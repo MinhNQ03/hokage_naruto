@@ -1,0 +1,691 @@
+/**
+ * Created with JetBrains WebStorm.
+ * User: a2xm
+ * Date: 14-6-3
+ * Time: 14:17
+ * To change this template use File | Settings | File Templates.
+ */
+var newbieGuideStep = 0;
+var bGesture = false;
+
+var Player = cc.Class.extend({
+    id: 0,  //
+    user_id: 0,  // 用户ID,对应user表的id字段
+    user_name: "",  // 用户名,对应user表的name字段
+    platform: "",  // 平台
+    create_time: 0,  // 角色生成时间
+    last_signin_time: 0,  // 最后登录时间
+    last_signin_ip: "",  // 最后登录ip
+
+    team_name: "",  // 小队名字
+    team_lv: 1,     // 小队等级
+    team_exp: 0,    // 小队当前经验
+    vip_lv: 0,      // vip等级
+    vip_exp: 0,     // vip经验
+    icon:0,         // 头像icon_id
+    stone:0,        // 钻石
+    gold:0,         // 金币
+    sp:0,           // 体力
+    arena_point:0,  // 竞技场点数 (忍者硬币)
+    group_point:0,  // 工会点数 (忍之卷轴)
+    cs_group_point:0,  // 跨服工会点数
+    ninja_point:0,  // 忍者争霸战点数
+    dark_arena_point:0,     // 影之竞技场点数
+    cs_dark_arena_point:0,     // 跨服影之竞技场点数
+
+    skillPoint:0,           // 当前可用技能点数
+    card_time:0,            // 月卡剩余时间
+    is_card_forever:0,      // 终身月卡
+    card_gold_time:0,       // 黄金月卡到期时间
+    card_platina_time:0,    // 白金月卡到期时间
+    card_week_time:0,    // 白金周卡到期时间
+    best_rank:0,            // 竞技场历史最高排名
+    start_time:0,           // 开服时间
+
+    had_recharge_gift:0,    // 已领过首充礼包
+    had_vip5_gift:0,        // 已领过vip5礼包
+    had_vip9_gift:0,        // 已领过vip9礼包
+    had_vip11_gift:0,       // 已领过vip11礼包
+    had_vip13_gift:0,       // 已领过vip13礼包
+
+    getHeros:[],    // 已获得英雄列表
+    unGetHeros:[],  // 未获得英雄列表
+    equips:[],      //装备列表
+    items:[],       //物品列表
+    bu_getHeros : [],   // 已获得争霸英雄列表（当前血和能）
+    getHires:[],    // 佣兵列表
+    bu_getHires : [],   // 争霸佣兵列表（记录当前血和能）
+    bu_getWarHeros : [],    // 已获得部落站英雄列表（当前血和能）
+    bu_getWarHires : [],    // 部落站英雄列表（当前血和能）
+    bu_getTowerHeros : [],  // 已获得失落之塔英雄列表（当前血和能）
+    tactics:null,  //秘籍列表 + 宝石列表
+    gems: null, // 宝石列表
+
+    _last_lv:0,         // 升级前的等级
+    _last_sp:0,         // 升级前的sp
+    isFighting:false,   // 正在战斗中
+    lvCanOpen: true,    // 等级礼包 可打开状态
+
+    fiveStartCacheData:null,
+
+    ctor:function(){
+
+        this.onReset();
+        // Register cosmetic frames before Item packets or bag previews use their sprite names.
+        for(var frame=801;frame<=811;frame++)this.getFrame(frame*100000+10020);
+
+
+        // 更新角色信息
+        EventDispatcher.shared().addListener(SVRCMD.PlayerAttr, function(cmd, data) {
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+            this.updatePlayer(data.data);
+
+            // 是否升级
+            if(this.team_lv > this._last_lv) {
+                // 战斗结算时，延迟显示
+                if(this.isFighting) {
+                    var last_lv = this._last_lv;
+                    var last_sp = this._last_sp;
+                    var _this = this;
+                    juggler.delayCall(function () {
+                        var lvUp = new TeamLevelUpView(last_lv, last_sp);
+                        cc.director.getRunningScene().addChild(lvUp, 50);
+                        // 进入引导提示
+                        _this.toGuide();
+                    }, 6, this);
+                } else {
+                    var lvUp = new TeamLevelUpView(this._last_lv, this._last_sp);
+                    cc.director.getRunningScene().addChild(lvUp, 50);
+                    // 进入引导提示
+                    this.toGuide();
+                }
+
+                // 更新主场景图标文字颜色
+                EventDispatcher.shared().dispatchEvent(EventConst.updateTeamLevel, []);
+
+                if (Cache.isUseSdk) {
+                    // sdk发送升级信息
+                    SdkManager.instance().sendLevelUpInfo();
+                }
+            }
+
+            this._last_sp = this.sp;
+            this._last_lv = this.team_lv;
+        }, this);
+
+        // 更新道具信息
+        EventDispatcher.shared().addListener(SVRCMD.Item, function(cmd, data) {
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+            this.updateItem(data.data.item);
+            EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+        }, this);
+
+        // 更新装备信息
+        EventDispatcher.shared().addListener(SVRCMD.Equip, function(cmd, data) {
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+            this.updateEquip(data.data.equip);
+            EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+        }, this);
+
+        // 更新秘籍信息
+        EventDispatcher.shared().addListener(SVRCMD.Secret, function(cmd, data) {
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+            this.updateTactics(data.data.secret);
+            EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+        }, this);
+
+        // 删除秘籍信息
+        EventDispatcher.shared().addListener(SVRCMD.DeleteSecret, function(cmd, data) {
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+            this.updateTactics(data.data.secret, true);
+            EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+        }, this);
+
+        // 更新忍者道具信息
+        EventDispatcher.shared().addListener(SVRCMD.NinjaTool, function(cmd, data) {
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+            this.updateNinjaTool(data.data.ninja_tool);
+            EventDispatcher.shared().dispatchEvent(EventConst.updateNinjaTool);
+            this.updatePlayerHeroTactics()
+            EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+        }, this);
+
+        // 更新Hero
+        EventDispatcher.shared().addListener(SVRCMD.Hero, function(cmd, data) {
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+
+            var isMyHero = false;
+            // 已有
+            for(var i in this.getHeros) {
+                if(data.data["hero"].hero_id == this.getHeros[i].id) {
+                    this.getHeros[i].update(data.data["hero"]);
+                    isMyHero = true;
+                    if(data.data.hero.status >= 0)
+                        this.getHeros[i].idle = data.data.hero.status;
+                    break ;
+                }
+            }
+            // 新英雄
+            if(!isMyHero) {
+                for(var i in this.unGetHeros) {
+                    if(data.data["hero"].hero_id == this.unGetHeros[i].id) {
+                        this.unGetHeros.splice(i, 1);
+
+                        var hero = new Hero(Config.hero[data.data["hero"].hero_id]);
+                        hero.initUpdate(data.data.hero);
+                        hero.status = Hero.HERO_HAD;
+                        this.getHeros.push(hero);
+                        EventDispatcher.shared().dispatchEvent(EventConst.redMarkHonor);
+                        break ;
+                    }
+                }
+            }
+            // 英雄按品质排列
+            this.getHeros.sort(function(a, b){
+                if(a.quality.quality < b.quality.quality)
+                    return 1;
+                else
+                    return -1;
+            });
+        }, this);
+
+
+        //五星评价监听
+        EventDispatcher.shared().addListener(SVRCMD.FiveStar,function(cmd,data){
+            this.fiveStartCacheData = data;
+        },this);
+    },
+
+    toGuide : function() {
+        if(this._last_lv < ConfigGlobalVar.DIFF_2_OPEN_LV && this.team_lv >= ConfigGlobalVar.DIFF_2_OPEN_LV)
+            gameGuide.onGuideToElite();
+//        if(this._last_lv < ConfigGlobalVar.ARENA_OPEN_LV && this.team_lv >= ConfigGlobalVar.ARENA_OPEN_LV)
+//            gameGuide.onGuideToPk();
+        if(this._last_lv < ConfigGlobalVar.DIFF_3_OPEN_LV && this.team_lv >= ConfigGlobalVar.DIFF_3_OPEN_LV)
+            gameGuide.onGuideToHero();
+        if(this._last_lv < ConfigGlobalVar.SHOULIE_OPEN_LV && this.team_lv >= ConfigGlobalVar.SHOULIE_OPEN_LV)
+            gameGuide.onGuideToForest();
+        if(this._last_lv < ConfigGlobalVar.FRIEND_OPEN_LV && this.team_lv >= ConfigGlobalVar.FRIEND_OPEN_LV)
+            gameGuide.onGuideToFriendship();
+//        if(this._last_lv < ConfigGlobalVar.BEAST_OPEN_LV && this.team_lv >= ConfigGlobalVar.BEAST_OPEN_LV)
+//            gameGuide.onGuideToMonster();
+        if(this._last_lv < ConfigGlobalVar.RENZHE_SHILIAN_OPEN_LV && this.team_lv >= ConfigGlobalVar.RENZHE_SHILIAN_OPEN_LV)
+            gameGuide.onGuideToTrials();
+        if(this._last_lv < ConfigGlobalVar.NINJA_FIGHT_OPEN_LV && this.team_lv >= ConfigGlobalVar.NINJA_FIGHT_OPEN_LV)
+            gameGuide.onGuideToNinjaFight();
+    },
+
+    onReset:function() {
+        this.items = [];
+        bGesture = false;
+        this.equips = [];
+        this.getHeros = [];
+        this.getHires = [];
+        this.tactics = [];
+        this.gems = [];
+        newbieGuideStep = 0;
+        this.unGetHeros = [];
+        this.lvCanOpen = true;
+        this.ninjaTools = [];
+        gameGuide.reset();
+    },
+
+    init_bu_getHeros : function () {
+        for(var i in this.getHeros)
+        {
+            var bu = new BattleUnit(this.getHeros[i], this.getHeros[i].maxhp, 0);
+            this.bu_getHeros.push(bu);
+            this.bu_getWarHeros.push(bu);
+            this.bu_getTowerHeros.push(bu);
+        }
+    },
+
+    init_bu_getHires : function() {
+        for(var i in gamePlayer.getHires)
+        {
+            var bu = new BattleUnit(gamePlayer.getHires[i], gamePlayer.getHires[i].maxhp, 0);
+            this.bu_getHires.push(bu);
+            this.bu_getWarHires.push(bu);
+        }
+    },
+
+    // 便利佣兵列表
+    init_getHires : function(groupHires) {
+        gamePlayer.getHires = [];
+        for(var i = 0; i < groupHires.length; i++)
+        {
+            var obj;
+            try { obj = JSON.parse(groupHires[i].hero); } catch (err) { continue; }
+            if(!obj) continue;
+            // Legacy payloads may carry the owner only on the enclosing hire row.
+            obj.player_id = Number(groupHires[i].player_id || obj.player_id);
+            obj.hero_id = Number(groupHires[i].hero_id || obj.hero_id);
+            if(!isFinite(obj.player_id) || obj.player_id <= 0 || obj.player_id % 1 !== 0
+                || !isFinite(obj.hero_id) || obj.hero_id <= 0 || obj.hero_id >= Hero.Hire_ID_BASE || obj.hero_id % 1 !== 0) continue;
+            var heroData = Hero.createMercenaryHero(obj);
+            if(!heroData) continue;
+            gamePlayer.getHires.push(heroData);
+        }
+    },
+
+    rander:function(data){
+        if(data["player"]){
+            this.id = data["player"].id?data["player"].id:0;
+            this.user_id = data["player"].user_id?data["player"].user_id:0;
+            this.user_name = data["player"].user_name?data["player"].user_name:"";
+            this.platform = data["player"].platform?data["player"].platform:"";
+            this.create_time = data["player"].create_time?data["player"].create_time:0;
+            this.last_signin_time = data["player"].last_signin_time?data["player"].last_signin_time:0;
+            this.last_signin_ip = data["player"].last_signin_ip?data["player"].last_signin_ip:0;
+        }
+
+        if(data["player_attr"]){
+            this.had_recharge_gift = Number(data.player_attr.had_recharge_gift) || 0;
+            this.card_time = Number(data.player_attr.card_time) || 0;
+            this.is_card_forever = Number(data.player_attr.is_card_forever) || 0;
+            this.team_name = data["player_attr"].team_name?data["player_attr"].team_name:"";
+            this.team_lv = data["player_attr"].team_lv?data["player_attr"].team_lv:0;
+            this.team_exp = data["player_attr"].team_exp?data["player_attr"].team_exp:0;
+            this.vip_lv = data["player_attr"].vip_lv?data["player_attr"].vip_lv:0;
+            this.vip_exp = data["player_attr"].vip_exp?data["player_attr"].vip_exp:0;
+            this.gold = data["player_attr"].gold?data["player_attr"].gold:0;
+            this.stone = data["player_attr"].stone?data["player_attr"].stone:0;
+            this.sp = data["player_attr"].sp?data["player_attr"].sp:0;
+            this.arena_point = data["player_attr"].arena_point?data["player_attr"].arena_point:0;
+            this.group_point = data["player_attr"].group_point?data["player_attr"].group_point:0;
+            this.cs_group_point = data["player_attr"].cs_group_point?data["player_attr"].cs_group_point:0;
+            
+            this.ninja_point = data["player_attr"].ninja_point?data["player_attr"].ninja_point:0;
+            this.dark_arena_point = data["player_attr"].dark_arena_point?data["player_attr"].dark_arena_point:0;
+            this.cs_dark_arena_point = data["player_attr"].cs_dark_arena_point?data["player_attr"].cs_dark_arena_point:0;
+            this.icon = data["player_attr"].icon?data["player_attr"].icon:10010;
+            if(this.icon <= 0)
+                this.icon = 10010;
+        }
+
+        this._last_sp = this.sp;
+        this._last_lv = this.team_lv;
+    },
+
+    // 更新英雄排列顺序（先品质后等级）
+    updateHerosSort :function () {
+        this.getHeros.sort(function(a, b){
+            if(a.quality.quality < b.quality.quality)
+                return 1;
+            else if(a.quality.quality > b.quality.quality)
+                return -1;
+            else {
+                if(a.level < b.level)
+                    return 1;
+                else
+                    return -1;
+            }
+        });
+    },
+
+    // 更新争霸英雄列表（当前血和能）
+    updateBattleUnitHeros : function () {
+        for(var i in this.bu_getHeros) {
+            if (gameHegemony.hero_data[this.bu_getHeros[i].id]) {
+                var chp = gameHegemony.hero_data[this.bu_getHeros[i].id].hp;
+                if(isNaN(chp)){
+                    chp = zip_inflate(chp);
+                }
+                this.bu_getHeros[i].setHp(chp);
+                this.bu_getHeros[i].setPower(gameHegemony.hero_data[this.bu_getHeros[i].id].power);
+            }
+        }
+    },
+
+    // 更新争霸所用佣兵（当前血和能）
+    updateBattleUnitHire : function() {
+        for(var i in this.bu_getHires) {
+            if(gameHegemony.hero_data[this.bu_getHires[i].id]) {
+                var chp = gameHegemony.hero_data[this.bu_getHires[i].id].hp;
+                if(isNaN(chp)) {
+                    chp = zip_inflate(chp);
+                }
+                this.bu_getHires[i].setHp(chp);
+                this.bu_getHires[i].setPower(gameHegemony.hero_data[this.bu_getHires[i].id].power);
+            }
+        }
+    },
+
+    // 更新部落站英雄列表（当前血和能）
+    updateBuWarHeros : function() {
+        for(var i in this.bu_getWarHeros) {
+            if (gameHegemony.war_hero_data[this.bu_getWarHeros[i].id]) {
+                var chp = gameHegemony.war_hero_data[this.bu_getWarHeros[i].id].hp;
+                if(isNaN(chp)){
+                    chp = zip_inflate(chp);
+                }
+                this.bu_getWarHeros[i].setHp(chp);
+                this.bu_getWarHeros[i].setPower(gameHegemony.war_hero_data[this.bu_getWarHeros[i].id].power);
+            }
+        }
+    },
+
+    // 更新部落站佣兵列表（当前血和能）
+    updateBuWarHires : function() {
+        for(var i in this.bu_getWarHires) {
+            if(gameHegemony.war_hero_data[this.bu_getWarHires[i].id]) {
+                var chp = gameHegemony.war_hero_data[this.bu_getWarHires[i].id].hp;
+                if(isNaN(chp)) {
+                    chp = zip_inflate(chp);
+                }
+                this.bu_getWarHires[i].setHp(chp);
+                this.bu_getWarHires[i].setPower(gameHegemony.war_hero_data[this.bu_getWarHires[i].id].power);
+            }
+        }
+    },
+
+    // 更新失落之塔英雄列表（当前血和能）
+    updateBuTowerHeros : function () {
+        for(var i in this.bu_getTowerHeros) {
+            if(gameHegemony.tower_hero_data[this.bu_getTowerHeros[i].id]) {
+                var chp = gameHegemony.tower_hero_data[this.bu_getTowerHeros[i].id].hp;
+                if(isNaN(chp)) {
+                    chp = zip_inflate(chp);
+                }
+                this.bu_getTowerHeros[i].setHp(chp);
+                this.bu_getTowerHeros[i].setPower(gameHegemony.tower_hero_data[this.bu_getTowerHeros[i].id].power);
+            }
+        }
+    },
+
+    // 更新信息
+    updatePlayer:function(data) {
+        for(var name in data) {
+            this[name] = data[name];
+        }
+    },
+
+
+    // 查找物品数量  return 数量
+    findItemNum:function(id) {
+        for(var i in this.items) {
+            if(this.items[i].id == id)
+                return this.items[i].amount;
+        }
+        return 0;
+    },
+
+    // 查找物品
+    findItem:function(id) {
+        for(var i in Config.item) {
+            if(Config.item[i].id == id)
+                return Config.item[i];
+        }
+        return null;
+    },
+
+    // 查找装备数量  return 数量
+    findEquipNum:function(id) {
+        for(var i in this.equips) {
+            if(this.equips[i].id == id)
+                return this.equips[i].amount;
+        }
+        return 0;
+    },
+
+    // 查找装备
+    findEquip:function(id) {
+        for(var i in this.equips) {
+            if(this.equips[i].id == id)
+                return this.equips[i];
+        }
+        return null;
+    },
+
+    // 查找魂魄数量  return 数量
+    findSoulNum:function(hero_id) {
+        var soul = 0;
+        for(var i in this.items) {
+            if(this.items[i].type == ITEMTYPE_SOUL && this.items[i].config.merge_id == hero_id) {
+                soul = this.items[i].amount;
+            }
+        }
+
+        return soul ;
+    },
+
+    // 查找魂魄ID
+    findSoulID:function(hero_id) {
+        var id = 0;
+        for(var i in Config.item) {
+            if(Config.item[i].item_type == ITEMTYPE_SOUL && Config.item[i].merge_id == hero_id) {
+                id = Config.item[i].id;
+            }
+        }
+
+        return id ;
+    },
+
+    // 查找魂魄
+    findSoul:function(hero_id) {
+        for(var i in Config.item) {
+            if(Config.item[i].item_type == ITEMTYPE_SOUL && Config.item[i].merge_id == hero_id) {
+                return Config.item[i];
+            }
+        }
+
+        return null ;
+    },
+
+    // 查看装备碎片是否足够合成  return bool
+    findForgeResult:function(equip) {
+        if(equip.config.forge_id == 0)
+            return false;
+
+        var forge = Config.item[equip.config.forge_id];
+        var num = gamePlayer.findItemNum(forge.id);
+        return num >= equip.config.forge_amount;
+    },
+
+    /**
+     * 根据ID获取英雄Hero(含加密信息)
+     * @param id
+     */
+    findHeroById: function (id) {
+        for(var i in this.getHeros){
+            if(this.getHeros[i].config.id == id){
+                return this.getHeros[i];
+            }
+        }
+    },
+
+    // 更新装备
+    updateEquip:function(data) {
+        for(var i in this.equips) {
+            if(this.equips[i].id == data.equip_id) {
+                this.equips[i].amount = data.amount;
+                if(data.amount <= 0)
+                    this.equips.splice(i, 1);
+                return ;
+            }
+        }
+        var equip = new Equip(Config.equip[data.equip_id]);
+        equip.bag_type = ITEMTYPE_EQUIP;
+        equip.amount = data.amount;
+        this.equips.push(equip);
+    },
+
+    // 更新物品
+    updateItem:function(data) {
+        for(var i in this.items) {
+            if(this.items[i].id == data.item_id) {
+                this.items[i].amount = data.amount;
+                if(data.amount <= 0)
+                    this.items.splice(i, 1);
+                return ;
+            }
+        }
+        if(!Config.item[data.item_id]) {return}
+        var item = new Item(Config.item[data.item_id]);
+        item.bag_type = item.config.item_type;
+        item.amount = data.amount;
+        this.items.push(item);
+    },
+
+    // 更新忍者道具
+    updateNinjaTool:function(data) {
+        for(var i in this.ninjaTools) {
+            if(this.ninjaTools[i].id == data.ninja_tool_id) {
+                this.ninjaTools[i].amount = data.amount;
+                if(data.amount <= 0)
+                    this.ninjaTools.splice(i, 1);
+                return ;
+            }
+        }
+        if(!Config.ninja_tool[data.ninja_tool_id] || data.amount <= 0) {return}
+        var ninjaTool = new NinjaTool(Config.ninja_tool[data.ninja_tool_id]);
+        ninjaTool.amount = data.amount;
+        this.ninjaTools.push(ninjaTool);
+    },
+
+    // 获取忍者道具
+    getNinjiaTools : function(){
+        return this.ninjaTools;
+    },
+
+    // 更新秘籍
+    updateTactics: function (data, isDelete) {
+        for(var i in this.tactics) {
+            if(this.tactics[i].id == (isDelete ?data:data.id)){
+                if(isDelete){
+                    this.tactics.splice(i, 1);
+                    this.updatePlayerHeroTactics();
+                    return;
+                }
+                this.tactics[i].updatePro(data);
+                this.updatePlayerHeroTactics();
+                return;
+            }
+        }
+        var tactic = new Tactic(data);
+        this.tactics.push(tactic);
+        this.updatePlayerHeroTactics();
+    },
+
+    /**
+     * 更新已获取英雄身上秘籍技能
+     */
+    updatePlayerHeroTactics: function () {
+        for(var i in this.getHeros){
+            var tactics = Tactic.getTacticsByHeroId(this.getHeros[i].config.id);
+            this.getHeros[i]._tacticSkills = [];
+            for(var j in tactics){
+                var skill = {cfg:Config.skill[tactics[j].equipData.skill],level:tactics[j].level};
+                this.getHeros[i]._tacticSkills.push(skill);
+            }
+
+            var gems = Tactic.getGemsByHeroId(this.getHeros[i].config.id); 
+            for(var j in gems){
+                var skill = {cfg:Config.skill[gems[j].equipData.skill],level:gems[j].level};
+                this.getHeros[i]._tacticSkills.push(skill);
+            }
+
+
+            this.getHeros[i].updateNinjaToolTactics();
+        }
+
+    },
+
+    // 更新尾兽
+    updateTails:function(data) {
+        for(var i in data) {
+            for(var j in this.getHeros) {
+                var beast = data[i];
+                if(beast.hero_id == this.getHeros[j].id) {
+                    if(!this.getHeros[j].beasts[beast["beast_id"]]) {
+                        this.getHeros[j].beasts[beast["beast_id"]] = new Tails(Config.beast[beast["beast_id"]][beast["lv"]]);
+                    } else {
+                        this.getHeros[j].beasts[beast["beast_id"]].config = Config.beast[beast["beast_id"]][beast["lv"]];
+                        this.getHeros[j].beasts[beast["beast_id"]].level = beast["lv"];
+                    }
+                    this.getHeros[j].beasts[beast["beast_id"]].exp = beast["exp"];
+                    break ;
+                }
+            }
+        }
+    },
+
+    // 获取头像ID
+    getIcon: function(id, noSymbol) {
+        if(!id)
+            id = this.icon;
+        var icon = "head_" + Math.round(id % 100000) + ".jpg";
+        if(!noSymbol)
+            icon = "#" + icon;
+
+        return icon;
+    },
+
+    // 获取头像框ID
+    getFrame: function (id, noSymbol) {
+        if(!id)
+            id = this.icon;
+        var frameId=Math.floor(id/100000);
+        if(frameId>=801&&frameId<=811){
+            var name='item_'+frameId+'.png';
+            if(!cc.spriteFrameCache.getSpriteFrame(name))cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame('res/avatar_frames/'+frameId+'.png',cc.rect(0,0,180,180)),name);
+        }
+        var frame = "item_" + frameId + ".png";
+        if(!noSymbol)
+            frame = "#" + frame;
+
+        return frame;
+    },
+
+    // 按类型获取玩家钱的数量
+    getPrice:function(type) {
+        if(type == ShopPriceType.PRICE_GOLD)
+            return this.gold;
+        else if(type == ShopPriceType.PRICE_STONE)
+            return this.stone;
+        else if(type == ShopPriceType.PRICE_PK)
+            return this.arena_point;
+        else if(type == ShopPriceType.PRICE_WAR)
+            return this.ninja_point;
+        else if(type == ShopPriceType.PRICE_UNION)
+            return this.group_point;
+        else if(type == ShopPriceType.PRICE_SHADOW)
+            return this.dark_arena_point;
+        else if(type == ShopPriceType.PRICE_CS_SHADOW)
+            return this.cs_dark_arena_point;
+        else if(type == ShopPriceType.PRICE_CS_UNION)
+            return this.cs_group_point;
+        else {
+            cc.log("价钱类型错误");
+            return this.stone;
+        }
+    }
+});
+
+Player.create = function() {
+    var player = new Player();
+    return player;
+};
+
+var gamePlayer = Player.create();

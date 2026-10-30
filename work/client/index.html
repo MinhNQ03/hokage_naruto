@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Shinobi Saga</title>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="1136" height="640" style="background:#000"></canvas>
+<script>
+document["ccConfig"] = {
+  COCOS2D_DEBUG: 2, showFPS: false, frameRate: 60, id: "gameCanvas", renderMode: 1, engineDir: "frameworks/cocos2d-html5", modules: ["cocos2d", "extensions", "external"]
+};
+</script>
+<script src="frameworks/cocos2d-html5/CCBoot.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

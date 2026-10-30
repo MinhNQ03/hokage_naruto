@@ -1,0 +1,399 @@
+{
+ "unhandled": [
+  "AddBlack",
+  "AduitGroupApplyLog",
+  "AfterFight",
+  "AfterGroupFight",
+  "AfterNinjaFight",
+  "AfterNoEndTowerFight",
+  "AfterPlunderTreasure",
+  "AfterSchoolFight",
+  "AfterTaskFight",
+  "AfterTowerFight",
+  "ApplyGroup",
+  "ArenaFight",
+  "ArenaFightHistory",
+  "ArenaInfo",
+  "ArenaRank",
+  "BattleInfo",
+  "Beast",
+  "BeforeNinjaFight",
+  "BeforeNoEndTowerFight",
+  "BeforePlunderTreasure",
+  "BeforeSchoolFight",
+  "BeforeTaskFight",
+  "BeforeTowerFight",
+  "BestMatchGroups",
+  "BlackList",
+  "BuyGoods2",
+  "BuyShopGoods",
+  "BuySoulShopItem",
+  "BuyWorldChatCount",
+  "CancelApplyGroup",
+  "ChangeFrame",
+  "ChapterCountInfo",
+  "Chat",
+  "CheckTowerTime",
+  "ClearArenaFightCD",
+  "ClearDarkArenaFightCD",
+  "CompleteSchoolWithoutFight",
+  "Connected",
+  "CreateGroup",
+  "CreateOrder",
+  "CreateRole",
+  "CrossArenaAllRankInfo",
+  "CrossArenaFight",
+  "CrossArenaFightHistory",
+  "CrossArenaFightHistoryInfo",
+  "CrossArenaInfo",
+  "CrossArenaRank",
+  "CrossBossFight",
+  "CrossBossInfo",
+  "CrossBossRank",
+  "CrossClearArenaFightCD",
+  "CrossClearDarkArenaFightCD",
+  "CrossDarkArenaAllRankInfo",
+  "CrossDarkArenaFight",
+  "CrossDarkArenaFightHistory",
+  "CrossDarkArenaFightHistoryInfo",
+  "CrossDarkArenaInfo",
+  "CrossDarkArenaRank",
+  "CrossMatcDarkhFighters",
+  "CrossMatchArenaFighters",
+  "CrossPlayerArenaInfo",
+  "CrossPlayerDarkArenaInfo",
+  "CrossReceiceDarkArenaRecordPoint",
+  "CrossSetArenaLineup",
+  "CrossSetDarkArenaLineup",
+  "CsAfterGroupFight",
+  "CsBattleInfo",
+  "CsGetGroupFighter",
+  "CsGetGroupLinuUp",
+  "CsGetHeroLineup",
+  "CsGroupFightHistoryInfo",
+  "CsGroupFightHistorys",
+  "CsGroupFightInfo",
+  "CsGroupFightStatus",
+  "CsGroupRank",
+  "CsGroupSeasonRank",
+  "CsOpponentInfo",
+  "CsRegistration",
+  "CsSetGroupFightLineup",
+  "DarkArenaFight",
+  "DarkArenaFightHistory",
+  "DarkArenaFightHistoryInfo",
+  "DarkArenaInfo",
+  "DarkArenaRank",
+  "DeleteSecret",
+  "DugTreasure",
+  "Equip",
+  "ExitGroup",
+  "ExtendGroupBoss",
+  "FiveStar",
+  "GenerateAwakeTask",
+  "GetAllHeroStatus",
+  "GetChapterPerDayCountMulti",
+  "GetChatFightData",
+  "GetGroupFighter",
+  "GetGroupHires",
+  "GetGroupInfo",
+  "GetGroupLinuUp",
+  "GetGroupResource",
+  "GetHeroAwakeTasks",
+  "GetHeroLineup",
+  "GetLastDialog",
+  "GetLvReward",
+  "GetNinjaPassData",
+  "GetPlayerHireEx",
+  "GetPlayerHires",
+  "GetPlayerId",
+  "GetPlayerInfo",
+  "GetSoulShopInfo",
+  "GetTowerLayer",
+  "GetTreasureDropMulti",
+  "GetWorShipGold",
+  "Goods2Crit",
+  "GoodsInfo",
+  "GroupApplyLogList",
+  "GroupEventLogs",
+  "GroupFightHistoryInfo",
+  "GroupFightHistorys",
+  "GroupFightInfo",
+  "GroupFightStatus",
+  "GroupMembers",
+  "GroupRank",
+  "GroupSetting",
+  "GroupStatus",
+  "HasSepcialChapterOpenInEvent",
+  "Hero",
+  "Hero2Soul",
+  "HeroRecall",
+  "HireStatus",
+  "HireStatusInfo",
+  "Item",
+  "Lantern",
+  "LearnEquip",
+  "Lucky",
+  "LuckyInfo",
+  "LuckyLogs",
+  "MatcDarkhFighters",
+  "MatchFighters",
+  "MidnightGet",
+  "NinjaFightInfo",
+  "NinjaTool",
+  "NoEndSkipLayer",
+  "NoEndTowerInfo",
+  "NoEndTowerRank",
+  "OpenNinjaFightBox",
+  "OpenNoEndTowerBox",
+  "OpenTowerBox",
+  "OpponentInfo",
+  "PlayerArenaInfo",
+  "PlayerAttr",
+  "PlayerDarkArenaInfo",
+  "PlayerGroupInfo",
+  "PlayerLuckyInfo",
+  "PlayerSchoolInfo",
+  "PlayerTowerInfo",
+  "PlayerTreasure",
+  "PlunderHistoryInfo",
+  "PlunderHistorys",
+  "ReadMessage",
+  "ReceiceDarkArenaRecordPoint",
+  "ReceiveAchievement",
+  "ReceiveFirstRecharge",
+  "ReceiveVipGiftBag",
+  "ReceiveWorship",
+  "ReceivedEventAward",
+  "RechargeSuccess",
+  "RefreshTask",
+  "Registration",
+  "RemoveFromBlack",
+  "RemoveHire",
+  "ResetChapter",
+  "ResetNinjaFight",
+  "ResetTreasureLinneup",
+  "ReviceTreasure",
+  "SchoolSweep",
+  "SearchGroup",
+  "SearchTreasure",
+  "Secret",
+  "SelectTfSkill",
+  "SellEquip",
+  "SellItem",
+  "SellManyItems",
+  "SendLatern",
+  "SetDarkArenaLineup",
+  "SetGroupFightLineup",
+  "SetGroupNotice",
+  "SetGroupRole",
+  "SetHire",
+  "SetNinjaFightDifficult",
+  "ShopInfo",
+  "SignIn",
+  "SkillUpgradeInfo",
+  "TaskInfo",
+  "TaskSweep",
+  "TransferBoss",
+  "TreasureInfo",
+  "UnWearNinjaTool",
+  "UnWearSecret",
+  "UnlockBreast",
+  "UpgradeBaMen",
+  "UpgradeBeastByEquip",
+  "UpgradeBeastByStone",
+  "UpgradeGem",
+  "UpgradeNinjaTool",
+  "UpgradeQuality",
+  "UpgradeSecret",
+  "UpgradeSkill",
+  "UpgradeTfSkill",
+  "UseGiftBagCode",
+  "UseItem",
+  "WearNinjaTool",
+  "WearSecret",
+  "Worship"
+ ],
+ "risky": [
+  {
+   "cmd": "AfterGroupFight",
+   "fields": [
+    "fightData",
+    "useZip"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "ArenaFight",
+   "fields": [
+    "arena_request_id",
+    "fight_data",
+    "isWin",
+    "reward",
+    "seed",
+    "settled",
+    "skipReply"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "BuyBox",
+   "fields": [
+    "items"
+   ],
+   "in_mock": true
+  },
+  {
+   "cmd": "BuySoulShopItem",
+   "fields": [
+    "extraItems"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "Chat",
+   "fields": [
+    "chat",
+    "value"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CrossArenaFight",
+   "fields": [
+    "fightData1",
+    "useZip"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CrossArenaFightHistoryInfo",
+   "fields": [
+    "history"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CrossBossFight",
+   "fields": [
+    "fightData",
+    "useZip"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CrossDarkArenaFight",
+   "fields": [
+    "useZip"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CrossDarkArenaFightHistoryInfo",
+   "fields": [
+    "history"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CrossReceiceDarkArenaRecordPoint",
+   "fields": [
+    "left_point",
+    "point"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CsAfterGroupFight",
+   "fields": [
+    "fightDatas",
+    "useZip"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "CsGroupFightHistoryInfo",
+   "fields": [
+    "history"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "DailyGet",
+   "fields": [
+    "key",
+    "value"
+   ],
+   "in_mock": true
+  },
+  {
+   "cmd": "DarkArenaFight",
+   "fields": [
+    "fightData1",
+    "fightData2",
+    "fightData3",
+    "useZip"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "DarkArenaFightHistoryInfo",
+   "fields": [
+    "history"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "GetChatFightData",
+   "fields": [
+    "history"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "GroupFightHistoryInfo",
+   "fields": [
+    "history"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "PlayerGroupInfo",
+   "fields": [
+    "group",
+    "playerGroup"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "ReceiceDarkArenaRecordPoint",
+   "fields": [
+    "point"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "SearchGroup",
+   "fields": [
+    "groups",
+    "logs"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "UseGiftBagCode",
+   "fields": [
+    "items"
+   ],
+   "in_mock": false
+  },
+  {
+   "cmd": "UseItem",
+   "fields": [
+    "items",
+    "use_item_id"
+   ],
+   "in_mock": false
+  }
+ ]
+}

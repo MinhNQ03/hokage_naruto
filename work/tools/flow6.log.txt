@@ -1,0 +1,18 @@
+[LOG warning] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[EXCEPTION] NotAllowedError: play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD
+[STEP] click 670,441
+[STEP] click 568,575
+[STEP] click 568,597
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[STEP] click 1055,42
+[EXCEPTION] TypeError: Cannot read properties of undefined (reading 'length')
+    at Class.<anonymous> (http://127.0.0.1:8080/src/MainScene.js:2112:42)
+    at Class.dispatchEvent (http://127.0.0.1:8080/src/utils/EventDispatcher.js:179:20)
+    at Class.executeCommand (http://127.0.0.1:8080/src/netWork/Netty.js:249:38)
+    at Class.generateCommand (http://127.0.0.1:8080/src/netWork/Netty.js:201:24)
+    at Class.nettyDidRecieveData (http://127.0.0.1:8080/src/netWork/Netty.js:107:24)
+    at socket.onmessage (http://127.0.0.1:8080/src/netWork/Netty.js:36:80)
+[DIAG] "{\"scene\":\"Class\",\"kids\":2}"

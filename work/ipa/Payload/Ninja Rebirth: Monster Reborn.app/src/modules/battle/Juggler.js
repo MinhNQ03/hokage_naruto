@@ -1,0 +1,151 @@
+/**
+ * Created by YanNX on 2014/6/21.
+ */
+
+var Juggler = cc.Class.extend({
+
+    mPause: null,
+    mObjects: null,
+
+    init: function() {
+        var bRet = false;
+        this.mObjects = [];
+        this.mPause = false;
+        bRet = true;
+
+        return bRet;
+    },
+
+    add: function(object) {
+        if (object && this.mObjects.indexOf(object) == -1)
+        {
+            this.mObjects.push(object);
+            var self = this;
+            var onRemove = function() {
+                self.remove(this);
+                if (this instanceof Tween && this.isComplete())
+                {
+                    self.add(this.nextTween);
+                }
+            };
+            EventDispatcher.shared().addListener(EventConst.REMOVE_FROM_JUGGLER, onRemove, object);
+        }
+    },
+
+    remove: function(object) {
+        if (object == null) return;
+
+        EventDispatcher.shared().removeListenerByDelgate(object);
+
+        var index = this.mObjects.indexOf(object);
+        if (index != -1) {
+            if (this._updating) this.mObjects[index] = null;
+            else this.mObjects.splice(index, 1);
+        }
+    },
+
+    purge: function() {
+        for (var i = 0; i < this.mObjects.length; i++) {
+            var object = this.mObjects[i];
+            if (object) EventDispatcher.shared().removeListenerByDelgate(object);
+            this.mObjects[i] = null;
+        }
+        if (!this._updating) this.mObjects.length = 0;
+        this.setPause(false);
+    },
+
+    update: function(time) {
+
+        if (this.mPause) return;
+
+        // Keep indices stable when death/revival or a completed delay removes entries.
+        // New objects wait until the next update; canceled objects never run again.
+        var count = this.mObjects.length;
+        this._updating = true;
+        try {
+            for (var i = 0; i < count; i++) {
+                var object = this.mObjects[i];
+                if (object) object.update(time);
+            }
+        } finally {
+            this._updating = false;
+            var write = 0;
+            for (var read = 0; read < this.mObjects.length; read++) {
+                if (this.mObjects[read]) this.mObjects[write++] = this.mObjects[read];
+            }
+            this.mObjects.length = write;
+        }
+    },
+
+    /** Removes all tweens with a certain target. */
+    removeTweens: function(target) {
+
+        if (target == null) return;
+        for (var i = this.mObjects.length - 1; i >= 0; --i)
+        {
+            var tween = this.mObjects[i];
+            if (!(tween instanceof Tween)) continue;
+            if (tween.target() && tween.target() == target)
+            {
+                EventDispatcher.shared().removeListenerByDelgate(this.mObjects[i]);
+                this.mObjects[i] = null;
+                if (!this._updating) this.mObjects.splice(i, 1);
+            }
+        }
+    },
+
+    /** Figures out if the juggler contains one or more tweens with a certain target. */
+    containsTweens: function(target) {
+
+        if (target == null) return false;
+        for (var i = this.mObjects.length - 1; i >= 0; --i)
+        {
+            var tween = this.mObjects[i];
+            if (tween instanceof Tween && tween.target() && tween.target() == target) return true;
+        }
+
+        return false;
+
+    },
+
+    delayCall: function(call, delay, target, args) {
+        if (call == null) return null;
+
+        var delayedCall = new DelayedCall(call, delay, target, args);
+        this.add(delayedCall);
+        return delayedCall;
+    },
+
+    tween: function(target, time, properties, onComplete) {
+        var tween = Tween.create(target, time);
+        tween.onComplete = onComplete;
+        for (var property in properties)
+        {
+            var value = properties[property];
+            tween.animate(property, value);
+        }
+        this.add(tween);
+        return tween;
+    },
+
+    setPause: function(value) {
+        this.mPause = value;
+    }
+
+});
+
+Juggler.create = function() {
+
+    var juggler = new Juggler();
+    if (juggler && juggler.init())
+    {
+        return juggler;
+    }
+    return null;
+};
+
+var juggler = Juggler.create();
+
+var skillJuggler = Juggler.create();
+
+var departJuggler = Juggler.create(); //单独分开不暂停的

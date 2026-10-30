@@ -1,0 +1,243 @@
+[
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 6,
+  "cmds": [
+   "PlayerGroupInfo"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 5,
+  "cmds": [
+   "DailyGet",
+   "ServerInfo",
+   "DailyInfo"
+  ],
+  "toasts": [
+   "Tạm chưa mở"
+  ],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 2,
+  "cmds": [
+   "SignInInfo",
+   "SignIn"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 1,
+  "cmds": [
+   "GetAllEvents",
+   "GetAllEventsProcess",
+   "Get",
+   "MidnightGet",
+   "GetAllEvents",
+   "GetAllEventsProcess"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 3,
+  "cmds": [
+   "ReceiveFirstRecharge",
+   "ServerInfo",
+   "DailyGet",
+   "ServerInfo"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 12,
+  "cmds": [
+   "BattlePassInfo",
+   "DailyInfo",
+   "BattlePassRedeem"
+  ],
+  "toasts": [
+   "Tạm chưa mở"
+  ],
+  "errors": []
+ },
+ {
+  "label": "RAID BOSS",
+  "cls": "Class",
+  "sub": 5,
+  "cmds": [
+   "RaidInfo",
+   "RaidInfo",
+   "RaidInfo"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 6,
+  "cmds": [
+   "PlayerGroupInfo",
+   "BlackList",
+   "ChatMessage",
+   "Set",
+   "DailyGet",
+   "ChatMessage",
+   "ChatMessage",
+   "ChatMessage",
+   "DailyGet",
+   "LsvChatHistory",
+   "LsvChatHistory"
+  ],
+  "toasts": [
+   "Nội dung gửi không được trống"
+  ],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 5,
+  "cmds": [
+   "BeastInfo",
+   "Set",
+   "GetAllEvents",
+   "SetArenaLineup",
+   "SetGroupFightLineupEx",
+   "GetAllEventsProcess"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 7,
+  "cmds": [
+   "GetAllEvents",
+   "SetArenaLineup",
+   "SetGroupFightLineupEx",
+   "GetAllEventsProcess"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 1,
+  "cmds": [],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 5,
+  "cmds": [
+   "ServerInfo"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 0,
+  "cmds": [],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 1,
+  "cmds": [],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 1,
+  "cmds": [],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "999,989,999",
+  "cls": "Class",
+  "sub": 2,
+  "cmds": [
+   "DailyGet",
+   "DailyInfo"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "999,999,999",
+  "cls": "Class",
+  "sub": 6,
+  "cmds": [
+   "DailyGet",
+   "ServerInfo",
+   "DailyInfo"
+  ],
+  "toasts": [
+   "Tạm chưa mở"
+  ],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 2,
+  "cmds": [
+   "DailyGet",
+   "DailyInfo"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 2,
+  "cmds": [
+   "DailyGet"
+  ],
+  "toasts": [],
+  "errors": []
+ },
+ {
+  "label": "",
+  "cls": "Class",
+  "sub": 6,
+  "cmds": [
+   "DailyGet",
+   "ServerInfo",
+   "DailyInfo"
+  ],
+  "toasts": [
+   "Tạm chưa mở"
+  ],
+  "errors": []
+ }
+]

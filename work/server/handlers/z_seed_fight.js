@@ -1,0 +1,151 @@
+// PvE battles run client-side (FightScene) between Before*Fight and After*Fight.
+// Before* must return a unique `sign` (EmbattlePanel.fightBeforeData) and the drop list `items`;
+// After* is accepted only with a sign issued by Before*. Chapter drops come from box_drop rows whose
+// box_id is the chapter id - 40000 (chapter 50011 -> box 10011 "关卡掉落-1-1").
+const CONF = require("../../decoded/res_vn/res/ConfigData.json");
+const S = require("../state");
+const chapters = {};
+CONF.chapter.forEach((c) => { chapters[c.id] = c; });
+const dropsByBox = {};
+CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || []).push(r); });
+
+const pending = {};
+// Stars won per difficulty, merged into ChapterInfo so the next stage unlocks after a win.
+const progress = {};
+function recordWin(difficult, chapterId, star) {
+  const d = (progress[difficult] = progress[difficult] || {});
+  d[chapterId] = Math.max(d[chapterId] || 0, Math.min(3, Math.max(1, star || 1)));
+}
+let seq = 0;
+
+function drawDrops(chapterId) {
+  const ch = chapters[chapterId] || {};
+  const pool = dropsByBox[chapterId - 40000] || [];
+  if (!pool.length) return [];
+  const min = ch.min_box_drop || 1;
+  const max = Math.max(min, ch.max_box_drop || min);
+  const n = min + Math.floor(Math.random() * (max - min + 1));
+  const total = pool.reduce((a, r) => a + (r.weight || 1), 0);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let roll = Math.random() * total;
+    const r = pool.find((x) => (roll -= (x.weight || 1)) < 0) || pool[0];
+    out.push({ type: r.type, item_id: r.item_id, amount: r.amount || 1 });
+  }
+  return out;
+}
+
+function issue(kind, chapterId) {
+  const sign = kind + "-" + Date.now() + "-" + (++seq);
+  const items = chapterId ? drawDrops(chapterId) : [];
+  pending[sign] = { kind, chapterId, items, difficult: issue.difficult || 1, heroIds: issue.heroIds || [] };
+  return { sign, items, seed: Math.floor(Math.random() * 1e9) };
+}
+
+function settle(params, kind) {
+  const sign = params && params[0];
+  const p = pending[sign];
+  if (!p || p.kind !== kind) return null;
+  delete pending[sign];
+  return p;
+}
+
+// A win pays gold, team EXP (with level-ups), hero EXP to the lineup and stamina; drops go to the bag.
+function reward(chapterId, win, heroIds, items) {
+  const ch = chapters[chapterId] || {};
+  const pl = global.__player;
+  if (!win || !pl) return { gold: 0, exp: 0 };
+  const gold = ch.coin || 0;
+  const exp = ch.team_exp || 0;
+  pl.gold += gold;
+  pl.sp = Math.max(0, (pl.sp || 0) - (ch.cost_sp || 0));
+  S.addTeamExp(exp);
+  (heroIds || []).forEach((id) => S.addHeroExp(id, ch.hero_exp || 0));
+  (items || []).forEach((r) => S.grant(r));
+  return { gold, exp };
+}
+
+function beforeChapter(kind) {
+  return (params = []) => {
+    const chapterId = Number(params[0]);
+    const ch = chapters[chapterId];
+    if (!ch) return { error: { code: 2, msg: "Ải không tồn tại" } };
+    const pl = global.__player;
+    if (pl && (pl.sp || 0) < (ch.cost_sp || 0)) return { error: { code: 3, msg: "Không đủ thể lực" } };
+    issue.difficult = Number(params[1]) || 1;
+    issue.heroIds = String(params[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
+    return issue(kind, chapterId);
+  };
+}
+
+function afterChapter(kind) {
+  return (params = []) => {
+    const p = settle(params, kind);
+    if (!p) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    const win = Number(params[1]) === 1 || params[1] === true;
+    const star = Number(params[2]) || 0;
+    const r = reward(p.chapterId, win, p.heroIds, p.items);
+    // First 3-star clear pays the stage gold three times (FightEndView "Vàng x 3").
+    const prev = (progress[p.difficult] || {})[p.chapterId] || 0;
+    const first3 = win && star >= 3 && prev < 3;
+    if (first3) global.__player.gold += r.gold * 2;
+    if (win) recordWin(p.difficult, p.chapterId, star);
+    return { exp: r.exp, gold: r.gold, items: win ? p.items : [], isFirst3Star: first3 ? 1 : 0 };
+  };
+}
+
+function sweep(params = []) {
+  const chapterId = Number(params[0]);
+  const count = Math.max(1, Number(params[2]) || 1);
+  const ch = chapters[chapterId];
+  if (!ch) return { error: { code: 2, msg: "Ải không tồn tại" } };
+  const pl = global.__player;
+  if (pl && (pl.sp || 0) < (ch.cost_sp || 0) * count) return { error: { code: 3, msg: "Không đủ thể lực" } };
+  const allItems = [];
+  let gold = 0, exp = 0;
+  for (let i = 0; i < count; i++) {
+    const drops = drawDrops(chapterId);
+    allItems.push(drops);
+    const r = reward(chapterId, true, [], drops);
+    gold += r.gold; exp += r.exp;
+  }
+  return { allItems, gold, exp };
+}
+
+// Non-chapter PvE modes: the client only needs a valid sign to start; results stay as their
+// existing handlers define them (no chapter drops).
+const signOnly = (kind) => () => issue(kind, 0);
+
+const baseChapters = require("./z_seed_chapters").ChapterInfo;
+function chapterInfo() {
+  const base = baseChapters();
+  const out = {};
+  for (const [diff, list] of Object.entries(base.chapters)) {
+    const rows = list.map((r) => Object.assign({}, r));
+    const won = progress[diff] || {};
+    for (const [cid, star] of Object.entries(won)) {
+      const id = Number(cid);
+      const row = rows.find((r) => r.chapter_id === id);
+      if (row) { row.star = Math.max(row.star || 0, star); }
+      else rows.push({ chapter_id: id, star });
+    }
+    out[diff] = rows;
+  }
+  return Object.assign({}, base, { chapters: out });
+}
+
+module.exports = {
+  ChapterInfo: chapterInfo,
+  BeforeFight: beforeChapter("chapter"),
+  BeforeSpecialFight: beforeChapter("special"),
+  AfterFight: afterChapter("chapter"),
+  AfterSpecialFight: afterChapter("special"),
+  Sweep: sweep,
+  SweepSpecial: sweep,
+  BeforeTaskFight: signOnly("task"),
+  BeforeSchoolFight: signOnly("school"),
+  BeforeTowerFight: signOnly("tower"),
+  BeforeNoEndTowerFight: signOnly("noend"),
+  BeforeNinjaFight: signOnly("ninja"),
+  BeforePlunderTreasure: signOnly("plunder"),
+};

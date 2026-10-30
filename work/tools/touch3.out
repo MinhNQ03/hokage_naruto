@@ -1,0 +1,7 @@
+login buttons: [{"uid":0.3479596037228655,"label":"Đăng ký","x":465,"y":444,"w":181,"h":64},{"uid":0.5617177084428234,"label":"Lập tức đăng nhập","x":671,"y":444,"w":181,"h":64}]
+guide after login: {"overlays":[],"guideStep":12}
+SCENARIO 1_open_map: PASS MapMainLayer shown cmds=Login|GetLastGuide|PlayerInfo|Time|BagInfo|GetSecrets|ChapterInfo|GetHeros|BeastInfo|Get|GetFaceBookUrl|GetAllEvents|GetAllEvents|ChatMessage|SignInInfo|ServerInfo|DailyInfo|SpInfo|LanternInfo|Time|Set|GetAllEventsProcess|GetLvRewardInfo|MessageInfo|DailyGet|ServerInfo toasts=Nhập tài khoản 4-12 ký tự errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_1_open_map.png
+SCENARIO 2_map_auto_opened: PASS screenshot only cmds= toasts= errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_2_map_auto_opened.png
+SCENARIO 3_open_stage_info: PASS tried stage pointer@366.6015625,512.9153437499999 cmds=ChapterCountInfo|GetChapterPerDayCountMulti toasts= errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_3_open_stage_info.png
+SCENARIO 4_start_arrow: PASS clicked ?@966,563; embattle shown cmds= toasts= errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_4_start_arrow.png
+SCENARIO 5_embattle_start: FAIL clicked ?@1002,558; FightScene not running cmds= toasts=Chọn Ninja ra trận errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_5_embattle_start.png

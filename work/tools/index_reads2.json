@@ -1,0 +1,66 @@
+[
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 101,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len - 1]",
+  "guarded": false
+ },
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 102,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len - 1]",
+  "guarded": false
+ },
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 230,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len-1]",
+  "guarded": false
+ },
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 231,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len-1]",
+  "guarded": false
+ },
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 647,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len-1]",
+  "guarded": false
+ },
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 648,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len-1]",
+  "guarded": false
+ },
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 833,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len - 1]",
+  "guarded": false
+ },
+ {
+  "file": "modules/expedition/ExpeditionMain.js",
+  "line": 834,
+  "field": "_chapter_arr",
+  "source": "data.data.fightWaves (pushed)",
+  "read": "this._chapter_arr[len - 1]",
+  "guarded": false
+ }
+]

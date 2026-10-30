@@ -1,0 +1,64 @@
+// Battle Pass screen (MainScene.js ~2960-3330). Every reply replaces the screen's _data, so
+// Info, Claim and Redeem all return the full state: level, xp, premium, now, season, entitlements,
+// tiers[i].{free,premium}.{kind,amount,itemId}, claims[{tier,track}], missions[].
+const NOW = () => Math.floor(Date.now() / 1000);
+const XP_PER_LEVEL = 290;
+const MAX_LEVEL = 30;
+const tiers = Array.from({ length: MAX_LEVEL }, (_, i) => ({
+  free: { kind: i % 2 ? "sp" : "gold", amount: i % 2 ? 50 : 10000 * (i + 1), itemId: 0 },
+  premium: { kind: "gold", amount: 50000 * (i + 1), itemId: 0 },
+}));
+const state = { xp: 0, premium: 0, claims: [], xp_uses: 5, premium_uses: 1 };
+const level = () => Math.min(MAX_LEVEL, Math.floor(state.xp / XP_PER_LEVEL) + 1);
+
+function view() {
+  return {
+    level: level(),
+    xp: state.xp,
+    premium: state.premium,
+    now: NOW(),
+    season: { xpPerLevel: XP_PER_LEVEL, end: NOW() + 30 * 86400 },
+    entitlements: { xp_uses: state.xp_uses, premium_uses: state.premium_uses },
+    tiers,
+    claims: state.claims,
+    missions: [
+      { name: "Đăng nhập", description: "Đăng nhập mỗi ngày", completed: true },
+      { name: "Chiến đấu", description: "Hoàn thành 3 trận", completed: false },
+    ],
+  };
+}
+
+function grant(reward) {
+  const p = global.__player;
+  if (!p || !reward) return;
+  if (reward.kind === "gold") p.gold += reward.amount;
+  else if (reward.kind === "sp") p.sp += reward.amount;
+}
+
+function claimOne(tier, track) {
+  if (!(tier >= 1 && tier <= MAX_LEVEL) || (track !== "free" && track !== "premium")) return;
+  if (tier > level() || (track === "premium" && !state.premium)) return;
+  if (state.claims.some((c) => c.tier === tier && c.track === track)) return;
+  state.claims.push({ tier, track });
+  grant(tiers[tier - 1][track]);
+}
+
+module.exports = {
+  BattlePassInfo: () => view(),
+  BattlePassClaim: (params) => {
+    const [tier, track] = params || [];
+    if (track === "all") {
+      for (let t = 1; t <= level(); t++) { claimOne(t, "free"); claimOne(t, "premium"); }
+    } else {
+      claimOne(Number(tier), track);
+    }
+    return view();
+  },
+  BattlePassRedeem: (params) => {
+    const kind = params && params[0];
+    if (kind === "xp" && state.xp_uses > 0) { state.xp_uses--; state.xp = Math.min(state.xp + 500, MAX_LEVEL * XP_PER_LEVEL); }
+    else if (kind === "premium" && state.premium_uses > 0 && !state.premium) { state.premium_uses--; state.premium = 1; }
+    else return { error: { code: 1, msg: "no uses left" } };
+    return view();
+  },
+};

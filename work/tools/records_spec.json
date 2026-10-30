@@ -1,0 +1,1007 @@
+[
+ {
+  "cmd": "FiveStar",
+  "file": "MainScene.js",
+  "via": "new ExchangeRewardView",
+  "path": [
+   "items"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "PlayerGroupInfo",
+  "file": "MainScene.js",
+  "via": "new UnionView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "TaskInfo",
+  "file": "MainScene.js",
+  "via": "new MissionView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "PlayerTowerInfo",
+  "file": "MainScene.js",
+  "via": "new LostTowerView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "NoEndTowerInfo",
+  "file": "MainScene.js",
+  "via": "new NOEndTowerView",
+  "path": [],
+  "fields": [
+   "status"
+  ]
+ },
+ {
+  "cmd": "NoEndTowerInfo",
+  "file": "MainScene.js",
+  "via": "new NOEndTowerView",
+  "path": [],
+  "fields": [
+   "status"
+  ]
+ },
+ {
+  "cmd": "Item",
+  "file": "baseModel/Player.js",
+  "via": "updateItem",
+  "path": [
+   "item"
+  ],
+  "fields": [
+   "amount",
+   "item_id"
+  ]
+ },
+ {
+  "cmd": "Equip",
+  "file": "baseModel/Player.js",
+  "via": "updateEquip",
+  "path": [
+   "equip"
+  ],
+  "fields": [
+   "amount",
+   "equip_id"
+  ]
+ },
+ {
+  "cmd": "Secret",
+  "file": "baseModel/Player.js",
+  "via": "updateTactics",
+  "path": [
+   "secret"
+  ],
+  "fields": [
+   "id"
+  ]
+ },
+ {
+  "cmd": "DeleteSecret",
+  "file": "baseModel/Player.js",
+  "via": "updateTactics",
+  "path": [
+   "secret"
+  ],
+  "fields": [
+   "id"
+  ]
+ },
+ {
+  "cmd": "NinjaTool",
+  "file": "baseModel/Player.js",
+  "via": "updateNinjaTool",
+  "path": [
+   "ninja_tool"
+  ],
+  "fields": [
+   "amount",
+   "ninja_tool_1",
+   "ninja_tool_2",
+   "ninja_tool_3",
+   "ninja_tool_4",
+   "ninja_tool_5",
+   "ninja_tool_6",
+   "ninja_tool_id"
+  ]
+ },
+ {
+  "cmd": "Hero",
+  "file": "baseModel/Player.js",
+  "via": "initUpdate",
+  "path": [
+   "hero"
+  ],
+  "fields": [
+   "has_awake"
+  ]
+ },
+ {
+  "cmd": "AfterSchoolFight",
+  "file": "modules/battle/FightScene.js",
+  "via": "new SchoolRewardView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "CompleteSchoolWithoutFight",
+  "file": "modules/school/TrainItemRender.js",
+  "via": "new SchoolRewardView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "SchoolSweep",
+  "file": "modules/school/TrainItemRender.js",
+  "via": "new SchoolRewardView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "ArenaRank",
+  "file": "modules/pk/PkRankView.js",
+  "via": "new PkVo",
+  "path": [
+   "ranks",
+   "*"
+  ],
+  "fields": [
+   "atk_heros",
+   "def_heros",
+   "fight_value",
+   "fighter_id",
+   "icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "rank",
+   "server_id",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "ArenaInfo",
+  "file": "modules/pk/PkView.js",
+  "via": "new PkVo",
+  "path": [
+   "rank"
+  ],
+  "fields": [
+   "atk_heros",
+   "def_heros",
+   "fight_value",
+   "fighter_id",
+   "icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "rank",
+   "server_id",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "MatchFighters",
+  "file": "modules/pk/PkView.js",
+  "via": "new PkVo",
+  "path": [
+   "*"
+  ],
+  "fields": [
+   "atk_heros",
+   "def_heros",
+   "fight_value",
+   "fighter_id",
+   "icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "rank",
+   "server_id",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "ArenaInfo",
+  "file": "modules/pk/PkView.js",
+  "via": "new PkVo",
+  "path": [
+   "rank"
+  ],
+  "fields": [
+   "atk_heros",
+   "def_heros",
+   "fight_value",
+   "fighter_id",
+   "icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "rank",
+   "server_id",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "MatchFighters",
+  "file": "modules/pk/PkView.js",
+  "via": "new PkVo",
+  "path": [
+   "*"
+  ],
+  "fields": [
+   "atk_heros",
+   "def_heros",
+   "fight_value",
+   "fighter_id",
+   "icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "rank",
+   "server_id",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "CrossPlayerArenaInfo",
+  "file": "modules/crossBoss/CrossBossRankItemRender.js",
+  "via": "new CrossPKFoeDetial",
+  "path": [],
+  "fields": [
+   "team_num",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "CrossBossRank",
+  "file": "modules/crossBoss/CrossBossMainView.js",
+  "via": "new CrossBossRankView",
+  "path": [
+   "ranks"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "CrossPlayerArenaInfo",
+  "file": "modules/crossPK/CrossPkRankItemRender.js",
+  "via": "new CrossPKFoeDetial",
+  "path": [],
+  "fields": [
+   "team_num",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "CrossPlayerArenaInfo",
+  "file": "modules/crossPK/CrossPKChallengeItemRender.js",
+  "via": "new CrossPKEmbattleView",
+  "path": [],
+  "fields": [
+   "team_num"
+  ]
+ },
+ {
+  "cmd": "CrossPlayerArenaInfo",
+  "file": "modules/crossPK/CrossPKChallengeItemRender.js",
+  "via": "new CrossPKFoeDetial",
+  "path": [],
+  "fields": [
+   "team_num",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "CrossArenaRank",
+  "file": "modules/crossPK/CrossPKMainView.js",
+  "via": "new CrossPkRankView",
+  "path": [
+   "ranks"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "CrossReceiceDarkArenaRecordPoint",
+  "file": "modules/crossPK/CrossPKMainView.js",
+  "via": "new CrossRewardView",
+  "path": [
+   "point"
+  ],
+  "fields": [
+   "count2",
+   "gold"
+  ]
+ },
+ {
+  "cmd": "CrossArenaRank",
+  "file": "modules/crossPK/CrossPkView.js",
+  "via": "new CrossPkRankView",
+  "path": [
+   "ranks"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "CrossReceiceDarkArenaRecordPoint",
+  "file": "modules/crossPK/CrossPkView.js",
+  "via": "new CrossRewardView",
+  "path": [
+   "point"
+  ],
+  "fields": [
+   "count2",
+   "gold"
+  ]
+ },
+ {
+  "cmd": "CrossMatchArenaFighters",
+  "file": "modules/crossPK/CrossPkView.js",
+  "via": "new CrossPKChallengeView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "UseGiftBagCode",
+  "file": "modules/aboard/ExchangeView.js",
+  "via": "new ExchangeRewardView",
+  "path": [
+   "items"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "GetSoulShopInfo",
+  "file": "modules/shop/ShopBoRen.js",
+  "via": "initItems",
+  "path": [],
+  "fields": [
+   "boxIds",
+   "buyedHeroIds",
+   "heroIds"
+  ]
+ },
+ {
+  "cmd": "CsOpponentInfo",
+  "file": "modules/war/CrossUnionWarView.js",
+  "via": "init_prepare",
+  "path": [],
+  "fields": [
+   "group"
+  ]
+ },
+ {
+  "cmd": "CsGroupRank",
+  "file": "modules/war/CrossUnionWarView.js",
+  "via": "new CrossWarRankView",
+  "path": [
+   "groups"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "CsGroupSeasonRank",
+  "file": "modules/war/CrossUnionWarView.js",
+  "via": "new CrossWarSeasonRankView",
+  "path": [
+   "groups"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "OpponentInfo",
+  "file": "modules/war/UnionWarView.js",
+  "via": "init_prepare",
+  "path": [],
+  "fields": [
+   "group"
+  ]
+ },
+ {
+  "cmd": "GroupRank",
+  "file": "modules/war/UnionWarView.js",
+  "via": "new WarRankView",
+  "path": [
+   "groups"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "GetHeroLineup",
+  "file": "modules/war/OpponentItemRender.js",
+  "via": "new OpponentPlayerPopup",
+  "path": [
+   "lineup",
+   "def_heros"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "GetGroupFighter",
+  "file": "modules/war/OpponentPlayerPopup.js",
+  "via": "new WarEmbattleView",
+  "path": [
+   "fighter"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "CsGetHeroLineup",
+  "file": "modules/war/CrossOpponentItemRender.js",
+  "via": "new CrossOpponentPlayerPopup",
+  "path": [
+   "lineup"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "GetHeroLineup",
+  "file": "modules/war/MyItemRender.js",
+  "via": "new MyPlayerPopup",
+  "path": [
+   "lineup",
+   "def_heros"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "GroupApplyLogList",
+  "file": "modules/union/UnionManageView.js",
+  "via": "new InitiationApplyView",
+  "path": [
+   "logs"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "PlayerGroupInfo",
+  "file": "modules/union/UnionManageView.js",
+  "via": "new SetUnionView",
+  "path": [
+   "group"
+  ],
+  "fields": [
+   "icon",
+   "join_type",
+   "min_lv"
+  ]
+ },
+ {
+  "cmd": "GroupEventLogs",
+  "file": "modules/union/UnionView.js",
+  "via": "new UnionLogView",
+  "path": [
+   "logs"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "GetWorShipGold",
+  "file": "modules/union/UnionView.js",
+  "via": "new WorshipView",
+  "path": [],
+  "fields": [
+   "count2",
+   "gold"
+  ]
+ },
+ {
+  "cmd": "Equip",
+  "file": "modules/bag/BagMain.js",
+  "via": "updateBagEquip",
+  "path": [],
+  "fields": [
+   "equip"
+  ]
+ },
+ {
+  "cmd": "Item",
+  "file": "modules/bag/BagMain.js",
+  "via": "updateBagItem",
+  "path": [],
+  "fields": [
+   "item"
+  ]
+ },
+ {
+  "cmd": "UseItem",
+  "file": "modules/bag/BagItemPopup.js",
+  "via": "new TreasurePopup",
+  "path": [
+   "items"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "BuyBox",
+  "file": "modules/treasureBox/TreasureBoxView.js",
+  "via": "new TreasurePopup",
+  "path": [
+   "items"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "PlayerDarkArenaInfo",
+  "file": "modules/Shadow/ShadowRankItemRender.js",
+  "via": "new ShadowFoeDetial",
+  "path": [],
+  "fields": [
+   "def_heros_1",
+   "def_heros_2",
+   "def_heros_3",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "PlayerDarkArenaInfo",
+  "file": "modules/Shadow/ChallengeItemRender.js",
+  "via": "new ShadowEmbattleView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "PlayerDarkArenaInfo",
+  "file": "modules/Shadow/ChallengeItemRender.js",
+  "via": "new ShadowFoeDetial",
+  "path": [],
+  "fields": [
+   "def_heros_1",
+   "def_heros_2",
+   "def_heros_3",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "DarkArenaRank",
+  "file": "modules/Shadow/ShadowView.js",
+  "via": "new ShadowRankView",
+  "path": [
+   "ranks"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "ReceiceDarkArenaRecordPoint",
+  "file": "modules/Shadow/ShadowView.js",
+  "via": "new RewardView",
+  "path": [
+   "point"
+  ],
+  "fields": [
+   "count2",
+   "gold"
+  ]
+ },
+ {
+  "cmd": "MatcDarkhFighters",
+  "file": "modules/Shadow/ShadowView.js",
+  "via": "new ChallengeView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "RemoveHire",
+  "file": "modules/mercenary/MercenaryCampViewItem.js",
+  "via": "new CommissionRewardView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "PlayerGroupInfo",
+  "file": "modules/honor/HonorItemRender.js",
+  "via": "new UnionView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "DugTreasure",
+  "file": "modules/mineral/MineralTeamSet.js",
+  "via": "new PlunderVo",
+  "path": [
+   "treasure"
+  ],
+  "fields": [
+   "can_pick",
+   "create_time",
+   "fight_value",
+   "has_pick",
+   "hero_ids",
+   "heros",
+   "id",
+   "player_icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "plunder_time",
+   "status",
+   "types"
+  ]
+ },
+ {
+  "cmd": "TreasureInfo",
+  "file": "modules/mineral/MineralItemRender.js",
+  "via": "new PlunderVo",
+  "path": [
+   "treasure"
+  ],
+  "fields": [
+   "can_pick",
+   "create_time",
+   "fight_value",
+   "has_pick",
+   "hero_ids",
+   "heros",
+   "id",
+   "player_icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "plunder_time",
+   "status",
+   "types"
+  ]
+ },
+ {
+  "cmd": "TreasureInfo",
+  "file": "modules/mineral/MineralItemRender.js",
+  "via": "new PlunderVo",
+  "path": [
+   "treasure"
+  ],
+  "fields": [
+   "can_pick",
+   "create_time",
+   "fight_value",
+   "has_pick",
+   "hero_ids",
+   "heros",
+   "id",
+   "player_icon",
+   "player_id",
+   "player_lv",
+   "player_name",
+   "plunder_time",
+   "status",
+   "types"
+  ]
+ },
+ {
+  "cmd": "NoEndTowerInfo",
+  "file": "modules/losttower/NoEndExChooseView.js",
+  "via": "new NOEndTowerView",
+  "path": [],
+  "fields": [
+   "status"
+  ]
+ },
+ {
+  "cmd": "PlayerTowerInfo",
+  "file": "modules/losttower/NoEndExChooseView.js",
+  "via": "new LostTowerView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "NoEndTowerInfo",
+  "file": "modules/losttower/NoEndExChooseView.js",
+  "via": "new NOEndTowerView",
+  "path": [],
+  "fields": [
+   "status"
+  ]
+ },
+ {
+  "cmd": "NoEndTowerInfo",
+  "file": "modules/losttower/NoEndExChooseView.js",
+  "via": "new NOEndTowerView",
+  "path": [],
+  "fields": [
+   "status"
+  ]
+ },
+ {
+  "cmd": "NoEndTowerRank",
+  "file": "modules/losttower/NOEndTowerView.js",
+  "via": "new NoEndRankView",
+  "path": [],
+  "fields": [
+   "ranks"
+  ]
+ },
+ {
+  "cmd": "PlayerTowerInfo",
+  "file": "modules/losttower/LostTowerChooseView.js",
+  "via": "new LostTowerView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "NoEndTowerInfo",
+  "file": "modules/losttower/LostTowerChooseView.js",
+  "via": "new NOEndTowerView",
+  "path": [],
+  "fields": [
+   "status"
+  ]
+ },
+ {
+  "cmd": "OpenTowerBox",
+  "file": "modules/losttower/LostTowerRewardBoxItem.js",
+  "via": "new LostTowerRewardView",
+  "path": [
+   "item"
+  ],
+  "fields": [
+   "amount",
+   "item_id",
+   "type"
+  ]
+ },
+ {
+  "cmd": "PlayerInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "rander",
+  "path": [],
+  "fields": [
+   "player",
+   "player_attr"
+  ]
+ },
+ {
+  "cmd": "BagInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "updateItem",
+  "path": [
+   "items",
+   "*"
+  ],
+  "fields": [
+   "amount",
+   "item_id"
+  ]
+ },
+ {
+  "cmd": "BagInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "updateEquip",
+  "path": [
+   "equip",
+   "*"
+  ],
+  "fields": [
+   "amount",
+   "equip_id"
+  ]
+ },
+ {
+  "cmd": "BagInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "updateNinjaTool",
+  "path": [
+   "ninja_tools",
+   "*"
+  ],
+  "fields": [
+   "amount",
+   "ninja_tool_1",
+   "ninja_tool_2",
+   "ninja_tool_3",
+   "ninja_tool_4",
+   "ninja_tool_5",
+   "ninja_tool_6",
+   "ninja_tool_id"
+  ]
+ },
+ {
+  "cmd": "GetSecrets",
+  "file": "modules/login/LoginLogic.js",
+  "via": "updateTactics",
+  "path": [
+   "secrets",
+   "*"
+  ],
+  "fields": [
+   "id"
+  ]
+ },
+ {
+  "cmd": "ChapterInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "gameMap.mapCommonArr",
+  "path": [
+   "chapters",
+   "1",
+   "*"
+  ],
+  "fields": [
+   "chapter_id",
+   "star"
+  ]
+ },
+ {
+  "cmd": "ChapterInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "gameMap.mapEliteArr",
+  "path": [
+   "chapters",
+   "2",
+   "*"
+  ],
+  "fields": [
+   "chapter_id",
+   "star"
+  ]
+ },
+ {
+  "cmd": "ChapterInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "gameMap.mapHellArr",
+  "path": [
+   "chapters",
+   "3",
+   "*"
+  ],
+  "fields": [
+   "chapter_id",
+   "star"
+  ]
+ },
+ {
+  "cmd": "ChapterInfo",
+  "file": "modules/login/LoginLogic.js",
+  "via": "gameMap.mapFrightArr",
+  "path": [
+   "chapters",
+   "16",
+   "*"
+  ],
+  "fields": [
+   "chapter_id",
+   "star"
+  ]
+ },
+ {
+  "cmd": "GetHeros",
+  "file": "modules/login/LoginLogic.js",
+  "via": "initUpdate",
+  "path": [
+   "heros",
+   "*"
+  ],
+  "fields": [
+   "has_awake"
+  ]
+ },
+ {
+  "cmd": "Beast",
+  "file": "modules/tails/TailsUpgrade.js",
+  "via": "updateTails",
+  "path": [
+   "beast"
+  ],
+  "fields": [
+   "beast_id",
+   "exp",
+   "hero_id",
+   "lv"
+  ]
+ },
+ {
+  "cmd": "UpgradeNinjaTool",
+  "file": "modules/ninjas/PartnerNinjaToolUpgrade.js",
+  "via": "new PartnerNinjaToolPopup",
+  "path": [
+   "items"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "TaskInfo",
+  "file": "modules/ninjas/AwakenTaskView.js",
+  "via": "new MissionView",
+  "path": [],
+  "fields": []
+ },
+ {
+  "cmd": "UnWearNinjaTool",
+  "file": "modules/ninjas/PartnerNinjaTool.js",
+  "via": "updateNinjaTool",
+  "path": [
+   "ninja_tool"
+  ],
+  "fields": [
+   "amount",
+   "ninja_tool_1",
+   "ninja_tool_2",
+   "ninja_tool_3",
+   "ninja_tool_4",
+   "ninja_tool_5",
+   "ninja_tool_6",
+   "ninja_tool_id"
+  ]
+ },
+ {
+  "cmd": "CrossPlayerDarkArenaInfo",
+  "file": "modules/crossShadow/CrossChallengeItemRender.js",
+  "via": "new CrossShadowEmbattleView",
+  "path": [],
+  "fields": [
+   "team_num"
+  ]
+ },
+ {
+  "cmd": "CrossPlayerDarkArenaInfo",
+  "file": "modules/crossShadow/CrossChallengeItemRender.js",
+  "via": "new CrossShadowFoeDetial",
+  "path": [],
+  "fields": [
+   "team_num",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "CrossPlayerDarkArenaInfo",
+  "file": "modules/crossShadow/CrossShadowRankItemRender.js",
+  "via": "new CrossShadowFoeDetial",
+  "path": [],
+  "fields": [
+   "team_num",
+   "win_count"
+  ]
+ },
+ {
+  "cmd": "CrossDarkArenaRank",
+  "file": "modules/crossShadow/CrossShadowMainView.js",
+  "via": "new CrossShadowRankView",
+  "path": [
+   "ranks"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "CrossReceiceDarkArenaRecordPoint",
+  "file": "modules/crossShadow/CrossShadowMainView.js",
+  "via": "new CrossRewardView",
+  "path": [
+   "point"
+  ],
+  "fields": [
+   "count2",
+   "gold"
+  ]
+ },
+ {
+  "cmd": "CrossDarkArenaRank",
+  "file": "modules/crossShadow/CrossShadowView.js",
+  "via": "new CrossShadowRankView",
+  "path": [
+   "ranks"
+  ],
+  "fields": []
+ },
+ {
+  "cmd": "CrossReceiceDarkArenaRecordPoint",
+  "file": "modules/crossShadow/CrossShadowView.js",
+  "via": "new CrossRewardView",
+  "path": [
+   "point"
+  ],
+  "fields": [
+   "count2",
+   "gold"
+  ]
+ },
+ {
+  "cmd": "CrossMatcDarkhFighters",
+  "file": "modules/crossShadow/CrossShadowView.js",
+  "via": "new CrossChallengeView",
+  "path": [],
+  "fields": []
+ }
+]

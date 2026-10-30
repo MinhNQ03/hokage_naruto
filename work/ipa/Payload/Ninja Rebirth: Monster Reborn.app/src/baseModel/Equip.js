@@ -1,0 +1,20 @@
+/**
+ * Created by Administrator on 2014/6/5.
+ */
+
+var Equip = cc.Class.extend({
+    id:0,
+    config:null,            //技能配置信息
+    amount:0,               //装备数量
+    type:0,                 //装备类型
+    bag_type:0,             //背包类型
+    status:0,               //是否装备 0 否 hero_id 是 (hero身上用)
+
+    ctor:function(config) {
+        this.config = config;
+        this.id = config.id;
+        this.type = config.type;
+    }
+});
+
+Equip.EQUIP_NONE = 0;

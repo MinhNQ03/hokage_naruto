@@ -1,0 +1,9 @@
+{
+    "packageUrl" : "http://v2.download.gaba.vn/naruto/static/hotfix/",
+    "remoteManifestUrl" : "http://static-naruto.gaba.vn/static/hotfix/project.hotfix",
+    "remoteVersionUrl" : "http://static-naruto.gaba.vn/static/hotfix/version.hotfix",
+    "version" : "824",
+    "engineVersion" : "3.0",
+    "searchPaths" : [
+    ]
+}

@@ -1,0 +1,101 @@
+[
+ {
+  "step": "1_open_map",
+  "pass": true,
+  "detail": "MapMainLayer shown",
+  "screenshot": "/home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_1_open_map.png",
+  "cmds": [
+   "Login",
+   "GetLastGuide",
+   "PlayerInfo",
+   "Time",
+   "BagInfo",
+   "GetSecrets",
+   "ChapterInfo",
+   "GetHeros",
+   "BeastInfo",
+   "Get",
+   "GetFaceBookUrl",
+   "GetAllEvents",
+   "GetAllEvents",
+   "ChatMessage",
+   "SignInInfo",
+   "ServerInfo",
+   "DailyInfo",
+   "SpInfo",
+   "LanternInfo",
+   "Time",
+   "Set",
+   "GetAllEventsProcess",
+   "GetLvRewardInfo",
+   "MessageInfo",
+   "DailyGet",
+   "ServerInfo"
+  ],
+  "toasts": [
+   "Nhập tài khoản 4-12 ký tự"
+  ],
+  "errors": [],
+  "overlays": {
+   "overlays": [],
+   "guideStep": 12
+  }
+ },
+ {
+  "step": "2_map_auto_opened",
+  "pass": true,
+  "detail": "screenshot only",
+  "screenshot": "/home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_2_map_auto_opened.png",
+  "cmds": [],
+  "toasts": [],
+  "errors": [],
+  "overlays": {
+   "overlays": [],
+   "guideStep": 12
+  }
+ },
+ {
+  "step": "3_open_stage_info",
+  "pass": true,
+  "detail": "tried stage pointer@366.6015625,512.9153437499999",
+  "screenshot": "/home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_3_open_stage_info.png",
+  "cmds": [
+   "ChapterCountInfo",
+   "GetChapterPerDayCountMulti"
+  ],
+  "toasts": [],
+  "errors": [],
+  "overlays": {
+   "overlays": [],
+   "guideStep": 12
+  }
+ },
+ {
+  "step": "4_start_arrow",
+  "pass": true,
+  "detail": "clicked ?@966,563; embattle shown",
+  "screenshot": "/home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_4_start_arrow.png",
+  "cmds": [],
+  "toasts": [],
+  "errors": [],
+  "overlays": {
+   "overlays": [],
+   "guideStep": 12
+  }
+ },
+ {
+  "step": "5_embattle_start",
+  "pass": false,
+  "detail": "clicked ?@1002,558; FightScene not running",
+  "screenshot": "/home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_5_embattle_start.png",
+  "cmds": [],
+  "toasts": [
+   "Chọn Ninja ra trận"
+  ],
+  "errors": [],
+  "overlays": {
+   "overlays": [],
+   "guideStep": 12
+  }
+ }
+]

@@ -1,0 +1,557 @@
+{
+ "Item": [
+  {
+   "via": "updateItem",
+   "prefix": [
+    "item"
+   ],
+   "fields": [
+    "amount",
+    "item_id"
+   ]
+  },
+  {
+   "via": "updateBagItem",
+   "prefix": [],
+   "fields": [
+    "item"
+   ]
+  }
+ ],
+ "Equip": [
+  {
+   "via": "updateEquip",
+   "prefix": [
+    "equip"
+   ],
+   "fields": [
+    "amount",
+    "equip_id"
+   ]
+  },
+  {
+   "via": "updateBagEquip",
+   "prefix": [],
+   "fields": [
+    "equip"
+   ]
+  }
+ ],
+ "Secret": [
+  {
+   "via": "updateTactics",
+   "prefix": [
+    "secret"
+   ],
+   "fields": [
+    "id"
+   ]
+  }
+ ],
+ "DeleteSecret": [
+  {
+   "via": "updateTactics",
+   "prefix": [
+    "secret"
+   ],
+   "fields": [
+    "id"
+   ]
+  }
+ ],
+ "NinjaTool": [
+  {
+   "via": "updateNinjaTool",
+   "prefix": [
+    "ninja_tool"
+   ],
+   "fields": [
+    "ninja_tool_1",
+    "ninja_tool_2",
+    "ninja_tool_3",
+    "ninja_tool_4",
+    "ninja_tool_5",
+    "ninja_tool_6"
+   ]
+  },
+  {
+   "via": "updateNinjaTool",
+   "prefix": [
+    "ninja_tool"
+   ],
+   "fields": [
+    "amount",
+    "ninja_tool_id"
+   ]
+  }
+ ],
+ "Hero": [
+  {
+   "via": "update",
+   "prefix": [
+    "hero"
+   ],
+   "fields": [
+    "quality"
+   ]
+  },
+  {
+   "via": "initUpdate",
+   "prefix": [
+    "hero"
+   ],
+   "fields": [
+    "has_awake"
+   ]
+  }
+ ],
+ "CrossArenaInfo": [
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_1"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_1"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_2"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_2"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_3"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_3"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  }
+ ],
+ "GetSoulShopInfo": [
+  {
+   "via": "initItems",
+   "prefix": [],
+   "fields": [
+    "boxIds",
+    "buyedHeroIds",
+    "heroIds"
+   ]
+  }
+ ],
+ "ShopInfo": [
+  {
+   "via": "parse",
+   "prefix": [
+    "playerShop",
+    "info"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "playerShop",
+    "info"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  }
+ ],
+ "CsOpponentInfo": [
+  {
+   "via": "init_prepare",
+   "prefix": [],
+   "fields": [
+    "group"
+   ]
+  },
+  {
+   "via": "init_prepare",
+   "prefix": [],
+   "fields": [
+    "group"
+   ]
+  }
+ ],
+ "GetGroupInfo": [
+  {
+   "via": "warResultContent",
+   "prefix": [
+    "group"
+   ],
+   "fields": [
+    "cs_last_is_win",
+    "cs_last_opponent",
+    "cs_last_opponent_icon",
+    "cs_last_opponent_point",
+    "cs_last_opponent_server_id",
+    "cs_last_point",
+    "icon",
+    "name"
+   ]
+  },
+  {
+   "via": "warResultContent",
+   "prefix": [
+    "group"
+   ],
+   "fields": [
+    "icon",
+    "last_is_win",
+    "last_opponent",
+    "last_opponent_icon",
+    "last_opponent_point",
+    "last_point",
+    "name"
+   ]
+  },
+  {
+   "via": "warResultContent",
+   "prefix": [
+    "group"
+   ],
+   "fields": [
+    "cs_last_is_win",
+    "cs_last_opponent",
+    "cs_last_opponent_icon",
+    "cs_last_opponent_point",
+    "cs_last_opponent_server_id",
+    "cs_last_point",
+    "icon",
+    "name"
+   ]
+  },
+  {
+   "via": "warResultContent",
+   "prefix": [
+    "group"
+   ],
+   "fields": [
+    "icon",
+    "last_is_win",
+    "last_opponent",
+    "last_opponent_icon",
+    "last_opponent_point",
+    "last_point",
+    "name"
+   ]
+  }
+ ],
+ "GetGroupLinuUp": [
+  {
+   "via": "parse",
+   "prefix": [
+    "lineup",
+    "heros"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "lineup",
+    "heros"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  }
+ ],
+ "OpponentInfo": [
+  {
+   "via": "init_prepare",
+   "prefix": [],
+   "fields": [
+    "group"
+   ]
+  },
+  {
+   "via": "init_prepare",
+   "prefix": [],
+   "fields": [
+    "group"
+   ]
+  }
+ ],
+ "NinjaFightInfo": [
+  {
+   "via": "parse",
+   "prefix": [
+    "ninjaFight",
+    "hero_info"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "ninjaFight",
+    "hero_info"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "ninjaFight",
+    "hire_info"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "ninjaFight",
+    "hire_info"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "ninjaFight",
+    "hire_hero"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "ninjaFight",
+    "hire_hero"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  }
+ ],
+ "DarkArenaInfo": [
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_1"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_1"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_2"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_2"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_3"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_3"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  }
+ ],
+ "PlayerInfo": [
+  {
+   "via": "rander",
+   "prefix": [],
+   "fields": [
+    "player",
+    "player_attr"
+   ]
+  }
+ ],
+ "Beast": [
+  {
+   "via": "updateTails",
+   "prefix": [
+    "beast"
+   ],
+   "fields": [
+    "beast_id",
+    "exp",
+    "hero_id",
+    "lv"
+   ]
+  }
+ ],
+ "UnWearNinjaTool": [
+  {
+   "via": "updateNinjaTool",
+   "prefix": [
+    "ninja_tool"
+   ],
+   "fields": [
+    "ninja_tool_1",
+    "ninja_tool_2",
+    "ninja_tool_3",
+    "ninja_tool_4",
+    "ninja_tool_5",
+    "ninja_tool_6"
+   ]
+  },
+  {
+   "via": "updateNinjaTool",
+   "prefix": [
+    "ninja_tool"
+   ],
+   "fields": [
+    "amount",
+    "ninja_tool_id"
+   ]
+  }
+ ],
+ "CrossDarkArenaInfo": [
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_1"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_1"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_2"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_2"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_3"
+   ],
+   "fields": [
+    "substr"
+   ]
+  },
+  {
+   "via": "parse",
+   "prefix": [
+    "rank",
+    "def_heros_3"
+   ],
+   "fields": [
+    "charCodeAt"
+   ]
+  }
+ ]
+}

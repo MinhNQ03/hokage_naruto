@@ -1,0 +1,519 @@
+/**
+ * Created with JetBrains WebStorm.
+ * User: A2xm
+ * Date: 14-5-13
+ * Time: 下午1:48
+ */
+
+var Game = Game || {};
+
+Game.isReady = false;
+Game.lastHeartBeat = 0;
+Game.connectCallBack = null;    // 断线前要发给服务器的消息
+
+Game.start = function() {
+    var startGame = function() {
+        Game.name = LANSTR.qcqlr;
+        cc.log("============== [" + Game.name + "] Game is starting... ============");
+
+        //初始化缓存
+        Cache.init();
+        Game.initLanguageGlobel()
+
+        WINSIZE = cc.director.getWinSize();
+        BATTLE_POSITION = cc.p(-(REC_BATTLE_VIEW.width - WINSIZE.width) / 2, 250);
+
+        Game.isReady = true;
+
+        if (!Cache.configData && cc.sys.isNative)
+        {
+            if (cc.sys.isNative) {
+                Cache.defaultHotfix = "http://180.93.102.45:8080/";
+                Cache.configUrl = Cache.defaultHotfix + "static/clientConfigData.json";
+                gateip = "180.93.102.45:8080";
+            }
+
+            Game.initConfigData(function() {
+                if (!Game.initPackageName())
+                {
+                    NumUnit.prompts(LANSTR.Netty_fail + "(error_code:10000)");
+                    return
+                }
+
+                Game.gameStart();
+            });
+        } else
+        {
+            Game.gameStart();
+        }
+
+        cc.log("============== Game is started in [" + Cache.getServerTime() + "] ============");
+    }
+
+    var curLanguage = languagePack || "en"
+    var languagePath = "res/language/" + curLanguage + ".json";
+    cc.log("languagePath: " + languagePath)
+    cc.loader.loadJson(languagePath, function(err, txt) {
+        if (err == null && txt)
+        {
+            LANSTR = txt;
+            startGame()
+            cc.log("语言包已加载完毕：" + LANSTR.language);
+        } else {
+            cc.log("Failed loading language " + languagePath + ", falling back to en.json");
+            cc.loader.loadJson("res/language/en.json", function(fbErr, fbTxt) {
+                if (fbErr == null && fbTxt) {
+                    LANSTR = fbTxt;
+                }
+                startGame();
+            });
+        }
+    })
+};
+
+// 初值语言的全局变量
+Game.initLanguageGlobel = function() {
+    Tails.TAILS_NUM = ["", LANSTR.num_01, LANSTR.num_02, LANSTR.num_03, LANSTR.num_04, LANSTR.num_05, LANSTR.num_06, LANSTR.num_07, LANSTR.num_08, LANSTR.num_09];
+}
+
+/**
+ * 获取包名版本信息
+ * @returns {string}
+ */
+Game.getPackageVersion = function() {
+    var bVersion = "";
+    if (cc.sys.os == cc.sys.OS_ANDROID)
+    {
+        bVersion = jsb.reflection.callStaticMethod(Cache.NATIVA_CLALL_CLASS, "getAppVersion", "()Ljava/lang/String;");
+    } else if (cc.sys.os == cc.sys.OS_IOS)
+    {
+        bVersion = jsb.reflection.callStaticMethod("RootViewController", "bundleVersion");
+    }
+
+    if (!bVersion)
+    {
+        bVersion = "version error";
+    }
+
+    var manifest = jsb.fileUtils.getStringFromFile(languageWritablePath + "project.manifest");
+    var jsVersion = null
+    try
+    {
+        jsVersion = JSON.parse(manifest);
+    } catch (e)
+    {
+        // 默认为当前版本号
+        jsVersion = {
+            version: bVersion + ".e"
+        }
+    }
+
+    return LANSTR.version + ":" + bVersion + "-" + jsVersion.version + "(" + Cache.packageName + ")";
+};
+
+// 获取原始包版本号
+Game.getOrgVersion = function() {
+    var bVersion = null
+    if (cc.sys.os == cc.sys.OS_ANDROID)
+    {
+        bVersion = jsb.reflection.callStaticMethod(Cache.NATIVA_CLALL_CLASS, "getAppVersion", "()Ljava/lang/String;");
+    }
+
+    return bVersion || "1.0.0.0"
+}
+
+/**
+ * 初始化包名信息
+ */
+Game.initPackageName = function() {
+    if (cc.sys.isNative)
+    {
+        //获取包名信息
+        if (cc.sys.os == cc.sys.OS_ANDROID)
+        {
+            Cache.packageName = jsb.reflection.callStaticMethod("org/cocos2dx/lib/Cocos2dxHelper", "getCocos2dxPackageName", "()Ljava/lang/String;");
+        } else if (cc.sys.os == cc.sys.OS_IOS)
+        {
+            Cache.packageName = jsb.reflection.callStaticMethod("RootViewController", "bundleName");
+            cc.log("bundleName = " + jsb.reflection.callStaticMethod("RootViewController", "bundleName"))
+            cc.log("bundleVersion = " + jsb.reflection.callStaticMethod("RootViewController", "bundleVersion"))
+            cc.log("getCurLanguageCode = " + jsb.reflection.callStaticMethod("RootViewController", "getCurLanguageCode"))
+            cc.log("getCountry = " + jsb.reflection.callStaticMethod("RootViewController", "getCountry"))
+        }
+
+        cc.log("1. -------------------------")
+
+        if (!Cache.packageName)
+        {
+            Cache.packageName = "packageName error";
+        }
+
+        cc.log("Cache.packageName = " + Cache.packageName)
+        cc.log("2. -------------------------")
+        if (Cache.configData && Cache.configData.package_sdk) {
+            Cache.packageNameMap = Cache.configData.package_sdk;
+        }
+        if (!Cache.packageNameMap) {
+            Cache.packageNameMap = { "default": "ufo" };
+        }
+        Cache.currentSdkName = Cache.packageNameMap[Cache.packageName] || Cache.packageNameMap["default"] || "ufo";
+        return true;
+    }
+
+    return true;
+};
+
+/**
+ * 初始化远程配置表
+ */
+Game.initConfigData = function(onComplete, onErrCallBack) {
+    var fallbackConfig = {
+        "language_list": ["en", "vn"],
+        "package_sdk": {
+            "Shinobi Saga": "ufo",
+            "ShinobiSaga": "ufo",
+            "com.shinobisaga.game": "ufo",
+            "nr.ios.en.ninja": "ufo",
+            "Ninja Rebirth: Monster Reborn": "ufo",
+            "com.fpx.ninja.gp": "ufo",
+            "com.fpx.ninja.pv": "ufo",
+            "com.fpx.ninja.en": "ufo",
+            "com.fpx.ninja.vn": "ufo",
+            "com.funpax.ninjarebirth": "ufo",
+            "com.funpax.ninja.id": "ufo",
+            "cn.changit.qcqlr.funfun2": "ufo",
+            "com.manliu.ninjarebirth": "ufo",
+            "com.ninja.rebirth": "ufo",
+            "packageName error": "ufo",
+            "default": "ufo"
+        },
+        "show_all_server": {},
+        "version": "1.0.0.11"
+    };
+    if (!Cache.configData) {
+        Cache.configData = fallbackConfig;
+    }
+    var hasHandled = false;
+    var finish = function(success) {
+        if (hasHandled) return;
+        hasHandled = true;
+        Loading.remove();
+        if (onComplete != null) {
+            onComplete();
+        }
+    };
+
+    var timer = setTimeout(function() {
+        cc.log("Game.initConfigData timed out after 3s, proceeding with fallback config");
+        finish(false);
+    }, 3000);
+
+    try {
+        var xhr = cc.loader.getXMLHttpRequest();
+        var url = Cache.configUrl;
+        cc.log("start request " + url + " cache.configData.");
+
+        xhr.open("GET", url);
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState == 4) {
+                clearTimeout(timer);
+                if (xhr.status == 200) {
+                    try {
+                        var parsed = JSON.parse(xhr.responseText);
+                        if (parsed && typeof parsed === "object") {
+                            Cache.configData = parsed;
+                        }
+                    } catch (e) {
+                        cc.log("Failed to parse configData JSON: " + e);
+                    }
+                }
+                finish(true);
+            }
+        };
+
+        xhr.onerror = function(err) {
+            cc.log("initConfigData onerror====");
+            clearTimeout(timer);
+            finish(false);
+        };
+
+        xhr.ontimeout = function() {
+            cc.log("initConfigData ontimeout====");
+            clearTimeout(timer);
+            finish(false);
+        };
+
+        xhr.timeout = 3000;
+        xhr.send();
+    } catch (e) {
+        cc.log("Game.initConfigData error sending request: " + e);
+        clearTimeout(timer);
+        finish(false);
+    }
+};
+
+Game.isExitPanelExisted = false;
+/**
+ * 增加回退键退出游戏面板
+ */
+Game.addAndroidExitPanel = function(node) {
+    if (cc.sys.isNative && cc.sys.os == cc.sys.OS_ANDROID)
+    {
+        var listener = cc.EventListener.create({
+            event: cc.EventListener.KEYBOARD,
+            onKeyPressed: function(keycode, event) {
+            },//无效 jsb未实现
+            onKeyReleased: function(keycode, event) {
+                cc.log("released" + keycode + ";key code:" + keycode.toString());
+                if (keycode == cc.KEY.escape)
+                {//back button 8
+                    if (!SdkManager.instance().showSdkExit())
+                    {
+                        if (Game.isExitPanelExisted) return;
+                        NumUnit.confirm(LANSTR.exitgame, function() {
+                            cc.director.end();
+                        }, true, function() {
+                            Game.isExitPanelExisted = false;
+                        });
+                        Game.isExitPanelExisted = true;
+                    }
+                }
+            }
+        });
+        cc.eventManager.addListener(listener, node);
+    }
+};
+
+Game.gameStart = function() {
+    cc.log("正在推送场景");
+    //游戏入口
+    Loading.loadRes(res_logo, function() {
+        //读取基础配置表
+        Config.onLoadConfigCallBack = function() {
+            cc.director.runScene(new LogoScene());
+        };
+        cc.director.getRunningScene().scheduleOnce(function() {
+            Config.init();
+        }, .1);
+    }, 0, true, 1);
+};
+
+Game.heartbeat = function() {
+    if (Cache.getServerTime() - Game.lastHeartBeat > 10000 && Netty.shared().isConnected())
+    {
+        Netty.shared().sendPackage(SVRCMD.Time, []);
+    }
+
+    if (Cache.getServerTime() - Game.lastHeartBeat > 120000 && Netty.shared().isConnected())
+    {
+        Netty.shared().disconnect();
+        Game.stopHeartBeat();
+        if (Loading.bg)
+        { //todo
+            Game.onPopReconnectPanel();
+        }
+    }
+};
+
+/**
+ * 单次自动重连
+ * @param connectSucceedCallBack
+ */
+Game.autoReconnect = function(connectSucceedCallBack) {
+    if (LoginLogic.isAutoReconnecting || LoginLogic._reconnecting) return;
+    Game.cancelResumeProbe();
+    Game.stopHeartBeat();
+    LoginLogic.isAutoReconnecting = true;
+    var attempt = Game._reconnectAttempt = (Game._reconnectAttempt || 0) + 1;
+    Game.connectCallBack = connectSucceedCallBack;
+    Netty.shared().disconnect();
+    var active = function() { return LoginLogic.isAutoReconnecting && Game._reconnectAttempt === attempt; };
+    var fail = function() { if (active()) Game.autoReconnectTimeOut(); };
+    EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Connected);
+    EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Login);
+    EventDispatcher.shared().addListener(SVRCMD.Connected, function() {
+        if (!active()) return;
+        EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Connected);
+        Netty.shared().sendPackage(SVRCMD.Login, [Cache.accountInfo.userId, Cache.accountInfo.sessionKey, Cache.currentPlayerId]);
+    }, Game);
+    EventDispatcher.shared().addListener(SVRCMD.Login, function(cmd, pkg) {
+        if (!active()) return;
+        if (pkgReader.getPkgError(pkg)) { fail(); return; }
+        EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Login);
+        EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Connected);
+        cc.director.getScheduler().unscheduleCallbackForTarget(Game, Game.autoReconnectTimeOut);
+        LoginLogic.isAutoReconnecting = false;
+        Game.autoHttpRequest = null;
+        var callback = Game.connectCallBack;
+        Game.connectCallBack = null;
+        Game.startHeartBeat();
+        Loading.remove();
+        if (typeof callback === "function") callback();
+    }, Game);
+    cc.director.getScheduler().unscheduleCallbackForTarget(Game, Game.autoReconnectTimeOut);
+    cc.director.getScheduler().scheduleCallbackForTarget(Game, Game.autoReconnectTimeOut, 0, 0, 8);
+    if (Game.autoHttpRequest) { Game.autoHttpRequest.abort(); Game.autoHttpRequest = null; }
+    if (Cache.isUseSdk) {
+        Game.autoHttpRequest = SdkManager.instance().reconnectSdk(fail);
+    } else {
+        Game.autoHttpRequest = Netty.shared().sendHttpRequest(LoginLogic.SIGNIN, fail, function(result) {
+            if (!active()) return;
+            if (!result || result.err_code || !result[0] || !result[1]) { fail(); return; }
+            Cache.accountInfo.userId = result[0];
+            Cache.accountInfo.sessionKey = result[1];
+            Netty.shared().reconnectToServer();
+        }, Cache.accountInfo.account, Cache.accountInfo.password);
+    }
+};
+//自动重连使用的http
+Game.autoHttpRequest = null;
+/**
+ * 单次自动重连超时
+ */
+Game.autoReconnectTimeOut = function() {
+    if (!LoginLogic.isAutoReconnecting) return;
+    LoginLogic.isAutoReconnecting = false;
+    Game._reconnectAttempt = (Game._reconnectAttempt || 0) + 1;
+    var request = Game.autoHttpRequest;
+    Game.autoHttpRequest = null;
+    if (request) request.abort();
+    Netty.shared().disconnect();
+    EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Login);
+    EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Connected);
+    cc.director.getScheduler().unscheduleCallbackForTarget(Game, Game.autoReconnectTimeOut);
+    Game.connectCallBack = null;
+    Loading.remove();
+    Game.onPopReconnectPanel();
+};
+Game.kickOut = function() {
+    EventDispatcher.shared().addListener("Kickout", function(cmd, result) {
+        var errorcode = pkgReader.getPkgError(result);
+        if (errorcode)
+        {
+            return;
+        }
+        Netty.shared().disconnect();
+        LoginLogic.reconnectCancel();
+        NumUnit.confirm(LANSTR.errordoublelogin, function() {
+            Loading.remove();
+            gamePlayer.onReset();
+            gameMap.onReset();
+            Game.stopHeartBeat();
+            Cache.needSDKLogin = true;
+            Loading.loadRes(res_logo, function() {
+                cc.director.runScene(new LogoScene());
+            });
+        }, false);
+    }, gamePlayer);
+};
+
+
+Game.disconnectAlert = function() {
+    NumUnit.confirm(LANSTR.erroroutline, function() {
+        Loading.remove();
+        gamePlayer.onReset();
+        gameMap.onReset();
+        LoginLogic.reconnectCancel();
+        Game.stopHeartBeat();
+        Loading.loadRes(res_landing, function() {
+            cc.director.runScene(new ServerListScene());
+        });
+    }, false);
+};
+
+Game.startHeartBeat = function() {
+    cc.log("正在启动游戏心跳");
+    Netty.shared().sendPackage(SVRCMD.Time, []);
+    Game.lastHeartBeat = Cache.getServerTime();
+    cc.director.getScheduler().scheduleCallbackForTarget(Game, Game.heartbeat, 3);
+};
+
+Game.stopHeartBeat = function() {
+    cc.log("正在停止游戏心跳");
+    cc.director.getScheduler().unscheduleCallbackForTarget(Game, Game.heartbeat);
+};
+
+Game.netError = function() {
+    if (cc.director.getRunningScene()._layer && cc.director.getRunningScene()._layer._nameTxt)
+    {
+        cc.director.getRunningScene()._layer._nameTxt.setVisible(false);
+    }
+    if (cc.director.getRunningScene()._layer && cc.director.getRunningScene()._layer._numberTxt)
+    {
+        cc.director.getRunningScene()._layer._numberTxt.setVisible(false);
+    }
+
+    Netty.shared().disconnect();
+    LoginLogic.reconnectCancel();
+    NumUnit.confirm(LANSTR.errorinternet, function() {
+        Loading.remove();
+        gamePlayer.onReset();
+        gameMap.onReset();
+        Game.stopHeartBeat();
+        Cache.needSDKLogin = true;
+        Loading.loadRes(res_logo, function() {
+            cc.director.runScene(new LogoScene());
+        });
+    }, false);
+};
+
+Game.reconnectPanel = null;
+
+Game.onPopReconnectPanel = function() {
+    Loading.remove();
+    if (Game.reconnectPanel)
+    {
+        Game.reconnectPanel.removeFromParent();
+    }
+    Game.reconnectPanel = null;
+    Game.reconnectPanel = NumUnit.confirm(LANSTR.errorinternetandline, function() {
+        LoginLogic.reLogin();
+        Game.reconnectPanel = null;
+    }, false, null, { normal: UiRes.button_middle_up, selected: UiRes.button_middle_down, label: LANSTR.btnretry });
+};
+
+Game.logined = false;
+
+// 重启APP
+Game.restartApplication = function() {
+    cc.log("restartApplication.")
+    if (cc.sys.isNative)
+    {
+        if (cc.sys.os == cc.sys.OS_ANDROID)
+        {
+            jsb.reflection.callStaticMethod(Cache.NATIVA_CLALL_CLASS, "restartApplication", "()V");
+        } else if (cc.sys.os == cc.sys.OS_IOS)
+        {
+            // 提示重启，按确认后关闭应用
+            SdkManager.instance().logout()
+            cc.game.restart()
+        }
+    }
+};
+
+// A socket may remain OPEN after the OS suspends the app: verify it with a reply.
+Game.cancelResumeProbe = function() {
+    EventDispatcher.shared().removeListenerByDelgate(Game, SVRCMD.Time);
+    cc.director.getScheduler().unscheduleCallbackForTarget(Game, Game.resumeProbeTimeout);
+};
+Game.resumeProbeTimeout = function() {
+    Game.cancelResumeProbe();
+    if (LoginLogic._reconnecting || LoginLogic.isAutoReconnecting) return;
+    Game.autoReconnect(function() { Loading.remove(); });
+};
+Game.resumeConnection = function() {
+    if (!Cache.currentPlayerId || !Cache.accountInfo || !Netty.shared()._svr) return;
+    if (LoginLogic._reconnecting || LoginLogic.isAutoReconnecting) return;
+    Game.cancelResumeProbe();
+    if (!Netty.shared().isConnected() || !LoginLogic.enableSendPackage) {
+        Game.autoReconnect(function() { Loading.remove(); });
+        return;
+    }
+    EventDispatcher.shared().addListener(SVRCMD.Time, function() {
+        Game.cancelResumeProbe();
+        Game.lastHeartBeat = Cache.getServerTime();
+        Loading.remove();
+    }, Game);
+    cc.director.getScheduler().scheduleCallbackForTarget(Game, Game.resumeProbeTimeout, 0, 0, 5);
+    Netty.shared().sendPackage(SVRCMD.Time, []);
+};

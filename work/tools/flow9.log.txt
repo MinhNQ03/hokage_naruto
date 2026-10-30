@@ -1,0 +1,12 @@
+[LOG warning] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[EXCEPTION] NotAllowedError: play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD
+[STEP] click 670,441
+[STEP] click 568,575
+[STEP] click 568,597
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[STEP] click 1055,42
+[STEP] click 568,605
+[DIAG] "{\"scene\":2}"

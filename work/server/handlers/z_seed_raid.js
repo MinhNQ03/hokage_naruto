@@ -1,0 +1,70 @@
+// RAID BOSS screen (MainScene.js RaidTeam / RaidTeamView, ~3369-3600). The screen stores pkg.data
+// wholesale, so every reply returns the full state: serverNow, keyCount, rules, bosses, room.
+// room: {raidId, code, bossId, hostId, state('waiting'|'simulating'|'replay'), members[{playerId,name,heroId}],
+//        rewardPreview, rewardItemId, win, reward, damage}. The fight itself needs a real battle replay
+// (RaidReplay -> fightData with bm/maxframetime), which this mock cannot produce, so RaidStart and
+// RaidReplay return an error and the room stays in 'waiting' (never enters 'replay').
+const PLAYER_ID = 1;
+const bosses = [
+  { id: 1, name: "Dễ", heroId: 17001, tailId: 16101, lineup: "Kaguya + Nhất Vĩ", reward: 20 },
+  { id: 2, name: "Thường", heroId: 17001, tailId: 16201, lineup: "Kaguya + Nhị Vĩ", reward: 30 },
+  { id: 3, name: "Khó", heroId: 17001, tailId: 16301, lineup: "Kaguya + Tam Vĩ", reward: 40 },
+  { id: 4, name: "Ác Mộng", heroId: 17001, tailId: 16401, lineup: "Kaguya + Tứ Vĩ", reward: 60 },
+];
+const RULES = { rewardItemId: 10210 };
+const state = { keyCount: 10, room: null, nextRaidId: 1 };
+
+const bossOf = (id) => bosses.find((b) => b.id === Number(id)) || bosses[0];
+const fail = (msg) => ({ error: { code: 1, msg }, ...view() });
+
+function view() {
+  return { serverNow: Date.now(), keyCount: state.keyCount, rules: RULES, bosses, room: state.room };
+}
+
+function newRoom(bossId) {
+  const boss = bossOf(bossId);
+  return {
+    raidId: state.nextRaidId++,
+    code: String(100000 + Math.floor(Math.random() * 900000)),
+    bossId: boss.id,
+    hostId: PLAYER_ID,
+    state: "waiting",
+    members: [{ playerId: PLAYER_ID, name: "Admin", heroId: 0 }],
+    rewardPreview: boss.reward,
+    rewardItemId: RULES.rewardItemId,
+    win: 0,
+    reward: 0,
+    damage: 0,
+  };
+}
+
+module.exports = {
+  RaidInfo: () => view(),
+  RaidCreate: (params) => {
+    if (state.room) return fail("Bạn đang ở trong một phòng Raid.");
+    if (state.keyCount <= 0) return fail("Không đủ chìa khóa sắt.");
+    state.room = newRoom(params && params[0]);
+    return view();
+  },
+  RaidJoin: (params) => {
+    const code = String((params && params[0]) || "").trim();
+    if (state.room && state.room.code === code) return view();
+    return fail("Không tìm thấy phòng với mã này (máy chủ test chỉ có một người chơi).");
+  },
+  RaidSelect: (params) => {
+    if (!state.room) return fail("Chưa vào phòng Raid.");
+    const me = state.room.members.find((m) => m.playerId === PLAYER_ID);
+    me.heroId = Number(params && params[0]) || 0;
+    return view();
+  },
+  RaidStart: () => {
+    if (!state.room) return fail("Chưa vào phòng Raid.");
+    if (state.room.members.some((m) => !m.heroId)) return fail("Cả đội cần chọn ninja trước khi bắt đầu.");
+    return fail("Trận Raid cần máy chủ thật để tính trận và phát replay. Máy chủ test chưa hỗ trợ.");
+  },
+  RaidReplay: () => fail("Replay Raid cần máy chủ thật. Máy chủ test chưa hỗ trợ."),
+  RaidLeave: () => {
+    state.room = null;
+    return view();
+  },
+};

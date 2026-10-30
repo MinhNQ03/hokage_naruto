@@ -1,0 +1,19 @@
+login buttons: [{"uid":0.6551817660919551,"label":"Đăng ký","x":465,"y":444,"w":181,"h":64},{"uid":0.25552378831856626,"label":"Lập tức đăng nhập","x":671,"y":444,"w":181,"h":64}]
+guide after login: {"overlays":[],"guideStep":12}
+SCENARIO 1_open_map: PASS MapMainLayer shown cmds=Login|GetLastGuide|PlayerInfo|Time|BagInfo|GetSecrets|ChapterInfo|GetHeros|BeastInfo|Get|GetFaceBookUrl|GetAllEvents|GetAllEvents|ChatMessage|SignInInfo|ServerInfo|DailyInfo|SpInfo|LanternInfo|Time|Set|GetAllEventsProcess|GetLvRewardInfo|MessageInfo|DailyGet|ServerInfo toasts=Nhập tài khoản 4-12 ký tự errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_1_open_map.png
+SCENARIO 2_map_auto_opened: PASS screenshot only cmds= toasts= errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_2_map_auto_opened.png
+SCENARIO 3_open_stage_info: FAIL tried ?@126,392 24@444,150 Thường@702,115 48@733,150 Tinh Anh@810,115 Anh Hùng@917,115 Ác Mộng@1025,115 72@1033,150 cmds= toasts= errors= -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_3_open_stage_info.png
+[main] buttons: 14
+main | (no label) @57,62 | landed | cmd:PlayerGroupInfo|Login|Time ui-changed
+main | (no label) @238,119 | landed | ui-changed
+main | (no label) @346,119 | landed | ui-changed
+main | (no label) @454,119 | landed | ui-changed
+main | (no label) @563,119 | landed | ui-changed
+main | RAID BOSS @671,119 | landed | ui-changed
+main | (no label) @35,331 | landed | ui-changed
+main | (no label) @1064,36 | DEAD | no effect
+main | (no label) @1064,36 | landed | ui-changed
+main | 999,979,999 @586,36 | landed | ui-changed
+main | 999,999,999 @856,36 | DEAD | no effect
+main | (no label) @667,36 | landed | ui-changed
+main | (no label) @396,36 | landed | ui-changed

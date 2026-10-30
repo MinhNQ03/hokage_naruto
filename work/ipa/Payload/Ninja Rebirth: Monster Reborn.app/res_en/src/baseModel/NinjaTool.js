@@ -1,0 +1,15 @@
+/**
+ * Created by Administrator on 2014/6/13.
+ */
+
+var NinjaTool = cc.Class.extend({
+    id:0,
+    equipData:null,            //物品配置信息
+
+    amount:0,               //物品数量
+
+    ctor:function(config) {
+        this.equipData = config;
+        this.id = config.id;
+    }
+});

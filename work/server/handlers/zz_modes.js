@@ -1,0 +1,262 @@
+// Game modes that used to return empty or wrong data: school (training courses), ninja campaign
+// (expedition / NinjaFight*), lost tower, endless tower, treasure mining/plunder, FiveStar reward.
+// Shapes come from the client listeners and the views they feed (SchoolRewardView, ExpeditionMain,
+// Hegemony.rander, LostTowerView, NOEndTowerView, PlunderVo). Battles get their sign/seed here or from
+// z_seed_fight.js; the After* replies below advance each mode's progress.
+const CONF = require("../../decoded/res_vn/res/ConfigData.json");
+const NOW = () => Math.floor(Date.now() / 1000);
+
+const dropsByBox = {};
+CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || []).push(r); });
+const schoolById = {};
+CONF.school.forEach((s) => { schoolById[s.id] = s; });
+const chapterIds = new Set(CONF.chapter.map((c) => c.id));
+const heroIds = CONF.hero.map((h) => h.id);
+
+// Weighted draw of n drops from the first candidate box that exists (falls back to chapter 1-1 drops).
+function drops(boxCandidates, n) {
+  const pool = boxCandidates.map((b) => dropsByBox[b]).find((p) => p && p.length) || dropsByBox[10011] || [];
+  if (!pool.length) return [];
+  const total = pool.reduce((a, r) => a + (r.weight || 1), 0);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let roll = Math.random() * total;
+    const r = pool.find((x) => (roll -= (x.weight || 1)) < 0) || pool[0];
+    out.push({ type: r.type, item_id: r.item_id, amount: r.amount || 1 });
+  }
+  return out;
+}
+
+let seq = 0;
+const newSign = (kind) => kind + "-" + Date.now() + "-" + (++seq);
+const player = () => global.__player || {};
+
+// ---------- School (training courses) ----------
+// playerSchool.school_N holds a school id (Config.school); slots 2-5 expire. Completing a course
+// (sweep, no-fight, or AfterSchoolFight) gives drops and replaces the course with one of its adv_id.
+const school = {
+  school_1: 1101,
+  school_2: 1201, school_2_expire_time: NOW() + 7200,
+  school_3: 1301, school_3_expire_time: NOW() + 7200,
+  school_4: 1401, school_4_expire_time: NOW() + 7200,
+  school_5: 1501, school_5_expire_time: NOW() + 7200,
+};
+const schoolFights = {};
+
+function completeSchool(index) {
+  const key = "school_" + index;
+  const id = school[key];
+  const cfg = schoolById[id];
+  if (!cfg) return { error: { code: 2, msg: "Khóa học không tồn tại" } };
+  const items = drops([cfg.chapter_id, cfg.chapter_id - 40000], 2);
+  const adv = String(cfg.adv_id || "").split(";").map(Number).filter((x) => schoolById[x]);
+  if (adv.length) {
+    school[key] = adv[Math.floor(Math.random() * adv.length)];
+    if (index > 1) school[key + "_expire_time"] = NOW() + 7200;
+  }
+  return { playerSchool: Object.assign({}, school), items };
+}
+
+function chargeSchool(index, useStone) {
+  const cfg = schoolById[school["school_" + index]];
+  const p = player();
+  if (!cfg) return null;
+  const field = useStone ? "stone" : (global.__currency && global.__currency[cfg.cost_type]) || "gold";
+  const cost = useStone ? (cfg.quick_complete_stone || 0) : (cfg.training_cost || 0);
+  if ((p[field] || 0) < cost) return { error: { code: 1, msg: "Không đủ tiền" } };
+  p[field] -= cost;
+  return null;
+}
+
+// ---------- Ninja campaign (ExpeditionMain) ----------
+// fightWaves lists waves reached so far; the last one is the wave in progress (ExpeditionMain reads
+// _chapter_arr[len-1].npc_info). hero_info/hire_info/hire_hero are JSON strings or "" (Hegemony.rander).
+const MAX_WAVE = 15;
+const ninja = { difficult: 1, waves: [] };
+function resetNinja(difficult) {
+  ninja.difficult = Math.max(1, Number(difficult) || 1);
+  ninja.waves = [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }];
+}
+resetNinja(1);
+const ninjaInfo = () => ({
+  ninjaFight: {
+    difficult: ninja.difficult,
+    current_wave: ninja.waves[ninja.waves.length - 1].wave,
+    hero_info: "", hire_info: "", hire_hero: "", hire_key: "",
+  },
+  fightWaves: ninja.waves.map((w) => Object.assign({}, w)),
+  hasPass3: ninja.difficult > 3 ? 1 : 0,
+});
+
+// ---------- Lost tower ----------
+// layer.heros is a JSON string of defenders [{hero_id, quality, lv, has_awake}] (LostTowerView);
+// Config.skill is keyed by hero id there, so defenders use ids present in both tables.
+const MAX_TOWER = 35;
+const skillIds = new Set(CONF.skill.map((s) => s.id));
+const towerHeroIds = heroIds.filter((id) => skillIds.has(id));
+const tower = { cur_layer: 1, opened: {} };
+const towerBoxes = (CONF.tower && CONF.tower[0]) || { box_id_1: 82001, box_id_2: 82002, box_id_3: 82003, box_id_4: 82003 };
+function towerLayer(n) {
+  const layer = Math.min(MAX_TOWER, Math.max(1, Number(n) || 1));
+  const defenders = [0, 1, 2].map((i) => ({
+    hero_id: towerHeroIds[(layer * 3 + i) % towerHeroIds.length], quality: Math.min(7, 2 + Math.floor(layer / 6)),
+    lv: 20 + layer * 2, has_awake: 0,
+  }));
+  return {
+    layer, has_pass: layer < tower.cur_layer ? 1 : 0, heros: JSON.stringify(defenders),
+    player_name: "Thủ Tháp " + layer, player_lv: 20 + layer * 2, player_icon: 10010,
+    box_1_id: towerBoxes.box_id_1, box_2_id: towerBoxes.box_id_2, box_3_id: towerBoxes.box_id_3, box_4_id: towerBoxes.box_id_4,
+  };
+}
+const towerInfo = () => ({ tower: { cur_layer: tower.cur_layer, heros: "" }, layer: towerLayer(tower.cur_layer), max: MAX_TOWER, refreshTime: 3600 });
+
+// ---------- Endless tower (NOEndTowerView) ----------
+// layer = floors cleared, max_layer = best, status 0 = open. Floors map to chapters startId + layer + 1.
+const noEnd = {};
+let lastNoEnd = 10;
+const noEndState = (d) => (noEnd[d] = noEnd[d] || { layer: 0, max_layer: 0 });
+const noEndStart = (d) => (Number(d) === 11 ? 90000 : 85000);
+
+// ---------- Treasure mining / plunder (PlunderVo) ----------
+// Mining runs from create_time to plunder_time; can_pick becomes 1 when it is done.
+const DIG_SECONDS = 300;
+const treasures = [];
+let treasureSeq = 0;
+function treasureView(t) {
+  return Object.assign({}, t, { can_pick: NOW() >= t.plunder_time && !t.has_pick ? 1 : 0 });
+}
+function npcTreasure() {
+  const ids = heroIds.slice(5, 8);
+  return {
+    id: 800000 + (++treasureSeq), player_id: 900101, player_name: "Ninja Làng Cát", player_lv: 48, player_icon: 10010,
+    fight_value: 120000, types: 1, status: 1, can_pick: 0, has_pick: 0, create_time: NOW() - 600, plunder_time: NOW() + 1800,
+    hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv: 45, quality: 5, has_awake: 0 }))),
+  };
+}
+
+module.exports = {
+  // School
+  PlayerSchoolInfo: () => ({ playerSchool: Object.assign({}, school) }),
+  CompleteSchoolWithoutFight: (params = []) => {
+    const index = Number(params[0]) || 1;
+    const err = chargeSchool(index, false);
+    return err || completeSchool(index);
+  },
+  SchoolSweep: (params = []) => {
+    const index = Number(params[0]) || 1;
+    const err = chargeSchool(index, true);
+    return err || completeSchool(index);
+  },
+  BeforeSchoolFight: (params = []) => {
+    const sign = newSign("school");
+    schoolFights[sign] = Number(params[0]) || 1;
+    return { sign, items: [], seed: Math.floor(Math.random() * 1e9) };
+  },
+  AfterSchoolFight: (params = []) => {
+    const index = schoolFights[params[0]];
+    if (!index) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    delete schoolFights[params[0]];
+    if (!(Number(params[1]) === 1 || params[1] === true)) return { playerSchool: Object.assign({}, school), items: [] };
+    return completeSchool(index);
+  },
+
+  // Ninja campaign
+  NinjaFightInfo: () => ninjaInfo(),
+  ResetNinjaFight: (params = []) => { resetNinja(params[0]); return ninjaInfo(); },
+  SetNinjaFightDifficult: (params = []) => { resetNinja((Number(params[0]) || 0) + 1); return ninjaInfo(); },
+  AfterNinjaFight: (params = []) => {
+    const win = Number(params[1]) === 1 || params[1] === true;
+    const cur = ninja.waves[ninja.waves.length - 1];
+    if (win && !cur.is_win) {
+      cur.is_win = 1;
+      if (cur.wave < MAX_WAVE) ninja.waves.push({ wave: cur.wave + 1, is_win: 0, has_pick: 0, npc_info: "" });
+    }
+    return ninjaInfo();
+  },
+  OpenNinjaFightBox: (params = []) => {
+    const wave = ninja.waves.find((w) => w.wave === Number(params[0]));
+    if (!wave || !wave.is_win) return { error: { code: 2, msg: "Chưa thể mở rương này" } };
+    if (wave.has_pick) return { error: { code: 3, msg: "Rương đã được mở" } };
+    wave.has_pick = 1;
+    const box = 60000 + ninja.difficult * 10 + 1;
+    return { items: drops([box, 60011], 3) };
+  },
+
+  // Lost tower
+  PlayerTowerInfo: () => towerInfo(),
+  GetTowerLayer: (params = []) => ({ layer: towerLayer(params[0]) }),
+  AfterTowerFight: () => {
+    if (tower.cur_layer <= MAX_TOWER) tower.cur_layer += 1;
+    return towerInfo();
+  },
+  OpenTowerBox: (params = []) => {
+    const n = Number(params[0]) || 1;
+    if (n >= tower.cur_layer) return { error: { code: 2, msg: "Chưa vượt tầng này" } };
+    if (tower.opened[n]) return { error: { code: 3, msg: "Rương đã được mở" } };
+    tower.opened[n] = 1;
+    return { layer: towerLayer(n), item: drops([towerBoxes.box_id_1, towerBoxes.box_id_2], 1)[0] || null };
+  },
+  ResetTower: () => { tower.cur_layer = 1; tower.opened = {}; return towerInfo(); },
+  ResetTowerEx: () => { tower.cur_layer = 1; tower.opened = {}; return towerInfo(); },
+
+  // Endless tower
+  NoEndTowerInfo: (params = []) => {
+    lastNoEnd = Number(params[0]) || 10;
+    const s = noEndState(lastNoEnd);
+    return { layer: s.layer, max_layer: s.max_layer, status: 0, playerInfo: {}, tower: { heros: "" } };
+  },
+  AfterNoEndTowerFight: (params = []) => {
+    const win = Number(params[1]) === 1 || params[1] === true;
+    // The client does not send the difficulty here; advance the run last opened with NoEndTowerInfo.
+    const s = noEndState(lastNoEnd);
+    if (win) { s.layer += 1; s.max_layer = Math.max(s.max_layer, s.layer); }
+    return { layer: s.layer, max_layer: s.max_layer, status: 0 };
+  },
+  OpenNoEndTowerBox: (params = []) => {
+    const d = Number(params[0]) || 10;
+    const s = noEndState(d);
+    const chapter = noEndStart(d) + s.layer;
+    return { rewards: drops([chapter, chapter - 40000, 82003], 3) };
+  },
+
+  // Treasure mining / plunder
+  PlayerTreasure: () => ({ treasures: treasures.map(treasureView) }),
+  DugTreasure: (params = []) => {
+    const types = Number(params[0]) || 1;
+    const ids = String(params[1] || "").split(",").map(Number).filter((x) => x > 0);
+    if (!ids.length) return { error: { code: 1, msg: "Chưa chọn ninja" } };
+    const p = player();
+    const t = {
+      id: 700000 + (++treasureSeq), player_id: 1, player_name: "Admin", player_lv: p.team_lv || 50, player_icon: p.icon || 10010,
+      fight_value: 200000, types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS,
+      hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv: 100, quality: 7, has_awake: 0 }))),
+    };
+    treasures.push(t);
+    return { treasure: treasureView(t) };
+  },
+  TreasureInfo: (params = []) => {
+    const t = treasures.find((x) => x.id === Number(params[1]));
+    return { treasure: t ? treasureView(t) : npcTreasure() };
+  },
+  ReviceTreasure: (params = []) => {
+    const i = treasures.findIndex((x) => x.id === Number(params[0]));
+    if (i < 0) return { error: { code: 2, msg: "Không tìm thấy mỏ" } };
+    if (NOW() < treasures[i].plunder_time) return { error: { code: 3, msg: "Chưa khai thác xong" } };
+    treasures.splice(i, 1);
+    const gold = 50000;
+    player().gold = (player().gold || 0) + gold;
+    return { gold, items: drops([30011], 2) };
+  },
+  SearchTreasure: () => ({ treasure: npcTreasure(), group_name: "" }),
+  AfterPlunderTreasure: (params = []) => {
+    const win = Number(params[1]) === 1 || params[1] === true;
+    const gold = win ? 20000 : 0;
+    if (win) player().gold = (player().gold || 0) + gold;
+    return { gold, items: win ? drops([30011], 1) : [], tg_num: 0 };
+  },
+  PlunderHistorys: () => ({ historys: [] }),
+  GetTreasureDropMulti: () => ({ mulit: 0, heros: [] }),
+
+  // FiveStar (rate-the-game reward)
+  FiveStar: () => ({ items: drops([10011], 2) }),
+};

@@ -1,0 +1,127 @@
+/**
+ * Created by Administrator on 2014/10/18.
+ */
+ccui.Layout.extend = cc.Class.extend;
+
+var WarEmbattleHeroItem = ccui.Layout.extend({
+
+    _hero : null,
+    _choosedImg : null,
+    _grey : null,
+    _die_txt : null,
+    _hpBg : null,
+    _powerBg : null,
+    _hpImg : null,
+    _powerImg : null,
+
+    ctor : function (hero) {
+        this._super();
+
+        this._hero = hero;
+        this.anchorX = this.anchorY = 0.5;
+
+        var icon_id = Hero.getHeroAwakenIconId(this._hero.hero);
+
+        var itemBg = NumUnit.initButtonUI("#head_" + icon_id + ".jpg", "#head_" + icon_id + ".jpg", function() {
+            if(this._hero.getHp() <= 0)
+                return;
+            cc.log(this._hero.hero.config.name);
+            this.onClickFrame();
+        }, this);
+
+        this.setSize(cc.size(itemBg.width, itemBg.height));
+        itemBg.setPosition(itemBg.width/2, itemBg.height/2);
+        this.addChild(itemBg);
+
+        var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, this, 1);
+        var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, this._hero.hero.level);
+        icon_lv.scale = 0.8;
+
+        var kuangImg = NumUnit.initImage(itemBg.x, itemBg.y, "#head_quality_" + this._hero.hero.quality.quality + ".png", this);
+
+        // 血条
+        this._hpBg = NumUnit.initImage(this.width/2, this.height - 10, WarRes.war_bar_panel_80x10, this);
+        this._hpImg = cc.ProgressTimer.create(cc.Sprite.create(WarRes.war_bar_green_80x10));
+        this._hpImg.setType(cc.ProgressTimer.TYPE_BAR);
+        this._hpImg.x = this._hpBg.x;
+        this._hpImg.y = this._hpBg.y;
+        this._hpImg.midPoint = cc.p(0, 0.5);
+        this._hpImg.barChangeRate = cc.p(1, 0);
+        this._hpImg.setPercentage(0);
+        this.addNode(this._hpImg);
+        var hp_percent = this._hero.getHp() / this._hero.getMaxHp() * 100;
+        this._hpImg.setPercentage(hp_percent);
+
+        // 能量条
+        this._powerBg = NumUnit.initImage(this.width/2, this.height - 20, WarRes.war_bar_panel_80x10, this);
+        this._powerImg = cc.ProgressTimer.create(cc.Sprite.create(WarRes.war_bar_yellow_80x10));
+        this._powerImg.setType(cc.ProgressTimer.TYPE_BAR);
+        this._powerImg.x = this._powerBg.x;
+        this._powerImg.y = this._powerBg.y;
+        this._powerImg.midPoint = cc.p(0, 0.5);
+        this._powerImg.barChangeRate = cc.p(1, 0);
+        this._powerImg.setPercentage(0);
+        this.addNode(this._powerImg);
+        var power_percent = this._hero.getPower() / this._hero.getMaxPower() * 100;
+        this._powerImg.setPercentage(power_percent);
+
+        this._grey = cc.Sprite.create();
+        this._grey.setTextureRect(cc.rect(0, 0, 114, 114));
+        this._grey.setColor(cc.color(0, 0, 0, 0));
+        this._grey.setAnchorPoint(cc.p(0, 0));
+        this._grey.setPosition(-8, -8);
+        this.addNode(this._grey, 2);
+        this._grey.setVisible(false);
+        this._grey.setOpacity(100);
+
+        this._choosedImg = NumUnit.initImage(this.width - 20, this.height/2 - 20, WarRes.war_icon_choosed, this);
+        this._choosedImg.setVisible(false);
+
+        this._die_txt = NumUnit.initLabel(this.width/2, this.height - 20, this, 26, LANSTR.ExpeditionEmbattleHeroItem_die, cc.color.RED);
+        this._die_txt.setVisible(false);
+
+        // 切换页签时判断
+        if(this._hero.hero.ischoosed) {
+            this._grey.setVisible(true);
+            this._choosedImg.setVisible(true);
+        }
+
+        // 判断是否阵亡
+        if(this._hero.getHp() <= 0) {
+            this._grey.setVisible(true);
+            this._die_txt.setVisible(true);
+            this._choosedImg.setVisible(false);
+            this._hero.hero.ischoosed = false;
+        }
+
+        // 更新被item被选中状态
+        EventDispatcher.shared().addListener(EventConst.updateHeroChoosedStatus, function(cmd, data) {
+            this.updateItemStatus();
+        }, this);
+    },
+
+    onClickFrame : function () {
+        EventDispatcher.shared().dispatchEvent(EventConst.warChooseHero, [this._hero]);
+    },
+
+    updateItemStatus : function () {
+        if(this._hero.hero.ischoosed) {
+            this._grey.setVisible(true);
+            this._choosedImg.setVisible(true);
+        } else {
+            this._grey.setVisible(false);
+            this._choosedImg.setVisible(false);
+        }
+
+        // 判断是否阵亡
+        if(this._hero.getHp() <= 0) {
+            this._grey.setVisible(true);
+            this._die_txt.setVisible(true);
+        }
+    },
+
+    onExit : function () {
+        EventDispatcher.shared().removeListener(EventConst.updateHeroChoosedStatus);
+        this._super();
+    }
+});

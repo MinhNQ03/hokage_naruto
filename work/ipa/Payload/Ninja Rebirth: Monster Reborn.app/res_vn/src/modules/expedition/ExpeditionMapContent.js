@@ -1,0 +1,185 @@
+/**
+ * Created by Administrator on 2014/7/9.
+ */
+var ExpeditionMapContent = [
+    {
+        id : 0,
+        chapter_id : 60001,
+        type : 1,
+        positions : [80, 350],
+        icon_id : 1001              },
+    {
+        id : 1,
+        chapter_id : 60001,
+        type : 2,
+        positions : [100, 200],
+        icon_id : 1                 },
+    {
+        id : 2,
+        chapter_id : 60002,
+        type : 1,
+        positions : [260, 160],
+        icon_id : 1002              },
+    {
+        id : 3,
+        chapter_id : 60002,
+        type : 2,
+        positions : [430, 180],
+        icon_id : 1                 },
+    {
+        id : 4,
+        chapter_id : 60003,
+        type : 1,
+        positions : [450, 320],
+        icon_id : 1003              },
+    {
+        id : 5,
+        chapter_id : 60003,
+        type : 2,
+        positions : [550, 450],
+        icon_id : 2                 },
+    {
+        id : 6,
+        chapter_id : 60004,
+        type : 1,
+        positions : [660, 380],
+        icon_id : 1004              },
+    {
+        id : 7,
+        chapter_id : 60004,
+        type : 2,
+        positions : [630, 200],
+        icon_id : 1                 },
+    {
+        id : 8,
+        chapter_id : 60005,
+        type : 1,
+        positions : [780, 160],
+        icon_id : 1005              },
+    {
+        id : 9,
+        chapter_id : 60005,
+        type : 2,
+        positions : [880, 280],
+        icon_id : 1                 },
+    {
+        id : 10,
+        chapter_id : 60006,
+        type : 1,
+        positions : [1000, 360],
+        icon_id : 1006              },
+    {
+        id : 11,
+        chapter_id : 60006,
+        type : 2,
+        positions : [1080, 200],
+        icon_id : 2                 },
+    {
+        id : 12,
+        chapter_id : 60007,
+        type : 1,
+        positions : [1300, 180],
+        icon_id : 1007              },
+    {
+        id : 13,
+        chapter_id : 60007,
+        type : 2,
+        positions : [1210, 300],
+        icon_id : 1                 },
+    {
+        id : 14,
+        chapter_id : 60008,
+        type : 1,
+        positions : [1200, 450],
+        icon_id : 1008              },
+    {
+        id : 15,
+        chapter_id : 60008,
+        type : 2,
+        positions : [1380, 450],
+        icon_id : 1                 },
+    {
+        id : 16,
+        chapter_id : 60009,
+        type : 1,
+        positions : [1500, 380],
+        icon_id : 1009              },
+    {
+        id : 17,
+        chapter_id : 60009,
+        type : 2,
+        positions : [1550, 230],
+        icon_id : 2                 },
+    {
+        id : 18,
+        chapter_id : 60010,
+        type : 1,
+        positions : [1720, 180],
+        icon_id : 1010              },
+    {
+        id : 19,
+        chapter_id : 60010,
+        type : 2,
+        positions : [1800, 440],
+        icon_id : 1                 },
+    {
+        id : 20,
+        chapter_id : 60011,
+        type : 1,
+        positions : [1920, 380],
+        icon_id : 1011              },
+    {
+        id : 21,
+        chapter_id : 60011,
+        type : 2,
+        positions : [1880, 270],
+        icon_id : 1                 },
+    {
+        id : 22,
+        chapter_id : 60012,
+        type : 1,
+        positions : [1980, 180],
+        icon_id : 1012              },
+    {
+        id : 23,
+        chapter_id : 60012,
+        type : 2,
+        positions : [2150, 190],
+        icon_id : 2                 },
+    {
+        id : 24,
+        chapter_id : 60013,
+        type : 1,
+        positions : [2270, 260],
+        icon_id : 1013              },
+    {
+        id : 25,
+        chapter_id : 60013,
+        type : 2,
+        positions : [2400, 370],
+        icon_id : 1                 },
+    {
+        id : 26,
+        chapter_id : 60014,
+        type : 1,
+        positions : [2580, 290],
+        icon_id : 1014              },
+    {
+        id : 27,
+        chapter_id : 60014,
+        type : 2,
+        positions : [2650, 170],
+        icon_id : 1                 },
+    {
+        id : 28,
+        chapter_id : 60015,
+        type : 1,
+        positions : [2820, 260],
+        icon_id : 1015              },
+    {
+        id : 29,
+        chapter_id : 60015,
+        type : 2,
+        positions : [2680, 410],
+        icon_id : 2                 }
+]

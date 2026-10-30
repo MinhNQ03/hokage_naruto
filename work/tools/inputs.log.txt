@@ -1,0 +1,5 @@
+[LOG warning] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[EXCEPTION] NotAllowedError: play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD
+[DIAG] "[{\"ph\":\"\",\"type\":\"text\",\"x\":514,\"y\":239,\"w\":149,\"h\":45,\"vis\":\"visible\",\"disp\":\"inline-block\",\"op\":\"1\"},{\"ph\":\"\",\"type\":\"text\",\"x\":514,\"y\":311,\"w\":231,\"h\":45,\"vis\":\"visible\",\"disp\":\"inline-block\",\"op\":\"1\"},{\"ph\":\"\",\"type\":\"text\",\"x\":514,\"y\":184,\"w\":149,\"h\":45,\"vis\":\"visible\",\"disp\":\"inline-block\",\"op\":\"1\"},{\"ph\":\"\",\"type\":\"text\",\"x\":514,\"y\":251,\"w\":231,\"h\":45,\"vis\":\"visible\",\"disp\":\"inline-block\",\"op\":\"1\"},{\"ph\":\"\",\"type\":\"text\",\"x\":514,\"y\":318,\"w\":231,\"h\":45,\"vis\":\"visible\",\"disp\":\"inline-block\",\"op\":\"1\"},{\"ph\":\"\",\"type\":\"text\",\"x\":15,\"y\":4,\"w\":0,\"h\":0,\"vis\":\"visible\",\"disp\":\"block\",\"op\":\"0\"}]"

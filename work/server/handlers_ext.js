@@ -1,0 +1,49 @@
+// Extra mock handlers (merged into handlers in index.js). Each value: (params = []) => data object.
+// Shapes follow what the client listeners read (see work/tools/scan_report.json).
+
+const unsupported = (cmd) => () => ({
+  err_code: 1,
+  err_msg: "mock: " + cmd + " needs a real battle replay (not implemented)",
+});
+
+const emptyHistory = () => ({ history: [] });
+
+module.exports = {
+  // Chat: listener reads data.data.chat (send_to 0 = world, shown in the list).
+  Chat: (params = []) => ({
+    chat: {
+      id: Date.now(), send_to: params[0] || 0, content: params[1] || "",
+      sender_name: "Admin", sender_id: 1, time: Math.floor(Date.now() / 1000), vip: 15,
+    },
+    value: 0,
+  }),
+  // DailyGet: echo the key the caller asked for.
+  DailyGet: (params = []) => ({ key: params[0], value: 0 }),
+  // Items: UseItem / UseGiftBagCode return the (possibly empty) drop list.
+  UseItem: (params = []) => ({ items: [], use_item_id: params[0] }),
+  UseGiftBagCode: () => ({ items: [] }),
+  BuySoulShopItem: () => ({ extraItems: [] }),
+  // Arena: skipReply path shows the result panel directly (no replay needed).
+  // Echo the client request id (params[4]) so PkTeamSet matches the reply to its request.
+  ArenaFight: (params = []) => ({ skipReply: 1, isWin: 1, settled: 1, seed: 0, fight_data: "", reward: {}, arena_request_id: params[4] }),
+  // Group / cross / shadow fights always play a replay -> explicit error, not a fake win.
+  AfterGroupFight: unsupported("AfterGroupFight"),
+  CsAfterGroupFight: unsupported("CsAfterGroupFight"),
+  CrossArenaFight: unsupported("CrossArenaFight"),
+  CrossBossFight: unsupported("CrossBossFight"),
+  CrossDarkArenaFight: unsupported("CrossDarkArenaFight"),
+  DarkArenaFight: unsupported("DarkArenaFight"),
+  // History lists.
+  CrossArenaFightHistoryInfo: emptyHistory,
+  CrossDarkArenaFightHistoryInfo: emptyHistory,
+  CsGroupFightHistoryInfo: emptyHistory,
+  DarkArenaFightHistoryInfo: emptyHistory,
+  GroupFightHistoryInfo: emptyHistory,
+  GetChatFightData: emptyHistory,
+  // Rank points.
+  ReceiceDarkArenaRecordPoint: () => ({ point: 0 }),
+  CrossReceiceDarkArenaRecordPoint: () => ({ point: 0, left_point: 0 }),
+  // Guild.
+  PlayerGroupInfo: () => ({ group: null, playerGroup: null }),
+  SearchGroup: () => ({ groups: [], logs: [] }),
+};

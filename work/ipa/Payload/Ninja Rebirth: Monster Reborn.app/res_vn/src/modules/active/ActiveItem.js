@@ -1,0 +1,196 @@
+/**
+ * Created by Administrator on 2014/12/4.
+ */
+
+var ActiveItem  = cc.Layer.extend({
+
+    _data:null,
+    popup:null,
+
+    ctor:function(data) {
+        this._super();
+
+        this._data = data;
+        var item = null;
+        var img = null;
+
+        if(data.type == ActiveItem.TYPE_ITEM)
+        {
+            item = Config.item[data.item_id];
+            if(!item)
+                return null ;
+            if(item.item_type == ITEMTYPE_SOUL)         // 英雄魂魄
+            {
+                img = NumUnit.initClippingImage(0, 0, "#head_" + item.icon_id + ".jpg", "#bag_hun_iconlevel_" + item.quality + ".png", UiRes.hun_mask, this);
+                NumUnit.initImage(20, img.height - 20, UiRes.bag_icon_hun, img);
+            }
+            else if(item.item_type == ITEMTYPE_CHIP)    // 忍术碎片
+            {
+                img = NumUnit.initClippingImage(0, 0, "#equip_" + item.icon_id + ".jpg", "#bag_hun_iconlevel_" + item.quality + ".png", UiRes.hun_mask, this);
+                NumUnit.initImage(20, img.height - 20, UiRes.bag_icon_piece, img);
+            }
+            else if(item.item_type == ITEMTYPE_HEADFRAME)    // 头像框
+            {
+                img = NumUnit.initImage(0, 0, "#item_" + item.icon_id + ".png", this);
+            }
+            else if(item.item_type == ITEMTYPE_HEROHEAD)    // 头像
+            {
+                img = NumUnit.initImageTwo(0, 0, "#head_" + item.icon_id + ".jpg", "#item_frame_" + item.quality + ".png", this);
+            } 
+
+            else    // 道具
+            {
+                img = NumUnit.initImageTwo(0, 0, "#item_" + item.icon_id + ".jpg", "#item_frame_" + item.quality + ".png", this);
+            }
+            img.setScale(0.7);
+        }
+        else if(data.type == ActiveItem.TYPE_EQUIP)    // 忍术（装备）
+        {
+            item = Config.equip[data.item_id];
+            if(!item)
+                return null ;
+            img = NumUnit.initImageTwo(0, 0, "#equip_" + item.img_id + ".jpg", "#item_frame_" + item.quality + ".png", this);
+            img.setScale(0.7);
+        }
+        else if(data.type == ActiveItem.TYPE_GOLD)     // 金币
+        {
+            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_GOLD), this);
+        }
+        else if(data.type == ActiveItem.TYPE_STONE)    // 钻石
+        {
+            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_STONE), this);
+        }
+        else if(data.type == ActiveItem.TYPE_SP)        // 体力
+        {
+            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SP), this);
+        }
+        else if(data.type == ActiveItem.TYPE_PK)
+        {
+            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_PK), this);
+        }
+        else if(data.type == ActiveItem.TYPE_PK2)
+        {
+            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SHADOW), this);
+        }
+        else if(data.type == ActiveItem.TYPE_WORLD)
+        {
+            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_WAR), this);
+        }
+        else if(data.type == ActiveItem.TYPE_UNION)
+        {
+            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_UNION), this);
+        }
+        else if(data.type == ActiveItem.TYPE_TEAMEXP)
+        {
+            img = NumUnit.initImage(0, 0, UiRes.icon_exp, this);
+        }
+
+        // 数量
+        if(img)
+            NumUnit.initLabel(img.x, -45, this, 22, "×" + NumUnit.getNumberStr(data.amount), gameColor.orange);
+
+        if(data.type != ActiveItem.TYPE_ITEM && data.type != ActiveItem.TYPE_EQUIP)
+            return ;
+
+        // 按住掉落图标时 显示提示
+        var _this = this;
+        var onTouch = cc.EventListener.create({
+            event : cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches : true, // 只会触发一个
+            onTouchBegan : function(touch, event) {
+                var target = event.getCurrentTarget();
+                var locationInNode = target.convertToNodeSpace(touch.getLocation());
+                var img_wid = img.width * 0.7;
+                var img_hei = img.height * 0.7;
+                var rect = cc.rect(-img_wid/2, -img_hei/2, img_wid, img_hei);
+
+                if(cc.rectContainsPoint(rect, locationInNode))
+                {
+                    var txt_name = null;
+                    var intro = null;
+                    var intro2 = null;
+                    var hei2 = 0;
+                    var item_num = 0;
+
+                    if(_this._data.type == ActiveItem.TYPE_ITEM)          // 道具、英雄魂魄、忍术碎片
+                    {
+                        //如果是头像框不显示详情框
+                        item = Config.item[_this._data.item_id];
+                        if(item && item.item_type == ITEMTYPE_HEADFRAME){
+                            return;
+                        }
+
+                        txt_name = NumUnit.initLabel(20, 0, null, 18, Config.item[_this._data.item_id].name + "\n", cc.color.WHITE, null, 0, 0, 0, 1);
+                        intro = NumUnit.initLabel(20, 0, null, 18, Config.item[_this._data.item_id].func + "\n\n" + Config.item[_this._data.item_id].intro, cc.color.WHITE, null, 220, 0, 0, 1);
+                        if(Config.item[_this._data.item_id].intro2.length > 0)
+                        {
+                            intro2 = NumUnit.initLabel(20, 0, null, 18, Config.item[_this._data.item_id].intro2, gameColor.gold, null, 220, 0, 0, 1);
+                            hei2 = intro2.getContentSize().height;
+                        }
+                        item_num = gamePlayer.findItemNum(_this._data.item_id);
+                    }
+                    else
+                    {
+                        txt_name = NumUnit.initLabel(20, 0, null, 18, Config.equip[_this._data.item_id].name + "\n", cc.color.WHITE, null, 0, 0, 0, 1);
+                        intro = NumUnit.initLabel(20, 0, null, 18, Config.equip[_this._data.item_id].intro, cc.color.WHITE, null, 220, 0, 0, 1);
+                        item_num = gamePlayer.findEquipNum(_this._data.item_id);
+                    }
+
+                    if(!intro)
+                        return;
+
+                    var txt_num = NumUnit.initLabel(235, 0, null, 18, LANSTR.FightGoView_hasnum + item_num, gameColor.gold, null, 0,0,1,1);
+
+                    // 随文字大小而变
+                    var hei_name = txt_name.getContentSize().height;
+                    var hei = intro.getContentSize().height;
+                    var hei_num = txt_num.getContentSize().height + 5;
+                    var scene = cc.director.getRunningScene();
+                    _this.popup = NumUnit.initScale9Sprite(WINSIZE.width/2 + 100, WINSIZE.height/2, 260, hei_name + hei + hei2 + hei_num + 40, scene, 2);
+
+                    txt_name.y = _this.popup.height - 20;
+                    intro.y = _this.popup.height - hei_name - 20;
+                    txt_num.y = _this.popup.height - hei_name - hei - hei2 - 25;
+                    _this.popup.addChild(txt_name);
+                    _this.popup.addChild(intro);
+                    _this.popup.addChild(txt_num);
+                    if(intro2) {
+                        intro2.y = _this.popup.height - hei_name - hei - 20;
+                        _this.popup.addChild(intro2);
+                    }
+
+                    return true;
+                }
+                return false;
+            },
+
+            onTouchEnded : function () {
+                if(_this.popup) {
+                    _this.popup.removeFromParent();
+                    _this.popup = null;
+                }
+            }
+        });
+        cc.eventManager.addListener(onTouch, this);
+    },
+
+    onExit : function() {
+        cc.eventManager.removeListeners(this);
+        this._super();
+    }
+});
+
+
+ActiveItem.TYPE_ITEM = 1;       // 物品
+ActiveItem.TYPE_EQUIP = 2;      // 装备
+ActiveItem.TYPE_GOLD = 3;       // 金币
+ActiveItem.TYPE_STONE = 4;      // 钻石
+ActiveItem.TYPE_SP = 5;         // 体力
+ActiveItem.TYPE_PK = 6;         // 普通竞技点
+ActiveItem.TYPE_PK2 = 7;        // 影之竞技点
+ActiveItem.TYPE_WORLD = 8;      // 忍界点
+ActiveItem.TYPE_UNION = 9;      // 公会点
+ActiveItem.TYPE_TEAMEXP = 10;   // 小队经验
+ActiveItem.TYPE_CS_SHADOW = 11;   // 决斗币
+ActiveItem.TYPE_NINJA_TOOL = 12;   // 忍具
+

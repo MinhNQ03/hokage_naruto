@@ -1,0 +1,17 @@
+# Only index real code: work/server, work/client/src + main.js, work/tools, work/decoder
+*.ipa
+work/ipa/
+work/decoded/
+work/venv/
+work/client/frameworks/
+work/client/res/
+work/client/res_vn/
+work/client/script/
+**/node_modules/
+work/tools/playtest/
+*.png
+*.jpg
+*.log
+*.out
+*.txt
+*.json

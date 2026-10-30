@@ -1,0 +1,393 @@
+/**
+ * Created with JetBrains WebStorm.
+ * User: A2XM
+ * Date: 14-5-19
+ * Time: 下午1:18
+ */
+
+var BattleModle = cc.Class.extend({
+
+    /**
+     * 模型id
+     */
+    battleId:null,
+
+
+    /**
+     * 战斗开始时间
+     */
+    beginTimePoint:null,
+
+
+    /**
+     * 进攻方
+     */
+    attackGroup:[],
+    attackGroupBackup:null,
+
+    /**
+     * 防守方
+     */
+    defenceGroup:[],
+    defenceGroupBackup:null,
+
+//    /**
+//     * 战斗记录
+//     */
+//    logs:[],
+
+
+    /**
+     * 战斗结果：（进攻方是否胜利）
+     */
+    result:false,
+
+    /**
+     * 本场战斗的所有掉落
+     */
+    alldrop:null,
+
+
+    /**
+     * 章节id
+     */
+    chapterid:0,
+
+
+    /**
+     * 是否是录像
+     */
+    isreply:false,
+
+    /**
+     * 是否显示进攻方头像
+     */
+    isAttackAvatar : true,
+
+
+    addedId:0,
+
+
+    /**
+     * 录像数据
+     */
+    replaydata:null,
+
+    ctor:function(){
+        this.attackGroup = new Array();
+        this.defenceGroup = new Array();
+        this.addedId = 0;
+    },
+
+
+    resetForReplay:function(){
+
+
+        if(this.attackGroupBackup!=null){
+            this.attackGroup = this.attackGroupBackup;
+        }
+
+        if(this.defenceGroupBackup!=null){
+            this.defenceGroup = this.defenceGroupBackup;
+        }
+
+
+        var allu = this.attackGroup.concat(this.defenceGroup);
+        for(var i=0;i<allu.length;i++){
+            var u = allu[i];
+            u.reset(true);
+            u.setCurPosition(cc.p(0,0));
+            u.setHp(u.getMaxHp());
+            u.setPower(0);
+//            u.randoms = u.randomsRec.slice(0);
+//            u.randomsRec.length = 0;
+        }
+        this.attackGroupBackup = null;
+        this.isreply = true;
+        this.addedId = 0;
+    },
+
+    zipconfig:function(){
+        var allunit = this.attackGroup.concat(this.defenceGroup);
+        for(var i=0;i<allunit.length;i++){
+            var unit = allunit[i];
+            unit.hero.config = unit.hero.config.id;
+            unit.hero.quality = unit.hero.quality.quality+"_"+unit.hero.quality.hero_id;
+            var sks = unit.hero.getSkills();
+            for(var j=0;j<sks.length;j++){
+                var sk = sks[j];
+                if(sk){
+                    sk.config = sk.config.id;
+                }
+            }
+            var eqs = unit.hero.getEquip();
+
+            if(eqs)
+            {
+                for(var j=0;j<eqs.length;j++){
+                    var eq = eqs[j];
+                    if(eq)
+                        eq.config = eq.config.id;
+                }
+            }
+        }
+    },
+
+    unzipconfig:function(){
+        var allunit = this.attackGroup.concat(this.defenceGroup);
+        for(var i=0;i<allunit.length;i++){
+            var unit = allunit[i];
+            unit.hero.config = Config.hero[unit.hero.config];
+            unit.hero.quality = Config.heroQuality[unit.hero.quality.split("_")[0]][unit.hero.quality.split("_")[1]];
+            var sks = unit.hero._skills;
+            for(var j=0;j<sks.length;j++){
+                var sk = sks[j];
+                if(sk){
+                    sk.config = Config.skill[sk.config];
+                }
+            }
+            var eqs = unit.hero._equips;
+            for(var j=0;j<eqs.length;j++){
+                var eq = eqs[j];
+                if(eq)
+                    eq.config = Config.equip[eq.config];
+            }
+        }
+    },
+
+    cloneAttackGroup:function(){
+        var rtn = new Array();
+        for(var i=0;i<this.attackGroup.length;i++){
+            rtn.push(this.attackGroup[i].clone());
+        }
+        return rtn;
+    },
+
+    cloneDefenceGroup:function(){
+        var rtn = new Array();
+        for(var i=0;i<this.defenceGroup.length;i++){
+            rtn.push(this.defenceGroup[i].clone());
+        }
+        return rtn;
+    },
+
+    clear:function(){
+        for(var i=0;i<this.attackGroup.length;i++){
+            if(!this.attackGroup[i]) continue;
+            this.attackGroup[i].dispose();
+            delete this.attackGroup[i];
+            this.attackGroup[i] = null;
+        }
+        this.attackGroup = null;
+
+        for(var j=0;j<this.defenceGroup.length;j++){
+            if(!this.defenceGroup[i]) continue;
+            this.defenceGroup[j].dispose();
+            delete this.defenceGroup[j];
+            this.defenceGroup[j] = null;
+        }
+       delete this.attackGroup;
+       this.attackGroup = null;
+       delete this.attackGroupBackup;
+       this.attackGroupBackup = null;
+    }
+
+});
+
+BattleModle.createWithModle = function (modle) {
+    var bm = new BattleModle();
+    bm.chapterid = modle.chapterid;
+    bm.attackGroup = modle.cloneAttackGroup();
+    bm.defenceGroup = modle.cloneDefenceGroup();
+    bm.result = modle.result;
+    bm.alldrop = modle.alldrop;
+    bm.battleId = modle.battleId;
+    return bm;
+};
+
+BattleModle.getDataString = function(bm){
+    var ag = bm.attackGroupBackup;
+    if(ag==null || ag.length==0){
+        ag = bm.attackGroup;
+    }
+
+    var dg = bm.defenceGroupBackup;
+    if(dg==null || dg.length==0){
+        dg = bm.defenceGroup;
+    }
+
+    var pw = new PackageWriter(0);
+    pw.appendByte(ag.length);
+    for(var i=0;i<ag.length;i++){
+        var u = ag[i];
+        pw.appendInt(u.id);
+        pw.appendInt(u.hero.config.id);
+        pw.appendInt(u.getHp());
+        pw.appendInt(u.hero.level);
+        pw.appendInt(u.hero.quality.quality);
+        pw.appendInt(u.getMaxHp());
+        pw.appendInt(u.physicDmg);
+        pw.appendInt(u.physicDef);
+        pw.appendInt(u.physicCirt * 100);
+        pw.appendInt(u.getPower());
+        pw.appendInt(u.getMaxPower());
+        pw.appendInt(u.magicDmg);
+        pw.appendInt(u.magicDef);
+        pw.appendInt(u.magicCirt * 100);
+        pw.appendInt(u.moveSpeed);
+        pw.appendInt(u.attackRange);
+        pw.appendInt(u.attackSpeed);
+        pw.appendInt(u.powerSpeed);
+        pw.appendInt(u.randomsRec.length);
+        for(var j=0;j< u.randomsRec.length;j++){
+            pw.appendInt(u.randomsRec[j]);
+        }
+        pw.appendByte(u.hero.getSkills().length);
+        for(var k=0;k<u.hero.getSkills().length;k++){
+            pw.appendInt(u.hero.getSkills()[k].config.id);
+            pw.appendInt(u.hero.getSkills()[k].getLevel());
+            pw.appendInt(u.hero.getSkills()[k].status);
+        }
+        pw.appendByte(u.hero.has_awake);
+    }
+    pw.appendByte(dg.length);
+    for(var i=0;i<dg.length;i++){
+        var u = dg[i];
+        pw.appendInt(u.id);
+        pw.appendInt(u.hero.config.id);
+        pw.appendInt(u.getHp());
+        pw.appendInt(u.hero.level);
+        pw.appendInt(u.hero.quality.quality);
+        pw.appendInt(u.getMaxHp());
+        pw.appendInt(u.physicDmg);
+        pw.appendInt(u.physicDef);
+        pw.appendInt(u.physicCirt * 100);
+        pw.appendInt(u.getPower());
+        pw.appendInt(u.getMaxPower());
+        pw.appendInt(u.magicDmg);
+        pw.appendInt(u.magicDef);
+        pw.appendInt(u.magicCirt * 100);
+        pw.appendInt(u.moveSpeed);
+        pw.appendInt(u.attackRange);
+        pw.appendInt(u.attackSpeed);
+        pw.appendInt(u.powerSpeed);
+        pw.appendInt(u.randomsRec.length);
+        for(var j=0;j< u.randomsRec.length;j++){
+            pw.appendInt(u.randomsRec[j]);
+        }
+        pw.appendByte(u.hero.getSkills().length);
+        for(var k=0;k<u.hero.getSkills().length;k++){
+            pw.appendInt(u.hero.getSkills()[k].config.id);
+            pw.appendInt(u.hero.getSkills()[k].getLevel());
+            pw.appendInt(u.hero.getSkills()[k].status);
+        }
+        pw.appendByte(u.hero.has_awake);
+    }
+
+    pw.appendByte(this.result?1:0);
+    return pw.getPackage();
+}
+
+BattleModle.getModleFromString = function(arr){
+    var bm = new BattleModle();
+    var pr = new PackageReader(arr);
+    pr.readShort();
+    pr.readByte();
+    var al = pr.readByte();
+    for(var i=0;i<al;i++){
+        var uid = pr.readInt();
+        var hid = pr.readInt();
+        var hero = new Hero(Config.hero[hid]);
+        var unit = new BattleUnit(hero,0,0);
+        unit.id = uid;
+        unit.setHp(pr.readInt());
+        hero.level = pr.readInt();
+        var q = pr.readInt();
+        hero.quality = Config.heroQuality[q][hid];
+        unit.setMaxHp(pr.readInt());
+        unit.physicDmg = pr.readInt();
+        hero.physicDmg = unit.physicDmg;
+        unit.physicDef = pr.readInt();
+        hero.physicDef = unit.physicDef;
+        unit.physicCirt = pr.readInt()/100;
+        hero.physicCirt = unit.physicCirt;
+        unit.setPower(pr.readInt());
+        unit.setMaxPower(pr.readInt());
+        unit.magicDmg = pr.readInt();
+        hero.magicDmg = unit.magicDmg;
+        unit.magicDef = pr.readInt();
+        hero.magicDef = unit.magicDef;
+        unit.magicCirt = pr.readInt()/100;
+        hero.magicCirt = unit.magicCirt;
+        unit.moveSpeed = pr.readInt();
+        unit.attackRange = pr.readInt();
+        unit.attackSpeed = pr.readInt();
+        hero.attackSpeed = unit.attackSpeed;
+        unit.powerSpeed = pr.readInt();
+        unit.randoms = new Array();
+        var rlen = pr.readInt();
+        for(var j=0;j<rlen;j++){
+            unit.randoms.push(pr.readInt());
+        }
+        var skl = pr.readByte();
+        for(var k=0;k<skl;k++){
+            var skid = pr.readInt();
+            var sk = new Skill(Config.skill[skid]);
+            sk.setLevel(pr.readInt());
+            sk.status = pr.readInt();
+            unit.hero.getSkills().push(sk);
+        }
+        unit.hero.has_awake = pr.readByte();
+        bm.attackGroup.push(unit);
+    }
+
+    var dl = pr.readByte();
+    for(var i=0;i<dl;i++){
+        var uid = pr.readInt();
+        var hid = pr.readInt();
+        var hero = new Hero(Config.hero[hid]);
+        var unit = new BattleUnit(hero,0,0);
+        unit.id = uid;
+        unit.setHp(pr.readInt());
+        hero.level = pr.readInt();
+        var q = pr.readInt();
+        hero.quality = Config.heroQuality[q][hid];
+        unit.setMaxHp(pr.readInt());
+        unit.physicDmg = pr.readInt();
+        hero.physicDmg = unit.physicDmg;
+        unit.physicDef = pr.readInt();
+        hero.physicDef = unit.physicDef;
+        unit.physicCirt = pr.readInt()/100;
+        hero.physicCirt = unit.physicCirt;
+        unit.setPower(pr.readInt());
+        unit.setMaxPower(pr.readInt());
+        unit.magicDmg = pr.readInt();
+        hero.magicDmg = unit.magicDmg;
+        unit.magicDef = pr.readInt();
+        hero.magicDef = unit.magicDef;
+        unit.magicCirt = pr.readInt()/100;
+        hero.magicCirt = unit.magicCirt;
+        unit.moveSpeed = pr.readInt();
+        unit.attackRange = pr.readInt();
+        unit.attackSpeed = pr.readInt();
+        hero.attackSpeed = unit.attackSpeed;
+        unit.powerSpeed = pr.readInt();
+        unit.randoms = new Array();
+        var rlen = pr.readInt();
+        for(var j=0;j<rlen;j++){
+            unit.randoms.push(pr.readInt());
+        }
+        var skl = pr.readByte();
+        for(var k=0;k<skl;k++){
+            var skid = pr.readInt();
+            var sk = new Skill(Config.skill[skid]);
+            sk.setLevel(pr.readInt());
+            sk.status = pr.readInt();
+            unit.hero.getSkills().push(sk);
+        }
+        unit.hero.has_awake = pr.readByte();
+        bm.defenceGroup.push(unit);
+    }
+    bm.result = pr.readByte();
+    return bm;
+}

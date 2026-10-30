@@ -1,0 +1,13 @@
+[LOG warning] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[EXCEPTION] TypeError: this._glContext.bindAttribLocation is not a function
+    at Class.addAttribute (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/shaders/CCGLProgram.js:219:25)
+    at Class.onEnter (http://127.0.0.1:8080/src/modules/login/LogoScene.js:448:16)
+    at Class.<anonymous> (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/platform/CCClass.js:128:42)
+    at Class.setNextScene (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/CCDirector.js:563:32)
+    at Class.drawScene (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/CCDirector.js:239:18)
+    at Class.mainLoop (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/CCDirector.js:885:18)
+    at callback (http://127.0.0.1:8080/frameworks/cocos2d-html5/CCBoot.js:2544:26)
+[EXCEPTION] NotAllowedError: play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD
+[DIAG] "{\"scene\":0,\"gl\":false}"

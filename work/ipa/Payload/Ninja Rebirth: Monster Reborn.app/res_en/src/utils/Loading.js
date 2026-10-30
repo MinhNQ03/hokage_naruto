@@ -1,0 +1,252 @@
+/**
+ * Created by Administrator on 2014/6/14.
+ */
+
+var Loading = {};
+
+Loading.add = function(str, dt) {
+    if (str == undefined)
+        str = LANSTR.Loading_txt;
+    if (dt == undefined)
+        dt = 1.0;
+
+    if (Loading.bg)
+    {
+        cc.log("重复Loading");
+        return;
+    }
+    Loading.bg = new cc.LayerColor(cc.color(0, 0, 0, 1));
+
+    var txt = NumUnit.initLabel(0, 0, null, 30, str + ".", null, null, 0, 0, 0);
+
+    var bg = NumUnit.initScale9Sprite(WINSIZE.width / 2, WINSIZE.height / 2, txt.getContentSize().width + 60, 42, null, 2);
+    bg.visible = false;
+    Loading.bg.addChild(bg, 2);
+
+    txt.setPosition(15, bg.height / 2);
+    bg.addChild(txt);
+
+    cc.eventManager.addListener(cc.EventListener.create({
+        event: cc.EventListener.TOUCH_ONE_BY_ONE,
+        swallowTouches: true,
+        onTouchBegan: function() {
+            return true;
+        }
+    }), Loading.bg);
+    cc.director.getRunningScene().addChild(Loading.bg, 200);
+
+    var delay = cc.delayTime(dt);
+    var callfunc = cc.callFunc(function() {
+        if (bg)
+            bg.visible = true;
+        if (Loading.bg)
+            Loading.bg.setOpacity(50);
+    }, this);
+    Loading.bg.runAction(cc.sequence(delay, callfunc));
+
+    var index = 0;
+    var delay1 = cc.delayTime(0.5);
+    var func1 = cc.callFunc(function() {
+        index++;
+        if (index % 3 == 0)
+            txt.setString(str + ".");
+        else if (index % 3 == 1)
+            txt.setString(str + "..");
+        else if (index % 3 == 2)
+            txt.setString(str + "...");
+    }, this);
+    var seq = cc.sequence(delay1, func1);
+    Loading.bg.runAction(cc.repeatForever(seq));
+};
+
+Loading.remove = function() {
+    if (!Loading.bg)
+    {
+        cc.log("没有Loading");
+        return;
+    }
+
+    Loading.bg.stopAllActions();
+    cc.eventManager.removeListeners(Loading.bg);
+    Loading.bg.removeFromParent(true);
+    Loading.bg = null;
+};
+
+
+Loading.loadingScene = cc.Scene.extend({
+    cb: null,
+    _show: false,
+    _interval: null,
+    _length: 0,
+    _count: 0,
+    _label: null,
+    _texture: null,
+    _className: "MyLoaderScene",
+
+    initBg: function(show, type) {
+        var size = cc.director.getWinSize();
+        this._show = show;
+
+        var bg;
+        if (!type)
+        {
+            bg = cc.LayerColor.create(cc.color(0, 0, 0, 255));
+        } else
+        {
+            if (type == 1)
+                this._texture = LandingRes.landing_bg;
+            else if (type == 2)
+                this._texture = "res/server_bg.jpg";
+
+            bg = cc.Sprite.create(this._texture);
+            bg.setPosition(size.width / 2, size.height / 2);
+
+            var scale = 1;
+            if (size.height > bg.height)
+            {
+                scale = size.height / bg.height;
+                bg.scale = scale;
+            }
+            if (size.width > bg.width)
+            {
+                scale = size.width / bg.width;
+                bg.scale *= scale;
+            }
+        }
+        this.addChild(bg);
+
+        var sprite = cc.Sprite.create("res/icon_loading.png");
+        sprite.setPosition(size.width / 2, size.height / 2);
+        this.addChild(sprite, 1);
+        var rotate = cc.RotateBy.create(1, 360);
+        sprite.runAction(cc.RepeatForever.create(rotate));
+
+        if (show)
+            this._label = cc.LabelTTF.create("Loading... 0%", null, 24);
+        else
+            this._label = cc.LabelTTF.create("Loading...", null, 24);
+        this._label.setPosition(size.width / 2, 150);
+        this._label.setColor(cc.color.BLACK);
+        this.addChild(this._label, 2);
+    },
+
+    onEnter: function() {
+        var self = this;
+        cc.Node.prototype.onEnter.call(self);
+        self.schedule(self.startLoading, 0.3);
+    },
+
+    startLoading: function() {
+        var self = this;
+        self.unschedule(self.startLoading);
+        var res = self.resources = Loading.filterRes(self.resources);
+        self._length = res.length;
+        self._count = 0;
+        if (!res.length) { self.cb(); return; }
+        cc.loader.load(self.resources, function(result, count) {
+            self._count = count;
+        }, function() {
+            self.cb();
+        });
+        self.schedule(self._updatePercent);
+    },
+
+    _updatePercent: function() {
+        var self = this;
+        var count = self._count;
+        var length = self._length;
+        var percent = (count / length * 100 * self.per) | 0;
+        percent = Math.min(percent, 100 * self.per);
+        if (this._show)
+            self._label.setString("Loading... " + percent + "%");
+        else
+            self._label.setString("Loading...");
+        if (count >= length) self.unschedule(self._updatePercent);
+    },
+
+    initWithResources: function(resources, cb, per) {
+        this.cb = cb;
+        this.resources = resources || [];
+        this.per = per || 1;
+    },
+
+    onExit: function() {
+        if (this._texture && this._texture == "res/server_bg.jpg")
+        {
+            cc.textureCache.removeTextureForKey(this._texture);
+            cc.loader.release(this._texture);
+        }
+        Loading.loadscene = null;
+        this._super();
+    }
+});
+
+Loading.filterRes = function(resources) {
+    var newRes = [];
+
+    if (resources instanceof Array)
+    {
+        for (var i = 0; i < resources.length; ++i)
+        {
+            if (cc.loader.getRes(resources[i]))
+                continue;
+
+            newRes.push(resources[i])
+        }
+    } else
+    {
+        newRes = resources
+    }
+
+    return newRes;
+}
+
+// per 显示最大加载量 0.0 - 1.0
+// show 显示 %
+Loading.loadRes = function(resources, cb, per, show, type) {
+    var newRes = resources || []
+    if (!Loading.loadscene)
+    {
+        if (show === undefined)
+            show = false;
+        Loading.loadscene = new Loading.loadingScene();
+        Loading.loadscene.initBg(show, type);
+        Loading.loadscene.initWithResources(newRes, cb, per);
+
+        cc.director.runScene(Loading.loadscene);
+    } else
+    {
+        cc.log("肯定有错！！");
+    }
+};
+
+Loading.removeRes = function(resources) {
+    for (var i in resources)
+    {
+        if (resources[i].indexOf(".plist") >= 0)
+        {
+            cc.spriteFrameCache.removeSpriteFramesFromFile(resources[i]);
+            cc.loader.release(resources[i]);
+        }
+    }
+    for (var i in resources)
+    {
+        if (resources[i].indexOf(".png") >= 0 || resources[i].indexOf(".jpg") >= 0)
+        {
+            cc.textureCache.removeTextureForKey(resources[i]);
+            cc.loader.release(resources[i]);
+        }
+    }
+
+    //cc.textureCache.dumpCachedTextureInfo();
+};
+
+Loading.addPlist = function(resources) {
+    for (var i in resources)
+    {
+        if (resources[i].indexOf(".plist") >= 0)
+        {
+            cc.spriteFrameCache.addSpriteFrames(resources[i]);
+        }
+    }
+};

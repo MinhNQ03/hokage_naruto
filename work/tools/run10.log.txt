@@ -1,0 +1,15 @@
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[EXCEPTION] TypeError: locGL.createProgram is not a function
+    at Class.initWithVertexShaderByteArray (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/shaders/CCGLProgram.js:143:34)
+    at Class.initWithVertexShaderFilename (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/shaders/CCGLProgram.js:200:21)
+    at Class.init (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/shaders/CCGLProgram.js:210:21)
+    at Class.ctor (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/shaders/CCGLProgram.js:120:46)
+    at new Class (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/platform/CCClass.js:90:18)
+    at Class.onEnter (http://127.0.0.1:8080/src/modules/login/LogoScene.js:447:22)
+    at Class.<anonymous> (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/platform/CCClass.js:128:42)
+    at Class.setNextScene (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/CCDirector.js:563:32)
+    at Class.drawScene (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/CCDirector.js:239:18)
+    at Class.mainLoop (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/CCDirector.js:885:18)
+[EXCEPTION] NotAllowedError: play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD
+[DIAG] "{\"scene\":\"Class\",\"children\":0}"

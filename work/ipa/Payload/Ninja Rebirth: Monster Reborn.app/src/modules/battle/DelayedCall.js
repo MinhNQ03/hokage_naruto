@@ -1,0 +1,84 @@
+/**
+ * Created by YanNX on 2014/6/23.
+ */
+
+var DelayedCall = cc.Class.extend({
+
+    mTarget: null,
+    mCurrentTime: null,
+    mTotalTime: null,
+    mCall: null,
+    mArgs: null,
+    mRepeatCount: null,
+
+    ctor: function(call, delay, target, args) {
+        this.reset(call, delay, target, args);
+    },
+
+
+    reset: function(call, delay, target, args) {
+        this.mTarget = target;
+        this.mCurrentTime = 0;
+        this.mTotalTime = Math.max(delay, 0.0001);
+        this.mCall = call;
+        this.mArgs = args;
+        this.mRepeatCount = 1;
+
+        return this;
+    },
+
+    update: function(time) {
+        var previousTime = this.mCurrentTime;
+        this.mCurrentTime = Math.min(this.mTotalTime, this.mCurrentTime + time);
+
+        if (previousTime < this.mTotalTime && this.mCurrentTime >= this.mTotalTime)
+        {
+            this.mCall.apply(this.mTarget, this.mArgs);
+
+            if (this.mRepeatCount == 0 || this.mRepeatCount > 1)
+            {
+                if (this.mRepeatCount > 0) this.mRepeatCount -= 1;
+                this.mCurrentTime = 0;
+                this.update((previousTime + time) - this.mTotalTime);
+            }
+            else
+            {
+                EventDispatcher.shared().dispatchEventByDelegate(this, EventConst.REMOVE_FROM_JUGGLER);
+            }
+        }
+    },
+
+    /** Indicates if enough time has passed, and the call has already been executed. */
+    isComplete: function() {
+        return this.mRepeatCount == 1 && this.mCurrentTime >= this.mTotalTime;
+    },
+
+    /** The time for which calls will be delayed (in seconds). */
+    totalTime: function() {
+        return this.mTotalTime;
+    },
+
+    /** The time that has already passed (in seconds). */
+    currentTime: function() {
+        return this.mCurrentTime;
+    },
+
+    /** The number of times the call will be repeated.
+     *  Set to '0' to repeat indefinitely. @default 1 */
+    repeatCount: function() {
+        return this.mRepeatCount;
+    },
+
+    setRepeatCount: function(value) {
+        this.mRepeatCount = value;
+    }
+
+});
+
+DelayedCall.create = function(call, delay, target, args) {
+    var delay = new DelayedCall(call, delay, target, args);
+    return delay;
+};
+
+var _pro = DelayedCall.prototype;
+cc.defineGetterSetter(_pro, "repeatCount", _pro.repeatCount, _pro.setRepeatCount);

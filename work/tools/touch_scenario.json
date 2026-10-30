@@ -1,0 +1,43 @@
+[
+ {
+  "step": "1_open_map",
+  "pass": false,
+  "detail": "no 'Cốt Truyện' button; labels: ,,,,,RAID BOSS,,,,999,999,999,999,999,999,,,",
+  "screenshot": "/home/minhnq03/Downloads/game ninja tự làm/work/tools/scn_1_open_map.png",
+  "cmds": [
+   "Login",
+   "GetLastGuide",
+   "PlayerInfo",
+   "Time",
+   "BagInfo",
+   "GetSecrets",
+   "ChapterInfo",
+   "GetHeros",
+   "BeastInfo",
+   "Get",
+   "GetFaceBookUrl",
+   "GetAllEvents",
+   "GetAllEvents",
+   "ChatMessage",
+   "SignInInfo",
+   "ServerInfo",
+   "DailyInfo",
+   "SpInfo",
+   "LanternInfo",
+   "Time",
+   "Set",
+   "GetAllEventsProcess",
+   "GetLvRewardInfo",
+   "MessageInfo",
+   "DailyGet"
+  ],
+  "toasts": [
+   "Nhập tài khoản 4-12 ký tự"
+  ],
+  "errors": [],
+  "overlays": {
+   "overlays": [],
+   "guideStep": 12
+  }
+ }
+]

@@ -1,0 +1,221 @@
+/**
+ * Created with JetBrains WebStorm.
+ * User: A2XM
+ * Date: 14-5-14
+ * Time: 上午9:22
+ */
+
+var PackageWriter = cc.Class.extend({
+    _package: [],
+    _packageLenAppended: false,
+
+
+    /**
+     * 初始化一个编写器
+     * @param cmd
+     */
+    ctor: function(cmd) {
+        this._package.length = 0;
+        if (cmd != null)
+        {
+            this.appendByte(cmd);
+        }
+    },
+
+    checkDataType: function(data, type) {
+        // cc.assert(typeof (data) == type, "Error: Write Byte data type error");
+    },
+
+    /**
+     * 添加一个字节
+     * @param data
+     */
+    appendByte: function(data) {
+        this.checkDataType(data, "number");
+        cc.assert(data >= 0, "Error:Data must great then 0.");
+        var c = data & (UBYTE_MAX - 1);
+        this._package.push(c);
+    },
+
+    /**
+     * 添加一个带符号的字节
+     * @param data
+     */
+    appendSignedByte: function(data) {
+        this.checkDataType(data, "number");
+        if (data < 0)
+        {
+            data += UBYTE_MAX;
+        }
+        this.appendByte(data);
+    },
+
+
+    /**
+     * 添加两个字节
+     * @param data
+     */
+    appendShort: function(data) {
+        this.checkDataType(data, "number");
+        data = data & (USHORT_MAX - 1);
+        var n1 = data >> 8;
+        var n2 = data & (UBYTE_MAX - 1);
+        this.appendByte(n1);
+        this.appendByte(n2);
+    },
+
+    /**
+     * 添加带符号的两个字节
+     * @param data
+     */
+    appendSignShort: function(data) {
+        this.checkDataType(data, "number");
+        if (data < 0)
+        {
+            data += USHORT_MAX;
+        }
+        this.appendShort(data);
+    },
+
+    /**
+     * 添加四个字节
+     * @param data
+     */
+    appendInt: function(data) {
+        this.checkDataType(data, "number");
+        data = data % UINT_MAX;
+        // Same four big-endian bytes, without six nested writer calls.
+        this._package.push((data >>> 24) & 255, (data >>> 16) & 255, (data >>> 8) & 255, data & 255);
+    },
+
+    /**
+     * 添加带符号的四个字节
+     * @param data
+     */
+    appendSignInt: function(data) {
+        if (data < 0)
+        {
+            data += UINT_MAX;
+        }
+        this.appendInt(data);
+    },
+
+    /**
+     * 添加8个字节
+     * @param data
+     */
+    appendLong: function(data) {
+        this.checkDataType(data, "number");
+        var n1 = data >> 32;
+        var n2 = data & (UINT_MAX - 1);
+        this.appendInt(n1);
+        this.appendInt(n2);
+    },
+
+
+    /**
+     * 添加一个字符串
+     * @param data 数据
+     * @param strLenType 字符串长位
+     */
+    appendString: function(data, strLenType) {
+        this.checkDataType(data, "string");
+
+        var toinsert = this._package.length;
+
+        if (typeof (strLenType) == "undefined")
+        {
+            strLenType = 2;
+        }
+
+        if (strLenType)
+        {
+            switch (strLenType)
+            {
+                case 1:
+                    this.appendByte(0);
+                    break;
+                case 4:
+                    this.appendInt(0);
+                    break;
+                default:
+                    this.appendShort(0);
+                    break;
+            }
+        }
+
+        var strlen = 0;
+        for (var i = 0; i < data.length; i++)
+        {
+            var code = data.charCodeAt(i);
+            if (code < UBYTE_MAX)
+            {
+                this.appendByte(code);
+                strlen++;
+
+            } else
+            {
+                var c = data.charAt(i);
+                var ec = encodeURIComponent(c);
+                var sparr = ec.split("%");
+                for (var j = 1; j < sparr.length; j++)
+                {
+                    var codenum = eval("0x" + sparr[j]);
+                    this.appendByte(codenum);
+                    strlen++;
+                }
+            }
+
+        }
+
+        if (strLenType)
+        {
+            switch (strLenType)
+            {
+                case 1:
+                    this._package[toinsert] = strlen & (UBYTE_MAX - 1);
+                    break;
+                case 4:
+                    this._package[toinsert] = (strlen >> 24) & (UBYTE_MAX - 1);
+                    this._package[toinsert + 1] = (strlen >> 16) & (UBYTE_MAX - 1);
+                    this._package[toinsert + 2] = (strlen >> 8) & (UBYTE_MAX - 1);
+                    this._package[toinsert + 3] = (strlen) & (UBYTE_MAX - 1);
+                    break;
+                default:
+                    this._package[toinsert] = (strlen >> 8) & (UBYTE_MAX - 1);
+                    this._package[toinsert + 1] = (strlen) & (UBYTE_MAX - 1);
+                    break;
+            }
+        }
+
+    },
+
+
+    /**
+     * 获取数据包
+     * @param packeLenType
+     * @returns {*}
+     */
+    getPackage: function(packeLenType) {
+        if (!this._packageLenAppended)
+        {
+            this._packageLenAppended = true;
+            if (typeof (packeLenType) != "undefined" && packeLenType == 4)
+            {
+                var l = this._package.length;
+                var n1 = (l >> 24) & (UBYTE_MAX - 1);
+                var n2 = (l >> 16) & (UBYTE_MAX - 1);
+                var n3 = (l >> 8) & (UBYTE_MAX - 1);
+                var n4 = l & (UBYTE_MAX - 1);
+                this._package.unshift(n1, n2, n3, n4);
+            } else
+            {
+                var l = this._package.length;
+                var n1 = (l >> 8) & (UBYTE_MAX - 1);
+                var n2 = l & (UBYTE_MAX - 1);
+                this._package.unshift(n1, n2);
+            }
+        }
+        return this._package;
+    }
+});

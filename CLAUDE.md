@@ -1,0 +1,33 @@
+# Shinobi Saga (Ninja Rebirth) — bản test local trên trình duyệt
+
+Client game iOS (cocos2d-html5 3.12) chạy trên Chrome + mock backend Node. Mọi thứ trong `work/`.
+Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/ipa/`.
+
+## Bản đồ nhanh (đọc cái này thay vì quét thư mục)
+- `work/server/index.js` (150 dòng): HTTP `/auth` + WebSocket :8899, `{func_name, params}` → `{func_name, data}`, lỗi đưa lên `pkg.error`.
+- `work/server/handlers/*.js`: handler theo mảng, nạp theo thứ tự tên file (`z_seed_*`, `zz_*`, `zzz_*` ghi đè sau cùng). Sửa handler → tìm bằng `grep -l "TênLệnh" work/server/handlers`.
+- `work/client/src/` (505 file JS, 6 MB): source game. Đừng đọc cả file; `grep -n` tên lệnh/listener rồi `sed -n` đúng đoạn.
+- `work/decoded/res_vn/res/ConfigData.json`: config thật (id vật phẩm, hero, shop, drop). Rất lớn — chỉ truy vấn bằng `jq`/python, không cat.
+- `work/tools/`: công cụ test (`cdp_run.js`, `sweep*.js`, `scan_*.py`, `check_*.js`). Ảnh/log `flow*`, `scn_*`, `*.out` là output cũ, bỏ qua.
+- Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/frameworks/`, `work/client/res*` (hàng GB).
+
+## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
+- Đã xong: 239/239 lệnh client có handler; sweep main scene + popup 0 lỗi JS; luồng PvE, đấu trường, shop, túi, sự kiện chạy được. Lịch sử sửa: `work/QA_REPORT.md`.
+- Lỗi đang mở (từ playtest thật): `work/tools/playtest_log.md` — 15 lỗi (NaN điểm kỹ năng, nâng skill về Lv.1, HUD tiền không cập nhật, Động lực trừ sai tiền tệ, tab Tiêu hao trống, ...). Kiểm tra lại trạng thái từng lỗi trước khi sửa.
+- Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`; dữ liệu mất khi restart server.
+
+## Quy trình
+- Bug kiểu "thất bại"/danh sách trống: skill `ninja-bug-scan`. Chơi thử như người dùng: skill `ninja-playtest`.
+- Restart mock: chỉ kill node có cwd `work/server` (`readlink /proc/PID/cwd`). Không `pkill -x node` / `pkill -f`.
+- Test qua WebSocket script trước, trình duyệt sau.
+
+## Tìm code: MCP `codebase-memory` (ưu tiên trước grep/Read)
+Project: `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`. Index server + `client/src` + tools (phạm vi trong `.cbmignore`), tự cập nhật khi file đổi.
+- Tìm lệnh/handler/listener: `search_code` (pattern = tên lệnh, vd `BuyBox`) → ra file + dòng.
+- Ai gọi ai / luồng: `trace_path`; xem khung file: `get_file_outline`; đọc đúng hàm: `get_code_snippet`.
+- Nếu kết quả lạ hoặc thiếu file mới: `index_repository` với `repo_path` = thư mục gốc dự án (mất ~3 giây).
+
+## Tiết kiệm token
+- Dùng bản đồ trên, không `ls -R`/`find` toàn dự án, không đọc file lớn nguyên văn.
+- Output test dài: ghi ra file rồi `grep`/`tail`, đừng in hết.
+- Cuối mỗi việc: cập nhật mục "Trạng thái hiện tại" ở trên (1–3 dòng), để session sau không phải dò lại.

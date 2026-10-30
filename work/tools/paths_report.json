@@ -1,0 +1,1050 @@
+{
+ "AfterPlunderTreasure": [
+  [
+   "gold"
+  ],
+  [
+   "items"
+  ],
+  [
+   "tg_num"
+  ]
+ ],
+ "AfterTaskFight": [
+  [
+   "exp"
+  ],
+  [
+   "gold"
+  ],
+  [
+   "is_win"
+  ],
+  [
+   "items"
+  ]
+ ],
+ "AfterFight": [
+  [
+   "exp"
+  ],
+  [
+   "gold"
+  ],
+  [
+   "isFirst3Star"
+  ],
+  [
+   "items"
+  ]
+ ],
+ "HireStatus": [
+  [
+   "hireStatus"
+  ]
+ ],
+ "HireStatusInfo": [
+  [
+   "hireStatus"
+  ]
+ ],
+ "AfterGroupFight": [
+  [
+   "fightData"
+  ],
+  [
+   "useZip"
+  ]
+ ],
+ "GetGroupHires": [
+  [
+   "hires"
+  ],
+  [
+   "hires",
+   "length"
+  ]
+ ],
+ "SearchGroup": [
+  [
+   "groups"
+  ],
+  [
+   "groups",
+   "length"
+  ],
+  [
+   "logs"
+  ]
+ ],
+ "ArenaFight": [
+  [
+   "arena_request_id"
+  ],
+  [
+   "fight_data"
+  ],
+  [
+   "isWin"
+  ],
+  [
+   "reward"
+  ],
+  [
+   "seed"
+  ],
+  [
+   "settled"
+  ],
+  [
+   "skipReply"
+  ]
+ ],
+ "ArenaFightHistory": [
+  [
+   "history"
+  ]
+ ],
+ "DailyGet": [
+  [
+   "key"
+  ],
+  [
+   "value"
+  ]
+ ],
+ "ArenaInfo": [
+  [
+   "fightCount"
+  ],
+  [
+   "lastFightTime"
+  ],
+  [
+   "rank"
+  ]
+ ],
+ "ArenaRank": [
+  [
+   "ranks"
+  ]
+ ],
+ "GetSecrets": [
+  [
+   "secrets"
+  ]
+ ],
+ "GetHeros": [
+  [
+   "heros"
+  ]
+ ],
+ "BagInfo": [
+  [
+   "equip"
+  ],
+  [
+   "items"
+  ],
+  [
+   "ninja_tools"
+  ]
+ ],
+ "ChapterInfo": [
+  [
+   "chapters",
+   "1"
+  ],
+  [
+   "chapters",
+   "16"
+  ],
+  [
+   "chapters",
+   "2"
+  ],
+  [
+   "chapters",
+   "3"
+  ],
+  [
+   "chapters",
+   "4"
+  ],
+  [
+   "chapters",
+   "5"
+  ],
+  [
+   "chapters",
+   "8"
+  ],
+  [
+   "chapters",
+   "hasOwnProperty"
+  ]
+ ],
+ "BeastInfo": [
+  [
+   "Beasts"
+  ]
+ ],
+ "GroupFightStatus": [
+  [
+   "change_time"
+  ],
+  [
+   "status"
+  ]
+ ],
+ "GetGroupFighter": [
+  [
+   "fighter"
+  ],
+  [
+   "fighter",
+   "role"
+  ]
+ ],
+ "GroupFightHistorys": [
+  [
+   "history"
+  ]
+ ],
+ "BlackList": [
+  [
+   "blacks"
+  ]
+ ],
+ "ChatMessage": [
+  [
+   "chats"
+  ],
+  [
+   "chats",
+   "length"
+  ]
+ ],
+ "Chat": [
+  [
+   "chat"
+  ],
+  [
+   "chat",
+   "player_id"
+  ],
+  [
+   "chat",
+   "send_to"
+  ],
+  [
+   "value"
+  ]
+ ],
+ "UnlockBreast": [
+  [
+   "Beasts"
+  ]
+ ],
+ "DailyInfo": [
+  [
+   "dailyCount"
+  ]
+ ],
+ "Beast": [
+  [
+   "beast"
+  ]
+ ],
+ "Hero": [
+  [
+   "hero"
+  ],
+  [
+   "hero",
+   "hero_id"
+  ],
+  [
+   "hero",
+   "status"
+  ]
+ ],
+ "DugTreasure": [
+  [
+   "treasure"
+  ]
+ ],
+ "PlayerTreasure": [
+  [
+   "treasures"
+  ]
+ ],
+ "BeforePlunderTreasure": [
+  [
+   "seed"
+  ],
+  [
+   "sign"
+  ]
+ ],
+ "GetLastDialog": [
+  [
+   "lastDialogId"
+  ]
+ ],
+ "BestMatchGroups": [
+  [
+   "groups"
+  ],
+  [
+   "logs"
+  ]
+ ],
+ "PlayerGroupInfo": [
+  [
+   "group"
+  ],
+  [
+   "playerGroup"
+  ]
+ ],
+ "SignInInfo": [
+  [
+   "days"
+  ]
+ ],
+ "PlayerTowerInfo": [
+  [
+   "layer",
+   "has_pass"
+  ],
+  [
+   "layer",
+   "layer"
+  ],
+  [
+   "tower",
+   "cur_layer"
+  ]
+ ],
+ "Lantern": [
+  [
+   "lantern"
+  ],
+  [
+   "lantern",
+   "type"
+  ]
+ ],
+ "FiveStar": [
+  [
+   "items"
+  ]
+ ],
+ "GetAllEventsProcess": [
+  [
+   "key"
+  ],
+  [
+   "process_list"
+  ],
+  [
+   "value"
+  ]
+ ],
+ "GetAllEvents": [
+  [
+   "events"
+  ],
+  [
+   "key"
+  ],
+  [
+   "process_list"
+  ],
+  [
+   "value"
+  ]
+ ],
+ "LanternInfo": [
+  [
+   "lanterns"
+  ]
+ ],
+ "SpInfo": [
+  [
+   "sp"
+  ],
+  [
+   "spTime"
+  ]
+ ],
+ "MessageInfo": [
+  [
+   "messages"
+  ]
+ ],
+ "GetTowerLayer": [
+  [
+   "layer"
+  ],
+  [
+   "layer",
+   "box_1_id"
+  ],
+  [
+   "layer",
+   "box_2_id"
+  ],
+  [
+   "layer",
+   "box_3_id"
+  ],
+  [
+   "layer",
+   "box_4_id"
+  ],
+  [
+   "layer",
+   "has_pass"
+  ]
+ ],
+ "CsGetGroupFighter": [
+  [
+   "fighter"
+  ],
+  [
+   "fighter",
+   "role"
+  ]
+ ],
+ "CsGroupFightHistorys": [
+  [
+   "history"
+  ]
+ ],
+ "CsGroupFightStatus": [
+  [
+   "change_time"
+  ],
+  [
+   "status"
+  ]
+ ],
+ "Hero2Soul": [
+  [
+   "heroId"
+  ]
+ ],
+ "ServerInfo": [
+  [
+   "playerInfo"
+  ],
+  [
+   "serverInfo"
+  ]
+ ],
+ "BuyBox": [
+  [
+   "items"
+  ]
+ ],
+ "CrossReceiceDarkArenaRecordPoint": [
+  [
+   "left_point"
+  ],
+  [
+   "point"
+  ]
+ ],
+ "CrossArenaInfo": [
+  [
+   "fightCount"
+  ],
+  [
+   "lastFightTime"
+  ],
+  [
+   "rank"
+  ],
+  [
+   "rank",
+   "def_heros_1"
+  ],
+  [
+   "rank",
+   "def_heros_1",
+   "length"
+  ],
+  [
+   "rank",
+   "def_heros_2"
+  ],
+  [
+   "rank",
+   "def_heros_2",
+   "length"
+  ],
+  [
+   "rank",
+   "def_heros_3"
+  ],
+  [
+   "rank",
+   "def_heros_3",
+   "length"
+  ],
+  [
+   "rank",
+   "rank"
+  ]
+ ],
+ "CrossArenaRank": [
+  [
+   "ranks"
+  ]
+ ],
+ "ShopInfo": [
+  [
+   "playerShop",
+   "discount_info"
+  ],
+  [
+   "playerShop",
+   "info"
+  ]
+ ],
+ "DarkArenaInfo": [
+  [
+   "fightCount"
+  ],
+  [
+   "lastFightTime"
+  ],
+  [
+   "rank",
+   "def_heros_1"
+  ],
+  [
+   "rank",
+   "def_heros_1",
+   "length"
+  ],
+  [
+   "rank",
+   "def_heros_2"
+  ],
+  [
+   "rank",
+   "def_heros_2",
+   "length"
+  ],
+  [
+   "rank",
+   "def_heros_3"
+  ],
+  [
+   "rank",
+   "def_heros_3",
+   "length"
+  ],
+  [
+   "rank",
+   "rank"
+  ]
+ ],
+ "ReceiceDarkArenaRecordPoint": [
+  [
+   "point"
+  ]
+ ],
+ "DarkArenaRank": [
+  [
+   "ranks"
+  ]
+ ],
+ "CrossDarkArenaInfo": [
+  [
+   "fightCount"
+  ],
+  [
+   "lastFightTime"
+  ],
+  [
+   "rank"
+  ],
+  [
+   "rank",
+   "def_heros_1"
+  ],
+  [
+   "rank",
+   "def_heros_1",
+   "length"
+  ],
+  [
+   "rank",
+   "def_heros_2"
+  ],
+  [
+   "rank",
+   "def_heros_2",
+   "length"
+  ],
+  [
+   "rank",
+   "def_heros_3"
+  ],
+  [
+   "rank",
+   "def_heros_3",
+   "length"
+  ],
+  [
+   "rank",
+   "rank"
+  ]
+ ],
+ "CrossDarkArenaRank": [
+  [
+   "ranks"
+  ]
+ ],
+ "BuySoulShopItem": [
+  [
+   "extraItems"
+  ]
+ ],
+ "GetChapterPerDayCountMulti": [
+  [
+   "multi"
+  ]
+ ],
+ "ChapterCountInfo": [
+  [
+   "resetCount"
+  ],
+  [
+   "todayCount"
+  ]
+ ],
+ "GetPlayerId": [
+  [
+   "chat"
+  ],
+  [
+   "playerId"
+  ]
+ ],
+ "CreateOrder": [
+  [
+   "orderId"
+  ]
+ ],
+ "CrossArenaFight": [
+  [
+   "fightData1"
+  ],
+  [
+   "useZip"
+  ]
+ ],
+ "CrossArenaFightHistory": [
+  [
+   "history"
+  ]
+ ],
+ "CrossArenaFightHistoryInfo": [
+  [
+   "history",
+   "fight_data"
+  ]
+ ],
+ "CrossBossFight": [
+  [
+   "fightData"
+  ],
+  [
+   "useZip"
+  ]
+ ],
+ "CrossBossRank": [
+  [
+   "ranks"
+  ]
+ ],
+ "CrossDarkArenaFight": [
+  [
+   "useZip"
+  ]
+ ],
+ "CrossDarkArenaFightHistory": [
+  [
+   "history"
+  ]
+ ],
+ "CrossDarkArenaFightHistoryInfo": [
+  [
+   "history",
+   "fight_data"
+  ]
+ ],
+ "CsGroupFightHistoryInfo": [
+  [
+   "history",
+   "fight_data"
+  ]
+ ],
+ "CsAfterGroupFight": [
+  [
+   "fightDatas"
+  ],
+  [
+   "useZip"
+  ]
+ ],
+ "CsGroupRank": [
+  [
+   "groups"
+  ]
+ ],
+ "CsGroupSeasonRank": [
+  [
+   "groups"
+  ]
+ ],
+ "GetGroupInfo": [
+  [
+   "group"
+  ]
+ ],
+ "CsGetGroupLinuUp": [
+  [
+   "lineup"
+  ]
+ ],
+ "CsGetHeroLineup": [
+  [
+   "lineup"
+  ]
+ ],
+ "GetPlayerHireEx": [
+  [
+   "hires"
+  ]
+ ],
+ "GroupMembers": [
+  [
+   "members"
+  ],
+  [
+   "members",
+   "length"
+  ]
+ ],
+ "GetGroupResource": [
+  [
+   "resource"
+  ]
+ ],
+ "GroupEventLogs": [
+  [
+   "logs"
+  ]
+ ],
+ "GroupStatus": [
+  [
+   "cs_status"
+  ],
+  [
+   "status"
+  ]
+ ],
+ "GetPlayerHires": [
+  [
+   "hires"
+  ]
+ ],
+ "NinjaFightInfo": [
+  [
+   "fightWaves"
+  ],
+  [
+   "hasPass3"
+  ],
+  [
+   "ninjaFight"
+  ],
+  [
+   "ninjaFight",
+   "current_wave"
+  ],
+  [
+   "ninjaFight",
+   "difficult"
+  ],
+  [
+   "ninjaFight",
+   "hero_info"
+  ],
+  [
+   "ninjaFight",
+   "hire_hero"
+  ],
+  [
+   "ninjaFight",
+   "hire_info"
+  ],
+  [
+   "ninjaFight",
+   "hire_key"
+  ]
+ ],
+ "OpenNinjaFightBox": [
+  [
+   "items"
+  ]
+ ],
+ "GetAllHeroStatus": [
+  [
+   "heros"
+  ]
+ ],
+ "PlunderHistorys": [
+  [
+   "historys"
+  ]
+ ],
+ "GetTreasureDropMulti": [
+  [
+   "mulit"
+  ]
+ ],
+ "DarkArenaFight": [
+  [
+   "fightData1"
+  ],
+  [
+   "fightData2"
+  ],
+  [
+   "fightData3"
+  ],
+  [
+   "useZip"
+  ]
+ ],
+ "DarkArenaFightHistory": [
+  [
+   "history"
+  ]
+ ],
+ "DarkArenaFightHistoryInfo": [
+  [
+   "history",
+   "fight_data"
+  ]
+ ],
+ "NinjaTool": [
+  [
+   "ninja_tool"
+  ]
+ ],
+ "Item": [
+  [
+   "item"
+  ]
+ ],
+ "Secret": [
+  [
+   "secret"
+  ]
+ ],
+ "Equip": [
+  [
+   "equip"
+  ]
+ ],
+ "DeleteSecret": [
+  [
+   "secret"
+  ]
+ ],
+ "GroupApplyLogList": [
+  [
+   "logs"
+  ]
+ ],
+ "MidnightGet": [
+  [
+   "key"
+  ],
+  [
+   "value"
+  ]
+ ],
+ "Get": [
+  [
+   "key"
+  ],
+  [
+   "value"
+  ]
+ ],
+ "ReceivedEventAward": [
+  [
+   "process_list"
+  ]
+ ],
+ "LuckyInfo": [
+  [
+   "items"
+  ],
+  [
+   "luckys"
+  ]
+ ],
+ "GetLastGuide": [
+  [
+   "lastGuideId"
+  ]
+ ],
+ "GetChatFightData": [
+  [
+   "history"
+  ],
+  [
+   "history",
+   "fight_data"
+  ]
+ ],
+ "GroupFightHistoryInfo": [
+  [
+   "history"
+  ],
+  [
+   "history",
+   "fight_data"
+  ]
+ ],
+ "GroupRank": [
+  [
+   "groups"
+  ]
+ ],
+ "GetGroupLinuUp": [
+  [
+   "lineup",
+   "heros"
+  ]
+ ],
+ "GetHeroLineup": [
+  [
+   "lineup",
+   "def_heros"
+  ]
+ ],
+ "HasSepcialChapterOpenInEvent": [
+  [
+   "hasOpenInEvent"
+  ]
+ ],
+ "UseItem": [
+  [
+   "items"
+  ],
+  [
+   "use_item_id"
+  ]
+ ],
+ "LuckyLogs": [
+  [
+   "logs"
+  ]
+ ],
+ "Lucky": [
+  [
+   "logs"
+  ]
+ ],
+ "OpenNoEndTowerBox": [
+  [
+   "rewards"
+  ]
+ ],
+ "OpenTowerBox": [
+  [
+   "item"
+  ],
+  [
+   "layer"
+  ]
+ ],
+ "PlayerArenaInfo": [
+  [
+   "def_heros"
+  ],
+  [
+   "fight_value"
+  ],
+  [
+   "win_count"
+  ]
+ ],
+ "UpgradeSkill": [
+  [
+   "leftCount"
+  ],
+  [
+   "skillLv"
+  ]
+ ],
+ "PlayerSchoolInfo": [
+  [
+   "playerSchool"
+  ]
+ ],
+ "TaskSweep": [
+  [
+   "items"
+  ]
+ ],
+ "TreasureInfo": [
+  [
+   "treasure"
+  ]
+ ],
+ "UpgradeTfSkill": [
+  [
+   "skillLv"
+  ]
+ ],
+ "SelectTfSkill": [
+  [
+   "selTfSkill"
+  ]
+ ],
+ "SkillUpgradeInfo": [
+  [
+   "lastTime"
+  ],
+  [
+   "leftCount"
+  ]
+ ],
+ "UnWearNinjaTool": [
+  [
+   "ninja_tool"
+  ]
+ ],
+ "UpgradeNinjaTool": [
+  [
+   "items"
+  ]
+ ],
+ "UseGiftBagCode": [
+  [
+   "items"
+  ]
+ ]
+}

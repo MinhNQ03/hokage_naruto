@@ -1,0 +1,23 @@
+[
+ {
+  "cmd": "ChatMessage",
+  "file": "modules/war/CrossJoinWarView.js",
+  "expr": "data.data.chats[0]",
+  "source": "data.data.chats",
+  "guarded": true
+ },
+ {
+  "cmd": "ChatMessage",
+  "file": "modules/war/JoinWarView.js",
+  "expr": "data.data.chats[0]",
+  "source": "data.data.chats",
+  "guarded": true
+ },
+ {
+  "cmd": "ChapterInfo",
+  "file": "modules/login/LoginLogic.js",
+  "expr": "data.data.chapters[\"1\"][0]",
+  "source": "data.data.chapters[\"1\"]",
+  "guarded": false
+ }
+]

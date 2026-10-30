@@ -1,0 +1,19 @@
+[LOG warning] WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost
+[HTTP 404] http://127.0.0.1:8080/favicon.ico
+[LOG error] Failed to load resource: the server responded with a status of 404 (File not found)
+[EXCEPTION] NotAllowedError: play() failed because the user didn't interact with the document first. https://goo.gl/xX8pDD
+[STEP] click 670,441
+[STEP] click 568,575
+[EXCEPTION] SyntaxError: Failed to construct 'WebSocket': The URL 'ws://undefined:undefined/rpc' is invalid.
+    at Class.connectToServer (http://127.0.0.1:8080/src/netWork/Netty.js:32:22)
+    at Object.getLogin (http://127.0.0.1:8080/src/modules/login/LoginLogic.js:172:24)
+    at Class.toPlay (http://127.0.0.1:8080/src/modules/login/ServerListView.js:195:20)
+    at Class.touchEvent (http://127.0.0.1:8080/src/utils/NumUnit.js:978:26)
+    at Class._releaseUpEvent (http://127.0.0.1:8080/frameworks/cocos2d-html5/extensions/ccui/base-classes/UIWidget.js:1038:38)
+    at Class.onTouchEnded (http://127.0.0.1:8080/frameworks/cocos2d-html5/extensions/ccui/base-classes/UIWidget.js:997:18)
+    at _onTouchEventCallback (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/event-manager/CCEventManager.js:476:30)
+    at Object._dispatchEventToListeners (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/event-manager/CCEventManager.js:601:107)
+    at Object._dispatchTouchEvent (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/event-manager/CCEventManager.js:521:22)
+    at Object.dispatchEvent (http://127.0.0.1:8080/frameworks/cocos2d-html5/cocos2d/core/event-manager/CCEventManager.js:966:18)
+[STEP] click 568,597
+[DIAG] "{\"scene\":\"Class\",\"kids\":2}"
