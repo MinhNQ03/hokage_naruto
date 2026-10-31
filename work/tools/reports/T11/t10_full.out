@@ -1,0 +1,72 @@
+== mock=8942 db=ninja_test schema=-c search_path=j42,public ==
+[17] PASS ĐÃ HẾT: mới = 0 lần, sau khi bấm = 1 lần  :: days trước=0 sau=1 · kim cương 10000→10100 · ok
+[21] PASS ĐÃ HẾT: có Naruto 10020 + Sasuke 10030 + Sakura 10040 Lv.1  :: ids=10020,10030,10040
+[22] PASS ĐÃ HẾT: có 2 sách EXP + 12 nhẫn thuật ×30 (starter.json; còn ô tím ×31 chưa xác định id)  :: items=10010×1,10020×1,30601×2 equips=20002×30,20003×30,20004×30,20005×30,20006×30,20007×30,20008×30,20101×30,20102×30,20103×30,20104×30,20105×30
+[26] FAIL CÒN LỖI: hộp thư rỗng — không có thư tân thủ  :: messages=[]
+[100] PASS ĐÃ HẾT: đổi tên thật, lần đầu miễn phí, lần sau −100 KC  :: lần1 ok tên=T10A3589820 KC=10100 · lần2 ok KC=10000
+[103] PASS ĐÃ HẾT: guide lưu theo nhân vật (lastGuideId=8) nên intro không lặp  :: lastGuideId=8
+[103] SKIP phần 'nền trận intro có Cửu Vĩ' là hành vi game gốc (so src iOS) — chấp nhận
+[18] PASS ĐÃ HẾT: lượt đã đánh hôm nay = trước + 1 (khung ải 50/50 → 49/50)  :: trước={"todayCount":0,"resetCount":0} · AfterFight ok · {"todayCount":1,"resetCount":0}
+[19] SKIP star trả về = {"chapter_id":50011,"star":3} (đúng dạng `star`); badge tổng sao + thanh tiến độ là phần VẼ của client ⇒ cần click
+[90] PASS ĐÃ HẾT: càn quét bị chặn khi chưa 3 sao  :: Sweep[50012] error 45005 Ải này chưa đạt 3 sao nên chưa càn quét được
+[90] PASS ĐÃ HẾT: BeforeFight kiểm lv_limit ⇒ tài khoản Lv.1 bị chặn đúng luật config  :: BeforeFight[55041] error 18003 Chưa đủ cấp đội để vào ải này (cần 14)
+[90] PASS ĐÃ HẾT: ải cuối Thường (lv_limit 90) cũng bị chặn theo cấp  :: BeforeFight[50168] error 18003 Chưa đủ cấp đội để vào ải này (cần 90)
+[29] PASS ĐÃ HẾT: LearnEquip kiểm đúng ô theo hero_quality  :: hero_quality[10020,1] cần 20001,20001,20002,20004,20005,20007 · UpgradeQuality=error 14000 Không đủ trang bị
+[34] FAIL CÒN LỖI: bí kíp: GetSecrets=[], WearSecret=error 42000 Tính năng gắn bí kíp (chưa có bảng dữ liệu bí kíp) cần máy chủ thật — bản test này chưa hỗ trợ
+[33] FAIL CÒN LỖI: UpgradeBaMen = error 42000 Tính năng nâng Bát Môn (chưa có bảng dữ liệu Bát Môn) cần máy chủ thật — bản test này chưa hỗ trợ
+[35] PASS ĐÃ HẾT: mở Vĩ thú theo hồn, không seed sẵn  :: Beasts keys trước= sau=
+[30] FAIL CÒN LỖI: không có bộ đếm lượt miễn phí (DailyGet {"BRONZE_BOX_TODAY_BUT_COUNT":0,"GOLD_BOX_TODAY_BUT_COUNT":0,"FIRST_BUY_NONE_FREE_BRONZE_BOX":0}) và boxType 3 báo: error 21002 Rương này không tồn tại  :: BuyBox[1,1] ok vàng 1001500→1001500
+[39] FAIL CÒN LỖI: không có push Goods2Crit (bạo kích mua vàng BUY_GOLD_CRIT=20) — mua 1 lần: vàng 1001500→1011500  :: pushes=PlayerAttr · ok
+[41] SKIP Hero2Soul: config HERO2SOUL=10 vs client hiển thị round(sum_soul×0,6)=6 — cần server thật, không kết luận từ mock
+[38] FAIL CÒN LỖI: ShopInfo.discount_info = '' dù config shop có 15 dòng discount_info 0.9  :: playerShop={"info":"{\"1_71102\":1,\"2_71203\":1,\"3_71304\":1,\"4_71405\":1,\"5_71506\":1,\"6_71607\":1}","discount_info":""}
+[31] FAIL CÒN LỖI: quà nạp đầu/quà VIP báo: error 42000 Tính năng quà nạp đầu cần máy chủ thật — bản test này chưa hỗ trợ · error 42000 Tính năng quà VIP cần máy chủ thật — bản test này chưa hỗ trợ  :: box_drop 50041 có 4 dòng trong config
+[62] FAIL CÒN LỖI: mua lượt cướp mỏ (goods2 10001) = error 42000 Tính năng mua mục này cần máy chủ thật — bản test này chưa hỗ trợ
+[74] PASS ĐÃ HẾT: câu lỗi nêu đúng 'điểm Tranh Bá' (mã 12005)  :: shop 25 price_type=11 · drop 75101
+[46] FAIL CÒN LỖI: ArenaInfo.rank = 6 (client `new PkVo(data.rank)` cần object), lastFightTime=0  :: {"fightCount":0,"lastFightTime":0,"rank":6}
+[47] FAIL CÒN LỖI: ArenaFight luôn {isWin:1, reward:{}} · hạng 6→6 · lịch sử={"history":[]}  :: ok
+[49] FAIL CÒN LỖI: mua lượt khiêu chiến: bộ đếm PLAYER_GOODS2_COUNT_ID_3001=1, xoá CD = error 43003 Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá
+[50] FAIL CÒN LỖI: DarkArenaInfo thiếu hour_point/total_point (client ShadowView.js:265 in 'undefined/h')  :: keys=rank,fightCount
+[51] FAIL CÒN LỖI: nhận điểm mùa bóng tối = error 42000 Tính năng điểm bóng tối theo mùa cần máy chủ thật — bản test này chưa hỗ trợ
+[52] PASS liên server đóng có lý do, lỗi đã là tiếng Việt (không còn toast tiếng Anh)  :: features=[{"feature":"arena","enabled":false,"message":"Liên server không có trong bản te · CrossArenaFight=error 42000 Tính năng Đấu Trường liên server cần máy chủ thật — bản test này chưa hỗ trợ
+[48] SKIP loại 2 (thư thưởng hạng 21:00) đã sửa ở T3q4 a734e454 (test t3q4_arena_mail.js); loại 6/7 chờ luật đổi hạng (config không có) — không kiểm được bằng WS trong vài giây
+[98] FAIL CÒN LỖI: LimitedArenaInfo trả {} không kèm lỗi (8 lệnh LimitedArena* không có handler ⇒ client thấy màn trống, không biết vì sao)  :: LimitedArenaInfo={"func_name":"LimitedArenaInfo","data":{}} · LimitedArenaFight=ok
+[99] FAIL CÒN LỖI: ArenaFightReport trả {} không kèm lỗi (không có handler ⇒ ReplayScene chờ 15 s rồi toast 'Kết nối server thất bại!')  :: {"func_name":"ArenaFightReport","data":{}}
+[54] FAIL CÒN LỖI: đồng hồ khoá học đứng yên (school_2_expire_time 1793470790 = 1793470790, cố định NOW+7200)
+[55] PASS ĐÃ HẾT: rơi theo box chapter_box[81101]=96101  :: adv_weight 30/10/10 vẫn bị bỏ (chọn adv đều) — zz_modes.js:63-65
+[55] SKIP phần chọn khoá kế theo adv_weight vẫn sai (chọn đều) — đọc code zz_modes.js:64-65
+[56] FAIL CÒN LỖI: học xong ngay khoá 1101 miễn phí (quick_complete_stone=0): KC 9940→9940, nhận [{"type":1,"item_id":50010,"amount":1},{"type":1,"item_id":5  :: SchoolSweep[1] ok
+[57] FAIL CÒN LỖI: chiếm mỏ: thời gian khai thác 300 s (đặc tả TREASURE_FULL_HORE = 4 giờ), chiếm 0 phí, không kiểm 3 mỏ/8 lượt/ninja đang bận  :: treasure={"id":700001,"player_id":141,"player_name":"T10B3589820","player_lv":1,"player_icon":10020,"fight_value":319,"types":1,"
+[58] FAIL thu hoạch mỏ trả 50.000 vàng + 2 món box 30011 cố định cho MỌI loại/cấp mỏ (zz_modes.js:287-289) :: ReviceTreasure ngay sau khi chiếm = error 29007 Mỏ chưa khai thác xong (TREASURE_FULL_HORE=4h nên chưa thu hoạch được trong lượt test)
+[59] FAIL CÒN LỖI: Tìm cứ điểm không trừ vàng và luôn trả cùng NPC player_id=900101  :: SearchTreasure id 800002/800003
+[60] FAIL CÒN LỖI: cướp mỏ = 20.000 vàng + 1 món cố định, tg_num=0, không trừ lượt, không lấy gì của người bị cướp: {"gold":20000,"items":[{"type":7,"item_id":30401,"amount":1}],"tg_num":0}  :: gold 1011500→1031500
+[61] FAIL CÒN LỖI: DailyGet DUG_COUNT=0 / PLUNDER_COUNT=0 (không có bộ đếm lượt chiếm/cướp theo ngày)
+[64] FAIL CÒN LỖI: DailyInfo thiếu CHAPTER_DIFFICULT_5503,CHAPTER_DIFFICULT_5504 (Săn Bắt/Thí Luyện ⇒ lượt vô hạn, không hồi 600 s)  :: keys=29
+[67] PASS ĐÃ HẾT: càn quét ải đặc biệt kiểm lv_limit/3 sao/10 vé 40010/lượt — luật chi tiết ở tests/t11_fight_rules.js  :: SweepSpecial[55041] error 18003 Chưa đủ cấp đội để vào ải này (cần 14)
+[68] FAIL CÒN LỖI: ChapterInfo trả mảng RỖNG cho các bộ ải 4,5,8 ⇒ ô càn quét ẩn (star undefined)  :: chapters=1:2 2:0 3:0 4:0 5:0 8:0 16:0
+[71] PASS ĐÃ HẾT: giới hạn NINJA_FIGHT_RESET_COUNT/ngày + độ khó mở dần  :: ok · ok
+[72] FAIL CÒN LỖI: hasPass3=0 khi chưa qua độ khó 3; SweepNinja trả {} (không có handler)  :: hasPass3=0
+[73] FAIL CÒN LỖI: GetGroupHires.hires=[] ⇒ tab 'Lính' trống, không thuê được  :: {"hires":[]}
+[75] FAIL CÒN LỖI: Làm mới nhiệm vụ: task_id 11011→11011, bộ đếm làm mới vẫn 0 (trừ tiền mà nhiệm vụ không đổi)  :: ok
+[76] FAIL CÒN LỖI: TaskSweep rơi 1 món (config.task KHÔNG có cột min_box_drop ⇒ vẫn hằng số 1)  :: [{"type":7,"item_id":30605,"amount":3}]
+[78] PASS ĐÃ HẾT: bậc 1-9 đòi đúng 6 ô nhẫn của bậc; 11 dòng hero_quality_up (bậc 10,11,12,13,14,15,16,17,18,19,20) có need_soul/need_fruit/need_item áp trong code (tests/t11_fight_rules.js)  :: UpgradeQuality(10020, chưa đủ ô) = error 14000 Không đủ trang bị · need_soul các bậc >=10: 10:100 11:200 12:300 13:400 14:500 15:600 16:800 17:500 18:500 19:500 20:500
+[79] SKIP cả 193 ninja trong config đều có awake_task_ids ⇒ trường hợp 'ninja không có chuỗi S' không tái hiện được; GetHeroAwakeTasks[10020]={"15011":0,"15012":0,"15013":0,"15014":0,"15015":0} (map 0/1 đúng dạng)
+[95] PASS khung thể lực hoạt động (sp 58→118, cờ ["PLAYER_COMPLETE_DAILT_TASK_12_21"]); 15 dòng daily_task có award_type 3/10 (exp đội/exp VIP) được trao qua grantTask  :: DailyTaskAward[12]=ok · T3q4 a734e454
+[96] PASS thành tựu 10001 nhận được (KC 9940→9960) và nhớ đã nhận (PLAYER_ACHIEVEMENT_10001=1)  :: ok · serverInfo={"PLAYER_ACHIEVEMENT_0":0,"PLAYER_ACHIEVEMENT_10001":1,"ARENA_BEAST_RANK":6}
+[112] FAIL CÒN LỖI: ReceiveAchievement[10002] (chưa qua ải 50012, chưa nhận 10001) = ok, kim cương 9960→9980 ⇒ nhận được thưởng của thành tựu chưa đạt  :: config achievement 10002: pre_id=10001, target_type=1, target_id=50012
+[97] FAIL CÒN LỖI: season.end trượt mỗi lần gọi (1796055591 → 1796055593)  :: kind thưởng: {"kind":"gold","amount":10000,"itemId":0}
+[92] FAIL CÒN LỖI: NoEndSkipLayer = error 42000 Tính năng bỏ tầng tháp vô hạn cần máy chủ thật — bản test này chưa hỗ trợ, NoEndTowerRank.ranks=[] (bảng xếp hạng tháp rỗng), OpenTowerBox=error 45005 Bạn chưa vượt tầng này (không trừ TOWER_BOX_*_STONE)
+[91] PASS ĐÃ HẾT: trừ goods2 9201 dòng buy_count 1 (10 KC) + resetCount 0→1  :: ok · resetCount 0→1 · KC 9980→9970
+[81] FAIL CÒN LỖI: SearchGroup.groups=[] (tab Gia nhập/Tìm bang trống)  :: {"groups":[],"logs":[]}
+[82] FAIL CÒN LỖI: CreateGroup = error 42000 Tính năng tạo bang hội cần máy chủ thật — bản test này chưa hỗ trợ
+[83] FAIL CÒN LỖI: Worship = error 42000 Tính năng thờ thần cần máy chủ thật — bản test này chưa hỗ trợ
+[84] FAIL CÒN LỖI: GroupSetting trả {} (báo thành công mà không lưu gì)  :: ok
+[85] FAIL CÒN LỖI: GetGroupResource.resource = {} (HUD hiện '[object Object]')
+[86] FAIL CÒN LỖI: GroupFightStatus.status=0 (ngoài 1..5 của WarConst ⇒ luôn 'Đã bỏ mất thời gian tham chiến')  :: {"status":0,"change_time":0}
+[87] FAIL CÒN LỖI: SetGroupFightLineupEx = error 42000 Tính năng đội hình đấu bang cần máy chủ thật — bản test này chưa hỗ trợ
+[88] FAIL CÒN LỖI: CrossBossInfo = {} (CrossBossMainView.js:290 TypeError)  :: {}
+[89] FAIL CÒN LỖI: CrossBossRank.ranks=[] (không có thưởng hạng theo cs_world_boss_rank_box); RaidStart=error 43003 Yêu cầu không hợp lệ: bạn chưa vào phòng Raid nào
+[89] SKIP RAID start cần replay thật — TASKS_NEXT mục 2 cho phép báo lỗi, không giả trận
+[20] SKIP chữ tràn/cắt trong nút + panel (T2: t2_74_levelup.png, t2_55_skills2.png, t2_63_buy10.png) ⇒ cần click/ảnh
+[77] PASS ĐÃ HẾT: BeforeTaskFight kiểm limit_heros + cost_sp (nhiệm vụ 15011, chỉ Naruto, 8 thể lực)  :: task_id=15011 · sai đội hình: error 43003 Yêu cầu không hợp lệ: nhiệm vụ này chỉ cho 10020 ra trận · sp=6 → error 12004 Không đủ thể lực (cần 8)
+
+== TỔNG: PASS 21 · FAIL 40 · SKIP 8 ==

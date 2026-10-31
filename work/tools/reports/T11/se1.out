@@ -1,0 +1,32 @@
+PASS  (A) 267 handler hiệu lực: 20 lệnh có hiệu ứng phụ (TABLE, 22 dòng), 248 lệnh không đụng bộ đếm (đã gọi thử), 0 hook lén
+PASS  Login (Login) → nhiệm vụ ngày {}, Hoạt động {"7":1}
+PASS  BuyBox/open (BuyBox) → nhiệm vụ ngày {"2":1}, Hoạt động {}
+PASS  BuyBox/ten (BuyBox) → nhiệm vụ ngày {"2":1}, Hoạt động {"5":1800,"8":1}
+PASS  UseItem (UseItem) → nhiệm vụ ngày {}, Hoạt động {"10":1}
+PASS  BuyGoods2/gold (BuyGoods2) → nhiệm vụ ngày {"14":1}, Hoạt động {"5":10,"17":1}
+PASS  BuyGoods2/sp (BuyGoods2) → nhiệm vụ ngày {}, Hoạt động {"5":75,"16":1}
+PASS  ArenaFight (ArenaFight) → nhiệm vụ ngày {"8":1}, Hoạt động {"12":1}
+PASS  Lucky (Lucky) → nhiệm vụ ngày {}, Hoạt động {"6":50000,"19":1}
+PASS  AfterNinjaFight (AfterNinjaFight) → nhiệm vụ ngày {"11":1}, Hoạt động {}
+PASS  AfterPlunderTreasure (AfterPlunderTreasure) → nhiệm vụ ngày {"16":1}, Hoạt động {"20":1}
+PASS  AfterNoEndTowerFight (AfterNoEndTowerFight) → nhiệm vụ ngày {"20":1}, Hoạt động {}
+PASS  AfterSchoolFight (AfterSchoolFight) → nhiệm vụ ngày {}, Hoạt động {"21":1}
+PASS  CompleteSchoolWithoutFight (CompleteSchoolWithoutFight) → nhiệm vụ ngày {}, Hoạt động {"6":10000,"21":1}
+PASS  SchoolSweep (SchoolSweep) → nhiệm vụ ngày {}, Hoạt động {"21":1}
+PASS  AfterFight (AfterFight) → nhiệm vụ ngày {"3":1}, Hoạt động {}
+FAIL  AfterSpecialFight: BeforeSpecialFight không trả sign
+FAIL  Sweep: lệnh Sweep trả lỗi ⇒ người chơi không làm được hành động này — Ải này chưa đạt 3 sao nên chưa càn quét được
+FAIL  SweepSpecial: lệnh SweepSpecial trả lỗi ⇒ người chơi không làm được hành động này — Chưa đủ cấp đội để vào ải này (cần 14)
+PASS  UpgradeSkill (UpgradeSkill) → nhiệm vụ ngày {"7":1}, Hoạt động {"6":500}
+PASS  UnlockBreast (UnlockBreast) → nhiệm vụ ngày {"10":1}, Hoạt động {}
+PASS  UpgradeBeastByEquip (UpgradeBeastByEquip) → nhiệm vụ ngày {"10":1}, Hoạt động {"6":1000}
+PASS  UpgradeBeastByStone (UpgradeBeastByStone) → nhiệm vụ ngày {"10":1}, Hoạt động {"5":500}
+PASS  bảng TABLE phủ đủ 20 nhóm hành động đặc tả bắt buộc
+
+(a) lệnh có hiệu ứng phụ (TABLE)  : 22 dòng
+(b) lệnh không đụng bộ đếm        : 248 handler (đã gọi thử, 0 hook lén)
+(c) EXEMPT kèm lý do              : 11 (ghi trong NO_COUNTER_WHY của audit)
+tổng handler hiệu lực             : 267
+
+kiểm qua WebSocket: 19/22 dòng TABLE đạt
+KẾT QUẢ: FAIL (6 lỗi)

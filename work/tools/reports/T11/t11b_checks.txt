@@ -1,0 +1,9 @@
+[18] PASS ĐÃ HẾT: lượt đã đánh hôm nay = trước + 1 (khung ải 50/50 → 49/50)  :: trước={"todayCount":0,"resetCount":0} · AfterFight ok · {"todayCount":1,"resetCount":0}
+[90] PASS ĐÃ HẾT: càn quét bị chặn khi chưa 3 sao  :: Sweep[50012] error 45005 Ải này chưa đạt 3 sao nên chưa càn quét được
+[90] PASS ĐÃ HẾT: BeforeFight kiểm lv_limit ⇒ tài khoản Lv.1 bị chặn đúng luật config  :: BeforeFight[55041] error 18003 Chưa đủ cấp đội để vào ải này (cần 14)
+[90] PASS ĐÃ HẾT: ải cuối Thường (lv_limit 90) cũng bị chặn theo cấp  :: BeforeFight[50168] error 18003 Chưa đủ cấp đội để vào ải này (cần 90)
+[29] PASS ĐÃ HẾT: LearnEquip kiểm đúng ô theo hero_quality  :: hero_quality[10020,1] cần 20001,20001,20002,20004,20005,20007 · UpgradeQuality=error 14000 Không đủ trang bị
+[67] PASS ĐÃ HẾT: càn quét ải đặc biệt kiểm lv_limit/3 sao/10 vé 40010/lượt — luật chi tiết ở tests/t11_fight_rules.js  :: SweepSpecial[55041] error 18003 Chưa đủ cấp đội để vào ải này (cần 14)
+[78] PASS ĐÃ HẾT: bậc 1-9 đòi đúng 6 ô nhẫn của bậc; 11 dòng hero_quality_up (bậc 10,11,12,13,14,15,16,17,18,19,20) có need_soul/need_fruit/need_item áp trong code (tests/t11_fight_rules.js)  :: UpgradeQuality(10020, chưa đủ ô) = error 14000 Không đủ trang bị · need_soul các bậc >=10: 10:100 11:200 12:300 13:400 14:500 15:600 16:800 17:500 18:500 19:500 20:500
+[91] PASS ĐÃ HẾT: trừ goods2 9201 dòng buy_count 1 (10 KC) + resetCount 0→1  :: ok · resetCount 0→1 · KC 9980→9970
+[77] PASS ĐÃ HẾT: BeforeTaskFight kiểm limit_heros + cost_sp (nhiệm vụ 15011, chỉ Naruto, 8 thể lực)  :: task_id=15011 · sai đội hình: error 43003 Yêu cầu không hợp lệ: nhiệm vụ này chỉ cho 10020 ra trận · sp=6 → error 12004 Không đủ thể lực (cần 8)
