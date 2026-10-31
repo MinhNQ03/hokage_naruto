@@ -3,6 +3,9 @@
 Claude review từng nhánh; mỗi lỗi review tìm ra được ghi thành một dòng ở đây. Lỗi lặp lại lần 2
 sẽ thành hook chặn trong `.claude/hooks/dsh_guard.sh`. Đọc hết file này trước khi bắt đầu.
 
+## Model và chất lượng
+Bạn có thể đang chạy `deepseek-v4-flash` (rẻ). Chuẩn chất lượng KHÔNG hạ: Claude review từng commit ngay khi bạn commit, chấm theo cùng tiêu chí như bản pro. Commit lệch luật / code ẩu / thiếu quét loại lỗi → Claude dừng job và giao lại cho `deepseek-v4-pro`. Vì vậy: làm chậm mà chắc, kiểm trước khi commit, mỗi commit một ý hoàn chỉnh có test đi kèm.
+
 ## NGUYÊN TẮC SỐ 1 — Sửa theo LOẠI lỗi, không sửa từng con bug
 Người dùng yêu cầu rõ: một bug là dấu hiệu của một HÀNH VI lỗi. Tìm và sửa MỌI chỗ có cùng hành vi trong cùng task, không chỉ chỗ được báo. Ví dụ thật (T1c): người dùng báo "vàng không đổi trên HUD"; sửa gói `PlayerAttr` xong thì "mua vàng bằng kim cương" vẫn đứng im, vì `BuyGoods2` chỉ trừ kim cương mà không cộng vàng — cùng hành vi "hành động lẽ ra đổi một con số mà con số không đổi", chỉ khác tầng.
 Quy trình bắt buộc cho MỖI bug (ghi đủ vào báo cáo, mục "## Loại lỗi"):

@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
-# Watchdog for a running DeepSeek job: work/tools/dsh/watch.sh <label> [stall_minutes=15]
-# Exits 0 when the job is gone (finished), 2 when its stream has not grown for stall_minutes.
+# Watchdog for a running DeepSeek job: watch.sh <label> [stall_minutes=15]
+# Exit 0 = job finished; 2 = stalled; 3 = new commit on the job's branch (review it now);
+# 4 = guard hook blocked rule violations repeatedly. WATCH_REPO = worktree the job runs in.
 label=$1; stall=${2:-15}
-cd "$(dirname "$0")/../../.." || exit 1
+cd "${WATCH_REPO:-$(dirname "$0")/../../..}" || exit 1
 err="work/tools/reports/dsh/$label.err"
+head0=$(git rev-parse HEAD); blocked0=$(grep -c "BLOCKED by dsh_guard" "$err" 2>/dev/null || echo 0)
 while true; do
   pgrep -f "dsh/headless.patch.yml" > /dev/null || { echo "DONE $label"; exit 0; }
+  head=$(git rev-parse HEAD)
+  if [ "$head" != "$head0" ]; then echo "COMMIT $label:"; git log --oneline "$head0..$head"; exit 3; fi
+  blocked=$(grep -c "BLOCKED by dsh_guard" "$err" 2>/dev/null || echo 0)
+  if [ $((blocked - blocked0)) -ge 2 ]; then echo "VIOLATIONS $label:"; grep -o "BLOCKED by dsh_guard: [^(]*" "$err" | tail -3; exit 4; fi
   age=$(( ( $(date +%s) - $(stat -c %Y "$err" 2>/dev/null || date +%s) ) / 60 ))
-  if [ "$age" -ge "$stall" ]; then
-    echo "STALLED $label: no output for ${age} min; last lines:"; tail -c 800 "$err"; exit 2
-  fi
-  sleep 60
+  if [ "$age" -ge "$stall" ]; then echo "STALLED $label: no output for ${age} min"; tail -c 800 "$err"; exit 2; fi
+  sleep 30
 done
