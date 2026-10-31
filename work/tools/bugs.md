@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 48 | 15 | **68** |
-| `open` | 0 | 8 | 19 | **27**\* |
+| `fixed` | 5 | 49 | 16 | **70** |
+| `open` | 0 | 7 | 18 | **25**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
@@ -40,7 +40,6 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | Ưu tiên | # | Vì sao chặn người chơi mới | Mức |
 |---|---|---|---|
 | 3 | #30 | Rương Bí Kíp **không có 5 lượt miễn phí/ngày** (600 s) và thiếu hẳn rương Chiến Thuật (boxType 3) ⇒ người mới bị trừ vàng/KC ngay | minor |
-| 4 | #35 | Vĩ thú của Naruto **seed sẵn cả 9 con** + `UnlockBreast` mở **miễn phí** cho mọi ninja ⇒ nhãn "Cửu" hiện sai từ đầu (người dùng báo "Naruto cứ thành Cửu Vĩ") | minor |
 | 6 | #39 | Mua vàng **không bao giờ bạo kích** (`Goods2Crit` không được đẩy) | minor |
 | 16 | #81–#87 | **Bang hội** (Lv30): danh sách bang rỗng, tạo/xin/rời bang, lễ bái, cấu hình bang, HUD tài nguyên (`[object Object]`), guild chiến — chưa model | major |
 | 17 | #88/#89 | **Boss liên server/RAID**: `CrossBossInfo {}` → TypeError, không có thưởng hạng boss | minor |
@@ -84,7 +83,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 32 | Shop nạp (ShopStone) | Tab gói nạp trống + TypeError (`goodsId.split`) | major | 11 | fixed b41fe0b9 | `t4a_open_screens.js`; `shape_audit` |
 | 33 | Ninja → Bát Môn | `UpgradeBaMen` luôn lỗi "chưa có dữ liệu Bát Môn"; nút khoá mãi | minor | 12 | open | `ws_verify.txt [33]` error 42000; spec `ba_men.md` |
 | 34 | Học viện → Bí kíp / khảm ngọc | `GetSecrets` luôn `[]`, `WearSecret/UpgradeSecret/UnWearSecret` luôn lỗi; `UpgradeGem` chạy trên kho nhẫn | minor | 12 | open | `ws_verify.txt [34]`; spec `secret.md` |
-| 35 | Vĩ thú | Naruto 10020 **seed sẵn 9 Vĩ thú**; `UnlockBreast` mở **miễn phí** cho mọi ninja (không cần hồn) | minor | 10 | open | `ws_verify.txt [35]` UnlockBreast(10030)=ok; `beast_store.js:18-26`, spec `beast.md` |
+| 35 | Vĩ thú | Naruto 10020 **seed sẵn 9 Vĩ thú**; `UnlockBreast` mở **miễn phí** cho mọi ninja (không cần hồn) | minor | 10 | fixed 44a67426 — tài khoản mới 0 Vĩ thú, UnlockBreast cần 20/40/…/180 hồn | `reports/T4c/pt05_vi_thu_naruto_chua_mo.png`; `tests/t1c3_beast.js` |
 | 36 | Túi → dùng rương/mảnh | Rương bị trừ nhưng `items: []` (**mất đồ**); ghép mảnh chỉ trừ 1 mảnh, không trừ vàng | major | 7 | fixed 6aa19269 | `t4a_bag_use.js` |
 | 37 | Túi → Bán nhiều món | `SellManyItems` bán **1 cái mỗi id** thay vì cả stack × giá | major | 10 | fixed 6aa19269 | `t4a_bag_use.js` |
 | 38 | Shop Lục Đạo / giảm giá | `goLiudao` mở sai shop_type; `ShopInfo.discount_info` luôn `""` (config có 15 dòng 0.9) | minor | 10 | open | `ws_verify.txt [38]` `discount_info:""`; client `MainScene.js:2532` |
@@ -152,7 +151,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 100 | Đổi tên nhân vật (TJ) | Trùng #25: lệnh trả "thành công" mà không đổi tên/không trừ KC | major | 10 | trùng #25 (fixed 7cebe2bf) | `ws_verify.txt [100]` |
 | 101 | Tutorial (bước 13–18) | Tutorial **dừng ở "Nhấp trang bị"** (bước 8); không dạy Thành tựu/Kỹ năng | minor | 2 | cần click (nguyên nhân — thành tựu chưa model — đã sửa 4d3e0293) | `reports/TJ/tj1_73_equip.png`; `journey.js` 35/35 |
 | 102 | Intro (nút "Bỏ qua") | Bấm "Bỏ qua" nhảy **qua cả trận tutorial**, mất phần dạy chiến đấu | minor (nghi) | 8 | cần click | `reports/TJ/tj2_03_intro.png`, `tj2_04_after_skip.png` |
-| 103 | Intro / Naruto & Cửu Vĩ | Người dùng: "đầu game Naruto cứ hiện Cửu Vĩ"; intro **chạy lại mỗi lần vào** | major | 9 | open — intro lặp đã hết (guide theo nhân vật); **phần Cửu Vĩ/Vĩ thú seed sẵn = #35** | `ws_verify.txt [103]` lastGuideId=8; `ws_verify.txt [35]`; kết luận nền trận = hành vi gốc (`FightScene.changeBackground`) |
+| 103 | Intro / Naruto & Cửu Vĩ | Người dùng: "đầu game Naruto cứ hiện Cửu Vĩ"; intro **chạy lại mỗi lần vào** | major | 9 | fixed 44a67426 — intro không lặp (guide theo nhân vật) + Naruto không còn Vĩ thú gán sẵn | `reports/T4c/pt03_doi_hinh_ai1_1_naruto_khong_nhan_Cuu.png`; BeastInfo tài khoản mới = {} trên 8899 |
 | 104 | Toàn màn hình (mạng) | Hộp "Mạng bất thường…"; bấm "Thử lại" **không hồi phục** (phải reload) | minor | 2 | cần click (đường hồi phục đã sửa ở #107: a90f5d1e) | `reports/TJ/tj1_82_rename1.png` |
 | 105 | Đội hình ải 1-1 (tutorial) | **Màn hình chết**: không chọn được ninja, nút bắt đầu không ăn, guide kẹt bước 5 | blocker | 2 | fixed 0774fc4e + bdf94e97 | `reports/T4b/t4b_32_lineup_fixed.png`; `t4b_guide_vars.js` |
 | 106 | Ninja → Tăng cấp (ô sách EXP) | Bấm ô sách EXP **không phản hồi** (không gửi `UseItem`, không toast) | major | 8 | fixed 234c712e (+ cần click xác nhận — T4b chưa chơi lại) | `reports/T4b.md` mục "Chưa làm"; `UpgradeView.js` listener từng ô |
