@@ -110,7 +110,7 @@ Commits: `850fb22` (môi trường) · `7cebe2b` (#25) · `e748db3` (#27) · `5f
 
 ## Bằng chứng
 - Regress (mỗi commit code đều chạy `MOCK_PORT=8902 … bash work/tools/regress.sh` PASS):
-  `work/tools/reports/T4a/regress_F3.log` (bản sạch cuối: PASS 35 / FAIL 0), cùng các bản `regress_A..E.log` (chạy trước mỗi commit),
+  `work/tools/reports/T4a/regress_final.log` (bản sạch cuối, PASS 37 / FAIL 0), cùng `regress_A..H.log` (chạy trước mỗi commit),
   `shape_audit_before.txt` (mã cũ FAIL 3) và `shape_audit_after.txt` (PASS).
 - Test mới giữ lại: `work/tools/tests/t4a_rename.js`, `t4a_hero_exp.js`, `t4a_new_account.js`,
   `t4a_activities.js`, `t4a_chapter_box.js`, `t4a_open_screens.js`, `t4a_bag_use.js`, `t4a_stamina.js` (đều nằm trong regress bước `tests/`).
