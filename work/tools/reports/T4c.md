@@ -220,6 +220,32 @@ Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các
   **PASS — 21/22 lệnh sạch, 1 KNOWN-BUG** (`seed_groups/10_seed_groups_audit_8912.txt`). `GetNinjaPassData`
   = `{}` (`handlers/g2.js:55`) nằm trong `KNOWN_BUGS` của script vì đã ghi `tranh_ba.md:190`; khi ai sửa nó
   trả `{"1":0,"2":0}` thì script in "nay đã trả đúng — xoá khỏi KNOWN_BUGS" và luật vẫn canh tiếp.
+### Lỗ hổng của chính bộ canh: 74 lệnh `NOT_OWN` bị MIỄN KIỂM
+
+`new_account_audit.js` chia 137 lệnh đọc thành 61 `RULES` (có kỳ vọng) + 74 `NOT_OWN` (**miễn kiểm**, lý do
+"NPC/đối thủ/bảng xếp hạng/lịch sử/cấu hình server"). Đợt kiểm toán này soi đúng chỗ miễn kiểm đó:
+`work/tools/seed_notown_scan.js` gọi **cả 74 lệnh** trên tài khoản mới rồi lọc field "có mùi tiến độ"
+(`is_win/has_pass/star/exp/count/times/left/point/rank/lv/skill/layer/status...`) khác 0/rỗng.
+
+Kết quả (`seed_groups/11_notown_scan_8912.txt`): **12 lệnh có field như vậy**, soi tay từng lệnh:
+
+| lệnh | field khác rỗng | kết luận |
+|---|---|---|
+| `PlayerDarkArenaInfo` | `def_heros_1..3` = ninja **lv 50, quality 17, skill_1..10_lv 1** | **KHÔNG phải seed**: đây là đội hình **đối thủ NPC** (client gọi `[fighter_id]` khi bấm 1 dòng ở `ShadowRankItemRender.js:45-58`); `DarkArenaRank` = `[]` nên không có dòng nào của chính mình để bấm. Nhưng `handlers/zzz_record_fixes.js:24-27` dùng `Number(params[0]) - 800001 \|\| 0` ⇒ **id lạ rơi về đối thủ #1** thay vì báo lỗi (cùng loại với `GetPlayerInfo` đã sửa) — nên sửa cho id ngoài 800001..800005 |
+| `MatchFighters`, `MatcDarkhFighters` | `rank 1..5`, `win_count 10..50` | NPC bảng đấu trường/bóng tối — đúng đặc tả (`dau_truong.md`), không có dòng nào là chính mình |
+| `OpponentInfo`, `CsOpponentInfo` | `group.level 5`, `member_count 20` | bang **đối thủ NPC** của bang chiến; tài khoản mới chưa có bang nên chỉ được thấy đối thủ |
+| `SearchTreasure`, `TreasureInfo` | `treasure.player_id 900101`, `heros.*.lv 45` | mỏ **NPC** (`kho_bau.md`: đối thủ), màn Cứ Điểm khoá ở Lv30 |
+| `GetTowerLayer` | `layer.layer`, `heros.*.lv 22` | đội thủ NPC của tầng tháp; `has_pass = 0` |
+| `LuckyInfo` | `items.9101.*` | định nghĩa vòng quay do mock tự chế (`lucky_wheel.md:34`) |
+| `GoodsInfo` | `goods.*.buy_count` | **cột config**, không phải số lần đã mua |
+| `GuildGrowthInfo` | `level 1`, `donations.*.left` | `left` = `limit` (chưa góp); quỹ 5.000 là quỹ server (`bang_hoi.md:160`) |
+| `ServerInfo` | `playerInfo.ARENA_BEAST_RANK 6` | hạng đấu trường hiện tại của mock (đã có RULES riêng) |
+
+⇒ **Không có seed mới nào ẩn trong danh sách miễn kiểm.** 5 lệnh có dữ liệu gắn với người chơi/NPC trong
+bảng trên nay được canh bằng luật riêng trong `seed_groups_audit.js` (`PlayerDarkArenaInfo`,
+`MatcDarkhFighters`, `MatchFighters`, `OpponentInfo`, `ServerInfo`) — chạy lại: **PASS 26/27 lệnh sạch,
+1 KNOWN-BUG** (`seed_groups/12_seed_groups_audit_v2_8912.txt`).
+
 - Mock riêng đã **dừng** (`curl -s http://127.0.0.1:8912/__shutdown` → `ok`), schema `j16` không dùng chung
   với ai; không ảnh hưởng 8910/8899/8890/8080.
 

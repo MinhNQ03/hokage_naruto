@@ -1,0 +1,187 @@
+# Quét 74 lệnh trong NOT_OWN của new_account_audit.js (tài khoản mới notown_6539329)
+# Có field 'mùi tiến độ' khác rỗng: 12
+
+## MatchFighters
+   1.rank = 1
+   1.win_count = 10
+   2.rank = 2
+   2.win_count = 20
+   3.rank = 3
+   3.win_count = 30
+   4.rank = 4
+   4.win_count = 40
+   5.rank = 5
+   5.win_count = 50
+## PlayerDarkArenaInfo
+   def_heros_1.0.lv = 50
+   def_heros_1.0.skill_1_lv = 1
+   def_heros_1.0.skill_2_lv = 1
+   def_heros_1.0.skill_3_lv = 1
+   def_heros_1.0.skill_4_lv = 1
+   def_heros_1.0.skill_5_lv = 1
+   def_heros_1.0.skill_6_lv = 1
+   def_heros_1.0.skill_7_lv = 1
+   def_heros_1.0.skill_8_lv = 1
+   def_heros_1.0.skill_9_lv = 1
+   def_heros_1.0.skill_10_lv = 1
+   def_heros_1.1.lv = 50
+   def_heros_1.1.skill_1_lv = 1
+   def_heros_1.1.skill_2_lv = 1
+   def_heros_1.1.skill_3_lv = 1
+   def_heros_1.1.skill_4_lv = 1
+   def_heros_1.1.skill_5_lv = 1
+   def_heros_1.1.skill_6_lv = 1
+   def_heros_1.1.skill_7_lv = 1
+   def_heros_1.1.skill_8_lv = 1
+   def_heros_1.1.skill_9_lv = 1
+   def_heros_1.1.skill_10_lv = 1
+   def_heros_1.2.lv = 50
+   def_heros_1.2.skill_1_lv = 1
+   def_heros_1.2.skill_2_lv = 1
+   def_heros_1.2.skill_3_lv = 1
+   def_heros_1.2.skill_4_lv = 1
+   def_heros_1.2.skill_5_lv = 1
+   def_heros_1.2.skill_6_lv = 1
+   def_heros_1.2.skill_7_lv = 1
+   def_heros_1.2.skill_8_lv = 1
+   def_heros_1.2.skill_9_lv = 1
+   def_heros_1.2.skill_10_lv = 1
+   def_heros_2.0.lv = 50
+   def_heros_2.0.skill_1_lv = 1
+   def_heros_2.0.skill_2_lv = 1
+   def_heros_2.0.skill_3_lv = 1
+   def_heros_2.0.skill_4_lv = 1
+   def_heros_2.0.skill_5_lv = 1
+   def_heros_2.0.skill_6_lv = 1
+   def_heros_2.0.skill_7_lv = 1
+   def_heros_2.0.skill_8_lv = 1
+   def_heros_2.0.skill_9_lv = 1
+   def_heros_2.0.skill_10_lv = 1
+   def_heros_2.1.lv = 50
+   def_heros_2.1.skill_1_lv = 1
+   def_heros_2.1.skill_2_lv = 1
+   def_heros_2.1.skill_3_lv = 1
+   def_heros_2.1.skill_4_lv = 1
+   def_heros_2.1.skill_5_lv = 1
+   def_heros_2.1.skill_6_lv = 1
+   def_heros_2.1.skill_7_lv = 1
+   def_heros_2.1.skill_8_lv = 1
+   def_heros_2.1.skill_9_lv = 1
+   def_heros_2.1.skill_10_lv = 1
+   def_heros_2.2.lv = 50
+   def_heros_2.2.skill_1_lv = 1
+   def_heros_2.2.skill_2_lv = 1
+   def_heros_2.2.skill_3_lv = 1
+   def_heros_2.2.skill_4_lv = 1
+   def_heros_2.2.skill_5_lv = 1
+   def_heros_2.2.skill_6_lv = 1
+   def_heros_2.2.skill_7_lv = 1
+   def_heros_2.2.skill_8_lv = 1
+   def_heros_2.2.skill_9_lv = 1
+   def_heros_2.2.skill_10_lv = 1
+   def_heros_3.0.lv = 50
+   def_heros_3.0.skill_1_lv = 1
+   def_heros_3.0.skill_2_lv = 1
+   def_heros_3.0.skill_3_lv = 1
+   def_heros_3.0.skill_4_lv = 1
+   def_heros_3.0.skill_5_lv = 1
+   def_heros_3.0.skill_6_lv = 1
+   def_heros_3.0.skill_7_lv = 1
+   def_heros_3.0.skill_8_lv = 1
+   def_heros_3.0.skill_9_lv = 1
+   def_heros_3.0.skill_10_lv = 1
+   def_heros_3.1.lv = 50
+   def_heros_3.1.skill_1_lv = 1
+   def_heros_3.1.skill_2_lv = 1
+   def_heros_3.1.skill_3_lv = 1
+   def_heros_3.1.skill_4_lv = 1
+   def_heros_3.1.skill_5_lv = 1
+   def_heros_3.1.skill_6_lv = 1
+   def_heros_3.1.skill_7_lv = 1
+   def_heros_3.1.skill_8_lv = 1
+   def_heros_3.1.skill_9_lv = 1
+   def_heros_3.1.skill_10_lv = 1
+   def_heros_3.2.lv = 50
+   def_heros_3.2.skill_1_lv = 1
+   def_heros_3.2.skill_2_lv = 1
+   def_heros_3.2.skill_3_lv = 1
+   def_heros_3.2.skill_4_lv = 1
+   def_heros_3.2.skill_5_lv = 1
+   def_heros_3.2.skill_6_lv = 1
+   def_heros_3.2.skill_7_lv = 1
+   def_heros_3.2.skill_8_lv = 1
+   def_heros_3.2.skill_9_lv = 1
+   def_heros_3.2.skill_10_lv = 1
+   win_count = 5
+## LuckyInfo
+   items.9101.0.item_amount = 20000
+   items.9101.1.item_amount = 40
+   items.9101.2.item_amount = 1
+   items.9101.3.item_amount = 80000
+   items.9101.4.item_amount = 40
+   items.9101.5.item_amount = 1
+   items.9101.6.item_amount = 60000
+   items.9101.7.item_amount = 40
+   items.9101.8.item_amount = 1
+   items.9101.9.item_amount = 40000
+   items.9101.10.item_amount = 40
+   items.9101.11.item_amount = 1
+   items.9101.12.item_amount = 100000
+   items.9101.13.item_amount = 200
+   items.9101.14.item_amount = 3
+   items.9101.15.item_amount = 400000
+   items.9101.16.item_amount = 200
+   items.9101.17.item_amount = 3
+   items.9101.18.item_amount = 300000
+   items.9101.19.item_amount = 200
+   items.9101.20.item_amount = 3
+   items.9101.21.item_amount = 200000
+   items.9101.22.item_amount = 200
+   items.9101.23.item_amount = 3
+## MatcDarkhFighters
+   1.rank = 1
+   2.rank = 2
+   3.rank = 3
+   4.rank = 4
+   5.rank = 5
+## OpponentInfo
+   group.level = 5
+   group.member_count = 20
+## CsOpponentInfo
+   group.level = 5
+   group.member_count = 20
+## SearchTreasure
+   treasure.status = 1
+   treasure.heros.0.lv = 45
+   treasure.heros.1.lv = 45
+   treasure.heros.2.lv = 45
+## TreasureInfo
+   treasure.status = 1
+   treasure.heros.0.lv = 45
+   treasure.heros.1.lv = 45
+   treasure.heros.2.lv = 45
+## GetTowerLayer
+   layer.layer = 1
+   layer.heros.0.lv = 22
+   layer.heros.1.lv = 22
+   layer.heros.2.lv = 22
+## GoodsInfo
+   goods.0.buy_count = 2
+   goods.1.buy_count = 1
+   goods.2.buy_count = 1
+   goods.3.buy_count = 1
+   goods.4.buy_count = 1
+   goods.5.buy_count = 1
+   goods.6.buy_count = 1
+## GuildGrowthInfo
+   level = 1
+   donations.gold.exp = 100
+   donations.gold.left = 5
+   donations.diamond.exp = 500
+   donations.diamond.left = 3
+## ServerInfo
+   playerInfo.ARENA_BEAST_RANK = 6
+
+# Lệnh lỗi/timeout khi gọi [] (cần tham số, không kết luận được ở đây): 0
+
+# Lệnh sạch (không có field nghi vấn): 62

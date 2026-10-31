@@ -150,6 +150,55 @@ const RULES = {
     for (const k of Object.keys(d)) if (/^(gold|stone|item)_?(count|left|times)$/.test(k) && Number(d[k])) bad.push(`${k}=${d[k]} (chưa quay lần nào)`);
     return bad;
   },
+  // --- Lỗ hổng của CHÍNH bộ canh: `NOT_OWN` của new_account_audit miễn kiểm 74 lệnh đọc. Quét riêng
+  // (work/tools/seed_notown_scan.js + seed_groups/11_notown_scan_8912.txt) thấy 12 lệnh có field "mùi
+  // tiến độ"; 11 là dữ liệu NPC/config đúng đặc tả, còn lại phải canh: dữ liệu của NGƯỜI KHÁC/NPC thì
+  // không được biến thành đội hình của chính mình, và id lạ không được trả đội hình bịa.
+  // `handlers/zzz_record_fixes.js:24-27`: id không nằm trong 800001..800005 rơi về đối thủ #1 (`|| 0`)
+  // ⇒ bấm một fighter_id lạ vẫn thấy "đội hình cấp 50, quality 17" của NPC. Không phải seed của tài
+  // khoản (danh sách chỉ có 5 NPC), nhưng phải trả lỗi thay vì bịa.
+  PlayerDarkArenaInfo: (d) => {
+    const bad = [];
+    const rows = ["def_heros_1", "def_heros_2", "def_heros_3"];
+    for (const k of rows) {
+      let hs = [];
+      try { hs = JSON.parse(d[k] || "[]"); } catch (e) { return [k + " không phải JSON"]; }
+      if (!hs.length) bad.push(k + " rỗng (client cần đội thủ để vẽ chi tiết đối thủ)");
+      for (const h of hs) if (!HERO_IDS.has(Number(h.hero_id))) bad.push(k + " có hero_id lạ: " + h.hero_id);
+    }
+    if (!bad.length) known("PlayerDarkArenaInfo trả đội hình NPC (lv 50/quality 17) — dữ liệu đối thủ, đúng đặc tả; id lạ hiện rơi về đối thủ #1");
+    return bad;
+  },
+  // Danh sách đối thủ bóng tối/đấu trường: phải là NPC (id 800001+) và KHÔNG chứa chính mình.
+  MatcDarkhFighters: (d, ctx) => {
+    const rows = Object.values(d || {});
+    if (!rows.length) return ["không có đối thủ nào (client lặp key để vẽ danh sách)"];
+    const bad = [];
+    for (const r of rows) if (Number(r.player_id) === Number(ctx.me) || Number(r.fighter_id) === Number(ctx.me)) bad.push("danh sách có chính mình: " + JSON.stringify(r).slice(0, 80));
+    return bad;
+  },
+  MatchFighters: (d, ctx) => {
+    const rows = Object.values(d || {});
+    const bad = [];
+    for (const r of rows) if (Number(r.player_id) === Number(ctx.me)) bad.push("danh sách đấu trường có chính mình: " + JSON.stringify(r).slice(0, 80));
+    for (const r of rows) if (Number(r.win_count) > 0 && !String(r.player_name || "").trim()) bad.push("đối thủ thắng " + r.win_count + " trận nhưng không có tên");
+    return bad;
+  },
+  // Bang đối thủ của bang chiến: tài khoản mới CHƯA có bang ⇒ chỉ được là dữ liệu NPC (không phải bang
+  // của mình), và phải có cấp/số thành viên để client vẽ.
+  OpponentInfo: (d) => {
+    const g = d.group || {};
+    const bad = [];
+    if (!Object.keys(g).length) bad.push("group rỗng");
+    if (Number(g.level) > 0) known("OpponentInfo group.level=" + g.level + ", member_count=" + g.member_count + " — bang ĐỐI THỦ NPC, không phải bang của tài khoản mới");
+    return bad;
+  },
+  // ServerInfo mang hạng đấu trường của chính mình (ARENA_BEAST_RANK) — phải là số, không phải chuỗi bịa.
+  ServerInfo: (d) => {
+    const rank = (d.playerInfo || {}).ARENA_BEAST_RANK;
+    if (rank === undefined) return [];
+    return typeof rank === "number" ? [] : ["playerInfo.ARENA_BEAST_RANK kiểu " + typeof rank];
+  },
   // --- nhóm 3: chat (nguồn hiển thị avatar/khung của người khác)
   ChatMessage: (d) => (emptyArr(d.chats) ? [] : ["chats=" + JSON.stringify(d.chats).slice(0, 200) + " (mock không có lịch sử chat)"]),
   // Chat thế giới là state CHUNG của server (người khác nói thì tài khoản mới vẫn thấy — social_store),
@@ -170,6 +219,10 @@ const CALLS = [
   ["GetNinjaPassData", []], ["TreasureInfo", [0]], ["BattleInfo", []], ["NoEndTowerRank", []],
   ["GetChapterPerDayCountMulti", []], ["GoodsInfo", ["1001;2001;3001;3105"]], ["Goods2Crit", []],
   ["GetSoulShopInfo", []], ["LuckyInfo", []], ["ChatMessage", []], ["LsvChatHistory", []],
+  // Các lệnh nằm trong NOT_OWN của new_account_audit (bị miễn kiểm) nhưng vẫn mang dữ liệu
+  // gắn với người chơi/NPC — canh riêng (xem seed_notown_scan.js).
+  ["PlayerDarkArenaInfo", [800001]], ["MatcDarkhFighters", []], ["MatchFighters", []],
+  ["OpponentInfo", []], ["ServerInfo", []],
 ];
 
 (async () => {
