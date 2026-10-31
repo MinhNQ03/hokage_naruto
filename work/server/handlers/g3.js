@@ -11,7 +11,7 @@ module.exports = {
     // Nay: hỏi chính mình thì trả hồ sơ thật, id khác thì báo lỗi (không bịa cấp/VIP/ảnh).
     const S = require("../state");
     const id = Number(params[0]);
-    if (!id || id !== Number(S.currentPlayerId())) return { error: { code: 1, msg: "Không tìm thấy người chơi này" } };
+    if (!id || id !== Number(S.currentPlayerId())) return require("../errors").E.invalidMsg("Không tìm thấy người chơi này");
     const a = S.attr;
     return {
       player: Object.assign({}, S.player, { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name }),
