@@ -123,21 +123,6 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
     cấp đội 1 — không có gì "cho sẵn".
 - Ảnh/log của lần chạy regress: `work/tools/reports/regress_latest.txt`.
 
-## Quét thêm 6 nhóm (agent kiểm toán độc lập, mock riêng 8912/schema j16 — không đụng 8910/8899/8890/8080)
-
-Để không bỏ sót cùng loại lỗi, một agent thứ hai quét các nhóm chưa nằm trong `new_account_audit`:
-Bát Môn + bí kíp · ninja tool + kỹ năng + điểm kỹ năng · avatar/khung/danh hiệu · thư/bạn bè/bang hội ·
-tháp/ải/chiến dịch/học viện/RAID · lượt mua/bộ đếm/điểm danh/vòng quay. Kết quả (reply thật trên tài khoản mới):
-
-| Nhóm | Reply thật | Kết luận |
-|---|---|---|
-| Bát Môn + bí kíp | hero `10020`: `lv 1, quality 1, has_awake 0, skill_1_lv 1, skill_2..12_lv 0`, **không có field `bagate_level`** (client `baseModel/Hero.js:50` mặc định 0); `{"secrets":[]}`, `{"secret":{}}`, `{"heroId":0}` | **sạch** |
-| Ninja tool + kỹ năng | `ninja_tools:{}`, `NinjaTool[10070] = {"amount":0}`, `SkillUpgradeInfo {"leftCount":53}` = đúng trần VIP 8 | **sạch** (khớp `hero_growth.md:69`) |
-| Avatar / khung / danh hiệu | `icon: 10020`; **không có field `frame`/`title`** (client `Player.js:658` tự tính `floor(icon/100000)`) | **sạch về seed**; xem lỗ hổng ở "Chưa làm" |
-| Thư / bạn bè / bang hội | `messages:[]`, `ReadMessage` → lỗi "Thư không tồn tại", `groups/logs:[]`, `{group:null,playerGroup:null}`, `members:[]`, `hires:[]`, `GetGroupLinuUp {"heros":"[]"}`, `GuildGrowthInfo {level 1, fund 5000, contribution 0}` | **sạch** (fund 5.000 đã ghi `bang_hoi.md:160`, màn bang khoá < Lv30) |
-| Tháp / ải / chiến dịch / học viện | `PlayerTowerInfo cur_layer 1`, `GetTowerLayer[1] has_pass 0`, `NoEndTowerInfo layer 0`, `ChapterInfo 50001 star 0`, `todayCount 0`, `NinjaFightInfo wave 1/is_win 0`; **`school_1..5 = 1101..1501` + `school_2..5_expire_time = now+7200`**; **`RaidInfo keyCount 10`** | 2 preset **đã ghi đặc tả** (`hoc_vien.md`, `boss.md`) — giữ, xem bảng "cố ý giữ nguyên" ở trên |
-| Lượt mua / bộ đếm / điểm danh / vòng quay | `DailyGet value 0`; `DailyInfo` 29 khoá, chỉ `ARENA_BEAST_RANK:6`; `ShopInfo[1,2,3,9]` mọi ô = 1 (còn bán); `GoodsInfo.buyCount` = cột config `goods.buy_count`; `PlayerLuckyInfo` toàn 0; `LuckyLogs logs:[]`; `SignInInfo days:[]`; `TaskInfo today_count 0, total_count 2` (độ dài chuỗi nhiệm vụ) | **sạch** (3 nhóm này nay được `new_account_audit` kiểm định kỳ: cả 9 loại shop + 4 bộ đếm goods2) |
-
 ## Kiểm toán bổ sung (agent con): 6 NHÓM "seed còn sót" chưa ai kiểm kỹ
 
 Môi trường riêng của đợt kiểm này: `MOCK_PORT=8912`, `PGDATABASE=ninja_test`,
