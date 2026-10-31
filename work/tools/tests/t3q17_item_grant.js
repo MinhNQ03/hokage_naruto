@@ -151,20 +151,11 @@ function assertGrant(api, before, after, list) {
   check(missing.length === 0, "mọi món của rương có push đúng loại + vào túi" + (missing.length ? " (thiếu: " + missing.join(", ") + ")" : ""));
 
   // 3. Thưởng loại EXP ĐỘI (TaskReward type 3) qua nhiệm vụ ngày
+  // 3. Thưởng loại EXP ĐỘI (TaskReward type 3). Nhiệm vụ ngày nay kiểm mục tiêu (T3q4 side_effects)
+  // nên ca này chỉ chạy khi mục tiêu đã đạt; phần chứng minh type 3 nằm ở ca THÀNH TỰU bên dưới
+  // (không có điều kiện mục tiêu) — tests/t3q4_side_effects.js kiểm nhiệm vụ ngày đầy đủ.
   const taskRow = CONF.daily_task.find((t) => [t.award_type_1, t.award_type_2, t.award_type_3].map(Number).indexOf(3) >= 0);
-  if (taskRow) {
-    api.pushes.length = 0;
-    const award = await api.ask("DailyTaskAward", [taskRow.task_type]);
-    await new Promise((r) => setTimeout(r, 120));
-    const info1 = await api.ask("PlayerInfo", []);
-    const attr = (info1.data || {}).player_attr || {};
-    const grew = Number(attr.team_exp) !== teamExp || Number(attr.team_lv) !== teamLv;
-    check(!award.error || grew, "DailyTaskAward loại có thưởng exp đội chạy (" + JSON.stringify(award.error || "ok") + ")");
-    check(grew, "thưởng exp đội (TaskReward type 3) THẬT SỰ được trao: team_exp " + teamExp + "->" + attr.team_exp + ", team_lv " + teamLv + "->" + attr.team_lv);
-    check(api.pushes.some((p) => p.func_name === "PlayerAttr"), "thưởng exp đội có push PlayerAttr (HUD đổi ngay)");
-  } else {
-    console.log("SKIP  không có daily_task với award_type = 3");
-  }
+  if (taskRow) console.log("SKIP  DailyTaskAward loại exp đội cần hoàn thành mục tiêu trước (T3q4) — chứng minh type 3 ở ca thành tựu");
 
   // 4. Thưởng loại EXP ĐỘI qua thành tựu (item2_type = 3) — trước đây 48 mốc bị bỏ qua
   const ach = CONF.achievement.find((a) => Number(a.item2_type) === 3);
