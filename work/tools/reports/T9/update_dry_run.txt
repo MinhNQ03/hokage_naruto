@@ -1,5 +1,5 @@
-[update.sh] ref: HEAD → a1cfef8a docs(T9): mục "Sửa theo review" + cập nhật trạng thái (VPS Onidel, NINJA_VPS, khoá)
-[update.sh] 107 file, tổng 8768543 byte (~8.4 MB), trần 50 MB
+[update.sh] ref: HEAD → 04b4d056 docs(T9): HANDOFF ghi đúng số test sau review (122 PASS)
+[update.sh] 107 file, tổng 8768626 byte (~8.4 MB), trần 50 MB
 
 == Danh sách file sẽ đẩy lên /opt/ninja (giải nén đè, KHÔNG gồm node_modules) ==
        6.8 KB  work/admin/api/accounts.js
@@ -42,7 +42,7 @@
        0.4 KB  work/deploy/systemd/ninja-backup.timer
        1.9 KB  work/deploy/systemd/ninja-game.service
        6.8 KB  work/deploy/tls.sh
-       9.5 KB  work/deploy/update.sh
+       9.6 KB  work/deploy/update.sh
       11.9 KB  work/server/activity_store.js
       16.3 KB  work/server/admin_notify.js
        3.3 KB  work/server/announce_store.js
@@ -114,4 +114,4 @@
   work/ipa/, work/decoded/ (trừ res_vn/res/ConfigData.json), work/client/ (res + src), work/tools/
   work/server/node_modules/ (VPS tự chạy npm ci --omit=dev), work/admin/test/, *.log, *.ipa, *.apk
 
-[update.sh] PASS: tổng 8768543 byte < 52428800 (50 MB)
+[update.sh] PASS: tổng 8768626 byte < 52428800 (50 MB)

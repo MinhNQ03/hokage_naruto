@@ -1,5 +1,5 @@
-[update.sh] ref: HEAD → a1cfef8a docs(T9): mục "Sửa theo review" + cập nhật trạng thái (VPS Onidel, NINJA_VPS, khoá)
-[update.sh] 107 file, tổng 8768543 byte (~8.4 MB), trần 50 MB
+[update.sh] ref: HEAD → 04b4d056 docs(T9): HANDOFF ghi đúng số test sau review (122 PASS)
+[update.sh] 107 file, tổng 8768626 byte (~8.4 MB), trần 50 MB
 [update.sh] không ghi user@ → dùng root@127.0.0.1
 [update.sh] SSH tới root@127.0.0.1 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
 [update.sh] lần đầu trên VPS này → cài hệ thống (install.sh: Node, Postgres 16, db.env, systemd, ufw, swap)
