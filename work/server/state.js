@@ -165,6 +165,36 @@ let current = makeState();
 const setState = (s) => { current = s; };
 const getState = () => current;
 
+// Characters that are online right now: character id -> { state, sockets }. Two sockets of the same
+// account+server (two tabs, a reconnect overlapping the old socket) must play the SAME object; with
+// one copy each, every write of one tab would steal the other tab's changes (T5b review).
+// A handler that changes ANOTHER character (mail, gift, arena settlement) reaches it through
+// onlineState(id) + persist.editOther/markDirty, so the receiving character is written too.
+const online = new Map();
+function registerOnline(state) {
+  const id = Number(state.player.id) || 0;
+  if (!id) return state;
+  const entry = online.get(id);
+  if (entry) { entry.sockets += 1; return entry.state; }
+  online.set(id, { state, sockets: 1 });
+  return state;
+}
+// Returns true when the last socket of that character left (the caller then drops its persist state).
+function releaseOnline(state) {
+  const id = Number(state && state.player.id) || 0;
+  const entry = online.get(id);
+  if (!entry) return false;
+  entry.sockets -= 1;
+  if (entry.sockets > 0) return false;
+  online.delete(id);
+  return true;
+}
+function onlineState(id) {
+  const entry = online.get(Number(id) || 0);
+  return entry ? entry.state : null;
+}
+function onlineCount() { return online.size; }
+
 // Lazy per-character scratch value: handlers call miscGet("key", factory) instead of a module-level
 // mutable, so two players never share the same object (NGUYÊN TẮC SỐ 1: dữ liệu người này lẫn người khác).
 function miscGet(key, factory) {
@@ -270,6 +300,7 @@ const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
+  registerOnline, releaseOnline, onlineState, onlineCount,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },
