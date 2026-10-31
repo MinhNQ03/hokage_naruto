@@ -15,3 +15,5 @@ work/tools/reports/*.review-pending.md
 work/server/.env
 *.apk
 dist/
+work/tools/platform_report.json
+__pycache__/
