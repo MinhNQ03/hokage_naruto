@@ -7,6 +7,7 @@
 //   RefreshTask [1 vàng | 2 kim cương]: MissionView.js:209/234, TASK_GOLD_REFRESH_COST /
 //     TASK_STONE_REFRESH_COST, gold refresh capped by TASK_GOLD_REFRESH_PER_DAY_COUNT.
 const S = require("../state");
+const giftStore = require("../giftcode_store");
 
 const GV = S.GV;
 const err = (msg) => ({ error: { code: 1, msg } });
@@ -68,8 +69,26 @@ module.exports = {
     return err("Kiểu làm mới nhiệm vụ không hợp lệ");
   },
 
-  // Config lv_reward has no rows and the mock has no gift code table: answer a clear error instead of
-  // a fake reward (TASKS_NEXT: "không giả thưởng").
+  // Config lv_reward has no rows: answer a clear error instead of a fake reward (TASKS_NEXT:
+  // "không giả thưởng").
   GetLvReward: () => err("Chưa có dữ liệu quà cấp trên máy chủ test"),
-  UseGiftBagCode: () => err("Máy chủ test chưa có mã quà tặng"),
+
+  // Mã quà tặng (T7b). Client modules/aboard/ExchangeView.js gửi [mã] và đọc data.items (numbering
+  // ActiveItem) để vẽ popup quà; lỗi đi qua pkg.error. Mã do web admin tạo trong bảng `gift_codes`,
+  // lượt dùng ghi vào `gift_code_uses`; phần thưởng vào state qua S.grantActive nên T5b ghi túi +
+  // ledger như mọi lệnh khác (game vẫn là nguồn ghi state của nhân vật).
+  UseGiftBagCode: (params = []) => {
+    const code = String((params || [])[0] || "").trim();
+    const charId = S.currentPlayerId();
+    const where = { characterId: charId, serverId: S.server_id };
+    const res = giftStore.check(code, where);
+    if (!res.ok) return err(res.msg);
+    const used = giftStore.consume(code, where);
+    if (!used) return err("Không dùng được mã quà tặng này");
+    S.grantActive(used.rewards);
+    // Quà do GM tạo (bảng `gift_codes`) -> ledger ghi source='admin' + admin_id của người tạo mã.
+    if (used.admin_id) S.getState().ledgerOpts = { source: "admin", adminId: used.admin_id };
+    giftStore.persistUse(used.code, charId);
+    return { items: used.rewards };
+  },
 };

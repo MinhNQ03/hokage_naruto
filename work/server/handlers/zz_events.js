@@ -16,13 +16,8 @@ const err = (msg) => ({ error: { code: 1, msg } });
 const S = require("../state");
 
 // Apply a reward list of {type, item_id, amount} (ActiveItem numbering) to the shared player state.
-const ACTIVE_TO_DROP = { 1: 1, 2: 2, 3: 4, 4: 5, 5: 10 };
-function grant(rewards) {
-  for (const r of rewards || []) {
-    const type = ACTIVE_TO_DROP[r.type];
-    if (type) S.grant({ type, item_id: r.item_id, amount: r.amount });
-  }
-}
+// The ActiveItem -> BoxDrop mapping lives in state.js so gift codes and mail use the same one.
+const grant = (rewards) => S.grantActive(rewards);
 
 const itemIds = CONF.item.filter((r) => r.item_type === 1 || r.item_type === 0).slice(0, 12).map((r) => r.id);
 const someItem = (i) => itemIds[i % itemIds.length] || CONF.item[0].id;
@@ -42,7 +37,6 @@ function signInRow(day) {
 // Danh sách sự kiện + tiến độ nằm ở MỘT chỗ: server/activity_store.js (kind lấy từ
 // global_var.ACTIVITI_TITLE, tiến độ do activity_store.advance() cộng từ index.js).
 const ACT = require("../activity_store");
-const LOTTERY_ID = ACT.LOTTERY_ID;
 
 function parseItems(str) {
   return String(str || "").split("-").filter(Boolean).map((s) => {
@@ -53,7 +47,7 @@ function parseItems(str) {
 
 // ---------------- Lottery wheel ----------------
 const luckyBasic = {
-  id: LOTTERY_ID, name: "Vòng quay may mắn", descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
+  id: ACT.LOTTERY_ID, name: "Vòng quay may mắn", descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
   gold_enable: 1, stone_enable: 1, item_enable: 0,
   gold_cost: 50000, stone_cost: 100, item_id: 0, item_amount: 0,
   gold_limit: 100, stone_limit: 100, item_limit: 0,
@@ -71,15 +65,26 @@ const luckyLogs = () => S.miscGet("evLuckyLogs", () => []);
 const luckyUsed = () => S.miscGet("evLuckyUsed", () => ({ gold: 0, stone: 0, item: 0 }));
 
 // ---------------- Mail ----------------
-const mails = () => S.miscGet("evMails", () => [
-  { id: 1, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: NOW() - 3600,
-    params: { intro: "Chào mừng ninja đến với Làng Lá! Đây là quà tân thủ của bạn.", items: [{ type: 3, item_id: 0, amount: 1000000 }, { type: 4, item_id: 0, amount: 1000 }] } },
-  { id: 2, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: NOW() - 1800,
-    params: { intro: "Quà bảo trì máy chủ test.", items: [{ type: 1, item_id: someItem(4), amount: 10 }, { type: 5, item_id: 0, amount: 100 }] } },
-  { id: 3, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: NOW() - 600,
-    params: { intro: "Thông báo: bản test chạy trên máy chủ local, dữ liệu sẽ được làm mới khi khởi động lại." } },
-]);
-const mailView = (m) => Object.assign({}, m, { params: JSON.stringify(m.params) });
+// Hòm thư là bảng Postgres `mail` (T7b): web admin INSERT dòng (gửi cả server = 1 dòng/1 nhân vật),
+// game chỉ ĐỌC. TSb "thư" chốt tài khoản mới có 0 thư (quà khởi đầu đến từ INIT_*), nên không còn
+// thư nào được seed ở đây. `state.mails` được mail_store.refresh() nạp lúc Login; ReadMessage trao
+// quà qua đường ghi state bình thường (T5b ghi túi + ledger) và đánh dấu read_at/claimed_at.
+const mailStore = require("../mail_store");
+const announceStore = require("../announce_store");
+const mails = () => S.mails || [];
+// Chữ chạy trong làng: thông báo admin tạo; không có thì giữ câu chào mặc định của mock.
+const LANTERN_DEFAULT = "Chào mừng đến với bản test Shinobi Saga!";
+function marquees() {
+  const list = announceStore.lanterns(S.server_id);
+  if (list.length) return list;
+  return [{ id: 1, from: NOW() - 60, to: NOW() + 7 * DAY, interval: 5, msg: LANTERN_DEFAULT }];
+}
+// Thư trong state đã ở đúng dạng client đọc (params là CHUỖI json), nên chỗ cần đọc lại phải parse.
+function parseParams(p) {
+  if (!p) return {};
+  if (typeof p === "object") return p;
+  try { return JSON.parse(p); } catch (e) { return {}; }
+}
 
 // ---------------- Daily tasks ----------------
 const dailyDone = () => S.miscGet("evDailyDone", () => ({}));
@@ -133,7 +138,8 @@ module.exports = {
     return { process_list: ACT.processList() };
   },
 
-  LuckyInfo: () => ({ luckys: { [LOTTERY_ID]: luckyBasic }, items: { [LOTTERY_ID]: luckyItems } }),
+  // id đọc lại từ activity_store mỗi lần gọi (sự kiện vòng quay sửa được từ web admin, không cần restart).
+  LuckyInfo: () => ({ luckys: { [ACT.LOTTERY_ID]: Object.assign({}, luckyBasic, { id: ACT.LOTTERY_ID }) }, items: { [ACT.LOTTERY_ID]: luckyItems } }),
   PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
   Lucky: (params = []) => {
@@ -157,18 +163,40 @@ module.exports = {
     return { logs };
   },
 
-  LanternInfo: () => ({
-    lanterns: [{ id: 1, from: NOW() - 60, to: NOW() + 7 * DAY, interval: 5, msg: "Chào mừng đến với bản test Shinobi Saga!" }],
-  }),
-  Lantern: () => ({ lantern: { id: 1, type: 1, msg: "Chào mừng đến với bản test Shinobi Saga!", params: [] } }),
+  // Chữ chạy trong làng = thông báo kind='marquee' do web admin tạo (bảng `announcements`). Không có
+  // thông báo nào thì giữ câu chào cũ để làng vẫn có marquee như trước.
+  LanternInfo: () => ({ lanterns: marquees() }),
+  Lantern: () => {
+    const list = marquees();
+    const l = list[list.length - 1];
+    return { lantern: { id: l.id, type: 1, msg: l.msg, params: [] } };
+  },
 
-  MessageInfo: () => ({ messages: mails().map(mailView) }),
+  // Lọc lại theo hạn dùng tại thời điểm gọi (thư có thể hết hạn trong lúc nhân vật đang online, khi đó
+  // state.mails là ảnh chụp lúc Login).
+  MessageInfo: () => {
+    const now = NOW();
+    return { messages: mails().filter((m) => !m.expires_at || Number(m.expires_at) > now) };
+  },
+  // Nhận thư: trao quà (một lần) rồi đánh dấu đã đọc/đã nhận. Thư đã nhận thì từ chối, để bấm hai
+  // lần (hoặc hai tab) không nhân đôi phần thưởng; cột claimed_at trong DB là bản ghi bền.
   ReadMessage: (params = []) => {
-    const m = mails().find((x) => x.id === Number(params[0]));
+    const id = Number((params || [])[0]);
+    const m = mails().find((x) => x.id === id);
     if (!m) return err("Thư không tồn tại");
-    if (m.has_read && m.params.items) return err("Đã nhận quà trong thư này");
+    const data = parseParams(m.params);
+    const items = data.items || [];
+    if (m.has_read && items.length) return err("Đã nhận quà trong thư này");
+    if (m.has_read) return err("Thư này đã đọc rồi");
     m.has_read = 1;
-    grant(m.params.items);
+    grant(items);
+    // Phần thưởng này do GM phát (thư trong bảng `mail`) nên ledger ghi source='admin' + admin_id.
+    if (m.admin_id) S.getState().ledgerOpts = { source: "admin", adminId: m.admin_id };
+    // Ghi dấu vào DB (game là chủ ghi của hai cột này). Lỗi ghi không làm hỏng lượt nhận đã trả lời:
+    // state RAM đã chặn nhận hai lần trong phiên này.
+    const charId = S.currentPlayerId();
+    const save = items.length ? mailStore.markClaimed(charId, id) : mailStore.markRead(charId, id);
+    save.catch((e) => console.log("[mail] không ghi được trạng thái thư " + id + ": " + e.message));
     return {};
   },
 

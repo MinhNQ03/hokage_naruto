@@ -96,7 +96,7 @@ async function audit(ctx) {
   if (action) f.add("g.action = ?", action);
   if (targetType) f.add("g.target_type = ?", targetType);
   if (targetId) f.add("g.target_id = ?", targetId);
-  if (adminName) f.add("u.username ILIKE ?", "%" + adminName + "%");
+  if (adminName) f.add("u.username::text COLLATE \"default\" ILIKE ?", "%" + adminName + "%");
   if (from) f.add("g.created_at >= ?::timestamptz", from);
   if (to) f.add("g.created_at <= ?::timestamptz", to);
   const w = f.where();

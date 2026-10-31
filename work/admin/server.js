@@ -19,6 +19,16 @@ const overview = require("./api/overview");
 const accounts = require("./api/accounts");
 const adjust = require("./api/adjust");
 const history = require("./api/history");
+// T7b: hộp thư & vật phẩm, giftcode, thông báo, đóng/mở server, chu kỳ, nạp & các gói, quà Battle Pass,
+// thiết lập GM (mỗi file là một trang; mọi thao tác ghi đều qua lib/audit.js).
+const mail = require("./api/mail");
+const giftcodes = require("./api/giftcodes");
+const announcements = require("./api/announcements");
+const servers = require("./api/servers");
+const cycle = require("./api/cycle");
+const recharge = require("./api/recharge");
+const battlepass = require("./api/battlepass");
+const settings = require("./api/settings");
 
 // method, path pattern, handler, minimum role (null = no login needed)
 const ROUTES = [
@@ -40,6 +50,32 @@ const ROUTES = [
   ["GET", /^\/api\/audit$/, history.audit, "viewer"],
   ["GET", /^\/api\/errors$/, history.errors, "viewer"],
   ["GET", /^\/api\/facets$/, history.facets, "viewer"],
+  // T7b
+  ["GET", /^\/api\/mail$/, mail.list, "viewer"],
+  ["GET", /^\/api\/mail\/catalog$/, mail.catalog, "viewer"],
+  ["POST", /^\/api\/mail\/send$/, mail.send, "gm"],
+  ["GET", /^\/api\/giftcodes$/, giftcodes.list, "viewer"],
+  ["POST", /^\/api\/giftcodes$/, giftcodes.create, "gm"],
+  ["POST", /^\/api\/giftcodes\/([A-Za-z0-9_-]+)\/disable$/, giftcodes.disable, "gm"],
+  ["POST", /^\/api\/giftcodes\/([A-Za-z0-9_-]+)\/enable$/, giftcodes.enable, "gm"],
+  ["GET", /^\/api\/giftcodes\/([A-Za-z0-9_-]+)\/uses$/, giftcodes.uses, "viewer"],
+  ["GET", /^\/api\/announcements$/, announcements.list, "viewer"],
+  ["POST", /^\/api\/announcements$/, announcements.create, "gm"],
+  ["POST", /^\/api\/announcements\/(\d+)\/disable$/, announcements.disable, "gm"],
+  ["POST", /^\/api\/announcements\/(\d+)\/enable$/, announcements.enable, "gm"],
+  ["GET", /^\/api\/servers$/, servers.list, "viewer"],
+  ["POST", /^\/api\/servers\/(\d+)\/status$/, servers.setStatus, "gm"],
+  ["GET", /^\/api\/cycle$/, cycle.overview, "viewer"],
+  ["POST", /^\/api\/cycle\/events$/, cycle.writeEvents, "gm"],
+  ["GET", /^\/api\/recharge$/, recharge.list, "viewer"],
+  ["POST", /^\/api\/recharge\/grant$/, recharge.grant, "gm"],
+  ["GET", /^\/api\/battlepass$/, battlepass.list, "viewer"],
+  ["POST", /^\/api\/battlepass\/grant$/, battlepass.grant, "gm"],
+  ["GET", /^\/api\/settings$/, settings.overview, "viewer"],
+  ["POST", /^\/api\/settings\/password$/, settings.changeOwnPassword, "gm"],
+  ["POST", /^\/api\/settings\/admins$/, settings.createAdmin, "owner"],
+  ["POST", /^\/api\/settings\/admins\/(\d+)\/role$/, settings.setRole, "owner"],
+  ["POST", /^\/api\/settings\/admins\/(\d+)\/password$/, settings.resetAdminPassword, "owner"],
 ];
 
 // Only these files are served — no directory walk, so no path traversal to worry about.
@@ -47,6 +83,7 @@ const STATIC = {
   "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+  "/t7b.js": ["t7b.js", "text/javascript; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
 };

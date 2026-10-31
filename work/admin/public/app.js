@@ -1,6 +1,7 @@
 // GM console frontend: no framework, no CDN — plain DOM + fetch against /api/*.
-// Pages: Tổng quan, Tài khoản, Tiền & Thể lực, Lịch sử. Menu items belonging to T7b are shown but
-// disabled ("T7b") so the layout matches the reference without pretending the pages exist.
+// Pages here: Tổng quan, Tài khoản, Tiền & Thể lực, Lịch sử. Các trang còn lại (Hộp thư & Vật phẩm,
+// Giftcode, Thông báo, Đóng/mở server, Chu kỳ, Nạp & các gói, Quà Battle Pass, Thiết lập GM) nằm ở
+// t7b.js — nạp TRƯỚC file này và đăng ký trong window.T7B_PAGES; route() tra ở đó trước.
 "use strict";
 
 const $ = (sel, root) => (root || document).querySelector(sel);
@@ -34,29 +35,29 @@ const NAV = [
   { group: "Bắt đầu", items: [{ id: "overview", label: "Tổng quan", icon: "grid" }] },
   {
     group: "Vận hành", items: [
-      { id: "servers", label: "Đóng / mở server", icon: "power", soon: true },
-      { id: "cycle", label: "Chu kỳ", icon: "clock", soon: true },
-      { id: "announce", label: "Thông báo", icon: "megaphone", soon: true },
+      { id: "servers", label: "Đóng / mở server", icon: "power" },
+      { id: "cycle", label: "Chu kỳ", icon: "clock" },
+      { id: "announce", label: "Thông báo", icon: "megaphone" },
     ],
   },
   {
     group: "Hành chính", items: [
       { id: "accounts", label: "Tài khoản", icon: "user" },
-      { id: "mail", label: "Hộp thư & Vật phẩm", icon: "mail", soon: true },
+      { id: "mail", label: "Hộp thư & Vật phẩm", icon: "mail" },
       { id: "wallet", label: "Tiền & Thể lực", icon: "wallet" },
-      { id: "recharge", label: "Nạp & các gói", icon: "recharge", soon: true },
+      { id: "recharge", label: "Nạp & các gói", icon: "recharge" },
     ],
   },
   {
     group: "Quà thưởng", items: [
-      { id: "battlepass", label: "Quà Battle Pass", icon: "gift", soon: true },
-      { id: "giftcode", label: "Giftcode", icon: "ticket", soon: true },
+      { id: "battlepass", label: "Quà Battle Pass", icon: "gift" },
+      { id: "giftcode", label: "Giftcode", icon: "ticket" },
     ],
   },
   {
     group: "Lịch sử", items: [
       { id: "history", label: "Lịch sử", icon: "history" },
-      { id: "setting", label: "Thiết lập GM", icon: "gear", soon: true },
+      { id: "setting", label: "Thiết lập GM", icon: "gear" },
     ],
   },
 ];
@@ -75,7 +76,15 @@ const PAGE_TITLE = {
   accounts: ["Tài khoản", "Tìm tài khoản, xem chi tiết từng server, khoá và đặt lại mật khẩu"],
   wallet: ["Tiền & Thể lực", "Cộng hoặc trừ vàng, kim cương, thể lực, VIP, cấp của một nhân vật"],
   history: ["Lịch sử", "Tiền tệ, thao tác quản trị và lỗi hệ thống"],
-  soon: ["Chưa mở", "Trang này thuộc phần T7b — chưa làm trong T7a"],
+  // T7b (xem t7b.js)
+  mail: ["Hộp thư & Vật phẩm", "Gửi thư kèm vật phẩm cho một nhân vật hoặc cả server"],
+  giftcode: ["Giftcode", "Tạo mã quà tặng hàng loạt: giới hạn lượt, hạn dùng, theo server"],
+  announce: ["Thông báo", "Chữ chạy trong làng và bảng thông báo ở màn đăng nhập"],
+  servers: ["Đóng / mở server", "Bảo trì, đóng hoặc mở lại server và thông báo cho người chơi"],
+  cycle: ["Chu kỳ", "Lịch sự kiện của game và các mốc reset ngày / tuần / tháng"],
+  recharge: ["Nạp & các gói", "Xem gói nạp, đơn nạp và cấp gói thủ công có lý do"],
+  battlepass: ["Quà Battle Pass", "Xem trạng thái Battle Pass và cấp tay có lý do"],
+  setting: ["Thiết lập GM", "Tài khoản quản trị, mật khẩu và thông tin môi trường"],
 };
 
 // ---------- tiny helpers ----------
@@ -227,22 +236,23 @@ function renderNav() {
   $("#nav").innerHTML = NAV.map((g) =>
     '<div class="nav-group"><h2>' + esc(g.group) + "</h2>" +
     g.items.map((it) =>
-      '<button type="button" class="nav-item' + (it.soon ? " soon" : "") + (it.id === page ? " active" : "") +
-      '" data-page="' + it.id + '" data-soon="' + (it.soon ? "1" : "") + '">' +
-      (ICON[it.icon] || "") + "<span>" + esc(it.label) + "</span>" +
-      (it.soon ? '<span class="nav-tag">T7b</span>' : "") + "</button>"
+      '<button type="button" class="nav-item' + (it.id === page ? " active" : "") +
+      '" data-page="' + it.id + '">' +
+      (ICON[it.icon] || "") + "<span>" + esc(it.label) + "</span></button>"
     ).join("") + "</div>"
   ).join("");
-  $$("#nav .nav-item").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.soon) return toast("Trang “" + b.textContent.replace("T7b", "").trim() + "” thuộc T7b — chưa làm trong T7a", true);
-    location.hash = "#/" + b.dataset.page;
-  }));
+  $$("#nav .nav-item").forEach((b) => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.page; }));
 }
 
 function currentPage() {
   const m = String(location.hash || "").match(/^#\/(\w+)/);
   const id = m ? m[1] : "overview";
   return PAGE_TITLE[id] ? id : "overview";
+}
+
+// Trang của T7b nằm trong t7b.js (nạp trước file này) — tra ở đó trước khi báo "chưa mở".
+function t7bPage(page) {
+  return (window.T7B_PAGES && window.T7B_PAGES[page]) || null;
 }
 
 async function route(force) {
@@ -253,6 +263,8 @@ async function route(force) {
   if (page === "accounts") return pageAccounts(meta, force);
   if (page === "wallet") return pageWallet(meta, force);
   if (page === "history") return pageHistory(meta, force);
+  const extra = t7bPage(page);
+  if (extra) return extra(meta, force);
   return pageSoon(meta);
 }
 
@@ -262,11 +274,9 @@ function head(meta, extra) {
 }
 
 function pageSoon(meta) {
-  $("#content").innerHTML = head(meta, "T7b") +
-    '<div class="card"><h3>Chưa có trong T7a</h3>' +
-    '<p class="card-sub">Trang này nằm trong phần T7b của kế hoạch (hộp thư, giftcode, thông báo, ' +
-    "đóng/mở server, chu kỳ, nạp, quà Battle Pass, thiết lập GM). T7a chỉ làm Tổng quan, Tài khoản, " +
-    "Tiền & Thể lực và Lịch sử.</p></div>";
+  $("#content").innerHTML = head(meta, "") +
+    '<div class="card"><h3>Chưa có trang này</h3>' +
+    '<p class="card-sub">Không tìm thấy màn tương ứng trong menu — chọn một mục ở cột bên trái.</p></div>';
 }
 
 // ---------- Tổng quan ----------
@@ -274,12 +284,12 @@ async function pageOverview(meta) {
   $("#content").innerHTML = head(meta) + '<div class="empty">Đang tải…</div>';
   const d = await api("/api/overview");
   const shortcuts = [
-    { icon: "mail", title: "Hộp quà & Vật phẩm", desc: "Gửi hộp quà và vật phẩm cho người chơi", soon: true },
-    { icon: "recharge", title: "Nạp & các gói", desc: "Cấu hình gói nạp và quản lý đơn nạp", soon: true },
-    { icon: "gift", title: "Quà Battle Pass", desc: "Thiết lập quà Battle Pass theo mùa", soon: true },
-    { icon: "ticket", title: "Mã Quà Tặng", desc: "Tạo, quản lý mã quà tặng", soon: true },
+    { icon: "mail", title: "Hộp quà & Vật phẩm", desc: "Gửi hộp quà và vật phẩm cho người chơi", page: "mail" },
+    { icon: "recharge", title: "Nạp & các gói", desc: "Xem gói nạp và cấp gói thủ công", page: "recharge" },
+    { icon: "gift", title: "Quà Battle Pass", desc: "Xem và cấp quà Battle Pass", page: "battlepass" },
+    { icon: "ticket", title: "Mã Quà Tặng", desc: "Tạo, quản lý mã quà tặng", page: "giftcode" },
     { icon: "user", title: "Tài Khoản", desc: "Tìm, xem chi tiết và khoá tài khoản", page: "accounts" },
-    { icon: "power", title: "Đóng / mở server", desc: "Bảo trì và mở lại server", soon: true },
+    { icon: "power", title: "Đóng / mở server", desc: "Bảo trì và mở lại server", page: "servers" },
   ];
   $("#content").innerHTML = head(meta) +
     '<div class="stat-grid">' +
@@ -291,16 +301,13 @@ async function pageOverview(meta) {
         fmt(d.characters) + " nhân vật</small></div>" +
     "</div>" +
     '<div class="card"><h3>Thao tác thường dùng</h3>' +
-      '<p class="card-sub">Lối tắt tới các trang quản trị. Mục gắn nhãn T7b sẽ làm ở phần sau.</p>' +
+      '<p class="card-sub">Lối tắt tới các trang quản trị.</p>' +
       '<div class="shortcut-grid">' +
       shortcuts.map((s) =>
-        '<button type="button" class="shortcut' + (s.soon ? " soon" : "") + '" data-page="' + (s.page || "") + '">' +
+        '<button type="button" class="shortcut" data-page="' + (s.page || "") + '">' +
         (ICON[s.icon] || "") + "<div><b>" + esc(s.title) + "</b><span>" + esc(s.desc) + "</span></div></button>"
       ).join("") + "</div></div>";
-  $$("#content .shortcut").forEach((b) => b.addEventListener("click", () => {
-    if (!b.dataset.page) return toast("Chức năng này thuộc T7b — chưa làm trong T7a", true);
-    location.hash = "#/" + b.dataset.page;
-  }));
+  $$("#content .shortcut").forEach((b) => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.page; }));
 }
 
 // ---------- Tài khoản ----------
