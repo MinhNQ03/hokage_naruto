@@ -146,6 +146,29 @@ else
   mark FAIL "isolation_audit" "$(echo "$IA_OUT" | grep -c '^FAIL') rò rỉ giữa nhân vật/server — xem log"
 fi
 
+# T5b review point 1: a handler that changes ANOTHER character must persist it (persist.editOther /
+# persist.markDirty) and no handler may write the DB itself, bypassing the ledger. Lists every file
+# that reaches another character, so "which commands change another player?" is always current.
+log "---- check_persist ----"
+CPERS_OUT="$(node check_persist.js 2>&1)"; CPERS_RC=$?
+log "$CPERS_OUT"
+if [ "$CPERS_RC" = "0" ]; then
+  mark PASS "check_persist" "$(echo "$CPERS_OUT" | head -1)"
+else
+  mark FAIL "check_persist" "$(echo "$CPERS_OUT" | grep -c '^FAIL') handler đổi nhân vật khác mà không ghi — xem log"
+fi
+
+# T5b review point 2: the per-command state snapshot must stay cheap (< 2 ms/lệnh) even for a full bag.
+log "---- persist_bench ----"
+PB_OUT="$(node bench_persist.js 2>&1)"; PB_RC=$?
+log "$PB_OUT"
+PB_FULL="$(echo "$PB_OUT" | grep -oE 'túi đầy: *[0-9.]+ ms/lệnh' | head -1)"
+if [ "$PB_RC" = "0" ]; then
+  mark PASS "persist_bench" "capture() ${PB_FULL:-dưới 2 ms/lệnh}"
+else
+  mark FAIL "persist_bench" "capture() vượt 2 ms/lệnh — xem log"
+fi
+
 log "---- err_test ----"
 ET_OUT="$(node err_test.js 2>&1)"; log "$ET_OUT"
 if echo "$ET_OUT" | grep -q 'error at top: {'; then mark PASS "err_test" "handler error reaches pkg.error"; else mark FAIL "err_test" "error not lifted to pkg.error"; fi

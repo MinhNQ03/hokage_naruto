@@ -12,6 +12,7 @@
 //
 // Restarting the mock is part of the test: it stops the server regress started and spawns its own
 // (first with MOCK_RESET=1 for a clean test DB, then without, so the data has to come from Postgres).
+const fs = require("fs");
 const path = require("path");
 const http = require("http");
 const { spawn } = require("child_process");
@@ -19,8 +20,13 @@ const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const SERVER_DIR = path.join(__dirname, "../../server");
+// Evidence and the mock's own output live in the repo (never /tmp): work/tools/reports/T5b/.
+const REPORT_DIR = path.join(__dirname, "../reports/T5b");
+const MOCK_LOG = path.join(REPORT_DIR, "t5b_mock.log");
 const { pool } = require(path.join(SERVER_DIR, "db/config"));
 const persist = require(path.join(SERVER_DIR, "db/persist"));
+const state = require(path.join(SERVER_DIR, "state"));
+const characters = require(path.join(SERVER_DIR, "db/characters"));
 
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
@@ -59,16 +65,27 @@ async function stopMock() {
 }
 
 function startMock(reset) {
+  fs.mkdirSync(REPORT_DIR, { recursive: true });
   const env = Object.assign({}, process.env, {
     MOCK_PORT: String(PORT), MOCK_TEST: "1", MOCK_RESET: reset ? "1" : "0",
   });
-  const child = spawn(process.execPath, ["index.js"], { cwd: SERVER_DIR, env, detached: true, stdio: "ignore" });
+  const out = fs.openSync(MOCK_LOG, "a");
+  fs.writeSync(out, "\n=== restart " + new Date().toISOString() + " MOCK_RESET=" + env.MOCK_RESET + " ===\n");
+  const child = spawn(process.execPath, ["index.js"], { cwd: SERVER_DIR, env, detached: true, stdio: ["ignore", out, out] });
   child.unref();
+  return child;
 }
 
+// A spawn that dies (EADDRINUSE: an older server still owns the port) must FAIL the test loudly:
+// otherwise waitReady() would happily talk to the leftover process and the restart would be a fake.
 async function restartMock(reset) {
   await stopMock();
-  startMock(reset);
+  const child = startMock(reset);
+  await sleep(400);
+  if (child.exitCode !== null) {
+    console.log("FAIL  tiến trình mock mới thoát ngay (exit " + child.exitCode + ") — xem " + MOCK_LOG);
+    return false;
+  }
   return waitReady();
 }
 
@@ -131,6 +148,32 @@ async function ledgerRows(id) {
   return r.rows;
 }
 
+// What a player SEES of their own character: the four replies that come from persisted state
+// (attr, bag+equips+tools, heroes, tutorial step). Used to compare "what B saw live" with what B gets
+// after a restart — the invariant behind "a change made by someone else must not be lost".
+async function liveState(sock) {
+  const info = (await sock.ask("PlayerInfo", [])).data;
+  const bag = (await sock.ask("BagInfo", [])).data;
+  const heros = (await sock.ask("GetHeros", [])).data;
+  const guide = (await sock.ask("GetLastGuide", [])).data;
+  return { attr: info && info.player_attr, bag, heros, guide };
+}
+
+// Where two "what the player sees" snapshots differ (first few paths, for a readable FAIL line).
+function diffPaths(a, b, path, out) {
+  const at = path || "";
+  const list = out || [];
+  if (list.length >= 5) return list;
+  if (a === b) return list;
+  const obj = (v) => v !== null && typeof v === "object";
+  if (obj(a) && obj(b)) {
+    for (const k of new Set(Object.keys(a).concat(Object.keys(b)))) diffPaths(a[k], b[k], at + "." + k, list);
+    return list;
+  }
+  list.push(at + ": " + JSON.stringify(a) + " -> " + JSON.stringify(b));
+  return list;
+}
+
 // Wait until the asynchronously persisted state matches `want` (the write is not awaited by the RPC).
 async function waitFor(pred, timeoutMs = 6000) {
   const end = Date.now() + timeoutMs;
@@ -168,6 +211,7 @@ async function waitFor(pred, timeoutMs = 6000) {
     s0[0].heroes.length + " ninja, " + s0[0].items.length + " vật phẩm)");
 
   // ---------- 2. A plays; B and C must not move ----------
+  const bLive0 = await liveState(B.sock);
   let r = await A.sock.ask("SetLastGuide", [6]);
   check(r.data && r.data.lastGuideId === 6, "A chơi tới bước hướng dẫn 6");
   let bf = await A.sock.ask("BeforeFight", [50011, 1, "10070"]);
@@ -182,6 +226,27 @@ async function waitFor(pred, timeoutMs = 6000) {
   check(r.data && r.data.items, "A mở rương kim cương đầu tiên (miễn phí)");
   r = await A.sock.ask("BuyBox", [2, 1]);   // second draw costs 200 kim cương
   check(r.data && r.data.items && !r.data.error, "A mua 1 rương kim cương (200 kim cương)");
+
+  // Commands that touch state SHARED with other players (world chat, guild, arena, treasure) — the
+  // classic way one player's command could reach another player's row. B is online the whole time.
+  const shared = [
+    ["LsvChatSend", ["xin chào thế giới"]],
+    ["Chat", [0, "", 0, "chia sẻ trận đấu"]],
+    ["AddBlack", [B.id, 10010, 1, "B"]],
+    ["GuildDonate", ["gold"]],
+    ["GuildSkillUpgrade", ["hp"]],
+    ["DugTreasure", [1, "10070"]],
+    ["ArenaFight", [1]],
+    ["DarkArenaFight", [1]],
+    ["CrossArenaFight", [1]],
+  ];
+  let answered = 0;
+  for (const [cmd, params] of shared) {
+    const p = await A.sock.ask(cmd, params);
+    if (p && !p.timeout) answered += 1;
+  }
+  check(answered === shared.length,
+    "A gửi " + shared.length + " lệnh chạm state chung server (chat/bang hội/đấu trường/kho báu), tất cả đều trả lời");
 
   const aInfo = (await A.sock.ask("PlayerInfo", [])).data;
   const aGold = Number(aInfo.player_attr.gold), aStone = Number(aInfo.player_attr.stone);
@@ -204,15 +269,28 @@ async function waitFor(pred, timeoutMs = 6000) {
   const aState = await charState(A.id);
   check(signature(aState) !== sig0[0], "state của A khác lúc đầu (tiến độ đã đổi)");
 
-  // ---------- 3. restart the mock, log in again ----------
+  // A's commands must not touch B's live state (nobody else's character can be changed silently);
+  // and whatever B sees live has to be exactly what B gets after the restart.
+  const bLive1 = await liveState(B.sock);
+  check(JSON.stringify(bLive1) === JSON.stringify(bLive0),
+    "lệnh của A không đổi state của B (B online suốt, mọi thay đổi của B phải là của B)");
+
+  // ---------- 3. restart the mock (real /__shutdown + new process), log in again ----------
   const aStateBefore = aState;
   const stopped = await stopMock();
-  check(stopped, "mock tắt (/__shutdown) sau khi mọi reply đã trả");
+  check(stopped, "mock dừng thật bằng GET /__shutdown trên cổng " + PORT + " (sau khi mọi reply đã trả)");
   startMock(false);   // no MOCK_RESET: the next login must read Postgres
-  check(await waitReady(), "mock khởi động lại (không reset DB)");
+  check(await waitReady(), "mock khởi động lại (tiến trình mới, DB không reset) trên cổng " + PORT);
 
-  const again = await auth("signin", [names[0], pw]);
-  check(again && again.length === 2, "đăng nhập lại tài khoản của A");
+  // A session lives in the server's RAM, so only a really new process rejects the old one: this is
+  // the proof that the restart above is not a fake one inside the same process.
+  const stale = await connect();
+  const staleLogin = await stale.ask("Login", [accs[0][0], accs[0][1], 1]);
+  check(staleLogin.error && staleLogin.error.code === 6, "session của tiến trình cũ bị từ chối → đúng là restart thật");
+  stale.ws.close();
+
+  const again = await auth("signin", [names[0], pw]);   // the client logs in through /auth again
+  check(again && again.length === 2, "đăng nhập lại qua /auth (signin) như client thật");
   const a2 = await connect();
   const l2 = await a2.ask("Login", [again[0], again[1], 1]);
   check(l2.data && l2.data.player_id === A.id, "Login trả lại đúng nhân vật cũ (" + A.id + ")");
@@ -232,6 +310,18 @@ async function waitFor(pred, timeoutMs = 6000) {
   check(stars2 === 3, "tiến độ ải 1 (3 sao) giữ nguyên sau restart");
   const dbAfterRestart = await charState(A.id);
   check(signature(dbAfterRestart) === signature(aStateBefore), "DB của A không đổi qua restart");
+
+  // B logs in again through /auth + Login: everything B saw live must still be there (this is the
+  // check that catches a change made by ANOTHER player without persisting the receiving character).
+  const againB = await auth("signin", [names[1], pw]);
+  const b2 = await connect();
+  const lb = await b2.ask("Login", [againB[0], againB[1], 1]);
+  check(lb.data && lb.data.player_id === B.id, "B đăng nhập lại được đúng nhân vật sau restart");
+  const bLive2 = await liveState(b2);
+  const bDiff = diffPaths(bLive1, bLive2);
+  check(bDiff.length === 0,
+    "B thấy y nguyên sau restart (so với lúc đang online) — thay đổi của B không bị mất" +
+    (bDiff.length ? " — khác: " + bDiff.join(" | ") : ""));
 
   // ---------- 4. ledger ----------
   const rows = await ledgerRows(A.id);
@@ -289,6 +379,31 @@ async function waitFor(pred, timeoutMs = 6000) {
     "params dài được cắt thành JSON hợp lệ (cột jsonb ledger/error_log không làm hỏng transaction)");
   check(persist.paramsJson([1, 2]) === "[1,2]" && persist.paramsJson(undefined) === "null",
     "params ngắn giữ nguyên, params undefined thành null");
+
+  // ---------- 7. a change made by ANOTHER character is persisted (mail/gift/arena settlement) ----------
+  // No handler writes another character's state today (see the report), so the mechanism the future
+  // ones must use is tested directly: persist.editOther() changes the receiving character and writes
+  // it — row + ledger — even though the command belongs to somebody else.
+  const stB = (await characters.getOrCreate(accs[1][0], 1, names[1])).state;
+  state.registerOnline(stB);
+  persist.track(stB);
+  const bGoldDb = Number((await charState(stB.player.id)).gold);
+  const gift = persist.editOther(stB.player.id, "TestGift", { from: A.id }, (st) => {
+    st.attr.gold += 1234;
+    return st.attr.gold;
+  });
+  check(gift === bGoldDb + 1234, "editOther() đổi state của nhân vật nhận (B +1234 vàng)");
+  await persist.idle();
+  const bAfterGift = await charState(stB.player.id);
+  check(Number(bAfterGift.gold) === bGoldDb + 1234, "editOther() ghi ngay vào Postgres cho B");
+  const giftRows = (await ledgerRows(stB.player.id)).filter((x) => x.cmd === "TestGift");
+  check(giftRows.length === 1 && giftRows[0].kind === "gold" && Number(giftRows[0].delta) === 1234 &&
+    Number(giftRows[0].before) === bGoldDb && Number(giftRows[0].after) === bGoldDb + 1234,
+    "ledger có dòng TestGift gold +1234 (before/after đúng) cho nhân vật nhận");
+  check(persist.editOther(987654321, "TestGift", {}, () => 1) === null,
+    "editOther() trả null khi nhân vật không online (không có state trong RAM để đổi)");
+  state.releaseOnline(stB);
+  persist.untrack(stB);
 
   // ---------- cleanup ----------
   a2.ws.close();
