@@ -168,6 +168,20 @@ const WHERE = `(function(){ var s = cc.director.getRunningScene(); if (!s) retur
   marks.push('kids' + s.getChildren().length);
   return marks.join('+') + ' :: ' + txt.slice(0, 6).join(' / '); })()`;
 
+// MaskLayer của hướng dẫn (nó NUỐT mọi cú bấm): nếu màn đang có mask thì mọi nút sẽ "chết" giả.
+// Trả {mask:true, text, x, y} để công cụ bỏ qua màn (hoặc bấm đúng chỗ mask chỉ) thay vì báo DEAD oan.
+const MASK_JS = `(function(){
+  if (typeof MaskLayer === 'undefined') return { mask: false };
+  var hit = null;
+  (function w(n){ if (!n || hit || typeof n.getChildren !== 'function') return;
+    if (n instanceof MaskLayer && (!n.isVisible || n.isVisible())) {
+      var t = n._text || n.text || '';
+      hit = { mask: true, text: String(t).slice(0, 60) };
+      return; }
+    var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) w(ch[i]); })(cc.director.getRunningScene());
+  return hit || { mask: false };
+})()`;
+
 const CLOSE_WORDS = ["Đóng", "Quay lại", "Trở về", "Trở lại", "Thoát", "Hủy", "Huỷ", "Xong", "Đóng lại", "Back", "OK"];
 
 function makeNav(port, shotsDir) {
@@ -187,6 +201,7 @@ function makeNav(port, shotsDir) {
     async sig() { return await C.ev(SIG); },
     async where() { return await C.ev(WHERE); },
     async buttons() { return (await C.ev(LIST)) || []; },
+    async mask() { return (await C.ev(MASK_JS)) || { mask: false }; },
     async under(x, y) { return (await C.ev(UNDER(x, y))) || []; },
     // Bấm 1 nút thật và phân loại phản ứng. Trả {reaction, cmds, toasts, uiChanged, listener...}
     async press(b, opts) {
@@ -348,4 +363,4 @@ const KIDS_JS = `(function(){ var s = cc.director.getRunningScene(); if (!s) ret
   var n = 0, ch = s.getChildren(); for (var i = 0; i < ch.length; i++) if (ch[i].isVisible && ch[i].isVisible()) n++;
   return n; })()`;
 
-module.exports = { makeNav, client, wait: sleep, HOME_SCREENS, CLOSE_WORDS, HOOK, LIST, SIG, UNDER, WHERE, openFromHome, KIDS_JS, loginToHome };
+module.exports = { makeNav, client, wait: sleep, HOME_SCREENS, CLOSE_WORDS, HOOK, LIST, SIG, UNDER, WHERE, openFromHome, KIDS_JS, loginToHome, MASK_JS };

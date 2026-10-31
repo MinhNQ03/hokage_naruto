@@ -25,6 +25,9 @@ const BUDGET = Number(arg("budget", "220"));
 const MAXDEPTH = Number(arg("depth", "2"));
 const SCREENS = arg("screens", "main");
 const WAIT = Number(arg("wait", "1200"));
+// Mặc định KHÔNG quét tiếp màn vừa mở (mỗi nút đúng 1 lần, mở ra thì đóng lại) để bảng kết quả
+// sạch, không bị cộng dồn nhiều màn. Muốn quét sâu: --recurse=1.
+const RECURSE = arg("recurse", "0") === "1";
 // Lệnh nền (nhịp tim 5 s một lần) không phải phản ứng của nút bấm.
 const NOISE = new Set(["Time"]);
 // Nút ảnh đóng màn (game chỉ có ảnh, /ui không đọc ra chữ): X góc phải trên, mũi tên góc trái trên...
@@ -66,6 +69,13 @@ const kids = async () => Number(await nav.ev(KIDS));
 
   async function sweep(name, base, depth) {
     if (depth > MAXDEPTH + 1 || budget <= 0) return;
+    const mk = await nav.mask();
+    if (mk && mk.mask) {
+      // MaskLayer của hướng dẫn NUỐT mọi cú bấm: báo DEAD ở đây là báo oan.
+      console.error(`\n[${name}] BỎ QUA: màn đang có mask hướng dẫn ("${mk.text}") — backend/bộ điều khiển phải bấm theo mask trước`);
+      screens.push({ screen: name, depth, buttons: 0, skipped: "tutorial-mask", maskText: mk.text });
+      return;
+    }
     const btns = await nav.buttons();
     screens.push({ screen: name, depth, buttons: btns.length, where: await nav.where() });
     console.error(`\n[${name}] ${btns.length} nút (depth ${depth}, ngân sách ${budget})`);
@@ -96,7 +106,7 @@ const kids = async () => Number(await nav.ev(KIDS));
         (res.listenerDelta ? " LISTENER+" + res.listenerDelta + " " + (res.listenerItems[0] || "").slice(0, 60) : "") +
         (noise.length ? " (+" + noise.length + " nhịp tim)" : ""));
       const kAfter = await kids();
-      if (depth <= MAXDEPTH && kAfter > kBefore) {
+      if (RECURSE && depth <= MAXDEPTH && kAfter > kBefore) {
         // vừa mở màn/popup mới -> quét tiếp rồi đóng lại
         const sub = name + " > " + (cur.label || cur.kind).slice(0, 18);
         await sweep(sub, kAfter, depth + 1);
