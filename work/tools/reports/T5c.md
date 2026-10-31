@@ -330,3 +330,6 @@ PASS  p95 RTT khi có 100 lượt /auth dồn < 50 ms
   treo thành FAIL rõ ràng, nhưng chưa phải chẩn đoán nguyên nhân.
 - Log từng lệnh (mặc định bật) sinh 4,6 MB / 133k dòng cho 5 phút × 450 người; đo bật/tắt không thấy
   khác biệt độ trễ, nên để mặc định bật cho tiện debug — khi chạy thật nên đặt `MOCK_LOG_CMDS=0`.
+
+## Review (Claude, 2026-10-31)
+ĐẠT. Claude merge master (xung đột index.js: giữ đo đạc T5c + side_effects T3q4 + kiểm server đóng T7b), regress 54/55 — bước FAIL duy nhất `t7b_server` do cổng cứng 8908 trùng job J11 (bản sửa đang ở T4b); chạy riêng cổng trống 23/23. Đã kiểm: loại lỗi "mặc định mọc lại" sửa cho mọi tập hợp + test t5c_state_no_resurrect, pool không cạn, băm mật khẩu bất đồng bộ, 450 bot × 5 phút p95 1 ms / 0 lệch ledger.
