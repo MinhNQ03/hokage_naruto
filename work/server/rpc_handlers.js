@@ -5,7 +5,8 @@ const fs = require("fs");
 const path = require("path");
 
 // Core commands answered by index.js itself (no account data needed). Login is handled specially by
-// index.js (session -> account -> character), so it is not part of this table.
+// index.js (session -> account -> character, loading the character id from Postgres), so it is not
+// part of this table: the per-player id is the DB character id, not a value a handler could set here.
 const CORE = {
   // Client Cache.setServerTime reads data.time (seconds) and data.offset (timezone seconds).
   Time: () => ({ time: Math.floor(Date.now() / 1000), offset: 25200 }),

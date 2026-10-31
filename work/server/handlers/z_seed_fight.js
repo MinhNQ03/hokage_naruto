@@ -9,14 +9,16 @@ CONF.chapter.forEach((c) => { chapters[c.id] = c; });
 const dropsByBox = {};
 CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || []).push(r); });
 
-const pending = () => S.miscGet("fightPending", () => ({}));
+// Every Before*/After* pair (chapter, task, school, tower, endless tower, ninja, plunder) shares
+// one session table, so a fight can only settle once and a stale sign can never pay out. Sessions
+// are keyed by the player (the DB character id, state.currentPlayerId), never shared.
+const SESSION = require("../fight_session");
 // Stars won per difficulty, merged into ChapterInfo so the next stage unlocks after a win.
 const progress = () => S.miscGet("fightProgress", () => ({}));
 function recordWin(difficult, chapterId, star) {
   const d = (progress()[difficult] = progress()[difficult] || {});
   d[chapterId] = Math.max(d[chapterId] || 0, Math.min(3, Math.max(1, star || 1)));
 }
-let seq = 0;
 
 function drawDrops(chapterId) {
   const ch = chapters[chapterId] || {};
@@ -36,18 +38,13 @@ function drawDrops(chapterId) {
 }
 
 function issue(kind, chapterId, difficult, heroIds) {
-  const sign = kind + "-" + Date.now() + "-" + (++seq);
   const items = chapterId ? drawDrops(chapterId) : [];
-  pending()[sign] = { kind, chapterId, items, difficult: difficult || 1, heroIds: heroIds || [] };
+  const sign = SESSION.issue(S.currentPlayerId(), kind, { chapterId, items, difficult: difficult || 1, heroIds: heroIds || [] });
   return { sign, items, seed: Math.floor(Math.random() * 1e9) };
 }
 
 function settle(params, kind) {
-  const sign = params && params[0];
-  const p = pending()[sign];
-  if (!p || p.kind !== kind) return null;
-  delete pending()[sign];
-  return p;
+  return SESSION.take(S.currentPlayerId(), params && params[0], kind);
 }
 
 // A win pays gold, team EXP (with level-ups), hero EXP to the lineup and stamina; drops go to the bag.

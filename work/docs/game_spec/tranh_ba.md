@@ -1,0 +1,198 @@
+# Tranh Bá (Ninja Tranh Bá / 忍界争霸) — TSb
+
+Nguồn: `work/decoded/res_vn/res/ConfigData.json` (bảng `chapter` difficult 6, `chapter_box`, `box_drop`,
+`shop`, `goods2`, `global_var`); client `work/client/src/modules/expedition/*`,
+`modules/shop/ShopNinja.js`, `modules/shop/ShopBuyView.js`, `modules/battle/FightScene.js`,
+`baseModel/{Chapter,Player,Hero}.js`, `MainScene.js`; server `work/server/handlers/{zz_modes,z_seed_fight,g1,g2,g3,g4,zzz_shop,zzz_unmodeled}.js`.
+
+Chế độ này **không** dùng chung màn ải với cốt truyện (`tranh_ba.md` ≠ `cot_truyen.md`): 15 "đợt" (wave)
+liên tiếp trên một bản đồ riêng, mỗi đợt có một rương, hết 15 đợt thì "Bắt đầu lại".
+
+## Lối vào
+
+| Việc | Nút / màn | Điều kiện mở | Nguồn |
+|---|---|---|---|
+| Mở Tranh Bá | nút "Tranh Bá" trên làng (`LANSTR.menucrusade`) → `goWorld` → `ExpeditionMainLayer` | cấp đội ≥ `NINJA_FIGHT_OPEN_LV` = **30** | `MainScene.js:2679-2685`, `global_var.NINJA_FIGHT_OPEN_LV=30`; nhãn nút: `MainScene.js:365-369` |
+| Ổ khoá trên bản đồ làng | nhãn "LV30" trên bảng tên nút | cấp đội < 30 | `MainScene.js:674-678` |
+| Mở ải (đợt) | bấm icon ải trên bản đồ → `EnemyInforView` | ải trước phải thắng **và** rương của đợt trước phải đã mở | `ExpeditionMain.js:489-527` |
+| Bấm rương | icon rương cạnh ải → `OpenNinjaFightBox` → `ExpeditionBoxView` | đợt đó đã thắng, rương chưa mở | `ExpeditionMain.js:528-598` |
+| Vào trận | `EnemyInforView` → "Bố trận" → `ExpeditionEmbattleView` → `BeforeNinjaFight` | đợt chưa thắng | `EnemyInforView.js:55-57`, `:71-75` |
+| Giảm độ khó | nút "Giảm độ khó" → `SetNinjaFightDifficult [diff−1]` | đang ở độ khó ≥ 2; **không phục hồi được** | `ExpeditionMain.js:665-688` |
+| Đổi thưởng | nút "Đổi thưởng" → `ShopNinja(SHOP_WAR, 8001)` | cấp đội ≥ 30 (shop kiểm lại) | `ExpeditionMain.js:696-700`, `ShopNinja.js:363-370` |
+| Bắt đầu lại | nút "[f22]Bắt đầu lại[/f]" → `ExpeditionAgainView` → `ResetNinjaFight` | còn lượt làm mới trong ngày | `ExpeditionMain.js:702-720`, `:751-765` |
+| Càn quét | nút "Càn quét" → `MopupView(0,0,1,2)` → `SweepNinja` | độ khó 3 **và** đã qua độ khó 3 (`hasPass3=1`) | `ExpeditionMain.js:334-356`, `:722-750` |
+| Xem quy tắc | nút "Quy tắc" → `RuleView` | — | `ExpeditionMain.js:690-694`, `RuleView.js:20-26` |
+
+Bản đồ có 30 điểm bấm = **15 ải** (`type:1`) + **15 rương** (`type:2`) — `ExpeditionMapContent.js:4-190`,
+`EXPEDITIONCONST.CHAPTER_TOTAL_NUM = 15` (`ExpeditionConst.js:8`).
+
+## Lệnh client gửi và field client đọc
+
+| Lệnh | Params | Reply — field client đọc | Nguồn |
+|---|---|---|---|
+| `NinjaFightInfo` | `[]` | `ninjaFight{difficult, current_wave, hero_info, hire_info}`, `fightWaves[{wave, is_win, has_pick, npc, npc_lv, npc_name, npc_quality, npc_info}]`, `hasPass3` | gửi: `ExpeditionMain.js:120`, `:164`, `:661`, `:761`; đọc: `ExpeditionMain.js:188-256`, `EnemyInforView.js:27`, `:42-45` |
+| `DailyGet` | `["NINJA_FIGHT_RESET_COUNT"]` | `key`, `value` (số lần đã bắt đầu lại hôm nay) | `ExpeditionMain.js:168`, `:852`; đọc `:149-163` |
+| `BeforeNinjaFight` | `[obj, hire_key]` — `obj = {heroId: {id, hp, power}}`, `hire_key = "playerId_configId"` | `sign` | `ExpeditionEmbattleView.js:724-730` |
+| `AfterNinjaFight` | `[sign, isWin, hero_obj, npc_obj, hire_obj]` | không đọc field thưởng (vàng/exp/drop đặt 0) | `FightScene.js:1232-1268` (`setGold(0)`, `setDrop([])` tại `:1253-1256`) |
+| `OpenNinjaFightBox` | `[wave]` | `items[]` (`{type, item_id, amount, box_id}`) | `ExpeditionMain.js:598`, đọc `:546-585`, `ExpeditionBoxView.js:43-75` |
+| `SetNinjaFightDifficult` | `[difficult−1]` (0..2) | state mới (`ninjaFight.difficult`) | `ExpeditionMain.js:685` |
+| `ResetNinjaFight` | `[difficult]` (1..3) | state mới (`ninjaFight.difficult`, `fightWaves`) | `ExpeditionMain.js:765` |
+| `GetNinjaPassData` | `[]` | `{"1":0/1, "2":0/1}` (đã qua độ khó 1 / 2) | `ExpeditionAgainView.js:29`, đọc `:71-84` |
+| `GetGroupHires` | `[]` | `hires[]` (`player_id, player_name, hero_id, cost_gold, …`) | `ExpeditionEmbattleView.js:385`, `ExpeditionEmbattleHireItem.js:27-33` |
+| `SweepNinja` | `[]` | `allItems`, `gold`, `exp` | `MopupView.js:39-44`, `:75-79` |
+| `ShopInfo` | `[5]` (`ShopType.SHOP_WAR`) | `playerShop.info` = JSON `{"<rowId>_<dropId>": 1/0}` | `ShopNinja.js:69`, `ShopBuyView.js:131` |
+| `BuyShopGoods` | `[rowId, 5, dropId]` | `items[]` | `ShopBuyView.js:136` |
+| `BuyGoods2` | `[8001]` (làm mới shop Tranh Bá) | `value`, `count` | `ShopNinja.js:459-481` |
+| `DailyGet` | `["PLAYER_GOODS2_COUNT_ID_8001"]` | `value` = số lần đã làm mới | `ShopNinja.js:118`, `:122`, `:411` |
+
+## Quy tắc (config)
+
+### 1. Chuỗi ải và 3 mức độ khó
+`chapter` difficult **6** có **45 dòng** = 3 độ khó × 15 ải:
+
+| Độ khó (client) | id ải | Tên trong `chapter.name` | Ảnh tiêu đề | Nguồn |
+|---|---|---|---|---|
+| 1 = Dễ | 60001–60015 | "Dễ ải 1..15" | `crusade_difficult_1.png` | `LANSTR.ExpeditionMain_nandu01` = "Độ Khó: Dể"; `ExpeditionAgainView.js:66-68` |
+| 2 = Bình thường | 60101–60115 | "Trung Đẳng ải 1..15" | `crusade_difficult_2.png` | `LANSTR.ExpeditionMain_nandu02` |
+| 3 = Tra tấn | 60201–60215 | "Cao Cấp ải 1..15" | `crusade_difficult_3.png` | `LANSTR.ExpeditionMain_nandu03` = "Độ khó: Tra tấn" |
+
+Cột `chapter` cho **mọi** ải difficult 6 (không có ngoại lệ): `cost_sp = 0`, `team_exp = 0`,
+`hero_exp = 0`, `coin = 0`, `per_day_count = 0`, `lv_limit = 0`, `open_weekday = 0`,
+`min_box_drop = 1`, `max_box_drop = 1`, `cd_time = 0`, `hero_limit = 0`, `intro = ""`,
+`icon_id = 1001`. `scene_id` khác nhau từng đợt: 60001→`1002`, 60002→`1007`, 60003→`1008`,
+60004→`1001`, … 60015→`1015` (giống nhau cho cả 3 độ khó) — dùng làm nền trận
+(`ExpeditionEmbattleView.js:774-781`).
+
+→ Tranh Bá **không tốn thể lực, không cộng vàng/exp khi thắng**; toàn bộ thu nhập nằm ở rương.
+
+Đội hình địch **không** nằm trong config: `chapter_npc` không có dòng nào cho 60001–60215 (kiểm bằng
+python), client lấy `npc`, `npc_lv`, `npc_name`, `npc_quality` từ `fightWaves` của server
+(`EnemyInforView.js:27`, `:42-44`).
+
+### 2. Rương của từng đợt — `chapter_box` + `box_drop`
+`chapter_box` lọc theo `chapter_id`: 30 ải đầu mỗi độ khó có **2 rương**, 15 ải chia hết cho 3
+(60003, 60006, 60009, 60012, 60015 và tương ứng 601xx/602xx) có **4 rương**; mọi dòng `weight = 100`
+nên chọn rương là ngẫu nhiên đều. Số món mỗi lần mở theo `chapter.min_box_drop`/`max_box_drop`
+= **1/1**; client chỉ hiện danh sách "có thể nhận" (tối đa 5 dòng `box_drop` sau khi sắp theo `item_id`
+— `FightGoView.js:641-680`), còn món thực nhận do server chọn trong pool đó.
+
+Quy luật id: `box_id = 60000 + 1000×(độ khó−1) + 10×đợt + k` (k = 1..2 hoặc 1..4).
+
+| Đợt | Dễ (60001…) | Trung Đẳng (60101…) | Cao Cấp (60201…) |
+|---|---|---|---|
+| 1 | vàng 5.000 / 1 trang bị (20001–20008) | vàng 7.500 / mảnh thuật ×4 | vàng 10.000 / mảnh thuật ×5 |
+| 2 | vàng 5.000 / 1 trang bị | vàng 7.500 / mảnh thuật ×4 | vàng 10.000 / mảnh thuật ×5 |
+| 3 | + hồn ninja ×1 + **50 điểm Tranh Bá** | + hồn ×2 + **75 điểm** | + hồn ×3 + **100 điểm** |
+| 6 / 9 / 12 | như đợt 3, điểm: 75 / 100 / 150 | 125 / 150 / 200 | 150 / 200 / 250 |
+| 15 (cuối) | Hoa Hồng ×2, mảnh thuật ×3, hồn ×1, **200 điểm** | Hoa Hồng ×3, mảnh thuật ×4, hồn ×2, **250 điểm** | Hoa Hồng ×4, mảnh thuật ×3–5, hồn ×3, **300 điểm** |
+
+Tổng điểm Tranh Bá nhận được khi qua **hết** một độ khó: **Dễ 575, Trung Đẳng 800, Cao Cấp 1.000**
+(cộng cả 3 = 2.375). Không có điểm nào khác: thắng trận không cộng điểm (`FightScene.js:1253-1256`).
+
+Mã `type` trong `box_drop` đọc theo `ConfigBoxDrop.js:7-19`: 1 item, 2 trang bị, 3 hero, 4 vàng,
+5 kim cương, 6 hồn ninja, 7 mảnh nhẫn thuật, **8 điểm Tranh Bá**, 9 điểm Đấu Trường, 10 thể lực,
+11 tiền Lôi Đài, 12 vip exp, 13 ninja tool.
+
+### 3. Điểm Tranh Bá (warcoin) — nhận và tiêu
+| Quy tắc | Giá trị | Nguồn |
+|---|---|---|
+| Field | `player_attr.ninja_point` | `Player.js:32`, `:319` |
+| Nhận | chỉ từ rương `type = 8` (bảng trên) | `box_drop` |
+| Shop đổi thưởng | `shop_type = 5` ("忍界商人"), 6 ô: id 25–27 box `70051–70053` giá **1.000** điểm, id 28–30 box `70054–70056` giá **2.000** điểm (`discount_info 0.9,1,1`) | `ConfigData.shop` |
+| Nội dung 1 ô | 1 dòng `box_drop` của box đó: hồn ninja ×4 (×8 với box 70054+), "Chiến Thuật" 10030 ×15/30, "Xương Thú Lớn" 60030 ×15/30, "Thẻ Càn Quét" 40010 ×30/60 (weight bằng nhau = 1) | `box_drop` box 70051…70056 |
+| Giá quy đổi | `price_type = 11` = `ConfigGoods2.PRICE_WAR` → trả bằng điểm Tranh Bá | `ConfigGoods.js:88`, `ShopItemRender.js:85` |
+| Làm mới shop | `goods2` id **8001**: 10 mức, `buy_count` 1→10, giá **10, 20, … 100 kim cương** (`price_type = 2`), `need_vip_lv = 0` | `goods2` id 8001; `ShopNinja.js:459-481` |
+
+Không có bảng nào trong config dùng cho **xếp hạng** Tranh Bá; `war_rank_box` (29 dòng) là thưởng hạng
+**bang chiến** (`WarRankView`, `UnionWarView.js:609`), không liên quan.
+
+### 4. Lượt mỗi ngày và "Bắt đầu lại"
+| Quy tắc | Giá trị | Nguồn |
+|---|---|---|
+| Số lượt/ngày | **1** lượt = 1 chuỗi 15 đợt (client hard-code `totalCount = 1`, phần VIP bị comment) | `ExpeditionMain.js:152-163`, `:867-878` |
+| Giá "Bắt đầu lại" | **miễn phí**, chỉ đếm số lần (`NINJA_FIGHT_RESET_COUNT`); **không** có `goods2` nào bán thêm lượt Tranh Bá | `ExpeditionMain.js:751-765`; `goods2` chỉ có 8001 (làm mới shop) |
+| Hết lượt | nút "Bắt đầu lại" đổi sang ảnh xám, bấm không làm gì | `ExpeditionMain.js:301-306`, `:702-706` |
+| VIP thêm lượt | chỉ còn **chữ** trong luật: "Mỗi ngày tham gia 1 lượt, VIP10 trở lên sẽ được thêm lượt" + hằng `EXPEDITIONCONST.VIP_RESET = 8` (không dùng) | `LANSTR.RuleView_05`; `ExpeditionConst.js:6` |
+| Giới hạn độ khó khi bắt đầu lại | Dễ luôn được; Bình thường cần đã qua Dễ; Tra tấn cần đã qua Dễ + Bình thường | `ExpeditionAgainView.js:71-84` |
+
+Ghi chú: `ShopStone_zhengba` **không tồn tại** trong `language/vn.json` (chỉ có
+`ShopStone_zhengbareward` = "Phần thưởng thử thách ngực tăng", dùng làm chữ đặc quyền VIP9/11
+"tăng thưởng Tranh Bá 100%/200%" tại `ShopStone.js:867`, `:907` — không có code nào áp dụng bội số này).
+`ShopStone_buypk` = "Mỗi ngày mua vé Đấu Trường n lần" — thuộc **Đấu Trường** (`goods2` 3001), không
+phải Tranh Bá.
+
+### 5. Thuê ninja (lính cho thuê) trong một lượt
+| Quy tắc | Giá trị | Nguồn |
+|---|---|---|
+| Danh sách | tab "Lính" (`Hero.TROOP_HIRE`) gửi `GetGroupHires`; mỗi dòng lấy từ bang: `player_id`, `player_name`, `hero_id`, `cost_gold` | `ExpeditionEmbattleView.js:351-408`, `ExpeditionEmbattleHireItem.js:26-33` |
+| Id lính thuê | `player_id × Hero.Hire_ID_BASE + hero_id`, `Hire_ID_BASE = 100000` | `Hero.js:1100`, `ExpeditionEmbattleHireItem.js:27` |
+| Giá | `cost_gold` của người cho thuê, trả bằng **vàng**; thiếu vàng → "Không đủ Vàng！" | `ExpeditionEmbattleHireItem.js:40-43` |
+| Số lượng | **1 lính/lượt** — chọn lính thứ 2 bị chặn ("1 trận chiến chỉ có thể thuê 1 lính") | `ExpeditionEmbattleView.js:485-492`; `LANSTR.FightEmbattleView_zhinengonly`, tip `ExpeditionEmbattleView_onlyhire` |
+| Gửi lên server | `BeforeNinjaFight [heroOwn, hire_key]`, `hire_key = "playerId_heroConfigId"`; lính thuê không nằm trong `heroOwn` | `ExpeditionEmbattleView.js:679-724` |
+| Giới hạn cả lượt | `hire_info`/`hire_key` server trả về: đã dùng lính thì cả lượt chỉ dùng lính đó (reset mới xoá) | `ExpeditionMain.js:207-224`, `:237-247` |
+| `SetHire`/`RemoveHire` | **không** dùng trong Tranh Bá — hai lệnh này thuộc trại lính cho thuê (`DispatchHiresView.js:144` gửi `SetHire [tag]`, `MercenaryCampViewItem.js:103` gửi `RemoveHire [hero_id]`) | `Command.js:203-204` |
+
+### 6. Máu/Chakra giữ nguyên giữa các đợt và thời gian mở
+- `hero_info` (JSON `{id, hp, power}`) server trả trong `NinjaFightInfo` là máu/chakra còn lại của đội;
+  client ghi đè vào `gameHegemony.hero_info` trước khi vào trận, chỉ reset khi "Bắt đầu lại"
+  (`ExpeditionMain.js:207-224`, `:237-247`). Luật hiển thị: "Lượng Máu và Chakra sẽ không được phục hồi
+  đến khi thử lại / Ninja tử trận không thể hồi sinh đến khi thử lại" (`LANSTR.RuleView_02`, `:03`).
+- Mọi ải có `open_weekday = 0` → Tranh Bá **mở mọi ngày**, không có lịch tuần như
+  `san_bat_thi_luyen.md` / `chinh_phuc.md`. Lượt làm mới theo **ngày** (`NINJA_FIGHT_RESET_COUNT`).
+- Cờ sự kiện `HasSepcialChapterOpenInEvent` và `GetChapterPerDayCountMulti` **không** được Tranh Bá
+  dùng (không có lệnh nào trong `modules/expedition/*`) — xem `hoat_dong.md` mục 4.
+
+Số liệu: `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/ConfigData.json'));r=[x for x in d['chapter'] if x['difficult']==6];print(len(r),min(x['id'] for x in r),max(x['id'] for x in r))"`
+→ `45 60001 60215`; cùng script với `chapter_box`/`box_drop` để đếm rương mỗi ải
+(`Counter({2: 30, 4: 15})`), cộng điểm `type==8` theo ải (575/800/1000) và liệt kê `goods2` id 8001
+(10 dòng) / `shop` `shop_type==5` (6 dòng).
+
+## Hiệu ứng phụ
+- Thắng đợt: mở rương cùng đợt → vàng / trang bị / mảnh thuật / hồn ninja / **điểm Tranh Bá**
+  (điểm vào `player_attr.ninja_point`, đẩy `PlayerAttr` xuống client).
+- Điểm Tranh Bá tiêu ở shop 8001 (đổi hồn ninja, Chiến Thuật, Xương Thú, Thẻ Càn Quét); làm mới shop
+  tốn kim cương (10→100).
+- Không tăng `team_exp`/`hero_exp`, không trừ thể lực, không tăng sao bản đồ cốt truyện.
+- `hasPass3 = 1` (đã qua độ khó 3) mở nút "Càn quét" (`SweepNinja`, 5 Thẻ Càn Quét 40010 hoặc 50 kim
+  cương) — `ExpeditionMain.js:334-356`, `:722-750`, `global_var.SWEEP_NINJA_COST_*`.
+- Đổi độ khó: client cảnh báo "Không thể phục hồi sau khi giảm độ khó" rồi mới gửi
+  `SetNinjaFightDifficult`, sau đó dựng lại bản đồ từ `fightWaves` server trả
+  (`ExpeditionMain.js:665-688`) — việc mất tiến độ 15 đợt do server quyết định, config không nói.
+- "Bắt đầu lại": `ResetNinjaFight` → `NinjaFightInfo` mới ⇒ máu/chakra đội trở lại đầy
+  (`ExpeditionMain.js:751-765`, `:770-860`).
+
+## Kỳ vọng cho tài khoản mới
+- Cấp đội 1 < `NINJA_FIGHT_OPEN_LV = 30` → nút "Tranh Bá" còn ổ khoá "LV30" và bấm vào chỉ hiện
+  "Đội đạt cấp 30 mở" (`MainScene.js:2679-2684`, `:674-678`). **Chưa mở được.**
+- **Hai nguồn lệch số cấp**: chữ trong game ghi cấp **20** —
+  `LANSTR.ExpeditionEmbattleView_tixing` = "Cấp 20 trở lên mới có thể tham gia Tranh Bá"
+  (hiện ở đầu danh sách chọn đội, `ExpeditionEmbattleView.js:289`) và `LANSTR.RuleView_01` =
+  "1. Ninja đạt cấp 20 trở lên mới được tham gia." (`RuleView.js:20`) — trong khi cổng thật là
+  `global_var.NINJA_FIGHT_OPEN_LV = 30`. Tài liệu lấy **30** làm chuẩn, 20 chỉ là chữ sai trong client.
+- Khi đủ cấp 30: chỉ mở được **Dễ** (`difficult 1`, 60001–60015); Bình thường/Tra tấn bị chặn ở
+  `ExpeditionAgainView` cho tới khi qua độ khó thấp hơn.
+- Lượt: 1 lượt/ngày, tối đa 15 đợt; thể lực không bị trừ (cost_sp 0) nên thể lực 60 của cấp 1 không cản.
+- Điểm Tranh Bá ban đầu = **0** → chưa mua được ô nào ở shop (giá thấp nhất 1.000 điểm); muốn có điểm
+  phải qua tới đợt 3 của một độ khó.
+- Lính cho thuê: phụ thuộc bang hội; tài khoản mới chưa có bang → tab "Lính" trống (không chặn đánh).
+
+## Hiện trạng mock (đối chiếu)
+
+| Hạng mục | Handler | Đúng/sai so với đặc tả | Bằng chứng |
+|---|---|---|---|
+| `NinjaFightInfo` | `zz_modes.js:170` → `ninjaInfo()` `:89-97` | **Sai/thiếu**: `fightWaves` chỉ có `{wave, is_win, has_pick, npc_info}`, **thiếu `npc`, `npc_lv`, `npc_name`, `npc_quality`** → bấm ải đầu tiên là `TypeError` (`obj["npc"].split`), chế độ không chơi được | `zz_modes.js:89-97` vs `EnemyInforView.js:27`, `:42-45` |
+| `hasPass3` | `zz_modes.js:96` | **Sai**: `ninja.difficult > 3 ? 1 : 0` → luôn 0 (difficult tối đa 3) ⇒ nút "Càn quét" của Tranh Bá **không bao giờ hiện** dù đã qua độ khó 3 | `zz_modes.js:96`, `ExpeditionMain.js:335` |
+| `OpenNinjaFightBox` | `zz_modes.js:183-190` | **Sai**: mock tự tính box `60000 + difficult*10 + 1` (60011/60021/60031) trong khi box của ải lấy từ bảng `chapter_box` (60001→60012, 60002→60022, 60003→60034, 60004→60042, 60005→60052; ải 60011→60112) ⇒ mở rương ra **sai nội dung**; rương `type=8` (điểm Tranh Bá) không bao giờ rơi ⇒ `ninja_point` luôn 0. Lại rút **3 món** (`drops([box,60011],3)`) thay vì 1 món/rương. Không kiểm `wave` thuộc đúng ải, không kiểm lượt | `zz_modes.js:188-189`; `python3` đọc `chapter_box`/`box_drop` (60012 = 4 dòng equip 20001..20004) |
+| `AfterNinjaFight` | `zz_modes.js:173-182` | **Gần đúng**: tiêu phiên, thắng thì mở đợt kế, tối đa 15 đợt; **thiếu** `hasPass3` khi qua độ khó 3, không lưu `hero_info` (máu/chakra không giảm giữa các đợt) | `zz_modes.js:175-181` |
+| `BeforeNinjaFight` | `z_seed_fight.js:145` (`signOnly("ninja")`) | **Đúng dạng** (trả `sign`); **thiếu** kiểm cấp 30, đợt hiện tại, lính thuê (`hire_key`), phiên bị thay khi mở trận mới | `z_seed_fight.js:145`, `:44-49` |
+| `ResetNinjaFight` / `SetNinjaFightDifficult` | `zz_modes.js:171-172` | **Sai một phần**: reset đúng, nhưng **không** đọc/ghi `NINJA_FIGHT_RESET_COUNT` ⇒ "Bắt đầu lại" **vô hạn lượt**; không kiểm điều kiện "đã qua độ khó thấp hơn" | `zz_modes.js:171-172` |
+| `DailyGet ["NINJA_FIGHT_RESET_COUNT"]` | `zzz_shop.js:128-132` (thắng `z_seed_chapters.js:27`) | **Sai**: chỉ khớp `PLAYER_GOODS2_COUNT_ID_*`, key khác trả `value: 0` ⇒ `_remainCount` luôn = 1 | `zzz_shop.js:128-132` |
+| `GetNinjaPassData` | `g2.js:55` trả `{}` | **Sai/thiếu**: `_data["1"]`/`["2"]` undefined ⇒ check `== 0` luôn false ⇒ **chọn được cả "Tra tấn"** dù chưa qua độ khó nào | `g2.js:55`, `ExpeditionAgainView.js:74-84` |
+| `GetGroupHires` | `g2.js:47` trả `{hires: []}` | **Thiếu**: tab "Lính" luôn trống, không thuê được lính (không có nguồn dữ liệu bang trong mock) | `g2.js:47` |
+| `SetHire` / `RemoveHire` | `zzz_unmodeled.js:37-38` → lỗi "chưa có" | **Thiếu** (thuộc trại lính cho thuê, không phải luồng Tranh Bá) | `zzz_unmodeled.js:37-38` |
+| `SweepNinja` | **không có handler** trong `work/server` | **Thiếu hẳn**: nếu nút hiện, server trả `{}` ⇒ `init_content` đọc `data.allItems.length` → `TypeError` | `index.js:108-114` (lệnh không có handler trả `{}`), `MopupView.js:75-79` |
+| `ShopInfo [5]` / `BuyShopGoods` | `zzz_shop.js:67-97` | **Đúng dạng**: 6 ô của shop_type 5, trừ `price_type 11` = `ninja_point`, trao đúng `box_drop`; **sai 1 chỗ**: thiếu điểm thì báo "Không đủ kim cương" (`state.js:232`) | `zzz_shop.js:67-97`, `state.js:228-235` |
+| `BuyGoods2 [8001]` | `zzz_shop.js:48-65` + `REFRESH_SHOP[8001] = 5` (`:33`) | **Đúng**: trừ 10…100 kim cương theo mức đã mua, tăng `goods2Count` | `zzz_shop.js:33`, `:48-65` |
+| Ghi chú giới hạn chấp nhận | `ERROR_REPLAYDATA` | Không dùng cho Tranh Bá (không có lệnh nào của chế độ này trả `ERROR_REPLAYDATA`) | — |
+
+Chi tiết lỗi: `work/tools/playtest_log.md` #69–#74.

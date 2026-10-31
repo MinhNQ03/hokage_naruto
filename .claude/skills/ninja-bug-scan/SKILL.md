@@ -21,6 +21,18 @@ Rule: any listener that reads `data.data.<field>` and shows a failure toast need
 ## Fix by bug class, not by single bug (user rule)
 Each reported bug stands for a behavior class. Name the class by what the player sees, list the layers that can cause it, enumerate every instance in the code (server handlers, push shapes, client listeners, counters), fix them all in the same task, and add one automated regress step for the whole class. Example: "gold does not move on the HUD" had two causes. One was the `PlayerAttr` push shape. The other was that `BuyGoods2` charged diamonds but never granted gold. Fixing only the first left the second.
 
+## Player-reported bug classes (real Android/iOS builds) — sweep ALL of these
+Source: `work/tools/reference/player_bug_reports.md`. Each line is a class; enumerate every instance, fix all, add one automated check.
+1. **Crash on action** (wheel, unlock ninja, equip x10, stage, auto): uncaught JS exception in a listener or popup when the reply has an unexpected shape, an empty list, x10 batch results, or a native-only API (`jsb.*`, `cc.sys.isNative` branch). Check: fuzz every reply shape on every button (sweep_deep + /log exceptions); for each batch command (x10), reply length must equal the count.
+2. **Stuck / frozen** (screen stops, "Trận trước chưa kết thúc", auto stops): a request whose reply never arrives or arrives as an error the listener ignores, so `Loading` stays or a fight sign is never cleared. Check: every client `sendPackage` gets exactly one reply; server clears per-fight state on every end path (win, lose, quit, reconnect); `Loading.add` always paired with `remove` on error paths.
+3. **Navigation blocked by state** (cannot open Tasks during a stage): flags like `isFighting` or modal stacks that never reset. Check: open every main-menu screen from every other screen state.
+4. **Missing side effects**: an action counts toward tasks, achievements, battle pass, events, red dots and mail rewards (arena rank-up mail). Check: map each config task/achievement type to the commands that should advance it (jq on task/achievement tables), and audit that each command advances its counters.
+5. **Wrong or misleading error text** ("chọn trang bị" when feeding a beast, "bản ghi không hợp lệ" when rolling a secret): the server returns a generic error, or the client sends different params than the handler expects. Check: for each error the server can return, the message matches the real cause, and params match what the client sends.
+6. **Platform-only bugs (iOS ≠ Android ≠ web)**: `cc.sys.os`/`isNative` branches (about 40 files), case-sensitive file names (iOS), `new Date(string)` parsing (iOS JS engines reject "YYYY-MM-DD HH:mm"; `NumUnit.js:844/867/889`), sort comparators returning booleans, timers (`setTimeout` vs `scheduleOnce`), and memory or texture limits (iOS kills the app). Check: static scan for these patterns and a list per file, then test on Waydroid (Android) and the native JSB path.
+7. **Item not received** (shop shards not in bag): every grant pushes `Item`/`Equip`/`Hero` in the shape the bag model reads, and the bag tab that shows that item type actually lists it.
+8. **Dead button** (PK "Đổi", badge quick-compose): `sweep_touch.js` dead-click detection on every screen, not just main.
+9. **Text, font and color**: untranslated, overflowing or overlapping text, wrong color or font; vision playtest plus a check of string tables for Chinese, English or empty values.
+
 ## Procedure
 1. `python3 work/tools/scan_commands.py`, then compare with mock handlers (see the gap script pattern in tools/).
 2. Prioritize commands with `toast_on_fail` AND fields. Then commands that fill lists on main screens.

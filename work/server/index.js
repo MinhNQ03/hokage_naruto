@@ -14,6 +14,11 @@ const S = require("./state");
 const db = require("./db/config");
 const accounts = require("./db/accounts");
 const characters = require("./db/characters");
+const persist = require("./db/persist");
+const dbReset = require("./db/reset");
+// Fight sessions belong to the battle scene the client is showing; a closed socket means that
+// scene is gone, so its sign can never be settled and must not linger.
+const FIGHT_SESSION = require("./fight_session");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -92,7 +97,7 @@ function logError(cmd, params, e, characterId) {
   try {
     db.pool.query(
       "INSERT INTO error_log (cmd, params, message, stack, character_id) VALUES ($1, $2, $3, $4, $5)",
-      [cmd, params === undefined ? null : JSON.stringify(params).slice(0, 2000), String(e.message || e).slice(0, 1000), String(e.stack || "").slice(0, 4000), characterId || null]
+      [cmd, persist.paramsJson(params, 2000), String(e.message || e).slice(0, 1000), String(e.stack || "").slice(0, 4000), characterId || null]
     ).catch(() => {});
   } catch (_) { /* never let error logging break the request */ }
 }
@@ -142,7 +147,8 @@ const httpServer = http.createServer((req, res) => {
     const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
     if (addr === "127.0.0.1" || addr === "::1") {
       res.end("ok");
-      setTimeout(() => process.exit(0), 20);
+      // Every reply already sent is durable before the process goes away (regress restarts the mock).
+      persist.idle().then(() => setTimeout(() => process.exit(0), 20));
     } else {
       res.statusCode = 403;
       res.end("forbidden");
@@ -155,10 +161,19 @@ const httpServer = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server: httpServer });
 wss.on("connection", (ws) => {
-  ws._state = null;   // character state for this connection (set on Login)
+  // Per-connection character (T5a): set on Login, used for every command of this socket.
+  ws._state = null;
   ws._lastAttr = null;
   ws._ready = false;
-
+  // A closed socket means that player's battle scene is gone, so its fight sign can never be
+  // settled and must not linger (other players' sessions are untouched). A socket that never logged
+  // in (WS test scripts, tools) plays the default state, i.e. player id 0.
+  ws.on("close", () => {
+    if (!ws._state) return FIGHT_SESSION.clearFor(0);
+    FIGHT_SESSION.clearFor(ws._state.player.id);
+    // the last socket of a character drops it from the online registry (and its persist snapshot)
+    if (S.releaseOnline(ws._state)) persist.untrack(ws._state);
+  });
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
@@ -178,7 +193,8 @@ wss.on("connection", (ws) => {
     S.setState(connState);
     global.__player = connState.attr;
     global.__server_id = connState.server_id || 0;
-
+    // Snapshot for the ledger/persist layer taken before the handler runs (T5b).
+    const cap = persist.capture(connState);
     let result;
     try {
       result = fn ? fn(params) : {};
@@ -208,6 +224,10 @@ wss.on("connection", (ws) => {
       if (ws._ready) ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
     }
     ws._lastAttr = attrNow;
+    // Persist after the reply is on the wire: a failing write must not fail a command the player
+    // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
+    // with an error writes nothing (the handler is not supposed to have changed state either).
+    if (!out.error) persist.after(connState, name, params, cap);
 
     S.setState(prev);
     global.__player = prevPlayer;
@@ -229,8 +249,12 @@ async function handleLogin(ws, params) {
   }
   try {
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
-    ws._state = state;
-    ws.send(JSON.stringify({ func_name: "Login", data: { player_id: state.player.id } }));
+    const id = state.player.id;
+    // Second socket of the same character shares the live state object (state.js registry); the
+    // first login also records what Postgres currently holds, the "before" of the ledger.
+    ws._state = S.registerOnline(state);
+    persist.track(ws._state);
+    ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
   } catch (e) {
     console.log("[WS] login error: " + e.message);
     logError("Login", params, e, null);
@@ -239,8 +263,9 @@ async function handleLogin(ws, params) {
 }
 
 // Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
-db.pool.query("SELECT 1").then(() => {
+db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
+  if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
 }).catch((e) => {
   console.error("DB connection failed: " + e.message);

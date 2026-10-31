@@ -15,3 +15,6 @@ work/tools/reports/*.review-pending.md
 work/server/.env
 *.apk
 dist/
+work/tools/platform_report.json
+__pycache__/
+work/tools/reports/T5b/t5b_mock.log

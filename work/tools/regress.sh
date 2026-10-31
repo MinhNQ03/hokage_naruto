@@ -51,6 +51,7 @@ log "================================================================"
 # ---- 0. DB migrations on ninja_test + test-build flags ----
 export PGDATABASE="${PGDATABASE:-ninja_test}"   # regress never touches the real "ninja" DB
 export MOCK_TEST=1                              # /__shutdown exists only in test builds
+export MOCK_RESET="${MOCK_RESET:-1}"            # start from an empty test DB (db/reset.js refuses non *_test)
 log "== migrate (PGDATABASE=$PGDATABASE) =="
 MIG_OUT="$(cd "$SERVER" && node db/migrate.js 2>&1)"; MIG_RC=$?
 log "$MIG_OUT"
@@ -90,6 +91,26 @@ run_scan "scan_helpers.py"   "scan_helpers"
 run_scan "scan_helpers2.py"  "scan_helpers2"
 run_scan "scan_guards.py"    "scan_guards"
 
+# ---- 1b. lỗi RIÊNG NỀN TẢNG (iOS native JSB vs Android WebView vs web): nhánh cc.sys.isNative/
+# OS_IOS/OS_ANDROID/jsb/dgb, new Date(chuỗi), sort cmp trả boolean, tên file khác hoa-thường, API
+# engine thiếu ở SpiderMonkey 52. FAIL khi có fingerprint MỚI so với platform_baseline.json.
+log "---- scan_platform ----"
+if [ "$MODE" = "update" ]; then
+  SP_OUT="$(python3 scan_platform.py --update-baseline 2>&1)"; SP_RC=$?
+else
+  SP_OUT="$(python3 scan_platform.py 2>&1)"; SP_RC=$?
+fi
+log "$SP_OUT"
+SP_KNOWN="$(echo "$SP_OUT" | grep -oE 'baseline [0-9]+' | grep -oE '[0-9]+' | head -1)"
+SP_NEW="$(echo "$SP_OUT" | grep -oE 'mới [0-9]+' | grep -oE '[0-9]+' | head -1)"
+if [ "$MODE" = "update" ]; then
+  mark PASS "scan_platform" "baseline captured (${SP_KNOWN:-0} known)"
+elif [ "$SP_RC" = "0" ]; then
+  mark PASS "scan_platform" "0 mục mới (${SP_KNOWN:-0} mục đã biết trong baseline)"
+else
+  mark FAIL "scan_platform" "${SP_NEW:-?} mục nền tảng MỚI — xem dòng NEW ở trên"
+fi
+
 # ---- 2. data-shape checks against the running mock ----
 log "---- check_paths ----"
 CP_OUT="$(node check_paths.js 2>&1)"; log "$CP_OUT"
@@ -123,6 +144,29 @@ if [ "$IA_RC" = "0" ]; then
   mark PASS "isolation_audit" "$(echo "$IA_OUT" | grep -oE '[0-9]+ lệnh trên A, [0-9]+ probe' | head -1): B/S1, C/S2, D độc lập"
 else
   mark FAIL "isolation_audit" "$(echo "$IA_OUT" | grep -c '^FAIL') rò rỉ giữa nhân vật/server — xem log"
+fi
+
+# T5b review point 1: a handler that changes ANOTHER character must persist it (persist.editOther /
+# persist.markDirty) and no handler may write the DB itself, bypassing the ledger. Lists every file
+# that reaches another character, so "which commands change another player?" is always current.
+log "---- check_persist ----"
+CPERS_OUT="$(node check_persist.js 2>&1)"; CPERS_RC=$?
+log "$CPERS_OUT"
+if [ "$CPERS_RC" = "0" ]; then
+  mark PASS "check_persist" "$(echo "$CPERS_OUT" | head -1)"
+else
+  mark FAIL "check_persist" "$(echo "$CPERS_OUT" | grep -c '^FAIL') handler đổi nhân vật khác mà không ghi — xem log"
+fi
+
+# T5b review point 2: the per-command state snapshot must stay cheap (< 2 ms/lệnh) even for a full bag.
+log "---- persist_bench ----"
+PB_OUT="$(node bench_persist.js 2>&1)"; PB_RC=$?
+log "$PB_OUT"
+PB_FULL="$(echo "$PB_OUT" | grep -oE 'túi đầy: *[0-9.]+ ms/lệnh' | head -1)"
+if [ "$PB_RC" = "0" ]; then
+  mark PASS "persist_bench" "capture() ${PB_FULL:-dưới 2 ms/lệnh}"
+else
+  mark FAIL "persist_bench" "capture() vượt 2 ms/lệnh — xem log"
 fi
 
 log "---- err_test ----"
@@ -162,6 +206,18 @@ rm -f "$RB_FILE"
 log "$RB_OUT"
 RB_N="$(echo "$RB_OUT" | grep -oE "throws: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
 if [ "$RB_RC" = "0" ] && [ -n "$RB_N" ] && [ "$RB_N" = "0" ]; then mark PASS "robustness" "0 handler throws"; else mark FAIL "robustness" "handler throws: ${RB_N:-unknown} (rc $RB_RC)"; fi
+
+# ---- 3b. stuck_audit: bug class "kẹt / đứng im" (T3q2) ----
+# Every command the client sends has a handler and answers exactly once, every Before*/After* pair is
+# complete, and no file can leave the loading layer up forever.
+log "---- stuck_audit ----"
+SA_OUT="$(node stuck_audit.js 2>&1)"; SA_RC=$?
+log "$SA_OUT"
+if [ "$SA_RC" = "0" ]; then
+  mark PASS "stuck_audit" "$(echo "$SA_OUT" | grep -E 'reply đúng 1 lần' | head -1)"
+else
+  mark FAIL "stuck_audit" "$(echo "$SA_OUT" | grep -c '^FAIL') vấn đề — xem log"
+fi
 
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
 log "---- assets ----"

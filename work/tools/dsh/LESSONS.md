@@ -26,6 +26,9 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - Không suy nghĩ vòng vo: lập kế hoạch ngắn (todo), làm, kiểm, ghi báo cáo. Khi bí > 3 lần thử cùng một hướng: ghi vào báo cáo và dừng, không thử mò tiếp.
 - Báo cáo ngắn gọn, đủ bằng chứng; không chép lại nội dung plan.
 
+## Danh mục loại lỗi người chơi thật
+Trước khi kết luận "đã ổn" ở bất kỳ màn/tính năng nào, đối chiếu 9 loại lỗi ở `.claude/skills/ninja-bug-scan/SKILL.md` mục "Player-reported bug classes" (văng, kẹt, không vào được màn, thiếu hiệu ứng phụ như nhiệm vụ/thư thưởng, báo lỗi sai, lỗi riêng iOS/Android, vật phẩm không về túi, nút chết, chữ/phông/màu).
+
 ## Cách tìm code (rẻ và đúng)
 - Ưu tiên MCP `codebase-memory` (project `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`):
   `search_code` (tên lệnh, vd `BuyBox`) → file + dòng; `get_code_snippet` đọc đúng một hàm;
@@ -71,3 +74,17 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - T1c3: phủ 268 handler bằng audit tự liệt kê (tốt). Sót: nhóm EXEMPT "chưa model" có thể giả thành công; kết luận nhầm "trận treo" vì không xem ảnh.
 - T8a: ĐẠT — khảo sát mẫu mực (mỗi kết luận có lệnh + output). Lỗi: quên commit báo cáo.
 - T1c3: ĐẠT. Nhưng lặp lại lỗi vừa học: thấy bàn tay chỉ thẻ Rock Lee mà vẫn bấm nút bắt đầu 8 lần → luật: bài học vừa ghi phải áp dụng cho MỌI màn, không chỉ màn đã gặp.
+- T2: ĐẠT — áp dụng đúng bài học ảnh/hướng dẫn, so ảnh game thật tốt.
+- Sửa client ở nhánh native (iOS): bản `src` trong app iOS gốc (`work/ipa/Payload/*.app/src`, chỉ đọc) là chuẩn hành vi native — đối chiếu trước khi đổi; không đổi hành vi iOS khi không có lỗi iOS cụ thể (T3q6).
+- Biến module dùng chung (Map/{} ở đầu file handler) = dữ liệu người này lẫn sang người khác khi có nhiều người chơi. Mọi state theo người chơi phải khoá theo nhân vật (T3q2 bảng phiên trận, T5a).
+- Lỗi dữ liệu thì sửa ở server, không vá client cho khớp dữ liệu sai (T3q2 #16).
+- T3q6: ĐẠT — tự sửa kết luận sai khi có bằng chứng mới (binary), trung thực về giới hạn quét tĩnh.
+- T3q2: ĐẠT (agent Claude hoàn tất sau khi DeepSeek hết tiền) — tìm đúng gốc #16 ở id người chơi.
+
+## Bài học 2026-10-31 chiều (review T5b/T7a)
+- **Không bao giờ ghi bằng chứng, ảnh, log, script vào /tmp**: máy tắt là mất. Ghi vào `work/tools/reports/<T>/` (ảnh/log) hoặc `work/tools/` (script). Chỉ hồ sơ Chrome tạm được ở /tmp.
+- **State có hai nơi giữ (RAM của game + DB) → một chủ ghi duy nhất.** Game server là chủ state của nhân vật đang online. Ai khác (admin, lệnh của người chơi A đụng tới B, script) KHÔNG ghi thẳng DB của nhân vật online — gửi delta cho game áp vào RAM rồi game tự ghi + ledger. Nếu không, lệnh kế tiếp của người chơi ghi đè mất thay đổi.
+- **Lệnh của A làm đổi state của B** (thư/quà, đấu trường, bang hội, kho báu) phải đánh dấu B cần lưu; test bằng restart thật rồi kiểm B.
+- **Tool/test không được trỏ cứng cổng 8899** (cổng của người dùng): luôn đọc `MOCK_PORT`.
+- **Trừ tiền/vật phẩm không bao giờ âm**: kiểm trong cùng transaction/cùng lệnh trước khi trừ, trả lỗi tiếng Việt.
+- Guard chặn `git merge`: hoàn tất một merge đang dở bằng `git commit`; việc kéo master mới vào nhánh do Claude làm.
