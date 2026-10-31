@@ -260,7 +260,8 @@ const CASES = [
   })(),
   { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },
-  { cmd: "GuildDonate", params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 }, note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang là module state" },
+  { cmd: "GuildDonate", setup: () => guildSetup(), params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 },
+    note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang nằm trong state chung của server (guild_store)" },
   // Thiết lập bang phải LƯU thật (#84: trước đây GroupSetting trả {} "thành công" mà không đổi gì).
   { cmd: "GroupSetting", setup: () => guildSetup(), params: [20806, 2, 40], expect: { "_guild_settings": 1 },
     note: "lưu icon/kiểu gia nhập/cấp tối thiểu (SetUnionView.js:129-143) — snapshot _guild_settings" },

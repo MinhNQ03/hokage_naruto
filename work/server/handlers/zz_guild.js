@@ -313,6 +313,13 @@ module.exports = {
   // `resource < GROUP_FIGHT_RESOURCE` của CrossUnionWarView.js:498). Trả SỐ, không phải object
   // (bug #85: `{}` ⇒ HUD hiện "[object Object]" và phép so thành NaN nên qua được điều kiện).
 
+  GetGroupResource: () => {
+    const entry = G.myEntry();
+    return { resource: entry ? Number(entry.guild.resources) || 0 : 0 };
+  },
+
+  // Đã khiêu chiến chưa (WarConst.STATUS_WAR_NONE = 0 / STATUS_WAR_YET = 1).
+
   GroupRank: () => ({
     groups: G.list().slice().sort((a, b) => (Number(b.win_count) || 0) - (Number(a.win_count) || 0))
       .map((g) => ({ icon: g.icon, name: g.name, win_count: Number(g.win_count) || 0, lost_count: Number(g.lost_count) || 0 })),
@@ -375,4 +382,43 @@ module.exports = {
   // ---------------------------------------------------------------------------------------------
   // Phát triển bang (UnionView.js:667-734): quỹ + exp + cống hiến; state bang nằm trong guild_store.
   // ---------------------------------------------------------------------------------------------
+
+  GuildGrowthInfo: () => G.growthView(G.myEntry() ? G.myEntry().guild : null),
+
+  GuildDonate: (params = []) => {
+    const need = needEntry();
+    if (need.error) return growthError(null, need.error);
+    const g = need.entry.guild;
+    const kind = String((params && params[0]) || "");
+    const d = G.DONATIONS[kind];
+    if (!d) return growthError(g, E.invalid("Kiểu quyên góp phải là vàng hoặc kim cương"));
+    const p = G.progress();
+    if (Number(p.used[kind]) >= d.limit) return growthError(g, E.noUses("quyên góp bang hội"));
+    const paid = S.charge(d.field === "gold" ? 1 : 2, d.cost);
+    if (paid) return growthError(g, paid);
+    p.used[kind] = Number(p.used[kind]) + 1;
+    p.contribution = Number(p.contribution) + d.contribution;
+    g.fund = Number(g.fund) + d.fund;
+    G.addGuildExp(g, d.exp);
+    save();
+    return G.growthView(g);
+  },
+
+  // Nâng kỹ năng bang bằng quỹ bang (UnionView.js:717-730): trần = level × 2, giá 500 × (lv+1).
+
+  GuildSkillUpgrade: (params = []) => {
+    const need = needEntry();
+    if (need.error) return growthError(null, need.error);
+    const g = need.entry.guild;
+    const key = String((params && params[0]) || "");
+    const skill = g.skills.find((s) => s.key === key);
+    if (!skill) return growthError(g, E.skillMissing());
+    if (Number(skill.level) >= G.skillCap(g)) return growthError(g, E.skillMax());
+    const cost = G.skillCost(skill.level);
+    if (Number(g.fund) < cost) return growthError(g, E.noItem("quỹ bang", cost));
+    g.fund = Number(g.fund) - cost;
+    skill.level = Number(skill.level) + 1;
+    save();
+    return G.growthView(g);
+  },
 };

@@ -318,6 +318,9 @@ wss.on("connection", (ws) => {
     // Vàng/kim cương trước lệnh: chênh lệch sau lệnh là số ĐÃ TIÊU, để activity_store cộng tiến độ
     // Hoạt động types 5/6 (một chỗ duy nhất, không phải sửa từng handler).
     const moneyBefore = { gold: Number(connState.attr.gold) || 0, stone: Number(connState.attr.stone) || 0 };
+    // Thể lực trước lệnh: chênh lệch = số ĐÃ TIÊU, cộng thành tài nguyên bang khi người chơi ở trong
+    // bang (DeclareWarRuleView_03: "tiêu hao 1 thể lực làm tăng 1 tài nguyên Guild") — bug #85.
+    const spBefore = Number(connState.attr.sp) || 0;
     let result;
     try {
       result = fn ? fn(params) : {};
@@ -350,6 +353,7 @@ wss.on("connection", (ws) => {
           fight: fightBefore ? fightBefore.data : null,
           goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
           stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
+          spSpent: Math.max(0, spBefore - (Number(connState.attr.sp) || 0)),
         });
       } catch (e) {
         console.log("[side_effects] lỗi advance(" + name + "): " + e.stack);

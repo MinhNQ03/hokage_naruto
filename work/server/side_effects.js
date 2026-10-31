@@ -18,6 +18,8 @@
 const S = require("./state");
 const ACTIVITY = require("./activity_store");
 const mailStore = require("./mail_store");
+// Bang hội: state chung của server (guild_store.js) — tài nguyên bang + lượt trong ngày.
+const GUILD = require("./guild_store");
 
 const CONF = S.CONFIG;
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -224,6 +226,15 @@ function advance(ctx = {}) {
   const st = S.getState();
   const now = NOW();
   resetIfDue(st, now);
+  // Tài nguyên bang: thành viên tiêu hao 1 thể lực ⇒ +1 tài nguyên bang (DeclareWarRuleView_03) — đây
+  // là nguồn DUY NHẤT của con số HUD tài nguyên bang, nên nó phải nằm ở chỗ này chứ không ở handler.
+  if (Number(ctx.spSpent) > 0) {
+    const entry = GUILD.myEntry();
+    if (entry) {
+      GUILD.addResource(entry.guild, ctx.spSpent);
+      GUILD.save();
+    }
+  }
   ACTIVITY.resetIfNewCycle(now, st);
   // Đăng nhập chỉ đếm một lần mỗi ngày (mở hai tab / đăng nhập lại không cộng thêm ngày): kiểm TRƯỚC
   // khi cộng, vì noteLoginDay có ghi trạng thái.
