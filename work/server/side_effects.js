@@ -117,7 +117,12 @@ const dailyWindows = (st) => dailyBag(st).sp;
 function resetDayCounters(st) {
   if (st.arena) st.arena.fight_count = 0;
   if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) st.goods2Count[k] = 0;
-  if (st.misc) st.misc.shopSold = {};
+  if (st.misc) {
+    st.misc.shopSold = {};
+    // Bộ đếm của các lệnh trả phí trong ngày (làm mới nhiệm vụ bằng vàng — TASK_GOLD_REFRESH_PER_DAY_COUNT,
+    // mua lượt loa thế giới). Một chỗ reset cho cả hai file dùng chung (work/server/day_counters.js).
+    if (st.misc.chargesCounters) { st.misc.chargesCounters.taskGold = 0; st.misc.chargesCounters.chat = 0; }
+  }
 }
 
 function resetIfDue(st, nowSec) {

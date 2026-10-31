@@ -1,0 +1,17 @@
+== mock=8943 ==
+PASS  TaskInfo: nhiệm vụ đầu 11011 Quét Dọn Tượng — chuỗi 2 bước, làm mới 0/20
+PASS  Làm mới bằng vàng: −50000 vàng (TASK_GOLD_REFRESH_COST=50000)
+PASS  nhiệm vụ ĐỔI: 11011 → 11021 (Đưa Thư-Kazekuni)
+PASS  bộ đếm làm mới = 1/20 (trước đây hằng 0)
+PASS  nhiệm vụ mới là ĐẦU chuỗi (weight=37), chuỗi 2 bước
+PASS  làm mới lần 2: 11021 → 11031, bộ đếm 2
+PASS  làm mới bằng kim cương (VIP 8 ≥ 5): −30 KC (TASK_STONE_REFRESH_COST=30), nhiệm vụ đổi 11031 → 11041
+PASS  kiểu làm mới lạ (7) = lỗi, không mất kim cương: Yêu cầu không hợp lệ: kiểu làm mới nhiệm vụ phải là 1 (vàng) hoặc 2 (kim cương)
+PASS  TaskSweep rơi đủ 3 dòng box_drop[91041]: 10020 +3/3, 30404 +3/3, 30302 +3/3 ""
+PASS  TaskSweep: −50 KC (TASK_SEEEP_STONE_COST=50), +10000 vàng (task.gold=10000)
+PASS  TaskSweep: −-4 thể lực (cost_sp=8; cấp đội 1→2)
+PASS  sau khi quét: tiến độ 0/2 → 1/2 (nhiệm vụ 11042)
+PASS  quét lại khi chuỗi đã xong (2/2) = lỗi, không trả thưởng: Yêu cầu không hợp lệ: nhiệm vụ này đã hoàn thành hết — hãy bấm Làm mới để nhận nhiệm vụ khác
+PASS  AfterTaskFight rơi đủ 3 dòng box_drop[91011] (items=3)
+
+== TỔNG: PASS 14 · FAIL 0 ==
