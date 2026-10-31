@@ -69,6 +69,10 @@ function applyData(st, row, heroes, items, equips) {
 const NAME_INDEX = require("../name_index");
 
 async function getOrCreate(accountId, serverId, username) {
+  // Nạp danh bạ tên TRƯỚC khi giữ một kết nối của pool. ensureLoaded cũng cần một kết nối: gọi nó
+  // trong lúc đang giữ client (bản cũ) thì 20 lượt đăng nhập đồng thời giữ hết pool và cùng chờ
+  // ensureLoaded → treo cả mock (đo được ở T5c: 2508 lượt ghi xếp hàng, Postgres rảnh, không ai lỗi).
+  await NAME_INDEX.ensureLoaded(serverId);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -84,7 +88,6 @@ async function getOrCreate(accountId, serverId, username) {
       ]);
       await client.query("UPDATE characters SET last_seen_at = now() WHERE id = $1", [rows[0].id]);
       await client.query("COMMIT");
-      await NAME_INDEX.ensureLoaded(serverId);
       const st = buildState(accountId, username);
       applyData(st, rows[0], heroes.rows, items.rows, equips.rows);
       st.server_id = serverId;
@@ -108,7 +111,6 @@ async function getOrCreate(accountId, serverId, username) {
       await client.query("INSERT INTO character_equips (character_id, equip_id, amount) VALUES ($1, $2, $3)", [cid, eq.equip_id, eq.amount]);
     }
     await client.query("COMMIT");
-    await NAME_INDEX.ensureLoaded(serverId);
     st.player.id = cid;
     st.server_id = serverId;
     return { created: true, state: st };
