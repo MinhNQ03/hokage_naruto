@@ -28,3 +28,9 @@
         transport: stdio
         command: !!js process.env.HOME + '/.local/bin/codebase-memory-mcp'
         args: []
+# Cost control: run.sh uses its own DSH_HOME (~/.dsh-worker) whose settings.yaml picks model/effort per job.
+- id: tool-result-pruner
+  config:
+    thresholdChars: 3000
+    headChars: 1800
+    tailChars: 800

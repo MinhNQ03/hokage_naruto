@@ -53,6 +53,8 @@ Không bao giờ `pkill -x node`, `pkill -f`, `killall node`.
 - Chỉ `git add` đúng file mình sửa (không `git add -A`: repo có ảnh/log output cũ).
 - Không push, không merge vào `master`. Claude review rồi mới merge.
 
+**Sửa theo loại lỗi**: mọi bug phải đi qua quy trình "NGUYÊN TẮC SỐ 1" trong `work/tools/dsh/LESSONS.md` (phát biểu loại → liệt kê tầng → liệt kê mọi thể hiện → sửa hết → thêm kiểm tự động cho cả loại). Báo cáo có mục `## Loại lỗi` với bảng thể hiện.
+
 ## 2. Giao nộp mỗi task (để review nhanh)
 
 Tạo `work/tools/reports/T<n>.md`:
@@ -61,6 +63,8 @@ Tạo `work/tools/reports/T<n>.md`:
 Nhánh: task/T<n>-...   Commits: <hash ngắn> ...
 ## Đã làm
 - <lỗi/tính năng> → nguyên nhân gốc (file:dòng) → cách sửa (file:dòng)
+## Loại lỗi
+- Loại: <hành vi người chơi thấy>; bảng: thể hiện | tầng đã kiểm | đúng/sai | bằng chứng
 ## Bằng chứng
 - Test WS: lệnh chạy + 3–5 dòng kết quả cuối
 - Ảnh: đường dẫn ảnh trước/sau
@@ -101,6 +105,8 @@ Người dùng chơi thật: vàng, kim cương, cấp đội (và có thể nhi
 - Test WS giữ lại `work/tools/tests/t1c_player_attr.js`: login → mua rương bằng vàng → nhận push `PlayerAttr` → mô phỏng đúng `updatePlayer` (copy khoá của `data`) → gold mới = gold cũ − giá. In PASS/FAIL, exit code.
 - Playtest bằng `/ui` (tài khoản mới, chạy tutorial bằng click thật): đọc số vàng/kim cương/cấp trên HUD trước và sau khi (1) mua 1 rương bằng vàng, (2) mua 1 rương bằng kim cương (Động lực), (3) thắng ải 1 (vàng + exp đội), (4) lên cấp đội nếu tới được. Ghi bảng trước/sau/kỳ vọng. Chụp ảnh HUD trước/sau cho (1) và (3).
 - Phụ (cùng task, commit riêng): `regress.sh` không restart được mock trong sandbox vì `readlink /proc/PID/cwd` bị chặn. Thêm vào `work/server/index.js` một đường HTTP chỉ nhận từ 127.0.0.1, vd `GET /__shutdown` → `process.exit(0)`; `regress.sh` gọi nó trước, chỉ dùng vòng `readlink` khi đường này không trả lời. Không kill theo cmdline.
+- **Bổ sung sau khi người dùng chơi thử (loại lỗi "con số không đổi")**: mua vàng bằng kim cương (nút + vàng → `ShopGold.js:122` gửi `BuyGoods2 [ConfigGoods2.ID_GOLD]`) trừ kim cương nhưng vàng không tăng: `work/server/handlers/z_seed_shop.js:20-24` chỉ `charge()` mà không trao hàng, không tăng lượt `PLAYER_GOODS2_COUNT_ID_*` (client đọc qua `DailyGet`), không có bạo kích `Goods2Crit`. `BuyShopGoods` (cùng file) cùng kiểu. Áp NGUYÊN TẮC SỐ 1: rà MỌI handler mua/bán/đổi/dùng/nâng cấp/nhận thưởng/quét ải/điểm danh/thư/nhiệm vụ: trừ đúng theo config VÀ trao đúng theo config (bảng `goods2`, `shop`, `box`, ... — đọc cột thưởng bằng `jq`), bộ đếm lượt/ngày tăng, push đúng dạng. Mua thể lực (`ShopSp.js` cũng dùng `BuyGoods2`) phải được kiểm.
+- Bước regress mới `delta_audit` (`work/tools/delta_audit.js`): trên state mới, gọi từng handler thay đổi state với params hợp lệ lấy từ config, chụp state trước/sau, FAIL nếu: chỉ có trừ mà không có cộng (charge-only), không đổi gì mà không trả lỗi (no-op), hoặc lượng cộng khác config. Có danh sách ngoại lệ có lý do (vd lệnh chỉ đọc).
 - Sau khi sửa: thêm dòng vào bảng "Fix status" của `playtest_log.md` cho #5 (ghi rõ lần sửa trước chưa đúng) và vào `QA_REPORT.md`.
 
 ### T2 — Kiểm lại 14 lỗi đã "fixed" bằng playtest thật
@@ -134,15 +140,68 @@ Với mỗi lỗi:
 Lỗi đã biết còn mở:
 - **#15** "Tăng Cấp Nhanh" tràn nút trong popup tăng cấp. Tìm chuỗi bằng `grep -rl "Tăng Cấp Nhanh" work/client/src work/client/res_vn/src` (nếu không thấy, chuỗi nằm trong file UI/ngôn ngữ của `res_vn`: tìm bằng `grep -rl --include=*.json "Tăng Cấp Nhanh" work/client/res_vn | head -3`, không quét rộng hơn). Sửa bằng chuỗi ngắn hơn (vd "Lên Cấp Nhanh"/"Tăng Nhanh") hoặc thu font cho riêng label đó. Ảnh trước/sau.
 
-### T5 — Lưu dữ liệu khi restart mock (tùy chọn, chỉ làm sau T4)
-Hiện "dữ liệu mất khi restart server" là giới hạn chấp nhận; task này bỏ giới hạn đó.
-- Đọc `work/server/state.js` và chỗ `index.js` giữ player/state (`global.__player`).
-- Ghi state ra `work/server/data/state.json` (debounce ~1 s sau mỗi lệnh có thay đổi, ghi file tạm rồi rename). Nạp lại khi khởi động. Thêm `work/server/data/` vào `.gitignore`.
-- Bật bằng mặc định; `MOCK_RESET=1` khởi động từ tài khoản mới (xóa file). Ghi vào README.
-- Test: tạo account, thắng ải 1, mua 1 rương → restart → vẫn ở ải 2, tiền/túi đúng. `regress.sh` phải dùng `MOCK_RESET=1`.
+### T5 — Backend thật: PostgreSQL + ledger, nhiều tài khoản, 3 server (làm sau T4)
+Mục tiêu người dùng: chạy online 3 server, mỗi server 50–150 người (sau mở rộng), và sau này admin tra user/bug, sửa dữ liệu, phát quà (T7). Chọn PostgreSQL (đã chạy sẵn trên máy, 127.0.0.1:5432) + Redis tuỳ chọn (6379) cho session/xếp hạng. Không dùng SQLite/JSON file.
+Chia 3 phần, mỗi phần một nhánh và một báo cáo (T5a, T5b, T5c).
+
+**Nguyên tắc thiết kế (bắt buộc)**
+- Thư viện: `pg` (node-postgres). Thêm vào `work/server/package.json`; không ORM.
+- Cấu hình qua biến môi trường, đọc từ `work/server/.env` (gitignore; commit `work/server/.env.example`): `PGHOST, PGPORT, PGDATABASE=ninja, PGUSER=ninja, PGPASSWORD`. Không hard-code mật khẩu.
+- Tạo DB/role: agent KHÔNG có quyền superuser. Viết `work/server/db/bootstrap.sql` (CREATE ROLE ninja LOGIN PASSWORD ..., CREATE DATABASE ninja OWNER ninja) và ghi trong báo cáo lệnh để người dùng tự chạy một lần (`sudo -u postgres psql -f ...`). Nếu chưa có DB: dừng ở bước đó, báo cáo, không tự lách.
+- Migration: file SQL đánh số `work/server/db/migrations/001_init.sql`, `002_...`; bảng `schema_migrations`; `node db/migrate.js` chạy các file chưa áp dụng, trong transaction. Không sửa migration đã commit — thêm file mới.
+- Handler KHÔNG phải viết lại: giữ mô hình hiện tại (state trong RAM theo từng nhân vật đang online). Tầng lưu trữ mới ở `work/server/db/` nạp state của nhân vật khi đăng nhập và ghi lại sau mỗi lệnh có thay đổi, trong MỘT transaction cùng ledger. `state.js` chuyển từ một người chơi toàn cục sang theo từng kết nối/nhân vật; `global.__player` phải trỏ đúng nhân vật của lệnh đang chạy (tìm mọi chỗ dùng `global.__player`/`STATE` bằng MCP `search_code` trước khi đổi).
+- Ledger tự động, không cần sửa từng handler: trước mỗi lệnh chụp số dư (gold, stone, sp, các điểm tiền tệ, exp/level, số lượng từng vật phẩm/hero), sau lệnh so sánh; mỗi khác biệt ghi 1 dòng ledger với `cmd` = tên lệnh, `params` rút gọn.
+
+**Schema tối thiểu (001_init.sql)**
+- `servers(id smallint pk, name, status text check in ('open','maintenance','closed'), open_at, created_at)` — seed 3 server: `S1 Làng Lá`, `S2 Làng Cát`, `S3 Làng Sương Mù`.
+- `accounts(id bigserial pk, username citext unique, pass_hash text, created_at, last_login_at, last_ip inet, banned_until timestamptz, ban_reason)` — mật khẩu băm `crypto.scrypt` + salt; không lưu mật khẩu rõ.
+- `characters(id bigserial pk, account_id fk, server_id fk, name unique per server, level, vip_lv, gold bigint, stone bigint, sp int, created_at, last_seen_at, data jsonb)` — `data` giữ phần state còn lại (tiến độ ải, tutorial, nhiệm vụ...). unique (account_id, server_id).
+- `character_heroes(character_id, hero_id, data jsonb, pk(character_id, hero_id))`, `character_items(character_id, item_id, amount, pk)`, `character_equips(...)` — tách bảng để admin truy vấn/sửa được.
+- `ledger(id bigserial, character_id, ts, cmd, kind text ('gold','stone','sp','item','hero','exp',...), ref_id, delta bigint, before bigint, after bigint, source text ('player','admin','system'), admin_id null, params jsonb)` + index (character_id, ts), (cmd, ts).
+- `mail(id, character_id, title, body, attachments jsonb, created_at, read_at, claimed_at, expires_at, source)`, `gift_codes(code pk, rewards jsonb, max_uses, per_account int, server_id null, starts_at, expires_at, created_by)`, `gift_code_uses(code, character_id, used_at, pk)`, `announcements(id, server_id null, text, starts_at, ends_at)`, `recharge_packages(...)`, `recharge_orders(...)` (chỉ ghi nhận, chưa thanh toán thật).
+- Endpoint `/__shutdown` (T1c, chỉ cho test local) phải tắt khi chạy online: chỉ bật khi `MOCK_TEST=1`.
+- `error_log(id, ts, character_id null, cmd, params jsonb, message, stack)` — `index.js` ghi mọi exception của handler vào đây (ngoài server.log).
+- `admin_users`, `admin_audit_log` — để T7 dùng (tạo bảng ở T5a).
+
+**T5a — Schema, migration, tài khoản thật, chọn server**
+- `/auth` signup/signin dùng `accounts` (băm mật khẩu, sai mật khẩu → lỗi đúng chuỗi client hiển thị), `get_server_list` trả 3 server từ bảng `servers` (server `maintenance`/`closed` hiển thị đúng trạng thái client hỗ trợ — đọc listener trước).
+- Vào game ở server X: chưa có nhân vật → tạo từ config `INIT_*` như hiện tại; có rồi → nạp từ DB.
+- Test WS: 2 tài khoản khác nhau trên cùng server có dữ liệu riêng; 1 tài khoản có 2 nhân vật ở S1 và S2 riêng biệt; sai mật khẩu bị từ chối.
+
+**T5b — Lưu state + ledger**
+- Ghi sau mỗi lệnh có thay đổi (transaction: cập nhật characters/items/heroes + ledger). Lệnh lỗi (`{error}`) không ghi gì.
+- Test: tài khoản mới → thắng ải 1 → mua 1 rương vàng, 1 rương kim cương → restart mock → đăng nhập lại: vẫn ở ải 2, vàng/kim cương/túi đúng; `SELECT` ledger cho đúng các dòng (cmd, delta, before, after) và tổng delta = số dư cuối − số dư đầu.
+- `MOCK_RESET=1` (dùng cho regress): xoá dữ liệu nhân vật test (chỉ trong DB `ninja_test` riêng — `regress.sh` dùng `PGDATABASE=ninja_test`), không đụng DB chính.
+
+**T5c — Tải và ổn định**
+- Script `work/tools/load_test.js`: N client WS giả (mặc định 150 / server × 3), mỗi client đăng nhập rồi lặp các lệnh thường (ChapterInfo, BuyBox, BeforeFight/AfterFight, chat) trong 5 phút. Báo p50/p95 thời gian trả lời, số lỗi, RAM, số kết nối Postgres. Mục tiêu: p95 < 200 ms, 0 lỗi, không rò kết nối (dùng `pg.Pool`, max ~20).
+- Kết nối rớt giữa chừng không mất dữ liệu đã trả lời thành công.
+
+### T7 — Web admin GM (làm sau T5)
+Mẫu UI do người dùng gửi: `work/tools/reference/admin_ui_ref.png` (bạn không xem được ảnh — mô tả dưới đây là đủ). Giao diện tối (nền xanh đen, thẻ bo góc, chữ trắng, nhấn màu cam/vàng cho mục đang chọn, nút chính xanh dương), tiếng Việt.
+- Thanh trên: tên "Hỏa Chí Shinobi" + dòng phụ "Trang quản lý GM - Hỗ trợ tài khoản"; ô chọn server ("Server 1"); bên phải chọn ngôn ngữ ("Tiếng Việt") và nút "Đăng xuất".
+- Menu trái theo nhóm: **Bắt đầu**: Tổng quan. **Vận hành**: Đóng / mở server, Chu kỳ (lịch sự kiện/reset), Thông báo. **Hành chính**: Tài khoản, Hộp thư & Vật phẩm, Tiền & Thể lực, Nạp & các gói. **Quà thưởng**: Quà Battle Pass, Giftcode. **Lịch sử**: Lịch sử, Thiết lập GM.
+- Trang Tổng quan: 3 thẻ số (đang online, số tài khoản, số server), khối "Thao tác thường dùng" lưới 2×3 nút tắt: Hộp quà & Vật phẩm, Nạp & các gói, Quà Battle Pass, Mã Quà Tặng, Tài Khoản, Đóng / nạp server.
+
+**Kiến trúc**
+- Service riêng `work/admin/` (Node, cổng 8890, chỉ bind 127.0.0.1 cho tới khi có TLS), dùng chung DB Postgres với game. Frontend tĩnh không cần build (HTML + JS thuần hoặc một thư viện qua CDN có phiên bản cố định), không Chinese/English lẫn.
+- Đăng nhập admin bằng `admin_users` (mật khẩu băm, session cookie HttpOnly), vai trò `viewer` / `gm` / `owner`. Tài khoản owner đầu tiên tạo bằng lệnh CLI `node admin/create_admin.js`.
+- MỌI thao tác ghi (đổi tiền, gửi thư, ban, tạo giftcode, đóng server...) phải: chạy trong transaction, ghi `admin_audit_log` (admin, hành động, đối tượng, trước/sau), và với tiền/vật phẩm ghi `ledger` source=`admin`. Nếu người chơi đang online: báo cho game server qua một kênh nội bộ (HTTP 127.0.0.1 hoặc Postgres `LISTEN/NOTIFY`) để đẩy `PlayerAttr`/thư mới ngay, không bắt người chơi đăng nhập lại.
+- Id vật phẩm/hero trong form chọn từ danh sách lấy ở `ConfigData.json` (tên tiếng Việt), không gõ id tay.
+
+**T7a — Nền + Tổng quan + Tài khoản + Tiền & Thể lực + Lịch sử**
+- Tài khoản: tìm theo username / tên nhân vật / id; xem chi tiết từng server (cấp, VIP, tiền, hero, túi, tiến độ ải, lần đăng nhập cuối, IP); ban/bỏ ban có lý do và thời hạn; đặt lại mật khẩu.
+- Tiền & Thể lực: cộng/trừ vàng, kim cương, thể lực, VIP, cấp cho 1 nhân vật (bắt buộc nhập lý do).
+- Lịch sử: xem ledger (lọc theo nhân vật, lệnh, loại, thời gian) và `admin_audit_log`; xem `error_log` (truy lỗi: lệnh, params, stack, nhân vật).
+**T7b — Hộp thư & Vật phẩm, Giftcode, Thông báo, Đóng/mở server, Chu kỳ, Nạp & các gói, Quà Battle Pass, Thiết lập GM**
+- Hộp thư: gửi thư kèm vật phẩm cho 1 nhân vật / cả server; người chơi nhận trong hộp thư game thật (handler thư phải đọc bảng `mail`).
+- Giftcode: tạo hàng loạt, giới hạn lượt, hạn dùng, theo server; người chơi nhập trong game (tìm lệnh đổi code của client) → kiểm trùng, phát thưởng, ghi `gift_code_uses` + ledger.
+- Đóng/mở server: đổi `servers.status`; server đóng/bảo trì thì người chơi không vào được và thấy thông báo đúng.
+
+**Kiểm chứng T7**: mỗi chức năng có test API (script Node) + playtest: admin cộng 1.000 vàng cho nhân vật đang online → HUD trong game đổi ngay (đọc `/ui`); gửi thư → thư hiện trong game và nhận được; giftcode dùng 2 lần → lần 2 bị từ chối. Chụp ảnh từng trang admin cho Claude so với mẫu.
 
 ### T6 — Cập nhật tài liệu (cuối cùng, mỗi task cũng cập nhật phần của mình)
-- `work/README.md` mục "Tài khoản test" đang sai: giờ tài khoản mới bắt đầu như game thật (config `INIT_*`: Lv.1, VIP 8, 1.000.000 vàng, 10.000 kim cương, 60 thể lực, Rock Lee + 6 nhẫn thuật khởi đầu); hồ sơ admin cũ chỉ có với `MOCK_ADMIN=1`. Thêm `regress.sh` và `MOCK_RESET` (nếu làm T5) vào mục công cụ.
+- `work/README.md` mục "Tài khoản test" đang sai: giờ tài khoản mới bắt đầu như game thật (config `INIT_*`: Lv.1, VIP 8, 1.000.000 vàng, 10.000 kim cương, 60 thể lực, Rock Lee + 6 nhẫn thuật khởi đầu); hồ sơ admin cũ chỉ có với `MOCK_ADMIN=1`. Thêm `regress.sh`, `MOCK_RESET`, cách cài Postgres/migration (T5) và admin (T7) vào README.
 - `CLAUDE.md` mục "Trạng thái hiện tại": 1–3 dòng, số lỗi mở thực tế, chỉ tới `TASKS_NEXT.md`.
 - Nếu phát hiện bẫy mới (loại lỗi lặp lại), thêm 1–2 dòng vào mục tương ứng của `.claude/skills/ninja-bug-scan/SKILL.md`. Không viết lại skill.
 

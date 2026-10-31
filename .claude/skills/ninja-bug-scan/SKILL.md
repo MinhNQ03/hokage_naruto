@@ -18,6 +18,9 @@ A client sends command X. The listener does `if (!data.data || !data.data.items)
 
 Rule: any listener that reads `data.data.<field>` and shows a failure toast needs a mock handler that returns that field with valid content.
 
+## Fix by bug class, not by single bug (user rule)
+Each reported bug stands for a behavior class. Name the class by what the player sees, list the layers that can cause it, enumerate every instance in the code (server handlers, push shapes, client listeners, counters), fix them all in the same task, and add one automated regress step for the whole class. Example: "gold does not move on the HUD" had two causes. One was the `PlayerAttr` push shape. The other was that `BuyGoods2` charged diamonds but never granted gold. Fixing only the first left the second.
+
 ## Procedure
 1. `python3 work/tools/scan_commands.py`, then compare with mock handlers (see the gap script pattern in tools/).
 2. Prioritize commands with `toast_on_fail` AND fields. Then commands that fill lists on main screens.
