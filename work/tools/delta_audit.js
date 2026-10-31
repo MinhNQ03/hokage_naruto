@@ -368,8 +368,18 @@ const CASES = [
   { cmd: "SetDarkArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _dark_lineups_1: 2 }, note: "lưu đội hình bóng tối" },
   { cmd: "CrossSetArenaLineup", params: [2, String(beastHero), String(tfHero), ""], expect: { _cross_lineups_2: 2 }, note: "đội hình đấu trường liên server: 2 cột" },
   { cmd: "CrossSetDarkArenaLineup", params: [1, String(beastHero), "", ""], expect: { _cross_dark_lineups_1: 1 }, note: "đội hình bóng tối liên server" },
-  // Naruto (beastHero) đã có vĩ thú mở sẵn như game thật, nên mở vĩ thú phải thử ninja chưa có.
-  { cmd: "UnlockBreast", params: [Number(Object.keys(S.starterLoadout().heroes)[1])], anyGain: true, note: "mở vĩ thú cho ninja chưa có: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
+  // Mở khoá Vĩ thú đúng luật beast.md: cần hồn của CHÍNH ninja đó (20,40,…,180). Tài khoản mới không có
+  // hồn nên case này cấp 20 hồn trước; luật "thiếu hồn thì từ chối" do new_account_audit kiểm qua WS.
+  {
+    cmd: "UnlockBreast",
+    setup: () => {
+      const soul = CONF.item.find((r) => Number(r.item_type) === 2 && Number(r.merge_id) === beastHero);
+      S.addItem(soul.id, 20);
+      return beastHero;
+    },
+    params: (heroId) => [heroId],
+    anyGain: true, note: "mở vĩ thú với 20 hồn của ninja: danh sách vĩ thú xuất hiện (BEAST_UNLOCK_NEED_SOUL)",
+  },
 
   // --- review T1c3 mục 1: lệnh cho tính năng chưa model -> lỗi tiếng Việt, không trừ tiền ---
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
@@ -401,7 +411,7 @@ const READ_ONLY = [
   "GetGroupFighter", "GetGroupHires", "GetGroupLinuUp", "GetGroupResource",
   "GetHeroAwakeTasks", "GetHeroLineup", "GetHeros", "GetLastDialog", "GetLastGuide",
   "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires", "GetPlayerId",
-  "GetPlayerInfo", "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
+  "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
   "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupSetting", "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
@@ -461,6 +471,9 @@ const EXEMPT = {
   BattlePassRedeem: "đổi XP battle pass (state trong module z_seed_battlepass)",
   ReviceTreasure: "nhận kho báu phải chờ khai thác xong (DIG_SECONDS), audit không chờ được",
   addSkillPoints: "lệnh nội bộ cấp điểm kỹ năng (BuyGoods2 9101 gọi), không phải lệnh client gửi",
+  // Hồ sơ người chơi khác (bấm tên trong chat): mock chỉ có state của CHÍNH nhân vật đang chơi, id khác
+  // trả lỗi tiếng Việt thay vì bịa hồ sơ "admin" cấp 50/VIP 15 (T4c: bỏ dữ liệu mồi).
+  GetPlayerInfo: { params: [1], reason: "chỉ trả hồ sơ của chính nhân vật đang chơi; mock không có người chơi khác nên id khác trả lỗi" },
 };
 
 // EXEMPT handlers that may answer success while the snapshot sees no change, with the reason why a

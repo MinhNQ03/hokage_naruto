@@ -157,6 +157,16 @@ const firstChapter = (difficult) => CONF.chapter.find((ch) => Number(ch.difficul
 const heroId0 = () => S.STARTER.heroes[0].id;
 const bookId = () => (CONF.item.find((it) => Number(it.add_exp) > 0 && Number(it.id) === 10020) || CONF.item.find((it) => Number(it.add_exp) > 0)).id;
 const beastId0 = () => (CONF.beast.find((b) => Number(b.level) === 1) || CONF.beast[0]).id;
+// T4c: tài khoản mới KHÔNG có vĩ thú nào; mở khoá cần 20 hồn của chính ninja (beast.md, hồn = item
+// item_type 2 + merge_id = hero id; shop Bó Ren bán 20 hồn/lần cho mỗi ninja). Setup chung cho các case
+// vĩ thú: mua hồn rồi mở con đầu tiên của ninja đầu; đã mở rồi thì thôi.
+async function ensureBeast(c, heroId) {
+  const info = (await c.ask("BeastInfo", [])).data || {};
+  if (((info.Beasts || {})[heroId] || []).length) return true;
+  await c.ask("BuySoulShopItem", [heroId, 1]);
+  const r = await c.ask("UnlockBreast", [heroId]);
+  return !r.error;
+}
 // Nguyên liệu nuôi Vĩ thú phải lấy từ TÚI CỦA NHÂN VẬT (đọc qua BagInfo), không phải state của tiến
 // trình audit; ưu tiên trang bị có forge_coin, sau đó vật phẩm có add_weishou_exp.
 async function feedMaterial(c) {
@@ -258,21 +268,22 @@ const CASES = {
   },
 
   UnlockBreast: async (c) => {
-    await c.ask("UnlockBreast", [heroId0()]);
-    // Đoạn "mở khoá" ở trên là setup; lệnh đích là mở khoá cho NINJA THỨ HAI để đo đúng 1 lần.
-    const second = (CONF.hero.find((h) => Number(h.id) !== heroId0()) || {}).id;
-    const has2 = Object.keys((await c.ask("GetHeros", [])).data || {}).map(Number);
-    const target = has2.find((id) => Number(id) !== heroId0()) || Number(second);
+    if (!(await ensureBeast(c, heroId0()))) return { broken: "không mở được Vĩ thú đầu tiên (thiếu hồn)" };
+    // Đoạn trên là setup; lệnh đích là mở khoá cho NINJA THỨ HAI để đo đúng 1 lần.
+    const owned = Object.keys(((await c.ask("GetHeros", [])).data || {}).heros || {}).map(Number);
+    const target = owned.find((id) => id !== heroId0());
+    if (!target) return { broken: "tài khoản chỉ có 1 ninja" };
+    await c.ask("BuySoulShopItem", [target, 1]);
     return run(c, "UnlockBreast", [target]);
   },
   UpgradeBeastByEquip: async (c) => {
-    await c.ask("UnlockBreast", [heroId0()]);
+    if (!(await ensureBeast(c, heroId0()))) return { broken: "không mở được Vĩ thú đầu tiên (thiếu hồn)" };
     const mat = await feedMaterial(c);
     if (!mat) return { broken: "túi của nhân vật không có nguyên liệu nuôi Vĩ thú (forge_coin / add_weishou_exp)" };
     return run(c, "UpgradeBeastByEquip", [heroId0(), beastId0(), mat.equips, mat.items]);
   },
   UpgradeBeastByStone: async (c) => {
-    await c.ask("UnlockBreast", [heroId0()]);
+    if (!(await ensureBeast(c, heroId0()))) return { broken: "không mở được Vĩ thú đầu tiên (thiếu hồn)" };
     return run(c, "UpgradeBeastByStone", [heroId0(), beastId0()]);
   },
 };

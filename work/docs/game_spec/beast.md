@@ -26,12 +26,17 @@ Nguồn: bảng `beast` (90 dòng = 9 vĩ thú × 10 cấp), `global_var` (`BEAS
 - Cộng chỉ số/chiến lực cho ninja. Không task/achievement trong config.
 
 ## Kỳ vọng cho tài khoản mới
-- Rock Lee (10070) chưa mở vĩ thú nào (cần ≥20 hồn của chính ninja); kim cương 10.000 đủ nuôi 20 lần (10.000 / 500).
+- **Không ninja nào có vĩ thú** (T4c): Naruto (10020), Sasuke, Sakura đều chưa mở con nào — mở bằng 20 hồn
+  của chính ninja (bảng `item` có `item_type = 2`, `merge_id = hero id`); tài khoản mới 0 hồn nên nút mở
+  báo thiếu hồn, thẻ ninja ở màn đội hình không có nhãn "Nhất/Cửu", màn Vĩ thú hiện trạng thái chưa mở.
+- Kim cương 10.000 đủ nuôi 20 lần (10.000 / `BEAST_PER_STONE` 500) sau khi đã mở được 1 con.
 
 ## Hiện trạng mock
 | Lệnh | handler | đúng/sai/thiếu | ghi chú |
 |---|---|---|---|
-| `BeastInfo` | `handlers/zz_fix_lists.js:58`, `beast_store.js` | gần đúng | chỉ Naruto (10020) mở sẵn; không có luồng mở theo hồn → ninja khác không có vĩ thú |
+| `BeastInfo` | `handlers/zz_fix_lists.js:58`, `beast_store.js` | **đúng** (T4c) | tài khoản mới trả `Beasts = {}`: KHÔNG còn seed "Naruto mở sẵn 9 vĩ thú" (bug người dùng báo "đầu game Naruto cứ được Cửu Vĩ") |
+| `UnlockBreast` | `handlers/zz_fix_lists.js:66` | **đúng** (T4c) | mở ĐÚNG 1 con kế tiếp, đòi `BEAST_UNLOCK_NEED_SOUL[đã mở]` hồn của chính ninja (20,40,…,180); thiếu hồn → lỗi tiếng Việt; đủ 9 → "Đã mở toàn bộ". Hồn KHÔNG bị trừ (client đọc lại cùng số hồn và so với mốc kế tiếp) |
+| `Beast` (tên lệnh trùng push) | `handlers/zz_fix_lists.js:84` | **đúng** (T4c) | chỉ ĐỌC vĩ thú của ninja; trước đây gọi lệnh này là mở khoá sạch 9 con |
 | `UpgradeBeastByStone` | `handlers/zzz_beast.js:22-32` | đúng | 500 kim cương, +5000 exp, push `Beast` |
 | `UpgradeBeastByEquip` | `zzz_beast.js:34-` | đúng công thức | |
-| mở khoá bằng hồn | — | **thiếu** | không có handler tự mở (`UnlockBreast` không dùng) |
+

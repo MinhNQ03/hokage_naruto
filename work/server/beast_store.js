@@ -1,12 +1,14 @@
 // Beasts (tailed beasts) state shared by BeastInfo/UnlockBreast/Beast (handlers/zz_fix_lists.js) and
 // the feeding commands (handlers/zzz_beast.js). Record shape the client reads: Player.updateTails /
 // Hero.beasts keyed by beast_id, with lv + exp.
-// Since T5a the records are per character (S.misc), exposed through the `beastsByHero` getter so the
-// feeding commands and delta_audit keep their `store.beastsByHero[...]` syntax. Naruto (10020) starts
-// with his beasts unlocked, as before.
+// Per character (S.misc). A brand-new account has NO beast: a ninja unlocks them one by one through
+// UnlockBreast, which needs BEAST_UNLOCK_NEED_SOUL souls of that same ninja (20,40,…,180 —
+// docs/game_spec/beast.md). Before T4c the old mock gave Naruto (10020) all nine beasts on every new
+// account, so the embattle card showed "Cửu" and the beast screen said "đã mở toàn bộ".
 const S = require("./state");
 
-const BEAST_IDS = S.CONFIG.beast.filter((b) => b.level === 1).map((b) => b.id);
+// The nine beasts in unlock order (a config `beast` row of level 1 is one beast).
+const BEAST_IDS = S.CONFIG.beast.filter((b) => Number(b.level) === 1).map((b) => Number(b.id)).sort((a, b) => a - b);
 // Config.beast[id][level].upg_exp is the exp needed to leave that level (TailsUpgrade.js:290).
 const upgExp = {};
 const maxLv = {};
@@ -14,17 +16,25 @@ for (const r of S.CONFIG.beast) {
   upgExp[r.id + ":" + r.level] = Number(r.upg_exp) || 0;
   maxLv[r.id] = Math.max(maxLv[r.id] || 0, Number(r.level) || 1);
 }
+// Souls needed to unlock the next beast (global_var BEAST_UNLOCK_NEED_SOUL = "20,40,...,180").
+const SOUL_NEED = String(S.GV.BEAST_UNLOCK_NEED_SOUL || "").split(",").map(Number);
 
-const beasts = () => S.miscGet("beasts", () => ({
-  10020: BEAST_IDS.map((id) => ({ beast_id: id, hero_id: 10020, lv: 1, exp: 0 })),
-}));
+const beasts = () => S.miscGet("beasts", () => ({}));
 
+// Soul price of the NEXT beast of a hero that already has `owned` beasts (0 = list open).
+function soulNeeded(owned) {
+  return Number(SOUL_NEED[Number(owned) || 0]) || 0;
+}
+
+// Adds the next locked beast of the hero (lv 1, exp 0) and returns it, or null when all nine are
+// open. Price is NOT checked here: the UnlockBreast handler applies the soul rule from beast.md.
 function unlockBeasts(heroId) {
   const by = beasts();
-  if (!by[heroId]) {
-    by[heroId] = BEAST_IDS.map((id) => ({ beast_id: id, hero_id: heroId, lv: 1, exp: 0 }));
-  }
-  return by[heroId];
+  const list = by[heroId] || (by[heroId] = []);
+  if (list.length >= BEAST_IDS.length) return null;
+  const rec = { beast_id: BEAST_IDS[list.length], hero_id: Number(heroId), lv: 1, exp: 0 };
+  list.push(rec);
+  return rec;
 }
 
 // Adds exp and returns the record; exp past the last level is dropped, as the real client shows no
@@ -40,4 +50,4 @@ function addExp(beast, n) {
   return beast;
 }
 
-module.exports = { BEAST_IDS, unlockBeasts, addExp, maxLv, get beastsByHero() { return beasts(); } };
+module.exports = { BEAST_IDS, SOUL_NEED, soulNeeded, unlockBeasts, addExp, maxLv, get beastsByHero() { return beasts(); } };
