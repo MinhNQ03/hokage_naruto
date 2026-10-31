@@ -227,7 +227,7 @@ Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các
   (`SetDarkArenaLineup`) — mới kiểm ở tầng WS/audit (đấu trường bóng tối khoá ở cấp thấp).
 - **Lỗ hổng kiểm tra (agent kiểm toán tìm, CHƯA sửa — không phải seed nên không làm trong task này):**
   `handlers/zzz_profile.js:49-64` `ChangeIcon`/`ChangeFrame` không kiểm **quyền sở hữu**: `ChangeIcon [99999]`
-  (id rác) và `ChangeIcon [10060]` (ninja chưa có) vẫn đặt được avatar; `ChangeFrame [801]`/`[21]` (khung bán
+  (id không có trong `player_head`) vẫn đặt được avatar (agent kiểm thật); `ChangeFrame [801]`/`[21]` (khung bán
   ngoài game/SVIP) đặt được dù túi không có. Client tự kiểm (`MainScene.checkPlayerHead:1354-1398` theo
   `player_head.type1/2/3`), nên chỉ lộ khi client bị sửa — nhưng server nên là nguồn sự thật. Luật đề xuất:
   `ChangeIcon` chỉ nhận `player_head` có `type1` + sở hữu `hero_id`, hoặc `type2` + quality ≥ `QUALITY_JUEXING`,
