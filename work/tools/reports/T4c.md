@@ -157,7 +157,21 @@ trong `work/tools/reports/T4c/seed_groups/`. Script: `work/tools/seed_groups_pro
 
 Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các giá trị "trông như seed" đều rơi vào
 (a) config/NPC (khung avatar VIP, `buy_count`, dữ liệu thủ tháp/đối thủ), hoặc (b) 5 mục đã ghi trong
-`## Chưa làm / nghi ngờ` của báo cáo này (học viện 5 khoá, RAID 10 chìa, hạng đấu trường 6, quỹ bang 5000).
+`## Sửa thêm trong lúc chờ test nền: `GetNinjaPassData` (việc agent kiểm toán phát hiện)
+
+- **Nguyên nhân**: `handlers/g2.js:55` trả `{}`. Client `ExpeditionAgainView.js:74-84` chặn độ khó 2 khi
+  `data["1"] == 0` và độ khó 3 khi `data["2"] == 0`; `undefined == 0` là **false** ⇒ tài khoản MỚI chọn được
+  cả độ khó 3 "Tra tấn" dù chưa qua độ khó nào (đã ghi `tranh_ba.md:190`, chưa ai sửa).
+- **Sửa** (`handlers/zz_modes.js`, nơi đang giữ state của chế độ): `GetNinjaPassData` trả `{"1":0/1,"2":0/1}`
+  theo tiến trình thật — `AfterNinjaFight` ghi `cleared[difficulty] = 1` khi thắng **đợt cuối** (`MAX_WAVE` = 15),
+  và `cleared` được giữ khi `resetNinja` (đổi độ khó không xoá tiến trình đã qua). Tài khoản mới = `{0,0}`;
+  thắng 15 đợt độ khó 1 → `{1,0}`.
+- **Test giữ lại**: `work/tools/tests/t4c_ninja_pass.js` (WS, tài khoản mới → 8 kiểm tra: reply đủ 2 khoá số,
+  mới = `{0,0}`, thắng 15 đợt → `{"1":1,"2":0}`, sang độ khó 2 vẫn `{"1":1,"2":0}`) — **PASS**.
+  Bước `seed_groups_audit` nay **27/27 sạch, 0 KNOWN-BUG** (đã xoá `GetNinjaPassData` khỏi `KNOWN_BUGS` theo
+  đúng cơ chế "sửa xong thì in nhắc xoá"); `delta_audit` 115/115 + 132/132 + 38/38 PASS.
+
+## Chưa làm / nghi ngờ` của báo cáo này (học viện 5 khoá, RAID 10 chìa, hạng đấu trường 6, quỹ bang 5000).
 
 ### Loại lỗi
 

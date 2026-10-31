@@ -208,9 +208,7 @@ const RULES = {
 
 // Lỗi ĐÃ GHI nhận trong đặc tả nhưng CHƯA sửa: không tính là FAIL (regress xanh), nhưng nếu sau này
 // trả đúng thì in nhắc xoá khỏi danh sách này.
-const KNOWN_BUGS = {
-  GetNinjaPassData: "tranh_ba.md:190 — reply {} làm guard `data[\"1\"] == 0` của client luôn FALSE",
-};
+const KNOWN_BUGS = {};
 
 const CALLS = [
   ["BestMatchGroups", []], ["SearchGroup", []], ["GroupApplyLogList", []], ["GroupRank", []],
