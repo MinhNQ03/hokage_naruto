@@ -145,6 +145,45 @@ const claude = read(path.join(ROOT, "CLAUDE.md"));
 if (!/bugs\.md/.test(claude)) bad("CLAUDE.md không trỏ tới bugs.md");
 else ok("CLAUDE.md trỏ bugs.md");
 
+// ---- 6b. mọi TÊN FILE bằng chứng được trích (kể cả tên trần như t2_74_levelup.png) phải tồn tại ----
+const evIndex = new Set();
+for (const base of ["playtest", "reports", "reference"]) {
+  const dir = path.join(__dirname, base);
+  if (!fs.existsSync(dir)) continue;
+  const walk = (d) => {
+    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+      if (f.isDirectory()) walk(path.join(d, f.name));
+      else evIndex.add(f.name);
+    }
+  };
+  walk(dir);
+}
+const notFound = [];
+for (const r of rows) {
+  for (const m of r.evidence.match(/[A-Za-z0-9_][A-Za-z0-9_./\-]*\.(png|txt|json|log)/g) || []) {
+    const base = m.split("/").pop();
+    if (evIndex.has(base)) continue;
+    // file dữ liệu server (starter.json …) hoặc file công cụ: chấp nhận nếu đường dẫn đầy đủ tồn tại
+    const cands = [path.join(ROOT, m), path.join(__dirname, m), path.join(ROOT, "work/server/data", base)];
+    if (cands.some((c) => fs.existsSync(c))) continue;
+    notFound.push("#" + r.id + " " + m);
+  }
+}
+if (notFound.length) bad("bằng chứng được trích nhưng KHÔNG có file (sai tên/sai hoa-thường?): " + notFound.slice(0, 6).join(", "));
+else ok("mọi tên file bằng chứng trong bảng đều tìm thấy (" + evIndex.size + " file trong playtest/reports/reference)");
+
+// ---- 6c. không có bug nào được nhắc trong NHẬT KÝ mà thiếu trong bảng ----
+// playtest_log.md là nơi ghi bug mới; mọi `#N` ở đó phải có dòng trong bugs.md (nếu không, bug bị bỏ quên
+// khi gộp bảng). Chỉ quét nhật ký: các file khác dùng `#N` cả cho "điểm review"/kết quả test nên dễ nhầm.
+const journal = read(path.join(__dirname, "playtest_log.md"));
+const orphan = new Set();
+for (const m of journal.match(/#(\d{1,3})(?!\d)/g) || []) {
+  const n = Number(m.slice(1));
+  if (n >= 1 && n <= 999 && ids.indexOf(n) < 0) orphan.add(n);
+}
+if (orphan.size) bad("nhật ký nhắc bug không có trong bảng: " + [...orphan].sort((x, y) => x - y).map((n) => "#" + n).join(","));
+else ok("mọi số bug trong playtest_log.md đều có dòng trong bảng (không bỏ quên khi gộp)");
+
 // ---- 7. file bằng chứng được trích phải tồn tại ----
 const missingFiles = [];
 for (const r of rows) {

@@ -17,7 +17,9 @@ TJ #100–#111). `playtest_log.md` giữ làm **nhật ký** (cách tái hiện,
 - Bảng này được **canh tự động**: `node work/tools/bugs_audit.js` (bước `bugs_ledger` trong
   `work/tools/regress.sh`) FAIL khi: số hiệu/bảng đếm lệch, dòng `open` không có phép kiểm
   (`run(#N)`/`skip(#N, lý do)`) trong `t10_verify.js`, `fixed <hash>` không phải commit thật,
-  file bằng chứng được trích không tồn tại, hoặc `playtest_log.md`/`CLAUDE.md` thôi trỏ về đây.
+  **tên file bằng chứng được trích không có thật** (bắt cả sai hoa-thường), **số bug nhắc trong
+  `playtest_log.md` mà không có dòng ở bảng này** (bỏ quên khi gộp), hoặc
+  `playtest_log.md`/`CLAUDE.md` thôi trỏ về đây.
 
 ## Bảng đếm theo trạng thái × mức
 
@@ -80,13 +82,13 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 13 | Ninja → chi tiết | Chữ tiếng Anh "equip" trên nút mũi tên trái | minor | 9 | chấp nhận (là art của `tool_page.png`, giống iOS) | `t2_51_hero.png` |
 | 14 | Ninja → Kỹ năng (header) | "NaN:NaN" đè lên "Được 1 điểm kỹ năng" | minor | 9 | fixed 34f07b0f (phần cắt trong ngoặc → #20) | `t2_55_skills2.png` |
 | 15 | Ninja → Tăng cấp (nút) | "Tăng Cấp Nhanh" **tràn khỏi nút** | minor | 9 | trùng #20 | `t2_74_levelup.png` |
-| 16 | Đội hình ải (guide) | 3 ninja **được điền sẵn**; bấm đúng thẻ thì bỏ chọn, guide không tiến, nút xuất chiến không ăn | blocker→major | 3 | fixed 796dbc15 (player id theo tài khoản — localStorage đội hình dùng chung) | `t3q2_16_lineup_empty.png`; T3q2 mục #16 |
+| 16 | Đội hình ải (guide) | 3 ninja **được điền sẵn**; bấm đúng thẻ thì bỏ chọn, guide không tiến, nút xuất chiến không ăn | blocker→major | 3 | fixed 796dbc15 (player id theo tài khoản — localStorage đội hình dùng chung) | `playtest/T3q2_16_lineup_empty.png`; T3q2 mục #16 |
 | 17 | Điểm danh | Tài khoản mới hiện "đã điểm danh **31 lần**", mọi ô đã nhận, bấm nhận vẫn được ×300 | major | 10 | fixed 909f52c5 (theo SỐ LẦN) + a734e454 (dòng `count+1`, VIP ×2) | `ws_verify.txt [17]` days 0→1, KC 10.000→10.100 (dòng 1 = 100, VIP8 < mức nhân đôi); `t4b_signin.js` |
 | 18 | Ải (khung thông tin) | Đánh ải xong **lượt vẫn 50/50** (bộ đếm lượt/ngày không giảm) | major | 10 | open | `ws_verify.txt [18]` sau trận ải 50011: `ChapterCountInfo={"resetCount":0,"todayCount":0}` |
 | 19 | Bản đồ (badge sao) | Badge chỉ có icon sao **không có số**; thanh tiến độ tới mốc 24/48/72 sao không nhích | minor | 9 | cần click | `t2_79_map2.png`; WS: `ChapterInfo` trả đúng `star` (50011 star 3) |
 | 20 | Nhiều màn (nhãn chữ) | "Tăng Cấp Nhanh" tràn nút; "Điểm kỹ năng: 53 (Số điểm đã dạy…" bị cắt; tên quà/skill bẻ giữa từ | minor | 9 | open (T2 xác nhận còn; cần click để chụp lại) | `t2_74_levelup.png`, `t2_55_skills2.png`, `t2_63_buy10.png` |
 | 21 | Ninja (danh sách) | Tài khoản mới chỉ có Naruto/Rock Lee/Tenten; thiếu Sasuke 10030, Sakura 10040, Danzo; "Chưa triệu hồi" sai ninja | major | 10 | fixed 5f0fc613 | `ws_verify.txt [21]` ids=10020,10030,10040 Lv.1; `t4a_new_account.js` |
-| 22 | Túi (khởi đầu) | Thiếu 2 sách EXP, thiếu 12 ô nhẫn thuật ×30 | major | 10 | open — đã sửa phần lớn (5f0fc613: 2 sách + 12 nhẫn ×30); còn **ô tím ×31 chưa xác định id** | `ws_verify.txt [22]` items=10010×1,10020×1,30601×2 + 12 equip ×30; `starter.json.unverified` |
+| 22 | Túi (khởi đầu) | Thiếu 2 sách EXP, thiếu 12 ô nhẫn thuật ×30 | major | 10 | open — đã sửa phần lớn (5f0fc613: 2 sách + 12 nhẫn ×30); còn **ô tím ×31 chưa xác định id** | `ws_verify.txt [22]` items=10010×1,10020×1,30601×2 + 12 equip ×30; `work/server/data/starter.json` (khoá `unverified`); `starter_match.json` (T4a) |
 | 23 | Ải (hết đợt) | Trận đứng im ~60 s, chỉ sang đợt 2 khi bấm vào màn; mũi tên vàng không chữ | minor | 2 | chấp nhận (hành vi gốc: auto tắt thì phải bấm; phần "mũi tên không chữ" → #20) | T3q2 mục #23 (`FightScene.js:958-1002`) |
 | 24 | Làng → icon RAID BOSS | Ảnh vuông nền đen lọt trong khung tròn | minor | 9 | cần click | `t2_71.png` |
 | 25 | Đổi tên / đặt tên | `CreateRole` trả "thành công" mà **không đổi tên, không trừ 100 KC**; tên mặc định "Nhẫn Giả" | major | 10 | fixed 7cebe2bf | `ws_verify.txt [100]` tên đổi thật, lần 1 miễn phí, lần 2 −100 KC; `t4a_rename.js` |
