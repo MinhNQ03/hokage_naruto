@@ -1,2 +1,13 @@
 *.ipa
 work/tools/reports/dsh/
+
+# Output sinh lại mỗi lần chạy regress.sh / scan (không commit, giữ cây git sạch)
+work/server/server.log
+work/tools/missing_data.json
+work/tools/missing_helpers.json
+work/tools/missing_guards.json
+work/tools/scan_report.json
+work/tools/helper_paths.json
+work/tools/helper_paths2.json
+work/tools/guard_fields.json
+work/tools/reports/regress_latest.txt
