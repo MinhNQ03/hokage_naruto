@@ -14,6 +14,7 @@ const S = require("./state");
 const db = require("./db/config");
 const accounts = require("./db/accounts");
 const characters = require("./db/characters");
+const persist = require("./db/persist");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
@@ -145,7 +146,8 @@ const httpServer = http.createServer((req, res) => {
     const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
     if (addr === "127.0.0.1" || addr === "::1") {
       res.end("ok");
-      setTimeout(() => process.exit(0), 20);
+      // Every reply already sent is durable before the process goes away (regress restarts the mock).
+      persist.idle().then(() => setTimeout(() => process.exit(0), 20));
     } else {
       res.statusCode = 403;
       res.end("forbidden");
@@ -184,6 +186,8 @@ wss.on("connection", (ws) => {
     S.setState(connState);
     global.__player = connState.attr;
     global.__server_id = connState.server_id || 0;
+    // Snapshot for the ledger/persist layer taken before the handler runs (T5b).
+    const cap = persist.capture(connState);
     let result;
     try {
       result = fn ? fn(params) : {};
@@ -213,6 +217,10 @@ wss.on("connection", (ws) => {
       if (ws._ready) ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
     }
     ws._lastAttr = attrNow;
+    // Persist after the reply is on the wire: a failing write must not fail a command the player
+    // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
+    // with an error writes nothing (the handler is not supposed to have changed state either).
+    if (!out.error) persist.after(connState, name, params, cap);
 
     S.setState(prev);
     global.__player = prevPlayer;
@@ -244,7 +252,7 @@ async function handleLogin(ws, params) {
 }
 
 // Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
-db.pool.query("SELECT 1").then(() => {
+db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
 }).catch((e) => {
