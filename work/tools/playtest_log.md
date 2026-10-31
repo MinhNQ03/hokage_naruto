@@ -45,7 +45,7 @@ Fresh accounts now start like the real game (config `INIT_*`: Lv.1, VIP 8, 1,000
 | 2 | fixed (verify) | `Time` returned a bare number; client reads `data.time` → server clock NaN (calendar, skill timer). |
 | 3 | fixed | same `Time` root cause; skill points now real (`zz_hero.js SkillUpgradeInfo`) |
 | 4 | fixed | `UpgradeSkill` was a stub returning Lv.1; now +1 level, gold price from `skill_level`, cap by hero level |
-| 5 | fixed | mock never pushed `PlayerAttr`/`Item`/`Equip`/`Hero` like the real server; index.js now pushes changes |
+| 5 | fixed (re-verified 2026-10-31) | lần sửa đầu chưa đủ: push phẳng nhưng vẫn đẩy `PlayerAttr` **trước** reply `PlayerInfo` → client mở `TeamLevelUpView` với `last_lv=0` và exception; `BuyGoods2` (mua vàng/KC) chỉ trừ mà không trao. Nay: `index.js` chờ `PlayerInfo` mới đẩy, `zzz_shop.js` trao đúng config (vàng/thể lực/điểm kỹ năng/lượt + bộ đếm lượt mua), `delta_audit` + playtest HUD xác nhận (vàng 991.500 → 1.001.500 khi mua bằng KC) |
 | 6 | fixed | `BuyBox` ignored the box type; now per box config (Động lực = 200 diamonds, 10x = 1800) |
 | 7 | fixed | bag rewards (drops, boxes, events) now land in the bag; consumables appear once obtained |
 | 8 | fixed | each box uses its own `box_drop` pool; first free draws give Tenten / Naruto as in the real tutorial |
