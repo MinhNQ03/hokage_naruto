@@ -1,4 +1,4 @@
-[update.sh] ref: HEAD → 20edc9f9 docs(T9): báo cáo T9 + cập nhật trạng thái (CLAUDE.md, TASKS_NEXT, HANDOFF)
+[update.sh] ref: HEAD → 43d0f8b4 test(T9): làm mới bằng chứng sau lần chạy cuối (94 PASS)
 [update.sh] 107 file, tổng 8763539 byte (~8.4 MB), trần 50 MB
 
 == Danh sách file sẽ đẩy lên /opt/ninja (giải nén đè, KHÔNG gồm node_modules) ==

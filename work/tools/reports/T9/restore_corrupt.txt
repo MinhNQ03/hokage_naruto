@@ -1,7 +1,7 @@
 [restore.sh] bản sao lưu: /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/backup-probe/corrupt.dump (776K)
 [restore.sh] DB đang chạy: schema_migrations=9 accounts=236 characters=136 character_items=649 character_equips=1702 character_heroes=478 ledger=5564
-[restore.sh] không tạo được database (thiếu quyền superuser) → khôi phục vào schema tạm ninja_verify_20261031221653 trong ninja_test
-NOTICE:  schema "ninja_verify_20261031221653" does not exist, skipping
+[restore.sh] không tạo được database (thiếu quyền superuser) → khôi phục vào schema tạm ninja_verify_20261031221706 trong ninja_test
+NOTICE:  schema "ninja_verify_20261031221706" does not exist, skipping
 [restore.sh]   (chỉ khôi phục các bảng của schema public — đủ để chứng minh bản dump dùng được)
 pg_restore: error: could not find block ID 6796 in archive -- possibly corrupt archive
 [restore.sh] CẢNH BÁO: khôi phục vào schema tạm thất bại
