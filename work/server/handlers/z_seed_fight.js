@@ -88,7 +88,7 @@ function afterChapter(kind) {
     // First 3-star clear pays the stage gold three times (FightEndView "Vàng x 3").
     const prev = (progress()[p.difficult] || {})[p.chapterId] || 0;
     const first3 = win && star >= 3 && prev < 3;
-    if (first3) global.__player.gold += r.gold * 2;
+    if (first3) S.grantActive([{ type: 3, item_id: 0, amount: r.gold * 2 }]); // thưởng 3 sao lần đầu (vàng)
     if (win) recordWin(p.difficult, p.chapterId, star);
     return { exp: r.exp, gold: r.gold, items: win ? p.items : [], isFirst3Star: first3 ? 1 : 0 };
   };

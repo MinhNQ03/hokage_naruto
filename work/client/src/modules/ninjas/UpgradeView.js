@@ -180,29 +180,28 @@ var UpgradeView = BaseLayer.extend({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true, // true 只会触发一个
             onTouchBegan: function (touch, event) {
+                // Mỗi ô sách là một nút riêng: id sách lấy từ chính node vừa chạm (addExpBtn gắn
+                // img_exp.tag = data.id). Trước đây chỉ ô sách ĐẦU có listener và vùng bấm tính theo
+                // offset (index-1)*120 nên bấm ô sách thứ 2/3 không có gì xảy ra (#106).
                 var target = event.getCurrentTarget();
-                var locationInNode = target.convertToNodeSpace(touch.getLocation());
-
-                var index = 0;
-                for(var i in _this.expBookBtn) {
-                    index++;
-                    if(parseInt(_this.expBookNum[i].getString()) <= 0)
-                        continue ;
-                    var rect = cc.rect((index-1)*120, 0, 100, 100);
-                    if (cc.rectContainsPoint(rect, locationInNode)) {
-                        _this._select_id = parseInt(i);
-                        _this._longTouch = true;
-
-                        if(!_this.useExpBook(_this._select_id))
-                            return false;
-
-                        var delay = cc.DelayTime.create(1.0);
-                        var callfun = cc.CallFunc.create(_this.setLongTouch, _this);
-                        _this.runAction(cc.Sequence.create(delay, callfun));
-                        return true;
-                    }
+                var id = parseInt(target.tag);
+                if (!id || !_this.expBookNum[id])
+                    return false;
+                if (parseInt(_this.expBookNum[id].getString()) <= 0) {
+                    NumUnit.prompts(LANSTR.UpgradeView_noexpbook || "Đã hết sách EXP");
+                    return false;
                 }
-                return false;
+
+                _this._select_id = id;
+                _this._longTouch = true;
+
+                if(!_this.useExpBook(_this._select_id))
+                    return false;
+
+                var delay = cc.DelayTime.create(1.0);
+                var callfun = cc.CallFunc.create(_this.setLongTouch, _this);
+                _this.runAction(cc.Sequence.create(delay, callfun));
+                return true;
             },
             onTouchEnded: function (touch, event) {
                 _this.stopAllActions();
@@ -220,7 +219,11 @@ var UpgradeView = BaseLayer.extend({
             }
         });
 
-        cc.eventManager.addListener(useExpItem, this.expBookBtn[EXPITEM.EXP_1]);
+        // Gắn listener cho TỪNG ô sách EXP (mỗi ô một bản sao listener).
+        for(var bid in this.expBookBtn) {
+            if (this.expBookBtn[bid])
+                cc.eventManager.addListener(useExpItem.clone(), this.expBookBtn[bid]);
+        }
 
         // 使用经验书
         EventDispatcher.shared().addListener(SVRCMD.UseItem,function(cmd,data) {

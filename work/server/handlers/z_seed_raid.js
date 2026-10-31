@@ -77,7 +77,7 @@ module.exports = {
   RaidStart: () => {
     if (!state().room) return fail(E.invalid("bạn chưa vào phòng Raid nào"));
     if (state().room.members.some((m) => !m.heroId)) return fail(E.invalid("cả đội cần chọn ninja trước khi bắt đầu"));
-    return fail(E.unsupported("Raid Boss"));
+    return fail(E.unsupported("đánh Raid Boss"));
   },
   RaidReplay: () => fail(E.unsupported("xem lại trận Raid Boss")),
   RaidLeave: () => {

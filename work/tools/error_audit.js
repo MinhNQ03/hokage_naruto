@@ -56,9 +56,13 @@ const CODE_ALLOWED = {
 // Inline error objects outside the catalogue are only allowed for the Login handshake (before a
 // character exists) — each with a reason.
 const ALLOW_INLINE = {
-  "index.js": "Login/HTTP trước khi có nhân vật: mã trạng thái server 5/6/7 mà màn đăng nhập đọc",
+  "index.js": "Login/HTTP trước khi có nhân vật: mã trạng thái server 5/6/7 + /auth trả err_code cho màn đăng nhập",
   "admin_notify.js": "ngắt socket khi tài khoản bị khoá: mã 4 + msg, màn đăng nhập chỉ hiện msg",
 };
+// `err_code`/`err_msg` là dạng LỖI THỨ HAI (client đọc `pkg.error` sau khi index.js nâng lên, và màn
+// đăng nhập đọc thẳng `result.err_code` của HTTP /auth). Mã 1 ở đây không có dòng LANSTR nên chỉ được
+// phép ở /auth (ngoài đường WS, người chơi thấy câu `err_msg`), không được ở handler.
+const ALLOW_ERRCODE = { "index.js": "/auth: màn đăng nhập đọc thẳng err_code (SdkManager/Game), không qua pkg.error" };
 
 // ------------------------------------------------------------------ A1/A2/A3 static
 // Every server file (handlers + stores) that can answer a player.
@@ -88,6 +92,17 @@ for (const p of serverFiles) {
   if (!ALLOW_INLINE[rel(p)]) fail(rel(p) + " tự dựng " + hits + " object lỗi ngoài server/errors.js (mã + câu phải ở MỘT chỗ)");
 }
 console.log("error object ngoài catalogue: " + inlineCount + " (đều có lý do: " + Object.keys(ALLOW_INLINE).join(", ") + ")");
+let errcodeSites = 0;
+for (const p of serverFiles) {
+  if (p === path.join(SERVER, "errors.js")) continue;
+  const src = stripComments(fs.readFileSync(p, "utf8"));
+  const hits = (src.match(/\berr_code\s*:/g) || []).length;
+  if (!hits) continue;
+  errcodeSites += hits;
+  if (!ALLOW_ERRCODE[rel(p)]) fail(rel(p) + " trả err_code (" + hits + " chỗ) — mã 1 không có dòng LANSTR, dùng E.* của server/errors.js");
+}
+for (const f of Object.keys(ALLOW_ERRCODE)) if (!fs.existsSync(path.join(SERVER, f))) fail("ALLOW_ERRCODE có '" + f + "' nhưng file không còn");
+console.log("err_code ngoài catalogue: " + errcodeSites + " (chỉ /auth: " + Object.keys(ALLOW_ERRCODE).join(", ") + ")");
 for (const f of Object.keys(ALLOW_INLINE)) {
   if (!fs.existsSync(path.join(SERVER, f))) fail("ALLOW_INLINE có '" + f + "' nhưng file không còn");
 }

@@ -176,7 +176,15 @@ var EventDispatcher = cc.Class.extend({
             var delegateObj = clonelist[i];
             for (var j=0;j<delegateObj.callbackList.length;j++){
                 var cb = delegateObj.callbackList[j];
-                cb.apply(delegateObj.delegate,args);
+                // T3q1: reply thiếu field/null làm listener ném là CẢ game chết: exception thoát ra
+                // Netty.executeCommand, các gói sau trong hàng đợi không được xử lý và lớp Loading của
+                // màn đang mở còn treo. Bắt tại MỘT chỗ cho mọi listener (mọi màn), không sửa từng
+                // listener; ghi log để còn tìm được lỗi, không im lặng.
+                try {
+                    cb.apply(delegateObj.delegate,args);
+                } catch (e) {
+                    EventDispatcher.reportListenerError(key, e);
+                }
             }
         }
 
@@ -253,10 +261,15 @@ var EventDispatcher = cc.Class.extend({
         }
 
         for(var i=0;i<delegateObj.callbackList.length;i++){
-            if(target){
-                delegateObj.callbackList[i].apply(target,args);
-            }else{
-                delegateObj.callbackList[i].apply(delegate,args);
+            // Cùng một chỗ bắt lỗi như dispatchEvent: một callback ném không được làm chết khung hình.
+            try {
+                if(target){
+                    delegateObj.callbackList[i].apply(target,args);
+                }else{
+                    delegateObj.callbackList[i].apply(delegate,args);
+                }
+            } catch (e) {
+                EventDispatcher.reportListenerError(event, e);
             }
         }
 
@@ -279,6 +292,22 @@ var EventDispatcher = cc.Class.extend({
     }
 
 });
+
+// T3q1: MỘT chỗ xử lý lỗi của listener. Ghi log (không nuốt im lặng), gỡ lớp Loading đang treo của
+// màn vừa nhận reply, và báo người chơi bằng câu tiếng Việt — tối đa 1 lần / 3 s cho mỗi lệnh để một
+// reply sai dạng không biến thành chục toast chồng nhau.
+EventDispatcher._listenerErrorAt = {};
+EventDispatcher._listenerErrorCount = 0;
+EventDispatcher.reportListenerError = function (key, e) {
+    EventDispatcher._listenerErrorCount++;
+    cc.log("[listener] lỗi khi xử lý '" + key + "': " + ((e && (e.stack || e.message)) || e));
+    try { Loading.remove(); } catch (err) {}
+    var now = Date.now();
+    var last = EventDispatcher._listenerErrorAt[key] || 0;
+    if (now - last < 3000) return;
+    EventDispatcher._listenerErrorAt[key] = now;
+    try { NumUnit.prompts("Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"); } catch (err2) {}
+};
 
 EventDispatcher.shared = function () {
     if (_event_dispatcher_shared == null) {

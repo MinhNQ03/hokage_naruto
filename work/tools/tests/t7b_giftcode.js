@@ -5,9 +5,10 @@
 // Cách chạy: PGDATABASE=ninja_test node work/tools/tests/t7b_giftcode.js
 // Cô lập: schema riêng (mặc định j9b_gift), mock 8907, console 8897. Script tự DROP schema khi xong.
 const path = require("path");
+const PORTS = require(path.join(__dirname, "../ports"));
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_gift", mockPort: Number(process.env.T7B_MOCK_PORT) || 8907, adminPort: Number(process.env.T7B_ADMIN_PORT) || 8897 });
+const H = new Harness({ schema: PORTS.schema("gift", process.env.T7B_SCHEMA), mockPort: PORTS.mockPort(2, "T7B_MOCK_PORT"), adminPort: PORTS.adminPort(2, "T7B_ADMIN_PORT") });
 const pg = (text, params) => sql(text, params, H.schema);
 
 const parseRewards = (r) => (r.data && r.data.items) || [];

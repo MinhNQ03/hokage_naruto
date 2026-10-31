@@ -37,5 +37,12 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - master có thêm T7a (admin). Server người dùng: mock 8899 (pid trong `ss -ltnp`), admin http://127.0.0.1:8890 (tài khoản owner ở `~/.config/ninja-game/admin_owner.txt`, chmod 600, không in ra). Server người dùng KHÔNG có `/__shutdown` (chỉ MOCK_TEST=1) → restart: kill đúng PID có cwd `work/server`, rồi `nohup node index.js > mock_user.log 2>&1 &`; admin: `cd work/admin && nohup node server.js > ../server/admin_user.log 2>&1 &`.
 - Schema riêng cho job: `PGOPTIONS="-c search_path=jN,public"` (citext ở public).
 - Chạy job: LUÔN gọi `run.sh` của chính clone (`<clone>/work/tools/dsh/run.sh`) — run.sh lấy repo theo vị trí file, gọi bản của master là job chạy trong master.
-- J3 xong: Cửu Vĩ = nền dragonbones trận intro của game gốc (`LoginLogic.js:208` isInGuildMode, src iOS giống hệt); lặp lại là do mock cũ không lưu guide → đã hết sau T5b. Đề xuất (chờ người dùng quyết): giữ nguyên intro gốc, hoặc đổi nền trận tutorial sang `bg_1002`.
+- Cửu Vĩ (người dùng báo): GỐC THẬT là `beast_store.js` mở sẵn mọi Vĩ thú cho Naruto 10020 ở tài khoản mới (thẻ Naruto có nhãn "Cửu", #35) — J13 `t4c` đang sửa. (Kết luận cũ của J3 "nền intro" chỉ là phần phụ: nền dragonbones ở trận intro là của game gốc.)
 - Đang chạy: J5 `t4a` (sửa lỗi cơ bản), J6 `tj` (TJ giai đoạn 2: click thật phần còn lại, 5 tài khoản song song, cày lên mở tính năng).
+
+## Cập nhật ~20:15
+- master đã có: TSa, TSb, T5a+T5b, T7a, T4a, T7b, TJ (journey/multi/grind), T3q4, T5c. Server người dùng (thư mục chính detached master) 8899 + admin 8890 chạy bản mới nhất, DB `ninja` có 3 server S1/S2/S3.
+- Đang chạy: J9 `t3q17` (T3q1 văng game + T3q7 vật phẩm về túi; có nhận xét pending: công cụ trình duyệt phải đọc `EventDispatcher._listenerErrorCount`), J11 `t4b` (vision: #105 tutorial kẹt, #106/#107/#108/#17/#109/#110 + journey/multi vào regress + cổng test suy từ MOCK_PORT), J12 `t3q35` (T3q3 kẹt trạng thái + T3q5 báo lỗi sai, chỉ WS).
+- Lỗi môi trường đã biết: `t7b_server.js` trên master dựng mock ở 8908 cố định → FAIL khi J11 chạy; J11 đang sửa (suy cổng từ MOCK_PORT). Chạy riêng: `T7B_MOCK_PORT=8941 T7B_ADMIN_PORT=8942 PGDATABASE=ninja_test node work/tools/tests/t7b_server.js`.
+- RAM máy ~2 GB trống: tối đa 2 job dùng trình duyệt cùng lúc.
+- Còn lại sau các job trên: T3q8 nút chết, T3q9 chữ/phông/màu (cần trình duyệt), T6 docs/README, rồi T8 đóng gói `hokage-naruto-1.0.1-unsigned.ipa` + `.apk` (Waydroid). Chờ người dùng quyết: giữ nền Cửu Vĩ ở trận intro (game gốc) hay đổi sang `bg_1002`.

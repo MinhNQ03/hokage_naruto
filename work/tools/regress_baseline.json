@@ -103,7 +103,6 @@
   "SearchGroup:logs:empty",
   "Secret:secret:empty",
   "SelectTfSkill:selTfSkill:missing",
-  "ServerInfo:playerInfo:empty",
   "ShopInfo:playerShop.discount_info:empty",
   "SignInInfo:days:empty",
   "UnWearNinjaTool:ninja_tool:missing",

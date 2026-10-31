@@ -31,11 +31,12 @@ function view() {
   };
 }
 
+// Quà battle pass: kind nội bộ -> ActiveItem numbering của client, trao qua hàm chung S.grantActive
+// (T3q7) để không có đường trao thưởng thứ hai tự cộng tiền.
+const REWARD_KIND = { gold: 3, stone: 4, sp: 5, team_exp: 10 };
 function grant(reward) {
-  const p = global.__player;
-  if (!p || !reward) return;
-  if (reward.kind === "gold") p.gold += reward.amount;
-  else if (reward.kind === "sp") p.sp += reward.amount;
+  if (!reward || !REWARD_KIND[reward.kind]) return;
+  S.grantActive([{ type: REWARD_KIND[reward.kind], item_id: reward.itemId || 0, amount: reward.amount }]);
 }
 
 function claimOne(tier, track) {

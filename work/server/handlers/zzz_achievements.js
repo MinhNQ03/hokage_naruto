@@ -4,8 +4,8 @@
 // bước hướng dẫn 13–14 (bấm Thành tựu → nhận thưởng) không làm được.
 //
 // Không cần bảng riêng: ConfigData.achievement có 322 dòng, phần thưởng ở item1/2/3_type/count theo
-// TaskReward (1 vật phẩm, 2 trang bị, 4 vàng, 5 kim cương, 8 thể lực — cùng bảng TASK_AWARD của
-// zz_events.js). Đã nhận lưu theo nhân vật trong S.misc (tự lưu vào Postgres sau mỗi lệnh).
+// TaskReward. Bảng số hiệu + cách trao ở MỘT chỗ: state.grantTask (T3q7) — trước đây file này tự map
+// 5 type nên mốc thưởng exp đội (type 3) bị bỏ im lặng. Đã nhận lưu theo nhân vật trong S.misc.
 const S = require("../state");
 const { E } = require("../errors");
 
@@ -13,19 +13,16 @@ const CONF = S.CONFIG;
 const achById = {};
 for (const r of CONF.achievement) achById[Number(r.id)] = r;
 
-// TaskReward -> BOXDROPTYPE (S.grant): 1 item, 2 equip, 4 gold, 5 stone, 8 stamina(sp).
-const REWARD_TYPE = { 1: 1, 2: 2, 4: 4, 5: 5, 8: 10 };
-
 const claimed = () => S.miscGet("achievements", () => ({}));
 
 function grantRow(row) {
+  const rewards = [];
   for (const i of [1, 2, 3]) {
     const t = Number(row["item" + i + "_type"]) || 0;
     if (!t) continue;
-    const type = REWARD_TYPE[t];
-    if (!type) continue;
-    S.grant({ type, item_id: Number(row["item" + i + "_id"]) || 0, amount: Number(row["item" + i + "_count"]) || 1 });
+    rewards.push({ type: t, item_id: Number(row["item" + i + "_id"]) || 0, amount: Number(row["item" + i + "_count"]) || 1 });
   }
+  S.grantTask(rewards);
 }
 
 module.exports = {

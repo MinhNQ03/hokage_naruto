@@ -10,10 +10,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE"
 PORT="${MOCK_PORT:-8899}"
 export MOCK_PORT="$PORT"
-# The T7b end-to-end tests start their OWN mock + web admin (and shut them down with /__shutdown), so
-# they must not land on the port this run is using: default them next to it, overridable.
-export T7B_MOCK_PORT="${T7B_MOCK_PORT:-$((PORT + 5))}"
-export T7B_ADMIN_PORT="${T7B_ADMIN_PORT:-$((PORT + 6))}"
+# Bộ test tự dựng tiến trình (T7b, journey/multi, Chrome) lấy cổng + schema từ work/tools/ports.js
+# (MOCK_PORT + 100/200 + k), không cần biến riêng ở đây.
 SERVER="$HERE/../server"
 CLIENT_RES="$HERE/../client/res"
 REPORT="$HERE/reports/regress_latest.txt"
@@ -282,6 +280,103 @@ else
   mark FAIL "error_audit" "$(echo "$EA_OUT" | grep -c '^FAIL') vấn đề — xem log"
 fi
 
+# ---- 3e. fuzz_audit: bug class "văng game" (T3q1) ----
+# Mọi lệnh client gửi × tham số biên qua WS: không lệnh nào thiếu/nhân đôi reply, reply luôn có `data`
+# là object, lỗi là câu tiếng Việt, handler không ném (index.js gắn code -1), lệnh trả lỗi không đổi
+# state, server sống sau khi fuzz; kèm quét tĩnh câu lỗi tiếng Anh + kiểm client còn bọc lỗi listener.
+log "---- fuzz_audit ----"
+FA_OUT="$(node fuzz_audit.js 2>&1)"; FA_RC=$?
+log "$FA_OUT"
+if [ "$FA_RC" = "0" ]; then
+  mark PASS "fuzz_audit" "$(echo "$FA_OUT" | grep -oE '[0-9]+ lệnh, [0-9]+ ca' | head -1), 0 lỗi"
+else
+  mark FAIL "fuzz_audit" "$(echo "$FA_OUT" | grep -c '^FAIL') lỗi — xem log"
+fi
+
+# ---- 3d. reward_audit: bug class "vật phẩm không về túi / client không thấy ngay" (T3q7) ----
+# Mọi lệnh × tham số lấy từ config: túi tăng id nào phải có push đúng loại cho id đó, tiền/điểm/cấp
+# đổi phải có PlayerAttr, mọi loại thưởng trong config (TaskReward/ActiveItem/BOXDROPTYPE) phải trao
+# thật, và không handler nào tự ghi túi/tiền ngoài hàm trao thưởng chung.
+log "---- reward_audit ----"
+RA_OUT="$(node reward_audit.js 2>&1)"; RA_RC=$?
+log "$RA_OUT"
+if [ "$RA_RC" = "0" ]; then
+  mark PASS "reward_audit" "$(echo "$RA_OUT" | grep -oE '[0-9]+ lệnh, [0-9]+ ca, [0-9]+ loại thưởng' | head -1)"
+else
+  mark FAIL "reward_audit" "$(echo "$RA_OUT" | grep -c '^FAIL') lỗi — xem log"
+fi
+
+# ---- 3e. listener_guard (T3q17 review 1): công cụ trình duyệt không được MÙ khi client bọc lỗi ----
+# Sau T3q1, listener ném bị `EventDispatcher.reportListenerError` bắt (log + toast) nên sweep cũ
+# (bắt exception/console.error) sẽ PASS GIẢ. Bước này: (a) mọi công cụ trình duyệt phải đọc bộ đếm
+# `_listenerErrorCount`; (b) ĐỐI CHỨNG ÂM bằng Chrome thật — một trang có listener ném thì bộ đếm phải
+# tăng và bộ đọc phải trả FAIL, trang không lỗi thì không báo động giả.
+log "---- listener_guard ----"
+LG_OUT="$(node tests/t3q17_listener_guard.js 2>&1)"; LG_RC=$?
+log "$LG_OUT"
+if [ "$LG_RC" = "0" ]; then
+  mark PASS "listener_guard" "$(echo "$LG_OUT" | grep -c '^PASS') kiểm tra (đối chứng âm: reply thiếu field -> FAIL)"
+else
+  mark FAIL "listener_guard" "$(echo "$LG_OUT" | grep -c '^FAIL') lỗi — công cụ có thể PASS giả"
+fi
+
+# ---- 3c. Loại lỗi "chữ/phông/màu" (T4b #110): quét MỌI chuỗi người chơi thấy được -------------
+# scan_chinese.py: giá trị trong res/language/vn.json + literal chữ Hán không phải log trong client/src
+# + ảnh nhãn có chữ Hán đóng cứng trong atlas. Mục MỚI so với chinese_baseline.json = FAIL.
+log "---- scan_chinese ----"
+SC_OUT="$(python3 scan_chinese.py 2>&1)"; SC_RC=$?
+log "$SC_OUT"
+if [ "$SC_RC" = "0" ]; then
+  mark PASS "scan_chinese" "$(echo "$SC_OUT" | head -1)"
+else
+  mark FAIL "scan_chinese" "$(echo "$SC_OUT" | grep -c '^  MỚI') chuỗi chữ Hán MỚI trong UI — xem log"
+fi
+
+# ---- 3d. Loại lỗi "âm thanh/ảnh tải theo ID mà thiếu file" (T4b #109) -------------------------
+# Mọi tiếng động phải qua SoundManager (có dò file tồn tại trên web); gọi thẳng cc.audioEngine = FAIL.
+log "---- scan_audio_assets ----"
+AA_OUT="$(node scan_audio_assets.js 2>&1)"; AA_RC=$?
+log "$AA_OUT"
+if [ "$AA_RC" = "0" ]; then
+  mark PASS "scan_audio_assets" "$(echo "$AA_OUT" | grep -E '^INFO' | head -1)"
+else
+  mark FAIL "scan_audio_assets" "$(echo "$AA_OUT" | grep -c '^FAIL') vi phạm — xem log"
+fi
+
+# ---- 3d2. Loại lỗi "test/tool tự dựng tiến trình ở cổng/schema CỐ ĐỊNH" (review T4b điểm 1) ----
+# Nhiều job chạy song song; một test hard-code cổng 88xx/89xx/93xx hoặc tên schema (j7, j9b_*) là đụng
+# job khác hoặc cổng người dùng. Cổng phải suy ra từ MOCK_PORT qua work/tools/ports.js.
+log "---- port_audit ----"
+PA_OUT="$(node port_audit.js 2>&1)"; PA_RC=$?
+log "$PA_OUT"
+if [ "$PA_RC" = "0" ]; then
+  mark PASS "port_audit" "$(echo "$PA_OUT" | head -1)"
+else
+  mark FAIL "port_audit" "$(echo "$PA_OUT" | grep -c '^FAIL') cổng/schema cố định — dùng work/tools/ports.js"
+fi
+
+# ---- 3e. Hành trình người chơi mới: journey.js (1 tài khoản, đối chiếu oracle) + multi.js ------
+# (N người chơi song song + kiểm ledger Postgres CHỈ ĐỌC). Cùng MOCK_PORT và DB/schema của regress.
+log "---- journey ----"
+JN_OUT="$(node journey/journey.js 2>&1)"; JN_RC=$?
+log "$JN_OUT"
+JN_N="$(echo "$JN_OUT" | grep -oE '[0-9]+/[0-9]+ PASS' | head -1)"
+if [ "$JN_RC" = "0" ]; then
+  mark PASS "journey" "${JN_N:-?} PASS"
+else
+  mark FAIL "journey" "$(echo "$JN_OUT" | grep -c '^FAIL') FAIL — xem log"
+fi
+
+log "---- multi ----"
+MU_OUT="$(node journey/multi.js 2>&1)"; MU_RC=$?
+log "$MU_OUT"
+MU_N="$(echo "$MU_OUT" | grep -oE '[0-9]+/[0-9]+ PASS' | head -1)"
+if [ "$MU_RC" = "0" ]; then
+  mark PASS "multi" "${MU_N:-?} PASS (N=5 song song + ledger)"
+else
+  mark FAIL "multi" "$(echo "$MU_OUT" | grep -c '^FAIL') FAIL — xem log"
+fi
+
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
 log "---- assets ----"
 AS_OUT="$(python3 - "$CLIENT_RES" <<'PYEOF' 2>&1
@@ -310,6 +405,10 @@ AS_N="$(echo "$AS_OUT" | grep -oE "encrypted: [0-9]+" | grep -oE "[0-9]+" | tail
 if [ -n "$AS_N" ] && [ "$AS_N" = "0" ]; then mark PASS "assets" "0 encrypted files"; else mark FAIL "assets" "encrypted files: ${AS_N:-unknown}"; fi
 
 # ---- 5. WS tests in tests/ (they talk to the mock restarted at the top of this run) ----
+# Vài test (T7b) tự dựng mock + console của chúng: cổng suy ra từ MOCK_PORT để hai job song song không
+# giẫm cổng nhau (bài học "tool/test không trỏ cứng cổng" ở work/tools/dsh/LESSONS.md).
+export T7B_MOCK_PORT="${T7B_MOCK_PORT:-$((PORT + 20))}"
+export T7B_ADMIN_PORT="${T7B_ADMIN_PORT:-$((PORT + 21))}"
 log "---- tests/ ----"
 for t in "$HERE"/tests/*.js; do
   [ -e "$t" ] || continue

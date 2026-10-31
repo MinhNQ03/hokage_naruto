@@ -7,17 +7,20 @@
 //   4. restart mock thật (/__shutdown rồi khởi động lại) -> Đăng nhập lại vẫn gold + 1.000;
 //   5. admin khoá tài khoản -> socket đang mở bị ngắt với lỗi code 4.
 // Cách chạy: PGDATABASE=ninja_test node work/tools/tests/t7a_online.js
-// Cô lập: schema riêng `j7` (search_path=j7,public), cổng 8903 (game) và 8892 (admin) — không đụng
-// 8899/8901/8902 của job khác. Script tự DROP schema khi chạy xong.
+// Cô lập: schema riêng t<MOCK_PORT>_t7a, cổng mock = MOCK_PORT+105, console = MOCK_PORT+205
+// (work/tools/ports.js) — không đụng cổng của người dùng hay job khác. Script tự DROP schema khi xong.
 const path = require("path");
 const { spawn } = require("child_process");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const { Client: PgClient } = require(path.join(__dirname, "../../server/node_modules/pg"));
 const dbcfg = require(path.join(__dirname, "../../server/db/config"));
+const PORTS = require(path.join(__dirname, "../ports"));
 
-const SCHEMA = process.env.T7A_SCHEMA || "j7";
-const MOCK_PORT = Number(process.env.T7A_MOCK_PORT || 8903);
-const ADMIN_PORT = Number(process.env.T7A_ADMIN_PORT || 8892);
+// Cổng + schema suy ra từ MOCK_PORT của job (work/tools/ports.js), không hard-code: nhiều job chạy
+// song song, mỗi job một cổng/schema.
+const SCHEMA = PORTS.schema("t7a", process.env.T7A_SCHEMA);
+const MOCK_PORT = PORTS.mockPort(5, "T7A_MOCK_PORT");
+const ADMIN_PORT = PORTS.adminPort(5, "T7A_ADMIN_PORT");
 const MOCK = "http://127.0.0.1:" + MOCK_PORT;
 const ADMIN = "http://127.0.0.1:" + ADMIN_PORT;
 const SERVER = path.join(__dirname, "../../server");

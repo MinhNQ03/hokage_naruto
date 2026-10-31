@@ -257,8 +257,9 @@ var LogoLayer = cc.Layer.extend({
         this._numberTxt_logup.setMaxLength(30);
         this._logup_sprite.addChild(this._numberTxt_logup);
 
-        // 确认
-        NumUnit.initImage(name_bg_logup.x - 165, name_bg_logup.y - 130, LandingRes.sure_txt, this._logup_sprite);
+        // 确认 — nhãn vẽ bằng chữ, KHÔNG dùng ảnh `sure_txt` trong atlas (ảnh đó là chữ Trung
+        // "确认密码" đóng cứng, không sửa được atlas ở work/decoded): #110.
+        NumUnit.initLabel(name_bg_logup.x - 165, name_bg_logup.y - 130, this._logup_sprite, 30, "Xác nhận:", cc.color.WHITE);
         var sure_bg = NumUnit.initImage(name_bg_logup.x, name_bg_logup.y - 130, LandingRes.kuang_landing_text, this._logup_sprite);
         this._numberTxt_sure = cc.EditBox.create(cc.size(230, 50), cc.Scale9Sprite.create(res.Touming_png));
         this._numberTxt_sure.setPlaceholderFont(font.font_name, 24);

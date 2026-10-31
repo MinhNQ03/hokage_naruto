@@ -180,14 +180,21 @@ var FightEmbattleView = EmbattlePanel.extend({
             }
         }
 
+        // 新手引导: Chỉ kích hoạt cho ải 50011 và đang ở bước 5
+        // Màn đội hình của tutorial chỉ được có MỘT mask: bước 5 → 6 → 7 → 8 đi tiếp theo thẻ vừa chọn.
+        // Trước đây mask "thêm ninja vào đội" (toGuide, trả lời `Get` bất đồng bộ nên hiện SAU) tạo thêm
+        // mask thứ hai trên cùng màn; hai mask nuốt click của nhau và mask cũ bị bỏ rơi không ai xoá
+        // ⇒ tài khoản mới kẹt cứng ở đội hình ải 1-1 (#105).
+        var tutorialEmbattle = this._chapterId == 50011 && GameGuideStep == 5 && (!gamePlayer.level || gamePlayer.level <= 1);
+
         // 当队伍成员大于等于4个时 进入引导
-        if (gamePlayer.getHeros.length >= 4 && GameGuideStep < 12 && (!gamePlayer.level || gamePlayer.level <= 1))
+        if (!tutorialEmbattle && gamePlayer.getHeros.length >= 4 && GameGuideStep < 12 && (!gamePlayer.level || gamePlayer.level <= 1))
         {
             this.toGuide();
         }
 
         // 新手引导: Chỉ kích hoạt cho ải 50011 và đang ở bước 5
-        if (this._chapterId == 50011 && GameGuideStep == 5 && (!gamePlayer.level || gamePlayer.level <= 1))
+        if (tutorialEmbattle)
         {
             gameGuide.continueStep(5, this.btn_guide);
         }
