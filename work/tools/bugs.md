@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 34 | 9 | **48** |
-| `open` | 0 | 23 | 25 | **48**\* |
+| `fixed` | 5 | 34 | 12 | **51** |
+| `open` | 0 | 22 | 23 | **45**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 0 | 6 | **6** |
@@ -121,7 +121,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 58 | Cứ Điểm (thu hoạch) | Trả **50.000 vàng + 2 món box 30011 cố định** cho mọi loại/cấp mỏ | major | 10 | open (bằng chứng tĩnh: mỏ phải chờ 4 giờ mới thu hoạch được nên không chạy được trong lượt test) | `ws_verify.txt [58]` ReviceTreasure = "Mỏ chưa khai thác xong"; `zz_modes.js:287-289` |
 | 59 | Cứ Điểm → tìm cứ điểm | Không trừ vàng (`FIND_GOLD`), luôn trả **cùng một NPC** `player_id 900101` | minor | 10 | open | `ws_verify.txt [59]` 2 lần tìm: cùng player_id, vàng không đổi; `zz_modes.js:154-161` |
 | 60 | Cứ Điểm → cướp mỏ | 20.000 vàng + 1 món cố định, `tg_num`=0, **không trừ lượt**, không lấy gì của người bị cướp | major | 10 | open | `ws_verify.txt [60]` `{"gold":20000,"tg_num":0}`; `zz_modes.js:292-298` |
-| 61 | Cứ Điểm (bộ đếm) | Thiếu `DUG_COUNT`/`PLUNDER_COUNT` ⇒ luôn 0/8, lượt cướp luôn đầy, không reset ngày | major | 4 | open | `ws_verify.txt [61]` DailyGet cả 2 khoá = 0; `zz_events.js:100-108` |
+| 61 | Cứ Điểm (bộ đếm) | `DUG_COUNT`/`PLUNDER_COUNT` đếm thật (chiếm mỏ / lượt cướp) trong `DailyInfo` + `DailyGet`, reset 05:00 | minor | 4 | fixed 3692be2f | `reports/T11C/t11c_minors.txt` (19 PASS); `zz_modes.js`, `zz_events.js` dailyCount |
 | 62 | Cứ Điểm → mua lượt cướp | `goods2` 10001 (type 12) bị chặn "chưa hỗ trợ mua mục này" | minor | 12 | open | `ws_verify.txt [62]` error 42000; `zzz_shop.js:55` |
 | 63 | Săn Bắt (rơi đồ) | Mọi trận Săn Bắt rơi **0 món** (box tính `chapterId-40000` = 15041) | major | 7 | fixed bb56ed35 | `t4a_chapter_box.js`; 55041 → box 40041, 8–15 món |
 | 64 | Săn Bắt / Thí Luyện (lượt) | Lượt vô hạn, thời gian hồi không chạy (thiếu `CHAPTER_DIFFICULT_5503/5504`) | major | 4 | open | `ws_verify.txt [64]` DailyInfo thiếu 2 khoá; spec `san_bat_thi_luyen.md` A6 |
@@ -147,7 +147,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 84 | Bang hội → thiết lập/duyệt đơn/nhật ký | `GroupSetting` trả `{}` (báo thành công mà **không lưu**), nhật ký luôn rỗng | major | 12 | open | `ws_verify.txt [84]` GroupSetting={}; `g3.js:23` |
 | 85 | Bang hội → HUD tài nguyên | `GetGroupResource.resource` là **object** ⇒ HUD hiện "[object Object]"; không handler nào cộng `group_point` | major | 11 | open | `ws_verify.txt [85]` `resource={}`; `g2.js:50` |
 | 86 | Bang hội → Guild chiến | `GroupFightStatus.status = 0` (ngoài 1..5) ⇒ luôn "Đã bỏ mất thời gian tham chiến" | minor | 10 | open | `ws_verify.txt [86]`; `g3.js:34` |
-| 87 | Bang hội → đội hình thủ | Bịa 5 hero 10010 lv100; `SetGroupFightLineupEx` báo lỗi ⇒ không sửa được | minor | 12 | open | `ws_verify.txt [87]`; `z_seed_rest.js:19` |
+| 87 | Bang hội → đội hình thủ | `SetGroupFightLineup*` lưu thật đội hình của nhân vật; `GetGroupLinuUp`/`GetHeroLineup`/`CsGetHeroLineup` trả đúng dữ liệu đã lưu (không bịa ninja) | minor | 12 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `z_seed_guild.js` |
 | 88 | Boss liên server | `CrossBossInfo` trả `{}` ⇒ `CrossBossMainView.js:290` **TypeError** | minor | 1 | open (chưa lộ vì cửa vào liên server đã đóng) | `ws_verify.txt [88]` `{}`; `g1.js:63` |
 | 89 | Boss / RAID bang | Không đọc `cs_world_boss_rank_box`; RAID không bao giờ sang `replay` | minor | 12 | open (phần RAID replay: chấp nhận theo TASKS_NEXT mục 2) | `ws_verify.txt [89]` CrossBossRank=[], RaidStart="chưa vào phòng Raid"; `z_seed_raid.js:77-82` |
 | 90 | Cốt truyện / ải (điều kiện) | `BeforeFight` chỉ kiểm thể lực; `Sweep` không kiểm 3 sao/vé/VIP/lượt (bỏ qua cả `chapter.cd_time` — ải Săn Bắt 55041 có CD 600 s) | major | 10 | open | `ws_verify.txt [90]` Sweep ải 50012 (chưa 3 sao) vẫn trả thưởng; BeforeFight[55041] (lv_limit 14) ok; `z_seed_fight.js:68-121` |
@@ -172,7 +172,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 109 | Trận đánh (âm thanh) | Mỗi lần đơn vị chết: 5 request 404 + 2 EXCEPTION audio | minor | 6 | fixed e9bdf682 | `scan_audio_assets.js` (72/125 NPC thiếu file); bước regress `scan_audio_assets` |
 | 110 | Đăng ký tài khoản | Nhãn **tiếng Trung "确认密码"** ở ô thứ 3 | minor | 9 | fixed fc4fb071 | `reports/T4b/t4b_40_signup_after.png`; `scan_chinese` |
 | 111 | Điểm danh (tự nhận) | Mở màn là **tự nhận** thưởng, lịch ghi "đã điểm danh 31 lần" | major | 10 | trùng #17 (fixed 909f52c5) | `reports/TJ/tj4_06_signin.png`; `ws_verify.txt [17]` |
-| 112 | Thành tựu (nhận thưởng) | Bấm nhận thành tựu **chưa đạt điều kiện** hoặc chưa nhận dòng trước (`pre_id`) vẫn nhận được thưởng (client tự ẩn nút, nhưng server không kiểm) | minor | 10 | open | `reports/T10/ws_verify.txt [112]` ReceiveAchievement[10002] (cần qua ải 50012 + đã nhận 10001) = ok, KC 10.000→10.020; `zzz_achievements.js:29-37` chỉ kiểm "đã nhận chưa"; phát hiện khi rà cột config bị bỏ qua |
+| 112 | Thành tựu (nhận thưởng) | Server kiểm `pre_id` + `target_type` (1/3/4/5/6/7/8) trước khi trao thưởng; chưa đạt ⇒ lỗi 24002 | minor | 10 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `zzz_achievements.js` reached() |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
