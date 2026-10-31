@@ -1,0 +1,137 @@
+# Hoạt động (sự kiện) — TSb
+
+Nguồn: `ConfigData.json` bảng `server_activity`, `global_var.ACTIVITI_TITLE`, `goods`, `box_drop`; `decoded/res_vn/res/language/vn.json`;
+client `modules/active/*`, `baseModel/Activity.js`, `mainCtrl/Config.js`, `MainScene.js`. Bản iOS gốc (`ipa/.../src/modules/active`, `baseModel/Activity.js`) giống hệt bản client.
+
+## Kết luận quan trọng (đọc trước)
+1. **Danh sách sự kiện thật KHÔNG nằm trong config client.** Server game gốc trả `GetAllEvents` từ DB của nó; không có bảng nào trong
+   `ConfigData.json` (không có bảng `activity`/`event`) và không có file nào trong client/iOS app chứa dữ liệu đó. Vì vậy câu hỏi
+   "mọi sự kiện định nghĩa trong config" chỉ trả lời được cho phần config: **1 hoạt động cấu hình + 54 loại (kind) + 24 kiểu (types)**.
+2. Mock hiện tại tự bịa **5 sự kiện** (id 9001, 9002, 9011, 9021, 9101) với `kind` = 1..4. Các kind này **không có** trong `ACTIVITI_TITLE`
+   (kind hợp lệ là 54 giá trị khác), nên client xếp **tất cả** vào thẻ "Hoạt Động Khác" (99); 4 thẻ chính (Ưu Đãi Nạp / Phúc Lợi Ngày / Đổi Thưởng / Thử Thách)
+   **luôn trống và bị ẩn** — đây rất có thể là nguyên nhân người chơi thấy "Hoạt động thiếu sự kiện".
+3. Tiến độ mock gán sẵn (`login 7 ngày`, `VIP 15`, `tiêu 150.000 vàng`) cho MỌI tài khoản, kể cả tài khoản mới → nhận thưởng ngay không cần chơi.
+
+## Lối vào và điều kiện mở
+| Việc | Nút / màn | Điều kiện | Nguồn |
+|---|---|---|---|
+| Mở màn Hoạt động | nút "Hoạt động" trên làng (`btn_active`) → `MainScene.goActivity` → `ActiveView` | không có điều kiện cấp (không đọc `*_OPEN_LV`) | `MainScene.js:2297-2301` |
+| Chấm đỏ nút Hoạt động | `updateActivityGet` gửi `GetAllEvents` + `GetAllEventsProcess` khi vào làng | đỏ nếu có sự kiện chưa nhận mà `process >= conditions[0]` (đổi thưởng: đủ vật phẩm + VIP; vòng quay: luôn đỏ) | `MainScene.js:2067-2224` |
+| Quà nạp lần đầu (icon `btn_gift`) | nút quà cạnh nút Hoạt động → `GiftView` | hiện khi `had_recharge_gift == 0`; sau khi nhận chuyển sang quà VIP5/9/11 | `MainScene.js:1035-1082`, `GiftView.js:55-70` |
+| Điểm danh | nút `btn_sign_in` | không điều kiện cấp | xem `diem_danh.md` |
+| Quà thăng cấp (`btn_lvup`) | luôn bị ẩn (`始终屏蔽等级礼包`) và `lv_reward` rỗng (0 dòng) | — | `MainScene.js:2243-2262`; `ConfigData.lv_reward` = 0 dòng |
+
+## Lệnh client gửi + params + field client đọc
+| Lệnh | Params | Reply — field client đọc | Nguồn |
+|---|---|---|---|
+| `GetAllEvents` | `[]` | `events` = object `{nhóm: [hoạt động]}`; mỗi hoạt động: `id, types, kind, sort, is_global, from_time, to_time, title, content, conditions, items` | `ActiveView.js:131-175`, `Activity.js:28-96` |
+| `GetAllEventsProcess` | `[]` | `process_list[{event_id, player_id, process, has_received}]` (hoạt động toàn server `is_global=1` đọc dòng `player_id==0`) | `ActiveView.js:181-228` |
+| `Get` `[LAST_RECHARGE_TIME]`, `MidnightGet` `[DAILY_RECHARGE]` | key | `key`, `value` (hiển thị "Lần nạp gần nhất", "Hôm nay nạp") | `ActiveView.js:231-266` |
+| `ReceivedEventAward` | `[types, id]` | `process_list` (cập nhật lại) | `ActiveView.js:1235` |
+| `LuckyInfo` / `PlayerLuckyInfo [id]` / `Lucky` / `LuckyLogs` | — | `luckys{id}`, `items{id}[]`, đã dùng vàng/kim cương | `ActivityDataManager.js:35-75` |
+| `GetFaceBookUrl` | `[]` | `data` (link fanpage) | `ActivityDataManager.js:140-155` |
+| `HasSepcialChapterOpenInEvent` | `[difficult]` (4/5/8) | `hasOpenInEvent` (0/1) | `TrialsMain.js:44-63`, `TrainMain.js:38-57`, `BeastMain.js:27-41` |
+| `GetChapterPerDayCountMulti` | `[difficult]` | `multi` (lượt/ngày = `per_day_count × (multi+1)`) | `FightGoView.js:268-280`, `TrainChooseView.js:62-70` |
+| `GetTreasureDropMulti` | `[]` | `mulit` (sic) — bội số thu hoạch mỏ | `MineralView.js:79-90` |
+| `ReceiveFirstRecharge` / `ReceiveVipGiftBag [vip]` | — | `{}` | `GiftView.js:122-183` |
+
+## Quy tắc
+
+### 1. Thẻ (tab) và loại (kind) — `global_var.ACTIVITI_TITLE`
+`ACTIVITI_TITLE` chia theo `;` thành 4 nhóm; nhóm i (1..4) ↔ thẻ i (`ActiveView.js:50-70`). Kind không có trong chuỗi → thẻ 99.
+| Thẻ | Tên (vn.json) | Số kind | Kind (config) |
+|---|---|---|---|
+| 1 | `activity_tab_1` = "Ưu Đãi Nạp" | 5 | 2060, 2050, 2040, 2030, 2020 |
+| 2 | `activity_tab_2` = "Phúc Lợi Ngày" | 14 | 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110 |
+| 3 | `activity_tab_3` = "Đổi Thưởng" | 31 | 1080, 1070, 1060, 1050, 1040, 1030, 1020, 1010, 1000, 3035 … 3056 (22 giá trị liên tiếp) |
+| 4 | `activity_tab_4` = "Thử Thách" | 4 | 1840, 1830, 1820, 1810 |
+| 99 | `activity_tab_99` = "Hoạt Động Khác" | — | mọi kind không liệt kê + hoạt động cấu hình (`server_activity`) |
+Tổng **54 kind**. Thẻ 1–4 chỉ hiện khi có ít nhất 1 hoạt động thuộc kind của thẻ; thẻ 99 luôn hiện (`ActiveView.js:~290-300`, `_getGroupsByLabel` :530-556).
+Mỗi kind = một nút con (các hoạt động cùng kind gộp thành một nút, sắp theo `id`). Thứ tự nút theo `sort` giảm dần (`ActiveView.js:~160-170`).
+
+### 2. Hoạt động cấu hình (`server_activity`) — 1 dòng
+| id | activity_id | name | from_day / to_day | from_hour / to_hour | desc | award_desc | box_id | Nguồn |
+|---|---|---|---|---|---|---|---|---|
+| 1 | **1001** | "Nạp Lần Đầu;Quà Tân Thủ" | 0 / 0 | 0 / 0 | "Hashirama (Hồn) *10、Vàng *1.000.000、Thể Lực *100、Kim Cương *1.000" | "Phần thưởng Nạp Lần Đầu có thể nhận trong Gói Quà Nạp Lần Đầu" | 0 | `ConfigData.server_activity[0]` |
+- `to_day == 0` và `from_day == 0` → hiện "Mở vĩnh viễn" (`open_forever`), không bao giờ hết hạn (`ActiveView.js:~330`, `:772-800`).
+- Client chỉ nạp dòng có `name.length >= 2` (`Config.js:941-966`). Có ảnh nút `icon_btn_1001..1007`, `icon_btn_1101..1103` trong `activity.plist`
+  nhưng config chỉ có 1 dòng → các sự kiện cấu hình 1002–1007, 1101–1103 (nếu từng tồn tại ở bản gốc) **không có trong build này**, không phải lỗi mock.
+- Phần thưởng thật của "Nạp Lần Đầu" = `box_drop` box **50041** (`global_var.FIRST_RECHARGE_ID=50041`): linh hồn 20540 ×50 (type 6), vàng ×5.000.000 (type 4), thể lực ×500 (type 10), kim cương ×5.000 (type 5).
+  **Lệch**: `desc` hiển thị "Hashirama (Hồn) ×10, Vàng ×1.000.000, Thể Lực ×100, KC ×1.000" ≠ box thật (50 / 5.000.000 / 500 / 5.000). Nhận bằng `ReceiveFirstRecharge`, cần đã nạp (`had_recharge_gift`).
+
+### 3. Kiểu sự kiện server (`types`) client hiểu — `ActiveView.js:1245-1269`
+| types | Ý nghĩa | `conditions` | `process` do server tăng khi |
+|---|---|---|---|
+| 1 | Nạp tích lũy đạt mức | `"mức,…"` | nạp tiền |
+| 2 | Nạp liên tục 3 ngày ≥ 6 | — | nạp |
+| 3 | Nạp 3 lần liên tiếp ≥ 6 | — | nạp |
+| 4 | Nạp tích lũy n ngày ≥ m | — | nạp |
+| 5 | Tiêu kim cương tích lũy | `"m,…"` | tiêu kim cương |
+| 6 | Tiêu vàng tích lũy | `"m,…"` | tiêu vàng |
+| 7 | Đăng nhập tích lũy | `"ngày,cấpĐội"` (cấp đội tối thiểu, client chặn nếu thấp hơn) | đăng nhập mỗi ngày |
+| 8 | Chiêu mộ ×10 bằng KC tích lũy | — | mở rương KC ×10 |
+| 9 | Mở Tráp Hồn | — | mở rương hồn |
+| 10 / 11 | Tiêu hao / nhận vật phẩm | — | dùng / nhận vật phẩm |
+| 12 | Khiêu chiến Đấu Trường | — | mỗi `ArenaFight` |
+| 13 | Quà VIP | `"1,vipTốiThiểu"` (client chặn nếu `vip_lv` thấp) | — |
+| 14 | Nạp n lần ≥ m | — | nạp |
+| 15 | Đổi thưởng | `"lượtĐổi;vipTốiThiểu;loại,id,sl-…"` | số lần đã đổi |
+| 16 / 17 | Mua thể lực / vàng | — | `BuyGoods2` 1001 / 2001 |
+| 18 | Đấu Trường Bóng Tối | — | trận bóng tối |
+| 19 | Quay vòng quay | — | `Lucky` |
+| 20 | Cướp mỏ | — | `AfterPlunderTreasure` |
+| 21 | Học Viện | — | hoàn thành khoá học |
+| 100 | Chỉ hiển thị | — | — |
+| 101 / 102 | Vòng quay / cây lắc | — | — |
+`items` = chuỗi `"loại,id,sl-loại,id,sl"` theo `ActiveItem` (1 vật phẩm, 2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 6.. xu các loại) — `Activity.js:70-95`, `ActiveItem.js`.
+Thời gian: server sự kiện dùng `from_time`/`to_time` (giây); `ActiveView` **không lọc** theo thời gian (hiển thị mọi thứ server trả); riêng vòng quay (types 101) lọc `now ∈ [from_time, to_time]` (`ActivityDataManager.js:30-45`).
+
+### 4. Cờ "đang trong sự kiện" (nhân thưởng, mở cả tuần) — server quyết định, mặc định tắt
+| Cờ | Lệnh | Tác dụng khi bật | Nguồn |
+|---|---|---|---|
+| Thí Luyện / Săn Bắt / Chinh Phục mở cả ngày | `HasSepcialChapterOpenInEvent [4/5/8]` → `hasOpenInEvent=1` | bỏ qua lịch `open_weekday` | `TrialsMain.js:50-60`, `BeastMain.js`, `TrainMain.js` |
+| Lượt ải/ngày nhân bội | `GetChapterPerDayCountMulti [difficult]` → `multi` | lượt = `per_day_count × (multi+1)` | `FightGoView.js:692`, `TrainChooseView.js:97-99` |
+| Thu hoạch mỏ nhân bội | `GetTreasureDropMulti` → `mulit` | nhân thưởng mỏ | `MineralView.js:79-90` |
+Mặc định (không sự kiện): 0 / 0 / 0.
+
+### 5. Ngoài màn Hoạt động nhưng cùng bản chất "sự kiện/ưu đãi" trong config
+| Mục | Số lượng | Nguồn |
+|---|---|---|
+| Gói nạp trực tiếp "Siêu giảm giá" $4.95 … $749.95 | 7 gói (`goods` 1001–1007), `buy_count` 2/1/1/1/1/1/1 | `ConfigData.goods` |
+| Gói kim cương | 7 (`goods` 3001–3007) | `goods` |
+| Thẻ (tháng 5990, trọn đời 29990, tháng vàng 14990, tuần vàng 9990, tuần bạch kim 29990) | 5 (`goods` 3101–3105) | `goods`; quà ngày xem `nhiem_vu_ngay.md` |
+| Hộp quà VIP 5/9/11/13 | `global_var.VIP_5_BOX/VIP_9_BOX/VIP_11_BOX/VIP_13_BOX` | `global_var` |
+| Điểm danh tháng | 367 dòng | `diem_danh.md` |
+
+## Hiệu ứng phụ
+- Nhận thưởng sự kiện → `ReceivedEventAward` cộng vật phẩm; thư "Thưởng hoạt động" (`Mail.TYPE_ACTIVITY=10`, `MailReward.js:36-40`) dùng cho thưởng gửi qua thư.
+- Tiến độ sự kiện tăng từ hành động khác (nạp, tiêu vàng/KC, đăng nhập, mở rương, đấu trường, vòng quay, mỏ, học viện, mua thể lực/vàng) — mock **không** có hook tăng tiến độ nào.
+- Chấm đỏ nút Hoạt động (xem Lối vào).
+
+## Kỳ vọng cho tài khoản mới
+| Hạng mục | Kỳ vọng | Căn cứ |
+|---|---|---|
+| Số hoạt động **trong config** | **1** (activity_id 1001) | `server_activity` = 1 dòng |
+| Số kind hợp lệ trong config | **54** (5 + 14 + 31 + 4) | `ACTIVITI_TITLE` |
+| Hoạt động bắt buộc hiện (từ config) | **1**: "Nạp Lần Đầu" trong thẻ "Hoạt Động Khác", thời gian "Mở vĩnh viễn" | `Config.js:941-966`, `ActiveView.js:530-556` |
+| Hoạt động server bắt buộc hiện | **không xác định được từ config** — phụ thuộc DB server gốc. Một mock đúng phải gán `kind` ∈ 54 kind trên để thẻ 1–4 xuất hiện | suy ra từ `_getActivityLabel` |
+| Tiến độ ban đầu | mọi `process` = 0 (đăng nhập tích lũy = 1 ngày sau lần đăng nhập đầu); `has_received` = 0 | quy ước client: `process >= conditions[0]` mới nhận được |
+| Icon quà nạp lần đầu | hiện (`had_recharge_gift == 0`) | `MainScene.js:1068-1073` |
+| Icon quà thăng cấp | ẩn | `MainScene.js:2243-2262` |
+| Vòng quay | chỉ có khi server trả sự kiện types=101 trong thời gian | `ActivityDataManager.js:30-45` |
+| Cờ nhân thưởng | `hasOpenInEvent=0`, `multi=0`, `mulit=0` | mặc định |
+
+## Hiện trạng mock
+| Hạng mục | Handler | Đánh giá |
+|---|---|---|
+| `GetAllEvents` | `zz_events.js:143` (thắng `z_seed_shop.js:46`, `rpc_handlers.js:24`) → `activities` (`zz_events.js:42-57`) | **SAI**: 5 sự kiện bịa, `kind` 1..4 ∉ `ACTIVITI_TITLE` ⇒ tất cả vào thẻ 99; thẻ 1–4 trống. Thiếu hoàn toàn 54 kind |
+| Hoạt động cấu hình 1001 | client tự nạp từ config | ĐÚNG (hiện ở thẻ 99 cùng 4 nút mock) |
+| `GetAllEventsProcess` | `zz_events.js:144` + `progress` (`:58`) | **SAI**: gán sẵn `{9001:7, 9002:7, 9011:15, 9021:150000}` cho mọi tài khoản ⇒ tài khoản mới nhận ngay thưởng đăng nhập 7 ngày, VIP, tiêu vàng. Lẽ ra = 0 và tăng theo hành động. Mọi `player_id` cố định = 1 |
+| `ReceivedEventAward` | `zz_events.js:146-156` | ĐÚNG phần kiểm điều kiện/trùng/cộng thưởng; **THIẾU** kiểm cấp đội (types 7) / VIP (types 13) phía server (client chặn, server cho qua) |
+| Hook tăng tiến độ | không có | **THIẾU** |
+| Vòng quay | `zz_events.js:158-190` | Chạy được (giá 50.000 vàng / 100 KC mỗi lượt do mock tự đặt; không có trong config) — không đối chiếu được |
+| `HasSepcialChapterOpenInEvent` | `g3.js:25` → 0 | ĐÚNG mặc định |
+| `GetChapterPerDayCountMulti` | `g2.js:44` → `multi:0` | ĐÚNG mặc định |
+| `GetTreasureDropMulti` | `zz_modes.js:266` → `mulit:0` (thắng `g3.js:11` `mulit:1`) | ĐÚNG mặc định (`g3` cũ sai `1`, đã bị ghi đè) |
+| `ReceiveFirstRecharge` | `zzz_unmodeled.js:28` → lỗi "chưa có" | **SAI/THIẾU**: không nhận được box 50041 (cần mô phỏng nạp); xem `TSb_bugs.md` |
+Số liệu: config 1 hoạt động; mock trả 5 sự kiện server (4 nút kind) + 1 cấu hình = 5 nút, 0 nút ở thẻ 1–4; số kind config 54, số kind mock dùng đúng = 0.
