@@ -1,0 +1,30 @@
+# Overlay for `dsh --profile headless` when DeepSeek works on this repo (driven by work/tools/dsh/run.sh).
+# Writes stay inside the repo (+ /tmp): sandbox workspace-write. No human answers prompts in headless,
+# so approval is `never`: every escalation request is rejected instead of hanging.
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+- id: approval
+  config:
+    policy: never
+- id: permission
+  config:
+    presets:
+      read-only: { sandbox: read-only, approval: ask }
+      workspace-write: { sandbox: workspace-write, approval: ask }
+      danger-full-access: { sandbox: danger-full-access, approval: never }
+      repo-auto: { sandbox: workspace-write, approval: never }
+    defaultPreset: repo-auto
+- insert:
+    - id: hooks-claude-code
+      name: '@deepseek-ai/dsh-hooks-claude-code'
+      config:
+        configPath: !!js process.env.DSH_REPO + '/.claude/hooks/dsh_hooks.json'
+        projectDir: !!js process.env.DSH_REPO
+    - id: mcp-codebase-memory
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: codebase-memory
+        transport: stdio
+        command: !!js process.env.HOME + '/.local/bin/codebase-memory-mcp'
+        args: []

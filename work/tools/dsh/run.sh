@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Run one DeepSeek headless job on this repo: work/tools/dsh/run.sh <label> "<task text>"
+# Output: work/tools/reports/dsh/<label>.out (final answer) and .err (reasoning/tool stream).
+set -u
+label=$1; shift
+repo=$(cd "$(dirname "$0")/../../.." && pwd)
+out="$repo/work/tools/reports/dsh"; mkdir -p "$out"
+cd "$repo" || exit 1
+# DEEPSEEK_API_KEY lives outside the repo (chmod 600), written by the user: export DEEPSEEK_API_KEY=...
+[ -f "$HOME/.dsh/deepseek.env" ] && . "$HOME/.dsh/deepseek.env"
+[ -z "${DEEPSEEK_API_KEY:-}" ] && { echo "missing DEEPSEEK_API_KEY (~/.dsh/deepseek.env)" > "$out/$label.err"; exit 3; }
+export DEEPSEEK_API_KEY
+DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
+  node /opt/DeepSeek-Harness/resources/harness/lib/bin.js --profile headless \
+  --patch "$repo/work/tools/dsh/headless.patch.yml" "$*" \
+  > "$out/$label.out" 2> "$out/$label.err"
+code=$?
+echo "exit=$code branch=$(git branch --show-current) head=$(git log --oneline -1)" >> "$out/$label.out"
+exit $code
