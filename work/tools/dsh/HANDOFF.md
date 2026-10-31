@@ -27,3 +27,8 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Đang chạy: J1 (`t5`: hoàn tất merge master + T5b, MOCK_PORT 8901), J2 (`tsb`: TSb phần còn lại), J3 (`tj`, vision: hành trình người chơi mới trên 8899 chỉ ghi bug + journey.js, tìm gốc lỗi "Naruto hiện Cửu Vĩ đầu game"). Prompt: `<clone>/.dsh_prompt_J*.txt`.
 - Guard chặn `git merge` kể cả merge master vào nhánh task → Claude tự `git merge main/master` trong clone khi review (Claude không được sửa hook).
 - Sau J1: merge T5 vào master → server người dùng chạy với DB thật → giao T4a sửa cơ bản (#25 đổi tên, #27/#28 exp, #22/#29 đồ khởi đầu, Hoạt động thiếu sự kiện, Cửu Vĩ) theo bug J3 ghi.
+
+## Cập nhật ~18:45
+- master có TSa, TSb, T5a+T5b (regress 30/30). Server người dùng (thư mục chính, detached master bb709d3) chạy với DB thật `ninja`, log `work/server/mock_user.log`. Restart: `/__shutdown` rồi `cd work/server && nohup node index.js > mock_user.log 2>&1 &`.
+- Đang chạy: J3 `tj` (vision, hành trình người mới trên 8899), J4 `t7` (admin + hoà nhập phía game, cổng 8903, schema j7), J5 `t4a` (sửa lỗi cơ bản #25/#27/#28/#22/#29/#42-45/#63-66/#69/#80, cổng 8902, schema j5).
+- Cách cô lập DB cho job song song: không tạo được DB mới (role ninja không có CREATEDB) → mỗi job một schema trong `ninja_test`: `PGDATABASE=ninja_test PGOPTIONS="-c search_path=jN"`.
