@@ -1,0 +1,33 @@
+DB: ninja_test · migration: 001_init.sql, 002_character_name_not_unique.sql, 003_admin.sql, 004_admin_pending.sql
+
+== A. schema sạch j7_migrate_fresh ==
+applied 001_init.sql
+applied 002_character_name_not_unique.sql
+applied 003_admin.sql
+applied 004_admin_pending.sql
+migrations up to date (4 file(s), 4 applied) on ninja_test
+PASS  A: chạy đủ 4 migration trên schema sạch — migrations up to date (4 file(s), 4 applied) on ninja_test
+PASS  A: có đủ bảng admin + ledger + characters — accounts admin_audit_log admin_pending_changes admin_sessions admin_users announcements character_equips character_heroes character_items characters error_log gift_code_uses gift_codes ledger mail recharge_orders recharge_packages schema_migrations servers
+PASS  A: schema_migrations ghi đủ 4 file — 001_init.sql, 002_character_name_not_unique.sql, 003_admin.sql, 004_admin_pending.sql
+PASS  A: characters có cột online_at
+PASS  A: dùng bảng ledger của T5b (có source + admin_id), không tạo bảng thứ hai — ledger
+
+== B. schema đã có 001+002 của master: j7_migrate_master ==
+đã áp 001_init.sql như master
+đã áp 002_character_name_not_unique.sql như master
+applied 003_admin.sql
+applied 004_admin_pending.sql
+migrations up to date (4 file(s), 2 applied) on ninja_test
+PASS  B: chỉ áp 2 migration admin (003+004) — applied 003_admin.sql | applied 004_admin_pending.sql | migrations up to date (4 file(s), 2 applied) on ninja_test
+PASS  B: bảng admin có mặt sau khi áp — accounts admin_audit_log admin_pending_changes admin_sessions admin_users announcements character_equips character_heroes character_items characters error_log gift_code_uses gift_codes ledger mail recharge_orders recharge_packages schema_migrations servers
+PASS  B: schema_migrations có 001,002,003,004 — 001_init.sql, 002_character_name_not_unique.sql, 003_admin.sql, 004_admin_pending.sql
+
+== C. DB hiện tại (public) — chạy lại phải không áp gì mới ==
+applied 003_admin.sql
+applied 004_admin_pending.sql
+migrations up to date (4 file(s), 2 applied) on ninja_test
+PASS  C: chạy lại không lỗi — migrations up to date (4 file(s), 2 applied) on ninja_test
+
+đã DROP schema kiểm tra j7_migrate_fresh, j7_migrate_master
+
+TỔNG: 9 PASS / 0 FAIL
