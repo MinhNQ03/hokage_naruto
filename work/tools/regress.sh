@@ -46,12 +46,18 @@ baseline_check() { # $1 = step name (check_paths|check_helpers|check_guards)
 log "regress.sh — $(date '+%F %T')"
 log "================================================================"
 
-# ---- 0. restart mock (kill only node whose cwd is work/server, never pkill) ----
+# ---- 0. restart mock (graceful /__shutdown first; /proc-cwd kill only as fallback, never pkill) ----
 log "== restart mock =="
-for p in $(pgrep -x node); do
-  if [ "$(readlink /proc/$p/cwd 2>/dev/null)" = "$SERVER" ]; then kill "$p"; fi
-done
-sleep 1
+if [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8899/__shutdown")" = "200" ]; then
+  log "mock stopped via /__shutdown"
+  sleep 1
+else
+  # Fallback for a mock built before /__shutdown (or hung): kill only node whose cwd is work/server.
+  for p in $(pgrep -x node); do
+    if [ "$(readlink /proc/$p/cwd 2>/dev/null)" = "$SERVER" ]; then kill "$p"; fi
+  done
+  sleep 1
+fi
 (cd "$SERVER" && setsid nohup node index.js > server.log 2>&1 < /dev/null &)
 # wait for the mock to serve HTTP
 ready=0
@@ -86,6 +92,16 @@ if [ "$MODE" = "update" ]; then mark PASS "check_helpers" "baseline captured"; e
 log "---- check_guards ----"
 CG_OUT="$(node check_guards.js 2>&1)"; log "$CG_OUT"
 if [ "$MODE" = "update" ]; then mark PASS "check_guards" "baseline captured"; else baseline_check "check_guards"; fi
+
+log "---- delta_audit ----"
+DA_OUT="$(node delta_audit.js 2>&1)"; DA_RC=$?
+log "$DA_OUT"
+DA_N="$(echo "$DA_OUT" | grep -oE '[0-9]+ PASS' | grep -oE '[0-9]+' | head -1)"
+if [ "$DA_RC" = "0" ]; then
+  mark PASS "delta_audit" "${DA_N:-?} case: mọi lệnh mua/bán/dùng/nâng cấp/nhận thưởng đổi số đúng config"
+else
+  mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
+fi
 
 log "---- err_test ----"
 ET_OUT="$(node err_test.js 2>&1)"; log "$ET_OUT"
@@ -154,6 +170,16 @@ PYEOF
 log "$AS_OUT"
 AS_N="$(echo "$AS_OUT" | grep -oE "encrypted: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
 if [ -n "$AS_N" ] && [ "$AS_N" = "0" ]; then mark PASS "assets" "0 encrypted files"; else mark FAIL "assets" "encrypted files: ${AS_N:-unknown}"; fi
+
+# ---- 5. WS tests in tests/ (they talk to the mock restarted at the top of this run) ----
+log "---- tests/ ----"
+for t in "$HERE"/tests/*.js; do
+  [ -e "$t" ] || continue
+  T_OUT="$(node "$t" 2>&1)"; T_RC=$?
+  log "---- $(basename "$t") ----"
+  log "$T_OUT"
+  if [ "$T_RC" = "0" ]; then mark PASS "test:$(basename "$t")" "$(echo "$T_OUT" | tail -1)"; else mark FAIL "test:$(basename "$t")" "exit $T_RC (xem log)"; fi
+done
 
 # ---- update baseline (only with --update-baseline) ----
 if [ "$MODE" = "update" ]; then

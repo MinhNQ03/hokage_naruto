@@ -58,6 +58,8 @@ module.exports = {
     return {};
   },
   SkillUpgradeInfo: () => { regen(); return { leftCount: pts.left, lastTime: pts.last }; },
+  // Skill points bought with diamonds (goods2 9101) go into the same pool SkillView reads.
+  addSkillPoints: (n) => { regen(); pts.left += Math.max(0, Number(n) || 0); return { leftCount: pts.left, lastTime: pts.last }; },
   UpgradeSkill: (params = []) => {
     const h = S.heroes[Number(params[0])];
     const skillId = Number(params[1]);

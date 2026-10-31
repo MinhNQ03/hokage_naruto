@@ -103,6 +103,7 @@
   "Secret:secret:empty",
   "ServerInfo:playerInfo:empty",
   "ShopInfo:playerShop.discount_info:empty",
+  "TaskSweep:items:missing",
   "UnWearNinjaTool:ninja_tool:empty",
   "UnlockBreast:Beasts:missing",
   "UpgradeNinjaTool:items:empty",

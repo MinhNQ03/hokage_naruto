@@ -1,5 +1,6 @@
 // Extra mock handlers (merged into handlers in index.js). Each value: (params = []) => data object.
 // Shapes follow what the client listeners read (see work/tools/scan_report.json).
+const S = require("./state");
 
 const unsupported = (cmd) => () => ({
   err_code: 1,
@@ -25,7 +26,12 @@ module.exports = {
   BuySoulShopItem: () => ({ extraItems: [] }),
   // Arena: skipReply path shows the result panel directly (no replay needed).
   // Echo the client request id (params[4]) so PkTeamSet matches the reply to its request.
-  ArenaFight: (params = []) => ({ skipReply: 1, isWin: 1, settled: 1, seed: 0, fight_data: "", reward: {}, arena_request_id: params[4] }),
+  // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS -
+  // fightCount), so each arena fight adds one and buying extra fights (BuyGoods2 3001) lowers it.
+  ArenaFight: (params = []) => {
+    S.arena.fight_count += 1;
+    return { skipReply: 1, isWin: 1, settled: 1, seed: 0, fight_data: "", reward: {}, arena_request_id: params[4] };
+  },
   // Group / cross / shadow fights always play a replay -> explicit error, not a fake win.
   AfterGroupFight: unsupported("AfterGroupFight"),
   CsAfterGroupFight: unsupported("CsAfterGroupFight"),

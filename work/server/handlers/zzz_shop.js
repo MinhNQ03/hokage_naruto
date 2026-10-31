@@ -1,0 +1,133 @@
+// Shops (loaded last, so these override the plain stubs). Every command here must move the numbers
+// the player sees: charge the config price AND give the config reward (NGUYÊN TẮC SỐ 1).
+// - BuyGoods2 [goodsId]: diamonds -> gold (2001) / stamina (1001) / skill points (9101) / arena
+//   fights (3001), or a shop refresh. The price tier is the row the client shows
+//   (Config.goods2[id][count+1], count from DailyGet PLAYER_GOODS2_COUNT_ID_<id>), so that counter
+//   is what this handler bumps: price and purchase limit stay in sync with the client.
+// - ShopInfo [shopType] / BuyShopGoods [rowId, shopType, dropId]: a shop row sells one box_drop row
+//   of its box pool. ShopItem builds from the info key "<rowId>_<dropId>"; a plain row id makes the
+//   client read Config.box_drop[box][NaN] -> no reward, so the key carries the drop id.
+// - SellItem / SellEquip / SellManyItems: gold = sell_price / offer_pc (the prices the client shows)
+//   and the bag really loses the items.
+const S = require("../state");
+const CONF = S.CONFIG;
+
+const err = (msg) => ({ error: { code: 1, msg } });
+const goodsRows = {};
+for (const r of CONF.goods2) (goodsRows[r.id] = goodsRows[r.id] || []).push(r);
+const shopById = {};
+for (const r of CONF.shop) shopById[r.id] = r;
+const dropById = {};
+for (const r of CONF.box_drop) dropById[r.id] = r;
+const equipById = {};
+for (const r of CONF.equip) equipById[r.id] = r;
+
+// Goods2 rows are ordered by buy_count from 1; the client shows row[count+1], i.e. rows[count].
+const goodsRow = (id) => {
+  const rows = goodsRows[id] || [];
+  return rows[S.goods2Count[id] || 0] || null;
+};
+
+// Type column of goods2: 1 stamina, 2 gold, 3 arena fights, 10 skill points; the shop refresh ids
+// (ConfigGoods2.ID_SHOP_*) reset the entries sold in that shop.
+const REFRESH_SHOP = { 4001: 1, 5001: 2, 6001: 3, 7001: 4, 8001: 5, 9001: 6, 13001: 7, 16001: 9, 9051: 10 };
+const GOODS_TYPE = { 1: "sp", 2: "gold" }; // goods2 type -> currency field
+const GOODS_SUPPORTED = new Set([1, 2, 3, 10]); // stamina, gold, arena fights, skill points
+const sold = {};
+const refreshed = {};
+
+const shopKey = (rowId, dropId) => rowId + "_" + dropId;
+// The drop a shop row offers this refresh (the mock offers one per row, like a refreshed shop).
+function offeredDrop(row) {
+  const pool = CONF.box_drop.filter((d) => d.box_id === row.box_id);
+  if (!pool.length) return null;
+  return pool[((refreshed[row.shop_type] || 0) + Number(row.id)) % pool.length];
+}
+
+module.exports = {
+  BuyGoods2: (params = []) => {
+    const id = Number(params[0]);
+    const row = goodsRow(id);
+    if (!row) return err((goodsRows[id] || []).length ? "Đã mua hết lượt hôm nay" : "Mục mua không tồn tại");
+    if (Number(row.need_vip_lv) > (Number(S.attr.vip_lv) || 0)) return err("Cần VIP " + row.need_vip_lv + " để mua");
+    const type = Number(row.type);
+    if (!GOODS_SUPPORTED.has(type) && !REFRESH_SHOP[id]) return err("Bản test chưa hỗ trợ mua mục này");
+    const fail = S.charge(row.price_type, row.price);
+    if (fail) return fail;
+    const n = Number(row.value) || 0;
+    if (GOODS_TYPE[type]) S.attr[GOODS_TYPE[type]] += n;
+    // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS
+    // - fightCount), so buying extra fights lowers it instead of raising it.
+    else if (type === 3) S.arena.fight_count = Math.max(0, S.arena.fight_count - n);
+    else if (type === 10) require("./zz_hero").addSkillPoints(n);
+    else { sold[REFRESH_SHOP[id]] = {}; refreshed[REFRESH_SHOP[id]] = (refreshed[REFRESH_SHOP[id]] || 0) + 1; }
+    S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
+    return { value: n, count: S.goods2Count[id] };
+  },
+  ShopInfo: (params = []) => {
+    const type = Number(params[0]) || 1;
+    const info = {};
+    for (const row of CONF.shop) {
+      if (row.shop_type !== type) continue;
+      const drop = offeredDrop(row);
+      if (!drop) continue;
+      const key = shopKey(row.id, drop.id);
+      info[key] = (sold[type] || {})[key] ? 0 : 1;
+    }
+    return { playerShop: { info: JSON.stringify(info), discount_info: "" } };
+  },
+  BuyShopGoods: (params = []) => {
+    const row = shopById[Number(params[0])];
+    if (!row) return err("Vật phẩm không tồn tại");
+    const drop = dropById[Number(params[2])];
+    if (!drop || drop.box_id !== row.box_id) return err("Vật phẩm không có trong cửa hàng");
+    const key = shopKey(row.id, drop.id);
+    sold[row.shop_type] = sold[row.shop_type] || {};
+    if (sold[row.shop_type][key]) return err("Vật phẩm đã được bán");
+    const fail = S.charge(row.price_type, row.price);
+    if (fail) return fail;
+    sold[row.shop_type][key] = 1;
+    S.grant({ type: drop.type, item_id: drop.item_id, amount: drop.amount });
+    return { items: [{ type: drop.type, item_id: drop.item_id, amount: drop.amount }] };
+  },
+
+  SellItem: (params = []) => {
+    const id = Number(params[0]);
+    const n = Math.max(1, Number(params[1]) || 1);
+    const cfg = S.itemCfg[id];
+    if (!cfg) return err("Vật phẩm không tồn tại");
+    if ((S.items[id] || 0) < n) return err("Không đủ vật phẩm");
+    S.addItem(id, -n);
+    S.attr.gold += (Number(cfg.sell_price) || 0) * n;
+    return {};
+  },
+  SellEquip: (params = []) => {
+    const id = Number(params[0]);
+    const n = Math.max(1, Number(params[1]) || 1);
+    const cfg = equipById[id];
+    if (!cfg) return err("Trang bị không tồn tại");
+    if ((S.equips[id] || 0) < n) return err("Không đủ trang bị");
+    S.addEquip(id, -n);
+    S.attr.gold += (Number(cfg.offer_pc) || 0) * n;
+    return {};
+  },
+  SellManyItems: (params = []) => {
+    const ids = String((params && params[0]) || "").split(",").map(Number).filter(Boolean);
+    let gold = 0;
+    for (const id of ids) {
+      if ((S.items[id] || 0) <= 0) continue;
+      S.addItem(id, -1);
+      gold += Number(S.itemCfg[id] && S.itemCfg[id].sell_price) || 0;
+    }
+    if (!gold) return err("Không có vật phẩm nào để bán");
+    S.attr.gold += gold;
+    return { gold };
+  },
+
+  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits).
+  DailyGet: (params = []) => {
+    const key = String((params && params[0]) || "");
+    const m = /^PLAYER_GOODS2_COUNT_ID_(\d+)$/.exec(key);
+    return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
+  },
+};

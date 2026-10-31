@@ -45,6 +45,21 @@ Phạm vi: client web (cocos2d-html5 3.12) + mock backend trong `work/`. Một s
 
 Công cụ mới: `sweep_touch.js` (chạm thật, phát hiện chạm chết), `scan_helpers*.py`, `scan_guards.py`, `check_helpers.js`, `check_guards.js`.
 
+## Đợt sửa 3 (T1c — HUD tiền tệ + mua/bán/nhận thưởng không trao)
+
+| Lỗi | Nguyên nhân | Sửa |
+|---|---|---|
+| HUD vàng/kim cương/cấp đứng yên; đôi khi crash `TeamLevelUpView` (`init_sp` of undefined) | mock đẩy `PlayerAttr` trước reply `PlayerInfo` (client chưa có `_last_lv`) | `index.js`: chỉ đẩy `PlayerAttr` sau khi trả lời `PlayerInfo`; test `tests/t1c_push_order.js` |
+| Mua vàng/thể lực bằng kim cương: KC trừ, vàng/thể lực không tăng, lượt mua không tăng | `BuyGoods2` chỉ `charge()` | `zzz_shop.js`: trao theo `goods2.value/type`, tăng lượt mua, `DailyGet PLAYER_GOODS2_COUNT_ID_*` trả số thật |
+| Mua vật phẩm shop: trừ tiền, không nhận gì; danh sách shop không có phần thưởng | `ShopInfo` trả key là id dòng, `ShopItem` cần `"<rowId>_<boxDropId>"`; `BuyShopGoods` không grant | `zzz_shop.js`: key đúng dạng, trao đúng dòng `box_drop`, đánh dấu đã bán, làm mới shop reset |
+| Bán vật phẩm/trang bị không mất đồ, không cộng vàng | `SellItem/SellEquip/SellManyItems` là stub | `zzz_shop.js`: trừ túi + cộng `sell_price`/`offer_pc` |
+| Quét học viện / mở rương tháp / 5 sao / mỏ kho báu: thưởng hiện popup nhưng túi không có | reply trả danh sách drop mà không `grant` | `zz_modes.js`: `grantAll()` cộng thật vào túi/attr |
+| `TaskSweep` trả thưởng giả | không có dữ liệu nhiệm vụ | trả lỗi "Chưa có nhiệm vụ để quét" |
+
+Công cụ mới: `tools/delta_audit.js` (bắt charge-only / no-op / sai lượng trên mọi lệnh mua–bán–dùng–
+nâng cấp–nhận thưởng; có danh sách ngoại lệ kèm lý do), `tests/t1c_push_order.js`; `regress.sh` chạy
+`delta_audit` + toàn bộ `tests/*.js`. Báo cáo: `tools/reports/T1c.md`.
+
 ## Không phải lỗi (khóa đúng như game gốc)
 
 - Tab 1 shop kim cương bị khóa cứng trong code client.
