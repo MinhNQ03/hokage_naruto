@@ -14,5 +14,7 @@ git config core.fileMode false
 git remote rename origin main
 git checkout -q -b "$branch" main/master
 chmod +x work/tools/dsh/*.sh .claude/hooks/*.sh work/tools/regress.sh 2>/dev/null || true
-[ -d "$main/work/server/node_modules" ] && [ ! -d work/server/node_modules/ws ] && cp -r "$main/work/server/node_modules" work/server/ 2>/dev/null || true
+# Copy EVERY dependency (not only when ws is missing): a clone with ws but without pg/pg-protocol
+# fails migrate and every DB test.
+[ -d "$main/work/server/node_modules" ] && { mkdir -p work/server/node_modules; cp -r "$main/work/server/node_modules/." work/server/node_modules/; }
 echo "$dir on $branch ($(git log --oneline -1))"
