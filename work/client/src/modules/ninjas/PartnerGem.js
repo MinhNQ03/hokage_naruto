@@ -374,7 +374,7 @@ var PartnerGem = BaseLayer.extend({
 
             juggler.add(_this.armatureHero);
 
-            if (DragonBonesNode.hasNativeArmature())
+            if (cc.sys.isNative)
             {
                 var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.LOOP_COMPLETE, animationEnd);
                 _this.armatureHero.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, _this.armatureHero);

@@ -274,7 +274,7 @@ var BaseCharacter = cc.Sprite.extend({
                     self.idle();
                 }
             };
-            if (DragonBonesNode.hasNativeArmature())
+            if (cc.sys.isNative)
             {
                 var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.LOOP_COMPLETE, armatureEventFuc);
                 this.armature.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, dragonBonesNode);

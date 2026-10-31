@@ -592,7 +592,7 @@ var SkillHelper = cc.Class.extend({
                 var flyTime = cc.pDistance(curPos, desPos) / skillEffectInfo.fly_speed;
                 character.addAnimation(flyEffect);
                 curScene.layer._characterLayer.addChild(flyEffect, target.getLocalZOrder());
-                if (DragonBonesNode.hasNativeArmature())
+                if (cc.sys.isNative)
                 {
                     var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.COMPLETE, onComplete);
                     flyEffect.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, flyEffect);
@@ -906,7 +906,7 @@ var SkillHelper = cc.Class.extend({
 
                 var onComplete = function(event) {
                     var target = null;
-                    if (DragonBonesNode.hasNativeArmature())
+                    if (cc.sys.isNative)
                     {
                         target = event.getArmature();
                     } else
@@ -926,7 +926,7 @@ var SkillHelper = cc.Class.extend({
                         }
                     }
                 };
-                if (DragonBonesNode.hasNativeArmature())
+                if (cc.sys.isNative)
                 {
                     var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.LOOP_COMPLETE, onComplete);
                     flyArmature.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, flyArmature);
@@ -984,7 +984,7 @@ var SkillHelper = cc.Class.extend({
 
                 var onComplete = function(event) {
                     var target = null;
-                    if (DragonBonesNode.hasNativeArmature())
+                    if (cc.sys.isNative)
                     {
                         target = event.getArmature();
                     } else
@@ -1004,7 +1004,7 @@ var SkillHelper = cc.Class.extend({
                     }
                 };
 
-                if (DragonBonesNode.hasNativeArmature())
+                if (cc.sys.isNative)
                 {
                     var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.LOOP_COMPLETE, onComplete);
                     flyArmature.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, flyArmature);
@@ -1302,7 +1302,7 @@ var SkillHelper = cc.Class.extend({
     onAnimationComplete: function(effect, parent, onCompleteCallBack, callBackArgs) {
         var onComplete = function(event) {
             var target = null;
-            if (DragonBonesNode.hasNativeArmature())
+            if (cc.sys.isNative)
             {
                 target = event.getArmature();
             } else
@@ -1320,7 +1320,7 @@ var SkillHelper = cc.Class.extend({
             }
         };
 
-        if (DragonBonesNode.hasNativeArmature())
+        if (cc.sys.isNative)
         {
             var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.LOOP_COMPLETE, onComplete);
             effect.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, effect);

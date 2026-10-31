@@ -1091,7 +1091,7 @@ NumUnit.onEffectOnce = function(parent, xx, yy, res_skeleton, res_texture, res_n
             }
         };
 
-        if (DragonBonesNode.hasNativeArmature())
+        if (cc.sys.isNative)
         {
             var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.LOOP_COMPLETE, animationEnd);
             effect.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, effect);
