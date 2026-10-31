@@ -11,3 +11,4 @@ work/tools/helper_paths.json
 work/tools/helper_paths2.json
 work/tools/guard_fields.json
 work/tools/reports/regress_latest.txt
+work/tools/reports/*.review-pending.md

@@ -14,6 +14,8 @@ if [ ! -f "$rep" ]; then
 else
   for h in "## Đã làm" "## Bằng chứng" "## Chưa làm"; do grep -q "^$h" "$rep" || reasons+=("$rep thiếu mục '$h'"); done
 fi
+pend="work/tools/reports/$t.review-pending.md"
+[ -f "$pend" ] && reasons+=("Claude để lại nhận xét giữa chừng trong $pend: sửa từng điểm, ghi kết quả vào mục '## Sửa theo review' của $rep, rồi xoá $pend (không commit file pending)")
 dirty=$(git status --porcelain --untracked-files=no | head -5)
 [ -n "$dirty" ] && reasons+=("còn thay đổi chưa commit: $(echo $dirty)")
 if [ ${#reasons[@]} -gt 0 ]; then
