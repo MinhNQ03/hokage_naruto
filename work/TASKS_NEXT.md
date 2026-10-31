@@ -44,6 +44,8 @@ Không bao giờ `pkill -x node`, `pkill -f`, `killall node`.
 - Output test dài → ghi ra file trong `work/tools/reports/`, rồi `grep`/`tail`. Không in hết.
 - Ảnh chụp playtest → `work/tools/playtest/<task>_<nn>_<mô tả>.png`.
 
+**Không xem được ảnh**: model DeepSeek V4 không đọc được file ảnh. Vẫn chụp ảnh bằng chứng (Claude xem khi review), nhưng bản thân bạn phải "nhìn" màn hình bằng chữ: dùng endpoint `/ui` của `player.js` (làm ở T1) để lấy danh sách node đang hiển thị (chữ, nút, toạ độ trên màn 1136x661), rồi click theo toạ độ đó. Trước khi có `/ui`, chỉ làm task không cần playtest. Ảnh tham chiếu `work/tools/reference/*.png` đã được mô tả bằng chữ ở T2.
+
 **Song song**: khi một test nền đang chạy (sweep ~6 phút, chờ game load 60–90 s), làm việc độc lập khác (đọc listener, viết test WS, cập nhật docs). Không ngồi chờ. Một phiên `player.js` tại một thời điểm; không chạy sweep cùng lúc playtest (chung state server).
 
 **Git**
@@ -81,6 +83,7 @@ Mục tiêu: một lệnh chạy hết các check tự động, để mọi task
 - Tạo `work/tools/regress.sh`: (1) restart mock đúng cách ở mục 1; (2) chạy lần lượt `python3 scan_commands.py`, `scan_helpers.py`, `scan_helpers2.py`, `scan_guards.py`, rồi `node check_paths.js`, `check_helpers.js`, `check_guards.js`, `err_test.js`, `buybox_test.js`; (3) bước robustness: nạp `handlers_ext.js` + `handlers/*.js`, gọi mọi handler với `undefined, [], [1], [1,1], ["x","y"]`, đếm handler throw; (4) kiểm asset: không file nào trong `client/res/` bắt đầu bằng `DDS` hoặc `CCZ!` (dùng `find client/res -type f | head` để biết cấu trúc, rồi script python đọc 4 byte đầu; được phép đọc header ở đây).
 - In bảng tóm tắt PASS/FAIL từng bước ra `reports/regress_latest.txt`, exit code ≠ 0 nếu có FAIL.
 - Đọc mỗi tool trước khi nối vào script (`sed -n 1,40p`) để biết tham số và output.
+- Thêm endpoint `/ui` vào `work/tools/player.js` (chỉ đọc, không thao tác): duyệt scene cocos hiện tại (`cc.director.getRunningScene()`), trả JSON các node đang hiển thị thật (visible cả chuỗi cha, opacity > 0, nằm trong màn hình): loại (label/button/image/editbox), chữ (label, title nút), tên node, toạ độ tâm theo CSS pixel của ảnh chụp 1136x661 (đổi từ toạ độ world qua `cc.view`), kích thước, enabled/touch-enabled. Có tham số `?q=<chữ>` để lọc. Kiểm chứng: mở game tới màn đăng nhập, `/ui` phải liệt kê nút đăng nhập với toạ độ, `/click` vào toạ độ đó phải sang màn tiếp theo. Thêm cách dùng `/ui` vào `.claude/skills/ninja-playtest/SKILL.md` mục Setup (1–2 dòng).
 - Xong: chạy 1 lần trên `master`, ghi kết quả. Nếu FAIL có sẵn thì ghi danh sách vào báo cáo, CHƯA sửa (đưa vào T4).
 
 ### T2 — Kiểm lại 14 lỗi đã "fixed" bằng playtest thật
