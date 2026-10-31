@@ -219,6 +219,19 @@ td.reason { min-width: 150px; max-width: 300px; }
   font-size: 10.5px; padding: 3px 8px; border-radius: 999px; border: 1px solid #26384b;
   color: #c3d1df; background: #101b26;
 }
+/* ---------- bộ sửa phần thưởng (Hộp thư / Giftcode) ---------- */
+.reward-row {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  background: #121d29; border: 1px solid #20303f; border-radius: 7px; padding: 8px 10px;
+}
+.reward-row + .reward-row { margin-top: 8px; }
+.reward-row select, .reward-row input { font: inherit; font-size: 12px; padding: 6px 8px; }
+.reward-row .rw-type { width: 150px; }
+.reward-row .rw-pick { flex: 1; min-width: 180px; display: flex; }
+.reward-row .rw-pick select { width: 100%; }
+.reward-row .rw-amount { width: 110px; }
+.chip.on { border-color: var(--accent); color: var(--accent); background: #1b1710; }
+.chip.copy { font-family: "SFMono-Regular", Consolas, monospace; letter-spacing: 0.04em; }
 .section-label { margin: 12px 0 6px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #7d93a8; }
 
 /* ---------- tabs ---------- */

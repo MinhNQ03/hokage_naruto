@@ -27,4 +27,36 @@ function nameOfHero(id) {
   return heroName.get(Number(id)) || "Tướng #" + id;
 }
 
-module.exports = { LEVEL_MAX, VIP_MAX, SP_MAX, nameOfItem, nameOfHero };
+// ---------- pickers for the mail / gift code forms (id phải chọn từ danh sách, không gõ tay) ----------
+// Each list is the real config table with the Vietnamese name the game shows, filtered by a search
+// string, capped so a form never ships the whole config to the browser.
+const itemRows = CONFIG.item.map((r) => ({ id: Number(r.id), name: r.name, item_type: Number(r.item_type), quality: Number(r.quality) }));
+const equipRows = CONFIG.equip.map((r) => ({ id: Number(r.id), name: r.name, quality: Number(r.quality) }));
+const toolRows = CONFIG.ninja_tool.map((r) => ({ id: Number(r.id), name: r.name, quality: Number(r.quality) }));
+
+function pick(rows, q, limit) {
+  const needle = String(q || "").trim().toLowerCase();
+  const cap = Math.min(Math.max(Number(limit) || 30, 1), 100);
+  const hit = needle
+    ? rows.filter((r) => r.name.toLowerCase().includes(needle) || String(r.id) === needle)
+    : rows;
+  return hit.slice(0, cap);
+}
+
+const searchItems = (q, limit) => pick(itemRows, q, limit);
+const searchEquips = (q, limit) => pick(equipRows, q, limit);
+const searchTools = (q, limit) => pick(toolRows, q, limit);
+// Tên để hiện lại phần thưởng đã lưu (mail đã gửi, giftcode đã tạo).
+function nameOfEquip(id) {
+  const r = equipRows.find((x) => x.id === Number(id));
+  return r ? r.name : "Trang bị #" + id;
+}
+function nameOfTool(id) {
+  const r = toolRows.find((x) => x.id === Number(id));
+  return r ? r.name : "Bí kíp #" + id;
+}
+
+module.exports = {
+  LEVEL_MAX, VIP_MAX, SP_MAX, nameOfItem, nameOfHero, nameOfEquip, nameOfTool,
+  searchItems, searchEquips, searchTools,
+};

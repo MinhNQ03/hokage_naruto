@@ -1,0 +1,898 @@
+// GM console — các trang của T7b: Hộp thư & Vật phẩm, Giftcode, Thông báo, Đóng/mở server, Chu kỳ,
+// Nạp & các gói, Quà Battle Pass, Thiết lập GM.
+//
+// Chỉ là DOM thuần + fetch tới /api/* (không framework, không CDN). Dùng lại helper của app.js
+// (esc, fmt, dt, badge, toast, api, openModal, guardWrite, canWrite, state) — app.js nạp SAU file này
+// nên các hàm ở đây chỉ được GỌI lúc người dùng bấm/chuyển trang, khi mọi thứ đã có.
+"use strict";
+
+// ---------- helper dùng chung cho các trang T7b ----------
+// Loại phần thưởng = numbering ActiveItem của client (xem work/admin/lib/rewards.js).
+const REWARD_TYPES = [
+  { type: 3, label: "Vàng" },
+  { type: 4, label: "Kim cương" },
+  { type: 5, label: "Thể lực" },
+  { type: 6, label: "Điểm đấu trường" },
+  { type: 7, label: "Điểm bóng tối" },
+  { type: 8, label: "Điểm ninja" },
+  { type: 1, label: "Vật phẩm", picker: true },
+  { type: 2, label: "Trang bị", picker: true },
+  { type: 12, label: "Bí kíp", picker: true },
+];
+
+let rewardRowSeq = 0;
+const rewardCache = {};        // "type|q" -> [{id,name}]
+
+async function loadCatalog(type, q) {
+  const key = type + "|" + (q || "");
+  if (rewardCache[key]) return rewardCache[key];
+  const d = await api("/api/mail/catalog?type=" + type + "&q=" + encodeURIComponent(q || "") + "&limit=40");
+  rewardCache[key] = d.rows;
+  return d.rows;
+}
+
+// Một dòng phần thưởng: [loại] [chọn vật phẩm | tiền tệ: không cần] [số lượng] [xoá]
+function rewardRowHtml(row, id) {
+  const r = row || { type: 3, item_id: 0, amount: 1 };
+  return '<div class="reward-row" data-row="' + id + '">' +
+    '<select class="rw-type" data-row="' + id + '" aria-label="Loại phần thưởng">' +
+    REWARD_TYPES.map((t) => '<option value="' + t.type + '"' + (Number(r.type) === t.type ? " selected" : "") + ">" + esc(t.label) + "</option>").join("") +
+    "</select>" +
+    '<span class="rw-pick" data-row="' + id + '"></span>' +
+    '<input class="rw-amount" data-row="' + id + '" type="number" min="1" step="1" value="' + (r.amount || 1) + '" aria-label="Số lượng">' +
+    '<button type="button" class="btn btn-sm rw-del" data-row="' + id + '">Xoá</button>' +
+    "</div>";
+}
+
+// Vẽ ô chọn vật phẩm/trang bị/bí kíp cho một dòng (tiền tệ thì không cần chọn gì).
+function paintRewardRow(id, wantItemId) {
+  const box = $('.rw-pick[data-row="' + id + '"]');
+  if (!box) return;
+  const type = Number($('.rw-type[data-row="' + id + '"]').value);
+  const meta = REWARD_TYPES.find((t) => t.type === type);
+  box.innerHTML = "";
+  if (!meta || !meta.picker) return;
+  box.innerHTML = '<select class="rw-item" data-row="' + id + '" aria-label="Chọn ' + esc(meta.label) + '">' +
+    '<option value="0">Đang tải…</option></select>';
+  loadCatalog(type).then((rows) => {
+    const sel = $('.rw-item[data-row="' + id + '"]');
+    if (!sel) return;
+    sel.innerHTML = '<option value="0">— chọn ' + esc(meta.label).toLowerCase() + " —</option>" +
+      rows.map((r) => '<option value="' + r.id + '">' + esc(r.name) + " (#" + r.id + ")</option>").join("");
+    if (wantItemId) sel.value = String(wantItemId);
+  }).catch((e) => {
+    const sel = $('.rw-item[data-row="' + id + '"]');
+    if (sel) sel.innerHTML = '<option value="0">Lỗi: ' + esc(e.message) + "</option>";
+  });
+}
+
+// Dựng bộ sửa phần thưởng vào #<containerId>; đọc lại bằng collectRewards(containerId).
+function mountRewards(containerId, list, opts) {
+  const box = $("#" + containerId);
+  const o = opts || {};
+  const seed = (list && list.length) ? list : (o.empty ? [] : [{ type: 3, item_id: 0, amount: 1 }]);
+  const rows = seed.map((r) => {
+    rewardRowSeq += 1;
+    return { id: "rw" + rewardRowSeq, data: r };
+  });
+  box.innerHTML = rows.map((x) => rewardRowHtml(x.data, x.id)).join("") +
+    '<div class="toolbar" style="margin-top:8px">' +
+    '<button type="button" class="btn btn-sm" id="' + containerId + '_add">+ Thêm phần thưởng</button>' +
+    (o.note ? '<span class="muted">' + esc(o.note) + "</span>" : "") + "</div>";
+
+  const bind = (id) => {
+    const t = $('.rw-type[data-row="' + id + '"]');
+    if (t) t.addEventListener("change", () => paintRewardRow(id));
+    const d = $('.rw-del[data-row="' + id + '"]');
+    if (d) d.addEventListener("click", () => {
+      const row = $('.reward-row[data-row="' + id + '"]');
+      if (row) row.remove();
+    });
+  };
+  rows.forEach((x) => {
+    bind(x.id);
+    paintRewardRow(x.id, x.data && x.data.item_id ? Number(x.data.item_id) : 0);
+  });
+  $("#" + containerId + "_add").addEventListener("click", () => {
+    rewardRowSeq += 1;
+    const id = "rw" + rewardRowSeq;
+    const holder = document.createElement("div");
+    holder.innerHTML = rewardRowHtml({ type: 3, item_id: 0, amount: 1 }, id);
+    box.insertBefore(holder.firstChild, $("#" + containerId + "_add").parentNode);
+    bind(id);
+    paintRewardRow(id);
+  });
+}
+
+// Đọc các dòng phần thưởng đã nhập -> [{type,item_id,amount}]
+function collectRewards(containerId) {
+  const out = [];
+  $$("#" + containerId + " .reward-row").forEach((row) => {
+    const type = Number(row.querySelector(".rw-type").value);
+    const amount = Number(row.querySelector(".rw-amount").value || 0);
+    const pick = row.querySelector(".rw-item");
+    const itemId = pick ? Number(pick.value) : 0;
+    const meta = REWARD_TYPES.find((t) => t.type === type);
+    if (!meta) return;
+    if (!meta.picker) { if (amount > 0) out.push({ type, item_id: 0, amount }); return; }
+    if (itemId > 0 && amount > 0) out.push({ type, item_id: itemId, amount });
+  });
+  return out;
+}
+
+// Chọn nhân vật: ô tìm + bảng kết quả, gọi lại onPick(id).
+function characterPickHtml(idPrefix, hint) {
+  return '<div class="toolbar"><div class="field grow"><label for="' + idPrefix + 'Q">Tìm nhân vật</label>' +
+    '<input type="search" id="' + idPrefix + 'Q" placeholder="tên nhân vật, id hoặc tên tài khoản"></div>' +
+    '<button type="button" class="btn" id="' + idPrefix + 'Search">Tìm</button></div>' +
+    '<div id="' + idPrefix + 'List"><div class="empty">' + esc(hint || "Nhập từ khoá rồi bấm Tìm.") + "</div></div>";
+}
+
+async function characterPickSearch(idPrefix, onPick) {
+  const q = $("#" + idPrefix + "Q").value.trim();
+  const box = $("#" + idPrefix + "List");
+  box.innerHTML = '<div class="empty">Đang tải…</div>';
+  const d = await api("/api/characters?q=" + encodeURIComponent(q) + "&server_id=" + state.serverId + "&limit=20");
+  if (!d.characters.length) { box.innerHTML = '<div class="empty">Không tìm thấy nhân vật nào.</div>'; return; }
+  box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Nhân vật</th><th>Server</th>' +
+    '<th class="num">Cấp</th><th class="num">Vàng</th><th class="num">Kim cương</th><th></th></tr></thead><tbody>' +
+    d.characters.map((c) => '<tr><td class="num">' + c.id + "</td><td><b>" + esc(c.name) + '</b><br><span class="muted mono">' +
+      esc(c.username) + "</span></td><td>" + esc(c.server_name) + '</td><td class="num">' + c.level +
+      '</td><td class="num">' + fmt(c.gold) + '</td><td class="num">' + fmt(c.stone) + "</td>" +
+      '<td><button type="button" class="btn btn-sm" data-cid="' + c.id + '">Chọn</button></td></tr>').join("") +
+    "</tbody></table></div>";
+  $$("#" + idPrefix + "List [data-cid]").forEach((b) => b.addEventListener("click", () => onPick(Number(b.dataset.cid),
+    d.characters.find((c) => c.id === Number(b.dataset.cid)))));
+}
+
+function isoLocal(v) {
+  if (!v) return "";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (x) => String(x).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+// ============================================================================
+// 1. Hộp thư & Vật phẩm
+// ============================================================================
+const MAIL = { scope: "character", characterId: 0, characterName: "" };
+
+async function pageMail(meta) {
+  $("#content").innerHTML = head(meta) +
+    '<div class="card"><h3>1. Người nhận</h3>' +
+      '<p class="card-sub">Gửi cho <b>một nhân vật</b> hoặc <b>cả server</b> (mỗi nhân vật một dòng thư trong bảng mail). ' +
+      "Người chơi đang online nhận thư ngay (chấm đỏ hòm thư); người offline nhận khi đăng nhập.</p>" +
+      '<div class="chips" id="mailScope">' +
+        '<button type="button" class="chip' + (MAIL.scope === "character" ? " on" : "") + '" data-scope="character">Một nhân vật</button>' +
+        '<button type="button" class="chip' + (MAIL.scope === "server" ? " on" : "") + '" data-scope="server">Cả server</button>' +
+      "</div>" +
+      '<div id="mailTarget"></div></div>' +
+    '<div class="card"><h3>2. Nội dung thư</h3>' +
+      '<p class="card-sub">Game hiện tiêu đề theo loại thư (hệ thống), nên thư trong game hiển thị: <b>Tiêu đề</b> rồi tới nội dung.</p>' +
+      '<div class="field"><label for="mailTitle">Tiêu đề</label><input id="mailTitle" maxlength="120" placeholder="vd: Quà đền bù sự cố tối 30/10"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="mailBody">Nội dung</label>' +
+        '<textarea id="mailBody" maxlength="2000" placeholder="Lời nhắn gửi người chơi…"></textarea></div>' +
+      '<div class="field-row" style="margin-top:10px">' +
+        '<div class="field"><label for="mailDays">Hiệu lực (ngày, 0 = không hết hạn)</label><input id="mailDays" type="number" min="0" max="3650" value="30"></div>' +
+        '<div class="field"><label for="mailReason">Lý do (bắt buộc)</label><input id="mailReason" maxlength="300" placeholder="vd: đền bù sự cố mất kết nối"></div>' +
+      "</div></div>" +
+    '<div class="card"><h3>3. Vật phẩm đính kèm</h3>' +
+      '<p class="card-sub">Chọn id từ danh sách lấy trong <code>ConfigData.json</code> (tên tiếng Việt); để trống nếu chỉ gửi lời nhắn.</p>' +
+      '<div id="mailRewards"></div></div>' +
+    '<div class="card"><div class="toolbar"><button type="button" class="btn btn-primary" id="mailSend"' +
+      (canWrite() ? "" : " disabled") + ">Gửi thư</button>" +
+      '<span class="muted" id="mailHint">Mọi lần gửi đều ghi nhật ký GM + transaction.</span></div>' +
+      '<p class="form-ok" id="mailMsg"></p></div>' +
+    '<div class="card"><h3>Thư đã gửi</h3>' +
+      '<div class="toolbar"><div class="field grow"><label for="mailFilter">Lọc</label>' +
+        '<input id="mailFilter" type="search" placeholder="tiêu đề, tên nhân vật, tài khoản, id thư"></div>' +
+        '<div class="field"><label for="mailStatus">Trạng thái</label><select id="mailStatus">' +
+          '<option value="">Tất cả</option><option value="unread">Chưa nhận</option><option value="claimed">Đã nhận</option>' +
+        "</select></div>" +
+        '<button type="button" class="btn" id="mailReload">Xem</button></div>' +
+      '<div id="mailList"><div class="empty">Đang tải…</div></div></div>';
+
+  mountRewards("mailRewards", [], { empty: true, note: "Tối đa 10 phần thưởng mỗi thư." });
+  paintMailTarget();
+  $$("#mailScope .chip").forEach((b) => b.addEventListener("click", () => {
+    MAIL.scope = b.dataset.scope;
+    $$("#mailScope .chip").forEach((x) => x.classList.toggle("on", x === b));
+    paintMailTarget();
+  }));
+  $("#mailSend").addEventListener("click", submitMail);
+  $("#mailReload").addEventListener("click", loadMailList);
+  $("#mailFilter").addEventListener("keydown", (e) => { if (e.key === "Enter") loadMailList(); });
+  $("#mailStatus").addEventListener("change", loadMailList);
+  await loadMailList();
+}
+
+function paintMailTarget() {
+  const box = $("#mailTarget");
+  if (!box) return;
+  if (MAIL.scope === "server") {
+    box.innerHTML = '<div class="field-row"><div class="field"><label for="mailServer">Server nhận</label>' +
+      '<select id="mailServer"><option value="1">' + esc((state.servers[0] || {}).name || "Server 1") + "</option>" +
+      state.servers.slice(1).map((s) => '<option value="' + s.id + '">' + esc(s.name) + "</option>").join("") +
+      '<option value="0">Tất cả server</option></select></div></div>' +
+      '<p class="card-sub">Gửi cả server sẽ tạo 1 thư cho MỖI nhân vật của server đó (kèm một batch_id để lần vết).</p>';
+    return;
+  }
+  box.innerHTML = characterPickHtml("mailPick", "Tìm nhân vật nhận thư.") +
+    '<p class="form-ok" id="mailPicked">' + (MAIL.characterId ? "Đã chọn: <b>" + esc(MAIL.characterName) + "</b> (#" + MAIL.characterId + ")" : "") + "</p>";
+  $("#mailPickSearch").addEventListener("click", () => characterPickSearch("mailPick", (id, c) => {
+    MAIL.characterId = id;
+    MAIL.characterName = c ? c.name : "";
+    $("#mailPicked").innerHTML = "Đã chọn: <b>" + esc(MAIL.characterName) + "</b> (#" + id + ", " + esc(c ? c.server_name : "") + ")";
+  }));
+  $("#mailPickQ").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#mailPickSearch").click(); });
+}
+
+async function submitMail() {
+  if (!guardWrite()) return;
+  const body = {
+    title: $("#mailTitle").value.trim(),
+    body: $("#mailBody").value.trim(),
+    days: Number($("#mailDays").value || 0),
+    reason: $("#mailReason").value.trim(),
+    rewards: collectRewards("mailRewards"),
+  };
+  if (MAIL.scope === "server") body.server_id = Number($("#mailServer").value || 0);
+  else {
+    if (!MAIL.characterId) return toast("Chưa chọn nhân vật nhận thư", true);
+    body.character_id = MAIL.characterId;
+  }
+  if (!body.title) return toast("Chưa nhập tiêu đề thư", true);
+  if (!body.reason) return toast("Bắt buộc nhập lý do", true);
+  const btn = $("#mailSend");
+  btn.disabled = true;
+  try {
+    const out = await api("/api/mail/send", { method: "POST", body });
+    toast("Đã gửi " + out.sent + " thư" + (out.online ? " (" + out.online + " người đang online nhận ngay)" : ""));
+    $("#mailMsg").innerHTML = "Đã gửi <b>" + out.sent + "</b> thư (lô <span class=\"mono\">" + esc(String(out.batch_id).slice(0, 8)) +
+      "</span>, nhật ký GM #" + out.audit.id + ")" + (out.summary ? " · quà: " + esc(out.summary) : " · chỉ lời nhắn") +
+      (out.online ? " · " + out.online + " người đang online nhận ngay" : "");
+    await loadMailList();
+  } catch (e) {
+    toast(e.message, true);
+    $("#mailMsg").textContent = "";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadMailList() {
+  const box = $("#mailList");
+  if (!box) return;
+  box.innerHTML = '<div class="empty">Đang tải…</div>';
+  const q = $("#mailFilter").value.trim();
+  const status = $("#mailStatus").value;
+  const d = await api("/api/mail?q=" + encodeURIComponent(q) + "&status=" + status + "&server_id=" + state.serverId + "&limit=80");
+  if (!d.rows.length) { box.innerHTML = '<div class="empty">Chưa có thư nào khớp bộ lọc.</div>'; return; }
+  box.innerHTML = '<p class="card-sub">' + fmt(d.total) + " thư · " + fmt(d.claimed) + " đã nhận</p>" +
+    '<div class="table-wrap"><table><thead><tr><th>#</th><th>Người nhận</th><th>Server</th><th>Tiêu đề</th>' +
+    "<th>Quà</th><th>Trạng thái</th><th>Tạo lúc</th><th>Hết hạn</th></tr></thead><tbody>" +
+    d.rows.map((r) => "<tr><td class=\"num\">" + r.id + "</td><td><b>" + esc(r.character_name) +
+      '</b><br><span class="muted mono">' + esc(r.username) + "</span></td><td>" + esc(r.server_name) + "</td><td>" +
+      esc(r.title) + (r.admin_username ? '<br><span class="muted">bởi ' + esc(r.admin_username) + "</span>" : "") +
+      "</td><td>" + esc(r.summary || "—") + "</td><td>" +
+      (r.claimed_at ? badge("đã nhận", "ok") : r.read_at ? badge("đã đọc", "admin") : badge("chưa đọc", "")) +
+      '</td><td class="nowrap">' + dt(r.created_at) + '</td><td class="nowrap">' + (r.expires_at ? dt(r.expires_at) : "—") +
+      "</td></tr>").join("") + "</tbody></table></div>";
+}
+
+// ============================================================================
+// 2. Giftcode
+// ============================================================================
+async function pageGiftcode(meta) {
+  $("#content").innerHTML = head(meta) +
+    '<div class="card"><h3>Tạo mã quà tặng</h3>' +
+      '<p class="card-sub">Người chơi nhập mã trong game (hòm thư → đổi mã). Mã do game kiểm: còn hạn, đúng server, còn lượt, ' +
+      "mỗi tài khoản dùng tối đa N lần.</p>" +
+      '<div class="field-row">' +
+        '<div class="field"><label for="gcCount">Số mã (1–200)</label><input id="gcCount" type="number" min="1" max="200" value="5"></div>' +
+        '<div class="field"><label for="gcPrefix">Tiền tố</label><input id="gcPrefix" maxlength="10" value="SAGA"></div>' +
+        '<div class="field"><label for="gcLen">Độ dài ngẫu nhiên</label><input id="gcLen" type="number" min="4" max="20" value="6"></div>' +
+        '<div class="field"><label for="gcMax">Tổng lượt dùng (0 = không giới hạn)</label><input id="gcMax" type="number" min="0" value="100"></div>' +
+        '<div class="field"><label for="gcPer">Mỗi tài khoản (lần)</label><input id="gcPer" type="number" min="1" max="1000" value="1"></div>' +
+      "</div>" +
+      '<div class="field-row" style="margin-top:10px">' +
+        '<div class="field"><label for="gcServer">Server áp dụng</label><select id="gcServer"><option value="0">Mọi server</option>' +
+          state.servers.map((s) => '<option value="' + s.id + '">' + esc(s.name) + "</option>").join("") + "</select></div>" +
+        '<div class="field"><label for="gcStart">Bắt đầu (bỏ trống = ngay)</label><input id="gcStart" type="datetime-local"></div>' +
+        '<div class="field"><label for="gcEnd">Hạn dùng (bỏ trống = không hạn)</label><input id="gcEnd" type="datetime-local"></div>' +
+      "</div>" +
+      '<div class="field" style="margin-top:10px"><label for="gcNote">Ghi chú</label><input id="gcNote" maxlength="200" placeholder="vd: mã sự kiện Tết 2026"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="gcReason">Lý do (bắt buộc)</label><input id="gcReason" maxlength="300" placeholder="vd: phát mã theo kế hoạch sự kiện"></div>' +
+      "</div>" +
+    '<div class="card"><h3>Phần thưởng của mã</h3><div id="gcRewards"></div></div>' +
+    '<div class="card"><div class="toolbar"><button type="button" class="btn btn-primary" id="gcCreate"' +
+      (canWrite() ? "" : " disabled") + ">Tạo mã</button></div>" +
+      '<p class="form-ok" id="gcMsg"></p><div id="gcCreated"></div></div>' +
+    '<div class="card"><h3>Danh sách mã</h3>' +
+      '<div class="toolbar"><div class="field grow"><label for="gcFilter">Lọc theo mã / ghi chú</label>' +
+        '<input id="gcFilter" type="search"></div><button type="button" class="btn" id="gcReload">Xem</button></div>' +
+      '<div id="gcList"><div class="empty">Đang tải…</div></div></div>';
+
+  mountRewards("gcRewards", [], { note: "Mọi người dùng mã đều nhận đúng danh sách này." });
+  $("#gcCreate").addEventListener("click", submitGiftcode);
+  $("#gcReload").addEventListener("click", loadGiftcodeList);
+  $("#gcFilter").addEventListener("keydown", (e) => { if (e.key === "Enter") loadGiftcodeList(); });
+  await loadGiftcodeList();
+}
+
+async function submitGiftcode() {
+  if (!guardWrite()) return;
+  const body = {
+    count: Number($("#gcCount").value || 1),
+    prefix: $("#gcPrefix").value.trim(),
+    length: Number($("#gcLen").value || 8),
+    max_uses: Number($("#gcMax").value || 0),
+    per_account: Number($("#gcPer").value || 1),
+    server_id: Number($("#gcServer").value || 0),
+    starts_at: $("#gcStart").value ? new Date($("#gcStart").value).toISOString() : "",
+    expires_at: $("#gcEnd").value ? new Date($("#gcEnd").value).toISOString() : "",
+    note: $("#gcNote").value.trim(),
+    reason: $("#gcReason").value.trim(),
+    rewards: collectRewards("gcRewards"),
+  };
+  if (!body.reason) return toast("Bắt buộc nhập lý do", true);
+  const btn = $("#gcCreate");
+  btn.disabled = true;
+  try {
+    const out = await api("/api/giftcodes", { method: "POST", body });
+    toast("Đã tạo " + out.count + " mã");
+    $("#gcMsg").textContent = "Đã tạo " + out.count + " mã (nhật ký GM #" + out.audit.id + ") · " + out.summary;
+    $("#gcCreated").innerHTML = '<div class="section-label">Mã vừa tạo (bấm để copy)</div><div class="chips">' +
+      out.codes.map((c) => '<button type="button" class="chip copy" data-code="' + esc(c) + '">' + esc(c) + "</button>").join("") + "</div>";
+    $$("#gcCreated .copy").forEach((b) => b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(b.dataset.code); toast("Đã copy " + b.dataset.code); }
+      catch (e) { toast("Không copy được, mã: " + b.dataset.code); }
+    }));
+    await loadGiftcodeList();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadGiftcodeList() {
+  const box = $("#gcList");
+  if (!box) return;
+  box.innerHTML = '<div class="empty">Đang tải…</div>';
+  const q = $("#gcFilter").value.trim();
+  const d = await api("/api/giftcodes?q=" + encodeURIComponent(q) + "&limit=100");
+  if (!d.rows.length) { box.innerHTML = '<div class="empty">Chưa có mã nào.</div>'; return; }
+  box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Mã</th><th>Phần thưởng</th><th class="num">Đã dùng</th>' +
+    "<th>Giới hạn</th><th>Server</th><th>Hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>" +
+    d.rows.map((r) => "<tr><td><b class=\"mono\">" + esc(r.code) + "</b>" + (r.note ? '<br><span class="muted">' + esc(r.note) + "</span>" : "") +
+      "</td><td>" + esc(r.summary) + '</td><td class="num">' + fmt(r.used) + "/" + (r.max_uses || "∞") +
+      '</td><td>tối đa ' + r.per_account + " lần/tài khoản</td><td>" + esc(r.server_name || "Mọi server") +
+      '</td><td class="nowrap">' + (r.expires_at ? dt(r.expires_at) : "không hạn") + "</td><td>" +
+      (r.enabled ? badge("đang bật", "ok") : badge("đã khoá", "bad")) + "</td><td>" +
+      '<button type="button" class="btn btn-sm" data-uses="' + esc(r.code) + '">Ai đã dùng</button> ' +
+      (r.enabled ? '<button type="button" class="btn btn-sm btn-danger" data-off="' + esc(r.code) + '">Khoá</button>'
+        : '<button type="button" class="btn btn-sm" data-on="' + esc(r.code) + '">Mở</button>') +
+      "</td></tr>").join("") + "</tbody></table></div>";
+  $$("#gcList [data-uses]").forEach((b) => b.addEventListener("click", () => showGiftUses(b.dataset.uses)));
+  $$("#gcList [data-off]").forEach((b) => b.addEventListener("click", () => toggleGift(b.dataset.off, false)));
+  $$("#gcList [data-on]").forEach((b) => b.addEventListener("click", () => toggleGift(b.dataset.on, true)));
+}
+
+async function toggleGift(code, enable) {
+  if (!guardWrite()) return;
+  openModal({
+    title: (enable ? "Mở lại" : "Khoá") + " mã " + code,
+    body: '<div class="field"><label for="toggleReason">Lý do (bắt buộc)</label>' +
+      '<input id="toggleReason" maxlength="300" placeholder="vd: mã bị lộ ra ngoài"></div>',
+    okLabel: enable ? "Mở lại" : "Khoá mã",
+    danger: !enable,
+    onOk: async () => {
+      const reason = $("#toggleReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/giftcodes/" + encodeURIComponent(code) + (enable ? "/enable" : "/disable"), { method: "POST", body: { reason } });
+      toast((enable ? "Đã mở lại " : "Đã khoá ") + code);
+      await loadGiftcodeList();
+    },
+  });
+}
+
+async function showGiftUses(code) {
+  const d = await api("/api/giftcodes/" + encodeURIComponent(code) + "/uses");
+  openModal({
+    title: "Ai đã dùng mã " + code,
+    okLabel: "Đóng",
+    body: d.rows.length
+      ? '<div class="table-wrap"><table><thead><tr><th>Nhân vật</th><th>Server</th><th class="num">Số lần</th><th>Lần cuối</th></tr></thead><tbody>' +
+        d.rows.map((r) => "<tr><td><b>" + esc(r.character_name) + '</b><br><span class="muted mono">' + esc(r.username) +
+          "</span></td><td>" + esc(r.server_name) + '</td><td class="num">' + r.uses + '</td><td class="nowrap">' +
+          dt(r.last_used_at || r.used_at) + "</td></tr>").join("") + "</tbody></table></div>"
+      : '<div class="empty">Chưa ai dùng mã này.</div>',
+    onOk: () => {},
+  });
+}
+
+// ============================================================================
+// 3. Thông báo
+// ============================================================================
+async function pageAnnounce(meta) {
+  $("#content").innerHTML = head(meta) +
+    '<div class="card"><h3>Tạo thông báo</h3>' +
+      '<p class="card-sub">"Chữ chạy trong làng" hiện ngay khi người chơi vào làng (và đẩy ngay cho người đang chơi). ' +
+      '"Bảng thông báo màn đăng nhập" hiện trước khi vào game — dùng cho thông báo bảo trì.</p>' +
+      '<div class="field-row">' +
+        '<div class="field"><label for="anKind">Loại</label><select id="anKind">' +
+          '<option value="marquee">Chữ chạy trong làng</option><option value="notice">Bảng thông báo màn đăng nhập</option>' +
+        "</select></div>" +
+        '<div class="field"><label for="anServer">Server</label><select id="anServer"><option value="0">Mọi server</option>' +
+          state.servers.map((s) => '<option value="' + s.id + '">' + esc(s.name) + "</option>").join("") + "</select></div>" +
+        '<div class="field"><label for="anInterval">Lặp lại (giây)</label><input id="anInterval" type="number" min="1" max="3600" value="30"></div>' +
+      "</div>" +
+      '<div class="field" style="margin-top:10px"><label for="anTitle">Tiêu đề (chỉ bảng thông báo)</label>' +
+        '<input id="anTitle" maxlength="120" placeholder="vd: Bảo trì khẩn cấp"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="anText">Nội dung</label>' +
+        '<textarea id="anText" maxlength="500" placeholder="vd: Máy chủ bảo trì lúc 22:00 hôm nay"></textarea></div>' +
+      '<div class="field-row" style="margin-top:10px">' +
+        '<div class="field"><label for="anStart">Bắt đầu (bỏ trống = ngay)</label><input id="anStart" type="datetime-local"></div>' +
+        '<div class="field"><label for="anEnd">Kết thúc (bỏ trống = không hạn)</label><input id="anEnd" type="datetime-local"></div>' +
+        '<div class="field"><label for="anReason">Lý do (bắt buộc)</label><input id="anReason" maxlength="300"></div>' +
+      "</div>" +
+      '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="anCreate"' +
+      (canWrite() ? "" : " disabled") + ">Tạo thông báo</button></div>" +
+      '<p class="form-ok" id="anMsg"></p></div>' +
+    '<div class="card"><h3>Danh sách thông báo</h3><div id="anList"><div class="empty">Đang tải…</div></div></div>';
+  $("#anCreate").addEventListener("click", submitAnnounce);
+  await loadAnnounceList();
+}
+
+async function submitAnnounce() {
+  if (!guardWrite()) return;
+  const body = {
+    kind: $("#anKind").value,
+    server_id: Number($("#anServer").value || 0),
+    interval_sec: Number($("#anInterval").value || 30),
+    title: $("#anTitle").value.trim(),
+    text: $("#anText").value.trim(),
+    starts_at: $("#anStart").value ? new Date($("#anStart").value).toISOString() : "",
+    ends_at: $("#anEnd").value ? new Date($("#anEnd").value).toISOString() : "",
+    reason: $("#anReason").value.trim(),
+  };
+  if (!body.reason) return toast("Bắt buộc nhập lý do", true);
+  const btn = $("#anCreate");
+  btn.disabled = true;
+  try {
+    const out = await api("/api/announcements", { method: "POST", body });
+    toast("Đã tạo thông báo");
+    $("#anMsg").textContent = "Đã tạo thông báo #" + out.announcement.id + " (nhật ký GM #" + out.audit.id + ")";
+    await loadAnnounceList();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadAnnounceList() {
+  const box = $("#anList");
+  if (!box) return;
+  box.innerHTML = '<div class="empty">Đang tải…</div>';
+  const d = await api("/api/announcements?server_id=" + state.serverId + "&limit=100");
+  if (!d.rows.length) { box.innerHTML = '<div class="empty">Chưa có thông báo nào.</div>'; return; }
+  box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>#</th><th>Loại</th><th>Nội dung</th><th>Server</th>' +
+    "<th>Hiệu lực</th><th>Trạng thái</th><th></th></tr></thead><tbody>" +
+    d.rows.map((r) => "<tr><td class=\"num\">" + r.id + "</td><td>" + esc(d.kinds[r.kind] || r.kind) +
+      "</td><td><b>" + esc(r.title || "—") + "</b><br>" + esc(r.text) + "</td><td>" + esc(r.server_name || "Mọi server") +
+      '</td><td class="nowrap">' + (r.starts_at ? dt(r.starts_at) : "ngay") + " → " + (r.ends_at ? dt(r.ends_at) : "không hạn") +
+      "</td><td>" + (!r.enabled ? badge("đã tắt", "bad") : r.live ? badge("đang hiện", "ok") : badge("chờ / hết hạn", "admin")) +
+      "</td><td>" + (r.enabled
+        ? '<button type="button" class="btn btn-sm btn-danger" data-anoff="' + r.id + '">Tắt</button>'
+        : '<button type="button" class="btn btn-sm" data-anon="' + r.id + '">Bật</button>') + "</td></tr>").join("") +
+    "</tbody></table></div>";
+  $$("#anList [data-anoff]").forEach((b) => b.addEventListener("click", () => toggleAnnounce(b.dataset.anoff, false)));
+  $$("#anList [data-anon]").forEach((b) => b.addEventListener("click", () => toggleAnnounce(b.dataset.anon, true)));
+}
+
+function toggleAnnounce(id, enable) {
+  if (!guardWrite()) return;
+  openModal({
+    title: (enable ? "Bật lại" : "Tắt") + " thông báo #" + id,
+    body: '<div class="field"><label for="anToggleReason">Lý do (bắt buộc)</label><input id="anToggleReason" maxlength="300"></div>',
+    danger: !enable,
+    okLabel: enable ? "Bật" : "Tắt",
+    onOk: async () => {
+      const reason = $("#anToggleReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/announcements/" + id + (enable ? "/enable" : "/disable"), { method: "POST", body: { reason } });
+      toast(enable ? "Đã bật thông báo" : "Đã tắt thông báo");
+      await loadAnnounceList();
+    },
+  });
+}
+
+// ============================================================================
+// 4. Đóng / mở server
+// ============================================================================
+async function pageServers(meta) {
+  $("#content").innerHTML = head(meta) + '<div id="srvList"><div class="empty">Đang tải…</div></div>';
+  await loadServers();
+}
+
+async function loadServers() {
+  const box = $("#srvList");
+  if (!box) return;
+  const d = await api("/api/servers");
+  box.innerHTML = '<div class="card"><h3>Trạng thái server</h3>' +
+    '<p class="card-sub">Người chơi thấy đúng thông báo: danh sách server ghi "Server đang bảo trì" (mã 7) hoặc "Server này đã đóng" (mã 5) ' +
+    "và <b>không vào được</b>; nếu họ đang chơi, thông báo của bạn hiện ngay dưới dạng chữ chạy.</p>" +
+    '<div class="table-wrap"><table><thead><tr><th>#</th><th>Server</th><th>Trạng thái</th><th class="num">Nhân vật</th>' +
+    '<th class="num">Đang online</th><th>Thông báo cho người chơi</th><th>Lần đổi cuối</th><th></th></tr></thead><tbody>' +
+    d.rows.map((r) => '<tr><td class="num">' + r.id + "</td><td><b>" + esc(r.name) + "</b></td><td>" +
+      (r.status === "open" ? badge("Mở", "ok") : r.status === "maintenance" ? badge("Bảo trì", "admin") : badge("Đóng", "bad")) +
+      ' <span class="muted">mã ' + r.client_code + "</span></td>" +
+      '<td class="num">' + fmt(r.characters) + '</td><td class="num">' + fmt(r.online) + "</td><td>" +
+      esc(r.notice || "—") + '</td><td class="nowrap">' + (r.status_at ? dt(r.status_at) + (r.status_by ? " · " + esc(r.status_by) : "") : "—") +
+      '</td><td><button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" data-srv="' + r.id +
+      '" data-cur="' + r.status + '">Đổi trạng thái</button></td></tr>').join("") +
+    "</tbody></table></div></div>";
+  $$("#srvList [data-srv]").forEach((b) => b.addEventListener("click", () => openServerModal(Number(b.dataset.srv), b.dataset.cur)));
+}
+
+function openServerModal(id, cur) {
+  if (!guardWrite()) return;
+  openModal({
+    title: "Đổi trạng thái server #" + id,
+    body: '<div class="field"><label for="srvStatus">Trạng thái mới</label><select id="srvStatus">' +
+      '<option value="open"' + (cur === "open" ? "" : "") + ">Mở</option>" +
+      '<option value="maintenance">Bảo trì</option><option value="closed">Đóng</option></select></div>' +
+      '<div class="field" style="margin-top:10px"><label for="srvNotice">Thông báo cho người chơi (bắt buộc khi đóng/bảo trì)</label>' +
+      '<input id="srvNotice" maxlength="300" placeholder="vd: Bảo trì tới 23:00 để nâng cấp máy chủ"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="srvReason">Lý do (bắt buộc)</label>' +
+      '<input id="srvReason" maxlength="300" placeholder="vd: nâng cấp cơ sở dữ liệu theo kế hoạch"></div>',
+    okLabel: "Lưu trạng thái",
+    onOk: async () => {
+      const body = {
+        status: $("#srvStatus").value,
+        notice: $("#srvNotice").value.trim(),
+        reason: $("#srvReason").value.trim(),
+      };
+      if (!body.reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/servers/" + id + "/status", { method: "POST", body });
+      toast("Đã đổi trạng thái server #" + id);
+      await loadServers();
+    },
+  });
+  $("#srvStatus").value = cur === "open" ? "maintenance" : "open";
+}
+
+// ============================================================================
+// 5. Chu kỳ
+// ============================================================================
+async function pageCycle(meta) {
+  $("#content").innerHTML = head(meta) + '<div id="cycBox"><div class="empty">Đang tải…</div></div>';
+  const d = await api("/api/cycle");
+  const f = d.events_file;
+  const fileCard = '<div class="card"><h3>Lịch sự kiện (file của game)</h3>' +
+    (f.present
+      ? '<p class="card-sub">File: <span class="mono">' + esc(f.path) + "</span> · " + fmt(f.count) + " sự kiện · sửa lần cuối " + dt(f.mtime) + "</p>"
+      : '<p class="card-sub">' + esc(f.note || "Chưa có file lịch sự kiện.") + "</p>" +
+        '<p class="card-sub">Đường dẫn sẽ dùng: <span class="mono">' + esc(f.path) + "</span></p>") +
+    (f.present ? '<div id="cycRows"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="cycReason">Lý do (bắt buộc)</label>' +
+      '<input id="cycReason" maxlength="300" placeholder="vd: thêm sự kiện Tết theo kế hoạch"></div>' +
+      '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="cycSave"' +
+      (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
+      '<button type="button" class="btn btn-sm" id="cycAdd">+ Thêm sự kiện</button></div>' +
+      '<p class="form-ok" id="cycMsg"></p>' : "") + "</div>";
+
+  const resetCard = '<div class="card"><h3>Chu kỳ reset</h3>' +
+    '<p class="card-sub">Mock đang reset theo ngày/tháng của giờ máy (nhiệm vụ ngày, điểm danh, lượt ải dùng chung mốc này). Múi giờ: GMT' +
+    (d.resets.tz_offset_min >= 0 ? "+" : "−") + Math.abs(d.resets.tz_offset_min / 60) + ".</p>" +
+    '<div class="kv-grid">' +
+      '<div class="kv"><span>Reset ngày</span><b>' + esc(d.resets.daily) + "</b></div>" +
+      '<div class="kv"><span>Reset tuần</span><b>' + esc(d.resets.weekly) + "</b></div>" +
+      '<div class="kv"><span>Reset tháng</span><b>' + esc(d.resets.monthly) + "</b></div>" +
+      '<div class="kv"><span>Lần reset ngày tới</span><b>' + dt(d.resets.next_daily) + "</b></div>" +
+      '<div class="kv"><span>Lần reset tuần tới</span><b>' + dt(d.resets.next_weekly) + "</b></div>" +
+      '<div class="kv"><span>Lần reset tháng tới</span><b>' + dt(d.resets.next_monthly) + "</b></div>" +
+    "</div></div>";
+
+  const cfgCard = '<div class="card"><h3>Sự kiện trong config game (chỉ đọc)</h3>' +
+    '<p class="card-sub">Bảng <code>server_activity</code> của <code>ConfigData.json</code> — nguồn sự kiện thật của bản game; ' +
+    "trang này không sửa config.</p>" +
+    (d.config_events.length
+      ? '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Tên</th><th>Điều kiện</th><th>Mốc</th><th>Quà</th></tr></thead><tbody>' +
+        d.config_events.map((e) => '<tr><td class="num">' + e.activity_id + "</td><td><b>" + esc(e.name) + "</b><br>" +
+          '<span class="muted">' + esc(e.desc || "") + "</span></td><td>loại " + e.condition + ": " + e.condition_value1 + "/" +
+          e.condition_value2 + "</td><td>ngày " + e.from_day + "–" + e.to_day + ", giờ " + e.from_hour + "–" + e.to_hour +
+          '</td><td>' + esc(e.award_desc || "—") + "</td></tr>").join("") + "</tbody></table></div>"
+      : '<div class="empty">Config không có dòng sự kiện nào.</div>') + "</div>";
+
+  $("#cycBox").innerHTML = fileCard + resetCard + cfgCard;
+  if (f.present) {
+    let rows = d.events.map((e) => ({ id: e.id, name: e.name || e.title || "", from: e.from || e.from_time || 0, to: e.to || e.to_time || 0 }));
+    const paint = () => {
+      $("#cycRows").innerHTML = '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Tên sự kiện</th>' +
+        "<th>Từ (giây)</th><th>Đến (giây)</th><th></th></tr></thead><tbody>" +
+        rows.map((r, i) => '<tr><td><input class="cyc-id" data-i="' + i + '" value="' + esc(r.id) + '" style="width:80px"></td>' +
+          '<td><input class="cyc-name" data-i="' + i + '" value="' + esc(r.name) + '"></td>' +
+          '<td><input class="cyc-from" data-i="' + i + '" type="number" value="' + Number(r.from || 0) + '" style="width:110px"></td>' +
+          '<td><input class="cyc-to" data-i="' + i + '" type="number" value="' + Number(r.to || 0) + '" style="width:110px"></td>' +
+          '<td><button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá</button></td></tr>').join("") +
+        "</tbody></table></div>";
+      $$("#cycRows [data-del]").forEach((b) => b.addEventListener("click", () => { rows.splice(Number(b.dataset.del), 1); paint(); }));
+    };
+    paint();
+    $("#cycAdd").addEventListener("click", () => { rows.push({ id: "", name: "", from: 0, to: 0 }); paint(); });
+    $("#cycSave").addEventListener("click", async () => {
+      if (!guardWrite()) return;
+      const reason = $("#cycReason").value.trim();
+      if (!reason) return toast("Bắt buộc nhập lý do", true);
+      const events = rows.map((r, i) => ({
+        id: String($$("#cycRows .cyc-id")[i].value).trim(),
+        name: $$("#cycRows .cyc-name")[i].value.trim(),
+        from: Number($$("#cycRows .cyc-from")[i].value || 0),
+        to: Number($$("#cycRows .cyc-to")[i].value || 0),
+      }));
+      try {
+        const out = await api("/api/cycle/events", { method: "POST", body: { events, reason } });
+        toast("Đã lưu " + out.events_file.count + " sự kiện");
+        $("#cycMsg").textContent = "Đã ghi file lịch sự kiện (" + out.events_file.count + " sự kiện, nhật ký GM #" + out.audit.id + ")";
+      } catch (e) {
+        toast(e.message, true);
+      }
+    });
+  }
+}
+
+// ============================================================================
+// 6. Nạp & các gói
+// ============================================================================
+const RECHARGE = { characterId: 0, characterName: "", packageId: 0, packageName: "" };
+
+async function pageRecharge(meta) {
+  $("#content").innerHTML = head(meta) + '<div id="rcBox"><div class="empty">Đang tải…</div></div>';
+  await loadRecharge();
+}
+
+async function loadRecharge() {
+  const box = $("#rcBox");
+  if (!box) return;
+  const d = await api("/api/recharge?limit=30");
+  box.innerHTML = '<div class="stat-grid">' +
+      '<div class="stat"><span>Đơn nạp</span><strong>' + fmt(d.stats.orders) + "</strong><small>tất cả đơn đã ghi</small></div>" +
+      '<div class="stat"><span>Đã thanh toán</span><strong>' + fmt(d.stats.paid) + "</strong><small>đơn trạng thái paid</small></div>" +
+      '<div class="stat"><span>Doanh thu ghi nhận</span><strong>$' + (Number(d.stats.paid_cents) / 100).toFixed(2) +
+        "</strong><small>chưa có cổng thanh toán thật</small></div>" +
+    "</div>" +
+    '<div class="card"><h3>Gói nạp</h3>' +
+      '<p class="card-sub">Danh sách lấy từ <code>goods</code> + <code>goods_drop</code> của <code>ConfigData.json</code> (migration 005). ' +
+      "Cấp tay = ghi một đơn nạp <b>paid</b> + gửi thư quà cho nhân vật (quà vào túi qua đường ghi của game).</p>" +
+      '<div class="table-wrap"><table><thead><tr><th>Mã gói</th><th>Tên</th><th class="num">Giá</th><th>Quà cấu hình</th>' +
+      "<th>Cấp tay</th><th></th></tr></thead><tbody>" +
+      d.packages.map((p) => '<tr><td class="num">' + p.id + "</td><td><b>" + esc(p.name) + "</b></td>" +
+        '<td class="num">$' + p.price + "</td><td>" + (p.rewards.map((r) => esc(r.label) + " ×" + fmt(r.amount)).join(" · ") || "—") +
+        "</td><td>" + (p.grantable ? badge("kim cương " + fmt(p.stone), "ok") : badge("chưa model", "")) +
+        '</td><td><button type="button" class="btn btn-sm' + (p.grantable && canWrite() ? "" : '" disabled="disabled') +
+        '" data-pkg="' + p.id + '" data-name="' + esc(p.name) + '">Cấp tay</button></td></tr>').join("") +
+      "</tbody></table></div></div>" +
+    '<div class="card"><h3>Đơn nạp gần đây</h3>' +
+      (d.orders.length
+        ? '<div class="table-wrap"><table><thead><tr><th>#</th><th>Tài khoản</th><th>Gói</th><th>Trạng thái</th>' +
+          "<th>Lý do</th><th>Người cấp</th><th>Thời gian</th></tr></thead><tbody>" +
+          d.orders.map((o) => '<tr><td class="num">' + o.id + "</td><td>" + esc(o.username) + "</td><td>" + esc(o.package_name) +
+            "</td><td>" + (o.status === "paid" ? badge("đã thanh toán", "ok") : badge(o.status, "")) + '</td><td class="reason">' +
+            esc(o.reason || "—") + "</td><td>" + esc(o.admin_username || "—") + '</td><td class="nowrap">' +
+            dt(o.paid_at || o.created_at) + "</td></tr>").join("") + "</tbody></table></div>"
+        : '<div class="empty">Chưa có đơn nạp nào.</div>') + "</div>";
+  $$("#rcBox [data-pkg]").forEach((b) => b.addEventListener("click", () => openRechargeModal(Number(b.dataset.pkg), b.dataset.name)));
+}
+
+function openRechargeModal(packageId, packageName) {
+  if (!guardWrite()) return;
+  RECHARGE.characterId = 0;
+  openModal({
+    title: "Cấp tay gói " + packageName,
+    body: '<p class="card-sub">Chọn nhân vật nhận quà, nhập lý do. Hệ thống ghi một đơn nạp và gửi thư quà cho nhân vật.</p>' +
+      characterPickHtml("rcPick", "Tìm nhân vật nhận quà.") +
+      '<p class="form-ok" id="rcPicked"></p>' +
+      '<div class="field"><label for="rcReason">Lý do (bắt buộc)</label>' +
+      '<input id="rcReason" maxlength="300" placeholder="vd: khách báo đã chuyển khoản, cấp tay"></div>' +
+      '<label style="display:block;margin-top:10px"><input type="checkbox" id="rcFirst"> Nạp lần đầu (cộng thêm kim cương khuyến mãi)</label>',
+    okLabel: "Cấp gói",
+    onOk: async () => {
+      const reason = $("#rcReason").value.trim();
+      if (!RECHARGE.characterId) throw new Error("Chưa chọn nhân vật");
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      const out = await api("/api/recharge/grant", {
+        method: "POST",
+        body: { package_id: packageId, character_id: RECHARGE.characterId, reason, first_buy: !!$("#rcFirst").checked },
+      });
+      toast("Đã cấp " + out.stone + " kim cương cho " + out.character.name);
+      await loadRecharge();
+    },
+  });
+  $("#rcPickSearch").addEventListener("click", () => characterPickSearch("rcPick", (id, c) => {
+    RECHARGE.characterId = id;
+    $("#rcPicked").innerHTML = "Đã chọn: <b>" + esc(c ? c.name : "") + "</b> (#" + id + ")";
+  }));
+}
+
+// ============================================================================
+// 7. Quà Battle Pass
+// ============================================================================
+const BP = { characterId: 0, characterName: "" };
+
+async function pageBattlepass(meta) {
+  $("#content").innerHTML = head(meta) +
+    '<div class="card"><h3>Tìm nhân vật</h3>' +
+      '<p class="card-sub">Battle Pass không có trong game gốc (bản dev thêm vào). Trang này xem trạng thái và ' +
+      "cấp tay có lý do: nhân vật <b>offline</b> ghi thẳng DB, <b>đang online</b> thì xếp hàng để game áp vào state đang chạy.</p>" +
+      '<div class="toolbar"><div class="field grow"><label for="bpQ">Từ khoá</label>' +
+        '<input id="bpQ" type="search" placeholder="tên nhân vật, id, tài khoản"></div>' +
+        '<button type="button" class="btn" id="bpSearch">Tìm</button></div>' +
+      '<div id="bpList"><div class="empty">Đang tải…</div></div></div>';
+  $("#bpSearch").addEventListener("click", loadBattlepassList);
+  $("#bpQ").addEventListener("keydown", (e) => { if (e.key === "Enter") loadBattlepassList(); });
+  await loadBattlepassList();
+}
+
+async function loadBattlepassList() {
+  const box = $("#bpList");
+  if (!box) return;
+  box.innerHTML = '<div class="empty">Đang tải…</div>';
+  const q = ($("#bpQ") || {}).value || "";
+  const d = await api("/api/battlepass?q=" + encodeURIComponent(q.trim()) + "&server_id=" + state.serverId + "&limit=40");
+  if (!d.rows.length) { box.innerHTML = '<div class="empty">Không có nhân vật nào khớp.</div>'; return; }
+  box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Nhân vật</th><th>Server</th>' +
+    '<th class="num">Cấp đội</th><th class="num">Cấp BP</th><th class="num">XP</th><th>Premium</th><th class="num">Đã nhận</th>' +
+    "<th>Trạng thái</th><th></th></tr></thead><tbody>" +
+    d.rows.map((r) => '<tr><td class="num">' + r.character_id + "</td><td><b>" + esc(r.name) +
+      '</b><br><span class="muted mono">' + esc(r.username) + "</span></td><td>" + esc(r.server_name) +
+      '</td><td class="num">' + r.level + '</td><td class="num">' + r.bp_level + '</td><td class="num">' + fmt(r.xp) +
+      "</td><td>" + (r.premium ? badge("đã có", "ok") : badge("chưa có", "")) + '</td><td class="num">' + r.claims +
+      "</td><td>" + (r.online ? badge("đang online", "admin") : badge("offline", "")) +
+      '</td><td><button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" data-bp="' + r.character_id +
+      '" data-name="' + esc(r.name) + '">Cấp quà</button></td></tr>').join("") + "</tbody></table></div>" +
+    '<p class="card-sub">Giới hạn: ' + d.limits.max_level + " cấp, " + d.limits.xp_per_level + " XP/cấp (tối đa " + fmt(d.limits.xp_max) + " XP).</p>";
+  $$("#bpList [data-bp]").forEach((b) => b.addEventListener("click", () => openBattlepassModal(Number(b.dataset.bp), b.dataset.name)));
+}
+
+function openBattlepassModal(characterId, characterName) {
+  if (!guardWrite()) return;
+  openModal({
+    title: "Cấp quà Battle Pass — " + characterName,
+    body: '<label style="display:block"><input type="checkbox" id="bpPremium"> Mở Premium</label>' +
+      '<div class="field" style="margin-top:10px"><label for="bpXp">Cộng XP (0 = không cộng)</label>' +
+      '<input id="bpXp" type="number" min="0" value="0"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="bpReason">Lý do (bắt buộc)</label>' +
+      '<input id="bpReason" maxlength="300" placeholder="vd: đền bù mùa trước bị lỗi"></div>',
+    okLabel: "Cấp",
+    onOk: async () => {
+      const reason = $("#bpReason").value.trim();
+      const body = { character_id: characterId, premium: !!$("#bpPremium").checked, xp: Number($("#bpXp").value || 0), reason };
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      if (!body.premium && !body.xp) throw new Error("Chưa nhập thay đổi nào");
+      const out = await api("/api/battlepass/grant", { method: "POST", body });
+      toast((out.mode === "queued" ? "Đã xếp hàng cho " : "Đã cấp cho ") + out.character.name);
+      await loadBattlepassList();
+    },
+  });
+}
+
+// ============================================================================
+// 8. Thiết lập GM
+// ============================================================================
+async function pageSetting(meta) {
+  const d = await api("/api/settings");
+  const owner = state.admin && state.admin.role === "owner";
+  $("#content").innerHTML = head(meta) +
+    '<div class="card"><h3>Tài khoản của tôi</h3>' +
+      '<p class="card-sub">Đang đăng nhập: <b>' + esc(d.me.username) + "</b> · vai trò " + esc(d.me.role) +
+      " · phiên hiện tại còn " + Math.round(d.session_seconds / 3600) + " giờ.</p>" +
+      '<div class="field-row"><div class="field"><label for="pwOld">Mật khẩu hiện tại</label><input id="pwOld" type="password" autocomplete="current-password"></div>' +
+      '<div class="field"><label for="pwNew">Mật khẩu mới</label><input id="pwNew" type="password" autocomplete="new-password"></div>' +
+      '<div class="field"><label for="pwNew2">Nhập lại mật khẩu mới</label><input id="pwNew2" type="password" autocomplete="new-password"></div></div>' +
+      '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="pwSave"' +
+      (canWrite() ? "" : " disabled") + ">Đổi mật khẩu</button>" +
+      '<span class="muted">Đổi xong các phiên khác của bạn bị đăng xuất.</span></div>' +
+      '<p class="form-ok" id="pwMsg"></p></div>' +
+    '<div class="card"><h3>Quản trị viên</h3>' +
+      '<p class="card-sub">Vai trò: <b>viewer</b> chỉ xem · <b>gm</b> được ghi dữ liệu · <b>owner</b> quản lý cả tài khoản quản trị.</p>' +
+      '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Tên đăng nhập</th><th>Vai trò</th><th class="num">Số thao tác</th>' +
+      "<th>Thao tác gần nhất</th>" + (owner ? "<th></th>" : "") + "</tr></thead><tbody>" +
+      d.admins.map((a) => '<tr><td class="num">' + a.id + '</td><td><b>' + esc(a.username) + "</b></td><td>" + badge(a.role, a.role === "owner" ? "ok" : a.role === "gm" ? "admin" : "") +
+        '</td><td class="num">' + fmt(a.actions) + '</td><td class="nowrap">' + dt(a.last_action) + "</td>" +
+        (owner ? '<td><button type="button" class="btn btn-sm" data-role="' + a.id + '" data-cur="' + a.role + '">Đổi vai trò</button> ' +
+          '<button type="button" class="btn btn-sm" data-reset="' + a.id + '" data-name="' + esc(a.username) + '">Đặt lại mật khẩu</button></td>' : "") +
+        "</tr>").join("") + "</tbody></table></div>" +
+      (owner ? '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn" id="adminNew">+ Tạo tài khoản quản trị</button></div>' : "") +
+      "</div>" +
+    '<div class="card"><h3>Môi trường</h3><div class="kv-grid">' +
+      '<div class="kv"><span>Cơ sở dữ liệu</span><b class="mono">' + esc(d.env.database) + "</b></div>" +
+      '<div class="kv"><span>Postgres</span><b class="mono">' + esc(d.env.host) + ":" + d.env.port + "</b></div>" +
+      '<div class="kv"><span>Cổng console</span><b class="mono">' + d.env.admin_port + "</b></div>" +
+      '<div class="kv"><span>Cổng game</span><b class="mono">' + d.env.game_port + "</b></div>" +
+      '<div class="kv"><span>Tài khoản quản trị</span><b>' + fmt(d.stats.admins) + "</b></div>" +
+      '<div class="kv"><span>Dòng nhật ký GM</span><b>' + fmt(d.stats.audit_rows) + "</b></div>" +
+      '<div class="kv"><span>Nhân vật</span><b>' + fmt(d.stats.characters) + "</b></div>" +
+      '<div class="kv"><span>Phiên đang mở</span><b>' + fmt(d.stats.sessions) + "</b></div>" +
+      "</div></div>";
+
+  $("#pwSave").addEventListener("click", async () => {
+    if (!guardWrite()) return;
+    const oldPassword = $("#pwOld").value;
+    const newPassword = $("#pwNew").value;
+    if (newPassword !== $("#pwNew2").value) return toast("Mật khẩu nhập lại không khớp", true);
+    try {
+      const out = await api("/api/settings/password", { method: "POST", body: { old_password: oldPassword, new_password: newPassword } });
+      toast("Đã đổi mật khẩu");
+      $("#pwMsg").textContent = "Đã đổi mật khẩu (nhật ký GM #" + out.audit.id + ")";
+      $("#pwOld").value = ""; $("#pwNew").value = ""; $("#pwNew2").value = "";
+    } catch (e) {
+      toast(e.message, true);
+    }
+  });
+  if (!owner) return;
+  $("#adminNew").addEventListener("click", () => openModal({
+    title: "Tạo tài khoản quản trị",
+    body: '<div class="field"><label for="nuName">Tên đăng nhập</label><input id="nuName" autocomplete="off"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="nuPass">Mật khẩu</label><input id="nuPass" type="password" autocomplete="new-password"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="nuRole">Vai trò</label><select id="nuRole">' +
+      '<option value="viewer">viewer — chỉ xem</option><option value="gm">gm — được ghi dữ liệu</option>' +
+      '<option value="owner">owner — toàn quyền</option></select></div>' +
+      '<div class="field" style="margin-top:10px"><label for="nuReason">Lý do (bắt buộc)</label><input id="nuReason" maxlength="300"></div>',
+    okLabel: "Tạo",
+    onOk: async () => {
+      const reason = $("#nuReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/settings/admins", {
+        method: "POST",
+        body: { username: $("#nuName").value.trim(), password: $("#nuPass").value, role: $("#nuRole").value, reason },
+      });
+      toast("Đã tạo tài khoản quản trị");
+      await pageSetting(meta);
+    },
+  }));
+  $$("#content [data-role]").forEach((b) => b.addEventListener("click", () => openModal({
+    title: "Đổi vai trò quản trị viên #" + b.dataset.role,
+    body: '<div class="field"><label for="rRole">Vai trò mới</label><select id="rRole">' +
+      '<option value="viewer"' + (b.dataset.cur === "viewer" ? " selected" : "") + ">viewer</option>" +
+      '<option value="gm"' + (b.dataset.cur === "gm" ? " selected" : "") + ">gm</option>" +
+      '<option value="owner"' + (b.dataset.cur === "owner" ? " selected" : "") + ">owner</option></select></div>" +
+      '<div class="field" style="margin-top:10px"><label for="rReason">Lý do (bắt buộc)</label><input id="rReason" maxlength="300"></div>',
+    okLabel: "Lưu",
+    onOk: async () => {
+      const reason = $("#rReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/settings/admins/" + b.dataset.role + "/role", { method: "POST", body: { role: $("#rRole").value, reason } });
+      toast("Đã đổi vai trò");
+      await pageSetting(meta);
+    },
+  })));
+  $$("#content [data-reset]").forEach((b) => b.addEventListener("click", () => openModal({
+    title: "Đặt lại mật khẩu — " + b.dataset.name,
+    body: '<div class="field"><label for="rpPass">Mật khẩu mới</label><input id="rpPass" type="password" autocomplete="new-password"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="rpReason">Lý do (bắt buộc)</label><input id="rpReason" maxlength="300"></div>',
+    okLabel: "Đặt lại",
+    onOk: async () => {
+      const reason = $("#rpReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/settings/admins/" + b.dataset.reset + "/password", { method: "POST", body: { password: $("#rpPass").value, reason } });
+      toast("Đã đặt lại mật khẩu");
+      await pageSetting(meta);
+    },
+  })));
+}
+
+// Bảng điều phối cho app.js (route() tra ở đây trước).
+window.T7B_PAGES = {
+  mail: pageMail,
+  giftcode: pageGiftcode,
+  announce: pageAnnounce,
+  servers: pageServers,
+  cycle: pageCycle,
+  recharge: pageRecharge,
+  battlepass: pageBattlepass,
+  setting: pageSetting,
+};
