@@ -103,22 +103,26 @@ function newHero(id, lv, quality) {
   return refreshStats(h);
 }
 
-// ---------- New-account loadout: the ONE source for what a brand-new character owns ----------
-// Player-visible promise (T4a: "mọi tài khoản mới giống hệt nhau"): hai tài khoản mới phải có đúng
-// cùng ninja, cùng túi, cùng chỉ số. Nguồn của từng nhóm (work/docs/game_spec/account.md mục 1):
-//  · tiền/cấp/thể lực/VIP: global_var INIT_* + level[1].init_sp (config, KHÔNG lấy số của tài khoản thật);
-//  · ninja khởi đầu, sách EXP, nhẫn thuật: ảnh game thật work/tools/reference/real_ninja_list.png +
-//    real_bag_all.png — config KHÔNG khai báo các món này (INIT_ITEMS rỗng), nên số lượng đọc từ ảnh,
-//    còn id lấy từ bảng config (hero/item/equip). INIT_HEROS (10070 Rock Lee) không dùng: ảnh game thật
-//    chỉ có Naruto/Sasuke/Sakura ở Lv.1, thêm Rock Lee là thừa so với game thật.
-const STARTER_HEROES = [10020, 10030, 10040];      // Naruto, Sasuke, Sakura — Lv.1 (real_ninja_list.png)
-const STARTER_ITEMS = { 10010: 1, 10020: 1 };      // 2 sách EXP: Thiên Đường (đỏ) + Động Lực (xanh lá)
-const STARTER_ART_COUNT = 12;                      // 12 ô nhẫn thuật (real_bag_all.png)
-const STARTER_ART_AMOUNT = 30;                     // mỗi ô ×30
-// 12 nhẫn thuật khởi đầu = các id equip thấp nhất trong config (20001..20008 + 20101..20104): đúng
-// những nhẫn mà hero_quality bậc 1 của 3 ninja trên cần cho 6 ô trang bị.
-function starterArts() {
-  return CONFIG.equip.map((r) => Number(r.id)).filter(Boolean).sort((a, b) => a - b).slice(0, STARTER_ART_COUNT);
+// ---------- Trạng thái khởi đầu: MỘT nguồn dữ liệu ----------
+// work/server/data/starter.json (sinh từ bảng so ảnh work/tools/reports/T4a/starter_match.json bằng
+// work/tools/spec/starter_build.py). Mỗi mục ghi rõ nguồn: ô nào của ảnh túi game thật + điểm khớp, và
+// nguồn của số lượng. Tiền/cấp/thể lực/VIP KHÔNG lấy từ file này mà theo global_var INIT_* + level.
+const STARTER = require("./data/starter.json");
+const starterCfg = {};
+function starterLoadout() {
+  const keys = ["heroes", "items", "equips"];
+  const sig = keys.map((k) => JSON.stringify(STARTER[k])).join("|");
+  if (starterCfg.sig !== sig) {
+    const heroes = {};
+    for (const h of STARTER.heroes) heroes[Number(h.id)] = { lv: Number(h.lv) || 1 };
+    const items = {};
+    for (const it of STARTER.items) items[Number(it.id)] = Number(it.amount) || 1;
+    const equips = {};
+    for (const e of STARTER.equips) equips[Number(e.id)] = Number(e.amount) || 1;
+    starterCfg.sig = sig;
+    starterCfg.value = { heroes, items, equips };
+  }
+  return starterCfg.value;
 }
 
 // One per-character state bundle. Default is a brand-new account: level 1, the tutorial starts at step
@@ -138,7 +142,7 @@ function makeState() {
   };
   Object.assign(attr, {
     arena_point: 0, group_point: 0, cs_group_point: 0, ninja_point: 0, dark_arena_point: 0, cs_dark_arena_point: 0,
-    icon: ADMIN ? 10010 : STARTER_HEROES[0], had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
+    icon: ADMIN ? 10010 : Number((STARTER.heroes[0] || {}).id) || 10020, had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
   });
 
   // Bag keyed by config id: items {item_id: amount}, equips {equip_id: amount}, ninja tools {id: amount}.
@@ -153,11 +157,16 @@ function makeState() {
     toolIds.forEach((id) => { tools[id] = 1; });
     best.slice(0, toolIds.length).forEach((hid, i) => { heroes[hid].ninja_tool_1 = toolIds[i]; tools[toolIds[i]] = 0; });
   } else {
-    // Everything below comes from STARTER_* (one source, see above). Ninja start at Lv.1 with the
-    // lowest quality they have in hero_quality, exactly like the first screen of the real game.
-    STARTER_HEROES.forEach((id) => { heroes[id] = newHero(id, 1, Math.min(...(qualities[id] || [1]))); });
-    starterArts().forEach((id) => { equips[id] = STARTER_ART_AMOUNT; });
-    for (const [id, n] of Object.entries(STARTER_ITEMS)) items[id] = n;
+    // Everything below comes from data/starter.json (one source, see above). A ninja starts at the
+    // level the file says (1) with the lowest quality they have in hero_quality, like the first screen
+    // of the real game.
+    const load = starterLoadout();
+    for (const [id, h] of Object.entries(load.heroes)) {
+      const hid = Number(id);
+      heroes[hid] = newHero(hid, h.lv, Math.min(...(qualities[hid] || [1])));
+    }
+    for (const [id, n] of Object.entries(load.equips)) equips[Number(id)] = n;
+    for (const [id, n] of Object.entries(load.items)) items[Number(id)] = n;
     // Config-declared starting items (INIT_ITEMS) still apply if a future config adds them.
     String(GV.INIT_ITEMS || "").split(";").filter(Boolean).forEach((s2) => {
       const [id, n] = s2.split(",").map(Number);
@@ -188,6 +197,36 @@ function makeState() {
 let current = makeState();
 const setState = (s) => { current = s; };
 const getState = () => current;
+
+// Characters that are online right now: character id -> { state, sockets }. Two sockets of the same
+// account+server (two tabs, a reconnect overlapping the old socket) must play the SAME object; with
+// one copy each, every write of one tab would steal the other tab's changes (T5b review).
+// A handler that changes ANOTHER character (mail, gift, arena settlement) reaches it through
+// onlineState(id) + persist.editOther/markDirty, so the receiving character is written too.
+const online = new Map();
+function registerOnline(state) {
+  const id = Number(state.player.id) || 0;
+  if (!id) return state;
+  const entry = online.get(id);
+  if (entry) { entry.sockets += 1; return entry.state; }
+  online.set(id, { state, sockets: 1 });
+  return state;
+}
+// Returns true when the last socket of that character left (the caller then drops its persist state).
+function releaseOnline(state) {
+  const id = Number(state && state.player.id) || 0;
+  const entry = online.get(id);
+  if (!entry) return false;
+  entry.sockets -= 1;
+  if (entry.sockets > 0) return false;
+  online.delete(id);
+  return true;
+}
+function onlineState(id) {
+  const entry = online.get(Number(id) || 0);
+  return entry ? entry.state : null;
+}
+function onlineCount() { return online.size; }
 
 // Lazy per-character scratch value: handlers call miscGet("key", factory) instead of a module-level
 // mutable, so two players never share the same object (NGUYÊN TẮC SỐ 1: dữ liệu người này lẫn người khác).
@@ -355,8 +394,9 @@ const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
-  STARTER_HEROES, STARTER_ITEMS, STARTER_ART_AMOUNT, starterArts,
+  STARTER, starterLoadout,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
+  registerOnline, releaseOnline, onlineState, onlineCount,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },

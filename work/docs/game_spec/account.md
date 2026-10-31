@@ -111,15 +111,20 @@ lệnh làm đổi số.
   (`hero_growth.md`).
 
 ## Kỳ vọng cho tài khoản mới
-MỌI tài khoản mới giống hệt nhau (T4a, một nguồn: `state.js STARTER_*`, oracle `newAccountState()`):
+MỌI tài khoản mới giống hệt nhau (T4a, một nguồn dữ liệu: `work/server/data/starter.json`, sinh từ bảng so
+ảnh `work/tools/reports/T4a/starter_match.json` bằng `work/tools/spec/starter_build.py`; oracle
+`newAccountState()` đọc cùng file):
 - `team_lv=1`, `team_exp=0`, `vip_lv=8`, `vip_exp=0`, `gold=1.000.000`, `stone=10.000`, `sp=60` (/60),
   tên **rỗng** (chưa đặt) → lần đổi tên đầu miễn phí, lần sau tốn `CHANGE_NAME_COST_STONE` = 100 kim cương.
 - Ninja (ảnh `real_ninja_list.png`): `10020` Naruto, `10030` Sasuke, `10040` Sakura — đều Lv.1, exp 0,
   quality thấp nhất của từng ninja trong `hero_quality` (= 1).
-- Túi (ảnh `real_bag_all.png`): 2 sách EXP `10010` Thiên Đường + `10020` Động Lực ×1; 12 ô nhẫn thuật
-  ×30 = 12 id `equip` thấp nhất (`20001..20008`, `20101..20104`).
+- Túi (ảnh `real_bag_all.png`, id xác định bằng so icon từng ô — `starter_match.json`): 2 sách EXP
+  `10010` Thiên Đường ×1 + `10020` Động Lực ×1; `30601` Thể-Senpuu (Mảnh) ×2; 12 ô nhẫn thuật ×30 =
+  `20002..20008`, `20101..20105`.
+- Một ô trong ảnh **chưa xác định được id** (ô 4 hàng 1: "quả cầu/linh hồn tím" ×31) — ghi trong
+  `starter.json.unverified`, không đưa vào loadout (không đoán id); xem `playtest_log.md` #22.
 - Avatar mặc định = ninja đầu tiên (`icon = 10020`, id avatar là id ninja, bảng `player_head`).
-- Hai món trong ảnh chưa xác định được id (1 vật phẩm ×2, 1 vật phẩm tím ×31) — xem `playtest_log.md` #22.
+- Ô "×2" đã xác định (`30601`, mảnh quality 3 = khung xanh); ô "×31" (tím) chưa kết luận được từ ảnh.
 - Tutorial ở bước 0 (intro) → 2 lượt rương miễn phí ở tutorial vẫn chạy (config `box_drop` 50013/50023:
   `10250` Tenten, `10020` Naruto → Naruto trùng nên thành 10 hồn).
 

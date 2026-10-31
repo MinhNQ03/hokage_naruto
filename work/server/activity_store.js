@@ -21,62 +21,76 @@ const T1 = NOW() + 30 * DAY;
 const GROUPS = String(S.GV.ACTIVITI_TITLE || "")
   .split(";")
   .map((g) => g.split(",").map(Number).filter(Boolean));
-// kind(card, i): kind thứ i của thẻ `card` (1..4) trong config.
-function kind(card, i = 0) {
-  const g = GROUPS[card - 1] || [];
-  return g.length ? g[i % g.length] : 0;
+function kindOf(kind) {
+  for (let i = 0; i < 4; i++) if ((GROUPS[i] || []).indexOf(Number(kind)) >= 0) return i + 1;
+  return 99;
 }
 
-// Vật phẩm thưởng (ActiveItem numbering: 1 item, 2 equip, 3 vàng, 4 kim cương, 5 thể lực).
-const rewardItems = S.CONFIG.item.filter((r) => Number(r.item_type) === 1).map((r) => Number(r.id));
-const item = (i) => rewardItems[i % Math.max(1, rewardItems.length)] || 0;
-
-// Id của sự kiện vòng quay (zluan/ActivityDataManager đọc types 101 và mở LuckyView theo id này).
-const LOTTERY_ID = 9101;
-
-// Mỗi thẻ 1..4 phải có ít nhất 1 sự kiện (mục 6 của đặc tả). `types` là kiểu server client hiểu
-// (ActiveView.js:1245-1269), `conditions` là mốc hiển thị/nhận thưởng.
-const EVENTS = {
-  1: [
-    { id: 9001, types: 1, kind: kind(1, 0), sort: 50, is_global: 0, from_time: T0, to_time: T1,
-      title: "Tích nạp;Nạp tích luỹ 100", content: "Nạp đủ 100 để nhận quà.",
-      conditions: "100", items: `3,0,200000-4,0,300` },
-  ],
-  2: [
-    { id: 9111, types: 7, kind: kind(2, 0), sort: 45, is_global: 0, from_time: T0, to_time: T1,
-      title: "Đăng nhập;Đăng nhập 3 ngày", content: "Đăng nhập đủ 3 ngày để nhận thưởng.",
-      conditions: "3,1", items: `4,0,200-1,${item(0)},5` },
-    { id: 9112, types: 6, kind: kind(2, 1), sort: 44, is_global: 0, from_time: T0, to_time: T1,
-      title: "Tiêu vàng;Tiêu 100.000 vàng", content: "Tiêu đủ 100.000 vàng để nhận thưởng.",
-      conditions: "100000", items: `4,0,100-1,${item(1)},3` },
-    { id: 9113, types: 5, kind: kind(2, 2), sort: 43, is_global: 0, from_time: T0, to_time: T1,
-      title: "Tiêu kim cương;Tiêu 200 kim cương", content: "Tiêu đủ 200 kim cương để nhận thưởng.",
-      conditions: "200", items: `3,0,100000-1,${item(2)},2` },
-    { id: LOTTERY_ID, types: 101, kind: kind(2, 3), sort: 40, is_global: 0, from_time: T0, to_time: T1,
-      title: "Vòng quay may mắn;Vòng quay may mắn", content: "Quay để nhận quà ngẫu nhiên.",
-      conditions: "0", items: "" },
-  ],
-  3: [
-    { id: 9201, types: 16, kind: kind(3, 0), sort: 42, is_global: 0, from_time: T0, to_time: T1,
-      title: "Mua thể lực;Mua thể lực 1 lần", content: "Mua thể lực 1 lần để nhận thưởng.",
-      conditions: "1", items: `4,0,100` },
-    { id: 9202, types: 17, kind: kind(3, 1), sort: 41, is_global: 0, from_time: T0, to_time: T1,
-      title: "Mua vàng;Mua vàng 1 lần", content: "Mua vàng 1 lần để nhận thưởng.",
-      conditions: "1", items: `4,0,100` },
-  ],
-  4: [
-    { id: 9301, types: 12, kind: kind(4, 0), sort: 49, is_global: 0, from_time: T0, to_time: T1,
-      title: "Đấu trường;Khiêu chiến 1 trận", content: "Khiêu chiến đấu trường 1 trận.",
-      conditions: "1", items: `4,0,150-1,${item(3)},3` },
-    { id: 9302, types: 20, kind: kind(4, 1), sort: 48, is_global: 0, from_time: T0, to_time: T1,
-      title: "Cướp mỏ;Cướp mỏ 1 lần", content: "Cướp mỏ của người chơi khác 1 lần.",
-      conditions: "1", items: `3,0,50000` },
-    { id: 9303, types: 21, kind: kind(4, 2), sort: 47, is_global: 0, from_time: T0, to_time: T1,
-      title: "Học viện;Xong 1 khoá học", content: "Hoàn thành 1 khoá học ở Học viện.",
-      conditions: "1", items: `4,0,150` },
-  ],
-};
+// Nội dung sự kiện nằm trong MỘT file dữ liệu (admin T7b sửa file này, không phải code):
+// work/server/data/events.json. Mỗi sự kiện ghi kind, types, tên VN, mốc `conditions`, phần thưởng cụ
+// thể + lý do chọn. Nạp xong kiểm ngay: kind phải thuộc ACTIVITI_TITLE (nếu không thì client sẽ dồn
+// vào thẻ "Hoạt Động Khác" — đúng lỗi #42), mỗi thẻ 1..4 phải có ít nhất 1 sự kiện.
+const DATA = require("./data/events.json");
+const RESET_HOUR = Number(DATA.reset_hour) || 0;
+const EVENTS = { 1: [], 2: [], 3: [], 4: [] };
+function itemsString(rewards) {
+  return (rewards || []).map((r) => [Number(r.type), Number(r.item_id) || 0, Number(r.amount) || 1].join(",")).join("-");
+}
+for (const ev of DATA.events) {
+  const card = kindOf(ev.kind);
+  if (card === 99) throw new Error("events.json: kind " + ev.kind + " (sự kiện " + ev.id + ") không có trong ACTIVITI_TITLE");
+  const slot = card;
+  const e = {
+    id: Number(ev.id), types: Number(ev.types), kind: Number(ev.kind), sort: 100 - Number(ev.id) % 100,
+    is_global: 0, title: ev.title, content: ev.content || "", conditions: String(ev.conditions || "0"),
+    items: itemsString(ev.rewards), rewards: ev.rewards || [], cycle: ev.cycle || "week", why: ev.why || "",
+    card: slot,
+  };
+  (EVENTS[slot] = EVENTS[slot] || []).push(e);
+}
+for (const card of [1, 2, 3, 4]) {
+  if (!(EVENTS[card] || []).length) throw new Error("events.json: thẻ " + card + " không có sự kiện nào");
+}
 const ALL = Object.values(EVENTS).reduce((a, b) => a.concat(b), []);
+const LOTTERY_ID = (ALL.find((e) => Number(e.types) === 101) || {}).id || 0;
+
+// Thời gian của chu kỳ: mốc ngày đổi lúc RESET_HOUR (05:00 giờ server, chinh_phuc.md:61); chu kỳ
+// "week" bắt đầu thứ Hai. Tính LẠI mỗi lần client hỏi GetAllEvents, không đóng băng lúc khởi động
+// (server chạy dài ngày vẫn có sự kiện đúng tuần hiện tại).
+function windowOf(cycle, nowSec) {
+  const now = Number(nowSec) || Math.floor(Date.now() / 1000);
+  if (cycle === "forever" || cycle === "none") return { from: now - 86400, to: now + 3650 * 86400 };
+  const shifted = new Date((now - RESET_HOUR * 3600) * 1000);
+  let start;
+  if (cycle === "day") {
+    start = new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate(), RESET_HOUR, 0, 0);
+  } else if (cycle === "month") {
+    start = new Date(shifted.getFullYear(), shifted.getMonth(), 1, RESET_HOUR, 0, 0);
+  } else { // week: thứ Hai
+    const dow = (shifted.getDay() + 6) % 7;
+    start = new Date(shifted.getFullYear(), shifted.getMonth(), shifted.getDate() - dow, RESET_HOUR, 0, 0);
+  }
+  const from = Math.floor(start.getTime() / 1000);
+  const len = cycle === "day" ? 86400 : cycle === "month" ? 31 * 86400 : 7 * 86400;
+  return { from, to: from + len };
+}
+
+// Bản gửi client: thêm from_time/to_time của chu kỳ hiện tại (không gửi `why`, chỉ để người đọc file).
+function eventsForClient(nowSec) {
+  const out = {};
+  for (const card of Object.keys(EVENTS)) {
+    out[card] = EVENTS[card].map((e) => {
+      const w = windowOf(e.cycle, nowSec);
+      return {
+        id: e.id, types: e.types, kind: e.kind, sort: e.sort, is_global: e.is_global,
+        from_time: w.from, to_time: w.to, title: e.title, content: e.content,
+        conditions: e.conditions, items: e.items,
+      };
+    });
+  }
+  for (const k of Object.keys(out)) if (!out[k].length) delete out[k];
+  return out;
+}
 
 // Per-character progress, keyed by event id (0 = chưa làm gì). Stored in S.misc so T5b persists it.
 const progress = () => S.miscGet("evProgress", () => ({}));
@@ -136,4 +150,4 @@ function advance(ctx = {}) {
   if (ctx.stoneSpent > 0) bump(5, ctx.stoneSpent);
 }
 
-module.exports = { EVENTS, ALL, GROUPS, LOTTERY_ID, progress, received, login, activityById, processList, advance, kind };
+module.exports = { EVENTS, ALL, GROUPS, LOTTERY_ID, RESET_HOUR, DATA, windowOf, eventsForClient, kindOf, progress, received, login, activityById, processList, advance };

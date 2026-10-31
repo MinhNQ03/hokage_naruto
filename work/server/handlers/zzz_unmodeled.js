@@ -22,11 +22,10 @@ module.exports = {
   // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
   Registration: () => chuaCo("đăng ký đấu nhóm"),
   CsRegistration: () => chuaCo("đăng ký đấu nhóm liên server"),
-  // Thờ thần, thành tựu, VIP, nạp: không có bảng dữ liệu trong ConfigData.
+  // Thờ thần, VIP, nạp: không có bảng dữ liệu trong ConfigData (thành tựu đã model ở zzz_achievements.js).
   Worship: () => chuaCo("thờ thần"),
   ReceiveWorship: () => chuaCo("nhận thưởng thờ thần"),
   GetWorShipGold: () => chuaCo("nhận vàng thờ thần"),
-  ReceiveAchievement: () => chuaCo("thành tựu"),
   ReceiveFirstRecharge: () => chuaCo("quà nạp đầu"),
   ReceiveVipGiftBag: () => chuaCo("quà VIP"),
   CreateOrder: () => chuaCo("cổng thanh toán"),

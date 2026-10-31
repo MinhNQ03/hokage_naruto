@@ -134,10 +134,77 @@ const progressOf = async (sock) => {
   pr = await progressOf(sock);
   check(byType(12).every((a) => Number(pr[a.id].process) === p12a + 1), "types 12 (khiêu chiến đấu trường) +1");
 
+  // ---- 3d2. thời gian sự kiện tính theo chu kỳ (tuần, mốc 05:00), không đóng băng lúc khởi động
+  {
+    const ACT = require(path.join(__dirname, "../../server/activity_store"));
+    const RESET = Number(ACT.RESET_HOUR);
+    check(RESET >= 0 && RESET <= 12, "events.json có reset_hour = " + RESET + " (mốc ngày 05:00 giờ server)");
+    const nowSec = Math.floor(Date.now() / 1000);
+    const withTime = events.filter((e) => e.from_time !== undefined && e.to_time !== undefined);
+    check(withTime.length === events.length, "mọi sự kiện có from_time/to_time (" + withTime.length + "/" + events.length + ")");
+    const windowOk = withTime.every((e) => {
+      const from = Number(e.from_time), to = Number(e.to_time);
+      if (!(from <= nowSec && nowSec < to)) return false;
+      if (to - from !== 7 * 86400) return false;
+      const start = new Date(from * 1000);
+      return start.getHours() === RESET && start.getMinutes() === 0 && start.getDay() === 1; // thứ Hai
+    });
+    check(windowOk, "cửa sổ mỗi sự kiện là tuần hiện tại, bắt đầu thứ Hai lúc " + RESET + ":00 và đang chứa hôm nay");
+    // Gọi lại: cửa sổ phải tính lại (cùng tuần → cùng mốc), không dùng mốc đóng băng lúc khởi động.
+    const again = flat((await sock.ask("GetAllEvents", [])).data.events);
+    const sameFrom = again.every((e) => {
+      const first = events.find((x) => x.id === e.id);
+      return first && Number(first.from_time) === Number(e.from_time) && Number(first.to_time) === Number(e.to_time);
+    });
+    check(sameFrom, "gọi GetAllEvents lần 2: cửa sổ tính lại nhưng vẫn đúng tuần hiện tại");
+  }
+
+  // ---- 3d3. nội dung thưởng lấy từ data/events.json (không phải công thức trong code) + chưa đủ mốc bị chặn
+  {
+    const DATA = require(path.join(__dirname, "../../server/data/events.json"));
+    let dataOk = true;
+    for (const e of events) {
+      const def = (DATA.events || []).find((x) => Number(x.id) === Number(e.id));
+      if (!def) { dataOk = false; console.log("FAIL  sự kiện " + e.id + " không có trong data/events.json"); continue; }
+      const want = (def.rewards || []).map((r) => [r.type, r.item_id || 0, r.amount || 1].join(",")).join("-");
+      if (String(e.items || "") !== want) dataOk = false;
+      if (Number(def.kind) !== Number(e.kind)) dataOk = false;
+    }
+    check(dataOk, "mọi sự kiện gửi client khớp data/events.json (kind + danh sách thưởng)");
+    // Sự kiện chưa đủ mốc (types 1 tích nạp 100) phải bị từ chối.
+    const notYet = events.find((a) => Number(a.types) === 1);
+    if (notYet) {
+      const r = await sock.ask("ReceivedEventAward", [notYet.types, notYet.id]);
+      check(!!r.error, "chưa đủ mốc (sự kiện " + notYet.id + ") thì bị từ chối nhận thưởng");
+    }
+    // Đủ mốc: trao ĐÚNG thưởng trong file. Chọn sự kiện mà phần thưởng là VÀNG (types 16, mua thể lực —
+    // đã làm ở 3b) để so được số tuyệt đối; không so thể lực vì thể lực có trần theo cấp đội.
+    pr = await progressOf(sock);
+    const goldEvent = events.find((a) => {
+      const def = (DATA.events || []).find((x) => Number(x.id) === Number(a.id));
+      const target = Number(String(a.conditions).split(",")[0]) || 0;
+      return def && target > 0 && Number((pr[a.id] || {}).process || 0) >= target &&
+        (def.rewards || []).some((x) => Number(x.type) === 3);
+    });
+    check(!!goldEvent, "có sự kiện đã đủ mốc và thưởng bằng vàng để kiểm số tuyệt đối");
+    if (goldEvent) {
+      const def = (DATA.events || []).find((x) => Number(x.id) === Number(goldEvent.id));
+      const goldWant = (def.rewards || []).filter((x) => Number(x.type) === 3).reduce((n, x) => n + Number(x.amount || 1), 0);
+      const goldBefore = Number((await sock.ask("PlayerInfo", [])).data.player_attr.gold);
+      const r2 = await sock.ask("ReceivedEventAward", [goldEvent.types, goldEvent.id]);
+      const goldAfter = Number((await sock.ask("PlayerInfo", [])).data.player_attr.gold);
+      check(!r2.error, "đủ mốc (sự kiện " + goldEvent.id + "): nhận được");
+      check(goldAfter - goldBefore === goldWant,
+        "vàng tăng đúng " + goldWant + " như data/events.json (thực tế " + (goldAfter - goldBefore) + ")");
+    }
+  }
+
   // ---- 3e. nhận thưởng: đủ điều kiện mới nhận, chỉ 1 lần
+  pr = await progressOf(sock);
   const claimable = events.find((a) => {
     const target = Number(String(a.conditions).split(",")[0]) || 0;
-    return target > 0 && Number((pr[a.id] || {}).process || 0) >= target;
+    const row = pr[a.id] || {};
+    return target > 0 && Number(row.process || 0) >= target && Number(row.has_received) === 0;
   });
   check(!!claimable, "có sự kiện đã đủ điều kiện để nhận sau các hành động trên");
   if (claimable) {

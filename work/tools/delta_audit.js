@@ -132,12 +132,12 @@ const list = (s) => String(s || "").split(",").map(Number);
 
 // ---------- (a) CASES ----------
 const item = firstItem((r) => (Number(r.sell_price) || 0) > 0 && Number(r.item_type) === 1);
-const equipId = 20001;
+const equipId = Number(Object.keys(S.starterLoadout().equips)[0]); // nhẫn thuật có trong túi khởi đầu (data/starter.json)
 const todaySignIn = CONF.sign_in.find((r) => r.month === new Date().getMonth() + 1 && r.day === new Date().getDate());
 // A ninja that owns talent skills (skill_id_11) and a ninja the account already has for tool tests.
 const tfHero = Number((CONF.hero.find((h) => Number(h.skill_id_11) > 0) || {}).id) || 10010;
 const gemRow = CONF.equip.find((r) => Number(r.forge_id) && CONF.equip.some((x) => x.id === Number(r.forge_id)));
-const beastHero = Number(S.STARTER_HEROES[0]); // Naruto — ninja đầu tiên của tài khoản mới (state.js STARTER_HEROES)
+const beastHero = Number(Object.keys(S.starterLoadout().heroes)[0]); // ninja đầu tiên của tài khoản mới (data/starter.json)
 const beastId = Number((CONF.beast.find((b) => b.level === 1) || {}).id);
 const soulHero = Number((CONF.item.find((r) => r.item_type === 2) || {}).merge_id);
 
@@ -157,6 +157,24 @@ const CASES = [
   { cmd: "BuyBox", params: [2, 1], anyGain: true, note: "rương Động lực: trừ KC, nhận vật phẩm" },
   todaySignIn ? { cmd: "SignIn", params: [], anyGain: true, note: "điểm danh theo sign_in hôm nay" } : { cmd: "SignInInfo", params: [], readOnly: true, note: "hôm nay không có dòng sign_in" },
   { cmd: "ReadMessage", params: [1], expect: { "attr.gold": 1000000, "attr.stone": 1000 }, note: "thư tân thủ (thư không quà id 3 chỉ đổi trạng thái đã đọc — module mail)" },
+  // Thành tựu: mốc 10001 = "Nghênh chiến" (qua ải 50011); thưởng theo ConfigData.achievement item1..3
+  // (TaskReward numbering -> BOXDROPTYPE của S.grant).
+  ...(() => {
+    const row = CONF.achievement.find((r) => Number(r.id) === 10001);
+    const map = { 1: 1, 2: 2, 4: 4, 5: 5, 8: 10 };
+    const expect = {};
+    for (const i of [1, 2, 3]) {
+      const t = map[Number(row["item" + i + "_type"]) || 0];
+      if (!t) continue;
+      const n = Number(row["item" + i + "_count"]) || 1;
+      if (t === 4) expect["attr.gold"] = n;
+      else if (t === 5) expect["attr.stone"] = n;
+      else if (t === 10) expect["attr.sp"] = n;
+      else if (t === 1) expect["item." + Number(row["item" + i + "_id"])] = n;
+      else if (t === 2) expect["equip." + Number(row["item" + i + "_id"])] = n;
+    }
+    return [{ cmd: "ReceiveAchievement", params: [10001], expect, note: "nhận thưởng thành tựu theo ConfigData.achievement (item1/2/3)" }];
+  })(),
   // Hoạt động: tiến độ do activity_store giữ (types 12 đấu trường...), nên setup cho sự kiện types 12 đủ mốc.
   {
     cmd: "ReceivedEventAward",
@@ -321,12 +339,12 @@ const CASES = [
   { cmd: "CrossSetArenaLineup", params: [2, String(beastHero), String(tfHero), ""], expect: { _cross_lineups_2: 2 }, note: "đội hình đấu trường liên server: 2 cột" },
   { cmd: "CrossSetDarkArenaLineup", params: [1, String(beastHero), "", ""], expect: { _cross_dark_lineups_1: 1 }, note: "đội hình bóng tối liên server" },
   // Naruto (beastHero) đã có vĩ thú mở sẵn như game thật, nên mở vĩ thú phải thử ninja chưa có.
-  { cmd: "UnlockBreast", params: [Number(S.STARTER_HEROES[1])], anyGain: true, note: "mở vĩ thú cho ninja chưa có: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
+  { cmd: "UnlockBreast", params: [Number(Object.keys(S.starterLoadout().heroes)[1])], anyGain: true, note: "mở vĩ thú cho ninja chưa có: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
 
   // --- review T1c3 mục 1: lệnh cho tính năng chưa model -> lỗi tiếng Việt, không trừ tiền ---
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
     "SetGroupRole", "TransferBoss", "SetGroupFightLineup", "SetGroupFightLineupEx", "CsSetGroupFightLineup",
-    "Worship", "ReceiveWorship", "GetWorShipGold", "ReceiveAchievement", "ReceiveFirstRecharge",
+    "Worship", "ReceiveWorship", "GetWorShipGold", "ReceiveFirstRecharge",
     "ReceiveVipGiftBag", "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
     "NoEndSkipLayer", "ResetChapter", "DeleteSecret",
@@ -357,7 +375,7 @@ const READ_ONLY = [
   "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupSetting", "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
-  { cmd: "Hero", params: [Number(S.STARTER_HEROES[0])] },
+  { cmd: "Hero", params: [Number(Object.keys(S.starterLoadout().heroes)[0])] },
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",

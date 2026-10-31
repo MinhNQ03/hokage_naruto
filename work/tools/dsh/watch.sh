@@ -8,7 +8,7 @@ err="work/tools/reports/dsh/$label.err"
 head0=$(git rev-parse HEAD); blocked0=$(grep -c "BLOCKED by dsh_guard" "$err" 2>/dev/null; true)
 while true; do
   grep -qE "QUOTA|Insufficient Balance" "$err" 2>/dev/null && { echo "QUOTA $label: DeepSeek hết tiền — Claude làm thay"; tail -c 300 "$err"; exit 5; }
-  pgrep -f "dsh/headless.patch.yml" > /dev/null || { echo "DONE $label"; exit 0; }
+  pgrep -f "$(pwd)/work/tools/dsh/headless.patch.yml" > /dev/null || { echo "DONE $label"; exit 0; }
   head=$(git rev-parse HEAD)
   # Only code commits wake Claude (docs/tests/report commits are reviewed at the end).
   if [ "$head" != "$head0" ]; then

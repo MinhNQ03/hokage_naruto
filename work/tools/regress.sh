@@ -126,6 +126,13 @@ if [ "$MODE" = "update" ]; then mark PASS "check_guards" "baseline captured"; el
 
 # Bug class "màn mở đầu nhận reply sai DẠNG" (#69 npc*, #80 playerGroup `{}` truthy): check_paths chỉ
 # kiểm field CÓ/KHÔNG, bước này kiểm DẠNG theo cách client dùng field (split/duyệt mảng/truthiness).
+# Bug class "dữ liệu khởi đầu chép tay" (review T4a điểm 3-4): bảng so ảnh và file dữ liệu khởi đầu phải
+# TÁI LẬP được từ ảnh + config, không phải hằng số trong code.
+log "---- starter_data ----"
+SD_OUT="$( (cd "$HERE/.." && python3 tools/spec/starter_match.py --check && python3 tools/spec/starter_build.py --check) 2>&1 )"; SD_RC=$?
+log "$SD_OUT"
+if [ "$SD_RC" = "0" ]; then mark PASS "starter_data" "$(echo "$SD_OUT" | tail -1)"; else mark FAIL "starter_data" "bảng so ảnh / data/starter.json không tái lập được"; fi
+
 log "---- shape_audit ----"
 SH_OUT="$(node shape_audit.js 2>&1)"; SH_RC=$?
 log "$SH_OUT"
@@ -155,6 +162,29 @@ if [ "$IA_RC" = "0" ]; then
   mark PASS "isolation_audit" "$(echo "$IA_OUT" | grep -oE '[0-9]+ lệnh trên A, [0-9]+ probe' | head -1): B/S1, C/S2, D độc lập"
 else
   mark FAIL "isolation_audit" "$(echo "$IA_OUT" | grep -c '^FAIL') rò rỉ giữa nhân vật/server — xem log"
+fi
+
+# T5b review point 1: a handler that changes ANOTHER character must persist it (persist.editOther /
+# persist.markDirty) and no handler may write the DB itself, bypassing the ledger. Lists every file
+# that reaches another character, so "which commands change another player?" is always current.
+log "---- check_persist ----"
+CPERS_OUT="$(node check_persist.js 2>&1)"; CPERS_RC=$?
+log "$CPERS_OUT"
+if [ "$CPERS_RC" = "0" ]; then
+  mark PASS "check_persist" "$(echo "$CPERS_OUT" | head -1)"
+else
+  mark FAIL "check_persist" "$(echo "$CPERS_OUT" | grep -c '^FAIL') handler đổi nhân vật khác mà không ghi — xem log"
+fi
+
+# T5b review point 2: the per-command state snapshot must stay cheap (< 2 ms/lệnh) even for a full bag.
+log "---- persist_bench ----"
+PB_OUT="$(node bench_persist.js 2>&1)"; PB_RC=$?
+log "$PB_OUT"
+PB_FULL="$(echo "$PB_OUT" | grep -oE 'túi đầy: *[0-9.]+ ms/lệnh' | head -1)"
+if [ "$PB_RC" = "0" ]; then
+  mark PASS "persist_bench" "capture() ${PB_FULL:-dưới 2 ms/lệnh}"
+else
+  mark FAIL "persist_bench" "capture() vượt 2 ms/lệnh — xem log"
 fi
 
 log "---- err_test ----"

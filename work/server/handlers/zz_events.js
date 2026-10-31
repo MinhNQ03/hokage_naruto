@@ -117,7 +117,8 @@ module.exports = {
     return { day: today };
   },
 
-  GetAllEvents: () => ({ events: ACT.EVENTS }),
+  // Thời gian sự kiện tính theo chu kỳ hiện tại ở mỗi lần hỏi (activity_store.windowOf).
+  GetAllEvents: () => ({ events: ACT.eventsForClient(NOW()) }),
   GetAllEventsProcess: () => ({ process_list: ACT.processList() }),
   GetEventProcess: () => ({ process_list: ACT.processList() }),
   ReceivedEventAward: (params = []) => {

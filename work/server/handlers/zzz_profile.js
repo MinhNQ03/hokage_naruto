@@ -7,7 +7,7 @@
 // The server pushes PlayerAttr whenever attr changes (index.js:226-235), which is what
 // EventConst.updatePlayTeamName / the HUD read (Player.js:300-330).
 const S = require("../state");
-const DB = require("../db/characters");
+const NAMES = require("../name_index");
 
 // Avatar frame (SelectFrameView.js:143) picks an item with item_type 10; Player.js:649 getFrame reads
 // the frame as floor(icon / 100000), so the frame lives in the high part of `icon`.
@@ -35,7 +35,7 @@ module.exports = {
     const old = String(S.attr.team_name || "");
     const serverId = Number(S.server_id) || 0;
     const myId = Number(S.player.id) || 0;
-    if (DB.nameTaken(serverId, name, myId)) return { error: { code: ERR_NAME_EXISTS, msg: "Tên nhân vật đã có người dùng" } };
+    if (NAMES.nameTaken(serverId, name, myId)) return { error: { code: ERR_NAME_EXISTS, msg: "Tên nhân vật đã có người dùng" } };
 
     const cost = renameCost(old);
     if (cost > 0 && (Number(S.attr.stone) || 0) < cost) {
@@ -43,8 +43,8 @@ module.exports = {
     }
     if (cost > 0) S.attr.stone -= cost;
     S.attr.team_name = name;
-    DB.releaseName(serverId, old);
-    DB.reserveName(serverId, name, myId);
+    NAMES.releaseName(serverId, old);
+    NAMES.reserveName(serverId, name, myId);
     return {};
   },
   ChangeIcon: (params = []) => {

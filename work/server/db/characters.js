@@ -59,41 +59,9 @@ function applyData(st, row, heroes, items, equips) {
   return st;
 }
 
-// Display-name directory, one entry per character that already has a name, per server. The rename
-// handler (handlers/zzz_profile.js CreateRole) runs synchronously, so it cannot query Postgres itself:
-// the directory is refreshed from the DB at every login and kept in sync by reserveName/releaseName.
-// It is a directory (name -> character id), never player state, so two players still share nothing.
-const namesByServer = new Map(); // server_id -> Map(lower-case name -> character id)
-
-function nameKey(name) {
-  return String(name || "").trim().toLowerCase();
-}
-
-async function refreshNames(serverId) {
-  const { rows } = await pool.query("SELECT id, name FROM characters WHERE server_id = $1 AND name <> ''", [serverId]);
-  const m = new Map();
-  for (const r of rows) m.set(nameKey(r.name), Number(r.id));
-  namesByServer.set(Number(serverId), m);
-  return m;
-}
-
-function nameTaken(serverId, name, exceptId) {
-  const m = namesByServer.get(Number(serverId));
-  if (!m) return false;
-  const owner = m.get(nameKey(name));
-  return owner !== undefined && owner !== Number(exceptId || 0);
-}
-
-function reserveName(serverId, name, id) {
-  const m = namesByServer.get(Number(serverId)) || new Map();
-  namesByServer.set(Number(serverId), m);
-  m.set(nameKey(name), Number(id));
-}
-
-function releaseName(serverId, name) {
-  const m = namesByServer.get(Number(serverId));
-  if (m) m.delete(nameKey(name));
-}
+// Tên hiển thị duy nhất theo server: danh bạ nằm ở server/name_index.js (handler đổi tên chạy đồng bộ).
+// Ở đây chỉ bảo đảm danh bạ đã nạp (một lần cho mỗi server) trước khi nhân vật vào game.
+const NAME_INDEX = require("../name_index");
 
 async function getOrCreate(accountId, serverId, username) {
   const client = await pool.connect();
@@ -111,7 +79,7 @@ async function getOrCreate(accountId, serverId, username) {
       ]);
       await client.query("UPDATE characters SET last_seen_at = now() WHERE id = $1", [rows[0].id]);
       await client.query("COMMIT");
-      await refreshNames(serverId);
+      await NAME_INDEX.ensureLoaded(serverId);
       const st = buildState(accountId, username);
       applyData(st, rows[0], heroes.rows, items.rows, equips.rows);
       st.server_id = serverId;
@@ -135,7 +103,7 @@ async function getOrCreate(accountId, serverId, username) {
       await client.query("INSERT INTO character_equips (character_id, equip_id, amount) VALUES ($1, $2, $3)", [cid, eq.equip_id, eq.amount]);
     }
     await client.query("COMMIT");
-    await refreshNames(serverId);
+    await NAME_INDEX.ensureLoaded(serverId);
     st.player.id = cid;
     st.server_id = serverId;
     return { created: true, state: st };
@@ -147,4 +115,4 @@ async function getOrCreate(accountId, serverId, username) {
   }
 }
 
-module.exports = { getOrCreate, serialize, applyData, ATTR_EXTRA, nameTaken, reserveName, releaseName, refreshNames };
+module.exports = { getOrCreate, serialize, applyData, ATTR_EXTRA };

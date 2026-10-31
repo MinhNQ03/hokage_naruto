@@ -88,10 +88,11 @@ dùng theo `Config.expItem` (`UpgradeView.js:478-497`).
   (`Player.js:126`).
 
 ## Kỳ vọng cho tài khoản mới
-- Tab Toàn bộ (T4a, một nguồn `state.js STARTER_*`, oracle `newAccountState()`): 12 ô nhẫn thuật ×30
-  (12 id `equip` thấp nhất: `20001..20008`, `20101..20104`), 2 sách EXP `10010` + `10020` ×1.
-- Ảnh `real_bag_all.png` còn 2 món chưa xác định được id (1 vật phẩm ×2, 1 vật phẩm tím ×31) — xem
-  `playtest_log.md` #22.
+- Tab Toàn bộ (T4a, một nguồn `work/server/data/starter.json` = kết quả so ảnh
+  `starter_match.json`): 12 ô nhẫn thuật ×30 (`20002..20008`, `20101..20105`), 2 sách EXP `10010` +
+  `10020` ×1, mảnh `30601` ×2.
+- Ô 4 hàng 1 trong ảnh ("×31", tím) chưa xác định được id ⇒ nằm trong `starter.json.unverified`,
+  không đưa vào túi (xem `playtest_log.md` #22).
 
 ## Công thức cho oracle.js
 - `itemType(id)` = `item[id].item_type`; `sellGold(id, n)` = `item[id].sell_price * n`;

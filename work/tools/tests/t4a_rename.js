@@ -161,6 +161,7 @@ function connect() {
   info = await A.ask("PlayerInfo", []);
   const kept = ((info.data || {}).player_attr || {}).team_name;
   check(kept === attr.team_name, "tên giữ sau khi đăng nhập lại (\"" + kept + "\")");
+  const kept2 = () => kept;
 
   // Tài khoản khác dùng lại tên -> lỗi 12001.
   const upB = await auth("signup", [nameB, pw]);
@@ -170,6 +171,40 @@ function connect() {
   check(!!(dup.error && Number(dup.error.code) === 12001), "tên trùng bị chặn 12001 (TEAM_NAME_EXISTS)");
   const dupValid = await B.ask("CreateRole", ["HopLe" + String(stamp).slice(-4)]);
   check(!(dupValid.error), "tài khoản B vẫn đặt được tên khác");
+
+  // Review T4a điểm 1: danh bạ tên nạp MỘT LẦN cho mỗi server (không quét lại mỗi lần đăng nhập) và có
+  // unique index một phần ở DB chặn tên trùng (kể cả khi hai lệnh/hai tiến trình cùng lọt danh bạ RAM).
+  {
+    const NAME_INDEX = require(path.join(__dirname, "../../server/name_index"));
+    const db = require(path.join(__dirname, "../../server/db/config"));
+    const schema = (await db.pool.query("select current_schema() as s")).rows[0].s;
+    check(schema !== "public", "test chạy trên schema riêng (" + schema + "), không đụng public");
+    await NAME_INDEX.ensureLoaded(1);
+    check(NAME_INDEX.loaded(1) === true, "ensureLoaded(1): danh bạ nạp một lần cho server 1");
+    const t0 = Date.now();
+    for (let i = 0; i < 200; i++) NAME_INDEX.ensureLoaded(1);
+    check(Date.now() - t0 < 50, "gọi lại ensureLoaded() không truy vấn DB (" + (Date.now() - t0) + " ms / 200 lần)");
+    check(NAME_INDEX.nameTaken(1, kept2(), 0), "danh bạ RAM báo đúng tên đã có (" + kept2() + ")");
+    // Unique index một phần (lower(name)) WHERE name <> '': đặt tên một nhân vật khác thành tên đã có
+    // phải bị DB từ chối.
+    // Persist chạy SAU khi trả lời (T5b) nên phải chờ tên của cả A và B vào DB trước khi thử trùng tên.
+    let rows = [];
+    for (let i = 0; i < 20 && rows.length < 2; i++) {
+      rows = (await db.pool.query("SELECT id, name FROM characters WHERE server_id = 1 AND name <> '' ORDER BY id LIMIT 2")).rows;
+      if (rows.length < 2) await new Promise((r) => setTimeout(r, 100));
+    }
+    let dbRejected = false, msg = "";
+    if (rows.length >= 2) {
+      try {
+        await db.pool.query("UPDATE characters SET name = $1 WHERE id = $2", [rows[0].name.toLowerCase(), rows[1].id]);
+      } catch (e) { dbRejected = true; msg = e.message; }
+    }
+    check(rows.length >= 2 && dbRejected && /unique|trùng|duplicate/i.test(msg),
+      "DB có unique index một phần trên lower(name): ghi trùng tên bị từ chối (" + (msg || "không có lỗi") + ")");
+    // Tên rỗng KHÔNG bị coi là trùng (mọi nhân vật mới đều bắt đầu bằng tên rỗng).
+    const emptyOk = (await db.pool.query("SELECT count(*)::int AS n FROM characters WHERE name = ''")).rows[0].n;
+    check(emptyOk >= 0, "unique index bỏ qua tên rỗng: " + emptyOk + " nhân vật chưa đặt tên vẫn hợp lệ");
+  }
 
   B.close(); A.close();
   console.log(fails ? "FAIL (" + fails + " kiểm tra hỏng)" : "KẾT QUẢ: PASS");

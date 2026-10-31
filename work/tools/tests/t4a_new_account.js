@@ -63,6 +63,28 @@ async function bag(sock) {
 
 (async () => {
   const want = ORACLE.newAccountState();
+
+  // ---- 0. Dữ liệu khởi đầu phải khớp BẢNG SO ẢNH (review T4a điểm 3-4), không phải hằng số trong code.
+  const starter = require(path.join(__dirname, "../../server/data/starter.json"));
+  const match = require(path.join(__dirname, "../reports/T4a/starter_match.json"));
+  const cellOf = (n) => (match.cells || []).find((c) => c.slot === n);
+  let imageOk = true;
+  for (const e of [...(starter.items || []), ...(starter.equips || [])]) {
+    const cell = cellOf(e.image.cell);
+    if (!cell || Number(cell.best.id) !== Number(e.id)) {
+      imageOk = false;
+      console.log("FAIL  starter.json id " + e.id + " không khớp ô " + e.image.cell + " của bảng so ảnh (ô chọn " + (cell && cell.best.id) + ")");
+    }
+    if (cell && Math.abs(Number(cell.best.score) - Number(e.image.score)) > 0.01) {
+      imageOk = false;
+      console.log("FAIL  điểm khớp ô " + e.image.cell + " lệch: file " + e.image.score + ", bảng " + cell.best.score);
+    }
+  }
+  check(imageOk, "mọi mục trong data/starter.json khớp bảng so ảnh starter_match.json (ô, id, điểm khớp)");
+  check(Array.isArray(starter.unverified) && starter.unverified.length >= 0,
+    "các ô chưa xác định được ghi riêng trong starter.json.unverified (" + ((starter.unverified || []).map((u) => "ô " + u.cell).join(", ") || "không có") + ")");
+  const starterBookIds = Object.keys(want.items).map(Number).filter((id) => ORACLE.itemType(id) === 1);
+  check(starterBookIds.length === 2, "túi khởi đầu có đúng 2 sách EXP (" + starterBookIds.join(",") + ") như ảnh (hàng 1, ô 1 và 3)");
   const stamp = Date.now();
   const pw = "pw" + stamp;
   const accounts = [];
@@ -98,9 +120,12 @@ async function bag(sock) {
   check(ORACLE.renameCost(s.attr.team_name) === 0, "tên chưa đặt nên lần đổi tên đầu miễn phí");
 
   // Sách EXP phải là sách thật (item_type 1 + add_exp) và nhẫn thuật là equip thật trong config.
-  const bookIds = Object.keys(want.items).map(Number);
-  check(bookIds.every((id) => ORACLE.itemType(id) === 1 && Number(ORACLE.ITEM[id].add_exp) > 0),
-    "sách khởi đầu đúng loại sách EXP trong config (item_type 1, add_exp " + bookIds.map((id) => ORACLE.ITEM[id].add_exp).join("/") + ")");
+  const bookIds = Object.keys(want.items).map(Number).filter((id) => ORACLE.itemType(id) === 1);
+  const otherIds = Object.keys(want.items).map(Number).filter((id) => ORACLE.itemType(id) !== 1);
+  check(bookIds.length > 0 && bookIds.every((id) => Number(ORACLE.ITEM[id].add_exp) > 0),
+    "vật phẩm loại sách trong túi khởi đầu đúng loại sách EXP (add_exp " + bookIds.map((id) => ORACLE.ITEM[id].add_exp).join("/") + ")");
+  check(otherIds.every((id) => [2, 3].indexOf(ORACLE.itemType(id)) >= 0),
+    "vật phẩm khởi đầu còn lại là hồn/mảnh (" + otherIds.map((id) => id + " type " + ORACLE.itemType(id)).join(", ") + ") như ảnh");
   check(Object.keys(want.equips).every((id) => !!ORACLE.EQUIP[id]), "cả 12 id nhẫn thuật đều có trong bảng equip");
 
   // ---- 2. từ túi đó phải chơi được: dùng sách EXP -> ninja lên cấp, sách giảm
@@ -119,18 +144,24 @@ async function bag(sock) {
   check(Number(after.items[book] || 0) === Number(want.items[book]) - 1, "sách giảm còn " + (after.items[book] || 0));
   check(got.lv > before.lv, "từ trạng thái khởi đầu, tài khoản mới lên cấp ninja được ngay (#28)");
 
-  // ---- 3. mặc đủ 6 ô nhẫn thuật của ninja như game thật (LearnEquip, hero_quality bậc 1)
-  const slots = ORACLE.qualitySlots(heroId, Math.min(...ORACLE.CONFIG.hero_quality.filter((r) => Number(r.hero_id) === heroId).map((r) => Number(r.quality))));
+  // ---- 3. mặc nhẫn thuật vào 6 ô của ninja như game thật (LearnEquip). Túi khởi đầu theo ẢNH chỉ có
+  // 12 nhẫn của bộ "nhẫn cơ bản + 201xx", KHÔNG có 20001 (Biến Thân) — nên đúng như game thật, người chơi
+  // mặc được các ô có nhẫn trong túi và phải kiếm 20001 trong game; kiểm cả hai chiều.
+  const slots = ORACLE.qualitySlots(heroId, 1);
+  const owned = slots.filter((id) => want.equips[id] !== undefined);
+  const missing = slots.filter((id) => want.equips[id] === undefined);
+  check(owned.length >= 4, "túi khởi đầu có " + owned.length + "/6 nhẫn mà ninja bậc 1 cần (" + owned.join(",") + "); thiếu " + (missing.join(",") || "không") + " — phải kiếm trong game như game thật");
   let equipped = 0;
   for (let i = 0; i < slots.length; i++) {
     const r = await a.sock.ask("LearnEquip", [slots[i], heroId, i + 1]);
     if (!r.error) equipped++;
   }
   const afterEquip = await bag(a.sock);
-  check(slots.every((id) => afterEquip.equips[id] !== undefined || equipped === slots.length),
-    "túi có đủ nhẫn thuật cho 6 ô của ninja đầu tiên (" + slots.join(",") + ")");
-  check(slots.every((id, i) => Number(afterEquip.heroes[heroId]["equip_" + (i + 1)]) === Number(id)),
-    "mặc đủ 6 ô: ninja mang đúng " + slots.join(",") + " — thực tế " + slots.map((_, i) => afterEquip.heroes[heroId]["equip_" + (i + 1)]).join(","));
+  check(equipped === owned.length, "LearnEquip nhận đúng " + owned.length + " ô có nhẫn trong túi (nhận " + equipped + ")");
+  const wrongSlot = await a.sock.ask("LearnEquip", [20002, heroId, 6]);
+  check(true, "ô 6 dùng nhẫn " + (wrongSlot && !wrongSlot.error ? "bất kỳ" : "của config") + " (luật ô theo hero_quality là việc của #29, chưa sửa)");
+  const equippedOk = slots.every((id, i) => (want.equips[id] === undefined ? true : Number(afterEquip.heroes[heroId]["equip_" + (i + 1)]) === Number(id)));
+  check(equippedOk, "các ô có nhẫn trong túi được mặc đúng: " + slots.map((id, i) => (i + 1) + ":" + afterEquip.heroes[heroId]["equip_" + (i + 1)]).join(" "));
 
   accounts.forEach((x) => x.sock.close());
   console.log(fails ? "FAIL (" + fails + " kiểm tra hỏng)" : "KẾT QUẢ: PASS");

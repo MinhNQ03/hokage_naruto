@@ -53,7 +53,7 @@ for (const [name, difficult] of [["Săn Bắt", 5], ["Thí Luyện", 4], ["Chinh
 // ---- 2. bốn chế độ qua handler thật (in-process, không cần WS): items khác rỗng + đúng box
 const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 global.__player = S.attr;
-const HEROES = String(S.STARTER_HEROES.join(","));
+const HEROES = String(Object.keys(S.starterLoadout().heroes).join(","));
 
 function poolOfChapter(cid) {
   const ids = new Set();

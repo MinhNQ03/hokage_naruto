@@ -1,0 +1,11 @@
+Postgres connected: 127.0.0.1:5432/ninja_test
+Mock backend on http://127.0.0.1:8901
+[HTTP] api=signup
+[HTTP] api=signup
+[HTTP] api=signup
+[WS] <- Login [7,"af6c894819d20cad017e8f234f5790aaee108a1d7df99c40",1]
+[WS] <- Login [8,"64b0d9c837e91dd4e30c98956a4a689141bcd5c073878e52",1]
+[WS] <- Login [9,"3fdc0e6ec68465098b17cc84256b45161f098d582e0c8d34",1]
+[WS] login error: duplicate key value violates unique constraint "characters_server_id_name_key"
+[WS] login error: duplicate key value violates unique constraint "characters_server_id_name_key"
+[WS] login error: duplicate key value violates unique constraint "characters_server_id_name_key"

@@ -44,25 +44,25 @@ const SKILL_POINTS_VIP = {}; // dựng ở skillPointCap
 const maxTeamLevel = () => Math.max(...CONFIG.level.map((r) => r.level));
 
 // ---------------------------------------------------------------- tài khoản mới
-// Hai nguồn (work/docs/game_spec/account.md mục 1):
-//  · global_var INIT_* + level[1].init_sp — tiền, cấp, thể lực, VIP (config). KHÔNG lấy số tiền của
-//    tài khoản thật trong ảnh.
-//  · ảnh game thật real_ninja_list.png / real_bag_all.png — ninja đầu game (Naruto/Sasuke/Sakura Lv.1),
-//    2 sách EXP, 12 ô nhẫn thuật ×30. Config không khai báo các món này (INIT_ITEMS rỗng), nên số lượng
-//    đọc từ ảnh; id lấy từ bảng config.
-const STARTER_HEROES = [10020, 10030, 10040]; // Naruto, Sasuke, Sakura
-const STARTER_ITEMS = { 10010: 1, 10020: 1 }; // sách EXP Thiên Đường (đỏ) + Động Lực (xanh lá)
-const STARTER_ART_COUNT = 12;
-const STARTER_ART_AMOUNT = 30;
-// 12 nhẫn thuật khởi đầu = 12 id equip thấp nhất trong config (20001..20008 + 20101..20104).
+// KHÔNG chép hằng số từ code: loadout nằm ở work/server/data/starter.json (sinh từ bảng so ảnh
+// work/tools/reports/T4a/starter_match.json bằng work/tools/spec/starter_build.py; mỗi mục ghi nguồn ô
+// ảnh + điểm khớp + nguồn số lượng). Ở đây chỉ CỘNG THÊM phần config: tiền/cấp/thể lực/VIP theo
+// global_var INIT_* + level[1].init_sp (work/docs/game_spec/account.md mục 1).
+const STARTER_FILE = path.join(__dirname, "../../server/data/starter.json");
+const STARTER = require(STARTER_FILE);
+const STARTER_HEROES = STARTER.heroes.map((h) => Number(h.id));
+const STARTER_ITEMS = {};
+for (const it of STARTER.items) STARTER_ITEMS[Number(it.id)] = Number(it.amount);
+const STARTER_ARTS = {};
+for (const e of STARTER.equips) STARTER_ARTS[Number(e.id)] = Number(e.amount);
+const STARTER_ART_AMOUNT = STARTER.equips.length ? Number(STARTER.equips[0].amount) : 0;
+// 12 nhẫn thuật khởi đầu: đúng các id trong file dữ liệu (không suy theo "id thấp nhất").
 function starterArts() {
-  return CONFIG.equip.map((r) => Number(r.id)).filter(Boolean).sort((a, b) => a - b).slice(0, STARTER_ART_COUNT);
+  return Object.keys(STARTER_ARTS).map(Number);
 }
 function newAccountState() {
   const equips = {};
-  for (const id of starterArts()) equips[id] = STARTER_ART_AMOUNT;
-  const items = {};
-  for (const [id, n] of Object.entries(STARTER_ITEMS)) items[id] = n;
+  for (const [id, n] of Object.entries(STARTER_ARTS)) equips[id] = n;
   return {
     team_lv: 1,
     team_exp: 0,
@@ -73,7 +73,7 @@ function newAccountState() {
     sp: LEVEL[1].init_sp,
     heroes: STARTER_HEROES.slice(),
     equips,
-    items,
+    items: Object.assign({}, STARTER_ITEMS),
   };
 }
 
@@ -325,7 +325,7 @@ function ninjaToolForge(id) {
 
 module.exports = {
   CONFIG, GV,
-  newAccountState, renameCost, firstBoxHeroes, STARTER_HEROES, STARTER_ITEMS, STARTER_ART_AMOUNT, starterArts,
+  newAccountState, renameCost, firstBoxHeroes, STARTER, STARTER_FILE, STARTER_HEROES, STARTER_ITEMS, STARTER_ARTS, STARTER_ART_AMOUNT, starterArts,
   teamLevelRow, staminaCap, teamExpToNext, afterTeamExp, staminaAt, teamLevelUnlocks, maxTeamLevel,
   heroLevelCap, expectedHeroLevelAfterExp, heroStats, booksNeeded,
   itemType, sellGold, sellEquipGold, compoundNeed, boxItemUseCount,
