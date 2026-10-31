@@ -84,6 +84,10 @@ verify_check() {
     runuser -u postgres -- dropdb --if-exists "$suffix"
     runuser -u postgres -- createdb -O "$PGUSER" "$suffix"
     trap 'runuser -u postgres -- dropdb --if-exists "'"$suffix"'" >/dev/null 2>&1 || true' EXIT
+    # citext phải có sẵn trong DB tạm (bản dump có "CREATE EXTENSION IF NOT EXISTS citext"): tạo bằng
+    # superuser để pg_restore không phải làm việc cần quyền cao hơn quyền của user game.
+    PGPASSWORD=$PGPASSWORD psql -X -q -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$suffix" \
+      -c "CREATE EXTENSION IF NOT EXISTS citext" > /dev/null 2>&1 || true
     PGPASSWORD=$PGPASSWORD pg_restore --dbname="$suffix" --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" \
       --no-owner --no-acl --exit-on-error "$dump" || { warn "pg_restore thất bại"; return 1; }
     local got; got=$(count_tables_with_db "$suffix")

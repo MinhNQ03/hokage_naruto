@@ -16,21 +16,36 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=./common.sh
 . "$HERE/common.sh"
 
-DOMAIN=${1:-}
-EMAIL=${2:-}
-[ -n "$DOMAIN" ] || die "cách dùng: sudo bash $0 <tên-miền> [email]"
+DOMAIN=""
+EMAIL=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY=1 ;;
+    --email) EMAIL=${2:-}; shift ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -*) die "tham số lạ: $1 (xem --help)" ;;
+    *) if [ -z "$DOMAIN" ]; then DOMAIN=$1; elif [ -z "$EMAIL" ]; then EMAIL=$1; else die "quá nhiều tham số: $1"; fi ;;
+  esac
+  shift
+done
+[ -n "$DOMAIN" ] || die "cách dùng: sudo bash $0 <tên-miền> [email]   (--dry-run để xem trước)"
 case "$DOMAIN" in *.*) ;; *) die "'$DOMAIN' không giống tên miền (phải có dấu chấm, vd game.example.com)" ;; esac
-need_root
+# --dry-run chạy được trên máy dev (không root) để kiểm script mà không cần VPS/tên miền.
+[ "$DRY" = 1 ] || need_root
 load_deploy_env
 MOCK_PORT=${MOCK_PORT:-$GAME_PORT}
 GAME_PORT=$MOCK_PORT
 
 step "1/6 Kiểm tra tên miền đã trỏ về VPS này"
-PUB_IP=$(curl -fsS -m 10 https://api.ipify.org 2>/dev/null || curl -fsS -m 10 https://ifconfig.me 2>/dev/null || echo "")
-RESOLVED=$(getent hosts "$DOMAIN" | awk '{print $1; exit}' || true)
-log "IP công khai của VPS: ${PUB_IP:-?} | $DOMAIN trỏ tới: ${RESOLVED:-chưa phân giải}"
-if [ -n "$PUB_IP" ] && [ -n "${RESOLVED:-}" ] && [ "$PUB_IP" != "$RESOLVED" ]; then
-  warn "$DOMAIN chưa trỏ đúng về $PUB_IP — Let's Encrypt sẽ không cấp được chứng chỉ. Sửa DNS rồi chạy lại."
+if [ "$DRY" = 1 ]; then
+  log "  (dry-run) sẽ so IP công khai của VPS với bản ghi DNS của $DOMAIN"
+else
+  PUB_IP=$(curl -fsS -m 10 https://api.ipify.org 2>/dev/null || curl -fsS -m 10 https://ifconfig.me 2>/dev/null || echo "")
+  RESOLVED=$(getent hosts "$DOMAIN" | awk '{print $1; exit}' || true)
+  log "IP công khai của VPS: ${PUB_IP:-?} | $DOMAIN trỏ tới: ${RESOLVED:-chưa phân giải}"
+  if [ -n "$PUB_IP" ] && [ -n "${RESOLVED:-}" ] && [ "$PUB_IP" != "$RESOLVED" ]; then
+    warn "$DOMAIN chưa trỏ đúng về $PUB_IP — Let's Encrypt sẽ không cấp được chứng chỉ. Sửa DNS rồi chạy lại."
+  fi
 fi
 
 step "2/6 Cài Caddy"

@@ -199,6 +199,8 @@ fi
 if [ "$CHANGED" = 1 ] && [ "$DRY" = 0 ]; then
   run systemctl restart postgresql
   log "  đã restart postgresql để áp tham số mới"
+elif [ "$CHANGED" = 1 ]; then
+  log "  (dry-run) sẽ restart postgresql để áp tham số mới"
 else
   log "  tham số không đổi, không restart Postgres"
 fi
@@ -226,7 +228,7 @@ run systemctl enable ninja-game.service ninja-admin.service ninja-backup.timer
 # ---------------------------------------------------------------- 9. swap
 step "9/12 Swap (nếu chưa có)"
 SWAP_LINES=0
-if command -v swapon >/dev/null 2>&1; then SWAP_LINES=$(swapon --show --noheadings 2>/dev/null | wc -l); fi
+if command -v swapon >/dev/null 2>&1; then SWAP_LINES=$(swapon --show --noheadings 2>/dev/null | wc -l || true); fi
 if [ "$SWAP_LINES" -gt 0 ]; then
   log "  đã có swap: $(swapon --show --noheadings | tr '\n' ' ')"
 else
@@ -311,7 +313,7 @@ step "Kiểm chứng sau cài đặt"
 if [ "$DRY" = 0 ]; then
   FAILS=0
   if [ -f "$DB_ENV" ] && [ "$(stat -c '%a' "$DB_ENV")" = 600 ]; then log "OK   db.env 600"; else warn "db.env chưa đúng (600)"; FAILS=$((FAILS+1)); fi
-  if [ "$(swapon --show --noheadings 2>/dev/null | wc -l)" -gt 0 ]; then log "OK   swap đang bật"; else warn "chưa có swap"; FAILS=$((FAILS+1)); fi
+  if [ "$(swapon --show --noheadings 2>/dev/null | wc -l || true)" -gt 0 ]; then log "OK   swap đang bật"; else warn "chưa có swap"; FAILS=$((FAILS+1)); fi
   if ufw status 2>/dev/null | head -1 | grep -qi active; then log "OK   ufw đang bật"; else warn "ufw chưa bật"; FAILS=$((FAILS+1)); fi
   if command -v psql >/dev/null && as_app env HOME="$APP_DIR" psql -Atqc 'select 1' >/dev/null 2>&1; then
     log "OK   user ${APP_USER} nối được Postgres bằng db.env"

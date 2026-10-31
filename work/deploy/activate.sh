@@ -41,7 +41,8 @@ if [ "$DRY" = 0 ]; then
   done
   # Nạp thử toàn bộ bảng handler như lúc chạy thật (không mở cổng): bắt file handler hỏng/mất.
   HCOUNT=$(as_app env HOME="$APP_DIR" NINJA_DB_ENV="$DB_ENV" NODE_ENV=production \
-    node -e "const h=require('$SERVER_DIR/rpc_handlers').loadHandlers(); console.log(Object.keys(h).length)")
+    node -e "const h=require('$SERVER_DIR/rpc_handlers').loadHandlers(); console.log(Object.keys(h).length)" \
+    | tail -1 | tr -dc '0-9')
   log "  nạp được ${HCOUNT} handler"
   [ "${HCOUNT:-0}" -ge 100 ] || die "chỉ nạp được ${HCOUNT} handler — bản deploy thiếu file, KHÔNG restart"
 fi
