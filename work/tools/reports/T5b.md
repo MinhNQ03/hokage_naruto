@@ -304,3 +304,6 @@ Từ giờ mọi log/ảnh/script bằng chứng ghi thẳng vào `work/tools/re
   KHÔNG restart, KHÔNG shutdown, không đụng cổng 8080). Đã sửa cả hai sang `MOCK_PORT` (`2e8619c`).
 - Chi phí: mỗi lệnh serialize state một lần để biết có đổi hay không (kể cả lệnh chỉ đọc) — chưa đo
   p95/RAM, để T5c.
+
+## Review (Claude, 2026-10-31)
+ĐẠT. Claude kéo master mới (TSa/TSb docs) vào nhánh (`b77afeb`), regress 30/30 PASS (`work/tools/reports/T5b/regress_claude_review.log`). Đã kiểm: một chủ ghi (registry online + persist theo hàng đợi từng nhân vật), ledger cùng transaction, editOther/markDirty cho lớp "A đổi B", reset chỉ chạy trên DB `_test`, `/__shutdown` chờ ghi xong. Còn lại cho sau: session /auth nằm trong RAM → sau restart client phải đăng nhập lại (chấp nhận được, ghi vào T5c).
