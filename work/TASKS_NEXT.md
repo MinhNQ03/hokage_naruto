@@ -86,6 +86,12 @@ Mục tiêu: một lệnh chạy hết các check tự động, để mọi task
 - Thêm endpoint `/ui` vào `work/tools/player.js` (chỉ đọc, không thao tác): duyệt scene cocos hiện tại (`cc.director.getRunningScene()`), trả JSON các node đang hiển thị thật (visible cả chuỗi cha, opacity > 0, nằm trong màn hình): loại (label/button/image/editbox), chữ (label, title nút), tên node, toạ độ tâm theo CSS pixel của ảnh chụp 1136x661 (đổi từ toạ độ world qua `cc.view`), kích thước, enabled/touch-enabled. Có tham số `?q=<chữ>` để lọc. Kiểm chứng: mở game tới màn đăng nhập, `/ui` phải liệt kê nút đăng nhập với toạ độ, `/click` vào toạ độ đó phải sang màn tiếp theo. Thêm cách dùng `/ui` vào `.claude/skills/ninja-playtest/SKILL.md` mục Setup (1–2 dòng).
 - Xong: chạy 1 lần trên `master`, ghi kết quả. Nếu FAIL có sẵn thì ghi danh sách vào báo cáo, CHƯA sửa (đưa vào T4).
 
+### T1b — Baseline cho regress + dọn file output (sau review T1)
+- `regress.sh` hiện luôn FAIL vì 3 bước có lỗi sẵn (check_paths 77, check_helpers, check_guards 15). Thêm `work/tools/regress_baseline.json`: lưu danh sách vấn đề hiện tại theo từng bước (khoá ổn định, vd `"<Lệnh>:<path>"`), sinh bằng `regress.sh --update-baseline`. Bước so baseline: vấn đề MỚI (không có trong baseline) → FAIL và in ra; vấn đề baseline đã hết → in "FIXED: ..." (nhắc chạy lại --update-baseline). Exit 0 khi không có vấn đề mới.
+- Muốn có khoá ổn định thì đọc output thật của từng check (`missing_data.json`, output check_helpers/check_guards) — đọc bằng `jq`/`head`, không in hết.
+- Ngừng theo dõi file output: `git rm --cached` cho `work/server/server.log`, `work/tools/missing_data.json`, `work/tools/reports/regress_latest.txt` và các report json mà các scan/check ghi lại mỗi lần chạy (liệt kê chính xác bằng: chạy regress.sh rồi `git status --short`); thêm chúng vào `.gitignore`. `regress_baseline.json` THÌ commit.
+- Kiểm chứng: chạy regress 2 lần liên tiếp → cả 2 exit 0 và `git status --short` sạch. Thử làm hỏng tạm 1 handler (vd cho `ChapterInfo` trả `{}`) → regress FAIL và chỉ ra đúng vấn đề mới; hoàn tác thay đổi đó (không commit).
+
 ### T2 — Kiểm lại 14 lỗi đã "fixed" bằng playtest thật
 Tài khoản mới (restart mock, không `MOCK_ADMIN`). Theo đúng cột "Steps to reproduce" trong `playtest_log.md`, nhưng từ trạng thái người chơi mới: chơi intro + tutorial (guide 0→12) bằng click thật trước.
 - Với từng lỗi #1–#14: chụp ảnh, ghi `verified` / `still broken` / `cannot reach (lý do)` vào cột Status của bảng "Fix status". #2 đang là "fixed (verify)" — phải xác nhận lịch điểm danh hiện ra và nút X đóng được.
