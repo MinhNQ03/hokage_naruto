@@ -2,6 +2,7 @@
 // usage: node cdp_run.js <url> <waitMs> <outPrefix>   env STEPS="shot,<path>;click,x,y;wait,<ms>" DIAG_JS="<expr>"
 const { spawn } = require("child_process");
 const fs = require("fs");
+const L = require("./listener_errors"); // T3q17 review: lỗi listener bị client bọc -> đọc bộ đếm, không PASS giả.
 const [url, waitMs, out] = [process.argv[2], parseInt(process.argv[3] || "20000", 10), process.argv[4] || "/tmp/run"];
 const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--remote-debugging-pipe", "--window-size=1136,800", "about:blank"],
   { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
@@ -33,21 +34,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const m of ["Runtime.enable", "Log.enable", "Page.enable", "Network.enable"]) await send(m);
   await send("Page.navigate", { url });
   await sleep(waitMs);
+  await send("Runtime.evaluate", { expression: L.hookExpr() });
   for (const st of (process.env.STEPS || "").split(";").filter(Boolean)) {
     const [k, a, b] = st.split(",");
     if (k === "click") {
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: +a, y: +b, button: "left", clickCount: 1 });
       lines.push("[STEP] click " + a + "," + b);
+      const now = await listenerRead();
+      lines.push(L.line(lc, now, "click " + a + "," + b));
+      lc = now;
     } else if (k === "wait") await sleep(+a);
     else if (k === "shot") { const s = await send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(a, Buffer.from(s.result.data, "base64")); }
   }
+  const listenerRead = async () => { const r = await send("Runtime.evaluate", { expression: L.readExpr(), returnByValue: true }); return (r.result && r.result.result && r.result.result.value) || { count: 0, items: [] }; };
+  let lc = await listenerRead();
   if (process.env.DIAG_JS) {
     const e = await send("Runtime.evaluate", { expression: process.env.DIAG_JS, returnByValue: true });
     lines.push("[DIAG] " + JSON.stringify(e.result && e.result.result && e.result.result.value));
   }
   const s = await send("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(out + ".png", Buffer.from(s.result.data, "base64"));
+  const final = await listenerRead();
+  lines.push(L.line(lc, final, "final"));
   fs.writeFileSync(out + ".log.txt", lines.join("\n"));
-  console.error("RUN DONE " + lines.length);
-  process.exit(0);
+  console.error("RUN DONE " + lines.length + " " + L.line(lc, final, "final"));
+  process.exit(final.count > 0 ? 1 : 0);
 })();

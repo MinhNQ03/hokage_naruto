@@ -201,6 +201,60 @@
         }
       ],
       "why": "Học viện tốn thời gian/tiền, thưởng kim cương cho xứng với thời gian chờ."
+    },
+    {
+      "id": 9311,
+      "kind": 1060,
+      "types": 19,
+      "card": 3,
+      "cycle": "week",
+      "title": "Vòng quay;Quay vòng quay 5 lượt",
+      "content": "Quay vòng quay may mắn 5 lượt để nhận thưởng.",
+      "conditions": "5",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 100
+        }
+      ],
+      "why": "types 19 = quay vòng quay (hoat_dong.md mục 3; ActiveView.js:1245-1269). Trước T3q4 lịch sự kiện không có dòng nào thuộc types 19 nên lượt quay của người chơi không hiện tiến độ ở đâu."
+    },
+    {
+      "id": 9312,
+      "kind": 1050,
+      "types": 8,
+      "card": 3,
+      "cycle": "week",
+      "title": "Chiêu mộ;Mở rương KC ×10",
+      "content": "Mở rương 10 lần bằng kim cương 1 lần để nhận thưởng.",
+      "conditions": "1",
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10020,
+          "amount": 1
+        }
+      ],
+      "why": "types 8 = chiêu mộ ×10 bằng kim cương (BuyBox [2,10]) — hoat_dong.md mục 3."
+    },
+    {
+      "id": 9313,
+      "kind": 1040,
+      "types": 10,
+      "card": 3,
+      "cycle": "week",
+      "title": "Tiêu hao;Dùng 10 vật phẩm",
+      "content": "Dùng đủ 10 vật phẩm (sách EXP, hồn, mảnh) để nhận thưởng.",
+      "conditions": "10",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 200
+        }
+      ],
+      "why": "types 10 = tiêu hao vật phẩm (UseItem) — hoat_dong.md mục 3."
     }
   ]
 }

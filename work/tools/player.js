@@ -35,8 +35,13 @@ outP.on("data", (c) => {
   }
 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// T3q17 review point 1: client bọc lỗi listener nên lỗi JS không còn là exception — trang giữ bộ đếm
+// `EventDispatcher._listenerErrorCount` + danh sách `window.__listenerErrors`, /log trả cả hai để mọi
+// công cụ dùng player.js đọc được (không PASS giả).
+const LISTENER_HOOK = require("./listener_errors").HOOK_JS;
 const HOOK = `(function(){ if (window.__playerHooked) return; window.__playerHooked = true; window.__toasts = [];
-  var t = setInterval(function(){ if (window.NumUnit && NumUnit.prompts && !NumUnit.__pw) { var o = NumUnit.prompts; NumUnit.prompts = function(m){ window.__toasts.push(String(m)); return o.apply(this, arguments); }; NumUnit.__pw = true; clearInterval(t); } }, 500); })()`;
+  var t = setInterval(function(){ if (window.NumUnit && NumUnit.prompts && !NumUnit.__pw) { var o = NumUnit.prompts; NumUnit.prompts = function(m){ window.__toasts.push(String(m)); return o.apply(this, arguments); }; NumUnit.__pw = true; clearInterval(t); } }, 500);
+  var lh = setInterval(function(){ try { if (${JSON.stringify(LISTENER_HOOK)} && eval(${JSON.stringify(LISTENER_HOOK)}) !== 'wait') clearInterval(lh); } catch (e) {} }, 700); })()`;
 
 // /ui: read-only dump of the visible cocos UI. Traverses the running scene and returns the nodes
 // actually shown (visible through the whole parent chain, opacity > 0, center inside the screen):
@@ -171,7 +176,12 @@ async function keySeq(seq) {
       }
       if (u.pathname === "/log") {
         const r = await send("Runtime.evaluate", { expression: "(window.__toasts||[]).splice(0)", returnByValue: true });
-        return reply({ events: events.splice(0), toasts: (r.result && r.result.result && r.result.result.value) || [] });
+        // Lỗi listener (đã bị client bắt) là nguồn "có lỗi JS" duy nhất khi game đã bọc lỗi.
+        const lr = await send("Runtime.evaluate", { expression: require("./listener_errors").READ_JS, returnByValue: true });
+        const lv = (lr.result && lr.result.result && lr.result.result.value) || { count: 0, items: [] };
+        const listener = (lv.items || []).map((x) => "LISTENER " + x);
+        return reply({ events: events.splice(0).concat(listener), toasts: (r.result && r.result.result && r.result.result.value) || [],
+          listenerErrors: lv.items || [], listenerErrorCount: lv.count || 0 });
       }
       if (u.pathname === "/reload") { await send("Page.navigate", { url }); await sleep(500); await send("Runtime.evaluate", { expression: HOOK }); return reply({ ok: true }); }
       res.statusCode = 404; res.end("unknown");

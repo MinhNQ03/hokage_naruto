@@ -189,18 +189,21 @@ async function onMailNew(ev) {
   return sent;
 }
 
-// Thông báo mới: nạp lại danh sách rồi đẩy `Lantern` (chữ chạy) cho người chơi đang online của server
-// đó (server_id null = mọi server). Thông báo màn đăng nhập tự có ở lần gọi `get_notifications` sau.
+// Thông báo mới: nạp lại danh sách rồi đẩy `LanternInfo` (chữ chạy) cho người chơi đang online của
+// server đó (server_id null = mọi server). Thông báo màn đăng nhập tự có ở lần gọi `get_notifications`.
+// T3q7: tên gói push phải là tên client NGHE (`SVRCMD.LanternInfo`, MainScene.js:1566 đọc
+// `data.data.lanterns`); gói `Lantern` trước đây không ai nhận nên chữ chạy mới không hiện ngay.
 async function onAnnouncement(ev) {
   await announceStore.reload().catch(() => 0);
   const serverId = ev && ev.server_id ? n(ev.server_id) : 0;
   const row = (ev && ev.announcement) || null;
   let sent = 0;
   if (row && row.kind === "marquee" && row.enabled !== false) {
-    const pkg = { func_name: "Lantern", data: { lantern: { id: n(row.id), type: 1, msg: String(row.text || ""), params: [] } } };
     for (const [charId, set] of sockets) {
       const st = S.onlineState(charId);
       if (serverId && st && n(st.server_id) !== serverId) continue;
+      // Mỗi nhân vật nhận danh sách chữ chạy của CHÍNH server mình (lanterns() lọc theo server + hạn).
+      const pkg = { func_name: "LanternInfo", data: { lanterns: announceStore.lanterns(st ? n(st.server_id) : 0) } };
       for (const ws of set) {
         try { if (ws._ready) { ws.send(JSON.stringify(pkg)); sent += 1; } } catch (e) { /* đã đóng */ }
       }

@@ -2,9 +2,11 @@
 // Shapes follow what the client listeners read (see work/tools/scan_report.json).
 const S = require("./state");
 
-const unsupported = (cmd) => () => ({
+// Câu lỗi tiếng Việt cho trận cần dữ liệu diễn biến thật (T3q1: lỗi hiện cho người chơi không được
+// là câu tiếng Anh nội bộ của mock).
+const unsupported = () => () => ({
   err_code: 1,
-  err_msg: "mock: " + cmd + " needs a real battle replay (not implemented)",
+  err_msg: "Trận này cần dữ liệu diễn biến thật, bản test chưa có",
 });
 
 const emptyHistory = () => ({ history: [] });
@@ -36,11 +38,11 @@ module.exports = {
   // Overridden by handlers/g1.js (same shape there): an empty replay record so the client shows
   // ERROR_REPLAYDATA instead of returning silently on err_code.
   AfterGroupFight: () => ({ useZip: 0, fightData: "" }),
-  CsAfterGroupFight: unsupported("CsAfterGroupFight"),
-  CrossArenaFight: unsupported("CrossArenaFight"),
-  CrossBossFight: unsupported("CrossBossFight"),
-  CrossDarkArenaFight: unsupported("CrossDarkArenaFight"),
-  DarkArenaFight: unsupported("DarkArenaFight"),
+  CsAfterGroupFight: unsupported(),
+  CrossArenaFight: unsupported(),
+  CrossBossFight: unsupported(),
+  CrossDarkArenaFight: unsupported(),
+  DarkArenaFight: unsupported(),
   // History lists.
   CrossArenaFightHistoryInfo: emptyHistory,
   CrossDarkArenaFightHistoryInfo: emptyHistory,
