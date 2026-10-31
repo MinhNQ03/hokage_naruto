@@ -5,7 +5,7 @@ Job này chạy song song với các job khác trên cùng máy, nên mọi th�
 ```
 MOCK_PORT=8902
 PGDATABASE=ninja_test
-PGOPTIONS="-c search_path=j5"     # schema j5 (do người giao việc tạo sẵn)
+PGOPTIONS="-c search_path=j5,public"   # schema j5 trước, public sau (extension citext nằm ở public)
 ```
 
 ## Vì sao phải sửa `db/config.js`
@@ -17,10 +17,17 @@ schema riêng. `db/migrate.js` in ra `schema: <tên> (search_path=...)` để ki
 Kiểm trước khi chạy `MOCK_RESET`/`regress`:
 
 ```bash
-cd work/server && PGDATABASE=ninja_test PGOPTIONS="-c search_path=j5" node db/migrate.js
-# schema: j5 (search_path=j5)
-# migrations up to date (2 file(s), 0 applied) on ninja_test.j5
+cd work/server && PGDATABASE=ninja_test PGOPTIONS="-c search_path=j5,public" node db/migrate.js
+# schema: j5 (search_path=j5, public)
+# schema check: 18 bảng của migration đều nằm trong j5
+# migrations up to date (5 file(s), 0 applied) on ninja_test.j5
 ```
+
+## Migration ghim vào schema riêng
+Với `search_path=j5,public`, `CREATE TABLE IF NOT EXISTS x` sẽ **bỏ qua** nếu `public.x` đã tồn tại (job
+khác tạo) và server sẽ đọc dữ liệu của job khác. Vì vậy `db/migrate.js`:
+1. lấy schema đầu tiên của search_path, `SET search_path TO <schema đó>` cho phần DDL;
+2. chạy xong kiểm mọi bảng mà các file migration khai báo đều nằm trong schema đó (fail rõ nếu không).
 
 ## Kiểu `citext` trong schema riêng
 `001_init.sql` dùng `citext` cho `username`. Phần extension `citext` đã được cài ở `public` (bootstrap.sh),
@@ -36,7 +43,7 @@ Chỉ tạo một lần trong schema j5 (`ninja_test`), không đụng `public`.
 
 ## Chạy
 ```bash
-MOCK_PORT=8902 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j5" bash work/tools/regress.sh
+MOCK_PORT=8902 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j5,public" bash work/tools/regress.sh
 ```
 
 ## Khác biệt phải sửa trong tool cũ

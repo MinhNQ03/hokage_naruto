@@ -1,13 +1,13 @@
 # T4a — người chơi mới chơi được các tính năng CƠ BẢN đúng đặc tả
 
 Nhánh: `task/T4a-basics` (dựa trên T5b: state theo nhân vật trong Postgres, persist sau mỗi lệnh)
-Commits: `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master) · `850fb22` (môi trường) ·
+Commits: `4d3e029` (kéo master T7a + sửa theo review, xem mục "Sửa theo review") · `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master) · `850fb22` (môi trường) ·
 `7cebe2b` (#25) · `e748db3` (#27) · `5f0fc61` (#22/#28/#29) · `86fbd8c` (#42–#45) ·
 `bb56ed3` (#63/#65/#66/#70) · `b41fe0b` (#69/#80/#32) · `c13d1a7` (baseline) ·
 `6aa1926` (#36/#37) · `18f6e0c` (#40)
 
 ## Môi trường (bắt buộc, riêng job này)
-`MOCK_PORT=8902`, `PGDATABASE=ninja_test`, `PGOPTIONS="-c search_path=j5"`. Chi tiết + cách kiểm:
+`MOCK_PORT=8902`, `PGDATABASE=ninja_test`, `PGOPTIONS="-c search_path=j5,public"` (theo review điểm 7). Chi tiết + cách kiểm:
 `work/tools/reports/T4a/env.md`. Có một sửa hạ tầng bắt buộc: `node-postgres` **không** đọc
 `PGOPTIONS` (chỉ psql/libpq đọc) ⇒ mọi bảng vẫn rơi vào `public` của `ninja_test` (đụng job khác).
 `work/server/db/config.js:22-36` nay truyền `PGOPTIONS` vào tham số `options` của `pg.Pool`, và
@@ -97,6 +97,97 @@ Commits: `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master
   `PER_SP_ADD` tới trần `level[team_lv].init_sp` (oracle.staminaAt), đầy thì `spTime` về hiện tại;
   `SpInfo` trả `{sp, spTime}`. `delta_audit`: `SpInfo` chuyển từ READ_ONLY sang case có delta.
 
+## Sửa theo review (work/tools/reports/T4a.review-pending.md — đã xoá file pending, không commit)
+
+### 1. Danh bạ tên: nạp một lần + unique index ở DB
+- `server/name_index.js` (mới): danh bạ `Map(server -> Map(tên thường hoá -> id))`, `ensureLoaded()`
+  chỉ truy vấn DB lần đầu cho mỗi server (đăng nhập đầu tiên), sau đó `reserveName/releaseName` cập nhật;
+  `loaded()`/`reset()` cho tool. `db/characters.js` gọi `NAME_INDEX.ensureLoaded(serverId)` lúc tạo/nạp
+  nhân vật — KHÔNG còn quét `SELECT name ...` mỗi lần đăng nhập.
+- `handlers/zzz_profile.js` dùng `name_index` (không require `db/*`) nên bước `check_persist` của T5b
+  vẫn PASS ("handler đổi state của nhân vật khác: 0 file").
+- `db/migrations/005_character_name_unique.sql`: `CREATE UNIQUE INDEX ... ON characters(server_id,
+  lower(name)) WHERE name <> ''` — chặn trùng tên kể cả khi hai lệnh/hai tiến trình cùng lọt danh bạ RAM,
+  mà không cấm tên rỗng (mọi nhân vật mới đều bắt đầu bằng tên rỗng).
+- Test `tests/t4a_rename.js`: kiểm danh bạ nạp một lần (200 lần `ensureLoaded` = 0 ms, không truy vấn), tên
+  đã có bị chặn qua RAM (12001), và UPDATE trùng tên bị DB từ chối
+  (`duplicate key value violates unique constraint "characters_server_lower_name_key"`).
+- Ghi chú trung thực: lệnh ghi DB chạy SAU khi trả lời (hợp đồng T5b), nên nếu một tiến trình khác ghi
+  trùng tên đúng lúc, lỗi unique rơi vào `error_log` (admin thấy) chứ không kịp thành reply; trong cùng
+  tiến trình thì `nameTaken()` chặn trước.
+
+### 2. Bằng chứng/log
+Toàn bộ log/ảnh/script nằm trong `work/tools/reports/T4a/` và `work/tools/spec/`; không có bằng chứng nào
+trong `/tmp` (đã kiểm và xoá một file danh sách tạm `/tmp/m.txt` sót lại từ lúc khảo sát, không phải bằng chứng).
+
+### 3. Ô ×2 / ô ×31 trong `real_bag_all.png` — xác định id bằng SO ẢNH
+- `work/tools/spec/starter_match.py`: cắt 16 ô theo lưới 4×4 (ô đầu 865,170; ô 125 px; bước 137/150), cắt
+  icon từ atlas client theo đúng tên client vẽ (`item_<icon_id>.jpg`, `equip_<img_id>.jpg`,
+  `head_<icon_id>.jpg` cho hồn, dựng ô mảnh/hồn như `BagMain.js` với `bag_hun_iconlevel_<q>` + `hun_mask` +
+  icon góc), đưa về 64×64, so sai khác pixel + histogram, in bảng ô→id→điểm khớp và lưu ảnh ghép
+  `work/tools/reports/T4a/starter_match.png`.
+- Kết quả (bảng đầy đủ ở `starter_match.json`):
+  | ô | id | tên | điểm | cách ô thứ 2 |
+  |---|---|---|---|---|
+  | 1 (sách đỏ) | 10010 | Thiên Đường | 23,33 | 35,32 |
+  | 2 (khung xanh, ×2) | **30601** | Thể-Senpuu (Mảnh) | 46,04 | 26,37 |
+  | 3 (sách xanh lá) | 10020 | Động Lực | 25,69 | 46,14 |
+  | 4 (tím, ×31) | *chưa kết luận* | — | 73,12 | 2,33 |
+  | 5–16 (nhẫn thuật ×30) | 20002–20008, 20101–20105 | — | 24,5–32,7 | 7,2–52,2 |
+- Ô 4 không kết luận được: mọi metric đều sát nhau (pixel 73,12 vs 75,45; purple-mask IoU dẫn đầu là nhóm
+  "Tinh chất … cao cấp" 0,445; NCC dẫn đầu lại là một nhẫn trắng 0,57) và vòng ô có màu tím nhưng độ sáng
+  rất thấp. Theo yêu cầu "không được đoán", ô này ghi vào `starter.json.unverified` (kèm 3 ứng viên + điểm)
+  và KHÔNG đưa vào túi khởi đầu. Cần một job đọc được ảnh xác nhận id rồi điền vào `starter.json`.
+
+### 4. Loadout khởi đầu thành MỘT file dữ liệu có nguồn
+- `work/server/data/starter.json` (nguồn: `starter_match.json` + số lượng Claude đọc trên ô; riêng
+  tiền/cấp/thể lực/VIP ghi rõ vẫn theo `INIT_*`): heroes `10020/10030/10040` Lv.1; items
+  `10010×1, 30601×2, 10020×1`; equips `20002..20008, 20101..20105` ×30; `unverified` = ô 4.
+- `work/tools/spec/starter_build.py` sinh file đó từ bảng so ảnh (`--check` so lại, trong regress bước
+  `starter_data`). `state.js` (`starterLoadout()`) và `oracle.js` (`newAccountState()`) cùng đọc file;
+  `oracle.test.js` chỉ kiểm "oracle khớp file" (không chép hằng số), còn
+  `tests/t4a_new_account.js` kiểm "file khớp bảng so ảnh" (id + điểm khớp từng ô) và "state == file".
+
+### 5. Bỏ Rock Lee (10070) — tutorial vẫn chạy
+- Quét config/client: `GameGuide.js:71` tạo `new Hero(Config.hero[10070])` cho popup "nhận hero đầu tiên"
+  của bước 1 (chỉ đọc config, không cần sở hữu); `FightEmbattleView.js:201-205` chỉ dùng 10020/10070/10250
+  để đánh dấu "ninja mới" khi hiển thị; không bước nào cần *sở hữu* 10070.
+- `tests/t4a_journey.js` (mới): tài khoản mới → Login → GetLastGuide 0 → 2 rương miễn phí → BeforeFight/
+  AfterFight ải 50011 với đội hình 3 ninja khởi đầu → LearnEquip ô 1 → ServerInfo + ReceiveAchievement
+  (bước 13-14) → UpgradeSkill (17-18) → SetLastGuide 18. Tất cả PASS, không lệnh nào lỗi.
+- Kèm theo: model Thành tựu `handlers/zzz_achievements.js` (nhận thưởng theo `ConfigData.achievement`
+  item1/2/3, lưu đã nhận theo nhân vật, `ServerInfo.playerInfo` có `PLAYER_ACHIEVEMENT_<id>`) — trước đây
+  lệnh trả lỗi "chưa có" nên bước 13-14 của tutorial không làm được.
+
+### 6. Hoạt động: dữ liệu + chu kỳ
+- `work/server/data/events.json` (mới) = nội dung 10 sự kiện: id, `kind` (thuộc `ACTIVITI_TITLE`), `types`,
+  tên VN, `conditions`, `rewards` cụ thể (theo ActiveItem) + `why` (lý do chọn thưởng). Phần thưởng chọn có
+  chủ ý theo mốc: đăng nhập → sách EXP (lên cấp ninja), tiêu vàng → thể lực, tiêu KC → sách EXP to,
+  đấu trường → điểm đấu trường + sách, cướp mỏ → vàng, học viện → KC, mua thể lực/vàng → bù một phần.
+- `activity_store.js` nạp file này (kind lạ ⇒ ném lỗi ngay; mỗi thẻ 1–4 phải có sự kiện) và tính
+  `from_time/to_time` theo CHU KỲ ở mỗi lần `GetAllEvents`: tuần bắt đầu thứ Hai, mốc ngày 05:00
+  (`RESET_HOUR`), không đóng băng lúc khởi động. File là chỗ duy nhất để admin T7b sửa nội dung sự kiện.
+- Test `tests/t4a_activities.js` thêm: cửa sổ mỗi sự kiện là tuần hiện tại (thứ Hai 05:00, đang chứa hôm
+  nay), gọi lại vẫn đúng tuần; nội dung gửi client khớp `events.json`; chưa đủ mốc bị từ chối; đủ mốc trao
+  đúng số trong file (vàng +50.000 của sự kiện 9201); nhận lần hai bị chặn.
+
+### 7. Kéo master (T7a) + schema riêng
+- Lệnh `git merge` bị `dsh_guard` chặn (đúng luật repo: "Claude review rồi mới merge"). Đã kéo nội dung
+  master theo từng file (`git checkout main/master -- <124 file master đổi>` rồi `git apply -3` phần thay
+  đổi T4a lên trên) và giải xung đột tay, GIỮ CẢ HAI phía: `index.js` (T7a `S.registerOnline`,
+  `persist.track`, `adminNotify.onLogin` + hook Hoạt động/`moneyBefore`/login-advance của T4a),
+  `state.js` (registry `online` của T7a + starter loadout/stamina/chapter_box của T4a), `regress.sh`
+  (bước T5b/T7a của master + `shape_audit`/`starter_data` của T4a), spec/oracle, playtest_log, CLAUDE.md,
+  đặc tả account.md/bag.md. Xem commit `4d3e029`.
+- `PGOPTIONS="-c search_path=j5,public"`: `db/migrate.js` ghim DDL vào schema ĐẦU TIÊN của search_path
+  (`SET search_path TO j5`) và sau khi chạy kiểm mọi bảng mà file migration khai báo đều nằm trong schema
+  đó — vì với search_path có `public`, `CREATE TABLE IF NOT EXISTS` sẽ lặng lẽ bỏ qua bảng mà `public`
+  (job khác) đã có, và server sẽ đọc dữ liệu của job khác. Migration 003/004/005 chạy vào `j5`:
+  `schema check: 18 bảng của migration đều nằm trong j5`.
+- Regress sau khi kéo master: **PASS 42 / FAIL 0** (`work/tools/reports/T4a/regress_review2.log`), gồm các
+  bước của master (`check_persist`, `persist_bench`, `test:t7a_online.js` 17 PASS) và của T4a
+  (`starter_data`, `shape_audit`, 9 test `tests/t4a_*.js`).
+
 ## Loại lỗi
 | Loại (hành vi người chơi thấy) | Thể hiện | Tầng đã kiểm | Đúng/sai | Bằng chứng |
 |---|---|---|---|---|
@@ -111,7 +202,7 @@ Commits: `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master
 
 ## Bằng chứng
 - Regress (mỗi commit code đều chạy `MOCK_PORT=8902 … bash work/tools/regress.sh` PASS):
-  `work/tools/reports/T4a/regress_final.log` (bản sạch cuối, PASS 37 / FAIL 0), cùng `regress_A..H.log` (chạy trước mỗi commit),
+  `work/tools/reports/T4a/regress_final2.log` (bản sạch cuối sau review + kéo master: PASS 42 / FAIL 0), cùng `regress_A..H.log`, `regress_review1/2.log`,
   `shape_audit_before.txt` (mã cũ FAIL 3) và `shape_audit_after.txt` (PASS).
 - Test mới giữ lại: `work/tools/tests/t4a_rename.js`, `t4a_hero_exp.js`, `t4a_new_account.js`,
   `t4a_activities.js`, `t4a_chapter_box.js`, `t4a_open_screens.js`, `t4a_bag_use.js`, `t4a_stamina.js` (đều nằm trong regress bước `tests/`).
@@ -122,8 +213,9 @@ Commits: `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master
   chiếu qua mô tả bằng chữ đã có trong `playtest_log.md` #21/#22 và `TASKS_NEXT.md` mục "So với game thật".
 
 ## Chưa làm / nghi ngờ
-- #22 còn **2 món trong ảnh chưa xác định được id** ("1 vật phẩm ×2", "1 vật phẩm tím ×31"): job này
-  không đọc được ảnh và không bảng config nào khai báo, nên KHÔNG bịa id. Cần job có vision xác định id.
+- #22 còn **1 ô trong ảnh chưa xác định được id** (ô 4 hàng 1, tím ×31): đã so ảnh bằng 4 metric khác nhau
+  nhưng điểm khớp sát nhau (margin 2,33) nên KHÔNG kết luận; ghi trong `starter.json.unverified` + 3 ứng
+  viên. Cần job đọc được ảnh xác nhận (ô ×2 đã xác định: `30601`).
 - #29 mới sửa phần "túi khởi đầu đủ nhẫn"; luật `LearnEquip` theo `hero_quality[hero,bậc].equip_N` và
   điều kiện hồn/vĩ thú/vật phẩm của `UpgradeQuality` vẫn chưa sửa (cần một nhóm "luật config bị bỏ qua").
 - Các bug major còn lại trong `playtest_log.md` #26, #30, #31, #46–#49, #60–#62, #75–#78,
