@@ -9,7 +9,7 @@ const cmds = [
   ["GetChatFightData", []], ["GroupFightHistoryInfo", []], ["PlayerGroupInfo", []],
   ["ReceiceDarkArenaRecordPoint", []], ["SearchGroup", [1]], ["UseGiftBagCode", ["CODE"]], ["UseItem", [1, 0, 0]],
 ];
-const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 let i = 0;
 const next = () => {
   if (i >= cmds.length) return ws.close();

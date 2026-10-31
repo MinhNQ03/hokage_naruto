@@ -18,7 +18,7 @@ const maxLv = (beastId) => Math.max(...CONFIG.beast.filter((b) => b.id === beast
 let stone0 = null;
 let beast = null;
 let step = "start";
-const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 const send = (fn, params) => ws.send(JSON.stringify({ func_name: fn, params }));
 const done = (ok, msg) => { console.log(msg); console.log(ok ? "PASS" : "FAIL"); ws.close(); process.exit(ok ? 0 : 1); };
 const timeout = setTimeout(() => done(false, "FAIL: timeout"), 15000);

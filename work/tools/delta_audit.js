@@ -326,7 +326,7 @@ const READ_ONLY = [
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupSetting", "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
   { cmd: "Hero", params: [10070] },
-  "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo", "Login",
+  "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
   "PlayerArenaInfo", "PlayerAttr", "PlayerDarkArenaInfo", "PlayerGroupInfo", "PlayerInfo",

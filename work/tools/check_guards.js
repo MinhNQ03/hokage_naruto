@@ -1,7 +1,7 @@
 // Call each command with guarded fields and report guards the mock reply would fail (silent no-op).
 const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
 const spec = require("./guard_fields.json");
-const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 const pending = new Map();
 ws.on("message", (m) => { const p = JSON.parse(m.toString()); const cb = pending.get(p.func_name); if (cb) { pending.delete(p.func_name); cb(p); } });
 const ask = (cmd) => new Promise((r) => { pending.set(cmd, r); ws.send(JSON.stringify({ func_name: cmd, params: [] })); setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); r({ timeout: true }); } }, 1500); });

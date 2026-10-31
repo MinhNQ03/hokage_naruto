@@ -12,7 +12,7 @@ const box = {};
 for (const b of CONFIG.box) box[b.id] = b;
 const PRICE = Math.round(box[Number(GV.NORMAL_BRONZE_ID)].open_price * 10 * Number(GV.BRONZE_TEN_DISCOUNT));
 
-const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 let oldGold = null;
 let buyboxReply = null;
 

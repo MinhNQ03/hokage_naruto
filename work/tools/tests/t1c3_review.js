@@ -21,7 +21,7 @@ let beasts = null;
 const fails = [];
 const pending = new Map();
 
-const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 const timeout = setTimeout(() => { console.log("FAIL: timeout"); process.exit(1); }, 25000);
 
 function ask(fn, params = []) {

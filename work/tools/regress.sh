@@ -8,6 +8,8 @@ set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE"
+PORT="${MOCK_PORT:-8899}"
+export MOCK_PORT="$PORT"
 SERVER="$HERE/../server"
 CLIENT_RES="$HERE/../client/res"
 REPORT="$HERE/reports/regress_latest.txt"
@@ -46,9 +48,17 @@ baseline_check() { # $1 = step name (check_paths|check_helpers|check_guards)
 log "regress.sh — $(date '+%F %T')"
 log "================================================================"
 
+# ---- 0. DB migrations on ninja_test + test-build flags ----
+export PGDATABASE="${PGDATABASE:-ninja_test}"   # regress never touches the real "ninja" DB
+export MOCK_TEST=1                              # /__shutdown exists only in test builds
+log "== migrate (PGDATABASE=$PGDATABASE) =="
+MIG_OUT="$(cd "$SERVER" && node db/migrate.js 2>&1)"; MIG_RC=$?
+log "$MIG_OUT"
+if [ "$MIG_RC" = "0" ]; then mark PASS "migrate" "schema up to date on $PGDATABASE"; else mark FAIL "migrate" "exit $MIG_RC"; fi
+
 # ---- 0. restart mock (graceful /__shutdown first; /proc-cwd kill only as fallback, never pkill) ----
 log "== restart mock =="
-if [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8899/__shutdown")" = "200" ]; then
+if [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/__shutdown")" = "200" ]; then
   log "mock stopped via /__shutdown"
   sleep 1
 else
@@ -62,10 +72,10 @@ fi
 # wait for the mock to serve HTTP
 ready=0
 for _ in $(seq 1 60); do
-  if curl -s -m 1 "http://127.0.0.1:8899/static/clientConfigData.json" > /dev/null 2>&1; then ready=1; break; fi
+  if curl -s -m 1 "http://127.0.0.1:${PORT}/static/clientConfigData.json" > /dev/null 2>&1; then ready=1; break; fi
   sleep 0.25
 done
-if [ "$ready" = "1" ]; then mark PASS "mock_up" "8899 responding"; else mark FAIL "mock_up" "no response on 8899"; fi
+if [ "$ready" = "1" ]; then mark PASS "mock_up" "${PORT} responding"; else mark FAIL "mock_up" "no response on ${PORT}"; fi
 
 # ---- 1. static scans (client listeners) ----
 run_scan() { # $1 = script, $2 = label
