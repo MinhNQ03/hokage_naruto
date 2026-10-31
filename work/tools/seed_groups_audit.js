@@ -152,7 +152,9 @@ const RULES = {
   },
   // --- nhóm 3: chat (nguồn hiển thị avatar/khung của người khác)
   ChatMessage: (d) => (emptyArr(d.chats) ? [] : ["chats=" + JSON.stringify(d.chats).slice(0, 200) + " (mock không có lịch sử chat)"]),
-  LsvChatHistory: (d) => (emptyArr(d.chats) ? [] : ["chats=" + JSON.stringify(d.chats).slice(0, 200)]),
+  // Chat thế giới là state CHUNG của server (người khác nói thì tài khoản mới vẫn thấy — social_store),
+  // nên không đòi rỗng; chỉ đòi KHÔNG có dòng nào nhận là của chính mình (seed "đã chat" của tài khoản mới).
+  LsvChatHistory: (d, ctx) => (d.chats || []).filter((c) => Number(c.player_id) === Number(ctx.me)).map((c) => "chats có dòng của chính mình: " + JSON.stringify(c).slice(0, 120)),
 };
 
 // Lỗi ĐÃ GHI nhận trong đặc tả nhưng CHƯA sửa: không tính là FAIL (regress xanh), nhưng nếu sau này

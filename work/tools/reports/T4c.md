@@ -84,9 +84,18 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
   store/`S.miscGet(key, () => …)`; (3) handler trả hằng số/canned list thay vì đọc state nhân vật;
   (4) handler đọc-trạng-thái lại **ghi** state (side effect khi xem); (5) handler trả state của người
   khác/admin; (6) hằng số id người chơi; (7) giá trị "đã làm rồi" (đã nạp/đã điểm danh/đã mở).
-- **Cách canh cả loại**: bước regress `new_account_audit` (mọi lệnh đọc, tự liệt kê, mỗi lệnh phải thuộc
-  đúng một nhóm `RULES` (có kỳ vọng riêng) hoặc `NOT_OWN`/`UNMODELED` (kèm lý do)) → lệnh đọc mới thêm vào
-  mà không khai báo sẽ FAIL, và mọi kỳ vọng lấy từ `account.md` + `oracle.newAccountState()`, không chép số.
+- **Cách canh cả loại**: HAI bước regress, cùng một loại lỗi:
+  - `new_account_audit` (`work/tools/new_account_audit.js`): mọi lệnh đọc, tự liệt kê, mỗi lệnh phải thuộc
+    đúng một nhóm `RULES` (có kỳ vọng riêng) hoặc `NOT_OWN`/`UNMODELED` (kèm lý do) → lệnh đọc mới thêm vào mà
+    không khai báo sẽ FAIL; kỳ vọng lấy từ `account.md` + `oracle.newAccountState()`, không chép số.
+  - `seed_groups_audit` (`work/tools/seed_groups_audit.js`, thêm sau đợt kiểm toán 6 nhóm): 22 lệnh mà
+    `new_account_audit` chỉ xếp `NOT_OWN` nay được kiểm LUẬT cụ thể (vd `GoodsInfo.buyCount` phải bằng cột
+    config `goods.buy_count`; đội thủ tháp phải là `hero_id` có trong `Config.hero`; `has_pass = 0`;
+    `buyedHeroIds` rỗng; `GetNinjaPassData` phải có 2 khoá số). Lỗi đã ghi đặc tả mà chưa sửa nằm trong
+    `KNOWN_BUGS` kèm lý do (hiện: `GetNinjaPassData = {}`, `tranh_ba.md:190`) và in nhắc xoá khi đã sửa.
+  - Bản sửa của tôi cho `seed_groups_audit`: luật `LsvChatHistory` đòi "rỗng" là **dương tính giả** — chat thế
+    giới là state CHUNG của `social_store` (người khác nói thì tài khoản mới vẫn thấy); nay chỉ đòi không có
+    dòng nào `player_id` = chính mình (`seed_groups/10_seed_groups_audit_after_fix.txt` PASS 21/22 + 1 KNOWN-BUG).
 - **Bảng thể hiện**: xem mục "Đã làm" số 2 (11 dòng sai / 10 nhóm đúng / 5 nhóm cố ý giữ).
 
 ## Bằng chứng
