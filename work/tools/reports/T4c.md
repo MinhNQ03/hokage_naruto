@@ -35,8 +35,9 @@ Công cụ mới `work/tools/new_account_audit.js` (bước regress `new_account
 **mọi lệnh đọc trạng thái** (tự liệt kê = `READ_ONLY` của `delta_audit` + mọi handler `Get*`/`*Info`/`*List`
 trong `server/rpc_handlers.js` — **137 lệnh**), so với `account.md`/`beast.md`/`oracle.newAccountState()`;
 lệnh chưa phân loại = FAIL. Thêm **21 lệnh đọc CẦN THAM SỐ** (gọi `Hero` cho từng ninja khởi đầu, `Item`/`Equip`
-cho từng vật phẩm/nhẫn trong túi và cho 1 id KHÔNG có trong túi, `NinjaTool` cho 1 id bất kỳ) vì gọi với `[]`
-thì các handler đó trả 0 nên seed "thừa vật phẩm" sẽ lọt; đã chứng minh bắt được bằng cách cố tình cho
+cho từng vật phẩm/nhẫn trong túi và cho 1 id KHÔNG có trong túi, `NinjaTool` cho 1 id bất kỳ, `ShopInfo` cho
+**cả 9 loại shop** và `DailyGet` cho 4 bộ đếm lượt mua goods2) vì gọi với `[]` thì các handler đó trả 0 (hoặc chỉ
+shop loại 1) nên seed "thừa vật phẩm / đã mua lượt" sẽ lọt; đã chứng minh bắt được bằng cách cố tình cho
 `Item` trả `amount+1` → audit FAIL 4 dòng (`Item [10010]`, `[10020]`, `[30601]`, `[10]`), rồi hoàn tác.
 Riêng phần Vĩ thú nó chạy luật mở khoá qua WS (0 hồn → từ chối; 20 hồn → đúng
 1 con; con thứ 2 cần 40 → từ chối).
@@ -96,7 +97,7 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
 - **Audit sau khi sửa** (`reports/T4c/new_account_audit_after.txt`):
   ```
   đã gọi 137/137 lệnh đọc trạng thái (61 lệnh có kỳ vọng riêng, 74 lệnh dữ liệu NPC/cấu hình)
-  đã gọi 21/21 lệnh đọc CẦN THAM SỐ (từng ninja, từng vật phẩm/nhẫn trong túi)
+  đã gọi 34/34 lệnh đọc CẦN THAM SỐ (từng ninja, từng vật phẩm/nhẫn trong túi, cả 9 loại shop)
   ok   mở Vĩ thú khi chưa có hồn — "Cần 20 hồn của ninja để mở Vĩ thú này (đang có 0)"
   ok   mở Vĩ thú với 20 hồn — mở 1 vĩ thú
   ok   mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40) — "Cần 40 hồn … (đang có 20)"

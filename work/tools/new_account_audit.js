@@ -422,6 +422,24 @@ const UNMODELED = {
   if (otherItem) extra.push({ cmd: "Item", params: [otherItem], check: (d) => amountBad(`Item[${otherItem}]`, (d.item || {}).amount, 0, "amount") });
   if (otherEquip) extra.push({ cmd: "Equip", params: [otherEquip], check: (d) => amountBad(`Equip[${otherEquip}]`, (d.equip || {}).amount, 0, "amount") });
   if (anyTool) extra.push({ cmd: "NinjaTool", params: [anyTool], check: (d) => amountBad(`NinjaTool[${anyTool}]`, (d.ninja_tool || {}).amount, 0, "amount") });
+  // Lượt mua: MỌI loại shop phải còn đủ hàng (1 = còn), và mọi bộ đếm lượt mua goods2 phải = 0.
+  const shopTypes = [...new Set(CONF.shop.map((r) => Number(r.shop_type)))].sort((a, b) => a - b);
+  for (const t of shopTypes) {
+    extra.push({
+      cmd: "ShopInfo", params: [t],
+      check: (d) => {
+        let info = {};
+        try { info = JSON.parse((d.playerShop || {}).info || "{}"); } catch (e) { return [`ShopInfo[${t}] playerShop.info hỏng`]; }
+        return Object.entries(info).filter(([, v]) => Number(v) !== 1).map(([k, v]) => `shop ${t} ô ${k}=${v} (chưa mua ô nào)`);
+      },
+    });
+  }
+  for (const id of [1001, 2001, 3001, 9101]) {
+    extra.push({
+      cmd: "DailyGet", params: ["PLAYER_GOODS2_COUNT_ID_" + id],
+      check: (d) => (Number(d.value) ? [`DailyGet[goods2 ${id}]=${d.value} (chưa mua lượt nào)`] : []),
+    });
+  }
   let extraPass = 0;
   for (const e of extra) {
     const r = await send(e.cmd, e.params);
