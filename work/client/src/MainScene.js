@@ -15,6 +15,19 @@ var tagMain = {
     ABOARD_LAYER: 20
 };
 
+// Huy hiệu khoá "LV<n>" của một toà nhà trong làng: đặt NGOÀI khung tên (bên trái khung) để tên
+// toà nhà dài (tiếng Việt) không bị huy hiệu đè lên (T3q9 #13/#20/#50).
+function initNameLock(nameFloor, yy) {
+    return NumUnit.initImage(-nameFloor.width / 2 - 24, yy, resPlist.lock, nameFloor);
+}
+
+// Cấu hình cấp đội hiện tại. `gamePlayer.team_lv` có thể chưa có (gói PlayerAttr tới trước khi có
+// team_lv) nên phải có giá trị dự phòng: trước đây `Config.level[undefined].init_sp` ném lỗi, làm cả
+// listener PlayerAttr bị bỏ -> HUD (thể lực/cấp) đứng im + toast "Có lỗi khi hiển thị dữ liệu".
+function teamLevelCfg() {
+    return gamePlayer.levelCfg();
+}
+
 var MAINSCENE = {
     currentViewStatus: null,   // 当前打开的界面
 
@@ -510,7 +523,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.bo_name = NumUnit.initLabel(bo_name_floor.width / 2, bo_name_floor.height / 2, bo_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.borenshop);
         if (gamePlayer.team_lv < 90)
         {
-            this.bo_lock = NumUnit.initImage(-10, bo_name_floor.height / 2, resPlist.lock, bo_name_floor);
+            this.bo_lock = initNameLock(bo_name_floor, bo_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.bo_lock, 16, "LV" + 90);
         }
 
@@ -521,7 +534,7 @@ var MainSceneLayer = cc.Layer.extend({
 
         if (gamePlayer.team_lv < ConfigGlobalVar.CS_DARK_ARENA_OPEN_LV)
         {
-            this.cs_shadow_lock = NumUnit.initImage(-10, cs_name_floor.height / 2 + 5, resPlist.lock, cs_name_floor);
+            this.cs_shadow_lock = initNameLock(cs_name_floor, cs_name_floor.height / 2 + 5);
             NumUnit.initLabelBlack(27, 22, this.cs_shadow_lock, 16, "LV" + ConfigGlobalVar.CS_DARK_ARENA_OPEN_LV);
         }
 
@@ -543,7 +556,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.school_name = NumUnit.initLabel(school_name_floor.width / 2, school_name_floor.height / 2, school_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.menushool);
         if (gamePlayer.team_lv < ConfigGlobalVar.SCHOOL_OPEN_LV)
         {
-            this.school_lock = NumUnit.initImage(-10, school_name_floor.height / 2, resPlist.lock, school_name_floor);
+            this.school_lock = initNameLock(school_name_floor, school_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.school_lock, 16, "LV" + ConfigGlobalVar.SCHOOL_OPEN_LV);
         }
 
@@ -554,7 +567,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.pk_name = NumUnit.initLabel(pk_name_floor.width / 2, pk_name_floor.height / 2, pk_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.menuarena);
         if (gamePlayer.team_lv < ConfigGlobalVar.ARENA_OPEN_LV)
         {
-            this.pk_lock = NumUnit.initImage(-10, pk_name_floor.height / 2, resPlist.lock, pk_name_floor);
+            this.pk_lock = initNameLock(pk_name_floor, pk_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.pk_lock, 16, "LV" + ConfigGlobalVar.ARENA_OPEN_LV);
         }
 
@@ -564,7 +577,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.shadow_pk_name = NumUnit.initLabel(shadow_name_floor.width / 2, shadow_name_floor.height / 2, shadow_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.menushadowpk);
         if (gamePlayer.team_lv < ConfigGlobalVar.DARK_ARENA_OPEN_LV)
         {
-            this.shadow_lock = NumUnit.initImage(-10, shadow_name_floor.height / 2, resPlist.lock, shadow_name_floor);
+            this.shadow_lock = initNameLock(shadow_name_floor, shadow_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.shadow_lock, 16, "LV" + ConfigGlobalVar.DARK_ARENA_OPEN_LV);
         }
 
@@ -585,7 +598,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.mission_name = NumUnit.initLabel(mission_name_floor.width / 2, mission_name_floor.height / 2, mission_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.mission);
         if (gamePlayer.team_lv < ConfigGlobalVar.TASK_OPEN_LV)
         {
-            this.mission_lock = NumUnit.initImage(-10, mission_name_floor.height / 2, resPlist.lock, mission_name_floor);
+            this.mission_lock = initNameLock(mission_name_floor, mission_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.mission_lock, 16, "LV" + ConfigGlobalVar.TASK_OPEN_LV);
         }
 
@@ -600,7 +613,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.liudao_name = NumUnit.initLabel(liudao_name_floor.width / 2, liudao_name_floor.height / 2, liudao_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.menusixshop);
         if (gamePlayer.team_lv < ConfigGlobalVar.LIUDAO_SHOP_OPEN_LV)
         {
-            this.liudao_lock = NumUnit.initImage(-10, liudao_name_floor.height / 2, resPlist.lock, liudao_name_floor);
+            this.liudao_lock = initNameLock(liudao_name_floor, liudao_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.liudao_lock, 16, "LV" + ConfigGlobalVar.LIUDAO_SHOP_OPEN_LV);
         }
 
@@ -610,7 +623,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.mineral_name = NumUnit.initLabel(mineral_name_floor.width / 2, mineral_name_floor.height / 2, mineral_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.ninjafield);
         if (gamePlayer.team_lv < ConfigGlobalVar.TREASURE_OPEN_LV)
         {
-            this.mineral_lock = NumUnit.initImage(-10, mineral_name_floor.height / 2, resPlist.lock, mineral_name_floor);
+            this.mineral_lock = initNameLock(mineral_name_floor, mineral_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.mineral_lock, 16, "LV" + ConfigGlobalVar.TREASURE_OPEN_LV);
         }
 
@@ -620,7 +633,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.losttower_name = NumUnit.initLabel(losttower_name_floor.width / 2, losttower_name_floor.height / 2, losttower_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.MainScene_losttower_txt);
         if (gamePlayer.team_lv < ConfigGlobalVar.TOWER_OPEN_LV)
         {
-            this.losttower_lock = NumUnit.initImage(-10, losttower_name_floor.height / 2, resPlist.lock, losttower_name_floor);
+            this.losttower_lock = initNameLock(losttower_name_floor, losttower_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.losttower_lock, 16, "LV" + ConfigGlobalVar.TOWER_OPEN_LV);
         }
 
@@ -630,7 +643,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.union_name = NumUnit.initLabel(union_name_floor.width / 2, union_name_floor.height / 2, union_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.menuguild);
         if (gamePlayer.team_lv < ConfigGlobalVar.GROUP_OPEN_LV)
         {
-            this.union_lock = NumUnit.initImage(-10, union_name_floor.height / 2, resPlist.lock, union_name_floor);
+            this.union_lock = initNameLock(union_name_floor, union_name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.union_lock, 16, "LV" + ConfigGlobalVar.GROUP_OPEN_LV);
         }
 
@@ -645,7 +658,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.trials_name = NumUnit.initLabel(name_floor2.width / 2, name_floor2.height / 2, name_floor2, Cache.languageConfig.MainScene_plagueSize, LANSTR.menupractis);
         if (gamePlayer.team_lv < ConfigGlobalVar.RENZHE_SHILIAN_OPEN_LV)
         {
-            this.trials_lock = NumUnit.initImage(- 10, name_floor2.height / 2, resPlist.lock, name_floor2);
+            this.trials_lock = initNameLock(name_floor2, name_floor2.height / 2);
             NumUnit.initLabelBlack(27, 22, this.trials_lock, 16, "LV" + ConfigGlobalVar.RENZHE_SHILIAN_OPEN_LV);
         }
 
@@ -655,7 +668,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.forest_name = NumUnit.initLabel(name_floor.width / 2, name_floor.height / 2, name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.menuwoods);
         if (gamePlayer.team_lv < ConfigGlobalVar.SHOULIE_OPEN_LV)
         {
-            this.forest_lock = NumUnit.initImage(- 10, name_floor.height / 2, resPlist.lock, name_floor);
+            this.forest_lock = initNameLock(name_floor, name_floor.height / 2);
             NumUnit.initLabelBlack(27, 22, this.forest_lock, 16, "LV" + ConfigGlobalVar.SHOULIE_OPEN_LV);
         }
 
@@ -666,7 +679,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.beast_name = NumUnit.initLabel(name_floor3.width / 2, name_floor3.height / 2, name_floor3, Cache.languageConfig.MainScene_plagueSize, LANSTR.menubeast);
         if (gamePlayer.team_lv < ConfigGlobalVar.BEAST_FIGHT_OPEN_LV)
         {
-            this.beast_lock = NumUnit.initImage(- 10, name_floor3.height / 2, resPlist.lock, name_floor3);
+            this.beast_lock = initNameLock(name_floor3, name_floor3.height / 2);
             NumUnit.initLabelBlack(27, 22, this.beast_lock, 16, "LV" + ConfigGlobalVar.BEAST_FIGHT_OPEN_LV);
         }
 
@@ -676,7 +689,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.war_name = NumUnit.initLabel(name_floor1.width / 2, name_floor1.height / 2, name_floor1, Cache.languageConfig.MainScene_plagueSize, LANSTR.menucrusade);
         if (gamePlayer.team_lv < ConfigGlobalVar.NINJA_FIGHT_OPEN_LV)
         {
-            this.war_lock = NumUnit.initImage(- 10, name_floor1.height / 2, resPlist.lock, name_floor1);
+            this.war_lock = initNameLock(name_floor1, name_floor1.height / 2);
             NumUnit.initLabelBlack(27, 22, this.war_lock, 16, "LV" + ConfigGlobalVar.NINJA_FIGHT_OPEN_LV);
         }
 
@@ -686,7 +699,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.monster_name = NumUnit.initLabel(tail_name.width / 2, tail_name.height / 2, tail_name, Cache.languageConfig.MainScene_plagueSize, LANSTR.menufox);
         if (gamePlayer.team_lv < ConfigGlobalVar.BEAST_OPEN_LV)
         {
-            this.monster_lock = NumUnit.initImage(- 10, tail_name.height / 2, resPlist.lock, tail_name);
+            this.monster_lock = initNameLock(tail_name, tail_name.height / 2);
             NumUnit.initLabelBlack(27, 22, this.monster_lock, 16, "LV" + ConfigGlobalVar.BEAST_OPEN_LV);
         }
 
@@ -922,8 +935,8 @@ var MainSceneLayer = cc.Layer.extend({
         this.txt_stone = NumUnit.initLabelBMF(stone_floor.width / 2, stone_floor.height / 2, stone_floor, 32, NumUnit.formatNum(gamePlayer.stone), font.font_white_fnt);
         this.txt_sp = [];
         this.txt_sp[0] = NumUnit.initLabelBMF(sp_floor.width / 2, sp_floor.height / 2, sp_floor, 32, gamePlayer.sp, font.font_white_fnt, 1, 0.5);
-        this.txt_sp[1] = NumUnit.initLabelBMF(sp_floor.width / 2, sp_floor.height / 2, sp_floor, 32, "/" + Config.level[gamePlayer.team_lv].init_sp, font.font_white_fnt, 0, 0.5);
-        if (gamePlayer.sp > Config.level[gamePlayer.team_lv].init_sp)
+        this.txt_sp[1] = NumUnit.initLabelBMF(sp_floor.width / 2, sp_floor.height / 2, sp_floor, 32, "/" + teamLevelCfg().init_sp, font.font_white_fnt, 0, 0.5);
+        if (gamePlayer.sp > teamLevelCfg().init_sp)
         {
             this.txt_sp[0].color = gameColor.sky;
         }
@@ -1302,8 +1315,8 @@ var MainSceneLayer = cc.Layer.extend({
                 _this.txt_name.setString(LANSTR.nonameteam);
             }
             _this.txt_sp[0].setString(gamePlayer.sp);
-            _this.txt_sp[1].setString("/" + Config.level[gamePlayer.team_lv].init_sp);
-            if (gamePlayer.sp > Config.level[gamePlayer.team_lv].init_sp)
+            _this.txt_sp[1].setString("/" + teamLevelCfg().init_sp);
+            if (gamePlayer.sp > teamLevelCfg().init_sp)
             {
                 _this.txt_sp[0].color = gameColor.sky;
             } else
@@ -1312,7 +1325,7 @@ var MainSceneLayer = cc.Layer.extend({
             }
 
             // 判断显示更新计时
-            if (gamePlayer.sp < Config.level[gamePlayer.team_lv].init_sp)
+            if (gamePlayer.sp < teamLevelCfg().init_sp)
             {
                 _this.spBg.height = 180;
                 _this.txt_sp_max.visible = false;
@@ -1484,7 +1497,7 @@ var MainSceneLayer = cc.Layer.extend({
             gamePlayer.sp = data.data["sp"] || gamePlayer.sp;
 
             // 判断显示更新计时
-            if (gamePlayer.sp < Config.level[gamePlayer.team_lv].init_sp)
+            if (gamePlayer.sp < teamLevelCfg().init_sp)
             {
                 _this.spBg.height = 180;
                 _this.txt_sp_max.visible = false;
@@ -1503,8 +1516,8 @@ var MainSceneLayer = cc.Layer.extend({
             }
 
             _this.txt_sp[0].setString(gamePlayer.sp);
-            _this.txt_sp[1].setString("/" + Config.level[gamePlayer.team_lv].init_sp);
-            if (gamePlayer.sp > Config.level[gamePlayer.team_lv].init_sp)
+            _this.txt_sp[1].setString("/" + teamLevelCfg().init_sp);
+            if (gamePlayer.sp > teamLevelCfg().init_sp)
             {
                 _this.txt_sp[0].color = gameColor.sky;
             } else
@@ -1524,7 +1537,7 @@ var MainSceneLayer = cc.Layer.extend({
             var spTiming = allSecond % parseInt(ConfigGlobalVar.INTERVAL_SP);
 
             this.txt_sp_time.setString(LANSTR.sptime + NumUnit.getHourString(parseInt(ConfigGlobalVar.INTERVAL_SP) - spTiming));
-            var sp_dif = Config.level[gamePlayer.team_lv].init_sp - gamePlayer.sp;
+            var sp_dif = teamLevelCfg().init_sp - gamePlayer.sp;
             this.txt_time_all.setString(LANSTR.sptimeall + NumUnit.getHourString(parseInt(ConfigGlobalVar.INTERVAL_SP) * sp_dif - spTiming));
 
             if (allSecond >= parseInt(ConfigGlobalVar.INTERVAL_SP))
@@ -1577,8 +1590,12 @@ var MainSceneLayer = cc.Layer.extend({
 
             for (var j in this._lanternSys)
             {
+                // Tag có thể không còn (thông báo GM đẩy bằng gói `Lantern` không tạo node, hoặc node
+                // đã bị xoá): phải kiểm tra, trước đây `null.removeFromParent` ném lỗi làm cả listener
+                // hỏng -> người chơi thấy toast "Có lỗi khi hiển thị dữ liệu" và thao tác vừa bấm bị bỏ.
                 var item = this.getChildByTag(j);
-                item.removeFromParent(true);
+                if (item)
+                    item.removeFromParent(true);
                 item = null;
             }
             this._lanternSys = [];
@@ -1686,7 +1703,9 @@ var MainSceneLayer = cc.Layer.extend({
             // 系统消息，加入 this._lanternSys
             if (lantern["type"] == LANTERN.TYPE_SYSTEM)
             {
-                this._lanternSys.push(lantern);
+                // Khoá theo id (không phải push theo thứ tự): LanternInfo xoá node theo
+                // getChildByTag(id) nên khoá mảng phải trùng tag của node.
+                this._lanternSys[lantern.id] = lantern;
 
                 var time_now = Cache.getServerTime();
                 if (time_now <= lantern["to"] * 1000)

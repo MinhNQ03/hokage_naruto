@@ -56,9 +56,30 @@ NumUnit.initLabel = function(xx, yy, parentContent, fontSize, str, fontColor, fo
             parentContent.addNode(label);
         else
             parentContent.addChild(label);
+
+        if (width === 0)
+            NumUnit.fitLabelToParent(label, parentContent);
     }
 
     return label;
+};
+
+/**
+ * Nhãn dài hơn khung cha (chuỗi tiếng Việt dài hơn chuỗi gốc của game) thì TỰ THU NHỎ cỡ chữ cho vừa
+ * khung, thay vì tràn ra ngoài đè lên nhãn/huy hiệu khác (T3q9 #13/#20/#50 "chữ tràn / đè nhãn").
+ * Chỉ áp dụng khi khung cha có bề rộng thật; dừng ở cỡ 10 để chữ còn đọc được.
+ */
+NumUnit.fitLabelToParent = function(label, parentContent, maxWidth) {
+    if (!label)
+        return;
+    var pw = maxWidth || (parentContent && typeof parentContent.getContentSize === 'function'
+        ? parentContent.getContentSize().width : 0);
+    if (!(pw > 24))
+        return;
+    var room = pw - 6;
+    var fs = label.getFontSize ? label.getFontSize() : 0;
+    while (label.getContentSize().width > room && fs > 10)
+        label.setFontSize(--fs);
 };
 
 /**
