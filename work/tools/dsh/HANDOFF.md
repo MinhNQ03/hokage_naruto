@@ -69,3 +69,12 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
   `work/server/tunnel_gateway.log`) + `~/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8085`
   (log `work/server/cloudflared_user.log`, URL trycloudflare đổi mỗi lần chạy lại). Admin không đi qua tunnel.
 - Cổng phát hành: còn 25 major mở (29 − 4 đã sửa ở t11a/t11c, chưa merge) + click-test tới cấp 30 (J17) chưa chạy.
+
+## Cập nhật ~00:45 (1/11)
+- ĐÃ ĐƯA LÊN 8080/8899/tunnel: master 8549141b (tag `deployed-ok-0102`; bản trước `deployed-ok-0101`). Sao lưu DB ngay trước
+  khi đổi: `~/Downloads/ninja-backups/ninja_before_deploy_0039.dump`. Kiểm trước khi đưa: regress xanh, dựng thử trên bản sao
+  DB thật (schema `stg` trong ninja_test, mock 8960) — tài khoản cũ vào thẳng làng, số khớp DB; tài khoản mới "Được Ninja mới
+  — Rock Lee"; journey 36/36 + multi 51/51; sau khi đưa: tài khoản mới qua tunnel = 10070, 13 nhẫn, 0 vĩ thú, journey 36/36.
+- bugs.md: **0 major open** (29/29 sửa ở T11a/b/c/d/e/f + Claude). Còn 17 minor + 7 "cần click".
+- DeepSeek HẾT TIỀN (0,27 USD → Insufficient Balance lúc ~00:15). Việc tiếp do Claude làm (agent).
+- Việc tiếp: cổng phát hành mục "click-test tới cấp 30" (prompt J17_click_verify.txt) → người dùng xác nhận → T9 VPS → T8b gói.
