@@ -1,9 +1,10 @@
 # T4a — người chơi mới chơi được các tính năng CƠ BẢN đúng đặc tả
 
 Nhánh: `task/T4a-basics` (dựa trên T5b: state theo nhân vật trong Postgres, persist sau mỗi lệnh)
-Commits: `850fb22` (môi trường) · `7cebe2b` (#25) · `e748db3` (#27) · `5f0fc61` (#22/#28/#29) ·
-`86fbd8c` (#42–#45) · `bb56ed3` (#63/#65/#66/#70) · `b41fe0b` (#69/#80/#32) · `c13d1a7` (baseline) · `6aa1926` (#36/#37) · `18f6e0c` (#40)
-· `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master)
+Commits: `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master) · `850fb22` (môi trường) ·
+`7cebe2b` (#25) · `e748db3` (#27) · `5f0fc61` (#22/#28/#29) · `86fbd8c` (#42–#45) ·
+`bb56ed3` (#63/#65/#66/#70) · `b41fe0b` (#69/#80/#32) · `c13d1a7` (baseline) ·
+`6aa1926` (#36/#37) · `18f6e0c` (#40)
 
 ## Môi trường (bắt buộc, riêng job này)
 `MOCK_PORT=8902`, `PGDATABASE=ninja_test`, `PGOPTIONS="-c search_path=j5"`. Chi tiết + cách kiểm:
