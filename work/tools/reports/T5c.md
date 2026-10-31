@@ -12,6 +12,11 @@ trộn bộ đồ khởi đầu khi đăng nhập lại · `299de36` sửa treo 
 ```
 MOCK_PORT=8905  PGDATABASE=ninja_test  PGOPTIONS="-c search_path=j8,public"  MOCK_TEST=1
 ```
+Lưu ý khi clone mới: repo có commit `work/server/node_modules` nhưng `.gitignore` có luật `dist/` nên
+THIẾU `node_modules/pg-protocol/dist` (27 file, 204 KB) → `pg` không nạp được, mock không khởi động.
+Job này đã chép thư mục `dist` từ worktree khác; trên máy mới chạy `cd work/server && npm install`
+(hoặc khôi phục `pg-protocol/dist`) trước khi start mock. Task này không commit `dist` (dependency).
+
 `node db/migrate.js` dựng 18 bảng của 5 migration trong schema `j8` (kiểm: `schema check: 18 bảng
 của migration đều nằm trong j8`). DB test dùng chung với job khác nên số `pg_stat_activity` toàn DB
 có cả kết nối của họ (báo cáo ghi rõ hai con số: pool CỦA mock và toàn DB).
