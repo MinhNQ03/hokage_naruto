@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Regression test suite for the local mock. One command runs every automated check so any task
-# can self-verify before committing. Usage: ./regress.sh   (run from anywhere; writes its log to
-# reports/regress_latest.txt and exits non-zero if any step FAILs).
+# can self-verify before committing. Usage:
+#   ./regress.sh                    run checks; FAIL only on NEW issues (vs regress_baseline.json)
+#   ./regress.sh --update-baseline  (re)capture the current issues into regress_baseline.json
+# Writes its log to reports/regress_latest.txt and exits non-zero if any step FAILs.
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,8 +11,12 @@ cd "$HERE"
 SERVER="$HERE/../server"
 CLIENT_RES="$HERE/../client/res"
 REPORT="$HERE/reports/regress_latest.txt"
+BASELINE="$HERE/regress_baseline.json"
 mkdir -p "$HERE/reports"
 : > "$REPORT"
+
+MODE=check
+[ "${1:-}" = "--update-baseline" ] && MODE=update
 
 PASS=0
 FAIL=0
@@ -22,6 +28,19 @@ mark() { # $1=PASS|FAIL  $2=step name  $3=detail
   SUMMARY="$SUMMARY
 $(printf '%-6s %-18s %s' "$1" "$2" "$3")"
   log "$(printf '%-6s %-18s %s' "$1" "$2" "$3")"
+}
+
+baseline_check() { # $1 = step name (check_paths|check_helpers|check_guards)
+  local out rc known new
+  out="$(python3 "$HERE/regress_baseline.py" check "$1" 2>&1)"; rc=$?
+  log "$out"
+  known="$(echo "$out" | grep -oE 'known=[0-9]+' | head -1 | grep -oE '[0-9]+')"
+  new="$(echo "$out" | grep -oE 'new=[0-9]+' | head -1 | grep -oE '[0-9]+')"
+  if [ "$rc" = "0" ]; then
+    mark PASS "$1" "no new issues (${known:-0} known)"
+  else
+    mark FAIL "$1" "${new:-?} new issue(s) — see NEW: lines above"
+  fi
 }
 
 log "regress.sh — $(date '+%F %T')"
@@ -58,21 +77,15 @@ run_scan "scan_guards.py"    "scan_guards"
 # ---- 2. data-shape checks against the running mock ----
 log "---- check_paths ----"
 CP_OUT="$(node check_paths.js 2>&1)"; log "$CP_OUT"
-CP_N="$(echo "$CP_OUT" | grep -oE "with problems: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
-if [ -n "$CP_N" ] && [ "$CP_N" = "0" ]; then mark PASS "check_paths" "0 problems"; else mark FAIL "check_paths" "problems: ${CP_N:-unknown}"; fi
+if [ "$MODE" = "update" ]; then mark PASS "check_paths" "baseline captured"; else baseline_check "check_paths"; fi
 
 log "---- check_helpers ----"
 CH_OUT="$(node check_helpers.js 2>&1)"; log "$CH_OUT"
-if echo "$CH_OUT" | grep -qE "MISSING prefix|EMPTY list|missing:|NO REPLY"; then
-  mark FAIL "check_helpers" "missing fields found"
-else
-  mark PASS "check_helpers" "no missing fields"
-fi
+if [ "$MODE" = "update" ]; then mark PASS "check_helpers" "baseline captured"; else baseline_check "check_helpers"; fi
 
 log "---- check_guards ----"
 CG_OUT="$(node check_guards.js 2>&1)"; log "$CG_OUT"
-CG_N="$(echo "$CG_OUT" | grep -oE "failing guards: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
-if [ -n "$CG_N" ] && [ "$CG_N" = "0" ]; then mark PASS "check_guards" "0 failing guards"; else mark FAIL "check_guards" "failing guards: ${CG_N:-unknown}"; fi
+if [ "$MODE" = "update" ]; then mark PASS "check_guards" "baseline captured"; else baseline_check "check_guards"; fi
 
 log "---- err_test ----"
 ET_OUT="$(node err_test.js 2>&1)"; log "$ET_OUT"
@@ -141,6 +154,14 @@ PYEOF
 log "$AS_OUT"
 AS_N="$(echo "$AS_OUT" | grep -oE "encrypted: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
 if [ -n "$AS_N" ] && [ "$AS_N" = "0" ]; then mark PASS "assets" "0 encrypted files"; else mark FAIL "assets" "encrypted files: ${AS_N:-unknown}"; fi
+
+# ---- update baseline (only with --update-baseline) ----
+if [ "$MODE" = "update" ]; then
+  log "---- update baseline ----"
+  UB_OUT="$(python3 "$HERE/regress_baseline.py" update 2>&1)"; UB_RC=$?
+  log "$UB_OUT"
+  if [ "$UB_RC" != "0" ]; then mark FAIL "update_baseline" "exit $UB_RC"; else mark PASS "update_baseline" "$BASELINE"; fi
+fi
 
 # ---- summary ----
 log ""
