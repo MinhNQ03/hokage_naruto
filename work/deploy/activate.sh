@@ -39,12 +39,6 @@ if [ "$DRY" = 0 ]; then
   for f in "$SERVER_DIR/index.js" "$ADMIN_DIR/server.js"; do
     node --check "$f" || die "cú pháp sai trong $f — KHÔNG restart (bản cũ vẫn đang chạy)"
   done
-  # Nạp thử toàn bộ bảng handler như lúc chạy thật (không mở cổng): bắt file handler hỏng/mất.
-  HCOUNT=$(as_app env HOME="$APP_DIR" NINJA_DB_ENV="$DB_ENV" NODE_ENV=production \
-    node -e "const h=require('$SERVER_DIR/rpc_handlers').loadHandlers(); console.log(Object.keys(h).length)" \
-    | tail -1 | tr -dc '0-9')
-  log "  nạp được ${HCOUNT} handler"
-  [ "${HCOUNT:-0}" -ge 100 ] || die "chỉ nạp được ${HCOUNT} handler — bản deploy thiếu file, KHÔNG restart"
 fi
 
 # ---------------------------------------------------------------- 1. bản code để lùi
@@ -70,6 +64,16 @@ if [ -f "$SERVER_DIR/package-lock.json" ]; then
 else
   warn "không có package-lock.json — dùng npm install --omit=dev"
   run_sh "cd '$SERVER_DIR' && runuser -u $APP_USER -- env HOME=$APP_DIR npm install --omit=dev --no-audit --no-fund"
+fi
+
+# Nạp thử toàn bộ bảng handler như lúc chạy thật (không mở cổng): bắt file handler hỏng/mất.
+# Chạy SAU npm ci: lần cài đầu chưa có node_modules nên require('pg') hỏng nếu kiểm trước.
+if [ "$DRY" = 0 ]; then
+  HCOUNT=$(as_app env HOME="$APP_DIR" NINJA_DB_ENV="$DB_ENV" NODE_ENV=production \
+    node -e "const h=require('$SERVER_DIR/rpc_handlers').loadHandlers(); console.log(Object.keys(h).length)" \
+    | tail -1 | tr -dc '0-9')
+  log "  nạp được ${HCOUNT} handler"
+  [ "${HCOUNT:-0}" -ge 100 ] || die "chỉ nạp được ${HCOUNT} handler — bản deploy thiếu file, KHÔNG restart"
 fi
 
 # ---------------------------------------------------------------- 3. migrate
