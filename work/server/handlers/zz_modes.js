@@ -396,15 +396,25 @@ module.exports = {
     if (found && Number(found.id) === id) return { treasure: found };
     return E.mineralMissing();
   },
+  // Thu hoạch: trả ĐÚNG số client đang hiển thị trên trang cứ điểm (MineralItemRender.js:427-470,
+  // MineralView.js:491-509): đơn vị 3 phút, mỗi kỳ nhân 5; Làng = vàng, Cảng = EXP, Rừng = Xương Thú
+  // + mọi loại có kim cương và Thẻ Càn Quét; mỏ đã bị cướp (status 2) chỉ còn 1/2. Trước T11a trả
+  // 50.000 vàng + 2 món box 30011 cho mọi loại/cấp mỏ (#58).
   ReviceTreasure: (params = []) => {
     LIVE.sweep(S.getState());
     const i = treasures().findIndex((x) => x.id === Number(params[0]));
     if (i < 0) return E.mineralMissing();
-    if (NOW() < treasures()[i].plunder_time) return E.mineralNotDone();
+    const t = treasures()[i];
+    if (NOW() < t.plunder_time) return E.mineralNotDone();
     treasures().splice(i, 1);
-    const gold = 50000;
-    player().gold = (player().gold || 0) + gold;
-    return { gold, items: grantAll(drops([30011], 2)) };
+    const secs = Number(t.plunder_time) - Number(t.create_time);
+    const got = MINERAL.yieldOf(t.types, t.player_lv, secs, Number(t.status) === 2);
+    const items = [];
+    const primary = MINERAL.payPrimary(t.types, got.primary);
+    if (primary) items.push(primary);
+    if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 4, item_id: 0, amount: got.stone }); }
+    if (got.cards) { S.grantActive([{ type: 1, item_id: 40010, amount: got.cards }]); items.push({ type: 1, item_id: 40010, amount: got.cards }); }
+    return { gold: Number(t.types) === 1 ? got.primary : 0, exp: Number(t.types) === 2 ? got.primary : 0, stone: got.stone, cards: got.cards, items };
   },
   SearchTreasure: () => {
     const mine = MINERAL.bag();

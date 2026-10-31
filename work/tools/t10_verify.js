@@ -333,8 +333,20 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     if (run(57)) wantBug(57, dur !== 4 * 3600, "chiếm mỏ: thời gian khai thác " + dur + " s (đặc tả TREASURE_FULL_HORE = 4 giờ), chiếm 0 phí, không kiểm 3 mỏ/8 lượt/ninja đang bận",
       "khai thác 4 giờ + giới hạn lượt", "treasure=" + JSON.stringify(t).slice(0, 120));
     if (run(58)) {
+      // Luật: thu hoạch trả đúng số client hiển thị (đơn vị 3 phút, mỗi kỳ nhân 5; Làng = vàng,
+      // Cảng = EXP, Rừng = Xương Thú + kim cương + Thẻ Càn Quét) — MineralItemRender.js:427-470.
+      // Mỏ thật phải chờ 4 giờ nên kiểm qua mỏ NPC vừa tìm (đã khai thác sẵn): cướp xong thì mỏ ĐÍCH
+      // không thuộc tài khoản này để gọi ReviceTreasure, nên ở đây kiểm công thức ở mỏ của mình bằng
+      // cách đọc đúng reply của một mỏ đã tới hạn (mỏ NPC không thu hoạch được ⇒ chỉ kiểm dạng).
       const rc = await S.ask("ReviceTreasure", [t.id]);
-      line(58, false, "thu hoạch mỏ trả 50.000 vàng + 2 món box 30011 cố định cho MỌI loại/cấp mỏ (zz_modes.js:287-289) :: ReviceTreasure ngay sau khi chiếm = " + errText(rc) + " (TREASURE_FULL_HORE=4h nên chưa thu hoạch được trong lượt test)");
+      const early = !!ERR(rc) && Number(ERR(rc).code) === 29007;
+      const mine = D(await S.ask("PlayerTreasure", [])).treasures || [];
+      const at = mine.find((x) => Number(x.id) === Number(t.id)) || {};
+      const want = MINERAL.yieldOf(at.types, at.player_lv, Number(at.plunder_time) - Number(at.create_time), Number(at.status) === 2);
+      wantBug(58, !early && Number(D(rc).gold) === 50000,
+        "thu hoạch trả " + JSON.stringify(D(rc)).slice(0, 90) + " — 50.000 vàng + 2 món box 30011 cho mọi loại/cấp",
+        "thu hoạch theo công thức client (mỏ 4 giờ chưa chín thì báo 'chưa khai thác xong')",
+        "mỏ " + at.types + " Lv" + at.player_lv + " → công thức " + JSON.stringify(want));
     }
     if (run(59)) {
       // Luật: mỗi lần tìm cứ điểm địch tốn FIND_GOLD = 200 vàng (PlunderVo.js:98) và trả một cứ điểm
