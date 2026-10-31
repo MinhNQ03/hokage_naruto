@@ -149,6 +149,158 @@ check("làm mới tháp: goods2 17001 (tháp 10), 19001..19004 (tháp 11..14)", 
   assert.strictEqual(rows[1].price, 15000); // lần sau 15.000 kim cương
 });
 
+// --- Chế độ theo ải + thưởng hạng (đấu trường / tranh bá / boss / bang hội) ---
+check("box 80001 = vàng 100.000 + KC 1.000 + điểm đấu trường 1.000 (box_drop type 4/5/9)", () => {
+  assert.deepStrictEqual(O.boxRewards(80001).map((r) => [r.kind, r.amount]), [
+    ["gold", 100000], ["stone", 1000], ["arena_point", 1000],
+  ]);
+});
+check("bội số box: multi = 1 → ×2 (thư thưởng hạng dùng params.multi+1)", () => {
+  assert.deepStrictEqual(O.boxRewards(80017, 1).map((r) => r.amount), [38000, 200, 200]);
+});
+check("hạng đấu trường 1 → 3 box 80001/81001/81101 (arena_rank_box)", () => {
+  const rows = O.arenaRankBox(1);
+  assert.strictEqual(rows.box_id, 80001);
+  assert.strictEqual(rows.box_id2, 81001);
+  assert.strictEqual(rows.box_id_3, 81101);
+  const r = O.arenaRankRewards(1);
+  assert.deepStrictEqual(r.main.map((x) => x.kind), ["gold", "stone", "arena_point"]);
+  assert.deepStrictEqual(r.extra.map((x) => [x.kind, x.amount]), [["shadow_coin", 200], ["stone", 1000]]);
+  assert.deepStrictEqual(r.third.map((x) => [x.kind, x.item_id, x.amount]), [["item", 10420, 89], ["stone", 0, 890], ["gold", 0, 890000]]);
+});
+check("hạng đấu trường 101–200 → box 80017; hạng 201 không có thưởng", () => {
+  assert.strictEqual(O.arenaRankBox(150).box_id, 80017);
+  assert.strictEqual(O.arenaRankBox(200).box_id, 80017);
+  assert.strictEqual(O.arenaRankBox(201), null);
+  assert.strictEqual(O.arenaRankRewards(201), null);
+  assert.strictEqual(O.arenaRankBox(20).box_id, 80011);
+});
+check("bang chiến: war_rank_box phủ hạng 1..15000, hạng 10001→80029, hạng 15001→null", () => {
+  assert.strictEqual(O.warRankBox(1).box_id, 80001);
+  assert.strictEqual(O.warRankBox(10001).box_id, 80029);
+  assert.strictEqual(O.warRankBox(15000).box_id, 80029);
+  assert.strictEqual(O.warRankBox(15001), null);
+});
+check("đấu nhóm: hạng 1 → 50 điểm, hạng 101–200 → 11 điểm (arenateam_rank_box.point)", () => {
+  assert.strictEqual(O.arenaTeamPoint(1), 50);
+  assert.strictEqual(O.arenaTeamPoint(150), 11);
+  assert.strictEqual(O.arenaTeamPoint(201), null);
+});
+check("mùa đấu bang: hạng 1..20 → box 81151..81155 (cs_group_fight_season_rank_box)", () => {
+  assert.strictEqual(O.groupFightSeasonBox(1).box_id, 81151);
+  assert.strictEqual(O.groupFightSeasonBox(20).box_id, 81155);
+  assert.strictEqual(O.groupFightSeasonBox(21), null);
+});
+check("liên server: 9 tier cấp 70..230; cấp 70 hạng 101–200 → 81959, cấp <70 → null", () => {
+  assert.strictEqual(O.csArenaRankBox(70, 1).box_id, 81951);
+  assert.strictEqual(O.csArenaRankBox(70, 150).box_id, 81959);
+  assert.strictEqual(O.csArenaRankBox(69, 1), null);
+  assert.strictEqual(O.csWorldBossRankBox(230, 1).box_id, 81951);
+  assert.strictEqual(O.csWorldBossRankBox(100, 5).box_id, O.csArenaRankBox(90, 5).box_id);
+});
+check("Thí luyện = difficult 4: 27 ải 55001..55029, 6 thể lực, 5 lượt/ngày", () => {
+  const m = O.modeChapters(O.DIFFICULT.trial);
+  assert.strictEqual(m.count, 27);
+  assert.strictEqual(m.firstId, 55001);
+  assert.strictEqual(m.lastId, 55029);
+  assert.deepStrictEqual(m.sp, [6]);
+  assert.deepStrictEqual(m.perDay, [5]);
+});
+check("Săn bắt = difficult 5: 18 ải 55031..55049, 2 lượt/ngày", () => {
+  const m = O.modeChapters(O.DIFFICULT.hunt);
+  assert.strictEqual(m.count, 18);
+  assert.strictEqual(m.firstId, 55031);
+  assert.deepStrictEqual(m.perDay, [2]);
+});
+check("Chinh phục = difficult 8: 35 ải 55051..55097, 10 thể lực, 2 lượt/ngày", () => {
+  const m = O.modeChapters(O.DIFFICULT.tails);
+  assert.strictEqual(m.count, 35);
+  assert.strictEqual(m.firstId, 55051);
+  assert.strictEqual(m.lastId, 55097);
+  assert.deepStrictEqual(m.sp, [10]);
+});
+check("Học viện = difficult 9: 49 ải khớp số dòng bảng school; Tranh bá = 45 ải (15 × 3 độ khó)", () => {
+  assert.strictEqual(O.modeChapters(O.DIFFICULT.school).count, Object.keys(O.school).length);
+  assert.strictEqual(O.modeChapters(O.DIFFICULT.crusade).count, 45);
+  assert.strictEqual(O.modeChapters(O.DIFFICULT.mission).count, 339);
+  assert.strictEqual(O.modeChapters(99), null);
+});
+check("lịch mở Thí luyện: các nhóm thứ 2/4/7, 2/5/7, 3/6/7 (chapter.open_weekday)", () => {
+  assert.deepStrictEqual(O.openWeekdays(O.DIFFICULT.trial), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepStrictEqual(O.modeChapters(O.DIFFICULT.crusade).weekdays, [0]); // Tranh Bá mở hằng ngày
+  assert.strictEqual(O.chapterOpenAt(O.DIFFICULT.crusade, 3, 6), true);
+});
+check("lịch mở của từng ải + mốc 05:00 (chapter.open_weekday)", () => {
+  assert.deepStrictEqual(O.chapterOpenWeekdays(55001), [1, 4, 7]); // thứ 2 / 5 / CN
+  assert.deepStrictEqual(O.chapterOpenWeekdays(55031), [1, 3, 5, 7]);
+  assert.deepStrictEqual(O.chapterOpenWeekdays(60001), [0]); // Tranh Bá mở hằng ngày
+  assert.strictEqual(O.chapterOpenWeekdays(1), null);
+  assert.strictEqual(O.chapterOpenAt(55001, 1, 6), true);
+  assert.strictEqual(O.chapterOpenAt(55041, 1, 12), false); // 55041 mở 2/4/6/7 → thứ Hai trưa đóng
+  assert.strictEqual(O.chapterOpenAt(55041, 1, 4), true); // thứ Hai 4h sáng = còn cửa sổ Chủ Nhật
+  assert.strictEqual(O.chapterOpenAt(55001, 3, 12), false);
+  assert.strictEqual(O.chapterOpenAt(60001, 3, 12), true);
+});
+check("cấp mở từng chế độ theo global_var.*_OPEN_LV", () => {
+  assert.deepStrictEqual(O.modeOpenLevels(), {
+    arena: 10, darkArena: 52, csArena: 70, csDarkArena: 70, school: 52, task: 40,
+    group: 30, ninjaFight: 30, hunt: 14, trial: 25, beast: 45, treasure: 30, tower: 60,
+    war: 70, gem: 80,
+  });
+  assert.strictEqual(O.modeOpenLevel("SCHOOL_OPEN_LV"), 52);
+  assert.strictEqual(O.modeOpenLevel("KHONG_CO"), null);
+});
+
+check("học viện: 49 khoá, 10.000–200.000 vàng, 38 khoá phải đánh ải (school.training_cost/need_fight)", () => {
+  assert.deepStrictEqual(O.schoolCostRange(), { min: 10000, max: 200000, count: 49 });
+  const c = O.schoolCost(1101);
+  assert.strictEqual(c.gold, 10000);
+  assert.strictEqual(c.stone, 0);
+  assert.strictEqual(c.needFight, false);
+  assert.strictEqual(c.chapterId, 81101);
+  assert.deepStrictEqual(c.advIds, [1201, 1202, 1203]);
+  assert.deepStrictEqual(c.advWeights, [30, 10, 10]);
+  assert.strictEqual(O.schoolCost(1520).quickStone, 200);
+  assert.strictEqual(O.schoolCost(1520).needFight, true);
+  assert.strictEqual(O.schoolCost(1), null);
+  const needFight = O.CONF.school.filter((r) => Number(r.need_fight) === 1).length;
+  assert.strictEqual(needFight, 38);
+});
+check("nhiệm vụ: 337 dòng, 143 đầu chuỗi, nhiệm vụ 11011 thưởng 10.000 vàng + 10 team exp + box 91011", () => {
+  assert.strictEqual(O.CONF.task.length, 337);
+  assert.strictEqual(O.taskChainHeads().length, 143);
+  const r = O.taskRewards(11011);
+  assert.strictEqual(r.gold, 10000);
+  assert.strictEqual(r.teamExp, 10);
+  assert.strictEqual(r.sp, 8);
+  assert.strictEqual(r.chapterId, 71011);
+  assert.strictEqual(r.nextId, 11012);
+  assert.deepStrictEqual(r.box.map((x) => [x.kind, x.item_id, x.amount]), [["item", 10020, 3], ["equip_debris", 30603, 3], ["equip_debris", 30605, 3]]);
+  assert.strictEqual(O.taskRewards(1), null);
+});
+
+check("box thưởng của ải lấy từ bảng chapter_box (ải đặc biệt KHÔNG phải chapterId-40000)", () => {
+  assert.strictEqual(O.chapterBoxId(50011), 10011); // ải thường: trùng công thức -40000
+  assert.strictEqual(O.chapterBoxId(55041), 40041); // Săn Bắt: -15000, không phải 15041
+  assert.strictEqual(O.chapterBoxId(55001), 40001); // Thí luyện
+  assert.strictEqual(O.chapterBoxId(55051), 40051); // Chinh phục
+  assert.strictEqual(O.chapterBoxId(60001), 60012); // Tranh Bá
+  assert.strictEqual(O.chapterBoxId(81101), 96101); // Học viện
+  assert.strictEqual(O.chapterBoxId(71011), null); // nhiệm vụ: thưởng qua task.box_id
+  assert.strictEqual(O.chapterBoxRewards(55041)[0].kind, "item");
+  assert.strictEqual(O.chapterBoxRewards(71011), null);
+});
+check("nhiệm vụ theo bậc D/C/B/A/S = 14/10/33/30/250 dòng (task.lv)", () => {
+  assert.deepStrictEqual(O.taskGradeCounts(), { D: 14, C: 10, B: 33, A: 30, S: 250 });
+});
+check("nhiệm vụ Thức Tỉnh: 113 ninja can_awake, 45 id nhiệm vụ S được trỏ tới", () => {
+  assert.strictEqual(O.canAwakeHeroCount(), 113);
+  assert.strictEqual(O.awakeTaskIds().length, 45);
+  assert.ok(O.awakeTaskIds().includes(16641)); // id đầu chuỗi thức tỉnh
+  assert.strictEqual(O.awakeTaskIds().includes(15011), false); // dòng S mồ côi, không ninja nào trỏ
+  assert.ok(O.awakeTaskIds().every((id) => O.taskRow(id) !== null));
+});
+
 for (const c of cases) {
   try {
     c.fn();
