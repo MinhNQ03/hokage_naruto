@@ -1,5 +1,0 @@
-
-== 0/5 Thông tin VPS ==
-[verify.sh] (dry-run) sẽ: ssh root@<ip-NINJA_VPS> đọc /etc/os-release, nproc, RAM, /etc/ninja-game/deploy.env, systemctl is-active
-[verify.sh] (dry-run) mở tunnel 18899→cổng game và 15432→5432, chạy journey.js + multi.js + load_test.js
-[verify.sh] (dry-run) ngưỡng: p95 < 200 ms, 0 lỗi bất thường, RSS game < 900 MB; 100 bot × 3 server × 180 s

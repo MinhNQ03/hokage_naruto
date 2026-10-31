@@ -1,5 +1,0 @@
-[update.sh] ref: main/master → 72ec2f28 docs(T9): cỡ VPS 2 GB theo quy mô người dùng chốt
-[update.sh] 95 file, tổng 8686785 byte (~8.3 MB), trần 50 MB
-[update.sh] không ghi user@ → dùng root@203.0.113.9
-[update.sh] SSH tới root@203.0.113.9 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
-LỖI: không SSH được tới root@203.0.113.9 — thêm khoá công khai vào ~/.ssh/authorized_keys của VPS trước
