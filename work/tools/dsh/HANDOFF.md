@@ -48,3 +48,9 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Còn lại sau các job trên: T3q8 nút chết, T3q9 chữ/phông/màu (cần trình duyệt), T6 docs/README, rồi T8 đóng gói `hokage-naruto-1.0.1-unsigned.ipa` + `.apk` (Waydroid). Chờ người dùng quyết: giữ nền Cửu Vĩ ở trận intro (game gốc) hay đổi sang `bg_1002`.
 - 21:10 Người dùng chọn thuê VPS VN 12–32 USD/tháng (khuyên 2 vCPU/4 GB, 123HOST/SurferCloud). Chờ IP + SSH key → T9 (TASKS_NEXT) rồi T8b đóng gói trỏ VPS.
 - 21:20 Người dùng chọn Onidel TP.HCM 2 GB (Ubuntu 24.04). Khoá SSH: `~/.ssh/ninja_vps_ed25519` (đã đưa public key). Chờ IP → chạy work/deploy (J15 `t9` đang viết).
+
+## Cập nhật ~21:40
+- master thêm: T4b, T3q17, T3q35, README (T6 phần chạy/tài khoản), Sound.js trả CRLF. journey 35/35 + multi 51/51 trên server người dùng (`work/tools/reports/TJ/*_user_latest.txt`).
+- Đang chạy: J13 `t4c` (Cửu Vĩ = beast_store seed + new_account_audit, 26 commit, sắp xong), J14 `t3q89` (nút chết + chữ/phông; pending: trả CRLF Hero.js + eol_audit), J15 `t9` (work/deploy: install/activate/tls/update/backup + SIGTERM dừng êm).
+- DeepSeek còn ~$3,4. Người dùng đang đăng ký Onidel, gặp lỗi form STATE_NOT_FOUND (phía Onidel) — phương án dự phòng SurferCloud HCMC.
+- Sau khi có IP VPS: chạy work/deploy theo README của nó với `NINJA_VPS=<ip>` + khoá `~/.ssh/ninja_vps_ed25519`, rồi journey/multi trỏ VPS, rồi T8b đóng gói.
