@@ -466,18 +466,20 @@ const UNMODELED = {
   }
   console.log(`đã gọi ${extraPass}/${extra.length} lệnh đọc CẦN THAM SỐ (từng ninja, từng vật phẩm/nhẫn trong túi)`);
 
+  // Ninja DUY NHẤT của tài khoản mới (global_var.INIT_HEROS = Rock Lee; Naruto/Tenten đến từ 2 rương hướng dẫn).
+  const BEAST_HERO = 10070;
   // ---- Phần 2: luật mở Vĩ thú (beast.md) — không hồn thì không mở được, đủ hồn thì mở ĐÚNG 1 con.
   const beastTry = async (label, expectOk, expectCount) => {
-    const r = await send("UnlockBreast", [10020]);
-    const list = (r.data && r.data.Beasts && r.data.Beasts[10020]) || [];
+    const r = await send("UnlockBreast", [BEAST_HERO]);
+    const list = (r.data && r.data.Beasts && r.data.Beasts[BEAST_HERO]) || [];
     if (expectOk && r.error) return fail(`${label} — mở Vĩ thú phải thành công nhưng lỗi: ${JSON.stringify(r.error)}`);
     if (!expectOk && !r.error) return fail(`${label} — mở Vĩ thú phải bị từ chối nhưng thành công`);
     if (expectOk && list.length !== expectCount) return fail(`${label} — mở được ${list.length} vĩ thú (kỳ vọng ${expectCount})`);
     ok(label + " — " + (r.error ? JSON.stringify(r.error.msg) : `mở ${list.length} vĩ thú`));
   };
   await beastTry("mở Vĩ thú khi chưa có hồn", false);
-  const buy = await send("BuySoulShopItem", [10020, 1]);
-  if (buy.error) fail("mua 20 hồn Naruto ở shop Bó Ren: " + JSON.stringify(buy.error));
+  const buy = await send("BuySoulShopItem", [BEAST_HERO, 1]);
+  if (buy.error) fail("mua 20 hồn Rock Lee ở shop Bó Ren: " + JSON.stringify(buy.error));
   // ---- Phần 2b: dữ liệu "của CHÍNH mình" sinh ra khi thao tác (không phải reply đọc) cũng phải thật.
   // Cứ điểm: DugTreasure [type, heroIds] trả bản ghi mỏ của mình — trước T4c mock ghi cứng
   // player_name "Admin", player_lv 50, fight_value 200000 và đội thủ lv 100/quality 7.
@@ -516,7 +518,7 @@ const UNMODELED = {
   await beastTry("mở Vĩ thú với 20 hồn", true, 1);
   await beastTry("mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40)", false);
   const info = await send("BeastInfo", []);
-  const after = (((info.data || {}).Beasts || {})[10020]) || [];
+  const after = (((info.data || {}).Beasts || {})[BEAST_HERO]) || [];
   if (after.length !== 1 || Number(after[0].beast_id) !== 30001) fail("BeastInfo sau khi mở = " + JSON.stringify(after));
   else ok("BeastInfo sau khi mở: đúng 1 vĩ thú 30001");
 

@@ -38,7 +38,7 @@ const sorted = (o) => {
   const starterHeroes = Object.keys(first.heroes).map(Number);
   const starterItems = Object.keys(first.items).map(Number);
   const starterEquips = Object.keys(first.equips).map(Number);
-  check(cid > 0 && starterHeroes.length >= 2 && starterItems.length >= 1 && starterEquips.length >= 1,
+  check(cid > 0 && starterHeroes.length >= 1 && starterItems.length >= 1 && starterEquips.length >= 1,
     "nhân vật mới (id " + cid + "): " + starterHeroes.length + " ninja, " + starterItems.length + " vật phẩm, " +
     starterEquips.length + " nhẫn cụ");
 

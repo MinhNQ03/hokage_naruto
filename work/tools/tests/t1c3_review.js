@@ -11,8 +11,8 @@ const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 
 const FRAME = Number(CONFIG.item.find((r) => Number(r.item_type) === 10 && Number(r.id) > 0).id);
-// Sasuke (STARTER_HEROES[1]): 0 vĩ thú, và không test nào khác mở vĩ thú của ninja này.
-const BEAST_HERO = 10030;
+// Rock Lee = ninja khởi đầu duy nhất (global_var.INIT_HEROS): 0 vĩ thú lúc tạo tài khoản.
+const BEAST_HERO = 10070;
 const BLACK_ID = 424242;
 
 const attr = { gold: 0, stone: 0, icon: 0 };

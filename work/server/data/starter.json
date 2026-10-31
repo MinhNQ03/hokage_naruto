@@ -8,19 +8,9 @@
  },
  "heroes": [
   {
-   "id": 10020,
+   "id": 10070,
    "lv": 1,
-   "source": "real_ninja_list.png: Naruto Lv.1 (TASKS_NEXT.md mục So với game thật)"
-  },
-  {
-   "id": 10030,
-   "lv": 1,
-   "source": "real_ninja_list.png: Sasuke Lv.1 (TASKS_NEXT.md mục So với game thật)"
-  },
-  {
-   "id": 10040,
-   "lv": 1,
-   "source": "real_ninja_list.png: Sakura Lv.1 (TASKS_NEXT.md mục So với game thật)"
+   "source": "global_var.INIT_HEROS=10070 (Rock Lee); người dùng xác nhận đầu game chỉ có Lee + Tenten/Naruto từ 2 rương hướng dẫn"
   }
  ],
  "items": [

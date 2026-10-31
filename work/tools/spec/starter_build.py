@@ -25,11 +25,13 @@ AMOUNTS = {
 }
 ARTS_AMOUNT = (30, "số ×30 trên từng ô — review T4a điểm 3")
 
-# Ninja khởi đầu: ảnh real_ninja_list.png (mô tả bằng chữ ở work/TASKS_NEXT.md mục "So với game thật").
+# Ninja khởi đầu: CHỈ Rock Lee (10070) = global_var.INIT_HEROS. Người dùng xác nhận (31/10, đã chơi game thật):
+# mới vào game chỉ có Lee, Naruto, Tenten — Tenten đến từ rương đồng miễn phí đầu tiên (FIRST_BRONZE_BOX_ID=50013,
+# box_drop 1 dòng hero 10250) và Naruto từ rương vàng miễn phí đầu tiên (FIRST_GOLD_BOX_ID=50023, hero 10020) ở
+# phần hướng dẫn. Ảnh real_ninja_list.png (Naruto/Sasuke/Sakura/Danzo) là tài khoản đã qua giai đoạn này, KHÔNG
+# phải trạng thái khởi đầu; trước đây tài khoản mới có sẵn Naruto nên rương vàng hướng dẫn ra Naruto trùng.
 HEROES = [
-    {"id": 10020, "lv": 1, "source": "real_ninja_list.png: Naruto Lv.1 (TASKS_NEXT.md mục So với game thật)"},
-    {"id": 10030, "lv": 1, "source": "real_ninja_list.png: Sasuke Lv.1 (TASKS_NEXT.md mục So với game thật)"},
-    {"id": 10040, "lv": 1, "source": "real_ninja_list.png: Sakura Lv.1 (TASKS_NEXT.md mục So với game thật)"},
+    {"id": 10070, "lv": 1, "source": "global_var.INIT_HEROS=10070 (Rock Lee); người dùng xác nhận đầu game chỉ có Lee + Tenten/Naruto từ 2 rương hướng dẫn"},
 ]
 
 

@@ -88,8 +88,9 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
   if (run(21)) {
     const h = D(await S.ask("GetHeros", [])).heros || {};
     const ids = Object.keys(h).map(Number).sort((a, b) => a - b);
-    wantBug(21, ids.length < 3 || ids.indexOf(10030) < 0 || ids.indexOf(10040) < 0,
-      "bộ ninja khởi đầu = [" + ids + "]", "có Naruto 10020 + Sasuke 10030 + Sakura 10040 Lv.1", "ids=" + ids.join(","));
+    // Game thật: chỉ Rock Lee (global_var.INIT_HEROS); Tenten/Naruto đến từ 2 rương hướng dẫn (người dùng xác nhận).
+    wantBug(21, ids.join(",") !== "10070",
+      "bộ ninja khởi đầu = [" + ids + "]", "chỉ Rock Lee 10070 Lv.1", "ids=" + ids.join(","));
   }
   if (run(22) || run(28)) {
     const b = D(await S.ask("BagInfo", []));
