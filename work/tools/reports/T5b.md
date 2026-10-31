@@ -3,6 +3,9 @@ Nhánh: `task/T5b-persist` (tách từ `task/T5a-db` tại commit merge `9b912ed
 Commits: `9cc2198` khởi đầu giống nhau · `c2aead9` ghi state + ledger · `966556b` MOCK_RESET ·
 `2c57e17` test T5b · `6e90d18` regress reset DB · `a3fb8fb` params jsonb an toàn · `cde6cb0` hai
 socket cùng nhân vật dùng chung state · `7e49e0f`, `3a18bf6`, `c1f43da` báo cáo.
+Sửa theo review (Claude, giữa chừng): `b6547e6` ghi state nhân vật bị người khác đổi · `4221aa4`
+check_persist + persist_bench + test restart/cross-character · `5f9c943` fix t3q2_account_id ·
+`b5d57b7` mục "Sửa theo review" + bằng chứng vào repo.
 Nhánh `task/T5a-db` dừng ở commit merge `9b912ed`; hai fix phải có để regress PASS sau merge
 (`668c449`, `2e8619c`) nằm trên nhánh T5b này vì chúng được tìm ra khi chạy regress trên bản merge.
 
@@ -181,7 +184,8 @@ cách đọc cả hai phía (`git show :2:` / `:3:`), giữ đủ:
 
 ## Sửa theo review
 Nhận xét giữa chừng của Claude: `work/tools/reports/T5b.review-pending.md` (đã xoá sau khi sửa, không
-commit). Commits: `ea7a0f5`..`HEAD` (xem `git log --oneline task/T5a-db..task/T5b-persist`).
+commit — file này nằm trong `.gitignore`). Commits của phần sửa: `b6547e6`, `4221aa4`, `5f9c943`,
+`b5d57b7`; regress sau khi sửa: 30/30 PASS (`work/tools/reports/T5b/regress_final.log`).
 
 ### 1. "Lệnh của A làm đổi state của nhân vật B thì B có được ghi DB không?"
 **Trả lời: trước bản sửa là KHÔNG có cơ chế nào; sau bản sửa thì có và được kiểm tự động.**
