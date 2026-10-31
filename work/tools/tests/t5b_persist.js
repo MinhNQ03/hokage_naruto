@@ -174,6 +174,21 @@ function diffPaths(a, b, path, out) {
   return list;
 }
 
+// The writes of a command are asynchronous, so "read Postgres right after Login" can still see the state
+// from BEFORE the Login write (the login counters land a few ms later). Snapshot too early and the same
+// bytes look like "A's commands changed B" — a flaky FAIL that has nothing to do with the code under
+// test. /__metrics is a test build endpoint and reports the persist queue depth.
+async function waitPersistIdle(timeoutMs = 6000) {
+  return waitFor(async () => {
+    const r = await httpCall("GET", "/__metrics");
+    if (r.code !== 200) return false;
+    try {
+      const j = JSON.parse(r.body);
+      return Boolean(j.persist) && j.persist.queued === 0;
+    } catch (e) { return false; }
+  }, timeoutMs);
+}
+
 // Wait until the asynchronously persisted state matches `want` (the write is not awaited by the RPC).
 async function waitFor(pred, timeoutMs = 6000) {
   const end = Date.now() + timeoutMs;
@@ -201,6 +216,8 @@ async function waitFor(pred, timeoutMs = 6000) {
   check(new Set(ids).size === 3, "3 tài khoản = 3 nhân vật khác nhau trên cùng server");
 
   const A = { sock: socks[0], id: ids[0] }, B = { sock: socks[1], id: ids[1] }, C = { sock: socks[2], id: ids[2] };
+  // Baseline of B/C must be read AFTER their Login writes landed (see waitPersistIdle).
+  await waitPersistIdle();
   const s0 = await Promise.all([charState(A.id), charState(B.id), charState(C.id)]);
   check(s0[0] && s0[1] && s0[2], "nhân vật được ghi vào Postgres ngay khi tạo");
   const sig0 = s0.map(signature);
