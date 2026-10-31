@@ -273,13 +273,14 @@ Cấu hình chốt (người dùng: 1–2 server × 25–50 người): 1–2 vCP
 - Cập nhật: `deploy/update.sh` kéo commit master đã review, migrate, restart có chờ ghi xong (persist idle) → không mất dữ liệu người chơi.
 - Kiểm sau triển khai: journey.js + multi.js chạy từ máy này trỏ IP VPS; load_test rút gọn; đo ping.
 - T8b đóng gói trỏ địa chỉ VPS.
-- **VPS đã thuê**: Onidel TP. Hồ Chí Minh, gói 2 GB RAM, Ubuntu 24.04; khoá triển khai
+- **VPS đã thuê**: Onidel **Singapore** (TP.HCM hết hàng) — AMD EPYC Global 1 vCPU / 2 GB / 20 GB,
+  Ubuntu 24.04 (có thể 26.04 — script đọc `/etc/os-release`), mục tiêu 3 server × 100 người; khoá triển khai
   `~/.ssh/ninja_vps_ed25519` (comment `ninja-game-deploy`, đã đưa người dùng dán lúc đặt mua). Địa chỉ
   IP **không** ghi trong repo — luôn truyền qua `NINJA_VPS=<ip>`; lần đầu vào bằng root + khoá,
   `install.sh` tạo user `ninja` (nologin) rồi tắt đăng nhập root bằng mật khẩu nhưng giữ khoá.
 - **Trạng thái 2026-10-31 (nhánh `task/T9-deploy`)**: bộ triển khai đã viết sẵn trong `work/deploy/`
   (install/activate/update/backup/restore/tls + unit systemd + README), kiểm không cần VPS bằng
-  `bash work/tools/tests/t9_deploy.sh` (131 PASS) và `work/tools/tests/t9_sigterm.js` (SIGTERM chờ ghi
+  `bash work/tools/tests/t9_deploy.sh` (158 PASS) và `work/tools/tests/t9_sigterm.js` (SIGTERM chờ ghi
   xong, trong regress). Game server nay bắt SIGTERM/SIGINT → `persist.flush()` rồi mới thoát và nghe
   `MOCK_HOST`. **Còn lại**: chưa chạy trên VPS thật (chưa có IP trong phiên) — khi có IP chạy
   `NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1`, rồi kiểm bằng journey/multi/load_test

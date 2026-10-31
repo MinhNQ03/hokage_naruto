@@ -1,13 +1,15 @@
 # Triển khai lên VPS (T9)
 
-Bộ script này dựng server game thật trên **một VPS Ubuntu 24.04** cho 1–2 server × 25–50 người chơi.
-VPS đã thuê: **Onidel (TP. Hồ Chí Minh), gói 2 GB RAM**, Ubuntu 24.04 — đủ cho 1–2 server nhỏ. Gồm:
+Bộ script này dựng server game thật trên **một VPS Ubuntu 24.04 hoặc 26.04** cho **3 server × 100 người**.
+VPS đã thuê: **Onidel — Singapore** (TP.HCM hết hàng), **AMD EPYC Global 1 vCPU / 2 GB RAM / 20 GB SSD**,
+Ubuntu 24.04 (nếu nhà cung cấp giao 26.04 thì script vẫn chạy: nó đọc `/etc/os-release` và tự thêm kho
+PGDG/NodeSource khi bản Ubuntu chưa có Postgres 16/Node LTS). Gồm:
 
 | Thành phần | Chạy ở đâu | Ghi chú |
 |---|---|---|
 | `ninja-game.service` — backend game (auth HTTP + WebSocket, `work/server/index.js`) | `/opt/ninja/work/server`, user `ninja` | nghe `0.0.0.0:8899`, ufw mở đúng cổng này |
 | `ninja-admin.service` — GM console (`work/admin/server.js`) | `/opt/ninja/work/admin` | **chỉ** `127.0.0.1:8890`, vào bằng `ssh -L` |
-| PostgreSQL 16 | cùng máy, chỉ `localhost:5432` | tham số nhẹ cho 2 GB, DB `ninja` (+ `ninja_test`) |
+| PostgreSQL 16 | cùng máy, chỉ `localhost:5432` | tham số cho **1 vCPU / 2 GB** (`shared_buffers 256MB`, `max_connections 40`, `work_mem 2MB`, tắt parallel workers), DB `ninja` (+ `ninja_test`) |
 | `ninja-backup.timer` | hằng ngày 03:30 | `pg_dump` → `/var/backups/ninja-game`, giữ 14 bản |
 | Caddy (tuỳ chọn, `tls.sh`) | khi có tên miền | https + wss, tự lo Let's Encrypt |
 
@@ -71,8 +73,31 @@ ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'journalctl -u ninja-game -n 30 --no-pager'
 curl -s http://$NINJA_VPS:8899/static/clientConfigData.json          # phải trả {"hotfix":[]}
 ```
 
-Từ máy dev, chơi thử/đo tải trỏ vào VPS: `MOCK_PORT=<cổng VPS> PGHOST=... node work/tools/journey/journey.js`
-(xem `work/tools/journey/README` trong repo), `node work/tools/load_test.js` bản rút gọn để đo ping/p95.
+### 3b. Kiểm đầy đủ bằng một lệnh: `verify.sh` (chạy từ máy dev)
+
+```bash
+NINJA_VPS=<ip> bash work/deploy/verify.sh            # journey + multi + tải 100 bot × 3 server × 3 phút
+NINJA_VPS=<ip> bash work/deploy/verify.sh --quick    # 20 s tải (thử nhanh sau mỗi lần cập nhật)
+bash work/deploy/verify.sh --dry-run                 # in ra sẽ chạy gì (không đụng mạng)
+```
+
+`verify.sh` mở **SSH tunnel** tới cổng game (và cổng Postgres) của VPS rồi chạy đúng các công cụ của
+regress trên máy dev: `journey.js` (hành trình người chơi mới, đối chiếu đặc tả), `multi.js` (5 người
+chơi song song + đối chiếu ledger Postgres **thật** của VPS), `load_test.js`
+(`LOAD_BOTS=100 LOAD_SERVERS=3`, 3 phút, không restart/không ngắt socket server thật). Trong lúc chạy
+tải, nó lấy **RSS + CPU + load average + RAM trống của VPS qua ssh** và in bảng cuối:
+
+```
+PASS  tải 100×3 hợp lệ: p95 42.1 ms, lỗi bất thường 0
+PASS  p95 42.1 ms < 200 ms
+PASS  RSS tiến trình game đỉnh 210 MB < 900 MB (MemoryMax=1G)
+[verify.sh] load average 1 phút cao nhất: 0.81 · RAM trống thấp nhất: 940 MB
+TỔNG: 12 kiểm tra, 0 FAIL — PASS
+```
+
+Ngưỡng (exit 1 nếu vi phạm): **p95 < 200 ms**, **0 lỗi bất thường**, **RSS game < 900 MB**. Log từng
+bước ở `work/tools/reports/T9/verify/`. Lưu ý: `multi.js` tạo 5 tài khoản test trên DB thật của VPS
+(xoá được trong trang Tài khoản của GM console); muốn bỏ qua bước nào thì `--skip-journey` / `--skip-load`.
 
 ### 4. Mở GM console (admin) — luôn qua SSH tunnel
 
@@ -182,6 +207,7 @@ Sự cố thường gặp:
 | `activate.sh` | VPS (root) | `npm ci --omit=dev`, migrate, dừng chờ ghi xong, restart, health check, chụp bản code cũ |
 | `backup.sh` | VPS (root / systemd timer) | `pg_dump -Fc`, kiểm đọc lại, giữ 14 bản; `--check` kiểm mọi bản |
 | `restore.sh` | VPS (root) | `--list`, `--check` (kiểm khôi phục), `--to <db> --force` (khôi phục thật) |
+| `verify.sh` | máy dev | kiểm sau triển khai: journey + multi + tải 100×3, in p95/lỗi/RSS/CPU của VPS, FAIL nếu p95 ≥ 200 ms |
 | `tls.sh` | VPS (root, tuỳ chọn) | Caddy https + wss khi có tên miền |
 | `common.sh` | được `source` | hằng số + hàm dùng chung (không chứa bí mật) |
 | `systemd/*` | được `install.sh` cài | unit của game/admin/sao lưu + hẹn giờ |
@@ -193,8 +219,13 @@ Sự cố thường gặp:
 
 ## Giới hạn đã biết
 
-- Cấu hình này chạy **1 tiến trình game + 1 admin + Postgres trên cùng máy** — phù hợp 1–2 server, mỗi
-  server 25–50 người. Đông hơn: tách Postgres sang máy riêng và tăng RAM.
+- Cấu hình này chạy **1 tiến trình game + 1 admin + Postgres trên cùng máy**, mục tiêu **3 server × 100
+  người** trên 1 vCPU / 2 GB. Đo thật bằng `verify.sh` (tải 100 bot/server); nếu p95 ≥ 200 ms hoặc RSS
+  chạm 900 MB thì giảm số server/người hoặc nâng gói (2 vCPU / 4 GB). Đông hơn nữa: tách Postgres sang
+  máy riêng.
+- `verify.sh` chạy `multi.js` nên **tạo 5 tài khoản test** trên DB thật của VPS (xoá trong GM console →
+  Tài khoản). `load_test.js` được đặt `LOAD_RESTART=0 LOAD_KILL_PCT=0` để không restart/ngắt socket
+  người chơi thật.
 - `update.sh` giải nén **đè**; file nào bị xoá khỏi git thì vẫn còn trên VPS (hiếm) — xoá tay nếu cần.
 - Trạng thái chung của server (chat thế giới, cấp bang, bộ đếm phòng raid) nằm trong RAM nên mất khi
   restart như trước (state nhân vật đã lưu Postgres và không mất).
