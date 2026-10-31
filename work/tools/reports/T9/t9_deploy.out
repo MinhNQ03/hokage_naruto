@@ -1,4 +1,4 @@
-# T9 deploy — 2026-10-31 22:21:28
+# T9 deploy — 2026-10-31 22:30:05
 thư mục deploy: /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy
 
 == 1. Script và unit file ==
@@ -77,7 +77,7 @@ PASS  đẩy thật KHÔNG kèm node_modules
 PASS  script trên VPS được chmod +x (backup.sh chạy được từ systemd)
 
 == 2d. Kiểm cấu hình bằng công cụ hệ thống (systemd-analyze, sysctl, pg_settings) ==
-PASS  lấy được 18 tham số Postgres từ install.sh
+PASS  lấy được 25 tham số Postgres từ install.sh
 PASS  systemd-analyze verify: 4 unit/timer không lỗi cú pháp
 PASS  OnCalendar "*-*-* 03:30:00" hợp lệ (Sun 2026-11-01 03:30:00)
 PASS  sysctl vm.swappiness là tham số hợp lệ
@@ -87,9 +87,32 @@ PASS  Postgres kiểm tham số là bản 16 (cùng bản với VPS)
 PASS  mọi tham số Postgres đều là tên hợp lệ trong pg_settings
 PASS  package-lock.json đủ integrity cho npm ci (OK lockfileVersion=3)
 
+== 2e. verify.sh — kiểm sau triển khai (journey + multi + tải) ==
+PASS  có work/deploy/verify.sh
+PASS  verify.sh có set -euo pipefail
+PASS  bash -n verify.sh sạch
+PASS  verify.sh nhận VPS qua NINJA_VPS (không IP cứng)
+PASS  verify.sh mặc định dùng khoá triển khai
+PASS  ngưỡng mặc định p95 < 200 ms, áp qua LOAD_ENFORCE
+PASS  mặc định tải 100 bot × 3 server
+PASS  KHÔNG restart server/không ngắt socket khi chạy tải trên VPS
+PASS  lấy RSS/CPU/load của VPS qua ssh trong lúc chạy tải
+PASS  dùng SSH tunnel tới cổng game (không mở thêm cổng trên VPS)
+PASS  tunnel cả Postgres để multi/load kiểm ledger thật
+PASS  verify.sh --dry-run chạy được (không cần VPS, không gọi mạng)
+PASS  dry-run in rõ ngưỡng p95 < 200 ms
+PASS  migrate schema riêng cho self-test (t8899_verify)
+PASS  mock self-test chạy ở cổng 9070 (cổng 9069 đang bận → dùng 9070)
+PASS  verify.sh --self-test PASS (7 mục): journey + multi + tải
+PASS  self-test có chạy journey.js
+PASS  self-test có chạy multi.js
+PASS  self-test đọc + so ngưỡng p95
+PASS  self-test đo được RSS tiến trình game
+PASS  ngưỡng p95 có tác dụng: vượt ngưỡng → FAIL (exit 1)
+
 == 3. backup.sh + restore.sh (trên DB test, không có VPS) ==
-PASS  backup.sh tạo bản sao lưu (ninja-20261031-222129.dump )
-PASS  có file dump ninja-20261031-222129.dump
+PASS  backup.sh tạo bản sao lưu (ninja-20261031-223106.dump )
+PASS  có file dump ninja-20261031-223106.dump
 PASS  backup.sh --check đọc lại được mọi bản dump
 PASS  restore.sh --check: khôi phục + số dòng khớp DB (PASS)
 PASS  restore.sh --check phát hiện bản dump hỏng (exit 1, đúng)
@@ -106,7 +129,13 @@ PASS  ninja-admin: bind 127.0.0.1 (chỉ vào qua ssh -L)
 PASS  ninja-admin: Restart=always
 PASS  timer sao lưu: hằng ngày 03:30, Persistent=true
 PASS  Postgres: shared_buffers 256MB (nhẹ cho 2 GB)
-PASS  Postgres: effective_cache_size 768MB
+PASS  Postgres: effective_cache_size 640MB (1 vCPU/2 GB)
+PASS  Postgres: max_connections 40 (pool 20+20, thấp cho 1 vCPU)
+PASS  Postgres: work_mem 2MB (nhỏ cho 2 GB)
+PASS  Postgres: tắt truy vấn song song (1 vCPU)
+PASS  install.sh nhận cả Ubuntu 24.04 và 26.04 (đọc /etc/os-release)
+PASS  install.sh kiểm phiên bản qua /etc/os-release
+PASS  install.sh có đường lùi khi kho NodeSource chưa hỗ trợ Ubuntu mới
 PASS  install.sh gắn include_dir = 'conf.d'
 PASS  install.sh bật extension citext
 PASS  activate.sh chạy migrate
@@ -149,4 +178,4 @@ PASS  tls.sh --dry-run có bước: caddy validate
 PASS  install.sh --dry-run giao bước npm ci/migrate/khởi động cho activate.sh
 PASS  dry-run KHÔNG tạo /opt/ninja trên máy này
 
-TỔNG: 131 PASS, 0 FAIL, 1 SKIP
+TỔNG: 158 PASS, 0 FAIL, 1 SKIP

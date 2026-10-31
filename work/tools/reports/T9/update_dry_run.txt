@@ -1,4 +1,4 @@
-[update.sh] ref: HEAD → 0f4e8de3 test(T9): kiểm cấu hình bằng công cụ hệ thống — 130 PASS
+[update.sh] ref: HEAD → ff7aac69 test(T9): kiểm package-lock.json đủ integrity cho npm ci trên VPS (131 PASS)
 [update.sh] 107 file, tổng 8768626 byte (~8.4 MB), trần 50 MB
 
 == Danh sách file sẽ đẩy lên /opt/ninja (giải nén đè, KHÔNG gồm node_modules) ==

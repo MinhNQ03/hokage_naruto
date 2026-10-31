@@ -279,6 +279,106 @@ else
   bad "không có work/server/package-lock.json → VPS sẽ phải npm install (không tái lập được)"
 fi
 
+# ---------------------------------------------------------------- 2e. verify.sh (kiểm SAU triển khai)
+echo
+echo "== 2e. verify.sh — kiểm sau triển khai (journey + multi + tải) =="
+V="$DEPLOY/verify.sh"
+[ -f "$V" ] && ok "có work/deploy/verify.sh" || bad "thiếu work/deploy/verify.sh"
+grep -q 'set -euo pipefail' "$V" && ok "verify.sh có set -euo pipefail" || bad "verify.sh thiếu set -euo pipefail"
+bash -n "$V" 2>"$OUT/bash_n_verify.sh.err" && ok "bash -n verify.sh sạch" || bad "bash -n verify.sh lỗi"
+grep -q 'HOST=${NINJA_VPS:-}' "$V" && ok "verify.sh nhận VPS qua NINJA_VPS (không IP cứng)" || bad "verify.sh không đọc NINJA_VPS"
+grep -q '.ssh/ninja_vps_ed25519' "$V" && ok "verify.sh mặc định dùng khoá triển khai" || bad "verify.sh không dùng khoá triển khai"
+grep -q '^MAX_P95=200' "$V" && grep -q 'LOAD_MAX_P95=$MAX_P95' "$V" \
+  && ok "ngưỡng mặc định p95 < 200 ms, áp qua LOAD_ENFORCE" || bad "thiếu ngưỡng p95 200 ms"
+grep -q 'BOTS=100' "$V" && grep -q 'SERVERS=3' "$V" && ok "mặc định tải 100 bot × 3 server" || bad "mặc định tải không phải 100×3"
+grep -q 'LOAD_RESTART=0' "$V" && grep -q 'LOAD_KILL_PCT=0' "$V" && ok "KHÔNG restart server/không ngắt socket khi chạy tải trên VPS" \
+  || bad "verify.sh có thể restart/ngắt server thật"
+grep -q 'ps -C node' "$V" && grep -q 'MemAvailable' "$V" && grep -q 'loadavg' "$V" \
+  && ok "lấy RSS/CPU/load của VPS qua ssh trong lúc chạy tải" || bad "không đo tài nguyên VPS"
+grep -q -- '-L "127.0.0.1:${LPORT}:127.0.0.1:${GAME_PORT}"' "$V" && ok "dùng SSH tunnel tới cổng game (không mở thêm cổng trên VPS)" \
+  || bad "không thấy SSH tunnel"
+grep -q -- '-L "127.0.0.1:${LPORT_DB}:127.0.0.1:5432"' "$V" && ok "tunnel cả Postgres để multi/load kiểm ledger thật" \
+  || bad "không tunnel Postgres"
+
+if bash "$V" --dry-run > "$OUT/verify_dry_run.txt" 2>&1; then
+  ok "verify.sh --dry-run chạy được (không cần VPS, không gọi mạng)"
+else
+  bad "verify.sh --dry-run lỗi (xem $OUT/verify_dry_run.txt)"
+fi
+grep -q 'p95 < 200 ms' "$OUT/verify_dry_run.txt" && ok "dry-run in rõ ngưỡng p95 < 200 ms" || bad "dry-run không in ngưỡng"
+
+# Chạy CẢ pipeline của verify.sh trên một mock LOCAL (--self-test): journey + multi + tải nhỏ.
+if [ ! -f "$HOME/.config/ninja-game/db.env" ] && [ -z "${NINJA_DB_ENV:-}" ]; then
+  skip "không có db.env → bỏ qua self-test của verify.sh"
+else
+  # Cổng tự do thật: máy dev có thể còn mock cũ của lần chạy trước (hoặc job khác) giữ cổng suy ra
+  # từ MOCK_PORT → dò cổng trống thay vì tin vào công thức.
+  port_busy() { ( exec 3<>"/dev/tcp/127.0.0.1/$1" ) 2>/dev/null; }
+  VPORT=$(node -p 'require("'"$TOOLS"'/ports").mockPort(70)')
+  VPORT_BASE=$VPORT
+  while port_busy "$VPORT"; do VPORT=$((VPORT + 1)); [ "$VPORT" -gt $((VPORT_BASE + 50)) ] && break; done
+  [ "$VPORT" != "$VPORT_BASE" ] && log_skip_note="cổng $VPORT_BASE đang bận → dùng $VPORT"
+  VSCHEMA=$(node -p 'require("'"$TOOLS"'/ports").schema("verify")')
+  DBF="${NINJA_DB_ENV:-$HOME/.config/ninja-game/db.env}"
+  DBPW=$(sed -n 's/^PGPASSWORD=//p' "$DBF" | head -1)
+  ( set -a; . "$DBF"; set +a
+    PGDATABASE=ninja_test psql -XAt -c "create schema if not exists $VSCHEMA" >/dev/null 2>&1 || true )
+  VMIG=$( cd "$REPO/work/server" && PGDATABASE=ninja_test PGOPTIONS="-c search_path=$VSCHEMA,public" \
+          node db/migrate.js 2>&1 | tail -1 )
+  case "$VMIG" in
+    *"migrations up to date"*) ok "migrate schema riêng cho self-test ($VSCHEMA)" ;;
+    *) bad "migrate schema self-test lỗi: $VMIG" ;;
+  esac
+  # Bắt ĐÚNG pid của node (đặt `&` sau lệnh node, không phải sau cả list `cd ... && node`), nếu không
+  # thì pid ghi lại là của subshell và mock sống sót qua test → lần chạy sau đụng cổng đã bận.
+  ( cd "$REPO/work/server" || exit 1
+    MOCK_PORT=$VPORT MOCK_TEST=1 MOCK_RESET=1 \
+    PGDATABASE=ninja_test PGOPTIONS="-c search_path=$VSCHEMA,public" \
+    node index.js > "$OUT/verify_mock.log" 2>&1 &
+    echo $! > "$OUT/verify_mock.pid" )
+  VREADY=0
+  for _ in $(seq 1 100); do
+    if curl -fsS -m 2 -o /dev/null "http://127.0.0.1:$VPORT/static/clientConfigData.json" 2>/dev/null; then VREADY=1; break; fi
+    sleep 0.2
+  done
+  [ "$VREADY" = 1 ] && ok "mock self-test chạy ở cổng $VPORT${log_skip_note:+ ($log_skip_note)}" \
+    || bad "mock self-test không lên ở cổng $VPORT (xem $OUT/verify_mock.log)"
+  if [ "$VREADY" = 1 ]; then
+    # Máy dev dùng chung với job khác (Postgres local bị nhiều mock cùng ghi) nên ngưỡng p95 200 ms của
+    # VPS không áp được ở đây — self-test dùng ngưỡng rộng để kiểm ĐƯỜNG ĐI + cách đọc/so số; việc ngưỡng
+    # 200 ms chặn thật được kiểm bằng ca âm ngay dưới (--max-p95 1 phải FAIL).
+    if PGDATABASE=ninja_test PGOPTIONS="-c search_path=$VSCHEMA,public" \
+         bash "$V" --self-test --game-port "$VPORT" --bots 6 --servers 3 --duration 8 --max-p95 100000 \
+         > "$OUT/verify_selftest.txt" 2>&1; then
+      ok "verify.sh --self-test PASS ($(grep -c '^PASS' "$OUT/verify_selftest.txt") mục): journey + multi + tải"
+    else
+      bad "verify.sh --self-test FAIL (xem $OUT/verify_selftest.txt)"; grep -E '^FAIL' "$OUT/verify_selftest.txt" | head -3
+    fi
+    grep -q 'journey.js xong' "$OUT/verify_selftest.txt" && ok "self-test có chạy journey.js" || bad "self-test không chạy journey.js"
+    grep -q 'multi.js xong' "$OUT/verify_selftest.txt" && ok "self-test có chạy multi.js" || bad "self-test không chạy multi.js"
+    grep -qE 'p95 [0-9.]+ ms < 100000 ms' "$OUT/verify_selftest.txt" && ok "self-test đọc + so ngưỡng p95" || bad "self-test không so được p95"
+    grep -qE 'RSS tiến trình game đỉnh [0-9]+ MB' "$OUT/verify_selftest.txt" && ok "self-test đo được RSS tiến trình game" \
+      || bad "self-test không đo được RSS"
+    # Ca ÂM: ngưỡng p95 không thể đạt (1 ms) → verify.sh phải FAIL (exit ≠ 0) và nói rõ lý do.
+    if PGDATABASE=ninja_test PGOPTIONS="-c search_path=$VSCHEMA,public" \
+         bash "$V" --self-test --game-port "$VPORT" --bots 3 --servers 1 --duration 5 --max-p95 1 --skip-journey \
+         > "$OUT/verify_negative.txt" 2>&1; then
+      bad "verify.sh KHÔNG FAIL khi p95 vượt ngưỡng (ngưỡng không có tác dụng)"
+    else
+      grep -qE 'p95 [0-9.]+ ms ≥ 1 ms' "$OUT/verify_negative.txt" && ok "ngưỡng p95 có tác dụng: vượt ngưỡng → FAIL (exit 1)" \
+        || bad "verify.sh FAIL nhưng không nói rõ vượt p95"
+    fi
+  fi
+  if [ -f "$OUT/verify_mock.pid" ]; then
+    VPID=$(cat "$OUT/verify_mock.pid")
+    kill "$VPID" 2>/dev/null || true
+    for _ in $(seq 1 25); do kill -0 "$VPID" 2>/dev/null || break; sleep 0.2; done
+    kill -0 "$VPID" 2>/dev/null && warn_ "mock self-test (pid $VPID) chưa thoát — cổng $VPORT có thể bị giữ"
+    rm -f "$OUT/verify_mock.pid"
+  fi
+  rm -rf "$OUT/verify_load"
+fi
+
 # ---------------------------------------------------------------- 3. backup + restore thật
 echo
 echo "== 3. backup.sh + restore.sh (trên DB test, không có VPS) =="
@@ -344,7 +444,14 @@ grep -q '03:30' "$DEPLOY/systemd/ninja-backup.timer" && grep -q 'Persistent=true
 
 I=$DEPLOY/install.sh
 grep -q 'shared_buffers = 256MB' "$I" && ok "Postgres: shared_buffers 256MB (nhẹ cho 2 GB)" || bad "thiếu shared_buffers 256MB"
-grep -q 'effective_cache_size = 768MB' "$I" && ok "Postgres: effective_cache_size 768MB" || bad "thiếu effective_cache_size"
+grep -q 'effective_cache_size = 640MB' "$I" && ok "Postgres: effective_cache_size 640MB (1 vCPU/2 GB)" || bad "thiếu effective_cache_size"
+grep -q '^max_connections = 40' "$I" && ok "Postgres: max_connections 40 (pool 20+20, thấp cho 1 vCPU)" || bad "max_connections chưa hạ"
+grep -q '^work_mem = 2MB' "$I" && ok "Postgres: work_mem 2MB (nhỏ cho 2 GB)" || bad "work_mem chưa hạ"
+grep -q '^max_parallel_workers = 0' "$I" && ok "Postgres: tắt truy vấn song song (1 vCPU)" || bad "chưa tắt parallel workers"
+grep -q '24.04|26.04' "$I" && ok "install.sh nhận cả Ubuntu 24.04 và 26.04 (đọc /etc/os-release)" || bad "install.sh chưa hỗ trợ 26.04"
+grep -q 'VERSION_ID' "$I" && ok "install.sh kiểm phiên bản qua /etc/os-release" || bad "install.sh không đọc /etc/os-release"
+grep -q 'NodeSource lỗi' "$I" && ok "install.sh có đường lùi khi kho NodeSource chưa hỗ trợ Ubuntu mới" \
+  || bad "install.sh không có đường lùi cho Node"
 grep -q "include_dir = 'conf.d'" "$I" && ok "install.sh gắn include_dir = 'conf.d'" || bad "thiếu include_dir conf.d"
 grep -q 'CREATE EXTENSION IF NOT EXISTS citext' "$I" && ok "install.sh bật extension citext" || bad "thiếu citext"
 grep -q 'db/migrate.js' "$DEPLOY/activate.sh" && ok "activate.sh chạy migrate" || bad "activate.sh không migrate"

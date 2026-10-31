@@ -1,0 +1,29 @@
+T5c load: 3 bot/server × 1 server = 3 bot, 5s, mock :9070
+LOAD_SUMMARY ok=0 cmds=13 p50=0.7 p95=1.2 p99=1.2 abnormal=0 legit=0 timeout=0 changed_on_error=0 pool_max=3 pg_stat_activity_max=25 rss_first=212.6 rss_max=212.6 persist_wait_p95=28.769 persist_pool_p95=34.118 persist_tx_p95=17.641 verify_mismatch=0
+# T5c load — verify (2026-10-31T15:30:40.260Z)
+
+- 3 bot/server × 1 server = 3 bot, 5 s, mock :9070
+- Lệnh hoàn tất: 13 — p50 0.7 ms, p95 1.2 ms, p99 1.2 ms
+- Lỗi bất thường: 0 · lỗi hợp lệ (hết thể lực/lượt/tiền): 0 · timeout: 0 · lệnh báo lỗi mà vẫn đổi state: 0
+- Postgres: pool của mock max 3/20 (cuối: total 3, idle 2, waiting 0) · pg_stat_activity (toàn DB test, gồm psql/job khác): max 25 · RAM mock: đầu 212.6 MB → cuối 212.6 MB (max 212.6 MB)
+- Persist: hàng đợi p95 28.769 ms (max 0 lệnh chờ) · chờ client pool p95 34.118 ms · transaction p95 17.641 ms
+
+## Độ trễ theo lệnh
+| Lệnh | n | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|
+| PlayerInfo | 3 | 0.6 | 0.7 | 0.7 | 0.7 |
+| BagInfo | 3 | 0.5 | 1.2 | 1.2 | 1.2 |
+| ArenaInfo | 3 | 0.6 | 0.7 | 0.7 | 0.7 |
+| UseItem | 1 | 1.1 | 1.1 | 1.1 | 1.1 |
+| ChapterInfo | 1 | 1.1 | 1.1 | 1.1 | 1.1 |
+| BeforeFight | 1 | 1.1 | 1.1 | 1.1 | 1.1 |
+| AfterFight | 1 | 1.2 | 1.2 | 1.2 | 1.2 |
+
+## Kiểm toàn vẹn
+- 3 nhân vật, 82 phép so state cuối với starter + ledger; sai: 0 · chuỗi ledger đứt: 0 · ledger không bắt đầu từ starter: 0
+
+## Kết luận
+FAIL — p95 tổng 1.2 ms ≥ 1 ms; BagInfo p95 1.2 ms ≥ 1; UseItem p95 1.1 ms ≥ 1; ChapterInfo p95 1.1 ms ≥ 1; BeforeFight p95 1.1 ms ≥ 1; AfterFight p95 1.2 ms ≥ 1
+
+JSON: /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/verify/load/verify_2026-10-31T15-31-02-609Z.json
+MD:   /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/verify/load/verify_2026-10-31T15-31-02-609Z.md
