@@ -193,38 +193,47 @@ Số liệu: `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/
 - Bang chiến: bang mới có 1 người < 10 (`GROUP_FIGHT_MIN_NIUM`) và tài nguyên 0 < 5000 ⇒ nút "Tham chiến"
   phải báo **thiếu thành viên / thiếu tài nguyên**, không được vào trận.
 
-## Hiện trạng mock (đối chiếu)
+## Hiện trạng mock (đối chiếu — cập nhật T11d, 2026-11-01)
 
-Thứ tự nạp: `g1..g4 < z_seed_* < zz_* < zzz_*` (`rpc_handlers.js:44-57`) ⇒ `z_seed_rest.js` và
-`zzz_unmodeled.js` ghi đè `g3/g4`.
+Bang hội đã model (bug #81–#86). **Nguồn trạng thái bug vẫn là `work/tools/bugs.md`**; mục này chỉ ghi
+mock đang làm gì.
 
-| Hạng mục | Handler | Đúng / sai / thiếu | Bằng chứng |
-|---|---|---|---|
-| `PlayerGroupInfo` | `z_seed_rest.js:33` → `{group:{}, playerGroup:{}}` (thắng `g3.js:52` `{null,null}`) | **SAI**: `playerGroup` là **object rỗng** ⇒ `if (this._data.playerGroup)` **đúng** ⇒ `UnionView` vào nhánh `init_union` (màn bang đã có) dù người chơi **chưa có bang**; sau đó gửi `GroupMembers[undefined]` → `{members:[]}`. Tài khoản mới **không thấy** danh sách bang / nút tạo bang, chỉ thấy màn bang rỗng, tên bang `undefined`, `capacity` undefined | probe WS/node: `{"group":{},"playerGroup":{}}`; `UnionView.js:46-52` |
-| `GroupMembers` | `g3.js:21` | ĐÚNG dạng (`{members:[]}`) nhưng rỗng vĩnh viễn — không có thành viên nào | probe |
-| `BestMatchGroups`, `SearchGroup` | `g1.js:36`, `g4.js:23` | **THIẾU**: luôn `{groups:[],logs:[]}` ⇒ tab "Gia nhập" và "Tìm Bang Hội" trống; tìm ID nào cũng "Guild này không tồn tại" (`FindUnionView.js:66-70`) | probe |
-| `CreateGroup` | `zzz_unmodeled.js:9` (thắng `g1.js:51` `ok()`) | **Lỗi rõ** (locked hợp lệ): "Tính năng tạo bang hội chưa có trong bản test local" — không trừ 1000 KC | probe |
-| `ApplyGroup`, `CancelApplyGroup`, `ExitGroup` | `zzz_unmodeled.js:10-12` | **Lỗi rõ**: "chưa có trong bản test local" | probe |
-| `SetGroupNotice`, `SetGroupRole`, `TransferBoss`, `ExtendGroupBoss` | `zzz_unmodeled.js:14-16`, `:13` | **Lỗi rõ** ("đổi thông báo bang" / "phân quyền bang" / "chuyển boss bang" / "gia hạn boss bang") | probe |
-| `GroupSetting` (Thiết lập Guild) | `g3.js:23` (`ok()`) | **SAI (im lặng)**: trả `{}` thành công, **không** lưu icon/kiểu vào/min cấp ⇒ bấm "Đồng ý" thấy thành công mà cấu hình bang không đổi | probe: `GroupSetting => {}` |
-| `AduitGroupApplyLog`, `GroupApplyLogList`, `GroupEventLogs` | `g1.js:15`, `g3.js:15`, `g3.js:16` | **SAI (im lặng)**: trả `{logs:[]}`, không duyệt được ai, không có nhật ký | probe |
-| `Worship`, `ReceiveWorship`, `GetWorShipGold` | `zzz_unmodeled.js:24-26` | **Lỗi rõ**: "Tính năng thờ thần / nhận thưởng thờ thần / nhận vàng thờ thần chưa có trong bản test local" ⇒ màn Lễ bái không mở được (nút "Lễ bái" báo lỗi ngay) | probe |
-| `GetGroupResource` | `g2.js:50` (`{resource:{}}`) | **SAI**: `resource` là **object** thay vì số ⇒ màn bang chiến hiện "Tài nguyên Guild: [object Object]"; phép so `resource < 5000` thành `NaN < 5000` = false nên **qua được** điều kiện tài nguyên | probe; `UnionWarView.js:307`, `CrossUnionWarView.js:498` |
-| `GroupStatus` | `g3.js:24` `{status:0, cs_status:0}` | ĐÚNG dạng (0 = chưa khiêu chiến) | probe |
-| `GroupFightStatus` | `g3.js:20` `{status:0, change_time:0}` | **SAI**: `status = 0` không thuộc 1..5 (`WarConst.js:10-15`) ⇒ `UnionWarView.toStart` thấy `_warTimeStatus != FREE` ⇒ nút "Tham chiến" luôn báo "Đã bỏ mất thời gian tham chiến", **không bao giờ gửi `Registration`** | `UnionWarView.js:376-379`; probe |
-| `Registration`, `CsRegistration` | `zzz_unmodeled.js:21-22` (thắng `g4.js:15` `ok`) | **Lỗi rõ** (locked hợp lệ — cần replay thật): "đăng ký đấu nhóm chưa có trong bản test local". Nhưng do `GroupFightStatus` sai ở trên, người chơi **không tới được** lệnh này | probe |
-| `SetGroupFightLineup`, `SetGroupFightLineupEx`, `CsSetGroupFightLineup` | `zzz_unmodeled.js:17-19` | **Lỗi rõ**: "đội hình đấu bang chưa có trong bản test local" ⇒ không lưu được đội hình thủ | probe |
-| `GetGroupLinuUp`, `GetHeroLineup` | `z_seed_rest.js:29-30` | **đúng dạng, rỗng** (T4c) | trước đây (dòng 18-19) trả đội hình **giả** `[{10010,100},…]` ×5 — 5 ninja Hokage IV cấp 100 không có trong tài khoản. Nay `[]` / `"[]"` (chưa ai lưu đội hình bang chiến; `SetGroupFightLineup*` vẫn báo lỗi "chưa có") | probe; `UnionWarView.js:77-88` |
-| `GroupRank`, `CsGroupRank`, `CsGroupSeasonRank` | `g3.js:22`, `g2.js:27` | **THIẾU**: `{groups:[]}` ⇒ bảng xếp hạng bang trống | probe |
-| `AfterGroupFight` | `g1.js:17` (`noReplay`) | **locked hợp lệ**: trả `{useZip:0, fightData:""}` ⇒ client tự báo `ERROR_REPLAYDATA` (đúng: cần replay trận thật) | `g1.js:9-17` |
-| `GetPlayerHires`, `GetGroupHires`, `GetPlayerHireEx`, `HireStatusInfo` | `g2/g4` | ĐÚNG dạng, rỗng; `SetHire`/`RemoveHire` → lỗi "chưa có" (`zzz_unmodeled.js:37-38`) ⇒ Trại Lính mở được nhưng không thuê được | probe |
-| `ShopInfo` (Shop Guild) / `BuyShopGoods` | `z_seed_shop.js:30-33` chỉ trả `shop_type` mặc định 1; `BuyShopGoods` (`:23-28`) trừ theo `shop` row | **THIẾU**: 6 ô `shop_type 6` (Thương nhân bang) không bao giờ được trả khi client xin shop 9001; không có đường nào kiếm **điểm bang** (`group_point` chỉ có ở `state.js:91` = 0, không handler nào cộng) ⇒ Shop Guild trống | `z_seed_shop.js:8`, `:30-33`; `state.js:91`, `:228` |
-| `CrossServerStatus` (Bang Chiến LSV) | `z_seed_social.js:71-75` | **locked hợp lệ**: `guild_war.enabled = false` + "Liên server không có trong bản test local." ⇒ nút "Bang Chiến LSV" báo đúng lý do | probe |
-| `GuildGrowthInfo`/`GuildDonate`/`GuildSkillUpgrade` (Phát triển bang) | `z_seed_guild.js:58-85` | **Có model nhưng không có nguồn config** (số tự đặt, xem mục 7) — không đối chiếu được với game thật; mọi thay đổi chỉ nằm trong bộ nhớ server | `z_seed_guild.js:5-28` |
+| Hạng mục | Nơi làm | Trạng thái |
+|---|---|---|
+| State chung của server (bang, thành viên, đơn xin, nhật ký, quỹ/exp/kỹ năng, tài nguyên, trạng thái bang chiến) | `work/server/guild_store.js` — kho theo `server_id` trong `server_store`, LƯU Postgres bảng `server_state` (`name='guild'`, migration `008_t11d_guild.sql`), nạp một lần mỗi server lúc Login, ghi sau khi trả lời, `/__shutdown` chờ `GUILD.idle()` | **ĐÚNG**: restart mock vẫn còn bang |
+| State theo NHÂN VẬT (cống hiến, lượt quyên góp/lễ bái trong ngày) | `S.misc.guild` (reset lượt ở `side_effects.resetDayCounters`, mốc 05:00) | **ĐÚNG** (persist T5b) |
+| `PlayerGroupInfo`, `GroupMembers` | `handlers/zz_guild.js` | **ĐÚNG**: chưa có bang ⇒ `group/playerGroup = null` (#80); có bang ⇒ `group{id,name,icon,notice,capacity,size,join_type,min_lv,last_*}` + `playerGroup{group_id,role}` |
+| `BestMatchGroups`, `SearchGroup`, `GroupApplyLogList`, `GroupRank` | `handlers/zz_guild.js` | **ĐÚNG**: danh sách bang THẬT của server; `logs[]` = đơn đã xin; bảng hạng có win/lost (chưa có trận nào ⇒ 0) |
+| `CreateGroup` | `handlers/zz_guild.js` | **ĐÚNG**: cần Lv.30 (`GROUP_OPEN_LV`), −1000 KC (`CREATE_GROUP_STONE`), tên ≤ 8 ký tự, không trùng trong server; người tạo = Chủ Bang (role 1) |
+| `ApplyGroup`, `CancelApplyGroup`, `AduitGroupApplyLog`, `ExitGroup` | `handlers/zz_guild.js` | **ĐÚNG**: join_type 1 chờ duyệt / 2 vào ngay / 3 không cho; duyệt ⇒ role 4; tự rời; Chủ Bang rời = giải tán; đá thành viên theo quyền |
+| `SetGroupRole`, `TransferBoss`, `ExtendGroupBoss` | `handlers/zz_guild.js` | **ĐÚNG**: đổi vai trò 2/3/4 (chỉ Chủ Bang), nhường ngôi cho Trưởng Lão, kế thừa khi Chủ Bang vắng ≥ `GROUP_BOSS_EXTEND_DAY` = 15 ngày |
+| `GroupSetting`, `SetGroupNotice`, `GroupEventLogs` | `handlers/zz_guild.js` | **ĐÚNG**: cấu hình LƯU thật (icon/join_type/min_lv 30–99, chỉ Chủ Bang), tuyên ngôn lưu thật, nhật ký 10 loại `msg_type` |
+| `Worship`, `GetWorShipGold`, `ReceiveWorship` | `handlers/zz_guild.js` | **ĐÚNG**: 3 kiểu theo `WORSHIP_*` (0 / 3000 vàng / 100 KC → +15/30/100 thể lực; người được lễ bái +1000/3000/10000 vàng chờ nhận); 1 lượt/ngày (`DailyGet WORSHIP_COUNT`) |
+| `GetGroupResource` | `handlers/zz_guild.js` | **ĐÚNG**: `resource` là SỐ; tăng 1 mỗi thể lực thành viên tiêu (`side_effects.advance` với `spSpent`) |
+| `GroupStatus`, `GroupFightStatus`, `Registration` | `handlers/zz_guild.js` (`guild_store.warPhase`) | **ĐÚNG**: status luôn 1..5 (trước 18h = 1, đã khiêu chiến = 2, 18–19h = 3, 19–21h = 4, sau 21h = 5) + `change_time`; `Registration` kiểm vai trò/giờ/≥ 10 thành viên/≥ 5000 tài nguyên rồi trừ tài nguyên |
+| `GuildGrowthInfo`, `GuildDonate`, `GuildSkillUpgrade` | `handlers/zz_guild.js` + `guild_store` | **ĐÚNG dạng**, số liệu KHÔNG có nguồn config (xem mục 7): cấp 10, exp 1000×lv, quỹ đầu 5000, góp 100.000 vàng (5 lượt/ngày) / 100 KC (3 lượt/ngày), kỹ năng `500×(lv+1)`, trần `level×2` |
+| `AfterGroupFight`, `CsAfterGroupFight` | `handlers/g1.js` (`noReplay`) | **Chấp nhận**: trận đấu nhóm cần replay thật — trả bản ghi rỗng để client tự báo `ERROR_REPLAYDATA` (TASKS_NEXT mục 2) |
+| Bang chiến liên server (`Cs*`, trừ `CsRegistration`) | `handlers/g2.js` | **Đóng**: `CrossServerStatus.guild_war.enabled = false`; `CsRegistration` trả lỗi "chưa hỗ trợ" (cần cổng liên server thật) |
+| Trại Lính (`SetHire`/`RemoveHire`), Giải tán/kế thừa qua thư | `zzz_unmodeled.js` | **Chưa model**: `SetHire`/`RemoveHire` báo "chưa hỗ trợ" (thuê ninja cần state chung phức tạp); thư loại 4/5/8/9/12 chưa phát |
+| `ShopInfo` (Shop Guild, `shop_type = 6`) / `BuyShopGoods` | `z_seed_shop.js` | **Chưa model**: 6 ô `shop_type 6` chưa được trả; điểm bang (`group_point`) chỉ tăng qua `giveRewards` type 9 (chưa có nguồn trong bang hội vì cần bang chiến) |
+| `GetGroupFighter`/`GetGroupHires`/`OpponentInfo` (đối thủ NPC) | `g2.js`, `z_seed_rest.js`, `zz_fix_lists.js` | **Dữ liệu NPC** cho màn bang chiến (không phải bang của tài khoản) |
 
-Các lệnh trả lỗi "chưa có trong bản test local" (theo `zzz_unmodeled.js`, khớp bảng T1c3 mục Điểm 3):
-`CreateGroup`, `ApplyGroup`, `CancelApplyGroup`, `ExitGroup`, `ExtendGroupBoss`, `SetGroupNotice`,
-`SetGroupRole`, `TransferBoss`, `SetGroupFightLineup`, `SetGroupFightLineupEx`, `CsSetGroupFightLineup`,
-`Registration`, `CsRegistration`, `Worship`, `ReceiveWorship`, `GetWorShipGold`, `SetHire`, `RemoveHire`.
+Số **không xác định được từ config/client** (ghi lại để không ai tưởng là số thật của game):
 
-Chi tiết lỗi: `work/tools/playtest_log.md` #80–#87.
+- **Sức chứa bang**: mock dùng `capacity = 50` (`guild_store.CAPACITY`). Config không có bảng bang và
+  `global_var` không có khoá `*MEMBER*`; client chỉ hiện `group.capacity` do máy chủ trả.
+- **Số lần lễ bái/ngày**: 1 — đúng ngưỡng client tự chặn (`UnionMemberItemRender.js:61-72` chặn khi
+  `DailyGet WORSHIP_COUNT >= 1`); config không có số này.
+- **Bộ số "Phát triển bang"**: xem mục 7 (không có nguồn config).
+- **Giờ bang chiến**: lấy từ luật client `DeclareWarRuleView_01/02` (trước 18h / 18–19h / 19–21h);
+  `GroupFightStatus.status` tính theo đồng hồ server, không có bảng lịch trong config.
+
+## Hiện trạng mock TRƯỚC T11d (lịch sử, giữ để đối chiếu)
+
+Thứ tự nạp: `g1..g4 < z_seed_* < zz_* < zzz_*` (`rpc_handlers.js:44-57`). Trước T11d mọi lệnh bang hội
+hoặc trả rỗng hoặc báo "chưa có trong bản test local": `PlayerGroupInfo {group:{}}` (#80),
+`BestMatchGroups/SearchGroup/GroupRank` rỗng (#81), `CreateGroup/ApplyGroup/ExitGroup/SetGroupRole/
+TransferBoss/ExtendGroupBoss/SetGroupNotice` báo "chưa có" (#82), `Worship/ReceiveWorship/
+GetWorShipGold` báo "chưa có" (#83), `GroupSetting` trả `{}` không lưu (#84), `GetGroupResource
+{resource:{}}` (#85), `GroupFightStatus {status:0}` (#86). Chi tiết + commit sửa: `work/tools/bugs.md`
+dòng #80–#87.
