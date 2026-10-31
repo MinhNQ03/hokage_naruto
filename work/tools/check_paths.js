@@ -20,6 +20,25 @@ const FIGHT_SETUP = {
   AfterPlunderTreasure: ["BeforePlunderTreasure", [1, 1, "10070"], (s) => [s, 1, ""]],
 };
 
+// #46/#47: đấu trường cần fighter_id THẬT trong bảng xếp hạng (NPC 900001) và phải hết thời gian chờ
+// 600 s giữa hai trận — xoá chờ trước như người chơi bấm nút (50 KC), nếu không sẽ kiểm câu lỗi 20005
+// thay vì bản tin client thật sự đọc.
+const PROBE = {
+  // Trạng thái /rpc là MỘT nhân vật dùng chung cho mọi lệnh của bộ kiểm, nên mua thêm lượt trước
+  // (goods2 3001: +5 lượt, 50 KC) để phép kiểm không phải kiểm câu lỗi 20006 "hết lượt".
+  ArenaFight: { pre: [["ClearArenaFightCD", []], ["BuyGoods2", [3001]]], params: [900001, 1, "", "", 1] },
+  PlayerArenaInfo: { params: [900001] },
+  // #76: chuỗi nhiệm vụ của nhân vật /rpc đã xong bởi các phép kiểm Before/AfterTaskFight ở trên, nên phải
+  // LÀM MỚI trước khi "Hoàn thành nhanh" (đúng đường người chơi đi, 50.000 vàng).
+  TaskSweep: { pre: [["RefreshTask", [1]]], params: [] },
+};
+const probeAsk = async (cmd) => {
+  const p = PROBE[cmd];
+  if (!p) return null;
+  for (const [pre, args] of p.pre || []) await askOne(pre, args);
+  return askOne(cmd, p.params);
+};
+
 const pending = new Map();
 const results = [];
 ws.on("message", (m) => {
@@ -33,6 +52,7 @@ const askOne = (cmd, params) => new Promise((resolve) => {
   setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); resolve({ timeout: true }); } }, 1500);
 });
 const ask = async (cmd) => {
+  if (PROBE[cmd]) return probeAsk(cmd);
   const setup = FIGHT_SETUP[cmd];
   if (!setup) return askOne(cmd, []);
   const before = await askOne(setup[0], setup[1]);

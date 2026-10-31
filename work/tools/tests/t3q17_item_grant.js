@@ -155,24 +155,30 @@ function assertGrant(api, before, after, list) {
   // nên ca này chỉ chạy khi mục tiêu đã đạt; phần chứng minh type 3 nằm ở ca THÀNH TỰU bên dưới
   // (không có điều kiện mục tiêu) — tests/t3q4_side_effects.js kiểm nhiệm vụ ngày đầy đủ.
   const taskRow = CONF.daily_task.find((t) => [t.award_type_1, t.award_type_2, t.award_type_3].map(Number).indexOf(3) >= 0);
-  if (taskRow) console.log("SKIP  DailyTaskAward loại exp đội cần hoàn thành mục tiêu trước (T3q4) — chứng minh type 3 ở ca thành tựu");
+  if (taskRow) console.log("SKIP  ca 6 (type 3) nằm ngay dưới: nhiệm vụ ngày type 14 cần hoàn thành mục tiêu trước (T3q4)");
 
-  // 4. Thưởng loại EXP ĐỘI qua thành tựu (item2_type = 3) — trước đây 48 mốc bị bỏ qua
-  const ach = CONF.achievement.find((a) => Number(a.item2_type) === 3);
-  if (ach) {
+  // 4. Thưởng loại EXP ĐỘI (TaskReward type 3) qua NHIỆM VỤ NGÀY: mọi dòng `daily_task` có
+  //    award_type_2 = 3 (exp đội). Chọn task_type 14 = "mua vàng bằng kim cương" (amount 1) vì tài khoản
+  //    mới làm được ngay bằng BuyGoods2 [2001]; trước đây loại 3 bị bỏ im lặng ở 48 mốc thành tựu rương
+  //    sao — đường thành tựu đó cần 24 sao trang 1 (ải mở ở cấp 10, tài khoản mới không vào được).
+  const dt = CONF.daily_task.find((t) => Number(t.task_type) === 14) || CONF.daily_task.find((t) => [t.award_type_1, t.award_type_2, t.award_type_3].map(Number).indexOf(3) >= 0);
+  if (dt) {
+    const buy = await api.ask("BuyGoods2", [2001]);
     const p0 = await api.ask("PlayerInfo", []);
     const a0 = (p0.data || {}).player_attr || {};
     api.pushes.length = 0;
-    const rec = await api.ask("ReceiveAchievement", [ach.id]);
-    await new Promise((r) => setTimeout(r, 120));
+    const rec = await api.ask("DailyTaskAward", [Number(dt.task_type)]);
+    await new Promise((r) => setTimeout(r, 150));
     const p1 = await api.ask("PlayerInfo", []);
     const a1 = (p1.data || {}).player_attr || {};
-    check(!rec.error, "ReceiveAchievement " + ach.id + " OK");
+    check(!rec.error, "mục tiêu nhiệm vụ ngày type " + dt.task_type + " đạt sau BuyGoods2 [2001]: " + ((rec.error || {}).msg || "ok"));
     check(Number(a1.team_exp) !== Number(a0.team_exp) || Number(a1.team_lv) !== Number(a0.team_lv),
-      "thành tựu item2_type=3 trao exp đội: team_exp " + a0.team_exp + "->" + a1.team_exp + ", team_lv " + a0.team_lv + "->" + a1.team_lv);
-    check(api.pushes.some((p) => p.func_name === "PlayerAttr"), "thành tựu có push PlayerAttr");
+      "nhiệm vụ ngày type " + dt.task_type + " (award_type_2 = " + dt.award_type_2 + ") trao exp đội: team_exp " +
+      a0.team_exp + "->" + a1.team_exp + ", team_lv " + a0.team_lv + "->" + a1.team_lv);
+    check(api.pushes.some((p) => p.func_name === "PlayerAttr"), "nhiệm vụ ngày có push PlayerAttr");
+    void buy;
   } else {
-    console.log("SKIP  không có achievement item2_type = 3");
+    console.log("SKIP  không có daily_task nào thưởng exp đội");
   }
 
   api.ws.close();

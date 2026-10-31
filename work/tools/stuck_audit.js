@@ -26,7 +26,6 @@ const NO_HANDLER_OK = {
   LimitedArenaClearCD: "như LimitedArenaInfo",
   LimitedArenaRank: "như LimitedArenaInfo",
   LimitedArenaHistory: "như LimitedArenaInfo",
-  ArenaFightReport: "client chỉ báo kết quả (FightScene.js:887); server không giữ trạng thái, reply {} không chặn gì",
   LsvChatReplay: "phát lại đoạn chat = dữ liệu ghi âm, mock không có; client không chờ",
   SetCsGroupFightStatus: "đấu bang liên server đã đóng (CrossServerStatus enabled:false)",
   GMSendCrossGroupFightSeasonRankAward: "lệnh GM liên server, đã đóng",

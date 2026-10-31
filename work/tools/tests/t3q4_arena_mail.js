@@ -90,24 +90,27 @@ function boxReward(conf, boxId) {
 
   // ---------- 1. Hạng đấu trường của nhân vật + hộp thư nhận thư hạng của kỳ đang tới hạn ---------
   const arena = (await s.ask("ArenaInfo", [])).data || {};
-  const rank = Number(arena.rank);
-  check(rank > 0, "ArenaInfo.rank = " + rank);
+  // #46: ArenaInfo.rank nay là OBJECT PkVo của chính người chơi (PkView.js:68 `new PkVo(data.rank)`).
+  const rank = Number((arena.rank || {}).rank);
+  check(rank > 0, "ArenaInfo.rank.rank = " + rank);
   const rankRow = O.arenaRankBox(rank);
   check(!!rankRow, "arena_rank_box có dòng cho hạng " + rank + " (box " + (rankRow && rankRow.box_id) + ")");
   // Nhân vật mới: hòm thư RỖNG (thu.md) — kỳ đang chạy chưa kết thúc nên không nhận thưởng của ngày
   // trước khi tạo nhân vật.
-  let list = await mails(s);
-  check(list.length === 0, "tài khoản mới: hòm thư rỗng, chưa có thư thưởng hạng của ngày cũ (thực tế " + list.length + ")");
+  // #26: hòm thư tài khoản mới có ĐÚNG 1 thư tân thủ (loại 3) — ở đây chỉ đếm thư THƯỞNG HẠNG (loại 2).
+  const rankMails = (l) => l.filter((m) => Number(m.message_type) === 2);
+  let list = rankMails(await mails(s));
+  check(list.length === 0, "tài khoản mới: chưa có thư thưởng hạng của ngày cũ (thực tế " + list.length + ")");
 
   // ---------- 2. Không phát trùng trong cùng kỳ; sang kỳ mới (qua 21:00) thì phát ----------------
   const nowSec = Date.now() / 1000;
   let t = await tick(nowSec);
   check(t.code === 200, "/__tick chạy được (endpoint chỉ có ở bản test)");
-  list = await mails(s);
-  check(list.length === 0, "tick trong cùng kỳ: chưa có thư (vẫn " + list.length + ")");
+  list = rankMails(await mails(s));
+  check(list.length === 0, "tick trong cùng kỳ: chưa có thư thưởng hạng (vẫn " + list.length + ")");
   t = await tick(nowSec + 86400);
   await sleep(300);
-  list = await mails(s);
+  list = rankMails(await mails(s));
   check(list.length === 1, "sau 24h (kỳ mới): phát 1 thư thưởng hạng (thực tế " + list.length + ")");
   const m0 = list[0] || {};
   check(Number(m0.message_type) === 2, "thư là loại 2 (Mail.TYPE_PK — thưởng hạng Đấu Trường)");
@@ -118,10 +121,10 @@ function boxReward(conf, boxId) {
   check(Number(m0.has_read) === 0, "thư mới chưa đọc ⇒ chấm đỏ thư bật");
   t = await tick(nowSec + 86400 + 300);
   await sleep(200);
-  check((await mails(s)).length === 1, "tick lại cùng kỳ 24h: KHÔNG phát trùng (vẫn 1 thư)");
+  check(rankMails(await mails(s)).length === 1, "tick lại cùng kỳ 24h: KHÔNG phát trùng (vẫn 1 thư)");
   t = await tick(nowSec + 2 * 86400);
   await sleep(300);
-  list = await mails(s);
+  list = rankMails(await mails(s));
   check(list.length === 2, "sang kỳ thứ hai: phát thêm đúng 1 thư (thực tế " + list.length + ")");
   const days = list.map((m) => { try { return Number(JSON.parse(m.params || "{}").rank); } catch (e) { return 0; } });
   check(days.every((r) => r === rank), "mọi thư đều mang hạng " + rank + " của nhân vật");
@@ -152,7 +155,7 @@ function boxReward(conf, boxId) {
   const again = await s.ask("ReadMessage", [Number(list[0].id)]);
   check(!!again.error, "nhận lại cùng thư bị từ chối (không nhân đôi quà) — " + ((again.error || {}).msg || ""));
   // Client ẩn thư đã nhận (MailView.js:59); server vẫn trả về với has_read = 1 và không cho nhận lại.
-  const left = await mails(s);
+  const left = rankMails(await mails(s));
   const claimedView = left.find((m) => Number(m.id) === Number(list[0].id)) || {};
   check(left.length === 2 && Number(claimedView.has_read) === 1,
     "thư đã nhận có has_read = 1 (client ẩn), còn thư kia chưa đọc");

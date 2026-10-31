@@ -105,8 +105,10 @@ module.exports = {
   CsSetGroupFightLineup: (params = []) => saveLineup((params || [])[0]),
   // Đọc lại: danh sách ninja của mình (UnionWarView) và 5 đội thủ khi xem người khác.
   GetGroupLinuUp: () => ({ lineup: { heros: lineupJson() } }),
-  GetHeroLineup: () => ({ lineup: { def_heros1: lineupJson(), def_heros2: "", def_heros3: "", def_heros4: "", def_heros5: "" } }),
-  CsGetHeroLineup: () => ({ lineup: { def_heros1: lineupJson(), def_heros2: "", def_heros3: "", def_heros4: "", def_heros5: "" } }),
+  // `def_heros1..5` là dạng client đọc khi xem đội thủ của thành viên khác; `def_heros` giữ cho màn đọc
+  // đội của CHÍNH mình (cùng một chuỗi JSON) — hai khoá cùng nội dung, không thêm dữ liệu mới.
+  GetHeroLineup: () => ({ lineup: { def_heros: lineupJson(), def_heros1: lineupJson(), def_heros2: "", def_heros3: "", def_heros4: "", def_heros5: "" } }),
+  CsGetHeroLineup: () => ({ lineup: { def_heros: lineupJson(), def_heros1: lineupJson(), def_heros2: "", def_heros3: "", def_heros4: "", def_heros5: "" } }),
 
   GuildSkillUpgrade: (params) => {
     const s = state().skills.find((x) => x.key === (params && params[0]));
