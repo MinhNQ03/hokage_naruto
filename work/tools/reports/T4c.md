@@ -211,6 +211,11 @@ Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các
   SkillUpgradeInfo    => {"leftCount":53,"lastTime":1793456036}
   PlayerInfo          => player_attr{icon:10020, vip_lv:8, gold:1000000, stone:10000, sp:60, had_recharge_gift:0}
   ```
+- **Đối chiếu bằng canh của repo**, cũng trên mock riêng 8912 + schema `j16`: `MOCK_PORT=8912 node
+  work/tools/new_account_audit.js` → **PASS**, "đã gọi 137/137 lệnh đọc trạng thái (61 lệnh có kỳ vọng
+  riêng, 74 lệnh dữ liệu NPC/cấu hình)" + "34/34 lệnh đọc CẦN THAM SỐ", 0 FAIL
+  (`seed_groups/09_new_account_audit_8912.txt`); `node work/tools/port_audit.js` → PASS (tool mới
+  `seed_groups_probe.js` lấy cổng qua `MOCK_PORT`, không cổng cứng).
 - Mock riêng đã **dừng** (`curl -s http://127.0.0.1:8912/__shutdown` → `ok`), schema `j16` không dùng chung
   với ai; không ảnh hưởng 8910/8899/8890/8080.
 
