@@ -196,7 +196,7 @@ function drawFrom(boxId) {
   return { type: row.type, item_id: row.item_id, amount: row.amount || 1 };
 }
 
-const currency = { 1: "gold", 2: "stone", 10: "arena_point", 11: "ninja_point" };
+const currency = { 1: "gold", 2: "stone", 10: "arena_point", 11: "ninja_point", 12: "group_point", 13: "dark_arena_point", 14: "cs_dark_arena_point", 15: "cs_group_point", 50: "sp" };
 function charge(priceType, price) {
   const f = currency[priceType];
   if (!f || !price) return null;
@@ -205,8 +205,15 @@ function charge(priceType, price) {
   return null;
 }
 
+// Daily purchase counters of the goods2 rows (diamonds -> gold/stamina/...). DailyGet answers
+// PLAYER_GOODS2_COUNT_ID_<id> from here; the price tier the client shows follows the same counter.
+const goods2Count = {};
+// Arena challenge fights bought with diamonds (goods2 3001); ArenaInfo.fightCount reads it.
+const arena = { fight_count: 0 };
+
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, player, attr, items, equips, tools, heroes, heroCfg, itemCfg,
   push, takePushes, pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge, currency,
+  goods2Count, arena,
   guide: { step: ADMIN ? 12 : 0 },
 };

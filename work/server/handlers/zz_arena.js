@@ -37,7 +37,7 @@ module.exports = {
     return out;
   },
   ArenaRank: () => ({ ranks: names.map((_, i) => fighter(i)).concat([adminRow()]) }),
-  ArenaInfo: () => ({ fightCount: 0, lastFightTime: 0, rank: ADMIN_RANK }),
+  ArenaInfo: () => ({ fightCount: S.arena.fight_count, lastFightTime: 0, rank: ADMIN_RANK }),
   PlayerArenaInfo: (params = []) => {
     const id = Number(params[0]);
     const i = id - 900001;

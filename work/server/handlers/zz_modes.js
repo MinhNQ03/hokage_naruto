@@ -5,6 +5,7 @@
 // z_seed_fight.js; the After* replies below advance each mode's progress.
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const NOW = () => Math.floor(Date.now() / 1000);
+const S = require("../state");
 
 const dropsByBox = {};
 CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || []).push(r); });
@@ -25,6 +26,13 @@ function drops(boxCandidates, n) {
     out.push({ type: r.type, item_id: r.item_id, amount: r.amount || 1 });
   }
   return out;
+}
+
+// A drop list only matters if it also lands in the bag: the popup shows the list, the bag is the
+// player's copy of it (a list without grant = "reward shown, nothing received").
+function grantAll(list) {
+  (list || []).forEach((r) => S.grant(r));
+  return list || [];
 }
 
 let seq = 0;
@@ -54,7 +62,7 @@ function completeSchool(index) {
     school[key] = adv[Math.floor(Math.random() * adv.length)];
     if (index > 1) school[key + "_expire_time"] = NOW() + 7200;
   }
-  return { playerSchool: Object.assign({}, school), items };
+  return { playerSchool: Object.assign({}, school), items: grantAll(items) };
 }
 
 function chargeSchool(index, useStone) {
@@ -179,7 +187,7 @@ module.exports = {
     if (wave.has_pick) return { error: { code: 3, msg: "Rương đã được mở" } };
     wave.has_pick = 1;
     const box = 60000 + ninja.difficult * 10 + 1;
-    return { items: drops([box, 60011], 3) };
+    return { items: grantAll(drops([box, 60011], 3)) };
   },
 
   // Lost tower
@@ -194,7 +202,7 @@ module.exports = {
     if (n >= tower.cur_layer) return { error: { code: 2, msg: "Chưa vượt tầng này" } };
     if (tower.opened[n]) return { error: { code: 3, msg: "Rương đã được mở" } };
     tower.opened[n] = 1;
-    return { layer: towerLayer(n), item: drops([towerBoxes.box_id_1, towerBoxes.box_id_2], 1)[0] || null };
+    return { layer: towerLayer(n), item: grantAll(drops([towerBoxes.box_id_1, towerBoxes.box_id_2], 1))[0] || null };
   },
   ResetTower: () => { tower.cur_layer = 1; tower.opened = {}; return towerInfo(); },
   ResetTowerEx: () => { tower.cur_layer = 1; tower.opened = {}; return towerInfo(); },
@@ -216,7 +224,7 @@ module.exports = {
     const d = Number(params[0]) || 10;
     const s = noEndState(d);
     const chapter = noEndStart(d) + s.layer;
-    return { rewards: drops([chapter, chapter - 40000, 82003], 3) };
+    return { rewards: grantAll(drops([chapter, chapter - 40000, 82003], 3)) };
   },
 
   // Treasure mining / plunder
@@ -245,18 +253,18 @@ module.exports = {
     treasures.splice(i, 1);
     const gold = 50000;
     player().gold = (player().gold || 0) + gold;
-    return { gold, items: drops([30011], 2) };
+    return { gold, items: grantAll(drops([30011], 2)) };
   },
   SearchTreasure: () => ({ treasure: npcTreasure(), group_name: "" }),
   AfterPlunderTreasure: (params = []) => {
     const win = Number(params[1]) === 1 || params[1] === true;
     const gold = win ? 20000 : 0;
     if (win) player().gold = (player().gold || 0) + gold;
-    return { gold, items: win ? drops([30011], 1) : [], tg_num: 0 };
+    return { gold, items: grantAll(win ? drops([30011], 1) : []), tg_num: 0 };
   },
   PlunderHistorys: () => ({ historys: [] }),
   GetTreasureDropMulti: () => ({ mulit: 0, heros: [] }),
 
   // FiveStar (rate-the-game reward)
-  FiveStar: () => ({ items: drops([10011], 2) }),
+  FiveStar: () => ({ items: grantAll(drops([10011], 2)) }),
 };

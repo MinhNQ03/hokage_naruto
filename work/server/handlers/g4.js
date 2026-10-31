@@ -38,7 +38,8 @@ module.exports = {
   SignIn: ok,
   SkillUpgradeInfo: () => ({ leftCount: 0, lastTime: 0 }),
   TaskInfo: ok,
-  TaskSweep: () => ({ items: [drop(20001)] }),
+  // No task data in the mock (TaskInfo is empty), so a sweep must fail instead of paying a fake drop.
+  TaskSweep: () => ({ error: { code: 1, msg: "Chưa có nhiệm vụ để quét" } }),
   TransferBoss: ok,
   TreasureInfo: () => ({ treasure: { id: 0, status: 1, types: 0, can_pick: 0, has_pick: 0, hero_ids: [] } }),
   UnWearNinjaTool: () => ({ ninja_tool: {} }),
