@@ -12,6 +12,9 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const STATE = require("./state");
 const player = STATE.player;
 const playerAttr = STATE.attr;
+// Fight sessions belong to the battle scene the client is showing; a closed socket means that
+// scene is gone, so its sign can never be settled and must not linger.
+const FIGHT_SESSION = require("./fight_session");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = STATE.currency;
@@ -81,6 +84,7 @@ wss.on("connection", (ws) => {
   // with last_lv 0 and throws (Config.level[0].init_sp on a broken level). Nothing is pushed until
   // that reply: the client gets the current values from PlayerInfo itself.
   let ready = false;
+  ws.on("close", () => FIGHT_SESSION.clear());
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }

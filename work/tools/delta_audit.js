@@ -252,13 +252,16 @@ const CASES = [
   { cmd: "AfterFight", setup: () => handlers.BeforeFight([50011, 1, 1]).sign, params: (sign) => [sign, 1, 3], anyGain: true, note: "thắng ải: vàng + exp đội + exp hero + đồ rơi" },
   { cmd: "AfterSpecialFight", setup: () => handlers.BeforeSpecialFight([50011, 1, 1]).sign, params: (sign) => [sign, 1, 3], anyGain: true, note: "thắng ải đặc biệt: như AfterFight" },
   { cmd: "AfterSchoolFight", setup: () => handlers.BeforeSchoolFight([1]).sign, params: (sign) => [sign, 1], anyGain: true, note: "thắng khoá học viện: nhận thưởng khoá" },
-  { cmd: "AfterPlunderTreasure", params: [0, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ" },
+  { cmd: "AfterPlunderTreasure", setup: () => handlers.BeforePlunderTreasure([1, 1, "10070"]).sign, params: (sign) => [sign, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ" },
   { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; }, params: [900001], expect: { "_arena_fights": 1 }, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt)" },
-  { cmd: "OpenTowerBox", setup: () => { handlers.AfterTowerFight(); handlers.AfterTowerFight(); }, params: [1], anyGain: true, note: "mở rương tháp: cần đã vượt tầng (setup 2 trận)" },
-  { cmd: "OpenNinjaFightBox", setup: () => { handlers.AfterNinjaFight([0, 1]); }, params: [1], anyGain: true, note: "mở rương chiến dịch: cần thắng wave (setup)" },
+  { cmd: "OpenTowerBox", setup: () => {
+      // Mỗi After*Fight chỉ nhận đúng phiên do Before*Fight ký (server/fight_session.js).
+      for (let i = 0; i < 2; i++) { const sign = handlers.BeforeTowerFight([]).sign; handlers.AfterTowerFight([sign, {}]); }
+    }, params: [1], anyGain: true, note: "mở rương tháp: cần đã vượt tầng (setup 2 trận)" },
+  { cmd: "OpenNinjaFightBox", setup: () => { handlers.AfterNinjaFight([handlers.BeforeNinjaFight([]).sign, 1]); }, params: [1], anyGain: true, note: "mở rương chiến dịch: cần thắng wave (setup)" },
 
   // --- lệnh chưa có dữ liệu: phải trả lỗi rõ ràng, không trừ tiền ---
-  { cmd: "TaskSweep", params: [], errorOnly: true, note: "chưa có dữ liệu nhiệm vụ -> lỗi, không thưởng giả" },
+  { cmd: "TaskSweep", setup: () => { S.attr.sp = 999; }, params: [], anyGain: true, note: "quét nhiệm vụ: -thể lực, +vàng +exp +đồ theo Config.task" },
   { cmd: "ClearArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "ClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "CrossClearArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
@@ -297,7 +300,7 @@ const CASES = [
     "Worship", "ReceiveWorship", "GetWorShipGold", "ReceiveAchievement", "ReceiveFirstRecharge",
     "ReceiveVipGiftBag", "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
-    "NoEndSkipLayer", "ResetChapter", "GenerateAwakeTask", "DeleteSecret",
+    "NoEndSkipLayer", "ResetChapter", "DeleteSecret",
     "Registration", "CsRegistration"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
   )),
@@ -373,6 +376,7 @@ const EXEMPT = {
   Set: "lệnh Set chung của client (cài đặt), mock không lưu cài đặt",
   SetLastDialog: "lưu hội thoại đã xem: bộ đếm trong module, không hiện trên UI",
   SetLastGuide: "lưu bước hướng dẫn: bộ đếm trong module z_seed_rest",
+  GenerateAwakeTask: "chọn nhiệm vụ thức tỉnh trong module zzz_tasks (không đổi con số nào)",
   SetNinjaFightDifficult: "đổi độ khó chiến dịch: reset wave (bộ đếm module zz_modes)",
   ResetNinjaFight: "reset tiến trình chiến dịch (state trong module zz_modes)",
   ResetTower: "reset tiến trình tháp (state trong module zz_modes)",
@@ -391,6 +395,8 @@ const NOOP_OK = {
   AfterNoEndTowerFight: "chỉ tăng tầng trong module zz_modes",
   AfterTowerFight: "chỉ tăng tầng trong module zz_modes",
   AfterTaskFight: "chỉ ký phiên nhiệm vụ trong module",
+  AfterGroupFight: "trả bản ghi replay rỗng để client hiện ERROR_REPLAYDATA; server không giả trận",
+  GenerateAwakeTask: "chọn nhiệm vụ thức tỉnh trong module zzz_tasks (không đổi con số nào)",
   BeforeFight: "chỉ ký phiên (thể lực trừ ở AfterFight)",
   BeforeSpecialFight: "chỉ ký phiên",
   BeforeNinjaFight: "chỉ ký phiên",
