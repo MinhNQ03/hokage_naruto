@@ -55,7 +55,19 @@ function payPrimary(types, amount) {
   return null;
 }
 
+// Một lệnh của A làm đổi state của B (mỏ của B bị hạ xuống "đã bị cướp" — status 2): phải ghi qua
+// persist.editOther để B được lưu + có dòng ledger (T5b: một chủ ghi state). Hàm ở đây, KHÔNG ở handler,
+// vì handler không được tự chạm db/ (check_persist). Trả null khi B offline.
+function markPlundered(playerId, treasureId) {
+  const persist = require("./db/persist");
+  return persist.editOther(Number(playerId), "AfterPlunderTreasure", [Number(treasureId)], (other) => {
+    const list = (other.misc && other.misc.treasures) || [];
+    const theirs = list.find((x) => Number(x.id) === Number(treasureId));
+    if (theirs) { theirs.status = 2; theirs.plundered_at = NOW(); }
+  });
+}
+
 // Lịch sử cướp (client đọc `historys[]` — PlunderHistorys, MineralView.js:587-606).
 const history = () => (bag().history = bag().history || []);
 
-module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, history, NOW };
+module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, history, markPlundered, NOW };

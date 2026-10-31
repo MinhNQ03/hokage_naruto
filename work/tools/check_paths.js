@@ -32,9 +32,33 @@ const askOne = (cmd, params) => new Promise((resolve) => {
   ws.send(JSON.stringify({ func_name: cmd, params }));
   setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); resolve({ timeout: true }); } }, 1500);
 });
+// TreasureInfo chỉ trả cứ điểm CÓ THẬT (#57): chiếm một mỏ rồi hỏi bằng chính id đó.
+const PARAMS = {
+  TreasureInfo: async () => {
+    // Đã có mỏ thì hỏi luôn mỏ đó; chưa có mới chiếm một mỏ (chạy lại nhiều lần vẫn ổn định).
+    const mine = (((await askOne("PlayerTreasure", [])).data) || {}).treasures || [];
+    if (mine.length) return [0, mine[0].id];
+    const dug = await askOne("DugTreasure", [1, "10070"]);
+    const t = (dug && dug.data && dug.data.treasure) || {};
+    return [0, t.id];
+  },
+};
 const ask = async (cmd) => {
   const setup = FIGHT_SETUP[cmd];
-  if (!setup) return askOne(cmd, []);
+  if (!setup) return askOne(cmd, PARAMS[cmd] ? await PARAMS[cmd]() : []);
+  // Cướp cứ điểm (#59/#60): BeforePlunderTreasure chỉ nhận mỏ vừa TÌM được.
+  if (cmd === "BeforePlunderTreasure") {
+    const found = await askOne("SearchTreasure", []);
+    const t = (found && found.data && found.data.treasure) || {};
+    return askOne(cmd, [t.player_id, t.id, "10070"]);
+  }
+  if (setup[0] === "BeforePlunderTreasure") {
+    const found = await askOne("SearchTreasure", []);
+    const t = (found && found.data && found.data.treasure) || {};
+    const opened = await askOne(setup[0], [t.player_id, t.id, "10070"]);
+    const s2 = opened && opened.data && opened.data.sign;
+    return s2 ? askOne(cmd, setup[2](s2)) : opened;
+  }
   const before = await askOne(setup[0], setup[1]);
   const sign = before && before.data && before.data.sign;
   if (!sign) return before;

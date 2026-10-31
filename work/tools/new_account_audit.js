@@ -352,7 +352,7 @@ const NOT_OWN = {
     "CrossPlayerArenaInfo", "CrossPlayerDarkArenaInfo", "CsGroupRank", "CsGroupSeasonRank", "DarkArenaFightHistory",
     "DarkArenaFightHistoryInfo", "DarkArenaRank", "GroupRank", "LuckyInfo", "MatcDarkhFighters",
     "NoEndTowerRank", "OpponentInfo", "CsOpponentInfo", "PlunderHistoryInfo", "PlunderHistorys",
-    "SearchTreasure", "TreasureInfo", "GetTowerLayer", "GetTreasureDropMulti",
+    "SearchTreasure", "GetTowerLayer", "GetTreasureDropMulti",
     "GetChatFightData", "GetGroupFighter", "CsGetGroupFighter",
   ],
   "lịch sử đấu / nhật ký bang (rỗng với tài khoản mới nhưng là bản ghi, không phải thứ được cho)": [
@@ -371,6 +371,9 @@ const NOT_OWN = {
 // Lệnh đọc có model nhưng TÍNH NĂNG chưa có trong bản test (bảng T1c3 mục "chưa model"): trả lỗi
 // tiếng Việt là đúng, không phải seed — chỉ cần không giả thành công và không trả dữ liệu.
 const UNMODELED = {
+  // TreasureInfo chỉ trả cứ điểm CÓ THẬT (mỏ của mình hoặc mỏ địch vừa SearchTreasure); tài khoản mới
+  // chưa có mỏ nào nên id lạ phải trả lỗi thay vì bịa một cứ điểm NPC (#57).
+  TreasureInfo: "chưa có cứ điểm nào để xem — id lạ phải báo lỗi, không bịa mỏ",
   GetGroupInfo: "thông tin bang hội chưa model",
   GetLvReward: "quà cấp chưa model",
   GetWorShipGold: "thờ thần chưa model",

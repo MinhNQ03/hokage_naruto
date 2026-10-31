@@ -223,7 +223,10 @@ const CASES = [
   { cmd: "FiveStar", params: [], anyGain: true, note: "thưởng đánh giá 5 sao" },
   { cmd: "Sweep", params: [50011, 1, 1], expect: { "attr.sp": -6, "attr.gold": 500 }, note: "quét ải 1 lượt: thể lực theo cost_sp" },
   { cmd: "SweepSpecial", params: [50011, 1, 1], expect: { "attr.sp": -6, "attr.gold": 500 }, note: "quét ải đặc biệt: như Sweep" },
-  { cmd: "SchoolSweep", params: [1], anyGain: true, note: "quét khoá học: trừ tiền, nhận đồ" },
+  // "Tăng cấp ngay" chỉ có với khoá `quick_complete_stone` > 0 (14xx/15xx, #56): đi hết chuỗi
+  // 1101 → 12xx → 13xx → 14xx bằng lệnh thật rồi quét ô 4.
+  { cmd: "SchoolSweep", setup: () => { [1, 2, 3].forEach((i) => handlers.CompleteSchoolWithoutFight([i])); },
+    params: [4], anyGain: true, note: "quét khoá 14xx (quick_complete_stone > 0): trừ KC, nhận đồ" },
   { cmd: "CompleteSchoolWithoutFight", params: [1], anyGain: true, note: "hoàn thành khoá học bằng KC: nhận đồ" },
   { cmd: "OpenNoEndTowerBox", params: [10], anyGain: true, note: "mở rương tháp vô hạn: nhận thưởng" },
 
@@ -328,13 +331,26 @@ const CASES = [
   { cmd: "AfterFight", setup: () => handlers.BeforeFight([50011, 1, 1]).sign, params: (sign) => [sign, 1, 3], anyGain: true, note: "thắng ải: vàng + exp đội + exp hero + đồ rơi" },
   { cmd: "AfterSpecialFight", setup: () => handlers.BeforeSpecialFight([50011, 1, 1]).sign, params: (sign) => [sign, 1, 3], anyGain: true, note: "thắng ải đặc biệt: như AfterFight" },
   { cmd: "AfterSchoolFight", setup: () => handlers.BeforeSchoolFight([1]).sign, params: (sign) => [sign, 1], anyGain: true, note: "thắng khoá học viện: nhận thưởng khoá" },
-  { cmd: "AfterPlunderTreasure", setup: () => handlers.BeforePlunderTreasure([1, 1, "10070"]).sign, params: (sign) => [sign, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ" },
+  // Chỉ cướp được cứ điểm vừa TÌM (SearchTreasure, phí 200 vàng — #59): mở phiên trên mỏ đó rồi
+  // thắng => nhận 1/2 tài nguyên của đích (#60).
+  { cmd: "AfterPlunderTreasure", setup: () => {
+      const t = handlers.SearchTreasure([]).treasure || {};
+      return handlers.BeforePlunderTreasure([t.player_id, t.id, "10070"]).sign;
+    }, params: (sign) => [sign, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ (mỏ địch vừa tìm)" },
   { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; }, params: [900001], expect: { "_arena_fights": 1 }, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt)" },
   { cmd: "OpenTowerBox", setup: () => {
       // Mỗi After*Fight chỉ nhận đúng phiên do Before*Fight ký (server/fight_session.js).
       for (let i = 0; i < 2; i++) { const sign = handlers.BeforeTowerFight([]).sign; handlers.AfterTowerFight([sign, {}]); }
     }, params: [1], anyGain: true, note: "mở rương tháp: cần đã vượt tầng (setup 2 trận)" },
   { cmd: "OpenNinjaFightBox", setup: () => { handlers.AfterNinjaFight([handlers.BeforeNinjaFight([]).sign, 1]); }, params: [1], anyGain: true, note: "mở rương chiến dịch: cần thắng wave (setup)" },
+
+  // Tìm cứ điểm địch tốn 200 vàng (PlunderVo.js FIND_GOLD; trước T11a mock không trừ — #59).
+  { cmd: "SearchTreasure", params: [], chargeOnly: true, expect: { "attr.gold": -200 }, note: "phí tìm cứ điểm FIND_GOLD = 200 vàng (cứ điểm địch nằm trong misc.minerals)" },
+  // Càn quét Tranh Bá (#72): 5 Thẻ Càn Quét 40010 hoặc 50 kim cương, nhận rương từng đợt còn lại.
+  { cmd: "SweepNinja", setup: () => {
+      S.misc.ninja = { difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] };
+      S.addItem(40010, 10);
+    }, params: [], anyGain: true, note: "càn quét Tranh Bá: -5 Thẻ Càn Quét, +rương mỗi đợt" },
 
   // --- lệnh chưa có dữ liệu: phải trả lỗi rõ ràng, không trừ tiền ---
   { cmd: "TaskSweep", setup: () => { S.attr.sp = 999; }, params: [], anyGain: true, note: "quét nhiệm vụ: -thể lực, +vàng +exp +đồ theo Config.task" },
@@ -423,8 +439,8 @@ const READ_ONLY = [
   // Chỉ có 5 đối thủ bóng tối (800001..800005); id khác trả lỗi (không bịa dữ liệu) nên phải gọi bằng id thật.
   { cmd: "PlayerDarkArenaInfo", params: [800001] },
   "PlayerLuckyInfo", "PlayerSchoolInfo", "PlayerTowerInfo", "PlayerTreasure", "PlunderHistoryInfo",
-  "PlunderHistorys", "RaidInfo", "SearchGroup", "SearchTreasure", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
-  "SkillUpgradeInfo", "TaskInfo", "Time", "TreasureInfo",
+  "PlunderHistorys", "RaidInfo", "SearchGroup", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
+  "SkillUpgradeInfo", "TaskInfo", "Time",
 ];
 
 // ---------- (c) EXEMPT: one line each, printed in the summary ----------
@@ -432,6 +448,9 @@ const READ_ONLY = [
 // battle replay, it only signs a session for a fight, or the state it moves lives inside another
 // module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
+  // Chỉ trả cứ điểm CÓ THẬT (mỏ của mình hoặc mỏ địch vừa tìm); id lạ thì báo lỗi thay vì bịa một
+  // cứ điểm NPC mới (#57). Client chỉ gọi bằng id đã có trong danh sách (`MineralItemRender.js:391/411`).
+  TreasureInfo: "chỉ trả cứ điểm có thật trong danh sách; id lạ báo lỗi (không bịa mỏ)",
   // Trận đấu cần replay thật (TASKS_NEXT mục 1: không giả replay) — mọi lệnh này trả lỗi.
   AfterGroupFight: "thưởng đấu nhóm: cần replay trận thật",
   CsAfterGroupFight: "thưởng đấu nhóm liên server: cần replay trận thật",

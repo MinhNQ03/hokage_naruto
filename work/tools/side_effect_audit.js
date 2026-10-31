@@ -217,7 +217,10 @@ const CASES = {
     return run(c, "AfterNinjaFight", [bf.data.sign, 1], { kind: "ninja" });
   },
   AfterPlunderTreasure: async (c) => {
-    const bf = await c.ask("BeforePlunderTreasure", []);
+    // Chỉ cướp được cứ điểm vừa TÌM (SearchTreasure, phí 200 vàng) — #59/#60.
+    const found = await c.ask("SearchTreasure", []);
+    const t = (found.data || {}).treasure || {};
+    const bf = await c.ask("BeforePlunderTreasure", [t.player_id, t.id, [heroId0()].join(",")]);
     if (!bf.data || !bf.data.sign) return { broken: "BeforePlunderTreasure không trả sign" };
     return run(c, "AfterPlunderTreasure", [bf.data.sign, 1], { kind: "plunder" });
   },
@@ -233,7 +236,12 @@ const CASES = {
     return run(c, "AfterSchoolFight", [bf.data.sign, 1], { kind: "school" });
   },
   CompleteSchoolWithoutFight: async (c) => run(c, "CompleteSchoolWithoutFight", [1]),
-  SchoolSweep: async (c) => run(c, "SchoolSweep", [2]),
+  // "Tăng cấp ngay" chỉ có với khoá `quick_complete_stone` > 0 (#56): đi hết chuỗi khoá bằng lệnh thật
+  // (1101 → 12xx → 13xx → 14xx) rồi quét ô 4 (14xx, quick_complete_stone = 100).
+  SchoolSweep: async (c) => {
+    for (const i of [1, 2, 3]) await c.ask("CompleteSchoolWithoutFight", [i]);
+    return run(c, "SchoolSweep", [4]);
+  },
 
   // Ải thường (difficult 1): BeforeFight mở phiên, AfterFight tiêu phiên; độ khó đọc từ phiên như index.js.
   AfterFight: async (c) => {

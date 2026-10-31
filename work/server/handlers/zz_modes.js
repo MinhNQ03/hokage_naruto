@@ -11,8 +11,6 @@ const { E } = require("../errors");
 const LIVE = require("../live_state");
 // Luật Cứ Điểm (4 giờ khai thác, hạn mức mỏ/lượt, sản lượng theo loại) — một chỗ ở mineral_state.js.
 const MINERAL = require("../mineral_state");
-// Đổi state của NGƯỜI BỊ CƯỚP (mỏ của họ bị hạ xuống "đã bị cướp") — một chủ ghi state (T5b).
-const PERSIST = require("../db/persist");
 // Every Before*/After* fight pair shares one session table (server/fight_session.js), so an
 // After* can only settle the battle it was opened for, exactly once.
 const SESSION = require("../fight_session");
@@ -516,13 +514,7 @@ module.exports = {
     // của NGƯỜI KHÁC qua persist.editOther (một chủ ghi state, T5b). NPC thì theo config, không có
     // state để đổi.
     const foeId = Number(t.player_id);
-    if (foeId > 0 && foeId !== Number(S.currentPlayerId())) {
-      PERSIST.editOther(foeId, "AfterPlunderTreasure", params, (other) => {
-        const list = (other.misc && other.misc.treasures) || [];
-        const theirs = list.find((x) => Number(x.id) === Number(t.id));
-        if (theirs) { theirs.status = 2; theirs.plundered_at = NOW(); }
-      });
-    }
+    if (foeId > 0 && foeId !== Number(S.currentPlayerId())) MINERAL.markPlundered(foeId, t.id);
     const hist = MINERAL.history();
     hist.unshift({ is_win: 1, foe_icon: t.player_icon, foe_name: t.player_name, foe_lv: t.player_lv, type: Number(t.types) || 1, time_gap: 0 });
     mine.history = hist.slice(0, 20);
