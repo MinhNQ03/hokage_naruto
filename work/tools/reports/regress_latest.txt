@@ -1,0 +1,163 @@
+regress.sh — 2026-10-31 12:40:36
+================================================================
+== restart mock ==
+PASS   mock_up            8899 responding
+---- scan_commands ----
+commands: 253 sent: 238 listened: 239 -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scan_report.json
+PASS   scan_commands      commands: 253 sent: 238 listened: 239 -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scan_report.json
+---- scan_helpers ----
+listeners using helpers: 2
+?EmbattlePanel.js ['items', 'sign']
+BeforeSchoolFight ['items', 'sign']
+PASS   scan_helpers       listeners using helpers: 2
+---- scan_helpers2 ----
+commands whose data goes through helpers: 19
+PASS   scan_helpers2      commands whose data goes through helpers: 19
+---- scan_guards ----
+listeners with guarded fields: 33
+PASS   scan_guards        listeners with guarded fields: 33
+---- check_paths ----
+commands checked: 126 with problems: 77
+AfterPlunderTreasure [{"path":"items","issue":"empty"}]
+AfterTaskFight [{"path":"items","issue":"empty"}]
+AfterFight [{"path":"exp","issue":"missing"},{"path":"gold","issue":"missing"},{"path":"isFirst3Star","issue":"missing"},{"path":"items","issue":"missing"}]
+AfterGroupFight [{"path":"fightData","issue":"missing"},{"path":"useZip","issue":"missing"}]
+GetGroupHires [{"path":"hires","issue":"empty"}]
+SearchGroup [{"path":"groups","issue":"empty"},{"path":"logs","issue":"empty"}]
+ArenaFight [{"path":"arena_request_id","issue":"missing"},{"path":"fight_data","issue":"empty"},{"path":"reward","issue":"empty"}]
+ArenaFightHistory [{"path":"history","issue":"empty"}]
+DailyGet [{"path":"key","issue":"empty"}]
+GetSecrets [{"path":"secrets","issue":"empty"}]
+BagInfo [{"path":"ninja_tools","issue":"empty"}]
+ChapterInfo [{"path":"chapters.16","issue":"empty"},{"path":"chapters.2","issue":"empty"},{"path":"chapters.3","issue":"empty"},{"path":"chapters.4","issue":"empty"},{"path":"chapters.5","issue":"empty"},{"path":"chapters.8","issue":"empty"}]
+GroupFightHistorys [{"path":"history","issue":"empty"}]
+BlackList [{"path":"blacks","issue":"empty"}]
+ChatMessage [{"path":"chats","issue":"empty"}]
+UnlockBreast [{"path":"Beasts","issue":"missing"}]
+Hero [{"path":"hero","issue":"missing"},{"path":"hero.hero_id","issue":"missing"},{"path":"hero.status","issue":"missing"}]
+DugTreasure [{"path":"treasure","issue":"missing"}]
+PlayerTreasure [{"path":"treasures","issue":"empty"}]
+BestMatchGroups [{"path":"groups","issue":"empty"},{"path":"logs","issue":"empty"}]
+PlayerGroupInfo [{"path":"group","issue":"empty"},{"path":"playerGroup","issue":"empty"}]
+GetAllEventsProcess [{"path":"key","issue":"missing"},{"path":"value","issue":"missing"}]
+GetAllEvents [{"path":"key","issue":"missing"},{"path":"process_list","issue":"missing"},{"path":"value","issue":"missing"}]
+CsGroupFightHistorys [{"path":"history","issue":"empty"}]
+ServerInfo [{"path":"playerInfo","issue":"empty"}]
+BuyBox [{"path":"items","issue":"missing"}]
+CrossArenaInfo [{"path":"lastFightTime","issue":"missing"}]
+CrossArenaRank [{"path":"ranks","issue":"empty"}]
+ShopInfo [{"path":"playerShop.discount_info","issue":"empty"}]
+DarkArenaInfo [{"path":"lastFightTime","issue":"missing"}]
+DarkArenaRank [{"path":"ranks","issue":"empty"}]
+CrossDarkArenaInfo [{"path":"lastFightTime","issue":"missing"}]
+CrossDarkArenaRank [{"path":"ranks","issue":"empty"}]
+BuySoulShopItem [{"path":"extraItems","issue":"missing"}]
+CrossArenaFight [{"path":"fightData1","issue":"missing"},{"path":"useZip","issue":"missing"}]
+CrossArenaFightHistory [{"path":"history","issue":"empty"}]
+CrossArenaFightHistoryInfo [{"path":"history.fight_data","issue":"missing"}]
+CrossBossFight [{"path":"fightData","issue":"missing"},{"path":"useZip","issue":"missing"}]
+CrossBossRank [{"path":"ranks","issue":"empty"}]
+CrossDarkArenaFight [{"path":"useZip","issue":"missing"}]
+CrossDarkArenaFightHistory [{"path":"history","issue":"empty"}]
+CrossDarkArenaFightHistoryInfo [{"path":"history.fight_data","issue":"missing"}]
+CsGroupFightHistoryInfo [{"path":"history.fight_data","issue":"missing"}]
+CsAfterGroupFight [{"path":"fightDatas","issue":"missing"},{"path":"useZip","issue":"missing"}]
+CsGroupRank [{"path":"groups","issue":"empty"}]
+CsGroupSeasonRank [{"path":"groups","issue":"empty"}]
+GetGroupInfo [{"path":"group","issue":"empty"}]
+CsGetGroupLinuUp [{"path":"lineup","issue":"empty"}]
+CsGetHeroLineup [{"path":"lineup","issue":"empty"}]
+GetPlayerHireEx [{"path":"hires","issue":"empty"}]
+GroupMembers [{"path":"members","issue":"empty"}]
+GetGroupResource [{"path":"resource","issue":"empty"}]
+GroupEventLogs [{"path":"logs","issue":"empty"}]
+GetPlayerHires [{"path":"hires","issue":"empty"}]
+NinjaFightInfo [{"path":"ninjaFight.hero_info","issue":"empty"},{"path":"ninjaFight.hire_hero","issue":"empty"},{"path":"ninjaFight.hire_info","issue":"empty"},{"path":"ninjaFight.hire_key","issue":"empty"}]
+OpenNinjaFightBox [{"path":"items","issue":"missing"}]
+PlunderHistorys [{"path":"historys","issue":"empty"}]
+DarkArenaFight [{"path":"fightData1","issue":"missing"},{"path":"fightData2","issue":"missing"},{"path":"fightData3","issue":"missing"},{"path":"useZip","issue":"missing"}]
+DarkArenaFightHistory [{"path":"history","issue":"empty"}]
+DarkArenaFightHistoryInfo [{"path":"history.fight_data","issue":"missing"}]
+Secret [{"path":"secret","issue":"empty"}]
+DeleteSecret [{"path":"secret","issue":"empty"}]
+GroupApplyLogList [{"path":"logs","issue":"empty"}]
+MidnightGet [{"path":"key","issue":"empty"}]
+Get [{"path":"key","issue":"empty"}]
+ReceivedEventAward [{"path":"process_list","issue":"missing"}]
+GetChatFightData [{"path":"history","issue":"empty"},{"path":"history.fight_data","issue":"missing"}]
+GroupFightHistoryInfo [{"path":"history","issue":"empty"},{"path":"history.fight_data","issue":"missing"}]
+GroupRank [{"path":"groups","issue":"empty"}]
+UseItem [{"path":"items","issue":"missing"},{"path":"use_item_id","issue":"missing"}]
+LuckyLogs [{"path":"logs","issue":"empty"}]
+Lucky [{"path":"logs","issue":"missing"}]
+OpenTowerBox [{"path":"item","issue":"missing"},{"path":"layer","issue":"missing"}]
+UpgradeSkill [{"path":"leftCount","issue":"missing"},{"path":"skillLv","issue":"missing"}]
+UnWearNinjaTool [{"path":"ninja_tool","issue":"empty"}]
+UpgradeNinjaTool [{"path":"items","issue":"empty"}]
+UseGiftBagCode [{"path":"items","issue":"empty"}]
+FAIL   check_paths        problems: 77
+---- check_helpers ----
+Secret via updateTactics EMPTY list at secret
+DeleteSecret via updateTactics EMPTY list at secret
+NinjaTool via updateNinjaTool EMPTY list at ninja_tool
+Hero via update MISSING prefix hero
+Hero via initUpdate MISSING prefix hero
+GetGroupInfo via warResultContent EMPTY list at group
+GetGroupInfo via warResultContent EMPTY list at group
+GetGroupInfo via warResultContent EMPTY list at group
+GetGroupInfo via warResultContent EMPTY list at group
+UnWearNinjaTool via updateNinjaTool EMPTY list at ninja_tool
+UnWearNinjaTool via updateNinjaTool EMPTY list at ninja_tool
+FAIL   check_helpers      missing fields found
+---- check_guards ----
+DailyGet guard fields missing/falsy: key,value 
+Hero guard fields missing/falsy: hero (error: Ninja không tồn tại)
+CrossReceiceDarkArenaRecordPoint guard fields missing/falsy: point 
+CrossArenaInfo guard fields missing/falsy: fightCount 
+CsGroupFightStatus guard fields missing/falsy: status 
+GroupFightStatus guard fields missing/falsy: status 
+GetAllEvents guard fields missing/falsy: key 
+GetAllEventsProcess guard fields missing/falsy: key 
+Get guard fields missing/falsy: key,value 
+MidnightGet guard fields missing/falsy: key 
+BuyBox guard fields missing/falsy: items (error: Rương không tồn tại)
+DarkArenaInfo guard fields missing/falsy: fightCount,lastFightTime 
+ReceiceDarkArenaRecordPoint guard fields missing/falsy: point 
+?EmbattlePanel.js (dynamic cmd) guards: sign
+Login guard fields missing/falsy: roles 
+CrossDarkArenaInfo guard fields missing/falsy: fightCount,lastFightTime 
+commands with failing guards: 15
+FAIL   check_guards       failing guards: 15
+---- err_test ----
+error at top: {"code":1,"msg":"no uses left"} | data keys: 0
+PASS   err_test           handler error reaches pkg.error
+---- buybox_test ----
+{"func_name":"Item","data":{"item":{"item_id":30407,"amount":2}}}
+{"func_name":"BuyBox","data":{"items":[{"type":7,"item_id":30407,"amount":2}]}}
+{"func_name":"PlayerAttr","data":{"player_attr":{"team_name":"Nhẫn Giả 657","team_lv":1,"team_exp":6,"vip_lv":8,"vip_exp":0,"gold":1891500,"stone":18560,"sp":214,"arena_point":0,"group_point":0,"cs_group_point":0,"ninja_point":0,"dark_arena_point":0,"cs_dark_arena_point":0,"icon":10070,"had_recharge_gift":0,"card_time":0,"is_card_forever":0}}}
+PASS   buybox_test        BuyBox reply ok
+---- robustness ----
+handlers: 260 throws: 0
+PASS   robustness         0 handler throws
+---- assets ----
+asset files checked: 3101 encrypted: 0
+PASS   assets             0 encrypted files
+
+===== TÓM TẮT =====
+
+PASS   mock_up            8899 responding
+PASS   scan_commands      commands: 253 sent: 238 listened: 239 -> /home/minhnq03/Downloads/game ninja tự làm/work/tools/scan_report.json
+PASS   scan_helpers       listeners using helpers: 2
+PASS   scan_helpers2      commands whose data goes through helpers: 19
+PASS   scan_guards        listeners with guarded fields: 33
+FAIL   check_paths        problems: 77
+FAIL   check_helpers      missing fields found
+FAIL   check_guards       failing guards: 15
+PASS   err_test           handler error reaches pkg.error
+PASS   buybox_test        BuyBox reply ok
+PASS   robustness         0 handler throws
+PASS   assets             0 encrypted files
+-----
+PASS: 9   FAIL: 3
+Log lưu tại: /home/minhnq03/Downloads/game ninja tự làm/work/tools/reports/regress_latest.txt
+KẾT QUẢ: FAIL (3 bước lỗi)

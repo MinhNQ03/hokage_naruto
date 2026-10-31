@@ -14,7 +14,7 @@ const fs = require("fs");
 const port = Number(process.argv[2] || 9333);
 const url = process.argv[3] || "http://127.0.0.1:8080/index.html";
 
-const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--remote-debugging-pipe", "--window-size=1136,800", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-dev-shm-usage", "--disable-crash-reporter", "--user-data-dir=/tmp/player-chrome-" + port, "--remote-debugging-pipe", "--window-size=1136,800", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
 const inP = chrome.stdio[3], outP = chrome.stdio[4];
 let buf = Buffer.alloc(0), id = 1, sid;
 const pending = new Map();
@@ -34,6 +34,73 @@ outP.on("data", (c) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HOOK = `(function(){ if (window.__playerHooked) return; window.__playerHooked = true; window.__toasts = [];
   var t = setInterval(function(){ if (window.NumUnit && NumUnit.prompts && !NumUnit.__pw) { var o = NumUnit.prompts; NumUnit.prompts = function(m){ window.__toasts.push(String(m)); return o.apply(this, arguments); }; NumUnit.__pw = true; clearInterval(t); } }, 500); })()`;
+
+// /ui: read-only dump of the visible cocos UI. Traverses the running scene and returns the nodes
+// actually shown (visible through the whole parent chain, opacity > 0, center inside the screen):
+// type (label/button/image/editbox), text, node name, center in CSS px of the 1136x661 screenshot
+// (world -> screen via cc.view, same mapping as the click/type endpoints), size, enabled/touch.
+const UI_SCRIPT = (q) => `(function(){
+  try {
+    var scene = cc.director.getRunningScene();
+    if (!scene) return [];
+    var cv = document.getElementById('gameCanvas');
+    var r = cv ? cv.getBoundingClientRect() : {left:0, top:0, width:1, height:1};
+    var vp = cc.view.getViewPortRect();
+    var sx = cc.view.getScaleX(), sy = cc.view.getScaleY();
+    function toScreen(p){
+      var px = p.x * sx + vp.x, py = cv ? (cv.height - (p.y * sy + vp.y)) : 0;
+      return { x: r.left + (cv ? px * r.width / cv.width : px), y: r.top + (cv ? py * r.height / cv.height : py) };
+    }
+    function visibleChain(n){ for (var c = n; c; c = c.getParent()) if (c.isVisible && !c.isVisible()) return false; return true; }
+    var W = window.innerWidth, H = window.innerHeight;
+    var out = [];
+    function typeOf(n){
+      if (typeof n.getTitleString === 'function') return 'button';
+      if (typeof n.getPlaceHolder === 'function') return 'editbox';
+      if (cc.EditBox && n instanceof cc.EditBox) return 'editbox';
+      if (window.ccui && ccui.TextField && n instanceof ccui.TextField) return 'editbox';
+      if (window.ccui && ccui.Button && n instanceof ccui.Button) return 'button';
+      if (cc.Label && n instanceof cc.Label) return 'label';
+      if (cc.LabelTTF && n instanceof cc.LabelTTF) return 'label';
+      if (cc.Sprite && n instanceof cc.Sprite) return 'image';
+      if (window.ccui && ccui.ImageView && n instanceof ccui.ImageView) return 'image';
+      if (typeof n.getString === 'function') return 'label';
+      return '';
+    }
+    (function walk(n){
+      if (!n || typeof n.getChildren !== 'function') return;
+      var type = typeOf(n);
+      if (type) {
+        var name = (typeof n.getName === 'function' && n.getName()) || '';
+        var text = '';
+        try {
+          if (type === 'button' && typeof n.getTitleString === 'function') text = n.getTitleString();
+          else if (type === 'editbox') text = (typeof n.getString === 'function') ? (n.getString() || '') : '';
+          else if (type === 'label' && typeof n.getString === 'function') text = n.getString();
+        } catch (e) {}
+        text = String(text == null ? '' : text);
+        var s = (typeof n.getContentSize === 'function') ? n.getContentSize() : {width:0, height:0};
+        var c = toScreen(n.convertToWorldSpace(cc.p(s.width / 2, s.height / 2)));
+        var op = (typeof n.getOpacity === 'function') ? n.getOpacity() : 255;
+        var scaleW = cv ? (sx * r.width / cv.width) : sx;
+        var scaleH = cv ? (sy * r.height / cv.height) : sy;
+        var enabled = (typeof n.isEnabled === 'function') ? !!n.isEnabled() : true;
+        var touch = (typeof n.isTouchEnabled === 'function') ? !!n.isTouchEnabled() : false;
+        if (visibleChain(n) && op > 0 && c.x >= -10 && c.y >= -10 && c.x <= W + 10 && c.y <= H + 10) {
+          out.push({ type: type, text: text, name: name, x: Math.round(c.x), y: Math.round(c.y), w: Math.round(s.width * scaleW), h: Math.round(s.height * scaleH), enabled: enabled, touch: touch });
+        }
+      }
+      var kids = n.getChildren();
+      for (var i = 0; i < kids.length; i++) walk(kids[i]);
+    })(scene);
+    var q = ${JSON.stringify(q)};
+    if (q) {
+      var ql = q.toLowerCase();
+      out = out.filter(function(o){ return (o.text || '').toLowerCase().indexOf(ql) >= 0 || (o.name || '').toLowerCase().indexOf(ql) >= 0; });
+    }
+    return out;
+  } catch (e) { return [{ error: 'ui scan: ' + (e && e.message) }]; }
+})()`;
 
 async function click(x, y) {
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
@@ -74,6 +141,13 @@ async function click(x, y) {
       if (u.pathname === "/eval") {
         const r = await send("Runtime.evaluate", { expression: q("js"), returnByValue: true });
         return reply({ value: r.result && r.result.result ? r.result.result.value : null, error: r.result && r.result.exceptionDetails ? r.result.exceptionDetails.text : null });
+      }
+      if (u.pathname === "/ui") {
+        const qstr = q("q") || "";
+        const r = await send("Runtime.evaluate", { expression: UI_SCRIPT(qstr), returnByValue: true });
+        const value = (r.result && r.result.result) ? r.result.result.value : null;
+        const err = r.result && r.result.exceptionDetails ? ((r.result.exceptionDetails.exception || {}).description || r.result.exceptionDetails.text) : null;
+        return reply({ q: qstr, count: Array.isArray(value) ? value.length : 0, nodes: value || [], error: err });
       }
       if (u.pathname === "/log") {
         const r = await send("Runtime.evaluate", { expression: "(window.__toasts||[]).splice(0)", returnByValue: true });

@@ -18,6 +18,7 @@ makes sense, and write down anything wrong. Use real input only, never calling g
    - `/drag?x1=&y1=&x2=&y2=` for swipes/scrolling lists, `/type?text=` for inputs.
    - `/log` returns new JS exceptions, console errors, HTTP errors and in-game toasts since the last call. Call it after every action.
    - `/eval?js=` only for read-only checks (e.g. current scene); never to perform actions.
+   - `/ui?q=<chữ>` lists the visible UI nodes (label/button/image/editbox) with their text, node name, center `x,y` (same 1136x661 CSS px as `/click`) and size — use it to find a button's coordinates when you cannot read the screenshot, then `/click` that x,y.
 4. Wait for the game to load (about 60–90 s after start): take shots until the login screen is visible.
 
 ## Loop (repeat for every action)
