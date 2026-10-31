@@ -94,8 +94,15 @@ async function newPlayer(tag) {
   const af = await c.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
   const d2 = await dailyInfo(c);
   const plunderGet = Number(D(await c.ask("DailyGet", ["PLUNDER_COUNT"])).value);
-  check(Number(d2.PLUNDER_COUNT) === 1 && plunderGet === 1 && Number((await attr(c)).gold) > g0,
-    "cướp 1 lần: PLUNDER_COUNT = " + d2.PLUNDER_COUNT + " (DailyGet = " + plunderGet + "), vàng " + g0 + "→" + Number((await attr(c)).gold) +
+  // Mỏ đích có 3 loại (npcTreasure: types = 1 + seq % 3): 1 = Làng trả VÀNG, 2 = Cảng trả EXP đội,
+  // 3 = Rừng không có tài nguyên chính trong config (mineral_state.yieldOf/payPrimary). Phần #61 chỉ
+  // kiểm BỘ ĐẾM; công thức thưởng kiểm ở t11_plunder.js bằng mỏ loại 1 dựng sẵn.
+  const afData = D(af);
+  const ttypes = Number(target.types) || 1;
+  const currencyOk = (ttypes === 1 || Number(afData.gold) === 0) && (ttypes === 2 || Number(afData.exp) === 0);
+  check(Number(d2.PLUNDER_COUNT) === 1 && plunderGet === 1 && !errOf(af) && currencyOk,
+    "cướp 1 lần: PLUNDER_COUNT = " + d2.PLUNDER_COUNT + " (DailyGet = " + plunderGet + "), mỏ loại " + ttypes +
+    " thưởng " + JSON.stringify({ gold: afData.gold, exp: afData.exp, stone: afData.stone }) + " (vàng " + g0 + "→" + Number((await attr(c)).gold) + ")" +
     " " + JSON.stringify(errOf(af) || "ok"));
 
   // reset 05:00 ngày kế: bộ đếm về 0 (cùng mốc với lượt Đấu trường / goods2 — side_effects.resetDayCounters)
