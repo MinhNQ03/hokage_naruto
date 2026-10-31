@@ -189,14 +189,26 @@ const RULES = {
   ChapterCountInfo: (d) => (Number(d.todayCount) ? ["todayCount=" + d.todayCount] : []),
   PlayerTowerInfo: (d) => (Number((d.tower || {}).cur_layer) !== 1 ? ["tower.cur_layer=" + (d.tower || {}).cur_layer + " (kỳ vọng 1)"] : []),
   NoEndTowerInfo: (d) => (Number(d.layer) ? ["layer=" + d.layer + " (chưa leo tháp vô hạn)"] : []),
-  ArenaInfo: (d) => {
+  // `rank` là OBJECT PkVo của CHÍNH người chơi (PkView.js:68 `new PkVo(data.rank)`) — bug #46 sửa ở
+  // T11C; luật cũ đòi một con số nên báo FAIL sai. Nay kiểm: là PkVo của mình, hạng > 0 (bảng xếp hạng
+  // của mock có 5 NPC + người chơi), chưa đánh trận nào.
+  ArenaInfo: (d, ctx) => {
     const bad = [];
     if (Number(d.fightCount)) bad.push("fightCount=" + d.fightCount + " (chưa đánh trận nào)");
-    if (!(Number(d.rank) > 0)) bad.push("rank=" + d.rank + " (bảng xếp hạng của mock có 5 NPC + người chơi)");
+    const rank = d.rank;
+    if (!rank || typeof rank !== "object") bad.push("rank=" + JSON.stringify(rank) + " (client dựng new PkVo(data.rank) — phải là object)");
+    else {
+      if (!(Number(rank.rank) > 0)) bad.push("rank.rank=" + rank.rank + " (bảng xếp hạng của mock có 5 NPC + người chơi)");
+      if (Number(rank.fighter_id) !== Number(ctx.me)) bad.push("rank.fighter_id=" + rank.fighter_id + " (phải là chính mình: " + ctx.me + ")");
+    }
     return bad;
   },
+  // Đội hình thủ: id NPC (900001..) là dữ liệu ĐỐI THỦ (delta_audit gọi đúng id đó) — chỉ kiểm đội của
+  // CHÍNH mình mới phải là ninja sở hữu cấp 1 (T11C: đội mình trả def_heros = danh sách ninja của mình).
   PlayerArenaInfo: (d, ctx) => {
     const bad = [];
+    const asked = Number(((ctx && ctx.params) || [])[0]) || Number(ctx.me);
+    if (asked !== Number(ctx.me)) return bad;
     const ids = heroIdsIn(d.def_heros);
     for (const id of ids) {
       if (!ctx.heroes[id]) bad.push("đội hình thủ có ninja không sở hữu: " + id);
@@ -339,7 +351,9 @@ function defLineupBad(name, d) {
 function lineupArr(d) {
   const l = d.lineup;
   if (Array.isArray(l)) return l;
-  return l && (l.def_heros || l.heros);
+  // #87: đội hình thủ bang chiến đọc theo `lineup.def_heros1..5` (CrossMyItemRender.js:107-128); luật cũ
+  // chỉ biết `def_heros`/`heros` nên báo "thiếu danh sách" cho reply đúng.
+  return l && (l.def_heros || l.def_heros1 || l.heros);
 }
 function lineupBad(name, arr, ctx) {
   if (arr === undefined || arr === null) return ["thiếu danh sách"];
@@ -433,6 +447,7 @@ const UNMODELED = {
     // đang giả thành công bằng dữ liệu gì đó — kiểm tiếp như lệnh thường.
     if (UNMODELED[name]) { fail(`${name} — phải trả lỗi (${UNMODELED[name]}) nhưng lại thành công: ` + JSON.stringify(d).slice(0, 160)); continue; }
     if (!inRules) continue; // NOT_OWN: dữ liệu NPC/cấu hình, chỉ cần trả lời được
+    ctx.params = params;
     const bad = RULES[name](d, ctx);
     if (bad.length) fail(`${name} — ` + bad.join("; "));
   }

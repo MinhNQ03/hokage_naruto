@@ -438,11 +438,13 @@ const CASES = [
   },
 
   // --- #87: đội hình thủ bang chiến LƯU THẬT (trước đây báo "chưa hỗ trợ") ---
-  { cmd: "SetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020"], expect: { "_group_lineup": 1 },
+  // Ninja trong đội hình phải là ninja tài khoản SỞ HỮU (starter.json chỉ có Rock Lee 10070 — trước đây
+  // case ghi cứng 10020/10040 nên handler lọc hết ⇒ no-op, audit báo FAIL oan).
+  { cmd: "SetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: () => [String(Object.keys(S.heroes)[0])], expect: { "_group_lineup": 1 },
     note: "lưu đội hình bang chiến (PkTeamSet.js:454-465), đọc lại qua GetGroupLinuUp" },
-  { cmd: "SetGroupFightLineupEx", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020,10030"], expect: { "_group_lineup": 1 },
+  { cmd: "SetGroupFightLineupEx", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: () => [Object.keys(S.heroes).slice(0, 2).join(",")], expect: { "_group_lineup": 1 },
     note: "lưu đội hình thủ ngoài giờ bang chiến (Army.js:181-185)" },
-  { cmd: "CsSetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10040"], expect: { "_group_lineup": 1 },
+  { cmd: "CsSetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: () => [String(Object.keys(S.heroes)[0])], expect: { "_group_lineup": 1 },
     note: "bản liên server dùng chung một đội hình local" },
 
   // --- #31: quà nạp đầu / quà VIP trao đúng rương box_drop (numbering BOXDROPTYPE) ---
