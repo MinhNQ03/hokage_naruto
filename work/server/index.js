@@ -5,8 +5,16 @@ const http = require("http");
 const { WebSocketServer } = require("ws");
 
 const PORT = 8899;
-const USER_ID = 1;
 const SESSION = "local-session";
+// One stable numeric id per account name (FNV-1a): the client stores the saved battle lineup and the
+// tutorial step under "<id>common_army" / "game_guide_step_<id>", so a shared id made every new
+// account start with the previous account's lineup and guide step (#16). Same account -> same id.
+function accountId(name) {
+  const s = String(name || "guest");
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 100000 + ((h >>> 0) % 900000);
+}
 const NOW = () => Math.floor(Date.now() / 1000);
 
 const STATE = require("./state");
@@ -36,19 +44,23 @@ const httpServer = http.createServer((req, res) => {
       const api = u.searchParams.get("api");
       res.setHeader("Content-Type", "application/json");
       console.log("[HTTP] api=" + api);
+      let args = [];
+      try { args = JSON.parse(body || "[]"); } catch (e) { args = []; }
+      if (!Array.isArray(args)) args = [];
+      const accountName = String((args && args[0]) || "");
       switch (api) {
         case "signin":
         case "signup":
-          return res.end(JSON.stringify([USER_ID, SESSION]));
+          return res.end(JSON.stringify([accountId(accountName), SESSION]));
         case "check_guest_user":
-          return res.end(JSON.stringify(["admin", "admin", USER_ID, SESSION]));
+          return res.end(JSON.stringify(["admin", "admin", accountId("admin"), SESSION]));
         case "get_server_list":
           return res.end(JSON.stringify({ servers: [{ id: 1, host: "127.0.0.1", port: PORT, serverip: "127.0.0.1:" + PORT, name: "S1 Làng Lá", newer: 1, hot: 1, remark: "local", status: 1 }] }));
         case "get_notifications":
           return res.end(JSON.stringify([]));
         case "change_password":
         case "change_username":
-          return res.end(JSON.stringify([USER_ID, SESSION]));
+          return res.end(JSON.stringify([accountId(accountName), SESSION]));
         default:
           return res.end(JSON.stringify({ err_code: 1, err_msg: "unsupported api: " + api }));
       }
@@ -84,6 +96,9 @@ wss.on("connection", (ws) => {
   // with last_lv 0 and throws (Config.level[0].init_sp on a broken level). Nothing is pushed until
   // that reply: the client gets the current values from PlayerInfo itself.
   let ready = false;
+  // The player this socket logged in as (Login). Each command runs as that player, so per-player
+  // tables (guide step) never act on another socket's player.
+  let connPlayer = 0;
   ws.on("close", () => FIGHT_SESSION.clear());
   ws.on("message", (raw) => {
     let pkg;
@@ -92,6 +107,7 @@ wss.on("connection", (ws) => {
     console.log("[WS] <- " + name + " " + JSON.stringify(pkg.params));
     const fn = handlers[name];
     if (!fn) console.log("[WS] unhandled command: " + name);
+    if (connPlayer) STATE.setPlayerId(connPlayer);
     let result;
     try {
       result = fn ? fn(pkg.params) : {};
@@ -112,6 +128,7 @@ wss.on("connection", (ws) => {
     // reads Hero2Soul before showing its popup), PlayerAttr after it.
     for (const p of STATE.takePushes()) ws.send(JSON.stringify(p));
     ws.send(JSON.stringify(out));
+    if (name === "Login") connPlayer = STATE.currentPlayerId();
     if (name === "PlayerInfo") ready = true;
     const attrNow = JSON.stringify(playerAttr);
     if (attrNow !== lastAttr) {

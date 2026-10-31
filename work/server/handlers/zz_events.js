@@ -70,7 +70,7 @@ function parseItems(str) {
 }
 function processList() {
   return Object.keys(progress).map((id) => ({
-    event_id: Number(id), player_id: 1, process: progress[id], has_received: received[id] ? 1 : 0,
+    event_id: Number(id), player_id: S.currentPlayerId(), process: progress[id], has_received: received[id] ? 1 : 0,
   }));
 }
 

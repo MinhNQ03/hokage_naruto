@@ -24,7 +24,7 @@ function adminRow() {
   const p = global.__player || {};
   const lineup = JSON.stringify(ownIds().map((hero_id) => ({ hero_id })));
   return {
-    fighter_id: 1, player_id: 1, player_name: p.team_name || "Admin", player_lv: p.team_lv || 50,
+    fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: p.team_name || "Admin", player_lv: p.team_lv || 50,
     icon: p.icon || 10010, fight_value: 120000, rank: ADMIN_RANK, server_id: 1, win_count: 0,
     atk_heros: lineup, def_heros: lineup,
   };

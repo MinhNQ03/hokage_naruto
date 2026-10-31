@@ -52,6 +52,33 @@ function refreshStats(h) {
 const player = {
   id: 1, user_id: 1, user_name: "admin", platform: "local", create_time: NOW(), last_signin_time: NOW(), last_signin_ip: "127.0.0.1",
 };
+// The client keys the saved lineup (gameArmy.common_str, baseModel/Army.js:28-33) and the tutorial
+// flag (game_guide_step_<id>, GameGuide.js:345-390) by gamePlayer.id, i.e. by this id. A fixed id 1
+// for every account made a brand-new account inherit the previous account's LINEUP, so the ải 1
+// lineup was pre-filled while the guide asked the player to pick ninjas (#16). /auth now derives one
+// id per account name and Login stores it here.
+function currentPlayerId() {
+  return Number(player.id) || 0;
+}
+function setPlayerId(id) {
+  const n = Number(id);
+  if (Number.isFinite(n) && n > 0) {
+    player.id = n;
+    player.user_id = n;
+  }
+}
+// Tutorial step per player id: a new account starts at 0 (story intro + newbie battle) and the
+// account it replaces keeps its own step instead of leaking it (z_seed_rest GetLastGuide).
+const guides = {};
+function guideStep() {
+  if (ADMIN) return 12;
+  const k = currentPlayerId();
+  return guides[k] === undefined ? 0 : guides[k];
+}
+function setGuideStep(step) {
+  const n = Number(step);
+  if (Number.isFinite(n)) guides[currentPlayerId()] = n;
+}
 const attr = ADMIN ? {
   team_name: "Admin", team_lv: 50, team_exp: 0, vip_lv: 15, vip_exp: 0,
   gold: 999999999, stone: 999999999, sp: 999,
@@ -218,5 +245,5 @@ module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, player, attr, items, equips, tools, heroes, heroCfg, itemCfg,
   push, takePushes, pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge, currency,
   goods2Count, arena,
-  guide: { step: ADMIN ? 12 : 0 },
+  guides, currentPlayerId, setPlayerId, guideStep, setGuideStep,
 };

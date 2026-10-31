@@ -238,7 +238,7 @@ module.exports = {
     if (!ids.length) return { error: { code: 1, msg: "Chưa chọn ninja" } };
     const p = player();
     const t = {
-      id: 700000 + (++treasureSeq), player_id: 1, player_name: "Admin", player_lv: p.team_lv || 50, player_icon: p.icon || 10010,
+      id: 700000 + (++treasureSeq), player_id: S.currentPlayerId(), player_name: "Admin", player_lv: p.team_lv || 50, player_icon: p.icon || 10010,
       fight_value: 200000, types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS,
       hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv: 100, quality: 7, has_awake: 0 }))),
     };
