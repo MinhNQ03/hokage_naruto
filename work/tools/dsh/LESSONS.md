@@ -70,3 +70,4 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - T1c: phần làm được ĐÚNG và kỹ (đúng tầng, xử lý nhận xét giữa chừng tốt). CHƯA ĐẠT phạm vi: delta_audit là danh sách tự chọn → sót ~25 handler stub. → T1c-3.
 - T1c3: phủ 268 handler bằng audit tự liệt kê (tốt). Sót: nhóm EXEMPT "chưa model" có thể giả thành công; kết luận nhầm "trận treo" vì không xem ảnh.
 - T8a: ĐẠT — khảo sát mẫu mực (mỗi kết luận có lệnh + output). Lỗi: quên commit báo cáo.
+- T1c3: ĐẠT. Nhưng lặp lại lỗi vừa học: thấy bàn tay chỉ thẻ Rock Lee mà vẫn bấm nút bắt đầu 8 lần → luật: bài học vừa ghi phải áp dụng cho MỌI màn, không chỉ màn đã gặp.

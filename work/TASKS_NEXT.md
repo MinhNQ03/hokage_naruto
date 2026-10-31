@@ -118,6 +118,8 @@ Review T1c tìm thấy còn nhiều handler thay đổi state là stub (không t
 - Playtest bằng `/ui` 3 lệnh tiêu biểu khác nhau (vd nâng skill thiên phú, nâng Vĩ thú, nhận thưởng cấp) — bảng trước/sau/kỳ vọng.
 
 ### T2 — Kiểm lại 14 lỗi đã "fixed" bằng playtest thật
+Model: `deepseek-v4-flash-vision-exp` (đọc ảnh). Mỗi khi một nút "không ăn": MỞ ẢNH trước, tìm bàn tay/mũi tên/bubble hướng dẫn và bấm ĐÚNG vật được chỉ (lấy toạ độ từ `/ui`). Lớp hướng dẫn chặn mọi chỗ khác.
+- Lỗi #16 (từ T1c3): màn đội hình Ải 1 trên tài khoản mới, bàn tay chỉ thẻ Rock Lee ở hàng trên (`t1c3r_34_lineup3.png`, ≈ x 390, y 140) trong khi cả 3 ninja đã được chọn sẵn. Bấm đúng thẻ đó trước. Nếu bấm làm BỎ chọn/kẹt hướng dẫn → đó là lỗi thật: tìm nguyên nhân (đội hình lưu sẵn từ server? `GetLastGuide` bước sai? ninja khởi đầu khác game thật — xem mục so sánh dưới) và ghi rõ tầng.
 Tài khoản mới (restart mock, không `MOCK_ADMIN`). Theo đúng cột "Steps to reproduce" trong `playtest_log.md`, nhưng từ trạng thái người chơi mới: chơi intro + tutorial (guide 0→12) bằng click thật trước.
 - Với từng lỗi #1–#14: chụp ảnh, ghi `verified` / `still broken` / `cannot reach (lý do)` vào cột Status của bảng "Fix status". #2 đang là "fixed (verify)" — phải xác nhận lịch điểm danh hiện ra và nút X đóng được.
 - Lỗi #5/#6 kiểm số: ghi tiền trước/sau trên HUD và so với state server (`/eval` chỉ đọc, hoặc WS `PlayerAttr`).
