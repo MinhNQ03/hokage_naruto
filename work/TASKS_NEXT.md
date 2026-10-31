@@ -280,8 +280,8 @@ Cấu hình chốt (người dùng: 1–2 server × 25–50 người): 1–2 vCP
   `install.sh` tạo user `ninja` (nologin) rồi tắt đăng nhập root bằng mật khẩu nhưng giữ khoá.
 - **Trạng thái 2026-10-31 (nhánh `task/T9-deploy`)**: bộ triển khai đã viết sẵn trong `work/deploy/`
   (install/activate/update/backup/restore/tls + unit systemd + README), kiểm không cần VPS bằng
-  `bash work/tools/tests/t9_deploy.sh` (167 PASS) và `work/tools/tests/t9_sigterm.js` (SIGTERM chờ ghi
-  xong, trong regress). Game server nay bắt SIGTERM/SIGINT → `persist.flush()` rồi mới thoát và nghe
+  `bash work/tools/tests/t9_deploy.sh` (167 PASS); trong regress có `t9_sigterm.js` (SIGTERM chờ ghi xong)
+  và bước `deploy_audit` (bash -n mọi script + `update.sh --dry-run` < 50 MB). Game server nay bắt SIGTERM/SIGINT → `persist.flush()` rồi mới thoát và nghe
   `MOCK_HOST`. **Còn lại**: chưa chạy trên VPS thật (chưa có IP trong phiên) — khi có IP chạy
   `NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1`, rồi kiểm bằng journey/multi/load_test
   trỏ IP, đo ping và `sshd -T` xác nhận đã tắt đăng nhập bằng mật khẩu; các mục "Chưa làm" trong
