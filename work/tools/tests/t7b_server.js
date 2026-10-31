@@ -8,9 +8,10 @@
 // Cách chạy: PGDATABASE=ninja_test node work/tools/tests/t7b_server.js
 // Cô lập: schema riêng (mặc định j9b_srv), mock 8908, console 8898. Script tự DROP schema khi xong.
 const path = require("path");
+const PORTS = require(path.join(__dirname, "../ports"));
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_srv", mockPort: Number(process.env.T7B_MOCK_PORT) || 8908, adminPort: Number(process.env.T7B_ADMIN_PORT) || 8898 });
+const H = new Harness({ schema: PORTS.schema("srv", process.env.T7B_SCHEMA), mockPort: PORTS.mockPort(0, "T7B_MOCK_PORT"), adminPort: PORTS.adminPort(0, "T7B_ADMIN_PORT") });
 const pg = (text, params) => sql(text, params, H.schema);
 
 // Xin một phiên đăng nhập mới (không mở WS) để thử Login bị từ chối.

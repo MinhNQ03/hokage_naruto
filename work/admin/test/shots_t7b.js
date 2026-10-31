@@ -7,9 +7,11 @@ const path = require("path");
 const { spawn } = require("child_process");
 
 const OUT = path.join(__dirname, "../../tools/reports/T7b");
-const SHOT_PORT = Number(process.env.SHOT_PORT || 8895);
+// Cổng + schema suy ra từ MOCK_PORT của job (work/tools/ports.js) — không hard-code.
+const PORTS = require("../../tools/ports");
+const SHOT_PORT = Number(process.env.SHOT_PORT || PORTS.adminPort(7));
 // Schema riêng (mặc định j9b_shots) để ảnh chỉ có dữ liệu mẫu, không lẫn nhân vật test của job khác.
-const SHOT_SCHEMA = process.env.SHOT_SCHEMA || "j9b_shots";
+const SHOT_SCHEMA = PORTS.schema("t7b_shots", process.env.SHOT_SCHEMA);
 process.env.ADMIN_PORT = String(SHOT_PORT);
 process.env.PGDATABASE = process.env.PGDATABASE || "ninja_test";
 process.env.PGOPTIONS = process.env.PGOPTIONS || "-c search_path=" + SHOT_SCHEMA + ",public";

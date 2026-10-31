@@ -1,0 +1,79 @@
+# 5 tài khoản mới chạy SONG SONG trên ws://127.0.0.1:8908/rpc
+
+INFO [0] tài khoản: tj2_multi_1_137657, tj2_multi_2_137657, tj2_multi_3_137657, tj2_multi_4_137657, tj2_multi_5_137657
+INFO [P1] việc riêng: mua vàng 0 lần, đánh 0 ải
+INFO [P2] việc riêng: mua vàng 1 lần, đánh 1 ải
+INFO [P3] việc riêng: mua vàng 2 lần, đánh 2 ải
+INFO [P4] việc riêng: mua vàng 0 lần, đánh 3 ải
+INFO [P5] việc riêng: mua vàng 1 lần, đánh 0 ải (đứng yên)
+INFO [P5] người chơi đứng yên: chỉ đăng nhập, không làm gì (dùng để bắt rò state)
+PASS [P1] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P1] trạng thái khởi đầu khớp oracle
+PASS [P2] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P2] trạng thái khởi đầu khớp oracle
+PASS [P3] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P3] trạng thái khởi đầu khớp oracle
+PASS [P4] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P4] trạng thái khởi đầu khớp oracle
+PASS [P5] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P5] trạng thái khởi đầu khớp oracle
+PASS [P1] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 0 lần (+0), ải (+0)
+PASS [P1] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P1] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P1] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: không
+PASS [P2] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 1 lần (+10000), ải (+1500)
+PASS [P2] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P2] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P2] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: 50011
+PASS [P3] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 2 lần (+30000), ải (+3060)
+PASS [P3] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P3] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P3] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: 50011,50012
+PASS [P4] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 0 lần (+0), ải (+4680)
+PASS [P4] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P4] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P4] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: 50011,50012,50013
+PASS [P5] đứng yên: vàng/KC/túi y nguyên như lúc đăng nhập
+PASS [cách ly] người đứng yên không bị ai đổi state
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 0/1, ải 0/1, vàng 1000000/1011500
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 0/2, ải 0/2, vàng 1000000/1033060
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 0/0, ải 0/3, vàng 1000000/1004680
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 1/2, ải 1/2, vàng 1011500/1033060
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 1/0, ải 1/3, vàng 1011500/1004680
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 2/0, ải 2/3, vàng 1033060/1004680
+PASS [kết nối] cả N kết nối còn mở sau khi chạy song song
+FAIL [DB] mỗi tài khoản có đúng 1 nhân vật
+     kỳ vọng: 5
+     thực tế: 0
+     tài khoản: tj2_multi_1_137657,tj2_multi_2_137657,tj2_multi_3_137657,tj2_multi_4_137657,tj2_multi_5_137657
+
+# 35/36 PASS, 1 FAIL
+# FAIL:
+  - [DB] mỗi tài khoản có đúng 1 nhân vật: kỳ vọng 5 / thực tế 0

@@ -65,14 +65,14 @@ var CrossUnionWarView = BaseLayer.extend({
 
         var btn_test = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onTest, this);
         btn_test.setPosition(this._bg.x + this._bg.width/2 - 100, 500);
-        NumUnit.initLabelYellow(btn_test.width/2, btn_test.height/2, btn_test, 24, "切换状态");
+        NumUnit.initLabelYellow(btn_test.width/2, btn_test.height/2, btn_test, 24, "Đổi trạng thái");
         this._btn_test = btn_test;
         btn_test.setScale(0.7)
         btn_test.setVisible(false);
 
         var btn_test_season = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onTestSeason, this);
         btn_test_season.setPosition(this._bg.x + this._bg.width/2 - 100, 450);
-        NumUnit.initLabelYellow(btn_test_season.width/2, btn_test_season.height/2, btn_test_season, 24, "赛季");
+        NumUnit.initLabelYellow(btn_test_season.width/2, btn_test_season.height/2, btn_test_season, 24, "Mùa giải");
         this._btn_test_season = btn_test_season;
         btn_test_season.setScale(0.7)
         btn_test_season.setVisible(false);
@@ -766,13 +766,13 @@ var CrossUnionWarView = BaseLayer.extend({
         }
 
         this._btn_test.setVisible(false);
-        NumUnit.prompts("切户状态" + status);
+        NumUnit.prompts("Trạng thái chiến trường: " + status);
         Netty.shared().sendPackage("SetCsGroupFightStatus", [status]);
     },
 
     onTestSeason:function() {
         this._btn_test_season.setVisible(false);
-        NumUnit.prompts("赛季结束");
+        NumUnit.prompts("Mùa giải kết thúc");
         Netty.shared().sendPackage("GMSendCrossGroupFightSeasonRankAward", []);
     },
 

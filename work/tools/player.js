@@ -15,7 +15,9 @@ const fs = require("fs");
 const port = Number(process.argv[2] || 9333);
 const url = process.argv[3] || "http://127.0.0.1:8080/index.html";
 
-const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-dev-shm-usage", "--disable-crash-reporter", "--user-data-dir=/tmp/player-chrome-" + port, "--mute-audio", "--remote-debugging-pipe", "--window-size=1136,800", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+// Cờ Chrome thêm cho máy thiếu RAM (nhiều job chạy song song): PLAYER_CHROME_FLAGS="--js-flags=..."
+const extraFlags = String(process.env.PLAYER_CHROME_FLAGS || "").split(/\s+/).filter(Boolean);
+const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--disable-dev-shm-usage", "--disable-crash-reporter", "--user-data-dir=/tmp/player-chrome-" + port, "--mute-audio", "--remote-debugging-pipe", "--window-size=1136,800", ...extraFlags, "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
 const inP = chrome.stdio[3], outP = chrome.stdio[4];
 let buf = Buffer.alloc(0), id = 1, sid;
 const pending = new Map();

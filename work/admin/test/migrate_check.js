@@ -6,11 +6,13 @@ const fs = require("fs");
 const { execFileSync } = require("child_process");
 const { Client } = require(path.join(__dirname, "../../server/node_modules/pg"));
 const dbcfg = require(path.join(__dirname, "../../server/db/config"));
+// Schema suy ra từ MOCK_PORT của job (work/tools/ports.js): nhiều job chạy song song, không hard-code.
+const PORTS = require("../../tools/ports");
 
 const MIGRATE = path.join(__dirname, "../../server/db/migrate.js");
 const DIR = path.join(__dirname, "../../server/db/migrations");
-const A = "j7_migrate_fresh";   // schema sạch: chạy đủ 001..004
-const B = "j7_migrate_master";  // đã có 001+002 của master: chỉ còn 003/004
+const A = PORTS.schema("migrate_fresh");    // schema sạch: chạy đủ 001..
+const B = PORTS.schema("migrate_master");   // đã có 001+002 của master: chỉ còn 003/004
 
 let pass = 0;
 let fail = 0;

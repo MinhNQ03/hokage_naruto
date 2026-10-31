@@ -11,9 +11,10 @@
 // dùng) nên console dùng 8900, mock 8909.
 const fs = require("fs");
 const path = require("path");
+const PORTS = require(path.join(__dirname, "../ports"));
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops", mockPort: Number(process.env.T7B_MOCK_PORT) || 8909, adminPort: Number(process.env.T7B_ADMIN_PORT) || 8900 });
+const H = new Harness({ schema: PORTS.schema("ops", process.env.T7B_SCHEMA), mockPort: PORTS.mockPort(3, "T7B_MOCK_PORT"), adminPort: PORTS.adminPort(3, "T7B_ADMIN_PORT") });
 const pg = (text, params) => sql(text, params, H.schema);
 
 // Console đọc file lịch sự kiện của game (trang Chu kỳ) — test này không sửa nó, nhưng vẫn trỏ console
