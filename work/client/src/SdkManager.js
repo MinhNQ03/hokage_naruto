@@ -33,7 +33,7 @@ var SdkManager = cc.Class.extend({
             serverId: Cache.selectedServer.serverId.toString() || "1",
             serverName: Cache.selectedServer.serverName.toString() || "nil",
             roleID: gamePlayer.user_id.toString() || "nil",
-            roleName: gamePlayer.team_name.toString() || "无名忍队",
+            roleName: gamePlayer.team_name.toString() || "Đội vô danh",
             roleLevel: gamePlayer.team_lv.toString() || "9999",
             moneyNum: gamePlayer.stone.toString() || "0",
             roleCreateTime: gamePlayer.create_time.toString(),
@@ -116,7 +116,7 @@ var SdkManager = cc.Class.extend({
      * 登录失败
      */
     loginSdkFailure: function() {
-        NumUnit.prompts("登录失败。")
+        NumUnit.prompts("Đăng nhập thất bại.")
     },
 
     paySuccess: function() {

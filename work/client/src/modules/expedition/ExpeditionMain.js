@@ -738,7 +738,7 @@ var ExpeditionMainLayer = BaseLayer.extend({
         } else
         {
             var itemCfg = Config.item[ConfigGlobalVar.SWEEP_NINJA_COST_ITEM_ID]
-            var itemName = itemCfg.name || "道具"
+            var itemName = itemCfg.name || "Vật phẩm"
             var _this = this
             var msg = cc.formatStr(LANSTR.Ninja_Saodangquan_cost, ConfigGlobalVar.SWEEP_NINJA_COST_ITEM_NUM, itemName)
             NumUnit.confirm(msg, function() {
