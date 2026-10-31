@@ -342,3 +342,6 @@ tiết ngẫu nhiên (trước T4a, tài khoản mới có `last_seen_at` NULL).
 - **Ảnh trang Chu kỳ của lượt này**: model của lượt chạy không đọc được ảnh, nên chỉ kiểm bằng DOM (10 sự kiện,
   0 ô tràn thẻ, 54 kind/24 types trong ô chọn). Ảnh `15_chu-ky.png` + `so-sanh_*.png` đã dựng lại; Claude nên
   mở ảnh để soi bố cục thay cho bước đọc ảnh của model.
+
+## Review (Claude, 2026-10-31)
+ĐẠT. Kéo master mới; regress 47/47 (`work/tools/reports/T7b/regress_claude_review.log`), admin 160/160. Đã kiểm: thư/giftcode/thông báo/đóng-mở server đi qua đường ghi của game (một chủ ghi), events.json ghi tmp+rename + kiểm schema, game nạp lại không cần restart, merge master có đủ 2 cha.
