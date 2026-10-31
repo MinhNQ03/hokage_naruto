@@ -15,10 +15,12 @@ var tagMain = {
     ABOARD_LAYER: 20
 };
 
-// Huy hiệu khoá "LV<n>" của một toà nhà trong làng: đặt NGOÀI khung tên (bên trái khung) để tên
-// toà nhà dài (tiếng Việt) không bị huy hiệu đè lên (T3q9 #13/#20/#50).
+// Huy hiệu khoá "LV<n>" của một toà nhà trong làng: mép phải huy hiệu chạm mép trái khung tên, để tên
+// toà nhà dài (tiếng Việt) không bị huy hiệu đè lên mà huy hiệu vẫn dính với biển (T3q9 #13/#20/#50).
 function initNameLock(nameFloor, yy) {
-    return NumUnit.initImage(-nameFloor.width / 2 - 24, yy, resPlist.lock, nameFloor);
+    var lock = NumUnit.initImage(0, yy, resPlist.lock, nameFloor);
+    lock.x = -lock.width / 2;
+    return lock;
 }
 
 // Cấu hình cấp đội hiện tại. `gamePlayer.team_lv` có thể chưa có (gói PlayerAttr tới trước khi có

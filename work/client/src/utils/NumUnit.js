@@ -56,9 +56,6 @@ NumUnit.initLabel = function(xx, yy, parentContent, fontSize, str, fontColor, fo
             parentContent.addNode(label);
         else
             parentContent.addChild(label);
-
-        if (width === 0)
-            NumUnit.fitLabelToParent(label, parentContent);
     }
 
     return label;
