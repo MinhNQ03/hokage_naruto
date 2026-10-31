@@ -191,6 +191,43 @@ if (fs.existsSync(index)) {
   else ok("work/docs/game_spec/INDEX.md trỏ bugs.md (cột 'Mock' chỉ là ảnh chụp lúc viết đặc tả)");
 } else ok("không có INDEX đặc tả để kiểm (bỏ qua)");
 
+// ---- 6e. mỗi trích dẫn `file.js:dòng` trong cột bằng chứng phải trỏ tới file/dòng CÓ THẬT ----
+// (số dòng cũ đi theo thời gian khi handler đổi; bảng mà trích dẫn sai thì người sửa bug sau đọc sai chỗ)
+const srcIndex = {};
+for (const base of ["work/server", "work/client/src", "work/tools", "work/admin"]) {
+  const dir = path.join(ROOT, base);
+  if (!fs.existsSync(dir)) continue;
+  const walk = (d) => {
+    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, f.name);
+      if (f.isDirectory()) { if (f.name !== "node_modules") walk(p); }
+      else if (/\.(js|py|sql)$/.test(f.name)) srcIndex[f.name] = srcIndex[f.name] || p;
+    }
+  };
+  walk(dir);
+}
+const lineCache = {};
+const lineCount = (p) => {
+  if (lineCache[p] === undefined) lineCache[p] = read(p).split("\n").length;
+  return lineCache[p];
+};
+const badCite = [];
+let citeCount = 0;
+for (const r of rows) {
+  for (const m of r.evidence.match(/([A-Za-z0-9_][A-Za-z0-9_./\-]*\.(?:js|py|sql)):(\d+)(?:-(\d+))?/g) || []) {
+    const [, file, n1, n2] = /^([^:]+):(\d+)(?:-(\d+))?$/.exec(m) || [];
+    if (!file) continue;
+    citeCount++;
+    const p = srcIndex[file.split("/").pop()];
+    if (!p) { badCite.push("#" + r.id + " " + m + " (không có file)"); continue; }
+    const max = lineCount(p);
+    const end = n2 ? Number(n2) : Number(n1);
+    if (Number(n1) < 1 || end > max) badCite.push("#" + r.id + " " + m + " (file chỉ có " + max + " dòng)");
+  }
+}
+if (badCite.length) bad("trích dẫn file:dòng không hợp lệ: " + badCite.slice(0, 6).join(", "));
+else ok("mọi trích dẫn file:dòng trong cột bằng chứng đều hợp lệ (" + citeCount + " trích dẫn)");
+
 // ---- 7. file bằng chứng được trích phải tồn tại ----
 const missingFiles = [];
 for (const r of rows) {
