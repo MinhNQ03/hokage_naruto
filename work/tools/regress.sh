@@ -114,6 +114,17 @@ else
   mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
 fi
 
+# Data of one player must never show up for another player / another server (T5a review).
+log "---- isolation_audit ----"
+IA_OUT="$(node isolation_audit.js 2>&1)"; IA_RC=$?
+IA_OUT="$(echo "$IA_OUT" | grep -v '^\[')"
+log "$IA_OUT"
+if [ "$IA_RC" = "0" ]; then
+  mark PASS "isolation_audit" "$(echo "$IA_OUT" | grep -oE '[0-9]+ lệnh trên A, [0-9]+ probe' | head -1): B/S1, C/S2, D độc lập"
+else
+  mark FAIL "isolation_audit" "$(echo "$IA_OUT" | grep -c '^FAIL') rò rỉ giữa nhân vật/server — xem log"
+fi
+
 log "---- err_test ----"
 ET_OUT="$(node err_test.js 2>&1)"; log "$ET_OUT"
 if echo "$ET_OUT" | grep -q 'error at top: {'; then mark PASS "err_test" "handler error reaches pkg.error"; else mark FAIL "err_test" "error not lifted to pkg.error"; fi
