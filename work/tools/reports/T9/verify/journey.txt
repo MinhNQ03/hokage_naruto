@@ -1,4 +1,4 @@
-# Hành trình TJ — tài khoản tj2_jr_693919 @ ws://127.0.0.1:9070/rpc
+# Hành trình TJ — tài khoản tj2_jr_911472 @ ws://127.0.0.1:9070/rpc
 
 PASS [1] trạng thái tài khoản mới = oracle.newAccountState()
      nguồn: global_var INIT_*, level[1].init_sp (docs/game_spec/account.md)
@@ -17,7 +17,7 @@ PASS [2] rương Động Lực đầu tiên miễn phí (mở xong kim cương k
 PASS [2] sau 2 rương miễn phí có đủ ninja tutorial
      nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
 PASS [3] đổi tên đổi team_name trên gói nhân vật
-     trước: "" sau: "TJ_3919"
+     trước: "" sau: "TJ_1472"
 PASS [3] lần đặt tên đầu miễn phí (trừ đúng oracle.renameCost)
      nguồn: global_var.CHANGE_NAME_COST_STONE, CreateRoleView.js:78-84
 PASS [4] dùng 1 sách EXP: cấp/exp ninja theo oracle

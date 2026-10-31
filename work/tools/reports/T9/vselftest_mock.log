@@ -1,0 +1,166 @@
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+MOCK_RESET: đã xoá nhân vật/tài khoản trong ninja_test
+Mock backend on http://127.0.0.1:9091
+[HTTP] api=signup
+[HTTP] api=signup
+[HTTP] api=signup
+[HTTP] api=signup
+[HTTP] api=signup
+[WS] <- Login [2,"62972e5e42ea1ca8d09de19428667c2196409f00197aef6c",0]
+[WS] <- Login [4,"3ff24e8d7fc5289618583ecc76c7daafcf4f38e519b22f3b",0]
+[WS] <- Login [3,"e83b46fcb99e1d1b7bbb1047e02550063d876d31ba55e5b1",0]
+[WS] <- Login [1,"3a6f6fab87d4eff69357e0388982cb4a828065150dcd9eae",0]
+[WS] <- Login [5,"aac3a5a06ead4763b811b72b089dce4edb7a9b81772c8357",0]
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- BagInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- GetHeros []
+[WS] <- GetHeros []
+[WS] <- GetLastGuide []
+[WS] <- GetLastGuide []
+[WS] <- GetLastGuide []
+[WS] <- BuyBox [1,1]
+[WS] <- BuyBox [1,1]
+[WS] <- BuyBox [1,1]
+[WS] <- BuyBox [2,1]
+[WS] <- BuyBox [2,1]
+[WS] <- BuyBox [2,1]
+[WS] <- PlayerInfo []
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_2001"]
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_2001"]
+[WS] <- BagInfo []
+[WS] <- BuyGoods2 [2001]
+[WS] <- BuyGoods2 [2001]
+[WS] <- GetHeros []
+[WS] <- PlayerInfo []
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_2001"]
+[WS] <- GetLastGuide []
+[WS] <- BeforeFight [50011,1,""]
+[WS] <- BuyGoods2 [2001]
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- AfterFight ["chapter-1793460791930-1",1,3]
+[WS] <- BeforeFight [50011,1,""]
+[WS] <- BagInfo []
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- GetHeros []
+[WS] <- BagInfo []
+[WS] <- PlayerInfo []
+[WS] <- AfterFight ["chapter-1793460791933-2",1,3]
+[WS] <- GetLastGuide []
+[WS] <- GetHeros []
+[WS] <- BagInfo []
+[WS] <- PlayerInfo []
+[WS] <- BuyBox [1,1]
+[WS] <- GetLastGuide []
+[WS] <- GetHeros []
+[WS] <- PlayerInfo []
+[WS] <- BuyBox [2,1]
+[WS] <- GetLastGuide []
+[WS] <- BeforeFight [50012,1,""]
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- BeforeFight [50011,1,""]
+[WS] <- AfterFight ["chapter-1793460791941-3",1,3]
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- AfterFight ["chapter-1793460791942-4",1,3]
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- PlayerInfo []
+[WS] <- GetHeros []
+[WS] <- BeforeFight [50012,1,""]
+[WS] <- GetLastGuide []
+[WS] <- PlayerInfo []
+[WS] <- AfterFight ["chapter-1793460791946-5",1,3]
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- BeforeFight [50013,1,""]
+[WS] <- PlayerInfo []
+[WS] <- AfterFight ["chapter-1793460791948-6",1,3]
+[WS] <- PlayerInfo []
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- GetLastGuide []
+[HTTP] api=signup
+[WS] <- Login [6,"b3997db83b98d0524a2c733e3e65b99dc7405b07d1768ba4",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[WS] <- BuyBox [2,1]
+[HTTP] api=signup
+[WS] <- Login [7,"50d347b72a5e44f646df013f8a3aeb559bf22c474fdcdea8",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[WS] <- BuyBox [1,1]
+[WS] <- MatchFighters []
+[WS] <- ArenaFight [900002]
+[WS] <- BeforeFight [50022,1,"10020"]
+[HTTP] api=signup
+[WS] <- Login [8,"30b225d57239f4f590c29560e81bee71667ce80370b9ef4a",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[WS] <- AfterFight ["chapter-1793460799732-7",1,3]
+[WS] <- BeforeFight [50013,1,"10020"]
+[WS] <- BuyGoods2 [2001]
+[WS] <- BuyBox [1,1]
+[WS] <- AfterFight ["chapter-1793460800392-8",1,3]
+[WS] <- LsvChatSend ["ải này khó quá"]
+[WS] <- BeforeFight [50022,1,"10020"]
+[HTTP] api=signup
+[WS] <- Login [9,"6b4f6e343f9593b98fe2b5a91fc61a7797ad04ea21caad03",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[WS] <- AfterFight ["chapter-1793460802254-9",1,3]
+[WS] <- BeforeFight [50014,1,"10020"]
+[WS] <- AfterFight ["chapter-1793460802672-10",1,3]
+[HTTP] api=signup
+[WS] <- Login [10,"064e27d4e2f50e122ef887c0f4d7990b9fe53e2b61f3e342",2]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[HTTP] api=signup
+[WS] <- Login [11,"5a955392d053702d4b1e8bc33706f434e55dcd71d75eefbd",2]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[HTTP] api=signup
+[WS] <- Login [12,"9b843987338a522cf25b439a7c29843de504b0c1a86204c5",2]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[HTTP] api=signup
+[WS] <- Login [13,"15b68d2b30f195eaea72eb5d0f319adc6ff2779f203562d1",2]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- ArenaInfo []
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] server 1 -> maintenance, đẩy thông báo cho 0 socket
+[admin-notify] server 1 -> closed, đẩy thông báo cho 0 socket
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)

@@ -1,4 +1,4 @@
-[update.sh] ref: HEAD → 8344af55 docs(T9): "Sửa theo review" điểm 2 + README theo VPS Onidel Singapore
+[update.sh] ref: HEAD → aabd10f8 test(T9): bằng chứng sau lần chạy cuối của review điểm 2 (158 PASS)
 [update.sh] 108 file, tổng 8786838 byte (~8.4 MB), trần 50 MB
 
 == Danh sách file sẽ đẩy lên /opt/ninja (giải nén đè, KHÔNG gồm node_modules) ==

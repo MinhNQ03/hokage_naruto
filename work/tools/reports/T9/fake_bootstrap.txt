@@ -1,4 +1,4 @@
-[update.sh] ref: HEAD → 8344af55 docs(T9): "Sửa theo review" điểm 2 + README theo VPS Onidel Singapore
+[update.sh] ref: HEAD → aabd10f8 test(T9): bằng chứng sau lần chạy cuối của review điểm 2 (158 PASS)
 [update.sh] 108 file, tổng 8786838 byte (~8.4 MB), trần 50 MB
 [update.sh] không ghi user@ → dùng root@127.0.0.1
 [update.sh] SSH tới root@127.0.0.1 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…

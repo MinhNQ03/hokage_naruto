@@ -1,0 +1,370 @@
+{
+ "tag": "verify",
+ "run_id": "mvwkc7tr",
+ "started_at": "2026-10-31T15:35:42.495Z",
+ "config": {
+  "port": 9070,
+  "bots": 3,
+  "servers": 1,
+  "durationMs": 5000,
+  "rampMs": 20000,
+  "killPct": 0,
+  "restart": false,
+  "verify": true,
+  "enforce": true,
+  "tag": "verify",
+  "outDir": "/home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/verify/load",
+  "maxP95": 1,
+  "maxQueueP95": 300,
+  "maxPg": 25,
+  "maxRssGrowthPct": 60,
+  "maxAbnormal": 0
+ },
+ "bots": 3,
+ "connected": 3,
+ "commands": 15,
+ "overall": {
+  "p50": 0.7,
+  "p95": 1.3,
+  "p99": 1.3,
+  "n": 15
+ },
+ "per_command": [
+  {
+   "cmd": "PlayerInfo",
+   "n": 3,
+   "p50": 0.7,
+   "p95": 1.3,
+   "p99": 1.3,
+   "max": 1.3
+  },
+  {
+   "cmd": "BagInfo",
+   "n": 3,
+   "p50": 0.5,
+   "p95": 0.8,
+   "p99": 0.8,
+   "max": 0.8
+  },
+  {
+   "cmd": "ArenaInfo",
+   "n": 3,
+   "p50": 0.3,
+   "p95": 0.3,
+   "p99": 0.3,
+   "max": 0.3
+  },
+  {
+   "cmd": "BeforeFight",
+   "n": 3,
+   "p50": 0.8,
+   "p95": 1,
+   "p99": 1,
+   "max": 1
+  },
+  {
+   "cmd": "AfterFight",
+   "n": 3,
+   "p50": 1,
+   "p95": 1,
+   "p99": 1,
+   "max": 1
+  }
+ ],
+ "errors": {
+  "abnormal": 0,
+  "legit": 0,
+  "timeouts": 0,
+  "changed_on_error": [],
+  "abnormal_detail": [],
+  "legit_detail": []
+ },
+ "postgres": {
+  "connections_stat_activity": {
+   "min": 44,
+   "p50": 44,
+   "p95": 44,
+   "max": 44,
+   "last": 44,
+   "first": 44
+  },
+  "pool_of_mock": {
+   "min": 3,
+   "p50": 3,
+   "p95": 3,
+   "max": 3,
+   "last": 3,
+   "first": 3
+  },
+  "max_pool": 20,
+  "pool_last": {
+   "total": 3,
+   "idle": 2,
+   "waiting": 0
+  }
+ },
+ "process": {
+  "rss_mb": {
+   "min": 213.5,
+   "p50": 213.5,
+   "p95": 213.5,
+   "max": 213.5,
+   "last": 213.5,
+   "first": 213.5
+  },
+  "heap_used_mb": {
+   "min": 23.3,
+   "p50": 23.3,
+   "p95": 23.3,
+   "max": 23.3,
+   "last": 23.3,
+   "first": 23.3
+  }
+ },
+ "persist": {
+  "queued": {
+   "min": 0,
+   "p50": 0,
+   "p95": 0,
+   "max": 0,
+   "last": 0,
+   "first": 0
+  },
+  "wait_p95_ms": {
+   "min": 34.192,
+   "p50": 34.192,
+   "p95": 34.192,
+   "max": 34.192,
+   "last": 34.192,
+   "first": 34.192
+  },
+  "pool_p95_ms": {
+   "min": 18.643,
+   "p50": 18.643,
+   "p95": 18.643,
+   "max": 18.643,
+   "last": 18.643,
+   "first": 18.643
+  },
+  "tx_p95_ms": {
+   "min": 19.485,
+   "p50": 19.485,
+   "p95": 19.485,
+   "max": 19.485,
+   "last": 19.485,
+   "first": 19.485
+  },
+  "server": {
+   "enqueued": 125,
+   "written": 125,
+   "failed": 0,
+   "queued": 0,
+   "max_queued": 18,
+   "tracked": 3,
+   "wait_ms": {
+    "n": 125,
+    "p50": 0.083,
+    "p95": 34.192,
+    "max": 46.804
+   },
+   "pool_ms": {
+    "n": 125,
+    "p50": 0.028,
+    "p95": 18.643,
+    "max": 34.04
+   },
+   "tx_ms": {
+    "n": 125,
+    "p50": 7.32,
+    "p95": 19.485,
+    "max": 23.241
+   }
+  }
+ },
+ "server_commands": [
+  {
+   "cmd": "PlayerInfo",
+   "n": 104,
+   "err": 0,
+   "capture_p50": 0.058,
+   "capture_p95": 0.101,
+   "handler_p50": 0.015,
+   "handler_p95": 0.031
+  },
+  {
+   "cmd": "BagInfo",
+   "n": 43,
+   "err": 0,
+   "capture_p50": 0.051,
+   "capture_p95": 0.087,
+   "handler_p50": 0.016,
+   "handler_p95": 0.041
+  },
+  {
+   "cmd": "BeforeFight",
+   "n": 26,
+   "err": 0,
+   "capture_p50": 0.062,
+   "capture_p95": 0.114,
+   "handler_p50": 0.035,
+   "handler_p95": 0.17
+  },
+  {
+   "cmd": "AfterFight",
+   "n": 26,
+   "err": 0,
+   "capture_p50": 0.066,
+   "capture_p95": 0.089,
+   "handler_p50": 0.058,
+   "handler_p95": 0.218
+  },
+  {
+   "cmd": "ArenaInfo",
+   "n": 23,
+   "err": 0,
+   "capture_p50": 0.046,
+   "capture_p95": 0.092,
+   "handler_p50": 0.007,
+   "handler_p95": 0.017
+  },
+  {
+   "cmd": "GetHeros",
+   "n": 22,
+   "err": 0,
+   "capture_p50": 0.052,
+   "capture_p95": 0.1,
+   "handler_p50": 0.004,
+   "handler_p95": 0.013
+  },
+  {
+   "cmd": "BuyBox",
+   "n": 21,
+   "err": 0,
+   "capture_p50": 0.059,
+   "capture_p95": 0.119,
+   "handler_p50": 0.044,
+   "handler_p95": 0.156
+  },
+  {
+   "cmd": "GetLastGuide",
+   "n": 19,
+   "err": 0,
+   "capture_p50": 0.053,
+   "capture_p95": 0.359,
+   "handler_p50": 0.006,
+   "handler_p95": 0.054
+  },
+  {
+   "cmd": "DailyGet",
+   "n": 7,
+   "err": 0,
+   "capture_p50": 0.06,
+   "capture_p95": 0.079,
+   "handler_p50": 0.061,
+   "handler_p95": 0.198
+  },
+  {
+   "cmd": "BuyGoods2",
+   "n": 7,
+   "err": 0,
+   "capture_p50": 0.053,
+   "capture_p95": 0.091,
+   "handler_p50": 0.024,
+   "handler_p95": 0.13
+  },
+  {
+   "cmd": "UseItem",
+   "n": 4,
+   "err": 0,
+   "capture_p50": 0.074,
+   "capture_p95": 0.126,
+   "handler_p50": 0.044,
+   "handler_p95": 0.311
+  },
+  {
+   "cmd": "ChapterInfo",
+   "n": 2,
+   "err": 0,
+   "capture_p50": 0.067,
+   "capture_p95": 0.088,
+   "handler_p50": 0.043,
+   "handler_p95": 0.378
+  },
+  {
+   "cmd": "MatchFighters",
+   "n": 2,
+   "err": 0,
+   "capture_p50": 0.059,
+   "capture_p95": 0.069,
+   "handler_p50": 0.109,
+   "handler_p95": 0.141
+  },
+  {
+   "cmd": "ArenaFight",
+   "n": 2,
+   "err": 0,
+   "capture_p50": 0.058,
+   "capture_p95": 0.078,
+   "handler_p50": 0.018,
+   "handler_p95": 0.083
+  },
+  {
+   "cmd": "CreateRole",
+   "n": 1,
+   "err": 0,
+   "capture_p50": 0.076,
+   "capture_p95": 0.076,
+   "handler_p50": 0.45,
+   "handler_p95": 0.45
+  },
+  {
+   "cmd": "SignInInfo",
+   "n": 1,
+   "err": 0,
+   "capture_p50": 0.07,
+   "capture_p95": 0.07,
+   "handler_p50": 0.157,
+   "handler_p95": 0.157
+  },
+  {
+   "cmd": "SignIn",
+   "n": 1,
+   "err": 0,
+   "capture_p50": 0.082,
+   "capture_p95": 0.082,
+   "handler_p50": 0.345,
+   "handler_p95": 0.345
+  },
+  {
+   "cmd": "Chat",
+   "n": 1,
+   "err": 0,
+   "capture_p50": 0.075,
+   "capture_p95": 0.075,
+   "handler_p50": 0.18,
+   "handler_p95": 0.18
+  }
+ ],
+ "stall": null,
+ "integrity": {
+  "characters": 3,
+  "sumChecked": 82,
+  "sumMismatch": [],
+  "chainRows": 9,
+  "chainBroken": [],
+  "firstBeforeBad": [],
+  "errors": []
+ },
+ "kill_10pct": null,
+ "restart_midway": null,
+ "verdict": {
+  "ok": false,
+  "failures": [
+   "p95 tổng 1.3 ms ≥ 1 ms",
+   "PlayerInfo p95 1.3 ms ≥ 1",
+   "BeforeFight p95 1 ms ≥ 1",
+   "AfterFight p95 1 ms ≥ 1"
+  ],
+  "enforced": true
+ }
+}

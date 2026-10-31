@@ -1,0 +1,82 @@
+
+== 1/12 Kiểm tra máy đích ==
+[install.sh] hệ điều hành: Ubuntu 26.04 LTS (ID=ubuntu, VERSION_ID=26.04)
+[install.sh]   phiên bản được hỗ trợ: 26.04 (24.04 và 26.04 đều chạy được)
+[install.sh] RAM 15589 MB, trống ổ đĩa 135080 MB, 8 vCPU (gói thuê: 1 vCPU / 2 GB / 20 GB)
+[install.sh] cổng game 8899/tcp (auth HTTP + WebSocket), cổng admin 8890 (chỉ 127.0.0.1)
+
+== 2/12 Gói hệ thống cơ bản ==
+[install.sh]   (dry-run) apt-get update -qq
+[install.sh]   (dry-run) apt-get install -y -qq ca-certificates curl gnupg jq rsync ufw logrotate
+
+== 3/12 Node LTS (22.x) ==
+[install.sh] node hiện có: v22.22.2 tại /home/minhnq03/.nvm/versions/node/v22.22.2/bin/node
+[install.sh]   giữ nguyên node v22.22.2
+
+== 4/12 PostgreSQL (ưu tiên 16) ==
+[install.sh]   đã có Postgres 16 (psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+[install.sh]   (dry-run) systemctl enable postgresql
+[install.sh]   (dry-run) systemctl start postgresql
+
+== 5/12 User hệ thống ninja + /opt/ninja ==
+[install.sh]   (dry-run) useradd --system --create-home --home-dir /opt/ninja --shell /usr/sbin/nologin --comment Shinobi Saga game server ninja
+[install.sh]   (dry-run) install -d -m 755 -o ninja -g ninja /opt/ninja
+[install.sh]   (dry-run) install -d -m 755 -o ninja -g ninja /opt/ninja/work
+[install.sh]   (dry-run) install -d -m 700 -o ninja -g ninja /opt/ninja/.config/ninja-game
+[install.sh]   (dry-run) install -d -m 755 -o root -g root /etc/ninja-game
+[install.sh]   (dry-run) install -d -m 700 -o root -g root /var/backups/ninja-game
+
+== 6/12 Database ninja + db.env (mật khẩu ngẫu nhiên, không in ra) ==
+[install.sh]   sinh mật khẩu mới (32 ký tự, chỉ ghi vào /opt/ninja/.config/ninja-game/db.env)
+[install.sh]   (dry-run) tạo role ninja, database ninja + ninja_test, extension citext, ghi /opt/ninja/.config/ninja-game/db.env
+
+== 7/12 Tham số Postgres cho 1 vCPU / 2 GB (Postgres 16) ==
+[install.sh]   (dry-run) install -d -m 755 -o root -g postgres /etc/postgresql/16/main/conf.d
+[install.sh]   (dry-run) ghi /etc/postgresql/16/main/conf.d/99-ninja-game.conf (mode 644, postgres:postgres, 1804 byte)
+[install.sh]   (dry-run) sẽ restart postgresql để áp tham số mới
+
+== 8/12 systemd: ninja-game (cổng 8899) + ninja-admin (127.0.0.1:8890) + hẹn giờ sao lưu ==
+[install.sh]   (dry-run) ghi /etc/ninja-game/deploy.env (mode 644, root:root, 266 byte)
+[install.sh]   (dry-run) install -m 644 -o root -g root /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy/systemd/ninja-game.service /etc/systemd/system/ninja-game.service
+[install.sh]   (dry-run) install -m 644 -o root -g root /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy/systemd/ninja-admin.service /etc/systemd/system/ninja-admin.service
+[install.sh]   (dry-run) install -m 644 -o root -g root /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy/systemd/ninja-backup.service /etc/systemd/system/ninja-backup.service
+[install.sh]   (dry-run) install -m 644 -o root -g root /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy/systemd/ninja-backup.timer /etc/systemd/system/ninja-backup.timer
+[install.sh]   (dry-run) systemctl daemon-reload
+[install.sh]   (dry-run) systemctl enable ninja-game.service ninja-admin.service ninja-backup.timer
+
+== 9/12 Swap (nếu chưa có) ==
+[install.sh]   đã có swap: /swap.img file   4G   4G   -1 
+
+== 10/12 ufw (chỉ SSH + cổng game) và đăng nhập SSH chỉ bằng khoá ==
+[install.sh]   cổng SSH phát hiện: 22
+[install.sh]   (dry-run) ufw --force default deny incoming
+[install.sh]   (dry-run) ufw --force default allow outgoing
+[install.sh]   (dry-run) ufw allow 22/tcp comment SSH (deploy/tunnel admin)
+[install.sh]   (dry-run) ufw allow 8899/tcp comment game: auth HTTP + WebSocket
+[install.sh]   (dry-run) ufw --force enable
+[install.sh]   admin 8890 KHÔNG mở trên ufw (chỉ loopback, đi qua ssh -L)
+[install.sh]   (dry-run) ghi /etc/ssh/sshd_config.d/99-ninja-keyonly.conf (mode 644, root:root, 308 byte)
+[install.sh]   (dry-run) sẽ bật cấu hình sshd chỉ-khoá rồi reload ssh
+
+== 11/12 Giới hạn nhật ký (ổ 20–40 GB) ==
+[install.sh]   (dry-run) install -d -m 755 /etc/systemd/journald.conf.d
+[install.sh]   (dry-run) ghi /etc/systemd/journald.conf.d/99-ninja.conf (mode 644, root:root, 157 byte)
+
+== 12/12 Code, migrate và khởi động dịch vụ ==
+[install.sh] CẢNH BÁO: chưa có code ở /opt/ninja/work/server — bỏ qua npm ci/migrate/khởi động (activate.sh sẽ làm khi update.sh đẩy code lên)
+[install.sh]   bước tiếp theo trên MÁY DEV: bash work/deploy/update.sh --host root@<IP-VPS> (tự đẩy code rồi cài nốt)
+
+== Kiểm chứng sau cài đặt ==
+[install.sh] (dry-run) bỏ qua kiểm chứng thật
+
+XONG (install.sh)
+  code        : /opt/ninja/work  (game: work/server, admin: work/admin)
+  db.env      : /opt/ninja/.config/ninja-game/db.env  (600, chủ ninja, mật khẩu KHÔNG in ra)
+  game        : cổng 8899 — ufw mở (auth HTTP + WebSocket)
+  admin       : 127.0.0.1:8890 — KHÔNG mở ra ngoài. Xem từ máy bạn:
+                ssh -L 8890:127.0.0.1:8890 root@<IP-VPS>   rồi mở http://127.0.0.1:8890
+  dịch vụ     : systemctl status ninja-game ninja-admin; journalctl -u ninja-game -f
+  sao lưu     : /var/backups/ninja-game hằng ngày 03:30 (giữ 14 bản) — systemctl list-timers ninja-backup.timer
+  cập nhật    : từ MÁY DEV: bash work/deploy/update.sh --host root@<IP-VPS>
+
+Nếu bước nào ở trên báo CẢNH BÁO: sửa rồi chạy lại chính lệnh này (chạy lại an toàn).

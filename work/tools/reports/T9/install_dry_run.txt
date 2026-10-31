@@ -2,7 +2,7 @@
 == 1/12 Kiểm tra máy đích ==
 [install.sh] hệ điều hành: Ubuntu 24.04.3 LTS (ID=ubuntu, VERSION_ID=24.04)
 [install.sh]   phiên bản được hỗ trợ: 24.04 (24.04 và 26.04 đều chạy được)
-[install.sh] RAM 15589 MB, trống ổ đĩa 135261 MB, 8 vCPU (gói thuê: 1 vCPU / 2 GB / 20 GB)
+[install.sh] RAM 15589 MB, trống ổ đĩa 135080 MB, 8 vCPU (gói thuê: 1 vCPU / 2 GB / 20 GB)
 [install.sh] cổng game 8899/tcp (auth HTTP + WebSocket), cổng admin 8890 (chỉ 127.0.0.1)
 
 == 2/12 Gói hệ thống cơ bản ==
@@ -13,7 +13,7 @@
 [install.sh] node hiện có: v22.22.2 tại /home/minhnq03/.nvm/versions/node/v22.22.2/bin/node
 [install.sh]   giữ nguyên node v22.22.2
 
-== 4/12 PostgreSQL 16 ==
+== 4/12 PostgreSQL (ưu tiên 16) ==
 [install.sh]   đã có Postgres 16 (psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
 [install.sh]   (dry-run) systemctl enable postgresql
 [install.sh]   (dry-run) systemctl start postgresql
@@ -30,7 +30,7 @@
 [install.sh]   sinh mật khẩu mới (32 ký tự, chỉ ghi vào /opt/ninja/.config/ninja-game/db.env)
 [install.sh]   (dry-run) tạo role ninja, database ninja + ninja_test, extension citext, ghi /opt/ninja/.config/ninja-game/db.env
 
-== 7/12 Tham số Postgres nhẹ cho 2 GB RAM ==
+== 7/12 Tham số Postgres cho 1 vCPU / 2 GB (Postgres 16) ==
 [install.sh]   (dry-run) install -d -m 755 -o root -g postgres /etc/postgresql/16/main/conf.d
 [install.sh]   (dry-run) ghi /etc/postgresql/16/main/conf.d/99-ninja-game.conf (mode 644, postgres:postgres, 1804 byte)
 [install.sh]   (dry-run) sẽ restart postgresql để áp tham số mới

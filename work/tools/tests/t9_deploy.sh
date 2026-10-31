@@ -452,6 +452,28 @@ grep -q '24.04|26.04' "$I" && ok "install.sh nhận cả Ubuntu 24.04 và 26.04 
 grep -q 'VERSION_ID' "$I" && ok "install.sh kiểm phiên bản qua /etc/os-release" || bad "install.sh không đọc /etc/os-release"
 grep -q 'NodeSource lỗi' "$I" && ok "install.sh có đường lùi khi kho NodeSource chưa hỗ trợ Ubuntu mới" \
   || bad "install.sh không có đường lùi cho Node"
+grep -q 'dùng bản Postgres mà Ubuntu' "$I" && ok "install.sh có đường lùi khi PGDG chưa có Postgres 16 cho bản Ubuntu mới" \
+  || bad "install.sh không có đường lùi cho Postgres"
+grep -q 'installed_pg_major' "$I" && ok "install.sh dùng đúng bản Postgres đang cài (không cứng 16)" \
+  || bad "install.sh cứng Postgres 16"
+
+# Chạy thử đường đi của Ubuntu 26.04 (không cần máy thật): OS_RELEASE_FILE giả + --dry-run.
+OSF="$OUT/os_release_2604"
+printf 'ID=ubuntu\nVERSION_ID="26.04"\nPRETTY_NAME="Ubuntu 26.04 LTS"\n' > "$OSF"
+if OS_RELEASE_FILE="$OSF" bash "$DEPLOY/install.sh" --dry-run > "$OUT/install_dry_run_2604.txt" 2>&1; then
+  ok "install.sh --dry-run chạy được với Ubuntu 26.04 (giả lập /etc/os-release)"
+else
+  bad "install.sh --dry-run lỗi với Ubuntu 26.04"; tail -3 "$OUT/install_dry_run_2604.txt"
+fi
+grep -q 'phiên bản được hỗ trợ: 26.04' "$OUT/install_dry_run_2604.txt" \
+  && ok "Ubuntu 26.04 được nhận là bản được hỗ trợ" || bad "Ubuntu 26.04 không được nhận"
+grep -q 'hỗ trợ: 26.04' "$OUT/install_dry_run_2604.txt" && grep -q 'VERSION_ID=26.04' "$OUT/install_dry_run_2604.txt" \
+  && ok "log ghi đúng VERSION_ID đọc từ /etc/os-release" || bad "log không ghi VERSION_ID"
+OSF22="$OUT/os_release_2204"
+printf 'ID=ubuntu\nVERSION_ID="22.04"\nPRETTY_NAME="Ubuntu 22.04 LTS"\n' > "$OSF22"
+OS_RELEASE_FILE="$OSF22" bash "$DEPLOY/install.sh" --dry-run > "$OUT/install_dry_run_2204.txt" 2>&1 || true
+grep -q '22.04: Postgres 16 phải lấy từ kho PGDG' "$OUT/install_dry_run_2204.txt" \
+  && ok "Ubuntu 22.04 được cảnh báo đúng (PGDG + NodeSource)" || bad "Ubuntu 22.04 không được xử lý riêng"
 grep -q "include_dir = 'conf.d'" "$I" && ok "install.sh gắn include_dir = 'conf.d'" || bad "thiếu include_dir conf.d"
 grep -q 'CREATE EXTENSION IF NOT EXISTS citext' "$I" && ok "install.sh bật extension citext" || bad "thiếu citext"
 grep -q 'db/migrate.js' "$DEPLOY/activate.sh" && ok "activate.sh chạy migrate" || bad "activate.sh không migrate"
@@ -471,6 +493,10 @@ grep -q 'mkswap' "$I" && grep -q '/etc/fstab' "$I" && ok "swap: tạo /swapfile 
 grep -q 'KEEP_BACKUPS=14' "$DEPLOY/common.sh" && ok "sao lưu: giữ 14 bản" || bad "số bản sao lưu không phải 14"
 grep -q 'pg_dump' "$DEPLOY/backup.sh" && grep -q 'pg_restore --list' "$DEPLOY/backup.sh" \
   && ok "backup.sh: pg_dump + kiểm đọc lại bằng pg_restore --list" || bad "backup.sh thiếu pg_dump/kiểm đọc lại"
+grep -q 'ổ đĩa chỉ còn' "$DEPLOY/backup.sh" && ok "backup.sh cảnh báo khi ổ 20 GB gần đầy (< 1 GB trống)" \
+  || bad "backup.sh không cảnh báo ổ đầy"
+grep -q 'vmstat 1 2' "$DEPLOY/verify.sh" && ok "verify.sh đo CPU% toàn máy của VPS (không chỉ RSS)" || bad "verify.sh không đo CPU"
+grep -q 'CPU toàn máy đỉnh' "$DEPLOY/verify.sh" && ok "verify.sh in CPU đỉnh trong bảng cuối" || bad "verify.sh không in CPU"
 grep -q 'reverse_proxy 127.0.0.1' "$DEPLOY/tls.sh" && ok "tls.sh: Caddy reverse proxy về loopback (https + wss)" || bad "tls.sh thiếu reverse proxy"
 grep -q 'ufw allow 443/tcp' "$DEPLOY/tls.sh" && ok "tls.sh: mở 443 (https/wss)" || bad "tls.sh không mở 443"
 
