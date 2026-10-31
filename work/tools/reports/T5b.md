@@ -176,3 +176,9 @@ cách đọc cả hai phía (`git show :2:` / `:3:`), giữ đủ:
   nhập lại (đúng như test làm).
 - `t5a`/`t5b` test dùng chung DB `ninja_test` và `MOCK_RESET=1` ở đầu regress: không chạy song song
   hai regress trên cùng DB.
+- **Sự cố khi tự kiểm (đã sửa, ghi để minh bạch)**: `stuck_audit.js` và `tests/t3q2_fight_session.js`
+  trước khi sửa trỏ cứng `ws://127.0.0.1:8899`, nên lần chạy regress đầu tiên trên cổng 8901 đã gửi
+  lệnh vào mock của người dùng ở 8899 (chỉ các lệnh `Before*Fight`/`After*Fight`/`PlayerInfo` qua WS,
+  KHÔNG restart, KHÔNG shutdown, không đụng cổng 8080). Đã sửa cả hai sang `MOCK_PORT` (`2e8619c`).
+- Chi phí: mỗi lệnh serialize state một lần để biết có đổi hay không (kể cả lệnh chỉ đọc) — chưa đo
+  p95/RAM, để T5c.
