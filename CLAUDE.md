@@ -12,6 +12,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 - Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/frameworks/`, `work/client/res*` (hàng GB).
 
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
+- **ĐỌC TRƯỚC: `work/tools/dsh/HANDOFF.md`** (bàn giao session: nhánh đang chạy, việc tiếp theo).
 - Đã xong: 239/239 lệnh client có handler; sweep main scene + popup 0 lỗi JS; luồng PvE, đấu trường, shop, túi, sự kiện chạy được. Lịch sử sửa: `work/QA_REPORT.md`.
 - Lỗi đang mở (từ playtest thật): `work/tools/playtest_log.md` — T2 đã kiểm lại toàn bộ (#1–#14 verified, trừ #9 cannot confirm; #15/#16 still broken) và thêm #17–#24 (bộ đếm lượt ải/điểm danh, tổng sao bản đồ, chữ tràn nhãn, ninja+vật phẩm khởi đầu thiếu so với game thật).
 - Bảo vệ loại lỗi "con số không đổi": `work/tools/delta_audit.js` (T1c-3) tự liệt kê **mọi** handler hiệu lực qua `work/server/rpc_handlers.js` và bắt mỗi handler đúng 1 nhóm (case delta / READ_ONLY tự kiểm / EXEMPT có lý do) — 268 handler: 95/136/37. Nhóm EXEMPT bị **gọi thật**: trả thành công mà không đổi gì chỉ được phép khi có lý do trong `NOOP_OK`, lý do "chưa model" bị chặn (phải là case errorOnly) → 31 lệnh chưa model nay trả lỗi tiếng Việt, chat/danh sách đen/đội hình lưu thật (`work/server/social_store.js`). Sửa server xong phải `bash work/tools/regress.sh` trước khi commit (báo cáo: `work/tools/reports/T1c3.md`).
