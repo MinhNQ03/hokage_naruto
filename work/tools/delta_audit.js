@@ -320,7 +320,7 @@ const CASES = [
     "ReceiveVipGiftBag", "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
     "NoEndSkipLayer", "ResetChapter", "DeleteSecret",
-    "Registration", "CsRegistration"].map((cmd) => (
+    "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
   )),
 ];
@@ -340,7 +340,7 @@ const READ_ONLY = [
   "DailyGet", "DailyInfo", "DarkArenaFightHistory", "DarkArenaFightHistoryInfo", "DarkArenaInfo",
   "DarkArenaRank", "Equip", "Get", "GetAllEvents", "GetAllEventsProcess", "GetAllHeroStatus",
   "GetChapterPerDayCountMulti", "GetChatFightData", "GetEventProcess", "GetFaceBookUrl",
-  "GetGroupFighter", "GetGroupHires", "GetGroupInfo", "GetGroupLinuUp", "GetGroupResource",
+  "GetGroupFighter", "GetGroupHires", "GetGroupLinuUp", "GetGroupResource",
   "GetHeroAwakeTasks", "GetHeroLineup", "GetHeros", "GetLastDialog", "GetLastGuide",
   "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires", "GetPlayerId",
   "GetPlayerInfo", "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",

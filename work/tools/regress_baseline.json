@@ -67,7 +67,7 @@
   "GetChatFightData:history.fight_data:missing",
   "GetChatFightData:history:empty",
   "GetGroupHires:hires:empty",
-  "GetGroupInfo:group:empty",
+  "GetGroupInfo:group:missing",
   "GetGroupResource:resource:empty",
   "GetPlayerHireEx:hires:empty",
   "GetPlayerHires:hires:empty",
@@ -92,8 +92,8 @@
   "OpenNinjaFightBox:items:missing",
   "OpenTowerBox:item:missing",
   "OpenTowerBox:layer:missing",
-  "PlayerGroupInfo:group:empty",
-  "PlayerGroupInfo:playerGroup:empty",
+  "PlayerGroupInfo:group:missing",
+  "PlayerGroupInfo:playerGroup:missing",
   "PlayerTreasure:treasures:empty",
   "PlunderHistorys:historys:empty",
   "ReceiceDarkArenaRecordPoint:point:missing",
@@ -116,7 +116,7 @@
  ],
  "check_helpers": [
   "DeleteSecret:secret:prefix_missing",
-  "GetGroupInfo:group:empty",
+  "GetGroupInfo:group:prefix_missing",
   "Hero:hero:prefix_missing",
   "NinjaTool:ninja_tool:empty",
   "Secret:secret:empty",
@@ -142,6 +142,7 @@
   "Hero:hero",
   "Login:roles",
   "MidnightGet:key",
+  "PlayerGroupInfo:playerGroup",
   "ReceiceDarkArenaRecordPoint:point"
  ]
 }
