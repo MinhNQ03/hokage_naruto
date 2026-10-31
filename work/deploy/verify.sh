@@ -22,6 +22,7 @@ REPO=$(cd "$HERE/../.." && pwd)
 
 HOST=${NINJA_VPS:-}
 IDENTITY=""
+SSH_BIN=${SSH_BIN:-ssh}
 PORT=22
 BOTS=100
 SERVERS=3
