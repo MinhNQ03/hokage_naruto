@@ -6,7 +6,7 @@ Commits: `ee5ebbf` đo đạc (/__metrics, độ trễ persist, PGAPPNAME, MOCK_
 trộn bộ đồ khởi đầu khi đăng nhập lại · `299de36` sửa treo khi đăng nhập đồng thời (cạn pool) ·
 `270de44` băm mật khẩu bất đồng bộ · `7885fd7` load_test + 3 công cụ đo + 2 test hồi quy ·
 `c14e67c` regress: auth_latency + load_smoke · `a6d94dc`, `5b7d4b2` báo cáo + ghi chú clone ·
-`<commit sửa theo review>` nạp nhân vật đã có — MỌI tập hợp lấy duy nhất từ DB + test
+`8e1066c` nạp nhân vật đã có — MỌI tập hợp lấy duy nhất từ DB + test
 `t5c_state_no_resurrect.js` (review điểm 1).
 
 ## Môi trường (riêng job này — không đụng 8899/8890/8080/8904, không đụng DB `ninja`)
