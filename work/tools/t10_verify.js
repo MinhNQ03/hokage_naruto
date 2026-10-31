@@ -8,6 +8,7 @@ const http = require("http");
 const fs = require("fs");
 const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
 const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
+const MINERAL = require(path.join(__dirname, "../server/mineral_state"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const ONLY = process.env.T10_ONLY ? String(process.env.T10_ONLY).split(",") : null;
 
@@ -336,25 +337,42 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       line(58, false, "thu hoạch mỏ trả 50.000 vàng + 2 món box 30011 cố định cho MỌI loại/cấp mỏ (zz_modes.js:287-289) :: ReviceTreasure ngay sau khi chiếm = " + errText(rc) + " (TREASURE_FULL_HORE=4h nên chưa thu hoạch được trong lượt test)");
     }
     if (run(59)) {
+      // Luật: mỗi lần tìm cứ điểm địch tốn FIND_GOLD = 200 vàng (PlunderVo.js:98) và trả một cứ điểm
+      // có thật, không phải cùng một NPC gán cứng.
+      const g0 = (await attr()).gold;
       const s1 = D(await S.ask("SearchTreasure", [])).treasure || {};
+      const g1 = (await attr()).gold;
       const s2 = D(await S.ask("SearchTreasure", [])).treasure || {};
-      wantBug(59, s1.player_id === s2.player_id && (await attr()).gold === gold0,
-        "Tìm cứ điểm không trừ vàng và luôn trả cùng NPC player_id=" + s1.player_id, "trừ FIND_GOLD, cứ điểm thật",
-        "SearchTreasure id " + s1.id + "/" + s2.id);
+      const g2 = (await attr()).gold;
+      wantBug(59, g0 - g1 !== 200 || g1 - g2 !== 200 || !s1.player_id || (s1.id === s2.id && s1.player_id === s2.player_id),
+        "tìm cứ điểm: vàng " + g0 + "→" + g1 + "→" + g2 + " (FIND_GOLD = 200), cứ điểm " + s1.id + "/" + s2.id + " player " + s1.player_id + "/" + s2.player_id,
+        "trừ 200 vàng mỗi lần tìm và trả cứ điểm thật", "types " + s1.types + "/" + s2.types);
     }
     if (run(60)) {
-      const gold1 = (await attr()).gold;
-      const bf = await S.ask("BeforePlunderTreasure", [1]);
+      // Luật: cướp được 1/2 tài nguyên đã khai thác của đích theo công thức client, LUÔN mất 1 lượt
+      // (thắng hay thua), tg_num = số Thẻ Càn Quét lấy được, mỏ của đích thành status 2.
+      const pg = (await attr()).gold;
+      const pl0 = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
+      const foe = D(await S.ask("SearchTreasure", [])).treasure || {};
+      const bf = await S.ask("BeforePlunderTreasure", [foe.player_id, foe.id, "10020"]);
       const af = await S.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
-      wantBug(60, Number(D(af).gold) === 20000 && Number(D(af).tg_num) === 0,
-        "cướp mỏ = 20.000 vàng + 1 món cố định, tg_num=0, không trừ lượt, không lấy gì của người bị cướp: " + JSON.stringify(D(af)).slice(0, 90),
-        "ăn % tài nguyên của đích, trừ lượt cướp", "gold " + gold1 + "→" + (await attr()).gold);
+      const pg1 = (await attr()).gold;
+      const pl1 = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
+      const secs = Number(foe.plunder_time) - Number(foe.create_time);
+      const want = MINERAL.yieldOf(foe.types, foe.player_lv, secs, true);
+      const goldOk = Number(foe.types) === 1 ? pg1 - pg === want.primary : true;
+      wantBug(60, Number(D(af).gold) === 20000 || !!(ERR(af)) || Number(D(af).tg_num) !== want.cards || pl1 !== pl0 + 1 || !goldOk,
+        "cướp mỏ " + foe.id + " (loại " + foe.types + " Lv" + foe.player_lv + "): vàng " + pg + "→" + pg1 + " (công thức " + want.primary + "), tg_num " + D(af).tg_num + "/" + want.cards + ", lượt " + pl0 + "→" + pl1,
+        "nhận 1/2 tài nguyên của đích, tg_num theo công thức, mất 1 lượt", errText(af));
     }
     if (run(61)) {
-      const dug = D(await S.ask("DailyGet", ["DUG_COUNT"])).value;
-      const pl = D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value;
-      wantBug(61, dug === 0 && pl === 0, "DailyGet DUG_COUNT=" + dug + " / PLUNDER_COUNT=" + pl + " (không có bộ đếm lượt chiếm/cướp theo ngày)",
-        "có bộ đếm + reset ngày", "");
+      // Luật: DailyInfo/DailyGet có DUG_COUNT (lượt chiếm đã dùng) và PLUNDER_COUNT (lượt cướp đã
+      // dùng), cả hai là bộ đếm thật (mỗi lệnh +1) và reset hằng ngày.
+      const dug = Number(D(await S.ask("DailyGet", ["DUG_COUNT"])).value) || 0;
+      const pl = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
+      wantBug(61, dug === 0 || pl === 0,
+        "DailyGet DUG_COUNT=" + dug + " / PLUNDER_COUNT=" + pl + " (phải > 0 sau khi đã chiếm mỏ và cướp mỏ ở trên)",
+        "bộ đếm lượt chiếm/cướp chạy thật", "dug=" + dug + " plunder=" + pl);
     }
   }
   if (run(64)) {

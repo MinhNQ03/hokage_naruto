@@ -87,5 +87,14 @@ const got = handlers.DailyGet(["DUG_COUNT"]).value;
 check(Number(got) === 1, "#61 DailyGet DUG_COUNT = " + got);
 check(Number(daily.PLUNDER_COUNT) === 0, "#61 DailyInfo.PLUNDER_COUNT có mặt (" + daily.PLUNDER_COUNT + ")");
 
+// ---- #61: bộ đếm reset khi sang ngày mới (một chỗ: side_effects.resetDayCounters) ----
+const SIDE = require(path.join(__dirname, "../../server/side_effects"));
+S.misc.minerals.dug = 5;
+S.misc.minerals.plunder = 3;
+const tomorrow = Math.floor(Date.now() / 1000) + 86400;
+SIDE.resetIfDue(S.getState(), tomorrow);
+check(Number(S.misc.minerals.dug) === 0 && Number(S.misc.minerals.plunder) === 0,
+  "#61 sang ngày mới: DUG_COUNT/PLUNDER_COUNT reset 0 (" + S.misc.minerals.dug + "/" + S.misc.minerals.plunder + ")");
+
 console.log(fails ? "T11a mineral: " + fails + " FAIL" : "T11a mineral: PASS (0 FAIL)");
 process.exit(fails ? 1 : 0);

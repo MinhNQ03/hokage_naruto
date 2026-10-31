@@ -43,4 +43,19 @@ function yieldOf(types, lv, seconds, half) {
   };
 }
 
-module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, NOW };
+// Trả tài nguyên CHÍNH của mỏ (cột thứ nhất client hiển thị): Làng = vàng, Cảng = EXP đội. Cả hai đi
+// qua state.giveRewards (grantActive/grantTask — T3q7) để có đúng push cho túi/HUD.
+// Rừng = "Xương Thú" (icon `item_6001`): id 6001 KHÔNG có trong bảng `item` lẫn `equip` của
+// ConfigData nên bản test không có chỗ cộng — ghi rõ ở báo cáo T11A, không bịa id mới.
+function payPrimary(types, amount) {
+  const n = Number(amount) || 0;
+  if (!n) return null;
+  if (Number(types) === 1) { S.grantActive([{ type: 3, item_id: 0, amount: n }]); return { type: 3, item_id: 0, amount: n }; }
+  if (Number(types) === 2) { S.grantTask([{ type: 3, item_id: 0, amount: n }]); return { type: 3, item_id: 0, amount: n }; }
+  return null;
+}
+
+// Lịch sử cướp (client đọc `historys[]` — PlunderHistorys, MineralView.js:587-606).
+const history = () => (bag().history = bag().history || []);
+
+module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, history, NOW };

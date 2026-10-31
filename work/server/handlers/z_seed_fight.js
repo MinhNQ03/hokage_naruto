@@ -113,7 +113,8 @@ function sweep(params = []) {
 }
 
 // Non-chapter PvE modes: the client only needs a valid sign to start; results stay as their
-// existing handlers define them (no chapter drops).
+// existing handlers define them (no chapter drops). BeforePlunderTreasure lives in zz_modes.js (it
+// needs the mine record of the target, kept by the Cứ Điểm model).
 const signOnly = (kind) => () => issue(kind, 0, 1, []);
 
 const baseChapters = require("./z_seed_chapters").ChapterInfo;
@@ -147,5 +148,4 @@ module.exports = {
   BeforeTowerFight: signOnly("tower"),
   BeforeNoEndTowerFight: signOnly("noend"),
   BeforeNinjaFight: signOnly("ninja"),
-  BeforePlunderTreasure: signOnly("plunder"),
 };

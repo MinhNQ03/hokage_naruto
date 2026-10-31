@@ -11,6 +11,8 @@ const { E } = require("../errors");
 const LIVE = require("../live_state");
 // Luật Cứ Điểm (4 giờ khai thác, hạn mức mỏ/lượt, sản lượng theo loại) — một chỗ ở mineral_state.js.
 const MINERAL = require("../mineral_state");
+// Đổi state của NGƯỜI BỊ CƯỚP (mỏ của họ bị hạ xuống "đã bị cướp") — một chủ ghi state (T5b).
+const PERSIST = require("../db/persist");
 // Every Before*/After* fight pair shares one session table (server/fight_session.js), so an
 // After* can only settle the battle it was opened for, exactly once.
 const SESSION = require("../fight_session");
@@ -195,14 +197,36 @@ let treasureSeq = 0;
 function treasureView(t) {
   return Object.assign({}, t, { can_pick: NOW() >= t.plunder_time && !t.has_pick ? 1 : 0 });
 }
+// Cứ điểm của NPC (server thật: người chơi khác đang offline). Ba loại Làng/Cảng/Rừng và cấp đội lấy
+// trong dải có thật (`team_lv` 1..100), ninja thủ lấy từ bảng hero — không bịa id ngoài config.
+// Mỏ NPC đã khai thác sẵn một phần thời gian để cướp được ngay (Luật 2 giờ bảo vệ chỉ là chữ trong
+// client: `TREASURE_PORTECT_HOUR` không được dùng ở đâu — kho_bau.md mục 3).
 function npcTreasure() {
-  const ids = heroIds.slice(5, 8);
+  const seq = 5 + (++treasureSeq);
+  const ids = [0, 1, 2].map((i) => heroIds[(seq * 3 + i) % heroIds.length]);
+  const types = 1 + (seq % 3);
+  const lv = 20 + (seq * 7) % 60;
+  const mined = 1800 + (seq * 300) % 7200;
   return {
-    id: 800000 + (++treasureSeq), player_id: 900101, player_name: "Ninja Làng Cát", player_lv: 48, player_icon: 10010,
-    fight_value: 120000, types: 1, status: 1, can_pick: 0, has_pick: 0, create_time: NOW() - 600, plunder_time: NOW() + 1800,
-    hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv: 45, quality: 5, has_awake: 0 }))),
+    id: 800000 + seq, player_id: 900000 + seq, player_name: "Ninja Làng " + ["Cát", "Sương", "Mây"][seq % 3],
+    player_lv: lv, player_icon: 10010, fight_value: 2000 + lv * 400, types, status: 1, can_pick: 0, has_pick: 0,
+    create_time: NOW() - mined, plunder_time: NOW() - mined + DIG_SECONDS,
+    hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv, quality: 3, has_awake: 0 }))),
   };
 }
+// Cứ điểm ĐỊCH mà nhân vật vừa tìm được (client giữ đúng một trang địch: MineralView.js:249-315).
+function searchTarget(seq) {
+  const pool = [];
+  for (const st of S.onlineStates()) {
+    if (!st || Number(st.player.id) === Number(S.currentPlayerId())) continue;
+    const list = (st.misc && st.misc.treasures) || [];
+    list.forEach((t) => { if (!t.has_pick) pool.push(Object.assign({}, t)); });
+  }
+  if (pool.length) return pool[seq % pool.length];
+  return npcTreasure();
+}
+// Mỏ địch đang nhắm tới: chỉ cứ điểm vừa TÌM được (SearchTreasure) mới cướp được — tránh cướp mỏ
+// của chính mình hoặc một id tự bịa.
 
 module.exports = {
   // School
@@ -365,8 +389,12 @@ module.exports = {
   },
   TreasureInfo: (params = []) => {
     LIVE.sweep(S.getState());
-    const t = treasures().find((x) => x.id === Number(params[1]));
-    return { treasure: t ? treasureView(t) : npcTreasure() };
+    const id = Number(params[1]);
+    const t = treasures().find((x) => x.id === id);
+    if (t) return { treasure: treasureView(t) };
+    const found = MINERAL.bag().searched;
+    if (found && Number(found.id) === id) return { treasure: found };
+    return E.mineralMissing();
   },
   ReviceTreasure: (params = []) => {
     LIVE.sweep(S.getState());
@@ -378,15 +406,61 @@ module.exports = {
     player().gold = (player().gold || 0) + gold;
     return { gold, items: grantAll(drops([30011], 2)) };
   },
-  SearchTreasure: () => ({ treasure: npcTreasure(), group_name: "" }),
-  AfterPlunderTreasure: (params = []) => {
-    if (!SESSION.take(S.currentPlayerId(), params[0], "plunder")) return E.fightExpired();
-    const win = Number(params[1]) === 1 || params[1] === true;
-    const gold = win ? 20000 : 0;
-    if (win) player().gold = (player().gold || 0) + gold;
-    return { gold, items: grantAll(win ? drops([30011], 1) : []), tg_num: 0 };
+  SearchTreasure: () => {
+    const mine = MINERAL.bag();
+    mine.seq = (Number(mine.seq) || 0) + 1;
+    const t = searchTarget(mine.seq);
+    mine.searched = t;
+    return { treasure: t, group_name: "" };
   },
-  PlunderHistorys: () => ({ historys: [] }),
+  // Cướp cứ điểm: Before giữ mỏ đích trong phiên trận (client gửi [player_id, treasure_id,
+  // "heroIds", hire_key] — MineralTeamSet.js:743), After trả thưởng theo tài nguyên đã khai thác
+  // của ĐÍCH và LUÔN mất 1 lượt cướp, thắng hay thua (LANSTR.MineralExplain_4 "dù thắng bại cũng sẽ
+  // mất số lần cướp"). Trước T11a After trả 20.000 vàng cố định, không trừ lượt, tg_num = 0 (#60).
+  BeforePlunderTreasure: (params = []) => {
+    const mine = MINERAL.bag();
+    const target = mine.searched;
+    const wanted = Number(params[1]);
+    if (!target || (wanted && Number(target.id) !== wanted)) return E.mineralMissing();
+    if (Number(mine.plunder) >= MINERAL.plunderCap()) return E.noUses("cướp cứ điểm");
+    const sign = SESSION.issue(S.currentPlayerId(), "plunder", { target: Object.assign({}, target), at: NOW() });
+    return { sign, seed: Math.floor(Math.random() * 1e9) };
+  },
+  AfterPlunderTreasure: (params = []) => {
+    const ses = SESSION.take(S.currentPlayerId(), params[0], "plunder");
+    if (!ses) return E.fightExpired();
+    const mine = MINERAL.bag();
+    mine.plunder = (Number(mine.plunder) || 0) + 1;   // luôn mất lượt, kể cả khi thua
+    const win = Number(params[1]) === 1 || params[1] === true;
+    const t = ses.target || {};
+    if (!win) return { gold: 0, items: [], tg_num: 0 };
+    const secs = Number(t.plunder_time) - Number(t.create_time);
+    const got = MINERAL.yieldOf(t.types, t.player_lv, secs, true);   // cướp được 1/2 tài nguyên
+    const items = [];
+    const primary = MINERAL.payPrimary(t.types, got.primary);
+    if (primary) items.push(primary);
+    if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 4, item_id: 0, amount: got.stone }); }
+    // tg_num = số Thẻ Càn Quét (40010) lấy được của mỏ đích; client hiện đúng số này ở trang "đã
+    // cướp được" (MineralItemRender.js:472-482).
+    const tg_num = Number(got.cards) || 0;
+    if (tg_num) { S.grantActive([{ type: 1, item_id: 40010, amount: tg_num }]); items.push({ type: 1, item_id: 40010, amount: tg_num }); }
+    // Người bị cướp: mỏ của họ chuyển sang REWARD_LITTLE (2) nên chỉ còn thu được 1/2 — đổi state
+    // của NGƯỜI KHÁC qua persist.editOther (một chủ ghi state, T5b). NPC thì theo config, không có
+    // state để đổi.
+    const foeId = Number(t.player_id);
+    if (foeId > 0 && foeId !== Number(S.currentPlayerId())) {
+      PERSIST.editOther(foeId, "AfterPlunderTreasure", params, (other) => {
+        const list = (other.misc && other.misc.treasures) || [];
+        const theirs = list.find((x) => Number(x.id) === Number(t.id));
+        if (theirs) { theirs.status = 2; theirs.plundered_at = NOW(); }
+      });
+    }
+    const hist = MINERAL.history();
+    hist.unshift({ is_win: 1, foe_icon: t.player_icon, foe_name: t.player_name, foe_lv: t.player_lv, type: Number(t.types) || 1, time_gap: 0 });
+    mine.history = hist.slice(0, 20);
+    return { gold: Number(t.types) === 1 ? got.primary : 0, items, tg_num, exp: Number(t.types) === 2 ? got.primary : 0, stone: got.stone };
+  },
+  PlunderHistorys: () => ({ historys: MINERAL.history() }),
   GetTreasureDropMulti: () => ({ mulit: 0, heros: [] }),
 
   // FiveStar (rate-the-game reward)
