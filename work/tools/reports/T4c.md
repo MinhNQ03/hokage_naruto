@@ -197,6 +197,21 @@ Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các
   kiện chưa có trong túi → bị từ chối). `delta_audit` 115/115+132/132+38/38 vẫn PASS (case `ChangeIcon`
   dùng `10020` là ninja khởi đầu nên hợp lệ).
 
+## Sửa thêm: cứ điểm của CHÍNH mình cũng là dữ liệu mồi (`DugTreasure`)
+
+Quét tĩnh lần cuối các hằng số "cấp/VIP/chiến lực" trong reply handler còn lại đúng một chỗ:
+`handlers/zz_modes.js` `DugTreasure` (đặt mỏ Cứ Điểm) trả bản ghi mỏ **của chính người chơi** với
+`player_name: p.team_name || "Admin"` (tài khoản chưa đặt tên hiện "Admin"), `player_lv: p.team_lv || 50`,
+`fight_value: 200000` và đội thủ `heros: lv 100, quality 7` — tức là màn Cứ Điểm hiện ninja của mình ở
+Lv.100 bậc 7. Nay lấy dữ liệu thật: tên rỗng nếu chưa đặt, cấp đội thật, `fight_value` = Σ chiến lực ninja
+thủ theo công thức client (`zz_arena.heroPower`, xuất ra để dùng chung) và `heros` = record thật của
+`S.heroes`. `new_account_audit` thêm phần 2b kiểm đúng điều này qua WS (`DugTreasure [1, heroIds]`), và
+bước `seed_notown`/baseline vẫn canh nhóm reply NPC. Kết quả trên tài khoản mới: tên `""`, lv 1,
+chiến lực **428** (= Σ công thức client), đội thủ Lv.1 — không còn 200000/Lv.100.
+Ghi chú: lần đầu tôi `module.exports.heroPower` từ `zz_arena.js` để dùng chung — **`fuzz_audit` bắt ngay**
+(`FAIL heroPower [{"id":-1,…}] → reply thiếu data`): mọi thứ export từ `handlers/*.js` đều thành **lệnh** trong
+bảng `rpc_handlers`. Đã chuyển công thức sang `state.js` (`S.heroPower`) và `fuzz_audit` trở lại 278 lệnh / 0 lỗi.
+
 ## Chưa làm / nghi ngờ` của báo cáo này (học viện 5 khoá, RAID 10 chìa, hạng đấu trường 6, quỹ bang 5000).
 
 ### Loại lỗi

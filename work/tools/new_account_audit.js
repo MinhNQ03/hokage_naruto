@@ -478,6 +478,26 @@ const UNMODELED = {
   await beastTry("mở Vĩ thú khi chưa có hồn", false);
   const buy = await send("BuySoulShopItem", [10020, 1]);
   if (buy.error) fail("mua 20 hồn Naruto ở shop Bó Ren: " + JSON.stringify(buy.error));
+  // ---- Phần 2b: dữ liệu "của CHÍNH mình" sinh ra khi thao tác (không phải reply đọc) cũng phải thật.
+  // Cứ điểm: DugTreasure [type, heroIds] trả bản ghi mỏ của mình — trước T4c mock ghi cứng
+  // player_name "Admin", player_lv 50, fight_value 200000 và đội thủ lv 100/quality 7.
+  const myIds = Object.keys(ctx.heroes).slice(0, 3).join(",");
+  const dig = await send("DugTreasure", [1, myIds]);
+  const mine = (dig.data || {}).treasure || {};
+  if (dig.error) fail("DugTreasure — trả lỗi: " + JSON.stringify(dig.error));
+  else {
+    const dfd = JSON.parse(mine.heros || "[]");
+    const power = dfd.reduce((sum, h) => sum + heroPower(ctx.heroes[h.hero_id] || {}), 0);
+    if (String(mine.player_name) === "Admin") fail('DugTreasure — tự nhận tên "Admin" cho tài khoản chưa đặt tên');
+    if (Number(mine.player_lv) !== 1) fail("DugTreasure.player_lv=" + mine.player_lv + " (kỳ vọng 1)");
+    if (Number(mine.fight_value) !== power) fail("DugTreasure.fight_value=" + mine.fight_value + " (chiến lực thật của ninja thủ = " + power + ")");
+    const badLv = dfd.filter((h) => Number(h.lv) !== 1 || Number(h.quality) !== 1);
+    if (badLv.length) fail("DugTreasure.heros có ninja không phải Lv.1/quality 1: " + JSON.stringify(badLv).slice(0, 160));
+    if (!dig.error && !badLv.length && Number(mine.player_lv) === 1 && Number(mine.fight_value) === power && String(mine.player_name) !== "Admin") {
+      ok("DugTreasure — cứ điểm của mình: tên thật, lv 1, chiến lực " + power + ", đội thủ Lv.1");
+    }
+  }
+
   await beastTry("mở Vĩ thú với 20 hồn", true, 1);
   await beastTry("mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40)", false);
   const info = await send("BeastInfo", []);

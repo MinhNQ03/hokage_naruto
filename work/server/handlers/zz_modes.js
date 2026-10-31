@@ -274,10 +274,14 @@ module.exports = {
     const ids = String(params[1] || "").split(",").map(Number).filter((x) => x > 0);
     if (!ids.length) return { error: { code: 1, msg: "Chưa chọn ninja" } };
     const p = player();
+    // Cứ điểm của CHÍNH người chơi: tên/cấp/chiến lực/ninja thủ phải là dữ liệu thật. Trước T4c mock ghi
+    // cứng `player_name: "Admin"` (tài khoản chưa đặt tên), `fight_value: 200000` và đội thủ `lv 100,
+    // quality 7` — dữ liệu mồi đúng loại đang sửa (cùng lỗi với `ArenaRank`/`adminRow`).
+    const defenders = ids.map((id) => S.heroes[id]).filter(Boolean);
     const t = {
-      id: 700000 + (++treasureSeq), player_id: S.currentPlayerId(), player_name: p.team_name || "Admin", player_lv: p.team_lv || 50, player_icon: p.icon || 10010,
-      fight_value: 200000, types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS,
-      hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv: 100, quality: 7, has_awake: 0 }))),
+      id: 700000 + (++treasureSeq), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_lv: p.team_lv || 1, player_icon: p.icon || 10010,
+      fight_value: defenders.reduce((sum, h) => sum + S.heroPower(h), 0), types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS,
+      hero_ids: ids.join(","), heros: JSON.stringify(defenders),
     };
     treasures().push(t);
     return { treasure: treasureView(t) };
