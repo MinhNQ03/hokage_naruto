@@ -81,5 +81,24 @@ check(off.length === 0,
   "#55 " + RUNS + " lượt khoá 1101: " + advIds.map((id, i) => id + " " + (share(id) * 100).toFixed(0) + "%/" + (expect(i) * 100).toFixed(0) + "%").join(", ") +
   (off.length ? " — lệch quá 8%: " + off.join(",") : " (bốc theo adv_weight, trước là chia đều)"));
 
+// ---- #56: "Tăng cấp ngay" (SchoolSweep) chỉ khi quick_complete_stone > 0 ----
+// Client ẩn hẳn nút khi quick_complete_stone = 0 (TrainItemRender.js:109-115) ⇒ lệnh đó phải bị từ
+// chối, không phải hoàn thành khoá miễn phí kèm 2 món rơi.
+S.misc.school = { school_1: 1101 };
+const stone0 = S.attr.stone;
+const bag0 = JSON.stringify(S.items);
+const sweep = handlers.SchoolSweep([1]);
+check(!!(sweep && sweep.error) && S.attr.stone === stone0 && JSON.stringify(S.items) === bag0,
+  "#56 SchoolSweep khoá 1101 (quick_complete_stone=0) bị từ chối, KC + túi không đổi: " + JSON.stringify((sweep && sweep.error) || sweep).slice(0, 90));
+const rich = CONF.school.filter((c) => Number(c.quick_complete_stone) > 0);
+if (rich.length) {
+  const cfg = rich[0];
+  S.misc.school = { school_1: 1101, school_2: Number(cfg.id), school_2_expire_time: NOW() + Number(cfg.disappear_time) };
+  const before = S.attr.stone;
+  const okSweep = handlers.SchoolSweep([2]);
+  check(!(okSweep && okSweep.error) && S.attr.stone === before - Number(cfg.quick_complete_stone),
+    "#56 SchoolSweep khoá " + cfg.id + " (quick_complete_stone=" + cfg.quick_complete_stone + ") vẫn chạy, trừ đúng KC " + before + "→" + S.attr.stone);
+}
+
 console.log(fails ? "T11a school: " + fails + " FAIL" : "T11a school: PASS (0 FAIL)");
 process.exit(fails ? 1 : 0);

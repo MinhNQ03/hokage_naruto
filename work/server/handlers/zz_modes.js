@@ -109,6 +109,10 @@ function chargeSchool(index, useStone) {
   const cfg = schoolById[schoolSync()["school_" + index]];
   const p = player();
   if (!cfg) return null;
+  // "Tăng cấp ngay" chỉ tồn tại khi `quick_complete_stone` > 0: client chỉ hiện nút khi > 0
+  // (TrainItemRender.js:109-115) nên khoá 11xx-13xx (giá 0) không có đường hoàn thành nhanh — nhận
+  // lệnh đó là hoàn thành khoá MIỄN PHÍ kèm 2 món rơi (#56).
+  if (useStone && !(Number(cfg.quick_complete_stone) > 0)) return E.invalidMsg("Khóa học này không hoàn thành nhanh được");
   const field = useStone ? "stone" : (global.__currency && global.__currency[cfg.cost_type]) || "gold";
   const cost = useStone ? (cfg.quick_complete_stone || 0) : (cfg.training_cost || 0);
   // "Không đủ tiền" hid which currency the course costs (T3q5): pay with diamonds for a fast finish,
