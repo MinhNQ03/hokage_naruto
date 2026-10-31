@@ -45,6 +45,7 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - Mỗi lỗi sửa xong phải có 1 test WS giữ lại trong `work/tools/tests/` (chạy lại được, in PASS/FAIL, exit code).
 
 ## Kiểm chứng
+- Màn hình "đứng" trong tutorial/trận = thường là đang chờ người chơi bấm theo bàn tay/mũi tên hướng dẫn (T1c3: tưởng trận treo ở 01:25, thật ra bàn tay chỉ vào thẻ kỹ năng Naruto). Mở ảnh (bản vision) hoặc tìm node hướng dẫn trong `/ui` trước khi kết luận treo.
 - Giá trị server trả về phải đúng NGHĨA client hiểu: đọc chỗ client dùng nó trước khi tăng/giảm (T1c: `fightCount` là số lượt ĐÃ đánh — mua lượt phải giảm, không cộng).
 - Bài học lớn (lỗi #5): server đẩy đúng dữ liệu chưa đủ — phải đọc chính hàm client nhận gói (vd `updatePlayer`) và kiểm SỐ HIỂN THỊ trên UI thay đổi. Đã từng ghi "fixed" khi server đúng mà HUD vẫn đứng yên.
 - "Đã sửa" chỉ khi đã chạy lại đúng bước tái hiện và kết quả đúng. Ghi lệnh + output thật vào báo cáo.
@@ -67,3 +68,4 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - T1b: ĐẠT. Baseline tốt, có test cố tình làm hỏng để chứng minh. Ghi đúng giới hạn sandbox (readlink) thay vì lách — tốt.
 - T1c (đang review): sửa push `PlayerAttr` đúng, nhưng chưa quét cùng loại lỗi → người dùng thấy mua vàng bằng kim cương vẫn không cộng vàng (`BuyGoods2` chỉ trừ tiền). Sinh ra NGUYÊN TẮC SỐ 1.
 - T1c: phần làm được ĐÚNG và kỹ (đúng tầng, xử lý nhận xét giữa chừng tốt). CHƯA ĐẠT phạm vi: delta_audit là danh sách tự chọn → sót ~25 handler stub. → T1c-3.
+- T1c3: phủ 268 handler bằng audit tự liệt kê (tốt). Sót: nhóm EXEMPT "chưa model" có thể giả thành công; kết luận nhầm "trận treo" vì không xem ảnh.
