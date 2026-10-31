@@ -325,4 +325,54 @@ module.exports = {
   //   GetWorShipGold: { gold: vàng chờ nhận, count2: số lần đã lễ bái hôm nay }.
   //   ReceiveWorship: nhận số vàng đó.
   // ---------------------------------------------------------------------------------------------
+
+  Worship: (params = []) => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const g = need.entry.guild;
+    const me = S.currentPlayerId();
+    const target = Number((params && params[0]) || 0);
+    const type = Number((params && params[1]) || 0);
+    const row = G.WORSHIP[type];
+    if (!row) return E.guildWorshipType();
+    const victim = g.members[target];
+    if (!victim) return E.guildMemberMissing();
+    if (target === me) return E.guildWorshipSelf();
+    const live = G.snapshot(target);
+    const victimLv = live ? live.level : Number(victim.level) || 1;
+    if (victimLv < (Number(S.attr.team_lv) || 1) + 3) return E.guildWorshipLow();
+    const p = G.progress();
+    if (Number(p.worship) >= G.WORSHIP_PER_DAY) return E.noUses("lễ bái");
+    if (row.cost) {
+      const paid = S.charge(type === 2 ? 1 : 2, row.cost());
+      if (paid) return paid;
+    }
+    const sp = row.sp();
+    S.giveRewards([{ type: 5, amount: sp }], "active");       // thể lực cho người đi lễ bái
+    G.addPendingGold(g, target, row.gold());                   // vàng cho người được lễ bái
+    p.worship = Number(p.worship) + 1;
+    save();
+    return {};
+  },
+
+  // Vàng chờ nhận của CHÍNH người chơi (WorshipView.js:44-60 đặt nhãn về 0 sau khi nhận).
+
+  ReceiveWorship: () => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const gold = G.takePendingGold(need.entry.guild, S.currentPlayerId());
+    if (gold > 0) S.giveRewards([{ type: 3, amount: gold }], "active");
+    save();
+    return { gold: 0 };
+  },
+
+  GetWorShipGold: () => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    return { gold: G.pendingGold(S.currentPlayerId()), count2: G.progress().worship };
+  },
+
+  // ---------------------------------------------------------------------------------------------
+  // Phát triển bang (UnionView.js:667-734): quỹ + exp + cống hiến; state bang nằm trong guild_store.
+  // ---------------------------------------------------------------------------------------------
 };

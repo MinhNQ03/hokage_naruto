@@ -129,6 +129,12 @@ function resetDayCounters(st) {
   if (st.misc && st.misc.chargesCounters) { st.misc.chargesCounters.taskGold = 0; st.misc.chargesCounters.chat = 0; }
   // Lượt đánh ải + số lần mua thêm lượt (chapter_count.js) cũng là bộ đếm "hôm nay".
   if (st.misc) st.misc.chapterCount = {};
+  // Bang hội: lượt quyên góp (vàng/KC) + lượt lễ bái trong ngày (guild_store.js progress()). Trước đây
+  // hai bộ đếm này không có chỗ reset nên dùng hết là khoá vĩnh viễn (cùng loại lỗi #39/#61).
+  if (st.misc && st.misc.guild) {
+    st.misc.guild.used = { gold: 0, diamond: 0 };
+    st.misc.guild.worship = 0;
+  }
 }
 
 // Thứ trong tuần của NGÀY GAME (mốc 05:00): 1 = Thứ Hai … 7 = Chủ Nhật — đúng cách client đọc

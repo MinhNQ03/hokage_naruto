@@ -3,7 +3,6 @@
 const S = require("../state");
 const heroIds = S.NPC_IDS;
 const chapterInfo = require("./z_seed_fight").ChapterInfo;
-const worship = require("./g3").GetWorShipGold;
 
 // Dark arena (Shadow/ChallengeView): the view iterates data's keys as opponents, so {fighters: []}
 // rendered one bogus opponent; its detail (ShadowFoeDetial) reads def_heros_1..3 (JSON strings of
@@ -33,8 +32,8 @@ module.exports = {
   // instead of one bogus row.
   CrossMatcDarkhFighters: () => ({}),
   CrossMatchArenaFighters: () => ({}),
-  // WorshipView prints "Hôm nay bạn đã lễ bái %s lần" with data.count2 (was undefined).
-  GetWorShipGold: (params) => Object.assign({ count2: 0, gold: 0 }, worship ? worship(params) : {}),
+  // GetWorShipGold (lễ bái bang hội) nay trả số thật: handlers/zz_guild.js + guild_store.js (T11d,
+  // bug #83) — không ghi đè ở đây nữa (file này nạp sau zz_* nên sẽ đè mất handler thật).
   // LoginLogic reads chapters["1"][0].chapter_id unguarded: always keep the tutorial row 50001 first.
   ChapterInfo: (params) => {
     const r = chapterInfo(params);

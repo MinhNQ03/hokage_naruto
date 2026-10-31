@@ -13,6 +13,8 @@ const S = require("../state");
 const MINERAL = require("../mineral_state");
 const { E } = require("../errors");
 const GIFTS = require("../recharge_gifts");
+// Bang hội: số lần lễ bái hôm nay (client tự chặn ở 1 — UnionMemberItemRender.js:61-72).
+const GUILD = require("../guild_store");
 const CONF = S.CONFIG;
 
 
@@ -148,6 +150,10 @@ module.exports = {
     if (key === "PLUNDER_COUNT") return { key, value: Number(mine.plunder) || 0 };
     // "Bắt đầu lại" Tranh Bá: client tự tính `_remainCount = 1 - value` (ExpeditionMain.js:149-163).
     if (key === "NINJA_FIGHT_RESET_COUNT") return { key, value: S.dayCount("ninjaReset") };
+    // Lễ bái bang hội: `UnionMemberItemRender.chooseWay` hỏi WORSHIP_COUNT và chặn khi >= 1 ("Số lần
+    // lễ bái hôm nay đã hết") ⇒ trả số lần ĐÃ lễ bái trong ngày, cùng bộ đếm với GetWorShipGold.count2.
+    // Đọc KHÔNG tạo khoá (DailyGet là lệnh đọc, chạy trong audit với state khác).
+    if (key === "WORSHIP_COUNT") return { key, value: GUILD.worshipCount() };
     return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
   },
 };
