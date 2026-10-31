@@ -19,6 +19,7 @@ Session: fresh account (mock restarted), real clicks via `tools/player.js`. Scre
 | 13 | Ninja detail | Open any ninja | Clean UI | Raw English text "equip" over the left arrow button | minor | playtest/16_hero_detail.png |
 | 14 | Ninja → Kỹ năng | Skill tab header | Readable | "NaN:NaN" overlaps "Được 1 điểm kỹ năng" | minor | playtest/19_skill_up.png |
 | 15 | Ninja → Tăng cấp | Level-up popup | Button label fits | "Tăng Cấp Nhanh" overflows its button | minor | playtest/17_levelup.png |
+| 16 | Story map → map 1 → Ải 1 (lineup) | New account (mock restarted) → play the intro tutorial battle → village → Cốt Truyện → Ải 1 → Nhấp bắt đầu | Choose ninja then the crossed-swords button starts the fight | Account has only 3 ninja and the lineup shows 2 empty slots; the crossed-swords button does not react (8 clicks at 5 positions around x≈992,y≈571, `server.log` shows no `BeforeFight`). While the guide bubble is up, taps outside the guided target (Điểm danh, chat, gold "+") do nothing, so the fresh account cannot leave the tutorial — blocks T1c3's 3-command playtest | blocker | playtest/t1c3r_33_lineup2.png, playtest/t1c3r_34_lineup3.png |
 
 ## Played OK
 - Login: empty account shows "Nhập tài khoản 4-12 ký tự"; typed account/password and logged in; server list → "Vào game".
