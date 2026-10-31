@@ -103,6 +103,11 @@ const httpServer = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server: httpServer });
 wss.on("connection", (ws) => {
   let lastAttr = JSON.stringify(playerAttr);
+  // Player.rander (the PlayerInfo reply) is what fills gamePlayer and sets _last_lv; a PlayerAttr
+  // push before it makes team_lv (default 1) > _last_lv (0), so the client pops TeamLevelUpView
+  // with last_lv 0 and throws (Config.level[0].init_sp on a broken level). Nothing is pushed until
+  // that reply: the client gets the current values from PlayerInfo itself.
+  let ready = false;
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
@@ -130,8 +135,12 @@ wss.on("connection", (ws) => {
     // reads Hero2Soul before showing its popup), PlayerAttr after it.
     for (const p of STATE.takePushes()) ws.send(JSON.stringify(p));
     ws.send(JSON.stringify(out));
+    if (name === "PlayerInfo") ready = true;
     const attrNow = JSON.stringify(playerAttr);
-    if (attrNow !== lastAttr) { lastAttr = attrNow; ws.send(JSON.stringify({ func_name: "PlayerAttr", data: playerAttr })); }
+    if (attrNow !== lastAttr) {
+      if (ready) ws.send(JSON.stringify({ func_name: "PlayerAttr", data: playerAttr }));
+      lastAttr = attrNow;
+    }
   });
 });
 
