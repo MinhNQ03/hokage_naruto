@@ -19,8 +19,10 @@ CONF.hero.forEach((h) => { heroById[h.id] = h; });
 // A mission chain starts at a row with weight > 0 (weight 0 marks a chain follower).
 const firstTask = CONF.task.find((t) => Number(t.weight) > 0) || CONF.task[0];
 
-// task.done: ids the player finished (awake chains read it back through GetHeroAwakeTasks).
-const task = { id: firstTask.id, done: {} };
+// task().done: ids the player finished (awake chains read it back through GetHeroAwakeTasks).
+// Per character (S.miscGet): a module-level object here made one player's mission progress show up
+// in another player's mission screen (isolation_audit).
+const task = () => S.miscGet("task", () => ({ id: firstTask.id, done: {} }));
 
 function awakeChain(heroId) {
   const h = heroById[heroId];
@@ -42,10 +44,10 @@ CONF.task.filter((t) => !hasPrev[t.id]).forEach((t) => {
 });
 
 function taskView() {
-  const chain = chainOf[task.id] || [task.id];
+  const chain = chainOf[task().id] || [task().id];
   return {
-    task_id: task.id,
-    today_count: chain.filter((id) => task.done[id]).length,
+    task_id: task().id,
+    today_count: chain.filter((id) => task().done[id]).length,
     total_count: chain.length,
     gold_refresh_count: 0,
   };
@@ -54,7 +56,7 @@ function taskView() {
 // Cost and rewards of the current mission come from its config row, never from constants.
 // Used by both the instant sweep and the mission battle's AfterTaskFight (same payout, same chain).
 function complete() {
-  const t = taskById[task.id];
+  const t = taskById[task().id];
   if (!t) return { error: { code: 1, msg: "Chưa có nhiệm vụ để quét" } };
   const pl = global.__player;
   const cost = Number(t.cost_sp) || 0;
@@ -70,9 +72,9 @@ function complete() {
     const r = S.drawFrom(t.box_id);
     if (r) { S.grant(r); items.push(r); }
   }
-  task.done[t.id] = 1;
+  task().done[t.id] = 1;
   const next = Number(t.next_id);
-  if (next && taskById[next]) task.id = next;
+  if (next && taskById[next]) task().id = next;
   return { items, gold: Number(t.gold) || 0, exp: Number(t.team_exp) || 0 };
 }
 
@@ -93,13 +95,13 @@ module.exports = {
   // TaskInfo and opens the mission screen on it.
   GenerateAwakeTask: (params = []) => {
     const chain = awakeChain(Number(params[0]) || 0);
-    const next = chain.find((id) => !task.done[id]) || chain[chain.length - 1];
-    if (next) task.id = next;
+    const next = chain.find((id) => !task().done[id]) || chain[chain.length - 1];
+    if (next) task().id = next;
     return {};
   },
   GetHeroAwakeTasks: (params = []) => {
     const out = {};
-    awakeChain(Number(params[0]) || 0).forEach((id) => { out[id] = task.done[id] ? 1 : 0; });
+    awakeChain(Number(params[0]) || 0).forEach((id) => { out[id] = task().done[id] ? 1 : 0; });
     return out;
   },
 };

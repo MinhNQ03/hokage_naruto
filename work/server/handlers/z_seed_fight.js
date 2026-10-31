@@ -10,12 +10,13 @@ const dropsByBox = {};
 CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || []).push(r); });
 
 // Every Before*/After* pair (chapter, task, school, tower, endless tower, ninja, plunder) shares
-// one session table, so a fight can only settle once and a stale sign can never pay out.
+// one session table, so a fight can only settle once and a stale sign can never pay out. Sessions
+// are keyed by the player (the DB character id, state.currentPlayerId), never shared.
 const SESSION = require("../fight_session");
 // Stars won per difficulty, merged into ChapterInfo so the next stage unlocks after a win.
-const progress = {};
+const progress = () => S.miscGet("fightProgress", () => ({}));
 function recordWin(difficult, chapterId, star) {
-  const d = (progress[difficult] = progress[difficult] || {});
+  const d = (progress()[difficult] = progress()[difficult] || {});
   d[chapterId] = Math.max(d[chapterId] || 0, Math.min(3, Math.max(1, star || 1)));
 }
 
@@ -36,9 +37,9 @@ function drawDrops(chapterId) {
   return out;
 }
 
-function issue(kind, chapterId) {
+function issue(kind, chapterId, difficult, heroIds) {
   const items = chapterId ? drawDrops(chapterId) : [];
-  const sign = SESSION.issue(S.currentPlayerId(), kind, { chapterId, items, difficult: issue.difficult || 1, heroIds: issue.heroIds || [] });
+  const sign = SESSION.issue(S.currentPlayerId(), kind, { chapterId, items, difficult: difficult || 1, heroIds: heroIds || [] });
   return { sign, items, seed: Math.floor(Math.random() * 1e9) };
 }
 
@@ -68,9 +69,9 @@ function beforeChapter(kind) {
     if (!ch) return { error: { code: 2, msg: "Ải không tồn tại" } };
     const pl = global.__player;
     if (pl && (pl.sp || 0) < (ch.cost_sp || 0)) return { error: { code: 3, msg: "Không đủ thể lực" } };
-    issue.difficult = Number(params[1]) || 1;
-    issue.heroIds = String(params[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
-    return issue(kind, chapterId);
+    const difficult = Number(params[1]) || 1;
+    const heroIds = String(params[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
+    return issue(kind, chapterId, difficult, heroIds);
   };
 }
 
@@ -82,7 +83,7 @@ function afterChapter(kind) {
     const star = Number(params[2]) || 0;
     const r = reward(p.chapterId, win, p.heroIds, p.items);
     // First 3-star clear pays the stage gold three times (FightEndView "Vàng x 3").
-    const prev = (progress[p.difficult] || {})[p.chapterId] || 0;
+    const prev = (progress()[p.difficult] || {})[p.chapterId] || 0;
     const first3 = win && star >= 3 && prev < 3;
     if (first3) global.__player.gold += r.gold * 2;
     if (win) recordWin(p.difficult, p.chapterId, star);
@@ -110,7 +111,7 @@ function sweep(params = []) {
 
 // Non-chapter PvE modes: the client only needs a valid sign to start; results stay as their
 // existing handlers define them (no chapter drops).
-const signOnly = (kind) => () => issue(kind, 0);
+const signOnly = (kind) => () => issue(kind, 0, 1, []);
 
 const baseChapters = require("./z_seed_chapters").ChapterInfo;
 function chapterInfo() {
@@ -118,7 +119,7 @@ function chapterInfo() {
   const out = {};
   for (const [diff, list] of Object.entries(base.chapters)) {
     const rows = list.map((r) => Object.assign({}, r));
-    const won = progress[diff] || {};
+    const won = progress()[diff] || {};
     for (const [cid, star] of Object.entries(won)) {
       const id = Number(cid);
       const row = rows.find((r) => r.chapter_id === id);

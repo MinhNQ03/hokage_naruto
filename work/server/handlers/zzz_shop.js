@@ -33,15 +33,15 @@ const goodsRow = (id) => {
 const REFRESH_SHOP = { 4001: 1, 5001: 2, 6001: 3, 7001: 4, 8001: 5, 9001: 6, 13001: 7, 16001: 9, 9051: 10 };
 const GOODS_TYPE = { 1: "sp", 2: "gold" }; // goods2 type -> currency field
 const GOODS_SUPPORTED = new Set([1, 2, 3, 10]); // stamina, gold, arena fights, skill points
-const sold = {};
-const refreshed = {};
+const sold = () => S.miscGet("shopSold", () => ({}));
+const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
 const shopKey = (rowId, dropId) => rowId + "_" + dropId;
 // The drop a shop row offers this refresh (the mock offers one per row, like a refreshed shop).
 function offeredDrop(row) {
   const pool = CONF.box_drop.filter((d) => d.box_id === row.box_id);
   if (!pool.length) return null;
-  return pool[((refreshed[row.shop_type] || 0) + Number(row.id)) % pool.length];
+  return pool[((refreshed()[row.shop_type] || 0) + Number(row.id)) % pool.length];
 }
 
 module.exports = {
@@ -60,7 +60,7 @@ module.exports = {
     // - fightCount), so buying extra fights lowers it instead of raising it.
     else if (type === 3) S.arena.fight_count = Math.max(0, S.arena.fight_count - n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
-    else { sold[REFRESH_SHOP[id]] = {}; refreshed[REFRESH_SHOP[id]] = (refreshed[REFRESH_SHOP[id]] || 0) + 1; }
+    else { sold()[REFRESH_SHOP[id]] = {}; refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
     S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
     return { value: n, count: S.goods2Count[id] };
   },
@@ -72,7 +72,7 @@ module.exports = {
       const drop = offeredDrop(row);
       if (!drop) continue;
       const key = shopKey(row.id, drop.id);
-      info[key] = (sold[type] || {})[key] ? 0 : 1;
+      info[key] = (sold()[type] || {})[key] ? 0 : 1;
     }
     return { playerShop: { info: JSON.stringify(info), discount_info: "" } };
   },
@@ -82,11 +82,11 @@ module.exports = {
     const drop = dropById[Number(params[2])];
     if (!drop || drop.box_id !== row.box_id) return err("Vật phẩm không có trong cửa hàng");
     const key = shopKey(row.id, drop.id);
-    sold[row.shop_type] = sold[row.shop_type] || {};
-    if (sold[row.shop_type][key]) return err("Vật phẩm đã được bán");
+    sold()[row.shop_type] = sold()[row.shop_type] || {};
+    if (sold()[row.shop_type][key]) return err("Vật phẩm đã được bán");
     const fail = S.charge(row.price_type, row.price);
     if (fail) return fail;
-    sold[row.shop_type][key] = 1;
+    sold()[row.shop_type][key] = 1;
     S.grant({ type: drop.type, item_id: drop.item_id, amount: drop.amount });
     return { items: [{ type: drop.type, item_id: drop.item_id, amount: drop.amount }] };
   },

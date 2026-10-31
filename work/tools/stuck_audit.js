@@ -17,6 +17,7 @@ const SERVER = path.join(HERE, "../server");
 // Client commands with no handler on purpose. Each needs a reason (a self-selected list without a
 // reason is how bugs get through — see work/tools/dsh/LESSONS.md).
 const NO_HANDLER_OK = {
+  Login: "index.js xử lý riêng (session -> nhân vật Postgres), không nằm trong bảng handler",
   LimitedArenaInfo: "màn Đấu trường giới hạn chỉ mở lại sau replay (MainScene.js:1416), không có lối vào từ UI",
   LimitedArenaOpponents: "như LimitedArenaInfo",
   LimitedArenaLineup: "như LimitedArenaInfo",
@@ -151,7 +152,7 @@ console.log("file có Loading.add mà không ai xoá loading: " + addOnly);
 // ---------- 4: every command answers exactly once (runtime, needs the mock) ----------
 if (!process.argv.includes("--no-ws")) {
   const WebSocket = require(path.join(SERVER, "node_modules/ws"));
-  const URL = process.env.MOCK_URL || "ws://127.0.0.1:8899";
+  const URL = process.env.MOCK_URL || "ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc";
   const ws = new WebSocket(URL);
   let pending = null, extra = 0, lastReply = null;
   ws.on("message", (m) => {

@@ -1,13 +1,16 @@
-// T3q2 #16 regression: a brand-new account must start with its own player id, like the real game.
+// T3q2 #16 regression, merged with T5a/T5b: ONE player id for everything — the DB character id.
 // The client keys the saved battle lineup ("<id>common_army", baseModel/Army.js:28-33) and the
-// tutorial step ("game_guide_step_<id>") by gamePlayer.id. A fixed id 1 for every account made a new
-// account inherit the previous account's lineup, so the "Chọn Ninja xuất chiến" guide pointed at an
-// already-chosen card. Checks:
-//  1. /auth signin gives one stable id per account name, different names -> different ids.
-//  2. Login with that id -> PlayerInfo.player.id is that id (what fills gamePlayer.id).
-//  3. A new account starts at guide step 0 even after another account advanced its own step.
-//  4. Every reply that carries "my" id (chat row, arena self row, treasure, event progress, Raid room)
-//     uses the logged-in id, since the client finds "me" by comparing with gamePlayer.id.
+// tutorial step ("game_guide_step_<id>") by gamePlayer.id. A fixed id for every account made a new
+// account inherit the previous account's lineup (#16); an id derived from the account name (the old
+// FNV accountId) made the character id disagree with the account id, so every per-player key had to
+// guess which one to use. Since T5a the id is characters.id from Postgres: Login hands it to the
+// socket, and state.currentPlayerId() (fight sessions, social store, every reply naming "me") reads
+// it back. Checks:
+//  1. two accounts get different account ids; signing in again keeps the same account id.
+//  2. Login returns that character id and PlayerInfo.player.id (gamePlayer.id) is the same value.
+//  3. a new account starts at guide step 0 even after another account advanced its own step.
+//  4. every reply that carries "my" id (chat row, arena self row, event progress, treasure, Raid
+//     room) uses the logged-in character id, because the client finds "me" by gamePlayer.id.
 const path = require("path");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
@@ -50,39 +53,53 @@ function connect() {
 (async () => {
   const stamp = Date.now();
   const nameA = "t3q2_a_" + stamp, nameB = "t3q2_b_" + stamp;
-  const a = await auth("signin", [nameA, "pw"]);
-  const a2 = await auth("signin", [nameA, "pw"]);
-  const b = await auth("signup", [nameB, "pw"]);
-  const idA = a && a[0], idB = b && b[0];
-  check(idA > 1 && idB > 1 && idA !== idB, "hai tài khoản khác tên có player id khác nhau (" + idA + ", " + idB + ")");
-  check(a2 && a2[0] === idA, "cùng tài khoản đăng nhập lại giữ nguyên id");
+  const pw = "pw" + stamp;   // accounts.js: >= 4 characters
+  const a = await auth("signup", [nameA, pw]);
+  const a2 = await auth("signin", [nameA, pw]);
+  const b = await auth("signup", [nameB, pw]);
+  const accA = a && a[0], accB = b && b[0];
+  // ids start at 1 on a fresh test DB (regress runs with MOCK_RESET=1): only "two different ids" matters.
+  check(Number(accA) > 0 && Number(accB) > 0 && accA !== accB,
+    "hai tài khoản có account id khác nhau (" + accA + ", " + accB + ")");
+  check(a2 && a2[0] === accA, "cùng tài khoản đăng nhập lại giữ nguyên account id");
 
   const A = await connect();
-  let r = await A.ask("Login", [idA, a[1], 0]);
-  check(r.data && r.data.player_id === idA, "Login trả player_id của tài khoản");
+  let r = await A.ask("Login", [accA, a[1], 1]);
+  const charA = r.data && r.data.player_id;
+  check(charA > 0, "Login trả id nhân vật lấy từ DB (" + charA + ")");
   r = await A.ask("PlayerInfo", []);
-  check(r.data && r.data.player && r.data.player.id === idA, "PlayerInfo.player.id = id tài khoản (gamePlayer.id)");
+  check(r.data && r.data.player && r.data.player.id === charA, "PlayerInfo.player.id = id nhân vật (gamePlayer.id)");
   await A.ask("SetLastGuide", [8]);
 
   const B = await connect();
-  await B.ask("Login", [idB, b[1], 0]);
+  r = await B.ask("Login", [accB, b[1], 1]);
+  const charB = r.data && r.data.player_id;
+  check(charB > 0 && charB !== charA, "tài khoản thứ hai trên cùng server có id nhân vật riêng (" + charB + ")");
+  r = await B.ask("PlayerInfo", []);
+  check(r.data && r.data.player && r.data.player.id === charB, "PlayerInfo của B mang id nhân vật của B");
   r = await B.ask("GetLastGuide", []);
   check(r.data && r.data.lastGuideId === 0, "tài khoản mới bắt đầu hướng dẫn từ bước 0 (không thừa hưởng bước 8 của A)");
   r = await A.ask("GetLastGuide", []);
   check(r.data && r.data.lastGuideId === 8, "tài khoản A giữ bước hướng dẫn của nó");
 
-  // 4. Replies that name "me" carry the logged-in id.
+  // 4. Replies that name "me" carry the logged-in character id.
   r = await B.ask("Chat", [0, "", 0, "xin chao"]);
-  check(r.data && r.data.chat && r.data.chat.player_id === idB, "Chat: dòng chat của mình mang id người gửi");
+  check(r.data && r.data.chat && r.data.chat.player_id === charB, "Chat: dòng chat của mình mang id người gửi");
   r = await B.ask("ArenaRank", []);
   const self = r.data && (r.data.ranks || []).find((x) => x.player_id < 900000);
-  check(self && self.player_id === idB && self.fighter_id === idB, "ArenaRank: dòng của mình mang id người chơi");
+  check(self && self.player_id === charB && self.fighter_id === charB, "ArenaRank: dòng của mình mang id người chơi");
   r = await B.ask("GetAllEventsProcess", []);
   const pl = (r.data && r.data.process_list) || [];
-  check(pl.every((x) => x.player_id === idB), "GetAllEventsProcess: tiến độ sự kiện mang id người chơi (" + pl.length + " dòng)");
+  check(pl.every((x) => x.player_id === charB), "GetAllEventsProcess: tiến độ sự kiện mang id người chơi (" + pl.length + " dòng)");
+  r = await B.ask("DugTreasure", [1, "10070"]);
+  const dug = r.data && r.data.treasure;
+  check(dug && dug.player_id === charB, "kho báu: dòng của mình mang id người chơi");
+  r = await B.ask("PlayerTreasure", []);
+  const mine = ((r.data && r.data.treasures) || []).filter((t) => t.player_id < 800000);
+  check(mine.length > 0 && mine.every((t) => t.player_id === charB), "PlayerTreasure: kho báu của mình mang id người chơi (" + mine.length + " dòng)");
   r = await B.ask("RaidCreate", [1]);
   const room = r.data && r.data.room;
-  check(room && room.hostId === idB && room.members.some((m) => m.playerId === idB), "RaidCreate: chủ phòng / thành viên là người chơi hiện tại");
+  check(room && room.hostId === charB && room.members.some((m) => m.playerId === charB), "RaidCreate: chủ phòng / thành viên là người chơi hiện tại");
   await B.ask("RaidLeave", []);
 
   A.ws.close();

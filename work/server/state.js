@@ -1,9 +1,11 @@
 // Shared player state for the mock backend: one player, the bag, the heroes, and the pushes the
 // real server sends after a change (PlayerAttr, Item, Equip, Hero, Hero2Soul).
 //
-// Default is a brand-new account built from the real config (global_var INIT_*): level 1, the
-// tutorial starts at step 0 (story intro + newbie battle), one starting hero. Set MOCK_ADMIN=1
-// for the old seeded test profile (level 50, 30 heroes lv100, full bag, tutorial finished).
+// Since T5a the state is per character (account × server). `current` points at the character the
+// running command belongs to; index.js swaps it per connection with setState() before each handler
+// and restores it after. Handlers keep using `S.attr` / `S.items` / `S.addItem(...)` unchanged:
+// the exported properties/functions delegate to `current`. A single default state remains so the
+// tools (regress robustness, delta_audit) that require this module directly keep working.
 const path = require("path");
 const CONFIG = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
 
@@ -30,6 +32,11 @@ for (const r of CONFIG.hero_quality) {
 const equipCfg = {};
 for (const e of CONFIG.equip) equipCfg[e.id] = e;
 
+// Every new character starts from exactly the same state (T5b): the only variation the old mock had
+// was a random team name, which made two brand-new accounts look different on the HUD. The player
+// renames in game (ChangeName), so a fixed default is what the real first-login state looks like.
+const DEFAULT_NAME = "Nhẫn Giả";
+
 // The real server sends computed stats with each hero record (Hero.initUpdate reads hp/atk/def/mp/
 // mp_def/cri/mp_cri); without them the client builds units with NaN stats and the battle anti-cheat
 // ends every fight ("Illegal data"). Same growth formula the client uses for monsters
@@ -49,53 +56,30 @@ function refreshStats(h) {
   return Object.assign(h, st);
 }
 
-const player = {
-  id: 1, user_id: 1, user_name: "admin", platform: "local", create_time: NOW(), last_signin_time: NOW(), last_signin_ip: "127.0.0.1",
-};
-// The client keys the saved lineup (gameArmy.common_str, baseModel/Army.js:28-33) and the tutorial
-// flag (game_guide_step_<id>, GameGuide.js:345-390) by gamePlayer.id, i.e. by this id. A fixed id 1
-// for every account made a brand-new account inherit the previous account's LINEUP, so the ải 1
-// lineup was pre-filled while the guide asked the player to pick ninjas (#16). /auth now derives one
-// id per account name and Login stores it here.
+// Player identity is the DB character id (Postgres characters.id, set by db/characters.js on
+// Login) — ONE source for every per-player key: fight sessions (fight_session.js), the social store,
+// and the client's saved lineup / tutorial step (gameArmy.common_str, game_guide_step_<id>).
+// Nothing here is a module-level mutable shared between players: it all reads `current`.
 function currentPlayerId() {
-  return Number(player.id) || 0;
+  return Number(current.player.id) || 0;
 }
 function setPlayerId(id) {
   const n = Number(id);
   if (Number.isFinite(n) && n > 0) {
-    player.id = n;
-    player.user_id = n;
+    current.player.id = n;
+    current.player.user_id = n;
   }
 }
-// Tutorial step per player id: a new account starts at 0 (story intro + newbie battle) and the
-// account it replaces keeps its own step instead of leaking it (z_seed_rest GetLastGuide).
-const guides = {};
+// Tutorial step lives in the character state (guide.step): a new account starts at 0 (story intro +
+// newbie battle) and each character keeps its own step instead of leaking it (z_seed_rest GetLastGuide).
 function guideStep() {
   if (ADMIN) return 12;
-  const k = currentPlayerId();
-  return guides[k] === undefined ? 0 : guides[k];
+  return Number(current.guide.step) || 0;
 }
 function setGuideStep(step) {
   const n = Number(step);
-  if (Number.isFinite(n)) guides[currentPlayerId()] = n;
+  if (Number.isFinite(n)) current.guide.step = n;
 }
-const attr = ADMIN ? {
-  team_name: "Admin", team_lv: 50, team_exp: 0, vip_lv: 15, vip_exp: 0,
-  gold: 999999999, stone: 999999999, sp: 999,
-} : {
-  team_name: "Nhẫn Giả " + (100 + Math.floor(Math.random() * 900)), team_lv: 1, team_exp: 0,
-  vip_lv: Number(GV.INIT_VIP) || 0, vip_exp: 0,
-  gold: Number(GV.INIT_GOLD) || 0, stone: Number(GV.INIT_STONE) || 0, sp: teamLevels[1].init_sp,
-};
-Object.assign(attr, {
-  arena_point: 0, group_point: 0, cs_group_point: 0, ninja_point: 0, dark_arena_point: 0, cs_dark_arena_point: 0,
-  icon: ADMIN ? 10010 : ids(GV.INIT_HEROS)[0] || 10070, had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
-});
-
-// Bag keyed by config id: items {item_id: amount}, equips {equip_id: amount}, ninja tools {id: amount}.
-const items = {}, equips = {}, tools = {};
-const heroes = {};
-
 // Skill 1 is always open; reaching quality q opens hero_quality_up[q-1].new_skill (as the client's
 // quality-up flow expects).
 const qualityUp = {};
@@ -117,76 +101,151 @@ function newHero(id, lv, quality) {
   return refreshStats(h);
 }
 
-if (ADMIN) {
-  const best = Object.keys(qualities).map(Number).sort((a, b) => a - b).slice(0, 30);
-  best.forEach((id) => { heroes[id] = newHero(id, 100, Math.max(...qualities[id])); });
-  CONFIG.item.slice(0, 40).forEach((r) => { items[r.id] = 100; });
-  CONFIG.item.filter((r) => r.item_type === 1).forEach((r) => { items[r.id] = 100; });
-  CONFIG.equip.slice(0, 60).forEach((r) => { equips[r.id] = 1; });
-  const toolIds = CONFIG.ninja_tool.slice(0, 10).map((r) => r.id);
-  toolIds.forEach((id) => { tools[id] = 1; });
-  best.slice(0, toolIds.length).forEach((hid, i) => { heroes[hid].ninja_tool_1 = toolIds[i]; tools[toolIds[i]] = 0; });
-} else {
-  ids(GV.INIT_HEROS).forEach((id) => { heroes[id] = newHero(id, 1, 1); });
-  ids(GV.INIT_EQUIPS).forEach((id) => { equips[id] = (equips[id] || 0) + 1; });
-  String(GV.INIT_ITEMS || "").split(";").filter(Boolean).forEach((s) => {
-    const [id, n] = s.split(",").map(Number);
-    if (id) items[id] = (items[id] || 0) + (n || 1);
+// One per-character state bundle. Default is a brand-new account built from the real config
+// (global_var INIT_*): level 1, the tutorial starts at step 0 (story intro + newbie battle), one
+// starting hero. MOCK_ADMIN=1 keeps the old seeded test profile (level 50, full bag, finished).
+function makeState() {
+  const player = {
+    id: 0, user_id: 0, user_name: "", platform: "local", create_time: NOW(), last_signin_time: NOW(), last_signin_ip: "127.0.0.1",
+  };
+  const attr = ADMIN ? {
+    team_name: "Admin", team_lv: 50, team_exp: 0, vip_lv: 15, vip_exp: 0,
+    gold: 999999999, stone: 999999999, sp: 999,
+  } : {
+    team_name: DEFAULT_NAME, team_lv: 1, team_exp: 0,
+    vip_lv: Number(GV.INIT_VIP) || 0, vip_exp: 0,
+    gold: Number(GV.INIT_GOLD) || 0, stone: Number(GV.INIT_STONE) || 0, sp: teamLevels[1].init_sp,
+  };
+  Object.assign(attr, {
+    arena_point: 0, group_point: 0, cs_group_point: 0, ninja_point: 0, dark_arena_point: 0, cs_dark_arena_point: 0,
+    icon: ADMIN ? 10010 : ids(GV.INIT_HEROS)[0] || 10070, had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
   });
+
+  // Bag keyed by config id: items {item_id: amount}, equips {equip_id: amount}, ninja tools {id: amount}.
+  const items = {}, equips = {}, tools = {}, heroes = {};
+  if (ADMIN) {
+    const best = Object.keys(qualities).map(Number).sort((a, b) => a - b).slice(0, 30);
+    best.forEach((id) => { heroes[id] = newHero(id, 100, Math.max(...qualities[id])); });
+    CONFIG.item.slice(0, 40).forEach((r) => { items[r.id] = 100; });
+    CONFIG.item.filter((r) => r.item_type === 1).forEach((r) => { items[r.id] = 100; });
+    CONFIG.equip.slice(0, 60).forEach((r) => { equips[r.id] = 1; });
+    const toolIds = CONFIG.ninja_tool.slice(0, 10).map((r) => r.id);
+    toolIds.forEach((id) => { tools[id] = 1; });
+    best.slice(0, toolIds.length).forEach((hid, i) => { heroes[hid].ninja_tool_1 = toolIds[i]; tools[toolIds[i]] = 0; });
+  } else {
+    ids(GV.INIT_HEROS).forEach((id) => { heroes[id] = newHero(id, 1, 1); });
+    ids(GV.INIT_EQUIPS).forEach((id) => { equips[id] = (equips[id] || 0) + 1; });
+    String(GV.INIT_ITEMS || "").split(";").filter(Boolean).forEach((s) => {
+      const [id, n] = s.split(",").map(Number);
+      if (id) items[id] = (items[id] || 0) + (n || 1);
+    });
+  }
+
+  // Daily purchase counters of the goods2 rows (diamonds -> gold/stamina/...). DailyGet answers
+  // PLAYER_GOODS2_COUNT_ID_<id> from here; the price tier the client shows follows the same counter.
+  const goods2Count = {};
+  // Arena challenge fights bought with diamonds (goods2 3001); ArenaInfo.fightCount reads it.
+  // lineups/dark_lineups/cross_* hold the formation the player saves (SetArenaLineup & friends).
+  const arena = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
+  const guide = { step: ADMIN ? 12 : 0 };
+  const boxDraws = { 1: 0, 2: 0 }; // BuyBox pity counter (was lazily created by handlers/z_box.js)
+  // Scratch per-character state for handlers (skill points, school/tower progress, event claims,
+  // pending fights, ...). Kept out of attr/bags so T5b can persist it as one blob in characters.data.
+  const misc = {};
+  let pushes = [];
+
+  return {
+    player, attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws, misc, server_id: 0,
+    push: (func_name, data) => pushes.push({ func_name, data }),
+    takePushes: () => { const p = pushes; pushes = []; return p; },
+  };
 }
 
-// Opponent (NPC) heroes for arena-style screens, independent of what the player owns.
-const NPC_IDS = Object.keys(qualities).map(Number).sort((a, b) => a - b).slice(0, 30);
-const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
+let current = makeState();
+const setState = (s) => { current = s; };
+const getState = () => current;
 
-// Pushes queued by the handlers, flushed by index.js after each reply.
-let pushes = [];
-const push = (func_name, data) => pushes.push({ func_name, data });
-const takePushes = () => { const p = pushes; pushes = []; return p; };
+// Characters that are online right now: character id -> { state, sockets }. Two sockets of the same
+// account+server (two tabs, a reconnect overlapping the old socket) must play the SAME object; with
+// one copy each, every write of one tab would steal the other tab's changes (T5b review).
+// A handler that changes ANOTHER character (mail, gift, arena settlement) reaches it through
+// onlineState(id) + persist.editOther/markDirty, so the receiving character is written too.
+const online = new Map();
+function registerOnline(state) {
+  const id = Number(state.player.id) || 0;
+  if (!id) return state;
+  const entry = online.get(id);
+  if (entry) { entry.sockets += 1; return entry.state; }
+  online.set(id, { state, sockets: 1 });
+  return state;
+}
+// Returns true when the last socket of that character left (the caller then drops its persist state).
+function releaseOnline(state) {
+  const id = Number(state && state.player.id) || 0;
+  const entry = online.get(id);
+  if (!entry) return false;
+  entry.sockets -= 1;
+  if (entry.sockets > 0) return false;
+  online.delete(id);
+  return true;
+}
+function onlineState(id) {
+  const entry = online.get(Number(id) || 0);
+  return entry ? entry.state : null;
+}
+function onlineCount() { return online.size; }
 
+// Lazy per-character scratch value: handlers call miscGet("key", factory) instead of a module-level
+// mutable, so two players never share the same object (NGUYÊN TẮC SỐ 1: dữ liệu người này lẫn người khác).
+function miscGet(key, factory) {
+  if (!(key in current.misc)) current.misc[key] = factory();
+  return current.misc[key];
+}
+
+// ----- state-mutating helpers (all operate on `current`) -----
 function addItem(id, n) {
-  items[id] = Math.max(0, (items[id] || 0) + n);
-  push("Item", { item: { item_id: Number(id), amount: items[id] } });
+  current.items[id] = Math.max(0, (current.items[id] || 0) + n);
+  current.push("Item", { item: { item_id: Number(id), amount: current.items[id] } });
 }
 function addEquip(id, n) {
-  equips[id] = Math.max(0, (equips[id] || 0) + n);
-  push("Equip", { equip: { equip_id: Number(id), amount: equips[id] } });
+  current.equips[id] = Math.max(0, (current.equips[id] || 0) + n);
+  current.push("Equip", { equip: { equip_id: Number(id), amount: current.equips[id] } });
 }
 function addTool(id, n) {
-  tools[id] = Math.max(0, (tools[id] || 0) + n);
-  push("NinjaTool", { ninja_tool: { ninja_tool_id: Number(id), amount: tools[id] } });
+  current.tools[id] = Math.max(0, (current.tools[id] || 0) + n);
+  current.push("NinjaTool", { ninja_tool: { ninja_tool_id: Number(id), amount: current.tools[id] } });
 }
-const pushHero = (id) => push("Hero", { hero: refreshStats(heroes[id]) });
+const pushHero = (id) => current.push("Hero", { hero: refreshStats(current.heroes[id]) });
 
 // A duplicate hero becomes its soul stones (soul item id = hero id + 10000), like the real server.
 function addHero(id) {
-  if (heroes[id]) {
+  if (current.heroes[id]) {
     const soul = Number(id) + 10000;
     const n = (heroCfg[id] && heroCfg[id].sum_soul) || 10;
     if (itemCfg[soul]) addItem(soul, n);
-    push("Hero2Soul", { heroId: Number(id) });
+    current.push("Hero2Soul", { heroId: Number(id) });
     return;
   }
-  heroes[id] = newHero(Number(id), 1, Math.min(...(qualities[id] || [1])));
+  current.heroes[id] = newHero(Number(id), 1, Math.min(...(qualities[id] || [1])));
   pushHero(id);
 }
 
 function maxTeamLv() { return Math.max(...Object.keys(teamLevels).map(Number)); }
 function addTeamExp(n) {
-  attr.team_exp += n;
-  while (teamLevels[attr.team_lv + 1] && attr.team_exp >= teamLevels[attr.team_lv].upg_exp) {
-    attr.team_exp -= teamLevels[attr.team_lv].upg_exp;
-    attr.team_lv += 1;
-    attr.sp += teamLevels[attr.team_lv].init_sp - teamLevels[attr.team_lv - 1].init_sp + 10;
+  current.attr.team_exp += n;
+  while (teamLevels[current.attr.team_lv + 1] && current.attr.team_exp >= teamLevels[current.attr.team_lv].upg_exp) {
+    current.attr.team_exp -= teamLevels[current.attr.team_lv].upg_exp;
+    current.attr.team_lv += 1;
+    current.attr.sp += teamLevels[current.attr.team_lv].init_sp - teamLevels[current.attr.team_lv - 1].init_sp + 10;
   }
-  if (attr.team_lv >= maxTeamLv()) attr.team_exp = 0;
+  if (current.attr.team_lv >= maxTeamLv()) current.attr.team_exp = 0;
 }
 // Hero level cap, as the client's UpgradeView: HERO_UPGRADE_LIMIT while the team is below it,
 // then the team level.
 function addHeroExp(id, n) {
-  const h = heroes[id];
+  const h = current.heroes[id];
   if (!h || n <= 0) return;
-  const cap = Math.max(Number(GV.HERO_UPGRADE_LIMIT) || 0, attr.team_lv);
+  const cap = Math.max(Number(GV.HERO_UPGRADE_LIMIT) || 0, current.attr.team_lv);
   h.exp += n;
   while (heroLevels[h.lv + 1] && h.lv < cap && h.exp >= heroLevels[h.lv].upg_exp) {
     h.exp -= heroLevels[h.lv].upg_exp;
@@ -203,12 +262,12 @@ function grant(r) {
     case 1: case 6: case 7: return addItem(id, n);
     case 2: return addEquip(id, n);
     case 3: return addHero(id);
-    case 4: attr.gold += n; return;
-    case 5: attr.stone += n; return;
-    case 8: attr.ninja_point += n; return;
-    case 9: attr.arena_point += n; return;
-    case 10: attr.sp += n; return;
-    case 11: attr.dark_arena_point += n; return; // BOXDROPTYPE_SHADOW (影子币)
+    case 4: current.attr.gold += n; return;
+    case 5: current.attr.stone += n; return;
+    case 8: current.attr.ninja_point += n; return;
+    case 9: current.attr.arena_point += n; return;
+    case 10: current.attr.sp += n; return;
+    case 11: current.attr.dark_arena_point += n; return; // BOXDROPTYPE_SHADOW (影子币)
     case 13: return addTool(id, n);                // BOXDROPTYPE_NINJA_TOOL: 158 box_drop rows
   }
 }
@@ -229,21 +288,34 @@ const currency = { 1: "gold", 2: "stone", 10: "arena_point", 11: "ninja_point", 
 function charge(priceType, price) {
   const f = currency[priceType];
   if (!f || !price) return null;
-  if (attr[f] < price) return { error: { code: 1, msg: f === "gold" ? "Không đủ vàng" : "Không đủ kim cương" } };
-  attr[f] -= price;
+  if (current.attr[f] < price) return { error: { code: 1, msg: f === "gold" ? "Không đủ vàng" : "Không đủ kim cương" } };
+  current.attr[f] -= price;
   return null;
 }
 
-// Daily purchase counters of the goods2 rows (diamonds -> gold/stamina/...). DailyGet answers
-// PLAYER_GOODS2_COUNT_ID_<id> from here; the price tier the client shows follows the same counter.
-const goods2Count = {};
-// Arena challenge fights bought with diamonds (goods2 3001); ArenaInfo.fightCount reads it.
-// lineups/dark_lineups/cross_* hold the formation the player saves (SetArenaLineup & friends).
-const arena = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
+// Opponent (NPC) heroes for arena-style screens, independent of what the player owns.
+const NPC_IDS = Object.keys(qualities).map(Number).sort((a, b) => a - b).slice(0, 30);
+const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 
 module.exports = {
-  ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, player, attr, items, equips, tools, heroes, heroCfg, itemCfg,
-  push, takePushes, pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge, currency,
-  goods2Count, arena,
-  guides, currentPlayerId, setPlayerId, guideStep, setGuideStep,
+  ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
+  makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
+  registerOnline, releaseOnline, onlineState, onlineCount,
+  get player() { return current.player; },
+  get attr() { return current.attr; },
+  get items() { return current.items; },
+  get equips() { return current.equips; },
+  get tools() { return current.tools; },
+  get heroes() { return current.heroes; },
+  get arena() { return current.arena; },
+  get goods2Count() { return current.goods2Count; },
+  get guide() { return current.guide; },
+  get boxDraws() { return current.boxDraws; },
+  set boxDraws(v) { current.boxDraws = v; },
+  get misc() { return current.misc; },
+  get server_id() { return current.server_id; },
+  set server_id(v) { current.server_id = v; },
+  push: (func_name, data) => current.push(func_name, data),
+  takePushes: () => current.takePushes(),
+  pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge,
 };

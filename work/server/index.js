@@ -1,36 +1,106 @@
 // Local mock backend for Shinobi Saga (Ninja Rebirth) browser testing.
 // HTTP /auth for signin/signup; WebSocket /rpc-style JSON protocol {func_name, params} -> {func_name, data}.
-// Every account (new or existing) plays the same local player (userId 1); see state.js.
+// Since T5a accounts are real (Postgres accounts table) and each connection plays its own character
+// (account × server), loaded/created from Postgres on Login. In-session state changes are still kept
+// in RAM (see state.js); persisting after every command + the ledger is T5b.
+const crypto = require("crypto");
 const http = require("http");
 const { WebSocketServer } = require("ws");
 
-const PORT = 8899;
-const SESSION = "local-session";
-// One stable numeric id per account name (FNV-1a): the client stores the saved battle lineup and the
-// tutorial step under "<id>common_army" / "game_guide_step_<id>", so a shared id made every new
-// account start with the previous account's lineup and guide step (#16). Same account -> same id.
-function accountId(name) {
-  const s = String(name || "guest");
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return 100000 + ((h >>> 0) % 900000);
-}
+const PORT = Number(process.env.MOCK_PORT) || 8899;
 const NOW = () => Math.floor(Date.now() / 1000);
 
-const STATE = require("./state");
-const player = STATE.player;
-const playerAttr = STATE.attr;
+const S = require("./state");
+const db = require("./db/config");
+const accounts = require("./db/accounts");
+const characters = require("./db/characters");
+const persist = require("./db/persist");
+const dbReset = require("./db/reset");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
-global.__currency = STATE.currency;
-global.__player = playerAttr;
+global.__currency = S.currency;
+// __player must point at the character of the command currently running; set per connection below.
+global.__player = S.attr;
+global.__server_id = 0; // per-connection server id, used by per-server stores (chat/guild/raid)
 
 // Handler table (core commands, then handlers_ext.js, then handlers/*.js in file order) lives in
 // rpc_handlers.js so the audits load exactly the same commands the server serves.
 const handlers = require("./rpc_handlers").loadHandlers();
+
+// Sessions issued by /auth (signin/signup/guest): sessionKey -> { accountId, username }.
+const sessions = new Map();
+function newSession(accountId, username) {
+  const key = crypto.randomBytes(24).toString("hex");
+  sessions.set(key, { accountId, username });
+  return key;
+}
+
+// servers.status ('open'|'maintenance'|'closed') -> the numeric code the client list renders:
+// 5 = closed ("Server này đã đóng"), 7 = maintenance ("Server đang bảo trì"), else a normal badge.
+function clientStatus(s) { return s === "maintenance" ? 7 : s === "closed" ? 5 : 1; }
+
+function fail(api, msg) { console.log("[HTTP] " + api + " error: " + msg); }
+
+async function serverList() {
+  const { rows } = await db.pool.query("SELECT id, name, status, open_at FROM servers ORDER BY id");
+  return {
+    servers: rows.map((r) => ({
+      id: r.id, name: r.name, status: clientStatus(r.status),
+      host: "127.0.0.1", port: PORT, serverip: "127.0.0.1:" + PORT,
+      newer: 1, hot: 1, remark: "local",
+    })),
+  };
+}
+
+async function authSignin(params) {
+  const r = await accounts.signin(String(params[0] || ""), String(params[1] || ""));
+  if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
+  return [r.id, newSession(r.id, String(params[0]))];
+}
+
+async function authSignup(params) {
+  const r = await accounts.signup(String(params[0] || ""), String(params[1] || ""));
+  if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
+  return [r.id, newSession(r.id, String(params[0]))];
+}
+
+async function authGuest(params) {
+  const gid = String(params[0] || "");
+  const gpwd = String(params[1] || "");
+  if (gid) {
+    const r = await accounts.signin(gid, gpwd);
+    if (!r.error) return [gid, gpwd, r.id, newSession(r.id, gid)];
+  }
+  const name = "guest_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+  const pwd = crypto.randomBytes(8).toString("hex");
+  const r = await accounts.signup(name, pwd);
+  if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
+  return [name, pwd, r.id, newSession(r.id, name)];
+}
+
+async function authChangePassword(params) {
+  const r = await accounts.changePassword(String(params[0] || ""), String(params[1] || ""), String(params[2] || ""));
+  if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
+  return 1; // the client checks `result == 1`
+}
+
+async function authChangeUsername(params) {
+  const r = await accounts.changeUsername(String(params[0] || ""), String(params[1] || ""), String(params[2] || ""));
+  if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
+  return 1;
+}
+
+function logError(cmd, params, e, characterId) {
+  try {
+    db.pool.query(
+      "INSERT INTO error_log (cmd, params, message, stack, character_id) VALUES ($1, $2, $3, $4, $5)",
+      [cmd, persist.paramsJson(params, 2000), String(e.message || e).slice(0, 1000), String(e.stack || "").slice(0, 4000), characterId || null]
+    ).catch(() => {});
+  } catch (_) { /* never let error logging break the request */ }
+}
 
 const httpServer = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -44,26 +114,25 @@ const httpServer = http.createServer((req, res) => {
       const api = u.searchParams.get("api");
       res.setHeader("Content-Type", "application/json");
       console.log("[HTTP] api=" + api);
-      let args = [];
-      try { args = JSON.parse(body || "[]"); } catch (e) { args = []; }
-      if (!Array.isArray(args)) args = [];
-      const accountName = String((args && args[0]) || "");
-      switch (api) {
-        case "signin":
-        case "signup":
-          return res.end(JSON.stringify([accountId(accountName), SESSION]));
-        case "check_guest_user":
-          return res.end(JSON.stringify(["admin", "admin", accountId("admin"), SESSION]));
-        case "get_server_list":
-          return res.end(JSON.stringify({ servers: [{ id: 1, host: "127.0.0.1", port: PORT, serverip: "127.0.0.1:" + PORT, name: "S1 Làng Lá", newer: 1, hot: 1, remark: "local", status: 1 }] }));
-        case "get_notifications":
-          return res.end(JSON.stringify([]));
-        case "change_password":
-        case "change_username":
-          return res.end(JSON.stringify([accountId(accountName), SESSION]));
-        default:
-          return res.end(JSON.stringify({ err_code: 1, err_msg: "unsupported api: " + api }));
-      }
+      let params = [];
+      try { params = JSON.parse(body || "[]"); } catch (e) { params = []; }
+      (async () => {
+        try {
+          switch (api) {
+            case "signin": return res.end(JSON.stringify(await authSignin(params)));
+            case "signup": return res.end(JSON.stringify(await authSignup(params)));
+            case "check_guest_user": return res.end(JSON.stringify(await authGuest(params)));
+            case "get_server_list": return res.end(JSON.stringify(await serverList()));
+            case "get_notifications": return res.end(JSON.stringify([]));
+            case "change_password": return res.end(JSON.stringify(await authChangePassword(params)));
+            case "change_username": return res.end(JSON.stringify(await authChangeUsername(params)));
+            default: return res.end(JSON.stringify({ err_code: 1, err_msg: "unsupported api: " + api }));
+          }
+        } catch (e) {
+          fail(api, e.message);
+          return res.end(JSON.stringify({ err_code: 1, err_msg: "Lỗi máy chủ test" }));
+        }
+      })();
     });
     return;
   }
@@ -72,12 +141,14 @@ const httpServer = http.createServer((req, res) => {
     return res.end(JSON.stringify({ hotfix: [] }));
   }
   // Local-only shutdown hook so regress.sh can restart the mock without walking /proc (readlink is
-  // blocked in the sandbox). Only the loopback may call it.
+  // blocked in the sandbox). Only enabled in test builds (MOCK_TEST=1) and only for the loopback.
   if (req.method === "GET" && u.pathname === "/__shutdown") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
     const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
     if (addr === "127.0.0.1" || addr === "::1") {
       res.end("ok");
-      setTimeout(() => process.exit(0), 20);
+      // Every reply already sent is durable before the process goes away (regress restarts the mock).
+      persist.idle().then(() => setTimeout(() => process.exit(0), 20));
     } else {
       res.statusCode = 403;
       res.end("forbidden");
@@ -90,30 +161,47 @@ const httpServer = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server: httpServer });
 wss.on("connection", (ws) => {
-  let lastAttr = JSON.stringify(playerAttr);
-  // Player.rander (the PlayerInfo reply) is what fills gamePlayer and sets _last_lv; a PlayerAttr
-  // push before it makes team_lv (default 1) > _last_lv (0), so the client pops TeamLevelUpView
-  // with last_lv 0 and throws (Config.level[0].init_sp on a broken level). Nothing is pushed until
-  // that reply: the client gets the current values from PlayerInfo itself.
-  let ready = false;
-  // The player this socket logged in as (Login). Each command runs as that player, so per-player
-  // tables (fight sessions, guide step) never act on another socket's player.
-  let connPlayer = 0;
-  ws.on("close", () => FIGHT_SESSION.clearFor(connPlayer || STATE.currentPlayerId()));
+  // Per-connection character (T5a): set on Login, used for every command of this socket.
+  ws._state = null;
+  ws._lastAttr = null;
+  ws._ready = false;
+  // A closed socket means that player's battle scene is gone, so its fight sign can never be
+  // settled and must not linger (other players' sessions are untouched). A socket that never logged
+  // in (WS test scripts, tools) plays the default state, i.e. player id 0.
+  ws.on("close", () => {
+    if (!ws._state) return FIGHT_SESSION.clearFor(0);
+    FIGHT_SESSION.clearFor(ws._state.player.id);
+    // the last socket of a character drops it from the online registry (and its persist snapshot)
+    if (S.releaseOnline(ws._state)) persist.untrack(ws._state);
+  });
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
     const name = pkg.func_name;
-    console.log("[WS] <- " + name + " " + JSON.stringify(pkg.params));
+    const params = pkg.params;
+    console.log("[WS] <- " + name + " " + JSON.stringify(params));
+
+    if (name === "Login") { handleLogin(ws, params); return; }
+
     const fn = handlers[name];
     if (!fn) console.log("[WS] unhandled command: " + name);
-    if (connPlayer) STATE.setPlayerId(connPlayer);
+
+    // Run the handler against this connection's character; restore the previous current afterwards.
+    const prev = S.getState();
+    const prevPlayer = global.__player, prevServer = global.__server_id;
+    const connState = ws._state || prev;
+    S.setState(connState);
+    global.__player = connState.attr;
+    global.__server_id = connState.server_id || 0;
+    // Snapshot for the ledger/persist layer taken before the handler runs (T5b).
+    const cap = persist.capture(connState);
     let result;
     try {
-      result = fn ? fn(pkg.params) : {};
+      result = fn ? fn(params) : {};
     } catch (e) {
       // A broken handler must fail its own request, not take the whole mock server down.
       console.log("[WS] handler error in " + name + ": " + e.stack);
+      logError(name, params, e, connState.player.id || null);
       result = { error: { code: -1, msg: "Lỗi máy chủ test: " + name } };
     }
     const out = { func_name: name, data: result };
@@ -126,16 +214,61 @@ wss.on("connection", (ws) => {
     }
     // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
     // reads Hero2Soul before showing its popup), PlayerAttr after it.
-    for (const p of STATE.takePushes()) ws.send(JSON.stringify(p));
+    for (const p of connState.takePushes()) ws.send(JSON.stringify(p));
     ws.send(JSON.stringify(out));
-    if (name === "Login") connPlayer = STATE.currentPlayerId();
-    if (name === "PlayerInfo") ready = true;
-    const attrNow = JSON.stringify(playerAttr);
-    if (attrNow !== lastAttr) {
-      if (ready) ws.send(JSON.stringify({ func_name: "PlayerAttr", data: playerAttr }));
-      lastAttr = attrNow;
+    if (name === "PlayerInfo") ws._ready = true;
+    const attrNow = JSON.stringify(connState.attr);
+    // First snapshot (ws._lastAttr === null) is recorded without a push, matching the old mock:
+    // the client reads its starting values from PlayerInfo itself, so nothing is pushed yet.
+    if (ws._lastAttr !== null && attrNow !== ws._lastAttr) {
+      if (ws._ready) ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
     }
+    ws._lastAttr = attrNow;
+    // Persist after the reply is on the wire: a failing write must not fail a command the player
+    // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
+    // with an error writes nothing (the handler is not supposed to have changed state either).
+    if (!out.error) persist.after(connState, name, params, cap);
+
+    S.setState(prev);
+    global.__player = prevPlayer;
+    global.__server_id = prevServer;
   });
 });
 
-httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
+async function handleLogin(ws, params) {
+  const userId = Number(params && params[0]);
+  const sessionKey = String((params && params[1]) || "");
+  // The browser sends 0 here (currentPlayerId); WS tests send 1/2/3 to pick the server. A single
+  // mock process hosts all three servers, so the default is server 1.
+  const serverId = Number(params && params[2]);
+  const sid = serverId >= 1 && serverId <= 3 ? serverId : 1;
+  const session = sessions.get(sessionKey);
+  if (!session || session.accountId !== userId) {
+    ws.send(JSON.stringify({ func_name: "Login", error: { code: 6, msg: "Phiên đăng nhập không hợp lệ" }, data: {} }));
+    return;
+  }
+  try {
+    const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
+    const id = state.player.id;
+    // Second socket of the same character shares the live state object (state.js registry); the
+    // first login also records what Postgres currently holds, the "before" of the ledger.
+    ws._state = S.registerOnline(state);
+    persist.track(ws._state);
+    ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
+  } catch (e) {
+    console.log("[WS] login error: " + e.message);
+    logError("Login", params, e, null);
+    ws.send(JSON.stringify({ func_name: "Login", error: { code: 7, msg: "Không tải được nhân vật" }, data: {} }));
+  }
+}
+
+// Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
+db.pool.query("SELECT 1").then(async () => {
+  console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
+  if (process.env.MOCK_RESET === "1") await dbReset.reset();
+  httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
+}).catch((e) => {
+  console.error("DB connection failed: " + e.message);
+  console.error("Check " + db.envPath + " and run: node db/migrate.js");
+  process.exit(1);
+});

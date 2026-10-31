@@ -6,6 +6,12 @@
 const S = require("../state");
 const heroIds = S.NPC_IDS;
 const ownIds = () => Object.keys(S.heroes).map(Number).slice(0, 3);
+// The formation saved with SetArenaLineup (team 1 = attack, 2 = defense; z_seed_social.js), else the
+// first three own heroes for a player who never saved one.
+const lineupOf = (team) => {
+  const saved = S.arena.lineups[team];
+  return saved ? (saved[0] || []).filter((id) => S.heroes[id]) : ownIds();
+};
 const names = ["Kakashi Hatake", "Rock Lee", "Hyuga Neji", "Gaara", "Uchiha Itachi"];
 const ADMIN_RANK = names.length + 1;
 
@@ -22,11 +28,11 @@ function fighter(i) {
 
 function adminRow() {
   const p = global.__player || {};
-  const lineup = JSON.stringify(ownIds().map((hero_id) => ({ hero_id })));
+  const lineup = (team) => JSON.stringify(lineupOf(team).map((hero_id) => ({ hero_id })));
   return {
     fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: p.team_name || "Admin", player_lv: p.team_lv || 50,
-    icon: p.icon || 10010, fight_value: 120000, rank: ADMIN_RANK, server_id: 1, win_count: 0,
-    atk_heros: lineup, def_heros: lineup,
+    icon: p.icon || 10010, fight_value: 120000, rank: ADMIN_RANK, server_id: S.server_id || 1, win_count: 0,
+    atk_heros: lineup(1), def_heros: lineup(2),
   };
 }
 
@@ -43,7 +49,7 @@ module.exports = {
     const i = id - 900001;
     const npc = i >= 0 && i < names.length;
     const f = npc ? fighter(i) : adminRow();
-    const recs = npc ? lineupIds(i).map((hid) => S.npcHero(hid, f.player_lv)) : ownIds().map((hid) => S.heroes[hid]);
+    const recs = npc ? lineupIds(i).map((hid) => S.npcHero(hid, f.player_lv)) : lineupOf(2).map((hid) => S.heroes[hid]);
     return {
       def_heros: JSON.stringify(recs),
       fight_value: f.fight_value,

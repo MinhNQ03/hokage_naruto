@@ -4,11 +4,10 @@
 const fs = require("fs");
 const path = require("path");
 
-// Core commands answered by index.js itself (no account data needed).
+// Core commands answered by index.js itself (no account data needed). Login is handled specially by
+// index.js (session -> account -> character, loading the character id from Postgres), so it is not
+// part of this table: the per-player id is the DB character id, not a value a handler could set here.
 const CORE = {
-  // params[0] is the account user id from /auth (Game.js:337, LoginLogic.js:34): the mock keeps one
-  // shared character, but the id the client keys its per-player storage by must follow the account.
-  Login: (params = []) => { require("./state").setPlayerId(params[0]); return { player_id: require("./state").currentPlayerId() }; },
   // Client Cache.setServerTime reads data.time (seconds) and data.offset (timezone seconds).
   Time: () => ({ time: Math.floor(Date.now() / 1000), offset: 25200 }),
   GetLastGuide: () => ({ guide: 0 }),

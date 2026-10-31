@@ -12,7 +12,7 @@ const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData
 const row = CONFIG.goods2.filter((r) => r.id === 2001)[0];
 const VALUE = Number(row.value); // first tier, only used in the comment above
 
-const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 let purchases = 0;
 let pushesBeforeInfo = 0;
 let goldAtInfo = null;
