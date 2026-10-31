@@ -4,6 +4,7 @@
 // "ok" without storing anything, so the message / list / formation was gone on the next read.
 const S = require("../state");
 const store = require("../social_store");
+const { E } = require("../errors");
 
 const ids = (s) => String(s || "").split(",").map(Number).filter(Boolean);
 
@@ -17,7 +18,7 @@ function saveLineup(bag, type, cols) {
 // ChatWorldView sends [text]; an empty line is refused instead of echoing an empty bubble.
 function pushChat(params) {
   const msg = String(params[0] || "").trim();
-  if (!msg) return { error: { code: 1, msg: "Nội dung gửi không được trống" } };
+  if (!msg) return E.invalid("nội dung tin nhắn không được để trống");
   store.chats.push(store.chatRow(msg));
   return null;
 }
@@ -33,7 +34,7 @@ module.exports = {
   // LsvChatHistory shows it; the reply keeps the fields the popup listener reads.
   Chat: (params = []) => {
     const row = store.chatRow(String(params[3] || params[1] || ""));
-    if (!row.msg.trim()) return { error: { code: 1, msg: "Nội dung gửi không được trống" } };
+    if (!row.msg.trim()) return E.invalid("nội dung tin nhắn không được để trống");
     row.type = Number(params[0]) || 0;
     row.send_to = Number(params[2]) || 0;
     store.chats.push(row);
@@ -48,8 +49,8 @@ module.exports = {
   },
   AddBlack: (params = []) => {
     const playerId = Number(params[0]);
-    if (!playerId) return { error: { code: 1, msg: "Không tìm thấy người chơi" } };
-    if (store.blacks.some((b) => b.player_id === playerId)) return { error: { code: 1, msg: "Người chơi đã có trong danh sách đen" } };
+    if (!playerId) return E.invalid("không tìm thấy người chơi cần chặn");
+    if (store.blacks.some((b) => b.player_id === playerId)) return E.claimed("chặn người chơi này");
     store.blacks.push({
       player_id: playerId, player_name: String(params[3] || ""),
       player_icon: Number(params[1]) || 0, player_lv: Number(params[2]) || 0,
@@ -58,7 +59,7 @@ module.exports = {
   },
   RemoveFromBlack: (params = []) => {
     const i = store.blacks.findIndex((b) => b.player_id === Number(params[0]));
-    if (i < 0) return { error: { code: 1, msg: "Người chơi không có trong danh sách đen" } };
+    if (i < 0) return E.invalid("người chơi này không có trong danh sách đen");
     store.blacks.splice(i, 1);
     return {};
   },

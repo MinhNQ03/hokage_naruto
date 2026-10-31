@@ -1,6 +1,7 @@
 // Heroes and bag, backed by the shared player state (state.js). Shapes follow the client models:
 // Hero.initUpdate/updateQuality/addEquip/updateNinjaTool, Player.updateItem/updateEquip/updateNinjaTool.
 const S = require("../state");
+const { E } = require("../errors");
 
 const asList = (bag, key) => {
   const out = {};
@@ -8,7 +9,6 @@ const asList = (bag, key) => {
   for (const id of Object.keys(bag)) if (bag[id] > 0) out[i++] = { [key]: Number(id), amount: bag[id] };
   return out;
 };
-const err = (msg) => ({ error: { code: 1, msg } });
 
 // UseItem [itemId, heroId, count]: EXP books level a hero, souls summon one, chips compound, the
 // gift/box items (item_type 9/12) really pay out — they used to be consumed with `items: []` (đồ mất).
@@ -26,21 +26,21 @@ function useItem(params = []) {
   const id = Number(params[0]);
   const heroId = Number(params[1]) || 0;
   const cfg = S.itemCfg[id];
-  if (!cfg) return err("Vật phẩm không tồn tại");
+  if (!cfg) return E.itemMissing();
   const count = Math.max(1, Number(params[2]) || 1);
-  if (cfg.item_type !== 2 && (S.items[id] || 0) < count) return err("Không đủ vật phẩm");
+  if (cfg.item_type !== 2 && (S.items[id] || 0) < count) return E.noItem("vật phẩm", count);
 
   if (cfg.item_type === 1) {
-    if (!S.heroes[heroId]) return err("Ninja không tồn tại");
+    if (!S.heroes[heroId]) return E.heroMissing();
     S.addItem(id, -count);
     S.addHeroExp(heroId, (cfg.add_exp || 0) * count);
     return { items: [], use_item_id: id, item: { item_id: id, amount: S.items[id] } };
   }
   if (cfg.item_type === 2) {
     const hid = heroId || id - 10000;
-    if (S.heroes[hid]) return err("Đã có ninja này");
+    if (S.heroes[hid]) return E.claimed("ninja");
     const need = (S.heroCfg[hid] && S.heroCfg[hid].sum_soul) || count;
-    if ((S.items[id] || 0) < need) return err("Không đủ hồn");
+    if ((S.items[id] || 0) < need) return E.noSoul(need);
     S.addItem(id, -need);
     S.addHero(hid);
     return { items: [], use_item_id: id, item: { item_id: id, amount: S.items[id] } };
@@ -51,9 +51,9 @@ function useItem(params = []) {
     const eq = S.CONFIG.equip.find((r) => Number(r.id) === Number(cfg.merge_id)) || {};
     const chips = Number(eq.forge_amount) || 0;
     const gold = Number(cfg.item_com_coin) || 0;
-    if (!chips) return err("Mảnh này không ghép được");
-    if ((S.items[id] || 0) < chips) return err("Không đủ mảnh để ghép (" + chips + ")");
-    if ((S.attr.gold || 0) < gold) return err("Không đủ vàng để ghép (" + gold + ")");
+    if (!chips) return E.itemMissing("Mảnh này");
+    if ((S.items[id] || 0) < chips) return E.noItem("mảnh để ghép", chips);
+    if ((S.attr.gold || 0) < gold) return E.gold(gold);
     S.addItem(id, -chips);
     if (gold) S.attr.gold -= gold;
     S.addEquip(cfg.merge_id, 1);
@@ -64,7 +64,7 @@ function useItem(params = []) {
   // (docs/game_spec/bag.md mục 3, global_var box_drop 52004/52005).
   if (cfg.item_type === 9) {
     const gift = giftFromBookItem(cfg);
-    if (!gift) return err("Vật phẩm này chưa có dữ liệu tặng phẩm");
+    if (!gift) return E.unsupported("tặng phẩm của vật phẩm này");
     S.addItem(id, -count);
     S.addItem(gift.id, gift.amount * count);
     return {
@@ -74,7 +74,7 @@ function useItem(params = []) {
   }
   if (cfg.item_type === 12) {
     const box = Number(cfg.add_exp) || 0;
-    if (!box) return err("Rương này chưa có dữ liệu phần thưởng");
+    if (!box) return E.boxMissing();
     const draws = S.boxItemUseCount(id) * count;
     S.addItem(id, -count);
     const out = [];
@@ -84,7 +84,7 @@ function useItem(params = []) {
       S.grant(r);
       out.push(r);
     }
-    if (!out.length) return err("Rương này chưa có dữ liệu phần thưởng");
+    if (!out.length) return E.unsupported("phần thưởng của rương này");
     return { items: out, use_item_id: id, item: { item_id: id, amount: S.items[id] } };
   }
   S.addItem(id, -count);
@@ -96,7 +96,7 @@ module.exports = {
   GetAllHeroStatus: () => ({ heros: Object.values(S.heroes).map((h) => ({ hero_id: h.hero_id, status: h.status })) }),
   Hero: (params) => {
     const h = S.heroes[Number(params && params[0])];
-    return h ? { hero: h } : err("Ninja không tồn tại");
+    return h ? { hero: h } : E.heroMissing();
   },
   BagInfo: () => ({ items: asList(S.items, "item_id"), equip: asList(S.equips, "equip_id"), ninja_tools: asList(S.tools, "ninja_tool_id") }),
   UseItem: useItem,

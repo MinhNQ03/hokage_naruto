@@ -2,7 +2,9 @@
 // showed "thành công" and nothing happened (silent failure, see work/tools/dsh/LESSONS.md). They now
 // refuse with a Vietnamese message: the player sees why, and tools/delta_audit.js keeps each of them
 // in the errorOnly group (error + no money taken). Loads last so it overrides the earlier stubs.
-const chuaCo = (what) => ({ error: { code: 1, msg: "Tính năng " + what + " chưa có trong bản test local" } });
+const { E } = require("../errors");
+// Cùng một câu cho mọi tính năng chưa model: nói ĐÚNG là bản test chưa có, không giả thành công.
+const chuaCo = (what) => E.unsupported(what);
 
 module.exports = {
   // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock. GetGroupInfo là màn thông

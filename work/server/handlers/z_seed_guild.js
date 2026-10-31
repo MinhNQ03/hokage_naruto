@@ -12,6 +12,7 @@ const DONATIONS = {
 // Guild (bang hội) level/exp/fund/skills are shared by everyone on the same server (per-server store,
 // S1 and S2 never share it); each member's own contribution and donations used are per character.
 const S = require("../state");
+const { E } = require("../errors");
 const forServer = require("../server_store").forServer;
 const mine = () => S.miscGet("guild", () => ({ contribution: 0, used: { gold: 0, diamond: 0 } }));
 const state = () => {
@@ -33,6 +34,8 @@ const skillCap = () => state().level * 2;
 const skillCost = (lv) => 500 * (lv + 1);
 
 function growth(error) {
+  // Lỗi nằm trong `data` để màn hình vẫn vẽ được trạng thái hiện tại; câu lỗi là tiếng Việt, nói rõ
+  // lý do (T3q5) — trước đây là "unknown donation", "not enough currency", "skill at cap".
   const out = {
     level: state().level,
     maxLevel: MAX_LEVEL,
@@ -49,7 +52,7 @@ function growth(error) {
     out.donations[kind] = { cost: d.cost, exp: d.exp, fund: d.fund, contribution: d.contribution, left: d.limit - mine().used[kind], limit: d.limit };
   }
   // Errors stay inside data so the screen still renders the current state.
-  if (error) out.error = { code: 1, msg: error };
+  if (error) out.error = error.error;
   return out;
 }
 
@@ -66,11 +69,11 @@ module.exports = {
   GuildDonate: (params) => {
     const kind = params && params[0];
     const d = DONATIONS[kind];
-    if (!d) return growth("Không có mục quyên góp này");
-    if (mine().used[kind] >= d.limit) return growth("Hôm nay đã hết lượt quyên góp");
+    if (!d) return growth(E.invalid("kiểu quyên góp phải là vàng hoặc kim cương"));
+    if (mine().used[kind] >= d.limit) return growth(E.noUses("quyên góp bang hội"));
     const player = global.__player;
     if (player) {
-      if (player[d.field] < d.cost) return growth("Không đủ tiền");
+      if (player[d.field] < d.cost) return growth(d.field === "gold" ? E.gold(d.cost) : d.field === "stone" ? E.stone(d.cost) : E.money(2, d.cost));
       player[d.field] -= d.cost;
     }
     mine().used[kind] += 1;
@@ -81,10 +84,10 @@ module.exports = {
   },
   GuildSkillUpgrade: (params) => {
     const s = state().skills.find((x) => x.key === (params && params[0]));
-    if (!s) return growth("Không có kỹ năng này");
-    if (s.level >= skillCap()) return growth("Kỹ năng đã đạt cấp tối đa");
+    if (!s) return growth(E.skillMissing());
+    if (s.level >= skillCap()) return growth(E.skillMax());
     const cost = skillCost(s.level);
-    if (state().fund < cost) return growth("Quỹ bang không đủ");
+    if (state().fund < cost) return growth(E.noItem("quỹ bang", cost));
     state().fund -= cost;
     s.level += 1;
     return growth();

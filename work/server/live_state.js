@@ -1,0 +1,162 @@
+// ONE place for the state the server holds for a player BETWEEN two commands, i.e. the flags that can
+// outlive the screen that set them (T3q3 "không vào được màn khi đang ở trạng thái khác").
+//
+// Why one table: every such flag used to be cleared by whoever remembered to clear it (raid room was
+// cleared by RaidLeave only, a battle sign by its own After*), so a dropped connection, a reload or a
+// plain timeout left it behind and the next mode entry was refused ("Bạn đang ở trong một phòng Raid",
+// "Phiên chiến đấu không hợp lệ", "Đã mua hết lượt hôm nay"). Now index.js calls clearFor() on EVERY
+// exit path (socket closed, character logged in again) and sweep() on a timer, and each entry declares
+// its own TTL, so no flag can live forever.
+//
+// catalog() is what work/tools/state_audit.js enumerates; MISC_KINDS is the classification of every
+// per-character scratch key (transient flag vs saved progress) so a NEW flag cannot be added without
+// saying which it is and where it is cleared.
+const S = require("./state");
+const FIGHT_SESSION = require("./fight_session");
+
+const NOW = () => Date.now();
+const MINUTE = 60 * 1000;
+const TTL = {
+  // A battle sign is only good while the battle scene lives; a client that left the scene can never
+  // settle it (FightScene After* is the only settlement path).
+  FIGHT: 30 * MINUTE,
+  // A raid room is a lobby other players could join; in this single-process mock the owner is the only
+  // member, so a room nobody came back to is rubbish after two hours.
+  RAID_ROOM: 120 * MINUTE,
+  // A mine keeps paying after the dig ends; stop listing it a day after it became collectable.
+  MINE: 24 * 60 * MINUTE,
+};
+
+// `clear` runs on every exit path; `expired` decides the TTL (the clear then runs too, from sweep()).
+function raidBag(st) { return st && st.misc ? st.misc.raid : null; }
+
+const FLAGS = [
+  {
+    key: "fight",
+    where: "fight_session.js (Map sign -> {playerId, kind, data, at})",
+    ttlMs: TTL.FIGHT,
+    clear: (st) => { FIGHT_SESSION.clearFor(st && st.player ? st.player.id : 0); },
+    // fight_session garbage-collects on its own clock; the sweep below is the explicit backstop.
+    expired: (st, at) => FIGHT_SESSION.expire(st.player.id, at === undefined ? NOW() : at),
+  },
+  {
+    key: "raid_room",
+    where: "misc.raid.room (z_seed_raid.js)",
+    ttlMs: TTL.RAID_ROOM,
+    clear: (st) => { const b = raidBag(st); if (b) b.room = null; },
+    expired: (st, at) => {
+      const b = raidBag(st);
+      if (!b || !b.room) return false;
+      const now = at === undefined ? NOW() : at;
+      const born = Number(b.room.at) || 0;
+      if (!born || now / 1000 - born > TTL.RAID_ROOM / 1000) { b.room = null; return true; }
+      return false;
+    },
+  },
+  {
+    key: "treasure_mine",
+    where: "misc.treasures[] (zz_modes.js DugTreasure/ReviceTreasure)",
+    ttlMs: TTL.MINE,
+    // A mine that finished more than TTL.MINE ago is no longer shown/collectable: keeping it forever
+    // only grew the list (and the client's mine list) for the rest of the character's life.
+    clear: (st) => { const m = st && st.misc; if (m) m.treasures = []; },
+    expired: (st, at) => {
+      const m = st && st.misc;
+      if (!m || !Array.isArray(m.treasures) || !m.treasures.length) return false;
+      const nowSec = (at === undefined ? NOW() : at) / 1000;
+      const before = m.treasures.length;
+      m.treasures = m.treasures.filter((t) => nowSec - (Number(t.plunder_time) || 0) <= TTL.MINE / 1000);
+      return m.treasures.length !== before;
+    },
+  },
+  {
+    // Arena / Shadow Arena fight cooldown. Stored as a timestamp, so it expires by itself; the clear
+    // keeps a past timestamp from being read as "still cooling" (zzz_charges.clearCd used truthiness).
+    key: "arena_cd",
+    where: "misc.chargesCd.{arena,dark} (zzz_charges.js)",
+    ttlMs: 30 * MINUTE,
+    clear: (st) => { const m = st && st.misc; if (m && m.chargesCd) { m.chargesCd.arena = 0; m.chargesCd.dark = 0; } },
+    expired: (st, at) => {
+      const m = st && st.misc;
+      const cd = m && m.chargesCd;
+      if (!cd) return false;
+      const now = at === undefined ? NOW() : at;
+      let changed = false;
+      for (const k of ["arena", "dark"]) if (cd[k] && Number(cd[k]) * 1000 < now) { cd[k] = 0; changed = true; }
+      return changed;
+    },
+  },
+];
+
+// Every per-character key a handler keeps in S.misc, classified ONCE. "transient" keys are flags a
+// screen sets and an exit path must clear (they also appear in FLAGS with a TTL); "progress" keys are
+// the character's own progress and must NOT be cleared on logout (cleared by their own rules: daily
+// reset at 05:00, consumption, season change).
+const MISC_KINDS = {
+  fightProgress: ["progress", "ải đã qua + số sao — tiến độ, T5b lưu DB"],
+  raid: ["transient", "phòng raid đang mở (room) + số chìa khoá (keyCount, bền)", "raid_room"],
+  treasures: ["transient", "mỏ đang khai thác; hết hạn theo TTL, mất khi thu hoạch", "treasure_mine"],
+  guild: ["progress", "cống hiến bang hội trong ngày"],
+  evSignIn: ["progress", "ngày đã điểm danh trong tháng"],
+  evLuckyLogs: ["progress", "lịch sử quay"],
+  evLuckyUsed: ["progress", "số lượt quay đã dùng"],
+  evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
+  soulShop: ["progress", "mảnh đã mua ở shop hồn"],
+  skillPts: ["progress", "điểm kỹ năng còn lại + mốc hồi"],
+  dialog: ["progress", "mốc hội thoại NPC"],
+  school: ["progress", "5 khoá huấn luyện + expire_time của từng ô"],
+  ninja: ["progress", "chiến dịch: độ khó + các đợt đã qua"],
+  tower: ["progress", "tháp: tầng hiện tại + rương đã mở"],
+  noEnd: ["progress", "tháp vô hạn: tầng theo từng độ khó"],
+  lastNoEnd: ["progress", "tháp vô hạn: độ khó đang chọn (lệnh After không gửi kèm)"],
+  achievements: ["progress", "thành tựu đã nhận"],
+  beasts: ["progress", "Vĩ thú đã mở (bậc/exp từng con, beast_store.js)"],
+  chargesCd: ["transient", "CD đấu trường/bóng tối (timestamp) — tự hết hạn", "arena_cd"],
+  chargesCounters: ["progress", "bộ đếm ngày của lệnh trả phí (làm mới nhiệm vụ, loa)"],
+  shopSold: ["progress", "mục đã bán trong lượt của shop — reset hằng ngày"],
+  shopRefreshed: ["progress", "số lần làm mới shop"],
+  task: ["progress", "nhiệm vụ ngày đang làm + chuỗi đã xong"],
+  battlepass: ["progress", "battle pass: xp, premium, lượt, đã nhận"],
+  sideDaily: ["progress", "bộ đếm nhiệm vụ ngày / khung thể lực (side_effects.js)"],
+  sideArena: ["progress", "mốc phát thư thưởng hạng đấu trường"],
+  evCycle: ["progress", "mốc chu kỳ hoạt động đã đồng bộ"],
+  evProgress: ["progress", "tiến độ Hoạt động (activity_store)"],
+  evReceived: ["progress", "phần thưởng hoạt động đã nhận"],
+  evLogin: ["progress", "mốc đăng nhập tích luỹ"],
+  blacks: ["progress", "danh sách người chơi đã chặn (social_store)"],
+  spTime: ["progress", "mốc chu kỳ hồi thể lực"],
+};
+
+function onlineStateOf(playerId) {
+  return S.onlineState(playerId) || null;
+}
+
+// Every exit path (socket closed, character back online after a crash/reload) calls this: a battle
+// sign, a raid room, a mine list and a stale cooldown never survive the screen that owned them.
+function clearFor(state) {
+  for (const f of FLAGS) {
+    try { f.clear(state || null); } catch (e) { console.log("[live_state] clear " + f.key + ": " + e.message); }
+  }
+}
+
+// TTL backstop, used on login and once a minute for online characters.
+function sweep(state, now) {
+  const at = now === undefined ? NOW() : now;
+  let changed = 0;
+  for (const f of FLAGS) {
+    try { if (f.expired(state || null, at)) changed += 1; } catch (e) { console.log("[live_state] sweep " + f.key + ": " + e.message); }
+  }
+  return changed;
+}
+
+function sweepAll(now) {
+  let n = 0;
+  for (const st of S.onlineStates()) n += sweep(st, now);
+  return n;
+}
+
+function catalog() {
+  return FLAGS.map((f) => ({ key: f.key, where: f.where, ttlMs: f.ttlMs, hasClear: typeof f.clear === "function", hasExpiry: typeof f.expired === "function" }));
+}
+
+module.exports = { TTL, FLAGS, MISC_KINDS, catalog, clearFor, sweep, sweepAll, onlineStateOf };

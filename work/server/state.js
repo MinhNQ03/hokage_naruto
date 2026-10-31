@@ -8,6 +8,8 @@
 // tools (regress robustness, delta_audit) that require this module directly keep working.
 const path = require("path");
 const CONFIG = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
+// ONE place for refusal text/codes (T3q5) — see server/errors.js.
+const { E } = require("./errors");
 
 const ADMIN = process.env.MOCK_ADMIN === "1";
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -474,7 +476,9 @@ const currency = { 1: "gold", 2: "stone", 10: "arena_point", 11: "ninja_point", 
 function charge(priceType, price) {
   const f = currency[priceType];
   if (!f || !price) return null;
-  if (current.attr[f] < price) return { error: { code: 1, msg: f === "gold" ? "Không đủ vàng" : "Không đủ kim cương" } };
+  // The refusal names the currency the client pays with (T3q5: it used to answer "không đủ kim cương"
+  // for arena/guild/shadow points and for stamina, with a code the client table has no row for).
+  if (current.attr[f] < price) return E.money(priceType, price);
   current.attr[f] -= price;
   return null;
 }

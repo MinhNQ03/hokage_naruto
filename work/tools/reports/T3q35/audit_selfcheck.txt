@@ -1,0 +1,30 @@
+== [1] cố tình bỏ dòng hạ isFighting ở chiến dịch (runtime không cần mock):
+FAIL  FightScene AfterNinjaFight không hạ gamePlayer.isFighting (cờ treo = trạng thái 'đang trong trận' sống mãi)
+state_audit: 1 vấn đề
+== [1b] khôi phục:
+state_audit: PASS
+== [2] cố tình đổi câu lỗi thiếu vàng sang tiếng Anh:
+FAIL  E.gold(7): không có dấu tiếng Việt (câu tiếng Anh?) — msg="not enough gold"
+FAIL  E.gold(việc này): không có dấu tiếng Việt (câu tiếng Anh?) — msg="not enough gold"
+FAIL  quay vòng bằng vàng khi hết vàng: Lucky báo sai loại tiền thiếu: "not enough gold"
+FAIL  quay vòng bằng vàng khi hết vàng: Lucky msg sai (không có dấu tiếng Việt (câu tiếng Anh?)): "not enough gold"
+FAIL  học viện trả bằng vàng khi hết vàng: CompleteSchoolWithoutFight báo sai loại tiền thiếu: "not enough gold"
+FAIL  học viện trả bằng vàng khi hết vàng: CompleteSchoolWithoutFight msg sai (không có dấu tiếng Việt (câu tiếng Anh?)): "not enough gold"
+== [2b] khôi phục:
+error_audit: PASS
+== [3] cố tình KHÔNG dọn cờ khi rớt mạng (đúng bug T3q3 ban đầu):
+FAIL  phiên trận của lần rớt mạng không kết thúc được nữa ()
+FAIL  sau khi rớt mạng, phòng Raid cũ đã được dọn (room = {"at":1793453591,"win":0,"code":"336434","state":"waiting","bossId":1,"damage":0,"hostId":138,"raidId":1,"reward":0,"members":[{"name":"Admin","heroId":0,"playerId":138}],"rewardItemId":10210,"rewardPreview":20})
+FAIL  vào lại phòng Raid được, không bị chặn bởi phòng cũ (Yêu cầu không hợp lệ: bạn đang ở trong một phòng Raid — hãy rời phòng trước)
+FAIL (3 kiểm tra hỏng)
+FAIL  chapter/bỏ đi (đóng kết nối): phiên trận cũ vẫn kết thúc được sau khi bỏ đi (đóng kết nối)
+FAIL  chapter/đăng nhập lại: phiên trận cũ vẫn kết thúc được sau khi đăng nhập lại
+FAIL  special/bỏ đi (đóng kết nối): phiên trận cũ vẫn kết thúc được sau khi bỏ đi (đóng kết nối)
+FAIL  special/đăng nhập lại: phiên trận cũ vẫn kết thúc được sau khi đăng nhập lại
+FAIL  task/bỏ đi (đóng kết nối): phiên trận cũ vẫn kết thúc được sau khi bỏ đi (đóng kết nối)
+FAIL  task/đăng nhập lại: phiên trận cũ vẫn kết thúc được sau khi đăng nhập lại
+== [3b] khôi phục:
+PASS  sang ngày mới bộ đếm mua goods2 về 0 (1 -> 0)
+PASS
+
+state_audit: PASS

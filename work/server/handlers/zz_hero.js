@@ -3,6 +3,7 @@
 // Equips (EquipView): LearnEquip [equipId, heroId, slot] moves a bag equip into the hero slot;
 // UpgradeQuality [heroId] needs all six slots filled, raises quality, clears slots, opens new skills.
 const S = require("../state");
+const { E } = require("../errors");
 
 const skillCfg = {};
 for (const r of S.CONFIG.skill) skillCfg[r.id] = r;
@@ -22,7 +23,7 @@ function regen() {
     pts().last += gained * REGEN;
   }
 }
-const err = (msg) => ({ error: { code: 1, msg } });
+
 
 const qualityRows = {};
 for (const r of S.CONFIG.hero_quality) qualityRows[r.hero_id + ":" + r.quality] = r;
@@ -37,9 +38,9 @@ module.exports = {
     const equipId = Number(params[0]);
     const h = S.heroes[Number(params[1])];
     const slot = Number(params[2]);
-    if (!h || slot < 1 || slot > 6) return err("Ninja không tồn tại");
-    if (h["equip_" + slot]) return err("Ô đã có trang bị");
-    if ((S.equips[equipId] || 0) <= 0) return err("Không có trang bị này");
+    if (!h || slot < 1 || slot > 6) return E.heroMissing();
+    if (h["equip_" + slot]) return E.invalid("ô " + slot + " đã có trang bị, hãy tháo ra trước");
+    if ((S.equips[equipId] || 0) <= 0) return E.noEquip();
     S.addEquip(equipId, -1);
     h["equip_" + slot] = equipId;
     S.pushHero(h.hero_id);
@@ -47,9 +48,9 @@ module.exports = {
   },
   UpgradeQuality: (params = []) => {
     const h = S.heroes[Number(params[0])];
-    if (!h) return err("Ninja không tồn tại");
-    if (!qualityRows[h.hero_id + ":" + (h.quality + 1)]) return err("Đã đạt bậc tối đa");
-    for (let e = 1; e <= 6; e++) if (!h["equip_" + e]) return err("Chưa đủ trang bị");
+    if (!h) return E.heroMissing();
+    if (!qualityRows[h.hero_id + ":" + (h.quality + 1)]) return E.maxLevel();
+    for (let e = 1; e <= 6; e++) if (!h["equip_" + e]) return E.noEquip();
     const up = S.qualityUp[h.quality];
     if (up && up.new_skill && !h["skill_" + up.new_skill + "_lv"]) h["skill_" + up.new_skill + "_lv"] = 1;
     h.quality += 1;
@@ -63,19 +64,19 @@ module.exports = {
   UpgradeSkill: (params = []) => {
     const h = S.heroes[Number(params[0])];
     const skillId = Number(params[1]);
-    if (!h) return err("Ninja không tồn tại");
+    if (!h) return E.heroMissing();
     const cfg = S.heroCfg[h.hero_id];
     let idx = 0;
     for (let i = 1; i <= 12; i++) if (cfg["skill_id_" + i] === skillId) idx = i;
     const sk = skillCfg[skillId];
-    if (!idx || !sk) return err("Kỹ năng không tồn tại");
+    if (!idx || !sk) return E.skillMissing();
     const key = "skill_" + idx + "_lv";
     const lv = h[key] || 0;
-    if (lv <= 0) return err("Kỹ năng chưa mở");
+    if (lv <= 0) return E.skillLocked();
     const cap = h.lv - (sk.quality === 3 ? 20 : sk.quality === 4 ? 40 : 0);
-    if (lv >= cap) return err("Kỹ năng đã đạt cấp tối đa");
+    if (lv >= cap) return E.skillMax();
     regen();
-    if (pts().left <= 0) return err("Không đủ điểm kỹ năng");
+    if (pts().left <= 0) return E.noSkillPoint();
     const cost = price[lv + ":" + sk.quality] || 0;
     const fail = S.charge(1, cost);
     if (fail) return fail;

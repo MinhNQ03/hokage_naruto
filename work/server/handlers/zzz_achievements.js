@@ -7,6 +7,7 @@
 // TaskReward. Bảng số hiệu + cách trao ở MỘT chỗ: state.grantTask (T3q7) — trước đây file này tự map
 // 5 type nên mốc thưởng exp đội (type 3) bị bỏ im lặng. Đã nhận lưu theo nhân vật trong S.misc.
 const S = require("../state");
+const { E } = require("../errors");
 
 const CONF = S.CONFIG;
 const achById = {};
@@ -28,8 +29,8 @@ module.exports = {
   ReceiveAchievement: (params = []) => {
     const id = Number((params || [])[0]);
     const row = achById[id];
-    if (!row) return { error: { code: 2, msg: "Thành tựu không tồn tại" } };
-    if (claimed()[id]) return { error: { code: 3, msg: "Thành tựu này đã nhận thưởng" } };
+    if (!row) return E.achMissing();
+    if (claimed()[id]) return E.achClaimed();
     claimed()[id] = 1;
     grantRow(row);
     return {};

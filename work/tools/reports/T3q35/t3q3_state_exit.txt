@@ -1,0 +1,14 @@
+PASS  đăng nhập tài khoản mới
+PASS  mở trận ải thường (có phiên)
+PASS  rớt mạng rồi đăng nhập lại được
+PASS  phiên trận của lần rớt mạng không kết thúc được nữa (Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải)
+PASS  lỗi phiên trận là câu tiếng Việt, không phải mã lạ
+PASS  sau khi rớt mạng vẫn vào được chế độ khác (tháp)
+PASS  tạo phòng Raid (đang ở trạng thái 'trong phòng')
+PASS  sau khi rớt mạng, phòng Raid cũ đã được dọn (room = null)
+PASS  vào lại phòng Raid được, không bị chặn bởi phòng cũ (ok)
+PASS  đã dùng lượt Đấu Trường hôm nay (fightCount=1)
+PASS  gọi được mốc thời gian /__tick (mock chạy MOCK_TEST=1)
+PASS  sang ngày mới lượt Đấu Trường đã đánh về 0 (1 -> 0)
+PASS  sang ngày mới bộ đếm mua goods2 về 0 (1 -> 0)
+PASS

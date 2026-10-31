@@ -2,6 +2,7 @@
 // 2 = Động Lực (diamonds), per the client BoxType. Pools, prices and first-draw boxes come from the
 // real config (box, box_drop, global_var *_BOX_ID*), and every reward lands in the bag/heroes.
 const S = require("../state");
+const { E } = require("../errors");
 
 const box = {};
 for (const b of S.CONFIG.box) box[b.id] = b;
@@ -17,7 +18,7 @@ function BuyBox(params = []) {
   const count = Number(params[1]) === 10 ? 10 : 1;
   const k = KINDS[type];
   const draws = S.boxDraws;
-  if (!k) return { error: { code: 2, msg: "Rương không tồn tại" } };
+  if (!k) return E.boxMissing();
   // Which pool each draw uses: the first single draw is the free starter box (the tutorial opens it,
   // it gives a ninja), the second the "first paid" box, the first ten-draw its own boxes; a ten-draw
   // always ends with one draw from the high-grade pool.
