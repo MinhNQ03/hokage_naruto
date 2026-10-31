@@ -1,7 +1,7 @@
 # T5a — Schema, migration, tài khoản thật, chọn server
 
 Nhánh: `task/T5a-db`
-Commits: `c2150fa` `73f8b28` `e627ffc` `c283fe1` `30787fd` (báo cáo này là commit cuối cùng — xem `git log`).
+Commits: `c2150fa` `73f8b28` `e627ffc` `c283fe1` `30787fd` `991e2df`; sửa theo review: `22b6524` `9f31a23` `512e296` (báo cáo là commit cuối — xem `git log`).
 
 ## Đã làm
 
@@ -53,11 +53,58 @@ không áp dụng — T5a là tính năng backend (schema/migration/tài khoản
 - Test thủ công `curl` (mock 8898):
   - `signup` → `[1,"<session>"]`; `signin` sai → `{"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}`; `get_server_list` → 3 server `1:1,2:1,3:1`.
 
+## Sửa theo review
+
+Review (sau `30787fd`) có 3 điểm. DeepSeek làm phần lớn điểm 1 rồi hết tiền API; Claude kiểm lại, sửa tiếp và commit (`22b6524` `9f31a23` `512e296`).
+
+### Loại lỗi
+"Dữ liệu của người chơi này hiện ra (hoặc bị tiêu) ở người chơi khác, hay ở server khác." Tầng gây lỗi: biến module trong handler/store; object hàm bị gán khoá (`issue.difficult`); tham chiếu chụp lúc nạp module (`const x = S.items`); id cố định (`player_id: 1`); đổi `current` quanh `await`.
+
+### 1. Biến module: liệt kê và phân loại
+Liệt kê bằng `grep -nE "^(const|let|var) X = ({|[|new Map|Set|số|null)"` trên `handlers/*.js handlers_ext.js *_store.js` (58 dòng), cộng grep chụp tham chiếu `const {..} = S` / `= S.items` (0 dòng). `g1–g4.js`, `handlers_ext.js`, `zzz_beast.js`, `zzz_hero_growth.js`, `z_box.js` chỉ có bảng config (bộ đếm pity của `z_box` đã nằm trong `S.boxDraws` từ trước).
+
+| Phân loại | Ở đâu bây giờ | Biến (file) |
+|---|---|---|
+| Theo nhân vật (31 biến) | `S.misc[key]` qua `S.miscGet` (ghi/nạp trong `characters.data.misc` để T5b lưu) | `pts`, `dialog` (zz_hero); `soulShop` (zz_fix_lists); `state` battle pass; `school`, `schoolFights`, `ninja`, `tower`, `noEnd`, `lastNoEnd`, `treasures` (zz_modes); `cd`, `counters` (zzz_charges); `pending`, `progress` + `issue.difficult/heroIds` chuyển thành tham số (z_seed_fight); `sold`, `refreshed` (zzz_shop); `signIn`, `progress`, `received`, `luckyLogs`, `luckyUsed`, `mails`, `dailyDone`, `keyValues` (zz_events); `beastsByHero` (beast_store); `blacks` (social_store); **cống hiến + lượt quyên góp** bang (z_seed_guild); **chìa khóa + phòng** RAID (z_seed_raid) |
+| Theo server | `server_store.forServer(server_id)` | chat thế giới (social_store); cấp/exp/quỹ/kỹ năng bang (z_seed_guild); số phòng RAID |
+| Toàn cục thật (giữ) | module | bộ sinh id `seq` (z_seed_fight, zz_modes), `treasureSeq`; bảng tra config (`chapters`, `dropsByBox`, `skillCfg`, `price`, `qualityRows`, `box`, `KINDS`, `activities`, `luckyBasic`, `luckyItems`, `goodsRows`, `shopById`, `dropById`, `equipById`, `toolCfg`, `equipCfg`, `upgExp`, `maxLv`, `schoolById`, `chapterIds`, `skillIds`, `frameIds`, `bosses`, `RULES`, `DONATIONS`, `names`...); `state.current` (con trỏ theo lệnh); `server_store.stores` |
+
+Claude sửa thêm so với bản DeepSeek:
+- Bang: DeepSeek đưa cả bang vào kho theo server, nên lượt quyên góp/ngày và cống hiến của A trừ vào B. Giờ chỉ cấp/quỹ/kỹ năng là chung theo server.
+- RAID: chìa khóa và phòng thuộc về nhân vật (trước đó B tiêu chìa khóa của A và vào phòng của A với `hostId` 1).
+- `player_id: 1` cố định trong dòng chat, tiến độ sự kiện, mỏ, RAID và dòng của mình ở đấu trường → id nhân vật (`S.player.id || 1`); chat còn sai người gửi khi 2 người cùng S1.
+- Hồi quy do refactor gây ra: `ReviceTreasure` đọc `treasures[i]` sau khi `treasures` đã thành hàm (`zz_modes.js:251`), lẽ ra sẽ throw khi nhận mỏ đầy. Đã quét lại mọi tên đã chuyển thành hàm mà vẫn dùng không có `()`: chỉ có chỗ này.
+- Đội hình: `SetArenaLineup` lưu đội hình nhưng không lệnh nào đọc lại. Giờ `ArenaRank`/`PlayerArenaInfo` hiện đội hình đã lưu (`zz_arena.js`), nên đội hình có thể đối chiếu qua WS.
+
+### 2. `current` và `await`
+Mọi handler đều đồng bộ (`index.js`: `result = fn(params)`, không `await`). Đường async duy nhất là `handleLogin`/`characters.getOrCreate`: hàm này chỉ dựng state mới bằng `S.makeState()` + `applyData(st, ...)` (truyền state qua tham số), không đọc `current`/`global.__player`. `index.js` giờ khôi phục cả `global.__player` và `__server_id` sau mỗi handler, không chỉ `current`.
+
+### 3. Kiểm tự động cho CẢ loại (regress)
+- `tools/isolation_audit.js` (bước `isolation_audit` trong `regress.sh`) liệt kê TOÀN BỘ handler. A/S1 chạy 101 case của delta_audit rồi mọi lệnh với 9 bộ tham số chung, xuôi rồi ngược (5044 lệnh). Audit so 672 probe hiển thị (READ_ONLY × 5 bộ tham số) và toàn bộ state của B/S1, C/S2 và state mặc định trước và sau. Trên S1 chỉ được đổi các trường chung (`chats`, cấp/quỹ/kỹ năng bang). Có handler rò rỉ cố ý làm đối chứng.
+  - Code hiện tại: `KẾT QUẢ: PASS — B/S1, C/S2, D không bị A làm đổi (đối chứng rò rỉ bị bắt)`.
+  - Chạy cùng audit trên code `HEAD` trước review (`git archive HEAD`): **FAIL 532, 25 lệnh hiển thị bị rò**: BattlePassInfo Beast BeastInfo BlackList ChapterInfo DailyInfo GetAllEventsProcess GetEventProcess GetLastDialog GetSoulShopInfo GetTowerLayer GuildGrowthInfo LsvChatHistory LuckyLogs MessageInfo NinjaFightInfo NoEndTowerInfo PlayerLuckyInfo PlayerSchoolInfo PlayerTowerInfo PlayerTreasure RaidInfo ShopInfo SignInInfo SkillUpgradeInfo.
+  - Cố ý làm hỏng (blacks / cống hiến bang / shop sold về biến module) → FAIL đúng lệnh (BlackList; GuildGrowthInfo; ShopInfo).
+- `tests/t5a_isolation.js` (WS, mock 8898, ninja_test): 2 tài khoản S1 xen kẽ: điểm kỹ năng, đánh ải 50011, nâng kỹ năng (UpgradeSkill), nuôi vĩ thú, mua vật phẩm shop (BuyShopGoods), làm mới shop, mua vàng, đội hình (B lưu, A lưu), danh sách đen, chat thế giới, quyên góp bang. Thêm A/S1 vs A/S2. **43 PASS, 0 FAIL**. Cố ý làm hỏng blacks → `FAIL danh sách đen: B trống — B=1`, `A/S2=1`.
+
+### Bằng chứng: `MOCK_PORT=8898 bash work/tools/regress.sh` → PASS 23/23
+```
+PASS   delta_audit        101/101 case PASS, 267 handler phủ đủ
+PASS   isolation_audit    5044 lệnh trên A, 672 probe: B/S1, C/S2, D độc lập
+PASS   robustness         0 handler throws
+PASS   test:t5a_accounts.js KẾT QUẢ: 19 PASS, 0 FAIL
+PASS   test:t5a_isolation.js KẾT QUẢ: 43 PASS, 0 FAIL
+PASS: 23   FAIL: 0   KẾT QUẢ: PASS
+```
+
+### Còn lại
+- `GetPlayerId` (tìm người chơi theo tên để chat riêng) vẫn trả `playerId: 1`. Mock chưa có tra cứu người chơi theo tên (việc của T5b/T5c).
+- Kết nối chưa `Login` dùng state mặc định (dùng cho các tool cũ và delta_audit). Trình duyệt luôn `Login` trước.
+- `SearchTreasure`/`TreasureInfo` trả mỏ NPC ngẫu nhiên nên audit bỏ qua hai lệnh này (in ra trong log). Mỏ của người chơi đã được kiểm qua `PlayerTreasure`.
+
 ## Chưa làm / nghi ngờ
 
 - ~~Không commit được~~ — đã giải quyết: sau khi sandbox cho phép ghi `.git` lại, toàn bộ thay đổi T5a đã được commit thành 6 commit (xem đầu báo cáo).
 - **Chọn server trong mock đơn tiến trình**: trình duyệt gửi `Login [userId, session, 0]` (param 3 là `currentPlayerId`, không phải server_id) và kết nối theo `host:port` trong server list. Mock đơn tiến trình host cả 3 server nên param 3 được dùng làm server_id (0 → server 1); test WS chọn S1/S2 bằng param 3. Khi tách 3 server thành 3 tiến trình (T5c/T7), mỗi tiến trình tự biết `server_id` của mình và không cần param này.
-- **Chưa lưu state sau mỗi lệnh**: T5a chỉ ghi nhân vật khi tạo và nạp khi đăng nhập lại; thay đổi trong phiên (mua rương, thắng ải...) chưa được ghi lại DB sau mỗi lệnh + ledger — đó là T5b.
-- **Store phụ còn toàn cục**: tiến độ ải (`handlers/z_seed_fight.js` `progress`), sự kiện (`zz_events.js`), vĩ thú (`beast_store.js` `beastsByHero`), chat thế giới/đen (`social_store.js`) vẫn là module-level dùng chung — sẽ gấp vào `characters.data` trong T5b. Chat thế giới về bản chất là dùng chung.
+- **Chưa lưu state sau mỗi lệnh**: T5a chỉ ghi nhân vật khi tạo và nạp khi đăng nhập lại; thay đổi trong phiên (mua rương, thắng ải...) chưa được ghi lại DB sau mỗi lệnh + ledger — đó là T5b. (Sau review, `S.misc` đã được ghi/nạp trong `characters.data.misc`; T5b chỉ cần ghi lại sau mỗi lệnh.)
 - **`/__shutdown`** giờ chỉ bật khi `MOCK_TEST=1` (theo schema T5); `regress.sh` tự đặt `MOCK_TEST=1`.
 - **node_modules**: repo đang theo dõi `work/server/node_modules/ws` (19 file); đã commit cả `pg` + các gói phụ thuộc (~138 file) theo đúng quy ước đó (commit `c2150fa`). Nếu muốn chuyển sang `npm install` thuần thì thêm `work/server/node_modules/` vào `.gitignore` (ngoài phạm vi T5a).
