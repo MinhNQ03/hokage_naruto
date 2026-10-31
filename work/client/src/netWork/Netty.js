@@ -246,10 +246,17 @@ var Netty = cc.Class.extend({
                 return;
             }
             var nettycommand = pkg[NETTYCMD];
-            EventDispatcher.shared().dispatchEvent(nettycommand, pkg);
+            // T3q1: một gói hỏng/thiếu field không được làm dừng cả hàng đợi gói tin (gói sau bị bỏ,
+            // Loading còn treo). Listener đã được bọc lỗi trong EventDispatcher; ở đây bọc phần còn
+            // lại của vòng xử lý để gói kế tiếp vẫn chạy.
+            try {
+                EventDispatcher.shared().dispatchEvent(nettycommand, pkg);
+            } catch (e) {
+                EventDispatcher.reportListenerError(nettycommand, e);
+            }
             Game.lastHeartBeat = Cache.getServerTime();
 
-            if (nettycommand == SVRCMD.Time)
+            if (nettycommand == SVRCMD.Time && pkg.data)
             {
                 Cache.setServerTime(pkg.data);
             }
