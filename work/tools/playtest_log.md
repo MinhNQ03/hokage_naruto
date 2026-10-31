@@ -70,6 +70,7 @@ Cột Status mới: `verified` = đã chơi lại đúng bước tái hiện và
 | 14 | **verified** (2026-10-31) | NaN từ `Time`. T2: header "Điểm kỹ năng: 53 (…", không còn "NaN:NaN"; phần trong ngoặc bị cắt → gộp vào #20 |
 | 15 | **still broken** | nhãn dịch dài; T2: "Tăng Cấp Nhanh" vẫn tràn khỏi nút trong popup Tăng cấp (t2_74) → gộp vào #20 |
 | 16 | **still broken** (đổi dạng) | T2: màn đội hình đã vào được, nhưng 3 ninja **được server/client điền sẵn** trong khi guide "Chọn Ninja xuất chiến" chỉ vào từng thẻ đã chọn → bấm đúng thẻ thì **bỏ chọn** và guide **không tiến**; phải bấm 2 lần mỗi thẻ (bỏ rồi chọn lại) mới qua bước, sau đó nút xuất chiến mới ăn. Không còn chặn tiến trình (blocker → major) (t2_33, t2_38, t2_39) |
+| 16 | **verified** (2026-10-31, T3q2 review) | Nguyên nhân: mock trả player id 1 cho mọi tài khoản, client lưu đội hình ở localStorage `<id>common_army` ⇒ tài khoản mới thừa hưởng đội hình cũ. Server nay cấp id theo tài khoản (`index.js` `accountId`). Click thật tài khoản mới: 5 ô trống, bàn tay chỉ lần lượt Naruto → Rock Lee → Tenten → "Nhấp xuất chiến", `BeforeFight` đi (playtest/T3q2_16_lineup_empty.png, T3q2_16_guide_next_step.png) |
 | new | fixed | Battle Pass badge scaled to Infinity when its PNG was not loaded yet → giant "BATTLE PASS" over the village (T2: không còn thấy) |
 | new | fixed | hero level cap: max(HERO_UPGRADE_LIMIT=10, team level). T2: Naruto dừng đúng Lv.10 ("EXP đã đầy") (t2_73) |
 | new | fixed | first 3-star clear pays gold x3 (client already announced it). T2: +500 vàng ×3 = 1.500, HUD đúng (t2_47) |
