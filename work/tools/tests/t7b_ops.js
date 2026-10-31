@@ -1,5 +1,6 @@
 // T7b — Vận hành còn lại, chạy thật đầu-cuối:
-//   * Thông báo: chữ chạy trong làng (`LanternInfo` + push `Lantern`) và bảng thông báo màn đăng nhập
+//   * Thông báo: chữ chạy trong làng (`LanternInfo` + push `LanternInfo` — T3q7 đổi từ tên `Lantern`
+//     vì client chỉ nghe `SVRCMD.LanternInfo`, MainScene.js:1566) và bảng thông báo màn đăng nhập
 //     (`get_notifications`) — đúng hai chỗ client đọc;
 //   * (Chu kỳ: đã tách sang tests/t7b_cycle.js — nối thật vào work/server/data/events.json);
 //   * Nạp & các gói: xem gói (seed từ config) + cấp tay có lý do -> đơn nạp + thư GM;
@@ -13,7 +14,9 @@ const fs = require("fs");
 const path = require("path");
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops", mockPort: 8909, adminPort: 8900 });
+// Cổng đọc từ env (regress.sh suy ra từ MOCK_PORT) để job song song không giẫm cổng nhau; mặc định 8909/8900.
+const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops",
+  mockPort: Number(process.env.T7B_MOCK_PORT || 8909), adminPort: Number(process.env.T7B_ADMIN_PORT || 8900) });
 const pg = (text, params) => sql(text, params, H.schema);
 
 // Console đọc file lịch sự kiện của game (trang Chu kỳ) — test này không sửa nó, nhưng vẫn trỏ console
@@ -39,17 +42,17 @@ const EVENTS_REAL = path.join(__dirname, "../../server/data/events.json");
       def.data && def.data.lanterns.length === 1 && /Chào mừng/.test(def.data.lanterns[0].msg),
       JSON.stringify(def.data).slice(0, 80));
 
-    // 2. admin tạo chữ chạy -> người đang online nhận push Lantern + LanternInfo có thông báo mới
+    // 2. admin tạo chữ chạy -> người đang online nhận push LanternInfo (đúng tên client nghe) + nội dung mới
     const mk = await H.api.post("/api/announcements", {
       kind: "marquee", text: "Sự kiện Tết: x2 vàng toàn server từ 20:00", interval_sec: 30,
       reason: "Thông báo sự kiện Tết",
     });
     H.check("admin tạo chữ chạy -> 200", mk.status === 200 && Number(mk.body.announcement.id) > 0,
       JSON.stringify(mk.body.announcement || mk.body.error));
-    const lanternPush = await H.waitFor((p) => p.func_name === "Lantern" && p.data && p.data.lantern &&
-      /Sự kiện Tết/.test(p.data.lantern.msg), "push Lantern thông báo mới", 8000, player.ws);
-    H.check("người chơi đang online nhận chữ chạy mới ngay", /x2 vàng/.test(lanternPush.data.lantern.msg),
-      lanternPush.data.lantern.msg);
+    const lanternPush = await H.waitFor((p) => p.func_name === "LanternInfo" && p.data && Array.isArray(p.data.lanterns) &&
+      p.data.lanterns.some((l) => /Sự kiện Tết/.test(l.msg)), "push LanternInfo thông báo mới", 8000, player.ws);
+    const pushedMsgs = (lanternPush.data.lanterns || []).map((l) => l.msg).join(" | ");
+    H.check("người chơi đang online nhận chữ chạy mới ngay", /x2 vàng/.test(pushedMsgs), pushedMsgs);
     const info1 = await H.rpc("LanternInfo", [], player.ws);
     H.check("LanternInfo trả thông báo GM (id, from/to là giây, interval, msg)",
       info1.data.lanterns.length === 1 && Number(info1.data.lanterns[0].id) === Number(mk.body.announcement.id) &&
