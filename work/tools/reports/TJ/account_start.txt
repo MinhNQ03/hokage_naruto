@@ -1,0 +1,15 @@
+# Trạng thái khởi đầu của 3 tài khoản mới liên tiếp (ws://127.0.0.1:8899)
+
+tj_cmp_1_383494
+  {"team_name":"Nhẫn Giả","team_lv":1,"team_exp":0,"vip_lv":8,"gold":1000000,"stone":10000,"sp":60,"heroes":[10070],"equips":{"20001":1,"20002":1,"20003":1,"20004":1,"20005":1,"20008":1},"items":{},"guide":0}
+
+tj_cmp_2_383494
+  {"team_name":"Nhẫn Giả","team_lv":1,"team_exp":0,"vip_lv":8,"gold":1000000,"stone":10000,"sp":60,"heroes":[10070],"equips":{"20001":1,"20002":1,"20003":1,"20004":1,"20005":1,"20008":1},"items":{},"guide":0}
+
+tj_cmp_3_383494
+  {"team_name":"Nhẫn Giả","team_lv":1,"team_exp":0,"vip_lv":8,"gold":1000000,"stone":10000,"sp":60,"heroes":[10070],"equips":{"20001":1,"20002":1,"20003":1,"20004":1,"20005":1,"20008":1},"items":{},"guide":0}
+
+# Kết quả
+PASS 3 tài khoản giống hệt nhau
+PASS khớp oracle.newAccountState() + account.md
+# Ghi chú: team_name: đặc tả account.md mục 2 muốn tên RỖNG cho tài khoản mới (client mở hộp đặt tên miễn phí); đây không so vì giá trị do server đặt.
