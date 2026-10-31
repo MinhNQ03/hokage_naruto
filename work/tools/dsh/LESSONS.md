@@ -101,3 +101,10 @@ vậy: không có giá trị mặc định trỏ vào cổng/DB người dùng.
 
 ## Không ép xoay ngang bản web bằng cc.view.setOrientation (00:40 1/11)
 cocos2d-html5 3.12: setOrientation(LANDSCAPE) khi cầm dọc làm màn hình ĐEN dù scene chạy (_isRotated=true). Claude đẩy lên người dùng khi CHƯA nhìn ảnh chụp → người dùng thấy đen. Thay đổi hiển thị phải xem ảnh chụp thật trước khi deploy.
+
+## Quy tắc đưa bản mới lên 8080/tunnel (người dùng 1/11: "bản đang chơi rất ổn — gộp vào mà có lỗi mới / lỗi cũ quay lại là coi chừng")
+Bản đang chạy được đánh dấu tag `deployed-ok-0101` (c67d9b38) + sao lưu DB `~/Downloads/ninja-backups/ninja_deployed_ok_*.dump`.
+Chỉ thay bản người dùng khi ĐỦ: (1) regress master PASS toàn bộ; (2) dựng bản mới trên cổng RIÊNG nối một BẢN SAO DB thật
+(restore dump vào ninja_staging), đăng nhập lại tài khoản cũ + tạo tài khoản mới, chơi hướng dẫn bằng click, chụp ảnh và
+so với bản đang chạy; (3) journey + multi PASS trên bản dựng thử. Lỗi → không đưa lên. Đưa lên rồi mà có lỗi → quay lại
+ngay `git checkout --detach deployed-ok-0101` + restart mock. Thay đổi hiển thị (client) bắt buộc xem ảnh trước.
