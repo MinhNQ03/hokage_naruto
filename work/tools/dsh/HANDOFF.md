@@ -46,3 +46,4 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Lỗi môi trường đã biết: `t7b_server.js` trên master dựng mock ở 8908 cố định → FAIL khi J11 chạy; J11 đang sửa (suy cổng từ MOCK_PORT). Chạy riêng: `T7B_MOCK_PORT=8941 T7B_ADMIN_PORT=8942 PGDATABASE=ninja_test node work/tools/tests/t7b_server.js`.
 - RAM máy ~2 GB trống: tối đa 2 job dùng trình duyệt cùng lúc.
 - Còn lại sau các job trên: T3q8 nút chết, T3q9 chữ/phông/màu (cần trình duyệt), T6 docs/README, rồi T8 đóng gói `hokage-naruto-1.0.1-unsigned.ipa` + `.apk` (Waydroid). Chờ người dùng quyết: giữ nền Cửu Vĩ ở trận intro (game gốc) hay đổi sang `bg_1002`.
+- 21:10 Người dùng chọn thuê VPS VN 12–32 USD/tháng (khuyên 2 vCPU/4 GB, 123HOST/SurferCloud). Chờ IP + SSH key → T9 (TASKS_NEXT) rồi T8b đóng gói trỏ VPS.
