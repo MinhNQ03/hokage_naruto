@@ -242,6 +242,14 @@ function onlineState(id) {
   const entry = online.get(Number(id) || 0);
   return entry ? entry.state : null;
 }
+// Read-only view of another online character for display (chat profile, rank lists): a COPY of the
+// public fields, so a handler that only shows someone cannot change their state by accident.
+// Handlers that must CHANGE another character use onlineState(id) + persist.editOther/markDirty.
+function onlineView(id) {
+  const st = onlineState(id);
+  if (!st) return null;
+  return { player: Object.assign({}, st.player), attr: Object.assign({}, st.attr) };
+}
 function onlineCount() { return online.size; }
 
 // Character ids that already played in THIS process: a second Login for the same character is the
@@ -491,7 +499,7 @@ module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
-  registerOnline, releaseOnline, onlineState, onlineStates, onlineCount, markPlayed, hasPlayed,
+  registerOnline, releaseOnline, onlineState, onlineView, onlineStates, onlineCount, markPlayed, hasPlayed,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },

@@ -54,3 +54,4 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Đang chạy: J13 `t4c` (Cửu Vĩ = beast_store seed + new_account_audit, 26 commit, sắp xong), J14 `t3q89` (nút chết + chữ/phông; pending: trả CRLF Hero.js + eol_audit), J15 `t9` (work/deploy: install/activate/tls/update/backup + SIGTERM dừng êm).
 - DeepSeek còn ~$3,4. Người dùng đang đăng ký Onidel, gặp lỗi form STATE_NOT_FOUND (phía Onidel) — phương án dự phòng SurferCloud HCMC.
 - Sau khi có IP VPS: chạy work/deploy theo README của nó với `NINJA_VPS=<ip>` + khoá `~/.ssh/ninja_vps_ed25519`, rồi journey/multi trỏ VPS, rồi T8b đóng gói.
+- 23:00 J15 `t9` DỪNG có chủ ý (cổng phát hành: VPS để sau + máy hết RAM, swap 4/4 GB). Clone còn thay đổi chưa commit (CLAUDE.md, TASKS_NEXT, regress.sh, T9.md) — làm tiếp T9 SAU khi qua cổng. Tiếp theo: J17 `work/tools/dsh/prompts/J17_click_verify.txt` (click thật tới cấp 30–40) khi regress master xong.
