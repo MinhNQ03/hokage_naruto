@@ -32,10 +32,12 @@ const FIT_JS = `(function(){
   out.natural = Math.round(raw.getContentSize().width);
   var box = new cc.Node(); box.setContentSize(100, 40);
   var long = NumUnit.initLabel(50, 20, box, 20, "Đấu Trường LSV", cc.color.WHITE);
+  NumUnit.fitLabelToParent(long, box);
   out.longBefore = { fs: 20, w: out.natural };
   out.longAfter = { w: Math.round(long.getContentSize().width), fs: long.getFontSize() };
   var box2 = new cc.Node(); box2.setContentSize(400, 60);
   var short = NumUnit.initLabel(200, 30, box2, 20, "Ok", cc.color.WHITE);
+  NumUnit.fitLabelToParent(short, box2);
   out.shortFont = short.getFontSize();
   out.shortWidth = Math.round(short.getContentSize().width);
   return out;
