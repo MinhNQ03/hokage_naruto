@@ -128,6 +128,9 @@ function starterLoadout() {
 // One per-character state bundle. Default is a brand-new account: level 1, the tutorial starts at step
 // 0 (story intro + newbie battle) and the STARTER_* loadout above. MOCK_ADMIN=1 keeps the old seeded
 // test profile (level 50, full bag, finished).
+// Hạng đấu trường của tài khoản mới: bảng xếp hạng của mock có 5 NPC + người chơi (zz_arena ADMIN_RANK).
+const ARENA_START_RANK = 6;
+
 function makeState() {
   const player = {
     id: 0, user_id: 0, user_name: "", platform: "local", create_time: NOW(), last_signin_time: NOW(), last_signin_ip: "127.0.0.1",
@@ -179,7 +182,10 @@ function makeState() {
   const goods2Count = {};
   // Arena challenge fights bought with diamonds (goods2 3001); ArenaInfo.fightCount reads it.
   // lineups/dark_lineups/cross_* hold the formation the player saves (SetArenaLineup & friends).
-  const arena = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
+  // rank/best_rank: hạng hiện tại và hạng cao nhất từng đạt. Bảng xếp hạng của bản test có 5 NPC + người
+  // chơi, nên hạng đầu tiên của một tài khoản mới là 6 (handlers/zz_arena.js). best_rank nuôi thành tựu
+  // 70001-70004 và thư thưởng hạng đấu trường hằng ngày (side_effects.js, bảng arena_rank_box).
+  const arena = { fight_count: 0, rank: ARENA_START_RANK, best_rank: ARENA_START_RANK, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
   const guide = { step: ADMIN ? 12 : 0 };
   const boxDraws = { 1: 0, 2: 0 }; // BuyBox pity counter (was lazily created by handlers/z_box.js)
   // Scratch per-character state for handlers (skill points, school/tower progress, event claims,
@@ -207,6 +213,11 @@ const getState = () => current;
 // A handler that changes ANOTHER character (mail, gift, arena settlement) reaches it through
 // onlineState(id) + persist.editOther/markDirty, so the receiving character is written too.
 const online = new Map();
+// Snapshot of the character states that are online right now (the daily tick / arena reward mail
+// iterate this instead of a module-level shared player).
+function onlineStates() {
+  return Array.from(online.values()).map((e) => e.state);
+}
 function registerOnline(state) {
   const id = Number(state.player.id) || 0;
   if (!id) return state;
@@ -351,6 +362,19 @@ function grant(r) {
 //    2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 6 điểm đấu trường, 7 điểm bóng tối, 8 điểm ninja,
 //    9 điểm bang, 10 exp đội, 11 điểm đấu trường liên server, 12 ninja tool. Dùng cho thư, giftcode,
 //    hoạt động/sự kiện, vòng quay, battle pass.
+// Exp VIP (TaskReward type 10) + lên cấp VIP theo mốc `vip_level.upg_vip_exp`; dừng ở cấp cao nhất.
+const VIP_ROW = {};
+for (const r of CONFIG.vip_level || []) VIP_ROW[Number(r.vip)] = Number(r.upg_vip_exp) || 0;
+function addVipExp(n) {
+  current.attr.vip_exp = (Number(current.attr.vip_exp) || 0) + (Number(n) || 0);
+  for (;;) {
+    const next = Number(current.attr.vip_lv) + 1;
+    if (!(next in VIP_ROW)) break;
+    const need = VIP_ROW[next];
+    if (!need || current.attr.vip_exp < need) break;
+    current.attr.vip_lv = next;
+  }
+}
 function giveRewards(rewards, numbering) {
   for (const r of rewards || []) {
     const type = Number(r && r.type);
@@ -367,7 +391,7 @@ function giveRewards(rewards, numbering) {
         case 5: a.stone += amount; break;
         case 8: a.sp += amount; break;
         case 9: a.group_point += amount; break;
-        case 10: a.vip_exp += amount; break;
+        case 10: addVipExp(amount); break;
       }
       continue;
     }
@@ -434,6 +458,11 @@ function drawFrom(boxId) {
   return { type: row.type, item_id: row.item_id, amount: row.amount || 1 };
 }
 
+// Mọi dòng `box_drop` của một rương (thư thưởng hạng đấu trường trao cả rương, không rút ngẫu nhiên).
+function boxDropRows(boxId) {
+  return (pools[Number(boxId)] || []).map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount || 1 }));
+}
+
 const currency = { 1: "gold", 2: "stone", 10: "arena_point", 11: "ninja_point", 12: "group_point", 13: "dark_arena_point", 14: "cs_dark_arena_point", 15: "cs_group_point", 50: "sp" };
 function charge(priceType, price) {
   const f = currency[priceType];
@@ -451,7 +480,7 @@ module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
-  registerOnline, releaseOnline, onlineState, onlineCount,
+  registerOnline, releaseOnline, onlineState, onlineStates, onlineCount,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },
@@ -470,5 +499,5 @@ module.exports = {
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge,
-  chapterBoxes, chapterBoxId, drawChapterBox, boxItemUseCount, staminaNow,
+  chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
 };

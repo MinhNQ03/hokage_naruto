@@ -18,3 +18,11 @@ dist/
 work/tools/platform_report.json
 __pycache__/
 work/tools/reports/T5b/t5b_mock.log
+work/tools/reports/T5c/smoke/
+work/tools/reports/T5c/t5c_login_pool_mock.log
+work/tools/reports/T5c/mock_load.log
+# T3q4: log của mock chạy ở cổng riêng khi test song song (mỗi job một cổng)
+work/server/server89*.log
+# T3q4: log regress của job (bản chính thức nằm trong reports/<T>/)
+work/tools/reports/T3q4_regress*.txt
+work/tools/reports/TJ/player.out

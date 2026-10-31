@@ -8,7 +8,7 @@
 const path = require("path");
 const { Harness } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_mail", mockPort: 8906, adminPort: 8896 });
+const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_mail", mockPort: Number(process.env.T7B_MOCK_PORT) || 8906, adminPort: Number(process.env.T7B_ADMIN_PORT) || 8896 });
 const pg = (text, params) => require(path.join(__dirname, "../t7b_harness")).sql(text, params, H.schema);
 
 // Vật phẩm thật trong config: item 10 = "Khung VIP" (dùng ở báo cáo T7a), equip 20001 = "Biến Thân".

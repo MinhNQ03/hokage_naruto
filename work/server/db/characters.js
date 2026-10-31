@@ -34,6 +34,27 @@ function serialize(st) {
   };
 }
 
+// Hình dạng RỖNG của những chỗ luôn phải có khoá (bộ đếm/đội hình): dùng khi dữ liệu cũ thiếu khoá.
+// Đây là "bộ đếm mặc định hợp lệ" — không phải nội dung (món/ninja/đội hình/thư) mọc thêm.
+const ARENA_SHAPE = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
+const BOX_DRAWS_SHAPE = { 1: 0, 2: 0 };
+
+// Nạp nhân vật ĐÃ CÓ từ Postgres. QUY TẮC (loại lỗi review T5c điểm 1): mọi TẬP HỢP khoá theo id
+// (túi, nhẫn cụ, ninja tool, ninja, đội hình, bộ đếm mua, tiến trình phụ, thư…) lấy DUY NHẤT từ DB;
+// makeState() chỉ còn là "khuôn rỗng" (attr mặc định + bộ đếm 0 + hàm push). Trước đây state khởi đầu
+// nằm DƯỚI state DB: món/ninja đã tiêu lại hiện ra sau mỗi lần đăng nhập và ledger lệch khỏi túi.
+// Từng trường và nguồn:
+//   name/level/vip_lv/gold/stone/sp      → cột của characters
+//   team_exp, vip_exp, điểm, icon, ...   → data.attr (thiếu khoá = giá trị tài khoản mới, là bộ đếm)
+//   items / equips / heroes              → bảng character_items / character_equips / character_heroes
+//   tools                                → data.tools
+//   arena (đội hình + fight_count)       → data.arena, khoá thiếu = rỗng/0
+//   goods2Count (lượt mua trong ngày)    → data.goods2Count, không có = chưa mua
+//   boxDraws (bộ đếm pity rương)         → data.boxDraws, thiếu = 0 (lần mở đầu dùng rương free)
+//   guide.step (bước hướng dẫn)          → data.guide, thiếu = 0
+//   misc (fightProgress, evMails = THƯ, beasts, blacks, evKeyValues, …) → data.misc
+//   server_id, user_id/user_name, online → phiên đăng nhập (index.js/state.registerOnline)
+// Chats thế giới KHÔNG thuộc nhân vật: state chung theo server (server_store) — giới hạn đã biết (T5b).
 function applyData(st, row, heroes, items, equips) {
   const { attr } = st;
   attr.team_name = row.name;
@@ -43,16 +64,26 @@ function applyData(st, row, heroes, items, equips) {
   attr.stone = Number(row.stone);
   attr.sp = row.sp;
   const d = row.data || {};
+  // attr phụ: chỉ gán khi DB có; thiếu khoá nghĩa là "chưa từng đổi" (bộ đếm mặc định của tài khoản
+  // mới), không phải nội dung người chơi đã mất.
   if (d.attr) for (const k of ATTR_EXTRA) if (d.attr[k] !== undefined) attr[k] = d.attr[k];
-  if (d.guide !== undefined) st.guide.step = d.guide;
-  if (d.arena) Object.assign(st.arena, d.arena);
-  if (d.goods2Count) Object.assign(st.goods2Count, d.goods2Count);
-  if (d.boxDraws) Object.assign(st.boxDraws, d.boxDraws);
-  if (d.tools) Object.assign(st.tools, d.tools);
-  if (d.misc) Object.assign(st.misc, d.misc);
-  for (const h of heroes) st.heroes[h.hero_id] = h.data;
-  for (const it of items) st.items[it.item_id] = it.amount;
-  for (const eq of equips) st.equips[eq.equip_id] = eq.amount;
+  st.guide = { step: d.guide === undefined ? 0 : Number(d.guide) };
+  st.arena = Object.assign({}, ARENA_SHAPE, d.arena || {});
+  st.goods2Count = Object.assign({}, d.goods2Count || {});
+  st.boxDraws = Object.assign({}, BOX_DRAWS_SHAPE, d.boxDraws || {});
+  st.tools = Object.assign({}, d.tools || {});
+  st.misc = Object.assign({}, d.misc || {});
+  st.items = {};
+  st.equips = {};
+  st.heroes = {};
+  for (const h of heroes) {
+    // Tập ninja = ĐÚNG các dòng character_heroes. Dữ liệu cũ thiếu lv/exp (bản T5a đầu tiên) thì lấy
+    // 1/0 — mặc định của một ninja mới, không thêm ninja nào.
+    const id = Number(h.hero_id);
+    st.heroes[id] = Object.assign({ hero_id: id, lv: 1, exp: 0 }, h.data || {});
+  }
+  for (const it of items) st.items[Number(it.item_id)] = Number(it.amount);
+  for (const eq of equips) st.equips[Number(eq.equip_id)] = Number(eq.amount);
   st.player.id = Number(row.id);
   st.player.create_time = Math.floor(new Date(row.created_at).getTime() / 1000);
   st.player.last_signin_time = Math.floor(new Date(row.last_seen_at || row.created_at).getTime() / 1000);
@@ -64,6 +95,10 @@ function applyData(st, row, heroes, items, equips) {
 const NAME_INDEX = require("../name_index");
 
 async function getOrCreate(accountId, serverId, username) {
+  // Nạp danh bạ tên TRƯỚC khi giữ một kết nối của pool. ensureLoaded cũng cần một kết nối: gọi nó
+  // trong lúc đang giữ client (bản cũ) thì 20 lượt đăng nhập đồng thời giữ hết pool và cùng chờ
+  // ensureLoaded → treo cả mock (đo được ở T5c: 2508 lượt ghi xếp hàng, Postgres rảnh, không ai lỗi).
+  await NAME_INDEX.ensureLoaded(serverId);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -79,7 +114,6 @@ async function getOrCreate(accountId, serverId, username) {
       ]);
       await client.query("UPDATE characters SET last_seen_at = now() WHERE id = $1", [rows[0].id]);
       await client.query("COMMIT");
-      await NAME_INDEX.ensureLoaded(serverId);
       const st = buildState(accountId, username);
       applyData(st, rows[0], heroes.rows, items.rows, equips.rows);
       st.server_id = serverId;
@@ -103,7 +137,6 @@ async function getOrCreate(accountId, serverId, username) {
       await client.query("INSERT INTO character_equips (character_id, equip_id, amount) VALUES ($1, $2, $3)", [cid, eq.equip_id, eq.amount]);
     }
     await client.query("COMMIT");
-    await NAME_INDEX.ensureLoaded(serverId);
     st.player.id = cid;
     st.server_id = serverId;
     return { created: true, state: st };
@@ -115,4 +148,11 @@ async function getOrCreate(accountId, serverId, username) {
   }
 }
 
-module.exports = { getOrCreate, serialize, applyData, ATTR_EXTRA };
+// Character id for (account, server) without loading it: Login uses it to wait for that character's
+// queued writes before reading the row (see persist.idleFor).
+async function findId(accountId, serverId) {
+  const r = await pool.query("SELECT id FROM characters WHERE account_id = $1 AND server_id = $2", [accountId, serverId]);
+  return r.rows.length ? Number(r.rows[0].id) : 0;
+}
+
+module.exports = { getOrCreate, findId, serialize, applyData, ATTR_EXTRA };

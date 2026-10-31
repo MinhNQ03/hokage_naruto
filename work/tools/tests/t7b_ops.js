@@ -1,6 +1,5 @@
 // T7b — Vận hành còn lại, chạy thật đầu-cuối:
-//   * Thông báo: chữ chạy trong làng (`LanternInfo` + push `LanternInfo` — T3q7 đổi từ tên `Lantern`
-//     vì client chỉ nghe `SVRCMD.LanternInfo`, MainScene.js:1566) và bảng thông báo màn đăng nhập
+//   * Thông báo: chữ chạy trong làng (`LanternInfo` + push `LanternInfo` — T3q7 đổi từ tên `Lantern` vì client chỉ nghe SVRCMD.LanternInfo) và bảng thông báo màn đăng nhập
 //     (`get_notifications`) — đúng hai chỗ client đọc;
 //   * (Chu kỳ: đã tách sang tests/t7b_cycle.js — nối thật vào work/server/data/events.json);
 //   * Nạp & các gói: xem gói (seed từ config) + cấp tay có lý do -> đơn nạp + thư GM;
@@ -14,9 +13,7 @@ const fs = require("fs");
 const path = require("path");
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-// Cổng đọc từ env (regress.sh suy ra từ MOCK_PORT) để job song song không giẫm cổng nhau; mặc định 8909/8900.
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops",
-  mockPort: Number(process.env.T7B_MOCK_PORT || 8909), adminPort: Number(process.env.T7B_ADMIN_PORT || 8900) });
+const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops", mockPort: Number(process.env.T7B_MOCK_PORT) || 8909, adminPort: Number(process.env.T7B_ADMIN_PORT) || 8900 });
 const pg = (text, params) => sql(text, params, H.schema);
 
 // Console đọc file lịch sự kiện của game (trang Chu kỳ) — test này không sửa nó, nhưng vẫn trỏ console

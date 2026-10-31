@@ -7,7 +7,7 @@
 const path = require("path");
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_gift", mockPort: 8907, adminPort: 8897 });
+const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_gift", mockPort: Number(process.env.T7B_MOCK_PORT) || 8907, adminPort: Number(process.env.T7B_ADMIN_PORT) || 8897 });
 const pg = (text, params) => sql(text, params, H.schema);
 
 const parseRewards = (r) => (r.data && r.data.items) || [];

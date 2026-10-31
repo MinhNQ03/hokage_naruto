@@ -27,7 +27,12 @@ const adminNotify = require("./admin_notify");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
-const ACTIVITY = require("./activity_store");
+const LOG_CMDS = process.env.MOCK_LOG_CMDS !== "0";
+// T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
+const METRICS = require("./metrics");
+// T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
+// index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
+const SIDE = require("./side_effects");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -192,6 +197,23 @@ const httpServer = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ on: SHAPE_FUZZ.on }));
   }
+  // Test-only clock hook: chạy vòng "đến hạn" (reset bộ đếm ngày + phát thư thưởng hạng Đấu trường) ở
+  // một mốc thời gian cho trước, để test kiểm mốc 21:00 / 05:00 mà không phải chờ. Bật cùng điều kiện
+  // với /__shutdown (MOCK_TEST=1) và chỉ nhận từ loopback.
+  if (req.method === "GET" && u.pathname === "/__tick") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
+    const when = Number(u.searchParams.get("now")) || Math.floor(Date.now() / 1000);
+    SIDE.dueAll(when).then((sent) => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ now: when, mail: sent }));
+    }).catch((e) => {
+      res.statusCode = 500;
+      res.end(JSON.stringify({ error: e.message }));
+    });
+    return;
+  }
   // Local-only shutdown hook so regress.sh can restart the mock without walking /proc (readlink is
   // blocked in the sandbox). Only enabled in test builds (MOCK_TEST=1) and only for the loopback.
   if (req.method === "GET" && u.pathname === "/__shutdown") {
@@ -206,6 +228,22 @@ const httpServer = http.createServer((req, res) => {
       res.end("forbidden");
     }
     return;
+  }
+  // T5c load test: what the mock costs and where its time goes. Same rules as /__shutdown: test
+  // builds only, loopback only. RAM, persist queue latency and per-command capture/handler time.
+  if (req.method === "GET" && u.pathname === "/__metrics") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
+    res.setHeader("Content-Type", "application/json");
+    return res.end(JSON.stringify({
+      ts: Date.now(), pid: process.pid, uptime_s: Math.round(process.uptime()),
+      online: S.onlineCount(), ws_open: wss.clients.size,
+      mem: METRICS.memory(), persist: persist.metrics(), cmds: METRICS.commands(),
+      // Kết nối Postgres đang dùng/đang chờ: chứng minh "không rò kết nối" (bằng 0 khi rảnh).
+      pg: { total: db.pool.totalCount, idle: db.pool.idleCount, waiting: db.pool.waitingCount },
+      invariants: METRICS.invariants(),
+    }));
   }
   res.statusCode = 404;
   res.end("not found");
@@ -240,7 +278,8 @@ wss.on("connection", (ws) => {
     const rawParams = pkg.params;
     const params = Array.isArray(rawParams) ? rawParams
       : (rawParams === undefined || rawParams === null ? [] : [rawParams]);
-    console.log("[WS] <- " + name + " " + JSON.stringify(params));
+    // Log từng lệnh để debug, nhưng ở tải thật đây là chi phí trên đường nóng: MOCK_LOG_CMDS=0 tắt.
+    if (LOG_CMDS) console.log("[WS] <- " + name + " " + JSON.stringify(params));
 
     if (name === "Login") { handleLogin(ws, params); return; }
 
@@ -255,30 +294,54 @@ wss.on("connection", (ws) => {
     global.__player = connState.attr;
     global.__server_id = connState.server_id || 0;
     // Snapshot for the ledger/persist layer taken before the handler runs (T5b).
+    const tCap = process.hrtime.bigint();
     const cap = persist.capture(connState);
+    const tCapEnd = process.hrtime.bigint();
+    // After*Fight chỉ gửi sign + thắng + sao (không có ải), nên chụp phiên trận TRƯỚC khi handler tiêu
+    // nó: side_effects cần độ khó/ải để cộng đúng nhiệm vụ ngày (ải thường/tinh anh/anh hùng/Thí luyện/
+    // Săn bắt/Chinh phục).
+    const fightBefore = /^After/.test(name) ? FIGHT_SESSION.peek(connState.player.id, ["chapter", "special"]) : null;
     // Vàng/kim cương trước lệnh: chênh lệch sau lệnh là số ĐÃ TIÊU, để activity_store cộng tiến độ
     // Hoạt động types 5/6 (một chỗ duy nhất, không phải sửa từng handler).
     const moneyBefore = { gold: Number(connState.attr.gold) || 0, stone: Number(connState.attr.stone) || 0 };
     let result;
     try {
       result = fn ? fn(params) : {};
+      METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
     } catch (e) {
       // A broken handler must fail its own request, not take the whole mock server down.
       // code -1 = handler NÉM exception: câu gửi người chơi là câu tiếng Việt bình thường (không lộ
       // tên lệnh/stack); công cụ (tools/fuzz_audit.js) nhận ra qua code -1 để bắt lỗi này.
       console.log("[WS] handler error in " + name + ": " + e.stack);
       logError(name, params, e, connState.player.id || null);
+      METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
       result = { error: { code: -1, msg: "Hệ thống đang bận, vui lòng thử lại" } };
     }
     // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
     // a command that failed must not advance anything, so this runs only for a successful reply.
     const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
+    // Bất biến của T5b, nay được ĐO chứ không chỉ tin: reply lỗi thì state không được đổi (nếu đổi,
+    // lệnh đó không được ghi nên ledger/DB lệch âm thầm). Chỉ snapshot trên đường lỗi nên rất hiếm.
+    if (failed && METRICS.enabled && connState.player.id) {
+      const moved = persist.diff(cap.led, persist.ledgerSnap(connState));
+      if (moved.length) METRICS.changedOnError(name, moved);
+    }
     if (!failed) {
-      ACTIVITY.advance({
-        cmd: name, params,
-        goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
-        stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
-      });
+      // Một lỗi trong tầng hiệu ứng phụ không được làm sập server (nó chạy sau handler, ngoài try/catch
+      // của handler) — ghi log rồi trả lời bình thường.
+      try {
+        SIDE.advance({
+          cmd: name, params,
+          fight: fightBefore ? fightBefore.data : null,
+          goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
+          stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
+        });
+      } catch (e) {
+        console.log("[side_effects] lỗi advance(" + name + "): " + e.stack);
+        logError(name, params, e, connState.player.id || null);
+      }
+      // Thư hệ thống còn thiếu (thưởng hạng Đấu trường): ghi bảng `mail` SAU khi đã trả lời, giống T5b.
+      SIDE.due(connState).catch((e) => console.log("[side_effects] thư hệ thống: " + e.message));
     }
     const out = { func_name: name, data: result };
     // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
@@ -287,6 +350,7 @@ wss.on("connection", (ws) => {
       out.error = error || { code: err_code, msg: err_msg || "" };
       out.msg = out.error.msg; // custom screens (Raid) read packet.msg
       out.data = rest;
+      METRICS.commandError(name);
     }
     // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
     // reads Hero2Soul before showing its popup), PlayerAttr after it.
@@ -329,6 +393,10 @@ async function handleLogin(ws, params) {
     return;
   }
   try {
+    // Người chơi vừa rớt mạng rồi vào lại: lệnh cuối của phiên trước có thể còn đang ghi. Đọc DB
+    // trước khi ghi xong sẽ trả lại state CŨ (mất đồ vừa dùng) — chờ hàng đợi của đúng nhân vật này.
+    const online = await characters.findId(session.accountId, sid);
+    if (online) await persist.idleFor(online);
     // T7b: server đang bảo trì/đóng thì KHÔNG cho vào (web admin đổi servers.status). Mã lỗi trùng
     // đúng mã trạng thái mà danh sách server dùng (ServerListView: 5 = đóng, 7 = bảo trì), nên client
     // và test đọc cùng một nghĩa; `servers.notice` là lý do GM ghi, hiện kèm mã lỗi.
@@ -357,7 +425,10 @@ async function handleLogin(ws, params) {
       S.setState(ws._state);
       global.__player = ws._state.attr;
       const loginCap = persist.capture(ws._state);
-      ACTIVITY.advance({ cmd: "Login" });
+      SIDE.advance({ cmd: "Login" });
+      // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
+      // đã có thư (người chơi offline vẫn nhận được).
+      await SIDE.due(ws._state);
       persist.after(ws._state, "Login", params, loginCap);
       S.setState(prevState);
       global.__player = prevPlayer;
@@ -383,6 +454,9 @@ db.pool.query("SELECT 1").then(async () => {
   setInterval(() => {
     giftStore.reload().catch(() => {});
     announceStore.reload().catch(() => {});
+    // Nhịp phút cho "đến hạn" của người chơi đang online: server chạy dài ngày vẫn phát thư thưởng hạng
+    // đúng 21:00 và reset bộ đếm ngày đúng 05:00 mà không cần ai đăng nhập lại.
+    SIDE.dueAll().catch(() => {});
   }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));

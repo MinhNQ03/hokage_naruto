@@ -5,6 +5,30 @@ const { pool } = require("./config");
 
 const SCRYPT_KEYLEN = 64;
 
+// Băm mật khẩu tốn ~14 ms CPU cho mỗi lượt. Bản ĐỒNG BỘ (scryptSync) chặn cả event loop: đo ở T5c
+// (bench_auth.js, 100 lượt /auth dồn cùng lúc) RTT lệnh trong game của người khác nhảy từ p50 0,7 ms
+// lên p50 15 ms / p95 25 ms. Đường đăng nhập của GAME dùng bản BẤT ĐỒNG BỘ (libuv threadpool) để
+// event loop vẫn trả lời lệnh khác trong lúc băm; bản đồng bộ giữ lại cho chỗ cần giá trị ngay
+// (work/admin: hằng số lúc khởi động, đăng nhập admin thưa).
+function scryptAsync(password, salt) {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(String(password), salt, SCRYPT_KEYLEN, (e, buf) => (e ? reject(e) : resolve(buf)));
+  });
+}
+
+async function hashPasswordAsync(password, salt) {
+  const useSalt = salt || crypto.randomBytes(16).toString("hex");
+  const hash = (await scryptAsync(password, useSalt)).toString("hex");
+  return { salt: useSalt, hash };
+}
+
+async function verifyPasswordAsync(password, salt, hash) {
+  if (!salt || !hash) return false;
+  const computed = await scryptAsync(password, salt);
+  const expected = Buffer.from(hash, "hex");
+  return expected.length === computed.length && crypto.timingSafeEqual(expected, computed);
+}
+
 function hashPassword(password, salt) {
   salt = salt || crypto.randomBytes(16).toString("hex");
   const hash = crypto.scryptSync(String(password), salt, SCRYPT_KEYLEN).toString("hex");
@@ -30,7 +54,7 @@ function validate(username, password) {
 async function signup(username, password) {
   const bad = validate(username, password);
   if (bad) return bad;
-  const { salt, hash } = hashPassword(password);
+  const { salt, hash } = await hashPasswordAsync(password);
   try {
     const { rows } = await pool.query(
       "INSERT INTO accounts (username, pass_hash) VALUES ($1, $2) RETURNING id",
@@ -51,7 +75,7 @@ async function signin(username, password) {
     return { error: { code: 4, msg: "Tài khoản đã bị khóa" } };
   }
   const [salt, hash] = String(a.pass_hash).split(":");
-  if (!verifyPassword(password, salt, hash)) return INVALID_CREDENTIALS;
+  if (!(await verifyPasswordAsync(password, salt, hash))) return INVALID_CREDENTIALS;
   await pool.query("UPDATE accounts SET last_login_at = now() WHERE id = $1", [a.id]);
   return { id: Number(a.id) };
 }
@@ -62,8 +86,8 @@ async function changePassword(username, oldPassword, newPassword) {
   const { rows } = await pool.query("SELECT id, pass_hash FROM accounts WHERE username = $1", [username]);
   if (!rows.length) return INVALID_CREDENTIALS;
   const [salt, hash] = String(rows[0].pass_hash).split(":");
-  if (!verifyPassword(oldPassword, salt, hash)) return INVALID_CREDENTIALS;
-  const next = hashPassword(newPassword);
+  if (!(await verifyPasswordAsync(oldPassword, salt, hash))) return INVALID_CREDENTIALS;
+  const next = await hashPasswordAsync(newPassword);
   await pool.query("UPDATE accounts SET pass_hash = $1 WHERE id = $2", [next.salt + ":" + next.hash, rows[0].id]);
   return { id: Number(rows[0].id) };
 }
@@ -73,7 +97,7 @@ async function changeUsername(username, password, newUsername) {
   const { rows } = await pool.query("SELECT id, pass_hash FROM accounts WHERE username = $1", [username]);
   if (!rows.length) return INVALID_CREDENTIALS;
   const [salt, hash] = String(rows[0].pass_hash).split(":");
-  if (!verifyPassword(password, salt, hash)) return INVALID_CREDENTIALS;
+  if (!(await verifyPasswordAsync(password, salt, hash))) return INVALID_CREDENTIALS;
   try {
     await pool.query("UPDATE accounts SET username = $1 WHERE id = $2", [newUsername, rows[0].id]);
   } catch (e) {
@@ -83,4 +107,4 @@ async function changeUsername(username, password, newUsername) {
   return { id: Number(rows[0].id) };
 }
 
-module.exports = { signup, signin, changePassword, changeUsername, hashPassword, verifyPassword };
+module.exports = { signup, signin, changePassword, changeUsername, hashPassword, verifyPassword, hashPasswordAsync, verifyPasswordAsync };
