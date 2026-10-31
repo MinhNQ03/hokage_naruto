@@ -14,6 +14,9 @@ const S = require("./state");
 const db = require("./db/config");
 const accounts = require("./db/accounts");
 const characters = require("./db/characters");
+// T7a: LISTEN các thay đổi do web admin ghi (pg_notify 'ninja_admin') để đẩy PlayerAttr cho người
+// chơi đang online. Xem admin_notify.js.
+const adminNotify = require("./admin_notify");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -158,6 +161,7 @@ wss.on("connection", (ws) => {
   ws._state = null;   // character state for this connection (set on Login)
   ws._lastAttr = null;
   ws._ready = false;
+  ws.on("close", () => adminNotify.untrack(ws));
 
   ws.on("message", (raw) => {
     let pkg;
@@ -230,6 +234,7 @@ async function handleLogin(ws, params) {
   try {
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     ws._state = state;
+    adminNotify.track(ws);   // nhận thay đổi từ web admin (T7a)
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: state.player.id } }));
   } catch (e) {
     console.log("[WS] login error: " + e.message);
@@ -241,6 +246,7 @@ async function handleLogin(ws, params) {
 // Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
 db.pool.query("SELECT 1").then(() => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
+  adminNotify.start();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
 }).catch((e) => {
   console.error("DB connection failed: " + e.message);
