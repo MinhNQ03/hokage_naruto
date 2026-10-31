@@ -84,11 +84,19 @@ const CHAT_LINES = ["ai đấu trường không", "xin chào cả làng", "ae ch
 
 // Lỗi HỢP LỆ: người chơi gặp bình thường (hết thể lực/lượt/tiền, đã điểm danh, chưa mở). Mọi lỗi
 // khác bị coi là BẤT THƯỜNG và làm hỏng mục tiêu "0 lỗi".
-const LEGIT_ERRORS = [
-  "Không đủ thể lực", "Không đủ vàng", "Không đủ kim cương", "Hôm nay đã điểm danh rồi",
-  "Rương không tồn tại", "Ải không tồn tại", "chưa mở", "Hết lượt", "đã nhận", "Không đủ lượt",
-];
-const isLegit = (msg) => !!msg && LEGIT_ERRORS.some((p) => String(msg).includes(p));
+// Phân loại theo MÃ LỖI (server/errors.js) chứ không dò câu chữ: câu chữ đổi là phân loại sai (bot chạm
+// trần 5 lượt Đấu Trường bị tính là "lỗi bất thường" chỉ vì câu mới không khớp danh sách chữ cũ).
+const ERRORS = require("../server/errors");
+// Ba mã KHÔNG phải chuyện thường ngày: lỗi máy chủ, kết quả trận hết hiệu lực, tính năng bản test chưa
+// có. Mọi mã còn lại trong catalogue là lý do người chơi gặp bình thường.
+const NEVER_LEGIT = new Set([ERRORS.CODE.SERVER, ERRORS.CODE.FIGHT_EXPIRED, ERRORS.CODE.UNSUPPORTED]);
+const LEGIT_CODES = new Set(ERRORS.codes().filter((c) => !NEVER_LEGIT.has(c)));
+const LEGIT_ERRORS = ["chưa mở", "đã nhận", "Không đủ lượt"]; // lỗi cũ không kèm mã
+const isLegit = (msg, code) => {
+  const n = Number(code);
+  if (Number.isFinite(n) && LEGIT_CODES.has(n)) return true;
+  return !!msg && LEGIT_ERRORS.some((p) => String(msg).includes(p));
+};
 
 // ---------------------------------------------------------------- số đo thu thập
 const perf = { cmd: new Map(), errors: new Map(), legit: new Map(), timeouts: 0 };
@@ -222,7 +230,7 @@ class Bot {
     const err = r.error || (r.data && r.data.error);
     if (err) {
       const msg = err.msg || String(err);
-      recordError(cmd, msg, isLegit(msg));
+      recordError(cmd, msg, isLegit(msg, err.code));
       if (msg.includes("Không đủ thể lực")) this.view.sp = 0;
       if (msg.includes("Không đủ vàng")) this.view.gold = 0;
       if (msg.includes("Không đủ kim cương")) this.view.stone = 0;

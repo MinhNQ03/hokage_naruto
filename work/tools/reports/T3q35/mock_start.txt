@@ -1,0 +1,12 @@
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:8909
+[HTTP] api=signup
+[WS] <- Login [429,"f20b270e16f326cd726a83fce5a90bd3fc9559ab8c3e9919",1]
+[WS] <- AddBlack []
+[WS] <- AddBlack []
+[WS] <- AddBlack [99999999]
+[WS] <- AddBlack ["__khong_ton_tai__"]
+[WS] <- AddBlack [-1]
