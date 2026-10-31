@@ -474,6 +474,13 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     skip(89, "RAID start cần replay thật — TASKS_NEXT mục 2 cho phép báo lỗi, không giả trận");
   }
 
+  // ---------------- Chỉ kiểm được bằng trình duyệt (không mở trình duyệt trong job này) ----------------
+  if (run(20)) {
+    // Chữ tràn/cắt là phần VẼ của client (label trong nút/panel); WS không thấy được. T2 đã chụp ảnh
+    // xác nhận còn lỗi ("Tăng Cấp Nhanh" tràn nút) nên giữ `open`, ghi rõ cần một lượt playtest vision.
+    skip(20, "chữ tràn/cắt trong nút + panel (T2: t2_74_levelup.png, t2_55_skills2.png, t2_63_buy10.png) ⇒ cần click/ảnh");
+  }
+
   // ---------------- Tài khoản B: thể lực cho nhiệm vụ (#77) ----------------
   if (run(77)) {
     const B = await newAccount("b");
