@@ -295,6 +295,12 @@ function drawChapterBox(chapterId) {
   return Number(rows[rows.length - 1].box_id);
 }
 
+// Nút "dùng 10" chỉ có ở rương item_type 12 (BagItemPopup.js:244; oracle.boxItemUseCount).
+function boxItemUseCount(itemId) {
+  const it = itemCfg[Number(itemId)];
+  return it && Number(it.item_type) === 12 ? 10 : 1;
+}
+
 // Weighted draw from a box_drop pool.
 const pools = {};
 for (const r of CONFIG.box_drop) (pools[r.box_id] = pools[r.box_id] || []).push(r);
@@ -341,5 +347,5 @@ module.exports = {
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge,
-  chapterBoxes, chapterBoxId, drawChapterBox,
+  chapterBoxes, chapterBoxId, drawChapterBox, boxItemUseCount,
 };
