@@ -1,0 +1,534 @@
+{
+ "account": "audit_j16_6066769",
+ "uid": 4,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "DailyGet": {
+   "key": "",
+   "value": 0
+  },
+  "DailyInfo": {
+   "dailyCount": {
+    "GOLD_BOX_COUNT": 0,
+    "FIRST_BUY_NONE_FREE_BRONZE_BOX": 0,
+    "FIRST_BUY_NONE_FREE_GOLD_BOX": 0,
+    "PLAYER_DIALY_TASK_0": 0,
+    "PLAYER_DIALY_TASK_1": 0,
+    "PLAYER_DIALY_TASK_2": 0,
+    "PLAYER_DIALY_TASK_3": 0,
+    "PLAYER_DIALY_TASK_4": 0,
+    "PLAYER_DIALY_TASK_5": 0,
+    "PLAYER_DIALY_TASK_6": 0,
+    "PLAYER_DIALY_TASK_7": 0,
+    "PLAYER_DIALY_TASK_8": 0,
+    "PLAYER_DIALY_TASK_9": 0,
+    "PLAYER_DIALY_TASK_10": 0,
+    "PLAYER_DIALY_TASK_11": 0,
+    "PLAYER_DIALY_TASK_12": 0,
+    "PLAYER_DIALY_TASK_13": 0,
+    "PLAYER_DIALY_TASK_14": 0,
+    "PLAYER_DIALY_TASK_15": 0,
+    "PLAYER_DIALY_TASK_16": 0,
+    "PLAYER_DIALY_TASK_18": 0,
+    "PLAYER_DIALY_TASK_19": 0,
+    "PLAYER_DIALY_TASK_20": 0,
+    "PLAYER_DIALY_TASK_21": 0,
+    "PLAYER_DIALY_TASK_23": 0,
+    "PLAYER_COMPLETE_DAILT_TASK_12_12": 0,
+    "PLAYER_COMPLETE_DAILT_TASK_12_18": 0,
+    "PLAYER_COMPLETE_DAILT_TASK_12_21": 0,
+    "ARENA_BEAST_RANK": 6
+   }
+  },
+  "ShopInfo": {
+   "playerShop": {
+    "info": "{\"1_71102\":1,\"2_71203\":1,\"3_71304\":1,\"4_71405\":1,\"5_71506\":1,\"6_71607\":1}",
+    "discount_info": ""
+   }
+  },
+  "GoodsInfo": {
+   "goodsId": "1001;1002;1003;1004;1005;1006;1007;3001;3002;3003;3004;3005;3006;3007;3101;3102;3103;3104;3105",
+   "buyCount": "2,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0",
+   "goods": [
+    {
+     "category": 1,
+     "name": "$4.95 Siêu giảm giá",
+     "price_type": 3,
+     "price": 495,
+     "buy_count": 2,
+     "vip": 0,
+     "id": 1001
+    },
+    {
+     "category": 1,
+     "name": "$24.95 Siêu giảm giá",
+     "price_type": 3,
+     "price": 2495,
+     "buy_count": 1,
+     "vip": 0,
+     "id": 1002
+    },
+    {
+     "category": 1,
+     "name": "$49.95 Siêu giảm giá",
+     "price_type": 3,
+     "price": 4995,
+     "buy_count": 1,
+     "vip": 0,
+     "id": 1003
+    },
+    {
+     "category": 1,
+     "name": "$99.95 Siêu giảm giá",
+     "price_type": 3,
+     "price": 9995,
+     "buy_count": 1,
+     "vip": 0,
+     "id": 1004
+    },
+    {
+     "category": 1,
+     "name": "$249.95 Siêu giảm giá",
+     "price_type": 3,
+     "price": 24995,
+     "buy_count": 1,
+     "vip": 0,
+     "id": 1005
+    },
+    {
+     "category": 1,
+     "name": "$499.95 Siêu giảm giá",
+     "price_type": 3,
+     "price": 49995,
+     "buy_count": 1,
+     "vip": 0,
+     "id": 1006
+    },
+    {
+     "category": 1,
+     "name": "$749.95 Siêu giảm giá",
+     "price_type": 3,
+     "price": 74995,
+     "buy_count": 1,
+     "vip": 0,
+     "id": 1007
+    },
+    {
+     "category": 114,
+     "name": "2.500 Kim cương",
+     "price_type": 3,
+     "price": 2475,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3001
+    },
+    {
+     "category": 114,
+     "name": "12.500 Kim cương",
+     "price_type": 3,
+     "price": 12475,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3002
+    },
+    {
+     "category": 114,
+     "name": "25.000 Kim cương",
+     "price_type": 3,
+     "price": 24975,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3003
+    },
+    {
+     "category": 114,
+     "name": "50.000 Kim cương",
+     "price_type": 3,
+     "price": 49975,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3004
+    },
+    {
+     "category": 114,
+     "name": "125.000 Kim cương",
+     "price_type": 3,
+     "price": 124975,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3005
+    },
+    {
+     "category": 114,
+     "name": "250.000 Kim cương",
+     "price_type": 3,
+     "price": 249975,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3006
+    },
+    {
+     "category": 114,
+     "name": "375.000 Kim cương",
+     "price_type": 3,
+     "price": 374975,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3007
+    },
+    {
+     "category": 0,
+     "name": "Thẻ tháng",
+     "price_type": 3,
+     "price": 5990,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3101
+    },
+    {
+     "category": 0,
+     "name": "Thẻ trọn đời",
+     "price_type": 3,
+     "price": 29990,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3102
+    },
+    {
+     "category": 0,
+     "name": "Thẻ tháng vàng",
+     "price_type": 3,
+     "price": 14990,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3103
+    },
+    {
+     "category": 0,
+     "name": "Thẻ tuần vàng",
+     "price_type": 3,
+     "price": 9990,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3104
+    },
+    {
+     "category": 0,
+     "name": "Thẻ tuần bạch kim",
+     "price_type": 3,
+     "price": 29990,
+     "buy_count": 0,
+     "vip": 0,
+     "id": 3105
+    }
+   ]
+  },
+  "Goods2Crit": {
+   "crit": 1
+  },
+  "PlayerLuckyInfo": {
+   "gold": 0,
+   "stone": 0,
+   "item": 0
+  },
+  "LuckyInfo": {
+   "luckys": {
+    "9101": {
+     "id": 9101,
+     "name": "Vòng quay may mắn",
+     "descble": "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
+     "gold_enable": 1,
+     "stone_enable": 1,
+     "item_enable": 0,
+     "gold_cost": 50000,
+     "stone_cost": 100,
+     "item_id": 0,
+     "item_amount": 0,
+     "gold_limit": 100,
+     "stone_limit": 100,
+     "item_limit": 0
+    }
+   },
+   "items": {
+    "9101": [
+     {
+      "seq": 100,
+      "lucky_type": 1,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 20000
+     },
+     {
+      "seq": 101,
+      "lucky_type": 1,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 40
+     },
+     {
+      "seq": 102,
+      "lucky_type": 1,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 1
+     },
+     {
+      "seq": 103,
+      "lucky_type": 1,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 80000
+     },
+     {
+      "seq": 104,
+      "lucky_type": 1,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 40
+     },
+     {
+      "seq": 105,
+      "lucky_type": 1,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 1
+     },
+     {
+      "seq": 106,
+      "lucky_type": 1,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 60000
+     },
+     {
+      "seq": 107,
+      "lucky_type": 1,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 40
+     },
+     {
+      "seq": 108,
+      "lucky_type": 1,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 1
+     },
+     {
+      "seq": 109,
+      "lucky_type": 1,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 40000
+     },
+     {
+      "seq": 110,
+      "lucky_type": 1,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 40
+     },
+     {
+      "seq": 111,
+      "lucky_type": 1,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 1
+     },
+     {
+      "seq": 200,
+      "lucky_type": 2,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 100000
+     },
+     {
+      "seq": 201,
+      "lucky_type": 2,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 200
+     },
+     {
+      "seq": 202,
+      "lucky_type": 2,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 3
+     },
+     {
+      "seq": 203,
+      "lucky_type": 2,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 400000
+     },
+     {
+      "seq": 204,
+      "lucky_type": 2,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 200
+     },
+     {
+      "seq": 205,
+      "lucky_type": 2,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 3
+     },
+     {
+      "seq": 206,
+      "lucky_type": 2,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 300000
+     },
+     {
+      "seq": 207,
+      "lucky_type": 2,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 200
+     },
+     {
+      "seq": 208,
+      "lucky_type": 2,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 3
+     },
+     {
+      "seq": 209,
+      "lucky_type": 2,
+      "item_type": 3,
+      "item_id": 0,
+      "item_amount": 200000
+     },
+     {
+      "seq": 210,
+      "lucky_type": 2,
+      "item_type": 4,
+      "item_id": 0,
+      "item_amount": 200
+     },
+     {
+      "seq": 211,
+      "lucky_type": 2,
+      "item_type": 1,
+      "item_id": 10030,
+      "item_amount": 3
+     }
+    ]
+   }
+  },
+  "LuckyLogs": {
+   "logs": []
+  },
+  "SignInInfo": {
+   "days": []
+  },
+  "TaskInfo": {
+   "task_id": 11011,
+   "today_count": 0,
+   "total_count": 2,
+   "gold_refresh_count": 0
+  },
+  "GetSoulShopInfo": {
+   "heroIds": [
+    10010,
+    10020,
+    10030,
+    10040,
+    10050,
+    10060,
+    10070,
+    10080,
+    10090,
+    10100,
+    10110,
+    10120
+   ],
+   "buyedHeroIds": [],
+   "boxIds": {
+    "1": 4204,
+    "2": 4205,
+    "3": 4206
+   },
+   "items": [],
+   "extraItems": [],
+   "refresh_time": 1793456066
+  },
+  "PlayerBagInfo": {},
+  "BagInfo": {
+   "items": {
+    "0": {
+     "item_id": 10010,
+     "amount": 1
+    },
+    "1": {
+     "item_id": 10020,
+     "amount": 1
+    },
+    "2": {
+     "item_id": 30601,
+     "amount": 2
+    }
+   },
+   "equip": {
+    "0": {
+     "equip_id": 20002,
+     "amount": 30
+    },
+    "1": {
+     "equip_id": 20003,
+     "amount": 30
+    },
+    "2": {
+     "equip_id": 20004,
+     "amount": 30
+    },
+    "3": {
+     "equip_id": 20005,
+     "amount": 30
+    },
+    "4": {
+     "equip_id": 20006,
+     "amount": 30
+    },
+    "5": {
+     "equip_id": 20007,
+     "amount": 30
+    },
+    "6": {
+     "equip_id": 20008,
+     "amount": 30
+    },
+    "7": {
+     "equip_id": 20101,
+     "amount": 30
+    },
+    "8": {
+     "equip_id": 20102,
+     "amount": 30
+    },
+    "9": {
+     "equip_id": 20103,
+     "amount": 30
+    },
+    "10": {
+     "equip_id": 20104,
+     "amount": 30
+    },
+    "11": {
+     "equip_id": 20105,
+     "amount": 30
+    }
+   },
+   "ninja_tools": {}
+  }
+ },
+ "pushes": []
+}

@@ -1,0 +1,183 @@
+{
+ "account": "audit_j16_6049221",
+ "uid": 3,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "PlayerTowerInfo": {
+   "tower": {
+    "cur_layer": 1,
+    "heros": ""
+   },
+   "layer": {
+    "layer": 1,
+    "has_pass": 0,
+    "heros": "[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10050,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10060,\"quality\":2,\"lv\":22,\"has_awake\":0}]",
+    "player_name": "Thủ Tháp 1",
+    "player_lv": 22,
+    "player_icon": 10010,
+    "box_1_id": 82001,
+    "box_2_id": 82002,
+    "box_3_id": 82003,
+    "box_4_id": 82003
+   },
+   "max": 35,
+   "refreshTime": 3600
+  },
+  "GetTowerLayer:[2]": {
+   "layer": {
+    "layer": 2,
+    "has_pass": 0,
+    "heros": "[{\"hero_id\":10070,\"quality\":2,\"lv\":24,\"has_awake\":0},{\"hero_id\":10080,\"quality\":2,\"lv\":24,\"has_awake\":0},{\"hero_id\":10090,\"quality\":2,\"lv\":24,\"has_awake\":0}]",
+    "player_name": "Thủ Tháp 2",
+    "player_lv": 24,
+    "player_icon": 10010,
+    "box_1_id": 82001,
+    "box_2_id": 82002,
+    "box_3_id": 82003,
+    "box_4_id": 82003
+   }
+  },
+  "NoEndTowerInfo": {
+   "layer": 0,
+   "max_layer": 0,
+   "status": 0,
+   "playerInfo": {},
+   "tower": {
+    "heros": ""
+   }
+  },
+  "NoEndTowerRank": {
+   "ranks": []
+  },
+  "ChapterInfo": {
+   "chapters": {
+    "1": [
+     {
+      "chapter_id": 50001,
+      "star": 0
+     }
+    ],
+    "2": [],
+    "3": [],
+    "4": [],
+    "5": [],
+    "8": [],
+    "16": []
+   }
+  },
+  "ChapterCountInfo": {
+   "resetCount": 0,
+   "todayCount": 0
+  },
+  "GetChapterPerDayCountMulti": {
+   "multi": 0
+  },
+  "NinjaFightInfo": {
+   "ninjaFight": {
+    "difficult": 1,
+    "current_wave": 1,
+    "hero_info": "",
+    "hire_info": "",
+    "hire_hero": "",
+    "hire_key": ""
+   },
+   "fightWaves": [
+    {
+     "wave": 1,
+     "is_win": 0,
+     "has_pick": 0,
+     "npc_info": "",
+     "npc": "10010,10020,10030",
+     "npc_lv": 28,
+     "npc_name": "Hokage IV",
+     "npc_quality": 1
+    }
+   ],
+   "hasPass3": 0
+  },
+  "GetNinjaPassData:[]": {},
+  "PlayerSchoolInfo": {
+   "playerSchool": {
+    "school_1": 1101,
+    "school_2": 1201,
+    "school_2_expire_time": 1793463249,
+    "school_3": 1301,
+    "school_3_expire_time": 1793463249,
+    "school_4": 1401,
+    "school_4_expire_time": 1793463249,
+    "school_5": 1501,
+    "school_5_expire_time": 1793463249
+   }
+  },
+  "RaidInfo": {
+   "serverNow": 1793456049312,
+   "keyCount": 10,
+   "rules": {
+    "rewardItemId": 10210
+   },
+   "bosses": [
+    {
+     "id": 1,
+     "name": "Dễ",
+     "heroId": 17001,
+     "tailId": 16101,
+     "lineup": "Kaguya + Nhất Vĩ",
+     "reward": 20
+    },
+    {
+     "id": 2,
+     "name": "Thường",
+     "heroId": 17001,
+     "tailId": 16201,
+     "lineup": "Kaguya + Nhị Vĩ",
+     "reward": 30
+    },
+    {
+     "id": 3,
+     "name": "Khó",
+     "heroId": 17001,
+     "tailId": 16301,
+     "lineup": "Kaguya + Tam Vĩ",
+     "reward": 40
+    },
+    {
+     "id": 4,
+     "name": "Ác Mộng",
+     "heroId": 17001,
+     "tailId": 16401,
+     "lineup": "Kaguya + Tứ Vĩ",
+     "reward": 60
+    }
+   ],
+   "room": null
+  },
+  "BattleInfo": {},
+  "TreasureInfo": {
+   "treasure": {
+    "id": 800001,
+    "player_id": 900101,
+    "player_name": "Ninja Làng Cát",
+    "player_lv": 48,
+    "player_icon": 10010,
+    "fight_value": 120000,
+    "types": 1,
+    "status": 1,
+    "can_pick": 0,
+    "has_pick": 0,
+    "create_time": 1793455449,
+    "plunder_time": 1793457849,
+    "hero_ids": "10060,10070,10080",
+    "heros": "[{\"hero_id\":10060,\"lv\":45,\"quality\":5,\"has_awake\":0},{\"hero_id\":10070,\"lv\":45,\"quality\":5,\"has_awake\":0},{\"hero_id\":10080,\"lv\":45,\"quality\":5,\"has_awake\":0}]"
+   }
+  },
+  "HireStatus": {
+   "hireStatus": 0
+  },
+  "HireStatusInfo": {
+   "hireStatus": 0
+  }
+ },
+ "pushes": []
+}

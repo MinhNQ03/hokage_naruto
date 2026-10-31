@@ -84,6 +84,17 @@ var Player = cc.Class.extend({
             }
             this.updatePlayer(data.data);
 
+            // Ảnh chụp ĐẦU TIÊN sau khi đăng nhập (chưa có mốc cũ) không phải "lên cấp": trước đây
+            // team_lv 18 > _last_lv 0 nên client dựng popup lên cấp với last_lv = 0, mà
+            // `Config.level[0].init_sp` không có -> ném lỗi trong listener PlayerAttr (toast "Có lỗi khi
+            // hiển thị dữ liệu", popup lên cấp KHÔNG hiện, và _last_lv không được cập nhật nên lỗi
+            // lặp lại ở mọi gói sau đó).
+            if(!this._last_lv) {
+                this._last_lv = this.team_lv;
+                this._last_sp = this.sp;
+                return;
+            }
+
             // 是否升级
             if(this.team_lv > this._last_lv) {
                 // 战斗结算时，延迟显示
@@ -431,6 +442,12 @@ var Player = cc.Class.extend({
         for(var name in data) {
             this[name] = data[name];
         }
+    },
+
+    // 等级配置 (thể lực tối đa / exp cần): cấp có thể chưa có (mốc cũ = 0, hoặc gói tới trước khi có
+    // team_lv) nên luôn trả về một bảng có `init_sp`, tránh `Config.level[x].init_sp` ném lỗi.
+    levelCfg:function(lv) {
+        return (Config.level && Config.level[lv === undefined ? this.team_lv : lv]) || { level: 0, upg_exp: 0, init_sp: 0 };
     },
 
 

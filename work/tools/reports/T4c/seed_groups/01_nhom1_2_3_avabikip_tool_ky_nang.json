@@ -1,0 +1,289 @@
+{
+ "account": "audit_j16_6036609",
+ "uid": 1,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "GetHeros": {
+   "heros": {
+    "10020": {
+     "hero_id": 10020,
+     "lv": 1,
+     "exp": 0,
+     "quality": 1,
+     "status": 0,
+     "has_awake": 0,
+     "ninja_tool_1": 0,
+     "ninja_tool_2": 0,
+     "ninja_tool_3": 0,
+     "ninja_tool_4": 0,
+     "ninja_tool_5": 0,
+     "ninja_tool_6": 0,
+     "skill_1_lv": 1,
+     "skill_2_lv": 0,
+     "skill_3_lv": 0,
+     "skill_4_lv": 0,
+     "skill_5_lv": 0,
+     "skill_6_lv": 0,
+     "skill_7_lv": 0,
+     "skill_8_lv": 0,
+     "skill_9_lv": 0,
+     "skill_10_lv": 0,
+     "skill_11_lv": 0,
+     "skill_12_lv": 0,
+     "equip_1": 0,
+     "equip_2": 0,
+     "equip_3": 0,
+     "equip_4": 0,
+     "equip_5": 0,
+     "equip_6": 0,
+     "hp": 695,
+     "atk": 57,
+     "def": 12,
+     "mp": 58,
+     "mp_def": 11,
+     "cri": 0.04,
+     "mp_cri": 0.06
+    },
+    "10030": {
+     "hero_id": 10030,
+     "lv": 1,
+     "exp": 0,
+     "quality": 1,
+     "status": 0,
+     "has_awake": 0,
+     "ninja_tool_1": 0,
+     "ninja_tool_2": 0,
+     "ninja_tool_3": 0,
+     "ninja_tool_4": 0,
+     "ninja_tool_5": 0,
+     "ninja_tool_6": 0,
+     "skill_1_lv": 1,
+     "skill_2_lv": 0,
+     "skill_3_lv": 0,
+     "skill_4_lv": 0,
+     "skill_5_lv": 0,
+     "skill_6_lv": 0,
+     "skill_7_lv": 0,
+     "skill_8_lv": 0,
+     "skill_9_lv": 0,
+     "skill_10_lv": 0,
+     "skill_11_lv": 0,
+     "skill_12_lv": 0,
+     "equip_1": 0,
+     "equip_2": 0,
+     "equip_3": 0,
+     "equip_4": 0,
+     "equip_5": 0,
+     "equip_6": 0,
+     "hp": 487,
+     "atk": 51,
+     "def": 11,
+     "mp": 78,
+     "mp_def": 12,
+     "cri": 0.08,
+     "mp_cri": 0.07
+    },
+    "10040": {
+     "hero_id": 10040,
+     "lv": 1,
+     "exp": 0,
+     "quality": 1,
+     "status": 0,
+     "has_awake": 0,
+     "ninja_tool_1": 0,
+     "ninja_tool_2": 0,
+     "ninja_tool_3": 0,
+     "ninja_tool_4": 0,
+     "ninja_tool_5": 0,
+     "ninja_tool_6": 0,
+     "skill_1_lv": 1,
+     "skill_2_lv": 0,
+     "skill_3_lv": 0,
+     "skill_4_lv": 0,
+     "skill_5_lv": 0,
+     "skill_6_lv": 0,
+     "skill_7_lv": 0,
+     "skill_8_lv": 0,
+     "skill_9_lv": 0,
+     "skill_10_lv": 0,
+     "skill_11_lv": 0,
+     "skill_12_lv": 0,
+     "equip_1": 0,
+     "equip_2": 0,
+     "equip_3": 0,
+     "equip_4": 0,
+     "equip_5": 0,
+     "equip_6": 0,
+     "hp": 482,
+     "atk": 62,
+     "def": 11,
+     "mp": 62,
+     "mp_def": 12,
+     "cri": 0.07,
+     "mp_cri": 0.08
+    }
+   }
+  },
+  "GetSecrets": {
+   "secrets": []
+  },
+  "Secret:[]": {
+   "secret": {}
+  },
+  "Hero2Soul:[10070]": {
+   "heroId": 0
+  },
+  "NinjaTool:[10070]": {
+   "ninja_tool": {
+    "ninja_tool_id": 10070,
+    "amount": 0
+   }
+  },
+  "Item": {
+   "item": {
+    "item_id": null,
+    "amount": 0
+   }
+  },
+  "Equip": {
+   "equip": {
+    "equip_id": null,
+    "amount": 0
+   }
+  },
+  "BagInfo": {
+   "items": {
+    "0": {
+     "item_id": 10010,
+     "amount": 1
+    },
+    "1": {
+     "item_id": 10020,
+     "amount": 1
+    },
+    "2": {
+     "item_id": 30601,
+     "amount": 2
+    }
+   },
+   "equip": {
+    "0": {
+     "equip_id": 20002,
+     "amount": 30
+    },
+    "1": {
+     "equip_id": 20003,
+     "amount": 30
+    },
+    "2": {
+     "equip_id": 20004,
+     "amount": 30
+    },
+    "3": {
+     "equip_id": 20005,
+     "amount": 30
+    },
+    "4": {
+     "equip_id": 20006,
+     "amount": 30
+    },
+    "5": {
+     "equip_id": 20007,
+     "amount": 30
+    },
+    "6": {
+     "equip_id": 20008,
+     "amount": 30
+    },
+    "7": {
+     "equip_id": 20101,
+     "amount": 30
+    },
+    "8": {
+     "equip_id": 20102,
+     "amount": 30
+    },
+    "9": {
+     "equip_id": 20103,
+     "amount": 30
+    },
+    "10": {
+     "equip_id": 20104,
+     "amount": 30
+    },
+    "11": {
+     "equip_id": 20105,
+     "amount": 30
+    }
+   },
+   "ninja_tools": {}
+  },
+  "SkillUpgradeInfo": {
+   "leftCount": 53,
+   "lastTime": 1793456036
+  },
+  "GetTowerLayer:[1]": {
+   "layer": {
+    "layer": 1,
+    "has_pass": 0,
+    "heros": "[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10050,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10060,\"quality\":2,\"lv\":22,\"has_awake\":0}]",
+    "player_name": "Thủ Tháp 1",
+    "player_lv": 22,
+    "player_icon": 10010,
+    "box_1_id": 82001,
+    "box_2_id": 82002,
+    "box_3_id": 82003,
+    "box_4_id": 82003
+   }
+  },
+  "PlayerInfo": {
+   "player": {
+    "id": 1,
+    "user_id": 1,
+    "user_name": "audit_j16_6036609",
+    "platform": "local",
+    "create_time": 1793456036,
+    "last_signin_time": 1793456036,
+    "last_signin_ip": "127.0.0.1"
+   },
+   "player_attr": {
+    "team_name": "",
+    "team_lv": 1,
+    "team_exp": 0,
+    "vip_lv": 8,
+    "vip_exp": 0,
+    "gold": 1000000,
+    "stone": 10000,
+    "sp": 60,
+    "arena_point": 0,
+    "group_point": 0,
+    "cs_group_point": 0,
+    "ninja_point": 0,
+    "dark_arena_point": 0,
+    "cs_dark_arena_point": 0,
+    "icon": 10020,
+    "had_recharge_gift": 0,
+    "card_time": 0,
+    "is_card_forever": 0
+   }
+  },
+  "PlayerAttr": {},
+  "GetPlayerId": {
+   "playerId": 1,
+   "chat": {
+    "player_id": 1,
+    "send_to": 0,
+    "value": ""
+   }
+  },
+  "ChatMessage": {
+   "chats": []
+  },
+  "LsvChatHistory": {
+   "chats": []
+  }
+ },
+ "pushes": []
+}

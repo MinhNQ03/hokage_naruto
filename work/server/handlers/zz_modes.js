@@ -87,7 +87,7 @@ function chargeSchool(index, useStone) {
 // fightWaves lists waves reached so far; the last one is the wave in progress (ExpeditionMain reads
 // _chapter_arr[len-1].npc_info). hero_info/hire_info/hire_hero are JSON strings or "" (Hegemony.rander).
 const MAX_WAVE = 15;
-const ninja = () => S.miscGet("ninja", () => ({ difficult: 1, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] }));
+const ninja = () => S.miscGet("ninja", () => ({ difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] }));
 function resetNinja(difficult) {
   ninja().difficult = Math.max(1, Number(difficult) || 1);
   ninja().waves = [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }];
@@ -196,9 +196,23 @@ module.exports = {
     const cur = ninja().waves[ninja().waves.length - 1];
     if (win && !cur.is_win) {
       cur.is_win = 1;
+      // Qua ĐỢT CUỐI của độ khó hiện tại = thông quan độ khó đó (mở độ khó kế tiếp, xem GetNinjaPassData).
+      if (cur.wave >= MAX_WAVE) {
+        if (!ninja().cleared) ninja().cleared = {};
+        ninja().cleared[ninja().difficult] = 1;
+      }
       if (cur.wave < MAX_WAVE) ninja().waves.push({ wave: cur.wave + 1, is_win: 0, has_pick: 0, npc_info: "" });
     }
     return ninjaInfo();
+  },
+  // Tranh Bá "đánh lại": client đọc data["1"]/["2"] và CHẶN độ khó 2/3 khi giá trị == 0
+  // (ExpeditionAgainView.js:71-84). Trước T4c `g2.js:55` trả `{}` ⇒ `undefined == 0` là false ⇒ tài khoản
+  // MỚI chọn được cả "Tra tấn" dù chưa qua độ khó nào (tranh_ba.md:190). Nay trả đúng 2 khoá số theo tiến
+  // trình thật của nhân vật: đã thông quan độ khó k (thắng đủ MAX_WAVE đợt, hoặc đã đi xa hơn k).
+  GetNinjaPassData: () => {
+    const cur = ninja();
+    const passed = (d) => (Number((cur.cleared || {})[d]) || Number(cur.difficult) > d ? 1 : 0);
+    return { "1": passed(1), "2": passed(2) };
   },
   OpenNinjaFightBox: (params = []) => {
     const wave = ninja().waves.find((w) => w.wave === Number(params[0]));
@@ -267,10 +281,14 @@ module.exports = {
     const ids = String(params[1] || "").split(",").map(Number).filter((x) => x > 0);
     if (!ids.length) return E.invalid("chưa chọn ninja khai thác");
     const p = player();
+    // Cứ điểm của CHÍNH người chơi: tên/cấp/chiến lực/ninja thủ phải là dữ liệu thật. Trước T4c mock ghi
+    // cứng `player_name: "Admin"` (tài khoản chưa đặt tên), `fight_value: 200000` và đội thủ `lv 100,
+    // quality 7` — dữ liệu mồi đúng loại đang sửa (cùng lỗi với `ArenaRank`/`adminRow`).
+    const defenders = ids.map((id) => S.heroes[id]).filter(Boolean);
     const t = {
-      id: 700000 + (++treasureSeq), player_id: S.currentPlayerId(), player_name: p.team_name || "Admin", player_lv: p.team_lv || 50, player_icon: p.icon || 10010,
-      fight_value: 200000, types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS,
-      hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv: 100, quality: 7, has_awake: 0 }))),
+      id: 700000 + (++treasureSeq), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_lv: p.team_lv || 1, player_icon: p.icon || 10010,
+      fight_value: defenders.reduce((sum, h) => sum + S.heroPower(h), 0), types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS,
+      hero_ids: ids.join(","), heros: JSON.stringify(defenders),
     };
     treasures().push(t);
     return { treasure: treasureView(t) };

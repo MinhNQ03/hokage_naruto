@@ -1,0 +1,191 @@
+{
+ "account": "audit_j16_6176078",
+ "uid": 10,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "GetAllEvents": {
+   "events": {
+    "1": [
+     {
+      "id": 9001,
+      "types": 1,
+      "kind": 2060,
+      "sort": 99,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Tích nạp;Nạp tích luỹ 100",
+      "content": "Nạp đủ 100 để nhận quà.",
+      "conditions": "100",
+      "items": "4,0,300-3,0,200000"
+     }
+    ],
+    "2": [
+     {
+      "id": 9111,
+      "types": 7,
+      "kind": 240,
+      "sort": 89,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Đăng nhập;Đăng nhập 3 ngày",
+      "content": "Đăng nhập đủ 3 ngày trong tuần để nhận thưởng.",
+      "conditions": "3,1",
+      "items": "1,10010,5-4,0,100"
+     },
+     {
+      "id": 9112,
+      "types": 6,
+      "kind": 230,
+      "sort": 88,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Tiêu vàng;Tiêu 100.000 vàng",
+      "content": "Tiêu đủ 100.000 vàng để nhận thưởng.",
+      "conditions": "100000",
+      "items": "5,0,30"
+     },
+     {
+      "id": 9113,
+      "types": 5,
+      "kind": 220,
+      "sort": 87,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Tiêu kim cương;Tiêu 200 kim cương",
+      "content": "Tiêu đủ 200 kim cương để nhận thưởng.",
+      "conditions": "200",
+      "items": "1,10020,2"
+     },
+     {
+      "id": 9101,
+      "types": 101,
+      "kind": 210,
+      "sort": 99,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Vòng quay may mắn;Vòng quay may mắn",
+      "content": "Quay để nhận quà ngẫu nhiên.",
+      "conditions": "0",
+      "items": ""
+     }
+    ],
+    "3": [
+     {
+      "id": 9201,
+      "types": 16,
+      "kind": 1080,
+      "sort": 99,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Mua thể lực;Mua thể lực 1 lần",
+      "content": "Mua thể lực 1 lần để nhận thưởng.",
+      "conditions": "1",
+      "items": "3,0,50000"
+     },
+     {
+      "id": 9202,
+      "types": 17,
+      "kind": 1070,
+      "sort": 98,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Mua vàng;Mua vàng 1 lần",
+      "content": "Mua vàng 1 lần để nhận thưởng.",
+      "conditions": "1",
+      "items": "4,0,50"
+     },
+     {
+      "id": 9311,
+      "types": 19,
+      "kind": 1060,
+      "sort": 89,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Vòng quay;Quay vòng quay 5 lượt",
+      "content": "Quay vòng quay may mắn 5 lượt để nhận thưởng.",
+      "conditions": "5",
+      "items": "4,0,100"
+     },
+     {
+      "id": 9312,
+      "types": 8,
+      "kind": 1050,
+      "sort": 88,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Chiêu mộ;Mở rương KC ×10",
+      "content": "Mở rương 10 lần bằng kim cương 1 lần để nhận thưởng.",
+      "conditions": "1",
+      "items": "1,10020,1"
+     },
+     {
+      "id": 9313,
+      "types": 10,
+      "kind": 1040,
+      "sort": 87,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Tiêu hao;Dùng 10 vật phẩm",
+      "content": "Dùng đủ 10 vật phẩm (sách EXP, hồn, mảnh) để nhận thưởng.",
+      "conditions": "10",
+      "items": "4,0,200"
+     }
+    ],
+    "4": [
+     {
+      "id": 9301,
+      "types": 12,
+      "kind": 1840,
+      "sort": 99,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Đấu trường;Khiêu chiến 1 trận",
+      "content": "Khiêu chiến đấu trường 1 trận.",
+      "conditions": "1",
+      "items": "6,0,20-1,10010,2"
+     },
+     {
+      "id": 9302,
+      "types": 20,
+      "kind": 1830,
+      "sort": 98,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Cướp mỏ;Cướp mỏ 1 lần",
+      "content": "Cướp mỏ của người chơi khác 1 lần.",
+      "conditions": "1",
+      "items": "3,0,50000"
+     },
+     {
+      "id": 9303,
+      "types": 21,
+      "kind": 1820,
+      "sort": 97,
+      "is_global": 0,
+      "from_time": 1792965600,
+      "to_time": 1793570400,
+      "title": "Học viện;Xong 1 khoá học",
+      "content": "Hoàn thành 1 khoá học ở Học viện.",
+      "conditions": "1",
+      "items": "4,0,150"
+     }
+    ]
+   }
+  }
+ },
+ "pushes": []
+}

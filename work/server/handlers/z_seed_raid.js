@@ -42,7 +42,7 @@ function newRoom(bossId) {
     bossId: boss.id,
     hostId: S.currentPlayerId(),
     state: "waiting",
-    members: [{ playerId: S.currentPlayerId(), name: S.attr.team_name || "Admin", heroId: 0 }],
+    members: [{ playerId: S.currentPlayerId(), name: String(S.attr.team_name || ""), heroId: 0 }],
     // Mốc tạo phòng: live_state.js dùng nó cho hạn tự huỷ (phòng bị bỏ đi sau TTL.RAID_ROOM).
     at: Math.floor(Date.now() / 1000),
     rewardPreview: boss.reward,

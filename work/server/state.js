@@ -495,8 +495,20 @@ function charge(priceType, price) {
 const NPC_IDS = Object.keys(qualities).map(Number).sort((a, b) => a - b).slice(0, 30);
 const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 
+// Chiến lực của MỘT ninja = công thức client (Hero.getPower): hp*0.1 + atk*0.6 + def*0.3 + mp*0.6 +
+// mp_def*0.3 + cri*25 + mp_cri*25 + tổng cấp kỹ năng*4. Dùng chung cho bảng xếp hạng đấu trường
+// (handlers/zz_arena.js) và cứ điểm Cứ Điểm (handlers/zz_modes.js) — trước T4c hai chỗ ghi cứng 120000
+// và 200000 cho tài khoản mới.
+function heroPower(h) {
+  if (!h) return 0;
+  let skill = 0;
+  for (let i = 1; i <= 12; i++) skill += Number(h["skill_" + i + "_lv"]) || 0;
+  return Math.floor((h.hp || 0) * 0.1 + (h.atk || 0) * 0.6 + (h.def || 0) * 0.3 + (h.mp || 0) * 0.6
+    + (h.mp_def || 0) * 0.3 + (h.cri || 0) * 25 + (h.mp_cri || 0) * 25 + skill * 4);
+}
+
 module.exports = {
-  ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
+  ADMIN, CONFIG, NPC_IDS, npcHero, heroPower, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
   registerOnline, releaseOnline, onlineState, onlineView, onlineStates, onlineCount, markPlayed, hasPlayed,

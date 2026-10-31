@@ -1,0 +1,57 @@
+{
+ "account": "audit_j16_6137448",
+ "uid": 6,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "ShopInfo:[2]": {
+   "playerShop": {
+    "info": "{\"7_72102\":1,\"8_72203\":1,\"9_72310\":1,\"10_72411\":1,\"11_72512\":1,\"12_72613\":1}",
+    "discount_info": ""
+   }
+  },
+  "ShopInfo:[3]": {
+   "playerShop": {
+    "info": "{\"13_73114\":1,\"14_73215\":1,\"15_73315\":1,\"16_73416\":1,\"17_73517\":1,\"18_73618\":1}",
+    "discount_info": ""
+   }
+  },
+  "ShopInfo:[9]": {
+   "playerShop": {
+    "info": "{\"43_78002\":1,\"44_78103\":1,\"45_78204\":1,\"46_78305\":1,\"47_78406\":1,\"48_78507\":1}",
+    "discount_info": ""
+   }
+  },
+  "DailyGet:[\"GOLD_BOX_COUNT\"]": {
+   "key": "GOLD_BOX_COUNT",
+   "value": 0
+  },
+  "DailyGet:[\"PLAYER_GOODS2_COUNT_ID_1001\"]": {
+   "key": "PLAYER_GOODS2_COUNT_ID_1001",
+   "value": 0
+  },
+  "NinjaTool:[]": {
+   "ninja_tool": {
+    "ninja_tool_id": null,
+    "amount": 0
+   }
+  },
+  "Secret:[10020]": {
+   "secret": {}
+  },
+  "GetPlayerInfo:[900101]": {
+   "ERROR": {
+    "code": 1,
+    "msg": "Không tìm thấy người chơi này"
+   }
+  },
+  "GetPlayerInfo:[2]": {
+   "ERROR": {
+    "code": 1,
+    "msg": "Không tìm thấy người chơi này"
+   }
+  }
+ },
+ "pushes": []
+}

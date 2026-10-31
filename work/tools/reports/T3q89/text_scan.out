@@ -1,0 +1,31 @@
+[main] labels=355 undefined/NaN=0 phông-bitmap-sai=0 tràn-khung=0 ngoài-màn=0 đè=0
+[Cốt Truyện] bấm không đổi màn
+[Thư] labels=359 undefined/NaN=0 phông-bitmap-sai=0 tràn-khung=0 ngoài-màn=0 đè=0
+[Shop Bí Kíp] labels=355 undefined/NaN=0 phông-bitmap-sai=0 tràn-khung=0 ngoài-màn=0 đè=0
+[Đấu Trường] bấm không đổi màn
+[Học Viện Ninja] bấm không đổi màn
+[Bang Hội] bấm không đổi màn
+[Tranh Bá] bấm không đổi màn
+[Tiệm Boruto] labels=399 undefined/NaN=0 phông-bitmap-sai=0 tràn-khung=0 ngoài-màn=0 đè=12
+   ĐÈ        {"a":"Thư","b":"4","ratio":0.3,"at":[395,580,386,578]}
+   ĐÈ        {"a":"Shop Bí Kíp","b":"Thuộc tính","ratio":0.98,"at":[565,566,568,566]}
+   ĐÈ        {"a":"LV30","b":"BÁT MÔN","ratio":1,"at":[917,573,905,572]}
+   ĐÈ        {"a":"Cốt Truyện","b":"Thể: ","ratio":0.4,"at":[156,525,189,506]}
+   ĐÈ        {"a":"Cốt Truyện","b":"Ảo: ","ratio":0.21,"at":[156,525,189,542]}
+   ĐÈ        {"a":"Cốt Truyện","b":"3","ratio":0.21,"at":[156,525,238,542]}
+   ĐÈ        {"a":"Sau","b":"Tăng cấp","ratio":0.83,"at":[956,450,913,445]}
+   ĐÈ        {"a":"Naruto","b":" Phi tiêu có hoa văn phong phú, gâ","ratio":1,"at":[375,150,138,136]}
+   ĐÈ        {"a":"Ninja chưa triệu hồi","b":"3","ratio":0.9,"at":[398,470,406,470]}
+   ĐÈ        {"a":"Baryon Naruto","b":"Tinh: ","ratio":0.6,"at":[340,555,344,542]}
+   ĐÈ        {"a":"Baryon Naruto","b":"4","ratio":0.6,"at":[340,555,412,542]}
+   ĐÈ        {"a":"Jigen","b":"Kỹ năng","ratio":0.43,"at":[745,555,755,566]}
+[Đấu Trường LSV] bấm không đổi màn
+[Hộp] không có nhãn trên màn làng
+[Điểm danh] không có nhãn trên màn làng
+[Hoạt động] không có nhãn trên màn làng
+[Quà tặng tân thủ] không có nhãn trên màn làng
+[RAID BOSS] bấm không đổi màn
+[MEDAL] không có nhãn trên màn làng
+[BATTLE PASS] không có nhãn trên màn làng
+
+TỔNG vi phạm chữ/phông: 12 trên 17 màn

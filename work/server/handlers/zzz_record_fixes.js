@@ -21,8 +21,12 @@ module.exports = {
     shadowNames.forEach((_, i) => { out[i + 1] = shadowFoe(i); });
     return out;
   },
+  // Đội hình thủ của MỘT đối thủ bóng tối (client chỉ gửi fighter_id lấy từ MatcDarkhFighters). Trước T4c
+  // id lạ ([1], [999999], []) bị kẹp về đối thủ #1 ⇒ trả dữ liệu bịa cho id không tồn tại — cùng lỗi với
+  // `GetPlayerInfo` đã sửa. Nay id ngoài 800001..800005 trả lỗi tiếng Việt.
   PlayerDarkArenaInfo: (params = []) => {
-    const i = Math.max(0, Math.min(shadowNames.length - 1, Number(params[0]) - 800001 || 0));
+    const i = Number(params[0]) - 800001;
+    if (!(i >= 0 && i < shadowNames.length)) return require("../errors").E.invalidMsg("Không tìm thấy đối thủ này");
     return { def_heros_1: team(i * 3), def_heros_2: team(i * 3 + 3), def_heros_3: team(i * 3 + 6), win_count: 5 * (i + 1) };
   },
   // Cross-server lists: same key-iteration pattern; the modes are closed, so return no opponents

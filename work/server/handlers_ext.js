@@ -15,7 +15,9 @@ module.exports = {
   Chat: (params = []) => ({
     chat: {
       id: Date.now(), send_to: params[0] || 0, content: params[1] || "",
-      sender_name: "Admin", sender_id: 1, time: Math.floor(Date.now() / 1000), vip: 15,
+      // Người gửi là CHÍNH người chơi: tên thật (rỗng nếu chưa đặt), VIP thật — không tự nhận "Admin"/VIP 15.
+      sender_name: String((S.attr && S.attr.team_name) || ""), sender_id: S.currentPlayerId(),
+      time: Math.floor(Date.now() / 1000), vip: Number((S.attr && S.attr.vip_lv) || 0),
     },
     value: 0,
   }),

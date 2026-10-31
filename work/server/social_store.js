@@ -18,8 +18,10 @@ const blacks = () => S.miscGet("blacks", () => []);
 function chatRow(msg) {
   const p = global.__player || {};
   return {
-    id: chats().length + 1, player_id: S.currentPlayerId(), player_name: p.team_name || "Admin", player_icon: p.icon || 10010,
-    player_lv: p.team_lv || 50, player_vip: p.vip_lv || 15, vip_lv: p.vip_lv || 15,
+    // Tên/cấp/VIP của CHÍNH người gửi: tài khoản chưa đặt tên thì để RỖNG, không tự nhận "Admin"/VIP 15
+    // (T4c — cùng lỗi với DugTreasure/arena row).
+    id: chats().length + 1, player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_icon: p.icon || 10010,
+    player_lv: p.team_lv || 1, player_vip: p.vip_lv || 0, vip_lv: p.vip_lv || 0,
     msg: String(msg || ""), content: String(msg || ""), value: String(msg || ""), send_to: 0, type: 0,
     create_time: NOW(), lsv: 0, source_server: S.server_id || 1, fight_record_id: 0,
   };

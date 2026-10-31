@@ -222,7 +222,11 @@ function onServerStatus(ev) {
   if (!serverId || status === "open") return 0;
   const head = status === "closed" ? "Máy chủ đã đóng" : "Máy chủ đang bảo trì";
   const msg = head + (ev.notice ? " — " + ev.notice : "");
-  const pkg = { func_name: "Lantern", data: { lantern: { id: 0, type: 1, msg, params: [] } } };
+  // `from`/`to`/`interval` là GIÂY và BẮT BUỘC: client (MainScene.js, listener `Lantern`) chỉ đưa
+  // thông báo vào hàng chữ chạy khi `now <= to*1000`; thiếu `to` thì tin nhắn GM bị bỏ im lặng.
+  const nowSec = Math.floor(Date.now() / 1000);
+  const pkg = { func_name: "Lantern", data: { lantern: {
+    id: 0, type: 1, msg, params: [], from: nowSec, to: nowSec + 3600, interval: 10 } } };
   let sent = 0;
   for (const [charId, set] of sockets) {
     const st = S.onlineState(charId);

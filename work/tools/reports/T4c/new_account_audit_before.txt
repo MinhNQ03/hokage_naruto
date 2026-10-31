@@ -1,0 +1,23 @@
+FAIL ArenaRank — hàng của mình fight_value=120000 (chiến lực thật của đội thủ = 428)
+FAIL Beast — beast=[{"beast_id":30001,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30002,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30003,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30004,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30005,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30006,"hero_id":10020,"lv":1,"exp":0} (kỳ vọng rỗng)
+FAIL BeastInfo — Beasts={"10020":[{"beast_id":30001,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30002,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30003,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30004,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30005,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30006,"hero_id":10020,"lv":1 (kỳ vọng rỗng)
+FAIL ChapterInfo — chapters[1] 50001 star=3 (chưa đánh ải nào)
+FAIL CrossArenaInfo — CrossArenaInfo.rank.def_heros_1 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":; CrossArenaInfo.rank.def_heros_2 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":; CrossArenaInfo.rank.def_heros_3 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":
+FAIL CrossDarkArenaInfo — CrossDarkArenaInfo.rank.def_heros_1 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":; CrossDarkArenaInfo.rank.def_heros_2 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":; CrossDarkArenaInfo.rank.def_heros_3 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":
+FAIL DarkArenaInfo — DarkArenaInfo.rank.def_heros_1 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":; DarkArenaInfo.rank.def_heros_2 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":; DarkArenaInfo.rank.def_heros_3 có sẵn đội hình thủ: [{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":10010,"lv":100},{"hero_id":
+ok   GetGroupInfo — lỗi đúng (thông tin bang hội chưa model)
+FAIL GetGroupLinuUp — GetGroupLinuUp: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetGroupLinuUp: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetGroupLinuUp: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetGroupLinuUp: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetGroupLinuUp: ninja 10010 không có trong tài khoản (hoặc lv > 1)
+FAIL GetHeroLineup — GetHeroLineup: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetHeroLineup: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetHeroLineup: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetHeroLineup: ninja 10010 không có trong tài khoản (hoặc lv > 1); GetHeroLineup: ninja 10010 không có trong tài khoản (hoặc lv > 1)
+ok   GetLvReward — lỗi đúng (quà cấp chưa model)
+FAIL GetPlayerId — playerId=1 (id nhân vật 4)
+FAIL GetPlayerInfo — GetPlayerInfo[chính mình].team_lv=50 (thật 1); GetPlayerInfo[chính mình].vip_lv=15 (thật 8); GetPlayerInfo[chính mình].icon=10010 (thật 10020); GetPlayerInfo[chính mình].player.team_lv=50 (thật 1)
+ok   GetWorShipGold — lỗi đúng (thờ thần chưa model)
+FAIL PlayerSchoolInfo — school_2=1201 (chưa mở khoá học); school_3=1301 (chưa mở khoá học); school_4=1401 (chưa mở khoá học); school_5=1501 (chưa mở khoá học)
+
+đã gọi 137/137 lệnh đọc trạng thái (61 lệnh có kỳ vọng riêng, 74 lệnh dữ liệu NPC/cấu hình)
+FAIL mở Vĩ thú khi chưa có hồn — mở Vĩ thú phải bị từ chối nhưng thành công
+FAIL mở Vĩ thú với 20 hồn — mở được 9 vĩ thú (kỳ vọng 1)
+FAIL mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40) — mở Vĩ thú phải bị từ chối nhưng thành công
+FAIL BeastInfo sau khi mở = [{"beast_id":30001,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30002,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30003,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30004,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30005,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30006,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30007,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30008,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30009,"hero_id":10020,"lv":1,"exp":0}]
+
+new_account_audit: 16 FAIL

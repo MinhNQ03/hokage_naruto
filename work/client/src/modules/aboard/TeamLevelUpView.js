@@ -38,9 +38,9 @@ var TeamLevelUpView = BaseLayer.extend({
         // 体力上限
         var floor_3 = NumUnit.initImage(bg.width/2, txt_2.y - 50, UiRes.levelup_textpanel, bg, 1);
         var txt_3 = NumUnit.initLabel(txt_2.x, txt_2.y - 50, bg, 30, LANSTR.TeamLevelUpView_splimit, gameColor.gold, 0,0,0,0);
-        var num_old_3 = NumUnit.initLabel(txt_3.x + txt_3.getContentSize().width, txt_3.y, bg, 28, Config.level[last_lv].init_sp, null,null,0,0,0);
+        var num_old_3 = NumUnit.initLabel(txt_3.x + txt_3.getContentSize().width, txt_3.y, bg, 28, gamePlayer.levelCfg(last_lv).init_sp, null,null,0,0,0);
         var point_3 = NumUnit.initImage(num_old_3.x + num_old_3.getContentSize().width + 30, txt_3.y, UiRes.levelup_up_green, bg, 2);
-        var num_3 = NumUnit.initLabel(point_3.x + 30, txt_3.y, bg, 28, Config.level[gamePlayer.team_lv].init_sp, null,null,0,0,0);
+        var num_3 = NumUnit.initLabel(point_3.x + 30, txt_3.y, bg, 28, gamePlayer.levelCfg().init_sp, null,null,0,0,0);
         txt_3.setLocalZOrder(2);
         num_old_3.setLocalZOrder(2);
         num_3.setLocalZOrder(2);

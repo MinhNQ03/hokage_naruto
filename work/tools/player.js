@@ -127,8 +127,14 @@ async function keySeq(seq) {
     const modifiers = parts.reduce((m, p) => m | (mods[p] || 0), 0);
     const code = /^[a-zA-Z]$/.test(k) ? "Key" + k.toUpperCase() : k;
     const key = k.length === 1 ? k : k;
-    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", modifiers, key, code, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : (k === "Backspace" ? 8 : 0) });
-    await send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key, code, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : (k === "Backspace" ? 8 : 0) });
+    const vk = key.length === 1 ? key.toUpperCase().charCodeAt(0) : (k === "Backspace" ? 8 : 0);
+    // Ctrl+A là "chọn tất cả": phải gửi kèm lệnh `selectAll` thì Chrome mới bôi đen nội dung ô nhập
+    // (chỉ gửi phím thô thì DOM input không chọn gì, `type` sau đó chèn vào giữa chuỗi cũ).
+    const cmds = (modifiers & 2) && /^a$/i.test(k) ? ["selectAll"] : undefined;
+    const ev = { type: "rawKeyDown", modifiers, key, code, windowsVirtualKeyCode: vk };
+    if (cmds) ev.commands = cmds;
+    await send("Input.dispatchKeyEvent", ev);
+    await send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key, code, windowsVirtualKeyCode: vk });
     await sleep(40);
   }
 }

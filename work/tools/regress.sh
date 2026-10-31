@@ -162,6 +162,48 @@ else
   mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
 fi
 
+# T4c: bug class "dữ liệu mồi/seed của mock cũ còn sót" — tài khoản MỚI có sẵn thứ game thật không cho
+# (Vĩ thú mở sẵn cho Naruto, đội hình thủ toàn ninja cấp 100, ải đã 3 sao, "đã nạp" từ hôm qua, ...).
+# Tự liệt kê MỌI lệnh đọc trạng thái (READ_ONLY của delta_audit + Get*/Info/List trong rpc_handlers) và
+# bắt mỗi lệnh thuộc một nhóm; tài khoản mới phải trống đúng như account.md/beast.md/oracle.
+log "---- new_account_audit ----"
+NA_OUT="$(node new_account_audit.js 2>&1)"; NA_RC=$?
+log "$NA_OUT"
+NA_N="$(echo "$NA_OUT" | grep -oE 'đã gọi [0-9]+/[0-9]+ lệnh đọc trạng thái' | head -1)"
+if [ "$NA_RC" = "0" ]; then
+  mark PASS "new_account_audit" "${NA_N:-?}: tài khoản mới không có seed"
+else
+  mark FAIL "new_account_audit" "$(echo "$NA_OUT" | grep -c '^FAIL') mục có sẵn cho tài khoản mới — xem log"
+fi
+
+# T4c (đợt kiểm toán bổ sung): 6 nhóm "seed còn sót" còn lại — Bát Môn/bí kíp, ninja tool/kỹ năng,
+# avatar/khung, thư-bạn-bang, tháp-ải-chiến dịch-học viện, lượt mua/bộ đếm/điểm danh/vòng quay. Chỉ giữ
+# các lệnh new_account_audit CHƯA phủ (bang hội mẫu, GetTowerLayer, GetNinjaPassData, GoodsInfo, LuckyInfo,
+# chat...) và canh đúng loại: reply rỗng ở chỗ client so `== 0`, buyCount phải là cột config, đội thủ tháp
+# phải là hero id có thật. Lỗi đã ghi đặc tả nhưng chưa sửa nằm trong KNOWN_BUGS (không làm đỏ regress).
+log "---- seed_groups_audit ----"
+SGA_OUT="$(node seed_groups_audit.js 2>&1)"; SGA_RC=$?
+log "$SGA_OUT"
+SGA_N="$(echo "$SGA_OUT" | grep -oE 'PASS — [0-9]+/[0-9]+ lệnh sạch' | head -1)"
+if [ "$SGA_RC" = "0" ]; then
+  mark PASS "seed_groups_audit" "${SGA_N:-?} (6 nhóm còn lại của loại seed)"
+else
+  mark FAIL "seed_groups_audit" "$(echo "$SGA_OUT" | grep -c '^FAIL') lệnh còn seed/sai dạng — xem log"
+fi
+
+# T4c: canh chính chỗ bộ canh seed đang MIỄN KIỂM (nhóm NOT_OWN của new_account_audit: NPC/cấu hình).
+# Quét 73 lệnh đó trên tài khoản mới, lọc field "có mùi tiến độ" (is_win/has_pass/star/exp/count/left/
+# rank/lv/wave/layer/status/amount…), so fingerprint "LỆNH:đường.dẫn" với seed_notown_baseline.json:
+# mục MỚI = FAIL (seed mới ẩn trong nhóm miễn kiểm), mục hết = in FIXED.
+log "---- seed_notown ----"
+SN_OUT="$(node seed_notown_scan.js --check 2>&1)"; SN_RC=$?
+log "$SN_OUT"
+if [ "$SN_RC" = "0" ]; then
+  mark PASS "seed_notown" "$(echo "$SN_OUT" | grep -oE 'PASS — [0-9]+ lệnh NOT_OWN[^)]*' | head -1)"
+else
+  mark FAIL "seed_notown" "$(echo "$SN_OUT" | grep -c '^NEW') field 'có mùi tiến độ' MỚI trong nhóm miễn kiểm — xem log"
+fi
+
 # T3q4: bug class "thiếu hiệu ứng phụ" — mọi handler hiệu lực phải thuộc một nhóm (có dòng trong bảng
 # server/side_effects.js TABLE | không đụng bộ đếm | EXEMPT kèm lý do), và MỖI dòng của bảng được chạy
 # thật qua WebSocket: nhiệm vụ ngày / Hoạt động / battle pass / điểm danh phải tăng đúng như bảng khai.
@@ -382,6 +424,50 @@ if [ "$MU_RC" = "0" ]; then
   mark PASS "multi" "${MU_N:-?} PASS (N=5 song song + ledger)"
 else
   mark FAIL "multi" "$(echo "$MU_OUT" | grep -c '^FAIL') FAIL — xem log"
+fi
+
+# ---- 3f. T3q8/T3q9: mẫu code đã sinh lỗi "nút không phản ứng"/"chữ sai, đè nhãn" --------------
+# Quét TĨNH 4 mẫu (getChildByTag dùng ngay không kiểm null, Config.level[x].init_sp trực tiếp, huy hiệu
+# khoá trong khung tên, _lanternSys.push) — đây đúng là các tầng đã sinh lỗi thật ở task này nên chặn
+# được loại lỗi quay lại ở file mới. ĐỐI CHỨNG ÂM: --self-test sinh file chứa đủ 4 mẫu sai và bắt buộc
+# công cụ phải báo 4/4 luật (PASS giả sẽ bị phát hiện).
+log "---- scan_ui_patterns (T3q8 nút / T3q9 chữ) ----"
+SUP_OUT="$( { python3 scan_ui_patterns.py --self-test && python3 scan_ui_patterns.py; } 2>&1 )"; SUP_RC=$?
+log "$SUP_OUT"
+SUP_NEG="$(echo "$SUP_OUT" | grep -oE '[0-9]+/[0-9]+ luật bắt được' | head -1)"
+SUP_HITS="$(echo "$SUP_OUT" | grep -c '^VI PHẠM')"
+if [ "$SUP_RC" = "0" ]; then
+  mark PASS "scan_ui_patterns" "${SUP_HITS} vi phạm, đối chứng âm ${SUP_NEG:-?}"
+else
+  mark FAIL "scan_ui_patterns" "${SUP_HITS} mẫu code lỗi mới (hoặc đối chứng âm hỏng) — xem log"
+fi
+
+# ---- 3g. eol_audit: không được đổi kiểu xuống dòng của file đã có trong git -----------------------
+# File gốc CRLF mà công cụ sửa ghi lại bằng LF thì 1 dòng sửa thành 1146 dòng diff (review T3q89 #1).
+# So `git diff --numstat` với bản `--ignore-cr-at-eol`: file nào lệch số dòng ⇒ đã đổi kiểu xuống dòng.
+# ĐỐI CHỨNG ÂM: --self-test tự dựng repo tạm (1 file CRLF sửa 1 dòng nhưng ghi bằng LF) và bắt buộc
+# phải bắt được file đó, đồng thời KHÔNG báo oan file LF sửa 1 dòng.
+log "---- eol_audit (kiểu xuống dòng) ----"
+EOL_OUT="$( { python3 eol_audit.py --self-test && python3 eol_audit.py; } 2>&1 )"; EOL_RC=$?
+log "$EOL_OUT"
+EOL_N="$(echo "$EOL_OUT" | grep -oE '[0-9]+ file đổi kiểu xuống dòng' | grep -oE '^[0-9]+' | head -1)"
+EOL_NEG="$(echo "$EOL_OUT" | grep -oE 'đối chứng âm: bắt [0-9]+ file' | head -1)"
+if [ "$EOL_RC" = "0" ]; then
+  mark PASS "eol_audit" "0 file đổi kiểu xuống dòng (${EOL_NEG:-?}, không báo oan)"
+else
+  mark FAIL "eol_audit" "${EOL_N:-?} file đổi kiểu xuống dòng (hoặc đối chứng âm hỏng) — xem log"
+fi
+
+# Bộ quét ĐỘNG (Chrome) của T3q8/T3q9: work/tools/t3q8_button_sweep.js (mọi nút mọi màn) và
+# work/tools/t3q9_text_scan.js (chữ/phông/đè nhãn). Cần Chrome + tài khoản đã qua tutorial nên KHÔNG
+# chạy trong regress mặc định; bật bằng T3Q89_BROWSER=1 (client + player tự dựng theo ports.js).
+# Tài khoản đã qua tutorial: T3Q89_BROWSER=1 T3Q8_ACC=<acc> T3Q8_PASS=<pass> (mặc định tạo tài khoản mới).
+if [ "${T3Q89_BROWSER:-0}" = "1" ]; then
+  log "---- ui_check (trình duyệt) ----"
+  UI_OUT="$(node t3q8_browser_check.js 2>&1)"; UI_RC=$?
+  log "$UI_OUT"
+  UI_LINE="$(echo "$UI_OUT" | grep -oE '[0-9]+ lần bấm, [0-9]+ nút chết, [0-9]+ lỗi listener, đối chứng âm (PASS|FAIL)' | head -1)"
+  if [ "$UI_RC" = "0" ]; then mark PASS "ui_check" "${UI_LINE:-0 nút chết}"; else mark FAIL "ui_check" "${UI_LINE:-xem log}"; fi
 fi
 
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
