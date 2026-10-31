@@ -676,7 +676,7 @@ async function loadHistory() {
         '<td class="num">' + fmt(r.before) + '</td><td class="num">' + fmt(r.after) + "</td>" +
         "<td>" + (r.source === "admin" ? badge("admin", "admin") : badge(r.source)) +
         (r.admin_username ? '<br><span class="muted mono">' + esc(r.admin_username) + "</span>" : "") + "</td>" +
-        "<td>" + esc((r.params && r.params.reason) || "—") + "</td></tr>"
+        '<td class="reason">' + esc((r.params && r.params.reason) || "—") + "</td></tr>"
       ).join("") + "</tbody></table></div>";
   } else if (st.tab === "audit") {
     box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Quản trị viên</th>' +
@@ -685,9 +685,9 @@ async function loadHistory() {
         '<tr><td class="nowrap">' + dt(r.ts) + "</td><td>" + esc(r.admin_username || "—") +
         '<br><span class="muted">' + esc(r.admin_role || "") + "</span></td>" +
         '<td class="mono">' + esc(r.action) + "</td>" +
-        "<td>" + esc(r.target_type || "—") + " #" + esc(r.target_id === null ? "—" : r.target_id) + "</td>" +
-        "<td>" + shortJson(r.before) + "</td><td>" + shortJson(r.after) + "</td>" +
-        "<td>" + esc(r.reason || "—") + '</td><td class="mono">' + esc(r.ip || "—") + "</td></tr>"
+        '<td class="nowrap">' + esc(r.target_type || "—") + " #" + esc(r.target_id === null ? "—" : r.target_id) + "</td>" +
+        '<td class="json">' + shortJson(r.before) + '</td><td class="json">' + shortJson(r.after) + "</td>" +
+        '<td class="reason">' + esc(r.reason || "—") + '</td><td class="mono nowrap">' + esc(r.ip || "—") + "</td></tr>"
       ).join("") + "</tbody></table></div>";
   } else {
     box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Lệnh</th>' +
@@ -695,7 +695,7 @@ async function loadHistory() {
       data.rows.map((r) =>
         '<tr><td class="nowrap">' + dt(r.ts) + '</td><td class="mono">' + esc(r.cmd || "—") + "</td>" +
         "<td>" + (r.character_name ? esc(r.character_name) + ' <span class="muted mono">#' + r.character_id + "</span>" : '<span class="muted">—</span>') + "</td>" +
-        "<td>" + esc(r.message || "—") + "</td>" +
+        '<td class="reason">' + esc(r.message || "—") + "</td>" +
         "<td>" + shortJson(r.params, 60) + '<details><summary class="muted">stack</summary><div class="mono">' +
         esc((r.stack || "").split("\n").slice(0, 6).join("\n")) + "</div></details></td></tr>"
       ).join("") + "</tbody></table></div>";

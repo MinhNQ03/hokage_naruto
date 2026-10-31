@@ -6,7 +6,7 @@
 const path = require("path");
 const u = require("./_util");
 
-const FILES = ["t7a_auth.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t7a_history.js"];
+const FILES = ["t7a_auth.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t7a_history.js", "t7a_notify.js"];
 
 (async () => {
   const pick = process.argv.slice(2).filter((a) => !a.startsWith("-"));
