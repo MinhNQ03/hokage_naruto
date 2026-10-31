@@ -35,19 +35,31 @@ CHANGED=0
 
 # ---------------------------------------------------------------- 1. kiểm tra máy
 step "1/12 Kiểm tra máy đích"
+# VPS thuê có thể là Ubuntu 24.04 (LTS hiện tại) hoặc 26.04 (LTS kế tiếp) — mọi bước dưới đây không phụ
+# thuộc số phiên bản, chỉ đọc /etc/os-release để báo đúng và áp dụng khác biệt (kho Postgres/Node).
+OS_ID=""; OS_VER=""; OS_NAME="không rõ"
 if [ -r /etc/os-release ]; then
   # shellcheck disable=SC1091
   . /etc/os-release
-  log "hệ điều hành: ${PRETTY_NAME:-không rõ}"
-  [ "${ID:-}" = "ubuntu" ] || warn "bộ script này viết cho Ubuntu 24.04 (máy này: ${ID:-?} ${VERSION_ID:-?}) — vẫn thử tiếp"
+  OS_ID=${ID:-}; OS_VER=${VERSION_ID:-}; OS_NAME=${PRETTY_NAME:-không rõ}
+  log "hệ điều hành: $OS_NAME (ID=$OS_ID, VERSION_ID=${OS_VER:-?})"
+  if [ "$OS_ID" != "ubuntu" ]; then
+    warn "bộ script này viết cho Ubuntu (máy này: $OS_NAME) — vẫn thử tiếp, kiểm lại log từng bước"
+  else
+    case "$OS_VER" in
+      24.04|26.04) log "  phiên bản được hỗ trợ: $OS_VER (24.04 và 26.04 đều chạy được)" ;;
+      22.04)       warn "22.04: Postgres 16 phải lấy từ kho PGDG (bước 4), Node từ NodeSource — vẫn chạy được" ;;
+      *)           warn "chưa kiểm trên Ubuntu $OS_VER — vẫn thử tiếp (bước 4 tự thêm kho PGDG nếu thiếu Postgres 16)" ;;
+    esac
+  fi
 else
   warn "không đọc được /etc/os-release — vẫn thử tiếp"
 fi
 RAM_MB=$(awk '/MemTotal/{printf "%d", $2/1024}' /proc/meminfo)
 DISK_MB=$(df -Pm / | awk 'NR==2{print $4}')
-log "RAM ${RAM_MB} MB (đo được game ~80 MB, admin ~80 MB), trống ổ đĩa ${DISK_MB} MB"
-[ "$RAM_MB" -ge 1700 ] || warn "RAM dưới 2 GB: chỉ nên chạy 1 server ít người (swap đã được bật ở bước 9)"
-[ "$DISK_MB" -ge 3000 ] || warn "ổ còn dưới 3 GB: sao lưu + log sẽ nhanh đầy"
+log "RAM ${RAM_MB} MB, trống ổ đĩa ${DISK_MB} MB, $(nproc 2>/dev/null || echo '?') vCPU (gói thuê: 1 vCPU / 2 GB / 20 GB)"
+[ "$RAM_MB" -ge 1700 ] || warn "RAM dưới 2 GB: swap (bước 9) + MemoryMax của systemd sẽ giữ máy không OOM, nhưng theo dõi \"free -m\""
+[ "$DISK_MB" -ge 4000 ] || warn "ổ còn dưới 4 GB trống: 14 bản sao lưu + journald 400 MB có thể làm đầy ổ 20 GB"
 
 load_deploy_env
 MOCK_PORT=${MOCK_PORT:-$GAME_PORT}
@@ -74,11 +86,21 @@ fi
 if [ "$NODE_OK" = 1 ]; then
   log "  giữ nguyên node $(node -v)"
 else
-  # NodeSource: repo chính thức cho Node LTS trên Ubuntu (khoá + danh sách gói).
-  run_sh "curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash -"
-  run apt-get install -y -qq nodejs
+  # NodeSource: repo chính thức cho Node LTS trên Ubuntu (khoá + danh sách gói). Kho này có thể CHƯA hỗ
+  # trợ bản Ubuntu mới (vd 26.04) → quay về nodejs của Ubuntu, miễn là Node >= 18 cho code của game.
+  if run_sh "curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash -"; then
+    run apt-get install -y -qq nodejs
+    log "  đã cài node từ NodeSource ${NODE_MAJOR}.x"
+  else
+    warn "kho NodeSource lỗi/chưa hỗ trợ Ubuntu ${OS_VER} → dùng nodejs của Ubuntu (cần >= 18)"
+    run apt-get install -y -qq nodejs npm
+  fi
   command -v node >/dev/null 2>&1 || [ "$DRY" = 1 ] || die "cài node thất bại"
-  log "  đã cài node (NodeSource ${NODE_MAJOR}.x)"
+  if [ "$DRY" = 0 ]; then
+    NODE_NOW=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
+    [ "${NODE_NOW:-0}" -ge 18 ] || die "node $(node -v 2>/dev/null) quá cũ (cần >= 18) — cài Node LTS rồi chạy lại"
+    log "  node $(node -v) (major ${NODE_NOW} >= 18)"
+  fi
 fi
 [ "$DRY" = 1 ] || command -v npm >/dev/null 2>&1 || die "không có npm (gói nodejs phải kèm npm)"
 
@@ -170,26 +192,35 @@ PGCONF="/etc/postgresql/${PG_MAJOR}/main"
 CHANGED=0
 run install -d -m 755 -o root -g postgres "$PGCONF/conf.d"
 write_file "$PGCONF/conf.d/99-ninja-game.conf" 644 postgres:postgres <<'EOF'
-# Shinobi Saga (T9) — tham số nhẹ cho VPS 2 GB RAM / 20–40 GB SSD, 50–150 người chơi.
-# Sinh bởi work/deploy/install.sh (chạy lại sẽ giữ nếu nội dung không đổi).
+# Shinobi Saga (T9) — tham số cho VPS **1 vCPU / 2 GB RAM / 20 GB SSD** (Onidel Singapore, AMD EPYC),
+# mục tiêu 3 server × 100 người. Sinh bởi work/deploy/install.sh (chạy lại giữ nguyên nếu không đổi).
+# Nguyên tắc: Postgres chỉ là "kho" cho một tiến trình game; CPU/RAM để dành cho Node + OS page cache.
 listen_addresses = 'localhost'          # chỉ game + admin trên cùng máy (không mở Postgres ra ngoài)
-max_connections = 60                    # pool của game là 20, admin 20, còn chỗ cho pg_dump/psql
-shared_buffers = 256MB
-effective_cache_size = 768MB
-maintenance_work_mem = 64MB
-work_mem = 4MB
-wal_buffers = 16MB
-min_wal_size = 512MB
-max_wal_size = 2GB
+max_connections = 40                    # pool game 20 + admin 20 là chỗ THẬT SỰ dùng; chừa ít cho
+                                        # pg_dump/psql (chạy 03:30 hoặc lúc bảo trì). Không cần hơn.
+shared_buffers = 256MB                  # ~12% RAM; phần còn lại cho page cache của OS
+effective_cache_size = 640MB            # ước lượng cache OS — chỉ ảnh hưởng kế hoạch truy vấn
+maintenance_work_mem = 48MB             # 1 vCPU → autovacuum tuần tự, không cần nhiều
+work_mem = 2MB                          # truy vấn của game rất nhỏ; 40 kết nối × 2MB là an toàn
+wal_buffers = 8MB
+min_wal_size = 256MB
+max_wal_size = 1GB
 checkpoint_timeout = 15min
 checkpoint_completion_target = 0.9
-random_page_cost = 1.1
-effective_io_concurrency = 100
+random_page_cost = 1.1                  # SSD NVMe
+effective_io_concurrency = 64
 default_statistics_target = 100
+jit = off                               # 1 vCPU: JIT tốn CPU hơn là lợi
+max_worker_processes = 2
+max_parallel_workers = 0                # 1 vCPU: không chạy truy vấn song song
+max_parallel_workers_per_gather = 0
+max_parallel_maintenance_workers = 0
+autovacuum = on
+autovacuum_max_workers = 2
+autovacuum_naptime = 60s
 log_min_duration_statement = 500        # câu chậm > 0,5 s vào log Postgres
 log_line_prefix = '%m [%p] %q%u@%d '
-autovacuum = on
-autovacuum_naptime = 30s
+log_checkpoints = off
 EOF
 if [ "$DRY" = 0 ] && ! grep -qE "^[[:space:]]*include_dir[[:space:]]*=[[:space:]]*'conf.d'" "$PGCONF/postgresql.conf"; then
   printf "\n# T9: nạp các file trong conf.d (99-ninja-game.conf)\ninclude_dir = 'conf.d'\n" >> "$PGCONF/postgresql.conf"
