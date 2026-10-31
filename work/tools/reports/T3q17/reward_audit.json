@@ -1,0 +1,310 @@
+{
+ "fails": 0,
+ "staticWrites": [],
+ "rewardTypes": [
+  {
+   "numbering": "active",
+   "type": 1,
+   "sources": [
+    "ActiveItem.js",
+    "events.json reward"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 2,
+   "sources": [
+    "ActiveItem.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 3,
+   "sources": [
+    "ActiveItem.js",
+    "events.json reward"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 4,
+   "sources": [
+    "ActiveItem.js",
+    "events.json reward"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 5,
+   "sources": [
+    "ActiveItem.js",
+    "events.json reward"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 6,
+   "sources": [
+    "ActiveItem.js",
+    "events.json reward"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 7,
+   "sources": [
+    "ActiveItem.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 8,
+   "sources": [
+    "ActiveItem.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 9,
+   "sources": [
+    "ActiveItem.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 10,
+   "sources": [
+    "ActiveItem.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 11,
+   "sources": [
+    "ActiveItem.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "active",
+   "type": 12,
+   "sources": [
+    "ActiveItem.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 1,
+   "sources": [
+    "RewardPopup.js",
+    "sign_in.item_type",
+    "daily_task.award_type_2",
+    "daily_task.award_type_1",
+    "daily_task.award_type_3",
+    "achievement.item3_type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 2,
+   "sources": [
+    "RewardPopup.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 3,
+   "sources": [
+    "RewardPopup.js",
+    "daily_task.award_type_2",
+    "achievement.item2_type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 4,
+   "sources": [
+    "RewardPopup.js",
+    "daily_task.award_type_3"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 5,
+   "sources": [
+    "RewardPopup.js",
+    "sign_in.item_type",
+    "daily_task.award_type_1",
+    "achievement.item1_type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 6,
+   "sources": [
+    "RewardPopup.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 7,
+   "sources": [
+    "RewardPopup.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 8,
+   "sources": [
+    "RewardPopup.js",
+    "daily_task.award_type_1",
+    "achievement.item2_type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 9,
+   "sources": [
+    "RewardPopup.js"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "task",
+   "type": 10,
+   "sources": [
+    "RewardPopup.js",
+    "daily_task.award_type_3"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 2,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 1,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 7,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 6,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 10,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 4,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 8,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 5,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 9,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 11,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 3,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  },
+  {
+   "numbering": "box",
+   "type": 13,
+   "sources": [
+    "box_drop.type"
+   ],
+   "delivered": true
+  }
+ ],
+ "commandPushes": [],
+ "missingPush": [],
+ "badPush": [],
+ "cases": 4448,
+ "clientListenedPushes": [
+  "Item",
+  "Equip",
+  "NinjaTool",
+  "Hero",
+  "Hero2Soul",
+  "Beast",
+  "PlayerAttr"
+ ]
+}
