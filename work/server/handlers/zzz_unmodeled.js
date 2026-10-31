@@ -9,7 +9,7 @@ const chuaCo = (what) => E.unsupported(what);
 module.exports = {
   // Bang hội (T11d, #81-#86): danh sách/tạo/xin vào/duyệt/rời/phân quyền/kế thừa bang đã model ở
   // handlers/zz_guild*.js + server/guild_store.js (state chung của server, lưu Postgres).
-  SetGroupNotice: () => chuaCo("đổi thông báo bang"),
+  // Đổi tuyên ngôn bang đã model ở handlers/zz_guild.js (T11d, #84).
   // Đội hình thủ bang chiến đã lưu thật (handlers/z_seed_guild.js, bug #87).
   // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
   Registration: () => chuaCo("đăng ký đấu nhóm"),

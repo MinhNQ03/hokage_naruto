@@ -190,6 +190,9 @@ const E = {
   guildClosed: () => e(CODE.INVALID, "Bang hội này không cho người lạ gia nhập"),
   guildMemberMissing: () => e(CODE.INVALID, "Người chơi này không ở trong bang của bạn"),
   guildApplyMissing: () => e(CODE.INVALID, "Không có đơn xin vào bang nào của người chơi này"),
+  // Thiết lập bang: 3 kiểu gia nhập (UnionConst.js:26-28) + cấp tối thiểu 30..99 (SetUnionView.js:112-127).
+  guildSettingType: () => e(CODE.INVALID, "Kiểu gia nhập phải là 1, 2 hoặc 3"),
+  guildSettingMinLv: () => e(CODE.INVALID, "Cấp đội tối thiểu phải từ 30 đến 99"),
   // Kế thừa bang: Chủ Bang phải vắng >= GROUP_BOSS_EXTEND_DAY = 15 ngày (UnionManageView_onlyinherit).
   guildExtendWait: (days) => e(CODE.INVALID,
     "Chủ Bang vẫn còn hoạt động trong " + (Number(days) || 15) + " ngày gần đây nên chưa kế thừa được"),

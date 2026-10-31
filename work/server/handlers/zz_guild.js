@@ -193,6 +193,21 @@ module.exports = {
 
   // Đổi thông báo bang (AlterNoticeView.js:63): Chủ Bang / Trưởng Lão.
 
+  SetGroupNotice: (params = []) => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const denied = needManager(need.entry);
+    if (denied.error) return denied.error;
+    const text = String((params && params[0]) === undefined || params[0] === null ? "" : params[0]).trim().slice(0, 60);
+    need.entry.guild.notice = text;
+    const actor = G.snapshot(S.currentPlayerId());
+    G.addLog(need.entry.guild, G.LOG.CHANGE_NOTICE, [need.entry.member.role, actor ? actor.name : ""]);
+    save();
+    return {};
+  },
+
+  // Phân quyền: SetGroupRole [player_id, 2 trưởng lão / 3 Anbu / 4 thường] (ManageLookPopup.js:160-260).
+
   SetGroupRole: (params = []) => {
     const need = needEntry();
     if (need.error) return need.error;
@@ -257,6 +272,37 @@ module.exports = {
   // Thiết lập bang [icon, join_type, min_lv] (SetUnionView.js:129-143): lưu THẬT (bug #84),
   // chỉ Chủ Bang (UnionManageView.js:133-138 chặn trước ở client).
 
+  GroupSetting: (params = []) => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const g = need.entry.guild;
+    if (!isBoss(need.entry.member)) return E.guildRole();
+    const icon = Number((params && params[0]) || 0);
+    const joinType = Number((params && params[1]) || 0);
+    const minLv = Number((params && params[2]) || 0);
+    if ([G.JOIN.CONFIRM, G.JOIN.FREE, G.JOIN.CLOSED].indexOf(joinType) < 0) return E.guildSettingType();
+    if (!(minLv >= G.MIN_LV.MIN && minLv <= G.MIN_LV.MAX)) return E.guildSettingMinLv();
+    const oldType = Number(g.join_type);
+    const oldMin = Number(g.min_lv);
+    if (icon > 0) g.icon = icon;
+    g.join_type = joinType;
+    g.min_lv = minLv;
+    const actor = G.snapshot(S.currentPlayerId());
+    if (minLv !== oldMin) G.addLog(g, G.LOG.CHANGE_MIN_LV, [actor ? actor.name : "", minLv]);
+    if (joinType !== oldType) G.addLog(g, G.LOG.CHANGE_JOIN_TYPE, [actor ? actor.name : "", joinType]);
+    save();
+    return {};
+  },
+
+  // Nhật ký bang (UnionView.js:226-232, 394-408): client ghép câu từ msg_type + params.
+
+  GroupEventLogs: () => {
+    const entry = G.myEntry();
+    return { logs: entry ? entry.guild.logs.slice().reverse() : [] };
+  },
+
+  // Màn thông tin bang của bang chiến (UnionWarView.js:325-355 đọc data.group.last_*) ⇒ cần bang.
+
   GetGroupInfo: () => {
     const need = needEntry();
     if (need.error) return need.error;
@@ -266,4 +312,17 @@ module.exports = {
   // HUD tài nguyên bang (UnionWarView.js:307-313 `cc.formatStr(..., this._resource)`; phép so
   // `resource < GROUP_FIGHT_RESOURCE` của CrossUnionWarView.js:498). Trả SỐ, không phải object
   // (bug #85: `{}` ⇒ HUD hiện "[object Object]" và phép so thành NaN nên qua được điều kiện).
+
+  GroupRank: () => ({
+    groups: G.list().slice().sort((a, b) => (Number(b.win_count) || 0) - (Number(a.win_count) || 0))
+      .map((g) => ({ icon: g.icon, name: g.name, win_count: Number(g.win_count) || 0, lost_count: Number(g.lost_count) || 0 })),
+  }),
+
+  // ---------------------------------------------------------------------------------------------
+  // Lễ bái (thờ thần) — WorshipChangeItemRender.js:34-63, WorshipView.js:29-60.
+  //   Worship [player_id, 1|2|3]: trừ 0 vàng / 3000 vàng / 100 KC, +thể lực NGƯỜI ĐI LỄ BÁI
+  //   (15/30/100) và +vàng CHỜ NHẬN cho NGƯỜI ĐƯỢC lễ bái (1000/3000/10000).
+  //   GetWorShipGold: { gold: vàng chờ nhận, count2: số lần đã lễ bái hôm nay }.
+  //   ReceiveWorship: nhận số vàng đó.
+  // ---------------------------------------------------------------------------------------------
 };
