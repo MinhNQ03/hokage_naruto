@@ -13,16 +13,16 @@ PASS  journey.js xong: # 35/35 PASS, 0 FAIL
 PASS  multi.js xong: 51 PASS
 
 == 4/5 load_test.js — 6 bot × 3 server × 8 s, ngưỡng p95 < 100000 ms ==
-PASS  tải 6×3 hợp lệ: p95 1.4 ms, lỗi bất thường 0 (LOAD_SUMMARY ok=1 cmds=82 p50=0.5 p95=1.4 p99=1.9 abnormal=0 legit=0 timeout=0 changed_on_error=0 pool_max=3 pg_stat_activity_max=31 rss_first=235 rss_max=235 persist_wait_p95=25.911 persist_pool_p95=6.608 persist_tx_p95=12.194 verify_mismatch=0)
-PASS  p95 1.4 ms < 100000 ms
+PASS  tải 6×3 hợp lệ: p95 1.1 ms, lỗi bất thường 0 (LOAD_SUMMARY ok=1 cmds=80 p50=0.5 p95=1.1 p99=1.7 abnormal=0 legit=0 timeout=0 changed_on_error=0 pool_max=3 pg_stat_activity_max=29 rss_first=176.5 rss_max=176.5 persist_wait_p95=105.682 persist_pool_p95=19.439 persist_tx_p95=21.526 verify_mismatch=0)
+PASS  p95 1.1 ms < 100000 ms
 PASS  0 lỗi bất thường trong 8 s tải
 
 == 5/5 Tài nguyên VPS trong lúc chạy tải ==
 [verify.sh] mẫu (RSS_MB load1 RAM_trống_MB) — 5 điểm, mỗi 5 s:
-    159 7.69 2282
-    231 6.82 2338
-PASS  RSS tiến trình game đỉnh 235 MB < 900 MB (MemoryMax=1G)
-[verify.sh] load average 1 phút cao nhất: 8.03 · RAM trống thấp nhất: 2220 MB
+    173 4.26 2400
+    176 3.84 2244
+PASS  RSS tiến trình game đỉnh 177 MB < 900 MB (MemoryMax=1G)
+[verify.sh] load average 1 phút cao nhất: 4.26 · RAM trống thấp nhất: 2225 MB
 
-TỔNG: 7 kiểm tra, 0 FAIL — PASS (p95 1.4 ms, 6 bot × 3 server)
+TỔNG: 7 kiểm tra, 0 FAIL — PASS (p95 1.1 ms, 6 bot × 3 server)
 Log: /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/verify

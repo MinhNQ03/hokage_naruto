@@ -2,7 +2,7 @@
 == 1/12 Kiểm tra máy đích ==
 [install.sh] hệ điều hành: Ubuntu 24.04.3 LTS (ID=ubuntu, VERSION_ID=24.04)
 [install.sh]   phiên bản được hỗ trợ: 24.04 (24.04 và 26.04 đều chạy được)
-[install.sh] RAM 15589 MB, trống ổ đĩa 135460 MB, 8 vCPU (gói thuê: 1 vCPU / 2 GB / 20 GB)
+[install.sh] RAM 15589 MB, trống ổ đĩa 135261 MB, 8 vCPU (gói thuê: 1 vCPU / 2 GB / 20 GB)
 [install.sh] cổng game 8899/tcp (auth HTTP + WebSocket), cổng admin 8890 (chỉ 127.0.0.1)
 
 == 2/12 Gói hệ thống cơ bản ==

@@ -13,16 +13,16 @@ PASS  game trả lời qua tunnel (cổng 9070) — người chơi vào được
 PASS  multi.js xong: 51 PASS
 
 == 4/5 load_test.js — 3 bot × 1 server × 5 s, ngưỡng p95 < 1 ms ==
-FAIL  tải KHÔNG đạt ngưỡng (p95 1.2 ms, lỗi 0) — xem /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/verify/load.txt
-FAIL  p95 1.2 ms ≥ 1 ms
+FAIL  tải KHÔNG đạt ngưỡng (p95 1.6 ms, lỗi 0) — xem /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/verify/load.txt
+FAIL  p95 1.6 ms ≥ 1 ms
 PASS  0 lỗi bất thường trong 5 s tải
 
 == 5/5 Tài nguyên VPS trong lúc chạy tải ==
 [verify.sh] mẫu (RSS_MB load1 RAM_trống_MB) — 5 điểm, mỗi 5 s:
-    213 7.11 2484
-    213 6.17 2301
-PASS  RSS tiến trình game đỉnh 213 MB < 900 MB (MemoryMax=1G)
-[verify.sh] load average 1 phút cao nhất: 7.11 · RAM trống thấp nhất: 2301 MB
+    211 3.46 2260
+    212 3.59 2236
+PASS  RSS tiến trình game đỉnh 212 MB < 900 MB (MemoryMax=1G)
+[verify.sh] load average 1 phút cao nhất: 3.62 · RAM trống thấp nhất: 2144 MB
 
 TỔNG: 6 kiểm tra, 2 FAIL — FAIL
 Log: /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/verify
