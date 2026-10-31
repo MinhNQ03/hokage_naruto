@@ -269,6 +269,32 @@ function grant(r) {
   }
 }
 
+// ---------- Box thưởng của ải: bảng chapter_box (KHÔNG suy bằng chapterId - 40000) ----------
+// Mỗi ải có thể có nhiều rương cùng trọng số (Tranh Bá 2 hoặc 4 rương), và ải đặc biệt trỏ box khác
+// hẳn: 55041 -> 40041 (Săn Bắt), 60001 -> 60011/60012 (Tranh Bá). Công thức cũ `chapterId - 40000`
+// cho 15041/20001 — box không tồn tại nên 4 chế độ rơi 0 món (#63/#65/#66/#70).
+const chapterBoxRows = {};
+for (const r of CONFIG.chapter_box) (chapterBoxRows[r.chapter_id] = chapterBoxRows[r.chapter_id] || []).push(r);
+function chapterBoxes(chapterId) {
+  return chapterBoxRows[Number(chapterId)] || [];
+}
+// Rương cuối cùng của ải (tương đương chapterBoxId() của oracle_modes) — dùng cho chỗ chỉ nhận 1 rương.
+function chapterBoxId(chapterId) {
+  const rows = chapterBoxes(chapterId);
+  return rows.length ? Number(rows[rows.length - 1].box_id) : null;
+}
+// Một rương ngẫu nhiên theo weight của ải (null khi ải không có rương trong config).
+function drawChapterBox(chapterId) {
+  const rows = chapterBoxes(chapterId);
+  if (!rows.length) return null;
+  const total = rows.reduce((a, r) => a + (Number(r.weight) || 0), 0);
+  let roll = Math.random() * total;
+  for (const r of rows) {
+    if ((roll -= Number(r.weight) || 0) < 0) return Number(r.box_id);
+  }
+  return Number(rows[rows.length - 1].box_id);
+}
+
 // Weighted draw from a box_drop pool.
 const pools = {};
 for (const r of CONFIG.box_drop) (pools[r.box_id] = pools[r.box_id] || []).push(r);
@@ -315,4 +341,5 @@ module.exports = {
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge,
+  chapterBoxes, chapterBoxId, drawChapterBox,
 };

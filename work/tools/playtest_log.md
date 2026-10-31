@@ -161,3 +161,7 @@ Cột Status mới: `verified` = đã chơi lại đúng bước tái hiện và
 | 43 | **fixed** (T4a) | `process` bắt đầu 0 cho mọi sự kiện, riêng types 7 (đăng nhập tích luỹ) = 1 sau lần đăng nhập đầu; `has_received = 0` (`activity_store.progress/received`, test `t4a_activities.js`) |
 | 44 | **fixed** (T4a) | Tiến độ tăng theo hành động thật, MỘT chỗ: `activity_store.advance()` gọi từ `index.js` sau mỗi lệnh thành công (types 5/6 đọc chênh lệch vàng/kim cương, 12 đấu trường, 16/17 mua thể lực/vàng, 19 quay, 20 cướp mỏ, 21 học viện, 7 đăng nhập). Test `t4a_activities.js` |
 | 45 | **fixed** (T4a) | `GetFaceBookUrl` trả `facebook_group_url` + `facebook_page_url` (field client đọc, MainScene.js:2880-2895) |
+| 63 | **fixed** (T4a) | Rơi đồ lấy box từ bảng `chapter_box` (`state.js drawChapterBox/chapterBoxId`), không còn `chapterId − 40000`. Săn Bắt 55041 → box 40041: rơi 8–15 món theo `min/max_box_drop` (trước đây 0). Test `t4a_chapter_box.js` |
+| 65 | **fixed** (T4a) | Thí Luyện 55001 → box 40001 (không phải 15001): rơi 4–8 món. Test `t4a_chapter_box.js` |
+| 66 | **fixed** (T4a) | Chinh Phục 55051 → box 40051 (không phải 15051): rơi 4–6 món. Test `t4a_chapter_box.js` |
+| 70 | **fixed** (T4a) | Trang Bá: rương đợt lấy box của ải (`60000+(độ khó−1)*100+đợt`) từ `chapter_box`, số món theo `chapter.min/max_box_drop` (1 món) — không còn `60000+difficult*10+1` rút 3 món sai nội dung. Test `t4a_chapter_box.js` |
