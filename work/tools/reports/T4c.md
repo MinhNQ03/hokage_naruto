@@ -201,6 +201,16 @@ Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các
   riêng, 74 lệnh dữ liệu NPC/cấu hình)" + "34/34 lệnh đọc CẦN THAM SỐ", 0 FAIL
   (`seed_groups/09_new_account_audit_8912.txt`); `node work/tools/port_audit.js` → PASS (tool mới
   `seed_groups_probe.js` lấy cổng qua `MOCK_PORT`, không cổng cứng).
+- **Canh tự động cho đúng 6 nhóm này** (phần `new_account_audit` chưa phủ): `work/tools/seed_groups_audit.js`
+  — 22 lệnh đọc (bang hội mẫu, `GetTowerLayer`, `GetNinjaPassData`, `TreasureInfo`, `BattleInfo`,
+  `NoEndTowerRank`, `GetChapterPerDayCountMulti`, `GoodsInfo`, `Goods2Crit`, `GetSoulShopInfo`, `LuckyInfo`,
+  `ChatMessage`, `LsvChatHistory`), mỗi lệnh một luật bám đặc tả: `buyCount` phải bằng cột config
+  `goods.buy_count`, đội thủ tháp phải là `hero_id` có trong config, `GuildGrowthInfo` không được có cống
+  hiến/lượt góp, `GetNinjaPassData` phải có 2 khoá số (client so `== 0`). Đã thêm bước
+  `seed_groups_audit` vào `work/tools/regress.sh` (sau `new_account_audit`). Chạy thật trên mock riêng:
+  **PASS — 21/22 lệnh sạch, 1 KNOWN-BUG** (`seed_groups/10_seed_groups_audit_8912.txt`). `GetNinjaPassData`
+  = `{}` (`handlers/g2.js:55`) nằm trong `KNOWN_BUGS` của script vì đã ghi `tranh_ba.md:190`; khi ai sửa nó
+  trả `{"1":0,"2":0}` thì script in "nay đã trả đúng — xoá khỏi KNOWN_BUGS" và luật vẫn canh tiếp.
 - Mock riêng đã **dừng** (`curl -s http://127.0.0.1:8912/__shutdown` → `ok`), schema `j16` không dùng chung
   với ai; không ảnh hưởng 8910/8899/8890/8080.
 

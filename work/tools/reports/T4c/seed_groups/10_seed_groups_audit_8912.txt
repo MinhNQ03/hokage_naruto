@@ -1,0 +1,28 @@
+ok   BestMatchGroups → {"groups":[],"logs":[]}
+ok   SearchGroup → {"groups":[],"logs":[]}
+ok   GroupApplyLogList → {"logs":[]}
+ok   GroupRank → {"groups":[]}
+ok   GroupResource → {}
+ok   GroupStatus → {"status":0,"cs_status":0}
+ok   GroupFightStatus → {"status":0,"change_time":0}
+KNOWN GuildGrowthInfo.fund=5000 — quỹ đầu của server, đã ghi bang_hoi.md:160
+ok   GuildGrowthInfo → {"level":1,"maxLevel":10,"exp":0,"expRequired":1000,"fund":5000,"contribution":0,"canUpgrade":true,"donations":{"gold":{
+ok   GetTowerLayer [0] → {"layer":{"layer":1,"has_pass":0,"heros":"[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":1005
+ok   GetTowerLayer [1] → {"layer":{"layer":1,"has_pass":0,"heros":"[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":1005
+ok   GetTowerLayer [2] → {"layer":{"layer":2,"has_pass":0,"heros":"[{\"hero_id\":10070,\"quality\":2,\"lv\":24,\"has_awake\":0},{\"hero_id\":1008
+KNOWN-BUG GetNinjaPassData → reply rỗng {} — client so data["1"] == 0 nên guard luôn FALSE, chọn được độ khó 3 dù chưa qua (tranh_ba.md:190)
+KNOWN TreasureInfo trả mỏ NPC (player_id=900101) — đối thủ NPC, không phải seed của tài khoản
+ok   TreasureInfo [0] → {"treasure":{"id":800002,"player_id":900101,"player_name":"Ninja Làng Cát","player_lv":48,"player_icon":10010,"fight_val
+ok   BattleInfo → {}
+ok   NoEndTowerRank → {"ranks":[]}
+ok   GetChapterPerDayCountMulti → {"multi":0}
+ok   GoodsInfo ["1001;2001;3001;3105"] → {"goodsId":"1001;3001;3105","buyCount":"2,0,0","goods":[{"category":1,"name":"$4.95 Siêu giảm giá","price_type":3,"price
+ok   Goods2Crit → {"crit":1}
+ok   GetSoulShopInfo → {"heroIds":[10010,10020,10030,10040,10050,10060,10070,10080,10090,10100,10110,10120],"buyedHeroIds":[],"boxIds":{"1":420
+KNOWN LuckyInfo.luckys có 1 vòng quay — dữ liệu mock tự chế, đã ghi lucky_wheel.md:34
+ok   LuckyInfo → {"luckys":{"9101":{"id":9101,"name":"Vòng quay may mắn","descble":"Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.","gold
+ok   ChatMessage → {"chats":[]}
+ok   LsvChatHistory → {"chats":[]}
+
+gọi 22 lệnh đọc của 6 nhóm (phần new_account_audit chưa phủ)
+seed_groups_audit: PASS — 21/22 lệnh sạch, 1 KNOWN-BUG (đã ghi đặc tả, chưa sửa)

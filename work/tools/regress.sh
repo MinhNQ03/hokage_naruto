@@ -167,6 +167,21 @@ else
   mark FAIL "new_account_audit" "$(echo "$NA_OUT" | grep -c '^FAIL') mục có sẵn cho tài khoản mới — xem log"
 fi
 
+# T4c (đợt kiểm toán bổ sung): 6 nhóm "seed còn sót" còn lại — Bát Môn/bí kíp, ninja tool/kỹ năng,
+# avatar/khung, thư-bạn-bang, tháp-ải-chiến dịch-học viện, lượt mua/bộ đếm/điểm danh/vòng quay. Chỉ giữ
+# các lệnh new_account_audit CHƯA phủ (bang hội mẫu, GetTowerLayer, GetNinjaPassData, GoodsInfo, LuckyInfo,
+# chat...) và canh đúng loại: reply rỗng ở chỗ client so `== 0`, buyCount phải là cột config, đội thủ tháp
+# phải là hero id có thật. Lỗi đã ghi đặc tả nhưng chưa sửa nằm trong KNOWN_BUGS (không làm đỏ regress).
+log "---- seed_groups_audit ----"
+SGA_OUT="$(node seed_groups_audit.js 2>&1)"; SGA_RC=$?
+log "$SGA_OUT"
+SGA_N="$(echo "$SGA_OUT" | grep -oE 'PASS — [0-9]+/[0-9]+ lệnh sạch' | head -1)"
+if [ "$SGA_RC" = "0" ]; then
+  mark PASS "seed_groups_audit" "${SGA_N:-?} (6 nhóm còn lại của loại seed)"
+else
+  mark FAIL "seed_groups_audit" "$(echo "$SGA_OUT" | grep -c '^FAIL') lệnh còn seed/sai dạng — xem log"
+fi
+
 # T3q4: bug class "thiếu hiệu ứng phụ" — mọi handler hiệu lực phải thuộc một nhóm (có dòng trong bảng
 # server/side_effects.js TABLE | không đụng bộ đếm | EXEMPT kèm lý do), và MỖI dòng của bảng được chạy
 # thật qua WebSocket: nhiệm vụ ngày / Hoạt động / battle pass / điểm danh phải tăng đúng như bảng khai.
