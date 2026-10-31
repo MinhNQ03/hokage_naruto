@@ -32,7 +32,10 @@ const refreshable = CONF.task.filter((t) => Number(t.weight) > 0 && !hasPrevTask
 // task().done: ids the player finished (awake chains read it back through GetHeroAwakeTasks).
 // Per character (S.miscGet): a module-level object here made one player's mission progress show up
 // in another player's mission screen (isolation_audit).
-const task = () => S.miscGet("task", () => ({ id: firstTask.id, done: {} }));
+// misc.task = null (dữ liệu cũ trong characters.data) vẫn phải dựng lại được: miscGet chỉ tạo khi khoá
+// CHƯA có, nên một null đã lỡ ghi sẽ làm TaskInfo/AfterTaskFight ném lỗi "Máy chủ đang gặp sự cố".
+const fresh = () => ({ id: firstTask.id, done: {} });
+const task = () => S.miscGet("task", fresh) || (S.misc.task = fresh());
 
 function awakeChain(heroId) {
   const h = heroById[heroId];

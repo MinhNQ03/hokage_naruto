@@ -37,6 +37,5 @@ module.exports = {
   SetHire: () => chuaCo("thuê ninja"),
   RemoveHire: () => chuaCo("huỷ thuê ninja"),
   NoEndSkipLayer: () => chuaCo("bỏ tầng tháp vô hạn"),
-  ResetChapter: () => chuaCo("mua thêm lượt đánh ải"),
   DeleteSecret: () => chuaCo("bí kíp"),
 };

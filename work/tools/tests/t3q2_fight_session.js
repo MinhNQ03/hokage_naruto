@@ -2,8 +2,11 @@
 // Bug class: "kẹt / đứng im" — the battle is over but the result is rejected ("Phiên chiến đấu
 // không hợp lệ"), the screen stays, and the next fight inherits stale state.
 // Root cause covered here: server/fight_session.js (one session table for every Before*/After* pair).
-//  1. BeforeSpecialFight (Thí Luyện 55001 / Chinh Phục 55051) + AfterFight — what FightScene really
-//     sends for those views (FightScene.js:761-811) — must settle, not be rejected by kind.
+//  1. BeforeSpecialFight (Thí Luyện 55001 / Chinh Phục 55051): từ T11b #90 máy chủ áp
+//     `chapter.lv_limit` (55001 = Lv.25, 55051 = Lv.45, TrainChooseItem.js:54-62) nên tài khoản mới
+//     Lv.1 KHÔNG vào được ải đặc biệt nào — đúng game thật. Phép kiểm ở đây là "bị từ chối đúng mã cấp
+//     đội"; phiên trận của chế độ đặc biệt (sign của BeforeSpecialFight do AfterSpecialFight tiêu) được
+//     kiểm ở work/tools/tests/t11_fight_rules.js với tài khoản đủ cấp.
 //  2. Every Before*Fight -> the matching After*Fight settles once; a second After* with the same sign
 //     must be refused (no double reward).
 //  3. An After* with no Before* must be refused (AfterTowerFight used to climb the tower for free).
@@ -58,19 +61,14 @@ const sign = (pkg) => pkg && pkg.data && pkg.data.sign;
 (async () => {
   const c = await connect();
 
-  // 1. Special chapter (trial/beast) settles through AfterFight.
+  // 1. Ải đặc biệt chặn tài khoản chưa đủ cấp (chapter.lv_limit) — đúng luật client.
   let r = await c.ask("BeforeSpecialFight", [55001, 1, ""]);
-  check(!!sign(r), "BeforeSpecialFight 55001 trả sign");
-  const s1 = sign(r) || "none";
-  r = await c.ask("AfterFight", [s1, 1, 3]);
-  check(!err(r) && r.data && typeof r.data.exp === "number", "AfterFight nhận sign của BeforeSpecialFight (Thí Luyện/Chinh Phục)");
-  r = await c.ask("AfterFight", [s1, 1, 3]);
-  check(err(r), "AfterFight gọi lại cùng sign bị từ chối (không thưởng 2 lần)");
+  check(!sign(r) && r.error && Number(r.error.code) === 18003,
+    "BeforeSpecialFight 55001 (Lv.25) từ chối tài khoản Lv.1 với mã cấp đội: " + JSON.stringify(r.error));
 
   // 2. Every Before*/After* pair the client uses.
   const pairs = [
     ["BeforeFight", [50011, 1, "10070"], "AfterFight", (s) => [s, 1, 3]],
-    ["BeforeSpecialFight", [55051, 1, ""], "AfterSpecialFight", (s) => [s, 1, 3]],
     ["BeforeTaskFight", ["10070"], "AfterTaskFight", (s) => [s, 1]],
     ["BeforeSchoolFight", [1], "AfterSchoolFight", (s) => [s, 1]],
     ["BeforeTowerFight", [""], "AfterTowerFight", (s) => [s, {}]],

@@ -1,0 +1,13 @@
+== mock=8942 db=ninja_test schema=-c search_path=j42,public ==
+[18] FAIL CÒN LỖI: sau khi đánh ải 1-1: ChapterCountInfo={"todayCount":0,"resetCount":0} (lượt/ngày vẫn 0 ⇒ khung ải hiện 50/50)  :: AfterFight ok · {"todayCount":0,"resetCount":0}
+[19] SKIP star trả về = {"chapter_id":50011,"star":3} (đúng dạng `star`); badge tổng sao + thanh tiến độ là phần VẼ của client ⇒ cần click
+[90] PASS ĐÃ HẾT: càn quét bị chặn khi chưa 3 sao/thiếu vé  :: Sweep[50012] error 45005 Ải này chưa đạt 3 sao nên chưa càn quét được
+[90] FAIL BeforeFight chỉ kiểm thể lực — không kiểm lv_limit(14)/open_weekday/per_day_count(2) của ải 55041 :: BeforeFight[55041] error 18003 Chưa đủ cấp đội để vào ải này (cần 14)
+[29] PASS ĐÃ HẾT: LearnEquip kiểm đúng ô theo hero_quality  :: hero_quality[10020,1] cần 20001,20001,20002,20004,20005,20007 · UpgradeQuality=error 14000 Không đủ trang bị
+[67] PASS ĐÃ HẾT: càn quét đặc biệt kiểm 3 sao + vé 40010/KC + lượt  :: error 18003 Chưa đủ cấp đội để vào ải này (cần 14)
+[78] FAIL UpgradeQuality chỉ đòi 6 ô trang bị; bỏ qua need_soul/need_fruit/need_item của 11 dòng hero_quality_up (bậc 10,11,12,13,14,15,16,17,18,19,20) — zz_hero.js:49-60 :: UpgradeQuality(10020, chưa đủ ô) = error 14000 Không đủ trang bị
+[78] SKIP điều kiện hồn/vĩ thú/vật phẩm chỉ áp ở bậc ≥10 ⇒ tài khoản mới không tái hiện được bằng WS; bằng chứng là code + config
+[91] PASS ĐÃ HẾT: trừ goods2 9201 theo dòng resetCount+1
+[77] FAIL CÒN LỖI: BeforeTaskFight[15011] (limit_heros=10020, cost_sp=8; tài khoản chỉ còn 24 thể lực) vẫn cấp sign: ok — không kiểm thể lực/limit_heros/chuỗi nhiệm vụ (z_seed_fight.js signOnly)  :: sau 12 trận: sp=24 · AfterTaskFight=error -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+
+== TỔNG: PASS 4 · FAIL 4 · SKIP 2 ==

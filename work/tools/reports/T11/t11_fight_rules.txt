@@ -1,0 +1,58 @@
+PASS  #18 đánh 1 lượt ải 50011 ⇒ ChapterCountInfo.todayCount 0→1 (khung ải 50/50 → 49/50): {"todayCount":1,"resetCount":0}
+PASS  #18 thua cũng tính 1 lượt (todayCount=2)
+PASS  #18 resetDayCounters (mốc 05:00) xoá lượt/ngày của ải
+PASS  #18 bộ đếm khoá theo (ải, độ khó) — 55041 lv_limit 14 chặn tài khoản Lv.1
+PASS  #90 BeforeFight ải lv_limit 90 khi cấp đội 1 ⇒ lỗi 18003: {"code":18003,"msg":"Chưa đủ cấp đội để vào ải này (cần 90)"}
+PASS  #90 open_weekday 2/4/6/7 (hôm nay thứ 6) ⇒ vào được: null
+PASS  #90 hết 2 lượt/ngày ⇒ BeforeFight lỗi 17000 (lượt đầy): {"code":17000,"msg":"Bạn đã dùng hết lượt đánh ải này hôm nay"}
+PASS  #91 ResetChapter trả lại lượt cho ải (resetCount=1, thành công)
+PASS  #90 cd_time 600s ⇒ đánh xong chưa vào lại được (lỗi 17002): {"code":17002,"msg":"Ải này đang hồi, còn 600 giây nữa mới đánh lại được"}
+PASS  #90 Sweep ải chưa 3 sao ⇒ lỗi 45005: {"code":45005,"msg":"Ải này chưa đạt 3 sao nên chưa càn quét được"}
+PASS  #90 Sweep 3 sao nhưng không có vé 40010 và VIP<5 ⇒ lỗi 14000: {"code":14000,"msg":"Không đủ vé càn quét (cần 1)"}
+PASS  #90 Sweep 2 lượt trừ đúng 2 vé 40010 (3→1) và trả 2 lượt rơi, 1000 vàng, 12 exp
+PASS  #90 hết vé + VIP8 ⇒ trả 5 KC/lượt (2 lượt = 10 KC, 10000→9990)
+PASS  #67 thiếu vé 40010 (9/10) + VIP<5 ⇒ lỗi 14000, không trả thưởng: {"code":14000,"msg":"Không đủ vé càn quét (cần 10)"}
+PASS  #67 bị từ chối thì KHÔNG trừ vé (còn 9)
+PASS  #67 thiếu vé + VIP>=5 ⇒ trả 100 KC/lượt (SWEEP_SPECIAL_COST_STONE_NUM): KC 10000→9900, vé giữ nguyên 9
+PASS  #67 đủ 10 vé ⇒ trừ đúng 10 vé 40010 (10→0), KHÔNG trừ KC, trả 1 lượt rơi
+PASS  #67 ải đặc biệt chưa 3 sao ⇒ lỗi 45005 (không càn quét được): {"code":45005,"msg":"Ải này chưa đạt 3 sao nên chưa càn quét được"}
+PASS  #91 ResetChapter lần 1: giá 10 KC (goods2 9201 buy_count 1), todayCount 50→0, resetCount=1, KC 10000→9990
+PASS  #91 ResetChapter lần 3: giá 30 KC theo dòng buy_count 3, resetCount=3
+PASS  #91 dòng giá cần VIP cao hơn ⇒ lỗi 16001, không trừ KC: {"code":16001,"msg":"Cần nâng cấp VIP (cần 4)"}
+PASS  #91 hết 21 dòng goods2 9201 ⇒ lỗi 16012 (đã mua hết lượt): {"code":16012,"msg":"Bạn đã mua hết lượt hôm nay, quay lại vào ngày mai"}
+PASS  #91 ResetChapter ải không tồn tại ⇒ lỗi 18004
+PASS  #29 hero_quality[10020,1] = 20001,20001,20002,20004,20005,20007
+PASS  #29 LearnEquip 20002 vào ô 1 (ô 1 cần 20001) ⇒ lỗi: {"code":43003,"msg":"Yêu cầu không hợp lệ: ô 1 của ninja này cần nhẫn \"Biến Thân\""}
+PASS  #29 LearnEquip 20001 vào ô 1 ⇒ nhận, trừ túi: equip_1=20001
+PASS  #29 ô 1 đã có nhẫn ⇒ lỗi, không ghi đè: {"code":43003,"msg":"Yêu cầu không hợp lệ: ô 1 đã có trang bị, hãy tháo ra trước"}
+PASS  #29 LearnEquip nhẫn không có trong túi ⇒ lỗi 14000: {"code":14000,"msg":"Không đủ trang bị"}
+PASS  #29 nhẫn Lv.2 với ninja Lv.1 ⇒ lỗi 15000 (đúng như client chặn trước khi gửi)
+PASS  #78 bậc 1→2 đủ 6 ô ⇒ lên bậc 2 (need_soul 0): null
+PASS  #78 bậc 10 thiếu 100 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 100)"}
+PASS  #78 bậc 10 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 10→11 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 10 trừ đúng 100 hồn (100→0)
+PASS  #78 bậc 11 thiếu 200 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 200)"}
+PASS  #78 bậc 11 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 11→12 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 11 trừ đúng 200 hồn (200→0)
+PASS  #78 bậc 12 thiếu 300 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 300)"}
+PASS  #78 bậc 12 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 12→13 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 12 trừ đúng 300 hồn (300→0)
+PASS  #78 bậc 13 thiếu 400 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 400)"}
+PASS  #78 bậc 13 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 13 đủ hồn + vĩ thú nhưng thiếu nhẫn 21401,21402,21403,21404,21405 ⇒ lỗi 14000, không lên bậc
+PASS  #78 bậc 13→14 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 13 trừ đúng 400 hồn (400→0)
+PASS  #78 bậc 13 trừ đúng need_item 21401,21402,21403,21404,21405
+PASS  #77 có nhiệm vụ đang làm (11011)
+PASS  #77 nhiệm vụ hiện tại = 15011 (limit_heros 10020)
+PASS  #77 đội hình toàn ninja ngoài limit_heros ⇒ lỗi: {"code":43003,"msg":"Yêu cầu không hợp lệ: nhiệm vụ này chỉ cho 10020 ra trận"}
+PASS  #77 đội hình có Naruto ⇒ cấp sign
+PASS  #77 thiếu thể lực (3 < 8) ⇒ lỗi 12004: {"code":12004,"msg":"Không đủ thể lực (cần 8)"}
+PASS  T3q2 BeforeSpecialFight 55041 cấp sign (tài khoản đủ cấp 120)
+PASS  T3q2 AfterSpecialFight nhận sign của BeforeSpecialFight (thưởng 0 vàng)
+PASS  T3q2 AfterSpecialFight gọi lại cùng sign ⇒ lỗi 18006 (không thưởng 2 lần)
+
+T11b luật ải + ninja: 56 PASS / 0 FAIL

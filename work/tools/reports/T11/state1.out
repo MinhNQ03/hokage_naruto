@@ -1,0 +1,95 @@
+cờ trạng thái tạm khai báo trong server/live_state.js: 4
+FAIL  S.misc.chapterCount chưa được phân loại trong live_state.js MISC_KINDS (cờ tạm hay tiến độ?)
+key S.misc phân loại: 32 (dùng thật 33)
+listener After* trong FightScene.js: 7
+FAIL  chapter -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  chapter -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  chapter -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  chapter -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  chapter -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  chapter -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  chapter -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  chapter -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  special/thắng: không mở được trạng thái ({"code":18003,"msg":"Chưa đủ cấp đội để vào ải này (cần 25)"})
+FAIL  special/thua: không mở được trạng thái ({"code":18003,"msg":"Chưa đủ cấp đội để vào ải này (cần 25)"})
+FAIL  special/bỏ đi (đóng kết nối): không mở được trạng thái ({"code":18003,"msg":"Chưa đủ cấp đội để vào ải này (cần 25)"})
+FAIL  special/đăng nhập lại: không mở được trạng thái ({"code":18003,"msg":"Chưa đủ cấp đội để vào ải này (cần 25)"})
+FAIL  task/thắng: đường thoát bị từ chối ({"code":-1,"msg":"Máy chủ đang gặp sự cố, vui lòng thử lại"})
+FAIL  task -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  task -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  task/thua: đường thoát bị từ chối ({"code":-1,"msg":"Máy chủ đang gặp sự cố, vui lòng thử lại"})
+FAIL  task -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  task -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  task -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  task -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  task -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  task -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  school -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  school -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  school -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  school -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  school -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  school -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  school -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  school -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  tower -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  tower -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  tower -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  tower -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  tower -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  tower -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  tower -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  tower -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  noend -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  noend -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  noend -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  noend -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  noend -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  noend -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  noend -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  noend -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  ninja -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  ninja -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  ninja -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  ninja -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  ninja -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  ninja -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  ninja -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  ninja -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  plunder -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  plunder -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  plunder -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  plunder -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  plunder -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  plunder -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  plunder -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  plunder -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  raid -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  raid -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  raid -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  raid -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  raid -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  raid -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  raid -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  raid -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  arena -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  arena -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  arena -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  arena -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  arena -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  arena -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  arena -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  arena -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  mine -thắng-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  mine -thắng-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  mine -thua-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  mine -thua-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  mine -bỏ đi (đóng kết nối)-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  mine -bỏ đi (đóng kết nối)-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+FAIL  mine -đăng nhập lại-> thí luyện/chinh phục: 18003 Chưa đủ cấp đội để vào ải này (cần 25)
+FAIL  mine -đăng nhập lại-> nhiệm vụ (kết thúc trận): -1 Máy chủ đang gặp sự cố, vui lòng thử lại
+PASS  (trạng thái × đường thoát) = 40 cặp, vào lại được mọi chế độ: 354/440
+PASS  sang ngày mới: lượt Đấu Trường đã đánh về 0 (dùng lại được)
+PASS  sang ngày mới: bộ đếm mua goods2 về 0
+
+state_audit: 87 vấn đề

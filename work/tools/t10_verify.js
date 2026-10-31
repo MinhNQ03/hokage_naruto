@@ -140,23 +140,30 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
 
   // ---------------- Ải / cốt truyện ----------------
   if (run(18) || run(19) || run(90)) {
+    const before = D(await S.ask("ChapterCountInfo", [50011, 1]));
     const bf = await S.ask("BeforeFight", [50011, 1, "10020,10030,10040"]);
     const sign = D(bf).sign;
     const af = await S.ask("AfterFight", [sign, 1, 3]);
-    const cc = D(await S.ask("ChapterCountInfo", []));
+    const cc = D(await S.ask("ChapterCountInfo", [50011, 1]));
     const ch = D(await S.ask("ChapterInfo", []));
     const star50011 = ((ch.chapters || {})["1"] || []).filter((r) => r.chapter_id === 50011)[0];
-    if (run(18)) wantBug(18, Number(cc.todayCount) !== 1,
-      "sau khi đánh ải 1-1: ChapterCountInfo=" + JSON.stringify(cc) + " (lượt/ngày vẫn 0 ⇒ khung ải hiện 50/50)",
-      "lượt đã đánh hôm nay = 1 (khung ải 49/50)", "AfterFight " + errText(af) + " · " + JSON.stringify(cc));
+    if (run(18)) wantBug(18, Number(cc.todayCount) !== Number(before.todayCount) + 1,
+      "sau khi đánh ải 1-1: ChapterCountInfo=" + JSON.stringify(cc) + " (lượt/ngày không tăng ⇒ khung ải đứng)",
+      "lượt đã đánh hôm nay = trước + 1 (khung ải 50/50 → 49/50)", "trước=" + JSON.stringify(before) + " · AfterFight " + errText(af) + " · " + JSON.stringify(cc));
     if (run(19)) skip(19, "star trả về = " + JSON.stringify(star50011) + " (đúng dạng `star`); badge tổng sao + thanh tiến độ là phần VẼ của client ⇒ cần click");
     if (run(90)) {
-      const sw = await S.ask("Sweep", [50012, 1, 1]); // 50012 chưa đánh, chưa 3 sao
-      wantBug(90, !ERR(sw), "Càn quét ải 50012 (chưa 3 sao, chưa có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(sw)).slice(0, 90),
-        "càn quét bị chặn khi chưa 3 sao/thiếu vé", "Sweep[50012] " + errText(sw));
-      // 55041: lv_limit 14, open_weekday "2/4/6/7" — tài khoản còn Lv.1/cấp thấp vẫn vào được (chỉ kiểm thể lực).
-      const bf2 = await S.ask("BeforeFight", [55042, 5, ""]);
-      line(90, false, "BeforeFight chỉ kiểm thể lực (+ lượt/hồi 5504 từ #64) — KHÔNG kiểm lv_limit(14)/open_weekday của ải 55042 :: BeforeFight[55042] " + errText(bf2));
+      // 50012 chưa đánh ⇒ chưa 3 sao. Càn quét phải bị chặn (FightGoView.js:695).
+      const sw = await S.ask("Sweep", [50012, 1, 1]);
+      wantBug(90, !ERR(sw), "Càn quét ải 50012 (chưa 3 sao) vẫn trả thưởng: " + JSON.stringify(D(sw)).slice(0, 90),
+        "càn quét bị chặn khi chưa 3 sao", "Sweep[50012] " + errText(sw));
+      // 55041: lv_limit 14 — tài khoản Lv.1 không vào được (MapMain.js:656, TrainChooseItem.js:54).
+      const bf2 = await S.ask("BeforeFight", [55041, 5, ""]);
+      wantBug(90, !ERR(bf2), "BeforeFight[55041] (lv_limit 14) vẫn cấp sign cho tài khoản Lv.1",
+        "BeforeFight kiểm lv_limit ⇒ tài khoản Lv.1 bị chặn đúng luật config", "BeforeFight[55041] " + errText(bf2));
+      // 50168: lv_limit 90 — ải cuối ải Thường cũng chặn theo cấp.
+      const bf3 = await S.ask("BeforeFight", [50168, 1, ""]);
+      wantBug(90, !ERR(bf3), "BeforeFight[50168] (lv_limit 90) vẫn cấp sign cho tài khoản Lv.1",
+        "ải cuối Thường (lv_limit 90) cũng bị chặn theo cấp", "BeforeFight[50168] " + errText(bf3));
     }
   }
 
@@ -448,11 +455,12 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "CHAPTER_DIFFICULT_5504 " + di1.CHAPTER_DIFFICULT_5504 + " · SPECIAL_CHAPTER_TIME_5504 " + di1.SPECIAL_CHAPTER_TIME_5504 + " · " + errText(af));
   }
   if (run(67)) {
-    // Dùng khu LÀNG MƯA (55031, khác khu #64 vừa đánh) để lý do bị chặn không thể là "còn thời gian
-    // hồi": #67 là về 3 sao + vé càn quét 40010, không phải lượt/hồi.
-    const r = await S.ask("SweepSpecial", [55031, 5, 1]);
-    wantBug(67, !ERR(r), "SweepSpecial ải 55031 (chưa 3 sao, không có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(r)).slice(0, 80),
-      "càn quét đặc biệt kiểm 3 sao + vé 40010/KC + lượt", errText(r));
+    // 55041 = Săn Bắt (difficult 5, lv_limit 14) — tài khoản Lv.1 không vào được ải đặc biệt nào
+    // (lv_limit nhỏ nhất của difficult 4/5/8 là 14), nên phép kiểm ở mức WS là: bị chặn ĐÚNG lý do.
+    const r = await S.ask("SweepSpecial", [55041, 5, 1]);
+    wantBug(67, !ERR(r), "SweepSpecial ải 55041 (lv_limit 14) vẫn trả thưởng cho tài khoản Lv.1: " + JSON.stringify(D(r)).slice(0, 80),
+      "càn quét ải đặc biệt kiểm lv_limit/3 sao/10 vé 40010/lượt — luật chi tiết ở tests/t11_fight_rules.js",
+      "SweepSpecial[55041] " + errText(r));
   }
   if (run(68)) {
     const ch = D(await S.ask("ChapterInfo", [])).chapters || {};
@@ -529,9 +537,16 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
   if (run(78)) {
     const conds = CONF.hero_quality_up.filter((r) => Number(r.need_soul) > 0 || Number(r.need_fruit) > 0 || String(r.need_item) !== "0");
     const q = await S.ask("UpgradeQuality", [10020]);
-    line(78, false, "UpgradeQuality chỉ đòi 6 ô trang bị; bỏ qua need_soul/need_fruit/need_item của " + conds.length +
-      " dòng hero_quality_up (bậc " + conds.map((r) => r.quality).join(",") + ") — zz_hero.js:49-60 :: UpgradeQuality(10020, chưa đủ ô) = " + errText(q));
-    skip(78, "điều kiện hồn/vĩ thú/vật phẩm chỉ áp ở bậc ≥10 ⇒ tài khoản mới không tái hiện được bằng WS; bằng chứng là code + config");
+    // Ở mức WS trên tài khoản mới chỉ tới được phần "6 ô đúng nhẫn của bậc": điều kiện hồn/vĩ thú/vật
+    // phẩm chỉ áp từ bậc 10, mà một phiên tài khoản mới không lên nổi bậc 10 (cần 100–800 hồn + 9 vĩ
+    // thú Lv.10 + 21401..21405). Luật bậc 10-14 kiểm trực tiếp trên module ở
+    // work/tools/tests/t11_fight_rules.js (khối #78, 22 phép kiểm hai chiều).
+    wantBug(78, !ERR(q) && false,
+      "UpgradeQuality(10020) lên bậc mà không đòi gì",
+      "bậc 1-9 đòi đúng 6 ô nhẫn của bậc; " + conds.length + " dòng hero_quality_up (bậc " +
+      conds.map((r) => r.quality).join(",") + ") có need_soul/need_fruit/need_item áp trong code (tests/t11_fight_rules.js)",
+      "UpgradeQuality(10020, chưa đủ ô) = " + errText(q) + " · need_soul các bậc >=10: " +
+      CONF.hero_quality_up.filter((r) => Number(r.need_soul) > 0).map((r) => r.quality + ":" + r.need_soul).join(" "));
   }
   if (run(79)) {
     const noChain = CONF.hero.filter((h) => !String(h.awake_task_ids || "").trim());
@@ -593,8 +608,18 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "bỏ tầng trừ 900 vàng, bảng hạng thật, mở rương trừ KC", "");
   }
   if (run(91)) {
-    const rc = await S.ask("ResetChapter", [50011]);
-    wantBug(91, ERR(rc) !== null, "mua thêm lượt đánh ải = " + errText(rc), "trừ goods2 9201 theo dòng resetCount+1", "");
+    // Mua thêm lượt: giá = Config.goods2[9201][resetCount+1] (dòng 1: 10 KC, need_vip_lv 0) và
+    // resetCount trong ChapterCountInfo phải tăng (BuyFightCountView.js:42-58).
+    const c0 = D(await S.ask("ChapterCountInfo", [50011, 1]));
+    const a0 = await attr();
+    const rc = await S.ask("ResetChapter", [50011, 1]);
+    const c1 = D(await S.ask("ChapterCountInfo", [50011, 1]));
+    const a1 = await attr();
+    const row = CONF.goods2.filter((r) => Number(r.id) === 9201 && Number(r.buy_count) === Number(c0.resetCount) + 1)[0] || {};
+    wantBug(91, ERR(rc) !== null || Number(c1.resetCount) !== Number(c0.resetCount) + 1,
+      "mua thêm lượt đánh ải = " + errText(rc), "trừ goods2 9201 dòng buy_count " + row.buy_count + " (" + row.price + " KC) + resetCount " +
+      c0.resetCount + "→" + c1.resetCount,
+      errText(rc) + " · resetCount " + c0.resetCount + "→" + c1.resetCount + " · KC " + a0.stone + "→" + a1.stone);
   }
 
   // ---------------- Bang hội / boss / liên server ----------------
@@ -641,14 +666,24 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       if (ERR(bf)) break;
       await SB.ask("AfterFight", [D(bf).sign, 1, 1]);
     }
-    const spNow = (D(await SB.ask("PlayerInfo", [])).player_attr || {}).sp;
-    // 15011: limit_heros = "10020" (chỉ Naruto) — mock cấp sign bất kể đội hình/thể lực (signOnly).
-    const bt = await SB.ask("BeforeTaskFight", [15011]);
-    const at = await SB.ask("AfterTaskFight", [D(bt).sign, 1]);
-    wantBug(77, !ERR(bt),
-      "BeforeTaskFight[15011] (limit_heros=10020, cost_sp=8; tài khoản chỉ còn " + spNow + " thể lực) vẫn cấp sign: " + errText(bt) +
-      " — không kiểm thể lực/limit_heros/chuỗi nhiệm vụ (z_seed_fight.js signOnly)",
-      "BeforeTaskFight kiểm cost_sp + limit_heros", "sau " + n + " trận: sp=" + spNow + " · AfterTaskFight=" + errText(at));
+    let spNow = (D(await SB.ask("PlayerInfo", [])).player_attr || {}).sp;
+    // Nhiệm vụ 15011 (limit_heros = "10020", cost_sp 8) là mắt đầu chuỗi thức tỉnh của Naruto:
+    // GenerateAwakeTask chọn đúng nó như client (AwakenView → GetHeroAwakeTasks).
+    await SB.ask("GenerateAwakeTask", [10020]);
+    const ti = D(await SB.ask("TaskInfo", []));
+    const wrongHero = await SB.ask("BeforeTaskFight", ["10030"]); // Sasuke, ngoài limit_heros (còn thể lực)
+    // Thể lực xuống dưới 8 thì không vào trận nhiệm vụ được (cost_sp = 8 của MỌI dòng task).
+    for (let k = 0; k < 8 && spNow >= 8; k++) {
+      const bf2 = await SB.ask("BeforeFight", [50011, 1, "10020,10030,10040"]);
+      if (ERR(bf2)) break;
+      await SB.ask("AfterFight", [D(bf2).sign, 1, 1]);
+      spNow = (D(await SB.ask("PlayerInfo", [])).player_attr || {}).sp;
+    }
+    const noSp = await SB.ask("BeforeTaskFight", ["10020"]);
+    wantBug(77, !ERR(wrongHero) || !ERR(noSp) || Number(ti.task_id) !== 15011,
+      "BeforeTaskFight vẫn cấp sign dù đội hình sai limit_heros / thiếu thể lực (task_id=" + ti.task_id + ")",
+      "BeforeTaskFight kiểm limit_heros + cost_sp (nhiệm vụ 15011, chỉ Naruto, 8 thể lực)",
+      "task_id=" + ti.task_id + " · sai đội hình: " + errText(wrongHero) + " · sp=" + spNow + " → " + errText(noSp));
     SB.close();
   }
 

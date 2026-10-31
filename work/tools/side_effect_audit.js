@@ -154,6 +154,8 @@ const zeroCounters = () => ({ daily: {}, activity: {}, bpXp: 0, bpClaims: 0, sig
 
 // ---- kịch bản cho từng dòng: setup (điều kiện như người chơi thật làm) rồi chạy lệnh đích ----
 const firstChapter = (difficult) => CONF.chapter.find((ch) => Number(ch.difficult) === Number(difficult));
+// Ải đặc biệt (difficult 4/5/8) có lv_limit nhỏ nhất = 14 ⇒ tài khoản mới không vào được chế độ nào.
+const SPECIAL_SKIP = "ải đặc biệt (difficult 4/5/8) có chapter.lv_limit nhỏ nhất 14 (55041) ⇒ tài khoản mới Lv.1 không vào được (TrainChooseItem.js:54-62); luật 3 sao/10 vé 40010/lượt/CD kiểm ở tests/t11_fight_rules.js";
 const heroId0 = () => S.STARTER.heroes[0].id;
 const bookId = () => (CONF.item.find((it) => Number(it.add_exp) > 0 && Number(it.id) === 10020) || CONF.item.find((it) => Number(it.add_exp) > 0)).id;
 const beastId0 = () => (CONF.beast.find((b) => Number(b.level) === 1) || CONF.beast[0]).id;
@@ -252,23 +254,21 @@ const CASES = {
     if (!bf.data || !bf.data.sign) return { broken: "BeforeFight không trả sign" };
     return run(c, "AfterFight", [bf.data.sign, 1, 3], { kind: "chapter", chapterId: Number(ch.id), difficult: 1 });
   },
-  // Chế độ đặc biệt (difficult 4 = Thí luyện) qua BeforeSpecialFight / AfterSpecialFight.
-  AfterSpecialFight: async (c) => {
-    const ch = firstChapter(4);
-    if (!ch) return { broken: "config không có ải difficult 4" };
-    const bf = await c.ask("BeforeSpecialFight", [Number(ch.id), 4, [heroId0()].join(",")]);
-    if (!bf.data || !bf.data.sign) return { broken: "BeforeSpecialFight không trả sign" };
-    return run(c, "AfterSpecialFight", [bf.data.sign, 1, 3], { kind: "special", chapterId: Number(ch.id), difficult: 4 });
-  },
+  // Chế độ đặc biệt (difficult 4/5/8 = Thí luyện / Săn Bắt / Chinh Phục) đi qua BeforeSpecialFight /
+  // AfterSpecialFight. Từ T11b máy chủ áp ĐÚNG `chapter.lv_limit` (TrainChooseItem.js:54-62): ải đặc
+  // biệt nhỏ nhất trong config là Lv.14 (55041) — một tài khoản mới Lv.1 KHÔNG vào được chế độ nào,
+  // đúng như game thật. Luật của các chế độ này (3 sao, 10 vé 40010, lượt/ngày, CD 600 s) kiểm trực
+  // tiếp trên module ở work/tools/tests/t11_fight_rules.js (khối #67), nên ở đây báo SKIP có lý do.
+  AfterSpecialFight: async () => ({ skip: SPECIAL_SKIP }),
   Sweep: async (c) => {
     const ch = firstChapter(1);
+    // Càn quét chỉ mở cho ải đã 3 sao (FightGoView.js:695) ⇒ thắng ải đó trước, như người chơi.
+    const bf = await c.ask("BeforeFight", [Number(ch.id), 1, [heroId0()].join(",")]);
+    if (!bf.data || !bf.data.sign) return { broken: "BeforeFight không trả sign" };
+    await c.ask("AfterFight", [bf.data.sign, 1, 3]);
     return run(c, "Sweep", [Number(ch.id), 1, 2]);
   },
-  SweepSpecial: async (c) => {
-    const ch = firstChapter(5);
-    if (!ch) return { broken: "config không có ải difficult 5" };
-    return run(c, "SweepSpecial", [Number(ch.id), 5, 1]);
-  },
+  SweepSpecial: async () => ({ skip: SPECIAL_SKIP }),
 
   // Nâng kỹ năng: ninja khởi đầu Lv.1 (trần kỹ năng = 1) nên phải dùng sách EXP thật trước.
   UpgradeSkill: async (c) => {
@@ -305,7 +305,7 @@ if (missingCases.length) fail("dòng TABLE chưa có kịch bản kiểm: " + mi
 const extraCases = Object.keys(CASES).filter((k) => !SIDE.TABLE.some((r) => r.key === k));
 if (extraCases.length) fail("kịch bản không ứng với dòng TABLE nào: " + extraCases.join(", "));
 
-let wsPass = 0, wsFail = 0;
+let wsPass = 0, wsFail = 0, wsSkip = 0;
 (async () => {
   const stamp = Date.now();
   for (let i = 0; i < SIDE.TABLE.length; i += 1) {
@@ -321,6 +321,7 @@ let wsPass = 0, wsFail = 0;
     await c.ask("PlayerInfo", []);
     let r;
     try { r = await runCase(c); } catch (e) { r = { broken: e.message }; }
+    if (r && r.skip) { console.log("SKIP  " + row.key + " (" + row.cmd + "): " + r.skip); wsSkip += 1; c.close(); continue; }
     if (!r || r.broken) { fail(row.key + ": " + ((r && r.broken) || "kịch bản không chạy")); wsFail += 1; c.close(); continue; }
     if (r.reply && r.reply.timeout) { fail(row.key + ": lệnh " + row.cmd + " không trả lời"); wsFail += 1; c.close(); continue; }
     if (r.reply && r.reply.error) {
@@ -365,7 +366,7 @@ let wsPass = 0, wsFail = 0;
   console.log("(c) EXEMPT kèm lý do              : " + Object.keys(NO_COUNTER_WHY).length + " (ghi trong NO_COUNTER_WHY của audit)");
   console.log("tổng handler hiệu lực             : " + Object.keys(handlers).length);
   console.log("");
-  console.log("kiểm qua WebSocket: " + wsPass + "/" + (wsPass + wsFail) + " dòng TABLE đạt");
+  console.log("kiểm qua WebSocket: " + wsPass + "/" + (wsPass + wsFail) + " dòng TABLE đạt" + (wsSkip ? ", " + wsSkip + " SKIP có lý do" : ""));
   console.log(fails || wsFail ? "KẾT QUẢ: FAIL (" + (fails + wsFail) + " lỗi)" : "KẾT QUẢ: PASS");
   process.exit(fails || wsFail ? 1 : 0);
 })();

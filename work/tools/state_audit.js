@@ -158,18 +158,10 @@ const signOf = (pkg) => (pkg && pkg.data && pkg.data.sign) || null;
 const HERO = "10070";
 const MODES = {
   chapter: { label: "ải thường", open: (c) => c.ask("BeforeFight", [50011, 1, HERO]), settle: (c, s) => c.ask("AfterFight", [s, 1, 3]) },
-  // Ải đặc biệt có lượt/ngày + hồi 600 s (#64): hết lượt hoặc đang hồi là HẠN MỨC hợp lệ, không phải
-  // cờ trạng thái kẹt (audit này kiểm cờ, không kiểm hạn mức).
-  special: {
-    label: "thí luyện/chinh phục",
-    open: async (c) => {
-      const r = await c.ask("BeforeSpecialFight", [55001, 1, ""]);
-      const code = errOf(r) && Number(errOf(r).code);
-      if (code === 17002 || code === 17000) return {};
-      return r;
-    },
-    settle: (c, s) => c.ask("AfterFight", [s, 1, 3]),
-  },
+  // Thí luyện/Chinh phục: T11b #90 áp `chapter.lv_limit` — ải đặc biệt nhỏ nhất trong config là Lv.25
+  // (55001, TrainChooseItem.js:54-62) nên tài khoản mới Lv.1 BỊ CHẶN, đúng như game thật. Vì vậy phép
+  // kiểm của chế độ này là "bị từ chối đúng mã cấp đội" (18003), không phải "mở được trận".
+  special: { label: "thí luyện/chinh phục", open: (c) => c.ask("BeforeSpecialFight", [55001, 1, ""]), gate: (e) => Number(e.code) === 18003 },
   task: { label: "nhiệm vụ", open: (c) => c.ask("BeforeTaskFight", [HERO]), settle: (c, s) => c.ask("AfterTaskFight", [s, 1]) },
   school: { label: "học viện", open: (c) => c.ask("BeforeSchoolFight", [1]), settle: (c, s) => c.ask("AfterSchoolFight", [s, 1]) },
   tower: { label: "tháp", open: (c) => c.ask("BeforeTowerFight", [""]), settle: (c, s) => c.ask("AfterTowerFight", [s, {}]) },
@@ -235,6 +227,7 @@ async function enterMode(c, mode) {
   const opened = await mode.open(c);
   if (opened && opened.timeout) return mode.label + ": không có trả lời";
   const e = errOf(opened);
+  if (e && mode.gate && mode.gate(e)) return null; // chặn ĐÚNG luật (ải chưa đủ cấp) = hành vi mong đợi
   if (e) return mode.label + ": " + e.code + " " + e.msg;
   const s = signOf(opened);
   if (mode.settle && s) {
@@ -256,8 +249,12 @@ async function runtimeMatrix() {
       const state = MODES[stateKey];
       const opened = await state.open(c);
       const s = signOf(opened);
+      const gateErr = errOf(opened);
+      // Chế độ bị CHẶN ĐÚNG LUẬT (ải chưa đủ cấp) không phải lỗi: thay vì mở trận, kiểm là nó bị từ
+      // chối đúng mã, rồi bỏ qua cặp "trạng thái -> đường thoát" này (không có phiên trận nào).
+      if (!s && state.gate && gateErr && state.gate(gateErr)) continue;
       if (!s && stateKey !== "raid" && stateKey !== "arena" && stateKey !== "mine") {
-        problems.push(stateKey + "/" + exit + ": không mở được trạng thái (" + JSON.stringify(errOf(opened)) + ")");
+        problems.push(stateKey + "/" + exit + ": không mở được trạng thái (" + JSON.stringify(gateErr) + ")");
         c.ws.close();
         continue;
       }

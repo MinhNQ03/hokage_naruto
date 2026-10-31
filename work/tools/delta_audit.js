@@ -117,11 +117,22 @@ const heroWithExp = () => {
   S.heroes[id].skill_1_lv = 1;
   return id;
 };
+// Ô j của ninja ở bậc hiện tại chỉ nhận đúng `hero_quality[hero, bậc].equip_j` (T11b #29), nên setup
+// đặt đúng nhẫn của bậc đó (không phải "nhẫn bất kỳ" như trước).
+const slotEquip = (heroId, quality, slot) => {
+  const r = CONF.hero_quality.find((q) => Number(q.hero_id) === Number(heroId) && Number(q.quality) === Number(quality)) || {};
+  return Number(r["equip_" + slot]) || 0;
+};
 const fullEquips = () => {
   const id = firstHero();
-  const eq = Object.keys(S.equips).map(Number).filter((x) => S.equips[x] > 0);
-  for (let e = 1; e <= 6; e++) S.heroes[id]["equip_" + e] = eq[(e - 1) % eq.length] || 20001;
+  const q = Number(S.heroes[id].quality) || 1;
+  for (let e = 1; e <= 6; e++) S.heroes[id]["equip_" + e] = slotEquip(id, q, e);
   return id;
+};
+// Ải đã 3 sao (điều kiện càn quét, FightGoView.js:695) — đúng như người chơi đã thắng ải đó.
+const cleared = (chapterId, difficult) => {
+  const p = S.miscGet("fightProgress", () => ({}));
+  (p[difficult] = p[difficult] || {})[chapterId] = 3;
 };
 
 // BuyShopGoods takes [rowId, shopType, dropId]; the drop id is what ShopInfo offers right now.
@@ -228,8 +239,9 @@ const CASES = [
   { cmd: "GuildDonate", params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 }, note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang là module state" },
   { cmd: "Lucky", params: [9101, 1, 1], random: true, note: "quay 1 lượt bằng vàng" },
   { cmd: "FiveStar", params: [], anyGain: true, note: "thưởng đánh giá 5 sao" },
-  { cmd: "Sweep", params: [50011, 1, 1], expect: { "attr.sp": -6, "attr.gold": 500 }, note: "quét ải 1 lượt: thể lực theo cost_sp" },
-  { cmd: "SweepSpecial", params: [50011, 1, 1], expect: { "attr.sp": -6, "attr.gold": 500 }, note: "quét ải đặc biệt: như Sweep" },
+  // Càn quét chỉ mở cho ải đã 3 sao (FightGoView.js:695) — setup đánh dấu ải đã qua như game thật.
+  { cmd: "Sweep", setup: () => cleared(50011, 1), params: [50011, 1, 1], chargeOnly: true, expect: { "attr.sp": -6 }, note: "quét ải 1 lượt: thể lực theo cost_sp, vàng + đồ theo chapter (có thể 0 món)" },
+  { cmd: "SweepSpecial", setup: () => cleared(50011, 1), params: [50011, 1, 1], chargeOnly: true, expect: { "attr.sp": -6 }, note: "quét ải đặc biệt: như Sweep" },
   // "Tăng cấp ngay" chỉ có với khoá `quick_complete_stone` > 0 (14xx/15xx, #56): đi hết chuỗi
   // 1101 → 12xx → 13xx → 14xx bằng lệnh thật rồi quét ô 4.
   { cmd: "SchoolSweep", setup: () => { [1, 2, 3].forEach((i) => handlers.CompleteSchoolWithoutFight([i])); },
@@ -237,10 +249,27 @@ const CASES = [
   { cmd: "CompleteSchoolWithoutFight", params: [1], anyGain: true, note: "hoàn thành khoá học bằng KC: nhận đồ" },
   { cmd: "OpenNoEndTowerBox", params: [10], anyGain: true, note: "mở rương tháp vô hạn: nhận thưởng" },
 
+  // Mua thêm lượt đánh ải (T11b #91): giá = Config.goods2[9201][resetCount+1] — dòng 1 là 10 KC,
+  // need_vip_lv 0 (INIT_VIP 8 nên luôn đủ VIP).
+  { cmd: "ResetChapter", params: [50011, 1], chargeOnly: true, expect: { "attr.stone": -10 }, note: "mua thêm lượt: trừ KC theo goods2 9201 (lượt trả lại là bộ đếm misc, kiểm ở t11_fight_rules.js)" },
+
   // --- ninja growth ---
   { cmd: "UpgradeSkill", setup: heroWithExp, params: () => { const id = firstHero(); return [id, S.heroCfg[id].skill_id_1]; }, anyGain: true, note: "nâng kỹ năng: trừ vàng, +1 cấp" },
   { cmd: "UseItem", setup: () => { const b = firstItem((r) => Number(r.item_type) === 1 && Number(r.add_exp) > 0); S.addItem(b, 2); return b; }, params: (setup) => [setup, firstHero(), 1], anyGain: true, note: "dùng sách exp" },
-  { cmd: "LearnEquip", params: [equipId, firstHero(), 1], anyGain: true, note: "học trang bị: mất trang bị, vào ô" },
+  // Ô phải là ô mà `hero_quality[hero, bậc]` gán cho chính nhẫn đó (T11b #29).
+  {
+    cmd: "LearnEquip",
+    setup: () => {
+      const id = firstHero();
+      // Nhẫn cơ bản đòi ninja Lv.2 (EquipView.js:110); tài khoản ở đây đã luyện tới cấp đó.
+      S.heroes[id].lv = Math.max(Number(S.heroes[id].lv) || 1, 20);
+      const q = Number(S.heroes[id].quality) || 1;
+      for (let e = 1; e <= 6; e++) if (slotEquip(id, q, e) === equipId) return e;
+      return 1;
+    },
+    params: (slot) => [equipId, firstHero(), slot],
+    anyGain: true, note: "học trang bị: mất trang bị, vào ô"
+  },
   { cmd: "UpgradeQuality", setup: fullEquips, params: [firstHero()], anyGain: true, note: "nâng bậc: cần đủ 6 ô" },
   // Talent skill: gold + soul of that ninja (SkillItemTF.js:174), one level per call.
   {
@@ -432,7 +461,7 @@ const CASES = [
     "Worship", "ReceiveWorship", "GetWorShipGold",
     "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
-    "NoEndSkipLayer", "ResetChapter", "DeleteSecret",
+    "NoEndSkipLayer", "DeleteSecret",
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
   )),

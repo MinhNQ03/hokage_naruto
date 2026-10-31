@@ -1,0 +1,11 @@
+error object ngoài catalogue: 4 (đều có lý do: index.js, admin_notify.js)
+err_code ngoài catalogue: 2 (chỉ /auth: index.js)
+PASS  mã lỗi catalogue: 65 (có dòng tiếng Việt trong client: 64, allowlist: 1)
+PASS  helper lý do: 58 (đều được dùng)
+PASS  câu lỗi đọc được (tiếng Việt, đúng lý do): 114 mẫu
+FAIL  file trừ tiền handlers/zzz_fight_count.js chưa có kịch bản thiếu tiền trong error_audit.js
+PASS  kịch bản thiếu tiền: 14/14 (không đủ vàng/kim cương/thể lực nói đúng loại)
+PASS  nhận thưởng hai lần bị từ chối đúng lý do: 3/3
+PASS  fuzz 267 lệnh × 5 bộ params: 525 reply lỗi, tất cả mã+câu đúng (0 sai)
+
+error_audit: 1 vấn đề

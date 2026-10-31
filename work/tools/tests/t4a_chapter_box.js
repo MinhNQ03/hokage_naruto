@@ -53,6 +53,9 @@ for (const [name, difficult] of [["Săn Bắt", 5], ["Thí Luyện", 4], ["Chinh
 // ---- 2. bốn chế độ qua handler thật (in-process, không cần WS): items khác rỗng + đúng box
 const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 global.__player = S.attr;
+// Ải Thí Luyện/Săn Bắt/Chinh Phục đòi cấp đội 14..45 (chapter.lv_limit; T11b #90 áp đúng luật), nên
+// đặt tài khoản ở cấp đủ vào — phép kiểm ở đây là BẢNG RƠI ĐỒ, không phải luật mở ải.
+S.attr.team_lv = 120;
 const HEROES = String(Object.keys(S.starterLoadout().heroes).join(","));
 
 function poolOfChapter(cid) {
@@ -61,7 +64,19 @@ function poolOfChapter(cid) {
   return ids;
 }
 
-for (const [name, difficult, cid] of [["Săn Bắt", 5, 55041], ["Thí Luyện", 4, 55001], ["Chinh Phục", 8, 55051]]) {
+// Mỗi chế độ chỉ mở vài thứ trong tuần (`chapter.open_weekday`, mốc 05:00 — san_bat_thi_luyen.md):
+// lấy ải ĐẦU TIÊN của chế độ đang mở hôm nay; nếu hôm nay cả chế độ đóng thì bỏ phần chạy thật
+// (phần đối chiếu chapter_box cho MỌI ải đã kiểm ở mục 1).
+const SIDE = require(path.join(__dirname, "../../server/side_effects"));
+const openToday = (c) => {
+  const days = String((c && c.open_weekday) || "").split("/").map(Number).filter((n) => n > 0);
+  return !days.length || days.indexOf(SIDE.weekday()) >= 0;
+};
+const openChapterOf = (difficult) => CONF.chapter.filter((c) => Number(c.difficult) === Number(difficult) && openToday(c))[0];
+for (const [name, difficult] of [["Săn Bắt", 5], ["Thí Luyện", 4], ["Chinh Phục", 8]]) {
+  const first = openChapterOf(difficult);
+  if (!first) { console.log("INFO  " + name + ": hôm nay cả chế độ đóng (open_weekday) — bỏ phần chạy thật"); continue; }
+  const cid = Number(first.id);
   const ch = chapterById[cid];
   S.attr.sp = 999;
   const before = handlers.BeforeSpecialFight([cid, difficult, HEROES]);
