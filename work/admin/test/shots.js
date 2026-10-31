@@ -11,6 +11,7 @@ const OUT = path.join(__dirname, "../../tools/reports/T7a");
 const SHOT_PORT = Number(process.env.SHOT_PORT || 8894);
 // _util reads ADMIN_PORT when it is required, so point it at the shot port before loading it.
 process.env.ADMIN_PORT = String(SHOT_PORT);
+process.env.PGDATABASE = process.env.PGDATABASE || "ninja_test";
 const u = require("./_util");
 const BASE = "http://127.0.0.1:" + SHOT_PORT;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -8,7 +8,7 @@ Chạy thử:
 PGDATABASE=ninja_test node work/server/db/migrate.js      # áp dụng 002_admin.sql (DB test)
 node work/admin/create_admin.js gm_ten owner              # tạo owner đầu tiên (hỏi mật khẩu, không echo)
 node work/admin/server.js                                 # http://127.0.0.1:8890 (chỉ bind loopback)
-PGDATABASE=ninja_test node work/admin/test/run.js         # 6 file test API/WS -> PASS hết
+PGDATABASE=ninja_test node work/admin/test/run.js         # 7 file test API/CLI/WS -> 142 PASS
 PGDATABASE=ninja_test node work/admin/test/shots.js       # chụp ảnh 7 màn vào work/tools/reports/T7a/
 ```
 
@@ -18,7 +18,7 @@ PGDATABASE=ninja_test node work/admin/test/shots.js       # chụp ảnh 7 màn 
 - `work/admin/server.js` — HTTP thuần, bind `127.0.0.1:8890` (`ADMIN_PORT`/`ADMIN_HOST` đổi được), router 17 route, file tĩnh whitelist (`/`, `/index.html`, `/app.js`, `/style.css`, `/favicon.svg`), header CSP + `X-Frame-Options: DENY`, JSON body ≤ 256 kB.
 - `work/admin/lib/db.js` — dùng lại `work/server/db/config.js` (đọc `~/.config/ninja-game/db.env`, override `PG*`, **không in mật khẩu**) + `tx(fn)` chạy BEGIN/COMMIT/ROLLBACK. `work/admin` không có `node_modules` riêng: `pg` lấy từ `work/server/node_modules` (một nguồn cấu hình, một bản `pg`).
 - `work/admin/lib/auth.js` — `admin_users`, mật khẩu `crypto.scrypt` + salt `"salt:hash"` (dùng chung `hashPassword/verifyPassword` với tài khoản game), so sánh `timingSafeEqual`, hash giả để không lộ "user không tồn tại", chặn 8 lần sai/5 phút theo IP. Session: token 32 byte ngẫu nhiên trong cookie `ninja_admin_session` (**HttpOnly, SameSite=Strict, Path=/, Max-Age=12h**), DB chỉ lưu **sha256** của token (`admin_sessions`). Vai trò `viewer` < `gm` < `owner` (`can()`), mọi route khai báo vai trò tối thiểu.
-- `work/admin/create_admin.js` — CLI tạo owner: hỏi mật khẩu 2 lần, không echo, không nhận mật khẩu qua argv; hỗ trợ `ADMIN_PASSWORD`/`ADMIN_ROLE` cho script; lỗi thiếu bảng → nhắc chạy migration.
+- `work/admin/create_admin.js` — CLI tạo owner: hỏi mật khẩu 2 lần, không echo, không nhận mật khẩu qua argv; hỗ trợ `ADMIN_PASSWORD`/`ADMIN_ROLE` cho script (test dùng đường này); từ chối mật khẩu < 4 ký tự, tên trùng, vai trò lạ; lỗi thiếu bảng → nhắc chạy migration.
 - `work/server/db/migrations/002_admin.sql` — bảng mới `admin_sessions` (token_hash, admin_id, ip, user_agent, created/last_seen/expires) + index `admin_audit_log(created_at DESC)`, `admin_audit_log(target_type,target_id)`, `ledger(source, ts DESC)`. Không sửa `001_init.sql`.
 
 **Trang + API**
@@ -53,20 +53,35 @@ Loại 2: **"Màn hình quản trị hiển thị sai/không đọc được dù
 Lỗi tự tìm thấy trong lúc test (đã sửa, ghi lại để Claude soi lại):
 - `POST /api/accounts/:id/password` trả 500 `validatePassword is not a function` (import từ `server/db/accounts` không export hàm đó) → dùng `lib/auth.validatePassword` (`api/accounts.js:10`).
 - `GET /api/accounts?server_id=…` dựng SQL dùng `$4` nhưng chỉ truyền 3 tham số → 500, màn Tài khoản trống khi lọc server → sửa WHERE: có server thì tài khoản phải có nhân vật ở server đó (`api/accounts.js:29-40`). Test `lọc server=2 vẫn thấy tài khoản` bắt được lỗi này.
+- `create_admin.js` treo im lặng (exit 0, không tạo gì) khi mật khẩu được pipe vào (`printf 'a\na\n' | node …`): hai `readline` interface nối tiếp nhau, cái đầu nuốt cả hai dòng. → dùng MỘT interface + hàng đợi dòng (`create_admin.js:makePrompt`), đã test cả 3 đường: tạo thành công, hai lần nhập lệch, mật khẩu ngắn.
+- `test/run.js` có thể ghi vào DB chính `ninja` nếu quên `PGDATABASE` → test tự đặt mặc định `ninja_test` và **từ chối chạy** khi `PGDATABASE=ninja` (`test/_util.js:startService`, đã thử: in "Từ chối chạy test trên DB chính").
 
 ## Bằng chứng
 
 **Test API/WS** (`cd work/admin && PGDATABASE=ninja_test node test/run.js`):
 
 ```
-PASS  t7a_auth      20 PASS / 0 FAIL
-PASS  t7a_pages     19 PASS / 0 FAIL
-PASS  t7a_accounts  32 PASS / 0 FAIL
-PASS  t7a_adjust    25 PASS / 0 FAIL
-PASS  t7a_history   25 PASS / 0 FAIL
-PASS  t7a_notify    12 PASS / 0 FAIL
+PASS  t7a_auth           20 PASS / 0 FAIL
+PASS  t7a_create_admin    9 PASS / 0 FAIL
+PASS  t7a_pages          19 PASS / 0 FAIL
+PASS  t7a_accounts       32 PASS / 0 FAIL
+PASS  t7a_adjust         25 PASS / 0 FAIL
+PASS  t7a_history        25 PASS / 0 FAIL
+PASS  t7a_notify         12 PASS / 0 FAIL
 -----------------------------------------
-TỔNG: 133 PASS / 0 FAIL      (exit 0)
+TỔNG: 142 PASS / 0 FAIL      (exit 0)
+```
+
+`t7a_create_admin` (CLI, chạy thật bằng `execFile`):
+
+```
+PASS  CLI tạo owner -> exit 0
+PASS  CLI in ra tên + vai trò, KHÔNG in mật khẩu
+PASS  DB có tài khoản quản trị với vai trò owner
+PASS  mật khẩu lưu dạng 'salt:hash' scrypt (không rõ)
+PASS  đăng nhập console bằng tài khoản CLI tạo -> 200
+PASS  CLI trùng tên -> exit 1 + báo đã tồn tại
+PASS  CLI mật khẩu quá ngắn -> exit 1
 ```
 
 `t7a_notify` (mock game riêng ở `MOCK_PORT=8895`, DB `ninja_test`, **không đụng 8899/8901/8080**):

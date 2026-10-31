@@ -35,6 +35,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- service ----------
 async function startService() {
+  // Test ghi/đọc DB: tuyệt đối không chạy trên DB chính "ninja" (chỉ ninja_test hoặc DB test khác).
+  if (DB === "ninja") {
+    throw new Error("Từ chối chạy test trên DB chính \"ninja\" — đặt PGDATABASE=ninja_test");
+  }
   const logs = [];
   const child = spawn(process.execPath, [path.join(__dirname, "../server.js")], {
     env: Object.assign({}, process.env, { ADMIN_PORT: String(PORT), PGDATABASE: DB }),

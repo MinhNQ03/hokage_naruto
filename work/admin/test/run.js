@@ -4,9 +4,11 @@
 //   PGDATABASE=ninja_test node work/admin/test/run.js
 //   PGDATABASE=ninja_test node work/admin/test/run.js t7a_adjust      (only files matching a name)
 const path = require("path");
+// Mặc định chạy trên DB test, không bao giờ ghi vào DB chính (chỉ khi PGDATABASE trỏ DB khác).
+process.env.PGDATABASE = process.env.PGDATABASE || "ninja_test";
 const u = require("./_util");
 
-const FILES = ["t7a_auth.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t7a_history.js", "t7a_notify.js"];
+const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t7a_history.js", "t7a_notify.js"];
 
 (async () => {
   const pick = process.argv.slice(2).filter((a) => !a.startsWith("-"));
@@ -46,7 +48,7 @@ const FILES = ["t7a_auth.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js"
   }
   const s = u.summary();
   console.log("\n================ TỔNG HỢP ================");
-  for (const r of results) console.log((r.fail ? "FAIL  " : "PASS  ") + r.name.padEnd(14) + r.pass + " PASS / " + r.fail + " FAIL");
+  for (const r of results) console.log((r.fail ? "FAIL  " : "PASS  ") + r.name.padEnd(19) + r.pass + " PASS / " + r.fail + " FAIL");
   console.log("-----------------------------------------");
   console.log("TỔNG: " + s.pass + " PASS / " + s.fail + " FAIL");
   if (s.fail) {

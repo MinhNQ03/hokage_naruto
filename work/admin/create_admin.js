@@ -3,23 +3,43 @@
 // Password is typed twice and never echoed, never logged and never passed on the command line.
 // For scripted setups (tests, first boot) it can come from ADMIN_PASSWORD / ADMIN_ROLE instead.
 const readline = require("readline");
-const path = require("path");
 const auth = require("./lib/auth");
 const { pool } = require("./lib/db");
 
-function ask(question, hidden) {
-  return new Promise((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    if (hidden) {
-      const write = rl._writeToOutput.bind(rl);
-      rl._writeToOutput = (s) => { if (s === question) write(s); };
-    }
-    rl.question(question, (ans) => {
-      rl.close();
-      if (hidden) process.stdout.write("\n");
-      resolve(ans);
-    });
+// One readline interface for both questions: when stdin is a pipe both lines can arrive at once, and
+// a second interface would never see the second line (the first one already consumed it).
+function makePrompt() {
+  const tty = Boolean(process.stdin.isTTY);
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: tty });
+  const buffered = [];
+  const waiters = [];
+  let hide = false;
+  rl.on("line", (line) => {
+    const next = waiters.shift();
+    if (next) next(line);
+    else buffered.push(line);
   });
+  if (tty) {
+    // Ẩn ký tự đang gõ khi hỏi mật khẩu (chỉ khi có terminal thật).
+    const write = rl._writeToOutput.bind(rl);
+    rl._writeToOutput = (s) => { if (hide && s !== "\r\n" && s !== "\n") return; write(s); };
+  }
+  return {
+    ask(question, hidden) {
+      process.stdout.write(question);
+      hide = !!hidden;
+      return new Promise((resolve) => {
+        const deliver = (line) => {
+          hide = false;
+          if (hidden) process.stdout.write("\n");
+          resolve(String(line || ""));
+        };
+        if (buffered.length) deliver(buffered.shift());
+        else waiters.push(deliver);
+      });
+    },
+    close() { try { rl.close(); } catch (e) { /* đã đóng */ } },
+  };
 }
 
 async function main() {
@@ -31,11 +51,16 @@ async function main() {
   }
   let password = process.env.ADMIN_PASSWORD || "";
   if (!password) {
-    password = await ask("Mật khẩu cho " + username + ": ", true);
-    const again = await ask("Nhập lại mật khẩu: ", true);
-    if (password !== again) {
-      console.error("Hai lần nhập mật khẩu không khớp");
-      process.exit(1);
+    const prompt = makePrompt();
+    try {
+      password = await prompt.ask("Mật khẩu cho " + username + ": ", true);
+      const again = await prompt.ask("Nhập lại mật khẩu: ", true);
+      if (password !== again) {
+        console.error("Hai lần nhập mật khẩu không khớp");
+        process.exit(1);
+      }
+    } finally {
+      prompt.close();
     }
   }
   const res = await auth.createAdmin(username, password, role);
