@@ -9,6 +9,12 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Agent bị dừng giữa chừng (hết hạn mức) → vào clone, xem `git status`/log, giao agent mới làm tiếp từ đó.
 - Review mỗi nhánh: `bash work/tools/dsh/review.sh <branch>` + chạy regress (MOCK_PORT riêng) + đọc báo cáo; ghi `## Review` vào báo cáo; fetch từ clone: `git -C "<main>" fetch <clone> <branch>:<branch>` rồi merge ở worktree master.
 
+## Cập nhật 16:20 (hết hạn mức Claude 5h)
+- TSa: XONG (8 commit, oracle.test 79/79, bug #25–#41 trong playtest_log.md) — CHƯA review/merge. Gốc 3 lỗi người dùng: không EXP book (#28), exp kẹt ở upg_exp-1 (#27, state.js:168), đổi tên = CreateRole ok() (#25, g1.js:48), đồ khởi đầu theo config khác game thật (#22/#29).
+- T5a: XONG + đạt; agent đang merge master + làm T5b thì bị DỪNG do hạn mức → vào `t5`, xem `git status`/log, giao agent mới làm tiếp (merge master, T5b).
+- TSb: bị DỪNG giữa chừng (đang làm đấu trường) → giao agent mới làm tiếp từ commit cuối + file chưa commit.
+- DeepSeek: hết tiền. Model mới DeepSeek "V4.1-Flash-1017" — khi người dùng nạp tiền, probe bằng `DSH_MODEL=<id> bash work/tools/dsh/run.sh probe "..."` (harness cho id lạ đi qua dạng text-only).
+
 ## Việc tiếp theo (thứ tự)
 1. Review/merge TSa, TSb, T5a+T5b.
 2. Dựng **server ổn định cho người dùng** từ master (cổng + DB riêng, agent không restart) — người dùng mất tiến trình vì agent restart mock 8899.
