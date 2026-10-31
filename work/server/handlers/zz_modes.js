@@ -409,6 +409,8 @@ module.exports = {
   },
   DugTreasure: (params = []) => {
     const types = Number(params[0]) || 1;
+    // Bộ đếm "chiếm cứ điểm hôm nay" (DailyInfo.DUG_COUNT — kho_bau.md mục 5; client MineralView.js:74
+    // hiện "hôm nay x/y"). Trước đây không có bộ đếm nào nên màn luôn 0 và hạn mức ngày không tồn tại.
     const ids = String(params[1] || "").split(",").map(Number).filter((x) => x > 0);
     if (!ids.length) return E.invalid("chưa chọn ninja khai thác");
     if (types < 1 || types > 3) return E.invalid("loại cứ điểm không hợp lệ");

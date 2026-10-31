@@ -25,6 +25,9 @@ const TTL = {
   RAID_ROOM: 120 * MINUTE,
   // A mine keeps paying after the dig ends; stop listing it a day after it became collectable.
   MINE: 24 * 60 * MINUTE,
+  // Biên nhận trận Đấu Trường chờ ArenaFightReport (kết quả client chạy): chỉ để đối chiếu, không phải
+  // dữ liệu của người chơi.
+  SETTLE: 10 * MINUTE,
 };
 
 // `clear` runs on every exit path; `expired` decides the TTL (the clear then runs too, from sweep()).
@@ -70,6 +73,22 @@ const FLAGS = [
     },
   },
   {
+    // Biên nhận trận Đấu Trường vừa xong (zz_arena.js: hạng/điểm/lịch sử đã áp). Giữ 10 phút để
+    // ArenaFightReport — kết quả THẬT client vừa chạy — còn đối chiếu/áp lại được; quá hạn thì thôi.
+    key: "arena_settle",
+    where: "misc.arenaLast (zz_arena.js ArenaFight -> ArenaFightReport)",
+    ttlMs: 10 * MINUTE,
+    clear: (st) => { const m = st && st.misc; if (m) m.arenaLast = null; },
+    expired: (st, at) => {
+      const m = st && st.misc;
+      if (!m || !m.arenaLast) return false;
+      const now = at === undefined ? NOW() : at;
+      if (now - (Number(m.arenaLast.at) || 0) * 1000 <= TTL.SETTLE) return false;
+      m.arenaLast = null;
+      return true;
+    },
+  },
+  {
     // Arena / Shadow Arena fight cooldown. Stored as a timestamp, so it expires by itself; the clear
     // keeps a past timestamp from being read as "still cooling" (zzz_charges.clearCd used truthiness).
     key: "arena_cd",
@@ -101,6 +120,10 @@ const MISC_KINDS = {
   evLuckyLogs: ["progress", "lịch sử quay"],
   evLuckyUsed: ["progress", "số lượt quay đã dùng"],
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
+  arenaLast: ["transient", "biên nhận trận Đấu Trường vừa áp, chờ ArenaFightReport", "arena_settle"],
+  groupLineup: ["progress", "đội hình thủ bang chiến (z_seed_guild.js, bug #87)"],
+  arenaNpcRanks: ["progress", "hạng hiện tại của 5 NPC trong bảng xếp hạng của nhân vật (đổi khi thắng — bug #47)"],
+  giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
   soulShop: ["progress", "mảnh đã mua ở shop hồn"],
   skillPts: ["progress", "điểm kỹ năng còn lại + mốc hồi"],
   dialog: ["progress", "mốc hội thoại NPC"],
@@ -129,6 +152,32 @@ const MISC_KINDS = {
   blacks: ["progress", "danh sách người chơi đã chặn (social_store)"],
   spTime: ["progress", "mốc chu kỳ hồi thể lực"],
 };
+
+// Thời gian chờ giữa hai trận = PkView.TIME_COLD = 600 s (ShadowView dùng lại cùng hằng số). CD lưu mốc
+// BẮT ĐẦU (giây) trong misc.chargesCd, nên "còn chờ" phải TÍNH, không đọc truthiness: zzz_charges cũ coi
+// mốc đã qua là hết chờ, còn một mốc vừa đặt lại bị coi là "hết" ngay.
+const FIGHT_CD_SEC = { arena: 600, dark: 600 };
+
+function cdAt(st, kind) {
+  const m = st && st.misc;
+  const cd = m && m.chargesCd;
+  return Number(cd && cd[kind]) || 0;
+}
+
+function cdLeft(st, kind, nowSec) {
+  const at = cdAt(st, kind);
+  if (!at) return 0;
+  const now = nowSec === undefined ? Math.floor(NOW() / 1000) : Number(nowSec);
+  return Math.max(0, at + (FIGHT_CD_SEC[kind] || 0) - now);
+}
+
+function setCd(st, kind, nowSec) {
+  const m = st && st.misc;
+  if (!m) return 0;
+  if (!m.chargesCd) m.chargesCd = { arena: 0, dark: 0 };
+  m.chargesCd[kind] = Math.floor(nowSec === undefined ? NOW() / 1000 : Number(nowSec));
+  return m.chargesCd[kind];
+}
 
 function onlineStateOf(playerId) {
   return S.onlineState(playerId) || null;
@@ -162,4 +211,4 @@ function catalog() {
   return FLAGS.map((f) => ({ key: f.key, where: f.where, ttlMs: f.ttlMs, hasClear: typeof f.clear === "function", hasExpiry: typeof f.expired === "function" }));
 }
 
-module.exports = { TTL, FLAGS, MISC_KINDS, catalog, clearFor, sweep, sweepAll, onlineStateOf };
+module.exports = { TTL, FLAGS, MISC_KINDS, FIGHT_CD_SEC, catalog, clearFor, sweep, sweepAll, onlineStateOf, cdAt, cdLeft, setCd };

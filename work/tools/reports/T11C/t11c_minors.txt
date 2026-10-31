@@ -1,0 +1,22 @@
+== mock=8943 ==
+PASS  tài khoản mới: DailyInfo DUG_COUNT=0, PLUNDER_COUNT=0 (không phải undefined)
+PASS  DailyGet PLUNDER_COUNT = 0 (BuyPlunderTimes.js:65)
+PASS  chiếm 1 cứ điểm: DUG_COUNT = 1 (MineralView hiện hôm nay/còn lại)
+PASS  cướp 1 lần: PLUNDER_COUNT = 1 (DailyGet = 1), vàng 1000000→1020000 "ok"
+PASS  sang ngày mới (/__tick): DUG_COUNT=0, PLUNDER_COUNT=0 (reset 05:00)
+PASS  chưa lưu: GetGroupLinuUp lineup.heros = [] (rỗng, không bịa 5 ninja cấp 100)
+PASS  SetGroupFightLineupEx lưu thật: đọc lại [{"hero_id":10020,"lv":1},{"hero_id":10030,"lv":1}] "ok"
+PASS  ninja trong đội hình là ninja THẬT của tài khoản (10020 lv 1)
+PASS  SetGroupFightLineup (bản thường) cũng lưu: [{"hero_id":10040,"lv":1}]
+PASS  CsGetHeroLineup: lineup.def_heros1 = [{"hero_id":10020,"lv":1},{"hero_id":10030,"lv":1}], def_heros2 = '' (CrossMyItemRender.js:107-128)
+PASS  ninja không sở hữu bị bỏ (đội hình còn 0 ninja)
+PASS  đăng nhập lại: đội hình còn 2 ninja (đã lưu DB)
+PASS  thành tựu 10001 khi CHƯA qua ải 50011 = lỗi 24002 (chưa đủ điều kiện): {"code":24002,"msg":"Chưa đáp ứng đủ điều kiện của thành tựu này"}
+PASS  thành tựu 30001 (cần cấp đội 5) khi cấp 1 = lỗi 24002: {"code":24002,"msg":"Chưa đáp ứng đủ điều kiện của thành tựu này"}
+PASS  thành tựu 70001 (pre_id 30002 chưa nhận) = lỗi 24002: {"code":24002,"msg":"Chưa đáp ứng đủ điều kiện của thành tựu này"}
+PASS  sau khi thắng ải 50011: nhận 10001 được, KC 10000→10020 (config +20)
+PASS  nhận 10001 lần hai = lỗi, không cộng thêm KC: {"code":24001,"msg":"Bạn đã nhận thưởng thành tựu này rồi"}
+PASS  thành tựu 10002 khi chưa qua ải 50012 = lỗi 24002 dù pre_id đã nhận: {"code":24002,"msg":"Chưa đáp ứng đủ điều kiện của thành tựu này"}
+PASS  thắng ải 50012 + đã nhận 10001 ⇒ nhận 10002 được: "ok"
+
+== TỔNG: PASS 19 · FAIL 0 ==

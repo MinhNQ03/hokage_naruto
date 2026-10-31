@@ -174,7 +174,7 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   // ---------- 5. Đấu trường: nhiệm vụ ngày type 8 + Hoạt động types 12 + thành tựu top BXH ----------
   a = await activityByType(s);
   const g12 = a[12] || 0;
-  r = await s.ask("ArenaFight", []);
+  r = await s.ask("ArenaFight", [900001, 1, "", "", 1]); // #47: cần fighter_id có thật trong bảng xếp hạng
   check(!r.error, "ArenaFight chạy được (skipReply)");
   d = await daily(s);
   a = await activityByType(s);

@@ -12,6 +12,7 @@
 const S = require("../state");
 const MINERAL = require("../mineral_state");
 const { E } = require("../errors");
+const GIFTS = require("../recharge_gifts");
 const CONF = S.CONFIG;
 
 
@@ -133,11 +134,15 @@ module.exports = {
     return { gold };
   },
 
-  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits), plus
-  // the Cứ Điểm daily counters (the mineral screen reads them from DailyInfo; see mineral_state.js).
+  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits), the
+  // Cứ Điểm daily counters (mineral_state.js) và các cờ nhận quà `FIRST_RECHARGE`/`VIP_GIFTBAG_<n>`
+  // (GiftView → DropMenu.js:459-478) do recharge_gifts.js giữ — icon quà tắt đúng sau khi nhận.
   DailyGet: (params = []) => {
     const key = String((params && params[0]) || "");
+    const gift = GIFTS.dailyValue(key);
+    if (gift !== undefined) return { key, value: gift };
     const m = /^PLAYER_GOODS2_COUNT_ID_(\d+)$/.exec(key);
+    // Bộ đếm Cứ Điểm (#61): BuyPlunderTimes.js:65,75 hỏi PLUNDER_COUNT; MineralView đọc cùng số qua DailyInfo.
     const mine = MINERAL.bag();
     if (key === "DUG_COUNT") return { key, value: Number(mine.dug) || 0 };
     if (key === "PLUNDER_COUNT") return { key, value: Number(mine.plunder) || 0 };

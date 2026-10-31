@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 35 | 12 | **52** |
-| `open` | 0 | 21 | 22 | **43**\* |
+| `fixed` | 5 | 41 | 14 | **60** |
+| `open` | 0 | 15 | 20 | **35**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
@@ -39,20 +39,14 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 
 | Ưu tiên | # | Vì sao chặn người chơi mới | Mức |
 |---|---|---|---|
-| 1 | #26 | Tài khoản mới **không có thư tân thủ** (hộp thư rỗng) ⇒ mất cả gói quà khởi đầu; cũng là quà hiển thị sai numbering (spec `account.md` mục 4) | major |
 | 2 | #29 | `LearnEquip` nhận nhẫn **sai ô, sai loại** (không theo `hero_quality[hero,bậc].equip_N`) ⇒ mặc đồ/tiến giai sai ngay từ ải đầu | major |
 | 3 | #30 | Rương Bí Kíp **không có 5 lượt miễn phí/ngày** (600 s) và thiếu hẳn rương Chiến Thuật (boxType 3) ⇒ người mới bị trừ vàng/KC ngay | minor |
 | 4 | #35 | Vĩ thú của Naruto **seed sẵn cả 9 con** + `UnlockBreast` mở **miễn phí** cho mọi ninja ⇒ nhãn "Cửu" hiện sai từ đầu (người dùng báo "Naruto cứ thành Cửu Vĩ") | minor |
 | 5 | #18 | Đánh ải xong **lượt/ngày vẫn 50/50** (không đếm) ⇒ không biết còn bao nhiêu lượt | major |
 | 6 | #39 | Mua vàng **không bao giờ bạo kích** (`Goods2Crit` không được đẩy) | minor |
-| 7 | #31 | **Quà nạp đầu / quà VIP5/9/11/13** báo "chưa hỗ trợ" dù config có đủ `box_drop[50041..50091]` | major |
 | 8 | #90 | `BeforeFight`/`Sweep` **không kiểm** `lv_limit`/`open_weekday`/`per_day_count`/3 sao/vé ⇒ vào và càn quét ải chưa mở, chưa 3 sao | major |
 | 9 | #91 | **Mua thêm lượt đánh ải** (`ResetChapter`) chưa có; rương sao 24/48/72 nhận qua thành tựu (phần thành tựu đã sửa) | major |
-| 10 | #46 | **Đấu trường** (Lv10): `ArenaInfo.rank` là số thay vì PkVo (hạng của tôi hiện 0) và không có CD 10 phút | major |
-| 11 | #47 | **Đấu trường**: `ArenaFight` luôn `isWin:1`, không đổi hạng/điểm/lịch sử | major |
 | 12 | #67 | **Càn quét ải đặc biệt** không kiểm 3 sao/vé 40010/lượt | major |
-| 13 | #75 | **Nhiệm vụ** (Lv40): "Làm mới" trừ 50.000 vàng/KC mà **nhiệm vụ không đổi**, bộ đếm luôn 0 | major |
-| 14 | #76 | **Nhiệm vụ**: càn quét trả 1 món cố định (config `task` không có cột số món) | major |
 | 15 | #78 | **Thức tỉnh**: `UpgradeQuality` bỏ qua `need_soul`/`need_fruit`/`need_item` (bậc ≥10) và nhiệm vụ S | major |
 | 16 | #81–#87 | **Bang hội** (Lv30): danh sách bang rỗng, tạo/xin/rời bang, lễ bái, cấu hình bang, HUD tài nguyên (`[object Object]`), guild chiến — chưa model | major |
 | 17 | #88/#89 | **Boss liên server/RAID**: `CrossBossInfo {}` → TypeError, không có thưởng hạng boss | minor |
@@ -87,12 +81,12 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 23 | Ải (hết đợt) | Trận đứng im ~60 s, chỉ sang đợt 2 khi bấm vào màn; mũi tên vàng không chữ | minor | 2 | chấp nhận (hành vi gốc: auto tắt thì phải bấm; phần "mũi tên không chữ" → #20) | T3q2 mục #23 (`FightScene.js:965-1002`) |
 | 24 | Làng → icon RAID BOSS | Ảnh vuông nền đen lọt trong khung tròn | minor | 9 | cần click | `t2_71.png` |
 | 25 | Đổi tên / đặt tên | `CreateRole` trả "thành công" mà **không đổi tên, không trừ 100 KC**; tên mặc định "Nhẫn Giả" | major | 10 | fixed 7cebe2bf | `ws_verify.txt [100]` tên đổi thật, lần 1 miễn phí, lần 2 −100 KC; `t4a_rename.js` |
-| 26 | Thư tân thủ (MessageInfo) | Hộp thư **rỗng**; mock khai quà lệch numbering ActiveItem ⇒ hiện "ninja id 0 ×1.000.000" | major | 10 | open | `ws_verify.txt [26]` `messages=[]`; spec `account.md` mục 4 |
+| 26 | Thư tân thủ (MessageInfo) | Tài khoản mới có **đúng 1 thư tân thủ** (loại 3, không quà) ghi vào bảng `mail` lúc Login — không gửi trùng khi đăng nhập lại (unique index `mail_kind_uniq`); thư có quà phải theo numbering BOXDROPTYPE | major | 10 | fixed cda21ca4 | `reports/T11C/t11c_mail.txt` (12 PASS); spec `account.md` mục 4, `thu.md` |
 | 27 | Ninja → Tăng cấp (trần) | Tới trần vẫn cho dùng sách, **mất sách mà không đổi gì** (exp kẹp `upg_exp-1`) | major | 10 | fixed e748db31 | `t4a_hero_exp.js` (1855 tổ hợp) |
 | 28 | Ninja → Tăng cấp (tài khoản mới) | Tài khoản mới **0 sách EXP** ⇒ không lên cấp ninja được | major | 7 | fixed 5f0fc613 | `ws_verify.txt [22]`; `t4a_journey.js` |
 | 29 | Ninja → Tiến giai / mặc nhẫn | `LearnEquip` nhận **nhẫn bất kỳ vào ô bất kỳ**; `UpgradeQuality` chỉ đòi 6 ô có đồ, bỏ qua hồn/vĩ thú/vật phẩm | major | 10 | open — túi khởi đầu đã đủ (5f0fc613), **luật config vẫn bị bỏ qua** | `ws_verify.txt [29]` LearnEquip[20002,10020,ô 1] = ok (phải là 20001); `zz_hero.js:37-60` |
 | 30 | Bí Kíp → rương | Luôn trừ tiền, **không có 5 lượt miễn phí/ngày** (600 s); thiếu rương Chiến Thuật (boxType 3) | minor | 10 | open | `ws_verify.txt [30]` DailyGet `BRONZE_BOX_TODAY_BUT_COUNT`=0, `BuyBox[3,1]`="Rương này không tồn tại"; `z_box.js:12-21` |
-| 31 | Quà nạp đầu / quà VIP | Nút Nhận báo "chưa hỗ trợ" dù config có `box_drop[50041/50051/50061/50071/50091]`; bảng `server_activity` (dòng 1001 "Nạp Lần Đầu;Quà Tân Thủ") cũng không được đọc | major | 12 | open | `ws_verify.txt [31]` error 42000; spec `vip_recharge.md` |
+| 31 | Quà nạp đầu / quà VIP | Trao cả rương `box_drop[50041/50051/50061/50071/50091]`, mỗi quà 1 lần, VIP theo thứ tự 5→9→11→13 và `vip_lv >= N`; `DailyGet FIRST_RECHARGE/VIP_GIFTBAG_*` trả cờ thật | major | 12 | fixed 14374fc4 bc3f9304 | `reports/T11C/t11c_gifts.txt` (12 PASS); spec `vip_recharge.md` |
 | 32 | Shop nạp (ShopStone) | Tab gói nạp trống + TypeError (`goodsId.split`) | major | 11 | fixed b41fe0b9 | `t4a_open_screens.js`; `shape_audit` |
 | 33 | Ninja → Bát Môn | `UpgradeBaMen` luôn lỗi "chưa có dữ liệu Bát Môn"; nút khoá mãi | minor | 12 | open | `ws_verify.txt [33]` error 42000; spec `ba_men.md` |
 | 34 | Học viện → Bí kíp / khảm ngọc | `GetSecrets` luôn `[]`, `WearSecret/UpgradeSecret/UnWearSecret` luôn lỗi; `UpgradeGem` chạy trên kho nhẫn | minor | 12 | open | `ws_verify.txt [34]`; spec `secret.md` |
@@ -107,8 +101,8 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 43 | Hoạt động (`process`) | `process` gán sẵn `{9001:7,9002:7,9011:15,9021:150000}` ⇒ tài khoản mới nhận ngay thưởng | major | 10 | fixed 86fbd8cf | `t4a_activities.js` |
 | 44 | Hoạt động (tiến độ) | Không handler nào tăng `process` theo hành động (đấu trường/quay/cướp mỏ/học viện) | minor | 4 | fixed 86fbd8cf | `t4a_activities.js` |
 | 45 | Hoạt động → fanpage | Thiếu `facebook_group_url`/`facebook_page_url` ⇒ nút fanpage không mở gì | minor | 11 | fixed 86fbd8cf | `t4a_activities.js`; `rpc_handlers.js:31` |
-| 46 | Đấu trường | `ArenaInfo.rank` là **số** (client `new PkVo` cần object) ⇒ hạng của tôi = 0; không có CD 10 phút | major | 11 | open | `ws_verify.txt [46]` `{"fightCount":0,"lastFightTime":0,"rank":6}`; `zz_arena.js:50` |
-| 47 | Đấu trường (khiêu chiến) | Luôn `{isWin:1, reward:{}}` ⇒ luôn thắng, **không đổi hạng/điểm/lịch sử** | major | 10 | open | `ws_verify.txt [47]` hạng 6→6, `ArenaFightHistory.history=[]`; `handlers_ext.js:32-38` |
+| 46 | Đấu trường | `ArenaInfo.rank` nay là **object PkVo** của chính người chơi + thời gian chờ 600 s (`lastFightTime`, mã 20005, xoá bằng 50 KC) | major | 11 | fixed bc3f9304 | `reports/T11C/t11c_arena.txt` (21 PASS); `zz_arena.js`; `live_state.js` cdLeft |
+| 47 | Đấu trường (khiêu chiến) | Thắng/thua theo chiến lực hai đội và theo kết quả client báo (`ArenaFightReport` là chuẩn); đổi hạng (cả người thật qua `persist.editOther`), ghi `ArenaFightHistory`; vàng/điểm mỗi trận để rỗng vì config không có (dau_truong.md §9) | major | 10 | fixed bc3f9304 | `reports/T11C/t11c_arena.txt` (21 PASS); `zz_arena.js` |
 | 48 | Đấu trường → thư thưởng hạng | Không có 3 loại thư (2/6/7); `ReadMessage` bỏ qua `box_id` | major | 4 | open — loại 2 đã sửa (a734e454); **loại 6/7 chờ luật đổi hạng** (config không có) | `t3q4_arena_mail.js` (29 PASS); spec `thu.md` |
 | 49 | Đấu trường → mua lượt / xoá CD | Mua lượt đọc lệch dòng `goods2` (đòi VIP 2 ở lần đầu); `ClearArenaFightCD` luôn lỗi | minor | 10 | open — bộ đếm mua lượt đã đúng; **CD đấu trường chưa có** (#46) | `ws_verify.txt [49]` `PLAYER_GOODS2_COUNT_ID_3001`=1, ClearArenaFightCD = "không có thời gian chờ"; `zzz_shop.js:26-30` |
 | 50 | Lôi Đài bóng tối (HUD) | Thiếu `hour_point`/`total_point` ⇒ "undefined/h" và số tổng rỗng | minor | 11 | open | `ws_verify.txt [50]` keys=rank,fightCount; `ShadowView.js:265` |
@@ -136,8 +130,8 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 72 | Tranh Bá (nút Càn quét) | `hasPass3` luôn 0; `SweepNinja` **không có handler** | minor | 8 | fixed e51d1687 | `t11_ninja.js`; `reports/T11/ws_verify.txt [72]`; `zz_modes.js:190-345` |
 | 73 | Tranh Bá → tab Lính | `GetGroupHires` luôn `{hires: []}` ⇒ tab trống, không thuê được | minor | 12 | open | `ws_verify.txt [73]`; `g2.js:47` |
 | 74 | Tranh Bá → shop (thiếu điểm) | Báo "Không đủ kim cương" cho mọi `price_type` | minor | 5 | fixed 8bce32c0 (T3q5) | `ws_verify.txt [74]` "Không đủ điểm Tranh Bá" mã 12005 |
-| 75 | Nhiệm vụ → Làm mới | Trừ 50.000 vàng/KC mà **nhiệm vụ không đổi**, `gold_refresh_count` hằng 0 | major | 10 | open | `ws_verify.txt [75]` task_id 11011→11011, refresh_count 0; `zzz_charges.js:58-74`, `zzz_tasks.js:53` |
-| 76 | Nhiệm vụ → nhận/càn quét | `TaskSweep` không chặn gọi lặp; số món = 1 hằng số (config `task` không có cột số món) | major | 10 | open | `ws_verify.txt [76]` 1 món; config.task cols không có `min_box_drop` |
+| 75 | Nhiệm vụ → Làm mới | Đổi sang chuỗi khác thật, trả state TaskInfo, `gold_refresh_count` đọc bộ đếm ngày thật (20 lượt vàng/ngày, 30 KC cần VIP 5) | major | 10 | fixed bf9d4bf1 | `reports/T11C/t11c_tasks.txt` (14 PASS); `zzz_tasks.js` RefreshTask; `day_counters.js` |
+| 76 | Nhiệm vụ → nhận/càn quét | Rơi ĐỦ mọi dòng `box_drop[task.box_id]`, trừ 50 KC + `cost_sp`, cần VIP 7, chặn quét lại khi chuỗi đã xong | major | 10 | fixed bf9d4bf1 | `reports/T11C/t11c_tasks.txt` (14 PASS); `zzz_tasks.js` TaskSweep/complete |
 | 77 | Nhiệm vụ → vào trận | `BeforeTaskFight` = signOnly: **không kiểm `cost_sp`, `limit_heros`, chuỗi nhiệm vụ** | minor | 10 | open | `ws_verify.txt [77]` BeforeTaskFight[15011] (limit_heros=10020) vẫn cấp sign; `z_seed_fight.js:117,145` |
 | 78 | Nhiệm vụ Thức Tỉnh | `UpgradeQuality` bỏ qua `need_soul`/`need_fruit`/`need_item` (bậc ≥10) + nhiệm vụ S | major | 10 | open (bằng chứng tĩnh: điều kiện chỉ áp ở bậc ≥10, tài khoản mới không tới được) | `ws_verify.txt [78]`; 11 dòng `hero_quality_up` có điều kiện; `zz_hero.js:49-60` |
 | 79 | Nhiệm vụ Thức Tỉnh (tab) | Ninja không có chuỗi S ⇒ màn trống, không nói vì sao | minor | 11 | chấp nhận (không tái hiện: cả 193 ninja trong config đều có `awake_task_ids`; `GetHeroAwakeTasks` trả map 0/1 đúng dạng) | `ws_verify.txt [79]` |
@@ -148,7 +142,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 84 | Bang hội → thiết lập/duyệt đơn/nhật ký | `GroupSetting` trả `{}` (báo thành công mà **không lưu**), nhật ký luôn rỗng | major | 12 | open | `ws_verify.txt [84]` GroupSetting={}; `g3.js:23` |
 | 85 | Bang hội → HUD tài nguyên | `GetGroupResource.resource` là **object** ⇒ HUD hiện "[object Object]"; không handler nào cộng `group_point` | major | 11 | open | `ws_verify.txt [85]` `resource={}`; `g2.js:50` |
 | 86 | Bang hội → Guild chiến | `GroupFightStatus.status = 0` (ngoài 1..5) ⇒ luôn "Đã bỏ mất thời gian tham chiến" | minor | 10 | open | `ws_verify.txt [86]`; `g3.js:34` |
-| 87 | Bang hội → đội hình thủ | Bịa 5 hero 10010 lv100; `SetGroupFightLineupEx` báo lỗi ⇒ không sửa được | minor | 12 | open | `ws_verify.txt [87]`; `z_seed_rest.js:19` |
+| 87 | Bang hội → đội hình thủ | `SetGroupFightLineup*` lưu thật đội hình của nhân vật; `GetGroupLinuUp`/`GetHeroLineup`/`CsGetHeroLineup` trả đúng dữ liệu đã lưu (không bịa ninja) | minor | 12 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `z_seed_guild.js` |
 | 88 | Boss liên server | `CrossBossInfo` trả `{}` ⇒ `CrossBossMainView.js:290` **TypeError** | minor | 1 | open (chưa lộ vì cửa vào liên server đã đóng) | `ws_verify.txt [88]` `{}`; `g1.js:63` |
 | 89 | Boss / RAID bang | Không đọc `cs_world_boss_rank_box`; RAID không bao giờ sang `replay` | minor | 12 | open (phần RAID replay: chấp nhận theo TASKS_NEXT mục 2) | `ws_verify.txt [89]` CrossBossRank=[], RaidStart="chưa vào phòng Raid"; `z_seed_raid.js:77-82` |
 | 90 | Cốt truyện / ải (điều kiện) | `BeforeFight` chỉ kiểm thể lực; `Sweep` không kiểm 3 sao/vé/VIP/lượt (bỏ qua cả `chapter.cd_time` — ải Săn Bắt 55041 có CD 600 s) | major | 10 | open | `ws_verify.txt [90]` Sweep ải 50012 (chưa 3 sao) vẫn trả thưởng; BeforeFight[55041] (lv_limit 14) ok; `z_seed_fight.js:68-121` |
@@ -173,7 +167,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 109 | Trận đánh (âm thanh) | Mỗi lần đơn vị chết: 5 request 404 + 2 EXCEPTION audio | minor | 6 | fixed e9bdf682 | `scan_audio_assets.js` (72/125 NPC thiếu file); bước regress `scan_audio_assets` |
 | 110 | Đăng ký tài khoản | Nhãn **tiếng Trung "确认密码"** ở ô thứ 3 | minor | 9 | fixed fc4fb071 | `reports/T4b/t4b_40_signup_after.png`; `scan_chinese` |
 | 111 | Điểm danh (tự nhận) | Mở màn là **tự nhận** thưởng, lịch ghi "đã điểm danh 31 lần" | major | 10 | trùng #17 (fixed 909f52c5) | `reports/TJ/tj4_06_signin.png`; `ws_verify.txt [17]` |
-| 112 | Thành tựu (nhận thưởng) | Bấm nhận thành tựu **chưa đạt điều kiện** hoặc chưa nhận dòng trước (`pre_id`) vẫn nhận được thưởng (client tự ẩn nút, nhưng server không kiểm) | minor | 10 | open | `reports/T10/ws_verify.txt [112]` ReceiveAchievement[10002] (cần qua ải 50012 + đã nhận 10001) = ok, KC 10.000→10.020; `zzz_achievements.js:29-37` chỉ kiểm "đã nhận chưa"; phát hiện khi rà cột config bị bỏ qua |
+| 112 | Thành tựu (nhận thưởng) | Server kiểm `pre_id` + `target_type` (1/3/4/5/6/7/8) trước khi trao thưởng; chưa đạt ⇒ lỗi 24002 | minor | 10 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `zzz_achievements.js` reached() |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 

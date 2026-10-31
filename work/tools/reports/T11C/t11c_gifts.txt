@@ -1,0 +1,15 @@
+== mock=8943 ==
+PASS  tài khoản mới: DailyGet FIRST_RECHARGE = 0 (icon quà nạp đầu còn sáng)
+PASS  tài khoản mới: DailyGet VIP_GIFTBAG_5 = 0
+PASS  ReceiveVipGiftBag[5] khi chưa nhận quà nạp đầu = lỗi nêu đúng lý do: Yêu cầu không hợp lệ: hãy nhận quà nạp đầu trước khi nhận quà VIP 5
+PASS  ReceiveFirstRecharge thành công (box_drop 50041): ok
+PASS  quà nạp đầu trao đủ mọi dòng box_drop: type620540 0→50 · type4gold 1000000→6000000 · type10sp 60→560 · type5stone 10000→15000
+PASS  DailyGet FIRST_RECHARGE = 1 sau khi nhận (icon quà tắt)
+PASS  nhận quà nạp đầu lần 2 = lỗi (không nhân đôi phần thưởng): Bạn đã nhận quà nạp đầu này rồi
+PASS  quà VIP 5 trao đúng rương 50051: 20130 0→30
+PASS  DailyGet VIP_GIFTBAG_5 = 1 sau khi nhận
+PASS  nhận quà VIP 5 lần 2 = lỗi: Bạn đã nhận quà VIP 5 này rồi
+PASS  VIP 8 nhận quà VIP 9 = lỗi 16001 cần nâng VIP: Cần nâng cấp VIP (cần 9)
+PASS  ReceiveVipGiftBag[7] (không phải 5/9/11/13) = lỗi: Yêu cầu không hợp lệ: quà VIP chỉ có 5, 9, 11 hoặc 13
+
+== TỔNG: PASS 12 · FAIL 0 ==

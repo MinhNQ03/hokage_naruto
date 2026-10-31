@@ -448,6 +448,9 @@ async function handleLogin(ws, params) {
     const flagCap = persist.capture(ws._state);
     const swept = LIVE.sweep(ws._state);
     // T7b: hòm thư GM nằm ở bảng `mail` — nạp vào state để MessageInfo/ReadMessage trả lời đồng bộ.
+    // #26: thư tân thủ do GAME phát, ghi MỘT lần/1 nhân vật vào bảng `mail` (unique index
+    // mail_kind_uniq) nên đăng nhập lại không gửi trùng; phải ghi TRƯỚC refresh để thư có ngay lần đầu.
+    await mailStore.sendNewbie(id).catch((e) => console.log("[mail] không gửi được thư tân thủ: " + e.message));
     await mailStore.refresh(ws._state).catch((e) => console.log("[mail] không nạp được thư: " + e.message));
     // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
     adminNotify.onLogin(ws);

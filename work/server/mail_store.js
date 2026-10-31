@@ -10,6 +10,7 @@
 // Loaded into the character state at Login (state.mails) and reloaded when the console announces new
 // mail over the ninja_admin channel (see admin_notify.js).
 const { pool } = require("./db/config");
+const S = require("./state");
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const epoch = (d) => (d ? Math.floor(new Date(d).getTime() / 1000) : 0);
@@ -93,7 +94,37 @@ async function markClaimed(characterId, mailId) {
   return rowCount;
 }
 
-// Thư do GAME tự phát (không phải GM): hiện chỉ có thư thưởng hạng Đấu trường hằng ngày (loại 2).
+// Thư tân thủ (bug #26): MỘT thư cho mỗi nhân vật, ghi vào bảng `mail` nên đăng nhập lại không gửi
+// trùng (unique index `mail_kind_uniq` trên (character_id, params->>'kind')) và nhân vật offline vẫn
+// nhận được ở lần vào sau. Quà khởi đầu KHÔNG nằm trong thư: `ConfigData.json` không có bảng thư nào
+// (account.md mục 4, thu.md "Kỳ vọng cho tài khoản mới") — gói khởi đầu là `global_var.INIT_GOLD` /
+// `INIT_STONE` / `INIT_VIP` + `data/starter.json`, đã trao vào state lúc tạo nhân vật. Thư chỉ giải
+// thích luật chơi. Khi có quà, `params.items` phải theo bảng số hiệu BOXDROPTYPE của client
+// (MailReward.js:249-283) — numbering ActiveItem cũ làm thư hiện "ninja id 0 ×1.000.000" (#26).
+const NEWBIE_TITLE = "Thư tân thủ";
+function newbieBody() {
+  const gv = {};
+  for (const r of S.CONFIG.global_var) gv[r.k] = r.v_string;
+  const gold = Number(gv.INIT_GOLD) || 0, stone = Number(gv.INIT_STONE) || 0;
+  return "Chào mừng ninja đến với Làng Lá!\n"
+    + "Tài khoản của bạn đã có sẵn " + gold.toLocaleString("vi-VN") + " vàng và "
+    + stone.toLocaleString("vi-VN") + " kim cương, ninja Naruto, Sasuke, Sakura cùng bộ nhẫn thuật cơ bản.\n"
+    + "Hãy làm theo bàn tay hướng dẫn để đi hết phần mở đầu, rồi mở Nhiệm vụ mỗi ngày và Đấu Trường khi đủ cấp.";
+}
+async function sendNewbie(characterId) {
+  const id = n(characterId);
+  if (!id) return null;
+  const { rows } = await pool.query(
+    `INSERT INTO mail (character_id, title, body, attachments, message_type, send_name, box_id, params, source)
+     VALUES ($1, $2, $3, '[]'::jsonb, 3, $4, 0, $5::jsonb, 'system')
+     ON CONFLICT (character_id, (params->>'kind')) DO NOTHING
+     RETURNING id`,
+    [id, NEWBIE_TITLE, newbieBody(), "Hệ thống", JSON.stringify({ kind: "newbie" })]
+  );
+  return rows[0] ? Number(rows[0].id) : null;
+}
+
+// Thư do GAME tự phát (không phải GM): thư thưởng hạng Đấu trường hằng ngày (loại 2) và thư tân thủ.
 // Game là chủ ghi của bảng `mail` với loại thư này (một dòng/1 nhân vật/1 kỳ), console chỉ INSERT thư GM;
 // nhận thư vẫn đi qua đường ghi state bình thường của nhân vật (T5b + ledger) như mọi lệnh khác.
 async function sendSystem(characterId, msg) {
@@ -111,4 +142,4 @@ async function sendSystem(characterId, msg) {
   return rows[0] ? Number(rows[0].id) : null;
 }
 
-module.exports = { view, fetchMails, refresh, markRead, markClaimed, sendSystem };
+module.exports = { view, fetchMails, refresh, markRead, markClaimed, sendSystem, sendNewbie };

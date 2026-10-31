@@ -187,7 +187,9 @@ function makeState() {
   // rank/best_rank: hạng hiện tại và hạng cao nhất từng đạt. Bảng xếp hạng của bản test có 5 NPC + người
   // chơi, nên hạng đầu tiên của một tài khoản mới là 6 (handlers/zz_arena.js). best_rank nuôi thành tựu
   // 70001-70004 và thư thưởng hạng đấu trường hằng ngày (side_effects.js, bảng arena_rank_box).
-  const arena = { fight_count: 0, rank: ARENA_START_RANK, best_rank: ARENA_START_RANK, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
+  // win_count/history: số trận thắng + nhật ký trận cho PkVo.win_count và ArenaFightHistory (bug #47).
+  const arena = { fight_count: 0, win_count: 0, rank: ARENA_START_RANK, best_rank: ARENA_START_RANK,
+    history: [], lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
   const guide = { step: ADMIN ? 12 : 0 };
   const boxDraws = { 1: 0, 2: 0 }; // BuyBox pity counter (was lazily created by handlers/z_box.js)
   // Scratch per-character state for handlers (skill points, school/tower progress, event claims,

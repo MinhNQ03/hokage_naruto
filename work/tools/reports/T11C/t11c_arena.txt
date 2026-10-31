@@ -1,0 +1,24 @@
+== mock=8943 ==
+PASS  ArenaInfo.rank là OBJECT PkVo (hạng 6) — PkView.js:68 `new PkVo(data.rank)`, không phải số [object Object]
+PASS  def_heros của tôi = JSON [{hero_id}] gồm ninja MÌNH sở hữu: [10020,10030,10040]
+PASS  PkVo có fighter_id/player_lv/player_name thật (tên = '')
+PASS  tài khoản mới: chưa có thời gian chờ (lastFightTime=0), chưa dùng lượt (fightCount=0)
+PASS  ArenaFight với fighter_id lạ = lỗi 20003 'chưa tìm thấy đối thủ': {"code":20003,"msg":"Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"}
+PASS  ArenaFight vào chính mình = lỗi: {"code":20007,"msg":"Không thể khiêu chiến chính mình"}
+PASS  ArenaFight trả skipReply=1 + isWin=0 (kết quả do server so chiến lực hai đội, không còn luôn 1)
+PASS  sau trận: fightCount=1, lastFightTime=1793463165 (mốc bắt đầu chờ 600 s)
+PASS  lastFightTime là thời điểm thật (lệch 0 s)
+PASS  trận kế bị chặn bởi thời gian chờ = lỗi 20005: {"code":20005,"msg":"Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 600 giây)"}
+PASS  bị chặn thì KHÔNG mất lượt (fightCount vẫn 1)
+PASS  ClearArenaFightCD: −50 kim cương (ARENA_CD_COST_STONE=50), lastFightTime về 0
+PASS  ArenaFightReport báo THẮNG ⇒ hạng 6 → 1 (đổi hạng với đối thủ hạng 1)
+PASS  lịch sử: dòng mới nhất is_atk_win=1, rank_change=5
+PASS  dòng lịch sử đủ field PkNoteVo đọc (atk_name/def_name/create_time)
+PASS  bảng xếp hạng không trùng hạng sau khi đổi: [1,2,3,4,5,6]
+PASS  ArenaFightReport cho trận không có = lỗi 18006: {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+PASS  quá 5 lượt/ngày = lỗi 20006, fightCount = 5
+PASS  B hạng 1 (cao hơn) < D hạng 6 ⇒ D thắng B thì đổi hạng
+PASS  thắng người thật: D 6→1, B 1→6 (đổi hạng hai bên, B ghi qua editOther)
+PASS  B đăng nhập lại: hạng 6 = 6 (đã lưu DB)
+
+== TỔNG: PASS 21 · FAIL 0 ==

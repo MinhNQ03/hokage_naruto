@@ -1,0 +1,15 @@
+== mock=8943 ==
+PASS  tài khoản mới có 1 thư (kỳ vọng 1 = thư tân thủ)
+PASS  thư tân thủ: params.kind = newbie · tiêu đề/nội dung = Chào mừng ninja đến với Làng Lá!
+PASS  message_type = 3 (3 = thư hệ thống, Mail.js:27-47)
+PASS  thư không kèm rương/quà (box_id=0, items=undefined) nên không thể hiện sai numbering
+PASS  thư chưa đọc (has_read=0)
+PASS  ReadMessage[11] = ok
+PASS  sau khi nhận: 1 thư, has_read = 1 (đúng luật ẩn thư của MailView.js:59)
+PASS  đọc lại thư đã nhận = lỗi (không nhân đôi quà): Bạn đã nhận đọc thư này rồi
+PASS  đăng nhập lại: id thư = [11] (kỳ vọng [11] — không sinh thư trùng)
+PASS  đăng nhập lần 3: id thư = [11] (kỳ vọng [11])
+PASS  tài khoản thứ hai: 1 thư tân thủ của chính nó
+PASS  id thư của hai tài khoản khác nhau (mỗi nhân vật một dòng)
+
+== TỔNG: PASS 12 · FAIL 0 ==

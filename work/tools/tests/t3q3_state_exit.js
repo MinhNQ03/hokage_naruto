@@ -87,7 +87,8 @@ const signOf = (pkg) => (pkg && pkg.data && pkg.data.sign) || null;
   await c.ask("RaidLeave", []);
 
   // ---- 3 + 4. hết lượt hôm nay -> sang ngày mới dùng lại được ----
-  await c.ask("ArenaFight", [9, 1, "", "", 1]);
+  // #47: ArenaFight kiểm đối thủ thật trong bảng xếp hạng (NPC 900001) và tiêu 1 lượt + đặt CD 600 s.
+  await c.ask("ArenaFight", [900001, 1, "", "", 1]);
   await c.ask("BuyGoods2", [1001]);
   const used = Number((((await c.ask("ArenaInfo", [])).data) || {}).fightCount) || 0;
   const bought = Number((((await c.ask("DailyGet", ["PLAYER_GOODS2_COUNT_ID_1001"])).data) || {}).value) || 0;

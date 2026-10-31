@@ -46,6 +46,9 @@ const CODE = {
   SIGN_IN_DONE: 19000, // Hôm nay đã điểm danh
   SIGN_IN_FAILED: 19001,
   ARENA_NO_FIGHT: 20006, // Số lần khiêu chiến trong đấu trường không đủ
+  ARENA_CD: 20005,       // Chưa hết thời gian chờ (PkView.TIME_COLD = 600 s)
+  ARENA_FOE: 20003,      // Chưa tìm thấy đối thủ
+  ARENA_SELF: 20007,     // Không thể khiêu chiến bản thân
   SHOP_MISSING: 21000, // Shop không tồn tại
   SHOP_ITEM_MISSING: 21002, // Không tìm thấy vật phẩm
   SHOP_SOLD: 21003,    // Vật phẩm đã được mua
@@ -123,6 +126,8 @@ const E = {
   taskMissing: () => e(CODE.TASK_MISSING, "Không còn nhiệm vụ ngày nào để làm"),
   achClaimed: () => e(CODE.ACH_CLAIMED, "Bạn đã nhận thưởng thành tựu này rồi"),
   achMissing: () => e(CODE.ACH_MISSING, "Không tìm thấy thành tựu này"),
+  // Điều kiện chưa đạt (target_type/target_count/pre_id) — client có sẵn dòng error_24002.
+  achNotMet: () => e(CODE.ACH_NOT_MET, "Chưa đáp ứng đủ điều kiện của thành tựu này"),
   signInDone: () => e(CODE.SIGN_IN_DONE, "Hôm nay bạn đã điểm danh rồi"),
   signInAll: () => e(CODE.SIGN_IN_DONE, "Tháng này bạn đã điểm danh đủ cả tháng rồi"),
   activityMissing: () => e(CODE.ACTIVITY_MISSING, "Không tìm thấy hoạt động này"),
@@ -174,6 +179,11 @@ const E = {
   chapterLimit: (what) => e(CODE.CHAPTER_LIMIT, (what || "Ải này") + " đã hết lượt hôm nay, quay lại vào ngày mai"),
   chapterCd: (secs) => e(CODE.CHAPTER_CD, "Ải này đang trong thời gian hồi" +
     (Number(secs) > 0 ? ", còn " + Math.ceil(Number(secs) / 60) + " phút" : "")),
+  // Còn N giây chờ giữa hai trận (client: error_20005 "Chưa hết thời gian chờ", PkView.TIME_COLD 600 s).
+  arenaCd: (left) => e(CODE.ARENA_CD, "Chưa hết thời gian chờ giữa hai trận Đấu Trường"
+    + (left === undefined ? "" : " (còn " + Math.ceil(Number(left)) + " giây)")),
+  arenaFoe: () => e(CODE.ARENA_FOE, "Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"),
+  arenaSelf: () => e(CODE.ARENA_SELF, "Không thể khiêu chiến chính mình"),
 
   // ---- features this test build cannot do (T1c3: an honest "not here", never a fake success) ----
   unsupported: (what) => e(CODE.UNSUPPORTED, "Tính năng " + what + " cần máy chủ thật — bản test này chưa hỗ trợ"),

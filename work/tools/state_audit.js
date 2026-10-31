@@ -189,7 +189,12 @@ const MODES = {
     settle: (c, s) => c.ask("AfterPlunderTreasure", [s, 1, ""]),
   },
   raid: { label: "raid", open: (c) => c.ask("RaidCreate", [1]), settle: (c) => c.ask("RaidLeave", []) },
-  arena: { label: "đấu trường", open: (c) => c.ask("ArenaFight", [9, 1, "", "", 1]) },
+  // #46/#47: đấu trường có ĐÚNG 5 lượt/ngày và chờ 600 s giữa hai trận, đối thủ phải có trong bảng xếp
+  // hạng. Ma trận này vào đấu trường nhiều lần trên cùng một nhân vật, nên trả phí xoá CD như người chơi.
+  arena: {
+    label: "đấu trường",
+    open: async (c) => { await c.ask("ClearArenaFightCD", []); return c.ask("ArenaFight", [900001, 1, "", "", 1]); },
+  },
   // Mỗi ninja chỉ trấn giữ MỘT mỏ và mỗi ngày có hạn lượt chiếm (#57): chọn ninja CHƯA trấn giữ mỏ
   // nào; hết ninja rảnh là hạn mức hợp lệ (audit này kiểm cờ trạng thái, không kiểm hạn mức tài nguyên).
   mine: {
@@ -315,7 +320,9 @@ async function dailyCycle() {
   const c = p.c;
   const arenaBefore = await c.ask("ArenaInfo", []);
   const used0 = Number((arenaBefore.data || {}).fightCount) || 0;
-  for (let i = 0; i < 5; i++) await c.ask("ArenaFight", [9, 1, "", "", i]);
+  // #46/#47: đấu trường chờ 600 s giữa hai trận và đối thủ phải có trong bảng xếp hạng (NPC 900001);
+  // muốn đánh 5 trận liền thì trả 50 KC xoá chờ như người chơi.
+  for (let i = 0; i < 5; i++) { await c.ask("ClearArenaFightCD", []); await c.ask("ArenaFight", [900001, 1, "", "", i]); }
   const usedNow = Number(((await c.ask("ArenaInfo", [])).data || {}).fightCount) || 0;
   if (!(usedNow > used0)) fail("ArenaFight không tăng fightCount (client tính lượt còn lại từ số này)");
   // goods2: mua 1 lượt thể lực/1 vàng? Dùng DailyGet để đọc bộ đếm lượt mua hôm nay.
