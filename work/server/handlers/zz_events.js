@@ -16,6 +16,8 @@ const { E } = require("../errors");
 const S = require("../state");
 // Bộ đếm Cứ Điểm trong ngày (DUG_COUNT / PLUNDER_COUNT) — một chỗ giữ luật ở mineral_state.js.
 const MINERAL = require("../mineral_state");
+// Lượt/ngày + mốc hồi của ải Săn Bắt / Thí Luyện (một chỗ: server/special_fight.js).
+const SPECIAL = require("../special_fight");
 
 // Apply a reward list of {type, item_id, amount} (ActiveItem numbering) to the shared player state.
 // The ActiveItem -> BoxDrop mapping lives in state.js so gift codes and mail use the same one.
@@ -131,6 +133,9 @@ function dailyCount() {
   const mine = MINERAL.bag();
   out.DUG_COUNT = Number(mine.dug) || 0;
   out.PLUNDER_COUNT = Number(mine.plunder) || 0;
+  // Ải Săn Bắt / Thí Luyện: CHAPTER_DIFFICULT_5500..5504 (lượt đã dùng) + SPECIAL_CHAPTER_TIME_*
+  // (mốc đánh trước) — TrainChooseView.js:54-59 đọc đúng 2 khoá này; thiếu thì đánh vô hạn (#64).
+  SPECIAL.dailyKeys(out);
   return out;
 }
 // sign_in.item_type and daily_task.award_type dùng bảng TaskReward (client modules/honor/

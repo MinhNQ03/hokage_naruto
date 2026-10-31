@@ -169,6 +169,11 @@ const E = {
   // same reason, and After* dialogs render that row instead of "undefined".
   fightExpired: () => e(CODE.FIGHT_EXPIRED, "Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"),
   arenaNoFight: () => e(CODE.ARENA_NO_FIGHT, "Bạn đã dùng hết lượt khiêu chiến Đấu Trường hôm nay"),
+  // Ải đặc biệt (Săn Bắt / Thí Luyện) có lượt/ngày và thời gian hồi riêng (san_bat_thi_luyen.md A3.4);
+  // hai mã này là đúng hai dòng client dùng cho hai lý do đó (error_17000 / error_17002).
+  chapterLimit: (what) => e(CODE.CHAPTER_LIMIT, (what || "Ải này") + " đã hết lượt hôm nay, quay lại vào ngày mai"),
+  chapterCd: (secs) => e(CODE.CHAPTER_CD, "Ải này đang trong thời gian hồi" +
+    (Number(secs) > 0 ? ", còn " + Math.ceil(Number(secs) / 60) + " phút" : "")),
 
   // ---- features this test build cannot do (T1c3: an honest "not here", never a fake success) ----
   unsupported: (what) => e(CODE.UNSUPPORTED, "Tính năng " + what + " cần máy chủ thật — bản test này chưa hỗ trợ"),

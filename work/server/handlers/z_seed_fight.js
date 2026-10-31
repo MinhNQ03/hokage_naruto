@@ -15,6 +15,8 @@ CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || [
 // one session table, so a fight can only settle once and a stale sign can never pay out. Sessions
 // are keyed by the player (the DB character id, state.currentPlayerId), never shared.
 const SESSION = require("../fight_session");
+// Lượt/ngày + thời gian hồi của ải Săn Bắt / Thí Luyện (một chỗ: server/special_fight.js).
+const SPECIAL = require("../special_fight");
 // Stars won per difficulty, merged into ChapterInfo so the next stage unlocks after a win.
 const progress = () => S.miscGet("fightProgress", () => ({}));
 function recordWin(difficult, chapterId, star) {
@@ -72,6 +74,10 @@ function beforeChapter(kind) {
     if (!ch) return E.chapterMissing();
     const pl = global.__player;
     if (pl && (pl.sp || 0) < (ch.cost_sp || 0)) return E.sp(ch.cost_sp);
+    // Săn Bắt / Thí Luyện: hết lượt trong ngày hoặc còn thời gian hồi thì không vào được — client
+    // chặn bằng DailyInfo (TrainChooseView.js:214-223), server phải chặn cùng luật.
+    const blocked = SPECIAL.block(chapterId);
+    if (blocked) return blocked;
     const difficult = Number(params[1]) || 1;
     const heroIds = String(params[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
     return issue(kind, chapterId, difficult, heroIds);
@@ -85,6 +91,7 @@ function afterChapter(kind) {
     const win = Number(params[1]) === 1 || params[1] === true;
     const star = Number(params[2]) || 0;
     const r = reward(p.chapterId, win, p.heroIds, p.items);
+    SPECIAL.charge(p.chapterId);              // một lượt đã dùng + mốc hồi (thắng hay thua)
     // First 3-star clear pays the stage gold three times (FightEndView "Vàng x 3").
     const prev = (progress()[p.difficult] || {})[p.chapterId] || 0;
     const first3 = win && star >= 3 && prev < 3;
@@ -101,12 +108,17 @@ function sweep(params = []) {
   if (!ch) return E.chapterMissing();
   const pl = global.__player;
   if (pl && (pl.sp || 0) < (ch.cost_sp || 0) * count) return E.sp((ch.cost_sp || 0) * count);
+  // Càn quét ải đặc biệt cũng tiêu lượt/ngày và kiểm thời gian hồi như đánh thật
+  // (MopupView "mỗi lượt trừ 1 lượt/ngày" — san_bat_thi_luyen.md A4).
+  const blocked = SPECIAL.block(chapterId);
+  if (blocked) return blocked;
   const allItems = [];
   let gold = 0, exp = 0;
   for (let i = 0; i < count; i++) {
     const drops = drawDrops(chapterId);
     allItems.push(drops);
     const r = reward(chapterId, true, [], drops);
+    SPECIAL.charge(chapterId);
     gold += r.gold; exp += r.exp;
   }
   return { allItems, gold, exp };

@@ -388,10 +388,26 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     }
   }
   if (run(64)) {
-    const di = D(await S.ask("DailyInfo", [])).dailyCount || {};
-    const miss = ["CHAPTER_DIFFICULT_5503", "CHAPTER_DIFFICULT_5504"].filter((k) => di[k] === undefined);
-    wantBug(64, miss.length > 0, "DailyInfo thiếu " + miss.join(",") + " (Săn Bắt/Thí Luyện ⇒ lượt vô hạn, không hồi 600 s)",
-      "có lượt/ngày + thời gian hồi", "keys=" + Object.keys(di).length);
+    // Luật (san_bat_thi_luyen.md A3.4): DailyInfo trả `CHAPTER_DIFFICULT_<khu>` = lượt đã dùng hôm nay
+    // và `SPECIAL_CHAPTER_TIME_<khu>` = mốc đánh trước (TrainChooseView.js:54-59); đánh lại trong
+    // `cd_time` 600 s thì bị chặn. Khu 5504 = Rừng Săn Bắt, 5503 = Làng Mưa.
+    const fams = [5500, 5501, 5502, 5503, 5504];
+    const miss = [];
+    const di0 = D(await S.ask("DailyInfo", [])).dailyCount || {};
+    for (const f of fams) for (const k of ["CHAPTER_DIFFICULT_", "SPECIAL_CHAPTER_TIME_"]) {
+      if (di0[k + f] === undefined) miss.push(k + f);
+    }
+    const bf = await S.ask("BeforeSpecialFight", [55041, 5, "10020"]);
+    const af = await S.ask("AfterFight", [D(bf).sign, 1, 3]);
+    const di1 = D(await S.ask("DailyInfo", [])).dailyCount || {};
+    const bf2 = await S.ask("BeforeSpecialFight", [55041, 5, "10020"]);
+    const cd = !!ERR(bf2) && Number(ERR(bf2).code) === 17002;
+    wantBug(64, miss.length > 0 || Number(di1.CHAPTER_DIFFICULT_5504) !== Number(di0.CHAPTER_DIFFICULT_5504) + 1
+        || !(Number(di1.SPECIAL_CHAPTER_TIME_5504) > 0) || !cd,
+      "Săn Bắt 55041: thiếu khoá " + (miss.join(",") || "không") + ", lượt " + di0.CHAPTER_DIFFICULT_5504 + "→" + di1.CHAPTER_DIFFICULT_5504
+        + ", mốc hồi " + di1.SPECIAL_CHAPTER_TIME_5504 + ", đánh lại = " + errText(bf2),
+      "có lượt/ngày + mốc hồi 600 s (đánh lại bị chặn)",
+      "CHAPTER_DIFFICULT_5504 " + di1.CHAPTER_DIFFICULT_5504 + " · SPECIAL_CHAPTER_TIME_5504 " + di1.SPECIAL_CHAPTER_TIME_5504 + " · " + errText(af));
   }
   if (run(67)) {
     const r = await S.ask("SweepSpecial", [55041, 1, 1]);
