@@ -15,6 +15,7 @@ Ngày lập: 2026-10-31. Mốc code: commit `ce6fe52` trên `master`.
 Không đọc thêm gì khác cho tới khi task cần. Không quét thư mục.
 
 ## 1. Luật cứng (vi phạm = review trả lại)
+- Không ghi gì cần giữ (bằng chứng, ảnh, log, script, clone) vào `/tmp`: máy tắt là mất. Ảnh/log vào `work/tools/reports/<T>/`, script vào `work/tools/`. Chỉ hồ sơ Chrome tạm được ở /tmp.
 
 **Phạm vi file**
 - KHÔNG sửa: `bản_test.ipa`, `work/ipa/`, `work/decoded/` (trừ khi task ghi rõ), `work/client/frameworks/`.

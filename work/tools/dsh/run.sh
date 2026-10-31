@@ -14,9 +14,10 @@ fi
 [ -z "${DEEPSEEK_API_KEY:-}" ] && { echo "missing DEEPSEEK_API_KEY (~/.dsh/deepseek.env)" > "$out/$label.err"; exit 3; }
 export DEEPSEEK_API_KEY
 # Own harness home so the desktop app's settings (v4-pro/high) do not apply; model per job via env.
-export DSH_HOME="$HOME/.dsh-worker"; mkdir -p "$DSH_HOME"
+base="$HOME/.dsh-worker"; export DSH_HOME="$base/jobs/$label"   # per job: parallel jobs must not overwrite each other's model
+[ -d "$DSH_HOME/profiles" ] || { mkdir -p "$DSH_HOME"; cp -r "$base/profiles" "$base/llm-deepseek" "$DSH_HOME/" 2>/dev/null; }
 printf 'agent-default-model:\n  provider: deepseek-official\n  model: %s\n  reasoningEffort: %s\n' \
-  "${DSH_MODEL:-deepseek-v4-flash}" "${DSH_EFFORT:-high}" > "$DSH_HOME/settings.yaml"
+  "${DSH_MODEL:-deepseek-flash}" "${DSH_EFFORT:-high}" > "$DSH_HOME/settings.yaml"
 DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
   node /opt/DeepSeek-Harness/resources/harness/lib/bin.js --profile headless \
   --patch "$repo/work/tools/dsh/headless.patch.yml" "$*" \
