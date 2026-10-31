@@ -498,6 +498,21 @@ const UNMODELED = {
     }
   }
 
+  // 2c. Chat thế giới của CHÍNH mình: tên/cấp/VIP phải là thật (trước T4c mock ghi "Admin"/cấp 50/VIP 15).
+  const chat = await send("LsvChatSend", ["chào mọi người"]);
+  const row = (chat.data || {}).chat || {};
+  if (chat.error) fail("LsvChatSend — trả lỗi: " + JSON.stringify(chat.error));
+  else {
+    const bad = [];
+    if (String(row.player_name) === "Admin") bad.push('player_name tự nhận "Admin" cho tài khoản chưa đặt tên');
+    if (Number(row.player_lv) !== 1) bad.push("player_lv=" + row.player_lv + " (kỳ vọng 1)");
+    if (Number(row.player_vip) !== Number(ctx.attr.vip_lv) && Number(row.vip_lv) !== Number(ctx.attr.vip_lv)) {
+      bad.push("vip=" + (row.player_vip ?? row.vip_lv) + " (kỳ vọng " + ctx.attr.vip_lv + ")");
+    }
+    if (bad.length) fail("LsvChatSend — " + bad.join("; "));
+    else ok("LsvChatSend — dòng chat của mình: tên thật, lv 1, VIP " + ctx.attr.vip_lv);
+  }
+
   await beastTry("mở Vĩ thú với 20 hồn", true, 1);
   await beastTry("mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40)", false);
   const info = await send("BeastInfo", []);

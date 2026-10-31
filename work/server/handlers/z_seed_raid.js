@@ -38,7 +38,7 @@ function newRoom(bossId) {
     bossId: boss.id,
     hostId: S.currentPlayerId(),
     state: "waiting",
-    members: [{ playerId: S.currentPlayerId(), name: S.attr.team_name || "Admin", heroId: 0 }],
+    members: [{ playerId: S.currentPlayerId(), name: String(S.attr.team_name || ""), heroId: 0 }],
     rewardPreview: boss.reward,
     rewardItemId: RULES.rewardItemId,
     win: 0,

@@ -24,7 +24,10 @@ const ACC = "notown_" + String(Date.now()).slice(-7);
 // Field có mùi "state theo tài khoản": nếu khác 0/rỗng trên tài khoản mới thì phải giải thích được.
 const SUSPECT = /(^|_)(is_win|has_pass|has_pick|has_received|star|exp|expire|count|num|times|left|used|receive|point|rank|lv|level|wave|layer|status|amount)$/i;
 // Field mà giá trị "đang tiến độ" hợp lệ với NPC/đối thủ (bỏ qua khi đối tượng là NPC).
-const NPC_KEYS = /^(npc|player_name|player_lv|player_icon|player_id|hero_id|quality|name|id|box_|reward|price|cost|limit|cap|max|reset)/i;
+// Field mô tả NGƯỜI KHÁC (người nói trong chat, chủ dòng bảng xếp hạng, NPC) — không phải tiến độ của
+// tài khoản mình. `vip_lv`/`player_vip` là của người nói (chat là state chung server, có tin của người khác
+// thì tài khoản mới vẫn thấy) nên không tính là seed; phần "dòng của CHÍNH mình" do new_account_audit kiểm.
+const NPC_KEYS = /^(npc|player_name|player_lv|player_vip|vip_lv|player_icon|player_id|hero_id|quality|name|id|box_|reward|price|cost|limit|cap|max|reset)/i;
 
 function notOwnList() {
   const src = fs.readFileSync(path.join(__dirname, "new_account_audit.js"), "utf8");

@@ -186,7 +186,7 @@ module.exports = {
     for (let i = 0; i < count; i++) {
       const won = pool[Math.floor(Math.random() * pool.length)];
       grant([{ type: won.item_type, item_id: won.item_id, amount: won.item_amount }]);
-      const log = { seq: won.seq, player_name: "Admin", item: won.item_id };
+      const log = { seq: won.seq, player_name: String(S.attr.team_name || ""), item: won.item_id };
       logs.push(log);
       luckyLogs().push(log);
     }

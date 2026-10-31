@@ -39,7 +39,7 @@ function adminRow() {
   const power = lineupOf(2).reduce((sum, id) => sum + heroPower(S.heroes[id]), 0);
   return {
     // Tên hiển thị đúng như HUD: tài khoản mới chưa đặt tên thì để rỗng, không tự nhận là "Admin".
-    fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_lv: p.team_lv || 50,
+    fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_lv: p.team_lv || 1,
     icon: p.icon || 10010, fight_value: power, rank: Number(S.arena.rank) || ADMIN_RANK, server_id: S.server_id || 1, win_count: 0,
     atk_heros: lineup(1), def_heros: lineup(2),
   };

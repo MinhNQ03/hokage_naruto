@@ -123,10 +123,13 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
   `new_account_audit 137/137`, `side_effect_audit 22/22 dòng qua WS`, `reward_audit 4448 ca`,
   `fuzz_audit 4726 ca`, `isolation_audit 5072 lệnh`, `journey 36/36`, `multi 51/51`, `tests/t1c3_beast`,
   `t1c3_review`, `t3q4_side_effects`, `t5a_isolation 45 PASS`, `load_smoke` 0 lỗi / 0 lệch ledger.
-  Hai lần chạy giữa phiên bị nhiễu do **tôi tự chạy 2 regress song song trên cùng cổng 8910** (mock bị
-  restart/lẫn nhau): `new_account_audit`/`seed_*`/`side_effect_audit`/`reward_audit` báo "fetch failed"/
-  "server đóng socket". Chạy lại MỘT mình: **PASS 72/0** (`/tmp/regress_t4c_clean.txt`). Một lần khác (máy chạy
-  song song job khác) có `test:t7b_mail.js` FAIL ("nhận thư toàn server: kim cương +500 — 10000 -> 10000")
+  **Nhiễu môi trường (ghi trung thực)**: (a) ba lần tôi **tự chạy 2 regress song song trên cùng cổng 8910** →
+  mock bị restart lẫn nhau, `new_account_audit`/`seed_*`/`side_effect_audit`/`reward_audit` báo "fetch failed"/
+  "server đóng socket"; chạy MỘT mình: **PASS 72/0** (`/tmp/regress_t4c_clean.txt`). (b) Lần chạy cuối (sau khi
+  sửa tên "Admin"/VIP ở chat) có đúng **1 FAIL**: `tests/t7b_giftcode.js` → "remaining connection slots are
+  reserved for roles with the SUPERUSER attribute" = **Postgres của máy bị cạn kết nối** do các job khác đang
+  chạy song song; chạy lại test đó một mình: **29/29 PASS**, và mọi bước khác của lần chạy đó đều PASS
+  (`PASS: 71 / FAIL: 1`). (c) Một lần (máy chạy song song job khác) có `test:t7b_mail.js` FAIL ("nhận thư toàn server: kim cương +500 — 10000 -> 10000")
   khi máy đang chạy song song job khác + agent kiểm toán; chạy lại **2 lần liền đều 29/29 PASS** và lần regress
   ngay sau đó PASS 70/0 — không liên quan diff này (test thư/admin, không chạm file tôi sửa).
 - **CLICK THẬT** (`player.js` 9337 + client riêng 8090 → mock 8910), tài khoản mới `t4c_play_1981`:
@@ -214,6 +217,22 @@ chiến lực **428** (= Σ công thức client), đội thủ Lv.1 — không c
 Ghi chú: lần đầu tôi `module.exports.heroPower` từ `zz_arena.js` để dùng chung — **`fuzz_audit` bắt ngay**
 (`FAIL heroPower [{"id":-1,…}] → reply thiếu data`): mọi thứ export từ `handlers/*.js` đều thành **lệnh** trong
 bảng `rpc_handlers`. Đã chuyển công thức sang `state.js` (`S.heroPower`) và `fuzz_audit` trở lại 278 lệnh / 0 lỗi.
+
+## Sửa thêm: tên "Admin"/VIP 15 bịa ở các dòng của CHÍNH mình (chat · RAID · vòng quay)
+
+Quét tĩnh vòng 2 (fallback `|| 50`/`|| 15`, chuỗi `"Admin"`, record `lv/quality` bịa) tìm thêm 4 chỗ cùng
+loại "tài khoản chưa đặt tên bị mock gọi là Admin":
+
+| Chỗ | Trước | Sau |
+|---|---|---|
+| `server/social_store.js:21` (`chatRow` — chat thế giới của mình) | `player_name: p.team_name || "Admin"`, `player_lv: … \|\| 50`, `vip_lv: … \|\| 15` | tên rỗng nếu chưa đặt, lv thật, VIP thật |
+| `server/handlers_ext.js` `Chat` (bản bị ghi đè, sửa cho khỏi lệ) | `sender_name: "Admin"`, `sender_id: 1`, `vip: 15` | tên/VIP của chính mình, `sender_id` = id nhân vật |
+| `server/handlers/z_seed_raid.js:41` (thành viên phòng RAID) | `name: S.attr.team_name \|\| "Admin"` | tên thật (rỗng nếu chưa đặt) |
+| `server/handlers/zz_events.js:189` (nhật ký vòng quay) | `player_name: "Admin"` | tên thật |
+| `server/handlers/zz_arena.js:42` (hàng của mình) | `player_lv: p.team_lv \|\| 50` | `\|\| 1` |
+
+`new_account_audit` thêm phần **2c**: gửi `LsvChatSend` rồi kiểm dòng chat của chính mình (tên không phải
+"Admin", lv 1, VIP đúng của tài khoản) — kết quả: "tên thật, lv 1, VIP 8".
 
 ## Chưa làm / nghi ngờ` của báo cáo này (học viện 5 khoá, RAID 10 chìa, hạng đấu trường 6, quỹ bang 5000).
 
