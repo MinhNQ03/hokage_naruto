@@ -57,7 +57,7 @@ popup lên cấp với `last_lv = 0` → exception, màn hình đứng.* Tầng:
 | Push `PlayerAttr` trước reply `PlayerInfo` | thứ tự push (index.js) | **sai → đã sửa** | `tests/t1c_push_order.js`: bỏ cờ `ready` → FAIL "push trước PlayerInfo: 1"; có cờ → PASS "push trước PlayerInfo: 0" |
 | `BuyGoods2 2001` (mua vàng bằng KC) | charge + grant + bộ đếm + push | **sai (charge-only) → đã sửa** | delta_audit PASS `attr.gold +10000, attr.stone -10, _g2_2001 +1`; playtest: HUD vàng 991.500 → 1.001.500, KC 9.800 → 9.790, "Số lần hôm nay đã mua: 1/60", giá cấp sau 20 KC |
 | `BuyGoods2 1001` (mua thể lực) | như trên | **sai → đã sửa** | delta_audit PASS `stone -75, sp +75`; playtest ShopSp: sp 129/60 → 219/60, KC 9.715 → 9.625; lượt 1/17, giá cấp sau 90 |
-| `BuyGoods2 3001` (lượt đấu trường) | grant + ArenaInfo | **sai → đã sửa** | delta_audit PASS `stone -50, _arena_fights +5` |
+| `BuyGoods2 3001` (lượt đấu trường) | grant + ArenaInfo | **sai → đã sửa** (lần 1 cộng sai nghĩa) | delta_audit PASS `stone -50, _arena_fights -5`: `fightCount` là số lượt **đã đánh** (`PkVo.js:19` "剩余次数", `PkView.js:131` còn lại = `DAILY_FIGHTS − fightCount`) nên mua lượt phải GIẢM nó; case dùng `negativeGain: ["_arena_fights"]` |
 | `BuyGoods2 9101` (điểm kỹ năng) | grant vào pool SkillUpgradeInfo | **sai → đã sửa** | delta_audit PASS `stone -20, _skill_points +20` |
 | `BuyGoods2 4001..9051` (làm mới shop) | reset danh sách đã bán | đúng (không phải con số) | ngoại lệ trong delta_audit, có lý do |
 | `BuyGoods2` type chưa model (9201, 10001, 11001, 12001, 14001, 15001, 17001, 18001, 19001-19004, 20001) | charge + grant | **sai (charge-only) → đã sửa thành lỗi rõ ràng** | delta_audit case `BuyGoods2 [12001]` PASS (lỗi, không đổi gì) — người chơi không mất KC oan |
@@ -90,6 +90,7 @@ Lệnh chạy (mock 8899 vừa restart):
 ```
 $ node work/tools/delta_audit.js            # exit 0
 PASS  BuyGoods2 [2001]  attr.gold +10000, attr.stone -10, _g2_2001 +1
+PASS  BuyGoods2 [3001]  attr.stone -50, _arena_fights -5   (fightCount = lượt đã đánh → mua lượt giảm)
 PASS  BuyShopGoods "(auto)"  attr.gold -50000, equip.20102 +20
 PASS  SellItem [10010,1]  attr.gold +300, item.10010 -1
 PASS  Sweep [50011,1,1]  attr.gold +500, attr.sp -6, attr.team_exp +6, equip.20001 +1
