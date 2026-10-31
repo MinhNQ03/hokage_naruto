@@ -56,6 +56,8 @@ function snap() {
   out["_skill_points"] = handlers.SkillUpgradeInfo().leftCount;
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
   out["_g2_2001"] = handlers.DailyGet(["PLAYER_GOODS2_COUNT_ID_2001"]).value;
+  // The name the HUD shows is a string, so it is snapshotted separately (diff counts a change as 1).
+  out["_name"] = String(S.attr.team_name || "");
   return out;
 }
 const BASE = snap();
@@ -85,6 +87,7 @@ function restore() {
     b[m[3]] = v;
   }
   for (const t of ["arena", "goods2Count"]) Object.assign(S[t], JSON.parse(BASE["S." + t]));
+  S.attr.team_name = BASE["_name"] || "";
   social.chats.length = BASE["_chats"]; // cases only append
   social.blacks.length = BASE["_blacks"];
   S.takePushes();
@@ -93,8 +96,9 @@ function restore() {
 function diff(before, after) {
   const out = {};
   for (const k of Object.keys(after)) {
-    if (before[k] === undefined) { if (after[k]) out[k] = after[k]; continue; }
-    if (after[k] !== before[k]) out[k] = after[k] - before[k];
+    if (before[k] === undefined) { if (after[k]) out[k] = typeof after[k] === "number" ? after[k] : 1; continue; }
+    if (after[k] === before[k]) continue;
+    out[k] = typeof after[k] === "number" && typeof before[k] === "number" ? after[k] - before[k] : 1;
   }
   return out;
 }
@@ -128,12 +132,12 @@ const list = (s) => String(s || "").split(",").map(Number);
 
 // ---------- (a) CASES ----------
 const item = firstItem((r) => (Number(r.sell_price) || 0) > 0 && Number(r.item_type) === 1);
-const equipId = 20001;
+const equipId = Number(Object.keys(S.starterLoadout().equips)[0]); // nhẫn thuật có trong túi khởi đầu (data/starter.json)
 const todaySignIn = CONF.sign_in.find((r) => r.month === new Date().getMonth() + 1 && r.day === new Date().getDate());
 // A ninja that owns talent skills (skill_id_11) and a ninja the account already has for tool tests.
 const tfHero = Number((CONF.hero.find((h) => Number(h.skill_id_11) > 0) || {}).id) || 10010;
 const gemRow = CONF.equip.find((r) => Number(r.forge_id) && CONF.equip.some((x) => x.id === Number(r.forge_id)));
-const beastHero = 10070; // INIT_HEROS[0] on a new account
+const beastHero = Number(Object.keys(S.starterLoadout().heroes)[0]); // ninja đầu tiên của tài khoản mới (data/starter.json)
 const beastId = Number((CONF.beast.find((b) => b.level === 1) || {}).id);
 const soulHero = Number((CONF.item.find((r) => r.item_type === 2) || {}).merge_id);
 
@@ -167,7 +171,47 @@ const CASES = [
     expect: { "attr.gold": 1000000, "attr.stone": 1000 },
     note: "thư GM có quà: cộng đúng vàng + kim cương (mail_store)",
   },
-  { cmd: "ReceivedEventAward", params: [0, 9001], anyGain: true, note: "quà hoạt động 9001" },
+  // Thành tựu: mốc 10001 = "Nghênh chiến" (qua ải 50011); thưởng theo ConfigData.achievement item1..3
+  // (TaskReward numbering -> BOXDROPTYPE của S.grant).
+  ...(() => {
+    const row = CONF.achievement.find((r) => Number(r.id) === 10001);
+    const map = { 1: 1, 2: 2, 4: 4, 5: 5, 8: 10 };
+    const expect = {};
+    for (const i of [1, 2, 3]) {
+      const t = map[Number(row["item" + i + "_type"]) || 0];
+      if (!t) continue;
+      const n = Number(row["item" + i + "_count"]) || 1;
+      if (t === 4) expect["attr.gold"] = n;
+      else if (t === 5) expect["attr.stone"] = n;
+      else if (t === 10) expect["attr.sp"] = n;
+      else if (t === 1) expect["item." + Number(row["item" + i + "_id"])] = n;
+      else if (t === 2) expect["equip." + Number(row["item" + i + "_id"])] = n;
+    }
+    return [{ cmd: "ReceiveAchievement", params: [10001], expect, note: "nhận thưởng thành tựu theo ConfigData.achievement (item1/2/3)" }];
+  })(),
+  // Hoạt động: tiến độ do activity_store giữ (types 12 đấu trường...), nên setup cho sự kiện types 12 đủ mốc.
+  {
+    cmd: "ReceivedEventAward",
+    setup: () => {
+      const ACT = require(path.join(SERVER, "activity_store"));
+      const ev = ACT.ALL.find((a) => Number(a.types) === 12);
+      ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 1;
+      return [Number(ev.types), ev.id];
+    },
+    params: (p) => p, anyGain: true, note: "nhận quà hoạt động đã đủ điều kiện (types 12 đấu trường)",
+  },
+  // Sự kiện 9001 (types 1) vẫn có trong data/events.json nhưng params cũ `[0, 9001]` là types hard-code
+  // của mock zz_events đã bỏ: lấy types + mốc từ chính activity_store để vẫn kiểm đường trao quà này.
+  {
+    cmd: "ReceivedEventAward",
+    setup: () => {
+      const ACT = require(path.join(SERVER, "activity_store"));
+      const ev = ACT.ALL.find((a) => Number(a.id) === 9001);
+      ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 1;
+      return [Number(ev.types), ev.id];
+    },
+    params: (p) => p, anyGain: true, note: "nhận quà sự kiện 9001 đủ mốc (types theo data/events.json)",
+  },
   { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },
   { cmd: "GuildDonate", params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 }, note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang là module state" },
@@ -237,7 +281,21 @@ const CASES = [
     expect: (skillId) => ({ ["hero." + tfHero + ".sel_tf_skill"]: skillId }),
     note: "chọn kỹ năng thiên phú: sel_tf_skill đổi theo",
   },
+  // Thể lực hồi dần: SpInfo KHÔNG còn read-only — mỗi INTERVAL_SP giây cộng PER_SP_ADD tới trần (#40).
+  {
+    cmd: "SpInfo",
+    setup: () => {
+      S.attr.team_lv = 1;
+      S.attr.sp = 10;
+      S.misc.spTime = Math.floor(Date.now() / 1000) - (Number(GV.INTERVAL_SP) || 60) * 3;
+    },
+    params: [], anyGain: true, note: "hồi thể lực theo INTERVAL_SP/PER_SP_ADD tới trần level[team_lv].init_sp",
+  },
   { cmd: "ChangeIcon", setup: () => { S.attr.icon = 10010; }, params: [10020], expect: { "attr.icon": 10 }, note: "đổi ảnh đại diện: attr.icon đổi theo" },
+  // Đổi tên (docs/game_spec/account.md mục 2, oracle.renameCost): tên rỗng -> miễn phí, sau đó
+  // CHANGE_NAME_COST_STONE kim cương; tên trên HUD (team_name) phải đổi thật.
+  { cmd: "CreateRole", setup: () => { S.attr.team_name = ""; }, params: ["Ninja Mới"], expect: { _name: 1 }, note: "đặt tên lần đầu miễn phí: không mất kim cương" },
+  { cmd: "CreateRole", setup: () => { S.attr.team_name = "Tên Cũ"; }, params: ["Ninja Khác"], expect: { "attr.stone": -Number(GV.CHANGE_NAME_COST_STONE), _name: 1 }, note: "đổi tên lần sau: -CHANGE_NAME_COST_STONE kim cương" },
 
   // --- beasts (Vĩ thú) ---
   {
@@ -306,16 +364,17 @@ const CASES = [
   { cmd: "SetDarkArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _dark_lineups_1: 2 }, note: "lưu đội hình bóng tối" },
   { cmd: "CrossSetArenaLineup", params: [2, String(beastHero), String(tfHero), ""], expect: { _cross_lineups_2: 2 }, note: "đội hình đấu trường liên server: 2 cột" },
   { cmd: "CrossSetDarkArenaLineup", params: [1, String(beastHero), "", ""], expect: { _cross_dark_lineups_1: 1 }, note: "đội hình bóng tối liên server" },
-  { cmd: "UnlockBreast", params: [beastHero], anyGain: true, note: "mở vĩ thú cho ninja: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
+  // Naruto (beastHero) đã có vĩ thú mở sẵn như game thật, nên mở vĩ thú phải thử ninja chưa có.
+  { cmd: "UnlockBreast", params: [Number(Object.keys(S.starterLoadout().heroes)[1])], anyGain: true, note: "mở vĩ thú cho ninja chưa có: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
 
   // --- review T1c3 mục 1: lệnh cho tính năng chưa model -> lỗi tiếng Việt, không trừ tiền ---
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
     "SetGroupRole", "TransferBoss", "SetGroupFightLineup", "SetGroupFightLineupEx", "CsSetGroupFightLineup",
-    "Worship", "ReceiveWorship", "GetWorShipGold", "ReceiveAchievement", "ReceiveFirstRecharge",
+    "Worship", "ReceiveWorship", "GetWorShipGold", "ReceiveFirstRecharge",
     "ReceiveVipGiftBag", "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
     "NoEndSkipLayer", "ResetChapter", "DeleteSecret",
-    "Registration", "CsRegistration"].map((cmd) => (
+    "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
   )),
 ];
@@ -335,21 +394,21 @@ const READ_ONLY = [
   "DailyGet", "DailyInfo", "DarkArenaFightHistory", "DarkArenaFightHistoryInfo", "DarkArenaInfo",
   "DarkArenaRank", "Equip", "Get", "GetAllEvents", "GetAllEventsProcess", "GetAllHeroStatus",
   "GetChapterPerDayCountMulti", "GetChatFightData", "GetEventProcess", "GetFaceBookUrl",
-  "GetGroupFighter", "GetGroupHires", "GetGroupInfo", "GetGroupLinuUp", "GetGroupResource",
+  "GetGroupFighter", "GetGroupHires", "GetGroupLinuUp", "GetGroupResource",
   "GetHeroAwakeTasks", "GetHeroLineup", "GetHeros", "GetLastDialog", "GetLastGuide",
   "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires", "GetPlayerId",
   "GetPlayerInfo", "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
   "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupSetting", "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
-  { cmd: "Hero", params: [10070] },
+  { cmd: "Hero", params: [Number(Object.keys(S.starterLoadout().heroes)[0])] },
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
   "PlayerArenaInfo", "PlayerAttr", "PlayerDarkArenaInfo", "PlayerGroupInfo", "PlayerInfo",
   "PlayerLuckyInfo", "PlayerSchoolInfo", "PlayerTowerInfo", "PlayerTreasure", "PlunderHistoryInfo",
   "PlunderHistorys", "RaidInfo", "SearchGroup", "SearchTreasure", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
-  "SkillUpgradeInfo", "SpInfo", "TaskInfo", "Time", "TreasureInfo",
+  "SkillUpgradeInfo", "TaskInfo", "Time", "TreasureInfo",
 ];
 
 // ---------- (c) EXEMPT: one line each, printed in the summary ----------
@@ -385,7 +444,6 @@ const EXEMPT = {
   BeforeTowerFight: "chuẩn bị trận tháp: chỉ ký phiên",
   // Việc đổi nằm trong module khác (không có trong snapshot) hoặc là bản ghi danh sách, không phải
   // con số người chơi thấy — NOOP_OK bên dưới ghi rõ lý do cho từng lệnh.
-  CreateRole: "tạo nhân vật: mock dùng chung một nhân vật (state.js), lệnh chỉ xác nhận",
   DugTreasure: "đặt kho báu: tạo bản ghi mỏ trong module zz_modes (danh sách, không phải con số)",
   Set: "lệnh Set chung của client (cài đặt), mock không lưu cài đặt",
   SetLastDialog: "lưu hội thoại đã xem: bộ đếm trong module, không hiện trên UI",
@@ -419,7 +477,6 @@ const NOOP_OK = {
   BeforeSchoolFight: "chỉ ký phiên",
   BeforeTaskFight: "chỉ ký phiên",
   BeforeTowerFight: "chỉ ký phiên",
-  CreateRole: "mock dùng chung một nhân vật, không có gì để tạo",
   DugTreasure: "bản ghi mỏ nằm trong module zz_modes",
   Set: "cài đặt phía client",
   SetLastDialog: "bộ đếm hội thoại trong module",

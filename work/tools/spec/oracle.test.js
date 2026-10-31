@@ -23,9 +23,12 @@ eq("newAccountState.stone (INIT_STONE)", acc.stone, 10000);
 eq("newAccountState.vip_lv (INIT_VIP)", acc.vip_lv, 8);
 eq("newAccountState.team_lv", acc.team_lv, 1);
 eq("newAccountState.sp (level[1].init_sp)", acc.sp, 60);
-eq("newAccountState.heroes (INIT_HEROS)", acc.heroes, [10070]);
-eq("newAccountState.equips (INIT_EQUIPS)", Object.keys(acc.equips).map(Number), [20001, 20002, 20003, 20004, 20005, 20008]);
-eq("newAccountState.items (INIT_ITEMS rỗng)", acc.items, {});
+// Loadout khởi đầu đọc từ work/server/data/starter.json (nguồn: bảng so ảnh starter_match.json), nên
+// test chỉ kiểm "oracle khớp FILE", còn "file khớp ảnh" do tests/t4a_new_account.js kiểm.
+const STARTER = O.STARTER;
+eq("newAccountState.heroes = starter.json", acc.heroes, STARTER.heroes.map((h) => Number(h.id)));
+eq("newAccountState.equips = starter.json", Object.keys(acc.equips).map(Number), STARTER.equips.map((e) => Number(e.id)));
+eq("newAccountState.items = starter.json", acc.items, Object.fromEntries(STARTER.items.map((i) => [Number(i.id), Number(i.amount)])));
 
 // --- đổi tên: global_var.CHANGE_NAME_COST_STONE = 100
 eq("renameCost(tên rỗng)", O.renameCost(""), 0);

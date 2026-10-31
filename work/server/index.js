@@ -27,6 +27,7 @@ const adminNotify = require("./admin_notify");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
+const ACTIVITY = require("./activity_store");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -218,6 +219,9 @@ wss.on("connection", (ws) => {
     global.__server_id = connState.server_id || 0;
     // Snapshot for the ledger/persist layer taken before the handler runs (T5b).
     const cap = persist.capture(connState);
+    // Vàng/kim cương trước lệnh: chênh lệch sau lệnh là số ĐÃ TIÊU, để activity_store cộng tiến độ
+    // Hoạt động types 5/6 (một chỗ duy nhất, không phải sửa từng handler).
+    const moneyBefore = { gold: Number(connState.attr.gold) || 0, stone: Number(connState.attr.stone) || 0 };
     let result;
     try {
       result = fn ? fn(params) : {};
@@ -226,6 +230,16 @@ wss.on("connection", (ws) => {
       console.log("[WS] handler error in " + name + ": " + e.stack);
       logError(name, params, e, connState.player.id || null);
       result = { error: { code: -1, msg: "Lỗi máy chủ test: " + name } };
+    }
+    // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
+    // a command that failed must not advance anything, so this runs only for a successful reply.
+    const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
+    if (!failed) {
+      ACTIVITY.advance({
+        cmd: name, params,
+        goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
+        stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
+      });
     }
     const out = { func_name: name, data: result };
     // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
@@ -297,6 +311,18 @@ async function handleLogin(ws, params) {
     await mailStore.refresh(ws._state).catch((e) => console.log("[mail] không nạp được thư: " + e.message));
     // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
     adminNotify.onLogin(ws);
+    // T4a: Đăng nhập tích luỹ (Hoạt động types 7) — đếm mỗi ngày một lần cho đúng nhân vật vừa vào.
+    {
+      const prevState = S.getState();
+      const prevPlayer = global.__player;
+      S.setState(ws._state);
+      global.__player = ws._state.attr;
+      const loginCap = persist.capture(ws._state);
+      ACTIVITY.advance({ cmd: "Login" });
+      persist.after(ws._state, "Login", params, loginCap);
+      S.setState(prevState);
+      global.__player = prevPlayer;
+    }
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
   } catch (e) {
     console.log("[WS] login error: " + e.message);

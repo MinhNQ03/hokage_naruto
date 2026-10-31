@@ -59,6 +59,10 @@ function applyData(st, row, heroes, items, equips) {
   return st;
 }
 
+// Tên hiển thị duy nhất theo server: danh bạ nằm ở server/name_index.js (handler đổi tên chạy đồng bộ).
+// Ở đây chỉ bảo đảm danh bạ đã nạp (một lần cho mỗi server) trước khi nhân vật vào game.
+const NAME_INDEX = require("../name_index");
+
 async function getOrCreate(accountId, serverId, username) {
   const client = await pool.connect();
   try {
@@ -75,6 +79,7 @@ async function getOrCreate(accountId, serverId, username) {
       ]);
       await client.query("UPDATE characters SET last_seen_at = now() WHERE id = $1", [rows[0].id]);
       await client.query("COMMIT");
+      await NAME_INDEX.ensureLoaded(serverId);
       const st = buildState(accountId, username);
       applyData(st, rows[0], heroes.rows, items.rows, equips.rows);
       st.server_id = serverId;
@@ -98,6 +103,7 @@ async function getOrCreate(accountId, serverId, username) {
       await client.query("INSERT INTO character_equips (character_id, equip_id, amount) VALUES ($1, $2, $3)", [cid, eq.equip_id, eq.amount]);
     }
     await client.query("COMMIT");
+    await NAME_INDEX.ensureLoaded(serverId);
     st.player.id = cid;
     st.server_id = serverId;
     return { created: true, state: st };

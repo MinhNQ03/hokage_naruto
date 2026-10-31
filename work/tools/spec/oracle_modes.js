@@ -445,7 +445,26 @@ function canAwakeHeroCount() {
   return CONF.hero.filter((h) => Number(h.can_awake) === 1).length;
 }
 
+// ---------------------------------------------------------------------------
+// Hoạt động (activities) — docs/game_spec/hoat_dong.md mục 1/6
+// ---------------------------------------------------------------------------
+// global_var.ACTIVITI_TITLE chia theo ";" thành 4 nhóm kind (thẻ 1..4); kind ngoài 4 nhóm -> thẻ 99.
+function activityKindGroups() {
+  return String(globalVar.ACTIVITI_TITLE || "").split(";").map((g) => g.split(",").map(Number).filter(Boolean));
+}
+// Thẻ (1..4) của một kind; 99 = "Hoạt Động Khác".
+function activityCardOf(kind) {
+  const groups = activityKindGroups();
+  for (let i = 0; i < 4; i++) if (groups[i] && groups[i].indexOf(Number(kind)) >= 0) return i + 1;
+  return 99;
+}
+// Tiến độ kỳ vọng của tài khoản mới: mọi sự kiện 0, riêng types 7 (đăng nhập tích luỹ) = 1 sau lần đầu.
+function newAccountProcess(types, loggedIn) {
+  return Number(types) === 7 && loggedIn ? 1 : 0;
+}
+
 module.exports = {
+  activityKindGroups, activityCardOf, newAccountProcess,
   CONF, DIFFICULT, TASK_REWARD, BOX_DROP, globalVar, MODE_OPEN_LV, TASK_GRADE,
   boxRewards, openWeekdays, modeChapters, chapterOpenWeekdays, chapterOpenAt,
   chapterBoxId, chapterBoxRewards, taskGradeCounts, awakeTaskIds, canAwakeHeroCount,

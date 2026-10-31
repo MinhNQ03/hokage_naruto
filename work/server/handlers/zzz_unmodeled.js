@@ -5,8 +5,10 @@
 const chuaCo = (what) => ({ error: { code: 1, msg: "Tính năng " + what + " chưa có trong bản test local" } });
 
 module.exports = {
-  // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock.
+  // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock. GetGroupInfo là màn thông
+  // tin bang (UnionWarView.js:325 đọc data.group) nên cũng phải báo lỗi rõ, không trả `{group:{}}`.
   CreateGroup: () => chuaCo("tạo bang hội"),
+  GetGroupInfo: () => chuaCo("thông tin bang hội"),
   ApplyGroup: () => chuaCo("xin vào bang"),
   CancelApplyGroup: () => chuaCo("huỷ xin vào bang"),
   ExitGroup: () => chuaCo("rời bang"),
@@ -20,11 +22,10 @@ module.exports = {
   // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
   Registration: () => chuaCo("đăng ký đấu nhóm"),
   CsRegistration: () => chuaCo("đăng ký đấu nhóm liên server"),
-  // Thờ thần, thành tựu, VIP, nạp: không có bảng dữ liệu trong ConfigData.
+  // Thờ thần, VIP, nạp: không có bảng dữ liệu trong ConfigData (thành tựu đã model ở zzz_achievements.js).
   Worship: () => chuaCo("thờ thần"),
   ReceiveWorship: () => chuaCo("nhận thưởng thờ thần"),
   GetWorShipGold: () => chuaCo("nhận vàng thờ thần"),
-  ReceiveAchievement: () => chuaCo("thành tựu"),
   ReceiveFirstRecharge: () => chuaCo("quà nạp đầu"),
   ReceiveVipGiftBag: () => chuaCo("quà VIP"),
   CreateOrder: () => chuaCo("cổng thanh toán"),

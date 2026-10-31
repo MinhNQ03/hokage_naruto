@@ -4,7 +4,7 @@
 //   AddBlack / RemoveFromBlack        -> BlackList really holds / drops the player
 //   ChangeFrame [frameId]             -> icon carries the frame (Player.js:649 floor(icon/100000))
 //   UnlockBreast [heroId]             -> the hero really gets its beasts
-//   CreateGroup / ReceiveAchievement / SetHire / NoEndSkipLayer / CreateOrder
+//   CreateGroup / SetHire / NoEndSkipLayer / CreateOrder
 //                                     -> clear Vietnamese error, and no gold/diamond spent
 const path = require("path");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
@@ -94,7 +94,8 @@ ws.on("open", async () => {
   check("UnlockBreast", !r.error && list.length > 0, "ninja " + BEAST_HERO + " có " + list.length + " vĩ thú" + (r.error ? " lỗi: " + r.error.msg : ""));
 
   // 6. Lệnh chưa model: lỗi tiếng Việt, không trừ tiền
-  for (const [name, params] of [["CreateGroup", ["Bang Test", 1]], ["ReceiveAchievement", [10001]], ["SetHire", [1]],
+  // ReceiveAchievement KHÔNG còn ở đây: T4a đã model thành tựu (trao thưởng theo ConfigData.achievement).
+  for (const [name, params] of [["CreateGroup", ["Bang Test", 1]], ["SetHire", [1]],
     ["NoEndSkipLayer", [1]], ["CreateOrder", [1, 1]], ["ResetChapter", [1, 1]], ["ReceiveVipGiftBag", [1]]]) {
     const t0 = Object.assign({}, attr);
     r = await ask(name, params);
