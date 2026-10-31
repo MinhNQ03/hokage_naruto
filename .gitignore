@@ -18,3 +18,4 @@ dist/
 work/tools/platform_report.json
 __pycache__/
 work/tools/reports/T5b/t5b_mock.log
+work/tools/reports/T5c/smoke/
