@@ -40,7 +40,7 @@ async function list(ctx) {
   const offset = Math.max(qInt(ctx.query, "offset", 0), 0);
   const params = [q, "%" + q + "%", serverId, status, batch, limit, offset];
   const where =
-    `WHERE ($1 = '' OR c.name ILIKE $2 OR a.username ILIKE $2 OR m.title ILIKE $2 OR m.id::text = $1)
+    `WHERE ($1 = '' OR c.name ILIKE $2 OR a.username::text COLLATE "default" ILIKE $2 OR m.title ILIKE $2 OR m.id::text = $1)
        AND ($3 = 0 OR c.server_id = $3)
        AND ($4 = '' OR ($4 = 'unread' AND m.claimed_at IS NULL) OR ($4 = 'claimed' AND m.claimed_at IS NOT NULL))
        AND ($5 = '' OR m.batch_id::text = $5)`;

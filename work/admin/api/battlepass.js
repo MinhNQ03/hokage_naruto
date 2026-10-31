@@ -28,7 +28,7 @@ async function list(ctx) {
        FROM characters c
        JOIN servers s ON s.id = c.server_id
        JOIN accounts a ON a.id = c.account_id
-      WHERE ($1 = '' OR c.name ILIKE $2 OR a.username ILIKE $2 OR c.id::text = $1)
+      WHERE ($1 = '' OR c.name ILIKE $2 OR a.username::text COLLATE "default" ILIKE $2 OR c.id::text = $1)
         AND ($3 = 0 OR c.server_id = $3)
       ORDER BY c.last_seen_at DESC NULLS LAST, c.id DESC
       LIMIT $4`,
