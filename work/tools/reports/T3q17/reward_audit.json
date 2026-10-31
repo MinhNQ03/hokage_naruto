@@ -1,5 +1,5 @@
 {
- "fails": 0,
+ "fails": 2,
  "staticWrites": [],
  "rewardTypes": [
   {
@@ -295,9 +295,25 @@
   }
  ],
  "commandPushes": [],
- "missingPush": [],
+ "missingPush": [
+  {
+   "cmd": "BeforeNoEndTowerFight",
+   "params": [
+    50001,
+    1
+   ],
+   "kind": "attr",
+   "fields": [
+    "gold 1000000->0",
+    "stone 10000->0",
+    "sp 60->0",
+    "team_lv 1->0",
+    "vip_lv 8->0"
+   ]
+  }
+ ],
  "badPush": [],
- "cases": 4448,
+ "cases": 414,
  "clientListenedPushes": [
   "Item",
   "Equip",

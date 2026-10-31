@@ -6,18 +6,22 @@ const empty = () => ({});
 module.exports = {
   GetPlayerId: (p) => ({ chat: p && p[0] ? p[0] : "", playerId: require("../state").currentPlayerId() }),
   GetPlayerInfo: (params = []) => {
-    // Bấm tên người nói trong chat (ChatContentItemRender.js:122-134). Mock chỉ có state của CHÍNH nhân
-    // vật đang chơi; trước T4c lệnh này trả hồ sơ "admin" cấp 50 / VIP 15 cho MỌI id — dữ liệu mồi cũ.
-    // Nay: hỏi chính mình thì trả hồ sơ thật, id khác thì báo lỗi (không bịa cấp/VIP/ảnh).
+    // Bấm tên người nói trong chat (ChatContentItemRender.js:122-134). Trước T4c lệnh này trả hồ sơ
+    // "admin" cấp 50 / VIP 15 cho MỌI id — dữ liệu mồi cũ. Nay trả hồ sơ THẬT: không có id hoặc id của
+    // mình → chính mình; id người khác → người đó nếu đang online cùng tiến trình; không thì báo rõ lý do.
     const S = require("../state");
-    const id = Number(params[0]);
-    if (!id || id !== Number(S.currentPlayerId())) return require("../errors").E.invalidMsg("Không tìm thấy người chơi này");
-    const a = S.attr;
+    const { E } = require("../errors");
+    const me = Number(S.currentPlayerId());
+    const id = Number(params[0]) || me;
+    const st = id === me ? { player: S.player, attr: S.attr } : S.onlineView(id);
+    if (!st) return E.invalidMsg("Người chơi này hiện không trực tuyến");
+    const a = st.attr;
     return {
-      player: Object.assign({}, S.player, { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name }),
+      player: Object.assign({}, st.player, { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name }),
       player_attr: { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name },
     };
   },
+
   GetSoulShopInfo: () => ({ items: [], extraItems: [], refresh_time: NOW() }),
   GetTowerLayer: () => ({ layer: { layer: 1, has_pass: 0, box_1_id: 0, box_2_id: 0, box_3_id: 0, box_4_id: 0 } }),
   GetTreasureDropMulti: () => ({ mulit: 1 }),

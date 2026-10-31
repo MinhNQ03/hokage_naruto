@@ -1,0 +1,7 @@
+Bạn là tester+coder (đọc AGENTS.md/CLAUDE.md, work/tools/dsh/LESSONS.md — NGUYÊN TẮC SỐ 1, work/TASKS_NEXT.md mục 0–2, skill ninja-playtest + ninja-bug-scan, work/tools/bugs.md nếu đã có). Bạn ĐỌC ĐƯỢC ẢNH. Clone từ master.
+Ưu tiên tuyệt đối: game người chơi mới chơi trơn tru. Làm bằng CLICK THẬT (player.js, Chrome riêng, client riêng work/tools/static_client.js trỏ mock riêng), chụp ảnh trước/sau, tự nhìn ảnh:
+1. #106 bấm sách EXP trong màn Tăng cấp ninja → ninja lên exp/cấp đúng oracle, sách giảm đúng, UI cập nhật ngay.
+2. #108 lên cấp đội → popup TeamLevelUpView hiện đúng (cả khi về làng).
+3. #107 ngắt kết nối giữa chừng → nút "Thử lại" → HUD vàng/KC/thể lực đúng số trong DB, chơi tiếp được.
+4. Cày bằng click thật + journey/grind.js tới cấp đội ≥ 30: ở MỖI mốc mở tính năng (team_level.md) vào thử tính năng mới mở bằng click (Tranh Bá LV30, tháp, học viện, chiến dịch, kho báu…): màn hiện đúng, lệnh đầu không lỗi, không toast lỗi, _listenerErrorCount không tăng.
+Lỗi gặp: sửa ngay theo LOẠI (server ưu tiên, client chỉ khi gốc ở client), có test, regress PASS rồi commit. Bằng chứng work/tools/reports/T11/ (không /tmp). Báo cáo work/tools/reports/T11.md đúng mẫu mục 2.
