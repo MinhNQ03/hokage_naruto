@@ -155,7 +155,9 @@ function grantTaskReward(type, id, amount) {
 }
 
 // ---------------- Key/value getters ----------------
-const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: NOW() - DAY, DAILY_RECHARGE: 0 }));
+// Tài khoản mới CHƯA nạp lần nào ⇒ LAST_RECHARGE_TIME = 0 (trước T4c mock để "hôm qua", tức là coi
+// như vừa nạp). Client ActiveView.js:240-266 chỉ hiện mốc này theo giá trị server trả.
+const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: 0, DAILY_RECHARGE: 0 }));
 
 module.exports = {
   SignInInfo: () => { signInSync(); return { days: signIn().days.map((day) => ({ day })) }; },

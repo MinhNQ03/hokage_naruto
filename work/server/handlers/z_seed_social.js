@@ -7,10 +7,11 @@ const store = require("../social_store");
 
 const ids = (s) => String(s || "").split(",").map(Number).filter(Boolean);
 
-// bag[team] = one entry per saved column (arena: 1 column, cross arena: up to 3), each a list of ids.
+// bag[team] = one entry per saved column (arena: 1 column, cross/bóng tối arena: up to 3), each a list of
+// ids. Columns giữ ĐÚNG vị trí (client gửi [type, col1, col2, col3]; lọc bỏ cột rỗng làm lệch cột).
 function saveLineup(bag, type, cols) {
   const team = Number(type) === 2 ? 2 : 1;
-  bag[team] = cols.map(ids).filter((a) => a.length).slice(0, 3);
+  bag[team] = cols.map(ids).slice(0, 3);
   return {};
 }
 
@@ -63,8 +64,8 @@ module.exports = {
     return {};
   },
   BlackList: () => ({ blacks: store.blacks.slice() }),
-  SetArenaLineup: (params = []) => saveLineup(S.arena.lineups, params[0], [params[1]]),
-  SetDarkArenaLineup: (params = []) => saveLineup(S.arena.dark_lineups, params[0], [params[1]]),
+  SetArenaLineup: (params = []) => saveLineup(S.arena.lineups, params[0], params.slice(1)),
+  SetDarkArenaLineup: (params = []) => saveLineup(S.arena.dark_lineups, params[0], params.slice(1)),
   CrossSetArenaLineup: (params = []) => saveLineup(S.arena.cross_lineups, params[0], params.slice(1)),
   CrossSetDarkArenaLineup: (params = []) => saveLineup(S.arena.cross_dark_lineups, params[0], params.slice(1)),
   // Single local server: cross-server modes stay closed with a clear reason (their battles also need replays).
