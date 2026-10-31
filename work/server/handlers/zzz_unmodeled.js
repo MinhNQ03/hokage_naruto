@@ -24,12 +24,11 @@ module.exports = {
   // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
   Registration: () => chuaCo("đăng ký đấu nhóm"),
   CsRegistration: () => chuaCo("đăng ký đấu nhóm liên server"),
-  // Thờ thần, VIP, nạp: không có bảng dữ liệu trong ConfigData (thành tựu đã model ở zzz_achievements.js).
+  // Thờ thần, nạp: không có bảng dữ liệu trong ConfigData (thành tựu đã model ở zzz_achievements.js;
+  // quà nạp đầu / quà VIP đọc bảng `box_drop` + `vip_level` nên đã model ở zzz_gifts.js — bug #31).
   Worship: () => chuaCo("thờ thần"),
   ReceiveWorship: () => chuaCo("nhận thưởng thờ thần"),
   GetWorShipGold: () => chuaCo("nhận vàng thờ thần"),
-  ReceiveFirstRecharge: () => chuaCo("quà nạp đầu"),
-  ReceiveVipGiftBag: () => chuaCo("quà VIP"),
   CreateOrder: () => chuaCo("cổng thanh toán"),
   RechargeSuccess: () => chuaCo("nạp tiền"),
   // Điểm bóng tối theo mùa, mỏ kho báu (gán/thu hồi ninja), thuê ninja, bỏ tầng, lượt đánh ải.

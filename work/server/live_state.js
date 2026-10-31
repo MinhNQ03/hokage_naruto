@@ -101,6 +101,7 @@ const MISC_KINDS = {
   evLuckyLogs: ["progress", "lịch sử quay"],
   evLuckyUsed: ["progress", "số lượt quay đã dùng"],
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
+  giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
   soulShop: ["progress", "mảnh đã mua ở shop hồn"],
   skillPts: ["progress", "điểm kỹ năng còn lại + mốc hồi"],
   dialog: ["progress", "mốc hội thoại NPC"],

@@ -11,6 +11,7 @@
 //   and the bag really loses the items.
 const S = require("../state");
 const { E } = require("../errors");
+const GIFTS = require("../recharge_gifts");
 const CONF = S.CONFIG;
 
 
@@ -132,9 +133,13 @@ module.exports = {
     return { gold };
   },
 
-  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits).
+  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits), và các
+  // cờ nhận quà `FIRST_RECHARGE`/`VIP_GIFTBAG_<n>` (GiftView → DropMenu.js:459-478) do
+  // recharge_gifts.js giữ — cùng một nguồn với lệnh nhận quà, nên icon quà tắt đúng sau khi nhận.
   DailyGet: (params = []) => {
     const key = String((params && params[0]) || "");
+    const gift = GIFTS.dailyValue(key);
+    if (gift !== undefined) return { key, value: gift };
     const m = /^PLAYER_GOODS2_COUNT_ID_(\d+)$/.exec(key);
     return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
   },
