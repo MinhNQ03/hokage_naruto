@@ -4,9 +4,9 @@
 const fs = require("fs");
 const path = require("path");
 
-// Core commands answered by index.js itself (no account data needed).
+// Core commands answered by index.js itself (no account data needed). Login is handled specially by
+// index.js (session -> account -> character), so it is not part of this table.
 const CORE = {
-  Login: () => ({ player_id: 1 }),
   // Client Cache.setServerTime reads data.time (seconds) and data.offset (timezone seconds).
   Time: () => ({ time: Math.floor(Date.now() / 1000), offset: 25200 }),
   GetLastGuide: () => ({ guide: 0 }),
