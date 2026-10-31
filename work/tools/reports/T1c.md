@@ -181,3 +181,10 @@ Ghi chú: `SkillView.js:62-73` tự kẹp `skillPoint` vào `MAX_SKILL_POINT` kh
 - **`ArenaLimitedView`** (đấu trường giới hạn) đọc `info.dailyFights` từ `LimitedArenaInfo` — mock chưa có bộ đếm này, nên màn đó (nếu mở được) vẫn có thể NaN; nằm ngoài phạm vi T1c, ghi để T3/T4 xử lý.
 - `work/tools/regress_baseline.json` được cập nhật (`check_paths` known 111 → 112) vì `TaskSweep` giờ trả lỗi
   nên không còn field `items` — thay đổi có chủ ý, không phải baseline che lỗi mới.
+
+## Review (Claude, 2026-10-31)
+CHƯA ĐẠT về phạm vi; phần đã làm ĐÚNG và được merge để người dùng chơi thử. Claude chạy lại: regress 16/16 PASS, 3 test giữ lại PASS; ảnh `t1c_02_hud_after.png` khớp bảng (thể lực 314/60, KC 9.530, vàng 1.001.500).
+Tốt: sửa đúng tầng (server), quét được thưởng chế độ chơi chỉ hiện popup, xử lý nhận xét giữa chừng đúng (fightCount), bảng nghĩa từng con số.
+Sót (cùng loại "hành động lẽ ra đổi số mà không đổi" — Claude tìm thấy bằng cách liệt kê mọi handler): `BuySoulShopItem` (`g1.js:35`), `UseGiftBagCode` (`g4.js:57` trả drop mà không trao), `BuyWorldChatCount` (không trừ), `UpgradeBeastByStone`/`UpgradeBeastByEquip`, `UpgradeGem`, `UpgradeNinjaTool` (`g4.js:50-52`), `UpgradeTfSkill` (`g4.js:56` luôn Lv.1 — giống lỗi #4), `GetLvReward` (`g2.js:54`), `WearNinjaTool`/`UnWearNinjaTool`/`WearSecret`/`UnWearSecret`, `RefreshTask`, `ResetTower*`, `ResetNinjaFight`, `ClearDarkArenaFightCD`, `BattlePassClaim/Redeem`, `GuildDonate`, `GuildSkillUpgrade`, `OpenNoEndTowerBox`, `GetWorShipGold`, và các `After*Fight` (thưởng sau trận) — không nằm trong delta_audit.
+Nguyên nhân gốc của sót: delta_audit chỉ kiểm danh sách tự chọn. → T1c-3.
+Lỗi UI thấy trong ảnh (cho T3/T4): popup mua thể lực "Mua105 Stamina" (thiếu dấu cách, chữ Anh).
