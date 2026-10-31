@@ -60,6 +60,19 @@ module.exports = {
   // Tab "Gia nhập Bang Hội": danh sách bang HIỆN CÓ (JoinUnionView.js:20-63) + đơn tôi đã xin
   // (`logs[].group_id`, JoinUnionItemRender.js:60-79 đổi nút thành "Hủy mời").
 
+  BestMatchGroups: () => ({ groups: G.list().map((g) => G.view(g)), logs: G.appliedGroups(S.currentPlayerId()) }),
+
+  // Tab "Tìm Bang Hội": tìm theo số hiệu bang (FindUnionView.js:45-74). Không thấy ⇒ groups rỗng.
+
+  SearchGroup: (params = []) => {
+    const id = Number(params && params[0]);
+    const g = id > 0 ? G.guildById(id) : null;
+    return { groups: g ? [G.view(g)] : [], logs: G.appliedGroups(S.currentPlayerId()) };
+  },
+
+  // Tạo bang: cần cấp đội >= GROUP_OPEN_LV = 30 và CREATE_GROUP_STONE = 1000 kim cương
+  // (MainScene.js:2460, CreateUnionView.js:49,91, global_var). Tên tối đa 8 ký tự (Cache.js:186).
+
   CreateGroup: (params = []) => {
     const name = String((params && params[0]) === undefined || params[0] === null ? "" : params[0]).trim();
     const icon = Number((params && params[1]) || 0);
@@ -110,6 +123,16 @@ module.exports = {
   },
 
   // Danh sách đơn xin vào (UnionManageView.js:59-75 → InitiationApplyView). Chỉ quản lý bang xem được.
+
+  GroupApplyLogList: (params = []) => {
+    const entry = G.myEntry();
+    const id = Number(params && params[0]);
+    if (!entry || id !== entry.guild.id || !canManage(entry.member)) return { logs: [] };
+    return { logs: G.applyLogs(entry.guild) };
+  },
+
+  // Duyệt / từ chối đơn: [player_id, 1 duyệt / 0 từ chối] (InitiationApplyItemRender.js:40-72).
+  // Duyệt ⇒ thành viên thường (role 4), xoá đơn, ghi nhật ký; bang đầy thì báo rõ, đơn vẫn còn.
 
   AduitGroupApplyLog: (params = []) => {
     const need = needEntry();
