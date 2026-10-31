@@ -1,0 +1,48 @@
+DB: ninja_test · console: http://127.0.0.1:8897 · kênh NOTIFY: ninja_admin
+admin: t7a_evid_mvwa4m6d_1_d870 (owner, id 126)
+
+### 1. adjust trên nhân vật OFFLINE (id 17)
+HTTP 200 mode=direct audit_id=121
+changes: [{"kind":"gold","delta":1000,"before":1000000,"after":1001000,"ledger_id":32},{"kind":"stone","delta":-500,"before":10000,"after":9500,"ledger_id":33},{"kind":"sp","delta":-10,"before":60,"after":50,"ledger_id":34},{"kind":"vip","delta":1,"before":8,"after":9,"ledger_id":35},{"kind":"level","delta":2,"before":1,"after":3,"ledger_id":36}]
+
+== characters (đã đổi ngay) ==
+{"id":"17","gold":"1001000","stone":"9500","sp":50,"level":3,"vip_lv":9}
+
+== ledger (source='admin', params.audit_id + mode) ==
+{"kind":"gold","delta":"1000","before":"1000000","after":"1001000","source":"admin","admin_id":"126","cmd":"admin_adjust","params":{"mode":"direct","field":"gold","reason":"Đền bù lỗi mất vật phẩm ngày 12/11","audit_id":121}}
+{"kind":"stone","delta":"-500","before":"10000","after":"9500","source":"admin","admin_id":"126","cmd":"admin_adjust","params":{"mode":"direct","field":"stone","reason":"Đền bù lỗi mất vật phẩm ngày 12/11","audit_id":121}}
+{"kind":"sp","delta":"-10","before":"60","after":"50","source":"admin","admin_id":"126","cmd":"admin_adjust","params":{"mode":"direct","field":"sp","reason":"Đền bù lỗi mất vật phẩm ngày 12/11","audit_id":121}}
+{"kind":"vip","delta":"1","before":"8","after":"9","source":"admin","admin_id":"126","cmd":"admin_adjust","params":{"mode":"direct","field":"vip","reason":"Đền bù lỗi mất vật phẩm ngày 12/11","audit_id":121}}
+{"kind":"level","delta":"2","before":"1","after":"3","source":"admin","admin_id":"126","cmd":"admin_adjust","params":{"mode":"direct","field":"level","reason":"Đền bù lỗi mất vật phẩm ngày 12/11","audit_id":121}}
+
+== admin_audit_log ==
+{"id":"121","action":"character_adjust","target_type":"character","target_id":"17","before":{"sp":60,"vip":8,"gold":1000000,"level":1,"stone":10000},"after":{"sp":50,"vip":9,"gold":1001000,"level":3,"stone":9500},"reason":"Đền bù lỗi mất vật phẩm ngày 12/11","ip":"127.0.0.1"}
+
+== admin_pending_changes (phải rỗng) ==
+(không có dòng nào)
+NOTIFY: {"type":"character_delta","character_id":17,"account_id":13,"server_id":1,"mode":"direct","audit_id":121,"admin_id":126,"reason":"Đền bù lỗi mất vật phẩm ngày 12/11","changes":[{"kind":"gold","ref_id":null,"delta":1000,"pending_id":null},{"kind":"stone","ref_id":null,"delta":-500,"pending_id":null},{"kind":"sp","ref_id":null,"delta":-10,"pending_id":null},{"kind":"vip","ref_id":null,"delta":1,"pending_id":null},{"kind":"level","ref_id":null,"delta":2,"pending_id":null}]}
+
+### 2. adjust trên nhân vật ONLINE (id 18)
+HTTP 200 mode=queued audit_id=122
+changes: [{"kind":"stone","delta":500,"pending_id":5},{"kind":"sp","delta":-10,"pending_id":6}]
+
+== characters (KHÔNG đổi: 4200 đá / 45 thể lực) ==
+{"id":"18","gold":"250000","stone":"4200","sp":45,"level":12,"vip_lv":3}
+
+== ledger (phải rỗng: game ghi khi áp dụng) ==
+(không có dòng nào)
+
+== admin_pending_changes (đủ delta + lý do + audit_id + admin) ==
+{"id":"5","kind":"stone","ref_id":null,"delta":"500","status":"pending","reason":"Quà bù sự kiện cho nhân vật đang chơi","audit_id":"122","admin_id":"126"}
+{"id":"6","kind":"sp","ref_id":null,"delta":"-10","status":"pending","reason":"Quà bù sự kiện cho nhân vật đang chơi","audit_id":"122","admin_id":"126"}
+NOTIFY: {"type":"character_delta","character_id":18,"account_id":13,"server_id":2,"mode":"queued","audit_id":122,"admin_id":126,"reason":"Quà bù sự kiện cho nhân vật đang chơi","changes":[{"kind":"stone","ref_id":null,"delta":500,"pending_id":5},{"kind":"sp","ref_id":null,"delta":-10,"pending_id":6}]}
+
+== GET /api/pending?character_id=18 ==
+{"id":6,"character_id":18,"character_name":"Bằng Chứng Online mvwa4m8p_4_24a1","username":"t7a_evid_mvwa4m7n_2_2b15","server_id":2,"kind":"sp","ref_id":null,"delta":-10,"status":"pending","reason":"Quà bù sự kiện cho nhân vật đang chơi","audit_id":122,"admin_id":126,"admin_username":"t7a_evid_mvwa4m6d_1_d870","created_at":"2026-10-31T10:49:51.832Z","applied_at":null,"error":null}
+{"id":5,"character_id":18,"character_name":"Bằng Chứng Online mvwa4m8p_4_24a1","username":"t7a_evid_mvwa4m7n_2_2b15","server_id":2,"kind":"stone","ref_id":null,"delta":500,"status":"pending","reason":"Quà bù sự kiện cho nhân vật đang chơi","audit_id":122,"admin_id":126,"admin_username":"t7a_evid_mvwa4m6d_1_d870","created_at":"2026-10-31T10:49:51.832Z","applied_at":null,"error":null}
+
+### 3. trừ quá số dư trên nhân vật online
+HTTP 400 error=Vàng sau khi trừ không được nhỏ hơn 0 (hiện 250000)
+
+== admin_pending_changes (không thêm dòng nào) ==
+{"n":2}
