@@ -7,6 +7,7 @@ const { writeAudit, writeLedger, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { characterView } = require("../lib/character-view");
 const { LEVEL_MAX, VIP_MAX, SP_MAX } = require("../lib/catalog");
+const { isOnline, ONLINE_WINDOW_MIN } = require("../lib/online");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
 
@@ -47,9 +48,17 @@ async function search(ctx) {
 }
 
 async function detail(ctx) {
-  const view = await characterView(pool, Number(ctx.params[0]));
+  const id = Number(ctx.params[0]);
+  const view = await characterView(pool, id);
   if (!view) throw httpError(404, "Không tìm thấy nhân vật");
-  return { character: view, limits: { level: LEVEL_MAX, vip: VIP_MAX, sp: SP_MAX } };
+  // Trạng thái online quyết định admin ghi thẳng DB hay xếp hàng đợi (xem adjust()).
+  const { rows } = await pool.query("SELECT online_at, last_seen_at FROM characters WHERE id = $1", [id]);
+  const online = isOnline(rows[0]);
+  return {
+    character: Object.assign({ online }, view),
+    limits: { level: LEVEL_MAX, vip: VIP_MAX, sp: SP_MAX },
+    online_window_min: ONLINE_WINDOW_MIN,
+  };
 }
 
 async function adjust(ctx) {
@@ -62,12 +71,18 @@ async function adjust(ctx) {
   if (!FIELDS.some((f) => deltas[f.key] !== 0)) throw httpError(400, "Chưa nhập thay đổi nào");
 
   return tx(async (client) => {
+    // Khoá dòng TRƯỚC khi đọc số dư: mọi phép trừ đều kiểm "không được âm" trên giá trị đã khoá,
+    // trong cùng transaction với UPDATE + ledger + audit.
     const { rows } = await client.query(
-      "SELECT id, account_id, server_id, name, level, vip_lv, gold, stone, sp FROM characters WHERE id = $1 FOR UPDATE",
+      `SELECT id, account_id, server_id, name, level, vip_lv, gold, stone, sp, online_at, last_seen_at
+         FROM characters WHERE id = $1 FOR UPDATE`,
       [id]
     );
     if (!rows.length) throw httpError(404, "Không tìm thấy nhân vật");
     const cur = rows[0];
+    // Nhân vật còn phiên chơi thì KHÔNG được ghi thẳng bảng characters: lệnh kế tiếp của người chơi
+    // (T5b ghi state RAM xuống DB) sẽ ghi đè. Xem "Hợp đồng với game server" trong báo cáo T7a.
+    const online = isOnline(cur);
     const before = {};
     const after = {};
     const changes = [];
@@ -83,40 +98,62 @@ async function adjust(ctx) {
       if (now !== was) changes.push({ key: f.key, kind: f.kind, label: f.label, delta: deltas[f.key], before: was, after: now });
     }
 
-    const cols = [];
-    const vals = [];
-    for (const ch of changes) {
-      const f = FIELDS.find((x) => x.key === ch.key);
-      cols.push(f.column + " = $" + (vals.length + 2));
-      vals.push(ch.after);
-    }
-    await client.query(
-      "UPDATE characters SET " + cols.join(", ") + " WHERE id = $1",
-      [id].concat(vals)
-    );
-
-    for (const ch of changes) {
-      const row = await writeLedger(client, {
-        characterId: id, cmd: "admin_adjust", kind: ch.kind, delta: ch.delta,
-        before: ch.before, after: ch.after, source: "admin", adminId: ctx.admin.id,
-        params: { reason, field: ch.key },
-      });
-      ch.ledger_id = row.id;
-    }
-
+    // Audit trước để lấy audit_id: cả ledger lẫn payload cho game đều mang id này để lần vết.
     const audit = await writeAudit(client, {
       adminId: ctx.admin.id, ip: ctx.ip, action: "character_adjust", targetType: "character",
       targetId: id, before: pick(before, changes), after: pick(after, changes), reason,
     });
 
-    // Online players: the game server subscribes to 'ninja_admin' and pushes PlayerAttr/refresh.
+    if (!online) {
+      // Offline: không có phiên nào trong RAM nên ghi thẳng DB + ledger (before/after lấy từ dòng
+      // đã khoá ở trên, nên chắc chắn khớp).
+      const cols = [];
+      const vals = [];
+      for (const ch of changes) {
+        const f = FIELDS.find((x) => x.key === ch.key);
+        cols.push(f.column + " = $" + (vals.length + 2));
+        vals.push(ch.after);
+      }
+      await client.query(
+        "UPDATE characters SET " + cols.join(", ") + " WHERE id = $1",
+        [id].concat(vals)
+      );
+      for (const ch of changes) {
+        const row = await writeLedger(client, {
+          characterId: id, cmd: "admin_adjust", kind: ch.kind, delta: ch.delta,
+          before: ch.before, after: ch.after, source: "admin", adminId: ctx.admin.id,
+          params: { reason, field: ch.key, audit_id: audit.id, mode: "direct" },
+        });
+        ch.ledger_id = row.id;
+      }
+    } else {
+      // Online: chỉ ghi hàng đợi. Game server áp delta vào state RAM, tự ghi DB + ledger
+      // (source='admin', admin_id, params.audit_id) rồi đánh dấu dòng này applied/rejected —
+      // nhờ vậy không có chuyện ghi đè lẫn nhau. Ledger ở đây do game ghi, admin không ghi.
+      for (const ch of changes) {
+        const row = await client.query(
+          `INSERT INTO admin_pending_changes (character_id, kind, delta, reason, audit_id, admin_id)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+          [id, ch.kind, ch.delta, reason, audit.id, ctx.admin.id]
+        );
+        ch.pending_id = Number(row.rows[0].id);
+      }
+    }
+
+    // Delta đầy đủ cho game server: ai đổi, đổi cái gì, bao nhiêu, vì sao, ứng với dòng audit nào.
     await notify(client, {
-      type: "character_adjust", character_id: id, account_id: Number(cur.account_id),
-      server_id: Number(cur.server_id), admin_id: ctx.admin.id,
-      changes: changes.map((c) => ({ key: c.key, kind: c.kind, before: c.before, after: c.after })),
+      type: "character_delta",
+      character_id: id, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
+      mode: online ? "queued" : "direct",
+      audit_id: audit.id, admin_id: ctx.admin.id, reason,
+      changes: changes.map((c) => ({
+        kind: c.kind, ref_id: null, delta: c.delta, pending_id: c.pending_id || null,
+      })),
     });
 
     return {
+      mode: online ? "queued" : "direct",
+      online_window_min: ONLINE_WINDOW_MIN,
       character: {
         id, name: cur.name, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
         level: after.level, vip_lv: after.vip, gold: after.gold, stone: after.stone, sp: after.sp,
@@ -126,6 +163,38 @@ async function adjust(ctx) {
   });
 }
 
+// Thay đổi đã xếp hàng cho nhân vật đang online (bảng admin_pending_changes): admin xem được cái gì
+// đang chờ game áp dụng / đã áp / bị từ chối, kèm dòng audit tương ứng.
+async function pending(ctx) {
+  const characterId = qInt(ctx.query, "character_id", 0);
+  const status = qText(ctx.query, "status").slice(0, 12);
+  const limit = Math.min(Math.max(qInt(ctx.query, "limit", 50), 1), 200);
+  const { rows } = await pool.query(
+    `SELECT p.id, p.character_id, c.name AS character_name, a.username, c.server_id, p.kind, p.ref_id,
+            p.delta, p.status, p.reason, p.audit_id, p.admin_id, u.username AS admin_username,
+            p.created_at, p.applied_at, p.error
+       FROM admin_pending_changes p
+       JOIN characters c ON c.id = p.character_id
+       LEFT JOIN accounts a ON a.id = c.account_id
+       LEFT JOIN admin_users u ON u.id = p.admin_id
+      WHERE ($1 = 0 OR p.character_id = $1)
+        AND ($2 = '' OR p.status = $2)
+      ORDER BY p.id DESC
+      LIMIT $3`,
+    [characterId, status, limit]
+  );
+  return {
+    online_window_min: ONLINE_WINDOW_MIN,
+    rows: rows.map((r) => ({
+      id: Number(r.id), character_id: Number(r.character_id), character_name: r.character_name,
+      username: r.username, server_id: Number(r.server_id), kind: r.kind, ref_id: r.ref_id,
+      delta: Number(r.delta), status: r.status, reason: r.reason, audit_id: Number(r.audit_id),
+      admin_id: r.admin_id === null ? null : Number(r.admin_id), admin_username: r.admin_username,
+      created_at: r.created_at, applied_at: r.applied_at, error: r.error,
+    })),
+  };
+}
+
 // The audit diff only lists the fields that actually moved (no noise from untouched columns).
 function pick(obj, changes) {
   const out = {};
@@ -133,4 +202,4 @@ function pick(obj, changes) {
   return out;
 }
 
-module.exports = { search, detail, adjust, FIELDS, AMOUNT_MAX };
+module.exports = { search, detail, adjust, pending, FIELDS, AMOUNT_MAX };

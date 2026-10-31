@@ -511,7 +511,14 @@ async function loadWalletChar(id) {
       '<div class="kv"><span>Vàng</span><b>' + fmt(c.gold) + "</b></div>" +
       '<div class="kv"><span>Kim cương</span><b>' + fmt(c.stone) + "</b></div>" +
       '<div class="kv"><span>Thể lực</span><b>' + fmt(c.sp) + "</b></div>" +
+      '<div class="kv"><span>Trạng thái</span><b>' + (c.online
+        ? badge("Đang online — thay đổi sẽ xếp hàng", "admin")
+        : badge("Offline — ghi trực tiếp", "ok")) + "</b></div>" +
     "</div>" +
+    '<p class="card-sub" id="walOnlineNote" style="margin-top:8px">' + (c.online
+      ? "Nhân vật đang có phiên chơi: thay đổi được ghi vào hàng đợi và game server áp dụng vào state đang chạy, tránh bị lệnh kế tiếp của người chơi ghi đè."
+      : "Nhân vật không có phiên chơi: thay đổi được ghi thẳng vào DB trong cùng transaction với ledger và nhật ký GM.") + "</p>" +
+    '<div id="walPending"></div>' +
     '<div class="section-label">Thay đổi</div>' +
     '<div class="field-row">' +
       '<div class="field"><label for="dGold">Vàng (Δ)</label><input type="number" id="dGold" value="0" step="1"></div>' +
@@ -530,6 +537,26 @@ async function loadWalletChar(id) {
 
   $("#resetAdjust").addEventListener("click", () => loadWalletChar(c.id));
   $("#doAdjust").addEventListener("click", () => submitAdjust(c.id));
+  await loadWalletPending(c.id);
+}
+
+async function loadWalletPending(id) {
+  const box = $("#walPending");
+  if (!box) return;
+  const data = await api("/api/pending?character_id=" + id + "&limit=10");
+  if (!data.rows.length) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = '<div class="section-label">Thay đổi đang chờ game áp dụng</div>' +
+    '<div class="table-wrap"><table><thead><tr><th>#</th><th>Loại</th><th class="num">Δ</th>' +
+    "<th>Trạng thái</th><th>Lý do</th><th>Tạo lúc</th></tr></thead><tbody>" +
+    data.rows.map((r) =>
+      '<tr><td class="num">' + r.id + "</td><td>" + esc(r.kind) + '</td><td class="num">' +
+      (r.delta > 0 ? "+" : "") + fmt(r.delta) + '</td><td>' +
+      (r.status === "pending" ? badge("chờ áp dụng", "admin") : r.status === "applied" ? badge("đã áp dụng", "ok") : badge("bị từ chối", "bad")) +
+      '</td><td class="reason">' + esc(r.reason) + '</td><td class="nowrap">' + dt(r.created_at) + "</td></tr>"
+    ).join("") + "</tbody></table></div>";
 }
 
 async function submitAdjust(id) {
@@ -552,11 +579,17 @@ async function submitAdjust(id) {
     const out = await api("/api/characters/" + id + "/adjust", { method: "POST", body });
     const msg = out.changes.map((ch) =>
       ch.label + ": " + (ch.delta > 0 ? "+" : "") + fmt(ch.delta) + " → " + fmt(ch.after)).join(" · ");
-    toast("Đã cập nhật " + out.character.name + " — " + msg);
+    const queued = out.mode === "queued";
+    toast((queued ? "Đã xếp hàng cho " : "Đã cập nhật ") + out.character.name + " — " + msg);
     await loadWalletChar(id);
     await loadWalletList();
     const ok = $("#adjustMsg");
-    if (ok) ok.textContent = "Đã ghi " + out.changes.length + " dòng lịch sử (mã nhật ký #" + out.audit.id + "): " + msg;
+    if (ok) {
+      ok.textContent = queued
+        ? "Nhân vật đang online: đã xếp hàng " + out.changes.length + " thay đổi (nhật ký GM #" + out.audit.id +
+          ") — game server áp dụng vào state đang chạy rồi tự ghi DB + ledger: " + msg
+        : "Đã ghi " + out.changes.length + " dòng lịch sử (nhật ký GM #" + out.audit.id + "): " + msg;
+    }
   } catch (e) {
     toast(e.message, true);
   } finally {

@@ -35,6 +35,7 @@ const ROUTES = [
   ["GET", /^\/api\/characters$/, adjust.search, "viewer"],
   ["GET", /^\/api\/characters\/(\d+)$/, adjust.detail, "viewer"],
   ["POST", /^\/api\/characters\/(\d+)\/adjust$/, adjust.adjust, "gm"],
+  ["GET", /^\/api\/pending$/, adjust.pending, "viewer"],
   ["GET", /^\/api\/ledger$/, history.ledger, "viewer"],
   ["GET", /^\/api\/audit$/, history.audit, "viewer"],
   ["GET", /^\/api\/errors$/, history.errors, "viewer"],
