@@ -125,10 +125,11 @@ def main():
         json.dump(out, f, ensure_ascii=False, indent=1)
         f.write("\n")
     print("đã ghi", OUT, "—", len(out["items"]), "vật phẩm,", len(out["equips"]), "nhẫn thuật,", len(out["unverified"]), "ô chưa xác định")
+    # Ô CONFIRMED (id người dùng xác nhận, vd 20001) không có score/margin trong bảng so ảnh.
     for e in out["items"]:
-        print("  item %-6s ×%-3s cell %-2s score %-7s margin %-6s %s" % (e["id"], e["amount"], e["image"]["cell"], e["image"]["score"], e["image"]["margin"], e["name"]))
+        print("  item %-6s ×%-3s cell %-2s score %-7s margin %-6s %s" % (e["id"], e["amount"], e["image"]["cell"], e["image"].get("score"), e["image"].get("margin"), e["name"]))
     for e in out["equips"]:
-        print("  equip %-6s ×%-3s cell %-2s score %-7s margin %-6s %s" % (e["id"], e["amount"], e["image"]["cell"], e["image"]["score"], e["image"]["margin"], e["name"]))
+        print("  equip %-6s ×%-3s cell %-2s score %-7s margin %-6s %s" % (e["id"], e["amount"], e["image"]["cell"], e["image"].get("score"), e["image"].get("margin"), e["name"]))
     for u in out["unverified"]:
         print("  CHƯA XÁC ĐỊNH cell", u["cell"], "->", ", ".join("%s(%s)" % (c["id"], c["score"]) for c in u["candidates"]))
 

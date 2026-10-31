@@ -22,7 +22,8 @@ let beasts = null;
 const fails = [];
 const pending = new Map();
 
-const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+const PORT = Number(process.env.MOCK_PORT || 8899);
+const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
 const timeout = setTimeout(() => { console.log("FAIL: timeout"); process.exit(1); }, 25000);
 
 function ask(fn, params = []) {
@@ -49,6 +50,14 @@ ws.on("message", (m) => {
 });
 
 ws.on("open", async () => {
+  // Đăng nhập một tài khoản MỚI như người chơi thật. Socket không đăng nhập dùng state mặc định dùng
+  // chung của tiến trình mock, nên các test chạy trước (t1c3_beast) đã mở sẵn 1 vĩ thú cho 10070 và
+  // mua hồn — phép kiểm "chưa có hồn" / "mở đúng 1 vĩ thú" không còn đo đúng luật nữa.
+  const accName = "t1c3_review_" + Date.now();
+  const up = await (await fetch("http://127.0.0.1:" + PORT + "/auth?api=signup", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([accName, "pw123456"]),
+  })).json();
+  await ask("Login", [up[0], up[1], 1]);
   await ask("PlayerInfo");
 
   // 1. Chat thế giới: gửi bằng cả 3 lệnh, đọc lại bằng LsvChatHistory

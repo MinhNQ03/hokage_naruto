@@ -77,17 +77,32 @@ async function newPlayer(tag) {
     "tài khoản mới: DailyInfo DUG_COUNT=0, PLUNDER_COUNT=0 (không phải undefined)");
   check(Number(D(await c.ask("DailyGet", ["PLUNDER_COUNT"])).value) === 0, "DailyGet PLUNDER_COUNT = 0 (BuyPlunderTimes.js:65)");
 
-  await c.ask("DugTreasure", [1, "10020"]);
+  // Tài khoản mới chỉ có Rock Lee 10070 (INIT_HEROS) — dùng đúng ninja mình có.
+  const ownId0 = Object.keys(D(await c.ask("GetHeros", [])).heros || {})[0];
+  await c.ask("DugTreasure", [1, String(ownId0)]);
   const d1 = await dailyInfo(c);
   check(Number(d1.DUG_COUNT) === 1, "chiếm 1 cứ điểm: DUG_COUNT = " + d1.DUG_COUNT + " (MineralView hiện hôm nay/còn lại)");
 
+  // Đi tìm cứ điểm (SearchTreasure, 200 vàng — MineralItemRender.js:366) rồi mới đánh: client gửi
+  // [player_id, treasure_id, "heroIds", hire_key] (MineralTeamSet.js:743). Bỏ bước tìm thì server
+  // không có mỏ đích trong phiên và After trả 18006 (không phải lỗi game).
+  const sr = await c.ask("SearchTreasure", []);
+  const target = D(sr).treasure || {};
+  check(!!target.id && !errOf(sr), "tìm cứ điểm được mỏ đích " + target.id + " của người chơi " + target.player_id);
   const g0 = Number((await attr(c)).gold);
-  const bf = await c.ask("BeforePlunderTreasure", [1]);
+  const bf = await c.ask("BeforePlunderTreasure", [target.player_id, target.id, String(ownId0), ""]);
   const af = await c.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
   const d2 = await dailyInfo(c);
   const plunderGet = Number(D(await c.ask("DailyGet", ["PLUNDER_COUNT"])).value);
-  check(Number(d2.PLUNDER_COUNT) === 1 && plunderGet === 1 && Number((await attr(c)).gold) > g0,
-    "cướp 1 lần: PLUNDER_COUNT = " + d2.PLUNDER_COUNT + " (DailyGet = " + plunderGet + "), vàng " + g0 + "→" + Number((await attr(c)).gold) +
+  // Mỏ đích có 3 loại (npcTreasure: types = 1 + seq % 3): 1 = Làng trả VÀNG, 2 = Cảng trả EXP đội,
+  // 3 = Rừng không có tài nguyên chính trong config (mineral_state.yieldOf/payPrimary). Phần #61 chỉ
+  // kiểm BỘ ĐẾM; công thức thưởng kiểm ở t11_plunder.js bằng mỏ loại 1 dựng sẵn.
+  const afData = D(af);
+  const ttypes = Number(target.types) || 1;
+  const currencyOk = (ttypes === 1 || Number(afData.gold) === 0) && (ttypes === 2 || Number(afData.exp) === 0);
+  check(Number(d2.PLUNDER_COUNT) === 1 && plunderGet === 1 && !errOf(af) && currencyOk,
+    "cướp 1 lần: PLUNDER_COUNT = " + d2.PLUNDER_COUNT + " (DailyGet = " + plunderGet + "), mỏ loại " + ttypes +
+    " thưởng " + JSON.stringify({ gold: afData.gold, exp: afData.exp, stone: afData.stone }) + " (vàng " + g0 + "→" + Number((await attr(c)).gold) + ")" +
     " " + JSON.stringify(errOf(af) || "ok"));
 
   // reset 05:00 ngày kế: bộ đếm về 0 (cùng mốc với lượt Đấu trường / goods2 — side_effects.resetDayCounters)
@@ -103,22 +118,25 @@ async function newPlayer(tag) {
   const l0 = D(await g.ask("GetGroupLinuUp", []));
   check(JSON.parse((l0.lineup || {}).heros || "null").length === 0,
     "chưa lưu: GetGroupLinuUp lineup.heros = " + (l0.lineup || {}).heros + " (rỗng, không bịa 5 ninja cấp 100)");
-  // Tài khoản mới chỉ có Rock Lee 10070 (starter.json) — handler bỏ id KHÔNG sở hữu (T11b #87: không
-  // bịa ninja), nên đội hình phải dùng ninja thật của tài khoản.
-  const ownIds = Object.keys(D(await g.ask("GetHeros", [])).heros || {}).map(Number);
-  const own0 = ownIds[0];
-  const set = await g.ask("SetGroupFightLineupEx", [String(own0)]);
+  // Người chơi thật mở 2 rương hướng dẫn miễn phí để có thêm ninja (tài khoản mới chỉ có 10070), rồi
+  // chọn ninja TỪ GetHeros như màn đội hình — không dùng id cố định của tài khoản cũ.
+  await g.ask("BuyBox", [1, 1]);
+  await g.ask("BuyBox", [2, 1]);
+  const own = D(await g.ask("GetHeros", [])).heros || {};
+  const ids = Object.keys(own).map(Number);
+  check(ids.length >= 3, "sau 2 rương hướng dẫn có " + ids.length + " ninja (" + ids.join(",") + ")");
+  const two = ids.slice(0, 2);
+  const set = await g.ask("SetGroupFightLineupEx", [two.join(",")]);
   const l1 = D(await g.ask("GetGroupLinuUp", []));
   const saved = JSON.parse((l1.lineup || {}).heros || "[]");
-  check(!errOf(set) && saved.length === 1 && saved[0].hero_id === own0 && Number(saved[0].lv) === 1,
+  check(!errOf(set) && saved.length === 2 && saved[0].hero_id === two[0] && saved[1].hero_id === two[1] && Number(saved[0].lv) === Number((own[two[0]] || {}).lv),
     "SetGroupFightLineupEx lưu thật: đọc lại " + JSON.stringify(saved) + " " + JSON.stringify(errOf(set) || "ok"));
   const hero = saved[0] ? Number(saved[0].hero_id) : 0;
-  const own = D(await g.ask("GetHeros", [])).heros || {};
   check(!!own[hero], "ninja trong đội hình là ninja THẬT của tài khoản (" + hero + " lv " + (own[hero] || {}).lv + ")");
-  const set2 = await g.ask("SetGroupFightLineup", [String(own0)]);
+  const set2 = await g.ask("SetGroupFightLineup", [String(two[0])]);
   const l2 = JSON.parse((D(await g.ask("GetGroupLinuUp", [])).lineup || {}).heros || "[]");
-  check(!errOf(set2) && l2.length === 1 && l2[0].hero_id === own0, "SetGroupFightLineup (bản thường) cũng lưu: " + JSON.stringify(l2));
-  await g.ask("SetGroupFightLineupEx", [String(own0)]);
+  check(!errOf(set2) && l2.length === 1 && l2[0].hero_id === two[0], "SetGroupFightLineup (bản thường) cũng lưu: " + JSON.stringify(l2));
+  await g.ask("SetGroupFightLineupEx", [two.join(",")]);
   const cs = D(await g.ask("CsGetHeroLineup", [1, 1, 1]));
   const def1 = JSON.parse((cs.lineup || {}).def_heros1 || "[]");
   check(def1.length === 2 && (cs.lineup || {}).def_heros2 === "",
@@ -126,7 +144,7 @@ async function newPlayer(tag) {
   const bad = await g.ask("SetGroupFightLineupEx", ["999999"]);
   const l3 = JSON.parse((D(await g.ask("GetGroupLinuUp", [])).lineup || {}).heros || "[]");
   check(!errOf(bad) && l3.length === 0, "ninja không sở hữu bị bỏ (đội hình còn " + l3.length + " ninja)");
-  await g.ask("SetGroupFightLineupEx", ["10020,10030"]);
+  await g.ask("SetGroupFightLineupEx", [two.join(",")]);
   try { g.ws.close(); } catch (e) { /* đã đóng */ }
   await new Promise((r) => setTimeout(r, 1200));
   const g2 = await connect();

@@ -1,0 +1,26 @@
+  OK   LsvChatSend lịch sử chat có tin vừa gửi (7 dòng)
+  OK   SendLatern loa vào lịch sử chat
+  OK   Chat tin chia sẻ vào lịch sử chat
+  OK   LsvChatSend rỗng lỗi đúng: Yêu cầu không hợp lệ: nội dung tin nhắn không được để trống
+  OK   không thêm dòng rỗng 9 dòng (trước 9)
+  OK   AddBlack BlackList có 424242 (1 người)
+  OK   RemoveFromBlack đã bỏ khỏi BlackList
+  OK   ChangeFrame icon = 1010070, khung = 10 (kỳ vọng 10)
+  OK   ChangeFrame khung lạ lỗi đúng: Khung ảnh đại diện không có trong bản test
+  OK   ChangeFrame khung SVIP khi chưa đủ VIP lỗi đúng: Bạn chưa mở khung ảnh đại diện này
+  OK   ChangeFrame khung sự kiện chưa có trong túi lỗi đúng: Bạn chưa mở khung ảnh đại diện này
+  OK   UnlockBreast thiếu hồn lỗi đúng: Không đủ hồn Ninja (cần 20)
+  OK   UnlockBreast ninja 10070 có 1 vĩ thú
+  OK   CreateGroup lỗi: Tính năng tạo bang hội cần máy chủ thật — bản test này chưa hỗ trợ
+  OK   CreateGroup không trừ tiền vàng/KC 1000000/10000 -> 1000000/10000
+  OK   SetHire lỗi: Tính năng thuê ninja cần máy chủ thật — bản test này chưa hỗ trợ
+  OK   SetHire không trừ tiền vàng/KC 1000000/10000 -> 1000000/10000
+  OK   NoEndSkipLayer lỗi: Tính năng bỏ tầng tháp vô hạn cần máy chủ thật — bản test này chưa hỗ trợ
+  OK   NoEndSkipLayer không trừ tiền vàng/KC 1000000/10000 -> 1000000/10000
+  OK   CreateOrder lỗi: Tính năng cổng thanh toán cần máy chủ thật — bản test này chưa hỗ trợ
+  OK   CreateOrder không trừ tiền vàng/KC 1000000/10000 -> 1000000/10000
+  OK   ResetChapter lỗi: Ải này không tồn tại
+  OK   ResetChapter không trừ tiền vàng/KC 1000000/10000 -> 1000000/10000
+  OK   ReceiveVipGiftBag lỗi: Yêu cầu không hợp lệ: quà VIP chỉ có 5, 9, 11 hoặc 13
+  OK   ReceiveVipGiftBag không trừ tiền vàng/KC 1000000/10000 -> 1000000/10000
+PASS
