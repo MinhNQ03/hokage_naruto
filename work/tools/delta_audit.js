@@ -467,11 +467,13 @@ const CASES = [
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
   )),
+  // T11d: lệnh bang hội cần "đang ở trong bang" — chưa có bang thì phải trả lỗi rõ, không giả thành công.
+  { cmd: "AduitGroupApplyLog", params: [1, 1], errorOnly: true, note: "duyệt đơn khi chưa ở trong bang nào -> lỗi rõ ràng" },
 ];
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
-  "AduitGroupApplyLog", "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo", "BattleInfo",
+  "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo", "BattleInfo",
   "BattlePassInfo", "Beast", "BeastInfo", "BestMatchGroups", "BlackList", "ChapterCountInfo",
   "ChapterInfo", "ChatMessage", "CheckTowerTime", "Connected", "CrossArenaAllRankInfo",
   "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaInfo", "CrossArenaRank",

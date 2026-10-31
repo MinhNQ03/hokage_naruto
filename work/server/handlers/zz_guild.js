@@ -1,0 +1,246 @@
+// Bang hội (Guild) — toàn bộ lệnh client gửi cho màn Bang Hội (modules/union/*, modules/war/*).
+//
+// Loại lỗi (NGUYÊN TẮC SỐ 1, work/tools/dsh/LESSONS.md): "bấm nút mà không có gì xảy ra / danh sách
+// luôn rỗng / báo thành công mà không lưu" — trước T11d các lệnh này trả `{}` hoặc "chưa có trong bản
+// test local", nên không tạo được bang, không xin vào được, không lễ bái được, HUD tài nguyên hiện
+// "[object Object]" (danh sách thật: bug #81-#86 ở work/tools/bugs.md).
+//
+// State CHUNG của server (danh sách bang, thành viên, đơn xin, quỹ/exp, tài nguyên, trạng thái bang
+// chiến) nằm ở `guild_store.js` (server_store theo server_id + lưu Postgres); state theo NHÂN VẬT
+// (cống hiến, lượt quyên góp/lễ bái trong ngày) nằm trong S.misc.guild — xem module đó.
+//
+// Luật + chỗ client đọc từng lệnh: work/docs/game_spec/bang_hoi.md.
+const S = require("../state");
+const { E } = require("../errors");
+const G = require("../guild_store");
+
+const NOW = () => Math.floor(Date.now() / 1000);
+const save = () => G.save();
+const growthError = (g, err) => Object.assign(G.growthView(g), { error: err.error });
+
+// Trả lỗi nếu người đang chơi chưa ở trong bang / thiếu quyền (mọi lệnh cần bang đều đi qua đây).
+function needEntry() {
+  const entry = G.myEntry();
+  if (!entry) return { error: E.guildNotIn() };
+  G.refreshMe(entry.guild);
+  return { entry };
+}
+const isBoss = (m) => Number(m && m.role) === G.ROLE.BOSS;
+const isElder = (m) => Number(m && m.role) === G.ROLE.ELDER;
+const canManage = (m) => isBoss(m) || isElder(m);
+// Trả lỗi (E.guildRole) khi người đang chơi không có quyền quản lý bang.
+function needManager(entry) {
+  if (!canManage(entry.member)) return { error: E.guildRole() };
+  return {};
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bang hội của tôi: group + playerGroup. Chưa có bang ⇒ `group: null, playerGroup: null` (UnionView.js
+// :46 kiểm `if (this._data.playerGroup)` — object rỗng là truthy nên vào nhầm màn "đã có bang", #80).
+// ---------------------------------------------------------------------------------------------
+function playerGroupInfo() {
+  const entry = G.myEntry();
+  if (!entry) return { group: null, playerGroup: null };
+  return { group: G.view(entry.guild), playerGroup: { group_id: entry.guild.id, role: entry.member.role } };
+}
+
+module.exports = {
+  PlayerGroupInfo: playerGroupInfo,
+
+  // Thành viên của bang: player_id, role, team_lv, team_name, icon, last_signin_time
+  // (UnionMemberItemRender.js:21-49, LastOnlineItemRender.js:26-54). Không ở trong bang ⇒ rỗng.
+
+  GroupMembers: (params = []) => {
+    const entry = G.myEntry();
+    const id = Number(params && params[0]);
+    if (!entry || id !== entry.guild.id) return { members: [] };
+    return { members: G.memberViews(entry.guild) };
+  },
+
+  // Tab "Gia nhập Bang Hội": danh sách bang HIỆN CÓ (JoinUnionView.js:20-63) + đơn tôi đã xin
+  // (`logs[].group_id`, JoinUnionItemRender.js:60-79 đổi nút thành "Hủy mời").
+
+  CreateGroup: (params = []) => {
+    const name = String((params && params[0]) === undefined || params[0] === null ? "" : params[0]).trim();
+    const icon = Number((params && params[1]) || 0);
+    if (G.myEntry()) return E.guildAlready();
+    const openLv = G.OPEN_LV();
+    if ((Number(S.attr.team_lv) || 1) < openLv) return E.guildLevel(openLv);
+    if (!name || name.length > G.NAME_MAX) return E.guildNameInvalid();
+    if (G.nameTaken(name)) return E.guildNameTaken();
+    const cost = G.CREATE_STONE();
+    const paid = S.charge(2, cost);
+    if (paid) return paid;
+    G.create(name, icon);
+    save();
+    return {};
+  },
+
+  // Xin vào bang: join_type 1 = chờ duyệt, 2 = vào ngay, 3 = không cho vào (UnionConst.js:26-28;
+  // JoinUnionItemRender.js:88-120). Kiểm cấp đội tối thiểu + sức chứa trước khi nhận đơn.
+
+  ApplyGroup: (params = []) => {
+    const id = Number(params && params[0]);
+    const me = S.currentPlayerId();
+    if (G.myEntry()) return E.guildAlready();
+    const g = G.guildById(id);
+    if (!g) return E.guildMissing();
+    if (Number(g.join_type) === G.JOIN.CLOSED) return E.guildClosed();
+    const need = Number(g.min_lv) || G.MIN_LV.DEFAULT;
+    if ((Number(S.attr.team_lv) || 1) < need) return E.guildMinLevel(need);
+    if (G.size(g) >= Number(g.capacity || G.CAPACITY)) return E.guildFull();
+    if (Number(g.join_type) === G.JOIN.FREE) {
+      G.join(g, me, G.ROLE.NORMAL);
+      G.addLog(g, G.LOG.APPLY_SUCCESS, [G.snapshot(me) ? G.snapshot(me).name : ""]);
+    } else {
+      G.apply(g, me);
+    }
+    save();
+    return {};
+  },
+
+  CancelApplyGroup: (params = []) => {
+    const id = Number(params && params[0]);
+    const g = G.guildById(id);
+    const me = S.currentPlayerId();
+    if (!g || !g.applies[me]) return E.invalid("Bạn chưa xin vào bang hội này");
+    G.cancelApply(g, me);
+    save();
+    return {};
+  },
+
+  // Danh sách đơn xin vào (UnionManageView.js:59-75 → InitiationApplyView). Chỉ quản lý bang xem được.
+
+  AduitGroupApplyLog: (params = []) => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const denied = needManager(need.entry);
+    if (denied.error) return denied.error;
+    const g = need.entry.guild;
+    const target = Number((params && params[0]) || 0);
+    const approve = Number((params && params[1]) || 0) === 1;
+    const application = g.applies[target];
+    if (!application) return E.guildApplyMissing();
+    if (approve) {
+      if (G.size(g) >= Number(g.capacity || G.CAPACITY)) return E.guildFull();
+      G.join(g, target, G.ROLE.NORMAL, application);
+      const actor = G.snapshot(S.currentPlayerId());
+      G.addLog(g, G.LOG.JOIN_GROUP, [actor ? actor.name : "", application.player_name]);
+      G.addLog(g, G.LOG.APPLY_SUCCESS, [application.player_name]);
+    } else {
+      G.cancelApply(g, target);
+    }
+    save();
+    return { logs: G.applyLogs(g) };
+  },
+
+  // Rời bang (tự rời) / đá thành viên / giải tán bang.
+  // UnionManageView.js:178-200: chủ bang gửi ExitGroup [gamePlayer.id] ⇒ giải tán bang.
+  // ManageLookPopup.js:262-274: đá người khác (ExitGroup [player_id]).
+
+  ExitGroup: (params = []) => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const g = need.entry.guild;
+    const me = S.currentPlayerId();
+    const target = Number((params && params[0]) || me);
+    if (target === me) {
+      if (isBoss(need.entry.member)) {
+        G.dissolve(g);
+      } else {
+        G.leave(g, me);
+        G.addLog(g, G.LOG.EXIT_BY_SELF, [G.snapshot(me) ? G.snapshot(me).name : ""]);
+      }
+      save();
+      return {};
+    }
+    const denied = needManager(need.entry);
+    if (denied.error) return denied.error;
+    const victim = g.members[target];
+    if (!victim) return E.guildMemberMissing();
+    if (isBoss(victim) || (isElder(need.entry.member) && isElder(victim))) {
+      return E.guildRole();
+    }
+    const actor = G.snapshot(me);
+    G.leave(g, target);
+    G.addLog(g, G.LOG.EXIT_BY_OTHER, [actor ? actor.name : "", victim.name || ""]);
+    save();
+    return {};
+  },
+
+  // Đổi thông báo bang (AlterNoticeView.js:63): Chủ Bang / Trưởng Lão.
+
+  SetGroupRole: (params = []) => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const g = need.entry.guild;
+    if (!isBoss(need.entry.member)) return E.guildRole();
+    const target = Number((params && params[0]) || 0);
+    const role = Number((params && params[1]) || 0);
+    const victim = g.members[target];
+    if (!victim) return E.guildMemberMissing();
+    if (target === S.currentPlayerId() || isBoss(victim)) return E.guildRole();
+    if ([G.ROLE.ELDER, G.ROLE.DARK, G.ROLE.NORMAL].indexOf(role) < 0) return E.invalid("Chức vụ phải là 2, 3 hoặc 4");
+    const oldRole = Number(victim.role) || G.ROLE.NORMAL;
+    victim.role = role;
+    const actor = G.snapshot(S.currentPlayerId());
+    G.addLog(g, G.LOG.ROLE_CHANGE, [oldRole, actor ? actor.name : "", victim.name || "", role]);
+    save();
+    return {};
+  },
+
+  // Nhường ngôi Chủ Bang (ManageLookPopup.js:200-230): chỉ Chủ Bang, chỉ cho Trưởng Lão.
+
+  TransferBoss: (params = []) => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const g = need.entry.guild;
+    if (!isBoss(need.entry.member)) return E.guildRole();
+    const target = Number((params && params[0]) || 0);
+    const victim = g.members[target];
+    if (!victim) return E.guildMemberMissing();
+    if (target === S.currentPlayerId()) return E.guildRole();
+    if (!isElder(victim)) return E.invalid("Chỉ có thể nhường ngôi Chủ Bang cho Trưởng Lão");
+    victim.role = G.ROLE.BOSS;
+    need.entry.member.role = G.ROLE.NORMAL;
+    const actor = G.snapshot(S.currentPlayerId());
+    G.addLog(g, G.LOG.TRANSFER, [actor ? actor.name : "", victim.name || ""]);
+    save();
+    return {};
+  },
+
+  // Kế thừa bang (ExtendGroupBoss): Trưởng Lão thay Chủ Bang khi chủ bang không online
+  // >= GROUP_BOSS_EXTEND_DAY = 15 ngày (UnionManageView.js:156-175, UnionManageView_onlyinherit).
+
+  ExtendGroupBoss: () => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const g = need.entry.guild;
+    if (!isElder(need.entry.member)) return E.guildRole();
+    const bossId = Object.keys(g.members).find((key) => isBoss(g.members[key]));
+    const boss = bossId ? g.members[bossId] : null;
+    if (!boss) return E.guildMemberMissing();
+    const days = Number(S.GV.GROUP_BOSS_EXTEND_DAY) || 15;
+    const last = Number(boss.last_online) || 0;
+    if (last && NOW() - last < days * 86400) return E.guildExtendWait(days);
+    boss.role = G.ROLE.NORMAL;
+    need.entry.member.role = G.ROLE.BOSS;
+    const actor = G.snapshot(S.currentPlayerId());
+    G.addLog(g, G.LOG.TRANSFER, [actor ? actor.name : "", boss.name || ""]);
+    save();
+    return {};
+  },
+
+  // Thiết lập bang [icon, join_type, min_lv] (SetUnionView.js:129-143): lưu THẬT (bug #84),
+  // chỉ Chủ Bang (UnionManageView.js:133-138 chặn trước ở client).
+
+  GetGroupInfo: () => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    return { group: G.view(need.entry.guild) };
+  },
+
+  // HUD tài nguyên bang (UnionWarView.js:307-313 `cc.formatStr(..., this._resource)`; phép so
+  // `resource < GROUP_FIGHT_RESOURCE` của CrossUnionWarView.js:498). Trả SỐ, không phải object
+  // (bug #85: `{}` ⇒ HUD hiện "[object Object]" và phép so thành NaN nên qua được điều kiện).
+};

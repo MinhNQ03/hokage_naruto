@@ -7,17 +7,9 @@ const { E } = require("../errors");
 const chuaCo = (what) => E.unsupported(what);
 
 module.exports = {
-  // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock. GetGroupInfo là màn thông
-  // tin bang (UnionWarView.js:325 đọc data.group) nên cũng phải báo lỗi rõ, không trả `{group:{}}`.
-  CreateGroup: () => chuaCo("tạo bang hội"),
-  GetGroupInfo: () => chuaCo("thông tin bang hội"),
-  ApplyGroup: () => chuaCo("xin vào bang"),
-  CancelApplyGroup: () => chuaCo("huỷ xin vào bang"),
-  ExitGroup: () => chuaCo("rời bang"),
-  ExtendGroupBoss: () => chuaCo("gia hạn boss bang"),
+  // Bang hội (T11d, #81-#86): danh sách/tạo/xin vào/duyệt/rời/phân quyền/kế thừa bang đã model ở
+  // handlers/zz_guild*.js + server/guild_store.js (state chung của server, lưu Postgres).
   SetGroupNotice: () => chuaCo("đổi thông báo bang"),
-  SetGroupRole: () => chuaCo("phân quyền bang"),
-  TransferBoss: () => chuaCo("chuyển boss bang"),
   // Đội hình thủ bang chiến đã lưu thật (handlers/z_seed_guild.js, bug #87).
   // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
   Registration: () => chuaCo("đăng ký đấu nhóm"),

@@ -19,6 +19,8 @@ const dbReset = require("./db/reset");
 // T7b: hòm thư đọc từ bảng `mail` (admin gửi), giftcode đọc từ `gift_codes`, marquee/thông báo đọc
 // từ `announcements` — nạp vào state lúc Login, làm mới khi web admin NOTIFY.
 const mailStore = require("./mail_store");
+// T11d: kho bang hội là state CHUNG của server (server_store) + lưu Postgres (guild_store.js).
+const GUILD = require("./guild_store");
 const giftStore = require("./giftcode_store");
 const announceStore = require("./announce_store");
 // T7a: thay đổi do web admin ghi (pg_notify 'ninja_admin') — áp vào state RAM, đẩy PlayerAttr,
@@ -227,7 +229,9 @@ const httpServer = http.createServer((req, res) => {
     if (addr === "127.0.0.1" || addr === "::1") {
       res.end("ok");
       // Every reply already sent is durable before the process goes away (regress restarts the mock).
-      persist.idle().then(() => setTimeout(() => process.exit(0), 20));
+      // Every reply already sent is durable before the process goes away (regress restarts the mock):
+      // character state in Postgres (T5b) AND the per-server guild store (T11d).
+      Promise.all([persist.idle(), GUILD.idle()]).then(() => setTimeout(() => process.exit(0), 20));
     } else {
       res.statusCode = 403;
       res.end("forbidden");
@@ -436,6 +440,10 @@ async function handleLogin(ws, params) {
       ws.send(JSON.stringify({ func_name: "Login", error: { code: closed ? 5 : 7, msg }, data: {} }));
       return;
     }
+    // Bang hội là state CHUNG của server: nạp kho của server này MỘT lần trước khi người chơi gửi
+    // lệnh đầu tiên (PlayerGroupInfo trong handleLogin/klient), để handler đồng bộ đọc được dữ liệu
+    // đã lưu ở lần chạy trước (restart mock vẫn còn bang).
+    await GUILD.ensureLoaded(sid);
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
     // Second socket of the same character shares the live state object (state.js registry); the

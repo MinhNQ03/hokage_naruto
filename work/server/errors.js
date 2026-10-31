@@ -175,6 +175,25 @@ const E = {
   mineralNotDone: () => e(CODE.MINERAL_NOT_DONE, "Mỏ chưa khai thác xong"),
   beastMissing: (name) => e(CODE.BEAST_MISSING, (name || "Vĩ thú") + " chưa mở"),
 
+  // ---- bang hội (T11d) ----
+  // Mỗi lý do game thật có một câu riêng: màn Bang Hội chỉ hiện `msg` (Macro.js getPkgError), nên câu
+  // chung "Yêu cầu không hợp lệ" không nói được người chơi đang thiếu gì.
+  guildNotIn: () => e(CODE.INVALID, "Bạn chưa ở trong bang hội nào"),
+  guildAlready: () => e(CODE.INVALID, "Bạn đang ở trong một bang hội, hãy rời bang trước"),
+  guildMissing: () => e(CODE.INVALID, "Bang hội này không tồn tại"),
+  guildLevel: (need) => e(CODE.NO_LEVEL, withNeed("Chưa đủ cấp đội để mở bang hội", need)),
+  guildMinLevel: (need) => e(CODE.NO_LEVEL, withNeed("Chưa đủ cấp đội để vào bang này", need)),
+  guildNameInvalid: () => e(CODE.NAME_INVALID, "Tên bang hội phải có từ 1 đến 8 ký tự"),
+  guildNameTaken: () => e(CODE.NAME_EXISTS, "Đã có bang hội khác dùng tên này, hãy chọn tên khác"),
+  guildRole: () => e(CODE.INVALID, "Chỉ Chủ Bang hoặc Trưởng Lão mới làm được việc này"),
+  guildFull: () => e(CODE.INVALID, "Bang hội đã đủ thành viên"),
+  guildClosed: () => e(CODE.INVALID, "Bang hội này không cho người lạ gia nhập"),
+  guildMemberMissing: () => e(CODE.INVALID, "Người chơi này không ở trong bang của bạn"),
+  guildApplyMissing: () => e(CODE.INVALID, "Không có đơn xin vào bang nào của người chơi này"),
+  // Kế thừa bang: Chủ Bang phải vắng >= GROUP_BOSS_EXTEND_DAY = 15 ngày (UnionManageView_onlyinherit).
+  guildExtendWait: (days) => e(CODE.INVALID,
+    "Chủ Bang vẫn còn hoạt động trong " + (Number(days) || 15) + " ngày gần đây nên chưa kế thừa được"),
+
   // ---- battle ----
   // A result for a battle the server no longer has: the client left the scene (dropped socket,
   // reload) or already sent this result once. 18006 is the client row "Mạng không ổn định…" — the
