@@ -258,3 +258,6 @@ PASS [DB] ledger tj2_multi_4_645481: vàng khởi đầu + Σdelta = số dư
   vì tài khoản mới **không chơi tiếp được** nếu rơi vào bước này. Đã tái hiện **1 lần** trên tài khoản
   `tj2_p2_184411` (chưa chạy lại lần 2 vì mỗi lần tái hiện tốn ~15 phút click thật) — cần người review xác nhận
   bằng một tài khoản mới trước khi coi là lỗi 100%.
+
+## Review (Claude, 2026-10-31)
+ĐẠT (giai đoạn 1+2, chỉ công cụ + docs). journey 34/1 (FAIL = #17), multi 51/51, grind tới cấp 18. Bug mới #105–#111 giao T4b sửa.
