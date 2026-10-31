@@ -4,7 +4,7 @@ Nhánh: `task/T7a-admin` (tách từ `task/T5a-db`).
 Commits: `2b73218` (migration 002), `2cebbc1` (service + API), `fbaa6ae` (giao diện), `d24b4b7` (test),
 `4d07a3f` (báo cáo), `0aec0fb` (create_admin + chặn test ghi DB chính), `f5ca103` (ảnh có thao tác GM thật),
 **`0cbe05f` (bỏ sửa game server + hợp đồng delta)**, **`26e2d6d` (test hợp đồng)**, **`8a83d02` (ảnh so sánh + log)**,
-+ commit báo cáo này. Không push/merge.
+**`61b624f` (báo cáo này)**. Không push/merge.
 
 Chạy thử:
 
