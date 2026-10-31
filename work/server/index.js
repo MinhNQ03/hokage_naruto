@@ -15,6 +15,7 @@ const db = require("./db/config");
 const accounts = require("./db/accounts");
 const characters = require("./db/characters");
 const persist = require("./db/persist");
+const dbReset = require("./db/reset");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
@@ -254,6 +255,7 @@ async function handleLogin(ws, params) {
 // Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
 db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
+  if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
 }).catch((e) => {
   console.error("DB connection failed: " + e.message);
