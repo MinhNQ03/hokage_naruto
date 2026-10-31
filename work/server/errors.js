@@ -142,6 +142,15 @@ const E = {
 
   // ---- missing / locked things ----
   chapterMissing: () => e(CODE.CHAPTER_MISSING, "Ải này không tồn tại"),
+  // Điều kiện vào ải của config `chapter` (T11b #90): mã riêng cho từng lý do, đúng bảng lỗi client
+  // (17000 "số lần khiêu chiến đã đầy", 17002 "CD ải chưa tới", 18005 "ải hôm nay chưa mở", 18003
+  // "cấp không đủ"). Client chỉ chặn trước ở UI (MapMain.js:656, TrainChooseItem.js:54) nên câu lỗi
+  // phải nói đúng cái đang thiếu.
+  chapterLimit: () => e(CODE.CHAPTER_LIMIT, "Bạn đã dùng hết lượt đánh ải này hôm nay"),
+  chapterCd: (sec) => e(CODE.CHAPTER_CD, "Ải này đang hồi, còn " + Math.max(1, Number(sec) || 0) + " giây nữa mới đánh lại được"),
+  chapterLocked: (days) => e(CODE.CHAPTER_LOCKED, "Ải này hôm nay không mở" + (days ? " (chỉ mở " + days + ")" : "")),
+  noStar: () => e(CODE.TOWER_NOT_PASSED, "Ải này chưa đạt 3 sao nên chưa càn quét được"),
+  levelLimit: (need) => e(CODE.NO_LEVEL, withNeed("Chưa đủ cấp đội để vào ải này", need)),
   itemMissing: (what) => e(CODE.SHOP_ITEM_MISSING, (what || "Vật phẩm") + " không tồn tại"),
   noItem: (what, need) => e(CODE.NO_ITEM, withNeed("Không đủ " + (what || "vật phẩm"), need)),
   noEquip: (need) => e(CODE.NO_ITEM, withNeed("Không đủ trang bị", need)),
