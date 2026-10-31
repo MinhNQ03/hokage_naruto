@@ -1,0 +1,8 @@
+Bạn là coder (đọc AGENTS.md/CLAUDE.md, work/tools/dsh/LESSONS.md — NGUYÊN TẮC SỐ 1 sửa theo LOẠI, work/TASKS_NEXT.md mục "CỔNG PHÁT HÀNH"). Nguồn trạng thái bug DUY NHẤT: work/tools/bugs.md (mỗi dòng có file:dòng gợi ý + bằng chứng work/tools/reports/T10/). Đặc tả: work/docs/game_spec/*.md, oracle work/tools/spec/oracle*.js.
+Quy tắc job:
+- Môi trường riêng: MOCK_PORT=__PORT__, PGDATABASE=ninja_test PGOPTIONS="-c search_path=__SCHEMA__,public" (schema đã tạo). KHÔNG đụng cổng 8899/8080/8890 và DB ninja.
+- Mỗi bug: đọc dòng trong bugs.md + đặc tả, sửa ĐÚNG luật game thật (client src là chuẩn hành vi: grep listener/View đọc trường nào), mọi lỗi qua server/errors.js, mọi trao thưởng qua state.giveRewards, state theo nhân vật trong S.misc (isolation_audit), cờ tạm trong live_state.js, đổi nhân vật khác qua persist.editOther. Không seed dữ liệu giả.
+- Mỗi bug sửa xong: thêm kiểm tra vào work/tools/t10_verify.js (run(#N)) hoặc test riêng work/tools/tests/t11_<tên>.js đưa vào regress; đổi dòng bugs.md sang `fixed <hash>`; `node work/tools/bugs_audit.js` PASS. Commit từng bug một (message tiếng Việt, nói rõ luật + chỗ client đọc).
+- Giữ kiểu xuống dòng gốc (eol_audit). Không /tmp: mọi file bằng chứng trong work/tools/reports/T11/.
+- Cuối: `bash work/tools/regress.sh` (với env trên) PASS, ghi work/tools/reports/T11<nhóm>.md (bug nào fixed/hash, bug nào không sửa được + lý do thật), dừng. Không push. Không chạy regress nhiều lần liên tiếp: chỉ chạy lại khi đã sửa thứ làm nó FAIL.
+Nếu một bug thật ra là hành vi game gốc hoặc cần server thật: ghi `chấp nhận <lý do có trích client/config>` thay vì cố làm.

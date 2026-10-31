@@ -270,6 +270,8 @@ const CASES = {
   UnlockBreast: async (c) => {
     if (!(await ensureBeast(c, heroId0()))) return { broken: "không mở được Vĩ thú đầu tiên (thiếu hồn)" };
     // Đoạn trên là setup; lệnh đích là mở khoá cho NINJA THỨ HAI để đo đúng 1 lần.
+    // Tài khoản mới chỉ có 1 ninja: mở rương đồng miễn phí đầu (hướng dẫn) để có ninja thứ hai như người chơi thật.
+    await c.ask("BuyBox", [1, 1]);
     const owned = Object.keys(((await c.ask("GetHeros", [])).data || {}).heros || {}).map(Number);
     const target = owned.find((id) => id !== heroId0());
     if (!target) return { broken: "tài khoản chỉ có 1 ninja" };

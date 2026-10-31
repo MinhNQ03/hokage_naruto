@@ -295,7 +295,7 @@ const CASES = [
     },
     params: [], anyGain: true, note: "hồi thể lực theo INTERVAL_SP/PER_SP_ADD tới trần level[team_lv].init_sp",
   },
-  { cmd: "ChangeIcon", setup: () => { S.attr.icon = 10010; }, params: [10020], expect: { "attr.icon": 10 }, note: "đổi ảnh đại diện: attr.icon đổi theo" },
+  { cmd: "ChangeIcon", setup: () => { S.attr.icon = S.STARTER.heroes[0].id - 10; }, params: () => [S.STARTER.heroes[0].id], expect: { "attr.icon": 10 }, note: "đổi ảnh đại diện (ảnh của ninja mình có): attr.icon đổi theo" },
   // Đổi tên (docs/game_spec/account.md mục 2, oracle.renameCost): tên rỗng -> miễn phí, sau đó
   // CHANGE_NAME_COST_STONE kim cương; tên trên HUD (team_name) phải đổi thật.
   { cmd: "CreateRole", setup: () => { S.attr.team_name = ""; }, params: ["Ninja Mới"], expect: { _name: 1 }, note: "đặt tên lần đầu miễn phí: không mất kim cương" },

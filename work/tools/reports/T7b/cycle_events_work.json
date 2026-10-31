@@ -1,0 +1,260 @@
+{
+  "_doc": "Dữ liệu Hoạt động (sự kiện) do server mock tự dựng — ConfigData chỉ có ĐÚNG 1 hoạt động thật (server_activity id 1001, client tự đọc), nên danh sách sự kiện chạy được là nội dung của bản test này. File này là chỗ duy nhất để sửa nội dung sự kiện (admin T7b sẽ sửa file/bảng này). kind PHẢI thuộc global_var.ACTIVITI_TITLE (activity_store.js kiểm lúc nạp); types theo bảng ActiveView.js:1245-1269; rewards theo ActiveItem (1 item, 2 equip, 3 vàng, 4 kim cương, 5 thể lực, 6 điểm đấu trường, 7 điểm bóng tối, 8 điểm ninja, 9 điểm bang, 10 exp đội, 12 ninja tool).",
+  "_sources": {
+    "kinds": "work/decoded/res_vn/res/ConfigData.json global_var.ACTIVITI_TITLE (4 nhóm thẻ, 54 kind)",
+    "types": "work/docs/game_spec/hoat_dong.md mục 3 (client ActiveView.js:1245-1269)",
+    "cycle": "mốc ngày đổi lúc 05:00 giờ server (work/docs/game_spec/chinh_phuc.md:61), chu kỳ tuần bắt đầu thứ Hai",
+    "rules": "work/docs/game_spec/hoat_dong.md mục 6 (mỗi thẻ 1-4 có ≥1 sự kiện, process bắt đầu 0)"
+  },
+  "reset_hour": 5,
+  "events": [
+    {
+      "id": 9001,
+      "kind": 2060,
+      "types": 1,
+      "card": 1,
+      "cycle": "week",
+      "title": "Tích nạp;Nạp tích luỹ 100",
+      "content": "Nạp đủ 100 để nhận quà.",
+      "conditions": "100",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 300
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 200000
+        }
+      ],
+      "why": "Mốc nạp trả theo kiểu gói nạp: kim cương + vàng, không trả vật phẩm ninja để không phá tiến trình."
+    },
+    {
+      "id": 9111,
+      "kind": 240,
+      "types": 7,
+      "card": 2,
+      "cycle": "week",
+      "title": "Đăng nhập;Đăng nhập 3 ngày",
+      "content": "Đăng nhập đủ 3 ngày trong tuần để nhận thưởng.",
+      "conditions": "3,1",
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10010,
+          "amount": 5
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 100
+        }
+      ],
+      "why": "Thưởng đăng nhập phải giúp người mới lên cấp ninja (sách EXP 100 exp) + ít kim cương."
+    },
+    {
+      "id": 9112,
+      "kind": 230,
+      "types": 6,
+      "card": 2,
+      "cycle": "week",
+      "title": "Tiêu vàng;Tiêu 100.000 vàng",
+      "content": "Tiêu đủ 100.000 vàng để nhận thưởng.",
+      "conditions": "100000",
+      "rewards": [
+        {
+          "type": 5,
+          "item_id": 0,
+          "amount": 30
+        }
+      ],
+      "why": "Tiêu vàng (mua rương/nâng cấp) đổi lại thể lực để chơi tiếp — đúng vòng lặp tài nguyên của game."
+    },
+    {
+      "id": 9113,
+      "kind": 220,
+      "types": 5,
+      "card": 2,
+      "cycle": "week",
+      "title": "Tiêu kim cương;Tiêu 200 kim cương",
+      "content": "Tiêu đủ 200 kim cương để nhận thưởng.",
+      "conditions": "200",
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10020,
+          "amount": 2
+        }
+      ],
+      "why": "Tiêu kim cương trả sách EXP loại to (500 exp) — món người chơi cần để lên cấp ninja."
+    },
+    {
+      "id": 9101,
+      "kind": 210,
+      "types": 101,
+      "card": 2,
+      "cycle": "week",
+      "title": "Vòng quay may mắn;Vòng quay may mắn",
+      "content": "Quay để nhận quà ngẫu nhiên.",
+      "conditions": "0",
+      "rewards": [],
+      "why": "Đây là cửa vào vòng quay (types 101 lọc theo from_time/to_time), thưởng nằm trong LuckyInfo chứ không phải sự kiện."
+    },
+    {
+      "id": 9201,
+      "kind": 1080,
+      "types": 16,
+      "card": 3,
+      "cycle": "week",
+      "title": "Mua thể lực;Đổi thưởng mới",
+      "content": "Mua thể lực 1 lần để nhận thưởng.",
+      "conditions": "1",
+      "rewards": [
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 12345
+        },
+        {
+          "type": 1,
+          "item_id": 10020,
+          "amount": 3
+        }
+      ],
+      "why": "Mua thể lực bằng kim cương thì trả lại vàng — bù một phần chi phí, không trả KC (tránh vòng lặp vô hạn)."
+    },
+    {
+      "id": 9202,
+      "kind": 1070,
+      "types": 17,
+      "card": 3,
+      "cycle": "week",
+      "title": "Mua vàng;Sửa tay trên đĩa",
+      "content": "Mua vàng 1 lần để nhận thưởng.",
+      "conditions": "1",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 50
+        }
+      ],
+      "why": "Mua vàng bằng kim cương thì trả lại ít kim cương, giữ nguyên chênh lệch giá giữa vàng và KC."
+    },
+    {
+      "id": 9301,
+      "kind": 1840,
+      "types": 12,
+      "card": 4,
+      "cycle": "week",
+      "title": "Đấu trường;Khiêu chiến 1 trận",
+      "content": "Khiêu chiến đấu trường 1 trận.",
+      "conditions": "1",
+      "rewards": [
+        {
+          "type": 6,
+          "item_id": 0,
+          "amount": 20
+        },
+        {
+          "type": 1,
+          "item_id": 10010,
+          "amount": 2
+        }
+      ],
+      "why": "Đấu trường trả điểm đấu trường (tiền riêng của chế độ) + sách EXP nhỏ."
+    },
+    {
+      "id": 9302,
+      "kind": 1830,
+      "types": 20,
+      "card": 4,
+      "cycle": "week",
+      "title": "Cướp mỏ;Cướp mỏ 1 lần",
+      "content": "Cướp mỏ của người chơi khác 1 lần.",
+      "conditions": "1",
+      "rewards": [
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 50000
+        }
+      ],
+      "why": "Cướp mỏ là hoạt động lấy vàng, thưởng thêm vàng cho đúng bản chất."
+    },
+    {
+      "id": 9303,
+      "kind": 1820,
+      "types": 21,
+      "card": 4,
+      "cycle": "week",
+      "title": "Học viện;Xong 1 khoá học",
+      "content": "Hoàn thành 1 khoá học ở Học viện.",
+      "conditions": "1",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 150
+        }
+      ],
+      "why": "Học viện tốn thời gian/tiền, thưởng kim cương cho xứng với thời gian chờ."
+    },
+    {
+      "id": 9311,
+      "kind": 1060,
+      "types": 19,
+      "card": 3,
+      "cycle": "week",
+      "title": "Vòng quay;Quay vòng quay 5 lượt",
+      "content": "Quay vòng quay may mắn 5 lượt để nhận thưởng.",
+      "conditions": "5",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 100
+        }
+      ],
+      "why": "types 19 = quay vòng quay (hoat_dong.md mục 3; ActiveView.js:1245-1269). Trước T3q4 lịch sự kiện không có dòng nào thuộc types 19 nên lượt quay của người chơi không hiện tiến độ ở đâu."
+    },
+    {
+      "id": 9312,
+      "kind": 1050,
+      "types": 8,
+      "card": 3,
+      "cycle": "week",
+      "title": "Chiêu mộ;Mở rương KC ×10",
+      "content": "Mở rương 10 lần bằng kim cương 1 lần để nhận thưởng.",
+      "conditions": "1",
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10020,
+          "amount": 1
+        }
+      ],
+      "why": "types 8 = chiêu mộ ×10 bằng kim cương (BuyBox [2,10]) — hoat_dong.md mục 3."
+    },
+    {
+      "id": 9313,
+      "kind": 1040,
+      "types": 10,
+      "card": 3,
+      "cycle": "week",
+      "title": "Tiêu hao;Dùng 10 vật phẩm",
+      "content": "Dùng đủ 10 vật phẩm (sách EXP, hồn, mảnh) để nhận thưởng.",
+      "conditions": "10",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 200
+        }
+      ],
+      "why": "types 10 = tiêu hao vật phẩm (UseItem) — hoat_dong.md mục 3."
+    }
+  ]
+}

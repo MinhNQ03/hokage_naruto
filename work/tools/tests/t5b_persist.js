@@ -135,6 +135,18 @@ async function charState(id) {
 }
 
 // What "same starting state" means: everything the player sees, without the id/timestamps.
+// Trường nào khác giữa hai chữ ký (để lần FAIL tự nói nguyên nhân thay vì chỉ "khác").
+function sigDiff(a, b) {
+  const A = JSON.parse(a), B = JSON.parse(b), out = [];
+  for (const k of Object.keys(A)) {
+    if (k === "data" && A.data && B.data) {
+      for (const dk of new Set([...Object.keys(A.data), ...Object.keys(B.data)]))
+        if (JSON.stringify(A.data[dk]) !== JSON.stringify(B.data[dk]))
+          out.push("data." + dk + ": " + JSON.stringify(A.data[dk]).slice(0, 120) + " -> " + JSON.stringify(B.data[dk]).slice(0, 120));
+    } else if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) out.push(k);
+  }
+  return out.join(" | ");
+}
 function signature(s) {
   return JSON.stringify({
     name: s.name, level: s.level, vip_lv: s.vip_lv, gold: s.gold, stone: s.stone, sp: s.sp,
@@ -265,7 +277,8 @@ async function waitFor(pred, timeoutMs = 6000) {
   check(persisted, "state của A đã ghi vào Postgres sau các lệnh (không chặn reply)");
   const s1 = await Promise.all([charState(B.id), charState(C.id)]);
   check(signature(s1[0]) === sig0[1] && signature(s1[1]) === sig0[2],
-    "B và C giữ nguyên trạng thái khởi đầu (A chơi không lây)");
+    "B và C giữ nguyên trạng thái khởi đầu (A chơi không lây)"
+    + (signature(s1[0]) === sig0[1] && signature(s1[1]) === sig0[2] ? "" : " — B: " + sigDiff(sig0[1], signature(s1[0])) + " · C: " + sigDiff(sig0[2], signature(s1[1]))));
   const aState = await charState(A.id);
   check(signature(aState) !== sig0[0], "state của A khác lúc đầu (tiến độ đã đổi)");
 

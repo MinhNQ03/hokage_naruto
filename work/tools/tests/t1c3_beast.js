@@ -9,7 +9,7 @@ const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData
 
 const GV = {};
 for (const g of CONFIG.global_var) GV[g.k] = g.v_string;
-const HERO = 10020; // STARTER_HEROES[0] trên tài khoản mới (state.js) — Naruto
+const HERO = require(require("path").join(__dirname, "../../server/data/starter.json")).heroes[0].id; // ninja khởi đầu duy nhất của tài khoản mới (game thật: Rock Lee)
 // T4c: tài khoản mới KHÔNG có vĩ thú nào, mở khoá cần 20 hồn của chính ninja (BEAST_UNLOCK_NEED_SOUL,
 // beast.md). Shop Bó Ren bán 20 hồn/lần (BuySoulShopItem), nên mua 1 lần trước khi mở. Hồn KHÔNG bị trừ.
 const SOUL_HERO = HERO;

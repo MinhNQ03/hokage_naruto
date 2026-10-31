@@ -106,14 +106,16 @@ async function main() {
   // --- 3. nuôi vĩ thú (beast_store beastsByHero): A nuôi Nhất Vĩ của Naruto -> exp chỉ ở A ---
   // Mở Nhất Vĩ đúng luật trước (beast.md: 20 hồn của chính ninja — shop Bó Ren bán 20 hồn/lần), vì tài
   // khoản mới không còn được mở sẵn vĩ thú nào (T4c).
-  const soulBuy = await rpc(a1, "BuySoulShopItem", [10020, 1]);
+  // Ninja khởi đầu duy nhất (starter.json; game thật: Rock Lee).
+  const BH = require(require("path").join(__dirname, "../../server/data/starter.json")).heroes[0].id;
+  const soulBuy = await rpc(a1, "BuySoulShopItem", [BH, 1]);
   check("mua 20 hồn Naruto ở A ok", !soulBuy.error, JSON.stringify(soulBuy.error || ""));
-  const unlocked = await rpc(a1, "UnlockBreast", [10020]);
+  const unlocked = await rpc(a1, "UnlockBreast", [BH]);
   check("mở Nhất Vĩ của A ok", !unlocked.error, JSON.stringify(unlocked.error || ""));
-  const beastId = (((unlocked.data || {}).Beasts || {})[10020] || [{}])[0].beast_id;
-  const ub = await rpc(a1, "UpgradeBeastByStone", [10020, beastId]);
+  const beastId = (((unlocked.data || {}).Beasts || {})[BH] || [{}])[0].beast_id;
+  const ub = await rpc(a1, "UpgradeBeastByStone", [BH, beastId]);
   check("nuôi vĩ thú A ok", !ub.error, JSON.stringify(ub.error || ""));
-  const expOf = (info) => ((info.Beasts || {})[10020] || []).find((x) => x.beast_id === beastId);
+  const expOf = (info) => ((info.Beasts || {})[BH] || []).find((x) => x.beast_id === beastId);
   const aB = (await rpc(a1, "BeastInfo", [])).data;
   const bB = (await rpc(b1, "BeastInfo", [])).data;
   const a2B = (await rpc(a2, "BeastInfo", [])).data;

@@ -196,7 +196,7 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
 
   // ---------- 6. Nâng kỹ năng: nhiệm vụ ngày type 7 ------------------------------------------------
   // Ninja khởi đầu Lv.1 nên trần kỹ năng = 1: dùng sách EXP thật trong túi (UseItem) để lên cấp trước.
-  const heroId = Number(Object.keys(await (async () => (await s.ask("GetHeros", [])).data || {})())[0]) || 10020;
+  const heroId = Number(Object.keys(((await s.ask("GetHeros", [])).data || {}).heros || {})[0]) || require(require("path").join(__dirname, "../../server/data/starter.json")).heroes[0].id;
   const book = CONF.item.find((it) => Number(it.add_exp) > 0 && Number(it.id) === 10020) || CONF.item.find((it) => Number(it.add_exp) > 0);
   const heroSkill = CONF.hero.find((h) => Number(h.id) === heroId) || {};
   r = await s.ask("UseItem", [Number(book.id), heroId, 1]);
@@ -210,7 +210,7 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   // T4c: tài khoản mới KHÔNG có vĩ thú nào; mở khoá cần 20 hồn của chính ninja (beast.md). Dùng ninja
   // cuối của tài khoản để không đụng test khác (t1c3_beast mở Naruto, t1c3_review mở Sasuke).
   const beastRow = CONF.beast.find((b) => Number(b.level) === 1) || CONF.beast[0];
-  const beastHero = Number(Object.keys((await s.ask("GetHeros", [])).data || {}).pop()) || heroId;
+  const beastHero = heroId; // ninja khởi đầu (shop Bó Ren bán hồn của nó; ninja từ rương như Tenten thì không)
   await s.ask("BuySoulShopItem", [beastHero, 1]);
   r = await s.ask("UnlockBreast", [beastHero]);
   check(!r.error, "UnlockBreast mở khoá Vĩ thú cho ninja " + beastHero);
