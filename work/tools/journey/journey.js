@@ -254,8 +254,15 @@ const pick = (o, keys) => {
   }
   const chapterInfo = await S.data("ChapterInfo", []);
   const starRow = JSON.stringify(chapterInfo).match(/"star[a-z_]*":\s*\d+/g) || [];
-  check(7, "ChapterInfo ghi sao của ải đã thắng", 3, (chapterInfo.chapters && chapterInfo.chapters["1"] && chapterInfo.chapters["1"][0] && chapterInfo.chapters["1"][0].star) ?? -1,
+  // Sao ghi trên ĐÚNG dòng của ải vừa thắng (rows[0] là chapter tutorial 50001 — LoginLogic bỏ qua nó,
+  // T4c: dòng đó phải star 0 vì tài khoản mới chưa đánh ải nào).
+  const rows1 = (chapterInfo.chapters && chapterInfo.chapters["1"]) || [];
+  const wonRow = rows1.find((r) => r.chapter_id === chapters[chapters.length - 1]);
+  check(7, "ChapterInfo ghi sao của ải đã thắng", 3, (wonRow && wonRow.star) ?? -1,
     "nguồn: baseModel đọc `.star` (playtest_log #19); " + starRow.slice(0, 3).join(","));
+  const tutRow = rows1.find((r) => r.chapter_id === 50001);
+  check(7, "ải tutorial 50001 không có sao (chưa đánh)", 0, (tutRow && tutRow.star) ?? -1,
+    "T4c: trước đây mock ghi sẵn star 3 = dữ liệu mồi");
 
   // ---------------------------------------------------------------- bước 8: đấu trường
   const arena = await S.data("ArenaInfo", []);

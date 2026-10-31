@@ -36,7 +36,8 @@ module.exports = {
     const r = chapterInfo(params);
     const list = (r.chapters && r.chapters["1"]) || [];
     if (!list.length || list[0].chapter_id !== 50001) {
-      r.chapters = Object.assign({}, r.chapters, { "1": [{ chapter_id: 50001, star: 3 }].concat(list.filter((x) => x.chapter_id !== 50001)) });
+      // star 0: tài khoản mới chưa đánh ải nào (trước T4c ghi 3 = "đã 3 sao").
+      r.chapters = Object.assign({}, r.chapters, { "1": [{ chapter_id: 50001, star: 0 }].concat(list.filter((x) => x.chapter_id !== 50001)) });
     }
     return r;
   },

@@ -46,6 +46,8 @@ const player = () => global.__player || {};
 // ---------- School (training courses) ----------
 // playerSchool.school_N holds a school id (Config.school); slots 2-5 expire. Completing a course
 // (sweep, no-fight, or AfterSchoolFight) gives drops and replaces the course with one of its adv_id.
+// Giữ 5 khoá mặc định: hoc_vien.md ghi rõ ô 1 luôn có một khoá (mặc định mock 1101) và ô 2..5 "phụ
+// thuộc server"; mock chưa có lệnh mở khoá mới, nên bỏ 4 ô này làm màn Học viện chỉ còn 1 thẻ.
 const school = () => S.miscGet("school", () => ({
   school_1: 1101,
   school_2: 1201, school_2_expire_time: NOW() + 7200,

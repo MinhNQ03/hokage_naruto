@@ -4,8 +4,20 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const empty = () => ({});
 
 module.exports = {
-  GetPlayerId: (p) => ({ chat: p && p[0] ? p[0] : "", playerId: 1 }),
-  GetPlayerInfo: () => ({ player: { id: 1, user_name: "admin", team_lv: 50, vip_lv: 15, icon: 10010 }, player_attr: { team_lv: 50, vip_lv: 15, icon: 10010 } }),
+  GetPlayerId: (p) => ({ chat: p && p[0] ? p[0] : "", playerId: require("../state").currentPlayerId() }),
+  GetPlayerInfo: (params = []) => {
+    // Bấm tên người nói trong chat (ChatContentItemRender.js:122-134). Mock chỉ có state của CHÍNH nhân
+    // vật đang chơi; trước T4c lệnh này trả hồ sơ "admin" cấp 50 / VIP 15 cho MỌI id — dữ liệu mồi cũ.
+    // Nay: hỏi chính mình thì trả hồ sơ thật, id khác thì báo lỗi (không bịa cấp/VIP/ảnh).
+    const S = require("../state");
+    const id = Number(params[0]);
+    if (!id || id !== Number(S.currentPlayerId())) return { error: { code: 1, msg: "Không tìm thấy người chơi này" } };
+    const a = S.attr;
+    return {
+      player: Object.assign({}, S.player, { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name }),
+      player_attr: { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name },
+    };
+  },
   GetSoulShopInfo: () => ({ items: [], extraItems: [], refresh_time: NOW() }),
   GetTowerLayer: () => ({ layer: { layer: 1, has_pass: 0, box_1_id: 0, box_2_id: 0, box_3_id: 0, box_4_id: 0 } }),
   GetTreasureDropMulti: () => ({ mulit: 1 }),
