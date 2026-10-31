@@ -153,6 +153,20 @@ else
   mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
 fi
 
+# T3q4: bug class "thiếu hiệu ứng phụ" — mọi handler hiệu lực phải thuộc một nhóm (có dòng trong bảng
+# server/side_effects.js TABLE | không đụng bộ đếm | EXEMPT kèm lý do), và MỖI dòng của bảng được chạy
+# thật qua WebSocket: nhiệm vụ ngày / Hoạt động / battle pass / điểm danh phải tăng đúng như bảng khai.
+log "---- side_effect_audit ----"
+SEA_OUT="$(node side_effect_audit.js 2>&1)"; SEA_RC=$?
+log "$SEA_OUT"
+SEA_N="$(echo "$SEA_OUT" | grep -oE 'kiểm qua WebSocket: [0-9]+/[0-9]+' | head -1)"
+if [ "$SEA_RC" = "0" ]; then
+  SEA_T="$(echo "$SEA_OUT" | grep -oE '\(a\) lệnh có hiệu ứng phụ \(TABLE\)[^0-9]*[0-9]+ dòng' | grep -oE '[0-9]+ dòng' | head -1)"
+  mark PASS "side_effect_audit" "${SEA_T:-?} trong bảng, ${SEA_N:-?} dòng bảng chạy qua WS đạt, 0 hook lén"
+else
+  mark FAIL "side_effect_audit" "$(echo "$SEA_OUT" | grep -c '^FAIL') lỗi thiếu/thừa hiệu ứng phụ — xem log"
+fi
+
 # Data of one player must never show up for another player / another server (T5a review).
 log "---- isolation_audit ----"
 IA_OUT="$(node isolation_audit.js 2>&1)"; IA_RC=$?

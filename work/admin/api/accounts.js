@@ -33,7 +33,7 @@ async function search(ctx) {
   // is selected in the header the account must actually have a character there ($4 = 0 means all).
   const where =
     `($4 = 0 OR EXISTS (SELECT 1 FROM characters sc WHERE sc.account_id = a.id AND sc.server_id = $4))
-     AND (a.username ILIKE $1 OR a.id::text = $3
+     AND (a.username::text COLLATE "default" ILIKE $1 OR a.id::text = $3
           OR EXISTS (SELECT 1 FROM characters c WHERE c.account_id = a.id AND c.name ILIKE $1))`;
   const { rows } = await pool.query(
     `SELECT a.id, a.username, a.created_at, a.last_login_at, a.last_ip, a.banned_until, a.ban_reason

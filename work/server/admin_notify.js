@@ -15,10 +15,21 @@
 const { pool } = require("./db/config");
 const S = require("./state");
 const persist = require("./db/persist");
+// T7b: hòm thư, mã quà tặng, thông báo — game đọc bảng, admin ghi; NOTIFY chỉ báo "có thay đổi".
+const mailStore = require("./mail_store");
+const giftStore = require("./giftcode_store");
+const announceStore = require("./announce_store");
+const BP = require("./battlepass_state");
+// T7b: lịch sự kiện là file `data/events.json` (admin ghi nguyên tử rồi NOTIFY) — nạp lại ngay.
+const ACTIVITY = require("./activity_store");
 
 const CHANNEL = "ninja_admin";
 // ledger kind (admin gửi) -> field trong state.attr. Tên kind trùng LEDGER_ATTR của T5b.
 const ATTR_FIELD = { gold: "gold", stone: "stone", sp: "sp", vip_lv: "vip_lv", team_lv: "team_lv" };
+// Kind không phải một field của attr (T7b): quà Battle Pass cấp tay. Trạng thái Battle Pass nằm trong
+// state.misc.battlepass (battlepass_state.js) nên không có dòng ledger attr — admin_audit_log mới là
+// bản ghi kiểm toán của loại này (nó không phải tiền/vật phẩm).
+const MISC_KIND = { battlepass_premium: "premium", battlepass_xp: "xp" };
 
 // Nhân vật đang online -> các socket của nhân vật đó (2 tab dùng chung một state, cần đẩy cho cả 2).
 const sockets = new Map();
@@ -47,19 +58,25 @@ function untrack(ws) {
   if (!set.size) sockets.delete(id);
 }
 
-// Đẩy nguyên bộ attr (phẳng, giống index.js) cho mọi socket của nhân vật.
-function pushAttr(characterId) {
-  const st = S.onlineState(characterId);
+// Đẩy một gói cho mọi socket của một nhân vật.
+function sendTo(characterId, pkg) {
   const set = sockets.get(n(characterId));
-  if (!st || !set) return 0;
-  const pkg = JSON.stringify({ func_name: "PlayerAttr", data: st.attr });
+  if (!set) return 0;
+  const raw = JSON.stringify(pkg);
   let sent = 0;
   for (const ws of set) {
     try {
-      if (ws._ready) { ws.send(pkg); sent += 1; }
+      if (ws._ready) { ws.send(raw); sent += 1; }
     } catch (e) { /* socket vừa đóng */ }
   }
   return sent;
+}
+
+// Đẩy nguyên bộ attr (phẳng, giống index.js) cho mọi socket của nhân vật.
+function pushAttr(characterId) {
+  const st = S.onlineState(characterId);
+  if (!st) return 0;
+  return sendTo(characterId, { func_name: "PlayerAttr", data: st.attr });
 }
 
 async function markPending(ids, status, error) {
@@ -79,18 +96,34 @@ function applyDeltas(characterId, deltas, meta) {
   const rejected = [];
   for (const d of deltas) {
     const field = ATTR_FIELD[d.kind];
-    if (!field) { rejected.push({ d, why: "loại không hỗ trợ: " + d.kind }); continue; }
-    const before = n(st.attr[field]);
-    const after = before + n(d.delta);
-    const min = field === "team_lv" ? 1 : 0;
-    if (after < min) { rejected.push({ d, why: field + " sau khi trừ < " + min }); continue; }
-    ok.push({ d, field, before, after });
+    if (field) {
+      const before = n(st.attr[field]);
+      const after = before + n(d.delta);
+      const min = field === "team_lv" ? 1 : 0;
+      if (after < min) { rejected.push({ d, why: field + " sau khi trừ < " + min }); continue; }
+      ok.push({ d, field, before, after });
+      continue;
+    }
+    // T7b: quà Battle Pass (xem/cấp tay). Không phải tiền/vật phẩm nên không có dòng ledger attr —
+    // giá trị trước/sau nằm trong admin_audit_log của console.
+    const bpField = MISC_KIND[d.kind];
+    if (bpField) {
+      const bp = BP.stateOf(st);
+      const before = n(bp[bpField]);
+      const after = d.kind === "battlepass_premium" ? 1 : Math.max(0, before + n(d.delta));
+      ok.push({ d, bpField, before, after });
+      continue;
+    }
+    rejected.push({ d, why: "loại không hỗ trợ: " + d.kind });
   }
   if (!ok.length) return { applied: 0, rejected, pendingIds: [] };
   // editOther: đổi state của nhân vật (dù handler đang chạy của người khác), ghi DB + ledger
   // source='admin', admin_id — đúng hợp đồng với admin console.
   persist.editOther(characterId, "admin_adjust", meta.params, (other) => {
-    for (const x of ok) other.attr[x.field] = x.after;
+    for (const x of ok) {
+      if (x.field) other.attr[x.field] = x.after;
+      else BP.stateOf(other)[x.bpField] = x.after;
+    }
     return ok.length;
   }, { source: "admin", adminId: meta.adminId });
   return { applied: ok.length, rejected, pendingIds: ok.map((x) => n(x.d.pending_id)).filter(Boolean) };
@@ -142,12 +175,83 @@ function onAccountBan(ev) {
   return kicked;
 }
 
+// ---------- T7b: thư mới, thông báo mới, danh sách mã quà tặng ----------
+// Thư GM nằm ở bảng `mail` (admin đã INSERT trong transaction của nó), nên chỉ cần nạp lại hòm thư
+// của nhân vật đang online rồi đẩy `MessageInfo` — client bật chấm đỏ thư ngay (MainScene.js:1169).
+async function onMailNew(ev) {
+  const characterId = n(ev.character_id);
+  if (!characterId) return 0;
+  const st = S.onlineState(characterId);
+  if (!st) return 0;                       // offline: Login sau sẽ nạp (mail_store.refresh)
+  await mailStore.refresh(st);
+  const sent = sendTo(characterId, { func_name: "MessageInfo", data: { messages: st.mails } });
+  console.log("[admin-notify] nhân vật " + characterId + " nhận " + st.mails.length + " thư (đẩy " + sent + " socket)");
+  return sent;
+}
+
+// Thông báo mới: nạp lại danh sách rồi đẩy `Lantern` (chữ chạy) cho người chơi đang online của server
+// đó (server_id null = mọi server). Thông báo màn đăng nhập tự có ở lần gọi `get_notifications` sau.
+async function onAnnouncement(ev) {
+  await announceStore.reload().catch(() => 0);
+  const serverId = ev && ev.server_id ? n(ev.server_id) : 0;
+  const row = (ev && ev.announcement) || null;
+  let sent = 0;
+  if (row && row.kind === "marquee" && row.enabled !== false) {
+    const pkg = { func_name: "Lantern", data: { lantern: { id: n(row.id), type: 1, msg: String(row.text || ""), params: [] } } };
+    for (const [charId, set] of sockets) {
+      const st = S.onlineState(charId);
+      if (serverId && st && n(st.server_id) !== serverId) continue;
+      for (const ws of set) {
+        try { if (ws._ready) { ws.send(JSON.stringify(pkg)); sent += 1; } } catch (e) { /* đã đóng */ }
+      }
+    }
+  }
+  console.log("[admin-notify] thông báo mới" + (serverId ? " cho server " + serverId : " (mọi server)") + " — đẩy " + sent + " socket");
+  return sent;
+}
+
+// Đóng/bảo trì server: người chơi đang chơi nhận ngay thông báo (chữ chạy) của GM. Việc CHẶN vào
+// server nằm ở index.js handleLogin (đọc servers.status) — không ngắt người đang chơi để không mất
+// tiến trình của họ.
+function onServerStatus(ev) {
+  const serverId = n(ev && ev.server_id);
+  const status = String((ev && ev.status) || "");
+  if (!serverId || status === "open") return 0;
+  const head = status === "closed" ? "Máy chủ đã đóng" : "Máy chủ đang bảo trì";
+  const msg = head + (ev.notice ? " — " + ev.notice : "");
+  const pkg = { func_name: "Lantern", data: { lantern: { id: 0, type: 1, msg, params: [] } } };
+  let sent = 0;
+  for (const [charId, set] of sockets) {
+    const st = S.onlineState(charId);
+    if (st && n(st.server_id) !== serverId) continue;
+    for (const ws of set) {
+      try { if (ws._ready) { ws.send(JSON.stringify(pkg)); sent += 1; } } catch (e) { /* đã đóng */ }
+    }
+  }
+  console.log("[admin-notify] server " + serverId + " -> " + status + ", đẩy thông báo cho " + sent + " socket");
+  return sent;
+}
+
 function handle(payload) {
   let ev;
   try { ev = JSON.parse(payload); } catch (e) { return Promise.resolve(); }
   if (!ev || !ev.type) return Promise.resolve();
   if (ev.type === "character_delta") return onCharacterDelta(ev).catch((e) => console.log("[admin-notify] lỗi áp delta: " + e.message));
   if (ev.type === "account_ban") { onAccountBan(ev); return Promise.resolve(); }
+  if (ev.type === "server_status") { onServerStatus(ev); return Promise.resolve(); }
+  if (ev.type === "mail_new") return onMailNew(ev).catch((e) => console.log("[admin-notify] lỗi nạp thư: " + e.message));
+  if (ev.type === "announcement") return onAnnouncement(ev).catch((e) => console.log("[admin-notify] lỗi nạp thông báo: " + e.message));
+  if (ev.type === "events") {
+    const r = ACTIVITY.reload();
+    if (r.ok) console.log("[admin-notify] nạp lại lịch sự kiện: " + r.count + " sự kiện");
+    else console.log("[admin-notify] KHÔNG nạp được lịch sự kiện: " + r.error);
+    return Promise.resolve();
+  }
+  if (ev.type === "gift_codes") {
+    return giftStore.reload()
+      .then((n2) => console.log("[admin-notify] nạp lại " + n2 + " mã quà tặng"))
+      .catch((e) => console.log("[admin-notify] lỗi nạp mã quà tặng: " + e.message));
+  }
   return Promise.resolve();
 }
 
@@ -228,5 +332,6 @@ function start() {
 
 module.exports = {
   start, track, untrack, onLogin, onLastSocketGone, onAccountBan, onCharacterDelta, applyPending,
-  pushAttr, handle, CHANNEL, ATTR_FIELD, sockets,
+  onMailNew, onAnnouncement, applyDeltas, sendTo,
+  pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, sockets,
 };

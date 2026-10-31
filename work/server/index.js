@@ -16,6 +16,11 @@ const accounts = require("./db/accounts");
 const characters = require("./db/characters");
 const persist = require("./db/persist");
 const dbReset = require("./db/reset");
+// T7b: hòm thư đọc từ bảng `mail` (admin gửi), giftcode đọc từ `gift_codes`, marquee/thông báo đọc
+// từ `announcements` — nạp vào state lúc Login, làm mới khi web admin NOTIFY.
+const mailStore = require("./mail_store");
+const giftStore = require("./giftcode_store");
+const announceStore = require("./announce_store");
 // T7a: thay đổi do web admin ghi (pg_notify 'ninja_admin') — áp vào state RAM, đẩy PlayerAttr,
 // ngắt socket khi tài khoản bị khoá. Xem admin_notify.js.
 const adminNotify = require("./admin_notify");
@@ -26,6 +31,9 @@ const LOG_CMDS = process.env.MOCK_LOG_CMDS !== "0";
 const ACTIVITY = require("./activity_store");
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
 const METRICS = require("./metrics");
+// T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
+// index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
+const SIDE = require("./side_effects");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -60,6 +68,17 @@ async function serverList() {
       newer: 1, hot: 1, remark: "local",
     })),
   };
+}
+
+// Thông báo ở màn đăng nhập (T7b): web admin ghi bảng `announcements` kind='notice'. Client đọc
+// data.common[].{title,create_time,content} khi data.length > 0, nên trả mảng rỗng khi không có.
+async function notificationsResponse() {
+  if (!announceStore.ready()) await announceStore.reload().catch(() => 0);
+  const { rows } = await db.pool.query("SELECT id, name FROM servers");
+  const names = {};
+  for (const r of rows) names[r.id] = r.name;
+  const common = announceStore.notifications(0, Date.now(), names);
+  return common.length ? { common, special: [] } : [];
 }
 
 async function authSignin(params) {
@@ -130,7 +149,7 @@ const httpServer = http.createServer((req, res) => {
             case "signup": return res.end(JSON.stringify(await authSignup(params)));
             case "check_guest_user": return res.end(JSON.stringify(await authGuest(params)));
             case "get_server_list": return res.end(JSON.stringify(await serverList()));
-            case "get_notifications": return res.end(JSON.stringify([]));
+            case "get_notifications": return res.end(JSON.stringify(await notificationsResponse()));
             case "change_password": return res.end(JSON.stringify(await authChangePassword(params)));
             case "change_username": return res.end(JSON.stringify(await authChangeUsername(params)));
             default: return res.end(JSON.stringify({ err_code: 1, err_msg: "unsupported api: " + api }));
@@ -146,6 +165,23 @@ const httpServer = http.createServer((req, res) => {
   if (req.method === "GET" && u.pathname === "/static/clientConfigData.json") {
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ hotfix: [] }));
+  }
+  // Test-only clock hook: chạy vòng "đến hạn" (reset bộ đếm ngày + phát thư thưởng hạng Đấu trường) ở
+  // một mốc thời gian cho trước, để test kiểm mốc 21:00 / 05:00 mà không phải chờ. Bật cùng điều kiện
+  // với /__shutdown (MOCK_TEST=1) và chỉ nhận từ loopback.
+  if (req.method === "GET" && u.pathname === "/__tick") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
+    const when = Number(u.searchParams.get("now")) || Math.floor(Date.now() / 1000);
+    SIDE.dueAll(when).then((sent) => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ now: when, mail: sent }));
+    }).catch((e) => {
+      res.statusCode = 500;
+      res.end(JSON.stringify({ error: e.message }));
+    });
+    return;
   }
   // Local-only shutdown hook so regress.sh can restart the mock without walking /proc (readlink is
   // blocked in the sandbox). Only enabled in test builds (MOCK_TEST=1) and only for the loopback.
@@ -226,6 +262,10 @@ wss.on("connection", (ws) => {
     const tCap = process.hrtime.bigint();
     const cap = persist.capture(connState);
     const tCapEnd = process.hrtime.bigint();
+    // After*Fight chỉ gửi sign + thắng + sao (không có ải), nên chụp phiên trận TRƯỚC khi handler tiêu
+    // nó: side_effects cần độ khó/ải để cộng đúng nhiệm vụ ngày (ải thường/tinh anh/anh hùng/Thí luyện/
+    // Săn bắt/Chinh phục).
+    const fightBefore = /^After/.test(name) ? FIGHT_SESSION.peek(connState.player.id, ["chapter", "special"]) : null;
     // Vàng/kim cương trước lệnh: chênh lệch sau lệnh là số ĐÃ TIÊU, để activity_store cộng tiến độ
     // Hoạt động types 5/6 (một chỗ duy nhất, không phải sửa từng handler).
     const moneyBefore = { gold: Number(connState.attr.gold) || 0, stone: Number(connState.attr.stone) || 0 };
@@ -250,11 +290,21 @@ wss.on("connection", (ws) => {
       if (moved.length) METRICS.changedOnError(name, moved);
     }
     if (!failed) {
-      ACTIVITY.advance({
-        cmd: name, params,
-        goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
-        stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
-      });
+      // Một lỗi trong tầng hiệu ứng phụ không được làm sập server (nó chạy sau handler, ngoài try/catch
+      // của handler) — ghi log rồi trả lời bình thường.
+      try {
+        SIDE.advance({
+          cmd: name, params,
+          fight: fightBefore ? fightBefore.data : null,
+          goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
+          stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
+        });
+      } catch (e) {
+        console.log("[side_effects] lỗi advance(" + name + "): " + e.stack);
+        logError(name, params, e, connState.player.id || null);
+      }
+      // Thư hệ thống còn thiếu (thưởng hạng Đấu trường): ghi bảng `mail` SAU khi đã trả lời, giống T5b.
+      SIDE.due(connState).catch((e) => console.log("[side_effects] thư hệ thống: " + e.message));
     }
     const out = { func_name: name, data: result };
     // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
@@ -280,7 +330,12 @@ wss.on("connection", (ws) => {
     // Persist after the reply is on the wire: a failing write must not fail a command the player
     // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
     // with an error writes nothing (the handler is not supposed to have changed state either).
-    if (!out.error) persist.after(connState, name, params, cap);
+    // T7b: một lệnh của người chơi có thể trao phần thưởng do GM phát (nhận thư GM, đổi mã quà tặng).
+    // Handler đặt connState.ledgerOpts = {source:'admin', adminId} để T5b ghi đúng nguồn trong ledger;
+    // đọc xong xoá ngay để không dính sang lệnh sau.
+    const ledgerOpts = connState.ledgerOpts;
+    delete connState.ledgerOpts;
+    if (!out.error) persist.after(connState, name, params, cap, ledgerOpts);
 
     S.setState(prev);
     global.__player = prevPlayer;
@@ -305,12 +360,25 @@ async function handleLogin(ws, params) {
     // trước khi ghi xong sẽ trả lại state CŨ (mất đồ vừa dùng) — chờ hàng đợi của đúng nhân vật này.
     const online = await characters.findId(session.accountId, sid);
     if (online) await persist.idleFor(online);
+    // T7b: server đang bảo trì/đóng thì KHÔNG cho vào (web admin đổi servers.status). Mã lỗi trùng
+    // đúng mã trạng thái mà danh sách server dùng (ServerListView: 5 = đóng, 7 = bảo trì), nên client
+    // và test đọc cùng một nghĩa; `servers.notice` là lý do GM ghi, hiện kèm mã lỗi.
+    const sv = await db.pool.query("SELECT status, notice FROM servers WHERE id = $1", [sid]);
+    const srow = sv.rows[0];
+    if (srow && srow.status !== "open") {
+      const closed = srow.status === "closed";
+      const msg = (closed ? "Máy chủ đã đóng" : "Máy chủ đang bảo trì") + (srow.notice ? " — " + srow.notice : "");
+      ws.send(JSON.stringify({ func_name: "Login", error: { code: closed ? 5 : 7, msg }, data: {} }));
+      return;
+    }
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
     // Second socket of the same character shares the live state object (state.js registry); the
     // first login also records what Postgres currently holds, the "before" of the ledger.
     ws._state = S.registerOnline(state);
     persist.track(ws._state);
+    // T7b: hòm thư GM nằm ở bảng `mail` — nạp vào state để MessageInfo/ReadMessage trả lời đồng bộ.
+    await mailStore.refresh(ws._state).catch((e) => console.log("[mail] không nạp được thư: " + e.message));
     // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
     adminNotify.onLogin(ws);
     // T4a: Đăng nhập tích luỹ (Hoạt động types 7) — đếm mỗi ngày một lần cho đúng nhân vật vừa vào.
@@ -320,7 +388,10 @@ async function handleLogin(ws, params) {
       S.setState(ws._state);
       global.__player = ws._state.attr;
       const loginCap = persist.capture(ws._state);
-      ACTIVITY.advance({ cmd: "Login" });
+      SIDE.advance({ cmd: "Login" });
+      // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
+      // đã có thư (người chơi offline vẫn nhận được).
+      await SIDE.due(ws._state);
       persist.after(ws._state, "Login", params, loginCap);
       S.setState(prevState);
       global.__player = prevPlayer;
@@ -337,6 +408,19 @@ async function handleLogin(ws, params) {
 db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
   adminNotify.start();
+  // T7b: mã quà tặng + thông báo do web admin ghi trong Postgres -> nạp snapshot (và làm mới khi
+  // admin NOTIFY; vòng làm mới 60 s chỉ là lưới an toàn cho dòng bị sửa trực tiếp trong DB).
+  await Promise.all([
+    giftStore.reload().then((n) => console.log("[giftcode] nạp " + n + " mã quà tặng")).catch((e) => console.log("[giftcode] không nạp được mã: " + e.message)),
+    announceStore.reload().then((n) => console.log("[announce] nạp " + n + " thông báo")).catch((e) => console.log("[announce] không nạp được thông báo: " + e.message)),
+  ]);
+  setInterval(() => {
+    giftStore.reload().catch(() => {});
+    announceStore.reload().catch(() => {});
+    // Nhịp phút cho "đến hạn" của người chơi đang online: server chạy dài ngày vẫn phát thư thưởng hạng
+    // đúng 21:00 và reset bộ đếm ngày đúng 05:00 mà không cần ai đăng nhập lại.
+    SIDE.dueAll().catch(() => {});
+  }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
 }).catch((e) => {

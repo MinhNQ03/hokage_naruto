@@ -10,49 +10,121 @@
 //    nhập (1 sau lần đầu), has_received = 0.
 //  · #44 "process không tăng": advance() là chỗ DUY NHẤT cộng tiến độ, gọi từ index.js sau mỗi lệnh
 //    (tiêu vàng/kim cương đọc từ chênh lệch attr) và mỗi lần Login (đăng nhập).
+//
+// T7b — nội dung sự kiện sửa được từ web admin KHÔNG cần restart: file `work/server/data/events.json`
+// là nguồn duy nhất, `reloadIfChanged()` so mtime+size ở mỗi lần client hỏi (GetAllEvents/
+// GetAllEventsProcess/ReceivedEventAward, và advance() sau mỗi lệnh), `reload()` ép nạp ngay khi
+// admin NOTIFY kênh `ninja_admin`. Luật dữ liệu nằm ở events_schema.js (admin kiểm TRƯỚC khi ghi);
+// file hỏng thì GIỮ danh sách đang chạy và ghi lỗi ra console, không làm sập server.
+const fs = require("fs");
+const path = require("path");
 const S = require("./state");
+const SCHEMA = require("./events_schema");
 
 const NOW = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;
 const T0 = NOW() - DAY;
 const T1 = NOW() + 30 * DAY;
 
+// GAME_EVENTS_FILE: đổi được để test/console chạy trên bản sao (mặc định là file của game).
+const DATA_FILE = process.env.GAME_EVENTS_FILE || path.join(__dirname, "data/events.json");
+
 // Kind theo 4 thẻ: client chia thẻ bằng ACTIVITI_TITLE (ActiveView.js:50-70), thẻ 99 cho kind lạ.
-const GROUPS = String(S.GV.ACTIVITI_TITLE || "")
-  .split(";")
-  .map((g) => g.split(",").map(Number).filter(Boolean));
+const GROUPS = SCHEMA.GROUPS;
 function kindOf(kind) {
-  for (let i = 0; i < 4; i++) if ((GROUPS[i] || []).indexOf(Number(kind)) >= 0) return i + 1;
-  return 99;
+  return SCHEMA.cardOf(kind);
 }
 
-// Nội dung sự kiện nằm trong MỘT file dữ liệu (admin T7b sửa file này, không phải code):
-// work/server/data/events.json. Mỗi sự kiện ghi kind, types, tên VN, mốc `conditions`, phần thưởng cụ
-// thể + lý do chọn. Nạp xong kiểm ngay: kind phải thuộc ACTIVITI_TITLE (nếu không thì client sẽ dồn
-// vào thẻ "Hoạt Động Khác" — đúng lỗi #42), mỗi thẻ 1..4 phải có ít nhất 1 sự kiện.
-const DATA = require("./data/events.json");
-const RESET_HOUR = Number(DATA.reset_hour) || 0;
-const EVENTS = { 1: [], 2: [], 3: [], 4: [] };
 function itemsString(rewards) {
   return (rewards || []).map((r) => [Number(r.type), Number(r.item_id) || 0, Number(r.amount) || 1].join(",")).join("-");
 }
-for (const ev of DATA.events) {
-  const card = kindOf(ev.kind);
-  if (card === 99) throw new Error("events.json: kind " + ev.kind + " (sự kiện " + ev.id + ") không có trong ACTIVITI_TITLE");
-  const slot = card;
-  const e = {
-    id: Number(ev.id), types: Number(ev.types), kind: Number(ev.kind), sort: 100 - Number(ev.id) % 100,
-    is_global: 0, title: ev.title, content: ev.content || "", conditions: String(ev.conditions || "0"),
-    items: itemsString(ev.rewards), rewards: ev.rewards || [], cycle: ev.cycle || "week", why: ev.why || "",
-    card: slot,
-  };
-  (EVENTS[slot] = EVENTS[slot] || []).push(e);
+
+// ---------- nạp file (một chỗ dựng danh sách; nạp lại cũng đi qua đây) ----------
+const EVENTS = { 1: [], 2: [], 3: [], 4: [] };
+const ALL = [];
+let DATA = {};
+let RESET_HOUR = 0;
+let LOTTERY_ID = 0;
+let stamp = "";        // "mtimeMs:size" của file đã nạp
+let loadError = null;  // lỗi của lần nạp lại gần nhất (giữ danh sách cũ)
+
+function fileStamp() {
+  try {
+    const st = fs.statSync(DATA_FILE);
+    return st.mtimeMs + ":" + st.size;
+  } catch (e) {
+    return null;
+  }
 }
-for (const card of [1, 2, 3, 4]) {
-  if (!(EVENTS[card] || []).length) throw new Error("events.json: thẻ " + card + " không có sự kiện nào");
+
+// Dựng danh sách từ tài liệu đã kiểm. GHI VÀO chính mảng/đối tượng đang export để mọi module đã
+// require thấy dữ liệu mới (không tạo mảng mới rồi bỏ mất tham chiếu cũ).
+function build(doc) {
+  const check = SCHEMA.validate(doc);
+  if (check.errors.length) throw new Error("events.json: " + check.errors.join("; "));
+  const next = { 1: [], 2: [], 3: [], 4: [] };
+  for (const ev of doc.events) {
+    const card = kindOf(ev.kind);
+    next[card].push({
+      id: Number(ev.id), types: Number(ev.types), kind: Number(ev.kind), sort: 100 - Number(ev.id) % 100,
+      is_global: 0, title: ev.title, content: ev.content || "", conditions: String(ev.conditions || "0"),
+      items: itemsString(ev.rewards), rewards: ev.rewards || [], cycle: ev.cycle || "week", why: ev.why || "",
+      card,
+    });
+  }
+  for (const card of [1, 2, 3, 4]) {
+    EVENTS[card].length = 0;
+    EVENTS[card].push(...next[card]);
+  }
+  ALL.length = 0;
+  for (const card of [1, 2, 3, 4]) ALL.push(...EVENTS[card]);
+  DATA = doc;
+  RESET_HOUR = Number(doc.reset_hour) || 0;
+  LOTTERY_ID = (ALL.find((e) => Number(e.types) === 101) || {}).id || 0;
+  // Tiến độ của sự kiện đã bị xoá khỏi file thì bỏ (không để rác trong S.misc và không đếm sai).
+  const live = new Set(ALL.map((e) => e.id));
+  for (const bag of [progress(), received()]) for (const k of Object.keys(bag)) if (!live.has(Number(k))) delete bag[k];
+  return ALL.length;
 }
-const ALL = Object.values(EVENTS).reduce((a, b) => a.concat(b), []);
-const LOTTERY_ID = (ALL.find((e) => Number(e.types) === 101) || {}).id || 0;
+
+function loadFromDisk() {
+  const raw = fs.readFileSync(DATA_FILE, "utf8");
+  const doc = JSON.parse(raw);
+  build(doc);
+  stamp = fileStamp() || "";
+  loadError = null;
+  return ALL.length;
+}
+
+// Nạp lại khi file đổi (mtime hoặc dung lượng). Rẻ: một statSync mỗi lần client hỏi.
+function reloadIfChanged() {
+  const now = fileStamp();
+  if (now === null || now === stamp) return false;
+  try {
+    loadFromDisk();
+    console.log("[activity] nạp lại lịch sự kiện: " + ALL.length + " sự kiện (" + DATA_FILE + ")");
+    return true;
+  } catch (e) {
+    // File đang sửa dở / sai luật: giữ danh sách cũ, nhớ lỗi, không ném vào handler của người chơi.
+    stamp = now;
+    loadError = e.message;
+    console.log("[activity] KHÔNG nạp được " + DATA_FILE + ": " + e.message);
+    return false;
+  }
+}
+
+// Ép nạp (admin NOTIFY ngay sau khi ghi file) — trả {ok, count, error} cho cầu admin_notify.
+function reload() {
+  try {
+    const n = loadFromDisk();
+    return { ok: true, count: n, error: null };
+  } catch (e) {
+    loadError = e.message;
+    return { ok: false, count: ALL.length, error: e.message };
+  }
+}
+
+function data() { return DATA; }
 
 // Thời gian của chu kỳ: mốc ngày đổi lúc RESET_HOUR (05:00 giờ server, chinh_phuc.md:61); chu kỳ
 // "week" bắt đầu thứ Hai. Tính LẠI mỗi lần client hỏi GetAllEvents, không đóng băng lúc khởi động
@@ -77,6 +149,7 @@ function windowOf(cycle, nowSec) {
 
 // Bản gửi client: thêm from_time/to_time của chu kỳ hiện tại (không gửi `why`, chỉ để người đọc file).
 function eventsForClient(nowSec) {
+  reloadIfChanged();
   const out = {};
   for (const card of Object.keys(EVENTS)) {
     out[card] = EVENTS[card].map((e) => {
@@ -93,61 +166,94 @@ function eventsForClient(nowSec) {
 }
 
 // Per-character progress, keyed by event id (0 = chưa làm gì). Stored in S.misc so T5b persists it.
-const progress = () => S.miscGet("evProgress", () => ({}));
-const received = () => S.miscGet("evReceived", () => ({}));
+// Mọi hàm nhận `st` (state bundle) TUỲ CHỌN: mặc định là nhân vật đang chạy lệnh; vòng tick hằng ngày
+// truyền state của từng nhân vật (side_effects.due) nên không phải đổi con trỏ state toàn cục — đổi con
+// trỏ trong một hàm async sẽ rò tiến độ sang nhân vật khác (đã xảy ra khi viết T3q4).
+const bagOf = (st, key, factory) => {
+  const s = st || S.getState();
+  if (!s.misc[key]) s.misc[key] = factory();
+  return s.misc[key];
+};
+const progress = (st) => bagOf(st, "evProgress", () => ({}));
+const received = (st) => bagOf(st, "evReceived", () => ({}));
 // Số ngày đã đăng nhập (types 7) + ngày của lần đếm cuối.
-const login = () => S.miscGet("evLogin", () => ({ day: "", days: 0 }));
+const login = (st) => bagOf(st, "evLogin", () => ({ day: "", days: 0 }));
+// Mốc đầu chu kỳ đã cấp tiến độ ({day, week, month} = giây đầu chu kỳ) — đổi chu kỳ thì tiến độ của
+// các sự kiện thuộc chu kỳ đó về 0 (sự kiện tuần không được giữ tiến độ sang tuần sau).
+const cycleStart = (st) => bagOf(st, "evCycle", () => ({}));
 
 function activityById(id) {
+  reloadIfChanged();
   return ALL.find((a) => a.id === Number(id)) || null;
 }
 function processList() {
+  reloadIfChanged();
+  resetIfNewCycle(Math.floor(Date.now() / 1000));
   const pid = S.currentPlayerId();
+  const p = progress(), r = received();
   return ALL.map((a) => ({
-    event_id: a.id, player_id: pid, process: Number(progress()[a.id]) || 0, has_received: received()[a.id] ? 1 : 0,
+    event_id: a.id, player_id: pid, process: Number(p[a.id]) || 0, has_received: r[a.id] ? 1 : 0,
   }));
 }
 
-// Lệnh nào làm tiến độ kiểu nào tăng (ActiveView.js:1245-1269). Lệnh không có ở đây vẫn có thể tăng
-// types 5/6 qua chênh lệch vàng/kim cương mà index.js truyền vào.
-const ACTION_TYPES = {
-  ArenaFight: { type: 12, n: 1 },
-  Lucky: { type: 19, n: (params) => Math.max(1, Number(params && params[2]) || 1) },
-  AfterPlunderTreasure: { type: 20, n: 1 },
-  AfterSchoolFight: { type: 21, n: 1 },
-  CompleteSchoolWithoutFight: { type: 21, n: 1 },
-  SchoolSweep: { type: 21, n: 1 },
-};
-// BuyGoods2 [goodsId]: 1001 = mua thể lực (types 16), 2001 = mua vàng (types 17).
-const BUY_GOODS_TYPES = { 1001: 16, 2001: 17 };
-
-function bump(type, n) {
+// Lệnh nào làm tiến độ kiểu nào tăng nằm ở MỘT chỗ: server/side_effects.js (bảng TABLE). Ở đây chỉ giữ
+// phần dữ liệu: cộng tiến độ theo types của sự kiện đang chạy.
+function bumpType(type, n, st) {
   if (!n) return;
-  const p = progress();
-  for (const a of ALL) if (Number(a.types) === type) p[a.id] = (Number(p[a.id]) || 0) + n;
+  const p = progress(st);
+  for (const a of ALL) if (Number(a.types) === Number(type)) p[a.id] = (Number(p[a.id]) || 0) + n;
 }
 
-// Called by index.js: once per Login and once per command, with the gold/stone the command really spent.
-function advance(ctx = {}) {
-  if (ctx.cmd === "Login") {
-    const today = new Date().toISOString().slice(0, 10);
-    const l = login();
-    if (l.day !== today) {
-      l.day = today;
-      l.days = (Number(l.days) || 0) + 1;
-      bump(7, 1);
-    }
-  } else {
-    const hit = ACTION_TYPES[ctx.cmd];
-    if (hit) bump(hit.type, typeof hit.n === "function" ? hit.n(ctx.params) : hit.n);
-    if (ctx.cmd === "BuyGoods2") {
-      const t = BUY_GOODS_TYPES[Number((ctx.params || [])[0])];
-      if (t) bump(t, 1);
-    }
+// Đếm "đăng nhập tích luỹ" (types 7): đúng MỘT lần mỗi ngày, mốc ngày 05:00 giờ server (cùng mốc với
+// nhiệm vụ ngày). Trả true khi hôm nay là lần đăng nhập đầu tiên.
+function noteLoginDay(nowSec, st) {
+  const now = Number(nowSec) || Math.floor(Date.now() / 1000);
+  const d = new Date((now - RESET_HOUR * 3600) * 1000);
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  const today = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  const l = login(st);
+  if (l.day === today) return false;
+  l.day = today;
+  l.days = (Number(l.days) || 0) + 1;
+  return true;
+}
+
+// Sang chu kỳ mới (ngày/tuần/tháng) thì tiến độ + "đã nhận" của các sự kiện thuộc chu kỳ đó về 0, để
+// sự kiện tuần không giữ tiến độ sang tuần sau. Gọi ở chỗ đọc/ghi tiến độ, không cần timer.
+function resetIfNewCycle(nowSec, st) {
+  reloadIfChanged();
+  const marks = cycleStart(st);
+  const changed = {};
+  for (const cycle of ["day", "week", "month"]) {
+    const from = windowOf(cycle, nowSec).from;
+    if (marks[cycle] === undefined) { marks[cycle] = from; continue; }
+    // Chỉ sang chu kỳ MỚI HƠN mới xoá tiến độ (đồng hồ lùi không xoá tiến độ người chơi).
+    if (from > marks[cycle]) { marks[cycle] = from; changed[cycle] = true; }
   }
-  // Tích luỹ tiêu vàng / kim cương (types 6 / 5) — đọc từ chênh lệch attr, đúng mọi lệnh.
-  if (ctx.goldSpent > 0) bump(6, ctx.goldSpent);
-  if (ctx.stoneSpent > 0) bump(5, ctx.stoneSpent);
+  const keys = Object.keys(changed);
+  if (!keys.length) return 0;
+  const p = progress(st), r = received(st);
+  let n = 0;
+  for (const a of ALL) {
+    if (!changed[a.cycle]) continue;
+    delete p[a.id];
+    delete r[a.id];
+    n += 1;
+  }
+  // Đăng nhập tích luỹ (types 7) đếm trong chu kỳ: chu kỳ mới thì đếm lại từ lần đăng nhập tới.
+  if (ALL.some((a) => Number(a.types) === 7 && changed[a.cycle])) { const l = login(st); l.day = ""; l.days = 0; }
+  return n;
 }
 
-module.exports = { EVENTS, ALL, GROUPS, LOTTERY_ID, RESET_HOUR, DATA, windowOf, eventsForClient, kindOf, progress, received, login, activityById, processList, advance };
+// Nạp lần đầu. File hỏng ngay lúc khởi động là lỗi cấu hình: dừng server để không chạy với lịch rỗng.
+loadFromDisk();
+
+module.exports = {
+  EVENTS, ALL, GROUPS, DATA_FILE, windowOf, eventsForClient, kindOf, progress, received, login,
+  activityById, processList, bumpType, noteLoginDay, resetIfNewCycle, reload, reloadIfChanged, data,
+  // Giá trị đọc từ file: dùng getter để nơi đã require thấy số mới sau khi nạp lại.
+  get DATA() { return DATA; },
+  get RESET_HOUR() { return RESET_HOUR; },
+  get LOTTERY_ID() { return LOTTERY_ID; },
+  get loadError() { return loadError; },
+};

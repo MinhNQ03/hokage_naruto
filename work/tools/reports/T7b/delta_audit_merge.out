@@ -1,0 +1,114 @@
+PASS  BuyGoods2 [2001]  attr.gold +10000, attr.stone -10, S.goods2Count +1, _g2_2001 +1
+PASS  BuyGoods2 [1001]  attr.stone -75, attr.sp +75, S.goods2Count +1
+PASS  BuyGoods2 [3001]  attr.stone -50, S.arena +1, S.goods2Count +1, _arena_fights -5
+PASS  BuyGoods2 [9101]  attr.stone -20, S.goods2Count +1, _skill_points +20
+PASS  BuyGoods2 [12001]  
+PASS  BuyShopGoods "(auto)"  attr.gold -50000, equip.20102 +20
+PASS  SellItem [10010,1]  attr.gold +300, item.10010 -1
+PASS  SellEquip [20002,1]  attr.gold +100, equip.20002 -1
+PASS  SellManyItems ["10010"]  attr.gold +900, item.10010 -3
+PASS  BuyBox [1,1]  hero.10250.hero_id +10250, hero.10250.lv +1, hero.10250.quality +1, hero.10250.skill_1_lv +1
+PASS  BuyBox [2,1]  item.20020 +10
+PASS  SignIn []  attr.stone +300
+PASS  ReadMessage [1]  attr.gold +1000000, attr.stone +1000
+PASS  ReceiveAchievement [10001]  attr.stone +20
+PASS  ReceivedEventAward "(auto)"  attr.arena_point +20, item.10010 +2
+PASS  ReceivedEventAward "(auto)"  attr.gold +200000, attr.stone +300
+PASS  DailyTaskAward [0]  attr.stone +2000, item.10140 +15
+PASS  BattlePassClaim [1,"free"]  attr.gold +10000
+PASS  GuildDonate ["gold"]  attr.gold -100000
+PASS  Lucky [9101,1,1]  attr.gold -10000
+PASS  FiveStar []  equip.20001 +2
+PASS  Sweep [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +1
+PASS  SweepSpecial [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +1
+PASS  SchoolSweep [1]  item.50010 +2
+PASS  CompleteSchoolWithoutFight [1]  attr.gold -20000, item.50010 +2
+PASS  OpenNoEndTowerBox [10]  item.31003 +3, item.31102 +8
+PASS  UpgradeSkill "(auto)"  attr.gold -500, hero.10020.skill_1_lv +1, hero.10020.hp +630, hero.10020.atk +54
+PASS  UseItem "(auto)"  item.10010 -1, hero.10020.lv +3, hero.10020.exp +30, hero.10020.hp +210
+PASS  LearnEquip [20002,10020,1]  equip.20002 -1, hero.10020.equip_1 +20002, hero.10020.hp +100
+PASS  UpgradeQuality [10020]  hero.10020.quality +1, hero.10020.skill_2_lv +1, hero.10020.equip_1 -20002, hero.10020.equip_2 -20003
+PASS  UpgradeTfSkill "(auto)"  attr.gold -10000000, item.20010 -100, hero.10010.skill_11_lv +1, hero.10010.hp +4196
+PASS  WearNinjaTool "(auto)"  tool.100001 -1, hero.10020.ninja_tool_1 +100001
+PASS  UnWearNinjaTool "(auto)"  tool.100001 +1, hero.10020.ninja_tool_1 -100001
+PASS  UpgradeNinjaTool "(auto)"  attr.gold -500000, attr.stone -50, tool.100001 -3, tool.100002 +2
+PASS  UpgradeGem "(auto)"  attr.gold -20, equip.20101 -3, equip.30101 +1
+PASS  SelectTfSkill "(auto)"  hero.10010.sel_tf_skill +40011, hero.10010.hp +4196, hero.10010.atk +557, hero.10010.def +82
+PASS  SpInfo []  attr.sp +3
+PASS  ChangeIcon [10020]  attr.icon +10
+PASS  CreateRole ["Ninja Mới"]  _name +1
+PASS  CreateRole ["Ninja Khác"]  attr.stone -100, _name +1
+PASS  UpgradeBeastByStone "(auto)"  attr.stone -500, beast.10020.30001.lv +6, beast.10020.30001.exp +800
+PASS  UpgradeBeastByEquip "(auto)"  attr.gold -2000, equip.20001 -2, beast.10020.30001.exp +20
+PASS  BuySoulShopItem [10010,1,1]  item.10210 +3, item.20010 +20
+PASS  BuyWorldChatCount []  attr.stone -50
+PASS  RefreshTask [1]  attr.gold -50000
+PASS  AfterFight "(auto)"  attr.team_exp +6, attr.gold +1500, attr.sp -6, equip.20001 +1
+PASS  AfterSpecialFight "(auto)"  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +2
+PASS  AfterSchoolFight "(auto)"  item.50020 +1, equip.30204 +1
+PASS  AfterPlunderTreasure "(auto)"  attr.gold +20000, equip.20001 +1
+PASS  ArenaFight [900001]  S.arena +1, _arena_fights +1
+PASS  OpenTowerBox [1]  item.31103 +3
+PASS  OpenNinjaFightBox [1]  attr.gold +5000
+PASS  TaskSweep []  attr.team_lv +1, attr.gold +10000, attr.sp +4, item.10020 +3
+PASS  ClearArenaFightCD []  
+PASS  ClearDarkArenaFightCD []  
+PASS  CrossClearArenaFightCD []  
+PASS  CrossClearDarkArenaFightCD []  
+PASS  GetLvReward [1]  
+PASS  UseGiftBagCode ["TEST"]  
+PASS  UpgradeSecret [1,1]  
+PASS  WearSecret [10020,1,1]  
+PASS  UnWearSecret [10020,1]  
+PASS  UpgradeBaMen [1]  
+PASS  Chat [1,"",0,"xin chào thế giới"]  _chats +1
+PASS  LsvChatSend ["alô"]  _chats +1
+PASS  SendLatern ["loa thử"]  _chats +1
+PASS  AddBlack [12345,10010,30,"Người chơi xấu"]  _blacks +1
+PASS  RemoveFromBlack [12345]  _blacks -1
+PASS  ChangeFrame "(auto)"  attr.icon +1000000
+PASS  SetArenaLineup [1,"10020,10010"]  S.arena +1, _lineups_1 +2
+PASS  SetArenaLineup [2,"10010"]  S.arena +1, _lineups_2 +1
+PASS  SetDarkArenaLineup [1,"10020,10010"]  S.arena +1, _dark_lineups_1 +2
+PASS  CrossSetArenaLineup [2,"10020","10010",""]  S.arena +1, _cross_lineups_2 +2
+PASS  CrossSetDarkArenaLineup [1,"10020","",""]  S.arena +1, _cross_dark_lineups_1 +1
+PASS  UnlockBreast [10030]  beast.10030.30001.lv +1, beast.10030.30002.lv +1, beast.10030.30003.lv +1, beast.10030.30004.lv +1
+PASS  CreateGroup [1]  
+PASS  ApplyGroup [1]  
+PASS  CancelApplyGroup [1]  
+PASS  ExitGroup [1]  
+PASS  ExtendGroupBoss [1]  
+PASS  SetGroupNotice [1]  
+PASS  SetGroupRole [1]  
+PASS  TransferBoss [1]  
+PASS  SetGroupFightLineup [1]  
+PASS  SetGroupFightLineupEx [1]  
+PASS  CsSetGroupFightLineup [1]  
+PASS  Worship [1]  
+PASS  ReceiveWorship [1]  
+PASS  GetWorShipGold [1]  
+PASS  ReceiveFirstRecharge [1]  
+PASS  ReceiveVipGiftBag [1]  
+PASS  CreateOrder [1]  
+PASS  RechargeSuccess [1]  
+PASS  ReceiceDarkArenaRecordPoint [1]  
+PASS  CrossReceiceDarkArenaRecordPoint [1]  
+PASS  HeroRecall [1]  
+PASS  ResetTreasureLinneup [1]  
+PASS  SetHire [1]  
+PASS  RemoveHire [1]  
+PASS  NoEndSkipLayer [1]  
+PASS  ResetChapter [1]  
+PASS  DeleteSecret [1]  
+PASS  Registration [1]  
+PASS  CsRegistration [1]  
+PASS  GetGroupInfo [1]  
+
+===== NHÓM HANDLER (bắt buộc: mỗi handler đúng 1 nhóm) =====
+(a) có case kiểm delta theo config : 97
+(b) READ_ONLY (tự kiểm không đổi)  : 133  (đã kiểm 133/133 đạt)
+(c) EXEMPT kèm lý do              : 37  (đã gọi 37/37 đạt, 18 no-op có lý do trong NOOP_OK)
+tổng handler hiệu lực             : 267  (a+b+c = 267)
+
+delta_audit: 105/105 case PASS, 133/133 READ_ONLY PASS, 37/37 EXEMPT PASS, 267 handler phủ đủ
+KẾT QUẢ: PASS

@@ -144,4 +144,6 @@ function clearCookieHeader() {
 module.exports = {
   COOKIE, SESSION_SECONDS, ROLE_RANK, can, createAdmin, validatePassword, login, sessionAdmin,
   logout, parseCookies, cookieHeader, clearCookieHeader, publicAdmin,
+  // Dùng lại đúng một cách băm với tài khoản game (trang "Thiết lập GM" đổi/đặt lại mật khẩu).
+  hashPassword, verifyPassword,
 };

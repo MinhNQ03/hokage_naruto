@@ -1,0 +1,32 @@
+PASS  đăng nhập + tạo nhân vật
+PASS  ArenaInfo.rank = 6
+PASS  arena_rank_box có dòng cho hạng 6 (box 80006)
+PASS  tài khoản mới: hòm thư rỗng, chưa có thư thưởng hạng của ngày cũ (thực tế 0)
+PASS  /__tick chạy được (endpoint chỉ có ở bản test)
+PASS  tick trong cùng kỳ: chưa có thư (vẫn 0)
+PASS  sau 24h (kỳ mới): phát 1 thư thưởng hạng (thực tế 1)
+PASS  thư là loại 2 (Mail.TYPE_PK — thưởng hạng Đấu Trường)
+PASS  thư mang box_id 80006 theo arena_rank_box (thực tế 80006)
+PASS  params.rank = 6 (client in 'hạng N' trong thư)
+PASS  thư mới chưa đọc ⇒ chấm đỏ thư bật
+PASS  tick lại cùng kỳ 24h: KHÔNG phát trùng (vẫn 1 thư)
+PASS  sang kỳ thứ hai: phát thêm đúng 1 thư (thực tế 2)
+PASS  mọi thư đều mang hạng 6 của nhân vật
+PASS  20:59 vẫn thuộc kỳ hôm trước (2026-10-30)
+PASS  21:00 mở kỳ mới (2026-10-31)
+PASS  hạng 200 có dòng arena_rank_box, hạng 500 thì không ⇒ không phát thư
+PASS  ReadMessage nhận thư thưởng hạng được — ok
+PASS  nhận thư: +65000 gold theo box_drop của rương 80006 (thực tế 65000)
+PASS  nhận thư: +650 stone theo box_drop của rương 80006 (thực tế 650)
+PASS  nhận thư: +650 arena_point theo box_drop của rương 80006 (thực tế 650)
+PASS  rương 80006 có 3 dòng box_drop được trao
+PASS  nhận lại cùng thư bị từ chối (không nhân đôi quà) — Đã nhận quà trong thư này
+PASS  thư đã nhận có has_read = 1 (client ẩn), còn thư kia chưa đọc
+PASS  trước khi reset: nhiệm vụ ngày type 2 = 1
+PASS  sang ngày mới (sau 05:00): nhiệm vụ ngày về 0 (thực tế 0)
+PASS  cờ đã nhận + cờ khung thể lực cũng reset
+PASS  mua vàng: Hoạt động types 17 +1 (0→1)
+PASS  sang tuần mới: tiến độ Hoạt động về 0 (thực tế tổng 0 — {"1":0,"5":0,"6":0,"7":0,"8":0,"10":0,"12":0,"16":0,"17":0,"19":0,"20":0,"21":0,"101":0})
+
+TỔNG: 29 PASS / 0 FAIL
+KẾT QUẢ: PASS

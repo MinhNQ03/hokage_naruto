@@ -30,7 +30,7 @@ async function search(ctx) {
        FROM characters c
        JOIN servers s ON s.id = c.server_id
        JOIN accounts a ON a.id = c.account_id
-      WHERE ($1 = '' OR c.name ILIKE $2 OR c.id::text = $1 OR a.username ILIKE $2)
+      WHERE ($1 = '' OR c.name ILIKE $2 OR c.id::text = $1 OR a.username::text COLLATE "default" ILIKE $2)
         AND ($3 = 0 OR c.server_id = $3)
       ORDER BY c.id DESC
       LIMIT $4`,
