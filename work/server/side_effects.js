@@ -313,6 +313,49 @@ async function due(st, nowSec) {
   return sendArenaMail(st, job);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Hai thư MỐC của Đấu trường (bug #48): loại 6 = "Lần đầu vào top 2000 Đấu Trường"
+// (Mail.TYPE_ARENA_FIRST_IN_2K, MailReward_pkfirst2k) và loại 7 = "Thưởng xếp hạng đấu trường vượt
+// cấp" (Mail.TYPE_ARENA_BEST_RANK_CHANGE, MailReward_pkbestrankchange). Client chỉ dựa vào
+// `message_type` để chọn câu giới thiệu (MailReward.js:54-60) và vẽ quà khi có `box_id`/`params.items`;
+// bảng `arena_rank_box` KHÔNG có rương cho hai mốc này — `box_id2` là rương Lôi Đài (`box` 81001
+// "影之竞技场-1-1") và `box_id_3` là rương liên server (`box` 81101 "跨服宝箱1") — nên hai thư này là
+// thư BÁO TIN: `box_id` = 0, không bịa rương (thu.md mục "Thưởng hạng Đấu Trường": "không xác định
+// được từ client/config giá trị box_id của thư loại 6 và 7").
+// `params.kind` + unique index `mail_kind_uniq` (migration 007) chống gửi trùng ở tầng DB.
+const ARENA_TOP_2000 = 2000;
+
+function sendRankMail(st, message_type, params) {
+  if (!st || !st.player || !st.player.id) return null;
+  return mailStore.sendSystem(st.player.id, {
+    message_type, box_id: 0, params, title: "", body: "", send_name: "Hệ thống",
+    source: message_type === 6 ? "arena_first_2k" : "arena_best_rank",
+  }).then(() => mailStore.refresh(st))
+    .catch((e) => console.log("[arena-mail] không gửi được thư loại " + message_type + ": " + e.message));
+}
+
+// Đánh trận Đấu trường ĐẦU TIÊN: hạng của nhân vật đã nằm trên bảng xếp hạng (bảng của mock có 6 dòng
+// nên tài khoản mới vào là hạng 6 ≤ 2000) ⇒ gửi thư loại 6 đúng MỘT lần. Cờ nằm trong `S.misc.sideArena`
+// (state theo nhân vật), không gửi lúc tạo nhân vật để hòm thư mới vẫn đúng "1 thư tân thủ" (#26).
+function arenaFirst2kMail(st) {
+  if (!st || !st.player) return null;
+  const bag = arenaBag(st);
+  if (bag.first2k) return null;
+  const rank = arenaRank(st);
+  if (!(rank > 0 && rank <= ARENA_TOP_2000)) return null;
+  bag.first2k = 1;
+  sendRankMail(st, 6, { kind: "arena_first_2k", rank });
+  return rank;
+}
+
+// Hạng cao nhất TỪNG đạt vừa được cải thiện (best_rank giảm) ⇒ thư loại 7 cho mỗi mốc mới.
+function arenaBestRankMail(st, before, after) {
+  const b = Number(before) || 0, a = Number(after) || 0;
+  if (!(a > 0 && b > 0 && a < b)) return null;
+  sendRankMail(st, 7, { kind: "arena_best_rank_" + a, rank: a, best_rank: a });
+  return a;
+}
+
 // Tick mọi nhân vật đang online (dùng cho endpoint test /__tick và vòng 60 s của server).
 async function dueAll(nowSec) {
   const out = [];
@@ -338,6 +381,7 @@ module.exports = {
   dayKey, weekday, staminaWindow, arenaMailDay, arenaRankBox, arenaRank,
   dailyBag, dailyProgress, dailyDone, dailyWindows, resetIfDue, resetDayCounters, addDaily,
   advance, resolve, tick, due, dueAll, pendingArenaMail,
+  arenaFirst2kMail, arenaBestRankMail,
   // Lệnh có trong bảng (audit đối chiếu: lệnh mới phải thuộc một nhóm, xem side_effect_audit.js).
   COMMANDS: Array.from(new Set(TABLE.map((r) => r.cmd))),
 };

@@ -1,0 +1,213 @@
+// T11e — #48: ĐỦ 3 loại thư thưởng hạng Đấu trường (2/6/7) + ReadMessage trao đúng rương.
+//
+// Người chơi thấy: thắng Đấu trường đổi hạng nhưng hòm thư KHÔNG có thư nào báo "lần đầu vào top 2000"
+// hay "thưởng xếp hạng vượt cấp", và thư có rương thì nhận không ra quà.
+// Luật (work/docs/game_spec/thu.md mục "Quy tắc — loại thư" + dau_truong.md §5):
+//  · Loại 2 (Mail.TYPE_PK)  = thưởng hạng hằng ngày 21:00, mang `box_id` theo `arena_rank_box`
+//    (`box_id` cột 1) — đã sửa ở T3q4 a734e454, test t3q4_arena_mail.js.
+//  · Loại 6 (TYPE_ARENA_FIRST_IN_2K)  = "Lần đầu vào top 2000 Đấu Trường" (MailReward_pkfirst2k).
+//  · Loại 7 (TYPE_ARENA_BEST_RANK_CHANGE) = "Thưởng xếp hạng đấu trường vượt cấp" (thư mỗi mốc hạng
+//    cao nhất mới). Client chỉ đọc `message_type` để chọn câu (MailReward.js:54-60) và vẽ quà khi
+//    `box_id` > 0; bảng `arena_rank_box` KHÔNG có rương cho hai mốc này (`box_id2`/`box_id_3` là rương
+//    Lôi Đài 81001 "影之竞技场-1-1" và rương liên server 81101 "跨服宝箱1" theo bảng `box`) ⇒ hai thư này
+//    là thư báo tin, `box_id` = 0, không bịa rương.
+//  · Thư có rương: client đọc `data.box_id` trước rồi mới `data.params.boxId`, bội `params.multi + 1`
+//    (MailReward.js:321-345) ⇒ server trao CẢ các dòng `box_drop` qua state.giveRewards.
+// Chạy: MOCK_PORT=8945 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j45,public" \
+//       node work/tools/tests/t11e_arena_mail.js
+const path = require("path");
+const http = require("http");
+const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+
+const PORT = Number(process.env.MOCK_PORT || 8899);
+let passes = 0, fails = 0;
+const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (ok) passes += 1; else fails += 1; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function auth(api, args) {
+  return new Promise((res) => {
+    const req = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=" + api, method: "POST" }, (r) => {
+      let d = ""; r.on("data", (c) => (d += c)); r.on("end", () => { try { res(JSON.parse(d)); } catch (e) { res(null); } });
+    });
+    req.on("error", () => res(null));
+    req.end(JSON.stringify(args));
+  });
+}
+
+const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "Player"];
+function connect() {
+  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
+  let pending = null;
+  ws.on("message", (m) => {
+    const pkg = JSON.parse(m.toString());
+    if (PUSH.indexOf(pkg.func_name) >= 0) return;
+    if (pending) { const f = pending; pending = null; f(pkg); }
+  });
+  const api = {
+    ws,
+    ask: (fn, params) => new Promise((res) => {
+      const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 5000);
+      pending = (pkg) => { clearTimeout(t); res(pkg); };
+      ws.send(JSON.stringify({ func_name: fn, params }));
+    }),
+    close: () => ws.close(),
+  };
+  return new Promise((res) => ws.on("open", () => res(api)));
+}
+
+const mails = async (s) => ((await s.ask("MessageInfo", [])).data || {}).messages || [];
+const attr = async (s) => ((await s.ask("PlayerInfo", [])).data || {}).player_attr || {};
+const paramsOf = (m) => { try { return JSON.parse(m.params || "{}"); } catch (e) { return {}; } };
+// Chờ thư do GAME phát (insert bảng `mail` + nạp lại hòm thư là async sau khi trả lời lệnh).
+async function waitMail(s, pred, ms) {
+  const stop = Date.now() + (ms || 4000);
+  for (;;) {
+    const list = await mails(s);
+    const hit = list.filter(pred);
+    if (hit.length) return { list, hit };
+    if (Date.now() > stop) return { list, hit: [] };
+    await sleep(120);
+  }
+}
+const typeOf = (m) => Number(m.message_type);
+const MAIL_TYPES = { 2: "Mail.TYPE_PK", 3: "Mail.TYPE_SYS", 6: "Mail.TYPE_ARENA_FIRST_IN_2K", 7: "Mail.TYPE_ARENA_BEST_RANK_CHANGE" };
+
+(async () => {
+  const stamp = Date.now() + "_" + Math.floor(Math.random() * 1e6);
+  const up = await auth("signup", ["t11e_mail_" + stamp, "pw" + stamp]);
+  if (!up || !up[0]) { console.log("FAIL  không đăng ký được tài khoản"); process.exit(1); }
+  const s = await connect();
+  const login = await s.ask("Login", [up[0], up[1], 1]);
+  check(!!(login.data && login.data.player_id), "đăng nhập + tạo nhân vật");
+  await s.ask("PlayerInfo", []);
+
+  // ---------- 1. Trước khi đánh trận: chỉ có thư tân thủ, KHÔNG có thư mốc hạng ----------------
+  let list = await mails(s);
+  check(list.length === 1 && typeOf(list[0]) === 3,
+    "hòm thư tài khoản mới: đúng 1 thư tân thủ (loại 3), chưa có thư mốc hạng (thực tế " + JSON.stringify(list.map(typeOf)) + ")");
+
+  // ---------- 2. Trận Đấu trường ĐẦU TIÊN ⇒ thư loại 6 (lần đầu vào top 2000) --------------------
+  const info = (await s.ask("ArenaInfo", [])).data || {};
+  const myRank0 = Number(info.rank && info.rank.rank);
+  check(myRank0 > 0 && myRank0 <= 2000,
+    "ArenaInfo.rank là PkVo, hạng của tôi = " + myRank0 + " (≤ 2000 ⇒ đủ điều kiện thư loại 6)");
+
+  const f1 = await s.ask("ArenaFight", [900002, 1, "", "", 1]);
+  check(!f1.error, "ArenaFight [900002] chạy được (đánh trận đầu tiên)");
+  let w = await waitMail(s, (m) => typeOf(m) === 6);
+  check(w.hit.length === 1, "sau trận đầu: có ĐÚNG 1 thư loại 6 (" + MAIL_TYPES[6] + "), thực tế " + w.hit.length);
+  const m6 = w.hit[0] || {};
+  const p6 = paramsOf(m6);
+  check(typeOf(m6) === 6 && Number(m6.box_id) === 0,
+    "thư loại 6: box_id = " + m6.box_id + " (bảng arena_rank_box không có rương cho mốc này ⇒ thư báo tin)");
+  check(p6.kind === "arena_first_2k" && Number(m6.has_read) === 0,
+    "thư loại 6: params.kind = " + p6.kind + " (chống trùng ở DB) và chưa đọc (chấm đỏ bật)");
+  // Trận thứ hai không sinh thêm thư loại 6 (một lần cho mỗi nhân vật).
+  await s.ask("ClearArenaFightCD", []);
+
+  // ---------- 3. Thắng Đấu trường (client báo kết quả thật) ⇒ thư loại 7 mỗi mốc hạng mới --------
+  // Kết quả client báo qua ArenaFightReport là CHUẨN (dau_truong.md §11, #47): dùng nó để mô phỏng
+  // trận thắng thật mà không phải cày chiến lực — server hoàn lại ước lượng rồi áp lại theo thắng.
+  const rep = await s.ask("ArenaFightReport", [900002, 1, 0]);
+  check(!rep.error, "ArenaFightReport [900002, 1] = thắng theo kết quả client báo: " + JSON.stringify(rep.error || "ok"));
+  w = await waitMail(s, (m) => typeOf(m) === 7);
+  check(w.hit.length === 1, "hạng 6→2: có ĐÚNG 1 thư loại 7 (" + MAIL_TYPES[7] + "), thực tế " + w.hit.length);
+  const m7a = w.hit[0] || {};
+  const p7a = paramsOf(m7a);
+  check(Number(m7a.box_id) === 0 && p7a.kind === "arena_best_rank_2" && Number(p7a.rank) === 2,
+    "thư loại 7: box_id 0, params.kind = " + p7a.kind + ", params.rank = " + p7a.rank + " (hạng mới)");
+
+  // Mốc kế: hạng 2 → 1 (đánh NPC hạng 1) ⇒ thư loại 7 thứ hai, kind khác.
+  await sleep(150);
+  await s.ask("ClearArenaFightCD", []);
+  await s.ask("ArenaFight", [900001, 1, "", "", 1]);
+  const rep2 = await s.ask("ArenaFightReport", [900001, 1, 0]);
+  check(!rep2.error, "thắng NPC hạng 1: " + JSON.stringify(rep2.error || "ok"));
+  w = await waitMail(s, (m) => typeOf(m) === 7 && paramsOf(m).kind === "arena_best_rank_1");
+  check(w.hit.length === 1, "hạng 2→1: thêm 1 thư loại 7 cho mốc hạng 1 (thực tế " + w.hit.length + ")");
+
+  // Hạng đã là 1: thắng tiếp KHÔNG cải thiện hạng cao nhất ⇒ KHÔNG có thư loại 7 mới.
+  await s.ask("ClearArenaFightCD", []);
+  await s.ask("ArenaFight", [900003, 1, "", "", 1]);
+  await s.ask("ArenaFightReport", [900003, 1, 0]);
+  await sleep(500);
+  list = await mails(s);
+  const sevens = list.filter((m) => typeOf(m) === 7);
+  const sixes = list.filter((m) => typeOf(m) === 6);
+  check(sevens.length === 2 && sixes.length === 1,
+    "không thư trùng: 1 thư loại 6 + 2 thư loại 7 (thực tế " + sixes.length + "/" + sevens.length + ")");
+  const kinds = sevens.map((m) => paramsOf(m).kind).sort();
+  check(kinds.join(",") === "arena_best_rank_1,arena_best_rank_2",
+    "mỗi mốc hạng một thư (params.kind = " + kinds.join(", ") + ")");
+
+  // ---------- 4. Nhận thư mốc hạng: không có quà, nhận lần hai bị từ chối ----------------------
+  const a0 = await attr(s);
+  const read = await s.ask("ReadMessage", [m6.id]);
+  check(!read.error, "ReadMessage thư loại 6 = " + JSON.stringify(read.error || "ok"));
+  const a1 = await attr(s);
+  check(Number(a1.gold) === Number(a0.gold) && Number(a1.stone) === Number(a0.stone) &&
+    Number(a1.arena_point) === Number(a0.arena_point),
+    "thư loại 6 không kèm quà: vàng/KC/điểm đấu trường giữ nguyên (" + a0.gold + "/" + a0.stone + "/" + a0.arena_point + ")");
+  await sleep(200);
+  const listAfter = await mails(s);
+  const again = listAfter.find((m) => Number(m.id) === Number(m6.id));
+  check(!again || Number(again.has_read) === 1,
+    "DB đánh dấu đã đọc: thư " + m6.id + " has_read = " + (again ? again.has_read : "không còn trong danh sách"));
+  const read2 = await s.ask("ReadMessage", [m6.id]);
+  check(!!read2.error, "đọc lại thư mốc hạng = lỗi (không nhân đôi): " + ((read2.error || {}).msg || ""));
+
+  s.close();
+
+  // ---------- 5. ReadMessage trao ĐÚNG rương: box_id, params.boxId, bội params.multi ------------
+  // Kiểm ở tầng handler (không cần DB) với thư dựng đúng dạng mail_store.view trả cho client.
+  const S = require(path.join(__dirname, "../../server/state"));
+  const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
+  global.__player = S.attr;
+  const ATTR_OF = { 4: "gold", 5: "stone", 9: "arena_point", 10: "sp", 11: "dark_arena_point", 8: "ninja_point" };
+  const boxSum = (boxId, multi) => {
+    const out = { gold: 0, stone: 0, arena_point: 0, sp: 0, dark_arena_point: 0, ninja_point: 0 };
+    for (const r of CONF.box_drop.filter((x) => Number(x.box_id) === Number(boxId))) {
+      const k = ATTR_OF[Number(r.type)];
+      if (k) out[k] += (Number(r.amount) || 0) * (multi || 1);
+    }
+    return out;
+  };
+  const fakeMail = (id, boxId, extra) => ({
+    id, box_id: boxId, has_read: 0, message_type: 2, send_name: "Hệ thống", create_time: 1,
+    params: JSON.stringify(Object.assign({}, extra || {})), admin_id: null,
+  });
+
+  S.getState().mails = [fakeMail(9101, 80017)];                     // hộp 80017 = hạng 101–200 (vàng/KC/điểm)
+  const before = Object.assign({}, S.attr);
+  const r1 = handlers.ReadMessage([9101]);
+  const want1 = boxSum(80017);
+  check(!r1.error && S.attr.gold === before.gold + want1.gold && S.attr.stone === before.stone + want1.stone &&
+    S.attr.arena_point === before.arena_point + want1.arena_point,
+    "ReadMessage trao CẢ rương box_drop[80017]: vàng +" + want1.gold + ", KC +" + want1.stone + ", điểm +" + want1.arena_point +
+    " (thực tế " + (S.attr.gold - before.gold) + "/" + (S.attr.stone - before.stone) + "/" + (S.attr.arena_point - before.arena_point) + ")");
+
+  const before2 = Object.assign({}, S.attr);
+  S.getState().mails = [fakeMail(9102, 0, { boxId: 80017 })];       // client đọc data.params.boxId khi box_id = 0
+  const r2 = handlers.ReadMessage([9102]);
+  check(!r2.error && S.attr.gold === before2.gold + want1.gold,
+    "ReadMessage nhận rương qua `params.boxId` khi cột box_id = 0 (vàng +" + (S.attr.gold - before2.gold) + ")");
+
+  const before3 = Object.assign({}, S.attr);
+  S.getState().mails = [fakeMail(9103, 80017, { multi: 2 })];       // params.multi = 2 ⇒ bội 3 (MailReward.js:322)
+  const r3 = handlers.ReadMessage([9103]);
+  const want3 = boxSum(80017, 3);
+  check(!r3.error && S.attr.gold === before3.gold + want3.gold && S.attr.stone === before3.stone + want3.stone,
+    "ReadMessage nhân bội `params.multi + 1` = 3: vàng +" + want3.gold + " (thực tế " + (S.attr.gold - before3.gold) + ")");
+
+  // Quà GM (`params.items`, numbering ActiveItem) vẫn trao đúng loại — đường giveRewards("active").
+  const before4 = Object.assign({}, S.attr);
+  S.getState().mails = [fakeMail(9104, 0, { items: [{ type: 3, item_id: 0, amount: 12345 }, { type: 4, item_id: 0, amount: 678 }] })];
+  const r4 = handlers.ReadMessage([9104]);
+  check(!r4.error && S.attr.gold === before4.gold + 12345 && S.attr.stone === before4.stone + 678,
+    "ReadMessage quà GM (ActiveItem 3 = vàng, 4 = kim cương): +" + (S.attr.gold - before4.gold) + " vàng, +" +
+    (S.attr.stone - before4.stone) + " KC");
+
+  console.log("T11e arena mail: " + passes + " PASS, " + fails + " FAIL");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log("FAIL  test chạy hết (không throw) — " + e.message); process.exit(1); });

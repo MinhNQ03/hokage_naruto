@@ -124,15 +124,19 @@ async function sendNewbie(characterId) {
   return rows[0] ? Number(rows[0].id) : null;
 }
 
-// Thư do GAME tự phát (không phải GM): thư thưởng hạng Đấu trường hằng ngày (loại 2) và thư tân thủ.
-// Game là chủ ghi của bảng `mail` với loại thư này (một dòng/1 nhân vật/1 kỳ), console chỉ INSERT thư GM;
-// nhận thư vẫn đi qua đường ghi state bình thường của nhân vật (T5b + ledger) như mọi lệnh khác.
+// Thư do GAME tự phát (không phải GM): thư thưởng hạng Đấu trường hằng ngày (loại 2), thư mốc hạng
+// (loại 6/7), thư tân thủ. Game là chủ ghi của bảng `mail` với loại thư này (một dòng/1 nhân vật/1 kỳ),
+// console chỉ INSERT thư GM; nhận thư vẫn đi qua đường ghi state bình thường của nhân vật (T5b + ledger).
+// Thư khai báo `params.kind` được chống trùng ở tầng DB (unique index `mail_kind_uniq`, migration 007):
+// gửi lại cùng mốc (hai lần tick chồng nhau, hai lần settle) không tạo thư thứ hai.
 async function sendSystem(characterId, msg) {
   const id = n(characterId);
   if (!id) return null;
   const { rows } = await pool.query(
     `INSERT INTO mail (character_id, title, body, attachments, message_type, send_name, box_id, params, source)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (character_id, (params->>'kind')) DO NOTHING
+     RETURNING id`,
     [
       id, msg.title || "", msg.body || "", JSON.stringify(msg.attachments || []),
       n(msg.message_type) || 3, msg.send_name || "Hệ thống",

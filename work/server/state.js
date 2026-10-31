@@ -376,6 +376,7 @@ function grant(r) {
     case 9: current.attr.arena_point += n; return;
     case 10: current.attr.sp += n; return;
     case 11: current.attr.dark_arena_point += n; return; // BOXDROPTYPE_SHADOW (影子币)
+    case 12: addVipExp(n); return;                 // BOXDROPTYPE_Vip (client: exp VIP)
     case 13: return addTool(id, n);                // BOXDROPTYPE_NINJA_TOOL: 158 box_drop rows
   }
 }
@@ -393,6 +394,10 @@ function grant(r) {
 //    2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 6 điểm đấu trường, 7 điểm bóng tối, 8 điểm ninja,
 //    9 điểm bang, 10 exp đội, 11 điểm đấu trường liên server, 12 ninja tool. Dùng cho thư, giftcode,
 //    hoạt động/sự kiện, vòng quay, battle pass.
+//  · numbering "box"    = BOXDROPTYPE (client baseConfig/ConfigBoxDrop.js:6-20): 1 vật phẩm, 2 trang bị,
+//    3 ninja, 4 vàng, 5 kim cương, 6 hồn, 7 mảnh, 8 điểm Tranh Bá, 9 điểm đấu trường, 10 thể lực,
+//    11 Xu Kage, 12 exp VIP, 13 ninja tool. MỌI dòng `box_drop` của config dùng bảng số hiệu NÀY, nên
+//    trao cả rương (thư có `box_id`, rương tháp) phải đi qua giveRewards(rows, "box") — không tự cộng.
 // Exp VIP (TaskReward type 10) + lên cấp VIP theo mốc `vip_level.upg_vip_exp`; dừng ở cấp cao nhất.
 const VIP_ROW = {};
 for (const r of CONFIG.vip_level || []) VIP_ROW[Number(r.vip)] = Number(r.upg_vip_exp) || 0;
@@ -413,6 +418,7 @@ function giveRewards(rewards, numbering) {
     if (!type || !amount) continue;
     const itemId = Number(r && r.item_id) || 0;
     const a = current.attr;
+    if (numbering === "box") { grant(r); continue; }                      // BOXDROPTYPE (ConfigBoxDrop)
     if (numbering === "task") {
       switch (type) {
         case 1: case 6: case 7: if (itemId) addItem(itemId, amount); break;   // vật phẩm / hồn / mảnh

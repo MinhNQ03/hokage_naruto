@@ -232,15 +232,22 @@ module.exports = {
     if (!m) return E.mailMissing();
     const data = parseParams(m.params);
     const items = data.items || [];
-    const hasReward = items.length > 0 || Number(m.box_id) > 0;
+    // Rương của thư: client đọc `data.box_id` TRƯỚC, không có thì mới dùng `data.params.boxId`
+    // (MailReward.js:321-345) ⇒ server phải nhận đúng cả hai, không chỉ cột `mail.box_id`.
+    const boxId = Number(m.box_id) > 0 ? Number(m.box_id) : Number(data.boxId) || 0;
+    const hasReward = items.length > 0 || boxId > 0;
     if (m.has_read && hasReward) return E.mailRead();
     if (m.has_read) return E.claimed("đọc thư");
     m.has_read = 1;
-    grant(items);
-    // Thư có rương thưởng (loại 2 = thưởng hạng Đấu trường): trao CẢ rương theo bảng `box_drop`, đúng
-    // danh sách client vẽ trong thư (MailReward.js:321-345), không chỉ `params.items`.
-    const boxRows = Number(m.box_id) > 0 ? S.boxDropRows(m.box_id) : [];
-    boxRows.forEach((r) => S.grant(r));
+    // Quà của thư đi qua HAI bảng số hiệu khác nhau của client: `params.items`/attachments của GM dùng
+    // ActiveItem (work/admin/lib/rewards.js), còn dòng `box_drop` dùng BOXDROPTYPE — trao qua CÙNG một
+    // hàm (state.giveRewards) với đúng cách đánh số, để món nào cũng vào túi và có push.
+    S.giveRewards(items, "active");
+    // Thư có rương thưởng (loại 2 = thưởng hạng Đấu trường, 17 = tháp vô hạn…): trao CẢ rương theo bảng
+    // `box_drop`, đúng danh sách client vẽ trong thư (MailReward.js:321-345), bội `params.multi + 1`.
+    const multi = Math.max(1, Number(data.multi || 0) + 1);
+    const boxRows = boxId > 0 ? S.boxDropRows(boxId) : [];
+    S.giveRewards(boxRows.map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount * multi })), "box");
     // Phần thưởng này do GM phát (thư trong bảng `mail`) nên ledger ghi source='admin' + admin_id.
     if (m.admin_id) S.getState().ledgerOpts = { source: "admin", adminId: m.admin_id };
     // Ghi dấu vào DB (game là chủ ghi của hai cột này). Lỗi ghi không làm hỏng lượt nhận đã trả lời:

@@ -25,6 +25,9 @@ const S = require("../state");
 const { E } = require("../errors");
 const LIVE = require("../live_state");
 const persist = require("../db/persist");
+// Thư mốc hạng (loại 6/7) phát ở đây nhưng luật + chỗ ghi bảng `mail` nằm ở side_effects.js (một chỗ
+// cho mọi hiệu ứng phụ, T3q4).
+const SIDE = require("../side_effects");
 
 const heroIds = S.NPC_IDS;
 const ARENA_DAILY_FIGHTS = 5; // PkView.js:604 DAILY_FIGHTS
@@ -129,7 +132,13 @@ function settle(foe, isWin) {
     S.arena.rank = myRank;
   }
   if (isWin) S.arena.win_count = (Number(S.arena.win_count) || 0) + 1;
-  if (myRank < (Number(S.arena.best_rank) || ADMIN_RANK)) S.arena.best_rank = myRank;
+  const best0 = Number(S.arena.best_rank) || ADMIN_RANK;
+  if (myRank < best0) S.arena.best_rank = myRank;
+  // Thư mốc hạng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFight và ArenaFightReport đều đi
+  // qua settle/unsettle), nên mỗi mốc chỉ một thư: loại 6 lần đầu vào top 2000, loại 7 khi hạng cao
+  // nhất vừa được cải thiện (bug #48).
+  SIDE.arenaFirst2kMail(S.getState());
+  SIDE.arenaBestRankMail(S.getState(), best0, myRank);
   const note = {
     id: (Date.now() % 100000000) + history().length,
     is_atk_win: isWin ? 1 : 0,
