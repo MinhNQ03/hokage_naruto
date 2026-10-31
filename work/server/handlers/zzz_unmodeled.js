@@ -5,8 +5,10 @@
 const chuaCo = (what) => ({ error: { code: 1, msg: "Tính năng " + what + " chưa có trong bản test local" } });
 
 module.exports = {
-  // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock.
+  // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock. GetGroupInfo là màn thông
+  // tin bang (UnionWarView.js:325 đọc data.group) nên cũng phải báo lỗi rõ, không trả `{group:{}}`.
   CreateGroup: () => chuaCo("tạo bang hội"),
+  GetGroupInfo: () => chuaCo("thông tin bang hội"),
   ApplyGroup: () => chuaCo("xin vào bang"),
   CancelApplyGroup: () => chuaCo("huỷ xin vào bang"),
   ExitGroup: () => chuaCo("rời bang"),

@@ -124,6 +124,17 @@ log "---- check_guards ----"
 CG_OUT="$(node check_guards.js 2>&1)"; log "$CG_OUT"
 if [ "$MODE" = "update" ]; then mark PASS "check_guards" "baseline captured"; else baseline_check "check_guards"; fi
 
+# Bug class "màn mở đầu nhận reply sai DẠNG" (#69 npc*, #80 playerGroup `{}` truthy): check_paths chỉ
+# kiểm field CÓ/KHÔNG, bước này kiểm DẠNG theo cách client dùng field (split/duyệt mảng/truthiness).
+log "---- shape_audit ----"
+SH_OUT="$(node shape_audit.js 2>&1)"; SH_RC=$?
+log "$SH_OUT"
+if [ "$SH_RC" = "0" ]; then
+  mark PASS "shape_audit" "$(echo "$SH_OUT" | grep -oE '[0-9]+ lệnh, [0-9]+ đường dẫn, [0-9]+ luật dạng' | head -1)"
+else
+  mark FAIL "shape_audit" "$(echo "$SH_OUT" | grep -c '^FAIL') sai dạng — xem log"
+fi
+
 log "---- delta_audit ----"
 DA_OUT="$(node delta_audit.js 2>&1)"; DA_RC=$?
 log "$DA_OUT"

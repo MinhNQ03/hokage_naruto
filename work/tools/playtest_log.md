@@ -165,3 +165,6 @@ Cột Status mới: `verified` = đã chơi lại đúng bước tái hiện và
 | 65 | **fixed** (T4a) | Thí Luyện 55001 → box 40001 (không phải 15001): rơi 4–8 món. Test `t4a_chapter_box.js` |
 | 66 | **fixed** (T4a) | Chinh Phục 55051 → box 40051 (không phải 15051): rơi 4–6 món. Test `t4a_chapter_box.js` |
 | 70 | **fixed** (T4a) | Trang Bá: rương đợt lấy box của ải (`60000+(độ khó−1)*100+đợt`) từ `chapter_box`, số món theo `chapter.min/max_box_drop` (1 món) — không còn `60000+difficult*10+1` rút 3 món sai nội dung. Test `t4a_chapter_box.js` |
+| 69 | **fixed** (T4a) | `NinjaFightInfo.fightWaves[i]` có đủ `npc` (chuỗi id ninja trong config), `npc_lv`, `npc_name`, `npc_quality` (`zz_modes.js ninjaInfo` + `npcLineup`), hết TypeError `obj["npc"].split` ở cú bấm đầu (EnemyInforView.js:27). Test `t4a_open_screens.js` + audit dạng `shape_audit` |
+| 80 | **fixed** (T4a) | `PlayerGroupInfo` trả `{group:null, playerGroup:null}` khi chưa có bang (UnionView.js:46 kiểm truthiness — `{}` là truthy nên vào nhầm màn "đã có bang"); `GetGroupInfo` báo lỗi tiếng Việt thay vì `{group:{}}`. Test `t4a_open_screens.js` + `shape_audit` |
+| 32 | **fixed** (T4a) | `GoodsInfo` trả `goodsId` + `buyCount` ghép từ bảng `goods` theo đúng danh sách client gửi (ShopStone.js:344-346) — hết TypeError khi mở tab nạp. Test `t4a_open_screens.js` |
