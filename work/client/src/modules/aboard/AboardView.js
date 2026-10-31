@@ -77,8 +77,9 @@ var AboardView = BaseLayer.extend({
 
         var txt_level = NumUnit.initLabel(team_level.x + team_level.getContentSize().width + 10, team_level.y, bg, 26, gamePlayer.team_lv, gameColor.team_white,null,0,0,0);
         var tt_exp = "-/-";
-        if(Config.level[gamePlayer.team_lv].upg_exp > 0 && Config.level[gamePlayer.team_lv + 1]) {
-            tt_exp = gamePlayer.team_exp + "/" + Config.level[gamePlayer.team_lv].upg_exp;
+        var lvCfg = gamePlayer.levelCfg();
+        if(lvCfg.upg_exp > 0 && Config.level[gamePlayer.team_lv + 1]) {
+            tt_exp = gamePlayer.team_exp + "/" + lvCfg.upg_exp;
         }
         var txt_exp = NumUnit.initLabel(team_exp.x + team_exp.getContentSize().width + 10, team_exp.y, bg, 26, tt_exp, gameColor.team_white,null,0,0,0);
 
