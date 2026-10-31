@@ -1,0 +1,39 @@
+[Unit]
+# GM web console (work/admin/server.js). CHỈ bind 127.0.0.1 — không mở ra Internet, không qua Caddy.
+# Truy cập từ máy người quản trị: ssh -L 8890:127.0.0.1:8890 root@<IP-VPS> rồi mở http://127.0.0.1:8890
+Description=Shinobi Saga — GM console (Node, loopback only)
+Documentation=file:/opt/ninja/work/deploy/README.md
+After=network-online.target postgresql.service ninja-game.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=ninja
+Group=ninja
+WorkingDirectory=/opt/ninja/work/admin
+Environment=HOME=/opt/ninja
+Environment=NODE_ENV=production
+# Bind loopback, không phải 0.0.0.0: ufw không mở cổng này và không ai ngoài SSH tunnel vào được.
+Environment=ADMIN_HOST=127.0.0.1
+# ADMIN_PORT (mặc định 8890) do install.sh ghi vào đây.
+EnvironmentFile=-/etc/ninja-game/deploy.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+MemoryHigh=256M
+MemoryMax=512M
+TasksMax=256
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/ninja/work/server/data
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ninja-admin
+
+[Install]
+WantedBy=multi-user.target
