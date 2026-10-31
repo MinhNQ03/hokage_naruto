@@ -157,7 +157,17 @@ const CASES = [
   { cmd: "BuyBox", params: [2, 1], anyGain: true, note: "rương Động lực: trừ KC, nhận vật phẩm" },
   todaySignIn ? { cmd: "SignIn", params: [], anyGain: true, note: "điểm danh theo sign_in hôm nay" } : { cmd: "SignInInfo", params: [], readOnly: true, note: "hôm nay không có dòng sign_in" },
   { cmd: "ReadMessage", params: [1], expect: { "attr.gold": 1000000, "attr.stone": 1000 }, note: "thư tân thủ (thư không quà id 3 chỉ đổi trạng thái đã đọc — module mail)" },
-  { cmd: "ReceivedEventAward", params: [0, 9001], anyGain: true, note: "quà hoạt động 9001" },
+  // Hoạt động: tiến độ do activity_store giữ (types 12 đấu trường...), nên setup cho sự kiện types 12 đủ mốc.
+  {
+    cmd: "ReceivedEventAward",
+    setup: () => {
+      const ACT = require(path.join(SERVER, "activity_store"));
+      const ev = ACT.ALL.find((a) => Number(a.types) === 12);
+      ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 1;
+      return [Number(ev.types), ev.id];
+    },
+    params: (p) => p, anyGain: true, note: "nhận quà hoạt động đã đủ điều kiện (types 12 đấu trường)",
+  },
   { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },
   { cmd: "GuildDonate", params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 }, note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang là module state" },

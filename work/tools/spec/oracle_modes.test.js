@@ -11,6 +11,26 @@ function check(name, fn) {
   cases.push({ name, fn });
 }
 
+// --- Hoạt động: kind hợp lệ theo ACTIVITI_TITLE (hoat_dong.md mục 1) ---
+check("ACTIVITI_TITLE có 4 nhóm thẻ + tổng 54 kind", () => {
+  const g = O.activityKindGroups();
+  assert.strictEqual(g.length >= 4, true);
+  assert.strictEqual(g.slice(0, 4).reduce((n, x) => n + x.length, 0), 54);
+});
+check("activityCardOf: kind thẻ 1/2/3/4 và kind lạ -> 99", () => {
+  const g = O.activityKindGroups();
+  assert.strictEqual(O.activityCardOf(g[0][0]), 1);
+  assert.strictEqual(O.activityCardOf(g[1][0]), 2);
+  assert.strictEqual(O.activityCardOf(g[2][0]), 3);
+  assert.strictEqual(O.activityCardOf(g[3][0]), 4);
+  assert.strictEqual(O.activityCardOf(123456), 99);
+});
+check("newAccountProcess: types 7 = 1 sau lần đăng nhập, còn lại 0", () => {
+  assert.strictEqual(O.newAccountProcess(7, true), 1);
+  assert.strictEqual(O.newAccountProcess(7, false), 0);
+  assert.strictEqual(O.newAccountProcess(12, true), 0);
+});
+
 // --- Cốt truyện / ải ---
 check("ải 50011: 6 thể lực, 6 team exp, 12 hero exp, 500 vàng (chapter.cost_sp/team_exp/hero_exp/coin)", () => {
   assert.deepStrictEqual(O.chapterCost(50011), { sp: 6, teamExp: 6, heroExp: 12, gold: 500 });

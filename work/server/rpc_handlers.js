@@ -26,7 +26,9 @@ const CORE = {
   BeastInfo: () => ({ beasts: [] }),
   ServerInfo: () => ({}),
   GetHeros: () => ({ heros: [] }),
-  GetFaceBookUrl: () => ({ url: "" }),
+  // Client reads data.facebook_group_url / data.facebook_page_url and opens them in a web view
+  // (MainScene.js:2880-2895, ActivityDataManager.js:140-160); a bare `url` was never read (#45).
+  GetFaceBookUrl: () => ({ facebook_group_url: "", facebook_page_url: "", url: "" }),
   ChatMessage: () => ({}),
   ChangeIcon: () => ({}),
   SetLastGuide: () => ({}),

@@ -39,42 +39,16 @@ function signInRow(day) {
 }
 
 // ---------------- Activities ----------------
-const T0 = NOW() - DAY;
-const T1 = NOW() + 30 * DAY;
-const LOTTERY_ID = 9101;
-const activities = {
-  1: [
-    { id: 9001, types: 7, kind: 1, sort: 30, is_global: 0, from_time: T0, to_time: T1, title: "Đăng nhập nhận quà;Đăng nhập 3 ngày", content: "Đăng nhập đủ 3 ngày để nhận thưởng.", conditions: "3,1", items: `3,0,200000-4,0,300-1,${someItem(0)},5` },
-    { id: 9002, types: 7, kind: 1, sort: 30, is_global: 0, from_time: T0, to_time: T1, title: "Đăng nhập nhận quà;Đăng nhập 7 ngày", content: "Đăng nhập đủ 7 ngày để nhận thưởng.", conditions: "7,1", items: `3,0,500000-4,0,800-1,${someItem(1)},10` },
-  ],
-  2: [
-    { id: 9011, types: 13, kind: 2, sort: 20, is_global: 0, from_time: T0, to_time: T1, title: "Quà VIP;VIP 10", content: "VIP 10 trở lên nhận quà.", conditions: "1,10", items: `4,0,1000-1,${someItem(2)},20` },
-  ],
-  3: [
-    { id: 9021, types: 6, kind: 3, sort: 10, is_global: 0, from_time: T0, to_time: T1, title: "Tiêu vàng;Tiêu 100.000 vàng", content: "Tiêu đủ 100.000 vàng để nhận thưởng.", conditions: "100000,1", items: `4,0,200-1,${someItem(3)},5` },
-  ],
-  4: [
-    { id: LOTTERY_ID, types: 101, kind: 4, sort: 40, is_global: 0, from_time: T0, to_time: T1, title: "Vòng quay may mắn;Vòng quay may mắn", content: "Quay để nhận quà ngẫu nhiên.", conditions: "0", items: "" },
-  ],
-};
-// Progress per event id. Login days and VIP are already met for the seeded admin; gold spent starts at 0.
-const progress = () => S.miscGet("evProgress", () => ({ 9001: 7, 9002: 7, 9011: 15, 9021: 150000 }));
-const received = () => S.miscGet("evReceived", () => ({}));
+// Danh sách sự kiện + tiến độ nằm ở MỘT chỗ: server/activity_store.js (kind lấy từ
+// global_var.ACTIVITI_TITLE, tiến độ do activity_store.advance() cộng từ index.js).
+const ACT = require("../activity_store");
+const LOTTERY_ID = ACT.LOTTERY_ID;
 
-function activityById(id) {
-  for (const list of Object.values(activities)) for (const a of list) if (a.id === id) return a;
-  return null;
-}
 function parseItems(str) {
   return String(str || "").split("-").filter(Boolean).map((s) => {
     const [type, item_id, amount] = s.split(",").map(Number);
     return { type, item_id, amount };
   });
-}
-function processList() {
-  return Object.keys(progress()).map((id) => ({
-    event_id: Number(id), player_id: S.currentPlayerId(), process: progress()[id], has_received: received()[id] ? 1 : 0,
-  }));
 }
 
 // ---------------- Lottery wheel ----------------
@@ -143,19 +117,19 @@ module.exports = {
     return { day: today };
   },
 
-  GetAllEvents: () => ({ events: activities }),
-  GetAllEventsProcess: () => ({ process_list: processList() }),
-  GetEventProcess: () => ({ process_list: processList() }),
+  GetAllEvents: () => ({ events: ACT.EVENTS }),
+  GetAllEventsProcess: () => ({ process_list: ACT.processList() }),
+  GetEventProcess: () => ({ process_list: ACT.processList() }),
   ReceivedEventAward: (params = []) => {
     const id = Number(params[1]);
-    const a = activityById(id);
+    const a = ACT.activityById(id);
     if (!a) return err("Hoạt động không tồn tại");
-    if (received()[id]) return err("Phần thưởng đã được nhận");
+    if (ACT.received()[id]) return err("Phần thưởng đã được nhận");
     const target = Number(String(a.conditions).split(",")[0]) || 0;
-    if ((progress()[id] || 0) < target) return err("Chưa đủ điều kiện nhận thưởng");
-    received()[id] = 1;
+    if ((ACT.progress()[id] || 0) < target) return err("Chưa đủ điều kiện nhận thưởng");
+    ACT.received()[id] = 1;
     grant(parseItems(a.items));
-    return { process_list: processList() };
+    return { process_list: ACT.processList() };
   },
 
   LuckyInfo: () => ({ luckys: { [LOTTERY_ID]: luckyBasic }, items: { [LOTTERY_ID]: luckyItems } }),
