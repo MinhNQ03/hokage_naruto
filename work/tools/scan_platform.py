@@ -662,11 +662,9 @@ def main():
     scan_assets()
     scan_engine()
 
-    # gộp trùng (cùng fingerprint)
-    uniq = {}
-    for f in findings:
-        uniq.setdefault(f["fingerprint"], f)
-    items = sorted(uniq.values(), key=lambda f: (f["group"], f["kind"], f["file"], f["line"]))
+    # KHÔNG gộp trùng khi liệt kê: fingerprint chỉ dùng cho baseline, còn danh sách phải đủ
+    # từng file:dòng (yêu cầu của task), kể cả khi nhiều dòng có nội dung giống nhau.
+    items = sorted(findings, key=lambda f: (f["group"], f["kind"], f["file"], f["line"]))
 
     # baseline
     known = set()
@@ -676,7 +674,12 @@ def main():
                 known = set(json.load(fh).get("fingerprints", []))
         except (OSError, ValueError):
             known = set()
-    new = [f for f in items if f["fingerprint"] not in known]
+    new, seen_fp = [], set()
+    for f in items:
+        if f["fingerprint"] in known or f["fingerprint"] in seen_fp:
+            continue
+        seen_fp.add(f["fingerprint"])
+        new.append(f)
     fixed = sorted(known - {f["fingerprint"] for f in items})
 
     if "--update-baseline" in sys.argv:
