@@ -267,7 +267,21 @@ async function waitFor(pred, timeoutMs = 6000) {
   const after = (await ledgerRows(A.id)).length;
   check(after === before, "lệnh trả lỗi không ghi gì vào ledger (" + before + " → " + after + " dòng)");
 
-  // ---------- 5. long params stay valid jsonb (a truncated string would break the whole write) ----------
+  // ---------- 5. two sockets of the same character are ONE state (no lost updates) ----------
+  const againA = await auth("signin", [names[0], pw]);
+  const dup = await connect();
+  const ld = await dup.ask("Login", [againA[0], againA[1], 1]);
+  check(ld.data && ld.data.player_id === A.id, "socket thứ hai của cùng tài khoản vào đúng nhân vật");
+  const goldMain = Number((await a2.ask("PlayerInfo", [])).data.player_attr.gold);
+  check(Number((await dup.ask("PlayerInfo", [])).data.player_attr.gold) === goldMain,
+    "hai socket cùng nhân vật thấy cùng một state");
+  await dup.ask("BuyBox", [1, 1]);
+  const goldSeen = Number((await a2.ask("PlayerInfo", [])).data.player_attr.gold);
+  check(goldSeen !== goldMain, "mua ở socket thứ hai thì socket thứ nhất thấy ngay (một nguồn state)");
+  dup.ws.close();
+  await sleep(300);
+
+  // ---------- 6. long params stay valid jsonb (a truncated string would break the whole write) ----------
   const longJson = persist.paramsJson(["x".repeat(5000)], 1000);
   let parses = true;
   try { JSON.parse(longJson); } catch (e) { parses = false; }

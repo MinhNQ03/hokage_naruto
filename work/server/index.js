@@ -30,6 +30,12 @@ global.__server_id = 0; // per-connection server id, used by per-server stores (
 // rpc_handlers.js so the audits load exactly the same commands the server serves.
 const handlers = require("./rpc_handlers").loadHandlers();
 
+// One state object per ONLINE character. Two sockets of the same account+server (two browser tabs,
+// a reconnect that overlaps the old socket) must play the SAME character object: with one copy each,
+// every write of one tab would steal the other tab's changes. The last socket to leave drops the
+// registry entry; the next login reloads the character from Postgres.
+const online = new Map(); // character id -> { state, sockets }
+
 // Sessions issued by /auth (signin/signup/guest): sessionKey -> { accountId, username }.
 const sessions = new Map();
 function newSession(accountId, username) {
@@ -168,7 +174,13 @@ wss.on("connection", (ws) => {
   // A closed socket means that player's battle scene is gone, so its fight sign can never be
   // settled and must not linger (other players' sessions are untouched). A socket that never logged
   // in (WS test scripts, tools) plays the default state, i.e. player id 0.
-  ws.on("close", () => FIGHT_SESSION.clearFor(ws._state ? ws._state.player.id : 0));
+  ws.on("close", () => {
+    if (!ws._state) return FIGHT_SESSION.clearFor(0);
+    const id = ws._state.player.id;
+    FIGHT_SESSION.clearFor(id);
+    const entry = online.get(id);
+    if (entry && --entry.sockets <= 0) online.delete(id);
+  });
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
@@ -244,8 +256,12 @@ async function handleLogin(ws, params) {
   }
   try {
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
-    ws._state = state;
-    ws.send(JSON.stringify({ func_name: "Login", data: { player_id: state.player.id } }));
+    const id = state.player.id;
+    const entry = online.get(id);
+    if (entry) entry.sockets += 1;                  // second socket of the same character
+    else online.set(id, { state, sockets: 1 });
+    ws._state = entry ? entry.state : state;
+    ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
   } catch (e) {
     console.log("[WS] login error: " + e.message);
     logError("Login", params, e, null);
