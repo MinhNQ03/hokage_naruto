@@ -5,7 +5,9 @@ mỗi lệnh; T7a — admin).
 Commits: `ee5ebbf` đo đạc (/__metrics, độ trễ persist, PGAPPNAME, MOCK_LOG_CMDS) · `27b9b11` sửa túi
 trộn bộ đồ khởi đầu khi đăng nhập lại · `299de36` sửa treo khi đăng nhập đồng thời (cạn pool) ·
 `270de44` băm mật khẩu bất đồng bộ · `7885fd7` load_test + 3 công cụ đo + 2 test hồi quy ·
-`c14e67c` regress: auth_latency + load_smoke · (commit báo cáo: xem `git log`).
+`c14e67c` regress: auth_latency + load_smoke · `a6d94dc`, `5b7d4b2` báo cáo + ghi chú clone ·
+`<commit sửa theo review>` nạp nhân vật đã có — MỌI tập hợp lấy duy nhất từ DB + test
+`t5c_state_no_resurrect.js` (review điểm 1).
 
 ## Môi trường (riêng job này — không đụng 8899/8890/8080/8904, không đụng DB `ninja`)
 
@@ -117,7 +119,7 @@ Bài tải tìm ra 3 lỗi mà chạy tay không thấy. Mỗi lỗi sửa ở t
 
 | # | Loại lỗi (hành vi người chơi thấy) | Nguyên nhân gốc | Thể hiện đã kiểm | Sửa | Bằng chứng |
 |---|---|---|---|---|---|
-| 1 | "Vật phẩm đã dùng lại mọc ra sau khi đăng nhập lại; ví/túi lệch với lịch sử giao dịch" | `db/characters.js:37` `applyData()` gán dữ liệu túi từ DB **đè lên** túi khởi đầu mà `makeState()` vừa dựng từ `starter.json` → món đã tiêu vẫn còn trong state RAM | vật phẩm, nhẫn cụ, ninja tool của **mọi** nhân vật đã có; kèm hiệu ứng lên ledger (mỗi lần vào lại, RAM có thêm món mà ledger không có) | `characters.js:54-60`: nhân vật đã có thì túi/nhẫn cụ/tool lấy DUY NHẤT từ Postgres; bộ đồ khởi đầu chỉ cho nhân vật mới | trước: `probe3_*.json` 23 chuỗi ledger đứt / 23 chỗ lệch; `t5c_login_race.js` 31 lệch/12 đợt → sau: **0** (full run 21.629 phép so, 0 lệch; test 0 lệch) |
+| 1 | "Vật phẩm/ninja đã dùng lại mọc ra sau khi đăng nhập lại; ví/túi lệch với lịch sử giao dịch" | `db/characters.js:37` `applyData()` **gộp** state nạp từ DB lên state khởi đầu của `makeState()` (túi, nhẫn cụ, ninja, tool, misc/thư/Vĩ thú/danh sách đen, đội hình…) → món/ninja đã tiêu vẫn còn trong RAM | **mọi tập hợp** của nhân vật đã có: túi, nhẫn cụ, ninja (kể cả ninja làm nguyên liệu tiến giai), ninja tool, `misc` (thư/Vĩ thú/danh sách đen/tiến trình), arena/đội hình, bộ đếm — bảng đầy đủ ở mục "Sửa theo review" | `applyData()` gán LẠI từng tập hợp từ Postgres (thay `{}` rồi nạp DB); chỉ bộ đếm/đội hình thiếu khoá mới dùng mặc định 0/rỗng, có ghi lý do từng trường | trước: `probe3_*.json` 23 chuỗi ledger đứt / 23 chỗ lệch; `t5c_login_race.js` 31 lệch/12 đợt → sau: `t5c_state_no_resurrect.js` 23/23 PASS (bỏ `st.heroes={}` thì 3 FAIL), full run 21.793 phép so → 0 lệch |
 | 2 | "Server im lặng: người chơi bấm gì cũng không trả lời, phải restart" | `db/characters.js` `getOrCreate()` giữ MỘT client pool trong lúc chờ `NAME_INDEX.ensureLoaded()` (cũng cần client) → 20 lượt Login đồng thời là cạn pool, yêu cầu của `ensureLoaded` xếp sau các Login đang chờ | mọi lệnh của mọi người khi đông người đăng nhập (ramp 150/server): 2.508 lượt ghi xếp hàng, chỉ 204 lượt chạy, Postgres rảnh, **không** exception trong `error_log` | `characters.js:75`: nạp danh bạ tên TRƯỚC khi giữ client; thêm `persist.idleFor()` để Login chờ ghi xong; `/__metrics` trả `pool.{total,idle,waiting}`; `load_test.js` báo FAIL khi hàng đợi đứng | trước: `stall_before_fix.md` (mock kẹt, /auth treo) → sau: cùng kịch bản ramp nhanh `fastramp_*.json` chạy xong 15.309 lệnh, 0 lỗi, 0 lệch; full run 450 bot không kẹt |
 | 3 | "Đang chơi bình thường, lúc đông người đăng nhập thì mọi lệnh bị khựng" | `db/accounts.js` băm mật khẩu bằng `crypto.scryptSync` (~14 ms CPU) **trên event loop** | mọi lệnh trong game trong lúc có người đăng ký/đăng nhập; profile CPU: `scryptSync` = 12 % mẫu (cao nhất trong các hàm của mình) | `accounts.js`: `hashPasswordAsync`/`verifyPasswordAsync` dùng `crypto.scrypt` (libuv threadpool) cho đường đăng nhập của game; bản sync giữ cho `work/admin` | `auth_before.txt` → `auth_after.txt`: RTT lệnh p50 15,07→0,65 ms, p95 25,29→1,59 ms; 100 lượt /auth 3.358→1.038 ms; tải đầy p95 17,1→1,2 ms |
 
@@ -129,6 +131,96 @@ Ngoài 3 lỗi trên, phần "điểm nghẽn" đo được **không** phải ch
 | Ghi ledger nhiều dòng/lệnh (N+1) | 1 transaction/lệnh: 1 `UPDATE characters` + các dòng túi/hero **chỉ** cho mục đổi + 1 `INSERT ledger` nhiều dòng | Không có N+1; transaction p95 18 ms khi pool cạnh tranh |
 | Log từng lệnh (`console.log`) | Bật/tắt ở cùng tải 300 bot/60 s: p95 4,8 vs 4,3 ms, p99 92,9 vs 131,1 ms (khác biệt trong nhiễu); log sinh 4,6 MB/133k dòng cho 5 phút × 450 người | Không phải điểm nghẽn; vẫn thêm `MOCK_LOG_CMDS=0` cho vận hành |
 | Postgres chậm/khoá | `pg_stat_activity` lúc kẹt: 20 kết nối **idle**, không transaction/khoá | Không phải DB; là pool bị giữ ở phía Node (lỗi #2) |
+
+## Sửa theo review (Claude, nhận xét giữa chừng `T5c.review-pending.md`)
+
+> Nhận xét: (27b9b11) đây là **LOẠI lỗi** "state mặc định của `makeState()` nằm DƯỚI state nạp từ DB" —
+> sửa hết các trường, không chỉ items/equips/tools; kiểm cả misc, arena, goods2Count, boxDraws, guide,
+> mails, beasts, social…; thêm test theo loại.
+
+Review đúng: bản trước chỉ chặn 3 map của túi. `applyData()` vẫn `Object.assign` lên state khởi đầu ở
+các chỗ khác, nên mọi thứ "khởi đầu" còn sống dưới dữ liệu DB — ninja khởi đầu (dùng làm nguyên liệu
+tiến giai/ghép), đội hình, tiến trình phụ, thư… đều có thể mọc lại.
+
+### 1. Sửa ở tầng nạp nhân vật: không trường nào lấy nền từ `makeState()`
+
+`db/characters.js:37` `applyData()` nay **gán lại** từng tập hợp (không `Object.assign` lên giá trị
+khởi đầu). Bảng nguồn từng trường — chỗ nào còn "mặc định" là **bộ đếm/cấu hình**, có lý do:
+
+| Trường trong state | Nguồn khi nạp nhân vật ĐÃ CÓ | Mặc định làm nền? |
+|---|---|---|
+| `name`, `team_lv`, `vip_lv`, `gold`, `stone`, `sp` | cột bảng `characters` | không (luôn có) |
+| `team_exp`, `vip_exp`, `*_point`, `icon`, `had_recharge_gift`, `card_time`, `is_card_forever` | `data.attr` | CÓ — thiếu khoá = "chưa từng đổi": bộ đếm 0 / icon ninja đầu, không phải nội dung người chơi đã mất |
+| `items` | bảng `character_items` | **KHÔNG** — thay toàn bộ bằng `{}` rồi nạp DB |
+| `equips` | bảng `character_equips` | **KHÔNG** |
+| `heroes` | bảng `character_heroes` | **KHÔNG** — thay `{}`; chỉ `lv`/`exp` thiếu ở dữ liệu cũ lấy 1/0 (mặc định của một ninja mới, KHÔNG thêm ninja nào) |
+| `tools` | `data.tools` | **KHÔNG** |
+| `misc` — `fightProgress`, `evMails` (**thư**), `beasts` (**Vĩ thú**), `blacks` (**danh sách đen**), `evKeyValues`, `spTime`… | `data.misc` | **KHÔNG** — thay `{}`. `miscGet()` chỉ tạo **nội dung khởi đầu** (thư tân thủ, bản ghi Vĩ thú đầu) khi khoá **chưa có**, đúng một lần rồi vào DB; nếu DB đã có khoá (kể cả mảng rỗng) thì giữ nguyên DB |
+| `arena` (`fight_count` + `lineups`/`dark_lineups`/`cross_lineups`/`cross_dark_lineups`) | `data.arena` | CÓ — khoá thiếu = rỗng/0; không có đội hình nào mọc thêm |
+| `goods2Count` (lượt mua trong ngày) | `data.goods2Count` | CÓ — không có = chưa mua lượt nào |
+| `boxDraws` (bộ đếm pity rương) | `data.boxDraws` | CÓ — thiếu = 0 (lần mở đầu dùng rương free) |
+| `guide.step` | `data.guide` | CÓ — thiếu = 0 (chưa qua bước nào) |
+| `server_id`, `user_id`/`user_name`, online | phiên đăng nhập (`index.js`, `state.registerOnline`) | — |
+| chat thế giới | `server_store` **theo server**, không thuộc nhân vật | — (giới hạn đã biết từ T5b: mất khi restart) |
+
+Kiểm thêm: bản ghi `character_heroes.data` trong DB có ĐỦ trường (`hp/lv/mp/atk/cri/def/exp/mp_cri/
+mp_def/status/equip_1..6/hero_id/quality/has_awake/skill_*_lv`) nên thay toàn bộ theo DB không làm
+mất chỉ số nào (`SELECT jsonb_object_keys(data) FROM character_heroes`).
+
+### 2. Test theo LOẠI: `work/tools/tests/t5c_state_no_resurrect.js` (23 kiểm tra)
+
+Tạo một nhân vật thật rồi sửa DB cho **ít hơn / khác** bộ khởi đầu: xoá 1 vật phẩm + 1 nhẫn cụ + 1
+ninja, thêm 1 vật phẩm + 1 nhẫn cụ + 1 ninja mới, đặt lại `arena`/`goods2Count`/`boxDraws`/`guide`/
+`attr`/`tools`/`misc` (thư rỗng, tiến trình ải, đồng hồ thể lực), nạp lại và kiểm **từng tập hợp**;
+thêm nhánh "DB thiếu khoá" để chốt rằng chỉ bộ đếm về 0/rỗng.
+
+```
+$ node work/tools/tests/t5c_state_no_resurrect.js      # 23 PASS, 0 FAIL
+PASS  vật phẩm đã xoá khỏi DB (10010) KHÔNG mọc lại (state: undefined)
+PASS  nhẫn cụ đã xoá khỏi DB (20002) KHÔNG mọc lại
+PASS  ninja đã xoá khỏi DB (10020) KHÔNG mọc lại (starter.json không được hồi sinh)
+PASS  túi/nhẫn cụ = ĐÚNG DB (3/3 vật phẩm, 12/12 nhẫn cụ)
+PASS  misc = ĐÚNG data.misc (thư/danh sách đen/tiến trình/đồng hồ thể lực)
+PASS  thiếu data.arena: bộ đếm/đội hình về rỗng (không có đội hình nào mọc thêm)
+T5C STATE NO-RESURRECT: PASS
+```
+
+Chứng minh test bắt được lỗi: tạm bỏ `st.heroes = {}` (quay lại kiểu gộp lên state khởi đầu) → **3
+FAIL** rồi khôi phục:
+
+```
+FAIL  ninja đã xoá khỏi DB (10020) KHÔNG mọc lại (starter.json không được hồi sinh)
+FAIL  tập ninja = ĐÚNG DB (4/3 ninja)
+FAIL  nạp lần 3: món/ninja đã xoá vẫn KHÔNG mọc lại
+T5C STATE NO-RESURRECT: FAIL (3)
+```
+
+Test chạy trong regress (`tests/*.js`), tự dọn nhân vật/tài khoản sau khi xong. Regress sau khi sửa
+(`PGOPTIONS="-c search_path=j8,public" MOCK_PORT=8905 bash work/tools/regress.sh`) — **PASS 47 / FAIL 0**:
+
+```
+PASS   test:t5c_state_no_resurrect.js T5C STATE NO-RESURRECT: PASS
+PASS   test:t5c_login_race.js T5C LOGIN RACE: PASS
+PASS   test:t5c_login_pool.js T5C LOGIN POOL: PASS
+PASS   auth_latency       RTT trong lúc /auth dồn: n=26 p50 0.61 p95 3.51 max 9.89 ms
+PASS   load_smoke         p95 0.9 ms, 0 lỗi, pool PG 17/20, 0 lệch ledger
+PASS: 47   FAIL: 0
+```
+
+### 3. Đo lại bằng `load_test` (ledger == state), 450 bot × 5 phút
+
+`reports/T5c/full_2026-10-31T12-55-04-962Z.md`: 111.651 lệnh, p50 0,4 / p95 **1,0** / p99 2,8 ms,
+**0 lỗi bất thường**, pool 20/20 `waiting 0`; **450 nhân vật, 21.793 phép so → 0 lệch, 0 chuỗi ledger
+đứt**; ngắt đột ngột 45/45 bot vào lại đủ; restart giữa tải 450/450 vào lại đúng.
+
+### 4. Việc phát sinh khi làm review
+
+- `tests/t5c_login_pool.js` tự spawn mock: thêm guard đòi `PGDATABASE=..._test`. Lần chạy đầu thiếu
+  biến này nên mock con rơi về `db.env` (DB thật `ninja`); `MOCK_RESET=1` đã **chặn trước khi ghi gì**
+  (`MOCK_RESET chỉ dùng cho DB *_test (PGDATABASE=ninja)`, không có dữ liệu nào bị đụng) — nay test
+  báo lỗi rõ ràng ngay thay vì để mock chết với `EADDRINUSE` khó hiểu.
+- `db/characters.getOrCreate()` gọi 3 câu `client.query()` song song trên CÙNG một client → node-pg
+  cảnh báo deprecated (pg 9 sẽ bỏ). Có từ T5a, không thuộc phạm vi T5c, ghi lại để xử lý sau.
 
 ## Bằng chứng
 

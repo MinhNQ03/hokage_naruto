@@ -20,3 +20,4 @@ __pycache__/
 work/tools/reports/T5b/t5b_mock.log
 work/tools/reports/T5c/smoke/
 work/tools/reports/T5c/t5c_login_pool_mock.log
+work/tools/reports/T5c/mock_load.log

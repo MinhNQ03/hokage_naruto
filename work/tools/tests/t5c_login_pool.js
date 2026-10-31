@@ -69,6 +69,14 @@ function connect() {
 }
 
 (async () => {
+  // Test này TỰ restart mock (spawn `node index.js` thừa hưởng env) → phải chắc chắn đang trỏ DB test.
+  // Nếu thiếu PGDATABASE, server sẽ rơi về db.env (DB thật "ninja"); MOCK_RESET=1 có chặn, nhưng báo
+  // lỗi rõ ràng ở đây tốt hơn là để mock mới chết với EADDRINUSE khó hiểu.
+  if (!/_test$/.test(String(process.env.PGDATABASE || ""))) {
+    console.log("FAIL  cần PGDATABASE=..._test khi chạy test này (đang: " + (process.env.PGDATABASE || "(trống → db.env)") + ")");
+    console.log("T5C LOGIN POOL: FAIL (1)");
+    process.exit(2);
+  }
   // Mock mới, DB sạch → danh bạ tên chưa được nạp (đúng lúc ramp của một server thật).
   await httpCall("GET", "/__shutdown");
   for (let i = 0; i < 60; i++) { if (!(await ready())) break; await sleep(100); }
