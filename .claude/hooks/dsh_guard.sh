@@ -5,15 +5,18 @@ input=$(cat)
 block() { echo "BLOCKED by dsh_guard: $1 (xem work/TASKS_NEXT.md mục 1)" >&2; exit 2; }
 
 has() { printf '%s' "$input" | grep -qE -- "$1"; }
+# Command rules only apply to shell tools: an edit whose text merely mentions "pkill" is fine.
+tool=$(printf '%s' "$input" | grep -oE '"tool_name"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+case "$tool" in *ash*|*shell*|*pwsh*|*exec*|"") shell=1 ;; *) shell=0 ;; esac
 
-has 'pkill|killall' && block "không dùng pkill/killall; kill đúng PID có cwd work/server"
-has 'git[^"]*[[:space:]]push' && block "không git push"
-has 'git[^"]*[[:space:]](merge|rebase)[[:space:]]' && block "không merge/rebase; Claude review rồi mới merge"
-has 'git[^"]*[[:space:]]reset[[:space:]]+--hard|git[^"]*[[:space:]]clean[[:space:]]+-[a-z]*f' && block "không reset --hard / git clean"
-has 'git[^"]*[[:space:]]add[[:space:]]+(-A|--all|\.)([[:space:]"]|$)' && block "chỉ git add đúng file đã sửa"
-has 'git[^"]*[[:space:]]config[[:space:]]+(--(global|local|system|unset|add|replace-all)|[a-z]+\.[a-zA-Z]+[[:space:]]+[^-])' && block "không đổi git config"
-has 'ls[[:space:]]+-[a-zA-Z]*R' && block "không ls -R"
-has '(cat|less|more)[[:space:]][^|"]*ConfigData\.json' && block "ConfigData.json chỉ truy vấn bằng jq/python"
+[ $shell = 1 ] && has 'pkill|killall' && block "không dùng pkill/killall; kill đúng PID có cwd work/server"
+[ $shell = 1 ] && has 'git[^"]*[[:space:]]push' && block "không git push"
+[ $shell = 1 ] && has 'git[^"]*[[:space:]](merge|rebase)[[:space:]]' && block "không merge/rebase; Claude review rồi mới merge"
+[ $shell = 1 ] && has 'git[^"]*[[:space:]]reset[[:space:]]+--hard|git[^"]*[[:space:]]clean[[:space:]]+-[a-z]*f' && block "không reset --hard / git clean"
+[ $shell = 1 ] && has 'git[^"]*[[:space:]]add[[:space:]]+(-A|--all|\.)([[:space:]"]|$)' && block "chỉ git add đúng file đã sửa"
+[ $shell = 1 ] && has 'git[^"]*[[:space:]]config[[:space:]]+(--(global|local|system|unset|add|replace-all)|[a-z]+\.[a-zA-Z]+[[:space:]]+[^-])' && block "không đổi git config"
+[ $shell = 1 ] && has 'ls[[:space:]]+-[a-zA-Z]*R' && block "không ls -R"
+[ $shell = 1 ] && has '(cat|less|more)[[:space:]][^|"]*ConfigData\.json' && block "ConfigData.json chỉ truy vấn bằng jq/python"
 has '180\.93\.102\.45' && block "không đưa IP production vào client"
 
 # Writes into protected trees (edit/write tools pass a path; shell writes use these verbs).
