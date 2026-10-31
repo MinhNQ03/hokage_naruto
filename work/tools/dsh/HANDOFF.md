@@ -76,4 +76,4 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
   Thêm `work/deploy/verify.sh`: từ máy dev mở SSH tunnel tới cổng game + Postgres của VPS rồi chạy
   journey.js → multi.js → load_test.js (`LOAD_BOTS=100 LOAD_SERVERS=3`, 3 phút, không restart/không ngắt
   socket), lấy RSS/CPU/load của VPS qua ssh, **FAIL nếu p95 ≥ 200 ms**; `--dry-run`, `--quick`, `--self-test`
-  (test `t9_deploy.sh` chạy cả pipeline này trên mock local). Test: **158 PASS**.
+  (test `t9_deploy.sh` chạy cả pipeline này trên mock local). Test: **167 PASS**.
