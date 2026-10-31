@@ -6,6 +6,9 @@
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const NOW = () => Math.floor(Date.now() / 1000);
 const S = require("../state");
+const { E } = require("../errors");
+// Hạn tự huỷ của cờ trạng thái tạm (mỏ khai thác quá hạn) — một bảng ở live_state.js.
+const LIVE = require("../live_state");
 // Every Before*/After* fight pair shares one session table (server/fight_session.js), so an
 // After* can only settle the battle it was opened for, exactly once.
 const SESSION = require("../fight_session");
@@ -55,7 +58,7 @@ function completeSchool(index) {
   const key = "school_" + index;
   const id = school()[key];
   const cfg = schoolById[id];
-  if (!cfg) return { error: { code: 2, msg: "Khóa học không tồn tại" } };
+  if (!cfg) return E.itemMissing("Khóa học");
   const items = drops([S.drawChapterBox(cfg.chapter_id)], 2);
   const adv = String(cfg.adv_id || "").split(";").map(Number).filter((x) => schoolById[x]);
   if (adv.length) {
@@ -71,7 +74,9 @@ function chargeSchool(index, useStone) {
   if (!cfg) return null;
   const field = useStone ? "stone" : (global.__currency && global.__currency[cfg.cost_type]) || "gold";
   const cost = useStone ? (cfg.quick_complete_stone || 0) : (cfg.training_cost || 0);
-  if ((p[field] || 0) < cost) return { error: { code: 1, msg: "Không đủ tiền" } };
+  // "Không đủ tiền" hid which currency the course costs (T3q5): pay with diamonds for a fast finish,
+  // with the course's own currency otherwise.
+  if ((p[field] || 0) < cost) return (field === "gold" ? E.gold(cost) : field === "sp" ? E.sp(cost) : E.money(useStone ? 2 : cfg.cost_type, cost));
   p[field] -= cost;
   return null;
 }
@@ -174,7 +179,7 @@ module.exports = {
   },
   AfterSchoolFight: (params = []) => {
     const p = SESSION.take(S.currentPlayerId(), params[0], "school");
-    if (!p) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!p) return E.fightExpired();
     if (!(Number(params[1]) === 1 || params[1] === true)) return { playerSchool: Object.assign({}, school()), items: [] };
     return completeSchool(p.index);
   },
@@ -184,7 +189,7 @@ module.exports = {
   ResetNinjaFight: (params = []) => { resetNinja(params[0]); return ninjaInfo(); },
   SetNinjaFightDifficult: (params = []) => { resetNinja((Number(params[0]) || 0) + 1); return ninjaInfo(); },
   AfterNinjaFight: (params = []) => {
-    if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     const cur = ninja().waves[ninja().waves.length - 1];
     if (win && !cur.is_win) {
@@ -195,8 +200,8 @@ module.exports = {
   },
   OpenNinjaFightBox: (params = []) => {
     const wave = ninja().waves.find((w) => w.wave === Number(params[0]));
-    if (!wave || !wave.is_win) return { error: { code: 2, msg: "Chưa thể mở rương này" } };
-    if (wave.has_pick) return { error: { code: 3, msg: "Rương đã được mở" } };
+    if (!wave || !wave.is_win) return E.notCleared("đợt này");
+    if (wave.has_pick) return E.boxOpened();
     wave.has_pick = 1;
     // Rương của đợt: ải = 60000 + (độ khó - 1) * 100 + đợt (60001.., 60101.., 60201..), rương lấy từ
     // bảng chapter_box; số món theo chapter.min_box_drop/max_box_drop của ải đó (#70).
@@ -215,14 +220,14 @@ module.exports = {
   AfterTowerFight: (params = []) => {
     // A layer only advances for the battle that BeforeTowerFight opened: without this an After
     // with no fight behind it (a retry, a stale scene) used to climb the tower for free.
-    if (!SESSION.take(S.currentPlayerId(), params[0], "tower")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "tower")) return E.fightExpired();
     if (tower().cur_layer <= MAX_TOWER) tower().cur_layer += 1;
     return towerInfo();
   },
   OpenTowerBox: (params = []) => {
     const n = Number(params[0]) || 1;
-    if (n >= tower().cur_layer) return { error: { code: 2, msg: "Chưa vượt tầng này" } };
-    if (tower().opened[n]) return { error: { code: 3, msg: "Rương đã được mở" } };
+    if (n >= tower().cur_layer) return E.towerNotPassed();
+    if (tower().opened[n]) return E.towerBoxOpened();
     tower().opened[n] = 1;
     return { layer: towerLayer(n), item: grantAll(drops([towerBoxes.box_id_1, towerBoxes.box_id_2], 1))[0] || null };
   },
@@ -236,7 +241,7 @@ module.exports = {
     return { layer: s.layer, max_layer: s.max_layer, status: 0, playerInfo: {}, tower: { heros: "" } };
   },
   AfterNoEndTowerFight: (params = []) => {
-    if (!SESSION.take(S.currentPlayerId(), params[0], "noend")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "noend")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     // The client does not send the difficulty here; advance the run last opened with NoEndTowerInfo.
     const s = noEndState(lastNoEnd());
@@ -252,11 +257,13 @@ module.exports = {
   },
 
   // Treasure mining / plunder
-  PlayerTreasure: () => ({ treasures: treasures().map(treasureView) }),
+  // Mỏ đã quá hạn thu hoạch từ lâu bị bỏ trước khi trả danh sách (T3q3): danh sách mỏ không phình mãi
+  // và không còn mỏ "ma" của lần chơi trước.
+  PlayerTreasure: () => { LIVE.sweep(S.getState()); return { treasures: treasures().map(treasureView) }; },
   DugTreasure: (params = []) => {
     const types = Number(params[0]) || 1;
     const ids = String(params[1] || "").split(",").map(Number).filter((x) => x > 0);
-    if (!ids.length) return { error: { code: 1, msg: "Chưa chọn ninja" } };
+    if (!ids.length) return E.invalid("chưa chọn ninja khai thác");
     const p = player();
     const t = {
       id: 700000 + (++treasureSeq), player_id: S.currentPlayerId(), player_name: p.team_name || "Admin", player_lv: p.team_lv || 50, player_icon: p.icon || 10010,
@@ -267,13 +274,15 @@ module.exports = {
     return { treasure: treasureView(t) };
   },
   TreasureInfo: (params = []) => {
+    LIVE.sweep(S.getState());
     const t = treasures().find((x) => x.id === Number(params[1]));
     return { treasure: t ? treasureView(t) : npcTreasure() };
   },
   ReviceTreasure: (params = []) => {
+    LIVE.sweep(S.getState());
     const i = treasures().findIndex((x) => x.id === Number(params[0]));
-    if (i < 0) return { error: { code: 2, msg: "Không tìm thấy mỏ" } };
-    if (NOW() < treasures()[i].plunder_time) return { error: { code: 3, msg: "Chưa khai thác xong" } };
+    if (i < 0) return E.mineralMissing();
+    if (NOW() < treasures()[i].plunder_time) return E.mineralNotDone();
     treasures().splice(i, 1);
     const gold = 50000;
     player().gold = (player().gold || 0) + gold;
@@ -281,7 +290,7 @@ module.exports = {
   },
   SearchTreasure: () => ({ treasure: npcTreasure(), group_name: "" }),
   AfterPlunderTreasure: (params = []) => {
-    if (!SESSION.take(S.currentPlayerId(), params[0], "plunder")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "plunder")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     const gold = win ? 20000 : 0;
     if (win) player().gold = (player().gold || 0) + gold;

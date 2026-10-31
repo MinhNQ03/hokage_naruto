@@ -24,10 +24,11 @@ function issue(playerId, kind, data) {
   const now = Date.now();
   gc(now);
   const owner = Number(playerId) || 0;
-  // A new fight of the same kind replaces that player's abandoned one: they restarted the stage or
-  // quit the battle scene, so their old sign can never be settled any more. Other players' sessions
-  // are untouched.
-  for (const [sign, s] of sessions) if (s.playerId === owner && s.kind === kind) sessions.delete(sign);
+  // A player has at most ONE pending battle: opening a new fight means they left the previous battle
+  // scene (win, loss, stage restart, or they walked out of it), so every old sign of this player can
+  // never be settled any more. Dropping only the same kind left stale signs of the other modes behind
+  // and the client could still try to settle one (T3q3). Other players' sessions are untouched.
+  for (const [sign, s] of sessions) if (s.playerId === owner) sessions.delete(sign);
   const sign = kind + "-" + now + "-" + (++seq);
   sessions.set(sign, { playerId: owner, kind, data: data || {}, at: now });
   return sign;
@@ -53,6 +54,18 @@ function clearFor(playerId) {
   for (const [sign, s] of sessions) if (s.playerId === owner) sessions.delete(sign);
 }
 
+// Drop this player's expired sessions; returns how many went away. live_state.sweep() calls it, so the
+// TTL is enforced even for a player who never starts another fight.
+function expire(playerId, nowMs) {
+  const now = nowMs === undefined ? Date.now() : Number(nowMs);
+  const owner = Number(playerId) || 0;
+  let n = 0;
+  for (const [sign, s] of sessions) {
+    if (s.playerId === owner && now - s.at > TTL_MS) { sessions.delete(sign); n += 1; }
+  }
+  return n;
+}
+
 function clear() {
   sessions.clear();
 }
@@ -76,4 +89,4 @@ function peek(playerId, kinds) {
   return best ? { kind: best.kind, data: best.data } : null;
 }
 
-module.exports = { issue, take, peek, clear, clearFor, count };
+module.exports = { TTL_MS, issue, take, peek, clear, clearFor, expire, count };

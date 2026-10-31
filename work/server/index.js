@@ -27,12 +27,17 @@ const adminNotify = require("./admin_notify");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
+// T3q3: MỘT bảng cho mọi cờ trạng thái sống giữa hai lệnh (phiên trận, phòng raid, mỏ, CD đấu trường).
+// clearFor() chạy ở MỌI đường thoát (đóng socket, đăng nhập lại) và sweep() bắt hạn tự huỷ, nên một cờ
+// không thể tồn tại mãi để chặn việc vào chế độ khác — xem live_state.js.
+const LIVE = require("./live_state");
 const LOG_CMDS = process.env.MOCK_LOG_CMDS !== "0";
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
 const METRICS = require("./metrics");
 // T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
 // index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
 const SIDE = require("./side_effects");
+const { E } = require("./errors");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -155,7 +160,7 @@ const httpServer = http.createServer((req, res) => {
           }
         } catch (e) {
           fail(api, e.message);
-          return res.end(JSON.stringify({ err_code: 1, err_msg: "Lỗi máy chủ test" }));
+          return res.end(JSON.stringify({ err_code: 1, err_msg: "Máy chủ đang gặp sự cố, vui lòng thử lại" }));
         }
       })();
     });
@@ -228,11 +233,16 @@ wss.on("connection", (ws) => {
   // in (WS test scripts, tools) plays the default state, i.e. player id 0.
   ws.on("close", () => {
     adminNotify.untrack(ws);
-    if (!ws._state) return FIGHT_SESSION.clearFor(0);
-    FIGHT_SESSION.clearFor(ws._state.player.id);
+    if (!ws._state) return LIVE.clearFor(null);
+    // Rớt mạng / đóng tab = cả cảnh chiến đấu, phòng raid và mỏ dở của nhân vật này đều mất. Phải GHI
+    // lại ngay: cờ nằm trong characters.data, không ghi thì lần đăng nhập sau nó "mọc" lại và khoá
+    // phòng raid/màn khác (đúng lỗi T3q3 mà script state_probe tìm ra).
+    const capBefore = persist.capture(ws._state);
+    LIVE.clearFor(ws._state);
+    persist.after(ws._state, "Disconnect", [], capBefore);
     // the last socket of a character drops it from the online registry (and its persist snapshot)
     if (S.releaseOnline(ws._state)) {
-      persist.untrack(ws._state);
+      persist.untrackAfter(ws._state);
       adminNotify.onLastSocketGone(ws._state);   // T7a: characters.online_at = NULL
     }
   });
@@ -277,7 +287,8 @@ wss.on("connection", (ws) => {
       console.log("[WS] handler error in " + name + ": " + e.stack);
       logError(name, params, e, connState.player.id || null);
       METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
-      result = { error: { code: -1, msg: "Lỗi máy chủ test: " + name } };
+      // Chi tiết (tên lệnh + stack) đã vào error_log; người chơi không đọc được thuật ngữ đó (T3q5).
+      result = E.server();
     }
     // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
     // a command that failed must not advance anything, so this runs only for a successful reply.
@@ -376,6 +387,11 @@ async function handleLogin(ws, params) {
     // first login also records what Postgres currently holds, the "before" of the ledger.
     ws._state = S.registerOnline(state);
     persist.track(ws._state);
+    // Đăng nhập lại sau khi rớt mạng / crash: dọn cờ tạm đã quá hạn (phiên trận cũ, phòng raid bỏ đi,
+    // mỏ quá hạn) trước khi người chơi kịp bấm vào màn nào — nếu không họ gặp lại "đang ở trong phòng".
+    // Ảnh chụp TRƯỚC khi dọn để cờ vừa xoá cũng được ghi xuống Postgres, không "mọc" lại lần sau.
+    const flagCap = persist.capture(ws._state);
+    const swept = LIVE.sweep(ws._state);
     // T7b: hòm thư GM nằm ở bảng `mail` — nạp vào state để MessageInfo/ReadMessage trả lời đồng bộ.
     await mailStore.refresh(ws._state).catch((e) => console.log("[mail] không nạp được thư: " + e.message));
     // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
@@ -386,7 +402,7 @@ async function handleLogin(ws, params) {
       const prevPlayer = global.__player;
       S.setState(ws._state);
       global.__player = ws._state.attr;
-      const loginCap = persist.capture(ws._state);
+      const loginCap = swept ? flagCap : persist.capture(ws._state);
       SIDE.advance({ cmd: "Login" });
       // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
       // đã có thư (người chơi offline vẫn nhận được).
@@ -419,6 +435,8 @@ db.pool.query("SELECT 1").then(async () => {
     // Nhịp phút cho "đến hạn" của người chơi đang online: server chạy dài ngày vẫn phát thư thưởng hạng
     // đúng 21:00 và reset bộ đếm ngày đúng 05:00 mà không cần ai đăng nhập lại.
     SIDE.dueAll().catch(() => {});
+    // Hạn tự huỷ của cờ trạng thái tạm (T3q3): người chơi online không phải đăng nhập lại mới được dọn.
+    LIVE.sweepAll();
   }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
