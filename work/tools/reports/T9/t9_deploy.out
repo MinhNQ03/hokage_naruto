@@ -1,4 +1,4 @@
-# T9 deploy — 2026-10-31 22:19:55
+# T9 deploy — 2026-10-31 22:21:03
 thư mục deploy: /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy
 
 == 1. Script và unit file ==
@@ -21,7 +21,7 @@ PASS  mọi script có set -euo pipefail
 == 2. update.sh --dry-run (danh sách file sẽ đẩy) ==
 PASS  update.sh --dry-run chạy xong với --ref HEAD (không cần mạng: SSH_BIN=/bin/false)
 PASS  danh sách in ra 107 file
-PASS  tổng dung lượng 8768543 byte < 50 MB (tổng 8768543 byte)
+PASS  tổng dung lượng 8768626 byte < 50 MB (tổng 8768626 byte)
 PASS  bản in tự kết luận PASS
 PASS  có work/server/index.js trong bản đẩy
 PASS  có work/admin/server.js trong bản đẩy
@@ -76,9 +76,19 @@ PASS  đẩy thật có dữ liệu config của server
 PASS  đẩy thật KHÔNG kèm node_modules
 PASS  script trên VPS được chmod +x (backup.sh chạy được từ systemd)
 
+== 2d. Kiểm cấu hình bằng công cụ hệ thống (systemd-analyze, sysctl, pg_settings) ==
+PASS  lấy được 18 tham số Postgres từ install.sh
+PASS  systemd-analyze verify: 4 unit/timer không lỗi cú pháp
+PASS  OnCalendar "*-*-* 03:30:00" hợp lệ (Sun 2026-11-01 03:30:00)
+PASS  sysctl vm.swappiness là tham số hợp lệ
+PASS  sysctl vm.vfs_cache_pressure là tham số hợp lệ
+PASS  2 tham số sysctl trong install.sh đều tồn tại
+PASS  Postgres kiểm tham số là bản 16 (cùng bản với VPS)
+PASS  mọi tham số Postgres đều là tên hợp lệ trong pg_settings
+
 == 3. backup.sh + restore.sh (trên DB test, không có VPS) ==
-PASS  backup.sh tạo bản sao lưu (ninja-20261031-221956.dump )
-PASS  có file dump ninja-20261031-221956.dump
+PASS  backup.sh tạo bản sao lưu (ninja-20261031-222104.dump )
+PASS  có file dump ninja-20261031-222104.dump
 PASS  backup.sh --check đọc lại được mọi bản dump
 PASS  restore.sh --check: khôi phục + số dòng khớp DB (PASS)
 PASS  restore.sh --check phát hiện bản dump hỏng (exit 1, đúng)
@@ -138,4 +148,4 @@ PASS  tls.sh --dry-run có bước: caddy validate
 PASS  install.sh --dry-run giao bước npm ci/migrate/khởi động cho activate.sh
 PASS  dry-run KHÔNG tạo /opt/ninja trên máy này
 
-TỔNG: 122 PASS, 0 FAIL, 1 SKIP
+TỔNG: 130 PASS, 0 FAIL, 1 SKIP

@@ -207,6 +207,61 @@ else
   rm -rf "$STAGE2"
 fi
 
+# ---------------------------------------------------------------- 2d. kiểm cấu hình bằng công cụ hệ thống
+# Sai một TÊN tham số hay một directive systemd thì trên VPS Postgres/dịch vụ mới chết lúc khởi động —
+# kiểm ngay trên máy dev bằng chính công cụ của hệ điều hành (không cần quyền root, không đổi gì).
+echo
+echo "== 2d. Kiểm cấu hình bằng công cụ hệ thống (systemd-analyze, sysctl, pg_settings) =="
+extract_pg_conf() { awk '/write_file.*99-ninja-game\.conf/ {f=1;next} f && /^EOF$/ {f=0} f' "$DEPLOY/install.sh"; }
+PG_CONF="$OUT/pg_99-ninja-game.conf"
+extract_pg_conf > "$PG_CONF"
+NPARAM=$(grep -cvE '^\s*(#|$)' "$PG_CONF")
+[ "$NPARAM" -ge 10 ] && ok "lấy được $NPARAM tham số Postgres từ install.sh" || bad "không lấy được cấu hình Postgres ($NPARAM dòng)"
+
+if command -v systemd-analyze >/dev/null 2>&1; then
+  SU_BAD=0
+  for u in "$DEPLOY"/systemd/*; do
+    if systemd-analyze verify "$u" > "$OUT/systemd_verify_$(basename "$u").txt" 2>&1; then :; else
+      bad "systemd-analyze verify $(basename "$u")"; SU_BAD=1
+    fi
+  done
+  [ "$SU_BAD" = 0 ] && ok "systemd-analyze verify: 4 unit/timer không lỗi cú pháp"
+  CAL=$(awk -F= '/^OnCalendar=/{print $2; exit}' "$DEPLOY/systemd/ninja-backup.timer")
+  if systemd-analyze calendar "$CAL" >/dev/null 2>&1; then
+    ok "OnCalendar \"$CAL\" hợp lệ ($(systemd-analyze calendar "$CAL" | awk '/Next elapse/{print $3, $4, $5}'))"
+  else
+    bad "OnCalendar \"$CAL\" không hợp lệ"
+  fi
+else
+  skip "chưa có systemd-analyze trên máy này"
+fi
+
+SYS_BAD=0
+for kv in vm.swappiness vm.vfs_cache_pressure; do
+  if sysctl -n "$kv" >/dev/null 2>&1; then ok "sysctl $kv là tham số hợp lệ"; else bad "sysctl $kv không tồn tại"; SYS_BAD=1; fi
+done
+[ "$SYS_BAD" = 0 ] && ok "2 tham số sysctl trong install.sh đều tồn tại"
+
+# Tên tham số Postgres phải có trong pg_settings của Postgres 16 (máy này cũng 16 → cùng bộ tham số).
+DB_ENVF="${NINJA_DB_ENV:-$HOME/.config/ninja-game/db.env}"
+if [ -f "$DB_ENVF" ] && command -v psql >/dev/null 2>&1 \
+   && PGPASSWORD=$(sed -n 's/^PGPASSWORD=//p' "$DB_ENVF" | head -1) \
+      psql -X -At -h 127.0.0.1 -U ninja -d "${PGDATABASE:-ninja_test}" -c 'select 1' >/dev/null 2>&1; then
+  PGPW=$(sed -n 's/^PGPASSWORD=//p' "$DB_ENVF" | head -1)
+  PG_VER=$(PGPASSWORD=$PGPW psql -X -At -h 127.0.0.1 -U ninja -d "${PGDATABASE:-ninja_test}" -c 'show server_version' | cut -d. -f1)
+  [ "$PG_VER" = "16" ] && ok "Postgres kiểm tham số là bản 16 (cùng bản với VPS)" || skip "Postgres máy này là $PG_VER (VPS 16)"
+  UNKNOWN=""
+  while read -r k; do
+    n=$(PGPASSWORD=$PGPW psql -X -At -h 127.0.0.1 -U ninja -d "${PGDATABASE:-ninja_test}" \
+        -c "select count(*) from pg_settings where name='$k'")
+    [ "$n" = 1 ] || UNKNOWN="$UNKNOWN $k"
+  done < <(grep -vE '^\s*(#|$)' "$PG_CONF" | sed -E 's/[[:space:]]*=.*//')
+  [ -z "$UNKNOWN" ] && ok "mọi tham số Postgres đều là tên hợp lệ trong pg_settings" \
+    || bad "tham số Postgres SAI tên:$UNKNOWN"
+else
+  skip "không nối được Postgres → bỏ qua kiểm tên tham số"
+fi
+
 # ---------------------------------------------------------------- 3. backup + restore thật
 echo
 echo "== 3. backup.sh + restore.sh (trên DB test, không có VPS) =="

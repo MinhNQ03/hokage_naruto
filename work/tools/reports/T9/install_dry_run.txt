@@ -1,7 +1,7 @@
 
 == 1/12 Kiểm tra máy đích ==
 [install.sh] hệ điều hành: Ubuntu 24.04.3 LTS
-[install.sh] RAM 15589 MB (đo được game ~80 MB, admin ~80 MB), trống ổ đĩa 137743 MB
+[install.sh] RAM 15589 MB (đo được game ~80 MB, admin ~80 MB), trống ổ đĩa 137745 MB
 [install.sh] cổng game 8899/tcp (auth HTTP + WebSocket), cổng admin 8890 (chỉ 127.0.0.1)
 
 == 2/12 Gói hệ thống cơ bản ==

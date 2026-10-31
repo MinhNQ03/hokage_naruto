@@ -1,4 +1,4 @@
-[update.sh] ref: HEAD → 04b4d056 docs(T9): HANDOFF ghi đúng số test sau review (122 PASS)
+[update.sh] ref: HEAD → 6a45b010 test(T9): bằng chứng sau lần chạy cuối (122 PASS/0 FAIL)
 [update.sh] 107 file, tổng 8768626 byte (~8.4 MB), trần 50 MB
 [update.sh] không ghi user@ → dùng root@127.0.0.1
 [update.sh] SSH tới root@127.0.0.1 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
