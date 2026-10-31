@@ -1,4 +1,4 @@
-regress.sh — 2026-10-31 18:26:38
+regress.sh — 2026-10-31 18:29:40
 ================================================================
 == migrate (PGDATABASE=ninja_test) ==
 migrations up to date (5 file(s), 0 applied) on ninja_test
@@ -215,13 +215,13 @@ PASS  ReceivedEventAward [0,9001]  attr.gold +200000, attr.stone +300, item.1001
 PASS  DailyTaskAward [0]  attr.stone +2000, item.10140 +15
 PASS  BattlePassClaim [1,"free"]  attr.gold +10000
 PASS  GuildDonate ["gold"]  attr.gold -100000
-PASS  Lucky [9101,1,1]  attr.gold -50000, item.10030 +1
+PASS  Lucky [9101,1,1]  attr.gold -50000, attr.stone +40
 PASS  FiveStar []  equip.20001 +2
 PASS  Sweep [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +2
-PASS  SweepSpecial [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +1
-PASS  SchoolSweep [1]  item.10420 +178
-PASS  CompleteSchoolWithoutFight [1]  attr.gold +530000, item.10210 +34
-PASS  OpenNoEndTowerBox [10]  item.31003 +4, item.31004 +3, item.31105 +3
+PASS  SweepSpecial [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +2
+PASS  SchoolSweep [1]  attr.stone +890, item.10420 +89
+PASS  CompleteSchoolWithoutFight [1]  attr.gold -20000, attr.stone +890, item.10210 +55
+PASS  OpenNoEndTowerBox [10]  item.10010 +3, item.30901 +4, item.31103 +3
 PASS  UpgradeSkill "(auto)"  attr.gold -500, hero.10070.skill_1_lv +1, hero.10070.hp +963, hero.10070.atk +45
 PASS  UseItem "(auto)"  item.10010 -1, hero.10070.lv +3, hero.10070.exp +30, hero.10070.hp +321
 PASS  LearnEquip [20001,10070,1]  equip.20001 -1, hero.10070.equip_1 +20001, hero.10070.hp +50, hero.10070.atk +5
@@ -240,12 +240,12 @@ PASS  BuyWorldChatCount []  attr.stone -50
 PASS  RefreshTask [1]  attr.gold -50000
 PASS  AfterFight "(auto)"  attr.team_exp +6, attr.gold +1500, attr.sp -6, equip.20001 +1
 PASS  AfterSpecialFight "(auto)"  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +2
-PASS  AfterSchoolFight "(auto)"  attr.gold +80000, attr.stone +80
-PASS  AfterPlunderTreasure "(auto)"  attr.gold +20000, equip.20001 +1
+PASS  AfterSchoolFight "(auto)"  attr.stone +340, item.10210 +21
+PASS  AfterPlunderTreasure "(auto)"  attr.gold +20000, item.30401 +1
 PASS  ArenaFight [900001]  S.arena NaN, _arena_fights +1
-PASS  OpenTowerBox [1]  item.31001 +2
+PASS  OpenTowerBox [1]  item.40010 +2
 PASS  OpenNinjaFightBox [1]  attr.gold +15000
-PASS  TaskSweep []  attr.team_lv +1, attr.gold +10000, attr.sp +4, item.10020 +3
+PASS  TaskSweep []  attr.team_lv +1, attr.gold +10000, attr.sp +4, item.30605 +3
 PASS  ClearArenaFightCD []  
 PASS  ClearDarkArenaFightCD []  
 PASS  CrossClearArenaFightCD []  
@@ -319,11 +319,11 @@ handler tự truy cập DB: 0 file
 KẾT QUẢ: PASS — không có handler nào đổi nhân vật khác mà không ghi, không handler nào tự ghi DB
 PASS   check_persist      handler đổi state của nhân vật khác: 0 file
 ---- persist_bench ----
-nhân vật mới:              0.0126 ms/lệnh   (heroes 1, items 0, equips 6, json 1 KB)
-túi đầy:                   0.9381 ms/lệnh   (heroes 193, items 588, equips 186, json 126 KB)
+nhân vật mới:              0.0135 ms/lệnh   (heroes 1, items 0, equips 6, json 1 KB)
+túi đầy:                   1.3791 ms/lệnh   (heroes 193, items 588, equips 186, json 126 KB)
 
 KẾT LUẬN: PASS — capture() dưới 2 ms/lệnh cho cả nhân vật mới và túi đầy
-PASS   persist_bench      capture() túi đầy:                   0.9381 ms/lệnh
+PASS   persist_bench      capture() túi đầy:                   1.3791 ms/lệnh
 ---- err_test ----
 error at top: {"code":1,"msg":"no uses left"} | data keys: 0
 PASS   err_test           handler error reaches pkg.error
@@ -369,7 +369,7 @@ PASS
 PASS   test:t1c3_beast.js PASS
 ---- t1c3_charges.js ----
   OK   BuySoulShopItem hồn 20010 trong túi = 20
-  OK   BuySoulShopItem không trừ tiền vàng/KC 2503500/9750 -> 2503500/9750
+  OK   BuySoulShopItem không trừ tiền vàng/KC 2293500/9750 -> 2293500/9750
   OK   BuySoulShopItem lần 2 lỗi đúng: Đã mua rồi
   OK   lần 2 không trừ tiền không đổi
   OK   RefreshTask [1] trừ vàng -50000 vàng (kỳ vọng -50000)
@@ -395,19 +395,19 @@ PASS   test:t1c3_charges.js PASS
   OK   ChangeFrame khung lạ lỗi đúng: Khung ảnh đại diện không có trong bản test
   OK   UnlockBreast ninja 10070 có 9 vĩ thú
   OK   CreateGroup lỗi: Tính năng tạo bang hội chưa có trong bản test local
-  OK   CreateGroup không trừ tiền vàng/KC 2453500/9670 -> 2453500/9670
+  OK   CreateGroup không trừ tiền vàng/KC 2243500/9670 -> 2243500/9670
   OK   ReceiveAchievement lỗi: Tính năng thành tựu chưa có trong bản test local
-  OK   ReceiveAchievement không trừ tiền vàng/KC 2453500/9670 -> 2453500/9670
+  OK   ReceiveAchievement không trừ tiền vàng/KC 2243500/9670 -> 2243500/9670
   OK   SetHire lỗi: Tính năng thuê ninja chưa có trong bản test local
-  OK   SetHire không trừ tiền vàng/KC 2453500/9670 -> 2453500/9670
+  OK   SetHire không trừ tiền vàng/KC 2243500/9670 -> 2243500/9670
   OK   NoEndSkipLayer lỗi: Tính năng bỏ tầng tháp vô hạn chưa có trong bản test local
-  OK   NoEndSkipLayer không trừ tiền vàng/KC 2453500/9670 -> 2453500/9670
+  OK   NoEndSkipLayer không trừ tiền vàng/KC 2243500/9670 -> 2243500/9670
   OK   CreateOrder lỗi: Tính năng cổng thanh toán chưa có trong bản test local
-  OK   CreateOrder không trừ tiền vàng/KC 2453500/9670 -> 2453500/9670
+  OK   CreateOrder không trừ tiền vàng/KC 2243500/9670 -> 2243500/9670
   OK   ResetChapter lỗi: Tính năng mua thêm lượt đánh ải chưa có trong bản test local
-  OK   ResetChapter không trừ tiền vàng/KC 2453500/9670 -> 2453500/9670
+  OK   ResetChapter không trừ tiền vàng/KC 2243500/9670 -> 2243500/9670
   OK   ReceiveVipGiftBag lỗi: Tính năng quà VIP chưa có trong bản test local
-  OK   ReceiveVipGiftBag không trừ tiền vàng/KC 2453500/9670 -> 2453500/9670
+  OK   ReceiveVipGiftBag không trừ tiền vàng/KC 2243500/9670 -> 2243500/9670
 PASS
 PASS   test:t1c3_review.js PASS
 ---- t1c_arena_buy.js ----
@@ -415,15 +415,15 @@ remCount: 2 -> 1 -> 5 (kỳ vọng giảm 1 khi đánh, tăng khi mua) | KC 9670
 PASS
 PASS   test:t1c_arena_buy.js PASS
 ---- t1c_player_attr.js ----
-oldGold = 2453500 | PRICE(10x Thiên Đường) = 90000
+oldGold = 2243500 | PRICE(10x Thiên Đường) = 90000
 PlayerAttr data keys: team_name,team_lv,team_exp,vip_lv,vip_exp,gold,stone,sp,arena_point,group_point,cs_group_point,ninja_point,dark_arena_point,cs_dark_arena_point,icon,had_recharge_gift,card_time,is_card_forever
 flat (không có player_attr): true
-gold là số: true | gamePlayer.gold = 2363500 | kỳ vọng = 2363500
+gold là số: true | gamePlayer.gold = 2153500 | kỳ vọng = 2153500
 HUD fields (gold,stone,team_lv,team_name,vip_lv,sp) đủ: true
 PASS
 PASS   test:t1c_player_attr.js PASS
 ---- t1c_push_order.js ----
-push sau init: gold = 2393500 | kỳ vọng 2393500 | push trước PlayerInfo: 0 (kỳ vọng 0)
+push sau init: gold = 2183500 | kỳ vọng 2183500 | push trước PlayerInfo: 0 (kỳ vọng 0)
 PASS
 PASS   test:t1c_push_order.js PASS
 ---- t3q2_account_id.js ----
@@ -486,12 +486,12 @@ PASS  phiên của B bị xoá khi B rớt kết nối
 PASS
 PASS   test:t3q2_fight_session.js PASS
 ---- t5a_accounts.js ----
-PASS  signup A — [5,"cd06cd23edab58aebedf36ac59fd37b7df86
-PASS  signup B — [6,"74ec39ae74968a6fad54c909ca42a0f7676e
+PASS  signup A — [5,"62470491e0728df99b068d0f643c24c63fb1
+PASS  signup B — [6,"20f23f432330d19a2b45cc7544c64cf3ef99
 PASS  signup trùng tên bị từ chối — {"err_code":2,"err_msg":"Tên đăng nhập đã tồn tại"}
 PASS  sai mật khẩu bị từ chối — {"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}
-PASS  signin A — [5,"43b56338e4c322d7d5be3d01714d40d4fbd3
-PASS  signin B — [6,"ecc8c61eb17e9baf8e72e65647f3d0ec308f
+PASS  signin A — [5,"ef06288e8e03fd368d97b7da096c1358b79f
+PASS  signin B — [6,"ec49c6551aa4287a710958e4fe084114f5e8
 PASS  A/S1 có nhân vật — id=5 gold=1000000
 PASS  B/S1 có nhân vật riêng — A=5 B=6
 PASS  A/S2 có nhân vật riêng — S1=5 S2=7
@@ -514,7 +514,7 @@ PASS  nâng điểm kỹ năng A ok — {"value":20,"count":1}
 PASS  skill: A tăng điểm — A 53->73
 PASS  skill: B không đổi — B 53->53
 PASS  skill: A/S2 không đổi — A/S2 53->53
-PASS  before fight A ok — {"sign":"chapter-1793446031561-32","items":[{"type":2,"item_id":20001,"amount":1}],"seed":760061711}
+PASS  before fight A ok — {"sign":"chapter-1793446214135-32","items":[{"type":2,"item_id":20001,"amount":1}],"seed":798789857}
 PASS  after fight A ok — {"exp":6,"gold":500,"items":[{"type":2,"item_id":20001,"amount":1}],"isFirst3Star":1}
 PASS  ải: A có sao 50011 — A có sao
 PASS  ải: B không có sao 50011 — B chưa đánh
@@ -558,7 +558,7 @@ PASS   test:t5a_isolation.js KẾT QUẢ: 43 PASS, 0 FAIL
 ---- t5b_persist.js ----
 PASS  mock restarted với MOCK_RESET=1 (DB test sạch)
 PASS  tạo 3 tài khoản mới
-PASS  cả 3 đăng nhập song song, có id nhân vật (2, 1, 3)
+PASS  cả 3 đăng nhập song song, có id nhân vật (1, 2, 3)
 PASS  3 tài khoản = 3 nhân vật khác nhau trên cùng server
 PASS  nhân vật được ghi vào Postgres ngay khi tạo
 PASS  3 tài khoản mới có CÙNG trạng thái khởi đầu (cấp/vàng/kim cương/túi/ninja)
@@ -580,7 +580,7 @@ PASS  mock dừng thật bằng GET /__shutdown trên cổng 8904 (sau khi mọi
 PASS  mock khởi động lại (tiến trình mới, DB không reset) trên cổng 8904
 PASS  session của tiến trình cũ bị từ chối → đúng là restart thật
 PASS  đăng nhập lại qua /auth (signin) như client thật
-PASS  Login trả lại đúng nhân vật cũ (2)
+PASS  Login trả lại đúng nhân vật cũ (1)
 PASS  vàng/kim cương giữ nguyên sau restart (891500/9800)
 PASS  cấp đội/thể lực giữ nguyên sau restart (cấp 1, thể lực 54)
 PASS  túi giữ nguyên sau restart (vật phẩm + ninja tool)
@@ -596,7 +596,7 @@ PASS  ledger ghi đúng lần mua rương kim cương (stone -200)
 PASS  mọi dòng ledger có delta = after - before
 PASS  tổng delta vàng = số dư cuối - đầu (-108500)
 PASS  tổng delta kim cương = số dư cuối - đầu (-200)
-PASS  ledger có nhiều loại: guide=6, gold=-108500, sp=-6, team_exp=6, equip=2, hero_lv=1, hero_exp=2, hero=2, item=102, stone=-200
+PASS  ledger có nhiều loại: guide=6, gold=-108500, sp=-6, team_exp=6, equip=2, hero_lv=1, hero_exp=2, hero=2, item=45, stone=-200
 PASS  lệnh lỗi trả pkg.error (BuyGoods2 12001)
 PASS  lệnh trả lỗi không ghi gì vào ledger (14 → 14 dòng)
 PASS  socket thứ hai của cùng tài khoản vào đúng nhân vật
@@ -604,7 +604,7 @@ PASS  hai socket cùng nhân vật thấy cùng một state
 PASS  mua ở socket thứ hai thì socket thứ nhất thấy ngay (một nguồn state)
 PASS  params dài được cắt thành JSON hợp lệ (cột jsonb ledger/error_log không làm hỏng transaction)
 PASS  params ngắn giữ nguyên, params undefined thành null
-(node:742549) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(node:753702) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 PASS  editOther() đổi state của nhân vật nhận (B +1234 vàng)
 PASS  editOther() ghi ngay vào Postgres cho B
@@ -615,9 +615,9 @@ PASS
 PASS   test:t5b_persist.js PASS
 ---- t7a_online.js ----
 PASS  đăng nhập console quản trị — status=200
-PASS  đăng ký tài khoản game qua /auth — [1,"c16be130ef3a49cdf8ca64032e4024403afc6200acdf1542"]
+PASS  đăng ký tài khoản game qua /auth — [1,"d40f52b2a55c91c88f75e5397f8480eec702824c5b03ff11"]
 PASS  vào game được (có id nhân vật) — player_id=1
-PASS  game đánh dấu characters.online_at khi Login — {"online_at":"2026-10-31T11:27:15.029Z"}
+PASS  game đánh dấu characters.online_at khi Login — {"online_at":"2026-10-31T11:30:17.673Z"}
 PASS  admin thấy nhân vật đang online — online=true
 PASS  admin cộng 1.000 vàng -> mode=queued (nhân vật online) — status=200 mode=queued
 PASS  client nhận PlayerAttr gold + 1.000 (HUD đổi ngay, không cần đăng nhập lại) — 1000000 -> 1001000
@@ -635,12 +635,12 @@ PASS  socket của tài khoản bị khoá bị đóng
 TỔNG: 17 PASS / 0 FAIL
 PASS   test:t7a_online.js TỔNG: 17 PASS / 0 FAIL
 ---- t7b_giftcode.js ----
-PASS  admin tạo 3 mã một lần -> 200, đủ 3 mã khác nhau — ["SAGAWYDT8E","SAGAD72NS7","SAGA93WHYH"]
-PASS  mã có tiền tố + độ dài đúng yêu cầu — SAGAWYDT8E
+PASS  admin tạo 3 mã một lần -> 200, đủ 3 mã khác nhau — ["SAGAF28TEY","SAGA995N4P","SAGA8289UD"]
+PASS  mã có tiền tố + độ dài đúng yêu cầu — SAGAF28TEY
 PASS  mã lưu đúng giới hạn lượt / lượt mỗi tài khoản / ghi chú — {"max_uses":5,"per_account":1,"server_id":null,"enabled":true,"note":"sự kiện cuối tuần"}
 PASS  đổi mã thành công, trả danh sách quà cho popup (ActiveItem numbering) — [{"type":4,"amount":1000,"item_id":0},{"type":1,"amount":1,"item_id":10}]
 PASS  nhận quà: kim cương +1.000 vào túi — 10000 -> 11000
-PASS  ghi gift_code_uses: 1 dòng (mã, nhân vật), uses = 1 — {"code":"SAGAWYDT8E","character_id":"1","uses":1}
+PASS  ghi gift_code_uses: 1 dòng (mã, nhân vật), uses = 1 — {"code":"SAGAF28TEY","character_id":"1","uses":1}
 PASS  ledger: kim cương +1.000 do GM phát (source='admin' + admin_id) — {"kind":"stone","delta":"1000","source":"admin","admin_id":"1","cmd":"UseGiftBagCode"}
 PASS  ledger: vật phẩm +1 — {"kind":"item","delta":"1","source":"admin","admin_id":"1","cmd":"UseGiftBagCode"}
 PASS  dùng mã lần hai bị từ chối (mỗi tài khoản 1 lần) — {"code":1,"msg":"Bạn đã dùng mã quà tặng này rồi"}
@@ -657,8 +657,8 @@ PASS  mã đã hết hạn -> từ chối — {"code":1,"msg":"Mã quà tặng �
 PASS  mã chưa tới thời gian -> từ chối — {"code":1,"msg":"Mã quà tặng chưa tới thời gian sử dụng"}
 PASS  khoá mã -> 200
 PASS  mã bị khoá -> từ chối — {"code":1,"msg":"Mã quà tặng đã bị khoá"}
-PASS  danh sách mã: hiện số lượt đã dùng / người dùng / giới hạn — {"code":"SAGAWYDT8E","rewards":[{"type":4,"amount":1000,"item_id":0,"name":null},{"type":1,"amount":1,"item_id":10,"name":"Khung VIP"}],"summary":"Kim cương +1000 · Vật phẩm #10 ×1","max_uses":5,"per_account":1,"server_id":null,"server_name":null,"starts_at":null,"expires_at":null,"created_at":"2026-10-31T11:27:17.164Z","note":"sự kiện cuối tuần","enabled":true,"used":1,"players":1,"last_used_at":"2026-10-31T11:27:17.788Z"}
-PASS  xem ai đã dùng mã: 1 dòng đúng nhân vật — [{"character_id":1,"character_name":"Nhẫn Giả","server_id":1,"server_name":"S1 Làng Lá","username":"t7b_gift_1793446036960_909","uses":1,"used_at":"2026-10-31T11:27:17.788Z","last_used_at":"2026-10-31T11:27:17.788Z"}]
+PASS  danh sách mã: hiện số lượt đã dùng / người dùng / giới hạn — {"code":"SAGAF28TEY","rewards":[{"type":4,"amount":1000,"item_id":0,"name":null},{"type":1,"amount":1,"item_id":10,"name":"Khung VIP"}],"summary":"Kim cương +1000 · Vật phẩm #10 ×1","max_uses":5,"per_account":1,"server_id":null,"server_name":null,"starts_at":null,"expires_at":null,"created_at":"2026-10-31T11:30:19.890Z","note":"sự kiện cuối tuần","enabled":true,"used":1,"players":1,"last_used_at":"2026-10-31T11:30:20.510Z"}
+PASS  xem ai đã dùng mã: 1 dòng đúng nhân vật — [{"character_id":1,"character_name":"Nhẫn Giả","server_id":1,"server_name":"S1 Làng Lá","username":"t7b_gift_1793446219674_499","uses":1,"used_at":"2026-10-31T11:30:20.510Z","last_used_at":"2026-10-31T11:30:20.510Z"}]
 PASS  tạo mã đã tồn tại -> 409 (không ghi đè mã cũ) — "Không tạo được mã nào — mã đã tồn tại"
 PASS  số lượng mã vượt mức (999) -> 400 — "count quá lớn"
 PASS  độ dài mã quá 24 ký tự -> 400 — "length quá lớn"
@@ -674,12 +674,12 @@ PASS  người chơi đang online nhận push MessageInfo ngay (không cần đ�
 PASS  hòm thư game trả thư vừa gửi (id = dòng trong bảng mail) — id=1
 PASS  thư có tiêu đề/nội dung/vật phẩm đúng như admin gửi — {"intro":"Xin lỗi vì sự cố máy chủ. Quà đền bù gửi trong thư này.","items":[{"type":3,"amount":50000,"item_id":0},{"type
 PASS  thư chưa đọc (has_read = 0) nên hiện trong hộp thư — has_read=0
-PASS  dòng `mail` do admin tạo: có admin_id, chưa nhận — {"read_at":null,"claimed_at":null,"admin_id":"1","batch_id":"f5e281b2-efe6-4546-bfc0-feae081c1203"}
+PASS  dòng `mail` do admin tạo: có admin_id, chưa nhận — {"read_at":null,"claimed_at":null,"admin_id":"1","batch_id":"9c09556c-8a97-4917-a1b8-0b6df429403b"}
 PASS  nhận thư thành công (không lỗi) — {}
 PASS  nhận thư: vàng +50.000 đúng như thư — 1000000 -> 1050000
 PASS  nhận thư: vật phẩm vào túi (+2) — 0 -> 2
 PASS  nhận thư: trang bị vào túi (+1) — 1 -> 2
-PASS  DB: thư được đánh dấu đã đọc + đã nhận — {"read_at":"2026-10-31T11:27:24.201Z","claimed_at":"2026-10-31T11:27:24.201Z"}
+PASS  DB: thư được đánh dấu đã đọc + đã nhận — {"read_at":"2026-10-31T11:30:26.878Z","claimed_at":"2026-10-31T11:30:26.878Z"}
 PASS  ledger: vàng +50.000 do GM phát (source='admin' + admin_id) — {"kind":"gold","ref_id":null,"delta":"50000","before":"1000000","after":"1050000","source":"admin","admin_id":"1","cmd":"ReadMessage"}
 PASS  ledger: vật phẩm +2 (kind=item, ref_id=item id) — {"kind":"item","ref_id":"10","delta":"2","before":"0","after":"2","source":"admin","admin_id":"1","cmd":"ReadMessage"}
 PASS  nhận thư lần hai bị từ chối (đúng thông báo) — {"code":1,"msg":"Đã nhận quà trong thư này"}
@@ -701,13 +701,13 @@ PASS  nhật ký GM ghi hành động gửi thư (kèm số người nhận + qu
 TỔNG: 29 PASS / 0 FAIL
 PASS   test:t7b_mail.js   TỔNG: 29 PASS / 0 FAIL
 ---- t7b_ops.js ----
-PASS  chưa có thông báo GM: giữ chữ chạy mặc định (làng vẫn có marquee) — {"lanterns":[{"id":1,"from":1793445986,"to":1794050846,"interval":5,"msg":"Chào 
-PASS  admin tạo chữ chạy -> 200 — {"id":"1","server_id":null,"title":"","text":"Sự kiện Tết: x2 vàng toàn server từ 20:00","kind":"marquee","interval_sec":30,"starts_at":null,"ends_at":null,"enabled":true,"created_at":"2026-10-31T11:27:26.338Z"}
+PASS  chưa có thông báo GM: giữ chữ chạy mặc định (làng vẫn có marquee) — {"lanterns":[{"id":1,"from":1793446168,"to":1794051028,"interval":5,"msg":"Chào 
+PASS  admin tạo chữ chạy -> 200 — {"id":"1","server_id":null,"title":"","text":"Sự kiện Tết: x2 vàng toàn server từ 20:00","kind":"marquee","interval_sec":30,"starts_at":null,"ends_at":null,"enabled":true,"created_at":"2026-10-31T11:30:29.047Z"}
 PASS  người chơi đang online nhận chữ chạy mới ngay — Sự kiện Tết: x2 vàng toàn server từ 20:00
-PASS  LanternInfo trả thông báo GM (id, from/to là giây, interval, msg) — {"id":1,"from":1793446046,"to":2108806046,"interval":30,"msg":"Sự kiện Tết: x2 vàng toàn server từ 20:00"}
+PASS  LanternInfo trả thông báo GM (id, from/to là giây, interval, msg) — {"id":1,"from":1793446229,"to":2108806229,"interval":30,"msg":"Sự kiện Tết: x2 vàng toàn server từ 20:00"}
 PASS  chưa có thông báo màn đăng nhập -> trả mảng rỗng (client không hiện bảng) — []
 PASS  admin tạo thông báo màn đăng nhập -> 200
-PASS  get_notifications trả thông báo (common[].title/create_time/content) — {"common":[{"title":"Bảo trì khẩn cấp","create_time":"31/10/2026 18:27","content":"Server sẽ bảo trì lúc 22:00 hôm nay, mong các ninja thoát game trước 21:50."}
+PASS  get_notifications trả thông báo (common[].title/create_time/content) — {"common":[{"title":"Bảo trì khẩn cấp","create_time":"31/10/2026 18:30","content":"Server sẽ bảo trì lúc 22:00 hôm nay, mong các ninja thoát game trước 21:50."}
 PASS  chữ chạy thì KHÔNG lẫn vào bảng thông báo màn đăng nhập (tách theo kind)
 PASS  tắt thông báo -> 200
 PASS  thông báo đã tắt không còn trong get_notifications — []
@@ -717,7 +717,7 @@ PASS  Chu kỳ: báo rõ file lịch sự kiện chưa có trên nhánh này (pr
 PASS  Chu kỳ: vẫn đọc được sự kiện trong config game (server_activity) để đối chiếu — "Nạp Lần Đầu;Quà Tân Thủ"
 PASS  Chu kỳ: có mốc reset ngày/tuần/tháng tính từ giờ máy — {"tz_offset_min":420,"daily":"00:00 mỗi ngày (nhiệm vụ ngày, điểm danh, lượt ải)","weekly":"00:00 thứ Hai","monthly":"00
 PASS  Chu kỳ: chưa có file -> 409 và KHÔNG tự tạo file (không dựng hệ sự kiện thứ hai) — "Chưa có /home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_test.json trên nhánh này — khô
-PASS  Chu kỳ: có file -> đọc được danh sách sự kiện (present=true, count=1) — {"path":"/home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_test.json","present":true,"count":1,"mtime":"2026-10-31T11:27:26.515Z"}
+PASS  Chu kỳ: có file -> đọc được danh sách sự kiện (present=true, count=1) — {"path":"/home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_test.json","present":true,"count":1,"mtime":"2026-10-31T11:30:29.229Z"}
 PASS  Chu kỳ: ghi lịch sự kiện -> 200, file trên đĩa có 2 sự kiện — file={ "events": [ { "id": 9001, "name": "Đăng nhập 3 ngày", "from": 100, "to": 200, "kind": 1 }, { "id": 9002, "name": "Sự k
 PASS  Chu kỳ: đọc lại thấy đúng 2 sự kiện vừa ghi
 PASS  Chu kỳ: sự kiện thiếu tên -> 400 — "sự kiện #1: thiếu tên sự kiện (name/title)"
@@ -752,17 +752,17 @@ PASS   test:t7b_ops.js    TỔNG: 45 PASS / 0 FAIL
 ---- t7b_server.js ----
 PASS  server mở: người chơi vào game được — nhân vật 1
 PASS  danh sách server: server 1 ở trạng thái bình thường (status 1) — ["1:1","2:1","3:1"]
-PASS  admin đặt server 1 sang bảo trì -> 200, mã trạng thái client = 7 — {"id":1,"name":"S1 Làng Lá","status":"maintenance","status_label":"Bảo trì","client_code":7,"notice":"Bảo trì tới 23:00 để nâng cấp máy chủ","status_at":"2026-10-31T11:27:28.678Z"}
+PASS  admin đặt server 1 sang bảo trì -> 200, mã trạng thái client = 7 — {"id":1,"name":"S1 Làng Lá","status":"maintenance","status_label":"Bảo trì","client_code":7,"notice":"Bảo trì tới 23:00 để nâng cấp máy chủ","status_at":"2026-10-31T11:30:31.350Z"}
 PASS  người chơi đang chơi nhận thông báo bảo trì (chữ chạy) kèm lý do — Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ
 PASS  đóng/bảo trì: Login bị từ chối với mã 7 (bảo trì) — {"code":7,"msg":"Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ"}
 PASS  thông báo lỗi Login có lý do GM ghi — Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ
 PASS  danh sách server trả status 7 (client hiện "Server đang bảo trì" và chặn bấm vào) — ["1:7","2:1","3:1"]
 PASS  server khác vẫn mở (không đóng nhầm cả cụm)
-PASS  admin đóng server -> 200, mã trạng thái client = 5 — {"id":1,"name":"S1 Làng Lá","status":"closed","status_label":"Đóng","client_code":5,"notice":"Server đã đóng để bảo dưỡng dài hạn","status_at":"2026-10-31T11:27:28.835Z"}
+PASS  admin đóng server -> 200, mã trạng thái client = 5 — {"id":1,"name":"S1 Làng Lá","status":"closed","status_label":"Đóng","client_code":5,"notice":"Server đã đóng để bảo dưỡng dài hạn","status_at":"2026-10-31T11:30:31.504Z"}
 PASS  server đóng: Login bị từ chối với mã 5 — {"code":5,"msg":"Máy chủ đã đóng — Server đã đóng để bảo dưỡng dài hạn"}
 PASS  server đóng: thông báo nói rõ đã đóng — Máy chủ đã đóng — Server đã đóng để bảo dưỡng dài hạn
 PASS  danh sách server trả status 5 (client hiện "Server này đã đóng")
-PASS  admin mở lại server -> 200, mã trạng thái 1 — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"status_at":"2026-10-31T11:27:28.914Z"}
+PASS  admin mở lại server -> 200, mã trạng thái 1 — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"status_at":"2026-10-31T11:30:31.584Z"}
 PASS  mở lại: Login thành công như trước — {"player_id":1}
 PASS  danh sách server trả lại status 1
 PASS  đổi trạng thái mà thiếu lý do -> 400 — "Bắt buộc nhập lý do (ít nhất 3 ký tự)"
@@ -770,7 +770,7 @@ PASS  đóng/bảo trì mà thiếu thông báo cho người chơi -> 400 — "�
 PASS  đặt lại đúng trạng thái đang có -> 400 (không ghi rác vào nhật ký) — "Server đang ở trạng thái này rồi"
 PASS  server không tồn tại -> 404 — "Không tìm thấy server"
 PASS  trạng thái lạ -> 400 — "Trạng thái phải là open, maintenance hoặc closed"
-PASS  trang Đóng/mở server: hiện trạng thái, số nhân vật, số đang online — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"open_at":null,"status_at":"2026-10-31T11:27:28.914Z","status_by":"t7b_owner","characters":1,"online":1,"accounts":1}
+PASS  trang Đóng/mở server: hiện trạng thái, số nhân vật, số đang online — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"open_at":null,"status_at":"2026-10-31T11:30:31.584Z","status_by":"t7b_owner","characters":1,"online":1,"accounts":1}
 PASS  nhật ký GM ghi 3 lần đổi trạng thái, có trước/sau + lý do — số dòng=3
 PASS  bảng servers là nguồn duy nhất: status=open, notice=NULL sau khi mở lại — {"status":"open","notice":null}
 
@@ -792,7 +792,7 @@ PASS   check_guards       no new issues (20 known)
 PASS   delta_audit        100/100 case PASS, 267 handler phủ đủ: mọi handler hiệu lực đúng 1 nhóm, số đổi đúng config
 PASS   isolation_audit    5042 lệnh trên A, 672 probe: B/S1, C/S2, D độc lập
 PASS   check_persist      handler đổi state của nhân vật khác: 0 file
-PASS   persist_bench      capture() túi đầy:                   0.9381 ms/lệnh
+PASS   persist_bench      capture() túi đầy:                   1.3791 ms/lệnh
 PASS   err_test           handler error reaches pkg.error
 PASS   buybox_test        BuyBox reply ok
 PASS   robustness         0 handler throws

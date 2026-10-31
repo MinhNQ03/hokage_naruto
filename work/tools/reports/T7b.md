@@ -215,5 +215,9 @@ không có vùng đen hay chữ Trung/Anh lẫn.
   `work/admin/api/battlepass.js` đầu file.
 - **Mật khẩu quản trị**: không bao giờ vào audit/log (chỉ `password_reset:true`); test kiểm điều này. Chống
   CSRF vẫn dựa `SameSite=Strict` + bind loopback như T7a (thêm token khi mở TLS ở T8b).
+- **Chưa có ảnh HUD/hòm thư TRONG GAME**: 4 test đầu-cuối kiểm ở tầng WS — đúng gói dữ liệu client
+  dùng để vẽ (`MessageInfo`/`Lantern`/`LanternInfo`/`Login{code}`), nhưng chưa chụp `/shot` màn hình game
+  thật vì client game chạy trên server 8899 của người dùng (job này không được đụng). Cùng giới hạn T7a
+  đã ghi; nên chụp ở bước playtest T2/T7b lần sau.
 - **Hoà nhập phía game khi review**: T7b sửa `work/server` (index.js, admin_notify.js, 3 handler, state.js) —
   `delta_audit` (100 case), `isolation_audit`, `check_persist`, `stuck_audit`, `robustness` đều PASS sau khi sửa.
