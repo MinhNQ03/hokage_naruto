@@ -1,0 +1,11 @@
+ok   GetGroupInfo — lỗi đúng (thông tin bang hội chưa model)
+ok   GetLvReward — lỗi đúng (quà cấp chưa model)
+ok   GetWorShipGold — lỗi đúng (thờ thần chưa model)
+
+đã gọi 137/137 lệnh đọc trạng thái (61 lệnh có kỳ vọng riêng, 74 lệnh dữ liệu NPC/cấu hình)
+ok   mở Vĩ thú khi chưa có hồn — "Cần 20 hồn của ninja để mở Vĩ thú này (đang có 0)"
+ok   mở Vĩ thú với 20 hồn — mở 1 vĩ thú
+ok   mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40) — "Cần 40 hồn của ninja để mở Vĩ thú này (đang có 20)"
+ok   BeastInfo sau khi mở: đúng 1 vĩ thú 30001
+
+new_account_audit: PASS — tài khoản mới không có seed nào

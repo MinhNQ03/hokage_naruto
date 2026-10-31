@@ -153,6 +153,20 @@ else
   mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
 fi
 
+# T4c: bug class "dữ liệu mồi/seed của mock cũ còn sót" — tài khoản MỚI có sẵn thứ game thật không cho
+# (Vĩ thú mở sẵn cho Naruto, đội hình thủ toàn ninja cấp 100, ải đã 3 sao, "đã nạp" từ hôm qua, ...).
+# Tự liệt kê MỌI lệnh đọc trạng thái (READ_ONLY của delta_audit + Get*/Info/List trong rpc_handlers) và
+# bắt mỗi lệnh thuộc một nhóm; tài khoản mới phải trống đúng như account.md/beast.md/oracle.
+log "---- new_account_audit ----"
+NA_OUT="$(node new_account_audit.js 2>&1)"; NA_RC=$?
+log "$NA_OUT"
+NA_N="$(echo "$NA_OUT" | grep -oE 'đã gọi [0-9]+/[0-9]+ lệnh đọc trạng thái' | head -1)"
+if [ "$NA_RC" = "0" ]; then
+  mark PASS "new_account_audit" "${NA_N:-?}: tài khoản mới không có seed"
+else
+  mark FAIL "new_account_audit" "$(echo "$NA_OUT" | grep -c '^FAIL') mục có sẵn cho tài khoản mới — xem log"
+fi
+
 # T3q4: bug class "thiếu hiệu ứng phụ" — mọi handler hiệu lực phải thuộc một nhóm (có dòng trong bảng
 # server/side_effects.js TABLE | không đụng bộ đếm | EXEMPT kèm lý do), và MỖI dòng của bảng được chạy
 # thật qua WebSocket: nhiệm vụ ngày / Hoạt động / battle pass / điểm danh phải tăng đúng như bảng khai.
