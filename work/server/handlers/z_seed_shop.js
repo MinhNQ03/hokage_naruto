@@ -10,7 +10,7 @@ const shopRows = (type) => CONFIG.shop.filter((r) => r.shop_type === Number(type
 function charge(priceType, price) {
   const field = global.__currency && global.__currency[priceType];
   if (!field || !global.__player) return null;
-  if (global.__player[field] < price) return { error: { code: 1, msg: "not enough currency" } };
+  if (global.__player[field] < price) return { error: { code: 1, msg: "Không đủ tiền" } };
   global.__player[field] -= price;
   return null;
 }
@@ -20,12 +20,12 @@ const S = require("../state"); // staminaNow(): hồi thể lực thật theo IN
 module.exports = {
   BuyGoods2: (params) => {
     const row = CONF.goods2.find((r) => r.id === Number(params && params[0]));
-    if (!row) return { error: { code: 2, msg: "unknown goods" } };
+    if (!row) return { error: { code: 2, msg: "Mặt hàng không tồn tại" } };
     return charge(row.price_type, row.price) || {};
   },
   BuyShopGoods: (params) => {
     const row = CONF.shop.find((r) => r.id === Number(params && params[0]));
-    if (!row) return { error: { code: 2, msg: "unknown shop item" } };
+    if (!row) return { error: { code: 2, msg: "Vật phẩm shop không tồn tại" } };
     return charge(row.price_type, row.price) || {};
   },
   ShopInfo: (params) => {

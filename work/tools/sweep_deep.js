@@ -2,6 +2,8 @@
 // sent commands, error toasts and JS errors per button. usage: node sweep.js <outJson>
 const { spawn } = require("child_process");
 const fs = require("fs");
+const L = require("./listener_errors"); // T3q17 review: lỗi listener client bị bọc -> phải đọc bộ đếm, không PASS giả.
+
 const out = process.argv[2] || "sweep.json";
 const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--remote-debugging-pipe", "--window-size=1136,800", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
 const inP = chrome.stdio[3], outP = chrome.stdio[4];
@@ -44,7 +46,7 @@ const LIST = `(function(){
   // login -> start -> enter -> skip intro -> OK
   const clicks = [[670, 441, 15000], [568, 575, 15000], [568, 597, 50000], [1055, 42, 20000], [568, 605, 25000]];
   for (const [x, y, w] of clicks) { for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); await sleep(w); }
-  console.error("hook:", await ev(HOOKS));
+  console.error("hook:", await ev(HOOKS), await ev(L.hookExpr()));
   const btns = await ev(LIST);
   await ev(`window.__level1 = (function(){ var u=[]; (function w(n){ if(!n) return; if (n.__uid) u.push(n.__uid); (n.getChildren?n.getChildren():[]).forEach(w); })(cc.director.getRunningScene()); return u; })(); 'ok'`);
   console.error("buttons found:", Array.isArray(btns) ? btns.length : btns);
@@ -74,11 +76,15 @@ const LIST = `(function(){
     await sleep(2500);
     // Close whatever popups are open so the next main button starts from the main scene.
     await ev(`(function(){ var sc = cc.director.getRunningScene(); var kids = sc.getChildren(); for (var i = kids.length - 1; i > 1; i--) { try { kids[i].removeFromParent(true); } catch(e){} } return kids.length; })()`);
+    const listener = await L.read(ev);
     const delta = await ev(`(function(){ var l = window.__log; var d = {cmds: l.cmds.splice(0), toasts: l.toasts.splice(0), errors: l.errors.splice(0)}; return d; })()`);
     results.push({ label: b.label, cls: b.cls, sub, ...(delta || {}) });
     console.error("tab:", b.label, "cmds:", (delta && delta.cmds || []).length, "toasts:", (delta && delta.toasts || []).join("|"), "errors:", (delta && delta.errors || []).length);
   }
   fs.writeFileSync(out, JSON.stringify(results, null, 1));
   console.error("SWEEP DONE", results.length);
-  process.exit(0);
+  const total = (await L.read(ev)).count;
+  console.error("LISTENER_ERRORS total=" + total + (total ? "  <-- lỗi listener (client bọc lỗi, đừng coi là PASS)" : ""));
+  fs.writeFileSync(out, JSON.stringify({ listenerErrorCount: total, steps: results }, null, 1));
+  process.exit(total > 0 ? 1 : 0);
 })();

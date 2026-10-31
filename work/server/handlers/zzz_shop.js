@@ -98,7 +98,7 @@ module.exports = {
     if (!cfg) return err("Vật phẩm không tồn tại");
     if ((S.items[id] || 0) < n) return err("Không đủ vật phẩm");
     S.addItem(id, -n);
-    S.attr.gold += (Number(cfg.sell_price) || 0) * n;
+    S.grantActive([{ type: 3, item_id: 0, amount: (Number(cfg.sell_price) || 0) * n }]); // bán: vàng
     return {};
   },
   SellEquip: (params = []) => {
@@ -108,7 +108,7 @@ module.exports = {
     if (!cfg) return err("Trang bị không tồn tại");
     if ((S.equips[id] || 0) < n) return err("Không đủ trang bị");
     S.addEquip(id, -n);
-    S.attr.gold += (Number(cfg.offer_pc) || 0) * n;
+    S.grantActive([{ type: 3, item_id: 0, amount: (Number(cfg.offer_pc) || 0) * n }]); // bán: vàng
     return {};
   },
   SellManyItems: (params = []) => {
@@ -124,7 +124,7 @@ module.exports = {
       gold += price * n;
     }
     if (!gold) return err("Không có vật phẩm nào để bán");
-    S.attr.gold += gold;
+    S.grantActive([{ type: 3, item_id: 0, amount: gold }]); // bán: vàng
     return { gold };
   },
 

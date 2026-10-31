@@ -1,0 +1,5 @@
+DailyTaskAward task_type=2 award_types=[5,3,10] -> state đổi: ["stone"]
+ReceiveAchievement id=90001 item2_type=3 -> state đổi: ["stone","item.10030"]
+ReadMessage ActiveItem type 9 -> state đổi: []
+ReadMessage ActiveItem type 10 -> state đổi: []
+ReadMessage ActiveItem type 11 -> state đổi: []

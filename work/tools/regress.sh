@@ -265,6 +265,46 @@ else
   mark FAIL "stuck_audit" "$(echo "$SA_OUT" | grep -c '^FAIL') vấn đề — xem log"
 fi
 
+# ---- 3c. fuzz_audit: bug class "văng game" (T3q1) ----
+# Mọi lệnh client gửi × tham số biên qua WS: không lệnh nào thiếu/nhân đôi reply, reply luôn có `data`
+# là object, lỗi là câu tiếng Việt, handler không ném (index.js gắn code -1), lệnh trả lỗi không đổi
+# state, server sống sau khi fuzz; kèm quét tĩnh câu lỗi tiếng Anh + kiểm client còn bọc lỗi listener.
+log "---- fuzz_audit ----"
+FA_OUT="$(node fuzz_audit.js 2>&1)"; FA_RC=$?
+log "$FA_OUT"
+if [ "$FA_RC" = "0" ]; then
+  mark PASS "fuzz_audit" "$(echo "$FA_OUT" | grep -oE '[0-9]+ lệnh, [0-9]+ ca' | head -1), 0 lỗi"
+else
+  mark FAIL "fuzz_audit" "$(echo "$FA_OUT" | grep -c '^FAIL') lỗi — xem log"
+fi
+
+# ---- 3d. reward_audit: bug class "vật phẩm không về túi / client không thấy ngay" (T3q7) ----
+# Mọi lệnh × tham số lấy từ config: túi tăng id nào phải có push đúng loại cho id đó, tiền/điểm/cấp
+# đổi phải có PlayerAttr, mọi loại thưởng trong config (TaskReward/ActiveItem/BOXDROPTYPE) phải trao
+# thật, và không handler nào tự ghi túi/tiền ngoài hàm trao thưởng chung.
+log "---- reward_audit ----"
+RA_OUT="$(node reward_audit.js 2>&1)"; RA_RC=$?
+log "$RA_OUT"
+if [ "$RA_RC" = "0" ]; then
+  mark PASS "reward_audit" "$(echo "$RA_OUT" | grep -oE '[0-9]+ lệnh, [0-9]+ ca, [0-9]+ loại thưởng' | head -1)"
+else
+  mark FAIL "reward_audit" "$(echo "$RA_OUT" | grep -c '^FAIL') lỗi — xem log"
+fi
+
+# ---- 3e. listener_guard (T3q17 review 1): công cụ trình duyệt không được MÙ khi client bọc lỗi ----
+# Sau T3q1, listener ném bị `EventDispatcher.reportListenerError` bắt (log + toast) nên sweep cũ
+# (bắt exception/console.error) sẽ PASS GIẢ. Bước này: (a) mọi công cụ trình duyệt phải đọc bộ đếm
+# `_listenerErrorCount`; (b) ĐỐI CHỨNG ÂM bằng Chrome thật — một trang có listener ném thì bộ đếm phải
+# tăng và bộ đọc phải trả FAIL, trang không lỗi thì không báo động giả.
+log "---- listener_guard ----"
+LG_OUT="$(node tests/t3q17_listener_guard.js 2>&1)"; LG_RC=$?
+log "$LG_OUT"
+if [ "$LG_RC" = "0" ]; then
+  mark PASS "listener_guard" "$(echo "$LG_OUT" | grep -c '^PASS') kiểm tra (đối chứng âm: reply thiếu field -> FAIL)"
+else
+  mark FAIL "listener_guard" "$(echo "$LG_OUT" | grep -c '^FAIL') lỗi — công cụ có thể PASS giả"
+fi
+
 # ---- 3c. Loại lỗi "chữ/phông/màu" (T4b #110): quét MỌI chuỗi người chơi thấy được -------------
 # scan_chinese.py: giá trị trong res/language/vn.json + literal chữ Hán không phải log trong client/src
 # + ảnh nhãn có chữ Hán đóng cứng trong atlas. Mục MỚI so với chinese_baseline.json = FAIL.
@@ -350,6 +390,10 @@ AS_N="$(echo "$AS_OUT" | grep -oE "encrypted: [0-9]+" | grep -oE "[0-9]+" | tail
 if [ -n "$AS_N" ] && [ "$AS_N" = "0" ]; then mark PASS "assets" "0 encrypted files"; else mark FAIL "assets" "encrypted files: ${AS_N:-unknown}"; fi
 
 # ---- 5. WS tests in tests/ (they talk to the mock restarted at the top of this run) ----
+# Vài test (T7b) tự dựng mock + console của chúng: cổng suy ra từ MOCK_PORT để hai job song song không
+# giẫm cổng nhau (bài học "tool/test không trỏ cứng cổng" ở work/tools/dsh/LESSONS.md).
+export T7B_MOCK_PORT="${T7B_MOCK_PORT:-$((PORT + 20))}"
+export T7B_ADMIN_PORT="${T7B_ADMIN_PORT:-$((PORT + 21))}"
 log "---- tests/ ----"
 for t in "$HERE"/tests/*.js; do
   [ -e "$t" ] || continue

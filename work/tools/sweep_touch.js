@@ -5,6 +5,7 @@
 // usage: node sweep_touch.js <outJson>
 const { spawn } = require("child_process");
 const fs = require("fs");
+const L = require("./listener_errors"); // T3q17 review: lỗi listener bị client bọc -> đọc bộ đếm, không PASS giả.
 const out = process.argv[2] || "sweep_touch.json";
 const chrome = spawn("/usr/bin/google-chrome", ["--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--remote-debugging-pipe", "--window-size=1136,800", "about:blank"], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
 const inP = chrome.stdio[3], outP = chrome.stdio[4];
@@ -14,7 +15,16 @@ const send = (method, params = {}, s = sid) => { const m = { id: id++, method, p
 outP.on("data", (c) => { buf = Buffer.concat([buf, c]); let i; while ((i = buf.indexOf(0)) !== -1) { const raw = buf.slice(0, i).toString("utf8"); buf = buf.slice(i + 1); let o; try { o = JSON.parse(raw); } catch (e) { continue; } if (o.id && pending.has(o.id)) { pending.get(o.id)(o); pending.delete(o.id); } } });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ev = async (expr) => { const r = await send("Runtime.evaluate", { expression: expr, returnByValue: true }); return r.result && r.result.result ? r.result.result.value : null; };
-const click = async (x, y) => { for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); };
+// Mỗi cú click đọc bộ đếm lỗi listener trước/sau (T3q17 review 1): lỗi JS của listener đã bị client
+// bọc nên phải đo bằng bộ đếm, nếu không sweep sẽ PASS giả.
+const listenerSteps = [];
+const click = async (x, y) => {
+  const before = await L.read(ev);
+  for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+  await sleep(600);
+  const after = await L.read(ev);
+  listenerSteps.push({ x, y, listenerErrorCount: after.count, delta: after.count - before.count, items: after.items });
+};
 
 // Page-side helpers: hooks, button listing with screen coordinates, scene fingerprint, overlay probe.
 const SETUP = `(function(){
@@ -79,6 +89,7 @@ const CLOSE_POPUPS = `(function(){ var sc = cc.director.getRunningScene(); var k
 
 async function testScreen(screen, results, opts = {}) {
   await ev(SETUP);
+  console.error("listener hook:", await ev(L.hookExpr()));
   const base = await ev("JSON.stringify(window.__fingerprint())");
   const btns = (await ev("window.__buttons()")) || [];
   console.error(`[${screen}] buttons: ${btns.length}`);
@@ -258,7 +269,9 @@ async function runStageScenario() {
   }
   const s = await send("Page.captureScreenshot", { format: "png" });
   fs.writeFileSync(out.replace(/\.json$/, "") + ".png", Buffer.from(s.result.data, "base64"));
-  fs.writeFileSync(out, JSON.stringify(results, null, 1));
+  const ltotal = (await L.read(ev)).count;
+  console.error("LISTENER_ERRORS total=" + ltotal + (ltotal ? "  <-- lỗi listener (client bọc lỗi, đừng coi là PASS)" : ""));
+  fs.writeFileSync(out, JSON.stringify({ listenerErrorCount: ltotal, listenerSteps, steps: results }, null, 1));
   console.error("TOUCH SWEEP DONE", results.length, "dead:", results.filter((r) => !r.landed).length);
-  process.exit(0);
+  process.exit(ltotal > 0 ? 1 : 0);
 })();

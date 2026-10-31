@@ -1,0 +1,343 @@
+{
+ "mode": "fixed (EventDispatcher guards listeners)",
+ "mock_port": 8918,
+ "player_port": 9334,
+ "buttons": 21,
+ "rows": [
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 5,
+   "cmds": [
+    "PlayerGroupInfo"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 5,
+   "cmds": [
+    "DailyGet",
+    "ServerInfo",
+    "DailyInfo"
+   ],
+   "toasts": [
+    "Tạm chưa mở"
+   ],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 2,
+   "cmds": [
+    "SignInInfo",
+    "SignIn"
+   ],
+   "toasts": [
+    "Hôm nay đã điểm danh rồi"
+   ],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 1,
+   "cmds": [
+    "GetAllEvents",
+    "GetAllEventsProcess",
+    "GetAllEvents",
+    "GetAllEventsProcess"
+   ],
+   "toasts": [
+    "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"
+   ],
+   "listenerErrors": [
+    "GetAllEventsProcess: Cannot read properties of undefined (reading 'length')",
+    "GetAllEventsProcess: Cannot read properties of null (reading 'length')"
+   ],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 3,
+   "cmds": [
+    "ReceiveFirstRecharge",
+    "ServerInfo",
+    "DailyGet",
+    "ServerInfo"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 9,
+   "cmds": [
+    "LuckyLogs",
+    "DailyInfo"
+   ],
+   "toasts": [
+    "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại",
+    "Tạm chưa mở",
+    "Vật phẩm rút thưởng chưa mở"
+   ],
+   "listenerErrors": [
+    "LuckyLogs: Cannot read properties of undefined (reading 'length')"
+   ],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 5,
+   "cmds": [
+    "BattlePassInfo"
+   ],
+   "toasts": [
+    "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"
+   ],
+   "listenerErrors": [
+    "BattlePassInfo: Cannot read properties of null (reading '0')"
+   ],
+   "uncaught": []
+  },
+  {
+   "label": "RAID BOSS",
+   "cls": "Class",
+   "subs": 5,
+   "cmds": [
+    "RaidInfo",
+    "RaidInfo",
+    "RaidInfo"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 6,
+   "cmds": [
+    "PlayerGroupInfo",
+    "BlackList",
+    "ChatMessage",
+    "Set",
+    "DailyGet",
+    "ChatMessage",
+    "ChatMessage",
+    "DailyGet",
+    "LsvChatHistory",
+    "LsvChatHistory"
+   ],
+   "toasts": [
+    "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại",
+    "Chưa gia nhập Guild"
+   ],
+   "listenerErrors": [
+    "ChatMessage: Cannot read properties of undefined (reading 'length')"
+   ],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 5,
+   "cmds": [
+    "BeastInfo",
+    "Set",
+    "GetAllEvents",
+    "SetArenaLineup",
+    "SetGroupFightLineupEx",
+    "GetAllEventsProcess"
+   ],
+   "toasts": [
+    "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"
+   ],
+   "listenerErrors": [
+    "GetAllEventsProcess: Cannot read properties of null (reading 'length')"
+   ],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 7,
+   "cmds": [
+    "GetAllEvents",
+    "SetArenaLineup",
+    "SetGroupFightLineupEx",
+    "GetAllEventsProcess"
+   ],
+   "toasts": [
+    "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"
+   ],
+   "listenerErrors": [
+    "GetAllEventsProcess: Cannot read properties of undefined (reading 'length')"
+   ],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 1,
+   "cmds": [],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 5,
+   "cmds": [
+    "ServerInfo"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 0,
+   "cmds": [],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 1,
+   "cmds": [
+    "Time"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 1,
+   "cmds": [],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "1,000,000",
+   "cls": "Class",
+   "subs": 2,
+   "cmds": [
+    "DailyGet",
+    "DailyInfo"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "10,300",
+   "cls": "Class",
+   "subs": 6,
+   "cmds": [
+    "DailyGet",
+    "ServerInfo",
+    "DailyInfo"
+   ],
+   "toasts": [
+    "Tạm chưa mở"
+   ],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 2,
+   "cmds": [
+    "DailyGet",
+    "DailyInfo"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 2,
+   "cmds": [
+    "DailyGet"
+   ],
+   "toasts": [],
+   "listenerErrors": [],
+   "uncaught": []
+  },
+  {
+   "label": "",
+   "cls": "Class",
+   "subs": 6,
+   "cmds": [
+    "DailyGet",
+    "ServerInfo",
+    "DailyInfo"
+   ],
+   "toasts": [
+    "Tạm chưa mở"
+   ],
+   "listenerErrors": [],
+   "uncaught": []
+  }
+ ],
+ "commands": [
+  "PlayerGroupInfo",
+  "DailyGet",
+  "ServerInfo",
+  "DailyInfo",
+  "SignInInfo",
+  "SignIn",
+  "GetAllEvents",
+  "GetAllEventsProcess",
+  "ReceiveFirstRecharge",
+  "LuckyLogs",
+  "BattlePassInfo",
+  "RaidInfo",
+  "BlackList",
+  "ChatMessage",
+  "Set",
+  "LsvChatHistory",
+  "BeastInfo",
+  "SetArenaLineup",
+  "SetGroupFightLineupEx",
+  "Time"
+ ],
+ "listenerErrors": [
+  "GetAllEventsProcess: Cannot read properties of undefined (reading 'length')",
+  "GetAllEventsProcess: Cannot read properties of null (reading 'length')",
+  "LuckyLogs: Cannot read properties of undefined (reading 'length')",
+  "BattlePassInfo: Cannot read properties of null (reading '0')",
+  "ChatMessage: Cannot read properties of undefined (reading 'length')",
+  "GetAllEventsProcess: Cannot read properties of null (reading 'length')",
+  "GetAllEventsProcess: Cannot read properties of undefined (reading 'length')"
+ ],
+ "uncaught": [],
+ "toasts": [
+  "Tạm chưa mở",
+  "Hôm nay đã điểm danh rồi",
+  "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại",
+  "Vật phẩm rút thưởng chưa mở",
+  "Chưa gia nhập Guild"
+ ]
+}

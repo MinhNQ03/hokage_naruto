@@ -127,6 +127,28 @@ function logError(cmd, params, e, characterId) {
   } catch (_) { /* never let error logging break the request */ }
 }
 
+// ---------- T3q1: chế độ LÀM HỎNG DẠNG REPLY (chỉ để quét client, không dùng khi chơi) ----------
+// Bật bằng MOCK_SHAPE_FUZZ=1 lúc khởi động hoặc GET /__shapefuzz?on=1|0 trong build test. Mỗi reply
+// (và push) bị bỏ đúng MỘT field hoặc đặt một field thành null, xoay vòng theo tên lệnh — đúng lớp lỗi
+// "client văng vì reply thiếu field/null". Nhờ vậy tools/sweep_shapes.js mở mọi màn với reply hỏng mà
+// vẫn soi được listener nào chết. Ghi log mọi lần sửa để còn đối chiếu bằng chứng.
+const SHAPE_FUZZ = { on: process.env.MOCK_SHAPE_FUZZ === "1", n: 0 };
+function fuzzShape(out, name) {
+  if (!SHAPE_FUZZ.on) return out;
+  if (!out || typeof out !== "object") return out;
+  const data = out.data;
+  if (!data || typeof data !== "object") return out;
+  const keys = Object.keys(data).filter((k) => k !== "func_name");
+  if (!keys.length) return out;
+  SHAPE_FUZZ.n += 1;
+  const key = keys[SHAPE_FUZZ.n % keys.length];
+  const how = SHAPE_FUZZ.n % 3 === 0 ? "null" : "drop";
+  if (how === "drop") delete data[key];
+  else data[key] = null;
+  console.log("[fuzz] " + name + " " + how + " data." + key);
+  return out;
+}
+
 const httpServer = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -151,11 +173,11 @@ const httpServer = http.createServer((req, res) => {
             case "get_notifications": return res.end(JSON.stringify(await notificationsResponse()));
             case "change_password": return res.end(JSON.stringify(await authChangePassword(params)));
             case "change_username": return res.end(JSON.stringify(await authChangeUsername(params)));
-            default: return res.end(JSON.stringify({ err_code: 1, err_msg: "unsupported api: " + api }));
+            default: return res.end(JSON.stringify({ err_code: 1, err_msg: "Không hỗ trợ chức năng này" }));
           }
         } catch (e) {
           fail(api, e.message);
-          return res.end(JSON.stringify({ err_code: 1, err_msg: "Lỗi máy chủ test" }));
+          return res.end(JSON.stringify({ err_code: 1, err_msg: "Máy chủ đang bận, vui lòng thử lại" }));
         }
       })();
     });
@@ -164,6 +186,16 @@ const httpServer = http.createServer((req, res) => {
   if (req.method === "GET" && u.pathname === "/static/clientConfigData.json") {
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ hotfix: [] }));
+  }
+  // T3q1: bật/tắt chế độ làm hỏng dạng reply cho tools/sweep_shapes.js (chỉ build test, chỉ loopback).
+  if (req.method === "GET" && u.pathname === "/__shapefuzz") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
+    SHAPE_FUZZ.on = u.searchParams.get("on") === "1";
+    SHAPE_FUZZ.n = 0;
+    res.setHeader("Content-Type", "application/json");
+    return res.end(JSON.stringify({ on: SHAPE_FUZZ.on }));
   }
   // Test-only clock hook: chạy vòng "đến hạn" (reset bộ đếm ngày + phát thư thưởng hạng Đấu trường) ở
   // một mốc thời gian cho trước, để test kiểm mốc 21:00 / 05:00 mà không phải chờ. Bật cùng điều kiện
@@ -240,9 +272,13 @@ wss.on("connection", (ws) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
     const name = pkg.func_name;
-    const params = pkg.params;
-    // Log từng lệnh để debug, nhưng ở tải thật đây là chi phí đồng bộ trên đường nóng (JSON.stringify +
-    // ghi file mỗi lệnh): MOCK_LOG_CMDS=0 tắt riêng dòng này khi chạy đông người chơi.
+    // Client luôn gửi params là MẢNG. Gói lạ (params là object/chuỗi/số) từng làm handler ném
+    // ("params.slice is not a function", destructure object -> "not iterable") rồi người chơi nhận lỗi
+    // nội bộ. Chuẩn hoá ở MỘT chỗ, trước mọi handler (T3q1 "lệnh có params lạ").
+    const rawParams = pkg.params;
+    const params = Array.isArray(rawParams) ? rawParams
+      : (rawParams === undefined || rawParams === null ? [] : [rawParams]);
+    // Log từng lệnh để debug, nhưng ở tải thật đây là chi phí trên đường nóng: MOCK_LOG_CMDS=0 tắt.
     if (LOG_CMDS) console.log("[WS] <- " + name + " " + JSON.stringify(params));
 
     if (name === "Login") { handleLogin(ws, params); return; }
@@ -274,10 +310,12 @@ wss.on("connection", (ws) => {
       METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
     } catch (e) {
       // A broken handler must fail its own request, not take the whole mock server down.
+      // code -1 = handler NÉM exception: câu gửi người chơi là câu tiếng Việt bình thường (không lộ
+      // tên lệnh/stack); công cụ (tools/fuzz_audit.js) nhận ra qua code -1 để bắt lỗi này.
       console.log("[WS] handler error in " + name + ": " + e.stack);
       logError(name, params, e, connState.player.id || null);
       METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
-      result = { error: { code: -1, msg: "Lỗi máy chủ test: " + name } };
+      result = { error: { code: -1, msg: "Hệ thống đang bận, vui lòng thử lại" } };
     }
     // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
     // a command that failed must not advance anything, so this runs only for a successful reply.
@@ -316,8 +354,8 @@ wss.on("connection", (ws) => {
     }
     // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
     // reads Hero2Soul before showing its popup), PlayerAttr after it.
-    for (const p of connState.takePushes()) ws.send(JSON.stringify(p));
-    ws.send(JSON.stringify(out));
+    for (const p of connState.takePushes()) ws.send(JSON.stringify(fuzzShape(p, p.func_name)));
+    ws.send(JSON.stringify(fuzzShape(out, name)));
     if (name === "PlayerInfo") ws._ready = true;
     const attrNow = JSON.stringify(connState.attr);
     // First snapshot (ws._lastAttr === null) is recorded without a push, matching the old mock:

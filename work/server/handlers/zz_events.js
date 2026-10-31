@@ -125,34 +125,10 @@ function dailyCount() {
   out.ARENA_BEAST_RANK = Number(S.arena.best_rank) || 0;
   return out;
 }
-// sign_in.item_type and daily_task.award_type use TaskReward numbering (honor/RewardPopup.js):
-// 1 item, 2 equip, 3 team exp, 4 gold, 5 diamond, 8 stamina, 10 VIP exp. Types 3 and 10 are not items:
-// they go through their own path (team exp with level-ups / VIP exp), otherwise the reward list of a
-// daily task would silently drop them (it did: only 500 of the 500 KC + 200 exp đội + 100 exp VIP came).
-const TASK_AWARD = { 1: 1, 2: 2, 4: 3, 5: 4, 8: 5 };
-const VIP_ROW = {};
-for (const r of CONF.vip_level || []) VIP_ROW[Number(r.vip)] = Number(r.upg_vip_exp) || 0;
-function addVipExp(n) {
-  S.attr.vip_exp = (Number(S.attr.vip_exp) || 0) + (Number(n) || 0);
-  // Lên VIP khi exp đạt mốc bảng vip_level (upg_vip_exp của cấp kế tiếp); dừng ở cấp cao nhất.
-  for (;;) {
-    const next = Number(S.attr.vip_lv) + 1;
-    if (!(next in VIP_ROW)) break;
-    const need = VIP_ROW[next];
-    if (!need || S.attr.vip_exp < need) break;
-    S.attr.vip_lv = next;
-  }
-}
-// Trao một dòng thưởng TaskReward {type, id, amount}; type 3 / 10 không phải vật phẩm.
-function grantTaskReward(type, id, amount) {
-  const t = Number(type) || 0;
-  const n = Number(amount) || 0;
-  if (!t || !n) return;
-  if (t === 3) { S.addTeamExp(n); return; }
-  if (t === 10) { addVipExp(n); return; }
-  const mapped = TASK_AWARD[t];
-  if (mapped) S.grantActive([{ type: mapped, item_id: Number(id) || 0, amount: n }]);
-}
+// sign_in.item_type and daily_task.award_type dùng bảng TaskReward (client modules/honor/
+// RewardPopup.js:44-55). Type 3 (exp đội) và 10 (exp VIP) KHÔNG phải vật phẩm, nên bảng số hiệu +
+// cách trao nằm ở MỘT chỗ: state.grantTask (T3q7) — trước đây file này tự map 5/10 type nên hai loại
+// đó bị bỏ im lặng. Việc lên cấp VIP theo mốc `vip_level.upg_vip_exp` cũng ở đó (state.giveRewards).
 
 // ---------------- Key/value getters ----------------
 // Tài khoản mới CHƯA nạp lần nào ⇒ LAST_RECHARGE_TIME = 0 (trước T4c mock để "hôm qua", tức là coi
@@ -172,7 +148,7 @@ module.exports = {
     signIn().days.push(today);
     const vipNeed = Number(row.twice_drop_vip_lv) || 0;
     const twice = vipNeed > 0 && (Number(S.attr.vip_lv) || 0) >= vipNeed;
-    grantTaskReward(row.item_type, row.item_id, (Number(row.amount) || 0) * (twice ? 2 : 1));
+    S.grantTask([{ type: row.item_type, item_id: row.item_id, amount: (Number(row.amount) || 0) * (twice ? 2 : 1) }]);
     return { day: today };
   },
 
@@ -286,7 +262,11 @@ module.exports = {
       return err("Chưa hoàn thành nhiệm vụ này");
     }
     done[type] = 1;
-    for (let i = 1; i <= 3; i++) grantTaskReward(t["award_type_" + i], t["award_id_" + i], t["award_amount_" + i]);
+    const rewards = [];
+    for (let i = 1; i <= 3; i++) {
+      if (t["award_type_" + i]) rewards.push({ type: t["award_type_" + i], item_id: t["award_id_" + i], amount: t["award_amount_" + i] });
+    }
+    S.grantTask(rewards);
     return {};
   },
 

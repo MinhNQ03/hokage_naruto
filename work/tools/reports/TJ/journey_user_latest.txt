@@ -1,0 +1,75 @@
+# Hành trình TJ — tài khoản tj2_jr_100908 @ ws://127.0.0.1:8899/rpc
+
+PASS [1] trạng thái tài khoản mới = oracle.newAccountState()
+     nguồn: global_var INIT_*, level[1].init_sp (docs/game_spec/account.md)
+PASS [1] ninja khởi đầu = INIT_HEROS
+     nguồn: global_var.INIT_HEROS — bug #21 (trùng TJ #44 cũ)
+PASS [1] nhẫn thuật khởi đầu = INIT_EQUIPS ×1
+     nguồn: global_var.INIT_EQUIPS
+PASS [1] vật phẩm tiêu hao khởi đầu = INIT_ITEMS (rỗng)
+     nguồn: global_var.INIT_ITEMS (rỗng)
+PASS [1] bước hướng dẫn của tài khoản mới = 0
+     nguồn: account.md mục Tutorial
+PASS [2] rương Thiên Đường đầu tiên miễn phí (mở xong vàng không đổi)
+     nguồn: oracle.boxPrice(1,1,0) → BOX[FIRST_BRONZE_BOX_ID].open_price
+PASS [2] rương Động Lực đầu tiên miễn phí (mở xong kim cương không đổi)
+     nguồn: oracle.boxPrice(2,1,0) → BOX[FIRST_GOLD_BOX_ID].open_price
+PASS [2] sau 2 rương miễn phí có đủ ninja tutorial
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [3] đổi tên đổi team_name trên gói nhân vật
+     trước: "" sau: "TJ_0908"
+PASS [3] lần đặt tên đầu miễn phí (trừ đúng oracle.renameCost)
+     nguồn: global_var.CHANGE_NAME_COST_STONE, CreateRoleView.js:78-84
+PASS [4] dùng 1 sách EXP: cấp/exp ninja theo oracle
+     sách 10010 add_exp=100, ninja 10020, cấp đội 1
+PASS [4] dùng 1 sách EXP: số sách giảm 1
+     nguồn: bag.md mục 3
+PASS [5] mua vàng bằng KC: vàng cộng đúng goods2.value
+     nguồn: bảng goods2 (ConfigGoods2.ID_GOLD=2001) + oracle.goods2Row, lượt đã mua=0
+PASS [5] mua vàng bằng KC: trừ đúng tiền theo price_type/value
+     price_type=2 (1 vàng, 2 kim cương)
+PASS [6] tài khoản mới chưa điểm danh lần nào
+     nguồn: playtest_log #17 (bug #17); SignInInfo (MainScene.js:1262)
+PASS [6] điểm danh không lỗi
+     "ok"
+PASS [6] điểm danh đổi ít nhất một loại tiền
+     vàng 1010000→1010000, KC 9990→10090
+PASS [7.1] ải 50011 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 60 → 54)
+PASS [7.1] ải 50011 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=500, reply gold=500
+PASS [7.1] ải 50011 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 1 exp 0)
+INFO [7.2] ải 50012 thể lực khi lên cấp đội 1→2: sp 54 → 60 (trừ 6 rồi cộng thưởng lên cấp; +10 không có nguồn config — team_level.md)
+PASS [7.2] ải 50012 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=520, reply gold=520
+PASS [7.2] ải 50012 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 1 exp 6)
+PASS [7.3] ải 50013 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 60 → 54)
+PASS [7.3] ải 50013 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=540, reply gold=540
+PASS [7.3] ải 50013 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 2 exp 2)
+PASS [7.4] ải 50014 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 54 → 48)
+PASS [7.4] ải 50014 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=560, reply gold=560
+PASS [7.4] ải 50014 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 2 exp 8)
+PASS [7.5] ải 50015 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 48 → 42)
+PASS [7.5] ải 50015 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=580, reply gold=580
+PASS [7.5] ải 50015 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 2 exp 14)
+PASS [7] ChapterInfo ghi sao của ải đã thắng
+     nguồn: baseModel đọc `.star` (playtest_log #19); "star":3,"star":3,"star":3
+PASS [8] đấu trường có đối thủ để đánh
+     ArenaInfo khoá: fightCount,lastFightTime,rank; MatchFighters khoá: 1,2,3,4,5
+PASS [8] đánh 1 trận đấu trường không lỗi
+     "ok"
+PASS [9] mở khoá tính năng theo cấp đội đọc từ config
+     cấp 2: BEAST_OPEN_LV,FRIEND_OPEN_LV... (nguồn: global_var *_OPEN_LV)
+
+# 35/35 PASS, 0 FAIL
