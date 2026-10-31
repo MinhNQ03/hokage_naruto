@@ -1,5 +1,5 @@
-[update.sh] ref: HEAD → f510a284 test(T9): kiểm bộ deploy không cần VPS + gitignore bản sao lưu chạy thử
-[update.sh] 107 file, tổng 8762379 byte (~8.4 MB), trần 50 MB
+[update.sh] ref: HEAD → 20edc9f9 docs(T9): báo cáo T9 + cập nhật trạng thái (CLAUDE.md, TASKS_NEXT, HANDOFF)
+[update.sh] 107 file, tổng 8763539 byte (~8.4 MB), trần 50 MB
 
 == Danh sách file sẽ đẩy lên /opt/ninja (giải nén đè, KHÔNG gồm node_modules) ==
        6.8 KB  work/admin/api/accounts.js
@@ -35,13 +35,13 @@
        6.0 KB  work/deploy/activate.sh
        3.4 KB  work/deploy/backup.sh
        5.2 KB  work/deploy/common.sh
-      17.5 KB  work/deploy/install.sh
-       8.3 KB  work/deploy/restore.sh
+      17.6 KB  work/deploy/install.sh
+       8.7 KB  work/deploy/restore.sh
        1.2 KB  work/deploy/systemd/ninja-admin.service
        0.9 KB  work/deploy/systemd/ninja-backup.service
        0.4 KB  work/deploy/systemd/ninja-backup.timer
        1.9 KB  work/deploy/systemd/ninja-game.service
-       6.2 KB  work/deploy/tls.sh
+       6.8 KB  work/deploy/tls.sh
        8.5 KB  work/deploy/update.sh
       11.9 KB  work/server/activity_store.js
       16.3 KB  work/server/admin_notify.js
@@ -114,4 +114,4 @@
   work/ipa/, work/decoded/ (trừ res_vn/res/ConfigData.json), work/client/ (res + src), work/tools/
   work/server/node_modules/ (VPS tự chạy npm ci --omit=dev), work/admin/test/, *.log, *.ipa, *.apk
 
-[update.sh] PASS: tổng 8762379 byte < 52428800 (50 MB)
+[update.sh] PASS: tổng 8763539 byte < 52428800 (50 MB)
