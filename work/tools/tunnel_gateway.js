@@ -35,6 +35,9 @@ function rewrite(text, a) {
     // Netty.js dựng `"ws://" + serverip` và `'http://' + host + '/auth'`: đổi scheme theo trang đang mở.
     .split('"ws://" + this._svr.serverip').join('"' + a.ws + '" + this._svr.serverip')
     .split("'http://' + host + '/auth").join("'" + a.http + "' + host + '/auth")
+    // ServerInfo.js tự ghép `data.host + ":" + data.port + "/rpc"` từ danh sách server (127.0.0.1 / 8899),
+    // không dùng `serverip` của mock: trỏ về chính địa chỉ người chơi đang mở.
+    .split('this.serverip = data.host + ":" + data.port + "/rpc";').join('this.serverip = "' + a.host + '/rpc";')
     .split(MOCK).join(a.host);
 }
 

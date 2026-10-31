@@ -183,9 +183,14 @@ cc.game.onStart = function() {
     // Pass true to enable retina display, on Android disabled by default to improve performance
     cc.view.enableRetina(sys.os === sys.OS_IOS ? true : false);
 
+    // Trình duyệt điện thoại cầm DỌC: game là màn ngang, nên ép khung ngang — engine tự xoay canvas 90° và đổi
+    // toạ độ chạm (CCEGLView.setOrientation / _isRotated). Tỉ lệ màn tính theo cạnh dài/cạnh ngắn để cầm dọc
+    // vẫn chọn đúng khung hình như cầm ngang.
+    if (!sys.isNative && sys.isMobile)
+        cc.view.setOrientation(cc.ORIENTATION_LANDSCAPE);
     // Adjust viewport meta
     var vws = cc.director.getVisibleSize();
-    var bl = vws.width / vws.height;
+    var bl = Math.max(vws.width, vws.height) / Math.min(vws.width, vws.height);
     cc.view.adjustViewPort(true);
     if (bl < 1.5)
     {
