@@ -115,4 +115,11 @@ async function getOrCreate(accountId, serverId, username) {
   }
 }
 
-module.exports = { getOrCreate, serialize, applyData, ATTR_EXTRA };
+// Character id for (account, server) without loading it: Login uses it to wait for that character's
+// queued writes before reading the row (see persist.idleFor).
+async function findId(accountId, serverId) {
+  const r = await pool.query("SELECT id FROM characters WHERE account_id = $1 AND server_id = $2", [accountId, serverId]);
+  return r.rows.length ? Number(r.rows[0].id) : 0;
+}
+
+module.exports = { getOrCreate, findId, serialize, applyData, ATTR_EXTRA };

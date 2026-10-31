@@ -9,6 +9,7 @@
 const { pool } = require("./config");
 const { serialize } = require("./characters");
 const S = require("../state");
+const METRICS = require("../metrics");
 
 // attr fields the ledger tracks: every currency/point/level the player sees on the HUD, plus the
 // tutorial step (guide) so a restart cannot replay the intro for an account that finished it.
@@ -76,8 +77,17 @@ function diff(before, after) {
   return rows;
 }
 
+// T5c: thời gian MỘT lượt ghi chia làm hai: chờ client của pool (pool cạn khi đông người) và thời
+// gian transaction thật. Ring buffer cố định nên chạy 5 phút 450 người cũng không phình.
+const KEEP = 512;
+const stats = { enqueued: 0, written: 0, failed: 0, depth: 0, maxDepth: 0, wait: [], poolWait: [], tx: [] };
+function keep(arr, v) { arr.push(v); if (arr.length > KEEP) arr.shift(); }
+
 async function write(characterId, ser, rows, cmd, params, opts) {
+  const tPool = process.hrtime.bigint();
   const client = await pool.connect();
+  keep(stats.poolWait, Number(process.hrtime.bigint() - tPool) / 1e6);
+  const tTx = process.hrtime.bigint();
   try {
     await client.query("BEGIN");
     await client.query(
@@ -145,6 +155,7 @@ async function write(characterId, ser, rows, cmd, params, opts) {
     await client.query("ROLLBACK").catch(() => {});
     throw e;
   } finally {
+    keep(stats.tx, Number(process.hrtime.bigint() - tTx) / 1e6);
     client.release();
   }
 }
@@ -183,20 +194,41 @@ function enqueue(id, cmd, params, before, st, opts) {
   const snap = { json, led };
   pending.set(id, snap);
   const prev = queues.get(id) || Promise.resolve();
+  const t0 = process.hrtime.bigint();
+  stats.enqueued += 1;
+  stats.depth += 1;
+  if (stats.depth > stats.maxDepth) stats.maxDepth = stats.depth;
   const next = prev.then(async () => {
-    await write(id, ser, rows, cmd, params, opts);
+    const t1 = process.hrtime.bigint();
+    try {
+      await write(id, ser, rows, cmd, params, opts);
+    } finally {
+      keep(stats.wait, Number(t1 - t0) / 1e6);
+    }
+    stats.written += 1;
     saved.set(id, snap);
     if (pending.get(id) === snap) pending.delete(id);
   }).catch((e) => {
     // The write failed: forget the pending snapshot so the next one is computed against Postgres
     // again (the change is still in RAM and will be written by the next markDirty/command).
+    stats.failed += 1;
     if (pending.get(id) === snap) pending.delete(id);
     console.error("[db] persist " + cmd + " (character " + id + ") failed: " + e.message);
   });
+  next.then(() => { stats.depth -= 1; });
   queues.set(id, next);
   // keep the map to the pending writes only (idle() waits for exactly those)
   next.then(() => { if (queues.get(id) === next) queues.delete(id); });
   return next;
+}
+
+// Snapshot of the write queue for the load test (GET /__metrics).
+function metrics() {
+  return {
+    enqueued: stats.enqueued, written: stats.written, failed: stats.failed,
+    queued: stats.depth, max_queued: stats.maxDepth, tracked: saved.size,
+    wait_ms: METRICS.summarize(stats.wait), pool_ms: METRICS.summarize(stats.poolWait), tx_ms: METRICS.summarize(stats.tx),
+  };
 }
 
 // Called after the reply of a command was sent (index.js). `cap` is the snapshot taken before the
@@ -240,4 +272,18 @@ function editOther(characterId, cmd, params, fn, opts) {
 // Resolves when every queued write has finished (tests and shutdown).
 function idle() { return Promise.all(Array.from(queues.values())); }
 
-module.exports = { capture, track, untrack, after, markDirty, editOther, idle, diff, ledgerSnap, paramsJson, LEDGER_ATTR };
+// Resolves when THAT character has no queued write left. Login must wait for it: the character state
+// is loaded from Postgres, and a socket that just closed can still have its last write in flight —
+// reading the row first would hand the returning player a state that is about to be overwritten
+// (bag/ledger then drift: "dùng 1 sách vẫn còn 1 sách").
+async function idleFor(id) {
+  const key = num(id);
+  if (!key) return;
+  for (let i = 0; i < 100; i++) {
+    const q = queues.get(key);
+    if (!q) return;
+    await q.catch(() => {});
+  }
+}
+
+module.exports = { capture, track, untrack, after, markDirty, editOther, idle, idleFor, diff, ledgerSnap, paramsJson, LEDGER_ATTR, metrics };

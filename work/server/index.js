@@ -22,7 +22,10 @@ const adminNotify = require("./admin_notify");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
+const LOG_CMDS = process.env.MOCK_LOG_CMDS !== "0";
 const ACTIVITY = require("./activity_store");
+// T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
+const METRICS = require("./metrics");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -159,6 +162,22 @@ const httpServer = http.createServer((req, res) => {
     }
     return;
   }
+  // T5c load test: what the mock costs and where its time goes. Same rules as /__shutdown: test
+  // builds only, loopback only. RAM, persist queue latency and per-command capture/handler time.
+  if (req.method === "GET" && u.pathname === "/__metrics") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
+    res.setHeader("Content-Type", "application/json");
+    return res.end(JSON.stringify({
+      ts: Date.now(), pid: process.pid, uptime_s: Math.round(process.uptime()),
+      online: S.onlineCount(), ws_open: wss.clients.size,
+      mem: METRICS.memory(), persist: persist.metrics(), cmds: METRICS.commands(),
+      // Kết nối Postgres đang dùng/đang chờ: chứng minh "không rò kết nối" (bằng 0 khi rảnh).
+      pg: { total: db.pool.totalCount, idle: db.pool.idleCount, waiting: db.pool.waitingCount },
+      invariants: METRICS.invariants(),
+    }));
+  }
   res.statusCode = 404;
   res.end("not found");
 });
@@ -187,7 +206,9 @@ wss.on("connection", (ws) => {
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
     const name = pkg.func_name;
     const params = pkg.params;
-    console.log("[WS] <- " + name + " " + JSON.stringify(params));
+    // Log từng lệnh để debug, nhưng ở tải thật đây là chi phí đồng bộ trên đường nóng (JSON.stringify +
+    // ghi file mỗi lệnh): MOCK_LOG_CMDS=0 tắt riêng dòng này khi chạy đông người chơi.
+    if (LOG_CMDS) console.log("[WS] <- " + name + " " + JSON.stringify(params));
 
     if (name === "Login") { handleLogin(ws, params); return; }
 
@@ -202,22 +223,32 @@ wss.on("connection", (ws) => {
     global.__player = connState.attr;
     global.__server_id = connState.server_id || 0;
     // Snapshot for the ledger/persist layer taken before the handler runs (T5b).
+    const tCap = process.hrtime.bigint();
     const cap = persist.capture(connState);
+    const tCapEnd = process.hrtime.bigint();
     // Vàng/kim cương trước lệnh: chênh lệch sau lệnh là số ĐÃ TIÊU, để activity_store cộng tiến độ
     // Hoạt động types 5/6 (một chỗ duy nhất, không phải sửa từng handler).
     const moneyBefore = { gold: Number(connState.attr.gold) || 0, stone: Number(connState.attr.stone) || 0 };
     let result;
     try {
       result = fn ? fn(params) : {};
+      METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
     } catch (e) {
       // A broken handler must fail its own request, not take the whole mock server down.
       console.log("[WS] handler error in " + name + ": " + e.stack);
       logError(name, params, e, connState.player.id || null);
+      METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
       result = { error: { code: -1, msg: "Lỗi máy chủ test: " + name } };
     }
     // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
     // a command that failed must not advance anything, so this runs only for a successful reply.
     const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
+    // Bất biến của T5b, nay được ĐO chứ không chỉ tin: reply lỗi thì state không được đổi (nếu đổi,
+    // lệnh đó không được ghi nên ledger/DB lệch âm thầm). Chỉ snapshot trên đường lỗi nên rất hiếm.
+    if (failed && METRICS.enabled && connState.player.id) {
+      const moved = persist.diff(cap.led, persist.ledgerSnap(connState));
+      if (moved.length) METRICS.changedOnError(name, moved);
+    }
     if (!failed) {
       ACTIVITY.advance({
         cmd: name, params,
@@ -232,6 +263,7 @@ wss.on("connection", (ws) => {
       out.error = error || { code: err_code, msg: err_msg || "" };
       out.msg = out.error.msg; // custom screens (Raid) read packet.msg
       out.data = rest;
+      METRICS.commandError(name);
     }
     // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
     // reads Hero2Soul before showing its popup), PlayerAttr after it.
@@ -269,6 +301,10 @@ async function handleLogin(ws, params) {
     return;
   }
   try {
+    // Người chơi vừa rớt mạng rồi vào lại: lệnh cuối của phiên trước có thể còn đang ghi. Đọc DB
+    // trước khi ghi xong sẽ trả lại state CŨ (mất đồ vừa dùng) — chờ hàng đợi của đúng nhân vật này.
+    const online = await characters.findId(session.accountId, sid);
+    if (online) await persist.idleFor(online);
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
     // Second socket of the same character shares the live state object (state.js registry); the
