@@ -38,9 +38,11 @@ step "1/12 Kiểm tra máy đích"
 # VPS thuê có thể là Ubuntu 24.04 (LTS hiện tại) hoặc 26.04 (LTS kế tiếp) — mọi bước dưới đây không phụ
 # thuộc số phiên bản, chỉ đọc /etc/os-release để báo đúng và áp dụng khác biệt (kho Postgres/Node).
 OS_ID=""; OS_VER=""; OS_NAME="không rõ"
-if [ -r /etc/os-release ]; then
+# OS_RELEASE_FILE để chạy thử đường đi của bản Ubuntu khác (vd 26.04) mà không cần máy thật.
+OS_RELEASE_FILE=${OS_RELEASE_FILE:-/etc/os-release}
+if [ -r "$OS_RELEASE_FILE" ]; then
   # shellcheck disable=SC1091
-  . /etc/os-release
+  . "$OS_RELEASE_FILE"
   OS_ID=${ID:-}; OS_VER=${VERSION_ID:-}; OS_NAME=${PRETTY_NAME:-không rõ}
   log "hệ điều hành: $OS_NAME (ID=$OS_ID, VERSION_ID=${OS_VER:-?})"
   if [ "$OS_ID" != "ubuntu" ]; then
@@ -105,21 +107,41 @@ fi
 [ "$DRY" = 1 ] || command -v npm >/dev/null 2>&1 || die "không có npm (gói nodejs phải kèm npm)"
 
 # ---------------------------------------------------------------- 4. Postgres 16
-step "4/12 PostgreSQL ${PG_MAJOR}"
-if command -v psql >/dev/null 2>&1 && [ -d "/etc/postgresql/${PG_MAJOR}/main" ]; then
-  log "  đã có Postgres ${PG_MAJOR} ($(psql --version))"
+step "4/12 PostgreSQL (ưu tiên ${PG_MAJOR})"
+# Bản Postgres THẬT SỰ dùng = cluster đang có trong /etc/postgresql (Ubuntu 26.04 có thể đã là 17/18).
+installed_pg_major() {
+  ls -1d /etc/postgresql/*/main 2>/dev/null | sed -n 's#.*/\([0-9][0-9]*\)/main#\1#p' | sort -n | tail -1
+}
+CUR_PG=$(installed_pg_major || true)
+if [ -n "${CUR_PG:-}" ] && [ "$CUR_PG" -ge "$PG_MAJOR" ]; then
+  PG_MAJOR=$CUR_PG
+  log "  đã có Postgres ${PG_MAJOR} ($(psql --version 2>/dev/null || echo psql))"
 else
   # Ubuntu 24.04 có sẵn postgresql-16; 22.04 chỉ có 14 → thêm kho PGDG (apt.postgresql.org).
   CAND=$(apt-cache policy "postgresql-${PG_MAJOR}" 2>/dev/null | awk '/Candidate:/{print $2; exit}')
   if [ -z "${CAND:-}" ] || [ "$CAND" = "(none)" ]; then
-    log "  kho Ubuntu không có postgresql-${PG_MAJOR} → thêm kho PGDG"
+    log "  kho Ubuntu không có postgresql-${PG_MAJOR} → thử thêm kho PGDG"
     run apt-get install -y -qq postgresql-common
-    run_sh "yes '' | /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y"
+    # (không gọi hàm `warn` trong run_sh: nó chạy ở shell con, không có hàm của common.sh)
+    if ! run_sh "yes '' | /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y"; then
+      warn "kho PGDG chưa hỗ trợ Ubuntu ${OS_VER} — sẽ dùng bản Postgres của Ubuntu đóng gói"
+    fi
     run apt-get update -qq
   fi
-  run apt-get install -y -qq "postgresql-${PG_MAJOR}" "postgresql-client-${PG_MAJOR}"
+  # Cài 16 nếu được; bản Ubuntu mới mà PGDG chưa có 16 thì dùng đúng bản Ubuntu đóng gói (migration
+  # của game chạy được từ PG 14 trở lên: citext, jsonb, generated, partial index).
+  if run apt-get install -y -qq "postgresql-${PG_MAJOR}" "postgresql-client-${PG_MAJOR}"; then
+    :
+  else
+    warn "không cài được postgresql-${PG_MAJOR} → dùng bản Postgres mà Ubuntu ${OS_VER} đóng gói"
+    run apt-get install -y -qq postgresql postgresql-client
+    CUR_PG=$(installed_pg_major || true)
+    [ -n "${CUR_PG:-}" ] && PG_MAJOR=$CUR_PG
+    log "  dùng Postgres ${PG_MAJOR} (bản của Ubuntu)"
+  fi
 fi
 [ "$DRY" = 1 ] || [ -d "/etc/postgresql/${PG_MAJOR}/main" ] || die "không thấy /etc/postgresql/${PG_MAJOR}/main — kiểm tra cài đặt Postgres"
+[ "$PG_MAJOR" -ge 14 ] || warn "Postgres ${PG_MAJOR} quá cũ (cần ≥ 14)"
 run systemctl enable postgresql
 run systemctl start postgresql
 
@@ -185,7 +207,7 @@ fi
 unset KPASS
 
 # ---------------------------------------------------------------- 7. tham số Postgres cho 2 GB
-step "7/12 Tham số Postgres nhẹ cho 2 GB RAM"
+step "7/12 Tham số Postgres cho 1 vCPU / 2 GB (Postgres ${PG_MAJOR})"
 PGCONF="/etc/postgresql/${PG_MAJOR}/main"
 # shared_buffers 256 MB ~ 12% RAM; effective_cache_size 768 MB (phần còn lại cho OS cache);
 # work_mem 4 MB × vài chục kết nối là an toàn; đĩa SSD nên random_page_cost 1.1.

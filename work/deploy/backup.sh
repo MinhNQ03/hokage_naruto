@@ -85,3 +85,8 @@ while IFS= read -r f; do
 done < <(list_backups)
 log "đang giữ $((KEPT > KEEP_BACKUPS ? KEEP_BACKUPS : KEPT))/$KEEP_BACKUPS bản trong $BACKUP_DIR"
 df -h "$BACKUP_DIR" | awk 'NR==2{print "  ổ đĩa còn trống: "$4" ("$5" đã dùng)"}'
+# VPS chỉ 20 GB: 14 bản dump + journald 400 MB. Còn dưới 1 GB là phải xử lý ngay, không để ổ đầy.
+FREE_MB=$(df -Pm "$BACKUP_DIR" | awk 'NR==2{print $4}')
+if [ "${FREE_MB:-0}" -lt 1000 ]; then
+  warn "ổ đĩa chỉ còn ${FREE_MB} MB (VPS 20 GB) — xoá bớt bản sao lưu cũ hoặc giảm KEEP_BACKUPS, kiểm: journalctl --disk-usage"
+fi

@@ -104,12 +104,15 @@ sample_vps() {
     rss=$(ps -o rss= -p "${RPID:-0}" 2>/dev/null | awk '{printf "%d", $1/1024}')
     load=$(awk '{print $1}' /proc/loadavg)
     freem=$(awk '/MemAvailable/{printf "%d", $2/1024}' /proc/meminfo)
-    printf '%s %s %s\n' "${rss:-0}" "${load:-0}" "${freem:-0}"
+    cpu=$(vmstat 1 2 2>/dev/null | tail -1 | awk '{printf "%d", 100 - $15}')
+    printf '%s %s %s %s\n' "${rss:-0}" "${load:-0}" "${freem:-0}" "${cpu:-0}"
     return 0
   fi
+  # VPS: một lần ssh đo tiến trình node lớn nhất, load, RAM trống và CPU% toàn máy trong 1 giây
+  # (vmstat: cột áp cuối là %idle → CPU dùng = 100 - idle).
   remote "rss=\$(ps -C node -o rss= | sort -rn | head -1 | tr -d ' '); \
           [ -n \"\$rss\" ] || rss=0; \
-          echo \$((rss / 1024)) \$(awk '{print \$1}' /proc/loadavg) \$(awk '/MemAvailable/{printf \"%d\", \$2/1024}' /proc/meminfo)"
+          echo \$((rss / 1024)) \$(awk '{print \$1}' /proc/loadavg) \$(awk '/MemAvailable/{printf \"%d\", \$2/1024}' /proc/meminfo) \$(vmstat 1 2 2>/dev/null | tail -1 | awk '{printf \"%d\", 100 - \$15}')"
 }
 
 # ---------------------------------------------------------------- 0. thông tin VPS
@@ -249,17 +252,20 @@ fi
 # ---------------------------------------------------------------- 5. tổng kết RSS/CPU
 step "5/5 Tài nguyên VPS trong lúc chạy tải"
 if [ -s "$OUT/vps_samples.txt" ]; then
-  read -r RSS_MAX LOAD_MAX FREE_MIN <<<"$(awk '
-    { if ($1+0 > r) r=$1+0; if ($2+0 > l) l=$2+0; if (f==0 || $3+0 < f) f=$3+0 }
-    END { printf "%d %.2f %d", r, l, f }' "$OUT/vps_samples.txt")"
-  log "mẫu (RSS_MB load1 RAM_trống_MB) — $(wc -l < "$OUT/vps_samples.txt") điểm, mỗi 5 s:"
+  read -r RSS_MAX LOAD_MAX FREE_MIN CPU_MAX <<<"$(awk '
+    { if ($1+0 > r) r=$1+0; if ($2+0 > l) l=$2+0; if (f==0 || $3+0 < f) f=$3+0; if ($4+0 > c) c=$4+0 }
+    END { printf "%d %.2f %d %d", r, l, f, c }' "$OUT/vps_samples.txt")"
+  log "mẫu (RSS_MB load1 RAM_trống_MB CPU%) — $(wc -l < "$OUT/vps_samples.txt") điểm, mỗi 5 s:"
   awk 'NR==1 || NR%3==0' "$OUT/vps_samples.txt" | sed 's/^/    /' | head -12
   if [ "${RSS_MAX:-0}" -lt "$MAX_RSS" ]; then
     ok "RSS tiến trình game đỉnh ${RSS_MAX} MB < ${MAX_RSS} MB (MemoryMax=1G)"
   else
     bad "RSS tiến trình game đỉnh ${RSS_MAX} MB ≥ ${MAX_RSS} MB — nguy cơ bị MemoryMax giết"
   fi
-  log "load average 1 phút cao nhất: ${LOAD_MAX:-?} · RAM trống thấp nhất: ${FREE_MIN:-?} MB"
+  log "load average 1 phút cao nhất: ${LOAD_MAX:-?} · RAM trống thấp nhất: ${FREE_MIN:-?} MB · CPU toàn máy đỉnh: ${CPU_MAX:-?} %"
+  if [ "${CPU_MAX:-0}" -ge 95 ]; then
+    warn_ "CPU chạm ${CPU_MAX} % (1 vCPU = bão hoà) — người chơi sẽ thấy lag dù p95 còn dưới ngưỡng; cân nhắc giảm server/người hoặc nâng gói"
+  fi
   if [ "${FREE_MIN:-0}" -lt 100 ]; then warn_ "RAM trống xuống ${FREE_MIN} MB — máy sắp chạm swap, nên giảm số server/người"; fi
 else
   warn_ "không lấy được mẫu tài nguyên VPS"
