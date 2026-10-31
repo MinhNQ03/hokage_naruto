@@ -2,8 +2,9 @@
 Nhánh: `task/T5b-persist` (tách từ `task/T5a-db` tại commit merge `9b912ed`)
 Commits: `9cc2198` khởi đầu giống nhau · `c2aead9` ghi state + ledger · `966556b` MOCK_RESET ·
 `2c57e17` test T5b · `6e90d18` regress reset DB · `a3fb8fb` params jsonb an toàn · `cde6cb0` hai
-socket cùng nhân vật dùng chung state · `7e49e0f` báo cáo. Việc 1 (merge) + 2 fix hồi quy sau merge:
-`9b912ed`, `668c449`, `2e8619c`
+socket cùng nhân vật dùng chung state · `7e49e0f`, `3a18bf6`, `c1f43da` báo cáo.
+Nhánh `task/T5a-db` dừng ở commit merge `9b912ed`; hai fix phải có để regress PASS sau merge
+(`668c449`, `2e8619c`) nằm trên nhánh T5b này vì chúng được tìm ra khi chạy regress trên bản merge.
 
 ## Đã làm
 
