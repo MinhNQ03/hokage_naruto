@@ -83,6 +83,26 @@ const heroIdsIn = (json) => {
 };
 
 // ------------------------------------------------------------------ RULES: state của CHÍNH tài khoản
+// Một record ninja của tài khoản mới: Lv.1, exp 0, quality thấp nhất trong hero_quality, không mặc gì,
+// không ninja tool, Bát Môn 0, chưa thức tỉnh, kỹ năng 2..12 = 0. Dùng chung cho GetHeros (mọi ninja) và
+// Hero [id] (gọi riêng từng ninja — nhánh đọc cần tham số, seed ở đó sẽ lọt nếu chỉ gọi với []).
+function heroBad(h) {
+  const id = Number(h.hero_id) || 0;
+  const q = Math.min(...(HERO_Q[id] || [1]));
+  const bad = [];
+  if (Number(h.lv) !== 1) bad.push(`${id}.lv=${h.lv} (kỳ vọng 1)`);
+  if (Number(h.exp) !== 0) bad.push(`${id}.exp=${h.exp} (kỳ vọng 0)`);
+  if (Number(h.quality) !== q) bad.push(`${id}.quality=${h.quality} (kỳ vọng ${q})`);
+  if (Number(h.has_awake)) bad.push(`${id}.has_awake=${h.has_awake} (kỳ vọng 0)`);
+  if (Number(h.bagate_level)) bad.push(`${id}.bagate_level=${h.bagate_level} (Bát Môn kỳ vọng 0)`);
+  for (let i = 1; i <= 6; i++) {
+    if (Number(h["equip_" + i])) bad.push(`${id}.equip_${i}=${h["equip_" + i]} (chưa mặc gì)`);
+    if (Number(h["ninja_tool_" + i])) bad.push(`${id}.ninja_tool_${i}=${h["ninja_tool_" + i]} (chưa có ninja tool)`);
+  }
+  for (let i = 2; i <= 12; i++) if (Number(h["skill_" + i + "_lv"])) bad.push(`${id}.skill_${i}_lv=${h["skill_" + i + "_lv"]} (kỳ vọng 0)`);
+  return bad;
+}
+
 // Mỗi hàm trả về danh sách lỗi (rỗng = đạt). ctx = { me, heroes, attr }.
 const RULES = {
   PlayerInfo: (d, ctx) => {
@@ -111,20 +131,7 @@ const RULES = {
     const ids = Object.keys(heroes).map(Number).sort((a, b) => a - b);
     const want = oracle.STARTER_HEROES.slice().sort((a, b) => a - b);
     if (!eqJson(ids, want)) bad.push("danh sách ninja=" + JSON.stringify(ids) + " (kỳ vọng " + JSON.stringify(want) + ")");
-    for (const id of ids) {
-      const h = heroes[id] || {};
-      const q = Math.min(...(HERO_Q[id] || [1]));
-      if (Number(h.lv) !== 1) bad.push(`${id}.lv=${h.lv} (kỳ vọng 1)`);
-      if (Number(h.exp) !== 0) bad.push(`${id}.exp=${h.exp} (kỳ vọng 0)`);
-      if (Number(h.quality) !== q) bad.push(`${id}.quality=${h.quality} (kỳ vọng ${q})`);
-      if (Number(h.has_awake)) bad.push(`${id}.has_awake=${h.has_awake} (kỳ vọng 0)`);
-      if (Number(h.bagate_level)) bad.push(`${id}.bagate_level=${h.bagate_level} (Bát Môn kỳ vọng 0)`);
-      for (let i = 1; i <= 6; i++) {
-        if (Number(h["equip_" + i])) bad.push(`${id}.equip_${i}=${h["equip_" + i]} (chưa mặc gì)`);
-        if (Number(h["ninja_tool_" + i])) bad.push(`${id}.ninja_tool_${i}=${h["ninja_tool_" + i]} (chưa có ninja tool)`);
-      }
-      for (let i = 2; i <= 12; i++) if (Number(h["skill_" + i + "_lv"])) bad.push(`${id}.skill_${i}_lv=${h["skill_" + i + "_lv"]} (kỳ vọng 0)`);
-    }
+    for (const id of ids) bad.push(...heroBad(heroes[id] || {}));
     ctx.heroes = heroes;
     return bad;
   },
@@ -257,16 +264,12 @@ const RULES = {
   PlayerTreasure: (d) => (emptyArr(d.treasures) ? [] : ["treasures=" + JSON.stringify(d.treasures).slice(0, 200)]),
   GetAllHeroStatus: (d, ctx) => (d.heros || []).filter((h) => ctx.heroes[h.hero_id] && Number(h.status)).map((h) => `${h.hero_id}.status=${h.status} (chưa xuất chiến)`) ,
   GetHeroAwakeTasks: (d) => Object.entries(d || {}).filter(([, v]) => Number(v)).map(([k]) => "nhiệm vụ thức tỉnh đã xong " + k),
-  // Một ninja: cùng kỳ vọng như GetHeros (lv 1, chưa mặc gì, chưa có tool, kỹ năng 2..12 = 0).
+  // Một ninja: cùng kỳ vọng như GetHeros (lv 1, chưa mặc gì, chưa có tool, Bát Môn 0, kỹ năng 2..12 = 0).
   Hero: (d, ctx) => {
     const h = d.hero || {};
     const id = Number(h.hero_id);
-    const bad = [];
-    if (!ctx.heroes[id]) bad.push("ninja " + id + " không có trong tài khoản");
-    else if (Number(h.lv) !== 1 || Number(h.exp) !== 0) bad.push(`hero ${id} lv=${h.lv} exp=${h.exp} (kỳ vọng 1/0)`);
-    for (let i = 1; i <= 6; i++) if (Number(h["equip_" + i]) || Number(h["ninja_tool_" + i])) bad.push(`${id} có trang bị/tool ở ô ${i}`);
-    for (let i = 2; i <= 12; i++) if (Number(h["skill_" + i + "_lv"])) bad.push(`${id}.skill_${i}_lv=${h["skill_"+i+"_lv"]}`);
-    return bad;
+    if (!ctx.heroes[id]) return ["ninja " + id + " không có trong tài khoản"];
+    return heroBad(h);
   },
   // Push name (client không gửi): không được tự mang sẵn state nào.
   PlayerAttr: (d) => (emptyObj(d) ? [] : ["PlayerAttr trả sẵn: " + JSON.stringify(d).slice(0, 200)]),
@@ -401,6 +404,34 @@ const UNMODELED = {
     if (bad.length) fail(`${name} — ` + bad.join("; "));
   }
   console.log(`\nđã gọi ${checked}/${readSet.size} lệnh đọc trạng thái (${Object.keys(RULES).length} lệnh có kỳ vọng riêng, ${notOwn.size} lệnh dữ liệu NPC/cấu hình)`);
+
+  // ---- Phần 1b: lệnh đọc CẦN THAM SỐ ----------------------------------------------------------
+  // Gọi với id THẬT (từng ninja khởi đầu, từng vật phẩm/nhẫn trong túi) chứ không chỉ []: handler kiểu
+  // `Item [id]`/`Equip [id]`/`NinjaTool [id]` trả 0 khi thiếu tham số, nên gọi [] thì seed "thừa vật phẩm"
+  // sẽ luôn PASS giả.
+  const starterItems = Object.keys(NEW.items).map(Number);
+  const starterEquips = Object.keys(NEW.equips).map(Number);
+  const otherItem = CONF.item.map((r) => Number(r.id)).find((id) => !(id in NEW.items));
+  const otherEquip = CONF.equip.map((r) => Number(r.id)).find((id) => !(id in NEW.equips));
+  const anyTool = Number((CONF.ninja_tool[0] || {}).id);
+  const amountBad = (label, got, want, key) => (Number(got) === Number(want) ? [] : [`${label}.${key}=${got} (kỳ vọng ${want})`]);
+  const extra = [];
+  for (const id of oracle.STARTER_HEROES) extra.push({ cmd: "Hero", params: [id], check: (d) => (d.hero ? heroBad(d.hero) : ["không trả record ninja"]) });
+  for (const id of starterItems) extra.push({ cmd: "Item", params: [id], check: (d) => amountBad(`Item[${id}]`, (d.item || {}).amount, NEW.items[id], "amount") });
+  for (const id of starterEquips) extra.push({ cmd: "Equip", params: [id], check: (d) => amountBad(`Equip[${id}]`, (d.equip || {}).amount, NEW.equips[id], "amount") });
+  if (otherItem) extra.push({ cmd: "Item", params: [otherItem], check: (d) => amountBad(`Item[${otherItem}]`, (d.item || {}).amount, 0, "amount") });
+  if (otherEquip) extra.push({ cmd: "Equip", params: [otherEquip], check: (d) => amountBad(`Equip[${otherEquip}]`, (d.equip || {}).amount, 0, "amount") });
+  if (anyTool) extra.push({ cmd: "NinjaTool", params: [anyTool], check: (d) => amountBad(`NinjaTool[${anyTool}]`, (d.ninja_tool || {}).amount, 0, "amount") });
+  let extraPass = 0;
+  for (const e of extra) {
+    const r = await send(e.cmd, e.params);
+    if (r.timeout) { fail(`${e.cmd} ${JSON.stringify(e.params)} — không trả lời`); continue; }
+    if (r.error) { fail(`${e.cmd} ${JSON.stringify(e.params)} — trả lỗi: ${JSON.stringify(r.error)}`); continue; }
+    const bad = e.check(r.data && typeof r.data === "object" ? r.data : {});
+    if (bad.length) fail(`${e.cmd} ${JSON.stringify(e.params)} — ` + bad.join("; "));
+    else extraPass++;
+  }
+  console.log(`đã gọi ${extraPass}/${extra.length} lệnh đọc CẦN THAM SỐ (từng ninja, từng vật phẩm/nhẫn trong túi)`);
 
   // ---- Phần 2: luật mở Vĩ thú (beast.md) — không hồn thì không mở được, đủ hồn thì mở ĐÚNG 1 con.
   const beastTry = async (label, expectOk, expectCount) => {

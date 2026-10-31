@@ -3,6 +3,7 @@ ok   GetLvReward — lỗi đúng (quà cấp chưa model)
 ok   GetWorShipGold — lỗi đúng (thờ thần chưa model)
 
 đã gọi 137/137 lệnh đọc trạng thái (61 lệnh có kỳ vọng riêng, 74 lệnh dữ liệu NPC/cấu hình)
+đã gọi 21/21 lệnh đọc CẦN THAM SỐ (từng ninja, từng vật phẩm/nhẫn trong túi)
 ok   mở Vĩ thú khi chưa có hồn — "Cần 20 hồn của ninja để mở Vĩ thú này (đang có 0)"
 ok   mở Vĩ thú với 20 hồn — mở 1 vĩ thú
 ok   mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40) — "Cần 40 hồn của ninja để mở Vĩ thú này (đang có 20)"
