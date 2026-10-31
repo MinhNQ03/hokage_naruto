@@ -207,23 +207,6 @@ var FightEmbattleView = EmbattlePanel.extend({
             {
                 bmark = true;
                 var index = i;
-                // The saved lineup (gameArmy.common_str) can already hold this new ninja: the guide
-                // then points at a card that is already chosen, a tap REMOVES that ninja, and the
-                // step never completes. Nothing to add means the step is already satisfied.
-                var chosen = false;
-                for (var k in this.army_arr)
-                {
-                    if (this.army_arr[k].id == gamePlayer.getHeros[i].id)
-                    {
-                        chosen = true;
-                        break;
-                    }
-                }
-                if (chosen)
-                {
-                    gameGuide.setGuideResult("addEmbattle", 1);
-                    return;
-                }
                 gameGuide.getGuideResult("addEmbattle", function(value) {
                     if (!value && GameGuideStep < 12 && (!gamePlayer.level || gamePlayer.level <= 1))
                         gameGuide.onGuideToEmbattle(index, _this.btn_guide);
