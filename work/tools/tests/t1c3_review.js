@@ -3,7 +3,7 @@
 //   Chat / LsvChatSend / SendLatern   -> the line is in LsvChatHistory afterwards
 //   AddBlack / RemoveFromBlack        -> BlackList really holds / drops the player
 //   ChangeFrame [frameId]             -> icon carries the frame (Player.js:649 floor(icon/100000))
-//   UnlockBreast [heroId]             -> the hero really gets its beasts
+//   UnlockBreast [heroId]             -> the hero really gets its NEXT beast (needs 20 souls first, T4c)
 //   CreateGroup / SetHire / NoEndSkipLayer / CreateOrder
 //                                     -> clear Vietnamese error, and no gold/diamond spent
 const path = require("path");
@@ -11,7 +11,8 @@ const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 
 const FRAME = Number(CONFIG.item.find((r) => Number(r.item_type) === 10 && Number(r.id) > 0).id);
-const BEAST_HERO = 10070; // a ninja the new account owns but whose beasts are not unlocked
+// Sasuke (STARTER_HEROES[1]): 0 vĩ thú, và không test nào khác mở vĩ thú của ninja này.
+const BEAST_HERO = 10030;
 const BLACK_ID = 424242;
 
 const attr = { gold: 0, stone: 0, icon: 0 };
@@ -87,11 +88,15 @@ ws.on("open", async () => {
   r = await ask("ChangeFrame", [987654]);
   check("ChangeFrame khung lạ", !!r.error, r.error ? "lỗi đúng: " + r.error.msg : "đáng lẽ phải lỗi");
 
-  // 5. Mở vĩ thú: danh sách vĩ thú của ninja phải xuất hiện
+  // 5. Mở vĩ thú: chưa có hồn thì bị từ chối; mua 20 hồn (shop Bó Ren) thì mở ĐÚNG 1 con kế tiếp
+  // (beast.md: BEAST_UNLOCK_NEED_SOUL = 20,40,…; tài khoản mới không còn được mở sẵn vĩ thú — T4c).
+  r = await ask("UnlockBreast", [BEAST_HERO]);
+  check("UnlockBreast thiếu hồn", !!r.error, r.error ? "lỗi đúng: " + r.error.msg : "đáng lẽ phải lỗi");
+  await ask("BuySoulShopItem", [BEAST_HERO, 1]);
   r = await ask("UnlockBreast", [BEAST_HERO]);
   await ask("BeastInfo");
   const list = (beasts && beasts[BEAST_HERO]) || [];
-  check("UnlockBreast", !r.error && list.length > 0, "ninja " + BEAST_HERO + " có " + list.length + " vĩ thú" + (r.error ? " lỗi: " + r.error.msg : ""));
+  check("UnlockBreast", !r.error && list.length === 1, "ninja " + BEAST_HERO + " có " + list.length + " vĩ thú" + (r.error ? " lỗi: " + r.error.msg : ""));
 
   // 6. Lệnh chưa model: lỗi tiếng Việt, không trừ tiền
   // ReceiveAchievement KHÔNG còn ở đây: T4a đã model thành tựu (trao thưởng theo ConfigData.achievement).

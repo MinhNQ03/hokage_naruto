@@ -57,16 +57,26 @@ module.exports = {
   },
 
   BeastInfo: () => ({ Beasts: store.beastsByHero }),
+  // Mở khoá Vĩ thú KẾ TIẾP của một ninja (TailsUpgrade.js:440-475 gửi [heroId]): cần đủ hồn của chính
+  // ninja đó — BEAST_UNLOCK_NEED_SOUL = 20,40,…,180 cho con thứ 1..9 (docs/game_spec/beast.md). Hồn là
+  // vật phẩm item_type 2 có merge_id = hero id (gamePlayer.findSoulNum). Tài khoản mới chưa có hồn nên
+  // không mở được con nào.
   UnlockBreast: (params = []) => {
     const heroId = Number(params[0]);
-    if (!heroId) return E.heroMissing();
+    if (!heroId || !S.heroes[heroId]) return E.heroMissing();
+    const owned = (store.beastsByHero[heroId] || []).length;
+    if (owned >= store.BEAST_IDS.length) return E.invalidMsg("Bạn đã mở toàn bộ 9 Vĩ thú rồi");
+    const need = store.soulNeeded(owned);
+    const soul = CONFIG.item.find((r) => r.item_type === 2 && r.merge_id === heroId);
+    const have = soul ? Number(S.items[soul.id]) || 0 : 0;
+    if (have < need) return E.noSoul(need);
     store.unlockBeasts(heroId);
-    return { Beasts: store.beastsByHero };
+    const all = store.beastsByHero;
+    S.push("Beast", { beast: all[heroId] });
+    return { Beasts: all };
   },
-  Beast: (params = []) => {
-    const heroId = Number(params[0]) || 10020;
-    return { beast: store.unlockBeasts(heroId) };
-  },
+  // Trùng tên với push `Beast` (Player.updateTails): chỉ ĐỌC vĩ thú của ninja, không mở khoá.
+  Beast: (params = []) => ({ beast: store.beastsByHero[Number(params[0])] || [] }),
 
   OpponentInfo: () => opponentGroup(false),
   CsOpponentInfo: () => opponentGroup(true),

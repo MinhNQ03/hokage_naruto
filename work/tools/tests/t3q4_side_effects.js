@@ -207,10 +207,14 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   check(Number(d["PLAYER_DIALY_TASK_7"]) === 1, "UpgradeSkill: nhiệm vụ ngày type 7 = 1 (thực tế " + d["PLAYER_DIALY_TASK_7"] + ")");
 
   // ---------- 7. Vĩ thú: mở khoá + nâng bằng đá -> nhiệm vụ ngày type 10 (người chơi #4) -----------
+  // T4c: tài khoản mới KHÔNG có vĩ thú nào; mở khoá cần 20 hồn của chính ninja (beast.md). Dùng ninja
+  // cuối của tài khoản để không đụng test khác (t1c3_beast mở Naruto, t1c3_review mở Sasuke).
   const beastRow = CONF.beast.find((b) => Number(b.level) === 1) || CONF.beast[0];
-  r = await s.ask("UnlockBreast", [heroId]);
-  check(!r.error, "UnlockBreast mở khoá Vĩ thú cho ninja " + heroId);
-  r = await s.ask("UpgradeBeastByStone", [heroId, Number(beastRow.id)]);
+  const beastHero = Number(Object.keys((await s.ask("GetHeros", [])).data || {}).pop()) || heroId;
+  await s.ask("BuySoulShopItem", [beastHero, 1]);
+  r = await s.ask("UnlockBreast", [beastHero]);
+  check(!r.error, "UnlockBreast mở khoá Vĩ thú cho ninja " + beastHero);
+  r = await s.ask("UpgradeBeastByStone", [beastHero, Number(beastRow.id)]);
   check(!r.error, "UpgradeBeastByStone nâng Vĩ thú " + beastRow.id + " — " + ((r.error || {}).msg || "ok"));
   d = await daily(s);
   check(Number(d["PLAYER_DIALY_TASK_10"]) === 2, "mở khoá + nâng Vĩ thú: nhiệm vụ ngày type 10 = 2 (thực tế " + d["PLAYER_DIALY_TASK_10"] + ")");

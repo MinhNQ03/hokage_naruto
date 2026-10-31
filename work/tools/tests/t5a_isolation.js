@@ -104,8 +104,13 @@ async function main() {
   check("kỹ năng: A/S2 không đổi", (await skLv(a2)) === a2Sk0, `A/S2 ${a2Sk0}->${await skLv(a2)}`);
 
   // --- 3. nuôi vĩ thú (beast_store beastsByHero): A nuôi Nhất Vĩ của Naruto -> exp chỉ ở A ---
-  const beastList = await rpc(a1, "Beast", [10020]);
-  const beastId = beastList.data.beast[0].beast_id;
+  // Mở Nhất Vĩ đúng luật trước (beast.md: 20 hồn của chính ninja — shop Bó Ren bán 20 hồn/lần), vì tài
+  // khoản mới không còn được mở sẵn vĩ thú nào (T4c).
+  const soulBuy = await rpc(a1, "BuySoulShopItem", [10020, 1]);
+  check("mua 20 hồn Naruto ở A ok", !soulBuy.error, JSON.stringify(soulBuy.error || ""));
+  const unlocked = await rpc(a1, "UnlockBreast", [10020]);
+  check("mở Nhất Vĩ của A ok", !unlocked.error, JSON.stringify(unlocked.error || ""));
+  const beastId = (((unlocked.data || {}).Beasts || {})[10020] || [{}])[0].beast_id;
   const ub = await rpc(a1, "UpgradeBeastByStone", [10020, beastId]);
   check("nuôi vĩ thú A ok", !ub.error, JSON.stringify(ub.error || ""));
   const expOf = (info) => ((info.Beasts || {})[10020] || []).find((x) => x.beast_id === beastId);
@@ -113,8 +118,9 @@ async function main() {
   const bB = (await rpc(b1, "BeastInfo", [])).data;
   const a2B = (await rpc(a2, "BeastInfo", [])).data;
   check("vĩ thú: A exp tăng", (expOf(aB) || {}).exp > 0, "A exp=" + (expOf(aB) || {}).exp);
-  check("vĩ thú: B exp=0", (expOf(bB) || {}).exp === 0, "B exp=" + (expOf(bB) || {}).exp);
-  check("vĩ thú: A/S2 exp=0", (expOf(a2B) || {}).exp === 0, "A/S2 exp=" + (expOf(a2B) || {}).exp);
+  // B và A/S2 chưa mở vĩ thú nào (T4c: tài khoản mới 0 vĩ thú) ⇒ không có bản ghi.
+  check("vĩ thú: B không có bản ghi", !expOf(bB), "B=" + JSON.stringify(expOf(bB) || null));
+  check("vĩ thú: A/S2 không có bản ghi", !expOf(a2B), "A/S2=" + JSON.stringify(expOf(a2B) || null));
 
   // --- 3b. mua vật phẩm shop (zzz_shop sold): A mua -> ô đó chỉ hết hàng ở A ---
   const offer = async (ws) => JSON.parse((await rpc(ws, "ShopInfo", [1])).data.playerShop.info);
