@@ -1,0 +1,25 @@
+[0] hộp thoại: bấm "Hôm nay chúng ta tới so …"
+[1] click mask "Nhấp Cốt Truyện" (208,444) step=5
+[2] click mask "Nhấp Ải thứ 1" (367,522) step=5
+[3] click mask "Nhấp bắt đầu" (966,563) step=5
+[4] click mask "Chọn Ninja xuất chiến" (248,124) step=5
+[5] click mask "Chọn Ninja xuất chiến" (382,124) step=5
+[6] click mask "Chọn Ninja xuất chiến" (516,124) step=5
+[7] click mask "Nhấp xuất chiến" (1002,558) step=5
+[8] trận: bấm Auto
+[9] trận: bấm Auto
+[10] trận: bấm Auto
+[11] trận: bấm Auto
+[12] trận: bấm Auto
+[13] trận: bấm Auto
+[14] trận: bấm Auto
+[15] trận: bấm Auto
+[16] trận: bấm Auto
+[17] trận: bấm Auto
+[18] màn kết quả: bấm thoát
+[19] click mask "Nhấp menu" (1064,36) step=7
+[20] click mask "Nhấp nút Ninja" (1072,111) step=7
+[21] click mask "Nhấp Ninja thứ 1" (323,192) step=7
+[22] click mask "Nhấp thanh trang bị ải thứ 1" (846,96) step=7
+[23] click mask "Nhấp trang bị" (568,553) step=7
+DỪNG: 12 vòng không đổi màn hình. step=8 log={"events":["HTTP 404 http://127.0.0.1:8089/res/deadSound/dead_15201.mp3","HTTP 404 http://127.0.0.1:8089/res/deadSound/dead_15212.mp3","HTTP 404 http://127.0.0.1:8089/res/deadSound/dead_15213.mp3"],"toasts":[],"listenerErrors":[],"listenerErrorCount":0}
