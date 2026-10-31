@@ -25,14 +25,14 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 28 | 9 | **42** |
-| `open` | 0 | 29 | 25 | **54**\* |
+| `fixed` | 5 | 36 | 12 | **53** |
+| `open` | 0 | 21 | 22 | **43**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 0 | 6 | **6** |
 | **Tổng** | **5** | **59** | **48** | **112** |
 
-\* `open` gồm cả 9 dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #49, #55, #91, #97, #103, #29.
+\* `open` gồm cả 8 dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #49, #91, #97, #103, #29.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 
 ## Lỗi còn open — xếp theo mức chặn người chơi MỚI (blocker/major trước, minor ảnh hưởng ngay sau)
@@ -50,18 +50,13 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 9 | #91 | **Mua thêm lượt đánh ải** (`ResetChapter`) chưa có; rương sao 24/48/72 nhận qua thành tựu (phần thành tựu đã sửa) | major |
 | 10 | #46 | **Đấu trường** (Lv10): `ArenaInfo.rank` là số thay vì PkVo (hạng của tôi hiện 0) và không có CD 10 phút | major |
 | 11 | #47 | **Đấu trường**: `ArenaFight` luôn `isWin:1`, không đổi hạng/điểm/lịch sử | major |
-| 12 | #54 | **Học viện** (Lv52): 5 khoá luôn cố định `expire_time = NOW+7200`, đồng hồ không chạy, không hết hạn | major |
-| 13 | #57 | **Cứ Điểm** (Lv30): chiếm mỏ 0 phí, khai thác 5 phút thay vì 4 giờ, không giới hạn 3 mỏ/8 lượt/ninja bận | major |
-| 14 | #60 | **Cứ Điểm**: cướp mỏ cho 20.000 vàng cố định, không trừ lượt, `tg_num`=0, không lấy gì của người bị cướp | major |
-| 15 | #64 | **Săn Bắt/Thí Luyện**: thiếu `CHAPTER_DIFFICULT_5503/5504` ⇒ lượt vô hạn, không hồi 600 s | major |
-| 16 | #67 | **Càn quét ải đặc biệt** không kiểm 3 sao/vé 40010/lượt | major |
-| 17 | #71 | **Tranh Bá** (Lv30): bắt đầu lại vô hạn, chọn được cả độ khó cao nhất (`GetNinjaPassData {}`) | major |
-| 18 | #75 | **Nhiệm vụ** (Lv40): "Làm mới" trừ 50.000 vàng/KC mà **nhiệm vụ không đổi**, bộ đếm luôn 0 | major |
-| 19 | #76 | **Nhiệm vụ**: càn quét trả 1 món cố định (config `task` không có cột số món) | major |
-| 20 | #78 | **Thức tỉnh**: `UpgradeQuality` bỏ qua `need_soul`/`need_fruit`/`need_item` (bậc ≥10) và nhiệm vụ S | major |
-| 21 | #81–#87 | **Bang hội** (Lv30): danh sách bang rỗng, tạo/xin/rời bang, lễ bái, cấu hình bang, HUD tài nguyên (`[object Object]`), guild chiến — chưa model | major |
-| 22 | #88/#89 | **Boss liên server/RAID**: `CrossBossInfo {}` → TypeError, không có thưởng hạng boss | minor |
-| 23 | #101 | **Tutorial**: bước 13–18 (Thành tựu/Kỹ năng) — nguyên nhân đã sửa, chưa chơi lại bằng click | minor |
+| 12 | #67 | **Càn quét ải đặc biệt** không kiểm 3 sao/vé 40010/lượt | major |
+| 13 | #75 | **Nhiệm vụ** (Lv40): "Làm mới" trừ 50.000 vàng/KC mà **nhiệm vụ không đổi**, bộ đếm luôn 0 | major |
+| 14 | #76 | **Nhiệm vụ**: càn quét trả 1 món cố định (config `task` không có cột số món) | major |
+| 15 | #78 | **Thức tỉnh**: `UpgradeQuality` bỏ qua `need_soul`/`need_fruit`/`need_item` (bậc ≥10) và nhiệm vụ S | major |
+| 16 | #81–#87 | **Bang hội** (Lv30): danh sách bang rỗng, tạo/xin/rời bang, lễ bái, cấu hình bang, HUD tài nguyên (`[object Object]`), guild chiến — chưa model | major |
+| 17 | #88/#89 | **Boss liên server/RAID**: `CrossBossInfo {}` → TypeError, không có thưởng hạng boss | minor |
+| 18 | #101 | **Tutorial**: bước 13–18 (Thành tựu/Kỹ năng) — nguyên nhân đã sửa, chưa chơi lại bằng click | minor |
 
 ## Bảng bug
 
@@ -120,25 +115,25 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 51 | Lôi Đài → nhận điểm mùa | `ReceiceDarkArenaRecordPoint` báo "chưa hỗ trợ" ⇒ nút Nhận không chạy | minor | 12 | open | `ws_verify.txt [51]` error 42000; `zzz_unmodeled.js:36` |
 | 52 | Liên server (Lv70) | 5 lệnh fight trả err_code ⇒ toast **tiếng Anh** "needs a real battle replay" | minor | 5 | chấp nhận (cần server thật — TASKS_NEXT mục 2; lỗi nay là tiếng Việt mã 42000) | `ws_verify.txt [52]` CrossServerStatus all false + `CrossArenaFight` msg tiếng Việt |
 | 53 | Học viện (biển ngoài làng) | Ổ khoá "LV52" **nằm mãi** dù đủ cấp (nhánh gỡ khoá bị comment) | minor | 8 | cần click | `MainScene.js:328-332`; T3q9 |
-| 54 | Học viện → khoá huấn luyện | 5 khoá cố định `expire_time = NOW+7200`, đồng hồ **không chạy**, không hết hạn | major | 10 | open | `ws_verify.txt [54]` expire_time không đổi; `zz_modes.js:49-55` |
-| 55 | Học viện → học xong khoá | Bốc sai box (fallback 10011) + chọn khoá kế bỏ `adv_weight` | major | 10 | open — box đã đúng `chapter_box[81101]`=96101; **adv_weight vẫn bị bỏ** (chọn đều) | `ws_verify.txt [55]` items thuộc box 96101; `zz_modes.js:63-65` |
-| 56 | Học viện → "Tăng cấp ngay" | `quick_complete_stone`=0 mà vẫn hoàn thành **miễn phí**, trao 2 món | minor | 10 | open | `ws_verify.txt [56]` SchoolSweep[1] = ok, KC không đổi |
-| 57 | Cứ Điểm (kho báu) | Chiếm mỏ **0 phí**, khai thác **300 s** (spec 4 giờ), không kiểm 3 mỏ/8 lượt/ninja bận | major | 10 | open | `ws_verify.txt [57]` `plunder_time-create_time=300`; `zz_modes.js:148,263-275` |
-| 58 | Cứ Điểm (thu hoạch) | Trả **50.000 vàng + 2 món box 30011 cố định** cho mọi loại/cấp mỏ | major | 10 | open (bằng chứng tĩnh: mỏ phải chờ 4 giờ mới thu hoạch được nên không chạy được trong lượt test) | `ws_verify.txt [58]` ReviceTreasure = "Mỏ chưa khai thác xong"; `zz_modes.js:287-289` |
-| 59 | Cứ Điểm → tìm cứ điểm | Không trừ vàng (`FIND_GOLD`), luôn trả **cùng một NPC** `player_id 900101` | minor | 10 | open | `ws_verify.txt [59]` 2 lần tìm: cùng player_id, vàng không đổi; `zz_modes.js:154-161` |
-| 60 | Cứ Điểm → cướp mỏ | 20.000 vàng + 1 món cố định, `tg_num`=0, **không trừ lượt**, không lấy gì của người bị cướp | major | 10 | open | `ws_verify.txt [60]` `{"gold":20000,"tg_num":0}`; `zz_modes.js:292-298` |
-| 61 | Cứ Điểm (bộ đếm) | Thiếu `DUG_COUNT`/`PLUNDER_COUNT` ⇒ luôn 0/8, lượt cướp luôn đầy, không reset ngày | major | 4 | open | `ws_verify.txt [61]` DailyGet cả 2 khoá = 0; `zz_events.js:100-108` |
+| 54 | Học viện → khoá huấn luyện | 5 khoá cố định `expire_time = NOW+7200`, đồng hồ **không chạy**, không hết hạn | major | 10 | fixed 0217890e | `t11_school.js`; `ws_verify.txt [54]`; `zz_modes.js:49-110` |
+| 55 | Học viện → học xong khoá | Bốc sai box (fallback 10011) + chọn khoá kế bỏ `adv_weight` | major | 10 | fixed 4eec63f5 | `t11_school.js`; `ws_verify.txt [55]`; `zz_modes.js:67-79` |
+| 56 | Học viện → "Tăng cấp ngay" | `quick_complete_stone`=0 mà vẫn hoàn thành **miễn phí**, trao 2 món | minor | 10 | fixed 48ed5f86 | `t11_school.js`; `ws_verify.txt [56]`; `zz_modes.js:112-126` |
+| 57 | Cứ Điểm (kho báu) | Chiếm mỏ **0 phí**, khai thác **300 s** (spec 4 giờ), không kiểm 3 mỏ/8 lượt/ninja bận | major | 10 | fixed 467607ae | `t11_mineral.js`; `ws_verify.txt [57]`; `mineral_state.js`, `zz_modes.js:412-454` |
+| 58 | Cứ Điểm (thu hoạch) | Trả **50.000 vàng + 2 món box 30011 cố định** cho mọi loại/cấp mỏ | major | 10 | fixed a133afaf | `t11_mineral.js`; `ws_verify.txt [58]`; `zz_modes.js:456-472` |
+| 59 | Cứ Điểm → tìm cứ điểm | Không trừ vàng (`FIND_GOLD`), luôn trả **cùng một NPC** `player_id 900101` | minor | 10 | fixed 13db26fa | `t11_plunder.js`; `ws_verify.txt [59]`; `zz_modes.js:474-486` |
+| 60 | Cứ Điểm → cướp mỏ | 20.000 vàng + 1 món cố định, `tg_num`=0, **không trừ lượt**, không lấy gì của người bị cướp | major | 10 | fixed 03fe5f72 | `t11_plunder.js`; `ws_verify.txt [60]`; `zz_modes.js:488-535` |
+| 61 | Cứ Điểm (bộ đếm) | Thiếu `DUG_COUNT`/`PLUNDER_COUNT` ⇒ luôn 0/8, lượt cướp luôn đầy, không reset ngày | major | 4 | fixed 467607ae + 03fe5f72 | `t11_mineral.js`, `t11_plunder.js`; `ws_verify.txt [61]`; `zz_events.js:130-142` |
 | 62 | Cứ Điểm → mua lượt cướp | `goods2` 10001 (type 12) bị chặn "chưa hỗ trợ mua mục này" | minor | 12 | open | `ws_verify.txt [62]` error 42000; `zzz_shop.js:55` |
 | 63 | Săn Bắt (rơi đồ) | Mọi trận Săn Bắt rơi **0 món** (box tính `chapterId-40000` = 15041) | major | 7 | fixed bb56ed35 | `t4a_chapter_box.js`; 55041 → box 40041, 8–15 món |
-| 64 | Săn Bắt / Thí Luyện (lượt) | Lượt vô hạn, thời gian hồi không chạy (thiếu `CHAPTER_DIFFICULT_5503/5504`) | major | 4 | open | `ws_verify.txt [64]` DailyInfo thiếu 2 khoá; spec `san_bat_thi_luyen.md` A6 |
+| 64 | Săn Bắt / Thí Luyện (lượt) | Lượt vô hạn, thời gian hồi không chạy (thiếu `CHAPTER_DIFFICULT_5503/5504`) | major | 4 | fixed 947fe36d | `t11_special.js`; `ws_verify.txt [64]`; `special_fight.js` |
 | 65 | Thí Luyện (rơi đồ) | Rơi 0 món (box 55001 → 15001 không tồn tại) | major | 7 | fixed bb56ed35 | `t4a_chapter_box.js` |
 | 66 | Chinh Phục (rơi đồ) | Rơi 0 món (box 55051 → 15051) | major | 7 | fixed bb56ed35 | `t4a_chapter_box.js` |
 | 67 | Ải đặc biệt → Càn quét | Không kiểm 3 sao / vé 40010 / KC / lượt; `allItems` rỗng vì lỗi box | major | 10 | open | `ws_verify.txt [67]` SweepSpecial ải 55041 vẫn trả thưởng; `z_seed_fight.js:144` |
 | 68 | Ải đặc biệt (ô càn quét) | `chapters["4"/"5"/"8"] = []` ⇒ `star` undefined, nút càn quét ẩn | minor | 11 | open | `ws_verify.txt [68]` chapters 4:0 5:0 8:0; `z_seed_chapters.js:14-16` |
 | 69 | Tranh Bá (mở ải) | Thiếu `npc/npc_lv/npc_name/npc_quality` ⇒ `obj["npc"].split` **TypeError**, chế độ không chơi được | major | 1 | fixed b41fe0b9 | `t4a_open_screens.js`; `shape_audit` |
 | 70 | Tranh Bá (rương đợt) | Tự tính `60000+difficult*10+1` ⇒ sai nội dung, rút 3 món thay vì 1, không rơi điểm Tranh Bá | major | 7 | fixed bb56ed35 | `t4a_chapter_box.js` |
-| 71 | Tranh Bá (bắt đầu lại / độ khó) | Bắt đầu lại **vô hạn**, chọn được cả độ khó cao nhất (`GetNinjaPassData {}`) | major | 10 | open | `ws_verify.txt [71]` ResetNinjaFight 2 lần OK, GetNinjaPassData={}; `zz_modes.js:89,189` |
-| 72 | Tranh Bá (nút Càn quét) | `hasPass3` luôn 0; `SweepNinja` **không có handler** | minor | 8 | open | `ws_verify.txt [72]` hasPass3=0, SweepNinja={}; `zz_modes.js:114` |
+| 71 | Tranh Bá (bắt đầu lại / độ khó) | Bắt đầu lại **vô hạn**, chọn được cả độ khó cao nhất (`GetNinjaPassData {}`) | major | 10 | fixed e51d1687 | `t11_ninja.js`; `ws_verify.txt [71]`; `zz_modes.js:276-297` |
+| 72 | Tranh Bá (nút Càn quét) | `hasPass3` luôn 0; `SweepNinja` **không có handler** | minor | 8 | fixed e51d1687 | `t11_ninja.js`; `ws_verify.txt [72]`; `zz_modes.js:200-360` |
 | 73 | Tranh Bá → tab Lính | `GetGroupHires` luôn `{hires: []}` ⇒ tab trống, không thuê được | minor | 12 | open | `ws_verify.txt [73]`; `g2.js:47` |
 | 74 | Tranh Bá → shop (thiếu điểm) | Báo "Không đủ kim cương" cho mọi `price_type` | minor | 5 | fixed 8bce32c0 (T3q5) | `ws_verify.txt [74]` "Không đủ điểm Tranh Bá" mã 12005 |
 | 75 | Nhiệm vụ → Làm mới | Trừ 50.000 vàng/KC mà **nhiệm vụ không đổi**, `gold_refresh_count` hằng 0 | major | 10 | open | `ws_verify.txt [75]` task_id 11011→11011, refresh_count 0; `zzz_charges.js:58-74`, `zzz_tasks.js:53` |
