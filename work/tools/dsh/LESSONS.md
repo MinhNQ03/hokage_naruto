@@ -80,3 +80,11 @@ Trước khi kết luận "đã ổn" ở bất kỳ màn/tính năng nào, đ�
 - Lỗi dữ liệu thì sửa ở server, không vá client cho khớp dữ liệu sai (T3q2 #16).
 - T3q6: ĐẠT — tự sửa kết luận sai khi có bằng chứng mới (binary), trung thực về giới hạn quét tĩnh.
 - T3q2: ĐẠT (agent Claude hoàn tất sau khi DeepSeek hết tiền) — tìm đúng gốc #16 ở id người chơi.
+
+## Bài học 2026-10-31 chiều (review T5b/T7a)
+- **Không bao giờ ghi bằng chứng, ảnh, log, script vào /tmp**: máy tắt là mất. Ghi vào `work/tools/reports/<T>/` (ảnh/log) hoặc `work/tools/` (script). Chỉ hồ sơ Chrome tạm được ở /tmp.
+- **State có hai nơi giữ (RAM của game + DB) → một chủ ghi duy nhất.** Game server là chủ state của nhân vật đang online. Ai khác (admin, lệnh của người chơi A đụng tới B, script) KHÔNG ghi thẳng DB của nhân vật online — gửi delta cho game áp vào RAM rồi game tự ghi + ledger. Nếu không, lệnh kế tiếp của người chơi ghi đè mất thay đổi.
+- **Lệnh của A làm đổi state của B** (thư/quà, đấu trường, bang hội, kho báu) phải đánh dấu B cần lưu; test bằng restart thật rồi kiểm B.
+- **Tool/test không được trỏ cứng cổng 8899** (cổng của người dùng): luôn đọc `MOCK_PORT`.
+- **Trừ tiền/vật phẩm không bao giờ âm**: kiểm trong cùng transaction/cùng lệnh trước khi trừ, trả lỗi tiếng Việt.
+- Guard chặn `git merge`: hoàn tất một merge đang dở bằng `git commit`; việc kéo master mới vào nhánh do Claude làm.

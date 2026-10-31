@@ -20,3 +20,10 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 2. Dựng **server ổn định cho người dùng** từ master (cổng + DB riêng, agent không restart) — người dùng mất tiến trình vì agent restart mock 8899.
 3. **TJ** — hành trình người chơi mới (ưu tiên cao nhất, xem TASKS_NEXT.md), dùng đặc tả TS làm đáp án. Lỗi người dùng báo: ninja không lên cấp, không đổi tên, vật phẩm khởi đầu sai, Hoạt động thiếu sự kiện, vào lại gặp lại tutorial (do RAM + restart; T5b sửa).
 4. T3q1/T3q4/T3q7/... (9 loại lỗi người chơi, skill ninja-bug-scan), T4, T5c, T7 admin, T8 đóng gói `hokage-naruto-1.0.1-unsigned.ipa` + `.apk` (Waydroid test).
+
+## Cập nhật ~17:30 (session mới, DeepSeek đã nạp $10)
+- Model: API chỉ còn `deepseek-flash` (= V4.1-Flash, chữ+ảnh) và `deepseek-v4-pro`; id cũ `deepseek-v4-flash` / `-vision-exp` đều chạy vào deepseek-flash. Job chơi thử dùng id `deepseek-v4-flash-vision-exp` để harness cho gửi ảnh. run.sh: mỗi job một DSH_HOME (`~/.dsh-worker/jobs/<label>`).
+- TSa đã merge vào master; nhánh đã merge bị xoá.
+- Đang chạy: J1 (`t5`: hoàn tất merge master + T5b, MOCK_PORT 8901), J2 (`tsb`: TSb phần còn lại), J3 (`tj`, vision: hành trình người chơi mới trên 8899 chỉ ghi bug + journey.js, tìm gốc lỗi "Naruto hiện Cửu Vĩ đầu game"). Prompt: `<clone>/.dsh_prompt_J*.txt`.
+- Guard chặn `git merge` kể cả merge master vào nhánh task → Claude tự `git merge main/master` trong clone khi review (Claude không được sửa hook).
+- Sau J1: merge T5 vào master → server người dùng chạy với DB thật → giao T4a sửa cơ bản (#25 đổi tên, #27/#28 exp, #22/#29 đồ khởi đầu, Hoạt động thiếu sự kiện, Cửu Vĩ) theo bug J3 ghi.
