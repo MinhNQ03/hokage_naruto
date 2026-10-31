@@ -114,6 +114,7 @@ const MISC_KINDS = {
   chargesCd: ["transient", "CD đấu trường/bóng tối (timestamp) — tự hết hạn", "arena_cd"],
   chargesCounters: ["progress", "bộ đếm ngày của lệnh trả phí (làm mới nhiệm vụ, loa)"],
   shopSold: ["progress", "mục đã bán trong lượt của shop — reset hằng ngày"],
+  minerals: ["progress", "Cứ Điểm: lượt chiếm/cướp trong ngày + cứ điểm địch vừa tìm — reset hằng ngày"],
   shopRefreshed: ["progress", "số lần làm mới shop"],
   task: ["progress", "nhiệm vụ ngày đang làm + chuỗi đã xong"],
   battlepass: ["progress", "battle pass: xp, premium, lượt, đã nhận"],

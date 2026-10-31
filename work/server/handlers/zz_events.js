@@ -14,6 +14,8 @@ const DAY = 86400;
 const { E } = require("../errors");
 
 const S = require("../state");
+// Bộ đếm Cứ Điểm trong ngày (DUG_COUNT / PLUNDER_COUNT) — một chỗ giữ luật ở mineral_state.js.
+const MINERAL = require("../mineral_state");
 
 // Apply a reward list of {type, item_id, amount} (ActiveItem numbering) to the shared player state.
 // The ActiveItem -> BoxDrop mapping lives in state.js so gift codes and mail use the same one.
@@ -123,6 +125,12 @@ function dailyCount() {
   // Hạng cao nhất từng đạt của Đấu trường: thành tựu 70001-70004 (DropMenu.js:453-456 đọc
   // `ARENA_BEAST_RANK` trong ServerInfo.playerInfo; ở đây trả cùng khoá để lệnh DailyGet thấy).
   out.ARENA_BEAST_RANK = Number(S.arena.best_rank) || 0;
+  // Cứ Điểm: số cứ điểm đã chiếm và số lượt cướp đã dùng hôm nay. Client đọc đúng 2 khoá này
+  // (MineralView.js:71-77: `_hold_num_today` và `_plunder_num = _plunder_max - PLUNDER_COUNT`); thiếu
+  // thì màn luôn hiện "chiếm 0/8" và lượt cướp luôn đầy (kho_bau.md mục 5).
+  const mine = MINERAL.bag();
+  out.DUG_COUNT = Number(mine.dug) || 0;
+  out.PLUNDER_COUNT = Number(mine.plunder) || 0;
   return out;
 }
 // sign_in.item_type and daily_task.award_type dùng bảng TaskReward (client modules/honor/

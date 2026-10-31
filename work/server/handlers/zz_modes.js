@@ -9,6 +9,8 @@ const S = require("../state");
 const { E } = require("../errors");
 // Hạn tự huỷ của cờ trạng thái tạm (mỏ khai thác quá hạn) — một bảng ở live_state.js.
 const LIVE = require("../live_state");
+// Luật Cứ Điểm (4 giờ khai thác, hạn mức mỏ/lượt, sản lượng theo loại) — một chỗ ở mineral_state.js.
+const MINERAL = require("../mineral_state");
 // Every Before*/After* fight pair shares one session table (server/fight_session.js), so an
 // After* can only settle the battle it was opened for, exactly once.
 const SESSION = require("../fight_session");
@@ -185,8 +187,9 @@ const noEndState = (d) => (noEnd()[d] = noEnd()[d] || { layer: 0, max_layer: 0 }
 const noEndStart = (d) => (Number(d) === 11 ? 90000 : 85000);
 
 // ---------- Treasure mining / plunder (PlunderVo) ----------
-// Mining runs from create_time to plunder_time; can_pick becomes 1 when it is done.
-const DIG_SECONDS = 300;
+// Luật của chế độ (thời gian khai thác 4 giờ, hạn mức mỏ/lượt, sản lượng) nằm ở MỘT chỗ:
+// server/mineral_state.js. Mining runs from create_time to plunder_time; can_pick becomes 1 when done.
+const DIG_SECONDS = MINERAL.DIG_SECONDS;
 const treasures = () => S.miscGet("treasures", () => []);
 let treasureSeq = 0;
 function treasureView(t) {
@@ -315,11 +318,38 @@ module.exports = {
   // Mỏ đã quá hạn thu hoạch từ lâu bị bỏ trước khi trả danh sách (T3q3): danh sách mỏ không phình mãi
   // và không còn mỏ "ma" của lần chơi trước.
   PlayerTreasure: () => { LIVE.sweep(S.getState()); return { treasures: treasures().map(treasureView) }; },
+  // Nhãn "bận" của ninja: client lấy `status` từ GetAllHeroStatus rồi gán vào hero.idle
+  // (MineralView.js:99-119), và chặn chọn ninja đang có idle == 2 = Hero.MINING_STATUS
+  // (MineralTeamItem.js:82-105). Trước T11a không handler nào báo 2 nên ninja thủ mỏ vẫn được chọn
+  // ở mọi chỗ khác (LANSTR.Mineral_issendingerror không bao giờ hiện).
+  GetAllHeroStatus: () => {
+    const mining = {};
+    treasures().forEach((t) => String(t.hero_ids || "").split(",").map(Number).filter(Boolean)
+      .forEach((id) => { mining[id] = 1; }));
+    return {
+      heros: Object.values(S.heroes).map((h) => ({
+        hero_id: h.hero_id, status: mining[Number(h.hero_id)] ? 2 : (Number(h.status) || 0),
+      })),
+    };
+  },
   DugTreasure: (params = []) => {
     const types = Number(params[0]) || 1;
     const ids = String(params[1] || "").split(",").map(Number).filter((x) => x > 0);
     if (!ids.length) return E.invalid("chưa chọn ninja khai thác");
+    if (types < 1 || types > 3) return E.invalid("loại cứ điểm không hợp lệ");
+    if (ids.length > 5) return E.invalid("một cứ điểm chỉ đặt tối đa 5 ninja");
+    LIVE.sweep(S.getState());
     const p = player();
+    // Hạn mức (kho_bau.md mục 5): số mỏ giữ cùng lúc 2+floor(vip/6) và số lượt chiếm trong ngày
+    // 6+floor(vip/3). Trước T11a mock cho chiếm vô hạn nên tài khoản mới mở khoá xong là dựng được
+    // bao nhiêu mỏ cũng được, không mất lượt nào.
+    const mine = MINERAL.bag();
+    if (treasures().length >= MINERAL.holdCap()) return E.invalidMsg("Bạn đã chiếm đủ " + MINERAL.holdCap() + " cứ điểm cùng lúc");
+    if (mine.dug >= MINERAL.digCap()) return E.noUses("chiếm cứ điểm");
+    // Mỗi ninja chỉ trấn giữ MỘT mỏ: màn chọn đội dựa vào GetAllHeroStatus (status 2 =
+    // Hero.MINING_STATUS, Hero.js:1099) nên client không cho chọn lại; server phải chặn cùng luật.
+    const busy = ids.filter((id) => treasures().some((x) => String(x.hero_ids || "").split(",").map(Number).indexOf(id) >= 0));
+    if (busy.length) return E.invalidMsg("Ninja " + busy.join(", ") + " đang trấn giữ cứ điểm khác");
     // Cứ điểm của CHÍNH người chơi: tên/cấp/chiến lực/ninja thủ phải là dữ liệu thật. Trước T4c mock ghi
     // cứng `player_name: "Admin"` (tài khoản chưa đặt tên), `fight_value: 200000` và đội thủ `lv 100,
     // quality 7` — dữ liệu mồi đúng loại đang sửa (cùng lỗi với `ArenaRank`/`adminRow`).
@@ -330,6 +360,7 @@ module.exports = {
       hero_ids: ids.join(","), heros: JSON.stringify(defenders),
     };
     treasures().push(t);
+    mine.dug += 1;
     return { treasure: treasureView(t) };
   },
   TreasureInfo: (params = []) => {

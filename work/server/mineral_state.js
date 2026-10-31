@@ -1,0 +1,46 @@
+// Cứ Điểm (mỏ khoáng) — MỘT chỗ giữ luật của chế độ, dùng chung bởi handler (handlers/zz_modes.js),
+// bộ đếm ngày (handlers/zz_events.js DailyInfo, handlers/zzz_shop.js DailyGet) và phiên đánh
+// (handlers/z_seed_fight.js BeforePlunderTreasure).
+//
+// Nguồn luật: work/docs/game_spec/kho_bau.md — chế độ này KHÔNG có bảng config, mọi tham số là hằng số
+// client + global_var:
+//   · khai thác 1 cứ điểm = TREASURE_FULL_HORE giờ = 4 (MineralView.js:44, :478;
+//     LANSTR.MineralExplain_2 "Thời gian khai thác là 4 giờ").
+//   · số mỏ giữ cùng lúc `2 + floor(vip/6)`, lượt chiếm/ngày `6 + floor(vip/3)`, lượt cướp/ngày
+//     `2 + vip` (MineralView.js:41-43).
+//   · phí tìm cứ điểm địch 200 vàng (PlunderVo.js:98 `FIND_GOLD`; client chặn khi thiếu —
+//     MineralItemRender.js:249-253).
+//   · sản lượng theo giờ: Làng `3000 + lv*100` vàng, Cảng `1 + floor(lv/10)` EXP, Rừng
+//     `1 + floor(lv/10)` Xương; mọi loại thêm 3 kim cương + 1 thẻ càn quét (PlunderVo.js:103-127,
+//     lv chặn trên 40).
+const S = require("./state");
+const NOW = () => Math.floor(Date.now() / 1000);
+
+const DIG_SECONDS = (Number(S.GV.TREASURE_FULL_HORE) || 4) * 3600;
+const FIND_GOLD = 200;
+const PROTECT_SECONDS = (Number(S.GV.TREASURE_PORTECT_HOUR) || 2) * 3600;
+
+const vip = () => Number(S.attr.vip_lv) || 0;
+const holdCap = () => 2 + Math.floor(vip() / 6);
+const digCap = () => 6 + Math.floor(vip() / 3);
+const plunderCap = () => 2 + vip();
+
+// Bộ đếm trong NGÀY của nhân vật. Client đọc `DUG_COUNT` / `PLUNDER_COUNT` ở DailyInfo
+// (MineralView.js:71-77) — trước T11a mock không có 2 khoá này nên màn luôn hiện "chiếm 0/8" và lượt
+// cướp luôn đầy. Reset ở side_effects.resetDayCounters (một chỗ duy nhất reset bộ đếm ngày).
+const bag = () => S.miscGet("minerals", () => ({ dug: 0, plunder: 0 }));
+
+// Sản lượng của một cứ điểm đã khai thác `seconds` giây, đúng công thức client hiển thị
+// (MineralItemRender.js:427-470, MineralView.js:491-509): đơn vị 3 phút, mỗi kỳ nhân 5.
+function yieldOf(types, lv, seconds, half) {
+  const L = Math.min(40, Math.max(1, Number(lv) || 1));
+  const perHour = Number(types) === 1 ? 3000 + L * 100 : 1 + Math.floor(L / 10);
+  const units = Math.floor(Math.max(0, Number(seconds) || 0) / 180) / (half ? 2 : 1);
+  return {
+    primary: 5 * Math.floor(units * perHour / 20),
+    stone: 5 * Math.floor(units * 3 / 20),
+    cards: 5 * Math.floor(units / 20),
+  };
+}
+
+module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, NOW };
