@@ -1,0 +1,22 @@
+# Bàn giao session (2026-10-31 ~16:15) — đọc file này đầu session mới
+DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memory: feedback-takeover-on-quota). Nếu người dùng nạp lại thì quay về `work/tools/dsh/run.sh`.
+
+## Trạng thái nhánh (merge vào master bằng worktree `~/Downloads/ninja-worktrees/master`)
+- master đã có: T0, T1, T1b, T1c, T1c3, T2, T8a, T3q6, T3q2 (+ docs). Thư mục chính đang detached ở master; mock 8899 + static 8080 chạy code master.
+- `~/Downloads/ninja-worktrees/t5` nhánh `task/T5a-db`: T5a XONG + đạt (cô lập dữ liệu 43/43, regress 23/23). Agent đang: merge master vào (hoà id FNV của T3q2 với id nhân vật DB) rồi làm **T5b** (lưu DB sau mỗi lệnh + ledger + test "restart xong không gặp lại tutorial"). Kiểm: `git -C ~/Downloads/ninja-worktrees/t5 log --oneline main/master..HEAD`, báo cáo `work/tools/reports/T5b.md`. Chưa merge vào master.
+- `~/Downloads/ninja-worktrees/tsa` nhánh `task/TSa-spec-economy`: đặc tả nhân vật/kinh tế + `work/tools/spec/oracle.js` (agent Claude đang làm). Báo cáo `work/tools/reports/TSa.md`.
+- `~/Downloads/ninja-worktrees/tsb` nhánh `task/TSb-spec-modes`: đặc tả chế độ/hằng ngày/SỰ KIỆN + `oracle_modes.js` (agent đang làm). Bug riêng `work/tools/reports/TSb_bugs.md`, index `INDEX_TSb.md` — gộp vào playtest_log.md / INDEX.md khi merge.
+- Agent bị dừng giữa chừng (hết hạn mức) → vào clone, xem `git status`/log, giao agent mới làm tiếp từ đó.
+- Review mỗi nhánh: `bash work/tools/dsh/review.sh <branch>` + chạy regress (MOCK_PORT riêng) + đọc báo cáo; ghi `## Review` vào báo cáo; fetch từ clone: `git -C "<main>" fetch <clone> <branch>:<branch>` rồi merge ở worktree master.
+
+## Cập nhật 16:20 (hết hạn mức Claude 5h)
+- TSa: XONG (8 commit, oracle.test 79/79, bug #25–#41 trong playtest_log.md) — CHƯA review/merge. Gốc 3 lỗi người dùng: không EXP book (#28), exp kẹt ở upg_exp-1 (#27, state.js:168), đổi tên = CreateRole ok() (#25, g1.js:48), đồ khởi đầu theo config khác game thật (#22/#29).
+- T5a: XONG + đạt; agent đang merge master + làm T5b thì bị DỪNG do hạn mức → vào `t5`, xem `git status`/log, giao agent mới làm tiếp (merge master, T5b).
+- TSb: bị DỪNG giữa chừng (đang làm đấu trường) → giao agent mới làm tiếp từ commit cuối + file chưa commit.
+- DeepSeek: hết tiền. Model mới DeepSeek "V4.1-Flash-1017" — khi người dùng nạp tiền, probe bằng `DSH_MODEL=<id> bash work/tools/dsh/run.sh probe "..."` (harness cho id lạ đi qua dạng text-only).
+
+## Việc tiếp theo (thứ tự)
+1. Review/merge TSa, TSb, T5a+T5b.
+2. Dựng **server ổn định cho người dùng** từ master (cổng + DB riêng, agent không restart) — người dùng mất tiến trình vì agent restart mock 8899.
+3. **TJ** — hành trình người chơi mới (ưu tiên cao nhất, xem TASKS_NEXT.md), dùng đặc tả TS làm đáp án. Lỗi người dùng báo: ninja không lên cấp, không đổi tên, vật phẩm khởi đầu sai, Hoạt động thiếu sự kiện, vào lại gặp lại tutorial (do RAM + restart; T5b sửa).
+4. T3q1/T3q4/T3q7/... (9 loại lỗi người chơi, skill ninja-bug-scan), T4, T5c, T7 admin, T8 đóng gói `hokage-naruto-1.0.1-unsigned.ipa` + `.apk` (Waydroid test).

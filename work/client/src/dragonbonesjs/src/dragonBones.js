@@ -1841,7 +1841,9 @@ var dragonBones;
 
             ArmatureData.prototype.sortBoneData = function (object1, object2) {
 //                return object1.level > object2.level ? 1 : -1;
-                return object1.level > object2.level;
+                // Trả SỐ (âm/0/dương): comparator trả boolean bị ép thành 1/0, thứ tự xương khi đó
+                // phụ thuộc thuật toán sort của engine (V8 trên web vs SpiderMonkey 52 trên iOS).
+                return object1.level - object2.level;
             };
             return ArmatureData;
         })();
@@ -3605,12 +3607,15 @@ var dragonBones;
 
         Armature.prototype.sortSlot = function (slot1, slot2) {
 //            return slot1.getZOrder() < slot2.getZOrder() ? 1 :(slot1.getZOrder() == slot2.getZOrder() ? 0 :-1);
-            return slot1.getZOrder() < slot2.getZOrder();
+            // Trả SỐ: boolean bị ép thành 1/0 → thứ tự z-order của slot phụ thuộc engine sort
+            // (khác nhau giữa V8 trên web và SpiderMonkey 52 trên iOS).
+            return slot2.getZOrder() - slot1.getZOrder();
         };
 
         Armature.prototype.sortBone = function (object1, object2) {
 //            return object1.level > object2.level ? 1 : (object1.level == object2.level ? 0 :-1);
-            return object1.level > object2.level;
+            // Trả SỐ: boolean bị ép thành 1/0 → thứ tự xương phụ thuộc engine sort.
+            return object1.level - object2.level;
         };
         Armature._soundManager = events.SoundEventManager.getInstance();
         return Armature;

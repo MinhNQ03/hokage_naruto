@@ -3,13 +3,18 @@
 // explicitly unsupported and return err_code so the client shows a clear failure, not a silent one.
 const NOW = () => Math.floor(Date.now() / 1000);
 const unsupported = (what) => ({ err_code: 1, err_msg: what + " needs a real battle replay (not mocked)" });
+// A group fight is played from a server-side replay this mock cannot produce. Returning err_code
+// made the client return before it could report anything (WarEmbattleView:809) so the screen just
+// stayed on the lineup. An empty replay record is not a fake battle: getBattleRecData returns null
+// and the client shows its own ERROR_REPLAYDATA toast (utils/Common.js:252, WarEmbattleView:820).
+const noReplay = () => ({ useZip: 0, fightData: "" });
 const ok = () => ({});
 
 module.exports = {
   AddBlack: () => ok(),
   AduitGroupApplyLog: () => ({ logs: [] }),
   AfterFight: () => ({ exp: 0, gold: 0, items: [], isFirst3Star: 0 }),
-  AfterGroupFight: () => unsupported("AfterGroupFight"),
+  AfterGroupFight: noReplay,
   AfterNinjaFight: () => ok(),
   AfterNoEndTowerFight: () => ok(),
   AfterPlunderTreasure: () => ({ gold: 0, items: [], tg_num: 0 }),

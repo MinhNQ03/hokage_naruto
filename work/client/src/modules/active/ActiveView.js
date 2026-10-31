@@ -340,7 +340,9 @@ var ActiveView = BaseLayer.extend({
                 var year = Math.floor(activity.to_day / 10000);
                 var month = Math.floor(activity.to_day % 10000 / 100);
                 var day = Math.floor(activity.to_day % 100) + 1;
-                var endTime = new Date(year + "/" + month + "/" + day);
+                // Dựng Date theo thành phần: chuỗi "YYYY/MM/DD" không được parse giống nhau ở
+                // mọi engine JS (SpiderMonkey 52 trên iOS trả Invalid Date → ngày hết hạn thành NaN).
+                var endTime = new Date(year, month - 1, day);
                 if (Cache.getServerTime() > endTime.getTime())
                 {
                     this._pastId.push(Config.activity[j].activity_id);

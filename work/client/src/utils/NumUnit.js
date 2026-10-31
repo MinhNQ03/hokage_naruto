@@ -837,11 +837,38 @@ NumUnit.getHourString = function(time) {
 /**
  *  给时间搓 获取时间  return "00-00-00 00:00:00"
  */
+/**
+ * Chuẩn hoá giá trị thời gian trước khi dựng Date. Engine JS của iOS (JSB SpiderMonkey 52)
+ * KHÔNG parse chuỗi "YYYY-MM-DD HH:mm:ss" (trả Invalid Date) trong khi V8/web parse được, nên
+ * mọi chỗ nhận thời gian từ server/config phải đi qua đây.
+ * Nhận: Date | số ms | chuỗi số | chuỗi ngày "YYYY-MM-DD[ HH:mm[:ss]]" (cũng nhận "/" ".").
+ */
+NumUnit.toDate = function(value) {
+    if (value instanceof Date)
+        return value;
+    if (typeof value === "number")
+        return new Date(value);
+    if (typeof value === "string")
+    {
+        var str = value.replace(/^\s+|\s+$/g, "");
+        if (/^-?\d+(\.\d+)?$/.test(str))
+            return new Date(parseFloat(str));
+        var m = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+        if (m)
+        {
+            // tách số rồi dựng Date theo thành phần — không phụ thuộc bộ parse chuỗi của engine
+            return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10),
+                parseInt(m[4] || 0, 10), parseInt(m[5] || 0, 10), parseInt(m[6] || 0, 10));
+        }
+    }
+    return new Date(value);
+};
+
 NumUnit.getTimeDesc = function(time) {
     if (time <= 0)
         return 0;
 
-    var allTime = new Date(time);
+    var allTime = NumUnit.toDate(time);
     var hh = allTime.getHours();
     var mm = allTime.getMinutes();
     var ss = allTime.getSeconds();
@@ -864,7 +891,7 @@ NumUnit.getTimeDesc2 = function(time) {
     if (time <= 0)
         return 0;
 
-    var allTime = new Date(time);
+    var allTime = NumUnit.toDate(time);
     var hh = allTime.getHours();
     var mm = allTime.getMinutes();
     var ss = allTime.getSeconds();
@@ -886,7 +913,7 @@ NumUnit.getHourAll = function(time) {
     if (time <= 0)
         return 0;
 
-    var allTime = new Date(time);
+    var allTime = NumUnit.toDate(time);
     var hh = allTime.getHours();
     var mm = allTime.getMinutes();
     var ss = allTime.getSeconds();
@@ -905,7 +932,7 @@ NumUnit.getTimeAll = function(time) {
     if (time <= 0)
         return 0;
 
-    var allTime = new Date(time);
+    var allTime = NumUnit.toDate(time);
     var hh = allTime.getHours();
     var mm = allTime.getMinutes();
 
