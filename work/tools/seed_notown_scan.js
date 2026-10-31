@@ -5,14 +5,20 @@
 // `GoodsInfo.buyCount`). Script này gọi TẤT CẢ lệnh NOT_OWN trên một tài khoản MỚI rồi soi từng field
 // theo bảng tên field "có mùi tiến độ" dưới đây, để người kiểm đọc và kết luận tay.
 //
-//   MOCK_PORT=8912 node work/tools/seed_notown_scan.js > out.txt
+//   MOCK_PORT=8912 node work/tools/seed_notown_scan.js                 # báo cáo cho người đọc
+//   MOCK_PORT=8912 node work/tools/seed_notown_scan.js --check         # bước regress: chỉ FAIL khi có mục MỚI
+//   MOCK_PORT=8912 node work/tools/seed_notown_scan.js --update-baseline
 //
 // Chỉ gọi lệnh ĐỌC (danh sách lấy trực tiếp từ `const NOT_OWN` của new_account_audit.js, không chép tay).
+// `--check` so với `seed_notown_baseline.json` theo fingerprint "LỆNH:đường.dẫn" (KHÔNG gồm giá trị, nên
+// không phụ thuộc thời gian/id) ⇒ thêm một field "có mùi tiến độ" ở nhóm bị miễn kiểm là regress đỏ.
 const fs = require("fs");
 const path = require("path");
 const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
 
 const PORT = Number(process.env.MOCK_PORT || 8912);
+const BASELINE = path.join(__dirname, "seed_notown_baseline.json");
+const MODE = process.argv.includes("--update-baseline") ? "update" : process.argv.includes("--check") ? "check" : "report";
 const ACC = "notown_" + String(Date.now()).slice(-7);
 
 // Field có mùi "state theo tài khoản": nếu khác 0/rỗng trên tài khoản mới thì phải giải thích được.
@@ -85,6 +91,25 @@ function suspicious(obj, base = "", out = [], depth = 0) {
   ws.close();
 
   const bad = rows.filter((r) => r.state === "SUSPECT");
+  const prints = [...new Set(bad.flatMap((r) => r.sus.map((s2) => r.name + ":" + s2.path)))].sort();
+
+  // Chế độ so baseline (bước regress): chỉ FAIL khi có fingerprint MỚI.
+  if (MODE === "update") {
+    fs.writeFileSync(BASELINE, JSON.stringify({ note: "field 'có mùi tiến độ' trong nhóm NOT_OWN của new_account_audit — mỗi mục đã được người kiểm đọc và kết luận là dữ liệu NPC/cấu hình", fingerprints: prints }, null, 2) + "\n");
+    console.log("seed_notown_scan: baseline ghi " + prints.length + " mục vào " + path.basename(BASELINE));
+    process.exit(0);
+  }
+  if (MODE === "check") {
+    const known = new Set(JSON.parse(fs.readFileSync(BASELINE, "utf8")).fingerprints || []);
+    const now = new Set(prints);
+    const added = prints.filter((p) => !known.has(p));
+    const fixed = [...known].filter((p) => !now.has(p));
+    for (const f of fixed) console.log("FIXED: " + f + " (đã hết — chạy --update-baseline)");
+    if (added.length) { for (const a of added) console.log("NEW: " + a + " — field 'có mùi tiến độ' mới trong nhóm NOT_OWN"); console.log("seed_notown_scan: FAIL " + added.length + " mục mới (known=" + known.size + ")"); process.exit(1); }
+    console.log("seed_notown_scan: PASS — " + list.length + " lệnh NOT_OWN, 0 mục mới (known=" + known.size + ")");
+    process.exit(0);
+  }
+
   console.log("# Quét " + list.length + " lệnh trong NOT_OWN của new_account_audit.js (tài khoản mới " + ACC + ")");
   console.log("# Có field 'mùi tiến độ' khác rỗng: " + bad.length + "\n");
   for (const r of bad) {

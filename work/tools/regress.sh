@@ -182,6 +182,19 @@ else
   mark FAIL "seed_groups_audit" "$(echo "$SGA_OUT" | grep -c '^FAIL') lệnh còn seed/sai dạng — xem log"
 fi
 
+# T4c: canh chính chỗ bộ canh seed đang MIỄN KIỂM (nhóm NOT_OWN của new_account_audit: NPC/cấu hình).
+# Quét 73 lệnh đó trên tài khoản mới, lọc field "có mùi tiến độ" (is_win/has_pass/star/exp/count/left/
+# rank/lv/wave/layer/status/amount…), so fingerprint "LỆNH:đường.dẫn" với seed_notown_baseline.json:
+# mục MỚI = FAIL (seed mới ẩn trong nhóm miễn kiểm), mục hết = in FIXED.
+log "---- seed_notown ----"
+SN_OUT="$(node seed_notown_scan.js --check 2>&1)"; SN_RC=$?
+log "$SN_OUT"
+if [ "$SN_RC" = "0" ]; then
+  mark PASS "seed_notown" "$(echo "$SN_OUT" | grep -oE 'PASS — [0-9]+ lệnh NOT_OWN[^)]*' | head -1)"
+else
+  mark FAIL "seed_notown" "$(echo "$SN_OUT" | grep -c '^NEW') field 'có mùi tiến độ' MỚI trong nhóm miễn kiểm — xem log"
+fi
+
 # T3q4: bug class "thiếu hiệu ứng phụ" — mọi handler hiệu lực phải thuộc một nhóm (có dòng trong bảng
 # server/side_effects.js TABLE | không đụng bộ đếm | EXEMPT kèm lý do), và MỖI dòng của bảng được chạy
 # thật qua WebSocket: nhiệm vụ ngày / Hoạt động / battle pass / điểm danh phải tăng đúng như bảng khai.

@@ -93,6 +93,11 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
     config `goods.buy_count`; đội thủ tháp phải là `hero_id` có trong `Config.hero`; `has_pass = 0`;
     `buyedHeroIds` rỗng; `GetNinjaPassData` phải có 2 khoá số). Lỗi đã ghi đặc tả mà chưa sửa nằm trong
     `KNOWN_BUGS` kèm lý do (hiện: `GetNinjaPassData = {}`, `tranh_ba.md:190`) và in nhắc xoá khi đã sửa.
+  - `seed_notown` (`work/tools/seed_notown_scan.js --check` + `work/tools/seed_notown_baseline.json`): canh
+    **chính chỗ bị miễn kiểm** — gọi 73 lệnh `NOT_OWN` trên tài khoản mới, lọc field "có mùi tiến độ"
+    (`is_win|has_pass|star|exp|count|left|rank|lv|wave|layer|status|amount`…), fingerprint `LỆNH:đường.dẫn`
+    **không kèm giá trị** (nên không phụ thuộc giờ/id) — mục MỚI = FAIL, mục hết = in `FIXED`. Baseline 68 mục,
+    sinh lại 2 lần cho cùng md5; đã đối chứng âm: cắt baseline còn 5 mục → FAIL "63 mục mới".
   - Bản sửa của tôi cho `seed_groups_audit`: luật `LsvChatHistory` đòi "rỗng" là **dương tính giả** — chat thế
     giới là state CHUNG của `social_store` (người khác nói thì tài khoản mới vẫn thấy); nay chỉ đòi không có
     dòng nào `player_id` = chính mình (`seed_groups/10_seed_groups_audit_after_fix.txt` PASS 21/22 + 1 KNOWN-BUG).
