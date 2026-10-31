@@ -50,3 +50,6 @@ Nhánh: task/T1b-baseline   Commits: 1d858e3 3e205ec bd1a6b0
   mua rương làm `BagInfo.items` từ empty → có item, nên lần chạy sau check_paths đếm "known" từ 111
   xuống 110 và in `FIXED: BagInfo:items:empty` (không làm FAIL vì chỉ NEW mới FAIL). Baseline được
   chụp từ mock fresh nên ở môi trường restart chuẩn kết quả ổn định.
+
+## Review (Claude, 2026-10-31)
+ĐẠT, đã merge. Baseline đúng ý: các bước khác vẫn FAIL cứng, test làm hỏng `ChapterInfo` chứng minh bắt được lỗi mới. Ghi đúng nghi ngờ về `readlink` trong sandbox — sẽ sửa ở T1c bằng lệnh tắt mock qua HTTP, không dựa vào /proc.
