@@ -146,7 +146,22 @@ const RULES = {
   Item: (d) => (Number((d.item || {}).item_id) ? ["item=" + JSON.stringify(d.item)] : []),
   Equip: (d) => (Number((d.equip || {}).equip_id) ? ["equip=" + JSON.stringify(d.equip)] : []),
   Hero2Soul: (d) => (Number(d.heroId) ? ["heroId=" + d.heroId + " (chưa có hồn)"] : []),
-  MessageInfo: (d) => (emptyArr(d.messages) ? [] : ["messages=" + JSON.stringify(d.messages).slice(0, 300) + " (kỳ vọng rỗng)"]),
+  // #26: tài khoản mới có ĐÚNG MỘT thư tân thủ (loại 3 = hệ thống, KHÔNG có quà/rương). Quà khởi đầu
+  // đến từ `global_var.INIT_*` + starter.json, không phải từ thư (account.md mục 4: config không có
+  // bảng thư); gửi trùng hay numbering ActiveItem cũ ("ninja id 0 ×1.000.000") đều là lỗi.
+  MessageInfo: (d) => {
+    const list = (d && d.messages) || [];
+    const bad = [];
+    if (list.length !== 1) bad.push("messages=" + JSON.stringify(list).slice(0, 300) + " (kỳ vọng đúng 1 thư tân thủ)");
+    for (const m of list) {
+      let p = {};
+      try { p = JSON.parse(m.params || "{}"); } catch (e) { p = {}; }
+      if (p.kind !== "newbie") bad.push("thư lạ (không phải thư tân thủ): " + JSON.stringify(m).slice(0, 200));
+      if (Number(m.box_id)) bad.push("thư tân thủ có rương quà box_id=" + m.box_id);
+      if (m.has_read) bad.push("thư tân thủ đã 'đã đọc' ngay khi vào");
+    }
+    return bad;
+  },
   BlackList: (d) => (emptyArr(d.blacks) ? [] : ["blacks=" + JSON.stringify(d.blacks).slice(0, 200)]),
   GetPlayerHires: (d) => (emptyArr(d.hires) ? [] : ["hires=" + JSON.stringify(d.hires).slice(0, 200)]),
   GetGroupHires: (d) => (emptyArr(d.hires) ? [] : ["hires=" + JSON.stringify(d.hires).slice(0, 200)]),

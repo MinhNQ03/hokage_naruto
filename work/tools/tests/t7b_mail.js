@@ -23,12 +23,13 @@ const EQUIP = 20001;
     await H.startAdmin();
     await H.loginAdmin();
 
-    // ---------- 1. người chơi mới: hòm thư rỗng (TSb "thư": tài khoản mới 0 thư) ----------
+    // ---------- 1. người chơi mới: ĐÚNG MỘT thư tân thủ (bug #26: ghi vào bảng `mail`, không seed RAM) ----------
     const player = await H.playAs(1, "t7b_mail");
-    const empty = await H.rpc("MessageInfo", [], player.ws);
-    H.check("tài khoản mới: hòm thư rỗng (không còn thư giả trong RAM)",
-      !!empty.data && Array.isArray(empty.data.messages) && empty.data.messages.length === 0,
-      JSON.stringify(empty.data).slice(0, 80));
+    const first = await H.rpc("MessageInfo", [], player.ws);
+    const firstMails = (first.data && first.data.messages) || [];
+    H.check("tài khoản mới: hòm thư có đúng 1 thư tân thủ (không còn 3 thư giả seed trong RAM)",
+      firstMails.length === 1 && JSON.parse(firstMails[0].params).kind === "newbie",
+      JSON.stringify(firstMails).slice(0, 120));
 
     const goldBefore = Number((await pg("SELECT gold FROM characters WHERE id = $1", [player.characterId]))[0].gold);
     const itemBefore = Number((await pg("SELECT COALESCE(sum(amount),0) AS n FROM character_items WHERE character_id = $1 AND item_id = $2",
@@ -64,10 +65,11 @@ const EQUIP = 20001;
     // ---------- 4. MessageInfo đọc bảng `mail` ----------
     const info = await H.rpc("MessageInfo", [], player.ws);
     const mails = info.data.messages;
-    const mail = mails[0];
-    const params = JSON.parse(mail.params);
-    H.check("hòm thư game trả thư vừa gửi (id = dòng trong bảng mail)", mails.length === 1 && Number(mail.id) === Number(pushed.id),
-      "id=" + mail.id);
+    // Hộp thư = thư tân thủ (#26, ghi lúc Login) + thư GM vừa gửi; sắp xếp mới nhất trước.
+    const mail = mails.find((x) => Number(x.id) === Number(pushed.id)) || {};
+    const params = JSON.parse(mail.params || "{}");
+    H.check("hòm thư game trả thư vừa gửi (id = dòng trong bảng mail)", mails.length === 2 && !!mail.id,
+      "số thư=" + mails.length + " id=" + mail.id);
     H.check("thư có tiêu đề/nội dung/vật phẩm đúng như admin gửi",
       params.intro.indexOf("sự cố máy chủ") >= 0 && params.items.length === 3 &&
       params.items[0].type === 3 && params.items[0].amount === 50000 &&
@@ -137,8 +139,8 @@ const EQUIP = 20001;
     // Nhân vật thứ hai đang online -> nhận push; nhân vật thứ nhất cũng phải thấy thư mới.
     const push2 = await H.waitFor((p) => p.func_name === "MessageInfo" && p.data && p.data.messages.length >= 1,
       "push thư toàn server", 8000, second.ws);
-    H.check("nhân vật thứ hai đang online cũng nhận push thư toàn server", push2.data.messages.length === 1,
-      "số thư=" + push2.data.messages.length);
+    H.check("nhân vật thứ hai đang online cũng nhận push thư toàn server", push2.data.messages.length === 2,
+      "số thư=" + push2.data.messages.length + " (1 thư tân thủ + 1 thư toàn server)");
 
     const bcastRow = await pg(
       "SELECT id FROM mail WHERE batch_id = $1 AND character_id = $2", [broadcast.body.batch_id, player.characterId]);
@@ -152,11 +154,15 @@ const EQUIP = 20001;
     const login2 = await H.waitFor((p) => p.func_name === "Login", "reply Login lại", 8000, relogin);
     H.check("đăng nhập lại được sau khi nhận thư", !!(login2.data && login2.data.player_id), JSON.stringify(login2.error || login2.data));
     const info2 = await H.rpc("MessageInfo", [], relogin);
+    const bcastMail = (info2.data.messages || []).find((m) => {
+      const pi = JSON.parse(m.params || "{}");
+      return pi.items && pi.items[0] && pi.items[0].amount === 500;
+    }) || {};
     H.check("sau khi đăng nhập lại: thư chưa nhận (toàn server) vẫn còn trong hòm thư",
-      info2.data.messages.length === 1 && JSON.parse(info2.data.messages[0].params).items[0].amount === 500,
+      info2.data.messages.length === 2 && !!bcastMail.id,
       JSON.stringify(info2.data.messages.map((m) => m.id)));
     const stoneBefore = Number((await pg("SELECT stone FROM characters WHERE id = $1", [player.characterId]))[0].stone);
-    await H.rpc("ReadMessage", [info2.data.messages[0].id], relogin);
+    await H.rpc("ReadMessage", [bcastMail.id], relogin);
     const stoneAfter = Number((await pg("SELECT stone FROM characters WHERE id = $1", [player.characterId]))[0].stone);
     H.check("nhận thư toàn server: kim cương +500", stoneAfter === stoneBefore + 500, stoneBefore + " -> " + stoneAfter);
 

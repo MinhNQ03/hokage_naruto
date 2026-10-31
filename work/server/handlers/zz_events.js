@@ -221,7 +221,7 @@ module.exports = {
     const items = data.items || [];
     const hasReward = items.length > 0 || Number(m.box_id) > 0;
     if (m.has_read && hasReward) return E.mailRead();
-    if (m.has_read) return E.claimed("đọc thư này");
+    if (m.has_read) return E.claimed("đọc thư");
     m.has_read = 1;
     grant(items);
     // Thư có rương thưởng (loại 2 = thưởng hạng Đấu trường): trao CẢ rương theo bảng `box_drop`, đúng

@@ -103,9 +103,17 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "items=" + items.join(",") + " equips=" + equips.map((e) => e.equip_id + "×" + e.amount).join(","));
   }
   if (run(26)) {
-    const m = D(await S.ask("MessageInfo", []));
-    wantBug(26, (m.messages || []).length === 0, "hộp thư rỗng — không có thư tân thủ",
-      "có thư tân thủ với quà đúng numbering client", "messages=" + JSON.stringify(m.messages));
+    // #26 đã sửa: mỗi nhân vật đúng MỘT thư tân thủ (loại 3, không quà — gói khởi đầu là INIT_*), ghi
+    // vào bảng `mail` nên đọc lại/đăng nhập lại không sinh thư trùng và không có numbering ActiveItem.
+    const m1 = D(await S.ask("MessageInfo", [])).messages || [];
+    const m2 = D(await S.ask("MessageInfo", [])).messages || [];
+    let p = {};
+    try { p = JSON.parse((m1[0] || {}).params || "{}"); } catch (e) { p = {}; }
+    const okOne = m1.length === 1 && p.kind === "newbie" && Number((m1[0] || {}).box_id) === 0 && !p.items;
+    const sameId = JSON.stringify(m1.map((x) => x.id)) === JSON.stringify(m2.map((x) => x.id));
+    wantBug(26, !okOne || !sameId, "hòm thư tài khoản mới = " + JSON.stringify(m1).slice(0, 200),
+      "đúng 1 thư tân thủ (kind=newbie, loại 3, không quà), đọc lại vẫn cùng id",
+      "messages=" + m1.length + " · id=" + JSON.stringify(m1.map((x) => x.id)));
   }
   if (run(100) || run(25)) {
     const before = await attr();
