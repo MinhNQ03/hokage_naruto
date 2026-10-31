@@ -1,7 +1,7 @@
 # Bảng bug chuẩn — Shinobi Saga local build (nguồn trạng thái DUY NHẤT)
 
 Thay cho các bảng rời trong `work/tools/playtest_log.md` (T2 #1–#24, TSa #25–#41, TSb #42–#99,
-TJ #100–#111). `playtest_log.md` giữ làm **nhật ký** (cách tái hiện, ảnh, lịch sử điều tra);
+TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách tái hiện, ảnh, lịch sử điều tra);
 **trạng thái** của mọi bug chỉ đọc ở file này.
 
 - Số hiệu giữ nguyên như lịch sử. Bug trùng nội dung ghi `trùng #x`; bug TJ cũ #42–#52 đã đánh lại
@@ -26,11 +26,11 @@ TJ #100–#111). `playtest_log.md` giữ làm **nhật ký** (cách tái hiện,
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
 | `fixed` | 5 | 28 | 9 | **42** |
-| `open` | 0 | 29 | 24 | **53**\* |
+| `open` | 0 | 29 | 25 | **54**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 0 | 6 | **6** |
-| **Tổng** | **5** | **59** | **47** | **111** |
+| **Tổng** | **5** | **59** | **48** | **112** |
 
 \* `open` gồm cả 9 dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #49, #55, #91, #97, #103, #29.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
@@ -97,7 +97,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 28 | Ninja → Tăng cấp (tài khoản mới) | Tài khoản mới **0 sách EXP** ⇒ không lên cấp ninja được | major | 7 | fixed 5f0fc613 | `ws_verify.txt [22]`; `t4a_journey.js` |
 | 29 | Ninja → Tiến giai / mặc nhẫn | `LearnEquip` nhận **nhẫn bất kỳ vào ô bất kỳ**; `UpgradeQuality` chỉ đòi 6 ô có đồ, bỏ qua hồn/vĩ thú/vật phẩm | major | 10 | open — túi khởi đầu đã đủ (5f0fc613), **luật config vẫn bị bỏ qua** | `ws_verify.txt [29]` LearnEquip[20002,10020,ô 1] = ok (phải là 20001); `zz_hero.js:37-60` |
 | 30 | Bí Kíp → rương | Luôn trừ tiền, **không có 5 lượt miễn phí/ngày** (600 s); thiếu rương Chiến Thuật (boxType 3) | minor | 10 | open | `ws_verify.txt [30]` DailyGet `BRONZE_BOX_TODAY_BUT_COUNT`=0, `BuyBox[3,1]`="Rương này không tồn tại"; `z_box.js:12-21` |
-| 31 | Quà nạp đầu / quà VIP | Nút Nhận báo "chưa hỗ trợ" dù config có `box_drop[50041/50051/50061/50071/50091]` | major | 12 | open | `ws_verify.txt [31]` error 42000; spec `vip_recharge.md` |
+| 31 | Quà nạp đầu / quà VIP | Nút Nhận báo "chưa hỗ trợ" dù config có `box_drop[50041/50051/50061/50071/50091]`; bảng `server_activity` (dòng 1001 "Nạp Lần Đầu;Quà Tân Thủ") cũng không được đọc | major | 12 | open | `ws_verify.txt [31]` error 42000; spec `vip_recharge.md` |
 | 32 | Shop nạp (ShopStone) | Tab gói nạp trống + TypeError (`goodsId.split`) | major | 11 | fixed b41fe0b9 | `t4a_open_screens.js`; `shape_audit` |
 | 33 | Ninja → Bát Môn | `UpgradeBaMen` luôn lỗi "chưa có dữ liệu Bát Môn"; nút khoá mãi | minor | 12 | open | `ws_verify.txt [33]` error 42000; spec `ba_men.md` |
 | 34 | Học viện → Bí kíp / khảm ngọc | `GetSecrets` luôn `[]`, `WearSecret/UpgradeSecret/UnWearSecret` luôn lỗi; `UpgradeGem` chạy trên kho nhẫn | minor | 12 | open | `ws_verify.txt [34]`; spec `secret.md` |
@@ -156,9 +156,9 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 87 | Bang hội → đội hình thủ | Bịa 5 hero 10010 lv100; `SetGroupFightLineupEx` báo lỗi ⇒ không sửa được | minor | 12 | open | `ws_verify.txt [87]`; `z_seed_rest.js:19` |
 | 88 | Boss liên server | `CrossBossInfo` trả `{}` ⇒ `CrossBossMainView.js:290` **TypeError** | minor | 1 | open (chưa lộ vì cửa vào liên server đã đóng) | `ws_verify.txt [88]` `{}`; `g1.js:63` |
 | 89 | Boss / RAID bang | Không đọc `cs_world_boss_rank_box`; RAID không bao giờ sang `replay` | minor | 12 | open (phần RAID replay: chấp nhận theo TASKS_NEXT mục 2) | `ws_verify.txt [89]` CrossBossRank=[], RaidStart="chưa vào phòng Raid"; `z_seed_raid.js:77-82` |
-| 90 | Cốt truyện / ải (điều kiện) | `BeforeFight` chỉ kiểm thể lực; `Sweep` không kiểm 3 sao/vé/VIP/lượt | major | 10 | open | `ws_verify.txt [90]` Sweep ải 50012 (chưa 3 sao) vẫn trả thưởng; BeforeFight[55041] (lv_limit 14) ok; `z_seed_fight.js:68-121` |
+| 90 | Cốt truyện / ải (điều kiện) | `BeforeFight` chỉ kiểm thể lực; `Sweep` không kiểm 3 sao/vé/VIP/lượt (bỏ qua cả `chapter.cd_time` — ải Săn Bắt 55041 có CD 600 s) | major | 10 | open | `ws_verify.txt [90]` Sweep ải 50012 (chưa 3 sao) vẫn trả thưởng; BeforeFight[55041] (lv_limit 14) ok; `z_seed_fight.js:68-121` |
 | 91 | Cốt truyện → mua lượt / rương sao | `ResetChapter` báo "chưa có"; rương sao 24/48/72 phụ thuộc thành tựu | major | 12 | open — `ReceiveAchievement` đã sửa (4d3e0293); **`ResetChapter` chưa có** | `ws_verify.txt [91]` error 42000; `ws_verify.txt [96]` PASS |
-| 92 | Tháp Thất Lạc / Tháp vô hạn | Mở rương không trừ `TOWER_BOX_*_STONE`, chỉ 1 món; `NoEndSkipLayer` báo "chưa có"; `NoEndTowerRank` rỗng; `refreshTime` 3600 s | major | 10 | open | `ws_verify.txt [92]`; `zz_modes.js:227-233,251-257` |
+| 92 | Tháp Thất Lạc / Tháp vô hạn | Mở rương không trừ `TOWER_BOX_*_STONE`, chỉ 1 món (bỏ qua `tower.weight_1..4`/`end_start`); `NoEndSkipLayer` báo "chưa có"; `NoEndTowerRank` rỗng; `refreshTime` 3600 s | major | 10 | open | `ws_verify.txt [92]`; `zz_modes.js:227-233,251-257` |
 | 93 | Điểm danh (trao thưởng) | Trao theo **ngày dương lịch**, không theo số lần, không nhân đôi VIP | major | 10 | fixed a734e454 | `t3q4_side_effects.txt`; `zz_events.js:140-151` |
 | 94 | Nhiệm vụ ngày (tiến độ) | `PLAYER_DIALY_TASK_*` gán `max(1,amount)` cho mọi nhiệm vụ ⇒ nhận thưởng ngay | major | 4 | fixed a734e454 | `t3q4_side_effects.txt`, `side_effect_audit.txt` |
 | 95 | Nhiệm vụ ngày (thưởng) | `TASK_AWARD` thiếu type 3/10 (mất 200 exp đội + 100 exp VIP); khung thể lực 12h không bao giờ đặt | major | 4 | fixed a734e454 | `ws_verify.txt [95]` sp 46→106, cờ `PLAYER_COMPLETE_DAILT_TASK_12_21`; 15 dòng daily_task có award_type 3/10 |
@@ -178,6 +178,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 109 | Trận đánh (âm thanh) | Mỗi lần đơn vị chết: 5 request 404 + 2 EXCEPTION audio | minor | 6 | fixed e9bdf682 | `scan_audio_assets.js` (72/125 NPC thiếu file); bước regress `scan_audio_assets` |
 | 110 | Đăng ký tài khoản | Nhãn **tiếng Trung "确认密码"** ở ô thứ 3 | minor | 9 | fixed fc4fb071 | `reports/T4b/t4b_40_signup_after.png`; `scan_chinese` |
 | 111 | Điểm danh (tự nhận) | Mở màn là **tự nhận** thưởng, lịch ghi "đã điểm danh 31 lần" | major | 10 | trùng #17 (fixed 909f52c5) | `reports/TJ/tj4_06_signin.png`; `ws_verify.txt [17]` |
+| 112 | Thành tựu (nhận thưởng) | Bấm nhận thành tựu **chưa đạt điều kiện** hoặc chưa nhận dòng trước (`pre_id`) vẫn nhận được thưởng (client tự ẩn nút, nhưng server không kiểm) | minor | 10 | open | `reports/T10/ws_verify.txt [112]` ReceiveAchievement[10002] (cần qua ải 50012 + đã nhận 10001) = ok, KC 10.000→10.020; `zzz_achievements.js:29-37` chỉ kiểm "đã nhận chưa"; phát hiện khi rà cột config bị bỏ qua |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
