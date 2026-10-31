@@ -109,6 +109,21 @@ Người dùng chơi thật: vàng, kim cương, cấp đội (và có thể nhi
 - Bước regress mới `delta_audit` (`work/tools/delta_audit.js`): trên state mới, gọi từng handler thay đổi state với params hợp lệ lấy từ config, chụp state trước/sau, FAIL nếu: chỉ có trừ mà không có cộng (charge-only), không đổi gì mà không trả lỗi (no-op), hoặc lượng cộng khác config. Có danh sách ngoại lệ có lý do (vd lệnh chỉ đọc).
 - Sau khi sửa: thêm dòng vào bảng "Fix status" của `playtest_log.md` cho #5 (ghi rõ lần sửa trước chưa đúng) và vào `QA_REPORT.md`.
 
+### TJ — HÀNH TRÌNH NGƯỜI CHƠI MỚI (ưu tiên CAO NHẤT, chạy trước mọi T3/T4 còn lại)
+Người dùng chơi thử thật trên http://127.0.0.1:8080/index.html và không chơi bình thường được: ninja không lên cấp được, không đổi tên được, vật phẩm khi tạo tài khoản sai số lượng, Hoạt động thiếu sự kiện. Mục tiêu: MỘT người chơi mới tạo tài khoản và chơi liền mạch mọi tính năng cơ bản như game thật, không gặp lỗi. Model: `deepseek-v4-flash-vision-exp` (đọc ảnh, so với ảnh tham chiếu).
+Cách làm: tài khoản mới → chơi theo đúng thứ tự dưới đây bằng click thật (`/ui` + ảnh). Mỗi bước: kỳ vọng (như game thật) | thực tế | đạt/không. Bước nào hỏng thì DỪNG chơi, tìm nguyên nhân gốc, sửa (server ưu tiên), áp NGUYÊN TẮC SỐ 1 cho cả loại, test lại đúng bước đó bằng click thật, commit, rồi chơi tiếp. Không bỏ qua bước nào.
+1. Đăng ký tài khoản mới → chọn server → vào game → intro → hết tutorial (bấm theo bàn tay hướng dẫn).
+2. Đổi tên nhân vật (bấm avatar → đổi tên): tên mới hiện trên HUD/màn chính; trùng tên/chứa ký tự cấm báo lỗi đúng.
+3. Túi lúc mới vào: so `work/tools/reference/real_bag_all.png` (2 sách EXP, 1 vật phẩm ×2, 1 vật phẩm tím ×31, 12 ô thuật ×30). Ninja lúc đầu: so `real_ninja_list.png` (Naruto, Sasuke, Sakura; Danzo khi mở rương đầu). Tìm nguồn đúng (config `INIT_*`, thưởng tutorial, thư tân thủ, rương đầu) — đọc listener/guide để biết game thật trao ở bước nào; không bịa số.
+4. Lên cấp ninja: dùng sách EXP (Tăng cấp / Tăng cấp nhanh) → cấp + chỉ số tăng, sách giảm; hết sách thì báo đúng. Lên cấp đội (team) sau các trận: thanh exp, popup lên cấp, mở khoá tính năng theo cấp.
+5. Kỹ năng, trang bị (mặc/tháo/cường hoá), nhẫn thuật, tiến giai (UpgradeQuality).
+6. Cốt truyện: ải 1→5, sao, rương sao, càn quét, auto ải; lượt/ngày giảm.
+7. Hằng ngày: điểm danh (tài khoản mới phải là 0 lần), nhiệm vụ ngày (làm → tiến độ tăng → nhận), thư (nhận quà), Hoạt động: danh sách sự kiện phải đủ như config sự kiện đang mở (đối chiếu bảng sự kiện trong ConfigData.json bằng jq: mỗi sự kiện đang trong thời gian/điều kiện mở phải hiện và làm được).
+8. Shop + rương (1x, 10x), vòng quay, đổi vàng bằng KC — số trên HUD đổi đúng.
+9. Các chế độ theo cấp mở: đấu trường (đánh, hạng, thưởng thư), tháp, học viện, chiến dịch, kho báu, Vĩ thú, bí kíp — vào được, chơi được 1 lượt, thưởng về đúng.
+10. Chat thế giới, bạn bè, cài đặt, đăng xuất → đăng nhập lại.
+Giao nộp ngoài báo cáo: `work/tools/journey/steps.json` — kịch bản hành trình dạng chữ (màn kỳ vọng = chữ phải có trong `/ui`; hành động = click node có chữ X / toạ độ dự phòng) + `work/tools/journey/replay.js` chạy lại kịch bản bằng player.js và in PASS/FAIL từng bước. Đây là test hồi quy "chơi từ đầu" chạy sau mọi task.
+
 ### T1c-3 — Phủ HẾT loại lỗi "con số không đổi" (sau review T1c)
 Review T1c tìm thấy còn nhiều handler thay đổi state là stub (không trừ / không trao / trả sai): danh sách đầy đủ ở mục `## Review` của `work/tools/reports/T1c.md`. Nguyên nhân: `delta_audit` chỉ kiểm danh sách tự chọn.
 - `work/tools/delta_audit.js` phải TỰ liệt kê mọi handler HIỆU LỰC (handler nạp sau cùng thắng: cùng thứ tự nạp như `index.js` — đọc chỗ nạp trong `index.js`). Mỗi handler thuộc đúng 1 nhóm: (a) có case kiểm delta theo config; (b) `READ_ONLY` — gọi xong state không đổi (audit tự kiểm điều này); (c) `EXEMPT` kèm lý do 1 dòng (vd cần replay thật: `AfterGroupFight`, `Cross*Fight`, `DarkArenaFight`, `RaidStart`). Handler mới không thuộc nhóm nào → FAIL. In bảng đếm 3 nhóm.
