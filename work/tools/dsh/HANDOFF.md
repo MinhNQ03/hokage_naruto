@@ -37,7 +37,7 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - master có thêm T7a (admin). Server người dùng: mock 8899 (pid trong `ss -ltnp`), admin http://127.0.0.1:8890 (tài khoản owner ở `~/.config/ninja-game/admin_owner.txt`, chmod 600, không in ra). Server người dùng KHÔNG có `/__shutdown` (chỉ MOCK_TEST=1) → restart: kill đúng PID có cwd `work/server`, rồi `nohup node index.js > mock_user.log 2>&1 &`; admin: `cd work/admin && nohup node server.js > ../server/admin_user.log 2>&1 &`.
 - Schema riêng cho job: `PGOPTIONS="-c search_path=jN,public"` (citext ở public).
 - Chạy job: LUÔN gọi `run.sh` của chính clone (`<clone>/work/tools/dsh/run.sh`) — run.sh lấy repo theo vị trí file, gọi bản của master là job chạy trong master.
-- J3 xong: Cửu Vĩ = nền dragonbones trận intro của game gốc (`LoginLogic.js:208` isInGuildMode, src iOS giống hệt); lặp lại là do mock cũ không lưu guide → đã hết sau T5b. Đề xuất (chờ người dùng quyết): giữ nguyên intro gốc, hoặc đổi nền trận tutorial sang `bg_1002`.
+- Cửu Vĩ (người dùng báo): GỐC THẬT là `beast_store.js` mở sẵn mọi Vĩ thú cho Naruto 10020 ở tài khoản mới (thẻ Naruto có nhãn "Cửu", #35) — J13 `t4c` đang sửa. (Kết luận cũ của J3 "nền intro" chỉ là phần phụ: nền dragonbones ở trận intro là của game gốc.)
 - Đang chạy: J5 `t4a` (sửa lỗi cơ bản), J6 `tj` (TJ giai đoạn 2: click thật phần còn lại, 5 tài khoản song song, cày lên mở tính năng).
 
 ## Cập nhật ~20:15
