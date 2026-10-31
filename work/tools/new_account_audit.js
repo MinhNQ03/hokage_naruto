@@ -266,6 +266,17 @@ const RULES = {
   RaidInfo: (d) => (d.room ? ["room=" + JSON.stringify(d.room).slice(0, 200) + " (chưa vào phòng RAID)"] : []),
   PlayerTreasure: (d) => (emptyArr(d.treasures) ? [] : ["treasures=" + JSON.stringify(d.treasures).slice(0, 200)]),
   GetAllHeroStatus: (d, ctx) => (d.heros || []).filter((h) => ctx.heroes[h.hero_id] && Number(h.status)).map((h) => `${h.hero_id}.status=${h.status} (chưa xuất chiến)`) ,
+  // Đội hình thủ của đối thủ bóng tối (NPC): chỉ kiểm dữ liệu có thật trong config, không phải seed của
+  // tài khoản mới (id lạ đã bị handler từ chối — xem zzz_record_fixes.js).
+  PlayerDarkArenaInfo: (d) => {
+    const bad = [];
+    for (const k of ["def_heros_1", "def_heros_2", "def_heros_3"]) {
+      const ids = heroIdsIn(d[k]);
+      for (const id of ids) if (!HERO_Q[id]) bad.push(`${k} có hero_id ${id} không có trong config.hero_quality`);
+      if (!ids.length) bad.push(`${k} rỗng (đối thủ bóng tối phải có đội hình)`);
+    }
+    return bad;
+  },
   GetHeroAwakeTasks: (d) => Object.entries(d || {}).filter(([, v]) => Number(v)).map(([k]) => "nhiệm vụ thức tỉnh đã xong " + k),
   // Một ninja: cùng kỳ vọng như GetHeros (lv 1, chưa mặc gì, chưa có tool, Bát Môn 0, kỹ năng 2..12 = 0).
   Hero: (d, ctx) => {
@@ -334,7 +345,7 @@ function receivedBad(d) {
 // hình, hay trạng thái chung của server chứ không phải thứ tài khoản mới được cho.
 const NOT_OWN = {
   "dữ liệu NPC/đối thủ hoặc bảng xếp hạng (không phải state của tài khoản mới)": [
-    "ArenaFightHistory", "ArenaFightHistoryInfo", "MatchFighters", "PlayerDarkArenaInfo",
+    "ArenaFightHistory", "ArenaFightHistoryInfo", "MatchFighters",
     "CrossArenaAllRankInfo", "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaRank",
     "CrossBossInfo", "CrossBossRank", "CrossDarkArenaAllRankInfo", "CrossDarkArenaFightHistory",
     "CrossDarkArenaFightHistoryInfo", "CrossDarkArenaRank", "CrossMatcDarkhFighters", "CrossMatchArenaFighters",
@@ -390,7 +401,8 @@ const UNMODELED = {
     const inRules = !!RULES[name];
     const inNotOwn = notOwn.has(name) || !!UNMODELED[name];
     if (inRules === inNotOwn) { fail(`${name} — ${inRules ? "nằm ở cả RULES và NOT_OWN/UNMODELED" : "chưa phân loại (thêm RULES/NOT_OWN)"}`); continue; }
-    const params = paramsOf[name] || (name === "PlayerArenaInfo" || name === "GetPlayerInfo" || name === "Hero" ? [me] : []);
+    const params = paramsOf[name] || (name === "PlayerArenaInfo" || name === "GetPlayerInfo" ? [me]
+      : name === "PlayerDarkArenaInfo" ? [800001] : name === "Hero" ? [oracle.STARTER_HEROES[0]] : []);
     const r = await send(name, params);
     if (r.timeout) { fail(`${name} — không trả lời`); continue; }
     if (r.error) {

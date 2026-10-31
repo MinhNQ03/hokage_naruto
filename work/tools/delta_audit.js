@@ -419,7 +419,9 @@ const READ_ONLY = [
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
-  "PlayerArenaInfo", "PlayerAttr", "PlayerDarkArenaInfo", "PlayerGroupInfo", "PlayerInfo",
+  "PlayerArenaInfo", "PlayerAttr", "PlayerGroupInfo", "PlayerInfo",
+  // Chỉ có 5 đối thủ bóng tối (800001..800005); id khác trả lỗi (không bịa dữ liệu) nên phải gọi bằng id thật.
+  { cmd: "PlayerDarkArenaInfo", params: [800001] },
   "PlayerLuckyInfo", "PlayerSchoolInfo", "PlayerTowerInfo", "PlayerTreasure", "PlunderHistoryInfo",
   "PlunderHistorys", "RaidInfo", "SearchGroup", "SearchTreasure", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
   "SkillUpgradeInfo", "TaskInfo", "Time", "TreasureInfo",

@@ -154,9 +154,8 @@ const RULES = {
   // (work/tools/seed_notown_scan.js + seed_groups/11_notown_scan_8912.txt) thấy 12 lệnh có field "mùi
   // tiến độ"; 11 là dữ liệu NPC/config đúng đặc tả, còn lại phải canh: dữ liệu của NGƯỜI KHÁC/NPC thì
   // không được biến thành đội hình của chính mình, và id lạ không được trả đội hình bịa.
-  // `handlers/zzz_record_fixes.js:24-27`: id không nằm trong 800001..800005 rơi về đối thủ #1 (`|| 0`)
-  // ⇒ bấm một fighter_id lạ vẫn thấy "đội hình cấp 50, quality 17" của NPC. Không phải seed của tài
-  // khoản (danh sách chỉ có 5 NPC), nhưng phải trả lỗi thay vì bịa.
+  // `handlers/zzz_record_fixes.js`: T4c đã sửa để id ngoài 800001..800005 trả lỗi thay vì rơi về đối thủ #1
+  // (`|| 0`) — trước đó bấm một fighter_id lạ vẫn thấy "đội hình cấp 50, quality 17" của NPC.
   PlayerDarkArenaInfo: (d) => {
     const bad = [];
     const rows = ["def_heros_1", "def_heros_2", "def_heros_3"];
@@ -166,7 +165,7 @@ const RULES = {
       if (!hs.length) bad.push(k + " rỗng (client cần đội thủ để vẽ chi tiết đối thủ)");
       for (const h of hs) if (!HERO_IDS.has(Number(h.hero_id))) bad.push(k + " có hero_id lạ: " + h.hero_id);
     }
-    if (!bad.length) known("PlayerDarkArenaInfo trả đội hình NPC (lv 50/quality 17) — dữ liệu đối thủ, đúng đặc tả; id lạ hiện rơi về đối thủ #1");
+    if (!bad.length) known("PlayerDarkArenaInfo trả đội hình NPC (lv 50/quality 17) — dữ liệu đối thủ, đúng đặc tả; id lạ nay trả lỗi");
     return bad;
   },
   // Danh sách đối thủ bóng tối/đấu trường: phải là NPC (id 800001+) và KHÔNG chứa chính mình.
