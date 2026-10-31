@@ -129,7 +129,7 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
     // Native factory (dragonBones JSB cũ) chỉ dùng khi engine thật sự có; app iOS đóng gói binding
     // mới (script/jsb_dragonbones_auto_api.jsc: dgb.Armature + cc.DragonBonesNode) nên rơi xuống
     // nhánh JS bên dưới — cùng implementation đang chạy trên web, tránh TypeError khi tạo nhân vật.
-    var nativeFactory = (typeof dgb !== "undefined" && dgb.Cocos2dxFactory) ? dgb.Cocos2dxFactory : null;
+    var nativeFactory = DragonBonesNode.nativeFactory();
     if (cc.sys.isNative && nativeFactory)
     {
         var factory = nativeFactory.getInstance();
@@ -156,4 +156,22 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
         }
     }
     return null;
+};
+
+
+/**
+ * Factory armature native (dragonBones JSB cũ); null nếu engine không có. App iOS đóng gói binding
+ * mới (script/jsb_dragonbones_auto_api.jsc: dgb.Armature + cc.DragonBonesNode) nên trả null.
+ */
+DragonBonesNode.nativeFactory = function() {
+    return (typeof dgb !== "undefined" && dgb.Cocos2dxFactory) ? dgb.Cocos2dxFactory : null;
+};
+
+/**
+ * Armature hiện tại có phải loại NATIVE (có getEventDispatcher) không. Mọi nhánh "native" của
+ * dragonBones phải hỏi hàm này thay vì cc.sys.isNative, nếu không trên iOS (armature là object JS
+ * như web) sẽ gọi getEventDispatcher() trên object JS → TypeError làm hiệu ứng/trận đứng.
+ */
+DragonBonesNode.hasNativeArmature = function() {
+    return !!(cc.sys.isNative && DragonBonesNode.nativeFactory());
 };

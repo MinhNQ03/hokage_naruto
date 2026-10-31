@@ -124,7 +124,7 @@ var HeroBaMenView = BaseLayer.extend({
 
         juggler.add(_this.armatureHero);
 
-        if (cc.sys.isNative)
+        if (DragonBonesNode.hasNativeArmature())
         {
             var listener = cc.EventListenerCustom.create(dragonBones.events.AnimationEvent.LOOP_COMPLETE, animationEnd);
             _this.armatureHero.getEventDispatcher().addEventListenerWithSceneGraphPriority(listener, _this.armatureHero);
