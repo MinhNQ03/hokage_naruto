@@ -74,8 +74,11 @@ done
 echo
 echo "== 2. update.sh --dry-run (danh sách file sẽ đẩy) =="
 DRY_OUT="$OUT/update_dry_run.txt"
-if SSH_BIN=/bin/false bash "$DEPLOY/update.sh" --dry-run > "$DRY_OUT" 2>&1; then
-  ok "update.sh --dry-run chạy xong (không cần mạng: SSH_BIN=/bin/false)"
+# Trên nhánh task (chưa merge vào master) thì kiểm bằng HEAD — vẫn là "đúng nội dung một commit".
+# Khi chạy trên master thì DEPLOY_TEST_REF=master sẽ kiểm nhánh master.
+TEST_REF=${DEPLOY_TEST_REF:-HEAD}
+if SSH_BIN=/bin/false bash "$DEPLOY/update.sh" --ref "$TEST_REF" --dry-run > "$DRY_OUT" 2>&1; then
+  ok "update.sh --dry-run chạy xong với --ref $TEST_REF (không cần mạng: SSH_BIN=/bin/false)"
 else
   bad "update.sh --dry-run lỗi (xem $DRY_OUT)"
 fi
@@ -212,6 +215,15 @@ else
 fi
 grep -q 'db.env' "$INS_OUT" && ok "install.sh --dry-run có bước sinh db.env" || bad "thiếu bước db.env"
 grep -q 'ufw' "$INS_OUT" && ok "install.sh --dry-run có bước ufw" || bad "thiếu bước ufw"
+TLS_OUT="$OUT/tls_dry_run.txt"
+if bash "$DEPLOY/tls.sh" game.example.com --dry-run > "$TLS_OUT" 2>&1; then
+  ok "tls.sh --dry-run chạy hết các bước (không cần VPS + tên miền)"
+else
+  bad "tls.sh --dry-run lỗi (xem $TLS_OUT)"; tail -3 "$TLS_OUT"
+fi
+for step in 'ghi /etc/caddy/Caddyfile' 'ufw allow 80/tcp' 'ufw allow 443/tcp' 'ninja-game.service.d/tls.conf' 'systemctl restart ninja-game' 'caddy validate'; do
+  grep -qF -- "$step" "$TLS_OUT" && ok "tls.sh --dry-run có bước: $step" || bad "tls.sh --dry-run thiếu bước: $step"
+done
 grep -q 'activate.sh' "$INS_OUT" && ok "install.sh --dry-run giao bước npm ci/migrate/khởi động cho activate.sh" \
   || bad "install.sh --dry-run không chạy activate.sh"
 [ ! -e /opt/ninja ] && ok "dry-run KHÔNG tạo /opt/ninja trên máy này" || skip "/opt/ninja đã tồn tại sẵn trên máy"

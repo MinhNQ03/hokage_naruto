@@ -6,7 +6,7 @@ PASS  tạo tài khoản mới
 PASS  đăng nhập, có id nhân vật 1
 PASS  bước tutorial ban đầu = 0
 PASS  lệnh SetLastGuide[7] đã trả lời thành công
-PASS  tiến trình thoát sau SIGTERM (91ms)
+PASS  tiến trình thoát sau SIGTERM (44ms)
 PASS  thoát êm (exit 0), không bị SIGKILL — tầng lưu đã ghi xong
 PASS  log có "[stop] SIGTERM … đã ghi xong, thoát"
 PASS  DB đã có guide = 7 ngay sau khi tiến trình thoát
@@ -15,12 +15,12 @@ PASS  đăng nhập lại qua /auth (signin)
 PASS  Login trả lại đúng nhân vật cũ
 PASS  bước tutorial = 7 sau restart → lệnh cuối trước SIGTERM KHÔNG mất
 PASS  ledger có đúng 1 dòng SetLastGuide (không ghi trùng)
-PASS  SIGTERM giữa lúc lệnh đang chạy: vẫn thoát êm (exit 0, 49ms)
+PASS  SIGTERM giữa lúc lệnh đang chạy: vẫn thoát êm (exit 0, 42ms)
 PASS  mock khởi động lại lần 2
 PASS  đăng nhập lại lần 3
 PASS  state KHÔNG nửa vời sau SIGTERM giữa lệnh: guide = 9 (7 = lệnh chưa chạy, 9 = đã áp dụng)
 PASS  guide và ledger khớp nhau (guide 9, 2 dòng SetLastGuide) → không ghi dở
 PASS  lệnh chạy trước SIGTERM cũng đã xuống DB
-PASS  lần dừng cuối bằng SIGTERM vẫn thoát (34ms)
+PASS  lần dừng cuối bằng SIGTERM vẫn thoát (40ms)
 
 PASS tất cả — log mock: /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/t9_sigterm_mock.log

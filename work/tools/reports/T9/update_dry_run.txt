@@ -1,5 +1,5 @@
-[update.sh] ref: main/master → 72ec2f28 docs(T9): cỡ VPS 2 GB theo quy mô người dùng chốt
-[update.sh] 95 file, tổng 8686785 byte (~8.3 MB), trần 50 MB
+[update.sh] ref: HEAD → f510a284 test(T9): kiểm bộ deploy không cần VPS + gitignore bản sao lưu chạy thử
+[update.sh] 107 file, tổng 8762379 byte (~8.4 MB), trần 50 MB
 
 == Danh sách file sẽ đẩy lên /opt/ninja (giải nén đè, KHÔNG gồm node_modules) ==
        6.8 KB  work/admin/api/accounts.js
@@ -31,8 +31,20 @@
       61.0 KB  work/admin/public/t7b.js
        8.3 KB  work/admin/server.js
     7875.6 KB  work/decoded/res_vn/res/ConfigData.json
+      10.2 KB  work/deploy/README.md
+       6.0 KB  work/deploy/activate.sh
+       3.4 KB  work/deploy/backup.sh
+       5.2 KB  work/deploy/common.sh
+      17.5 KB  work/deploy/install.sh
+       8.3 KB  work/deploy/restore.sh
+       1.2 KB  work/deploy/systemd/ninja-admin.service
+       0.9 KB  work/deploy/systemd/ninja-backup.service
+       0.4 KB  work/deploy/systemd/ninja-backup.timer
+       1.9 KB  work/deploy/systemd/ninja-game.service
+       6.2 KB  work/deploy/tls.sh
+       8.5 KB  work/deploy/update.sh
       11.9 KB  work/server/activity_store.js
-      15.7 KB  work/server/admin_notify.js
+      16.3 KB  work/server/admin_notify.js
        3.3 KB  work/server/announce_store.js
        0.9 KB  work/server/battlepass_state.js
        1.8 KB  work/server/beast_store.js
@@ -50,7 +62,7 @@
        1.3 KB  work/server/db/migrations/005_character_name_unique.sql
        7.2 KB  work/server/db/migrations/005_t7b.sql
        0.9 KB  work/server/db/migrations/006_t3q4_mail_box.sql
-      13.6 KB  work/server/db/persist.js
+      14.4 KB  work/server/db/persist.js
        0.7 KB  work/server/db/reset.js
       12.0 KB  work/server/errors.js
       11.5 KB  work/server/events_schema.js
@@ -85,7 +97,7 @@
        5.0 KB  work/server/handlers/zzz_tasks.js
        2.9 KB  work/server/handlers/zzz_unmodeled.js
        3.3 KB  work/server/handlers_ext.js
-      29.5 KB  work/server/index.js
+      32.0 KB  work/server/index.js
        8.2 KB  work/server/live_state.js
        5.7 KB  work/server/mail_store.js
        3.1 KB  work/server/metrics.js
@@ -102,4 +114,4 @@
   work/ipa/, work/decoded/ (trừ res_vn/res/ConfigData.json), work/client/ (res + src), work/tools/
   work/server/node_modules/ (VPS tự chạy npm ci --omit=dev), work/admin/test/, *.log, *.ipa, *.apk
 
-[update.sh] PASS: tổng 8686785 byte < 52428800 (50 MB)
+[update.sh] PASS: tổng 8762379 byte < 52428800 (50 MB)

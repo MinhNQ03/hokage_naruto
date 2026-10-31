@@ -1,2 +1,2 @@
-[backup.sh] OK   ninja-20261031-220621.dump (1.3M)
+[backup.sh] OK   ninja-20261031-221614.dump (1.5M)
 [backup.sh] 1 bản sao lưu, 0 bản hỏng

@@ -1,170 +1,85 @@
 
-=== 2026-10-31T14:57:52.295Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[giftcode] nạp 0 mã quà tặng
-[announce] nạp 0 thông báo
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signup
-[WS] <- Login [1,"55cbba818da69f3468c3594c32dd4388ec6ba42755b84002",1]
-[WS] <- GetLastGuide []
-[WS] <- SetLastGuide [7]
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-[stop] quá hạn, buộc thoát
-
-=== 2026-10-31T14:58:10.692Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[announce] nạp 0 thông báo
-[giftcode] nạp 0 mã quà tặng
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signin
-[WS] <- Login [1,"cc12730586f717d653460114c18836e17e099ea8c26e2971",1]
-(node:1177862) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-[WS] <- GetLastGuide []
-[WS] <- SetLastGuide [9]
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-[stop] quá hạn, buộc thoát
-
-=== 2026-10-31T14:58:29.093Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[announce] nạp 0 thông báo
-[giftcode] nạp 0 mã quà tặng
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signin
-[WS] <- Login [1,"4265101c5ca066536ec6c346b0742f97d5481142089b93a3",1]
-(node:1178486) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-[WS] <- GetLastGuide []
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-[stop] quá hạn, buộc thoát
-
-=== 2026-10-31T14:59:14.243Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[giftcode] nạp 0 mã quà tặng
-[announce] nạp 0 thông báo
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signup
-[WS] <- Login [1,"9ff047982e328ad150061c5c128a3eb847a7430ec07c41ee",1]
-[WS] <- GetLastGuide []
-[WS] <- SetLastGuide [7]
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-
-=== 2026-10-31T14:59:14.839Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[announce] nạp 0 thông báo
-[giftcode] nạp 0 mã quà tặng
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signin
-[WS] <- Login [1,"eee43ae6e5ff80cf169f7c7c145ff73f8d4356c47dd0e201",1]
-(node:1180338) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-[WS] <- GetLastGuide []
-[WS] <- SetLastGuide [9]
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-
-=== 2026-10-31T14:59:15.250Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[announce] nạp 0 thông báo
-[giftcode] nạp 0 mã quà tặng
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signin
-[WS] <- Login [1,"24b02b56be6f1af32c3fd558e24ef9ffba3e16d885f60ab0",1]
-(node:1180357) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-[WS] <- GetLastGuide []
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-
-=== 2026-10-31T15:05:51.326Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[giftcode] nạp 0 mã quà tặng
-[announce] nạp 0 thông báo
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signup
-[WS] <- Login [1,"fa7cddc9c69cc119a52c07813990970d7de31a552ac7d02a",1]
-[WS] <- GetLastGuide []
-[WS] <- SetLastGuide [7]
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-
-=== 2026-10-31T15:05:51.791Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[giftcode] nạp 0 mã quà tặng
-[announce] nạp 0 thông báo
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signin
-[WS] <- Login [1,"6715be1434a9e03ab2383b90fffd8743bbef9de8418e235c",1]
-(node:1195374) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-[WS] <- GetLastGuide []
-[WS] <- SetLastGuide [9]
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-
-=== 2026-10-31T15:05:52.254Z start :9072 schema t8912_sigterm ===
-Postgres connected: 127.0.0.1:5432/ninja_test
-[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
-[announce] nạp 0 thông báo
-[giftcode] nạp 0 mã quà tặng
-Mock backend on http://127.0.0.1:9072
-[HTTP] api=signin
-[WS] <- Login [1,"8514d70dc6e96056ed70c73fa0e5782ca3b372638b482370",1]
-(node:1195397) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
-[WS] <- GetLastGuide []
-[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
-[stop] đã ghi xong, thoát
-
-=== 2026-10-31T15:06:52.946Z start :9072 schema t8912_sigterm ===
+=== 2026-10-31T15:09:47.866Z start :9072 schema t8912_sigterm ===
 Postgres connected: 127.0.0.1:5432/ninja_test
 [admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
 [announce] nạp 0 thông báo
 [giftcode] nạp 0 mã quà tặng
 Mock backend on http://127.0.0.1:9072
 [HTTP] api=signup
-[WS] <- Login [1,"e69ce75aa7a44fe60ff841f5624f19cab9e6b7d8f1395ad7",1]
+[WS] <- Login [1,"8f9fecbf9513463797a983c0f0c881c22dc9ca580b960fed",1]
 [WS] <- GetLastGuide []
 [WS] <- SetLastGuide [7]
 [stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
 [stop] đã ghi xong, thoát
 
-=== 2026-10-31T15:06:53.453Z start :9072 schema t8912_sigterm ===
+=== 2026-10-31T15:09:48.341Z start :9072 schema t8912_sigterm ===
 Postgres connected: 127.0.0.1:5432/ninja_test
 [admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
 [giftcode] nạp 0 mã quà tặng
 [announce] nạp 0 thông báo
 Mock backend on http://127.0.0.1:9072
 [HTTP] api=signin
-[WS] <- Login [1,"8c909f6b3fcd44e948e3692699dce1087e7b3142d8c86398",1]
-(node:1198132) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WS] <- Login [1,"d1f11035e67e4c0f9c4db29918bfdd45ec17cc96578ac34e",1]
+(node:1207010) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 [WS] <- GetLastGuide []
 [WS] <- SetLastGuide [9]
 [stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát
 
-=== 2026-10-31T15:06:53.909Z start :9072 schema t8912_sigterm ===
+=== 2026-10-31T15:09:48.764Z start :9072 schema t8912_sigterm ===
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:9072
+[HTTP] api=signin
+[WS] <- Login [1,"18c44b0b2cd60a9c6a736f770218f9803bf18ffe3743ec9d",1]
+(node:1207071) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WS] <- GetLastGuide []
+[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát
+
+=== 2026-10-31T15:15:13.479Z start :9072 schema t8912_sigterm ===
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[giftcode] nạp 0 mã quà tặng
+[announce] nạp 0 thông báo
+Mock backend on http://127.0.0.1:9072
+[HTTP] api=signup
+[WS] <- Login [1,"c4b237908d878f92a2e2a9602fe50697a852e46fedb6ba4a",1]
+[WS] <- GetLastGuide []
+[WS] <- SetLastGuide [7]
+[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[stop] đã ghi xong, thoát
+
+=== 2026-10-31T15:15:13.961Z start :9072 schema t8912_sigterm ===
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:9072
+[HTTP] api=signin
+[WS] <- Login [1,"93d18c1b8f4795eaf0a5fa8150ec5dbede353e030783a566",1]
+(node:1226487) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WS] <- GetLastGuide []
+[WS] <- SetLastGuide [9]
+[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát
+
+=== 2026-10-31T15:15:14.426Z start :9072 schema t8912_sigterm ===
 Postgres connected: 127.0.0.1:5432/ninja_test
 [admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
 [giftcode] nạp 0 mã quà tặng
 [announce] nạp 0 thông báo
 Mock backend on http://127.0.0.1:9072
 [HTTP] api=signin
-[WS] <- Login [1,"190e6dd44701acded6a5f870c70b97a97425055c20db9a89",1]
-(node:1198149) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+[WS] <- Login [1,"59cfba4e7c23a6260e9afac9f066d57fa620cb98e27d9b3a",1]
+(node:1226529) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 [WS] <- GetLastGuide []
 [stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
