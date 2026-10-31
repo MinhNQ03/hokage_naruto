@@ -6,7 +6,7 @@ PASS  UseItem (UseItem) → nhiệm vụ ngày {}, Hoạt động {"10":1}
 PASS  BuyGoods2/gold (BuyGoods2) → nhiệm vụ ngày {"14":1}, Hoạt động {"5":10,"17":1}
 PASS  BuyGoods2/sp (BuyGoods2) → nhiệm vụ ngày {}, Hoạt động {"5":75,"16":1}
 PASS  ArenaFight (ArenaFight) → nhiệm vụ ngày {"8":1}, Hoạt động {"12":1}
-PASS  Lucky (Lucky) → nhiệm vụ ngày {}, Hoạt động {"6":50000,"19":1}
+PASS  Lucky (Lucky) → nhiệm vụ ngày {}, Hoạt động {"19":1}
 PASS  AfterNinjaFight (AfterNinjaFight) → nhiệm vụ ngày {"11":1}, Hoạt động {}
 PASS  AfterPlunderTreasure (AfterPlunderTreasure) → nhiệm vụ ngày {"16":1}, Hoạt động {"20":1}
 PASS  AfterNoEndTowerFight (AfterNoEndTowerFight) → nhiệm vụ ngày {"20":1}, Hoạt động {}
