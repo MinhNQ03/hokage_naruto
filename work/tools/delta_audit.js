@@ -18,11 +18,13 @@ const S = require(path.join(SERVER, "state"));
 global.__currency = S.currency;
 global.__player = S.attr;
 const store = require(path.join(SERVER, "beast_store"));
+const social = require(path.join(SERVER, "social_store"));
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
 
 const CONF = S.CONFIG;
 const GV = S.GV;
 const ATTR_NUM = Object.keys(S.attr).filter((k) => typeof S.attr[k] === "number");
+const LINEUP_BAGS = ["lineups", "dark_lineups", "cross_lineups", "cross_dark_lineups"];
 
 // ---------- snapshot / restore ----------
 function snap() {
@@ -42,6 +44,15 @@ function snap() {
   }
   out["S.arena"] = JSON.stringify(S.arena);
   out["S.goods2Count"] = JSON.stringify(S.goods2Count);
+  // Social state (world chat + black list) and the saved formations: these are lists the player sees,
+  // so a command that writes one must show up here (review point 1: chat/black list/lineup).
+  out["_chats"] = social.chats.length;
+  out["_blacks"] = social.blacks.length;
+  for (const bag of LINEUP_BAGS) {
+    for (const team of ["1", "2"]) {
+      out["_" + bag + "_" + team] = ((S.arena[bag] || {})[team] || []).reduce((n, a) => n + a.length, 0);
+    }
+  }
   out["_skill_points"] = handlers.SkillUpgradeInfo().leftCount;
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
   out["_g2_2001"] = handlers.DailyGet(["PLAYER_GOODS2_COUNT_ID_2001"]).value;
@@ -74,6 +85,8 @@ function restore() {
     b[m[3]] = v;
   }
   for (const t of ["arena", "goods2Count"]) Object.assign(S[t], JSON.parse(BASE["S." + t]));
+  social.chats.length = BASE["_chats"]; // cases only append
+  social.blacks.length = BASE["_blacks"];
   S.takePushes();
 }
 
@@ -256,6 +269,38 @@ const CASES = [
   { cmd: "WearSecret", params: [beastHero, 1, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
   { cmd: "UnWearSecret", params: [beastHero, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
   { cmd: "UpgradeBaMen", params: [1], errorOnly: true, note: "chưa có dữ liệu bát môn -> lỗi" },
+
+  // --- review T1c3 mục 1: những lệnh từng trả "ok" mà không lưu gì ---
+  { cmd: "Chat", params: [1, "", 0, "xin chào thế giới"], expect: { "_chats": 1 }, note: "chat share: tin nhắn vào lịch sử chat thế giới" },
+  { cmd: "LsvChatSend", params: ["alô"], expect: { "_chats": 1 }, note: "gửi chat thế giới: tin nhắn vào LsvChatHistory" },
+  { cmd: "SendLatern", params: ["loa thử"], expect: { "_chats": 1 }, note: "loa thế giới: tin nhắn vào lịch sử chat" },
+  { cmd: "AddBlack", params: [12345, 10010, 30, "Người chơi xấu"], expect: { "_blacks": 1 }, note: "chặn người chơi: vào BlackList" },
+  { cmd: "RemoveFromBlack", setup: () => { handlers.AddBlack([12345, 10010, 30, "Người chơi xấu"]); }, params: [12345], expect: { "_blacks": -1 }, negativeGain: ["_blacks"], note: "bỏ chặn: ra khỏi BlackList" },
+  // Player.js:649 getFrame đọc khung = floor(icon / 100000) nên icon phải mang số khung.
+  {
+    cmd: "ChangeFrame",
+    setup: () => { S.attr.icon = 10010; return Number((CONF.item.find((r) => Number(r.item_type) === 10 && Number(r.id) > 0) || {}).id); },
+    params: (frame) => [frame],
+    expect: (frame) => ({ "attr.icon": frame * 100000 }),
+    note: "chọn khung avatar: icon mang số khung",
+  },
+  { cmd: "SetArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _lineups_1: 2 }, note: "lưu đội hình đấu trường" },
+  { cmd: "SetArenaLineup", params: [2, String(tfHero)], expect: { _lineups_2: 1 }, note: "lưu đội hình phòng thủ" },
+  { cmd: "SetDarkArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _dark_lineups_1: 2 }, note: "lưu đội hình bóng tối" },
+  { cmd: "CrossSetArenaLineup", params: [2, String(beastHero), String(tfHero), ""], expect: { _cross_lineups_2: 2 }, note: "đội hình đấu trường liên server: 2 cột" },
+  { cmd: "CrossSetDarkArenaLineup", params: [1, String(beastHero), "", ""], expect: { _cross_dark_lineups_1: 1 }, note: "đội hình bóng tối liên server" },
+  { cmd: "UnlockBreast", params: [beastHero], anyGain: true, note: "mở vĩ thú cho ninja: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
+
+  // --- review T1c3 mục 1: lệnh cho tính năng chưa model -> lỗi tiếng Việt, không trừ tiền ---
+  ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
+    "SetGroupRole", "TransferBoss", "SetGroupFightLineup", "SetGroupFightLineupEx", "CsSetGroupFightLineup",
+    "Worship", "ReceiveWorship", "GetWorShipGold", "ReceiveAchievement", "ReceiveFirstRecharge",
+    "ReceiveVipGiftBag", "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
+    "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
+    "NoEndSkipLayer", "ResetChapter", "GenerateAwakeTask", "DeleteSecret",
+    "Registration", "CsRegistration"].map((cmd) => (
+    { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
+  )),
 ];
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
@@ -286,13 +331,16 @@ const READ_ONLY = [
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
   "PlayerArenaInfo", "PlayerAttr", "PlayerDarkArenaInfo", "PlayerGroupInfo", "PlayerInfo",
   "PlayerLuckyInfo", "PlayerSchoolInfo", "PlayerTowerInfo", "PlayerTreasure", "PlunderHistoryInfo",
-  "PlunderHistorys", "RaidInfo", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
+  "PlunderHistorys", "RaidInfo", "SearchGroup", "SearchTreasure", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
   "SkillUpgradeInfo", "SpInfo", "TaskInfo", "Time", "TreasureInfo",
 ];
 
 // ---------- (c) EXEMPT: one line each, printed in the summary ----------
+// A handler only belongs here when the command cannot be checked by a delta case: it needs a real
+// battle replay, it only signs a session for a fight, or the state it moves lives inside another
+// module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
-  // Trận đấu cần replay thật (TASKS_NEXT mục 1: không giả replay).
+  // Trận đấu cần replay thật (TASKS_NEXT mục 1: không giả replay) — mọi lệnh này trả lỗi.
   AfterGroupFight: "thưởng đấu nhóm: cần replay trận thật",
   CsAfterGroupFight: "thưởng đấu nhóm liên server: cần replay trận thật",
   CrossArenaFight: "đấu trường liên server: cần replay trận thật",
@@ -318,64 +366,55 @@ const EXEMPT = {
   BeforeSchoolFight: "chuẩn bị trận học viện: chỉ ký phiên",
   BeforeTaskFight: "chuẩn bị trận nhiệm vụ: chỉ ký phiên",
   BeforeTowerFight: "chuẩn bị trận tháp: chỉ ký phiên",
-  // Stub còn lại: chưa model, không phải con số người chơi thấy (xem báo cáo T1c3).
-  AddBlack: "danh sách đen: chưa model danh sách",
-  ApplyGroup: "xin vào bang: chưa model bang hội",
-  CancelApplyGroup: "huỷ xin vào bang: chưa model bang hội",
-  ChangeFrame: "khung avatar: chưa model khung",
-  Chat: "gửi chat thế giới: chưa lưu tin nhắn (không phải con số)",
-  CreateGroup: "tạo bang: chưa model bang hội",
-  CreateOrder: "tạo đơn nạp: chưa có cổng thanh toán",
-  CreateRole: "tạo nhân vật: mock dùng chung một nhân vật (state.js)",
-  CsRegistration: "đăng ký đấu nhóm liên server: cần replay thật",
-  DeleteSecret: "xoá bí kíp: chưa có dữ liệu bí kíp",
-  DugTreasure: "đặt kho báu: tạo bản ghi kho báu (danh sách, không phải con số)",
-  ExitGroup: "rời bang: chưa model bang hội",
-  ExtendGroupBoss: "gia hạn boss bang: chưa model bang hội",
-  GenerateAwakeTask: "sinh nhiệm vụ thức tỉnh: chưa model nhiệm vụ thức tỉnh",
-  GetWorShipGold: "nhận vàng thờ thần: chưa model điểm thờ",
-  HeroRecall: "hồi sinh ninja: chưa model trạng thái chết",
-  LsvChatSend: "gửi tin liên server: chưa lưu tin nhắn",
-  NoEndSkipLayer: "bỏ tầng vô hạn: chưa model lượt bỏ tầng",
-  RechargeSuccess: "nạp thành công: chưa có cổng thanh toán",
-  ReceiceDarkArenaRecordPoint: "nhận điểm bóng tối: chưa model điểm theo mùa",
-  ReceiveAchievement: "thành tựu: chưa model thành tựu",
-  ReceiveFirstRecharge: "quà nạp đầu: chưa model nạp",
-  ReceiveVipGiftBag: "quà VIP: chưa model quà VIP",
-  ReceiveWorship: "nhận thưởng thờ thần: chưa model điểm thờ",
-  Registration: "đăng ký đấu nhóm: cần replay thật",
-  RemoveFromBlack: "bỏ khỏi danh sách đen: chưa model danh sách",
-  RemoveHire: "huỷ thuê ninja: chưa model danh sách thuê",
-  ResetChapter: "reset lượt ải trong ngày: mock chưa model bộ đếm lượt ải",
-  ResetTreasureLinneup: "đội hình kho báu: chưa model đội hình",
-  SearchTreasure: "tìm kho báu: trả kho báu NPC (danh sách)",
-  SendLatern: "gửi loa thế giới: mock chưa model lượt loa",
-  Set: "lệnh Set chung của client (cài đặt), mock trả {} không đổi state",
-  SetArenaLineup: "đội hình đấu trường: chưa model đội hình",
-  SetDarkArenaLineup: "đội hình bóng tối: chưa model đội hình",
-  SetGroupFightLineup: "đội hình đấu nhóm: chưa model đội hình",
-  SetGroupFightLineupEx: "đội hình đấu nhóm: chưa model đội hình",
-  SetGroupNotice: "thông báo bang: chưa model bang hội",
-  SetGroupRole: "phân quyền bang: chưa model bang hội",
-  SetHire: "đặt thuê ninja: chưa model danh sách thuê",
+  // Việc đổi nằm trong module khác (không có trong snapshot) hoặc là bản ghi danh sách, không phải
+  // con số người chơi thấy — NOOP_OK bên dưới ghi rõ lý do cho từng lệnh.
+  CreateRole: "tạo nhân vật: mock dùng chung một nhân vật (state.js), lệnh chỉ xác nhận",
+  DugTreasure: "đặt kho báu: tạo bản ghi mỏ trong module zz_modes (danh sách, không phải con số)",
+  Set: "lệnh Set chung của client (cài đặt), mock không lưu cài đặt",
   SetLastDialog: "lưu hội thoại đã xem: bộ đếm trong module, không hiện trên UI",
   SetLastGuide: "lưu bước hướng dẫn: bộ đếm trong module z_seed_rest",
-  SetNinjaFightDifficult: "đổi độ khó chiến dịch: reset wave (bộ đếm module)",
-  TransferBoss: "chuyển boss bang: chưa model bang hội",
-  UnlockBreast: "mở vĩ thú: mock mở sẵn cả bộ (chưa thu hồn phách theo BEAST_UNLOCK_NEED_SOUL)",
-  BattlePassRedeem: "đổi XP battle pass (state trong module z_seed_battlepass, không phải số trong snapshot)",
-  CrossReceiceDarkArenaRecordPoint: "nhận điểm bóng tối liên server: chưa model điểm theo mùa",
-  CrossSetArenaLineup: "đội hình đấu trường liên server: chưa model đội hình",
-  CrossSetDarkArenaLineup: "đội hình bóng tối liên server: chưa model đội hình",
-  CsSetGroupFightLineup: "đội hình đấu nhóm liên server: chưa model đội hình",
-  GuildSkillUpgrade: "nâng kỹ năng bang: trả bằng quỹ bang (state trong module z_seed_guild)",
-  ResetNinjaFight: "reset tiến trình chiến dịch (state trong module zz_modes, không phải con số trên UI)",
+  SetNinjaFightDifficult: "đổi độ khó chiến dịch: reset wave (bộ đếm module zz_modes)",
+  ResetNinjaFight: "reset tiến trình chiến dịch (state trong module zz_modes)",
   ResetTower: "reset tiến trình tháp (state trong module zz_modes)",
   ResetTowerEx: "reset tiến trình tháp vô hạn (state trong module zz_modes)",
+  GuildSkillUpgrade: "nâng kỹ năng bang: trả bằng quỹ bang (state trong module z_seed_guild)",
+  BattlePassRedeem: "đổi XP battle pass (state trong module z_seed_battlepass)",
   ReviceTreasure: "nhận kho báu phải chờ khai thác xong (DIG_SECONDS), audit không chờ được",
-  SearchGroup: "tìm bang: trả danh sách nhóm (chưa model bang hội)",
-  Worship: "thờ thần: chưa model điểm thờ",
   addSkillPoints: "lệnh nội bộ cấp điểm kỹ năng (BuyGoods2 9101 gọi), không phải lệnh client gửi",
+};
+
+// EXEMPT handlers that may answer success while the snapshot sees no change, with the reason why a
+// no-op is right here. Anything else that answers success without moving a number is the silent
+// failure of work/tools/dsh/LESSONS.md and FAILs the audit (review T1c3 mục 2).
+const NOOP_OK = {
+  AfterNinjaFight: "chỉ mở wave kế trong module zz_modes",
+  AfterNoEndTowerFight: "chỉ tăng tầng trong module zz_modes",
+  AfterTowerFight: "chỉ tăng tầng trong module zz_modes",
+  AfterTaskFight: "chỉ ký phiên nhiệm vụ trong module",
+  BeforeFight: "chỉ ký phiên (thể lực trừ ở AfterFight)",
+  BeforeSpecialFight: "chỉ ký phiên",
+  BeforeNinjaFight: "chỉ ký phiên",
+  BeforeNoEndTowerFight: "chỉ ký phiên",
+  BeforePlunderTreasure: "chỉ ký phiên",
+  BeforeSchoolFight: "chỉ ký phiên",
+  BeforeTaskFight: "chỉ ký phiên",
+  BeforeTowerFight: "chỉ ký phiên",
+  CreateRole: "mock dùng chung một nhân vật, không có gì để tạo",
+  DugTreasure: "bản ghi mỏ nằm trong module zz_modes",
+  Set: "cài đặt phía client",
+  SetLastDialog: "bộ đếm hội thoại trong module",
+  SetLastGuide: "bước hướng dẫn trong state.guide",
+  SetNinjaFightDifficult: "wave trong module zz_modes",
+  ResetNinjaFight: "tiến trình trong module zz_modes",
+  ResetTower: "tiến trình trong module zz_modes",
+  ResetTowerEx: "tiến trình trong module zz_modes",
+  GuildSkillUpgrade: "quỹ bang trong module z_seed_guild",
+  BattlePassRedeem: "state battle pass trong module z_seed_battlepass",
+  addSkillPoints: "điểm kỹ năng trong module",
+  RaidCreate: "phòng RAID trong module z_seed_raid",
+  RaidJoin: "phòng RAID trong module z_seed_raid",
+  RaidLeave: "phòng RAID trong module z_seed_raid",
+  RaidSelect: "phòng RAID trong module z_seed_raid",
 };
 
 // A READ_ONLY handler must not call a state-changing helper: otherwise the "no state change" check
@@ -467,18 +506,44 @@ for (const entry of READ_ONLY) {
 }
 restore();
 
+// (c) EXEMPT verification (review T1c3 mục 2): every EXEMPT handler is called once with its params.
+// It must answer an error (honest refusal) or move the state. Success with no change is only accepted
+// for NOOP_OK entries; a reason admitting the feature is missing ("chưa model ...") is refused outright,
+// because such a command has to be an errorOnly case that the audit really calls.
+const MISSING = /chưa model|chưa lưu|chưa có cổng/;
+let exPass = 0;
+const noopSeen = [];
+for (const [name, entry] of Object.entries(EXEMPT)) {
+  const reason = typeof entry === "string" ? entry : entry.reason;
+  const params = typeof entry === "string" ? undefined : entry.params;
+  if (MISSING.test(reason)) { fail(name + " — lý do nói tính năng chưa có (" + reason + "): phải là case errorOnly"); continue; }
+  restore();
+  const before = snap();
+  let reply, thrown = null;
+  try { reply = handlers[name](params); } catch (e) { thrown = (e && e.message) || String(e); }
+  const changed = Object.keys(diff(before, snap())).length > 0;
+  if (thrown) { fail(name + " — EXEMPT mà throw khi gọi với params hợp lệ: " + thrown); continue; }
+  if (reply && (reply.error || reply.err_code)) { exPass++; continue; }
+  if (changed) { exPass++; continue; }
+  noopSeen.push(name);
+  if (!NOOP_OK[name]) { fail(name + " — trả thành công mà không đổi gì (giả thành công) và không có lý do no-op: " + reason); continue; }
+  exPass++;
+}
+for (const n of Object.keys(NOOP_OK)) if (!EXEMPT[n]) fail(n + " — có trong NOOP_OK nhưng không còn là EXEMPT");
+restore();
+
 // ---------- group table ----------
 console.log("");
 console.log("===== NHÓM HANDLER (bắt buộc: mỗi handler đúng 1 nhóm) =====");
 console.log("(a) có case kiểm delta theo config : " + caseCmds.size);
 console.log("(b) READ_ONLY (tự kiểm không đổi)  : " + roSet.size + "  (đã kiểm " + roPass + "/" + roSet.size + " đạt)");
-console.log("(c) EXEMPT kèm lý do              : " + exSet.size);
+console.log("(c) EXEMPT kèm lý do              : " + exSet.size + "  (đã gọi " + exPass + "/" + exSet.size + " đạt, " + noopSeen.length + " no-op có lý do trong NOOP_OK)");
 console.log("tổng handler hiệu lực             : " + all.length + "  (a+b+c = " + (caseCmds.size + roSet.size + exSet.size) + ")");
 const extra = [...caseCmds].filter((n) => !handlers[n]);
 if (extra.length) console.log("case thừa (không có handler): " + extra.join(", "));
 
 console.log("");
-console.log("delta_audit: " + cPass + "/" + CASES.length + " case PASS, " + roPass + "/" + roSet.size + " READ_ONLY PASS, " + all.length + " handler phủ " + (fails.length ? "KHÔNG đủ" : "đủ"));
+console.log("delta_audit: " + cPass + "/" + CASES.length + " case PASS, " + roPass + "/" + roSet.size + " READ_ONLY PASS, " + exPass + "/" + exSet.size + " EXEMPT PASS, " + all.length + " handler phủ " + (fails.length ? "KHÔNG đủ" : "đủ"));
 if (fails.length) { console.log("FAIL chi tiết:\n- " + fails.join("\n- ")); process.exit(1); }
 console.log("KẾT QUẢ: PASS");
 process.exit(0);
