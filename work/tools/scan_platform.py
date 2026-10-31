@@ -154,9 +154,32 @@ NATIVE_API_CHAIN = re.compile(r"(?:jsb|dgb)(?:\.[A-Za-z0-9_$]+)+")
 # trong binary, không nằm trong .jsc).
 
 
-def jsb_binding_strings():
-    """Tập chuỗi in được trong script/*.jsc = API mà app iOS thật sự có."""
+def find_ios_binary():
+    """Binary của app iOS gốc (chỉ ĐỌC) để biết runtime native đăng ký API nào. Best-effort:
+    ưu tiên env NINJA_IOS_BIN, rồi vài vị trí quen thuộc; không thấy thì trả None."""
+    cands = []
+    env = os.environ.get("NINJA_IOS_BIN")
+    if env:
+        cands.append(env)
+    cands += glob.glob(os.path.join(ROOT, "ipa", "Payload", "*.app", "*"))
+    cands += glob.glob("/home/*/Downloads/game ninja*/work/ipa/Payload/*.app/*")
+    for c in cands:
+        try:
+            if os.path.isfile(c) and os.path.getsize(c) > 2 * 1024 * 1024:
+                return c
+        except OSError:
+            continue
+    return None
+
+
+def ios_runtime_strings():
+    """Chuỗi in được trong runtime iOS = class/API mà app native THẬT SỰ có:
+    `script/*.jsc` (JS binding sinh tự động) + `strings` của binary (binding C++, vd
+    js_dragonbones_Cocos2dxFactory_buildArmature). Chỉ dựa vào .jsc là KHÔNG đủ — bài học T3q6:
+    kết luận "thiếu dgb.Cocos2dxFactory" từ .jsc là SAI, binary có 7 chuỗi nhắc tới nó.
+    Trả (tập chuỗi, danh sách nguồn đã kiểm)."""
     out = set()
+    srcs = []
     for p in glob.glob(os.path.join(JSC_DIR, "**", "*.jsc"), recursive=True):
         try:
             with open(p, "rb") as fh:
@@ -165,7 +188,19 @@ def jsb_binding_strings():
             continue
         for run in re.findall(rb"[ -~]{4,}", data):
             out.add(run.decode("latin1"))
-    return out
+    if srcs is not None:
+        srcs.append("script/*.jsc (%d file)" % len(glob.glob(os.path.join(JSC_DIR, "**", "*.jsc"), recursive=True)))
+    binary = find_ios_binary()
+    if binary:
+        try:
+            with open(binary, "rb") as fh:
+                data = fh.read()
+            for run in re.findall(rb"[ -~]{4,}", data):
+                out.add(run.decode("latin1"))
+            srcs.append("binary %s" % binary)
+        except OSError:
+            pass
+    return out, srcs
 
 
 def enclosing_function_start(code, pos):
@@ -221,7 +256,7 @@ def match_brace(code, open_pos):
     return len(code) - 1
 
 
-def scan_native(binding_strings):
+def scan_native(runtime_strings, runtime_sources):
     for p in js_files():
         src = read(p)
         code = strip_comments(src)          # dò mã thật
@@ -299,18 +334,22 @@ def scan_native(binding_strings):
             if parts[0] != "dgb" or len(parts) < 2:
                 continue
             cls = parts[1]
-            if cls in binding_strings:
-                continue
             ln = line_of(code, m.start())
+            if cls in runtime_strings:
+                add("native_branch", "ios_api_present", "INFO", p, ln,
+                    "%s có trong runtime iOS (%s)" % (chain, ", ".join(runtime_sources)), chain)
+                continue
             ctx = "\n".join(code.split("\n")[max(0, ln - 6):ln])
             if "typeof dgb" in ctx:
                 # dùng sau feature-detect (typeof dgb / dgb.X trong điều kiện) = an toàn
                 add("native_branch", "ios_api_guarded", "INFO", p, ln,
                     "%s có feature-detect (typeof dgb) trước khi dùng" % chain, chain)
                 continue
-            add("native_branch", "ios_api_missing", "HIGH", p, ln,
-                "%s — binding JSB thật của app iOS (script/jsb_dragonbones_auto_api.jsc) chỉ đăng ký "
-                "dgb.Armature + cc.DragonBonesNode, KHÔNG có dgb.%s" % (chain, cls), chain)
+            sev = "HIGH" if runtime_sources and "binary" in " ".join(runtime_sources) else "WARN"
+            add("native_branch", "ios_api_missing", sev, p, ln,
+                "%s — KHÔNG thấy dgb.%s trong runtime iOS đã kiểm (%s)%s"
+                % (chain, cls, ", ".join(runtime_sources) or "chưa có nguồn",
+                   "" if sev == "HIGH" else " — cần kiểm thêm binary app iOS"), chain)
 
 
 # ---------------------------------------------------------------- nhóm 2: new Date(chuỗi)
@@ -505,6 +544,28 @@ def scan_assets():
             p, ln = locs[0]
             add("asset_case", "file_missing", "INFO", p, ln,
                 "%s không có trên đĩa (%d chỗ dùng)" % (ref, len(locs)), ref)
+    # 72 tài nguyên đa ngữ trong res/resourceH5.json: web đổi "res/" → "res_<lang>/" (resource.js:17)
+    # còn native đọc thẳng "res/" → phải có ĐÚNG hoa/thường ở CẢ HAI, nếu không web 404 / iOS OK.
+    h5_file = os.path.join(CLIENT, "res", "resourceH5.json")
+    if os.path.exists(h5_file):
+        try:
+            with open(h5_file, encoding="utf8") as fh:
+                lang_list = json.load(fh)
+        except ValueError:
+            lang_list = []
+        for ref in lang_list:
+            if not isinstance(ref, str) or not ref.startswith("res/"):
+                continue
+            alt = "res_vn/" + ref[4:]
+            if alt in exact:
+                continue
+            if alt.lower() in lower:
+                add("asset_case", "lang_file_case", "HIGH", h5_file, 0,
+                    "%s và %s khác hoa/thường" % (ref, lower[alt.lower()]), ref)
+            else:
+                add("asset_case", "lang_file_missing", "HIGH", h5_file, 0,
+                    "%s chỉ có bản res/, thiếu ở res_vn/ (web đổi sang res_vn/)" % ref, ref)
+
     # danh sách jsFiles nạp lúc boot (cc.loader.loadJs) — cũng phân biệt hoa/thường
     files_js = os.path.join(SRC, "Files.js")
     if os.path.exists(files_js):
@@ -594,8 +655,8 @@ def scan_engine():
 
 def main():
     verbose = "--verbose" in sys.argv
-    binding = jsb_binding_strings()
-    scan_native(binding)
+    runtime_strings, runtime_sources = ios_runtime_strings()
+    scan_native(runtime_strings, runtime_sources)
     scan_date()
     scan_sort()
     scan_assets()
@@ -626,6 +687,7 @@ def main():
 
     with open(REPORT, "w", encoding="utf8") as fh:
         json.dump({"generated_by": "work/tools/scan_platform.py", "client": "work/client",
+                   "ios_runtime_sources": runtime_sources,
                    "total": len(items), "new": len(new),
                    "by_group": {g: sum(1 for f in items if f["group"] == g)
                                 for g in sorted({f["group"] for f in items})},
