@@ -20,6 +20,7 @@ const SELF = path.join(TOOLS, "port_audit.js");
 
 // Ngoại lệ có lý do: file:dòng-regex -> lý do. Giữ ngắn, mỗi dòng phải thật sự không phải cổng dịch vụ.
 const ALLOW = [
+  { file: "tools/serve_client.js", match: /"127\.0\.0\.1:8899"/, why: "chuỗi địa chỉ 8899 đóng cứng trong client, được THAY bằng MOCK_PORT" },
   { file: "tools/regress.sh", match: /MOCK_PORT:-\d+/, why: "mặc định MOCK_PORT của regress" },
   { file: "tools/player.js", match: /\b9333\b/, why: "cổng HTTP mặc định của player.js (argv[2])" },
   { file: "tools/static_client.js", match: /\b(8088|8908)\b/, why: "mặc định cổng client/mock của static_client.js (argv)" },
