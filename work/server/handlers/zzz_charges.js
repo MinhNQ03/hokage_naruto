@@ -7,10 +7,11 @@
 //   RefreshTask [1 vàng | 2 kim cương]: MissionView.js:209/234, TASK_GOLD_REFRESH_COST /
 //     TASK_STONE_REFRESH_COST, gold refresh capped by TASK_GOLD_REFRESH_PER_DAY_COUNT.
 const S = require("../state");
+const { E } = require("../errors");
 const giftStore = require("../giftcode_store");
 
 const GV = S.GV;
-const err = (msg) => ({ error: { code: 1, msg } });
+
 const goodsRows = {};
 for (const r of S.CONFIG.goods2) (goodsRows[r.id] = goodsRows[r.id] || []).push(r);
 const SHOUT_BUY = 11001; // ConfigGoods2.ID_SHOUT_BUY
@@ -27,7 +28,10 @@ function bumpDay() {
 
 function clearCd(kind, price) {
   bumpDay();
-  if (!cd()[kind]) return err("Chưa có thời gian chờ để xoá");
+  // CD là một MỐC THỜI GIAN: mốc đã qua không còn là "đang chờ" (trước đây chỉ kiểm truthiness nên một
+  // CD cũ chặn nút xoá CD mãi — T3q3).
+  if (cd()[kind] && Number(cd()[kind]) * 1000 <= Date.now()) cd()[kind] = 0;
+  if (!cd()[kind]) return E.invalid("bạn không có thời gian chờ nào để xoá");
   const fail = S.charge(2, Number(price) || 0);
   if (fail) return fail;
   cd()[kind] = 0;
@@ -44,7 +48,7 @@ module.exports = {
     bumpDay();
     const rows = goodsRows[SHOUT_BUY] || [];
     const row = rows[Math.min(counters().chat, rows.length - 1)];
-    if (!row) return err("Bản test chưa có giá lượt loa thế giới");
+    if (!row) return E.unsupported("mua lượt loa thế giới (bảng giá trống)");
     const fail = S.charge(row.price_type, row.price);
     if (fail) return fail;
     counters().chat += 1;
@@ -55,7 +59,7 @@ module.exports = {
     bumpDay();
     const kind = Number(params[0]);
     if (kind === 1) {
-      if (counters().taskGold >= Number(GV.TASK_GOLD_REFRESH_PER_DAY_COUNT)) return err("Đã hết lượt làm mới bằng vàng hôm nay");
+      if (counters().taskGold >= Number(GV.TASK_GOLD_REFRESH_PER_DAY_COUNT)) return E.refreshLimit();
       const fail = S.charge(1, GV.TASK_GOLD_REFRESH_COST);
       if (fail) return fail;
       counters().taskGold += 1;
@@ -66,12 +70,12 @@ module.exports = {
       if (fail) return fail;
       return {};
     }
-    return err("Kiểu làm mới nhiệm vụ không hợp lệ");
+    return E.invalid("kiểu làm mới nhiệm vụ phải là 1 (vàng) hoặc 2 (kim cương)");
   },
 
   // Config lv_reward has no rows: answer a clear error instead of a fake reward (TASKS_NEXT:
   // "không giả thưởng").
-  GetLvReward: () => err("Chưa có dữ liệu quà cấp trên máy chủ test"),
+  GetLvReward: () => E.unsupported("nhận quà cấp (bảng lv_reward trống)"),
 
   // Mã quà tặng (T7b). Client modules/aboard/ExchangeView.js gửi [mã] và đọc data.items (numbering
   // ActiveItem) để vẽ popup quà; lỗi đi qua pkg.error. Mã do web admin tạo trong bảng `gift_codes`,
@@ -82,9 +86,9 @@ module.exports = {
     const charId = S.currentPlayerId();
     const where = { characterId: charId, serverId: S.server_id };
     const res = giftStore.check(code, where);
-    if (!res.ok) return err(res.msg);
+    if (!res.ok) return E.invalidMsg(res.msg);
     const used = giftStore.consume(code, where);
-    if (!used) return err("Không dùng được mã quà tặng này");
+    if (!used) return E.invalidMsg("Mã quà tặng này vừa được dùng hoặc đã hết lượt");
     S.grantActive(used.rewards);
     // Quà do GM tạo (bảng `gift_codes`) -> ledger ghi source='admin' + admin_id của người tạo mã.
     if (used.admin_id) S.getState().ledgerOpts = { source: "admin", adminId: used.admin_id };

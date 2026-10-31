@@ -106,9 +106,20 @@ const dailyProgress = (st) => dailyBag(st).progress;
 const dailyDone = (st) => dailyBag(st).done;
 const dailyWindows = (st) => dailyBag(st).sp;
 
-// Reset hằng ngày (nhiệm vụ ngày + cờ khung thể lực). Trả true khi vừa reset.
+// Reset hằng ngày (nhiệm vụ ngày + cờ khung thể lực + MỌI bộ đếm "hôm nay" khác). Trả true khi vừa reset.
 // Chỉ reset khi sang ngày MỚI HƠN: đồng hồ bị lùi (chỉnh giờ server, test tua giờ) không được xoá tiến
 // độ người chơi vừa làm.
+//
+// Vì sao các bộ đếm kia ở đây (T3q3): số lượt Đấu Trường đã đánh (`arena.fight_count`), số lượt mua
+// goods2 (`goods2Count`) và các mục đã bán của shop (`shopSold`) trước đây KHÔNG BAO GIỜ reset, nên sau
+// khi dùng hết, client chặn nút mãi mãi ("Số lần dùng hết", "Đã mua hết lượt hôm nay", "đã bán") —
+// người chơi coi như không vào được chế độ đó nữa. Một chỗ duy nhất reset chúng, cùng mốc 05:00.
+function resetDayCounters(st) {
+  if (st.arena) st.arena.fight_count = 0;
+  if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) st.goods2Count[k] = 0;
+  if (st.misc) st.misc.shopSold = {};
+}
+
 function resetIfDue(st, nowSec) {
   const bag = dailyBag(st);
   const key = dayKey(nowSec);
@@ -118,6 +129,7 @@ function resetIfDue(st, nowSec) {
   bag.progress = {};
   bag.done = {};
   bag.sp = {};
+  resetDayCounters(st);
   return true;
 }
 
@@ -288,7 +300,7 @@ function tick(st, nowSec) {
 module.exports = {
   TABLE, RESET_HOUR, ARENA_MAIL_HOUR, DIFFICULT_DAILY,
   dayKey, staminaWindow, arenaMailDay, arenaRankBox, arenaRank,
-  dailyBag, dailyProgress, dailyDone, dailyWindows, resetIfDue, addDaily,
+  dailyBag, dailyProgress, dailyDone, dailyWindows, resetIfDue, resetDayCounters, addDaily,
   advance, resolve, tick, due, dueAll, pendingArenaMail,
   // Lệnh có trong bảng (audit đối chiếu: lệnh mới phải thuộc một nhóm, xem side_effect_audit.js).
   COMMANDS: Array.from(new Set(TABLE.map((r) => r.cmd))),

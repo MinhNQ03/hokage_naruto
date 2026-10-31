@@ -1018,6 +1018,9 @@ var FightLayer = cc.Layer.extend({
         EventDispatcher.shared().addListener(SVRCMD.AfterPlunderTreasure, function(cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, cmd);
             Loading.remove();
+            // Cờ "đang trong trận" phải hạ ở MỌI đường kết thúc, kể cả đường lỗi: trước đây ba đường
+            // cướp kho / tháp vô hạn / chiến dịch không hạ nên cờ treo vĩnh viễn (T3q3).
+            gamePlayer.isFighting = false;
             var errorcode = pkgReader.getPkgError(data);
             if (errorcode)
             {
@@ -1026,7 +1029,9 @@ var FightLayer = cc.Layer.extend({
                     str = LANSTR.errorServer;
 
                 if (! str) {
-                    str = "check fight error: " + errorcode
+                    // Không còn mã nào lạ: server trả mã có trong bảng lỗi. Nếu vẫn lạ thì nói tiếng
+                    // Việt (trước đây hiện "check fight error: N" cho người chơi — T3q5).
+                    str = "Lỗi không xác định (mã " + errorcode + "). Vui lòng thử lại sau."
                 }
 
                 NumUnit.confirm(str, function() {
@@ -1088,6 +1093,7 @@ var FightLayer = cc.Layer.extend({
         EventDispatcher.shared().addListener(SVRCMD.AfterNoEndTowerFight, function(cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, cmd);
             Loading.remove();
+            gamePlayer.isFighting = false;   // tháp vô hạn: hạ cờ ở cả đường thắng và đường lỗi
             var errorcode = pkgReader.getPkgError(data);
             if (errorcode)
             {
@@ -1096,7 +1102,9 @@ var FightLayer = cc.Layer.extend({
                     str = LANSTR.errorServer;
 
                 if (! str) {
-                    str = "check fight error: " + errorcode
+                    // Không còn mã nào lạ: server trả mã có trong bảng lỗi. Nếu vẫn lạ thì nói tiếng
+                    // Việt (trước đây hiện "check fight error: N" cho người chơi — T3q5).
+                    str = "Lỗi không xác định (mã " + errorcode + "). Vui lòng thử lại sau."
                 }
 
                 NumUnit.confirm(str, function() {
@@ -1232,6 +1240,7 @@ var FightLayer = cc.Layer.extend({
         EventDispatcher.shared().addListener(SVRCMD.AfterNinjaFight, function(cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, cmd);
             Loading.remove();
+            gamePlayer.isFighting = false;   // chiến dịch: hạ cờ ở cả đường thắng và đường lỗi
             var errorcode = pkgReader.getPkgError(data);
             if (errorcode)
             {

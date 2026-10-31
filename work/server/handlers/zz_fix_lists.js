@@ -1,6 +1,7 @@
 // Fixes for data read inside client helper functions (found by tools/check_helpers.js).
 // Loads after every z_seed_* file, so these override earlier handlers.
 const S = require("../state");
+const { E } = require("../errors");
 const CONFIG = require("../../decoded/res_vn/res/ConfigData.json");
 
 // --- Soul shop (ShopBoRen.initItems): heroIds (buyable), buyedHeroIds, boxIds slot -> box_drop row id.
@@ -43,10 +44,10 @@ module.exports = {
   // popup adds Config.box_drop_item[drop_id]; the item has to land in the bag, not only in the popup.
   BuySoulShopItem: (params = []) => {
     const heroId = Number(params[0]);
-    if (!SOUL_HERO_IDS.includes(heroId)) return { error: { code: 2, msg: "Vật phẩm không tồn tại" } };
-    if (soulShop().bought.includes(heroId)) return { error: { code: 1, msg: "Đã mua rồi" } };
+    if (!SOUL_HERO_IDS.includes(heroId)) return E.itemMissing();
+    if (soulShop().bought.includes(heroId)) return E.claimed("mảnh ninja này");
     const soul = CONFIG.item.find((r) => r.item_type === 2 && r.merge_id === heroId);
-    if (!soul) return { error: { code: 2, msg: "Vật phẩm không tồn tại" } };
+    if (!soul) return E.itemMissing();
     const extra = [];
     const drop = CONFIG.box_drop.find((r) => r.id === Number(SOUL_BOX_IDS[Number(params[1]) || 1]));
     if (drop) { S.grant(drop); extra.push(drop); }
@@ -62,13 +63,13 @@ module.exports = {
   // không mở được con nào.
   UnlockBreast: (params = []) => {
     const heroId = Number(params[0]);
-    if (!heroId || !S.heroes[heroId]) return { error: { code: 1, msg: "Không tìm thấy ninja" } };
+    if (!heroId || !S.heroes[heroId]) return E.heroMissing();
     const owned = (store.beastsByHero[heroId] || []).length;
-    if (owned >= store.BEAST_IDS.length) return { error: { code: 1, msg: "Đã mở toàn bộ Vĩ thú" } };
+    if (owned >= store.BEAST_IDS.length) return E.invalidMsg("Bạn đã mở toàn bộ 9 Vĩ thú rồi");
     const need = store.soulNeeded(owned);
     const soul = CONFIG.item.find((r) => r.item_type === 2 && r.merge_id === heroId);
     const have = soul ? Number(S.items[soul.id]) || 0 : 0;
-    if (have < need) return { error: { code: 1, msg: "Cần " + need + " hồn của ninja để mở Vĩ thú này (đang có " + have + ")" } };
+    if (have < need) return E.noSoul(need);
     store.unlockBeasts(heroId);
     const all = store.beastsByHero;
     S.push("Beast", { beast: all[heroId] });

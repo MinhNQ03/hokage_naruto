@@ -1,0 +1,16 @@
+PASS  đăng nhập tài khoản mới
+PASS  hết thể lực: vào ải bị từ chối (Không đủ thể lực (cần 6))
+PASS  mã lỗi là 12004 (Không đủ thể lực) — thực tế 12004
+PASS  câu lỗi nói đúng lý do: thể lực — "Không đủ thể lực (cần 6)"
+PASS  client có dòng LANSTR cho mã 12004
+PASS  mua rương thiếu tiền: câu lỗi nói đúng loại tiền — "Không đủ kim cương (cần 1800)"
+PASS  mã 12003 có trong bảng lỗi client
+PASS  gửi kết quả trận không có phiên: bị từ chối
+PASS  mã lỗi phiên trận = 18006 (thực tế 18006)
+PASS  client hiện được câu cho mã 18006, không phải 'undefined'
+PASS  câu lỗi phiên trận đọc được: "Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"
+PASS  đấu trường liên server: báo lỗi rõ ràng
+PASS  mã lỗi 'không hỗ trợ' = 42000 (thực tế 42000)
+PASS  câu lỗi nói bản test chưa hỗ trợ, không lẫn tiếng Anh: "Tính năng Đấu Trường liên server cần máy chủ thật — bản test này chưa hỗ trợ"
+PASS  quét 24 lệnh × 4 bộ params: 95 reply lỗi, tất cả mã client hiểu + câu tiếng Việt
+PASS

@@ -5,7 +5,9 @@
 // Kỳ vọng lấy từ đặc tả + oracle, không tự viết số:
 //   - work/docs/game_spec/account.md mục 2 + oracle.renameCost(name): tên rỗng -> 0 kim cương,
 //     đã có tên -> CHANGE_NAME_COST_STONE.
-//   - mã lỗi 12000/12001/12002 (Command.js:355-357).
+//   - mã lỗi 12000/12001 cho tên; thiếu tiền đổi tên = 12003 "Không đủ kim cương" (T3q5: đổi tên trả
+//     bằng CHANGE_NAME_COST_STONE kim cương, nên mã phải là mã kim cương để bảng lỗi client khớp — mã
+//     12002 của Command.js:357 là GOLD_NOT_ENOUGH, LANSTR của nó là "Không đủ Vàng").
 //   - Player.js:300-330 đọc team_name/icon từ PlayerAttr.
 //
 //  1. In-process: luật đổi tên (rỗng, ký tự cấm, quá dài, thiếu kim cương, giá lần đầu/lần sau).
@@ -63,7 +65,7 @@ withStone(500, "Tân Thủ", (st) => {
 
 withStone(10, "Tân Thủ", (st) => {
   const r = handlers.CreateRole(["Tên Khác"]);
-  check(!!(r && r.error && r.error.code === 12002), "thiếu kim cương: lỗi 12002 (GOLD_NOT_ENOUGH)");
+  check(!!(r && r.error && r.error.code === 12003), "thiếu kim cương: lỗi 12003 (NO_STONE)");
   check(st.attr.stone === 10 && st.attr.team_name === "Tân Thủ", "thiếu kim cương: không trừ, không đổi tên");
 });
 

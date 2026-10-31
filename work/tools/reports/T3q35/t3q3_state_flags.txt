@@ -1,0 +1,24 @@
+PASS  live_state khai báo 4 cờ trạng thái tạm
+PASS  cờ fight: có hạn tự huỷ 1800 s
+PASS  cờ fight: có hàm xoá + điều kiện hết hạn
+PASS  cờ raid_room: có hạn tự huỷ 7200 s
+PASS  cờ raid_room: có hàm xoá + điều kiện hết hạn
+PASS  cờ treasure_mine: có hạn tự huỷ 86400 s
+PASS  cờ treasure_mine: có hàm xoá + điều kiện hết hạn
+PASS  cờ arena_cd: có hạn tự huỷ 1800 s
+PASS  cờ arena_cd: có hàm xoá + điều kiện hết hạn
+PASS  phiên của A không dùng được cho B
+PASS  phiên quá TTL bị expire() xoá
+PASS  phiên A đã hết hạn không kết thúc được nữa
+PASS  mở trận mới thì phiên trận CŨ của cùng người chơi bị bỏ
+PASS  trận vừa mở vẫn kết thúc được
+PASS  clearFor xoá phòng raid (đường thoát: rớt mạng / đăng nhập lại)
+PASS  phòng raid quá TTL bị sweep xoá (không chặn RaidCreate mãi)
+PASS  mỏ quá hạn bị dọn, mỏ còn hạn giữ nguyên (1 mỏ)
+PASS  CD đấu trường đã qua bị hạ về 0
+PASS  CD còn hạn được giữ nguyên
+PASS  số sao ải đã qua KHÔNG bị xoá khi rớt mạng
+PASS  tầng tháp đã qua KHÔNG bị xoá khi rớt mạng
+PASS  nhiệm vụ đã làm KHÔNG bị xoá khi rớt mạng
+PASS  chìa khoá raid (tiến độ) KHÔNG bị xoá khi rớt mạng
+PASS

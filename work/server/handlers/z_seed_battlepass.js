@@ -3,6 +3,7 @@
 // tiers[i].{free,premium}.{kind,amount,itemId}, claims[{tier,track}], missions[].
 const S = require("../state");
 const BP = require("../battlepass_state");
+const { E } = require("../errors");
 const NOW = () => Math.floor(Date.now() / 1000);
 const XP_PER_LEVEL = BP.XP_PER_LEVEL;
 const MAX_LEVEL = BP.MAX_LEVEL;
@@ -61,7 +62,7 @@ module.exports = {
     const kind = params && params[0];
     if (kind === "xp" && state().xp_uses > 0) { state().xp_uses--; state().xp = Math.min(state().xp + 500, MAX_LEVEL * XP_PER_LEVEL); }
     else if (kind === "premium" && state().premium_uses > 0 && !state().premium) { state().premium_uses--; state().premium = 1; }
-    else return { error: { code: 1, msg: "Đã hết lượt đổi" } };
+    else return E.noUses(kind === "premium" ? "mở Battle Pass cao cấp" : "nhận EXP Battle Pass", false);
     return view();
   },
 };

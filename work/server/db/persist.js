@@ -179,6 +179,15 @@ function track(st) {
   pending.delete(id);
 }
 
+// The character went offline and its last write may still be in the queue (e.g. the clear of the
+// transient flags in index.js close): forget the snapshots only AFTER that write, otherwise the queued
+// write resurrects `saved` for a character nobody is tracking.
+function untrackAfter(st) {
+  const id = num(st && st.player.id);
+  const p = queues.get(id) || Promise.resolve();
+  return p.then(() => untrack(st)).catch(() => untrack(st));
+}
+
 // The character went offline: forget the snapshots so the next Login records a fresh one.
 function untrack(st) {
   const id = num(st && st.player.id);
@@ -286,4 +295,4 @@ async function idleFor(id) {
   }
 }
 
-module.exports = { capture, track, untrack, after, markDirty, editOther, idle, idleFor, diff, ledgerSnap, paramsJson, LEDGER_ATTR, metrics };
+module.exports = { capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, idleFor, diff, ledgerSnap, paramsJson, LEDGER_ATTR, metrics };

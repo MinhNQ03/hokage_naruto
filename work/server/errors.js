@@ -1,0 +1,187 @@
+// ONE place that decides what a refused action tells the player (T3q5). Two things must be right and
+// both are checked by work/tools/error_audit.js:
+//   1. CODE: a code the client can render. Macro.js pkgReader.getPkgError shows `msg`, and many
+//      listeners (FightScene After* branches, Login) render LANSTR["error_" + code] instead — a code
+//      that has no `error_<code>` row in res/language/vn.json shows the player literally "undefined"
+//      (that is what code 1/2/3/4 used to do). So every code here is a row of the client table.
+//   2. MSG: names the REAL reason in Vietnamese, with the missing amount/level when it helps. No
+//      "thất bại" without a cause, no English, no internal words (session/handler/mock), because the
+//      player only ever sees this text.
+// Handlers call a cause by name (E.gold(500), E.claimed("nhiệm vụ ngày")) so a wrong message can be
+// fixed in one place; the audit refuses any error built outside this file.
+//
+// Code table source: work/client/res/language/vn.json (`error_<code>`), Macro.js:42-880. The server does
+// NOT read the client files (a missing client tree must never break the backend): work/tools/error_audit.js
+// loads vn.json and proves every code here has a row the client can render.
+
+// The reasons the mock can answer with (client code on the right).
+const CODE = {
+  SERVER: -1,          // error_server (Login/After* render this one specially)
+  NAME_INVALID: 12000, // Tên đội có ký tự không hợp lệ
+  NAME_EXISTS: 12001,  // Tên đội bị trùng
+  NO_GOLD: 12002,      // Không đủ Vàng
+  NO_STONE: 12003,     // Không đủ Kim cương
+  NO_SP: 12004,        // Không đủ thể lực
+  NO_WAR_COIN: 12005,  // Không đủ điểm Tranh Bá
+  NO_PK_COIN: 12006,   // Không đủ điểm Đấu Trường
+  NO_UNION_COIN: 12007,// Không đủ điểm Guild
+  NO_SHADOW_COIN: 12009, // Không đủ điểm trong Shadow Arena
+  VIP_FRAME: 12010,    // Khung avatar bị khóa
+  SKILL_INVALID: 13000,   // Kỹ năng vô hiệu
+  SKILL_LEVEL_FAILED: 13001,
+  SKILL_MAX: 13004,    // Kỹ năng đạt cao nhất
+  SKILL_LOCKED: 13006, // Không đủ điều kiện
+  NO_SOUL: 13008,      // Không đủ Hồn
+  NO_GOLD_2: 13010,    // Không đủ vàng (client có hai mã cho cùng lý do)
+  NO_ITEM: 14000,      // Vật phẩm không đủ
+  HERO_LEVEL: 15000,   // Cấp Ninja hoặc phẩm chất không đủ
+  NO_VIP: 16001,       // Không đủ cấp vip
+  BUY_LIMIT: 16012,    // Số lần mua đả hết
+  CHAPTER_LIMIT: 17000,   // Số lần khiêu chiến ải này hôm nay đã đầy
+  CHAPTER_CD: 17002,      // CD ải chưa tới
+  NO_LEVEL: 18003,     // Không đủ cấp
+  CHAPTER_MISSING: 18004, // Không tìm thấy ải
+  CHAPTER_LOCKED: 18005,  // Ải hôm nay chưa mở
+  FIGHT_EXPIRED: 18006,   // Mạng không ổn định, vui lòng thử lại sau
+  SIGN_IN_DONE: 19000, // Hôm nay đã điểm danh
+  SIGN_IN_FAILED: 19001,
+  ARENA_NO_FIGHT: 20006, // Số lần khiêu chiến trong đấu trường không đủ
+  SHOP_MISSING: 21000, // Shop không tồn tại
+  SHOP_ITEM_MISSING: 21002, // Không tìm thấy vật phẩm
+  SHOP_SOLD: 21003,    // Vật phẩm đã được mua
+  BOX_OPENED: 22000,   // Rương đã được nhặt
+  TASK_MISSING: 23000, // Không tìm thấy nhiệm vụ mỗi ngày
+  TASK_NOT_DONE: 23001,// Tiến độ nhiệm vụ mỗi ngày chưa hoàn thành
+  TASK_CLAIMED: 23002, // Đã nhận nhiệm vụ mỗi ngày
+  ACH_MISSING: 24000,  // Không tìm thấy thành tựu
+  ACH_CLAIMED: 24001,  // Đã nhận thành tựu
+  ACH_NOT_MET: 24002,  // Chưa đáp ứng đủ điều kiện thành tựu
+  BEAST_MISSING: 25002, // Không tìm thấy Vĩ Thú
+  BEAST_PREV_LEVEL: 25003, // Vĩ Thú trước chưa đủ cấp
+  MAIL_MISSING: 26000, // Không tìm thấy thư
+  MAIL_READ: 26001,    // Thư đã đọc
+  MINERAL_MISSING: 29002, // Chưa tìm được cứ điểm
+  MINERAL_BUSY: 29003,    // Đang bị chiếm
+  MINERAL_NOT_DONE: 29007,// Thời gian chiếm lĩnh không đủ
+  ACTIVITY_MISSING: 40000, // Chưa tìm được hoạt động
+  ACTIVITY_OFF: 40002, // Hoạt động chưa kích hoạt
+  ACTIVITY_CLAIMED: 40004, // Đã nhận thưởng
+  ACTIVITY_NOT_MET: 40007, // Chưa đáp ứng điều kiện
+  ACTIVITY_LIMIT: 40010,   // Vượt số lần đổi
+  REFRESH_LIMIT: 41000, // Không đủ số lần làm mới
+  UNSUPPORTED: 42000,   // Không hỗ trợ loại hình này
+  LOTTERY_MISSING: 42001, // Số lần rút thưởng đã hết
+  NO_USES: 45012,      // Đã hết lượt miễn phí
+  INVALID: 43003,      // Không hợp lệ
+  SECRET_IN_USE: 44002,   // Bí kíp đã được dùng
+  SECRET_MAX: 44007,      // Đạt cấp tối đa
+  SECRET_MATERIAL: 44008, // Không đủ nguyên liệu hoặc vàng
+  TOWER_NOT_PASSED: 45005, // Chưa vượt ải này
+  TOWER_PASSED: 45002,     // Đã vượt ải này
+  TOWER_BOX_OPENED: 45004, // Đã mở rương
+  LEVEL_LIMIT: 52000,  // Cấp không đủ
+  MAX_LEVEL: 80003,    // Đạt cấp cao nhất
+};
+
+// "Không đủ tiền" must say WHICH currency (price_type of ConfigGoods2, the same numbering the client
+// renders: ConfigGoods.js:69-90).
+const MONEY = {
+  1: { code: CODE.NO_GOLD, name: "vàng" },
+  2: { code: CODE.NO_STONE, name: "kim cương" },
+  10: { code: CODE.NO_PK_COIN, name: "điểm Đấu Trường" },
+  11: { code: CODE.NO_WAR_COIN, name: "điểm Tranh Bá" },
+  12: { code: CODE.NO_UNION_COIN, name: "điểm Guild" },
+  13: { code: CODE.NO_SHADOW_COIN, name: "điểm Bóng Tối" },
+  14: { code: CODE.NO_SHADOW_COIN, name: "điểm Bóng Tối liên server" },
+  15: { code: CODE.NO_UNION_COIN, name: "điểm Guild liên server" },
+  50: { code: CODE.NO_SP, name: "thể lực" },
+};
+
+const e = (code, msg) => ({ error: { code, msg } });
+// "… (cần N)" — the amount only when the caller knows it, so the player learns what is missing.
+const withNeed = (text, need) => (need === undefined || need === null || need === "" || Number.isNaN(Number(need))
+  ? text
+  : text + " (cần " + Number(need) + ")");
+
+const E = {
+  // ---- money ----
+  money: (priceType, need) => {
+    const m = MONEY[Number(priceType)] || MONEY[2];
+    return e(m.code, withNeed("Không đủ " + m.name, need));
+  },
+  gold: (need) => e(CODE.NO_GOLD, withNeed("Không đủ vàng", need)),
+  stone: (need) => e(CODE.NO_STONE, withNeed("Không đủ kim cương", need)),
+  sp: (need) => e(CODE.NO_SP, withNeed("Không đủ thể lực", need)),
+
+  nameInvalid: (msg) => e(CODE.NAME_INVALID, msg),
+  nameTaken: () => e(CODE.NAME_EXISTS, "Tên nhân vật này đã có người dùng, hãy chọn tên khác"),
+
+  // ---- the action's own state (already done / not open yet / no uses left) ----
+  claimed: (what) => e(CODE.ACTIVITY_CLAIMED, "Bạn đã nhận " + what + " này rồi"),
+  taskClaimed: () => e(CODE.TASK_CLAIMED, "Bạn đã nhận thưởng nhiệm vụ này rồi"),
+  taskNotDone: () => e(CODE.TASK_NOT_DONE, "Nhiệm vụ này chưa hoàn thành nên chưa nhận được thưởng"),
+  taskMissing: () => e(CODE.TASK_MISSING, "Không còn nhiệm vụ ngày nào để làm"),
+  achClaimed: () => e(CODE.ACH_CLAIMED, "Bạn đã nhận thưởng thành tựu này rồi"),
+  achMissing: () => e(CODE.ACH_MISSING, "Không tìm thấy thành tựu này"),
+  signInDone: () => e(CODE.SIGN_IN_DONE, "Hôm nay bạn đã điểm danh rồi"),
+  signInAll: () => e(CODE.SIGN_IN_DONE, "Tháng này bạn đã điểm danh đủ cả tháng rồi"),
+  activityMissing: () => e(CODE.ACTIVITY_MISSING, "Không tìm thấy hoạt động này"),
+  activityOff: () => e(CODE.ACTIVITY_OFF, "Hoạt động này chưa mở"),
+  activityNotMet: (process, need) => e(CODE.ACTIVITY_NOT_MET,
+    "Chưa đủ tiến độ nhận thưởng" + (process !== undefined && need !== undefined ? " (" + process + "/" + need + ")" : "")),
+  lotteryMissing: () => e(CODE.LOTTERY_MISSING, "Vòng quay này chưa mở"),
+  mailMissing: () => e(CODE.MAIL_MISSING, "Không tìm thấy thư này"),
+  mailRead: () => e(CODE.MAIL_READ, "Đã nhận quà trong thư này rồi"),
+  boxOpened: () => e(CODE.BOX_OPENED, "Rương này đã được mở rồi"),
+  boxMissing: () => e(CODE.SHOP_ITEM_MISSING, "Rương này không tồn tại"),
+  // A reward box of a wave/layer the player has not beaten yet.
+  notCleared: (what) => e(CODE.TOWER_NOT_PASSED, "Chưa thắng " + what + " nên chưa mở được rương"),
+  buyLimit: () => e(CODE.BUY_LIMIT, "Bạn đã mua hết lượt hôm nay, quay lại vào ngày mai"),
+  refreshLimit: () => e(CODE.REFRESH_LIMIT, "Bạn đã hết lượt làm mới hôm nay"),
+  noUses: (what, perDay) => e(CODE.NO_USES, "Bạn đã dùng hết lượt " + what + (perDay === false ? "" : " hôm nay")),
+
+  // ---- missing / locked things ----
+  chapterMissing: () => e(CODE.CHAPTER_MISSING, "Ải này không tồn tại"),
+  itemMissing: (what) => e(CODE.SHOP_ITEM_MISSING, (what || "Vật phẩm") + " không tồn tại"),
+  noItem: (what, need) => e(CODE.NO_ITEM, withNeed("Không đủ " + (what || "vật phẩm"), need)),
+  noEquip: (need) => e(CODE.NO_ITEM, withNeed("Không đủ trang bị", need)),
+  heroMissing: () => e(CODE.INVALID, "Ninja này không có trong tài khoản của bạn"),
+  skillMissing: () => e(CODE.SKILL_INVALID, "Kỹ năng này không tồn tại"),
+  skillMax: () => e(CODE.SKILL_MAX, "Kỹ năng này đã đạt cấp cao nhất"),
+  skillLocked: () => e(CODE.SKILL_LOCKED, "Kỹ năng này chưa mở"),
+  noSkillPoint: () => e(CODE.SKILL_LOCKED, "Không đủ điểm kỹ năng để nâng"),
+  noSoul: (need) => e(CODE.NO_SOUL, withNeed("Không đủ hồn Ninja", need)),
+  heroLevel: (need) => e(CODE.HERO_LEVEL, withNeed("Ninja chưa đủ cấp", need)),
+  maxLevel: () => e(CODE.MAX_LEVEL, "Đã đạt cấp cao nhất"),
+  noVip: (need) => e(CODE.NO_VIP, withNeed("Cần nâng cấp VIP", need)),
+  shopMissing: () => e(CODE.SHOP_MISSING, "Cửa hàng này không tồn tại"),
+  shopSold: () => e(CODE.SHOP_SOLD, "Mục này đã bán hết trong lượt này rồi"),
+  shopItemMissing: () => e(CODE.SHOP_ITEM_MISSING, "Mục này không có trong cửa hàng"),
+  towerNotPassed: () => e(CODE.TOWER_NOT_PASSED, "Bạn chưa vượt tầng này"),
+  towerBoxOpened: () => e(CODE.TOWER_BOX_OPENED, "Rương tầng này đã mở rồi"),
+  mineralMissing: () => e(CODE.MINERAL_MISSING, "Không tìm thấy mỏ này"),
+  mineralNotDone: () => e(CODE.MINERAL_NOT_DONE, "Mỏ chưa khai thác xong"),
+  beastMissing: (name) => e(CODE.BEAST_MISSING, (name || "Vĩ thú") + " chưa mở"),
+
+  // ---- battle ----
+  // A result for a battle the server no longer has: the client left the scene (dropped socket,
+  // reload) or already sent this result once. 18006 is the client row "Mạng không ổn định…" — the
+  // same reason, and After* dialogs render that row instead of "undefined".
+  fightExpired: () => e(CODE.FIGHT_EXPIRED, "Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"),
+  arenaNoFight: () => e(CODE.ARENA_NO_FIGHT, "Bạn đã dùng hết lượt khiêu chiến Đấu Trường hôm nay"),
+
+  // ---- features this test build cannot do (T1c3: an honest "not here", never a fake success) ----
+  unsupported: (what) => e(CODE.UNSUPPORTED, "Tính năng " + what + " cần máy chủ thật — bản test này chưa hỗ trợ"),
+  // A request the server cannot make sense of (bad id, bad slot, empty list). Never the whole answer
+  // when a more precise cause exists.
+  invalid: (what) => e(CODE.INVALID, "Yêu cầu không hợp lệ: " + what),
+  // A refusal worded by a store that already knows the exact reason (gift code expired/used/…).
+  invalidMsg: (msg) => e(CODE.INVALID, msg),
+  // The mock's own crash path: log the detail, tell the player something they can act on.
+  server: () => e(CODE.SERVER, "Máy chủ đang gặp sự cố, vui lòng thử lại"),
+};
+
+// Every code this file can produce — the audit requires a client `error_<code>` row for each.
+function codes() { return Array.from(new Set(Object.values(CODE))); }
+
+module.exports = { CODE, MONEY, E, e, codes };

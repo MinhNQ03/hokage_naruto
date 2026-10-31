@@ -16,6 +16,8 @@ const bosses = [
 const RULES = { rewardItemId: 10210 };
 // Keys and the room the player is in belong to the character; room ids are numbered per server.
 const forServer = require("../server_store").forServer;
+const { E } = require("../errors");
+const LIVE = require("../live_state");
 const state = () => S.miscGet("raid", () => ({ keyCount: 10, room: null }));
 const nextRaidId = () => {
   const s = forServer(global.__server_id);
@@ -24,7 +26,9 @@ const nextRaidId = () => {
 };
 
 const bossOf = (id) => bosses.find((b) => b.id === Number(id)) || bosses[0];
-const fail = (msg) => ({ error: { code: 1, msg }, ...view() });
+// The error carries the full screen state (the client stores the reply wholesale), so the reason must
+// be attached after view() is built.
+const fail = (err) => Object.assign({ error: err.error }, view());
 
 function view() {
   return { serverNow: Date.now(), keyCount: state().keyCount, rules: RULES, bosses, room: state().room };
@@ -50,28 +54,30 @@ function newRoom(bossId) {
 module.exports = {
   RaidInfo: () => view(),
   RaidCreate: (params) => {
-    if (state().room) return fail("Bạn đang ở trong một phòng Raid.");
-    if (state().keyCount <= 0) return fail("Không đủ chìa khóa sắt.");
+    // Phòng cũ quá hạn coi như đã bỏ (T3q3): người chơi không bị khoá ở phòng của lần chơi trước.
+    LIVE.sweep(S.getState());
+    if (state().room) return fail(E.invalid("bạn đang ở trong một phòng Raid — hãy rời phòng trước"));
+    if (state().keyCount <= 0) return fail(E.noUses("đánh Raid Boss vì đã hết chìa khoá sắt", false));
     state().room = newRoom(params && params[0]);
     return view();
   },
   RaidJoin: (params) => {
     const code = String((params && params[0]) || "").trim();
     if (state().room && state().room.code === code) return view();
-    return fail("Không tìm thấy phòng với mã này (máy chủ test chỉ có một người chơi).");
+    return fail(E.itemMissing("Phòng Raid có mã này"));
   },
   RaidSelect: (params) => {
-    if (!state().room) return fail("Chưa vào phòng Raid.");
+    if (!state().room) return fail(E.invalid("bạn chưa vào phòng Raid nào"));
     const me = state().room.members.find((m) => m.playerId === S.currentPlayerId());
     me.heroId = Number(params && params[0]) || 0;
     return view();
   },
   RaidStart: () => {
-    if (!state().room) return fail("Chưa vào phòng Raid.");
-    if (state().room.members.some((m) => !m.heroId)) return fail("Cả đội cần chọn ninja trước khi bắt đầu.");
-    return fail("Trận Raid cần máy chủ thật để tính trận và phát replay. Máy chủ test chưa hỗ trợ.");
+    if (!state().room) return fail(E.invalid("bạn chưa vào phòng Raid nào"));
+    if (state().room.members.some((m) => !m.heroId)) return fail(E.invalid("cả đội cần chọn ninja trước khi bắt đầu"));
+    return fail(E.unsupported("đánh Raid Boss"));
   },
-  RaidReplay: () => fail("Replay Raid cần máy chủ thật. Máy chủ test chưa hỗ trợ."),
+  RaidReplay: () => fail(E.unsupported("xem lại trận Raid Boss")),
   RaidLeave: () => {
     state().room = null;
     return view();
