@@ -171,6 +171,27 @@ Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các
   Bước `seed_groups_audit` nay **27/27 sạch, 0 KNOWN-BUG** (đã xoá `GetNinjaPassData` khỏi `KNOWN_BUGS` theo
   đúng cơ chế "sửa xong thì in nhắc xoá"); `delta_audit` 115/115 + 132/132 + 38/38 PASS.
 
+## Sửa thêm: quyền sở hữu ảnh đại diện / khung (việc agent kiểm toán phát hiện)
+
+- **Nguyên nhân**: `handlers/zzz_profile.js` `ChangeIcon` chỉ kiểm `id > 0`; `ChangeFrame` chỉ kiểm id có trong
+  config (`item_type 10`). Gọi thẳng: `ChangeIcon [99999]` (không có trong `player_head`) vẫn đặt được,
+  `ChangeFrame [21]` (khung SVIP cần VIP 16) và `ChangeFrame [801]` (khung Discord) vẫn nhận với tài khoản
+  mới (VIP 8, túi không có khung) ⇒ tài khoản "có" ảnh/khung mà game thật không cho.
+- **Luật lấy từ client, không tự đặt**:
+  - `ChangeIcon` → `Config.player_head[icon_id]` (`Config.js:1041`): `type1` = sở hữu ninja `hero_id`,
+    `type2` = ninja đó ≥ bậc thức tỉnh (`Hero.QUALITY_JUEXING` = 12), `type3` = có vật phẩm `itme_id`
+    (`Config.js:1036`); client kiểm đúng 3 điều này ở `MainScene.checkPlayerHead:1354-1398`.
+  - `ChangeFrame` → `SelectFrameView.js:26-64`: `quality 1` = theo cấp VIP (`sell_price` là mức VIP cần; khung
+    SVIP 21..25 = VIP 16..20), `quality 2` = phải CÓ vật phẩm khung trong túi (sự kiện/Đấu trường/Discord).
+- **Sửa** (`zzz_profile.js`): dựng `headCfg` (theo `icon_id`) + `frameCfg`; `ChangeIcon` từ chối ảnh lạ và ảnh
+  chưa mở (cho phép gửi lại đúng ảnh đang dùng); `ChangeFrame` từ chối khung chưa đủ VIP / chưa có vật phẩm
+  (khung 0 = bỏ khung vẫn được). Tài khoản mới: dùng được ảnh của 3 ninja khởi đầu + khung `10`/`20`
+  (`sell_price` 0), không dùng được khung SVIP/sự kiện/Discord.
+- **Test**: `tests/t4a_rename.js` (đổi sang ảnh của ninja mình có + thêm 3 kiểm tra: ảnh lạ, ảnh của ninja
+  chưa có → bị từ chối, icon giữ nguyên) và `tests/t1c3_review.js` (thêm: khung SVIP khi chưa đủ VIP, khung sự
+  kiện chưa có trong túi → bị từ chối). `delta_audit` 115/115+132/132+38/38 vẫn PASS (case `ChangeIcon`
+  dùng `10020` là ninja khởi đầu nên hợp lệ).
+
 ## Chưa làm / nghi ngờ` của báo cáo này (học viện 5 khoá, RAID 10 chìa, hạng đấu trường 6, quỹ bang 5000).
 
 ### Loại lỗi
@@ -278,14 +299,6 @@ bảng trên nay được canh bằng luật riêng trong `seed_groups_audit.js`
 - `SetArenaLineup` giờ lưu đúng 3 cột như client gửi; riêng đội hình đấu trường thường client chỉ gửi 1 cột
   nên không đổi hành vi. Chưa chơi lại màn Đấu trường bóng tối bằng click để xem đội hình thủ tự điền
   (`SetDarkArenaLineup`) — mới kiểm ở tầng WS/audit (đấu trường bóng tối khoá ở cấp thấp).
-- **Lỗ hổng kiểm tra (agent kiểm toán tìm, CHƯA sửa — không phải seed nên không làm trong task này):**
-  `handlers/zzz_profile.js:49-64` `ChangeIcon`/`ChangeFrame` không kiểm **quyền sở hữu**: `ChangeIcon [99999]`
-  (id không có trong `player_head`) vẫn đặt được avatar (agent kiểm thật); `ChangeFrame [801]`/`[21]` (khung bán
-  ngoài game/SVIP) đặt được dù túi không có. Client tự kiểm (`MainScene.checkPlayerHead:1354-1398` theo
-  `player_head.type1/2/3`), nên chỉ lộ khi client bị sửa — nhưng server nên là nguồn sự thật. Luật đề xuất:
-  `ChangeIcon` chỉ nhận `player_head` có `type1` + sở hữu `hero_id`, hoặc `type2` + quality ≥ `QUALITY_JUEXING`,
-  hoặc `type3` + có vật phẩm; `ChangeFrame` chỉ nhận khung đang sở hữu. Khi sửa phải cập nhật
-  `tests/t4a_rename.js` (đang dùng avatar của ninja KHÔNG sở hữu) và `delta_audit` case `ChangeIcon`.
 - **Đã sửa luôn (cùng họ với `GetPlayerInfo`):** `handlers/zzz_record_fixes.js` `PlayerDarkArenaInfo` tính
   `Number(params[0]) - 800001 || 0` nên id lạ (`[1]`, `[999999]`, `[]`) rơi về **đối thủ #1** — trả dữ liệu bịa
   cho id không tồn tại. Nay id ngoài 800001..800005 → lỗi "Không tìm thấy đối thủ này". Kéo theo: `delta_audit`

@@ -87,6 +87,18 @@ ws.on("open", async () => {
   check("ChangeFrame", !r.error && Math.floor(attr.icon / 100000) === FRAME, "icon = " + attr.icon + ", khung = " + Math.floor(attr.icon / 100000) + " (kỳ vọng " + FRAME + ")" + (r.error ? " lỗi: " + r.error.msg : ""));
   r = await ask("ChangeFrame", [987654]);
   check("ChangeFrame khung lạ", !!r.error, r.error ? "lỗi đúng: " + r.error.msg : "đáng lẽ phải lỗi");
+  // T4c: khung phải đúng điều kiện MỞ như client SelectFrameView.js:26-64 — quality 1 = theo cấp VIP
+  // (`sell_price`, riêng SVIP 21..25 = VIP 16..20), quality 2 = phải CÓ vật phẩm khung trong túi.
+  const svip = CONFIG.item.find((r) => Number(r.item_type) === 10 && Number(r.id) >= 21 && Number(r.id) <= 25);
+  if (svip) {
+    r = await ask("ChangeFrame", [Number(svip.id)]);
+    check("ChangeFrame khung SVIP khi chưa đủ VIP", !!r.error, r.error ? "lỗi đúng: " + r.error.msg : "đáng lẽ phải lỗi");
+  }
+  const evFrame = CONFIG.item.find((r) => Number(r.item_type) === 10 && Number(r.quality) === 2 && !(Number(r.id) >= 801 && Number(r.id) <= 811));
+  if (evFrame) {
+    r = await ask("ChangeFrame", [Number(evFrame.id)]);
+    check("ChangeFrame khung sự kiện chưa có trong túi", !!r.error, r.error ? "lỗi đúng: " + r.error.msg : "đáng lẽ phải lỗi");
+  }
 
   // 5. Mở vĩ thú: chưa có hồn thì bị từ chối; mua 20 hồn (shop Bó Ren) thì mở ĐÚNG 1 con kế tiếp
   // (beast.md: BEAST_UNLOCK_NEED_SOUL = 20,40,…; tài khoản mới không còn được mở sẵn vĩ thú — T4c).

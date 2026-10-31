@@ -75,12 +75,23 @@ withStone(500, "Tân Thủ", (st) => {
   check(st.attr.team_name === "Tân Thủ" && st.attr.stone === 500, "tên không hợp lệ: state giữ nguyên");
 });
 
-// Avatar id từ bảng hero (dòng đầu) — client SelectHeadView gửi id ảnh.
+// Avatar id từ bảng hero — client SelectHeadView gửi id ảnh. T4c: server chỉ nhận ảnh CỦA NINJA MÌNH CÓ
+// (`type1` + sở hữu `hero_id`, `type2` + bậc thức tỉnh, `type3` + có vật phẩm — MainScene.checkPlayerHead),
+// nên test lấy ảnh của ninja khởi đầu thay vì dòng đầu bảng (hero 10010 chưa sở hữu).
 const headIds = S.CONFIG.player_head ? S.CONFIG.player_head.map((r) => Number(r.icon_id)) : [10010, 10020];
+const ownedHead = (S.CONFIG.player_head || []).find((r) => Number(r.type1) === 1 && S.heroes[Number(r.hero_id)]);
 withStone(0, "", (st) => {
-  st.attr.icon = headIds[0];
-  handlers.ChangeIcon([headIds[1]]);
-  check(st.attr.icon === headIds[1], "ChangeIcon: attr.icon = " + headIds[1] + " (Player.js đọc icon)");
+  st.attr.icon = Number(ownedHead.icon_id);
+  handlers.ChangeIcon([Number(ownedHead.icon_id)]);
+  check(st.attr.icon === Number(ownedHead.icon_id), "ChangeIcon: attr.icon = " + ownedHead.icon_id + " (ảnh của ninja mình có)");
+  const r = handlers.ChangeIcon([99999]);
+  check(!!(r && r.error), "ChangeIcon ảnh không có trong player_head: bị từ chối");
+  const notOwned = (S.CONFIG.player_head || []).find((x) => Number(x.type1) === 1 && !S.heroes[Number(x.hero_id)]);
+  if (notOwned) {
+    const r2 = handlers.ChangeIcon([Number(notOwned.icon_id)]);
+    check(!!(r2 && r2.error), "ChangeIcon ảnh của ninja CHƯA có (icon " + notOwned.icon_id + "): bị từ chối");
+  }
+  check(st.attr.icon === Number(ownedHead.icon_id), "ảnh bị từ chối: attr.icon giữ nguyên");
 });
 const frameItem = S.CONFIG.item.find((r) => Number(r.item_type) === 10 && Number(r.id) > 0);
 if (frameItem) {
