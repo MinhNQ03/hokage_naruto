@@ -22,6 +22,9 @@ const SELF = path.join(TOOLS, "port_audit.js");
 const ALLOW = [
   { file: "tools/serve_client.js", match: /"127\.0\.0\.1:8899"/, why: "chuỗi địa chỉ 8899 đóng cứng trong client, được THAY bằng MOCK_PORT" },
   { file: "tools/regress.sh", match: /MOCK_PORT:-\d+/, why: "mặc định MOCK_PORT của regress" },
+  // Dòng guard TỪ CHỐI chạy trên cổng người dùng (đúng yêu cầu "regress không bao giờ chạy trên server
+  // người dùng", LESSONS 31/10) — con số ở đây là thứ bị cấm, không phải cổng dịch vụ.
+  { file: "tools/regress.sh", match: /\$PORT" = 8899/, why: "guard: từ chối chạy regress trên cổng người dùng" },
   { file: "tools/player.js", match: /\b9333\b/, why: "cổng HTTP mặc định của player.js (argv[2])" },
   { file: "tools/static_client.js", match: /\b(8088|8908)\b/, why: "mặc định cổng client/mock của static_client.js (argv)" },
   { file: "tools/journey/click_mask.sh", match: /\b9333\b/, why: "cổng player.js mặc định (tham số $1)" },

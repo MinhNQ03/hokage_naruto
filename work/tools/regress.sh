@@ -12,8 +12,8 @@ cd "$HERE"
 # chạy trên cổng riêng + DB ninja_test (23:00 31/10: chạy thiếu MOCK_PORT đã ghi 280 tài khoản test vào DB thật).
 PORT="${MOCK_PORT:-}"
 if [ -z "$PORT" ] || [ "$PORT" = 8899 ] || [ "${PGDATABASE:-}" != "ninja_test" ]; then
-  echo "regress: cần MOCK_PORT riêng (khác 8899) và PGDATABASE=ninja_test, ví dụ:" >&2
-  echo "  MOCK_PORT=8940 PGDATABASE=ninja_test PGOPTIONS='-c search_path=j40,public' bash work/tools/regress.sh" >&2
+  echo "regress: cần MOCK_PORT riêng (KHÔNG dùng cổng server người dùng) và PGDATABASE=ninja_test, ví dụ:" >&2
+  echo "  MOCK_PORT=<cổng riêng> PGDATABASE=ninja_test PGOPTIONS='-c search_path=<schema riêng>,public' bash work/tools/regress.sh" >&2
   exit 2
 fi
 export MOCK_PORT="$PORT"
