@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 28 | 9 | **42** |
-| `open` | 0 | 29 | 25 | **54**\* |
+| `fixed` | 5 | 29 | 9 | **43** |
+| `open` | 0 | 28 | 25 | **53**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 0 | 6 | **6** |
@@ -45,7 +45,6 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 4 | #35 | Vĩ thú của Naruto **seed sẵn cả 9 con** + `UnlockBreast` mở **miễn phí** cho mọi ninja ⇒ nhãn "Cửu" hiện sai từ đầu (người dùng báo "Naruto cứ thành Cửu Vĩ") | minor |
 | 5 | #18 | Đánh ải xong **lượt/ngày vẫn 50/50** (không đếm) ⇒ không biết còn bao nhiêu lượt | major |
 | 6 | #39 | Mua vàng **không bao giờ bạo kích** (`Goods2Crit` không được đẩy) | minor |
-| 7 | #31 | **Quà nạp đầu / quà VIP5/9/11/13** báo "chưa hỗ trợ" dù config có đủ `box_drop[50041..50091]` | major |
 | 8 | #90 | `BeforeFight`/`Sweep` **không kiểm** `lv_limit`/`open_weekday`/`per_day_count`/3 sao/vé ⇒ vào và càn quét ải chưa mở, chưa 3 sao | major |
 | 9 | #91 | **Mua thêm lượt đánh ải** (`ResetChapter`) chưa có; rương sao 24/48/72 nhận qua thành tựu (phần thành tựu đã sửa) | major |
 | 10 | #46 | **Đấu trường** (Lv10): `ArenaInfo.rank` là số thay vì PkVo (hạng của tôi hiện 0) và không có CD 10 phút | major |
@@ -97,7 +96,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 28 | Ninja → Tăng cấp (tài khoản mới) | Tài khoản mới **0 sách EXP** ⇒ không lên cấp ninja được | major | 7 | fixed 5f0fc613 | `ws_verify.txt [22]`; `t4a_journey.js` |
 | 29 | Ninja → Tiến giai / mặc nhẫn | `LearnEquip` nhận **nhẫn bất kỳ vào ô bất kỳ**; `UpgradeQuality` chỉ đòi 6 ô có đồ, bỏ qua hồn/vĩ thú/vật phẩm | major | 10 | open — túi khởi đầu đã đủ (5f0fc613), **luật config vẫn bị bỏ qua** | `ws_verify.txt [29]` LearnEquip[20002,10020,ô 1] = ok (phải là 20001); `zz_hero.js:37-60` |
 | 30 | Bí Kíp → rương | Luôn trừ tiền, **không có 5 lượt miễn phí/ngày** (600 s); thiếu rương Chiến Thuật (boxType 3) | minor | 10 | open | `ws_verify.txt [30]` DailyGet `BRONZE_BOX_TODAY_BUT_COUNT`=0, `BuyBox[3,1]`="Rương này không tồn tại"; `z_box.js:12-21` |
-| 31 | Quà nạp đầu / quà VIP | Nút Nhận báo "chưa hỗ trợ" dù config có `box_drop[50041/50051/50061/50071/50091]`; bảng `server_activity` (dòng 1001 "Nạp Lần Đầu;Quà Tân Thủ") cũng không được đọc | major | 12 | open | `ws_verify.txt [31]` error 42000; spec `vip_recharge.md` |
+| 31 | Quà nạp đầu / quà VIP | Trao cả rương `box_drop[50041/50051/50061/50071/50091]`, mỗi quà 1 lần, VIP theo thứ tự 5→9→11→13 và `vip_lv >= N`; `DailyGet FIRST_RECHARGE/VIP_GIFTBAG_*` trả cờ thật | major | 12 | fixed 14374fc4 | `reports/T11C/t11c_gifts.txt` (12 PASS); spec `vip_recharge.md` |
 | 32 | Shop nạp (ShopStone) | Tab gói nạp trống + TypeError (`goodsId.split`) | major | 11 | fixed b41fe0b9 | `t4a_open_screens.js`; `shape_audit` |
 | 33 | Ninja → Bát Môn | `UpgradeBaMen` luôn lỗi "chưa có dữ liệu Bát Môn"; nút khoá mãi | minor | 12 | open | `ws_verify.txt [33]` error 42000; spec `ba_men.md` |
 | 34 | Học viện → Bí kíp / khảm ngọc | `GetSecrets` luôn `[]`, `WearSecret/UpgradeSecret/UnWearSecret` luôn lỗi; `UpgradeGem` chạy trên kho nhẫn | minor | 12 | open | `ws_verify.txt [34]`; spec `secret.md` |
