@@ -185,10 +185,58 @@ const ninjaInfo = () => ({
 const MAX_TOWER = 35;
 const skillIds = new Set(CONF.skill.map((s) => s.id));
 const towerHeroIds = heroIds.filter((id) => skillIds.has(id));
-const tower = () => S.miscGet("tower", () => ({ cur_layer: 1, opened: {} }));
-const towerBoxes = (CONF.tower && CONF.tower[0]) || { box_id_1: 82001, box_id_2: 82002, box_id_3: 82003, box_id_4: 82003 };
+// Tuần của tháp: mốc làm mới là CHỦ NHẬT 05:00 (thap.md §1 "làm mới 7 ngày (chu kỳ tuần)"; client hiện
+// "reset chủ nhật" khi refreshTime >= 24h, LostTowerView.js:187-196). Ngày đổi 05:00 dùng chung cả game
+// (side_effects.RESET_HOUR) nên trước 5 giờ sáng vẫn tính là "hôm qua".
+const TOWER_RESET_HOUR = 5;
+function towerWeek(nowSec) {
+  const d = new Date((Number(nowSec) || NOW()) * 1000);
+  if (d.getHours() < TOWER_RESET_HOUR) d.setDate(d.getDate() - 1);
+  d.setDate(d.getDate() - d.getDay());                 // lùi về chủ nhật gần nhất
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+// Còn bao nhiêu giây tới mốc làm mới (chủ nhật 05:00) — client in đếm ngược khi < 24h.
+function towerRefreshLeft() {
+  const now = NOW();
+  const d = new Date(now * 1000);
+  const target = new Date(d.getTime());
+  target.setHours(TOWER_RESET_HOUR, 0, 0, 0);
+  target.setDate(target.getDate() + ((7 - d.getDay()) % 7));
+  if (target.getTime() <= d.getTime()) target.setDate(target.getDate() + 7);
+  return Math.max(0, Math.floor(target.getTime() / 1000) - now);
+}
+// Tiến độ tháp của nhân vật, tự làm mới khi sang tuần mới (tầng hiện tại + rương đã mở về mốc đầu;
+// tầng cao nhất của tháp vô hạn `noEnd.*.max_layer` KHÔNG mất — đó là kỷ lục, xem NoEndSkipLayer).
+function tower() {
+  const t = S.miscGet("tower", () => ({ cur_layer: 1, opened: {} }));
+  // Dữ liệu cũ có thể thiếu `opened`/`week` (state lưu từ bản trước): bù mốc đầu, không để handler ném.
+  if (!t.opened) t.opened = {};
+  if (!(Number(t.cur_layer) > 0)) t.cur_layer = 1;
+  const week = towerWeek();
+  if (!t.week) t.week = week;
+  else if (t.week !== week) { t.cur_layer = 1; t.opened = {}; t.week = week; }
+  return t;
+}
+// Rương của một TẦNG Tháp Thất Lạc. Bảng `tower` có 35 dòng = 35 tầng, gộp 5 dòng một nhóm có CÙNG
+// `box_id_1..4`; tên rương trong bảng `box` đúng là nhóm 5 tầng ("失落之塔1-5忍术" = 82001, …,
+// "失落之塔31-35碎片" = 82024). Vì vậy tầng N lấy dòng nhóm ceil(N/5): tầng 1-5 → 82001/82002/82003/82003,
+// tầng 31-35 → 82021…82024. Trước T11e mọi tầng dùng chung dòng đầu (rương yếu nhất).
+function towerRow(floor) {
+  const f = Math.min(MAX_TOWER, Math.max(1, Number(floor) || 1));
+  const group = Math.ceil(f / 5);
+  return CONF.tower[(group - 1) * 5] || CONF.tower[0];
+}
+// Rương đã mở của một tầng: mảng chỉ số 1..4 (rương thứ tự mở). Dữ liệu cũ `opened[tầng] = 1` nghĩa
+// là đã mở cả 4 rương.
+const openedChests = (t, floor) => {
+  const v = t.opened[floor];
+  if (Array.isArray(v)) return v;
+  return v ? [1, 2, 3, 4] : [];
+};
 function towerLayer(n) {
   const layer = Math.min(MAX_TOWER, Math.max(1, Number(n) || 1));
+  const row = towerRow(layer);
   const defenders = [0, 1, 2].map((i) => ({
     hero_id: towerHeroIds[(layer * 3 + i) % towerHeroIds.length], quality: Math.min(7, 2 + Math.floor(layer / 6)),
     lv: 20 + layer * 2, has_awake: 0,
@@ -196,17 +244,21 @@ function towerLayer(n) {
   return {
     layer, has_pass: layer < tower().cur_layer ? 1 : 0, heros: JSON.stringify(defenders),
     player_name: "Thủ Tháp " + layer, player_lv: 20 + layer * 2, player_icon: 10010,
-    box_1_id: towerBoxes.box_id_1, box_2_id: towerBoxes.box_id_2, box_3_id: towerBoxes.box_id_3, box_4_id: towerBoxes.box_id_4,
+    box_1_id: row.box_id_1, box_2_id: row.box_id_2, box_3_id: row.box_id_3, box_4_id: row.box_id_4,
   };
 }
-const towerInfo = () => ({ tower: { cur_layer: tower().cur_layer, heros: "" }, layer: towerLayer(tower().cur_layer), max: MAX_TOWER, refreshTime: 3600 });
+const towerInfo = () => ({ tower: { cur_layer: tower().cur_layer, heros: "" }, layer: towerLayer(tower().cur_layer), max: MAX_TOWER, refreshTime: towerRefreshLeft() });
 
 // ---------- Endless tower (NOEndTowerView) ----------
-// layer = floors cleared, max_layer = best, status 0 = open. Floors map to chapters startId + layer + 1.
+// layer = số tầng ĐÃ QUA, max_layer = kỷ lục, status 0 = chưa đánh tầng kế / 1 = có rương chờ nhận
+// (NOEndTowerView.js:56-72: `_bopen = status == 0` ⇒ 0 hiện "khiêu chiến", khác 0 hiện rương).
+// Tầng kế = ải `noEndStart + layer + 1`, rương của tầng vừa qua = ải `noEndStart + layer`
+// (NOEndRewardBoxItem.js:41-62 `_chapterId = layer + startId`, chapter_box).
 const noEnd = () => S.miscGet("noEnd", () => ({}));
 const lastNoEnd = (v) => { if (v !== undefined) S.misc.lastNoEnd = v; return S.misc.lastNoEnd || 10; };
-const noEndState = (d) => (noEnd()[d] = noEnd()[d] || { layer: 0, max_layer: 0 });
-const noEndStart = (d) => (Number(d) === 11 ? 90000 : 85000);
+const noEndState = (d) => (noEnd()[d] = noEnd()[d] || { layer: 0, max_layer: 0, chest: 0 });
+// Chapter.js:37-57 — ải đầu tiên của từng loại tháp vô hạn (10..14).
+const noEndStart = (d) => ({ 10: 85000, 11: 90000, 12: 95000, 13: 100000, 14: 105000 }[Number(d)] || 85000);
 
 // ---------- Treasure mining / plunder (PlunderVo) ----------
 // Luật của chế độ (thời gian khai thác 4 giờ, hạn mức mỏ/lượt, sản lượng) nằm ở MỘT chỗ:
@@ -358,35 +410,101 @@ module.exports = {
     return towerInfo();
   },
   OpenTowerBox: (params = []) => {
-    const n = Number(params[0]) || 1;
-    if (n >= tower().cur_layer) return E.towerNotPassed();
-    if (tower().opened[n]) return E.towerBoxOpened();
-    tower().opened[n] = 1;
-    return { layer: towerLayer(n), item: grantAll(drops([towerBoxes.box_id_1, towerBoxes.box_id_2], 1))[0] || null };
+    const n = Math.min(MAX_TOWER, Math.max(1, Number(params[0]) || 1));
+    const t = tower();
+    if (n >= t.cur_layer) return E.towerNotPassed();
+    const opened = openedChests(t, n);
+    if (opened.length >= 4) return E.towerBoxOpened();      // mỗi rương mở MỘT lần (không mở lặp)
+    // Rương mở theo ĐÚNG THỨ TỰ 1..4 của tầng; giá của rương thứ k là `TOWER_BOX_<k>_STONE` (global_var)
+    // — client in số đó trên nút và bấm lần lượt từng rương (LostTowerRewardBoxItem.js:93-98,
+    // LostTowerShowReward.js:136-142): 0 / 100 / 150 / 200 kim cương.
+    const index = opened.length + 1;
+    const row = towerRow(n);
+    const boxId = Number(row["box_id_" + index]) || 0;
+    if (!boxId) return E.invalid("tầng " + n + " không có rương thứ " + index + " trong bảng tower");
+    const price = Number(S.GV["TOWER_BOX_" + index + "_STONE"]) || 0;
+    const payErr = S.charge(2, price);                      // 2 = kim cương (ConfigGoods2.PRICE_STONE)
+    if (payErr) return payErr;
+    // Nội dung rương = MỌI dòng `box_drop` của rương đó (client vẽ đúng danh sách này trong thư/rương,
+    // MailReward.js:321-345) — trước T11e chỉ rút 1 món từ rương 1/2.
+    const rows = S.boxDropRows(boxId);
+    S.giveRewards(rows, "box");
+    t.opened[n] = opened.concat([index]);
+    return { layer: towerLayer(n), item: rows[0] || null };
   },
-  ResetTower: () => { tower().cur_layer = 1; tower().opened = {}; return towerInfo(); },
-  ResetTowerEx: () => { tower().cur_layer = 1; tower().opened = {}; return towerInfo(); },
+  ResetTower: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; return towerInfo(); },
+  ResetTowerEx: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; return towerInfo(); },
 
   // Endless tower
   NoEndTowerInfo: (params = []) => {
     lastNoEnd(Number(params[0]) || 10);
     const s = noEndState(lastNoEnd());
-    return { layer: s.layer, max_layer: s.max_layer, status: 0, playerInfo: {}, tower: { heros: "" } };
+    return { layer: s.layer, max_layer: s.max_layer, status: s.chest ? 1 : 0, playerInfo: {}, tower: { heros: "" } };
   },
   AfterNoEndTowerFight: (params = []) => {
     if (!SESSION.take(S.currentPlayerId(), params[0], "noend")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     // The client does not send the difficulty here; advance the run last opened with NoEndTowerInfo.
     const s = noEndState(lastNoEnd());
-    if (win) { s.layer += 1; s.max_layer = Math.max(s.max_layer, s.layer); }
-    return { layer: s.layer, max_layer: s.max_layer, status: 0 };
+    // Thắng ⇒ qua tầng, có rương chờ nhận (status 1). Rương chỉ trao MỘT lần qua OpenNoEndTowerBox.
+    if (win) { s.layer += 1; s.max_layer = Math.max(s.max_layer, s.layer); s.chest = 1; }
+    return { layer: s.layer, max_layer: s.max_layer, status: s.chest ? 1 : 0 };
   },
   OpenNoEndTowerBox: (params = []) => {
-    const d = Number(params[0]) || 10;
+    const d = Number(params[0]) || lastNoEnd();
     const s = noEndState(d);
+    if (!s.chest) return E.towerBoxOpened();                // không còn rương chờ ⇒ không mở lặp
+    // Rương của tầng VỪA QUA: client lấy ải `layer + startId` rồi đọc `chapter_box` của ải đó
+    // (NoEndRewardBoxItem.js:41-62) ⇒ server trao mọi dòng `box_drop` của chính rương ấy.
     const chapter = noEndStart(d) + s.layer;
-    // Rương tầng tháp vô hạn: box của ải tương ứng theo chapter_box, không suy `chapter - 40000`.
-    return { rewards: grantAll(drops([S.drawChapterBox(chapter), 82003], 3)) };
+    const boxId = S.chapterBoxId(chapter) || 0;
+    const rows = boxId ? S.boxDropRows(boxId) : [];
+    S.giveRewards(rows, "box");
+    s.chest = 0;
+    return { rewards: rows, layer: s.layer, max_layer: s.max_layer, status: 0 };
+  },
+  // Nút "Skip" của tháp vô hạn (NOEndTowerView.js:128-136, :470-492): bỏ qua tầng kế nhưng chỉ tới
+  // tầng cao nhất TỪNG qua (`max_layer`), giá `NOEND_TOWER_SKIP_COST_COIN` = 900 kim cương (remark của
+  // global_var: "无尽塔跳过消耗钻石"; client vẽ `UiRes.icon_money` = icon kim cương). Bỏ xong thì tầng
+  // đó có rương chờ như vừa thắng (`status` 1).
+  NoEndSkipLayer: (params = []) => {
+    const d = Number(params[0]) || lastNoEnd();
+    const s = noEndState(d);
+    if (s.chest) return E.invalid("hãy mở rương tầng vừa qua trước rồi mới bỏ qua tầng");
+    if (!(s.layer < s.max_layer)) {
+      return E.invalid("chưa có tầng nào để bỏ qua — chỉ bỏ qua được tới tầng cao nhất đã từng qua");
+    }
+    const price = Number(S.GV.NOEND_TOWER_SKIP_COST_COIN) || 0;
+    const payErr = S.charge(2, price);
+    if (payErr) return payErr;
+    s.layer += 1;
+    s.chest = 1;
+    return { layer: s.layer, max_layer: s.max_layer, status: 1 };
+  },
+  // Bảng hạng tháp vô hạn (NoEndRankView.js:21-53: `ranks[]` mỗi dòng {player_name, player_lv, icon,
+  // group_name, layer}; client tự gán `rank = i+1`). Bản test chạy một tiến trình nên chỉ có NHỮNG
+  // NHÂN VẬT ĐANG ONLINE — dữ liệu thật của họ (S.onlineStates), không bịa NPC leo tháp.
+  NoEndTowerRank: (params = []) => {
+    const d = Number(params[0]) || lastNoEnd();
+    // Người gọi LUÔN thấy mình trong bảng (kể cả khi state chưa kịp đăng ký online — test/unit).
+    const states = S.onlineStates().slice();
+    if (states.indexOf(S.getState()) < 0) states.push(S.getState());
+    const rows = [];
+    for (const st of states) {
+      if (!st || !st.player) continue;
+      const s = (st.misc && st.misc.noEnd && st.misc.noEnd[d]) || {};
+      rows.push({
+        player_id: Number(st.player.id) || 0,
+        player_name: String((st.attr && st.attr.team_name) || ""),
+        player_lv: Number(st.attr && st.attr.team_lv) || 1,
+        icon: Number(st.attr && st.attr.icon) || 0,
+        group_name: "",
+        layer: Number(s.layer) || 0,
+        max_layer: Number(s.max_layer) || 0,
+      });
+    }
+    rows.sort((a, b) => (b.layer - a.layer) || (b.max_layer - a.max_layer) || (a.player_id - b.player_id));
+    return { ranks: rows };
   },
 
   // Treasure mining / plunder

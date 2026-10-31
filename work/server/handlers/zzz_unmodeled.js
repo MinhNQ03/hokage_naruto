@@ -21,13 +21,14 @@ module.exports = {
   // `vip_level` nên đã model ở zzz_gifts.js — bug #31).
   CreateOrder: () => chuaCo("cổng thanh toán"),
   RechargeSuccess: () => chuaCo("nạp tiền"),
-  // Điểm bóng tối theo mùa, mỏ kho báu (gán/thu hồi ninja), thuê ninja, bỏ tầng, lượt đánh ải.
+  // Điểm bóng tối theo mùa, mỏ kho báu (gán/thu hồi ninja), thuê ninja, lượt đánh ải.
+  // (NoEndSkipLayer KHÔNG còn ở đây: T11e #92 đã model — bỏ tầng trừ NOEND_TOWER_SKIP_COST_COIN, xem
+  // handlers/zz_modes.js.)
   ReceiceDarkArenaRecordPoint: () => chuaCo("điểm bóng tối theo mùa"),
   CrossReceiceDarkArenaRecordPoint: () => chuaCo("điểm bóng tối liên server"),
   HeroRecall: () => chuaCo("thu hồi ninja khỏi mỏ"),
   ResetTreasureLinneup: () => chuaCo("đội hình kho báu"),
   SetHire: () => chuaCo("thuê ninja"),
   RemoveHire: () => chuaCo("huỷ thuê ninja"),
-  NoEndSkipLayer: () => chuaCo("bỏ tầng tháp vô hạn"),
   DeleteSecret: () => chuaCo("bí kíp"),
 };
