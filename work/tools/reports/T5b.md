@@ -1,8 +1,9 @@
 # T5b — Lưu state nhân vật + ledger
 Nhánh: `task/T5b-persist` (tách từ `task/T5a-db` tại commit merge `9b912ed`)
 Commits: `9cc2198` khởi đầu giống nhau · `c2aead9` ghi state + ledger · `966556b` MOCK_RESET ·
-`668c449` phiên trận socket chưa Login · `2e8619c` tool/test dùng MOCK_PORT · `2c57e17` test T5b ·
-`6e90d18` regress reset DB · `9b912ed` merge T5a × master (Việc 1, xem cuối báo cáo)
+`2c57e17` test T5b · `6e90d18` regress reset DB · `a3fb8fb` params jsonb an toàn · `cde6cb0` hai
+socket cùng nhân vật dùng chung state · `7e49e0f` báo cáo. Việc 1 (merge) + 2 fix hồi quy sau merge:
+`9b912ed`, `668c449`, `2e8619c`
 
 ## Đã làm
 
@@ -43,6 +44,15 @@ Commits: `9cc2198` khởi đầu giống nhau · `c2aead9` ghi state + ledger ·
   (`index.js:259`). Từ chối nếu `PGDATABASE` không kết thúc bằng `_test` (`reset.js:9`) → DB thật
   `ninja` không thể bị xoá nhầm. `regress.sh:54` bật mặc định cho lần chạy regress.
 
+**4b. Hai lỗi khác cùng loại "ghi mà mất" phát hiện khi tự kiểm**
+- `persist.paramsJson()`: `JSON.stringify(params).slice(0, 1000)` cắt giữa chuỗi → cột `jsonb` nhận
+  JSON hỏng → **cả transaction** (state + ledger) rollback, người chơi mất thay đổi dù đã nhận reply
+  thành công. Cùng lỗi ở `error_log` của `index.js` (lỗi bị nuốt, không có dòng log). Giờ cắt an toàn,
+  luôn JSON hợp lệ (`db/persist.js:24`), `index.js:106` dùng lại.
+- `index.js:37` registry nhân vật đang online: mỗi socket tự nạp một bản state, nên hai tab của cùng
+  tài khoản là hai bản sao — tab này ghi đè thay đổi của tab kia. Giờ Login dùng lại đúng object state
+  của nhân vật đang online (đếm số socket), socket cuối đóng thì xoá khỏi registry.
+
 **5. Test tự động** `work/tools/tests/t5b_persist.js` (regress chạy mỗi lần, bước `test:t5b_persist.js`)
 - 3 tài khoản song song cùng server: id nhân vật khác nhau, trạng thái khởi đầu **giống nhau** (so cả
   row `characters` + items + equips + heroes trong Postgres) và **độc lập** (A chơi, B/C không đổi).
@@ -80,6 +90,8 @@ Commits: `9cc2198` khởi đầu giống nhau · `c2aead9` ghi state + ledger ·
 | Socket không Login để lại phiên trận dùng lại được | tầng phiên trận (`fight_session`) | sai → sửa | `t3q2_fight_session`: "sign của phiên đã mất kết nối không dùng lại được" |
 | Tool/test cứng cổng 8899 (chạy regress ở 8901 vẫn gọi 8899) | tầng tool | sai → sửa | `stuck_audit` + `t3q2_fight_session` PASS trên 8901 sau khi sửa |
 | `MOCK_RESET` xoá cả DB thật nếu đặt nhầm | tầng an toàn | đúng | `reset.js:9` chỉ cho `PGDATABASE` kết thúc `_test` |
+| `params` dài cắt giữa chuỗi → `jsonb` hỏng → mất cả transaction ghi | tầng ghi DB | sai → sửa | `paramsJson()` + test "params dài được cắt thành JSON hợp lệ" |
+| Hai socket cùng nhân vật = hai bản state, ghi đè nhau | tầng phiên/state | sai → sửa | test "mua ở socket thứ hai thì socket thứ nhất thấy ngay (một nguồn state)" |
 
 ## Bằng chứng
 
@@ -94,6 +106,10 @@ PASS  vàng/kim cương giữ nguyên sau restart (991500/9800)
 PASS  bước tutorial giữ nguyên sau restart (6) → client không diễn lại intro/tutorial
 PASS  tổng delta vàng = số dư cuối - đầu (-8500)
 PASS  lệnh trả lỗi không ghi gì vào ledger (13 → 13 dòng)
+PASS  socket thứ hai của cùng tài khoản vào đúng nhân vật
+PASS  hai socket cùng nhân vật thấy cùng một state
+PASS  mua ở socket thứ hai thì socket thứ nhất thấy ngay (một nguồn state)
+PASS  params dài được cắt thành JSON hợp lệ (cột jsonb ledger/error_log không làm hỏng transaction)
 PASS
 ```
 
