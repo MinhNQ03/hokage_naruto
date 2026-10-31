@@ -208,6 +208,18 @@ Mẫu UI do người dùng gửi: `work/tools/reference/admin_ui_ref.png` (bạn
 
 **Kiểm chứng T7**: mỗi chức năng có test API (script Node) + playtest: admin cộng 1.000 vàng cho nhân vật đang online → HUD trong game đổi ngay (đọc `/ui`); gửi thư → thư hiện trong game và nhận được; giftcode dùng 2 lần → lần 2 bị từ chối. Chụp ảnh từng trang admin cho Claude so với mẫu.
 
+### T8 — Đóng gói ra mắt: .ipa (iOS), .apk (Android), chạy trên giả lập
+Người dùng dự kiến ra mắt game: build iOS .ipa, Android .apk, và chạy được trên giả lập Android (LDPlayer/BlueStacks/MuMu — x86_64 và arm64).
+**T8a — Khảo sát (chỉ đọc, chạy song song được, không cần mock)**: viết `work/tools/reports/T8a.md` trả lời bằng bằng chứng (lệnh + output rút gọn):
+1. Bản gốc `bản_test.ipa` (thư mục gốc dự án, chỉ ĐỌC; bản đã giải nén: `work/ipa/`): engine gì và phiên bản (cocos2d-x JSB? `strings` trên binary chính tìm "cocos2d-x-", "SpiderMonkey"); script là `.js` hay `.jsc` (đã mã hoá xxtea?); tài nguyên mã hoá thế nào (đã có bộ giải mã ở `work/decoder/`); địa chỉ server và server list lấy từ đâu (file nào, có cần build lại không); bundle id, phiên bản, các framework/SDK bên thứ ba (thanh toán, analytics, push) — liệt kê, vì phải gỡ/thay khi tự phát hành. Dùng `unzip -l` / `unzip -p` lấy đúng file, `strings ... | grep -m5`, không quét cả thư mục.
+2. Phương án và đánh giá cho từng nền tảng (độ khó, hiệu năng, kích thước, thời gian, cần máy/tài khoản gì):
+   - (A) WebView: bọc client web hiện tại (`work/client`) bằng Capacitor (hoặc Cordova) → apk/ipa. Kiểm: cocos2d-html5 chạy WebGL trong Android WebView; cách nhúng `res` (~ kích thước), cấu hình server.
+   - (B) Native: build lại bằng cocos2d-x JSB cùng phiên bản với bản gốc (Android NDK trên Linux), dùng lại `src` + `res`.
+   - (C) Repack IPA gốc (chỉ iOS): thay script/cấu hình server rồi ký lại.
+   - iOS cần macOS + Xcode + Apple Developer (99 USD/năm) để ký; nêu lựa chọn: máy Mac, GitHub Actions `macos` runner, hoặc ký ad-hoc/AltStore cho test.
+3. Đề xuất phương án cho từng nền tảng + danh sách việc (T8b...) để làm, có ước lượng. Chỉ khảo sát — không build, không cài gói hệ thống.
+**T8b+ (lập sau khi Claude duyệt T8a)**: cấu hình server production (domain + `wss://` TLS, không IP cứng), tắt `/__shutdown`, xoá mọi chữ "Bản test"/MOCK, icon/tên app, build ký, test trên giả lập + máy thật, tối ưu tải (nén ảnh, gộp atlas, cache), kích thước gói.
+
 ### T6 — Cập nhật tài liệu (cuối cùng, mỗi task cũng cập nhật phần của mình)
 - `work/README.md` mục "Tài khoản test" đang sai: giờ tài khoản mới bắt đầu như game thật (config `INIT_*`: Lv.1, VIP 8, 1.000.000 vàng, 10.000 kim cương, 60 thể lực, Rock Lee + 6 nhẫn thuật khởi đầu); hồ sơ admin cũ chỉ có với `MOCK_ADMIN=1`. Thêm `regress.sh`, `MOCK_RESET`, cách cài Postgres/migration (T5) và admin (T7) vào README.
 - `CLAUDE.md` mục "Trạng thái hiện tại": 1–3 dòng, số lỗi mở thực tế, chỉ tới `TASKS_NEXT.md`.
