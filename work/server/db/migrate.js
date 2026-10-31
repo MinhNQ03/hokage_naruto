@@ -7,6 +7,9 @@ const { pool, cfg } = require("./config");
 async function migrate() {
   const client = await pool.connect();
   try {
+    // Print where the tables land: a worktree keeps its data in its own schema (PGOPTIONS=-c search_path=<x>).
+    const sc = await client.query("select current_schema() as s, current_setting('search_path') as p");
+    console.log("schema: " + sc.rows[0].s + " (search_path=" + sc.rows[0].p + ")");
     await client.query(
       `CREATE TABLE IF NOT EXISTS schema_migrations (
          version text PRIMARY KEY,
@@ -31,7 +34,7 @@ async function migrate() {
         throw new Error(f + ": " + e.message);
       }
     }
-    console.log("migrations up to date (" + files.length + " file(s), " + applied + " applied) on " + cfg.PGDATABASE);
+    console.log("migrations up to date (" + files.length + " file(s), " + applied + " applied) on " + cfg.PGDATABASE + "." + sc.rows[0].s);
   } finally {
     client.release();
   }
