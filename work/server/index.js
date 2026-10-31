@@ -83,6 +83,19 @@ const httpServer = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ hotfix: [] }));
   }
+  // Local-only shutdown hook so regress.sh can restart the mock without walking /proc (readlink is
+  // blocked in the sandbox). Only the loopback may call it.
+  if (req.method === "GET" && u.pathname === "/__shutdown") {
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr === "127.0.0.1" || addr === "::1") {
+      res.end("ok");
+      setTimeout(() => process.exit(0), 20);
+    } else {
+      res.statusCode = 403;
+      res.end("forbidden");
+    }
+    return;
+  }
   res.statusCode = 404;
   res.end("not found");
 });

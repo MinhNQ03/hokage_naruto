@@ -46,12 +46,18 @@ baseline_check() { # $1 = step name (check_paths|check_helpers|check_guards)
 log "regress.sh — $(date '+%F %T')"
 log "================================================================"
 
-# ---- 0. restart mock (kill only node whose cwd is work/server, never pkill) ----
+# ---- 0. restart mock (graceful /__shutdown first; /proc-cwd kill only as fallback, never pkill) ----
 log "== restart mock =="
-for p in $(pgrep -x node); do
-  if [ "$(readlink /proc/$p/cwd 2>/dev/null)" = "$SERVER" ]; then kill "$p"; fi
-done
-sleep 1
+if [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8899/__shutdown")" = "200" ]; then
+  log "mock stopped via /__shutdown"
+  sleep 1
+else
+  # Fallback for a mock built before /__shutdown (or hung): kill only node whose cwd is work/server.
+  for p in $(pgrep -x node); do
+    if [ "$(readlink /proc/$p/cwd 2>/dev/null)" = "$SERVER" ]; then kill "$p"; fi
+  done
+  sleep 1
+fi
 (cd "$SERVER" && setsid nohup node index.js > server.log 2>&1 < /dev/null &)
 # wait for the mock to serve HTTP
 ready=0
