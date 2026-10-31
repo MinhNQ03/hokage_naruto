@@ -274,6 +274,18 @@ else
   mark FAIL "scan_audio_assets" "$(echo "$AA_OUT" | grep -c '^FAIL') vi phạm — xem log"
 fi
 
+# ---- 3d2. Loại lỗi "test/tool tự dựng tiến trình ở cổng/schema CỐ ĐỊNH" (review T4b điểm 1) ----
+# Nhiều job chạy song song; một test hard-code cổng 88xx/89xx/93xx hoặc tên schema (j7, j9b_*) là đụng
+# job khác hoặc cổng người dùng. Cổng phải suy ra từ MOCK_PORT qua work/tools/ports.js.
+log "---- port_audit ----"
+PA_OUT="$(node port_audit.js 2>&1)"; PA_RC=$?
+log "$PA_OUT"
+if [ "$PA_RC" = "0" ]; then
+  mark PASS "port_audit" "$(echo "$PA_OUT" | head -1)"
+else
+  mark FAIL "port_audit" "$(echo "$PA_OUT" | grep -c '^FAIL') cổng/schema cố định — dùng work/tools/ports.js"
+fi
+
 # ---- 3e. Hành trình người chơi mới: journey.js (1 tài khoản, đối chiếu oracle) + multi.js ------
 # (N người chơi song song + kiểm ledger Postgres CHỈ ĐỌC). Cùng MOCK_PORT và DB/schema của regress.
 log "---- journey ----"

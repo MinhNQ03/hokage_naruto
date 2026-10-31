@@ -6,11 +6,10 @@
 // Cách chạy: PGDATABASE=ninja_test node work/tools/tests/t7b_mail.js
 // Cô lập: schema riêng (mặc định j9b_mail), mock 8906, console 8896. Script tự DROP schema khi xong.
 const path = require("path");
+const PORTS = require(path.join(__dirname, "../ports"));
 const { Harness } = require(path.join(__dirname, "../t7b_harness"));
 
-// Cổng suy ra từ MOCK_PORT của job (không hard-code): nhiều job chạy song song, mỗi job một cổng.
-const PORT_BASE = Number(process.env.MOCK_PORT || 8899);
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_mail", mockPort: Number(process.env.T7B_MOCK_PORT || 0) || PORT_BASE + 41, adminPort: Number(process.env.T7B_ADMIN_PORT || 0) || PORT_BASE + 51 });
+const H = new Harness({ schema: PORTS.schema("mail", process.env.T7B_SCHEMA), mockPort: PORTS.mockPort(1, "T7B_MOCK_PORT"), adminPort: PORTS.adminPort(1, "T7B_ADMIN_PORT") });
 const pg = (text, params) => require(path.join(__dirname, "../t7b_harness")).sql(text, params, H.schema);
 
 // Vật phẩm thật trong config: item 10 = "Khung VIP" (dùng ở báo cáo T7a), equip 20001 = "Biến Thân".

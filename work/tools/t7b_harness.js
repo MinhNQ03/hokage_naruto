@@ -11,6 +11,7 @@ const { spawn } = require("child_process");
 const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
 const { Client: PgClient } = require(path.join(__dirname, "../server/node_modules/pg"));
 const dbcfg = require(path.join(__dirname, "../server/db/config"));
+const PORTS = require("./ports");
 
 const SERVER = path.join(__dirname, "../server");
 const ADMIN_DIR = path.join(__dirname, "../admin");
@@ -35,9 +36,11 @@ async function sql(text, params, schema) {
 class Harness {
   constructor(opts) {
     const o = opts || {};
-    this.schema = o.schema || process.env.T7B_SCHEMA || "j9b";
-    this.mockPort = Number(o.mockPort || process.env.T7B_MOCK_PORT || 8906);
-    this.adminPort = Number(o.adminPort || process.env.T7B_ADMIN_PORT || 8896);
+    // Cổng + schema suy ra từ MOCK_PORT của job (work/tools/ports.js): nhiều job chạy song song, mỗi
+    // job một cổng/schema. Không hard-code cổng nào ở đây.
+    this.schema = o.schema || PORTS.schema("t7b", process.env.T7B_SCHEMA);
+    this.mockPort = Number(o.mockPort || PORTS.mockPort(0, "T7B_MOCK_PORT"));
+    this.adminPort = Number(o.adminPort || PORTS.adminPort(0, "T7B_ADMIN_PORT"));
     this.mock = "http://127.0.0.1:" + this.mockPort;
     this.adminBase = "http://127.0.0.1:" + this.adminPort;
     this.pgoptions = "-c search_path=" + this.schema + ",public";

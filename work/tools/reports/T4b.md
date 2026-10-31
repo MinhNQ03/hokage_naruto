@@ -166,6 +166,63 @@ Kiểm lại trên cây ĐÃ GỘP: `tests/t4b_guide_vars.js` **PASS**, `tests/t
 `bash work/tools/regress.sh` một lần trên máy đủ RAM** (trước khi gộp: **PASS 54/0**,
 `regress3.log`).
 
+## Sửa theo review (Claude, `T4b.review-pending.md`)
+
+**Nhận xét 1 — loại lỗi "test tự dựng tiến trình ở cổng/schema CỐ ĐỊNH" làm job song song đụng nhau.**
+Đã sửa bằng một chỗ duy nhất + một bước canh:
+
+1. **`work/tools/ports.js` (mới)** — công thức theo đúng review: `mock = MOCK_PORT + 100 + k`,
+   `console = MOCK_PORT + 200 + k`, `schema = t<MOCK_PORT>_<tên>`. Vẫn nhận biến môi trường riêng của
+   từng bộ test (`T7B_MOCK_PORT/T7B_ADMIN_PORT`, `T7A_*`, `TEST_MOCK_PORT/TEST_ADMIN_PORT/
+   TEST_SCHEMA_PREFIX`) để chạy tay. Với `MOCK_PORT=8899` mặc định: mock 8999+k, console 9099+k,
+   schema `t8899_*` — không chạm 8899/8890/8080 và không chạm job khác.
+
+2. **Quét MỌI chỗ tự spawn mock/console/Chrome** và bỏ số cứng:
+
+| File | Trước | Sau |
+|---|---|---|
+| `work/tools/t7b_harness.js` (spawn mock + console admin) | `8906` / `8896`, schema `"j9b"` | `PORTS.mockPort(0,"T7B_MOCK_PORT")` / `PORTS.adminPort(0,"T7B_ADMIN_PORT")`, `PORTS.schema("t7b", T7B_SCHEMA)` |
+| `tests/t7b_server.js` · `t7b_mail.js` · `t7b_giftcode.js` · `t7b_ops.js` · `t7b_cycle.js` | schema `j9b_srv/j9b_mail/j9b_gift/j9b_ops/j9b_cycle`, mock 8908/8906/8907/8909/8917, console 8898/8896/8897/8900/8918 | `PORTS.schema("srv"\|"mail"\|"gift"\|"ops"\|"cycle")` + `PORTS.mockPort(k)`/`adminPort(k)` với k = 0..4 |
+| `tests/t7a_online.js` | schema `j7`, mock `8903`, console `8892` | `PORTS.schema("t7a")`, `PORTS.mockPort(5)`, `PORTS.adminPort(5)` |
+| `work/admin/test/_util.js` (console của bộ test admin) | `ADMIN_PORT \|\| 8893` | `ADMIN_PORT \|\| PORTS.adminPort(9)` |
+| `work/admin/test/evidence.js` | `8897` | `PORTS.adminPort(8)` |
+| `work/admin/test/shots_t7b.js` | `8895`, schema `j9b_shots` | `PORTS.adminPort(7)`, `PORTS.schema("t7b_shots")` |
+| `work/admin/test/migrate_check.js` | schema `j7_migrate_fresh` / `j7_migrate_master` | `PORTS.schema("migrate_fresh")` / `PORTS.schema("migrate_master")` |
+| `work/tools/playtest/pt.sh` | `http://127.0.0.1:9333/...` cứng | `${PLAYER_PORT:-9333}` (biến `PP`) |
+
+   Đã kiểm các chỗ **vốn đã đúng** (không sửa): `tests/t5b_persist.js`, `tests/t5c_login_pool.js`,
+   `tests/t5c_state_no_resurrect.js`, `load_test.js` — đều `MOCK_PORT || 8899` và spawn trên chính cổng
+   đó; các tool Chrome (`sweep*.js`, `cdp_run.js`) dùng `--remote-debugging-pipe` (không cổng),
+   `player.js`/`static_client.js` nhận cổng qua argv.
+
+3. **Bước regress mới `port_audit`** (`work/tools/port_audit.js`): duyệt 141 file trong `work/tools`
+   (trừ `node_modules`, `reports`) + `work/admin`, bỏ comment rồi báo lỗi khi
+   - số 4 chữ số 88xx–93xx nằm trong **ngữ cảnh cổng** (biến/tham số có chữ `port`, hoặc `host:port`) mà
+     không phải mặc định của biến môi trường (`process.env.X || NNNN`, `${X:-NNNN}`, `MOCK_PORT:-NNNN`),
+   - hoặc tên schema cố định kiểu `schema: "j7"` / `"j9b_*"`.
+   Ngoại lệ phải khai báo trong `ALLOW` kèm lý do (hiện 5 mục: cổng mặc định của `player.js`/
+   `static_client.js`, `MOCK_PORT:-8899` của `regress.sh`, script chạy tay `t4b_tutorial_runs.sh`, và
+   chuỗi `127.0.0.1:8899` mà `static_client.js` phải THAY trong `main.js`).
+   Kết quả thật: `PASS port_audit quét 141 file trong work/tools + work/admin` (trước khi sửa: 41 → 6 →
+   0 mục).
+
+4. **Kiểm lại các bộ test vừa sửa** (chạy trên `MOCK_PORT=8908`, tức mock 9008+k / console 9108+k /
+   schema `t8908_*`, không đụng job khác):
+```
+t7b_server 23/0 · t7b_mail 29/0 · t7b_giftcode 29/0 · t7b_ops 35/0 · t7b_cycle: PASS (10 sự kiện, 0 lỗi luật)
+t7a_online 22/0      work/admin/test/run.js 160/0
+```
+   Regress đầy đủ (có `port_audit`): xem `work/tools/reports/T4b/regress_review3.log`.
+
+5. **Hai chỗ đỏ phát hiện khi chạy regress sau khi gộp master** (không phải do đổi cổng, nhưng phải
+   xử lý để regress xanh):
+   - `work/tools/tests/t7b_cycle.js`: hard-code "đủ **10** sự kiện" trong khi `server/data/events.json`
+     sau T7b/T3q4 có **13** sự kiện ⇒ đỏ dù dữ liệu đúng. Nay đếm động `REAL_COUNT` từ chính file thật
+     (thêm sự kiện không còn làm đỏ test) → 27 PASS / 0 FAIL.
+   - `work/admin/test/migrate_check.js`: 1 FAIL **sẵn trên master** (kịch bản B khẳng định
+     `schema_migrations` chỉ có 001–004, master đã có thêm 005/005_t7b/006). Test này **không** nằm
+     trong regress; ghi nhận, không sửa (ngoài phạm vi T4b, nên cập nhật cùng T3q4).
+
 ## Chưa làm / nghi ngờ
 
 - **#106 và #108 chưa được chơi lại bằng click sau khi sửa.** Phiên Chrome của job này bị OOM kill nhiều

@@ -1,7 +1,7 @@
 // In ra bằng chứng DB dùng cho báo cáo T7a: nhân vật OFFLINE (ghi trực tiếp) và ONLINE (xếp hàng đợi),
 // kèm payload NOTIFY gửi game server. Dữ liệu mẫu bị xoá ngay sau khi in.
 //   PGDATABASE=ninja_test node work/admin/test/evidence.js > work/tools/reports/T7a/evidence_db.txt
-process.env.ADMIN_PORT = process.env.ADMIN_PORT || "8897";
+process.env.ADMIN_PORT = process.env.ADMIN_PORT || String(require("../../tools/ports").adminPort(8));
 process.env.PGDATABASE = process.env.PGDATABASE || "ninja_test";
 const u = require("./_util");
 

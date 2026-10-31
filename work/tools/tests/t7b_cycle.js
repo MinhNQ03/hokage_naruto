@@ -9,15 +9,17 @@
 // trong work/tools/reports/T7b/ — test không bao giờ ghi vào file lịch sự kiện của game.
 const fs = require("fs");
 const path = require("path");
+const PORTS = require(path.join(__dirname, "../ports"));
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-// Cổng suy ra từ MOCK_PORT của job (không hard-code): nhiều job chạy song song, mỗi job một cổng.
-const PORT_BASE = Number(process.env.MOCK_PORT || 8899);
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_cycle", mockPort: Number(process.env.T7B_MOCK_PORT || 0) || PORT_BASE + 45, adminPort: Number(process.env.T7B_ADMIN_PORT || 0) || PORT_BASE + 55 });
+const H = new Harness({ schema: PORTS.schema("cycle", process.env.T7B_SCHEMA), mockPort: PORTS.mockPort(4, "T7B_MOCK_PORT"), adminPort: PORTS.adminPort(4, "T7B_ADMIN_PORT") });
 const pg = (text, params) => sql(text, params, H.schema);
 
 const REAL_FILE = path.join(__dirname, "../../server/data/events.json");
 const WORK_FILE = path.join(__dirname, "../reports/T7b/cycle_events_work.json");
+// Số sự kiện trong file THẬT: đếm động (T7b/T3q4 thêm sự kiện vào data/events.json — hard-code 10
+// làm test đỏ dù dữ liệu đúng).
+const REAL_COUNT = (JSON.parse(fs.readFileSync(REAL_FILE, "utf8")).events || []).length;
 const writeFile = (doc) => fs.writeFileSync(WORK_FILE, JSON.stringify(doc, null, 2) + "\n", "utf8");
 const readFile = () => JSON.parse(fs.readFileSync(WORK_FILE, "utf8"));
 const itemStr = (events, id) => {
@@ -39,8 +41,8 @@ const itemStr = (events, id) => {
 
     // ================= 1. đọc file thật =================
     const cyc = await H.api.get("/api/cycle");
-    H.check("Chu kỳ: đọc file lịch sự kiện của game (present, đủ 10 sự kiện, hợp luật)",
-      cyc.status === 200 && cyc.body.events_file.present === true && cyc.body.events_file.count === 10 &&
+    H.check("Chu kỳ: đọc file lịch sự kiện của game (present, đủ " + REAL_COUNT + " sự kiện, hợp luật)",
+      cyc.status === 200 && cyc.body.events_file.present === true && cyc.body.events_file.count === REAL_COUNT &&
       (cyc.body.events_file.errors || []).length === 0 && cyc.body.events_file.path === WORK_FILE,
       "count=" + (cyc.body.events_file && cyc.body.events_file.count) + " errors=" + JSON.stringify(cyc.body.events_file && cyc.body.events_file.errors));
     const m = cyc.body.schema;
@@ -175,8 +177,8 @@ const itemStr = (events, id) => {
 
     // ================= 10. console đọc lại thấy đúng file mới =================
     const cyc2 = await H.api.get("/api/cycle");
-    H.check("Console đọc lại: 10 sự kiện, không lỗi luật, thấy tên vừa sửa",
-      cyc2.body.events_file.count === 10 && (cyc2.body.events_file.errors || []).length === 0 &&
+    H.check("Console đọc lại: " + REAL_COUNT + " sự kiện, không lỗi luật, thấy tên vừa sửa",
+      cyc2.body.events_file.count === REAL_COUNT && (cyc2.body.events_file.errors || []).length === 0 &&
       cyc2.body.events.some((e) => e.id === 9201 && e.title === "Mua thể lực;Đổi thưởng mới"),
       JSON.stringify(cyc2.body.events_file).slice(0, 160));
 

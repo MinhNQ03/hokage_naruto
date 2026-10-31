@@ -7,7 +7,9 @@ const crypto = require("crypto");
 const { pool } = require(path.join(__dirname, "../../server/db/config"));
 const { hashPassword } = require(path.join(__dirname, "../../server/db/accounts"));
 
-const PORT = Number(process.env.ADMIN_PORT || 8893);
+// Cổng console của test suy ra từ MOCK_PORT của job (work/tools/ports.js): mỗi job chạy song song
+// một cổng, không hard-code (trước đây 8893 đụng job khác).
+const PORT = Number(process.env.ADMIN_PORT || require("../../tools/ports").adminPort(9));
 const BASE = "http://127.0.0.1:" + PORT;
 const DB = process.env.PGDATABASE || "ninja_test";
 
