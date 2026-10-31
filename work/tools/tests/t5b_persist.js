@@ -1,0 +1,275 @@
+// T5b regression: the character state lives in Postgres, survives a mock restart, and every change
+// lands in the ledger.
+//
+// Checks:
+//  1. three brand-new accounts on the same server start from the SAME state (only the character id
+//     differs) and stay independent: what A plays never shows up in B or C.
+//  2. after A plays the tutorial step + wins ải 1 + buys one gold box and one diamond box, a mock
+//     restart (/__shutdown, new process) and a fresh Login give back the tutorial step, team level,
+//     gold, diamonds and bag — the client sees no intro/tutorial again (GetLastGuide > 0).
+//  3. the ledger has one row per moved value with before/after, the sum of deltas equals
+//     final − initial, and a command that answered with an error writes nothing.
+//
+// Restarting the mock is part of the test: it stops the server regress started and spawns its own
+// (first with MOCK_RESET=1 for a clean test DB, then without, so the data has to come from Postgres).
+const path = require("path");
+const http = require("http");
+const { spawn } = require("child_process");
+const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+
+const PORT = Number(process.env.MOCK_PORT || 8899);
+const SERVER_DIR = path.join(__dirname, "../../server");
+const { pool } = require(path.join(SERVER_DIR, "db/config"));
+
+let fails = 0;
+const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
+
+// ---------- mock process control ----------
+function httpCall(method, urlPath) {
+  return new Promise((res) => {
+    const req = http.request({ host: "127.0.0.1", port: PORT, path: urlPath, method }, (r) => {
+      let d = ""; r.on("data", (c) => (d += c)); r.on("end", () => res({ code: r.statusCode, body: d }));
+    });
+    req.on("error", () => res({ code: 0, body: "" }));
+    req.end();
+  });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitReady(timeoutMs = 20000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const r = await httpCall("GET", "/static/clientConfigData.json");
+    if (r.code === 200) return true;
+    await sleep(200);
+  }
+  return false;
+}
+
+async function stopMock() {
+  await httpCall("GET", "/__shutdown");
+  const end = Date.now() + 10000;
+  while (Date.now() < end) {
+    const r = await httpCall("GET", "/static/clientConfigData.json");
+    if (r.code === 0) return true;
+    await sleep(150);
+  }
+  return false;
+}
+
+function startMock(reset) {
+  const env = Object.assign({}, process.env, {
+    MOCK_PORT: String(PORT), MOCK_TEST: "1", MOCK_RESET: reset ? "1" : "0",
+  });
+  const child = spawn(process.execPath, ["index.js"], { cwd: SERVER_DIR, env, detached: true, stdio: "ignore" });
+  child.unref();
+}
+
+async function restartMock(reset) {
+  await stopMock();
+  startMock(reset);
+  return waitReady();
+}
+
+// ---------- /auth + WS ----------
+async function auth(api, args) {
+  return new Promise((res) => {
+    const body = JSON.stringify(args);
+    const req = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=" + api, method: "POST" }, (r) => {
+      let d = ""; r.on("data", (c) => (d += c)); r.on("end", () => { try { res(JSON.parse(d)); } catch (e) { res(null); } });
+    });
+    req.on("error", () => res(null));
+    req.end(body);
+  });
+}
+
+function connect() {
+  const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
+  let pending = null;
+  ws.on("message", (m) => {
+    const pkg = JSON.parse(m.toString());
+    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].indexOf(pkg.func_name) >= 0) return;
+    if (pending) { const f = pending; pending = null; f(pkg); }
+  });
+  const ask = (fn, params) => new Promise((res) => {
+    const timer = setTimeout(() => { pending = null; res({ timeout: true }); }, 5000);
+    pending = (pkg) => { clearTimeout(timer); res(pkg); };
+    ws.send(JSON.stringify({ func_name: fn, params }));
+  });
+  return new Promise((r) => ws.on("open", () => r({ ws, ask })));
+}
+
+// ---------- Postgres reads ----------
+async function charState(id) {
+  const c = await pool.query("SELECT name, level, vip_lv, gold, stone, sp, data FROM characters WHERE id = $1", [id]);
+  if (!c.rows.length) return null;
+  const r = c.rows[0];
+  const [items, equips, heroes] = await Promise.all([
+    pool.query("SELECT item_id, amount FROM character_items WHERE character_id = $1 ORDER BY item_id", [id]),
+    pool.query("SELECT equip_id, amount FROM character_equips WHERE character_id = $1 ORDER BY equip_id", [id]),
+    pool.query("SELECT hero_id, data FROM character_heroes WHERE character_id = $1 ORDER BY hero_id", [id]),
+  ]);
+  return {
+    name: r.name, level: r.level, vip_lv: r.vip_lv,
+    gold: String(r.gold), stone: String(r.stone), sp: r.sp,
+    data: r.data, items: items.rows, equips: equips.rows, heroes: heroes.rows,
+  };
+}
+
+// What "same starting state" means: everything the player sees, without the id/timestamps.
+function signature(s) {
+  return JSON.stringify({
+    name: s.name, level: s.level, vip_lv: s.vip_lv, gold: s.gold, stone: s.stone, sp: s.sp,
+    data: s.data, items: s.items, equips: s.equips, heroes: s.heroes,
+  });
+}
+
+async function ledgerRows(id) {
+  const r = await pool.query(
+    "SELECT cmd, kind, ref_id, delta, before, after FROM ledger WHERE character_id = $1 ORDER BY id", [id]);
+  return r.rows;
+}
+
+// Wait until the asynchronously persisted state matches `want` (the write is not awaited by the RPC).
+async function waitFor(pred, timeoutMs = 6000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    if (await pred()) return true;
+    await sleep(100);
+  }
+  return false;
+}
+
+(async () => {
+  // ---------- 1. clean DB, three accounts on the same server ----------
+  check(await restartMock(true), "mock restarted với MOCK_RESET=1 (DB test sạch)");
+  const stamp = Date.now();
+  const pw = "pw" + stamp;
+  const names = [0, 1, 2].map((i) => "t5b_" + stamp + "_" + i);
+  const accs = [];
+  for (const n of names) accs.push(await auth("signup", [n, pw]));
+  check(accs.every((a) => a && a.length === 2), "tạo 3 tài khoản mới");
+
+  const socks = await Promise.all(accs.map(() => connect()));
+  const logins = await Promise.all(accs.map((a, i) => socks[i].ask("Login", [a[0], a[1], 1])));
+  const ids = logins.map((l) => l.data && l.data.player_id);
+  check(ids.every((id) => id > 0), "cả 3 đăng nhập song song, có id nhân vật (" + ids.join(", ") + ")");
+  check(new Set(ids).size === 3, "3 tài khoản = 3 nhân vật khác nhau trên cùng server");
+
+  const A = { sock: socks[0], id: ids[0] }, B = { sock: socks[1], id: ids[1] }, C = { sock: socks[2], id: ids[2] };
+  const s0 = await Promise.all([charState(A.id), charState(B.id), charState(C.id)]);
+  check(s0[0] && s0[1] && s0[2], "nhân vật được ghi vào Postgres ngay khi tạo");
+  const sig0 = s0.map(signature);
+  check(sig0[0] === sig0[1] && sig0[1] === sig0[2],
+    "3 tài khoản mới có CÙNG trạng thái khởi đầu (cấp/vàng/kim cương/túi/ninja)");
+  check(s0[0].level === 1 && Number(s0[0].gold) > 0 && s0[0].items.length + s0[0].heroes.length > 0,
+    "trạng thái khởi đầu = config INIT_* (cấp " + s0[0].level + ", vàng " + s0[0].gold + ", " +
+    s0[0].heroes.length + " ninja, " + s0[0].items.length + " vật phẩm)");
+
+  // ---------- 2. A plays; B and C must not move ----------
+  let r = await A.sock.ask("SetLastGuide", [6]);
+  check(r.data && r.data.lastGuideId === 6, "A chơi tới bước hướng dẫn 6");
+  let bf = await A.sock.ask("BeforeFight", [50011, 1, "10070"]);
+  check(bf.data && bf.data.sign, "A mở trận ải 1 (BeforeFight)");
+  let af = await A.sock.ask("AfterFight", [bf.data.sign, 1, 3]);
+  check(af.data && af.data.isFirst3Star !== undefined, "A thắng ải 1 3 sao");
+  r = await A.sock.ask("BuyBox", [1, 1]);   // first gold-box draw is the free starter box
+  check(r.data && r.data.items, "A mở rương vàng đầu tiên (miễn phí)");
+  r = await A.sock.ask("BuyBox", [1, 1]);   // second draw is paid in gold (box 50014: 10.000 vàng)
+  check(r.data && r.data.items && !r.data.error, "A mua 1 rương vàng (10.000 vàng)");
+  r = await A.sock.ask("BuyBox", [2, 1]);   // first diamond-box draw is free too
+  check(r.data && r.data.items, "A mở rương kim cương đầu tiên (miễn phí)");
+  r = await A.sock.ask("BuyBox", [2, 1]);   // second draw costs 200 kim cương
+  check(r.data && r.data.items && !r.data.error, "A mua 1 rương kim cương (200 kim cương)");
+
+  const aInfo = (await A.sock.ask("PlayerInfo", [])).data;
+  const aGold = Number(aInfo.player_attr.gold), aStone = Number(aInfo.player_attr.stone);
+  const aSp = Number(aInfo.player_attr.sp), aLv = Number(aInfo.player_attr.team_lv);
+  const aBag = (await A.sock.ask("BagInfo", [])).data;
+  const aGuide = (await A.sock.ask("GetLastGuide", [])).data.lastGuideId;
+  const aChapters = (await A.sock.ask("ChapterInfo", [])).data.chapters["1"] || [];
+  const aStars = (aChapters.find((c) => c.chapter_id === 50011) || {}).star;
+  check(aStars === 3, "ChapterInfo của A ghi ải 1 đã 3 sao");
+
+  // the write is async: wait until Postgres has A's new numbers, then look at B and C
+  const persisted = await waitFor(async () => {
+    const s = await charState(A.id);
+    return s && Number(s.gold) === aGold && Number(s.stone) === aStone;
+  });
+  check(persisted, "state của A đã ghi vào Postgres sau các lệnh (không chặn reply)");
+  const s1 = await Promise.all([charState(B.id), charState(C.id)]);
+  check(signature(s1[0]) === sig0[1] && signature(s1[1]) === sig0[2],
+    "B và C giữ nguyên trạng thái khởi đầu (A chơi không lây)");
+  const aState = await charState(A.id);
+  check(signature(aState) !== sig0[0], "state của A khác lúc đầu (tiến độ đã đổi)");
+
+  // ---------- 3. restart the mock, log in again ----------
+  const aStateBefore = aState;
+  const stopped = await stopMock();
+  check(stopped, "mock tắt (/__shutdown) sau khi mọi reply đã trả");
+  startMock(false);   // no MOCK_RESET: the next login must read Postgres
+  check(await waitReady(), "mock khởi động lại (không reset DB)");
+
+  const again = await auth("signin", [names[0], pw]);
+  check(again && again.length === 2, "đăng nhập lại tài khoản của A");
+  const a2 = await connect();
+  const l2 = await a2.ask("Login", [again[0], again[1], 1]);
+  check(l2.data && l2.data.player_id === A.id, "Login trả lại đúng nhân vật cũ (" + A.id + ")");
+
+  const info2 = (await a2.ask("PlayerInfo", [])).data;
+  check(Number(info2.player_attr.gold) === aGold && Number(info2.player_attr.stone) === aStone,
+    "vàng/kim cương giữ nguyên sau restart (" + aGold + "/" + aStone + ")");
+  check(Number(info2.player_attr.team_lv) === aLv && Number(info2.player_attr.sp) === aSp,
+    "cấp đội/thể lực giữ nguyên sau restart (cấp " + aLv + ", thể lực " + aSp + ")");
+  const bag2 = (await a2.ask("BagInfo", [])).data;
+  check(JSON.stringify(bag2) === JSON.stringify(aBag), "túi giữ nguyên sau restart (vật phẩm + ninja tool)");
+  const guide2 = (await a2.ask("GetLastGuide", [])).data.lastGuideId;
+  check(guide2 === aGuide && guide2 === 6,
+    "bước tutorial giữ nguyên sau restart (" + guide2 + ") → client không diễn lại intro/tutorial");
+  const chapters2 = (await a2.ask("ChapterInfo", [])).data.chapters["1"] || [];
+  const stars2 = (chapters2.find((c) => c.chapter_id === 50011) || {}).star;
+  check(stars2 === 3, "tiến độ ải 1 (3 sao) giữ nguyên sau restart");
+  const dbAfterRestart = await charState(A.id);
+  check(signature(dbAfterRestart) === signature(aStateBefore), "DB của A không đổi qua restart");
+
+  // ---------- 4. ledger ----------
+  const rows = await ledgerRows(A.id);
+  const cmds = new Set(rows.map((x) => x.cmd));
+  check(rows.length > 0, "ledger có dòng cho các lệnh đã đổi state (" + rows.length + " dòng)");
+  check(cmds.has("SetLastGuide") && cmds.has("BuyBox") && !cmds.has("PlayerInfo") && !cmds.has("BagInfo"),
+    "ledger chỉ ghi lệnh thay đổi (" + Array.from(cmds).join(", ") + ")");
+  const goldRows = rows.filter((x) => x.kind === "gold");
+  check(goldRows.some((x) => Number(x.delta) === -10000 && Number(x.after) === Number(x.before) - 10000),
+    "ledger ghi đúng lần mua rương vàng (gold -10000, before/after khớp)");
+  const stoneRows = rows.filter((x) => x.kind === "stone");
+  check(stoneRows.some((x) => Number(x.delta) === -200), "ledger ghi đúng lần mua rương kim cương (stone -200)");
+  check(rows.every((x) => Number(x.delta) === Number(x.after) - Number(x.before)),
+    "mọi dòng ledger có delta = after - before");
+
+  // sum of deltas per kind == final - initial, per kind that starts from a known value
+  const init = s0[0];
+  const finalState = dbAfterRestart;
+  const byKind = {};
+  for (const x of rows) byKind[x.kind] = (byKind[x.kind] || 0) + Number(x.delta);
+  check(byKind.gold === Number(finalState.gold) - Number(init.gold),
+    "tổng delta vàng = số dư cuối - đầu (" + byKind.gold + ")");
+  check(byKind.stone === Number(finalState.stone) - Number(init.stone),
+    "tổng delta kim cương = số dư cuối - đầu (" + byKind.stone + ")");
+  const sums = Object.entries(byKind);
+  check(sums.length > 0, "ledger có nhiều loại: " + sums.map(([k, v]) => k + "=" + v).join(", "));
+
+  // a command that answers with an error writes nothing
+  const before = rows.length;
+  r = await a2.ask("BuyGoods2", [12001]);       // "chưa model" -> error, không mất kim cương
+  check(r.error, "lệnh lỗi trả pkg.error (BuyGoods2 12001)");
+  await sleep(600);
+  const after = (await ledgerRows(A.id)).length;
+  check(after === before, "lệnh trả lỗi không ghi gì vào ledger (" + before + " → " + after + " dòng)");
+
+  // ---------- cleanup ----------
+  a2.ws.close();
+  socks.forEach((s) => s.ws.close());
+  await pool.end();
+  console.log(fails ? "FAIL (" + fails + " kiểm tra hỏng)" : "PASS");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log("FAIL " + ((e && e.stack) || e)); process.exit(1); });
