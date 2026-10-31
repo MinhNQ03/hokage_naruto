@@ -14,6 +14,14 @@ Ngày lập: 2026-10-31. Mốc code: commit `ce6fe52` trên `master`.
 
 Không đọc thêm gì khác cho tới khi task cần. Không quét thư mục.
 
+
+## CỔNG PHÁT HÀNH (người dùng chốt 2026-10-31 22:50) — chưa qua thì KHÔNG thuê VPS, KHÔNG triển khai, KHÔNG đóng gói
+1. `work/tools/bugs.md`: 0 bug blocker/major ở trạng thái open.
+2. Click thật (player.js, có ảnh từng bước) từ tạo tài khoản tới cấp đội ≥ 30, vào thử MỌI tính năng mở theo cấp: không toast lỗi, không màn kẹt, `_listenerErrorCount` không tăng.
+3. regress.sh PASS hết + journey.js + multi.js PASS trên server người dùng 8899.
+4. Người dùng tự chơi trên 8080 và xác nhận ổn.
+Mọi job mới chỉ được làm việc phục vụ 4 điều trên cho tới khi qua cổng.
+
 ## 1. Luật cứng (vi phạm = review trả lại)
 - Không ghi gì cần giữ (bằng chứng, ảnh, log, script, clone) vào `/tmp`: máy tắt là mất. Ảnh/log vào `work/tools/reports/<T>/`, script vào `work/tools/`. Chỉ hồ sơ Chrome tạm được ở /tmp.
 
