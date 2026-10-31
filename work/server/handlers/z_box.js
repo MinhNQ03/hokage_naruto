@@ -12,12 +12,11 @@ const KINDS = {
   1: { normal: gv("NORMAL_BRONZE_ID"), high: gv("ADNV_BRONZE_ID"), free: gv("FIRST_BRONZE_BOX_ID"), firstPaid: gv("FIRST_NONE_FREE_BRONZE_BOX_ID"), discount: Number(S.GV.BRONZE_TEN_DISCOUNT) },
   2: { normal: gv("NORMAL_GOLD_ID"), high: gv("ADNV_GOLD_ID"), free: gv("FIRST_GOLD_BOX_ID"), firstPaid: gv("FIRST_NONE_FREE_GOLD_BOX_ID"), firstTen: [FIRST_TEN_9, FIRST_TEN_1], discount: Number(S.GV.GOLD_TEN_DISCOUNT) },
 };
-const draws = S.boxDraws = { 1: 0, 2: 0 };
-
 function BuyBox(params = []) {
   const type = Number(params[0]);
   const count = Number(params[1]) === 10 ? 10 : 1;
   const k = KINDS[type];
+  const draws = S.boxDraws;
   if (!k) return { error: { code: 2, msg: "Rương không tồn tại" } };
   // Which pool each draw uses: the first single draw is the free starter box (the tutorial opens it,
   // it gives a ninja), the second the "first paid" box, the first ten-draw its own boxes; a ten-draw

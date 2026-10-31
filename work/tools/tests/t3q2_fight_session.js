@@ -11,11 +11,25 @@
 //  5. Sessions belong to the player that opened them: two logged-in players interleaving fights
 //     never drop or settle each other's sessions.
 const path = require("path");
+const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
-const URL = process.env.MOCK_URL || "ws://127.0.0.1:8899";
+const PORT = Number(process.env.MOCK_PORT || 8899);
+const URL = process.env.MOCK_URL || "ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc";
 
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
+
+// /auth gives the session Login needs; the character (and its id) is loaded from Postgres by Login.
+function auth(api, args) {
+  return new Promise((res) => {
+    const body = JSON.stringify(args);
+    const req = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=" + api, method: "POST" }, (r) => {
+      let d = ""; r.on("data", (c) => (d += c)); r.on("end", () => { try { res(JSON.parse(d)); } catch (e) { res(null); } });
+    });
+    req.on("error", () => res(null));
+    req.end(body);
+  });
+}
 
 // One request -> exactly one reply (the client hangs when a command never answers).
 function connect() {
@@ -98,13 +112,20 @@ const sign = (pkg) => pkg && pkg.data && pkg.data.sign;
   c2.ws.close();
   c.ws.close();
 
-  // 5. Phiên trận khoá theo người chơi (review T3q2 điểm 2): hai người chơi đăng nhập trên hai socket,
-  // xen kẽ Before/After cùng loại trận. Người B mở trận không được xoá phiên của A, không ai kết thúc
-  // được phiên của người kia, và B rớt mạng không xoá phiên của A.
-  const pA = 111111, pB = 222222;
+  // 5. Phiên trận khoá theo người chơi (review T3q2 điểm 2): hai người chơi THẬT (hai tài khoản, hai
+  // nhân vật trong Postgres) đăng nhập trên hai socket, xen kẽ Before/After cùng loại trận. Người B mở
+  // trận không được xoá phiên của A, không ai kết thúc được phiên của người kia, và B rớt mạng không
+  // xoá phiên của A.
+  const stamp = Date.now(), pw = "pw" + stamp;
+  const nameA2 = "fs_a_" + stamp, nameB2 = "fs_b_" + stamp;
+  const accA = await auth("signup", [nameA2, pw]);
+  const accB = await auth("signup", [nameB2, pw]);
   const A = await connect(), B = await connect();
-  await A.ask("Login", [pA, "local-session", 0]);
-  await B.ask("Login", [pB, "local-session", 0]);
+  const lA = await A.ask("Login", [accA[0], accA[1], 1]);
+  const lB = await B.ask("Login", [accB[0], accB[1], 1]);
+  check(lA.data && lA.data.player_id > 0 && lB.data && lB.data.player_id > 0 &&
+    lA.data.player_id !== lB.data.player_id,
+    "hai người chơi thật có id nhân vật khác nhau (" + (lA.data || {}).player_id + ", " + (lB.data || {}).player_id + ")");
   const aSign = sign(await A.ask("BeforeTaskFight", ["10070"]));
   const bSign = sign(await B.ask("BeforeTaskFight", ["10070"]));
   check(!!aSign && !!bSign, "A và B đều mở được trận nhiệm vụ");
@@ -118,7 +139,8 @@ const sign = (pkg) => pkg && pkg.data && pkg.data.sign;
   await new Promise((res) => setTimeout(res, 300));
   check(!err(await A.ask("AfterTowerFight", [a2, {}])), "B rớt kết nối không xoá phiên của A");
   const B2 = await connect();
-  await B2.ask("Login", [pB, "local-session", 0]);
+  const again = await auth("signin", [nameB2, pw]);
+  await B2.ask("Login", [again[0], again[1], 1]);
   check(err(await B2.ask("AfterTowerFight", [b2 || "none", {}])), "phiên của B bị xoá khi B rớt kết nối");
   A.ws.close();
   B2.ws.close();

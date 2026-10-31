@@ -1,7 +1,7 @@
 // Call each command with guarded fields and report guards the mock reply would fail (silent no-op).
 const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
 const spec = require("./guard_fields.json");
-const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 
 // After*Fight only answers with data for the session its own Before* opened
 // (server/fight_session.js): open one first, otherwise the field guard would be testing the

@@ -329,7 +329,7 @@ const READ_ONLY = [
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupSetting", "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
   { cmd: "Hero", params: [10070] },
-  "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo", "Login",
+  "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
   "PlayerArenaInfo", "PlayerAttr", "PlayerDarkArenaInfo", "PlayerGroupInfo", "PlayerInfo",
@@ -426,6 +426,9 @@ const NOOP_OK = {
 // A READ_ONLY handler must not call a state-changing helper: otherwise the "no state change" check
 // would only be measuring a handler that silently forgot to change anything.
 const MUTATOR = /(^|[^.\w])(addItem|addEquip|addTool|addHero|addTeamExp|addHeroExp|grant|grantAll|charge|pushHero)\s*\(|S\.push\(/;
+
+// isolation_audit.js reuses the case list and the display commands (same params, same handler table).
+if (require.main !== module) { module.exports = { CASES, READ_ONLY }; return; }
 
 // ---------- run ----------
 const fails = [];

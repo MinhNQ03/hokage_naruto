@@ -17,20 +17,19 @@ const SHOUT_PER_BUY = 10; // ChatWorldView.js:196 "_freeNum = 10"
 
 // Cooldown of the two arenas, in seconds of wall clock. Nothing in the mock starts one yet, so both
 // stay 0 and the "clear cooldown" buttons answer an error instead of taking diamonds for nothing.
-const cd = { arena: 0, dark: 0 };
+const cd = () => S.miscGet("chargesCd", () => ({ arena: 0, dark: 0 }));
 const todayCount = () => new Date().toDateString();
-const counters = { day: todayCount(), taskGold: 0, chat: 0 };
+const counters = () => S.miscGet("chargesCounters", () => ({ day: todayCount(), taskGold: 0, chat: 0 }));
 function bumpDay() {
-  if (counters.day !== todayCount()) { counters.day = todayCount(); counters.taskGold = 0; counters.chat = 0; }
+  if (counters().day !== todayCount()) { counters().day = todayCount(); counters().taskGold = 0; counters().chat = 0; }
 }
-bumpDay();
 
 function clearCd(kind, price) {
   bumpDay();
-  if (!cd[kind]) return err("Chưa có thời gian chờ để xoá");
+  if (!cd()[kind]) return err("Chưa có thời gian chờ để xoá");
   const fail = S.charge(2, Number(price) || 0);
   if (fail) return fail;
-  cd[kind] = 0;
+  cd()[kind] = 0;
   return {};
 }
 
@@ -43,11 +42,11 @@ module.exports = {
   BuyWorldChatCount: () => {
     bumpDay();
     const rows = goodsRows[SHOUT_BUY] || [];
-    const row = rows[Math.min(counters.chat, rows.length - 1)];
+    const row = rows[Math.min(counters().chat, rows.length - 1)];
     if (!row) return err("Bản test chưa có giá lượt loa thế giới");
     const fail = S.charge(row.price_type, row.price);
     if (fail) return fail;
-    counters.chat += 1;
+    counters().chat += 1;
     return { count: SHOUT_PER_BUY };
   },
 
@@ -55,10 +54,10 @@ module.exports = {
     bumpDay();
     const kind = Number(params[0]);
     if (kind === 1) {
-      if (counters.taskGold >= Number(GV.TASK_GOLD_REFRESH_PER_DAY_COUNT)) return err("Đã hết lượt làm mới bằng vàng hôm nay");
+      if (counters().taskGold >= Number(GV.TASK_GOLD_REFRESH_PER_DAY_COUNT)) return err("Đã hết lượt làm mới bằng vàng hôm nay");
       const fail = S.charge(1, GV.TASK_GOLD_REFRESH_COST);
       if (fail) return fail;
-      counters.taskGold += 1;
+      counters().taskGold += 1;
       return {};
     }
     if (kind === 2) {

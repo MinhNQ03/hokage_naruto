@@ -1,0 +1,243 @@
+// Per-command persistence (T5b): after a command that changed the character, ONE transaction writes
+// the character row, the bag/hero rows that changed and one ledger row per change.
+//
+// The reply is already on the wire when this runs: index.js captures the "before" snapshot, runs the
+// handler, sends the reply, and only then calls after(). Writes are queued per character, so two
+// commands of the same character can never interleave (the second one's UPDATE would otherwise write
+// the state of the first one back), while two players still write in parallel. A failed write is
+// logged and never fails the command the player already saw succeed.
+const { pool } = require("./config");
+const { serialize } = require("./characters");
+const S = require("../state");
+
+// attr fields the ledger tracks: every currency/point/level the player sees on the HUD, plus the
+// tutorial step (guide) so a restart cannot replay the intro for an account that finished it.
+const LEDGER_ATTR = [
+  "gold", "stone", "sp", "vip_lv", "vip_exp", "team_lv", "team_exp",
+  "arena_point", "group_point", "cs_group_point", "ninja_point", "dark_arena_point", "cs_dark_arena_point",
+];
+const BAG = { items: ["character_items", "item_id", "item"], equips: ["character_equips", "equip_id", "equip"] };
+
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+// params for a jsonb column, always VALID json: a raw JSON.stringify(...).slice() can cut a long
+// string in the middle, the cast to jsonb then throws and the whole write (state + ledger) is lost.
+function paramsJson(params, max) {
+  const limit = max || 1000;
+  let s;
+  try { s = JSON.stringify(params === undefined ? null : params); } catch (e) { return null; }
+  if (s && s.length > limit) s = JSON.stringify({ truncated: s.slice(0, limit - 100) });
+  return s;
+}
+
+// Everything the ledger compares, as plain numbers (before/after of one command).
+function ledgerSnap(st) {
+  const attr = {};
+  for (const k of LEDGER_ATTR) attr[k] = num(st.attr[k]);
+  const heroes = {};
+  for (const [id, h] of Object.entries(st.heroes)) heroes[id] = { lv: num(h.lv), exp: num(h.exp) };
+  return {
+    attr, guide: num(st.guide.step),
+    items: Object.assign({}, st.items), equips: Object.assign({}, st.equips), tools: Object.assign({}, st.tools),
+    heroes,
+  };
+}
+
+// Snapshot taken before the handler runs; index.js hands it back to after().
+function capture(st) {
+  const ser = serialize(st);
+  return { ser, json: JSON.stringify(ser), led: ledgerSnap(st) };
+}
+
+// One ledger row per value that moved. `kind` is the ledger column (attr name, 'item'/'equip'/'tool',
+// 'hero' for a new hero, 'hero_lv'/'hero_exp', 'guide' for the tutorial step).
+function diff(before, after) {
+  const rows = [];
+  const add = (kind, ref, b, a) => { if (a !== b) rows.push({ kind, ref_id: ref, before: b, after: a, delta: a - b }); };
+  for (const k of LEDGER_ATTR) add(k, null, before.attr[k], after.attr[k]);
+  add("guide", null, before.guide, after.guide);
+  for (const key of Object.keys(BAG)) {
+    const kind = BAG[key][2];
+    const ids = new Set(Object.keys(before[key]).concat(Object.keys(after[key])));
+    for (const id of ids) add(kind, Number(id), num(before[key][id]), num(after[key][id]));
+  }
+  const ids = new Set(Object.keys(before.tools).concat(Object.keys(after.tools)));
+  for (const id of ids) add("tool", Number(id), num(before.tools[id]), num(after.tools[id]));
+  const heroIds = new Set(Object.keys(before.heroes).concat(Object.keys(after.heroes)));
+  for (const id of heroIds) {
+    const b = before.heroes[id], a = after.heroes[id];
+    if (!b) rows.push({ kind: "hero", ref_id: Number(id), before: 0, after: 1, delta: 1 });
+    else if (!a) rows.push({ kind: "hero", ref_id: Number(id), before: 1, after: 0, delta: -1 });
+    else {
+      add("hero_lv", Number(id), b.lv, a.lv);
+      add("hero_exp", Number(id), b.exp, a.exp);
+    }
+  }
+  return rows;
+}
+
+async function write(characterId, ser, rows, cmd, params, opts) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      `UPDATE characters SET name = $2, level = $3, vip_lv = $4, gold = $5, stone = $6, sp = $7,
+              data = $8, last_seen_at = now()
+        WHERE id = $1`,
+      [characterId, ser.name, ser.level, ser.vip_lv, ser.gold, ser.stone, ser.sp, JSON.stringify(ser.data)]
+    );
+    // Bag rows whose amount moved; a row that reached 0 disappears (the client shows no entry either).
+    for (const r of rows) {
+      const table = r.kind === "item" ? BAG.items : r.kind === "equip" ? BAG.equips : null;
+      if (!table) continue;
+      const [name, col] = table;
+      if (r.after > 0) {
+        await client.query(
+          `INSERT INTO ${name} (character_id, ${col}, amount) VALUES ($1, $2, $3)
+             ON CONFLICT (character_id, ${col}) DO UPDATE SET amount = EXCLUDED.amount`,
+          [characterId, r.ref_id, r.after]
+        );
+      } else {
+        await client.query(`DELETE FROM ${name} WHERE character_id = $1 AND ${col} = $2`, [characterId, r.ref_id]);
+      }
+    }
+    // Hero records that changed (level/exp/equips/skills all live in the record). The ledger rows
+    // already name them, so the writer does not need the previous hero records.
+    const touched = new Set(), gone = new Set();
+    for (const r of rows) {
+      if (r.kind !== "hero" && r.kind !== "hero_lv" && r.kind !== "hero_exp") continue;
+      if (r.kind === "hero" && r.after === 0) gone.add(r.ref_id);
+      else touched.add(r.ref_id);
+    }
+    for (const h of ser.heroes || []) {
+      if (!touched.has(h.hero_id)) continue;
+      await client.query(
+        `INSERT INTO character_heroes (character_id, hero_id, data) VALUES ($1, $2, $3)
+           ON CONFLICT (character_id, hero_id) DO UPDATE SET data = EXCLUDED.data`,
+        [characterId, h.hero_id, JSON.stringify(h.data)]
+      );
+    }
+    for (const heroId of gone) {
+      await client.query("DELETE FROM character_heroes WHERE character_id = $1 AND hero_id = $2", [characterId, heroId]);
+    }
+    // One ledger row per change, same transaction as the state, so the sum of deltas always equals
+    // the balance the player has.
+    if (rows.length) {
+      // source: 'player' for a command of that player, 'admin' when the web console changed the
+      // character (T7a) — the GM id is kept too so the money log can be traced back.
+      const source = (opts && opts.source) || "player";
+      const adminId = (opts && opts.adminId) || null;
+      const args = [characterId, cmd, paramsJson(params), source, adminId];
+      const slots = rows.map((r, i) => {
+        // 5 giá trị mỗi dòng, bắt đầu ở $6 (sau $1..$5 là character, cmd, params, source, admin_id).
+        const b = 6 + i * 5;
+        args.push(r.kind, r.ref_id, r.delta, r.before, r.after);
+        return `($1, $2, $${b}, $${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $3::jsonb, $4, $5)`;
+      });
+      await client.query(
+        `INSERT INTO ledger (character_id, cmd, kind, ref_id, delta, before, after, params, source, admin_id)
+         VALUES ${slots.join(", ")}`,
+        args
+      );
+    }
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+// Per-character write queue: order is preserved, players do not wait for each other.
+const queues = new Map();
+// Two snapshots per character, both written by track() on Login:
+//   saved   = what Postgres holds now (the "before" of the ledger for a change that was NOT made by a
+//             command of that character: mail, a gift, an arena settlement, a stolen treasure),
+//   pending = the after-state of the last QUEUED (maybe not written yet) change.
+// The "before" of a markDirty() is `pending` when a write is still in flight, otherwise `saved`:
+// taking `saved` twice in a burst would write the same difference into the ledger twice.
+const saved = new Map();
+const pending = new Map();
+
+function track(st) {
+  const id = num(st.player.id);
+  if (!id || saved.has(id)) return;      // already tracked (second socket of the same character)
+  const cap = capture(st);
+  saved.set(id, { json: cap.json, led: cap.led });
+  pending.delete(id);
+}
+
+// The character went offline: forget the snapshots so the next Login records a fresh one.
+function untrack(st) {
+  const id = num(st && st.player.id);
+  if (id) { saved.delete(id); pending.delete(id); }
+}
+
+function enqueue(id, cmd, params, before, st, opts) {
+  const ser = serialize(st);
+  const json = JSON.stringify(ser);
+  if (json === before.json) return Promise.resolve();   // nothing changed since the last write
+  const led = ledgerSnap(st);
+  const rows = diff(before.led, led);
+  const snap = { json, led };
+  pending.set(id, snap);
+  const prev = queues.get(id) || Promise.resolve();
+  const next = prev.then(async () => {
+    await write(id, ser, rows, cmd, params, opts);
+    saved.set(id, snap);
+    if (pending.get(id) === snap) pending.delete(id);
+  }).catch((e) => {
+    // The write failed: forget the pending snapshot so the next one is computed against Postgres
+    // again (the change is still in RAM and will be written by the next markDirty/command).
+    if (pending.get(id) === snap) pending.delete(id);
+    console.error("[db] persist " + cmd + " (character " + id + ") failed: " + e.message);
+  });
+  queues.set(id, next);
+  // keep the map to the pending writes only (idle() waits for exactly those)
+  next.then(() => { if (queues.get(id) === next) queues.delete(id); });
+  return next;
+}
+
+// Called after the reply of a command was sent (index.js). `cap` is the snapshot taken before the
+// handler ran.
+function after(st, cmd, params, cap, opts) {
+  const id = num(st.player.id);
+  if (!id) return Promise.resolve();          // no character (tools call handlers directly)
+  return enqueue(id, cmd, params, cap, st, opts);
+}
+
+// Write a character whose state was changed by SOMEBODY ELSE's command (see editOther) or by the
+// server itself: the "before" comes from the last snapshot written to Postgres, so the ledger rows
+// are still exact. Safe to call twice — an unchanged state writes nothing.
+function markDirty(st, cmd, params, opts) {
+  const id = num(st.player.id);
+  if (!id) return Promise.resolve();
+  if (!saved.has(id)) track(st);
+  const before = pending.get(id) || saved.get(id);
+  return enqueue(id, cmd, params, before, st, opts);
+}
+
+// Change ANOTHER character's state from a handler (mail, gift, arena settlement, guild, stolen
+// treasure) and persist it: `fn` runs with that character as the current state, then its write (with
+// its own ledger rows) is queued. Returns null when that character is offline — there is no live
+// state to change (a future mail/gift for an offline player must go through the DB, T7).
+function editOther(characterId, cmd, params, fn, opts) {
+  const other = S.onlineState(characterId);
+  if (!other) return null;
+  const prevState = S.getState(), prevPlayer = global.__player;
+  S.setState(other);
+  global.__player = other.attr;
+  try {
+    return fn(other);
+  } finally {
+    S.setState(prevState);
+    global.__player = prevPlayer;
+    markDirty(other, cmd, params, opts);
+  }
+}
+
+// Resolves when every queued write has finished (tests and shutdown).
+function idle() { return Promise.all(Array.from(queues.values())); }
+
+module.exports = { capture, track, untrack, after, markDirty, editOther, idle, diff, ledgerSnap, paramsJson, LEDGER_ATTR };

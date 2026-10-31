@@ -13,7 +13,7 @@ Nguồn: bảng `beast` (90 dòng = 9 vĩ thú × 10 cấp), `global_var` (`BEAS
 | `Beast` (push) | — | `beast = [...]` (`Player.updateTails`) |
 | `UpgradeBeastByStone` | `[heroId, beastId]` (`TailsUpgrade.js:971`) | `{}` + push `Beast` |
 | `UpgradeBeastByEquip` | `[heroId, beastId, equips, items]` (`:912`) | `{}` + push |
-| `UnlockBreast` | khai báo ở `Command.js:51` nhưng client **không gửi** ở đâu | — |
+| `UnlockBreast` | `[heroId]` (`TailsUpgrade.js:475`, nút mở khoá Vĩ thú; `Command.js:51`) | `{}` + push `Beast` |
 
 ## Quy tắc
 - Cấp tối đa 10 (`Tails.MAX_LEVEL`, `Tails.js:40`); `beast[id][level].upg_exp` = exp rời cấp (`TailsUpgrade.js:290`). Nhất Vĩ (30001): 200, 400, … 1800 (= `200 × cấp`); tổng tới cấp 10 = **9.000**. Cửu Vĩ (30009): `1.800 × cấp` → **81.000**.

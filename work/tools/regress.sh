@@ -8,6 +8,8 @@ set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE"
+PORT="${MOCK_PORT:-8899}"
+export MOCK_PORT="$PORT"
 SERVER="$HERE/../server"
 CLIENT_RES="$HERE/../client/res"
 REPORT="$HERE/reports/regress_latest.txt"
@@ -46,9 +48,18 @@ baseline_check() { # $1 = step name (check_paths|check_helpers|check_guards)
 log "regress.sh — $(date '+%F %T')"
 log "================================================================"
 
+# ---- 0. DB migrations on ninja_test + test-build flags ----
+export PGDATABASE="${PGDATABASE:-ninja_test}"   # regress never touches the real "ninja" DB
+export MOCK_TEST=1                              # /__shutdown exists only in test builds
+export MOCK_RESET="${MOCK_RESET:-1}"            # start from an empty test DB (db/reset.js refuses non *_test)
+log "== migrate (PGDATABASE=$PGDATABASE) =="
+MIG_OUT="$(cd "$SERVER" && node db/migrate.js 2>&1)"; MIG_RC=$?
+log "$MIG_OUT"
+if [ "$MIG_RC" = "0" ]; then mark PASS "migrate" "schema up to date on $PGDATABASE"; else mark FAIL "migrate" "exit $MIG_RC"; fi
+
 # ---- 0. restart mock (graceful /__shutdown first; /proc-cwd kill only as fallback, never pkill) ----
 log "== restart mock =="
-if [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:8899/__shutdown")" = "200" ]; then
+if [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/__shutdown")" = "200" ]; then
   log "mock stopped via /__shutdown"
   sleep 1
 else
@@ -62,10 +73,10 @@ fi
 # wait for the mock to serve HTTP
 ready=0
 for _ in $(seq 1 60); do
-  if curl -s -m 1 "http://127.0.0.1:8899/static/clientConfigData.json" > /dev/null 2>&1; then ready=1; break; fi
+  if curl -s -m 1 "http://127.0.0.1:${PORT}/static/clientConfigData.json" > /dev/null 2>&1; then ready=1; break; fi
   sleep 0.25
 done
-if [ "$ready" = "1" ]; then mark PASS "mock_up" "8899 responding"; else mark FAIL "mock_up" "no response on 8899"; fi
+if [ "$ready" = "1" ]; then mark PASS "mock_up" "${PORT} responding"; else mark FAIL "mock_up" "no response on ${PORT}"; fi
 
 # ---- 1. static scans (client listeners) ----
 run_scan() { # $1 = script, $2 = label
@@ -122,6 +133,40 @@ if [ "$DA_RC" = "0" ]; then
   mark PASS "delta_audit" "${DA_N:-?}, ${DA_G:-?}: mọi handler hiệu lực đúng 1 nhóm, số đổi đúng config"
 else
   mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
+fi
+
+# Data of one player must never show up for another player / another server (T5a review).
+log "---- isolation_audit ----"
+IA_OUT="$(node isolation_audit.js 2>&1)"; IA_RC=$?
+IA_OUT="$(echo "$IA_OUT" | grep -v '^\[')"
+log "$IA_OUT"
+if [ "$IA_RC" = "0" ]; then
+  mark PASS "isolation_audit" "$(echo "$IA_OUT" | grep -oE '[0-9]+ lệnh trên A, [0-9]+ probe' | head -1): B/S1, C/S2, D độc lập"
+else
+  mark FAIL "isolation_audit" "$(echo "$IA_OUT" | grep -c '^FAIL') rò rỉ giữa nhân vật/server — xem log"
+fi
+
+# T5b review point 1: a handler that changes ANOTHER character must persist it (persist.editOther /
+# persist.markDirty) and no handler may write the DB itself, bypassing the ledger. Lists every file
+# that reaches another character, so "which commands change another player?" is always current.
+log "---- check_persist ----"
+CPERS_OUT="$(node check_persist.js 2>&1)"; CPERS_RC=$?
+log "$CPERS_OUT"
+if [ "$CPERS_RC" = "0" ]; then
+  mark PASS "check_persist" "$(echo "$CPERS_OUT" | head -1)"
+else
+  mark FAIL "check_persist" "$(echo "$CPERS_OUT" | grep -c '^FAIL') handler đổi nhân vật khác mà không ghi — xem log"
+fi
+
+# T5b review point 2: the per-command state snapshot must stay cheap (< 2 ms/lệnh) even for a full bag.
+log "---- persist_bench ----"
+PB_OUT="$(node bench_persist.js 2>&1)"; PB_RC=$?
+log "$PB_OUT"
+PB_FULL="$(echo "$PB_OUT" | grep -oE 'túi đầy: *[0-9.]+ ms/lệnh' | head -1)"
+if [ "$PB_RC" = "0" ]; then
+  mark PASS "persist_bench" "capture() ${PB_FULL:-dưới 2 ms/lệnh}"
+else
+  mark FAIL "persist_bench" "capture() vượt 2 ms/lệnh — xem log"
 fi
 
 log "---- err_test ----"
