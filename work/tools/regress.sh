@@ -13,7 +13,7 @@ cd "$HERE"
 PORT="${MOCK_PORT:-}"
 if [ -z "$PORT" ] || [ "$PORT" = 8899 ] || [ "${PGDATABASE:-}" != "ninja_test" ]; then
   echo "regress: cần MOCK_PORT riêng (khác 8899) và PGDATABASE=ninja_test, ví dụ:" >&2
-  echo "  MOCK_PORT=8940 PGDATABASE=ninja_test PGOPTIONS='-c search_path=j40,public' bash work/tools/regress.sh" >&2
+  echo "  MOCK_PORT=<cổng riêng của job> PGDATABASE=ninja_test PGOPTIONS='-c search_path=<schema job>,public' bash work/tools/regress.sh" >&2
   exit 2
 fi
 export MOCK_PORT="$PORT"
