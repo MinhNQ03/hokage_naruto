@@ -427,6 +427,16 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "thành tựu 10001 nhận được (KC " + before + "→" + after + ") và nhớ đã nhận (PLAYER_ACHIEVEMENT_10001=1)",
       "thành tựu không nhận được/nhận 2 lần", errText(r) + " · serverInfo=" + JSON.stringify(si).slice(0, 80));
   }
+  if (run(112)) {
+    // #112 (phát hiện khi quét cột config bị bỏ qua): thành tựu 10002 cần qua ải 50012 và cần đã nhận
+    // 10001 (pre_id) — server chỉ kiểm "đã nhận chưa", KHÔNG kiểm điều kiện đạt (target_type/count/pre_id).
+    const b0 = (await attr()).stone;
+    const r = await S.ask("ReceiveAchievement", [10002]);
+    const b1 = (await attr()).stone;
+    wantBug(112, !ERR(r), "ReceiveAchievement[10002] (chưa qua ải 50012, chưa nhận 10001) = " + errText(r) +
+      ", kim cương " + b0 + "→" + b1 + " ⇒ nhận được thưởng của thành tựu chưa đạt",
+      "server kiểm target_type/target_count/pre_id trước khi trao", "config achievement 10002: pre_id=10001, target_type=1, target_id=50012");
+  }
   if (run(97)) {
     const v1 = D(await S.ask("BattlePassInfo", []));
     await new Promise((res) => setTimeout(res, 1500));
