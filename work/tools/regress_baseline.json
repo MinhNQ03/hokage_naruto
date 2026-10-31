@@ -84,6 +84,7 @@
   "Hero:hero:missing",
   "Lucky:logs:missing",
   "LuckyLogs:logs:empty",
+  "MessageInfo:messages:empty",
   "MidnightGet:key:empty",
   "NinjaFightInfo:ninjaFight.hero_info:empty",
   "NinjaFightInfo:ninjaFight.hire_hero:empty",

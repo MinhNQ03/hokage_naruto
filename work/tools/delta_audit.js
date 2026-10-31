@@ -156,7 +156,21 @@ const CASES = [
   { cmd: "BuyBox", params: [1, 1], anyGain: true, note: "rương free: nhận vật phẩm" },
   { cmd: "BuyBox", params: [2, 1], anyGain: true, note: "rương Động lực: trừ KC, nhận vật phẩm" },
   todaySignIn ? { cmd: "SignIn", params: [], anyGain: true, note: "điểm danh theo sign_in hôm nay" } : { cmd: "SignInInfo", params: [], readOnly: true, note: "hôm nay không có dòng sign_in" },
-  { cmd: "ReadMessage", params: [1], expect: { "attr.gold": 1000000, "attr.stone": 1000 }, note: "thư tân thủ (thư không quà id 3 chỉ đổi trạng thái đã đọc — module mail)" },
+  // Hòm thư nay là bảng Postgres `mail` (T7b): state.mails là bản nạp từ DB lúc Login, và tài khoản
+  // mới có 0 thư (TSb "thư"). Case dựng đúng dạng đó (params là chuỗi json, numbering ActiveItem) để
+  // vẫn kiểm "thư GM có quà -> cộng đúng vàng/kim cương".
+  {
+    cmd: "ReadMessage", params: [1],
+    setup: () => {
+      const now = Math.floor(Date.now() / 1000);
+      S.getState().mails = [{
+        id: 1, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: now,
+        params: JSON.stringify({ intro: "thư GM", items: [{ type: 3, item_id: 0, amount: 1000000 }, { type: 4, item_id: 0, amount: 1000 }] }),
+      }];
+    },
+    expect: { "attr.gold": 1000000, "attr.stone": 1000 },
+    note: "thư GM có quà: cộng đúng vàng + kim cương (mail_store)",
+  },
   // Thành tựu: mốc 10001 = "Nghênh chiến" (qua ải 50011); thưởng theo ConfigData.achievement item1..3
   // (TaskReward numbering -> BOXDROPTYPE của S.grant).
   ...(() => {
@@ -175,17 +189,33 @@ const CASES = [
     }
     return [{ cmd: "ReceiveAchievement", params: [10001], expect, note: "nhận thưởng thành tựu theo ConfigData.achievement (item1/2/3)" }];
   })(),
-  // Hoạt động: tiến độ do activity_store giữ (types 12 đấu trường...), nên setup cho sự kiện types 12 đủ mốc.
-  {
-    cmd: "ReceivedEventAward",
-    setup: () => {
-      const ACT = require(path.join(SERVER, "activity_store"));
-      const ev = ACT.ALL.find((a) => Number(a.types) === 12);
-      ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 1;
-      return [Number(ev.types), ev.id];
-    },
-    params: (p) => p, anyGain: true, note: "nhận quà hoạt động đã đủ điều kiện (types 12 đấu trường)",
-  },
+  // Hoạt động: quà sự kiện phải ĐÚNG cái client vẽ trong màn Hoạt động. Sinh một case cho MỌI sự kiện
+  // có quà trong lịch đang chạy (activity_store đọc data/events.json — admin sửa được, nên danh sách này
+  // đổi theo file). Bảng dưới là numbering ActiveItem mà client dùng để vẽ quà (Activity.js:92-106,
+  // ActiveItem.js:184-195), viết ĐỘC LẬP với state.grantActive để test bắt được lỗi mapping.
+  ...(() => {
+    const ACT = require(path.join(SERVER, "activity_store"));
+    const KEY = { 1: "item", 2: "equip", 12: "tool" };
+    const ATTR = { 3: "attr.gold", 4: "attr.stone", 5: "attr.sp", 6: "attr.arena_point", 7: "attr.dark_arena_point", 8: "attr.ninja_point" };
+    return ACT.ALL.filter((a) => (a.rewards || []).length).map((ev) => {
+      const expect = {};
+      for (const r of ev.rewards || []) {
+        const t = Number(r.type);
+        const k = ATTR[t] ? ATTR[t] : KEY[t] ? KEY[t] + "." + Number(r.item_id || 0) : null;
+        if (!k) continue;
+        expect[k] = (expect[k] || 0) + (Number(r.amount) || 1);
+      }
+      return {
+        cmd: "ReceivedEventAward",
+        setup: () => {
+          ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 0;
+          return [Number(ev.types), ev.id];
+        },
+        params: (p) => p, expect,
+        note: "sự kiện " + ev.id + " (types " + ev.types + "): quà khớp đúng items client vẽ",
+      };
+    });
+  })(),
   { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },
   { cmd: "GuildDonate", params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 }, note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang là module state" },

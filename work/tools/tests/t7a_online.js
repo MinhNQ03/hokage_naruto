@@ -184,6 +184,25 @@ class Api {
     check("admin thấy nhân vật đang online", detail.body && detail.body.character && detail.body.character.online === true,
       "online=" + (detail.body && detail.body.character && detail.body.character.online));
 
+    // ---------- 1b. tìm kiếm của console trên schema dùng shim citext ----------
+    // T4a tạo shim `citext` bằng domain COLLATE ... deterministic = false cho schema riêng (giống
+    // citext của PostgreSQL 17+). Postgres TỪ CHỐI `ILIKE` trên cột như vậy, nên mọi ô tìm kiếm của
+    // console phải so trên `::text` — nếu không, cả trang Tài khoản/Tiền & Thể lực/Hộp thư/Battle Pass/
+    // Lịch sử trả 500 ngay khi GM gõ tìm.
+    const frag = encodeURIComponent(username.slice(-8));
+    for (const [path, label] of [
+      ["/api/characters?q=" + frag, "Tài khoản/Tiền & Thể lực: tìm nhân vật theo tên tài khoản"],
+      ["/api/accounts?q=" + frag, "Tài khoản: tìm tài khoản theo username"],
+      ["/api/battlepass?q=" + frag, "Quà Battle Pass: tìm nhân vật theo tên tài khoản"],
+      ["/api/mail?q=" + frag, "Hộp thư: tìm nhân vật theo tên tài khoản"],
+      ["/api/audit?admin=" + encodeURIComponent(String(adminUser).slice(-6)), "Lịch sử: lọc theo tên quản trị viên"],
+    ]) {
+      const r = await api.get(path);
+      const tail = adminSvc.logs.join("").split("\n").filter(Boolean).slice(-8).join(" | ");
+      check("tìm kiếm console không lỗi trên cột citext (schema shim): " + label, r.status === 200,
+        "status=" + r.status + (r.status !== 200 ? " " + JSON.stringify(r.body) + " | " + tail : ""));
+    }
+
     // ---------- 2. admin cộng 1.000 vàng -> client nhận PlayerAttr ----------
     const goldBefore = Number((await sql("SELECT gold FROM characters WHERE id = $1", [charId], SCHEMA))[0].gold);
     ws.messages.length = 0;
