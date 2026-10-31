@@ -48,7 +48,12 @@ function applyData(st, row, heroes, items, equips) {
   if (d.arena) Object.assign(st.arena, d.arena);
   if (d.goods2Count) Object.assign(st.goods2Count, d.goods2Count);
   if (d.boxDraws) Object.assign(st.boxDraws, d.boxDraws);
-  if (d.tools) Object.assign(st.tools, d.tools);
+  // Túi/nhẫn cụ/ninja tool của nhân vật ĐÃ CÓ lấy DUY NHẤT từ DB: bộ đồ khởi đầu (starter.json) chỉ
+  // dành cho nhân vật MỚI. Trước đây chỗ này gán đè lên túi khởi đầu, nên món đã dùng lại hiện ra sau
+  // mỗi lần đăng nhập (dùng 1 sách EXP → vào lại vẫn còn 1 sách) và ledger/DB lệch nhau.
+  st.tools = Object.assign({}, d.tools || {});
+  st.items = {};
+  st.equips = {};
   if (d.misc) Object.assign(st.misc, d.misc);
   for (const h of heroes) st.heroes[h.hero_id] = h.data;
   for (const it of items) st.items[it.item_id] = it.amount;
