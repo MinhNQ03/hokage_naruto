@@ -7,13 +7,13 @@ const DEF_HEROES = (CONFIG.hero_quality || []).slice(0, 5).map((r) => ({ hero_id
 const DEF_JSON = JSON.stringify(DEF_HEROES);
 const rankBlock = { rank: 0, def_heros_1: DEF_JSON, def_heros_2: DEF_JSON, def_heros_3: DEF_JSON };
 
-const guideState = require("../state").guide;
+const S = require("../state");
 
 module.exports = {
   // Tutorial step: 0 = story intro + newbie battle, >= 12 finished (state.js: 12 only for MOCK_ADMIN);
   // SetLastGuide persists whatever the client reports (until the mock restarts).
-  GetLastGuide: () => ({ lastGuideId: guideState.step }),
-  SetLastGuide: (params) => { const s = Number(params && params[0]); if (Number.isFinite(s)) guideState.step = s; return { lastGuideId: guideState.step }; },
+  GetLastGuide: () => ({ lastGuideId: S.guide.step }),
+  SetLastGuide: (params) => { const s = Number(params && params[0]); if (Number.isFinite(s)) S.guide.step = s; return { lastGuideId: S.guide.step }; },
   OpenTowerBox: () => ({ item: [{ type: 1, item_id: 20001, amount: 1 }], layer: 1 }),
   GetHeroLineup: () => ({ lineup: { def_heros: DEF_HEROES } }),
   GetGroupLinuUp: () => ({ lineup: { heros: DEF_JSON } }),
