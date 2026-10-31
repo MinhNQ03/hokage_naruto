@@ -1,0 +1,465 @@
+{
+ "tag": "probe3",
+ "run_id": "mvwc1kyv",
+ "started_at": "2026-10-31T11:43:29.383Z",
+ "config": {
+  "port": 8905,
+  "bots": 30,
+  "servers": 3,
+  "durationMs": 90000,
+  "rampMs": 15000,
+  "killPct": 10,
+  "restart": true,
+  "verify": true,
+  "enforce": false,
+  "tag": "probe3",
+  "outDir": "/home/minhnq03/Downloads/ninja-worktrees/t5c/work/tools/reports/T5c",
+  "maxP95": 200,
+  "maxQueueP95": 300,
+  "maxPg": 25,
+  "maxRssGrowthPct": 60,
+  "maxAbnormal": 0
+ },
+ "bots": 90,
+ "connected": 90,
+ "commands": 6892,
+ "overall": {
+  "p50": 0.5,
+  "p95": 3.3,
+  "p99": 28,
+  "n": 6892
+ },
+ "per_command": [
+  {
+   "cmd": "BeforeFight",
+   "n": 1680,
+   "p50": 0.5,
+   "p95": 3.5,
+   "p99": 28.6,
+   "max": 44.6
+  },
+  {
+   "cmd": "AfterFight",
+   "n": 1680,
+   "p50": 0.6,
+   "p95": 2.5,
+   "p99": 29,
+   "max": 41.4
+  },
+  {
+   "cmd": "BuyBox",
+   "n": 560,
+   "p50": 0.6,
+   "p95": 9,
+   "p99": 27.3,
+   "max": 38.9
+  },
+  {
+   "cmd": "ChapterInfo",
+   "n": 361,
+   "p50": 0.5,
+   "p95": 2,
+   "p99": 31.5,
+   "max": 57
+  },
+  {
+   "cmd": "MessageInfo",
+   "n": 337,
+   "p50": 0.5,
+   "p95": 1.5,
+   "p99": 28.8,
+   "max": 66.8
+  },
+  {
+   "cmd": "BagInfo",
+   "n": 320,
+   "p50": 0.5,
+   "p95": 1.4,
+   "p99": 24.3,
+   "max": 30.6
+  },
+  {
+   "cmd": "MatchFighters",
+   "n": 305,
+   "p50": 0.5,
+   "p95": 12.3,
+   "p99": 29,
+   "max": 35.3
+  },
+  {
+   "cmd": "ArenaFight",
+   "n": 305,
+   "p50": 0.5,
+   "p95": 2.5,
+   "p99": 23,
+   "max": 29.4
+  },
+  {
+   "cmd": "BuyGoods2",
+   "n": 284,
+   "p50": 0.5,
+   "p95": 7.3,
+   "p99": 28.3,
+   "max": 38.8
+  },
+  {
+   "cmd": "UseItem",
+   "n": 263,
+   "p50": 0.6,
+   "p95": 4.8,
+   "p99": 31.1,
+   "max": 40.2
+  },
+  {
+   "cmd": "ArenaInfo",
+   "n": 201,
+   "p50": 0.3,
+   "p95": 1.1,
+   "p99": 22,
+   "max": 40.2
+  },
+  {
+   "cmd": "PlayerInfo",
+   "n": 189,
+   "p50": 0.3,
+   "p95": 0.8,
+   "p99": 1.8,
+   "max": 1.9
+  },
+  {
+   "cmd": "Chat",
+   "n": 188,
+   "p50": 0.5,
+   "p95": 13.3,
+   "p99": 28.7,
+   "max": 33.2
+  },
+  {
+   "cmd": "LsvChatSend",
+   "n": 180,
+   "p50": 0.5,
+   "p95": 18.5,
+   "p99": 28.7,
+   "max": 30.5
+  },
+  {
+   "cmd": "SignIn",
+   "n": 39,
+   "p50": 0.6,
+   "p95": 1.4,
+   "p99": 2.6,
+   "max": 2.6
+  }
+ ],
+ "errors": {
+  "abnormal": 16,
+  "legit": 0,
+  "timeouts": 0,
+  "changed_on_error": [],
+  "abnormal_detail": [
+   {
+    "n": 16,
+    "cmd": "UseItem",
+    "msg": "Không đủ vật phẩm"
+   }
+  ],
+  "legit_detail": []
+ },
+ "postgres": {
+  "connections": {
+   "min": 2,
+   "p50": 7,
+   "p95": 16,
+   "max": 18,
+   "last": 2,
+   "first": 15
+  },
+  "max_pool": 20
+ },
+ "process": {
+  "rss_mb": {
+   "min": 93.6,
+   "p50": 133.6,
+   "p95": 151.6,
+   "max": 153,
+   "last": 132.5,
+   "first": 122.1
+  },
+  "heap_used_mb": {
+   "min": 19.1,
+   "p50": 28.3,
+   "p95": 37.6,
+   "max": 41.6,
+   "last": 26.3,
+   "first": 25.1
+  }
+ },
+ "persist": {
+  "queued": {
+   "min": 0,
+   "p50": 0,
+   "p95": 1,
+   "max": 1,
+   "last": 1,
+   "first": 0
+  },
+  "wait_p95_ms": {
+   "min": 0,
+   "p50": 0.038,
+   "p95": 0.077,
+   "max": 0.083,
+   "last": 0.049,
+   "first": 0.083
+  },
+  "write_p95_ms": {
+   "min": 0,
+   "p50": 5.611,
+   "p95": 68.493,
+   "max": 69.77,
+   "last": 6.072,
+   "first": 38.463
+  },
+  "server": {
+   "enqueued": 769,
+   "written": 768,
+   "failed": 0,
+   "queued": 1,
+   "max_queued": 7,
+   "tracked": 90,
+   "wait_ms": {
+    "n": 512,
+    "p50": 0.024,
+    "p95": 0.049,
+    "max": 0.107
+   },
+   "write_ms": {
+    "n": 512,
+    "p50": 3.209,
+    "p95": 6.072,
+    "max": 14.854
+   }
+  }
+ },
+ "server_commands": [
+  {
+   "cmd": "BeforeFight",
+   "n": 365,
+   "err": 0,
+   "capture_p50": 0.136,
+   "capture_p95": 0.259,
+   "handler_p50": 0.055,
+   "handler_p95": 0.093
+  },
+  {
+   "cmd": "AfterFight",
+   "n": 354,
+   "err": 0,
+   "capture_p50": 0.13,
+   "capture_p95": 0.285,
+   "handler_p50": 0.084,
+   "handler_p95": 0.146
+  },
+  {
+   "cmd": "BuyBox",
+   "n": 160,
+   "err": 0,
+   "capture_p50": 0.128,
+   "capture_p95": 0.259,
+   "handler_p50": 0.038,
+   "handler_p95": 0.093
+  },
+  {
+   "cmd": "ChapterInfo",
+   "n": 107,
+   "err": 0,
+   "capture_p50": 0.153,
+   "capture_p95": 0.284,
+   "handler_p50": 0.057,
+   "handler_p95": 0.106
+  },
+  {
+   "cmd": "BuyGoods2",
+   "n": 107,
+   "err": 0,
+   "capture_p50": 0.125,
+   "capture_p95": 0.264,
+   "handler_p50": 0.016,
+   "handler_p95": 0.026
+  },
+  {
+   "cmd": "PlayerInfo",
+   "n": 90,
+   "err": 0,
+   "capture_p50": 0.053,
+   "capture_p95": 0.075,
+   "handler_p50": 0.014,
+   "handler_p95": 0.021
+  },
+  {
+   "cmd": "MessageInfo",
+   "n": 87,
+   "err": 0,
+   "capture_p50": 0.141,
+   "capture_p95": 0.282,
+   "handler_p50": 0.027,
+   "handler_p95": 0.078
+  },
+  {
+   "cmd": "MatchFighters",
+   "n": 77,
+   "err": 0,
+   "capture_p50": 0.131,
+   "capture_p95": 0.268,
+   "handler_p50": 0.024,
+   "handler_p95": 0.052
+  },
+  {
+   "cmd": "ArenaFight",
+   "n": 75,
+   "err": 0,
+   "capture_p50": 0.113,
+   "capture_p95": 0.226,
+   "handler_p50": 0.008,
+   "handler_p95": 0.017
+  },
+  {
+   "cmd": "LsvChatSend",
+   "n": 62,
+   "err": 0,
+   "capture_p50": 0.124,
+   "capture_p95": 0.311,
+   "handler_p50": 0.026,
+   "handler_p95": 0.044
+  },
+  {
+   "cmd": "BagInfo",
+   "n": 59,
+   "err": 0,
+   "capture_p50": 0.15,
+   "capture_p95": 0.302,
+   "handler_p50": 0.04,
+   "handler_p95": 0.088
+  },
+  {
+   "cmd": "UseItem",
+   "n": 58,
+   "err": 0,
+   "capture_p50": 0.138,
+   "capture_p95": 0.349,
+   "handler_p50": 0.052,
+   "handler_p95": 0.137
+  },
+  {
+   "cmd": "Chat",
+   "n": 48,
+   "err": 0,
+   "capture_p50": 0.136,
+   "capture_p95": 0.295,
+   "handler_p50": 0.028,
+   "handler_p95": 0.097
+  },
+  {
+   "cmd": "ArenaInfo",
+   "n": 27,
+   "err": 0,
+   "capture_p50": 0.131,
+   "capture_p95": 0.268,
+   "handler_p50": 0.007,
+   "handler_p95": 0.072
+  },
+  {
+   "cmd": "SignIn",
+   "n": 9,
+   "err": 0,
+   "capture_p50": 0.126,
+   "capture_p95": 0.236,
+   "handler_p50": 0.189,
+   "handler_p95": 0.274
+  }
+ ],
+ "integrity": {
+  "characters": 90,
+  "sumChecked": 3219,
+  "sumMismatch": [
+   "2|item|10020: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "6|item|10010: DB 2 ≠ mốc 1 + ledger 0 = 1",
+   "9|item|10010: DB 2 ≠ mốc 1 + ledger 0 = 1",
+   "10|item|10010: DB 3 ≠ mốc 1 + ledger 1 = 2",
+   "12|item|10010: DB 2 ≠ mốc 1 + ledger 0 = 1",
+   "18|item|10010: DB 2 ≠ mốc 1 + ledger 0 = 1",
+   "20|item|10010: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "24|item|10020: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "33|item|10010: DB 2 ≠ mốc 1 + ledger 0 = 1",
+   "33|item|10020: DB 21 ≠ mốc 1 + ledger 19 = 20",
+   "35|item|10020: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "42|item|10010: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "42|item|10020: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "43|item|10010: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "43|item|10020: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "55|item|10010: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "55|item|10020: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "60|item|10010: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "68|item|10010: DB 103 ≠ mốc 1 + ledger 101 = 102",
+   "75|item|10010: DB 2 ≠ mốc 1 + ledger 0 = 1",
+   "80|item|10020: DB 0 ≠ mốc 1 + ledger -2 = -1",
+   "87|item|10010: DB 1 ≠ mốc 1 + ledger -1 = 0",
+   "89|item|10010: DB 3 ≠ mốc 1 + ledger 1 = 2"
+  ],
+  "chainRows": 2048,
+  "chainBroken": [
+   "2|item|10020 (1 dòng)",
+   "6|item|10010 (1 dòng)",
+   "9|item|10010 (1 dòng)",
+   "10|item|10010 (1 dòng)",
+   "12|item|10010 (1 dòng)",
+   "18|item|10010 (1 dòng)",
+   "20|item|10010 (1 dòng)",
+   "24|item|10020 (1 dòng)",
+   "33|item|10010 (1 dòng)",
+   "33|item|10020 (1 dòng)",
+   "35|item|10020 (1 dòng)",
+   "42|item|10010 (1 dòng)",
+   "42|item|10020 (1 dòng)",
+   "43|item|10010 (1 dòng)",
+   "43|item|10020 (1 dòng)",
+   "55|item|10010 (1 dòng)",
+   "55|item|10020 (1 dòng)",
+   "60|item|10010 (1 dòng)",
+   "68|item|10010 (1 dòng)",
+   "75|item|10010 (1 dòng)",
+   "80|item|10020 (1 dòng)",
+   "87|item|10010 (1 dòng)",
+   "89|item|10010 (1 dòng)"
+  ],
+  "firstBeforeBad": [],
+  "errors": []
+ },
+ "kill_10pct": {
+  "victims": 9,
+  "reloginOk": 9,
+  "lost": 0,
+  "gained": 0,
+  "failed": 0
+ },
+ "restart_midway": {
+  "metricsBefore": {
+   "rss_mb": 153,
+   "online": 90,
+   "queued": 0
+  },
+  "reloginOk": 90,
+  "failed": 0,
+  "lost": 0,
+  "gained": 0,
+  "checks": 99
+ },
+ "verdict": {
+  "ok": false,
+  "failures": [
+   "16 lỗi bất thường",
+   "23 chỗ state ≠ starter + ledger",
+   "23 chuỗi ledger đứt"
+  ],
+  "enforced": false
+ }
+}
