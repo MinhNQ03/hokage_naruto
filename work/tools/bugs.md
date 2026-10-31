@@ -14,6 +14,10 @@ TJ #100–#111). `playtest_log.md` giữ làm **nhật ký** (cách tái hiện,
   - `chấp nhận <lý do>` = không sửa (hành vi game gốc / cần server thật / không tái hiện được).
 - Mức: `blocker` (chặn tiến trình người chơi mới) / `major` (tính năng sai rõ) / `minor`.
 - Loại lỗi dùng bộ 12 loại ở mục "Từ điển loại lỗi" cuối file.
+- Bảng này được **canh tự động**: `node work/tools/bugs_audit.js` (bước `bugs_ledger` trong
+  `work/tools/regress.sh`) FAIL khi: số hiệu/bảng đếm lệch, dòng `open` không có phép kiểm
+  (`run(#N)`/`skip(#N, lý do)`) trong `t10_verify.js`, `fixed <hash>` không phải commit thật,
+  file bằng chứng được trích không tồn tại, hoặc `playtest_log.md`/`CLAUDE.md` thôi trỏ về đây.
 
 ## Bảng đếm theo trạng thái × mức
 
