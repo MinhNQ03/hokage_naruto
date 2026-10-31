@@ -88,3 +88,5 @@ Trước khi kết luận "đã ổn" ở bất kỳ màn/tính năng nào, đ�
 - **Tool/test không được trỏ cứng cổng 8899** (cổng của người dùng): luôn đọc `MOCK_PORT`.
 - **Trừ tiền/vật phẩm không bao giờ âm**: kiểm trong cùng transaction/cùng lệnh trước khi trừ, trả lỗi tiếng Việt.
 - Guard chặn `git merge`: hoàn tất một merge đang dở bằng `git commit`; việc kéo master mới vào nhánh do Claude làm.
+- **Migration phải chạy được trên DB ĐÃ CÓ dữ liệu**, không chỉ trên schema trống của test: ràng buộc mới (UNIQUE, NOT NULL, FK) phải dọn/chuyển dữ liệu cũ trong cùng migration (vd 005 thất bại trên DB thật vì 20 nhân vật cũ cùng tên "Nhẫn Giả"). Test migration trên một bản có dữ liệu cũ.
+- **Không "chép tay nội dung master theo từng file"** khi guard chặn merge: lịch sử mất cha master, Claude phải gộp lại. Kéo master bằng `git pull --no-rebase main master`, hoặc để Claude merge.
