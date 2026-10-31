@@ -198,9 +198,10 @@ Bộ test console: `work/tools/reports/T7b/test_admin_run.log` → **160 PASS / 
 | `so-sanh_tong-quan.png` | Menu trái đủ 4 nhóm / 12 mục, **không còn mục mờ + nhãn "T7b"**; ô server ghi "Tất cả server" (mẫu: "Server 1"); thêm tên quản trị viên cạnh nút Đăng xuất; nền art game của mẫu thay bằng gradient tối (không có asset art) |
 | `so-sanh_hop-thu.png`, `so-sanh_giftcode.png`, `so-sanh_thong-bao.png`, `so-sanh_dong-mo-server.png`, `so-sanh_nap-va-cac-goi.png`, `so-sanh_qua-battle-pass.png`, `so-sanh_thiet-lap-gm.png` | Ảnh mẫu chỉ có màn Tổng quan → so khung: cùng thanh trên (tên + phụ đề + chọn server + ngôn ngữ + nút xanh), cùng menu trái nhóm IN HOA, cùng thẻ bo góc nền tối, chữ Việt; nội dung đặc thù từng nghiệp vụ |
 
-Đã đọc ảnh để tự kiểm lỗi hiển thị: chữ không tràn nút, không còn "type 15" trong bảng gói nạp (đã đổi sang
-nhãn tiếng Việt "hộp quà nạp / kim cương / thẻ tháng"), ô ngày giờ hiện `dd/mm/yyyy` (Chrome locale `vi-VN`),
-không có vùng đen hay chữ Trung/Anh lẫn.
+Đã đọc ảnh để tự kiểm lỗi hiển thị (lượt chạy vision đầu tiên): chữ không tràn nút, không còn "type 15"
+trong bảng gói nạp (đã đổi sang nhãn tiếng Việt "hộp quà nạp / kim cương / thẻ tháng"), ô ngày giờ hiện
+`dd/mm/yyyy` (Chrome locale `vi-VN`), không có vùng đen hay chữ Trung/Anh lẫn. Lượt sửa theo review này
+model không đọc được ảnh → ảnh được dựng lại + kiểm bằng DOM (xem "Sửa theo review" mục 1).
 
 ## Việc 1 (merge master T4a) — đã làm trên nhánh này
 
