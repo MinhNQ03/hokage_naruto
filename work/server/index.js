@@ -14,6 +14,9 @@ const S = require("./state");
 const db = require("./db/config");
 const accounts = require("./db/accounts");
 const characters = require("./db/characters");
+// Fight sessions belong to the battle scene the client is showing; a closed socket means that
+// scene is gone, so its sign can never be settled and must not linger.
+const FIGHT_SESSION = require("./fight_session");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -155,10 +158,13 @@ const httpServer = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server: httpServer });
 wss.on("connection", (ws) => {
-  ws._state = null;   // character state for this connection (set on Login)
+  // Per-connection character (T5a): set on Login, used for every command of this socket.
+  ws._state = null;
   ws._lastAttr = null;
   ws._ready = false;
-
+  // A closed socket means that player's battle scene is gone, so its fight sign can never be
+  // settled and must not linger (other players' sessions are untouched).
+  ws.on("close", () => { if (ws._state) FIGHT_SESSION.clearFor(ws._state.player.id); });
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
@@ -178,7 +184,6 @@ wss.on("connection", (ws) => {
     S.setState(connState);
     global.__player = connState.attr;
     global.__server_id = connState.server_id || 0;
-
     let result;
     try {
       result = fn ? fn(params) : {};

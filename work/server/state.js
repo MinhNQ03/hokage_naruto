@@ -51,6 +51,30 @@ function refreshStats(h) {
   return Object.assign(h, st);
 }
 
+// Player identity is the DB character id (Postgres characters.id, set by db/characters.js on
+// Login) — ONE source for every per-player key: fight sessions (fight_session.js), the social store,
+// and the client's saved lineup / tutorial step (gameArmy.common_str, game_guide_step_<id>).
+// Nothing here is a module-level mutable shared between players: it all reads `current`.
+function currentPlayerId() {
+  return Number(current.player.id) || 0;
+}
+function setPlayerId(id) {
+  const n = Number(id);
+  if (Number.isFinite(n) && n > 0) {
+    current.player.id = n;
+    current.player.user_id = n;
+  }
+}
+// Tutorial step lives in the character state (guide.step): a new account starts at 0 (story intro +
+// newbie battle) and each character keeps its own step instead of leaking it (z_seed_rest GetLastGuide).
+function guideStep() {
+  if (ADMIN) return 12;
+  return Number(current.guide.step) || 0;
+}
+function setGuideStep(step) {
+  const n = Number(step);
+  if (Number.isFinite(n)) current.guide.step = n;
+}
 // Skill 1 is always open; reaching quality q opens hero_quality_up[q-1].new_skill (as the client's
 // quality-up flow expects).
 const qualityUp = {};
@@ -240,7 +264,7 @@ const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
-  makeState, setState, getState, miscGet,
+  makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },

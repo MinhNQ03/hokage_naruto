@@ -4,8 +4,9 @@
 //        rewardPreview, rewardItemId, win, reward, damage}. The fight itself needs a real battle replay
 // (RaidReplay -> fightData with bm/maxframetime), which this mock cannot produce, so RaidStart and
 // RaidReplay return an error and the room stays in 'waiting' (never enters 'replay').
+// The client finds "me" in the room by gamePlayer.id (MainScene.js:3504,3613,3644-3657), which is
+// the DB character id (state.currentPlayerId).
 const S = require("../state");
-const myId = () => S.player.id || 1;
 const bosses = [
   { id: 1, name: "Dễ", heroId: 17001, tailId: 16101, lineup: "Kaguya + Nhất Vĩ", reward: 20 },
   { id: 2, name: "Thường", heroId: 17001, tailId: 16201, lineup: "Kaguya + Nhị Vĩ", reward: 30 },
@@ -35,9 +36,9 @@ function newRoom(bossId) {
     raidId: nextRaidId(),
     code: String(100000 + Math.floor(Math.random() * 900000)),
     bossId: boss.id,
-    hostId: myId(),
+    hostId: S.currentPlayerId(),
     state: "waiting",
-    members: [{ playerId: myId(), name: S.attr.team_name || "Admin", heroId: 0 }],
+    members: [{ playerId: S.currentPlayerId(), name: S.attr.team_name || "Admin", heroId: 0 }],
     rewardPreview: boss.reward,
     rewardItemId: RULES.rewardItemId,
     win: 0,
@@ -61,7 +62,7 @@ module.exports = {
   },
   RaidSelect: (params) => {
     if (!state().room) return fail("Chưa vào phòng Raid.");
-    const me = state().room.members.find((m) => m.playerId === myId());
+    const me = state().room.members.find((m) => m.playerId === S.currentPlayerId());
     me.heroId = Number(params && params[0]) || 0;
     return view();
   },

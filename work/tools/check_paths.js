@@ -5,6 +5,21 @@ const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/se
 const paths = require("./paths_report.json");
 const cmds = Object.keys(paths);
 const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+
+// After*Fight only answers with data for the session its own Before* opened
+// (server/fight_session.js): open one first, otherwise the field guard would be testing the
+// "Phiên chiến đấu không hợp lệ" reply instead of the reply the client really reads.
+const FIGHT_SETUP = {
+  AfterFight: ["BeforeFight", [50011, 1, "10070"], (s) => [s, 1, 3]],
+  AfterSpecialFight: ["BeforeSpecialFight", [55001, 1, ""], (s) => [s, 1, 3]],
+  AfterTaskFight: ["BeforeTaskFight", ["10070"], (s) => [s, 1]],
+  AfterSchoolFight: ["BeforeSchoolFight", [1], (s) => [s, 1]],
+  AfterTowerFight: ["BeforeTowerFight", [""], (s) => [s, {}]],
+  AfterNoEndTowerFight: ["BeforeNoEndTowerFight", ["10070", 10], (s) => [s, 1, ""]],
+  AfterNinjaFight: ["BeforeNinjaFight", ["10070", ""], (s) => [s, 1, {}, {}, {}]],
+  AfterPlunderTreasure: ["BeforePlunderTreasure", [1, 1, "10070"], (s) => [s, 1, ""]],
+};
+
 const pending = new Map();
 const results = [];
 ws.on("message", (m) => {
@@ -12,11 +27,19 @@ ws.on("message", (m) => {
   const cb = pending.get(pkg.func_name);
   if (cb) { pending.delete(pkg.func_name); cb(pkg); }
 });
-const ask = (cmd) => new Promise((resolve) => {
+const askOne = (cmd, params) => new Promise((resolve) => {
   pending.set(cmd, resolve);
-  ws.send(JSON.stringify({ func_name: cmd, params: [] }));
+  ws.send(JSON.stringify({ func_name: cmd, params }));
   setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); resolve({ timeout: true }); } }, 1500);
 });
+const ask = async (cmd) => {
+  const setup = FIGHT_SETUP[cmd];
+  if (!setup) return askOne(cmd, []);
+  const before = await askOne(setup[0], setup[1]);
+  const sign = before && before.data && before.data.sign;
+  if (!sign) return before;
+  return askOne(cmd, setup[2](sign));
+};
 const get = (obj, parts) => parts.reduce((o, k) => (o == null ? undefined : o[k]), obj);
 ws.on("open", async () => {
   for (const cmd of cmds) {

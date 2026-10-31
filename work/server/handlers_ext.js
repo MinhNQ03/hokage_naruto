@@ -33,7 +33,9 @@ module.exports = {
     return { skipReply: 1, isWin: 1, settled: 1, seed: 0, fight_data: "", reward: {}, arena_request_id: params[4] };
   },
   // Group / cross / shadow fights always play a replay -> explicit error, not a fake win.
-  AfterGroupFight: unsupported("AfterGroupFight"),
+  // Overridden by handlers/g1.js (same shape there): an empty replay record so the client shows
+  // ERROR_REPLAYDATA instead of returning silently on err_code.
+  AfterGroupFight: () => ({ useZip: 0, fightData: "" }),
   CsAfterGroupFight: unsupported("CsAfterGroupFight"),
   CrossArenaFight: unsupported("CrossArenaFight"),
   CrossBossFight: unsupported("CrossBossFight"),

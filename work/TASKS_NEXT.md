@@ -109,6 +109,32 @@ Người dùng chơi thật: vàng, kim cương, cấp đội (và có thể nhi
 - Bước regress mới `delta_audit` (`work/tools/delta_audit.js`): trên state mới, gọi từng handler thay đổi state với params hợp lệ lấy từ config, chụp state trước/sau, FAIL nếu: chỉ có trừ mà không có cộng (charge-only), không đổi gì mà không trả lỗi (no-op), hoặc lượng cộng khác config. Có danh sách ngoại lệ có lý do (vd lệnh chỉ đọc).
 - Sau khi sửa: thêm dòng vào bảng "Fix status" của `playtest_log.md` cho #5 (ghi rõ lần sửa trước chưa đúng) và vào `QA_REPORT.md`.
 
+### TS — ĐẶC TẢ GAMEPLAY = "đáp án" cho mọi test (làm TRƯỚC TJ, chạy song song, chỉ đọc)
+Người dùng yêu cầu nắm CHÍNH XÁC game chơi thế nào trước khi test hành trình: có những tính năng gì, mở ra sao, sự kiện, vật phẩm, mọi phép cộng trừ số lượng. Nguồn sự thật: `work/decoded/res_vn/res/ConfigData.json` (jq/python, không cat), code client `work/client/src` (listener, view, model), và src của app iOS gốc (chỉ đọc). KHÔNG đoán: mỗi con số ghi nguồn (bảng.cột hoặc file:dòng).
+Đầu ra:
+1. `work/docs/game_spec/<tính-năng>.md` — mỗi tính năng một file, cùng mẫu: **Lối vào** (nút/màn, điều kiện mở: cấp đội/VIP/ải/bước tutorial — nguồn) · **Lệnh** client gửi + params + field reply client đọc (file:dòng) · **Quy tắc** (giá, phần thưởng, công thức, giới hạn lượt/ngày, giờ reset, bạo kích, xác suất, trần cấp) với bảng config + cột · **Hiệu ứng phụ** (nhiệm vụ/thành tựu/battle pass/sự kiện/chấm đỏ/thư nào tăng) · **Kỳ vọng cho tài khoản mới** (số cụ thể) · **Hiện trạng mock** (handler file:dòng, đúng/sai/thiếu so với đặc tả).
+2. `work/docs/game_spec/INDEX.md` — bảng mọi tính năng: tên VN, lối vào, mở ở cấp, trạng thái mock (đúng/sai/thiếu/locked hợp lệ), link file.
+3. `work/tools/spec/oracle.js` — module tính giá trị kỳ vọng từ config (vd `expectedHeroLevelAfterExp(heroId, lv, exp, n)`, `boxPrice(boxId, count)`, `goods2Row(id, count)`, `teamLevelUnlocks(lv)`, `newAccountState()`), có test tự kiểm; delta_audit và TJ dùng nó làm kỳ vọng thay vì tự viết số.
+Chia 2 job song song (mỗi job một clone, một nhánh, một báo cáo):
+- **TSa — Nhân vật & kinh tế**: tài khoản mới (INIT_*, tutorial/guide trao gì ở bước nào, thư tân thủ, rương đầu), đổi tên, cấp đội (exp, mở khoá theo cấp), ninja (lên cấp bằng sách EXP / tăng cấp nhanh, kỹ năng, thiên phú, tiến giai, sao, linh hồn/mảnh, triệu hồi), trang bị/nhẫn thuật/ngọc/ninja tool/bí kíp/Vĩ thú/Bát Môn, túi (loại vật phẩm, tab, dùng), mọi shop, rương, vòng quay, đổi vàng/thể lực, VIP, nạp.
+- **TSb — Chế độ & hằng ngày & sự kiện**: cốt truyện (ải, sao, rương sao, càn quét, auto, lượt/ngày, thể lực), tháp, tháp vô hạn, học viện, chiến dịch ninja, kho báu, đấu trường (+ thưởng hạng qua thư), tranh bá, thí luyện, chinh phục, nhiệm vụ thức tỉnh, boss, bang hội; điểm danh, nhiệm vụ ngày, thành tựu, battle pass, thư, chat, bạn bè; **Hoạt động/sự kiện**: liệt kê TOÀN BỘ sự kiện trong config, điều kiện/thời gian mở, phần thưởng, sự kiện nào phải hiện cho tài khoản mới hôm nay.
+Không sửa code game trong TS (chỉ viết docs + oracle.js + test của oracle). Lỗi tìm thấy: ghi vào `playtest_log.md` (bảng bug) với nguồn đặc tả.
+
+### TJ — HÀNH TRÌNH NGƯỜI CHƠI MỚI (ưu tiên CAO NHẤT, chạy trước mọi T3/T4 còn lại)
+Người dùng chơi thử thật trên http://127.0.0.1:8080/index.html và không chơi bình thường được: ninja không lên cấp được, không đổi tên được, vật phẩm khi tạo tài khoản sai số lượng, Hoạt động thiếu sự kiện. Mục tiêu: MỘT người chơi mới tạo tài khoản và chơi liền mạch mọi tính năng cơ bản như game thật, không gặp lỗi. Model: `deepseek-v4-flash-vision-exp` (đọc ảnh, so với ảnh tham chiếu). Kỳ vọng mỗi bước lấy từ `work/docs/game_spec/` + `work/tools/spec/oracle.js` (TS) — không tự đoán.
+Cách làm: tài khoản mới → chơi theo đúng thứ tự dưới đây bằng click thật (`/ui` + ảnh). Mỗi bước: kỳ vọng (như game thật) | thực tế | đạt/không. Bước nào hỏng thì DỪNG chơi, tìm nguyên nhân gốc, sửa (server ưu tiên), áp NGUYÊN TẮC SỐ 1 cho cả loại, test lại đúng bước đó bằng click thật, commit, rồi chơi tiếp. Không bỏ qua bước nào.
+1. Đăng ký tài khoản mới → chọn server → vào game → intro → hết tutorial (bấm theo bàn tay hướng dẫn).
+2. Đổi tên nhân vật (bấm avatar → đổi tên): tên mới hiện trên HUD/màn chính; trùng tên/chứa ký tự cấm báo lỗi đúng.
+3. Túi lúc mới vào: so `work/tools/reference/real_bag_all.png` (2 sách EXP, 1 vật phẩm ×2, 1 vật phẩm tím ×31, 12 ô thuật ×30). Ninja lúc đầu: so `real_ninja_list.png` (Naruto, Sasuke, Sakura; Danzo khi mở rương đầu). Tìm nguồn đúng (config `INIT_*`, thưởng tutorial, thư tân thủ, rương đầu) — đọc listener/guide để biết game thật trao ở bước nào; không bịa số.
+4. Lên cấp ninja: dùng sách EXP (Tăng cấp / Tăng cấp nhanh) → cấp + chỉ số tăng, sách giảm; hết sách thì báo đúng. Lên cấp đội (team) sau các trận: thanh exp, popup lên cấp, mở khoá tính năng theo cấp.
+5. Kỹ năng, trang bị (mặc/tháo/cường hoá), nhẫn thuật, tiến giai (UpgradeQuality).
+6. Cốt truyện: ải 1→5, sao, rương sao, càn quét, auto ải; lượt/ngày giảm.
+7. Hằng ngày: điểm danh (tài khoản mới phải là 0 lần), nhiệm vụ ngày (làm → tiến độ tăng → nhận), thư (nhận quà), Hoạt động: danh sách sự kiện phải đủ như config sự kiện đang mở (đối chiếu bảng sự kiện trong ConfigData.json bằng jq: mỗi sự kiện đang trong thời gian/điều kiện mở phải hiện và làm được).
+8. Shop + rương (1x, 10x), vòng quay, đổi vàng bằng KC — số trên HUD đổi đúng.
+9. Các chế độ theo cấp mở: đấu trường (đánh, hạng, thưởng thư), tháp, học viện, chiến dịch, kho báu, Vĩ thú, bí kíp — vào được, chơi được 1 lượt, thưởng về đúng.
+10. Chat thế giới, bạn bè, cài đặt, đăng xuất → đăng nhập lại.
+Giao nộp ngoài báo cáo: `work/tools/journey/steps.json` — kịch bản hành trình dạng chữ (màn kỳ vọng = chữ phải có trong `/ui`; hành động = click node có chữ X / toạ độ dự phòng) + `work/tools/journey/replay.js` chạy lại kịch bản bằng player.js và in PASS/FAIL từng bước. Đây là test hồi quy "chơi từ đầu" chạy sau mọi task.
+
 ### T1c-3 — Phủ HẾT loại lỗi "con số không đổi" (sau review T1c)
 Review T1c tìm thấy còn nhiều handler thay đổi state là stub (không trừ / không trao / trả sai): danh sách đầy đủ ở mục `## Review` của `work/tools/reports/T1c.md`. Nguyên nhân: `delta_audit` chỉ kiểm danh sách tự chọn.
 - `work/tools/delta_audit.js` phải TỰ liệt kê mọi handler HIỆU LỰC (handler nạp sau cùng thắng: cùng thứ tự nạp như `index.js` — đọc chỗ nạp trong `index.js`). Mỗi handler thuộc đúng 1 nhóm: (a) có case kiểm delta theo config; (b) `READ_ONLY` — gọi xong state không đổi (audit tự kiểm điều này); (c) `EXEMPT` kèm lý do 1 dòng (vd cần replay thật: `AfterGroupFight`, `Cross*Fight`, `DarkArenaFight`, `RaidStart`). Handler mới không thuộc nhóm nào → FAIL. In bảng đếm 3 nhóm.
@@ -138,6 +164,12 @@ Theo "Coverage plan" trong skill ninja-playtest. Chỉ ghi lỗi, KHÔNG sửa t
 - **T3c Túi + shop**: dùng 1 vật phẩm tiêu hao (số lượng giảm, hiệu ứng đúng), mua bằng vàng và kim cương ở mọi shop mở được, trường hợp thiếu tiền (phải có thông báo, không trừ âm), rương 1x/10x.
 - **T3d Hằng ngày + chế độ**: điểm danh, nhiệm vụ ngày (nhận thưởng, không nhận 2 lần), sự kiện, vòng quay, thư, đấu trường (đối thủ, đánh, hạng thay đổi), tháp, học viện, chiến dịch ninja, kho báu, chat thế giới (gửi tin), bang hội, cài đặt.
 - Mỗi phiên kết thúc: kill `player.js` (theo PID, không pkill), tóm tắt blocker → major → minor.
+
+### T3q — Quét theo 9 loại lỗi người chơi thật (song song với T3, chia nhiều job)
+Nguồn: `work/tools/reference/player_bug_reports.md` (13 lỗi người chơi gặp ở bản APK/IPA trước) và mục "Player-reported bug classes" trong `.claude/skills/ninja-bug-scan/SKILL.md`. Mỗi loại = 1 job, 1 nhánh, 1 báo cáo (T3q1..T3q9); mỗi job: kiểm đúng các lỗi ví dụ trước, rồi LIỆT KÊ TOÀN BỘ thể hiện cùng loại, sửa hết, thêm 1 bước kiểm tự động vào regress.
+- T3q1 Văng game · T3q2 Kẹt/đứng im (auto ải, "Trận trước chưa kết thúc") · T3q3 Không vào được màn khi đang ở trạng thái khác · T3q4 Thiếu hiệu ứng phụ (nhiệm vụ/thành tựu/battle pass/thư thưởng hạng đấu trường) · T3q5 Báo lỗi sai · T3q6 Lỗi riêng nền tảng (quét tĩnh 40 file nhánh native/iOS, Date string, sort, chữ hoa/thường tên file, timer) · T3q7 Vật phẩm không về túi · T3q8 Nút chết mọi màn · T3q9 Chữ/phông/màu.
+- Job nào cần mock cổng riêng (`MOCK_PORT`) để chạy song song với job khác. Job cần browser dùng player.js cổng khác (9334, 9335...).
+- Ưu tiên: T3q2, T3q1, T3q7, T3q4 (người chơi khó chịu nhất), rồi các loại còn lại.
 
 ### T4 — Sửa lỗi từ T1–T3
 Theo quy trình `ninja-bug-scan`. Thứ tự: blocker → major → minor.

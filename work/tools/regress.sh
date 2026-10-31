@@ -90,6 +90,26 @@ run_scan "scan_helpers.py"   "scan_helpers"
 run_scan "scan_helpers2.py"  "scan_helpers2"
 run_scan "scan_guards.py"    "scan_guards"
 
+# ---- 1b. lỗi RIÊNG NỀN TẢNG (iOS native JSB vs Android WebView vs web): nhánh cc.sys.isNative/
+# OS_IOS/OS_ANDROID/jsb/dgb, new Date(chuỗi), sort cmp trả boolean, tên file khác hoa-thường, API
+# engine thiếu ở SpiderMonkey 52. FAIL khi có fingerprint MỚI so với platform_baseline.json.
+log "---- scan_platform ----"
+if [ "$MODE" = "update" ]; then
+  SP_OUT="$(python3 scan_platform.py --update-baseline 2>&1)"; SP_RC=$?
+else
+  SP_OUT="$(python3 scan_platform.py 2>&1)"; SP_RC=$?
+fi
+log "$SP_OUT"
+SP_KNOWN="$(echo "$SP_OUT" | grep -oE 'baseline [0-9]+' | grep -oE '[0-9]+' | head -1)"
+SP_NEW="$(echo "$SP_OUT" | grep -oE 'mới [0-9]+' | grep -oE '[0-9]+' | head -1)"
+if [ "$MODE" = "update" ]; then
+  mark PASS "scan_platform" "baseline captured (${SP_KNOWN:-0} known)"
+elif [ "$SP_RC" = "0" ]; then
+  mark PASS "scan_platform" "0 mục mới (${SP_KNOWN:-0} mục đã biết trong baseline)"
+else
+  mark FAIL "scan_platform" "${SP_NEW:-?} mục nền tảng MỚI — xem dòng NEW ở trên"
+fi
+
 # ---- 2. data-shape checks against the running mock ----
 log "---- check_paths ----"
 CP_OUT="$(node check_paths.js 2>&1)"; log "$CP_OUT"
@@ -162,6 +182,18 @@ rm -f "$RB_FILE"
 log "$RB_OUT"
 RB_N="$(echo "$RB_OUT" | grep -oE "throws: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
 if [ "$RB_RC" = "0" ] && [ -n "$RB_N" ] && [ "$RB_N" = "0" ]; then mark PASS "robustness" "0 handler throws"; else mark FAIL "robustness" "handler throws: ${RB_N:-unknown} (rc $RB_RC)"; fi
+
+# ---- 3b. stuck_audit: bug class "kẹt / đứng im" (T3q2) ----
+# Every command the client sends has a handler and answers exactly once, every Before*/After* pair is
+# complete, and no file can leave the loading layer up forever.
+log "---- stuck_audit ----"
+SA_OUT="$(node stuck_audit.js 2>&1)"; SA_RC=$?
+log "$SA_OUT"
+if [ "$SA_RC" = "0" ]; then
+  mark PASS "stuck_audit" "$(echo "$SA_OUT" | grep -E 'reply đúng 1 lần' | head -1)"
+else
+  mark FAIL "stuck_audit" "$(echo "$SA_OUT" | grep -c '^FAIL') vấn đề — xem log"
+fi
 
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
 log "---- assets ----"
