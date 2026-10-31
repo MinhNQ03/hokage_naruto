@@ -304,3 +304,6 @@ menu T7b hiện mờ + nhãn "T7b" thay vì ẩn; (4) không có asset art nền
   pg-protocol/dist/index.js`. Tôi đã cài `pg` vào thư mục tạm rồi `rsync` phần `dist` còn thiếu vào
   `work/server/node_modules` (file `dist/` bị gitignore nên không vào commit). Nên sửa `.gitignore`/bỏ
   `node_modules` khỏi git ở một task riêng.
+
+## Review (Claude, 2026-10-31)
+ĐẠT. Kéo master mới vào nhánh; regress 31/31 PASS (`work/tools/reports/T7a/regress_claude_review.log`, MOCK_PORT=8903, schema j7), admin test 160/160. Đã kiểm: bind 127.0.0.1, cookie HttpOnly+SameSite=Strict, SQL tham số hoá, hợp đồng một chủ ghi (online → game áp delta qua persist.editOther), ảnh Tổng quan khớp mẫu. Còn cho T7b: Hộp thư, Giftcode, Thông báo, Đóng/mở server, Chu kỳ (sửa events.json), Nạp, Battle Pass.
