@@ -173,7 +173,10 @@ var ServerListView = cc.Layer.extend({
 
         var serverZoneStr = cc.formatStr(LANSTR.serverZone, server.id);
         NumUnit.initLabel(35, this._serverNode.height / 2, this._serverNode, 26, serverZoneStr, gameColor.gold, null, 0, 0, 0);
-        NumUnit.initLabel(110, this._serverNode.height / 2, this._serverNode, 26, server.name, gameColor.gold, null, 0, 0, 0);
+        // Tên server tiếng Việt dài hơn tên gốc: giới hạn bề rộng còn lại của hàng (tới chỗ nhãn
+        // "Đổi server" bắt đầu) để tên không tràn sang đè lên nhãn đó (T3q9 #13/#20/#50).
+        var nameLabel = NumUnit.initLabel(110, this._serverNode.height / 2, this._serverNode, 26, server.name, gameColor.gold, null, 0, 0, 0);
+        NumUnit.fitLabelToParent(nameLabel, this._serverNode, 190);
     },
 
     // 进入游戏

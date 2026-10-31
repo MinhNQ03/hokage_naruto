@@ -140,6 +140,10 @@ var ServerListPopup = BaseLayer.extend({
             txt_id.setLocalZOrder(2);
             var txt_name = NumUnit.initLabel(btn.x - 40, btn.y, this._node, 24, servers[i].name, gameColor.gold, null, 0,0,0);
             txt_name.setLocalZOrder(2);
+            // Tên server tiếng Việt dài hơn tên gốc: giới hạn trong nửa trái của nút (chừa chỗ cho
+            // huy hiệu trạng thái "Mới"/"Bảo trì" ở mép phải) để tên không đè lên huy hiệu và server
+            // ở cột bên cạnh (T3q9 #13/#20/#50).
+            NumUnit.fitLabelToParent(txt_name, this._node, btn.width - 100);
 
             var status = servers[i]["status"];
             if(status > 7)
