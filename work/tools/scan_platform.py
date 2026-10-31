@@ -155,20 +155,17 @@ NATIVE_API_CHAIN = re.compile(r"(?:jsb|dgb)(?:\.[A-Za-z0-9_$]+)+")
 
 
 def find_ios_binary():
-    """Binary của app iOS gốc (chỉ ĐỌC) để biết runtime native đăng ký API nào. Best-effort:
-    ưu tiên env NINJA_IOS_BIN, rồi vài vị trí quen thuộc; không thấy thì trả None."""
-    cands = []
+    """Binary app iOS gốc (CHỈ ĐỌC) để biết runtime native đăng ký API nào — OPT-IN qua biến môi
+    trường NINJA_IOS_BIN (luật dự án: không quét work/ipa/, chỉ đọc khi task yêu cầu rõ; T3q6 đọc
+    đúng 1 file binary theo yêu cầu review). Không đặt biến → trả None."""
     env = os.environ.get("NINJA_IOS_BIN")
-    if env:
-        cands.append(env)
-    cands += glob.glob(os.path.join(ROOT, "ipa", "Payload", "*.app", "*"))
-    cands += glob.glob("/home/*/Downloads/game ninja*/work/ipa/Payload/*.app/*")
-    for c in cands:
-        try:
-            if os.path.isfile(c) and os.path.getsize(c) > 2 * 1024 * 1024:
-                return c
-        except OSError:
-            continue
+    if not env:
+        return None
+    try:
+        if os.path.isfile(env):
+            return env
+    except OSError:
+        pass
     return None
 
 
