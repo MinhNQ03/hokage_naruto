@@ -1,0 +1,2085 @@
+{
+ "account": "t10_1793460785437",
+ "ts": "2026-10-31T15:33:05.525Z",
+ "port": 8917,
+ "replies": {
+  "PlayerInfo": {
+   "func_name": "PlayerInfo",
+   "data": {
+    "player": {
+     "id": 1,
+     "user_id": 1,
+     "user_name": "t10_1793460785437",
+     "platform": "local",
+     "create_time": 1793460785,
+     "last_signin_time": 1793460785,
+     "last_signin_ip": "127.0.0.1"
+    },
+    "player_attr": {
+     "team_name": "",
+     "team_lv": 1,
+     "team_exp": 0,
+     "vip_lv": 8,
+     "vip_exp": 0,
+     "gold": 1000000,
+     "stone": 10000,
+     "sp": 60,
+     "arena_point": 0,
+     "group_point": 0,
+     "cs_group_point": 0,
+     "ninja_point": 0,
+     "dark_arena_point": 0,
+     "cs_dark_arena_point": 0,
+     "icon": 10020,
+     "had_recharge_gift": 0,
+     "card_time": 0,
+     "is_card_forever": 0
+    }
+   }
+  },
+  "GetHeros": {
+   "func_name": "GetHeros",
+   "data": {
+    "heros": {
+     "10020": {
+      "hero_id": 10020,
+      "lv": 1,
+      "exp": 0,
+      "quality": 1,
+      "status": 0,
+      "has_awake": 0,
+      "ninja_tool_1": 0,
+      "ninja_tool_2": 0,
+      "ninja_tool_3": 0,
+      "ninja_tool_4": 0,
+      "ninja_tool_5": 0,
+      "ninja_tool_6": 0,
+      "skill_1_lv": 1,
+      "skill_2_lv": 0,
+      "skill_3_lv": 0,
+      "skill_4_lv": 0,
+      "skill_5_lv": 0,
+      "skill_6_lv": 0,
+      "skill_7_lv": 0,
+      "skill_8_lv": 0,
+      "skill_9_lv": 0,
+      "skill_10_lv": 0,
+      "skill_11_lv": 0,
+      "skill_12_lv": 0,
+      "equip_1": 0,
+      "equip_2": 0,
+      "equip_3": 0,
+      "equip_4": 0,
+      "equip_5": 0,
+      "equip_6": 0,
+      "hp": 695,
+      "atk": 57,
+      "def": 12,
+      "mp": 58,
+      "mp_def": 11,
+      "cri": 0.04,
+      "mp_cri": 0.06
+     },
+     "10030": {
+      "hero_id": 10030,
+      "lv": 1,
+      "exp": 0,
+      "quality": 1,
+      "status": 0,
+      "has_awake": 0,
+      "ninja_tool_1": 0,
+      "ninja_tool_2": 0,
+      "ninja_tool_3": 0,
+      "ninja_tool_4": 0,
+      "ninja_tool_5": 0,
+      "ninja_tool_6": 0,
+      "skill_1_lv": 1,
+      "skill_2_lv": 0,
+      "skill_3_lv": 0,
+      "skill_4_lv": 0,
+      "skill_5_lv": 0,
+      "skill_6_lv": 0,
+      "skill_7_lv": 0,
+      "skill_8_lv": 0,
+      "skill_9_lv": 0,
+      "skill_10_lv": 0,
+      "skill_11_lv": 0,
+      "skill_12_lv": 0,
+      "equip_1": 0,
+      "equip_2": 0,
+      "equip_3": 0,
+      "equip_4": 0,
+      "equip_5": 0,
+      "equip_6": 0,
+      "hp": 487,
+      "atk": 51,
+      "def": 11,
+      "mp": 78,
+      "mp_def": 12,
+      "cri": 0.08,
+      "mp_cri": 0.07
+     },
+     "10040": {
+      "hero_id": 10040,
+      "lv": 1,
+      "exp": 0,
+      "quality": 1,
+      "status": 0,
+      "has_awake": 0,
+      "ninja_tool_1": 0,
+      "ninja_tool_2": 0,
+      "ninja_tool_3": 0,
+      "ninja_tool_4": 0,
+      "ninja_tool_5": 0,
+      "ninja_tool_6": 0,
+      "skill_1_lv": 1,
+      "skill_2_lv": 0,
+      "skill_3_lv": 0,
+      "skill_4_lv": 0,
+      "skill_5_lv": 0,
+      "skill_6_lv": 0,
+      "skill_7_lv": 0,
+      "skill_8_lv": 0,
+      "skill_9_lv": 0,
+      "skill_10_lv": 0,
+      "skill_11_lv": 0,
+      "skill_12_lv": 0,
+      "equip_1": 0,
+      "equip_2": 0,
+      "equip_3": 0,
+      "equip_4": 0,
+      "equip_5": 0,
+      "equip_6": 0,
+      "hp": 482,
+      "atk": 62,
+      "def": 11,
+      "mp": 62,
+      "mp_def": 12,
+      "cri": 0.07,
+      "mp_cri": 0.08
+     }
+    }
+   }
+  },
+  "BagInfo": {
+   "func_name": "BagInfo",
+   "data": {
+    "items": {
+     "0": {
+      "item_id": 10010,
+      "amount": 1
+     },
+     "1": {
+      "item_id": 10020,
+      "amount": 1
+     },
+     "2": {
+      "item_id": 30601,
+      "amount": 2
+     }
+    },
+    "equip": {
+     "0": {
+      "equip_id": 20002,
+      "amount": 30
+     },
+     "1": {
+      "equip_id": 20003,
+      "amount": 30
+     },
+     "2": {
+      "equip_id": 20004,
+      "amount": 30
+     },
+     "3": {
+      "equip_id": 20005,
+      "amount": 30
+     },
+     "4": {
+      "equip_id": 20006,
+      "amount": 30
+     },
+     "5": {
+      "equip_id": 20007,
+      "amount": 30
+     },
+     "6": {
+      "equip_id": 20008,
+      "amount": 30
+     },
+     "7": {
+      "equip_id": 20101,
+      "amount": 30
+     },
+     "8": {
+      "equip_id": 20102,
+      "amount": 30
+     },
+     "9": {
+      "equip_id": 20103,
+      "amount": 30
+     },
+     "10": {
+      "equip_id": 20104,
+      "amount": 30
+     },
+     "11": {
+      "equip_id": 20105,
+      "amount": 30
+     }
+    },
+    "ninja_tools": {}
+   }
+  },
+  "MessageInfo": {
+   "func_name": "MessageInfo",
+   "data": {
+    "messages": []
+   }
+  },
+  "SignInInfo": {
+   "func_name": "SignInInfo",
+   "data": {
+    "days": []
+   }
+  },
+  "DailyGet": {
+   "func_name": "DailyGet",
+   "data": {
+    "key": "",
+    "value": 0
+   }
+  },
+  "ServerInfo": {
+   "func_name": "ServerInfo",
+   "data": {
+    "playerInfo": {
+     "PLAYER_ACHIEVEMENT_0": 0,
+     "ARENA_BEAST_RANK": 6
+    },
+    "serverInfo": {
+     "id": 1,
+     "name": "S1 Làng Lá"
+    }
+   }
+  },
+  "ShopInfo": {
+   "func_name": "ShopInfo",
+   "data": {
+    "playerShop": {
+     "info": "{\"1_71102\":1,\"2_71203\":1,\"3_71304\":1,\"4_71405\":1,\"5_71506\":1,\"6_71607\":1}",
+     "discount_info": ""
+    }
+   }
+  },
+  "GoodsInfo": {
+   "func_name": "GoodsInfo",
+   "data": {
+    "goodsId": "1001;1002;1003;1004;1005;1006;1007;3001;3002;3003;3004;3005;3006;3007;3101;3102;3103;3104;3105",
+    "buyCount": "2,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0",
+    "goods": [
+     {
+      "category": 1,
+      "name": "$4.95 Siêu giảm giá",
+      "price_type": 3,
+      "price": 495,
+      "buy_count": 2,
+      "vip": 0,
+      "id": 1001
+     },
+     {
+      "category": 1,
+      "name": "$24.95 Siêu giảm giá",
+      "price_type": 3,
+      "price": 2495,
+      "buy_count": 1,
+      "vip": 0,
+      "id": 1002
+     },
+     {
+      "category": 1,
+      "name": "$49.95 Siêu giảm giá",
+      "price_type": 3,
+      "price": 4995,
+      "buy_count": 1,
+      "vip": 0,
+      "id": 1003
+     },
+     {
+      "category": 1,
+      "name": "$99.95 Siêu giảm giá",
+      "price_type": 3,
+      "price": 9995,
+      "buy_count": 1,
+      "vip": 0,
+      "id": 1004
+     },
+     {
+      "category": 1,
+      "name": "$249.95 Siêu giảm giá",
+      "price_type": 3,
+      "price": 24995,
+      "buy_count": 1,
+      "vip": 0,
+      "id": 1005
+     },
+     {
+      "category": 1,
+      "name": "$499.95 Siêu giảm giá",
+      "price_type": 3,
+      "price": 49995,
+      "buy_count": 1,
+      "vip": 0,
+      "id": 1006
+     },
+     {
+      "category": 1,
+      "name": "$749.95 Siêu giảm giá",
+      "price_type": 3,
+      "price": 74995,
+      "buy_count": 1,
+      "vip": 0,
+      "id": 1007
+     },
+     {
+      "category": 114,
+      "name": "2.500 Kim cương",
+      "price_type": 3,
+      "price": 2475,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3001
+     },
+     {
+      "category": 114,
+      "name": "12.500 Kim cương",
+      "price_type": 3,
+      "price": 12475,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3002
+     },
+     {
+      "category": 114,
+      "name": "25.000 Kim cương",
+      "price_type": 3,
+      "price": 24975,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3003
+     },
+     {
+      "category": 114,
+      "name": "50.000 Kim cương",
+      "price_type": 3,
+      "price": 49975,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3004
+     },
+     {
+      "category": 114,
+      "name": "125.000 Kim cương",
+      "price_type": 3,
+      "price": 124975,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3005
+     },
+     {
+      "category": 114,
+      "name": "250.000 Kim cương",
+      "price_type": 3,
+      "price": 249975,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3006
+     },
+     {
+      "category": 114,
+      "name": "375.000 Kim cương",
+      "price_type": 3,
+      "price": 374975,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3007
+     },
+     {
+      "category": 0,
+      "name": "Thẻ tháng",
+      "price_type": 3,
+      "price": 5990,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3101
+     },
+     {
+      "category": 0,
+      "name": "Thẻ trọn đời",
+      "price_type": 3,
+      "price": 29990,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3102
+     },
+     {
+      "category": 0,
+      "name": "Thẻ tháng vàng",
+      "price_type": 3,
+      "price": 14990,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3103
+     },
+     {
+      "category": 0,
+      "name": "Thẻ tuần vàng",
+      "price_type": 3,
+      "price": 9990,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3104
+     },
+     {
+      "category": 0,
+      "name": "Thẻ tuần bạch kim",
+      "price_type": 3,
+      "price": 29990,
+      "buy_count": 0,
+      "vip": 0,
+      "id": 3105
+     }
+    ]
+   }
+  },
+  "BeastInfo": {
+   "func_name": "BeastInfo",
+   "data": {
+    "Beasts": {
+     "10020": [
+      {
+       "beast_id": 30001,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30002,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30003,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30004,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30005,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30006,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30007,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30008,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      },
+      {
+       "beast_id": 30009,
+       "hero_id": 10020,
+       "lv": 1,
+       "exp": 0
+      }
+     ]
+    }
+   }
+  },
+  "GetSecrets": {
+   "func_name": "GetSecrets",
+   "data": {
+    "secrets": []
+   }
+  },
+  "PlayerSchoolInfo": {
+   "func_name": "PlayerSchoolInfo",
+   "data": {
+    "playerSchool": {
+     "school_1": 1101,
+     "school_2": 1201,
+     "school_2_expire_time": 1793467985,
+     "school_3": 1301,
+     "school_3_expire_time": 1793467985,
+     "school_4": 1401,
+     "school_4_expire_time": 1793467985,
+     "school_5": 1501,
+     "school_5_expire_time": 1793467985
+    }
+   }
+  },
+  "DailyInfo": {
+   "func_name": "DailyInfo",
+   "data": {
+    "dailyCount": {
+     "GOLD_BOX_COUNT": 0,
+     "FIRST_BUY_NONE_FREE_BRONZE_BOX": 0,
+     "FIRST_BUY_NONE_FREE_GOLD_BOX": 0,
+     "PLAYER_DIALY_TASK_0": 0,
+     "PLAYER_DIALY_TASK_1": 0,
+     "PLAYER_DIALY_TASK_2": 0,
+     "PLAYER_DIALY_TASK_3": 0,
+     "PLAYER_DIALY_TASK_4": 0,
+     "PLAYER_DIALY_TASK_5": 0,
+     "PLAYER_DIALY_TASK_6": 0,
+     "PLAYER_DIALY_TASK_7": 0,
+     "PLAYER_DIALY_TASK_8": 0,
+     "PLAYER_DIALY_TASK_9": 0,
+     "PLAYER_DIALY_TASK_10": 0,
+     "PLAYER_DIALY_TASK_11": 0,
+     "PLAYER_DIALY_TASK_12": 0,
+     "PLAYER_DIALY_TASK_13": 0,
+     "PLAYER_DIALY_TASK_14": 0,
+     "PLAYER_DIALY_TASK_15": 0,
+     "PLAYER_DIALY_TASK_16": 0,
+     "PLAYER_DIALY_TASK_18": 0,
+     "PLAYER_DIALY_TASK_19": 0,
+     "PLAYER_DIALY_TASK_20": 0,
+     "PLAYER_DIALY_TASK_21": 0,
+     "PLAYER_DIALY_TASK_23": 0,
+     "PLAYER_COMPLETE_DAILT_TASK_12_12": 0,
+     "PLAYER_COMPLETE_DAILT_TASK_12_18": 0,
+     "PLAYER_COMPLETE_DAILT_TASK_12_21": 0,
+     "ARENA_BEAST_RANK": 6
+    }
+   }
+  },
+  "ArenaInfo": {
+   "func_name": "ArenaInfo",
+   "data": {
+    "fightCount": 0,
+    "lastFightTime": 0,
+    "rank": 6
+   }
+  },
+  "ArenaRank": {
+   "func_name": "ArenaRank",
+   "data": {
+    "ranks": [
+     {
+      "fighter_id": 900001,
+      "player_id": 900001,
+      "player_name": "Kakashi Hatake",
+      "player_lv": 45,
+      "icon": 10010,
+      "fight_value": 150000,
+      "rank": 1,
+      "server_id": 1,
+      "win_count": 10,
+      "atk_heros": "[{\"hero_id\":10010},{\"hero_id\":10020},{\"hero_id\":10030}]",
+      "def_heros": "[{\"hero_id\":10010},{\"hero_id\":10020},{\"hero_id\":10030}]"
+     },
+     {
+      "fighter_id": 900002,
+      "player_id": 900002,
+      "player_name": "Rock Lee",
+      "player_lv": 46,
+      "icon": 10010,
+      "fight_value": 175000,
+      "rank": 2,
+      "server_id": 1,
+      "win_count": 20,
+      "atk_heros": "[{\"hero_id\":10040},{\"hero_id\":10050},{\"hero_id\":10060}]",
+      "def_heros": "[{\"hero_id\":10040},{\"hero_id\":10050},{\"hero_id\":10060}]"
+     },
+     {
+      "fighter_id": 900003,
+      "player_id": 900003,
+      "player_name": "Hyuga Neji",
+      "player_lv": 47,
+      "icon": 10010,
+      "fight_value": 200000,
+      "rank": 3,
+      "server_id": 1,
+      "win_count": 30,
+      "atk_heros": "[{\"hero_id\":10070},{\"hero_id\":10080},{\"hero_id\":10090}]",
+      "def_heros": "[{\"hero_id\":10070},{\"hero_id\":10080},{\"hero_id\":10090}]"
+     },
+     {
+      "fighter_id": 900004,
+      "player_id": 900004,
+      "player_name": "Gaara",
+      "player_lv": 48,
+      "icon": 10010,
+      "fight_value": 225000,
+      "rank": 4,
+      "server_id": 1,
+      "win_count": 40,
+      "atk_heros": "[{\"hero_id\":10100},{\"hero_id\":10110},{\"hero_id\":10120}]",
+      "def_heros": "[{\"hero_id\":10100},{\"hero_id\":10110},{\"hero_id\":10120}]"
+     },
+     {
+      "fighter_id": 900005,
+      "player_id": 900005,
+      "player_name": "Uchiha Itachi",
+      "player_lv": 49,
+      "icon": 10010,
+      "fight_value": 250000,
+      "rank": 5,
+      "server_id": 1,
+      "win_count": 50,
+      "atk_heros": "[{\"hero_id\":10130},{\"hero_id\":10140},{\"hero_id\":10150}]",
+      "def_heros": "[{\"hero_id\":10130},{\"hero_id\":10140},{\"hero_id\":10150}]"
+     },
+     {
+      "fighter_id": 1,
+      "player_id": 1,
+      "player_name": "",
+      "player_lv": 1,
+      "icon": 10020,
+      "fight_value": 120000,
+      "rank": 6,
+      "server_id": 1,
+      "win_count": 0,
+      "atk_heros": "[{\"hero_id\":10020},{\"hero_id\":10030},{\"hero_id\":10040}]",
+      "def_heros": "[{\"hero_id\":10020},{\"hero_id\":10030},{\"hero_id\":10040}]"
+     }
+    ]
+   }
+  },
+  "DarkArenaInfo": {
+   "func_name": "DarkArenaInfo",
+   "data": {
+    "rank": {
+     "rank": 0,
+     "def_heros_1": "[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]",
+     "def_heros_2": "[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]",
+     "def_heros_3": "[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]"
+    },
+    "fightCount": 0
+   }
+  },
+  "PlayerDarkArenaInfo": {
+   "func_name": "PlayerDarkArenaInfo",
+   "data": {
+    "def_heros_1": "[{\"hero_id\":10010,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":43223,\"atk\":4009,\"def\":718,\"mp\":2237,\"mp_def\":718,\"cri\":0.23,\"mp_cri\":0.16},{\"hero_id\":10020,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":55726,\"atk\":3107,\"def\":875,\"mp\":3148,\"mp_def\":801,\"cri\":0.22,\"mp_cri\":0.12},{\"hero_id\":10030,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":39012,\"atk\":2512,\"def\":647,\"mp\":4230,\"mp_def\":657,\"cri\":0.22,\"mp_cri\":0.28}]",
+    "def_heros_2": "[{\"hero_id\":10040,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":38639,\"atk\":3016,\"def\":627,\"mp\":3310,\"mp_def\":657,\"cri\":0.13,\"mp_cri\":0.26},{\"hero_id\":10050,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":59809,\"atk\":2624,\"def\":665,\"mp\":4026,\"mp_def\":711,\"cri\":0.26,\"mp_cri\":0.38},{\"hero_id\":10060,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":71626,\"atk\":3031,\"def\":931,\"mp\":1760,\"mp_def\":921,\"cri\":0.34,\"mp_cri\":0.25}]",
+    "def_heros_3": "[{\"hero_id\":10070,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":85991,\"atk\":2329,\"def\":1039,\"mp\":1471,\"mp_def\":988,\"cri\":0.2,\"mp_cri\":0.1},{\"hero_id\":10080,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":66900,\"atk\":2353,\"def\":1007,\"mp\":2472,\"mp_def\":1007,\"cri\":0.11,\"mp_cri\":0.23},{\"hero_id\":10090,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skill_1_lv\":1,\"skill_2_lv\":1,\"skill_3_lv\":1,\"skill_4_lv\":1,\"skill_5_lv\":1,\"skill_6_lv\":1,\"skill_7_lv\":1,\"skill_8_lv\":1,\"skill_9_lv\":1,\"skill_10_lv\":1,\"skill_11_lv\":0,\"skill_12_lv\":0,\"equip_1\":0,\"equip_2\":0,\"equip_3\":0,\"equip_4\":0,\"equip_5\":0,\"equip_6\":0,\"hp\":65040,\"atk\":2140,\"def\":924,\"mp\":3436,\"mp_def\":951,\"cri\":0.13,\"mp_cri\":0.24}]",
+    "win_count": 5
+   }
+  },
+  "CrossArenaInfo": {
+   "func_name": "CrossArenaInfo",
+   "data": {
+    "rank": {
+     "rank": 0,
+     "def_heros_1": "[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]",
+     "def_heros_2": "[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]",
+     "def_heros_3": "[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]"
+    },
+    "fightCount": 0
+   }
+  },
+  "TreasureInfo": {
+   "func_name": "TreasureInfo",
+   "data": {
+    "treasure": {
+     "id": 800001,
+     "player_id": 900101,
+     "player_name": "Ninja Làng Cát",
+     "player_lv": 48,
+     "player_icon": 10010,
+     "fight_value": 120000,
+     "types": 1,
+     "status": 1,
+     "can_pick": 0,
+     "has_pick": 0,
+     "create_time": 1793460185,
+     "plunder_time": 1793462585,
+     "hero_ids": "10060,10070,10080",
+     "heros": "[{\"hero_id\":10060,\"lv\":45,\"quality\":5,\"has_awake\":0},{\"hero_id\":10070,\"lv\":45,\"quality\":5,\"has_awake\":0},{\"hero_id\":10080,\"lv\":45,\"quality\":5,\"has_awake\":0}]"
+    }
+   }
+  },
+  "PlayerTreasure": {
+   "func_name": "PlayerTreasure",
+   "data": {
+    "treasures": []
+   }
+  },
+  "PlunderHistorys": {
+   "func_name": "PlunderHistorys",
+   "data": {
+    "historys": []
+   }
+  },
+  "NinjaFightInfo": {
+   "func_name": "NinjaFightInfo",
+   "data": {
+    "ninjaFight": {
+     "difficult": 1,
+     "current_wave": 1,
+     "hero_info": "",
+     "hire_info": "",
+     "hire_hero": "",
+     "hire_key": ""
+    },
+    "fightWaves": [
+     {
+      "wave": 1,
+      "is_win": 0,
+      "has_pick": 0,
+      "npc_info": "",
+      "npc": "10010,10020,10030",
+      "npc_lv": 28,
+      "npc_name": "Hokage IV",
+      "npc_quality": 1
+     }
+    ],
+    "hasPass3": 0
+   }
+  },
+  "GetNinjaPassData": {
+   "func_name": "GetNinjaPassData",
+   "data": {}
+  },
+  "TaskInfo": {
+   "func_name": "TaskInfo",
+   "data": {
+    "task_id": 11011,
+    "today_count": 0,
+    "total_count": 2,
+    "gold_refresh_count": 0
+   }
+  },
+  "GetHeroAwakeTasks": {
+   "func_name": "GetHeroAwakeTasks",
+   "data": {}
+  },
+  "ReceiveAchievement": {
+   "func_name": "ReceiveAchievement",
+   "data": {},
+   "error": {
+    "code": 24000,
+    "msg": "Không tìm thấy thành tựu này"
+   },
+   "msg": "Không tìm thấy thành tựu này"
+  },
+  "BattlePassInfo": {
+   "func_name": "BattlePassInfo",
+   "data": {
+    "level": 1,
+    "xp": 0,
+    "premium": 0,
+    "now": 1793460785,
+    "season": {
+     "xpPerLevel": 290,
+     "end": 1796052785
+    },
+    "entitlements": {
+     "xp_uses": 5,
+     "premium_uses": 1
+    },
+    "tiers": [
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 10000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 50000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 100000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 30000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 150000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 200000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 50000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 250000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 300000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 70000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 350000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 400000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 90000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 450000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 500000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 110000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 550000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 600000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 130000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 650000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 700000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 150000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 750000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 800000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 170000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 850000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 900000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 190000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 950000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1000000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 210000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1050000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1100000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 230000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1150000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1200000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 250000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1250000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1300000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 270000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1350000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1400000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "gold",
+       "amount": 290000,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1450000,
+       "itemId": 0
+      }
+     },
+     {
+      "free": {
+       "kind": "sp",
+       "amount": 50,
+       "itemId": 0
+      },
+      "premium": {
+       "kind": "gold",
+       "amount": 1500000,
+       "itemId": 0
+      }
+     }
+    ],
+    "claims": [],
+    "missions": [
+     {
+      "name": "Đăng nhập",
+      "description": "Đăng nhập mỗi ngày",
+      "completed": true
+     },
+     {
+      "name": "Chiến đấu",
+      "description": "Hoàn thành 3 trận",
+      "completed": false
+     }
+    ]
+   }
+  },
+  "PlayerGroupInfo": {
+   "func_name": "PlayerGroupInfo",
+   "data": {
+    "group": null,
+    "playerGroup": null
+   }
+  },
+  "GetGroupInfo": {
+   "func_name": "GetGroupInfo",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng thông tin bang hội cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng thông tin bang hội cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "SearchGroup": {
+   "func_name": "SearchGroup",
+   "data": {
+    "groups": [],
+    "logs": []
+   }
+  },
+  "GroupRank": {
+   "func_name": "GroupRank",
+   "data": {
+    "groups": []
+   }
+  },
+  "GetGroupResource": {
+   "func_name": "GetGroupResource",
+   "data": {
+    "resource": {}
+   }
+  },
+  "GroupFightStatus": {
+   "func_name": "GroupFightStatus",
+   "data": {
+    "status": 0,
+    "change_time": 0
+   }
+  },
+  "GroupSetting": {
+   "func_name": "GroupSetting",
+   "data": {}
+  },
+  "GroupStatus": {
+   "func_name": "GroupStatus",
+   "data": {
+    "status": 0,
+    "cs_status": 0
+   }
+  },
+  "GetGroupHires": {
+   "func_name": "GetGroupHires",
+   "data": {
+    "hires": []
+   }
+  },
+  "GroupEventLogs": {
+   "func_name": "GroupEventLogs",
+   "data": {
+    "logs": []
+   }
+  },
+  "CrossBossInfo": {
+   "func_name": "CrossBossInfo",
+   "data": {}
+  },
+  "CrossBossRank": {
+   "func_name": "CrossBossRank",
+   "data": {
+    "ranks": []
+   }
+  },
+  "RaidInfo": {
+   "func_name": "RaidInfo",
+   "data": {
+    "serverNow": 1793460785559,
+    "keyCount": 10,
+    "rules": {
+     "rewardItemId": 10210
+    },
+    "bosses": [
+     {
+      "id": 1,
+      "name": "Dễ",
+      "heroId": 17001,
+      "tailId": 16101,
+      "lineup": "Kaguya + Nhất Vĩ",
+      "reward": 20
+     },
+     {
+      "id": 2,
+      "name": "Thường",
+      "heroId": 17001,
+      "tailId": 16201,
+      "lineup": "Kaguya + Nhị Vĩ",
+      "reward": 30
+     },
+     {
+      "id": 3,
+      "name": "Khó",
+      "heroId": 17001,
+      "tailId": 16301,
+      "lineup": "Kaguya + Tam Vĩ",
+      "reward": 40
+     },
+     {
+      "id": 4,
+      "name": "Ác Mộng",
+      "heroId": 17001,
+      "tailId": 16401,
+      "lineup": "Kaguya + Tứ Vĩ",
+      "reward": 60
+     }
+    ],
+    "room": null
+   }
+  },
+  "ChapterInfo": {
+   "func_name": "ChapterInfo",
+   "data": {
+    "chapters": {
+     "1": [
+      {
+       "chapter_id": 50001,
+       "star": 3
+      }
+     ],
+     "2": [],
+     "3": [],
+     "4": [],
+     "5": [],
+     "8": [],
+     "16": []
+    }
+   }
+  },
+  "ChapterCountInfo": {
+   "func_name": "ChapterCountInfo",
+   "data": {
+    "resetCount": 0,
+    "todayCount": 0
+   }
+  },
+  "PlayerTowerInfo": {
+   "func_name": "PlayerTowerInfo",
+   "data": {
+    "tower": {
+     "cur_layer": 1,
+     "heros": ""
+    },
+    "layer": {
+     "layer": 1,
+     "has_pass": 0,
+     "heros": "[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10050,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10060,\"quality\":2,\"lv\":22,\"has_awake\":0}]",
+     "player_name": "Thủ Tháp 1",
+     "player_lv": 22,
+     "player_icon": 10010,
+     "box_1_id": 82001,
+     "box_2_id": 82002,
+     "box_3_id": 82003,
+     "box_4_id": 82003
+    },
+    "max": 35,
+    "refreshTime": 3600
+   }
+  },
+  "NoEndTowerInfo": {
+   "func_name": "NoEndTowerInfo",
+   "data": {
+    "layer": 0,
+    "max_layer": 0,
+    "status": 0,
+    "playerInfo": {},
+    "tower": {
+     "heros": ""
+    }
+   }
+  },
+  "NoEndTowerRank": {
+   "func_name": "NoEndTowerRank",
+   "data": {
+    "ranks": []
+   }
+  },
+  "LimitedArenaInfo": {
+   "func_name": "LimitedArenaInfo",
+   "data": {}
+  },
+  "ArenaFightReport": {
+   "func_name": "ArenaFightReport",
+   "data": {}
+  },
+  "SweepNinja": {
+   "func_name": "SweepNinja",
+   "data": {}
+  },
+  "UnlockBreast": {
+   "func_name": "UnlockBreast",
+   "data": {},
+   "error": {
+    "code": 43003,
+    "msg": "Ninja này không có trong tài khoản của bạn"
+   },
+   "msg": "Ninja này không có trong tài khoản của bạn"
+  },
+  "ShopInfo[1]": {
+   "func_name": "ShopInfo",
+   "data": {
+    "playerShop": {
+     "info": "{\"1_71102\":1,\"2_71203\":1,\"3_71304\":1,\"4_71405\":1,\"5_71506\":1,\"6_71607\":1}",
+     "discount_info": ""
+    }
+   }
+  },
+  "ShopInfo[3]": {
+   "func_name": "ShopInfo",
+   "data": {
+    "playerShop": {
+     "info": "{\"13_73114\":1,\"14_73215\":1,\"15_73315\":1,\"16_73416\":1,\"17_73517\":1,\"18_73618\":1}",
+     "discount_info": ""
+    }
+   }
+  },
+  "MessageInfo.raw": {
+   "func_name": "MessageInfo",
+   "data": {
+    "messages": []
+   }
+  },
+  "LimitedArenaRank": {
+   "func_name": "LimitedArenaRank",
+   "data": {}
+  },
+  "LimitedArenaFight": {
+   "func_name": "LimitedArenaFight",
+   "data": {}
+  },
+  "CrossArenaFight": {
+   "func_name": "CrossArenaFight",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng Đấu Trường liên server cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng Đấu Trường liên server cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "CrossDarkArenaFight": {
+   "func_name": "CrossDarkArenaFight",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng Bóng Tối liên server cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng Bóng Tối liên server cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "RaiseRaidStart": {
+   "func_name": "RaidStart",
+   "data": {
+    "serverNow": 1793460785571,
+    "keyCount": 10,
+    "rules": {
+     "rewardItemId": 10210
+    },
+    "bosses": [
+     {
+      "id": 1,
+      "name": "Dễ",
+      "heroId": 17001,
+      "tailId": 16101,
+      "lineup": "Kaguya + Nhất Vĩ",
+      "reward": 20
+     },
+     {
+      "id": 2,
+      "name": "Thường",
+      "heroId": 17001,
+      "tailId": 16201,
+      "lineup": "Kaguya + Nhị Vĩ",
+      "reward": 30
+     },
+     {
+      "id": 3,
+      "name": "Khó",
+      "heroId": 17001,
+      "tailId": 16301,
+      "lineup": "Kaguya + Tam Vĩ",
+      "reward": 40
+     },
+     {
+      "id": 4,
+      "name": "Ác Mộng",
+      "heroId": 17001,
+      "tailId": 16401,
+      "lineup": "Kaguya + Tứ Vĩ",
+      "reward": 60
+     }
+    ],
+    "room": null
+   },
+   "error": {
+    "code": 43003,
+    "msg": "Yêu cầu không hợp lệ: bạn chưa vào phòng Raid nào"
+   },
+   "msg": "Yêu cầu không hợp lệ: bạn chưa vào phòng Raid nào"
+  },
+  "SearchTreasure": {
+   "func_name": "SearchTreasure",
+   "data": {
+    "treasure": {
+     "id": 800002,
+     "player_id": 900101,
+     "player_name": "Ninja Làng Cát",
+     "player_lv": 48,
+     "player_icon": 10010,
+     "fight_value": 120000,
+     "types": 1,
+     "status": 1,
+     "can_pick": 0,
+     "has_pick": 0,
+     "create_time": 1793460185,
+     "plunder_time": 1793462585,
+     "hero_ids": "10060,10070,10080",
+     "heros": "[{\"hero_id\":10060,\"lv\":45,\"quality\":5,\"has_awake\":0},{\"hero_id\":10070,\"lv\":45,\"quality\":5,\"has_awake\":0},{\"hero_id\":10080,\"lv\":45,\"quality\":5,\"has_awake\":0}]"
+    },
+    "group_name": ""
+   }
+  },
+  "DugTreasure": {
+   "func_name": "DugTreasure",
+   "data": {},
+   "error": {
+    "code": 43003,
+    "msg": "Yêu cầu không hợp lệ: chưa chọn ninja khai thác"
+   },
+   "msg": "Yêu cầu không hợp lệ: chưa chọn ninja khai thác"
+  },
+  "ResetNinjaFight": {
+   "func_name": "ResetNinjaFight",
+   "data": {
+    "ninjaFight": {
+     "difficult": 1,
+     "current_wave": 1,
+     "hero_info": "",
+     "hire_info": "",
+     "hire_hero": "",
+     "hire_key": ""
+    },
+    "fightWaves": [
+     {
+      "wave": 1,
+      "is_win": 0,
+      "has_pick": 0,
+      "npc_info": "",
+      "npc": "10010,10020,10030",
+      "npc_lv": 28,
+      "npc_name": "Hokage IV",
+      "npc_quality": 1
+     }
+    ],
+    "hasPass3": 0
+   }
+  },
+  "Worship": {
+   "func_name": "Worship",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng thờ thần cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng thờ thần cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "SetGroupFightLineupEx": {
+   "func_name": "SetGroupFightLineupEx",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng đội hình đấu bang cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng đội hình đấu bang cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "NoEndSkipLayer": {
+   "func_name": "NoEndSkipLayer",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng bỏ tầng tháp vô hạn cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng bỏ tầng tháp vô hạn cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "OpenTowerBox": {
+   "func_name": "OpenTowerBox",
+   "data": {},
+   "error": {
+    "code": 45005,
+    "msg": "Bạn chưa vượt tầng này"
+   },
+   "msg": "Bạn chưa vượt tầng này"
+  },
+  "ClearArenaFightCD": {
+   "func_name": "ClearArenaFightCD",
+   "data": {},
+   "error": {
+    "code": 43003,
+    "msg": "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"
+   },
+   "msg": "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"
+  },
+  "ReceiveFirstRecharge": {
+   "func_name": "ReceiveFirstRecharge",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng quà nạp đầu cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng quà nạp đầu cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "ReceiveVipGiftBag": {
+   "func_name": "ReceiveVipGiftBag",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng quà VIP cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng quà VIP cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "UpgradeBaMen": {
+   "func_name": "UpgradeBaMen",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng nâng Bát Môn (chưa có bảng dữ liệu Bát Môn) cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng nâng Bát Môn (chưa có bảng dữ liệu Bát Môn) cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "WearSecret": {
+   "func_name": "WearSecret",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng gắn bí kíp (chưa có bảng dữ liệu bí kíp) cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng gắn bí kíp (chưa có bảng dữ liệu bí kíp) cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "ReceiveWorship": {
+   "func_name": "ReceiveWorship",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng nhận thưởng thờ thần cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng nhận thưởng thờ thần cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "ResetChapter": {
+   "func_name": "ResetChapter",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng mua thêm lượt đánh ải cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng mua thêm lượt đánh ải cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "RefreshTask": {
+   "func_name": "RefreshTask",
+   "data": {},
+   "error": {
+    "code": 43003,
+    "msg": "Yêu cầu không hợp lệ: kiểu làm mới nhiệm vụ phải là 1 (vàng) hoặc 2 (kim cương)"
+   },
+   "msg": "Yêu cầu không hợp lệ: kiểu làm mới nhiệm vụ phải là 1 (vàng) hoặc 2 (kim cương)"
+  },
+  "TaskSweep": {
+   "func_name": "TaskSweep",
+   "data": {
+    "items": [
+     {
+      "type": 7,
+      "item_id": 30603,
+      "amount": 3
+     }
+    ],
+    "gold": 10000,
+    "exp": 10
+   }
+  },
+  "SweepSpecial": {
+   "func_name": "SweepSpecial",
+   "data": {
+    "allItems": [
+     [
+      {
+       "type": 1,
+       "item_id": 50020,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50010,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50010,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50020,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50010,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50020,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50010,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50020,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50020,
+       "amount": 1
+      },
+      {
+       "type": 1,
+       "item_id": 50020,
+       "amount": 1
+      }
+     ]
+    ],
+    "gold": 0,
+    "exp": 6
+   }
+  },
+  "SchoolSweep": {
+   "func_name": "SchoolSweep",
+   "data": {},
+   "error": {
+    "code": 21002,
+    "msg": "Khóa học không tồn tại"
+   },
+   "msg": "Khóa học không tồn tại"
+  },
+  "ReceiceDarkArenaRecordPoint": {
+   "func_name": "ReceiceDarkArenaRecordPoint",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng điểm bóng tối theo mùa cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng điểm bóng tối theo mùa cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "BuyGoods2[3001]": {
+   "func_name": "BuyGoods2",
+   "data": {
+    "value": 5,
+    "count": 1
+   }
+  },
+  "BuyGoods2[10001]": {
+   "func_name": "BuyGoods2",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng mua mục này cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng mua mục này cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "BuyBox[1,1]": {
+   "func_name": "BuyBox",
+   "data": {
+    "items": [
+     {
+      "type": 3,
+      "item_id": 10250,
+      "amount": 1
+     }
+    ]
+   }
+  },
+  "BuyBox[3,1]": {
+   "func_name": "BuyBox",
+   "data": {},
+   "error": {
+    "code": 21002,
+    "msg": "Rương này không tồn tại"
+   },
+   "msg": "Rương này không tồn tại"
+  },
+  "CreateGroup": {
+   "func_name": "CreateGroup",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng tạo bang hội cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng tạo bang hội cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "ApplyGroup": {
+   "func_name": "ApplyGroup",
+   "data": {},
+   "error": {
+    "code": 42000,
+    "msg": "Tính năng xin vào bang cần máy chủ thật — bản test này chưa hỗ trợ"
+   },
+   "msg": "Tính năng xin vào bang cần máy chủ thật — bản test này chưa hỗ trợ"
+  },
+  "GuildDonate": {
+   "func_name": "GuildDonate",
+   "data": {
+    "level": 1,
+    "maxLevel": 10,
+    "exp": 0,
+    "expRequired": 1000,
+    "fund": 5000,
+    "contribution": 0,
+    "canUpgrade": true,
+    "donations": {
+     "gold": {
+      "cost": 100000,
+      "exp": 100,
+      "fund": 100,
+      "contribution": 10,
+      "left": 5,
+      "limit": 5
+     },
+     "diamond": {
+      "cost": 100,
+      "exp": 500,
+      "fund": 500,
+      "contribution": 50,
+      "left": 3,
+      "limit": 3
+     }
+    },
+    "skills": [
+     {
+      "key": "hp",
+      "name": "Sinh lực",
+      "level": 0,
+      "cap": 2,
+      "percent": 0,
+      "cost": 500
+     },
+     {
+      "key": "attack",
+      "name": "Công",
+      "level": 0,
+      "cap": 2,
+      "percent": 0,
+      "cost": 500
+     },
+     {
+      "key": "defense",
+      "name": "Thủ",
+      "level": 0,
+      "cap": 2,
+      "percent": 0,
+      "cost": 500
+     }
+    ]
+   },
+   "error": {
+    "code": 43003,
+    "msg": "Yêu cầu không hợp lệ: kiểu quyên góp phải là vàng hoặc kim cương"
+   },
+   "msg": "Yêu cầu không hợp lệ: kiểu quyên góp phải là vàng hoặc kim cương"
+  },
+  "LearnEquip": {
+   "func_name": "LearnEquip",
+   "data": {},
+   "error": {
+    "code": 43003,
+    "msg": "Ninja này không có trong tài khoản của bạn"
+   },
+   "msg": "Ninja này không có trong tài khoản của bạn"
+  }
+ },
+ "pushes": [
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 30603,
+     "amount": 3
+    }
+   }
+  },
+  {
+   "func_name": "PlayerAttr",
+   "data": {
+    "team_name": "",
+    "team_lv": 2,
+    "team_exp": 0,
+    "vip_lv": 8,
+    "vip_exp": 0,
+    "gold": 1010000,
+    "stone": 10000,
+    "sp": 64,
+    "arena_point": 0,
+    "group_point": 0,
+    "cs_group_point": 0,
+    "ninja_point": 0,
+    "dark_arena_point": 0,
+    "cs_dark_arena_point": 0,
+    "icon": 10020,
+    "had_recharge_gift": 0,
+    "card_time": 0,
+    "is_card_forever": 0
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50020,
+     "amount": 1
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50010,
+     "amount": 1
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50010,
+     "amount": 2
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50020,
+     "amount": 2
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50010,
+     "amount": 3
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50020,
+     "amount": 3
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50010,
+     "amount": 4
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50020,
+     "amount": 4
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50020,
+     "amount": 5
+    }
+   }
+  },
+  {
+   "func_name": "Item",
+   "data": {
+    "item": {
+     "item_id": 50020,
+     "amount": 6
+    }
+   }
+  },
+  {
+   "func_name": "PlayerAttr",
+   "data": {
+    "team_name": "",
+    "team_lv": 2,
+    "team_exp": 6,
+    "vip_lv": 8,
+    "vip_exp": 0,
+    "gold": 1010000,
+    "stone": 10000,
+    "sp": 58,
+    "arena_point": 0,
+    "group_point": 0,
+    "cs_group_point": 0,
+    "ninja_point": 0,
+    "dark_arena_point": 0,
+    "cs_dark_arena_point": 0,
+    "icon": 10020,
+    "had_recharge_gift": 0,
+    "card_time": 0,
+    "is_card_forever": 0
+   }
+  },
+  {
+   "func_name": "PlayerAttr",
+   "data": {
+    "team_name": "",
+    "team_lv": 2,
+    "team_exp": 6,
+    "vip_lv": 8,
+    "vip_exp": 0,
+    "gold": 1010000,
+    "stone": 9950,
+    "sp": 58,
+    "arena_point": 0,
+    "group_point": 0,
+    "cs_group_point": 0,
+    "ninja_point": 0,
+    "dark_arena_point": 0,
+    "cs_dark_arena_point": 0,
+    "icon": 10020,
+    "had_recharge_gift": 0,
+    "card_time": 0,
+    "is_card_forever": 0
+   }
+  },
+  {
+   "func_name": "Hero",
+   "data": {
+    "hero": {
+     "hero_id": 10250,
+     "lv": 1,
+     "exp": 0,
+     "quality": 1,
+     "status": 0,
+     "has_awake": 0,
+     "ninja_tool_1": 0,
+     "ninja_tool_2": 0,
+     "ninja_tool_3": 0,
+     "ninja_tool_4": 0,
+     "ninja_tool_5": 0,
+     "ninja_tool_6": 0,
+     "skill_1_lv": 1,
+     "skill_2_lv": 0,
+     "skill_3_lv": 0,
+     "skill_4_lv": 0,
+     "skill_5_lv": 0,
+     "skill_6_lv": 0,
+     "skill_7_lv": 0,
+     "skill_8_lv": 0,
+     "skill_9_lv": 0,
+     "skill_10_lv": 0,
+     "skill_11_lv": 0,
+     "skill_12_lv": 0,
+     "equip_1": 0,
+     "equip_2": 0,
+     "equip_3": 0,
+     "equip_4": 0,
+     "equip_5": 0,
+     "equip_6": 0,
+     "hp": 695,
+     "atk": 58,
+     "def": 11,
+     "mp": 39,
+     "mp_def": 11,
+     "cri": 0.03,
+     "mp_cri": 0.07
+    }
+   }
+  }
+ ]
+}

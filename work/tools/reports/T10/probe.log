@@ -1,0 +1,85 @@
+wrote /home/minhnq03/Downloads/ninja-worktrees/tbug/work/tools/reports/T10/probe_1793460785437.json
+OK PlayerInfo :: {"player":{"id":1,"user_id":1,"user_name":"t10_1793460785437","platform":"local","create_time":1793460785,"last_signin_time":1793460785,"last_signin_ip":"127.0.0.1"},"player_attr":{"team_name":"","team_lv":1,"team_exp":0
+OK GetHeros :: {"heros":{"10020":{"hero_id":10020,"lv":1,"exp":0,"quality":1,"status":0,"has_awake":0,"ninja_tool_1":0,"ninja_tool_2":0,"ninja_tool_3":0,"ninja_tool_4":0,"ninja_tool_5":0,"ninja_tool_6":0,"skill_1_lv":1,"skill_2_lv":0,"
+OK BagInfo :: {"items":{"0":{"item_id":10010,"amount":1},"1":{"item_id":10020,"amount":1},"2":{"item_id":30601,"amount":2}},"equip":{"0":{"equip_id":20002,"amount":30},"1":{"equip_id":20003,"amount":30},"2":{"equip_id":20004,"amount":
+OK MessageInfo :: {"messages":[]}
+OK SignInInfo :: {"days":[]}
+OK DailyGet :: {"key":"","value":0}
+OK ServerInfo :: {"playerInfo":{"PLAYER_ACHIEVEMENT_0":0,"ARENA_BEAST_RANK":6},"serverInfo":{"id":1,"name":"S1 Làng Lá"}}
+OK ShopInfo :: {"playerShop":{"info":"{\"1_71102\":1,\"2_71203\":1,\"3_71304\":1,\"4_71405\":1,\"5_71506\":1,\"6_71607\":1}","discount_info":""}}
+OK GoodsInfo :: {"goodsId":"1001;1002;1003;1004;1005;1006;1007;3001;3002;3003;3004;3005;3006;3007;3101;3102;3103;3104;3105","buyCount":"2,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0","goods":[{"category":1,"name":"$4.95 Siêu giảm giá","price_ty
+OK BeastInfo :: {"Beasts":{"10020":[{"beast_id":30001,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30002,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30003,"hero_id":10020,"lv":1,"exp":0},{"beast_id":30004,"hero_id":10020,"lv":1,"exp":0},
+OK GetSecrets :: {"secrets":[]}
+OK PlayerSchoolInfo :: {"playerSchool":{"school_1":1101,"school_2":1201,"school_2_expire_time":1793467985,"school_3":1301,"school_3_expire_time":1793467985,"school_4":1401,"school_4_expire_time":1793467985,"school_5":1501,"school_5_expire_time
+OK DailyInfo :: {"dailyCount":{"GOLD_BOX_COUNT":0,"FIRST_BUY_NONE_FREE_BRONZE_BOX":0,"FIRST_BUY_NONE_FREE_GOLD_BOX":0,"PLAYER_DIALY_TASK_0":0,"PLAYER_DIALY_TASK_1":0,"PLAYER_DIALY_TASK_2":0,"PLAYER_DIALY_TASK_3":0,"PLAYER_DIALY_TASK_4":
+OK ArenaInfo :: {"fightCount":0,"lastFightTime":0,"rank":6}
+OK ArenaRank :: {"ranks":[{"fighter_id":900001,"player_id":900001,"player_name":"Kakashi Hatake","player_lv":45,"icon":10010,"fight_value":150000,"rank":1,"server_id":1,"win_count":10,"atk_heros":"[{\"hero_id\":10010},{\"hero_id\":10020
+OK DarkArenaInfo :: {"rank":{"rank":0,"def_heros_1":"[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]","def_heros_2":"[{\"hero_id\":
+OK PlayerDarkArenaInfo :: {"def_heros_1":"[{\"hero_id\":10010,\"lv\":50,\"exp\":0,\"quality\":17,\"status\":0,\"has_awake\":0,\"ninja_tool_1\":0,\"ninja_tool_2\":0,\"ninja_tool_3\":0,\"ninja_tool_4\":0,\"ninja_tool_5\":0,\"ninja_tool_6\":0,\"skil
+OK CrossArenaInfo :: {"rank":{"rank":0,"def_heros_1":"[{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100},{\"hero_id\":10010,\"lv\":100}]","def_heros_2":"[{\"hero_id\":
+OK TreasureInfo :: {"treasure":{"id":800001,"player_id":900101,"player_name":"Ninja Làng Cát","player_lv":48,"player_icon":10010,"fight_value":120000,"types":1,"status":1,"can_pick":0,"has_pick":0,"create_time":1793460185,"plunder_time":17
+OK PlayerTreasure :: {"treasures":[]}
+OK PlunderHistorys :: {"historys":[]}
+OK NinjaFightInfo :: {"ninjaFight":{"difficult":1,"current_wave":1,"hero_info":"","hire_info":"","hire_hero":"","hire_key":""},"fightWaves":[{"wave":1,"is_win":0,"has_pick":0,"npc_info":"","npc":"10010,10020,10030","npc_lv":28,"npc_name":"Ho
+OK GetNinjaPassData :: {}
+OK TaskInfo :: {"task_id":11011,"today_count":0,"total_count":2,"gold_refresh_count":0}
+OK GetHeroAwakeTasks :: {}
+OK ReceiveAchievement :: {}
+OK BattlePassInfo :: {"level":1,"xp":0,"premium":0,"now":1793460785,"season":{"xpPerLevel":290,"end":1796052785},"entitlements":{"xp_uses":5,"premium_uses":1},"tiers":[{"free":{"kind":"gold","amount":10000,"itemId":0},"premium":{"kind":"gold
+OK PlayerGroupInfo :: {"group":null,"playerGroup":null}
+OK GetGroupInfo :: {}
+OK SearchGroup :: {"groups":[],"logs":[]}
+OK GroupRank :: {"groups":[]}
+OK GetGroupResource :: {"resource":{}}
+OK GroupFightStatus :: {"status":0,"change_time":0}
+OK GroupSetting :: {}
+OK GroupStatus :: {"status":0,"cs_status":0}
+OK GetGroupHires :: {"hires":[]}
+OK GroupEventLogs :: {"logs":[]}
+OK CrossBossInfo :: {}
+OK CrossBossRank :: {"ranks":[]}
+OK RaidInfo :: {"serverNow":1793460785559,"keyCount":10,"rules":{"rewardItemId":10210},"bosses":[{"id":1,"name":"Dễ","heroId":17001,"tailId":16101,"lineup":"Kaguya + Nhất Vĩ","reward":20},{"id":2,"name":"Thường","heroId":17001,"tailId"
+OK ChapterInfo :: {"chapters":{"1":[{"chapter_id":50001,"star":3}],"2":[],"3":[],"4":[],"5":[],"8":[],"16":[]}}
+OK ChapterCountInfo :: {"resetCount":0,"todayCount":0}
+OK PlayerTowerInfo :: {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10050,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":10060,\"q
+OK NoEndTowerInfo :: {"layer":0,"max_layer":0,"status":0,"playerInfo":{},"tower":{"heros":""}}
+OK NoEndTowerRank :: {"ranks":[]}
+OK LimitedArenaInfo :: {}
+OK ArenaFightReport :: {}
+OK SweepNinja :: {}
+OK UnlockBreast :: {}
+OK ShopInfo[1] :: {"playerShop":{"info":"{\"1_71102\":1,\"2_71203\":1,\"3_71304\":1,\"4_71405\":1,\"5_71506\":1,\"6_71607\":1}","discount_info":""}}
+OK ShopInfo[3] :: {"playerShop":{"info":"{\"13_73114\":1,\"14_73215\":1,\"15_73315\":1,\"16_73416\":1,\"17_73517\":1,\"18_73618\":1}","discount_info":""}}
+OK MessageInfo.raw :: {"messages":[]}
+OK LimitedArenaRank :: {}
+OK LimitedArenaFight :: {}
+OK CrossArenaFight :: {}
+OK CrossDarkArenaFight :: {}
+OK RaiseRaidStart :: {"serverNow":1793460785571,"keyCount":10,"rules":{"rewardItemId":10210},"bosses":[{"id":1,"name":"Dễ","heroId":17001,"tailId":16101,"lineup":"Kaguya + Nhất Vĩ","reward":20},{"id":2,"name":"Thường","heroId":17001,"tailId"
+OK SearchTreasure :: {"treasure":{"id":800002,"player_id":900101,"player_name":"Ninja Làng Cát","player_lv":48,"player_icon":10010,"fight_value":120000,"types":1,"status":1,"can_pick":0,"has_pick":0,"create_time":1793460185,"plunder_time":17
+OK DugTreasure :: {}
+OK ResetNinjaFight :: {"ninjaFight":{"difficult":1,"current_wave":1,"hero_info":"","hire_info":"","hire_hero":"","hire_key":""},"fightWaves":[{"wave":1,"is_win":0,"has_pick":0,"npc_info":"","npc":"10010,10020,10030","npc_lv":28,"npc_name":"Ho
+OK Worship :: {}
+OK SetGroupFightLineupEx :: {}
+OK NoEndSkipLayer :: {}
+OK OpenTowerBox :: {}
+OK ClearArenaFightCD :: {}
+OK ReceiveFirstRecharge :: {}
+OK ReceiveVipGiftBag :: {}
+OK UpgradeBaMen :: {}
+OK WearSecret :: {}
+OK ReceiveWorship :: {}
+OK ResetChapter :: {}
+OK RefreshTask :: {}
+OK TaskSweep :: {"items":[{"type":7,"item_id":30603,"amount":3}],"gold":10000,"exp":10}
+OK SweepSpecial :: {"allItems":[[{"type":1,"item_id":50020,"amount":1},{"type":1,"item_id":50010,"amount":1},{"type":1,"item_id":50010,"amount":1},{"type":1,"item_id":50020,"amount":1},{"type":1,"item_id":50010,"amount":1},{"type":1,"item_
+OK SchoolSweep :: {}
+OK ReceiceDarkArenaRecordPoint :: {}
+OK BuyGoods2[3001] :: {"value":5,"count":1}
+OK BuyGoods2[10001] :: {}
+OK BuyBox[1,1] :: {"items":[{"type":3,"item_id":10250,"amount":1}]}
+OK BuyBox[3,1] :: {}
+OK CreateGroup :: {}
+OK ApplyGroup :: {}
+OK GuildDonate :: {"level":1,"maxLevel":10,"exp":0,"expRequired":1000,"fund":5000,"contribution":0,"canUpgrade":true,"donations":{"gold":{"cost":100000,"exp":100,"fund":100,"contribution":10,"left":5,"limit":5},"diamond":{"cost":100,"exp"
+OK LearnEquip :: {}
