@@ -64,6 +64,7 @@ var Player = cc.Class.extend({
     _last_lv:0,         // 升级前的等级
     _last_sp:0,         // 升级前的sp
     isFighting:false,   // 正在战斗中
+    pendingLevelUp:null, // lên cấp trong trận: chờ về làng mới hiện popup (#108)
     lvCanOpen: true,    // 等级礼包 可打开状态
 
     fiveStartCacheData:null,
@@ -87,15 +88,10 @@ var Player = cc.Class.extend({
             if(this.team_lv > this._last_lv) {
                 // 战斗结算时，延迟显示
                 if(this.isFighting) {
-                    var last_lv = this._last_lv;
-                    var last_sp = this._last_sp;
-                    var _this = this;
-                    juggler.delayCall(function () {
-                        var lvUp = new TeamLevelUpView(last_lv, last_sp);
-                        cc.director.getRunningScene().addChild(lvUp, 50);
-                        // 进入引导提示
-                        _this.toGuide();
-                    }, 6, this);
+                    // KHÔNG hẹn giờ bằng `juggler`: FightScene.onExit gọi `juggler.purge()` nên mọi
+                    // delayed call bị xoá khi về làng ⇒ không bao giờ có popup lên cấp (#108). Ghi lại
+                    // rồi MainScene dựng xong sẽ hiện (showPendingLevelUp).
+                    this.pendingLevelUp = { lv: this._last_lv, sp: this._last_sp };
                 } else {
                     var lvUp = new TeamLevelUpView(this._last_lv, this._last_sp);
                     cc.director.getRunningScene().addChild(lvUp, 50);
@@ -215,6 +211,22 @@ var Player = cc.Class.extend({
         EventDispatcher.shared().addListener(SVRCMD.FiveStar,function(cmd,data){
             this.fiveStartCacheData = data;
         },this);
+    },
+
+    // Hiện popup lên cấp đội đã bị hoãn trong trận (xem PlayerAttr ở trên). Gọi từ MainScene.onEnter
+    // sau khi làng đã dựng xong: trận đổi scene nên popup chỉ có thể hiện ở đây (#108).
+    showPendingLevelUp : function() {
+        if(!this.pendingLevelUp)
+            return;
+        var p = this.pendingLevelUp;
+        this.pendingLevelUp = null;
+        var scene = cc.director.getRunningScene();
+        if(!scene)
+            return;
+        var lvUp = new TeamLevelUpView(p.lv, p.sp);
+        scene.addChild(lvUp, 50);
+        // 进入引导提示
+        this.toGuide();
     },
 
     toGuide : function() {

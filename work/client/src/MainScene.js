@@ -206,6 +206,9 @@ var MainSceneLayer = cc.Layer.extend({
         this.teamLevelUpdateFrame();
         EventDispatcher.shared().addListener(EventConst.updateTeamLevel, this.teamLevelUpdateFrame, this);
 
+        // Lên cấp trong trận: popup bị hoãn tới khi về làng (FightScene.onExit purge() juggler — #108).
+        gamePlayer.showPendingLevelUp();
+
         // 监听跳过新手引导（跳过后scrollView状态）
         EventDispatcher.shared().addListener(EventConst.skipGuide, function() {
             if (GameGuideStep == 1 || GameGuideStep == 2 || GameGuideStep == 4 || GameGuideStep == 5)
