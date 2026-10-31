@@ -81,14 +81,20 @@ function connect() {
   const win = ((chInfo.chapters || {})["1"] || []).find((c) => Number(c.chapter_id) === 50011);
   check(!!win && Number(win.star) >= 1, "ải 1 được ghi thắng (star " + (win && win.star) + ") để bước sau mở khoá");
 
-  // Bước 9-12: mở Ninja → chọn ninja → ô trang bị 1 → học trang bị.
-  const learnId = ORACLE.qualitySlots(lineup[0], 1).find((id) => starter.equips.some((e) => Number(e.id) === Number(id)));
-  check(!!learnId, "túi khởi đầu có nhẫn thuật đúng ô 1 của ninja đầu tiên (" + ORACLE.qualitySlots(lineup[0], 1).join(",") + ")");
-  const lr = await sock.ask("LearnEquip", [learnId, lineup[0], 1]);
-  check(!lr.error, "bước 11-12: học trang bị " + learnId + " vào ô 1");
+  // Bước 9-12: mở Ninja → chọn ninja → ô trang bị → học trang bị.
+  // Ô j của ninja ở bậc hiện tại chỉ nhận đúng `hero_quality[hero, bậc].equip_j` (Hero.js:633-647) và
+  // túi khởi đầu thiếu 20001 (ô 1-2) nên bước này dùng ô ĐẦU TIÊN có nhẫn trong túi, đúng như người
+  // chơi bấm vào ô đó. Ninja cũng phải đủ cấp của nhẫn (EquipView.js:110) — trận tân thủ vừa trao
+  // hero_exp 12 nên ninja đã lên Lv.2.
+  const slots = ORACLE.qualitySlots(lineup[0], 1);
+  const slotIdx = slots.findIndex((id) => starter.equips.some((e) => Number(e.id) === Number(id)));
+  const learnId = slotIdx >= 0 ? slots[slotIdx] : 0;
+  check(!!learnId, "túi khởi đầu có nhẫn thuật đúng một ô của ninja đầu tiên (" + slots.join(",") + ") ⇒ ô " + (slotIdx + 1));
+  const lr = await sock.ask("LearnEquip", [learnId, lineup[0], slotIdx + 1]);
+  check(!lr.error, "bước 11-12: học trang bị " + learnId + " vào ô " + (slotIdx + 1) + (lr.error ? " — " + lr.error.msg : ""));
   // Dùng GetHeros (không dùng lệnh Hero: reply của Hero trùng tên/dạng với push "Hero" nên dễ lẫn).
   const heroAfter = ((await sock.ask("GetHeros", [])).data.heros || {})[lineup[0]] || {};
-  check(Number(heroAfter.equip_1) === Number(learnId), "ô 1 của ninja mang đúng nhẫn " + learnId);
+  check(Number(heroAfter["equip_" + (slotIdx + 1)]) === Number(learnId), "ô " + (slotIdx + 1) + " của ninja mang đúng nhẫn " + learnId);
 
   // Bước 13-14: bấm Thành tựu → nhận thưởng. ServerInfo nuôi danh sách, ReceiveAchievement trao thưởng.
   const si = (await sock.ask("ServerInfo", [])).data;

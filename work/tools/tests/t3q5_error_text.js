@@ -65,10 +65,11 @@ function connect() {
   // 1. Thiếu thể lực: dùng cạn thể lực của tài khoản mới rồi vào ải.
   const sp = Number((((await c.ask("SpInfo", [])).data) || {}).sp) || 0;
   if (sp > 0) {
-    // Ải 1 tốn cost_sp; quét ải cho tới khi không đủ thể lực (số lượt nhỏ, tài khoản mới).
+    // Ải 1 tốn cost_sp; đánh cho tới khi không đủ thể lực (càn quét chỉ mở cho ải 3 sao — #90).
     for (let i = 0; i < 40; i++) {
-      const r = await c.ask("Sweep", [50011, 1, 1]);
-      if (r.error) break;
+      const bf = await c.ask("BeforeFight", [50011, 1, "10070"]);
+      if (bf.error) break;
+      await c.ask("AfterFight", [bf.data.sign, 1, 1]);
     }
   }
   let r = await c.ask("BeforeFight", [50011, 1, "10070"]);

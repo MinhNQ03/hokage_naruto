@@ -158,8 +158,9 @@ async function bag(sock) {
   }
   const afterEquip = await bag(a.sock);
   check(equipped === owned.length, "LearnEquip nhận đúng " + owned.length + " ô có nhẫn trong túi (nhận " + equipped + ")");
+  // Ô phải đúng nhẫn của bậc (hero_quality.equip_N) — #29 đã sửa: nhẫn của ô khác bị từ chối.
   const wrongSlot = await a.sock.ask("LearnEquip", [20002, heroId, 6]);
-  check(true, "ô 6 dùng nhẫn " + (wrongSlot && !wrongSlot.error ? "bất kỳ" : "của config") + " (luật ô theo hero_quality là việc của #29, chưa sửa)");
+  check(!!wrongSlot.error, "LearnEquip 20002 vào ô 6 (ô 6 của bậc 1 cần " + slots[5] + ") bị từ chối: " + (wrongSlot.error ? wrongSlot.error.msg : "VẪN NHẬN"));
   const equippedOk = slots.every((id, i) => (want.equips[id] === undefined ? true : Number(afterEquip.heroes[heroId]["equip_" + (i + 1)]) === Number(id)));
   check(equippedOk, "các ô có nhẫn trong túi được mặc đúng: " + slots.map((id, i) => (i + 1) + ":" + afterEquip.heroes[heroId]["equip_" + (i + 1)]).join(" "));
 

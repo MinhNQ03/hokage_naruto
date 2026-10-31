@@ -166,6 +166,8 @@ const SCENARIOS = [
   { file: "handlers/z_box.js", cmd: "BuyBox", params: [2, 1], drain: "stone", want: CODE.NO_STONE, note: "mua rương Động lực khi hết kim cương", setup: (st) => { st.boxDraws[2] = 2; } },
   { file: "handlers/zz_events.js", cmd: "Lucky", params: [1, 1, 1], drain: "gold", want: CODE.NO_GOLD, note: "quay vòng bằng vàng khi hết vàng" },
   { file: "handlers/zzz_charges.js", cmd: "RefreshTask", params: [1], drain: "gold", want: CODE.NO_GOLD, note: "làm mới nhiệm vụ bằng vàng khi hết vàng" },
+  { file: "handlers/zzz_fight_count.js", cmd: "ResetChapter", params: [50011, 1], drain: "stone", want: CODE.NO_STONE, note: "mua thêm lượt đánh ải bằng kim cương khi hết kim cương" },
+  { file: "handlers/z_seed_fight.js", cmd: "Sweep", params: [50011, 1, 1], drain: "sp", want: CODE.NO_SP, note: "càn quét ải khi hết thể lực", setup: (st) => { const p = st.misc.fightProgress = st.misc.fightProgress || {}; (p[1] = p[1] || {})[50011] = 3; } },
   { file: "handlers/zz_modes.js", cmd: "CompleteSchoolWithoutFight", params: [1], drain: "gold", want: CODE.NO_GOLD, note: "học viện trả bằng vàng khi hết vàng" },
   { file: "handlers/zz_hero.js", cmd: "UpgradeSkill", params: (st) => [skillHero(st), skillIdOf(st)], drain: "gold", want: CODE.NO_GOLD, note: "nâng kỹ năng khi hết vàng", setup: (st) => { skillSetup(st); } },
   { file: "handlers/zzz_beast.js", cmd: "UpgradeBeastByStone", params: (st) => [BEAST_HERO, BEAST_FIRST], drain: "stone", want: CODE.NO_STONE, note: "nuôi Vĩ thú bằng kim cương khi hết kim cương", setup: (st) => { beastSetup(st); } },
