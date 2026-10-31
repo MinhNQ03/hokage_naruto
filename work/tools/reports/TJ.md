@@ -112,8 +112,14 @@ FAIL [6] tài khoản mới chưa điểm danh lần nào: kỳ vọng 0 / thự
   chat/bạn bè/cài đặt/đăng xuất). Ải 1-2..1-5 và đấu trường **đã kiểm bằng WS** (`journey.js` bước 7.2–7.5, 8
   PASS) nhưng chưa bằng click thật. Lý do: (a) server restart giữa phiên làm mất ~40 phút; (b) `player.js`
   phải giữ một phiên duy nhất, không chạy song song được với script WS.
-- **Hoạt động/sự kiện**: chưa đếm được sự kiện hiện ra so với config (đặc tả TSb chưa có file `events.md`);
-  cần TSb hoặc liệt kê bảng sự kiện bằng `jq` trước khi kết luận.
+- **Hoạt động/sự kiện**: đã mở màn (ảnh `reports/TJ/tj2_25_events.png`) — hiện **5 mục**: Vòng quay may mắn
+  (khung "Thời gian sự kiện: 2026.10.30 17:51 - 2026.11.30 17:51" → đang mở), Đăng nhập nhận quà, Quà VIP,
+  Tiêu vàng, Nạp Lần Đầu. **Chưa kết luận thiếu/đủ** vì config chỉ có **1 dòng** `server_activity`
+  (`activity_id 1001` "Nạp Lần Đầu;Quà Tân Thủ") còn 4 mục kia lấy từ bảng khác (wheel/VIP) hoặc client hardcode;
+  cần TSb viết `events.md` (danh sách sự kiện + điều kiện mở) rồi mới đối chiếu được, như TSb yêu cầu.
+- **Điểm danh / nhiệm vụ ngày / shop KC→vàng / đấu trường bằng UI**: chưa mở được bằng click trong phiên này
+  (màn Hoạt động không có nút đóng rõ ràng nên bị kẹt ở đó khi hết thời gian); đã kiểm bằng WS
+  (`journey.js` bước 6 và 8) — xem bảng trên.
 - **"Mạng bất thường"** (#51): chưa xác định chắc nguyên nhân (nghi do mock restart / nhiều kết nối cùng lúc);
   cần test lại khi server T5 ổn định, chỉ với một phiên trình duyệt.
 - **Nút "Bỏ qua"** (#48): chưa đối chiếu được hành vi game thật (chỉ có src client, không có hành vi runtime);
