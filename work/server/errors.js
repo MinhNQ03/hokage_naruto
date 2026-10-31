@@ -197,6 +197,11 @@ const E = {
   guildWorshipSelf: () => e(CODE.INVALID, "Không thể tự lễ bái chính mình"),
   guildWorshipLow: () => e(CODE.INVALID, "Chỉ lễ bái được người chơi cao hơn mình ít nhất 3 cấp đội"),
   guildWorshipType: () => e(CODE.INVALID, "Kiểu lễ bái phải là 1, 2 hoặc 3"),
+  // Bang chiến: 4 điều kiện khiêu chiến của DeclareWarRuleView_01..05 (giờ, thành viên, tài nguyên).
+  guildWarTime: () => e(CODE.INVALID, "Đã quá 18 giờ nên hôm nay không khiêu chiến được"),
+  guildWarDeclared: () => e(CODE.INVALID, "Bang hội đã khiêu chiến rồi"),
+  guildWarMembers: (need) => e(CODE.INVALID, withNeed("Bang hội chưa đủ thành viên để khiêu chiến", need)),
+  guildWarResource: (need) => e(CODE.NO_ITEM, withNeed("Tài nguyên bang không đủ", need)),
   // Kế thừa bang: Chủ Bang phải vắng >= GROUP_BOSS_EXTEND_DAY = 15 ngày (UnionManageView_onlyinherit).
   guildExtendWait: (days) => e(CODE.INVALID,
     "Chủ Bang vẫn còn hoạt động trong " + (Number(days) || 15) + " ngày gần đây nên chưa kế thừa được"),

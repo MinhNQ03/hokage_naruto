@@ -10,9 +10,10 @@ module.exports = {
   // Bang hội (T11d, #81-#86): danh sách/tạo/xin vào/duyệt/rời/phân quyền/kế thừa bang đã model ở
   // handlers/zz_guild*.js + server/guild_store.js (state chung của server, lưu Postgres).
   // Đổi tuyên ngôn bang đã model ở handlers/zz_guild.js (T11d, #84).
-  // Đội hình thủ bang chiến đã lưu thật (handlers/z_seed_guild.js, bug #87).
-  // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
-  Registration: () => chuaCo("đăng ký đấu nhóm"),
+  // Bang chiến (khiêu chiến) đã model ở handlers/zz_guild.js: kiểm Chủ Bang/Trưởng Lão, trước 18h,
+  // >= 10 thành viên, >= 5000 tài nguyên rồi trừ tài nguyên (DeclareWarRuleView_01..05 — bug #86).
+  // Chỉ đấu nhóm LIÊN SERVER là không model được: cần cổng liên server thật (CrossServerStatus
+  // guild_war.enabled = false, z_seed_social.js).
   CsRegistration: () => chuaCo("đăng ký đấu nhóm liên server"),
   // Lễ bái (thờ thần) đã model ở handlers/zz_guild.js (T11d, #83): trừ đúng WORSHIP_*_COST, +thể lực
   // người đi lễ bái, +vàng chờ nhận của người được lễ bái (ReceiveWorship).

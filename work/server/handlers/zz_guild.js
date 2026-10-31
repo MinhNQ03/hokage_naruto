@@ -320,6 +320,47 @@ module.exports = {
 
   // Đã khiêu chiến chưa (WarConst.STATUS_WAR_NONE = 0 / STATUS_WAR_YET = 1).
 
+  GroupStatus: () => {
+    const entry = G.myEntry();
+    return { status: entry && Number(entry.guild.war_status) === 1 ? 1 : 0, cs_status: 0 };
+  },
+
+  // Giai đoạn bang chiến: LUÔN trong 1..5 (WarConst.js:10-15). Trước đây trả 0 ⇒
+  // `_warTimeStatus != GROUP_FIGHT_STATUS_FREE` nên nút "Tham chiến" báo "Đã bỏ mất thời gian tham
+  // chiến" và không bao giờ gửi Registration (bug #86).
+
+  GroupFightStatus: () => {
+    const entry = G.myEntry();
+    return G.warPhase(entry ? entry.guild : null, NOW());
+  },
+
+  // Khiêu chiến (UnionWarView.js:374-404 → Registration): Chủ Bang/Trưởng Lão, trước 18h, bang có
+  // >= GROUP_FIGHT_MIN_NIUM = 10 người, tài nguyên >= GROUP_FIGHT_RESOURCE = 5000
+  // (DeclareWarRuleView_01..05, CrossUnionWarView.js:498-503). Trừ tài nguyên khi thành công.
+
+  Registration: () => {
+    const need = needEntry();
+    if (need.error) return need.error;
+    const denied = needManager(need.entry);
+    if (denied.error) return denied.error;
+    const g = need.entry.guild;
+    if (Number(g.war_status) === 1) return E.guildWarDeclared();
+    const hour = new Date(NOW() * 1000).getHours();
+    if (hour >= 18) return E.guildWarTime();
+    const minMembers = Number(S.GV.GROUP_FIGHT_MIN_NIUM) || 10;
+    if (G.size(g) < minMembers) return E.guildWarMembers(minMembers);
+    const cost = Number(S.GV.GROUP_FIGHT_RESOURCE) || 5000;
+    if (!G.spendResource(g, cost)) return E.guildWarResource(cost);
+    g.war_status = 1;
+    g.war_at = NOW();
+    save();
+    return {};
+  },
+
+  // Bảng xếp hạng bang chiến (WarRankView → WarRankItemRender.js:21-27: icon, name, win/lost).
+  // Bản test không có trận nào (AfterGroupFight cần replay thật) nên thành tích là 0 — nhưng danh
+  // sách là bang THẬT của server, không phải dữ liệu mẫu.
+
   GroupRank: () => ({
     groups: G.list().slice().sort((a, b) => (Number(b.win_count) || 0) - (Number(a.win_count) || 0))
       .map((g) => ({ icon: g.icon, name: g.name, win_count: Number(g.win_count) || 0, lost_count: Number(g.lost_count) || 0 })),

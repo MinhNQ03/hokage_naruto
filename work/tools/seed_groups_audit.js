@@ -21,6 +21,8 @@ const GOODS = {};
 for (const g of CONF.goods) GOODS[g.id] = g;
 const HERO_IDS = new Set(CONF.hero.map((r) => Number(r.id)));
 
+// Mốc bắt đầu chạy: dùng để bỏ qua dòng chat do lần chạy TRƯỚC ghi (id nhân vật đếm lại sau MOCK_RESET).
+const START = Math.floor(Date.now() / 1000) - 1;
 const fails = [];
 const fail = (m) => { fails.push(m); console.log("FAIL " + m); };
 const ok = (m) => console.log("ok   " + m);
@@ -66,7 +68,12 @@ const RULES = {
   GroupRank: (d) => (emptyArr(d.groups) ? [] : ["groups=" + JSON.stringify(d.groups).slice(0, 200)]),
   GroupResource: (d) => (emptyObj(d.resource) ? [] : ["resource=" + JSON.stringify(d.resource).slice(0, 200)]),
   GroupStatus: (d) => (Number(d.status) || Number(d.cs_status) ? ["status=" + d.status + " cs_status=" + d.cs_status + " (chưa có bang)"] : []),
-  GroupFightStatus: (d) => (Number(d.status) ? ["status=" + d.status + " (bang chiến chưa mở)"] : []),
+  // Giai đoạn bang chiến phải thuộc 1..5 của client (WarConst.js:10-15: 1 rảnh, 2 ghép, 3 chuẩn bị,
+  // 4 đánh, 5 kết thúc). Luật cũ đòi 0 nên báo FAIL đúng cái bug #86 đã sửa (status=0 ngoài 1..5 làm
+  // nút "Tham chiến" luôn báo "Đã bỏ mất thời gian tham chiến").
+  GroupFightStatus: (d) => ([1, 2, 3, 4, 5].indexOf(Number(d.status)) < 0
+    ? ["status=" + d.status + " ngoài 1..5 của WarConst"]
+    : []),
   // Quỹ bang là state CHUNG của server (bang_hoi.md:160 ghi rõ mock đặt quỹ đầu 5.000) — chỉ canh phần
   // theo nhân vật: cấp bang 1, exp 0, cống hiến 0, chưa góp lượt nào.
   GuildGrowthInfo: (d) => {
@@ -205,7 +212,13 @@ const RULES = {
   ChatMessage: (d) => (emptyArr(d.chats) ? [] : ["chats=" + JSON.stringify(d.chats).slice(0, 200) + " (mock không có lịch sử chat)"]),
   // Chat thế giới là state CHUNG của server (người khác nói thì tài khoản mới vẫn thấy — social_store),
   // nên không đòi rỗng; chỉ đòi KHÔNG có dòng nào nhận là của chính mình (seed "đã chat" của tài khoản mới).
-  LsvChatHistory: (d, ctx) => (d.chats || []).filter((c) => Number(c.player_id) === Number(ctx.me)).map((c) => "chats có dòng của chính mình: " + JSON.stringify(c).slice(0, 120)),
+  // Chat thế giới là state CHUNG của server và tích luỹ qua các lần chạy tool (fuzz gửi chat bằng tài
+  // khoản khác). Sau MOCK_RESET id nhân vật đếm lại từ 1 nên một dòng chat CŨ có thể mang đúng
+  // player_id của tài khoản vừa tạo — chỉ dòng nào được ghi SAU khi audit này bắt đầu mới là "seed cho
+  // tài khoản mới".
+  LsvChatHistory: (d, ctx) => (d.chats || [])
+    .filter((c) => Number(c.player_id) === Number(ctx.me) && Number(c.create_time) >= Number(ctx.start))
+    .map((c) => "chats có dòng của chính mình: " + JSON.stringify(c).slice(0, 120)),
 };
 
 // Lỗi ĐÃ GHI nhận trong đặc tả nhưng CHƯA sửa: không tính là FAIL (regress xanh), nhưng nếu sau này
@@ -235,7 +248,7 @@ const CALLS = [
   const { ws, send, me } = await connect();
   let passed = 0;
   let knownBug = 0;
-  const ctx = { me };
+  const ctx = { me, start: START };
   for (const [name, params] of CALLS) {
     const r = await send(name, params);
     const label = name + (params.length ? " " + JSON.stringify(params) : "");
