@@ -146,8 +146,8 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       wantBug(90, !ERR(sw), "Càn quét ải 50012 (chưa 3 sao, chưa có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(sw)).slice(0, 90),
         "càn quét bị chặn khi chưa 3 sao/thiếu vé", "Sweep[50012] " + errText(sw));
       // 55041: lv_limit 14, open_weekday "2/4/6/7" — tài khoản còn Lv.1/cấp thấp vẫn vào được (chỉ kiểm thể lực).
-      const bf2 = await S.ask("BeforeFight", [55041, 5, ""]);
-      line(90, false, "BeforeFight chỉ kiểm thể lực — không kiểm lv_limit(14)/open_weekday/per_day_count(2) của ải 55041 :: BeforeFight[55041] " + errText(bf2));
+      const bf2 = await S.ask("BeforeFight", [55042, 5, ""]);
+      line(90, false, "BeforeFight chỉ kiểm thể lực (+ lượt/hồi 5504 từ #64) — KHÔNG kiểm lv_limit(14)/open_weekday của ải 55042 :: BeforeFight[55042] " + errText(bf2));
     }
   }
 
@@ -410,8 +410,10 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "CHAPTER_DIFFICULT_5504 " + di1.CHAPTER_DIFFICULT_5504 + " · SPECIAL_CHAPTER_TIME_5504 " + di1.SPECIAL_CHAPTER_TIME_5504 + " · " + errText(af));
   }
   if (run(67)) {
-    const r = await S.ask("SweepSpecial", [55041, 1, 1]);
-    wantBug(67, !ERR(r), "SweepSpecial ải 55041 (chưa 3 sao, không có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(r)).slice(0, 80),
+    // Dùng khu LÀNG MƯA (55031, khác khu #64 vừa đánh) để lý do bị chặn không thể là "còn thời gian
+    // hồi": #67 là về 3 sao + vé càn quét 40010, không phải lượt/hồi.
+    const r = await S.ask("SweepSpecial", [55031, 5, 1]);
+    wantBug(67, !ERR(r), "SweepSpecial ải 55031 (chưa 3 sao, không có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(r)).slice(0, 80),
       "càn quét đặc biệt kiểm 3 sao + vé 40010/KC + lượt", errText(r));
   }
   if (run(68)) {
