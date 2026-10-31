@@ -75,3 +75,4 @@ Trước khi kết luận "đã ổn" ở bất kỳ màn/tính năng nào, đ�
 - T8a: ĐẠT — khảo sát mẫu mực (mỗi kết luận có lệnh + output). Lỗi: quên commit báo cáo.
 - T1c3: ĐẠT. Nhưng lặp lại lỗi vừa học: thấy bàn tay chỉ thẻ Rock Lee mà vẫn bấm nút bắt đầu 8 lần → luật: bài học vừa ghi phải áp dụng cho MỌI màn, không chỉ màn đã gặp.
 - T2: ĐẠT — áp dụng đúng bài học ảnh/hướng dẫn, so ảnh game thật tốt.
+- Sửa client ở nhánh native (iOS): bản `src` trong app iOS gốc (`work/ipa/Payload/*.app/src`, chỉ đọc) là chuẩn hành vi native — đối chiếu trước khi đổi; không đổi hành vi iOS khi không có lỗi iOS cụ thể (T3q6).
