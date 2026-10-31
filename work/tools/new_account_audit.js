@@ -99,6 +99,8 @@ function heroBad(h) {
     if (Number(h["equip_" + i])) bad.push(`${id}.equip_${i}=${h["equip_" + i]} (chưa mặc gì)`);
     if (Number(h["ninja_tool_" + i])) bad.push(`${id}.ninja_tool_${i}=${h["ninja_tool_" + i]} (chưa có ninja tool)`);
   }
+  // hero_growth.md mục "Kỳ vọng cho tài khoản mới": ninja Lv.1 có ĐÚNG 1 kỹ năng (skill 1, Lv.1), 2..12 = 0.
+  if (Number(h.skill_1_lv) !== 1) bad.push(`${id}.skill_1_lv=${h.skill_1_lv} (kỳ vọng 1)`);
   for (let i = 2; i <= 12; i++) if (Number(h["skill_" + i + "_lv"])) bad.push(`${id}.skill_${i}_lv=${h["skill_" + i + "_lv"]} (kỳ vọng 0)`);
   return bad;
 }
@@ -225,9 +227,10 @@ const RULES = {
     if (Number(d.premium)) bad.push("premium=" + d.premium + " (chưa mua)");
     return bad;
   },
+  // Điểm kỹ năng: tài khoản mới đúng BẰNG trần VIP (hero_growth.md: VIP 8 → 53), không hơn.
   SkillUpgradeInfo: (d, ctx) => {
     const cap = capOf(ctx.attr);
-    return Number(d.leftCount) > cap ? ["leftCount=" + d.leftCount + " (trần theo VIP = " + cap + ")"] : [];
+    return Number(d.leftCount) === cap ? [] : ["leftCount=" + d.leftCount + " (kỳ vọng đúng trần VIP = " + cap + ")"];
   },
   // Lượt mua/ngày: mọi bộ đếm = 0 (trừ ARENA_BEAST_RANK = hạng đấu trường hiện tại của mock).
   DailyInfo: (d) => Object.entries(d.dailyCount || {})
