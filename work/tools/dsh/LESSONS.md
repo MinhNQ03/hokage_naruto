@@ -79,3 +79,4 @@ Trước khi kết luận "đã ổn" ở bất kỳ màn/tính năng nào, đ�
 - Biến module dùng chung (Map/{} ở đầu file handler) = dữ liệu người này lẫn sang người khác khi có nhiều người chơi. Mọi state theo người chơi phải khoá theo nhân vật (T3q2 bảng phiên trận, T5a).
 - Lỗi dữ liệu thì sửa ở server, không vá client cho khớp dữ liệu sai (T3q2 #16).
 - T3q6: ĐẠT — tự sửa kết luận sai khi có bằng chứng mới (binary), trung thực về giới hạn quét tĩnh.
+- T3q2: ĐẠT (agent Claude hoàn tất sau khi DeepSeek hết tiền) — tìm đúng gốc #16 ở id người chơi.
