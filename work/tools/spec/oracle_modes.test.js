@@ -105,6 +105,50 @@ check("cấp mở chế độ lấy từ global_var: Đấu trường 10, Tháp 
   assert.strictEqual(O.openLevel("NINJA_FIGHT_OPEN_LV"), 30);
 });
 
+// --- Tháp Thất Lạc / Tháp vô hạn ---
+check("tháp thường 35 tầng, giá rương 1..4 = 0/100/150/200 kim cương (LostTowerView.js:373, TOWER_BOX_*)", () => {
+  assert.strictEqual(O.towerMaxLayer(), 35);
+  assert.deepStrictEqual(O.towerBoxPrices(), [0, 100, 150, 200]);
+  assert.strictEqual(O.towerBoxPrice(1), 0);
+  assert.strictEqual(O.towerBoxPrice(4), 200);
+});
+check("mở tháp cần cấp 60, skip tầng giá 900 (global_var)", () => {
+  assert.strictEqual(O.TH.openLv, 60);
+  assert.strictEqual(O.TH.skipCost, 900);
+  assert.strictEqual(O.openLevel("TOWER_OPEN_LV"), 60);
+});
+check("tháp vô hạn: id ải = start + tầng (Chapter.js:37-57)", () => {
+  assert.strictEqual(O.endlessTowerStart(10), 85000);
+  assert.strictEqual(O.endlessTowerChapter(10, 1), 85001);
+  assert.strictEqual(O.endlessTowerChapter(14, 1), 105001);
+  assert.strictEqual(O.endlessTowerStart(9), null);
+});
+check("số tầng mỗi tháp vô hạn = số ải của difficult đó (300/200/200/200/200)", () => {
+  assert.deepStrictEqual(
+    [10, 11, 12, 13, 14].map(O.endlessTowerLayers),
+    [300, 200, 200, 200, 200]
+  );
+});
+check("bảng tower phủ hạng 1..1000, hạng 1 → rương 82021..82024", () => {
+  const r1 = O.towerRankRow(1);
+  assert.strictEqual(r1.rank_start, 1);
+  assert.deepStrictEqual([r1.box_id_1, r1.box_id_2, r1.box_id_3, r1.box_id_4], [82021, 82022, 82023, 82024]);
+  assert.deepStrictEqual(
+    [r1.weight_1, r1.weight_2, r1.weight_3, r1.weight_4],
+    [9, 85, 55, 25]
+  );
+  assert.strictEqual(O.towerRankRow(1000).rank_start, 951);
+  assert.strictEqual(O.towerRankRow(1001), null);
+  assert.strictEqual(O.towerRankRow(0), null);
+});
+check("làm mới tháp: goods2 17001 (tháp 10), 19001..19004 (tháp 11..14)", () => {
+  assert.strictEqual(O.towerRefreshGoodsId(10), 17001);
+  assert.strictEqual(O.towerRefreshGoodsId(14), 19004);
+  const rows = O.CONF.goods2.filter((r) => r.id === 17001);
+  assert.strictEqual(rows[0].price, 0); // lần làm mới đầu miễn phí
+  assert.strictEqual(rows[1].price, 15000); // lần sau 15.000 kim cương
+});
+
 for (const c of cases) {
   try {
     c.fn();

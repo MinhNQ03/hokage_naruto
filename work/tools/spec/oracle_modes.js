@@ -178,10 +178,56 @@ function openLevel(name) {
   return Number(globalVar[name]);
 }
 
+// ---------------------------------------------------------------------------
+// Tháp Thất Lạc / Tháp vô hạn
+// ---------------------------------------------------------------------------
+const TH = {
+  maxLayer: 35, // LostTowerView.js:373 chặn cứng tầng 35
+  // global_var TOWER_BOX_1..4_STONE — giá mở rương 1..4 của tháp thường (kim cương).
+  boxPrices: [1, 2, 3, 4].map((i) => Number(globalVar["TOWER_BOX_" + i + "_STONE"])),
+  // TOWER_OPEN_LV, NOEND_TOWER_SKIP_COST_COIN, NOEND_TOWER_EXTRA_BONUS, OTHER_NOEND_TOWER_LEVEL_LIMIT
+  openLv: Number(globalVar.TOWER_OPEN_LV),
+  skipCost: Number(globalVar.NOEND_TOWER_SKIP_COST_COIN),
+  extraBonus: Number(globalVar.NOEND_TOWER_EXTRA_BONUS),
+  otherLevelLimit: Number(globalVar.OTHER_NOEND_TOWER_LEVEL_LIMIT),
+};
+const towerMaxLayer = () => TH.maxLayer;
+const towerBoxPrices = () => TH.boxPrices.slice();
+// Rương thứ index (1..4) giá theo TOWER_BOX_<index>_STONE — LostTowerRewardBoxItem.js:95.
+const towerBoxPrice = (index) => TH.boxPrices[(Number(index) || 1) - 1];
+
+// Chapter.js:37-57 — id ải đầu tiên của tháp vô hạn theo độ khó (10..14).
+function endlessTowerStart(difficult) {
+  const d = Number(difficult);
+  return { 10: 85000, 11: 90000, 12: 95000, 13: 100000, 14: 105000 }[d] || null;
+}
+// Tầng N của tháp = ải startId + N (NOEndTowerView.js:262-263).
+function endlessTowerChapter(difficult, layer) {
+  const start = endlessTowerStart(difficult);
+  return start === null ? null : start + (Number(layer) || 0);
+}
+// Số tầng của 1 tháp = số ải của difficult đó trong chapter.
+function endlessTowerLayers(difficult) {
+  const d = Number(difficult);
+  return CONF.chapter.filter((r) => r.difficult === d).length;
+}
+// Bảng tower: hạng rank thuộc dòng nào (rank_start..end_start).
+function towerRankRow(rank) {
+  const r = Number(rank) || 0;
+  return towerRank.find((row) => r >= row.rank_start && r <= row.end_start) || null;
+}
+// Chapter.js:59-75 — mã goods2 dùng để làm mới tháp (1 lần/tháng).
+function towerRefreshGoodsId(difficult) {
+  const d = Number(difficult);
+  return { 10: 17001, 11: 19001, 12: 19002, 13: 19003, 14: 19004 }[d] || null;
+}
+
 module.exports = {
   CONF, DIFFICULT, TASK_REWARD, BOX_DROP, globalVar,
   chapterCost, starsForDeaths, goldForClear, chapterDrops, extraAttemptRow,
   chapterAttempts, sweepMaxCount, starBoxes, achievementRewards, chapterCounts,
   teamLevelRow, teamExpToNext, maxStamina, staminaRegenSeconds, openLevel,
+  towerMaxLayer, towerBoxPrices, towerBoxPrice, towerRankRow, endlessTowerStart,
+  endlessTowerChapter, endlessTowerLayers, towerRefreshGoodsId, TH,
   chapter, level, school, towerRank, signIn, achievement,
 };
