@@ -16,7 +16,7 @@ export DEEPSEEK_API_KEY
 # Own harness home so the desktop app's settings (v4-pro/high) do not apply; model per job via env.
 export DSH_HOME="$HOME/.dsh-worker"; mkdir -p "$DSH_HOME"
 printf 'agent-default-model:\n  provider: deepseek-official\n  model: %s\n  reasoningEffort: %s\n' \
-  "${DSH_MODEL:-deepseek-v4-flash}" "${DSH_EFFORT:-high}" > "$DSH_HOME/settings.yaml"
+  "${DSH_MODEL:-deepseek-flash}" "${DSH_EFFORT:-high}" > "$DSH_HOME/settings.yaml"
 DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
   node /opt/DeepSeek-Harness/resources/harness/lib/bin.js --profile headless \
   --patch "$repo/work/tools/dsh/headless.patch.yml" "$*" \
