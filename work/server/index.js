@@ -166,8 +166,9 @@ wss.on("connection", (ws) => {
   ws._lastAttr = null;
   ws._ready = false;
   // A closed socket means that player's battle scene is gone, so its fight sign can never be
-  // settled and must not linger (other players' sessions are untouched).
-  ws.on("close", () => { if (ws._state) FIGHT_SESSION.clearFor(ws._state.player.id); });
+  // settled and must not linger (other players' sessions are untouched). A socket that never logged
+  // in (WS test scripts, tools) plays the default state, i.e. player id 0.
+  ws.on("close", () => FIGHT_SESSION.clearFor(ws._state ? ws._state.player.id : 0));
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
