@@ -92,3 +92,9 @@ Trước khi kết luận "đã ổn" ở bất kỳ màn/tính năng nào, đ�
 - **Không "chép tay nội dung master theo từng file"** khi guard chặn merge: lịch sử mất cha master, Claude phải gộp lại. Kéo master bằng `git pull --no-rebase main master`, hoặc để Claude merge.
 - **Lỗi người dùng báo bằng lời → tìm đúng CHỖ NHÌN THẤY trên màn trước khi kết luận.** "Naruto đầu game cứ được Cửu Vĩ": TJ kết luận là ảnh nền intro (hành vi gốc), nhưng gốc thật là nhãn "Cửu" trên thẻ Naruto vì `beast_store.js` mở sẵn mọi Vĩ thú cho 10020 (seed mock cũ). Liệt kê MỌI nơi chữ/hình đó có thể hiện cho tài khoản mới (thẻ ninja, đội hình, màn Vĩ thú, intro), kiểm từng nơi, rồi mới chọn gốc.
 - **Giữ nguyên kiểu xuống dòng của file gốc (CRLF/LF).** Sửa 1 dòng trong file CRLF mà đổi cả file sang LF làm diff 2.000+ dòng: che mất thay đổi thật khi review và gây xung đột khi merge. Kiểm `git diff --stat` với `--ignore-cr-at-eol` trước khi commit.
+
+## Regress không bao giờ chạy trên server người dùng (23:00 31/10)
+Claude chạy `bash work/tools/regress.sh` trên clone master mà không đặt MOCK_PORT → mặc định 8899 = mock người dùng
+nối DB thật `ninja` → 280 tài khoản test lọt vào DB thật (đã sao lưu `~/Downloads/ninja-backups/` rồi xoá). Nay
+regress.sh thoát mã 2 nếu thiếu MOCK_PORT, MOCK_PORT=8899 hoặc PGDATABASE khác ninja_test. Mọi tool tự dựng mock cũng
+vậy: không có giá trị mặc định trỏ vào cổng/DB người dùng.
