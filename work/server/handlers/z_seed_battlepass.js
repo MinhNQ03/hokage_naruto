@@ -61,7 +61,7 @@ module.exports = {
     const kind = params && params[0];
     if (kind === "xp" && state().xp_uses > 0) { state().xp_uses--; state().xp = Math.min(state().xp + 500, MAX_LEVEL * XP_PER_LEVEL); }
     else if (kind === "premium" && state().premium_uses > 0 && !state().premium) { state().premium_uses--; state().premium = 1; }
-    else return E.noUses(kind === "premium" ? "mở Battle Pass cao cấp" : "nhận EXP Battle Pass");
+    else return E.noUses(kind === "premium" ? "mở Battle Pass cao cấp" : "nhận EXP Battle Pass", false);
     return view();
   },
 };

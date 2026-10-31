@@ -10,8 +10,9 @@
 // Handlers call a cause by name (E.gold(500), E.claimed("nhiệm vụ ngày")) so a wrong message can be
 // fixed in one place; the audit refuses any error built outside this file.
 //
-// Code table source: work/client/res/language/vn.json (`error_<code>`), Macro.js:42-880.
-const CLIENT_VN = require("../client/res/language/vn.json");
+// Code table source: work/client/res/language/vn.json (`error_<code>`), Macro.js:42-880. The server does
+// NOT read the client files (a missing client tree must never break the backend): work/tools/error_audit.js
+// loads vn.json and proves every code here has a row the client can render.
 
 // The reasons the mock can answer with (client code on the right).
 const CODE = {
@@ -182,9 +183,5 @@ const E = {
 
 // Every code this file can produce — the audit requires a client `error_<code>` row for each.
 function codes() { return Array.from(new Set(Object.values(CODE))); }
-// Client row text for a code (null when the client has no string: the player would see "undefined").
-function clientText(code) {
-  return Object.prototype.hasOwnProperty.call(CLIENT_VN, "error_" + code) ? CLIENT_VN["error_" + code] : null;
-}
 
-module.exports = { CODE, MONEY, E, e, codes, clientText };
+module.exports = { CODE, MONEY, E, e, codes };

@@ -39,7 +39,10 @@ const fail = (m) => { fails += 1; console.log("FAIL  " + m); };
 const pass = (m) => console.log("PASS  " + m);
 
 const ERRORS = require(path.join(SERVER, "errors"));
-const { CODE, E, codes, clientText } = ERRORS;
+const { CODE, E, codes } = ERRORS;
+// The client's own error table: a code renders as LANSTR["error_<code>"] in the listeners that ignore
+// `msg` (FightScene After* branches, Login) — no row means the player sees the word "undefined".
+const clientText = (code) => (Object.prototype.hasOwnProperty.call(VN, "error_" + code) ? VN["error_" + code] : null);
 
 // Codes the client renders itself, not from the `error_<code>` table. Each needs a reason.
 const CODE_ALLOWED = {
