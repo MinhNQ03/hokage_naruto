@@ -2911,7 +2911,10 @@ var MainSceneLayer = cc.Layer.extend({
 var MainScene = cc.Scene.extend({
     onEnter: function() {
         this._super();
-        if (cc.sys.isNative)
+        // Chỉ gọi khi engine native THẬT SỰ có API này: binding JSB đi kèm app iOS
+        // (script/jsb_dragonbones_auto_api.jsc) đăng ký dgb.Armature + cc.DragonBonesNode, không có
+        // dgb.Cocos2dxFactory → gọi thẳng sẽ TypeError trong onEnter (màn đứng im, không vào được).
+        if (cc.sys.isNative && typeof dgb !== "undefined" && dgb.Cocos2dxFactory)
         {
             dgb.Cocos2dxFactory.destroyInstance();
         }

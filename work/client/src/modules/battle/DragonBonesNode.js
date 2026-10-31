@@ -126,9 +126,13 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
 
     skeletonFile = "res/character/" + skeletonFile + ".json";
     textureFile = "res/character/" + textureFile + ".json";
-    if (cc.sys.isNative)
+    // Native factory (dragonBones JSB cũ) chỉ dùng khi engine thật sự có; app iOS đóng gói binding
+    // mới (script/jsb_dragonbones_auto_api.jsc: dgb.Armature + cc.DragonBonesNode) nên rơi xuống
+    // nhánh JS bên dưới — cùng implementation đang chạy trên web, tránh TypeError khi tạo nhân vật.
+    var nativeFactory = (typeof dgb !== "undefined" && dgb.Cocos2dxFactory) ? dgb.Cocos2dxFactory : null;
+    if (cc.sys.isNative && nativeFactory)
     {
-        var factory = dgb.Cocos2dxFactory.getInstance();
+        var factory = nativeFactory.getInstance();
         var node = factory.buildArmature(skeletonFile, textureFile, dragonBonesName, "", dragonBonesName);
         if (node)
         {

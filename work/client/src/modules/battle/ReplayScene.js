@@ -1023,7 +1023,8 @@ var ReplayScene = cc.Scene.extend({
     onEnter: function() {
         this._super();
 
-        if (cc.sys.isNative)
+        // Xem MainScene.onEnter: guard dgb.Cocos2dxFactory (app iOS dùng cc.DragonBonesNode).
+        if (cc.sys.isNative && typeof dgb !== "undefined" && dgb.Cocos2dxFactory)
         {
             dgb.Cocos2dxFactory.destroyInstance();
         }
