@@ -32,6 +32,11 @@ for (const r of CONFIG.hero_quality) {
 const equipCfg = {};
 for (const e of CONFIG.equip) equipCfg[e.id] = e;
 
+// Every new character starts from exactly the same state (T5b): the only variation the old mock had
+// was a random team name, which made two brand-new accounts look different on the HUD. The player
+// renames in game (ChangeName), so a fixed default is what the real first-login state looks like.
+const DEFAULT_NAME = "Nhẫn Giả";
+
 // The real server sends computed stats with each hero record (Hero.initUpdate reads hp/atk/def/mp/
 // mp_def/cri/mp_cri); without them the client builds units with NaN stats and the battle anti-cheat
 // ends every fight ("Illegal data"). Same growth formula the client uses for monsters
@@ -107,7 +112,7 @@ function makeState() {
     team_name: "Admin", team_lv: 50, team_exp: 0, vip_lv: 15, vip_exp: 0,
     gold: 999999999, stone: 999999999, sp: 999,
   } : {
-    team_name: "Nhẫn Giả " + (100 + Math.floor(Math.random() * 900)), team_lv: 1, team_exp: 0,
+    team_name: DEFAULT_NAME, team_lv: 1, team_exp: 0,
     vip_lv: Number(GV.INIT_VIP) || 0, vip_exp: 0,
     gold: Number(GV.INIT_GOLD) || 0, stone: Number(GV.INIT_STONE) || 0, sp: teamLevels[1].init_sp,
   };
