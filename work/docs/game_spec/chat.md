@@ -41,6 +41,6 @@ Không có (không tính nhiệm vụ/thành tựu/sự kiện). Chấm đỏ ch
 | Hạng mục | Handler | Đánh giá |
 |---|---|---|
 | `Chat` / `ChatMessage` / `LsvChat*` | `z_seed_social.js:34`, `z_seed_chapters.js:20` (thắng `g1.js:40`, `handlers_ext.js:14`) | ĐÚNG: lưu tin, chặn rỗng; lịch sử 30 tin cuối |
-| `BuyWorldChatCount` | `zzz_charges.js:~44-56` | ĐÚNG khi có giá (`goods2` 11001); với `WORLD_CHAT_FREE_COUNT=0` client không bao giờ gọi |
-| `AddBlack`/`BlackList`/`RemoveFromBlack` | `z_seed_social.js:55-66` | ĐÚNG |
+| `BuyWorldChatCount` | `zzz_charges.js:43-56` | ĐÚNG khi có giá (`goods2` 11001); với `WORLD_CHAT_FREE_COUNT=0` client không bao giờ gọi |
+| `AddBlack`/`BlackList`/`RemoveFromBlack` | `z_seed_social.js:49-66` | ĐÚNG |
 | Chat bang | — | Phụ thuộc bang (chưa có bang ⇒ xem `bang_hoi.md`) |

@@ -52,7 +52,7 @@ hạng 1 → 80001 / 81001 / 81101; 2 → 80002 / 81002 / 81102; 3 → 80003 / 8
 ## Hiện trạng mock
 | Hạng mục | Handler | Đánh giá |
 |---|---|---|
-| `MessageInfo` | `zz_events.js:187` (thắng `z_seed_shop.js:44`) | Đúng dạng. **SAI nội dung**: gieo sẵn 3 thư "Hệ thống" (`zz_events.js:111-118`) gồm 1.000.000 vàng + 1.000 KC, 10 vật phẩm + 100 thể lực — không có trong config; tài khoản mới nhận thêm tiền ngoài `INIT_*` |
+| `MessageInfo` | `zz_events.js:187` (thắng `z_seed_shop.js:44`) | Đúng dạng. **SAI nội dung**: gieo sẵn 3 thư "Hệ thống" (`zz_events.js:97-107`) gồm 1.000.000 vàng + 1.000 KC, 10 vật phẩm + 100 thể lực — không có trong config; tài khoản mới nhận thêm tiền ngoài `INIT_*` |
 | `ReadMessage` | `zz_events.js:188-196` (thắng `g3.js:59`) | Cộng `params.items`; **THIẾU** xử lý `box_id`/`params.boxId` ⇒ thư thưởng hạng không trao gì |
 | Sinh thư thưởng hạng Đấu Trường (loại 2, 6, 7) | — | **THIẾU hoàn toàn** (người chơi #6) — `ArenaFight` mock không đổi hạng, không sinh thư |
 | Thư Tháp Vô Hạn (17), Boss (19), Bóng tối… | — | **THIẾU** |

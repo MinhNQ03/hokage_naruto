@@ -58,7 +58,7 @@ Hiển thị: nhiệm vụ đạt mục tiêu (`PLAYER_DIALY_TASK_x >= amount`) 
 ## Hiện trạng mock
 | Hạng mục | Handler | Đánh giá |
 |---|---|---|
-| `DailyInfo` | `zz_events.js:197`, `dailyCount()` :168-183 | **SAI**: `PLAYER_DIALY_TASK_<t> = max(1, amount)` cho MỌI nhiệm vụ ⇒ tất cả đã đủ mục tiêu ngay (nhận được không cần chơi). Không có hook tăng tiến độ nào (grep `PLAYER_DIALY_TASK` chỉ có ở file này) ⇒ lỗi "hành động không tính nhiệm vụ" (người chơi #4, #5, #10) |
-| `DailyTaskAward` | `zz_events.js:198-210` | **SAI**: `TASK_AWARD = {1,2,4,5,8}` (`:191`) bỏ qua `award_type` 3 (exp đội) và 10 (exp VIP) ⇒ chỉ cộng 500 KC, mất 200 exp đội + 100 exp VIP; thể lực luôn 60 (đúng khung tối), thiếu 120 khung 12h; không kiểm khung giờ; cờ `…_12_12/18/21` không bao giờ được đặt ⇒ nhiệm vụ thể lực không biến mất sau khi nhận |
+| `DailyInfo` | `zz_events.js:197`, `dailyCount()` :111-125 | **SAI**: `PLAYER_DIALY_TASK_<t> = max(1, amount)` cho MỌI nhiệm vụ ⇒ tất cả đã đủ mục tiêu ngay (nhận được không cần chơi). Không có hook tăng tiến độ nào (grep `PLAYER_DIALY_TASK` chỉ có ở file này) ⇒ lỗi "hành động không tính nhiệm vụ" (người chơi #4, #5, #10) |
+| `DailyTaskAward` | `zz_events.js:198-210` | **SAI**: `TASK_AWARD = {1,2,4,5,8}` (`zz_events.js:127`) bỏ qua `award_type` 3 (exp đội) và 10 (exp VIP) ⇒ chỉ cộng 500 KC, mất 200 exp đội + 100 exp VIP; thể lực luôn 60 (đúng khung tối), thiếu 120 khung 12h; không kiểm khung giờ; cờ `…_12_12/18/21` không bao giờ được đặt ⇒ nhiệm vụ thể lực không biến mất sau khi nhận |
 | Reset hằng ngày | — | **THIẾU**: `dailyDone` không bao giờ reset |
 | Thẻ | `dailyCount` | ĐÚNG: tài khoản mới không có thẻ (chỉ MOCK_ADMIN) |

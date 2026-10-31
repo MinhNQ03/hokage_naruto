@@ -40,7 +40,7 @@ Mẫu tháng 10 (`month=10`, 31 dòng): ngày 1 = 100 kim cương (type 5); ngà
 ## Hiện trạng mock
 | Hạng mục | Handler | Đánh giá |
 |---|---|---|
-| `SignInInfo` | `zz_events.js:133` (thắng `z_seed_shop.js:41`, `rpc_handlers.js:21`) | **SAI**: `signIn.days` khởi tạo sẵn ngày `1..hôm nay-1` (`zz_events.js:33-34`) cho MỌI tài khoản ⇒ tài khoản mới (31/10) hiện "Tích lũy 30 ngày"; trạng thái dùng chung cho toàn tiến trình, tháng cố định lúc nạp module |
+| `SignInInfo` | `zz_events.js:133` (thắng `z_seed_shop.js:41`, `rpc_handlers.js:21`) | **SAI**: `signIn.days` khởi tạo sẵn ngày `1..hôm nay-1` (`zz_events.js:31-32`) cho MỌI tài khoản ⇒ tài khoản mới (31/10) hiện "Tích lũy 30 ngày"; trạng thái dùng chung cho toàn tiến trình, tháng cố định lúc nạp module |
 | `SignIn` | `zz_events.js:134-141` (thắng `g4.js:38` `ok`, `zzz_unmodeled`) | **SAI** dòng thưởng: trao `signInRow(ngày dương lịch)` thay vì dòng `count+1`; **SAI** thiếu nhân đôi VIP; ĐÚNG chống trùng ngày, ĐÚNG đơn vị loại (TASK_AWARD) |
 | Chấm đỏ | client | Đúng khi `days` đúng |
 Chi tiết: `work/tools/reports/TSb_bugs.md` mục Điểm danh.
