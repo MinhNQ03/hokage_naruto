@@ -247,3 +247,6 @@ t7a_online 22/0      work/admin/test/run.js 160/0
 - **Chữ full-width trong `res/language/vn.json`** (13 giá trị, vd "Dừng tay lại！", "Không đủ Vàng！"):
   vẫn còn vì file này là symlink vào `work/decoded` (luật: không sửa `work/decoded`). Ghi nhận để T4a/T4b
   sau xử lý nếu được phép sửa language pack.
+
+## Review (Claude, 2026-10-31)
+ĐẠT. #105 gốc 2 tầng (server không lưu 6 cờ hướng dẫn + mask client mồ côi), ảnh trước/sau đã xem (1 mask). port_audit chặn cả loại cổng cứng. Regress 63/0 của job. Còn: #106/#108 chưa chơi lại bằng click (OOM Chrome) — kiểm lại ở lượt playtest sau. Phát hiện khi review ảnh: thẻ Naruto tài khoản mới có nhãn "Cửu" vì beast_store mở sẵn mọi Vĩ thú cho 10020 (#35) — giao job riêng.
