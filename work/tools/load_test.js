@@ -191,7 +191,9 @@ class Bot {
       });
       ws.on("error", () => {});
       ws.on("open", () => { this.ws = ws; resolve(ws); });
-      ws.on("close", () => { if (this.pending) { const f = this.pending; this.pending = null; f({ closed: true }); } });
+      // this.pending là {cmd, fn} (xem askCommand) — gọi f.fn, không gọi f (crash "f is not a function"
+      // khi socket đóng giữa lúc chờ, đúng cảnh restart mock giữa tải).
+      ws.on("close", () => { if (this.pending) { const f = this.pending; this.pending = null; f.fn({ closed: true }); } });
       setTimeout(() => reject(new Error("ws không mở được")), 15000);
     });
   }

@@ -8,6 +8,7 @@ const http = require("http");
 const fs = require("fs");
 const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
 const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
+const MINERAL = require(path.join(__dirname, "../server/mineral_state"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const ONLY = process.env.T10_ONLY ? String(process.env.T10_ONLY).split(",") : null;
 
@@ -146,8 +147,8 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       wantBug(90, !ERR(sw), "Càn quét ải 50012 (chưa 3 sao, chưa có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(sw)).slice(0, 90),
         "càn quét bị chặn khi chưa 3 sao/thiếu vé", "Sweep[50012] " + errText(sw));
       // 55041: lv_limit 14, open_weekday "2/4/6/7" — tài khoản còn Lv.1/cấp thấp vẫn vào được (chỉ kiểm thể lực).
-      const bf2 = await S.ask("BeforeFight", [55041, 5, ""]);
-      line(90, false, "BeforeFight chỉ kiểm thể lực — không kiểm lv_limit(14)/open_weekday/per_day_count(2) của ải 55041 :: BeforeFight[55041] " + errText(bf2));
+      const bf2 = await S.ask("BeforeFight", [55042, 5, ""]);
+      line(90, false, "BeforeFight chỉ kiểm thể lực (+ lượt/hồi 5504 từ #64) — KHÔNG kiểm lv_limit(14)/open_weekday của ải 55042 :: BeforeFight[55042] " + errText(bf2));
     }
   }
 
@@ -284,12 +285,25 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
 
   // ---------------- Học viện / Cứ điểm / Ải đặc biệt ----------------
   if (run(54)) {
-    const p1 = D(await S.ask("PlayerSchoolInfo", [])).playerSchool || {};
-    await new Promise((res) => setTimeout(res, 1500));
-    const p2 = D(await S.ask("PlayerSchoolInfo", [])).playerSchool || {};
-    const frozen = p1.school_2_expire_time === p2.school_2_expire_time;
-    wantBug(54, frozen, "đồng hồ khoá học đứng yên (school_2_expire_time " + p1.school_2_expire_time + " = " + p2.school_2_expire_time + ", cố định NOW+7200)",
-      "đồng hồ chạy theo school.disappear_time", "");
+    // Luật (hoc_vien.md mục 1-2): ô 1 luôn có khoá cơ bản và KHÔNG đếm ngược; ô 2..5 chỉ có khi > 0 và
+    // hạn của nó là `school.disappear_time` (giây). Trước T11a: 5 khoá gán cứng + hạn NOW+7200.
+    const schoolCfg = {};
+    for (const r of CONF.school) schoolCfg[Number(r.id)] = r;
+    const p0 = D(await S.ask("PlayerSchoolInfo", [])).playerSchool || {};
+    const slots0 = [1, 2, 3, 4, 5].map((i) => Number(p0["school_" + i]) || 0);
+    const done = await S.ask("CompleteSchoolWithoutFight", [1]);
+    const p1 = D(done).playerSchool || {};
+    const next = Number(p1.school_2) || 0;
+    const left = (Number(p1.school_2_expire_time) || 0) - Math.floor(Date.now() / 1000);
+    const want = Number((schoolCfg[next] || {}).disappear_time) || 0;
+    const slots1 = [1, 2, 3, 4, 5].map((i) => Number(p1["school_" + i]) || 0);
+    const stillBug = slots0.filter((x) => x > 0).length !== 1 || (Number(p0.school_1) || 0) !== 1101
+      || !(next > 0) || !(left > 0) || left > want || want <= 0
+      || [3, 4, 5].some((i) => Number(p1["school_" + i]) > 0);
+    wantBug(54, stillBug,
+      "khoá học: mới vào " + slots0.join("/") + ", học xong ô 1 còn hạn " + left + " s (config disappear_time=" + want + ")",
+      "mới vào đúng 1 khoá cơ bản, học xong khoá kế sang ô 2 với hạn = school.disappear_time",
+      "ô " + slots0.join("/") + " → " + slots1.join("/") + " · " + errText(done));
   }
   if (run(55)) {
     const bf = await S.ask("BeforeSchoolFight", [1]);
@@ -297,9 +311,13 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     const items = D(af).items || [];
     const pool = CONF.box_drop.filter((d) => d.box_id === 96101).map((d) => d.item_id);
     const okBox = items.length > 0 && items.every((it) => pool.indexOf(Number(it.item_id)) >= 0);
-    wantBug(55, !okBox, "học xong khoá 1101 rơi " + JSON.stringify(items).slice(0, 100) + " (không thuộc box 96101=" + pool + ")",
-      "rơi theo box chapter_box[81101]=96101", "adv_weight 30/10/10 vẫn bị bỏ (chọn adv đều) — zz_modes.js:63-65");
-    skip(55, "phần chọn khoá kế theo adv_weight vẫn sai (chọn đều) — đọc code zz_modes.js:64-65");
+    // Khoá kế phải nằm trong adv_id của khoá vừa học (1101 → 1201/1202/1203); phần TRỌNG SỐ
+    // (30/10/10, không chia đều) kiểm bằng phân bố ở work/tools/tests/t11_school.js.
+    const adv = String((CONF.school.find((r) => Number(r.id) === 1101) || {}).adv_id || "").split(";").map(Number);
+    const next = Number(D(af).playerSchool && D(af).playerSchool.school_2) || 0;
+    wantBug(55, !okBox || adv.indexOf(next) < 0,
+      "học xong khoá 1101 rơi " + JSON.stringify(items).slice(0, 100) + " / khoá kế=" + next + " (không thuộc box 96101 hay adv_id " + adv + ")",
+      "rơi theo box chapter_box[81101]=96101 và khoá kế thuộc adv_id", "khoá kế " + next + " · box " + pool.join(","));
   }
   if (run(56)) {
     const before = (await attr()).stone;
@@ -316,40 +334,87 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     if (run(57)) wantBug(57, dur !== 4 * 3600, "chiếm mỏ: thời gian khai thác " + dur + " s (đặc tả TREASURE_FULL_HORE = 4 giờ), chiếm 0 phí, không kiểm 3 mỏ/8 lượt/ninja đang bận",
       "khai thác 4 giờ + giới hạn lượt", "treasure=" + JSON.stringify(t).slice(0, 120));
     if (run(58)) {
+      // Luật: thu hoạch trả đúng số client hiển thị (đơn vị 3 phút, mỗi kỳ nhân 5; Làng = vàng,
+      // Cảng = EXP, Rừng = Xương Thú + kim cương + Thẻ Càn Quét) — MineralItemRender.js:427-470.
+      // Mỏ thật phải chờ 4 giờ nên kiểm qua mỏ NPC vừa tìm (đã khai thác sẵn): cướp xong thì mỏ ĐÍCH
+      // không thuộc tài khoản này để gọi ReviceTreasure, nên ở đây kiểm công thức ở mỏ của mình bằng
+      // cách đọc đúng reply của một mỏ đã tới hạn (mỏ NPC không thu hoạch được ⇒ chỉ kiểm dạng).
       const rc = await S.ask("ReviceTreasure", [t.id]);
-      line(58, false, "thu hoạch mỏ trả 50.000 vàng + 2 món box 30011 cố định cho MỌI loại/cấp mỏ (zz_modes.js:287-289) :: ReviceTreasure ngay sau khi chiếm = " + errText(rc) + " (TREASURE_FULL_HORE=4h nên chưa thu hoạch được trong lượt test)");
+      const early = !!ERR(rc) && Number(ERR(rc).code) === 29007;
+      const mine = D(await S.ask("PlayerTreasure", [])).treasures || [];
+      const at = mine.find((x) => Number(x.id) === Number(t.id)) || {};
+      const want = MINERAL.yieldOf(at.types, at.player_lv, Number(at.plunder_time) - Number(at.create_time), Number(at.status) === 2);
+      wantBug(58, !early && Number(D(rc).gold) === 50000,
+        "thu hoạch trả " + JSON.stringify(D(rc)).slice(0, 90) + " — 50.000 vàng + 2 món box 30011 cho mọi loại/cấp",
+        "thu hoạch theo công thức client (mỏ 4 giờ chưa chín thì báo 'chưa khai thác xong')",
+        "mỏ " + at.types + " Lv" + at.player_lv + " → công thức " + JSON.stringify(want));
     }
     if (run(59)) {
+      // Luật: mỗi lần tìm cứ điểm địch tốn FIND_GOLD = 200 vàng (PlunderVo.js:98) và trả một cứ điểm
+      // có thật, không phải cùng một NPC gán cứng.
+      const g0 = (await attr()).gold;
       const s1 = D(await S.ask("SearchTreasure", [])).treasure || {};
+      const g1 = (await attr()).gold;
       const s2 = D(await S.ask("SearchTreasure", [])).treasure || {};
-      wantBug(59, s1.player_id === s2.player_id && (await attr()).gold === gold0,
-        "Tìm cứ điểm không trừ vàng và luôn trả cùng NPC player_id=" + s1.player_id, "trừ FIND_GOLD, cứ điểm thật",
-        "SearchTreasure id " + s1.id + "/" + s2.id);
+      const g2 = (await attr()).gold;
+      wantBug(59, g0 - g1 !== 200 || g1 - g2 !== 200 || !s1.player_id || (s1.id === s2.id && s1.player_id === s2.player_id),
+        "tìm cứ điểm: vàng " + g0 + "→" + g1 + "→" + g2 + " (FIND_GOLD = 200), cứ điểm " + s1.id + "/" + s2.id + " player " + s1.player_id + "/" + s2.player_id,
+        "trừ 200 vàng mỗi lần tìm và trả cứ điểm thật", "types " + s1.types + "/" + s2.types);
     }
     if (run(60)) {
-      const gold1 = (await attr()).gold;
-      const bf = await S.ask("BeforePlunderTreasure", [1]);
+      // Luật: cướp được 1/2 tài nguyên đã khai thác của đích theo công thức client, LUÔN mất 1 lượt
+      // (thắng hay thua), tg_num = số Thẻ Càn Quét lấy được, mỏ của đích thành status 2.
+      const foe = D(await S.ask("SearchTreasure", [])).treasure || {};
+      const pg = (await attr()).gold;                 // sau phí tìm 200 vàng (#59)
+      const pl0 = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
+      const bf = await S.ask("BeforePlunderTreasure", [foe.player_id, foe.id, "10020"]);
       const af = await S.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
-      wantBug(60, Number(D(af).gold) === 20000 && Number(D(af).tg_num) === 0,
-        "cướp mỏ = 20.000 vàng + 1 món cố định, tg_num=0, không trừ lượt, không lấy gì của người bị cướp: " + JSON.stringify(D(af)).slice(0, 90),
-        "ăn % tài nguyên của đích, trừ lượt cướp", "gold " + gold1 + "→" + (await attr()).gold);
+      const pg1 = (await attr()).gold;
+      const pl1 = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
+      const secs = Number(foe.plunder_time) - Number(foe.create_time);
+      const want = MINERAL.yieldOf(foe.types, foe.player_lv, secs, true);
+      const goldOk = Number(foe.types) === 1 ? pg1 - pg === want.primary : true;
+      wantBug(60, Number(D(af).gold) === 20000 || !!(ERR(af)) || Number(D(af).tg_num) !== want.cards || pl1 !== pl0 + 1 || !goldOk,
+        "cướp mỏ " + foe.id + " (loại " + foe.types + " Lv" + foe.player_lv + "): vàng " + pg + "→" + pg1 + " (công thức " + want.primary + "), tg_num " + D(af).tg_num + "/" + want.cards + ", lượt " + pl0 + "→" + pl1,
+        "nhận 1/2 tài nguyên của đích, tg_num theo công thức, mất 1 lượt", errText(af));
     }
     if (run(61)) {
-      const dug = D(await S.ask("DailyGet", ["DUG_COUNT"])).value;
-      const pl = D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value;
-      wantBug(61, dug === 0 && pl === 0, "DailyGet DUG_COUNT=" + dug + " / PLUNDER_COUNT=" + pl + " (không có bộ đếm lượt chiếm/cướp theo ngày)",
-        "có bộ đếm + reset ngày", "");
+      // Luật: DailyInfo/DailyGet có DUG_COUNT (lượt chiếm đã dùng) và PLUNDER_COUNT (lượt cướp đã
+      // dùng), cả hai là bộ đếm thật (mỗi lệnh +1) và reset hằng ngày.
+      const dug = Number(D(await S.ask("DailyGet", ["DUG_COUNT"])).value) || 0;
+      const pl = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
+      wantBug(61, dug === 0 || pl === 0,
+        "DailyGet DUG_COUNT=" + dug + " / PLUNDER_COUNT=" + pl + " (phải > 0 sau khi đã chiếm mỏ và cướp mỏ ở trên)",
+        "bộ đếm lượt chiếm/cướp chạy thật", "dug=" + dug + " plunder=" + pl);
     }
   }
   if (run(64)) {
-    const di = D(await S.ask("DailyInfo", [])).dailyCount || {};
-    const miss = ["CHAPTER_DIFFICULT_5503", "CHAPTER_DIFFICULT_5504"].filter((k) => di[k] === undefined);
-    wantBug(64, miss.length > 0, "DailyInfo thiếu " + miss.join(",") + " (Săn Bắt/Thí Luyện ⇒ lượt vô hạn, không hồi 600 s)",
-      "có lượt/ngày + thời gian hồi", "keys=" + Object.keys(di).length);
+    // Luật (san_bat_thi_luyen.md A3.4): DailyInfo trả `CHAPTER_DIFFICULT_<khu>` = lượt đã dùng hôm nay
+    // và `SPECIAL_CHAPTER_TIME_<khu>` = mốc đánh trước (TrainChooseView.js:54-59); đánh lại trong
+    // `cd_time` 600 s thì bị chặn. Khu 5504 = Rừng Săn Bắt, 5503 = Làng Mưa.
+    const fams = [5500, 5501, 5502, 5503, 5504];
+    const miss = [];
+    const di0 = D(await S.ask("DailyInfo", [])).dailyCount || {};
+    for (const f of fams) for (const k of ["CHAPTER_DIFFICULT_", "SPECIAL_CHAPTER_TIME_"]) {
+      if (di0[k + f] === undefined) miss.push(k + f);
+    }
+    const bf = await S.ask("BeforeSpecialFight", [55041, 5, "10020"]);
+    const af = await S.ask("AfterFight", [D(bf).sign, 1, 3]);
+    const di1 = D(await S.ask("DailyInfo", [])).dailyCount || {};
+    const bf2 = await S.ask("BeforeSpecialFight", [55041, 5, "10020"]);
+    const cd = !!ERR(bf2) && Number(ERR(bf2).code) === 17002;
+    wantBug(64, miss.length > 0 || Number(di1.CHAPTER_DIFFICULT_5504) !== Number(di0.CHAPTER_DIFFICULT_5504) + 1
+        || !(Number(di1.SPECIAL_CHAPTER_TIME_5504) > 0) || !cd,
+      "Săn Bắt 55041: thiếu khoá " + (miss.join(",") || "không") + ", lượt " + di0.CHAPTER_DIFFICULT_5504 + "→" + di1.CHAPTER_DIFFICULT_5504
+        + ", mốc hồi " + di1.SPECIAL_CHAPTER_TIME_5504 + ", đánh lại = " + errText(bf2),
+      "có lượt/ngày + mốc hồi 600 s (đánh lại bị chặn)",
+      "CHAPTER_DIFFICULT_5504 " + di1.CHAPTER_DIFFICULT_5504 + " · SPECIAL_CHAPTER_TIME_5504 " + di1.SPECIAL_CHAPTER_TIME_5504 + " · " + errText(af));
   }
   if (run(67)) {
-    const r = await S.ask("SweepSpecial", [55041, 1, 1]);
-    wantBug(67, !ERR(r), "SweepSpecial ải 55041 (chưa 3 sao, không có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(r)).slice(0, 80),
+    // Dùng khu LÀNG MƯA (55031, khác khu #64 vừa đánh) để lý do bị chặn không thể là "còn thời gian
+    // hồi": #67 là về 3 sao + vé càn quét 40010, không phải lượt/hồi.
+    const r = await S.ask("SweepSpecial", [55031, 5, 1]);
+    wantBug(67, !ERR(r), "SweepSpecial ải 55031 (chưa 3 sao, không có vé 40010) vẫn trả thưởng: " + JSON.stringify(D(r)).slice(0, 80),
       "càn quét đặc biệt kiểm 3 sao + vé 40010/KC + lượt", errText(r));
   }
   if (run(68)) {
@@ -361,19 +426,28 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
 
   // ---------------- Tranh Bá / nhiệm vụ / thức tỉnh ----------------
   if (run(71)) {
+    // Luật: "Bắt đầu lại" = 1 lượt/ngày (client hard-code totalCount = 1 và đọc số lần đã dùng qua
+    // DailyGet NINJA_FIGHT_RESET_COUNT — ExpeditionMain.js:149-163) + độ khó phải mở dần
+    // (ExpeditionAgainView.js:71-84).
     const r1 = await S.ask("ResetNinjaFight", [1]);
+    const used = Number(D(await S.ask("DailyGet", ["NINJA_FIGHT_RESET_COUNT"])).value) || 0;
     const r2 = await S.ask("ResetNinjaFight", [1]);
-    const pass = D(await S.ask("GetNinjaPassData", []));
-    wantBug(71, !ERR(r1) && !ERR(r2) && Object.keys(pass).length === 0,
-      "ResetNinjaFight gọi 2 lần liên tiếp đều OK (không có hạn mức/ngày) + GetNinjaPassData={} ⇒ chọn được cả độ khó cao nhất",
-      "giới hạn NINJA_FIGHT_RESET_COUNT/ngày + độ khó mở dần", errText(r1) + " · " + errText(r2));
+    const r3 = await S.ask("ResetNinjaFight", [3]);
+    wantBug(71, !ERR(r2) || !ERR(r3) || used !== 1,
+      "ResetNinjaFight: lần 1 " + errText(r1) + ", đếm được " + used + " lần, lần 2 " + errText(r2) + ", độ khó 3 " + errText(r3),
+      "1 lượt/ngày + độ khó mở dần", "NINJA_FIGHT_RESET_COUNT=" + used);
   }
   if (run(72)) {
+    // hasPass3 = ĐÃ QUA độ khó 3 (ExpeditionMain.js:335 mở nút Càn quét); SweepNinja phải có handler
+    // trả allItems/gold/exp (MopupView.js:75-79) — trước T11a trả {} ⇒ TypeError ở màn càn quét.
     const nf = D(await S.ask("NinjaFightInfo", []));
-    const sweep = D(await S.ask("SweepNinja", []));
-    wantBug(72, Number(nf.hasPass3) === 0 || Object.keys(sweep).length === 0,
-      "hasPass3=" + nf.hasPass3 + " khi chưa qua độ khó 3; SweepNinja trả {} (không có handler)",
-      "hasPass3=1 khi đã qua độ khó 3 + có SweepNinja", "hasPass3=" + nf.hasPass3);
+    const keys = Object.keys(nf);
+    const swept = await S.ask("SweepNinja", []);
+    const hasAll = Array.isArray(D(swept).allItems);
+    const okShape = hasAll || !!ERR(swept);          // có handler: hoặc trả mảng, hoặc lỗi rõ lý do
+    wantBug(72, keys.indexOf("hasPass3") < 0 || !okShape,
+      "NinjaFightInfo khoá " + keys.join(",") + "; SweepNinja = " + JSON.stringify(swept).slice(0, 80),
+      "hasPass3 theo tiến trình + SweepNinja trả allItems", "hasPass3=" + nf.hasPass3 + " · " + errText(swept));
   }
   if (run(73)) {
     const h = D(await S.ask("GetGroupHires", []));

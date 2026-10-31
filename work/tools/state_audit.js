@@ -158,16 +158,53 @@ const signOf = (pkg) => (pkg && pkg.data && pkg.data.sign) || null;
 const HERO = "10070";
 const MODES = {
   chapter: { label: "ải thường", open: (c) => c.ask("BeforeFight", [50011, 1, HERO]), settle: (c, s) => c.ask("AfterFight", [s, 1, 3]) },
-  special: { label: "thí luyện/chinh phục", open: (c) => c.ask("BeforeSpecialFight", [55001, 1, ""]), settle: (c, s) => c.ask("AfterFight", [s, 1, 3]) },
+  // Ải đặc biệt có lượt/ngày + hồi 600 s (#64): hết lượt hoặc đang hồi là HẠN MỨC hợp lệ, không phải
+  // cờ trạng thái kẹt (audit này kiểm cờ, không kiểm hạn mức).
+  special: {
+    label: "thí luyện/chinh phục",
+    open: async (c) => {
+      const r = await c.ask("BeforeSpecialFight", [55001, 1, ""]);
+      const code = errOf(r) && Number(errOf(r).code);
+      if (code === 17002 || code === 17000) return {};
+      return r;
+    },
+    settle: (c, s) => c.ask("AfterFight", [s, 1, 3]),
+  },
   task: { label: "nhiệm vụ", open: (c) => c.ask("BeforeTaskFight", [HERO]), settle: (c, s) => c.ask("AfterTaskFight", [s, 1]) },
   school: { label: "học viện", open: (c) => c.ask("BeforeSchoolFight", [1]), settle: (c, s) => c.ask("AfterSchoolFight", [s, 1]) },
   tower: { label: "tháp", open: (c) => c.ask("BeforeTowerFight", [""]), settle: (c, s) => c.ask("AfterTowerFight", [s, {}]) },
   noend: { label: "tháp vô hạn", open: (c) => c.ask("BeforeNoEndTowerFight", [HERO, 10]), settle: (c, s) => c.ask("AfterNoEndTowerFight", [s, 1, ""]) },
   ninja: { label: "chiến dịch", open: (c) => c.ask("BeforeNinjaFight", [HERO, ""]), settle: (c, s) => c.ask("AfterNinjaFight", [s, 1, {}, {}, {}]) },
-  plunder: { label: "cướp kho", open: (c) => c.ask("BeforePlunderTreasure", [1, 1, HERO]), settle: (c, s) => c.ask("AfterPlunderTreasure", [s, 1, ""]) },
+  // Cứ Điểm (#57/#59/#60): chỉ cướp được mỏ vừa TÌM (SearchTreasure) và mỗi ngày có hạn lượt cướp;
+  // hết lượt là HẠN MỨC hợp lệ (không phải cờ trạng thái kẹt) nên coi như "không mở thêm được".
+  plunder: {
+    label: "cướp kho",
+    open: async (c) => {
+      const found = await c.ask("SearchTreasure", []);
+      const t = (found && found.data && found.data.treasure) || {};
+      const r = await c.ask("BeforePlunderTreasure", [t.player_id, t.id, HERO]);
+      if (errOf(r) && Number(errOf(r).code) === 45012) return {};
+      return r;
+    },
+    settle: (c, s) => c.ask("AfterPlunderTreasure", [s, 1, ""]),
+  },
   raid: { label: "raid", open: (c) => c.ask("RaidCreate", [1]), settle: (c) => c.ask("RaidLeave", []) },
   arena: { label: "đấu trường", open: (c) => c.ask("ArenaFight", [9, 1, "", "", 1]) },
-  mine: { label: "kho báu", open: (c) => c.ask("DugTreasure", [1, HERO]) },
+  // Mỗi ninja chỉ trấn giữ MỘT mỏ và mỗi ngày có hạn lượt chiếm (#57): chọn ninja CHƯA trấn giữ mỏ
+  // nào; hết ninja rảnh là hạn mức hợp lệ (audit này kiểm cờ trạng thái, không kiểm hạn mức tài nguyên).
+  mine: {
+    label: "kho báu",
+    open: async (c) => {
+      const list = (((await c.ask("PlayerTreasure", [])).data) || {}).treasures || [];
+      const busy = {};
+      list.forEach((t) => String(t.hero_ids || "").split(",").map(Number).filter(Boolean)
+        .forEach((id) => { busy[id] = 1; }));
+      const heroes = (((await c.ask("GetHeros", [])).data) || {}).heros || {};
+      const free = Object.keys(heroes).map(Number).filter((id) => !busy[id]);
+      if (!free.length) return {};
+      return c.ask("DugTreasure", [1, String(free[0])]);
+    },
+  },
 };
 
 async function freshPlayer() {

@@ -76,10 +76,16 @@ const sign = (pkg) => pkg && pkg.data && pkg.data.sign;
     ["BeforeTowerFight", [""], "AfterTowerFight", (s) => [s, {}]],
     ["BeforeNoEndTowerFight", ["10070", 10], "AfterNoEndTowerFight", (s) => [s, 1, ""]],
     ["BeforeNinjaFight", ["10070", ""], "AfterNinjaFight", (s) => [s, 1, {}, {}, {}]],
-    ["BeforePlunderTreasure", [1, 1, "10070"], "AfterPlunderTreasure", (s) => [s, 1, ""]],
+    // Cứ Điểm (#60): BeforePlunderTreasure chỉ nhận cứ điểm vừa SearchTreasure (phí 200 vàng).
+    ["BeforePlunderTreasure", "SEARCH", "AfterPlunderTreasure", (s) => [s, 1, ""]],
   ];
   for (const [before, bParams, after, aParams] of pairs) {
-    const b = await c.ask(before, bParams);
+    let b;
+    if (bParams === "SEARCH") {
+      const found = (await c.ask("SearchTreasure", [])).data || {};
+      const t = found.treasure || {};
+      b = await c.ask(before, [t.player_id, t.id, "10070"]);
+    } else b = await c.ask(before, bParams);
     const s = sign(b);
     check(!!s, before + " trả sign");
     if (!s) continue;

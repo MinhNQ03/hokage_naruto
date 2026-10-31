@@ -266,6 +266,18 @@ function miscGet(key, factory) {
   return current.misc[key];
 }
 
+// Bộ đếm "hôm nay" dùng chung cho các hạn mức đơn giản (vd "Bắt đầu lại" Tranh Bá = 1 lượt/ngày).
+// Reset ở MỘT chỗ: side_effects.resetDayCounters (cùng mốc 05:00 với các bộ đếm ngày khác).
+function dayCount(key) {
+  const m = miscGet("dayCounts", () => ({}));
+  return Number(m[key]) || 0;
+}
+function bumpDayCount(key) {
+  const m = miscGet("dayCounts", () => ({}));
+  m[key] = (Number(m[key]) || 0) + 1;
+  return m[key];
+}
+
 // ----- state-mutating helpers (all operate on `current`) -----
 function addItem(id, n) {
   current.items[id] = Math.max(0, (current.items[id] || 0) + n);
@@ -510,7 +522,7 @@ function heroPower(h) {
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, heroPower, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
-  makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
+  makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
   registerOnline, releaseOnline, onlineState, onlineView, onlineStates, onlineCount, markPlayed, hasPlayed,
   get player() { return current.player; },
   get attr() { return current.attr; },

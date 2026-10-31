@@ -118,6 +118,12 @@ function resetDayCounters(st) {
   if (st.arena) st.arena.fight_count = 0;
   if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) st.goods2Count[k] = 0;
   if (st.misc) st.misc.shopSold = {};
+  // Cứ Điểm: lượt chiếm / lượt cướp trong ngày (MineralExplain_5 "làm mới mỗi ngày").
+  if (st.misc && st.misc.minerals) { st.misc.minerals.dug = 0; st.misc.minerals.plunder = 0; }
+  // Ải Săn Bắt / Thí Luyện: lượt/ngày + mốc hồi reset mỗi ngày (TrainChooseView.js:54-59).
+  if (st.misc) st.misc.specialFight = {};
+  // Bộ đếm ngày dùng chung (state.dayCount: "Bắt đầu lại" Tranh Bá…).
+  if (st.misc) st.misc.dayCounts = {};
 }
 
 function resetIfDue(st, nowSec) {

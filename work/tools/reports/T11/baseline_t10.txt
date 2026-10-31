@@ -1,0 +1,16 @@
+== mock=8941 db=ninja_test schema=-c search_path=j41,public ==
+[54] FAIL CÒN LỖI: đồng hồ khoá học đứng yên (school_2_expire_time 1793469449 = 1793469449, cố định NOW+7200)
+[55] PASS ĐÃ HẾT: rơi theo box chapter_box[81101]=96101  :: adv_weight 30/10/10 vẫn bị bỏ (chọn adv đều) — zz_modes.js:63-65
+[55] SKIP phần chọn khoá kế theo adv_weight vẫn sai (chọn đều) — đọc code zz_modes.js:64-65
+[56] FAIL CÒN LỖI: học xong ngay khoá 1101 miễn phí (quick_complete_stone=0): KC 10000→10000, nhận [{"type":1,"item_id":50010,"amount":1},{"type":1,"item_id":5  :: SchoolSweep[1] ok
+[57] FAIL CÒN LỖI: chiếm mỏ: thời gian khai thác 300 s (đặc tả TREASURE_FULL_HORE = 4 giờ), chiếm 0 phí, không kiểm 3 mỏ/8 lượt/ninja đang bận  :: treasure={"id":700001,"player_id":2,"player_name":"","player_lv":1,"player_icon":10020,"fight_value":291,"types":1,"status":1,"ha
+[58] FAIL thu hoạch mỏ trả 50.000 vàng + 2 món box 30011 cố định cho MỌI loại/cấp mỏ (zz_modes.js:287-289) :: ReviceTreasure ngay sau khi chiếm = error 29007 Mỏ chưa khai thác xong (TREASURE_FULL_HORE=4h nên chưa thu hoạch được trong lượt test)
+[59] FAIL CÒN LỖI: Tìm cứ điểm không trừ vàng và luôn trả cùng NPC player_id=900101  :: SearchTreasure id 800002/800003
+[60] FAIL CÒN LỖI: cướp mỏ = 20.000 vàng + 1 món cố định, tg_num=0, không trừ lượt, không lấy gì của người bị cướp: {"gold":20000,"items":[{"type":7,"item_id":30401,"amount":1}],"tg_num":0}  :: gold 1000000→1020000
+[61] FAIL CÒN LỖI: DailyGet DUG_COUNT=0 / PLUNDER_COUNT=0 (không có bộ đếm lượt chiếm/cướp theo ngày)
+[64] FAIL CÒN LỖI: DailyInfo thiếu CHAPTER_DIFFICULT_5503,CHAPTER_DIFFICULT_5504 (Săn Bắt/Thí Luyện ⇒ lượt vô hạn, không hồi 600 s)  :: keys=29
+[71] PASS ĐÃ HẾT: giới hạn NINJA_FIGHT_RESET_COUNT/ngày + độ khó mở dần  :: ok · ok
+[72] FAIL CÒN LỖI: hasPass3=0 khi chưa qua độ khó 3; SweepNinja trả {} (không có handler)  :: hasPass3=0
+[92] FAIL CÒN LỖI: NoEndSkipLayer = error 42000 Tính năng bỏ tầng tháp vô hạn cần máy chủ thật — bản test này chưa hỗ trợ, NoEndTowerRank.ranks=[] (bảng xếp hạng tháp rỗng), OpenTowerBox=error 45005 Bạn chưa vượt tầng này (không trừ TOWER_BOX_*_STONE)
+
+== TỔNG: PASS 2 · FAIL 10 · SKIP 1 ==

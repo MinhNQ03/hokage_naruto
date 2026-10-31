@@ -265,7 +265,9 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   // ---------- 11. Cướp mỏ: nhiệm vụ ngày type 16 + Hoạt động types 20 -----------------------------
   a = await activityByType(s);
   const g20 = a[20] || 0;
-  let bp = await s.ask("BeforePlunderTreasure", []);
+  // Cứ Điểm (#59/#60): chỉ cướp được cứ điểm vừa TÌM (SearchTreasure trừ 200 vàng).
+  const foe = ((await s.ask("SearchTreasure", [])).data || {}).treasure || {};
+  let bp = await s.ask("BeforePlunderTreasure", [foe.player_id, foe.id, "10070"]);
   r = await s.ask("AfterPlunderTreasure", [bp.data.sign, 1]);
   check(!r.error, "AfterPlunderTreasure thắng chạy được");
   d = await daily(s);

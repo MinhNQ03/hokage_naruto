@@ -10,6 +10,7 @@
 // - SellItem / SellEquip / SellManyItems: gold = sell_price / offer_pc (the prices the client shows)
 //   and the bag really loses the items.
 const S = require("../state");
+const MINERAL = require("../mineral_state");
 const { E } = require("../errors");
 const CONF = S.CONFIG;
 
@@ -132,10 +133,16 @@ module.exports = {
     return { gold };
   },
 
-  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits).
+  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits), plus
+  // the Cứ Điểm daily counters (the mineral screen reads them from DailyInfo; see mineral_state.js).
   DailyGet: (params = []) => {
     const key = String((params && params[0]) || "");
     const m = /^PLAYER_GOODS2_COUNT_ID_(\d+)$/.exec(key);
+    const mine = MINERAL.bag();
+    if (key === "DUG_COUNT") return { key, value: Number(mine.dug) || 0 };
+    if (key === "PLUNDER_COUNT") return { key, value: Number(mine.plunder) || 0 };
+    // "Bắt đầu lại" Tranh Bá: client tự tính `_remainCount = 1 - value` (ExpeditionMain.js:149-163).
+    if (key === "NINJA_FIGHT_RESET_COUNT") return { key, value: S.dayCount("ninjaReset") };
     return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
   },
 };

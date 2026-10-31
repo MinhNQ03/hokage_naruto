@@ -108,10 +108,13 @@ const RULES = {
   },
   // Cứ Điểm khoá ở Lv30 (kho_bau.md:147) ⇒ tài khoản mới không có mỏ của mình; đối thủ NPC là dữ liệu
   // hợp lệ (kho_bau.md: "đối thủ"), nhưng KHÔNG được là mỏ của chính mình.
+  // TreasureInfo chỉ trả cứ điểm CÓ THẬT (#57): tài khoản mới chưa chiếm mỏ nào và cũng chưa
+  // SearchTreasure ⇒ id lạ phải báo lỗi "Không tìm thấy mỏ này", không được bịa một cứ điểm NPC.
   TreasureInfo: (d, ctx) => {
     const t = d.treasure || {};
     const bad = [];
     if (Number(t.player_id) === Number(ctx.me)) bad.push("mỏ của chính mình khi chưa khai thác (player_id=" + t.player_id + ")");
+    if (!t.id) bad.push("không có cứ điểm nào (id lạ) nhưng reply không kèm lỗi — phải báo lỗi thay vì bịa mỏ");
     if (Number(t.player_id) >= 900000) known("TreasureInfo trả mỏ NPC (player_id=" + t.player_id + ") — đối thủ NPC, không phải seed của tài khoản");
     return bad;
   },
@@ -207,6 +210,12 @@ const RULES = {
 
 // Lỗi ĐÃ GHI nhận trong đặc tả nhưng CHƯA sửa: không tính là FAIL (regress xanh), nhưng nếu sau này
 // trả đúng thì in nhắc xoá khỏi danh sách này.
+// Lệnh chỉ trả dữ liệu khi đã có đối tượng thật; tài khoản mới chưa có nên phải trả LỖI (không bịa
+// dữ liệu). Không phải seed ⇒ không tính là bug.
+const ERROR_OK = {
+  TreasureInfo: "chưa chiếm mỏ nào ⇒ id lạ phải báo 'Không tìm thấy mỏ này' (kho_bau.md: không bịa cứ điểm)",
+};
+
 const KNOWN_BUGS = {};
 
 const CALLS = [
@@ -230,7 +239,12 @@ const CALLS = [
   for (const [name, params] of CALLS) {
     const r = await send(name, params);
     const label = name + (params.length ? " " + JSON.stringify(params) : "");
-    if (r.timeout || r.error) { fail(label + " → " + JSON.stringify(r.error || "TIMEOUT")); continue; }
+    if (r.timeout || r.error) {
+      // Lệnh chỉ có dữ liệu khi đối tượng CÓ THẬT: tài khoản mới chưa có ⇒ lỗi rõ ràng là ĐÚNG.
+      if (r.error && ERROR_OK[name]) { ok(label + " — lỗi đúng: " + r.error.msg); continue; }
+      fail(label + " → " + JSON.stringify(r.error || "TIMEOUT"));
+      continue;
+    }
     const bad = (RULES[name] || (() => []))(r.data, ctx);
     if (bad.length) {
       if (KNOWN_BUGS[name]) { knownBug++; console.log("KNOWN-BUG " + label + " → " + bad.join("; ")); continue; }
