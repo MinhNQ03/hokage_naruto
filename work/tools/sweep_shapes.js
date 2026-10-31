@@ -17,6 +17,7 @@ const OLD = process.argv[3] === "1";
 const PLAYER = Number(process.env.PLAYER_PORT || 9334);
 const MOCK = Number(process.env.MOCK_PORT || 8907);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const L = require("./listener_errors"); // T3q17 review: đọc bộ đếm lỗi listener của client.
 
 function get(port, p, timeout) {
   return new Promise((res) => {
@@ -149,6 +150,7 @@ const MAIN_LABELS = ["Cốt Truyện", "Đấu Trường", "Bang Hội", "Nhiệ
   console.log("shapefuzz: " + JSON.stringify(await shapeFuzz(true)));
   // 4. bấm mọi nút, chờ xong
   console.log("walker: " + JSON.stringify(await evalJs(WALKER)));
+  console.log("listener hook: " + JSON.stringify(await evalJs(L.hookExpr())));
   let st = null;
   for (let i = 0; i < 160; i++) {
     await sleep(3000);
@@ -160,7 +162,9 @@ const MAIN_LABELS = ["Cốt Truyện", "Đấu Trường", "Bang Hội", "Nhiệ
   let data = null;
   try { data = JSON.parse(full.value); } catch (e) { data = { raw: full }; }
   await shapeFuzz(false);
+  const counted = await L.read(evalJs);                       // lỗi listener theo bộ đếm của client
   const summary = {
+    listenerErrorCount: counted.count,
     mode: OLD ? "old (listener exception NOT caught)" : "fixed (EventDispatcher guards listeners)",
     mock_port: MOCK, player_port: PLAYER,
     buttons: data.total, rows: (data.rows || []).length,
@@ -172,6 +176,6 @@ const MAIN_LABELS = ["Cốt Truyện", "Đấu Trường", "Bang Hội", "Nhiệ
   };
   fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, JSON.stringify(summary, null, 1));
-  console.log(JSON.stringify({ mode: summary.mode, buttons: summary.buttons, commands: summary.commands.length, listenerErrors: summary.listenerErrors.length, uncaught: summary.uncaught.length }));
+  console.log(JSON.stringify({ mode: summary.mode, buttons: summary.buttons, commands: summary.commands.length, listenerErrors: summary.listenerErrors.length, uncaught: summary.uncaught.length }) + " " + L.line({ count: 0 }, { count: counted.count }, "sweep"));
   process.exit(summary.uncaught.length ? 1 : 0);
 })().catch((e) => { console.error("sweep lỗi: " + e.stack); process.exit(2); });

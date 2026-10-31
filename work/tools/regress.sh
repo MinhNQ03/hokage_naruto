@@ -277,6 +277,20 @@ else
   mark FAIL "reward_audit" "$(echo "$RA_OUT" | grep -c '^FAIL') lỗi — xem log"
 fi
 
+# ---- 3e. listener_guard (T3q17 review 1): công cụ trình duyệt không được MÙ khi client bọc lỗi ----
+# Sau T3q1, listener ném bị `EventDispatcher.reportListenerError` bắt (log + toast) nên sweep cũ
+# (bắt exception/console.error) sẽ PASS GIẢ. Bước này: (a) mọi công cụ trình duyệt phải đọc bộ đếm
+# `_listenerErrorCount`; (b) ĐỐI CHỨNG ÂM bằng Chrome thật — một trang có listener ném thì bộ đếm phải
+# tăng và bộ đọc phải trả FAIL, trang không lỗi thì không báo động giả.
+log "---- listener_guard ----"
+LG_OUT="$(node tests/t3q17_listener_guard.js 2>&1)"; LG_RC=$?
+log "$LG_OUT"
+if [ "$LG_RC" = "0" ]; then
+  mark PASS "listener_guard" "$(echo "$LG_OUT" | grep -c '^PASS') kiểm tra (đối chứng âm: reply thiếu field -> FAIL)"
+else
+  mark FAIL "listener_guard" "$(echo "$LG_OUT" | grep -c '^FAIL') lỗi — công cụ có thể PASS giả"
+fi
+
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
 log "---- assets ----"
 AS_OUT="$(python3 - "$CLIENT_RES" <<'PYEOF' 2>&1
