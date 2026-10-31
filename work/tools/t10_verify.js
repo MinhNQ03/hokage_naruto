@@ -99,9 +99,10 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     const equips = Object.values(b.equip || {});
     const books = (b.items && (b.items["0"] || b.items[0] || {}).item_id) || 0;
     const hasBooks = items.some((x) => x.indexOf("10010") === 0) && items.some((x) => x.indexOf("10020") === 0);
-    wantBug(22, !hasBooks || equips.length < 12,
+    const has20001 = equips.some((e) => Number(e.equip_id) === 20001 && Number(e.amount) === 30);
+    wantBug(22, !hasBooks || equips.length < 13 || !has20001,
       "túi khởi đầu thiếu: " + JSON.stringify(items) + " equip=" + equips.length,
-      "có 2 sách EXP + 12 nhẫn thuật ×30 (starter.json; còn ô tím ×31 chưa xác định id)",
+      "có 2 sách EXP + 13 nhẫn thuật ×30 (gồm 20001 Biến Thân — ảnh người dùng 1/11)",
       "items=" + items.join(",") + " equips=" + equips.map((e) => e.equip_id + "×" + e.amount).join(","));
   }
   if (run(26)) {

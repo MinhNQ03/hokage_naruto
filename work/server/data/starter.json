@@ -59,6 +59,17 @@
  ],
  "equips": [
   {
+   "id": 20001,
+   "amount": 30,
+   "name": "Biến Thân",
+   "image": {
+    "cell": 4,
+    "row": 1,
+    "col": 4
+   },
+   "amount_source": "ảnh túi mở đầu người dùng gửi 1/11 + so tay với equip_20001.jpg"
+  },
+  {
    "id": 20002,
    "amount": 30,
    "name": "Thể Thuật cơ bản",
@@ -215,31 +226,5 @@
    "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
   }
  ],
- "unverified": [
-  {
-   "cell": 4,
-   "why": "điểm khớp sát nhau (margin 2.33) — không kết luận được id từ ảnh",
-   "candidates": [
-    {
-     "id": 30605,
-     "name": "Ảnh Phân Thân (Mảnh)",
-     "item_type": 3,
-     "score": 73.12
-    },
-    {
-     "id": 30407,
-     "name": "Sharigan (Mảnh)",
-     "item_type": 3,
-     "score": 75.45
-    },
-    {
-     "id": 20720,
-     "name": "Kurotsuchi (Soul) ",
-     "item_type": 2,
-     "score": 75.89
-    }
-   ],
-   "amount": 31
-  }
- ]
+ "unverified": []
 }

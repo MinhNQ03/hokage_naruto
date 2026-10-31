@@ -144,9 +144,9 @@ async function bag(sock) {
   check(Number(after.items[book] || 0) === Number(want.items[book]) - 1, "sách giảm còn " + (after.items[book] || 0));
   check(got.lv > before.lv, "từ trạng thái khởi đầu, tài khoản mới lên cấp ninja được ngay (#28)");
 
-  // ---- 3. mặc nhẫn thuật vào 6 ô của ninja như game thật (LearnEquip). Túi khởi đầu theo ẢNH chỉ có
-  // 12 nhẫn của bộ "nhẫn cơ bản + 201xx", KHÔNG có 20001 (Biến Thân) — nên đúng như game thật, người chơi
-  // mặc được các ô có nhẫn trong túi và phải kiếm 20001 trong game; kiểm cả hai chiều.
+  // ---- 3. mặc nhẫn thuật vào 6 ô của ninja như game thật (LearnEquip). Túi khởi đầu theo ẢNH có 13 nhẫn
+  // ×30 (20001 Biến Thân + 2000x + 201xx — ảnh người dùng 1/11): ô nào ninja bậc 1 cần mà túi không có thì
+  // phải kiếm trong game như game thật; kiểm cả hai chiều.
   const slots = ORACLE.qualitySlots(heroId, 1);
   const owned = slots.filter((id) => want.equips[id] !== undefined);
   const missing = slots.filter((id) => want.equips[id] === undefined);

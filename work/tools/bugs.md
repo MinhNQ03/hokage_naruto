@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 47 | 15 | **67** |
-| `open` | 0 | 9 | 19 | **28**\* |
+| `fixed` | 5 | 48 | 15 | **68** |
+| `open` | 0 | 8 | 19 | **27**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
@@ -71,7 +71,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 19 | Bản đồ (badge sao) | Badge chỉ có icon sao **không có số**; thanh tiến độ tới mốc 24/48/72 sao không nhích | minor | 9 | cần click | `t2_79_map2.png`; WS: `ChapterInfo` trả đúng `star` (50011 star 3) |
 | 20 | Nhiều màn (nhãn chữ) | "Tăng Cấp Nhanh" tràn nút; "Điểm kỹ năng: 53 (Số điểm đã dạy…" bị cắt; tên quà/skill bẻ giữa từ | minor | 9 | open (T2 xác nhận còn; cần click để chụp lại) | `t2_74_levelup.png`, `t2_55_skills2.png`, `t2_63_buy10.png` |
 | 21 | Ninja (danh sách) | ~~Thiếu Sasuke/Sakura/Danzo~~ — KHÔNG phải bug: người dùng (đã chơi game thật) xác nhận 31/10 đầu game chỉ có Rock Lee (INIT_HEROS 10070) + Tenten/Naruto từ 2 rương hướng dẫn; ảnh real_ninja_list.png là tài khoản đã qua giai đoạn đầu | major | 10 | chấp nhận hành vi game gốc (bỏ sửa 5f0fc613: starter.json về Rock Lee) | `t4a_new_account.js`, `t10_verify.js [21]` ids=10070 |
-| 22 | Túi (khởi đầu) | Thiếu 2 sách EXP, thiếu 12 ô nhẫn thuật ×30 | major | 10 | open — đã sửa phần lớn (5f0fc613: 2 sách + 12 nhẫn ×30); còn **ô tím ×31 chưa xác định id** | `ws_verify.txt [22]` items=10010×1,10020×1,30601×2 + 12 equip ×30; `work/server/data/starter.json` (khoá `unverified`); `starter_match.json` (T4a) |
+| 22 | Túi (khởi đầu) | Thiếu 2 sách EXP, thiếu 13 ô nhẫn thuật ×30 | major | 10 | fixed 5f0fc613 + (này) — ô tím là nhẫn 20001 Biến Thân ×30 (ảnh túi người dùng gửi 1/11, so với equip_20001.jpg) | `t10_verify.js [22]`; `work/server/data/starter.json` (13 nhẫn, 0 ô chưa xác định); `tools/spec/starter_build.py` CONFIRMED |
 | 23 | Ải (hết đợt) | Trận đứng im ~60 s, chỉ sang đợt 2 khi bấm vào màn; mũi tên vàng không chữ | minor | 2 | chấp nhận (hành vi gốc: auto tắt thì phải bấm; phần "mũi tên không chữ" → #20) | T3q2 mục #23 (`FightScene.js:965-1002`) |
 | 24 | Làng → icon RAID BOSS | Ảnh vuông nền đen lọt trong khung tròn | minor | 9 | cần click | `t2_71.png` |
 | 25 | Đổi tên / đặt tên | `CreateRole` trả "thành công" mà **không đổi tên, không trừ 100 KC**; tên mặc định "Nhẫn Giả" | major | 10 | fixed 7cebe2bf | `ws_verify.txt [100]` tên đổi thật, lần 1 miễn phí, lần 2 −100 KC; `t4a_rename.js` |

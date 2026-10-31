@@ -24,6 +24,12 @@ AMOUNTS = {
     4: (31, "số ×31 trên ô — review T4a điểm 3"),
 }
 ARTS_AMOUNT = (30, "số ×30 trên từng ô — review T4a điểm 3")
+# Ô đã xác nhận bằng mắt khi bộ so ảnh không kết luận được. Ô 4 (tím ×31 trong real_bag_all.png): bộ so ảnh chỉ
+# thử atlas VẬT PHẨM cho ô 1–4 nên ra mảnh/hồn sát điểm nhau; thật ra là NHẪN THUẬT 20001 "Biến Thân" (cùng ảnh
+# equip_20001.jpg). Người dùng gửi ảnh túi mở đầu thứ hai (1/11): ô này ×30 và xếp cùng 12 nhẫn thuật khác.
+CONFIRMED = {
+    4: {"id": 20001, "amount": 30, "source": "ảnh túi mở đầu người dùng gửi 1/11 + so tay với equip_20001.jpg"},
+}
 
 # Ninja khởi đầu: CHỈ Rock Lee (10070) = global_var.INIT_HEROS. Người dùng xác nhận (31/10, đã chơi game thật):
 # mới vào game chỉ có Lee, Naruto, Tenten — Tenten đến từ rương đồng miễn phí đầu tiên (FIRST_BRONZE_BOX_ID=50013,
@@ -58,6 +64,13 @@ def main():
     for cell in match["cells"]:
         slot = cell["slot"]
         best = cell["best"]
+        if slot in CONFIRMED:
+            c = CONFIRMED[slot]
+            if c["id"] not in equips:
+                raise SystemExit("equip %s không có trong config" % c["id"])
+            out["equips"].append({"id": c["id"], "amount": c["amount"], "name": equips[c["id"]].get("name"),
+                                  "image": {"cell": slot, "row": cell["row"], "col": cell["col"]}, "amount_source": c["source"]})
+            continue
         if slot <= 4:
             amount, amount_src = AMOUNTS[slot]
             entry = {
