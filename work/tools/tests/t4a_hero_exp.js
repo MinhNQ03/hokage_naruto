@@ -21,8 +21,8 @@ global.__player = S.attr;
 const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 const CONF = S.CONFIG;
 
-// Ninja dùng để thử: ninja khởi đầu (INIT_HEROS[0]) với quality thấp nhất của nó.
-const HERO = Number(String(S.GV.INIT_HEROS).split(",")[0]);
+// Ninja dùng để thử: ninja khởi đầu (state.js STARTER_HEROES[0]) với quality thấp nhất của nó.
+const HERO = Number(S.STARTER_HEROES[0]);
 const Q = Math.min(...CONF.hero_quality.filter((r) => Number(r.hero_id) === HERO).map((r) => Number(r.quality)));
 const BOOKS = CONF.item.filter((r) => Number(r.item_type) === 1 && Number(r.add_exp) > 0).sort((a, b) => a.add_exp - b.add_exp);
 const CAP = ORACLE.heroLevelCap(1);

@@ -23,9 +23,9 @@ eq("newAccountState.stone (INIT_STONE)", acc.stone, 10000);
 eq("newAccountState.vip_lv (INIT_VIP)", acc.vip_lv, 8);
 eq("newAccountState.team_lv", acc.team_lv, 1);
 eq("newAccountState.sp (level[1].init_sp)", acc.sp, 60);
-eq("newAccountState.heroes (INIT_HEROS)", acc.heroes, [10070]);
-eq("newAccountState.equips (INIT_EQUIPS)", Object.keys(acc.equips).map(Number), [20001, 20002, 20003, 20004, 20005, 20008]);
-eq("newAccountState.items (INIT_ITEMS rỗng)", acc.items, {});
+eq("newAccountState.heroes (ảnh game thật: Naruto/Sasuke/Sakura)", acc.heroes, [10020, 10030, 10040]);
+eq("newAccountState.equips (12 nhẫn thuật ×30)", Object.keys(acc.equips).map(Number), [20001, 20002, 20003, 20004, 20005, 20006, 20007, 20008, 20101, 20102, 20103, 20104]);
+eq("newAccountState.items (2 sách EXP)", acc.items, { 10010: 1, 10020: 1 });
 
 // --- đổi tên: global_var.CHANGE_NAME_COST_STONE = 100
 eq("renameCost(tên rỗng)", O.renameCost(""), 0);

@@ -137,7 +137,7 @@ const todaySignIn = CONF.sign_in.find((r) => r.month === new Date().getMonth() +
 // A ninja that owns talent skills (skill_id_11) and a ninja the account already has for tool tests.
 const tfHero = Number((CONF.hero.find((h) => Number(h.skill_id_11) > 0) || {}).id) || 10010;
 const gemRow = CONF.equip.find((r) => Number(r.forge_id) && CONF.equip.some((x) => x.id === Number(r.forge_id)));
-const beastHero = 10070; // INIT_HEROS[0] on a new account
+const beastHero = Number(S.STARTER_HEROES[0]); // Naruto — ninja đầu tiên của tài khoản mới (state.js STARTER_HEROES)
 const beastId = Number((CONF.beast.find((b) => b.level === 1) || {}).id);
 const soulHero = Number((CONF.item.find((r) => r.item_type === 2) || {}).merge_id);
 
@@ -300,7 +300,8 @@ const CASES = [
   { cmd: "SetDarkArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _dark_lineups_1: 2 }, note: "lưu đội hình bóng tối" },
   { cmd: "CrossSetArenaLineup", params: [2, String(beastHero), String(tfHero), ""], expect: { _cross_lineups_2: 2 }, note: "đội hình đấu trường liên server: 2 cột" },
   { cmd: "CrossSetDarkArenaLineup", params: [1, String(beastHero), "", ""], expect: { _cross_dark_lineups_1: 1 }, note: "đội hình bóng tối liên server" },
-  { cmd: "UnlockBreast", params: [beastHero], anyGain: true, note: "mở vĩ thú cho ninja: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
+  // Naruto (beastHero) đã có vĩ thú mở sẵn như game thật, nên mở vĩ thú phải thử ninja chưa có.
+  { cmd: "UnlockBreast", params: [Number(S.STARTER_HEROES[1])], anyGain: true, note: "mở vĩ thú cho ninja chưa có: danh sách vĩ thú xuất hiện (không có giá mở trong config)" },
 
   // --- review T1c3 mục 1: lệnh cho tính năng chưa model -> lỗi tiếng Việt, không trừ tiền ---
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
@@ -336,7 +337,7 @@ const READ_ONLY = [
   "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupSetting", "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
-  { cmd: "Hero", params: [10070] },
+  { cmd: "Hero", params: [Number(S.STARTER_HEROES[0])] },
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",

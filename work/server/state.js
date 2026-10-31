@@ -103,9 +103,27 @@ function newHero(id, lv, quality) {
   return refreshStats(h);
 }
 
-// One per-character state bundle. Default is a brand-new account built from the real config
-// (global_var INIT_*): level 1, the tutorial starts at step 0 (story intro + newbie battle), one
-// starting hero. MOCK_ADMIN=1 keeps the old seeded test profile (level 50, full bag, finished).
+// ---------- New-account loadout: the ONE source for what a brand-new character owns ----------
+// Player-visible promise (T4a: "mọi tài khoản mới giống hệt nhau"): hai tài khoản mới phải có đúng
+// cùng ninja, cùng túi, cùng chỉ số. Nguồn của từng nhóm (work/docs/game_spec/account.md mục 1):
+//  · tiền/cấp/thể lực/VIP: global_var INIT_* + level[1].init_sp (config, KHÔNG lấy số của tài khoản thật);
+//  · ninja khởi đầu, sách EXP, nhẫn thuật: ảnh game thật work/tools/reference/real_ninja_list.png +
+//    real_bag_all.png — config KHÔNG khai báo các món này (INIT_ITEMS rỗng), nên số lượng đọc từ ảnh,
+//    còn id lấy từ bảng config (hero/item/equip). INIT_HEROS (10070 Rock Lee) không dùng: ảnh game thật
+//    chỉ có Naruto/Sasuke/Sakura ở Lv.1, thêm Rock Lee là thừa so với game thật.
+const STARTER_HEROES = [10020, 10030, 10040];      // Naruto, Sasuke, Sakura — Lv.1 (real_ninja_list.png)
+const STARTER_ITEMS = { 10010: 1, 10020: 1 };      // 2 sách EXP: Thiên Đường (đỏ) + Động Lực (xanh lá)
+const STARTER_ART_COUNT = 12;                      // 12 ô nhẫn thuật (real_bag_all.png)
+const STARTER_ART_AMOUNT = 30;                     // mỗi ô ×30
+// 12 nhẫn thuật khởi đầu = các id equip thấp nhất trong config (20001..20008 + 20101..20104): đúng
+// những nhẫn mà hero_quality bậc 1 của 3 ninja trên cần cho 6 ô trang bị.
+function starterArts() {
+  return CONFIG.equip.map((r) => Number(r.id)).filter(Boolean).sort((a, b) => a - b).slice(0, STARTER_ART_COUNT);
+}
+
+// One per-character state bundle. Default is a brand-new account: level 1, the tutorial starts at step
+// 0 (story intro + newbie battle) and the STARTER_* loadout above. MOCK_ADMIN=1 keeps the old seeded
+// test profile (level 50, full bag, finished).
 function makeState() {
   const player = {
     id: 0, user_id: 0, user_name: "", platform: "local", create_time: NOW(), last_signin_time: NOW(), last_signin_ip: "127.0.0.1",
@@ -120,7 +138,7 @@ function makeState() {
   };
   Object.assign(attr, {
     arena_point: 0, group_point: 0, cs_group_point: 0, ninja_point: 0, dark_arena_point: 0, cs_dark_arena_point: 0,
-    icon: ADMIN ? 10010 : ids(GV.INIT_HEROS)[0] || 10070, had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
+    icon: ADMIN ? 10010 : STARTER_HEROES[0], had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
   });
 
   // Bag keyed by config id: items {item_id: amount}, equips {equip_id: amount}, ninja tools {id: amount}.
@@ -135,10 +153,14 @@ function makeState() {
     toolIds.forEach((id) => { tools[id] = 1; });
     best.slice(0, toolIds.length).forEach((hid, i) => { heroes[hid].ninja_tool_1 = toolIds[i]; tools[toolIds[i]] = 0; });
   } else {
-    ids(GV.INIT_HEROS).forEach((id) => { heroes[id] = newHero(id, 1, 1); });
-    ids(GV.INIT_EQUIPS).forEach((id) => { equips[id] = (equips[id] || 0) + 1; });
-    String(GV.INIT_ITEMS || "").split(";").filter(Boolean).forEach((s) => {
-      const [id, n] = s.split(",").map(Number);
+    // Everything below comes from STARTER_* (one source, see above). Ninja start at Lv.1 with the
+    // lowest quality they have in hero_quality, exactly like the first screen of the real game.
+    STARTER_HEROES.forEach((id) => { heroes[id] = newHero(id, 1, Math.min(...(qualities[id] || [1]))); });
+    starterArts().forEach((id) => { equips[id] = STARTER_ART_AMOUNT; });
+    for (const [id, n] of Object.entries(STARTER_ITEMS)) items[id] = n;
+    // Config-declared starting items (INIT_ITEMS) still apply if a future config adds them.
+    String(GV.INIT_ITEMS || "").split(";").filter(Boolean).forEach((s2) => {
+      const [id, n] = s2.split(",").map(Number);
       if (id) items[id] = (items[id] || 0) + (n || 1);
     });
   }
@@ -274,6 +296,7 @@ const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
+  STARTER_HEROES, STARTER_ITEMS, STARTER_ART_AMOUNT, starterArts,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
   get player() { return current.player; },
   get attr() { return current.attr; },

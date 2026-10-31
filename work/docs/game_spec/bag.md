@@ -88,10 +88,10 @@ dùng theo `Config.expItem` (`UpgradeView.js:478-497`).
   (`Player.js:126`).
 
 ## Kỳ vọng cho tài khoản mới
-- Tab Toàn bộ: 6 nhẫn thuật `20001,20002,20003,20004,20005,20008` ×1 (config `global_var.INIT_EQUIPS`),
-  0 vật phẩm tiêu hao (`INIT_ITEMS` rỗng).
-- Khác game thật (ảnh `real_bag_all.png`): 2 sách EXP, 1 vật phẩm ×2, 1 vật phẩm tím ×31, 12 ô nhẫn thuật ×30 —
-  không bảng config nào khai báo (xem `account.md` mục 1, `playtest_log.md` #22).
+- Tab Toàn bộ (T4a, một nguồn `state.js STARTER_*`, oracle `newAccountState()`): 12 ô nhẫn thuật ×30
+  (12 id `equip` thấp nhất: `20001..20008`, `20101..20104`), 2 sách EXP `10010` + `10020` ×1.
+- Ảnh `real_bag_all.png` còn 2 món chưa xác định được id (1 vật phẩm ×2, 1 vật phẩm tím ×31) — xem
+  `playtest_log.md` #22.
 
 ## Công thức cho oracle.js
 - `itemType(id)` = `item[id].item_type`; `sellGold(id, n)` = `item[id].sell_price * n`;

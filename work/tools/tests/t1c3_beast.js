@@ -9,7 +9,7 @@ const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData
 
 const GV = {};
 for (const g of CONFIG.global_var) GV[g.k] = g.v_string;
-const HERO = 10070; // INIT_HEROS[0] on a new account (state.js)
+const HERO = 10020; // STARTER_HEROES[0] trên tài khoản mới (state.js) — Naruto, vĩ thú đã mở sẵn
 const STONE = Number(GV.BEAST_PER_STONE);
 // A beast at its last config level cannot gain exp (store.addExp drops it), so only the charge is
 // checked then; otherwise the bar must really move.

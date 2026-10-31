@@ -80,7 +80,8 @@ async function main() {
   check("skill: A/S2 không đổi", a2Pts1 === a2Pts0, `A/S2 ${a2Pts0}->${a2Pts1}`);
 
   // --- 2. đánh ải (z_seed_fight progress): A thắng ải 50011 -> sao chỉ ở A ---
-  const bf = await rpc(a1, "BeforeFight", [50011, 1, "10070"]);
+  const STARTER = require("../spec/oracle").STARTER_HEROES;
+  const bf = await rpc(a1, "BeforeFight", [50011, 1, String(STARTER[0])]);
   check("before fight A ok", !!(bf.data && bf.data.sign), JSON.stringify(bf.data));
   const af = await rpc(a1, "AfterFight", [bf.data.sign, 1, 3]);
   check("after fight A ok", !af.error, JSON.stringify(af.error || af.data));
@@ -93,10 +94,10 @@ async function main() {
   check("ải: A/S2 không có sao 50011", !starOf(chA2), "A/S2 chưa đánh");
 
   // --- 2b. nâng kỹ năng (UpgradeSkill: cấp kỹ năng trên hero + điểm kỹ năng) ---
-  const skill1 = CONFIG.hero.find((h) => h.id === 10070).skill_id_1;
-  const skLv = async (ws) => (await rpc(ws, "Hero", [10070])).data.hero.skill_1_lv;
+  const skill1 = CONFIG.hero.find((h) => h.id === STARTER[0]).skill_id_1;
+  const skLv = async (ws) => (await rpc(ws, "Hero", [STARTER[0]])).data.hero.skill_1_lv;
   const [aSk0, bSk0, a2Sk0] = [await skLv(a1), await skLv(b1), await skLv(a2)];
-  const us = await rpc(a1, "UpgradeSkill", [10070, skill1]);
+  const us = await rpc(a1, "UpgradeSkill", [STARTER[0], skill1]);
   check("nâng kỹ năng A ok", !us.error, JSON.stringify(us.error || us.data));
   check("kỹ năng: A +1 cấp", (await skLv(a1)) === aSk0 + 1, `A ${aSk0}->${await skLv(a1)}`);
   check("kỹ năng: B không đổi", (await skLv(b1)) === bSk0, `B ${bSk0}->${await skLv(b1)}`);
@@ -142,18 +143,18 @@ async function main() {
   check("shop: A lượt mua=1", gA === 1, "A=" + gA);
   check("shop: B lượt mua=0", gB === 0, "B=" + gB);
 
-  // --- 6. đội hình (SetArenaLineup, xen kẽ): B lưu phòng thủ [10070], A/S1 lưu phòng thủ rỗng ---
+  // --- 6. đội hình (SetArenaLineup, xen kẽ): B lưu phòng thủ [ninja đầu], A/S1 lưu phòng thủ rỗng ---
   const defOf = async (ws) => {
     const rows = (await rpc(ws, "ArenaRank", [])).data.ranks;
     return JSON.parse(rows[rows.length - 1].def_heros).map((h) => h.hero_id).join(",");
   };
-  const lb = await rpc(b1, "SetArenaLineup", [2, "10070"]);
+  const lb = await rpc(b1, "SetArenaLineup", [2, String(STARTER[0])]);
   const la = await rpc(a1, "SetArenaLineup", [2, ""]);
   check("đội hình: lưu ok", !lb.error && !la.error, JSON.stringify(lb.error || la.error || ""));
   const [dA, dB, dA2] = [await defOf(a1), await defOf(b1), await defOf(a2)];
   check("đội hình: A/S1 rỗng", dA === "", "A=" + dA);
-  check("đội hình: B giữ 10070", dB === "10070", "B=" + dB);
-  check("đội hình: A/S2 mặc định 10070", dA2 === "10070", "A/S2=" + dA2);
+  check("đội hình: B giữ " + STARTER[0], dB === String(STARTER[0]), "B=" + dB);
+  check("đội hình: A/S2 mặc định 3 ninja khởi đầu", dA2 === STARTER.slice(0, 3).join(","), "A/S2=" + dA2);
 
   // --- 7. danh sách đen (theo nhân vật) ---
   const ab = await rpc(a1, "AddBlack", [b1.playerId, 10010, 1, "B"]);
