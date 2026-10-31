@@ -96,9 +96,10 @@ if [ "$MODE" = "update" ]; then mark PASS "check_guards" "baseline captured"; el
 log "---- delta_audit ----"
 DA_OUT="$(node delta_audit.js 2>&1)"; DA_RC=$?
 log "$DA_OUT"
-DA_N="$(echo "$DA_OUT" | grep -oE '[0-9]+ PASS' | grep -oE '[0-9]+' | head -1)"
+DA_N="$(echo "$DA_OUT" | grep -oE '[0-9]+/[0-9]+ case PASS' | head -1)"
+DA_G="$(echo "$DA_OUT" | grep -oE '[0-9]+ handler phủ đủ' | head -1)"
 if [ "$DA_RC" = "0" ]; then
-  mark PASS "delta_audit" "${DA_N:-?} case: mọi lệnh mua/bán/dùng/nâng cấp/nhận thưởng đổi số đúng config"
+  mark PASS "delta_audit" "${DA_N:-?}, ${DA_G:-?}: mọi handler hiệu lực đúng 1 nhóm, số đổi đúng config"
 else
   mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
 fi
@@ -119,14 +120,11 @@ fi
 log "---- robustness ----"
 RB_FILE="$HERE/.robustness_tmp.js"
 cat > "$RB_FILE" <<EOF
-const fs = require("fs");
 const S = require("$SERVER/state");
 global.__currency = S.currency;
 global.__player = S.attr;
-const handlers = {};
-Object.assign(handlers, require("$SERVER/handlers_ext"));
-for (const f of fs.readdirSync("$SERVER/handlers").filter((x) => x.endsWith(".js")))
-  Object.assign(handlers, require("$SERVER/handlers/" + f));
+// Same table index.js serves (server/rpc_handlers.js: core + handlers_ext + handlers/*).
+const handlers = require("$SERVER/rpc_handlers").loadHandlers();
 const cases = [undefined, [], [1], [1, 1], ["x", "y"]];
 let throws = 0;
 for (const [name, fn] of Object.entries(handlers)) {

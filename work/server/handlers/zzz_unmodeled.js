@@ -1,0 +1,43 @@
+// Commands for features the mock does not model. They answered `{}` / `ok()` before, so the client
+// showed "thành công" and nothing happened (silent failure, see work/tools/dsh/LESSONS.md). They now
+// refuse with a Vietnamese message: the player sees why, and tools/delta_audit.js keeps each of them
+// in the errorOnly group (error + no money taken). Loads last so it overrides the earlier stubs.
+const chuaCo = (what) => ({ error: { code: 1, msg: "Tính năng " + what + " chưa có trong bản test local" } });
+
+module.exports = {
+  // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock.
+  CreateGroup: () => chuaCo("tạo bang hội"),
+  ApplyGroup: () => chuaCo("xin vào bang"),
+  CancelApplyGroup: () => chuaCo("huỷ xin vào bang"),
+  ExitGroup: () => chuaCo("rời bang"),
+  ExtendGroupBoss: () => chuaCo("gia hạn boss bang"),
+  SetGroupNotice: () => chuaCo("đổi thông báo bang"),
+  SetGroupRole: () => chuaCo("phân quyền bang"),
+  TransferBoss: () => chuaCo("chuyển boss bang"),
+  SetGroupFightLineup: () => chuaCo("đội hình đấu bang"),
+  SetGroupFightLineupEx: () => chuaCo("đội hình đấu bang"),
+  CsSetGroupFightLineup: () => chuaCo("đội hình đấu bang liên server"),
+  // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
+  Registration: () => chuaCo("đăng ký đấu nhóm"),
+  CsRegistration: () => chuaCo("đăng ký đấu nhóm liên server"),
+  // Thờ thần, thành tựu, VIP, nạp: không có bảng dữ liệu trong ConfigData.
+  Worship: () => chuaCo("thờ thần"),
+  ReceiveWorship: () => chuaCo("nhận thưởng thờ thần"),
+  GetWorShipGold: () => chuaCo("nhận vàng thờ thần"),
+  ReceiveAchievement: () => chuaCo("thành tựu"),
+  ReceiveFirstRecharge: () => chuaCo("quà nạp đầu"),
+  ReceiveVipGiftBag: () => chuaCo("quà VIP"),
+  CreateOrder: () => chuaCo("cổng thanh toán"),
+  RechargeSuccess: () => chuaCo("nạp tiền"),
+  // Điểm bóng tối theo mùa, mỏ kho báu (gán/thu hồi ninja), thuê ninja, bỏ tầng, lượt đánh ải.
+  ReceiceDarkArenaRecordPoint: () => chuaCo("điểm bóng tối theo mùa"),
+  CrossReceiceDarkArenaRecordPoint: () => chuaCo("điểm bóng tối liên server"),
+  HeroRecall: () => chuaCo("thu hồi ninja khỏi mỏ"),
+  ResetTreasureLinneup: () => chuaCo("đội hình kho báu"),
+  SetHire: () => chuaCo("thuê ninja"),
+  RemoveHire: () => chuaCo("huỷ thuê ninja"),
+  NoEndSkipLayer: () => chuaCo("bỏ tầng tháp vô hạn"),
+  ResetChapter: () => chuaCo("mua thêm lượt đánh ải"),
+  GenerateAwakeTask: () => chuaCo("nhiệm vụ thức tỉnh"),
+  DeleteSecret: () => chuaCo("bí kíp"),
+};

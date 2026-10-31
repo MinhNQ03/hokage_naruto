@@ -1,0 +1,111 @@
+// T1c-3 review round (work/tools/reports/T1c3.review-pending.md): a command must never answer
+// "thành công" while nothing changes. Covers the commands that used to be empty stubs:
+//   Chat / LsvChatSend / SendLatern   -> the line is in LsvChatHistory afterwards
+//   AddBlack / RemoveFromBlack        -> BlackList really holds / drops the player
+//   ChangeFrame [frameId]             -> icon carries the frame (Player.js:649 floor(icon/100000))
+//   UnlockBreast [heroId]             -> the hero really gets its beasts
+//   CreateGroup / ReceiveAchievement / SetHire / NoEndSkipLayer / CreateOrder
+//                                     -> clear Vietnamese error, and no gold/diamond spent
+const path = require("path");
+const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+
+const FRAME = Number(CONFIG.item.find((r) => Number(r.item_type) === 10 && Number(r.id) > 0).id);
+const BEAST_HERO = 10070; // a ninja the new account owns but whose beasts are not unlocked
+const BLACK_ID = 424242;
+
+const attr = { gold: 0, stone: 0, icon: 0 };
+let history = [];
+let blacks = [];
+let beasts = null;
+const fails = [];
+const pending = new Map();
+
+const ws = new WebSocket("ws://127.0.0.1:8899/rpc");
+const timeout = setTimeout(() => { console.log("FAIL: timeout"); process.exit(1); }, 25000);
+
+function ask(fn, params = []) {
+  return new Promise((resolve) => {
+    pending.set(fn, resolve);
+    ws.send(JSON.stringify({ func_name: fn, params }));
+  });
+}
+function check(name, cond, msg) { if (cond) console.log("  OK   " + name + " " + msg); else { fails.push(name + ": " + msg); console.log("  FAIL " + name + " " + msg); } }
+const texts = () => history.map((c) => String(c.msg || c.content || c.value || ""));
+
+ws.on("message", (m) => {
+  const pkg = JSON.parse(m.toString());
+  const d = pkg.data || {};
+  if (pkg.func_name === "PlayerAttr" || (pkg.func_name === "PlayerInfo" && d.player_attr)) {
+    const a = d.player_attr || d;
+    for (const k of ["gold", "stone", "icon"]) if (typeof a[k] === "number") attr[k] = a[k];
+  }
+  if (pkg.func_name === "LsvChatHistory" && d.chats) history = d.chats;
+  if (pkg.func_name === "BlackList" && d.blacks) blacks = d.blacks;
+  if (pkg.func_name === "BeastInfo" && d.Beasts) beasts = d.Beasts;
+  const cb = pending.get(pkg.func_name);
+  if (cb) { pending.delete(pkg.func_name); cb(pkg); }
+});
+
+ws.on("open", async () => {
+  await ask("PlayerInfo");
+
+  // 1. Chat thế giới: gửi bằng cả 3 lệnh, đọc lại bằng LsvChatHistory
+  let r = await ask("LsvChatSend", ["tin nhắn thử " + Date.now()]);
+  await ask("LsvChatHistory");
+  check("LsvChatSend", !r.error && texts().some((t) => t.startsWith("tin nhắn thử")), "lịch sử chat có tin vừa gửi (" + history.length + " dòng)" + (r.error ? " lỗi: " + r.error.msg : ""));
+
+  const shout = "loa thử " + Date.now();
+  r = await ask("SendLatern", [shout]);
+  await ask("LsvChatHistory");
+  check("SendLatern", !r.error && texts().includes(shout), "loa vào lịch sử chat" + (r.error ? " lỗi: " + r.error.msg : ""));
+
+  const share = "chia sẻ trận " + Date.now();
+  r = await ask("Chat", [1, "", 0, share]);
+  await ask("LsvChatHistory");
+  check("Chat", !r.error && texts().includes(share), "tin chia sẻ vào lịch sử chat" + (r.error ? " lỗi: " + r.error.msg : ""));
+
+  // 2. Chat rỗng: lỗi rõ ràng chứ không đẩy bong bóng rỗng vào lịch sử
+  const before = history.length;
+  r = await ask("LsvChatSend", ["   "]);
+  check("LsvChatSend rỗng", !!r.error, r.error ? "lỗi đúng: " + r.error.msg : "đáng lẽ phải lỗi");
+  await ask("LsvChatHistory");
+  check("không thêm dòng rỗng", history.length === before, history.length + " dòng (trước " + before + ")");
+
+  // 3. Danh sách đen
+  r = await ask("AddBlack", [BLACK_ID, 10010, 30, "Người chơi xấu"]);
+  await ask("BlackList");
+  check("AddBlack", !r.error && blacks.some((b) => Number(b.player_id) === BLACK_ID), "BlackList có " + BLACK_ID + " (" + blacks.length + " người)" + (r.error ? " lỗi: " + r.error.msg : ""));
+  r = await ask("RemoveFromBlack", [BLACK_ID]);
+  await ask("BlackList");
+  check("RemoveFromBlack", !r.error && !blacks.some((b) => Number(b.player_id) === BLACK_ID), "đã bỏ khỏi BlackList");
+
+  // 4. Khung avatar: icon = khung * 100000 + ảnh (Player.js:649)
+  r = await ask("ChangeFrame", [FRAME]);
+  await ask("PlayerAttr");
+  check("ChangeFrame", !r.error && Math.floor(attr.icon / 100000) === FRAME, "icon = " + attr.icon + ", khung = " + Math.floor(attr.icon / 100000) + " (kỳ vọng " + FRAME + ")" + (r.error ? " lỗi: " + r.error.msg : ""));
+  r = await ask("ChangeFrame", [987654]);
+  check("ChangeFrame khung lạ", !!r.error, r.error ? "lỗi đúng: " + r.error.msg : "đáng lẽ phải lỗi");
+
+  // 5. Mở vĩ thú: danh sách vĩ thú của ninja phải xuất hiện
+  r = await ask("UnlockBreast", [BEAST_HERO]);
+  await ask("BeastInfo");
+  const list = (beasts && beasts[BEAST_HERO]) || [];
+  check("UnlockBreast", !r.error && list.length > 0, "ninja " + BEAST_HERO + " có " + list.length + " vĩ thú" + (r.error ? " lỗi: " + r.error.msg : ""));
+
+  // 6. Lệnh chưa model: lỗi tiếng Việt, không trừ tiền
+  for (const [name, params] of [["CreateGroup", ["Bang Test", 1]], ["ReceiveAchievement", [10001]], ["SetHire", [1]],
+    ["NoEndSkipLayer", [1]], ["CreateOrder", [1, 1]], ["ResetChapter", [1, 1]], ["ReceiveVipGiftBag", [1]]]) {
+    const t0 = Object.assign({}, attr);
+    r = await ask(name, params);
+    await ask("PlayerAttr");
+    check(name, !!r.error && /[àáảãạăâđêôơư]/i.test(String(r.error.msg || "")), r.error ? "lỗi: " + r.error.msg : "đáng lẽ phải lỗi");
+    check(name + " không trừ tiền", attr.gold === t0.gold && attr.stone === t0.stone,
+      "vàng/KC " + t0.gold + "/" + t0.stone + " -> " + attr.gold + "/" + attr.stone);
+  }
+
+  clearTimeout(timeout);
+  console.log(fails.length ? "FAIL" : "PASS");
+  ws.close();
+  process.exit(fails.length ? 1 : 0);
+});

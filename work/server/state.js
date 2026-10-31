@@ -181,6 +181,8 @@ function grant(r) {
     case 8: attr.ninja_point += n; return;
     case 9: attr.arena_point += n; return;
     case 10: attr.sp += n; return;
+    case 11: attr.dark_arena_point += n; return; // BOXDROPTYPE_SHADOW (影子币)
+    case 13: return addTool(id, n);                // BOXDROPTYPE_NINJA_TOOL: 158 box_drop rows
   }
 }
 
@@ -209,7 +211,8 @@ function charge(priceType, price) {
 // PLAYER_GOODS2_COUNT_ID_<id> from here; the price tier the client shows follows the same counter.
 const goods2Count = {};
 // Arena challenge fights bought with diamonds (goods2 3001); ArenaInfo.fightCount reads it.
-const arena = { fight_count: 0 };
+// lineups/dark_lineups/cross_* hold the formation the player saves (SetArenaLineup & friends).
+const arena = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, player, attr, items, equips, tools, heroes, heroCfg, itemCfg,
