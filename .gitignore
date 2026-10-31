@@ -30,3 +30,4 @@ work/tools/reports/TJ/player.out
 # T9: bản sao lưu sinh ra khi chạy thử backup/restore trên máy dev (dữ liệu thật — không commit)
 work/tools/reports/T9/backup-probe/
 work/tools/reports/T9/stage/
+work/tools/reports/T9/bash_n_*.err
