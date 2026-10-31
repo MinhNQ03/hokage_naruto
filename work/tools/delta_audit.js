@@ -237,6 +237,16 @@ const CASES = [
     expect: (skillId) => ({ ["hero." + tfHero + ".sel_tf_skill"]: skillId }),
     note: "chọn kỹ năng thiên phú: sel_tf_skill đổi theo",
   },
+  // Thể lực hồi dần: SpInfo KHÔNG còn read-only — mỗi INTERVAL_SP giây cộng PER_SP_ADD tới trần (#40).
+  {
+    cmd: "SpInfo",
+    setup: () => {
+      S.attr.team_lv = 1;
+      S.attr.sp = 10;
+      S.misc.spTime = Math.floor(Date.now() / 1000) - (Number(GV.INTERVAL_SP) || 60) * 3;
+    },
+    params: [], anyGain: true, note: "hồi thể lực theo INTERVAL_SP/PER_SP_ADD tới trần level[team_lv].init_sp",
+  },
   { cmd: "ChangeIcon", setup: () => { S.attr.icon = 10010; }, params: [10020], expect: { "attr.icon": 10 }, note: "đổi ảnh đại diện: attr.icon đổi theo" },
   // Đổi tên (docs/game_spec/account.md mục 2, oracle.renameCost): tên rỗng -> miễn phí, sau đó
   // CHANGE_NAME_COST_STONE kim cương; tên trên HUD (team_name) phải đổi thật.
@@ -354,7 +364,7 @@ const READ_ONLY = [
   "PlayerArenaInfo", "PlayerAttr", "PlayerDarkArenaInfo", "PlayerGroupInfo", "PlayerInfo",
   "PlayerLuckyInfo", "PlayerSchoolInfo", "PlayerTowerInfo", "PlayerTreasure", "PlunderHistoryInfo",
   "PlunderHistorys", "RaidInfo", "SearchGroup", "SearchTreasure", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
-  "SkillUpgradeInfo", "SpInfo", "TaskInfo", "Time", "TreasureInfo",
+  "SkillUpgradeInfo", "TaskInfo", "Time", "TreasureInfo",
 ];
 
 // ---------- (c) EXEMPT: one line each, printed in the summary ----------

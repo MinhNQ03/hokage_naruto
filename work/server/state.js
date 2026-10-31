@@ -234,6 +234,33 @@ function addTeamExp(n) {
   }
   if (current.attr.team_lv >= maxTeamLv()) current.attr.team_exp = 0;
 }
+// ---------- Thể lực hồi dần (SpInfo) ----------
+// Client đọc `spTime` = mốc bắt đầu chu kỳ hồi hiện tại (MainScene.js:1480,1520): hiện "còn N giây",
+// và khi `now - spTime >= INTERVAL_SP` thì gọi lại SpInfo. Server cũ trả `spTime = now` mỗi lần gọi nên
+// đồng hồ hồi bị reset liên tục và thể lực không bao giờ tăng (#40). Công thức/nguồn: oracle.staminaAt
+// (global_var INTERVAL_SP, PER_SP_ADD; trần = level[team_lv].init_sp — team_level.md mục 3).
+function staminaNow() {
+  const now = Math.floor(Date.now() / 1000);
+  const interval = Number(GV.INTERVAL_SP) || 0;
+  const per = Number(GV.PER_SP_ADD) || 1;
+  const cap = (teamLevels[current.attr.team_lv] || {}).init_sp || 0;
+  const m = current.misc;
+  if (!m.spTime) m.spTime = now;
+  const sp = Number(current.attr.sp) || 0;
+  if (!interval || !cap || sp >= cap) {
+    // Đầy (hoặc không cấu hình): đồng hồ đứng ở hiện tại, client hiện "đã đầy".
+    if (cap && sp >= cap) m.spTime = now;
+    return { sp, spTime: m.spTime };
+  }
+  const steps = Math.floor((now - m.spTime) / interval);
+  if (steps > 0) {
+    current.attr.sp = Math.min(cap, sp + steps * per);
+    m.spTime += steps * interval;
+    if (current.attr.sp >= cap) m.spTime = now;
+  }
+  return { sp: current.attr.sp, spTime: m.spTime };
+}
+
 // Hero level cap, as the client's UpgradeView: HERO_UPGRADE_LIMIT while the team is below it,
 // then the team level.
 function addHeroExp(id, n) {
@@ -347,5 +374,5 @@ module.exports = {
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge,
-  chapterBoxes, chapterBoxId, drawChapterBox, boxItemUseCount,
+  chapterBoxes, chapterBoxId, drawChapterBox, boxItemUseCount, staminaNow,
 };
