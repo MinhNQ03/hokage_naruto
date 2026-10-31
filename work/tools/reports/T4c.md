@@ -286,5 +286,11 @@ bảng trên nay được canh bằng luật riêng trong `seed_groups_audit.js`
   `ChangeIcon` chỉ nhận `player_head` có `type1` + sở hữu `hero_id`, hoặc `type2` + quality ≥ `QUALITY_JUEXING`,
   hoặc `type3` + có vật phẩm; `ChangeFrame` chỉ nhận khung đang sở hữu. Khi sửa phải cập nhật
   `tests/t4a_rename.js` (đang dùng avatar của ninja KHÔNG sở hữu) và `delta_audit` case `ChangeIcon`.
+- **Chưa sửa (cùng họ với `GetPlayerInfo` đã sửa, nhưng không phải seed):** `handlers/zzz_record_fixes.js:24-27`
+  `PlayerDarkArenaInfo` tính `Number(params[0]) - 800001 || 0` nên id lạ (`[1]`, `[999999]`, `[]`) rơi về
+  **đối thủ #1** thay vì báo lỗi. Client chỉ gọi bằng `fighter_id` lấy từ `MatcDarkhFighters` (800001..800005)
+  nên thực tế không lộ; nếu sửa thì phải chuyển `PlayerDarkArenaInfo` từ READ_ONLY sang EXEMPT trong
+  `delta_audit` (params `[800001]`) và cập nhật nhóm `NOT_OWN` của `new_account_audit` (đang đòi lệnh này
+  phải trả lời được với `[]`).
 - Chrome/static client của job đã dừng; mock của job (8910) và mock của agent kiểm toán (8912) đã dừng;
   không đụng 8899/8890/8080.
