@@ -38,7 +38,7 @@ PASS  ledger ghi đúng lần mua rương kim cương (stone -200)
 PASS  mọi dòng ledger có delta = after - before
 PASS  tổng delta vàng = số dư cuối - đầu (-108500)
 PASS  tổng delta kim cương = số dư cuối - đầu (-200)
-PASS  ledger có nhiều loại: guide=6, gold=-108500, sp=-6, team_exp=6, equip=1, hero_lv=1, hero_exp=2, hero=2, item=50, stone=-200
+PASS  ledger có nhiều loại: guide=6, gold=-108500, sp=-6, team_exp=6, equip=2, hero_lv=1, hero_exp=2, hero=2, item=12, stone=-200
 PASS  lệnh lỗi trả pkg.error (BuyGoods2 12001)
 PASS  lệnh trả lỗi không ghi gì vào ledger (14 → 14 dòng)
 PASS  socket thứ hai của cùng tài khoản vào đúng nhân vật
@@ -46,10 +46,11 @@ PASS  hai socket cùng nhân vật thấy cùng một state
 PASS  mua ở socket thứ hai thì socket thứ nhất thấy ngay (một nguồn state)
 PASS  params dài được cắt thành JSON hợp lệ (cột jsonb ledger/error_log không làm hỏng transaction)
 PASS  params ngắn giữ nguyên, params undefined thành null
-(node:604340) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(node:618709) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 PASS  editOther() đổi state của nhân vật nhận (B +1234 vàng)
 PASS  editOther() ghi ngay vào Postgres cho B
 PASS  ledger có dòng TestGift gold +1234 (before/after đúng) cho nhân vật nhận
 PASS  editOther() trả null khi nhân vật không online (không có state trong RAM để đổi)
+PASS  2 lần editOther dồn dập → 2 dòng ledger, tổng +30, số dư +30 (không ghi trùng)
 PASS

@@ -1,4 +1,4 @@
-regress.sh — 2026-10-31 17:46:52
+regress.sh — 2026-10-31 17:48:47
 ================================================================
 == migrate (PGDATABASE=ninja_test) ==
 migrations up to date (2 file(s), 0 applied) on ninja_test
@@ -215,13 +215,13 @@ PASS  ReceivedEventAward [0,9001]  attr.gold +200000, attr.stone +300, item.1001
 PASS  DailyTaskAward [0]  attr.stone +2000, item.10140 +15
 PASS  BattlePassClaim [1,"free"]  attr.gold +10000
 PASS  GuildDonate ["gold"]  attr.gold -100000
-PASS  Lucky [9101,1,1]  attr.gold -10000
+PASS  Lucky [9101,1,1]  attr.gold -50000, item.10030 +1
 PASS  FiveStar []  equip.20001 +2
 PASS  Sweep [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +2
-PASS  SweepSpecial [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +1
-PASS  SchoolSweep [1]  attr.stone +890, item.10420 +89
-PASS  CompleteSchoolWithoutFight [1]  attr.gold -20000, item.10210 +68
-PASS  OpenNoEndTowerBox [10]  item.31002 +5, item.31102 +3, item.31103 +4
+PASS  SweepSpecial [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +2
+PASS  SchoolSweep [1]  attr.gold +890000, attr.stone +890
+PASS  CompleteSchoolWithoutFight [1]  attr.gold -20000, attr.stone +550, item.10210 +34
+PASS  OpenNoEndTowerBox [10]  item.31002 +5, item.31004 +4, item.31104 +4
 PASS  UpgradeSkill "(auto)"  attr.gold -500, hero.10070.skill_1_lv +1, hero.10070.hp +963, hero.10070.atk +45
 PASS  UseItem "(auto)"  item.10010 -1, hero.10070.lv +3, hero.10070.exp +30, hero.10070.hp +321
 PASS  LearnEquip [20001,10070,1]  equip.20001 -1, hero.10070.equip_1 +20001, hero.10070.hp +50, hero.10070.atk +5
@@ -238,14 +238,14 @@ PASS  UpgradeBeastByEquip "(auto)"  attr.gold -2000, equip.20001 -2, beast.10070
 PASS  BuySoulShopItem [10010,1,1]  item.10210 +3, item.20010 +20
 PASS  BuyWorldChatCount []  attr.stone -50
 PASS  RefreshTask [1]  attr.gold -50000
-PASS  AfterFight "(auto)"  attr.team_exp +6, attr.gold +1500, attr.sp -6, equip.20001 +2
-PASS  AfterSpecialFight "(auto)"  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +1
-PASS  AfterSchoolFight "(auto)"  attr.gold +80000, item.10210 +5
-PASS  AfterPlunderTreasure "(auto)"  attr.gold +20000, item.10020 +1
+PASS  AfterFight "(auto)"  attr.team_exp +6, attr.gold +1500, attr.sp -6, equip.20001 +1
+PASS  AfterSpecialFight "(auto)"  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +2
+PASS  AfterSchoolFight "(auto)"  attr.stone +160
+PASS  AfterPlunderTreasure "(auto)"  attr.gold +20000, equip.20001 +1
 PASS  ArenaFight [900001]  S.arena NaN, _arena_fights +1
-PASS  OpenTowerBox [1]  item.60010 +3
+PASS  OpenTowerBox [1]  item.31201 +2
 PASS  OpenNinjaFightBox [1]  attr.gold +15000
-PASS  TaskSweep []  attr.team_lv +1, attr.gold +10000, attr.sp +4, item.30605 +3
+PASS  TaskSweep []  attr.team_lv +1, attr.gold +10000, attr.sp +4, item.10020 +3
 PASS  ClearArenaFightCD []  
 PASS  ClearDarkArenaFightCD []  
 PASS  CrossClearArenaFightCD []  
@@ -319,11 +319,11 @@ handler tự truy cập DB: 0 file
 KẾT QUẢ: PASS — không có handler nào đổi nhân vật khác mà không ghi, không handler nào tự ghi DB
 PASS   check_persist      handler đổi state của nhân vật khác: 0 file
 ---- persist_bench ----
-nhân vật mới:              0.0126 ms/lệnh   (heroes 1, items 0, equips 6, json 1 KB)
-túi đầy:                   0.9626 ms/lệnh   (heroes 193, items 588, equips 186, json 126 KB)
+nhân vật mới:              0.0142 ms/lệnh   (heroes 1, items 0, equips 6, json 1 KB)
+túi đầy:                   0.9394 ms/lệnh   (heroes 193, items 588, equips 186, json 126 KB)
 
 KẾT LUẬN: PASS — capture() dưới 2 ms/lệnh cho cả nhân vật mới và túi đầy
-PASS   persist_bench      capture() túi đầy:                   0.9626 ms/lệnh
+PASS   persist_bench      capture() túi đầy:                   0.9394 ms/lệnh
 ---- err_test ----
 error at top: {"code":1,"msg":"no uses left"} | data keys: 0
 PASS   err_test           handler error reaches pkg.error
@@ -364,12 +364,12 @@ asset files checked: 3101 encrypted: 0
 PASS   assets             0 encrypted files
 ---- tests/ ----
 ---- t1c3_beast.js ----
-PASS: KC -500 (còn 9750), vĩ thú cấp 7 exp 800
+PASS: KC -500 (còn 11530), vĩ thú cấp 7 exp 800
 PASS
 PASS   test:t1c3_beast.js PASS
 ---- t1c3_charges.js ----
   OK   BuySoulShopItem hồn 20010 trong túi = 20
-  OK   BuySoulShopItem không trừ tiền vàng/KC 3943500/9750 -> 3943500/9750
+  OK   BuySoulShopItem không trừ tiền vàng/KC 2843500/11530 -> 2843500/11530
   OK   BuySoulShopItem lần 2 lỗi đúng: Đã mua rồi
   OK   lần 2 không trừ tiền không đổi
   OK   RefreshTask [1] trừ vàng -50000 vàng (kỳ vọng -50000)
@@ -395,43 +395,43 @@ PASS   test:t1c3_charges.js PASS
   OK   ChangeFrame khung lạ lỗi đúng: Khung ảnh đại diện không có trong bản test
   OK   UnlockBreast ninja 10070 có 9 vĩ thú
   OK   CreateGroup lỗi: Tính năng tạo bang hội chưa có trong bản test local
-  OK   CreateGroup không trừ tiền vàng/KC 3893500/9670 -> 3893500/9670
+  OK   CreateGroup không trừ tiền vàng/KC 2793500/11450 -> 2793500/11450
   OK   ReceiveAchievement lỗi: Tính năng thành tựu chưa có trong bản test local
-  OK   ReceiveAchievement không trừ tiền vàng/KC 3893500/9670 -> 3893500/9670
+  OK   ReceiveAchievement không trừ tiền vàng/KC 2793500/11450 -> 2793500/11450
   OK   SetHire lỗi: Tính năng thuê ninja chưa có trong bản test local
-  OK   SetHire không trừ tiền vàng/KC 3893500/9670 -> 3893500/9670
+  OK   SetHire không trừ tiền vàng/KC 2793500/11450 -> 2793500/11450
   OK   NoEndSkipLayer lỗi: Tính năng bỏ tầng tháp vô hạn chưa có trong bản test local
-  OK   NoEndSkipLayer không trừ tiền vàng/KC 3893500/9670 -> 3893500/9670
+  OK   NoEndSkipLayer không trừ tiền vàng/KC 2793500/11450 -> 2793500/11450
   OK   CreateOrder lỗi: Tính năng cổng thanh toán chưa có trong bản test local
-  OK   CreateOrder không trừ tiền vàng/KC 3893500/9670 -> 3893500/9670
+  OK   CreateOrder không trừ tiền vàng/KC 2793500/11450 -> 2793500/11450
   OK   ResetChapter lỗi: Tính năng mua thêm lượt đánh ải chưa có trong bản test local
-  OK   ResetChapter không trừ tiền vàng/KC 3893500/9670 -> 3893500/9670
+  OK   ResetChapter không trừ tiền vàng/KC 2793500/11450 -> 2793500/11450
   OK   ReceiveVipGiftBag lỗi: Tính năng quà VIP chưa có trong bản test local
-  OK   ReceiveVipGiftBag không trừ tiền vàng/KC 3893500/9670 -> 3893500/9670
+  OK   ReceiveVipGiftBag không trừ tiền vàng/KC 2793500/11450 -> 2793500/11450
 PASS
 PASS   test:t1c3_review.js PASS
 ---- t1c_arena_buy.js ----
-remCount: 2 -> 1 -> 5 (kỳ vọng giảm 1 khi đánh, tăng khi mua) | KC 9670 -> 9620 (kỳ vọng -50)
+remCount: 2 -> 1 -> 5 (kỳ vọng giảm 1 khi đánh, tăng khi mua) | KC 11450 -> 11400 (kỳ vọng -50)
 PASS
 PASS   test:t1c_arena_buy.js PASS
 ---- t1c_player_attr.js ----
-oldGold = 3893500 | PRICE(10x Thiên Đường) = 90000
+oldGold = 2793500 | PRICE(10x Thiên Đường) = 90000
 PlayerAttr data keys: team_name,team_lv,team_exp,vip_lv,vip_exp,gold,stone,sp,arena_point,group_point,cs_group_point,ninja_point,dark_arena_point,cs_dark_arena_point,icon,had_recharge_gift,card_time,is_card_forever
 flat (không có player_attr): true
-gold là số: true | gamePlayer.gold = 3803500 | kỳ vọng = 3803500
+gold là số: true | gamePlayer.gold = 2703500 | kỳ vọng = 2703500
 HUD fields (gold,stone,team_lv,team_name,vip_lv,sp) đủ: true
 PASS
 PASS   test:t1c_player_attr.js PASS
 ---- t1c_push_order.js ----
-push sau init: gold = 3833500 | kỳ vọng 3833500 | push trước PlayerInfo: 0 (kỳ vọng 0)
+push sau init: gold = 2733500 | kỳ vọng 2733500 | push trước PlayerInfo: 0 (kỳ vọng 0)
 PASS
 PASS   test:t1c_push_order.js PASS
 ---- t3q2_account_id.js ----
-PASS  hai tài khoản có account id khác nhau (5, 6)
+PASS  hai tài khoản có account id khác nhau (1, 2)
 PASS  cùng tài khoản đăng nhập lại giữ nguyên account id
-PASS  Login trả id nhân vật lấy từ DB (7)
+PASS  Login trả id nhân vật lấy từ DB (1)
 PASS  PlayerInfo.player.id = id nhân vật (gamePlayer.id)
-PASS  tài khoản thứ hai trên cùng server có id nhân vật riêng (8)
+PASS  tài khoản thứ hai trên cùng server có id nhân vật riêng (2)
 PASS  PlayerInfo của B mang id nhân vật của B
 PASS  tài khoản mới bắt đầu hướng dẫn từ bước 0 (không thừa hưởng bước 8 của A)
 PASS  tài khoản A giữ bước hướng dẫn của nó
@@ -475,7 +475,7 @@ PASS  AfterTowerFight không có Before bị từ chối
 PASS  tầng tháp không tăng khi không có trận (2 -> 2)
 PASS  sign của phiên đã mất kết nối không dùng lại được
 PASS  trận mới sau khi rớt mạng vẫn mở được phiên
-PASS  hai người chơi thật có id nhân vật khác nhau (9, 10)
+PASS  hai người chơi thật có id nhân vật khác nhau (3, 4)
 PASS  A và B đều mở được trận nhiệm vụ
 PASS  B không kết thúc được phiên của A
 PASS  phiên của A còn sau khi B mở trận cùng loại; A kết thúc được
@@ -486,19 +486,19 @@ PASS  phiên của B bị xoá khi B rớt kết nối
 PASS
 PASS   test:t3q2_fight_session.js PASS
 ---- t5a_accounts.js ----
-PASS  signup A — [9,"c0e70dd24b8d71e9adb734a7047a7b0bcfee
-PASS  signup B — [10,"5d1229eb8d4c3f2120e8b420e2874eb2b6c
+PASS  signup A — [5,"2a5f44cf70d9abd3cf5503805aa3ebbcf82a
+PASS  signup B — [6,"f471ce7d082c8389a38278268694f86b0f99
 PASS  signup trùng tên bị từ chối — {"err_code":2,"err_msg":"Tên đăng nhập đã tồn tại"}
 PASS  sai mật khẩu bị từ chối — {"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}
-PASS  signin A — [9,"ca8d13ab03d9fa8719d40b47a1a6ce742eb6
-PASS  signin B — [10,"c9fee7d6b6a736b06ac4549cfd1a3848055
-PASS  A/S1 có nhân vật — id=11 gold=1000000
-PASS  B/S1 có nhân vật riêng — A=11 B=12
-PASS  A/S2 có nhân vật riêng — S1=11 S2=13
+PASS  signin A — [5,"8c48c18d9d0beb63e0ff4a29b0e5d64c3fff
+PASS  signin B — [6,"d9a1cccd9d85a51f26f103ed07478cb4e098
+PASS  A/S1 có nhân vật — id=5 gold=1000000
+PASS  B/S1 có nhân vật riêng — A=5 B=6
+PASS  A/S2 có nhân vật riêng — S1=5 S2=7
 PASS  guide A/S1 đổi — lastGuideId=5
 PASS  guide B/S1 không bị ảnh hưởng — lastGuideId=0
 PASS  guide A/S2 không bị ảnh hưởng — lastGuideId=0
-PASS  đăng nhập lại A/S1 nạp đúng nhân vật — id=11
+PASS  đăng nhập lại A/S1 nạp đúng nhân vật — id=5
 PASS  DB: A có 1 nhân vật S1 — n=1
 PASS  DB: A có 1 nhân vật S2 — n=1
 PASS  DB: B có 1 nhân vật S1 — n=1
@@ -514,7 +514,7 @@ PASS  nâng điểm kỹ năng A ok — {"value":20,"count":1}
 PASS  skill: A tăng điểm — A 53->73
 PASS  skill: B không đổi — B 53->53
 PASS  skill: A/S2 không đổi — A/S2 53->53
-PASS  before fight A ok — {"sign":"chapter-1793443644558-32","items":[{"type":2,"item_id":20001,"amount":1}],"seed":836508724}
+PASS  before fight A ok — {"sign":"chapter-1793443759530-32","items":[{"type":2,"item_id":20001,"amount":1}],"seed":325013663}
 PASS  after fight A ok — {"exp":6,"gold":500,"items":[{"type":2,"item_id":20001,"amount":1}],"isFirst3Star":1}
 PASS  ải: A có sao 50011 — A có sao
 PASS  ải: B không có sao 50011 — B chưa đánh
@@ -545,7 +545,7 @@ PASS  danh sách đen: A có 1 — A=1
 PASS  danh sách đen: B trống — B=0
 PASS  danh sách đen: A/S2 trống — A/S2=0
 PASS  chat: A gửi ok — ""
-PASS  chat: B/S1 thấy tin của A — player_id=14
+PASS  chat: B/S1 thấy tin của A — player_id=8
 PASS  chat: A/S2 không thấy — không thấy
 PASS  bang: A quyên góp ok — ""
 PASS  bang: quỹ S1 tăng cho cả B — B fund 5000->5100
@@ -596,7 +596,7 @@ PASS  ledger ghi đúng lần mua rương kim cương (stone -200)
 PASS  mọi dòng ledger có delta = after - before
 PASS  tổng delta vàng = số dư cuối - đầu (-108500)
 PASS  tổng delta kim cương = số dư cuối - đầu (-200)
-PASS  ledger có nhiều loại: guide=6, gold=-108500, sp=-6, team_exp=6, equip=1, hero_lv=1, hero_exp=2, hero=2, item=42, stone=-200
+PASS  ledger có nhiều loại: guide=6, gold=-108500, sp=-6, team_exp=6, equip=2, hero_lv=1, hero_exp=2, hero=2, item=43, stone=-200
 PASS  lệnh lỗi trả pkg.error (BuyGoods2 12001)
 PASS  lệnh trả lỗi không ghi gì vào ledger (14 → 14 dòng)
 PASS  socket thứ hai của cùng tài khoản vào đúng nhân vật
@@ -604,12 +604,13 @@ PASS  hai socket cùng nhân vật thấy cùng một state
 PASS  mua ở socket thứ hai thì socket thứ nhất thấy ngay (một nguồn state)
 PASS  params dài được cắt thành JSON hợp lệ (cột jsonb ledger/error_log không làm hỏng transaction)
 PASS  params ngắn giữ nguyên, params undefined thành null
-(node:611955) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(node:621129) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 PASS  editOther() đổi state của nhân vật nhận (B +1234 vàng)
 PASS  editOther() ghi ngay vào Postgres cho B
 PASS  ledger có dòng TestGift gold +1234 (before/after đúng) cho nhân vật nhận
 PASS  editOther() trả null khi nhân vật không online (không có state trong RAM để đổi)
+PASS  2 lần editOther dồn dập → 2 dòng ledger, tổng +30, số dư +30 (không ghi trùng)
 PASS
 PASS   test:t5b_persist.js PASS
 
@@ -628,7 +629,7 @@ PASS   check_guards       no new issues (20 known)
 PASS   delta_audit        100/100 case PASS, 267 handler phủ đủ: mọi handler hiệu lực đúng 1 nhóm, số đổi đúng config
 PASS   isolation_audit    5042 lệnh trên A, 672 probe: B/S1, C/S2, D độc lập
 PASS   check_persist      handler đổi state của nhân vật khác: 0 file
-PASS   persist_bench      capture() túi đầy:                   0.9626 ms/lệnh
+PASS   persist_bench      capture() túi đầy:                   0.9394 ms/lệnh
 PASS   err_test           handler error reaches pkg.error
 PASS   buybox_test        BuyBox reply ok
 PASS   robustness         0 handler throws
