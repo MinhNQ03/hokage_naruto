@@ -66,11 +66,11 @@ module.exports = {
   GuildDonate: (params) => {
     const kind = params && params[0];
     const d = DONATIONS[kind];
-    if (!d) return growth("unknown donation");
-    if (mine().used[kind] >= d.limit) return growth("no donations left today");
+    if (!d) return growth("Không có mục quyên góp này");
+    if (mine().used[kind] >= d.limit) return growth("Hôm nay đã hết lượt quyên góp");
     const player = global.__player;
     if (player) {
-      if (player[d.field] < d.cost) return growth("not enough currency");
+      if (player[d.field] < d.cost) return growth("Không đủ tiền");
       player[d.field] -= d.cost;
     }
     mine().used[kind] += 1;
@@ -81,10 +81,10 @@ module.exports = {
   },
   GuildSkillUpgrade: (params) => {
     const s = state().skills.find((x) => x.key === (params && params[0]));
-    if (!s) return growth("unknown skill");
-    if (s.level >= skillCap()) return growth("skill at cap");
+    if (!s) return growth("Không có kỹ năng này");
+    if (s.level >= skillCap()) return growth("Kỹ năng đã đạt cấp tối đa");
     const cost = skillCost(s.level);
-    if (state().fund < cost) return growth("not enough guild fund");
+    if (state().fund < cost) return growth("Quỹ bang không đủ");
     state().fund -= cost;
     s.level += 1;
     return growth();
