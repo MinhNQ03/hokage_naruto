@@ -1,7 +1,7 @@
 # Triển khai lên VPS (T9)
 
-Bộ script này dựng server game thật trên **một VPS Ubuntu 24.04** (mục tiêu: 1–2 vCPU / 2 GB RAM /
-20–40 GB SSD, đặt ở Việt Nam) cho 1–2 server × 25–50 người chơi, gồm:
+Bộ script này dựng server game thật trên **một VPS Ubuntu 24.04** cho 1–2 server × 25–50 người chơi.
+VPS đã thuê: **Onidel (TP. Hồ Chí Minh), gói 2 GB RAM**, Ubuntu 24.04 — đủ cho 1–2 server nhỏ. Gồm:
 
 | Thành phần | Chạy ở đâu | Ghi chú |
 |---|---|---|
@@ -13,29 +13,49 @@ Bộ script này dựng server game thật trên **một VPS Ubuntu 24.04** (m�
 
 Không có bí mật nào trong repo: mật khẩu Postgres sinh **trên VPS**, nằm trong
 `/opt/ninja/.config/ninja-game/db.env` (mode 600, user `ninja`), không in ra log/màn hình.
+Địa chỉ IP của VPS cũng **không** ghi vào repo — mọi lệnh đọc từ biến `NINJA_VPS`.
+
+## Chuẩn bị một lần trên máy dev (đặt biến cho cả phiên làm việc)
+
+```bash
+export NINJA_VPS=<ip-VPS>                      # IP của VPS Onidel (dán vào ô này, KHÔNG ghi vào file nào trong repo)
+export SSH_KEY=~/.ssh/ninja_vps_ed25519        # khoá triển khai của dự án, đã có trên máy này
+ssh-keygen -l -f "$SSH_KEY.pub"                # kiểm: ... ninja-game-deploy (ED25519)
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'uname -a' # vào được là xong
+```
+
+Khoá `~/.ssh/ninja_vps_ed25519` (comment `ninja-game-deploy`) đã được đưa người dùng dán vào VPS lúc
+đặt mua, nên **không cần tạo khoá mới**. `update.sh` tự dùng khoá này nếu có (`--identity <file>` để đổi).
 
 ## Việc người dùng phải làm
 
-### 1. Thêm khoá SSH vào VPS (một lần)
+### 1. Đăng nhập VPS bằng khoá (một lần — xem "Chuẩn bị" ở trên)
+
+Nếu Onidel chưa có khoá công khai (ví dụ bạn vừa cài lại máy dev), dán khoá này vào panel của Onidel
+hoặc `ssh-copy-id`:
 
 ```bash
-# nếu chưa có khoá:
-ssh-keygen -t ed25519 -C "may-dev"
-ssh-copy-id -i ~/.ssh/id_ed25519.pub root@<IP-VPS>      # hoặc dán khoá vào panel của nhà cung cấp
-ssh root@<IP-VPS> 'uname -a'                            # vào được là xong
+ssh-copy-id -i "$SSH_KEY.pub" "root@$NINJA_VPS"      # hoặc dán nội dung $SSH_KEY.pub vào panel Onidel
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'uname -a'       # vào được là xong
 ```
 
 ### 2. Chạy MỘT lệnh từ máy này (trong clone dự án)
 
 ```bash
 cd ~/Downloads/ninja-worktrees/<clone>
-bash work/deploy/update.sh --host root@<IP-VPS> --admin-user gm1
+NINJA_VPS=<ip-VPS> bash work/deploy/update.sh --admin-user gm1
 ```
 
 Lần đầu, lệnh này tự: đẩy code đã review (commit `master`) → cài Node LTS + Postgres 16 → tạo user
-`ninja` + `/opt/ninja` → sinh `db.env` → `citext` + migrate → systemd → ufw (chỉ SSH + 8899) → swap
-2 GB → bật sao lưu hằng ngày. Các lần sau chỉ: đẩy code → `npm ci` → migrate → **dừng game chờ ghi
-xong** → khởi động lại → health check.
+`ninja` + `/opt/ninja` → sinh `db.env` → `citext` + migrate → systemd → ufw (chỉ SSH + 8899) →
+**tắt đăng nhập SSH bằng mật khẩu (chỉ còn khoá)** → swap 2 GB → bật sao lưu hằng ngày. Các lần sau
+chỉ: đẩy code → `npm ci` → migrate → **dừng game chờ ghi xong** → khởi động lại → health check.
+
+Đăng nhập VPS: lần đầu bằng **root + khoá** (Onidel cấp). `install.sh` tạo user hệ thống `ninja`
+(shell `nologin`, không vào SSH được) và tắt đăng nhập root bằng mật khẩu nhưng **giữ** đăng nhập root
+bằng khoá — nhờ vậy `update.sh` vẫn chạy được mà không ai dò được mật khẩu. `install.sh` có chốt an
+toàn: chỉ tắt mật khẩu khi `/root/.ssh/authorized_keys` đã có khoá, và `sshd -t` sai thì bỏ file vừa
+ghi (không tự khoá mình ra ngoài).
 
 Muốn xem trước sẽ đẩy file gì (không cần VPS, không gọi mạng):
 
@@ -46,9 +66,9 @@ bash work/deploy/update.sh --dry-run
 ### 3. Kiểm sau khi cài
 
 ```bash
-ssh root@<IP-VPS> 'systemctl --no-pager status ninja-game ninja-admin | head -20'
-ssh root@<IP-VPS> 'journalctl -u ninja-game -n 30 --no-pager'
-curl -s http://<IP-VPS>:8899/static/clientConfigData.json          # phải trả {"hotfix":[]}
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'systemctl --no-pager status ninja-game ninja-admin | head -20'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'journalctl -u ninja-game -n 30 --no-pager'
+curl -s http://$NINJA_VPS:8899/static/clientConfigData.json          # phải trả {"hotfix":[]}
 ```
 
 Từ máy dev, chơi thử/đo tải trỏ vào VPS: `MOCK_PORT=<cổng VPS> PGHOST=... node work/tools/journey/journey.js`
@@ -57,16 +77,16 @@ Từ máy dev, chơi thử/đo tải trỏ vào VPS: `MOCK_PORT=<cổng VPS> PGH
 ### 4. Mở GM console (admin) — luôn qua SSH tunnel
 
 ```bash
-ssh -L 8890:127.0.0.1:8890 root@<IP-VPS>
+ssh -i "$SSH_KEY" -L 8890:127.0.0.1:8890 "root@$NINJA_VPS"
 # để cửa sổ đó mở, rồi trên máy mình vào:  http://127.0.0.1:8890
 ```
 
 Cổng 8890 **không** mở trên ufw và service chỉ bind loopback, nên không ai ngoài đường tunnel vào được.
 
 - Tài khoản GM đầu tiên: tạo bằng `--admin-user <tên>` ở bước 2. Mật khẩu sinh ngẫu nhiên, **không in
-  ra màn hình** — đọc khi cần: `ssh root@<IP-VPS> 'cat /opt/ninja/.config/ninja-game/admin_owner.txt'`
+  ra màn hình** — đọc khi cần: `ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'cat /opt/ninja/.config/ninja-game/admin_owner.txt'`
   (file 600). Đổi mật khẩu: tạo lại tài khoản khác bằng
-  `sudo bash /opt/ninja/work/deploy/install.sh --admin-user gm2` rồi xoá tài khoản cũ trong trang Thiết lập GM.
+  `sudo bash /opt/ninja/work/deploy/install.sh --admin-user gm2` (trên VPS) rồi xoá tài khoản cũ trong trang Thiết lập GM.
 
 ## Cập nhật code về sau
 
@@ -74,7 +94,7 @@ Cổng 8890 **không** mở trên ufw và service chỉ bind loopback, nên khô
 # 1. trên nhánh master đã review + merge xong, ở clone này:
 git fetch main && git log --oneline -3 main/master
 # 2. đẩy lên VPS:
-bash work/deploy/update.sh --host root@<IP-VPS>
+NINJA_VPS=<ip-VPS> bash work/deploy/update.sh
 ```
 
 Điều gì xảy ra trên VPS (`activate.sh`): kiểm cú pháp + nạp thử bảng handler (sai thì **không** restart)
@@ -86,18 +106,18 @@ check. Nhờ vậy cập nhật giữa giờ chơi không mất lệnh nào ngư
 Lùi về bản code trước (khi bản mới chạy sai):
 
 ```bash
-ssh root@<IP-VPS> 'ls -1t /var/backups/ninja-game/code-*.tar.gz | head -3'
-ssh root@<IP-VPS> 'tar xzf /var/backups/ninja-game/code-<ts>.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'ls -1t /var/backups/ninja-game/code-*.tar.gz | head -3'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'tar xzf /var/backups/ninja-game/code-<ts>.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin'
 ```
 
 ## Sao lưu và kiểm khôi phục
 
 ```bash
-ssh root@<IP-VPS> 'systemctl list-timers ninja-backup.timer'          # nhịp 03:30 hằng ngày
-ssh root@<IP-VPS> 'sudo bash /opt/ninja/work/deploy/backup.sh'        # sao lưu ngay (không cần chờ)
-ssh root@<IP-VPS> 'sudo bash /opt/ninja/work/deploy/restore.sh --list'
-ssh root@<IP-VPS> 'sudo bash /opt/ninja/work/deploy/restore.sh --check'   # KIỂM bản mới nhất
-ssh root@<IP-VPS> 'sudo bash /opt/ninja/work/deploy/backup.sh --check'    # kiểm đọc lại MỌI bản
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'systemctl list-timers ninja-backup.timer'          # nhịp 03:30 hằng ngày
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/backup.sh'        # sao lưu ngay (không cần chờ)
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/restore.sh --list'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/restore.sh --check'   # KIỂM bản mới nhất
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/backup.sh --check'    # kiểm đọc lại MỌI bản
 ```
 
 `restore.sh --check` khôi phục bản dump vào **chỗ tạm** (database tạm, hoặc schema tạm nếu không có
@@ -106,18 +126,18 @@ chạy, in `PASS`/`FAIL` rồi xoá chỗ tạm — không đụng dữ liệu t
 thời điểm sao lưu, dịch vụ bị dừng trong lúc làm):
 
 ```bash
-ssh root@<IP-VPS> 'sudo bash /opt/ninja/work/deploy/restore.sh --to ninja --file /var/backups/ninja-game/ninja-<ts>.dump --force'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/restore.sh --to ninja --file /var/backups/ninja-game/ninja-<ts>.dump --force'
 ```
 
 Bản sao lưu nằm trong `/var/backups/ninja-game` (chỉ root đọc). Nên **kéo về máy khác** định kỳ:
-`rsync -av root@<IP-VPS>:/var/backups/ninja-game/ ~/backup-ninja/`.
+`rsync -av -e "ssh -i $SSH_KEY" "root@$NINJA_VPS":/var/backups/ninja-game/ ~/backup-ninja/`.
 
 ## Tuỳ chọn: tên miền + TLS (https/wss)
 
 Chỉ làm khi đã trỏ tên miền về IP VPS:
 
 ```bash
-ssh root@<IP-VPS> 'sudo bash /opt/ninja/work/deploy/tls.sh game.example.com you@example.com'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/tls.sh game.example.com you@example.com'
 ```
 
 `tls.sh` cài Caddy làm reverse proxy, đổi game về `127.0.0.1:8899` (dân mạng chỉ vào qua 443), ufw mở
@@ -128,15 +148,15 @@ ssh root@<IP-VPS> 'sudo bash /opt/ninja/work/deploy/tls.sh game.example.com you@
 
 ```bash
 # đổi cổng game (ví dụ 9000): sửa /etc/ninja-game/deploy.env rồi
-ssh root@<IP-VPS> 'sed -i "s/^MOCK_PORT=.*/MOCK_PORT=9000/" /etc/ninja-game/deploy.env \
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sed -i "s/^MOCK_PORT=.*/MOCK_PORT=9000/" /etc/ninja-game/deploy.env \
   && ufw allow 9000/tcp && ufw delete allow 8899/tcp && systemctl restart ninja-game'
 # log
-ssh root@<IP-VPS> 'journalctl -u ninja-game -f'        # game
-ssh root@<IP-VPS> 'journalctl -u ninja-admin -f'       # GM console
-ssh root@<IP-VPS> 'journalctl -u ninja-backup -n 20'   # sao lưu
-ssh root@<IP-VPS> 'sudo -u postgres psql -d ninja -c "select count(*) from characters"'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'journalctl -u ninja-game -f'        # game
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'journalctl -u ninja-admin -f'       # GM console
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'journalctl -u ninja-backup -n 20'   # sao lưu
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo -u postgres psql -d ninja -c "select count(*) from characters"'
 # xem TỪNG lệnh người chơi gửi (chỉ để debug, log rất nhiều):
-ssh root@<IP-VPS> 'mkdir -p /etc/systemd/system/ninja-game.service.d \
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'mkdir -p /etc/systemd/system/ninja-game.service.d \
   && printf "[Service]\nEnvironment=MOCK_LOG_CMDS=1\n" > /etc/systemd/system/ninja-game.service.d/debug.conf \
   && systemctl daemon-reload && systemctl restart ninja-game'
 # tắt lại: rm file debug.conf rồi daemon-reload + restart
@@ -147,7 +167,7 @@ Sự cố thường gặp:
 
 | Hiện tượng | Kiểm / sửa |
 |---|---|
-| `update.sh` báo không SSH được | thêm khoá công khai vào `~/.ssh/authorized_keys` của VPS; thử `ssh root@IP` |
+| `update.sh` báo không SSH được | thêm khoá công khai vào `~/.ssh/authorized_keys` của VPS; thử `ssh -i "$SSH_KEY" "root@$NINJA_VPS"` |
 | game không lên sau cập nhật | `journalctl -u ninja-game -n 80`; lùi code (mục "Cập nhật code") |
 | "Không kết nối được máy chủ" trên client | `curl http://IP:8899/static/clientConfigData.json`; ufw `status`; cổng trong `/etc/ninja-game/deploy.env` |
 | Postgres từ chối kết nối | `systemctl status postgresql`; `sudo -u ninja env HOME=/opt/ninja psql -c 'select 1'` |

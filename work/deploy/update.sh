@@ -2,10 +2,15 @@
 # Đẩy bản master ĐÃ REVIEW từ máy dev này lên VPS (Ubuntu 24.04, xem work/deploy/README.md).
 # Chạy trên MÁY DEV, trong clone này:
 #
-#   bash work/deploy/update.sh --host root@203.0.113.5              # cập nhật (hoặc cài lần đầu)
-#   bash work/deploy/update.sh --host root@203.0.113.5 --dry-run    # chỉ IN danh sách file + dung lượng
-#   bash work/deploy/update.sh --host root@IP --ref master --yes    # không hỏi lại
-#   bash work/deploy/update.sh --host root@IP --admin-user gm1      # cài lần đầu + tạo GM owner
+#   NINJA_VPS=<ip> bash work/deploy/update.sh                # cập nhật (hoặc CÀI LẦN ĐẦU trên VPS mới)
+#   NINJA_VPS=<ip> bash work/deploy/update.sh --dry-run      # chỉ IN danh sách file + dung lượng
+#   NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1   # cài lần đầu + tạo tài khoản GM owner
+#   bash work/deploy/update.sh --host root@<ip> --yes        # (cách cũ: truyền thẳng địa chỉ)
+#
+# Địa chỉ VPS KHÔNG nằm trong repo: lấy từ biến môi trường NINJA_VPS (hoặc --host).
+# Khoá SSH triển khai của máy này: ~/.ssh/ninja_vps_ed25519 (comment "ninja-game-deploy", đã đưa người
+# dùng dán vào VPS lúc đặt mua) — mặc định dùng khoá đó, đổi bằng --identity <file>. Lần đầu đăng nhập
+# bằng root (install.sh tạo user `ninja` rồi TẮT đăng nhập root bằng mật khẩu, GIỮ đăng nhập bằng khoá).
 #
 # Việc nó làm:
 #   1. lấy ĐÚNG nội dung commit <ref> (mặc định master) bằng `git archive` — không phải cây đang sửa dở;
@@ -20,7 +25,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 
-HOST=""
+HOST=${NINJA_VPS:-}          # địa chỉ VPS: biến môi trường NINJA_VPS hoặc --host (không ghi IP vào repo)
 REF=${DEPLOY_REF:-master}
 PORT=22
 IDENTITY=""
@@ -51,7 +56,10 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-[ "$DRY" = 1 ] || [ -n "$HOST" ] || usage 2
+[ "$DRY" = 1 ] || [ -n "$HOST" ] || { echo "LỖI: chưa có địa chỉ VPS — đặt NINJA_VPS=<ip> hoặc --host root@<ip>" >&2; usage 2; }
+# Khoá triển khai của dự án, có sẵn trên máy này (không chứa IP/bí mật gì trong repo).
+DEFAULT_IDENTITY="$HOME/.ssh/ninja_vps_ed25519"
+if [ -z "$IDENTITY" ] && [ -f "$DEFAULT_IDENTITY" ]; then IDENTITY=$DEFAULT_IDENTITY; fi
 [ -d "$REPO/work/server" ] || die "không thấy $REPO/work/server — chạy script trong clone của dự án"
 
 # ---------------------------------------------------------------- 1. danh sách file của đúng commit
@@ -118,17 +126,17 @@ fi
 
 # ---------------------------------------------------------------- 3. kiểm tra đích
 SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -p "$PORT")
-[ -n "$IDENTITY" ] && SSH_OPTS+=(-i "$IDENTITY")
+if [ -n "$IDENTITY" ]; then SSH_OPTS+=(-i "$IDENTITY" -o IdentitiesOnly=yes); fi
 case "$HOST" in
   *@*) REMOTE_USER=${HOST%@*} ;;
-  *)   REMOTE_USER=root; HOST="root@$HOST"; log "không ghi user@ → dùng root@$HOST" ;;
+  *)   REMOTE_USER=root; HOST="root@$HOST"; log "không ghi user@ → dùng $HOST" ;;
 esac
 if [ "$REMOTE_USER" = root ]; then SUDO=""; else
   SUDO="sudo -n "   # user không phải root: cần NOPASSWD cho sudo (hoặc dùng root@ — xem README)
 fi
 ssh_run() { "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "$@"; }
 
-log "kiểm tra SSH tới $HOST (cổng $PORT)…"
+log "SSH tới $HOST (cổng $PORT${IDENTITY:+, khoá $IDENTITY})…"
 ssh_run true || die "không SSH được tới $HOST — thêm khoá công khai vào ~/.ssh/authorized_keys của VPS trước"
 INSTALLED=0
 if ssh_run "test -f /etc/ninja-game/installed" >/dev/null 2>&1; then INSTALLED=1; fi

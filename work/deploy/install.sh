@@ -250,7 +250,7 @@ EOF
 fi
 
 # ---------------------------------------------------------------- 10. tường lửa
-step "10/12 ufw: chỉ SSH + cổng game (${GAME_PORT})"
+step "10/12 ufw (chỉ SSH + cổng game) và đăng nhập SSH chỉ bằng khoá"
 SSH_PORT=22
 if command -v sshd >/dev/null 2>&1; then
   P=$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}') || P=""
@@ -265,6 +265,36 @@ run ufw allow "${GAME_PORT}/tcp" comment "game: auth HTTP + WebSocket"
 run ufw --force enable
 # KHÔNG mở ${ADMIN_PORT}: GM console bind 127.0.0.1, chỉ vào qua `ssh -L`.
 log "  admin ${ADMIN_PORT} KHÔNG mở trên ufw (chỉ loopback, đi qua ssh -L)"
+
+# VPS thuê ngoài: tắt đăng nhập SSH bằng MẬT KHẨU, chỉ cho KHOÁ. root vẫn vào bằng khoá (update.sh cần),
+# nhưng không dò được mật khẩu. Chỉ bật khi root ĐÃ có khoá, và kiểm `sshd -t` trước khi reload — sai thì
+# bỏ file vừa ghi để không tự khoá mình ra ngoài.
+if [ "$DRY" = 1 ] || [ -s /root/.ssh/authorized_keys ]; then
+  CHANGED=0
+  write_file /etc/ssh/sshd_config.d/99-ninja-keyonly.conf 644 root:root <<'EOF'
+# T9 (work/deploy/install.sh): chỉ đăng nhập SSH bằng KHOÁ.
+# root vẫn vào được bằng khoá để work/deploy/update.sh cập nhật code, nhưng KHÔNG bằng mật khẩu.
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+EOF
+  if [ "$DRY" = 1 ]; then
+    log "  (dry-run) sẽ bật cấu hình sshd chỉ-khoá rồi reload ssh"
+  elif [ "$CHANGED" = 1 ]; then
+    if sshd -t 2>/dev/null; then
+      run systemctl reload ssh 2>/dev/null || run systemctl reload sshd || warn "không reload được sshd (cấu hình đã ghi, có hiệu lực sau lần restart)"
+      log "  đã tắt đăng nhập SSH bằng mật khẩu, giữ đăng nhập bằng khoá"
+    else
+      warn "cấu hình sshd KHÔNG hợp lệ → xoá file vừa ghi để không tự khoá mình ra ngoài"
+      rm -f /etc/ssh/sshd_config.d/99-ninja-keyonly.conf
+    fi
+  else
+    log "  cấu hình sshd chỉ-khoá đã đúng, không đổi"
+  fi
+else
+  warn "root chưa có /root/.ssh/authorized_keys → KHÔNG tắt đăng nhập bằng mật khẩu (tránh tự khoá ra ngoài)"
+fi
 
 # ---------------------------------------------------------------- 11. nhật ký
 step "11/12 Giới hạn nhật ký (ổ 20–40 GB)"
@@ -315,6 +345,11 @@ if [ "$DRY" = 0 ]; then
   if [ -f "$DB_ENV" ] && [ "$(stat -c '%a' "$DB_ENV")" = 600 ]; then log "OK   db.env 600"; else warn "db.env chưa đúng (600)"; FAILS=$((FAILS+1)); fi
   if [ "$(swapon --show --noheadings 2>/dev/null | wc -l || true)" -gt 0 ]; then log "OK   swap đang bật"; else warn "chưa có swap"; FAILS=$((FAILS+1)); fi
   if ufw status 2>/dev/null | head -1 | grep -qi active; then log "OK   ufw đang bật"; else warn "ufw chưa bật"; FAILS=$((FAILS+1)); fi
+  if command -v sshd >/dev/null 2>&1 && sshd -T 2>/dev/null | grep -q '^passwordauthentication no'; then
+    log "OK   SSH chỉ cho khoá (PasswordAuthentication no)"
+  else
+    warn "SSH vẫn cho đăng nhập bằng mật khẩu (kiểm: sshd -T | grep -i password)"; FAILS=$((FAILS+1))
+  fi
   if command -v psql >/dev/null && as_app env HOME="$APP_DIR" psql -Atqc 'select 1' >/dev/null 2>&1; then
     log "OK   user ${APP_USER} nối được Postgres bằng db.env"
   else warn "user ${APP_USER} chưa nối được Postgres"; FAILS=$((FAILS+1)); fi
