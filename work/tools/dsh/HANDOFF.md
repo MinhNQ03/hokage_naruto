@@ -32,3 +32,10 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - master có TSa, TSb, T5a+T5b (regress 30/30). Server người dùng (thư mục chính, detached master bb709d3) chạy với DB thật `ninja`, log `work/server/mock_user.log`. Restart: `/__shutdown` rồi `cd work/server && nohup node index.js > mock_user.log 2>&1 &`.
 - Đang chạy: J3 `tj` (vision, hành trình người mới trên 8899), J4 `t7` (admin + hoà nhập phía game, cổng 8903, schema j7), J5 `t4a` (sửa lỗi cơ bản #25/#27/#28/#22/#29/#42-45/#63-66/#69/#80, cổng 8902, schema j5).
 - Cách cô lập DB cho job song song: không tạo được DB mới (role ninja không có CREATEDB) → mỗi job một schema trong `ninja_test`: `PGDATABASE=ninja_test PGOPTIONS="-c search_path=jN"`.
+
+## Cập nhật ~19:10
+- master có thêm T7a (admin). Server người dùng: mock 8899 (pid trong `ss -ltnp`), admin http://127.0.0.1:8890 (tài khoản owner ở `~/.config/ninja-game/admin_owner.txt`, chmod 600, không in ra). Server người dùng KHÔNG có `/__shutdown` (chỉ MOCK_TEST=1) → restart: kill đúng PID có cwd `work/server`, rồi `nohup node index.js > mock_user.log 2>&1 &`; admin: `cd work/admin && nohup node server.js > ../server/admin_user.log 2>&1 &`.
+- Schema riêng cho job: `PGOPTIONS="-c search_path=jN,public"` (citext ở public).
+- Chạy job: LUÔN gọi `run.sh` của chính clone (`<clone>/work/tools/dsh/run.sh`) — run.sh lấy repo theo vị trí file, gọi bản của master là job chạy trong master.
+- J3 xong: Cửu Vĩ = nền dragonbones trận intro của game gốc (`LoginLogic.js:208` isInGuildMode, src iOS giống hệt); lặp lại là do mock cũ không lưu guide → đã hết sau T5b. Đề xuất (chờ người dùng quyết): giữ nguyên intro gốc, hoặc đổi nền trận tutorial sang `bg_1002`.
+- Đang chạy: J5 `t4a` (sửa lỗi cơ bản), J6 `tj` (TJ giai đoạn 2: click thật phần còn lại, 5 tài khoản song song, cày lên mở tính năng).
