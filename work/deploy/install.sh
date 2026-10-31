@@ -118,7 +118,7 @@ if [ -n "${CUR_PG:-}" ] && [ "$CUR_PG" -ge "$PG_MAJOR" ]; then
   log "  đã có Postgres ${PG_MAJOR} ($(psql --version 2>/dev/null || echo psql))"
 else
   # Ubuntu 24.04 có sẵn postgresql-16; 22.04 chỉ có 14 → thêm kho PGDG (apt.postgresql.org).
-  CAND=$(apt-cache policy "postgresql-${PG_MAJOR}" 2>/dev/null | awk '/Candidate:/{print $2; exit}')
+  CAND=$(apt-cache policy "postgresql-${PG_MAJOR}" 2>/dev/null | awk '/Candidate:/ && !c {print $2; c=1}')
   if [ -z "${CAND:-}" ] || [ "$CAND" = "(none)" ]; then
     log "  kho Ubuntu không có postgresql-${PG_MAJOR} → thử thêm kho PGDG"
     run apt-get install -y -qq postgresql-common
@@ -306,7 +306,7 @@ fi
 step "10/12 ufw (chỉ SSH + cổng game) và đăng nhập SSH chỉ bằng khoá"
 SSH_PORT=22
 if command -v sshd >/dev/null 2>&1; then
-  P=$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}') || P=""
+  P=$(sshd -T 2>/dev/null | awk '/^port / && !c {print $2; c=1}') || P=""
   [ -n "${P:-}" ] && SSH_PORT=$P
 fi
 log "  cổng SSH phát hiện: ${SSH_PORT}"
