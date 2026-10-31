@@ -10,7 +10,9 @@
 const path = require("path");
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_srv", mockPort: 8908, adminPort: 8898 });
+// Cổng suy ra từ MOCK_PORT của job (không hard-code): nhiều job chạy song song, mỗi job một cổng.
+const PORT_BASE = Number(process.env.MOCK_PORT || 8899);
+const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_srv", mockPort: Number(process.env.T7B_MOCK_PORT || 0) || PORT_BASE + 43, adminPort: Number(process.env.T7B_ADMIN_PORT || 0) || PORT_BASE + 53 });
 const pg = (text, params) => sql(text, params, H.schema);
 
 // Xin một phiên đăng nhập mới (không mở WS) để thử Login bị từ chối.

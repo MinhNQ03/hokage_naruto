@@ -237,6 +237,51 @@ else
   mark FAIL "stuck_audit" "$(echo "$SA_OUT" | grep -c '^FAIL') vấn đề — xem log"
 fi
 
+# ---- 3c. Loại lỗi "chữ/phông/màu" (T4b #110): quét MỌI chuỗi người chơi thấy được -------------
+# scan_chinese.py: giá trị trong res/language/vn.json + literal chữ Hán không phải log trong client/src
+# + ảnh nhãn có chữ Hán đóng cứng trong atlas. Mục MỚI so với chinese_baseline.json = FAIL.
+log "---- scan_chinese ----"
+SC_OUT="$(python3 scan_chinese.py 2>&1)"; SC_RC=$?
+log "$SC_OUT"
+if [ "$SC_RC" = "0" ]; then
+  mark PASS "scan_chinese" "$(echo "$SC_OUT" | head -1)"
+else
+  mark FAIL "scan_chinese" "$(echo "$SC_OUT" | grep -c '^  MỚI') chuỗi chữ Hán MỚI trong UI — xem log"
+fi
+
+# ---- 3d. Loại lỗi "âm thanh/ảnh tải theo ID mà thiếu file" (T4b #109) -------------------------
+# Mọi tiếng động phải qua SoundManager (có dò file tồn tại trên web); gọi thẳng cc.audioEngine = FAIL.
+log "---- scan_audio_assets ----"
+AA_OUT="$(node scan_audio_assets.js 2>&1)"; AA_RC=$?
+log "$AA_OUT"
+if [ "$AA_RC" = "0" ]; then
+  mark PASS "scan_audio_assets" "$(echo "$AA_OUT" | grep -E '^INFO' | head -1)"
+else
+  mark FAIL "scan_audio_assets" "$(echo "$AA_OUT" | grep -c '^FAIL') vi phạm — xem log"
+fi
+
+# ---- 3e. Hành trình người chơi mới: journey.js (1 tài khoản, đối chiếu oracle) + multi.js ------
+# (N người chơi song song + kiểm ledger Postgres CHỈ ĐỌC). Cùng MOCK_PORT và DB/schema của regress.
+log "---- journey ----"
+JN_OUT="$(node journey/journey.js 2>&1)"; JN_RC=$?
+log "$JN_OUT"
+JN_N="$(echo "$JN_OUT" | grep -oE '[0-9]+/[0-9]+ PASS' | head -1)"
+if [ "$JN_RC" = "0" ]; then
+  mark PASS "journey" "${JN_N:-?} PASS"
+else
+  mark FAIL "journey" "$(echo "$JN_OUT" | grep -c '^FAIL') FAIL — xem log"
+fi
+
+log "---- multi ----"
+MU_OUT="$(node journey/multi.js 2>&1)"; MU_RC=$?
+log "$MU_OUT"
+MU_N="$(echo "$MU_OUT" | grep -oE '[0-9]+/[0-9]+ PASS' | head -1)"
+if [ "$MU_RC" = "0" ]; then
+  mark PASS "multi" "${MU_N:-?} PASS (N=5 song song + ledger)"
+else
+  mark FAIL "multi" "$(echo "$MU_OUT" | grep -c '^FAIL') FAIL — xem log"
+fi
+
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
 log "---- assets ----"
 AS_OUT="$(python3 - "$CLIENT_RES" <<'PYEOF' 2>&1

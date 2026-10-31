@@ -11,7 +11,9 @@ const fs = require("fs");
 const path = require("path");
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_cycle", mockPort: 8917, adminPort: 8918 });
+// Cổng suy ra từ MOCK_PORT của job (không hard-code): nhiều job chạy song song, mỗi job một cổng.
+const PORT_BASE = Number(process.env.MOCK_PORT || 8899);
+const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_cycle", mockPort: Number(process.env.T7B_MOCK_PORT || 0) || PORT_BASE + 45, adminPort: Number(process.env.T7B_ADMIN_PORT || 0) || PORT_BASE + 55 });
 const pg = (text, params) => sql(text, params, H.schema);
 
 const REAL_FILE = path.join(__dirname, "../../server/data/events.json");
