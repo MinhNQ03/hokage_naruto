@@ -1,0 +1,70 @@
+
+[main] 18 nút (depth 1, ngân sách 45)
+  CMD            (listener)                   @414,506 cmd=MessageInfo|DailyGet
+  TOAST          (listener)                   @838,403 toast=Đội đạt cấp 52 mở
+
+[main > listener] 24 nút (depth 2, ngân sách 43)
+  UI             (listener)                   @414,506
+  TOAST          (listener)                   @838,403 toast=Đội đạt cấp 52 mở
+  TOAST          (menuitem)                   @57,62 toast=Đội đạt cấp 52 mở
+  CMD            (menuitem)                   @238,119 cmd=CreateOrder toast=Tính năng cổng thanh toán cần máy chủ thật — bản t
+  CMD            (menuitem)                   @346,119 cmd=CreateOrder toast=Tính năng cổng thanh toán cần máy chủ thật — bản t
+  CMD            (menuitem)                   @454,119 cmd=CreateOrder|SpInfo toast=Tính năng cổng thanh toán cần máy chủ thật — bản t
+  DEAD           (menuitem)                   @563,119
+  CMD            (menuitem)                   @780,119 cmd=CreateOrder toast=Tính năng cổng thanh toán cần máy chủ thật — bản t
+  DEAD           (menuitem)                   @888,119
+  CMD            RAID BOSS                    @671,119 cmd=DailyInfo
+  CMD            (menuitem)                   @35,331 cmd=ChatMessage
+  UI             (listener)                   @1064,336
+  TOAST          (menuitem)                   @1064,114 toast=Đội đạt cấp 52 mở
+  ! không đóng được màn "menuitem" (kids 2 > 1)
+  UI             (menuitem)                   @1064,227
+  UI             (menuitem)                   @1064,341
+  UI             (menuitem)                   @1064,454
+  UI             (menuitem)                   @1064,568
+  UI             (menuitem)                   @1064,36
+  CMD            (menuitem)                   @1064,36 cmd=RaidInfo
+  UI             1,216,000                    @586,36
+  DEAD           7,405                        @856,36
+  DEAD           (menuitem)                   @667,36
+  DEAD           (menuitem)                   @396,36
+  DEAD           (menuitem)                   @937,36
+  DEAD           (menuitem)                   @57,62
+  DEAD           (menuitem)                   @238,119 (+1 nhịp tim)
+  DEAD           (menuitem)                   @346,119
+  DEAD           (menuitem)                   @454,119
+  DEAD           (menuitem)                   @563,119
+  DEAD           (menuitem)                   @780,119
+  DEAD           (menuitem)                   @888,119
+  DEAD           RAID BOSS                    @671,119
+  DEAD           (menuitem)                   @35,331
+  DEAD           (menuitem)                   @1064,36
+  DEAD           (menuitem)                   @1064,36
+  DEAD           1,216,000                    @586,36
+  UI             7,405                        @856,36
+  DEAD           (menuitem)                   @667,36
+  DEAD           (menuitem)                   @396,36
+  DEAD           (menuitem)                   @937,36
+
+TỔNG: 42 lần bấm, 21 NÚT CHẾT, 0 lỗi listener
+  DEAD main > listener | (menuitem) | menuitem @563,119 | nút khác trên cùng: listener | chồng: Class(op255),Class(op255),Class(op255,touch),Class(op255,touch)
+  DEAD main > listener | (menuitem) | menuitem @888,119 | nút khác trên cùng: listener | chồng: Class(op255),Class(op255),Class(op255,touch),Class(op255,touch)
+  DEAD main > listener | 7,405 | menuitem @856,36 | nút khác trên cùng: listener | chồng: Class(op255),Class(op255),Class(op150),Class(op255,touch)
+  DEAD main > listener | (menuitem) | menuitem @667,36 | chồng: Class(op255,touch),Class(op255),Class(op255),Class(op150)
+  DEAD main > listener | (menuitem) | menuitem @396,36 | chồng: Class(op255,touch),Class(op255),Class(op255),Class(op150)
+  DEAD main > listener | (menuitem) | menuitem @937,36 | nút khác trên cùng: listener | chồng: Class(op255),Class(op255),Class(op150),Class(op255,touch)
+  DEAD main | (menuitem) | menuitem @57,62 | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @238,119 | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @346,119 | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @454,119 | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @563,119 | nút khác trên cùng: menuitem | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @780,119 | nút khác trên cùng: menuitem | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @888,119 | nút khác trên cùng: listener | chồng: Class(op255,touch),Class(op255),Class(op150),Class(op255,touch)
+  DEAD main | RAID BOSS | menuitem @671,119 | nút khác trên cùng: menuitem | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @35,331 | nút khác trên cùng: menuitem | chồng: Class(op255,touch),Class(op255,touch),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @1064,36 | nút khác trên cùng: listener | chồng: Class(op255,touch),Class(op255),Class(op150),Class(op255,touch)
+  DEAD main | (menuitem) | menuitem @1064,36 | nút khác trên cùng: listener | chồng: Class(op255,touch),Class(op255),Class(op150),Class(op255,touch)
+  DEAD main | 1,216,000 | menuitem @586,36 | chồng: Class(op255),Class(op255),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @667,36 | chồng: Class(op255,touch),Class(op255),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @396,36 | chồng: Class(op255,touch),Class(op255),Class(op255),Class(op150)
+  DEAD main | (menuitem) | menuitem @937,36 | nút khác trên cùng: listener | chồng: Class(op255),Class(op255),Class(op150),Class(op255,touch)

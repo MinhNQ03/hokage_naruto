@@ -1016,7 +1016,7 @@ Hero.createMercenaryHero = function(obj) {
 
     //            hero.hero.maxhp = zip_deflate(obj.maxhp);
     hero.hero.exp = zip_deflate(obj.exp);
-    hero.hero.maxExp = Config.level[obj.lv].upg_exp;
+    hero.hero.maxExp = gamePlayer.levelCfg(obj.lv).upg_exp;
     //var skill_lv = 0;
     //for(var j = 1; j < 5; j++)
     //{

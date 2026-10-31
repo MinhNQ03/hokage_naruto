@@ -1,0 +1,58 @@
+[0] hộp thoại: bấm "Đây là Làng Lá…"
+[1] hộp thoại: bấm "Cũng là nơi Naruto sinh …"
+[2] hộp thoại: bấm "Cũng là nơi Naruto sinh …"
+[3] hộp thoại: bấm "Nhưng nhân vật chính khô…"
+[4] hộp thoại: bấm "Nhưng nhân vật chính khô…"
+[5] hộp thoại: bấm "Có một ngày tai họa ập đ…"
+[6] hộp thoại: bấm "Có một ngày tai họa ập đ…"
+[7] hộp thoại: bấm "Đừng! Cứu tôi với~…"
+[8] hộp thoại: bấm "Đừng! Cứu tôi với~…"
+[9] hộp thoại: bấm "Obito: Mau trả tiền đây!…"
+[10] hộp thoại: bấm "Obito: Mau trả tiền đây!…"
+[11] hộp thoại: bấm "Kakuzu: Mượn tiền thì p…"
+[12] hộp thoại: bấm "Kakuzu: Mượn tiền thì p…"
+[13] hộp thoại: bấm "Madara: Không trả thì đố…"
+[14] hộp thoại: bấm "Madara: Không trả thì đố…"
+[15] hộp thoại: bấm "Dừng tay lại！…"
+[16] hộp thoại: bấm "Dừng tay lại！…"
+[17] hộp thoại: bấm "Naruto: Ta mới là nhân v…"
+[18] hộp thoại: bấm "Naruto: Ta mới là nhân v…"
+[19] hộp thoại: bấm "Dù sao thì không tự giới…"
+[20] hộp thoại: bấm "Dù sao thì không tự giới…"
+[21] hộp thoại: bấm "Thôi được, ta sẽ nói cho…"
+[22] hộp thoại: bấm "Thôi được, ta sẽ nói cho…"
+[23] hộp thoại: bấm "Ta chính là Rock Lee！…"
+[24] hộp thoại: bấm "Ta chính là Rock Lee！…"
+[25] trận: bấm Auto
+[26] trận: bấm Auto
+[27] trận: bấm Auto
+[28] trận: bấm Auto
+[29] click mask "" (720,516) step=0
+[30] trận: bấm Auto
+[31] trận: bấm Auto
+[32] click mask "" (416,516) step=0
+[33] trận: bấm Auto
+[34] trận: bấm Auto
+[35] click mask "" (568,516) step=0
+[36] trận: bấm Auto
+[37] trận: bấm Auto
+[38] trận: bấm Auto
+[39] trận: bấm Auto
+[40] trận: bấm Auto
+[41] trận: bấm Auto
+[42] click mask "" (872,516) step=0
+[43] trận: bấm Auto
+[44] trận: bấm Auto
+[45] trận: bấm Auto
+[46] trận: bấm Auto
+[47] trận: bấm Auto
+[48] trận: bấm Auto
+[49] click "OK" ở (568,609) step=1
+[50] click mask "Nhấp Shop Bí Kíp" (621,496) step=2
+[51] click mask "Nhấp Thiên Đường" (191,538) step=2
+[52] click mask "Miễn phí 1 lần" (191,352) step=2
+[53] click "OK" ở (568,609) step=3
+[54] click mask "Nhấp Động lực" (568,538) step=3
+[55] click mask "Miễn phí 1 lần" (568,352) step=3
+[56] click "OK" ở (568,609) step=4
+DỪNG: 12 vòng không đổi màn hình. step=4 log={"events":["LISTENER PlayerAttr: Cannot read properties of undefined (reading 'init_sp')","LISTENER LanternInfo: Cannot read properties of null (reading 'removeFromParent')"],"toasts":["Có lỗi khi hiển thị dữ liệu, vui lòng thử lại","Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"],"listenerErrors":["PlayerAttr: Cannot read properties of undefined (reading 'init_sp')","LanternInfo: Cannot read prop
