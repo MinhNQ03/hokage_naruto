@@ -89,6 +89,11 @@ Tài khoản mới (restart mock, không `MOCK_ADMIN`). Theo đúng cột "Steps
 - Lỗi #5/#6 kiểm số: ghi tiền trước/sau trên HUD và so với state server (`/eval` chỉ đọc, hoặc WS `PlayerAttr`).
 - Lỗi #4: nâng 1 skill, ghi cấp trước/sau và vàng bị trừ đúng giá `skill_level`.
 - Lỗi nào còn hỏng → thêm dòng mới vào bảng bug, sửa ở T4.
+- **So với game thật** (ảnh iOS do người dùng chụp từ tài khoản thật đầu game, trong `work/tools/reference/`; mở bằng tool đọc ảnh):
+  - `real_ninja_list.png`: danh sách Ninja đầu game có **Naruto (Phong), Sasuke (Hỏa), Sakura (Thủy)**, tất cả Lv.1, mỗi người 6 ô trang bị trống (+). **Danzo (Phong)** có được khi mở shop rương lần đầu (người dùng xác nhận). Phần "Ninja chưa triệu hồi" bên dưới liệt kê ninja chưa có (Hokage IV, Kakashi, ...).
+  - `real_bag_all.png`: Túi → "Toàn bộ" đầu game có 2 cuốn sách đỏ/xanh lá (sách EXP kiểu Icha Icha), 1 vật phẩm số lượng 2, 1 vật phẩm tím số lượng 31, và 12 ô nhẫn thuật/kỹ năng mỗi ô số lượng 30. Tab bên phải: Toàn bộ / Hồn / Thuật / Vĩ Thú / Tiêu hao / Mảnh.
+  - KHÔNG chép theo các con số do tài khoản thật đã nạp/chơi: thể lực 114/60, vàng 35.990.500, kim cương 35.800, VIP 10. Tiền tệ đầu game của bản local vẫn theo config `INIT_*`.
+  - Việc cần làm: chơi tài khoản mới tới hết tutorial, chụp danh sách Ninja và Túi "Toàn bộ", đặt cạnh 2 ảnh trên, rồi liệt kê từng khác biệt (ninja nào thiếu/thừa, vật phẩm nào thiếu, số lượng). Tra id bằng `jq` trên `ConfigData.json` (`global_var` INIT_HEROS/INIT_ITEMS/INIT_EQUIPS, bảng hero, item, `box_drop` của rương đầu) để xác định khác biệt đến từ config init, tutorial hay rương shop. Hiện mock tạo hero ban đầu từ `INIT_HEROS` (`work/server/state.js:103`). Ghi mỗi khác biệt thành 1 dòng bug (severity major nếu thiếu ninja/vật phẩm), sửa ở T4.
 
 ### T3 — Playtest phần còn chưa chơi (chia 4 phiên, mỗi phiên 1 báo cáo T3a..T3d)
 Theo "Coverage plan" trong skill ninja-playtest. Chỉ ghi lỗi, KHÔNG sửa trong lúc playtest. Lỗi ghi tiếp vào bảng chính `playtest_log.md` (đánh số tiếp từ 16), mục "Played OK" bổ sung những gì chạy đúng. Tính năng bị khóa hợp lệ (xem `QA_REPORT.md` mục "Không phải lỗi") ghi là locked, không phải bug.
