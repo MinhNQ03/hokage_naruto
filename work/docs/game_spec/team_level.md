@@ -45,8 +45,8 @@ Thanh exp đội trong AboardView đọc đúng `Config.level[team_lv].upg_exp` 
   “每次体力回复增加的数量”). Client tự đếm ngược từ `spTime` server trả (`MainScene.js:1516-1531`).
 - Tiêu: mỗi lượt ải trừ `chapter.cost_sp` (ải 1-1 = 6).
 - Mua thể lực: nút “+” cạnh thanh thể lực → `ShopSp` → `BuyGoods2 [ConfigGoods2.ID_SP]`
-  (`modules/shop/ShopSp.js:78`); số lượt đã mua hiển thị `x/(vip_lv+1)` (`MainScene.js:940`), đọc từ
-  `DailyGet` (`MainScene.js:1258`). Bảng giá ở `exchange_vip.md`.
+  (`modules/shop/ShopSp.js:78`); số lượt đã mua đọc từ `DailyGet` (`MainScene.js:1258`). Trần/ngày = `vip_lv*2+1` (`ShopSp.js:41,46`; khớp `goods2[1001]` `need_vip_lv`: VIP 8 → 17 bậc).
+  Lưu ý client tự mâu thuẫn: tooltip thể lực ở HUD ghi `x/(vip_lv+1)` (`MainScene.js:940` → /9 ở VIP 8) còn màn mua ghi `/17` — số đúng theo config là 17. Bảng giá: `shop.md`.
 
 ### 4. Mở khoá tính năng theo cấp đội (bảng `global_var`, client kiểm ở `MainScene.js` và `Player.js`)
 | Khoá | Cấp | Client kiểm |
