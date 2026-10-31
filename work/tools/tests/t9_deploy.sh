@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# T9 — kiểm bộ triển khai `work/deploy` mà KHÔNG cần VPS:
+#   1. `bash -n` mọi script (+ shellcheck nếu máy có), mỗi script có `set -euo pipefail`;
+#   2. `update.sh --dry-run`: in danh sách file sẽ đẩy, tổng < 50 MB, KHÔNG có work/ipa, work/client,
+#      node_modules, *.ipa/*.apk, *.log; KHÔNG gọi mạng (SSH_BIN=/bin/false);
+#   3. `backup.sh` chạy thật trên DB test → `restore.sh --check` khôi phục + so số dòng (PASS), và một
+#      bản dump bị cắt cụt phải FAIL (chứng minh phép kiểm không phải lúc nào cũng xanh);
+#   4. kiểm tĩnh nội dung: systemd (Restart/MemoryMax/MOCK_HOST/ADMIN_HOST loopback/TimeoutStopSec),
+#      tham số Postgres 2 GB, ufw chỉ SSH + cổng game, swap, giữ 14 bản sao lưu, timer hằng ngày,
+#      không có mật khẩu nào viết trong repo, README có lệnh `ssh -L`.
+#
+# Chạy: bash work/tools/tests/t9_deploy.sh          (exit 0 = PASS, 1 = có FAIL)
+# DB dùng để chạy thử backup/restore: PGDATABASE (mặc định ninja_test; BẮT BUỘC tên kết thúc _test).
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+TOOLS=$(cd "$HERE/.." && pwd)
+REPO=$(cd "$TOOLS/../.." && pwd)
+DEPLOY="$REPO/work/deploy"
+OUT="$TOOLS/reports/T9"
+PROBE="$OUT/backup-probe"
+PGDB=${PGDATABASE:-ninja_test}
+
+fails=0; passes=0; skips=0
+ok()   { printf 'PASS  %s\n' "$*"; passes=$((passes + 1)); }
+bad()  { printf 'FAIL  %s\n' "$*"; fails=$((fails + 1)); }
+skip() { printf 'SKIP  %s\n' "$*"; skips=$((skips + 1)); }
+check() { if [ "$1" = 1 ]; then ok "$2"; else bad "$2"; fi; }
+
+mkdir -p "$OUT"
+printf '# T9 deploy — %s\n' "$(date '+%F %T')"
+echo "thư mục deploy: $DEPLOY"
+
+# ---------------------------------------------------------------- 1. file + cú pháp
+echo
+echo "== 1. Script và unit file =="
+SCRIPTS="install.sh update.sh activate.sh backup.sh restore.sh tls.sh common.sh"
+UNITS="ninja-game.service ninja-admin.service ninja-backup.service ninja-backup.timer"
+for f in $SCRIPTS; do
+  check "$([ -f "$DEPLOY/$f" ] && echo 1 || echo 0)" "có work/deploy/$f"
+done
+for u in $UNITS; do
+  check "$([ -f "$DEPLOY/systemd/$u" ] && echo 1 || echo 0)" "có work/deploy/systemd/$u"
+done
+check "$([ -f "$DEPLOY/README.md" ] && echo 1 || echo 0)" "có work/deploy/README.md"
+
+SYNTAX_BAD=0
+for f in $SCRIPTS; do
+  if ! bash -n "$DEPLOY/$f" 2>"$OUT/bash_n_$f.err"; then
+    bad "bash -n work/deploy/$f"; SYNTAX_BAD=1; sed -n '1,5p' "$OUT/bash_n_$f.err"
+  fi
+done
+[ "$SYNTAX_BAD" = 0 ] && ok "bash -n sạch cho $SCRIPTS"
+
+if command -v shellcheck >/dev/null 2>&1; then
+  SC_BAD=0
+  for f in $SCRIPTS; do
+    # shellcheck disable=SC2086
+    if ! shellcheck -S warning -x "$DEPLOY/$f" > "$OUT/shellcheck_$f.txt" 2>&1; then
+      bad "shellcheck work/deploy/$f ($(grep -c '^In ' "$OUT/shellcheck_$f.txt") mục)"; SC_BAD=1
+    fi
+  done
+  [ "$SC_BAD" = 0 ] && ok "shellcheck (mức warning) sạch cho $SCRIPTS"
+else
+  skip "shellcheck chưa cài trên máy này (dùng bash -n + kiểm tĩnh bên dưới)"
+fi
+
+SET_E_BAD=0
+for f in $SCRIPTS; do
+  grep -q '^set -euo pipefail' "$DEPLOY/$f" || { bad "work/deploy/$f thiếu 'set -euo pipefail'"; SET_E_BAD=1; }
+done
+[ "$SET_E_BAD" = 0 ] && ok "mọi script có set -euo pipefail"
+
+# ---------------------------------------------------------------- 2. update.sh --dry-run
+echo
+echo "== 2. update.sh --dry-run (danh sách file sẽ đẩy) =="
+DRY_OUT="$OUT/update_dry_run.txt"
+if SSH_BIN=/bin/false bash "$DEPLOY/update.sh" --dry-run > "$DRY_OUT" 2>&1; then
+  ok "update.sh --dry-run chạy xong (không cần mạng: SSH_BIN=/bin/false)"
+else
+  bad "update.sh --dry-run lỗi (xem $DRY_OUT)"
+fi
+LIST="$(grep -E '^ +[0-9.]+ KB  work/' "$DRY_OUT")"
+NFILES=$(printf '%s\n' "$LIST" | grep -c 'KB  work/' || true)
+TOTAL_LINE=$(grep -o 'tổng [0-9]* byte' "$DRY_OUT" | head -1)
+TOTAL_BYTES=$(printf '%s' "$TOTAL_LINE" | grep -o '[0-9]*')
+[ "${NFILES:-0}" -gt 50 ] && ok "danh sách in ra $NFILES file" || bad "danh sách quá ngắn ($NFILES file) — xem $DRY_OUT"
+if [ -n "${TOTAL_BYTES:-}" ] && [ "$TOTAL_BYTES" -lt 52428800 ]; then
+  ok "tổng dung lượng $TOTAL_BYTES byte < 50 MB ($TOTAL_LINE)"
+else
+  bad "tổng dung lượng không đạt (< 50 MB): ${TOTAL_LINE:-không đọc được}"
+fi
+grep -q '^\[update.sh\] PASS' "$DRY_OUT" && ok "bản in tự kết luận PASS" || bad "bản in không có dòng PASS" 
+
+for need in work/server/index.js work/admin/server.js work/server/db/migrate.js work/server/db/migrations/001_init.sql \
+            work/decoded/res_vn/res/ConfigData.json work/deploy/install.sh work/deploy/activate.sh; do
+  if printf '%s\n' "$LIST" | grep -q " $need$"; then ok "có $need trong bản đẩy"; else bad "THIẾU $need trong bản đẩy"; fi
+done
+for forbid in "work/ipa" "work/client/" "node_modules" ".apk" ".ipa" ".log"; do
+  if printf '%s\n' "$LIST" | grep -qF -- "$forbid"; then bad "bản đẩy có thứ bị cấm: $forbid"; else ok "không đẩy $forbid"; fi
+done
+
+# ---------------------------------------------------------------- 3. backup + restore thật
+echo
+echo "== 3. backup.sh + restore.sh (trên DB test, không có VPS) =="
+if [ ! -f "$HOME/.config/ninja-game/db.env" ] && [ -z "${NINJA_DB_ENV:-}" ]; then
+  skip "không có db.env → bỏ qua phần DB"
+elif ! [[ "$PGDB" =~ _test$ ]]; then
+  skip "PGDATABASE=$PGDB không phải DB *_test → không sao lưu/khôi phục trên máy này"
+elif ! PGPASSWORD=$(sed -n 's/^PGPASSWORD=//p' "${NINJA_DB_ENV:-$HOME/.config/ninja-game/db.env}" | head -1) \
+     psql -X -At -h 127.0.0.1 -U ninja -d "$PGDB" -c 'select 1' >/dev/null 2>&1; then
+  skip "không nối được Postgres ($PGDB) → bỏ qua phần DB"
+else
+  rm -rf "$PROBE"; mkdir -p "$PROBE"
+  export NINJA_DB_ENV="${NINJA_DB_ENV:-$HOME/.config/ninja-game/db.env}" PGDATABASE="$PGDB"
+  BK_OUT="$OUT/backup_run.txt"
+  if bash "$DEPLOY/backup.sh" --dir "$PROBE" > "$BK_OUT" 2>&1; then
+    ok "backup.sh tạo bản sao lưu ($(grep -o 'xong: [^(]*' "$BK_OUT" | head -1 | sed 's/xong: //'))"
+  else
+    bad "backup.sh lỗi (xem $BK_OUT)"
+  fi
+  DUMP=$(ls -1t "$PROBE"/ninja-*.dump 2>/dev/null | head -1)
+  [ -n "${DUMP:-}" ] && ok "có file dump $(basename "$DUMP")" || bad "không thấy file dump"
+  bash "$DEPLOY/backup.sh" --dir "$PROBE" --check > "$OUT/backup_check.txt" 2>&1 \
+    && ok "backup.sh --check đọc lại được mọi bản dump" || bad "backup.sh --check báo bản hỏng"
+  if [ -n "${DUMP:-}" ]; then
+    RS_OUT="$OUT/restore_check.txt"
+    if bash "$DEPLOY/restore.sh" --dir "$PROBE" --check "$DUMP" > "$RS_OUT" 2>&1; then
+      ok "restore.sh --check: khôi phục + số dòng khớp DB (PASS)"
+    else
+      bad "restore.sh --check FAIL (xem $RS_OUT)"; grep -E 'FAIL|CẢNH BÁO' "$RS_OUT" | head -3
+    fi
+    # Phép kiểm phải phát hiện được bản dump hỏng: cắt nửa file rồi kiểm lại → phải FAIL (exit 1).
+    cp "$DUMP" "$PROBE/corrupt.dump"
+    SIZE=$(stat -c '%s' "$PROBE/corrupt.dump"); head -c $((SIZE / 2)) "$DUMP" > "$PROBE/corrupt.dump"
+    if bash "$DEPLOY/restore.sh" --dir "$PROBE" --check "$PROBE/corrupt.dump" > "$OUT/restore_corrupt.txt" 2>&1; then
+      bad "restore.sh --check KHÔNG phát hiện bản dump bị cắt cụt"
+    else
+      ok "restore.sh --check phát hiện bản dump hỏng (exit 1, đúng)"
+    fi
+    # Không để lại schema/database tạm sau khi kiểm.
+    LEFT=$(PGPASSWORD=$(sed -n 's/^PGPASSWORD=//p' "$NINJA_DB_ENV" | head -1) \
+      psql -X -At -h 127.0.0.1 -U ninja -d "$PGDB" -c \
+      "select count(*) from information_schema.schemata where schema_name like 'ninja_verify_%'" 2>/dev/null)
+    check "$([ "${LEFT:-1}" = 0 ] && echo 1 || echo 0)" "dọn sạch schema tạm sau khi kiểm (còn ${LEFT:-?})"
+  fi
+  unset PGDATABASE
+fi
+
+# ---------------------------------------------------------------- 4. kiểm tĩnh nội dung
+echo
+echo "== 4. Kiểm tĩnh (systemd, Postgres 2 GB, ufw, swap, sao lưu, README) =="
+G=$DEPLOY/systemd/ninja-game.service; A=$DEPLOY/systemd/ninja-admin.service
+grep -q 'Restart=always' "$G" && ok "ninja-game: Restart=always" || bad "ninja-game thiếu Restart=always"
+grep -q 'MemoryMax=' "$G" && ok "ninja-game: có MemoryMax ($(grep -o 'MemoryMax=.*' "$G"))" || bad "ninja-game thiếu MemoryMax"
+grep -q 'Environment=MOCK_HOST=0.0.0.0' "$G" && ok "ninja-game: nghe 0.0.0.0 (mở cổng game)" || bad "ninja-game không mở cổng game"
+grep -q 'KillSignal=SIGTERM' "$G" && grep -q 'TimeoutStopSec=' "$G" \
+  && ok "ninja-game: SIGTERM + TimeoutStopSec (chờ ghi xong rồi mới bị kill)" || bad "ninja-game thiếu SIGTERM/TimeoutStopSec"
+grep -q 'ExecStart=/usr/bin/node index.js' "$G" && ok "ninja-game: chạy work/server/index.js bằng node" || bad "ninja-game ExecStart sai"
+grep -q 'WorkingDirectory=/opt/ninja/work/server' "$G" && ok "ninja-game: WorkingDirectory /opt/ninja/work/server" || bad "ninja-game WorkingDirectory sai"
+grep -q 'ADMIN_HOST=127.0.0.1' "$A" && ok "ninja-admin: bind 127.0.0.1 (chỉ vào qua ssh -L)" || bad "ninja-admin không bind loopback"
+grep -q 'Restart=always' "$A" && ok "ninja-admin: Restart=always" || bad "ninja-admin thiếu Restart=always"
+grep -q '03:30' "$DEPLOY/systemd/ninja-backup.timer" && grep -q 'Persistent=true' "$DEPLOY/systemd/ninja-backup.timer" \
+  && ok "timer sao lưu: hằng ngày 03:30, Persistent=true" || bad "timer sao lưu sai nhịp"
+
+I=$DEPLOY/install.sh
+grep -q 'shared_buffers = 256MB' "$I" && ok "Postgres: shared_buffers 256MB (nhẹ cho 2 GB)" || bad "thiếu shared_buffers 256MB"
+grep -q 'effective_cache_size = 768MB' "$I" && ok "Postgres: effective_cache_size 768MB" || bad "thiếu effective_cache_size"
+grep -q "include_dir = 'conf.d'" "$I" && ok "install.sh gắn include_dir = 'conf.d'" || bad "thiếu include_dir conf.d"
+grep -q 'CREATE EXTENSION IF NOT EXISTS citext' "$I" && ok "install.sh bật extension citext" || bad "thiếu citext"
+grep -q 'db/migrate.js' "$DEPLOY/activate.sh" && ok "activate.sh chạy migrate" || bad "activate.sh không migrate"
+grep -q 'npm ci --omit=dev' "$DEPLOY/activate.sh" && ok "activate.sh cài npm ci --omit=dev" || bad "activate.sh không npm ci --omit=dev"
+grep -q 'systemctl stop ninja-game.service' "$DEPLOY/activate.sh" && ok "activate.sh dừng game (chờ ghi xong) trước khi start" || bad "activate.sh không dừng game trước khi start"
+grep -q 'ufw allow "${SSH_PORT}/tcp"' "$I" && ok "ufw: mở cổng SSH" || bad "ufw không mở SSH (tự khoá ra ngoài)"
+grep -q 'ufw allow "${GAME_PORT}/tcp"' "$I" && ok "ufw: mở cổng game" || bad "ufw không mở cổng game"
+grep -q 'ufw --force enable' "$I" && ok "ufw: bật tường lửa" || bad "ufw không bật"
+grep -q 'mkswap' "$I" && grep -q '/etc/fstab' "$I" && ok "swap: tạo /swapfile + ghi fstab (bật lại sau reboot)" || bad "thiếu swap"
+grep -q 'KEEP_BACKUPS=14' "$DEPLOY/common.sh" && ok "sao lưu: giữ 14 bản" || bad "số bản sao lưu không phải 14"
+grep -q 'pg_dump' "$DEPLOY/backup.sh" && grep -q 'pg_restore --list' "$DEPLOY/backup.sh" \
+  && ok "backup.sh: pg_dump + kiểm đọc lại bằng pg_restore --list" || bad "backup.sh thiếu pg_dump/kiểm đọc lại"
+grep -q 'reverse_proxy 127.0.0.1' "$DEPLOY/tls.sh" && ok "tls.sh: Caddy reverse proxy về loopback (https + wss)" || bad "tls.sh thiếu reverse proxy"
+grep -q 'ufw allow 443/tcp' "$DEPLOY/tls.sh" && ok "tls.sh: mở 443 (https/wss)" || bad "tls.sh không mở 443"
+
+R=$DEPLOY/README.md
+grep -q 'ssh -L 8890:127.0.0.1:8890' "$R" && ok "README: lệnh mở admin qua ssh -L 8890:127.0.0.1:8890" || bad "README thiếu lệnh ssh -L"
+grep -qE 'ssh-copy-id|authorized_keys' "$R" && ok "README: bước thêm khoá SSH" || bad "README thiếu bước thêm khoá SSH"
+grep -q 'update.sh --host root@' "$R" && ok "README: đúng MỘT lệnh update.sh --host root@<IP>" || bad "README thiếu lệnh update.sh --host"
+grep -q 'restore.sh --check' "$R" && ok "README: cách kiểm khôi phục" || bad "README thiếu kiểm khôi phục"
+
+# Không có bí mật nào viết trong repo (mật khẩu phải sinh trên VPS).
+if grep -rnE '^[[:space:]]*(export[[:space:]]+)?PGPASSWORD=["'"'"']?[A-Za-z0-9]' "$DEPLOY"/*.sh 2>/dev/null | grep -q .; then
+  bad "có mật khẩu viết cứng trong script deploy"
+else
+  ok "không có mật khẩu viết cứng trong script deploy"
+fi
+if grep -rnE '\b(log|echo)[[:space:]]+[^>]*\$(KPASS|ADMIN_PASS|PGPASSWORD)\b' "$DEPLOY"/*.sh 2>/dev/null | grep -q .; then
+  bad "có chỗ IN mật khẩu ra log/màn hình"
+else
+  ok "không in mật khẩu ra log/màn hình"
+fi
+grep -q "tr -dc 'A-Za-z0-9' < /dev/urandom" "$DEPLOY/common.sh" \
+  && bad "rand_password dùng 'tr < /dev/urandom | head -c' (SIGPIPE giết script dưới set -o pipefail)" \
+  || ok "rand_password không mắc bẫy SIGPIPE của pipefail"
+
+# install.sh --dry-run: chạy được trên máy dev, không đổi gì.
+echo
+echo "== 5. install.sh --dry-run (không cần VPS, không sudo) =="
+INS_OUT="$OUT/install_dry_run.txt"
+if bash "$DEPLOY/install.sh" --dry-run > "$INS_OUT" 2>&1; then
+  ok "install.sh --dry-run chạy hết các bước (không đổi máy)"
+else
+  bad "install.sh --dry-run lỗi (xem $INS_OUT)"; tail -5 "$INS_OUT"
+fi
+grep -q 'db.env' "$INS_OUT" && ok "install.sh --dry-run có bước sinh db.env" || bad "thiếu bước db.env"
+grep -q 'ufw' "$INS_OUT" && ok "install.sh --dry-run có bước ufw" || bad "thiếu bước ufw"
+grep -q 'activate.sh' "$INS_OUT" && ok "install.sh --dry-run giao bước npm ci/migrate/khởi động cho activate.sh" \
+  || bad "install.sh --dry-run không chạy activate.sh"
+[ ! -e /opt/ninja ] && ok "dry-run KHÔNG tạo /opt/ninja trên máy này" || skip "/opt/ninja đã tồn tại sẵn trên máy"
+
+echo
+printf 'TỔNG: %d PASS, %d FAIL, %d SKIP\n' "$passes" "$fails" "$skips"
+[ "$fails" = 0 ] || exit 1

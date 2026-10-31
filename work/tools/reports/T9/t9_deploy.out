@@ -1,0 +1,88 @@
+# T9 deploy — 2026-10-31 22:06:21
+thư mục deploy: /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy
+
+== 1. Script và unit file ==
+PASS  có work/deploy/install.sh
+PASS  có work/deploy/update.sh
+PASS  có work/deploy/activate.sh
+PASS  có work/deploy/backup.sh
+PASS  có work/deploy/restore.sh
+PASS  có work/deploy/tls.sh
+PASS  có work/deploy/common.sh
+PASS  có work/deploy/systemd/ninja-game.service
+PASS  có work/deploy/systemd/ninja-admin.service
+PASS  có work/deploy/systemd/ninja-backup.service
+PASS  có work/deploy/systemd/ninja-backup.timer
+PASS  có work/deploy/README.md
+PASS  bash -n sạch cho install.sh update.sh activate.sh backup.sh restore.sh tls.sh common.sh
+SKIP  shellcheck chưa cài trên máy này (dùng bash -n + kiểm tĩnh bên dưới)
+PASS  mọi script có set -euo pipefail
+
+== 2. update.sh --dry-run (danh sách file sẽ đẩy) ==
+PASS  update.sh --dry-run chạy xong (không cần mạng: SSH_BIN=/bin/false)
+PASS  danh sách in ra 95 file
+PASS  tổng dung lượng 8686785 byte < 50 MB (tổng 8686785 byte)
+PASS  bản in tự kết luận PASS
+PASS  có work/server/index.js trong bản đẩy
+PASS  có work/admin/server.js trong bản đẩy
+PASS  có work/server/db/migrate.js trong bản đẩy
+PASS  có work/server/db/migrations/001_init.sql trong bản đẩy
+PASS  có work/decoded/res_vn/res/ConfigData.json trong bản đẩy
+FAIL  THIẾU work/deploy/install.sh trong bản đẩy
+FAIL  THIẾU work/deploy/activate.sh trong bản đẩy
+PASS  không đẩy work/ipa
+PASS  không đẩy work/client/
+PASS  không đẩy node_modules
+PASS  không đẩy .apk
+PASS  không đẩy .ipa
+PASS  không đẩy .log
+
+== 3. backup.sh + restore.sh (trên DB test, không có VPS) ==
+PASS  backup.sh tạo bản sao lưu (ninja-20261031-220621.dump )
+PASS  có file dump ninja-20261031-220621.dump
+PASS  backup.sh --check đọc lại được mọi bản dump
+PASS  restore.sh --check: khôi phục + số dòng khớp DB (PASS)
+PASS  restore.sh --check phát hiện bản dump hỏng (exit 1, đúng)
+PASS  dọn sạch schema tạm sau khi kiểm (còn 0)
+
+== 4. Kiểm tĩnh (systemd, Postgres 2 GB, ufw, swap, sao lưu, README) ==
+PASS  ninja-game: Restart=always
+PASS  ninja-game: có MemoryMax (MemoryMax=1G)
+PASS  ninja-game: nghe 0.0.0.0 (mở cổng game)
+PASS  ninja-game: SIGTERM + TimeoutStopSec (chờ ghi xong rồi mới bị kill)
+PASS  ninja-game: chạy work/server/index.js bằng node
+PASS  ninja-game: WorkingDirectory /opt/ninja/work/server
+PASS  ninja-admin: bind 127.0.0.1 (chỉ vào qua ssh -L)
+PASS  ninja-admin: Restart=always
+PASS  timer sao lưu: hằng ngày 03:30, Persistent=true
+PASS  Postgres: shared_buffers 256MB (nhẹ cho 2 GB)
+PASS  Postgres: effective_cache_size 768MB
+PASS  install.sh gắn include_dir = 'conf.d'
+PASS  install.sh bật extension citext
+PASS  activate.sh chạy migrate
+PASS  activate.sh cài npm ci --omit=dev
+PASS  activate.sh dừng game (chờ ghi xong) trước khi start
+PASS  ufw: mở cổng SSH
+PASS  ufw: mở cổng game
+PASS  ufw: bật tường lửa
+PASS  swap: tạo /swapfile + ghi fstab (bật lại sau reboot)
+PASS  sao lưu: giữ 14 bản
+PASS  backup.sh: pg_dump + kiểm đọc lại bằng pg_restore --list
+PASS  tls.sh: Caddy reverse proxy về loopback (https + wss)
+PASS  tls.sh: mở 443 (https/wss)
+PASS  README: lệnh mở admin qua ssh -L 8890:127.0.0.1:8890
+PASS  README: bước thêm khoá SSH
+PASS  README: đúng MỘT lệnh update.sh --host root@<IP>
+PASS  README: cách kiểm khôi phục
+PASS  không có mật khẩu viết cứng trong script deploy
+PASS  không in mật khẩu ra log/màn hình
+PASS  rand_password không mắc bẫy SIGPIPE của pipefail
+
+== 5. install.sh --dry-run (không cần VPS, không sudo) ==
+PASS  install.sh --dry-run chạy hết các bước (không đổi máy)
+PASS  install.sh --dry-run có bước sinh db.env
+PASS  install.sh --dry-run có bước ufw
+PASS  install.sh --dry-run giao bước npm ci/migrate/khởi động cho activate.sh
+PASS  dry-run KHÔNG tạo /opt/ninja trên máy này
+
+TỔNG: 71 PASS, 2 FAIL, 1 SKIP
