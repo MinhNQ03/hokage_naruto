@@ -122,6 +122,8 @@ function resetDayCounters(st) {
   if (st.misc && st.misc.minerals) { st.misc.minerals.dug = 0; st.misc.minerals.plunder = 0; }
   // Ải Săn Bắt / Thí Luyện: lượt/ngày + mốc hồi reset mỗi ngày (TrainChooseView.js:54-59).
   if (st.misc) st.misc.specialFight = {};
+  // Bộ đếm ngày dùng chung (state.dayCount: "Bắt đầu lại" Tranh Bá…).
+  if (st.misc) st.misc.dayCounts = {};
 }
 
 function resetIfDue(st, nowSec) {

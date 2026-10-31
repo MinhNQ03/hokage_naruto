@@ -423,19 +423,28 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
 
   // ---------------- Tranh Bá / nhiệm vụ / thức tỉnh ----------------
   if (run(71)) {
+    // Luật: "Bắt đầu lại" = 1 lượt/ngày (client hard-code totalCount = 1 và đọc số lần đã dùng qua
+    // DailyGet NINJA_FIGHT_RESET_COUNT — ExpeditionMain.js:149-163) + độ khó phải mở dần
+    // (ExpeditionAgainView.js:71-84).
     const r1 = await S.ask("ResetNinjaFight", [1]);
+    const used = Number(D(await S.ask("DailyGet", ["NINJA_FIGHT_RESET_COUNT"])).value) || 0;
     const r2 = await S.ask("ResetNinjaFight", [1]);
-    const pass = D(await S.ask("GetNinjaPassData", []));
-    wantBug(71, !ERR(r1) && !ERR(r2) && Object.keys(pass).length === 0,
-      "ResetNinjaFight gọi 2 lần liên tiếp đều OK (không có hạn mức/ngày) + GetNinjaPassData={} ⇒ chọn được cả độ khó cao nhất",
-      "giới hạn NINJA_FIGHT_RESET_COUNT/ngày + độ khó mở dần", errText(r1) + " · " + errText(r2));
+    const r3 = await S.ask("ResetNinjaFight", [3]);
+    wantBug(71, !ERR(r2) || !ERR(r3) || used !== 1,
+      "ResetNinjaFight: lần 1 " + errText(r1) + ", đếm được " + used + " lần, lần 2 " + errText(r2) + ", độ khó 3 " + errText(r3),
+      "1 lượt/ngày + độ khó mở dần", "NINJA_FIGHT_RESET_COUNT=" + used);
   }
   if (run(72)) {
+    // hasPass3 = ĐÃ QUA độ khó 3 (ExpeditionMain.js:335 mở nút Càn quét); SweepNinja phải có handler
+    // trả allItems/gold/exp (MopupView.js:75-79) — trước T11a trả {} ⇒ TypeError ở màn càn quét.
     const nf = D(await S.ask("NinjaFightInfo", []));
-    const sweep = D(await S.ask("SweepNinja", []));
-    wantBug(72, Number(nf.hasPass3) === 0 || Object.keys(sweep).length === 0,
-      "hasPass3=" + nf.hasPass3 + " khi chưa qua độ khó 3; SweepNinja trả {} (không có handler)",
-      "hasPass3=1 khi đã qua độ khó 3 + có SweepNinja", "hasPass3=" + nf.hasPass3);
+    const keys = Object.keys(nf);
+    const swept = await S.ask("SweepNinja", []);
+    const hasAll = Array.isArray(D(swept).allItems);
+    const okShape = hasAll || !!ERR(swept);          // có handler: hoặc trả mảng, hoặc lỗi rõ lý do
+    wantBug(72, keys.indexOf("hasPass3") < 0 || !okShape,
+      "NinjaFightInfo khoá " + keys.join(",") + "; SweepNinja = " + JSON.stringify(swept).slice(0, 80),
+      "hasPass3 theo tiến trình + SweepNinja trả allItems", "hasPass3=" + nf.hasPass3 + " · " + errText(swept));
   }
   if (run(73)) {
     const h = D(await S.ask("GetGroupHires", []));

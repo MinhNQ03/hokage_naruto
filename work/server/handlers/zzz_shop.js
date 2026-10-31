@@ -141,6 +141,8 @@ module.exports = {
     const mine = MINERAL.bag();
     if (key === "DUG_COUNT") return { key, value: Number(mine.dug) || 0 };
     if (key === "PLUNDER_COUNT") return { key, value: Number(mine.plunder) || 0 };
+    // "Bắt đầu lại" Tranh Bá: client tự tính `_remainCount = 1 - value` (ExpeditionMain.js:149-163).
+    if (key === "NINJA_FIGHT_RESET_COUNT") return { key, value: S.dayCount("ninjaReset") };
     return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
   },
 };

@@ -130,7 +130,15 @@ function chargeSchool(index, useStone) {
 // fightWaves lists waves reached so far; the last one is the wave in progress (ExpeditionMain reads
 // _chapter_arr[len-1].npc_info). hero_info/hire_info/hire_hero are JSON strings or "" (Hegemony.rander).
 const MAX_WAVE = 15;
+// "Bắt đầu lại" Tranh Bá: 1 lượt/ngày (client hard-code `totalCount = 1` — ExpeditionMain.js:156-163,
+// phần VIP bị comment), MIỄN PHÍ nhưng ĐẾM số lần; client đọc số lần đã dùng qua
+// `DailyGet ["NINJA_FIGHT_RESET_COUNT"]` rồi tự tính `_remainCount = 1 - value` (:149-163) và khoá nút
+// khi hết lượt (:301-306, :702-706). Trước T11a mock không đếm nên "Bắt đầu lại" vô hạn lượt (#71).
+const NINJA_RESET_PER_DAY = 1;
+const ninjaResetCount = () => S.dayCount("ninjaReset");
 const ninja = () => S.miscGet("ninja", () => ({ difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] }));
+// Đã thông quan độ khó `d` chưa: thắng đủ MAX_WAVE đợt, hoặc đã đi xa hơn d.
+const ninjaPassed = (d) => (Number((ninja().cleared || {})[d]) || Number(ninja().difficult) > d ? 1 : 0);
 function resetNinja(difficult) {
   ninja().difficult = Math.max(1, Number(difficult) || 1);
   ninja().waves = [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }];
@@ -149,6 +157,18 @@ const npcLineup = (wave, difficult) => {
     npc_quality: Math.min(3, 1 + Math.floor(Number(wave) / 5) + (Number(difficult) - 1)),
   };
 };
+// Rương của một đợt Tranh Bá: ải = 60000 + (độ khó - 1) * 100 + đợt (60001.., 60101.., 60201..),
+// rương lấy từ bảng chapter_box, số món theo chapter.min_box_drop/max_box_drop của ải đó (#70).
+function ninjaWaveDrops(waveNo) {
+  const difficult = Math.max(1, Number(ninja().difficult) || 1);
+  const chapterId = 60000 + (difficult - 1) * 100 + Number(waveNo);
+  const ch = CONF.chapter.find((c) => Number(c.id) === chapterId);
+  const box = S.drawChapterBox(chapterId);
+  if (!ch || box === null) return [];
+  const min = Math.max(1, Number(ch.min_box_drop) || 1);
+  const max = Math.max(min, Number(ch.max_box_drop) || min);
+  return drops([box], min + Math.floor(Math.random() * (max - min + 1)));
+}
 const ninjaInfo = () => ({
   ninjaFight: {
     difficult: ninja().difficult,
@@ -156,7 +176,9 @@ const ninjaInfo = () => ({
     hero_info: "", hire_info: "", hire_hero: "", hire_key: "",
   },
   fightWaves: ninja().waves.map((w) => Object.assign({}, w, npcLineup(w.wave, ninja().difficult))),
-  hasPass3: ninja().difficult > 3 ? 1 : 0,
+  // hasPass3 = ĐÃ QUA độ khó 3 (client dùng để mở nút "Càn quét" — ExpeditionMain.js:335). Trước T11a
+  // mock tính `difficult > 3` nên luôn 0 (độ khó tối đa là 3) ⇒ nút Càn quét không bao giờ hiện (#72).
+  hasPass3: ninja().cleared && ninja().cleared[3] ? 1 : 0,
 });
 
 // ---------- Lost tower ----------
@@ -254,7 +276,18 @@ module.exports = {
 
   // Ninja campaign
   NinjaFightInfo: () => ninjaInfo(),
-  ResetNinjaFight: (params = []) => { resetNinja(params[0]); return ninjaInfo(); },
+  // Bắt đầu lại đúng luật client: còn lượt trong ngày + độ khó phải đã mở (Giới hạn độ khó khi bắt
+  // đầu lại: Dễ luôn được, Bình thường cần qua Dễ, Tra tấn cần qua Dễ + Bình thường —
+  // ExpeditionAgainView.js:71-84).
+  ResetNinjaFight: (params = []) => {
+    const want = Math.max(1, Math.min(3, Number(params[0]) || 1));
+    if (want === 2 && !ninjaPassed(1)) return E.invalidMsg("Bạn chưa thông quan độ khó Dễ nên chưa mở được độ khó Bình thường");
+    if (want === 3 && !(ninjaPassed(1) && ninjaPassed(2))) return E.invalidMsg("Bạn chưa thông quan độ khó Dễ và Bình thường nên chưa mở được độ khó Tra tấn");
+    if (ninjaResetCount() >= NINJA_RESET_PER_DAY) return E.noUses("bắt đầu lại Tranh Bá");
+    S.bumpDayCount("ninjaReset");
+    resetNinja(want);
+    return ninjaInfo();
+  },
   SetNinjaFightDifficult: (params = []) => { resetNinja((Number(params[0]) || 0) + 1); return ninjaInfo(); },
   AfterNinjaFight: (params = []) => {
     if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return E.fightExpired();
@@ -275,25 +308,45 @@ module.exports = {
   // (ExpeditionAgainView.js:71-84). Trước T4c `g2.js:55` trả `{}` ⇒ `undefined == 0` là false ⇒ tài khoản
   // MỚI chọn được cả "Tra tấn" dù chưa qua độ khó nào (tranh_ba.md:190). Nay trả đúng 2 khoá số theo tiến
   // trình thật của nhân vật: đã thông quan độ khó k (thắng đủ MAX_WAVE đợt, hoặc đã đi xa hơn k).
-  GetNinjaPassData: () => {
-    const cur = ninja();
-    const passed = (d) => (Number((cur.cleared || {})[d]) || Number(cur.difficult) > d ? 1 : 0);
-    return { "1": passed(1), "2": passed(2) };
-  },
+  GetNinjaPassData: () => ({ "1": ninjaPassed(1), "2": ninjaPassed(2) }),
   OpenNinjaFightBox: (params = []) => {
     const wave = ninja().waves.find((w) => w.wave === Number(params[0]));
     if (!wave || !wave.is_win) return E.notCleared("đợt này");
     if (wave.has_pick) return E.boxOpened();
     wave.has_pick = 1;
-    // Rương của đợt: ải = 60000 + (độ khó - 1) * 100 + đợt (60001.., 60101.., 60201..), rương lấy từ
-    // bảng chapter_box; số món theo chapter.min_box_drop/max_box_drop của ải đó (#70).
-    const difficult = Math.max(1, Number(ninja().difficult) || 1);
-    const chapterId = 60000 + (difficult - 1) * 100 + Number(wave.wave || params[0]);
-    const ch = CONF.chapter.find((c) => Number(c.id) === chapterId);
-    const box = S.drawChapterBox(chapterId);
-    if (!ch || box === null) return { items: [] };
-    const n = Math.max(1, Number(ch.min_box_drop) || 1) + Math.floor(Math.random() * (Math.max(Number(ch.min_box_drop) || 1, Number(ch.max_box_drop) || 1) - (Number(ch.min_box_drop) || 1) + 1));
-    return { items: grantAll(drops([box], n)) };
+    return { items: grantAll(ninjaWaveDrops(wave.wave)) };
+  },
+  // Càn quét Tranh Bá (nút chỉ hiện khi đã qua độ khó 3 — hasPass3). Client gửi `SweepNinja []`
+  // (MopupView.js:39-44) và đọc `allItems` (mảng theo lượt), `gold`, `exp` (:75-79). Luật: 5 Thẻ Càn
+  // Quét 40010 hoặc 50 kim cương (global_var SWEEP_NINJA_COST_*, ExpeditionMain.js:722-750), càn quét
+  // nốt các đợt CHƯA thắng của lượt hiện tại (client chặn khi đã thắng đủ 15 đợt — :724-727). Trước
+  // T11a lệnh này không có handler nên trả {} ⇒ MopupView đọc data.allItems.length là TypeError (#72).
+  SweepNinja: () => {
+    const cur = ninja();
+    const last = cur.waves[cur.waves.length - 1];
+    // Càn quét = đánh nốt các đợt còn lại của lượt này (từ đợt đang chơi tới đợt cuối).
+    const startWave = last.is_win ? last.wave + 1 : last.wave;
+    if (startWave > MAX_WAVE) return E.invalidMsg("Bạn đã thắng hết các đợt của lượt này rồi");
+    const itemId = Number(S.GV.SWEEP_NINJA_COST_ITEM_ID) || 40010;
+    const itemNum = Number(S.GV.SWEEP_NINJA_COST_ITEM_NUM) || 5;
+    const stoneNum = Number(S.GV.SWEEP_NINJA_COST_STONE_NUM) || 50;
+    // Trả bằng Thẻ Càn Quét nếu đủ (client kiểm trước — ExpeditionMain.js:729-739), thiếu thì trả kim
+    // cương theo đúng số client ghi trong hộp xác nhận.
+    if ((Number(S.items[itemId]) || 0) >= itemNum) S.addItem(itemId, -itemNum);
+    else {
+      const fail = S.charge(2, stoneNum);
+      if (fail) return fail;
+    }
+    const allItems = [];
+    for (let w = startWave; w <= MAX_WAVE; w++) {
+      allItems.push(ninjaWaveDrops(w));
+      const row = cur.waves.find((x) => x.wave === w);
+      if (row) { row.is_win = 1; row.has_pick = 1; }
+      else cur.waves.push({ wave: w, is_win: 1, has_pick: 1, npc_info: "" });
+    }
+    if (!cur.cleared) cur.cleared = {};
+    cur.cleared[cur.difficult] = 1;              // càn quét hết 15 đợt = thông quan độ khó này
+    return { allItems: allItems.map((list) => grantAll(list)), gold: 0, exp: 0 };
   },
 
   // Lost tower
