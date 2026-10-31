@@ -338,17 +338,57 @@ function grant(r) {
   }
 }
 
-// Apply a reward list of {type, item_id, amount} numbered like the CLIENT's ActiveItem
-// (modules/active/ActiveItem.js: 1 item, 2 equip, 3 gold, 4 stone, 5 sp, 6 pk, 7 pk2, 8 world,
-// 12 ninja tool) — that is the numbering mail `params.items`, gift code replies and the reward popup
-// use — by mapping it to grant()'s BoxDrop numbering (BOXDROPTYPE_*). One place for the mapping.
-const ACTIVE_TO_DROP = { 1: 1, 2: 2, 3: 4, 4: 5, 5: 10, 6: 9, 7: 11, 8: 8, 12: 13 };
-function grantActive(rewards) {
+// ---------- MỘT hàm trao thưởng cho MỌI đường (T3q7) ----------
+// Vật phẩm "không về túi" có hai gốc: (a) bảng số hiệu thưởng của client thiếu type nên món quà bị bỏ
+// im lặng, (b) mỗi handler tự cộng túi/tiền một kiểu nên chỗ mới dễ quên push. Từ T3q7 mọi danh sách
+// thưởng đi qua giveRewards(): cộng đúng field + push đúng dạng (addItem/addEquip/addTool tự push;
+// tiền/điểm/cấp do index.js đẩy PlayerAttr) và KHÔNG bỏ qua type nào trong hai bảng số hiệu của client.
+//
+//  · numbering "task"   = TaskReward (client modules/honor/RewardPopup.js:44-55): 1 vật phẩm, 2 trang
+//    bị, 3 exp đội, 4 vàng, 5 kim cương, 6 hồn ninja (vật phẩm), 7 mảnh nhẫn thuật (vật phẩm),
+//    8 thể lực, 9 điểm bang, 10 exp VIP. Dùng cho sign_in / daily_task / task / achievement.
+//  · numbering "active" = ActiveItem (client modules/active/ActiveItem.js:184-196): 1 vật phẩm,
+//    2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 6 điểm đấu trường, 7 điểm bóng tối, 8 điểm ninja,
+//    9 điểm bang, 10 exp đội, 11 điểm đấu trường liên server, 12 ninja tool. Dùng cho thư, giftcode,
+//    hoạt động/sự kiện, vòng quay, battle pass.
+function giveRewards(rewards, numbering) {
   for (const r of rewards || []) {
-    const type = ACTIVE_TO_DROP[Number(r && r.type)];
-    if (type) grant({ type, item_id: r.item_id, amount: r.amount });
+    const type = Number(r && r.type);
+    const amount = Number(r && r.amount) || 0;
+    if (!type || !amount) continue;
+    const itemId = Number(r && r.item_id) || 0;
+    const a = current.attr;
+    if (numbering === "task") {
+      switch (type) {
+        case 1: case 6: case 7: if (itemId) addItem(itemId, amount); break;   // vật phẩm / hồn / mảnh
+        case 2: if (itemId) addEquip(itemId, amount); break;
+        case 3: addTeamExp(amount); break;                                    // exp đội (có lên cấp)
+        case 4: a.gold += amount; break;
+        case 5: a.stone += amount; break;
+        case 8: a.sp += amount; break;
+        case 9: a.group_point += amount; break;
+        case 10: a.vip_exp += amount; break;
+      }
+      continue;
+    }
+    switch (type) {                                                         // ActiveItem
+      case 1: if (itemId) addItem(itemId, amount); break;
+      case 2: if (itemId) addEquip(itemId, amount); break;
+      case 3: a.gold += amount; break;
+      case 4: a.stone += amount; break;
+      case 5: a.sp += amount; break;
+      case 6: a.arena_point += amount; break;
+      case 7: a.dark_arena_point += amount; break;
+      case 8: a.ninja_point += amount; break;
+      case 9: a.group_point += amount; break;
+      case 10: addTeamExp(amount); break;
+      case 11: a.cs_dark_arena_point += amount; break;
+      case 12: if (itemId) addTool(itemId, amount); break;
+    }
   }
 }
+const grantActive = (rewards) => giveRewards(rewards, "active");
+const grantTask = (rewards) => giveRewards(rewards, "task");
 
 // ---------- Box thưởng của ải: bảng chapter_box (KHÔNG suy bằng chapterId - 40000) ----------
 // Mỗi ải có thể có nhiều rương cùng trọng số (Tranh Bá 2 hoặc 4 rương), và ải đặc biệt trỏ box khác
@@ -429,6 +469,6 @@ module.exports = {
   set server_id(v) { current.server_id = v; },
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
-  pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, grantActive, drawFrom, charge,
+  pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge,
   chapterBoxes, chapterBoxId, drawChapterBox, boxItemUseCount, staminaNow,
 };

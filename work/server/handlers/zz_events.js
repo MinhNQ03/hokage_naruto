@@ -104,9 +104,9 @@ function dailyCount() {
   }
   return out;
 }
-// sign_in.item_type and daily_task.award_type use TaskReward numbering (honor/RewardPopup.js):
-// 1 item, 2 equip, 3 team exp, 4 gold, 5 diamond, 8 stamina. Map to grant()'s ActiveItem numbering.
-const TASK_AWARD = { 1: 1, 2: 2, 4: 3, 5: 4, 8: 5 };
+// sign_in.item_type and daily_task.award_type dùng bảng TaskReward (client modules/honor/
+// RewardPopup.js:44-55). Bảng số hiệu + cách trao nằm ở MỘT chỗ: state.grantTask (T3q7). Trước đây
+// file này tự map 5/10 type nên type 3 (exp đội) và 10 (exp VIP) bị bỏ im lặng = mất quà.
 
 // ---------------- Key/value getters ----------------
 const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: NOW() - DAY, DAILY_RECHARGE: 0 }));
@@ -118,7 +118,7 @@ module.exports = {
     if (signIn().days.includes(today)) return err("Hôm nay đã điểm danh rồi");
     signIn().days.push(today);
     const row = signInRow(today);
-    if (row) grant([{ type: TASK_AWARD[row.item_type] || 0, item_id: row.item_id, amount: row.amount }]);
+    if (row) S.grantTask([{ type: row.item_type, item_id: row.item_id, amount: row.amount }]);
     return { day: today };
   },
 
@@ -210,9 +210,9 @@ module.exports = {
     const rewards = [];
     for (let i = 1; i <= 3; i++) {
       const at = t["award_type_" + i];
-      if (at) rewards.push({ type: TASK_AWARD[at] || 0, item_id: t["award_id_" + i], amount: t["award_amount_" + i] });
+      if (at) rewards.push({ type: at, item_id: t["award_id_" + i], amount: t["award_amount_" + i] });
     }
-    grant(rewards);
+    S.grantTask(rewards);
     return {};
   },
 
