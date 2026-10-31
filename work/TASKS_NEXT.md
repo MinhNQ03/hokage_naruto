@@ -219,6 +219,7 @@ Người dùng dự kiến ra mắt game: build iOS .ipa, Android .apk, và ch�
    - (C) Repack IPA gốc (chỉ iOS): thay script/cấu hình server rồi ký lại.
    - iOS cần macOS + Xcode + Apple Developer (99 USD/năm) để ký; nêu lựa chọn: máy Mac, GitHub Actions `macos` runner, hoặc ký ad-hoc/AltStore cho test.
 3. Đề xuất phương án cho từng nền tảng + danh sách việc (T8b...) để làm, có ước lượng. Chỉ khảo sát — không build, không cài gói hệ thống.
+**Quyết định của người dùng (2026-10-31)**: phát hành tự do qua gofile.io (không App Store/Play). Sản phẩm: `ban_test_ios.ipa` (repack bundle gốc, KHÔNG cần Apple Developer — người dùng tự ký trên máy bằng KSign) và `ban_test_android.apk` (phương án A Capacitor; B dự phòng). Gói ĐẦY ĐỦ asset, nén tối đa, dung lượng mục tiêu 500–900 MB. Test Android trên Waydroid đang chạy ở máy này (adb qua `waydroid` IP) + giả lập; agent được dùng Waydroid để tự test. Thứ tự: làm SAU khi game hết bug, có server online, đăng ký tài khoản, admin (T2–T7).
 **T8b+ (lập sau khi Claude duyệt T8a)**: cấu hình server production (domain + `wss://` TLS, không IP cứng), tắt `/__shutdown`, xoá mọi chữ "Bản test"/MOCK, icon/tên app, build ký, test trên giả lập + máy thật, tối ưu tải (nén ảnh, gộp atlas, cache), kích thước gói.
 
 ### T6 — Cập nhật tài liệu (cuối cùng, mỗi task cũng cập nhật phần của mình)
