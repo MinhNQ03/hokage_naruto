@@ -76,7 +76,7 @@ function diff(before, after) {
   return rows;
 }
 
-async function write(characterId, ser, rows, cmd, params) {
+async function write(characterId, ser, rows, cmd, params, opts) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -123,14 +123,19 @@ async function write(characterId, ser, rows, cmd, params) {
     // One ledger row per change, same transaction as the state, so the sum of deltas always equals
     // the balance the player has.
     if (rows.length) {
-      const args = [characterId, cmd, paramsJson(params)];
+      // source: 'player' for a command of that player, 'admin' when the web console changed the
+      // character (T7a) — the GM id is kept too so the money log can be traced back.
+      const source = (opts && opts.source) || "player";
+      const adminId = (opts && opts.adminId) || null;
+      const args = [characterId, cmd, paramsJson(params), source, adminId];
       const slots = rows.map((r, i) => {
-        const b = 3 + i * 6;
-        args.push(r.kind, r.ref_id, r.delta, r.before, r.after, "player");
-        return `($1, $2, $${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $${b + 5}, $3::jsonb, $${b + 6})`;
+        // 5 giá trị mỗi dòng, bắt đầu ở $6 (sau $1..$5 là character, cmd, params, source, admin_id).
+        const b = 6 + i * 5;
+        args.push(r.kind, r.ref_id, r.delta, r.before, r.after);
+        return `($1, $2, $${b}, $${b + 1}, $${b + 2}, $${b + 3}, $${b + 4}, $3::jsonb, $4, $5)`;
       });
       await client.query(
-        `INSERT INTO ledger (character_id, cmd, kind, ref_id, delta, before, after, params, source)
+        `INSERT INTO ledger (character_id, cmd, kind, ref_id, delta, before, after, params, source, admin_id)
          VALUES ${slots.join(", ")}`,
         args
       );
@@ -169,7 +174,7 @@ function untrack(st) {
   if (id) { saved.delete(id); pending.delete(id); }
 }
 
-function enqueue(id, cmd, params, before, st) {
+function enqueue(id, cmd, params, before, st, opts) {
   const ser = serialize(st);
   const json = JSON.stringify(ser);
   if (json === before.json) return Promise.resolve();   // nothing changed since the last write
@@ -179,7 +184,7 @@ function enqueue(id, cmd, params, before, st) {
   pending.set(id, snap);
   const prev = queues.get(id) || Promise.resolve();
   const next = prev.then(async () => {
-    await write(id, ser, rows, cmd, params);
+    await write(id, ser, rows, cmd, params, opts);
     saved.set(id, snap);
     if (pending.get(id) === snap) pending.delete(id);
   }).catch((e) => {
@@ -196,28 +201,28 @@ function enqueue(id, cmd, params, before, st) {
 
 // Called after the reply of a command was sent (index.js). `cap` is the snapshot taken before the
 // handler ran.
-function after(st, cmd, params, cap) {
+function after(st, cmd, params, cap, opts) {
   const id = num(st.player.id);
   if (!id) return Promise.resolve();          // no character (tools call handlers directly)
-  return enqueue(id, cmd, params, cap, st);
+  return enqueue(id, cmd, params, cap, st, opts);
 }
 
 // Write a character whose state was changed by SOMEBODY ELSE's command (see editOther) or by the
 // server itself: the "before" comes from the last snapshot written to Postgres, so the ledger rows
 // are still exact. Safe to call twice — an unchanged state writes nothing.
-function markDirty(st, cmd, params) {
+function markDirty(st, cmd, params, opts) {
   const id = num(st.player.id);
   if (!id) return Promise.resolve();
   if (!saved.has(id)) track(st);
   const before = pending.get(id) || saved.get(id);
-  return enqueue(id, cmd, params, before, st);
+  return enqueue(id, cmd, params, before, st, opts);
 }
 
 // Change ANOTHER character's state from a handler (mail, gift, arena settlement, guild, stolen
 // treasure) and persist it: `fn` runs with that character as the current state, then its write (with
 // its own ledger rows) is queued. Returns null when that character is offline — there is no live
 // state to change (a future mail/gift for an offline player must go through the DB, T7).
-function editOther(characterId, cmd, params, fn) {
+function editOther(characterId, cmd, params, fn, opts) {
   const other = S.onlineState(characterId);
   if (!other) return null;
   const prevState = S.getState(), prevPlayer = global.__player;
@@ -228,7 +233,7 @@ function editOther(characterId, cmd, params, fn) {
   } finally {
     S.setState(prevState);
     global.__player = prevPlayer;
-    markDirty(other, cmd, params);
+    markDirty(other, cmd, params, opts);
   }
 }
 

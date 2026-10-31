@@ -1,0 +1,19 @@
+PASS  đăng nhập console quản trị — status=200
+PASS  đăng ký tài khoản game qua /auth — [1,"266131029218bf1249d490ea95e6020fe8955f2177322482"]
+PASS  vào game được (có id nhân vật) — player_id=1
+PASS  game đánh dấu characters.online_at khi Login — {"online_at":"2026-10-31T10:58:23.091Z"}
+PASS  admin thấy nhân vật đang online — online=true
+PASS  admin cộng 1.000 vàng -> mode=queued (nhân vật online) — status=200 mode=queued
+PASS  client nhận PlayerAttr gold + 1.000 (HUD đổi ngay, không cần đăng nhập lại) — 1000000 -> 1001000
+PASS  hàng đợi admin_pending được đánh dấu applied — {"id":"1","status":"applied","delta":"1000"}
+PASS  ledger do game ghi: source='admin', đúng delta/before/after, có admin_id + audit_id — {"kind":"gold","delta":"1000","before":"1000000","after":"1001000","source":"admin","admin_id":"1","params":{"mode":"queued","reason":"Đền bù sự cố cho người chơi đang online","source":"web_admin","audit_id":1}}
+PASS  người chơi chạy lệnh khác (SetLastGuide) thành công — {"lastGuideId":13}
+PASS  DB giữ +1.000 vàng sau khi người chơi chạy lệnh khác (không bị ghi đè) — {"gold":"1001000","guide":"13"}
+PASS  sau restart mock: DB vẫn gold + 1.000 — gold=1001000
+PASS  đăng nhập lại sau restart được — {"player_id":1}
+PASS  state nạp lại từ DB có gold + 1.000 — gold=1001000
+PASS  admin khoá tài khoản -> 200 — status=200
+PASS  người chơi đang online nhận lỗi code 4 khi bị khoá — Tài khoản đã bị khóa
+PASS  socket của tài khoản bị khoá bị đóng
+
+TỔNG: 17 PASS / 0 FAIL
