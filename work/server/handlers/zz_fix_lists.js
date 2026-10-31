@@ -7,13 +7,13 @@ const CONFIG = require("../../decoded/res_vn/res/ConfigData.json");
 // heroIds must have a soul item (item_type 2, merge_id = hero id) or gamePlayer.findSoul returns null.
 const SOUL_HERO_IDS = CONFIG.item.filter((r) => r.item_type === 2).map((r) => r.merge_id).slice(0, 12);
 const SOUL_BOX_IDS = { 1: 4204, 2: 4205, 3: 4206 }; // box_drop rows; Config.box_drop_item is keyed by row id
-const soulShop = { bought: [] };
+const soulShop = () => S.miscGet("soulShop", () => ({ bought: [] }));
 const SOUL_AMOUNT = 20; // "×20" in ShopBoRen.addItems
 
 // --- Beasts (tailed beasts). BeastInfo/UnlockBreast: Beasts = { heroId: [{beast_id, hero_id, lv, exp}] }.
 // Beast (server push): beast = [{beast_id, hero_id, lv, exp}] (Player.updateTails). The records live in
 // server/beast_store.js because the feeding commands (handlers/zzz_beast.js) change their lv/exp.
-const { beastsByHero, unlockBeasts } = require("../beast_store");
+const store = require("../beast_store");
 
 // --- Guild war opponent (UnionWarView / CrossUnionWarView init_prepare read data.group.name, server_id).
 function opponentGroup(cross) {
@@ -32,8 +32,8 @@ function opponentGroup(cross) {
 
 module.exports = {
   GetSoulShopInfo: () => ({
-    heroIds: SOUL_HERO_IDS.filter((id) => !soulShop.bought.includes(id)),
-    buyedHeroIds: soulShop.bought.slice(),
+    heroIds: SOUL_HERO_IDS.filter((id) => !soulShop().bought.includes(id)),
+    buyedHeroIds: soulShop().bought.slice(),
     boxIds: SOUL_BOX_IDS,
     items: [],
     extraItems: [],
@@ -44,27 +44,27 @@ module.exports = {
   BuySoulShopItem: (params = []) => {
     const heroId = Number(params[0]);
     if (!SOUL_HERO_IDS.includes(heroId)) return { error: { code: 2, msg: "Vật phẩm không tồn tại" } };
-    if (soulShop.bought.includes(heroId)) return { error: { code: 1, msg: "Đã mua rồi" } };
+    if (soulShop().bought.includes(heroId)) return { error: { code: 1, msg: "Đã mua rồi" } };
     const soul = CONFIG.item.find((r) => r.item_type === 2 && r.merge_id === heroId);
     if (!soul) return { error: { code: 2, msg: "Vật phẩm không tồn tại" } };
     const extra = [];
     const drop = CONFIG.box_drop.find((r) => r.id === Number(SOUL_BOX_IDS[Number(params[1]) || 1]));
     if (drop) { S.grant(drop); extra.push(drop); }
     S.addItem(soul.id, SOUL_AMOUNT);
-    soulShop.bought.push(heroId);
+    soulShop().bought.push(heroId);
     return { extraItems: extra };
   },
 
-  BeastInfo: () => ({ Beasts: beastsByHero }),
+  BeastInfo: () => ({ Beasts: store.beastsByHero }),
   UnlockBreast: (params = []) => {
     const heroId = Number(params[0]);
     if (!heroId) return { error: { code: 1, msg: "Không tìm thấy ninja" } };
-    unlockBeasts(heroId);
-    return { Beasts: beastsByHero };
+    store.unlockBeasts(heroId);
+    return { Beasts: store.beastsByHero };
   },
   Beast: (params = []) => {
     const heroId = Number(params[0]) || 10020;
-    return { beast: unlockBeasts(heroId) };
+    return { beast: store.unlockBeasts(heroId) };
   },
 
   OpponentInfo: () => opponentGroup(false),

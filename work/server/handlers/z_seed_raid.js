@@ -4,7 +4,8 @@
 //        rewardPreview, rewardItemId, win, reward, damage}. The fight itself needs a real battle replay
 // (RaidReplay -> fightData with bm/maxframetime), which this mock cannot produce, so RaidStart and
 // RaidReplay return an error and the room stays in 'waiting' (never enters 'replay').
-const PLAYER_ID = 1;
+const S = require("../state");
+const myId = () => S.player.id || 1;
 const bosses = [
   { id: 1, name: "Dễ", heroId: 17001, tailId: 16101, lineup: "Kaguya + Nhất Vĩ", reward: 20 },
   { id: 2, name: "Thường", heroId: 17001, tailId: 16201, lineup: "Kaguya + Nhị Vĩ", reward: 30 },
@@ -12,24 +13,31 @@ const bosses = [
   { id: 4, name: "Ác Mộng", heroId: 17001, tailId: 16401, lineup: "Kaguya + Tứ Vĩ", reward: 60 },
 ];
 const RULES = { rewardItemId: 10210 };
-const state = { keyCount: 10, room: null, nextRaidId: 1 };
+// Keys and the room the player is in belong to the character; room ids are numbered per server.
+const forServer = require("../server_store").forServer;
+const state = () => S.miscGet("raid", () => ({ keyCount: 10, room: null }));
+const nextRaidId = () => {
+  const s = forServer(global.__server_id);
+  s.nextRaidId = (s.nextRaidId || 0) + 1;
+  return s.nextRaidId;
+};
 
 const bossOf = (id) => bosses.find((b) => b.id === Number(id)) || bosses[0];
 const fail = (msg) => ({ error: { code: 1, msg }, ...view() });
 
 function view() {
-  return { serverNow: Date.now(), keyCount: state.keyCount, rules: RULES, bosses, room: state.room };
+  return { serverNow: Date.now(), keyCount: state().keyCount, rules: RULES, bosses, room: state().room };
 }
 
 function newRoom(bossId) {
   const boss = bossOf(bossId);
   return {
-    raidId: state.nextRaidId++,
+    raidId: nextRaidId(),
     code: String(100000 + Math.floor(Math.random() * 900000)),
     bossId: boss.id,
-    hostId: PLAYER_ID,
+    hostId: myId(),
     state: "waiting",
-    members: [{ playerId: PLAYER_ID, name: "Admin", heroId: 0 }],
+    members: [{ playerId: myId(), name: S.attr.team_name || "Admin", heroId: 0 }],
     rewardPreview: boss.reward,
     rewardItemId: RULES.rewardItemId,
     win: 0,
@@ -41,30 +49,30 @@ function newRoom(bossId) {
 module.exports = {
   RaidInfo: () => view(),
   RaidCreate: (params) => {
-    if (state.room) return fail("Bạn đang ở trong một phòng Raid.");
-    if (state.keyCount <= 0) return fail("Không đủ chìa khóa sắt.");
-    state.room = newRoom(params && params[0]);
+    if (state().room) return fail("Bạn đang ở trong một phòng Raid.");
+    if (state().keyCount <= 0) return fail("Không đủ chìa khóa sắt.");
+    state().room = newRoom(params && params[0]);
     return view();
   },
   RaidJoin: (params) => {
     const code = String((params && params[0]) || "").trim();
-    if (state.room && state.room.code === code) return view();
+    if (state().room && state().room.code === code) return view();
     return fail("Không tìm thấy phòng với mã này (máy chủ test chỉ có một người chơi).");
   },
   RaidSelect: (params) => {
-    if (!state.room) return fail("Chưa vào phòng Raid.");
-    const me = state.room.members.find((m) => m.playerId === PLAYER_ID);
+    if (!state().room) return fail("Chưa vào phòng Raid.");
+    const me = state().room.members.find((m) => m.playerId === myId());
     me.heroId = Number(params && params[0]) || 0;
     return view();
   },
   RaidStart: () => {
-    if (!state.room) return fail("Chưa vào phòng Raid.");
-    if (state.room.members.some((m) => !m.heroId)) return fail("Cả đội cần chọn ninja trước khi bắt đầu.");
+    if (!state().room) return fail("Chưa vào phòng Raid.");
+    if (state().room.members.some((m) => !m.heroId)) return fail("Cả đội cần chọn ninja trước khi bắt đầu.");
     return fail("Trận Raid cần máy chủ thật để tính trận và phát replay. Máy chủ test chưa hỗ trợ.");
   },
   RaidReplay: () => fail("Replay Raid cần máy chủ thật. Máy chủ test chưa hỗ trợ."),
   RaidLeave: () => {
-    state.room = null;
+    state().room = null;
     return view();
   },
 };

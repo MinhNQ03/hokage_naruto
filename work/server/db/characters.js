@@ -21,13 +21,13 @@ function buildState(accountId, username) {
 }
 
 function serialize(st) {
-  const { attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws } = st;
+  const { attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws, misc } = st;
   const extra = {};
   for (const k of ATTR_EXTRA) extra[k] = attr[k];
   return {
     name: attr.team_name, level: attr.team_lv, vip_lv: attr.vip_lv,
     gold: attr.gold, stone: attr.stone, sp: attr.sp,
-    data: { attr: extra, guide: guide.step, arena, goods2Count, boxDraws, tools },
+    data: { attr: extra, guide: guide.step, arena, goods2Count, boxDraws, tools, misc },
     heroes: Object.entries(heroes).map(([hero_id, data]) => ({ hero_id: Number(hero_id), data })),
     items: Object.entries(items).map(([item_id, amount]) => ({ item_id: Number(item_id), amount })),
     equips: Object.entries(equips).map(([equip_id, amount]) => ({ equip_id: Number(equip_id), amount })),
@@ -49,6 +49,7 @@ function applyData(st, row, heroes, items, equips) {
   if (d.goods2Count) Object.assign(st.goods2Count, d.goods2Count);
   if (d.boxDraws) Object.assign(st.boxDraws, d.boxDraws);
   if (d.tools) Object.assign(st.tools, d.tools);
+  if (d.misc) Object.assign(st.misc, d.misc);
   for (const h of heroes) st.heroes[h.hero_id] = h.data;
   for (const it of items) st.items[it.item_id] = it.amount;
   for (const eq of equips) st.equips[eq.equip_id] = eq.amount;
@@ -76,6 +77,7 @@ async function getOrCreate(accountId, serverId, username) {
       await client.query("COMMIT");
       const st = buildState(accountId, username);
       applyData(st, rows[0], heroes.rows, items.rows, equips.rows);
+      st.server_id = serverId;
       return { created: false, state: st };
     }
     const st = buildState(accountId, username);
@@ -97,6 +99,7 @@ async function getOrCreate(accountId, serverId, username) {
     }
     await client.query("COMMIT");
     st.player.id = cid;
+    st.server_id = serverId;
     return { created: true, state: st };
   } catch (e) {
     await client.query("ROLLBACK");

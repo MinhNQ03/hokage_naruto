@@ -19,6 +19,7 @@ const characters = require("./db/characters");
 global.__currency = S.currency;
 // __player must point at the character of the command currently running; set per connection below.
 global.__player = S.attr;
+global.__server_id = 0; // per-connection server id, used by per-server stores (chat/guild/raid)
 
 // Handler table (core commands, then handlers_ext.js, then handlers/*.js in file order) lives in
 // rpc_handlers.js so the audits load exactly the same commands the server serves.
@@ -172,9 +173,11 @@ wss.on("connection", (ws) => {
 
     // Run the handler against this connection's character; restore the previous current afterwards.
     const prev = S.getState();
+    const prevPlayer = global.__player, prevServer = global.__server_id;
     const connState = ws._state || prev;
     S.setState(connState);
     global.__player = connState.attr;
+    global.__server_id = connState.server_id || 0;
 
     let result;
     try {
@@ -207,6 +210,8 @@ wss.on("connection", (ws) => {
     ws._lastAttr = attrNow;
 
     S.setState(prev);
+    global.__player = prevPlayer;
+    global.__server_id = prevServer;
   });
 });
 

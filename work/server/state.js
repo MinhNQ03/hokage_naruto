@@ -120,10 +120,13 @@ function makeState() {
   const arena = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
   const guide = { step: ADMIN ? 12 : 0 };
   const boxDraws = { 1: 0, 2: 0 }; // BuyBox pity counter (was lazily created by handlers/z_box.js)
+  // Scratch per-character state for handlers (skill points, school/tower progress, event claims,
+  // pending fights, ...). Kept out of attr/bags so T5b can persist it as one blob in characters.data.
+  const misc = {};
   let pushes = [];
 
   return {
-    player, attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws,
+    player, attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws, misc, server_id: 0,
     push: (func_name, data) => pushes.push({ func_name, data }),
     takePushes: () => { const p = pushes; pushes = []; return p; },
   };
@@ -132,6 +135,13 @@ function makeState() {
 let current = makeState();
 const setState = (s) => { current = s; };
 const getState = () => current;
+
+// Lazy per-character scratch value: handlers call miscGet("key", factory) instead of a module-level
+// mutable, so two players never share the same object (NGUYÊN TẮC SỐ 1: dữ liệu người này lẫn người khác).
+function miscGet(key, factory) {
+  if (!(key in current.misc)) current.misc[key] = factory();
+  return current.misc[key];
+}
 
 // ----- state-mutating helpers (all operate on `current`) -----
 function addItem(id, n) {
@@ -230,7 +240,7 @@ const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
-  makeState, setState, getState,
+  makeState, setState, getState, miscGet,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },
@@ -242,6 +252,9 @@ module.exports = {
   get guide() { return current.guide; },
   get boxDraws() { return current.boxDraws; },
   set boxDraws(v) { current.boxDraws = v; },
+  get misc() { return current.misc; },
+  get server_id() { return current.server_id; },
+  set server_id(v) { current.server_id = v; },
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge,

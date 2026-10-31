@@ -28,11 +28,14 @@ const itemIds = CONF.item.filter((r) => r.item_type === 1 || r.item_type === 0).
 const someItem = (i) => itemIds[i % itemIds.length] || CONF.item[0].id;
 
 // ---------------- Sign-in ----------------
-const signIn = { month: new Date().getMonth() + 1, days: [] };
-for (let d = 1; d < new Date().getDate(); d++) signIn.days.push(d);
+const signIn = () => S.miscGet("evSignIn", () => {
+  const days = [];
+  for (let d = 1; d < new Date().getDate(); d++) days.push(d);
+  return { month: new Date().getMonth() + 1, days };
+});
 
 function signInRow(day) {
-  return CONF.sign_in.find((r) => r.month === signIn.month && r.day === day);
+  return CONF.sign_in.find((r) => r.month === signIn().month && r.day === day);
 }
 
 // ---------------- Activities ----------------
@@ -55,8 +58,8 @@ const activities = {
   ],
 };
 // Progress per event id. Login days and VIP are already met for the seeded admin; gold spent starts at 0.
-const progress = { 9001: 7, 9002: 7, 9011: 15, 9021: 150000 };
-const received = {};
+const progress = () => S.miscGet("evProgress", () => ({ 9001: 7, 9002: 7, 9011: 15, 9021: 150000 }));
+const received = () => S.miscGet("evReceived", () => ({}));
 
 function activityById(id) {
   for (const list of Object.values(activities)) for (const a of list) if (a.id === id) return a;
@@ -69,8 +72,8 @@ function parseItems(str) {
   });
 }
 function processList() {
-  return Object.keys(progress).map((id) => ({
-    event_id: Number(id), player_id: 1, process: progress[id], has_received: received[id] ? 1 : 0,
+  return Object.keys(progress()).map((id) => ({
+    event_id: Number(id), player_id: S.player.id || 1, process: progress()[id], has_received: received()[id] ? 1 : 0,
   }));
 }
 
@@ -90,22 +93,22 @@ for (const tab of [1, 2]) {
     else luckyItems.push({ seq, lucky_type: tab, item_type: 1, item_id: someItem(i), item_amount: tab === 1 ? 1 : 3 });
   }
 }
-const luckyLogs = [];
-const luckyUsed = { gold: 0, stone: 0, item: 0 };
+const luckyLogs = () => S.miscGet("evLuckyLogs", () => []);
+const luckyUsed = () => S.miscGet("evLuckyUsed", () => ({ gold: 0, stone: 0, item: 0 }));
 
 // ---------------- Mail ----------------
-const mails = [
+const mails = () => S.miscGet("evMails", () => [
   { id: 1, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: NOW() - 3600,
     params: { intro: "Chào mừng ninja đến với Làng Lá! Đây là quà tân thủ của bạn.", items: [{ type: 3, item_id: 0, amount: 1000000 }, { type: 4, item_id: 0, amount: 1000 }] } },
   { id: 2, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: NOW() - 1800,
     params: { intro: "Quà bảo trì máy chủ test.", items: [{ type: 1, item_id: someItem(4), amount: 10 }, { type: 5, item_id: 0, amount: 100 }] } },
   { id: 3, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: NOW() - 600,
     params: { intro: "Thông báo: bản test chạy trên máy chủ local, dữ liệu sẽ được làm mới khi khởi động lại." } },
-];
+]);
 const mailView = (m) => Object.assign({}, m, { params: JSON.stringify(m.params) });
 
 // ---------------- Daily tasks ----------------
-const dailyDone = {};
+const dailyDone = () => S.miscGet("evDailyDone", () => ({}));
 const CARD_KEYS = ["PLAYER_CARD_EXPIRE_TIME", "PLAYER_GOLD_CARD_EXPIRE_TIME", "PLAYER_WHITE_GOLD_EXPIRE_TIME",
   "PLAYER_WEEK_CARD_EXPIRE_TIME", "PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
 function dailyCount() {
@@ -118,7 +121,7 @@ function dailyCount() {
   out.FIRST_BUY_NONE_FREE_GOLD_BOX = draws[2] ? 1 : 0;
   for (const t of CONF.daily_task) {
     out["PLAYER_DIALY_TASK_" + t.task_type] = Math.max(1, t.amount || 0);
-    if (dailyDone[t.task_type]) out["PLAYER_COMPLETE_DAILT_TASK_" + t.task_type] = 1;
+    if (dailyDone()[t.task_type]) out["PLAYER_COMPLETE_DAILT_TASK_" + t.task_type] = 1;
   }
   return out;
 }
@@ -127,14 +130,14 @@ function dailyCount() {
 const TASK_AWARD = { 1: 1, 2: 2, 4: 3, 5: 4, 8: 5 };
 
 // ---------------- Key/value getters ----------------
-const keyValues = { LAST_RECHARGE_TIME: NOW() - DAY, DAILY_RECHARGE: 0 };
+const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: NOW() - DAY, DAILY_RECHARGE: 0 }));
 
 module.exports = {
-  SignInInfo: () => ({ days: signIn.days.map((day) => ({ day })) }),
+  SignInInfo: () => ({ days: signIn().days.map((day) => ({ day })) }),
   SignIn: () => {
     const today = new Date().getDate();
-    if (signIn.days.includes(today)) return err("Hôm nay đã điểm danh rồi");
-    signIn.days.push(today);
+    if (signIn().days.includes(today)) return err("Hôm nay đã điểm danh rồi");
+    signIn().days.push(today);
     const row = signInRow(today);
     if (row) grant([{ type: TASK_AWARD[row.item_type] || 0, item_id: row.item_id, amount: row.amount }]);
     return { day: today };
@@ -147,17 +150,17 @@ module.exports = {
     const id = Number(params[1]);
     const a = activityById(id);
     if (!a) return err("Hoạt động không tồn tại");
-    if (received[id]) return err("Phần thưởng đã được nhận");
+    if (received()[id]) return err("Phần thưởng đã được nhận");
     const target = Number(String(a.conditions).split(",")[0]) || 0;
-    if ((progress[id] || 0) < target) return err("Chưa đủ điều kiện nhận thưởng");
-    received[id] = 1;
+    if ((progress()[id] || 0) < target) return err("Chưa đủ điều kiện nhận thưởng");
+    received()[id] = 1;
     grant(parseItems(a.items));
     return { process_list: processList() };
   },
 
   LuckyInfo: () => ({ luckys: { [LOTTERY_ID]: luckyBasic }, items: { [LOTTERY_ID]: luckyItems } }),
-  PlayerLuckyInfo: () => Object.assign({}, luckyUsed),
-  LuckyLogs: () => ({ logs: luckyLogs.slice(-30) }),
+  PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
+  LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
   Lucky: (params = []) => {
     const tab = Number(params[1]);
     const count = Math.max(1, Math.min(10, Number(params[2]) || 1));
@@ -165,8 +168,8 @@ module.exports = {
     const pool = luckyItems.filter((x) => x.lucky_type === tab);
     if (!pool.length) return err("Vòng quay này chưa mở");
     if (p) {
-      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return err("Không đủ vàng"); p.gold -= luckyBasic.gold_cost * count; luckyUsed.gold += count; }
-      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return err("Không đủ kim cương"); p.stone -= luckyBasic.stone_cost * count; luckyUsed.stone += count; }
+      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return err("Không đủ vàng"); p.gold -= luckyBasic.gold_cost * count; luckyUsed().gold += count; }
+      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return err("Không đủ kim cương"); p.stone -= luckyBasic.stone_cost * count; luckyUsed().stone += count; }
     }
     const logs = [];
     for (let i = 0; i < count; i++) {
@@ -174,7 +177,7 @@ module.exports = {
       grant([{ type: won.item_type, item_id: won.item_id, amount: won.item_amount }]);
       const log = { seq: won.seq, player_name: "Admin", item: won.item_id };
       logs.push(log);
-      luckyLogs.push(log);
+      luckyLogs().push(log);
     }
     return { logs };
   },
@@ -184,9 +187,9 @@ module.exports = {
   }),
   Lantern: () => ({ lantern: { id: 1, type: 1, msg: "Chào mừng đến với bản test Shinobi Saga!", params: [] } }),
 
-  MessageInfo: () => ({ messages: mails.map(mailView) }),
+  MessageInfo: () => ({ messages: mails().map(mailView) }),
   ReadMessage: (params = []) => {
-    const m = mails.find((x) => x.id === Number(params[0]));
+    const m = mails().find((x) => x.id === Number(params[0]));
     if (!m) return err("Thư không tồn tại");
     if (m.has_read && m.params.items) return err("Đã nhận quà trong thư này");
     m.has_read = 1;
@@ -199,8 +202,8 @@ module.exports = {
     const type = Number(params[0]);
     const t = CONF.daily_task.find((x) => x.task_type === type);
     if (!t) return err("Nhiệm vụ không tồn tại");
-    if (dailyDone[type]) return err("Đã nhận thưởng nhiệm vụ này");
-    dailyDone[type] = 1;
+    if (dailyDone()[type]) return err("Đã nhận thưởng nhiệm vụ này");
+    dailyDone()[type] = 1;
     const rewards = [];
     for (let i = 1; i <= 3; i++) {
       const at = t["award_type_" + i];
@@ -210,6 +213,6 @@ module.exports = {
     return {};
   },
 
-  Get: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues[key] || 0 }; },
-  MidnightGet: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues[key] || 0 }; },
+  Get: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues()[key] || 0 }; },
+  MidnightGet: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues()[key] || 0 }; },
 };
