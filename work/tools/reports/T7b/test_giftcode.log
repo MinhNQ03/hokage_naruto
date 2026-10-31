@@ -1,0 +1,31 @@
+PASS  admin tạo 3 mã một lần -> 200, đủ 3 mã khác nhau — ["SAGAHMXGPM","SAGA6DMKHK","SAGAF3SV2C"]
+PASS  mã có tiền tố + độ dài đúng yêu cầu — SAGAHMXGPM
+PASS  mã lưu đúng giới hạn lượt / lượt mỗi tài khoản / ghi chú — {"max_uses":5,"per_account":1,"server_id":null,"enabled":true,"note":"sự kiện cuối tuần"}
+PASS  đổi mã thành công, trả danh sách quà cho popup (ActiveItem numbering) — [{"type":4,"amount":1000,"item_id":0},{"type":1,"amount":1,"item_id":10}]
+PASS  nhận quà: kim cương +1.000 vào túi — 10000 -> 11000
+PASS  ghi gift_code_uses: 1 dòng (mã, nhân vật), uses = 1 — {"code":"SAGAHMXGPM","character_id":"1","uses":1}
+PASS  ledger: kim cương +1.000 do GM phát (source='admin' + admin_id) — {"kind":"stone","delta":"1000","source":"admin","admin_id":"1","cmd":"UseGiftBagCode"}
+PASS  ledger: vật phẩm +1 — {"kind":"item","delta":"1","source":"admin","admin_id":"1","cmd":"UseGiftBagCode"}
+PASS  dùng mã lần hai bị từ chối (mỗi tài khoản 1 lần) — {"code":1,"msg":"Bạn đã dùng mã quà tặng này rồi"}
+PASS  lần hai không cộng thêm kim cương — stone=11000
+PASS  gift_code_uses vẫn 1 lượt (không ghi thêm) — {"uses":1}
+PASS  mã không tồn tại -> lỗi rõ ràng — {"code":1,"msg":"Mã quà tặng không tồn tại"}
+PASS  gõ chữ thường + khoảng trắng vẫn đổi được mã — 2
+PASS  mã 1 lượt: người đầu dùng được — {"items":[{"type":3,"amount":777,"item_id":0}]}
+PASS  mã đã hết tổng lượt -> người sau bị từ chối — {"code":1,"msg":"Mã quà tặng đã hết lượt sử dụng"}
+PASS  tạo mã giới hạn server 2 -> 200
+PASS  mã của server 2 không dùng được ở server 1 — {"code":1,"msg":"Mã quà tặng không dùng được ở server này"}
+PASS  mã của server 2 dùng được ở server 2 — {"items":[{"type":3,"amount":100,"item_id":0}]}
+PASS  mã đã hết hạn -> từ chối — {"code":1,"msg":"Mã quà tặng đã hết hạn"}
+PASS  mã chưa tới thời gian -> từ chối — {"code":1,"msg":"Mã quà tặng chưa tới thời gian sử dụng"}
+PASS  khoá mã -> 200
+PASS  mã bị khoá -> từ chối — {"code":1,"msg":"Mã quà tặng đã bị khoá"}
+PASS  danh sách mã: hiện số lượt đã dùng / người dùng / giới hạn — {"code":"SAGAHMXGPM","rewards":[{"type":4,"amount":1000,"item_id":0,"name":null},{"type":1,"amount":1,"item_id":10,"name":"Khung VIP"}],"summary":"Kim cương +1000 · Vật phẩm #10 ×1","max_uses":5,"per_account":1,"server_id":null,"server_name":null,"starts_at":null,"expires_at":null,"created_at":"2026-10-31T11:27:40.236Z","note":"sự kiện cuối tuần","enabled":true,"used":1,"players":1,"last_used_at":"2026-10-31T11:27:40.855Z"}
+PASS  xem ai đã dùng mã: 1 dòng đúng nhân vật — [{"character_id":1,"character_name":"Nhẫn Giả","server_id":1,"server_name":"S1 Làng Lá","username":"t7b_gift_1793446060033_773","uses":1,"used_at":"2026-10-31T11:27:40.855Z","last_used_at":"2026-10-31T11:27:40.855Z"}]
+PASS  tạo mã đã tồn tại -> 409 (không ghi đè mã cũ) — "Không tạo được mã nào — mã đã tồn tại"
+PASS  số lượng mã vượt mức (999) -> 400 — "count quá lớn"
+PASS  độ dài mã quá 24 ký tự -> 400 — "length quá lớn"
+PASS  không có phần thưởng -> 400 — "Chưa có phần thưởng nào"
+PASS  nhật ký GM có dòng tạo mã (kèm danh sách mã + lý do) — số dòng=5
+
+TỔNG: 29 PASS / 0 FAIL

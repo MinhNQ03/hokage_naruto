@@ -1,0 +1,25 @@
+PASS  server mở: người chơi vào game được — nhân vật 1
+PASS  danh sách server: server 1 ở trạng thái bình thường (status 1) — ["1:1","2:1","3:1"]
+PASS  admin đặt server 1 sang bảo trì -> 200, mã trạng thái client = 7 — {"id":1,"name":"S1 Làng Lá","status":"maintenance","status_label":"Bảo trì","client_code":7,"notice":"Bảo trì tới 23:00 để nâng cấp máy chủ","status_at":"2026-10-31T11:27:46.988Z"}
+PASS  người chơi đang chơi nhận thông báo bảo trì (chữ chạy) kèm lý do — Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ
+PASS  đóng/bảo trì: Login bị từ chối với mã 7 (bảo trì) — {"code":7,"msg":"Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ"}
+PASS  thông báo lỗi Login có lý do GM ghi — Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ
+PASS  danh sách server trả status 7 (client hiện "Server đang bảo trì" và chặn bấm vào) — ["1:7","2:1","3:1"]
+PASS  server khác vẫn mở (không đóng nhầm cả cụm)
+PASS  admin đóng server -> 200, mã trạng thái client = 5 — {"id":1,"name":"S1 Làng Lá","status":"closed","status_label":"Đóng","client_code":5,"notice":"Server đã đóng để bảo dưỡng dài hạn","status_at":"2026-10-31T11:27:47.141Z"}
+PASS  server đóng: Login bị từ chối với mã 5 — {"code":5,"msg":"Máy chủ đã đóng — Server đã đóng để bảo dưỡng dài hạn"}
+PASS  server đóng: thông báo nói rõ đã đóng — Máy chủ đã đóng — Server đã đóng để bảo dưỡng dài hạn
+PASS  danh sách server trả status 5 (client hiện "Server này đã đóng")
+PASS  admin mở lại server -> 200, mã trạng thái 1 — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"status_at":"2026-10-31T11:27:47.220Z"}
+PASS  mở lại: Login thành công như trước — {"player_id":1}
+PASS  danh sách server trả lại status 1
+PASS  đổi trạng thái mà thiếu lý do -> 400 — "Bắt buộc nhập lý do (ít nhất 3 ký tự)"
+PASS  đóng/bảo trì mà thiếu thông báo cho người chơi -> 400 — "Đóng/bảo trì phải nhập thông báo cho người chơi (ít nhất 3 ký tự)"
+PASS  đặt lại đúng trạng thái đang có -> 400 (không ghi rác vào nhật ký) — "Server đang ở trạng thái này rồi"
+PASS  server không tồn tại -> 404 — "Không tìm thấy server"
+PASS  trạng thái lạ -> 400 — "Trạng thái phải là open, maintenance hoặc closed"
+PASS  trang Đóng/mở server: hiện trạng thái, số nhân vật, số đang online — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"open_at":null,"status_at":"2026-10-31T11:27:47.220Z","status_by":"t7b_owner","characters":1,"online":1,"accounts":1}
+PASS  nhật ký GM ghi 3 lần đổi trạng thái, có trước/sau + lý do — số dòng=3
+PASS  bảng servers là nguồn duy nhất: status=open, notice=NULL sau khi mở lại — {"status":"open","notice":null}
+
+TỔNG: 23 PASS / 0 FAIL

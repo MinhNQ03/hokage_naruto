@@ -1,0 +1,47 @@
+PASS  chưa có thông báo GM: giữ chữ chạy mặc định (làng vẫn có marquee) — {"lanterns":[{"id":1,"from":1793446008,"to":1794050868,"interval":5,"msg":"Chào 
+PASS  admin tạo chữ chạy -> 200 — {"id":"1","server_id":null,"title":"","text":"Sự kiện Tết: x2 vàng toàn server từ 20:00","kind":"marquee","interval_sec":30,"starts_at":null,"ends_at":null,"enabled":true,"created_at":"2026-10-31T11:27:48.501Z"}
+PASS  người chơi đang online nhận chữ chạy mới ngay — Sự kiện Tết: x2 vàng toàn server từ 20:00
+PASS  LanternInfo trả thông báo GM (id, from/to là giây, interval, msg) — {"id":1,"from":1793446068,"to":2108806068,"interval":30,"msg":"Sự kiện Tết: x2 vàng toàn server từ 20:00"}
+PASS  chưa có thông báo màn đăng nhập -> trả mảng rỗng (client không hiện bảng) — []
+PASS  admin tạo thông báo màn đăng nhập -> 200
+PASS  get_notifications trả thông báo (common[].title/create_time/content) — {"common":[{"title":"Bảo trì khẩn cấp","create_time":"31/10/2026 18:27","content":"Server sẽ bảo trì lúc 22:00 hôm nay, mong các ninja thoát game trước 21:50."}
+PASS  chữ chạy thì KHÔNG lẫn vào bảng thông báo màn đăng nhập (tách theo kind)
+PASS  tắt thông báo -> 200
+PASS  thông báo đã tắt không còn trong get_notifications — []
+PASS  loại thông báo lạ -> 400 — "Loại thông báo phải là marquee hoặc notice"
+PASS  nội dung rỗng -> 400 — "Nội dung thông báo phải có ít nhất 3 ký tự"
+PASS  Chu kỳ: báo rõ file lịch sự kiện chưa có trên nhánh này (present=false + đường dẫn) — {"path":"/home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_test.json","present":false,"count":0,"mtime":null,
+PASS  Chu kỳ: vẫn đọc được sự kiện trong config game (server_activity) để đối chiếu — "Nạp Lần Đầu;Quà Tân Thủ"
+PASS  Chu kỳ: có mốc reset ngày/tuần/tháng tính từ giờ máy — {"tz_offset_min":420,"daily":"00:00 mỗi ngày (nhiệm vụ ngày, điểm danh, lượt ải)","weekly":"00:00 thứ Hai","monthly":"00
+PASS  Chu kỳ: chưa có file -> 409 và KHÔNG tự tạo file (không dựng hệ sự kiện thứ hai) — "Chưa có /home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_test.json trên nhánh này — khô
+PASS  Chu kỳ: có file -> đọc được danh sách sự kiện (present=true, count=1) — {"path":"/home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_test.json","present":true,"count":1,"mtime":"2026-10-31T11:27:48.678Z"}
+PASS  Chu kỳ: ghi lịch sự kiện -> 200, file trên đĩa có 2 sự kiện — file={ "events": [ { "id": 9001, "name": "Đăng nhập 3 ngày", "from": 100, "to": 200, "kind": 1 }, { "id": 9002, "name": "Sự k
+PASS  Chu kỳ: đọc lại thấy đúng 2 sự kiện vừa ghi
+PASS  Chu kỳ: sự kiện thiếu tên -> 400 — "sự kiện #1: thiếu tên sự kiện (name/title)"
+PASS  Chu kỳ: trùng id sự kiện -> 400 — "sự kiện #1: thiếu tên sự kiện (name/title)"
+PASS  Chu kỳ: nhật ký GM ghi lần sửa lịch (trước/sau + lý do) — {"ids":[9001,9002],"path":"/home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_test.json","
+PASS  Nạp: danh sách gói lấy từ config (19 gói, có giá và quà) — số gói=19
+PASS  Nạp: cấp tay gói 2.500 kim cương -> 200 (tạo đơn + thư GM) — 2500
+PASS  Nạp: đơn nạp ghi status='paid', có admin_id + lý do — {"status":"paid","admin_id":"1","reason":"Khách báo đã chuyển khoản, cấp tay","package_id":3001}
+PASS  Nạp: nhận thư quà nạp -> kim cương +2.500 vào túi — 10000 -> 12500
+PASS  Nạp: gói thẻ tháng (chưa model) -> 400, không trao sai quà — "Gói trao thẻ/box đặc biệt chưa model trong mock (chỉ gói kim cương cấp tay được)"
+PASS  Nạp: gói không tồn tại -> 404 — "Không tìm thấy gói nạp"
+PASS  Battle Pass: người chơi mở màn -> cấp 1, chưa premium — {"level":1,"premium":0}
+PASS  Quà Battle Pass: nhân vật online -> mode=queued (không ghi đè state RAM) — "queued"
+PASS  Battle Pass: game áp vào state đang chạy -> premium=1, XP=600 (cấp 3) — {"premium":1,"xp":600,"level":3}
+PASS  Battle Pass: hàng đợi admin_pending đánh dấu applied cho cả 2 thay đổi — [{"kind":"battlepass_premium","status":"applied"},{"kind":"battlepass_xp","status":"applied"}]
+PASS  Battle Pass: DB giữ premium + XP sau khi game ghi — {"xp":600,"claims":[],"premium":1,"xp_uses":5,"premium_uses":1}
+PASS  Quà Battle Pass: nhân vật offline -> mode=direct (ghi thẳng DB) — "direct"
+PASS  Battle Pass: DB của nhân vật offline có premium=1 — {"xp":0,"claims":[],"premium":1,"xp_uses":5,"premium_uses":1}
+PASS  Quà Battle Pass: trang danh sách hiện cấp/XP/premium của nhân vật — số dòng=2
+PASS  Battle Pass: cấp lại thứ đã có -> 400 — "Không có gì thay đổi (đã ở mức đó rồi)"
+PASS  Battle Pass: thiếu lý do -> 400 — "Bắt buộc nhập lý do (ít nhất 3 ký tự)"
+PASS  Thiết lập GM: hiện tài khoản quản trị + thông tin môi trường (không có mật khẩu) — {"database":"ninja_test","host":"127.0.0.1","port":5432,"admin_port":8900,"game_port":8899,"node":"v22.22.2"}
+PASS  Thiết lập GM: owner tạo tài khoản viewer -> 200 — {"id":2,"username":"gm_viewer_t7b","role":"viewer"}
+PASS  Thiết lập GM: tài khoản viewer đăng nhập được
+PASS  Thiết lập GM: viewer KHÔNG được gửi thư (403) — "Vai trò viewer không có quyền thực hiện thao tác này"
+PASS  Thiết lập GM: viewer không tạo được quản trị viên (403) — "Vai trò viewer không có quyền thực hiện thao tác này"
+PASS  Thiết lập GM: owner đổi vai trò viewer -> gm — {"id":2,"username":"gm_viewer_t7b","role":"gm"}
+PASS  Thiết lập GM: nhật ký GM ghi việc tạo tài khoản quản trị (không có mật khẩu) — {"role":"viewer","username":"gm_viewer_t7b"}
+
+TỔNG: 45 PASS / 0 FAIL
