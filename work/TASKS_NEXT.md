@@ -92,6 +92,17 @@ Mục tiêu: một lệnh chạy hết các check tự động, để mọi task
 - Ngừng theo dõi file output: `git rm --cached` cho `work/server/server.log`, `work/tools/missing_data.json`, `work/tools/reports/regress_latest.txt` và các report json mà các scan/check ghi lại mỗi lần chạy (liệt kê chính xác bằng: chạy regress.sh rồi `git status --short`); thêm chúng vào `.gitignore`. `regress_baseline.json` THÌ commit.
 - Kiểm chứng: chạy regress 2 lần liên tiếp → cả 2 exit 0 và `git status --short` sạch. Thử làm hỏng tạm 1 handler (vd cho `ChapterInfo` trả `{}`) → regress FAIL và chỉ ra đúng vấn đề mới; hoàn tác thay đổi đó (không commit).
 
+### T1c — HUD vàng/kim cương/cấp không đổi (người dùng báo, ưu tiên cao nhất)
+Người dùng chơi thật: vàng, kim cương, cấp đội (và có thể nhiều chỉ số khác) không xê dịch trên UI; chỉ thể lực thay đổi. Lỗi #5 trước đây ghi "fixed" nhưng chưa ai kiểm số trên HUD.
+- Nguyên nhân Claude đã tìm (kiểm lại trước khi sửa): mock đẩy `{func_name:"PlayerAttr", data:{player_attr:{...}}}` (`work/server/index.js:121`), còn client `Player.updatePlayer(data.data)` chép từng khoá của `data.data` vào `gamePlayer` (`work/client/src/baseModel/Player.js:79-84`, `418-421`) → chỉ tạo `gamePlayer.player_attr`, `gamePlayer.gold/stone/team_lv` giữ nguyên → HUD ở `work/client/src/MainScene.js:1266` không đổi.
+- Trước khi sửa: liệt kê MỌI chỗ đọc `SVRCMD.PlayerAttr` (`grep -rn "SVRCMD.PlayerAttr" work/client/src`, có ít nhất Player.js, MainScene.js, AboardView.js, SkillItem.js) và xem mỗi chỗ đọc field nào, để chọn dạng gói đúng cho tất cả. Kiểm cả chỗ server trả `player_attr` ở reply thường (vd `PlayerInfo`) xem listener của chúng đọc dạng nào — chỉ đổi gói push nếu chỉ gói push sai.
+- Sửa ở server (không sửa client). Nếu server còn chỗ nào khác gửi `PlayerAttr` (grep `PlayerAttr` trong `work/server`), sửa cùng dạng.
+- Kiểm cả các chỉ số khác của HUD/màn chính đọc từ `gamePlayer` (team_lv, team_exp, vip_lv, sp, ...) và các push khác (`Item`, `Equip`, `Hero`) xem client có đọc đúng dạng không — cùng loại lỗi. Ghi kết quả từng push vào báo cáo.
+- Test WS giữ lại `work/tools/tests/t1c_player_attr.js`: login → mua rương bằng vàng → nhận push `PlayerAttr` → mô phỏng đúng `updatePlayer` (copy khoá của `data`) → gold mới = gold cũ − giá. In PASS/FAIL, exit code.
+- Playtest bằng `/ui` (tài khoản mới, chạy tutorial bằng click thật): đọc số vàng/kim cương/cấp trên HUD trước và sau khi (1) mua 1 rương bằng vàng, (2) mua 1 rương bằng kim cương (Động lực), (3) thắng ải 1 (vàng + exp đội), (4) lên cấp đội nếu tới được. Ghi bảng trước/sau/kỳ vọng. Chụp ảnh HUD trước/sau cho (1) và (3).
+- Phụ (cùng task, commit riêng): `regress.sh` không restart được mock trong sandbox vì `readlink /proc/PID/cwd` bị chặn. Thêm vào `work/server/index.js` một đường HTTP chỉ nhận từ 127.0.0.1, vd `GET /__shutdown` → `process.exit(0)`; `regress.sh` gọi nó trước, chỉ dùng vòng `readlink` khi đường này không trả lời. Không kill theo cmdline.
+- Sau khi sửa: thêm dòng vào bảng "Fix status" của `playtest_log.md` cho #5 (ghi rõ lần sửa trước chưa đúng) và vào `QA_REPORT.md`.
+
 ### T2 — Kiểm lại 14 lỗi đã "fixed" bằng playtest thật
 Tài khoản mới (restart mock, không `MOCK_ADMIN`). Theo đúng cột "Steps to reproduce" trong `playtest_log.md`, nhưng từ trạng thái người chơi mới: chơi intro + tutorial (guide 0→12) bằng click thật trước.
 - Với từng lỗi #1–#14: chụp ảnh, ghi `verified` / `still broken` / `cannot reach (lý do)` vào cột Status của bảng "Fix status". #2 đang là "fixed (verify)" — phải xác nhận lịch điểm danh hiện ra và nút X đóng được.

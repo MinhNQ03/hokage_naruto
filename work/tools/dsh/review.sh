@@ -9,7 +9,7 @@ t=$(printf '%s' "$b" | sed -nE 's#^task/(T[0-9]+[a-z]?)-.*#\1#p')
 echo "== commits"; git log --oneline "$base..$b"
 echo "== files"; git diff --stat "$base..$b" | tail -25
 echo "== violations"
-files=$(git diff --name-only "$base..$b")
+files=$(git diff --name-only --diff-filter=AM "$base..$b")
 printf '%s\n' "$files" | grep -E '^(work/ipa/|bản_test\.ipa|work/client/frameworks/|work/decoded/|work/venv/)' | sed 's/^/FORBIDDEN PATH: /'
 printf '%s\n' "$files" | grep -E '(^|/)(flow[0-9]|scn_)|\.out$|server\.log$' | sed 's/^/OUTPUT FILE COMMITTED: /'
 git diff "$base..$b" | grep -nE '^\+.*180\.93\.102\.45' | sed 's/^/PROD IP: /'

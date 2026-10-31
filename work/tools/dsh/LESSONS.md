@@ -22,6 +22,7 @@ sẽ thành hook chặn trong `.claude/hooks/dsh_guard.sh`. Đọc hết file n�
 - Mỗi lỗi sửa xong phải có 1 test WS giữ lại trong `work/tools/tests/` (chạy lại được, in PASS/FAIL, exit code).
 
 ## Kiểm chứng
+- Bài học lớn (lỗi #5): server đẩy đúng dữ liệu chưa đủ — phải đọc chính hàm client nhận gói (vd `updatePlayer`) và kiểm SỐ HIỂN THỊ trên UI thay đổi. Đã từng ghi "fixed" khi server đúng mà HUD vẫn đứng yên.
 - "Đã sửa" chỉ khi đã chạy lại đúng bước tái hiện và kết quả đúng. Ghi lệnh + output thật vào báo cáo.
 - Bạn không xem được ảnh: dùng `/ui` (chữ + toạ độ) và `/log`; vẫn chụp `/shot` làm bằng chứng cho Claude.
 - Kiểm số liệu: ghi giá trị trước/sau (tiền, số lượng vật phẩm, cấp) từ cả UI (`/ui`) và server (state/WS).
@@ -39,3 +40,4 @@ sẽ thành hook chặn trong `.claude/hooks/dsh_guard.sh`. Đọc hết file n�
 ## Nhật ký review (mới nhất ở cuối)
 - T0: ĐẠT. Báo cáo trung thực, ghi đúng cả điểm lệch so với mục tiêu (file untracked). Giữ cách báo cáo này.
 - T1: ĐẠT. `/ui` tốt, kiểm chứng bằng click thật, báo cáo FAIL trung thực. Thiếu: test hồi quy luôn đỏ thì vô dụng → phải có baseline (T1b).
+- T1b: ĐẠT. Baseline tốt, có test cố tình làm hỏng để chứng minh. Ghi đúng giới hạn sandbox (readlink) thay vì lách — tốt.
