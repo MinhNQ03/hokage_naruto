@@ -393,9 +393,26 @@ else
   mark FAIL "scan_ui_patterns" "${SUP_HITS} mẫu code lỗi mới (hoặc đối chứng âm hỏng) — xem log"
 fi
 
+# ---- 3g. eol_audit: không được đổi kiểu xuống dòng của file đã có trong git -----------------------
+# File gốc CRLF mà công cụ sửa ghi lại bằng LF thì 1 dòng sửa thành 1146 dòng diff (review T3q89 #1).
+# So `git diff --numstat` với bản `--ignore-cr-at-eol`: file nào lệch số dòng ⇒ đã đổi kiểu xuống dòng.
+# ĐỐI CHỨNG ÂM: --self-test tự dựng repo tạm (1 file CRLF sửa 1 dòng nhưng ghi bằng LF) và bắt buộc
+# phải bắt được file đó, đồng thời KHÔNG báo oan file LF sửa 1 dòng.
+log "---- eol_audit (kiểu xuống dòng) ----"
+EOL_OUT="$( { python3 eol_audit.py --self-test && python3 eol_audit.py; } 2>&1 )"; EOL_RC=$?
+log "$EOL_OUT"
+EOL_N="$(echo "$EOL_OUT" | grep -oE '[0-9]+ file đổi kiểu xuống dòng' | grep -oE '^[0-9]+' | head -1)"
+EOL_NEG="$(echo "$EOL_OUT" | grep -oE 'đối chứng âm: bắt [0-9]+ file' | head -1)"
+if [ "$EOL_RC" = "0" ]; then
+  mark PASS "eol_audit" "0 file đổi kiểu xuống dòng (${EOL_NEG:-?}, không báo oan)"
+else
+  mark FAIL "eol_audit" "${EOL_N:-?} file đổi kiểu xuống dòng (hoặc đối chứng âm hỏng) — xem log"
+fi
+
 # Bộ quét ĐỘNG (Chrome) của T3q8/T3q9: work/tools/t3q8_button_sweep.js (mọi nút mọi màn) và
 # work/tools/t3q9_text_scan.js (chữ/phông/đè nhãn). Cần Chrome + tài khoản đã qua tutorial nên KHÔNG
 # chạy trong regress mặc định; bật bằng T3Q89_BROWSER=1 (client + player tự dựng theo ports.js).
+# Tài khoản đã qua tutorial: T3Q89_BROWSER=1 T3Q8_ACC=<acc> T3Q8_PASS=<pass> (mặc định tạo tài khoản mới).
 if [ "${T3Q89_BROWSER:-0}" = "1" ]; then
   log "---- ui_check (trình duyệt) ----"
   UI_OUT="$(node t3q8_browser_check.js 2>&1)"; UI_RC=$?

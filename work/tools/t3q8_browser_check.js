@@ -20,8 +20,10 @@ const MOCK = Number(process.env.MOCK_PORT || 8899);
 const CLIENT_PORT = Number(arg("client", ports.mockPort(200)));
 const PLAYER_PORT = Number(arg("player", ports.mockPort(201)));
 const SHOTS = path.resolve(arg("shots", path.join(__dirname, "reports", "T3q8", "check")));
-const ACC = "t3q8_" + String(Date.now()).slice(-7);
-const PASS = "123456";
+// Tài khoản: mặc định tạo MỚI (máy test đã reset DB). Muốn quét bằng tài khoản đã qua tutorial
+// (nhiều tính năng đã mở, không phải chờ trận hướng dẫn) thì đặt T3Q8_ACC / T3Q8_PASS.
+const ACC = process.env.T3Q8_ACC || "t3q8_" + String(Date.now()).slice(-7);
+const PASS = process.env.T3Q8_PASS || "123456";
 const NOISE = new Set(["Time"]);
 
 const procs = [];
@@ -37,9 +39,11 @@ const http = (url, opts) => fetch(url, opts);
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
-  // tài khoản mới (DB test đã được reset bởi regress)
-  const r = await http(`http://127.0.0.1:${MOCK}/auth?api=signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([ACC, PASS]) });
-  if (!r.ok) { console.error("FAIL không tạo được tài khoản qua /auth"); stopAll(); process.exit(1); }
+  // Tài khoản mới (DB test đã được reset bởi regress). Có T3Q8_ACC thì dùng tài khoản sẵn có.
+  if (!process.env.T3Q8_ACC) {
+    const r = await http(`http://127.0.0.1:${MOCK}/auth?api=signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([ACC, PASS]) });
+    if (!r.ok) { console.error("FAIL không tạo được tài khoản qua /auth"); stopAll(); process.exit(1); }
+  }
 
   start([path.join(__dirname, "static_client.js"), String(CLIENT_PORT), String(MOCK)]);
   start([path.join(__dirname, "player.js"), String(PLAYER_PORT), `http://127.0.0.1:${CLIENT_PORT}/index.html`]);
