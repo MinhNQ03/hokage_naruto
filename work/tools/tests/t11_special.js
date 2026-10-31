@@ -21,6 +21,9 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (
 const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 global.__player = S.attr;
 S.attr.sp = 999;
+// Ải Săn Bắt/Thí Luyện có chapter.lv_limit = 14 (TrainChooseItem.js:54-62, T11b #90): tài khoản Lv.1
+// không vào được, nên dựng cấp đội như một người chơi đã lên cấp (không đổi luật nào đang kiểm).
+S.attr.team_lv = 14;
 const NOW = () => Math.floor(Date.now() / 1000);
 const chapterById = {};
 for (const c of CONF.chapter) chapterById[c.id] = c;
