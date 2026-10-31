@@ -393,7 +393,10 @@ const UNMODELED = {
     }
     const d = r.data && typeof r.data === "object" ? r.data : {};
     checked++;
-    if (!inRules) continue; // NOT_OWN: chỉ cần trả lời được
+    // UNMODELED: tính năng chưa có thì phải trả LỖI (như delta_audit errorOnly). Trả thành công nghĩa là
+    // đang giả thành công bằng dữ liệu gì đó — kiểm tiếp như lệnh thường.
+    if (UNMODELED[name]) { fail(`${name} — phải trả lỗi (${UNMODELED[name]}) nhưng lại thành công: ` + JSON.stringify(d).slice(0, 160)); continue; }
+    if (!inRules) continue; // NOT_OWN: dữ liệu NPC/cấu hình, chỉ cần trả lời được
     const bad = RULES[name](d, ctx);
     if (bad.length) fail(`${name} — ` + bad.join("; "));
   }

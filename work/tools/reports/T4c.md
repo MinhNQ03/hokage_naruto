@@ -1,6 +1,7 @@
 # T4c — "dữ liệu mồi/seed của mock cũ còn sót" (đầu game Naruto được Cửu Vĩ)
 
-Nhánh: `task/T4c-seed-leftovers` (tách từ `master` `37c8fc3`)
+Nhánh: `task/T4c-seed-leftovers` (tách từ `master` `37c8fc3`; đã `git pull --no-rebase main master` →
+merge `b459a20`, master có thêm T3q1/T3q7: `fuzz_audit`, `reward_audit`, `listener_guard`)
 Môi trường: `MOCK_PORT=8910`, `PGDATABASE=ninja_test`, `PGOPTIONS="-c search_path=j14,public"`, client riêng
 `work/tools/static_client.js` cổng 8090 → mock 8910, Chrome `player.js` cổng 9337.
 
@@ -96,10 +97,11 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
   ok   mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40) — "Cần 40 hồn … (đang có 20)"
   new_account_audit: PASS — tài khoản mới không có seed nào
   ```
-- **Regress** `bash work/tools/regress.sh` (MOCK_PORT=8910): **PASS 64 / FAIL 0**, gồm
-  `delta_audit 115/115`, `new_account_audit 137/137`, `side_effect_audit 22/22 dòng qua WS`,
-  `isolation_audit 5072 lệnh`, `journey 36/36`, `multi 51/51`, `tests/t1c3_beast`, `t1c3_review`,
-  `t3q4_side_effects`, `t5a_isolation 45 PASS`, `load_smoke p95 1.4 ms / 0 lỗi / 0 lệch ledger`.
+- **Regress** `bash work/tools/regress.sh` (MOCK_PORT=8910): **PASS 69 / FAIL 0** sau khi kéo `master` mới
+  (master thêm `fuzz_audit`, `reward_audit`, `listener_guard` — đều PASS), gồm `delta_audit 115/115`,
+  `new_account_audit 137/137`, `side_effect_audit 22/22 dòng qua WS`, `reward_audit 4448 ca`,
+  `fuzz_audit 4726 ca`, `isolation_audit 5072 lệnh`, `journey 36/36`, `multi 51/51`, `tests/t1c3_beast`,
+  `t1c3_review`, `t3q4_side_effects`, `t5a_isolation 45 PASS`, `load_smoke` 0 lỗi / 0 lệch ledger.
 - **CLICK THẬT** (`player.js` 9337 + client riêng 8090 → mock 8910), tài khoản mới `t4c_play_1981`:
   đăng ký → intro → trận tutorial → mở rương đồng (Tenten) → lượt miễn phí (Naruto) → bản đồ → ải 1-1 →
   **màn đội hình**, rồi màn **Vĩ thú** của Naruto:
