@@ -27,6 +27,16 @@ function regen() {
 
 const qualityRows = {};
 for (const r of S.CONFIG.hero_quality) qualityRows[r.hero_id + ":" + r.quality] = r;
+const equipCfg = {};
+for (const r of S.CONFIG.equip) equipCfg[r.id] = r;
+
+// Ô nhẫn của ninja ở bậc hiện tại: ô j phải là `hero_quality[hero, bậc].equip_j`. Đây là luật client
+// vẽ ra màn trang bị (Hero.js:633-647 dựng mỗi ô bằng đúng id đó, EquipView.js:124-137 chỉ gửi id của
+// chính ô được bấm) — trước T11b server nhận mọi nhẫn vào mọi ô nên mặc/tiến giai sai ngay từ ải đầu.
+function slotEquip(hero, slot) {
+  const q = qualityRows[hero.hero_id + ":" + Number(hero.quality || 1)];
+  return q ? Number(q["equip_" + slot]) || 0 : 0;
+}
 
 // Story dialogs already shown before a stage (EmbattlePanel compares with lastDialogId).
 const dialog = () => S.miscGet("dialog", () => ({ last: 0 }));
@@ -39,7 +49,16 @@ module.exports = {
     const h = S.heroes[Number(params[1])];
     const slot = Number(params[2]);
     if (!h || slot < 1 || slot > 6) return E.heroMissing();
+    if (!equipCfg[equipId]) return E.noEquip();
     if (h["equip_" + slot]) return E.invalid("ô " + slot + " đã có trang bị, hãy tháo ra trước");
+    // Ô j của ninja ở bậc hiện tại chỉ nhận đúng `hero_quality[hero, bậc].equip_j`.
+    const want = slotEquip(h, slot);
+    if (want && want !== equipId) return E.invalid("ô " + slot + " của ninja này cần nhẫn \"" + (equipCfg[want] ? equipCfg[want].name : want) + "\"");
+    // Hai điều kiện client kiểm trước khi gửi lệnh (EquipView.js:110-118): cấp ninja >= cấp nhẫn và
+    // phẩm chất ninja >= phẩm chất nhẫn.
+    const cfgE = equipCfg[equipId];
+    if (Number(cfgE.level) > Number(h.lv)) return E.heroLevel(cfgE.level);
+    if (Number(cfgE.quality) > Number(h.quality || 1)) return E.heroLevel(cfgE.quality);
     if ((S.equips[equipId] || 0) <= 0) return E.noEquip();
     S.addEquip(equipId, -1);
     h["equip_" + slot] = equipId;
@@ -50,7 +69,11 @@ module.exports = {
     const h = S.heroes[Number(params[0])];
     if (!h) return E.heroMissing();
     if (!qualityRows[h.hero_id + ":" + (h.quality + 1)]) return E.maxLevel();
-    for (let e = 1; e <= 6; e++) if (!h["equip_" + e]) return E.noEquip();
+    // 6 ô phải mang ĐÚNG nhẫn của bậc hiện tại (hero_quality.equip_1..6).
+    for (let e = 1; e <= 6; e++) {
+      const want = slotEquip(h, e);
+      if (!h["equip_" + e] || (want && want !== Number(h["equip_" + e]))) return E.noEquip();
+    }
     const up = S.qualityUp[h.quality];
     if (up && up.new_skill && !h["skill_" + up.new_skill + "_lv"]) h["skill_" + up.new_skill + "_lv"] = 1;
     h.quality += 1;
