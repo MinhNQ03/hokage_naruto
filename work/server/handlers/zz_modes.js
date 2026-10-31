@@ -416,8 +416,13 @@ module.exports = {
     if (got.cards) { S.grantActive([{ type: 1, item_id: 40010, amount: got.cards }]); items.push({ type: 1, item_id: 40010, amount: got.cards }); }
     return { gold: Number(t.types) === 1 ? got.primary : 0, exp: Number(t.types) === 2 ? got.primary : 0, stone: got.stone, cards: got.cards, items };
   },
+  // Tìm cứ điểm địch: mỗi lần tốn FIND_GOLD = 200 vàng (PlunderVo.js:98; client chặn khi thiếu —
+  // MineralItemRender.js:249-253) nên server phải trừ THẬT, không phải 0 phí như mock cũ (#59).
   SearchTreasure: () => {
+    const p = player();
+    if ((Number(p.gold) || 0) < MINERAL.FIND_GOLD) return E.gold(MINERAL.FIND_GOLD);
     const mine = MINERAL.bag();
+    p.gold -= MINERAL.FIND_GOLD;
     mine.seq = (Number(mine.seq) || 0) + 1;
     const t = searchTarget(mine.seq);
     mine.searched = t;

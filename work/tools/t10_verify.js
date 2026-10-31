@@ -363,9 +363,9 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     if (run(60)) {
       // Luật: cướp được 1/2 tài nguyên đã khai thác của đích theo công thức client, LUÔN mất 1 lượt
       // (thắng hay thua), tg_num = số Thẻ Càn Quét lấy được, mỏ của đích thành status 2.
-      const pg = (await attr()).gold;
-      const pl0 = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
       const foe = D(await S.ask("SearchTreasure", [])).treasure || {};
+      const pg = (await attr()).gold;                 // sau phí tìm 200 vàng (#59)
+      const pl0 = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;
       const bf = await S.ask("BeforePlunderTreasure", [foe.player_id, foe.id, "10020"]);
       const af = await S.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
       const pg1 = (await attr()).gold;
