@@ -166,17 +166,18 @@ async function playJourney(S, plan, idx) {
 // ------------------------------------------------------------------ kỳ vọng theo oracle
 function expectedState(j) {
   const spec = oracle.newAccountState();
+  if (j.plan.idle) return null;
   const goldFromBuys = j.goldBuyRows.reduce((a, r) => a + Number(r.value), 0);
   const stoneSpent = j.goldBuyRows.reduce((a, r) => a + (Number(r.price_type) === 2 ? Number(r.price) : 0), 0)
     + (j.spRows || []).reduce((a, r) => a + (Number(r.price_type) === 2 ? Number(r.price) : 0), 0);
-  let exp = { lv: spec.team_lv, exp: spec.team_exp };
+  let exp = { team_lv: spec.team_lv, team_exp: spec.team_exp };
   for (const s of j.stageExp) {
     const cfg = oracle.CONFIG.chapter.find((c) => c.id === s.id);
     if (!cfg) continue;
-    exp = oracle.afterTeamExp(exp.lv, exp.exp, cfg.team_exp);
+    exp = oracle.afterTeamExp(exp.team_lv, exp.team_exp, cfg.team_exp);
   }
   return {
-    team_lv: exp.lv,
+    team_lv: exp.team_lv,
     gold: spec.gold + goldFromBuys + j.stageGold,
     stone: spec.stone - stoneSpent,
     heroes: [...new Set(spec.heroes.concat(oracle.firstBoxHeroes()))].sort((a, b) => a - b),
@@ -197,53 +198,43 @@ function dbConfig() {
 }
 
 async function ledgerCheck(accounts) {
-  let pg, cfg;
+  // Dùng psql (CHỈ ĐỌC): chỉ chạy SELECT, không ghi gì vào DB `ninja`.
+  const { execFileSync } = require("child_process");
+  const cfg = dbConfig();
+  const psql = (sql) =>
+    execFileSync("psql", ["-h", cfg.PGHOST || "127.0.0.1", "-p", String(cfg.PGPORT || 5432),
+      "-U", cfg.PGUSER, "-d", cfg.PGDATABASE || "ninja", "-Atc", sql],
+      { env: Object.assign({}, process.env, { PGPASSWORD: cfg.PGPASSWORD }), encoding: "utf8" }).trim();
+  const names = accounts.map((a) => "'" + a.account + "'").join(",");
+  let rows;
   try {
-    pg = require(path.join(__dirname, "../../server/node_modules/pg"));
-    cfg = dbConfig();
+    rows = psql(`select a.username || '|' || c.id || '|' || c.gold || '|' || c.stone
+                   from characters c join accounts a on a.id = c.account_id
+                  where a.username in (${names})`).split("\n").filter(Boolean);
   } catch (e) {
-    check("DB", "đọc ledger Postgres", "kết nối được", String(e.message), "bỏ qua: " + e.message);
+    check("DB", "đọc ledger Postgres", "kết nối được", String(e.message).split("\n")[0]);
     return;
   }
-  const client = new pg.Client({
-    host: cfg.PGHOST || "127.0.0.1",
-    port: Number(cfg.PGPORT || 5432),
-    database: cfg.PGDATABASE || "ninja",
-    user: cfg.PGUSER,
-    password: cfg.PGPASSWORD,
-  });
-  await client.connect();
-  try {
-    await client.query("set default_transaction_read_only = on");
-    const names = accounts.map((a) => a.account);
-    const { rows } = await client.query(
-      `select a.username, c.id as character_id, c.gold, c.stone
-         from characters c join accounts a on a.id = c.account_id
-        where a.username = any($1)`,
-      [names]
-    );
-    check("DB", "mỗi tài khoản có đúng 1 nhân vật", N, rows.length, `tài khoản: ${names.join(",")}`);
-    for (const r of rows) {
-      const led = await client.query(
-        `select kind, sum(delta)::bigint as d, count(*)::int as n
-           from ledger where character_id = $1 group by kind`,
-        [r.character_id]
-      );
-      const kinds = Object.fromEntries(led.rows.map((x) => [x.kind, Number(x.d)]));
-      const start = oracle.newAccountState();
-      // ledger phải có dòng cho vàng và kim cương của người chơi này
-      check("DB", `ledger ${r.username}: có dòng vàng/kim cương`, true,
-        ("gold" in kinds) && ("stone" in kinds), `kind: ${Object.keys(kinds).join(",")} (${led.rows.length} loại)`);
-      // cộng dồn delta từ số dư khởi đầu phải bằng số dư lưu trong DB
-      const goldOk = start.gold + (kinds.gold || 0) === Number(r.gold);
-      const stoneOk = start.stone + (kinds.stone || 0) === Number(r.stone);
-      check("DB", `ledger ${r.username}: vàng khởi đầu + Σdelta = số dư`, true, goldOk,
-        `${start.gold} + ${kinds.gold || 0} = ${Number(r.gold)}`);
-      check("DB", `ledger ${r.username}: KC khởi đầu + Σdelta = số dư`, true, stoneOk,
-        `${start.stone} + ${kinds.stone || 0} = ${Number(r.stone)}`);
+  check("DB", "mỗi tài khoản có đúng 1 nhân vật", N, rows.length, `tài khoản: ${accounts.map((a) => a.account).join(",")}`);
+  const start = oracle.newAccountState();
+  for (const row of rows) {
+    const [username, characterId, gold, stone] = row.split("|");
+    const led = psql(`select kind, coalesce(sum(delta),0) from ledger where character_id = ${Number(characterId)} group by kind`);
+    const kinds = {};
+    for (const line of led.split("\n").filter(Boolean)) {
+      const [kind, d] = line.split("|");
+      kinds[kind] = Number(d);
     }
-  } finally {
-    await client.end();
+    // Người có thay đổi thì ledger phải có dòng cho loại tiền đó (người đứng yên: không có dòng nào).
+    const changedGold = Number(gold) !== start.gold;
+    const changedStone = Number(stone) !== start.stone;
+    check("DB", `ledger ${username}: có dòng cho loại tiền đã đổi`, true,
+      (!changedGold || "gold" in kinds) && (!changedStone || "stone" in kinds),
+      `vàng đổi: ${changedGold}, KC đổi: ${changedStone}; kind: ${Object.keys(kinds).join(",")}`);
+    check("DB", `ledger ${username}: vàng khởi đầu + Σdelta = số dư`, true, start.gold + (kinds.gold || 0) === Number(gold),
+      `${start.gold} + ${kinds.gold || 0} = ${Number(gold)}`);
+    check("DB", `ledger ${username}: KC khởi đầu + Σdelta = số dư`, true, start.stone + (kinds.stone || 0) === Number(stone),
+      `${start.stone} + ${kinds.stone || 0} = ${Number(stone)}`);
   }
 }
 
@@ -269,7 +260,7 @@ async function ledgerCheck(accounts) {
   // 2. sau hành trình: đúng oracle của CHÍNH mình, không dính state người khác
   journeys.forEach((j, i) => {
     const exp = expectedState(j);
-    if (j.plan.idle) {
+    if (!exp) {
       check(`P${i + 1}`, "đứng yên: vàng/KC/túi y nguyên như lúc đăng nhập", j.start.attr, j.after.attr);
       return;
     }

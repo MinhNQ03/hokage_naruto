@@ -1,0 +1,30 @@
+# Cày cấp đội bằng WS — tài khoản tj2_grind_776832 @ ws://127.0.0.1:8899/rpc (mục tiêu cấp 20)
+  lên cấp đội 1 → 2 (sau 2 trận, 0 lần mua thể lực)
+  lên cấp đội 2 → 3 (sau 6 trận, 0 lần mua thể lực)
+  lên cấp đội 3 → 4 (sau 12 trận, 0 lần mua thể lực)
+  lên cấp đội 4 → 5 (sau 20 trận, 1 lần mua thể lực)
+  OK   cấp 5: ải Tinh Anh (ChapterInfo) → có dữ liệu
+  lên cấp đội 5 → 6 (sau 28 trận, 1 lần mua thể lực)
+  lên cấp đội 6 → 7 (sau 45 trận, 2 lần mua thể lực)
+  lên cấp đội 7 → 8 (sau 66 trận, 4 lần mua thể lực)
+  lên cấp đội 8 → 9 (sau 91 trận, 5 lần mua thể lực)
+  lên cấp đội 9 → 10 (sau 121 trận, 6 lần mua thể lực)
+  OK   cấp 10: Đấu trường (ArenaInfo) → có dữ liệu
+  OK   cấp 10: Đấu trường - đối thủ (MatchFighters) → có dữ liệu
+  OK   cấp 10: ải Anh Hùng (ChapterInfo) → có dữ liệu
+  lên cấp đội 10 → 11 (sau 151 trận, 8 lần mua thể lực)
+  lên cấp đội 11 → 12 (sau 186 trận, 9 lần mua thể lực)
+  lên cấp đội 12 → 13 (sau 223 trận, 11 lần mua thể lực)
+  lên cấp đội 13 → 14 (sau 260 trận, 12 lần mua thể lực)
+  OK   cấp 14: Vòng quay (LuckyInfo) → có dữ liệu
+  lên cấp đội 14 → 15 (sau 298 trận, 13 lần mua thể lực)
+  OK   cấp 15: Shop (ShopInfo) → có dữ liệu
+  lên cấp đội 15 → 16 (sau 338 trận, 14 lần mua thể lực)
+  lên cấp đội 16 → 17 (sau 383 trận, 16 lần mua thể lực)
+  lên cấp đội 17 → 18 (sau 430 trận, 17 lần mua thể lực)
+
+# GHI CHÚ (bổ sung sau khi chạy): vòng lặp mua thể lực cũ mua quá lượt VIP (goods2 1001 dòng 18 cần VIP 9,
+# oracle.goods2Row không lọc VIP) nên treo ở cấp 18; đã sửa grind.js (kiểm lỗi + cần VIP). Số liệu cấp 1→18,
+# 430 trận và 4 mốc 5/10/14/15 ở trên là thật. Kinh tế thể lực: 1 exp đội/1 thể lực (ải 12 exp/12 sp),
+# cần 6.995 exp để lên cấp 30, trong khi một phiên có ~60 (trần) + 17 lượt ramen ×~200 = ~3.400 thể lực
+# và ramen bị chặn theo VIP (17 lượt ở VIP 8) ⇒ cấp 20/25/30/52/60/70 KHÔNG thể đạt trong một phiên.
