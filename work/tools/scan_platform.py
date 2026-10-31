@@ -43,7 +43,7 @@ BASELINE = os.path.join(HERE, "platform_baseline.json")
 findings = []
 
 
-def add(group, kind, severity, path, line, detail, fp_detail=None):
+def add(group, kind, severity, path, line, detail, fp_detail=None, fp_kind=None):
     """severity: HIGH (chắc chắn sai) | WARN (nghi ngờ, cần test máy thật) | INFO (ghi nhận)."""
     rel = os.path.relpath(path, CLIENT) if os.path.isabs(path) else path
     findings.append({
@@ -54,7 +54,8 @@ def add(group, kind, severity, path, line, detail, fp_detail=None):
         "line": line,
         "detail": detail,
         # fingerprint không chứa số dòng để baseline không lệch khi sửa file
-        "fingerprint": "%s|%s|%s|%s" % (group, kind, rel, (fp_detail if fp_detail is not None else detail)[:160]),
+        "fingerprint": "%s|%s|%s|%s" % (group, fp_kind or kind, rel,
+                                         (fp_detail if fp_detail is not None else detail)[:160]),
     })
 
 
@@ -334,7 +335,8 @@ def scan_native(runtime_strings, runtime_sources):
             ln = line_of(code, m.start())
             if cls in runtime_strings:
                 add("native_branch", "ios_api_present", "INFO", p, ln,
-                    "%s có trong runtime iOS (%s)" % (chain, ", ".join(runtime_sources)), chain)
+                    "%s có trong runtime iOS (%s)" % (chain, ", ".join(runtime_sources)), chain,
+                    fp_kind="ios_api_unchecked")
                 continue
             ctx = "\n".join(code.split("\n")[max(0, ln - 6):ln])
             if "typeof dgb" in ctx:
@@ -346,7 +348,8 @@ def scan_native(runtime_strings, runtime_sources):
             add("native_branch", "ios_api_missing", sev, p, ln,
                 "%s — KHÔNG thấy dgb.%s trong runtime iOS đã kiểm (%s)%s"
                 % (chain, cls, ", ".join(runtime_sources) or "chưa có nguồn",
-                   "" if sev == "HIGH" else " — cần kiểm thêm binary app iOS"), chain)
+                   "" if sev == "HIGH" else " — cần kiểm thêm binary app iOS"), chain,
+                fp_kind="ios_api_unchecked")
 
 
 # ---------------------------------------------------------------- nhóm 2: new Date(chuỗi)
