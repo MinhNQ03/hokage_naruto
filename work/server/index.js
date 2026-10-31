@@ -17,36 +17,9 @@ const playerAttr = STATE.attr;
 global.__currency = STATE.currency;
 global.__player = playerAttr;
 
-const handlers = {
-  Login: () => ({ player_id: 1 }),
-  // Client Cache.setServerTime reads data.time (seconds) and data.offset (timezone seconds).
-  Time: () => ({ time: NOW(), offset: 25200 }),
-  GetLastGuide: () => ({ guide: 0 }),
-  PlayerInfo: () => ({ player, player_attr: playerAttr }),
-  GetSecrets: () => ({ secrets: [] }),
-  LanternInfo: () => ({}),
-  Set: () => ({}),
-  GetAllEventsProcess: () => ({ process_list: [] }),
-  GetLvRewardInfo: () => ({ rewards: [], lv_rewards: [] }),
-  MessageInfo: () => ({ messages: [], unread: 0 }),
-  DailyGet: () => ({}),
-  SignInInfo: () => ({}),
-  SpInfo: () => ({ sp: 999 }),
-  DailyInfo: () => ({}),
-  GetAllEvents: () => ({ event_list: [] }),
-  BeastInfo: () => ({ beasts: [] }),
-  ServerInfo: () => ({}),
-  GetHeros: () => ({ heros: [] }),
-  GetFaceBookUrl: () => ({ url: "" }),
-  ChatMessage: () => ({}),
-  ChangeIcon: () => ({}),
-  SetLastGuide: () => ({}),
-  Get: () => ({}),
-};
-
-// Extra handlers live in handlers_ext.js (one entry per command, same contract as above).
-Object.assign(handlers, require("./handlers_ext"));
-require("fs").readdirSync(require("path").join(__dirname, "handlers")).filter((f) => f.endsWith(".js")).forEach((f) => Object.assign(handlers, require("./handlers/" + f)));
+// Handler table (core commands, then handlers_ext.js, then handlers/*.js in file order) lives in
+// rpc_handlers.js so the audits load exactly the same commands the server serves.
+const handlers = require("./rpc_handlers").loadHandlers();
 
 const httpServer = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
