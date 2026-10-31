@@ -123,6 +123,97 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
     cấp đội 1 — không có gì "cho sẵn".
 - Ảnh/log của lần chạy regress: `work/tools/reports/regress_latest.txt`.
 
+## Quét thêm 6 nhóm (agent kiểm toán độc lập, mock riêng 8912/schema j16 — không đụng 8910/8899/8890/8080)
+
+Để không bỏ sót cùng loại lỗi, một agent thứ hai quét các nhóm chưa nằm trong `new_account_audit`:
+Bát Môn + bí kíp · ninja tool + kỹ năng + điểm kỹ năng · avatar/khung/danh hiệu · thư/bạn bè/bang hội ·
+tháp/ải/chiến dịch/học viện/RAID · lượt mua/bộ đếm/điểm danh/vòng quay. Kết quả (reply thật trên tài khoản mới):
+
+| Nhóm | Reply thật | Kết luận |
+|---|---|---|
+| Bát Môn + bí kíp | hero `10020`: `lv 1, quality 1, has_awake 0, skill_1_lv 1, skill_2..12_lv 0`, **không có field `bagate_level`** (client `baseModel/Hero.js:50` mặc định 0); `{"secrets":[]}`, `{"secret":{}}`, `{"heroId":0}` | **sạch** |
+| Ninja tool + kỹ năng | `ninja_tools:{}`, `NinjaTool[10070] = {"amount":0}`, `SkillUpgradeInfo {"leftCount":53}` = đúng trần VIP 8 | **sạch** (khớp `hero_growth.md:69`) |
+| Avatar / khung / danh hiệu | `icon: 10020`; **không có field `frame`/`title`** (client `Player.js:658` tự tính `floor(icon/100000)`) | **sạch về seed**; xem lỗ hổng ở "Chưa làm" |
+| Thư / bạn bè / bang hội | `messages:[]`, `ReadMessage` → lỗi "Thư không tồn tại", `groups/logs:[]`, `{group:null,playerGroup:null}`, `members:[]`, `hires:[]`, `GetGroupLinuUp {"heros":"[]"}`, `GuildGrowthInfo {level 1, fund 5000, contribution 0}` | **sạch** (fund 5.000 đã ghi `bang_hoi.md:160`, màn bang khoá < Lv30) |
+| Tháp / ải / chiến dịch / học viện | `PlayerTowerInfo cur_layer 1`, `GetTowerLayer[1] has_pass 0`, `NoEndTowerInfo layer 0`, `ChapterInfo 50001 star 0`, `todayCount 0`, `NinjaFightInfo wave 1/is_win 0`; **`school_1..5 = 1101..1501` + `school_2..5_expire_time = now+7200`**; **`RaidInfo keyCount 10`** | 2 preset **đã ghi đặc tả** (`hoc_vien.md`, `boss.md`) — giữ, xem bảng "cố ý giữ nguyên" ở trên |
+| Lượt mua / bộ đếm / điểm danh / vòng quay | `DailyGet value 0`; `DailyInfo` 29 khoá, chỉ `ARENA_BEAST_RANK:6`; `ShopInfo[1,2,3,9]` mọi ô = 1 (còn bán); `GoodsInfo.buyCount` = cột config `goods.buy_count`; `PlayerLuckyInfo` toàn 0; `LuckyLogs logs:[]`; `SignInInfo days:[]`; `TaskInfo today_count 0, total_count 2` (độ dài chuỗi nhiệm vụ) | **sạch** (3 nhóm này nay được `new_account_audit` kiểm định kỳ: cả 9 loại shop + 4 bộ đếm goods2) |
+
+## Kiểm toán bổ sung (agent con): 6 NHÓM "seed còn sót" chưa ai kiểm kỹ
+
+Môi trường riêng của đợt kiểm này: `MOCK_PORT=8912`, `PGDATABASE=ninja_test`,
+`PGOPTIONS="-c search_path=j16,public"`, `MOCK_TEST=1` (cổng 8911 đã bị job khác chiếm — **không** đụng
+8911/8910/8899/8890/8080). Tài khoản mới tạo thật (`audit_j16_*`), gọi ~55 lệnh đọc, reply lưu nguyên văn
+trong `work/tools/reports/T4c/seed_groups/`. Script: `work/tools/seed_groups_probe.js`
+(`MOCK_PORT=8912 node work/tools/seed_groups_probe.js GetHeros "Secret:[10020]" > out.json`).
+
+### Đã làm — kết quả từng nhóm
+
+| nhóm | lệnh đã gọi | reply thật (rút gọn) | kết luận |
+|---|---|---|---|
+| 1. Bát Môn + bí kíp | `GetHeros`, `GetSecrets`, `Secret`, `Hero2Soul` | hero 10020: `lv:1, quality:1, has_awake:0, ninja_tool_1..6:0, skill_1_lv:1, skill_2..12_lv:0`, **không có field `bagate_level`** (client `baseModel/Hero.js:50` default 0); `{"secrets":[]}`; `{"secret":{}}`; `{"heroId":0}` | **SẠCH** |
+| 2. Ninja tool + kỹ năng | `BagInfo`, `NinjaTool`, `SkillUpgradeInfo` | `ninja_tools:{}`; `{"ninja_tool":{"ninja_tool_id":10070,"amount":0}}`; `{"leftCount":53,"lastTime":…}` = đúng trần VIP8 `50+8−5` (`hero_growth.md` mục 1) | **SẠCH** (điểm kỹ năng khởi đầu = trần; config không có giá trị đầu → xem "Chưa làm") |
+| 3. Avatar / khung / danh hiệu | `PlayerInfo`, `ChangeFrame`, `ChangeIcon` | `icon:10020`, **không có field `frame`/`title`**; `Player.js:658` `getFrame = floor(icon/100000) = 0`; chat/aboard không đọc `title` | **SẠCH** (kèm lỗ hổng kiểm tra ở dưới) |
+| 4. Thư / bạn / bang hội | `MessageInfo`, `ReadMessage`, `BestMatchGroups`, `SearchGroup`, `PlayerGroupInfo`, `GroupMembers`, `GetPlayerHires`, `GetGroupHires`, `GetGroupLinuUp`, `GetHeroLineup`, `GuildGrowthInfo` | `{"messages":[]}`; ReadMessage → "Thư không tồn tại"; `{"groups":[],"logs":[]}`; `{"group":null,"playerGroup":null}`; `{"members":[]}`; `hires:[]`; `{"lineup":{"heros":"[]"}}`; `{"lineup":{"def_heros":[]}}`; guild `{level:1, fund:5000, contribution:0}` | **SẠCH** (fund 5.000 đã ghi `bang_hoi.md:160`, màn bang khoá < Lv30) |
+| 5. Tháp / ải / chiến dịch / học viện | `PlayerTowerInfo`, `GetTowerLayer`, `NoEndTowerInfo`, `ChapterInfo`, `ChapterCountInfo`, `NinjaFightInfo`, `PlayerSchoolInfo`, `RaidInfo`, `TreasureInfo`, `BattleInfo` | `cur_layer:1, layer.has_pass:0`; `has_pass:0`; `layer:0`; `50001 star:0`; `todayCount:0`; `wave:1, is_win:0`; `school_1..5 = 1101..1501` + `school_2..5_expire_time = now+7200`; `keyCount:10` | **2 SEED đã biết**: đồng hồ học viện (`hoc_vien.md:189/193`), RAID 10 chìa (`boss.md:107`) |
+| 6. Lượt mua / bộ đếm / điểm danh / vòng quay | `DailyGet`, `DailyInfo`, `ShopInfo` (4 loại), `GoodsInfo`, `PlayerLuckyInfo`, `LuckyInfo`, `LuckyLogs`, `SignInInfo`, `TaskInfo` | `{"key":"","value":0}`; 29 khoá, chỉ `ARENA_BEAST_RANK:6` (hạng đấu trường, hợp lệ); ShopInfo mọi shop `vals={1}` = "còn bán" (`zzz_shop.js:74`), **không** phải đã mua; `buyCount` = cột config `goods.buy_count` (`g3.js:37`); `{"gold":0,"stone":0,"item":0}`; `{"logs":[]}`; `{"days":[]}`; `{task_id:11011, today_count:0, total_count:2}` (độ dài chuỗi NV) | **SẠCH** |
+
+Kết luận: **không có seed MỚI chưa ai biết** trong 6 nhóm này. Các giá trị "trông như seed" đều rơi vào
+(a) config/NPC (khung avatar VIP, `buy_count`, dữ liệu thủ tháp/đối thủ), hoặc (b) 5 mục đã ghi trong
+`## Chưa làm / nghi ngờ` của báo cáo này (học viện 5 khoá, RAID 10 chìa, hạng đấu trường 6, quỹ bang 5000).
+
+### Loại lỗi
+
+- **Loại**: tài khoản mới nhận được giá trị mà game thật không cho (seed) — đợt này kiểm 6 nhóm còn lại.
+  Bảng thể hiện:
+
+| thể hiện | tầng đã kiểm | đúng/sai | bằng chứng |
+|---|---|---|---|
+| `bagate_level` (Bát Môn) | handler + reply `GetHeros` + client `Hero.js:50,889` | đúng (0, field vắng mặt) | `seed_groups/01_*.json` |
+| `skill_pts` (điểm kỹ năng) | trần `zz_hero.js:14` vs `SkillView.js:10,37` | đúng (53 = trần VIP8) | `seed_groups/01_*.json` |
+| ninja tool 6 ô | reply `GetHeros` + `BagInfo.ninja_tools` | đúng (rỗng) | `seed_groups/01_*.json` |
+| bí kíp (`secret`/`GetSecrets`) | 3 reply + `secret.md` | đúng (rỗng) | `seed_groups/01_*.json` |
+| avatar/khung | `PlayerInfo` + `Player.js:647-670` | đúng (icon=10020, frame 0) | `seed_groups/02_*.json` |
+| thư/bạn/bang | 11 reply + `thu.md`, `bang_hoi.md` | đúng (rỗng/null) | `seed_groups/04_*.json`, `05_*.json` |
+| tháp/ải/học viện/RAID | 10 reply + `thap.md`, `hoc_vien.md`, `boss.md` | 2 preset đã biết là sai/thiếu | `seed_groups/06_*.json` |
+| bộ đếm ngày/điểm danh/vòng quay | 9 reply + `shop.md`, `diem_danh.md`, `lucky_wheel.md` | đúng (0/rỗng, trừ `ARENA_BEAST_RANK`) | `seed_groups/07_*.json` |
+
+- **Lỗ hổng phát hiện thêm (không phải seed, server không tự trả sẵn)**: `handlers/zzz_profile.js:50-64`
+  — `ChangeFrame` chỉ kiểm id **có trong config** (item_type 10), không kiểm người chơi **sở hữu** khung;
+  `ChangeIcon` chỉ kiểm `id > 0`. Gọi thẳng: `ChangeFrame:[801]` → `{}` rồi `PlayerInfo.icon = 80110020`
+  (khung 801-811 là khung **bán qua Discord**, client chỉ hiện khi `gamePlayer.avatar_frame_ids` chứa id đó —
+  `SelectFrameView.js:26`), `ChangeFrame:[21]` (khung SVIP, cần VIP 16-20 — client hiện ổ khoá ở
+  `SelectFrameView.js:64-70`) cũng nhận, `ChangeIcon:[99999]` (không có trong `player_head`) nhận luôn.
+  Bằng chứng `seed_groups/03_*.json`. Sửa: đối chiếu `S.attr.icon`(khung hiện tại)/túi item_type 10/
+  `vip_lv` trước khi nhận; hoặc trả lỗi khi id không thuộc `Config.player_head`/khung chưa mở.
+- **Thiếu dữ liệu (loại "reply rỗng làm guard `== 0` của client luôn false")**: `GetNinjaPassData` trả `{}`
+  (`handlers/g2.js:55`) trong khi client đọc `this._data["1"] == 0` (`ExpeditionAgainView.js:71-84`) ⇒
+  `undefined == 0` là **false** ⇒ màn "chiến dịch đánh lại" **cho chọn độ khó 3 "Tra tấn" dù chưa qua độ khó
+  nào**. Đã ghi ở `tranh_ba.md:190`, **chưa sửa** (thuộc T4/T3, không phải seed). Trong 6 nhóm đã kiểm,
+  các reply rỗng khác đều vô hại: `BattleInfo` `{}` (client chỉ `_battleData = data.data` rồi xin
+  `GetGroupFighter` — `JoinWarView.js:77-90`), `GroupSetting` là lệnh **ghi**; `PlayerBagInfo` không tồn tại
+  trong cả client và server.
+
+### Bằng chứng
+
+- Reply thật: `work/tools/reports/T4c/seed_groups/01..08_*.json` (mỗi file có `account`, `replies`, `pushes`).
+- Lệnh chạy lại (WS, tài khoản mới):
+  ```
+  cd work/server && export MOCK_PORT=8912 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j16,public" MOCK_TEST=1
+  node db/migrate.js && setsid nohup node index.js > server.log 2>&1 < /dev/null &
+  cd ../.. && MOCK_PORT=8912 node work/tools/seed_groups_probe.js GetHeros GetSecrets "Secret:[10020]" \
+      "NinjaTool:[10070]" BagInfo SkillUpgradeInfo PlayerInfo
+  ```
+  3–5 dòng kết quả cuối:
+  ```
+  GetSecrets          => {"secrets":[]}
+  Secret:[10020]      => {"secret":{}}
+  NinjaTool:[10070]   => {"ninja_tool":{"ninja_tool_id":10070,"amount":0}}
+  SkillUpgradeInfo    => {"leftCount":53,"lastTime":1793456036}
+  PlayerInfo          => player_attr{icon:10020, vip_lv:8, gold:1000000, stone:10000, sp:60, had_recharge_gift:0}
+  ```
+- Mock riêng đã **dừng** (`curl -s http://127.0.0.1:8912/__shutdown` → `ok`), schema `j16` không dùng chung
+  với ai; không ảnh hưởng 8910/8899/8890/8080.
+
 ## Chưa làm / nghi ngờ
 
 - `GetPlayerInfo` (bấm tên người nói trong chat) nay **chỉ** trả hồ sơ của chính mình; hỏi id người chơi khác
@@ -134,4 +225,13 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
 - `SetArenaLineup` giờ lưu đúng 3 cột như client gửi; riêng đội hình đấu trường thường client chỉ gửi 1 cột
   nên không đổi hành vi. Chưa chơi lại màn Đấu trường bóng tối bằng click để xem đội hình thủ tự điền
   (`SetDarkArenaLineup`) — mới kiểm ở tầng WS/audit (đấu trường bóng tối khoá ở cấp thấp).
-- Chrome/static client của job đã dừng; không đụng 8899/8890/8080.
+- **Lỗ hổng kiểm tra (agent kiểm toán tìm, CHƯA sửa — không phải seed nên không làm trong task này):**
+  `handlers/zzz_profile.js:49-64` `ChangeIcon`/`ChangeFrame` không kiểm **quyền sở hữu**: `ChangeIcon [99999]`
+  (id rác) và `ChangeIcon [10060]` (ninja chưa có) vẫn đặt được avatar; `ChangeFrame [801]`/`[21]` (khung bán
+  ngoài game/SVIP) đặt được dù túi không có. Client tự kiểm (`MainScene.checkPlayerHead:1354-1398` theo
+  `player_head.type1/2/3`), nên chỉ lộ khi client bị sửa — nhưng server nên là nguồn sự thật. Luật đề xuất:
+  `ChangeIcon` chỉ nhận `player_head` có `type1` + sở hữu `hero_id`, hoặc `type2` + quality ≥ `QUALITY_JUEXING`,
+  hoặc `type3` + có vật phẩm; `ChangeFrame` chỉ nhận khung đang sở hữu. Khi sửa phải cập nhật
+  `tests/t4a_rename.js` (đang dùng avatar của ninja KHÔNG sở hữu) và `delta_audit` case `ChangeIcon`.
+- Chrome/static client của job đã dừng; mock của job (8910) và mock của agent kiểm toán (8912) đã dừng;
+  không đụng 8899/8890/8080.

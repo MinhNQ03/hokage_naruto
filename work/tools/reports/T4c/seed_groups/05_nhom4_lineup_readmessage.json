@@ -1,0 +1,47 @@
+{
+ "account": "audit_j16_6150180",
+ "uid": 7,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "GetGroupLinuUp": {
+   "lineup": {
+    "heros": "[]"
+   }
+  },
+  "GetHeroLineup": {
+   "lineup": {
+    "def_heros": []
+   }
+  },
+  "GetGroupFighter": {
+   "fighter": {
+    "role": 1,
+    "hero_id": 0
+   }
+  },
+  "GetGroupResource": {
+   "resource": {}
+  },
+  "GroupFightStatus": {
+   "status": 0,
+   "change_time": 0
+  },
+  "ReadMessage:[]": {
+   "ERROR": {
+    "code": 1,
+    "msg": "Thư không tồn tại"
+   }
+  },
+  "ReadMessage:[1]": {
+   "ERROR": {
+    "code": 1,
+    "msg": "Thư không tồn tại"
+   }
+  },
+  "BattleInfo": {},
+  "GetNinjaPassData": {}
+ },
+ "pushes": []
+}

@@ -1,0 +1,42 @@
+{
+ "account": "audit_j16_6161873",
+ "uid": 9,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "ChangeFrame:[801]": {},
+  "PlayerInfo": {
+   "player": {
+    "id": 9,
+    "user_id": 9,
+    "user_name": "audit_j16_6161873",
+    "platform": "local",
+    "create_time": 1793456161,
+    "last_signin_time": 1793456161,
+    "last_signin_ip": "127.0.0.1"
+   },
+   "player_attr": {
+    "team_name": "",
+    "team_lv": 1,
+    "team_exp": 0,
+    "vip_lv": 8,
+    "vip_exp": 0,
+    "gold": 1000000,
+    "stone": 10000,
+    "sp": 60,
+    "arena_point": 0,
+    "group_point": 0,
+    "cs_group_point": 0,
+    "ninja_point": 0,
+    "dark_arena_point": 0,
+    "cs_dark_arena_point": 0,
+    "icon": 80110020,
+    "had_recharge_gift": 0,
+    "card_time": 0,
+    "is_card_forever": 0
+   }
+  }
+ },
+ "pushes": []
+}

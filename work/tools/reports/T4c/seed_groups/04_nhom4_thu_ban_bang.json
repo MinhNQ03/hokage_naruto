@@ -1,0 +1,101 @@
+{
+ "account": "audit_j16_6045890",
+ "uid": 2,
+ "login_data_keys": [
+  "player_id"
+ ],
+ "replies": {
+  "MessageInfo": {
+   "messages": []
+  },
+  "BestMatchGroups": {
+   "groups": [],
+   "logs": []
+  },
+  "SearchGroup": {
+   "groups": [],
+   "logs": []
+  },
+  "GroupApplyLogList": {
+   "logs": []
+  },
+  "GroupRank": {
+   "groups": []
+  },
+  "GroupStatus": {
+   "status": 0,
+   "cs_status": 0
+  },
+  "PlayerGroupInfo": {
+   "group": null,
+   "playerGroup": null
+  },
+  "GroupMembers": {
+   "members": []
+  },
+  "GetGroupHires": {
+   "hires": []
+  },
+  "GetPlayerHires": {
+   "hires": []
+  },
+  "GuildGrowthInfo": {
+   "level": 1,
+   "maxLevel": 10,
+   "exp": 0,
+   "expRequired": 1000,
+   "fund": 5000,
+   "contribution": 0,
+   "canUpgrade": true,
+   "donations": {
+    "gold": {
+     "cost": 100000,
+     "exp": 100,
+     "fund": 100,
+     "contribution": 10,
+     "left": 5,
+     "limit": 5
+    },
+    "diamond": {
+     "cost": 100,
+     "exp": 500,
+     "fund": 500,
+     "contribution": 50,
+     "left": 3,
+     "limit": 3
+    }
+   },
+   "skills": [
+    {
+     "key": "hp",
+     "name": "Sinh lực",
+     "level": 0,
+     "cap": 2,
+     "percent": 0,
+     "cost": 500
+    },
+    {
+     "key": "attack",
+     "name": "Công",
+     "level": 0,
+     "cap": 2,
+     "percent": 0,
+     "cost": 500
+    },
+    {
+     "key": "defense",
+     "name": "Thủ",
+     "level": 0,
+     "cap": 2,
+     "percent": 0,
+     "cost": 500
+    }
+   ]
+  },
+  "GroupSetting": {},
+  "AduitGroupApplyLog": {
+   "logs": []
+  }
+ },
+ "pushes": []
+}
