@@ -47,7 +47,7 @@ Khung giờ nhận thể lực (`type 12`): 12:00–14:00 ⇒ **120** thể lự
 Hiển thị: nhiệm vụ đạt mục tiêu (`PLAYER_DIALY_TASK_x >= amount`) lên đầu, nút "Nhận"; chưa đạt ⇒ nút "Đi tới"; đã nhận (`PLAYER_COMPLETE_DAILT_TASK_x`) ⇒ ẩn. Thẻ tháng/tuần chỉ hiện khi còn hạn (`card_time` …); `type 13` chỉ khi `vip_lv > 0`; iOS/yunding ẩn type 0, 1, 17 (`MissionMain.js:~170`).
 
 ## Hiệu ứng phụ
-- Mỗi hành động ở cột "Tên" phải tăng `PLAYER_DIALY_TASK_<type>` (+1): ải thường/tinh anh/anh hùng thắng, Thí luyện, nâng kỹ năng, `ArenaFight`, Săn bắt, mở khoá/nâng Vĩ thú (`UnlockBreast`, `UpgradeBeastBy*`), Tranh bá, `BuyGoods2` 2001 (mua vàng), mua bí kíp, thuê lính, chiếm mỏ, Chinh phục, Tháp vô tận.
+- Mỗi hành động ở cột "Tên" phải tăng `PLAYER_DIALY_TASK_<type>` (+1): ải thường/tinh anh/anh hùng thắng, Thí luyện, nâng kỹ năng, `ArenaFight`, Săn bắt, mở khoá/nâng Vĩ thú (type 10: `UnlockBreast`, `UpgradeBeastByEquip`, `UpgradeBeastByStone`; người chơi #4), Tranh bá, `BuyGoods2` 2001 (mua vàng), mua bí kíp (type 2 — mọi lần mở rương ở Shop Bí Kíp, gồm cả "Động Lực" (`item` 'Động Lực', `TreasurePopup_dongli`) và "Thiên đường"; người chơi #5), thuê lính, chiếm mỏ, Chinh phục, Tháp vô tận.
 - Nhận thưởng cộng KC/exp đội/exp VIP/thể lực/vật phẩm; đẩy `SpInfo`; tắt chấm đỏ.
 
 ## Kỳ vọng cho tài khoản mới
@@ -58,7 +58,7 @@ Hiển thị: nhiệm vụ đạt mục tiêu (`PLAYER_DIALY_TASK_x >= amount`) 
 ## Hiện trạng mock
 | Hạng mục | Handler | Đánh giá |
 |---|---|---|
-| `DailyInfo` | `zz_events.js:197`, `dailyCount()` :111-125 | **SAI**: `PLAYER_DIALY_TASK_<t> = max(1, amount)` cho MỌI nhiệm vụ ⇒ tất cả đã đủ mục tiêu ngay (nhận được không cần chơi). Không có hook tăng tiến độ nào (grep `PLAYER_DIALY_TASK` chỉ có ở file này) ⇒ lỗi "hành động không tính nhiệm vụ" (người chơi #4, #5, #10) |
+| `DailyInfo` | `zz_events.js:197`, `dailyCount()` :111-125 | **SAI**: `PLAYER_DIALY_TASK_<t> = max(1, amount)` cho MỌI nhiệm vụ ⇒ tất cả đã đủ mục tiêu ngay (nhận được không cần chơi). Không có hook tăng tiến độ nào (grep `PLAYER_DIALY_TASK` chỉ có ở file này) ⇒ lỗi "hành động không tính nhiệm vụ" (người chơi #4, #5) |
 | `DailyTaskAward` | `zz_events.js:198-210` | **SAI**: `TASK_AWARD = {1,2,4,5,8}` (`zz_events.js:127`) bỏ qua `award_type` 3 (exp đội) và 10 (exp VIP) ⇒ chỉ cộng 500 KC, mất 200 exp đội + 100 exp VIP; thể lực luôn 60 (đúng khung tối), thiếu 120 khung 12h; không kiểm khung giờ; cờ `…_12_12/18/21` không bao giờ được đặt ⇒ nhiệm vụ thể lực không biến mất sau khi nhận |
 | Reset hằng ngày | — | **THIẾU**: `dailyDone` không bao giờ reset |
 | Thẻ | `dailyCount` | ĐÚNG: tài khoản mới không có thẻ (chỉ MOCK_ADMIN) |
