@@ -101,15 +101,17 @@
   "SearchGroup:groups:empty",
   "SearchGroup:logs:empty",
   "Secret:secret:empty",
+  "SelectTfSkill:selTfSkill:missing",
   "ServerInfo:playerInfo:empty",
   "ShopInfo:playerShop.discount_info:empty",
   "TaskSweep:items:missing",
-  "UnWearNinjaTool:ninja_tool:empty",
+  "UnWearNinjaTool:ninja_tool:missing",
   "UnlockBreast:Beasts:missing",
-  "UpgradeNinjaTool:items:empty",
+  "UpgradeNinjaTool:items:missing",
   "UpgradeSkill:leftCount:missing",
   "UpgradeSkill:skillLv:missing",
-  "UseGiftBagCode:items:empty",
+  "UpgradeTfSkill:skillLv:missing",
+  "UseGiftBagCode:items:missing",
   "UseItem:items:missing",
   "UseItem:use_item_id:missing"
  ],
@@ -119,7 +121,7 @@
   "Hero:hero:prefix_missing",
   "NinjaTool:ninja_tool:empty",
   "Secret:secret:empty",
-  "UnWearNinjaTool:ninja_tool:empty"
+  "UnWearNinjaTool:ninja_tool:prefix_missing"
  ],
  "check_guards": [
   "BuyBox:items",

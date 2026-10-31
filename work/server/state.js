@@ -181,6 +181,8 @@ function grant(r) {
     case 8: attr.ninja_point += n; return;
     case 9: attr.arena_point += n; return;
     case 10: attr.sp += n; return;
+    case 11: attr.dark_arena_point += n; return; // BOXDROPTYPE_SHADOW (影子币)
+    case 13: return addTool(id, n);                // BOXDROPTYPE_NINJA_TOOL: 158 box_drop rows
   }
 }
 
