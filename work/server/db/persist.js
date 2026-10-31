@@ -19,6 +19,16 @@ const BAG = { items: ["character_items", "item_id", "item"], equips: ["character
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
+// params for a jsonb column, always VALID json: a raw JSON.stringify(...).slice() can cut a long
+// string in the middle, the cast to jsonb then throws and the whole write (state + ledger) is lost.
+function paramsJson(params, max) {
+  const limit = max || 1000;
+  let s;
+  try { s = JSON.stringify(params === undefined ? null : params); } catch (e) { return null; }
+  if (s && s.length > limit) s = JSON.stringify({ truncated: s.slice(0, limit - 100) });
+  return s;
+}
+
 // Everything the ledger compares, as plain numbers (before/after of one command).
 function ledgerSnap(st) {
   const attr = {};
@@ -108,7 +118,7 @@ async function write(characterId, cap, ser, rows, cmd, params) {
     // One ledger row per change, same transaction as the state, so the sum of deltas always equals
     // the balance the player has.
     if (rows.length) {
-      const args = [characterId, cmd, JSON.stringify(params === undefined ? null : params).slice(0, 1000)];
+      const args = [characterId, cmd, paramsJson(params)];
       const slots = rows.map((r, i) => {
         const b = 3 + i * 6;
         args.push(r.kind, r.ref_id, r.delta, r.before, r.after, "player");
@@ -148,4 +158,4 @@ function after(st, cmd, params, cap) {
 // Resolves when every queued write has finished (tests and shutdown).
 function idle() { return Promise.all(Array.from(queues.values())); }
 
-module.exports = { capture, after, idle, diff, ledgerSnap, LEDGER_ATTR };
+module.exports = { capture, after, idle, diff, ledgerSnap, paramsJson, LEDGER_ATTR };

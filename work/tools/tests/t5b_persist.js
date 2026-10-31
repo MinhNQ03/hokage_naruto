@@ -20,6 +20,7 @@ const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const SERVER_DIR = path.join(__dirname, "../../server");
 const { pool } = require(path.join(SERVER_DIR, "db/config"));
+const persist = require(path.join(SERVER_DIR, "db/persist"));
 
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
@@ -265,6 +266,15 @@ async function waitFor(pred, timeoutMs = 6000) {
   await sleep(600);
   const after = (await ledgerRows(A.id)).length;
   check(after === before, "lệnh trả lỗi không ghi gì vào ledger (" + before + " → " + after + " dòng)");
+
+  // ---------- 5. long params stay valid jsonb (a truncated string would break the whole write) ----------
+  const longJson = persist.paramsJson(["x".repeat(5000)], 1000);
+  let parses = true;
+  try { JSON.parse(longJson); } catch (e) { parses = false; }
+  check(parses && longJson.length <= 1000,
+    "params dài được cắt thành JSON hợp lệ (cột jsonb ledger/error_log không làm hỏng transaction)");
+  check(persist.paramsJson([1, 2]) === "[1,2]" && persist.paramsJson(undefined) === "null",
+    "params ngắn giữ nguyên, params undefined thành null");
 
   // ---------- cleanup ----------
   a2.ws.close();

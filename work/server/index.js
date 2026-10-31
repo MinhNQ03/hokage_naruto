@@ -97,7 +97,7 @@ function logError(cmd, params, e, characterId) {
   try {
     db.pool.query(
       "INSERT INTO error_log (cmd, params, message, stack, character_id) VALUES ($1, $2, $3, $4, $5)",
-      [cmd, params === undefined ? null : JSON.stringify(params).slice(0, 2000), String(e.message || e).slice(0, 1000), String(e.stack || "").slice(0, 4000), characterId || null]
+      [cmd, persist.paramsJson(params, 2000), String(e.message || e).slice(0, 1000), String(e.stack || "").slice(0, 4000), characterId || null]
     ).catch(() => {});
   } catch (_) { /* never let error logging break the request */ }
 }
