@@ -19,6 +19,10 @@ global.__currency = S.currency;
 global.__player = S.attr;
 const store = require(path.join(SERVER, "beast_store"));
 const social = require(path.join(SERVER, "social_store"));
+// T11d: bang hội là state CHUNG của server (guild_store.js) — không nằm trong snapshot nhân vật, nên
+// audit cần khoá snapshot riêng cho cấu hình bang và một setup tạo bang THẬT (qua API của store) trước
+// khi gọi lệnh cần "đang ở trong bang".
+const guild = require(path.join(SERVER, "guild_store"));
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
 
 const CONF = S.CONFIG;
@@ -59,6 +63,12 @@ function snap() {
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
   // Đội hình thủ bang chiến (#87): lưu trong S.misc.groupLineup.ids nên phải có khoá để case thấy thay đổi.
   out["_group_lineup"] = JSON.stringify((S.misc.groupLineup || {}).ids || []);
+  // Cấu hình bang của nhân vật đang chơi (icon:join_type:min_lv) — GroupSetting phải đổi được số này
+  // (#84: trước đây trả {} "thành công" mà không lưu gì).
+  {
+    const entry = guild.myEntry();
+    out["_guild_settings"] = entry ? entry.guild.icon + ":" + entry.guild.join_type + ":" + entry.guild.min_lv : "";
+  }
   out["_g2_2001"] = handlers.DailyGet(["PLAYER_GOODS2_COUNT_ID_2001"]).value;
   // The name the HUD shows is a string, so it is snapshotted separately (diff counts a change as 1).
   out["_name"] = String(S.attr.team_name || "");
@@ -94,6 +104,9 @@ function restore() {
   S.attr.team_name = BASE["_name"] || "";
   social.chats.length = BASE["_chats"]; // cases only append
   social.blacks.length = BASE["_blacks"];
+  // Bang hội là state chung của server: mỗi case bắt đầu từ "chưa có bang nào" (setup tự tạo bang khi
+  // cần), nếu không bang của case trước sẽ làm lệnh của case sau đổi nghĩa.
+  guild.bag().guilds = {};
   S.takePushes();
 }
 
@@ -108,6 +121,17 @@ function diff(before, after) {
 }
 
 // ---------- setup helpers (state the case needs, as the real game would reach it) ----------
+// Bang cho các case cần "đang ở trong bang": tạo THẬT qua API của guild_store (không seed tay vào
+// handler), cấp đội 30 như lúc mở bang hội, xoá kho trước để case chạy lại được nhiều lần.
+function guildSetup() {
+  guild.bag().guilds = {};
+  delete S.misc.guild;
+  S.attr.team_lv = 30;
+  // Nhân vật của audit chưa có id (makeState: id 0 = "chưa đăng nhập"); bang hội khoá thành viên theo
+  // id nhân vật thật nên phải có một id > 0 như lúc vào game.
+  S.setPlayerId(9001);
+  return guild.create("AuditBang", 20806);
+}
 const firstHero = () => Number(Object.keys(S.heroes)[0]);
 const firstItem = (pred) => Number((CONF.item.find(pred) || {}).id) || 0;
 
@@ -236,7 +260,11 @@ const CASES = [
   })(),
   { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },
-  { cmd: "GuildDonate", params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 }, note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang là module state" },
+  { cmd: "GuildDonate", setup: () => guildSetup(), params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 },
+    note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang nằm trong state chung của server (guild_store)" },
+  // Thiết lập bang phải LƯU thật (#84: trước đây GroupSetting trả {} "thành công" mà không đổi gì).
+  { cmd: "GroupSetting", setup: () => guildSetup(), params: [20806, 2, 40], expect: { "_guild_settings": 1 },
+    note: "lưu icon/kiểu gia nhập/cấp tối thiểu (SetUnionView.js:129-143) — snapshot _guild_settings" },
   { cmd: "Lucky", params: [9101, 1, 1], random: true, note: "quay 1 lượt bằng vàng" },
   { cmd: "FiveStar", params: [], anyGain: true, note: "thưởng đánh giá 5 sao" },
   // Càn quét chỉ mở cho ải đã 3 sao (FightGoView.js:695) — setup đánh dấu ải đã qua như game thật.
@@ -438,11 +466,13 @@ const CASES = [
   },
 
   // --- #87: đội hình thủ bang chiến LƯU THẬT (trước đây báo "chưa hỗ trợ") ---
-  { cmd: "SetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020"], expect: { "_group_lineup": 1 },
+  // Ninja trong đội hình phải là ninja tài khoản SỞ HỮU (starter.json chỉ có Rock Lee 10070 — trước đây
+  // case ghi cứng 10020/10040 nên handler lọc hết ⇒ no-op, audit báo FAIL oan).
+  { cmd: "SetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: () => [String(Object.keys(S.heroes)[0])], expect: { "_group_lineup": 1 },
     note: "lưu đội hình bang chiến (PkTeamSet.js:454-465), đọc lại qua GetGroupLinuUp" },
-  { cmd: "SetGroupFightLineupEx", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020,10030"], expect: { "_group_lineup": 1 },
+  { cmd: "SetGroupFightLineupEx", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: () => [Object.keys(S.heroes).slice(0, 2).join(",")], expect: { "_group_lineup": 1 },
     note: "lưu đội hình thủ ngoài giờ bang chiến (Army.js:181-185)" },
-  { cmd: "CsSetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10040"], expect: { "_group_lineup": 1 },
+  { cmd: "CsSetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: () => [String(Object.keys(S.heroes)[0])], expect: { "_group_lineup": 1 },
     note: "bản liên server dùng chung một đội hình local" },
 
   // --- #31: quà nạp đầu / quà VIP trao đúng rương box_drop (numbering BOXDROPTYPE) ---
@@ -465,11 +495,13 @@ const CASES = [
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
   )),
+  // T11d: lệnh bang hội cần "đang ở trong bang" — chưa có bang thì phải trả lỗi rõ, không giả thành công.
+  { cmd: "AduitGroupApplyLog", params: [1, 1], errorOnly: true, note: "duyệt đơn khi chưa ở trong bang nào -> lỗi rõ ràng" },
 ];
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
-  "AduitGroupApplyLog", "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo", "BattleInfo",
+  "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo", "BattleInfo",
   "BattlePassInfo", "Beast", "BeastInfo", "BestMatchGroups", "BlackList", "ChapterCountInfo",
   "ChapterInfo", "ChatMessage", "CheckTowerTime", "Connected", "CrossArenaAllRankInfo",
   "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaInfo", "CrossArenaRank",
@@ -488,7 +520,7 @@ const READ_ONLY = [
   "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
   "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
-  "GroupSetting", "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
+  "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
   { cmd: "Hero", params: [Number(Object.keys(S.starterLoadout().heroes)[0])] },
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",

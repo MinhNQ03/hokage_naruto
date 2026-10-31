@@ -7,26 +7,18 @@ const { E } = require("../errors");
 const chuaCo = (what) => E.unsupported(what);
 
 module.exports = {
-  // Bang hội: PlayerGroupInfo trả group null, chưa có bảng bang trong mock. GetGroupInfo là màn thông
-  // tin bang (UnionWarView.js:325 đọc data.group) nên cũng phải báo lỗi rõ, không trả `{group:{}}`.
-  CreateGroup: () => chuaCo("tạo bang hội"),
-  GetGroupInfo: () => chuaCo("thông tin bang hội"),
-  ApplyGroup: () => chuaCo("xin vào bang"),
-  CancelApplyGroup: () => chuaCo("huỷ xin vào bang"),
-  ExitGroup: () => chuaCo("rời bang"),
-  ExtendGroupBoss: () => chuaCo("gia hạn boss bang"),
-  SetGroupNotice: () => chuaCo("đổi thông báo bang"),
-  SetGroupRole: () => chuaCo("phân quyền bang"),
-  TransferBoss: () => chuaCo("chuyển boss bang"),
-  // Đội hình thủ bang chiến đã lưu thật (handlers/z_seed_guild.js, bug #87).
-  // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
-  Registration: () => chuaCo("đăng ký đấu nhóm"),
+  // Bang hội (T11d, #81-#86): danh sách/tạo/xin vào/duyệt/rời/phân quyền/kế thừa bang đã model ở
+  // handlers/zz_guild*.js + server/guild_store.js (state chung của server, lưu Postgres).
+  // Đổi tuyên ngôn bang đã model ở handlers/zz_guild.js (T11d, #84).
+  // Bang chiến (khiêu chiến) đã model ở handlers/zz_guild.js: kiểm Chủ Bang/Trưởng Lão, trước 18h,
+  // >= 10 thành viên, >= 5000 tài nguyên rồi trừ tài nguyên (DeclareWarRuleView_01..05 — bug #86).
+  // Chỉ đấu nhóm LIÊN SERVER là không model được: cần cổng liên server thật (CrossServerStatus
+  // guild_war.enabled = false, z_seed_social.js).
   CsRegistration: () => chuaCo("đăng ký đấu nhóm liên server"),
-  // Thờ thần, nạp: không có bảng dữ liệu trong ConfigData (thành tựu đã model ở zzz_achievements.js;
-  // quà nạp đầu / quà VIP đọc bảng `box_drop` + `vip_level` nên đã model ở zzz_gifts.js — bug #31).
-  Worship: () => chuaCo("thờ thần"),
-  ReceiveWorship: () => chuaCo("nhận thưởng thờ thần"),
-  GetWorShipGold: () => chuaCo("nhận vàng thờ thần"),
+  // Lễ bái (thờ thần) đã model ở handlers/zz_guild.js (T11d, #83): trừ đúng WORSHIP_*_COST, +thể lực
+  // người đi lễ bái, +vàng chờ nhận của người được lễ bái (ReceiveWorship).
+  // Nạp: không có cổng thanh toán trong bản test (quà nạp đầu / quà VIP đọc bảng `box_drop` +
+  // `vip_level` nên đã model ở zzz_gifts.js — bug #31).
   CreateOrder: () => chuaCo("cổng thanh toán"),
   RechargeSuccess: () => chuaCo("nạp tiền"),
   // Điểm bóng tối theo mùa, mỏ kho báu (gán/thu hồi ninja), thuê ninja, bỏ tầng, lượt đánh ải.

@@ -25,6 +25,12 @@ const { CASES, READ_ONLY } = require("./delta_audit");
 const SHARED = {
   LsvChatHistory: ["chats"], // chat thế giới chung theo server
   GuildGrowthInfo: ["level", "exp", "expRequired", "fund", "skills"], // bang chung theo server; cống hiến/lượt quyên góp theo nhân vật
+  // Bang hội là state CHUNG của server (T11d, guild_store.js): A tạo bang thì B/D cùng server phải thấy
+  // bang đó trong danh sách/bảng hạng — đúng luật, không phải rò rỉ. `logs` (đơn xin của CHÍNH người
+  // xem) vẫn phải theo nhân vật nên không nằm trong danh sách miễn kiểm.
+  BestMatchGroups: ["groups"],
+  SearchGroup: ["groups"],
+  GroupRank: ["groups"],
 };
 const unshared = (cmd, json) => {
   const o = JSON.parse(json);

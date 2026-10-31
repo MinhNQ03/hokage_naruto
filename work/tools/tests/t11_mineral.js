@@ -20,6 +20,11 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (
 const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 global.__player = S.attr;
 const NOW = () => Math.floor(Date.now() / 1000);
+// Tài khoản mới chỉ có Rock Lee (starter.json); hạn mức mỏ cùng lúc là 2 + floor(vip/6) = 3 con nên cần
+// thêm ninja — mở 2 rương hướng dẫn miễn phí ĐÚNG như người chơi thật (BuyBox [1,1], [2,1]) thay vì
+// thêm ninja bằng tay.
+handlers.BuyBox([1, 1]);
+handlers.BuyBox([2, 1]);
 const heroIds = Object.keys(S.heroes).map(Number).filter((id) => S.heroes[id]);
 const mineList = () => (S.misc.treasures = S.misc.treasures || []);
 const clearMines = () => { S.misc.treasures = []; };

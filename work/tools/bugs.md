@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 49 | 16 | **70** |
-| `open` | 0 | 7 | 18 | **25**\* |
+| `fixed` | 5 | 54 | 17 | **76** |
+| `open` | 0 | 2 | 17 | **19**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
@@ -41,7 +41,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 |---|---|---|---|
 | 3 | #30 | Rương Bí Kíp **không có 5 lượt miễn phí/ngày** (600 s) và thiếu hẳn rương Chiến Thuật (boxType 3) ⇒ người mới bị trừ vàng/KC ngay | minor |
 | 6 | #39 | Mua vàng **không bao giờ bạo kích** (`Goods2Crit` không được đẩy) | minor |
-| 16 | #81–#87 | **Bang hội** (Lv30): danh sách bang rỗng, tạo/xin/rời bang, lễ bái, cấu hình bang, HUD tài nguyên (`[object Object]`), guild chiến — chưa model | major |
+| — | #81–#86 | **Bang hội** (Lv30) đã sửa ở T11d: danh sách/tạo/xin/duyệt/rời bang, lễ bái, cấu hình + nhật ký, HUD tài nguyên là số, trạng thái bang chiến 1..5 (`tests/t11d_guild.js`) | major |
 | 17 | #88/#89 | **Boss liên server/RAID**: `CrossBossInfo {}` → TypeError, không có thưởng hạng boss | minor |
 | 18 | #101 | **Tutorial**: bước 13–18 (Thành tựu/Kỹ năng) — nguyên nhân đã sửa, chưa chơi lại bằng click | minor |
 
@@ -99,7 +99,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 48 | Đấu trường → thư thưởng hạng | Không có 3 loại thư (2/6/7); `ReadMessage` bỏ qua `box_id` | major | 4 | open — loại 2 đã sửa (a734e454); **loại 6/7 chờ luật đổi hạng** (config không có) | `t3q4_arena_mail.js` (29 PASS); spec `thu.md` |
 | 49 | Đấu trường → mua lượt / xoá CD | Mua lượt đọc lệch dòng `goods2` (đòi VIP 2 ở lần đầu); `ClearArenaFightCD` luôn lỗi | minor | 10 | open — bộ đếm mua lượt đã đúng; **CD đấu trường chưa có** (#46) | `ws_verify.txt [49]` `PLAYER_GOODS2_COUNT_ID_3001`=1, ClearArenaFightCD = "không có thời gian chờ"; `zzz_shop.js:26-30` |
 | 50 | Lôi Đài bóng tối (HUD) | Thiếu `hour_point`/`total_point` ⇒ "undefined/h" và số tổng rỗng | minor | 11 | open | `ws_verify.txt [50]` keys=rank,fightCount; `ShadowView.js:265` |
-| 51 | Lôi Đài → nhận điểm mùa | `ReceiceDarkArenaRecordPoint` báo "chưa hỗ trợ" ⇒ nút Nhận không chạy | minor | 12 | open | `ws_verify.txt [51]` error 42000; `zzz_unmodeled.js:36` |
+| 51 | Lôi Đài → nhận điểm mùa | `ReceiceDarkArenaRecordPoint` báo "chưa hỗ trợ" ⇒ nút Nhận không chạy | minor | 12 | open | `ws_verify.txt [51]` error 42000; `zzz_unmodeled.js:25` |
 | 52 | Liên server (Lv70) | 5 lệnh fight trả err_code ⇒ toast **tiếng Anh** "needs a real battle replay" | minor | 5 | chấp nhận (cần server thật — TASKS_NEXT mục 2; lỗi nay là tiếng Việt mã 42000) | `ws_verify.txt [52]` CrossServerStatus all false + `CrossArenaFight` msg tiếng Việt |
 | 53 | Học viện (biển ngoài làng) | Ổ khoá "LV52" **nằm mãi** dù đủ cấp (nhánh gỡ khoá bị comment) | minor | 8 | cần click | `MainScene.js:328-332`; T3q9 |
 | 54 | Học viện → khoá huấn luyện | 5 khoá cố định `expire_time = NOW+7200`, đồng hồ **không chạy**, không hết hạn | major | 10 | fixed 0217890e | `t11_school.js`; `reports/T11/ws_verify.txt [54]`; `zz_modes.js:47-108` |
@@ -129,12 +129,12 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 78 | Nhiệm vụ Thức Tỉnh | `UpgradeQuality` bỏ qua `need_soul`/`need_fruit`/`need_item` (bậc ≥10) + nhiệm vụ S | major | 10 | fixed 9306ac1d | `tests/t11_fight_rules.js` [#78] 22 phép kiểm bậc 10-14 (hồn/vĩ thú/nhẫn, trừ đúng lượng); `t10_verify.js [78]` |
 | 79 | Nhiệm vụ Thức Tỉnh (tab) | Ninja không có chuỗi S ⇒ màn trống, không nói vì sao | minor | 11 | chấp nhận (không tái hiện: cả 193 ninja trong config đều có `awake_task_ids`; `GetHeroAwakeTasks` trả map 0/1 đúng dạng) | `ws_verify.txt [79]` |
 | 80 | Bang hội (mở màn) | `{group:{}}` là truthy ⇒ vào nhầm màn "đã có bang": tên bang undefined, `GroupMembers[undefined]` | blocker | 11 | fixed b41fe0b9 (`null` + lỗi tiếng Việt) | `t4a_open_screens.js`; `shape_audit` |
-| 81 | Bang hội → Gia nhập/Tìm bang | `{groups: [], logs: []}` ⇒ tab trống, tìm ID nào cũng "không tồn tại" | major | 12 | open | `ws_verify.txt [81]`; `g1.js:38`, `g4.js:24` |
-| 82 | Bang hội → tạo/xin/rời/phân quyền | Cả 7 lệnh báo "chưa có trong bản test local" | major | 12 | open | `ws_verify.txt [82]` CreateGroup error 42000; `zzz_unmodeled.js:12-23` |
-| 83 | Bang hội → Lễ bái | `Worship`/`ReceiveWorship`/`GetWorShipGold` báo "chưa có" | major | 12 | open | `ws_verify.txt [83]`; `zzz_unmodeled.js:28-30` |
-| 84 | Bang hội → thiết lập/duyệt đơn/nhật ký | `GroupSetting` trả `{}` (báo thành công mà **không lưu**), nhật ký luôn rỗng | major | 12 | open | `ws_verify.txt [84]` GroupSetting={}; `g3.js:23` |
-| 85 | Bang hội → HUD tài nguyên | `GetGroupResource.resource` là **object** ⇒ HUD hiện "[object Object]"; không handler nào cộng `group_point` | major | 11 | open | `ws_verify.txt [85]` `resource={}`; `g2.js:50` |
-| 86 | Bang hội → Guild chiến | `GroupFightStatus.status = 0` (ngoài 1..5) ⇒ luôn "Đã bỏ mất thời gian tham chiến" | minor | 10 | open | `ws_verify.txt [86]`; `g3.js:34` |
+| 81 | Bang hội → Gia nhập/Tìm bang | `{groups: [], logs: []}` ⇒ tab trống, tìm ID nào cũng "không tồn tại" | major | 12 | fixed 3c9d98c7 | `tests/t11d_guild.js` (A tạo bang → B thấy trong BestMatchGroups/SearchGroup, `logs[].group_id` cho nút Hủy mời, GroupRank có bang thật); `reports/T11/t11d_guild.txt` |
+| 82 | Bang hội → tạo/xin/rời/phân quyền | Cả 7 lệnh báo "chưa có trong bản test local" | major | 12 | fixed c2e51a0f | `tests/t11d_guild.js` (Lv.1 bị chặn 18003; tạo bang −1000 KC; B xin vào; A duyệt → role 4; B rời; đá thành viên; join_type 2 vào ngay; bang sống qua restart); `reports/T11/t11d_guild.txt` |
+| 83 | Bang hội → Lễ bái | `Worship`/`ReceiveWorship`/`GetWorShipGold` báo "chưa có" | major | 12 | fixed 0aa5c7e7 | `tests/t11d_guild.js` (Worship kiểu 2: −3000 vàng, +30 thể lực; B chờ nhận 3000, ReceiveWorship +3000; DailyGet WORSHIP_COUNT 1, lần 2 bị từ chối); `reports/T11/t11d_guild.txt` |
+| 84 | Bang hội → thiết lập/duyệt đơn/nhật ký | `GroupSetting` trả `{}` (báo thành công mà **không lưu**), nhật ký luôn rỗng | major | 12 | fixed 3e34fbac | `tests/t11d_guild.js` (thành viên thường bị từ chối; Chủ Bang lưu icon/join_type/min_lv + tuyên ngôn; GroupEventLogs 6 dòng với msg_type 1..10); `reports/T11/t11d_guild.txt` |
+| 85 | Bang hội → HUD tài nguyên | `GetGroupResource.resource` là **object** ⇒ HUD hiện "[object Object]"; không handler nào cộng `group_point` | major | 11 | fixed 29f00935 | `tests/t11d_guild.js` (resource là số + tăng đúng bằng thể lực tiêu; GuildDonate −100 KC/+500 exp/+500 quỹ/+50 cống hiến; GuildSkillUpgrade −500 quỹ); `reports/T11/t11d_guild.txt` |
+| 86 | Bang hội → Guild chiến | `GroupFightStatus.status = 0` (ngoài 1..5) ⇒ luôn "Đã bỏ mất thời gian tham chiến" | minor | 10 | fixed 95d5166e | `tests/t11d_guild.js` (status ∈ 1..5 + change_time; GroupStatus 0; Registration từ chối đúng luật giờ/10 thành viên/5000 tài nguyên); `reports/T11/t11d_guild.txt` |
 | 87 | Bang hội → đội hình thủ | `SetGroupFightLineup*` lưu thật đội hình của nhân vật; `GetGroupLinuUp`/`GetHeroLineup`/`CsGetHeroLineup` trả đúng dữ liệu đã lưu (không bịa ninja) | minor | 12 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `z_seed_guild.js` |
 | 88 | Boss liên server | `CrossBossInfo` trả `{}` ⇒ `CrossBossMainView.js:290` **TypeError** | minor | 1 | open (chưa lộ vì cửa vào liên server đã đóng) | `ws_verify.txt [88]` `{}`; `g1.js:63` |
 | 89 | Boss / RAID bang | Không đọc `cs_world_boss_rank_box`; RAID không bao giờ sang `replay` | minor | 12 | open (phần RAID replay: chấp nhận theo TASKS_NEXT mục 2) | `ws_verify.txt [89]` CrossBossRank=[], RaidStart="chưa vào phòng Raid"; `z_seed_raid.js:77-82` |
@@ -190,6 +190,24 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 10 | Lệch đặc tả config | Số/giá/lượt/điều kiện không theo `ConfigData.json` (gồm "con số không đổi") |
 | 11 | Reply sai dạng | Field sai kiểu/tên ⇒ client đọc ra undefined/`[object Object]`/TypeError |
 | 12 | Thiếu model | Lệnh chưa có handler hoặc trả "chưa hỗ trợ" ⇒ tính năng không chơi được |
+
+## Ghi chú T11d — Bang hội (#81–#86), 2026-11-01
+
+- Bang hội là state CHUNG của server ⇒ nằm ở `work/server/guild_store.js` (kho theo `server_id` trong
+  `server_store`) và LƯU Postgres bảng `server_state` (migration `008_t11d_guild.sql`); state theo NHÂN
+  VẬT (cống hiến, lượt quyên góp/lễ bái trong ngày) ở `S.misc.guild`, lượt/ngày reset ở
+  `side_effects.resetDayCounters` (05:00).
+- Số **không có trong config** (đã ghi vào `docs/game_spec/bang_hoi.md`): sức chứa bang = 50, số lần
+  lễ bái/ngày = 1 (đúng ngưỡng client tự chặn ở `UnionMemberItemRender.js:61-72`), bộ số "Phát triển
+  bang" (cấp 10, 1000×lv exp, quỹ đầu 5000, 100.000 vàng/KC donations, 500×(lv+1) mỗi cấp kỹ năng).
+- Bang chiến: trạng thái tính theo đồng hồ server (trước 18h = 1 rảnh / 2 chờ ghép nếu đã khiêu chiến,
+  18–19h = 3, 19–21h = 4, sau 21h = 5). `Registration` kiểm đủ 4 điều kiện của `DeclareWarRuleView`.
+  Trận đấu nhóm vẫn KHÔNG giả replay (`AfterGroupFight` trả bản ghi rỗng → client tự báo
+  ERROR_REPLAYDATA, TASKS_NEXT mục 2).
+- Kiểm chứng: `tests/t11d_guild.js` (2 tài khoản cùng server A/B + 1 tài khoản server khác, cấp đội
+  dựng bằng đường GM của console quản trị `work/admin/api/adjust.js`, restart mock thật; 35 PASS).
+  Bằng chứng: `reports/T11/t11d_guild.txt`.
+- Môi trường: `MOCK_PORT=8944 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j44,public"`.
 
 ## Ghi chú khi kiểm lại (2026-11-01, job T10)
 

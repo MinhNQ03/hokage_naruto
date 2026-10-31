@@ -1,0 +1,37 @@
+PASS  #80/#81 tài khoản mới: PlayerGroupInfo.group = null, playerGroup = null (vào màn 3 tab, không phải màn bang rỗng) — {"group":null,"playerGroup":null}
+PASS  #81 BestMatchGroups trả ĐÚNG DẠNG mảng (groups/logs) cho tài khoản mới (chưa có bang nào ⇒ rỗng) — {"groups":[],"logs":[]}
+PASS  #82 tạo bang ở cấp đội 1 (dưới GROUP_OPEN_LV = 30): báo lỗi ĐÚNG lý do, không mất kim cương — error 18003 Chưa đủ cấp đội để mở bang hội (cần 30) · KC 10000
+PASS  GM (console Tiền & Thể lực) cấp cấp đội: A 1→30, B 1→33 — mode=queued/queued
+PASS  #82 CreateGroup: tạo được bang và trừ đúng CREATE_GROUP_STONE = 1000 kim cương (10000→9000) — ok
+PASS  #82 PlayerGroupInfo của chủ bang: có group{id,name,icon,notice,capacity,size} + playerGroup.role = 1 (Chủ Bang) — {"id":1,"name":"BangT11d","icon":20806,"notice":"","join_type":1,"min_lv":30,"capacity":50,"size":1,"level":1,"exp":0,"fund":5000,"resource":0,"resources":0,"wi · role=1
+PASS  #82 B (cùng server) ApplyGroup vào bang của A: thành công — ok
+PASS  #81 GroupApplyLogList của chủ bang: có đơn của B kèm tên/cấp/avatar để vẽ danh sách duyệt — [{"player_id":2,"player_name":"","lv":33,"icon":10070,"create_time":1793465376}]
+PASS  #81 BestMatchGroups của B: thấy bang của A trong danh sách + logs chứa group_id đã xin (nút đổi thành 'Hủy mời') — {"groups":1,"logs":[{"group_id":1,"create_time":1793465376}]}
+PASS  #81 SearchGroup [id] tìm thấy đúng bang (tab Tìm Bang Hội không còn 'không tồn tại') — {"groups":[{"id":1,"name":"BangT11d","icon":20806,"notice":"","join_type":1,"min_lv":30,"capacity":50,"size":1,"level":1,"exp":0,"fund":5000
+PASS  #82 AduitGroupApplyLog duyệt B: thành công — ok
+PASS  #82/#81 GroupMembers của A: 2 thành viên, B ở vai trò 4 (thành viên thường) và có tên/cấp thật — [[1,1,30,""],[2,4,33,""]]
+PASS  #81 hai tài khoản cùng server thấy CÙNG một bang (cùng id/tên, cùng 2 thành viên) — {"id":1,"size":2}
+PASS  bang hội là state của MỘT server: tài khoản SERVER 2 không thấy bang của server 1 — groups(server2)=0
+PASS  #84 GroupSetting: thành viên thường bị từ chối (chỉ Chủ Bang — UnionManageView.js:133-138) — error 43003 Chỉ Chủ Bang hoặc Trưởng Lão mới làm được việc này
+PASS  #84 GroupSetting của Chủ Bang: LƯU icon/kiểu gia nhập/cấp tối thiểu (trước đây trả {} mà không đổi gì) — {"icon":20807,"join_type":2,"min_lv":30}
+PASS  #84 SetGroupNotice lưu tuyên ngôn bang (UnionView.js:234 đọc data.group.notice) — ok · notice=Chào mừng tân thủ
+PASS  #84 GroupEventLogs: có nhật ký thật (xin vào / duyệt / đổi cấu hình) thay vì luôn rỗng — logs=6 types=[7,9,3,1,2,3]
+PASS  #83 Worship kiểu 2: trừ đúng WORSHIP_GOLD_COST = 3000 vàng, +WORSHIP_GOLD_SP = 30 thể lực cho người lễ bái — ok · vàng 1000000→997000 · sp 60→90
+PASS  #83 GetWorShipGold của NGƯỜI ĐƯỢC lễ bái: vàng chờ nhận = WORSHIP_GOLD_GOLD = 3000, count2 = số lần đã lễ bái — {"gold":3000,"count2":0}
+PASS  #83 ReceiveWorship: B nhận +3000 vàng, số chờ nhận về 0 (WorshipView.js:44-60) — ok · vàng B 1000000→1003000
+PASS  #83 lượt lễ bái/ngày: DailyGet WORSHIP_COUNT = 1 sau lần đầu và lần thứ hai bị từ chối (client tự chặn ở 1) — count=1 · lần 2: error 45012 Bạn đã dùng hết lượt lễ bái hôm nay
+PASS  #85 GuildDonate kim cương: trừ đúng 100 KC, +500 EXP bang, +500 quỹ, +50 cống hiến (một lượt) — ok · KC 9000→8900 · exp 0→500 · quỹ 5000→5500
+PASS  #85 GuildSkillUpgrade trừ quỹ bang 500×(lv+1) và tăng cấp kỹ năng bang — ok · hp=1 · quỹ 5500→5000
+PASS  #85 GetGroupResource.resource là SỐ (HUD không còn '[object Object]') và +1 tài nguyên mỗi thể lực thành viên tiêu — resource 0→6 · sp 90→84
+PASS  #86 GroupFightStatus.status thuộc 1..5 của WarConst (1 rảnh, 2 ghép, 3 chuẩn bị, 4 đánh, 5 kết thúc) — {"status":5,"change_time":1793455200}
+PASS  #86 GroupStatus: 0 = chưa khiêu chiến hôm nay — {"status":0,"cs_status":0}
+PASS  #86 Registration: từ chối ĐÚNG luật (sau 18h / thiếu 10 thành viên / thiếu 5000 tài nguyên), không giả lập trận — giờ 23h · error 43003 Đã quá 18 giờ nên hôm nay không khiêu chiến được
+PASS  #81 GroupRank: bảng hạng bang trả các bang THẬT của server (không phải mảng rỗng) — [{"icon":20807,"name":"BangT11d","win_count":0,"lost_count":0}]
+PASS  #82 ExitGroup (B tự rời bang): B về trạng thái chưa có bang, A còn 1 thành viên — ok · còn 1
+PASS  #82 join_type = 2 (Hội tự do): xin vào là vào NGAY, không cần duyệt — ok
+PASS  #82 ExitGroup (Chủ Bang đá thành viên): thành công — ok
+PASS  bang hội SỐNG QUA RESTART mock (lưu Postgres bảng server_state): tên/icon/cấu hình/tuyên ngôn còn nguyên — {"name":"BangT11d","icon":20807,"join_type":2,"notice":"Chào mừng tân thủ"}
+PASS  thành viên bang cũng còn sau restart (1 thành viên: A) — [1]
+PASS  quỹ/exp/cống hiến của bang và của nhân vật còn sau restart (state chung + S.misc đều xuống DB) — quỹ 5000 · cống hiến 50
+
+T11d guild: PASS 35 · FAIL 0

@@ -173,7 +173,12 @@ const SCENARIOS = [
   { file: "handlers/zzz_beast.js", cmd: "UpgradeBeastByStone", params: (st) => [BEAST_HERO, BEAST_FIRST], drain: "stone", want: CODE.NO_STONE, note: "nuôi Vĩ thú bằng kim cương khi hết kim cương", setup: (st) => { beastSetup(st); } },
   { file: "handlers/zzz_hero_growth.js", cmd: "UpgradeTfSkill", params: (st) => [tfHero(st), tfSkillId(st)], drain: "gold", want: CODE.NO_GOLD, note: "nâng kỹ năng thiên phú khi hết vàng", setup: (st) => { tfSetup(st); } },
   { file: "handlers/zzz_profile.js", cmd: "CreateRole", params: ["Tên Kiểm Thử"], drain: "stone", want: CODE.NO_STONE, note: "đổi tên khi hết kim cương (đã có tên)", setup: (st) => { st.attr.team_name = String(st.attr.team_name || "Nhẫn Giả"); } },
-  { file: "handlers/z_seed_guild.js", cmd: "GuildDonate", params: ["gold"], drain: "gold", want: CODE.NO_GOLD, note: "quyên góp bang bằng vàng khi hết vàng" },
+  // Bang hội (T11d): hai đường TRẢ PHÍ — tạo bang bằng kim cương (#82) và quyên góp bằng vàng (#85).
+  // Tạo bang còn phải qua ngưỡng cấp đội GROUP_OPEN_LV = 30 (MainScene.js:2460) nên setup nâng cấp.
+  { file: "handlers/zz_guild.js", cmd: "CreateGroup", params: ["BangNghe"], drain: "stone", want: CODE.NO_STONE,
+    note: "tạo bang hội khi hết kim cương", setup: (st) => { st.attr.team_lv = 30; } },
+  { file: "handlers/zz_guild.js", cmd: "GuildDonate", params: ["gold"], drain: "gold", want: CODE.NO_GOLD,
+    note: "quyên góp bang bằng vàng khi hết vàng", setup: (st) => { guildSetup(st); } },
   { file: "handlers/z_seed_heroes.js", cmd: "UseItem", params: (st) => [compoundChip(), 0, 1], drain: "gold", want: CODE.NO_GOLD, note: "ghép mảnh khi hết vàng", setup: (st) => { chipSetup(st); } },
   // state.js `charge()` is the shared helper every command above goes through, so it is covered by
   // them (no command of its own to call).
@@ -246,6 +251,16 @@ function freshState() {
   S.setState(st);
   global.__player = st.attr;
   return st;
+}
+
+// Cấp cho state một bang THẬT (qua API của guild_store, không seed tay vào handler) để lệnh cần "đang ở
+// trong bang" đi tới bước trả tiền. Xoá kho trước: mỗi kịch bản bắt đầu từ server chưa có bang.
+function guildSetup(st) {
+  const guild = require(path.join(SERVER, "guild_store"));
+  guild.bag().guilds = {};
+  st.attr.team_lv = 30;
+  S.setPlayerId(9001);
+  return guild.create("KiemThuBang", 20806);
 }
 
 // Run the shortfall scenarios: gold/stone/sp (and the point currencies) set to 0 first.

@@ -189,28 +189,31 @@ const RULES = {
   ChapterCountInfo: (d) => (Number(d.todayCount) ? ["todayCount=" + d.todayCount] : []),
   PlayerTowerInfo: (d) => (Number((d.tower || {}).cur_layer) !== 1 ? ["tower.cur_layer=" + (d.tower || {}).cur_layer + " (kỳ vọng 1)"] : []),
   NoEndTowerInfo: (d) => (Number(d.layer) ? ["layer=" + d.layer + " (chưa leo tháp vô hạn)"] : []),
-  // #46: `rank` là OBJECT PkVo của CHÍNH người chơi (PkView.js:68 `new PkVo(data.rank)`) — tài khoản mới
-  // hạng 6 (5 NPC + mình), chưa đánh trận nào, đội thủ là ninja MÌNH sở hữu.
+  // `rank` là OBJECT PkVo của CHÍNH người chơi (PkView.js:68 `new PkVo(data.rank)`) — bug #46 sửa ở
+  // T11C; luật cũ đòi một con số nên báo FAIL sai. Nay kiểm: là PkVo của mình, hạng > 0 (bảng xếp hạng
+  // của mock có 5 NPC + người chơi), chưa đánh trận nào.
   ArenaInfo: (d, ctx) => {
     const bad = [];
     if (Number(d.fightCount)) bad.push("fightCount=" + d.fightCount + " (chưa đánh trận nào)");
-    const r = d.rank;
-    if (!r || typeof r !== "object" || !(Number(r.rank) > 0)) bad.push("rank=" + JSON.stringify(d.rank) + " (kỳ vọng object PkVo có rank > 0)");
+    const rank = d.rank;
+    if (!rank || typeof rank !== "object") bad.push("rank=" + JSON.stringify(rank) + " (client dựng new PkVo(data.rank) — phải là object)");
     else {
-      for (const id of heroIdsIn(r.def_heros)) {
-        if (!ctx.heroes[id]) bad.push("đội hình thủ của tôi có ninja không sở hữu: " + id);
-      }
+      if (!(Number(rank.rank) > 0)) bad.push("rank.rank=" + rank.rank + " (bảng xếp hạng của mock có 5 NPC + người chơi)");
+      if (Number(rank.fighter_id) !== Number(ctx.me)) bad.push("rank.fighter_id=" + rank.fighter_id + " (phải là chính mình: " + ctx.me + ")");
     }
     return bad;
   },
-  // #46/#47: `PlayerArenaInfo [fighter_id]` là đội thủ của ĐỐI THỦ (NPC của bảng xếp hạng mock), nên ninja
-  // KHÔNG thuộc tài khoản là đúng — chỉ kiểm dạng dữ liệu client đọc (def_heros JSON, fight_value số).
-  PlayerArenaInfo: (d) => {
+  // Đội hình thủ: id NPC (900001..) là dữ liệu ĐỐI THỦ (delta_audit gọi đúng id đó) — chỉ kiểm đội của
+  // CHÍNH mình mới phải là ninja sở hữu cấp 1 (T11C: đội mình trả def_heros = danh sách ninja của mình).
+  PlayerArenaInfo: (d, ctx) => {
     const bad = [];
-    if (!(Number(d.fight_value) > 0)) bad.push("fight_value=" + d.fight_value + " (chiến lực đội thủ)");
-    let arr = [];
-    try { arr = JSON.parse(d.def_heros || "[]"); } catch (e) { arr = []; }
-    if (!arr.length) bad.push("def_heros rỗng/không phải chuỗi JSON");
+    const asked = Number(((ctx && ctx.params) || [])[0]) || Number(ctx.me);
+    if (asked !== Number(ctx.me)) return bad;
+    const ids = heroIdsIn(d.def_heros);
+    for (const id of ids) {
+      if (!ctx.heroes[id]) bad.push("đội hình thủ có ninja không sở hữu: " + id);
+      else if (Number(ctx.heroes[id].lv) !== 1) bad.push(`đội hình thủ ${id} lv=${ctx.heroes[id].lv} (ninja của tài khoản mới là lv 1)`);
+    }
     return bad;
   },
   // Hạng đấu trường bóng tối / liên server: def_heros_1..3 là đội hình thủ của CHÍNH người chơi.
@@ -446,6 +449,7 @@ const UNMODELED = {
     // đang giả thành công bằng dữ liệu gì đó — kiểm tiếp như lệnh thường.
     if (UNMODELED[name]) { fail(`${name} — phải trả lỗi (${UNMODELED[name]}) nhưng lại thành công: ` + JSON.stringify(d).slice(0, 160)); continue; }
     if (!inRules) continue; // NOT_OWN: dữ liệu NPC/cấu hình, chỉ cần trả lời được
+    ctx.params = params;
     const bad = RULES[name](d, ctx);
     if (bad.length) fail(`${name} — ` + bad.join("; "));
   }

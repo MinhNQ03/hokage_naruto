@@ -103,18 +103,22 @@ async function newPlayer(tag) {
   const l0 = D(await g.ask("GetGroupLinuUp", []));
   check(JSON.parse((l0.lineup || {}).heros || "null").length === 0,
     "chưa lưu: GetGroupLinuUp lineup.heros = " + (l0.lineup || {}).heros + " (rỗng, không bịa 5 ninja cấp 100)");
-  const set = await g.ask("SetGroupFightLineupEx", ["10020,10030"]);
+  // Tài khoản mới chỉ có Rock Lee 10070 (starter.json) — handler bỏ id KHÔNG sở hữu (T11b #87: không
+  // bịa ninja), nên đội hình phải dùng ninja thật của tài khoản.
+  const ownIds = Object.keys(D(await g.ask("GetHeros", [])).heros || {}).map(Number);
+  const own0 = ownIds[0];
+  const set = await g.ask("SetGroupFightLineupEx", [String(own0)]);
   const l1 = D(await g.ask("GetGroupLinuUp", []));
   const saved = JSON.parse((l1.lineup || {}).heros || "[]");
-  check(!errOf(set) && saved.length === 2 && saved[0].hero_id === 10020 && saved[1].hero_id === 10030 && Number(saved[0].lv) === 1,
+  check(!errOf(set) && saved.length === 1 && saved[0].hero_id === own0 && Number(saved[0].lv) === 1,
     "SetGroupFightLineupEx lưu thật: đọc lại " + JSON.stringify(saved) + " " + JSON.stringify(errOf(set) || "ok"));
   const hero = saved[0] ? Number(saved[0].hero_id) : 0;
   const own = D(await g.ask("GetHeros", [])).heros || {};
   check(!!own[hero], "ninja trong đội hình là ninja THẬT của tài khoản (" + hero + " lv " + (own[hero] || {}).lv + ")");
-  const set2 = await g.ask("SetGroupFightLineup", ["10040"]);
+  const set2 = await g.ask("SetGroupFightLineup", [String(own0)]);
   const l2 = JSON.parse((D(await g.ask("GetGroupLinuUp", [])).lineup || {}).heros || "[]");
-  check(!errOf(set2) && l2.length === 1 && l2[0].hero_id === 10040, "SetGroupFightLineup (bản thường) cũng lưu: " + JSON.stringify(l2));
-  await g.ask("SetGroupFightLineupEx", ["10020,10030"]);
+  check(!errOf(set2) && l2.length === 1 && l2[0].hero_id === own0, "SetGroupFightLineup (bản thường) cũng lưu: " + JSON.stringify(l2));
+  await g.ask("SetGroupFightLineupEx", [String(own0)]);
   const cs = D(await g.ask("CsGetHeroLineup", [1, 1, 1]));
   const def1 = JSON.parse((cs.lineup || {}).def_heros1 || "[]");
   check(def1.length === 2 && (cs.lineup || {}).def_heros2 === "",

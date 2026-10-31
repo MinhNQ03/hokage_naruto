@@ -624,20 +624,49 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
   }
 
   // ---------------- Bang hội / boss / liên server ----------------
+  // Bang hội (#81-#86). LƯU Ý: t10_verify chỉ có tài khoản mới Lv.1 nên KHÔNG tạo được bang
+  // (GROUP_OPEN_LV = 30). Phép kiểm đầy đủ (2 tài khoản cùng server: tạo bang, xin vào, duyệt, cả hai
+  // thấy cùng danh sách, lễ bái trừ/cộng, cấu hình lưu, HUD tài nguyên, trạng thái bang chiến, restart
+  // mock vẫn còn bang) nằm ở work/tools/tests/t11d_guild.js (chạy trong regress). Ở đây kiểm phần
+  // đúng với tài khoản mới: dạng reply + câu lỗi đúng lý do (không còn "chưa có trong bản test local").
   if (run(81) || run(82) || run(83) || run(84) || run(85) || run(86) || run(87)) {
     const sg = D(await S.ask("SearchGroup", []));
+    const bm = D(await S.ask("BestMatchGroups", []));
     const cg = await S.ask("CreateGroup", ["T10Bang"]);
-    const w = await S.ask("Worship", []);
-    const gs = await S.ask("GroupSetting", ["{}"]);
+    const ap = await S.ask("ApplyGroup", [1]);
+    const ex = await S.ask("ExitGroup", [1]);
+    const w = await S.ask("Worship", [1, 1]);
+    const gwg = await S.ask("GetWorShipGold", []);
+    const gs = await S.ask("GroupSetting", [20806, 2, 30]);
     const res = D(await S.ask("GetGroupResource", []));
     const gf = D(await S.ask("GroupFightStatus", []));
-    const lx = await S.ask("SetGroupFightLineupEx", [1, "10020"]);
-    if (run(81)) wantBug(81, (sg.groups || []).length === 0, "SearchGroup.groups=[] (tab Gia nhập/Tìm bang trống)", "có danh sách bang", JSON.stringify(sg).slice(0, 60));
-    if (run(82)) wantBug(82, ERR(cg) !== null, "CreateGroup = " + errText(cg), "tạo bang/xin vào/rời bang chạy theo config", "");
-    if (run(83)) wantBug(83, ERR(w) !== null, "Worship = " + errText(w), "lễ bái + nhận thưởng", "");
-    if (run(84)) wantBug(84, !ERR(gs) && Object.keys(D(gs)).length === 0, "GroupSetting trả {} (báo thành công mà không lưu gì)", "lưu cấu hình bang thật", errText(gs));
-    if (run(85)) wantBug(85, typeof res.resource === "object", "GetGroupResource.resource = " + JSON.stringify(res.resource) + " (HUD hiện '[object Object]')", "resource là số", "");
-    if (run(86)) wantBug(86, Number(gf.status) === 0, "GroupFightStatus.status=0 (ngoài 1..5 của WarConst ⇒ luôn 'Đã bỏ mất thời gian tham chiến')", "status trong 1..5", JSON.stringify(gf));
+    const grank = D(await S.ask("GroupRank", []));
+    const lx = await S.ask("SetGroupFightLineupEx", [1, "10070"]);
+    const notModeled = (r) => { const e = ERR(r); return !!e && /chưa có trong bản test|chưa hỗ trợ/i.test(String(e.msg || "")); };
+    if (run(81)) want(81,
+      Array.isArray(bm.groups) && Array.isArray(bm.logs) && Array.isArray(sg.groups) && Array.isArray(sg.logs) && Array.isArray(grank.groups),
+      "#81 BestMatchGroups/SearchGroup/GroupRank trả mảng đúng dạng (danh sách bang thật kiểm ở tests/t11d_guild.js)",
+      "reply sai dạng: " + JSON.stringify({ bm, sg, grank }).slice(0, 120));
+    if (run(82)) want(82,
+      ERR(cg) !== null && !!ERR(cg) && Number(ERR(cg).code) === 18003 && !notModeled(cg) && !notModeled(ap) && !notModeled(ex),
+      "#82 tạo/xin/rời bang chạy theo luật: Lv.1 bị chặn đúng lý do cấp đội (mã 18003), không còn 'chưa có trong bản test local'",
+      "CreateGroup = " + errText(cg) + " · ApplyGroup = " + errText(ap) + " · ExitGroup = " + errText(ex));
+    if (run(83)) want(83,
+      ERR(w) !== null && !notModeled(w) && ERR(w) !== null && /bang hội/i.test(String((ERR(w) || {}).msg || "")) && ERR(gwg) !== null && !notModeled(gwg),
+      "#83 Worship/GetWorShipGold có handler thật: chưa ở trong bang ⇒ câu lỗi đúng lý do (không còn 'chưa có')",
+      "Worship = " + errText(w) + " · GetWorShipGold = " + errText(gwg));
+    if (run(84)) want(84,
+      ERR(gs) !== null && !notModeled(gs) && /bang hội/i.test(String((ERR(gs) || {}).msg || "")),
+      "#84 GroupSetting không còn trả {} im lặng: chưa ở trong bang ⇒ lỗi rõ lý do (lưu cấu hình kiểm ở tests/t11d_guild.js)",
+      "GroupSetting = " + errText(gs));
+    if (run(85)) want(85,
+      typeof res.resource === "number",
+      "#85 GetGroupResource.resource là SỐ (HUD không còn '[object Object]')",
+      "resource = " + JSON.stringify(res.resource));
+    if (run(86)) want(86,
+      [1, 2, 3, 4, 5].indexOf(Number(gf.status)) >= 0 && Number(gf.change_time) > 0,
+      "#86 GroupFightStatus.status thuộc 1..5 của WarConst + có change_time",
+      "GroupFightStatus = " + JSON.stringify(gf));
     if (run(87)) wantBug(87, ERR(lx) !== null, "SetGroupFightLineupEx = " + errText(lx), "sửa được đội hình thủ bang", "");
   }
   if (run(88) || run(89)) {

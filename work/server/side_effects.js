@@ -18,6 +18,8 @@
 const S = require("./state");
 const ACTIVITY = require("./activity_store");
 const mailStore = require("./mail_store");
+// Bang hội: state chung của server (guild_store.js) — tài nguyên bang + lượt trong ngày.
+const GUILD = require("./guild_store");
 
 const CONF = S.CONFIG;
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -129,6 +131,12 @@ function resetDayCounters(st) {
   if (st.misc && st.misc.chargesCounters) { st.misc.chargesCounters.taskGold = 0; st.misc.chargesCounters.chat = 0; }
   // Lượt đánh ải + số lần mua thêm lượt (chapter_count.js) cũng là bộ đếm "hôm nay".
   if (st.misc) st.misc.chapterCount = {};
+  // Bang hội: lượt quyên góp (vàng/KC) + lượt lễ bái trong ngày (guild_store.js progress()). Trước đây
+  // hai bộ đếm này không có chỗ reset nên dùng hết là khoá vĩnh viễn (cùng loại lỗi #39/#61).
+  if (st.misc && st.misc.guild) {
+    st.misc.guild.used = { gold: 0, diamond: 0 };
+    st.misc.guild.worship = 0;
+  }
 }
 
 // Thứ trong tuần của NGÀY GAME (mốc 05:00): 1 = Thứ Hai … 7 = Chủ Nhật — đúng cách client đọc
@@ -218,6 +226,15 @@ function advance(ctx = {}) {
   const st = S.getState();
   const now = NOW();
   resetIfDue(st, now);
+  // Tài nguyên bang: thành viên tiêu hao 1 thể lực ⇒ +1 tài nguyên bang (DeclareWarRuleView_03) — đây
+  // là nguồn DUY NHẤT của con số HUD tài nguyên bang, nên nó phải nằm ở chỗ này chứ không ở handler.
+  if (Number(ctx.spSpent) > 0) {
+    const entry = GUILD.myEntry();
+    if (entry) {
+      GUILD.addResource(entry.guild, ctx.spSpent);
+      GUILD.save();
+    }
+  }
   ACTIVITY.resetIfNewCycle(now, st);
   // Đăng nhập chỉ đếm một lần mỗi ngày (mở hai tab / đăng nhập lại không cộng thêm ngày): kiểm TRƯỚC
   // khi cộng, vì noteLoginDay có ghi trạng thái.

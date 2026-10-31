@@ -280,13 +280,19 @@ const CASES = {
   UnlockBreast: async (c) => {
     if (!(await ensureBeast(c, heroId0()))) return { broken: "không mở được Vĩ thú đầu tiên (thiếu hồn)" };
     // Đoạn trên là setup; lệnh đích là mở khoá cho NINJA THỨ HAI để đo đúng 1 lần.
-    // Tài khoản mới chỉ có 1 ninja: mở rương đồng miễn phí đầu (hướng dẫn) để có ninja thứ hai như người chơi thật.
+    // Tài khoản mới chỉ có 1 ninja: mở 2 rương hướng dẫn miễn phí để có ninja thứ hai như người chơi thật.
     await c.ask("BuyBox", [1, 1]);
+    await c.ask("BuyBox", [2, 1]);
     const owned = Object.keys(((await c.ask("GetHeros", [])).data || {}).heros || {}).map(Number);
-    const target = owned.find((id) => id !== heroId0());
-    if (!target) return { broken: "tài khoản chỉ có 1 ninja" };
-    await c.ask("BuySoulShopItem", [target, 1]);
-    return run(c, "UnlockBreast", [target]);
+    // Shop Bó Ren chỉ bán hồn của 12 ninja đầu config (zz_fix_lists.SOUL_HERO_IDS), còn rương đồng rút
+    // NGẪU NHIÊN trong pool ⇒ ninja vừa rút có thể không mua được hồn. Thử từng ninja đang có: ninja nào
+    // mua được hồn thì dùng làm đích (không đổi luật nào, chỉ chọn đích hợp lệ).
+    for (const target of owned.filter((id) => id !== heroId0())) {
+      const bought = await c.ask("BuySoulShopItem", [target, 1]);
+      if (bought.error) continue;
+      return run(c, "UnlockBreast", [target]);
+    }
+    return { broken: "shop hồn không bán hồn của ninja nào đang có (" + owned.join(",") + ")" };
   },
   UpgradeBeastByEquip: async (c) => {
     if (!(await ensureBeast(c, heroId0()))) return { broken: "không mở được Vĩ thú đầu tiên (thiếu hồn)" };

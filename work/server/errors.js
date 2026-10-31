@@ -175,6 +175,37 @@ const E = {
   mineralNotDone: () => e(CODE.MINERAL_NOT_DONE, "Mỏ chưa khai thác xong"),
   beastMissing: (name) => e(CODE.BEAST_MISSING, (name || "Vĩ thú") + " chưa mở"),
 
+  // ---- bang hội (T11d) ----
+  // Mỗi lý do game thật có một câu riêng: màn Bang Hội chỉ hiện `msg` (Macro.js getPkgError), nên câu
+  // chung "Yêu cầu không hợp lệ" không nói được người chơi đang thiếu gì.
+  guildNotIn: () => e(CODE.INVALID, "Bạn chưa ở trong bang hội nào"),
+  guildAlready: () => e(CODE.INVALID, "Bạn đang ở trong một bang hội, hãy rời bang trước"),
+  guildMissing: () => e(CODE.INVALID, "Bang hội này không tồn tại"),
+  guildLevel: (need) => e(CODE.NO_LEVEL, withNeed("Chưa đủ cấp đội để mở bang hội", need)),
+  guildMinLevel: (need) => e(CODE.NO_LEVEL, withNeed("Chưa đủ cấp đội để vào bang này", need)),
+  guildNameInvalid: () => e(CODE.NAME_INVALID, "Tên bang hội phải có từ 1 đến 8 ký tự"),
+  guildNameTaken: () => e(CODE.NAME_EXISTS, "Đã có bang hội khác dùng tên này, hãy chọn tên khác"),
+  guildRole: () => e(CODE.INVALID, "Chỉ Chủ Bang hoặc Trưởng Lão mới làm được việc này"),
+  guildFull: () => e(CODE.INVALID, "Bang hội đã đủ thành viên"),
+  guildClosed: () => e(CODE.INVALID, "Bang hội này không cho người lạ gia nhập"),
+  guildMemberMissing: () => e(CODE.INVALID, "Người chơi này không ở trong bang của bạn"),
+  guildApplyMissing: () => e(CODE.INVALID, "Không có đơn xin vào bang nào của người chơi này"),
+  // Thiết lập bang: 3 kiểu gia nhập (UnionConst.js:26-28) + cấp tối thiểu 30..99 (SetUnionView.js:112-127).
+  guildSettingType: () => e(CODE.INVALID, "Kiểu gia nhập phải là 1, 2 hoặc 3"),
+  guildSettingMinLv: () => e(CODE.INVALID, "Cấp đội tối thiểu phải từ 30 đến 99"),
+  // Lễ bái: client chỉ cho lễ bái người cao hơn mình từ 3 cấp đội (UnionMemberItemRender.js:43).
+  guildWorshipSelf: () => e(CODE.INVALID, "Không thể tự lễ bái chính mình"),
+  guildWorshipLow: () => e(CODE.INVALID, "Chỉ lễ bái được người chơi cao hơn mình ít nhất 3 cấp đội"),
+  guildWorshipType: () => e(CODE.INVALID, "Kiểu lễ bái phải là 1, 2 hoặc 3"),
+  // Bang chiến: 4 điều kiện khiêu chiến của DeclareWarRuleView_01..05 (giờ, thành viên, tài nguyên).
+  guildWarTime: () => e(CODE.INVALID, "Đã quá 18 giờ nên hôm nay không khiêu chiến được"),
+  guildWarDeclared: () => e(CODE.INVALID, "Bang hội đã khiêu chiến rồi"),
+  guildWarMembers: (need) => e(CODE.INVALID, withNeed("Bang hội chưa đủ thành viên để khiêu chiến", need)),
+  guildWarResource: (need) => e(CODE.NO_ITEM, withNeed("Tài nguyên bang không đủ", need)),
+  // Kế thừa bang: Chủ Bang phải vắng >= GROUP_BOSS_EXTEND_DAY = 15 ngày (UnionManageView_onlyinherit).
+  guildExtendWait: (days) => e(CODE.INVALID,
+    "Chủ Bang vẫn còn hoạt động trong " + (Number(days) || 15) + " ngày gần đây nên chưa kế thừa được"),
+
   // ---- battle ----
   // A result for a battle the server no longer has: the client left the scene (dropped socket,
   // reload) or already sent this result once. 18006 is the client row "Mạng không ổn định…" — the

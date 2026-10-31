@@ -9,8 +9,11 @@ async function reset() {
   if (!/_test$/.test(name)) {
     throw new Error("MOCK_RESET chỉ dùng cho DB *_test (PGDATABASE=" + name + ")");
   }
-  await pool.query("TRUNCATE characters, accounts RESTART IDENTITY CASCADE");
-  console.log("MOCK_RESET: đã xoá nhân vật/tài khoản trong " + name);
+  // server_state giữ state CHUNG của server (bang hội — guild_store.js, migration 008). Nó không có
+  // khoá ngoại tới characters nên TRUNCATE ... CASCADE không xoá hộ: phải kể tên ở đây, nếu không
+  // bang của lần chạy trước còn nguyên và tài khoản mới sẽ thấy bang lạ trong danh sách.
+  await pool.query("TRUNCATE characters, accounts, server_state RESTART IDENTITY CASCADE");
+  console.log("MOCK_RESET: đã xoá nhân vật/tài khoản/state server trong " + name);
 }
 
 module.exports = { reset };
