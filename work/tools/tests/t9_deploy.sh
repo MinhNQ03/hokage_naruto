@@ -157,6 +157,56 @@ if [ "$ST_OK" = 1 ]; then
 fi
 rm -rf "$STAGE"
 
+# ---------------------------------------------------------------- 2c. chạy THẬT update.sh với "ssh giả"
+# Test này chạy đúng nhánh đẩy code của update.sh (mkdir → tar qua ống ssh → chmod → gọi
+# install.sh/activate.sh) nhưng thay ssh bằng một stub chạy lệnh ngay trên máy này, và đẩy vào thư
+# mục tạm (DEPLOY_REMOTE_DIR) thay vì /opt/ninja. Bước cuối (install.sh) DỪNG vì không phải root —
+# đúng ý: KHÔNG bao giờ chạy install.sh thật trên máy dev.
+echo
+echo "== 2c. Chạy thật nhánh đẩy code của update.sh (ssh giả + thư mục tạm) =="
+if [ "$(id -u)" = 0 ]; then
+  skip "đang chạy bằng root — KHÔNG chạy install.sh trên máy này"
+else
+  STAGE2="$OUT/stage2"
+  rm -rf "$STAGE2"; mkdir -p "$STAGE2"
+  FAKESSH="$OUT/fakessh.sh"
+  printf '%s\n' '#!/usr/bin/env bash' \
+    '# ssh giả: ghi lại tham số rồi chạy lệnh "remote" ngay trên máy này (chỉ dùng cho test T9).' \
+    'echo "FAKESSH: $*" >> "$FAKESSH_LOG"' \
+    'while [ $# -gt 0 ]; do case "$1" in -o|-p|-i) shift 2 ;; -*) shift ;; *) break ;; esac; done' \
+    'host=$1; shift' \
+    'echo "HOST: $host" >> "$FAKESSH_LOG"' \
+    'exec bash -c "$*"' > "$FAKESSH"
+  chmod +x "$FAKESSH"
+  export FAKESSH_LOG="$OUT/fakessh.log"
+  : > "$FAKESSH_LOG"
+  if NINJA_VPS=127.0.0.1 SSH_BIN="$FAKESSH" DEPLOY_REMOTE_DIR="$STAGE2" \
+       bash "$DEPLOY/update.sh" --ref "$TEST_REF" --yes > "$OUT/fake_bootstrap.txt" 2>&1; then
+    bad "update.sh báo thành công dù install.sh không chạy được bằng user thường"
+  else
+    ok "update.sh đi hết nhánh đẩy code rồi dừng ở bước cần root (đúng)"
+  fi
+  grep -q 'đã đẩy' "$OUT/fake_bootstrap.txt" && ok "update.sh báo đã đẩy xong code" || bad "update.sh không báo đẩy xong"
+  grep -qE 'must be run as root|chạy bằng root|phải chạy bằng root' "$OUT/fake_bootstrap.txt" \
+    && ok "bước cuối dừng vì không phải root (không chạy install.sh thật trên máy dev)" \
+    || bad "không thấy chốt root ở bước cuối"
+  grep -q "HOST: root@127.0.0.1" "$FAKESSH_LOG" && ok "ssh nhận đúng user root + NINJA_VPS" || bad "ssh không nhận đúng host"
+  grep -q -- "-i $HOME/.ssh/ninja_vps_ed25519" "$FAKESSH_LOG" && ok "ssh thật sự dùng khoá triển khai của dự án" \
+    || bad "ssh không dùng khoá triển khai"
+  grep -q "tar -xzf" "$FAKESSH_LOG" && grep -q "node_modules" "$FAKESSH_LOG" \
+    && ok "lệnh giải nén trên VPS có loại node_modules" || bad "lệnh giải nén thiếu bộ lọc node_modules"
+  for f in work/server/index.js work/admin/server.js work/deploy/install.sh work/deploy/activate.sh \
+           work/server/db/migrations/001_init.sql; do
+    [ -f "$STAGE2/$f" ] && ok "đẩy thật có $f" || bad "đẩy thật THIẾU $f"
+  done
+  [ -f "$STAGE2/work/decoded/res_vn/res/ConfigData.json" ] && ok "đẩy thật có dữ liệu config của server" \
+    || bad "đẩy thật thiếu dữ liệu config của server"
+  [ ! -e "$STAGE2/work/server/node_modules" ] && ok "đẩy thật KHÔNG kèm node_modules" || bad "đẩy thật có node_modules"
+  [ -x "$STAGE2/work/deploy/backup.sh" ] && ok "script trên "VPS" được chmod +x (backup.sh chạy được từ systemd)" \
+    || bad "script trên "VPS" thiếu bit +x"
+  rm -rf "$STAGE2"
+fi
+
 # ---------------------------------------------------------------- 3. backup + restore thật
 echo
 echo "== 3. backup.sh + restore.sh (trên DB test, không có VPS) =="
