@@ -51,7 +51,7 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 ## Cập nhật ~22:30 (J15 `t9` — nhánh `task/T9-deploy`)
 - **T9 XONG phần viết sẵn, chờ IP VPS**: `work/deploy/` (install.sh, activate.sh, update.sh, backup.sh,
   restore.sh, tls.sh, common.sh, systemd/*, README.md). Báo cáo `work/tools/reports/T9.md`, bằng chứng
-  `work/tools/reports/T9/`. Test: `bash work/tools/tests/t9_deploy.sh` (73 PASS/0 FAIL/1 SKIP shellcheck)
+  `work/tools/reports/T9/`. Test: `bash work/tools/tests/t9_deploy.sh` (122 PASS/0 FAIL/1 SKIP shellcheck)
   + `work/tools/tests/t9_sigterm.js` (trong regress). Đã sửa thêm: game server bắt SIGTERM/SIGINT →
   `persist.flush()` (chờ cả lần ghi phát sinh khi dừng) rồi thoát; `admin_notify.stop()` trả kết nối
   LISTEN (trước đó `pool.end()` treo, tiến trình không thoát); `MOCK_HOST` (mặc định 127.0.0.1).
@@ -68,5 +68,5 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
   `~/.ssh/ninja_vps_ed25519` (`IdentitiesOnly=yes`); `install.sh` bước 10/12 tắt đăng nhập SSH bằng mật
   khẩu (`PermitRootLogin prohibit-password`, `PasswordAuthentication no`), giữ khoá cho root để
   update.sh chạy, có chốt `sshd -t` + chỉ bật khi `/root/.ssh/authorized_keys` đã có khoá; README đổi
-  sang `NINJA_VPS=<ip>` + `-i $SSH_KEY`. Test `t9_deploy.sh` nay 108 PASS. Khi có IP:
+  sang `NINJA_VPS=<ip>` + `-i $SSH_KEY`. Test `t9_deploy.sh` nay 122 PASS (có cả ca chạy THẬT nhánh đẩy code bằng ssh giả). Khi có IP:
   `NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1`.
