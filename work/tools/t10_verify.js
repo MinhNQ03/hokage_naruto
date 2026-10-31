@@ -283,12 +283,25 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
 
   // ---------------- Học viện / Cứ điểm / Ải đặc biệt ----------------
   if (run(54)) {
-    const p1 = D(await S.ask("PlayerSchoolInfo", [])).playerSchool || {};
-    await new Promise((res) => setTimeout(res, 1500));
-    const p2 = D(await S.ask("PlayerSchoolInfo", [])).playerSchool || {};
-    const frozen = p1.school_2_expire_time === p2.school_2_expire_time;
-    wantBug(54, frozen, "đồng hồ khoá học đứng yên (school_2_expire_time " + p1.school_2_expire_time + " = " + p2.school_2_expire_time + ", cố định NOW+7200)",
-      "đồng hồ chạy theo school.disappear_time", "");
+    // Luật (hoc_vien.md mục 1-2): ô 1 luôn có khoá cơ bản và KHÔNG đếm ngược; ô 2..5 chỉ có khi > 0 và
+    // hạn của nó là `school.disappear_time` (giây). Trước T11a: 5 khoá gán cứng + hạn NOW+7200.
+    const schoolCfg = {};
+    for (const r of CONF.school) schoolCfg[Number(r.id)] = r;
+    const p0 = D(await S.ask("PlayerSchoolInfo", [])).playerSchool || {};
+    const slots0 = [1, 2, 3, 4, 5].map((i) => Number(p0["school_" + i]) || 0);
+    const done = await S.ask("CompleteSchoolWithoutFight", [1]);
+    const p1 = D(done).playerSchool || {};
+    const next = Number(p1.school_2) || 0;
+    const left = (Number(p1.school_2_expire_time) || 0) - Math.floor(Date.now() / 1000);
+    const want = Number((schoolCfg[next] || {}).disappear_time) || 0;
+    const slots1 = [1, 2, 3, 4, 5].map((i) => Number(p1["school_" + i]) || 0);
+    const stillBug = slots0.filter((x) => x > 0).length !== 1 || (Number(p0.school_1) || 0) !== 1101
+      || !(next > 0) || !(left > 0) || left > want || want <= 0
+      || [3, 4, 5].some((i) => Number(p1["school_" + i]) > 0);
+    wantBug(54, stillBug,
+      "khoá học: mới vào " + slots0.join("/") + ", học xong ô 1 còn hạn " + left + " s (config disappear_time=" + want + ")",
+      "mới vào đúng 1 khoá cơ bản, học xong khoá kế sang ô 2 với hạn = school.disappear_time",
+      "ô " + slots0.join("/") + " → " + slots1.join("/") + " · " + errText(done));
   }
   if (run(55)) {
     const bf = await S.ask("BeforeSchoolFight", [1]);

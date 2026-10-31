@@ -44,34 +44,53 @@ function grantAll(list) {
 const player = () => global.__player || {};
 
 // ---------- School (training courses) ----------
-// playerSchool.school_N holds a school id (Config.school); slots 2-5 expire. Completing a course
-// (sweep, no-fight, or AfterSchoolFight) gives drops and replaces the course with one of its adv_id.
-// Giữ 5 khoá mặc định: hoc_vien.md ghi rõ ô 1 luôn có một khoá (mặc định mock 1101) và ô 2..5 "phụ
-// thuộc server"; mock chưa có lệnh mở khoá mới, nên bỏ 4 ô này làm màn Học viện chỉ còn 1 thẻ.
-const school = () => S.miscGet("school", () => ({
-  school_1: 1101,
-  school_2: 1201, school_2_expire_time: NOW() + 7200,
-  school_3: 1301, school_3_expire_time: NOW() + 7200,
-  school_4: 1401, school_4_expire_time: NOW() + 7200,
-  school_5: 1501, school_5_expire_time: NOW() + 7200,
-}));
+// playerSchool.school_N holds a school id (Config.school). Ô 1 luôn có một khoá cơ bản và KHÔNG có đếm
+// ngược (TrainView.js:54 ép `school_expire_time: -1`); ô 2..5 chỉ hiện khi id > 0 (TrainView.js:60-78)
+// và hạn của chúng là `school.disappear_time` (giây, 0 = không hết hạn — ConfigSchool.js:15). Đồng hồ
+// trên thẻ đếm ngược tới `school_N_expire_time` do server trả rồi hỏi lại khi về 0
+// (TrainItemRender.js:89-96, :137-150). Trước T11a mock gán cứng 5 khoá với hạn `NOW()+7200` cho mọi
+// tài khoản nên hạn không theo config và khoá không bao giờ biến mất (#54).
+const BASIC_COURSE = 1101;
+const school = () => S.miscGet("school", () => ({ school_1: BASIC_COURSE }));
+// Hạn của khoá theo config; 0 = không hết hạn (nhóm 11xx).
+function schoolDeadline(id, now) {
+  const secs = Number((schoolById[id] || {}).disappear_time) || 0;
+  return secs > 0 ? now + secs : 0;
+}
+// Bỏ các ô đã quá hạn trước khi trả lời (client chỉ hỏi lại, không tự xoá khoá).
+function schoolSync() {
+  const st = school();
+  const now = NOW();
+  if (!(Number(st.school_1) > 0)) st.school_1 = BASIC_COURSE;
+  for (let i = 2; i <= 5; i++) {
+    if (!(Number(st["school_" + i]) > 0)) continue;
+    const until = Number(st["school_" + i + "_expire_time"]) || 0;
+    if (until > 0 && now >= until) { delete st["school_" + i]; delete st["school_" + i + "_expire_time"]; }
+  }
+  return st;
+}
 
 function completeSchool(index) {
-  const key = "school_" + index;
-  const id = school()[key];
-  const cfg = schoolById[id];
+  const st = schoolSync();
+  const cfg = schoolById[st["school_" + index]];
   if (!cfg) return E.itemMissing("Khóa học");
   const items = drops([S.drawChapterBox(cfg.chapter_id)], 2);
   const adv = String(cfg.adv_id || "").split(";").map(Number).filter((x) => schoolById[x]);
-  if (adv.length) {
-    school()[key] = adv[Math.floor(Math.random() * adv.length)];
-    if (index > 1) school()[key + "_expire_time"] = NOW() + 7200;
+  // Khoá kế xuất hiện ở ô KẾ TIẾP và các ô cao hơn bị xoá: SchoolRewardView.js:70-77 chỉ báo "có
+  // khoá mới" khi ô cuối có index LỚN HƠN ô vừa học, và client xác nhận trước khi học lại khoá thấp
+  // rằng "khoá cao hơn sẽ biến mất" (TrainItemRender.js:181-186). Nhánh cuối (adv_id = "0") giữ khoá.
+  if (adv.length && index < 5) {
+    for (let i = index + 2; i <= 5; i++) { delete st["school_" + i]; delete st["school_" + i + "_expire_time"]; }
+    const next = "school_" + (index + 1);
+    st[next] = adv[Math.floor(Math.random() * adv.length)];
+    const until = schoolDeadline(st[next], NOW());
+    if (until > 0) st[next + "_expire_time"] = until; else delete st[next + "_expire_time"];
   }
-  return { playerSchool: Object.assign({}, school()), items: grantAll(items) };
+  return { playerSchool: Object.assign({}, schoolSync()), items: grantAll(items) };
 }
 
 function chargeSchool(index, useStone) {
-  const cfg = schoolById[school()["school_" + index]];
+  const cfg = schoolById[schoolSync()["school_" + index]];
   const p = player();
   if (!cfg) return null;
   const field = useStone ? "stone" : (global.__currency && global.__currency[cfg.cost_type]) || "gold";
@@ -164,7 +183,7 @@ function npcTreasure() {
 
 module.exports = {
   // School
-  PlayerSchoolInfo: () => ({ playerSchool: Object.assign({}, school()) }),
+  PlayerSchoolInfo: () => ({ playerSchool: Object.assign({}, schoolSync()) }),
   CompleteSchoolWithoutFight: (params = []) => {
     const index = Number(params[0]) || 1;
     const err = chargeSchool(index, false);
@@ -182,7 +201,7 @@ module.exports = {
   AfterSchoolFight: (params = []) => {
     const p = SESSION.take(S.currentPlayerId(), params[0], "school");
     if (!p) return E.fightExpired();
-    if (!(Number(params[1]) === 1 || params[1] === true)) return { playerSchool: Object.assign({}, school()), items: [] };
+    if (!(Number(params[1]) === 1 || params[1] === true)) return { playerSchool: Object.assign({}, schoolSync()), items: [] };
     return completeSchool(p.index);
   },
 
