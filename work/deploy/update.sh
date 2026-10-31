@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# Đẩy bản master ĐÃ REVIEW từ máy dev này lên VPS (Ubuntu 24.04, xem work/deploy/README.md).
+# Chạy trên MÁY DEV, trong clone này:
+#
+#   bash work/deploy/update.sh --host root@203.0.113.5              # cập nhật (hoặc cài lần đầu)
+#   bash work/deploy/update.sh --host root@203.0.113.5 --dry-run    # chỉ IN danh sách file + dung lượng
+#   bash work/deploy/update.sh --host root@IP --ref master --yes    # không hỏi lại
+#   bash work/deploy/update.sh --host root@IP --admin-user gm1      # cài lần đầu + tạo GM owner
+#
+# Việc nó làm:
+#   1. lấy ĐÚNG nội dung commit <ref> (mặc định master) bằng `git archive` — không phải cây đang sửa dở;
+#   2. chỉ đẩy: work/server, work/admin, work/deploy + work/decoded/res_vn/res/ConfigData.json
+#      (config thật mà server/admin đọc). KHÔNG đẩy work/ipa, work/client, work/decoded khác,
+#      node_modules, *.ipa/*.apk, *.log; tổng phải < 50 MB (chặn ngay trên máy dev);
+#   3. giải nén vào /opt/ninja trên VPS, rồi chạy activate.sh (npm ci --omit=dev → migrate →
+#      dừng game CHỜ GHI XONG → khởi động lại → health check). Lần đầu: chạy install.sh (bootstrap).
+#
+# Không chứa bí mật, không push git, không đụng gì trên máy này ngoài đọc repo.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/../.." && pwd)
+
+HOST=""
+REF=${DEPLOY_REF:-master}
+PORT=22
+IDENTITY=""
+REMOTE_DIR=/opt/ninja
+YES=0
+DRY=0
+ADMIN_USER=""
+FORCE_INSTALL=0
+SSH_BIN=${SSH_BIN:-ssh}          # test tự đặt /bin/false để chứng minh --dry-run không gọi mạng
+MAX_BYTES=$((50 * 1024 * 1024))  # trần dung lượng bản đẩy lên (yêu cầu T9: < 50 MB)
+
+usage() { sed -n '2,20p' "$0"; exit "${1:-0}"; }
+die() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
+log() { printf '[%s] %s\n' "$(basename "$0")" "$*"; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --host) HOST=${2:-}; shift ;;
+    --ref) REF=${2:-}; shift ;;
+    --port) PORT=${2:-}; shift ;;
+    --identity|-i) IDENTITY=${2:-}; shift ;;
+    --admin-user) ADMIN_USER=${2:-}; shift ;;
+    --dry-run) DRY=1 ;;
+    --yes|-y) YES=1 ;;
+    --bootstrap) FORCE_INSTALL=1 ;;
+    -h|--help) usage 0 ;;
+    *) die "tham số lạ: $1 (xem --help)" ;;
+  esac
+  shift
+done
+[ "$DRY" = 1 ] || [ -n "$HOST" ] || usage 2
+[ -d "$REPO/work/server" ] || die "không thấy $REPO/work/server — chạy script trong clone của dự án"
+
+# ---------------------------------------------------------------- 1. danh sách file của đúng commit
+# "master" có thể là nhánh local (clone khác) hoặc remote (clone này: remote tên `main`, nhánh master).
+REF_USED=""
+for cand in "$REF" "main/$REF" "origin/$REF"; do
+  if git -C "$REPO" rev-parse --verify --quiet "$cand^{commit}" >/dev/null; then REF_USED=$cand; break; fi
+done
+[ -n "$REF_USED" ] || die "không có ref '$REF' trong repo (đã thử: $REF, main/$REF, origin/$REF)"
+SHA=$(git -C "$REPO" rev-parse --verify "$REF_USED^{commit}")
+SUBJECT=$(git -C "$REPO" log -1 --format='%h %s' "$SHA")
+
+# Bốn nhóm cần đẩy. ConfigData.json là config THẬT (7,7 MB) mà server + admin đọc lúc chạy.
+PATHS=(work/server work/admin work/deploy work/decoded/res_vn/res/ConfigData.json)
+
+# Bỏ ra khỏi bản đẩy: node_modules (VPS chạy `npm ci`), test của admin (cần work/tools, không có trên VPS),
+# log; mọi đường dẫn bị cấm đẩy; và mọi thứ không nằm trong bốn nhóm trên.
+keep_path() {
+  local p=$1
+  case "$p" in
+    work/decoded/res_vn/res/ConfigData.json) return 0 ;;             # config thật: ĐƯỢC đẩy
+    work/server/node_modules/*) return 1 ;;
+    work/admin/test/*) return 1 ;;
+    work/ipa/*|work/client/*|work/decoded/*|work/venv/*|work/tools/*) return 1 ;;
+    *.ipa|*.apk|*.log|*.dump|*.sql.gz) return 1 ;;
+    work/server/*|work/admin/*|work/deploy/*) return 0 ;;
+  esac
+  return 1
+}
+
+LIST_FILE=$(mktemp)   # danh sách "size<TAB>path" (không để trong /tmp: chỉ là biến tạm của lần chạy)
+trap 'rm -f "$LIST_FILE"' EXIT
+# git ls-tree -l in ra: "<mode> <type> <sha>    <size>\t<path>"
+while IFS=$'\t' read -r size path; do
+  [ -n "${path:-}" ] || continue
+  keep_path "$path" || continue
+  printf '%s\t%s\n' "$size" "$path" >> "$LIST_FILE"
+done < <(git -C "$REPO" ls-tree -r -l --full-name "$SHA" -- "${PATHS[@]}" \
+           | awk -F'\t' 'NF==2 { n=split($1, f, " "); print f[n] "\t" $2 }')
+
+COUNT=$(wc -l < "$LIST_FILE" | tr -d ' ')
+TOTAL=$(awk -F'\t' '{s+=$1} END{printf "%d", s+0}' "$LIST_FILE")
+TOTAL_MB=$(awk -v b="$TOTAL" 'BEGIN{printf "%.1f", b/1048576}')
+
+# ---------------------------------------------------------------- 2. in danh sách (--dry-run dừng ở đây)
+log "ref: $REF_USED → $SUBJECT"
+log "$COUNT file, tổng $TOTAL byte (~$TOTAL_MB MB), trần $((MAX_BYTES / 1024 / 1024)) MB"
+if [ "$DRY" = 1 ]; then
+  echo
+  echo "== Danh sách file sẽ đẩy lên $REMOTE_DIR (giải nén đè, KHÔNG gồm node_modules) =="
+  awk -F'\t' '{ printf "  %8.1f KB  %s\n", $1/1024, $2 }' "$LIST_FILE"
+  echo
+  echo "== KHÔNG đẩy (chủ ý) =="
+  echo "  work/ipa/, work/decoded/ (trừ res_vn/res/ConfigData.json), work/client/ (res + src), work/tools/"
+  echo "  work/server/node_modules/ (VPS tự chạy npm ci --omit=dev), work/admin/test/, *.log, *.ipa, *.apk"
+  echo
+  if [ "$TOTAL" -lt "$MAX_BYTES" ]; then
+    log "PASS: tổng $TOTAL byte < $MAX_BYTES (50 MB)"
+    exit 0
+  fi
+  log "FAIL: tổng $TOTAL byte ≥ $MAX_BYTES (50 MB) — kiểm lại danh sách đẩy"
+  exit 1
+fi
+
+# ---------------------------------------------------------------- 3. kiểm tra đích
+SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -p "$PORT")
+[ -n "$IDENTITY" ] && SSH_OPTS+=(-i "$IDENTITY")
+case "$HOST" in
+  *@*) REMOTE_USER=${HOST%@*} ;;
+  *)   REMOTE_USER=root; HOST="root@$HOST"; log "không ghi user@ → dùng root@$HOST" ;;
+esac
+if [ "$REMOTE_USER" = root ]; then SUDO=""; else
+  SUDO="sudo -n "   # user không phải root: cần NOPASSWD cho sudo (hoặc dùng root@ — xem README)
+fi
+ssh_run() { "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "$@"; }
+
+log "kiểm tra SSH tới $HOST (cổng $PORT)…"
+ssh_run true || die "không SSH được tới $HOST — thêm khoá công khai vào ~/.ssh/authorized_keys của VPS trước"
+INSTALLED=0
+if ssh_run "test -f /etc/ninja-game/installed" >/dev/null 2>&1; then INSTALLED=1; fi
+[ "$FORCE_INSTALL" = 1 ] && INSTALLED=0
+if [ "$INSTALLED" = 1 ]; then
+  log "VPS đã cài trước đó → chỉ cập nhật code (activate.sh)"
+else
+  log "lần đầu trên VPS này → cài hệ thống (install.sh: Node, Postgres 16, db.env, systemd, ufw, swap)"
+fi
+
+if [ "$YES" != 1 ] && [ -t 0 ]; then
+  printf 'Tiếp tục đẩy %s file (~%s MB) lên %s? [y/N] ' "$COUNT" "$TOTAL_MB" "$HOST"
+  read -r ans
+  case "$ans" in y|Y|yes|YES) ;; *) die "đã huỷ" ;; esac
+fi
+
+# ---------------------------------------------------------------- 4. đẩy code (đúng nội dung commit)
+log "đẩy code…"
+ssh_run "${SUDO}mkdir -p '$REMOTE_DIR'" || die "không tạo được $REMOTE_DIR trên VPS"
+git -C "$REPO" archive --format=tar.gz "$SHA" -- "${PATHS[@]}" \
+  | ssh_run "${SUDO}tar -xzf - -C '$REMOTE_DIR' --exclude='work/server/node_modules' --exclude='work/admin/test'" \
+  || die "giải nén thất bại trên VPS"
+log "đã đẩy $COUNT file vào $REMOTE_DIR"
+
+# ---------------------------------------------------------------- 5. cài lần đầu / cập nhật
+# backup.sh chạy trực tiếp từ systemd nên file trên VPS phải +x (git không phải lúc nào cũng giữ mode).
+ssh_run "${SUDO}chmod +x '$REMOTE_DIR'/work/deploy/*.sh" || die "không đặt được quyền chạy cho script trên VPS"
+if [ "$INSTALLED" = 1 ]; then
+  log "chạy activate.sh trên VPS (npm ci, migrate, restart có chờ ghi xong)…"
+  ssh_run "${SUDO}bash '$REMOTE_DIR/work/deploy/activate.sh'" || die "activate.sh thất bại trên VPS"
+else
+  ARGS=""
+  [ -n "$ADMIN_USER" ] && ARGS="--admin-user '$ADMIN_USER'"
+  log "chạy install.sh trên VPS (lần đầu)…"
+  ssh_run "${SUDO}bash '$REMOTE_DIR/work/deploy/install.sh' $ARGS" || die "install.sh thất bại trên VPS"
+fi
+
+# ---------------------------------------------------------------- 6. tổng kết
+cat <<EOF
+
+XONG: $SUBJECT
+  VPS       : $HOST   (code ở $REMOTE_DIR)
+  dịch vụ   : systemctl status ninja-game ninja-admin
+  nhật ký   : ssh -p $PORT $HOST 'journalctl -u ninja-game -n 50'
+  GM console: ssh -L 8890:127.0.0.1:8890 -p $PORT $HOST   rồi mở http://127.0.0.1:8890
+
+Kiểm sau khi lên sóng: xem work/deploy/README.md mục "Kiểm sau khi cài".
+EOF
