@@ -72,8 +72,8 @@ log "cổng game ${GAME_PORT}/tcp (auth HTTP + WebSocket), cổng admin ${ADMIN_
 # ---------------------------------------------------------------- 2. gói cơ bản
 step "2/12 Gói hệ thống cơ bản"
 export DEBIAN_FRONTEND=noninteractive
-run apt-get update -qq
-run apt-get install -y -qq ca-certificates curl gnupg jq rsync ufw logrotate
+run apt-get -o DPkg::Lock::Timeout=900 update -qq
+run apt-get -o DPkg::Lock::Timeout=900 install -y -qq ca-certificates curl gnupg jq rsync ufw logrotate
 
 # ---------------------------------------------------------------- 3. Node LTS
 step "3/12 Node LTS (${NODE_MAJOR}.x)"
@@ -91,11 +91,11 @@ else
   # NodeSource: repo chính thức cho Node LTS trên Ubuntu (khoá + danh sách gói). Kho này có thể CHƯA hỗ
   # trợ bản Ubuntu mới (vd 26.04) → quay về nodejs của Ubuntu, miễn là Node >= 18 cho code của game.
   if run_sh "curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash -"; then
-    run apt-get install -y -qq nodejs
+    run apt-get -o DPkg::Lock::Timeout=900 install -y -qq nodejs
     log "  đã cài node từ NodeSource ${NODE_MAJOR}.x"
   else
     warn "kho NodeSource lỗi/chưa hỗ trợ Ubuntu ${OS_VER} → dùng nodejs của Ubuntu (cần >= 18)"
-    run apt-get install -y -qq nodejs npm
+    run apt-get -o DPkg::Lock::Timeout=900 install -y -qq nodejs npm
   fi
   command -v node >/dev/null 2>&1 || [ "$DRY" = 1 ] || die "cài node thất bại"
   if [ "$DRY" = 0 ]; then
@@ -121,20 +121,20 @@ else
   CAND=$(apt-cache policy "postgresql-${PG_MAJOR}" 2>/dev/null | awk '/Candidate:/ && !c {print $2; c=1}')
   if [ -z "${CAND:-}" ] || [ "$CAND" = "(none)" ]; then
     log "  kho Ubuntu không có postgresql-${PG_MAJOR} → thử thêm kho PGDG"
-    run apt-get install -y -qq postgresql-common
+    run apt-get -o DPkg::Lock::Timeout=900 install -y -qq postgresql-common
     # (không gọi hàm `warn` trong run_sh: nó chạy ở shell con, không có hàm của common.sh)
     if ! run_sh "yes '' | /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y"; then
       warn "kho PGDG chưa hỗ trợ Ubuntu ${OS_VER} — sẽ dùng bản Postgres của Ubuntu đóng gói"
     fi
-    run apt-get update -qq
+    run apt-get -o DPkg::Lock::Timeout=900 update -qq
   fi
   # Cài 16 nếu được; bản Ubuntu mới mà PGDG chưa có 16 thì dùng đúng bản Ubuntu đóng gói (migration
   # của game chạy được từ PG 14 trở lên: citext, jsonb, generated, partial index).
-  if run apt-get install -y -qq "postgresql-${PG_MAJOR}" "postgresql-client-${PG_MAJOR}"; then
+  if run apt-get -o DPkg::Lock::Timeout=900 install -y -qq "postgresql-${PG_MAJOR}" "postgresql-client-${PG_MAJOR}"; then
     :
   else
     warn "không cài được postgresql-${PG_MAJOR} → dùng bản Postgres mà Ubuntu ${OS_VER} đóng gói"
-    run apt-get install -y -qq postgresql postgresql-client
+    run apt-get -o DPkg::Lock::Timeout=900 install -y -qq postgresql postgresql-client
     CUR_PG=$(installed_pg_major || true)
     [ -n "${CUR_PG:-}" ] && PG_MAJOR=$CUR_PG
     log "  dùng Postgres ${PG_MAJOR} (bản của Ubuntu)"
