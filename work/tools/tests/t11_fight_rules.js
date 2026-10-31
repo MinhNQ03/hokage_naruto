@@ -23,6 +23,8 @@ const count = require(path.join(__dirname, "../../server/handlers/zzz_fight_coun
 const hero = require(path.join(__dirname, "../../server/handlers/zz_hero"));
 const tasks = require(path.join(__dirname, "../../server/handlers/zzz_tasks"));
 const BEASTS = require(path.join(__dirname, "../../server/beast_store"));
+const SPECIAL = require(path.join(__dirname, "../../server/special_fight"));
+const box = require(path.join(__dirname, "../../server/handlers/z_box"));
 
 let fails = 0, passes = 0;
 const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); ok ? passes++ : fails++; };
@@ -40,6 +42,10 @@ function fresh(mut) {
   S.attr.stone = 10000;
   S.attr.sp = 999;
   global.__player = S.attr;
+  // Hai rương hướng dẫn miễn phí: người chơi thật mở để có Tenten 10250 + Naruto 10020 (tài khoản mới
+  // chỉ có Rock Lee 10070 — global_var.INIT_HEROS). Các phép kiểm dưới dùng 10020 như ninja người chơi có.
+  box.BuyBox([1, 1]);
+  box.BuyBox([2, 1]);
   if (mut) mut(S.getState());
   return S.getState();
 }
@@ -87,17 +93,23 @@ const stars = (chapterId, difficult, n) => {
   check(isOpen ? code(rw) === 0 : code(rw) === 18005,
     "#90 open_weekday " + opened.join("/") + " (hôm nay thứ " + SIDE.weekday() + ") ⇒ " + (isOpen ? "vào được" : "lỗi 18005") + ": " + JSON.stringify(errOf(rw)));
 
-  // per_day_count: 55041 = 2 lượt/ngày.
+  // per_day_count: Săn Bắt 55041 = per_day_count 2 + 1 khi VIP ≥ 4 (TrainChooseView.js:96), bộ đếm
+  // theo KHU 5504 ở special_fight.js — không đếm ở chapter_count (T11a #64).
   const chB = S.CONFIG.chapter.find((c) => c.id === 55041);
+  const famB = SPECIAL.familyOf(55041);
   fresh((st) => { st.attr.team_lv = 120; });
   if (!isOpen) {
     check(true, "#90 (hôm nay ải 55041 đóng — bỏ phần per_day_count, lịch mở đã kiểm ở trên)");
   } else {
     const s1 = fight.BeforeSpecialFight([55041, 5, ""]);
-    fight.AfterFight([s1.sign, 1, 3]);
-    CC.addToday(55041, 5, Number(chB.per_day_count) - 1); // đã đánh đủ lượt còn lại
+    fight.AfterSpecialFight([s1.sign, 1, 3]);
+    const want = SPECIAL.perDay(chB);
+    // Người chơi chờ hết cd_time (600 s) giữa các lượt: xoá mốc hồi thay vì chờ thật.
+    SPECIAL.stateOf(famB).at = 0;
+    while (Number(SPECIAL.stateOf(famB).count) < want) SPECIAL.charge(55041);
+    SPECIAL.stateOf(famB).at = 0;
     const s3 = fight.BeforeSpecialFight([55041, 5, ""]);
-    check(code(s3) === 17000, "#90 hết " + chB.per_day_count + " lượt/ngày ⇒ BeforeFight lỗi 17000 (lượt đầy): " + JSON.stringify(errOf(s3)));
+    check(code(s3) === 17000, "#90 hết " + want + " lượt/ngày (khu " + famB + ") ⇒ BeforeSpecialFight lỗi 17000 (lượt đầy): " + JSON.stringify(errOf(s3)));
     // Mua thêm lượt (#91) trả lại lượt ⇒ vào được tiếp.
     const buy = count.ResetChapter([55041, 5]);
     check(!errOf(buy) && count.ChapterCountInfo([55041, 5]).resetCount === 1,
@@ -215,9 +227,11 @@ const stars = (chapterId, difficult, n) => {
   S.addEquip(20001, 1);
   const wrong = hero.LearnEquip([20002, 10020, 1]);
   check(code(wrong) === 43003, "#29 LearnEquip 20002 vào ô 1 (ô 1 cần 20001) ⇒ lỗi: " + JSON.stringify(errOf(wrong)));
+  // Túi khởi đầu đã có sẵn 20001 ×30 (starter.json) nên kiểm "trừ ĐÚNG 1" thay vì "về 0".
+  const bag20001 = Number(S.equips[20001]) || 0;
   const right = hero.LearnEquip([20001, 10020, 1]);
-  check(!errOf(right) && Number(h.equip_1) === 20001 && (S.equips[20001] || 0) === 0,
-    "#29 LearnEquip 20001 vào ô 1 ⇒ nhận, trừ túi: equip_1=" + h.equip_1);
+  check(!errOf(right) && Number(h.equip_1) === 20001 && (Number(S.equips[20001]) || 0) === bag20001 - 1,
+    "#29 LearnEquip 20001 vào ô 1 ⇒ nhận, trừ túi 1: equip_1=" + h.equip_1 + ", túi " + bag20001 + "→" + (Number(S.equips[20001]) || 0));
   // Ô đã có đồ ⇒ không ghi đè.
   S.addEquip(20001, 1);
   const occupied = hero.LearnEquip([20001, 10020, 1]);

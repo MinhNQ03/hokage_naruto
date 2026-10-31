@@ -20,13 +20,18 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (
 const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 global.__player = S.attr;
 const NOW = () => Math.floor(Date.now() / 1000);
+// Nạp bộ đếm ngày trước (side_effects.resetIfDue chạy ở lần DailyInfo đầu tiên của ngày và nếu chưa
+// có mốc ngày thì nó reset các bộ đếm "hôm nay" — trong game mock gọi nó sau MỖI lệnh).
+handlers.DailyInfo([]);
+// Tài khoản mới chỉ có Rock Lee (global_var.INIT_HEROS=10070). Người chơi thật mở 2 rương hướng dẫn
+// miễn phí để có thêm Tenten (box 50013) và Naruto (box 50023) — đủ 3 ninja cho hạn mức 3 mỏ.
+handlers.BuyBox([1, 1]);
+handlers.BuyBox([2, 1]);
 const heroIds = Object.keys(S.heroes).map(Number).filter((id) => S.heroes[id]);
 const mineList = () => (S.misc.treasures = S.misc.treasures || []);
 const clearMines = () => { S.misc.treasures = []; };
 const vip = Number(S.attr.vip_lv) || 0;
-// Nạp bộ đếm ngày trước (side_effects.resetIfDue chạy ở lần DailyInfo đầu tiên của ngày và nếu chưa
-// có mốc ngày thì nó reset các bộ đếm "hôm nay" — trong game mock gọi nó sau MỖI lệnh).
-handlers.DailyInfo([]);
+check(heroIds.length >= 3, "#57 mở 2 rương hướng dẫn có 3 ninja (" + heroIds.join(",") + ") để dựng đủ 3 mỏ");
 
 // ---- #57: thời gian khai thác 4 giờ ----
 clearMines();

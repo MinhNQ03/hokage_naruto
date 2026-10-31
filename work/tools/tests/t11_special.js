@@ -25,7 +25,16 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const chapterById = {};
 for (const c of CONF.chapter) chapterById[c.id] = c;
 const daily = () => handlers.DailyInfo([]).dailyCount || {};
-const heroes = String(Object.keys(S.heroes).slice(0, 1).join(","));
+// Tài khoản mới chỉ có Rock Lee (INIT_HEROS=10070) + Lv.1: ải Săn Bắt/Thí Luyện có chapter.lv_limit
+// nhỏ nhất 14 (55041) và cần đội hình. Như t11_fight_rules, fixture của test dựng đúng điều kiện mà
+// người chơi thật đạt được (mở 2 rương hướng dẫn để có 3 ninja, đội đã lên cấp 14) — không nới luật.
+handlers.BuyBox([1, 1]);
+handlers.BuyBox([2, 1]);
+S.attr.team_lv = 14;
+const heroes = String(Object.keys(S.heroes).map(Number).join(","));
+check(Object.keys(S.heroes).length >= 3 && Number(S.attr.team_lv) >= Number(chapterById[55041].lv_limit),
+  "#64 setup như người chơi thật: " + Object.keys(S.heroes).length + " ninja, cấp đội " + S.attr.team_lv +
+  " ≥ lv_limit " + chapterById[55041].lv_limit + " của 55041");
 
 handlers.DailyInfo([]);          // nạp mốc ngày trước (side_effects.resetIfDue)
 S.misc.specialFight = {};
@@ -41,8 +50,10 @@ check(missing.length === 0, "#64 DailyInfo có đủ CHAPTER_DIFFICULT_/SPECIAL_
 // ---- #64: một lượt + mốc hồi thật sự chạy ----
 const bf = handlers.BeforeSpecialFight([55041, 5, heroes]);
 check(!!bf.sign, "#64 vào ải Săn Bắt 55041 lần đầu được cấp sign");
-const af = handlers.AfterFight([bf.sign, 1, 3]);
-check(!(af && af.error), "#64 AfterFight nhận trận 55041: " + JSON.stringify((af && af.error) || "ok"));
+// Ải Săn Bắt/Thí Luyện kết thúc bằng AfterSpecialFight (client: FightScene → AfterSpecialFight);
+// AfterFight chỉ nhận phiên của ải thường (z_seed_fight.js beforeChapter("special")).
+const af = handlers.AfterSpecialFight([bf.sign, 1, 3]);
+check(!(af && af.error), "#64 AfterSpecialFight nhận trận 55041: " + JSON.stringify((af && af.error) || "ok"));
 const d1 = daily();
 check(Number(d1.CHAPTER_DIFFICULT_5504) === 1,
   "#64 DailyInfo.CHAPTER_DIFFICULT_5504 = " + d1.CHAPTER_DIFFICULT_5504 + " sau 1 lượt (trước luôn 0)");
@@ -64,7 +75,7 @@ while (used < want) {
   SPECIAL.stateOf(5504).at = NOW() - Number(ch.cd_time) - 1;
   const b = handlers.BeforeSpecialFight([55041, 5, heroes]);
   if (!b.sign) { lastErr = b.error; break; }
-  handlers.AfterFight([b.sign, 1, 3]);
+  handlers.AfterSpecialFight([b.sign, 1, 3]);
   used += 1;
 }
 check(used === want, "#64 đánh được đúng " + used + "/" + want + " lượt trong ngày");
@@ -74,13 +85,27 @@ check(!!(over && over.error) && Number(over.error.code) === 17000,
   "#64 hết lượt thì bị chặn: " + JSON.stringify((over && over.error) || over).slice(0, 90));
 
 // ---- #64: khu Thí Luyện (difficult 4) cũng có lượt riêng, và ải thường thì không bị chặn ----
+// gate() kiểm `open_weekday` cho MỌI ải (B): không giả định một ải cụ thể, chọn ải Thí Luyện MỞ HÔM NAY
+// có lv_limit thấp nhất rồi nâng đội lên đúng mức đó (như t11_fight_rules — fixture, không nới luật).
 S.misc.specialFight = {};
-const trial = handlers.BeforeSpecialFight([55001, 4, heroes]);
-check(!!trial.sign, "#64 Thí Luyện 55001 vào được");
-handlers.AfterFight([trial.sign, 1, 3]);
+const todayW = SIDE.weekday();
+const openOn = (ch) => {
+  const days = String(ch.open_weekday || "").split("/").map(Number).filter((d) => d > 0);
+  return !days.length || days.indexOf(todayW) >= 0;
+};
+const trialRow = CONF.chapter
+  .filter((c) => Number(c.difficult) === 4 && SPECIAL.familyOf(c.id) && openOn(c))
+  .sort((a, b) => Number(a.lv_limit) - Number(b.lv_limit))[0];
+S.attr.team_lv = Math.max(Number(S.attr.team_lv) || 0, Number(trialRow.lv_limit));
+const trialFam = SPECIAL.familyOf(trialRow.id);
+const trial = handlers.BeforeSpecialFight([trialRow.id, 4, heroes]);
+check(!!trial.sign, "#64 Thí Luyện " + trialRow.id + " (khu " + trialFam + ", mở hôm nay, lv_limit " +
+  trialRow.lv_limit + ", đội Lv." + S.attr.team_lv + ") vào được" + (trial.error ? ": " + JSON.stringify(trial.error) : ""));
+handlers.AfterSpecialFight([trial.sign, 1, 3]);
 const td = daily();
-check(Number(td.CHAPTER_DIFFICULT_5500) === 1 && Number(td.CHAPTER_DIFFICULT_5504) === 0,
-  "#64 bộ đếm tách theo KHU (5500 = " + td.CHAPTER_DIFFICULT_5500 + ", 5504 = " + td.CHAPTER_DIFFICULT_5504 + ")");
+const trialKey = "CHAPTER_DIFFICULT_" + trialFam;
+check(Number(td[trialKey]) === 1 && Number(td.CHAPTER_DIFFICULT_5504) === 0,
+  "#64 bộ đếm tách theo KHU (" + trialKey + " = " + td[trialKey] + ", 5504 = " + td.CHAPTER_DIFFICULT_5504 + ")");
 let ordinary = 0;
 for (let i = 0; i < 3; i++) {
   const b = handlers.BeforeFight([50011, 1, heroes]);
