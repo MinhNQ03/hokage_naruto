@@ -4,7 +4,9 @@ Nhánh: `task/T7b-admin` (tách từ `master` đã có T7a).
 Commits: `048ee0d` (phía game: migration 005, thư GM đọc bảng `mail`, giftcode, thông báo, chặn Login khi
 server đóng), `d330015` (8 trang + 30 route admin + frontend, bỏ nhãn T7b), `1d8efe2` (4 test đầu-cuối + log),
 `b6ff300` (báo cáo + 10 ảnh trang + 8 ảnh so ảnh mẫu + CLAUDE.md), `9a54f0c` (ghi rõ giới hạn + log regress
-tại HEAD). Không đẩy lên remote, không merge vào `master`.
+tại HEAD), `997ef1b` (merge master T4a — giải 2 file UU), `c30296d` (fix tìm kiếm citext sau merge),
+`c1bfbbd` (trang Chu kỳ nối thật `data/events.json` + reload không restart). Không đẩy lên remote, không
+merge vào `master`.
 
 Chạy thử (môi trường riêng của job: mock 8904, console 8894, `PGDATABASE=ninja_test`, schema `j9`):
 
@@ -15,11 +17,13 @@ ADMIN_PORT=8894 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j9,public" node 
 PGDATABASE=ninja_test node work/tools/tests/t7b_mail.js                     # 29 PASS — thư GM đầu-cuối
 PGDATABASE=ninja_test node work/tools/tests/t7b_giftcode.js                 # 29 PASS — mã quà tặng đầu-cuối
 PGDATABASE=ninja_test node work/tools/tests/t7b_server.js                   # 23 PASS — đóng/mở server đầu-cuối
-PGDATABASE=ninja_test node work/tools/tests/t7b_ops.js                      # 45 PASS — thông báo, chu kỳ, nạp, battle pass, thiết lập GM
+PGDATABASE=ninja_test node work/tools/tests/t7b_cycle.js                    # 27 PASS — sửa thưởng qua console -> người chơi nhận đúng
+PGDATABASE=ninja_test node work/tools/tests/t7b_ops.js                      # 35 PASS — thông báo, nạp, battle pass, thiết lập GM
+PGDATABASE=ninja_test node work/tools/tests/t7a_online.js                    # 22 PASS — admin đổi đồ online + tìm kiếm trên cột citext
 PGDATABASE=ninja_test node work/admin/test/run.js                           # 160 PASS — bộ test T7a vẫn xanh
-PGDATABASE=ninja_test node work/admin/test/shots_t7b.js                     # 10 ảnh -> work/tools/reports/T7b/
+PGDATABASE=ninja_test node work/admin/test/shots_t7b.js                     # 10 ảnh -> work/tools/reports/T7b/ (+ kiểm DOM trang Chu kỳ)
 node work/admin/test/compare_t7b.js                                        # 8 ảnh ghép cạnh ảnh mẫu (so-sanh_*.png)
-MOCK_PORT=8904 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j9,public" bash work/tools/regress.sh   # 35/35 PASS
+MOCK_PORT=8904 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j9,public" bash work/tools/regress.sh   # 47/47 PASS
 ```
 
 Bằng chứng trong repo: log `work/tools/reports/T7b/test_{mail,giftcode,server,ops}.log`,
@@ -61,7 +65,7 @@ Seed 19 gói nạp lấy nguyên từ config, không gõ tay: `node work/admin/t
 | Giftcode | `GET/POST /api/giftcodes`, `POST …/:code/{enable,disable}`, `GET …/:code/uses` | tạo 1..200 mã (tiền tố + phần ngẫu nhiên, hoặc mã viết tay), tổng lượt, lượt/tài khoản, server, hạn; danh sách + "ai đã dùng" |
 | Thông báo | `GET/POST /api/announcements`, `POST …/:id/{enable,disable}` | chữ chạy trong làng / bảng màn đăng nhập, theo server, thời gian, chu kỳ lặp |
 | Đóng / mở server | `GET /api/servers`, `POST /api/servers/:id/status` | trạng thái + mã client + số nhân vật/đang online, bắt buộc thông báo khi đóng/bảo trì |
-| Chu kỳ | `GET /api/cycle`, `POST /api/cycle/events` | đọc/ghi **file lịch sự kiện** của game (nguyên tử: tmp + rename), sự kiện trong `ConfigData.server_activity` (chỉ đọc), mốc reset ngày/tuần/tháng |
+| Chu kỳ | `GET /api/cycle`, `POST /api/cycle/events` | đọc/ghi **file lịch sự kiện** của game (nguyên tử: tmp + rename, kiểm luật trước khi ghi, NOTIFY cho game nạp lại ngay), sửa tên/kind/types/mốc/thưởng/chu kỳ từng sự kiện, sự kiện trong `ConfigData.server_activity` (chỉ đọc), mốc reset ngày/tuần/tháng — xem mục 'Sửa theo review' |
 | Nạp & các gói | `GET /api/recharge`, `POST /api/recharge/grant` | 19 gói (seed từ config) + đơn nạp; cấp tay = 1 đơn `paid` + 1 thư quà (quà vào túi qua ReadMessage của game) |
 | Quà Battle Pass | `GET /api/battlepass`, `POST /api/battlepass/grant` | xem cấp/XP/premium/số quà đã nhận; cấp tay premium/XP có lý do |
 | Thiết lập GM | `GET /api/settings`, `POST /api/settings/password`, `POST /api/settings/admins`, `POST /api/settings/admins/:id/{role,password}` | đổi mật khẩu của mình (phải nhập mật khẩu cũ), owner tạo/đổi vai trò/đặt lại mật khẩu; thông tin môi trường |
@@ -125,7 +129,8 @@ nhãn "Tiêu đề" của thư GM không hiện trong game (client vẽ tiêu đ
 test_mail.log      TỔNG: 29 PASS / 0 FAIL     (gửi thư -> push -> nhận -> túi tăng -> lần 2 từ chối -> cả server -> hết hạn)
 test_giftcode.log  TỔNG: 29 PASS / 0 FAIL     (tạo hàng loạt -> đổi mã -> lần 2 từ chối -> hết lượt / sai server / hết hạn / bị khoá)
 test_server.log    TỔNG: 23 PASS / 0 FAIL     (bảo trì -> Login mã 7 + notice -> đóng -> mã 5 -> mở lại -> vào được)
-test_ops.log       TỔNG: 45 PASS / 0 FAIL     (thông báo, chu kỳ, nạp, battle pass, thiết lập GM)
+test_ops.log       TỔNG: 35 PASS / 0 FAIL     (thông báo, nạp, battle pass, thiết lập GM — Chu kỳ tách sang test_cycle.log)
+test_cycle.log     TỔNG: 27 PASS / 0 FAIL     (sửa thưởng/mốc qua console -> người chơi thấy + nhận đúng, không restart)
 ```
 
 Trích `test_mail.log` (5 dòng cuối của luồng chính):
@@ -157,10 +162,11 @@ PASS  server đóng: Login bị từ chối với mã 5 — {"code":5,"msg":"Má
 PASS  mở lại: Login thành công như trước — {"player_id":1}
 ```
 
-**Hồi quy** — `work/tools/reports/T7b/regress.log` (`MOCK_PORT=8904 bash work/tools/regress.sh`):
+**Hồi quy** — `work/tools/reports/T7b/regress_final.log` (`MOCK_PORT=8904 bash work/tools/regress.sh`,
+chạy sau merge T4a + trang Chu kỳ nối thật; bản trước review: `regress.log` 35/35):
 
 ```
-PASS   delta_audit        100/100 case PASS, 267 handler phủ đủ
+PASS   delta_audit        112/112 case PASS, 267 handler phủ đủ   (9 case sinh theo từng sự kiện)
 PASS   isolation_audit    5042 lệnh trên A, 672 probe: B/S1, C/S2, D độc lập
 PASS   check_persist      handler đổi state của nhân vật khác: 0 file
 PASS   robustness         0 handler throws
@@ -168,11 +174,15 @@ PASS   stuck_audit        reply đúng 1 lần: 247/247 lệnh
 PASS   test:t7b_mail.js   TỔNG: 29 PASS / 0 FAIL
 PASS   test:t7b_giftcode.js TỔNG: 29 PASS / 0 FAIL
 PASS   test:t7b_server.js TỔNG: 23 PASS / 0 FAIL
-PASS   test:t7b_ops.js    TỔNG: 45 PASS / 0 FAIL
-PASS: 35   FAIL: 0        KẾT QUẢ: PASS
+PASS   test:t7b_ops.js    TỔNG: 35 PASS / 0 FAIL
+PASS   test:t7b_cycle.js  TỔNG: 27 PASS / 0 FAIL
+PASS   test:t7a_online.js TỔNG: 22 PASS / 0 FAIL            (thêm 5 kiểm tra tìm kiếm citext)
+PASS: 47   FAIL: 0        KẾT QUẢ: PASS
 ```
 
-Bộ test console của T7a vẫn xanh: `work/tools/reports/T7b/test_api_t7a.log` → **160 PASS / 0 FAIL**
+Bộ test console: `work/tools/reports/T7b/test_admin_run.log` → **160 PASS / 0 FAIL** (bộ T7a vẫn xanh,
+`t7a_contract 29 PASS`, `t7a_history 25 PASS`); ảnh: `shots_t7b.log` (10 ảnh + kiểm DOM trang Chu kỳ),
+`compare_t7b.log` (8 ảnh ghép).
 (trang Lịch sử của T7a đã thấy các hành động mới: `mail_send`, `giftcode_create`, `announcement_create`,
 `server_status`, `recharge_grant`, `battlepass_grant`).
 
@@ -192,15 +202,117 @@ Bộ test console của T7a vẫn xanh: `work/tools/reports/T7b/test_api_t7a.log
 nhãn tiếng Việt "hộp quà nạp / kim cương / thẻ tháng"), ô ngày giờ hiện `dd/mm/yyyy` (Chrome locale `vi-VN`),
 không có vùng đen hay chữ Trung/Anh lẫn.
 
+## Việc 1 (merge master T4a) — đã làm trên nhánh này
+
+Commit `997ef1b` (merge `main/master` @ `b31690a` vào `task/T7b-admin`): giải tay **2 file xung đột**
+bằng cách đọc cả hai phía (`git show :2:file` / `:3:file`), giữ ĐỦ cả hai.
+
+| File | Phía T7b (giữ) | Phía T4a (giữ) | Cách giải |
+|---|---|---|---|
+| `work/server/state.js` | `ACTIVE_TO_DROP` (quy đổi ActiveItem → BoxDrop) + `grantActive(rewards)` — đường trao quà của thư GM, mã quà tặng, quà sự kiện | `chapterBoxes` / `chapterBoxId` / `drawChapterBox` (bảng `chapter_box`, bỏ công thức `chapterId - 40000`), `boxItemUseCount`, `staminaNow` | hai khối nằm cạnh nhau, mỗi hàm đóng đủ ngoặc; `module.exports` gộp: `grant, grantActive, drawFrom, charge, chapterBoxes, chapterBoxId, drawChapterBox, boxItemUseCount, staminaNow` |
+| `work/tools/delta_audit.js` | case `ReadMessage` dựng đúng dạng bảng `mail` (params là chuỗi JSON, numbering ActiveItem) | case Thành tựu (`ReceiveAchievement` theo `achievement.item1..3`) + case Hoạt động (`ReceivedEventAward` theo `activity_store`, tiến độ đặt qua `ACT.progress()`) | giữ cả hai; case `ReceivedEventAward [0, 9001]` cũ (`types` 0 là hard-code của mock `zz_events` đã bỏ) được **thay bằng case sinh tự động cho MỌI sự kiện trong `data/events.json`** — xem mục "Sửa theo review" số 2 |
+
+Kiểm sau khi giải: `node --check` cả 2 file; `db/migrate.js` trên schema `j9` áp 6 migration (có cả
+`005_character_name_unique.sql` của T4a lẫn `005_t7b.sql`); `delta_audit` **105/105 case PASS**
+(`work/tools/reports/T7b/delta_audit_merge.out`); `t7b_mail.js` **29 PASS**
+(`work/tools/reports/T7b/test_mail_after_merge.log`); regress **47/47 PASS**
+(`work/tools/reports/T7b/regress_final.log`).
+
+**Thư tân thủ của T4a (kiểm theo yêu cầu — có trùng/ có mất không?)**
+
+Master giữ 3 thư **giả trong RAM** (`state.misc.evMails`, `zz_events.js`), trong đó thư id 1 "quà tân thủ"
+(1.000.000 vàng + 1.000 kim cương). T7b thay hòm thư bằng bảng `mail` (console ghi, game chỉ đọc rồi đánh
+dấu), nên 3 thư giả đó **không được ghép lại** — và đúng là không nên:
+
+- `work/docs/game_spec/thu.md:49`: config KHÔNG có bảng thư ⇒ tài khoản mới **0 thư**; thư tân thủ của mock
+  cũ còn vẽ sai quà (bug #26: hiện "ninja id 0 ×1.000.000" trong khi thật chất cộng vàng).
+- Không trùng: chỉ console `INSERT` vào `mail` (`work/admin/api/mail.js:141`, `work/admin/api/recharge.js:124`);
+  game chỉ `SELECT` + `UPDATE read_at/claimed_at` (`work/server/mail_store.js:51,72,84`) ⇒ một thư GM chỉ
+  sinh đúng 1 dòng/nhân vật (gom một lần gửi bằng `batch_id`).
+- Không mất: `t7b_mail.js` PASS "tài khoản mới: hòm thư rỗng (không còn thư giả trong RAM)", "nhận thư:
+  vàng +50.000 đúng như thư", "vật phẩm vào túi (+2)", "nhận lần hai bị từ chối", "gửi cả server tạo 1 dòng
+  `mail`/1 nhân vật" (`work/tools/reports/T7b/test_mail_after_merge.log`).
+
+## Sửa theo review
+
+### 1. Trang Chu kỳ nối THẬT vào `work/server/data/events.json` (yêu cầu 2)
+
+Trước bản này trang chỉ đọc/ghi file khi nó tồn tại và trả `409` khi chưa có (vì master chưa có file). Nay
+file đã có trên master nên nối thật, **không dựng hệ sự kiện thứ hai**:
+
+| Việc | Trước | Sau (file:dòng) |
+|---|---|---|
+| Luật dữ liệu | mỗi nơi tự đoán: `activity_store` ném lỗi lúc nạp, admin chỉ kiểm id/tên | `work/server/events_schema.js` (mới): kind ∈ `global_var.ACTIVITI_TITLE` (4 thẻ), types ∈ 24 giá trị của client, `conditions` là các số, quà theo numbering **ActiveItem** và chỉ loại `state.grantActive` trao được, `cycle` ∈ 4 giá trị, mỗi thẻ 1–4 phải có ≥1 sự kiện, id không trùng, id vật phẩm/trang bị/ninja tool phải có trong `ConfigData` |
+| Xem | danh sách `{id,name,from,to}` (hình dạng bịa) | đúng trường người chơi thấy: `title` (tên;dòng phụ), `kind` (chọn theo 4 thẻ), `types` (nhãn VN + cờ "chưa có đường tăng"), `conditions` (mốc), `rewards` (bộ sửa quà dùng chung), `cycle`, `content`, `why`; kèm lỗi luật/cảnh báo của file (`work/admin/api/cycle.js:80-118`, `work/admin/public/t7b.js` mục 5) |
+| Ghi | `tmp` + `rename`, giữ `_doc/_sources`, kiểm id/tên | vẫn `tmp` + `rename` (`cycle.js:186-196`), **kiểm luật TRƯỚC khi ghi** (400 kèm danh sách lỗi, file không đổi), giữ `_doc/_sources/reset_hour`, xoá file tạm khi lỗi |
+| Nhật ký GM | `{count, ids}` | `admin_audit_log` ghi **từng sự kiện đã đổi**: `changes[{id, action: add/edit/remove, fields, before, after}]` + lý do (`cycle.js:139-162`) |
+| Game áp dụng | phải restart (module `require` JSON một lần) | `activity_store.js`: `reload()` + `reloadIfChanged()` so `mtime+size` ở **mỗi lệnh người chơi hỏi** (`eventsForClient`, `processList`, `activityById`, `advance`); nạp lại GHI vào chính mảng đang export; `admin_notify.js:244` nhận `NOTIFY {type:'events'}` (kênh `ninja_admin`) nạp ngay; tiến độ của sự kiện bị xoá thì bỏ; file hỏng thì **giữ lịch cũ + log**, không sập |
+
+Kiểm đầu-cuối `work/tools/tests/t7b_cycle.js` — **27 PASS / 0 FAIL**
+(`work/tools/reports/T7b/test_cycle.log`), chạy đúng luồng của yêu cầu:
+
+```
+PASS  Người chơi: GetAllEvents thấy sự kiện 9301 với quà hiện tại (điểm đấu trường 20 + sách EXP ×2) — 6,0,20-1,10010,2
+PASS  GM lưu lịch sự kiện -> 200, nhật ký ghi đúng sự kiện bị sửa (title, rewards)
+PASS  Người chơi (KHÔNG đăng nhập lại): GetAllEvents thấy thưởng mới của mốc vừa sửa — 3,0,12345-1,10020,3
+PASS  Kênh ninja_admin: game nạp lại lịch sự kiện ngay khi console lưu (NOTIFY {type:'events'})
+PASS  Nhận ĐÚNG thưởng mới: vàng +12.345 (không phải thưởng cũ 50.000) — 1000000 -> 1012345
+PASS  Mua thể lực trừ đúng 75 kim cương (tiến độ sự kiện đến từ một lệnh thật) — 10000 -> 9925
+PASS  Nhận ĐÚNG vật phẩm mới: sách EXP 10020 ×3 vào túi
+PASS  Sửa file trực tiếp trên đĩa (không qua console) -> game tự nạp lại theo mtime, không restart
+PASS  Ghi nguyên tử: không còn file tạm .tmp-* sau khi lưu
+PASS  kind ngoài ACTIVITI_TITLE -> 400 và KHÔNG ghi file
+PASS  quà là vật phẩm có id không có trong ConfigData -> 400 (không bịa id)
+PASS  bỏ hết sự kiện của một thẻ -> 400 (client ẩn cả thẻ)
+PASS  File hỏng trên đĩa: game giữ lịch đang chạy (không sập, người chơi vẫn thấy sự kiện)
+```
+
+Ảnh trang: `work/tools/reports/T7b/15_chu-ky.png` (dựng lại từ **bản sao lịch thật**). Lượt chạy này model
+không đọc được ảnh, nên `shots_t7b.js` kiểm bằng DOM thay: `{"events":10,"boxes":107,"overflow":0,
+"kinds":54,"types":24}` — 10 sự kiện, 107 ô nhập, **0 ô tràn thẻ**, ô `kind` có đủ 54 lựa chọn
+(`work/tools/reports/T7b/shots_t7b.log`).
+
+### 2. Kiểm tự động cho CẢ LOẠI "trao quà khác cái người chơi thấy"
+
+`delta_audit.js` sinh **một case cho MỌI sự kiện có quà** trong lịch đang chạy (`activity_store.ALL`), kỳ
+vọng tính **độc lập** theo numbering ActiveItem mà client vẽ quà (`Activity.js:92-106`, `ActiveItem.js:184-195`)
+chứ không dùng lại bảng của `state.grantActive` — nên lỗi mapping sẽ lộ ra, và khi GM sửa thưởng trong file
+thì bước canh này kiểm luôn nội dung mới. Kết quả `delta_audit`: **112/112 case PASS** (9 case sự kiện, ví dụ
+`sự kiện 9001: attr.gold +200000, attr.stone +300` / `sự kiện 9301: attr.arena_point +20, item.10010 +2`);
+`work/tools/reports/T7b/delta_audit_events.out`.
+
+### 3. Lỗi hoà nhập tìm thấy khi merge: tìm kiếm console trả 500 trên schema có shim `citext` (commit `c30296d`)
+
+Triệu chứng: `shots_t7b.js` chết ở trang Hộp thư — `[admin] GET /api/characters -> error: nondeterministic
+collations are not supported for ILIKE`. Nguyên nhân gốc: T4a tạo **shim `citext`** cho schema riêng bằng
+`CREATE DOMAIN citext AS text COLLATE citext_ci` với `deterministic = false`
+(`work/server/db/migrate.js:23-24`, mô phỏng citext của PostgreSQL 17+), nên `ILIKE` trên `accounts.username`
+/ `admin_users.username` bị Postgres từ chối. Bản sửa: so trên `username::text COLLATE "default" ILIKE` ở
+**cả 5 chỗ** (Tài khoản, Tiền & Thể lực, Hộp thư, Quà Battle Pass, Lịch sử) — `::text` một mình KHÔNG đủ vì
+cast giữ nguyên collation của domain (đã thử: vẫn lỗi). Thêm 5 kiểm tra vào `work/tools/tests/t7a_online.js`
+chạy trên schema `j7` (có shim): trước khi sửa **4/5 FAIL 500**, sau khi sửa **22 PASS / 0 FAIL**
+(`work/tools/reports/T7b/test_t7a_online_after_merge.log`).
+
+### 4. Fixture test "nhân vật offline" của `t7b_ops.js`
+
+Sau merge, 4 kiểm tra Quà Battle Pass (nhánh offline) đỏ: nhân vật vừa tạo + đóng WS vẫn bị coi là **online**
+nên console xếp hàng đợi thay vì ghi thẳng DB. Đo thật (`work/tools/reports/T7b/_probe_online.out`):
+sau Login `online_at` + `last_seen_at` đều = now; đóng WS 600 ms → `online_at = NULL`, `last_seen_at` mới
+0,9 s ⇒ `isOnline` = **true** vì T7a cố ý coi "online_at NULL + last_seen vừa xong" là đang online (login
+race 60 s, có test hợp đồng riêng ở `work/admin/test/t7a_contract.js:139-142`). Test cũ chỉ xanh nhờ chi
+tiết ngẫu nhiên (trước T4a, tài khoản mới có `last_seen_at` NULL). Sửa fixture cho đúng định nghĩa offline:
+`UPDATE characters SET last_seen_at = now() - interval '3 minutes'` trước khi cấp quà → `t7b_ops` **35 PASS**
+(`test_ops_after_merge.log`, `test_ops.log`).
+
 ## Chưa làm / nghi ngờ
 
-- **Chu kỳ — file `work/server/data/events.json` CHƯA CÓ trên master** (nhánh T4a mới đưa vào). Vì vậy trang
-  Chu kỳ: đọc/ghi **đúng file đó** khi file tồn tại (`GAME_EVENTS_FILE` đổi được), còn khi chưa có thì trả
-  `present:false` + `POST` bị **409 và KHÔNG tạo file** — không dựng hệ sự kiện thứ hai. Test chứng minh cả
-  hai nhánh bằng file demo trong `work/tools/reports/T7b/` (xoá sau khi chạy). Khi T4a merge, chỉ cần file
-  xuất hiện là trang hoạt động, không phải sửa code.
-- **Chế độ lịch sự kiện của game**: `zz_events.js` vẫn trả 4 sự kiện hard-code (bug #42/#43 của T4a). T7b
-  **không** sửa dữ liệu sự kiện (ngoài phạm vi T7, và sửa ở đây sẽ chồng lên T4a).
+- **Chu kỳ**: đã nối thật sau merge (xem "Sửa theo review" mục 1). Còn lại: (a) đường dẫn trỏ vào file
+  KHÔNG tồn tại → `POST` trả **409 và không tạo file** (cố ý: lịch sự kiện là file của game, không dựng hệ
+  thứ hai); muốn sửa file khác thì đặt `GAME_EVENTS_FILE` cho CẢ console và game. (b) Sự kiện có `types` mà
+  mock chưa có đường cộng tiến độ (nạp, quay hộp, tiêu vật phẩm…) vẫn ghi được nhưng trang hiện **cảnh báo**
+  "sẽ đứng ở 0" — muốn chạy thật thì phải model thêm nguồn tiến độ đó (ngoài T7).
+- **File lịch sự kiện sai luật NGAY LÚC KHỞI ĐỘNG** thì `activity_store` dừng server (fail fast — chạy với
+  lịch rỗng còn tệ hơn). Đang chạy mà file hỏng thì giữ lịch cũ; đã kiểm bằng test (ghi file rác trên đĩa).
 - **Gói nạp cấp tay chỉ cho gói kim cương** (`goods_drop type 5`): 7 gói box/thẻ tháng/tuần trao thứ chưa
   model trong mock (đã ghi ở `work/docs/game_spec/vip_recharge.md`) → server trả 400 rõ ràng thay vì trao sai.
   Đơn nạp chỉ ghi nhận, chưa có cổng thanh toán thật (đúng TASKS_NEXT).
@@ -222,5 +334,10 @@ không có vùng đen hay chữ Trung/Anh lẫn.
   dùng để vẽ (`MessageInfo`/`Lantern`/`LanternInfo`/`Login{code}`), nhưng chưa chụp `/shot` màn hình game
   thật vì client game chạy trên server 8899 của người dùng (job này không được đụng). Cùng giới hạn T7a
   đã ghi; nên chụp ở bước playtest T2/T7b lần sau.
-- **Hoà nhập phía game khi review**: T7b sửa `work/server` (index.js, admin_notify.js, 3 handler, state.js) —
-  `delta_audit` (100 case), `isolation_audit`, `check_persist`, `stuck_audit`, `robustness` đều PASS sau khi sửa.
+- **Hoà nhập phía game sau merge T4a**: T7b sửa `work/server` (index.js, admin_notify.js, activity_store.js,
+  events_schema.js, 3 handler, state.js) — `delta_audit` (**112 case**, gồm 1 case/sự kiện), `isolation_audit`,
+  `check_persist`, `stuck_audit`, `robustness`, `starter_data`, `shape_audit` đều PASS; regress **47/47**
+  (`work/tools/reports/T7b/regress_final.log`), console **160 PASS** (`test_admin_run.log`).
+- **Ảnh trang Chu kỳ của lượt này**: model của lượt chạy không đọc được ảnh, nên chỉ kiểm bằng DOM (10 sự kiện,
+  0 ô tràn thẻ, 54 kind/24 types trong ô chọn). Ảnh `15_chu-ky.png` + `so-sanh_*.png` đã dựng lại; Claude nên
+  mở ảnh để soi bố cục thay cho bước đọc ảnh của model.

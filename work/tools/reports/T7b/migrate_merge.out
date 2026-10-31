@@ -1,0 +1,5 @@
+schema: j9 (search_path=j9,public)
+schema j9: tạo shim citext (extension nằm ở public)
+applied 005_character_name_unique.sql
+schema check: 18 bảng của migration đều nằm trong j9
+migrations up to date (6 file(s), 1 applied) on ninja_test.j9
