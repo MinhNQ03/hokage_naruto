@@ -28,7 +28,6 @@ const adminNotify = require("./admin_notify");
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
 const LOG_CMDS = process.env.MOCK_LOG_CMDS !== "0";
-const ACTIVITY = require("./activity_store");
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
 const METRICS = require("./metrics");
 // T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
