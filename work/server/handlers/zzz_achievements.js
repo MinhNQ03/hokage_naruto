@@ -38,9 +38,13 @@ module.exports = {
     return {};
   },
   // ServerInfo của màn Thành tựu: `playerInfo` map các khoá PLAYER_ACHIEVEMENT_<id> = đã nhận.
+  // `ARENA_BEAST_RANK` = hạng cao nhất từng đạt của Đấu trường: thành tựu target_type 7 (70001 top
+  // 10000 … 70004 top 100) chỉ mở được khi client có số này (DropMenu.js:453-456 đọc đúng khoá đó, mock
+  // cũ không trả nên bốn thành tựu đấu trường không bao giờ nhận được — cùng loại "thiếu hiệu ứng phụ").
   ServerInfo: () => {
     const playerInfo = { PLAYER_ACHIEVEMENT_0: 0 };
     for (const id of Object.keys(claimed())) playerInfo["PLAYER_ACHIEVEMENT_" + id] = 1;
+    playerInfo.ARENA_BEAST_RANK = Number(S.arena.best_rank) || 0;
     return { playerInfo, serverInfo: { id: Number(S.server_id) || 1, name: "S1 Làng Lá" } };
   },
 };
