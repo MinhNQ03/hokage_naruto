@@ -2,8 +2,10 @@
  "check_paths": [
   "AfterGroupFight:fightData:empty",
   "ArenaFight:arena_request_id:missing",
+  "ArenaFight:fight_data:empty",
   "ArenaFight:fight_data:missing",
   "ArenaFight:isWin:missing",
+  "ArenaFight:reward:empty",
   "ArenaFight:reward:missing",
   "ArenaFight:seed:missing",
   "ArenaFight:settled:missing",

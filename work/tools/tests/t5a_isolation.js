@@ -182,16 +182,16 @@ async function main() {
   check("chat: B/S1 thấy tin của A", !!cB && cB.player_id === a1.playerId, cB ? "player_id=" + cB.player_id : "không thấy");
   check("chat: A/S2 không thấy", !cA2, cA2 ? "lọt sang S2" : "không thấy");
 
-  // --- 9. bang: quỹ chung theo server, cống hiến + lượt quyên góp theo nhân vật ---
-  const guild = async (ws) => (await rpc(ws, "GuildGrowthInfo", [])).data;
+  // --- 9. bang: luật T11d — quyên góp chỉ khi đang ở trong bang (bang mở Lv30, tạo bang tốn 1000 KC). Tài khoản
+  // mới chưa có bang: GuildDonate bị TỪ CHỐI và không được đổi quỹ/cống hiến mà B (cùng S1) hay A/S2 nhìn thấy.
+  // Quỹ chung theo server + cống hiến theo nhân vật khi ĐÃ có bang: tests/t11d_guild.js (2 tài khoản + server 2).
+  const guild = async (ws) => (await rpc(ws, "GuildGrowthInfo", [])).data || {};
   const [gB0, gA20] = [await guild(b1), await guild(a2)];
   const gd = await rpc(a1, "GuildDonate", ["gold"]);
-  check("bang: A quyên góp ok", !gd.error && !gd.data.error, JSON.stringify(gd.error || gd.data.error || ""));
-  const [gA1, gB1, gA21] = [await guild(a1), await guild(b1), await guild(a2)];
-  check("bang: quỹ S1 tăng cho cả B", gB1.fund > gB0.fund, `B fund ${gB0.fund}->${gB1.fund}`);
-  check("bang: cống hiến chỉ của A", gA1.contribution > 0 && gB1.contribution === gB0.contribution, `A=${gA1.contribution} B=${gB1.contribution}`);
-  check("bang: lượt quyên góp của B không đổi", gB1.donations.gold.left === gB0.donations.gold.left, `B left ${gB0.donations.gold.left}->${gB1.donations.gold.left}`);
-  check("bang: S2 không đổi", gA21.fund === gA20.fund && gA21.contribution === gA20.contribution, `A/S2 fund ${gA20.fund}->${gA21.fund}`);
+  check("bang: A chưa vào bang ⇒ GuildDonate bị từ chối", !!(gd.error || (gd.data && gd.data.error)), JSON.stringify(gd.error || gd.data || ""));
+  const [gB1, gA21] = [await guild(b1), await guild(a2)];
+  check("bang: B/S1 không đổi", JSON.stringify(gB1) === JSON.stringify(gB0), JSON.stringify(gB0).slice(0, 80) + " -> " + JSON.stringify(gB1).slice(0, 80));
+  check("bang: A/S2 không đổi", JSON.stringify(gA21) === JSON.stringify(gA20), "A/S2 đổi");
 
   for (const ws of [a1, b1, a2]) try { ws.close(); } catch (_) {}
   console.log(`\nKẾT QUẢ: ${pass} PASS, ${fail} FAIL`);
