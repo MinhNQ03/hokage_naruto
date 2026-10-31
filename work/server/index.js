@@ -118,7 +118,7 @@ wss.on("connection", (ws) => {
     for (const p of STATE.takePushes()) ws.send(JSON.stringify(p));
     ws.send(JSON.stringify(out));
     const attrNow = JSON.stringify(playerAttr);
-    if (attrNow !== lastAttr) { lastAttr = attrNow; ws.send(JSON.stringify({ func_name: "PlayerAttr", data: { player_attr: playerAttr } })); }
+    if (attrNow !== lastAttr) { lastAttr = attrNow; ws.send(JSON.stringify({ func_name: "PlayerAttr", data: playerAttr })); }
   });
 });
 
