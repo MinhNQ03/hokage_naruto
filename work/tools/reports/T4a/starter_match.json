@@ -175,12 +175,13 @@
     295
    ],
    "best": {
-    "kind": "item",
-    "id": 30605,
-    "name": "Ảnh Phân Thân (Mảnh)",
-    "type": 3,
-    "frame": "equip_20605.jpg+ring3",
-    "score": 73.12
+    "kind": "equip",
+    "id": 20001,
+    "name": "Biến Thân",
+    "type": null,
+    "frame": "equip_20001.jpg",
+    "score": 28.12,
+    "confirmed_by_user": "người dùng xác nhận ô 4 = nhẫn Biến Thân 20001 (ảnh túi mở đầu 1/11)"
    },
    "top3": [
     {
@@ -208,7 +209,7 @@
      "score": 75.89
     }
    ],
-   "margin": 2.33,
+   "margin": 47.33,
    "frame_quality": [
     1,
     68.58

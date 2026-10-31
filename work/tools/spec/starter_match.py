@@ -32,6 +32,13 @@ OUT_PNG = os.path.join(ROOT, "tools/reports/T4a/starter_match.png")
 GRID = {"x0": 865, "y0": 170, "cell": 125, "dx": 137, "dy": 150, "cols": 4, "rows": 4}
 NORM = 64  # cỡ chuẩn để so
 
+# Ô đã được NGƯỜI DÙNG (chủ tài khoản thật) xác nhận: đối chiếu ảnh chỉ là gợi ý nên quyết định của
+# người dùng thắng. Ô 4 (hàng 1, cột 4) là NHẪN TÍM "Biến Thân" 20001 (ảnh túi mở đầu 1/11 và equip_20001.jpg),
+# bộ so ảnh đoán "Ảnh Phân Thân (Mảnh)" 30605 chỉ vì icon mảnh tròn cùng vòng chất lượng (margin 2,33).
+CONFIRMED = {
+    4: {"id": 20001, "why": "người dùng xác nhận ô 4 = nhẫn Biến Thân 20001 (ảnh túi mở đầu 1/11)"},
+}
+
 # Những item_type có thể nằm ở hàng 1 (đọc từ cách client chia tab túi: Toàn bộ/Hồn/Thuật/Tiêu hao/Mảnh).
 ITEM_TYPES = {1: "sách EXP", 2: "hồn", 3: "mảnh nhẫn", 8: "rương", 9: "quyển tặng", 10: "khung", 11: "avatar", 12: "rương nhẫn cụ"}
 
@@ -228,14 +235,23 @@ def main():
                           "frame": c["frame"], "score": distance(cell["img"], c["icon"])} for c in cands),
                         key=lambda z: z["score"])
         best = scored[0]
+        slot = cell["row"] * GRID["cols"] + cell["col"] + 1
+        conf = CONFIRMED.get(slot)
+        if conf:
+            # Nhẫn thuật (equip) không nằm trong item_cands của hàng 1, nên tìm trong CẢ HAI bảng.
+            cand = next((c for c in (item_cands + equip_cands) if int(c["id"]) == int(conf["id"])), None)
+            if cand:
+                best = {"kind": cand["kind"], "id": cand["id"], "name": cand["name"], "type": cand["type"],
+                        "frame": cand["frame"], "score": distance(cell["img"], cand["icon"]),
+                        "confirmed_by_user": conf["why"]}
         result["cells"].append({
-            "slot": cell["row"] * GRID["cols"] + cell["col"] + 1,
+            "slot": slot,
             "row": cell["row"] + 1, "col": cell["col"] + 1, "box": cell["box"],
             "best": best, "top3": scored[:3],
             "margin": round(scored[1]["score"] - best["score"], 2) if len(scored) > 1 else None,
             "frame_quality": fq,
         })
-        best_img = dict((c["id"], c["icon"]) for c in cands)[best["id"]]
+        best_img = dict((c["id"], c["icon"]) for c in (item_cands + equip_cands))[best["id"]]
         tiles.append((cell["img"], best_img, scored[:3], cands))
 
     # Ảnh ghép đối chiếu: mỗi hàng = [ô trong ảnh thật | icon khớp nhất | icon hạng 2 | icon hạng 3]

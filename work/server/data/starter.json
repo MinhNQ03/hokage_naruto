@@ -65,7 +65,10 @@
    "image": {
     "cell": 4,
     "row": 1,
-    "col": 4
+    "col": 4,
+    "score": 28.12,
+    "margin": 47.33,
+    "confirmed_by_user": "người dùng xác nhận ô 4 = nhẫn Biến Thân 20001 (ảnh túi mở đầu 1/11 và equip_20001.jpg)"
    },
    "amount_source": "ảnh túi mở đầu người dùng gửi 1/11 + so tay với equip_20001.jpg"
   },

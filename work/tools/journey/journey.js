@@ -120,8 +120,10 @@ const pick = (o, keys) => {
     "nguồn: global_var.INIT_HEROS — bug #21 (trùng TJ #44 cũ)");
 
   const bag0 = await S.data("BagInfo", []);
-  check(1, "nhẫn thuật khởi đầu = INIT_EQUIPS ×1", spec.equips, bagMap(bag0, "equip", "equip_id"),
-    "nguồn: global_var.INIT_EQUIPS");
+  // Kỳ vọng đọc từ work/server/data/starter.json (oracle.STARTER_ARTS) — bảng so ảnh túi mở đầu +
+  // người dùng xác nhận 13 nhẫn ×30, có cả 20001 Biến Thân (global_var.INIT_EQUIPS không có 20001).
+  check(1, "nhẫn thuật khởi đầu = starter.json ×" + Object.keys(spec.equips).length + " ô", spec.equips, bagMap(bag0, "equip", "equip_id"),
+    "nguồn: server/data/starter.json (oracle.STARTER_ARTS) — 13 nhẫn ×30");
   check(1, "vật phẩm tiêu hao khởi đầu = INIT_ITEMS (rỗng)", spec.items, bagMap(bag0, "items", "item_id"),
     "nguồn: global_var.INIT_ITEMS (rỗng)");
 
