@@ -1,4 +1,4 @@
-[backup.sh] pg_dump ninja_test@127.0.0.1:5432 → /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/backup-probe/ninja-20261031-221705.dump
-[backup.sh] xong: ninja-20261031-221705.dump (1.6M, 266 bảng có dữ liệu)
+[backup.sh] pg_dump ninja_test@127.0.0.1:5432 → /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/backup-probe/ninja-20261031-221925.dump
+[backup.sh] xong: ninja-20261031-221925.dump (1.5M, 266 bảng có dữ liệu)
 [backup.sh] đang giữ 1/14 bản trong /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/backup-probe
   ổ đĩa còn trống: 135G (70% đã dùng)

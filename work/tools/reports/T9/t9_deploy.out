@@ -1,4 +1,4 @@
-# T9 deploy — 2026-10-31 22:16:51
+# T9 deploy — 2026-10-31 22:19:25
 thư mục deploy: /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy
 
 == 1. Script và unit file ==
@@ -30,6 +30,13 @@ PASS  có work/server/db/migrations/001_init.sql trong bản đẩy
 PASS  có work/decoded/res_vn/res/ConfigData.json trong bản đẩy
 PASS  có work/deploy/install.sh trong bản đẩy
 PASS  có work/deploy/activate.sh trong bản đẩy
+PASS  update.sh nhận địa chỉ VPS qua biến NINJA_VPS
+PASS  update.sh mặc định dùng khoá triển khai ~/.ssh/ninja_vps_ed25519
+PASS  SSH chỉ đưa đúng 1 khoá (IdentitiesOnly=yes)
+PASS  có NINJA_VPS: update.sh đi tới bước SSH tới root@<ip> rồi dừng đúng
+PASS  SSH hỏng → báo lỗi rõ ràng
+PASS  thiếu NINJA_VPS → báo lỗi rõ, không đẩy nhầm
+PASS  không có IP công khai viết cứng trong work/deploy
 PASS  không đẩy work/ipa
 PASS  không đẩy work/client/
 PASS  không đẩy node_modules
@@ -54,8 +61,8 @@ PASS  index.js sau giải nén đúng cú pháp
 PASS  admin/server.js sau giải nén đúng cú pháp
 
 == 3. backup.sh + restore.sh (trên DB test, không có VPS) ==
-PASS  backup.sh tạo bản sao lưu (ninja-20261031-221652.dump )
-PASS  có file dump ninja-20261031-221652.dump
+PASS  backup.sh tạo bản sao lưu (ninja-20261031-221925.dump )
+PASS  có file dump ninja-20261031-221925.dump
 PASS  backup.sh --check đọc lại được mọi bản dump
 PASS  restore.sh --check: khôi phục + số dòng khớp DB (PASS)
 PASS  restore.sh --check phát hiện bản dump hỏng (exit 1, đúng)
@@ -81,6 +88,10 @@ PASS  activate.sh dừng game (chờ ghi xong) trước khi start
 PASS  ufw: mở cổng SSH
 PASS  ufw: mở cổng game
 PASS  ufw: bật tường lửa
+PASS  SSH: root chỉ vào bằng khoá (prohibit-password)
+PASS  SSH: tắt đăng nhập bằng mật khẩu
+PASS  SSH: kiểm cấu hình sshd trước khi reload (chống tự khoá ra ngoài)
+PASS  SSH: chỉ tắt mật khẩu khi root đã có khoá
 PASS  swap: tạo /swapfile + ghi fstab (bật lại sau reboot)
 PASS  sao lưu: giữ 14 bản
 PASS  backup.sh: pg_dump + kiểm đọc lại bằng pg_restore --list
@@ -88,7 +99,10 @@ PASS  tls.sh: Caddy reverse proxy về loopback (https + wss)
 PASS  tls.sh: mở 443 (https/wss)
 PASS  README: lệnh mở admin qua ssh -L 8890:127.0.0.1:8890
 PASS  README: bước thêm khoá SSH
-PASS  README: đúng MỘT lệnh update.sh --host root@<IP>
+PASS  README: dùng biến NINJA_VPS cho địa chỉ VPS (không ghi IP vào repo)
+PASS  README: nêu khoá triển khai ~/.ssh/ninja_vps_ed25519
+PASS  README: ghi rõ VPS Onidel 2 GB Ubuntu 24.04
+PASS  README chỉ dùng NINJA_VPS, không hướng dẫn --host
 PASS  README: cách kiểm khôi phục
 PASS  không có mật khẩu viết cứng trong script deploy
 PASS  không in mật khẩu ra log/màn hình
@@ -108,4 +122,4 @@ PASS  tls.sh --dry-run có bước: caddy validate
 PASS  install.sh --dry-run giao bước npm ci/migrate/khởi động cho activate.sh
 PASS  dry-run KHÔNG tạo /opt/ninja trên máy này
 
-TỔNG: 94 PASS, 0 FAIL, 1 SKIP
+TỔNG: 108 PASS, 0 FAIL, 1 SKIP

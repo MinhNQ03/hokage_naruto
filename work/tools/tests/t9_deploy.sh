@@ -98,6 +98,32 @@ for need in work/server/index.js work/admin/server.js work/server/db/migrate.js 
             work/decoded/res_vn/res/ConfigData.json work/deploy/install.sh work/deploy/activate.sh; do
   if printf '%s\n' "$LIST" | grep -q " $need$"; then ok "có $need trong bản đẩy"; else bad "THIẾU $need trong bản đẩy"; fi
 done
+# Địa chỉ VPS KHÔNG được nằm trong repo: update.sh nhận IP qua NINJA_VPS (hoặc --host), không hard-code.
+grep -q 'HOST=${NINJA_VPS:-}' "$DEPLOY/update.sh" && ok "update.sh nhận địa chỉ VPS qua biến NINJA_VPS" \
+  || bad "update.sh không đọc NINJA_VPS"
+grep -q '.ssh/ninja_vps_ed25519' "$DEPLOY/update.sh" && ok "update.sh mặc định dùng khoá triển khai ~/.ssh/ninja_vps_ed25519" \
+  || bad "update.sh không dùng khoá triển khai của dự án"
+grep -q 'IdentitiesOnly=yes' "$DEPLOY/update.sh" && ok "SSH chỉ đưa đúng 1 khoá (IdentitiesOnly=yes)" \
+  || bad "SSH không đặt IdentitiesOnly"
+if NINJA_VPS=203.0.113.9 SSH_BIN=/bin/false bash "$DEPLOY/update.sh" --yes > "$OUT/no_vps_sshd.txt" 2>&1; then
+  bad "SSH_BIN giả hỏng mà update.sh vẫn báo thành công"
+else
+  grep -q 'SSH tới root@203.0.113.9' "$OUT/no_vps_sshd.txt" \
+    && ok "có NINJA_VPS: update.sh đi tới bước SSH tới root@<ip> rồi dừng đúng" \
+    || bad "có NINJA_VPS nhưng update.sh không tới bước SSH (xem $OUT/no_vps_sshd.txt)"
+  grep -q 'không SSH được' "$OUT/no_vps_sshd.txt" && ok "SSH hỏng → báo lỗi rõ ràng" || bad "SSH hỏng không báo lỗi rõ"
+fi
+if bash "$DEPLOY/update.sh" > "$OUT/no_vps_missing.txt" 2>&1; then
+  bad "thiếu địa chỉ VPS mà update.sh vẫn chạy"
+else
+  grep -q 'chưa có địa chỉ VPS' "$OUT/no_vps_missing.txt" && ok "thiếu NINJA_VPS → báo lỗi rõ, không đẩy nhầm" \
+    || bad "thiếu địa chỉ VPS nhưng thông báo không rõ"
+fi
+# Không có IP công khai nào viết trong bộ deploy (chỉ 127.0.0.1/0.0.0.0/localhost là hợp lệ).
+HARD_IP=$(grep -rnoE '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' "$DEPLOY" 2>/dev/null \
+  | grep -vE '(127\.0\.0\.1|0\.0\.0\.0)' | head -3)
+[ -z "$HARD_IP" ] && ok "không có IP công khai viết cứng trong work/deploy" || bad "có IP viết cứng: $HARD_IP"
+
 for forbid in "work/ipa" "work/client/" "node_modules" ".apk" ".ipa" ".log"; do
   if printf '%s\n' "$LIST" | grep -qF -- "$forbid"; then bad "bản đẩy có thứ bị cấm: $forbid"; else ok "không đẩy $forbid"; fi
 done
@@ -205,6 +231,13 @@ grep -q 'systemctl stop ninja-game.service' "$DEPLOY/activate.sh" && ok "activat
 grep -q 'ufw allow "${SSH_PORT}/tcp"' "$I" && ok "ufw: mở cổng SSH" || bad "ufw không mở SSH (tự khoá ra ngoài)"
 grep -q 'ufw allow "${GAME_PORT}/tcp"' "$I" && ok "ufw: mở cổng game" || bad "ufw không mở cổng game"
 grep -q 'ufw --force enable' "$I" && ok "ufw: bật tường lửa" || bad "ufw không bật"
+grep -q 'PermitRootLogin prohibit-password' "$I" && ok "SSH: root chỉ vào bằng khoá (prohibit-password)" \
+  || bad "SSH không tắt đăng nhập root bằng mật khẩu"
+grep -q 'PasswordAuthentication no' "$I" && ok "SSH: tắt đăng nhập bằng mật khẩu" || bad "SSH vẫn cho mật khẩu"
+grep -q 'sshd -t' "$I" && ok "SSH: kiểm cấu hình sshd trước khi reload (chống tự khoá ra ngoài)" \
+  || bad "SSH không kiểm sshd -t trước khi reload"
+grep -q '/root/.ssh/authorized_keys' "$I" && ok "SSH: chỉ tắt mật khẩu khi root đã có khoá" \
+  || bad "SSH tắt mật khẩu không có chốt authorized_keys"
 grep -q 'mkswap' "$I" && grep -q '/etc/fstab' "$I" && ok "swap: tạo /swapfile + ghi fstab (bật lại sau reboot)" || bad "thiếu swap"
 grep -q 'KEEP_BACKUPS=14' "$DEPLOY/common.sh" && ok "sao lưu: giữ 14 bản" || bad "số bản sao lưu không phải 14"
 grep -q 'pg_dump' "$DEPLOY/backup.sh" && grep -q 'pg_restore --list' "$DEPLOY/backup.sh" \
@@ -213,9 +246,14 @@ grep -q 'reverse_proxy 127.0.0.1' "$DEPLOY/tls.sh" && ok "tls.sh: Caddy reverse 
 grep -q 'ufw allow 443/tcp' "$DEPLOY/tls.sh" && ok "tls.sh: mở 443 (https/wss)" || bad "tls.sh không mở 443"
 
 R=$DEPLOY/README.md
-grep -q 'ssh -L 8890:127.0.0.1:8890' "$R" && ok "README: lệnh mở admin qua ssh -L 8890:127.0.0.1:8890" || bad "README thiếu lệnh ssh -L"
+grep -q -- '-L 8890:127.0.0.1:8890' "$R" && ok "README: lệnh mở admin qua ssh -L 8890:127.0.0.1:8890" || bad "README thiếu lệnh ssh -L"
 grep -qE 'ssh-copy-id|authorized_keys' "$R" && ok "README: bước thêm khoá SSH" || bad "README thiếu bước thêm khoá SSH"
-grep -q 'update.sh --host root@' "$R" && ok "README: đúng MỘT lệnh update.sh --host root@<IP>" || bad "README thiếu lệnh update.sh --host"
+grep -q 'NINJA_VPS' "$R" && ok "README: dùng biến NINJA_VPS cho địa chỉ VPS (không ghi IP vào repo)" \
+  || bad "README không dùng NINJA_VPS"
+grep -q '.ssh/ninja_vps_ed25519' "$R" && ok "README: nêu khoá triển khai ~/.ssh/ninja_vps_ed25519" \
+  || bad "README không nêu khoá triển khai"
+grep -qE 'Onidel|TP\. Hồ Chí Minh|2 GB' "$R" && ok "README: ghi rõ VPS Onidel 2 GB Ubuntu 24.04" || bad "README thiếu thông tin VPS"
+if grep -q 'update.sh --host' "$R"; then bad "README vẫn hướng dẫn --host (nên dùng NINJA_VPS)"; else ok "README chỉ dùng NINJA_VPS, không hướng dẫn --host"; fi
 grep -q 'restore.sh --check' "$R" && ok "README: cách kiểm khôi phục" || bad "README thiếu kiểm khôi phục"
 
 # Không có bí mật nào viết trong repo (mật khẩu phải sinh trên VPS).
