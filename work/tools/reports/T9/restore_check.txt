@@ -1,7 +1,7 @@
-[restore.sh] bản sao lưu: /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/backup-probe/ninja-20261031-222104.dump (1.5M)
+[restore.sh] bản sao lưu: /home/minhnq03/Downloads/ninja-worktrees/t9/work/tools/reports/T9/backup-probe/ninja-20261031-222129.dump (1.5M)
 [restore.sh] DB đang chạy: schema_migrations=9 accounts=236 characters=136 character_items=649 character_equips=1702 character_heroes=478 ledger=5564
-[restore.sh] không tạo được database (thiếu quyền superuser) → khôi phục vào schema tạm ninja_verify_20261031222105 trong ninja_test
-NOTICE:  schema "ninja_verify_20261031222105" does not exist, skipping
+[restore.sh] không tạo được database (thiếu quyền superuser) → khôi phục vào schema tạm ninja_verify_20261031222130 trong ninja_test
+NOTICE:  schema "ninja_verify_20261031222130" does not exist, skipping
 [restore.sh]   (chỉ khôi phục các bảng của schema public — đủ để chứng minh bản dump dùng được)
 [restore.sh] bản khôi phục: schema_migrations=9 accounts=236 characters=136 character_items=649 character_equips=1702 character_heroes=478 ledger=5564
 [restore.sh]   OK schema_migrations: khôi phục 9 dòng (đang chạy 9)

@@ -1,4 +1,4 @@
-[update.sh] ref: HEAD → 6a45b010 test(T9): bằng chứng sau lần chạy cuối (122 PASS/0 FAIL)
+[update.sh] ref: HEAD → 0f4e8de3 test(T9): kiểm cấu hình bằng công cụ hệ thống — 130 PASS
 [update.sh] 107 file, tổng 8768626 byte (~8.4 MB), trần 50 MB
 [update.sh] không ghi user@ → dùng root@127.0.0.1
 [update.sh] SSH tới root@127.0.0.1 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…

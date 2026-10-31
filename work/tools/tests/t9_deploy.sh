@@ -262,6 +262,23 @@ else
   skip "không nối được Postgres → bỏ qua kiểm tên tham số"
 fi
 
+# npm ci trên VPS cần package-lock.json đầy đủ integrity (file này đi theo bản đẩy).
+LOCK_JSON="$REPO/work/server/package-lock.json"
+if [ -f "$LOCK_JSON" ]; then
+  LOCK_INFO=$(node -e '
+    const l = require(process.argv[1]);
+    const need = ["node_modules/pg", "node_modules/ws"];
+    const missing = need.filter((k) => !l.packages || !l.packages[k] || !l.packages[k].integrity);
+    console.log((missing.length ? "THIEU:" + missing.join(",") : "OK") + " lockfileVersion=" + l.lockfileVersion);
+  ' "$LOCK_JSON" 2>&1)
+  case "$LOCK_INFO" in
+    OK*) ok "package-lock.json đủ integrity cho npm ci ($LOCK_INFO)" ;;
+    *)   bad "package-lock.json thiếu (npm ci sẽ hỏng trên VPS): $LOCK_INFO" ;;
+  esac
+else
+  bad "không có work/server/package-lock.json → VPS sẽ phải npm install (không tái lập được)"
+fi
+
 # ---------------------------------------------------------------- 3. backup + restore thật
 echo
 echo "== 3. backup.sh + restore.sh (trên DB test, không có VPS) =="

@@ -1,4 +1,4 @@
-# T9 deploy — 2026-10-31 22:21:03
+# T9 deploy — 2026-10-31 22:21:28
 thư mục deploy: /home/minhnq03/Downloads/ninja-worktrees/t9/work/deploy
 
 == 1. Script và unit file ==
@@ -85,10 +85,11 @@ PASS  sysctl vm.vfs_cache_pressure là tham số hợp lệ
 PASS  2 tham số sysctl trong install.sh đều tồn tại
 PASS  Postgres kiểm tham số là bản 16 (cùng bản với VPS)
 PASS  mọi tham số Postgres đều là tên hợp lệ trong pg_settings
+PASS  package-lock.json đủ integrity cho npm ci (OK lockfileVersion=3)
 
 == 3. backup.sh + restore.sh (trên DB test, không có VPS) ==
-PASS  backup.sh tạo bản sao lưu (ninja-20261031-222104.dump )
-PASS  có file dump ninja-20261031-222104.dump
+PASS  backup.sh tạo bản sao lưu (ninja-20261031-222129.dump )
+PASS  có file dump ninja-20261031-222129.dump
 PASS  backup.sh --check đọc lại được mọi bản dump
 PASS  restore.sh --check: khôi phục + số dòng khớp DB (PASS)
 PASS  restore.sh --check phát hiện bản dump hỏng (exit 1, đúng)
@@ -148,4 +149,4 @@ PASS  tls.sh --dry-run có bước: caddy validate
 PASS  install.sh --dry-run giao bước npm ci/migrate/khởi động cho activate.sh
 PASS  dry-run KHÔNG tạo /opt/ninja trên máy này
 
-TỔNG: 130 PASS, 0 FAIL, 1 SKIP
+TỔNG: 131 PASS, 0 FAIL, 1 SKIP
