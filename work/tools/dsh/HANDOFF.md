@@ -78,3 +78,33 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - bugs.md: **0 major open** (29/29 sửa ở T11a/b/c/d/e/f + Claude). Còn 17 minor + 7 "cần click".
 - DeepSeek HẾT TIỀN (0,27 USD → Insufficient Balance lúc ~00:15). Việc tiếp do Claude làm (agent).
 - Việc tiếp: cổng phát hành mục "click-test tới cấp 30" (prompt J17_click_verify.txt) → người dùng xác nhận → T9 VPS → T8b gói.
+
+## Cập nhật ~22:30 (J15 `t9` — nhánh `task/T9-deploy`)
+- **T9 XONG phần viết sẵn, chờ IP VPS**: `work/deploy/` (install.sh, activate.sh, update.sh, backup.sh,
+  restore.sh, tls.sh, common.sh, systemd/*, README.md). Báo cáo `work/tools/reports/T9.md`, bằng chứng
+  `work/tools/reports/T9/`. Test: `bash work/tools/tests/t9_deploy.sh` (131 PASS/0 FAIL/1 SKIP shellcheck)
+  + `work/tools/tests/t9_sigterm.js` (trong regress). Đã sửa thêm: game server bắt SIGTERM/SIGINT →
+  `persist.flush()` (chờ cả lần ghi phát sinh khi dừng) rồi thoát; `admin_notify.stop()` trả kết nối
+  LISTEN (trước đó `pool.end()` treo, tiến trình không thoát); `MOCK_HOST` (mặc định 127.0.0.1).
+- Dọn luôn flaky của `t5b_persist.js` (đọc Postgres trước khi lần ghi Login của B/C xong): thêm
+  `waitPersistIdle()` qua `/__metrics`.
+- Việc tiếp theo: có IP VPS → `bash work/deploy/update.sh --host root@<IP> --admin-user gm1`, kiểm theo
+  README mục 3 (journey/multi/load_test trỏ IP, đo ping), rồi T8b đóng gói trỏ địa chỉ VPS/tên miền.
+- Lưu ý môi trường: `work/server/node_modules` đang bị git theo dõi nhưng `.gitignore` có `dist/` nên
+  thiếu `pg-protocol/dist`, `pg-cloudflare/dist` → worktree mới `require("pg")` lỗi; phải chép bù từ
+  worktree khác (2 thư mục bị gitignore nên `git status` vẫn sạch). VPS không ảnh hưởng (update.sh không
+  giải nén node_modules, activate.sh chạy `npm ci --omit=dev`).
+- **Sửa theo review T9 (NINJA_VPS + khoá triển khai)**: VPS đã thuê Onidel TP.HCM 2 GB Ubuntu 24.04;
+  `update.sh` nhận địa chỉ qua biến `NINJA_VPS` (không có IP nào trong repo) và tự dùng khoá
+  `~/.ssh/ninja_vps_ed25519` (`IdentitiesOnly=yes`); `install.sh` bước 10/12 tắt đăng nhập SSH bằng mật
+  khẩu (`PermitRootLogin prohibit-password`, `PasswordAuthentication no`), giữ khoá cho root để
+  update.sh chạy, có chốt `sshd -t` + chỉ bật khi `/root/.ssh/authorized_keys` đã có khoá; README đổi
+  sang `NINJA_VPS=<ip>` + `-i $SSH_KEY`. Test `t9_deploy.sh` nay 130 PASS (có ca chạy THẬT nhánh đẩy code bằng ssh giả + kiểm cấu hình bằng systemd-analyze/pg_settings). Khi có IP:
+  `NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1`.
+- **Review T9 điểm 2**: VPS thật là Onidel **Singapore** 1 vCPU / 2 GB / 20 GB, Ubuntu 24.04 **hoặc 26.04**
+  (install.sh đọc `/etc/os-release`, có đường lùi Node/Postgres), mục tiêu 3 server × 100 người → Postgres
+  chỉnh lại cho 1 vCPU (`max_connections 40`, `shared_buffers 256MB`, `work_mem 2MB`, tắt parallel, jit off).
+  Thêm `work/deploy/verify.sh`: từ máy dev mở SSH tunnel tới cổng game + Postgres của VPS rồi chạy
+  journey.js → multi.js → load_test.js (`LOAD_BOTS=100 LOAD_SERVERS=3`, 3 phút, không restart/không ngắt
+  socket), lấy RSS/CPU/load của VPS qua ssh, **FAIL nếu p95 ≥ 200 ms**; `--dry-run`, `--quick`, `--self-test`
+  (test `t9_deploy.sh` chạy cả pipeline này trên mock local). Test: **167 PASS**.

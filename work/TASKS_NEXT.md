@@ -282,6 +282,19 @@ Cấu hình chốt (người dùng: 1–2 server × 25–50 người): 1–2 vCP
 - Kiểm sau triển khai: journey.js + multi.js chạy từ máy này trỏ IP VPS; load_test rút gọn; đo ping.
 - T8b đóng gói trỏ địa chỉ VPS.
 - Quy mô (chốt 2026-10-31): 1 VM ONI-1 Singapore (1 vCPU/2 GB, HA của Onidel) cho 3 server × 100 người. Mở rộng theo thứ tự: nâng gói ONI-2 (2 vCPU/4 GB) khi p95 trên VPS ≥ 200 ms hoặc > ~300 người cùng lúc → tách Postgres sang VM riêng → mới tính nhiều VM game. Không dựng 2 VM trước khi cần.
+- **VPS đã thuê**: Onidel **Singapore** (TP.HCM hết hàng) — AMD EPYC Global 1 vCPU / 2 GB / 20 GB,
+  Ubuntu 24.04 (có thể 26.04 — script đọc `/etc/os-release`), mục tiêu 3 server × 100 người; khoá triển khai
+  `~/.ssh/ninja_vps_ed25519` (comment `ninja-game-deploy`, đã đưa người dùng dán lúc đặt mua). Địa chỉ
+  IP **không** ghi trong repo — luôn truyền qua `NINJA_VPS=<ip>`; lần đầu vào bằng root + khoá,
+  `install.sh` tạo user `ninja` (nologin) rồi tắt đăng nhập root bằng mật khẩu nhưng giữ khoá.
+- **Trạng thái 2026-10-31 (nhánh `task/T9-deploy`)**: bộ triển khai đã viết sẵn trong `work/deploy/`
+  (install/activate/update/backup/restore/tls + unit systemd + README), kiểm không cần VPS bằng
+  `bash work/tools/tests/t9_deploy.sh` (167 PASS); trong regress có `t9_sigterm.js` (SIGTERM chờ ghi xong)
+  và bước `deploy_audit` (bash -n mọi script + `update.sh --dry-run` < 50 MB). Game server nay bắt SIGTERM/SIGINT → `persist.flush()` rồi mới thoát và nghe
+  `MOCK_HOST`. **Còn lại**: chưa chạy trên VPS thật (chưa có IP trong phiên) — khi có IP chạy
+  `NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1`, rồi kiểm bằng journey/multi/load_test
+  trỏ IP, đo ping và `sshd -T` xác nhận đã tắt đăng nhập bằng mật khẩu; các mục "Chưa làm" trong
+  `work/tools/reports/T9.md`.
 
 ### T6 — Cập nhật tài liệu (cuối cùng, mỗi task cũng cập nhật phần của mình)
 - `work/README.md` mục "Tài khoản test" đang sai: giờ tài khoản mới bắt đầu như game thật (config `INIT_*`: Lv.1, VIP 8, 1.000.000 vàng, 10.000 kim cương, 60 thể lực, Rock Lee + 6 nhẫn thuật khởi đầu); hồ sơ admin cũ chỉ có với `MOCK_ADMIN=1`. Thêm `regress.sh`, `MOCK_RESET`, cách cài Postgres/migration (T5) và admin (T7) vào README.

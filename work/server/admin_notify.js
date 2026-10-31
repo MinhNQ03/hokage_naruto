@@ -35,6 +35,7 @@ const MISC_KIND = { battlepass_premium: "premium", battlepass_xp: "xp" };
 const sockets = new Map();
 let listener = null;
 let started = false;
+let closed = false;   // T9: đang dừng tiến trình — không LISTEN lại sau khi lỗi
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -320,7 +321,7 @@ function listen() {
     client.on("error", (e) => {
       console.log("[admin-notify] mất kết nối LISTEN: " + e.message);
       listener = null; started = false;
-      setTimeout(start, 5000);
+      if (!closed) setTimeout(start, 5000);
     });
     return client.query("LISTEN " + CHANNEL).then(() => {
       console.log("[admin-notify] đang nghe kênh " + CHANNEL + " (thay đổi từ web admin)");
@@ -328,17 +329,28 @@ function listen() {
   }).catch((e) => {
     console.log("[admin-notify] không LISTEN được: " + e.message);
     listener = null; started = false;
-    setTimeout(start, 5000);
+    if (!closed) setTimeout(start, 5000);
   });
 }
 
 function start() {
-  if (started) return;
+  if (started || closed) return;
   listen();
 }
 
+// T9: dừng tiến trình. Kết nối LISTEN chiếm một client của pool MÃI MÃI, nên pool.end() sẽ chờ nó
+// (systemd phải SIGKILL sau TimeoutStopSec và lần ghi cuối có thể chưa xong). Trả nó về pool trước.
+function stop() {
+  closed = true;
+  started = false;
+  const c = listener;
+  listener = null;
+  if (!c) return Promise.resolve();
+  return Promise.resolve(c.query("UNLISTEN " + CHANNEL)).catch(() => {}).then(() => { c.release(); });
+}
+
 module.exports = {
-  start, track, untrack, onLogin, onLastSocketGone, onAccountBan, onCharacterDelta, applyPending,
+  start, stop, track, untrack, onLogin, onLastSocketGone, onAccountBan, onCharacterDelta, applyPending,
   onMailNew, onAnnouncement, applyDeltas, sendTo,
   pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, sockets,
 };

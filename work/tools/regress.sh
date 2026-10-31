@@ -404,6 +404,33 @@ else
   mark FAIL "port_audit" "$(echo "$PA_OUT" | grep -c '^FAIL') cổng/schema cố định — dùng work/tools/ports.js"
 fi
 
+# ---- 3d3. Bộ triển khai (T9): script phải còn parse được + bản đẩy vẫn < 50 MB ----
+# Một lỗi cú pháp trong work/deploy/*.sh hoặc danh sách đẩy vượt trần sẽ chỉ lộ ra lúc deploy lên VPS
+# (đúng lúc không muốn) — canh rẻ ở đây: bash -n mọi script + chạy update.sh --dry-run (không gọi mạng).
+log "---- deploy_audit ----"
+DEPLOY_DIR="$HERE/../deploy"
+DA_BAD=""
+if [ -d "$DEPLOY_DIR" ]; then
+  for f in "$DEPLOY_DIR"/*.sh; do
+    [ -e "$f" ] || continue
+    bash -n "$f" >/dev/null 2>&1 || DA_BAD="$DA_BAD $(basename "$f")"
+  done
+  DA_DRY="$(cd "$HERE/.." && SSH_BIN=/bin/false bash "$DEPLOY_DIR/update.sh" --dry-run 2>&1)"
+  DA_RC=$?
+  DA_TOTAL="$(printf '%s\n' "$DA_DRY" | grep -o 'tổng [0-9]* byte' | head -1)"
+  if [ "$DA_RC" != "0" ] || ! printf '%s\n' "$DA_DRY" | grep -q '^\[update.sh\] PASS'; then
+    DA_BAD="$DA_BAD update.sh-dry-run"
+  fi
+  log "$(printf '%s\n' "$DA_DRY" | grep -E '^\[update.sh\] (ref:|[0-9]+ file|PASS)' | head -3)"
+  if [ -n "$DA_BAD" ]; then
+    mark FAIL "deploy_audit" "script lỗi:$DA_BAD"
+  else
+    mark PASS "deploy_audit" "bash -n sạch, bản đẩy < 50 MB (${DA_TOTAL:-?})"
+  fi
+else
+  log "SKIP   deploy_audit       chưa có work/deploy (nhánh khác thì bỏ qua)"
+fi
+
 # ---- 3e. Hành trình người chơi mới: journey.js (1 tài khoản, đối chiếu oracle) + multi.js ------
 # (N người chơi song song + kiểm ledger Postgres CHỈ ĐỌC). Cùng MOCK_PORT và DB/schema của regress.
 log "---- journey ----"

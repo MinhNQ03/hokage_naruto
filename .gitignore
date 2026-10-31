@@ -29,3 +29,11 @@ work/tools/reports/TJ/player.out
 
 # T10: log mock riêng của job (bằng chứng nằm trong reports/T10/)
 work/server/t10_mock.log
+# T9: bản sao lưu sinh ra khi chạy thử backup/restore trên máy dev (dữ liệu thật — không commit)
+work/tools/reports/T9/backup-probe/
+work/tools/reports/T9/stage/
+work/tools/reports/T9/bash_n_*.err
+
+# T9: MỌI output sinh ra khi chạy test/verify (log mock, log từng bước, bản dump thử) — luật mục 1
+# TASKS_NEXT: file output của test không commit; báo cáo work/tools/reports/T9.md mới là bản giao.
+work/tools/reports/T9/

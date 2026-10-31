@@ -1,0 +1,13 @@
+[Unit]
+# Nhịp chạy của ninja-backup.service: mỗi ngày 03:30 (giờ VPS, máy đặt ở VN nên là giờ VN).
+# Persistent=true: VPS tắt/ngủ lúc 03:30 thì lần bật sau chạy bù ngay, không mất bản sao lưu ngày đó.
+Description=Shinobi Saga — hẹn giờ sao lưu Postgres (hằng ngày 03:30)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=ninja-backup.service
+
+[Install]
+WantedBy=timers.target
