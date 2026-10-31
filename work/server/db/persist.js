@@ -281,6 +281,23 @@ function editOther(characterId, cmd, params, fn, opts) {
 // Resolves when every queued write has finished (tests and shutdown).
 function idle() { return Promise.all(Array.from(queues.values())); }
 
+// Writes queued by the stop itself (closing a socket runs persist.after("Disconnect")) land AFTER
+// idle() took its snapshot, so one idle() is not enough: wait until the queue stays empty over two
+// checks. A reply the player already saw must be durable before the process goes away (T9: systemd
+// stops the game with SIGTERM on every deploy). Returns false if the queue is still busy at timeout.
+async function flush(timeoutMs) {
+  const end = Date.now() + (Number(timeoutMs) || 15000);
+  let quiet = 0;
+  for (;;) {
+    await idle();
+    if (!queues.size && !stats.depth) quiet += 1;
+    else quiet = 0;
+    if (quiet >= 2) return true;
+    if (Date.now() >= end) return !queues.size && !stats.depth ? true : false;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+
 // Resolves when THAT character has no queued write left. Login must wait for it: the character state
 // is loaded from Postgres, and a socket that just closed can still have its last write in flight —
 // reading the row first would hand the returning player a state that is about to be overwritten
@@ -295,4 +312,4 @@ async function idleFor(id) {
   }
 }
 
-module.exports = { capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, idleFor, diff, ledgerSnap, paramsJson, LEDGER_ATTR, metrics };
+module.exports = { capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, flush, idleFor, diff, ledgerSnap, paramsJson, LEDGER_ATTR, metrics };

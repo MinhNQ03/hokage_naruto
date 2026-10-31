@@ -8,6 +8,9 @@ const http = require("http");
 const { WebSocketServer } = require("ws");
 
 const PORT = Number(process.env.MOCK_PORT) || 8899;
+// Bind address of the game port. Default loopback: local dev, regress and the user's 8899 stay
+// private. On the VPS the systemd unit sets MOCK_HOST=0.0.0.0 (only that port + SSH pass ufw).
+const HOST = process.env.MOCK_HOST || "127.0.0.1";
 const NOW = () => Math.floor(Date.now() / 1000);
 
 const S = require("./state");
@@ -226,8 +229,9 @@ const httpServer = http.createServer((req, res) => {
     const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
     if (addr === "127.0.0.1" || addr === "::1") {
       res.end("ok");
-      // Every reply already sent is durable before the process goes away (regress restarts the mock).
-      persist.idle().then(() => setTimeout(() => process.exit(0), 20));
+      // Every reply already sent is durable before the process goes away (regress restarts the mock):
+      // the same stop path as SIGTERM (persist.flush, not one idle()).
+      shutdown("HTTP /__shutdown");
     } else {
       res.statusCode = 403;
       res.end("forbidden");
@@ -481,6 +485,36 @@ async function handleLogin(ws, params) {
   }
 }
 
+// T9: the one stop path for this process (systemd sends SIGTERM on every deploy/restart, Ctrl-C sends
+// SIGINT, regress uses /__shutdown). A reply the player already saw must be durable before the process
+// goes away, and closing the sockets queues MORE writes ("Disconnect" drops the temporary flags), so:
+// stop accepting connections, close the sockets, wait until the persist queue stops producing work,
+// then close Postgres. Relying on the default signal behaviour loses the last command of every session
+// on every deploy.
+let stopping = false;
+async function shutdown(reason) {
+  if (stopping) return;
+  stopping = true;
+  const grace = Number(process.env.STOP_GRACE_MS) || 15000;
+  console.log("[stop] " + reason + " — ngừng nhận kết nối, chờ ghi xong (tối đa " + grace + "ms)");
+  // Safety net: a hung write must not keep the process alive until systemd SIGKILLs it.
+  setTimeout(() => { console.log("[stop] quá hạn, buộc thoát"); process.exit(1); }, grace + 3000).unref();
+  httpServer.close();
+  // KHÔNG tự đóng từng socket: mỗi socket đóng sẽ sinh thêm một lần ghi "Disconnect" (xoá cờ tạm) cho
+  // từng người chơi, tức là dừng server lại ĐỔI dữ liệu người chơi. Việc dọn cờ đó đã có sẵn ở lần
+  // Login kế tiếp (LIVE.sweep + persist.after("Login") trong handleLogin), nên ở đây chỉ cần chờ những
+  // lần ghi của các lệnh ĐÃ TRẢ LỜI xong là đủ (đó mới là thứ người chơi thấy thành công).
+  const ok = await persist.flush(grace);
+  console.log("[stop] " + (ok ? "đã ghi xong, thoát" : "còn lần ghi chưa xong, thoát"));
+  // The LISTEN connection of admin_notify owns one pool client forever; pool.end() waits for it, so
+  // release it first and never let the pool close block the exit.
+  await adminNotify.stop().catch(() => {});
+  await Promise.race([db.pool.end().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
+  process.exit(ok ? 0 : 1);
+}
+process.on("SIGTERM", () => { shutdown("SIGTERM"); });
+process.on("SIGINT", () => { shutdown("SIGINT"); });
+
 // Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
 db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
@@ -501,7 +535,9 @@ db.pool.query("SELECT 1").then(async () => {
     LIVE.sweepAll();
   }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
-  httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
+  // T9: trên VPS the game port must be reachable from outside (ufw only lets SSH + that port in).
+  // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.
+  httpServer.listen(PORT, HOST, () => console.log("Mock backend on http://" + HOST + ":" + PORT));
 }).catch((e) => {
   console.error("DB connection failed: " + e.message);
   console.error("Check " + db.envPath + " and run: node db/migrate.js");

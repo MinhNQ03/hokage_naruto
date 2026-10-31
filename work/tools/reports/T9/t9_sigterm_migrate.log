@@ -1,0 +1,11 @@
+schema: t8912_sigterm (search_path=t8912_sigterm,public)
+schema t8912_sigterm: tạo shim citext (extension nằm ở public)
+applied 001_init.sql
+applied 002_character_name_not_unique.sql
+applied 003_admin.sql
+applied 004_admin_pending.sql
+applied 005_character_name_unique.sql
+applied 005_t7b.sql
+applied 006_t3q4_mail_box.sql
+schema check: 18 bảng của migration đều nằm trong t8912_sigterm
+migrations up to date (7 file(s), 7 applied) on ninja_test.t8912_sigterm
