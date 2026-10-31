@@ -1,5 +1,6 @@
 // Group 4 mock handlers (commands ReceiceDarkArenaRecordPoint .. Worship).
 // Contract: (params) => data object. Fields follow the client listeners noted in work/tools/scan_report.json.
+const { E } = require("./../errors");
 const ok = () => ({});
 const drop = (item_id, amount) => ({ type: 1, item_id, amount: amount || 1 });
 
@@ -39,7 +40,8 @@ module.exports = {
   SkillUpgradeInfo: () => ({ leftCount: 0, lastTime: 0 }),
   TaskInfo: ok,
   // No task data in the mock (TaskInfo is empty), so a sweep must fail instead of paying a fake drop.
-  TaskSweep: () => ({ error: { code: 1, msg: "Chưa có nhiệm vụ để quét" } }),
+  // (zzz_tasks.js answers the same command with the real mission chain and wins the load order.)
+  TaskSweep: () => E.taskMissing(),
   TransferBoss: ok,
   TreasureInfo: () => ({ treasure: { id: 0, status: 1, types: 0, can_pick: 0, has_pick: 0, hero_ids: [] } }),
   UnWearNinjaTool: () => ({ ninja_tool: {} }),

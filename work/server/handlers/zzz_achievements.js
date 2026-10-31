@@ -7,6 +7,7 @@
 // TaskReward (1 vật phẩm, 2 trang bị, 4 vàng, 5 kim cương, 8 thể lực — cùng bảng TASK_AWARD của
 // zz_events.js). Đã nhận lưu theo nhân vật trong S.misc (tự lưu vào Postgres sau mỗi lệnh).
 const S = require("../state");
+const { E } = require("../errors");
 
 const CONF = S.CONFIG;
 const achById = {};
@@ -31,8 +32,8 @@ module.exports = {
   ReceiveAchievement: (params = []) => {
     const id = Number((params || [])[0]);
     const row = achById[id];
-    if (!row) return { error: { code: 2, msg: "Thành tựu không tồn tại" } };
-    if (claimed()[id]) return { error: { code: 3, msg: "Thành tựu này đã nhận thưởng" } };
+    if (!row) return E.achMissing();
+    if (claimed()[id]) return E.achClaimed();
     claimed()[id] = 1;
     grantRow(row);
     return {};

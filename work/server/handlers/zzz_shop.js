@@ -10,9 +10,10 @@
 // - SellItem / SellEquip / SellManyItems: gold = sell_price / offer_pc (the prices the client shows)
 //   and the bag really loses the items.
 const S = require("../state");
+const { E } = require("../errors");
 const CONF = S.CONFIG;
 
-const err = (msg) => ({ error: { code: 1, msg } });
+
 const goodsRows = {};
 for (const r of CONF.goods2) (goodsRows[r.id] = goodsRows[r.id] || []).push(r);
 const shopById = {};
@@ -48,10 +49,10 @@ module.exports = {
   BuyGoods2: (params = []) => {
     const id = Number(params[0]);
     const row = goodsRow(id);
-    if (!row) return err((goodsRows[id] || []).length ? "Đã mua hết lượt hôm nay" : "Mục mua không tồn tại");
-    if (Number(row.need_vip_lv) > (Number(S.attr.vip_lv) || 0)) return err("Cần VIP " + row.need_vip_lv + " để mua");
+    if (!row) return (goodsRows[id] || []).length ? E.buyLimit() : E.shopItemMissing();
+    if (Number(row.need_vip_lv) > (Number(S.attr.vip_lv) || 0)) return E.noVip("VIP " + row.need_vip_lv);
     const type = Number(row.type);
-    if (!GOODS_SUPPORTED.has(type) && !REFRESH_SHOP[id]) return err("Bản test chưa hỗ trợ mua mục này");
+    if (!GOODS_SUPPORTED.has(type) && !REFRESH_SHOP[id]) return E.unsupported("mua mục này");
     const fail = S.charge(row.price_type, row.price);
     if (fail) return fail;
     const n = Number(row.value) || 0;
@@ -66,6 +67,9 @@ module.exports = {
   },
   ShopInfo: (params = []) => {
     const type = Number(params[0]) || 1;
+    // Một tab shop không có trong config là lỗi thật (client gửi tab của màn đang mở), không phải
+    // "shop rỗng" — nếu không người chơi thấy màn trống mà không biết vì sao.
+    if (!CONF.shop.some((r) => Number(r.shop_type) === type)) return E.shopMissing();
     const info = {};
     for (const row of CONF.shop) {
       if (row.shop_type !== type) continue;
@@ -78,12 +82,12 @@ module.exports = {
   },
   BuyShopGoods: (params = []) => {
     const row = shopById[Number(params[0])];
-    if (!row) return err("Vật phẩm không tồn tại");
+    if (!row) return E.shopItemMissing();
     const drop = dropById[Number(params[2])];
-    if (!drop || drop.box_id !== row.box_id) return err("Vật phẩm không có trong cửa hàng");
+    if (!drop || drop.box_id !== row.box_id) return E.shopItemMissing();
     const key = shopKey(row.id, drop.id);
     sold()[row.shop_type] = sold()[row.shop_type] || {};
-    if (sold()[row.shop_type][key]) return err("Vật phẩm đã được bán");
+    if (sold()[row.shop_type][key]) return E.shopSold();
     const fail = S.charge(row.price_type, row.price);
     if (fail) return fail;
     sold()[row.shop_type][key] = 1;
@@ -95,8 +99,8 @@ module.exports = {
     const id = Number(params[0]);
     const n = Math.max(1, Number(params[1]) || 1);
     const cfg = S.itemCfg[id];
-    if (!cfg) return err("Vật phẩm không tồn tại");
-    if ((S.items[id] || 0) < n) return err("Không đủ vật phẩm");
+    if (!cfg) return E.itemMissing();
+    if ((S.items[id] || 0) < n) return E.noItem("vật phẩm", n);
     S.addItem(id, -n);
     S.attr.gold += (Number(cfg.sell_price) || 0) * n;
     return {};
@@ -105,8 +109,8 @@ module.exports = {
     const id = Number(params[0]);
     const n = Math.max(1, Number(params[1]) || 1);
     const cfg = equipById[id];
-    if (!cfg) return err("Trang bị không tồn tại");
-    if ((S.equips[id] || 0) < n) return err("Không đủ trang bị");
+    if (!cfg) return E.itemMissing("Trang bị");
+    if ((S.equips[id] || 0) < n) return E.noEquip(n);
     S.addEquip(id, -n);
     S.attr.gold += (Number(cfg.offer_pc) || 0) * n;
     return {};
@@ -123,7 +127,7 @@ module.exports = {
       S.addItem(id, -n);
       gold += price * n;
     }
-    if (!gold) return err("Không có vật phẩm nào để bán");
+    if (!gold) return E.invalid("bạn không có vật phẩm nào để bán");
     S.attr.gold += gold;
     return { gold };
   },

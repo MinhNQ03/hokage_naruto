@@ -11,7 +11,7 @@
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const NOW = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;
-const err = (msg) => ({ error: { code: 1, msg } });
+const { E } = require("../errors");
 
 const S = require("../state");
 
@@ -164,9 +164,9 @@ module.exports = {
   SignIn: () => {
     signInSync();
     const today = new Date().getDate();
-    if (signIn().days.includes(today)) return err("Hôm nay đã điểm danh rồi");
+    if (signIn().days.includes(today)) return E.signInDone();
     const row = signInRow(signIn().days.length + 1);
-    if (!row) return err("Tháng này đã điểm danh đủ rồi");
+    if (!row) return E.signInAll();
     signIn().days.push(today);
     const vipNeed = Number(row.twice_drop_vip_lv) || 0;
     const twice = vipNeed > 0 && (Number(S.attr.vip_lv) || 0) >= vipNeed;
@@ -181,10 +181,13 @@ module.exports = {
   ReceivedEventAward: (params = []) => {
     const id = Number(params[1]);
     const a = ACT.activityById(id);
-    if (!a) return err("Hoạt động không tồn tại");
-    if (ACT.received()[id]) return err("Phần thưởng đã được nhận");
+    if (!a) return E.activityMissing();
+    // Ngoài khung thời gian của chu kỳ thì hoạt động chưa chạy (GetAllEvents lọc theo cùng windowOf).
+    const w = ACT.windowOf(String(a.cycle || "forever"), NOW());
+    if (NOW() < w.from || NOW() > w.to) return E.activityOff();
+    if (ACT.received()[id]) return E.claimed("phần thưởng hoạt động");
     const target = Number(String(a.conditions).split(",")[0]) || 0;
-    if ((ACT.progress()[id] || 0) < target) return err("Chưa đủ điều kiện nhận thưởng");
+    if ((ACT.progress()[id] || 0) < target) return E.activityNotMet(ACT.progress()[id] || 0, target);
     ACT.received()[id] = 1;
     grant(parseItems(a.items));
     return { process_list: ACT.processList() };
@@ -199,10 +202,10 @@ module.exports = {
     const count = Math.max(1, Math.min(10, Number(params[2]) || 1));
     const p = global.__player;
     const pool = luckyItems.filter((x) => x.lucky_type === tab);
-    if (!pool.length) return err("Vòng quay này chưa mở");
+    if (!pool.length) return E.lotteryMissing();
     if (p) {
-      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return err("Không đủ vàng"); p.gold -= luckyBasic.gold_cost * count; luckyUsed().gold += count; }
-      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return err("Không đủ kim cương"); p.stone -= luckyBasic.stone_cost * count; luckyUsed().stone += count; }
+      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return E.gold(luckyBasic.gold_cost * count); p.gold -= luckyBasic.gold_cost * count; luckyUsed().gold += count; }
+      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return E.stone(luckyBasic.stone_cost * count); p.stone -= luckyBasic.stone_cost * count; luckyUsed().stone += count; }
     }
     const logs = [];
     for (let i = 0; i < count; i++) {
@@ -235,12 +238,12 @@ module.exports = {
   ReadMessage: (params = []) => {
     const id = Number((params || [])[0]);
     const m = mails().find((x) => x.id === id);
-    if (!m) return err("Thư không tồn tại");
+    if (!m) return E.mailMissing();
     const data = parseParams(m.params);
     const items = data.items || [];
     const hasReward = items.length > 0 || Number(m.box_id) > 0;
-    if (m.has_read && hasReward) return err("Đã nhận quà trong thư này");
-    if (m.has_read) return err("Thư này đã đọc rồi");
+    if (m.has_read && hasReward) return E.mailRead();
+    if (m.has_read) return E.claimed("đọc thư này");
     m.has_read = 1;
     grant(items);
     // Thư có rương thưởng (loại 2 = thưởng hạng Đấu trường): trao CẢ rương theo bảng `box_drop`, đúng
@@ -264,24 +267,24 @@ module.exports = {
   DailyTaskAward: (params = []) => {
     const type = Number(params[0]);
     const t = CONF.daily_task.find((x) => x.task_type === type);
-    if (!t) return err("Nhiệm vụ không tồn tại");
+    if (!t) return E.taskMissing();
     const st = S.getState();
     SIDE.resetIfDue(st, NOW());
     const done = SIDE.dailyDone(st);
     if (type === 12) {
       const win = SIDE.staminaWindow(NOW());
-      if (!win) return err("Chưa tới giờ nhận thể lực");
+      if (!win) return E.invalid("chưa tới khung giờ nhận thể lực");
       const windows = SIDE.dailyWindows(st);
-      if (windows[win.key]) return err("Đã nhận thể lực khung này rồi");
+      if (windows[win.key]) return E.claimed("thể lực khung này");
       windows[win.key] = 1;
       S.attr.sp = (Number(S.attr.sp) || 0) + win.sp;
       return {};
     }
-    if (done[type]) return err("Đã nhận thưởng nhiệm vụ này");
+    if (done[type]) return E.taskClaimed();
     // Type 13 (thẻ càn quét) chỉ mở cho tài khoản VIP (MissionMain.js:96-101, Mission.getReach:13).
-    if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return err("Cần là thành viên VIP để nhận");
+    if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return E.noVip("VIP 1");
     if (type !== 13 && (Number(SIDE.dailyProgress(st)[type]) || 0) < (Number(t.amount) || 0)) {
-      return err("Chưa hoàn thành nhiệm vụ này");
+      return E.taskNotDone();
     }
     done[type] = 1;
     for (let i = 1; i <= 3; i++) grantTaskReward(t["award_type_" + i], t["award_id_" + i], t["award_amount_" + i]);

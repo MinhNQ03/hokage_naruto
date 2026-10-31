@@ -5,6 +5,7 @@
 // from a `chapterId - 40000` formula, which points at a box that does not exist for the special modes.
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const S = require("../state");
+const { E } = require("../errors");
 const chapters = {};
 CONF.chapter.forEach((c) => { chapters[c.id] = c; });
 const dropsByBox = {};
@@ -68,9 +69,9 @@ function beforeChapter(kind) {
   return (params = []) => {
     const chapterId = Number(params[0]);
     const ch = chapters[chapterId];
-    if (!ch) return { error: { code: 2, msg: "Ải không tồn tại" } };
+    if (!ch) return E.chapterMissing();
     const pl = global.__player;
-    if (pl && (pl.sp || 0) < (ch.cost_sp || 0)) return { error: { code: 3, msg: "Không đủ thể lực" } };
+    if (pl && (pl.sp || 0) < (ch.cost_sp || 0)) return E.sp(ch.cost_sp);
     const difficult = Number(params[1]) || 1;
     const heroIds = String(params[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
     return issue(kind, chapterId, difficult, heroIds);
@@ -80,7 +81,7 @@ function beforeChapter(kind) {
 function afterChapter(kind) {
   return (params = []) => {
     const p = settle(params, kind);
-    if (!p) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!p) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     const star = Number(params[2]) || 0;
     const r = reward(p.chapterId, win, p.heroIds, p.items);
@@ -97,9 +98,9 @@ function sweep(params = []) {
   const chapterId = Number(params[0]);
   const count = Math.max(1, Number(params[2]) || 1);
   const ch = chapters[chapterId];
-  if (!ch) return { error: { code: 2, msg: "Ải không tồn tại" } };
+  if (!ch) return E.chapterMissing();
   const pl = global.__player;
-  if (pl && (pl.sp || 0) < (ch.cost_sp || 0) * count) return { error: { code: 3, msg: "Không đủ thể lực" } };
+  if (pl && (pl.sp || 0) < (ch.cost_sp || 0) * count) return E.sp((ch.cost_sp || 0) * count);
   const allItems = [];
   let gold = 0, exp = 0;
   for (let i = 0; i < count; i++) {

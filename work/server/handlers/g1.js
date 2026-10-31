@@ -2,7 +2,9 @@
 // Each handler returns the `data` object the client listener reads. Fight-replay commands are
 // explicitly unsupported and return err_code so the client shows a clear failure, not a silent one.
 const NOW = () => Math.floor(Date.now() / 1000);
-const unsupported = (what) => ({ err_code: 1, err_msg: what + " needs a real battle replay (not mocked)" });
+const { E } = require("../errors");
+// Same reason as handlers_ext.js: the real server replays these battles; say so in Vietnamese.
+const unsupported = (mode) => E.unsupported(mode);
 // A group fight is played from a server-side replay this mock cannot produce. Returning err_code
 // made the client return before it could report anything (WarEmbattleView:809) so the screen just
 // stayed on the lineup. An empty replay record is not a fake battle: getBattleRecData returns null
@@ -52,12 +54,12 @@ module.exports = {
   CreateOrder: () => ({ orderId: "local-order-" + NOW() }),
   CreateRole: () => ok(),
   CrossArenaAllRankInfo: () => ok(),
-  CrossArenaFight: () => unsupported("CrossArenaFight"),
+  CrossArenaFight: () => unsupported("Đấu Trường liên server"),
   CrossArenaFightHistory: () => ({ history: [] }),
   CrossArenaFightHistoryInfo: () => ({ history: [] }),
   CrossArenaInfo: () => ({ fightCount: 0, lastFightTime: 0, rank: 0 }),
   CrossArenaRank: () => ({ ranks: [] }),
-  CrossBossFight: () => unsupported("CrossBossFight"),
+  CrossBossFight: () => unsupported("Boss liên server"),
   CrossBossInfo: () => ok(),
   CrossBossRank: () => ({ ranks: [] }),
   CrossClearArenaFightCD: () => ok(),

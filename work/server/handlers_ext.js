@@ -1,11 +1,12 @@
 // Extra mock handlers (merged into handlers in index.js). Each value: (params = []) => data object.
 // Shapes follow what the client listeners read (see work/tools/scan_report.json).
 const S = require("./state");
+const { E } = require("./errors");
+const ARENA_DAILY_FIGHTS = 5; // PkView.js:604 DAILY_FIGHTS
 
-const unsupported = (cmd) => () => ({
-  err_code: 1,
-  err_msg: "mock: " + cmd + " needs a real battle replay (not implemented)",
-});
+// A mode whose fight MUST be replayed by the real server. The player gets a Vietnamese reason (T3q5),
+// not "mock: <Command> needs a real battle replay", and pkg.error carries a code the client knows.
+const unsupported = (mode) => () => E.unsupported(mode);
 
 const emptyHistory = () => ({ history: [] });
 
@@ -29,6 +30,9 @@ module.exports = {
   // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS -
   // fightCount), so each arena fight adds one and buying extra fights (BuyGoods2 3001) lowers it.
   ArenaFight: (params = []) => {
+    // PkFoeItemRender.js:50 chặn nút khi fightCount >= PkView.DAILY_FIGHTS (5): server phải từ chối cùng
+    // lý do để một client khác không đánh quá lượt, và để lượt được reset hằng ngày (side_effects).
+    if (Number(S.arena.fight_count) >= ARENA_DAILY_FIGHTS) return E.arenaNoFight();
     S.arena.fight_count += 1;
     return { skipReply: 1, isWin: 1, settled: 1, seed: 0, fight_data: "", reward: {}, arena_request_id: params[4] };
   },
@@ -36,11 +40,11 @@ module.exports = {
   // Overridden by handlers/g1.js (same shape there): an empty replay record so the client shows
   // ERROR_REPLAYDATA instead of returning silently on err_code.
   AfterGroupFight: () => ({ useZip: 0, fightData: "" }),
-  CsAfterGroupFight: unsupported("CsAfterGroupFight"),
-  CrossArenaFight: unsupported("CrossArenaFight"),
-  CrossBossFight: unsupported("CrossBossFight"),
-  CrossDarkArenaFight: unsupported("CrossDarkArenaFight"),
-  DarkArenaFight: unsupported("DarkArenaFight"),
+  CsAfterGroupFight: unsupported("đấu bang liên server"),
+  CrossArenaFight: unsupported("Đấu Trường liên server"),
+  CrossBossFight: unsupported("Boss liên server"),
+  CrossDarkArenaFight: unsupported("Bóng Tối liên server"),
+  DarkArenaFight: unsupported("Đấu Trường Bóng Tối"),
   // History lists.
   CrossArenaFightHistoryInfo: emptyHistory,
   CrossDarkArenaFightHistoryInfo: emptyHistory,

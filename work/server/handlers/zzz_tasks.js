@@ -9,6 +9,7 @@
 // Loads after zzz_charges.js (RefreshTask keeps its charge logic there) and before zzz_unmodeled.js.
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const S = require("../state");
+const { E } = require("../errors");
 // BeforeTaskFight (z_seed_fight.js) opens the battle session; this file owns the mission side of it.
 const SESSION = require("../fight_session");
 
@@ -57,10 +58,10 @@ function taskView() {
 // Used by both the instant sweep and the mission battle's AfterTaskFight (same payout, same chain).
 function complete() {
   const t = taskById[task().id];
-  if (!t) return { error: { code: 1, msg: "Chưa có nhiệm vụ để quét" } };
+  if (!t) return E.taskMissing();
   const pl = global.__player;
   const cost = Number(t.cost_sp) || 0;
-  if (pl && (pl.sp || 0) < cost) return { error: { code: 3, msg: "Không đủ thể lực" } };
+  if (pl && (pl.sp || 0) < cost) return E.sp(cost);
   if (pl) {
     pl.sp -= cost;
     pl.gold = (pl.gold || 0) + (Number(t.gold) || 0);
@@ -83,7 +84,7 @@ module.exports = {
   // Mission battle result. The listener reads data.is_win to choose the reward or the failure
   // screen (FightScene.js:582-631); it used to be hard-coded to 1, so a lost fight paid out.
   AfterTaskFight: (params = []) => {
-    if (!SESSION.take(S.currentPlayerId(), params[0], "task")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "task")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     if (!win) return { is_win: 0, exp: 0, gold: 0, items: [] };
     const r = complete();
