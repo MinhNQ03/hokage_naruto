@@ -128,7 +128,10 @@ const RULES = {
   // Tranh Bá: client chỉ gán this._battleData = data.data rồi xin GetGroupFighter (JoinWarView.js:77-90)
   // ⇒ chỉ cần là object, không được lỗi.
   BattleInfo: (d) => (d && typeof d === "object" ? [] : ["reply không phải object"]),
-  NoEndTowerRank: (d) => (emptyArr(d.ranks) ? [] : ["ranks=" + JSON.stringify(d.ranks).slice(0, 150)]),
+  // Bảng hạng tháp vô hạn: trước T11e mock trả rỗng (bug #92); nay trả dòng THẬT của các nhân vật đang
+  // online. Tài khoản mới KHÔNG được thấy ai khác trong bảng (bịa NPC leo tháp) — chỉ được có chính mình.
+  NoEndTowerRank: (d, ctx) => (d.ranks || []).filter((r) => Number(r.player_id) !== Number(ctx.me))
+    .map((r) => "ranks có dòng của người khác (player_id=" + r.player_id + "): " + JSON.stringify(r).slice(0, 100)),
   GetChapterPerDayCountMulti: (d) => (Number(d.multi) ? ["multi=" + d.multi + " (chưa đánh ải nào)"] : []),
 
   // --- nhóm 6: lượt mua / bộ đếm / vòng quay

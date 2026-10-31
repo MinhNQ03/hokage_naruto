@@ -275,7 +275,10 @@ const CASES = [
   { cmd: "SchoolSweep", setup: () => { [1, 2, 3].forEach((i) => handlers.CompleteSchoolWithoutFight([i])); },
     params: [4], anyGain: true, note: "quét khoá 14xx (quick_complete_stone > 0): trừ KC, nhận đồ" },
   { cmd: "CompleteSchoolWithoutFight", params: [1], anyGain: true, note: "hoàn thành khoá học bằng KC: nhận đồ" },
-  { cmd: "OpenNoEndTowerBox", params: [10], anyGain: true, note: "mở rương tháp vô hạn: nhận thưởng" },
+  // #92: rương tháp vô hạn chỉ mở được khi vừa QUA một tầng (chống mở lặp) — mở đúng phiên do
+  // BeforeNoEndTowerFight ký rồi thắng 1 tầng, rương của tầng đó mới có.
+  { cmd: "OpenNoEndTowerBox", setup: () => { handlers.AfterNoEndTowerFight([handlers.BeforeNoEndTowerFight([]).sign, 1]); },
+    params: [10], anyGain: true, note: "mở rương tháp vô hạn: nhận cả rương chapter_box của tầng vừa qua" },
 
   // Mua thêm lượt đánh ải (T11b #91): giá = Config.goods2[9201][resetCount+1] — dòng 1 là 10 KC,
   // need_vip_lv 0 (INIT_VIP 8 nên luôn đủ VIP).
