@@ -189,7 +189,7 @@ Loại chính của giai đoạn 2: **"màn/ nút chặn người chơi mới"**
 
 | # | Thể hiện | Tầng đã kiểm | Đúng/Sai | Bằng chứng |
 |---|---|---|---|---|
-| #105 | Đội hình ải 1-1 kẹt ở guide bước 5 ("Phái Ninja mới ra trận"): bấm thẻ ninja không chọn, nút bắt đầu không ăn, không lệnh nào gửi đi | mask hướng dẫn (`GameGuide.js:220-240` — offset cố định +0/+135/+265 theo thẻ ĐẦU) · số ninja khởi đầu (T4a: 4 ninja) · `FightEmbattleView` nhận touch · `characters.data->>'guide'` | **sai** (blocker) | `tj5_14_stage11.png`, `tj5_16_select.png`, `tj5_17_start.png`; DB `guide=5`, ledger không có lệnh mới |
+| #105 | Đội hình ải 1-1 kẹt ở guide bước 5 ("Phái Ninja mới ra trận"): bấm thẻ ninja không hiện ✔ (không vào đội), nút bắt đầu không ăn, guide không tiến bước | mask hướng dẫn (`GameGuide.js:220-240` — cửa sổ đặt theo thẻ ĐẦU với offset +0/+135/+265) · số ninja khởi đầu (T4a: 4 ninja thay vì 3) · `FightEmbattleView.onChoose` chỉ chạy khi thẻ nhận được touch · `characters.data->>'guide'` (kẹt ở 5) | **sai** (blocker); nguyên nhân gốc **chưa xác định chắc**: cửa sổ mask và vùng bấm của thẻ có thể lệch nhau khi hàng thẻ có 4 ninja, nhưng chưa đọc được toạ độ vùng bấm của `FightEmbattleHeroItem` | `tj5_14_stage11.png`, `tj5_16_select.png`, `tj5_17_start.png`; DB `guide=5`, ledger không có lệnh mới |
 | #106 | Bấm sách EXP trong màn Tăng cấp: không trừ sách, không tăng exp, không toast, không gửi `UseItem` | listener `UpgradeView.js:180-222` (im lặng khi `useExpBook` false / số ≤ 0) · túi client · ledger server | **sai** | `tj6_03_levelup.png` (sách 1/1/0) → `tj6_05_book2.png` (y nguyên); ledger không có `UseItem` |
 | #107 | Sau "Thử lại" (nối lại socket), HUD/model vàng+KC đứng yên; DB vẫn đúng | push `PlayerAttr` (`index.js:228-232` chỉ gửi khi `ws._ready`) · `Player.updatePlayer` · so DB/ledger | **sai** | `tj3_89_retry2.png`, `tj4_04_bought2.png` (HUD 1.004.680 vs DB 1.018.600), sau re-login đúng (`tj6_01_state.png`) |
 | #108 | Lên cấp đội 1→2→3 không có popup `TeamLevelUpView` và không thông báo tính năng mới mở | `Player.js:87-105` (`juggler.delayCall` khi `isFighting`) · chuyển scene từ `FightEndView` về `MainScene` · cờ `isFighting` | **sai** | `tj3_75_back.png`, `tj3_96_r15.png` |
@@ -255,4 +255,6 @@ PASS [DB] ledger tj2_multi_4_645481: vàng khởi đầu + Σdelta = số dư
 - **Nghi vấn chưa xác định**: (a) đóng/mở side menu đôi khi "nuốt" click đầu (thấy 3 lần); (b) toạ độ `/ui`
   của nhãn trong popup lệch vài chục px so với vị trí vẽ (phải bấm theo ảnh) — có thể do popup scale; cần kiểm riêng.
 - **#105 là blocker mới phát sinh sau T4a** (T4a đổi bộ ninja khởi đầu thành 4 người): báo ngay cho người dùng,
-  vì tài khoản mới **không chơi tiếp được** nếu rơi vào bước này.
+  vì tài khoản mới **không chơi tiếp được** nếu rơi vào bước này. Đã tái hiện **1 lần** trên tài khoản
+  `tj2_p2_184411` (chưa chạy lại lần 2 vì mỗi lần tái hiện tốn ~15 phút click thật) — cần người review xác nhận
+  bằng một tài khoản mới trước khi coi là lỗi 100%.
