@@ -189,9 +189,14 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
     const b = await budget(s);
     const got = await s.ask("ReceiveAchievement", [rankAch[0].id]);
     const af = await budget(s);
-    let want = 0;
-    for (const i of [1, 2, 3]) if (Number(rankAch[0]["item" + i + "_type"]) === 5) want += Number(rankAch[0]["item" + i + "_count"]) || 0;
-    check(!got.error && af.stone - b.stone === want, "nhận thành tựu " + rankAch[0].id + " (hạng đấu trường): +" + want + " kim cương (thực tế " + (af.stone - b.stone) + ")");
+    // #112: server kiểm `pre_id` — 70001 đứng sau chuỗi thành tựu cấp đội (pre_id = 30002) nên tài khoản
+    // chưa nhận dòng trước thì bị từ chối mã 24002 và KHÔNG mất gì (client cũng ẩn nút, HonorMain.js:132).
+    const pre = Number(rankAch[0].pre_id) || 0;
+    check((got.error || {}).code === 24002 && af.stone === b.stone,
+      "thành tựu " + rankAch[0].id + " (hạng đấu trường) bị từ chối khi chưa nhận dòng trước (pre_id " + pre + "): mã " +
+      ((got.error || {}).code) + ", không trừ KC");
+    // Nhánh đủ điều kiện đã kiểm ở t10_verify [#96] (thành tựu 10001 sau khi thắng ải 50011) và
+    // tests/t11c_minors.js (60001/70001 sau khi mở đúng chuỗi).
   }
 
   // ---------- 6. Nâng kỹ năng: nhiệm vụ ngày type 7 ------------------------------------------------

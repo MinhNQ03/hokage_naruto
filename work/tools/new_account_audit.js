@@ -189,19 +189,28 @@ const RULES = {
   ChapterCountInfo: (d) => (Number(d.todayCount) ? ["todayCount=" + d.todayCount] : []),
   PlayerTowerInfo: (d) => (Number((d.tower || {}).cur_layer) !== 1 ? ["tower.cur_layer=" + (d.tower || {}).cur_layer + " (kỳ vọng 1)"] : []),
   NoEndTowerInfo: (d) => (Number(d.layer) ? ["layer=" + d.layer + " (chưa leo tháp vô hạn)"] : []),
-  ArenaInfo: (d) => {
+  // #46: `rank` là OBJECT PkVo của CHÍNH người chơi (PkView.js:68 `new PkVo(data.rank)`) — tài khoản mới
+  // hạng 6 (5 NPC + mình), chưa đánh trận nào, đội thủ là ninja MÌNH sở hữu.
+  ArenaInfo: (d, ctx) => {
     const bad = [];
     if (Number(d.fightCount)) bad.push("fightCount=" + d.fightCount + " (chưa đánh trận nào)");
-    if (!(Number(d.rank) > 0)) bad.push("rank=" + d.rank + " (bảng xếp hạng của mock có 5 NPC + người chơi)");
+    const r = d.rank;
+    if (!r || typeof r !== "object" || !(Number(r.rank) > 0)) bad.push("rank=" + JSON.stringify(d.rank) + " (kỳ vọng object PkVo có rank > 0)");
+    else {
+      for (const id of heroIdsIn(r.def_heros)) {
+        if (!ctx.heroes[id]) bad.push("đội hình thủ của tôi có ninja không sở hữu: " + id);
+      }
+    }
     return bad;
   },
-  PlayerArenaInfo: (d, ctx) => {
+  // #46/#47: `PlayerArenaInfo [fighter_id]` là đội thủ của ĐỐI THỦ (NPC của bảng xếp hạng mock), nên ninja
+  // KHÔNG thuộc tài khoản là đúng — chỉ kiểm dạng dữ liệu client đọc (def_heros JSON, fight_value số).
+  PlayerArenaInfo: (d) => {
     const bad = [];
-    const ids = heroIdsIn(d.def_heros);
-    for (const id of ids) {
-      if (!ctx.heroes[id]) bad.push("đội hình thủ có ninja không sở hữu: " + id);
-      else if (Number(ctx.heroes[id].lv) !== 1) bad.push(`đội hình thủ ${id} lv=${ctx.heroes[id].lv} (ninja của tài khoản mới là lv 1)`);
-    }
+    if (!(Number(d.fight_value) > 0)) bad.push("fight_value=" + d.fight_value + " (chiến lực đội thủ)");
+    let arr = [];
+    try { arr = JSON.parse(d.def_heros || "[]"); } catch (e) { arr = []; }
+    if (!arr.length) bad.push("def_heros rỗng/không phải chuỗi JSON");
     return bad;
   },
   // Hạng đấu trường bóng tối / liên server: def_heros_1..3 là đội hình thủ của CHÍNH người chơi.
@@ -339,7 +348,11 @@ function defLineupBad(name, d) {
 function lineupArr(d) {
   const l = d.lineup;
   if (Array.isArray(l)) return l;
-  return l && (l.def_heros || l.heros);
+  if (!l) return undefined;
+  // UnionWarView đọc `heros`; CrossMyItemRender đọc `def_heros1..5` (mỗi đội một chuỗi JSON, "" = chưa có).
+  if (l.def_heros !== undefined) return l.def_heros;
+  if (l.heros !== undefined) return l.heros;
+  return l.def_heros1;
 }
 function lineupBad(name, arr, ctx) {
   if (arr === undefined || arr === null) return ["thiếu danh sách"];
