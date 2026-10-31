@@ -13,7 +13,7 @@ const fs = require("fs");
 const path = require("path");
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops", mockPort: 8909, adminPort: 8900 });
+const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops", mockPort: Number(process.env.T7B_MOCK_PORT) || 8909, adminPort: Number(process.env.T7B_ADMIN_PORT) || 8900 });
 const pg = (text, params) => sql(text, params, H.schema);
 
 // Console đọc file lịch sự kiện của game (trang Chu kỳ) — test này không sửa nó, nhưng vẫn trỏ console

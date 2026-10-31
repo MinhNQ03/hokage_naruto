@@ -22,13 +22,18 @@ function view(row) {
   // (modules/mailbox/MailItemRender.js:124, MailReward.js:47), nên tiêu đề GM phải nằm trong intro:
   // "Tiêu đề\nNội dung" — người chơi đọc được đúng chủ đề thư.
   const intro = [row.title, row.body].filter((x) => x && String(x).trim()).join("\n");
-  const params = { intro };
+  // Thư của GAME (không phải GM) mang thêm dữ liệu riêng của loại thư, vd thư hạng đấu trường loại 2
+  // cần `params.rank` (MailReward.js:44). Cột `params` jsonb giữ nguyên các khoá đó.
+  const params = Object.assign({}, (row.params && typeof row.params === "object") ? row.params : {});
+  if (intro) params.intro = intro;
   // `items` only when there is something to claim: an empty [] is truthy for the client and would
   // hide a read system mail (MailView.js:59 `mail.params.items`).
   if (items.length) params.items = items;
   return {
     id: n(row.id),
-    box_id: 0,
+    // Rương thưởng của thư (thư loại 2 = thưởng hạng đấu trường): client vẽ quà từ `box_drop[box_id]`
+    // (MailReward.js:321-345) và lệnh nhận thư trao cả rương đó.
+    box_id: n(row.box_id),
     has_read: row.read_at ? 1 : 0,
     message_type: n(row.message_type) || 3,
     send_name: row.send_name || "Hệ thống",
@@ -48,7 +53,7 @@ async function fetchMails(characterId) {
   const id = n(characterId);
   if (!id) return [];
   const { rows } = await pool.query(
-    `SELECT id, attachments, body, message_type, send_name, created_at, read_at, claimed_at,
+    `SELECT id, attachments, box_id, params, body, message_type, send_name, created_at, read_at, claimed_at,
             expires_at, admin_id, batch_id
        FROM mail
       WHERE character_id = $1 AND claimed_at IS NULL AND (expires_at IS NULL OR expires_at > now())
@@ -88,4 +93,22 @@ async function markClaimed(characterId, mailId) {
   return rowCount;
 }
 
-module.exports = { view, fetchMails, refresh, markRead, markClaimed };
+// Thư do GAME tự phát (không phải GM): hiện chỉ có thư thưởng hạng Đấu trường hằng ngày (loại 2).
+// Game là chủ ghi của bảng `mail` với loại thư này (một dòng/1 nhân vật/1 kỳ), console chỉ INSERT thư GM;
+// nhận thư vẫn đi qua đường ghi state bình thường của nhân vật (T5b + ledger) như mọi lệnh khác.
+async function sendSystem(characterId, msg) {
+  const id = n(characterId);
+  if (!id) return null;
+  const { rows } = await pool.query(
+    `INSERT INTO mail (character_id, title, body, attachments, message_type, send_name, box_id, params, source)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [
+      id, msg.title || "", msg.body || "", JSON.stringify(msg.attachments || []),
+      n(msg.message_type) || 3, msg.send_name || "Hệ thống",
+      n(msg.box_id), JSON.stringify(msg.params || {}), msg.source || "system",
+    ]
+  );
+  return rows[0] ? Number(rows[0].id) : null;
+}
+
+module.exports = { view, fetchMails, refresh, markRead, markClaimed, sendSystem };

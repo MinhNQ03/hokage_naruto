@@ -27,7 +27,9 @@ const adminNotify = require("./admin_notify");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
-const ACTIVITY = require("./activity_store");
+// T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
+// index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
+const SIDE = require("./side_effects");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -160,6 +162,23 @@ const httpServer = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ hotfix: [] }));
   }
+  // Test-only clock hook: chạy vòng "đến hạn" (reset bộ đếm ngày + phát thư thưởng hạng Đấu trường) ở
+  // một mốc thời gian cho trước, để test kiểm mốc 21:00 / 05:00 mà không phải chờ. Bật cùng điều kiện
+  // với /__shutdown (MOCK_TEST=1) và chỉ nhận từ loopback.
+  if (req.method === "GET" && u.pathname === "/__tick") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
+    const when = Number(u.searchParams.get("now")) || Math.floor(Date.now() / 1000);
+    SIDE.dueAll(when).then((sent) => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ now: when, mail: sent }));
+    }).catch((e) => {
+      res.statusCode = 500;
+      res.end(JSON.stringify({ error: e.message }));
+    });
+    return;
+  }
   // Local-only shutdown hook so regress.sh can restart the mock without walking /proc (readlink is
   // blocked in the sandbox). Only enabled in test builds (MOCK_TEST=1) and only for the loopback.
   if (req.method === "GET" && u.pathname === "/__shutdown") {
@@ -219,6 +238,10 @@ wss.on("connection", (ws) => {
     global.__server_id = connState.server_id || 0;
     // Snapshot for the ledger/persist layer taken before the handler runs (T5b).
     const cap = persist.capture(connState);
+    // After*Fight chỉ gửi sign + thắng + sao (không có ải), nên chụp phiên trận TRƯỚC khi handler tiêu
+    // nó: side_effects cần độ khó/ải để cộng đúng nhiệm vụ ngày (ải thường/tinh anh/anh hùng/Thí luyện/
+    // Săn bắt/Chinh phục).
+    const fightBefore = /^After/.test(name) ? FIGHT_SESSION.peek(connState.player.id, ["chapter", "special"]) : null;
     // Vàng/kim cương trước lệnh: chênh lệch sau lệnh là số ĐÃ TIÊU, để activity_store cộng tiến độ
     // Hoạt động types 5/6 (một chỗ duy nhất, không phải sửa từng handler).
     const moneyBefore = { gold: Number(connState.attr.gold) || 0, stone: Number(connState.attr.stone) || 0 };
@@ -235,11 +258,21 @@ wss.on("connection", (ws) => {
     // a command that failed must not advance anything, so this runs only for a successful reply.
     const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
     if (!failed) {
-      ACTIVITY.advance({
-        cmd: name, params,
-        goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
-        stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
-      });
+      // Một lỗi trong tầng hiệu ứng phụ không được làm sập server (nó chạy sau handler, ngoài try/catch
+      // của handler) — ghi log rồi trả lời bình thường.
+      try {
+        SIDE.advance({
+          cmd: name, params,
+          fight: fightBefore ? fightBefore.data : null,
+          goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
+          stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
+        });
+      } catch (e) {
+        console.log("[side_effects] lỗi advance(" + name + "): " + e.stack);
+        logError(name, params, e, connState.player.id || null);
+      }
+      // Thư hệ thống còn thiếu (thưởng hạng Đấu trường): ghi bảng `mail` SAU khi đã trả lời, giống T5b.
+      SIDE.due(connState).catch((e) => console.log("[side_effects] thư hệ thống: " + e.message));
     }
     const out = { func_name: name, data: result };
     // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
@@ -318,7 +351,10 @@ async function handleLogin(ws, params) {
       S.setState(ws._state);
       global.__player = ws._state.attr;
       const loginCap = persist.capture(ws._state);
-      ACTIVITY.advance({ cmd: "Login" });
+      SIDE.advance({ cmd: "Login" });
+      // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
+      // đã có thư (người chơi offline vẫn nhận được).
+      await SIDE.due(ws._state);
       persist.after(ws._state, "Login", params, loginCap);
       S.setState(prevState);
       global.__player = prevPlayer;
@@ -344,6 +380,9 @@ db.pool.query("SELECT 1").then(async () => {
   setInterval(() => {
     giftStore.reload().catch(() => {});
     announceStore.reload().catch(() => {});
+    // Nhịp phút cho "đến hạn" của người chơi đang online: server chạy dài ngày vẫn phát thư thưởng hạng
+    // đúng 21:00 và reset bộ đếm ngày đúng 05:00 mà không cần ai đăng nhập lại.
+    SIDE.dueAll().catch(() => {});
   }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));

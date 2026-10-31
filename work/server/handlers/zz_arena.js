@@ -13,6 +13,9 @@ const lineupOf = (team) => {
   return saved ? (saved[0] || []).filter((id) => S.heroes[id]) : ownIds();
 };
 const names = ["Kakashi Hatake", "Rock Lee", "Hyuga Neji", "Gaara", "Uchiha Itachi"];
+// Hạng của người chơi trong bảng xếp hạng của bản test (5 NPC + người chơi). Là state của nhân vật
+// (S.arena.rank, khởi tạo 6 ở state.js) chứ không phải hằng số, để ArenaFight/thư thưởng hạng/ thành tựu
+// đọc cùng một con số.
 const ADMIN_RANK = names.length + 1;
 
 function lineupIds(i) { return heroIds.slice(i * 3, i * 3 + 3); }
@@ -32,7 +35,7 @@ function adminRow() {
   return {
     // Tên hiển thị đúng như HUD: tài khoản mới chưa đặt tên thì để rỗng, không tự nhận là "Admin".
     fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_lv: p.team_lv || 50,
-    icon: p.icon || 10010, fight_value: 120000, rank: ADMIN_RANK, server_id: S.server_id || 1, win_count: 0,
+    icon: p.icon || 10010, fight_value: 120000, rank: Number(S.arena.rank) || ADMIN_RANK, server_id: S.server_id || 1, win_count: 0,
     atk_heros: lineup(1), def_heros: lineup(2),
   };
 }
@@ -44,7 +47,7 @@ module.exports = {
     return out;
   },
   ArenaRank: () => ({ ranks: names.map((_, i) => fighter(i)).concat([adminRow()]) }),
-  ArenaInfo: () => ({ fightCount: S.arena.fight_count, lastFightTime: 0, rank: ADMIN_RANK }),
+  ArenaInfo: () => ({ fightCount: S.arena.fight_count, lastFightTime: 0, rank: Number(S.arena.rank) || ADMIN_RANK }),
   PlayerArenaInfo: (params = []) => {
     const id = Number(params[0]);
     const i = id - 900001;

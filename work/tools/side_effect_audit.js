@@ -1,0 +1,348 @@
+// side_effect_audit.js — canh loại lỗi "thiếu hiệu ứng phụ" (NGUYÊN TẮC SỐ 1, T3q4).
+//
+// Người chơi thấy: làm đúng hành động mà nhiệm vụ ngày / Hoạt động / thành tựu / chấm đỏ / thư thưởng
+// hạng không nhúc nhích (bug #4, #5, #6). Nguyên nhân gốc luôn giống nhau: mỗi hệ thống tự có (hoặc
+// không có) hook riêng, vài chỗ gán sẵn tiến độ. T3q4 dồn mọi hook về `server/side_effects.js` (bảng
+// TABLE + advance(), index.js gọi MỘT lần sau mỗi lệnh thành công).
+//
+// Audit này KHÔNG dùng danh sách tự chọn, hai vòng:
+//   (A) MỌI handler hiệu lực (nạp đúng như index.js qua rpc_handlers.js) phải thuộc đúng một nhóm:
+//       · trong bảng TABLE  → có kịch bản ở mục CASES (dưới) và được chạy THẬT qua WebSocket;
+//       · ngoài bảng        → gọi thử với undefined/[]: KHÔNG được tự cộng bộ đếm nào (không có hook
+//                             lén ở handler); hoặc EXEMPT kèm lý do 1 dòng.
+//       Handler mới không thuộc nhóm nào, hoặc dòng TABLE không có kịch bản → FAIL.
+//   (B) Với MỖI dòng của bảng: chạy lệnh qua WS trên tài khoản mới, chụp bộ đếm trước/sau
+//       (nhiệm vụ ngày + Hoạt động + điểm danh + battle pass) rồi so với `side_effects.resolve()` —
+//       chính bộ luật server dùng, nên bảng và code không thể lệch nhau. Thiếu bộ đếm, thừa bộ đếm,
+//       hoặc cộng sai số lượng đều FAIL.
+//
+// Usage: node side_effect_audit.js       exit 0 = đạt, 1 = có FAIL
+const path = require("path");
+const http = require("http");
+const SERVER = path.join(__dirname, "../server");
+const WebSocket = require(path.join(SERVER, "node_modules/ws"));
+const S = require(path.join(SERVER, "state"));
+global.__currency = S.currency;
+global.__player = S.attr;
+const SIDE = require(path.join(SERVER, "side_effects"));
+const ACTIVITY = require(path.join(SERVER, "activity_store"));
+const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
+const CONF = S.CONFIG;
+const PORT = Number(process.env.MOCK_PORT || 8899);
+const O = require("./spec/oracle_modes");
+
+let fails = 0;
+const fail = (msg) => { fails += 1; console.log("FAIL  " + msg); };
+const ok = (msg) => console.log("PASS  " + msg);
+
+// =============================================================================================
+// (A) Phủ HẾT handler: nhóm + không có hook lén
+// =============================================================================================
+const tableCmds = new Set(SIDE.TABLE.map((r) => r.cmd));
+
+// Lệnh KHÔNG đụng bộ đếm của bảng. Mọi handler ngoài TABLE đều phải rơi vào nhóm này; lý do chỉ ghi
+// cho những lệnh dễ nhầm là "hành động" (có thể bị người đọc tưởng phải cộng tiến độ).
+const NO_COUNTER_WHY = {
+  BattlePassRedeem: "battle pass tự cộng XP trong handler của nó; đặc tả chốt XP chỉ tăng ở đây, không liên kết nhiệm vụ/sự kiện",
+  BattlePassClaim: "nhận quà battle pass: đổi claims + vàng/thể lực, không phải bộ đếm nhiệm vụ/sự kiện",
+  SignIn: "điểm danh là lệnh NHẬN (đổi days + trao dòng thưởng của tháng), không cộng tiến độ nhiệm vụ/hoạt động",
+  DailyTaskAward: "nhận thưởng nhiệm vụ ngày: đặt cờ đã nhận, không cộng tiến độ",
+  ReceivedEventAward: "nhận thưởng Hoạt động: đặt has_received, không cộng tiến độ",
+  ReceiveAchievement: "nhận thưởng thành tựu: đặt cờ đã nhận",
+  AfterTaskFight: "nhiệm vụ Ninja (cấp 40) không có dòng daily_task/events nào; tiến độ chuỗi do zzz_tasks giữ",
+  TaskSweep: "như AfterTaskFight (chuỗi nhiệm vụ Ninja)",
+  BuyShopGoods: "mua hàng shop thường: chỉ trừ tiền + trao hàng (delta_audit kiểm số), không có dòng nhiệm vụ/hoạt động",
+  BuySoulShopItem: "shop hồn: như BuyShopGoods",
+  ResetChapter: "làm mới ải: chỉ trừ lượt/vật phẩm",
+};
+
+// Chụp bộ đếm của state đang chọn (dùng cho vòng A).
+function snapCounters() {
+  const d = JSON.parse(JSON.stringify(SIDE.dailyProgress(S.getState())));
+  const a = JSON.parse(JSON.stringify(ACTIVITY.progress()));
+  return { daily: d, activity: a };
+}
+const sameCounters = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+
+const noCounterHandlers = Object.keys(handlers).filter((n) => !tableCmds.has(n));
+let silent = 0;
+for (const name of noCounterHandlers) {
+  const before = snapCounters();
+  for (const p of [undefined, []]) {
+    try { handlers[name](p); } catch (e) { /* robustness kiểm throw, ở đây chỉ kiểm bộ đếm */ }
+  }
+  if (!sameCounters(before, snapCounters())) {
+    silent += 1;
+    fail("handler " + name + " tự cộng bộ đếm nhiệm vụ/hoạt động dù ngoài bảng TABLE — hook phải nằm trong side_effects.TABLE");
+  }
+}
+const ungrouped = SIDE.TABLE.filter((r) => !r.key).map((r) => r.cmd);
+if (ungrouped.length) fail("dòng TABLE thiếu `key`: " + ungrouped.join(", "));
+// `Login` do index.js xử lý (không nằm trong bảng handler) — mọi lệnh khác phải có handler thật.
+const deadRows = SIDE.TABLE.filter((r) => r.cmd !== "Login" && typeof handlers[r.cmd] !== "function").map((r) => r.cmd);
+if (deadRows.length) fail("bảng TABLE có lệnh không tồn tại trên server: " + deadRows.join(", "));
+ok("(A) " + Object.keys(handlers).length + " handler hiệu lực: " + tableCmds.size + " lệnh có hiệu ứng phụ (TABLE, " +
+  SIDE.TABLE.length + " dòng), " + (noCounterHandlers.length - silent) + " lệnh không đụng bộ đếm (đã gọi thử), 0 hook lén");
+if (silent) fail(silent + " handler tự cộng bộ đếm ngoài bảng");
+
+// =============================================================================================
+// (B) Chạy THẬT qua WebSocket từng dòng của bảng
+// =============================================================================================
+const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "Player"];
+const MAILPUSH = "Mail";
+function auth(api, args) {
+  return new Promise((res) => {
+    const req = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=" + api, method: "POST" }, (r) => {
+      let d = ""; r.on("data", (c) => (d += c)); r.on("end", () => { try { res(JSON.parse(d)); } catch (e) { res(null); } });
+    });
+    req.on("error", () => res(null));
+    req.end(JSON.stringify(args));
+  });
+}
+function connect() {
+  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
+  let pending = null;
+  ws.on("message", (m) => {
+    const pkg = JSON.parse(m.toString());
+    if (PUSH.indexOf(pkg.func_name) >= 0 || pkg.func_name === MAILPUSH) return;
+    if (pending) { const f = pending; pending = null; f(pkg); }
+  });
+  const api = {
+    ws,
+    ask: (fn, params) => new Promise((res) => {
+      const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 6000);
+      pending = (pkg) => { clearTimeout(t); res(pkg); };
+      ws.send(JSON.stringify({ func_name: fn, params }));
+    }),
+    close: () => ws.close(),
+  };
+  return new Promise((res) => ws.on("open", () => res(api)));
+}
+
+const attr = async (c) => ((await c.ask("PlayerInfo", [])).data || {}).player_attr || {};
+async function counters(c) {
+  const d = ((await c.ask("DailyInfo", [])).data || {}).dailyCount || {};
+  const daily = {};
+  for (const t of CONF.daily_task) {
+    const v = Number(d["PLAYER_DIALY_TASK_" + t.task_type]) || 0;
+    if (v) daily[t.task_type] = v;
+  }
+  const ev = ((await c.ask("GetAllEvents", [])).data || {}).events || {};
+  const types = {};
+  for (const a of Object.values(ev).reduce((x, y) => x.concat(y), [])) types[a.id] = Number(a.types);
+  const proc = ((await c.ask("GetAllEventsProcess", [])).data || {}).process_list || [];
+  const activity = {};
+  for (const p of proc) {
+    const t = types[p.event_id];
+    const v = Number(p.process) || 0;
+    if (t === undefined || !v) continue;
+    activity[t] = (activity[t] || 0) + v;
+  }
+  const bp = ((await c.ask("BattlePassInfo", [])).data) || {};
+  const si = ((await c.ask("SignInInfo", [])).data || {}).days || [];
+  return { daily, activity, bpXp: Number(bp.xp) || 0, bpClaims: (bp.claims || []).length, signDays: si.length };
+}
+const diffMap = (before, after) => {
+  const out = {};
+  for (const k of Object.keys(after || {})) {
+    const d = Number(after[k]) - Number((before || {})[k] || 0);
+    if (d) out[k] = d;
+  }
+  return out;
+};
+const zeroCounters = () => ({ daily: {}, activity: {}, bpXp: 0, bpClaims: 0, signDays: 0 });
+
+// ---- kịch bản cho từng dòng: setup (điều kiện như người chơi thật làm) rồi chạy lệnh đích ----
+const firstChapter = (difficult) => CONF.chapter.find((ch) => Number(ch.difficult) === Number(difficult));
+const heroId0 = () => S.STARTER.heroes[0].id;
+const bookId = () => (CONF.item.find((it) => Number(it.add_exp) > 0 && Number(it.id) === 10020) || CONF.item.find((it) => Number(it.add_exp) > 0)).id;
+const beastId0 = () => (CONF.beast.find((b) => Number(b.level) === 1) || CONF.beast[0]).id;
+// Nguyên liệu nuôi Vĩ thú phải lấy từ TÚI CỦA NHÂN VẬT (đọc qua BagInfo), không phải state của tiến
+// trình audit; ưu tiên trang bị có forge_coin, sau đó vật phẩm có add_weishou_exp.
+async function feedMaterial(c) {
+  const bag = (await c.ask("BagInfo", [])).data || {};
+  // BagInfo trả MAP {0:{equip_id,amount},1:...} (asList của z_seed_heroes), không phải mảng.
+  const equips = Object.values(bag.equip || {});
+  const items = Object.values(bag.items || {});
+  for (const e of equips) {
+    const cfg = CONF.equip.find((x) => Number(x.id) === Number(e.equip_id));
+    if (cfg && Number(cfg.forge_coin) > 0 && Number(e.amount) > 0) return { equips: { [e.equip_id]: 1 }, items: {} };
+  }
+  for (const it of items) {
+    const cfg = CONF.item.find((x) => Number(x.id) === Number(it.item_id));
+    if (cfg && Number(cfg.add_weishou_exp) > 0 && Number(it.amount) > 0) return { equips: {}, items: { [it.item_id]: 1 } };
+  }
+  return null;
+}
+
+// Chạy lệnh đích và trả {before, after, params, fight}.
+async function run(c, cmd, params, fight) {
+  const before = await counters(c);
+  const a0 = await attr(c);
+  const reply = await c.ask(cmd, params);
+  const a1 = await attr(c);
+  const after = await counters(c);
+  return {
+    before, after, reply, params, fight,
+    goldSpent: Math.max(0, (Number(a0.gold) || 0) - (Number(a1.gold) || 0)),
+    stoneSpent: Math.max(0, (Number(a0.stone) || 0) - (Number(a1.stone) || 0)),
+  };
+}
+
+const CASES = {
+  // Login: tài khoản mới tinh, không có bộ đếm nào trước khi đăng nhập; sau Login phải có types 7 = 1.
+  Login: async (c) => ({ before: zeroCounters(), after: await counters(c), reply: {}, params: [], fight: null }),
+
+  "BuyBox/open": async (c) => run(c, "BuyBox", [1, 1]),
+  "BuyBox/ten": async (c) => run(c, "BuyBox", [2, 10]),
+  UseItem: async (c) => run(c, "UseItem", [bookId(), heroId0(), 1]),
+  "BuyGoods2/gold": async (c) => run(c, "BuyGoods2", [2001]),
+  "BuyGoods2/sp": async (c) => run(c, "BuyGoods2", [1001]),
+  ArenaFight: async (c) => run(c, "ArenaFight", []),
+  Lucky: async (c) => run(c, "Lucky", [1, 1, 1]),
+
+  AfterNinjaFight: async (c) => {
+    const bf = await c.ask("BeforeNinjaFight", []);
+    if (!bf.data || !bf.data.sign) return { broken: "BeforeNinjaFight không trả sign" };
+    return run(c, "AfterNinjaFight", [bf.data.sign, 1], { kind: "ninja" });
+  },
+  AfterPlunderTreasure: async (c) => {
+    const bf = await c.ask("BeforePlunderTreasure", []);
+    if (!bf.data || !bf.data.sign) return { broken: "BeforePlunderTreasure không trả sign" };
+    return run(c, "AfterPlunderTreasure", [bf.data.sign, 1], { kind: "plunder" });
+  },
+  AfterNoEndTowerFight: async (c) => {
+    await c.ask("NoEndTowerInfo", [10]);
+    const bf = await c.ask("BeforeNoEndTowerFight", []);
+    if (!bf.data || !bf.data.sign) return { broken: "BeforeNoEndTowerFight không trả sign" };
+    return run(c, "AfterNoEndTowerFight", [bf.data.sign, 1], { kind: "noend" });
+  },
+  AfterSchoolFight: async (c) => {
+    const bf = await c.ask("BeforeSchoolFight", [1]);
+    if (!bf.data || !bf.data.sign) return { broken: "BeforeSchoolFight không trả sign" };
+    return run(c, "AfterSchoolFight", [bf.data.sign, 1], { kind: "school" });
+  },
+  CompleteSchoolWithoutFight: async (c) => run(c, "CompleteSchoolWithoutFight", [1]),
+  SchoolSweep: async (c) => run(c, "SchoolSweep", [2]),
+
+  // Ải thường (difficult 1): BeforeFight mở phiên, AfterFight tiêu phiên; độ khó đọc từ phiên như index.js.
+  AfterFight: async (c) => {
+    const ch = firstChapter(1);
+    const bf = await c.ask("BeforeFight", [Number(ch.id), 1, [heroId0()].join(",")]);
+    if (!bf.data || !bf.data.sign) return { broken: "BeforeFight không trả sign" };
+    return run(c, "AfterFight", [bf.data.sign, 1, 3], { kind: "chapter", chapterId: Number(ch.id), difficult: 1 });
+  },
+  // Chế độ đặc biệt (difficult 4 = Thí luyện) qua BeforeSpecialFight / AfterSpecialFight.
+  AfterSpecialFight: async (c) => {
+    const ch = firstChapter(4);
+    if (!ch) return { broken: "config không có ải difficult 4" };
+    const bf = await c.ask("BeforeSpecialFight", [Number(ch.id), 4, [heroId0()].join(",")]);
+    if (!bf.data || !bf.data.sign) return { broken: "BeforeSpecialFight không trả sign" };
+    return run(c, "AfterSpecialFight", [bf.data.sign, 1, 3], { kind: "special", chapterId: Number(ch.id), difficult: 4 });
+  },
+  Sweep: async (c) => {
+    const ch = firstChapter(1);
+    return run(c, "Sweep", [Number(ch.id), 1, 2]);
+  },
+  SweepSpecial: async (c) => {
+    const ch = firstChapter(5);
+    if (!ch) return { broken: "config không có ải difficult 5" };
+    return run(c, "SweepSpecial", [Number(ch.id), 5, 1]);
+  },
+
+  // Nâng kỹ năng: ninja khởi đầu Lv.1 (trần kỹ năng = 1) nên phải dùng sách EXP thật trước.
+  UpgradeSkill: async (c) => {
+    const hero = CONF.hero.find((h) => Number(h.id) === heroId0()) || {};
+    await c.ask("UseItem", [bookId(), heroId0(), 1]);
+    return run(c, "UpgradeSkill", [heroId0(), Number(hero.skill_id_1)]);
+  },
+
+  UnlockBreast: async (c) => {
+    await c.ask("UnlockBreast", [heroId0()]);
+    // Đoạn "mở khoá" ở trên là setup; lệnh đích là mở khoá cho NINJA THỨ HAI để đo đúng 1 lần.
+    const second = (CONF.hero.find((h) => Number(h.id) !== heroId0()) || {}).id;
+    const has2 = Object.keys((await c.ask("GetHeros", [])).data || {}).map(Number);
+    const target = has2.find((id) => Number(id) !== heroId0()) || Number(second);
+    return run(c, "UnlockBreast", [target]);
+  },
+  UpgradeBeastByEquip: async (c) => {
+    await c.ask("UnlockBreast", [heroId0()]);
+    const mat = await feedMaterial(c);
+    if (!mat) return { broken: "túi của nhân vật không có nguyên liệu nuôi Vĩ thú (forge_coin / add_weishou_exp)" };
+    return run(c, "UpgradeBeastByEquip", [heroId0(), beastId0(), mat.equips, mat.items]);
+  },
+  UpgradeBeastByStone: async (c) => {
+    await c.ask("UnlockBreast", [heroId0()]);
+    return run(c, "UpgradeBeastByStone", [heroId0(), beastId0()]);
+  },
+};
+
+const missingCases = SIDE.TABLE.filter((r) => !CASES[r.key]).map((r) => r.key);
+if (missingCases.length) fail("dòng TABLE chưa có kịch bản kiểm: " + missingCases.join(", "));
+const extraCases = Object.keys(CASES).filter((k) => !SIDE.TABLE.some((r) => r.key === k));
+if (extraCases.length) fail("kịch bản không ứng với dòng TABLE nào: " + extraCases.join(", "));
+
+let wsPass = 0, wsFail = 0;
+(async () => {
+  const stamp = Date.now();
+  for (let i = 0; i < SIDE.TABLE.length; i += 1) {
+    const row = SIDE.TABLE[i];
+    const runCase = CASES[row.key];
+    if (!runCase) continue;
+    // Mỗi dòng một tài khoản mới: bộ đếm bắt đầu từ 0 nên phép so là tuyệt đối.
+    const up = await auth("signup", ["se_" + row.key.replace(/[^a-z0-9]/gi, "") + "_" + stamp + "_" + i, "pw" + stamp + i]);
+    if (!up || !up[0]) { fail(row.key + ": không đăng ký được tài khoản"); wsFail += 1; continue; }
+    const c = await connect();
+    const login = await c.ask("Login", [up[0], up[1], 1]);
+    if (!login.data || !login.data.player_id) { fail(row.key + ": Login lỗi"); wsFail += 1; c.close(); continue; }
+    await c.ask("PlayerInfo", []);
+    let r;
+    try { r = await runCase(c); } catch (e) { r = { broken: e.message }; }
+    if (!r || r.broken) { fail(row.key + ": " + ((r && r.broken) || "kịch bản không chạy")); wsFail += 1; c.close(); continue; }
+    if (r.reply && r.reply.timeout) { fail(row.key + ": lệnh " + row.cmd + " không trả lời"); wsFail += 1; c.close(); continue; }
+    if (r.reply && r.reply.error) {
+      fail(row.key + ": lệnh " + row.cmd + " trả lỗi ⇒ người chơi không làm được hành động này — " + r.reply.error.msg);
+      wsFail += 1; c.close(); continue;
+    }
+
+    const expected = SIDE.resolve({ cmd: row.cmd, params: r.params, fight: r.fight, goldSpent: r.goldSpent, stoneSpent: r.stoneSpent });
+    const gotDaily = diffMap(r.before.daily, r.after.daily);
+    const gotAct = diffMap(r.before.activity, r.after.activity);
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const expectDaily = Object.keys(expected.daily).length ? expected.daily : {};
+    const expectAct = Object.keys(expected.activity).length ? expected.activity : {};
+    let bad = [];
+    if (!same(gotDaily, expectDaily)) bad.push("nhiệm vụ ngày: kỳ vọng " + JSON.stringify(expectDaily) + ", thực tế " + JSON.stringify(gotDaily));
+    if (!same(gotAct, expectAct)) bad.push("Hoạt động: kỳ vọng " + JSON.stringify(expectAct) + ", thực tế " + JSON.stringify(gotAct));
+    // Battle pass + điểm danh: không hành động nào trong bảng được đụng (battle_pass.md, diem_danh.md).
+    if (r.after.bpXp !== r.before.bpXp || r.after.bpClaims !== r.before.bpClaims) bad.push("battle pass bị đổi (XP/claim)");
+    if (r.after.signDays !== r.before.signDays) bad.push("điểm danh bị đổi (days)");
+    if (bad.length) {
+      fail(row.key + " (" + row.cmd + "): " + bad.join("; "));
+      wsFail += 1;
+    } else {
+      ok(row.key + " (" + row.cmd + ") → nhiệm vụ ngày " + JSON.stringify(expectDaily) + ", Hoạt động " + JSON.stringify(expectAct));
+      wsPass += 1;
+    }
+    c.close();
+  }
+
+  // Bảng phải phủ đúng những gì đặc tả yêu cầu: các loại hành động chính không được thiếu.
+  const mustHave = ["BuyBox", "BuyGoods2", "UseItem", "ArenaFight", "Lucky", "UpgradeSkill", "UnlockBreast",
+    "UpgradeBeastByEquip", "UpgradeBeastByStone", "AfterFight", "AfterSpecialFight", "Sweep", "SweepSpecial",
+    "AfterNinjaFight", "AfterPlunderTreasure", "AfterNoEndTowerFight", "AfterSchoolFight",
+    "CompleteSchoolWithoutFight", "SchoolSweep", "Login"];
+  const missing = mustHave.filter((c) => !tableCmds.has(c));
+  if (missing.length) fail("bảng TABLE thiếu hành động theo đặc tả: " + missing.join(", "));
+  else ok("bảng TABLE phủ đủ " + mustHave.length + " nhóm hành động đặc tả bắt buộc");
+
+  console.log("");
+  console.log("(a) lệnh có hiệu ứng phụ (TABLE)  : " + SIDE.TABLE.length + " dòng");
+  console.log("(b) lệnh không đụng bộ đếm        : " + noCounterHandlers.length + " handler (đã gọi thử, 0 hook lén)");
+  console.log("(c) EXEMPT kèm lý do              : " + Object.keys(NO_COUNTER_WHY).length + " (ghi trong NO_COUNTER_WHY của audit)");
+  console.log("tổng handler hiệu lực             : " + Object.keys(handlers).length);
+  console.log("");
+  console.log("kiểm qua WebSocket: " + wsPass + "/" + (wsPass + wsFail) + " dòng TABLE đạt");
+  console.log(fails || wsFail ? "KẾT QUẢ: FAIL (" + (fails + wsFail) + " lỗi)" : "KẾT QUẢ: PASS");
+  process.exit(fails || wsFail ? 1 : 0);
+})();

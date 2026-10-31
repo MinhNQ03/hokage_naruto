@@ -25,9 +25,9 @@ const TYPES = {
   5: { label: "Tiêu kim cương", advance: true },
   6: { label: "Tiêu vàng", advance: true },
   7: { label: "Đăng nhập tích luỹ (ngày)", advance: true },
-  8: { label: "Quay 10 lần bằng kim cương", advance: false },
+  8: { label: "Quay 10 lần bằng kim cương", advance: true }, // BuyBox [2,10] — side_effects.js
   9: { label: "Quay hộp hồn", advance: false },
-  10: { label: "Tiêu vật phẩm", advance: false },
+  10: { label: "Tiêu vật phẩm", advance: true }, // UseItem — side_effects.js
   11: { label: "Nhận vật phẩm", advance: false },
   12: { label: "Đấu trường (trận)", advance: true },
   13: { label: "Mốc VIP", advance: false },

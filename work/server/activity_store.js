@@ -166,10 +166,21 @@ function eventsForClient(nowSec) {
 }
 
 // Per-character progress, keyed by event id (0 = chưa làm gì). Stored in S.misc so T5b persists it.
-const progress = () => S.miscGet("evProgress", () => ({}));
-const received = () => S.miscGet("evReceived", () => ({}));
+// Mọi hàm nhận `st` (state bundle) TUỲ CHỌN: mặc định là nhân vật đang chạy lệnh; vòng tick hằng ngày
+// truyền state của từng nhân vật (side_effects.due) nên không phải đổi con trỏ state toàn cục — đổi con
+// trỏ trong một hàm async sẽ rò tiến độ sang nhân vật khác (đã xảy ra khi viết T3q4).
+const bagOf = (st, key, factory) => {
+  const s = st || S.getState();
+  if (!s.misc[key]) s.misc[key] = factory();
+  return s.misc[key];
+};
+const progress = (st) => bagOf(st, "evProgress", () => ({}));
+const received = (st) => bagOf(st, "evReceived", () => ({}));
 // Số ngày đã đăng nhập (types 7) + ngày của lần đếm cuối.
-const login = () => S.miscGet("evLogin", () => ({ day: "", days: 0 }));
+const login = (st) => bagOf(st, "evLogin", () => ({ day: "", days: 0 }));
+// Mốc đầu chu kỳ đã cấp tiến độ ({day, week, month} = giây đầu chu kỳ) — đổi chu kỳ thì tiến độ của
+// các sự kiện thuộc chu kỳ đó về 0 (sự kiện tuần không được giữ tiến độ sang tuần sau).
+const cycleStart = (st) => bagOf(st, "evCycle", () => ({}));
 
 function activityById(id) {
   reloadIfChanged();
@@ -177,53 +188,61 @@ function activityById(id) {
 }
 function processList() {
   reloadIfChanged();
+  resetIfNewCycle(Math.floor(Date.now() / 1000));
   const pid = S.currentPlayerId();
+  const p = progress(), r = received();
   return ALL.map((a) => ({
-    event_id: a.id, player_id: pid, process: Number(progress()[a.id]) || 0, has_received: received()[a.id] ? 1 : 0,
+    event_id: a.id, player_id: pid, process: Number(p[a.id]) || 0, has_received: r[a.id] ? 1 : 0,
   }));
 }
 
-// Lệnh nào làm tiến độ kiểu nào tăng (ActiveView.js:1245-1269). Lệnh không có ở đây vẫn có thể tăng
-// types 5/6 qua chênh lệch vàng/kim cương mà index.js truyền vào.
-const ACTION_TYPES = {
-  ArenaFight: { type: 12, n: 1 },
-  Lucky: { type: 19, n: (params) => Math.max(1, Number(params && params[2]) || 1) },
-  AfterPlunderTreasure: { type: 20, n: 1 },
-  AfterSchoolFight: { type: 21, n: 1 },
-  CompleteSchoolWithoutFight: { type: 21, n: 1 },
-  SchoolSweep: { type: 21, n: 1 },
-};
-// BuyGoods2 [goodsId]: 1001 = mua thể lực (types 16), 2001 = mua vàng (types 17).
-const BUY_GOODS_TYPES = { 1001: 16, 2001: 17 };
-
-function bump(type, n) {
+// Lệnh nào làm tiến độ kiểu nào tăng nằm ở MỘT chỗ: server/side_effects.js (bảng TABLE). Ở đây chỉ giữ
+// phần dữ liệu: cộng tiến độ theo types của sự kiện đang chạy.
+function bumpType(type, n, st) {
   if (!n) return;
-  const p = progress();
-  for (const a of ALL) if (Number(a.types) === type) p[a.id] = (Number(p[a.id]) || 0) + n;
+  const p = progress(st);
+  for (const a of ALL) if (Number(a.types) === Number(type)) p[a.id] = (Number(p[a.id]) || 0) + n;
 }
 
-// Called by index.js: once per Login and once per command, with the gold/stone the command really spent.
-function advance(ctx = {}) {
+// Đếm "đăng nhập tích luỹ" (types 7): đúng MỘT lần mỗi ngày, mốc ngày 05:00 giờ server (cùng mốc với
+// nhiệm vụ ngày). Trả true khi hôm nay là lần đăng nhập đầu tiên.
+function noteLoginDay(nowSec, st) {
+  const now = Number(nowSec) || Math.floor(Date.now() / 1000);
+  const d = new Date((now - RESET_HOUR * 3600) * 1000);
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  const today = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  const l = login(st);
+  if (l.day === today) return false;
+  l.day = today;
+  l.days = (Number(l.days) || 0) + 1;
+  return true;
+}
+
+// Sang chu kỳ mới (ngày/tuần/tháng) thì tiến độ + "đã nhận" của các sự kiện thuộc chu kỳ đó về 0, để
+// sự kiện tuần không giữ tiến độ sang tuần sau. Gọi ở chỗ đọc/ghi tiến độ, không cần timer.
+function resetIfNewCycle(nowSec, st) {
   reloadIfChanged();
-  if (ctx.cmd === "Login") {
-    const today = new Date().toISOString().slice(0, 10);
-    const l = login();
-    if (l.day !== today) {
-      l.day = today;
-      l.days = (Number(l.days) || 0) + 1;
-      bump(7, 1);
-    }
-  } else {
-    const hit = ACTION_TYPES[ctx.cmd];
-    if (hit) bump(hit.type, typeof hit.n === "function" ? hit.n(ctx.params) : hit.n);
-    if (ctx.cmd === "BuyGoods2") {
-      const t = BUY_GOODS_TYPES[Number((ctx.params || [])[0])];
-      if (t) bump(t, 1);
-    }
+  const marks = cycleStart(st);
+  const changed = {};
+  for (const cycle of ["day", "week", "month"]) {
+    const from = windowOf(cycle, nowSec).from;
+    if (marks[cycle] === undefined) { marks[cycle] = from; continue; }
+    // Chỉ sang chu kỳ MỚI HƠN mới xoá tiến độ (đồng hồ lùi không xoá tiến độ người chơi).
+    if (from > marks[cycle]) { marks[cycle] = from; changed[cycle] = true; }
   }
-  // Tích luỹ tiêu vàng / kim cương (types 6 / 5) — đọc từ chênh lệch attr, đúng mọi lệnh.
-  if (ctx.goldSpent > 0) bump(6, ctx.goldSpent);
-  if (ctx.stoneSpent > 0) bump(5, ctx.stoneSpent);
+  const keys = Object.keys(changed);
+  if (!keys.length) return 0;
+  const p = progress(st), r = received(st);
+  let n = 0;
+  for (const a of ALL) {
+    if (!changed[a.cycle]) continue;
+    delete p[a.id];
+    delete r[a.id];
+    n += 1;
+  }
+  // Đăng nhập tích luỹ (types 7) đếm trong chu kỳ: chu kỳ mới thì đếm lại từ lần đăng nhập tới.
+  if (ALL.some((a) => Number(a.types) === 7 && changed[a.cycle])) { const l = login(st); l.day = ""; l.days = 0; }
+  return n;
 }
 
 // Nạp lần đầu. File hỏng ngay lúc khởi động là lỗi cấu hình: dừng server để không chạy với lịch rỗng.
@@ -231,7 +250,7 @@ loadFromDisk();
 
 module.exports = {
   EVENTS, ALL, GROUPS, DATA_FILE, windowOf, eventsForClient, kindOf, progress, received, login,
-  activityById, processList, advance, reload, reloadIfChanged, data,
+  activityById, processList, bumpType, noteLoginDay, resetIfNewCycle, reload, reloadIfChanged, data,
   // Giá trị đọc từ file: dùng getter để nơi đã require thấy số mới sau khi nạp lại.
   get DATA() { return DATA; },
   get RESET_HOUR() { return RESET_HOUR; },
