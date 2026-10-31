@@ -125,6 +125,7 @@ const MISC_KINDS = {
   evLogin: ["progress", "mốc đăng nhập tích luỹ"],
   blacks: ["progress", "danh sách người chơi đã chặn (social_store)"],
   spTime: ["progress", "mốc chu kỳ hồi thể lực"],
+  chapterCount: ["progress", "lượt/ngày của từng ải + số lần mua thêm lượt (chapter_count.js) — reset 05:00"],
 };
 
 function onlineStateOf(playerId) {

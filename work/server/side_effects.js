@@ -117,7 +117,19 @@ const dailyWindows = (st) => dailyBag(st).sp;
 function resetDayCounters(st) {
   if (st.arena) st.arena.fight_count = 0;
   if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) st.goods2Count[k] = 0;
-  if (st.misc) st.misc.shopSold = {};
+  if (st.misc) {
+    st.misc.shopSold = {};
+    // Lượt đánh ải + số lần mua thêm lượt (chapter_count.js) cũng là bộ đếm "hôm nay".
+    st.misc.chapterCount = {};
+  }
+}
+
+// Thứ trong tuần của NGÀY GAME (mốc 05:00): 1 = Thứ Hai … 7 = Chủ Nhật — đúng cách client đọc
+// `chapter.open_weekday` dạng "2/4/6/7" (san_bat_thi_luyen.md mục "open_weekday",
+// chinh_phuc.md:49-59; NumUnit.numToWeek = số 1..7). Dùng chung cho mọi chỗ kiểm lịch mở ải.
+function weekday(nowSec) {
+  const d = new Date(((Number(nowSec) || NOW()) - RESET_HOUR * 3600) * 1000);
+  return ((d.getDay() + 6) % 7) + 1;
 }
 
 function resetIfDue(st, nowSec) {
@@ -299,7 +311,7 @@ function tick(st, nowSec) {
 
 module.exports = {
   TABLE, RESET_HOUR, ARENA_MAIL_HOUR, DIFFICULT_DAILY,
-  dayKey, staminaWindow, arenaMailDay, arenaRankBox, arenaRank,
+  dayKey, weekday, staminaWindow, arenaMailDay, arenaRankBox, arenaRank,
   dailyBag, dailyProgress, dailyDone, dailyWindows, resetIfDue, resetDayCounters, addDaily,
   advance, resolve, tick, due, dueAll, pendingArenaMail,
   // Lệnh có trong bảng (audit đối chiếu: lệnh mới phải thuộc một nhóm, xem side_effect_audit.js).
