@@ -47,3 +47,19 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - RAM máy ~2 GB trống: tối đa 2 job dùng trình duyệt cùng lúc.
 - Còn lại sau các job trên: T3q8 nút chết, T3q9 chữ/phông/màu (cần trình duyệt), T6 docs/README, rồi T8 đóng gói `hokage-naruto-1.0.1-unsigned.ipa` + `.apk` (Waydroid). Chờ người dùng quyết: giữ nền Cửu Vĩ ở trận intro (game gốc) hay đổi sang `bg_1002`.
 - 21:10 Người dùng chọn thuê VPS VN 12–32 USD/tháng (khuyên 2 vCPU/4 GB, 123HOST/SurferCloud). Chờ IP + SSH key → T9 (TASKS_NEXT) rồi T8b đóng gói trỏ VPS.
+
+## Cập nhật ~22:30 (J15 `t9` — nhánh `task/T9-deploy`)
+- **T9 XONG phần viết sẵn, chờ IP VPS**: `work/deploy/` (install.sh, activate.sh, update.sh, backup.sh,
+  restore.sh, tls.sh, common.sh, systemd/*, README.md). Báo cáo `work/tools/reports/T9.md`, bằng chứng
+  `work/tools/reports/T9/`. Test: `bash work/tools/tests/t9_deploy.sh` (73 PASS/0 FAIL/1 SKIP shellcheck)
+  + `work/tools/tests/t9_sigterm.js` (trong regress). Đã sửa thêm: game server bắt SIGTERM/SIGINT →
+  `persist.flush()` (chờ cả lần ghi phát sinh khi dừng) rồi thoát; `admin_notify.stop()` trả kết nối
+  LISTEN (trước đó `pool.end()` treo, tiến trình không thoát); `MOCK_HOST` (mặc định 127.0.0.1).
+- Dọn luôn flaky của `t5b_persist.js` (đọc Postgres trước khi lần ghi Login của B/C xong): thêm
+  `waitPersistIdle()` qua `/__metrics`.
+- Việc tiếp theo: có IP VPS → `bash work/deploy/update.sh --host root@<IP> --admin-user gm1`, kiểm theo
+  README mục 3 (journey/multi/load_test trỏ IP, đo ping), rồi T8b đóng gói trỏ địa chỉ VPS/tên miền.
+- Lưu ý môi trường: `work/server/node_modules` đang bị git theo dõi nhưng `.gitignore` có `dist/` nên
+  thiếu `pg-protocol/dist`, `pg-cloudflare/dist` → worktree mới `require("pg")` lỗi; phải chép bù từ
+  worktree khác (2 thư mục bị gitignore nên `git status` vẫn sạch). VPS không ảnh hưởng (update.sh không
+  giải nén node_modules, activate.sh chạy `npm ci --omit=dev`).

@@ -169,7 +169,7 @@ Sự cố thường gặp:
 `update.sh` chỉ đẩy `work/server`, `work/admin`, `work/deploy` và
 `work/decoded/res_vn/res/ConfigData.json` (config thật mà server dùng) — **không** đẩy `work/ipa`,
 `work/client`, `work/decoded` khác, `node_modules`, `*.log`, `*.ipa`, `*.apk`; tổng phải dưới 50 MB
-(`update.sh` chặn ngay trên máy dev). Dung lượng hiện tại ~8,3 MB / 95 file.
+(`update.sh` chặn ngay trên máy dev). Dung lượng hiện tại ~8,4 MB / 107 file.
 
 ## Giới hạn đã biết
 
