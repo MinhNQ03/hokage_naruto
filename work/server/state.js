@@ -223,7 +223,10 @@ function addHeroExp(id, n) {
     h.exp -= heroLevels[h.lv].upg_exp;
     h.lv += 1;
   }
-  if (h.lv >= cap && heroLevels[h.lv]) h.exp = Math.min(h.exp, heroLevels[h.lv].upg_exp - 1);
+  // At the cap the client treats the ninja as full when `exp >= hero_level[lv].upg_exp` (UpgradeView
+  // :382,418-424) and parks exp exactly on maxExp. Clamping to upg_exp - 1 left the bar one point short
+  // of full, so the client still offered the EXP book and every use wasted a book and changed nothing.
+  if (h.lv >= cap && heroLevels[h.lv]) h.exp = Math.min(h.exp, heroLevels[h.lv].upg_exp);
   pushHero(id);
 }
 
