@@ -179,6 +179,18 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 110 | Đăng ký tài khoản | Nhãn **tiếng Trung "确认密码"** ở ô thứ 3 | minor | 9 | fixed fc4fb071 | `reports/T4b/t4b_40_signup_after.png`; `scan_chinese` |
 | 111 | Điểm danh (tự nhận) | Mở màn là **tự nhận** thưởng, lịch ghi "đã điểm danh 31 lần" | major | 10 | trùng #17 (fixed 909f52c5) | `reports/TJ/tj4_06_signin.png`; `ws_verify.txt [17]` |
 
+## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
+
+- `fixed <hash>` = commit **chứa bản sửa**, đối chiếu với mục "Đã làm"/"Sửa theo review" của báo cáo
+  tương ứng. Message commit **không nhất thiết** nhắc đúng số bug: 20/48 hash không có `#<số>` của bug đó —
+  - 9 hash `34f07b0f` (#1,#2,#3,#4,#7,#8,#10,#12,#14): bản sửa có từ commit gốc, không có commit riêng;
+  - 11 hash còn lại nằm trong commit sửa **cả nhóm** hoặc nhánh T3q4/T3q5 (message ghi `#5`, `#22/#28/#29`,
+    `#42–#45`, `(T3q4)`, `(T3q5)`) mà báo cáo ghi rõ nó sửa bug nào — ví dụ `a734e454` sửa #93/#94/#95/#48,
+    `8bce32c0` sửa #74, `4d3e0293` đưa `zzz_achievements.js` vào (#96).
+- `#16` có hash `796dbc15`; ảnh bằng chứng là `playtest/T3q2_16_lineup_empty.png` (hoa-thường, đã sửa
+  trích dẫn).
+- Dòng nào **chưa có** bằng chứng chạy lại được thì ghi rõ `cần click` hoặc nêu trong cột Bằng chứng.
+
 ## Từ điển loại lỗi
 
 | Mã | Loại | Hành vi người chơi thấy |
