@@ -122,6 +122,8 @@ function resetDayCounters(st) {
     // Bộ đếm của các lệnh trả phí trong ngày (làm mới nhiệm vụ bằng vàng — TASK_GOLD_REFRESH_PER_DAY_COUNT,
     // mua lượt loa thế giới). Một chỗ reset cho cả hai file dùng chung (work/server/day_counters.js).
     if (st.misc.chargesCounters) { st.misc.chargesCounters.taskGold = 0; st.misc.chargesCounters.chat = 0; }
+    // Bộ đếm Cứ Điểm trong ngày (bug #61): chiếm mỏ + lượt cướp làm mới mỗi ngày (LANSTR.MineralExplain_5).
+    if (st.misc.treasureCounters) { st.misc.treasureCounters.dug = 0; st.misc.treasureCounters.plunder = 0; }
   }
 }
 

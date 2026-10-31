@@ -149,6 +149,9 @@ const noEndStart = (d) => (Number(d) === 11 ? 90000 : 85000);
 // Mining runs from create_time to plunder_time; can_pick becomes 1 when it is done.
 const DIG_SECONDS = 300;
 const treasures = () => S.miscGet("treasures", () => []);
+// Bộ đếm cứ điểm trong ngày (kho_bau.md mục 5): DUG_COUNT = số cứ điểm đã chiếm, PLUNDER_COUNT = số lượt
+// cướp đã dùng. Reset 05:00 ở MỘT chỗ: side_effects.resetDayCounters (kiểu "progress" trong live_state).
+const treasureCounters = () => S.miscGet("treasureCounters", () => ({ dug: 0, plunder: 0 }));
 let treasureSeq = 0;
 function treasureView(t) {
   return Object.assign({}, t, { can_pick: NOW() >= t.plunder_time && !t.has_pick ? 1 : 0 });
@@ -278,6 +281,8 @@ module.exports = {
   PlayerTreasure: () => { LIVE.sweep(S.getState()); return { treasures: treasures().map(treasureView) }; },
   DugTreasure: (params = []) => {
     const types = Number(params[0]) || 1;
+    // Bộ đếm "chiếm cứ điểm hôm nay" (DailyInfo.DUG_COUNT — kho_bau.md mục 5; client MineralView.js:74
+    // hiện "hôm nay x/y"). Trước đây không có bộ đếm nào nên màn luôn 0 và hạn mức ngày không tồn tại.
     const ids = String(params[1] || "").split(",").map(Number).filter((x) => x > 0);
     if (!ids.length) return E.invalid("chưa chọn ninja khai thác");
     const p = player();
@@ -291,6 +296,7 @@ module.exports = {
       hero_ids: ids.join(","), heros: JSON.stringify(defenders),
     };
     treasures().push(t);
+    treasureCounters().dug += 1;
     return { treasure: treasureView(t) };
   },
   TreasureInfo: (params = []) => {
@@ -311,6 +317,9 @@ module.exports = {
   SearchTreasure: () => ({ treasure: npcTreasure(), group_name: "" }),
   AfterPlunderTreasure: (params = []) => {
     if (!SESSION.take(S.currentPlayerId(), params[0], "plunder")) return E.fightExpired();
+    // Mất 1 lượt cướp dù thắng hay thua (LANSTR.MineralExplain_4) — đếm vào PLUNDER_COUNT để màn hình
+    // và hạn mức ngày (2 + vip_lv) biết còn bao nhiêu lượt (kho_bau.md mục 5).
+    treasureCounters().plunder += 1;
     const win = Number(params[1]) === 1 || params[1] === true;
     const gold = win ? 20000 : 0;
     if (win) player().gold = (player().gold || 0) + gold;

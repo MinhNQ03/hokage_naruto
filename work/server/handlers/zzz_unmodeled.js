@@ -18,9 +18,7 @@ module.exports = {
   SetGroupNotice: () => chuaCo("đổi thông báo bang"),
   SetGroupRole: () => chuaCo("phân quyền bang"),
   TransferBoss: () => chuaCo("chuyển boss bang"),
-  SetGroupFightLineup: () => chuaCo("đội hình đấu bang"),
-  SetGroupFightLineupEx: () => chuaCo("đội hình đấu bang"),
-  CsSetGroupFightLineup: () => chuaCo("đội hình đấu bang liên server"),
+  // Đội hình thủ bang chiến đã lưu thật (handlers/z_seed_guild.js, bug #87).
   // Đấu nhóm cần replay trận thật: đăng ký xong cũng không có trận nào để đánh.
   Registration: () => chuaCo("đăng ký đấu nhóm"),
   CsRegistration: () => chuaCo("đăng ký đấu nhóm liên server"),

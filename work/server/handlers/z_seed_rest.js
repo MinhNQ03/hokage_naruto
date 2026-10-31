@@ -20,8 +20,6 @@ module.exports = {
   OpenTowerBox: () => ({ item: [{ type: 1, item_id: 20001, amount: 1 }], layer: 1 }),
   // Đội hình bang chiến của một thành viên: chưa ai lưu (SetGroupFightLineup chưa model) ⇒ rỗng, không
   // bịa 5 ninja cấp 100 không có trong tài khoản (bug #8x, bang_hoi.md "Hiện trạng mock").
-  GetHeroLineup: () => ({ lineup: { def_heros: [] } }),
-  GetGroupLinuUp: () => ({ lineup: { heros: "[]" } }),
   CrossArenaInfo: () => ({ rank: rankBlock(S.arena.cross_lineups), fightCount: 0 }),
   DarkArenaInfo: () => ({ rank: rankBlock(S.arena.dark_lineups), fightCount: 0 }),
   CrossDarkArenaInfo: () => ({ rank: rankBlock(S.arena.cross_dark_lineups), fightCount: 0 }),

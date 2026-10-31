@@ -57,6 +57,8 @@ function snap() {
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
   // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
+  // Đội hình thủ bang chiến (#87): lưu trong S.misc.groupLineup.ids nên phải có khoá để case thấy thay đổi.
+  out["_group_lineup"] = JSON.stringify((S.misc.groupLineup || {}).ids || []);
   out["_g2_2001"] = handlers.DailyGet(["PLAYER_GOODS2_COUNT_ID_2001"]).value;
   // The name the HUD shows is a string, so it is snapshotted separately (diff counts a change as 1).
   out["_name"] = String(S.attr.team_name || "");
@@ -189,7 +191,10 @@ const CASES = [
       else if (t === 1) expect["item." + Number(row["item" + i + "_id"])] = n;
       else if (t === 2) expect["equip." + Number(row["item" + i + "_id"])] = n;
     }
-    return [{ cmd: "ReceiveAchievement", params: [10001], expect, note: "nhận thưởng thành tựu theo ConfigData.achievement (item1/2/3)" }];
+    // #112: server kiểm điều kiện (target_type/pre_id) nên case dựng đúng trạng thái "đã thắng ải 50011"
+    // — state mà người chơi thật có sau ải đầu (misc.fightProgress[1][50011]).
+    return [{ cmd: "ReceiveAchievement", params: [10001], expect, setup: () => { S.misc.fightProgress = { 1: { 50011: 3 } }; },
+      note: "nhận thưởng thành tựu theo ConfigData.achievement (item1/2/3)" }];
   })(),
   // Hoạt động: quà sự kiện phải ĐÚNG cái client vẽ trong màn Hoạt động. Sinh một case cho MỌI sự kiện
   // có quà trong lịch đang chạy (activity_store đọc data/events.json — admin sửa được, nên danh sách này
@@ -387,6 +392,14 @@ const CASES = [
     anyGain: true, note: "mở vĩ thú với 20 hồn của ninja: danh sách vĩ thú xuất hiện (BEAST_UNLOCK_NEED_SOUL)",
   },
 
+  // --- #87: đội hình thủ bang chiến LƯU THẬT (trước đây báo "chưa hỗ trợ") ---
+  { cmd: "SetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020"], expect: { "_group_lineup": 1 },
+    note: "lưu đội hình bang chiến (PkTeamSet.js:454-465), đọc lại qua GetGroupLinuUp" },
+  { cmd: "SetGroupFightLineupEx", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020,10030"], expect: { "_group_lineup": 1 },
+    note: "lưu đội hình thủ ngoài giờ bang chiến (Army.js:181-185)" },
+  { cmd: "CsSetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10040"], expect: { "_group_lineup": 1 },
+    note: "bản liên server dùng chung một đội hình local" },
+
   // --- #31: quà nạp đầu / quà VIP trao đúng rương box_drop (numbering BOXDROPTYPE) ---
   { cmd: "ReceiveFirstRecharge", params: [], setup: () => { S.attr.had_recharge_gift = 0; }, anyGain: true,
     note: "quà nạp đầu = cả rương box_drop[FIRST_RECHARGE_ID]" },
@@ -399,7 +412,7 @@ const CASES = [
 
   // --- review T1c3 mục 1: lệnh cho tính năng chưa model -> lỗi tiếng Việt, không trừ tiền ---
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
-    "SetGroupRole", "TransferBoss", "SetGroupFightLineup", "SetGroupFightLineupEx", "CsSetGroupFightLineup",
+    "SetGroupRole", "TransferBoss",
     "Worship", "ReceiveWorship", "GetWorShipGold",
     "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",

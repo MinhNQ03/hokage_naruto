@@ -477,6 +477,13 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "DailyTaskAward[12]=" + errText(awa) + " · T3q4 a734e454");
   }
   if (run(96)) {
+    // 10001 = "qua ải 50011" (target_type 1): server nay kiểm điều kiện (#112) nên phải THẮNG ải đó
+    // trước khi nhận — đánh lại ở đây để khối này tự đứng một mình (T10_ONLY=96).
+    {
+      const bf = await S.ask("BeforeFight", [50011, 1, "10020,10030,10040"]);
+      const sign = D(bf).sign;
+      if (sign) await S.ask("AfterFight", [sign, 1, 3]);
+    }
     const before = (await attr()).stone;
     const r = await S.ask("ReceiveAchievement", [10001]);
     const after = (await attr()).stone;

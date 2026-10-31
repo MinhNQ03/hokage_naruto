@@ -126,6 +126,8 @@ const E = {
   taskMissing: () => e(CODE.TASK_MISSING, "Không còn nhiệm vụ ngày nào để làm"),
   achClaimed: () => e(CODE.ACH_CLAIMED, "Bạn đã nhận thưởng thành tựu này rồi"),
   achMissing: () => e(CODE.ACH_MISSING, "Không tìm thấy thành tựu này"),
+  // Điều kiện chưa đạt (target_type/target_count/pre_id) — client có sẵn dòng error_24002.
+  achNotMet: () => e(CODE.ACH_NOT_MET, "Chưa đáp ứng đủ điều kiện của thành tựu này"),
   signInDone: () => e(CODE.SIGN_IN_DONE, "Hôm nay bạn đã điểm danh rồi"),
   signInAll: () => e(CODE.SIGN_IN_DONE, "Tháng này bạn đã điểm danh đủ cả tháng rồi"),
   activityMissing: () => e(CODE.ACTIVITY_MISSING, "Không tìm thấy hoạt động này"),

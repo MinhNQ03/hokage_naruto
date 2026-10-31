@@ -123,6 +123,12 @@ function dailyCount() {
   // Hạng cao nhất từng đạt của Đấu trường: thành tựu 70001-70004 (DropMenu.js:453-456 đọc
   // `ARENA_BEAST_RANK` trong ServerInfo.playerInfo; ở đây trả cùng khoá để lệnh DailyGet thấy).
   out.ARENA_BEAST_RANK = Number(S.arena.best_rank) || 0;
+  // Bộ đếm Cứ Điểm trong ngày (bug #61; kho_bau.md mục 5): client hiện "hôm nay đã chiếm DUG_COUNT" và
+  // "còn PLUNDER_COUNT lượt cướp" = (2 + vip_lv) - PLUNDER_COUNT (MineralView.js:74-77) — trước đây thiếu
+  // hai khoá này nên màn luôn 0/x và lượt cướp luôn đầy.
+  const tc = S.miscGet("treasureCounters", () => ({ dug: 0, plunder: 0 }));
+  out.DUG_COUNT = Number(tc.dug) || 0;
+  out.PLUNDER_COUNT = Number(tc.plunder) || 0;
   return out;
 }
 // sign_in.item_type and daily_task.award_type dùng bảng TaskReward (client modules/honor/

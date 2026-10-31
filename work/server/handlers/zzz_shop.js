@@ -140,6 +140,12 @@ module.exports = {
     const key = String((params && params[0]) || "");
     const gift = GIFTS.dailyValue(key);
     if (gift !== undefined) return { key, value: gift };
+    // Bộ đếm Cứ Điểm trong ngày (bug #61): BuyPlunderTimes.js:65,75 hỏi DailyGet "PLUNDER_COUNT" để biết
+    // còn mua được lượt hay không; MineralView đọc cùng số qua DailyInfo.
+    if (key === "DUG_COUNT" || key === "PLUNDER_COUNT") {
+      const tc = S.miscGet("treasureCounters", () => ({ dug: 0, plunder: 0 }));
+      return { key, value: key === "DUG_COUNT" ? Number(tc.dug) || 0 : Number(tc.plunder) || 0 };
+    }
     const m = /^PLAYER_GOODS2_COUNT_ID_(\d+)$/.exec(key);
     return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
   },
