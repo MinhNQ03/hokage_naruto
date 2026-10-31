@@ -47,7 +47,7 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - Giá trị server trả về phải đúng NGHĨA client hiểu: đọc chỗ client dùng nó trước khi tăng/giảm (T1c: `fightCount` là số lượt ĐÃ đánh — mua lượt phải giảm, không cộng).
 - Bài học lớn (lỗi #5): server đẩy đúng dữ liệu chưa đủ — phải đọc chính hàm client nhận gói (vd `updatePlayer`) và kiểm SỐ HIỂN THỊ trên UI thay đổi. Đã từng ghi "fixed" khi server đúng mà HUD vẫn đứng yên.
 - "Đã sửa" chỉ khi đã chạy lại đúng bước tái hiện và kết quả đúng. Ghi lệnh + output thật vào báo cáo.
-- Bạn không xem được ảnh: dùng `/ui` (chữ + toạ độ) và `/log`; vẫn chụp `/shot` làm bằng chứng cho Claude.
+- Nếu bạn là bản vision (`deepseek-v4-flash-vision-exp`): sau mỗi màn quan trọng, mở ảnh `/shot` và soi lỗi hiển thị (chồng chữ, tràn nút, thiếu icon, vùng đen, số cắt), nhưng click theo toạ độ `/ui`. Nếu không đọc được ảnh: chỉ dùng `/ui` + `/log`, vẫn chụp `/shot` làm bằng chứng cho Claude.
 - Kiểm số liệu: ghi giá trị trước/sau (tiền, số lượng vật phẩm, cấp) từ cả UI (`/ui`) và server (state/WS).
 - Sau khi sửa server: restart mock (đúng cách ở mục 1), rồi chạy `work/tools/regress.sh`.
 

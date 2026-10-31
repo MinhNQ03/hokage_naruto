@@ -44,7 +44,7 @@ Không bao giờ `pkill -x node`, `pkill -f`, `killall node`.
 - Output test dài → ghi ra file trong `work/tools/reports/`, rồi `grep`/`tail`. Không in hết.
 - Ảnh chụp playtest → `work/tools/playtest/<task>_<nn>_<mô tả>.png`.
 
-**Không xem được ảnh**: model DeepSeek V4 không đọc được file ảnh. Vẫn chụp ảnh bằng chứng (Claude xem khi review), nhưng bản thân bạn phải "nhìn" màn hình bằng chữ: dùng endpoint `/ui` của `player.js` (làm ở T1) để lấy danh sách node đang hiển thị (chữ, nút, toạ độ trên màn 1136x661), rồi click theo toạ độ đó. Trước khi có `/ui`, chỉ làm task không cần playtest. Ảnh tham chiếu `work/tools/reference/*.png` đã được mô tả bằng chữ ở T2.
+**Ảnh**: task playtest/UI (T2, T3, T7) chạy bằng `deepseek-v4-flash-vision-exp`, model đọc được ảnh. Click LUÔN theo toạ độ từ `/ui` (chính xác hơn ước lượng từ ảnh). Ảnh dùng để bắt lỗi hiển thị `/ui` không thấy: chữ chồng nhau/tràn nút, icon/ảnh thiếu, vùng đen/trống, số bị cắt, chữ Trung/Anh lẫn. Mở ảnh bằng tool đọc ảnh ở các màn cần kiểm, không chụp/đọc tràn lan (mỗi ảnh tốn token). Task code-only chạy `deepseek-v4-flash` (không đọc được ảnh): chỉ dùng `/ui` + `/log`. Ảnh tham chiếu `work/tools/reference/*.png` có mô tả bằng chữ ở T2 và T7.
 
 **Song song**: khi một test nền đang chạy (sweep ~6 phút, chờ game load 60–90 s), làm việc độc lập khác (đọc listener, viết test WS, cập nhật docs). Không ngồi chờ. Một phiên `player.js` tại một thời điểm; không chạy sweep cùng lúc playtest (chung state server).
 
