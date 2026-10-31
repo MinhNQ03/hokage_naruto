@@ -164,3 +164,7 @@ Mock backend on http://127.0.0.1:9091
 [admin-notify] server 1 -> maintenance, đẩy thông báo cho 0 socket
 [admin-notify] server 1 -> closed, đẩy thông báo cho 0 socket
 [admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
