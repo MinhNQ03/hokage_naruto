@@ -295,13 +295,14 @@ LS_OUT="$(LOAD_OUT="$HERE/reports/T5c/smoke" LOAD_TAG=smoke LOAD_BOTS=30 LOAD_SE
 log "$LS_OUT"
 LS_LINE="$(echo "$LS_OUT" | grep '^LOAD_SUMMARY ' | tail -1)"
 LS_OK="$(echo "$LS_LINE" | grep -oE 'ok=[01]' | cut -d= -f2)"
-LS_P95="$(echo "$LS_LINE" | grep -oE 'p95=[0-9.]+' | cut -d= -f2)"
-LS_ABN="$(echo "$LS_LINE" | grep -oE 'abnormal=[0-9]+' | cut -d= -f2)"
-LS_PG="$(echo "$LS_LINE" | grep -oE 'pool_max=[0-9]+' | cut -d= -f2)"
-LS_MIS="$(echo "$LS_LINE" | grep -oE 'verify_mismatch=[0-9]+' | cut -d= -f2)"
+# neo bằng dấu cách đầu: " p95=" chứ KHÔNG phải persist_wait_p95=... trong cùng dòng
+LS_P95="$(echo "$LS_LINE" | grep -oE '(^| )p95=[0-9.]+' | head -1 | cut -d= -f2)"
+LS_ABN="$(echo "$LS_LINE" | grep -oE '(^| )abnormal=[0-9]+' | head -1 | cut -d= -f2)"
+LS_PG="$(echo "$LS_LINE" | grep -oE 'pool_max=[0-9]+' | head -1 | cut -d= -f2)"
+LS_MIS="$(echo "$LS_LINE" | grep -oE 'verify_mismatch=[0-9]+' | head -1 | cut -d= -f2)"
 LS_KILL="$(echo "$LS_OUT" | grep -oE 'Restart mock giữa tải: đăng nhập lại [0-9]+/[0-9]+' | head -1)"
 if [ "$LS_RC" = "0" ] && [ "$LS_OK" = "1" ]; then
-  mark PASS "load_smoke" "p95 ${LS_P95:-?} ms, ${LS_ABN:-?} lỗi, ${LS_PG:-?} kết nối PG, ${LS_MIS:-?} lệch ledger"
+  mark PASS "load_smoke" "p95 ${LS_P95:-?} ms, ${LS_ABN:-?} lỗi, pool PG ${LS_PG:-?}/20, ${LS_MIS:-?} lệch ledger"
 else
   mark FAIL "load_smoke" "p95 ${LS_P95:-?} ms, ${LS_ABN:-?} lỗi, ${LS_PG:-?} kết nối PG, ${LS_MIS:-?} lệch ledger (rc $LS_RC) ${LS_KILL}"
 fi
