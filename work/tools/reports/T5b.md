@@ -123,7 +123,8 @@ PASS  editOther() đổi state của nhân vật nhận (B +1234 vàng)
 PASS  editOther() ghi ngay vào Postgres cho B
 PASS  ledger có dòng TestGift gold +1234 (before/after đúng) cho nhân vật nhận
 PASS  editOther() trả null khi nhân vật không online (không có state trong RAM để đổi)
-PASS      (53/53 kiểm tra)
+PASS  2 lần editOther dồn dập → 2 dòng ledger, tổng +30, số dư +30 (không ghi trùng)
+PASS      (54/54 kiểm tra)
 ```
 Log đầy đủ: `work/tools/reports/T5b/t5b_persist_run.log`; stdout của các lần mock do test tự khởi
 động lại: `work/tools/reports/T5b/t5b_mock.log` (không commit).
@@ -158,7 +159,7 @@ PASS persist_bench      capture() túi đầy: 0.93 ms/lệnh
 PASS stuck_audit        reply đúng 1 lần: 247/247 lệnh
 PASS err_test / buybox_test / robustness / assets
 PASS test:t1c* / t3q2_account_id / t3q2_fight_session / t5a_accounts (19 PASS) /
-     t5a_isolation (43 PASS) / t5b_persist (53 PASS)
+     t5a_isolation (43 PASS) / t5b_persist (54 PASS)
 PASS: 30   FAIL: 0        KẾT QUẢ: PASS
 ```
 Log: `work/tools/reports/T5b/regress_final.log` (bản sao của `regress_latest.txt` sau review);
@@ -229,7 +230,10 @@ thủ/bang hội thành viên/kho báu bị cướp đều chưa model ở mức
      FAIL đúng 2 dòng, xoá file → PASS lại.
 3. **Test (a) cơ chế, (b) đầu-cuối** trong `work/tools/tests/t5b_persist.js`:
    - (a) `persist.editOther(B, "TestGift", …, +1234 vàng)` → row `characters` của B đổi ngay, ledger có
-     dòng `TestGift gold +1234` với `before/after` đúng; `editOther` với id không online → `null`.
+     dòng `TestGift gold +1234` với `before/after` đúng; `editOther` với id không online → `null`;
+     **hai lần `editOther` dồn dập** (lần ghi trước chưa xong) → đúng 2 dòng ledger, tổng delta = +30,
+     số dư = +30 — không ghi trùng (bản sửa đầu tiên lấy `saved` cho cả hai nên ghi trùng; nay
+     `markDirty` lấy snapshot của lần ghi đang xếp hàng làm "before").
    - (b) A chơi (hướng dẫn, ải, rương, kho báu, bang hội, đấu trường, chat) trong khi **B online**:
      state B **không đổi** (`lệnh của A không đổi state của B`); sau **restart thật**, B đăng nhập lại
      và thấy **y nguyên** 4 khung nhìn của B (PlayerInfo + BagInfo + GetHeros + GetLastGuide) như lúc
