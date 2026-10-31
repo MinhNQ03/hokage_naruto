@@ -13,6 +13,15 @@ Quy trình bắt buộc cho MỖI bug (ghi đủ vào báo cáo, mục "## Loạ
 5. **Thêm một bước kiểm tự động cho cả loại** vào `work/tools/regress.sh` (không chỉ test cho một chỗ), để loại lỗi này không quay lại ở chỗ mới.
 Claude review sẽ tự dò thêm thể hiện cùng loại; tìm thấy chỗ sót = CHƯA ĐẠT.
 
+## Tiết kiệm token (người dùng trả tiền theo token — mỗi job hiện ~0,3 USD)
+Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to/thừa bị trả tiền nhiều lần. Bắt buộc:
+- Tìm code bằng MCP `codebase-memory` TRƯỚC: `search_code` → `get_code_snippet` (đúng 1 hàm). Chỉ `grep -n ... | head -20` khi MCP không ra. Không `cat`/`Read` cả file > 150 dòng; dùng `sed -n a,bp` đúng đoạn.
+- Mọi lệnh có thể in dài: chuyển ra file rồi `tail -20`/`grep` (`node x.js > /tmp/x.out 2>&1; tail -20 /tmp/x.out`). Không in JSON lớn; dùng `jq` chọn field.
+- Không đọc lại file vừa sửa để "kiểm tra"; không đọc lại cùng đoạn hai lần.
+- `/ui` luôn dùng `?q=<chữ>` để lọc; chỉ gọi `/ui` không lọc khi chưa biết màn hình.
+- Không suy nghĩ vòng vo: lập kế hoạch ngắn (todo), làm, kiểm, ghi báo cáo. Khi bí > 3 lần thử cùng một hướng: ghi vào báo cáo và dừng, không thử mò tiếp.
+- Báo cáo ngắn gọn, đủ bằng chứng; không chép lại nội dung plan.
+
 ## Cách tìm code (rẻ và đúng)
 - Ưu tiên MCP `codebase-memory` (project `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`):
   `search_code` (tên lệnh, vd `BuyBox`) → file + dòng; `get_code_snippet` đọc đúng một hàm;
