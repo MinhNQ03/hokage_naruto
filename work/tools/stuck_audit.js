@@ -152,7 +152,7 @@ console.log("file có Loading.add mà không ai xoá loading: " + addOnly);
 // ---------- 4: every command answers exactly once (runtime, needs the mock) ----------
 if (!process.argv.includes("--no-ws")) {
   const WebSocket = require(path.join(SERVER, "node_modules/ws"));
-  const URL = process.env.MOCK_URL || "ws://127.0.0.1:8899";
+  const URL = process.env.MOCK_URL || "ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc";
   const ws = new WebSocket(URL);
   let pending = null, extra = 0, lastReply = null;
   ws.on("message", (m) => {
