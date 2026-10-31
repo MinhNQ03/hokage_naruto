@@ -56,7 +56,7 @@ function completeSchool(index) {
   const id = school()[key];
   const cfg = schoolById[id];
   if (!cfg) return { error: { code: 2, msg: "Khóa học không tồn tại" } };
-  const items = drops([cfg.chapter_id, cfg.chapter_id - 40000], 2);
+  const items = drops([S.drawChapterBox(cfg.chapter_id)], 2);
   const adv = String(cfg.adv_id || "").split(";").map(Number).filter((x) => schoolById[x]);
   if (adv.length) {
     school()[key] = adv[Math.floor(Math.random() * adv.length)];
@@ -85,13 +85,27 @@ function resetNinja(difficult) {
   ninja().difficult = Math.max(1, Number(difficult) || 1);
   ninja().waves = [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }];
 }
+// Đội hình địch từng đợt (#69): EnemyInforView.js:27 gọi `obj["npc"].split(",")`, EnemyInforItem.js:18
+// dựng MonsterUnitGenerater.gen(hero_id, npc_quality, npc_lv) — thiếu 4 field này là TypeError ngay cú
+// bấm đầu. Config không có chapter_npc cho 60001-60215, nên đội hình lấy từ bảng hero (S.NPC_IDS),
+// cấp/bậc tăng theo đợt và độ khó như một trận PvE bình thường.
+const npcLineup = (wave, difficult) => {
+  const ids = S.NPC_IDS.slice(((wave - 1) * 3) % S.NPC_IDS.length, (((wave - 1) * 3) % S.NPC_IDS.length) + 3);
+  const heroes = ids.length ? ids : S.NPC_IDS.slice(0, 3);
+  return {
+    npc: heroes.join(","),
+    npc_lv: 20 + Number(wave) * 3 + Number(difficult) * 5,
+    npc_name: (CONF.hero.find((h) => Number(h.id) === heroes[0]) || {}).name || "Địch",
+    npc_quality: Math.min(3, 1 + Math.floor(Number(wave) / 5) + (Number(difficult) - 1)),
+  };
+};
 const ninjaInfo = () => ({
   ninjaFight: {
     difficult: ninja().difficult,
     current_wave: ninja().waves[ninja().waves.length - 1].wave,
     hero_info: "", hire_info: "", hire_hero: "", hire_key: "",
   },
-  fightWaves: ninja().waves.map((w) => Object.assign({}, w)),
+  fightWaves: ninja().waves.map((w) => Object.assign({}, w, npcLineup(w.wave, ninja().difficult))),
   hasPass3: ninja().difficult > 3 ? 1 : 0,
 });
 
@@ -184,8 +198,15 @@ module.exports = {
     if (!wave || !wave.is_win) return { error: { code: 2, msg: "Chưa thể mở rương này" } };
     if (wave.has_pick) return { error: { code: 3, msg: "Rương đã được mở" } };
     wave.has_pick = 1;
-    const box = 60000 + ninja().difficult * 10 + 1;
-    return { items: grantAll(drops([box, 60011], 3)) };
+    // Rương của đợt: ải = 60000 + (độ khó - 1) * 100 + đợt (60001.., 60101.., 60201..), rương lấy từ
+    // bảng chapter_box; số món theo chapter.min_box_drop/max_box_drop của ải đó (#70).
+    const difficult = Math.max(1, Number(ninja().difficult) || 1);
+    const chapterId = 60000 + (difficult - 1) * 100 + Number(wave.wave || params[0]);
+    const ch = CONF.chapter.find((c) => Number(c.id) === chapterId);
+    const box = S.drawChapterBox(chapterId);
+    if (!ch || box === null) return { items: [] };
+    const n = Math.max(1, Number(ch.min_box_drop) || 1) + Math.floor(Math.random() * (Math.max(Number(ch.min_box_drop) || 1, Number(ch.max_box_drop) || 1) - (Number(ch.min_box_drop) || 1) + 1));
+    return { items: grantAll(drops([box], n)) };
   },
 
   // Lost tower
@@ -226,7 +247,8 @@ module.exports = {
     const d = Number(params[0]) || 10;
     const s = noEndState(d);
     const chapter = noEndStart(d) + s.layer;
-    return { rewards: grantAll(drops([chapter, chapter - 40000, 82003], 3)) };
+    // Rương tầng tháp vô hạn: box của ải tương ứng theo chapter_box, không suy `chapter - 40000`.
+    return { rewards: grantAll(drops([S.drawChapterBox(chapter), 82003], 3)) };
   },
 
   // Treasure mining / plunder

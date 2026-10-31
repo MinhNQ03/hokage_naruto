@@ -48,15 +48,17 @@ lệnh làm đổi số.
 | `INIT_GOLD` | `1000000` | vàng khởi đầu |
 | `INIT_STONE` | `10000` | kim cương khởi đầu |
 | `INIT_VIP` | `8` | VIP khởi đầu (bản test tặng VIP) |
-| `INIT_HEROS` | `10070` | ninja khởi đầu (một id) |
+| `INIT_HEROS` | `10070` | ninja khởi đầu (một id) — **mock T4a không dùng**: ảnh game thật chỉ có Naruto/Sasuke/Sakura (xem dưới) |
 | `INIT_EQUIPS` | `20001,20002,20003,20004,20005,20008` | 6 nhẫn thuật khởi đầu, mỗi id 1 cái |
 | `INIT_ITEMS` | *(rỗng)* | không có vật phẩm tiêu hao khởi đầu |
 | `CHANGE_NAME_COST_STONE` | `100` | “改名字要花的钻石” — đổi tên tốn 100 kim cương |
 
 - `team_lv` khởi đầu = 1, `team_exp` = 0; thể lực khởi đầu = `level[1].init_sp` = **60** (bảng `level`, cột
   `init_sp`; xem `team_level.md`).
-- Bảng **không** có chỗ nào khai báo ninja/vật phẩm khởi đầu khác. Ba ninja đầu tiên của tài khoản mới đến
-  từ: `INIT_HEROS` (1) + 2 lượt mở rương miễn phí đầu tiên ở tutorial.
+- Bảng **không** có chỗ nào khai báo ninja/vật phẩm khởi đầu khác. Theo config, ba ninja đầu tiên sẽ đến
+  từ `INIT_HEROS` (1) + 2 lượt mở rương miễn phí đầu tiên ở tutorial; nhưng ảnh game thật cho thấy người
+  chơi mới đã có sẵn **Naruto (10020), Sasuke (10030), Sakura (10040) Lv.1** ngay từ màn Ninja đầu tiên,
+  nên từ T4a trạng thái khởi đầu theo ảnh (xem “Kỳ vọng cho tài khoản mới”).
   `box_drop[box_id=50013]` chỉ có 1 dòng: `type=3` (hero) `item_id=10250` (Tenten); `box_drop[box_id=50023]`
   chỉ có 1 dòng: `type=3`, `item_id=10020` (Naruto). Hai rương này là `FIRST_BRONZE_BOX_ID=50013`,
   `FIRST_GOLD_BOX_ID=50023` (`global_var`), mở miễn phí (`box.price_type=2`, `open_price=0`).
@@ -109,16 +111,29 @@ lệnh làm đổi số.
   (`hero_growth.md`).
 
 ## Kỳ vọng cho tài khoản mới
-- `team_lv=1`, `team_exp=0`, `vip_lv=8`, `vip_exp=0`, `gold=1.000.000`, `stone=10.000`, `sp=60` (/60).
-- Ninja: 1 ninja `10070` Lv.1 (bảng `hero`, `hero_quality` quality 1).
-- Túi: 6 nhẫn thuật `20001,20002,20003,20004,20005,20008` ×1; 0 vật phẩm tiêu hao.
-- Tutorial ở bước 0 (intro) → sau 2 lượt rương miễn phí có 3 ninja (10070, 10250, 10020).
-- Đổi tên lần đầu miễn phí; lần sau tốn 100 kim cương.
+MỌI tài khoản mới giống hệt nhau (T4a, một nguồn dữ liệu: `work/server/data/starter.json`, sinh từ bảng so
+ảnh `work/tools/reports/T4a/starter_match.json` bằng `work/tools/spec/starter_build.py`; oracle
+`newAccountState()` đọc cùng file):
+- `team_lv=1`, `team_exp=0`, `vip_lv=8`, `vip_exp=0`, `gold=1.000.000`, `stone=10.000`, `sp=60` (/60),
+  tên **rỗng** (chưa đặt) → lần đổi tên đầu miễn phí, lần sau tốn `CHANGE_NAME_COST_STONE` = 100 kim cương.
+- Ninja (ảnh `real_ninja_list.png`): `10020` Naruto, `10030` Sasuke, `10040` Sakura — đều Lv.1, exp 0,
+  quality thấp nhất của từng ninja trong `hero_quality` (= 1).
+- Túi (ảnh `real_bag_all.png`, id xác định bằng so icon từng ô — `starter_match.json`): 2 sách EXP
+  `10010` Thiên Đường ×1 + `10020` Động Lực ×1; `30601` Thể-Senpuu (Mảnh) ×2; 12 ô nhẫn thuật ×30 =
+  `20002..20008`, `20101..20105`.
+- Một ô trong ảnh **chưa xác định được id** (ô 4 hàng 1: "quả cầu/linh hồn tím" ×31) — ghi trong
+  `starter.json.unverified`, không đưa vào loadout (không đoán id); xem `playtest_log.md` #22.
+- Avatar mặc định = ninja đầu tiên (`icon = 10020`, id avatar là id ninja, bảng `player_head`).
+- Ô "×2" đã xác định (`30601`, mảnh quality 3 = khung xanh); ô "×31" (tím) chưa kết luận được từ ảnh.
+- Tutorial ở bước 0 (intro) → 2 lượt rương miễn phí ở tutorial vẫn chạy (config `box_drop` 50013/50023:
+  `10250` Tenten, `10020` Naruto → Naruto trùng nên thành 10 hồn).
 
 ## Công thức cho oracle.js
 - `newAccountState()` → `{ team_lv: 1, team_exp: 0, vip_lv: Number(GV.INIT_VIP), gold: Number(GV.INIT_GOLD),
-  stone: Number(GV.INIT_STONE), sp: level[1].init_sp, heroes: [10070], equips: {6 id: 1}, items: {} }`
-  (nguồn: `global_var.INIT_*`, `level.init_sp`).
+  stone: Number(GV.INIT_STONE), sp: level[1].init_sp, heroes: STARTER_HEROES, equips: starterArts() 30 cái
+  mỗi id, items: STARTER_ITEMS }` (nguồn: `global_var.INIT_*` + `level.init_sp` cho tiền/cấp/thể lực;
+  ảnh game thật cho ninja/sách/nhẫn thuật). `STARTER_HEROES`, `STARTER_ITEMS`, `STARTER_ART_AMOUNT`,
+  `starterArts()` được export để test dùng chung.
 - `renameCost(currentName)` → `0` nếu tên rỗng, ngược lại `Number(GV.CHANGE_NAME_COST_STONE)` = 100.
 - `firstBoxHeroes()` → `[10250, 10020]` (dòng `box_drop` duy nhất của box 50013/50023).
 
@@ -145,7 +160,8 @@ for bid in (50013,50023):
 | `GetSecrets` | `rpc_handlers.js:15` | đúng | `secrets: []` |
 | `GetLastGuide`/`SetLastGuide` | `handlers/z_seed_rest.js:15-16` | đúng (lưu trong RAM, mất khi restart) | trả `lastGuideId` |
 | `CreateRole` | `handlers/g1.js:48` (`ok()`) | **sai** | không đổi `team_name`, không trừ 100 kim cương → playtest “không đổi tên được” |
-| Tài khoản mới | `state.js:52-66`, `state.js:102-109` | đúng theo config | `team_name` mặc định `"Nhẫn Giả <số>"` (state.js:59) → client coi như **đã có tên** nên không mở hộp đặt tên miễn phí; game thật để rỗng cho người chơi đặt |
+| Tài khoản mới | `state.js` `makeState()` + `STARTER_*` | **đúng** (T4a) | `team_name` rỗng (đặt tên lần đầu miễn phí); ninja/sách/nhẫn thuật theo ảnh game thật; mọi tài khoản giống hệt nhau |
+| `CreateRole` | `handlers/zzz_profile.js` | **đúng** (T4a #25) | đổi `team_name` + push `PlayerAttr`, miễn phí lần đầu/100 KC lần sau, chặn 12000/12001/12002 |
 | `ChangeIcon` | `rpc_handlers.js:24` (`{}`) | thiếu | không đổi avatar (không trừ gì, không đẩy `PlayerAttr`) |
 | `MessageInfo`/`ReadMessage` | `handlers/zz_events.js:97-107,187-195` | **sai** (bug #26) | thư tân thủ do mock tự bịa (config không có bảng thư). Mock khai quà theo numbering *ActiveItem* (`type 3` = vàng, `type 4` = kim cương, `zz_events.js:10,19`), nhưng client vẽ quà trong thư theo `BOXDROPTYPE_*` (`MailReward.js:249-283`: 3 = ninja, 4 = vàng, 5 = kim cương) → thư hiện "ninja id 0 ×1.000.000" và "1.000 vàng" trong khi `ReadMessage` thật sự cộng 1.000.000 vàng + 1.000 kim cương lên trên `INIT_*` |
 | `Time` | `rpc_handlers.js:11` | đúng | `time` + `offset` |

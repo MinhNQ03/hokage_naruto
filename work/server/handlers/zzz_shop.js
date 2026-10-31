@@ -112,12 +112,16 @@ module.exports = {
     return {};
   },
   SellManyItems: (params = []) => {
+    // Client báo tiền = Σ amount × sell_price (ShopSellView.js:22-27) rồi chỉ gửi danh sách id
+    // (:57-62) ⇒ bán CẢ stack của từng id, không phải 1 cái mỗi id (#37).
     const ids = String((params && params[0]) || "").split(",").map(Number).filter(Boolean);
     let gold = 0;
     for (const id of ids) {
-      if ((S.items[id] || 0) <= 0) continue;
-      S.addItem(id, -1);
-      gold += Number(S.itemCfg[id] && S.itemCfg[id].sell_price) || 0;
+      const n = Number(S.items[id] || 0);
+      if (n <= 0) continue;
+      const price = Number(S.itemCfg[id] && S.itemCfg[id].sell_price) || 0;
+      S.addItem(id, -n);
+      gold += price * n;
     }
     if (!gold) return err("Không có vật phẩm nào để bán");
     S.attr.gold += gold;

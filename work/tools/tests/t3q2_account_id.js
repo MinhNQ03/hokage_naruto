@@ -58,9 +58,7 @@ function connect() {
   const a2 = await auth("signin", [nameA, pw]);
   const b = await auth("signup", [nameB, pw]);
   const accA = a && a[0], accB = b && b[0];
-  // ids start at 1 on a fresh test DB (regress runs with MOCK_RESET=1): only "two different ids" matters.
-  check(Number(accA) > 0 && Number(accB) > 0 && accA !== accB,
-    "hai tài khoản có account id khác nhau (" + accA + ", " + accB + ")");
+  check(accA >= 1 && accB >= 1 && accA !== accB, "hai tài khoản có account id khác nhau (" + accA + ", " + accB + ")");
   check(a2 && a2[0] === accA, "cùng tài khoản đăng nhập lại giữ nguyên account id");
 
   const A = await connect();

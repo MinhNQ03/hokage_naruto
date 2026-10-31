@@ -32,10 +32,12 @@ for (const r of CONFIG.hero_quality) {
 const equipCfg = {};
 for (const e of CONFIG.equip) equipCfg[e.id] = e;
 
-// Every new character starts from exactly the same state (T5b): the only variation the old mock had
-// was a random team name, which made two brand-new accounts look different on the HUD. The player
-// renames in game (ChangeName), so a fixed default is what the real first-login state looks like.
-const DEFAULT_NAME = "Nhẫn Giả";
+// Every new character starts from exactly the same state (T5b): the old mock gave each account a
+// random team name, which made two brand-new accounts look different on the HUD. The name starts
+// EMPTY, as in the real game (docs/game_spec/account.md mục 2): the client treats an empty
+// gamePlayer.team_name as "chưa đặt tên" and the first rename is free; a default name made the very
+// first rename cost CHANGE_NAME_COST_STONE diamonds.
+const DEFAULT_NAME = "";
 
 // The real server sends computed stats with each hero record (Hero.initUpdate reads hp/atk/def/mp/
 // mp_def/cri/mp_cri); without them the client builds units with NaN stats and the battle anti-cheat
@@ -101,9 +103,31 @@ function newHero(id, lv, quality) {
   return refreshStats(h);
 }
 
-// One per-character state bundle. Default is a brand-new account built from the real config
-// (global_var INIT_*): level 1, the tutorial starts at step 0 (story intro + newbie battle), one
-// starting hero. MOCK_ADMIN=1 keeps the old seeded test profile (level 50, full bag, finished).
+// ---------- Trạng thái khởi đầu: MỘT nguồn dữ liệu ----------
+// work/server/data/starter.json (sinh từ bảng so ảnh work/tools/reports/T4a/starter_match.json bằng
+// work/tools/spec/starter_build.py). Mỗi mục ghi rõ nguồn: ô nào của ảnh túi game thật + điểm khớp, và
+// nguồn của số lượng. Tiền/cấp/thể lực/VIP KHÔNG lấy từ file này mà theo global_var INIT_* + level.
+const STARTER = require("./data/starter.json");
+const starterCfg = {};
+function starterLoadout() {
+  const keys = ["heroes", "items", "equips"];
+  const sig = keys.map((k) => JSON.stringify(STARTER[k])).join("|");
+  if (starterCfg.sig !== sig) {
+    const heroes = {};
+    for (const h of STARTER.heroes) heroes[Number(h.id)] = { lv: Number(h.lv) || 1 };
+    const items = {};
+    for (const it of STARTER.items) items[Number(it.id)] = Number(it.amount) || 1;
+    const equips = {};
+    for (const e of STARTER.equips) equips[Number(e.id)] = Number(e.amount) || 1;
+    starterCfg.sig = sig;
+    starterCfg.value = { heroes, items, equips };
+  }
+  return starterCfg.value;
+}
+
+// One per-character state bundle. Default is a brand-new account: level 1, the tutorial starts at step
+// 0 (story intro + newbie battle) and the STARTER_* loadout above. MOCK_ADMIN=1 keeps the old seeded
+// test profile (level 50, full bag, finished).
 function makeState() {
   const player = {
     id: 0, user_id: 0, user_name: "", platform: "local", create_time: NOW(), last_signin_time: NOW(), last_signin_ip: "127.0.0.1",
@@ -118,7 +142,7 @@ function makeState() {
   };
   Object.assign(attr, {
     arena_point: 0, group_point: 0, cs_group_point: 0, ninja_point: 0, dark_arena_point: 0, cs_dark_arena_point: 0,
-    icon: ADMIN ? 10010 : ids(GV.INIT_HEROS)[0] || 10070, had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
+    icon: ADMIN ? 10010 : Number((STARTER.heroes[0] || {}).id) || 10020, had_recharge_gift: ADMIN ? 1 : 0, card_time: 0, is_card_forever: ADMIN ? 1 : 0,
   });
 
   // Bag keyed by config id: items {item_id: amount}, equips {equip_id: amount}, ninja tools {id: amount}.
@@ -133,10 +157,19 @@ function makeState() {
     toolIds.forEach((id) => { tools[id] = 1; });
     best.slice(0, toolIds.length).forEach((hid, i) => { heroes[hid].ninja_tool_1 = toolIds[i]; tools[toolIds[i]] = 0; });
   } else {
-    ids(GV.INIT_HEROS).forEach((id) => { heroes[id] = newHero(id, 1, 1); });
-    ids(GV.INIT_EQUIPS).forEach((id) => { equips[id] = (equips[id] || 0) + 1; });
-    String(GV.INIT_ITEMS || "").split(";").filter(Boolean).forEach((s) => {
-      const [id, n] = s.split(",").map(Number);
+    // Everything below comes from data/starter.json (one source, see above). A ninja starts at the
+    // level the file says (1) with the lowest quality they have in hero_quality, like the first screen
+    // of the real game.
+    const load = starterLoadout();
+    for (const [id, h] of Object.entries(load.heroes)) {
+      const hid = Number(id);
+      heroes[hid] = newHero(hid, h.lv, Math.min(...(qualities[hid] || [1])));
+    }
+    for (const [id, n] of Object.entries(load.equips)) equips[Number(id)] = n;
+    for (const [id, n] of Object.entries(load.items)) items[Number(id)] = n;
+    // Config-declared starting items (INIT_ITEMS) still apply if a future config adds them.
+    String(GV.INIT_ITEMS || "").split(";").filter(Boolean).forEach((s2) => {
+      const [id, n] = s2.split(",").map(Number);
       if (id) items[id] = (items[id] || 0) + (n || 1);
     });
   }
@@ -240,6 +273,33 @@ function addTeamExp(n) {
   }
   if (current.attr.team_lv >= maxTeamLv()) current.attr.team_exp = 0;
 }
+// ---------- Thể lực hồi dần (SpInfo) ----------
+// Client đọc `spTime` = mốc bắt đầu chu kỳ hồi hiện tại (MainScene.js:1480,1520): hiện "còn N giây",
+// và khi `now - spTime >= INTERVAL_SP` thì gọi lại SpInfo. Server cũ trả `spTime = now` mỗi lần gọi nên
+// đồng hồ hồi bị reset liên tục và thể lực không bao giờ tăng (#40). Công thức/nguồn: oracle.staminaAt
+// (global_var INTERVAL_SP, PER_SP_ADD; trần = level[team_lv].init_sp — team_level.md mục 3).
+function staminaNow() {
+  const now = Math.floor(Date.now() / 1000);
+  const interval = Number(GV.INTERVAL_SP) || 0;
+  const per = Number(GV.PER_SP_ADD) || 1;
+  const cap = (teamLevels[current.attr.team_lv] || {}).init_sp || 0;
+  const m = current.misc;
+  if (!m.spTime) m.spTime = now;
+  const sp = Number(current.attr.sp) || 0;
+  if (!interval || !cap || sp >= cap) {
+    // Đầy (hoặc không cấu hình): đồng hồ đứng ở hiện tại, client hiện "đã đầy".
+    if (cap && sp >= cap) m.spTime = now;
+    return { sp, spTime: m.spTime };
+  }
+  const steps = Math.floor((now - m.spTime) / interval);
+  if (steps > 0) {
+    current.attr.sp = Math.min(cap, sp + steps * per);
+    m.spTime += steps * interval;
+    if (current.attr.sp >= cap) m.spTime = now;
+  }
+  return { sp: current.attr.sp, spTime: m.spTime };
+}
+
 // Hero level cap, as the client's UpgradeView: HERO_UPGRADE_LIMIT while the team is below it,
 // then the team level.
 function addHeroExp(id, n) {
@@ -251,7 +311,10 @@ function addHeroExp(id, n) {
     h.exp -= heroLevels[h.lv].upg_exp;
     h.lv += 1;
   }
-  if (h.lv >= cap && heroLevels[h.lv]) h.exp = Math.min(h.exp, heroLevels[h.lv].upg_exp - 1);
+  // At the cap the client treats the ninja as full when `exp >= hero_level[lv].upg_exp` (UpgradeView
+  // :382,418-424) and parks exp exactly on maxExp. Clamping to upg_exp - 1 left the bar one point short
+  // of full, so the client still offered the EXP book and every use wasted a book and changed nothing.
+  if (h.lv >= cap && heroLevels[h.lv]) h.exp = Math.min(h.exp, heroLevels[h.lv].upg_exp);
   pushHero(id);
 }
 
@@ -270,6 +333,38 @@ function grant(r) {
     case 11: current.attr.dark_arena_point += n; return; // BOXDROPTYPE_SHADOW (影子币)
     case 13: return addTool(id, n);                // BOXDROPTYPE_NINJA_TOOL: 158 box_drop rows
   }
+}
+
+// ---------- Box thưởng của ải: bảng chapter_box (KHÔNG suy bằng chapterId - 40000) ----------
+// Mỗi ải có thể có nhiều rương cùng trọng số (Tranh Bá 2 hoặc 4 rương), và ải đặc biệt trỏ box khác
+// hẳn: 55041 -> 40041 (Săn Bắt), 60001 -> 60011/60012 (Tranh Bá). Công thức cũ `chapterId - 40000`
+// cho 15041/20001 — box không tồn tại nên 4 chế độ rơi 0 món (#63/#65/#66/#70).
+const chapterBoxRows = {};
+for (const r of CONFIG.chapter_box) (chapterBoxRows[r.chapter_id] = chapterBoxRows[r.chapter_id] || []).push(r);
+function chapterBoxes(chapterId) {
+  return chapterBoxRows[Number(chapterId)] || [];
+}
+// Rương cuối cùng của ải (tương đương chapterBoxId() của oracle_modes) — dùng cho chỗ chỉ nhận 1 rương.
+function chapterBoxId(chapterId) {
+  const rows = chapterBoxes(chapterId);
+  return rows.length ? Number(rows[rows.length - 1].box_id) : null;
+}
+// Một rương ngẫu nhiên theo weight của ải (null khi ải không có rương trong config).
+function drawChapterBox(chapterId) {
+  const rows = chapterBoxes(chapterId);
+  if (!rows.length) return null;
+  const total = rows.reduce((a, r) => a + (Number(r.weight) || 0), 0);
+  let roll = Math.random() * total;
+  for (const r of rows) {
+    if ((roll -= Number(r.weight) || 0) < 0) return Number(r.box_id);
+  }
+  return Number(rows[rows.length - 1].box_id);
+}
+
+// Nút "dùng 10" chỉ có ở rương item_type 12 (BagItemPopup.js:244; oracle.boxItemUseCount).
+function boxItemUseCount(itemId) {
+  const it = itemCfg[Number(itemId)];
+  return it && Number(it.item_type) === 12 ? 10 : 1;
 }
 
 // Weighted draw from a box_drop pool.
@@ -299,6 +394,7 @@ const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
+  STARTER, starterLoadout,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
   registerOnline, releaseOnline, onlineState, onlineCount,
   get player() { return current.player; },
@@ -318,4 +414,5 @@ module.exports = {
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge,
+  chapterBoxes, chapterBoxId, drawChapterBox, boxItemUseCount, staminaNow,
 };

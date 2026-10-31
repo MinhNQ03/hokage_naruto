@@ -30,7 +30,9 @@ module.exports = {
     hasPass3: 0,
     ninjaFight: { difficult: 1, current_wave: 1, hero_info: [], hire_hero: [], hire_info: {}, hire_key: "" },
   }),
-  PlayerGroupInfo: () => ({ group: {}, playerGroup: {} }),
+  // Chưa có bang: `playerGroup` phải là null (UnionView.js:46 kiểm `if (this._data.playerGroup)` —
+  // object rỗng là truthy nên vào nhầm màn "đã có bang" với tên bang undefined, #80).
+  PlayerGroupInfo: () => ({ group: null, playerGroup: null }),
   GetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0 } }),
   CsGetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0 } }),
   Secret: () => ({ secret: {} }),

@@ -1,0 +1,5 @@
+FAIL  PlayerGroupInfo group — object rỗng trong khi client kiểm truthiness: phải là null khi chưa có
+FAIL  PlayerGroupInfo playerGroup — object rỗng trong khi client kiểm truthiness: phải là null khi chưa có
+FAIL  GetGroupInfo group — object rỗng trong khi client kiểm truthiness: phải là null khi chưa có
+
+shape_audit: 3 sai dạng (đã kiểm 100 lệnh, 185 đường dẫn, 16 luật dạng)
