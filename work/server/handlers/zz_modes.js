@@ -57,6 +57,22 @@ function schoolDeadline(id, now) {
   const secs = Number((schoolById[id] || {}).disappear_time) || 0;
   return secs > 0 ? now + secs : 0;
 }
+// Khoá kế của một khoá: `adv_id` và `adv_weight` là hai dãy SONG SONG ("1201;1202;1203" /
+// "30;10;10" — ConfigSchool.js:12-13), nên phải bốc theo TRỌNG SỐ chứ không chia đều (#55).
+// adv_id = "0" (nhánh cuối 15xx) ⇒ không có khoá kế.
+function schoolAdvance(cfg) {
+  const ids = String(cfg.adv_id || "").split(";").map(Number).filter((x) => schoolById[x]);
+  if (!ids.length) return 0;
+  const ws = String(cfg.adv_weight || "").split(";").map(Number);
+  const total = ids.reduce((sum, id, i) => sum + (ws[i] > 0 ? ws[i] : 1), 0);
+  let roll = Math.random() * total;
+  for (let i = 0; i < ids.length; i++) {
+    roll -= ws[i] > 0 ? ws[i] : 1;
+    if (roll < 0) return ids[i];
+  }
+  return ids[ids.length - 1];
+}
+
 // Bỏ các ô đã quá hạn trước khi trả lời (client chỉ hỏi lại, không tự xoá khoá).
 function schoolSync() {
   const st = school();
@@ -75,14 +91,14 @@ function completeSchool(index) {
   const cfg = schoolById[st["school_" + index]];
   if (!cfg) return E.itemMissing("Khóa học");
   const items = drops([S.drawChapterBox(cfg.chapter_id)], 2);
-  const adv = String(cfg.adv_id || "").split(";").map(Number).filter((x) => schoolById[x]);
+  const adv = schoolAdvance(cfg);
   // Khoá kế xuất hiện ở ô KẾ TIẾP và các ô cao hơn bị xoá: SchoolRewardView.js:70-77 chỉ báo "có
   // khoá mới" khi ô cuối có index LỚN HƠN ô vừa học, và client xác nhận trước khi học lại khoá thấp
   // rằng "khoá cao hơn sẽ biến mất" (TrainItemRender.js:181-186). Nhánh cuối (adv_id = "0") giữ khoá.
-  if (adv.length && index < 5) {
+  if (adv && index < 5) {
     for (let i = index + 2; i <= 5; i++) { delete st["school_" + i]; delete st["school_" + i + "_expire_time"]; }
     const next = "school_" + (index + 1);
-    st[next] = adv[Math.floor(Math.random() * adv.length)];
+    st[next] = adv;
     const until = schoolDeadline(st[next], NOW());
     if (until > 0) st[next + "_expire_time"] = until; else delete st[next + "_expire_time"];
   }

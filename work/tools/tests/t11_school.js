@@ -59,5 +59,27 @@ info = handlers.PlayerSchoolInfo([]).playerSchool;
 check(!Number(info.school_2),
   "#54 ô có hạn đã qua bị xoá (handler chỉ xoá theo mốc thời gian)");
 
+// ---- #55: chọn khoá kế theo adv_weight (không chia đều) ----
+// 1101 -> 1201 (w30) / 1202 (w10) / 1203 (w10): chia đều cho ~33% mỗi khoá, theo trọng số 1201 ~60%.
+// Lệch quá 8 điểm % ở bất kỳ khoá nào = còn chia đều.
+const cfg1101 = schoolById[1101];
+const advIds = String(cfg1101.adv_id).split(";").map(Number);
+const advW = String(cfg1101.adv_weight).split(";").map(Number);
+const totalW = advW.reduce((a, b) => a + b, 0);
+const RUNS = 600;
+const count = {};
+for (let i = 0; i < RUNS; i++) {
+  S.misc.school = { school_1: 1101 };
+  handlers.CompleteSchoolWithoutFight([1]);
+  const id = slots()[1];
+  count[id] = (count[id] || 0) + 1;
+}
+const share = (id) => (count[id] || 0) / RUNS;
+const expect = (i) => advW[i] / totalW;
+const off = advIds.filter((id, i) => Math.abs(share(id) - expect(i)) > 0.08);
+check(off.length === 0,
+  "#55 " + RUNS + " lượt khoá 1101: " + advIds.map((id, i) => id + " " + (share(id) * 100).toFixed(0) + "%/" + (expect(i) * 100).toFixed(0) + "%").join(", ") +
+  (off.length ? " — lệch quá 8%: " + off.join(",") : " (bốc theo adv_weight, trước là chia đều)"));
+
 console.log(fails ? "T11a school: " + fails + " FAIL" : "T11a school: PASS (0 FAIL)");
 process.exit(fails ? 1 : 0);

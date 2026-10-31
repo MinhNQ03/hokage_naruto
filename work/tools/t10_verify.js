@@ -309,9 +309,13 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     const items = D(af).items || [];
     const pool = CONF.box_drop.filter((d) => d.box_id === 96101).map((d) => d.item_id);
     const okBox = items.length > 0 && items.every((it) => pool.indexOf(Number(it.item_id)) >= 0);
-    wantBug(55, !okBox, "học xong khoá 1101 rơi " + JSON.stringify(items).slice(0, 100) + " (không thuộc box 96101=" + pool + ")",
-      "rơi theo box chapter_box[81101]=96101", "adv_weight 30/10/10 vẫn bị bỏ (chọn adv đều) — zz_modes.js:63-65");
-    skip(55, "phần chọn khoá kế theo adv_weight vẫn sai (chọn đều) — đọc code zz_modes.js:64-65");
+    // Khoá kế phải nằm trong adv_id của khoá vừa học (1101 → 1201/1202/1203); phần TRỌNG SỐ
+    // (30/10/10, không chia đều) kiểm bằng phân bố ở work/tools/tests/t11_school.js.
+    const adv = String((CONF.school.find((r) => Number(r.id) === 1101) || {}).adv_id || "").split(";").map(Number);
+    const next = Number(D(af).playerSchool && D(af).playerSchool.school_2) || 0;
+    wantBug(55, !okBox || adv.indexOf(next) < 0,
+      "học xong khoá 1101 rơi " + JSON.stringify(items).slice(0, 100) + " / khoá kế=" + next + " (không thuộc box 96101 hay adv_id " + adv + ")",
+      "rơi theo box chapter_box[81101]=96101 và khoá kế thuộc adv_id", "khoá kế " + next + " · box " + pool.join(","));
   }
   if (run(56)) {
     const before = (await attr()).stone;
