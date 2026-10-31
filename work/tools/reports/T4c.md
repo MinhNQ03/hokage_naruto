@@ -123,7 +123,10 @@ Cố ý **giữ nguyên** (có ghi chú trong code, không phải seed của tà
   `new_account_audit 137/137`, `side_effect_audit 22/22 dòng qua WS`, `reward_audit 4448 ca`,
   `fuzz_audit 4726 ca`, `isolation_audit 5072 lệnh`, `journey 36/36`, `multi 51/51`, `tests/t1c3_beast`,
   `t1c3_review`, `t3q4_side_effects`, `t5a_isolation 45 PASS`, `load_smoke` 0 lỗi / 0 lệch ledger.
-  Một lần chạy giữa phiên có `test:t7b_mail.js` FAIL ("nhận thư toàn server: kim cương +500 — 10000 -> 10000")
+  Hai lần chạy giữa phiên bị nhiễu do **tôi tự chạy 2 regress song song trên cùng cổng 8910** (mock bị
+  restart/lẫn nhau): `new_account_audit`/`seed_*`/`side_effect_audit`/`reward_audit` báo "fetch failed"/
+  "server đóng socket". Chạy lại MỘT mình: **PASS 72/0** (`/tmp/regress_t4c_clean.txt`). Một lần khác (máy chạy
+  song song job khác) có `test:t7b_mail.js` FAIL ("nhận thư toàn server: kim cương +500 — 10000 -> 10000")
   khi máy đang chạy song song job khác + agent kiểm toán; chạy lại **2 lần liền đều 29/29 PASS** và lần regress
   ngay sau đó PASS 70/0 — không liên quan diff này (test thư/admin, không chạm file tôi sửa).
 - **CLICK THẬT** (`player.js` 9337 + client riêng 8090 → mock 8910), tài khoản mới `t4c_play_1981`:
