@@ -55,3 +55,17 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - DeepSeek còn ~$3,4. Người dùng đang đăng ký Onidel, gặp lỗi form STATE_NOT_FOUND (phía Onidel) — phương án dự phòng SurferCloud HCMC.
 - Sau khi có IP VPS: chạy work/deploy theo README của nó với `NINJA_VPS=<ip>` + khoá `~/.ssh/ninja_vps_ed25519`, rồi journey/multi trỏ VPS, rồi T8b đóng gói.
 - 23:00 J15 `t9` DỪNG có chủ ý (cổng phát hành: VPS để sau + máy hết RAM, swap 4/4 GB). Clone còn thay đổi chưa commit (CLAUDE.md, TASKS_NEXT, regress.sh, T9.md) — làm tiếp T9 SAU khi qua cổng. Tiếp theo: J17 `work/tools/dsh/prompts/J17_click_verify.txt` (click thật tới cấp 30–40) khi regress master xong.
+
+## Cập nhật ~23:40
+- Master có: T4c (bỏ seed, Vĩ thú theo hồn), T3q89 (HUD/nhãn, Claude sửa lại khoá LV + bỏ tự thu nhỏ mọi nhãn), T10 bảng bug
+  `work/tools/bugs.md` (112 bug, nguồn trạng thái duy nhất), guard regress (`MOCK_PORT` riêng + `PGDATABASE=ninja_test`,
+  chặn 8899), `work/tools/tunnel_gateway.js`, bộ khởi đầu CHỈ Rock Lee (`1f3e529f`, người dùng xác nhận game thật).
+- Sự cố 22:47: regress chạy thiếu MOCK_PORT ghi 280 tài khoản test vào DB thật → đã sao lưu
+  `~/Downloads/ninja-backups/ninja_before_cleanup_2254.dump` rồi xoá.
+- Đang chạy 3 job sửa major (flash, prompt `work/tools/dsh/prompts/_fix_common.txt` + J18/J19/J20):
+  `t11a` (chế độ chơi, 8941/j41), `t11b` (ải + ninja, 8942/j42), `t11c` (kinh tế/đấu trường/nhiệm vụ, 8943/j43).
+  Mỗi clone có `T11-*.review-pending.md` (kéo master: port_audit + bộ khởi đầu mới). Bang hội #81–#87 chưa giao (RAM).
+- Tunnel cho người test ở mạng khác: `node work/tools/tunnel_gateway.js 8085 8899` (cwd work/tools, log
+  `work/server/tunnel_gateway.log`) + `~/.local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8085`
+  (log `work/server/cloudflared_user.log`, URL trycloudflare đổi mỗi lần chạy lại). Admin không đi qua tunnel.
+- Cổng phát hành: còn 25 major mở (29 − 4 đã sửa ở t11a/t11c, chưa merge) + click-test tới cấp 30 (J17) chưa chạy.
