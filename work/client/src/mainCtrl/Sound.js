@@ -13,6 +13,38 @@ SoundManager.isBgmEnabled = false;
 SoundManager.isSoundEnabled = false;
 
 SoundManager.currentBgm = null;
+
+// Âm thanh dựng đường dẫn theo ID (vd "res/deadSound/dead_" + hero id) mà KHÔNG phải file nào cũng
+// có: 72/125 NPC trong `chapter_npc` không có file chết. Trên web engine thử 5 định dạng (mp3/ogg/
+// wav/mp4/m4a) → 5 request 404 + EncodingError/NotSupportedError mỗi lần đơn vị chết (#109). Hỏi trước
+// bằng HEAD rồi ghi nhớ kết quả; thiếu file thì BỎ QUA, không nạp, không để engine ném.
+SoundManager._fileExists = {};
+SoundManager._fileProbing = {};
+SoundManager.probeFile = function(path) {
+    if (SoundManager._fileExists[path] !== undefined) return SoundManager._fileExists[path];
+    if (SoundManager._fileProbing[path]) return false;
+    SoundManager._fileProbing[path] = true;
+    var finish = function(ok) {
+        SoundManager._fileExists[path] = !!ok;
+        delete SoundManager._fileProbing[path];
+    };
+    if (typeof fetch === "function")
+    {
+        fetch(path, { method: "HEAD" }).then(function(res) { finish(res && res.ok); }, function() { finish(false); });
+    }
+    else
+    {
+        finish(true);       // không có fetch: giữ hành vi cũ, để engine tự thử
+    }
+    return false;
+};
+SoundManager.fileReady = function(path) {
+    var known = SoundManager._fileExists[path];
+    if (known !== undefined) return known;
+    if (typeof fetch !== "function") return true;   // không dò được (native JSB): giữ hành vi cũ
+    SoundManager.probeFile(path);
+    return false;           // web: lần đầu chưa biết, bỏ lượt phát này (lần sau dùng kết quả đã nhớ)
+};
 cc.audioEngine.setMusicVolume(0.7);
 
 SoundManager.setBgmEnabled = function(value) {
@@ -62,6 +94,7 @@ SoundManager.setEnabled = function(value) {
 
 SoundManager.playMusic = function(path, loop) {
     if (cc.sys.isNative && !jsb.fileUtils.isFileExist(path)) return;
+    if (!SoundManager.fileReady(path)) return;      // web: file thiếu thì bỏ qua, không nạp (#109)
     if (loop == undefined)
     {
         loop = true;
@@ -76,6 +109,7 @@ SoundManager.playMusic = function(path, loop) {
 
 SoundManager.playEffect = function(path, loop, callback) {
     if (cc.sys.isNative && !jsb.fileUtils.isFileExist(path)) return;
+    if (!SoundManager.fileReady(path)) return;      // web: file thiếu thì bỏ qua, không nạp (#109)
     var effid = 0;
     if (loop == undefined)
     {
