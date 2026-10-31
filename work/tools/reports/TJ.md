@@ -1,6 +1,6 @@
 # TJ — Hành trình người chơi mới (giai đoạn 1: khảo sát + công cụ, KHÔNG sửa server/client)
 
-Nhánh: `task/TJ-journey`   Commits: `7242e01` (công cụ + bug #42–#52 + báo cáo), `9127ea7` (màn Hoạt động)
+Nhánh: `task/TJ-journey`   Commits: `7242e01` (công cụ + bug TJ giai đoạn 1 + báo cáo), `9127ea7` (màn Hoạt động)
 Người làm: agent (vision), review: Claude. Server dùng để test: mock của người dùng ở `127.0.0.1:8899`
 + static `127.0.0.1:8080` — **không restart, không `/__shutdown`**; chỉ tạo tài khoản mới tên `tj_*`.
 Lý do không sửa gì: server đang được nhánh T5 refactor (state theo nhân vật), sửa bây giờ sẽ xung đột.
@@ -19,12 +19,12 @@ Lý do không sửa gì: server đang được nhánh T5 refactor (state theo nh
    đăng nhập tài khoản mới → intro phim → trận tutorial → làng → 2 rương tutorial → ải 1-1 (đội hình,
    đánh, kết quả 3 sao, mở ải 2) → chi tiết ninja + học trang bị → mua thể lực → bản đồ sau trận.
    Mỗi bước có ảnh + số trước/sau (xem "Bằng chứng").
-3. **Kết luận lỗi Naruto/Cửu Vĩ** người dùng báo (bug #49) — có bằng chứng code + config + so src iOS.
+3. **Kết luận lỗi Naruto/Cửu Vĩ** người dùng báo (bug #103) — có bằng chứng code + config + so src iOS.
 4. **Viết `work/tools/journey/journey.js`** — script WS chạy lại bước 1–2 ở mức lệnh, đối chiếu kỳ vọng
    lấy từ `tools/spec/oracle.js`, in PASS/FAIL từng bước, nhận `MOCK_PORT`. Đã chạy trên 8899 (chỉ tạo
    tài khoản mới): **30 PASS / 4 FAIL**, baseline lưu ở `reports/TJ/journey_latest.txt`.
    Kèm `journey/snap.js` (chụp nhanh state một tài khoản) và `journey/account_start_compare.js`.
-5. **Ghi bug** vào `work/tools/playtest_log.md`: thêm #42–#52 + mục "TJ — hành trình người chơi mới"
+5. **Ghi bug** vào `work/tools/playtest_log.md`: thêm 11 bug TJ + mục "TJ — hành trình người chơi mới" (đánh lại số #100+ khi gộp master, bug trùng TSa/TSb thì gộp: xem bảng đầu mục TJ trong log)
    (nhật ký phiên, bảng "Loại lỗi", danh sách bước đã chơi được). Ảnh: `work/tools/reports/TJ/*.png`.
 
 ### Bối cảnh quan trọng khi đọc số liệu
@@ -41,18 +41,22 @@ Loại chính của giai đoạn này: **"hành động người chơi lẽ ra �
 cấp ninja bằng sách, bộ đếm điểm danh) và **"dữ liệu khởi đầu khác game thật"** (ninja, túi) và
 **"hướng dẫn không chạy hết"**.
 
+Số bug đã **đánh lại #100+** sau khi kéo master (bug TSb dùng #42–#99). Bug TJ trùng nội dung với bug
+TSa/TSb đã có thì **gộp vào bug cũ**, ghi "trùng #x" (bảng đối chiếu đầy đủ ở `playtest_log.md` mục
+"Đánh lại số bug TJ sau khi gộp master"): #43→#22/#28, #44→#21, #45→#17, #47→#19, #50→#13/#20, #52→#35.
+
 | # | Thể hiện | Tầng đã kiểm | Đúng/Sai | Bằng chứng |
 |---|---|---|---|---|
-| #42 | `CreateRole` (đổi tên) | handler server (trả `{}` = thành công nhưng không gán `team_name`, không trừ KC) · client `CreateRoleView.js:104-118` chỉ đẩy `updatePlayTeamName` và đọc lại `gamePlayer.team_name` · màn đổi tên trên HUD | **sai** | `journey.js` bước 3 FAIL (team_name "Nhẫn Giả" trước = sau; KC 10.000 → 10.000) |
-| #43 | Dùng sách EXP để lên cấp ninja | `BagInfo.items` rỗng · `item.add_exp` (config) · `UseItem` (handler đúng khi có sách — PASS ở state cũ) | **thiếu dữ liệu khởi đầu** | `journey.js` bước 4 FAIL "túi không có sách EXP"; `real_bag_all.png` |
-| #44 | Danh sách ninja khởi đầu | `GetHeros` (server) · config `INIT_HEROS` · ảnh tham chiếu | **sai so với game thật** | `journey.js` bước 1: `heroes [10070]` vs ảnh `real_ninja_list.png` (Naruto/Sasuke/Sakura/Danzo) |
-| #45 | Điểm danh | `SignInInfo` (bộ đếm ngày) · `SignIn` (trao thưởng đúng) | **sai ở bộ đếm** | `journey.js` bước 6: 30 ngày đã điểm danh trên tài khoản mới, nhưng nhận thưởng hôm nay vẫn được |
-| #46 | Tutorial hết bước | `GameGuideStep` sau bước "Nhấp trang bị" = 8 · `GameGuide.js` bước 13–18 không chạy | **thiếu** | ảnh `tj1_73_equip.png`, `SetLastGuide` không tăng sau đó |
-| #47 | Tổng sao bản đồ | `ChapterInfo.star` (server đúng, 3 sao) · `Map.js` badge + thanh mốc 24/48/72 | **sai ở UI** | ảnh `tj2_18_map_stars.png` |
-| #48 | Nút "Bỏ qua" intro | `NewChapter.js` (client, giống iOS) | nghi vấn | ảnh `tj2_03_intro.png` → `tj2_04_after_skip.png` (nhảy qua cả trận tutorial) |
-| #49 | Naruto/Cửu Vĩ đầu game | lineup `NewChapter.js:176`, địch `chapter_npc[50001]`, nền trận `FightScene.changeBackground` + `LoginLogic.js:208` `isInGuildMode = true`, điều kiện lặp `GetLastGuide` = 0; so `diff -q` với src iOS | **hành vi gốc + điều kiện lặp ở mock** | xem mục "Kết luận Cửu Vĩ" |
-| #50 | Chữ tràn/đè | client UI (font/label width) | **sai** | ảnh `tj1_52_guide_shop.png`, `tj1_73_equip.png`, `tj2_11_reward2.png` |
-| #52 | "Đã mở toàn bộ Vĩ Thú" trên tài khoản mới | `BeastInfo`/client | **sai** | ảnh `tj2_21_ninja_beast.png` |
+| #100 | `CreateRole` (đổi tên) | handler server (trả `{}` = thành công nhưng không gán `team_name`, không trừ KC) · client `CreateRoleView.js:104-118` chỉ đẩy `updatePlayTeamName` và đọc lại `gamePlayer.team_name` · màn đổi tên trên HUD | **sai** | `journey.js` bước 3 FAIL (team_name "Nhẫn Giả" trước = sau; KC 10.000 → 10.000) |
+| #22 / #28 (gộp) | Dùng sách EXP để lên cấp ninja | `BagInfo.items` rỗng · `item.add_exp` (config) · `UseItem` (handler đúng khi có sách — PASS ở state cũ) | **thiếu dữ liệu khởi đầu** | `journey.js` bước 4 FAIL "túi không có sách EXP"; `real_bag_all.png` |
+| #21 (gộp) | Danh sách ninja khởi đầu | `GetHeros` (server) · config `INIT_HEROS` · ảnh tham chiếu | **sai so với game thật** | `journey.js` bước 1: `heroes [10070]` vs ảnh `real_ninja_list.png` (Naruto/Sasuke/Sakura/Danzo) |
+| #17 (gộp) | Điểm danh | `SignInInfo` (bộ đếm ngày) · `SignIn` (trao thưởng đúng) | **sai ở bộ đếm** | `journey.js` bước 6: 30 ngày đã điểm danh trên tài khoản mới, nhưng nhận thưởng hôm nay vẫn được |
+| #101 | Tutorial hết bước | `GameGuideStep` sau bước "Nhấp trang bị" = 8 · `GameGuide.js` bước 13–18 không chạy | **thiếu** | ảnh `tj1_73_equip.png`, `SetLastGuide` không tăng sau đó |
+| #19 (gộp) | Tổng sao bản đồ | `ChapterInfo.star` (server đúng, 3 sao) · `Map.js` badge + thanh mốc 24/48/72 | **sai ở UI** | ảnh `tj2_18_map_stars.png` |
+| #102 | Nút "Bỏ qua" intro | `NewChapter.js` (client, giống iOS) | nghi vấn | ảnh `tj2_03_intro.png` → `tj2_04_after_skip.png` (nhảy qua cả trận tutorial) |
+| #103 | Naruto/Cửu Vĩ đầu game | lineup `NewChapter.js:176`, địch `chapter_npc[50001]`, nền trận `FightScene.changeBackground` + `LoginLogic.js:208` `isInGuildMode = true`, điều kiện lặp `GetLastGuide` = 0; so `diff -q` với src iOS | **hành vi gốc + điều kiện lặp ở mock** | xem mục "Kết luận Cửu Vĩ" |
+| #13 / #20 (gộp) | Chữ tràn/đè | client UI (font/label width) | **sai** | ảnh `tj1_52_guide_shop.png`, `tj1_73_equip.png`, `tj2_11_reward2.png` |
+| #35 (gộp) | "Đã mở toàn bộ Vĩ Thú" trên tài khoản mới | `BeastInfo`/client | **sai** | ảnh `tj2_21_ninja_beast.png` |
 
 Các bước **đã kiểm là ĐÚNG** trên state mới (ghi để lần sau không nghi oan): thể lực trừ đúng `cost_sp`,
 thưởng vàng/exp đội/exp hero theo `chapter`, vàng ×3 khi 3 sao lần đầu, ải 2 mở sau khi thắng, 2 rương
@@ -64,7 +68,7 @@ chạy được, `UseItem` sách EXP đúng công thức `hero_level.upg_exp` kh
 **Test WS** (chạy lại được, exit code ≠ 0 khi có FAIL):
 ```bash
 MOCK_PORT=8899 node work/tools/journey/account_start_compare.js   # → PASS cả 3 tài khoản + khớp spec
-MOCK_PORT=8899 node work/tools/journey/journey.js                 # → 30 PASS / 4 FAIL (bug #42, #43, #45)
+MOCK_PORT=8899 node work/tools/journey/journey.js                 # → 30 PASS / 4 FAIL (bug #100, #22/#28, #17)
 ```
 3–5 dòng cuối của `journey_latest.txt`:
 ```
@@ -83,7 +87,7 @@ FAIL [6] tài khoản mới chưa điểm danh lần nào: kỳ vọng 0 / thự
 - Mua thể lực: `tj1_63_sp_shop.png` (75 KC → 75 thể lực) → `tj1_64_sp_bought.png`
 - Lỗi mạng khi có client thứ hai / mock restart: `tj1_82_rename1.png`
 
-## Kết luận Cửu Vĩ (bug #49, người dùng báo)
+## Kết luận Cửu Vĩ (bug #103, người dùng báo)
 
 - **Không phải** lỗi hero id / lineup / skin: đội hình tutorial là hằng số trong client
   `modules/guide/NewChapter.js:176` = `[10070 Rock Lee, 10100 Jiraiya, 10250 Tenten, 10020 Naruto, 10040 Sakura]`;

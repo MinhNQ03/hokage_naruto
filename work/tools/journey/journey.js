@@ -1,5 +1,8 @@
 // Hành trình người chơi mới (TJ bước 1–2) chạy lại hoàn toàn bằng WebSocket, không cần trình duyệt.
 // Mỗi bước in PASS/FAIL kèm kỳ vọng (lấy từ work/tools/spec/oracle.js = ConfigData.json) và thực tế.
+// Bước nào đang là bug mở thì ghi số bug (playtest_log.md, TJ đánh số #100+):
+//   bước 3 = #100 (đổi tên), bước 4 = #22/#28 (túi không có sách EXP, trùng TJ #43 cũ),
+//   bước 6 = #17 (bộ đếm điểm danh, trùng TJ #45 cũ), bước 1 = #21 (ninja khởi đầu, trùng TJ #44 cũ).
 //   MOCK_PORT=8899 node work/tools/journey/journey.js            # tài khoản mới tj_jr_<giờ>
 //   MOCK_PORT=8899 node work/tools/journey/journey.js --name tj_x  # dùng tên cho trước
 // Exit code: 0 = mọi bước PASS, 1 = có FAIL.
@@ -114,7 +117,7 @@ const pick = (o, keys) => {
 
   const heros0 = await S.data("GetHeros", []);
   check(1, "ninja khởi đầu = INIT_HEROS", spec.heroes.map(String), Object.keys(heroMap(heros0)).sort(),
-    "nguồn: global_var.INIT_HEROS");
+    "nguồn: global_var.INIT_HEROS — bug #21 (trùng TJ #44 cũ)");
 
   const bag0 = await S.data("BagInfo", []);
   check(1, "nhẫn thuật khởi đầu = INIT_EQUIPS ×1", spec.equips, bagMap(bag0, "equip", "equip_id"),
@@ -149,7 +152,7 @@ const pick = (o, keys) => {
   const stoneBeforeRename = (await S.attr()).stone;
   try { await S.send("CreateRole", ["TJ_" + ACC.slice(-4)]); } catch (e) { /* lỗi cũng được ghi ở dưới */ }
   const aRename = await S.attr();
-  check(3, "đổi tên đổi team_name trên gói nhân vật", true, aRename.team_name !== name0,
+  check(3, "đổi tên đổi team_name trên gói nhân vật", true, aRename.team_name !== name0, // bug #100
     `trước: ${JSON.stringify(name0)} sau: ${JSON.stringify(aRename.team_name)}`);
   check(3, "lần đặt tên đầu miễn phí (trừ đúng oracle.renameCost)", renameCost, stoneBeforeRename - aRename.stone,
     "nguồn: global_var.CHANGE_NAME_COST_STONE, CreateRoleView.js:78-84");
@@ -173,7 +176,7 @@ const pick = (o, keys) => {
     check(4, "dùng 1 sách EXP: số sách giảm 1", items[bookId] - 1, itemsAfter[bookId] || 0, "nguồn: bag.md mục 3");
   } else {
     check(4, "dùng sách EXP để lên cấp ninja", "có sách EXP trong túi", "túi không có sách EXP",
-      "nguồn: real_bag_all.png (2 sách) + item.add_exp; mock INIT_ITEMS rỗng");
+      "nguồn: real_bag_all.png (2 sách) + item.add_exp; mock INIT_ITEMS rỗng — bug #22/#28");
   }
 
   // ---------------------------------------------------------------- bước 5: mua vàng bằng kim cương
@@ -193,7 +196,7 @@ const pick = (o, keys) => {
   // ---------------------------------------------------------------- bước 6: điểm danh
   const signInfo = await S.data("SignInInfo", []);
   const signCount = Number(signInfo.sign_count ?? signInfo.count ?? (signInfo.days || []).length ?? -1);
-  check(6, "tài khoản mới chưa điểm danh lần nào", 0, signCount, "nguồn: playtest_log #17; SignInInfo (MainScene.js:1262)");
+  check(6, "tài khoản mới chưa điểm danh lần nào", 0, signCount, "nguồn: playtest_log #17 (bug #17); SignInInfo (MainScene.js:1262)");
   const beforeSign = await S.attr();
   const signReply = await S.send("SignIn", []);
   const afterSign = await S.attr();
