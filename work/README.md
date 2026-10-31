@@ -4,10 +4,13 @@ Toàn bộ nằm trong `work/`. Không sửa `bản_test.ipa` hay `work/ipa/`.
 
 ## Chạy game
 
-Terminal 1 — mock backend (đăng nhập HTTP + WebSocket game):
+Cần Postgres (một lần: `sudo bash work/server/db/bootstrap.sh` → `~/.config/ninja-game/db.env`).
+
+Terminal 1 — game server (đăng nhập HTTP + WebSocket, lưu Postgres sau mỗi lệnh):
 ```
 cd work/server
-node index.js          # cổng 8899
+node db/migrate.js     # áp migration mới (an toàn khi chạy lại)
+node index.js          # cổng 8899 (đổi bằng MOCK_PORT)
 ```
 
 Terminal 2 — server tĩnh cho client:
@@ -16,14 +19,23 @@ cd work/client
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
+Terminal 3 (tuỳ chọn) — web admin GM:
+```
+cd work/admin
+node create_admin.js <tên> owner   # lần đầu, tạo tài khoản owner
+node server.js                     # http://127.0.0.1:8890
+```
+
 Mở http://127.0.0.1:8080/index.html bằng Chrome.
 Luồng: "Lập tức đăng nhập" → "Bắt đầu ngay" → "Vào game" → "Bỏ qua" (intro) → "OK".
 
 ## Tài khoản test
 
-Mọi tài khoản (đăng ký hay đăng nhập) đều vào cùng một hồ sơ Admin: VIP 15, cấp 50,
-vàng và kim cương 999.999.999, 30 hero cấp 100, túi đồ có sẵn vật phẩm và trang bị.
-Dữ liệu không lưu giữa các lần chạy server.
+Đăng ký tài khoản mới ở màn đăng nhập; mỗi tài khoản có nhân vật riêng trên từng server (S1/S2/S3),
+lưu trong Postgres DB `ninja`, giữ nguyên qua restart. Tài khoản mới nào cũng bắt đầu như nhau
+(`work/server/data/starter.json`: Naruto/Sasuke/Sakura Lv1, 2 sách EXP, 12 nhẫn thuật ×30, tiền theo
+`global_var INIT_*`). Hồ sơ Admin cũ (VIP 15, cấp 50) chỉ còn khi chạy `MOCK_ADMIN=1`.
+Kiểm nhanh hành trình người chơi mới: `MOCK_PORT=8899 node work/tools/journey/journey.js`.
 
 ## Thư mục
 
@@ -49,7 +61,7 @@ Quy trình quét và sửa lỗi cho AI agent: `.claude/skills/ninja-bug-scan/SK
 
 ## Giới hạn đã biết
 
-- Chế độ liên server đóng có chủ ý (chỉ có một server local).
+- Chế độ liên server đóng có chủ ý (3 server S1/S2/S3 chạy trong một tiến trình, chưa ghép trận liên server).
 - RAID BOSS: tạo phòng, vào phòng bằng mã, chọn ninja được; bắt đầu trận và xem lại trận cần replay thật nên báo lỗi.
 - 6 lệnh đấu cần replay trận thật (đấu nhóm, đấu trường liên server, boss liên server, đấu trường bóng tối) báo `ERROR_REPLAYDATA`. Đấu trường thường chạy được (bỏ qua replay, hiện màn kết quả).
 - Nhãn "账号 / 密码" vẽ sẵn trong ảnh đăng nhập đã được vẽ lại thành "Tài khoản / Mật khẩu" trong `decoded/res_vn/res/landing.png` (bản gốc: `landing.orig.png`). Nếu chạy lại bộ giải mã, phải sửa lại ảnh này.

@@ -257,6 +257,23 @@ Người dùng dự kiến ra mắt game: build iOS .ipa, Android .apk, và ch�
 **Quyết định của người dùng (2026-10-31)**: phát hành tự do qua gofile.io (không App Store/Play). Sản phẩm cuối (tên file chốt): **`hokage-naruto-1.0.1-unsigned.ipa`** (repack bundle gốc, chưa ký — người dùng tự ký bằng KSign; bản mẫu cũ: `ban_test_ios.ipa` ở thư mục gốc) và **`hokage-naruto-1.0.1.apk`** (bản mẫu cũ: `ban_test_anbdroid.apk`). Phiên bản app 1.0.1 (iOS `CFBundleShortVersionString` / Android `versionName`), đặt file ra `dist/` (gitignore) (phương án A Capacitor; B dự phòng). Gói ĐẦY ĐỦ asset, nén tối đa, dung lượng mục tiêu 500–900 MB. Test Android trên Waydroid đang chạy ở máy này (adb qua `waydroid` IP) + giả lập; agent được dùng Waydroid để tự test. Người dùng kiểm bản web http://127.0.0.1:8080/index.html TRƯỚC, đóng gói sau. Thứ tự: làm SAU khi game hết bug, có server online, đăng ký tài khoản, admin (T2–T7).
 **T8b+ (lập sau khi Claude duyệt T8a)**: cấu hình server production (domain + `wss://` TLS, không IP cứng), tắt `/__shutdown`, xoá mọi chữ "Bản test"/MOCK, icon/tên app, build ký, test trên giả lập + máy thật, tối ưu tải (nén ảnh, gộp atlas, cache), kích thước gói.
 
+**T8b — Đóng gói lại app gốc (cách làm được trên Linux, chốt 2026-10-31 tối)**
+Hai gói mẫu ở thư mục gốc là bản native cocos2d-x JSB: `ban_test_anbdroid.apk` (`lib/*/libcocos2djs.so`, `assets/main.jsc`, `assets/project.json`, 505 file `assets/src/`) và `ban_test_ios.ipa`. Không build engine mới: giữ binary gốc, thay script + tài nguyên.
+1. Giải nén vào `dist/build/` (KHÔNG sửa 2 file mẫu). Thay `src/` bằng `work/client/src` đã sửa (xoá `.jsc` cùng tên để engine nạp `.js`, hoặc biên dịch lại `.jsc` nếu engine bắt buộc — kiểm bằng chạy thử), đặt địa chỉ server (auth HTTP + WebSocket) qua MỘT file cấu hình; không để IP production 180.93.102.45.
+2. Tài nguyên: bản đầy đủ, nén tối đa, tổng 500–900 MB (người dùng chốt).
+3. Android: `zipalign` + `apksigner` (Android build-tools; cài qua sdkmanager hoặc jar apksig từ Google Maven) ký bằng keystore riêng của dự án (lưu ngoài repo, `~/.config/ninja-game/`). Đặt versionName 1.0.1 → `dist/hokage-naruto-1.0.1.apk`. Kiểm trên Waydroid (`waydroid app install`), server truy cập từ Waydroid qua IP host của bridge.
+4. iOS: thay `Payload/<app>.app/src` + res, sửa `Info.plist` CFBundleShortVersionString 1.0.1, xoá `_CodeSignature`/`embedded.mobileprovision`, nén lại → `dist/hokage-naruto-1.0.1-unsigned.ipa` (người dùng ký bằng KSign).
+5. CẦN NGƯỜI DÙNG QUYẾT trước khi đóng gói: địa chỉ server công khai mà điện thoại sẽ kết nối (IP LAN, tên miền + TLS, hay tunnel). Cho tới khi có: build bản trỏ IP host cho Waydroid.
+
+### T9 — Triển khai lên VPS (người dùng thuê VPS VN 12–32 USD/tháng, 2026-10-31)
+Cấu hình chốt (người dùng: 1–2 server × 25–50 người): 1–2 vCPU / 2 GB RAM / 20–40 GB SSD (đo: game 76 MB, admin 81 MB), Ubuntu 22.04/24.04, đặt ở Việt Nam. Chờ người dùng gửi IP + quyền SSH bằng khoá (+ tên miền nếu có).
+- `work/deploy/` (script chạy lại được, không chứa bí mật): cài Node LTS + Postgres 16, user hệ thống `ninja`, `db.env` sinh trên VPS (chmod 600, không vào repo), migrate, systemd cho game server + admin (tự khởi động lại, log journald), tường lửa ufw: chỉ mở SSH + cổng game (HTTP auth + WebSocket); admin CHỈ bind 127.0.0.1, truy cập qua `ssh -L 8890:127.0.0.1:8890`.
+- Sao lưu: `pg_dump` hằng ngày, giữ 14 bản, kiểm khôi phục được.
+- Có tên miền: TLS (Caddy/nginx + Let's Encrypt) cho auth + `wss://`; không có thì chạy IP trước.
+- Cập nhật: `deploy/update.sh` kéo commit master đã review, migrate, restart có chờ ghi xong (persist idle) → không mất dữ liệu người chơi.
+- Kiểm sau triển khai: journey.js + multi.js chạy từ máy này trỏ IP VPS; load_test rút gọn; đo ping.
+- T8b đóng gói trỏ địa chỉ VPS.
+
 ### T6 — Cập nhật tài liệu (cuối cùng, mỗi task cũng cập nhật phần của mình)
 - `work/README.md` mục "Tài khoản test" đang sai: giờ tài khoản mới bắt đầu như game thật (config `INIT_*`: Lv.1, VIP 8, 1.000.000 vàng, 10.000 kim cương, 60 thể lực, Rock Lee + 6 nhẫn thuật khởi đầu); hồ sơ admin cũ chỉ có với `MOCK_ADMIN=1`. Thêm `regress.sh`, `MOCK_RESET`, cách cài Postgres/migration (T5) và admin (T7) vào README.
 - `CLAUDE.md` mục "Trạng thái hiện tại": 1–3 dòng, số lỗi mở thực tế, chỉ tới `TASKS_NEXT.md`.
