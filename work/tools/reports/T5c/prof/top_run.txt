@@ -1,0 +1,19 @@
+hồ sơ: work/tools/reports/T5c/prof/CPU.20261031.192346.879089.0.001.cpuprofile — tổng 54043 ms mẫu
+  37807.9 ms   70.0%  (idle) @ :0
+   6505.0 ms   12.0%  scryptSync @ crypto/scrypt:65
+   1766.1 ms    3.3%  writev @ :0
+    804.2 ms    1.5%  capture @ db/persist.js:48
+    589.6 ms    1.1%  consoleCall @ :0
+    578.3 ms    1.1%  writeBuffer @ :0
+    516.7 ms    1.0%  enqueue @ db/persist.js:188
+    474.0 ms    0.9%  (anon) @ server/index.js:204
+    421.7 ms    0.8%  ledgerSnap @ db/persist.js:35
+    397.5 ms    0.7%  (program) @ :0
+    302.6 ms    0.6%  (garbage collector) @ :0
+    297.4 ms    0.6%  serialize @ db/characters.js:23
+    293.6 ms    0.5%  write @ db/persist.js:86
+    164.3 ms    0.3%  runMicrotasks @ :0
+    103.7 ms    0.2%  diff @ db/persist.js:55
+    101.7 ms    0.2%  onStreamRead @ node:internal/stream_base_commons:166
+     93.5 ms    0.2%  emit @ node:events:466
+     89.2 ms    0.2%  summarize @ server/metrics.js:18

@@ -145,6 +145,27 @@ PASS: 54   FAIL: 0          (work/tools/reports/T4b/regress3.log, exit 0)
 `t4b_38_upgrade.png` (màn Tăng cấp: 3 ô sách 1/1/0 — ảnh của lỗi #106 trước khi sửa),
 `run0.log`, `regress3.log`, `journey_try.log`, `multi_try2.log`.
 
+## Sau khi kéo master (`git pull --no-rebase main master`, bắt buộc trước khi kết thúc)
+
+Master đã có T5c + T3q4 nên xung đột ở `CLAUDE.md`, `server/state.js`, `server/handlers/zz_events.js`
+và 5 test `tests/t7b_*.js`. Cách gộp:
+- `zz_events.js`, `state.js`: lấy bản **master** (T3q4 đã sửa điểm danh cùng kết luận: `days` rỗng +
+  thưởng dòng `count+1` + nhân đôi VIP; T5c sửa `applyData`/pool/scrypt) rồi **thêm lại** phần của T4b:
+  handler `Set` lưu cờ hướng dẫn (`zz_events.js`, ngay sau `Get`) và `markPlayed/hasPlayed`
+  (`state.js`, cạnh `onlineCount`) — `server/index.js` (Login nối lại) gộp tự động, vẫn còn
+  `sendFullState` + bỏ cờ `ws._ready`.
+- `tests/t7b_*.js`: giữ bản của T4b (cổng suy ra từ `MOCK_PORT`) nhưng vẫn nhận `T7B_MOCK_PORT`/
+  `T7B_ADMIN_PORT` như master — tức là ưu tiên biến của master, nếu không có thì mới suy ra từ
+  `MOCK_PORT` (không hard-code).
+- `CLAUDE.md`: giữ cả hai khối trạng thái (T4b và T5c/T3q4).
+- Migration mới của T3q4 (`006_t3q4_mail_box.sql`) đã áp vào schema `j12`.
+
+Kiểm lại trên cây ĐÃ GỘP: `tests/t4b_guide_vars.js` **PASS**, `tests/t4b_signin.js` **PASS**,
+`tests/t4b_reconnect.js` **PASS**. Regress đầy đủ sau gộp: chạy tới `test:t5c_login_pool.js` PASS
+(log `work/tools/reports/T4b/regress_merge.log`) thì hết ngân sách phiên — **cần chạy lại
+`bash work/tools/regress.sh` một lần trên máy đủ RAM** (trước khi gộp: **PASS 54/0**,
+`regress3.log`).
+
 ## Chưa làm / nghi ngờ
 
 - **#106 và #108 chưa được chơi lại bằng click sau khi sửa.** Phiên Chrome của job này bị OOM kill nhiều

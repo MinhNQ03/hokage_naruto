@@ -23,27 +23,28 @@ const itemIds = CONF.item.filter((r) => r.item_type === 1 || r.item_type === 0).
 const someItem = (i) => itemIds[i % itemIds.length] || CONF.item[0].id;
 
 // ---------------- Sign-in ----------------
-// `days` = các NGÀY trong tháng đã điểm danh (rỗng với tài khoản mới), lịch đổi theo tháng hiện tại.
-// Trước đây hàm này nhồi sẵn 1..hôm nay-1 nên tài khoản mới hiện "Tích lũy 30 ngày" và tô nhận hết
-// các ô đã qua (#17/#111).
-const signIn = () => {
+// days[] = những NGÀY TRONG THÁNG đã điểm danh (SignInView.js:34-64: "Tích lũy N ngày" = days.length,
+// "hôm nay đã điểm danh" = có phần tử day == getDate()). Tài khoản mới: rỗng (diem_danh.md "Kỳ vọng");
+// sang tháng mới thì lịch đổi tháng, danh sách về rỗng (SignInView.js:77-80).
+const signIn = () => S.miscGet("evSignIn", () => ({ month: 0, days: [] }));
+function signInSync() {
   const month = new Date().getMonth() + 1;
-  const st = S.miscGet("evSignIn", () => ({ month, days: [] }));
-  if (st.month !== month) {
-    st.month = month;
-    st.days = [];
-  }
-  return st;
-};
-
-function signInRow(day) {
-  return CONF.sign_in.find((r) => r.month === signIn().month && r.day === day);
+  if (signIn().month !== month) { signIn().month = month; signIn().days = []; }
+}
+// Dòng thưởng của lần điểm danh thứ k = dòng `day == k` của tháng (diem_danh.md mục Quy tắc: thưởng
+// theo SỐ LẦN, không theo ngày dương lịch — client tô sáng dòng `day == count + 1`).
+function signInRow(k) {
+  signInSync();
+  return CONF.sign_in.find((r) => r.month === signIn().month && r.day === k);
 }
 
 // ---------------- Activities ----------------
 // Danh sách sự kiện + tiến độ nằm ở MỘT chỗ: server/activity_store.js (kind lấy từ
 // global_var.ACTIVITI_TITLE, tiến độ do activity_store.advance() cộng từ index.js).
 const ACT = require("../activity_store");
+// Nhiệm vụ ngày + điểm danh: bộ đếm nằm ở MỘT chỗ (server/side_effects.js, bảng TABLE) — handler này chỉ
+// ĐỌC bộ đếm để trả DailyInfo và TRAO thưởng khi người chơi bấm nhận.
+const SIDE = require("../side_effects");
 
 function parseItems(str) {
   return String(str || "").split("-").filter(Boolean).map((s) => {
@@ -94,7 +95,6 @@ function parseParams(p) {
 }
 
 // ---------------- Daily tasks ----------------
-const dailyDone = () => S.miscGet("evDailyDone", () => ({}));
 const CARD_KEYS = ["PLAYER_CARD_EXPIRE_TIME", "PLAYER_GOLD_CARD_EXPIRE_TIME", "PLAYER_WHITE_GOLD_EXPIRE_TIME",
   "PLAYER_WEEK_CARD_EXPIRE_TIME", "PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
 function dailyCount() {
@@ -105,36 +105,72 @@ function dailyCount() {
   out.GOLD_BOX_COUNT = draws[2] || 0;
   out.FIRST_BUY_NONE_FREE_BRONZE_BOX = draws[1] ? 1 : 0;
   out.FIRST_BUY_NONE_FREE_GOLD_BOX = draws[2] ? 1 : 0;
+  // Tiến độ là bộ đếm THẬT (side_effects.advance cộng theo bảng TABLE), không gán sẵn max(1, amount)
+  // như mock cũ — nhờ vậy tài khoản mới vào 0/mục tiêu và mỗi hành động đúng làm tiến độ +1.
+  const st = S.getState();
+  SIDE.resetIfDue(st, NOW());
+  const prog = SIDE.dailyProgress(st);
+  const done = SIDE.dailyDone(st);
+  const windows = SIDE.dailyWindows(st);
   for (const t of CONF.daily_task) {
-    out["PLAYER_DIALY_TASK_" + t.task_type] = Math.max(1, t.amount || 0);
-    if (dailyDone()[t.task_type]) out["PLAYER_COMPLETE_DAILT_TASK_" + t.task_type] = 1;
+    out["PLAYER_DIALY_TASK_" + t.task_type] = Number(prog[t.task_type]) || 0;
+    if (done[t.task_type]) out["PLAYER_COMPLETE_DAILT_TASK_" + t.task_type] = 1;
   }
+  // 3 khung nhận thể lực (MissionMain.js:195-247): cờ riêng từng khung.
+  out["PLAYER_COMPLETE_DAILT_TASK_12_12"] = windows["12"] ? 1 : 0;
+  out["PLAYER_COMPLETE_DAILT_TASK_12_18"] = windows["18"] ? 1 : 0;
+  out["PLAYER_COMPLETE_DAILT_TASK_12_21"] = windows["21"] ? 1 : 0;
+  // Hạng cao nhất từng đạt của Đấu trường: thành tựu 70001-70004 (DropMenu.js:453-456 đọc
+  // `ARENA_BEAST_RANK` trong ServerInfo.playerInfo; ở đây trả cùng khoá để lệnh DailyGet thấy).
+  out.ARENA_BEAST_RANK = Number(S.arena.best_rank) || 0;
   return out;
 }
 // sign_in.item_type and daily_task.award_type use TaskReward numbering (honor/RewardPopup.js):
-// 1 item, 2 equip, 3 team exp, 4 gold, 5 diamond, 8 stamina. Map to grant()'s ActiveItem numbering.
+// 1 item, 2 equip, 3 team exp, 4 gold, 5 diamond, 8 stamina, 10 VIP exp. Types 3 and 10 are not items:
+// they go through their own path (team exp with level-ups / VIP exp), otherwise the reward list of a
+// daily task would silently drop them (it did: only 500 of the 500 KC + 200 exp đội + 100 exp VIP came).
 const TASK_AWARD = { 1: 1, 2: 2, 4: 3, 5: 4, 8: 5 };
+const VIP_ROW = {};
+for (const r of CONF.vip_level || []) VIP_ROW[Number(r.vip)] = Number(r.upg_vip_exp) || 0;
+function addVipExp(n) {
+  S.attr.vip_exp = (Number(S.attr.vip_exp) || 0) + (Number(n) || 0);
+  // Lên VIP khi exp đạt mốc bảng vip_level (upg_vip_exp của cấp kế tiếp); dừng ở cấp cao nhất.
+  for (;;) {
+    const next = Number(S.attr.vip_lv) + 1;
+    if (!(next in VIP_ROW)) break;
+    const need = VIP_ROW[next];
+    if (!need || S.attr.vip_exp < need) break;
+    S.attr.vip_lv = next;
+  }
+}
+// Trao một dòng thưởng TaskReward {type, id, amount}; type 3 / 10 không phải vật phẩm.
+function grantTaskReward(type, id, amount) {
+  const t = Number(type) || 0;
+  const n = Number(amount) || 0;
+  if (!t || !n) return;
+  if (t === 3) { S.addTeamExp(n); return; }
+  if (t === 10) { addVipExp(n); return; }
+  const mapped = TASK_AWARD[t];
+  if (mapped) S.grantActive([{ type: mapped, item_id: Number(id) || 0, amount: n }]);
+}
 
 // ---------------- Key/value getters ----------------
 const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: NOW() - DAY, DAILY_RECHARGE: 0 }));
 
 module.exports = {
-  SignInInfo: () => ({ days: signIn().days.map((day) => ({ day })) }),
-  // Thưởng theo SỐ LẦN điểm danh trong tháng (dòng `day` = số lần) như spec `diem_danh.md`; nhân đôi
-  // khi `vip_lv >= twice_drop_vip_lv > 0`.
+  SignInInfo: () => { signInSync(); return { days: signIn().days.map((day) => ({ day })) }; },
+  // Điểm danh: nhận dòng thưởng của lần thứ count+1 của tháng, nhân đôi khi VIP đủ mức
+  // `twice_drop_vip_lv` (diem_danh.md mục Quy tắc + SignInReward.js:16-33).
   SignIn: () => {
+    signInSync();
     const today = new Date().getDate();
-    const st = signIn();
-    if (st.days.includes(today)) return err("Hôm nay đã điểm danh rồi");
-    st.days.push(today);
-    const row = signInRow(st.days.length);
-    if (row) {
-      const needVip = Number(row.twice_drop_vip_lv) || 0;
-      const times = needVip > 0 && Number(S.attr.vip_lv) >= needVip ? 2 : 1;
-      const rewards = [];
-      for (let i = 0; i < times; i++) rewards.push({ type: TASK_AWARD[row.item_type] || 0, item_id: row.item_id, amount: row.amount });
-      grant(rewards);
-    }
+    if (signIn().days.includes(today)) return err("Hôm nay đã điểm danh rồi");
+    const row = signInRow(signIn().days.length + 1);
+    if (!row) return err("Tháng này đã điểm danh đủ rồi");
+    signIn().days.push(today);
+    const vipNeed = Number(row.twice_drop_vip_lv) || 0;
+    const twice = vipNeed > 0 && (Number(S.attr.vip_lv) || 0) >= vipNeed;
+    grantTaskReward(row.item_type, row.item_id, (Number(row.amount) || 0) * (twice ? 2 : 1));
     return { day: today };
   },
 
@@ -202,40 +238,60 @@ module.exports = {
     if (!m) return err("Thư không tồn tại");
     const data = parseParams(m.params);
     const items = data.items || [];
-    if (m.has_read && items.length) return err("Đã nhận quà trong thư này");
+    const hasReward = items.length > 0 || Number(m.box_id) > 0;
+    if (m.has_read && hasReward) return err("Đã nhận quà trong thư này");
     if (m.has_read) return err("Thư này đã đọc rồi");
     m.has_read = 1;
     grant(items);
+    // Thư có rương thưởng (loại 2 = thưởng hạng Đấu trường): trao CẢ rương theo bảng `box_drop`, đúng
+    // danh sách client vẽ trong thư (MailReward.js:321-345), không chỉ `params.items`.
+    const boxRows = Number(m.box_id) > 0 ? S.boxDropRows(m.box_id) : [];
+    boxRows.forEach((r) => S.grant(r));
     // Phần thưởng này do GM phát (thư trong bảng `mail`) nên ledger ghi source='admin' + admin_id.
     if (m.admin_id) S.getState().ledgerOpts = { source: "admin", adminId: m.admin_id };
     // Ghi dấu vào DB (game là chủ ghi của hai cột này). Lỗi ghi không làm hỏng lượt nhận đã trả lời:
     // state RAM đã chặn nhận hai lần trong phiên này.
     const charId = S.currentPlayerId();
-    const save = items.length ? mailStore.markClaimed(charId, id) : mailStore.markRead(charId, id);
+    const save = hasReward ? mailStore.markClaimed(charId, id) : mailStore.markRead(charId, id);
     save.catch((e) => console.log("[mail] không ghi được trạng thái thư " + id + ": " + e.message));
     return {};
   },
 
   DailyInfo: () => ({ dailyCount: dailyCount() }),
+  // Nhận thưởng nhiệm vụ ngày. Điều kiện đủ mục tiêu kiểm Ở SERVER (trước đây thiếu, nên nhận được
+  // thưởng dù chưa làm), thưởng trao đủ 3 dòng TaskReward (KC + exp đội + exp VIP), và type 12 (thể lực)
+  // theo đúng khung giờ với cờ riêng từng khung.
   DailyTaskAward: (params = []) => {
     const type = Number(params[0]);
     const t = CONF.daily_task.find((x) => x.task_type === type);
     if (!t) return err("Nhiệm vụ không tồn tại");
-    if (dailyDone()[type]) return err("Đã nhận thưởng nhiệm vụ này");
-    dailyDone()[type] = 1;
-    const rewards = [];
-    for (let i = 1; i <= 3; i++) {
-      const at = t["award_type_" + i];
-      if (at) rewards.push({ type: TASK_AWARD[at] || 0, item_id: t["award_id_" + i], amount: t["award_amount_" + i] });
+    const st = S.getState();
+    SIDE.resetIfDue(st, NOW());
+    const done = SIDE.dailyDone(st);
+    if (type === 12) {
+      const win = SIDE.staminaWindow(NOW());
+      if (!win) return err("Chưa tới giờ nhận thể lực");
+      const windows = SIDE.dailyWindows(st);
+      if (windows[win.key]) return err("Đã nhận thể lực khung này rồi");
+      windows[win.key] = 1;
+      S.attr.sp = (Number(S.attr.sp) || 0) + win.sp;
+      return {};
     }
-    grant(rewards);
+    if (done[type]) return err("Đã nhận thưởng nhiệm vụ này");
+    // Type 13 (thẻ càn quét) chỉ mở cho tài khoản VIP (MissionMain.js:96-101, Mission.getReach:13).
+    if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return err("Cần là thành viên VIP để nhận");
+    if (type !== 13 && (Number(SIDE.dailyProgress(st)[type]) || 0) < (Number(t.amount) || 0)) {
+      return err("Chưa hoàn thành nhiệm vụ này");
+    }
+    done[type] = 1;
+    for (let i = 1; i <= 3; i++) grantTaskReward(t["award_type_" + i], t["award_id_" + i], t["award_amount_" + i]);
     return {};
   },
 
   Get: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues()[key] || 0 }; },
   // Client ghi cờ hướng dẫn bằng `Set` (GameGuide.setGuideResult: addEmbattle/enterFight/releaseSkill/
-  // callHero/openChat/openGroupFight...). Trước đây `Set` là no-op nên cờ không bao giờ được lưu: mỗi lần
-  // vào màn lại hiện lại mask hướng dẫn đã làm rồi (và mask thứ hai chặn click, xem #105).
+  // callHero/openChat/openGroupFight/LAST_RECHARGE_TIME). Trước đây `Set` là no-op nên cờ không bao giờ
+  // được lưu: mask hướng dẫn đã làm rồi lại hiện lại (và mask thứ hai chặn click, xem #105 T4b).
   Set: (params = []) => {
     const key = String((params && params[0]) || "");
     if (!key) return err("Thiếu tên biến cần lưu");

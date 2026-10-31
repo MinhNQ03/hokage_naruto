@@ -62,4 +62,18 @@ function count() {
   return sessions.size;
 }
 
-module.exports = { issue, take, clear, clearFor, count };
+// Phiên trận đang chờ của một người chơi (không tiêu phiên). After*Fight không gửi kèm ải, nên
+// side_effects.js đọc độ khó/ải của phiên TRƯỚC khi handler tiêu nó (index.js chụp lại).
+function peek(playerId, kinds) {
+  gc(Date.now());
+  const owner = Number(playerId) || 0;
+  let best = null;
+  for (const [, s] of sessions) {
+    if (s.playerId !== owner) continue;
+    if (kinds && kinds.indexOf(s.kind) < 0) continue;
+    if (!best || s.at >= best.at) best = s;
+  }
+  return best ? { kind: best.kind, data: best.data } : null;
+}
+
+module.exports = { issue, take, peek, clear, clearFor, count };

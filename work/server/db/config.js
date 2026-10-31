@@ -22,7 +22,9 @@ const fileEnv = readEnvFile(envPath);
 
 // PGOPTIONS (libpq semantics, e.g. "-c search_path=j5") lets a worktree point the backend at its
 // own schema; node-postgres does not read it by itself, so it is passed as the startup "options".
-const KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSSLMODE", "PGOPTIONS"];
+// PGAPPNAME: tên chương trình trong pg_stat_activity (script/test tự đánh dấu để phép đếm kết nối
+// của mock không tính nhầm kết nối của chính nó).
+const KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSSLMODE", "PGOPTIONS", "PGAPPNAME"];
 const cfg = {};
 for (const k of KEYS) cfg[k] = process.env[k] !== undefined ? process.env[k] : fileEnv[k];
 
@@ -34,6 +36,7 @@ const pool = new Pool({
   password: cfg.PGPASSWORD,
   ssl: cfg.PGSSLMODE ? { rejectUnauthorized: false } : undefined,
   options: cfg.PGOPTIONS || undefined,
+  application_name: cfg.PGAPPNAME || undefined,
   max: 20,
 });
 

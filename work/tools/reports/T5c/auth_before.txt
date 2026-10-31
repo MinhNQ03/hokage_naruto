@@ -1,0 +1,4 @@
+N = 100 lượt /auth × 3358 ms (≈ 33.6 ms/lượt)
+RTT lúc rảnh : n=10 p50 0.72 p95 1.16 max 1.16 ms
+RTT trong lúc /auth dồn: n=56 p50 15.07 p95 25.29 max 28.19 ms
+PASS  p95 RTT khi có 100 lượt /auth dồn < 50 ms

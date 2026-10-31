@@ -153,6 +153,20 @@ else
   mark FAIL "delta_audit" "$(echo "$DA_OUT" | grep -c '^FAIL') case FAIL (charge-only / no-op / sai lượng) — xem log"
 fi
 
+# T3q4: bug class "thiếu hiệu ứng phụ" — mọi handler hiệu lực phải thuộc một nhóm (có dòng trong bảng
+# server/side_effects.js TABLE | không đụng bộ đếm | EXEMPT kèm lý do), và MỖI dòng của bảng được chạy
+# thật qua WebSocket: nhiệm vụ ngày / Hoạt động / battle pass / điểm danh phải tăng đúng như bảng khai.
+log "---- side_effect_audit ----"
+SEA_OUT="$(node side_effect_audit.js 2>&1)"; SEA_RC=$?
+log "$SEA_OUT"
+SEA_N="$(echo "$SEA_OUT" | grep -oE 'kiểm qua WebSocket: [0-9]+/[0-9]+' | head -1)"
+if [ "$SEA_RC" = "0" ]; then
+  SEA_T="$(echo "$SEA_OUT" | grep -oE '\(a\) lệnh có hiệu ứng phụ \(TABLE\)[^0-9]*[0-9]+ dòng' | grep -oE '[0-9]+ dòng' | head -1)"
+  mark PASS "side_effect_audit" "${SEA_T:-?} trong bảng, ${SEA_N:-?} dòng bảng chạy qua WS đạt, 0 hook lén"
+else
+  mark FAIL "side_effect_audit" "$(echo "$SEA_OUT" | grep -c '^FAIL') lỗi thiếu/thừa hiệu ứng phụ — xem log"
+fi
+
 # Data of one player must never show up for another player / another server (T5a review).
 log "---- isolation_audit ----"
 IA_OUT="$(node isolation_audit.js 2>&1)"; IA_RC=$?
@@ -318,6 +332,39 @@ for t in "$HERE"/tests/*.js; do
   log "$T_OUT"
   if [ "$T_RC" = "0" ]; then mark PASS "test:$(basename "$t")" "$(echo "$T_OUT" | tail -1)"; else mark FAIL "test:$(basename "$t")" "exit $T_RC (xem log)"; fi
 done
+
+# ---- 5b. auth_latency (T5c): 100 lượt /auth dồn cùng lúc không được chặn lệnh trong game ----
+# Lỗi loại "việc CPU nặng chạy đồng bộ trên event loop": băm mật khẩu bằng crypto.scryptSync chặn cả
+# mock, RTT của người đang chơi nhảy từ 0,7 ms lên p95 25 ms (đo được ở T5c). Nay băm bất đồng bộ.
+log "---- auth_latency ----"
+AL_OUT="$(node bench_auth.js 100 2>&1)"; AL_RC=$?
+log "$AL_OUT"
+AL_LINE="$(echo "$AL_OUT" | grep 'RTT trong lúc' | head -1)"
+if [ "$AL_RC" = "0" ]; then mark PASS "auth_latency" "${AL_LINE:-p95 ổn}"; else mark FAIL "auth_latency" "${AL_LINE:-xem log}"; fi
+
+# ---- 6. load_smoke (T5c): 30 bot/server × 3 server × 45 s, có ngưỡng ----
+# Người chơi thật (đăng ký /auth rồi Login, lệnh thường gặp, nhịp 0,5–2 s) chạy cùng lúc trên mock này.
+# Ngưỡng: p95 < 200 ms mỗi lệnh, 0 lỗi bất thường, pool Postgres của mock ≤ 20, RAM không phình
+# quá 60%, và state cuối == starter + tổng ledger (0 lệch). Ngắt đột ngột 10% bot + restart mock giữa
+# tải để kiểm "đã trả lời thành công thì không mất". Bản đầy đủ: LOAD_BOTS=150 LOAD_DURATION_MS=300000.
+log "---- load_smoke ----"
+LS_OUT="$(LOAD_OUT="$HERE/reports/T5c/smoke" LOAD_TAG=smoke LOAD_BOTS=30 LOAD_SERVERS=3 \
+  LOAD_DURATION_MS=45000 LOAD_RAMP_MS=6000 LOAD_KILL_PCT=10 LOAD_RESTART=1 LOAD_ENFORCE=1 \
+  LOAD_MAX_P95=200 LOAD_MAX_PG=20 node load_test.js 2>&1)"; LS_RC=$?
+log "$LS_OUT"
+LS_LINE="$(echo "$LS_OUT" | grep '^LOAD_SUMMARY ' | tail -1)"
+LS_OK="$(echo "$LS_LINE" | grep -oE 'ok=[01]' | cut -d= -f2)"
+# neo bằng dấu cách đầu: " p95=" chứ KHÔNG phải persist_wait_p95=... trong cùng dòng
+LS_P95="$(echo "$LS_LINE" | grep -oE '(^| )p95=[0-9.]+' | head -1 | cut -d= -f2)"
+LS_ABN="$(echo "$LS_LINE" | grep -oE '(^| )abnormal=[0-9]+' | head -1 | cut -d= -f2)"
+LS_PG="$(echo "$LS_LINE" | grep -oE 'pool_max=[0-9]+' | head -1 | cut -d= -f2)"
+LS_MIS="$(echo "$LS_LINE" | grep -oE 'verify_mismatch=[0-9]+' | head -1 | cut -d= -f2)"
+LS_KILL="$(echo "$LS_OUT" | grep -oE 'Restart mock giữa tải: đăng nhập lại [0-9]+/[0-9]+' | head -1)"
+if [ "$LS_RC" = "0" ] && [ "$LS_OK" = "1" ]; then
+  mark PASS "load_smoke" "p95 ${LS_P95:-?} ms, ${LS_ABN:-?} lỗi, pool PG ${LS_PG:-?}/20, ${LS_MIS:-?} lệch ledger"
+else
+  mark FAIL "load_smoke" "p95 ${LS_P95:-?} ms, ${LS_ABN:-?} lỗi, ${LS_PG:-?} kết nối PG, ${LS_MIS:-?} lệch ledger (rc $LS_RC) ${LS_KILL}"
+fi
 
 # ---- update baseline (only with --update-baseline) ----
 if [ "$MODE" = "update" ]; then
