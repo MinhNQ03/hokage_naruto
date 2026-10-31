@@ -185,8 +185,12 @@ cách đọc cả hai phía (`git show :2:` / `:3:`), giữ đủ:
 
 ## Sửa theo review
 Nhận xét giữa chừng của Claude: `work/tools/reports/T5b.review-pending.md` (đã xoá sau khi sửa, không
-commit — file này nằm trong `.gitignore`). Commits của phần sửa: `b6547e6`, `4221aa4`, `5f9c943`,
-`b5d57b7`; regress sau khi sửa: 30/30 PASS (`work/tools/reports/T5b/regress_final.log`).
+commit — file này nằm trong `.gitignore`, chưa từng vào git). Commits của phần sửa: `b6547e6`
+(editOther/markDirty), `4221aa4` (check_persist + persist_bench + test), `5f9c943` (fix
+t3q2_account_id), `b5d57b7` + `5217c07` (báo cáo/CLAUDE.md), `0689785` (chống ghi trùng ledger khi
+markDirty dồn dập), `612228f` (làm mới log bằng chứng). Regress sau khi sửa: **30/30 PASS**
+(`work/tools/reports/T5b/regress_final.log`), test T5b: **54/54 PASS**
+(`work/tools/reports/T5b/t5b_persist_run.log`).
 
 ### 1. "Lệnh của A làm đổi state của nhân vật B thì B có được ghi DB không?"
 **Trả lời: trước bản sửa là KHÔNG có cơ chế nào; sau bản sửa thì có và được kiểm tự động.**
