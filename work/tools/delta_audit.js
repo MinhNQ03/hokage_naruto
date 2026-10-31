@@ -142,7 +142,8 @@ const taskType = (CONF.daily_task[0] || {}).task_type;
 const CASES = [
   { cmd: "BuyGoods2", params: [2001], expect: { "attr.stone": -10, "attr.gold": 10000 }, note: "10 KC -> 10.000 vàng" },
   { cmd: "BuyGoods2", params: [1001], expect: { "attr.stone": -75, "attr.sp": 75 }, note: "75 KC -> 75 thể lực" },
-  { cmd: "BuyGoods2", params: [3001], expect: { "attr.stone": -50, "_arena_fights": 5 }, note: "50 KC -> 5 lượt đấu trường" },
+  // fightCount = số lượt ĐÃ đánh (còn lại = DAILY_FIGHTS - fightCount) nên mua lượt phải giảm nó.
+  { cmd: "BuyGoods2", params: [3001], setup: () => { S.arena.fight_count = 5; }, expect: { "attr.stone": -50, "_arena_fights": -5 }, negativeGain: ["_arena_fights"], note: "50 KC -> +5 lượt đấu trường (fightCount giảm)" },
   { cmd: "BuyGoods2", params: [9101], expect: { "attr.stone": -20, "_skill_points": 20 }, note: "20 KC -> 20 điểm kỹ năng" },
   { cmd: "BuyGoods2", params: [12001], errorOnly: true, note: "type 14 chưa model -> lỗi, không mất KC" },
   { cmd: "BuyShopGoods", params: () => shopArgs(), anyGain: true, note: "mua vật phẩm shop -> trừ tiền, nhận vật phẩm" },
@@ -156,7 +157,9 @@ const CASES = [
   { cmd: "ReadMessage", params: [3], readOnly: true, note: EXCEPTIONS.ReadMessageNoGift },
   taskType ? { cmd: "DailyTaskAward", params: [taskType], anyGain: true, note: "thưởng nhiệm vụ ngày" } : { cmd: "DailyInfo", params: [], readOnly: true },
   { cmd: "ReceivedEventAward", params: [0, 9001], anyGain: true, note: "quà hoạt động 9001" },
-  { cmd: "Lucky", params: [9101, 1, 1], anyGain: true, note: "quay 1 lượt bằng vàng" },
+  // Phần thưởng vòng quay là ngẫu nhiên: có lượt nhận ít hơn giá (net âm) là hợp lệ, chỉ cần state đổi
+  // và reply có log -> case này bỏ luật charge-only/anyGain.
+  { cmd: "Lucky", params: [9101, 1, 1], random: true, note: "quay 1 lượt bằng vàng" },
   { cmd: "UpgradeSkill", setup: heroWithExp, params: () => { const id = firstHero(); return [id, S.heroCfg[id].skill_id_1]; }, anyGain: true, note: "nâng kỹ năng: trừ vàng, +1 cấp" },
   { cmd: "UseItem", setup: () => { const b = firstItem((r) => Number(r.item_type) === 1 && Number(r.add_exp) > 0); S.addItem(b, 2); return b; }, params: (setup) => [setup, firstHero(), 1], anyGain: true, note: "dùng sách exp" },
   { cmd: "LearnEquip", params: [equipId, firstHero(), 1], anyGain: true, note: "học trang bị: mất trang bị, vào ô" },
@@ -207,19 +210,22 @@ for (const c of CASES) {
     if (Object.keys(d).length) problem = "trả lỗi nhưng state vẫn đổi: " + JSON.stringify(d);
   } else if (!Object.keys(d).length) {
     problem = "no-op: trả thành công mà không đổi gì (no-op success)";
-  } else if (!c.anyGain && !c.expect) {
+  } else if (!c.anyGain && !c.expect && !c.random) {
     problem = "thiếu kỳ vọng cho case này";
   } else if (c.errorOnly) {
     problem = "đáng lẽ phải trả lỗi nhưng lại thành công";
   }
-  // charge-only: every delta negative
-  if (!problem && !isErr) {
+  // A gain can also be a counter that goes DOWN (case.negativeGain: vd fightCount = số lượt ĐÃ đánh).
+  const gain = (keys) => Object.values(d).some((v) => v > 0)
+    || (keys || []).some((k) => (d[k] || 0) < 0);
+  // charge-only: every delta negative and nothing counts as a gain
+  if (!problem && !isErr && !c.random) {
     const vals = Object.values(d);
-    if (vals.every((v) => v < 0)) problem = "charge-only: chỉ trừ, không cộng gì (" + JSON.stringify(d) + ")";
+    if (vals.every((v) => v < 0) && !gain(c.negativeGain)) problem = "charge-only: chỉ trừ, không cộng gì (" + JSON.stringify(d) + ")";
   }
-  // anyGain: at least one positive delta somewhere
-  if (!problem && c.anyGain) {
-    if (!Object.values(d).some((v) => v > 0)) problem = "không có gì được cộng thêm (" + JSON.stringify(d) + ")";
+  // anyGain: at least one gain somewhere
+  if (!problem && c.anyGain && !c.random) {
+    if (!gain(c.negativeGain)) problem = "không có gì được cộng thêm (" + JSON.stringify(d) + ")";
   }
   // exact amount check
   if (!problem && c.expect) {

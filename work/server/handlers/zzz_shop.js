@@ -56,7 +56,9 @@ module.exports = {
     if (fail) return fail;
     const n = Number(row.value) || 0;
     if (GOODS_TYPE[type]) S.attr[GOODS_TYPE[type]] += n;
-    else if (type === 3) S.arena.fight_count += n;
+    // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS
+    // - fightCount), so buying extra fights lowers it instead of raising it.
+    else if (type === 3) S.arena.fight_count = Math.max(0, S.arena.fight_count - n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
     else { sold[REFRESH_SHOP[id]] = {}; refreshed[REFRESH_SHOP[id]] = (refreshed[REFRESH_SHOP[id]] || 0) + 1; }
     S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
