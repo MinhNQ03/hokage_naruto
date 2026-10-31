@@ -69,3 +69,4 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - T1c (đang review): sửa push `PlayerAttr` đúng, nhưng chưa quét cùng loại lỗi → người dùng thấy mua vàng bằng kim cương vẫn không cộng vàng (`BuyGoods2` chỉ trừ tiền). Sinh ra NGUYÊN TẮC SỐ 1.
 - T1c: phần làm được ĐÚNG và kỹ (đúng tầng, xử lý nhận xét giữa chừng tốt). CHƯA ĐẠT phạm vi: delta_audit là danh sách tự chọn → sót ~25 handler stub. → T1c-3.
 - T1c3: phủ 268 handler bằng audit tự liệt kê (tốt). Sót: nhóm EXEMPT "chưa model" có thể giả thành công; kết luận nhầm "trận treo" vì không xem ảnh.
+- T8a: ĐẠT — khảo sát mẫu mực (mỗi kết luận có lệnh + output). Lỗi: quên commit báo cáo.
