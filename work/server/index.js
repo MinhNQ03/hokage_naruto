@@ -16,6 +16,9 @@ const accounts = require("./db/accounts");
 const characters = require("./db/characters");
 const persist = require("./db/persist");
 const dbReset = require("./db/reset");
+// T7a: thay đổi do web admin ghi (pg_notify 'ninja_admin') — áp vào state RAM, đẩy PlayerAttr,
+// ngắt socket khi tài khoản bị khoá. Xem admin_notify.js.
+const adminNotify = require("./admin_notify");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
@@ -169,10 +172,14 @@ wss.on("connection", (ws) => {
   // settled and must not linger (other players' sessions are untouched). A socket that never logged
   // in (WS test scripts, tools) plays the default state, i.e. player id 0.
   ws.on("close", () => {
+    adminNotify.untrack(ws);
     if (!ws._state) return FIGHT_SESSION.clearFor(0);
     FIGHT_SESSION.clearFor(ws._state.player.id);
     // the last socket of a character drops it from the online registry (and its persist snapshot)
-    if (S.releaseOnline(ws._state)) persist.untrack(ws._state);
+    if (S.releaseOnline(ws._state)) {
+      persist.untrack(ws._state);
+      adminNotify.onLastSocketGone(ws._state);   // T7a: characters.online_at = NULL
+    }
   });
   ws.on("message", (raw) => {
     let pkg;
@@ -254,6 +261,8 @@ async function handleLogin(ws, params) {
     // first login also records what Postgres currently holds, the "before" of the ledger.
     ws._state = S.registerOnline(state);
     persist.track(ws._state);
+    // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
+    adminNotify.onLogin(ws);
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
   } catch (e) {
     console.log("[WS] login error: " + e.message);
@@ -265,6 +274,7 @@ async function handleLogin(ws, params) {
 // Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
 db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
+  adminNotify.start();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
 }).catch((e) => {
