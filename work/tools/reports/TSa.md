@@ -52,4 +52,3 @@ Quét 4 hành vi, liệt kê mọi thể hiện thấy trong phạm vi TSa (tầ
 - Chấm đỏ, nhiệm vụ ngày/thành tựu/battle pass nối với các hành động TSa: chưa có bảng config nối trực tiếp, ghi "không kiểm được" ở từng file.
 - Bí kíp (`secret.md`) và `shop.md` là bản nháp của job trước đã được rà số liệu nhưng chưa đối chiếu lại từng dòng `file:dòng` thứ cấp.
 - #40 (thể lực không hồi) cần playtest xác nhận; không chạy mock ở job này.
-- Chưa cập nhật `CLAUDE.md` mục trạng thái (xem bước kế).
