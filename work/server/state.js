@@ -32,10 +32,12 @@ for (const r of CONFIG.hero_quality) {
 const equipCfg = {};
 for (const e of CONFIG.equip) equipCfg[e.id] = e;
 
-// Every new character starts from exactly the same state (T5b): the only variation the old mock had
-// was a random team name, which made two brand-new accounts look different on the HUD. The player
-// renames in game (ChangeName), so a fixed default is what the real first-login state looks like.
-const DEFAULT_NAME = "Nhẫn Giả";
+// Every new character starts from exactly the same state (T5b): the old mock gave each account a
+// random team name, which made two brand-new accounts look different on the HUD. The name starts
+// EMPTY, as in the real game (docs/game_spec/account.md mục 2): the client treats an empty
+// gamePlayer.team_name as "chưa đặt tên" and the first rename is free; a default name made the very
+// first rename cost CHANGE_NAME_COST_STONE diamonds.
+const DEFAULT_NAME = "";
 
 // The real server sends computed stats with each hero record (Hero.initUpdate reads hp/atk/def/mp/
 // mp_def/cri/mp_cri); without them the client builds units with NaN stats and the battle anti-cheat

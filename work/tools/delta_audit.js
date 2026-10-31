@@ -56,6 +56,8 @@ function snap() {
   out["_skill_points"] = handlers.SkillUpgradeInfo().leftCount;
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
   out["_g2_2001"] = handlers.DailyGet(["PLAYER_GOODS2_COUNT_ID_2001"]).value;
+  // The name the HUD shows is a string, so it is snapshotted separately (diff counts a change as 1).
+  out["_name"] = String(S.attr.team_name || "");
   return out;
 }
 const BASE = snap();
@@ -85,6 +87,7 @@ function restore() {
     b[m[3]] = v;
   }
   for (const t of ["arena", "goods2Count"]) Object.assign(S[t], JSON.parse(BASE["S." + t]));
+  S.attr.team_name = BASE["_name"] || "";
   social.chats.length = BASE["_chats"]; // cases only append
   social.blacks.length = BASE["_blacks"];
   S.takePushes();
@@ -93,8 +96,9 @@ function restore() {
 function diff(before, after) {
   const out = {};
   for (const k of Object.keys(after)) {
-    if (before[k] === undefined) { if (after[k]) out[k] = after[k]; continue; }
-    if (after[k] !== before[k]) out[k] = after[k] - before[k];
+    if (before[k] === undefined) { if (after[k]) out[k] = typeof after[k] === "number" ? after[k] : 1; continue; }
+    if (after[k] === before[k]) continue;
+    out[k] = typeof after[k] === "number" && typeof before[k] === "number" ? after[k] - before[k] : 1;
   }
   return out;
 }
@@ -224,6 +228,10 @@ const CASES = [
     note: "chọn kỹ năng thiên phú: sel_tf_skill đổi theo",
   },
   { cmd: "ChangeIcon", setup: () => { S.attr.icon = 10010; }, params: [10020], expect: { "attr.icon": 10 }, note: "đổi ảnh đại diện: attr.icon đổi theo" },
+  // Đổi tên (docs/game_spec/account.md mục 2, oracle.renameCost): tên rỗng -> miễn phí, sau đó
+  // CHANGE_NAME_COST_STONE kim cương; tên trên HUD (team_name) phải đổi thật.
+  { cmd: "CreateRole", setup: () => { S.attr.team_name = ""; }, params: ["Ninja Mới"], expect: { _name: 1 }, note: "đặt tên lần đầu miễn phí: không mất kim cương" },
+  { cmd: "CreateRole", setup: () => { S.attr.team_name = "Tên Cũ"; }, params: ["Ninja Khác"], expect: { "attr.stone": -Number(GV.CHANGE_NAME_COST_STONE), _name: 1 }, note: "đổi tên lần sau: -CHANGE_NAME_COST_STONE kim cương" },
 
   // --- beasts (Vĩ thú) ---
   {
@@ -371,7 +379,6 @@ const EXEMPT = {
   BeforeTowerFight: "chuẩn bị trận tháp: chỉ ký phiên",
   // Việc đổi nằm trong module khác (không có trong snapshot) hoặc là bản ghi danh sách, không phải
   // con số người chơi thấy — NOOP_OK bên dưới ghi rõ lý do cho từng lệnh.
-  CreateRole: "tạo nhân vật: mock dùng chung một nhân vật (state.js), lệnh chỉ xác nhận",
   DugTreasure: "đặt kho báu: tạo bản ghi mỏ trong module zz_modes (danh sách, không phải con số)",
   Set: "lệnh Set chung của client (cài đặt), mock không lưu cài đặt",
   SetLastDialog: "lưu hội thoại đã xem: bộ đếm trong module, không hiện trên UI",
@@ -405,7 +412,6 @@ const NOOP_OK = {
   BeforeSchoolFight: "chỉ ký phiên",
   BeforeTaskFight: "chỉ ký phiên",
   BeforeTowerFight: "chỉ ký phiên",
-  CreateRole: "mock dùng chung một nhân vật, không có gì để tạo",
   DugTreasure: "bản ghi mỏ nằm trong module zz_modes",
   Set: "cài đặt phía client",
   SetLastDialog: "bộ đếm hội thoại trong module",
