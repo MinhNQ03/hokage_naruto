@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 54 | 17 | **76** |
-| `open` | 0 | 2 | 17 | **19**\* |
+| `fixed` | 5 | 56 | 17 | **78** |
+| `open` | 0 | 0 | 17 | **17**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
@@ -96,7 +96,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 45 | Hoạt động → fanpage | Thiếu `facebook_group_url`/`facebook_page_url` ⇒ nút fanpage không mở gì | minor | 11 | fixed 86fbd8cf | `t4a_activities.js`; `rpc_handlers.js:31` |
 | 46 | Đấu trường | `ArenaInfo.rank` nay là **object PkVo** của chính người chơi + thời gian chờ 600 s (`lastFightTime`, mã 20005, xoá bằng 50 KC) | major | 11 | fixed bc3f9304 | `reports/T11C/t11c_arena.txt` (21 PASS); `zz_arena.js`; `live_state.js` cdLeft |
 | 47 | Đấu trường (khiêu chiến) | Thắng/thua theo chiến lực hai đội và theo kết quả client báo (`ArenaFightReport` là chuẩn); đổi hạng (cả người thật qua `persist.editOther`), ghi `ArenaFightHistory`; vàng/điểm mỗi trận để rỗng vì config không có (dau_truong.md §9) | major | 10 | fixed bc3f9304 | `reports/T11C/t11c_arena.txt` (21 PASS); `zz_arena.js` |
-| 48 | Đấu trường → thư thưởng hạng | Không có 3 loại thư (2/6/7); `ReadMessage` bỏ qua `box_id` | major | 4 | open — loại 2 đã sửa (a734e454); **loại 6/7 chờ luật đổi hạng** (config không có) | `t3q4_arena_mail.js` (29 PASS); spec `thu.md` |
+| 48 | Đấu trường → thư thưởng hạng | Không có 3 loại thư (2/6/7); `ReadMessage` bỏ qua `box_id` | major | 4 | fixed 6e31be4a — đủ thư loại 2/6/7, ReadMessage trao rương qua giveRewards | `tests/t11e_arena_mail.js` |
 | 49 | Đấu trường → mua lượt / xoá CD | Mua lượt đọc lệch dòng `goods2` (đòi VIP 2 ở lần đầu); `ClearArenaFightCD` luôn lỗi | minor | 10 | open — bộ đếm mua lượt đã đúng; **CD đấu trường chưa có** (#46) | `ws_verify.txt [49]` `PLAYER_GOODS2_COUNT_ID_3001`=1, ClearArenaFightCD = "không có thời gian chờ"; `zzz_shop.js:26-30` |
 | 50 | Lôi Đài bóng tối (HUD) | Thiếu `hour_point`/`total_point` ⇒ "undefined/h" và số tổng rỗng | minor | 11 | open | `ws_verify.txt [50]` keys=rank,fightCount; `ShadowView.js:265` |
 | 51 | Lôi Đài → nhận điểm mùa | `ReceiceDarkArenaRecordPoint` báo "chưa hỗ trợ" ⇒ nút Nhận không chạy | minor | 12 | open | `ws_verify.txt [51]` error 42000; `zzz_unmodeled.js:25` |
@@ -140,7 +140,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 89 | Boss / RAID bang | Không đọc `cs_world_boss_rank_box`; RAID không bao giờ sang `replay` | minor | 12 | open (phần RAID replay: chấp nhận theo TASKS_NEXT mục 2) | `ws_verify.txt [89]` CrossBossRank=[], RaidStart="chưa vào phòng Raid"; `z_seed_raid.js:77-82` |
 | 90 | Cốt truyện / ải (điều kiện) | `BeforeFight` chỉ kiểm thể lực; `Sweep` không kiểm 3 sao/vé/VIP/lượt (bỏ qua cả `chapter.cd_time` — ải Săn Bắt 55041 có CD 600 s) | major | 10 | fixed af8fb0e9 | `tests/t11_fight_rules.js` [#90] lv_limit/open_weekday/per_day_count/cd_time/3 sao/vé-KC; `t10_verify.js [90]` |
 | 91 | Cốt truyện → mua lượt / rương sao | `ResetChapter` báo "chưa có"; rương sao 24/48/72 phụ thuộc thành tựu | major | 12 | fixed 41b5537a (ResetChapter theo goods2 9201; rương sao đã sửa ở 4d3e0293) | `tests/t11_fight_rules.js` [#91] giá dòng 1/3/21 + VIP + trả lượt; `t10_verify.js [91]` |
-| 92 | Tháp Thất Lạc / Tháp vô hạn | Mở rương không trừ `TOWER_BOX_*_STONE`, chỉ 1 món (bỏ qua `tower.weight_1..4`/`end_start`); `NoEndSkipLayer` báo "chưa có"; `NoEndTowerRank` rỗng; `refreshTime` 3600 s | major | 10 | open | `ws_verify.txt [92]`; `zz_modes.js:227-233,251-257` |
+| 92 | Tháp Thất Lạc / Tháp vô hạn | Mở rương không trừ `TOWER_BOX_*_STONE`, chỉ 1 món (bỏ qua `tower.weight_1..4`/`end_start`); `NoEndSkipLayer` báo "chưa có"; `NoEndTowerRank` rỗng; `refreshTime` 3600 s | major | 10 | fixed b05a18ee — mở rương trừ TOWER_BOX_*_STONE, rơi đủ box_drop, không mở lặp | `tests/t11e_tower.js` |
 | 93 | Điểm danh (trao thưởng) | Trao theo **ngày dương lịch**, không theo số lần, không nhân đôi VIP | major | 10 | fixed a734e454 | `t3q4_side_effects.txt`; `zz_events.js:140-151` |
 | 94 | Nhiệm vụ ngày (tiến độ) | `PLAYER_DIALY_TASK_*` gán `max(1,amount)` cho mọi nhiệm vụ ⇒ nhận thưởng ngay | major | 4 | fixed a734e454 | `t3q4_side_effects.txt`, `side_effect_audit.txt` |
 | 95 | Nhiệm vụ ngày (thưởng) | `TASK_AWARD` thiếu type 3/10 (mất 200 exp đội + 100 exp VIP); khung thể lực 12h không bao giờ đặt | major | 4 | fixed a734e454 | `ws_verify.txt [95]` sp 46→106, cờ `PLAYER_COMPLETE_DAILT_TASK_12_21`; 15 dòng daily_task có award_type 3/10 |
