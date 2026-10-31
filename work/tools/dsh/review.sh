@@ -5,7 +5,7 @@ set -u
 b=$1
 cd "$(dirname "$0")/../../.." || exit 1
 base=$(git merge-base master "$b") || exit 1
-t=$(printf '%s' "$b" | sed -nE 's#^task/(T[0-9]+[a-z]?)-.*#\1#p')
+t=$(printf '%s' "$b" | sed -nE 's#^task/(T[0-9]+[a-z0-9]*)-.*#\1#p')
 echo "== commits"; git log --oneline "$base..$b"
 echo "== files"; git diff --stat "$base..$b" | tail -25
 echo "== violations"

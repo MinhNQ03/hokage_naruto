@@ -5,7 +5,7 @@ input=$(cat)
 printf '%s' "$input" | grep -q '"stop_hook_active"[[:space:]]*:[[:space:]]*true' && exit 0
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 branch=$(git branch --show-current 2>/dev/null)
-t=$(printf '%s' "$branch" | sed -nE 's#^task/(T[0-9]+[a-z]?)-.*#\1#p')
+t=$(printf '%s' "$branch" | sed -nE 's#^task/(T[0-9]+[a-z0-9]*)-.*#\1#p')
 [ -z "$t" ] && exit 0
 reasons=()
 rep="work/tools/reports/$t.md"
