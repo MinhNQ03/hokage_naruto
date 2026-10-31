@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Regression test suite for the local mock. One command runs every automated check so any task
+# can self-verify before committing. Usage: ./regress.sh   (run from anywhere; writes its log to
+# reports/regress_latest.txt and exits non-zero if any step FAILs).
+set -u
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$HERE"
+SERVER="$HERE/../server"
+CLIENT_RES="$HERE/../client/res"
+REPORT="$HERE/reports/regress_latest.txt"
+mkdir -p "$HERE/reports"
+: > "$REPORT"
+
+PASS=0
+FAIL=0
+SUMMARY=""
+
+log() { echo "$*" | tee -a "$REPORT"; }
+mark() { # $1=PASS|FAIL  $2=step name  $3=detail
+  if [ "$1" = "PASS" ]; then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); fi
+  SUMMARY="$SUMMARY
+$(printf '%-6s %-18s %s' "$1" "$2" "$3")"
+  log "$(printf '%-6s %-18s %s' "$1" "$2" "$3")"
+}
+
+log "regress.sh — $(date '+%F %T')"
+log "================================================================"
+
+# ---- 0. restart mock (kill only node whose cwd is work/server, never pkill) ----
+log "== restart mock =="
+for p in $(pgrep -x node); do
+  if [ "$(readlink /proc/$p/cwd 2>/dev/null)" = "$SERVER" ]; then kill "$p"; fi
+done
+sleep 1
+(cd "$SERVER" && setsid nohup node index.js > server.log 2>&1 < /dev/null &)
+# wait for the mock to serve HTTP
+ready=0
+for _ in $(seq 1 60); do
+  if curl -s -m 1 "http://127.0.0.1:8899/static/clientConfigData.json" > /dev/null 2>&1; then ready=1; break; fi
+  sleep 0.25
+done
+if [ "$ready" = "1" ]; then mark PASS "mock_up" "8899 responding"; else mark FAIL "mock_up" "no response on 8899"; fi
+
+# ---- 1. static scans (client listeners) ----
+run_scan() { # $1 = script, $2 = label
+  local out rc
+  out=$(python3 "$1" 2>&1); rc=$?
+  log "---- $2 ----"
+  log "$out"
+  if [ "$rc" = "0" ]; then mark PASS "$2" "$(echo "$out" | head -1)"; else mark FAIL "$2" "exit $rc"; fi
+}
+run_scan "scan_commands.py"  "scan_commands"
+run_scan "scan_helpers.py"   "scan_helpers"
+run_scan "scan_helpers2.py"  "scan_helpers2"
+run_scan "scan_guards.py"    "scan_guards"
+
+# ---- 2. data-shape checks against the running mock ----
+log "---- check_paths ----"
+CP_OUT="$(node check_paths.js 2>&1)"; log "$CP_OUT"
+CP_N="$(echo "$CP_OUT" | grep -oE "with problems: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
+if [ -n "$CP_N" ] && [ "$CP_N" = "0" ]; then mark PASS "check_paths" "0 problems"; else mark FAIL "check_paths" "problems: ${CP_N:-unknown}"; fi
+
+log "---- check_helpers ----"
+CH_OUT="$(node check_helpers.js 2>&1)"; log "$CH_OUT"
+if echo "$CH_OUT" | grep -qE "MISSING prefix|EMPTY list|missing:|NO REPLY"; then
+  mark FAIL "check_helpers" "missing fields found"
+else
+  mark PASS "check_helpers" "no missing fields"
+fi
+
+log "---- check_guards ----"
+CG_OUT="$(node check_guards.js 2>&1)"; log "$CG_OUT"
+CG_N="$(echo "$CG_OUT" | grep -oE "failing guards: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
+if [ -n "$CG_N" ] && [ "$CG_N" = "0" ]; then mark PASS "check_guards" "0 failing guards"; else mark FAIL "check_guards" "failing guards: ${CG_N:-unknown}"; fi
+
+log "---- err_test ----"
+ET_OUT="$(node err_test.js 2>&1)"; log "$ET_OUT"
+if echo "$ET_OUT" | grep -q 'error at top: {'; then mark PASS "err_test" "handler error reaches pkg.error"; else mark FAIL "err_test" "error not lifted to pkg.error"; fi
+
+log "---- buybox_test ----"
+BB_OUT="$(node buybox_test.js 2>&1)"; log "$BB_OUT"
+if echo "$BB_OUT" | grep -q '"func_name":"BuyBox"' && ! echo "$BB_OUT" | grep -q '"error"'; then
+  mark PASS "buybox_test" "BuyBox reply ok"
+else
+  mark FAIL "buybox_test" "BuyBox reply missing/error"
+fi
+
+# ---- 3. robustness: load every handler, call with bad params, count throws ----
+log "---- robustness ----"
+RB_FILE="$HERE/.robustness_tmp.js"
+cat > "$RB_FILE" <<EOF
+const fs = require("fs");
+const S = require("$SERVER/state");
+global.__currency = S.currency;
+global.__player = S.attr;
+const handlers = {};
+Object.assign(handlers, require("$SERVER/handlers_ext"));
+for (const f of fs.readdirSync("$SERVER/handlers").filter((x) => x.endsWith(".js")))
+  Object.assign(handlers, require("$SERVER/handlers/" + f));
+const cases = [undefined, [], [1], [1, 1], ["x", "y"]];
+let throws = 0;
+for (const [name, fn] of Object.entries(handlers)) {
+  if (typeof fn !== "function") { console.log("NOT A FUNCTION " + name); throws++; continue; }
+  for (const c of cases) {
+    try { fn(c); } catch (e) { throws++; console.log("THROW " + name + " " + JSON.stringify(c) + " -> " + ((e && e.message) || e)); }
+  }
+}
+console.log("handlers:", Object.keys(handlers).length, "throws:", throws);
+process.exit(throws ? 1 : 0);
+EOF
+RB_OUT="$(node "$RB_FILE" 2>&1)"; RB_RC=$?
+rm -f "$RB_FILE"
+log "$RB_OUT"
+RB_N="$(echo "$RB_OUT" | grep -oE "throws: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
+if [ "$RB_RC" = "0" ] && [ -n "$RB_N" ] && [ "$RB_N" = "0" ]; then mark PASS "robustness" "0 handler throws"; else mark FAIL "robustness" "handler throws: ${RB_N:-unknown} (rc $RB_RC)"; fi
+
+# ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
+log "---- assets ----"
+AS_OUT="$(python3 - "$CLIENT_RES" <<'PYEOF' 2>&1
+import os, sys
+root = sys.argv[1]
+bad, count = [], 0
+for dp, _dn, fn in os.walk(root):
+    for f in fn:
+        p = os.path.join(dp, f)
+        try:
+            with open(p, "rb") as fh:
+                head = fh.read(4)
+        except OSError as e:
+            bad.append((p, "unreadable")); continue
+        count += 1
+        if head[:3] == b"DDS" or head[:4] == b"CCZ!":
+            bad.append((p, head[:4].decode("latin1")))
+print("asset files checked:", count, "encrypted:", len(bad))
+for p, h in bad[:60]:
+    print("BAD", p, h)
+raise SystemExit(1 if bad else 0)
+PYEOF
+)"
+log "$AS_OUT"
+AS_N="$(echo "$AS_OUT" | grep -oE "encrypted: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
+if [ -n "$AS_N" ] && [ "$AS_N" = "0" ]; then mark PASS "assets" "0 encrypted files"; else mark FAIL "assets" "encrypted files: ${AS_N:-unknown}"; fi
+
+# ---- summary ----
+log ""
+log "===== TÓM TẮT ====="
+log "$SUMMARY"
+log "-----"
+log "PASS: $PASS   FAIL: $FAIL"
+log "Log lưu tại: $REPORT"
+if [ "$FAIL" -gt 0 ]; then
+  log "KẾT QUẢ: FAIL ($FAIL bước lỗi)"
+  exit 1
+else
+  log "KẾT QUẢ: PASS"
+  exit 0
+fi
