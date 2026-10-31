@@ -194,6 +194,11 @@ function dbConfig() {
     const m = line.match(/^\s*([A-Z_]+)\s*=\s*(.*)\s*$/);
     if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
   }
+  // Biến môi trường PG* THẮNG file (giống server/db/config.js): regress chạy trên ninja_test với
+  // schema riêng qua PGOPTIONS, nếu chỉ đọc file thì kiểm ledger lại nhìn DB `ninja` của người dùng.
+  for (const k of ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGOPTIONS"]) {
+    if (process.env[k] !== undefined && process.env[k] !== "") env[k] = process.env[k];
+  }
   return env;
 }
 

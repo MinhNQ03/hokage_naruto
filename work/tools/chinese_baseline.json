@@ -1,0 +1,8 @@
+{
+ "note": "Mục chữ Hán đã biết và CỐ Ý giữ (#110). Mục MỚI ngoài danh sách này = scan_chinese.py exit 1.",
+ "allow": {
+  "src:src/dragonbonesjs/src/dragonBonesCocos2D.js:201": "thông báo lỗi nội bộ của thư viện dragonBones (không hiện lên UI; nhánh lỗi texture)",
+  "src:src/modules/aboard/ChangeLanguageView.js:21": "tên ngôn ngữ trong màn chọn ngôn ngữ — '中文简体' là tên đúng của tiếng Trung giản thể",
+  "src:src/modules/aboard/ChangeLanguageView.js:22": "tên ngôn ngữ trong màn chọn ngôn ngữ — '中文繁體' là tên đúng của tiếng Trung phồn thể"
+ }
+}

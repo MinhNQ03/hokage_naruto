@@ -242,6 +242,13 @@ function onlineState(id) {
 }
 function onlineCount() { return online.size; }
 
+// Character ids that already played in THIS process: a second Login for the same character is the
+// client's "Thử lại" reconnect (LoginLogic.reLogin chỉ gửi lại Login, không lặp chuỗi
+// PlayerInfo/BagInfo), nên index.js đẩy lại toàn bộ state cho socket đó (T4b #107).
+const playedBefore = new Set();
+function markPlayed(id) { if (Number(id) > 0) playedBefore.add(Number(id)); }
+function hasPlayed(id) { return playedBefore.has(Number(id)); }
+
 // Lazy per-character scratch value: handlers call miscGet("key", factory) instead of a module-level
 // mutable, so two players never share the same object (NGUYÊN TẮC SỐ 1: dữ liệu người này lẫn người khác).
 function miscGet(key, factory) {
@@ -480,7 +487,7 @@ module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, currentPlayerId, setPlayerId, guideStep, setGuideStep,
-  registerOnline, releaseOnline, onlineState, onlineStates, onlineCount,
+  registerOnline, releaseOnline, onlineState, onlineStates, onlineCount, markPlayed, hasPlayed,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },

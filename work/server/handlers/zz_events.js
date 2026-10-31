@@ -269,5 +269,14 @@ module.exports = {
   },
 
   Get: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues()[key] || 0 }; },
+  // Client ghi cờ hướng dẫn bằng `Set` (GameGuide.setGuideResult: addEmbattle/enterFight/releaseSkill/
+  // callHero/openChat/openGroupFight/LAST_RECHARGE_TIME). Trước đây `Set` là no-op nên cờ không bao giờ
+  // được lưu: mask hướng dẫn đã làm rồi lại hiện lại (và mask thứ hai chặn click, xem #105 T4b).
+  Set: (params = []) => {
+    const key = String((params && params[0]) || "");
+    if (!key) return err("Thiếu tên biến cần lưu");
+    keyValues()[key] = Number(params[1]) || 0;
+    return { key, value: keyValues()[key] };
+  },
   MidnightGet: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues()[key] || 0 }; },
 };

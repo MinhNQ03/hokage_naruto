@@ -512,6 +512,10 @@ var GameGuide = cc.Class.extend({
         if (guideItem == undefined)
             return;
 
+        // 先 xoá mask trước đó: mask cũ còn trên màn thì không ai xoá nữa (this.mask bị ghi đè) và
+        // nó nuốt mọi click ngoài cửa sổ của nó ⇒ hai mask chặn lẫn nhau (xem #105).
+        this.deleteMaskLayer();
+
         var _this = this;
         var pivot = guideItem.getAnchorPoint();
         var pos = guideItem.convertToWorldSpaceAR(cc.p(0, 0));
