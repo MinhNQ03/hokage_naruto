@@ -184,6 +184,13 @@ for (const m of journal.match(/#(\d{1,3})(?!\d)/g) || []) {
 if (orphan.size) bad("nhật ký nhắc bug không có trong bảng: " + [...orphan].sort((x, y) => x - y).map((n) => "#" + n).join(","));
 else ok("mọi số bug trong playtest_log.md đều có dòng trong bảng (không bỏ quên khi gộp)");
 
+// ---- 6d. không còn "nguồn trạng thái thứ hai": INDEX đặc tả phải trỏ về bugs.md ----
+const index = path.join(ROOT, "work/docs/game_spec/INDEX.md");
+if (fs.existsSync(index)) {
+  if (!/bugs\.md/.test(read(index))) bad("work/docs/game_spec/INDEX.md không trỏ về bugs.md ⇒ cột 'Mock' bị đọc như trạng thái hiện tại");
+  else ok("work/docs/game_spec/INDEX.md trỏ bugs.md (cột 'Mock' chỉ là ảnh chụp lúc viết đặc tả)");
+} else ok("không có INDEX đặc tả để kiểm (bỏ qua)");
+
 // ---- 7. file bằng chứng được trích phải tồn tại ----
 const missingFiles = [];
 for (const r of rows) {

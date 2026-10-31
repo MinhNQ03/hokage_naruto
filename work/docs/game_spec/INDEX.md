@@ -4,7 +4,12 @@ Mỗi file có đủ 6 mục: Lối vào / Lệnh / Quy tắc / Hiệu ứng ph�
 Số kỳ vọng tính từ `ConfigData.json` bằng oracle: nhóm TSa `work/tools/spec/oracle.js`
 (test `node work/tools/spec/oracle.test.js`), nhóm TSb `work/tools/spec/oracle_modes.js`
 (test `node work/tools/spec/oracle_modes.test.js`, 42 case).
-Trạng thái mock: **đúng** = khớp đặc tả; **sai** = có hành vi lệch (bug #ở `playtest_log.md`); **thiếu** = chưa mô phỏng dù có config; **locked hợp lệ** = cố ý báo lỗi vì cần dữ liệu/replay thật.
+Trạng thái mock: **đúng** = khớp đặc tả; **sai** = có hành vi lệch (bug #N); **thiếu** = chưa mô phỏng dù có config; **locked hợp lệ** = cố ý báo lỗi vì cần dữ liệu/replay thật.
+
+> **Trạng thái bug hiện tại: `work/tools/bugs.md`** (nguồn duy nhất). Cột "Mock" và mục "Hiện trạng mock" trong
+> từng file đặc tả là **ảnh chụp lúc viết đặc tả** (bug đã sửa sau đó vẫn có thể ghi "sai (#N)" ở đây).
+> Số liệu kiểm lại 2026-11-01 (T10): 111 bug — 42 `fixed`, 53 `open` (29 major/24 minor), 7 `cần click`,
+> 3 trùng, 6 chấp nhận; `work/tools/playtest_log.md` chỉ là nhật ký.
 
 ## TSa — Nhân vật và kinh tế
 | Tính năng | Lối vào | Mở ở | Mock | File |
