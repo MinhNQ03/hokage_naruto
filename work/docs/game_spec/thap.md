@@ -102,4 +102,4 @@ Mã độ khó và id ải bắt đầu (`Chapter.js:14-34`, `:37-57`):
 | `NoEndTowerRank` | `g3.js:44` trả `{ranks: []}` | **Sai**: bảng xếp hạng tháp vô hạn luôn trống |
 | Làm mới tháp (`BuyGoods2 [17001]`) | `zzz_shop.js:48-56` | **Sai**: 17001 (type 19) / 19001–19004 (type 21) không có trong `GOODS_SUPPORTED`/`REFRESH_SHOP` → báo "Bản test chưa hỗ trợ mua mục này" |
 
-Chi tiết lỗi: `work/tools/reports/TSb_bugs.md` mục Tháp.
+Chi tiết lỗi: `work/tools/playtest_log.md` #92.

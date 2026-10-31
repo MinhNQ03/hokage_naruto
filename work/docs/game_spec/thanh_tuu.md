@@ -41,4 +41,4 @@ Chuỗi: dòng có `pre_id ≠ 0` chỉ hiện sau khi dòng `pre_id` đã nhậ
 |---|---|---|
 | `ReceiveAchievement` | `zzz_unmodeled.js:27` → lỗi "thành tựu" (thắng `g4.js:8` `ok`) | **SAI/THIẾU**: không nhận được thành tựu nào, cũng không nhận được rương sao bản đồ; `PLAYER_ACHIEVEMENT_<id>` không bao giờ được ghi |
 | `ServerInfo` | `rpc_handlers.js:26` / `z_seed_shop.js:49` | không trả khoá `PLAYER_ACHIEVEMENT_*` (nhận xong cũng không nhớ) |
-Chi tiết: `work/tools/reports/TSb_bugs.md` mục Thành tựu.
+Chi tiết: `work/tools/playtest_log.md` #96.

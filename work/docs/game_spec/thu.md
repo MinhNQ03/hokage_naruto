@@ -57,4 +57,4 @@ hạng 1 → 80001 / 81001 / 81101; 2 → 80002 / 81002 / 81102; 3 → 80003 / 8
 | Sinh thư thưởng hạng Đấu Trường (loại 2, 6, 7) | — | **THIẾU hoàn toàn** (người chơi #6) — `ArenaFight` mock không đổi hạng, không sinh thư |
 | Thư Tháp Vô Hạn (17), Boss (19), Bóng tối… | — | **THIẾU** |
 | Tạo thư từ hệ thống khác (kicked khỏi bang, đấu nhóm) | — | **THIẾU** (tính năng liên quan cũng chưa mô hình hoá) |
-Chi tiết: `work/tools/reports/TSb_bugs.md` mục Thư/Đấu trường.
+Chi tiết: `work/tools/playtest_log.md` #48 (thư thưởng hạng đấu trường + `ReadMessage` không trao `box_id`), #26 (thư mock gieo sẵn).

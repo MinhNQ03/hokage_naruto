@@ -140,4 +140,4 @@ vượt qua 24 sao tối đa của 8 ải Thường.
 | Rương sao (`ReceiveAchievement`) | `zzz_unmodeled.js:34` → lỗi "thành tựu" | Sai: không nhận được rương sao |
 | `SpInfo` | `z_seed_shop.js:43` trả `sp` hiện tại + `spTime` | Đúng dạng; không mô phỏng hồi 1/phút |
 
-Chi tiết lỗi: `work/tools/reports/TSb_bugs.md` mục Cốt truyện.
+Chi tiết lỗi: `work/tools/playtest_log.md` #90, #91.
