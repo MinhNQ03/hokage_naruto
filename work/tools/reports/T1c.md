@@ -1,9 +1,11 @@
 # T1c — HUD vàng/kim cương/cấp không đổi (+ crash TeamLevelUpView, mua/bán/nhận thưởng không trao)
 
-Nhánh: `task/T1c-hud`. Commits phiên này: `cf26e20` (không đẩy PlayerAttr trước PlayerInfo),
-`615f227` (BuyGoods2/BuyShopGoods/sell + trao thưởng chế độ), `bff425e` (delta_audit + regress chạy tests/).
+Nhánh: `task/T1c-hud`. Commits: `cf26e20` (không đẩy PlayerAttr trước PlayerInfo), `615f227`
+(BuyGoods2/BuyShopGoods/sell + trao thưởng chế độ), `bff425e` (delta_audit + regress chạy `tests/`),
+`fc5823f` (báo cáo + ảnh + docs), `fe3d460` + `b1116dc` (mua lượt đấu trường giảm `fightCount` — theo
+review), `a3e5559` (`ArenaFight` tính lượt đã đánh + `tests/t1c_arena_buy.js`).
 Trước đó trên nhánh: `8ed55eb` (push PlayerAttr phẳng), `1537e9e` (/__shutdown + regress.sh),
-test `work/tools/tests/t1c_player_attr.js`.
+`tests/t1c_player_attr.js`.
 
 ## Đã làm
 
@@ -138,6 +140,29 @@ PASS: 15   FAIL: 0   (mock_up, 4 scan, 3 baseline, delta_audit, err_test, buybox
 
 Cập nhật tài liệu: `playtest_log.md` (dòng #5), `QA_REPORT.md`, `CLAUDE.md` (Trạng thái hiện tại).
 
+## Sửa theo review
+Review giữa chừng (commit `615f227`) trong `work/tools/reports/T1c.review-pending.md`:
+
+| # | Nhận xét | Đã sửa | Bằng chứng |
+|---|---|---|---|
+| 1 | `BuyGoods2` type 3 (mua lượt đấu trường) đang `fight_count += n`; client coi `fightCount` là số lượt **đã đánh** (`ArenaLimitedView.js:1124`, `:1141`, `PkFoeItemRender.js:50`) → mua lượt phải **giảm** | commit `fe3d460`: `zzz_shop.js` type 3 → `S.arena.fight_count = Math.max(0, fight_count - n)` (kèm comment giải thích nghĩa) | `tests/t1c_arena_buy.js` PASS: `remCount: 5 -> 4 -> 5 | KC 10000 -> 9950 (-50)`; delta_audit `BuyGoods2 [3001] attr.stone -50, _arena_fights -5` (case dùng `negativeGain`) |
+| 1b | "Kiểm lại **tất cả** mục goods2 khác theo câu hỏi client hiểu con số này theo nghĩa nào" | đã kiểm từng mục đang trao: xem bảng dưới | đọc đúng chỗ client dùng (file:dòng ghi ở bảng) |
+| 2 | Thêm ca vào test (mua lượt → remCount tăng) và vào delta_audit | `tests/t1c_arena_buy.js` (mới, chạy trong regress) + case `BuyGoods2 [3001]` trong `delta_audit.js` | regress `PASS: 16 FAIL: 0` (thêm bước `test:t1c_arena_buy.js`) |
+| — | (kèm theo, để `fightCount` có nghĩa thật) `ArenaFight` trước đây không tăng lượt đã đánh nên mua lượt không đo được | commit `a3e5559`: `handlers_ext.js` `ArenaFight` → `S.arena.fight_count += 1` | test trên: `remCount 5 -> 4` sau 1 trận |
+
+Bảng nghĩa từng con số `BuyGoods2` trao (client đọc ở đâu → tăng/giảm mới đúng):
+
+| goods2 id | type | Con số | Client hiểu | Server làm | Đúng |
+|---|---|---|---|---|---|
+| 1001 | 1 | `attr.sp` | "thể lực hiện có", HUD `sp/Config.level[lv].init_sp` (`MainScene.js:913-921`); vượt trần vẫn hiển thị (đổi màu) | `sp += value` | ✔ (playtest: 54/60 → 129/60 khi mua 75) |
+| 2001 | 2 | `attr.gold` | "vàng đang có" (`MainScene.js:915`) | `gold += value` | ✔ (playtest: 991.500 → 1.001.500) |
+| 3001 | 3 | `arena.fight_count` | `ArenaInfo.fightCount` = số lượt **đã đánh**; còn lại = `DAILY_FIGHTS - fightCount`; nút mua hiện khi đã dùng hết (`PkView.js:124,131,193`) | `fight_count -= value` (sàn 0) | ✔ (sửa theo review) |
+| 9101 | 10 | điểm kỹ năng | `SkillUpgradeInfo.leftCount` → `gamePlayer.skillPoint` = "số điểm hiện có" (`Player.js:36`, `SkillView.js:61`, `SkillItem.js:215`) | `SkillUpgradeInfo.leftCount += value` | ✔ (delta_audit `_skill_points +20`) |
+| 4001..9051 | 4-9,15,18,27 | danh sách shop | `ShopInfo.playerShop.info` value = `onSell` (1 = đang bán, `ShopItemRender.js:12,20`); giá lần làm mới kế = `Config.goods2[shop_id][count+1]` | reset `sold` của shop đó | ✔ |
+| — | mọi id | `goods2Count` | `DailyGet PLAYER_GOODS2_COUNT_ID_<id>` = "số lần đã mua hôm nay" (`ShopGold`: "Số lần hôm nay đã mua: x/60"); `Config.goods2[id][buy_count]` keyed 1-based (`Config.js:865`) nên `[count+1]` = cấp kế tiếp = `rows[count]` phía server (không lệch 1) | tăng sau mỗi lần mua | ✔ (playtest: 0/60 → 1/60, giá kế 20; ShopSp 0/17 → 1/17) |
+
+Ghi chú: `SkillView.js:62-73` tự kẹp `skillPoint` vào `MAX_SKILL_POINT` khi cộng dồn tái sinh → điểm mua vượt trần bị kẹp **ở hiển thị client**, server vẫn cộng đủ vào `leftCount` (không sửa client theo luật).
+
 ## Chưa làm / nghi ngờ
 - **Cấp đội (playtest #4)**: sau ải 1 chỉ có exp 6/10 nên chưa lên cấp bằng click; tôi kích hoạt thêm 1 lượt
   `Sweep [50011,1,1]` qua WS khi trình duyệt đang mở để có push thật → popup + HUD đã kiểm. Chưa đi được
@@ -153,5 +178,6 @@ Cập nhật tài liệu: `playtest_log.md` (dòng #5), `QA_REPORT.md`, `CLAUDE.
   trừ tiền** thay vì ăn kim cương mà không trao gì.
 - **Nghi ngờ (ngoài phạm vi T1c)**: `zz_events.js:58` seed tiến độ hoạt động giả cho tài khoản mới
   (`progress = {9001: 7, 9002: 7, 9011: 15, 9021: 150000}`) — luật "cấm seed tiến độ giả"; nên xử lý ở T3/T4.
+- **`ArenaLimitedView`** (đấu trường giới hạn) đọc `info.dailyFights` từ `LimitedArenaInfo` — mock chưa có bộ đếm này, nên màn đó (nếu mở được) vẫn có thể NaN; nằm ngoài phạm vi T1c, ghi để T3/T4 xử lý.
 - `work/tools/regress_baseline.json` được cập nhật (`check_paths` known 111 → 112) vì `TaskSweep` giờ trả lỗi
   nên không còn field `items` — thay đổi có chủ ý, không phải baseline che lỗi mới.
