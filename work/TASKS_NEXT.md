@@ -159,6 +159,7 @@ Chia 3 phần, mỗi phần một nhánh và một báo cáo (T5a, T5b, T5c).
 - `character_heroes(character_id, hero_id, data jsonb, pk(character_id, hero_id))`, `character_items(character_id, item_id, amount, pk)`, `character_equips(...)` — tách bảng để admin truy vấn/sửa được.
 - `ledger(id bigserial, character_id, ts, cmd, kind text ('gold','stone','sp','item','hero','exp',...), ref_id, delta bigint, before bigint, after bigint, source text ('player','admin','system'), admin_id null, params jsonb)` + index (character_id, ts), (cmd, ts).
 - `mail(id, character_id, title, body, attachments jsonb, created_at, read_at, claimed_at, expires_at, source)`, `gift_codes(code pk, rewards jsonb, max_uses, per_account int, server_id null, starts_at, expires_at, created_by)`, `gift_code_uses(code, character_id, used_at, pk)`, `announcements(id, server_id null, text, starts_at, ends_at)`, `recharge_packages(...)`, `recharge_orders(...)` (chỉ ghi nhận, chưa thanh toán thật).
+- Endpoint `/__shutdown` (T1c, chỉ cho test local) phải tắt khi chạy online: chỉ bật khi `MOCK_TEST=1`.
 - `error_log(id, ts, character_id null, cmd, params jsonb, message, stack)` — `index.js` ghi mọi exception của handler vào đây (ngoài server.log).
 - `admin_users`, `admin_audit_log` — để T7 dùng (tạo bảng ở T5a).
 
