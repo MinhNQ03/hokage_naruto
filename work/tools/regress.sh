@@ -10,6 +10,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE"
 PORT="${MOCK_PORT:-8899}"
 export MOCK_PORT="$PORT"
+# The T7b end-to-end tests start their OWN mock + web admin (and shut them down with /__shutdown), so
+# they must not land on the port this run is using: default them next to it, overridable.
+export T7B_MOCK_PORT="${T7B_MOCK_PORT:-$((PORT + 5))}"
+export T7B_ADMIN_PORT="${T7B_ADMIN_PORT:-$((PORT + 6))}"
 SERVER="$HERE/../server"
 CLIENT_RES="$HERE/../client/res"
 REPORT="$HERE/reports/regress_latest.txt"
@@ -249,6 +253,33 @@ if [ "$SA_RC" = "0" ]; then
   mark PASS "stuck_audit" "$(echo "$SA_OUT" | grep -E 'reply đúng 1 lần' | head -1)"
 else
   mark FAIL "stuck_audit" "$(echo "$SA_OUT" | grep -c '^FAIL') vấn đề — xem log"
+fi
+
+# ---- 3c. state_audit: bug class "không vào được màn khi đang ở trạng thái khác" (T3q3) ----
+# Liệt kê MỌI cờ trạng thái server giữ cho một người chơi (server/live_state.js: phiên trận, phòng raid,
+# mỏ, CD đấu trường) — mỗi cờ phải có hạn tự huỷ + hàm xoá, mọi key S.misc phải được phân loại, mọi
+# listener After* trong FightScene phải hạ gamePlayer.isFighting, bộ đếm ngày phải reset. Rồi chạy THẬT
+# qua WS: với mỗi (trạng thái × đường thoát: thắng/thua/bỏ đi/đăng nhập lại) phải vào được MỌI chế độ.
+log "---- state_audit ----"
+ST_OUT="$(node state_audit.js 2>&1)"; ST_RC=$?
+log "$ST_OUT"
+if [ "$ST_RC" = "0" ]; then
+  mark PASS "state_audit" "$(echo "$ST_OUT" | grep -E 'cặp, vào lại được mọi chế độ' | head -1)"
+else
+  mark FAIL "state_audit" "$(echo "$ST_OUT" | grep -c '^FAIL') vấn đề — xem log"
+fi
+
+# ---- 3d. error_audit: bug class "báo lỗi sai" (T3q5) ----
+# Mọi lỗi phải do server/errors.js dựng (một chỗ), mã phải có dòng error_<code> trong bảng lỗi client,
+# câu phải là tiếng Việt đúng lý do (không "thất bại", không từ kỹ thuật). Chạy THẬT: mọi handler với
+# params rác, mọi chỗ trừ tiền khi ví rỗng, mọi lệnh nhận thưởng gọi hai lần.
+log "---- error_audit ----"
+EA_OUT="$(node error_audit.js 2>&1)"; EA_RC=$?
+log "$EA_OUT"
+if [ "$EA_RC" = "0" ]; then
+  mark PASS "error_audit" "$(echo "$EA_OUT" | grep -E 'fuzz [0-9]+ lệnh' | head -1)"
+else
+  mark FAIL "error_audit" "$(echo "$EA_OUT" | grep -c '^FAIL') vấn đề — xem log"
 fi
 
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
