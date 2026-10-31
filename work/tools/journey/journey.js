@@ -12,7 +12,7 @@ const oracle = require(path.join(__dirname, "../spec/oracle.js"));
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const argName = (process.argv.find((a) => a.startsWith("--name=")) || "").split("=")[1];
-const ACC = argName || "tj_jr_" + String(Date.now()).slice(-6);
+const ACC = argName || "tj2_jr_" + String(Date.now()).slice(-6);
 const PASSWORD = "123456";
 
 const results = [];
@@ -142,7 +142,8 @@ const pick = (o, keys) => {
   check(2, "rương Động Lực đầu tiên miễn phí (mở xong kim cương không đổi)", box2.amount, startStone - a2.stone,
     "nguồn: oracle.boxPrice(2,1,0) → BOX[FIRST_GOLD_BOX_ID].open_price");
   const heroesAfterBox = Object.keys(heroMap(await S.data("GetHeros", []))).map(Number).sort((a, b) => a - b);
-  const expectHeroes = spec.heroes.concat(oracle.firstBoxHeroes()).sort((a, b) => a - b);
+  // Hợp (không trùng) ninja khởi đầu + ninja rơi từ 2 rương đầu: 10020 Naruto có thể có ở cả hai nguồn.
+  const expectHeroes = [...new Set(spec.heroes.concat(oracle.firstBoxHeroes()))].sort((a, b) => a - b);
   check(2, "sau 2 rương miễn phí có đủ ninja tutorial", expectHeroes, heroesAfterBox,
     "nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)");
 

@@ -1,9 +1,9 @@
-# Hành trình TJ — tài khoản tj_jr_468068 @ ws://127.0.0.1:8899/rpc
+# Hành trình TJ — tài khoản tj2_jr_894863 @ ws://127.0.0.1:8899/rpc
 
 PASS [1] trạng thái tài khoản mới = oracle.newAccountState()
      nguồn: global_var INIT_*, level[1].init_sp (docs/game_spec/account.md)
 PASS [1] ninja khởi đầu = INIT_HEROS
-     nguồn: global_var.INIT_HEROS
+     nguồn: global_var.INIT_HEROS — bug #21 (trùng TJ #44 cũ)
 PASS [1] nhẫn thuật khởi đầu = INIT_EQUIPS ×1
      nguồn: global_var.INIT_EQUIPS
 PASS [1] vật phẩm tiêu hao khởi đầu = INIT_ITEMS (rỗng)
@@ -16,18 +16,14 @@ PASS [2] rương Động Lực đầu tiên miễn phí (mở xong kim cương k
      nguồn: oracle.boxPrice(2,1,0) → BOX[FIRST_GOLD_BOX_ID].open_price
 PASS [2] sau 2 rương miễn phí có đủ ninja tutorial
      nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
-FAIL [3] đổi tên đổi team_name trên gói nhân vật
-     kỳ vọng: true
-     thực tế: false
-     trước: "Nhẫn Giả" sau: "Nhẫn Giả"
-FAIL [3] lần đặt tên đầu miễn phí (trừ đúng oracle.renameCost)
-     kỳ vọng: 100
-     thực tế: 0
+PASS [3] đổi tên đổi team_name trên gói nhân vật
+     trước: "" sau: "TJ_4863"
+PASS [3] lần đặt tên đầu miễn phí (trừ đúng oracle.renameCost)
      nguồn: global_var.CHANGE_NAME_COST_STONE, CreateRoleView.js:78-84
-FAIL [4] dùng sách EXP để lên cấp ninja
-     kỳ vọng: "có sách EXP trong túi"
-     thực tế: "túi không có sách EXP"
-     nguồn: real_bag_all.png (2 sách) + item.add_exp; mock INIT_ITEMS rỗng
+PASS [4] dùng 1 sách EXP: cấp/exp ninja theo oracle
+     sách 10010 add_exp=100, ninja 10020, cấp đội 1
+PASS [4] dùng 1 sách EXP: số sách giảm 1
+     nguồn: bag.md mục 3
 PASS [5] mua vàng bằng KC: vàng cộng đúng goods2.value
      nguồn: bảng goods2 (ConfigGoods2.ID_GOLD=2001) + oracle.goods2Row, lượt đã mua=0
 PASS [5] mua vàng bằng KC: trừ đúng tiền theo price_type/value
@@ -35,7 +31,7 @@ PASS [5] mua vàng bằng KC: trừ đúng tiền theo price_type/value
 FAIL [6] tài khoản mới chưa điểm danh lần nào
      kỳ vọng: 0
      thực tế: 30
-     nguồn: playtest_log #17; SignInInfo (MainScene.js:1262)
+     nguồn: playtest_log #17 (bug #17); SignInInfo (MainScene.js:1262)
 PASS [6] điểm danh không lỗi
      "ok"
 PASS [6] điểm danh đổi ít nhất một loại tiền
@@ -78,9 +74,7 @@ PASS [8] đánh 1 trận đấu trường không lỗi
 PASS [9] mở khoá tính năng theo cấp đội đọc từ config
      cấp 2: BEAST_OPEN_LV,FRIEND_OPEN_LV... (nguồn: global_var *_OPEN_LV)
 
-# 30/34 PASS, 4 FAIL
+# 34/35 PASS, 1 FAIL
 # FAIL:
-  - [3] đổi tên đổi team_name trên gói nhân vật: kỳ vọng true / thực tế false
-  - [3] lần đặt tên đầu miễn phí (trừ đúng oracle.renameCost): kỳ vọng 100 / thực tế 0
-  - [4] dùng sách EXP để lên cấp ninja: kỳ vọng "có sách EXP trong túi" / thực tế "túi không có sách EXP"
   - [6] tài khoản mới chưa điểm danh lần nào: kỳ vọng 0 / thực tế 30
+exit=1

@@ -9,7 +9,7 @@ const oracle = require(path.join(__dirname, "../spec/oracle.js"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const PASSWORD = "123456";
 const stamp = String(Date.now()).slice(-6);
-const ACCOUNTS = [1, 2, 3].map((i) => `tj_cmp_${i}_${stamp}`);
+const ACCOUNTS = [1, 2, 3].map((i) => `tj2_cmp_${i}_${stamp}`);
 
 const auth = (api, body) =>
   fetch(`http://127.0.0.1:${PORT}/auth?api=${api}`, {
