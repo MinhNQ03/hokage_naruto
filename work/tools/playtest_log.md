@@ -45,6 +45,73 @@ Session: fresh account (mock restarted), real clicks via `tools/player.js`. Scre
 | 39 | Mua vàng/thể lực (goods2) | Mua vàng hết lượt hôm nay, qua ngày mới | `goods2Count` reset mỗi ngày; mua vàng có bạo kích x2 (`BUY_GOLD_CRIT = 20`, push `Goods2Crit`) — spec `shop.md` | Đếm lượt không bao giờ reset (`state.js:212`); `Goods2Crit` không bao giờ được gửi (`g3.js:13`) | minor | spec shop.md |
 | 40 | Hồi thể lực (SpInfo) | Dùng thể lực → chờ 60 s | Hồi 1 điểm/`INTERVAL_SP`=60 s tới trần `level[lv].init_sp` — spec `team_level.md` mục 3 | `SpInfo` luôn trả `spTime: NOW()` (`z_seed_shop.js:43`) → đồng hồ hồi bị reset mỗi lần client hỏi, nghi ngờ thể lực không tăng (cần playtest xác nhận) | major (nghi) | spec team_level.md |
 | 41 | Ninja trùng → hồn (Hero2Soul) | Mở rương trúng ninja đã có | Số hồn nhận: `HERO2SOUL`=10 hay `round(sum_soul×0.6)`=6 (client hiển thị `BoxShowHero.js:121`) | Hai nguồn lệch; mock cộng 10 (`state.js:138`). Chưa xác định số đúng của game thật — cần xác nhận với server thật | minor (chưa xác định) | spec hero_growth.md |
+| 100 | Đổi tên nhân vật | Tài khoản mới (server hiện tại) → bấm avatar/tên trên HUD → nhập tên → xác nhận | Tên trên HUD đổi ngay; đặt lần đầu miễn phí (tên rỗng), lần sau −100 KC (`global_var.CHANGE_NAME_COST_STONE`) — spec `account.md` mục 2 | Lệnh `CreateRole` trả "thành công" nhưng **không đổi `team_name`, không trừ KC** (WS `journey.js` bước 3 FAIL: trước/sau đều `"Nhẫn Giả"`). Thêm: tên mặc định `"Nhẫn Giả"` **không rỗng** nên client coi như đã đặt tên → đòi 100 KC thay vì cho đặt miễn phí, và 3 tài khoản mới **trùng tên nhau**; bấm vào avatar ở HUD không mở được màn đổi tên | major | reports/TJ/tj2_24_rename.png, reports/TJ/account_start.txt |
+| 101 | Tutorial | Tài khoản mới → hết chuỗi hướng dẫn | 19 bước nhỏ: rương → ải 1 → đội hình → ninja → trang bị → **Thành tựu → nhận thưởng → Kỹ năng → nâng kỹ năng** (`account.md` mục 3, `GameGuide.js:180-330`) | Tutorial **dừng ở bước "Nhấp trang bị"** (`GameGuideStep` = 8), các bước 13–18 (thành tựu, kỹ năng) không bao giờ chạy; đăng nhập lại cũng không tiếp tục. Người chơi mới không được dạy 2 tính năng cuối | minor | reports/TJ/tj1_73_equip.png |
+| 102 | Intro (nút "Bỏ qua") | Tài khoản mới → intro phim → bấm "Bỏ qua" | Bỏ qua **phim**, vẫn vào trận tutorial dạy đánh | Bấm "Bỏ qua" nhảy **qua cả trận tutorial** → vào thẳng làng với guide ở bước sau; người chơi mất phần dạy chiến đấu (nghi vấn: game thật chỉ bỏ qua phim) | minor (nghi) | reports/TJ/tj2_03_intro.png, reports/TJ/tj2_04_after_skip.png |
+| 103 | Intro / Naruto & Cửu Vĩ (người dùng báo) | Tài khoản mới → intro + trận tutorial | Người dùng: "đầu game Naruto cứ hiện/biến thành CỬU VĨ, rất khó chịu" | **Không phải lỗi hero id/lineup/skin**: đội hình tutorial cố định `NewChapter.js:176` = [Rock Lee 10070, Jiraiya 10100, Tenten 10250, Naruto 10020, Sakura 10040]; địch `chapter_npc[50001]` = Orochimaru/Kimimaro(boss)/Obito/Kakuzu/Madara — **không có unit Cửu Vĩ** (đã tra `ConfigData.json`). Con Cửu Vĩ khổng lồ là **ảnh nền trận**: `LoginLogic.js:208` đặt `isInGuildMode = true` cho intro nên `FightScene.changeBackground` dùng dragonbones `skeleton_fight_scene` (`FightScene.js:190-200`) = cảnh làng cháy + Cửu Vĩ. Cả 6 file liên quan (`LoginLogic`, `NewChapter`, `FightScene`, `NewbieGuide`, `MaskLayer`, `Cache`) **giống hệt src iOS trong `work/ipa`** (`diff -q`) ⇒ đây là hành vi của game gốc, không phải mock. Phần "**cứ** hiện" là do intro **chạy lại mỗi lần `GetLastGuide` = 0**: trên server trước refactor mọi tài khoản nhận guide 0 dù nhân vật đã có cấp → mỗi lần vào lại phải xem phim + trận Cửu Vĩ ~2 phút (nay guide lưu theo tài khoản: tài khoản mới = 0 một lần, sau đó = 8) | major (UX, hành vi gốc + điều kiện lặp) | reports/TJ/tj1_10_intro.png, tj1_14_fight.png, tj1_27_fight.png, tj2_02_intro.png |
+| 104 | Toàn màn hình | Có client thứ hai (WS script) hoặc mock restart giữa phiên | Kết nối thứ hai không làm hỏng phiên đang chơi | Client hiện hộp **"Mạng bất thường, xin hãy kiểm tra rồi thử lại"**; bấm "Thử lại" không hồi phục (phải reload trang). Ghi nhận khi tôi chạy script WS song song và khi mock được restart giữa phiên (server đang được nhánh T5 sửa) | minor (test/UX) | reports/TJ/tj1_82_rename1.png |
+| 105 | Đội hình ải 1-1 (tutorial) | Tài khoản mới `tj2_p2_184411` (server hiện tại, T4a) → Cốt Truyện → Ải 1 → màn đội hình, guide "Phái Ninja mới ra trận" | Bấm thẻ ninja để đưa vào đội, rồi bấm nút bắt đầu (2 thanh kiếm) → vào trận | **Màn hình chết**: 4 ninja (Naruto/Sasuke/Sakura/Rock Lee) đều không chọn được (không hiện ✔), nút bắt đầu không ăn, **không lệnh nào được gửi**, guide kẹt ở bước 5 (`characters.data->>'guide'`=5). Bấm đúng tâm cửa sổ mask (248,124), thẻ Rock Lee (609,124), nút (1002,558) đều không tác dụng. Người chơi mới **không vào được ải 1-1** | blocker | reports/TJ/tj5_14_stage11.png, tj5_16_select.png, tj5_17_start.png |
+| 106 | Ninja → Tăng cấp | Ninja → Tenten (Lv4) → nút "Tăng cấp" → bấm ô sách EXP (túi có 1×10010, 1×10020) | Mỗi lần bấm: trừ 1 sách, +`item.add_exp` (100/500) exp, lên cấp theo `hero_level.upg_exp` | **Không phản hồi gì**: số sách vẫn 1/1, EXP 0/45, không toast, **không gửi `UseItem`** (ledger không có dòng UseItem). Bấm "Tăng Cấp Nhanh" cũng im lặng. Cùng loại "nút chết/im lặng" — trước T4a lỗi bị che vì túi không có sách | major | reports/TJ/tj6_03_levelup.png, tj6_04_useBook.png, tj6_05_book2.png |
+| 107 | HUD vàng/kim cương | Chơi tới khi hiện hộp "Mạng bất thường" (mock bị restart) → bấm "Thử lại" → chơi tiếp (thắng ải, mua vàng, mở rương càn quét, điểm danh) | Mọi thay đổi tiền hiện trên HUD như trước khi mất kết nối | HUD + model client **đứng yên ở 1.004.680 vàng / 10.000 KC** trong khi DB + ledger đã là 1.018.600 vàng / 10.290 KC (thắng ải 1-4/1-5 +3.420, BuyGoods2 +10.000/−10, Sweep +500, SignIn +300). Đăng xuất → đăng nhập lại thì số đúng. Nghi nguyên nhân: push `PlayerAttr` chỉ gửi cho socket đã gửi `PlayerInfo` (`index.js:228-232` `ws._ready`), socket nối lại không nhận | major | reports/TJ/tj3_89_retry2.png, tj4_04_bought2.png, tj6_01_state.png |
+| 108 | Lên cấp đội | Thắng ải 1-2 (cấp đội 1→2) rồi ải 1-4/1-5 (2→3) | Popup "Lên cấp" + thông báo mở khoá tính năng (`TeamLevelUpView`) | Không có popup nào: màn kết quả ghi "LV 2" nhưng về làng không có thông báo; cấp 3 cũng vậy (DB `characters.level`=3). Nghi nguyên nhân: `Player.js:87-105` hoãn popup bằng `juggler.delayCall(6s)` khi `isFighting` — juggler của màn trận bị dừng khi chuyển scene | major | reports/TJ/tj3_75_back.png, tj3_96_r15.png |
+| 109 | Trận đánh (âm thanh) | Đánh ải 1-1..1-5 (đơn vị địch 15201/15212/15213/15232/15233 chết) | Không lỗi console | Mỗi lần chết: 5 request 404 (`res/deadSound/dead_<id>.mp3/.ogg/.wav/.mp4/.m4a`) + 2 EXCEPTION (`EncodingError: Unable to decode audio data`, `NotSupportedError: no supported source`). `work/client/res/deadSound` có 53 file; **72/125 hero NPC trong config không có file** | minor | reports/TJ/tj3_34_auto.png (log /log) |
+| 110 | Đăng ký tài khoản | Màn đăng nhập → Đăng ký | Nhãn tiếng Việt | Ô thứ 3 có nhãn **tiếng Trung "确认密码"** (xác nhận mật khẩu) | minor | reports/TJ/tj3_01_signup.png |
+| 111 | Điểm danh | Tài khoản mới → icon Điểm danh | Phải bấm nút điểm danh mới nhận; "tháng này đã điểm danh 0 lần" | Vừa mở màn đã **tự nhận** thưởng (popup "Nhận thường 💎×300") và lịch ghi **"Tháng này đã điểm danh 31 lần"**, mọi ô đã đánh dấu nhận (trùng #17 — thêm bằng chứng click) | major | reports/TJ/tj4_06_signin.png |
+
+## TJ — hành trình người chơi mới (2026-10-31, nhánh `task/TJ-journey`)
+
+Công cụ: `work/tools/player.js` (Chrome mute, click thật + `/ui` + `/shot`), đối chiếu bằng
+`work/tools/spec/oracle.js` (dựng từ `ConfigData.json`) và `work/docs/game_spec/*.md`.
+Script WS chạy lại hành trình: `work/tools/journey/journey.js` (MOCK_PORT), so 3 tài khoản mới:
+`work/tools/journey/account_start_compare.js`, ảnh bằng chứng trong `reports/TJ/`.
+
+**Bối cảnh quan trọng**: server mock do nhánh T5 đang refactor đã **restart/đổi state giữa phiên test**.
+Trước restart, mọi tài khoản dùng chung một nhân vật cũ ("Nhẫn Giả 938", cấp 5–7, vàng 940k, thể lực 0,
+túi/nhẫn thuật tích luỹ) → mọi bước đều sai. Sau restart, mỗi tài khoản có nhân vật riêng và khớp đặc tả.
+Bảng dưới đây chỉ giữ các lỗi **tái hiện được trên state mới** (đã kiểm lại sau restart).
+
+### Đánh lại số bug TJ sau khi gộp master (2026-11-01) — trùng số với TSb #42–#99
+
+Bug TJ giai đoạn 1 đánh số #42–#52 **trùng số** với bug TSb vừa vào master. Đã đánh lại số và
+**gộp** những bug trùng nội dung với bug TSa/TSb đã có (không tạo dòng mới):
+
+| TJ cũ | Số mới | Nội dung | Xử lý |
+|---|---|---|---|
+| #42 | **#100** | Đổi tên nhân vật (`CreateRole` không đổi `team_name`, không trừ KC) | giữ, số mới |
+| #43 | — | Túi tài khoản mới rỗng, không có sách EXP | **trùng #22 và #28** (gộp) |
+| #44 | — | Danh sách ninja khởi đầu thiếu Sasuke/Sakura/Danzo | **trùng #21** (gộp) |
+| #45 | — | Điểm danh: bộ đếm ngày sai trên tài khoản mới | **trùng #17** (gộp) |
+| #46 | **#101** | Tutorial dừng ở bước 8, không chạy bước thành tựu/kỹ năng | giữ, số mới |
+| #47 | — | Tổng sao bản đồ không hiện số, mốc 24/48/72 không nhích | **trùng #19** (gộp) |
+| #48 | **#102** | Nút "Bỏ qua" intro nhảy qua cả trận tutorial | giữ, số mới |
+| #49 | **#103** | Naruto/Cửu Vĩ: kết luận điều tra (nền trận dragonbones + intro lặp khi guide=0) | giữ, số mới |
+| #50 | — | Chữ tràn/đè nhiều màn | **trùng #13, #20** (gộp) |
+| #51 | **#104** | "Mạng bất thường" khi có client thứ hai / mock restart | giữ, số mới |
+| #52 | — | "Đã mở toàn bộ Vĩ Thú" trên tài khoản mới | **trùng #35** (gộp) |
+
+### Đã chơi được trên state mới (tài khoản `tj_2_1753`, click thật)
+- Đăng nhập tài khoản mới → chọn server → intro phim (Làng Lá, Kakuzu, "Dừng tay lại!") → trận tutorial
+  (Sakura/Jiraiya/Naruto/Tenten/Rock Lee vs Orochimaru/Kimimaro/Obito/Kakuzu/Madara) → cutscene Lee tỉnh dậy → vào làng.
+- 2 rương tutorial **miễn phí thật**: guide "Miễn phí 1 lần" → mở xong vàng 1.000.000 và KC 10.000 **không đổi**
+  (rương Thiên Đường tặng Tenten 10250, khớp `box_drop[50013]`).
+- Ải 1-1 bằng click thật: đội hình 3 ninja, guide bàn tay chỉ đúng thẻ, `Auto` + `x3`, thắng **3 sao**;
+  kết quả: **vàng 1.000.000 → 1.001.500 (+500 ×3 "Lần đầu qua ải 3 sao")**, **thể lực 60 → 54 (−6 = `chapter.cost_sp`)**,
+  exp đội +6, mỗi ninja +12 exp (`chapter.hero_exp`), ải 2 mở. Ảnh `reports/TJ/tj2_16_win1_3star.png`.
+- HUD đọc đúng sau trận: `54/60`, `1.001.500`, `10.000` (`reports/TJ/tj2_18_map_stars.png`).
+- Chi tiết ninja: học trang bị → Máu 1286 → 1336, Công 57 → 62, Chiến lực 210 → 178→210 (`reports/TJ/tj1_73_equip.png`).
+- Mua thể lực (ramen): 0 → 75 thể lực, −75 KC đúng 1:1 (ảnh `tj1_63_sp_shop.png`, `tj1_64_sp_bought.png`).
+- `journey.js` trên tài khoản mới: 30/34 bước PASS; các bước FAIL là bug thật (#42, #43, #45).
+
+### Loại lỗi (NGUYÊN TẮC SỐ 1) — "hành động người chơi không có hiệu ứng / con số không đổi"
+| Thể hiện | Tầng đã kiểm | Đúng/Sai | Bằng chứng |
+|---|---|---|---|
+| `CreateRole` (đổi tên) | server handler trả `{}` (thành công) nhưng không gán `team_name`, không trừ KC; client chỉ đẩy `updatePlayTeamName` và đọc lại `gamePlayer.team_name` | **sai** | `journey.js` bước 3: team_name trước = sau = "Nhẫn Giả"; KC không đổi |
+| Điểm danh | `SignInInfo` đếm ngày (sai) nhưng `SignIn` trao thưởng (đúng) | **sai ở bộ đếm** | `journey.js` bước 6 |
+| Dùng sách EXP | `UseItem` đúng (cấp/exp theo `hero_level.upg_exp`, sách −1) | đúng | `journey.js` bước 4 PASS ở state cũ (có sách) |
+| Ải PvE | `BeforeFight`/`AfterFight`: thể lực −`cost_sp`, vàng +`chapter.coin` (×3 lần đầu 3 sao), exp đội/hero theo config | đúng | `journey.js` bước 7.1–7.5 PASS |
+| Mua vàng/thể lực (`BuyGoods2`) | cộng đúng `goods2.value`, trừ đúng `goods2.price` theo lượt mua (`PLAYER_GOODS2_COUNT_ID_*`) | đúng | `journey.js` bước 5 PASS, 7.x ramen PASS |
+| Đấu trường | `MatchFighters` có 5 đối thủ, `ArenaFight` trả kết quả | đúng | `journey.js` bước 8 PASS |
+| Lên cấp đội | `team_lv`/`team_exp` theo `level.upg_exp`; nhưng cộng thêm **+10 thể lực không có nguồn config** (`state.js` `addTeamExp`) | sai (đã ghi ở `team_level.md`) | `journey.js` INFO bước 7.2: sp 54 → 60 |
 
 | 42 | Hoạt động (sự kiện) | Tài khoản mới → làng → nút "Hoạt động" | 4 thẻ chính (Ưu Đãi Nạp / Phúc Lợi Ngày / Đổi Thưởng / Thử Thách) mỗi thẻ có ≥1 sự kiện; thẻ "Khác" có sự kiện config 1001 (Nạp Lần Đầu, mở vĩnh viễn) | Mock dùng `kind` 1, 2, 3, 4 — cả 4 ∉ 54 kind của `ACTIVITI_TITLE` (`zz_events.js:44-54`) ⇒ cả 5 sự kiện dồn vào thẻ "Hoạt Động Khác", 4 thẻ chính rỗng và bị ẩn (đúng triệu chứng người dùng báo "Hoạt động thiếu sự kiện") | major | spec hoat_dong.md mục 6 + bảng "Mock đang thiếu sự kiện nào" |
 | 43 | Hoạt động | Mở Hoạt động ngay sau khi tạo tài khoản mới | Mọi `process` = 0 (riêng đăng nhập tích luỹ = 1 sau lần đầu), `has_received` = 0 ⇒ chưa nhận được thưởng nào | `zz_events.js:58` gán sẵn `{9001:7, 9002:7, 9011:15, 9021:150000}` cho MỌI tài khoản ⇒ tài khoản mới nhận ngay thưởng 7 ngày / VIP / tiêu vàng | major | spec hoat_dong.md |

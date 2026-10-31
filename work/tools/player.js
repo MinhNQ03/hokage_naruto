@@ -7,6 +7,7 @@
 //   GET /eval?js=..                       evaluate JS in the page, returns JSON value (read-only checks)
 //   GET /log                              new console errors/exceptions/toasts since last call
 //   GET /reload                           reload the page (fresh session)
+//   GET /key?seq=ctrl+a,Backspace          gõ phím thật vào EditBox (xoá nội dung cũ trước khi nhập tài khoản mới)
 // usage: node player.js [port=9333] [url=http://127.0.0.1:8080/index.html]
 const { spawn } = require("child_process");
 const http = require("http");
@@ -109,6 +110,22 @@ async function click(x, y) {
   await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
 }
 
+// Bàn phím thật cho EditBox (xoá nội dung cũ trước khi đăng ký tài khoản mới):
+//   /key?seq=ctrl+a,Backspace
+async function keySeq(seq) {
+  const mods = { ctrl: 2, alt: 1, shift: 8, meta: 4 };
+  for (const raw of seq.split(",")) {
+    const parts = raw.trim().split("+");
+    const k = parts.pop();
+    const modifiers = parts.reduce((m, p) => m | (mods[p] || 0), 0);
+    const code = /^[a-zA-Z]$/.test(k) ? "Key" + k.toUpperCase() : k;
+    const key = k.length === 1 ? k : k;
+    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", modifiers, key, code, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : (k === "Backspace" ? 8 : 0) });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", modifiers, key, code, windowsVirtualKeyCode: key.length === 1 ? key.toUpperCase().charCodeAt(0) : (k === "Backspace" ? 8 : 0) });
+    await sleep(40);
+  }
+}
+
 (async () => {
   const t = await send("Target.getTargets", {}, undefined);
   const page = t.result.targetInfos.find((x) => x.type === "page");
@@ -138,6 +155,7 @@ async function click(x, y) {
         return reply({ ok: true });
       }
       if (u.pathname === "/type") { await send("Input.insertText", { text: q("text") || "" }); return reply({ ok: true }); }
+      if (u.pathname === "/key") { await keySeq(q("seq") || ""); return reply({ ok: true }); }
       if (u.pathname === "/eval") {
         const r = await send("Runtime.evaluate", { expression: q("js"), returnByValue: true });
         return reply({ value: r.result && r.result.result ? r.result.result.value : null, error: r.result && r.result.exceptionDetails ? r.result.exceptionDetails.text : null });
