@@ -105,8 +105,8 @@ lệnh làm đổi số.
   `SdkManager.js:36`).
 - Nhận thư: có thể là nguồn vàng/kim cương/vật phẩm (mục 4); client cập nhật túi + HUD qua push
   `Item`/`PlayerAttr`.
-- Tutorial: bước 14 là thành tựu (TSb), bước 11-12 là trang bị (`equip_gem.md`), bước 17-18 là kỹ năng
-  (`ninja_growth.md`).
+- Tutorial: bước 14 là thành tựu (TSb), bước 11-12 là trang bị (`equip.md`), bước 17-18 là kỹ năng
+  (`hero_growth.md`).
 
 ## Kỳ vọng cho tài khoản mới
 - `team_lv=1`, `team_exp=0`, `vip_lv=8`, `vip_exp=0`, `gold=1.000.000`, `stone=10.000`, `sp=60` (/60).
@@ -147,5 +147,5 @@ for bid in (50013,50023):
 | `CreateRole` | `handlers/g1.js:48` (`ok()`) | **sai** | không đổi `team_name`, không trừ 100 kim cương → playtest “không đổi tên được” |
 | Tài khoản mới | `state.js:52-66`, `state.js:102-109` | đúng theo config | `team_name` mặc định `"Nhẫn Giả <số>"` (state.js:59) → client coi như **đã có tên** nên không mở hộp đặt tên miễn phí; game thật để rỗng cho người chơi đặt |
 | `ChangeIcon` | `rpc_handlers.js:24` (`{}`) | thiếu | không đổi avatar (không trừ gì, không đẩy `PlayerAttr`) |
-| `MessageInfo`/`ReadMessage` | `handlers/zz_events.js:187-195` | **sai** (xem bug #26) | thư tân thủ khai `type:3, item_id:0, amount:1000000` → `grant` hiểu là **trao ninja id 0** và `type:4` chỉ +1.000 vàng |
+| `MessageInfo`/`ReadMessage` | `handlers/zz_events.js:97-107,187-195` | **sai** (bug #26) | thư tân thủ do mock tự bịa (config không có bảng thư). Mock khai quà theo numbering *ActiveItem* (`type 3` = vàng, `type 4` = kim cương, `zz_events.js:10,19`), nhưng client vẽ quà trong thư theo `BOXDROPTYPE_*` (`MailReward.js:249-283`: 3 = ninja, 4 = vàng, 5 = kim cương) → thư hiện "ninja id 0 ×1.000.000" và "1.000 vàng" trong khi `ReadMessage` thật sự cộng 1.000.000 vàng + 1.000 kim cương lên trên `INIT_*` |
 | `Time` | `rpc_handlers.js:11` | đúng | `time` + `offset` |

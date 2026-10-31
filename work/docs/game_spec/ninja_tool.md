@@ -31,7 +31,7 @@ Nguồn: bảng `ninja_tool` (134 dòng), `box_drop`/`box` (type 13 = ninja tool
 ## Hiện trạng mock
 | Lệnh | handler | đúng/sai | ghi chú |
 |---|---|---|---|
-| `WearNinjaTool` | `handlers/zzz_hero_growth.js:71-87` | đúng | tháo tool cũ về túi |
+| `WearNinjaTool` | `handlers/zzz_hero_growth.js:75-90` | đúng | tháo tool cũ về túi |
 | `UnWearNinjaTool` | `zzz_hero_growth.js:92-103` | đúng | |
 | `UpgradeNinjaTool` | `zzz_hero_growth.js:105-133` | đúng | trừ `need+1` tool, vàng, kim cương, `forge_item`; thưởng `forge_box` |
 | nhận tool từ rương | `state.js:185` (`case 13`) | đúng | |
