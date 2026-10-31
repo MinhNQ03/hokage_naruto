@@ -1,8 +1,7 @@
 // T7b — Vận hành còn lại, chạy thật đầu-cuối:
 //   * Thông báo: chữ chạy trong làng (`LanternInfo` + push `Lantern`) và bảng thông báo màn đăng nhập
 //     (`get_notifications`) — đúng hai chỗ client đọc;
-//   * Chu kỳ: đọc/ghi file lịch sự kiện (work/server/data/events.json của T4a). File CHƯA có trên master
-//     -> API trả 409 và KHÔNG tạo file (không tự dựng hệ sự kiện thứ hai); có file thì ghi được, có audit;
+//   * (Chu kỳ: đã tách sang tests/t7b_cycle.js — nối thật vào work/server/data/events.json);
 //   * Nạp & các gói: xem gói (seed từ config) + cấp tay có lý do -> đơn nạp + thư GM;
 //   * Quà Battle Pass: offline ghi thẳng, online xếp hàng -> game áp vào state đang chạy (BattlePassInfo
 //     của người chơi thấy premium/XP mới).
@@ -17,16 +16,18 @@ const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 const H = new Harness({ schema: process.env.T7B_SCHEMA || "j9b_ops", mockPort: 8909, adminPort: 8900 });
 const pg = (text, params) => sql(text, params, H.schema);
 
-// File lịch sự kiện dùng cho test: nằm trong repo (bằng chứng), KHÔNG phải file của game trên master.
-const EVENTS_FILE = path.join(__dirname, "../reports/T7b/cycle_events_test.json");
+// Console đọc file lịch sự kiện của game (trang Chu kỳ) — test này không sửa nó, nhưng vẫn trỏ console
+// vào bản sao trong repo để không bao giờ chạm file thật (test trang Chu kỳ là t7b_cycle.js).
+const EVENTS_COPY = path.join(__dirname, "../reports/T7b/cycle_events_ops_copy.json");
+const EVENTS_REAL = path.join(__dirname, "../../server/data/events.json");
 
 (async () => {
   try {
-    fs.mkdirSync(path.dirname(EVENTS_FILE), { recursive: true });
-    if (fs.existsSync(EVENTS_FILE)) fs.unlinkSync(EVENTS_FILE);       // bắt đầu từ "chưa có file"
+    fs.mkdirSync(path.dirname(EVENTS_COPY), { recursive: true });
+    fs.copyFileSync(EVENTS_REAL, EVENTS_COPY);
     await H.prepare();
-    await H.startMock();
-    await H.startAdmin({ GAME_EVENTS_FILE: EVENTS_FILE });
+    await H.startMock({ GAME_EVENTS_FILE: EVENTS_COPY });
+    await H.startAdmin({ GAME_EVENTS_FILE: EVENTS_COPY });
     await H.loginAdmin();
 
     const player = await H.playAs(1, "t7b_ops");
@@ -83,54 +84,6 @@ const EVENTS_FILE = path.join(__dirname, "../reports/T7b/cycle_events_test.json"
     H.check("loại thông báo lạ -> 400", badKind.status === 400, JSON.stringify(badKind.body && badKind.body.error));
     const badText = await H.api.post("/api/announcements", { kind: "marquee", text: "", reason: "thử nội dung rỗng" });
     H.check("nội dung rỗng -> 400", badText.status === 400, JSON.stringify(badText.body && badText.body.error));
-
-    // ================= CHU KỲ =================
-    // 5. file lịch sự kiện CHƯA có (đúng trạng thái master) -> không ghi, không tạo file
-    const cyc0 = await H.api.get("/api/cycle");
-    H.check("Chu kỳ: báo rõ file lịch sự kiện chưa có trên nhánh này (present=false + đường dẫn)",
-      cyc0.status === 200 && cyc0.body.events_file.present === false &&
-      cyc0.body.events_file.path === EVENTS_FILE && !!cyc0.body.events_file.note,
-      JSON.stringify(cyc0.body.events_file).slice(0, 140));
-    H.check("Chu kỳ: vẫn đọc được sự kiện trong config game (server_activity) để đối chiếu",
-      Array.isArray(cyc0.body.config_events) && cyc0.body.config_events.length >= 1 &&
-      !!cyc0.body.config_events[0].name, JSON.stringify(cyc0.body.config_events[0] && cyc0.body.config_events[0].name));
-    H.check("Chu kỳ: có mốc reset ngày/tuần/tháng tính từ giờ máy",
-      !!cyc0.body.resets.next_daily && !!cyc0.body.resets.next_weekly && !!cyc0.body.resets.next_monthly,
-      JSON.stringify(cyc0.body.resets).slice(0, 120));
-    const write0 = await H.api.post("/api/cycle/events", {
-      reason: "thử ghi khi chưa có file", events: [{ id: 1, name: "Tết", from: 1, to: 2 }],
-    });
-    H.check("Chu kỳ: chưa có file -> 409 và KHÔNG tự tạo file (không dựng hệ sự kiện thứ hai)",
-      write0.status === 409 && !fs.existsSync(EVENTS_FILE), JSON.stringify(write0.body && write0.body.error).slice(0, 120));
-
-    // 6. T4a đưa file vào -> console đọc + ghi được
-    fs.writeFileSync(EVENTS_FILE, JSON.stringify({ events: [{ id: 9001, name: "Đăng nhập 3 ngày", from: 100, to: 200, kind: 1 }] }, null, 2));
-    const cyc1 = await H.api.get("/api/cycle");
-    H.check("Chu kỳ: có file -> đọc được danh sách sự kiện (present=true, count=1)",
-      cyc1.body.events_file.present === true && cyc1.body.events_file.count === 1 && cyc1.body.events[0].id === 9001,
-      JSON.stringify(cyc1.body.events_file));
-    const write1 = await H.api.post("/api/cycle/events", {
-      reason: "Thêm sự kiện Tết theo kế hoạch",
-      events: [
-        { id: 9001, name: "Đăng nhập 3 ngày", from: 100, to: 200, kind: 1 },
-        { id: 9002, name: "Sự kiện Tết", from: 300, to: 400, kind: 2 },
-      ],
-    });
-    H.check("Chu kỳ: ghi lịch sự kiện -> 200, file trên đĩa có 2 sự kiện",
-      write1.status === 200 && JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8")).events.length === 2,
-      "file=" + fs.readFileSync(EVENTS_FILE, "utf8").replace(/\s+/g, " ").slice(0, 120));
-    const cyc2 = await H.api.get("/api/cycle");
-    H.check("Chu kỳ: đọc lại thấy đúng 2 sự kiện vừa ghi", cyc2.body.events_file.count === 2);
-    const writeBad = await H.api.post("/api/cycle/events", { reason: "thử sự kiện thiếu tên", events: [{ id: 1 }] });
-    H.check("Chu kỳ: sự kiện thiếu tên -> 400", writeBad.status === 400, JSON.stringify(writeBad.body && writeBad.body.error));
-    const writeDup = await H.api.post("/api/cycle/events", {
-      reason: "thử trùng id", events: [{ id: 5, name: "A", from: 1, to: 2 }, { id: 5, name: "B", from: 1, to: 2 }],
-    });
-    H.check("Chu kỳ: trùng id sự kiện -> 400", writeDup.status === 400, JSON.stringify(writeDup.body && writeDup.body.error));
-    const auditCycle = await H.api.get("/api/audit?action=cycle_events_write&limit=3");
-    H.check("Chu kỳ: nhật ký GM ghi lần sửa lịch (trước/sau + lý do)",
-      auditCycle.body.rows.length === 1 && !!auditCycle.body.rows[0].before && !!auditCycle.body.rows[0].reason,
-      JSON.stringify(auditCycle.body.rows[0] && auditCycle.body.rows[0].after).slice(0, 120));
 
     // ================= NẠP & CÁC GÓI =================
     const rec = await H.api.get("/api/recharge");
@@ -198,9 +151,13 @@ const EVENTS_FILE = path.join(__dirname, "../reports/T7b/cycle_events_test.json"
       !!bpRow[0].bp && Number(bpRow[0].bp.premium) === 1 && Number(bpRow[0].bp.xp) === 600, JSON.stringify(bpRow[0].bp));
 
     // 8. nhân vật offline -> ghi thẳng DB
+    // Đóng socket chỉ xoá `characters.online_at`; trong 60 s đầu T7a vẫn coi là online vì
+    // `last_seen_at` vừa đổi (login-race: admin/lib/online.js + test/t7a_contract.js). Cho
+    // `last_seen_at` lùi 3 phút = nhân vật đã thoát từ lâu, đúng định nghĩa offline của T7a.
     const other = await H.playAs(1, "t7b_ops2");
     other.ws.close();
     await H.sleep(400);
+    await pg("UPDATE characters SET last_seen_at = now() - interval '3 minutes' WHERE id = $1", [other.characterId]);
     const offGrant = await H.api.post("/api/battlepass/grant", {
       character_id: other.characterId, premium: true, reason: "Cấp premium cho nhân vật offline",
     });
@@ -248,7 +205,7 @@ const EVENTS_FILE = path.join(__dirname, "../reports/T7b/cycle_events_test.json"
   } catch (e) {
     H.check("test chạy hết (không throw)", false, e.message + "\n" + (e.stack || "").split("\n")[1]);
   } finally {
-    if (fs.existsSync(EVENTS_FILE)) fs.unlinkSync(EVENTS_FILE);
+    if (fs.existsSync(EVENTS_COPY)) fs.unlinkSync(EVENTS_COPY);
     await H.finish();
   }
 })();

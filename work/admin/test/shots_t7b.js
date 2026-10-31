@@ -135,13 +135,9 @@ function resetSchema() {
     await call("POST", "/api/settings/admins", {
       username: "ctv_chamsoc", password: "ctv-pass-1234", role: "viewer", reason: "Tạo tài khoản cho CTV chăm sóc",
     });
-    // Lịch sự kiện: dùng file demo (đường dẫn của game là work/server/data/events.json — T4a sẽ thêm).
-    fs.writeFileSync(eventsFile, JSON.stringify({
-      events: [
-        { id: 9001, name: "Đăng nhập 3 ngày", from: 1735689600, to: 1738368000, kind: 1 },
-        { id: 9002, name: "Sự kiện Tết 2026", from: 1738368000, to: 1740787200, kind: 2 },
-      ],
-    }, null, 2));
+    // Lịch sự kiện: ảnh chụp dùng BẢN SAO của lịch thật (work/server/data/events.json) để trang Chu kỳ
+    // hiện đúng dữ liệu người chơi đang chạy — không sửa file của game.
+    fs.copyFileSync(path.join(__dirname, "../../server/data/events.json"), eventsFile);
 
     chrome = launch({ width: 1440, height: 900, profile: "/tmp/admin-shot-t7b-" + process.pid });
     await chrome.attach();
@@ -200,10 +196,30 @@ function resetSchema() {
     await sleep(400);
     await chrome.shot(path.join(OUT, "14_dong-mo-server.png"));
 
-    // ---- 6. Chu kỳ (dùng file demo để thấy phần sửa lịch) ----
+    // ---- 6. Chu kỳ (lịch thật của game: bản sao data/events.json) ----
     await chrome.evaluate("location.hash='#/cycle'");
     await chrome.waitFor("!!document.querySelector('#cycBox .card')", "trang Chu kỳ");
-    await sleep(400);
+    await sleep(600);
+    // Không đọc được ảnh trong lượt chạy này → kiểm bằng DOM: đủ 10 sự kiện + ô nhập không tràn thẻ.
+    const cycUi = await chrome.evaluate(`(function(){
+      var cards = document.querySelectorAll('#cycRows [data-ev]');
+      var over = 0, boxes = 0;
+      document.querySelectorAll('#cycRows [data-ev] input, #cycRows [data-ev] select').forEach(function(el){
+        boxes += 1;
+        var r = el.getBoundingClientRect(), pr = el.closest('[data-ev]').getBoundingClientRect();
+        if (r.width < 40 || r.right > pr.right + 1 || r.left < pr.left - 1) over += 1;
+      });
+      return JSON.stringify({ events: cards.length, boxes: boxes, overflow: over,
+        kinds: (document.querySelectorAll('#cycRows .cyc-kind')[0]||{}).options ? document.querySelectorAll('#cycRows .cyc-kind')[0].options.length : 0,
+        types: (document.querySelectorAll('#cycRows .cyc-types')[0]||{}).options ? document.querySelectorAll('#cycRows .cyc-types')[0].options.length : 0 });
+    })()`);
+    const ui = JSON.parse(cycUi || "{}");
+    console.log("Chu kỳ (DOM): " + cycUi);
+    if (ui.events !== 10 || ui.overflow !== 0 || !ui.kinds || !ui.types) {
+      throw new Error("trang Chu kỳ hiển thị sai: " + cycUi);
+    }
+    await chrome.evaluate("document.getElementById('cycRows').scrollIntoView();");
+    await sleep(200);
     await chrome.shot(path.join(OUT, "15_chu-ky.png"));
 
     // ---- 7. Nạp & các gói ----

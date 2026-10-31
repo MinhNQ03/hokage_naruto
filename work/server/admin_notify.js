@@ -20,6 +20,8 @@ const mailStore = require("./mail_store");
 const giftStore = require("./giftcode_store");
 const announceStore = require("./announce_store");
 const BP = require("./battlepass_state");
+// T7b: lịch sự kiện là file `data/events.json` (admin ghi nguyên tử rồi NOTIFY) — nạp lại ngay.
+const ACTIVITY = require("./activity_store");
 
 const CHANNEL = "ninja_admin";
 // ledger kind (admin gửi) -> field trong state.attr. Tên kind trùng LEDGER_ATTR của T5b.
@@ -239,6 +241,12 @@ function handle(payload) {
   if (ev.type === "server_status") { onServerStatus(ev); return Promise.resolve(); }
   if (ev.type === "mail_new") return onMailNew(ev).catch((e) => console.log("[admin-notify] lỗi nạp thư: " + e.message));
   if (ev.type === "announcement") return onAnnouncement(ev).catch((e) => console.log("[admin-notify] lỗi nạp thông báo: " + e.message));
+  if (ev.type === "events") {
+    const r = ACTIVITY.reload();
+    if (r.ok) console.log("[admin-notify] nạp lại lịch sự kiện: " + r.count + " sự kiện");
+    else console.log("[admin-notify] KHÔNG nạp được lịch sự kiện: " + r.error);
+    return Promise.resolve();
+  }
   if (ev.type === "gift_codes") {
     return giftStore.reload()
       .then((n2) => console.log("[admin-notify] nạp lại " + n2 + " mã quà tặng"))

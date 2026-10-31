@@ -1,17 +1,23 @@
-// "Chu kỳ" (T7b): lịch sự kiện + mốc reset.
+// "Chu kỳ" (T7b): sửa lịch sự kiện + xem mốc reset.
 //
-// NGUỒN SỰ THẬT của lịch sự kiện: file `work/server/data/events.json` do nhánh T4a đưa vào. File đó
-// CHƯA có trên master, và đúng luật "không tự tạo hệ sự kiện thứ hai" nên trang này:
-//   * nếu file có -> đọc/ghi file đó (ghi nguyên tử: tmp + rename), có audit;
-//   * nếu file chưa có -> báo rõ `present:false` + đường dẫn, KHÔNG tự tạo file, KHÔNG ghi vào bảng
-//     khác để thay thế; phần "Sự kiện trong config" chỉ ĐỌC bảng `server_activity` của ConfigData.
-// Đường dẫn đổi được bằng GAME_EVENTS_FILE (test dùng file tạm trong work/tools/reports/T7b/).
+// NGUỒN SỰ THẬT của lịch sự kiện: file `work/server/data/events.json` (nhánh T4a đưa vào, nhánh T7b
+// nối vào console). Trang này:
+//   * đọc file đó và trả về đúng các trường người chơi thấy: title/kind/types/conditions/rewards/cycle;
+//   * sửa = ghi lại CHÍNH file đó, nguyên tử (file tạm cùng thư mục + rename) nên game không bao giờ
+//     đọc phải file dở; phần "Sự kiện trong config" chỉ ĐỌC bảng `server_activity` của ConfigData;
+//   * kiểm LUẬT (work/server/events_schema.js — cùng module activity_store dùng lúc nạp) TRƯỚC khi
+//     ghi: file sai luật làm activity_store ném lỗi lúc nạp, nên console không được phép tạo ra nó;
+//   * ghi xong NOTIFY kênh `ninja_admin` {type:'events'} để game nạp lại ngay (không cần restart);
+//     activity_store cũng tự so mtime+size ở mỗi lệnh của người chơi nên kể cả mất NOTIFY vẫn đúng;
+//   * mọi lần ghi có `admin_audit_log` (trước/sau + danh sách trường đã đổi + lý do).
+// Đường dẫn đổi được bằng GAME_EVENTS_FILE (test chạy trên bản sao, không đụng file của game).
 const fs = require("fs");
 const path = require("path");
 const { pool } = require("../lib/db");
-const { writeAudit } = require("../lib/audit");
+const { writeAudit, notify } = require("../lib/audit");
 const { httpError, bodyText } = require("../lib/http");
 const CONS = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const SCHEMA = require(path.join(__dirname, "../../server/events_schema"));
 
 const EVENTS_FILE = process.env.GAME_EVENTS_FILE ||
   path.join(__dirname, "../../server/data/events.json");
@@ -35,45 +41,47 @@ function resets(now) {
   };
 }
 
-// Đọc file lịch sự kiện. Không có file -> {present:false, note} (không tạo file).
+function mtimeOf() {
+  try { return fs.statSync(EVENTS_FILE).mtime; } catch (e) { return null; }
+}
+
+// Đọc + kiểm file lịch sự kiện. Không có file -> {present:false, note} (không tự tạo file).
 function readEvents() {
   if (!fs.existsSync(EVENTS_FILE)) {
     return {
       present: false, path: EVENTS_FILE, events: [], count: 0, mtime: null,
-      note: "Chưa có file lịch sự kiện trên nhánh này (T4a sẽ đưa work/server/data/events.json vào). " +
-        "Trang này không tự tạo file và không ghi lịch sự kiện vào bảng khác để tránh hệ sự kiện thứ hai.",
+      errors: [], warnings: [],
+      note: "Chưa có file lịch sự kiện của game (" + EVENTS_FILE + "). Trang này không tự tạo file để " +
+        "tránh dựng hệ sự kiện thứ hai; hãy trỏ GAME_EVENTS_FILE tới file lịch sự kiện cần sửa.",
     };
   }
   let raw;
   try {
     raw = fs.readFileSync(EVENTS_FILE, "utf8");
   } catch (e) {
-    return { present: true, path: EVENTS_FILE, events: [], count: 0, mtime: null, error: "Không đọc được file: " + e.message };
+    return { present: true, path: EVENTS_FILE, events: [], count: 0, mtime: null, errors: ["Không đọc được file: " + e.message], warnings: [] };
   }
-  let parsed;
+  let doc;
   try {
-    parsed = JSON.parse(raw);
+    doc = JSON.parse(raw);
   } catch (e) {
-    return { present: true, path: EVENTS_FILE, events: [], count: 0, mtime: mtimeOf(), error: "File không phải JSON hợp lệ: " + e.message };
+    return { present: true, path: EVENTS_FILE, events: [], count: 0, mtime: mtimeOf(), errors: ["File không phải JSON hợp lệ: " + e.message], warnings: [] };
   }
-  const arrayShape = Array.isArray(parsed);
-  const events = arrayShape ? parsed : (parsed && Array.isArray(parsed.events) ? parsed.events : null);
-  if (!events) {
-    return { present: true, path: EVENTS_FILE, events: [], count: 0, mtime: mtimeOf(), error: "File phải là mảng sự kiện hoặc {events:[...]}" };
-  }
-  return { present: true, path: EVENTS_FILE, events, count: events.length, mtime: mtimeOf(), shape: arrayShape ? "array" : "object" };
+  const check = SCHEMA.validate(doc);
+  const events = doc && Array.isArray(doc.events) ? doc.events : [];
+  return {
+    present: true, path: EVENTS_FILE, events, count: events.length, mtime: mtimeOf(),
+    reset_hour: doc && doc.reset_hour !== undefined ? Number(doc.reset_hour) : null,
+    errors: check.errors, warnings: check.warnings,
+  };
 }
 
-// Tài liệu gốc của file (giữ các khoá phụ khi file là {events:[...], ...}).
+// Tài liệu gốc của file (giữ _doc/_sources/các khoá phụ khi ghi lại).
 function readDoc() {
   try {
     const parsed = JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8"));
     return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
   } catch (e) { return {}; }
-}
-
-function mtimeOf() {
-  try { return fs.statSync(EVENTS_FILE).mtime; } catch (e) { return null; }
 }
 
 async function overview() {
@@ -84,8 +92,13 @@ async function overview() {
        FROM servers s ORDER BY s.id`
   );
   return {
-    events_file: { path: file.path, present: file.present, count: file.count, mtime: file.mtime, error: file.error, note: file.note },
+    events_file: {
+      path: file.path, present: file.present, count: file.count, mtime: file.mtime,
+      reset_hour: file.reset_hour, errors: file.errors, warnings: file.warnings, note: file.note,
+    },
     events: file.events,
+    // Ô chọn/nhãn cho trang (kind theo 4 thẻ, types, chu kỳ, loại quà) — cùng nguồn với luật kiểm.
+    schema: SCHEMA.meta(),
     // Sự kiện trong config game (bảng server_activity) — chỉ để đối chiếu, KHÔNG ghi.
     config_events: CONS.server_activity.map((r) => ({
       activity_id: Number(r.activity_id), name: r.name, desc: r.desc, from_day: r.from_day, to_day: r.to_day,
@@ -100,57 +113,85 @@ async function overview() {
   };
 }
 
-// Kiểm một dòng lịch sự kiện: đủ id/tên/thời gian, thời gian đọc được, không trùng id.
-function checkEvent(e, i) {
-  const where = "sự kiện #" + (i + 1) + ": ";
-  if (!e || typeof e !== "object") return where + "không phải đối tượng";
-  if (e.id === undefined || e.id === null || String(e.id).trim() === "") return where + "thiếu id";
-  const name = e.name || e.title;
-  if (!name || String(name).trim().length < 2) return where + "thiếu tên sự kiện (name/title)";
-  for (const k of ["from", "to", "from_time", "to_time"]) {
-    if (!(k in e)) continue;
-    const t = Number(e[k]);
-    if (!Number.isFinite(t) || t <= 0) return where + k + " phải là số giây > 0";
+// Trường thay đổi giữa hai sự kiện (để nhật ký GM đọc được "sửa gì", không chỉ "đổi danh sách").
+const FIELDS = ["title", "kind", "types", "conditions", "cycle", "rewards", "content", "why"];
+function diffEvents(before, after) {
+  const byId = {};
+  for (const e of before) if (e && e.id !== undefined) byId[Number(e.id)] = e;
+  const out = [];
+  for (const e of after) {
+    const old = byId[Number(e && e.id)];
+    if (!old) { out.push({ id: Number(e.id), action: "add" }); continue; }
+    const changed = FIELDS.filter((f) => JSON.stringify(old[f]) !== JSON.stringify(e[f]));
+    if (changed.length) {
+      out.push({
+        id: Number(e.id), action: "edit", fields: changed,
+        before: changed.reduce((o, f) => (o[f] = old[f], o), {}),
+        after: changed.reduce((o, f) => (o[f] = e[f], o), {}),
+      });
+    }
   }
-  return null;
+  const afterIds = new Set(after.map((e) => Number(e && e.id)));
+  for (const e of before) if (e && e.id !== undefined && !afterIds.has(Number(e.id))) out.push({ id: Number(e.id), action: "remove" });
+  return out.slice(0, 30);
 }
 
+// Ghi danh sách sự kiện: kiểm luật trước, ghi nguyên tử, NOTIFY cho game, ghi nhật ký — một chiều.
 async function writeEvents(ctx) {
   const reason = bodyText(ctx.body, "reason", 300);
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
   const list = ctx.body.events;
-  if (!Array.isArray(list)) throw httpError(400, "events phải là mảng");
-  if (list.length > 200) throw httpError(400, "Tối đa 200 sự kiện");
-  const seen = new Set();
-  for (let i = 0; i < list.length; i += 1) {
-    const bad = checkEvent(list[i], i);
-    if (bad) throw httpError(400, bad);
-    const key = String(list[i].id).trim();
-    if (seen.has(key)) throw httpError(400, "Trùng id sự kiện: " + key);
-    seen.add(key);
+  if (!Array.isArray(list)) throw httpError(400, "events phải là mảng sự kiện");
+  if (!fs.existsSync(EVENTS_FILE)) {
+    // Không tạo file: lịch sự kiện là file của game, xem ghi chú ở đầu file.
+    throw httpError(409, "Chưa có " + EVENTS_FILE + " — không tạo file mới trên đường dẫn này. " +
+      "Đặt GAME_EVENTS_FILE để trỏ tới file lịch sự kiện cần sửa.");
   }
   const before = readEvents();
-  if (!before.present) {
-    // Không tạo file: lịch sự kiện là của T4a, xem ghi chú ở đầu file.
-    throw httpError(409, "Chưa có " + EVENTS_FILE + " trên nhánh này — không ghi (tránh tạo hệ sự kiện thứ hai). " +
-      "Đặt GAME_EVENTS_FILE để trỏ tới file lịch sự kiện khác.");
+  if (!Array.isArray(before.events)) throw httpError(409, "Không đọc được lịch sự kiện hiện tại: " + (before.errors || []).join("; "));
+
+  // Giữ nguyên các khoá phụ của file (_doc, _sources...) và reset_hour nếu client gửi lên.
+  const doc = Object.assign({}, readDoc(), { events: list });
+  if (ctx.body.reset_hour !== undefined && ctx.body.reset_hour !== null && ctx.body.reset_hour !== "") {
+    doc.reset_hour = Number(ctx.body.reset_hour);
   }
-  // Giữ dạng tài liệu như file đang có (mảng trần hoặc {events:[...]}), chỉ thay danh sách.
-  const doc = before.shape === "object" ? Object.assign({}, readDoc(), { events: list }) : list;
+  // KIỂM LUẬT TRƯỚC KHI GHI: activity_store ném lỗi lúc nạp nếu kind lạ / thiếu thẻ / quà sai numbering.
+  const check = SCHEMA.validate(doc);
+  if (check.errors.length) {
+    throw httpError(400, "Lịch sự kiện không hợp lệ (" + check.errors.length + " lỗi): " +
+      check.errors.slice(0, 5).join("; ") + (check.errors.length > 5 ? " …" : ""));
+  }
+
   // Ghi nguyên tử: file tạm cùng thư mục rồi rename, để game không bao giờ đọc phải file dở.
   const tmp = EVENTS_FILE + ".tmp-" + process.pid + "-" + Date.now();
-  fs.writeFileSync(tmp, JSON.stringify(doc, null, 2) + "\n", "utf8");
-  fs.renameSync(tmp, EVENTS_FILE);
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(doc, null, 2) + "\n", "utf8");
+    fs.renameSync(tmp, EVENTS_FILE);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch (e2) { /* chưa tạo */ }
+    throw httpError(500, "Không ghi được file lịch sự kiện: " + e.message);
+  }
+
+  const changes = diffEvents(before.events, list);
   const { tx } = require("../lib/db");
   return tx(async (client) => {
     const audit = await writeAudit(client, {
       adminId: ctx.admin.id, ip: ctx.ip, action: "cycle_events_write", targetType: "file",
       targetId: null,
-      before: { count: before.count, ids: before.events.map((e) => e.id).slice(0, 50) },
-      after: { count: list.length, ids: list.map((e) => e.id).slice(0, 50), path: EVENTS_FILE },
+      before: { count: before.count, ids: before.events.map((e) => Number(e.id)).slice(0, 50) },
+      after: { count: list.length, ids: list.map((e) => Number(e.id)).slice(0, 50), path: EVENTS_FILE, changes },
       reason,
     });
-    return { events_file: { path: EVENTS_FILE, present: true, count: list.length, mtime: mtimeOf() }, events: list, audit };
+    // Game nạp lại ngay (activity_store.reload) — không cần restart; gửi trong transaction nên chỉ tới
+    // tay game khi COMMIT.
+    await notify(client, {
+      type: "events", audit_id: audit.id, admin_id: ctx.admin.id,
+      count: list.length, changes: changes.length,
+    });
+    return {
+      events_file: { path: EVENTS_FILE, present: true, count: list.length, mtime: mtimeOf(), reset_hour: doc.reset_hour, errors: [], warnings: check.warnings },
+      events: list, changes, warnings: check.warnings, audit,
+    };
   });
 }
 

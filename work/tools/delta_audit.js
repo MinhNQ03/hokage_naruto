@@ -189,29 +189,33 @@ const CASES = [
     }
     return [{ cmd: "ReceiveAchievement", params: [10001], expect, note: "nhận thưởng thành tựu theo ConfigData.achievement (item1/2/3)" }];
   })(),
-  // Hoạt động: tiến độ do activity_store giữ (types 12 đấu trường...), nên setup cho sự kiện types 12 đủ mốc.
-  {
-    cmd: "ReceivedEventAward",
-    setup: () => {
-      const ACT = require(path.join(SERVER, "activity_store"));
-      const ev = ACT.ALL.find((a) => Number(a.types) === 12);
-      ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 1;
-      return [Number(ev.types), ev.id];
-    },
-    params: (p) => p, anyGain: true, note: "nhận quà hoạt động đã đủ điều kiện (types 12 đấu trường)",
-  },
-  // Sự kiện 9001 (types 1) vẫn có trong data/events.json nhưng params cũ `[0, 9001]` là types hard-code
-  // của mock zz_events đã bỏ: lấy types + mốc từ chính activity_store để vẫn kiểm đường trao quà này.
-  {
-    cmd: "ReceivedEventAward",
-    setup: () => {
-      const ACT = require(path.join(SERVER, "activity_store"));
-      const ev = ACT.ALL.find((a) => Number(a.id) === 9001);
-      ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 1;
-      return [Number(ev.types), ev.id];
-    },
-    params: (p) => p, anyGain: true, note: "nhận quà sự kiện 9001 đủ mốc (types theo data/events.json)",
-  },
+  // Hoạt động: quà sự kiện phải ĐÚNG cái client vẽ trong màn Hoạt động. Sinh một case cho MỌI sự kiện
+  // có quà trong lịch đang chạy (activity_store đọc data/events.json — admin sửa được, nên danh sách này
+  // đổi theo file). Bảng dưới là numbering ActiveItem mà client dùng để vẽ quà (Activity.js:92-106,
+  // ActiveItem.js:184-195), viết ĐỘC LẬP với state.grantActive để test bắt được lỗi mapping.
+  ...(() => {
+    const ACT = require(path.join(SERVER, "activity_store"));
+    const KEY = { 1: "item", 2: "equip", 12: "tool" };
+    const ATTR = { 3: "attr.gold", 4: "attr.stone", 5: "attr.sp", 6: "attr.arena_point", 7: "attr.dark_arena_point", 8: "attr.ninja_point" };
+    return ACT.ALL.filter((a) => (a.rewards || []).length).map((ev) => {
+      const expect = {};
+      for (const r of ev.rewards || []) {
+        const t = Number(r.type);
+        const k = ATTR[t] ? ATTR[t] : KEY[t] ? KEY[t] + "." + Number(r.item_id || 0) : null;
+        if (!k) continue;
+        expect[k] = (expect[k] || 0) + (Number(r.amount) || 1);
+      }
+      return {
+        cmd: "ReceivedEventAward",
+        setup: () => {
+          ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 0;
+          return [Number(ev.types), ev.id];
+        },
+        params: (p) => p, expect,
+        note: "sự kiện " + ev.id + " (types " + ev.types + "): quà khớp đúng items client vẽ",
+      };
+    });
+  })(),
   { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },
   { cmd: "GuildDonate", params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 }, note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang là module state" },

@@ -566,24 +566,46 @@ function openServerModal(id, cur) {
 }
 
 // ============================================================================
-// 5. Chu kỳ
+// 5. Chu kỳ — sửa lịch sự kiện của game (work/server/data/events.json)
 // ============================================================================
+// Mỗi sự kiện hiện đúng những gì người chơi thấy trong màn Hoạt động: tên (title; client tách tên
+// ngắn/dòng phụ bằng ";"), kind (thuộc 4 thẻ ACTIVITI_TITLE), types (cách cộng tiến độ), conditions
+// (mốc nhận), rewards (numbering ActiveItem = đúng cái client vẽ) và cycle (chu kỳ). Server kiểm luật
+// TRƯỚC khi ghi file (work/server/events_schema.js) nên file hỏng không bao giờ vào game.
+const CYC = { rows: [], meta: null, file: null };
+
 async function pageCycle(meta) {
   $("#content").innerHTML = head(meta) + '<div id="cycBox"><div class="empty">Đang tải…</div></div>';
   const d = await api("/api/cycle");
+  CYC.meta = d.schema;
+  CYC.file = d.events_file;
+  CYC.rows = d.events.map((e) => ({
+    id: Number(e.id), title: String(e.title || ""), content: String(e.content || ""),
+    kind: Number(e.kind), types: Number(e.types), conditions: String(e.conditions || "0"),
+    cycle: String(e.cycle || "week"), why: String(e.why || ""),
+    rewards: Array.isArray(e.rewards) ? e.rewards.map((r) => ({ type: Number(r.type), item_id: Number(r.item_id) || 0, amount: Number(r.amount) || 1 })) : [],
+  }));
   const f = d.events_file;
+  const bad = (f.errors || []).length;
+  const warn = (f.warnings || []).length;
   const fileCard = '<div class="card"><h3>Lịch sự kiện (file của game)</h3>' +
     (f.present
-      ? '<p class="card-sub">File: <span class="mono">' + esc(f.path) + "</span> · " + fmt(f.count) + " sự kiện · sửa lần cuối " + dt(f.mtime) + "</p>"
+      ? '<p class="card-sub">File: <span class="mono">' + esc(f.path) + "</span> · " + fmt(f.count) + " sự kiện · mốc đổi ngày " +
+        esc(String(f.reset_hour === null ? 0 : f.reset_hour)) + ':00 · sửa lần cuối ' + dt(f.mtime) + "</p>" +
+        '<p class="card-sub">' + (bad ? '<span class="badge bad">' + fmt(bad) + " lỗi luật</span>" : '<span class="badge ok">Hợp luật</span>') +
+        (warn ? ' <span class="badge admin">' + fmt(warn) + " cảnh báo</span>" : "") +
+        " — game đọc lại file này ngay khi lưu (không cần restart).</p>" +
+        (bad ? '<div class="empty">' + f.errors.map((e) => esc(e)).join("<br>") + "</div>" : "") +
+        '<div id="cycRows"></div>' +
+        '<div class="field" style="margin-top:10px"><label for="cycReason">Lý do (bắt buộc)</label>' +
+        '<input id="cycReason" maxlength="300" placeholder="vd: giảm mốc nạp 100 xuống 50 theo kế hoạch"></div>' +
+        '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="cycSave"' +
+        (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
+        '<button type="button" class="btn btn-sm" id="cycAdd">+ Thêm sự kiện</button>' +
+        '<span class="muted">Thẻ 1 Ưu Đãi Nạp · 2 Phúc Lợi Ngày · 3 Đổi Thưởng · 4 Thử Thách</span></div>' +
+        '<p class="form-ok" id="cycMsg"></p>'
       : '<p class="card-sub">' + esc(f.note || "Chưa có file lịch sự kiện.") + "</p>" +
-        '<p class="card-sub">Đường dẫn sẽ dùng: <span class="mono">' + esc(f.path) + "</span></p>") +
-    (f.present ? '<div id="cycRows"></div>' +
-      '<div class="field" style="margin-top:10px"><label for="cycReason">Lý do (bắt buộc)</label>' +
-      '<input id="cycReason" maxlength="300" placeholder="vd: thêm sự kiện Tết theo kế hoạch"></div>' +
-      '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="cycSave"' +
-      (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
-      '<button type="button" class="btn btn-sm" id="cycAdd">+ Thêm sự kiện</button></div>' +
-      '<p class="form-ok" id="cycMsg"></p>' : "") + "</div>";
+        '<p class="card-sub">Đường dẫn sẽ dùng: <span class="mono">' + esc(f.path) + "</span></p>") + "</div>";
 
   const resetCard = '<div class="card"><h3>Chu kỳ reset</h3>' +
     '<p class="card-sub">Mock đang reset theo ngày/tháng của giờ máy (nhiệm vụ ngày, điểm danh, lượt ải dùng chung mốc này). Múi giờ: GMT' +
@@ -609,40 +631,94 @@ async function pageCycle(meta) {
       : '<div class="empty">Config không có dòng sự kiện nào.</div>') + "</div>";
 
   $("#cycBox").innerHTML = fileCard + resetCard + cfgCard;
-  if (f.present) {
-    let rows = d.events.map((e) => ({ id: e.id, name: e.name || e.title || "", from: e.from || e.from_time || 0, to: e.to || e.to_time || 0 }));
-    const paint = () => {
-      $("#cycRows").innerHTML = '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Tên sự kiện</th>' +
-        "<th>Từ (giây)</th><th>Đến (giây)</th><th></th></tr></thead><tbody>" +
-        rows.map((r, i) => '<tr><td><input class="cyc-id" data-i="' + i + '" value="' + esc(r.id) + '" style="width:80px"></td>' +
-          '<td><input class="cyc-name" data-i="' + i + '" value="' + esc(r.name) + '"></td>' +
-          '<td><input class="cyc-from" data-i="' + i + '" type="number" value="' + Number(r.from || 0) + '" style="width:110px"></td>' +
-          '<td><input class="cyc-to" data-i="' + i + '" type="number" value="' + Number(r.to || 0) + '" style="width:110px"></td>' +
-          '<td><button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá</button></td></tr>').join("") +
-        "</tbody></table></div>";
-      $$("#cycRows [data-del]").forEach((b) => b.addEventListener("click", () => { rows.splice(Number(b.dataset.del), 1); paint(); }));
+  if (!f.present) return;
+
+  const kindOptions = (cur, card) => CYC.meta.kinds
+    .filter((k) => !card || k.card === card || k.kind === cur)
+    .map((k) => '<option value="' + k.kind + '"' + (k.kind === cur ? " selected" : "") + ">" + k.kind + " — thẻ " + k.card + " " + esc(k.card_title) + "</option>").join("");
+
+  const paint = () => {
+    $("#cycRows").innerHTML = CYC.rows.map((e, i) =>
+      '<div class="card" data-ev="' + i + '" style="background:#101a25">' +
+        '<div class="toolbar"><div class="field"><label>ID</label>' +
+          '<input class="cyc-id" type="number" min="1" step="1" value="' + e.id + '" style="width:100px"></div>' +
+          '<div class="field grow"><label>Tên sự kiện (dạng "Tên;Dòng phụ")</label>' +
+          '<input class="cyc-title" maxlength="200" value="' + esc(e.title) + '"></div>' +
+          '<button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá sự kiện</button></div>' +
+        '<div class="toolbar"><div class="field grow"><label>kind (thẻ của sự kiện)</label>' +
+          '<select class="cyc-kind">' + kindOptions(e.kind) + "</select></div>" +
+          '<div class="field grow"><label>types (cách cộng tiến độ)</label><select class="cyc-types">' +
+          CYC.meta.types.map((t) => '<option value="' + t.types + '"' + (t.types === e.types ? " selected" : "") + ">" +
+            t.types + " — " + esc(t.label) + (t.advance ? "" : " (chưa có đường tăng)") + "</option>").join("") + "</select></div>" +
+          '<div class="field"><label>Chu kỳ</label><select class="cyc-cycle">' +
+          CYC.meta.cycles.map((c) => '<option value="' + esc(c.cycle) + '"' + (c.cycle === e.cycle ? " selected" : "") + ">" + esc(c.cycle) + " — " + esc(c.label) + "</option>").join("") + "</select></div>" +
+          '<div class="field"><label>Mốc nhận (conditions)</label>' +
+          '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div></div>' +
+        '<div class="field"><label>Nội dung hiện trong màn Hoạt động</label>' +
+          '<input class="cyc-content" maxlength="1000" value="' + esc(e.content) + '"></div>' +
+        '<div class="field" style="margin-top:8px"><label>Phần thưởng (đúng cái người chơi nhận)</label>' +
+          '<div id="cycRewards' + i + '"></div></div>' +
+        '<div class="field" style="margin-top:8px"><label>Ghi chú nội bộ (why — không gửi client)</label>' +
+          '<input class="cyc-why" maxlength="500" value="' + esc(e.why) + '"></div>' +
+      "</div>").join("") || '<div class="empty">Chưa có sự kiện nào.</div>';
+    CYC.rows.forEach((e, i) => mountRewards("cycRewards" + i, e.rewards, { empty: true }));
+    $$("#cycRows [data-del]").forEach((b) => b.addEventListener("click", () => {
+      CYC.rows.splice(Number(b.dataset.del), 1);
+      paint();
+    }));
+  };
+  paint();
+
+  // Đọc lại toàn bộ ô nhập -> danh sách sự kiện gửi lên server.
+  const collect = () => CYC.rows.map((e, i) => {
+    const box = $('#cycRows [data-ev="' + i + '"]');
+    return {
+      id: Number(box.querySelector(".cyc-id").value || 0),
+      title: box.querySelector(".cyc-title").value.trim(),
+      content: box.querySelector(".cyc-content").value.trim(),
+      kind: Number(box.querySelector(".cyc-kind").value),
+      types: Number(box.querySelector(".cyc-types").value),
+      cycle: box.querySelector(".cyc-cycle").value,
+      conditions: box.querySelector(".cyc-cond").value.trim(),
+      rewards: collectRewards("cycRewards" + i),
+      why: box.querySelector(".cyc-why").value.trim(),
     };
-    paint();
-    $("#cycAdd").addEventListener("click", () => { rows.push({ id: "", name: "", from: 0, to: 0 }); paint(); });
-    $("#cycSave").addEventListener("click", async () => {
-      if (!guardWrite()) return;
-      const reason = $("#cycReason").value.trim();
-      if (!reason) return toast("Bắt buộc nhập lý do", true);
-      const events = rows.map((r, i) => ({
-        id: String($$("#cycRows .cyc-id")[i].value).trim(),
-        name: $$("#cycRows .cyc-name")[i].value.trim(),
-        from: Number($$("#cycRows .cyc-from")[i].value || 0),
-        to: Number($$("#cycRows .cyc-to")[i].value || 0),
-      }));
-      try {
-        const out = await api("/api/cycle/events", { method: "POST", body: { events, reason } });
-        toast("Đã lưu " + out.events_file.count + " sự kiện");
-        $("#cycMsg").textContent = "Đã ghi file lịch sự kiện (" + out.events_file.count + " sự kiện, nhật ký GM #" + out.audit.id + ")";
-      } catch (e) {
-        toast(e.message, true);
-      }
+  });
+
+  $("#cycAdd").addEventListener("click", () => {
+    const maxId = CYC.rows.reduce((m, e) => Math.max(m, Number(e.id) || 0), 9000);
+    CYC.rows.push({
+      id: maxId + 1, title: "Sự kiện mới;Mô tả ngắn", content: "", kind: CYC.meta.cards[0].kinds[0],
+      types: 5, conditions: "1", cycle: "week", why: "",
+      rewards: [{ type: 3, item_id: 0, amount: 1000 }],
     });
-  }
+    paint();
+  });
+
+  $("#cycSave").addEventListener("click", async () => {
+    if (!guardWrite()) return;
+    const reason = $("#cycReason").value.trim();
+    if (!reason) return toast("Bắt buộc nhập lý do", true);
+    const msg = $("#cycMsg");
+    try {
+      const out = await api("/api/cycle/events", { method: "POST", body: { events: collect(), reason, reset_hour: CYC.file.reset_hour } });
+      CYC.rows = out.events.map((e) => ({
+        id: Number(e.id), title: String(e.title || ""), content: String(e.content || ""),
+        kind: Number(e.kind), types: Number(e.types), conditions: String(e.conditions || "0"),
+        cycle: String(e.cycle || "week"), why: String(e.why || ""),
+        rewards: Array.isArray(e.rewards) ? e.rewards.map((r) => ({ type: Number(r.type), item_id: Number(r.item_id) || 0, amount: Number(r.amount) || 1 })) : [],
+      }));
+      paint();
+      const changed = out.changes.map((c) => "#" + c.id + " " + c.action + (c.fields ? " (" + c.fields.join(", ") + ")" : "")).join("; ");
+      toast("Đã lưu " + out.events_file.count + " sự kiện");
+      msg.textContent = "Đã ghi file lịch sự kiện (" + out.events_file.count + " sự kiện, nhật ký GM #" + out.audit.id + ")" +
+        (changed ? " — đổi: " + changed : "") +
+        (out.warnings && out.warnings.length ? " · cảnh báo: " + out.warnings.join("; ") : "");
+    } catch (e) {
+      toast(e.message, true);
+      msg.textContent = "";
+    }
+  });
 }
 
 // ============================================================================

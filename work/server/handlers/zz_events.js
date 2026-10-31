@@ -37,7 +37,6 @@ function signInRow(day) {
 // Danh sách sự kiện + tiến độ nằm ở MỘT chỗ: server/activity_store.js (kind lấy từ
 // global_var.ACTIVITI_TITLE, tiến độ do activity_store.advance() cộng từ index.js).
 const ACT = require("../activity_store");
-const LOTTERY_ID = ACT.LOTTERY_ID;
 
 function parseItems(str) {
   return String(str || "").split("-").filter(Boolean).map((s) => {
@@ -48,7 +47,7 @@ function parseItems(str) {
 
 // ---------------- Lottery wheel ----------------
 const luckyBasic = {
-  id: LOTTERY_ID, name: "Vòng quay may mắn", descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
+  id: ACT.LOTTERY_ID, name: "Vòng quay may mắn", descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
   gold_enable: 1, stone_enable: 1, item_enable: 0,
   gold_cost: 50000, stone_cost: 100, item_id: 0, item_amount: 0,
   gold_limit: 100, stone_limit: 100, item_limit: 0,
@@ -139,7 +138,8 @@ module.exports = {
     return { process_list: ACT.processList() };
   },
 
-  LuckyInfo: () => ({ luckys: { [LOTTERY_ID]: luckyBasic }, items: { [LOTTERY_ID]: luckyItems } }),
+  // id đọc lại từ activity_store mỗi lần gọi (sự kiện vòng quay sửa được từ web admin, không cần restart).
+  LuckyInfo: () => ({ luckys: { [ACT.LOTTERY_ID]: Object.assign({}, luckyBasic, { id: ACT.LOTTERY_ID }) }, items: { [ACT.LOTTERY_ID]: luckyItems } }),
   PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
   Lucky: (params = []) => {

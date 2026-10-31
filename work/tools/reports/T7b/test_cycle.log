@@ -1,0 +1,29 @@
+PASS  Chu kỳ: đọc file lịch sự kiện của game (present, đủ 10 sự kiện, hợp luật) — count=10 errors=[]
+PASS  Chu kỳ: trang có ô chọn kind theo 4 thẻ, types, chu kỳ, loại quà (một nguồn với luật kiểm) — cards=4 kinds=54 types=24 cycles=4
+PASS  Chu kỳ: sự kiện hiện đúng trường người chơi thấy (title/kind/types/conditions/rewards/cycle) — {"id":9301,"kind":1840,"types":12,"card":4,"cycle":"week","title":"Đấu trường;Khiêu chiến 1 trận","content":"Khiêu chiến đấu trường 1 trận.","conditions":"1","r
+PASS  Người chơi: GetAllEvents thấy sự kiện 9301 với quà hiện tại (điểm đấu trường 20 + sách EXP ×2) — 6,0,20-1,10010,2
+PASS  GM lưu lịch sự kiện -> 200, nhật ký ghi đúng sự kiện bị sửa (title, rewards) — [{"id":9201,"action":"edit","fields":["title","rewards"],"before":{"title":"Mua thể lực;Mua thể lực 1 lần","rewards":[{"type":3,"item_id":0,"amount":50000}]},"after":{"title":"Mua thể lực;Đổi thưởng m
+PASS  File trên đĩa có thưởng mới + giữ nguyên _doc/_sources/reset_hour của file game — reset_hour=5 keys=_doc,_sources,reset_hour,events
+PASS  Ghi nguyên tử: không còn file tạm .tmp-* sau khi lưu — []
+PASS  Người chơi (KHÔNG đăng nhập lại): GetAllEvents thấy thưởng mới của mốc vừa sửa — 3,0,12345-1,10020,3
+PASS  Người chơi thấy luôn tên sự kiện mới — Mua thể lực;Đổi thưởng mới
+PASS  Kênh ninja_admin: game nạp lại lịch sự kiện ngay khi console lưu (NOTIFY {type:'events'}) — [admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin) | [admin-notify] nạp lại lịch sự kiện: 10 sự kiện
+PASS  Mua thể lực để lấy tiến độ sự kiện -> không lỗi — {"value":75,"count":1}
+PASS  Tiến độ sự kiện 9201 = 1 sau khi mua thể lực (types 16) — {"event_id":9201,"player_id":1,"process":1,"has_received":0}
+PASS  Nhận thưởng sự kiện -> thành công — ""
+PASS  Nhận ĐÚNG thưởng mới: vàng +12.345 (không phải thưởng cũ 50.000) — 1000000 -> 1012345
+PASS  Mua thể lực trừ đúng 75 kim cương (tiến độ sự kiện đến từ một lệnh thật) — 10000 -> 9925
+PASS  Nhận ĐÚNG vật phẩm mới: sách EXP 10020 ×3 vào túi — {"items":{"0":{"item_id":10010,"amount":1},"1":{"item_id":10020,"amount":4},"2":{"item_id":30601,"amount":2}},"equip":{"0":{"equip_id":20002,"amount":30},"1":{"
+PASS  Nhận lần hai bị từ chối (không phát thưởng trùng) — {"code":1,"msg":"Phần thưởng đã được nhận"}
+PASS  Sửa file trực tiếp trên đĩa (không qua console) -> game tự nạp lại theo mtime, không restart — Mua vàng;Sửa tay trên đĩa
+PASS  kind ngoài ACTIVITI_TITLE -> 400 và KHÔNG ghi file — Lịch sự kiện không hợp lệ (1 lỗi): sự kiện #6 (id 9201): kind 1 không có trong global_var.ACTIVITI_TITLE (client sẽ dồn vào thẻ 99)
+PASS  quà là vật phẩm có id không có trong ConfigData -> 400 (không bịa id) — Lịch sự kiện không hợp lệ (1 lỗi): sự kiện #6 (id 9201): phần thưởng #1: id 99999999 không có trong ConfigData.item (không bịa id)
+PASS  bỏ hết sự kiện của một thẻ -> 400 (client ẩn cả thẻ) — Lịch sự kiện không hợp lệ (1 lỗi): thẻ 4 (Thử Thách) không có sự kiện nào — client ẩn cả thẻ
+PASS  chu kỳ lạ -> 400 — Lịch sự kiện không hợp lệ (1 lỗi): sự kiện #6 (id 9201): cycle "quy" không hợp lệ (chọn: week, day, month, forever)
+PASS  thiếu lý do -> 400 (không ghi lịch sử GM vô nghĩa) — Bắt buộc nhập lý do (ít nhất 3 ký tự)
+PASS  File hỏng trên đĩa: game giữ lịch đang chạy (không sập, người chơi vẫn thấy sự kiện) — 3,0,12345-1,10020,3
+PASS  Sửa lại file hợp luật -> game nạp lại bình thường
+PASS  Nhật ký GM: ghi lần sửa lịch (trước/sau + trường đã đổi + lý do) — {"ids":[9001,9111,9112,9113,9101,9201,9202,9301,9302,9303],"path":"/home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_work.json","
+PASS  Console đọc lại: 10 sự kiện, không lỗi luật, thấy tên vừa sửa — {"path":"/home/minhnq03/Downloads/ninja-worktrees/t7b/work/tools/reports/T7b/cycle_events_work.json","present":true,"count":10,"mtime":"2026-10-31T11:42:20.288Z
+
+TỔNG: 27 PASS / 0 FAIL
