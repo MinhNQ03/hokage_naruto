@@ -226,3 +226,6 @@ trong `/tmp` (đã kiểm và xoá một file danh sách tạm `/tmp/m.txt` sót
   client) bị `check_paths` coi là "missing" — `shape_audit` mới là bước canh dạng cho các field này.
 - Chưa chơi thử bằng trình duyệt/click thật (job code-only, không có vision); mọi kiểm chứng là WS +
   in-process + quét tĩnh theo đúng bước tái hiện trong `playtest_log.md`.
+
+## Review (Claude, 2026-10-31)
+ĐẠT. Claude merge master thật vào nhánh (`290a41e`; J5 đã chép tay nội dung master nên merge không mang thêm gì, các dòng master "mất" đều là code lỗi cũ được thay có chủ ý); regress 42/0 (`work/tools/reports/T4a/regress_claude_review.log`). Đã xem `starter_match.png`: id chọn khớp cả 16 ô ảnh game thật. Đã kiểm: danh bạ tên nạp 1 lần/server + unique index DB, starter.json một nguồn có nguồn từng ô, events.json là dữ liệu + chu kỳ tuần 05:00, shape_audit theo loại lỗi. Ghi nhận: không được "chép tay master theo file" — khi guard chặn merge thì để Claude merge (LESSONS).
