@@ -23,11 +23,18 @@ const itemIds = CONF.item.filter((r) => r.item_type === 1 || r.item_type === 0).
 const someItem = (i) => itemIds[i % itemIds.length] || CONF.item[0].id;
 
 // ---------------- Sign-in ----------------
-const signIn = () => S.miscGet("evSignIn", () => {
-  const days = [];
-  for (let d = 1; d < new Date().getDate(); d++) days.push(d);
-  return { month: new Date().getMonth() + 1, days };
-});
+// `days` = các NGÀY trong tháng đã điểm danh (rỗng với tài khoản mới), lịch đổi theo tháng hiện tại.
+// Trước đây hàm này nhồi sẵn 1..hôm nay-1 nên tài khoản mới hiện "Tích lũy 30 ngày" và tô nhận hết
+// các ô đã qua (#17/#111).
+const signIn = () => {
+  const month = new Date().getMonth() + 1;
+  const st = S.miscGet("evSignIn", () => ({ month, days: [] }));
+  if (st.month !== month) {
+    st.month = month;
+    st.days = [];
+  }
+  return st;
+};
 
 function signInRow(day) {
   return CONF.sign_in.find((r) => r.month === signIn().month && r.day === day);
@@ -113,12 +120,21 @@ const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: NO
 
 module.exports = {
   SignInInfo: () => ({ days: signIn().days.map((day) => ({ day })) }),
+  // Thưởng theo SỐ LẦN điểm danh trong tháng (dòng `day` = số lần) như spec `diem_danh.md`; nhân đôi
+  // khi `vip_lv >= twice_drop_vip_lv > 0`.
   SignIn: () => {
     const today = new Date().getDate();
-    if (signIn().days.includes(today)) return err("Hôm nay đã điểm danh rồi");
-    signIn().days.push(today);
-    const row = signInRow(today);
-    if (row) grant([{ type: TASK_AWARD[row.item_type] || 0, item_id: row.item_id, amount: row.amount }]);
+    const st = signIn();
+    if (st.days.includes(today)) return err("Hôm nay đã điểm danh rồi");
+    st.days.push(today);
+    const row = signInRow(st.days.length);
+    if (row) {
+      const needVip = Number(row.twice_drop_vip_lv) || 0;
+      const times = needVip > 0 && Number(S.attr.vip_lv) >= needVip ? 2 : 1;
+      const rewards = [];
+      for (let i = 0; i < times; i++) rewards.push({ type: TASK_AWARD[row.item_type] || 0, item_id: row.item_id, amount: row.amount });
+      grant(rewards);
+    }
     return { day: today };
   },
 
@@ -217,5 +233,14 @@ module.exports = {
   },
 
   Get: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues()[key] || 0 }; },
+  // Client ghi cờ hướng dẫn bằng `Set` (GameGuide.setGuideResult: addEmbattle/enterFight/releaseSkill/
+  // callHero/openChat/openGroupFight...). Trước đây `Set` là no-op nên cờ không bao giờ được lưu: mỗi lần
+  // vào màn lại hiện lại mask hướng dẫn đã làm rồi (và mask thứ hai chặn click, xem #105).
+  Set: (params = []) => {
+    const key = String((params && params[0]) || "");
+    if (!key) return err("Thiếu tên biến cần lưu");
+    keyValues()[key] = Number(params[1]) || 0;
+    return { key, value: keyValues()[key] };
+  },
   MidnightGet: (params = []) => { const key = String(params[0] || ""); return { key, value: keyValues()[key] || 0 }; },
 };
