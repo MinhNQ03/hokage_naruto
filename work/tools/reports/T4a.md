@@ -2,7 +2,7 @@
 
 Nhánh: `task/T4a-basics` (dựa trên T5b: state theo nhân vật trong Postgres, persist sau mỗi lệnh)
 Commits: `850fb22` (môi trường) · `7cebe2b` (#25) · `e748db3` (#27) · `5f0fc61` (#22/#28/#29) ·
-`86fbd8c` (#42–#45) · `bb56ed3` (#63/#65/#66/#70) · `b41fe0b` (#69/#80/#32) · `c13d1a7` (baseline) · `6aa1926` (#36/#37)
+`86fbd8c` (#42–#45) · `bb56ed3` (#63/#65/#66/#70) · `b41fe0b` (#69/#80/#32) · `c13d1a7` (baseline) · `6aa1926` (#36/#37) · `18f6e0c` (#40)
 · `e58e03f` (kéo đặc tả TSa/TSb + oracle + playtest_log từ master)
 
 ## Môi trường (bắt buộc, riêng job này)
@@ -89,6 +89,13 @@ Commits: `850fb22` (môi trường) · `7cebe2b` (#25) · `e748db3` (#27) · `5f
   item_type 12 mở `box_drop[item.add_exp]` (`boxItemUseCount` = 10 cho rương); `zzz_shop.js
   SellManyItems` bán cả stack với tiền = Σ amount × `sell_price`.
 
+### 8. #40 — thể lực không hồi (làm thêm)
+- Nguyên nhân: `z_seed_shop.js:43` trả `spTime: NOW()` mỗi lần gọi; client lấy đó làm mốc chu kỳ
+  (`MainScene.js:1480,1520`) nên đồng hồ reset liên tục và server không cộng điểm nào.
+- Sửa: `state.js staminaNow()` — giữ mốc `spTime` theo nhân vật, mỗi `INTERVAL_SP` giây cộng
+  `PER_SP_ADD` tới trần `level[team_lv].init_sp` (oracle.staminaAt), đầy thì `spTime` về hiện tại;
+  `SpInfo` trả `{sp, spTime}`. `delta_audit`: `SpInfo` chuyển từ READ_ONLY sang case có delta.
+
 ## Loại lỗi
 | Loại (hành vi người chơi thấy) | Thể hiện | Tầng đã kiểm | Đúng/sai | Bằng chứng |
 |---|---|---|---|---|
@@ -98,6 +105,7 @@ Commits: `850fb22` (môi trường) · `7cebe2b` (#25) · `e748db3` (#27) · `5f
 | "Hoạt động thiếu sự kiện / tiến độ ảo" | 4 thẻ chính, process, claim, fanpage | config `ACTIVITI_TITLE` → danh sách → hook tiến độ → claim | đúng | `tests/t4a_activities.js` (22 PASS) |
 | "Đánh xong không rơi đồ" | 4 chế độ + rương Tranh Bá | `chapter_box` → `box_drop`, số món theo `min/max_box_drop` | đúng với 3862 dòng chapter_box | `tests/t4a_chapter_box.js` |
 | "Màn mở đầu văng / vào nhầm màn" | NinjaFightInfo, PlayerGroupInfo, GoodsInfo | dạng field client đọc (split/mảng/truthiness) | 99 lệnh, 184 đường dẫn | `shape_audit` (regress) + `tests/t4a_open_screens.js` |
+| "Con số không hồi dù chờ đúng thời gian" | SpInfo (thể lực) | công thức INTERVAL_SP/PER_SP_ADD + trần theo `level` | đúng | `tests/t4a_stamina.js` + `delta_audit` case SpInfo |
 | "Dùng/bán món trong túi mà mất đồ, hoặc nhận thiếu tiền" | UseItem (mảnh, type 9, type 12), SellManyItems | giá/thưởng theo `equip.forge_amount`, `item.item_com_coin`, `item.function`, `box_drop`, `sell_price` | đúng (oracle.compoundNeed/sellGold/boxItemUseCount) | `tests/t4a_bag_use.js` |
 
 ## Bằng chứng
@@ -105,7 +113,7 @@ Commits: `850fb22` (môi trường) · `7cebe2b` (#25) · `e748db3` (#27) · `5f
   `work/tools/reports/T4a/regress_F3.log` (bản sạch cuối: PASS 35 / FAIL 0), cùng các bản `regress_A..E.log` (chạy trước mỗi commit),
   `shape_audit_before.txt` (mã cũ FAIL 3) và `shape_audit_after.txt` (PASS).
 - Test mới giữ lại: `work/tools/tests/t4a_rename.js`, `t4a_hero_exp.js`, `t4a_new_account.js`,
-  `t4a_activities.js`, `t4a_chapter_box.js`, `t4a_open_screens.js`, `t4a_bag_use.js` (đều nằm trong regress bước `tests/`).
+  `t4a_activities.js`, `t4a_chapter_box.js`, `t4a_open_screens.js`, `t4a_bag_use.js`, `t4a_stamina.js` (đều nằm trong regress bước `tests/`).
 - Kỳ vọng không tự viết số: dùng `oracle.js` (`newAccountState`, `renameCost`, `expectedHeroLevelAfterExp`,
   `heroLevelCap`, `qualitySlots`, `itemType`), `oracle_modes.js` (`chapterBoxId`, `chapterBoxRewards`,
   `activityKindGroups`, `activityCardOf`, `newAccountProcess`) và lượt cấu hình lấy từ bảng config.
@@ -117,8 +125,8 @@ Commits: `850fb22` (môi trường) · `7cebe2b` (#25) · `e748db3` (#27) · `5f
   không đọc được ảnh và không bảng config nào khai báo, nên KHÔNG bịa id. Cần job có vision xác định id.
 - #29 mới sửa phần "túi khởi đầu đủ nhẫn"; luật `LearnEquip` theo `hero_quality[hero,bậc].equip_N` và
   điều kiện hồn/vĩ thú/vật phẩm của `UpgradeQuality` vẫn chưa sửa (cần một nhóm "luật config bị bỏ qua").
-- Các bug major còn lại trong `playtest_log.md` #26, #30, #31, #40, #46–#49, #60–#62, #75–#78,
-  #81–#87 chưa làm (ngoài 6 nhóm ưu tiên của task + #36/#37 làm thêm).
+- Các bug major còn lại trong `playtest_log.md` #26, #30, #31, #46–#49, #60–#62, #75–#78,
+  #81–#87 chưa làm (ngoài 6 nhóm ưu tiên của task; #36/#37 và #40 làm thêm).
 - `work/tools/tests/t3q2_account_id.js` phải nới `accA > 1` → `accA >= 1`: trên DB test sạch tài khoản
   đầu tiên có id 1 (lỗi env của test cũ, không phải lỗi game).
 - Baseline `regress_baseline.json` phải cập nhật 3 mục `…:group/playerGroup`: `null` (dạng ĐÚNG theo
