@@ -139,6 +139,12 @@ Theo "Coverage plan" trong skill ninja-playtest. Chỉ ghi lỗi, KHÔNG sửa t
 - **T3d Hằng ngày + chế độ**: điểm danh, nhiệm vụ ngày (nhận thưởng, không nhận 2 lần), sự kiện, vòng quay, thư, đấu trường (đối thủ, đánh, hạng thay đổi), tháp, học viện, chiến dịch ninja, kho báu, chat thế giới (gửi tin), bang hội, cài đặt.
 - Mỗi phiên kết thúc: kill `player.js` (theo PID, không pkill), tóm tắt blocker → major → minor.
 
+### T3q — Quét theo 9 loại lỗi người chơi thật (song song với T3, chia nhiều job)
+Nguồn: `work/tools/reference/player_bug_reports.md` (13 lỗi người chơi gặp ở bản APK/IPA trước) và mục "Player-reported bug classes" trong `.claude/skills/ninja-bug-scan/SKILL.md`. Mỗi loại = 1 job, 1 nhánh, 1 báo cáo (T3q1..T3q9); mỗi job: kiểm đúng các lỗi ví dụ trước, rồi LIỆT KÊ TOÀN BỘ thể hiện cùng loại, sửa hết, thêm 1 bước kiểm tự động vào regress.
+- T3q1 Văng game · T3q2 Kẹt/đứng im (auto ải, "Trận trước chưa kết thúc") · T3q3 Không vào được màn khi đang ở trạng thái khác · T3q4 Thiếu hiệu ứng phụ (nhiệm vụ/thành tựu/battle pass/thư thưởng hạng đấu trường) · T3q5 Báo lỗi sai · T3q6 Lỗi riêng nền tảng (quét tĩnh 40 file nhánh native/iOS, Date string, sort, chữ hoa/thường tên file, timer) · T3q7 Vật phẩm không về túi · T3q8 Nút chết mọi màn · T3q9 Chữ/phông/màu.
+- Job nào cần mock cổng riêng (`MOCK_PORT`) để chạy song song với job khác. Job cần browser dùng player.js cổng khác (9334, 9335...).
+- Ưu tiên: T3q2, T3q1, T3q7, T3q4 (người chơi khó chịu nhất), rồi các loại còn lại.
+
 ### T4 — Sửa lỗi từ T1–T3
 Theo quy trình `ninja-bug-scan`. Thứ tự: blocker → major → minor.
 Với mỗi lỗi:

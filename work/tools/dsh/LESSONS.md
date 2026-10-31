@@ -26,6 +26,9 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - Không suy nghĩ vòng vo: lập kế hoạch ngắn (todo), làm, kiểm, ghi báo cáo. Khi bí > 3 lần thử cùng một hướng: ghi vào báo cáo và dừng, không thử mò tiếp.
 - Báo cáo ngắn gọn, đủ bằng chứng; không chép lại nội dung plan.
 
+## Danh mục loại lỗi người chơi thật
+Trước khi kết luận "đã ổn" ở bất kỳ màn/tính năng nào, đối chiếu 9 loại lỗi ở `.claude/skills/ninja-bug-scan/SKILL.md` mục "Player-reported bug classes" (văng, kẹt, không vào được màn, thiếu hiệu ứng phụ như nhiệm vụ/thư thưởng, báo lỗi sai, lỗi riêng iOS/Android, vật phẩm không về túi, nút chết, chữ/phông/màu).
+
 ## Cách tìm code (rẻ và đúng)
 - Ưu tiên MCP `codebase-memory` (project `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`):
   `search_code` (tên lệnh, vd `BuyBox`) → file + dòng; `get_code_snippet` đọc đúng một hàm;
