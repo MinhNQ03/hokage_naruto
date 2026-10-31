@@ -204,6 +204,27 @@ function sweep(params = [], special) {
 // existing handlers define them (no chapter drops).
 const signOnly = (kind) => () => issue(kind, 0, 1, []);
 
+// Nhiệm vụ (difficult 7): MissionEmbattleView.js:506-520 gửi danh sách ninja ra trận; luật của chuỗi
+// nhiệm vụ nằm ở bảng `task` — `cost_sp` (8, trừ lúc AfterTaskFight) và `limit_heros` (ninja bắt buộc,
+// client khoá các ninja khác ở MissionEmbattleView.js:161-196). #77.
+const taskRows = {};
+CONF.task.forEach((t) => { taskRows[t.id] = t; });
+function beforeTask(params = []) {
+  // Đọc THẲNG S.misc.task: `miscGet("task", () => null)` sẽ ghi null vào state và zzz_tasks.task()
+  // (cùng khoá) sau đó trả null thay vì khởi tạo nhiệm vụ đầu tiên ⇒ AfterTaskFight ném lỗi.
+  const mission = S.misc ? S.misc.task : null;
+  const t = mission && mission.id ? taskRows[mission.id] : null;
+  if (t) {
+    const cost = Number(t.cost_sp) || 0;
+    if ((Number(S.attr.sp) || 0) < cost) return E.sp(cost);
+    const limit = String(t.limit_heros || "0").split(";").map(Number).filter(Boolean);
+    const sent = String(params[0] || "").split(",").map(Number).filter(Boolean);
+    const bad = limit.length ? sent.filter((id) => limit.indexOf(id) < 0) : [];
+    if (bad.length) return E.invalid("nhiệm vụ này chỉ cho " + limit.join(", ") + " ra trận");
+  }
+  return issue("task", 0, 1, []);
+}
+
 const baseChapters = require("./z_seed_chapters").ChapterInfo;
 function chapterInfo() {
   const base = baseChapters();
@@ -230,7 +251,7 @@ module.exports = {
   AfterSpecialFight: afterChapter("special"),
   Sweep: (params = []) => sweep(params, false),
   SweepSpecial: (params = []) => sweep(params, true),
-  BeforeTaskFight: signOnly("task"),
+  BeforeTaskFight: beforeTask,
   BeforeSchoolFight: signOnly("school"),
   BeforeTowerFight: signOnly("tower"),
   BeforeNoEndTowerFight: signOnly("noend"),
