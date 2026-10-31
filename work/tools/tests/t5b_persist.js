@@ -213,7 +213,20 @@ async function waitFor(pred, timeoutMs = 6000) {
   check(new Set(ids).size === 3, "3 tài khoản = 3 nhân vật khác nhau trên cùng server");
 
   const A = { sock: socks[0], id: ids[0] }, B = { sock: socks[1], id: ids[1] }, C = { sock: socks[2], id: ids[2] };
-  const s0 = await Promise.all([charState(A.id), charState(B.id), charState(C.id)]);
+  // Login ghi bộ đếm sự kiện (evLogin/evCycle/shopSold) vào state của TỪNG nhân vật ở nền, sau khi đã
+  // trả lời — chờ 3 nhân vật ổn định rồi mới chụp baseline, nếu không "B/C không đổi" sẽ bắt nhầm chính
+  // lần đăng nhập của B/C (không phải A làm lây).
+  const settled = async (list) => {
+    let prev = null;
+    for (let i = 0; i < 80; i++) {
+      const cur = (await Promise.all(list.map(charState))).map(signature);
+      if (prev && cur.every((v, k) => v === prev[k])) break;
+      prev = cur;
+      await sleep(100);
+    }
+    return Promise.all(list.map(charState));
+  };
+  const s0 = await settled([A.id, B.id, C.id]);
   check(s0[0] && s0[1] && s0[2], "nhân vật được ghi vào Postgres ngay khi tạo");
   const sig0 = s0.map(signature);
   check(sig0[0] === sig0[1] && sig0[1] === sig0[2],
