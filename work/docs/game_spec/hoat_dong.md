@@ -103,6 +103,29 @@ Mặc định (không sự kiện): 0 / 0 / 0.
 | Hộp quà VIP 5/9/11/13 | `global_var.VIP_5_BOX/VIP_9_BOX/VIP_11_BOX/VIP_13_BOX` | `global_var` |
 | Điểm danh tháng | 367 dòng | `diem_danh.md` |
 
+### 6. Sự kiện nào PHẢI hiện cho tài khoản mới HÔM NAY (đối chiếu khi người chơi báo "Hoạt động thiếu sự kiện")
+Màn Hoạt động **không lọc theo thời gian** với `GetAllEvents`: client vẽ đúng những gì server trả
+(`ActiveView.js:131-175`), chỉ riêng vòng quay types 101 / cây lắc types 102 mới lọc `now ∈ [from_time,to_time]`
+(`ActivityDataManager.js:30-45`). Vì vậy "hôm nay phải hiện gì" = (config luôn hiện) + (những gì server trả).
+
+| # | Sự kiện | Nguồn | Vì sao phải hiện hôm nay | Căn cứ |
+|---|---|---|---|---|
+| 1 | activity_id **1001** "Nạp Lần Đầu;Quà Tân Thủ" | config `server_activity` (1 dòng) | `to_day = 0` → client bỏ qua khâu tính quá hạn (`continue`), không bao giờ vào `_pastId`; hiện với dòng "Mở vĩnh viễn" ở thẻ 99 | `Config.js:940-966`; `ActiveView.js:298-308`, `:546-556` |
+| 2 | ≥ 1 hoạt động **thẻ 1 "Ưu Đãi Nạp"** | server `GetAllEvents` | thẻ chỉ hiện khi có hoạt động cùng kind; `kind` phải ∈ 2060/2050/2040/2030/2020 | `ACTIVITI_TITLE` nhóm 1; `ActiveView.js:94-118` |
+| 3 | ≥ 1 hoạt động **thẻ 2 "Phúc Lợi Ngày"** | server | `kind` ∈ 240…110 (14 kind) | `ACTIVITI_TITLE` nhóm 2 |
+| 4 | ≥ 1 hoạt động **thẻ 3 "Đổi Thưởng"** | server | `kind` ∈ 1080…1000, 3035…3056 (31 kind) | `ACTIVITI_TITLE` nhóm 3 |
+| 5 | ≥ 1 hoạt động **thẻ 4 "Thử Thách"** | server | `kind` ∈ 1840/1830/1820/1810 | `ACTIVITI_TITLE` nhóm 4 |
+| 6 | Sự kiện **vòng quay** `types = 101` (icon bánh xe, `goItemZhuan`) | server | chỉ khi `from_time ≤ now ≤ to_time`; hết hạn → toast `error_42003` | `ActivityDataManager.js:30-45`, `MainScene.js:2859-2872` |
+| 7 | Sự kiện **cây lắc** `types = 102` | server | như #6 | `ActiveView.js:1245-1269` |
+
+Quy ước bắt buộc cho MỌI sự kiện phải hiện với tài khoản mới: `process = 0` (trừ types 7 đăng nhập tích luỹ = 1 sau
+lần đăng nhập đầu), `has_received = 0`, `player_id` = id người chơi thật (is_global 0) hoặc 0 (is_global 1 — dòng chung
+toàn server). `process >= conditions[0]` mới hiện nút nhận / chấm đỏ (`ActiveView.js:574-600`).
+
+Kết luận cho câu hỏi của người chơi: **hôm nay tài khoản mới bắt buộc thấy 1 sự kiện từ config (1001) + mỗi thẻ 1–4
+ít nhất 1 sự kiện server + vòng quay nếu server đang chạy**. Không có bảng config nào khác quy định thêm sự kiện nào,
+nên mock đúng phải tự dựng bộ sự kiện server theo 54 kind dưới đây, `process` bắt đầu từ 0.
+
 ## Hiệu ứng phụ
 - Nhận thưởng sự kiện → `ReceivedEventAward` cộng vật phẩm; thư "Thưởng hoạt động" (`Mail.TYPE_ACTIVITY=10`, `MailReward.js:36-40`) dùng cho thưởng gửi qua thư.
 - Tiến độ sự kiện tăng từ hành động khác (nạp, tiêu vàng/KC, đăng nhập, mở rương, đấu trường, vòng quay, mỏ, học viện, mua thể lực/vàng) — mock **không** có hook tăng tiến độ nào.
@@ -114,7 +137,7 @@ Mặc định (không sự kiện): 0 / 0 / 0.
 | Số hoạt động **trong config** | **1** (activity_id 1001) | `server_activity` = 1 dòng |
 | Số kind hợp lệ trong config | **54** (5 + 14 + 31 + 4) | `ACTIVITI_TITLE` |
 | Hoạt động bắt buộc hiện (từ config) | **1**: "Nạp Lần Đầu" trong thẻ "Hoạt Động Khác", thời gian "Mở vĩnh viễn" | `Config.js:941-966`, `ActiveView.js:530-556` |
-| Hoạt động server bắt buộc hiện | **không xác định được từ config** — phụ thuộc DB server gốc. Một mock đúng phải gán `kind` ∈ 54 kind trên để thẻ 1–4 xuất hiện | suy ra từ `_getActivityLabel` |
+| Hoạt động server bắt buộc hiện | **4 thẻ phải có ít nhất 1 sự kiện mỗi thẻ** (xem mục 6); danh sách cụ thể do DB server gốc quyết định, config không có | mục 6 + `_getActivityLabel` |
 | Tiến độ ban đầu | mọi `process` = 0 (đăng nhập tích lũy = 1 ngày sau lần đăng nhập đầu); `has_received` = 0 | quy ước client: `process >= conditions[0]` mới nhận được |
 | Icon quà nạp lần đầu | hiện (`had_recharge_gift == 0`) | `MainScene.js:1068-1073` |
 | Icon quà thăng cấp | ẩn | `MainScene.js:2243-2262` |
@@ -133,5 +156,17 @@ Mặc định (không sự kiện): 0 / 0 / 0.
 | `HasSepcialChapterOpenInEvent` | `g3.js:25` → 0 | ĐÚNG mặc định |
 | `GetChapterPerDayCountMulti` | `g2.js:44` → `multi:0` | ĐÚNG mặc định |
 | `GetTreasureDropMulti` | `zz_modes.js:266` → `mulit:0` (thắng `g3.js:11` `mulit:1`) | ĐÚNG mặc định (`g3` cũ sai `1`, đã bị ghi đè) |
-| `ReceiveFirstRecharge` | `zzz_unmodeled.js:28` → lỗi "chưa có" | **SAI/THIẾU**: không nhận được box 50041 (cần mô phỏng nạp); xem `TSb_bugs.md` |
+| `ReceiveFirstRecharge` | `zzz_unmodeled.js:28` → lỗi "chưa có" | **SAI/THIẾU**: không nhận được box 50041 (cần mô phỏng nạp); xem `work/tools/playtest_log.md` |
+| `GetFaceBookUrl` | `rpc_handlers.js:30` → `{url:""}` | **SAI field**: client đọc `data.facebook_group_url` / `facebook_page_url` (`ActivityDataManager.js:140-155`, `MainScene.js:2881-2894`) ⇒ nút fanpage/nhóm FB không hiện |
 Số liệu: config 1 hoạt động; mock trả 5 sự kiện server (4 nút kind) + 1 cấu hình = 5 nút, 0 nút ở thẻ 1–4; số kind config 54, số kind mock dùng đúng = 0.
+
+### Mock đang thiếu sự kiện nào (đối chiếu mục 6 — người dùng báo "Hoạt động thiếu sự kiện")
+| # | Thiếu gì | Bằng chứng | Hậu quả người chơi thấy |
+|---|---|---|---|
+| 1 | **0/54 kind hợp lệ**: 5 sự kiện mock dùng `kind` 1, 2, 3, 4 — cả 4 đều ∉ `ACTIVITI_TITLE` | `zz_events.js:44,48,51,54`; python kiểm `kind in allk` → `False×4` | cả 5 sự kiện dồn vào thẻ "Hoạt Động Khác" |
+| 2 | **4 thẻ chính rỗng** (Ưu Đãi Nạp / Phúc Lợi Ngày / Đổi Thưởng / Thử Thách) | `ActiveView.js:530-556` (thẻ chỉ hiện khi có nhóm cùng kind) | người chơi thấy Hoạt động chỉ có 1 thẻ, tưởng thiếu sự kiện — đúng báo cáo của người dùng |
+| 3 | Thiếu mọi sự kiện `types` 1–5, 8–12, 14–21 (nạp, tiêu KC/vàng, chiêu mộ, mở tráp hồn, đấu trường, đổi thưởng, quay, cướp mỏ, học viện) | mock chỉ có `types` 6, 7, 13, 101 | 4 thẻ không có nội dung; không có sự kiện nào "làm được" ngoài vòng quay |
+| 4 | **Tiến độ gán sẵn** thay vì bắt đầu 0 | `zz_events.js:58` `{9001:7, 9002:7, 9011:15, 9021:150000}` | tài khoản mới nhận ngay thưởng 7 ngày/VIP/tiêu vàng — sai cả đặc tả "process = 0" |
+| 5 | Không có hook tăng `process` (types 12 đấu trường, 15 đổi thưởng, 19 quay, 20 cướp mỏ, 21 học viện) | không có handler nào gọi `progress[...]++` | sự kiện đứng im dù người chơi làm đúng hành động |
+| 6 | Không có sự kiện cấu hình nào khác ngoài 1001 (1002–1007, 1101–1103 không có trong build) | `server_activity` 1 dòng | đúng như config, **không phải lỗi** |
+| 7 | `player_id` mọi dòng = player hiện tại (`S.currentPlayerId()`), không có dòng chung `player_id=0` cho `is_global=1` | `zz_events.js:71-75` | sự kiện toàn server (nếu thêm) sẽ tính riêng từng người |
