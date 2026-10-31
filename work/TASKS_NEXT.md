@@ -109,6 +109,14 @@ Người dùng chơi thật: vàng, kim cương, cấp đội (và có thể nhi
 - Bước regress mới `delta_audit` (`work/tools/delta_audit.js`): trên state mới, gọi từng handler thay đổi state với params hợp lệ lấy từ config, chụp state trước/sau, FAIL nếu: chỉ có trừ mà không có cộng (charge-only), không đổi gì mà không trả lỗi (no-op), hoặc lượng cộng khác config. Có danh sách ngoại lệ có lý do (vd lệnh chỉ đọc).
 - Sau khi sửa: thêm dòng vào bảng "Fix status" của `playtest_log.md` cho #5 (ghi rõ lần sửa trước chưa đúng) và vào `QA_REPORT.md`.
 
+### T1c-3 — Phủ HẾT loại lỗi "con số không đổi" (sau review T1c)
+Review T1c tìm thấy còn nhiều handler thay đổi state là stub (không trừ / không trao / trả sai): danh sách đầy đủ ở mục `## Review` của `work/tools/reports/T1c.md`. Nguyên nhân: `delta_audit` chỉ kiểm danh sách tự chọn.
+- `work/tools/delta_audit.js` phải TỰ liệt kê mọi handler HIỆU LỰC (handler nạp sau cùng thắng: cùng thứ tự nạp như `index.js` — đọc chỗ nạp trong `index.js`). Mỗi handler thuộc đúng 1 nhóm: (a) có case kiểm delta theo config; (b) `READ_ONLY` — gọi xong state không đổi (audit tự kiểm điều này); (c) `EXEMPT` kèm lý do 1 dòng (vd cần replay thật: `AfterGroupFight`, `Cross*Fight`, `DarkArenaFight`, `RaidStart`). Handler mới không thuộc nhóm nào → FAIL. In bảng đếm 3 nhóm.
+- Sửa từng handler stub trong danh sách review theo config (`jq` trên `ConfigData.json`: bảng `beast*`, `gem*`, `ninja_tool*`, `talent*`/`tf*`, `team_level` (thưởng cấp), `task*`, `tower*`, `battle_pass*`, `guild*`, `gift*`...). Mỗi lệnh: đọc listener client để biết field và NGHĨA con số; trừ đúng, trao đúng, bộ đếm đúng.
+- `After*Fight` (thưởng sau trận ải/tháp/học viện/nhiệm vụ/ninja): kiểm vàng, exp đội, exp hero, vật phẩm rơi được cộng thật và khớp popup kết quả.
+- Nếu một lệnh chưa có dữ liệu config để làm đúng: trả `{error:{code,msg}}` tiếng Việt rõ ràng (không giả thưởng), đưa vào EXEMPT kèm lý do.
+- Playtest bằng `/ui` 3 lệnh tiêu biểu khác nhau (vd nâng skill thiên phú, nâng Vĩ thú, nhận thưởng cấp) — bảng trước/sau/kỳ vọng.
+
 ### T2 — Kiểm lại 14 lỗi đã "fixed" bằng playtest thật
 Tài khoản mới (restart mock, không `MOCK_ADMIN`). Theo đúng cột "Steps to reproduce" trong `playtest_log.md`, nhưng từ trạng thái người chơi mới: chơi intro + tutorial (guide 0→12) bằng click thật trước.
 - Với từng lỗi #1–#14: chụp ảnh, ghi `verified` / `still broken` / `cannot reach (lý do)` vào cột Status của bảng "Fix status". #2 đang là "fixed (verify)" — phải xác nhận lịch điểm danh hiện ra và nút X đóng được.

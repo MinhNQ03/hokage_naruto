@@ -14,6 +14,7 @@ Quy trình bắt buộc cho MỖI bug (ghi đủ vào báo cáo, mục "## Loạ
 3. **Liệt kê TẤT CẢ thể hiện** của loại đó trong code: dùng MCP `search_code`/`trace_path` + `grep` (vd mọi handler mua/bán/đổi/dùng/nâng cấp/nhận thưởng; mọi listener đọc `gamePlayer.*`). Ghi bảng: thể hiện | tầng đã kiểm | kết quả (đúng/sai) | bằng chứng.
 4. **Sửa tất cả chỗ sai** trong cùng task (commit riêng từng nhóm). Chỗ nào chưa sửa được thì ghi lý do vào bảng, không bỏ im.
 5. **Thêm một bước kiểm tự động cho cả loại** vào `work/tools/regress.sh` (không chỉ test cho một chỗ), để loại lỗi này không quay lại ở chỗ mới.
+Bước 5 phải là kiểm tự động LIỆT KÊ TOÀN BỘ (mọi handler/mọi listener), không phải danh sách tự chọn — danh sách tự chọn là cách lỗi lọt (T1c: 23 case, sót ~25 handler stub).
 Claude review sẽ tự dò thêm thể hiện cùng loại; tìm thấy chỗ sót = CHƯA ĐẠT.
 
 ## Tiết kiệm token (người dùng trả tiền theo token — mỗi job hiện ~0,3 USD)
@@ -65,3 +66,4 @@ Mỗi lần gọi tool, toàn bộ hội thoại được gửi lại: output to
 - T1: ĐẠT. `/ui` tốt, kiểm chứng bằng click thật, báo cáo FAIL trung thực. Thiếu: test hồi quy luôn đỏ thì vô dụng → phải có baseline (T1b).
 - T1b: ĐẠT. Baseline tốt, có test cố tình làm hỏng để chứng minh. Ghi đúng giới hạn sandbox (readlink) thay vì lách — tốt.
 - T1c (đang review): sửa push `PlayerAttr` đúng, nhưng chưa quét cùng loại lỗi → người dùng thấy mua vàng bằng kim cương vẫn không cộng vàng (`BuyGoods2` chỉ trừ tiền). Sinh ra NGUYÊN TẮC SỐ 1.
+- T1c: phần làm được ĐÚNG và kỹ (đúng tầng, xử lý nhận xét giữa chừng tốt). CHƯA ĐẠT phạm vi: delta_audit là danh sách tự chọn → sót ~25 handler stub. → T1c-3.
