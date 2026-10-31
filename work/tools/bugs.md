@@ -25,8 +25,8 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 29 | 9 | **43** |
-| `open` | 0 | 28 | 25 | **53**\* |
+| `fixed` | 5 | 30 | 9 | **44** |
+| `open` | 0 | 27 | 25 | **52**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 0 | 6 | **6** |
@@ -39,7 +39,6 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 
 | Ưu tiên | # | Vì sao chặn người chơi mới | Mức |
 |---|---|---|---|
-| 1 | #26 | Tài khoản mới **không có thư tân thủ** (hộp thư rỗng) ⇒ mất cả gói quà khởi đầu; cũng là quà hiển thị sai numbering (spec `account.md` mục 4) | major |
 | 2 | #29 | `LearnEquip` nhận nhẫn **sai ô, sai loại** (không theo `hero_quality[hero,bậc].equip_N`) ⇒ mặc đồ/tiến giai sai ngay từ ải đầu | major |
 | 3 | #30 | Rương Bí Kíp **không có 5 lượt miễn phí/ngày** (600 s) và thiếu hẳn rương Chiến Thuật (boxType 3) ⇒ người mới bị trừ vàng/KC ngay | minor |
 | 4 | #35 | Vĩ thú của Naruto **seed sẵn cả 9 con** + `UnlockBreast` mở **miễn phí** cho mọi ninja ⇒ nhãn "Cửu" hiện sai từ đầu (người dùng báo "Naruto cứ thành Cửu Vĩ") | minor |
@@ -91,7 +90,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 23 | Ải (hết đợt) | Trận đứng im ~60 s, chỉ sang đợt 2 khi bấm vào màn; mũi tên vàng không chữ | minor | 2 | chấp nhận (hành vi gốc: auto tắt thì phải bấm; phần "mũi tên không chữ" → #20) | T3q2 mục #23 (`FightScene.js:965-1002`) |
 | 24 | Làng → icon RAID BOSS | Ảnh vuông nền đen lọt trong khung tròn | minor | 9 | cần click | `t2_71.png` |
 | 25 | Đổi tên / đặt tên | `CreateRole` trả "thành công" mà **không đổi tên, không trừ 100 KC**; tên mặc định "Nhẫn Giả" | major | 10 | fixed 7cebe2bf | `ws_verify.txt [100]` tên đổi thật, lần 1 miễn phí, lần 2 −100 KC; `t4a_rename.js` |
-| 26 | Thư tân thủ (MessageInfo) | Hộp thư **rỗng**; mock khai quà lệch numbering ActiveItem ⇒ hiện "ninja id 0 ×1.000.000" | major | 10 | open | `ws_verify.txt [26]` `messages=[]`; spec `account.md` mục 4 |
+| 26 | Thư tân thủ (MessageInfo) | Tài khoản mới có **đúng 1 thư tân thủ** (loại 3, không quà) ghi vào bảng `mail` lúc Login — không gửi trùng khi đăng nhập lại (unique index `mail_kind_uniq`); thư có quà phải theo numbering BOXDROPTYPE | major | 10 | fixed cda21ca4 | `reports/T11C/t11c_mail.txt` (12 PASS); spec `account.md` mục 4, `thu.md` |
 | 27 | Ninja → Tăng cấp (trần) | Tới trần vẫn cho dùng sách, **mất sách mà không đổi gì** (exp kẹp `upg_exp-1`) | major | 10 | fixed e748db31 | `t4a_hero_exp.js` (1855 tổ hợp) |
 | 28 | Ninja → Tăng cấp (tài khoản mới) | Tài khoản mới **0 sách EXP** ⇒ không lên cấp ninja được | major | 7 | fixed 5f0fc613 | `ws_verify.txt [22]`; `t4a_journey.js` |
 | 29 | Ninja → Tiến giai / mặc nhẫn | `LearnEquip` nhận **nhẫn bất kỳ vào ô bất kỳ**; `UpgradeQuality` chỉ đòi 6 ô có đồ, bỏ qua hồn/vĩ thú/vật phẩm | major | 10 | open — túi khởi đầu đã đủ (5f0fc613), **luật config vẫn bị bỏ qua** | `ws_verify.txt [29]` LearnEquip[20002,10020,ô 1] = ok (phải là 20001); `zz_hero.js:37-60` |
