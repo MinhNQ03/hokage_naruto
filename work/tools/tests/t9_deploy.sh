@@ -102,6 +102,35 @@ for forbid in "work/ipa" "work/client/" "node_modules" ".apk" ".ipa" ".log"; do
   if printf '%s\n' "$LIST" | grep -qF -- "$forbid"; then bad "bản đẩy có thứ bị cấm: $forbid"; else ok "không đẩy $forbid"; fi
 done
 
+# ---------------------------------------------------------------- 2b. cơ chế đẩy: archive → giải nén
+echo
+echo "== 2b. Giải nén thử bản đẩy vào thư mục tạm (đúng lệnh update.sh chạy trên VPS) =="
+STAGE="$OUT/stage"
+rm -rf "$STAGE"; mkdir -p "$STAGE"
+ST_OK=0
+if git -C "$REPO" archive --format=tar.gz "$TEST_REF" -- \
+     work/server work/admin work/deploy work/decoded/res_vn/res/ConfigData.json \
+   | tar -xzf - -C "$STAGE" --exclude='work/server/node_modules' --exclude='work/admin/test'; then
+  ST_OK=1; ok "archive + tar giải nén được (cơ chế đẩy của update.sh)"
+else
+  bad "giải nén bản đẩy thất bại"
+fi
+if [ "$ST_OK" = 1 ]; then
+  for f in work/server/index.js work/server/db/migrate.js work/server/db/migrations/001_init.sql \
+           work/admin/server.js work/deploy/install.sh work/deploy/backup.sh work/deploy/README.md; do
+    [ -f "$STAGE/$f" ] && ok "giải nén có $f" || bad "giải nén THIẾU $f"
+  done
+  [ -f "$STAGE/work/decoded/res_vn/res/ConfigData.json" ] && ok "giải nén có dữ liệu config của server" \
+    || bad "giải nén thiếu dữ liệu config của server"
+  [ ! -e "$STAGE/work/server/node_modules" ] && ok "KHÔNG giải nén node_modules (VPS chạy npm ci)" \
+    || bad "giải nén có node_modules"
+  [ ! -e "$STAGE/work/admin/test" ] && ok "KHÔNG giải nén test của admin" || bad "giải nén có work/admin/test"
+  [ ! -e "$STAGE/work/ipa" ] && ok "KHÔNG giải nén work/ipa" || bad "giải nén có work/ipa"
+  node --check "$STAGE/work/server/index.js" && ok "index.js sau giải nén đúng cú pháp" || bad "index.js sau giải nén sai cú pháp"
+  node --check "$STAGE/work/admin/server.js" && ok "admin/server.js sau giải nén đúng cú pháp" || bad "admin/server.js sau giải nén sai cú pháp"
+fi
+rm -rf "$STAGE"
+
 # ---------------------------------------------------------------- 3. backup + restore thật
 echo
 echo "== 3. backup.sh + restore.sh (trên DB test, không có VPS) =="
