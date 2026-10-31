@@ -63,3 +63,10 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
   thiếu `pg-protocol/dist`, `pg-cloudflare/dist` → worktree mới `require("pg")` lỗi; phải chép bù từ
   worktree khác (2 thư mục bị gitignore nên `git status` vẫn sạch). VPS không ảnh hưởng (update.sh không
   giải nén node_modules, activate.sh chạy `npm ci --omit=dev`).
+- **Sửa theo review T9 (NINJA_VPS + khoá triển khai)**: VPS đã thuê Onidel TP.HCM 2 GB Ubuntu 24.04;
+  `update.sh` nhận địa chỉ qua biến `NINJA_VPS` (không có IP nào trong repo) và tự dùng khoá
+  `~/.ssh/ninja_vps_ed25519` (`IdentitiesOnly=yes`); `install.sh` bước 10/12 tắt đăng nhập SSH bằng mật
+  khẩu (`PermitRootLogin prohibit-password`, `PasswordAuthentication no`), giữ khoá cho root để
+  update.sh chạy, có chốt `sshd -t` + chỉ bật khi `/root/.ssh/authorized_keys` đã có khoá; README đổi
+  sang `NINJA_VPS=<ip>` + `-i $SSH_KEY`. Test `t9_deploy.sh` nay 108 PASS. Khi có IP:
+  `NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1`.
