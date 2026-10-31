@@ -1,6 +1,6 @@
 # TJ — Hành trình người chơi mới (giai đoạn 1: khảo sát + công cụ, KHÔNG sửa server/client)
 
-Nhánh: `task/TJ-journey`   Commits: (xem `git log --oneline` của nhánh; commit báo cáo này là commit cuối)
+Nhánh: `task/TJ-journey`   Commits: `7242e01` (công cụ + bug #42–#52 + báo cáo), `9127ea7` (màn Hoạt động)
 Người làm: agent (vision), review: Claude. Server dùng để test: mock của người dùng ở `127.0.0.1:8899`
 + static `127.0.0.1:8080` — **không restart, không `/__shutdown`**; chỉ tạo tài khoản mới tên `tj_*`.
 Lý do không sửa gì: server đang được nhánh T5 refactor (state theo nhân vật), sửa bây giờ sẽ xung đột.
@@ -108,8 +108,7 @@ FAIL [6] tài khoản mới chưa điểm danh lần nào: kỳ vọng 0 / thự
 ## Chưa làm / nghi ngờ
 
 - **Chưa chơi hết** các mục 5–10 của TJ (kỹ năng/tiến giai, ải 1-2..1-5 bằng click, càn quét/auto, điểm danh
-  bằng UI, nhiệm vụ ngày, Hoạt động (đếm sự kiện vs config), shop KC→vàng bằng UI, đấu trường bằng UI,
-  chat/bạn bè/cài đặt/đăng xuất). Ải 1-2..1-5 và đấu trường **đã kiểm bằng WS** (`journey.js` bước 7.2–7.5, 8
+  bằng UI, nhiệm vụ ngày, shop KC→vàng bằng UI, đấu trường bằng UI, chat/bạn bè/cài đặt/đăng xuất). Ải 1-2..1-5 và đấu trường **đã kiểm bằng WS** (`journey.js` bước 7.2–7.5, 8
   PASS) nhưng chưa bằng click thật. Lý do: (a) server restart giữa phiên làm mất ~40 phút; (b) `player.js`
   phải giữ một phiên duy nhất, không chạy song song được với script WS.
 - **Hoạt động/sự kiện**: đã mở màn (ảnh `reports/TJ/tj2_25_events.png`) — hiện **5 mục**: Vòng quay may mắn
