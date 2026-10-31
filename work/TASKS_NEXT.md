@@ -53,6 +53,8 @@ Không bao giờ `pkill -x node`, `pkill -f`, `killall node`.
 - Chỉ `git add` đúng file mình sửa (không `git add -A`: repo có ảnh/log output cũ).
 - Không push, không merge vào `master`. Claude review rồi mới merge.
 
+**Sửa theo loại lỗi**: mọi bug phải đi qua quy trình "NGUYÊN TẮC SỐ 1" trong `work/tools/dsh/LESSONS.md` (phát biểu loại → liệt kê tầng → liệt kê mọi thể hiện → sửa hết → thêm kiểm tự động cho cả loại). Báo cáo có mục `## Loại lỗi` với bảng thể hiện.
+
 ## 2. Giao nộp mỗi task (để review nhanh)
 
 Tạo `work/tools/reports/T<n>.md`:
@@ -61,6 +63,8 @@ Tạo `work/tools/reports/T<n>.md`:
 Nhánh: task/T<n>-...   Commits: <hash ngắn> ...
 ## Đã làm
 - <lỗi/tính năng> → nguyên nhân gốc (file:dòng) → cách sửa (file:dòng)
+## Loại lỗi
+- Loại: <hành vi người chơi thấy>; bảng: thể hiện | tầng đã kiểm | đúng/sai | bằng chứng
 ## Bằng chứng
 - Test WS: lệnh chạy + 3–5 dòng kết quả cuối
 - Ảnh: đường dẫn ảnh trước/sau
@@ -101,6 +105,8 @@ Người dùng chơi thật: vàng, kim cương, cấp đội (và có thể nhi
 - Test WS giữ lại `work/tools/tests/t1c_player_attr.js`: login → mua rương bằng vàng → nhận push `PlayerAttr` → mô phỏng đúng `updatePlayer` (copy khoá của `data`) → gold mới = gold cũ − giá. In PASS/FAIL, exit code.
 - Playtest bằng `/ui` (tài khoản mới, chạy tutorial bằng click thật): đọc số vàng/kim cương/cấp trên HUD trước và sau khi (1) mua 1 rương bằng vàng, (2) mua 1 rương bằng kim cương (Động lực), (3) thắng ải 1 (vàng + exp đội), (4) lên cấp đội nếu tới được. Ghi bảng trước/sau/kỳ vọng. Chụp ảnh HUD trước/sau cho (1) và (3).
 - Phụ (cùng task, commit riêng): `regress.sh` không restart được mock trong sandbox vì `readlink /proc/PID/cwd` bị chặn. Thêm vào `work/server/index.js` một đường HTTP chỉ nhận từ 127.0.0.1, vd `GET /__shutdown` → `process.exit(0)`; `regress.sh` gọi nó trước, chỉ dùng vòng `readlink` khi đường này không trả lời. Không kill theo cmdline.
+- **Bổ sung sau khi người dùng chơi thử (loại lỗi "con số không đổi")**: mua vàng bằng kim cương (nút + vàng → `ShopGold.js:122` gửi `BuyGoods2 [ConfigGoods2.ID_GOLD]`) trừ kim cương nhưng vàng không tăng: `work/server/handlers/z_seed_shop.js:20-24` chỉ `charge()` mà không trao hàng, không tăng lượt `PLAYER_GOODS2_COUNT_ID_*` (client đọc qua `DailyGet`), không có bạo kích `Goods2Crit`. `BuyShopGoods` (cùng file) cùng kiểu. Áp NGUYÊN TẮC SỐ 1: rà MỌI handler mua/bán/đổi/dùng/nâng cấp/nhận thưởng/quét ải/điểm danh/thư/nhiệm vụ: trừ đúng theo config VÀ trao đúng theo config (bảng `goods2`, `shop`, `box`, ... — đọc cột thưởng bằng `jq`), bộ đếm lượt/ngày tăng, push đúng dạng. Mua thể lực (`ShopSp.js` cũng dùng `BuyGoods2`) phải được kiểm.
+- Bước regress mới `delta_audit` (`work/tools/delta_audit.js`): trên state mới, gọi từng handler thay đổi state với params hợp lệ lấy từ config, chụp state trước/sau, FAIL nếu: chỉ có trừ mà không có cộng (charge-only), không đổi gì mà không trả lỗi (no-op), hoặc lượng cộng khác config. Có danh sách ngoại lệ có lý do (vd lệnh chỉ đọc).
 - Sau khi sửa: thêm dòng vào bảng "Fix status" của `playtest_log.md` cho #5 (ghi rõ lần sửa trước chưa đúng) và vào `QA_REPORT.md`.
 
 ### T2 — Kiểm lại 14 lỗi đã "fixed" bằng playtest thật

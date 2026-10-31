@@ -3,6 +3,16 @@
 Claude review từng nhánh; mỗi lỗi review tìm ra được ghi thành một dòng ở đây. Lỗi lặp lại lần 2
 sẽ thành hook chặn trong `.claude/hooks/dsh_guard.sh`. Đọc hết file này trước khi bắt đầu.
 
+## NGUYÊN TẮC SỐ 1 — Sửa theo LOẠI lỗi, không sửa từng con bug
+Người dùng yêu cầu rõ: một bug là dấu hiệu của một HÀNH VI lỗi. Tìm và sửa MỌI chỗ có cùng hành vi trong cùng task, không chỉ chỗ được báo. Ví dụ thật (T1c): người dùng báo "vàng không đổi trên HUD"; sửa gói `PlayerAttr` xong thì "mua vàng bằng kim cương" vẫn đứng im, vì `BuyGoods2` chỉ trừ kim cương mà không cộng vàng — cùng hành vi "hành động lẽ ra đổi một con số mà con số không đổi", chỉ khác tầng.
+Quy trình bắt buộc cho MỖI bug (ghi đủ vào báo cáo, mục "## Loại lỗi"):
+1. **Phát biểu loại lỗi** bằng hành vi người chơi thấy, không bằng tên hàm. VD: "Hành động người chơi lẽ ra phải đổi một con số (tiền, thể lực, cấp, exp, số vật phẩm, lượt mua) nhưng con số trên UI không đổi hoặc đổi sai."
+2. **Liệt kê các tầng có thể gây ra hành vi đó**: server không đổi state / đổi sai lượng (không theo config) / không đẩy push / push sai dạng / listener client đọc sai field / UI không vẽ lại / bộ đếm (lượt, CD) không cập nhật.
+3. **Liệt kê TẤT CẢ thể hiện** của loại đó trong code: dùng MCP `search_code`/`trace_path` + `grep` (vd mọi handler mua/bán/đổi/dùng/nâng cấp/nhận thưởng; mọi listener đọc `gamePlayer.*`). Ghi bảng: thể hiện | tầng đã kiểm | kết quả (đúng/sai) | bằng chứng.
+4. **Sửa tất cả chỗ sai** trong cùng task (commit riêng từng nhóm). Chỗ nào chưa sửa được thì ghi lý do vào bảng, không bỏ im.
+5. **Thêm một bước kiểm tự động cho cả loại** vào `work/tools/regress.sh` (không chỉ test cho một chỗ), để loại lỗi này không quay lại ở chỗ mới.
+Claude review sẽ tự dò thêm thể hiện cùng loại; tìm thấy chỗ sót = CHƯA ĐẠT.
+
 ## Cách tìm code (rẻ và đúng)
 - Ưu tiên MCP `codebase-memory` (project `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`):
   `search_code` (tên lệnh, vd `BuyBox`) → file + dòng; `get_code_snippet` đọc đúng một hàm;
@@ -41,3 +51,4 @@ sẽ thành hook chặn trong `.claude/hooks/dsh_guard.sh`. Đọc hết file n�
 - T0: ĐẠT. Báo cáo trung thực, ghi đúng cả điểm lệch so với mục tiêu (file untracked). Giữ cách báo cáo này.
 - T1: ĐẠT. `/ui` tốt, kiểm chứng bằng click thật, báo cáo FAIL trung thực. Thiếu: test hồi quy luôn đỏ thì vô dụng → phải có baseline (T1b).
 - T1b: ĐẠT. Baseline tốt, có test cố tình làm hỏng để chứng minh. Ghi đúng giới hạn sandbox (readlink) thay vì lách — tốt.
+- T1c (đang review): sửa push `PlayerAttr` đúng, nhưng chưa quét cùng loại lỗi → người dùng thấy mua vàng bằng kim cương vẫn không cộng vàng (`BuyGoods2` chỉ trừ tiền). Sinh ra NGUYÊN TẮC SỐ 1.
