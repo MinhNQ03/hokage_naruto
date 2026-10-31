@@ -38,6 +38,5 @@ module.exports = {
   RemoveHire: () => chuaCo("huỷ thuê ninja"),
   NoEndSkipLayer: () => chuaCo("bỏ tầng tháp vô hạn"),
   ResetChapter: () => chuaCo("mua thêm lượt đánh ải"),
-  GenerateAwakeTask: () => chuaCo("nhiệm vụ thức tỉnh"),
   DeleteSecret: () => chuaCo("bí kíp"),
 };

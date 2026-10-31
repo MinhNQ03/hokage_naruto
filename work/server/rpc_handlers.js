@@ -6,7 +6,9 @@ const path = require("path");
 
 // Core commands answered by index.js itself (no account data needed).
 const CORE = {
-  Login: () => ({ player_id: 1 }),
+  // params[0] is the account user id from /auth (Game.js:337, LoginLogic.js:34): the mock keeps one
+  // shared character, but the id the client keys its per-player storage by must follow the account.
+  Login: (params = []) => { require("./state").setPlayerId(params[0]); return { player_id: require("./state").currentPlayerId() }; },
   // Client Cache.setServerTime reads data.time (seconds) and data.offset (timezone seconds).
   Time: () => ({ time: Math.floor(Date.now() / 1000), offset: 25200 }),
   GetLastGuide: () => ({ guide: 0 }),

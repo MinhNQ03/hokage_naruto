@@ -162,6 +162,18 @@ log "$RB_OUT"
 RB_N="$(echo "$RB_OUT" | grep -oE "throws: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
 if [ "$RB_RC" = "0" ] && [ -n "$RB_N" ] && [ "$RB_N" = "0" ]; then mark PASS "robustness" "0 handler throws"; else mark FAIL "robustness" "handler throws: ${RB_N:-unknown} (rc $RB_RC)"; fi
 
+# ---- 3b. stuck_audit: bug class "kẹt / đứng im" (T3q2) ----
+# Every command the client sends has a handler and answers exactly once, every Before*/After* pair is
+# complete, and no file can leave the loading layer up forever.
+log "---- stuck_audit ----"
+SA_OUT="$(node stuck_audit.js 2>&1)"; SA_RC=$?
+log "$SA_OUT"
+if [ "$SA_RC" = "0" ]; then
+  mark PASS "stuck_audit" "$(echo "$SA_OUT" | grep -E 'reply đúng 1 lần' | head -1)"
+else
+  mark FAIL "stuck_audit" "$(echo "$SA_OUT" | grep -c '^FAIL') vấn đề — xem log"
+fi
+
 # ---- 4. assets: no file under client/res may start with DDS or CCZ! (encrypted) ----
 log "---- assets ----"
 AS_OUT="$(python3 - "$CLIENT_RES" <<'PYEOF' 2>&1
