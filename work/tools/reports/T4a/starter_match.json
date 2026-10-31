@@ -1,0 +1,818 @@
+{
+ "grid": {
+  "x0": 865,
+  "y0": 170,
+  "cell": 125,
+  "dx": 137,
+  "dy": 150,
+  "cols": 4,
+  "rows": 4
+ },
+ "source": "work/tools/reference/real_bag_all.png",
+ "candidates": {
+  "item": 215,
+  "equip": 138
+ },
+ "cells": [
+  {
+   "slot": 1,
+   "row": 1,
+   "col": 1,
+   "box": [
+    865,
+    170,
+    990,
+    295
+   ],
+   "best": {
+    "kind": "item",
+    "id": 10010,
+    "name": "Thiên Đường",
+    "type": 1,
+    "frame": "item_1001.jpg",
+    "score": 23.33
+   },
+   "top3": [
+    {
+     "kind": "item",
+     "id": 10010,
+     "name": "Thiên Đường",
+     "type": 1,
+     "frame": "item_1001.jpg",
+     "score": 23.33
+    },
+    {
+     "kind": "item",
+     "id": 10030,
+     "name": "Chiến Thuật",
+     "type": 1,
+     "frame": "item_1003.jpg",
+     "score": 58.65
+    },
+    {
+     "kind": "item",
+     "id": 31105,
+     "name": "Thổ Lưu Bích (Mảnh)",
+     "type": 3,
+     "frame": "equip_21105.jpg+ring4",
+     "score": 64.76
+    }
+   ],
+   "margin": 35.32,
+   "frame_quality": [
+    5,
+    71.3
+   ]
+  },
+  {
+   "slot": 2,
+   "row": 1,
+   "col": 2,
+   "box": [
+    1002,
+    170,
+    1127,
+    295
+   ],
+   "best": {
+    "kind": "item",
+    "id": 30601,
+    "name": "Thể-Senpuu(Mảnh)",
+    "type": 3,
+    "frame": "equip_20601.jpg+ring3",
+    "score": 46.04
+   },
+   "top3": [
+    {
+     "kind": "item",
+     "id": 30601,
+     "name": "Thể-Senpuu(Mảnh)",
+     "type": 3,
+     "frame": "equip_20601.jpg+ring3",
+     "score": 46.04
+    },
+    {
+     "kind": "item",
+     "id": 31003,
+     "name": "Thể-Dai Senpuu (Mảnh)",
+     "type": 3,
+     "frame": "equip_21003.jpg+ring4",
+     "score": 72.41
+    },
+    {
+     "kind": "item",
+     "id": 30415,
+     "name": "Thuật Gọi Trùng (Mảnh)",
+     "type": 3,
+     "frame": "equip_20415.jpg+ring3",
+     "score": 73.56
+    }
+   ],
+   "margin": 26.37,
+   "frame_quality": [
+    3,
+    67.05
+   ]
+  },
+  {
+   "slot": 3,
+   "row": 1,
+   "col": 3,
+   "box": [
+    1139,
+    170,
+    1264,
+    295
+   ],
+   "best": {
+    "kind": "item",
+    "id": 10020,
+    "name": "Động Lực",
+    "type": 1,
+    "frame": "item_1002.jpg",
+    "score": 25.69
+   },
+   "top3": [
+    {
+     "kind": "item",
+     "id": 10020,
+     "name": "Động Lực",
+     "type": 1,
+     "frame": "item_1002.jpg",
+     "score": 25.69
+    },
+    {
+     "kind": "item",
+     "id": 31003,
+     "name": "Thể-Dai Senpuu (Mảnh)",
+     "type": 3,
+     "frame": "equip_21003.jpg+ring4",
+     "score": 71.83
+    },
+    {
+     "kind": "item",
+     "id": 11010,
+     "name": "Rương Nhẫn cụ tiêu chuẩn",
+     "type": 12,
+     "frame": "item_6006.jpg",
+     "score": 73.36
+    }
+   ],
+   "margin": 46.14,
+   "frame_quality": [
+    2,
+    78.09
+   ]
+  },
+  {
+   "slot": 4,
+   "row": 1,
+   "col": 4,
+   "box": [
+    1276,
+    170,
+    1401,
+    295
+   ],
+   "best": {
+    "kind": "item",
+    "id": 30605,
+    "name": "Ảnh Phân Thân (Mảnh)",
+    "type": 3,
+    "frame": "equip_20605.jpg+ring3",
+    "score": 73.12
+   },
+   "top3": [
+    {
+     "kind": "item",
+     "id": 30605,
+     "name": "Ảnh Phân Thân (Mảnh)",
+     "type": 3,
+     "frame": "equip_20605.jpg+ring3",
+     "score": 73.12
+    },
+    {
+     "kind": "item",
+     "id": 30407,
+     "name": "Sharigan (Mảnh)",
+     "type": 3,
+     "frame": "equip_20407.jpg+ring3",
+     "score": 75.45
+    },
+    {
+     "kind": "item",
+     "id": 20720,
+     "name": "Kurotsuchi (Soul) ",
+     "type": 2,
+     "frame": "head_10720.jpg+ring3",
+     "score": 75.89
+    }
+   ],
+   "margin": 2.33,
+   "frame_quality": [
+    1,
+    68.58
+   ]
+  },
+  {
+   "slot": 5,
+   "row": 2,
+   "col": 1,
+   "box": [
+    865,
+    320,
+    990,
+    445
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20002,
+    "name": "Thể Thuật cơ bản",
+    "type": null,
+    "frame": "equip_20002.jpg",
+    "score": 30.11
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20002,
+     "name": "Thể Thuật cơ bản",
+     "type": null,
+     "frame": "equip_20002.jpg",
+     "score": 30.11
+    },
+    {
+     "kind": "equip",
+     "id": 20817,
+     "name": "Gedou Tensei",
+     "type": null,
+     "frame": "equip_20817.jpg",
+     "score": 50.18
+    },
+    {
+     "kind": "equip",
+     "id": 20415,
+     "name": "Thuật Gọi Trùng",
+     "type": null,
+     "frame": "equip_20415.jpg",
+     "score": 50.66
+    }
+   ],
+   "margin": 20.07,
+   "frame_quality": [
+    1,
+    67.26
+   ]
+  },
+  {
+   "slot": 6,
+   "row": 2,
+   "col": 2,
+   "box": [
+    1002,
+    320,
+    1127,
+    445
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20003,
+    "name": "Thể-Liệt Phong",
+    "type": null,
+    "frame": "equip_20003.jpg",
+    "score": 32.69
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20003,
+     "name": "Thể-Liệt Phong",
+     "type": null,
+     "frame": "equip_20003.jpg",
+     "score": 32.69
+    },
+    {
+     "kind": "equip",
+     "id": 20408,
+     "name": "Byakugan",
+     "type": null,
+     "frame": "equip_20408.jpg",
+     "score": 76.1
+    },
+    {
+     "kind": "equip",
+     "id": 20409,
+     "name": "Thuật Trị Liệu",
+     "type": null,
+     "frame": "equip_20409.jpg",
+     "score": 79.46
+    }
+   ],
+   "margin": 43.41,
+   "frame_quality": [
+    1,
+    71.39
+   ]
+  },
+  {
+   "slot": 7,
+   "row": 2,
+   "col": 3,
+   "box": [
+    1139,
+    320,
+    1264,
+    445
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20004,
+    "name": "Tập hợp Chakra",
+    "type": null,
+    "frame": "equip_20004.jpg",
+    "score": 24.53
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20004,
+     "name": "Tập hợp Chakra",
+     "type": null,
+     "frame": "equip_20004.jpg",
+     "score": 24.53
+    },
+    {
+     "kind": "equip",
+     "id": 20415,
+     "name": "Thuật Gọi Trùng",
+     "type": null,
+     "frame": "equip_20415.jpg",
+     "score": 52.7
+    },
+    {
+     "kind": "equip",
+     "id": 20901,
+     "name": "Cấm-Đa Phân Thân",
+     "type": null,
+     "frame": "equip_20901.jpg",
+     "score": 53.45
+    }
+   ],
+   "margin": 28.17,
+   "frame_quality": [
+    1,
+    69.84
+   ]
+  },
+  {
+   "slot": 8,
+   "row": 2,
+   "col": 4,
+   "box": [
+    1276,
+    320,
+    1401,
+    445
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20005,
+    "name": "Thuật Thế Thân",
+    "type": null,
+    "frame": "equip_20005.jpg",
+    "score": 29.21
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20005,
+     "name": "Thuật Thế Thân",
+     "type": null,
+     "frame": "equip_20005.jpg",
+     "score": 29.21
+    },
+    {
+     "kind": "equip",
+     "id": 20001,
+     "name": "Biến Thân",
+     "type": null,
+     "frame": "equip_20001.jpg",
+     "score": 60.07
+    },
+    {
+     "kind": "equip",
+     "id": 20104,
+     "name": "Thủy Thế Thân",
+     "type": null,
+     "frame": "equip_20104.jpg",
+     "score": 72.15
+    }
+   ],
+   "margin": 30.86,
+   "frame_quality": [
+    1,
+    73.72
+   ]
+  },
+  {
+   "slot": 9,
+   "row": 3,
+   "col": 1,
+   "box": [
+    865,
+    470,
+    990,
+    595
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20006,
+    "name": "Cảm ứng Chakra",
+    "type": null,
+    "frame": "equip_20006.jpg",
+    "score": 29.21
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20006,
+     "name": "Cảm ứng Chakra",
+     "type": null,
+     "frame": "equip_20006.jpg",
+     "score": 29.21
+    },
+    {
+     "kind": "equip",
+     "id": 20302,
+     "name": "Thổ Phân Thân",
+     "type": null,
+     "frame": "equip_20302.jpg",
+     "score": 68.88
+    },
+    {
+     "kind": "equip",
+     "id": 20105,
+     "name": "Thổ Thế Thân",
+     "type": null,
+     "frame": "equip_20105.jpg",
+     "score": 69.3
+    }
+   ],
+   "margin": 39.67,
+   "frame_quality": [
+    1,
+    79.2
+   ]
+  },
+  {
+   "slot": 10,
+   "row": 3,
+   "col": 2,
+   "box": [
+    1002,
+    470,
+    1127,
+    595
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20007,
+    "name": "Thể-Băng Chưởng",
+    "type": null,
+    "frame": "equip_20007.jpg",
+    "score": 29.38
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20007,
+     "name": "Thể-Băng Chưởng",
+     "type": null,
+     "frame": "equip_20007.jpg",
+     "score": 29.38
+    },
+    {
+     "kind": "equip",
+     "id": 20409,
+     "name": "Thuật Trị Liệu",
+     "type": null,
+     "frame": "equip_20409.jpg",
+     "score": 77.0
+    },
+    {
+     "kind": "equip",
+     "id": 20408,
+     "name": "Byakugan",
+     "type": null,
+     "frame": "equip_20408.jpg",
+     "score": 79.73
+    }
+   ],
+   "margin": 47.62,
+   "frame_quality": [
+    1,
+    79.18
+   ]
+  },
+  {
+   "slot": 11,
+   "row": 3,
+   "col": 3,
+   "box": [
+    1139,
+    470,
+    1264,
+    595
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20008,
+    "name": "Tuyệt-Thiên Sát",
+    "type": null,
+    "frame": "equip_20008.jpg",
+    "score": 27.17
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20008,
+     "name": "Tuyệt-Thiên Sát",
+     "type": null,
+     "frame": "equip_20008.jpg",
+     "score": 27.17
+    },
+    {
+     "kind": "equip",
+     "id": 20408,
+     "name": "Byakugan",
+     "type": null,
+     "frame": "equip_20408.jpg",
+     "score": 77.62
+    },
+    {
+     "kind": "equip",
+     "id": 21503,
+     "name": "Lôi - Lôi Cầu",
+     "type": null,
+     "frame": "equip_21503.jpg",
+     "score": 78.64
+    }
+   ],
+   "margin": 50.45,
+   "frame_quality": [
+    1,
+    86.28
+   ]
+  },
+  {
+   "slot": 12,
+   "row": 3,
+   "col": 4,
+   "box": [
+    1276,
+    470,
+    1401,
+    595
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20101,
+    "name": "Thể-Hưu Môn",
+    "type": null,
+    "frame": "equip_20101.jpg",
+    "score": 31.52
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20101,
+     "name": "Thể-Hưu Môn",
+     "type": null,
+     "frame": "equip_20101.jpg",
+     "score": 31.52
+    },
+    {
+     "kind": "equip",
+     "id": 20701,
+     "name": "Thể-Cảnh Môn",
+     "type": null,
+     "frame": "equip_20701.jpg",
+     "score": 38.74
+    },
+    {
+     "kind": "equip",
+     "id": 20501,
+     "name": "Thể-Thương Môn",
+     "type": null,
+     "frame": "equip_20501.jpg",
+     "score": 39.16
+    }
+   ],
+   "margin": 7.22,
+   "frame_quality": [
+    2,
+    65.63
+   ]
+  },
+  {
+   "slot": 13,
+   "row": 4,
+   "col": 1,
+   "box": [
+    865,
+    620,
+    990,
+    745
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20102,
+    "name": "Thể-Biểu Liên Hoa",
+    "type": null,
+    "frame": "equip_20102.jpg",
+    "score": 30.94
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20102,
+     "name": "Thể-Biểu Liên Hoa",
+     "type": null,
+     "frame": "equip_20102.jpg",
+     "score": 30.94
+    },
+    {
+     "kind": "equip",
+     "id": 21504,
+     "name": "Tấn Lôi Xuyên",
+     "type": null,
+     "frame": "equip_21504.jpg",
+     "score": 83.09
+    },
+    {
+     "kind": "equip",
+     "id": 20406,
+     "name": "Tiên Thuật",
+     "type": null,
+     "frame": "equip_20406.jpg",
+     "score": 84.36
+    }
+   ],
+   "margin": 52.15,
+   "frame_quality": [
+    1,
+    71.6
+   ]
+  },
+  {
+   "slot": 14,
+   "row": 4,
+   "col": 2,
+   "box": [
+    1002,
+    620,
+    1127,
+    745
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20103,
+    "name": "Hỏa-Phụng Tiên Hỏa",
+    "type": null,
+    "frame": "equip_20103.jpg",
+    "score": 27.42
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20103,
+     "name": "Hỏa-Phụng Tiên Hỏa",
+     "type": null,
+     "frame": "equip_20103.jpg",
+     "score": 27.42
+    },
+    {
+     "kind": "equip",
+     "id": 20401,
+     "name": "Chuyên Hỏa Độn",
+     "type": null,
+     "frame": "equip_20401.jpg",
+     "score": 58.36
+    },
+    {
+     "kind": "equip",
+     "id": 21306,
+     "name": "Luân Hồi Nhãn",
+     "type": null,
+     "frame": "equip_21306.jpg",
+     "score": 60.57
+    }
+   ],
+   "margin": 30.94,
+   "frame_quality": [
+    1,
+    74.91
+   ]
+  },
+  {
+   "slot": 15,
+   "row": 4,
+   "col": 3,
+   "box": [
+    1139,
+    620,
+    1264,
+    745
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20104,
+    "name": "Thủy Thế Thân",
+    "type": null,
+    "frame": "equip_20104.jpg",
+    "score": 26.55
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20104,
+     "name": "Thủy Thế Thân",
+     "type": null,
+     "frame": "equip_20104.jpg",
+     "score": 26.55
+    },
+    {
+     "kind": "equip",
+     "id": 21105,
+     "name": "Thổ Lưu Bích",
+     "type": null,
+     "frame": "equip_21105.jpg",
+     "score": 51.42
+    },
+    {
+     "kind": "equip",
+     "id": 20105,
+     "name": "Thổ Thế Thân",
+     "type": null,
+     "frame": "equip_20105.jpg",
+     "score": 56.57
+    }
+   ],
+   "margin": 24.87,
+   "frame_quality": [
+    1,
+    67.4
+   ]
+  },
+  {
+   "slot": 16,
+   "row": 4,
+   "col": 4,
+   "box": [
+    1276,
+    620,
+    1401,
+    745
+   ],
+   "best": {
+    "kind": "equip",
+    "id": 20105,
+    "name": "Thổ Thế Thân",
+    "type": null,
+    "frame": "equip_20105.jpg",
+    "score": 25.71
+   },
+   "top3": [
+    {
+     "kind": "equip",
+     "id": 20105,
+     "name": "Thổ Thế Thân",
+     "type": null,
+     "frame": "equip_20105.jpg",
+     "score": 25.71
+    },
+    {
+     "kind": "equip",
+     "id": 20302,
+     "name": "Thổ Phân Thân",
+     "type": null,
+     "frame": "equip_20302.jpg",
+     "score": 41.15
+    },
+    {
+     "kind": "equip",
+     "id": 21105,
+     "name": "Thổ Lưu Bích",
+     "type": null,
+     "frame": "equip_21105.jpg",
+     "score": 43.55
+    }
+   ],
+   "margin": 15.44,
+   "frame_quality": [
+    1,
+    65.84
+   ]
+  }
+ ]
+}

@@ -30,7 +30,8 @@ function adminRow() {
   const p = global.__player || {};
   const lineup = (team) => JSON.stringify(lineupOf(team).map((hero_id) => ({ hero_id })));
   return {
-    fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: p.team_name || "Admin", player_lv: p.team_lv || 50,
+    // Tên hiển thị đúng như HUD: tài khoản mới chưa đặt tên thì để rỗng, không tự nhận là "Admin".
+    fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_lv: p.team_lv || 50,
     icon: p.icon || 10010, fight_value: 120000, rank: ADMIN_RANK, server_id: S.server_id || 1, win_count: 0,
     atk_heros: lineup(1), def_heros: lineup(2),
   };

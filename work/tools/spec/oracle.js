@@ -44,10 +44,25 @@ const SKILL_POINTS_VIP = {}; // dựng ở skillPointCap
 const maxTeamLevel = () => Math.max(...CONFIG.level.map((r) => r.level));
 
 // ---------------------------------------------------------------- tài khoản mới
-// Nguồn: global_var INIT_* (work/docs/game_spec/account.md mục 1).
+// KHÔNG chép hằng số từ code: loadout nằm ở work/server/data/starter.json (sinh từ bảng so ảnh
+// work/tools/reports/T4a/starter_match.json bằng work/tools/spec/starter_build.py; mỗi mục ghi nguồn ô
+// ảnh + điểm khớp + nguồn số lượng). Ở đây chỉ CỘNG THÊM phần config: tiền/cấp/thể lực/VIP theo
+// global_var INIT_* + level[1].init_sp (work/docs/game_spec/account.md mục 1).
+const STARTER_FILE = path.join(__dirname, "../../server/data/starter.json");
+const STARTER = require(STARTER_FILE);
+const STARTER_HEROES = STARTER.heroes.map((h) => Number(h.id));
+const STARTER_ITEMS = {};
+for (const it of STARTER.items) STARTER_ITEMS[Number(it.id)] = Number(it.amount);
+const STARTER_ARTS = {};
+for (const e of STARTER.equips) STARTER_ARTS[Number(e.id)] = Number(e.amount);
+const STARTER_ART_AMOUNT = STARTER.equips.length ? Number(STARTER.equips[0].amount) : 0;
+// 12 nhẫn thuật khởi đầu: đúng các id trong file dữ liệu (không suy theo "id thấp nhất").
+function starterArts() {
+  return Object.keys(STARTER_ARTS).map(Number);
+}
 function newAccountState() {
   const equips = {};
-  for (const id of ids(GV.INIT_EQUIPS)) equips[id] = 1;
+  for (const [id, n] of Object.entries(STARTER_ARTS)) equips[id] = n;
   return {
     team_lv: 1,
     team_exp: 0,
@@ -56,9 +71,9 @@ function newAccountState() {
     gold: num("INIT_GOLD"),
     stone: num("INIT_STONE"),
     sp: LEVEL[1].init_sp,
-    heroes: ids(GV.INIT_HEROS),
+    heroes: STARTER_HEROES.slice(),
     equips,
-    items: {},
+    items: Object.assign({}, STARTER_ITEMS),
   };
 }
 
@@ -310,7 +325,7 @@ function ninjaToolForge(id) {
 
 module.exports = {
   CONFIG, GV,
-  newAccountState, renameCost, firstBoxHeroes,
+  newAccountState, renameCost, firstBoxHeroes, STARTER, STARTER_FILE, STARTER_HEROES, STARTER_ITEMS, STARTER_ARTS, STARTER_ART_AMOUNT, starterArts,
   teamLevelRow, staminaCap, teamExpToNext, afterTeamExp, staminaAt, teamLevelUnlocks, maxTeamLevel,
   heroLevelCap, expectedHeroLevelAfterExp, heroStats, booksNeeded,
   itemType, sellGold, sellEquipGold, compoundNeed, boxItemUseCount,

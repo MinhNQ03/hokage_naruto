@@ -11,7 +11,21 @@ module.exports = {
   GetTreasureDropMulti: () => ({ mulit: 1 }),
   GetWorShipGold: () => ({ gold: 0 }),
   Goods2Crit: () => ({ crit: 1 }),
-  GoodsInfo: () => ({ goods: [] }),
+  // Shop nạp (ShopStone.js:344-346): client gửi danh sách id ("1001;1002;...") rồi đọc
+  // `goodsId.split(";")` / `buyCount.split(",")` — trả `{goods: []}` là TypeError ngay khi mở tab (#32).
+  GoodsInfo: (params = []) => {
+    const CONF = require("../../decoded/res_vn/res/ConfigData.json");
+    const byId = {};
+    for (const g of CONF.goods) byId[g.id] = g;
+    const asked = String((params && params[0]) || "").split(";").map((x) => x.trim()).filter(Boolean);
+    const ids = asked.length ? asked : Object.keys(byId);
+    const valid = ids.filter((id) => byId[id]);
+    return {
+      goodsId: valid.join(";"),
+      buyCount: valid.map((id) => Number(byId[id].buy_count) || 0).join(","),
+      goods: valid.map((id) => byId[id]),
+    };
+  },
   GroupApplyLogList: () => ({ logs: [] }),
   GroupEventLogs: () => ({ logs: [] }),
   GroupFightHistoryInfo: () => ({ history: [] }),

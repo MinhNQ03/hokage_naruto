@@ -1,7 +1,8 @@
 // PvE battles run client-side (FightScene) between Before*Fight and After*Fight.
 // Before* must return a unique `sign` (EmbattlePanel.fightBeforeData) and the drop list `items`;
-// After* is accepted only with a sign issued by Before*. Chapter drops come from box_drop rows whose
-// box_id is the chapter id - 40000 (chapter 50011 -> box 10011 "关卡掉落-1-1").
+// After* is accepted only with a sign issued by Before*. Chapter drops come from the box the config
+// gives that chapter (bảng chapter_box: 50011 -> 10011, 55041 -> 40041, 60001 -> 60011/60012) — never
+// from a `chapterId - 40000` formula, which points at a box that does not exist for the special modes.
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const S = require("../state");
 const chapters = {};
@@ -22,7 +23,8 @@ function recordWin(difficult, chapterId, star) {
 
 function drawDrops(chapterId) {
   const ch = chapters[chapterId] || {};
-  const pool = dropsByBox[chapterId - 40000] || [];
+  const box = S.drawChapterBox(chapterId);
+  const pool = box === null ? [] : dropsByBox[box] || [];
   if (!pool.length) return [];
   const min = ch.min_box_drop || 1;
   const max = Math.max(min, ch.max_box_drop || min);

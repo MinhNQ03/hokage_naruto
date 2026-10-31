@@ -20,7 +20,9 @@ function readEnvFile(file) {
 const envPath = process.env.NINJA_DB_ENV || path.join(os.homedir(), ".config", "ninja-game", "db.env");
 const fileEnv = readEnvFile(envPath);
 
-const KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSSLMODE"];
+// PGOPTIONS (libpq semantics, e.g. "-c search_path=j5") lets a worktree point the backend at its
+// own schema; node-postgres does not read it by itself, so it is passed as the startup "options".
+const KEYS = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD", "PGSSLMODE", "PGOPTIONS"];
 const cfg = {};
 for (const k of KEYS) cfg[k] = process.env[k] !== undefined ? process.env[k] : fileEnv[k];
 
@@ -31,6 +33,7 @@ const pool = new Pool({
   user: cfg.PGUSER || "ninja",
   password: cfg.PGPASSWORD,
   ssl: cfg.PGSSLMODE ? { rejectUnauthorized: false } : undefined,
+  options: cfg.PGOPTIONS || undefined,
   max: 20,
 });
 

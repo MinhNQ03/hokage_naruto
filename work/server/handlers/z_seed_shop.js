@@ -15,6 +15,7 @@ function charge(priceType, price) {
   return null;
 }
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
+const S = require("../state"); // staminaNow(): hồi thể lực thật theo INTERVAL_SP (#40)
 
 module.exports = {
   BuyGoods2: (params) => {
@@ -40,7 +41,9 @@ module.exports = {
   DailyInfo: () => ({ dailyCount: {} }),
   SignInInfo: () => ({ days: [] }),
   LanternInfo: () => ({ lanterns: [] }),
-  SpInfo: () => ({ sp: global.__player.sp, spTime: NOW() }),
+  // `spTime` = mốc chu kỳ hồi hiện tại, KHÔNG phải now (client tự đếm ngược, MainScene.js:1520);
+  // đồng thời hồi thể lực thật theo INTERVAL_SP/PER_SP_ADD tới trần level[team_lv].init_sp (#40).
+  SpInfo: () => S.staminaNow(),
   MessageInfo: () => ({ messages: [] }),
 
   GetAllEvents: () => ({ events: [], key: "", process_list: [], value: "" }),
