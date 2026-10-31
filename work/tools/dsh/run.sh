@@ -7,7 +7,10 @@ repo=$(cd "$(dirname "$0")/../../.." && pwd)
 out="$repo/work/tools/reports/dsh"; mkdir -p "$out"
 cd "$repo" || exit 1
 # DEEPSEEK_API_KEY lives outside the repo (chmod 600), written by the user: export DEEPSEEK_API_KEY=...
-[ -f "$HOME/.dsh/deepseek.env" ] && . "$HOME/.dsh/deepseek.env"
+if [ -f "$HOME/.dsh/deepseek.env" ]; then
+  if grep -q '^export ' "$HOME/.dsh/deepseek.env"; then . "$HOME/.dsh/deepseek.env"
+  else DEEPSEEK_API_KEY=$(tr -d ' \r\n' < "$HOME/.dsh/deepseek.env"); fi
+fi
 [ -z "${DEEPSEEK_API_KEY:-}" ] && { echo "missing DEEPSEEK_API_KEY (~/.dsh/deepseek.env)" > "$out/$label.err"; exit 3; }
 export DEEPSEEK_API_KEY
 DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
