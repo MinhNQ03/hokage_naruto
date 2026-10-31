@@ -14,8 +14,8 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đã xong: 239/239 lệnh client có handler; sweep main scene + popup 0 lỗi JS; luồng PvE, đấu trường, shop, túi, sự kiện chạy được. Lịch sử sửa: `work/QA_REPORT.md`.
 - Lỗi đang mở (từ playtest thật): `work/tools/playtest_log.md` — #5 đã kiểm lại và sửa đúng (HUD vàng/KC/cấp cập nhật; mua vàng/thể lực bằng KC trao thật; bán đồ, thưởng chế độ vào túi). 14 lỗi còn lại chờ T2 kiểm lại từng lỗi.
-- Bảo vệ loại lỗi "con số không đổi": `work/tools/delta_audit.js` chạy trong `regress.sh`; sửa server xong phải `bash work/tools/regress.sh` trước khi commit (báo cáo T1c: `work/tools/reports/T1c.md`).
-- Việc tiếp theo: `work/TASKS_NEXT.md` (T0–T6, giao cho agent khác làm, Claude review từng nhánh `task/T<n>-*`). README mục "Tài khoản test" đã cũ (xem T6).
+- Bảo vệ loại lỗi "con số không đổi": `work/tools/delta_audit.js` (T1c-3) tự liệt kê **mọi** handler hiệu lực qua `work/server/rpc_handlers.js` và bắt mỗi handler đúng 1 nhóm (case delta / READ_ONLY tự kiểm / EXEMPT có lý do) — 268 handler: 53/134/81. Sửa server xong phải `bash work/tools/regress.sh` trước khi commit (báo cáo: `work/tools/reports/T1c3.md`).
+- Việc tiếp theo: T2 (playtest 14 lỗi, gồm playtest `/ui` 3 lệnh nâng cấp còn thiếu bằng chứng) → T3/T4; 81 lệnh EXEMPT chưa model ghi trong `delta_audit.js` nên gộp vào T4. README mục "Tài khoản test" đã cũ (xem T6).
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`; dữ liệu mất khi restart server.
 
 ## Quy trình
