@@ -544,6 +544,18 @@ else
   mark FAIL "load_smoke" "p95 ${LS_P95:-?} ms, ${LS_ABN:-?} lỗi, ${LS_PG:-?} kết nối PG, ${LS_MIS:-?} lệch ledger (rc $LS_RC) ${LS_KILL}"
 fi
 
+# T10: bug class "danh sách bug không đếm được / trạng thái nằm rải rác" — work/tools/bugs.md là nguồn
+# trạng thái DUY NHẤT; mỗi bug 1 dòng, bảng đếm khớp số dòng, mỗi dòng `open` phải có phép kiểm
+# (run/skip) trong t10_verify.js, mỗi `fixed <hash>` phải là commit thật, playtest_log/CLAUDE.md trỏ về.
+log "---- bugs_ledger ----"
+BL_OUT="$(node bugs_audit.js 2>&1)"; BL_RC=$?
+log "$BL_OUT"
+if [ "$BL_RC" = "0" ]; then
+  mark PASS "bugs_ledger" "$(echo "$BL_OUT" | grep -oE '[0-9]+ bug' | head -1) nhất quán, mọi open có phép kiểm, mọi fixed có commit"
+else
+  mark FAIL "bugs_ledger" "$(echo "$BL_OUT" | grep -c '^FAIL') mục lệch trong work/tools/bugs.md — xem log"
+fi
+
 # ---- update baseline (only with --update-baseline) ----
 if [ "$MODE" = "update" ]; then
   log "---- update baseline ----"

@@ -1,5 +1,9 @@
 # Playtest log — Shinobi Saga local build
 
+> **TRẠNG THÁI BUG: đọc `work/tools/bugs.md`** (nguồn trạng thái DUY NHẤT, một bảng cho #1–#111 + bảng đếm
+> theo trạng thái × mức). File này giữ làm **nhật ký**: cách tái hiện, ảnh, lịch sử điều tra, các bảng
+> "Fix status" cũ — đừng đọc trạng thái từ đây.
+
 Session: fresh account (mock restarted), real clicks via `tools/player.js`. Screenshots in `tools/playtest/`.
 
 | # | Screen | Steps to reproduce | Expected | Actual | Severity | Screenshot |
