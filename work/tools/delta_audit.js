@@ -152,7 +152,21 @@ const CASES = [
   { cmd: "BuyBox", params: [1, 1], anyGain: true, note: "rương free: nhận vật phẩm" },
   { cmd: "BuyBox", params: [2, 1], anyGain: true, note: "rương Động lực: trừ KC, nhận vật phẩm" },
   todaySignIn ? { cmd: "SignIn", params: [], anyGain: true, note: "điểm danh theo sign_in hôm nay" } : { cmd: "SignInInfo", params: [], readOnly: true, note: "hôm nay không có dòng sign_in" },
-  { cmd: "ReadMessage", params: [1], expect: { "attr.gold": 1000000, "attr.stone": 1000 }, note: "thư tân thủ (thư không quà id 3 chỉ đổi trạng thái đã đọc — module mail)" },
+  // Hòm thư nay là bảng Postgres `mail` (T7b): state.mails là bản nạp từ DB lúc Login, và tài khoản
+  // mới có 0 thư (TSb "thư"). Case dựng đúng dạng đó (params là chuỗi json, numbering ActiveItem) để
+  // vẫn kiểm "thư GM có quà -> cộng đúng vàng/kim cương".
+  {
+    cmd: "ReadMessage", params: [1],
+    setup: () => {
+      const now = Math.floor(Date.now() / 1000);
+      S.getState().mails = [{
+        id: 1, box_id: 0, has_read: 0, message_type: 3, send_name: "Hệ thống", create_time: now,
+        params: JSON.stringify({ intro: "thư GM", items: [{ type: 3, item_id: 0, amount: 1000000 }, { type: 4, item_id: 0, amount: 1000 }] }),
+      }];
+    },
+    expect: { "attr.gold": 1000000, "attr.stone": 1000 },
+    note: "thư GM có quà: cộng đúng vàng + kim cương (mail_store)",
+  },
   { cmd: "ReceivedEventAward", params: [0, 9001], anyGain: true, note: "quà hoạt động 9001" },
   { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },

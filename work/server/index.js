@@ -16,6 +16,11 @@ const accounts = require("./db/accounts");
 const characters = require("./db/characters");
 const persist = require("./db/persist");
 const dbReset = require("./db/reset");
+// T7b: hòm thư đọc từ bảng `mail` (admin gửi), giftcode đọc từ `gift_codes`, marquee/thông báo đọc
+// từ `announcements` — nạp vào state lúc Login, làm mới khi web admin NOTIFY.
+const mailStore = require("./mail_store");
+const giftStore = require("./giftcode_store");
+const announceStore = require("./announce_store");
 // T7a: thay đổi do web admin ghi (pg_notify 'ninja_admin') — áp vào state RAM, đẩy PlayerAttr,
 // ngắt socket khi tài khoản bị khoá. Xem admin_notify.js.
 const adminNotify = require("./admin_notify");
@@ -56,6 +61,17 @@ async function serverList() {
       newer: 1, hot: 1, remark: "local",
     })),
   };
+}
+
+// Thông báo ở màn đăng nhập (T7b): web admin ghi bảng `announcements` kind='notice'. Client đọc
+// data.common[].{title,create_time,content} khi data.length > 0, nên trả mảng rỗng khi không có.
+async function notificationsResponse() {
+  if (!announceStore.ready()) await announceStore.reload().catch(() => 0);
+  const { rows } = await db.pool.query("SELECT id, name FROM servers");
+  const names = {};
+  for (const r of rows) names[r.id] = r.name;
+  const common = announceStore.notifications(0, Date.now(), names);
+  return common.length ? { common, special: [] } : [];
 }
 
 async function authSignin(params) {
@@ -126,7 +142,7 @@ const httpServer = http.createServer((req, res) => {
             case "signup": return res.end(JSON.stringify(await authSignup(params)));
             case "check_guest_user": return res.end(JSON.stringify(await authGuest(params)));
             case "get_server_list": return res.end(JSON.stringify(await serverList()));
-            case "get_notifications": return res.end(JSON.stringify([]));
+            case "get_notifications": return res.end(JSON.stringify(await notificationsResponse()));
             case "change_password": return res.end(JSON.stringify(await authChangePassword(params)));
             case "change_username": return res.end(JSON.stringify(await authChangeUsername(params)));
             default: return res.end(JSON.stringify({ err_code: 1, err_msg: "unsupported api: " + api }));
@@ -234,7 +250,12 @@ wss.on("connection", (ws) => {
     // Persist after the reply is on the wire: a failing write must not fail a command the player
     // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
     // with an error writes nothing (the handler is not supposed to have changed state either).
-    if (!out.error) persist.after(connState, name, params, cap);
+    // T7b: một lệnh của người chơi có thể trao phần thưởng do GM phát (nhận thư GM, đổi mã quà tặng).
+    // Handler đặt connState.ledgerOpts = {source:'admin', adminId} để T5b ghi đúng nguồn trong ledger;
+    // đọc xong xoá ngay để không dính sang lệnh sau.
+    const ledgerOpts = connState.ledgerOpts;
+    delete connState.ledgerOpts;
+    if (!out.error) persist.after(connState, name, params, cap, ledgerOpts);
 
     S.setState(prev);
     global.__player = prevPlayer;
@@ -255,12 +276,25 @@ async function handleLogin(ws, params) {
     return;
   }
   try {
+    // T7b: server đang bảo trì/đóng thì KHÔNG cho vào (web admin đổi servers.status). Mã lỗi trùng
+    // đúng mã trạng thái mà danh sách server dùng (ServerListView: 5 = đóng, 7 = bảo trì), nên client
+    // và test đọc cùng một nghĩa; `servers.notice` là lý do GM ghi, hiện kèm mã lỗi.
+    const sv = await db.pool.query("SELECT status, notice FROM servers WHERE id = $1", [sid]);
+    const srow = sv.rows[0];
+    if (srow && srow.status !== "open") {
+      const closed = srow.status === "closed";
+      const msg = (closed ? "Máy chủ đã đóng" : "Máy chủ đang bảo trì") + (srow.notice ? " — " + srow.notice : "");
+      ws.send(JSON.stringify({ func_name: "Login", error: { code: closed ? 5 : 7, msg }, data: {} }));
+      return;
+    }
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
     // Second socket of the same character shares the live state object (state.js registry); the
     // first login also records what Postgres currently holds, the "before" of the ledger.
     ws._state = S.registerOnline(state);
     persist.track(ws._state);
+    // T7b: hòm thư GM nằm ở bảng `mail` — nạp vào state để MessageInfo/ReadMessage trả lời đồng bộ.
+    await mailStore.refresh(ws._state).catch((e) => console.log("[mail] không nạp được thư: " + e.message));
     // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
     adminNotify.onLogin(ws);
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
@@ -275,6 +309,16 @@ async function handleLogin(ws, params) {
 db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
   adminNotify.start();
+  // T7b: mã quà tặng + thông báo do web admin ghi trong Postgres -> nạp snapshot (và làm mới khi
+  // admin NOTIFY; vòng làm mới 60 s chỉ là lưới an toàn cho dòng bị sửa trực tiếp trong DB).
+  await Promise.all([
+    giftStore.reload().then((n) => console.log("[giftcode] nạp " + n + " mã quà tặng")).catch((e) => console.log("[giftcode] không nạp được mã: " + e.message)),
+    announceStore.reload().then((n) => console.log("[announce] nạp " + n + " thông báo")).catch((e) => console.log("[announce] không nạp được thông báo: " + e.message)),
+  ]);
+  setInterval(() => {
+    giftStore.reload().catch(() => {});
+    announceStore.reload().catch(() => {});
+  }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   httpServer.listen(PORT, "127.0.0.1", () => console.log("Mock backend on http://127.0.0.1:" + PORT));
 }).catch((e) => {

@@ -2,14 +2,15 @@
 // Info, Claim and Redeem all return the full state: level, xp, premium, now, season, entitlements,
 // tiers[i].{free,premium}.{kind,amount,itemId}, claims[{tier,track}], missions[].
 const S = require("../state");
+const BP = require("../battlepass_state");
 const NOW = () => Math.floor(Date.now() / 1000);
-const XP_PER_LEVEL = 290;
-const MAX_LEVEL = 30;
+const XP_PER_LEVEL = BP.XP_PER_LEVEL;
+const MAX_LEVEL = BP.MAX_LEVEL;
 const tiers = Array.from({ length: MAX_LEVEL }, (_, i) => ({
   free: { kind: i % 2 ? "sp" : "gold", amount: i % 2 ? 50 : 10000 * (i + 1), itemId: 0 },
   premium: { kind: "gold", amount: 50000 * (i + 1), itemId: 0 },
 }));
-const state = () => S.miscGet("battlepass", () => ({ xp: 0, premium: 0, claims: [], xp_uses: 5, premium_uses: 1 }));
+const state = () => BP.state();
 const level = () => Math.min(MAX_LEVEL, Math.floor(state().xp / XP_PER_LEVEL) + 1);
 
 function view() {

@@ -152,10 +152,13 @@ function makeState() {
   // Scratch per-character state for handlers (skill points, school/tower progress, event claims,
   // pending fights, ...). Kept out of attr/bags so T5b can persist it as one blob in characters.data.
   const misc = {};
+  // Mailbox loaded from the Postgres `mail` table at Login (mail_store.refresh). Transient on
+  // purpose: the table is the source of truth, so it is NOT part of serialize()/characters.data.
+  const mails = [];
   let pushes = [];
 
   return {
-    player, attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws, misc, server_id: 0,
+    player, attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws, misc, mails, server_id: 0,
     push: (func_name, data) => pushes.push({ func_name, data }),
     takePushes: () => { const p = pushes; pushes = []; return p; },
   };
@@ -272,6 +275,18 @@ function grant(r) {
   }
 }
 
+// Apply a reward list of {type, item_id, amount} numbered like the CLIENT's ActiveItem
+// (modules/active/ActiveItem.js: 1 item, 2 equip, 3 gold, 4 stone, 5 sp, 6 pk, 7 pk2, 8 world,
+// 12 ninja tool) — that is the numbering mail `params.items`, gift code replies and the reward popup
+// use — by mapping it to grant()'s BoxDrop numbering (BOXDROPTYPE_*). One place for the mapping.
+const ACTIVE_TO_DROP = { 1: 1, 2: 2, 3: 4, 4: 5, 5: 10, 6: 9, 7: 11, 8: 8, 12: 13 };
+function grantActive(rewards) {
+  for (const r of rewards || []) {
+    const type = ACTIVE_TO_DROP[Number(r && r.type)];
+    if (type) grant({ type, item_id: r.item_id, amount: r.amount });
+  }
+}
+
 // Weighted draw from a box_drop pool.
 const pools = {};
 for (const r of CONFIG.box_drop) (pools[r.box_id] = pools[r.box_id] || []).push(r);
@@ -313,9 +328,10 @@ module.exports = {
   get boxDraws() { return current.boxDraws; },
   set boxDraws(v) { current.boxDraws = v; },
   get misc() { return current.misc; },
+  get mails() { return current.mails; },
   get server_id() { return current.server_id; },
   set server_id(v) { current.server_id = v; },
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
-  pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, drawFrom, charge,
+  pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, grantActive, drawFrom, charge,
 };
