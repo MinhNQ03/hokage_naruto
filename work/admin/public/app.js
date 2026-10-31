@@ -61,6 +61,15 @@ const NAV = [
   },
 ];
 
+// kind trong ledger = tên attr của T5b: hiện nhãn tiếng Việt cho GM đọc, giữ kind gốc ở tooltip.
+const KIND_LABEL = {
+  gold: "Vàng", stone: "Kim cương", sp: "Thể lực", vip_lv: "VIP", vip_exp: "Exp VIP",
+  team_lv: "Cấp", team_exp: "Exp", arena_point: "Điểm đấu trường", group_point: "Điểm tổ đội",
+  cs_group_point: "Điểm tổ đội liên server", ninja_point: "Điểm ninja", dark_arena_point: "Điểm bóng tối",
+  cs_dark_arena_point: "Điểm bóng tối liên server", guide: "Bước hướng dẫn",
+  item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Tướng", hero_lv: "Cấp tướng", hero_exp: "Exp tướng",
+};
+
 const PAGE_TITLE = {
   overview: ["Tổng quan", "Số liệu chung và thao tác nhanh"],
   accounts: ["Tài khoản", "Tìm tài khoản, xem chi tiết từng server, khoá và đặt lại mật khẩu"],
@@ -548,11 +557,11 @@ async function loadWalletPending(id) {
     box.innerHTML = "";
     return;
   }
-  box.innerHTML = '<div class="section-label">Thay đổi đang chờ game áp dụng</div>' +
+  box.innerHTML = '<div class="section-label">Thay đổi xếp hàng cho nhân vật đang online</div>' +
     '<div class="table-wrap"><table><thead><tr><th>#</th><th>Loại</th><th class="num">Δ</th>' +
     "<th>Trạng thái</th><th>Lý do</th><th>Tạo lúc</th></tr></thead><tbody>" +
     data.rows.map((r) =>
-      '<tr><td class="num">' + r.id + "</td><td>" + esc(r.kind) + '</td><td class="num">' +
+      '<tr><td class="num">' + r.id + "</td><td>" + esc(KIND_LABEL[r.kind] || r.kind) + '</td><td class="num">' +
       (r.delta > 0 ? "+" : "") + fmt(r.delta) + '</td><td>' +
       (r.status === "pending" ? badge("chờ áp dụng", "admin") : r.status === "applied" ? badge("đã áp dụng", "ok") : badge("bị từ chối", "bad")) +
       '</td><td class="reason">' + esc(r.reason) + '</td><td class="nowrap">' + dt(r.created_at) + "</td></tr>"
@@ -704,7 +713,8 @@ async function loadHistory() {
       data.rows.map((r) =>
         "<tr><td class=\"nowrap\">" + dt(r.ts) + "</td><td>" + esc(r.character_name) +
         '<br><span class="muted mono">' + esc(r.username) + " · " + esc(r.server_name.split(" ")[0]) + "</span></td>" +
-        '<td class="mono">' + esc(r.cmd) + "</td><td>" + esc(r.kind) + "</td>" +
+        '<td class="mono">' + esc(r.cmd) + '</td><td title="' + esc(r.kind) + '">' +
+        esc(KIND_LABEL[r.kind] || r.kind) + "</td>" +
         '<td class="num">' + (r.delta > 0 ? '<span class="badge delta-up">+' + fmt(r.delta) + "</span>" : '<span class="badge delta-down">' + fmt(r.delta) + "</span>") + "</td>" +
         '<td class="num">' + fmt(r.before) + '</td><td class="num">' + fmt(r.after) + "</td>" +
         "<td>" + (r.source === "admin" ? badge("admin", "admin") : badge(r.source)) +

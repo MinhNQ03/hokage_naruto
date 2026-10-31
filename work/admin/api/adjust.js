@@ -16,8 +16,8 @@ const FIELDS = [
   { key: "gold", column: "gold", kind: "gold", label: "Vàng", min: 0, max: AMOUNT_MAX },
   { key: "stone", column: "stone", kind: "stone", label: "Kim cương", min: 0, max: AMOUNT_MAX },
   { key: "sp", column: "sp", kind: "sp", label: "Thể lực", min: 0, max: SP_MAX },
-  { key: "vip", column: "vip_lv", kind: "vip", label: "VIP", min: 0, max: VIP_MAX },
-  { key: "level", column: "level", kind: "level", label: "Cấp", min: 1, max: LEVEL_MAX },
+  { key: "vip", column: "vip_lv", kind: "vip_lv", label: "VIP", min: 0, max: VIP_MAX },
+  { key: "level", column: "level", kind: "team_lv", label: "Cấp", min: 1, max: LEVEL_MAX },
 ];
 
 async function search(ctx) {
