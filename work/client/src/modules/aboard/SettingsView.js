@@ -173,7 +173,8 @@ var SettingsView = BaseLayer.extend({
                 SdkManager.instance().logoutSuccess();
             }else if(loginType == 3){
                 //FB登录
-                jsb.reflection.callStaticMethod("SDKTool", "logoutShareSdk");
+                // jsb chỉ có trên native; trên web gọi thẳng = ReferenceError (nút chết/văng)
+                if (cc.sys.isNative) jsb.reflection.callStaticMethod("SDKTool", "logoutShareSdk");
                 SdkManager.instance().logoutSuccess();
             }
         }
@@ -181,7 +182,7 @@ var SettingsView = BaseLayer.extend({
     // 绑定按钮
     toBindAccount: function(){
         //解除facebook授权.
-        jsb.reflection.callStaticMethod("SDKTool", "logoutShareSdk");
+        if (cc.sys.isNative) jsb.reflection.callStaticMethod("SDKTool", "logoutShareSdk");
         //登录facebook
         SdkManager.instance().loginSdk(1);
         //将信息发送给服务端

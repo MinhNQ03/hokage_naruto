@@ -164,7 +164,7 @@ var CrossMyItemRender = ccui.Layout.extend({
     setLastAtkTime : function(value) {
         this._last_atk_time = value;
 
-        var startTime = new Date(value);
+        var startTime = NumUnit.toDate(value); // parse an toàn mọi nền tảng (xem NumUnit.toDate)
         var nowTime = new Date(Cache.getServerTime());
         var continueTime = (nowTime.getMinutes() - startTime.getMinutes())*60 + (nowTime.getSeconds() - startTime.getSeconds());
         var cdTime = 2 * 60;
