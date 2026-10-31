@@ -81,7 +81,7 @@ module.exports = {
   // Mission battle result. The listener reads data.is_win to choose the reward or the failure
   // screen (FightScene.js:582-631); it used to be hard-coded to 1, so a lost fight paid out.
   AfterTaskFight: (params = []) => {
-    if (!SESSION.take(params[0], "task")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "task")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
     const win = Number(params[1]) === 1 || params[1] === true;
     if (!win) return { is_win: 0, exp: 0, gold: 0, items: [] };
     const r = complete();

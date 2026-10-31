@@ -97,9 +97,9 @@ wss.on("connection", (ws) => {
   // that reply: the client gets the current values from PlayerInfo itself.
   let ready = false;
   // The player this socket logged in as (Login). Each command runs as that player, so per-player
-  // tables (guide step) never act on another socket's player.
+  // tables (fight sessions, guide step) never act on another socket's player.
   let connPlayer = 0;
-  ws.on("close", () => FIGHT_SESSION.clear());
+  ws.on("close", () => FIGHT_SESSION.clearFor(connPlayer || STATE.currentPlayerId()));
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }

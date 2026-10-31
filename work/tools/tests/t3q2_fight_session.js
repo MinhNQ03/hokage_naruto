@@ -8,6 +8,8 @@
 //     must be refused (no double reward).
 //  3. An After* with no Before* must be refused (AfterTowerFight used to climb the tower for free).
 //  4. A dropped socket (battle scene gone) must clear the session: a new fight still settles.
+//  5. Sessions belong to the player that opened them: two logged-in players interleaving fights
+//     never drop or settle each other's sessions.
 const path = require("path");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const URL = process.env.MOCK_URL || "ws://127.0.0.1:8899";
@@ -95,6 +97,32 @@ const sign = (pkg) => pkg && pkg.data && pkg.data.sign;
   check(!!sign(r), "trận mới sau khi rớt mạng vẫn mở được phiên");
   c2.ws.close();
   c.ws.close();
+
+  // 5. Phiên trận khoá theo người chơi (review T3q2 điểm 2): hai người chơi đăng nhập trên hai socket,
+  // xen kẽ Before/After cùng loại trận. Người B mở trận không được xoá phiên của A, không ai kết thúc
+  // được phiên của người kia, và B rớt mạng không xoá phiên của A.
+  const pA = 111111, pB = 222222;
+  const A = await connect(), B = await connect();
+  await A.ask("Login", [pA, "local-session", 0]);
+  await B.ask("Login", [pB, "local-session", 0]);
+  const aSign = sign(await A.ask("BeforeTaskFight", ["10070"]));
+  const bSign = sign(await B.ask("BeforeTaskFight", ["10070"]));
+  check(!!aSign && !!bSign, "A và B đều mở được trận nhiệm vụ");
+  check(err(await B.ask("AfterTaskFight", [aSign, 1])), "B không kết thúc được phiên của A");
+  check(!err(await A.ask("AfterTaskFight", [aSign, 1])), "phiên của A còn sau khi B mở trận cùng loại; A kết thúc được");
+  check(err(await A.ask("AfterTaskFight", [bSign, 1])), "A không kết thúc được phiên của B");
+  check(!err(await B.ask("AfterTaskFight", [bSign, 1])), "B kết thúc được phiên của B");
+  const a2 = sign(await A.ask("BeforeTowerFight", [""]));
+  const b2 = sign(await B.ask("BeforeTowerFight", [""]));
+  B.ws.close();
+  await new Promise((res) => setTimeout(res, 300));
+  check(!err(await A.ask("AfterTowerFight", [a2, {}])), "B rớt kết nối không xoá phiên của A");
+  const B2 = await connect();
+  await B2.ask("Login", [pB, "local-session", 0]);
+  check(err(await B2.ask("AfterTowerFight", [b2 || "none", {}])), "phiên của B bị xoá khi B rớt kết nối");
+  A.ws.close();
+  B2.ws.close();
+
   console.log(fails ? "FAIL (" + fails + " kiểm tra hỏng)" : "PASS");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log("FAIL " + ((e && e.stack) || e)); process.exit(1); });

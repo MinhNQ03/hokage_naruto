@@ -156,11 +156,11 @@ module.exports = {
     return err || completeSchool(index);
   },
   BeforeSchoolFight: (params = []) => {
-    const sign = SESSION.issue("school", { index: Number(params[0]) || 1 });
+    const sign = SESSION.issue(S.currentPlayerId(), "school", { index: Number(params[0]) || 1 });
     return { sign, items: [], seed: Math.floor(Math.random() * 1e9) };
   },
   AfterSchoolFight: (params = []) => {
-    const p = SESSION.take(params[0], "school");
+    const p = SESSION.take(S.currentPlayerId(), params[0], "school");
     if (!p) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
     if (!(Number(params[1]) === 1 || params[1] === true)) return { playerSchool: Object.assign({}, school), items: [] };
     return completeSchool(p.index);
@@ -171,7 +171,7 @@ module.exports = {
   ResetNinjaFight: (params = []) => { resetNinja(params[0]); return ninjaInfo(); },
   SetNinjaFightDifficult: (params = []) => { resetNinja((Number(params[0]) || 0) + 1); return ninjaInfo(); },
   AfterNinjaFight: (params = []) => {
-    if (!SESSION.take(params[0], "ninja")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
     const win = Number(params[1]) === 1 || params[1] === true;
     const cur = ninja.waves[ninja.waves.length - 1];
     if (win && !cur.is_win) {
@@ -195,7 +195,7 @@ module.exports = {
   AfterTowerFight: (params = []) => {
     // A layer only advances for the battle that BeforeTowerFight opened: without this an After
     // with no fight behind it (a retry, a stale scene) used to climb the tower for free.
-    if (!SESSION.take(params[0], "tower")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "tower")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
     if (tower.cur_layer <= MAX_TOWER) tower.cur_layer += 1;
     return towerInfo();
   },
@@ -216,7 +216,7 @@ module.exports = {
     return { layer: s.layer, max_layer: s.max_layer, status: 0, playerInfo: {}, tower: { heros: "" } };
   },
   AfterNoEndTowerFight: (params = []) => {
-    if (!SESSION.take(params[0], "noend")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "noend")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
     const win = Number(params[1]) === 1 || params[1] === true;
     // The client does not send the difficulty here; advance the run last opened with NoEndTowerInfo.
     const s = noEndState(lastNoEnd);
@@ -260,7 +260,7 @@ module.exports = {
   },
   SearchTreasure: () => ({ treasure: npcTreasure(), group_name: "" }),
   AfterPlunderTreasure: (params = []) => {
-    if (!SESSION.take(params[0], "plunder")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
+    if (!SESSION.take(S.currentPlayerId(), params[0], "plunder")) return { error: { code: 4, msg: "Phiên chiến đấu không hợp lệ" } };
     const win = Number(params[1]) === 1 || params[1] === true;
     const gold = win ? 20000 : 0;
     if (win) player().gold = (player().gold || 0) + gold;

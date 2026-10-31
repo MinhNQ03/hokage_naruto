@@ -38,12 +38,12 @@ function drawDrops(chapterId) {
 
 function issue(kind, chapterId) {
   const items = chapterId ? drawDrops(chapterId) : [];
-  const sign = SESSION.issue(kind, { chapterId, items, difficult: issue.difficult || 1, heroIds: issue.heroIds || [] });
+  const sign = SESSION.issue(S.currentPlayerId(), kind, { chapterId, items, difficult: issue.difficult || 1, heroIds: issue.heroIds || [] });
   return { sign, items, seed: Math.floor(Math.random() * 1e9) };
 }
 
 function settle(params, kind) {
-  return SESSION.take(params && params[0], kind);
+  return SESSION.take(S.currentPlayerId(), params && params[0], kind);
 }
 
 // A win pays gold, team EXP (with level-ups), hero EXP to the lineup and stamina; drops go to the bag.
