@@ -266,7 +266,7 @@ Hai gói mẫu ở thư mục gốc là bản native cocos2d-x JSB: `ban_test_an
 5. CẦN NGƯỜI DÙNG QUYẾT trước khi đóng gói: địa chỉ server công khai mà điện thoại sẽ kết nối (IP LAN, tên miền + TLS, hay tunnel). Cho tới khi có: build bản trỏ IP host cho Waydroid.
 
 ### T9 — Triển khai lên VPS (người dùng thuê VPS VN 12–32 USD/tháng, 2026-10-31)
-Cấu hình chốt: 2 vCPU / 4 GB RAM / 40–80 GB SSD, Ubuntu 22.04/24.04, đặt ở Việt Nam. Chờ người dùng gửi IP + quyền SSH bằng khoá (+ tên miền nếu có).
+Cấu hình chốt (người dùng: 1–2 server × 25–50 người): 1–2 vCPU / 2 GB RAM / 20–40 GB SSD (đo: game 76 MB, admin 81 MB), Ubuntu 22.04/24.04, đặt ở Việt Nam. Chờ người dùng gửi IP + quyền SSH bằng khoá (+ tên miền nếu có).
 - `work/deploy/` (script chạy lại được, không chứa bí mật): cài Node LTS + Postgres 16, user hệ thống `ninja`, `db.env` sinh trên VPS (chmod 600, không vào repo), migrate, systemd cho game server + admin (tự khởi động lại, log journald), tường lửa ufw: chỉ mở SSH + cổng game (HTTP auth + WebSocket); admin CHỈ bind 127.0.0.1, truy cập qua `ssh -L 8890:127.0.0.1:8890`.
 - Sao lưu: `pg_dump` hằng ngày, giữ 14 bản, kiểm khôi phục được.
 - Có tên miền: TLS (Caddy/nginx + Let's Encrypt) cho auth + `wss://`; không có thì chạy IP trước.
