@@ -4,11 +4,12 @@
 //     ARENA_CD_COST_STONE / DARK_ARENA_CD_COST_STONE diamonds to drop the fight cooldown.
 //   CrossClearArenaFightCD / CrossClearDarkArenaFightCD: same with CS_*_COST_STONE.
 //   BuyWorldChatCount: ChatWorldView.js:196 buys 10 world-chat lines for the goods2 11001 price.
-//   RefreshTask [1 vàng | 2 kim cương]: MissionView.js:209/234, TASK_GOLD_REFRESH_COST /
-//     TASK_STONE_REFRESH_COST, gold refresh capped by TASK_GOLD_REFRESH_PER_DAY_COUNT.
+//   RefreshTask [1 vàng | 2 kim cương] đã chuyển sang handlers/zzz_tasks.js (bug #75): lệnh này phải ĐỔI
+//     nhiệm vụ đang làm nên cần state nhiệm vụ, không chỉ trừ tiền.
 const S = require("../state");
 const { E } = require("../errors");
 const giftStore = require("../giftcode_store");
+const LIVE = require("../live_state");
 
 const GV = S.GV;
 
@@ -17,21 +18,16 @@ for (const r of S.CONFIG.goods2) (goodsRows[r.id] = goodsRows[r.id] || []).push(
 const SHOUT_BUY = 11001; // ConfigGoods2.ID_SHOUT_BUY
 const SHOUT_PER_BUY = 10; // ChatWorldView.js:196 "_freeNum = 10"
 
-// Cooldown of the two arenas, in seconds of wall clock. Nothing in the mock starts one yet, so both
-// stay 0 and the "clear cooldown" buttons answer an error instead of taking diamonds for nothing.
+// Thời gian chờ giữa hai trận của hai đấu trường. `chargesCd` giữ mốc BẮT ĐẦU (giây) và luật "còn chờ
+// bao lâu" nằm MỘT chỗ ở live_state.cdLeft (PkView.TIME_COLD = 600 s) — zz_arena.js đặt mốc này khi vào
+// trận (#46), nên nút xoá CD chỉ trừ kim cương khi thật sự đang chờ.
 const cd = () => S.miscGet("chargesCd", () => ({ arena: 0, dark: 0 }));
-const todayCount = () => new Date().toDateString();
-const counters = () => S.miscGet("chargesCounters", () => ({ day: todayCount(), taskGold: 0, chat: 0 }));
-function bumpDay() {
-  if (counters().day !== todayCount()) { counters().day = todayCount(); counters().taskGold = 0; counters().chat = 0; }
-}
+// Bộ đếm ngày dùng chung (day_counters.js): reset 05:00 ở side_effects.resetDayCounters, không tự đoán ngày.
+const counters = () => require("../day_counters").counters();
 
 function clearCd(kind, price) {
-  bumpDay();
-  // CD là một MỐC THỜI GIAN: mốc đã qua không còn là "đang chờ" (trước đây chỉ kiểm truthiness nên một
-  // CD cũ chặn nút xoá CD mãi — T3q3).
-  if (cd()[kind] && Number(cd()[kind]) * 1000 <= Date.now()) cd()[kind] = 0;
-  if (!cd()[kind]) return E.invalid("bạn không có thời gian chờ nào để xoá");
+  // "Đang chờ" = mốc bắt đầu + 600 s còn ở tương lai (live_state.cdLeft); mốc đã quá hạn thì coi như 0.
+  if (LIVE.cdLeft(S.getState(), kind) <= 0) { cd()[kind] = 0; return E.invalid("bạn không có thời gian chờ nào để xoá"); }
   const fail = S.charge(2, Number(price) || 0);
   if (fail) return fail;
   cd()[kind] = 0;
@@ -45,7 +41,6 @@ module.exports = {
   CrossClearDarkArenaFightCD: () => clearCd("dark", GV.CS_DARK_ARENA_CD_COST_STONE),
 
   BuyWorldChatCount: () => {
-    bumpDay();
     const rows = goodsRows[SHOUT_BUY] || [];
     const row = rows[Math.min(counters().chat, rows.length - 1)];
     if (!row) return E.unsupported("mua lượt loa thế giới (bảng giá trống)");
@@ -53,24 +48,6 @@ module.exports = {
     if (fail) return fail;
     counters().chat += 1;
     return { count: SHOUT_PER_BUY };
-  },
-
-  RefreshTask: (params = []) => {
-    bumpDay();
-    const kind = Number(params[0]);
-    if (kind === 1) {
-      if (counters().taskGold >= Number(GV.TASK_GOLD_REFRESH_PER_DAY_COUNT)) return E.refreshLimit();
-      const fail = S.charge(1, GV.TASK_GOLD_REFRESH_COST);
-      if (fail) return fail;
-      counters().taskGold += 1;
-      return {};
-    }
-    if (kind === 2) {
-      const fail = S.charge(2, GV.TASK_STONE_REFRESH_COST);
-      if (fail) return fail;
-      return {};
-    }
-    return E.invalid("kiểu làm mới nhiệm vụ phải là 1 (vàng) hoặc 2 (kim cương)");
   },
 
   // Config lv_reward has no rows: answer a clear error instead of a fake reward (TASKS_NEXT:

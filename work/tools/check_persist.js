@@ -30,7 +30,8 @@ for (const f of files) {
   const reachesOther = has(src, /\bonlineState\s*\(/) || has(src, /\beditOther\s*\(/) ||
     has(src, /otherCharacter|other_char|receiver_id|target_char/i);
   const persists = has(src, /\beditOther\s*\(/) || has(src, /\bmarkDirty\s*\(/);
-  const db = has(src, /require\(\s*["'][^"']*\/db\//) || has(src, /\bpool\.query\s*\(/) || has(src, /\bdb\/(config|characters)/);
+  // db/persist.js LÀ đường ghi hợp lệ (ledger + hàng đợi theo nhân vật) — chỉ các module DB khác mới là lỗi.
+  const db = has(src, /require\(\s*["'][^"']*\/db\/(?!persist)/) || has(src, /\bpool\.query\s*\(/) || has(src, /\bdb\/(config|characters)/);
   if (reachesOther && !persists) fails.push(rel + " — đổi state của nhân vật khác mà không gọi persist.editOther/markDirty");
   if (reachesOther) cross.push(rel + (persists ? " (editOther/markDirty)" : ""));
   if (db) { direct.push(rel); fails.push(rel + " — handler tự viết DB (bỏ qua ledger; dùng db/persist.js)"); }

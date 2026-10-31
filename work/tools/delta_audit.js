@@ -55,6 +55,8 @@ function snap() {
   }
   out["_skill_points"] = handlers.SkillUpgradeInfo().leftCount;
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
+  // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
+  out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
   out["_g2_2001"] = handlers.DailyGet(["PLAYER_GOODS2_COUNT_ID_2001"]).value;
   // The name the HUD shows is a string, so it is snapshotted separately (diff counts a change as 1).
   out["_name"] = String(S.attr.team_name || "");
@@ -329,7 +331,12 @@ const CASES = [
   { cmd: "AfterSpecialFight", setup: () => handlers.BeforeSpecialFight([50011, 1, 1]).sign, params: (sign) => [sign, 1, 3], anyGain: true, note: "thắng ải đặc biệt: như AfterFight" },
   { cmd: "AfterSchoolFight", setup: () => handlers.BeforeSchoolFight([1]).sign, params: (sign) => [sign, 1], anyGain: true, note: "thắng khoá học viện: nhận thưởng khoá" },
   { cmd: "AfterPlunderTreasure", setup: () => handlers.BeforePlunderTreasure([1, 1, "10070"]).sign, params: (sign) => [sign, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ" },
-  { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; }, params: [900001], expect: { "_arena_fights": 1 }, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt)" },
+  { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [900001], expect: { "_arena_fights": 1 }, anyGain: true, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt), đặt CD 600 s, ghi lịch sử" },
+  // #47: kết quả client BÁO (ArenaFightReport) là chuẩn — hạng và lịch sử phải đổi theo nó.
+  { cmd: "ArenaFightReport", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; handlers.ArenaFight([900001, 1, "", "", 1]); }, params: [900001, 1, 0], anyGain: true, note: "báo thắng: đổi hạng + ghi lịch sử (#47)" },
+  // #46: CD 600 s là mốc bắt đầu; chưa có CD thì từ chối (không trừ KC), đang chờ thì xoá bằng 50 KC.
+  { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
+  { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; }, params: [], expect: { "attr.stone": -Number(GV.ARENA_CD_COST_STONE) }, negativeGain: ["_arena_cd"], note: "đang chờ -> xoá bằng ARENA_CD_COST_STONE (50 KC)" },
   { cmd: "OpenTowerBox", setup: () => {
       // Mỗi After*Fight chỉ nhận đúng phiên do Before*Fight ký (server/fight_session.js).
       for (let i = 0; i < 2; i++) { const sign = handlers.BeforeTowerFight([]).sign; handlers.AfterTowerFight([sign, {}]); }
@@ -338,7 +345,6 @@ const CASES = [
 
   // --- lệnh chưa có dữ liệu: phải trả lỗi rõ ràng, không trừ tiền ---
   { cmd: "TaskSweep", setup: () => { S.attr.sp = 999; }, params: [], anyGain: true, note: "quét nhiệm vụ: -thể lực, +vàng +exp +đồ theo Config.task" },
-  { cmd: "ClearArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "ClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "CrossClearArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "CrossClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
@@ -381,11 +387,21 @@ const CASES = [
     anyGain: true, note: "mở vĩ thú với 20 hồn của ninja: danh sách vĩ thú xuất hiện (BEAST_UNLOCK_NEED_SOUL)",
   },
 
+  // --- #31: quà nạp đầu / quà VIP trao đúng rương box_drop (numbering BOXDROPTYPE) ---
+  { cmd: "ReceiveFirstRecharge", params: [], setup: () => { S.attr.had_recharge_gift = 0; }, anyGain: true,
+    note: "quà nạp đầu = cả rương box_drop[FIRST_RECHARGE_ID]" },
+  { cmd: "ReceiveVipGiftBag", params: [5], setup: () => {
+    S.attr.had_recharge_gift = 1; S.attr.vip_lv = Math.max(5, Number(S.attr.vip_lv)); S.misc.giftFlags = { vip: {} };
+  }, expect: (() => {
+    const row = CONF.box_drop.find((d) => d.box_id === Number(GV.VIP_5_BOX) && Number(d.type) === 6) || {};
+    return { ["item." + row.item_id]: Number(row.amount) };
+  })(), note: "quà VIP5 = rương VIP_5_BOX (hồn theo box_drop)" },
+
   // --- review T1c3 mục 1: lệnh cho tính năng chưa model -> lỗi tiếng Việt, không trừ tiền ---
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
     "SetGroupRole", "TransferBoss", "SetGroupFightLineup", "SetGroupFightLineupEx", "CsSetGroupFightLineup",
-    "Worship", "ReceiveWorship", "GetWorShipGold", "ReceiveFirstRecharge",
-    "ReceiveVipGiftBag", "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
+    "Worship", "ReceiveWorship", "GetWorShipGold",
+    "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
     "NoEndSkipLayer", "ResetChapter", "DeleteSecret",
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
@@ -419,7 +435,9 @@ const READ_ONLY = [
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
-  "PlayerArenaInfo", "PlayerAttr", "PlayerGroupInfo", "PlayerInfo",
+  // #46/#47: bảng xếp hạng đấu trường có 5 NPC (fighter_id 900001..900005); id khác trả lỗi 20003.
+  { cmd: "PlayerArenaInfo", params: [900001] },
+  "PlayerAttr", "PlayerGroupInfo", "PlayerInfo",
   // Chỉ có 5 đối thủ bóng tối (800001..800005); id khác trả lỗi (không bịa dữ liệu) nên phải gọi bằng id thật.
   { cmd: "PlayerDarkArenaInfo", params: [800001] },
   "PlayerLuckyInfo", "PlayerSchoolInfo", "PlayerTowerInfo", "PlayerTreasure", "PlunderHistoryInfo",

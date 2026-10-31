@@ -208,7 +208,9 @@ const CASES = {
   UseItem: async (c) => run(c, "UseItem", [bookId(), heroId0(), 1]),
   "BuyGoods2/gold": async (c) => run(c, "BuyGoods2", [2001]),
   "BuyGoods2/sp": async (c) => run(c, "BuyGoods2", [1001]),
-  ArenaFight: async (c) => run(c, "ArenaFight", []),
+  // #46/#47: đấu trường cần fighter_id có thật trong bảng xếp hạng (NPC 900001) và chờ 600 s giữa hai
+  // trận, nên xoá chờ trước khi đánh (50 KC — người chơi cũng làm vậy khi bấm nút xoá CD).
+  ArenaFight: async (c) => { await c.ask("ClearArenaFightCD", []); return run(c, "ArenaFight", [900001, 1, "", "", 1]); },
   Lucky: async (c) => run(c, "Lucky", [1, 1, 1]),
 
   AfterNinjaFight: async (c) => {

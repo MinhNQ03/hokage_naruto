@@ -1,0 +1,8 @@
+cờ trạng thái tạm khai báo trong server/live_state.js: 5
+key S.misc phân loại: 35 (dùng thật 35)
+listener After* trong FightScene.js: 7
+PASS  (trạng thái × đường thoát) = 44 cặp, vào lại được mọi chế độ: 484/484
+PASS  sang ngày mới: lượt Đấu Trường đã đánh về 0 (dùng lại được)
+PASS  sang ngày mới: bộ đếm mua goods2 về 0
+
+state_audit: PASS

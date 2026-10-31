@@ -247,20 +247,38 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
 
   // ---------------- Đấu trường / bóng tối / liên server ----------------
   if (run(46)) {
+    // #46 đã sửa: `rank` là object PkVo của CHÍNH người chơi (PkView.js:68 `new PkVo(data.rank)`), và
+    // trận vừa đánh đặt `lastFightTime` = mốc bắt đầu chờ 600 s (PkView.TIME_COLD) nên trận kế bị từ chối.
     const ai = D(await S.ask("ArenaInfo", []));
-    wantBug(46, typeof ai.rank !== "object" || Number(ai.lastFightTime) === 0,
-      "ArenaInfo.rank = " + JSON.stringify(ai.rank) + " (client `new PkVo(data.rank)` cần object), lastFightTime=" + ai.lastFightTime,
-      "rank là PkVo + CD 10 phút", JSON.stringify(ai));
+    const rk = ai.rank || {};
+    const isPkVo = typeof ai.rank === "object" && Number(rk.rank) > 0 && !!rk.def_heros && Number(rk.fighter_id) > 0;
+    const f1 = await S.ask("ArenaFight", [900001, 1, "", "", 1]);
+    const ai2 = D(await S.ask("ArenaInfo", []));
+    const f2 = await S.ask("ArenaFight", [900002, 1, "", "", 2]);
+    const cdErr = (ERR(f2) || {}).code === 20005;
+    const cleared = await S.ask("ClearArenaFightCD", []);
+    const ai3 = D(await S.ask("ArenaInfo", []));
+    wantBug(46, !isPkVo || !(Number(ai2.lastFightTime) > 0) || !cdErr || !!ERR(cleared) || Number(ai3.lastFightTime) !== 0,
+      "ArenaInfo: rank kiểu " + typeof ai.rank + " · sau trận lastFightTime=" + ai2.lastFightTime + " · trận kế " + errText(f2) + " · xoá CD " + errText(cleared),
+      "rank là PkVo (hạng " + rk.rank + "), trận xong lastFightTime=" + ai2.lastFightTime + ", trận kế bị chặn 20005, xoá CD xong lastFightTime=0",
+      JSON.stringify(ai).slice(0, 160) + " · " + errText(f1));
   }
   if (run(47)) {
+    // #47 đã sửa: ArenaFight không còn luôn thắng (server so tổng chiến lực hai đội), và kết quả client
+    // BÁO qua ArenaFightReport là chuẩn (FightScene.js:883-891): báo thắng thì hạng phải đổi và lịch sử
+    // phải có dòng. `reward` rỗng là đúng luật: vàng/điểm mỗi trận không có trong config (dau_truong.md §9).
     const before = D(await S.ask("ArenaInfo", []));
     const r1 = await S.ask("ArenaFight", [900001, 1, "", "", 1]);
-    const r2 = await S.ask("ArenaFight", [900002, 1, "", "", 2]);
+    const isWinOk = D(r1).isWin === 0 || D(r1).isWin === 1;
+    const rep = await S.ask("ArenaFightReport", [900001, 1, 0]);
     const after = D(await S.ask("ArenaInfo", []));
-    const hist = D(await S.ask("ArenaFightHistory", []));
-    const alwaysWin = D(r1).isWin === 1 && D(r2).isWin === 1 && JSON.stringify(D(r1).reward) === "{}";
-    wantBug(47, alwaysWin, "ArenaFight luôn {isWin:1, reward:{}} · hạng " + before.rank + "→" + after.rank + " · lịch sử=" + JSON.stringify(hist).slice(0, 60),
-      "thắng/thua theo lực chiến, đổi hạng, cộng điểm, ghi lịch sử", errText(r1));
+    const hist = D(await S.ask("ArenaFightHistory", [])).history || [];
+    const rankChanged = typeof before.rank === "object"
+      ? Number(after.rank.rank) < Number(before.rank.rank) : Number(after.rank) < Number(before.rank);
+    wantBug(47, !isWinOk || !!ERR(rep) || !rankChanged || hist.length === 0,
+      "ArenaFight isWin=" + D(r1).isWin + " · báo cáo " + errText(rep) + " · hạng " + (before.rank && before.rank.rank) + "→" + (after.rank && after.rank.rank) + " · lịch sử " + hist.length + " dòng",
+      "kết quả theo báo cáo client, hạng đổi " + (before.rank && before.rank.rank) + "→" + (after.rank && after.rank.rank) + ", lịch sử " + hist.length + " dòng",
+      "trận: isWin=" + D(r1).isWin + " " + errText(r1));
   }
   if (run(49)) {
     await S.ask("BuyGoods2", [3001, 1]);
@@ -399,18 +417,39 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "có danh sách lính cho thuê", JSON.stringify(h));
   }
   if (run(75)) {
+    // #75 đã sửa: RefreshTask trừ đúng TASK_GOLD_REFRESH_COST rồi ĐỔI sang chuỗi khác, trả state mới cùng
+    // dạng TaskInfo (MissionView.js:205-234 setData(data.data)) và bộ đếm làm mới đọc từ bộ đếm ngày thật.
     const t0 = D(await S.ask("TaskInfo", []));
+    const g0 = Number((await attr()).gold);
     const r = await S.ask("RefreshTask", [1]);
     const t1 = D(await S.ask("TaskInfo", []));
-    wantBug(75, t0.task_id === t1.task_id || Number(t1.gold_refresh_count) === 0,
-      "Làm mới nhiệm vụ: task_id " + t0.task_id + "→" + t1.task_id + ", bộ đếm làm mới vẫn " + t1.gold_refresh_count + " (trừ tiền mà nhiệm vụ không đổi)",
-      "nhiệm vụ đổi + bộ đếm 0/20 → 1/20", errText(r));
+    const g1 = Number((await attr()).gold);
+    const gv = {};
+    for (const x of CONF.global_var) gv[x.k] = x.v_string;
+    wantBug(75, t0.task_id === t1.task_id || Number(t1.gold_refresh_count) === 0 || g0 - g1 !== Number(gv.TASK_GOLD_REFRESH_COST),
+      "Làm mới nhiệm vụ: task_id " + t0.task_id + "→" + t1.task_id + ", bộ đếm " + t1.gold_refresh_count + ", vàng −" + (g0 - g1) + " (cần −" + gv.TASK_GOLD_REFRESH_COST + ")",
+      "nhiệm vụ đổi " + t0.task_id + "→" + t1.task_id + " + bộ đếm " + t1.gold_refresh_count + "/" + gv.TASK_GOLD_REFRESH_PER_DAY_COUNT + " + vàng −" + (g0 - g1),
+      errText(r) + " · chuỗi mới " + t1.total_count + " bước");
   }
   if (run(76)) {
+    // #76 đã sửa: rơi MỌI dòng `box_drop` của nhiệm vụ (config `task` không có cột số món), trả 50 KC +
+    // thể lực, và chuỗi xong thì bấm nữa bị từ chối (MissionView.js:265-269).
+    let ti = D(await S.ask("TaskInfo", []));
+    let row = CONF.task.find((t) => t.id === ti.task_id) || {};
+    const rows = CONF.box_drop.filter((d) => Number(d.box_id) === Number(row.box_id));
     const r = await S.ask("TaskSweep", []);
     const items = D(r).items || [];
-    wantBug(76, items.length <= 1, "TaskSweep rơi " + items.length + " món (config.task KHÔNG có cột min_box_drop ⇒ vẫn hằng số 1)",
-      "rơi đủ số món theo config", JSON.stringify(items).slice(0, 80));
+    let done = 0;
+    while (rows.length && done < 8) {
+      const ti2 = D(await S.ask("TaskInfo", []));
+      if (Number(ti2.today_count) >= Number(ti2.total_count)) break;
+      await S.ask("TaskSweep", []);
+      done++;
+    }
+    const repeat = await S.ask("TaskSweep", []);
+    wantBug(76, items.length !== rows.length || !ERR(repeat),
+      "TaskSweep rơi " + items.length + "/" + rows.length + " dòng box_drop[" + row.box_id + "], quét lại khi xong: " + errText(repeat),
+      "rơi đủ " + rows.length + " dòng như config, quét lại bị chặn", JSON.stringify(items).slice(0, 100));
   }
   if (run(78)) {
     const conds = CONF.hero_quality_up.filter((r) => Number(r.need_soul) > 0 || Number(r.need_fruit) > 0 || String(r.need_item) !== "0");

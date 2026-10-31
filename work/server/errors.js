@@ -46,6 +46,9 @@ const CODE = {
   SIGN_IN_DONE: 19000, // Hôm nay đã điểm danh
   SIGN_IN_FAILED: 19001,
   ARENA_NO_FIGHT: 20006, // Số lần khiêu chiến trong đấu trường không đủ
+  ARENA_CD: 20005,       // Chưa hết thời gian chờ (PkView.TIME_COLD = 600 s)
+  ARENA_FOE: 20003,      // Chưa tìm thấy đối thủ
+  ARENA_SELF: 20007,     // Không thể khiêu chiến bản thân
   SHOP_MISSING: 21000, // Shop không tồn tại
   SHOP_ITEM_MISSING: 21002, // Không tìm thấy vật phẩm
   SHOP_SOLD: 21003,    // Vật phẩm đã được mua
@@ -169,6 +172,11 @@ const E = {
   // same reason, and After* dialogs render that row instead of "undefined".
   fightExpired: () => e(CODE.FIGHT_EXPIRED, "Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"),
   arenaNoFight: () => e(CODE.ARENA_NO_FIGHT, "Bạn đã dùng hết lượt khiêu chiến Đấu Trường hôm nay"),
+  // Còn N giây chờ giữa hai trận (client: error_20005 "Chưa hết thời gian chờ", PkView.TIME_COLD 600 s).
+  arenaCd: (left) => e(CODE.ARENA_CD, "Chưa hết thời gian chờ giữa hai trận Đấu Trường"
+    + (left === undefined ? "" : " (còn " + Math.ceil(Number(left)) + " giây)")),
+  arenaFoe: () => e(CODE.ARENA_FOE, "Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"),
+  arenaSelf: () => e(CODE.ARENA_SELF, "Không thể khiêu chiến chính mình"),
 
   // ---- features this test build cannot do (T1c3: an honest "not here", never a fake success) ----
   unsupported: (what) => e(CODE.UNSUPPORTED, "Tính năng " + what + " cần máy chủ thật — bản test này chưa hỗ trợ"),
