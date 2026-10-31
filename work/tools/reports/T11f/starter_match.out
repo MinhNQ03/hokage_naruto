@@ -1,0 +1,19 @@
+ô | hàng/cột | id khớp | tên | loại | điểm | cách ô 2 | 3 ứng viên
+ 1 | 1/1 | 10010  Thiên Đường                  type=1    q=5    score=23.33   margin=35.32  | 10010:23.33(Thiên Đường), 10030:58.65(Chiến Thuật), 31105:64.76(Thổ Lưu Bích)
+ 2 | 1/2 | 30601  Thể-Senpuu(Mảnh)             type=3    q=3    score=46.04   margin=26.37  | 30601:46.04(Thể-Senpuu(M), 31003:72.41(Thể-Dai Senp), 30415:73.56(Thuật Gọi Tr)
+ 3 | 1/3 | 10020  Động Lực                     type=1    q=2    score=25.69   margin=46.14  | 10020:25.69(Động Lực), 31003:71.83(Thể-Dai Senp), 11010:73.36(Rương Nhẫn c)
+ 4 | 1/4 | 20001  Biến Thân                    type=None q=1    score=28.12   margin=47.33  | 30605:73.12(Ảnh Phân Thâ), 30407:75.45(Sharigan (Mả), 20720:75.89(Kurotsuchi ()
+ 5 | 2/1 | 20002  Thể Thuật cơ bản             type=None q=1    score=30.11   margin=20.07  | 20002:30.11(Thể Thuật cơ), 20817:50.18(Gedou Tensei), 20415:50.66(Thuật Gọi Tr)
+ 6 | 2/2 | 20003  Thể-Liệt Phong               type=None q=1    score=32.69   margin=43.41  | 20003:32.69(Thể-Liệt Pho), 20408:76.1(Byakugan), 20409:79.46(Thuật Trị Li)
+ 7 | 2/3 | 20004  Tập hợp Chakra               type=None q=1    score=24.53   margin=28.17  | 20004:24.53(Tập hợp Chak), 20415:52.7(Thuật Gọi Tr), 20901:53.45(Cấm-Đa Phân )
+ 8 | 2/4 | 20005  Thuật Thế Thân               type=None q=1    score=29.21   margin=30.86  | 20005:29.21(Thuật Thế Th), 20001:60.07(Biến Thân), 20104:72.15(Thủy Thế Thâ)
+ 9 | 3/1 | 20006  Cảm ứng Chakra               type=None q=1    score=29.21   margin=39.67  | 20006:29.21(Cảm ứng Chak), 20302:68.88(Thổ Phân Thâ), 20105:69.3(Thổ Thế Thân)
+10 | 3/2 | 20007  Thể-Băng Chưởng              type=None q=1    score=29.38   margin=47.62  | 20007:29.38(Thể-Băng Chư), 20409:77.0(Thuật Trị Li), 20408:79.73(Byakugan)
+11 | 3/3 | 20008  Tuyệt-Thiên Sát              type=None q=1    score=27.17   margin=50.45  | 20008:27.17(Tuyệt-Thiên ), 20408:77.62(Byakugan), 21503:78.64(Lôi - Lôi Cầ)
+12 | 3/4 | 20101  Thể-Hưu Môn                  type=None q=2    score=31.52   margin=7.22   | 20101:31.52(Thể-Hưu Môn), 20701:38.74(Thể-Cảnh Môn), 20501:39.16(Thể-Thương M)
+13 | 4/1 | 20102  Thể-Biểu Liên Hoa            type=None q=1    score=30.94   margin=52.15  | 20102:30.94(Thể-Biểu Liê), 21504:83.09(Tấn Lôi Xuyê), 20406:84.36(Tiên Thuật)
+14 | 4/2 | 20103  Hỏa-Phụng Tiên Hỏa           type=None q=1    score=27.42   margin=30.94  | 20103:27.42(Hỏa-Phụng Ti), 20401:58.36(Chuyên Hỏa Đ), 21306:60.57(Luân Hồi Nhã)
+15 | 4/3 | 20104  Thủy Thế Thân                type=None q=1    score=26.55   margin=24.87  | 20104:26.55(Thủy Thế Thâ), 21105:51.42(Thổ Lưu Bích), 20105:56.57(Thổ Thế Thân)
+16 | 4/4 | 20105  Thổ Thế Thân                 type=None q=1    score=25.71   margin=15.44  | 20105:25.71(Thổ Thế Thân), 20302:41.15(Thổ Phân Thâ), 21105:43.55(Thổ Lưu Bích)
+
+đã ghi /home/minhnq03/Downloads/ninja-worktrees/t11c/work/tools/reports/T4a/starter_match.json và /home/minhnq03/Downloads/ninja-worktrees/t11c/work/tools/reports/T4a/starter_match.png

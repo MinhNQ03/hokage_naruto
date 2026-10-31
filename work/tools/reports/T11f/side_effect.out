@@ -1,0 +1,32 @@
+PASS  (A) 269 handler hiệu lực: 20 lệnh có hiệu ứng phụ (TABLE, 22 dòng), 250 lệnh không đụng bộ đếm (đã gọi thử), 0 hook lén
+PASS  Login (Login) → nhiệm vụ ngày {}, Hoạt động {"7":1}
+PASS  BuyBox/open (BuyBox) → nhiệm vụ ngày {"2":1}, Hoạt động {}
+PASS  BuyBox/ten (BuyBox) → nhiệm vụ ngày {"2":1}, Hoạt động {"5":1800,"8":1}
+PASS  UseItem (UseItem) → nhiệm vụ ngày {}, Hoạt động {"10":1}
+PASS  BuyGoods2/gold (BuyGoods2) → nhiệm vụ ngày {"14":1}, Hoạt động {"5":10,"17":1}
+PASS  BuyGoods2/sp (BuyGoods2) → nhiệm vụ ngày {}, Hoạt động {"5":75,"16":1}
+PASS  ArenaFight (ArenaFight) → nhiệm vụ ngày {"8":1}, Hoạt động {"12":1}
+PASS  Lucky (Lucky) → nhiệm vụ ngày {}, Hoạt động {"6":10000,"19":1}
+PASS  AfterNinjaFight (AfterNinjaFight) → nhiệm vụ ngày {"11":1}, Hoạt động {}
+PASS  AfterPlunderTreasure (AfterPlunderTreasure) → nhiệm vụ ngày {"16":1}, Hoạt động {"20":1}
+PASS  AfterNoEndTowerFight (AfterNoEndTowerFight) → nhiệm vụ ngày {"20":1}, Hoạt động {}
+PASS  AfterSchoolFight (AfterSchoolFight) → nhiệm vụ ngày {}, Hoạt động {"21":1}
+PASS  CompleteSchoolWithoutFight (CompleteSchoolWithoutFight) → nhiệm vụ ngày {}, Hoạt động {"6":10000,"21":1}
+PASS  SchoolSweep (SchoolSweep) → nhiệm vụ ngày {}, Hoạt động {"5":100,"21":1}
+PASS  AfterFight (AfterFight) → nhiệm vụ ngày {"3":1}, Hoạt động {}
+SKIP  AfterSpecialFight (AfterSpecialFight): ải đặc biệt (difficult 4/5/8) có chapter.lv_limit nhỏ nhất 14 (55041) ⇒ tài khoản mới Lv.1 không vào được (TrainChooseItem.js:54-62); luật 3 sao/10 vé 40010/lượt/CD kiểm ở tests/t11_fight_rules.js
+PASS  Sweep (Sweep) → nhiệm vụ ngày {"3":2}, Hoạt động {"5":10}
+SKIP  SweepSpecial (SweepSpecial): ải đặc biệt (difficult 4/5/8) có chapter.lv_limit nhỏ nhất 14 (55041) ⇒ tài khoản mới Lv.1 không vào được (TrainChooseItem.js:54-62); luật 3 sao/10 vé 40010/lượt/CD kiểm ở tests/t11_fight_rules.js
+PASS  UpgradeSkill (UpgradeSkill) → nhiệm vụ ngày {"7":1}, Hoạt động {"6":500}
+PASS  UnlockBreast (UnlockBreast) → nhiệm vụ ngày {"10":1}, Hoạt động {}
+PASS  UpgradeBeastByEquip (UpgradeBeastByEquip) → nhiệm vụ ngày {"10":1}, Hoạt động {"6":1000}
+PASS  UpgradeBeastByStone (UpgradeBeastByStone) → nhiệm vụ ngày {"10":1}, Hoạt động {"5":500}
+PASS  bảng TABLE phủ đủ 20 nhóm hành động đặc tả bắt buộc
+
+(a) lệnh có hiệu ứng phụ (TABLE)  : 22 dòng
+(b) lệnh không đụng bộ đếm        : 250 handler (đã gọi thử, 0 hook lén)
+(c) EXEMPT kèm lý do              : 11 (ghi trong NO_COUNTER_WHY của audit)
+tổng handler hiệu lực             : 269
+
+kiểm qua WebSocket: 20/20 dòng TABLE đạt, 2 SKIP có lý do
+KẾT QUẢ: PASS
