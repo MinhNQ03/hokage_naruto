@@ -26,3 +26,6 @@ work/server/server89*.log
 # T3q4: log regress của job (bản chính thức nằm trong reports/<T>/)
 work/tools/reports/T3q4_regress*.txt
 work/tools/reports/TJ/player.out
+
+# T10: log mock riêng của job (bằng chứng nằm trong reports/T10/)
+work/server/t10_mock.log
