@@ -146,22 +146,27 @@ async function write(characterId, ser, rows, cmd, params) {
 
 // Per-character write queue: order is preserved, players do not wait for each other.
 const queues = new Map();
-// Snapshot of what Postgres currently holds per character (index.js calls track() on Login). It is
-// the "before" of the ledger for changes that were NOT made by a command of that character: mail, a
-// gift, an arena settlement, a stolen treasure — the receiving character still has to be written.
+// Two snapshots per character, both written by track() on Login:
+//   saved   = what Postgres holds now (the "before" of the ledger for a change that was NOT made by a
+//             command of that character: mail, a gift, an arena settlement, a stolen treasure),
+//   pending = the after-state of the last QUEUED (maybe not written yet) change.
+// The "before" of a markDirty() is `pending` when a write is still in flight, otherwise `saved`:
+// taking `saved` twice in a burst would write the same difference into the ledger twice.
 const saved = new Map();
+const pending = new Map();
 
 function track(st) {
   const id = num(st.player.id);
   if (!id || saved.has(id)) return;      // already tracked (second socket of the same character)
   const cap = capture(st);
   saved.set(id, { json: cap.json, led: cap.led });
+  pending.delete(id);
 }
 
-// The character went offline: forget the last-written snapshot so the next Login records a fresh one.
+// The character went offline: forget the snapshots so the next Login records a fresh one.
 function untrack(st) {
   const id = num(st && st.player.id);
-  if (id) saved.delete(id);
+  if (id) { saved.delete(id); pending.delete(id); }
 }
 
 function enqueue(id, cmd, params, before, st) {
@@ -170,11 +175,17 @@ function enqueue(id, cmd, params, before, st) {
   if (json === before.json) return Promise.resolve();   // nothing changed since the last write
   const led = ledgerSnap(st);
   const rows = diff(before.led, led);
+  const snap = { json, led };
+  pending.set(id, snap);
   const prev = queues.get(id) || Promise.resolve();
   const next = prev.then(async () => {
     await write(id, ser, rows, cmd, params);
-    saved.set(id, { json, led });
+    saved.set(id, snap);
+    if (pending.get(id) === snap) pending.delete(id);
   }).catch((e) => {
+    // The write failed: forget the pending snapshot so the next one is computed against Postgres
+    // again (the change is still in RAM and will be written by the next markDirty/command).
+    if (pending.get(id) === snap) pending.delete(id);
     console.error("[db] persist " + cmd + " (character " + id + ") failed: " + e.message);
   });
   queues.set(id, next);
@@ -197,8 +208,8 @@ function after(st, cmd, params, cap) {
 function markDirty(st, cmd, params) {
   const id = num(st.player.id);
   if (!id) return Promise.resolve();
-  let before = saved.get(id);
-  if (!before) { track(st); before = saved.get(id); }
+  if (!saved.has(id)) track(st);
+  const before = pending.get(id) || saved.get(id);
   return enqueue(id, cmd, params, before, st);
 }
 

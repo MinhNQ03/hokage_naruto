@@ -402,6 +402,23 @@ async function waitFor(pred, timeoutMs = 6000) {
     "ledger có dòng TestGift gold +1234 (before/after đúng) cho nhân vật nhận");
   check(persist.editOther(987654321, "TestGift", {}, () => 1) === null,
     "editOther() trả null khi nhân vật không online (không có state trong RAM để đổi)");
+
+  // Two gifts in a row before the first write finished must not be counted twice in the ledger
+  // (the "before" of the second one is the queued after-state, not the older saved one).
+  const bGold2 = Number((await charState(stB.player.id)).gold);
+  const rowsBefore = (await ledgerRows(stB.player.id)).length;
+  state.registerOnline(stB);
+  persist.track(stB);
+  persist.editOther(stB.player.id, "TestGift", {}, (st) => { st.attr.gold += 10; return st.attr.gold; });
+  persist.editOther(stB.player.id, "TestGift", {}, (st) => { st.attr.gold += 20; return st.attr.gold; });
+  await persist.idle();
+  const burstRows = (await ledgerRows(stB.player.id)).slice(rowsBefore).filter((x) => x.cmd === "TestGift");
+  const burstSum = burstRows.reduce((a, x) => a + Number(x.delta), 0);
+  const bGold3 = Number((await charState(stB.player.id)).gold);
+  check(burstRows.length === 2 && burstSum === 30 && bGold3 === bGold2 + 30,
+    "2 lần editOther dồn dập → 2 dòng ledger, tổng +30, số dư +30 (không ghi trùng)");
+  state.releaseOnline(stB);
+  persist.untrack(stB);
   state.releaseOnline(stB);
   persist.untrack(stB);
 
