@@ -17,93 +17,8 @@ const BASE = "http://127.0.0.1:" + SHOT_PORT;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- CDP ----------
-function launchChrome() {
-  const chrome = spawn("/usr/bin/google-chrome", [
-    "--headless=new", "--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox",
-    "--disable-dev-shm-usage", "--disable-crash-reporter", "--mute-audio",
-    "--user-data-dir=/tmp/admin-shot-chrome-" + process.pid, "--remote-debugging-pipe",
-    // Giao diện là tiếng Việt: đặt locale trình duyệt để ô ngày giờ không hiện "mm/dd/yyyy".
-    "--lang=vi-VN", "--window-size=1440,900", "about:blank",
-  ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"], env: Object.assign({}, process.env, { LANG: "vi_VN.UTF-8", LANGUAGE: "vi" }) });
-
-  const inP = chrome.stdio[3];
-  const outP = chrome.stdio[4];
-  let buf = Buffer.alloc(0);
-  let id = 1;
-  let sessionId = null;
-  const pending = new Map();
-
-  const send = (method, params, session) => {
-    const msg = { id: id++, method, params: params || {} };
-    if (session || sessionId) msg.sessionId = session || sessionId;
-    inP.write(Buffer.concat([Buffer.from(JSON.stringify(msg)), Buffer.from([0])]));
-    return new Promise((resolve, reject) => {
-      pending.set(msg.id, { resolve, reject });
-      setTimeout(() => {
-        if (pending.has(msg.id)) { pending.delete(msg.id); reject(new Error("CDP timeout: " + method)); }
-      }, 20000);
-    });
-  };
-
-  outP.on("data", (chunk) => {
-    buf = Buffer.concat([buf, chunk]);
-    let i;
-    while ((i = buf.indexOf(0)) !== -1) {
-      const raw = buf.slice(0, i).toString("utf8");
-      buf = buf.slice(i + 1);
-      let o;
-      try { o = JSON.parse(raw); } catch (e) { continue; }
-      const p = o.id && pending.get(o.id);
-      if (!p) continue;
-      pending.delete(o.id);
-      if (o.error) p.reject(new Error(o.error.message));
-      else p.resolve(o.result);
-    }
-  });
-
-  const attach = async () => {
-    const t = await send("Target.createTarget", { url: "about:blank" }, null);
-    const s = await send("Target.attachToTarget", { targetId: t.targetId, flatten: true }, null);
-    sessionId = s.sessionId;
-    await send("Page.enable");
-    await send("Runtime.enable");
-    await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  };
-
-  const evaluate = async (expression) => {
-    const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) throw new Error("JS lỗi: " + (r.exceptionDetails.exception || {}).description);
-    return r.result ? r.result.value : undefined;
-  };
-
-  const goto = async (url) => {
-    await send("Page.navigate", { url });
-    for (let i = 0; i < 100; i += 1) {
-      await sleep(100);
-      const ready = await evaluate("document.readyState === 'complete'").catch(() => false);
-      if (ready) return;
-    }
-    throw new Error("Trang không tải xong: " + url);
-  };
-
-  const waitFor = async (expression, label) => {
-    for (let i = 0; i < 100; i += 1) {
-      await sleep(120);
-      const ok = await evaluate(expression).catch(() => false);
-      if (ok) return;
-    }
-    throw new Error("Chờ mãi không thấy: " + label);
-  };
-
-  const shot = async (file) => {
-    const r = await send("Page.captureScreenshot", { format: "png" });
-    fs.writeFileSync(file, Buffer.from(r.data, "base64"));
-    console.log("ảnh: " + path.relative(process.cwd(), file) + " (" + Math.round(fs.statSync(file).size / 1024) + " kB)");
-  };
-
-  return { chrome, attach, goto, evaluate, waitFor, shot, close: () => chrome.kill("SIGKILL") };
-}
-
+// Chrome headless dùng chung với compare.js (xem _chrome.js).
+const { launch } = require("./_chrome");
 // ---------- dữ liệu mẫu ----------
 async function seed() {
   const admin = await u.makeAdmin("t7a_shot", "owner");
@@ -115,8 +30,9 @@ async function seed() {
     name: "Nhẫn Giả", gold: 1000000, stone: 10000, sp: 60, level: 1, vip: 8,
     data: { guide: 12, misc: { fightProgress: { 1: { 40001: 3, 40002: 2, 40003: 1 } } } },
   });
+  // S2 để "đang online" (last_seen_at = now) để ảnh Tiền & Thể lực thể hiện nhánh xếp hàng đợi.
   const s2 = await u.makeCharacter(acc.id, 2, {
-    name: "Bóng Đêm", gold: 250000, stone: 4200, sp: 45, level: 12, vip: 3,
+    name: "Bóng Đêm", gold: 250000, stone: 4200, sp: 45, level: 12, vip: 3, online: true,
     data: { guide: 12, misc: { fightProgress: { 1: { 40001: 3, 40002: 2 } } } },
   });
   // Tướng/túi giống nhân vật mới của game (hero 10020 Naruto, 10070 Rock Lee, 10250 Tenten).
@@ -175,8 +91,14 @@ async function seed() {
     const ban = await owner.post("/api/accounts/" + data.acc.id + "/ban",
       { reason: "Gian lận nạp thẻ", days: 3 });
     if (ban.status !== 200) throw new Error("không khoá được tài khoản mẫu: " + JSON.stringify(ban.body));
+    // Nhân vật S2 đang online -> thay đổi phải vào hàng đợi (không ghi đè DB), ảnh 04 thể hiện việc này.
+    const queued = await owner.post("/api/characters/" + data.s2.id + "/adjust",
+      { stone: 500, reason: "Quà bù sự kiện cho nhân vật đang chơi" });
+    if (queued.status !== 200 || queued.body.mode !== "queued") {
+      throw new Error("nhánh xếp hàng đợi không chạy: " + JSON.stringify(queued.body).slice(0, 200));
+    }
 
-    chrome = launchChrome();
+    chrome = launch({ width: 1440, height: 900, profile: "/tmp/admin-shot-chrome-" + process.pid });
     await chrome.attach();
     await chrome.goto(BASE + "/");
     await chrome.waitFor("!!document.getElementById('loginForm')", "form đăng nhập");

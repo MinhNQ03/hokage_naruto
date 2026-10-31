@@ -125,15 +125,20 @@ async function makeAccount(prefix) {
   return { id, username, password };
 }
 
+// Mặc định nhân vật "offline" (last_seen_at 3 giờ trước) để admin ghi thẳng DB; spec.online = true thì
+// giả lập đang có phiên chơi (last_seen_at = now), spec.onlineAt đặt thẳng cột characters.online_at.
 async function makeCharacter(accountId, serverId, spec) {
   const s = spec || {};
   const name = (s.name || "Test Nhẫn Giả") + " " + stamp();
   const { rows } = await pool.query(
-    `INSERT INTO characters (account_id, server_id, name, level, vip_lv, gold, stone, sp, last_seen_at, data)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now(), $9) RETURNING id`,
+    `INSERT INTO characters (account_id, server_id, name, level, vip_lv, gold, stone, sp, last_seen_at, online_at, data)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $10::timestamptz, $11) RETURNING id`,
     [accountId, serverId, name, s.level === undefined ? 1 : s.level, s.vip === undefined ? 0 : s.vip,
       s.gold === undefined ? 1000 : s.gold, s.stone === undefined ? 100 : s.stone,
-      s.sp === undefined ? 50 : s.sp, JSON.stringify(s.data || { guide: 3, misc: { fightProgress: { 1: { 40001: 3, 40002: 2 } } } })]
+      s.sp === undefined ? 50 : s.sp,
+      s.lastSeenAt || (s.online ? new Date() : new Date(Date.now() - 3 * 3600 * 1000)),
+      s.onlineAt || null,
+      JSON.stringify(s.data || { guide: 3, misc: { fightProgress: { 1: { 40001: 3, 40002: 2 } } } })]
   );
   const id = Number(rows[0].id);
   created.characters.push(id);
@@ -167,6 +172,49 @@ async function makeAdmin(prefix, role) {
   return { id, username, password };
 }
 
+// Đặt trạng thái "đang online" theo cách game server sẽ làm ở bước hoà nhập: last_seen_at/online_at.
+async function touchSeen(characterId, minutesAgo, onlineCol) {
+  await pool.query(
+    "UPDATE characters SET last_seen_at = now() - ($2 || ' minutes')::interval, online_at = $3::timestamptz WHERE id = $1",
+    [characterId, String(minutesAgo), onlineCol || null]
+  );
+}
+
+// LISTEN một kênh NOTIFY bằng một kết nối riêng (để kiểm payload hợp đồng với game server).
+async function listenChannel(channel) {
+  const dbcfg = require(path.join(__dirname, "../../server/db/config"));
+  const { Client } = require(path.join(__dirname, "../../server/node_modules/pg"));
+  const client = new Client({
+    host: dbcfg.cfg.PGHOST || "127.0.0.1",
+    port: Number(dbcfg.cfg.PGPORT) || 5432,
+    database: dbcfg.cfg.PGDATABASE,
+    user: dbcfg.cfg.PGUSER,
+    password: dbcfg.cfg.PGPASSWORD,
+  });
+  await client.connect();
+  const events = [];
+  client.on("notification", (m) => {
+    try { events.push(JSON.parse(m.payload)); } catch (e) { /* payload lạ */ }
+  });
+  await client.query("LISTEN " + channel);
+  return {
+    events,
+    waitFor(pred, ms) {
+      return new Promise((resolve, reject) => {
+        const end = Date.now() + (ms || 5000);
+        const tick = () => {
+          const hit = events.find(pred);
+          if (hit) return resolve(hit);
+          if (Date.now() > end) return reject(new Error("không nhận được NOTIFY khớp trong " + (ms || 5000) + "ms"));
+          setTimeout(tick, 60);
+        };
+        tick();
+      });
+    },
+    close: () => client.end().catch(() => {}),
+  };
+}
+
 async function addErrorLog(characterId, cmd, message) {
   const { rows } = await pool.query(
     "INSERT INTO error_log (character_id, cmd, params, message, stack) VALUES ($1, $2, $3, $4, $5) RETURNING id",
@@ -194,6 +242,6 @@ async function cleanup() {
 
 module.exports = {
   BASE, PORT, DB, check, summary, startService, stopService, Client,
-  makeAccount, makeCharacter, addHero, addItem, makeAdmin, addErrorLog, cleanup,
-  pool, created,
+  makeAccount, makeCharacter, addHero, addItem, makeAdmin, addErrorLog, touchSeen, listenChannel,
+  cleanup, pool, created,
 };

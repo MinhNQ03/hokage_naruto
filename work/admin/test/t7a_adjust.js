@@ -54,6 +54,7 @@ module.exports = {
       gold: dGold, stone: dStone, sp: dSp, vip: dVip, level: dLevel, reason: "Đền bù lỗi mất vật phẩm",
     });
     u.check("cộng/trừ 5 chỉ số -> 200", r.status === 200 && r.body.changes.length === 5, "status=" + r.status + " " + (r.body && r.body.error));
+    u.check("nhân vật offline -> mode='direct' (ghi DB ngay)", r.body.mode === "direct", "mode=" + r.body.mode);
     const end = await charRow(ch.id);
     u.check("DB vàng +1500", end.gold === start.gold + dGold, start.gold + " -> " + end.gold);
     u.check("DB kim cương -50", end.stone === start.stone + dStone, start.stone + " -> " + end.stone);
