@@ -280,10 +280,14 @@ const CASES = {
   UnlockBreast: async (c) => {
     if (!(await ensureBeast(c, heroId0()))) return { broken: "không mở được Vĩ thú đầu tiên (thiếu hồn)" };
     // Đoạn trên là setup; lệnh đích là mở khoá cho NINJA THỨ HAI để đo đúng 1 lần.
-    // Tài khoản mới chỉ có 1 ninja: mở rương đồng miễn phí đầu (hướng dẫn) để có ninja thứ hai như người chơi thật.
+    // Tài khoản mới chỉ có 1 ninja: mở CẢ 2 rương hướng dẫn miễn phí (Tenten 10250 + Naruto 10020) như
+    // người chơi thật. Ninja phải là ninja shop Bó Ren BÁN HỒN (SOUL_HERO_IDS = 12 ninja đầu,
+    // 10010..10120) — Tenten 10250 không có hồn trong shop nên không dùng để kiểm phần mở Vĩ thú.
     await c.ask("BuyBox", [1, 1]);
+    await c.ask("BuyBox", [2, 1]);
     const owned = Object.keys(((await c.ask("GetHeros", [])).data || {}).heros || {}).map(Number);
-    const target = owned.find((id) => id !== heroId0());
+    const shop = (((await c.ask("GetSoulShopInfo", [])).data || {}).heroIds || []).map(Number);
+    const target = owned.find((id) => id !== heroId0() && shop.indexOf(id) >= 0) || owned.find((id) => id !== heroId0());
     if (!target) return { broken: "tài khoản chỉ có 1 ninja" };
     await c.ask("BuySoulShopItem", [target, 1]);
     return run(c, "UnlockBreast", [target]);

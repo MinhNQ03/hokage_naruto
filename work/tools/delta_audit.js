@@ -438,11 +438,23 @@ const CASES = [
   },
 
   // --- #87: đội hình thủ bang chiến LƯU THẬT (trước đây báo "chưa hỗ trợ") ---
-  { cmd: "SetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020"], expect: { "_group_lineup": 1 },
+  // saveLineup (handlers/z_seed_guild.js) chỉ giữ ninja TÀI KHOẢN SỞ HỮU, đúng như client gửi ninja của
+  // mình — nên params phải lấy từ S.heroes, không dùng id cố định của tài khoản cũ (10020/10030/10040).
+  { cmd: "SetGroupFightLineup", setup: () => {
+      S.misc.groupLineup = { ids: [] };
+      return Object.keys(S.heroes).map(Number).filter((id) => S.heroes[id])[0];
+    }, params: (heroId) => [String(heroId)], expect: { "_group_lineup": 1 },
     note: "lưu đội hình bang chiến (PkTeamSet.js:454-465), đọc lại qua GetGroupLinuUp" },
-  { cmd: "SetGroupFightLineupEx", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10020,10030"], expect: { "_group_lineup": 1 },
+  { cmd: "SetGroupFightLineupEx", setup: () => {
+      S.misc.groupLineup = { ids: [] };
+      handlers.BuyBox([1, 1]); handlers.BuyBox([2, 1]);   // 2 rương hướng dẫn → 3 ninja như người chơi thật
+      return Object.keys(S.heroes).map(Number).filter((id) => S.heroes[id]).slice(0, 2);
+    }, params: (ids) => [ids.join(",")], expect: { "_group_lineup": 1 },
     note: "lưu đội hình thủ ngoài giờ bang chiến (Army.js:181-185)" },
-  { cmd: "CsSetGroupFightLineup", setup: () => { S.misc.groupLineup = { ids: [] }; }, params: ["10040"], expect: { "_group_lineup": 1 },
+  { cmd: "CsSetGroupFightLineup", setup: () => {
+      S.misc.groupLineup = { ids: [] };
+      return Object.keys(S.heroes).map(Number).filter((id) => S.heroes[id])[0];
+    }, params: (heroId) => [String(heroId)], expect: { "_group_lineup": 1 },
     note: "bản liên server dùng chung một đội hình local" },
 
   // --- #31: quà nạp đầu / quà VIP trao đúng rương box_drop (numbering BOXDROPTYPE) ---
