@@ -164,12 +164,17 @@ async function seed() {
     const h = hashPassword(pw);
     await u.pool.query("UPDATE admin_users SET pass_hash = $2 WHERE id = $1", [data.admin.id, h.salt + ":" + h.hash]);
 
-    // Một thao tác GM thật (qua API, cùng transaction audit + ledger) để 2 trang Lịch sử có dữ liệu.
+    // Thao tác GM thật (qua API, cùng transaction audit + ledger) để các trang có dữ liệu thật:
+    // cộng tiền (ledger + audit) và khoá tài khoản (audit) trước khi chụp; mở khoá + đặt lại mật
+    // khẩu sau ảnh Tài khoản để trang Nhật ký GM đủ 4 loại hành động.
     const owner = new u.Client();
     await owner.login(data.admin.username, pw);
     const adjust = await owner.post("/api/characters/" + data.s1.id + "/adjust",
       { gold: 1000, vip: 1, reason: "Đền bù lỗi mất vật phẩm ngày 12/11" });
     if (adjust.status !== 200) throw new Error("không tạo được dòng lịch sử mẫu: " + JSON.stringify(adjust.body));
+    const ban = await owner.post("/api/accounts/" + data.acc.id + "/ban",
+      { reason: "Gian lận nạp thẻ", days: 3 });
+    if (ban.status !== 200) throw new Error("không khoá được tài khoản mẫu: " + JSON.stringify(ban.body));
 
     chrome = launchChrome();
     await chrome.attach();
@@ -198,6 +203,13 @@ async function seed() {
     await chrome.waitFor("!!document.querySelector('.server-card')", "chi tiết theo server");
     await sleep(400);
     await chrome.shot(path.join(OUT, "03_tai-khoan.png"));
+
+    // Hai thao tác GM nữa để trang Nhật ký GM có đủ loại hành động (mở khoá + đặt lại mật khẩu).
+    const unban = await owner.post("/api/accounts/" + data.acc.id + "/unban", { reason: "Đã xác minh lại, khoá nhầm" });
+    if (unban.status !== 200) throw new Error("không mở khoá được tài khoản mẫu: " + JSON.stringify(unban.body));
+    const resetPw = await owner.post("/api/accounts/" + data.acc.id + "/password",
+      { password: "matkhaumoi-shot-1", reason: "Người chơi quên mật khẩu" });
+    if (resetPw.status !== 200) throw new Error("không đặt lại được mật khẩu mẫu: " + JSON.stringify(resetPw.body));
 
     await chrome.evaluate("location.hash='#/wallet'");
     await chrome.waitFor("!!document.querySelector('#walQ')", "trang Tiền & Thể lực");

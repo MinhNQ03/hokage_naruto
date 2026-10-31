@@ -126,10 +126,10 @@ PASS: 23   FAIL: 0        KẾT QUẢ: PASS
 |---|---|---|
 | `work/tools/reports/T7a/01_dang-nhap.png` | Đăng nhập | thẻ tối giữa nền, cùng bảng màu |
 | `…/02_tong-quan.png` | Tổng quan | đúng: thanh trên (tên + phụ đề + chọn server + ngôn ngữ + Đăng xuất), menu trái 5 nhóm có nhãn nhóm IN HOA, mục đang chọn cam, 3 thẻ số (số cam lớn), khối "Thao tác thường dùng" lưới 3×2 |
-| `…/03_tai-khoan.png` | Tài khoản | bảng tìm + chi tiết 2 server (S1/S2) với tướng/túi/tiến độ ải, nút Khoá/Đặt lại mật khẩu |
+| `…/03_tai-khoan.png` | Tài khoản | bảng tìm + chi tiết 2 server (S1/S2) với tướng/túi/tiến độ ải; ảnh chụp lúc tài khoản **đang bị khoá** (nhãn đỏ, "đến 03/11/2026 17:44 — Gian lận nạp thẻ", nút đổi thành "Mở khoá tài khoản") |
 | `…/04_tien-va-the-luc.png` | Tiền & Thể lực | chọn nhân vật + form 5 chỉ số + lý do + nút chính xanh |
 | `…/05_lich-su-ledger.png` | Lịch sử → ledger | bảng có Δ/before/after/nguồn admin, lọc theo loại/lệnh/nguồn/thời gian |
-| `…/06_lich-su-nhat-ky-gm.png` | Lịch sử → Nhật ký GM | before/after JSON, lý do, IP, tên quản trị viên |
+| `…/06_lich-su-nhat-ky-gm.png` | Lịch sử → Nhật ký GM | 4 loại hành động thật (character_adjust, account_ban, account_unban, account_reset_password) với before/after, lý do, IP, quản trị viên; dòng đặt lại mật khẩu chỉ có `{"password_reset":true}`, không có mật khẩu |
 | `…/07_lich-su-loi.png` | Lịch sử → Lỗi | lệnh, nhân vật, thông điệp, params + stack |
 
 Khác ảnh mẫu có chủ ý: (1) ô chọn server ghi "Tất cả server" và mặc định không lọc (ảnh mẫu ghi "Server 1") — lọc mặc định sẽ giấu tài khoản không có nhân vật ở server đó; (2) thêm tên quản trị viên nhỏ cạnh nút Đăng xuất; (3) 4 mục menu của T7b hiện mờ + nhãn `T7b` thay vì ẩn. Ảnh mẫu có lớp nền art game mờ phía trên, bản này dùng gradient tối (không có asset art).
