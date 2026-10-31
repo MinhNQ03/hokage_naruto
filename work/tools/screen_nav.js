@@ -268,6 +268,74 @@ async function openFromHome(nav, name) {
   return { ok: changed, why: changed ? "mở được" : "bấm không đổi màn", at: { x: hit.x, y: hit.y - 38 } };
 }
 
+// Đăng nhập bằng CLICK THẬT (không gọi JS của game để hành động) và đưa về màn làng.
+// Dùng chung cho browser_login.js và bản rút gọn t3q8_browser_check.js (regress).
+async function loginToHome(nav, opts) {
+  const acc = opts.acc, pass = opts.pass || "123456", server = String(opts.server || "1");
+  if (opts.reload) { await nav.get("/reload"); await sleep(3000); }
+  let ready = false;
+  for (let i = 0; i < 90; i++) {
+    const ui = await nav.ui().catch(() => []);
+    if (ui.some((n) => n.type === "editbox")) { ready = true; break; }
+    if (await nav.atHome()) return { ok: true, why: "đã ở màn làng" };
+    await sleep(2000);
+  }
+  if (!ready) return { ok: false, why: "client không tải xong (không thấy ô đăng nhập)" };
+  await nav.hook();
+  const boxes = (await nav.ui()).filter((n) => n.type === "editbox");
+  if (boxes.length >= 2 && acc) {
+    await nav.click(boxes[0].x, boxes[0].y);
+    await nav.key("ctrl+a,Backspace");
+    await nav.get("/type?text=" + encodeURIComponent(acc));
+    await nav.click(boxes[1].x, boxes[1].y);
+    await nav.key("ctrl+a,Backspace");
+    await nav.get("/type?text=" + encodeURIComponent(pass));
+    await sleep(400);
+    const btn = (await nav.ui("Lập tức đăng nhập"))[0];
+    if (!btn) return { ok: false, why: "không thấy nút Đăng nhập" };
+    await nav.click(btn.x, btn.y);
+    await sleep(6000);
+  }
+  for (let i = 0; i < 12; i++) {
+    const all = await nav.ui();
+    const go = all.find((n) => n.type === "label" && n.text === "Vào game");
+    const inList = all.some((n) => n.type === "label" && /^Server \d+-\d+$/.test(n.text));
+    if (inList) {
+      const pick = all.find((n) => n.type === "label" && new RegExp("^S" + server + " ").test(n.text));
+      if (pick) await nav.click(pick.x, pick.y);
+      await sleep(1200);
+      continue;
+    }
+    if (go) { await nav.click(go.x, go.y); await sleep(9000); break; }
+    const row = all.find((n) => n.type === "label" && n.text === "Đổi server");
+    if (row) { await nav.click(row.x, row.y); await sleep(1500); continue; }
+    await sleep(1500);
+  }
+  for (let i = 0; i < 40; i++) {
+    if (await nav.atHome()) break;
+    // Tài khoản mới vào làng là vào luôn trận hướng dẫn: bật Auto rồi bấm nút thoát màn kết quả
+    // (toạ độ nút ảnh, /ui không có chữ) — giống tutorial_click.js.
+    const fn = await nav.ui();
+    // Trận đang chạy: có đồng hồ đếm "mm:ss" (hoặc màn kết quả có nhãn "Dữ liệu"). Toạ độ nút
+    // Auto/thoát là nút ẢNH, /ui không có chữ (xem tutorial_click.js).
+    const inFight = fn.some((n) => n.type === "label" && /^\d\d:\d\d$/.test(n.text || "")) ||
+      fn.some((n) => n.text === "Dữ liệu");
+    if (inFight) {
+      if (fn.some((n) => n.text === "Dữ liệu")) await nav.click(981, 506);
+      else await nav.click(1038, 566);
+      await sleep(5000);
+      continue;
+    }
+    const skip = (await nav.ui("Bỏ qua"))[0] || (await nav.ui("OK"))[0] || (await nav.ui("Nhận"))[0];
+    if (skip) await nav.click(skip.x, skip.y);
+    else await nav.click(877, 533);
+    await sleep(2500);
+  }
+  for (const _ of [0, 1, 2]) { const ok = (await nav.ui("OK"))[0]; if (!ok) break; await nav.click(ok.x, ok.y); await sleep(1200); }
+  const home = await nav.atHome();
+  return { ok: home, why: home ? "về màn làng" : String(await nav.where()) };
+}
+
 // Danh sách màn cần quét: [tên, nhãn nút để mở từ làng, có phải màn chính không]
 // Tên lấy từ nhãn TIẾNG VIỆT trên màn làng (toạ độ luôn đọc qua /ui, không viết cứng).
 const HOME_SCREENS = [
@@ -280,4 +348,4 @@ const KIDS_JS = `(function(){ var s = cc.director.getRunningScene(); if (!s) ret
   var n = 0, ch = s.getChildren(); for (var i = 0; i < ch.length; i++) if (ch[i].isVisible && ch[i].isVisible()) n++;
   return n; })()`;
 
-module.exports = { makeNav, client, wait: sleep, HOME_SCREENS, CLOSE_WORDS, HOOK, LIST, SIG, UNDER, WHERE, openFromHome, KIDS_JS };
+module.exports = { makeNav, client, wait: sleep, HOME_SCREENS, CLOSE_WORDS, HOOK, LIST, SIG, UNDER, WHERE, openFromHome, KIDS_JS, loginToHome };

@@ -10,7 +10,7 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const ports = require("./ports");
-const { makeNav, wait } = require("./screen_nav");
+const { makeNav, wait, loginToHome } = require("./screen_nav");
 
 const arg = (n, d) => {
   const hit = process.argv.find((a) => a.startsWith("--" + n + "="));
@@ -45,46 +45,9 @@ const http = (url, opts) => fetch(url, opts);
   start([path.join(__dirname, "player.js"), String(PLAYER_PORT), `http://127.0.0.1:${CLIENT_PORT}/index.html`]);
   await wait(3000);
   const nav = makeNav(PLAYER_PORT, SHOTS);
-  // chờ client tải xong (login screen có ô nhập)
-  let ready = false;
-  for (let i = 0; i < 100; i++) {
-    const ui = await nav.ui().catch(() => []);
-    if (ui.some((n) => n.type === "editbox")) { ready = true; break; }
-    await wait(2000);
-  }
-  if (!ready) { console.error("FAIL client không tải được (không thấy ô đăng nhập)"); stopAll(); process.exit(1); }
+  const login = await loginToHome(nav, { acc: ACC, pass: PASS, server: process.env.T3Q8_SERVER || "1", reload: false });
+  if (!login.ok) { console.error("FAIL đăng nhập/không vào được màn làng — " + login.why); stopAll(); process.exit(1); }
   await nav.hook();
-
-  // đăng nhập bằng click thật (giống tutorial_click.js)
-  const boxes = (await nav.ui()).filter((n) => n.type === "editbox");
-  if (boxes.length < 2) { console.error("FAIL không thấy 2 ô tài khoản/mật khẩu"); stopAll(); process.exit(1); }
-  await nav.click(boxes[0].x, boxes[0].y);
-  await nav.key("ctrl+a,Backspace");
-  await nav.get("/type?text=" + encodeURIComponent(ACC));
-  await nav.click(boxes[1].x, boxes[1].y);
-  await nav.get("/type?text=" + encodeURIComponent(PASS));
-  await wait(500);
-  const loginBtn = (await nav.ui("Lập tức đăng nhập"))[0];
-  if (!loginBtn) { console.error("FAIL không thấy nút 'Lập tức đăng nhập'"); stopAll(); process.exit(1); }
-  await nav.click(loginBtn.x, loginBtn.y);
-  // chọn server rồi vào game
-  let entered = false;
-  for (let i = 0; i < 30; i++) {
-    const go = (await nav.ui("Vào game"))[0];
-    if (go) { await nav.click(go.x, go.y); entered = true; break; }
-    await wait(1500);
-  }
-  if (!entered) { console.error("FAIL không vào được màn chọn server"); stopAll(); process.exit(1); }
-  // bỏ qua intro / popup mở đầu
-  for (let i = 0; i < 20; i++) {
-    if (await nav.atHome()) break;
-    const skip = (await nav.ui("Bỏ qua"))[0] || (await nav.ui("OK"))[0];
-    if (skip) { await nav.click(skip.x, skip.y); } else { await nav.click(877, 533); }
-    await wait(2500);
-  }
-  if (!(await nav.atHome())) { console.error("FAIL không vào được màn làng"); stopAll(); process.exit(1); }
-  for (const _ of [0, 1, 2]) { const ok = (await nav.ui("OK"))[0]; if (!ok) break; await nav.click(ok.x, ok.y); await wait(1200); }
-
   // ---- ĐỐI CHỨNG ÂM: một nút bấm không làm gì, công cụ PHẢI phân loại DEAD ----
   // Nút "chết" = node có touch listener nhưng KHÔNG làm gì (không lệnh, không toast, không đổi màn).
   // Dùng node + eventManager.addListener để không phụ thuộc tên texture trong plist.
