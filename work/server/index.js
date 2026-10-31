@@ -257,8 +257,11 @@ wss.on("connection", (ws) => {
     const attrNow = JSON.stringify(connState.attr);
     // First snapshot (ws._lastAttr === null) is recorded without a push, matching the old mock:
     // the client reads its starting values from PlayerInfo itself, so nothing is pushed yet.
+    // #107: KHÔNG chặn theo ws._ready nữa. Socket nối lại chưa từng gửi PlayerInfo nên cờ đó mãi
+    // false, và mọi thay đổi tiền/cấp sau khi nối lại bị nuốt (HUD đứng im tới khi đăng nhập lại).
+    // Lần đăng nhập đầu vẫn im lặng vì _lastAttr === null (client lấy số từ PlayerInfo).
     if (ws._lastAttr !== null && attrNow !== ws._lastAttr) {
-      if (ws._ready) ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
+      ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
     }
     ws._lastAttr = attrNow;
     // Persist after the reply is on the wire: a failing write must not fail a command the player
@@ -276,6 +279,20 @@ wss.on("connection", (ws) => {
     global.__server_id = prevServer;
   });
 });
+
+// Đẩy lại TOÀN BỘ state của nhân vật cho socket vừa Login (nối lại). Dùng đúng dạng gói mà client
+// đọc ở lần đăng nhập đầu (Player.updatePlayer cho PlayerAttr, updateItem/updateEquip/updateNinjaTool
+// cho Item/Equip/NinjaTool, updateHero cho Hero), nên model client khớp lại mà không cần màn hình nào.
+function sendFullState(ws, st) {
+  ws.send(JSON.stringify({ func_name: "PlayerAttr", data: st.attr }));
+  for (const id of Object.keys(st.items)) ws.send(JSON.stringify({ func_name: "Item", data: { item: { item_id: Number(id), amount: st.items[id] } } }));
+  for (const id of Object.keys(st.equips)) ws.send(JSON.stringify({ func_name: "Equip", data: { equip: { equip_id: Number(id), amount: st.equips[id] } } }));
+  for (const id of Object.keys(st.tools)) ws.send(JSON.stringify({ func_name: "NinjaTool", data: { ninja_tool: { ninja_tool_id: Number(id), amount: st.tools[id] } } }));
+  for (const id of Object.keys(st.heroes)) ws.send(JSON.stringify({ func_name: "Hero", data: { hero: S.refreshStats(st.heroes[id]) } }));
+  // Snapshot sau khi đẩy: từ đây chỉ đẩy phần THAY ĐỔI (như lúc đang chơi bình thường).
+  ws._lastAttr = JSON.stringify(st.attr);
+  ws._ready = true;
+}
 
 async function handleLogin(ws, params) {
   const userId = Number(params && params[0]);
@@ -323,7 +340,14 @@ async function handleLogin(ws, params) {
       S.setState(prevState);
       global.__player = prevPlayer;
     }
+    const returning = S.hasPlayed(id);
+    S.markPlayed(id);
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
+    // #107: "Thử lại" của client chỉ gửi lại Login (LoginLogic.reLogin), không lặp chuỗi
+    // PlayerInfo → BagInfo → ... Lần đầu client tự lấy state, nên một Login THỨ HAI phải nhận đủ
+    // state y như lần đầu: PlayerAttr + toàn bộ túi/trang bị/nhẫn thuật + hero. Không có bước này thì
+    // HUD (vàng/kim cương) và túi đứng ở số cũ tới khi đăng nhập lại từ đầu.
+    if (returning) sendFullState(ws, ws._state);
   } catch (e) {
     console.log("[WS] login error: " + e.message);
     logError("Login", params, e, null);
