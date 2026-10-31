@@ -135,6 +135,14 @@ module.exports = {
       await u.touchSeen(probe.id, 0, null);
       r = await c.post("/api/characters/" + probe.id + "/adjust", { gold: 30, reason: "last_seen vừa cập nhật" });
       u.check("last_seen vừa cập nhật (chưa có online_at) -> xếp hàng", r.body.mode === "queued", "mode=" + r.body.mode);
+
+      // online_at do game set là nguồn đúng: NULL = không có phiên, dù last_seen_at mới 2 phút.
+      await u.touchSeen(probe.id, 2, null);
+      const beforeProbe = Number((await u.pool.query("SELECT gold FROM characters WHERE id = $1", [probe.id])).rows[0].gold);
+      r = await c.post("/api/characters/" + probe.id + "/adjust", { gold: 40, reason: "online_at NULL, last_seen 2 phút" });
+      u.check("online_at NULL + last_seen 2 phút -> coi là offline (ghi trực tiếp)", r.body.mode === "direct", "mode=" + r.body.mode);
+      const probeRow = (await u.pool.query("SELECT gold FROM characters WHERE id = $1", [probe.id])).rows[0];
+      u.check("ghi trực tiếp đó có hiệu lực ngay trong DB", Number(probeRow.gold) === beforeProbe + 40, beforeProbe + " -> " + probeRow.gold);
     } finally {
       await listener.close();
     }

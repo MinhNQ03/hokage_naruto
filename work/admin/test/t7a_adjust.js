@@ -70,7 +70,7 @@ module.exports = {
     u.check("ledger có 5 dòng source='admin'", led.length === 5, "n=" + led.length);
     const byKind = {};
     for (const row of led) byKind[row.kind] = row;
-    const expect = { gold: [dGold, start.gold, end.gold], stone: [dStone, start.stone, end.stone], sp: [dSp, start.sp, end.sp], vip: [dVip, start.vip, end.vip], level: [dLevel, start.level, end.level] };
+    const expect = { gold: [dGold, start.gold, end.gold], stone: [dStone, start.stone, end.stone], sp: [dSp, start.sp, end.sp], vip_lv: [dVip, start.vip, end.vip], team_lv: [dLevel, start.level, end.level] };
     let ledgerOk = true;
     const ledgerDetail = [];
     for (const [kind, e] of Object.entries(expect)) {
