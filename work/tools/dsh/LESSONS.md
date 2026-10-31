@@ -98,3 +98,6 @@ Claude chạy `bash work/tools/regress.sh` trên clone master mà không đặt 
 nối DB thật `ninja` → 280 tài khoản test lọt vào DB thật (đã sao lưu `~/Downloads/ninja-backups/` rồi xoá). Nay
 regress.sh thoát mã 2 nếu thiếu MOCK_PORT, MOCK_PORT=8899 hoặc PGDATABASE khác ninja_test. Mọi tool tự dựng mock cũng
 vậy: không có giá trị mặc định trỏ vào cổng/DB người dùng.
+
+## Không ép xoay ngang bản web bằng cc.view.setOrientation (00:40 1/11)
+cocos2d-html5 3.12: setOrientation(LANDSCAPE) khi cầm dọc làm màn hình ĐEN dù scene chạy (_isRotated=true). Claude đẩy lên người dùng khi CHƯA nhìn ảnh chụp → người dùng thấy đen. Thay đổi hiển thị phải xem ảnh chụp thật trước khi deploy.
