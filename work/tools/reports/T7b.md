@@ -1,7 +1,10 @@
 # T7b — Hộp thư & Vật phẩm, Giftcode, Thông báo, Đóng/mở server, Chu kỳ, Nạp & các gói, Quà Battle Pass, Thiết lập GM
 
-Nhánh: `task/T7b-admin` (tách từ `master` đã có T7a). Commits: xem `git log --oneline` (mỗi nhóm một commit,
-tin nhắn ghi rõ phần nào) — không push, không merge.
+Nhánh: `task/T7b-admin` (tách từ `master` đã có T7a).
+Commits: `048ee0d` (phía game: migration 005, thư GM đọc bảng `mail`, giftcode, thông báo, chặn Login khi
+server đóng), `d330015` (8 trang + 30 route admin + frontend, bỏ nhãn T7b), `1d8efe2` (4 test đầu-cuối + log),
+`b6ff300` (báo cáo + 10 ảnh trang + 8 ảnh so ảnh mẫu + CLAUDE.md), `9a54f0c` (ghi rõ giới hạn + log regress
+tại HEAD). Không đẩy lên remote, không merge vào `master`.
 
 Chạy thử (môi trường riêng của job: mock 8904, console 8894, `PGDATABASE=ninja_test`, schema `j9`):
 
