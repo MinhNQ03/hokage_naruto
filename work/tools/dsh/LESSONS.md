@@ -115,3 +115,27 @@ ngay `git checkout --detach deployed-ok-0101` + restart mock. Thay đổi hiển
 - Trước khi viết luật mới: `search_code`/grep xem luật đó đã có module giữ chưa (chat_store.js, arena_ladder.js, beast_store.js, special_fight.js, mineral_state.js, chapter_count.js, side_effects.js, activity_store.js...). Có rồi thì gọi vào module đó, không chép.
 - Một bộ đếm / một trạng thái chỉ có MỘT chỗ ghi (xem "One owner per counter" ở trên).
 - (2026-11-01, T12b) Job tự dừng giữa chừng, không commit, `.out` thiếu dòng `exit=` sau khi "kill player/Chrome/static client" — nghi kill nhầm tiến trình harness. LUẬT: chỉ kill đúng PID mình vừa khởi động (lưu `$!` ngay), không kill theo tên/cổng đoán. Commit sớm (mỗi phần xong là commit) để lần ngắt sau không mất việc. Màn khó mở bằng click (kẹt hướng dẫn tân thủ) thì kiểm bằng WS trước, ghi phần chụp ảnh cho job vision.
+
+## Bài học 2026-11-01 chiều (review T12c — chơi thử bằng mắt)
+- **Màn danh sách mà client lấy KHOÁ của reply làm chỉ số** (`for (var i in ranks) pkVo.rank = parseInt(i)`) thì
+  "server trả đúng dữ liệu" KHÔNG đủ: khoá mảng cho ra 0..N−1 ⇒ dòng đầu = hạng 0 ⇒ `PkRankItemRender` đòi
+  `#pvp_panel_0.png` (không có) ⇒ listener ném `reading 'textureLoaded'` và CẢ bảng trắng, kèm toast
+  "Có lỗi khi hiển thị dữ liệu". Phải mở `/log` đọc đúng câu lỗi rồi soi `plist` của ảnh được chọn theo chỉ số.
+  Giữ luật bằng 2 lớp: test WS kiểm DẠNG (hạng 1..N, khoá = hạng, ảnh của hạng 1..3 có thật) + grep tĩnh chặn
+  dòng gán hạng bằng khoá mảng quay lại.
+- **`isolation_audit` báo "B/C thấy dữ liệu của A" có thể là DƯƠNG TÍNH GIẢ** khi reply có trường đếm ngược:
+  `PlayerTowerInfo.refreshTime` giảm mỗi giây nên hai lần chụp cách ≥1 s là khác nhau. Trước khi kết luận rò rỉ,
+  gọi cùng một lệnh 2 lần cách ~1,3 s trên mock riêng và diff từng trường (chỉ `*_time`/`refreshTime` đổi ⇒ flaky).
+  Audit cần chuẩn hoá trường thời gian, đừng sửa handler cho khớp audit.
+- **Test cũ có thể đang MÃ HOÁ LUẬT SAI.** T12c định cho `UnlockBreast` trừ hồn (vì màn hiện "Hồn 50/20" rồi
+  "Hồn 50/40" như "con số không đổi"), nhưng `docs/game_spec/beast.md:38` ghi rõ hồn **KHÔNG** bị trừ (client
+  `TailsUpgrade.js:437` chỉ so sánh với mốc). Đọc spec + listener TRƯỚC khi "sửa"; nếu vẫn muốn đổi thì phải
+  sửa cả test cũ (`tests/t11i_beast.js` đang giả định không trừ) — mà test đó của job khác thì chỉ được BÁO, không sửa.
+- **Dựng fixture cho nhân vật đang ONLINE bằng SQL là vô ích** (T5b: game server là chủ state, RAM thắng DB):
+  đóng socket → chờ `characters.online_at` NULL → ghi DB → Login lại. Và `persist` **XOÁ dòng túi khi số lượng = 0**,
+  nên fixture phải `INSERT … ON CONFLICT DO UPDATE` chứ không `UPDATE` (UPDATE trên dòng đã bị xoá = no-op im lặng,
+  làm test báo "không trừ" sai).
+- **Khi có job chạy song song trên cùng `ninja_test`**: cổng/schema của job có thể bị chiếm giữa phiên (kiểm
+  `/__shutdown` trả 200 hay 404 trước khi chạy regress), và kênh NOTIFY `ninja_admin` là theo DATABASE nên delta
+  admin của job khác có thể rơi vào nhân vật id 1..N của mình (cấp/vàng/túi nhảy bất thường). Ghi hiện tượng +
+  bằng chứng, đừng "sửa" số liệu bằng tay.
