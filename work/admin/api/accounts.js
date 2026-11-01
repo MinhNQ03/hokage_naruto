@@ -1,6 +1,7 @@
 // Account page: search by username / character name / id, per-server character detail, ban & unban
-// with a reason and a duration, and password reset. Every write goes through db.tx() and records
-// admin_audit_log (never the new password) plus a notify for the game server.
+// with a reason and a duration, password reset, and (T12m) delete / restore / permanent delete.
+// Every write goes through db.tx() and records admin_audit_log (never the new password) plus a notify
+// for the game server.
 const path = require("path");
 const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
@@ -8,10 +9,19 @@ const { httpError, qText, qInt, bodyText } = require("../lib/http");
 const { characterView, characterSummaries } = require("../lib/character-view");
 const { hashPassword } = require(path.join(__dirname, "../../server/db/accounts"));
 const { validatePassword } = require("../lib/auth");
+// T12m: luật gỡ nhân vật khỏi state CHUNG của server (bảng hạng Đấu trường, bang hội, chat, danh bạ
+// tên) nằm ở server/account_delete.js — cùng hàm mà tiến trình game dùng, không có bản thứ hai.
+const accountDelete = require(path.join(__dirname, "../../server/account_delete"));
+const ADMIN_USERS_GUARD = "Tài khoản này là tài khoản quản trị (admin_users) nên không được xoá";
 
 const n = (v) => Number(v || 0);
 
+// Số ngày còn khôi phục được sau khi xoá mềm (luật của job: 30 ngày).
+const RESTORE_DAYS = 30;
+
 function accountRow(r) {
+  const deletedAt = r.deleted_at || null;
+  const purgeAfter = deletedAt ? new Date(new Date(deletedAt).getTime() + RESTORE_DAYS * 86400000) : null;
   return {
     id: n(r.id),
     username: r.username,
@@ -21,6 +31,14 @@ function accountRow(r) {
     banned_until: r.banned_until,
     ban_reason: r.ban_reason,
     banned: !!(r.banned_until && new Date(r.banned_until).getTime() > Date.now()),
+    deleted_at: deletedAt,
+    deleted_by: r.deleted_by === undefined ? null : r.deleted_by,
+    delete_reason: r.delete_reason || null,
+    deleted: !!deletedAt,
+    // Hạn cuối còn khôi phục được (xoá mềm + 30 ngày); quá hạn thì chỉ còn xoá vĩnh viễn.
+    restore_until: purgeAfter,
+    restorable: !!deletedAt && purgeAfter.getTime() > Date.now(),
+    restore_days: RESTORE_DAYS,
   };
 }
 
@@ -36,7 +54,8 @@ async function search(ctx) {
      AND (a.username::text COLLATE "default" ILIKE $1 OR a.id::text = $3
           OR EXISTS (SELECT 1 FROM characters c WHERE c.account_id = a.id AND c.name ILIKE $1))`;
   const { rows } = await pool.query(
-    `SELECT a.id, a.username, a.created_at, a.last_login_at, a.last_ip, a.banned_until, a.ban_reason
+    `SELECT a.id, a.username, a.created_at, a.last_login_at, a.last_ip, a.banned_until, a.ban_reason,
+            a.deleted_at, a.deleted_by, a.delete_reason
        FROM accounts a
       WHERE ${where}
       ORDER BY a.id DESC
@@ -46,13 +65,14 @@ async function search(ctx) {
   const accounts = rows.map(accountRow);
   const chars = await characterSummaries(pool, accounts.map((a) => a.id));
   for (const a of accounts) a.characters = chars.get(a.id) || [];
-  return { query: q, server_id: serverId, accounts };
+  return { query: q, server_id: serverId, accounts, restore_days: RESTORE_DAYS };
 }
 
 async function detail(ctx) {
   const id = Number(ctx.params[0]);
   const { rows } = await pool.query(
-    `SELECT id, username, created_at, last_login_at, last_ip, banned_until, ban_reason
+    `SELECT id, username, created_at, last_login_at, last_ip, banned_until, ban_reason,
+            deleted_at, deleted_by, delete_reason
        FROM accounts WHERE id = $1`,
     [id]
   );
@@ -142,4 +162,211 @@ async function resetPassword(ctx) {
   });
 }
 
-module.exports = { search, detail, ban, unban, resetPassword, accountRow, MAX_BAN_DAYS };
+// ---------------------------------------------------------------- T12m: XOÁ TÀI KHOẢN
+// Hai mức, hai vai trò:
+//   · XOÁ (xoá mềm, vai trò gm): accounts.deleted_at + deleted_by + delete_reason; Login từ chối; mọi
+//     nhân vật biến khỏi game (bảng hạng Đấu trường trả hạng về NPC + xoá thẻ, rời bang/nhường ngôi/
+//     giải tán, gỡ khỏi mọi kênh chat, tên được giải phóng). Dữ liệu vẫn còn → KHÔI PHỤC được trong 30
+//     ngày. Không đặt banned_until: khoá và xoá là hai việc khác nhau.
+//   · XOÁ VĨNH VIỄN (chỉ owner, chỉ với tài khoản ĐÃ xoá mềm): DELETE accounts (FK CASCADE dọn
+//     characters + character_* + ledger + mail + gift_code_uses + admin_pending_changes +
+//     recharge_orders), kiểm ngay trong transaction rằng không bảng nào còn dòng trỏ tới.
+// Cả hai bắt buộc LÝ DO và GÕ LẠI ĐÚNG TÊN ĐĂNG NHẬP; mọi thao tác ghi admin_audit_log (before/after
+// tóm tắt) và NOTIFY cho game server (game là chủ state của server nên nó gỡ lần cuối trong RAM).
+// Tài khoản có tên trùng một tài khoản quản trị (admin_users) thì KHÔNG xoá được.
+
+function needReason(ctx, what) {
+  const reason = bodyText(ctx.body, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Phải nhập lý do " + what + " (ít nhất 3 ký tự)");
+  return reason;
+}
+
+// Gõ lại đúng tên đăng nhập. Không phân biệt hoa/thường vì username là kiểu citext.
+function needConfirm(ctx, username, what) {
+  const got = String(ctx.body.confirm === undefined ? "" : ctx.body.confirm).trim();
+  if (!got) throw httpError(400, "Phải gõ lại đúng tên đăng nhập để xác nhận " + what);
+  if (got.toLowerCase() !== String(username || "").trim().toLowerCase()) {
+    throw httpError(400, "Tên đăng nhập xác nhận không khớp — phải gõ đúng \"" + username + "\"");
+  }
+}
+
+async function adminUserOf(client, username) {
+  const r = await client.query("SELECT id FROM admin_users WHERE username = $1", [username]);
+  return r.rows.length ? Number(r.rows[0].id) : 0;
+}
+
+// Mọi bảng có khoá ngoại trỏ tới characters/accounts — dùng để KIỂM sau khi xoá vĩnh viễn (0 dòng còn
+// lại). Bảng nào không có khoá ngoại thì không xuất hiện ở đây, nên câu kiểm cố định bên dưới còn xét
+// thêm `server_state` (state chung: bang/hạng/chat) và `admin_audit_log` (lịch sử — cố ý giữ).
+async function fkReferences(q) {
+  const { rows } = await q(
+    `SELECT c.relname AS tbl, a.attname AS col, cf.relname AS target
+       FROM pg_constraint k
+       JOIN pg_class c ON c.oid = k.conrelid
+       JOIN pg_class cf ON cf.oid = k.confrelid
+       JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = k.conkey[1]
+      WHERE k.contype = 'f' AND k.confrelid IN ('characters'::regclass, 'accounts'::regclass)
+      ORDER BY 1, 2`
+  );
+  return rows.map((r) => ({ table: r.tbl, column: r.col, target: r.target }));
+}
+
+async function leftovers(client, characterIds, accountId) {
+  const refs = await fkReferences(client.query.bind(client));
+  const out = [];
+  for (const ref of refs) {
+    const values = ref.target === "accounts" ? [accountId] : characterIds;
+    if (!values.length) continue;
+    const r = await client.query(
+      `SELECT count(*)::int AS c FROM "${ref.table}" WHERE "${ref.column}" = ANY($1::bigint[])`, [values]);
+    if (Number(r.rows[0].c) > 0) out.push({ table: ref.table, column: ref.column, rows: Number(r.rows[0].c) });
+  }
+  return out;
+}
+
+async function softDelete(ctx) {
+  const id = Number(ctx.params[0]);
+  const reason = needReason(ctx, "xoá tài khoản");
+  const out = await tx(async (client) => {
+    const { rows } = await client.query(
+      "SELECT id, username, deleted_at FROM accounts WHERE id = $1 FOR UPDATE", [id]);
+    if (!rows.length) throw httpError(404, "Không tìm thấy tài khoản");
+    const acc = rows[0];
+    if (acc.deleted_at) throw httpError(400, "Tài khoản này đã bị xoá rồi (dùng Khôi phục nếu muốn mở lại)");
+    needConfirm(ctx, acc.username, "xoá tài khoản");
+    if (await adminUserOf(client, acc.username)) throw httpError(400, ADMIN_USERS_GUARD);
+    const { rows: chars } = await client.query(
+      "SELECT id, server_id, name FROM characters WHERE account_id = $1 ORDER BY server_id", [id]);
+    // 1. Chặn Login NGAY (Login đọc cột này) + đánh dấu ai xoá, vì sao.
+    await client.query(
+      "UPDATE accounts SET deleted_at = now(), deleted_by = $2, delete_reason = $3 WHERE id = $1",
+      [id, ctx.admin.id, reason]);
+    // 2. Giải phóng tên: characters.name về '' (unique index một phần nhả tên ra), tên cũ giữ ở
+    //    deleted_name để khôi phục nếu còn trống.
+    await client.query(
+      "UPDATE characters SET deleted_name = name, name = '' WHERE account_id = $1 AND name <> ''", [id]);
+    // 3. Gỡ khỏi state CHUNG của từng server (xem server/account_delete.js): hạng Đấu trường, bang hội,
+    //    chat. Cùng transaction với bước 1-2 nên không có lúc nào "tài khoản đã xoá mà vẫn nằm trong BXH".
+    const purged = await accountDelete.purgeInDb(
+      client.query.bind(client), chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id) })));
+    const after = await client.query("SELECT deleted_at FROM accounts WHERE id = $1", [id]);
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "account_soft_delete", targetType: "account", targetId: id,
+      before: { deleted_at: null, characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), name: c.name })) },
+      after: {
+        deleted_at: after.rows[0].deleted_at, deleted_by: ctx.admin.id, delete_reason: reason,
+        names_released: chars.map((c) => c.name).filter(Boolean), purged,
+      },
+      reason,
+    });
+    // 4. Game server ngắt socket + gỡ LẠI lần nữa trong RAM (idempotent) rồi tự lưu.
+    await notify(client, {
+      type: "account_delete", account: id, audit_id: audit.id, admin_id: ctx.admin.id, reason,
+      characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), name: c.name })),
+    });
+    return { audit, purged, account: { id, username: acc.username, ...accountRow(Object.assign({}, acc, {
+      deleted_at: after.rows[0].deleted_at, delete_reason: reason, deleted_by: ctx.admin.id })) } };
+  });
+  return out;
+}
+
+async function restore(ctx) {
+  const id = Number(ctx.params[0]);
+  const reason = needReason(ctx, "khôi phục tài khoản");
+  return tx(async (client) => {
+    const { rows } = await client.query(
+      "SELECT id, username, deleted_at FROM accounts WHERE id = $1 FOR UPDATE", [id]);
+    if (!rows.length) throw httpError(404, "Không tìm thấy tài khoản");
+    const acc = rows[0];
+    if (!acc.deleted_at) throw httpError(400, "Tài khoản này không bị xoá nên không cần khôi phục");
+    const days = (Date.now() - new Date(acc.deleted_at).getTime()) / 86400000;
+    if (days > RESTORE_DAYS) {
+      throw httpError(400, "Đã quá " + RESTORE_DAYS + " ngày kể từ khi xoá nên không khôi phục được (chỉ còn xoá vĩnh viễn)");
+    }
+    const { rows: chars } = await client.query(
+      "SELECT id, server_id, name, deleted_name FROM characters WHERE account_id = $1 ORDER BY server_id", [id]);
+    // Tên: trả lại nếu còn trống; người khác đã lấy thì để '' (người chơi đặt tên mới như tài khoản mới).
+    // Hạng Đấu trường KHÔNG khôi phục — lần vào Đấu trường kế tiếp cấp hạng như người mới (ensureRank);
+    // bang hội cũng không tự vào lại (họ đã rời bang khi bị xoá).
+    const renamed = [];
+    const nameTaken = [];
+    for (const c of chars) {
+      const nm = String(c.deleted_name || "").trim();
+      if (nm) {
+        const t = await client.query(
+          "SELECT 1 FROM characters WHERE server_id = $1 AND lower(name) = lower($2) AND id <> $3 LIMIT 1",
+          [c.server_id, nm, c.id]);
+        if (!t.rows.length) renamed.push({ id: n(c.id), server_id: n(c.server_id), name: nm });
+        else nameTaken.push({ id: n(c.id), server_id: n(c.server_id), name: nm });
+      }
+      await client.query("UPDATE characters SET deleted_name = NULL WHERE id = $1", [c.id]);
+    }
+    for (const r of renamed) {
+      await client.query("UPDATE characters SET name = $2 WHERE id = $1", [r.id, r.name]);
+    }
+    await client.query(
+      "UPDATE accounts SET deleted_at = NULL, deleted_by = NULL, delete_reason = NULL WHERE id = $1", [id]);
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "account_restore", targetType: "account", targetId: id,
+      before: {
+        deleted_at: acc.deleted_at,
+        characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), deleted_name: c.deleted_name || "" })),
+      },
+      after: { deleted_at: null, names_restored: renamed.map((r) => r.name), names_taken_by_others: nameTaken.map((r) => r.name) },
+      reason,
+    });
+    await notify(client, {
+      type: "account_restore", account: id, audit_id: audit.id, admin_id: ctx.admin.id,
+      // Chỉ nhân vật lấy lại được tên mới cần giữ tên trong danh bạ của tiến trình game.
+      characters: renamed,
+    });
+    return { audit, account: { id, username: acc.username, deleted_at: null }, restored: renamed, name_taken: nameTaken };
+  });
+}
+
+async function hardDelete(ctx) {
+  const id = Number(ctx.params[0]);
+  const reason = needReason(ctx, "xoá vĩnh viễn");
+  return tx(async (client) => {
+    const { rows } = await client.query(
+      "SELECT id, username, deleted_at FROM accounts WHERE id = $1 FOR UPDATE", [id]);
+    if (!rows.length) throw httpError(404, "Không tìm thấy tài khoản");
+    const acc = rows[0];
+    if (!acc.deleted_at) throw httpError(400, "Chỉ xoá vĩnh viễn được tài khoản ĐÃ xoá mềm (xoá mềm trước)");
+    needConfirm(ctx, acc.username, "xoá vĩnh viễn");
+    if (await adminUserOf(client, acc.username)) throw httpError(400, ADMIN_USERS_GUARD);
+    const { rows: chars } = await client.query(
+      "SELECT id, server_id, name, deleted_name FROM characters WHERE account_id = $1 ORDER BY server_id", [id]);
+    const ids = chars.map((c) => n(c.id));
+    // Gỡ state chung lần nữa (idempotent): phòng khi lúc xoá mềm game/web admin không gỡ được.
+    await accountDelete.purgeInDb(client.query.bind(client), chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id) })));
+    const before = {
+      username: acc.username, deleted_at: acc.deleted_at,
+      characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), deleted_name: c.deleted_name || c.name || "" })),
+    };
+    // XOÁ THẬT trong MỘT transaction. characters + mọi bảng con đi theo FK CASCADE; bảng nào không có
+    // khoá ngoại thì phải xoá tường minh — hiện KHÔNG có bảng nào như vậy cho nhân vật/tài khoản (đã
+    // kiểm bằng information_schema, xem work/tools/reports/T12m.md), riêng `server_state` (state chung
+    // dạng JSON) đã được gỡ ở bước trên. Câu DELETE dưới đây không đụng admin_users/admin_audit_log.
+    await client.query("DELETE FROM accounts WHERE id = $1", [id]);
+    // Kiểm ngay trong transaction: không bảng nào còn dòng trỏ tới tài khoản/nhân vật vừa xoá.
+    const left = await leftovers(client, ids, id);
+    if (left.length) {
+      throw httpError(500, "Xoá vĩnh viễn chưa sạch, đã huỷ thao tác: " + left.map((x) => x.table + "." + x.column + "=" + x.rows).join(", "));
+    }
+    const after = await client.query("SELECT 1 FROM accounts WHERE id = $1", [id]);
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "account_hard_delete", targetType: "account", targetId: id,
+      before, after: { deleted: true, account_rows_left: after.rows.length, character_ids: ids, leftovers: left },
+      reason,
+    });
+    await notify(client, { type: "account_purge", account: id, audit_id: audit.id, admin_id: ctx.admin.id,
+      characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), name: c.deleted_name || c.name || "" })) });
+    return { audit, account: { id, username: acc.username, deleted: true }, character_ids: ids, leftovers: left };
+  });
+}
+
+module.exports = {
+  search, detail, ban, unban, resetPassword, softDelete, restore, hardDelete,
+  accountRow, MAX_BAN_DAYS, RESTORE_DAYS,
+};

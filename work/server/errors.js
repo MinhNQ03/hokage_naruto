@@ -17,6 +17,11 @@
 // The reasons the mock can answer with (client code on the right).
 const CODE = {
   SERVER: -1,          // error_server (Login/After* render this one specially)
+  // T12m: tài khoản đã bị XOÁ (xoá mềm ở web admin) nên không đăng nhập được. Mã 4 là mã "tài khoản
+  // bị khoá" của màn đăng nhập: client KHÔNG có dòng LANSTR error_4 nên hiện nguyên `msg` tiếng Việt
+  // (LoginLogic.js:40-51, Macro.js getPkgError ưu tiên msg của server) — vì vậy MỌI câu từ chối tài
+  // khoản ở bước Login dùng mã này kèm câu riêng, không dùng mã 1/2/3 ("undefined" trên màn hình).
+  LOGIN_LOCKED: 4,
   NAME_INVALID: 12000, // Tên đội có ký tự không hợp lệ
   NAME_EXISTS: 12001,  // Tên đội bị trùng
   NO_GOLD: 12002,      // Không đủ Vàng
@@ -107,6 +112,11 @@ const withNeed = (text, need) => (need === undefined || need === null || need ==
   : text + " (cần " + Number(need) + ")");
 
 const E = {
+  // ---- tài khoản (bước Login) ----
+  // T12m: quản trị viên đã xoá tài khoản này ở web admin (accounts.deleted_at). Câu nói đúng việc
+  // người chơi đang gặp, không phải "sai mật khẩu" (họ gõ đúng mật khẩu) và không phải "bị khoá"
+  // (khoá là biện pháp tạm thời có hạn; xoá thì tài khoản không còn trong game).
+  accountDeleted: () => e(CODE.LOGIN_LOCKED, "Tài khoản này đã bị xoá nên không thể đăng nhập"),
   // ---- money ----
   money: (priceType, need) => {
     const m = MONEY[Number(priceType)] || MONEY[2];

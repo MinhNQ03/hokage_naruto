@@ -159,6 +159,31 @@ function setRank(pid, rank, serverId) {
   return r;
 }
 
+// ---------------------------------------------------------------- T12m: gỡ nhân vật (xoá tài khoản)
+// Gỡ HẲN một nhân vật khỏi bảng hạng: hạng của họ trả về NPC (mất dòng byRank) và thẻ đội thủ bị xoá
+// — người khác không còn thấy họ ở bảng xếp hạng lẫn danh sách đối thủ. Trả {changed} để người gọi chỉ
+// ghi DB khi thật có thay đổi. Hàm THUẦN (chỉ đổi đúng object truyền vào) nên game (bag trong RAM) và
+// web admin (dòng server_state đọc từ DB) chạy CÙNG một luật — không có bản thứ hai của luật này.
+function purge(d, pid) {
+  const id = Number(pid) || 0;
+  if (!id || !d) return { changed: false };
+  let changed = false;
+  for (const rank of Object.keys(d.byRank || {})) {
+    if (Number(d.byRank[rank]) === id) { delete d.byRank[rank]; changed = true; }
+  }
+  if (d.rankOf) delete d.rankOf[id];
+  if (d.cards && d.cards[id] !== undefined) { delete d.cards[id]; changed = true; }
+  return { changed };
+}
+// Đường của GAME: gỡ trong kho RAM của server rồi lưu (game giữ state nên nó là người ghi).
+function remove(pid, serverId) {
+  const b = bag(serverId);
+  const r = purge(b, pid);
+  // Thẻ đội thủ nằm cùng kho; `byRank`/`rankOf` của bag đã được hàm thuần dọn.
+  if (r.changed) save(serverId);
+  return r;
+}
+
 // ---------------------------------------------------------------- NPC sinh theo hạng
 const isNpcId = (fid) => { const r = Number(fid) - NPC_BASE; return r >= 1 && r <= MAX_RANK; };
 const npcRankOf = (fid) => Number(fid) - NPC_BASE;
@@ -256,6 +281,6 @@ function matchRanks(myRank, prev, rnd) {
 
 module.exports = {
   NAME, MAX_RANK, START_MIN, START_MAX, OPEN_LV, NPC_BASE, TEAM_SIZE, BANDS,
-  bag, ensureLoaded, save, idle, rankOf, holder, ensureRank, swapWin, unswap, setRank,
+  bag, ensureLoaded, save, idle, rankOf, holder, ensureRank, swapWin, unswap, setRank, purge, remove,
   isNpcId, npcRankOf, npcId, npcRow, npcTeam, qualityAt, levelAt, teamPower, saveCard, cardOf, at, matchRanks,
 };

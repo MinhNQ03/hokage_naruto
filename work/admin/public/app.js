@@ -350,7 +350,7 @@ async function loadAccountList() {
         ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + "</span>").join(" ")
         : '<span class="muted">chưa có nhân vật</span>') + "</td>" +
       '<td class="nowrap">' + dt(a.last_login_at) + '</td><td class="mono">' + esc(a.last_ip || "—") + "</td>" +
-      "<td>" + (a.banned ? badge("Đã khoá", "bad") : badge("Hoạt động", "ok")) + "</td></tr>"
+      "<td>" + (a.deleted ? badge("Đã xoá", "bad") : a.banned ? badge("Đã khoá", "bad") : badge("Hoạt động", "ok")) + "</td></tr>"
     ).join("") + "</tbody></table></div>";
   $$("#accList tbody tr").forEach((tr) => tr.addEventListener("click", () => loadAccountDetail(Number(tr.dataset.id))));
 }
@@ -382,6 +382,8 @@ async function loadAccountDetail(id) {
   $("#btnBan").addEventListener("click", () => (banned ? openUnban(acc) : openBan(acc)));
   $("#btnPwd").addEventListener("click", () => openResetPassword(acc));
   bindCharacterActions(acc);
+  // T12m: nút xoá mềm / khôi phục / xoá vĩnh viễn (khối riêng ở public/t12m.js, theo vai trò).
+  if (window.T12M_DELETE) window.T12M_DELETE.decorate(box, acc);
 }
 
 function renderServerCard(c) {

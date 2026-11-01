@@ -61,6 +61,9 @@ async function characterView(client, id) {
     server_id: Number(row.server_id),
     server_name: row.server_name,
     name: row.name,
+    // T12m: tên đã giải phóng lúc xoá mềm (characters.name = '' để nhả tên cho người khác dùng) —
+    // trang Tài khoản hiện lại tên cũ để GM biết mình đang xoá/khôi phục ai.
+    deleted_name: row.deleted_name || null,
     level: n(row.level),
     vip_lv: n(row.vip_lv),
     gold: n(row.gold),
@@ -90,7 +93,7 @@ async function characterView(client, id) {
 async function characterSummaries(client, accountIds) {
   if (!accountIds.length) return new Map();
   const { rows } = await client.query(
-    `SELECT c.id, c.account_id, c.server_id, s.name AS server_name, c.name, c.level, c.vip_lv,
+    `SELECT c.id, c.account_id, c.server_id, s.name AS server_name, c.name, c.deleted_name, c.level, c.vip_lv,
             c.gold, c.stone, c.sp, c.last_seen_at
        FROM characters c JOIN servers s ON s.id = c.server_id
       WHERE c.account_id = ANY($1::bigint[])
@@ -102,6 +105,7 @@ async function characterSummaries(client, accountIds) {
     const list = out.get(Number(r.account_id)) || [];
     list.push({
       id: Number(r.id), server_id: Number(r.server_id), server_name: r.server_name, name: r.name,
+      deleted_name: r.deleted_name || null,
       level: n(r.level), vip_lv: n(r.vip_lv), gold: n(r.gold), stone: n(r.stone), sp: n(r.sp),
       last_seen_at: r.last_seen_at,
     });

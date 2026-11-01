@@ -277,6 +277,79 @@ function dissolve(g) {
   const b = bag();
   delete b.guilds[g.id];
 }
+
+// ---------------------------------------------------------------- T12m: gỡ thành viên (xoá tài khoản)
+// Một nhân vật bị xoá thì biến khỏi bang. Thành viên thường: chỉ rời bang. CHỦ BANG (role 1): phải
+// NHƯỜNG NGÔI, chọn người kế vị theo đúng thứ tự vai trò của client (UnionConst.js:19-22: Trưởng Lão 2
+// → Bang Tối 3 → Thành viên 4), cùng vai trò thì CỐNG HIẾN cao hơn trước (cống hiến của thành viên là
+// `S.misc.guild.contribution` → cột characters.data, người gọi truyền vào `contributions`), cùng cống
+// hiến thì người vào bang sớm hơn. Không còn ai ⇒ GIẢI TÁN bang (đúng luật ExitGroup của chủ bang:
+// UnionManageView.js:178-200). Nhật ký bang ghi loại TRANSFER (10) như TransferBoss.
+// Hàm THUẦN trên kho `guilds` (không đụng RAM global, không ghi DB) nên game và web admin dùng ĐÚNG
+// một luật; người gọi tự lưu.
+function purge(data, characterId, contributions) {
+  const id = Number(characterId) || 0;
+  const out = { changed: false, guild_id: 0, dissolved: false, successor: 0, successor_name: "", old_role: 0 };
+  if (!id || !data || !data.guilds) return out;
+  const g = Object.values(data.guilds).find((x) => x && x.members && x.members[id]);
+  if (!g) return out;
+  const member = g.members[id];
+  out.changed = true;
+  out.guild_id = Number(g.id) || 0;
+  out.old_role = Number(member.role) || ROLE.NORMAL;
+  if (out.old_role === ROLE.BOSS) {
+    const cand = Object.entries(g.members).filter(([cid]) => Number(cid) !== id);
+    if (!cand.length) {
+      delete data.guilds[g.id];
+      out.dissolved = true;
+      return out;
+    }
+    const contrib = (cid) => Number((contributions || {})[cid]) || 0;
+    cand.sort((a, b) => {
+      const ra = Number(a[1].role) || ROLE.NORMAL, rb = Number(b[1].role) || ROLE.NORMAL;
+      if (ra !== rb) return ra - rb;                       // vai trò cao hơn (số nhỏ hơn) trước
+      const ca = contrib(a[0]), cb = contrib(b[0]);
+      if (ca !== cb) return cb - ca;                       // cống hiến cao hơn trước
+      const ja = Number(a[1].joined_at) || 0, jb = Number(b[1].joined_at) || 0;
+      if (ja !== jb) return ja - jb;                       // vào bang sớm hơn trước
+      return Number(a[0]) - Number(b[0]);
+    });
+    const [sid, next] = cand[0];
+    next.role = ROLE.BOSS;
+    out.successor = Number(sid) || 0;
+    out.successor_name = String(next.name || "");
+    addLog(g, LOG.TRANSFER, [String(member.name || ""), out.successor_name]);
+  }
+  delete g.members[id];
+  delete g.pendingGold[id];
+  delete g.applies[id];
+  return out;
+}
+
+// Đường của GAME: gỡ trong kho RAM của server rồi lưu. `contributions` do người gọi đọc từ DB (chỉ
+// cần cho trường hợp người bị xoá là chủ bang).
+function removeMember(characterId, contributions, serverId) {
+  const b = bag(serverId);
+  const r = purge(b, characterId, contributions);
+  if (r.changed) save(serverId);
+  return r;
+}
+
+// Cống hiến của từng nhân vật (S.misc.guild.contribution, xem `progress()`), đọc từ DB cho danh sách
+// id. `q` là hàm query của pg (client.query của transaction, hoặc pool.query) — một câu, không N+1.
+function loadContributions(q, ids) {
+  const list = (ids || []).map(Number).filter(Boolean);
+  if (!list.length) return Promise.resolve({});
+  return Promise.resolve(q(
+    "SELECT id, COALESCE((data->'misc'->'guild'->>'contribution')::bigint, 0) AS c " +
+    "FROM characters WHERE id = ANY($1::bigint[])",
+    [list]
+  )).then((r) => {
+    const out = {};
+    for (const row of (r && r.rows) || []) out[Number(row.id)] = Number(row.c) || 0;
+    return out;
+  }).catch(() => ({}));
+}
 // Đơn xin vào: bản chụp tên/cấp/avatar của người xin (InitiationApplyItemRender.js:21-27 đọc
 // icon, lv, player_name, player_id).
 function apply(g, characterId) {
@@ -436,6 +509,7 @@ module.exports = {
   list, guildById, guildOf, entryOf, myEntry, size, nameTaken, findByPlayer,
   view, memberViews, refreshMe, snapshot, addLog,
   create, join, leave, dissolve, apply, cancelApply, applyLogs, applicationsOf, appliedGroups,
+  purge, removeMember, loadContributions,
   addResource, spendResource, warPhase,
   pendingGold, addPendingGold, takePendingGold,
   progress, worshipCount, resetDaily,

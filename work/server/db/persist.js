@@ -90,12 +90,24 @@ async function write(characterId, ser, rows, cmd, params, opts) {
   const tTx = process.hrtime.bigint();
   try {
     await client.query("BEGIN");
-    await client.query(
+    // T12m — KHÔNG để lần ghi còn xếp hàng "mọc lại" tài khoản đã bị xoá: web admin xoá mềm đặt
+    // accounts.deleted_at + đưa characters.name về '' (giải phóng tên), và ngắt socket ngay. Lần ghi
+    // cuối của phiên đang chơi (lệnh vừa xong / "Disconnect") vẫn còn trong hàng đợi và sẽ ghi đè
+    // name/cấp/túi của nhân vật vừa bị xoá. Điều kiện dưới đây áp ở tầng DB nên đúng cả khi tài khoản
+    // bị xoá từ tiến trình khác (web admin). Không có dòng nào ⇒ nhân vật đã bị xoá vĩnh viễn hoặc tài
+    // khoản đã xoá mềm: bỏ luôn cả transaction (ledger cũng không ghi — ledger FK tới characters).
+    const upd = await client.query(
       `UPDATE characters SET name = $2, level = $3, vip_lv = $4, gold = $5, stone = $6, sp = $7,
               data = $8, last_seen_at = now()
-        WHERE id = $1`,
+        WHERE id = $1
+          AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = characters.account_id AND a.deleted_at IS NOT NULL)`,
       [characterId, ser.name, ser.level, ser.vip_lv, ser.gold, ser.stone, ser.sp, JSON.stringify(ser.data)]
     );
+    if (!upd.rowCount) {
+      await client.query("COMMIT");
+      console.log("[db] bỏ lần ghi " + cmd + " cho nhân vật " + characterId + " (tài khoản đã bị xoá / nhân vật không còn)");
+      return;
+    }
     // Bag rows whose amount moved; a row that reached 0 disappears (the client shows no entry either).
     for (const r of rows) {
       const table = r.kind === "item" ? BAG.items : r.kind === "equip" ? BAG.equips : null;
