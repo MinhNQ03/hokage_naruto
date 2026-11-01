@@ -133,6 +133,19 @@ function unswap(rec, serverId) {
   save(serverId);
 }
 
+// Đặt hạng của MỘT nhân vật về đúng `rank` (0 = bỏ hạng). Dùng khi phải trả state về mốc trước đó
+// (client báo kết quả khác → unswap, audit chụp/hoàn state giữa hai case) — vẫn là một chỗ ghi duy nhất
+// của bảng hạng, không nơi nào khác được sửa byRank/rankOf.
+function setRank(pid, rank, serverId) {
+  const id = Number(pid) || 0;
+  const r = Number(rank) || 0;
+  if (!id) return 0;
+  const b = bag(serverId);
+  place(b, r >= 1 && r <= MAX_RANK ? r : 0, id);
+  save(serverId);
+  return r;
+}
+
 // ---------------------------------------------------------------- NPC sinh theo hạng
 const isNpcId = (fid) => { const r = Number(fid) - NPC_BASE; return r >= 1 && r <= MAX_RANK; };
 const npcRankOf = (fid) => Number(fid) - NPC_BASE;
@@ -216,6 +229,6 @@ function matchRanks(myRank) {
 
 module.exports = {
   NAME, MAX_RANK, START_MIN, START_MAX, OPEN_LV, NPC_BASE, TEAM_SIZE, BANDS,
-  bag, ensureLoaded, save, idle, rankOf, holder, ensureRank, swapWin, unswap,
+  bag, ensureLoaded, save, idle, rankOf, holder, ensureRank, swapWin, unswap, setRank,
   isNpcId, npcRankOf, npcId, npcRow, npcTeam, qualityAt, levelAt, teamPower, saveCard, cardOf, at, matchRanks,
 };
