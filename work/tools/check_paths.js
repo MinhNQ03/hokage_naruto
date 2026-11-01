@@ -93,6 +93,10 @@ async function askPlayerId() {
 }
 
 const PARAMS = {
+  // Gửi chat cần NỘI DUNG: gọi `Chat []` thì server trả lỗi "nội dung tin nhắn không được để trống"
+  // (đúng luật chat_store.js) và 4 đường dẫn client đọc (`chat`, `chat.player_id`, `chat.send_to`,
+  // `value`) bị báo "missing" oan. Gửi một tin thật như người chơi, y như cách GetPlayerId ở dưới.
+  Chat: async () => [0, "", 0, "kiểm thử đường dẫn"],
   TreasureInfo: async () => {
     // Đã có mỏ thì hỏi luôn mỏ đó; chưa có mới chiếm một mỏ (chạy lại nhiều lần vẫn ổn định).
     const mine = (((await askOne("PlayerTreasure", [])).data) || {}).treasures || [];
