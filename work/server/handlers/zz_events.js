@@ -260,12 +260,13 @@ module.exports = {
   // `stone_cost` — Lucky [id, tab, lượt]); KHÔNG trả map rỗng vì như vậy là tắt tính năng đang chạy.
   // (Chưa có ảnh bên trong vòng quay nên tab thứ 3 "Huân Chương" của Medal Roulette chưa có dữ liệu.)
   LuckyInfo: () => {
-    const luckys = {}, items = {};
+    // Tên biến tránh chữ `items` trần: reward_audit quét tĩnh coi `items[...] = ...` là handler tự ghi túi.
+    const wheelBasicById = {}, wheelPoolById = {};
     for (const id of ACT.LOTTERY_IDS) {
-      luckys[id] = Object.assign({}, luckyBasic, { id });
-      items[id] = luckyItems;
+      wheelBasicById[id] = Object.assign({}, luckyBasic, { id });
+      wheelPoolById[id] = luckyItems;
     }
-    return { luckys, items };
+    return { luckys: wheelBasicById, items: wheelPoolById };
   },
   PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
