@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 65 | 20 | **90** |
-| `open` | 0 | 0 | 15 | **15**\* |
+| `fixed` | 5 | 65 | 22 | **92** |
+| `open` | 0 | 0 | 18 | **18**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **68** | **49** | **122** |
+| **Tổng** | **5** | **68** | **54** | **127** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -182,6 +182,11 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | PkView còn đếm ngược ("4/5 · 04:35 Sau · Chiến lần nữa · 💎50 Làm mới") nhưng bấm "Làm mới" ⇒ "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá": nhịp phút của server (`LIVE.sweepAll`) đọc **mốc BẮT ĐẦU** của CD như hạn (`mốc*1000 < now`) nên xoá mất chờ trong ≤60 s; cùng lỗi ở đường thoát (`clearFor` xoá thẳng `misc.chargesCd` khi rớt mạng) ⇒ còn **lách luật chờ 600 s** bằng cách mở lại màn/ngắt mạng | major | 13 | fixed 50108889 | `reports/T12j/click_27c_toast_BEFOREFIX.png` (trước: đúng toast người dùng), `reports/T12j/click_28b_clear_ok_AFTERFIX.png` (sau: "Làm mới thành công", 12 100→12 050 KC); `reports/T12j/t12j_negctl_old_code.txt` (đối chứng âm 12 FAIL trên code cũ); `tests/t12j_arena_clear_cd.js` |
 | 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
 | 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
+| 123 | (giữ số — job song song J41) | Dòng **giữ số hiệu**, KHÔNG phải bug của job này: #123 là "bản đồ ải → rương mốc sao của chương" do job J41 (`task/T12p-chapter-box`) sửa, nhánh T12t chưa có bản sửa. Claude thay nội dung khi gộp J41 | minor | — | open — job J41 (song song) | `reports/T12t.md` mục "## Chưa làm"; `t10_verify.js` `skip(123, …)` |
+| 124 | (giữ số — job song song J42) | Dòng **giữ số hiệu**, KHÔNG phải bug của job này: #124 là "mua vàng không bao giờ bạo kích (`Goods2Crit`)" do job J42 (`task/T12q-gold-crit`) sửa, nhánh T12t chưa có bản sửa. Claude thay nội dung khi gộp J42 | minor | — | open — job J42 (song song) | `reports/T12t.md` mục "## Chưa làm"; `t10_verify.js` `skip(124, …)` |
+| 125 | (giữ số — job song song J44) | Dòng **giữ số hiệu**, KHÔNG phải bug của job này: #125 là "ô thưởng Battle Pass là TIỀN TỆ in `undefined`, không có hình" do job J44 (`task/T12s-bp-undefined`) sửa, nhánh T12t chưa có bản sửa. Claude thay nội dung khi gộp J44 | minor | — | open — job J44 (song song) | `reports/T12t.md` mục "## Chưa làm"; `t10_verify.js` `skip(125, …)` |
+| 126 | Đấu trường (trong trận) → nút "Thoát chiến đấu" | ⏸ → "Thoát chiến đấu" lần 1 **KHÔNG thoát**: popup "Thăng cấp đội" hiện **đè lên panel tạm dừng** (phủ kín màn + nuốt cú bấm) ⇒ đóng popup thì vẫn đứng ở panel, phải bấm "Thoát chiến đấu" lần 2 mới ra màn kết thúc. Gốc: `baseModel/Player.js` chỉ hoãn popup lên cấp khi cờ `isFighting`, mà cờ đó chỉ được bật trong `FightScene.communicateToSvr` (đường PvE) — trận Đấu trường báo kết quả bằng `ArenaFightReport` nên cờ = false ⇒ popup dựng ngay giữa trận | minor | 2 | fixed 3c57aae3 | `reports/T12t/126_before_1_popup_thang_cap_de_panel.png` (trước: popup đè panel), `reports/T12t/126_before_2_bam_thoat_bi_nuot.png` (bấm Thoát bị nuốt), `reports/T12t/126_before_3_dong_popup_van_o_panel.png`, `reports/T12t/126_before_4_bam_lan_2_moi_thoat.png` (lần 2 mới ra "Thất bại"); `reports/T12t/126_after_1_popup_khong_de_fight.png` (sau: không còn popup trên trận), `reports/T12t/126_after_2_bam_1_lan_la_thoat_popup_o_lang.png` (sau: một lần bấm là thoát, popup hiện ở làng); `tests/t12t_ux_minor.js` |
+| 127 | Vòng quay may mắn (màn "Số rút thưởng") | Mục **"Quy tắc:" TRỐNG** — chỉ có tiêu đề + khung: nội dung CHỈ lấy từ server (`LuckyInfo.basic.descble`, phần sau dấu `$`/`%`, `;` = xuống dòng) mà mock gửi một câu không có dấu phân cách, client vẫn vẽ khung rỗng. Cùng họ trong CÙNG màn: băng tiêu đề cũng trống vì `basic.name.split(";")[1]` không có vế sau (`name` mock không có `;`) | minor | 9 | fixed 3c57aae3 | `reports/T12t/127_before_quytac_trong.png` (trước: khung "Quy tắc" rỗng, băng tiêu đề trống), `reports/T12t/127_after_khong_con_khoi_rong.png` (sau: không còn khối rỗng, băng tiêu đề có chữ); `tests/t12t_ux_minor.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
