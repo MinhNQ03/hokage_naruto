@@ -582,7 +582,8 @@ async function pageCycle(meta) {
   CYC.rows = d.events.map((e) => ({
     id: Number(e.id), title: String(e.title || ""), content: String(e.content || ""),
     kind: Number(e.kind), types: Number(e.types), conditions: String(e.conditions || "0"),
-    cycle: String(e.cycle || "week"), why: String(e.why || ""),
+    cycle: String(e.cycle || "forever"), why: String(e.why || ""),
+    from: Number(e.from) || 0, to: Number(e.to) || 0, sort: Number(e.sort) || 0,
     rewards: Array.isArray(e.rewards) ? e.rewards.map((r) => ({ type: Number(r.type), item_id: Number(r.item_id) || 0, amount: Number(r.amount) || 1 })) : [],
   }));
   const f = d.events_file;
@@ -637,6 +638,21 @@ async function pageCycle(meta) {
     .filter((k) => !card || k.card === card || k.kind === cur)
     .map((k) => '<option value="' + k.kind + '"' + (k.kind === cur ? " selected" : "") + ">" + k.kind + " — thẻ " + k.card + " " + esc(k.card_title) + "</option>").join("");
 
+  // Giờ VN (UTC+7) <-> epoch: file lịch sự kiện ghi `from`/`to` bằng giây epoch của giờ VN (ảnh game
+  // thật ghi 2026.10.25 23:00 – 2026.11.1 22:59). Trang này hiện dạng đọc được và ghi lại đúng epoch.
+  const pad2 = (n) => (n < 10 ? "0" + n : "" + n);
+  const vnText = (sec) => {
+    if (!Number(sec)) return "";
+    const d = new Date(Number(sec) * 1000 + 7 * 3600 * 1000);
+    return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate()) + " " +
+      pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes());
+  };
+  const vnParse = (txt) => {
+    const m = String(txt || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
+    if (!m) return 0;
+    return Math.floor((Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0)) - 7 * 3600 * 1000) / 1000);
+  };
+
   const paint = () => {
     $("#cycRows").innerHTML = CYC.rows.map((e, i) =>
       '<div class="card" data-ev="' + i + '" style="background:#101a25">' +
@@ -654,6 +670,12 @@ async function pageCycle(meta) {
           CYC.meta.cycles.map((c) => '<option value="' + esc(c.cycle) + '"' + (c.cycle === e.cycle ? " selected" : "") + ">" + esc(c.cycle) + " — " + esc(c.label) + "</option>").join("") + "</select></div>" +
           '<div class="field"><label>Mốc nhận (conditions)</label>' +
           '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div></div>' +
+        '<div class="toolbar"><div class="field"><label>Bắt đầu (giờ VN)</label>' +
+          '<input class="cyc-from" maxlength="16" value="' + esc(vnText(e.from)) + '" style="width:150px" placeholder="2026-10-25 23:00"></div>' +
+          '<div class="field"><label>Kết thúc (giờ VN)</label>' +
+          '<input class="cyc-to" maxlength="16" value="' + esc(vnText(e.to)) + '" style="width:150px" placeholder="2026-11-01 22:59"></div>' +
+          '<div class="field"><label>sort (mục đứng trước = số lớn)</label>' +
+          '<input class="cyc-sort" type="number" min="0" step="1" value="' + (Number(e.sort) || 0) + '" style="width:120px"></div></div>' +
         '<div class="field"><label>Nội dung hiện trong màn Hoạt động</label>' +
           '<input class="cyc-content" maxlength="1000" value="' + esc(e.content) + '"></div>' +
         '<div class="field" style="margin-top:8px"><label>Phần thưởng (đúng cái người chơi nhận)</label>' +
@@ -680,6 +702,9 @@ async function pageCycle(meta) {
       types: Number(box.querySelector(".cyc-types").value),
       cycle: box.querySelector(".cyc-cycle").value,
       conditions: box.querySelector(".cyc-cond").value.trim(),
+      from: vnParse(box.querySelector(".cyc-from").value),
+      to: vnParse(box.querySelector(".cyc-to").value),
+      sort: Number(box.querySelector(".cyc-sort").value || 0),
       rewards: collectRewards("cycRewards" + i),
       why: box.querySelector(".cyc-why").value.trim(),
     };
@@ -690,6 +715,8 @@ async function pageCycle(meta) {
     CYC.rows.push({
       id: maxId + 1, title: "Sự kiện mới;Mô tả ngắn", content: "", kind: CYC.meta.cards[0].kinds[0],
       types: 5, conditions: "1", cycle: "week", why: "",
+      from: vnParse(vnText(Math.floor(Date.now() / 1000) - 86400)),
+      to: vnParse(vnText(Math.floor(Date.now() / 1000) + 6 * 86400)), sort: 0,
       rewards: [{ type: 3, item_id: 0, amount: 1000 }],
     });
     paint();
