@@ -1,0 +1,17 @@
+# isolation_audit TRƯỚC khi sửa audit (J32, chạy 2026-11-01 ~18:5x, PGDATABASE=ninja_test)
+# Bản audit có in chi tiết khoá bị đổi (ISO_STATE_DEBUG). Kết luận: chỉ misc.arenaFoes của CHÍNH người
+# bị probe đổi (MatchFighters/PlayerArenaInfo bốc lại 'danh sách đang hiện', #116/#117) — không phải A rò rỉ.
+# Dòng `D … misc evProgress: {} -> {}` là lỗi của chính hàm in chi tiết (hai object RỖNG bị coi là khác nhau);
+# DBG ngay trên cho thấy D cũng CHỈ khác `misc.arenaFoes` — đã sửa hàm in (so JSON trước khi đệ quy).
+
+DBG B.misc len 3062 -> 3062
+DBG   arenaFoes: {"ranks":[3106,3159,3436,3452,3499],"ids":[903106,903159,903436,903452,903499],"board":[900001,900002,900003,900004,900005,900006,900007,900008,900009,900010,900011,900012,900013,900014,900015,900016, -> {"ranks":[3112,3170,3214,3331,3334],"ids":[903112,903170,903214,903331,903334],"board":[900001,900002,900003,900004,900005,900006,900007,900008,900009,900010,900011,900012,900013,900014,900015,900016,
+DBG C.misc len 3062 -> 3062
+DBG   arenaFoes: {"ranks":[2543,2622,2659,2718,2946],"ids":[902543,902622,902659,902718,902946],"board":[900001,900002,900003,900004,900005,900006,900007,900008,900009,900010,900011,900012,900013,900014,900015,900016, -> {"ranks":[2384,2401,2497,2659,2945],"ids":[902384,902401,902497,902659,902945],"board":[900001,900002,900003,900004,900005,900006,900007,900008,900009,900010,900011,900012,900013,900014,900015,900016,
+DBG D.misc len 3057 -> 3057
+DBG   arenaFoes: {"ranks":[2896,2947,3275,3474,3505],"ids":[902896,902947,903275,903474,903505],"board":[900001,900002,900003,900004,900005,900006,900007,900008,900009,900010,900011,900012,900013,900014,900015,900016, -> {"ranks":[2824,2855,3058,3298,3314],"ids":[902824,902855,903058,903298,903314],"board":[900001,900002,900003,900004,900005,900006,900007,900008,900009,900010,900011,900012,900013,900014,900015,900016,
+isolation_audit: 5266 lệnh trên A, 624 probe x B/C/D (không ổn định, bỏ qua: MatchFighters, PlayerArenaInfo)
+FAIL  B: state của nhân vật khác bị đổi khi A chạy lệnh (vòng 2) — misc arenaFoes.ranks.0: 3106 -> 3112
+FAIL  C: state của nhân vật khác bị đổi khi A chạy lệnh (vòng 2) — misc arenaFoes.ranks.0: 2543 -> 2384
+FAIL  D: state của nhân vật khác bị đổi khi A chạy lệnh (vòng 2) — misc evProgress: {} -> {}
+KẾT QUẢ: FAIL (3)
