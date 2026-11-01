@@ -124,6 +124,10 @@ const pickInfo = `(function(){
     await chrome.evaluate("var t=document.querySelector('#mailRewards .rw-type'); t.value='1'; t.dispatchEvent(new Event('change'));");
     await chrome.waitFor("!!document.querySelector('#mailRewards .rw-item')", "ô chọn phần thưởng Hộp thư");
     await sleep(900);
+    // Ô chọn chỉ dựng option của món đang lưu; TRỌN danh sách dựng khi GM trỏ chuột vào ô.
+    out.mailOptsBefore = await chrome.evaluate("document.querySelectorAll('#mailRewards .rw-item option').length");
+    await chrome.evaluate("var s=document.querySelector('#mailRewards .rw-item'); s.dispatchEvent(new Event('pointerover'));");
+    await sleep(700);
     out.mailOpts = await chrome.evaluate("document.querySelectorAll('#mailRewards .rw-item option').length");
     await chrome.evaluate(
       "(function(){var s=document.getElementById('mailRewards').querySelector('.rw-item');" +
@@ -136,6 +140,29 @@ const pickInfo = `(function(){
       "(function(){var s=document.getElementById('mailRewards').querySelector('.rw-item');" +
       "var o=s.options[s.selectedIndex];return o?o.textContent:null;})()"
     );
+
+    // --- trang Chu kỳ: 104 sự kiện / 140 ô chọn — phải vẽ NHANH (không nhồi 588 option vào mọi ô)
+    // và mỗi ô vẫn với tới được trọn danh sách khi GM trỏ chuột vào.
+    const tCycle = Date.now();
+    await chrome.evaluate("location.hash='#/cycle'");
+    await chrome.waitFor("!!document.querySelector('#cycRows .reward-row .rw-item')", "trang Chu kỳ", 900);
+    out.cycleMs = Date.now() - tCycle;
+    out.cycleSelects = await chrome.evaluate("document.querySelectorAll('#cycRows .rw-item').length");
+    out.cycleOpts = await chrome.evaluate("document.querySelectorAll('#cycRows .rw-item option').length");
+    out.cycleSaved = await chrome.evaluate(
+      "(function(){var s=document.querySelector('#cycRows .rw-item');var o=s.options[s.selectedIndex];" +
+      "return {value:s.value, text:o?o.textContent:null};})()"
+    );
+    await chrome.evaluate("var s=document.querySelector('#cycRows .rw-item'); s.dispatchEvent(new Event('pointerover'));");
+    await sleep(600);
+    out.cycleOptsAfterHover = await chrome.evaluate("document.querySelectorAll('#cycRows .rw-item')[0].options.length");
+    await chrome.shot(path.join(OUT, TAG + "_05_chu-ky.png"));
+
+    // Canh đúng quyết định thiết kế: trang Chu kỳ KHÔNG được nhồi trọn bảng vào mọi ô (chậm 2,3 s) nhưng
+    // MỘT ô khi GM trỏ vào phải có trọn danh sách (không còn cắt 40 dòng như trước #122).
+    if (out.cycleOpts > out.cycleSelects * 3) throw new Error("trang Chu kỳ nhồi cả bảng vào mọi ô chọn: " + out.cycleOpts + " option");
+    if (out.cycleOptsAfterHover < 589) throw new Error("ô chọn Chu kỳ không dựng trọn danh sách khi trỏ vào: " + out.cycleOptsAfterHover + " option");
+    if (out.mailOpts < 589) throw new Error("ô chọn Hộp thư thiếu danh sách sau khi trỏ vào: " + out.mailOpts);
   } catch (e) {
     console.error("LỖI chụp ảnh: " + e.message);
     console.error(logs.join("").slice(-1500));

@@ -5,30 +5,30 @@
 PASS  chưa có cookie -> /api/me 401 — status=401
 PASS  sai mật khẩu -> 401 — status=401
 PASS  thiếu tên/mật khẩu -> 400 — status=400
-PASS  đăng nhập đúng -> 200, vai trò owner — {"id":5,"username":"t7a_owner_mvxuqy21_1_d3bd","role":"owner"}
+PASS  đăng nhập đúng -> 200, vai trò owner — {"id":19,"username":"t7a_owner_mvxvz91a_1_1173","role":"owner"}
 PASS  cookie có HttpOnly — ninja_admin_session=<token>; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200
 PASS  cookie có SameSite=Strict và Path=/
 PASS  cookie không chứa mật khẩu
 PASS  DB chỉ lưu sha256 của token — không tìm thấy token thô trong admin_sessions
-PASS  /api/me trả đúng admin và can_write — {"ok":true,"admin":{"id":5,"username":"t7a_owner_mvxuqy21_1_d3bd","role":"owner"},"can_write":true}
+PASS  /api/me trả đúng admin và can_write — {"ok":true,"admin":{"id":19,"username":"t7a_owner_mvxvz91a_1_1173","role":"owner"},"can_write":true}
 PASS  viewer đăng nhập được
 PASS  viewer đọc /api/accounts -> 200 — status=200
 PASS  viewer đọc /api/overview -> 200
 PASS  viewer gọi ban -> 403 — status=403 Vai trò viewer không có quyền thực hiện thao tác này
 PASS  viewer cộng tiền -> 403 — status=403
-PASS  viewer can_write=false — {"ok":true,"admin":{"id":6,"username":"t7a_viewer_mvxuqy4n_2_ae29","role":"viewer"},"can_write":false}
+PASS  viewer can_write=false — {"ok":true,"admin":{"id":20,"username":"t7a_viewer_mvxvz92u_2_d20a","role":"viewer"},"can_write":false}
 PASS  gm can_write=true
 PASS  gm được quyền ghi
 PASS  cookie rác -> 401 — status=401
 PASS  đăng xuất xoá cookie (Max-Age=0) — ninja_admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0
 PASS  sau khi đăng xuất -> 401 — status=401
 ---- t7a_create_admin ----
-PASS  CLI tạo owner -> exit 0 — exit=0 Đã tạo tài khoản quản trị: t7a_cli_1793538892555 (vai trò owner, id 8)
+PASS  CLI tạo owner -> exit 0 — exit=0 Đã tạo tài khoản quản trị: t7a_cli_1793540959434 (vai trò owner, id 22)
 Đăng nhập tại http://127.0.0.1:17790/
-PASS  CLI in ra tên + vai trò, KHÔNG in mật khẩu — Đã tạo tài khoản quản trị: t7a_cli_1793538892555 (vai trò owner, id 8)
+PASS  CLI in ra tên + vai trò, KHÔNG in mật khẩu — Đã tạo tài khoản quản trị: t7a_cli_1793540959434 (vai trò owner, id 22)
 Đăng nhập tại http://127.0.0.1:17790/
-PASS  DB có tài khoản quản trị với vai trò owner — {"id":8,"role":"owner"}
-PASS  mật khẩu lưu dạng 'salt:hash' scrypt (không rõ) — ab2d907e5b9a…
+PASS  DB có tài khoản quản trị với vai trò owner — {"id":22,"role":"owner"}
+PASS  mật khẩu lưu dạng 'salt:hash' scrypt (không rõ) — c3826f41d9b4…
 PASS  đăng nhập console bằng tài khoản CLI tạo -> 200 — status=200
 PASS  CLI trùng tên -> exit 1 + báo đã tồn tại — exit=1 Không tạo được tài khoản quản trị: Tên đăng nhập quản trị đã tồn tại
 PASS  CLI mật khẩu quá ngắn -> exit 1 — exit=1
@@ -53,12 +53,12 @@ PASS  đọc được danh sách route từ server.js — n=45
 PASS  chỉ login/logout không cần đăng nhập — POST /api/login | POST /api/logout
 PASS  mọi route cần đăng nhập đều trả 401 khi không có cookie — n=43
 PASS  viewer bị chặn 403 ở mọi route ghi — n=20
-PASS  /api/me sau đăng nhập -> 200, can_write=false — {"ok":true,"admin":{"id":10,"username":"t7a_pgviewer_mvxuqzgr_4_bf50","role":"viewer"},"can_write":false}
+PASS  /api/me sau đăng nhập -> 200, can_write=false — {"ok":true,"admin":{"id":24,"username":"t7a_pgviewer_mvxvz9p1_4_1465","role":"viewer"},"can_write":false}
 ---- t7a_accounts ----
 PASS  tìm theo tên đăng nhập ra tài khoản — status=200
 PASS  kết quả gộp nhân vật cả 2 server — [1,2]
-PASS  tìm theo tên nhân vật ra tài khoản — q=Nhẫn Giả S2 mvxur03n_8_4750
-PASS  tìm theo id tài khoản — q=3
+PASS  tìm theo tên nhân vật ra tài khoản — q=Nhẫn Giả S2 mvxvz9vn_8_fb9a
+PASS  tìm theo id tài khoản — q=10
 PASS  lọc server=2 vẫn thấy tài khoản
 PASS  lọc server=3 thì không thấy (không có nhân vật S3) — []
 PASS  từ khoá rác -> danh sách rỗng
@@ -73,18 +73,18 @@ PASS  tài khoản không tồn tại -> 404 — status=404
 PASS  khoá thiếu lý do -> 400 — status=400
 PASS  thời hạn 0 ngày -> 400 — status=400
 PASS  thời hạn quá lớn -> 400 — status=400
-PASS  khoá 5 ngày -> 200 và DB có banned_until — đến 2026-11-06T13:14:54.900Z
+PASS  khoá 5 ngày -> 200 và DB có banned_until — đến 2026-11-06T13:49:20.262Z
 PASS  khoá ghi đúng lý do vào DB — Gian lận nạp thẻ
-PASS  khoá ghi admin_audit_log (action, before, after, lý do) — {"action":"account_ban","reason":"Gian lận nạp thẻ","before":{"ban_reason":null,"banned_until":null},"after":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T13:14:54.900Z"},"ip":"127.0.0.1"}
+PASS  khoá ghi admin_audit_log (action, before, after, lý do) — {"action":"account_ban","reason":"Gian lận nạp thẻ","before":{"ban_reason":null,"banned_until":null},"after":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T13:49:20.262Z"},"ip":"127.0.0.1"}
 PASS  chi tiết báo tài khoản đang bị khoá
 PASS  mở khoá thiếu lý do -> 400 — status=400
 PASS  mở khoá -> DB sạch banned_until/ban_reason — {"banned_until":null,"ban_reason":null}
-PASS  mở khoá ghi audit trước/sau — {"action":"account_unban","before":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T13:14:54.900Z"},"after":{"ban_reason":null,"banned_until":null}}
+PASS  mở khoá ghi audit trước/sau — {"action":"account_unban","before":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T13:49:20.262Z"},"after":{"ban_reason":null,"banned_until":null}}
 PASS  mật khẩu mới quá ngắn -> 400 — status=400
 PASS  đặt lại mật khẩu -> 200 — status=200 undefined
-PASS  mật khẩu mới đăng nhập được vào game — {"id":3}
+PASS  mật khẩu mới đăng nhập được vào game — {"id":10}
 PASS  mật khẩu cũ bị từ chối — {"error":{"code":3,"msg":"Sai tên đăng nhập hoặc mật khẩu"}}
-PASS  DB lưu 'salt:hash' scrypt, không lưu mật khẩu rõ — e026a66b5bdb…
+PASS  DB lưu 'salt:hash' scrypt, không lưu mật khẩu rõ — 22b806043b44…
 PASS  audit ghi nhận đặt lại mật khẩu nhưng KHÔNG chứa mật khẩu — [{"action":"account_reset_password","before":null,"after":{"password_reset":true},"reason":"Người chơi quên mật khẩu"}]
 PASS  khoá tài khoản không tồn tại -> 404 — status=404
 ---- t7a_adjust ----
@@ -108,7 +108,7 @@ PASS  DB cấp +3 — 10 -> 13
 PASS  ledger có 5 dòng source='admin' — n=5
 PASS  mỗi dòng ledger đúng delta/before/after/nguồn/admin/lý do — gold=1500/1000/2500 stone=-50/200/150 sp=-10/60/50 vip_lv=2/5/7 team_lv=3/10/13
 PASS  tổng delta ledger = số dư cuối - số dư đầu — ["gold:1500","sp:-10","stone:-50","team_lv:3","vip_lv:2"]
-PASS  audit: action/target/đối tượng đúng — {"action":"character_adjust","before":{"sp":60,"vip":5,"gold":1000,"level":10,"stone":200},"after":{"sp":50,"vip":7,"gold":2500,"level":13,"stone":150},"reason":"Đền bù lỗi mất vật phẩm","target_type":"character","target_id":"5","admin_id":"12"}
+PASS  audit: action/target/đối tượng đúng — {"action":"character_adjust","before":{"sp":60,"vip":5,"gold":1000,"level":10,"stone":200},"after":{"sp":50,"vip":7,"gold":2500,"level":13,"stone":150},"reason":"Đền bù lỗi mất vật phẩm","target_type":"character","target_id":"15","admin_id":"26"}
 PASS  audit: trước/sau chỉ gồm chỉ số đã đổi, đúng giá trị — [{"sp":60,"vip":5,"gold":1000,"level":10,"stone":200},{"sp":50,"vip":7,"gold":2500,"level":13,"stone":150}]
 PASS  audit ghi lý do bắt buộc — Đền bù lỗi mất vật phẩm
 PASS  nhân vật không tồn tại -> 404 — status=404
@@ -149,20 +149,20 @@ PASS  Hộp thư: loại phần thưởng không có ô chọn (vàng) ⇒ 400 �
 PASS  chi tiết nhân vật offline báo online=false — false
 PASS  offline: cộng vàng -> 200 mode=direct — mode=direct
 PASS  offline: DB đã đổi ngay (1000 -> 1250) — gold=1250
-PASS  offline: có dòng ledger source=admin, params.audit_id, mode=direct — {"mode":"direct","field":"gold","reason":"Đền bù offline","audit_id":5}
+PASS  offline: có dòng ledger source=admin, params.audit_id, mode=direct — {"mode":"direct","field":"gold","reason":"Đền bù offline","audit_id":16}
 PASS  offline: không tạo dòng hàng đợi
 PASS  offline: notify mang mode=direct + delta đúng — [{"kind":"gold","ref_id":null,"delta":250,"pending_id":null}]
 PASS  chi tiết nhân vật online báo online=true — true
 PASS  online: cộng/trừ -> 200 mode=queued — mode=queued
 PASS  online: KHÔNG ghi vào bảng characters (tránh bị ghi đè) — gold=1000 sp=60
 PASS  online: tạo 2 dòng hàng đợi (gold 500, sp -10) — ["gold:500","sp:-10"]
-PASS  online: hàng đợi ghi đúng lý do + audit_id + admin_id + status pending — {"id":"1","kind":"gold","delta":"500","status":"pending","reason":"Đền bù online","audit_id":"6","admin_id":"14","applied_at":null}
+PASS  online: hàng đợi ghi đúng lý do + audit_id + admin_id + status pending — {"id":"5","kind":"gold","delta":"500","status":"pending","reason":"Đền bù online","audit_id":"17","admin_id":"28","applied_at":null}
 PASS  online: không ghi ledger (ledger do game ghi khi áp dụng)
-PASS  online: vẫn ghi admin_audit_log trước/sau + lý do — {"action":"character_adjust","target_id":"7","before":{"sp":60,"gold":1000},"after":{"sp":50,"gold":1500},"reason":"Đền bù online"}
-PASS  online: notify mang đủ character_id/audit_id/reason/mode — {"c":7,"a":6,"m":"queued"}
-PASS  online: notify có kind + ref_id + delta + pending_id cho TỪNG thay đổi — [{"kind":"gold","ref_id":null,"delta":500,"pending_id":1},{"kind":"sp","ref_id":null,"delta":-10,"pending_id":2}]
+PASS  online: vẫn ghi admin_audit_log trước/sau + lý do — {"action":"character_adjust","target_id":"17","before":{"sp":60,"gold":1000},"after":{"sp":50,"gold":1500},"reason":"Đền bù online"}
+PASS  online: notify mang đủ character_id/audit_id/reason/mode — {"c":17,"a":17,"m":"queued"}
+PASS  online: notify có kind + ref_id + delta + pending_id cho TỪNG thay đổi — [{"kind":"gold","ref_id":null,"delta":500,"pending_id":5},{"kind":"sp","ref_id":null,"delta":-10,"pending_id":6}]
 PASS  GET /api/pending: 2 thay đổi đang chờ, đúng nhân vật — n=2
-PASS  GET /api/pending: có tên nhân vật + lý do + audit_id + admin — {"n":"Nhẫn Giả Online mvxur1gu_16_9602","a":"t7a_ctadm_mvxur1c8_13_1dd9"}
+PASS  GET /api/pending: có tên nhân vật + lý do + audit_id + admin — {"n":"Nhẫn Giả Online mvxvzagh_16_1f61","a":"t7a_ctadm_mvxvzadm_13_1335"}
 PASS  sau khi game áp dụng: DB đúng (1000+500=1500 vàng, 60-10=50 thể lực) — gold=1500 sp=50
 PASS  sau khi game áp dụng: ledger do game ghi (source=admin, before/after thật)
 PASS  GET /api/pending?status=applied: 2 dòng đã áp dụng, có applied_at — n=2
@@ -179,19 +179,19 @@ PASS  ghi trực tiếp đó có hiệu lực ngay trong DB — 510 -> 550
 PASS  tạo dữ liệu: cộng vàng qua API -> 200 — status=200
 PASS  ledger lọc theo nhân vật: đúng 3 dòng — total=3
 PASS  ledger sắp xếp mới nhất trước — ["gold/admin","stone/player","gold/player"]
-PASS  ledger trả tên nhân vật + tài khoản + server — ["Nhẫn Giả Sử mvxur1vk_20_6301","t7a_his_mvxur1u9_19_7838","S1 Làng Lá"]
+PASS  ledger trả tên nhân vật + tài khoản + server — ["Nhẫn Giả Sử mvxvzamd_20_d74b","t7a_his_mvxvzale_19_67bd","S1 Làng Lá"]
 PASS  lọc kind=gold chỉ còn dòng vàng — total=2
 PASS  lọc source=admin chỉ còn dòng admin — total=1
 PASS  lọc cmd=BuyBox — total=2
 PASS  lọc cmd=admin_adjust thấy dòng của GM — [250,400,650]
-PASS  ledger trả lý do từ params — {"mode":"direct","field":"gold","reason":"Thưởng sự kiện","audit_id":11}
+PASS  ledger trả lý do từ params — {"mode":"direct","field":"gold","reason":"Thưởng sự kiện","audit_id":22}
 PASS  lọc from ở tương lai -> 0 dòng — total=0
 PASS  lọc to ở tương lai -> đủ 3 dòng — total=3
 PASS  thời gian lọc sai -> 400 — status=400
 PASS  phân trang: total giữ 3, trang trả 1 dòng — [3,1]
 PASS  limit bị chặn ở 200 — limit=200
 PASS  audit lọc theo đối tượng -> có dòng character_adjust — total=1
-PASS  audit trả tên + vai trò quản trị — ["t7a_hisadm_mvxur1ro_18_de40","owner"]
+PASS  audit trả tên + vai trò quản trị — ["t7a_hisadm_mvxvzajd_18_aca8","owner"]
 PASS  audit trả trước/sau + lý do — [{"gold":400},{"gold":650}]
 PASS  audit lọc theo hành động + quản trị viên — total=1
 PASS  audit lọc hành động không tồn tại -> 0 dòng — total=0

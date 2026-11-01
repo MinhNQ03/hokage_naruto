@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 61 | 20 | **86** |
+| `fixed` | 5 | 62 | 20 | **87** |
 | `open` | 0 | 3 | 15 | **18**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **67** | **49** | **121** |
+| **Tổng** | **5** | **68** | **49** | **122** |
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và ba bug
 #119/#120/#121 đang do job song song (J34/J35/J36) sửa — nhánh T12l chưa có bản sửa nên vẫn ghi `open`
@@ -172,6 +172,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 119 | Đấu trường → Lịch sử → XEM LẠI | (bug của job song song J34) bỏ qua/thoát nhanh giữa trận ⇒ bấm nút camera báo "Có lỗi khi hiển thị dữ liệu" vì trận không có biên bản phát lại | major | 11 | open — job J34 (`task/T12i-replay-skip`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J34_arena_replay_skip.txt`; `t10_verify.js` skip(119) |
 | 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | (bug của job song song J35) bấm "Làm mới" khi client còn đếm ngược ⇒ toast "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá" | major | 5 | open — job J35 (`task/T12j-arena-clear-cd`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J35_arena_clear_cd.txt`; `t10_verify.js` skip(120) |
 | 121 | Shop (làm mới) | (bug của job song song J36) bấm "Làm mới" ở Shop Ninja ra hàng của shop khác và trừ tiền/lượt của shop đang xem | major | 13 | open — job J36 (`task/T12k-shop-refresh`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J36_shop_refresh.txt`; `t10_verify.js` skip(121) |
+| 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
