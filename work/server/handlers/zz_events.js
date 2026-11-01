@@ -149,6 +149,62 @@ function dailyCount() {
 // như vừa nạp). Client ActiveView.js:240-266 chỉ hiện mốc này theo giá trị server trả.
 const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: 0, DAILY_RECHARGE: 0 }));
 
+// ---- types 15: đổi thưởng (Activity.js:59-87 + ActivityItemRender.js:60-63,116-118) ----
+// conditions = "lượt;VIP;type,item,amount-type,item,amount": phần 1 = số lượt tối đa, phần 2 = VIP tối
+// thiểu, phần 3 = vật phẩm phải trả mỗi lượt. Client vẽ thanh "<đã đổi>/<lượt>" và nút Đổi (KHÔNG dùng
+// has_received), nên mỗi lượt: kiểm VIP → kiểm đủ vật phẩm (báo đúng món thiếu, chưa trừ gì) → trừ vật
+// phẩm → trao quà qua state.giveRewards → cộng 1 lượt vào bộ đếm của NHÂN VẬT (S.misc.evProgress).
+function needRow(n) {
+  const item = Number(n.type) === 2 ? CONF.equip.find((r) => r.id === Number(n.item_id))
+    : CONF.item.find((r) => r.id === Number(n.item_id));
+  const name = item ? item.name : ("vật phẩm " + n.item_id);
+  return { ...n, name };
+}
+// ActiveItem (số của sự kiện) → priceType của state.currency: 3 vàng, 4 kim cương, 5 thể lực. Trừ tiền
+// dùng CHUNG luật state.charge + errors.money (một chỗ giữ luật tiêu tiền, báo đúng loại tiền — T3q5).
+const PRICE_TYPE = { 3: 1, 4: 2, 5: 50 };
+function money_field(n) {
+  const f = S.currency[PRICE_TYPE[Number(n.type)]];
+  return f || null;
+}
+function haveOf(st, n) {
+  if (Number(n.type) === 1) return Number(st.items[n.item_id]) || 0;
+  if (Number(n.type) === 2) return Number(st.equips[n.item_id]) || 0;
+  const f = money_field(n);
+  return f ? Number(st.attr[f]) || 0 : 0;
+}
+function takeOf(st, n) {
+  if (Number(n.type) === 1) return S.addItem(n.item_id, -n.amount);
+  if (Number(n.type) === 2) return S.addEquip(n.item_id, -n.amount);
+  S.charge(PRICE_TYPE[Number(n.type)], n.amount);       // đã kiểm đủ ở vòng trên nên không trả lỗi
+}
+function exchangeClaim(a) {
+  const parts = String(a.conditions).split(";");
+  const times = Number(parts[0]) || 0;
+  const needVip = Number(parts[1]) || 0;
+  const needs = String(parts[2] || "").split("-").filter(Boolean).map((x) => {
+    const [type, item_id, amount] = x.split(",").map(Number);
+    return needRow({ type, item_id, amount });
+  });
+  const st = S.getState();
+  const bag = ACT.progress(st);
+  const done = Number(bag[a.id]) || 0;
+  if (times > 0 && done >= times) return E.noUses("đổi ở mục này", false);
+  if (needVip > 0 && (Number(st.attr.vip_lv) || 0) < needVip) return E.noVip("VIP " + needVip);
+  for (const n of needs) {
+    if (haveOf(st, n) < n.amount) {
+      const price = PRICE_TYPE[Number(n.type)];
+      if (price) return E.money(price, n.amount);
+      if (Number(n.type) === 2) return E.noEquip(n.amount);
+      return E.noItem(n.name, n.amount);
+    }
+  }
+  for (const n of needs) takeOf(st, n);
+  grant(parseItems(a.items));
+  bag[a.id] = done + 1;
+  return { process_list: ACT.processList() };
+}
+
 module.exports = {
   SignInInfo: () => { signInSync(); return { days: signIn().days.map((day) => ({ day })) }; },
   // Điểm danh: nhận dòng thưởng của lần thứ count+1 của tháng, nhân đôi khi VIP đủ mức
@@ -166,7 +222,7 @@ module.exports = {
     return { day: today };
   },
 
-  // Thời gian sự kiện tính theo chu kỳ hiện tại ở mỗi lần hỏi (activity_store.windowOf).
+  // Thời gian sự kiện: mỗi sự kiện có khoảng THẬT trong data/events.json (activity_store.windowOf).
   GetAllEvents: () => ({ events: ACT.eventsForClient(NOW()) }),
   GetAllEventsProcess: () => ({ process_list: ACT.processList() }),
   GetEventProcess: () => ({ process_list: ACT.processList() }),
@@ -174,19 +230,38 @@ module.exports = {
     const id = Number(params[1]);
     const a = ACT.activityById(id);
     if (!a) return E.activityMissing();
-    // Ngoài khung thời gian của chu kỳ thì hoạt động chưa chạy (GetAllEvents lọc theo cùng windowOf).
-    const w = ACT.windowOf(String(a.cycle || "forever"), NOW());
+    // Ngoài khung thời gian của chu kỳ thì hoạt động chưa chạy (GetAllEvents dùng cùng windowOf).
+    const w = ACT.windowOf(a, NOW());
     if (NOW() < w.from || NOW() > w.to) return E.activityOff();
+    const types = Number(a.types);
+    // types 100 = dòng "Đang cập nhật" của mục chưa chụp bên trong: client ẩn nút nhận, server cũng chặn.
+    if (types === 100) return E.invalid("hoạt động này chỉ để xem, chưa có nội dung để nhận");
+    if (types === 15) return exchangeClaim(a);
     if (ACT.received()[id]) return E.claimed("phần thưởng hoạt động");
-    const target = Number(String(a.conditions).split(",")[0]) || 0;
-    if ((ACT.progress()[id] || 0) < target) return E.activityNotMet(ACT.progress()[id] || 0, target);
+    const cond = String(a.conditions).split(",");
+    const target = Number(cond[0]) || 0;
+    // types 13 = mốc VIP: tiến độ là cấp VIP hiện tại, mốc chặn ở conditions[1] (client
+    // ActivityItemRender.js:97-106 tô xám nút khi `gamePlayer.vip_lv < conditions[1]`).
+    const process = ACT.processOf(a, ACT.progress(), null);
+    if (types === 13) {
+      const needVip = Number(cond[1]) || 0;
+      if ((Number(S.attr.vip_lv) || 0) < needVip) return E.noVip("VIP " + needVip);
+    }
+    if (process < target) return E.activityNotMet(process, target);
     ACT.received()[id] = 1;
     grant(parseItems(a.items));
     return { process_list: ACT.processList() };
   },
 
-  // id đọc lại từ activity_store mỗi lần gọi (sự kiện vòng quay sửa được từ web admin, không cần restart).
-  LuckyInfo: () => ({ luckys: { [ACT.LOTTERY_ID]: Object.assign({}, luckyBasic, { id: ACT.LOTTERY_ID }) }, items: { [ACT.LOTTERY_ID]: luckyItems } }),
+  // Màn vòng quay chỉ có khi lịch sự kiện có sự kiện VÒNG QUAY (types 101 — client vẽ icon bánh xe rồi
+  // mở màn quay: hoat_dong.md mục "1. Thẻ và kind" #6, `ActiveView.goItemZhuan`). 39 ảnh chụp màn Hoạt
+  // động chỉ thấy TÊN 3 mục Gold/Diamond/Medal Roulette (spec ghi "chưa chụp bên trong, vòng quay = màn
+  // riêng") nên chúng đang là dòng tạm types 100 ⇒ CHƯA có vòng quay: trả map RỖNG thay vì bịa "vòng
+  // quay id 0" (mock cũ có sự kiện tự chế 9101 "Vòng quay may mắn", không có trong ảnh; có ảnh vòng
+  // quay thì đặt types 101 và màn này tự có lại).
+  LuckyInfo: () => (Number(ACT.LOTTERY_ID) > 0
+    ? { luckys: { [ACT.LOTTERY_ID]: Object.assign({}, luckyBasic, { id: ACT.LOTTERY_ID }) }, items: { [ACT.LOTTERY_ID]: luckyItems } }
+    : { luckys: {}, items: {} }),
   PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
   Lucky: (params = []) => {

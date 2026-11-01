@@ -13,8 +13,14 @@
 const path = require("path");
 const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
 
-const CARD_TITLES = { 1: "Ưu Đãi Nạp", 2: "Phúc Lợi Ngày", 3: "Đổi Thưởng", 4: "Thử Thách" };
-const TEXT = { 1: "activity_tab_1", 2: "activity_tab_2", 3: "activity_tab_3", 4: "activity_tab_4", 99: "Hoạt Động Khác" };
+// Tên 5 nhóm ĐÚNG như ảnh game thật (work/docs/game_spec/events_screens_20261101.md mục "Menu trái").
+// Thứ tự menu = thứ tự thẻ client vẽ (`ActiveView._labelOrder = [1,2,3,4,99]`, ActiveView.js:51), nên
+// nhóm 2 = Đổi Thưởng (kind 110..240), nhóm 3 = Phúc Lợi Ngày (kind 1000..1080 + 3035..3056),
+// nhóm 4 = Nạp Tích Lũy (kind 1810..1840), nhóm 99 = Sự Kiện Khác (kind ngoài ACTIVITI_TITLE).
+// (Chuỗi LANSTR activity_tab_2/3/4 trong res/language/*.json là chuỗi CHẾT: màn Hoạt động vẽ ảnh
+// `act_bar_title_<nhãn>.png` trong res_vn/act_common.plist chứ không dùng LANSTR — xem báo cáo T12b.)
+const CARD_TITLES = { 1: "Ưu Đãi Nạp", 2: "Đổi Thưởng", 3: "Phúc Lợi Ngày", 4: "Nạp Tích Lũy", 99: "Sự Kiện Khác" };
+const TEXT = { 1: "activity_tab_1", 2: "activity_tab_2", 3: "activity_tab_3", 4: "activity_tab_4", 99: "activity_tab_99" };
 
 // TYPES: số = nhãn người chơi hiểu (dịch từ comment của client), `advance` = mock có đường cộng tiến độ.
 const TYPES = {
@@ -30,9 +36,13 @@ const TYPES = {
   10: { label: "Tiêu vật phẩm", advance: true }, // UseItem — side_effects.js
   11: { label: "Nhận vật phẩm", advance: false },
   12: { label: "Đấu trường (trận)", advance: true },
-  13: { label: "Mốc VIP", advance: false },
+  // types 13 = mốc VIP: thanh tiến độ hiện "<VIP hiện tại>/<mốc>" (ảnh VIP Pack: "13/1"), mốc chặn
+  // nằm ở conditions[1] ("1;14"); tiến độ KHÔNG lưu, đọc thẳng cấp VIP của nhân vật.
+  13: { label: "Mốc VIP (tiến độ = cấp VIP hiện tại)", advance: false, byVip: true },
   14: { label: "Nạp n lần", advance: false },
-  15: { label: "Đổi thưởng (conditions dạng khác)", advance: false, unsupported: "types 15 có dạng conditions riêng (lượt;VIP;vật phẩm) mà mock chưa model" },
+  // types 15 = đổi thưởng: conditions "lượt;VIP;type,item,amount-type,item,amount" (Activity.js:60-87).
+  // Tiến độ = SỐ LẦN đã đổi (activity_store), mỗi lượt trừ vật phẩm trong `items` rồi trao `rewards`.
+  15: { label: "Đổi thưởng (lượt;VIP;vật phẩm cần)", advance: false, exchange: true },
   16: { label: "Mua thể lực", advance: true },
   17: { label: "Mua vàng", advance: true },
   18: { label: "Đấu trường bóng tối (trận)", advance: false },
@@ -59,12 +69,59 @@ const REWARD_TYPES = {
   12: { label: "ninja tool", table: "ninja_tool" },
 };
 
+// cycle = NHÃN của kiểu lặp; khoảng thời gian THẬT nằm ở `from`/`to` của từng sự kiện (giây epoch,
+// giờ VN) — cửa sổ lặp lại đúng độ dài đã ghi, bắt đầu từ `from` (ảnh: 2026.10.25 23:00 – 2026.11.1
+// 22:59 = chu kỳ tuần 23:00; Nạp Mỗi Ngày = chu kỳ ngày 23:00). "forever" = giữ nguyên khoảng.
 const CYCLES = {
-  week: "Tuần (bắt đầu 00:00 thứ Hai, mốc ngày đổi 05:00)",
-  day: "Ngày (05:00)",
-  month: "Tháng (ngày 1)",
-  forever: "Vĩnh viễn",
+  week: "Lặp theo tuần (độ dài = khoảng from/to đã ghi, vd 7 ngày)",
+  day: "Lặp theo ngày (độ dài = khoảng from/to đã ghi, vd 24 giờ)",
+  month: "Lặp theo tháng (độ dài = khoảng from/to đã ghi)",
+  forever: "Vĩnh viễn (giữ nguyên from/to)",
 };
+
+// ---------- thời gian: MỘT chỗ tính cửa sổ đang chạy (activity_store + admin dùng chung) ----------
+const DAY = 86400;
+const str = (v) => String(v === undefined || v === null ? "" : v).trim();
+
+// `to` trong file là phút CUỐI của chu kỳ (ảnh ghi 22:59 cho chu kỳ 23:00) ⇒ độ dài một chu kỳ =
+// to - from + 60 giây. Nhờ vậy cửa sổ lặp không trôi và hiển thị đúng như ảnh.
+function periodOf(e) {
+  const from = Number(e && e.from) || 0, to = Number(e && e.to) || 0;
+  if (!from || !to || to <= from) return 0;
+  return to - from + 60;
+}
+
+// Cửa sổ đang chạy của một sự kiện ở thời điểm nowSec. Trả {from, to} (epoch giây).
+//  · cycle "forever"  → đúng khoảng trong file;
+//  · cycle lặp        → dời về chu kỳ chứa nowSec (cùng độ dài, cùng giờ bắt đầu);
+//  · chưa tới chu kỳ đầu → trả chu kỳ ĐẦU (nowSec < from ⇒ handler coi là "chưa mở").
+function windowOf(e, nowSec) {
+  const now = Math.floor(Number(nowSec) || Date.now() / 1000);
+  const from0 = Number(e && e.from) || 0, to0 = Number(e && e.to) || 0;
+  // Thiếu thời gian (file cũ / admin thêm mới): coi như vĩnh viễn để không ẩn sự kiện của người chơi.
+  if (!from0 || !to0 || to0 <= from0) return { from: now - DAY, to: now + 3650 * DAY };
+  if (String((e && e.cycle) || "forever") === "forever") return { from: from0, to: to0 };
+  const len = periodOf(e);
+  if (!len) return { from: from0, to: to0 };
+  const k = Math.max(0, Math.floor((now - from0) / len));
+  const from = from0 + k * len;
+  return { from, to: from + len - 60 };
+}
+
+// Chuỗi "YYYY-MM-DD HH:mm" theo giờ VN (UTC+7) — để admin đọc/sửa và để ghi tài liệu.
+function vnText(sec) {
+  const d = new Date((Number(sec) || 0) * 1000 + 7 * 3600 * 1000);
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " +
+    p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+}
+// Ngược lại: "YYYY-MM-DD HH:mm" (hoặc "YYYY-MM-DD") giờ VN → epoch giây; "" / sai → 0.
+function vnParse(text) {
+  const m = str(text).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
+  if (!m) return 0;
+  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0)) - 7 * 3600 * 1000;
+  return Math.floor(ms / 1000);
+}
 
 const GV = (k) => {
   const row = (CONF.global_var || []).find((r) => r.k === k);
@@ -88,16 +145,21 @@ function cardOf(kind) {
 // Dữ liệu cho trang Chu kỳ (ô chọn + nhãn) — một nguồn với luật kiểm bên dưới.
 function meta() {
   return {
-    cards: [1, 2, 3, 4].map((c) => ({
+    cards: [1, 2, 3, 4, 99].map((c) => ({
       card: c, title: CARD_TITLES[c], text_key: TEXT[c],
       kinds: Object.keys(KIND_CARD).map(Number).filter((k) => KIND_CARD[k] === c).sort((a, b) => b - a),
+      free_kind: c === 99,
     })),
     kinds: Object.keys(KIND_CARD).map(Number).sort((a, b) => a - b)
       .map((k) => ({ kind: k, card: KIND_CARD[k], card_title: CARD_TITLES[KIND_CARD[k]] || TEXT[99] })),
-    types: Object.keys(TYPES).map(Number).map((t) => ({ types: t, label: TYPES[t].label, advance: !!TYPES[t].advance, unsupported: TYPES[t].unsupported || null })),
+    types: Object.keys(TYPES).map(Number).map((t) => ({
+      types: t, label: TYPES[t].label, advance: !!TYPES[t].advance,
+      exchange: !!TYPES[t].exchange, by_vip: !!TYPES[t].byVip, unsupported: TYPES[t].unsupported || null,
+    })),
     reward_types: Object.keys(REWARD_TYPES).map(Number).map((t) => ({ type: t, label: REWARD_TYPES[t].label, needs_item: !!REWARD_TYPES[t].table })),
     cycles: Object.keys(CYCLES).map((c) => ({ cycle: c, label: CYCLES[c] })),
-    reset_hour_hint: "Mốc đổi ngày của chu kỳ (giờ server); data/events.json: reset_hour",
+    reset_hour_hint: "Mốc đổi ngày của bộ đếm ngày (05:00). Thời gian sự kiện KHÔNG dùng mốc này nữa: mỗi sự kiện có from/to riêng (giây epoch, giờ VN).",
+    time_hint: "from/to = khoảng của chu kỳ ĐẦU, giờ VN, dạng YYYY-MM-DD HH:mm; cycle khác forever thì chu kỳ lặp lại đúng độ dài đó (to là phút cuối: 22:59 nghĩa là chu kỳ sau bắt đầu 23:00).",
   };
 }
 
@@ -137,7 +199,9 @@ function validate(doc) {
 
     if (!isInt(e.kind)) errors.push(at + "kind phải là số (mã loại sự kiện)");
     else if (!KIND_CARD[Number(e.kind)]) {
-      errors.push(at + "kind " + e.kind + " không có trong global_var.ACTIVITI_TITLE (client sẽ dồn vào thẻ 99)");
+      // kind ngoài ACTIVITI_TITLE = thẻ 99 "Sự Kiện Khác" (ActiveView._getActivityLabel trả 99) — đây
+      // LÀ nhóm thật của game (Táo Đấu Trường, các Roulette, VIP Nạp Lần Đầu trong ảnh), không phải lỗi.
+      warnings.push(at + "kind " + e.kind + " không có trong ACTIVITI_TITLE → thẻ 99 (" + CARD_TITLES[99] + ")");
     } else {
       const c = KIND_CARD[Number(e.kind)];
       perCard[c] += 1;
@@ -146,18 +210,50 @@ function validate(doc) {
       }
     }
 
+    // from/to = khoảng thời gian THẬT của chu kỳ đầu (giây epoch, giờ VN). Bắt buộc: màn Hoạt động
+    // hiện "Thời gian sự kiện" lấy từ đây (ActiveView.onSelect:764-800 đọc from_time/to_time).
+    const tFrom = Number(e.from) || 0, tTo = Number(e.to) || 0;
+    if (!isInt(e.from) || tFrom <= 0) errors.push(at + "from phải là số giây epoch > 0 (bắt đầu chu kỳ)");
+    else if (!isInt(e.to) || tTo <= tFrom) errors.push(at + "to phải là số giây epoch > from (kết thúc chu kỳ)");
+    else if (e.cycle !== "forever") {
+      const len = periodOf(e);
+      if (len < 60 || len > 400 * DAY) errors.push(at + "độ dài chu kỳ phải trong 1 phút .. 400 ngày");
+      else if (len % 60 !== 0) errors.push(at + "độ dài chu kỳ phải tròn phút (from/to cách nhau chẵn phút)");
+    }
+    if (e.sort !== undefined && (!isInt(e.sort) || Number(e.sort) < 0)) {
+      errors.push(at + "sort phải là số nguyên >= 0 (thứ tự mục trong menu nhóm)");
+    }
+
     if (!isInt(e.types)) errors.push(at + "types phải là số");
     else if (!TYPES[Number(e.types)]) errors.push(at + "types " + e.types + " không có trong client (ActiveView.js:1247-1271)");
     else {
       if (TYPES[Number(e.types)].unsupported) errors.push(at + TYPES[Number(e.types)].unsupported);
-      if (!TYPES[Number(e.types)].advance) {
+      if (!TYPES[Number(e.types)].advance && !TYPES[Number(e.types)].exchange && !TYPES[Number(e.types)].byVip) {
         warnings.push(at + "types " + e.types + " (" + TYPES[Number(e.types)].label + ") chưa có đường cộng tiến độ trong mock: sự kiện sẽ đứng ở 0");
       }
     }
 
     const cond = String(e.conditions === undefined ? "" : e.conditions).trim();
     if (!cond) errors.push(at + "conditions rỗng (mốc nhận thưởng, vd \"100\" hoặc \"3,1\")");
-    else {
+    else if (isInt(e.types) && TYPES[Number(e.types)] && TYPES[Number(e.types)].exchange) {
+      // types 15: "lượt;VIP;type,item,amount-type,item,amount" — client Activity.js:60-87 đọc đúng 3 phần.
+      const parts = cond.split(";");
+      if (parts.length !== 3) errors.push(at + "types 15 cần conditions \"lượt;VIP;vật phẩm\" (đang có \"" + cond + "\")");
+      else if (!/^\d+$/.test(parts[0].trim()) || !/^\d+$/.test(parts[1].trim())) {
+        errors.push(at + "types 15: lượt (phần 1) và VIP (phần 2) phải là số (đang có \"" + cond + "\")");
+      } else {
+        for (const need of parts[2].split("-")) {
+          const f = need.split(",");
+          if (f.length !== 3 || !f.every((x) => /^\d+$/.test(x.trim()))) {
+            errors.push(at + "types 15: vật phẩm phải dạng \"type,item,amount\" ngăn bằng \"-\" (đang có \"" + parts[2] + "\")");
+            break;
+          }
+          const t = Number(f[0]);
+          if (!REWARD_TYPES[t]) { errors.push(at + "types 15: loại vật phẩm cần " + t + " không có trong ActiveItem"); break; }
+        }
+      }
+    } else {
+      // Các types khác: mốc dạng số ngăn bằng dấu phẩy ("100", "3,1"). types 100 = chỉ hiển thị ⇒ "0".
       const fields = cond.split(",").map((s) => s.trim());
       for (const f of fields) {
         if (!/^\d+$/.test(f)) { errors.push(at + "conditions phải là các số ngăn bằng dấu phẩy (đang có \"" + cond + "\")"); break; }
@@ -197,4 +293,5 @@ function validate(doc) {
   return { errors, warnings };
 }
 
-module.exports = { CARD_TITLES, GROUPS, KIND_CARD, TYPES, REWARD_TYPES, CYCLES, IDS, cardOf, meta, validate };
+module.exports = { CARD_TITLES, GROUPS, KIND_CARD, TYPES, REWARD_TYPES, CYCLES, IDS, cardOf, meta, validate,
+  windowOf, periodOf, vnText, vnParse };
