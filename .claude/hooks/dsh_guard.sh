@@ -26,4 +26,19 @@ if printf '%s' "$input" | grep -qE '"(file_path|path|filePath)"[[:space:]]*:[[:s
 fi
 has "(rm|mv|cp|tee|truncate|chmod)[[:space:]][^|;&\"]*$prot|sed[[:space:]]+-i[^|;&\"]*$prot|>[[:space:]]*[^|;&\"]*$prot" && block "không sửa file trong vùng cấm"
 has '(find|grep[^|"]*-r[a-zA-Z]*)[[:space:]][^|;&"]*(work/decoded|work/ipa|work/venv|work/client/frameworks|work/client/res)([/[:space:]"]|$)' && block "không quét thư mục hàng GB"
+# Vùng sở hữu của job (chống 2 job sửa trùng một tính năng): work/tools/dsh/owners/<Txx>.allow liệt kê
+# regex đường dẫn job ĐƯỢC sửa (mỗi dòng một regex, # = chú thích). Có file allow thì mọi Edit/Write
+# ra ngoài vùng bị chặn. Txx lấy từ tên nhánh task/<Txx>-...
+own_branch=$(git -C "${CLAUDE_PROJECT_DIR:-.}" branch --show-current 2>/dev/null)
+own_tag=$(printf '%s' "$own_branch" | sed -nE 's#^task/(T[0-9]+[a-z0-9]*)-.*#\1#p')
+own_file="${CLAUDE_PROJECT_DIR:-.}/work/tools/dsh/owners/$own_tag.allow"
+if [ -n "$own_tag" ] && [ -f "$own_file" ] && printf '%s' "$input" | grep -qiE '"tool_name"[[:space:]]*:[[:space:]]*"[^"]*(write|edit|replace|create|delete|move)'; then
+  own_path=$(printf '%s' "$input" | grep -oE '"(file_path|path|filePath)"[[:space:]]*:[[:space:]]*"[^"]*"' | head -1 | sed -E 's/.*:[[:space:]]*"(.*)"/\1/')
+  own_rel=${own_path#"${CLAUDE_PROJECT_DIR:-.}"/}
+  if [ -n "$own_rel" ]; then
+    own_ok=0
+    bash "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/dsh_owner_ok.sh" "$own_file" "$own_rel" && own_ok=1
+    [ $own_ok = 1 ] || block "file $own_rel ngoài vùng của job $own_tag (work/tools/dsh/owners/$own_tag.allow) — tính năng này do job khác làm; ghi vào mục '## Chưa làm' của báo cáo thay vì sửa"
+  fi
+fi
 exit 0

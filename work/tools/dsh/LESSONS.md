@@ -108,3 +108,9 @@ Chỉ thay bản người dùng khi ĐỦ: (1) regress master PASS toàn bộ; (
 (restore dump vào ninja_staging), đăng nhập lại tài khoản cũ + tạo tài khoản mới, chơi hướng dẫn bằng click, chụp ảnh và
 so với bản đang chạy; (3) journey + multi PASS trên bản dựng thử. Lỗi → không đưa lên. Đưa lên rồi mà có lỗi → quay lại
 ngay `git checkout --detach deployed-ok-0101` + restart mock. Thay đổi hiển thị (client) bắt buộc xem ảnh trước.
+
+## Một tính năng = một job = một vùng file (2026-11-01, người dùng: "các job dẫm chân nhau, fix trùng, làm trùng tính năng")
+- Mỗi job có `work/tools/dsh/owners/<Txx>.allow` (regex đường dẫn được sửa; dòng `!` = cấm). Hook `dsh_guard.sh` CHẶN mọi Edit/Write ngoài vùng; `dsh_stop.sh` không cho dừng nếu commit có file ngoài vùng (so với `owners/<Txx>.base`).
+- Gặp lỗi nằm ngoài vùng của mình (file job khác giữ): KHÔNG sửa vòng, KHÔNG viết bản thứ hai của cùng luật ở chỗ khác. Ghi vào `## Chưa làm` của báo cáo (file:dòng + hiện tượng) để Claude giao đúng job.
+- Trước khi viết luật mới: `search_code`/grep xem luật đó đã có module giữ chưa (chat_store.js, arena_ladder.js, beast_store.js, special_fight.js, mineral_state.js, chapter_count.js, side_effects.js, activity_store.js...). Có rồi thì gọi vào module đó, không chép.
+- Một bộ đếm / một trạng thái chỉ có MỘT chỗ ghi (xem "One owner per counter" ở trên).
