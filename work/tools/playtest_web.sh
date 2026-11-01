@@ -26,7 +26,7 @@ start)
   ( set -a; . "$HOME/.config/ninja-game/db.env"; set +a
     PGDATABASE=ninja_test psql -qc "create schema if not exists $SCHEMA" ) || exit 1
   export PGDATABASE=ninja_test PGOPTIONS="-c search_path=$SCHEMA,public"
-  ( cd "$WORK/server" && node db/migrate.js > "$LOGD/migrate.log" 2>&1 ) || { echo "migrate lỗi: work/server/playtest_migrate.log"; exit 1; }
+  ( cd "$WORK/server" && node db/migrate.js > "$LOGD/migrate.log" 2>&1 ) || { echo "migrate lỗi: $LOGD/migrate.log"; exit 1; }
   : > "$PIDS"
   ( cd "$WORK/server" && MOCK_PORT=$MOCK_PORT MOCK_RESET=0 nohup node index.js > "$LOGD/mock.log" 2>&1 & echo "mock $!" >> "$PIDS" )
   ( nohup node "$HERE/static_client.js" "$CLIENT_PORT" "$MOCK_PORT" > "$LOGD/client.log" 2>&1 & echo "client $!" >> "$PIDS" )
