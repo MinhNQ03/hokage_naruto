@@ -1,6 +1,8 @@
 // Write helpers used by every mutating admin route: one audit row per action, one ledger row per
 // changed currency/attribute, and a Postgres NOTIFY so the game server can push PlayerAttr to a
-// player who is online (the game side listens on the 'ninja_admin' channel — see the report).
+// player who is online (the game side listens on the same channel — server/admin_channel.js).
+const path = require("path");
+const AC = require(path.join(__dirname, "../../server/admin_channel"));
 async function writeAudit(client, { adminId, ip, action, targetType, targetId, before, after, reason }) {
   const { rows } = await client.query(
     `INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, before, after, reason, ip)
@@ -25,9 +27,12 @@ async function writeLedger(client, { characterId, cmd, kind, refId, delta, befor
 }
 
 // Fire-and-forget notification inside the same transaction: Postgres delivers it on COMMIT, so the
-// game server never sees a change that was rolled back.
+// game server never sees a change that was rolled back. Tên kênh mang SCHEMA của chính kết nối này:
+// ninja_test dùng chung cho nhiều job chạy song song, kênh cố định 'ninja_admin' làm mock của job
+// khác nhận delta/ban của mình (nhân vật id trùng nhau).
 async function notify(client, payload) {
-  await client.query("SELECT pg_notify('ninja_admin', $1)", [JSON.stringify(payload)]);
+  const channel = await AC.channelOf(client);
+  await client.query("SELECT pg_notify($1, $2)", [channel, JSON.stringify(payload)]);
 }
 
 module.exports = { writeAudit, writeLedger, notify };
