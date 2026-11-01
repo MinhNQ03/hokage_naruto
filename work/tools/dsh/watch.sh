@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # Watchdog for a running DeepSeek job: watch.sh <label> [stall_minutes=15]
 # Exit 0 = job finished; 2 = stalled; 3 = new commit on the job's branch (review it now);
-# 5 = DeepSeek balance ran out (QUOTA) -> Claude takes over; 4 = guard hook blocked rule violations repeatedly. WATCH_REPO = worktree the job runs in.
-label=$1; stall=${2:-15}
+# 5 = DeepSeek balance ran out (QUOTA) -> Claude takes over; 4 = guard hook blocked rule violations repeatedly;
+# 6 = SPINNING: vẫn ghi log nhưng SPIN phút (mặc định 20) cây code không đổi gì (HEAD, file sửa, file mới) —
+#     job xong việc mà vẫn "nói tiếp"/hỏi đáp lan man (người dùng 1/11: watch log không nhận ra, cho chạy mãi);
+# 7 = OVERTIME: job chạy quá MAX_MIN phút (mặc định 150). WATCH_REPO = worktree the job runs in.
+label=$1; stall=${2:-15}; spin=${SPIN:-20}; maxmin=${MAX_MIN:-150}
 cd "${WATCH_REPO:-$(dirname "$0")/../../..}" || exit 1
 err="work/tools/reports/dsh/$label.err"
+start=$(date +%s)
+sig() { { git rev-parse HEAD; git status --porcelain; git diff --stat; } 2>/dev/null | md5sum | cut -c1-12; }
+sig0=$(sig); sigt=$(date +%s)
 head0=$(git rev-parse HEAD); blocked0=$(grep -c "BLOCKED by dsh_guard" "$err" 2>/dev/null; true)
 while true; do
   grep -qE "QUOTA|Insufficient Balance" "$err" 2>/dev/null && { echo "QUOTA $label: DeepSeek hết tiền — Claude làm thay"; tail -c 300 "$err"; exit 5; }
@@ -19,5 +25,9 @@ while true; do
   if [ $(( ${blocked:-0} - ${blocked0:-0} )) -ge 2 ]; then echo "VIOLATIONS $label:"; grep -o "BLOCKED by dsh_guard: [^(]*" "$err" | tail -3; exit 4; fi
   age=$(( ( $(date +%s) - $(stat -c %Y "$err" 2>/dev/null || date +%s) ) / 60 ))
   if [ "$age" -ge "$stall" ]; then echo "STALLED $label: no output for ${age} min"; tail -c 800 "$err"; exit 2; fi
+  now=$(date +%s); s1=$(sig)
+  if [ "$s1" != "$sig0" ]; then sig0=$s1; sigt=$now; fi
+  if [ $(( (now - sigt) / 60 )) -ge "$spin" ]; then echo "SPINNING $label: ${spin} phút log vẫn chạy mà code không đổi — có thể đã xong việc nhưng nói tiếp"; git log --oneline -3; tail -c 600 "$err"; exit 6; fi
+  if [ $(( (now - start) / 60 )) -ge "$maxmin" ]; then echo "OVERTIME $label: quá ${maxmin} phút"; git log --oneline -3; exit 7; fi
   sleep 30
 done
