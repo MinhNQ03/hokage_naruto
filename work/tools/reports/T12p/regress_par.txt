@@ -2,3 +2,8 @@ NOTICE:  schema "j22961_0" already exists, skipping
 NOTICE:  schema "j22961_1" already exists, skipping
 chạy head (MOCK_PORT 22961, schema j22961_0)
 chạy tests_1of1 (MOCK_PORT 23261, schema j22961_1)
+===== GỘP (6 phút) =====
+head: PASS 42 FAIL 0
+tests_1of1: PASS 82 FAIL 0
+TỔNG: PASS 124  FAIL 0
+KẾT QUẢ: PASS
