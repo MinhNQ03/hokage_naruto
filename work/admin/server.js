@@ -1,4 +1,4 @@
-// GM web console for Shinobi Saga — Node, HTTP only, binds 127.0.0.1:8890 (no TLS yet, so it must
+// GM web console for Hokage Naruto — Node, HTTP only, binds 127.0.0.1:8890 (no TLS yet, so it must
 // not be reachable from outside this machine). JSON API under /api/*, one static page in public/.
 //
 // Every mutating route runs in one Postgres transaction that also writes admin_audit_log and the

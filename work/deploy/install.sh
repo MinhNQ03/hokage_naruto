@@ -4,7 +4,7 @@
 #
 #   sudo bash /opt/ninja/work/deploy/install.sh
 #   sudo bash work/deploy/install.sh --dry-run          # chỉ in ra những gì sẽ làm (không đổi máy)
-#   sudo bash work/deploy/install.sh --admin-user gm1   # tạo luôn tài khoản GM owner
+#   sudo bash work/deploy/install.sh --admin-user hokage_gm   # tạo luôn tài khoản GM owner
 #
 # Việc nó làm: Node LTS + Postgres 16 (tham số nhẹ cho 2 GB) → user hệ thống `ninja` + /opt/ninja →
 # db.env (mật khẩu ngẫu nhiên, chmod 600, KHÔNG in ra) → extension citext + migrate → systemd
@@ -29,6 +29,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Tên GM phải ≥ 4 ký tự (luật của admin/lib/auth) — trước đây gm1 bị từ chối âm thầm ở cuối bước cài.
+if [ -n "${ADMIN_USER:-}" ] && [ "${#ADMIN_USER}" -lt 4 ]; then echo "LỖI: --admin-user phải có ít nhất 4 ký tự (đang là '$ADMIN_USER')" >&2; exit 2; fi
 # --dry-run phải chạy được trên máy dev (không root) để test bộ script mà không cần VPS.
 [ "$DRY" = 1 ] || need_root
 CHANGED=0

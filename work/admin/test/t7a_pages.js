@@ -32,7 +32,7 @@ module.exports = {
     let r = await fetch(u.BASE + "/");
     const html = await r.text();
     u.check("GET / -> 200 text/html", r.status === 200 && /text\/html/.test(r.headers.get("content-type") || ""), "status=" + r.status);
-    u.check("trang có tên game + phụ đề GM", html.indexOf("Hỏa Chí Shinobi") >= 0 && html.indexOf("Trang quản lý GM - Hỗ trợ tài khoản") >= 0);
+    u.check("trang có tên game + phụ đề GM", html.indexOf("Hokage Naruto") >= 0 && html.indexOf("Trang quản lý GM - Hỗ trợ tài khoản") >= 0);
     u.check("có header CSP + chặn khung", /default-src 'self'/.test(r.headers.get("content-security-policy") || "") && r.headers.get("x-frame-options") === "DENY");
 
     for (const [file, type] of [["/style.css", "text/css"], ["/app.js", "javascript"], ["/favicon.svg", "image/svg+xml"]]) {

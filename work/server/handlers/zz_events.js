@@ -85,7 +85,7 @@ const mailStore = require("../mail_store");
 const announceStore = require("../announce_store");
 const mails = () => S.mails || [];
 // Chữ chạy trong làng: thông báo admin tạo; không có thì giữ câu chào mặc định của mock.
-const LANTERN_DEFAULT = "Chào mừng đến với bản test Shinobi Saga!";
+const LANTERN_DEFAULT = "Chào mừng đến với Hokage Naruto!";
 function marquees() {
   const list = announceStore.lanterns(S.server_id);
   if (list.length) return list;

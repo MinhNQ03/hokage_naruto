@@ -4,7 +4,7 @@
 #
 #   NINJA_VPS=<ip> bash work/deploy/update.sh                # cập nhật (hoặc CÀI LẦN ĐẦU trên VPS mới)
 #   NINJA_VPS=<ip> bash work/deploy/update.sh --dry-run      # chỉ IN danh sách file + dung lượng
-#   NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user gm1   # cài lần đầu + tạo tài khoản GM owner
+#   NINJA_VPS=<ip> bash work/deploy/update.sh --admin-user hokage_gm   # cài lần đầu + tạo tài khoản GM owner
 #   bash work/deploy/update.sh --host root@<ip> --yes        # (cách cũ: truyền thẳng địa chỉ)
 #
 # Địa chỉ VPS KHÔNG nằm trong repo: lấy từ biến môi trường NINJA_VPS (hoặc --host).
@@ -56,6 +56,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Tên GM phải ≥ 4 ký tự (luật của admin/lib/auth) — trước đây gm1 bị từ chối âm thầm ở cuối bước cài.
+if [ -n "${ADMIN_USER:-}" ] && [ "${#ADMIN_USER}" -lt 4 ]; then echo "LỖI: --admin-user phải có ít nhất 4 ký tự (đang là '$ADMIN_USER')" >&2; exit 2; fi
 [ "$DRY" = 1 ] || [ -n "$HOST" ] || { echo "LỖI: chưa có địa chỉ VPS — đặt NINJA_VPS=<ip> hoặc --host root@<ip>" >&2; usage 2; }
 # Khoá triển khai của dự án, có sẵn trên máy này (không chứa IP/bí mật gì trong repo).
 DEFAULT_IDENTITY="$HOME/.ssh/ninja_vps_ed25519"

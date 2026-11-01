@@ -8,7 +8,7 @@ var LandingRes = {
     kuang_login : "#kuang_login.png",
     kuang_landing_text : "#kuang_landing_text.png",
     landing_bg : "#landing_bg.jpg",
-    landing_logo : "res/shinobi_saga_logo.png",
+    landing_logo : "res/hokage_naruto_logo.png",
     sever_last : "#sever_last.png",
     sever_list : "#sever_list.png",
     sever_new : "#sever_new.png",

@@ -45,7 +45,7 @@ ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'uname -a'       # vào được là xong
 
 ```bash
 cd ~/Downloads/ninja-worktrees/<clone>
-NINJA_VPS=<ip-VPS> bash work/deploy/update.sh --admin-user gm1
+NINJA_VPS=<ip-VPS> bash work/deploy/update.sh --admin-user hokage_gm
 ```
 
 Lần đầu, lệnh này tự: đẩy code đã review (commit `master`) → cài Node LTS + Postgres 16 → tạo user
@@ -108,10 +108,13 @@ ssh -i "$SSH_KEY" -L 8890:127.0.0.1:8890 "root@$NINJA_VPS"
 
 Cổng 8890 **không** mở trên ufw và service chỉ bind loopback, nên không ai ngoài đường tunnel vào được.
 
+Cách nhanh: `NINJA_VPS=<ip> bash work/deploy/admin_tunnel.sh` rồi mở **http://127.0.0.1:8891** (cổng 8891 để
+không đụng admin local 8890; đổi bằng `LOCAL_PORT=`). Tên GM phải ≥ 4 ký tự.
+
 - Tài khoản GM đầu tiên: tạo bằng `--admin-user <tên>` ở bước 2. Mật khẩu sinh ngẫu nhiên, **không in
   ra màn hình** — đọc khi cần: `ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'cat /opt/ninja/.config/ninja-game/admin_owner.txt'`
   (file 600). Đổi mật khẩu: tạo lại tài khoản khác bằng
-  `sudo bash /opt/ninja/work/deploy/install.sh --admin-user gm2` (trên VPS) rồi xoá tài khoản cũ trong trang Thiết lập GM.
+  `sudo bash /opt/ninja/work/deploy/install.sh --admin-user hokage_gm2` (trên VPS) rồi xoá tài khoản cũ trong trang Thiết lập GM.
 
 ## Cập nhật code về sau
 

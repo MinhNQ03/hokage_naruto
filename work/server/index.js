@@ -1,4 +1,4 @@
-// Local mock backend for Shinobi Saga (Ninja Rebirth) browser testing.
+// Game server for Hokage Naruto (client gốc: Ninja Rebirth / Shinobi Saga) browser testing.
 // HTTP /auth for signin/signup; WebSocket /rpc-style JSON protocol {func_name, params} -> {func_name, data}.
 // Since T5a accounts are real (Postgres accounts table) and each connection plays its own character
 // (account × server), loaded/created from Postgres on Login. In-session state changes are still kept

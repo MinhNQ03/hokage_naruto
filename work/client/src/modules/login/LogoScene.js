@@ -142,7 +142,7 @@ var LogoLayer = cc.Layer.extend({
         this._logup_sprite.setVisible(false);
 
         NumUnit.initImage(bg.x, bg.y, LandingRes.kuang_landing, this._login_sprite);
-        NumUnit.initImage(bg.x, bg.y + 190, "res/shinobi_saga_logo.png", this._login_sprite);
+        NumUnit.initImage(bg.x, bg.y + 190, "res/hokage_naruto_logo.png", this._login_sprite);
         //        NumUnit.initImage(bg.x - 320, bg.y - 40, LandingRes.landing_naruto, this);
         //        NumUnit.initImage(bg.x + 330, bg.y - 60, LandingRes.landing_zuozu, this);
 

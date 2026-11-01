@@ -19,6 +19,7 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 SRC_ROOT=${PACK_SRC_ROOT:-$ROOT}                # nơi có 2 gói mẫu (worktree không có → trỏ về repo chính)
 WHAT=${1:-all}
 VER=${PACK_VERSION:-1.0.1}
+APP_NAME=${PACK_APP_NAME:-Hokage Naruto}   # tên hiện dưới icon (package id giữ com.shinobisaga.game)
 SERVER=${NINJA_SERVER:-}
 [ -n "$SERVER" ] || { echo "cần NINJA_SERVER=<host>:<port>" >&2; exit 2; }
 case "$SERVER" in *127.0.0.1*|*localhost*|*180.93.102.45*) echo "NINJA_SERVER không hợp lệ cho bản phát hành: $SERVER" >&2; exit 2;; esac
@@ -49,6 +50,8 @@ log "main.js + src: $(find "$STAGE/src" -name '*.js' | wc -l) file JS, $N file t
 # main.js native đặt thứ tự tìm file res_vn/ → res_common/ → gốc, và res_<lang>/src có bản code CŨ trùng tên
 # (505 file + 32 Config*.js riêng của vn): phải chép đè code mới vào đó, nếu không engine nạp code cũ.
 OVERLAY="res_vn res_common res_en"
+# Ảnh thương hiệu mới nằm trong repo (work/client/res/<file>, code gọi "res/<file>") — chép vào res/ gốc của gói.
+BRAND_FILES="hokage_naruto_logo.png"
 # Ảnh đã Việt hoá TAY trên bản giải mã (có bản *.orig.* bên cạnh, vd res_vn/res/landing.png "Tài khoản/Mật
 # khẩu"): bản web dùng ảnh này, còn gói gốc vẫn là ảnh mã hoá chữ Trung → đưa bản PNG đã sửa vào gói.
 DECODED=${PACK_DECODED:-$SRC_ROOT/work/decoded}
@@ -88,6 +91,7 @@ for r in ["", "res_vn/", "res_common/", "res_en/"]:
         n = pre + r + "src/" + f
         if n in names and z.read(n) != open(os.path.join(stage, f), "rb").read(): bad.append("code cũ: " + n)
     if (pre + r + "src/Files.js") not in names and r == "": bad.append("thiếu " + pre + "src/Files.js")
+if (pre + "res/hokage_naruto_logo.png") not in names: bad.append("thiếu logo " + pre + "res/hokage_naruto_logo.png")
 if bad:
     print("FAIL:", *bad[:20], sep="\n  "); sys.exit(1)
 print("PASS: không còn IP cũ/loopback; src gốc + res_vn + res_common là code mới")
@@ -119,14 +123,21 @@ PY
   local oldver
   oldver=$("$BT/aapt" dump badging "$APK_IN" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
   python3 -I "$HERE/axml_version.py" "$a/AndroidManifest.xml" "$oldver" "$VER"
-  (cd "$a" && zip -q -9 -r "$tmp" assets AndroidManifest.xml)
+  # Tên app: manifest ghi thẳng android:label="ShinobiSaga", resources.arsc có app_name "Shinobi Saga".
+  unzip -q -o "$APK_IN" resources.arsc -d "$a"
+  python3 -I "$HERE/arsc_strings.py" "$a/AndroidManifest.xml" "ShinobiSaga=$APP_NAME"
+  python3 -I "$HERE/arsc_strings.py" "$a/resources.arsc" "Shinobi Saga=$APP_NAME"
+  for f in $BRAND_FILES; do mkdir -p "$a/assets/res"; cp "$ROOT/work/client/res/$f" "$a/assets/res/$f"; done
+  (cd "$a" && zip -q -9 -r "$tmp" assets AndroidManifest.xml && zip -q -0 "$tmp" resources.arsc)   # arsc phải KHÔNG nén (targetSdk ≥ 30)
   "$BT/zipalign" -p -f 4 "$tmp" "$WORK/apk.aligned.apk"
   "$BT/apksigner" sign --ks "$ks" --ks-pass "file:$pwf" --ks-key-alias hokage \
     --out "$OUT/hokage-naruto-$VER.apk" "$WORK/apk.aligned.apk"
   "$BT/apksigner" verify "$OUT/hokage-naruto-$VER.apk" >/dev/null
   check_pkg "$OUT/hokage-naruto-$VER.apk" assets
   rm -f "$tmp" "$WORK/apk.aligned.apk" "$OUT/hokage-naruto-$VER.apk.idsig"
-  "$BT/aapt" dump badging "$OUT/hokage-naruto-$VER.apk" | sed -n 1p
+  local badging; badging=$("$BT/aapt" dump badging "$OUT/hokage-naruto-$VER.apk" 2>/dev/null || true)
+  printf '%s\n' "$badging" | grep -E "^package|^application-label:" || true
+  case "$badging" in *"application-label:'$APP_NAME'"*) ;; *) echo "FAIL: tên app không phải $APP_NAME" >&2; exit 1 ;; esac
   log "APK: $OUT/hokage-naruto-$VER.apk ($(du -h "$OUT/hokage-naruto-$VER.apk" | cut -f1))"
 }
 
@@ -138,15 +149,17 @@ build_ipa() {
   cp "$STAGE/main.js" "$d/$APP/main.js"; cp -r "$STAGE/src" "$d/$APP/src"
   for r in $OVERLAY; do cp -r "$STAGE/src/." "$d/$APP/$r/src/"; done
   patched_assets | while IFS=$'\t' read -r rel f; do cp "$f" "$d/$APP/$rel"; log "ảnh đã sửa: $rel"; done
+  for f in $BRAND_FILES; do cp "$ROOT/work/client/res/$f" "$d/$APP/res/$f"; done
   fix_manifests "$d/$APP"
-  python3 -I - "$d/$APP/Info.plist" "$VER" <<'PY'
+  python3 -I - "$d/$APP/Info.plist" "$VER" "$APP_NAME" <<'PY'
 import plistlib, sys
-p, ver = sys.argv[1], sys.argv[2]
+p, ver, name = sys.argv[1], sys.argv[2], sys.argv[3]
 with open(p, "rb") as f: fmt_bin = f.read(8) == b"bplist00"
 with open(p, "rb") as f: d = plistlib.load(f)
 d["CFBundleShortVersionString"] = ver
+d["CFBundleDisplayName"] = d["CFBundleName"] = name   # tên dưới icon (CFBundleExecutable giữ nguyên)
 with open(p, "wb") as f: plistlib.dump(d, f, fmt=plistlib.FMT_BINARY if fmt_bin else plistlib.FMT_XML)
-print("Info.plist:", d.get("CFBundleIdentifier"), d["CFBundleShortVersionString"], d.get("CFBundleVersion"))
+print("Info.plist:", d.get("CFBundleIdentifier"), d["CFBundleDisplayName"], d["CFBundleShortVersionString"], d.get("CFBundleVersion"))
 PY
   rm -f "$OUT/hokage-naruto-$VER-unsigned.ipa"
   (cd "$d" && zip -q -9 -r -y "$OUT/hokage-naruto-$VER-unsigned.ipa" Payload)

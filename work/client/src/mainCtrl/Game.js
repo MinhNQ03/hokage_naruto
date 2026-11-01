@@ -170,6 +170,7 @@ Game.initConfigData = function(onComplete, onErrCallBack) {
     var fallbackConfig = {
         "language_list": ["en", "vn"],
         "package_sdk": {
+            "Hokage Naruto": "ufo",
             "Shinobi Saga": "ufo",
             "ShinobiSaga": "ufo",
             "com.shinobisaga.game": "ufo",
