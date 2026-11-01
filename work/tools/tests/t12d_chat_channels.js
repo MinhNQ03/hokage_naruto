@@ -105,6 +105,7 @@ function rpc(ws, func_name, params) {
 // Push từ người khác: có thì true, không có trong `ms` thì false (không throw).
 const gotPush = (ws, fn, pred, ms) => waitFor(ws, (p) => p.func_name === fn && !p.error && pred(p), "push " + fn, ms || 2000).then(() => true, () => false);
 
+let seq = 0; // bộ đếm tên trong một lần chạy
 async function newPlayer(tag, serverId) {
   const user = "t12dc_" + tag + "_" + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
   const pass = "pw_t12d_1234";
@@ -115,7 +116,9 @@ async function newPlayer(tag, serverId) {
   const login = await waitFor(ws, (p) => p.func_name === "Login", "reply Login");
   if (login.error) throw new Error("Login: " + JSON.stringify(login.error));
   await rpc(ws, "PlayerInfo", []);
-  const name = "C" + tag + serverId + Math.floor(Math.random() * 100);
+  // Tên duy nhất trong MỘT lần chạy (đếm tăng dần): 4 tài khoản, tên ngắn ≤ 12 ký tự theo client.
+  seq += 1;
+  const name = "C" + tag + serverId + seq;
   const cr = await rpc(ws, "CreateRole", [name]);
   if (cr.error) throw new Error("CreateRole: " + JSON.stringify(cr.error));
   const p = { ws, id: Number(login.data.player_id), name, user, pass, serverId };
@@ -246,6 +249,27 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
       JSON.stringify(rowP && { send_to: rowP.send_to, player_id: rowP.player_id, t: rowP.create_time }));
     check("A (người gửi) cũng thấy tin riêng trong ChatMessage [-2] của mình", !!(await rpc(A.ws, "ChatMessage", [-2])).data.chats.find((c) => c.msg === pmsg));
     check("D không thấy tin riêng của A→B", !texts((await rpc(D.ws, "ChatMessage", [-2])).data.chats).includes(pmsg));
+
+    // ------------------------------------------- Nhắn riêng NGƯỜI Ở SERVER KHÁC (bấm tên trong tab Liên SV)
+    // Dòng Liên SV mang player_id của người nói ở server khác (ChatContentItemRender → ChatHeroPopup →
+    // "Nhắn tin"). Trước đây tin được nhét vào kho Riêng của server MÌNH ⇒ người nhận không bao giờ thấy.
+    const lsvSay2 = "LSV cua C " + tag;
+    await rpc(C.ws, "LsvChatSend", [lsvSay2, 0]);
+    const hA = await rpc(A.ws, "LsvChatHistory", []);
+    const rowC = (hA.data.chats || []).find((c) => c.msg === lsvSay2);
+    check("A (server 1) thấy tin Liên SV của C (server 2), dòng mang player_id của C",
+      !!rowC && Number(rowC.player_id) === Number(C.id), JSON.stringify(rowC && { pid: rowC.player_id, src: rowC.source_server }));
+    const xmsg = "rieng-xuyen-server " + tag;
+    const xr = await rpc(A.ws, "Chat", [-2, rowC.player_name || C.name, C.id, xmsg, 0]);
+    check("A nhắn riêng cho người ở SERVER KHÁC: gửi được", !xr.error && Number(xr.data.chat.send_to) === Number(C.id),
+      JSON.stringify(xr.error || {}).slice(0, 120));
+    const cx = await rpc(C.ws, "ChatMessage", [-2]);
+    const cRow = (cx.data.chats || []).find((c) => c.msg === xmsg);
+    check("C (server khác) ĐỌC ĐƯỢC tin riêng đó (ChatMessage [-2] nằm ở kho Riêng của server C)",
+      !!cRow && Number(cRow.player_id) === Number(A.id) && Number(cRow.send_to) === Number(C.id),
+      JSON.stringify(cRow && { pid: cRow.player_id, to: cRow.send_to }));
+    check("A (người gửi) cũng thấy tin riêng đó trong kho Riêng của mình",
+      !!(await rpc(A.ws, "ChatMessage", [-2])).data.chats.find((c) => c.msg === xmsg));
 
     // ---------------------------------------------------------------- Danh sách đen
     const add = await rpc(A.ws, "AddBlack", [B.id, 10010, 30, B.name]);

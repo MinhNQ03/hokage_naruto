@@ -20,7 +20,7 @@ của tab, không gửi lên server.
 |---|---|---|---|---|
 | Thế giới | mọi người **cùng server** | `0` | `server_state(server_id = <server>, name='chat').world` | có |
 | Bang hội | **thành viên bang** (kể cả offline, thấy khi mở tab) | `-1` (+ `guild_id`) | `…guild[<group_id>]` | có |
-| Nhắn riêng | **người gửi + người nhận** (người nhận offline vẫn có tin khi đăng nhập) | `id người nhận` | `…private[<character_id>]` | có |
+| Nhắn riêng | **người gửi + người nhận**, kể cả khi người nhận ở **server khác** (bấm tên một người nói trong tab Liên SV → "Nhắn tin") và khi họ offline | `id người nhận` | bản của người gửi: `…private[<me>]` của server mình; bản của người nhận: `…private[<to>]` của **server người nhận** | có |
 | Liên SV | **mọi server** (kênh chung) | `0` (+ `lsv: 1`, `source_server`) | `server_state(server_id = 0, name='chat')` | có |
 
 Luật bắt buộc:
@@ -100,3 +100,7 @@ nạp MỘT lần lúc Login (`index.js` cạnh `GUILD/ARENA.ensureLoaded`), `sa
 - `DailyGet ["WORLD_CHAT_COUNT"]` hiện trả `0` từ `handlers/zzz_shop.js` (đúng khi
   `WORLD_CHAT_FREE_COUNT = 0`); nếu config đặt > 0 thì phải chuyển lệnh này sang vùng chat.
 - Spam/nội dung cấm (lọc từ ngữ), mute/khoá chat, chat riêng nhiều người: không có trong client.
+- Nhắn riêng cho người ở server khác: server tìm server của người nhận qua `S.onlineState(id)` (đang
+  online) hoặc danh bạ tên của các server đã nạp (`name_index.servers()`; client gửi kèm
+  `send_to_name`). Không xác định được (người nhận offline ở server chưa từng có ai đăng nhập trong
+  tiến trình này) thì tin nằm ở kho Riêng của server NGƯỜI GỬI — người nhận sẽ không thấy.

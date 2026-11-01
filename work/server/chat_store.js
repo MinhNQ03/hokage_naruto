@@ -194,6 +194,22 @@ function shareMsg(rec) {
 // ---------- kênh ----------
 function guildOf(id) { return require("./guild_store").guildOf(id); }
 
+// Server của NGƯỜI NHẬN tin riêng. Bấm tên một người nói trong tab Liên SV rồi "Nhắn tin" là gửi tin
+// sang NGƯỜI Ở SERVER KHÁC (dòng Liên SV mang player_id của server họ) — trước đây tin được nhét vào
+// kho Riêng của server MÌNH nên người nhận không bao giờ đọc thấy (mất tin im lặng).
+//   · đang online  ⇒ biết chắc qua S.onlineState(id) (kèm server_id của chính họ);
+//   · offline      ⇒ tra danh bạ tên của các server ĐÃ nạp (name_index.servers()), tên client gửi kèm
+//                    (send_to_name) cho biết id đó thuộc server nào;
+//   · không xác định ⇒ 0, dùng kho của server mình như trước.
+function targetServer(toId, name) {
+  const st = S.onlineState(toId);
+  if (st) return Number(st.server_id) || serverId();
+  const NAMES = require("./name_index");
+  const want = Number(toId) || 0;
+  for (const sid of NAMES.servers()) if (want && NAMES.idOf(sid, name) === want) return Number(sid);
+  return 0;
+}
+
 // Gửi một tin. Trả { chat } hoặc { error: "<lý do tiếng Việt>" }.
 function say(type, msgIn, opts) {
   const o = opts || {};
@@ -220,10 +236,17 @@ function say(type, msgIn, opts) {
     const to = Number(o.toId) || 0;
     if (!to) return { error: "chưa chọn người nhận tin nhắn" };
     if (to === me) return { error: "không thể nhắn tin cho chính mình" };
-    const r = row(msg, { type: t, send_to: to, send_to_name: cleanText(o.toName).slice(0, 40), fight_record_id: fight });
-    for (const id of [me, to]) push(b.private[id] || (b.private[id] = []), r);
-    if (fight) keepFight(b, fight, findFight(fight));
+    const toName = cleanText(o.toName).slice(0, 40);
+    const r = row(msg, { type: t, send_to: to, send_to_name: toName, fight_record_id: fight });
+    push(b.private[me] || (b.private[me] = []), r);            // bản của người GỬI
+    // Bản của người NHẬN nằm ở kho Riêng của SERVER HỌ (người nhận đọc `bag(server họ).private[id]`
+    // trong ChatMessage [-2]); cùng server thì đây vẫn là `b`.
+    const tsid = targetServer(to, toName);
+    const tb = tsid && tsid !== sid ? bag(tsid) : b;
+    push(tb.private[to] || (tb.private[to] = []), r);
+    if (fight) keepFight(tb, fight, findFight(fight));
     save(sid);
+    if (tb !== b) save(tsid);
     toPlayers([to], { func_name: "Chat", data: { chat: r, value: 0 } }, me);
     return { chat: r };
   }

@@ -67,10 +67,13 @@ function releaseName(serverId, name) {
   if (m) m.delete(key(name));
 }
 
+// Các server đã nạp danh bạ tên (chat_store dùng để tìm server của người nhận tin riêng khi họ offline).
+function servers() { return Array.from(byServer.keys()); }
+
 // Dùng cho test/tool: xoá cache để lần ensureLoaded sau đọc lại DB.
 function reset() {
   byServer.clear();
   loading.clear();
 }
 
-module.exports = { ensureLoaded, loaded, nameTaken, idOf, reserveName, releaseName, reset };
+module.exports = { ensureLoaded, loaded, servers, nameTaken, idOf, reserveName, releaseName, reset };
