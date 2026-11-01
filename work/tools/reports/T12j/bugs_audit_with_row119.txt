@@ -1,0 +1,15 @@
+PASS  mỗi bug một dòng, không trùng số hiệu (120 dòng)
+PASS  số hiệu liên tục 1..120
+PASS  mọi dòng dùng đúng bộ từ vựng trạng thái/mức (fixed 87, cần click 8, chấp nhận 7, trùng #x 3, open 15)
+PASS  bảng đếm khớp tổng 120 dòng
+PASS  mọi bug 'open' (15) đều có khối kiểm (run/skip) trong t10_verify.js
+PASS  mọi dòng 'fixed' có hash là commit thật (97 hash)
+PASS  playtest_log.md mục đầu trỏ bugs.md là nguồn trạng thái
+PASS  CLAUDE.md trỏ bugs.md
+PASS  mọi tên file bằng chứng trong bảng đều tìm thấy (632 file trong playtest/reports/reference)
+PASS  mọi số bug trong playtest_log.md đều có dòng trong bảng (không bỏ quên khi gộp)
+PASS  work/docs/game_spec/INDEX.md trỏ bugs.md (cột 'Mock' chỉ là ảnh chụp lúc viết đặc tả)
+PASS  mọi trích dẫn file:dòng trong cột bằng chứng đều hợp lệ (26 trích dẫn)
+PASS  mọi file bằng chứng reports/T10/* được trích đều tồn tại
+
+KẾT QUẢ: PASS — bảng bug nhất quán, 120 bug
