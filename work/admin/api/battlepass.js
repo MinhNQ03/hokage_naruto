@@ -12,7 +12,7 @@
 const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
-const { isOnline, ONLINE_WINDOW_MIN } = require("../lib/online");
+const { decide } = require("../lib/online");
 const BP = require("../../server/battlepass_state");
 
 const XP_MAX = BP.XP_PER_LEVEL * BP.MAX_LEVEL;
@@ -36,13 +36,12 @@ async function list(ctx) {
   );
   return {
     limits: { xp_per_level: BP.XP_PER_LEVEL, max_level: BP.MAX_LEVEL, xp_max: XP_MAX },
-    online_window_min: ONLINE_WINDOW_MIN,
     rows: rows.map((r) => {
       const bp = r.bp || BP.defaults();
       return {
         character_id: Number(r.id), name: r.name, username: r.username,
         server_id: Number(r.server_id), server_name: r.server_name, level: Number(r.level),
-        online: isOnline(r),
+        online: decide(r).online,
         xp: Number(bp.xp) || 0, premium: Number(bp.premium) || 0,
         bp_level: BP.levelOf(bp), claims: Array.isArray(bp.claims) ? bp.claims.length : 0,
         xp_uses: bp.xp_uses === undefined ? null : Number(bp.xp_uses),
@@ -73,7 +72,7 @@ async function grant(ctx) {
     if (!cur.rows.length) throw httpError(404, "Không tìm thấy nhân vật");
     const row = cur.rows[0];
     const before = row.bp || BP.defaults();
-    const online = isOnline(row);
+    const { online } = decide(row);
     const changes = [];
     if (premium && Number(before.premium) !== 1) {
       changes.push({ kind: "battlepass_premium", delta: 1, before: Number(before.premium) || 0, after: 1 });

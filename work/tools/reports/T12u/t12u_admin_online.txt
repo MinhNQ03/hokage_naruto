@@ -1,0 +1,58 @@
+PASS  console có gói nạp cấp tay được (dùng cho mọi kịch bản nạp) — gói 3001 2.500 Kim cương
+PASS  A1. game đặt characters.online_at ngay lúc Login (nguồn sự thật là socket) — {"online_at":"2026-11-01T15:56:05.147Z"}
+PASS  A1. console thấy nhân vật đang online — online=true
+PASS  A2. đồng hồ giả: phiên đã mở 37 phút > cửa sổ 5 phút của bản cũ (online_at + last_seen_at cũ) — online_at=Sun Nov 01 2026 22:19:05 GMT+0700 (Indochina Time)
+PASS  A2. phiên chơi dài vẫn được console coi là ĐANG online (bản cũ: Offline ⇒ bug #128) — online=true, last_seen=Sun Nov 01 2026 22:19:05 GMT+0700 (Indochina Time)
+PASS  A2b. thẻ nhân vật ở DANH SÁCH tài khoản cũng hiện Đang online (cùng một luật, không đoán theo giờ) — {"id":1,"online":true}
+PASS  A3. Hộp thư: console đếm đúng 1 người nhận đang online (dù phiên > 5 phút) — {"online":1,"sent":1}
+PASS  A3. người chơi nhận push MessageInfo NGAY trong phiên đang chơi (không phải đăng nhập lại) — messages=2 intros=["Kiểm #128","Chào mừng ninja đến với Làng Lá!\nTài khoản của bạn đã có sẵn 1.000.000 vàng và 10.000 kim cương, ninja Naruto, Sasuke, Sakura cùng bộ nhẫn thuật cơ bản.\nHãy làm theo bàn tay hướng dẫn để đi hết phần mở đầu, rồi mở Nhiệm vụ mỗi ngày và Đấu Trường khi đủ cấp."]
+PASS  A4. Tiền & Thể lực: phiên > 5 phút -> mode=queued (không ghi thẳng DB) — status=200 mode=queued
+PASS  A4. HUD nhận PlayerAttr vàng +5.000 NGAY (không cần đăng nhập lại) — gold=1005000
+PASS  A4. DB giữ +5.000 vàng (game tự ghi sau khi áp delta) — gold=1005000
+PASS  A5. Đồ & ninja: phiên > 5 phút -> mode=queued + NOTIFY (game áp, không ghi thẳng túi) — {"mode":"queued"}
+PASS  A5. túi trong phiên đang chơi có thêm ×3 (áp ngay bằng hàm của game) — 10210: 0 -> 3
+PASS  A6. Battle Pass: phiên > 5 phút -> mode=queued — status=200 mode=queued
+PASS  A6. DB battlepass.xp = 100 (game ghi trong state đang chạy) — xp=100
+PASS  A7. Nạp gói: console thấy ĐANG online và xếp hàng delta 'recharge' (bản cũ: ghi thẳng ⇒ mất) — {"online":true,"recharge":{"mode":"queued","pending_id":4}}
+PASS  A7. bộ đếm nạp vào state đang chạy: DB misc.recharge.count = 1 (không bị lệnh sau ghi đè) — count=1
+PASS  A7. thư GM kèm kim cương của gói tới NGAY trong phiên (không chờ Login lại) — messages=3 intros=["Gói nạp 2.500 Kim cương (24.75 USD) được cấp thủ công. Lý do: T12u: nạp gói cho phiên chơi dài","Kiểm #128","Chào mừng ninja đến với Làng Lá!\nTài khoản của bạn đã có sẵn 1.000.000 vàng và 10.000 kim cương, ninja Naruto, Sasuke, Sakura cùng bộ nhẫn thuật cơ bản.\nHãy làm theo bàn tay hướng dẫn để đi hết phần mở đầu, rồi mở Nhiệm vụ mỗi ngày và Đấu Trường khi đủ cấp."]
+PASS  A8. quà nạp đầu NHẬN ĐƯỢC NGAY trong phiên đang chơi (bug #128 làm bị từ chối) — "ok"
+PASS  A8. HUD cộng đúng quà nạp đầu ngay (vàng +5000000, thể lực +500, KC +5000) — 1005000→6005000, 60→560, 10000→15000
+PASS  A8. DB cũng ghi đúng (game tự ghi + ledger), had_recharge_gift = 1 — gold=6005000 had=1
+PASS  A9. đóng socket -> game xoá online_at (không còn cửa sổ đoán)
+PASS  A9. console thấy Offline ngay sau khi socket cuối đóng — online=false
+PASS  A10. Login lại: vàng/KC/thể lực + quà nạp đầu KHÔNG mất (state DB = HUD) — HUD gold=6005000, DB gold=6005000
+PASS  A10. bộ đếm nạp vẫn 1 sau Login lại (không mất do game ghi đè) — count=1
+PASS  A10. bấm nhận quà nạp đầu lần 2 -> bị từ chối 'đã nhận' (đúng 1 lần) — {"code":40004,"msg":"Bạn đã nhận quà nạp đầu này rồi"}
+PASS  B1. offline thật: online_at NULL + console thấy Offline — online_at=null online=false
+PASS  B2. offline: Tiền & Thể lực ghi THẲNG trong transaction khoá dòng (mode=direct) — mode=direct
+PASS  B2. DB có +7.000 vàng ngay (không cần Login) — 1000000 -> 1007000
+PASS  B3. offline: Battle Pass ghi thẳng jsonb (mode=direct) — mode=direct
+PASS  B3. offline: Đồ & ninja xếp hàng 'áp lúc Login' (on-login) — mode=on-login
+PASS  B4. offline: nạp gói ghi thẳng bộ đếm nạp (mode=direct, không có pending) — {"mode":"direct","pending_id":null}
+PASS  B4. DB misc.recharge.count = 1 ngay khi offline (quà nạp đầu đọc được) — count=1
+PASS  B5. Login: nhận đủ vàng +7.000 (ghi thẳng lúc offline) và bộ đếm nạp vẫn 1 — gold=1007000 count=1
+PASS  B5. Login: món xếp hàng lúc offline đã được áp (db.tools/items) — 10210=2
+PASS  B6. Login: quà nạp đầu nhận được NGAY (bộ đếm nạp còn nguyên sau khi game nạp state) — "ok"
+PASS  C1. game chết (SIGKILL) để lại characters.online_at mồ côi — online_at=Sun Nov 01 2026 22:44:08 GMT+0700 (Indochina Time)
+PASS  C2. admin KHÔNG dám ghi thẳng (vẫn thấy online) -> mode=queued, thay đổi nằm chờ — mode=queued
+PASS  C2. DB chưa đổi vàng (không ghi thẳng khi chưa chắc không có phiên) — 1000000 -> 1000000
+PASS  C3. khởi động lại game: online_at mồ côi bị quét sạch (sweepOrphans) — online_at=null | log: dọn 3 dòng online_at mồ côi (tiến trình trước đã chết)
+PASS  C4. Login lại: delta chờ của admin được áp (không mất thay đổi dù tiến trình đã chết) — gold=1009000 (chờ 1000000 + 9000)
+PASS  C4. dòng admin_pending của kịch bản C được đánh dấu applied — {"status":"applied"}
+PASS  D1. đối chứng âm: luật CŨ coi phiên 37 phút là OFFLINE (⇒ bản cũ ghi thẳng, đúng bug #128) — oldIsOnline=false, online_at=Sun Nov 01 2026 22:19:10 GMT+0700 (Indochina Time)
+PASS  D1. luật MỚI coi cùng dòng đó là ONLINE (chỉ dựa vào online_at khác NULL) — online_at=Sun Nov 01 2026 22:19:10 GMT+0700 (Indochina Time)
+PASS  D2. đường ghi thẳng cũ đặt được misc.recharge.count = 1 trong DB — count=1
+PASS  D2. đối chứng âm: lệnh kế tiếp của người chơi GHI ĐÈ mất bộ đếm nạp (count = NULL) — đúng cơ chế mất dữ liệu #128 — count=null
+PASS  D3. đối chứng âm: sau khi bị ghi đè, quà nạp đầu bị TỪ CHỐI (code cũ FAIL) — {"code":40007,"msg":"Bạn cần nạp lần đầu để nhận quà nạp đầu"}
+PASS  E1. api/adjust.js dùng chung luật online của lib/online.js (decide()
+PASS  E1. api/recharge.js dùng chung luật online của lib/online.js (decide()
+PASS  E1. api/battlepass.js dùng chung luật online của lib/online.js (decide()
+PASS  E1. api/mail.js dùng chung luật online của lib/online.js (isOnline()
+PASS  E1. lib/character-view.js dùng chung luật online của lib/online.js (isOnline()
+PASS  E2. KHÔNG file admin nào còn đoán online theo thời gian (last_seen_at/cửa sổ phút) — 0 file
+PASS  E3. bảng Tổng quan đếm online bằng online_at IS NOT NULL (không đếm last_seen_at)
+PASS  E4. chỉ MỘT hàm quyết định online trong toàn bộ console (lib/online.js) — số định nghĩa isOnline=1
+PASS  E5. không còn cửa sổ thời gian/đoán theo last_seen_at trong luật online — luật = online_at khác NULL
+
+TỔNG: 56 PASS / 0 FAIL
