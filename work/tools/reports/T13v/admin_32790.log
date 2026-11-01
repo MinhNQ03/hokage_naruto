@@ -1,0 +1,4 @@
+[admin] Postgres 127.0.0.1:5432/ninja_test
+[admin] GM console http://127.0.0.1:32790
+[admin] POST /api/recharge/grant -> 400 Gói trao thẻ/box đặc biệt chưa model trong mock (chỉ gói kim cương cấp tay được)
+[admin] SIGTERM, đóng cổng 32790

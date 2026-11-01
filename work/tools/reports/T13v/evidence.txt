@@ -1,0 +1,33 @@
+== T13v V2 — trích log mock 32701 (schema j81) ==
+2:[admin-notify] đang nghe kênh ninja_admin@j81 (thay đổi từ web admin)
+6:[HTTP] api=signup
+7:[HTTP] api=signup
+8:[WS] <- Login [1,"69eb97bfd973314c1b0e66149f9642dcf81838bb4fb0ba0d",1]
+9:[WS] <- SetLastGuide [12]
+12:[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+13:[HTTP] api=signin
+16:[WS] <- Login [1,"e68477f1257ef691f539c7195a4d97ddfd3f67ac8d8e8b5b",0]
+19:[HTTP] api=signin
+22:[WS] <- Login [1,"e6e8fa51a80aa825b1c81ab2445460d61a3723ab5e70d759",0]
+34:[WS] <- SetLastGuide [1]
+64:[WS] <- SetLastGuide [2]
+70:[HTTP] api=signin
+71:[WS] <- Login [1,"24964828cd86d519fab4377e28134f8098f84921775f4232",3]
+74:[HTTP] api=signin
+75:[WS] <- Login [1,"497a2bf0c56e4f32061c8229c4328057a945c1c8ace871fd",3]
+77:[WS] <- SetLastGuide [99]
+79:[admin-notify] áp 3 delta của admin cho nhân vật 2 (audit 2)
+80:[HTTP] api=signin
+83:[WS] <- Login [1,"c8632aeffaad441ddff962d1205f47e1b7d9023e15e6431b",0]
+133:[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 3)
+155:[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 4)
+161:[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 5)
+172:[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 6)
+207:[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 7)
+265:[admin-notify] nhân vật 2 nhận 2 thư (đẩy 1 socket)
+266:[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 8)
+282:[HTTP] api=signin
+285:[WS] <- Login [1,"f0f6f92773503c14460a342dfda4a59b04782b43122af342",0]
+320:[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 9)
+321:[HTTP] api=signin
+324:[WS] <- Login [1,"8de8d85a21661e2d6b20629092c27e530005f066f4d1a93e",0]
