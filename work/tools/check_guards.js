@@ -1,5 +1,6 @@
 // Call each command with guarded fields and report guards the mock reply would fail (silent no-op).
 const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
+const ARENA = require("./arena_foe");
 const spec = require("./guard_fields.json");
 const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 
@@ -17,14 +18,16 @@ const FIGHT_SETUP = {
   AfterPlunderTreasure: ["BeforePlunderTreasure", [1, 1, "10070"], (s) => [s, 1, ""]],
 };
 
-// #46/#47: đấu trường cần fighter_id THẬT trong bảng xếp hạng (NPC 900001) và phải hết thời gian chờ
-// 600 s giữa hai trận — xoá chờ trước như người chơi bấm nút (50 KC), nếu không sẽ kiểm câu lỗi 20005
-// thay vì bản tin client thật sự đọc.
+// #46/#47: đấu trường cần fighter_id THẬT trong bảng xếp hạng và phải hết thời gian chờ 600 s giữa
+// hai trận — xoá chờ trước như người chơi bấm nút (50 KC), nếu không sẽ kiểm câu lỗi 20005 thay vì bản
+// tin client thật sự đọc. Đối thủ lấy từ MatchFighters (PkView.js:97-100): T12 dùng NPC = 900000+hạng
+// nên 900001 chỉ tồn tại khi hạng 1 trống — không viết cứng id.
+const firstFoe = async () => ARENA.foeId((cmd, params) => askOne(cmd, params));
 const PROBE = {
   // Trạng thái /rpc là MỘT nhân vật dùng chung cho mọi lệnh của bộ kiểm, nên mua thêm lượt trước
   // (goods2 3001: +5 lượt, 50 KC) để phép kiểm không phải kiểm câu lỗi 20006 "hết lượt".
-  ArenaFight: { pre: [["ClearArenaFightCD", []], ["BuyGoods2", [3001]]], params: [900001, 1, "", "", 1] },
-  PlayerArenaInfo: { params: [900001] },
+  ArenaFight: { pre: [["ClearArenaFightCD", []], ["BuyGoods2", [3001]]], params: async () => [await firstFoe(), 1, "", "", 1] },
+  PlayerArenaInfo: { params: async () => [await firstFoe()] },
   // #76: chuỗi nhiệm vụ của nhân vật /rpc đã xong bởi các phép kiểm Before/AfterTaskFight ở trên, nên phải
   // LÀM MỚI trước khi "Hoàn thành nhanh" (đúng đường người chơi đi, 50.000 vàng).
   TaskSweep: { pre: [["RefreshTask", [1]]], params: [] },
@@ -33,7 +36,8 @@ const probeAsk = async (cmd) => {
   const p = PROBE[cmd];
   if (!p) return null;
   for (const [pre, args] of p.pre || []) await askOne(pre, args);
-  return askOne(cmd, p.params);
+  const params = typeof p.params === "function" ? await p.params() : p.params;
+  return askOne(cmd, params);
 };
 
 const pending = new Map();

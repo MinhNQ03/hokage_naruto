@@ -76,7 +76,6 @@ const CHAPTERS = CONF.chapter
   .map((c) => ({ id: Number(c.id), cost_sp: Number(c.cost_sp) || 0 }));
 const HERO_IDS = (S.STARTER.heroes || []).map((h) => Number(h.id));
 const HERO = HERO_IDS[0] || 10020;
-const ARENA_FOES = [900001, 900002, 900003, 900004, 900005];
 const GOODS_GOLD = 2001;      // KC -> vàng (goods2 price 10 KC cho lượt đầu)
 const GOODS_STAMINA = 1001;   // KC -> thể lực
 const CHAT_LINES = ["ai đấu trường không", "xin chào cả làng", "ae cho xin kn với", "ải này khó quá",
@@ -296,10 +295,15 @@ class Bot {
         return Math.random() < 0.5 ? this.call("LsvChatSend", [line]) : this.call("Chat", [0, "", 0, line]);
       } },
       { name: "arena", w: 6, ok: () => true, run: async () => {
+        // Đối thủ lấy từ chính MatchFighters (PkView.js:97-100): T12 dùng NPC = 900000+hạng nên danh
+        // sách id cố định 900001..900005 không còn đúng (hạng đó có thể do nhân vật thật giữ).
         const mf = await this.call("MatchFighters", []);
         if (mf.closed || mf.timeout) return;
+        const foes = Object.values((mf.data) || {}).filter((x) => x && Number(x.fighter_id))
+          .sort((a, b) => Number(a.rank) - Number(b.rank));
+        if (!foes.length) return;
         await sleep(rand(200, 600));
-        await this.call("ArenaFight", [ARENA_FOES[Math.floor(Math.random() * ARENA_FOES.length)]]);
+        await this.call("ArenaFight", [Number(foes[Math.floor(Math.random() * foes.length)].fighter_id)]);
       } },
       { name: "mail", w: 6, ok: () => true, run: () => this.call("MessageInfo", []) },
       { name: "bag", w: 4, ok: () => true, run: () => this.call("BagInfo", []) },
