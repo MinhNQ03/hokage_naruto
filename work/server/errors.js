@@ -173,6 +173,9 @@ const E = {
   shopMissing: () => e(CODE.SHOP_MISSING, "Cửa hàng này không tồn tại"),
   shopSold: () => e(CODE.SHOP_SOLD, "Mục này đã bán hết trong lượt này rồi"),
   shopItemMissing: () => e(CODE.SHOP_ITEM_MISSING, "Mục này không có trong cửa hàng"),
+  // Làm mới/mở một shop mà cấp đội chưa tới mốc của config (client chặn tab theo
+  // ConfigGlobalVar.*_SHOP_OPEN_LV / *_OPEN_LV — ShopNinja.js onTableSelect; bug #121).
+  shopLevel: (need) => e(CODE.NO_LEVEL, withNeed("Chưa đủ cấp đội để mở cửa hàng này", need)),
   towerNotPassed: () => e(CODE.TOWER_NOT_PASSED, "Bạn chưa vượt tầng này"),
   towerBoxOpened: () => e(CODE.TOWER_BOX_OPENED, "Rương tầng này đã mở rồi"),
   mineralMissing: () => e(CODE.MINERAL_MISSING, "Không tìm thấy mỏ này"),

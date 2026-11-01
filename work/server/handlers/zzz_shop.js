@@ -34,8 +34,32 @@ const goodsRow = (id) => {
 };
 
 // Type column of goods2: 1 stamina, 2 gold, 3 arena fights, 10 skill points; the shop refresh ids
-// (ConfigGoods2.ID_SHOP_*) reset the entries sold in that shop.
-const REFRESH_SHOP = { 4001: 1, 5001: 2, 6001: 3, 7001: 4, 8001: 5, 9001: 6, 13001: 7, 16001: 9, 9051: 10 };
+// (ConfigGoods2.ID_SHOP_*) reset the entries sold in that shop. `open` = mốc cấp đội trong
+// ConfigGlobalVar mà CLIENT kiểm trước khi cho mở tab đó (ShopNinja.js onTableSelect, 8 nhánh if/else);
+// server phải giữ đúng điều kiện ấy, nếu không một client còn ở tab bị khoá vẫn trả tiền để làm mới
+// shop chưa mở và danh sách đổi sang hàng của shop khác (#121).
+const SHOP_RULE = {
+  1: { refresh: 4001, open: null },
+  2: { refresh: 5001, open: "MYSTERY_SHOP_OPEN_LV" },
+  3: { refresh: 6001, open: "LIUDAO_SHOP_OPEN_LV" },
+  4: { refresh: 7001, open: "ARENA_OPEN_LV" },
+  5: { refresh: 8001, open: "NINJA_FIGHT_OPEN_LV" },
+  6: { refresh: 9001, open: "GROUP_OPEN_LV" },
+  7: { refresh: 13001, open: "DARK_ARENA_OPEN_LV" },
+  9: { refresh: 16001, open: "CS_DARK_ARENA_OPEN_LV" },
+  10: { refresh: 9051, open: "GROUP_OPEN_LV" },
+};
+const REFRESH_SHOP = {}; // goods2 id làm mới -> shop_type
+for (const t of Object.keys(SHOP_RULE)) REFRESH_SHOP[SHOP_RULE[t].refresh] = Number(t);
+const OPEN_LV = {};
+for (const r of CONF.global_var) OPEN_LV[r.k] = Number(r.v_string);
+// Lỗi khi shop_type còn khoá với cấp đội hiện tại; null = mở được.
+function shopLevelFail(shopType) {
+  const rule = SHOP_RULE[shopType];
+  const need = (rule && OPEN_LV[rule.open]) || 0;
+  if (!need || (Number(S.attr.team_lv) || 0) >= need) return null;
+  return E.shopLevel(need);
+}
 const GOODS_TYPE = { 1: "sp", 2: "gold" }; // goods2 type -> currency field
 const GOODS_SUPPORTED = new Set([1, 2, 3, 10]); // stamina, gold, arena fights, skill points
 const sold = () => S.miscGet("shopSold", () => ({}));
@@ -57,6 +81,12 @@ module.exports = {
     if (Number(row.need_vip_lv) > (Number(S.attr.vip_lv) || 0)) return E.noVip("VIP " + row.need_vip_lv);
     const type = Number(row.type);
     if (!GOODS_SUPPORTED.has(type) && !REFRESH_SHOP[id]) return E.unsupported("mua mục này");
+    // Làm mới shop: shop đó phải đã mở với cấp đội hiện tại (cùng mốc client kiểm ở tab) — nếu không thì
+    // không trả tiền cho một danh sách mà người chơi không được xem (#121).
+    if (REFRESH_SHOP[id]) {
+      const locked = shopLevelFail(REFRESH_SHOP[id]);
+      if (locked) return locked;
+    }
     const fail = S.charge(row.price_type, row.price);
     if (fail) return fail;
     const n = Number(row.value) || 0;
