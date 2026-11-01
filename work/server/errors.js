@@ -222,6 +222,7 @@ const E = {
     + (left === undefined ? "" : " (còn " + Math.ceil(Number(left)) + " giây)")),
   arenaFoe: () => e(CODE.ARENA_FOE, "Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"),
   arenaSelf: () => e(CODE.ARENA_SELF, "Không thể khiêu chiến chính mình"),
+  arenaFull: () => e(CODE.ARENA_FOE, "Bảng xếp hạng Đấu Trường đã kín chỗ, vui lòng thử lại sau"),
 
   // ---- features this test build cannot do (T1c3: an honest "not here", never a fake success) ----
   unsupported: (what) => e(CODE.UNSUPPORTED, "Tính năng " + what + " cần máy chủ thật — bản test này chưa hỗ trợ"),

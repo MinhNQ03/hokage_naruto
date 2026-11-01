@@ -22,8 +22,11 @@ const { CASES, READ_ONLY } = require("./delta_audit");
 
 // Display commands that SHOULD show what other players on the same server did: only the listed
 // fields may change on B/D; every other field of the reply is per character and must not.
+// Kênh chung MỌI server (kể cả C ở server khác): Liên SV đúng nghĩa là liên server (chat_store.js).
+const CROSS_SHARED = { LsvChatHistory: true };
 const SHARED = {
-  LsvChatHistory: ["chats"], // chat thế giới chung theo server
+  LsvChatHistory: ["chats"], // kênh Liên SV chung mọi server
+  ChatMessage: ["chats"], // kênh Thế giới chung theo server (tab Bang/Riêng chỉ có tin của mình)
   GuildGrowthInfo: ["level", "exp", "expRequired", "fund", "skills"], // bang chung theo server; cống hiến/lượt quyên góp theo nhân vật
   // Bang hội là state CHUNG của server (T11d, guild_store.js): A tạo bang thì B/D cùng server phải thấy
   // bang đó trong danh sách/bảng hạng — đúng luật, không phải rò rỉ. `logs` (đơn xin của CHÍNH người
@@ -108,7 +111,7 @@ function compare(round) {
       if (x === base[k].probes[i]) return;
       const p = probes[i];
       if (p.cmd === "__LeakRead") { leakCaught = true; return; }
-      if (SAME_SERVER[k] && SHARED[p.cmd] && unshared(p.cmd, x) === unshared(p.cmd, base[k].probes[i])) { sharedHits.add(p.cmd); return; }
+      if ((SAME_SERVER[k] || CROSS_SHARED[p.cmd]) && SHARED[p.cmd] && unshared(p.cmd, x) === unshared(p.cmd, base[k].probes[i])) { sharedHits.add(p.cmd); return; }
       fails.add(`${k}: ${p.cmd} ${JSON.stringify(p.params)} đổi theo A (vòng ${round}) — ${base[k].probes[i].slice(0, 80)} -> ${x.slice(0, 80)}`);
     });
   }

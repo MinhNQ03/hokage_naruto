@@ -130,8 +130,9 @@ function starterLoadout() {
 // One per-character state bundle. Default is a brand-new account: level 1, the tutorial starts at step
 // 0 (story intro + newbie battle) and the STARTER_* loadout above. MOCK_ADMIN=1 keeps the old seeded
 // test profile (level 50, full bag, finished).
-// Hạng đấu trường của tài khoản mới: bảng xếp hạng của mock có 5 NPC + người chơi (zz_arena ADMIN_RANK).
-const ARENA_START_RANK = 6;
+// Hạng đấu trường của tài khoản mới: 0 = chưa vào đấu trường. Lần đầu mở đấu trường (cấp ≥ 10) mới được
+// cấp một hạng trống ngẫu nhiên 2000–4000 trong bảng xếp hạng CHUNG của server (arena_ladder.js).
+const ARENA_START_RANK = 0;
 
 function makeState() {
   const player = {
@@ -184,8 +185,8 @@ function makeState() {
   const goods2Count = {};
   // Arena challenge fights bought with diamonds (goods2 3001); ArenaInfo.fightCount reads it.
   // lineups/dark_lineups/cross_* hold the formation the player saves (SetArenaLineup & friends).
-  // rank/best_rank: hạng hiện tại và hạng cao nhất từng đạt. Bảng xếp hạng của bản test có 5 NPC + người
-  // chơi, nên hạng đầu tiên của một tài khoản mới là 6 (handlers/zz_arena.js). best_rank nuôi thành tựu
+  // rank/best_rank: bản sao hạng hiện tại / hạng cao nhất từng đạt (nguồn: arena_ladder.js, 0 = chưa vào
+  // đấu trường). best_rank nuôi thành tựu
   // 70001-70004 và thư thưởng hạng đấu trường hằng ngày (side_effects.js, bảng arena_rank_box).
   // win_count/history: số trận thắng + nhật ký trận cho PkVo.win_count và ArenaFightHistory (bug #47).
   const arena = { fight_count: 0, win_count: 0, rank: ARENA_START_RANK, best_rank: ARENA_START_RANK,
@@ -514,6 +515,12 @@ function charge(priceType, price) {
 // Opponent (NPC) heroes for arena-style screens, independent of what the player owns.
 const NPC_IDS = Object.keys(qualities).map(Number).sort((a, b) => a - b).slice(0, 30);
 const npcHero = (id, lv) => newHero(id, lv, Math.max(...qualities[id]));
+// NPC đấu trường (arena_ladder.js): ninja ở phẩm chỉ định (không vượt phẩm cao nhất ninja đó có), kỹ năng cấp 1.
+const npcHeroQ = (id, lv, quality) => {
+  const qs = qualities[id] || [1];
+  const q = qs.includes(quality) ? quality : Math.min(Math.max(...qs), Math.max(Math.min(...qs), quality));
+  return newHero(id, lv, q);
+};
 
 // Chiến lực của MỘT ninja = công thức client (Hero.getPower): hp*0.1 + atk*0.6 + def*0.3 + mp*0.6 +
 // mp_def*0.3 + cri*25 + mp_cri*25 + tổng cấp kỹ năng*4. Dùng chung cho bảng xếp hạng đấu trường
@@ -528,7 +535,7 @@ function heroPower(h) {
 }
 
 module.exports = {
-  ADMIN, CONFIG, NPC_IDS, npcHero, heroPower, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
+  ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
   registerOnline, releaseOnline, onlineState, onlineView, onlineStates, onlineCount, markPlayed, hasPlayed,

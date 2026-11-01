@@ -175,9 +175,10 @@ async function main() {
 
   // --- 8. chat thế giới: chung trong S1 (B thấy, đúng người gửi), không sang S2 ---
   const msg = "iso-" + ts;
-  const cs = await rpc(a1, "LsvChatSend", [msg]);
+  // Kênh Thế giới theo server (chat_store.js); Liên SV thì cố ý dùng chung mọi server (tests/t11g_chat.js).
+  const cs = await rpc(a1, "Chat", [0, "", 0, msg, 0]);
   check("chat: A gửi ok", !cs.error, JSON.stringify(cs.error || ""));
-  const line = async (ws) => (await rpc(ws, "LsvChatHistory", [])).data.chats.find((c) => c.msg === msg);
+  const line = async (ws) => (await rpc(ws, "ChatMessage", [0])).data.chats.find((c) => c.msg === msg);
   const [cB, cA2] = [await line(b1), await line(a2)];
   check("chat: B/S1 thấy tin của A", !!cB && cB.player_id === a1.playerId, cB ? "player_id=" + cB.player_id : "không thấy");
   check("chat: A/S2 không thấy", !cA2, cA2 ? "lọt sang S2" : "không thấy");

@@ -107,6 +107,7 @@ function dailyCount() {
   if (S.ADMIN) CARD_KEYS.forEach((k) => { out[k] = NOW() + 30 * DAY; });
   const draws = S.boxDraws || {};
   out.GOLD_BOX_COUNT = draws[2] || 0;
+  out.BEAST_STONE_EXP = S.dayCount("BEAST_STONE_EXP"); // lượt nâng Vĩ thú bằng KC hôm nay (zzz_beast.js)
   out.FIRST_BUY_NONE_FREE_BRONZE_BOX = draws[1] ? 1 : 0;
   out.FIRST_BUY_NONE_FREE_GOLD_BOX = draws[2] ? 1 : 0;
   // Tiến độ là bộ đếm THẬT (side_effects.advance cộng theo bảng TABLE), không gán sẵn max(1, amount)

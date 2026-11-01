@@ -292,8 +292,8 @@ class Bot {
       { name: "signIn", w: 1, ok: () => !this.view.signedIn, run: () => this.call("SignIn", []) },
       { name: "chat", w: 7, ok: () => true, run: () => {
         const line = CHAT_LINES[Math.floor(Math.random() * CHAT_LINES.length)];
-        // Kênh thế giới: LsvChatSend [nội dung]; kênh chia sẻ: Chat [type, ?, ?, nội dung] (trống = lỗi).
-        return Math.random() < 0.5 ? this.call("LsvChatSend", [line]) : this.call("Chat", [1, "", 0, line]);
+        // Kênh Liên SV: LsvChatSend [nội dung]; kênh Thế giới: Chat [0, "", 0, nội dung] (trống = lỗi).
+        return Math.random() < 0.5 ? this.call("LsvChatSend", [line]) : this.call("Chat", [0, "", 0, line]);
       } },
       { name: "arena", w: 6, ok: () => true, run: async () => {
         const mf = await this.call("MatchFighters", []);

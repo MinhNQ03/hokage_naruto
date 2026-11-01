@@ -53,6 +53,13 @@ const askOne = (cmd, params) => new Promise((resolve) => {
 });
 // TreasureInfo chỉ trả cứ điểm CÓ THẬT (#57): chiếm một mỏ rồi hỏi bằng chính id đó.
 const PARAMS = {
+  // Nhắn riêng tra tên người nhận (chat_store.js): đặt tên cho chính nhân vật kiểm rồi tra tên đó.
+  GetPlayerId: async () => {
+    const info = await askOne("PlayerInfo", []);
+    let name = (((info && info.data) || {}).player_attr || {}).team_name || "";
+    if (!name) { name = "Paths" + Date.now().toString(36).slice(-6); await askOne("CreateRole", [name]); }
+    return [name];
+  },
   TreasureInfo: async () => {
     // Đã có mỏ thì hỏi luôn mỏ đó; chưa có mới chiếm một mỏ (chạy lại nhiều lần vẫn ổn định).
     const mine = (((await askOne("PlayerTreasure", [])).data) || {}).treasures || [];

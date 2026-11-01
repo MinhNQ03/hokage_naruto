@@ -19,6 +19,8 @@ global.__currency = S.currency;
 global.__player = S.attr;
 const store = require(path.join(SERVER, "beast_store"));
 const social = require(path.join(SERVER, "social_store"));
+const CHAT = require(path.join(SERVER, "chat_store"));
+const chatTotal = () => Object.values(CHAT.counts()).reduce((a, b) => a + b, 0);
 // T11d: bang hội là state CHUNG của server (guild_store.js) — không nằm trong snapshot nhân vật, nên
 // audit cần khoá snapshot riêng cho cấu hình bang và một setup tạo bang THẬT (qua API của store) trước
 // khi gọi lệnh cần "đang ở trong bang".
@@ -50,7 +52,8 @@ function snap() {
   out["S.goods2Count"] = JSON.stringify(S.goods2Count);
   // Social state (world chat + black list) and the saved formations: these are lists the player sees,
   // so a command that writes one must show up here (review point 1: chat/black list/lineup).
-  out["_chats"] = social.chats.length;
+  out["_chats"] = chatTotal();
+  out["_lsv"] = CHAT.counts().lsv;
   out["_blacks"] = social.blacks.length;
   for (const bag of LINEUP_BAGS) {
     for (const team of ["1", "2"]) {
@@ -74,6 +77,10 @@ function snap() {
   out["_name"] = String(S.attr.team_name || "");
   return out;
 }
+CHAT.clear();
+// Lần đầu mở đấu trường là lúc được cấp hạng (arena_ladder.js): gọi một lần TRƯỚC khi chụp BASE để
+// phép chụp (đọc ArenaInfo) không bị tính là "đổi state" ở case đầu tiên.
+handlers.ArenaInfo();
 const BASE = snap();
 function restore() {
   for (const k of ATTR_NUM) if ("attr." + k in BASE) S.attr[k] = BASE["attr." + k];
@@ -102,7 +109,7 @@ function restore() {
   }
   for (const t of ["arena", "goods2Count"]) Object.assign(S[t], JSON.parse(BASE["S." + t]));
   S.attr.team_name = BASE["_name"] || "";
-  social.chats.length = BASE["_chats"]; // cases only append
+  CHAT.clear(); // BASE chụp lúc kênh còn trống (xem dòng BASE = snap())
   social.blacks.length = BASE["_blacks"];
   // Bang hội là state chung của server: mỗi case bắt đầu từ "chưa có bang nào" (setup tự tạo bang khi
   // cần), nếu không bang của case trước sẽ làm lệnh của case sau đổi nghĩa.
@@ -437,9 +444,8 @@ const CASES = [
   { cmd: "UpgradeBaMen", params: [1], errorOnly: true, note: "chưa có dữ liệu bát môn -> lỗi" },
 
   // --- review T1c3 mục 1: những lệnh từng trả "ok" mà không lưu gì ---
-  { cmd: "Chat", params: [1, "", 0, "xin chào thế giới"], expect: { "_chats": 1 }, note: "chat share: tin nhắn vào lịch sử chat thế giới" },
-  { cmd: "LsvChatSend", params: ["alô"], expect: { "_chats": 1 }, note: "gửi chat thế giới: tin nhắn vào LsvChatHistory" },
-  { cmd: "SendLatern", params: ["loa thử"], expect: { "_chats": 1 }, note: "loa thế giới: tin nhắn vào lịch sử chat" },
+  { cmd: "Chat", params: [0, "", 0, "xin chào thế giới"], expect: { "_chats": 1 }, note: "chat thế giới: tin vào kênh Thế giới (ChatMessage [0]), KHÔNG vào Liên SV" },
+  { cmd: "LsvChatSend", params: ["alô"], expect: { "_chats": 1, "_lsv": 1 }, note: "chat Liên SV: tin vào LsvChatHistory" },
   { cmd: "AddBlack", params: [12345, 10010, 30, "Người chơi xấu"], expect: { "_blacks": 1 }, note: "chặn người chơi: vào BlackList" },
   { cmd: "RemoveFromBlack", setup: () => { handlers.AddBlack([12345, 10010, 30, "Người chơi xấu"]); }, params: [12345], expect: { "_blacks": -1 }, negativeGain: ["_blacks"], note: "bỏ chặn: ra khỏi BlackList" },
   // Player.js:649 getFrame đọc khung = floor(icon / 100000) nên icon phải mang số khung.
@@ -529,7 +535,7 @@ const READ_ONLY = [
   "GetChapterPerDayCountMulti", "GetChatFightData", "GetEventProcess", "GetFaceBookUrl",
   "GetGroupFighter", "GetGroupHires", "GetGroupLinuUp", "GetGroupResource",
   "GetHeroAwakeTasks", "GetHeroLineup", "GetHeros", "GetLastDialog", "GetLastGuide",
-  "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires", "GetPlayerId",
+  "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires",
   "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
   "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
@@ -553,6 +559,10 @@ const READ_ONLY = [
 // battle replay, it only signs a session for a fight, or the state it moves lives inside another
 // module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
+  // Chat (chat_store.js): hô to chỉ đẩy chữ chạy cho người đang online — không ghi state nào.
+  SendLatern: "hô to = chữ chạy đẩy cho cả server (Lantern type 8), không lưu lịch sử chat",
+  // Nhắn riêng: tra tên người nhận trong danh bạ tên của server; tên trống / không có -> lỗi rõ.
+  GetPlayerId: "tra id người nhận theo tên (danh bạ tên server); tên trống hoặc không có -> lỗi",
   // Chỉ trả cứ điểm CÓ THẬT (mỏ của mình hoặc mỏ địch vừa tìm); id lạ thì báo lỗi thay vì bịa một
   // cứ điểm NPC mới (#57). Client chỉ gọi bằng id đã có trong danh sách (`MineralItemRender.js:391/411`).
   TreasureInfo: "chỉ trả cứ điểm có thật trong danh sách; id lạ báo lỗi (không bịa mỏ)",
@@ -606,6 +616,7 @@ const EXEMPT = {
 // no-op is right here. Anything else that answers success without moving a number is the silent
 // failure of work/tools/dsh/LESSONS.md and FAILs the audit (review T1c3 mục 2).
 const NOOP_OK = {
+  SendLatern: "chỉ đẩy gói Lantern cho người đang online (tests/t11g_chat.js kiểm người khác nhận được)",
   AfterNinjaFight: "chỉ mở wave kế trong module zz_modes",
   AfterNoEndTowerFight: "chỉ tăng tầng trong module zz_modes",
   AfterTowerFight: "chỉ tăng tầng trong module zz_modes",

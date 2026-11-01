@@ -49,6 +49,12 @@ function nameTaken(serverId, name, exceptId) {
   return owner !== undefined && owner !== Number(exceptId || 0);
 }
 
+// id nhân vật mang tên này ở server (0 = không có / danh bạ chưa nạp). Nhắn riêng tra tên qua đây.
+function idOf(serverId, name) {
+  const m = byServer.get(Number(serverId));
+  return (m && m.get(key(name))) || 0;
+}
+
 function reserveName(serverId, name, id) {
   const sid = Number(serverId);
   const m = byServer.get(sid) || new Map();
@@ -67,4 +73,4 @@ function reset() {
   loading.clear();
 }
 
-module.exports = { ensureLoaded, loaded, nameTaken, reserveName, releaseName, reset };
+module.exports = { ensureLoaded, loaded, nameTaken, idOf, reserveName, releaseName, reset };

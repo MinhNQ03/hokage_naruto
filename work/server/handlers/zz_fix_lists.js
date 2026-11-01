@@ -71,9 +71,9 @@ module.exports = {
     const have = soul ? Number(S.items[soul.id]) || 0 : 0;
     if (have < need) return E.noSoul(need);
     store.unlockBeasts(heroId);
-    const all = store.beastsByHero;
-    S.push("Beast", { beast: all[heroId] });
-    return { Beasts: all };
+    // KHÔNG push `Beast` ở đây: listener của màn Vĩ thú đọc push đó như MỘT bản ghi (TailsUpgrade.updateTails)
+    // và reply `Beasts` đã đủ để client dựng lại danh sách (TailsUpgrade.js:449-455).
+    return { Beasts: store.beastsByHero };
   },
   // Trùng tên với push `Beast` (Player.updateTails): chỉ ĐỌC vĩ thú của ninja, không mở khoá.
   Beast: (params = []) => ({ beast: store.beastsByHero[Number(params[0])] || [] }),
