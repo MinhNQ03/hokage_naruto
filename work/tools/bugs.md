@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 56 | 19 | **80** |
+| `fixed` | 5 | 57 | 20 | **82** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **59** | **48** | **112** |
+| **Tổng** | **5** | **60** | **49** | **114** |
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
@@ -161,6 +161,8 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 110 | Đăng ký tài khoản | Nhãn **tiếng Trung "确认密码"** ở ô thứ 3 | minor | 9 | fixed fc4fb071 | `reports/T4b/t4b_40_signup_after.png`; `scan_chinese` |
 | 111 | Điểm danh (tự nhận) | Mở màn là **tự nhận** thưởng, lịch ghi "đã điểm danh 31 lần" | major | 10 | trùng #17 (fixed 909f52c5) | `reports/TJ/tj4_06_signin.png`; `ws_verify.txt [17]` |
 | 112 | Thành tựu (nhận thưởng) | Server kiểm `pre_id` + `target_type` (1/3/4/5/6/7/8) trước khi trao thưởng; chưa đạt ⇒ lỗi 24002 | minor | 10 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `zzz_achievements.js` reached() |
+| 113 | Đấu trường → Bảng XH | Bảng xếp hạng TRẮNG + toast "Có lỗi khi hiển thị dữ liệu" (top 1–3 bể): PkRankView lấy khoá mảng làm hạng ⇒ hạng 0 ⇒ thiếu ảnh `pvp_panel_0` | major | 11 | fixed cce08c00 | `reports/T12c/83_rankview.png` (trước), `reports/T12c/85_rank_fixed.png` (sau); `tests/t12c_arena.js` |
+| 114 | Chat (giao diện) | Tab Thế giới mở ra không nạp lịch sử; nhãn tab Riêng bị ô nhập đè; Hô to ghi "VIP1 trở lên" trong khi cần VIP 12 | minor | 9 | fixed 8ba052a8 | `reports/T12c/101_chat_private.png` → `reports/T12c/103_private_final.png`; `tests/t12c_chat.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
