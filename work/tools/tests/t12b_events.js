@@ -160,19 +160,26 @@ const itemsOf = (row) => String(row.items || "");
     "VIP Pack 12 dòng đúng thứ tự VIP 9 → VIP 20 (" + vip[0].title + " … " + vip[11].title + ")");
   check(vip.every((a, i) => String(a.conditions) === "1," + (9 + i)),
     "mỗi dòng VIP ghi mốc chặn ở conditions[1] (client tô xám nút khi vip_lv < mốc — ActivityItemRender.js:97-106)");
-  const wantVip = {
-    9: "1,20120,10-1,10490,10",
-    15: "1,20120,120-1,10490,120-1,20,1",
-    16: "1,21,1-1,10430,100-1,10140,500",
-    17: "1,22,1-1,10430,200-1,10140,1000",
-    18: "1,23,1-1,10430,300-1,10140,1500",
-    19: "1,24,1-1,10430,400-1,10140,2000",
-    20: "1,25,1-1,10430,500-1,10140,2500",
-  };
-  for (const [k, want] of Object.entries(wantVip)) {
-    const row = vip.find((a) => String(a.title).indexOf("VIP " + k) > 0);
-    check(!!row && itemsOf(row) === want, "VIP " + k + " quà = " + want + " (thực tế " + (row ? itemsOf(row) : "thiếu dòng") + ")");
+  // ĐỦ 12 dòng như ảnh (không kiểm mẫu): VIP 9..14 = Itachi hồn ×N + cuộn nâu ×N (N = 10/20/40/60/80/100);
+  // VIP 15 thêm khung; VIP 16..20 = khung Svip1..5 + chìa vàng (100..500) + bí đỏ (500..2500).
+  const VIP_SOUL = [10, 20, 40, 60, 80, 100, 120];   // ảnh: VIP 9…15 = ×10/×20/×40/×60/×80/×100/×120
+  const wantVip = {};
+  for (let i = 0; i < VIP_SOUL.length; i++) {        // VIP 9…14
+    const n = VIP_SOUL[i];
+    wantVip[9 + i] = "1,20120," + n + "-1,10490," + n + (9 + i === 15 ? "-1,20,1" : "");
   }
+  for (let k = 16; k <= 20; k++) {
+    const j = k - 16;
+    wantVip[k] = "1," + (21 + j) + ",1-1,10430," + (100 * (j + 1)) + "-1,10140," + (500 * (j + 1));
+  }
+  const vipBad = Object.entries(wantVip).filter(([k, want]) => {
+    const row = vip.find((a) => String(a.title).indexOf("VIP " + k + "(") > 0 || String(a.title).indexOf("VIP " + k) > 0);
+    return !row || itemsOf(row) !== want;
+  });
+  check(vip.length === 12 && Object.keys(wantVip).length === 12 && vipBad.length === 0,
+    "VIP Pack: CẢ 12 dòng VIP 9…20 quà đúng ảnh (hồn Itachi + cuộn theo nhịp 10/20/40/60/80/100; " +
+    "VIP 15 có khung; VIP 16…20 = khung Svip1…5 + chìa 100…500 + bí đỏ 500…2500) — sai: " +
+    vipBad.map(([k]) => k).join(","));
 
   const equip = byName(ev[2], "Equip Exchange") || [];
   const equipWant = [
@@ -187,11 +194,38 @@ const itemsOf = (row) => String(row.items || "");
   const dia = byName(ev[2], "Diamond Exchange") || [];
   check(dia.length === 4 && itemsOf(dia[0]) === "1,10470,5" && itemsOf(dia[2]) === "1,10430,25",
     "Diamond Exchange: cuộn ×5 / chìa vàng ×25 như ảnh");
+  // Spin Exchange: ĐỦ 38 dòng theo đúng thứ tự ảnh — 11 ninja đọc được tên ×2 (hồn ×10 / ×50 → chìa
+  // vàng ×5 / ×25), 11 dòng mảnh/hồn, 5 dòng vật liệu. (8 mục "[ninja]" của ảnh không đọc được tên ⇒ không
+  // dựng, xem báo cáo.)
+  const SPIN = [
+    ["1,21050,10", "1,10430,5"], ["1,21050,50", "1,10430,25"],
+    ["1,21030,10", "1,10430,5"], ["1,21030,50", "1,10430,25"],
+    ["1,21010,10", "1,10430,5"], ["1,21010,50", "1,10430,25"],
+    ["1,20990,10", "1,10430,5"], ["1,20990,50", "1,10430,25"],
+    ["1,20980,10", "1,10430,5"], ["1,20980,50", "1,10430,25"],
+    ["1,20950,10", "1,10430,5"], ["1,20950,50", "1,10430,25"],
+    ["1,20920,10", "1,10430,5"], ["1,20920,50", "1,10430,25"],
+    ["1,20910,10", "1,10430,5"], ["1,20910,50", "1,10430,25"],
+    ["1,20890,10", "1,10430,5"], ["1,20890,50", "1,10430,25"],
+    ["1,20870,10", "1,10430,5"], ["1,20870,50", "1,10430,25"],
+    ["1,20850,10", "1,10430,5"], ["1,20850,50", "1,10430,25"],
+    ["1,31604,5", "1,10430,5"], ["1,31602,5", "1,10430,5"], ["1,31605,5", "1,10430,5"],
+    ["1,31603,5", "1,10430,5"], ["1,31601,5", "1,10430,5"],
+    ["1,20850,100", "1,10430,5"],
+    ["1,31604,500", "1,10430,5"], ["1,31602,500", "1,10430,5"], ["1,31605,500", "1,10430,5"],
+    ["1,31603,500", "1,10430,5"], ["1,31601,500", "1,10430,5"],
+    ["1,10140,1000", "1,10430,50"], ["1,10050,10000", "1,10140,20"], ["1,10210,1000", "1,10140,20"],
+    ["1,10220,1000", "1,10210,20"], ["1,10230,1000", "1,10210,20"],
+  ];
   const spin = byName(ev[2], "Spin Exchange") || [];
-  check(spin.length === 38 && String(spin[0].conditions) === "99999;0;1,21050,10" &&
-    String(spin[1].conditions) === "99999;0;1,21050,50" &&
-    String(spin[37].conditions) === "99999;0;1,10230,1000",
-    "Spin Exchange: mỗi ninja đọc được tên một cặp ×10/×50 rồi mảnh/vật liệu đúng thứ tự ảnh (dòng 1 Jigen ×10, dòng 38 Tem ×1000)");
+  const spinBad = SPIN.map((w, i) => {
+    const a = spin[i];
+    return !a || String(a.conditions) !== "99999;0;" + w[0] || itemsOf(a) !== w[1] ? (i + 1) + ":" + (a ? a.conditions + "→" + itemsOf(a) : "thiếu") : null;
+  }).filter(Boolean);
+  check(spin.length === 38 && spinBad.length === 0,
+    "Spin Exchange: ĐỦ 38 dòng đúng thứ tự ảnh (11 ninja ×2 hồn ×10/×50 → chìa ×5/×25, 11 mảnh/hồn, " +
+    "5 vật liệu: 1000 Bí đỏ→chìa ×50, 10000 Huân Chương→bí đỏ ×20, 1000 Kẹo/Búp bê→…, 1000 Tem→kẹo ×20) — sai: " +
+    spinBad.slice(0, 4).join(" | "));
 
   const login7 = byName(ev[3], "2026 - 7D Login") || [];
   check(login7.every((a) => Number(a.types) === 7), "7D Login dùng types 7 (đăng nhập tích luỹ) như ảnh");
@@ -205,10 +239,27 @@ const itemsOf = (row) => String(row.items || "");
   const nap = byName(ev[4], "Nạp Mỗi Ngày") || [];
   check(nap.length === 10 && String(nap[0].conditions) === "1" && String(nap[9].conditions) === "800",
     "Nạp Mỗi Ngày 10 mốc $1..$800 (types 1 = tổng nạp)");
-  check(itemsOf(nap[0]) === "1,20020,1-4,0,1000-3,0,1000000-1,10140,1-1,10210,1-1,180,1",
-    "mốc $1 quà: ninja ×1 + KC 1000 + vàng 1M + bí ngô 1 + kẹo 1 + mì (thực tế " + itemsOf(nap[0]) + ")");
-  check(itemsOf(nap[9]) === "1,20020,267-4,0,400000-3,0,400000000-1,10140,400-1,10210,400-1,10460,4000-1,60010,400",
-    "mốc $800 quà: ninja ×267 + KC 400k + vàng 400M + bí ngô/kẹo 400 + xanh 4000 + xương 400");
+  // ĐỦ 10 mốc theo bảng ảnh: ninja, KC, vàng, bí đỏ = kẹo = số bậc, vật phẩm xanh (0 khi ảnh ghi "?"),
+  // mì (3 mốc đầu), xương (từ $20). Ô "?" trong ảnh để TRỐNG chứ không bịa số.
+  const NAP = [
+    [1, 1, 1000, 1000000, 1, 0, 1, 0], [5, 2, 4000, 4000000, 4, 40, 1, 0],
+    [10, 3, 5000, 5000000, 5, 0, 1, 0], [20, 7, 10000, 10000000, 10, 100, 0, 10],
+    [60, 20, 30000, 30000000, 30, 300, 0, 30], [120, 40, 60000, 60000000, 60, 600, 0, 60],
+    [200, 67, 100000, 100000000, 100, 1000, 0, 100], [300, 100, 150000, 150000000, 150, 1500, 0, 150],
+    [500, 167, 250000, 250000000, 250, 2500, 0, 250], [800, 267, 400000, 400000000, 400, 4000, 0, 400],
+  ];
+  const napBad = NAP.map(([USD, ninja, kc, gold, pumpkin, green, mi, bone], i) => {
+    const a = nap[i] || {};
+    let want = "1,20020," + ninja + "-4,0," + kc + "-3,0," + gold + "-1,10140," + pumpkin + "-1,10210," + pumpkin;
+    if (green) want += "-1,10460," + green;
+    if (mi) want += "-1,180,1";
+    if (bone) want += "-1,60010," + bone;
+    return String(a.conditions) === String(USD) && itemsOf(a) === want ? null
+      : "$" + USD + (a.conditions !== String(USD) ? " (mốc " + a.conditions + ")" : " quà " + itemsOf(a));
+  }).filter(Boolean);
+  check(nap.length === 10 && napBad.length === 0,
+    "Nạp Mỗi Ngày: ĐỦ 10 mốc $1…$800 đúng bảng ảnh (ninja ×1…×267, KC, vàng, bí đỏ = kẹo, xanh, mì, xương) — sai: " +
+    napBad.slice(0, 4).join(" | "));
 
   const apple = (byName(ev[99], "Táo Đấu Trường") || [])[0];
   check(!!apple && Number(apple.types) === 15 && String(apple.conditions) === "999999;0;1,10150,100" && itemsOf(apple) === "1,10430,1",
