@@ -12,7 +12,9 @@ const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const DAILY_FIGHTS = 5; // PkView.DAILY_FIGHTS
 const TIME_COLD = 600;  // PkView.TIME_COLD
-const NPC1 = 900001, NPC2 = 900002, NPC_MISSING = 777777;
+const NPC_MISSING = 777777;
+// T12 (arena_ladder.js): hạng 1..N có thể đã do NHÂN VẬT THẬT giữ trước, NPC = 900000+hạng chỉ tồn tại
+// khi hạng đó TRỐNG, nên đối thủ phải lấy từ MatchFighters (PkView.js vẽ 5 ô từ đó), không viết cứng id.
 
 let passes = 0, fails = 0;
 const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (ok) passes += 1; else fails += 1; };
@@ -54,6 +56,9 @@ const attr = async (s) => D(await s.ask("PlayerInfo", [])).player_attr || {};
 const info = async (s) => D(await s.ask("ArenaInfo", []));
 const hist = async (s) => D(await s.ask("ArenaFightHistory", [])).history || [];
 const ranksOf = (s) => s.ask("ArenaRank", []).then((r) => (D(r).ranks || []).map((x) => Number(x.rank)));
+// 5 đối thủ client vẽ, xếp theo hạng (số nhỏ hơn = hạng cao hơn mình).
+const foesOf = (s) => s.ask("MatchFighters", []).then((r) => Object.values(D(r) || {})
+  .filter((x) => Number(x.fighter_id)).sort((a, b) => Number(a.rank) - Number(b.rank)));
 
 async function login(name, pw) {
   const s = await connect();
@@ -71,8 +76,9 @@ async function login(name, pw) {
   // ---------- #46. ArenaInfo: rank là PkVo + thời gian chờ ----------
   const ai = await info(A);
   const rk = ai.rank || {};
-  check(typeof ai.rank === "object" && Number(rk.rank) === 6,
-    "ArenaInfo.rank là OBJECT PkVo (hạng " + rk.rank + ") — PkView.js:68 `new PkVo(data.rank)`, không phải số " + ai.rank);
+  const rkNum = Number(rk.rank);
+  check(typeof ai.rank === "object" && rkNum >= 2000 && rkNum <= 4000,
+    "ArenaInfo.rank là OBJECT PkVo + hạng TRỐNG ngẫu nhiên 2000–4000 khi mở lần đầu (hạng " + rk.rank + ") — PkView.js:68 `new PkVo(data.rank)`, arena_ladder.js START_MIN/START_MAX");
   const own = D(await A.ask("GetHeros", [])).heros || {};
   const defIds = (JSON.parse(rk.def_heros || "[]") || []).map((x) => Number(x.hero_id));
   check(defIds.length > 0 && defIds.every((id) => !!own[id]),
@@ -85,11 +91,15 @@ async function login(name, pw) {
   // ---------- đối thủ không có thật ----------
   const miss = await A.ask("ArenaFight", [NPC_MISSING, 1, "", "", 1]);
   check((errOf(miss) || {}).code === 20003, "ArenaFight với fighter_id lạ = lỗi 20003 'chưa tìm thấy đối thủ': " + JSON.stringify(errOf(miss)));
-  const self = await A.ask("ArenaFight", [Number(D(await A.ask("GetPlayerId", [])).playerId || 0) || -1, 1, "", "", 1]);
+  const self = await A.ask("ArenaFight", [Number(rk.fighter_id) || -1, 1, "", "", 1]);
   check(!!errOf(self), "ArenaFight vào chính mình = lỗi: " + JSON.stringify(errOf(self)));
 
   // ---------- một trận: tiêu 1 lượt, đặt chờ 600 s ----------
-  const f1 = await A.ask("ArenaFight", [NPC1, 1, "", "", 1]);
+  const foes1 = await foesOf(A);
+  check(foes1.length === 5 && foes1.every((f) => Number(f.rank) < rkNum),
+    "MatchFighters: 5 đối thủ, đều hạng cao hơn mình (" + foes1.map((f) => f.rank).join(",") + " < " + rkNum + ")");
+  const foe1 = foes1[0] || {};
+  const f1 = await A.ask("ArenaFight", [Number(foe1.fighter_id), 1, "", "", 1]);
   const d1 = D(f1);
   check(!errOf(f1) && (d1.isWin === 0 || d1.isWin === 1) && d1.skipReply === 1,
     "ArenaFight trả skipReply=1 + isWin=" + d1.isWin + " (kết quả do server so chiến lực hai đội, không còn luôn 1)");
@@ -100,7 +110,7 @@ async function login(name, pw) {
   check(Math.abs(now - Number(ai2.lastFightTime)) < 60, "lastFightTime là thời điểm thật (lệch " + Math.abs(now - ai2.lastFightTime) + " s)");
 
   // ---------- trận kế bị chặn vì đang chờ ----------
-  const blocked = await A.ask("ArenaFight", [NPC2, 1, "", "", 2]);
+  const blocked = await A.ask("ArenaFight", [Number((foes1[1] || {}).fighter_id || 0), 1, "", "", 2]);
   check((errOf(blocked) || {}).code === 20005 && /giây/.test((errOf(blocked) || {}).msg || ""),
     "trận kế bị chặn bởi thời gian chờ = lỗi 20005: " + JSON.stringify(errOf(blocked)));
   const ai3 = await info(A);
@@ -117,8 +127,8 @@ async function login(name, pw) {
   // ---------- #47. kết quả client báo là CHUẨN: báo thắng ⇒ đổi hạng + ghi lịch sử ----------
   const before = await info(A);
   const rankBefore = Number(before.rank.rank);
-  const foeRank = Number(D(await A.ask("MatchFighters", []))[String(1)] ? 1 : 1); // hạng của NPC1 trong bảng
-  const rep = await A.ask("ArenaFightReport", [NPC1, 1, 0]);
+  const foeRank = Number(foe1.rank); // hạng của đối thủ vừa đánh (ô đầu MatchFighters)
+  const rep = await A.ask("ArenaFightReport", [Number(foe1.fighter_id), 1, 0]);
   const after = await info(A);
   const rankAfter = Number(after.rank.rank);
   check(!errOf(rep) && rankAfter === foeRank && rankAfter < rankBefore,
@@ -133,43 +143,54 @@ async function login(name, pw) {
   check(new Set(ranks).size === ranks.length, "bảng xếp hạng không trùng hạng sau khi đổi: " + JSON.stringify(ranks));
 
   // ---------- báo cáo cho trận không tồn tại ----------
-  const stale = await A.ask("ArenaFightReport", [NPC2, 0, 0]);
+  const stale = await A.ask("ArenaFightReport", [Number((foes1[2] || {}).fighter_id || 0), 0, 0]);
   check((errOf(stale) || {}).code === 18006, "ArenaFightReport cho trận không có = lỗi 18006: " + JSON.stringify(errOf(stale)));
 
   // ---------- hết 5 lượt/ngày ----------
-  for (let i = 0; i < DAILY_FIGHTS; i++) { await A.ask("ClearArenaFightCD", []); await A.ask("ArenaFight", [NPC2, 1, "", "", i + 3]); }
+  for (let i = 0; i < DAILY_FIGHTS; i++) {
+    await A.ask("ClearArenaFightCD", []);
+    const fs = await foesOf(A);
+    await A.ask("ArenaFight", [Number((fs[0] || {}).fighter_id || 0), 1, "", "", i + 3]);
+  }
   await A.ask("ClearArenaFightCD", []);
-  const over = await A.ask("ArenaFight", [NPC2, 1, "", "", 99]);
+  const overFoes = await foesOf(A); // đối thủ phải còn tồn tại: hạng vừa thắng giờ do chính A giữ
+  const over = await A.ask("ArenaFight", [Number((overFoes[0] || {}).fighter_id || 0), 1, "", "", 99]);
   const aiOver = await info(A);
   check((errOf(over) || {}).code === 20006 && Number(aiOver.fightCount) === DAILY_FIGHTS,
-    "quá " + DAILY_FIGHTS + " lượt/ngày = lỗi 20006, fightCount = " + aiOver.fightCount);
+    "quá " + DAILY_FIGHTS + " lượt/ngày = lỗi 20006, fightCount = " + aiOver.fightCount + " — " + JSON.stringify(errOf(over) || "không lỗi"));
 
   // ---------- đối thủ là NGƯỜI THẬT: hạng của họ đổi qua persist.editOther ----------
-  // B thắng NPC1 (báo cáo kết quả) ⇒ B hạng 1. D là tài khoản mới (hạng 6, số lớn hơn = hạng thấp hơn)
-  // nên D thắng B là ĐÚNG luật "hạng bên công thấp hơn thì đổi hạng" — hạng của B là state của NGƯỜI KHÁC,
-  // phải được ghi qua persist.editOther.
+  // Hai tài khoản mới nhận hạng trống NGẪU NHIÊN (arena_ladder.js: 2000–4000), nên vai do HẠNG quyết
+  // định: bên hạng THẤP hơn (số lớn hơn) là bên công, thắng thì đổi chỗ với bên thủ — đúng luật "thắng
+  // hạng cao hơn thì đổi hạng". Hạng của bên thủ là state của NGƯỜI KHÁC ⇒ ghi qua persist.editOther.
   const upB = await auth("signup", ["t11c_ar_b_" + stamp, "pw" + stamp]);
   const B = await login(upB[0], upB[1]);
-  const bId = Number(D(await B.ask("GetPlayerId", [])).playerId);
-  await B.ask("ArenaFight", [NPC1, 1, "", "", 1]);
-  await B.ask("ArenaFightReport", [NPC1, 1, 0]);
-  const bRank = Number((await info(B)).rank.rank);
   const upD = await auth("signup", ["t11c_ar_d_" + stamp, "pw" + stamp]);
   const D3 = await login(upD[0], upD[1]);
+  const bId = Number((await info(B)).rank.fighter_id);
+  const dId = Number((await info(D3)).rank.fighter_id);
+  const bRank0 = Number((await info(B)).rank.rank);
   const dRank0 = Number((await info(D3)).rank.rank);
-  check(bRank < dRank0, "B hạng " + bRank + " (cao hơn) < D hạng " + dRank0 + " ⇒ D thắng B thì đổi hạng");
-  const vsB = await D3.ask("ArenaFight", [bId, 1, "", "", 777]);
-  const repB = await D3.ask("ArenaFightReport", [bId, 1, 0]);
-  const dRankAfter = Number((await info(D3)).rank.rank);
-  const bRankAfter = Number((await info(B)).rank.rank);
-  check(!errOf(vsB) && !errOf(repB) && dRankAfter === bRank && bRankAfter === dRank0,
-    "thắng người thật: D " + dRank0 + "→" + dRankAfter + ", B " + bRank + "→" + bRankAfter + " (đổi hạng hai bên, B ghi qua editOther)");
-  // B đăng nhập lại: hạng đã đổi phải được LƯU (T5b ghi DB sau lệnh), không mất khi vào lại.
-  try { B.ws.close(); } catch (e) { /* đã đóng */ }
+  const atk = bRank0 > dRank0 ? B : D3;
+  const def = atk === B ? D3 : B;
+  const defId = atk === B ? dId : bId;
+  const atkRank0 = atk === B ? bRank0 : dRank0;
+  const defRank0 = atk === B ? dRank0 : bRank0;
+  check(defRank0 < atkRank0, "bên công hạng " + atkRank0 + " (thấp hơn) đánh bên thủ hạng " + defRank0 + " ⇒ thắng thì đổi chỗ");
+  const vs = await atk.ask("ArenaFight", [defId, 1, "", "", 777]);
+  const repDef = await atk.ask("ArenaFightReport", [defId, 1, 0]);
+  const atkRankAfter = Number((await info(atk)).rank.rank);
+  const defRankAfter = Number((await info(def)).rank.rank);
+  check(!errOf(vs) && !errOf(repDef) && atkRankAfter === defRank0 && defRankAfter === atkRank0,
+    "thắng người thật: công " + atkRank0 + "→" + atkRankAfter + ", thủ " + defRank0 + "→" + defRankAfter + " (đổi hạng hai bên, thủ ghi qua editOther)");
+  // Bên thủ đăng nhập lại: hạng đã đổi phải được LƯU (T5b ghi DB sau lệnh), không mất khi vào lại.
+  const defUp = def === B ? upB : upD;
+  try { def.ws.close(); } catch (e) { /* đã đóng */ }
   await new Promise((r) => setTimeout(r, 300));
-  const B2 = await login(upB[0], upB[1]);
-  check(Number((await info(B2)).rank.rank) === dRank0, "B đăng nhập lại: hạng " + (await info(B2)).rank.rank + " = " + dRank0 + " (đã lưu DB)");
-  D3.close(); B2.close();
+  const D2 = await login(defUp[0], defUp[1]);
+  const d2Rank = Number((await info(D2)).rank.rank);
+  check(d2Rank === atkRank0, "bên thủ đăng nhập lại: hạng " + d2Rank + " = " + atkRank0 + " (đã lưu DB)");
+  D2.close(); (def === B ? D3 : B).close();
 
   A.close();
   console.log("\n== TỔNG: PASS " + passes + " · FAIL " + fails + " ==");

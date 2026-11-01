@@ -84,8 +84,10 @@ function connect() {
   r = await B.ask("Chat", [0, "", 0, "xin chao"]);
   check(r.data && r.data.chat && r.data.chat.player_id === charB, "Chat: dòng chat của mình mang id người gửi");
   r = await B.ask("ArenaRank", []);
-  const self = r.data && (r.data.ranks || []).find((x) => x.player_id < 900000);
-  check(self && self.player_id === charB && self.fighter_id === charB, "ArenaRank: dòng của mình mang id người chơi");
+  // Bảng hạng là state CHUNG của server (T12, arena_ladder.js): top 50 có thể chứa dòng của NHÂN VẬT
+  // KHÁC trên cùng server, nên phải tìm đúng dòng của B, không phải "dòng nhân vật thật đầu tiên".
+  const self = r.data && (r.data.ranks || []).find((x) => Number(x.player_id) === charB);
+  check(self && self.fighter_id === charB, "ArenaRank: dòng của mình (id " + charB + ") mang id người chơi");
   r = await B.ask("GetAllEventsProcess", []);
   const pl = (r.data && r.data.process_list) || [];
   check(pl.every((x) => x.player_id === charB), "GetAllEventsProcess: tiến độ sự kiện mang id người chơi (" + pl.length + " dòng)");
