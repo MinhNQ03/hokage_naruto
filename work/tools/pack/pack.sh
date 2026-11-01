@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# T8b — đóng gói lại app gốc (engine native cocos2d-x JSB giữ nguyên) với code game đã sửa + địa chỉ server.
+#
+#   NINJA_SERVER=<ip-hoặc-tên-miền>:8899 bash work/tools/pack/pack.sh [apk|ipa|all]
+#
+# Đầu vào (KHÔNG sửa): ban_test_anbdroid.apk, ban_test_ios.ipa ở thư mục gốc dự án.
+# Đầu ra: dist/hokage-naruto-<VER>.apk (đã ký bằng keystore ~/.config/ninja-game/release.jks, tự tạo lần đầu)
+#         dist/hokage-naruto-<VER>-unsigned.ipa (người dùng tự ký bằng KSign).
+# Thay đổi trong gói:
+#   • src/ = work/client/src (code game đã sửa), file JS thường — engine nạp .js khi không có .jsc cùng tên;
+#   • main.js = main.js NATIVE gốc của bundle iOS (không dùng work/client/main.js: các shim ở đó chỉ cho web)
+#     với địa chỉ server production cũ thay bằng $NINJA_SERVER; Android xoá main.jsc để engine nạp main.js;
+#   • Android: project.json jsList [] (giống iOS, main.js tự nạp src/Files.js), versionName = VER;
+#   • iOS: CFBundleShortVersionString = VER, bỏ _CodeSignature/embedded.mobileprovision.
+# Chặn: gói ra mà còn 127.0.0.1 / 180.93.102.45 trong main.js hoặc src → FAIL.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/../../.." && pwd)
+SRC_ROOT=${PACK_SRC_ROOT:-$ROOT}                # nơi có 2 gói mẫu (worktree không có → trỏ về repo chính)
+WHAT=${1:-all}
+VER=${PACK_VERSION:-1.0.1}
+SERVER=${NINJA_SERVER:-}
+[ -n "$SERVER" ] || { echo "cần NINJA_SERVER=<host>:<port>" >&2; exit 2; }
+case "$SERVER" in *127.0.0.1*|*localhost*|*180.93.102.45*) echo "NINJA_SERVER không hợp lệ cho bản phát hành: $SERVER" >&2; exit 2;; esac
+BT=${ANDROID_BUILD_TOOLS:-$HOME/.local/android/android-14}
+OUT="$SRC_ROOT/dist"
+WORK="$OUT/build"
+CLIENT_SRC="$ROOT/work/client/src"
+APK_IN="$SRC_ROOT/ban_test_anbdroid.apk"
+IPA_IN="$SRC_ROOT/ban_test_ios.ipa"
+APP="Payload/Ninja Rebirth: Monster Reborn.app"
+OLD_SERVER="180.93.102.45:8080"
+mkdir -p "$WORK"
+log() { echo "[pack] $*"; }
+
+# ---- main.js native + src đã đổi địa chỉ server (dùng chung 2 nền tảng)
+STAGE="$WORK/stage"
+rm -rf "$STAGE"; mkdir -p "$STAGE"
+unzip -q -o "$IPA_IN" "$APP/main.js" -d "$WORK/ipa_main"
+sed "s/$OLD_SERVER/$SERVER/g" "$WORK/ipa_main/$APP/main.js" > "$STAGE/main.js"
+cp -r "$CLIENT_SRC" "$STAGE/src"
+find "$STAGE/src" -name '*.js' -print0 | xargs -0 sed -i "s/127\.0\.0\.1:8899/$SERVER/g; s/$OLD_SERVER/$SERVER/g"
+BAD=$(grep -rlE "127\.0\.0\.1|180\.93\.102\.45" "$STAGE" || true)
+if [ -n "$BAD" ]; then echo "FAIL: còn địa chỉ cũ trong:" >&2; echo "$BAD" >&2; exit 1; fi
+N=$(grep -rl "$SERVER" "$STAGE" | wc -l)
+log "main.js + src: $(find "$STAGE/src" -name '*.js' | wc -l) file JS, $N file trỏ $SERVER"
+
+
+# main.js native đặt thứ tự tìm file res_vn/ → res_common/ → gốc, và res_<lang>/src có bản code CŨ trùng tên
+# (505 file + 32 Config*.js riêng của vn): phải chép đè code mới vào đó, nếu không engine nạp code cũ.
+OVERLAY="res_vn res_common res_en"
+fix_manifests() {   # manifest cập nhật nóng: bỏ IP production cũ + version = $VER (server trả đúng $VER ⇒
+                    # AssetsManager so BẰNG NHAU ⇒ ALREADY_UP_TO_DATE; 2 gói mẫu lệch nhau 1.0.3.68 / 1.0.4.00)
+  find "$1" -name '*project.manifest' -print0 | xargs -0 python3 -I -c '
+import json, sys
+ver, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
+for p in sys.argv[4:]:
+    d = json.load(open(p))
+    for k in ("packageUrl", "remoteManifestUrl", "remoteVersionUrl"):
+        if k in d: d[k] = d[k].replace("http://" + old + "/api/gate/", "http://" + new + "/").replace(old, new)
+    d["version"] = ver
+    json.dump(d, open(p, "w"), separators=(",", ":"))
+' "$VER" "$OLD_SERVER" "$SERVER"
+}
+check_pkg() {       # quét CẢ gói: không còn IP cũ / loopback; mọi bản src trong đường tìm file = code mới
+  python3 -I - "$1" "$2" "$STAGE/src" <<'PY'
+import sys, zipfile, os, hashlib
+pkg, pre, src = sys.argv[1], sys.argv[2].rstrip("/") + "/", sys.argv[3]
+z = zipfile.ZipFile(pkg); bad = []
+names = set(z.namelist())
+for i in z.infolist():
+    if i.file_size > 60_000_000 or not i.filename.endswith((".js", ".json", ".manifest", ".plist")): continue
+    d = z.read(i)
+    if b"180.93.102.45" in d or b"127.0.0.1" in d: bad.append(i.filename)
+stage = src  # thư mục src đã dàn dựng (đã đổi địa chỉ server)
+files = [os.path.relpath(os.path.join(dp, f), stage) for dp, _, fs in os.walk(stage) for f in fs]
+for r in ["", "res_vn/", "res_common/", "res_en/"]:
+    for f in files:
+        n = pre + r + "src/" + f
+        if n in names and z.read(n) != open(os.path.join(stage, f), "rb").read(): bad.append("code cũ: " + n)
+    if (pre + r + "src/Files.js") not in names and r == "": bad.append("thiếu " + pre + "src/Files.js")
+if bad:
+    print("FAIL:", *bad[:20], sep="\n  "); sys.exit(1)
+print("PASS: không còn IP cũ/loopback; src gốc + res_vn + res_common là code mới")
+PY
+}
+
+build_apk() {
+  local ks="$HOME/.config/ninja-game/release.jks" pwf="$HOME/.config/ninja-game/release.pass"
+  if [ ! -f "$ks" ]; then
+    log "tạo keystore $ks (mật khẩu ngẫu nhiên lưu ở $pwf, chmod 600 — GIỮ LẠI để ký các bản sau)"
+    umask 077; head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' > "$pwf"
+    keytool -genkeypair -keystore "$ks" -storepass:file "$pwf" -keypass:file "$pwf" -alias hokage \
+      -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Hokage Naruto" >/dev/null 2>&1
+  fi
+  local tmp="$WORK/apk.unaligned.apk" a="$WORK/apk_assets"
+  log "APK: chép gói mẫu ($(du -h "$APK_IN" | cut -f1))…"
+  cp "$APK_IN" "$tmp"
+  zip -q -d "$tmp" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF' 'assets/main.jsc' 'assets/src/*' >/dev/null
+  rm -rf "$a"; mkdir -p "$a/assets"
+  cp "$STAGE/main.js" "$a/assets/main.js"; cp -r "$STAGE/src" "$a/assets/src"
+  for r in $OVERLAY; do mkdir -p "$a/assets/$r"; cp -r "$STAGE/src" "$a/assets/$r/src"; done
+  unzip -q -o "$APK_IN" assets/project.json AndroidManifest.xml 'assets/*project.manifest' -d "$a"
+  fix_manifests "$a/assets"
+  python3 -I - "$a/assets/project.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p)); d["jsList"] = []; json.dump(d, open(p, "w"), indent=4)
+PY
+  local oldver
+  oldver=$("$BT/aapt" dump badging "$APK_IN" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+  python3 -I "$HERE/axml_version.py" "$a/AndroidManifest.xml" "$oldver" "$VER"
+  (cd "$a" && zip -q -9 -r "$tmp" assets AndroidManifest.xml)
+  "$BT/zipalign" -p -f 4 "$tmp" "$WORK/apk.aligned.apk"
+  "$BT/apksigner" sign --ks "$ks" --ks-pass "file:$pwf" --ks-key-alias hokage \
+    --out "$OUT/hokage-naruto-$VER.apk" "$WORK/apk.aligned.apk"
+  "$BT/apksigner" verify "$OUT/hokage-naruto-$VER.apk" >/dev/null
+  check_pkg "$OUT/hokage-naruto-$VER.apk" assets
+  rm -f "$tmp" "$WORK/apk.aligned.apk" "$OUT/hokage-naruto-$VER.apk.idsig"
+  "$BT/aapt" dump badging "$OUT/hokage-naruto-$VER.apk" | sed -n 1p
+  log "APK: $OUT/hokage-naruto-$VER.apk ($(du -h "$OUT/hokage-naruto-$VER.apk" | cut -f1))"
+}
+
+build_ipa() {
+  local d="$WORK/ipa"
+  log "IPA: giải nén gói mẫu ($(du -h "$IPA_IN" | cut -f1))…"
+  rm -rf "$d"; mkdir -p "$d"; unzip -q "$IPA_IN" -d "$d"
+  rm -rf "$d/$APP/src" "$d/$APP/_CodeSignature" "$d/$APP/embedded.mobileprovision"
+  cp "$STAGE/main.js" "$d/$APP/main.js"; cp -r "$STAGE/src" "$d/$APP/src"
+  for r in $OVERLAY; do cp -r "$STAGE/src/." "$d/$APP/$r/src/"; done
+  fix_manifests "$d/$APP"
+  python3 -I - "$d/$APP/Info.plist" "$VER" <<'PY'
+import plistlib, sys
+p, ver = sys.argv[1], sys.argv[2]
+with open(p, "rb") as f: fmt_bin = f.read(8) == b"bplist00"
+with open(p, "rb") as f: d = plistlib.load(f)
+d["CFBundleShortVersionString"] = ver
+with open(p, "wb") as f: plistlib.dump(d, f, fmt=plistlib.FMT_BINARY if fmt_bin else plistlib.FMT_XML)
+print("Info.plist:", d.get("CFBundleIdentifier"), d["CFBundleShortVersionString"], d.get("CFBundleVersion"))
+PY
+  rm -f "$OUT/hokage-naruto-$VER-unsigned.ipa"
+  (cd "$d" && zip -q -9 -r -y "$OUT/hokage-naruto-$VER-unsigned.ipa" Payload)
+  rm -rf "$d"
+  check_pkg "$OUT/hokage-naruto-$VER-unsigned.ipa" "$APP"
+  log "IPA: $OUT/hokage-naruto-$VER-unsigned.ipa ($(du -h "$OUT/hokage-naruto-$VER-unsigned.ipa" | cut -f1))"
+}
+
+case "$WHAT" in
+  apk) build_apk ;;
+  ipa) build_ipa ;;
+  all) build_apk; build_ipa ;;
+  *) echo "usage: $0 [apk|ipa|all]" >&2; exit 2 ;;
+esac
+(cd "$OUT" && sha256sum hokage-naruto-"$VER"*.{apk,ipa} 2>/dev/null > "SHA256SUMS-$VER.txt" || true)
+log "xong"

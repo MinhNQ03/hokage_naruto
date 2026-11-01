@@ -197,6 +197,20 @@ const httpServer = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ hotfix: [] }));
   }
+  // Cập nhật nóng của bản native (AssetsManager.js): app tải static/hotfix/<lang>/version.manifest lúc mở;
+  // không có (404) ⇒ updateFailed ⇒ cc.director.end() — app tự thoát. Trả đúng version của manifest đóng
+  // trong gói (pack.sh đặt mọi project.manifest = version app, mặc định 1.0.1) và không có asset nào ⇒ ALREADY_UP_TO_DATE ⇒ vào game bằng
+  // code đóng trong gói. Code mới phát hành bằng gói mới (work/tools/pack/pack.sh), không qua hotfix.
+  const hot = /^\/static\/hotfix\/([a-z]{2,3})\/(version|project)\.manifest$/.exec(u.pathname);
+  if (req.method === "GET" && hot) {
+    const root = `http://${req.headers.host}/static/hotfix/${hot[1]}/`;
+    res.setHeader("Content-Type", "application/json");
+    return res.end(JSON.stringify({
+      packageUrl: root, remoteManifestUrl: root + "project.manifest", remoteVersionUrl: root + "version.manifest",
+      version: process.env.HOTFIX_VERSION || "1.0.1", engineVersion: "3.12",
+      ...(hot[2] === "project" ? { assets: {}, searchPaths: [] } : {}),
+    }));
+  }
   // T3q1: bật/tắt chế độ làm hỏng dạng reply cho tools/sweep_shapes.js (chỉ build test, chỉ loopback).
   if (req.method === "GET" && u.pathname === "/__shapefuzz") {
     if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }

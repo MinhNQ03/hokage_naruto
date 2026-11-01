@@ -169,6 +169,13 @@ if wait_http "http://127.0.0.1:${TARGET_PORT}/static/clientConfigData.json" 30; 
 else
   bad "game KHÔNG trả lời trên cổng $TARGET_PORT (kiểm ufw/firewall của nhà cung cấp + journalctl -u ninja-game)"
 fi
+# App native (APK/IPA) tải manifest cập nhật nóng lúc mở; thiếu (404) là app tự thoát ở màn đầu.
+HOTV=$(curl -s -m 10 "http://127.0.0.1:${TARGET_PORT}/static/hotfix/vn/version.manifest" | jq -r '.version // empty' 2>/dev/null || true)
+if [ -n "$HOTV" ]; then
+  ok "manifest cập nhật nóng cho app native (version $HOTV — phải bằng version trong gói pack.sh)"
+else
+  bad "không có /static/hotfix/vn/version.manifest — app APK/IPA sẽ tự thoát ngay màn đầu"
+fi
 
 # Biến môi trường cho các công cụ: trỏ vào tunnel (hoặc mock local khi self-test).
 export MOCK_PORT=$TARGET_PORT

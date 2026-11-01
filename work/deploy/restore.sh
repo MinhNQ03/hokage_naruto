@@ -158,8 +158,18 @@ if [ "$MODE" = to ]; then
   log "DỪNG ninja-game + ninja-admin (khôi phục đè dữ liệu)…"
   systemctl stop ninja-game.service ninja-admin.service 2>/dev/null || true
   log "pg_restore --clean --if-exists → $TO_DB (bỏ qua lỗi quyền của owner cũ)"
-  PGPASSWORD=$PGPASSWORD pg_restore --dbname="$TO_DB" --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" \
-    --clean --if-exists --no-owner --no-acl "$FILE" || die "pg_restore thất bại — KHÔNG khởi động lại dịch vụ, xem log phía trên"
+  # Extension (citext) do postgres sở hữu: user game không DROP/COMMENT được ("must be owner of extension")
+  # — chỉ riêng lỗi đó được bỏ qua (dữ liệu vẫn khôi phục đủ); lỗi khác vẫn chặn.
+  RLOG=$(mktemp)
+  if ! PGPASSWORD=$PGPASSWORD pg_restore --dbname="$TO_DB" --host="$PGHOST" --port="$PGPORT" --username="$PGUSER" \
+      --clean --if-exists --no-owner --no-acl --no-comments "$FILE" 2>"$RLOG"; then
+    cat "$RLOG" >&2
+    if grep "error:" "$RLOG" | grep -vq "must be owner of extension"; then
+      rm -f "$RLOG"; die "pg_restore thất bại — KHÔNG khởi động lại dịch vụ, xem log phía trên"
+    fi
+    warn "bỏ qua lỗi quyền trên extension (do postgres sở hữu, không phải dữ liệu)"
+  fi
+  rm -f "$RLOG"
   log "khôi phục xong; số dòng: $(count_tables "")"
   systemctl start ninja-game.service ninja-admin.service
   wait_http "http://127.0.0.1:${GAME_PORT}/static/clientConfigData.json" 45 \
