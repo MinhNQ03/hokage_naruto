@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 61 | 20 | **86** |
+| `fixed` | 5 | 62 | 20 | **87** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **64** | **49** | **118** |
+| **Tổng** | **5** | **65** | **49** | **119** |
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
@@ -167,6 +167,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 116 | Đấu trường → nút Đổi | Bấm "Đổi" KHÔNG đổi danh sách đối thủ (server trả cùng 5 hạng cố định theo hạng của mình) | major | 10 | fixed 3d01b80e | `reports/T12f/10_arena_before.png`; `tests/t12f_arena_ux.js` (mục 2 + đối chứng âm công thức cũ) |
 | 117 | Đấu trường → vào trận | Bấm "Đánh" KHÔNG vào cảnh đánh, hiện thẳng bảng kết quả và gần như luôn "thất bại" (`skipReply` + isWin do server đoán) | major | 11 | fixed 3d01b80e | `reports/T12f/11_arena_after_reload.png`; `tests/t12f_arena_ux.js` |
 | 118 | Quà (quà nạp đầu) | Tài khoản nào cũng nhận được quà nạp đầu **dù CHƯA nạp** (claimFirst chỉ kiểm "đã nhận", không kiểm "đã nạp") | major | 10 | fixed 42226593 | `reports/T12h/negctl_rule_removed.log` (đối chứng âm), `reports/T12h/t12h_first_recharge.log`; `tests/t12h_first_recharge.js` |
+| 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | PkView còn đếm ngược ("4/5 · 04:35 Sau · Chiến lần nữa · 💎50 Làm mới") nhưng bấm "Làm mới" ⇒ "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá": nhịp phút của server (`LIVE.sweepAll`) đọc **mốc BẮT ĐẦU** của CD như hạn (`mốc*1000 < now`) nên xoá mất chờ trong ≤60 s; cùng lỗi ở đường thoát (`clearFor` xoá thẳng `misc.chargesCd` khi rớt mạng) ⇒ còn **lách luật chờ 600 s** bằng cách mở lại màn/ngắt mạng | major | 13 | fixed 50108889 | `reports/T12j/click_27c_toast_BEFOREFIX.png` (trước: đúng toast người dùng), `reports/T12j/click_28b_clear_ok_AFTERFIX.png` (sau: "Làm mới thành công", 12 100→12 050 KC); `reports/T12j/t12j_negctl_old_code.txt` (đối chứng âm 12 FAIL trên code cũ); `tests/t12j_arena_clear_cd.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
