@@ -10,7 +10,10 @@ work/tools/scan_report.json
 work/tools/helper_paths.json
 work/tools/helper_paths2.json
 work/tools/guard_fields.json
-work/tools/reports/regress_latest.txt
+work/tools/reports/regress_latest*.txt
+# T12e: log riêng của từng phần regress song song (sinh lại mỗi lượt; bằng chứng chọn lọc nằm trong
+# reports/T12e/)
+work/tools/reports/regress_par/
 work/tools/reports/*.review-pending.md
 work/server/.env
 *.apk

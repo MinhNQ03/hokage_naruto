@@ -560,7 +560,14 @@ for t in "$HERE"/tests/*.js; do
   T_OUT="$(node "$t" 2>&1)"; T_RC=$?
   log "---- $(basename "$t") ----"
   log "$T_OUT"
-  if [ "$T_RC" = "0" ]; then mark PASS "test:$(basename "$t")" "$(echo "$T_OUT" | tail -1)"; else mark FAIL "test:$(basename "$t")" "exit $T_RC (xem log)"; fi
+  # Mã thoát 0 KHÔNG đủ: một test in `FAIL ...` rồi dừng giữa dòng (event loop rỗng, promise không bao
+  # giờ trả về) vẫn thoát 0 — t5c_login_pool in 2 dòng FAIL mà lượt chạy song song vẫn chấm PASS. Cùng
+  # một luật cho MỌI test: output có dòng bắt đầu bằng FAIL ⇒ FAIL.
+  if [ "$T_RC" = "0" ] && ! printf '%s\n' "$T_OUT" | grep -q '^FAIL'; then
+    mark PASS "test:$(basename "$t")" "$(echo "$T_OUT" | tail -1)"
+  else
+    mark FAIL "test:$(basename "$t")" "exit $T_RC, $(printf '%s\n' "$T_OUT" | grep -c '^FAIL') dòng FAIL (xem log)"
+  fi
 done
 
 fi # want tests

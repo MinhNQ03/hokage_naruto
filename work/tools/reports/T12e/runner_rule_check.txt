@@ -1,0 +1,23 @@
+regress.sh — 2026-11-01 18:06:35
+================================================================
+== migrate (PGDATABASE=ninja_test) ==
+schema: j10261_0 (search_path=j10261_0,public)
+schema check: 19 bảng của migration đều nằm trong j10261_0
+migrations up to date (9 file(s), 0 applied) on ninja_test.j10261_0
+PASS   migrate            schema up to date on ninja_test
+== restart mock ==
+PASS   mock_up            10350 responding
+---- tests/ ----
+---- zz_fake_fail.js ----
+FAIL  giả lập: in FAIL rồi thoát 0
+FAIL   test:zz_fake_fail.js exit 0, 1 dòng FAIL (xem log)
+
+===== TÓM TẮT =====
+
+PASS   migrate            schema up to date on ninja_test
+PASS   mock_up            10350 responding
+FAIL   test:zz_fake_fail.js exit 0, 1 dòng FAIL (xem log)
+-----
+PASS: 2   FAIL: 1
+Log lưu tại: /home/minhnq03/Downloads/ninja-worktrees/t12e/work/tools/reports/regress_latest_tests_73o73.txt
+KẾT QUẢ: FAIL (1 bước lỗi)
