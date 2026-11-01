@@ -4,32 +4,109 @@
 //   Chat [type, tên người nhận, id người nhận, nội dung, fight_record_id]   gửi
 //   ChatMessage [type]                                                     lịch sử của một tab
 //   type: 0 = Thế giới, -1 = Bang hội, -2 = Nhắn riêng (ChatConst.TYPE_*); tab Liên SV dùng riêng
-//   LsvChatHistory / LsvChatSend. Mọi danh sách client đọc theo thứ tự MỚI NHẤT TRƯỚC (tin mới
-//   `unshift` lên đầu, vẽ phần tử 0 ở trên cùng) và chỉ vẽ 30 dòng.
+//   LsvChatHistory / LsvChatSend / LsvChatReplay. Mọi danh sách client đọc theo thứ tự MỚI NHẤT TRƯỚC
+//   (tin mới `unshift` lên đầu, vẽ phần tử 0 ở trên cùng) và chỉ vẽ 30 dòng.
 //   send_to của dòng chat: 0 = thế giới, -1 = bang, >0 = id người nhận (MainScene chấm đỏ + mỗi tab lọc
 //   theo trường này).
 // Người chơi khác thấy tin ngay nhờ gói push `Chat` (cùng dạng reply) gửi tới socket của họ.
 //
+// Lưu Postgres bảng `server_state` (name 'chat'), cùng cách với guild_store.js / arena_ladder.js: nạp
+// MỘT lần lúc Login (index.js cạnh GUILD/ARENA.ensureLoaded), ghi SAU khi trả lời, /__shutdown + SIGTERM
+// chờ idle(). Kênh Liên SV là kênh CHUNG của mọi server nên nằm ở dòng `server_id = 0` (kho server 0);
+// ba kênh còn lại nằm ở dòng của server mình.
+//
 // Trước đây: mọi tin dồn vào MỘT danh sách mà LsvChatHistory trả ra (tin thế giới "nhảy" sang Liên SV),
 // ChatMessage luôn rỗng (tab Thế giới/Bang/Riêng không lưu), lịch sử cũ-trước-mới-sau (tin mới nằm cuối),
-// và không ai khác nhận được tin.
+// không ai khác nhận được tin, và mọi thứ mất khi restart mock.
 const S = require("./state");
+const db = require("./db/config");
 const forServer = require("./server_store").forServer;
 
+const NAME = "chat";      // tên kho trong bảng Postgres server_state
+const KEY = "chat";       // khoá kho trong server_store của từng server
 const TYPE = { WORLD: 0, GUILD: -1, PRIVATE: -2 };
 const KEEP = 50;          // số dòng giữ mỗi kênh (client vẽ 30)
 const SHOW = 30;
-const MSG_MAX = 200;      // ký tự / tin (ô nhập của client giới hạn 60–120)
-const LSV_STORE = 0;      // kênh Liên SV dùng chung mọi server: kho của "server 0"
+const MSG_MAX = 200;      // ký tự / tin (ô nhập của client giới hạn 46–120)
+const CROSS_SERVER = 0;   // dòng server_state của kênh Liên SV (chung mọi server)
+const FIGHT_KEEP = 50;    // số biên bản trận giữ lại cho "xem lại trận" trong chat
 const NOW = () => Math.floor(Date.now() / 1000);
 
-function serverId() { return Number(global.__server_id) || Number(S.server_id) || 1; }
+function sidOf(serverId) { return Number(serverId === undefined ? (global.__server_id || S.server_id) : serverId) || 1; }
 
-function bag(sid) {
-  const s = forServer(sid);
-  if (!s.chat) s.chat = { seq: 0, world: [], guild: {}, private: {}, lsv: [] };
-  return s.chat;
+// ---------------------------------------------------------------- kho
+function blank() { return { seq: 0, world: [], guild: {}, private: {}, fights: {} }; }
+const isRow = (r) => r && typeof r === "object" && r.msg !== undefined;
+function trim(list) { return Array.isArray(list) ? list.filter(isRow).slice(0, KEEP) : []; }
+function normalize(d) {
+  const out = blank();
+  if (d && typeof d === "object") {
+    out.seq = Number(d.seq) || 0;
+    out.world = trim(d.world);
+    for (const [gid, list] of Object.entries(d.guild || {})) { const l = trim(list); if (l.length) out.guild[gid] = l; }
+    for (const [pid, list] of Object.entries(d.private || {})) { const l = trim(list); if (l.length) out.private[pid] = l; }
+    for (const [fid, rec] of Object.entries(d.fights || {})) if (rec && typeof rec === "object") out.fights[fid] = rec;
+  }
+  return out;
 }
+function bag(serverId) {
+  const s = forServer(sidOf(serverId));
+  if (!s[KEY]) s[KEY] = blank();
+  return s[KEY];
+}
+
+// Kênh Liên SV: state CHUNG của mọi server nên không thuộc kho của server nào — giữ riêng ở đây và
+// lưu vào dòng server_id = 0 của server_state.
+let crossBag = null;
+function cross() { if (!crossBag) crossBag = blank(); return crossBag; }
+
+// Nạp kho của một server MỘT lần cho mỗi tiến trình (Login chờ hàm này trước handler đầu tiên). Nhiều
+// Login cùng lúc dùng chung một promise: chỉ một lượt SELECT. Kênh Liên SV nạp kèm một lần duy nhất.
+const loaded = new Map();
+let crossLoaded = null;
+function ensureLoaded(serverId) {
+  const id = sidOf(serverId);
+  if (!loaded.has(id)) {
+    loaded.set(id, db.pool
+      .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [id, NAME])
+      .then((r) => { forServer(id)[KEY] = normalize(r.rows.length ? r.rows[0].data : null); return bag(id); }));
+  }
+  return Promise.all([loaded.get(id), ensureCross()]).then(() => bag(id));
+}
+function ensureCross() {
+  if (!crossLoaded) {
+    crossLoaded = db.pool
+      .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [CROSS_SERVER, NAME])
+      .then((r) => { crossBag = normalize(r.rows.length ? r.rows[0].data : null); return crossBag; });
+  }
+  return crossLoaded;
+}
+
+// Ghi sau khi đã trả lời (như db/persist.js): Postgres chậm không được làm chậm lệnh của người chơi.
+// Chỉ ghi khi kho đã được nạp — tool/audit gọi thẳng handler (delta_audit, isolation_audit) thì chỉ đổi
+// trong RAM, không ghi DB của test.
+let tail = Promise.resolve();
+function enqueue(id, data) {
+  tail = tail.then(() => write(id, data)).catch((e) => console.log("[chat] không lưu được kênh chat: " + e.message));
+}
+function write(id, data) {
+  return db.pool.query(
+    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+    [id, NAME, JSON.stringify(data)]
+  );
+}
+function save(serverId) {
+  const id = sidOf(serverId);
+  if (!loaded.has(id)) return;
+  enqueue(id, bag(id));
+}
+function saveCross() {
+  if (!crossLoaded) return;
+  enqueue(CROSS_SERVER, cross());
+}
+// /__shutdown + SIGTERM chờ hàm này: mọi tin người chơi đã thấy thành công phải nằm trong DB trước khi tắt.
+function idle() { return tail; }
 
 function push(list, row) {
   list.unshift(row);
@@ -49,8 +126,17 @@ function row(msg, extra) {
   }, extra || {});
 }
 
+// Nội dung tin: bỏ ký tự điều khiển, cắt đúng MSG_MAX nhưng KHÔNG cắt đôi cặp surrogate (emoji) —
+// cắt giữa cặp làm client vẽ ra ký tự hỏng "�".
 function cleanText(v) {
-  return String(v === undefined || v === null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MSG_MAX);
+  let s = String(v === undefined || v === null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  if (s.length > MSG_MAX) {
+    let cut = MSG_MAX;
+    const c = s.charCodeAt(cut - 1);
+    if (c >= 0xd800 && c <= 0xdbff) cut -= 1;
+    s = s.slice(0, cut);
+  }
+  return s;
 }
 
 // ---------- gửi gói cho người chơi khác (socket theo nhân vật nằm ở admin_notify) ----------
@@ -77,25 +163,56 @@ function toPlayers(ids, pkg, exceptId) {
   }
 }
 
+// ---------- biên bản trận đính kèm tin chat ("chia sẻ trận") ----------
+// Share trận gửi kèm `fight_record_id`; biên bản THẬT của chính người gửi (lịch sử Đấu trường) được
+// chụp lại vào kho chat để người nhận mở được bằng GetChatFightData/LsvChatReplay. Không có biên bản
+// (trận của người khác, trận đấu nhóm chưa model) thì KHÔNG bịa: xem fightData().
+function findFight(fightId) {
+  const st = S.getState() || {};
+  const arena = st.arena || {};
+  for (const list of [arena.history, arena.dark_history, arena.cross_history]) {
+    if (!Array.isArray(list)) continue;
+    for (const r of list) if (r && Number(r.id) === Number(fightId)) return r;
+  }
+  return null;
+}
+function keepFight(b, fightId, rec) {
+  if (!rec) return;
+  b.fights[Number(fightId)] = rec;
+  const keys = Object.keys(b.fights);
+  for (let i = 0; i < keys.length - FIGHT_KEEP; i++) delete b.fights[keys[i]];
+}
+// Tiêu đề tin chia sẻ khi client không gửi nội dung (LsvChatSend ["", id]): lấy từ biên bản thật.
+function shareMsg(rec) {
+  if (!rec) return "";
+  const atk = String(rec.atk_name || "").trim(), def = String(rec.def_name || "").trim();
+  const titl = def ? "[" + atk + " VS " + def + "]" : "[" + atk + "]";
+  const msg = rec.is_atk_win ? "Thắng" : "Thua";
+  return JSON.stringify({ titl, msg, type: 0 });
+}
+
 // ---------- kênh ----------
 function guildOf(id) { return require("./guild_store").guildOf(id); }
 
 // Gửi một tin. Trả { chat } hoặc { error: "<lý do tiếng Việt>" }.
 function say(type, msgIn, opts) {
   const o = opts || {};
-  const msg = cleanText(msgIn);
+  const t = Number(type) || 0;
+  const fight = Number(o.fightId) || 0;
+  let msg = cleanText(msgIn);
+  if (!msg && fight) msg = shareMsg(findFight(fight)); // chia sẻ trận: nội dung suy từ biên bản thật
   if (!msg) return { error: "nội dung tin nhắn không được để trống" };
   const me = S.currentPlayerId();
   const sid = serverId();
   const b = bag(sid);
-  const fight = Number(o.fightId) || 0;
-  const t = Number(type) || 0;
   if (t === TYPE.GUILD) {
     const g = guildOf(me);
     if (!g) return { error: "bạn chưa vào bang hội" };
     const r = row(msg, { type: t, send_to: -1, fight_record_id: fight, guild_id: g.id });
     const list = b.guild[g.id] || (b.guild[g.id] = []);
     push(list, r);
+    if (fight) keepFight(b, fight, findFight(fight));
+    save(sid);
     toPlayers(Object.keys(g.members).map(Number), { func_name: "Chat", data: { chat: r, value: 0 } }, me);
     return { chat: r };
   }
@@ -105,11 +222,15 @@ function say(type, msgIn, opts) {
     if (to === me) return { error: "không thể nhắn tin cho chính mình" };
     const r = row(msg, { type: t, send_to: to, send_to_name: cleanText(o.toName).slice(0, 40), fight_record_id: fight });
     for (const id of [me, to]) push(b.private[id] || (b.private[id] = []), r);
+    if (fight) keepFight(b, fight, findFight(fight));
+    save(sid);
     toPlayers([to], { func_name: "Chat", data: { chat: r, value: 0 } }, me);
     return { chat: r };
   }
   const r = row(msg, { type: TYPE.WORLD, send_to: 0, fight_record_id: fight });
   push(b.world, r);
+  if (fight) keepFight(b, fight, findFight(fight));
+  save(sid);
   toServer(sid, { func_name: "Chat", data: { chat: r, value: 0 } }, me);
   return { chat: r };
 }
@@ -125,15 +246,33 @@ function history(type) {
   return b.world.slice(0, SHOW);
 }
 
-// Liên SV: một kênh chung mọi server (mỗi dòng ghi server nguồn).
-function lsvSay(msgIn) {
-  const msg = cleanText(msgIn);
+// Liên SV: một kênh chung mọi server (mỗi dòng ghi server nguồn). Chia sẻ trận vào LSV gửi nội dung
+// rỗng + id biên bản (PkSharePopup.js:76 `LsvChatSend ["", this._data.id]`).
+function lsvSay(msgIn, fightId) {
+  const fight = Number(fightId) || 0;
+  let msg = cleanText(msgIn);
+  if (!msg && fight) msg = shareMsg(findFight(fight));
   if (!msg) return { error: "nội dung tin nhắn không được để trống" };
-  const r = row(msg, { lsv: 1, type: 0, send_to: 0 });
-  push(bag(LSV_STORE).lsv, r);
+  const r = row(msg, { lsv: 1, type: 0, send_to: 0, fight_record_id: fight });
+  // Id dòng Liên SV đánh theo bộ đếm của kho CHUNG: hai server cùng gửi thì id không trùng nhau.
+  const cb = cross();
+  cb.seq += 1;
+  r.id = cb.seq;
+  push(cb.world, r);
+  if (fight) keepFight(cb, fight, findFight(fight));
+  saveCross();
   return { chat: r };
 }
-function lsvHistory() { return bag(LSV_STORE).lsv.slice(0, SHOW); }
+function lsvHistory() { return cross().world.slice(0, SHOW); }
+function lsvIds() { return cross().world.map((r) => Number(r.id) || 0); }
+
+// Biên bản trận của một tin chat share: trả biên bản THẬT đã chụp, hoặc null (client hiện câu
+// "Không tìm thấy dữ liệu trận đấu" / "Không thể mở replay này" — không giả replay).
+function fightData(fightId) {
+  const id = Number(fightId) || 0;
+  if (!id) return null;
+  return bag(serverId()).fights[id] || cross().fights[id] || null;
+}
 
 // Hô to (ChatShoutView, đã trả phí BuyGoods2 trước): chữ chạy TYPE_PLAYER_SAY cho cả server.
 function shout(msgIn) {
@@ -146,17 +285,23 @@ function shout(msgIn) {
   return { lantern };
 }
 
+function serverId() { return sidOf(); }
+
 // Đếm dòng (delta_audit / test): tổng số dòng mọi kênh của server hiện tại + Liên SV.
 function counts() {
   const b = bag(serverId());
   const priv = Object.values(b.private).reduce((n, l) => n + l.length, 0);
   const guild = Object.values(b.guild).reduce((n, l) => n + l.length, 0);
-  return { world: b.world.length, guild, private: priv, lsv: bag(LSV_STORE).lsv.length };
+  return { world: b.world.length, guild, private: priv, lsv: cross().world.length };
 }
 // Chỉ cho tool kiểm (delta_audit chạy từng case từ trạng thái sạch).
 function clear() {
-  forServer(serverId()).chat = null;
-  forServer(LSV_STORE).chat = null;
+  forServer(serverId())[KEY] = null;
+  crossBag = null;
 }
 
-module.exports = { TYPE, KEEP, SHOW, say, history, lsvSay, lsvHistory, shout, counts, clear };
+module.exports = {
+  TYPE, KEEP, SHOW, NAME, CROSS_SERVER,
+  ensureLoaded, save, saveCross, idle,
+  say, history, lsvSay, lsvHistory, lsvIds, fightData, shout, counts, clear,
+};
