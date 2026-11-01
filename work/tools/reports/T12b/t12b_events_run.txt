@@ -63,7 +63,7 @@ PASS  dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP kèm SỐ cầ
 PASS  mục "Đang cập nhật" (types 100) từ chối nhận thưởng: Chưa đủ tiến độ nhận thưởng (0/5)
 PASS  3 mục Roulette là sự kiện VÒNG QUAY thật (types 101 = ActiveView.TYPE_ZUAN_PAN, client vẽ icon bánh xe) — 101,101,101
 PASS  LuckyInfo có vòng quay cho CẢ 3 mục (id 4003001,4004001,9101) — không trả map rỗng
-PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":105,"player_name":"","item":10030}]
+PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":100,"player_name":"","item":0}]
 PASS  quay vàng: bộ đếm lượt quay vàng +1 (giá mỗi lượt = gold_cost 50000, 0 → 1)
 PASS  quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (0 → 1)
 PASS  mỗi vòng quay có bộ đếm RIÊNG (Medal Roulette vẫn 0/0 sau khi quay Gold; Gold = 1) — {"medal":{"gold":0,"stone":0,"item":0},"gold":{"gold":1,"stone":0,"item":0}}
@@ -80,6 +80,10 @@ PASS  chu kỳ mới cùng độ dài, dời đúng 7 ngày (2026-10-25 23:00 �
 PASS  có mục chu kỳ NGÀY để kiểm đường nhận sang chu kỳ mới (Nạp Mỗi Ngày;$1)
 PASS  nhận ngay sau mốc chu kỳ mới → dùng tiến độ của CHU KỲ MỚI (lỗi 'chưa đủ mốc', không phải 'đã nhận'): {"code":40007,"msg":"Chưa đủ tiến độ nhận thưởng (0/1)"}
 PASS  tiến độ + cờ đã nhận của chu kỳ trước bị xoá ngay trong lần nhận ({})
+PASS  có 12 dòng types 13 để kiểm đường nhận (12)
+PASS  đủ VIP 20 → nhận được VIP Pack Svip5: khung ×1 + chìa ×500 + bí đỏ ×2500 — {"25":1,"10140":2500,"10430":500}
+PASS  nhận xong đánh dấu ĐÃ NHẬN (client vẽ nút 'Đã nhận')
+PASS  nhận lần 2 bị chặn: {"code":40004,"msg":"Bạn đã nhận phần thưởng hoạt động này rồi"}
 PASS  bản sao lịch sự kiện: tìm thấy dòng đổi thưởng 240004
 PASS  mock riêng cho bài kiểm hết lượt chạy ở cổng 9084 với lịch sự kiện sao lưu
 PASS  lượt 1 (giới hạn 1): đổi được

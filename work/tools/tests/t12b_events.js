@@ -505,6 +505,34 @@ const itemsOf = (row) => String(row.items || "");
       JSON.stringify({ p: ACT.progress(st)[daily.id], r: ACT.received(st)[daily.id] }) + ")");
   }
 
+  // --- C3. đường NHẬN THÀNH CÔNG của types 13 (VIP Pack): đủ VIP thì trao đúng quà + đánh dấu đã nhận
+  //         (bài kiểm qua WS chỉ kiểm được ca BỊ CHẶN vì tài khoản mới chưa đủ VIP).
+  {
+    const ERR = require(path.join(SERVER, "errors"));
+    const S = require(path.join(SERVER, "state"));
+    const ACT = require(path.join(SERVER, "activity_store"));
+    const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
+    const st = S.getState();
+    const vipRows = ACT.ALL.filter((a) => Number(a.types) === 13).sort((a, b) => a.id - b.id);
+    const top = vipRows[vipRows.length - 1];
+    check(vipRows.length === 12 && !!top, "có 12 dòng types 13 để kiểm đường nhận (" + vipRows.length + ")");
+    ACT.resetIfNewCycle(Math.floor(Date.now() / 1000), st);
+    S.attr.vip_lv = 20;                                // mốc cao nhất trong ảnh (Svip 5)
+    const bag0 = JSON.parse(JSON.stringify(st.items || {}));
+    const reply = handlers.ReceivedEventAward([13, top.id]);
+    const bag1 = st.items || {};
+    const want = { 25: 1, 10430: 500, 10140: 2500 };    // khung Svip5 + chìa vàng 500 + bí đỏ 2500
+    const got = {};
+    for (const id of Object.keys(want)) got[id] = Number(bag1[id] || 0) - Number(bag0[id] || 0);
+    check(!reply.error && Object.keys(want).every((id) => got[id] === want[id]),
+      "đủ VIP 20 → nhận được VIP Pack Svip5: khung ×1 + chìa ×500 + bí đỏ ×2500 — " + JSON.stringify(got));
+    check(Number(ACT.received(st)[top.id]) === 1, "nhận xong đánh dấu ĐÃ NHẬN (client vẽ nút 'Đã nhận')");
+    const again = handlers.ReceivedEventAward([13, top.id]);
+    check(!!again.error && again.error.code === ERR.CODE.ACTIVITY_CLAIMED,
+      "nhận lần 2 bị chặn: " + JSON.stringify(again && again.error));
+    S.attr.vip_lv = 8;                                 // trả lại mức của tài khoản mới cho các bài kiểm sau
+  }
+
   // ================= D. hết lượt đổi (mock riêng, lịch sự kiện có lượt = 1) =================
   {
     fs.mkdirSync(OUT, { recursive: true });
