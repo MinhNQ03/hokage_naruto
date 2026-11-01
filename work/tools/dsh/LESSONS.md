@@ -145,3 +145,18 @@ ngay `git checkout --detach deployed-ok-0101` + restart mock. Thay đổi hiển
   `/__shutdown` trả 200 hay 404 trước khi chạy regress), và kênh NOTIFY `ninja_admin` là theo DATABASE nên delta
   admin của job khác có thể rơi vào nhân vật id 1..N của mình (cấp/vàng/túi nhảy bất thường). Ghi hiện tượng +
   bằng chứng, đừng "sửa" số liệu bằng tay.
+
+## Chạy song song thì KHÔNG có tài nguyên dùng chung theo TÊN CỐ ĐỊNH (2026-11-01, review J28)
+Loại lỗi: "chỉ đỏ khi chạy song song, chạy riêng luôn xanh". Gốc gặp thật:
+- Kênh `LISTEN/NOTIFY` Postgres tính theo **DATABASE, không theo schema** → tên cố định `ninja_admin` làm mock
+  của job này nhận `account_ban`/`character_delta` của job khác; id nhân vật trùng (mỗi schema đếm từ 1) ⇒
+  ngắt socket người khác (t12d_chat "không nhận được reply"), ledger mọc dòng (t5b_persist). Sửa: tên kênh
+  theo schema (`server/admin_channel.js`).
+- Cổng suy ra từ gốc chồng nhau (bước 40 < dải +20..+260 của test) → mock test này trùng console job kia.
+- Schema đặt theo `BASE%100` → hai lượt regress cùng lúc dùng chung j61..j64, TRUNCATE xoá dữ liệu nhau.
+- File chung trong repo (`server/data/events.json`, sửa bởi t7b_cycle/t7b_ops/t12b_events/t4a_activities)
+  → phần song song khác đọc lịch sự kiện đang bị sửa (t7b_cycle "vàng +13.345 thay vì +12.345").
+LUẬT: mọi tài nguyên một job/test dùng — cổng, schema, kênh NOTIFY, advisory lock, file ghi được, thư mục
+tạm, tên Chrome profile — phải mang định danh của job (MOCK_PORT/schema) hoặc chứng minh chỉ đọc. Gặp lỗi
+"chỉ đỏ khi song song": KHÔNG tăng timeout, KHÔNG chạy lại cho qua — tìm tài nguyên chung trước tiên
+(grep LISTEN|NOTIFY|pg_notify|advisory|writeFileSync|data/*.json|cổng cứng), rồi thêm kiểm tra theo LOẠI.
