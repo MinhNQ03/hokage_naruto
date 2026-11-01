@@ -232,6 +232,12 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
       !wl.error && cut.length <= 200 && cut.length >= 198 && !(lastCode >= 0xd800 && lastCode <= 0xdbff),
       "len=" + cut.length + " last=" + lastCode);
     check("tin rỗng bị từ chối bằng lời Việt", !!((await rpc(A.ws, "Chat", [0, "", 0, "   ", 0])).error));
+    // `type` lạ (vd -4 = hằng TYPE_LSV, client KHÔNG gửi lên) không được rơi vào kênh Thế giới.
+    const badType = await rpc(A.ws, "Chat", [-4, "", 0, "kênh lạ " + tag, 0]);
+    check("type -4 (TYPE_LSV của tab Liên SV) bị TỪ CHỐI, không lọt vào kênh Thế giới",
+      !!badType.error && !texts((await rpc(D.ws, "ChatMessage", [0])).data.chats).includes("kênh lạ " + tag),
+      JSON.stringify(badType.error || {}).slice(0, 100));
+    check("type 7 bị TỪ CHỐI (không có kênh nào khác ngoài 0/-1/-2)", !!((await rpc(A.ws, "Chat", [7, "", 0, "x", 0])).error));
 
     // ---------------------------------------------------------------- Nhắn riêng cho người OFFLINE
     const pmsg = "rieng-offline " + tag;

@@ -12,7 +12,11 @@ server `work/server/chat_store.js` (một chỗ DUY NHẤT giữ luật), handle
 `TAB_SHOUT 3` (Nói lớn / hô to), `TAB_LSV 4` (Liên SV — tab thêm của bản này, dùng
 `LsvChatHistory`/`LsvChatSend`). `TAB_NUM = 5`.
 `type` của tin: `TYPE_WORLD 0`, `TYPE_SOCIETY -1`, `TYPE_PRIVATE -2`; `TYPE_LSV -4` chỉ là hằng
-của tab, không gửi lên server.
+của tab, **không gửi lên server** (grep `TYPE_LSV` toàn client = 1 chỗ khai báo trong `ChatConst.js`).
+Server chỉ nhận ĐÚNG 3 giá trị này; `type` khác trả lỗi "kênh chat không hợp lệ" — trước đây rơi
+xuống nhánh cuối nên tin bị đăng vào kênh **Thế giới** (lẫn kênh im lặng cho cả server đọc).
+Mọi câu lỗi của chat hiện thành toast cho người chơi vì `pkgReader.getPkgError` in thẳng `msg` tiếng
+Việt của server (`mainCtrl/Macro.js:42-51`).
 
 ## 2. Kênh và phạm vi nhìn thấy
 
@@ -62,7 +66,8 @@ client nhân 1000 để vẽ HH:MM), `lsv` (0/1), `source_server`, `fight_record
   gọi `BuyWorldChatCount`; chat thế giới không giới hạn. (`ChatWorldView.js:33,58,185`: mọi nhánh
   đều `if (WORLD_CHAT_FREE_COUNT > 0)`.)
 - Hô to: `goods2[11001]` — `price_type 2` (kim cương), 5 lượt đầu **50 KC**, từ lượt 6 **100 KC**,
-  `need_vip_lv = 12`; mỗi dòng = 1 lần hô (client `ChatShoutView.js`: `BuyGoods2 [11001]` rồi
+  `need_vip_lv = 12` — server CÓ kiểm (`handlers/zzz_shop.js:57` `BuyGoods2` trả `E.noVip` khi VIP
+  thấp hơn), nên không phải chỉ client chặn; mỗi dòng = 1 lần hô (client `ChatShoutView.js`: `BuyGoods2 [11001]` rồi
   `SendLatern`). Nhãn "VIPn trở lên" trên tab Nói lớn lấy từ `need_vip_lv` (T12c).
 - Nội dung tin: tối đa **200 ký tự** phía server (`MSG_MAX`); ô nhập của client giới hạn 46 (thế
   giới) / 120 (Liên SV). Cắt chuỗi **không được đứt đôi cặp surrogate** (emoji).

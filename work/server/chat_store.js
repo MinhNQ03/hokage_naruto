@@ -218,6 +218,12 @@ function say(type, msgIn, opts) {
   let msg = cleanText(msgIn);
   if (!msg && fight) msg = shareMsg(findFight(fight)); // chia sẻ trận: nội dung suy từ biên bản thật
   if (!msg) return { error: "nội dung tin nhắn không được để trống" };
+  // Chỉ có ĐÚNG 3 kênh gửi được (ChatConst.TYPE_WORLD/SOCIETY/PRIVATE). `type` lạ (vd -4 = hằng
+  // TYPE_LSV của tab Liên SV, thứ client KHÔNG gửi lên) trước đây rơi xuống nhánh cuối ⇒ tin bị đăng
+  // vào kênh THẾ GIỚI, tức là lẫn kênh im lặng cho cả server đọc. Nay trả lỗi rõ.
+  if (t !== TYPE.WORLD && t !== TYPE.GUILD && t !== TYPE.PRIVATE) {
+    return { error: "kênh chat không hợp lệ (chỉ Thế giới / Bang hội / Nhắn riêng)" };
+  }
   const me = S.currentPlayerId();
   const sid = serverId();
   const b = bag(sid);
