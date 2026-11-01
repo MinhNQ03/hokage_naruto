@@ -73,6 +73,10 @@ người dùng chụp bên trong "Daily" thấy khác thì chỉ cần đổi t�
 `reports/T12b.md` mục "Sửa theo review". `Shadow Arena` (loại đã biết = 18, số trận Đấu Trường Bóng Tối) vẫn là
 dòng tạm `types 100` vì ảnh chưa chụp mốc/quà — **15 mục tạm** cả thảy.
 
+**Nhãn chu kỳ phải khớp độ dài** (`events_schema.validate` — web admin dùng chung): `cycle: "day"` ⇒ cửa sổ
+~24 giờ, `"week"` ⇒ ~7 ngày (dung sai 10 phút). Nhãn sai làm `windowOf` dời cửa sổ theo độ dài sai ⇒ giờ
+hiện trên màn trôi dần; nay GM lưu là bị từ chối kèm câu lỗi nêu số phút/giờ thực tế.
+
 **Luật thời gian (một chỗ: `events_schema.windowOf`)** — mỗi sự kiện có `from`/`to` (giây epoch của giờ VN).
 `cycle: "forever"` = giữ nguyên khoảng. `cycle` khác `forever` = **lặp lại đúng độ dài đã ghi**, bắt đầu từ
 `from`; `to` là phút CUỐI của chu kỳ (22:59 nghĩa là chu kỳ sau bắt đầu 23:00), nên độ dài một chu kỳ =

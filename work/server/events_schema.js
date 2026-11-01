@@ -219,6 +219,14 @@ function validate(doc) {
       const len = periodOf(e);
       if (len < 60 || len > 400 * DAY) errors.push(at + "độ dài chu kỳ phải trong 1 phút .. 400 ngày");
       else if (len % 60 !== 0) errors.push(at + "độ dài chu kỳ phải tròn phút (from/to cách nhau chẵn phút)");
+      // Nhãn chu kỳ phải khớp ĐỘ DÀI thật: "day" = 24 giờ, "week" = 7 ngày (ảnh: 23:00 → 22:59). Nếu lệch,
+      // cửa sổ lặp lại sẽ trôi dần (windowOf dời theo đúng độ dài đã ghi) và người chơi thấy giờ sai.
+      // Dung sai 10 phút: form "thêm sự kiện" của web admin đặt from = hôm qua, to = +6 ngày (7 ngày + 1 phút).
+      else if (String(e.cycle) === "day" && Math.abs(len - DAY) > 600) {
+        errors.push(at + "cycle \"day\" nhưng độ dài chu kỳ là " + Math.round(len / 60) + " phút (phải ~1440 phút = 24 giờ)");
+      } else if (String(e.cycle) === "week" && Math.abs(len - 7 * DAY) > 600) {
+        errors.push(at + "cycle \"week\" nhưng độ dài chu kỳ là " + Math.round(len / 3600) + " giờ (phải ~168 giờ = 7 ngày)");
+      }
     }
     if (e.sort !== undefined && (!isInt(e.sort) || Number(e.sort) < 0)) {
       errors.push(at + "sort phải là số nguyên >= 0 (thứ tự mục trong menu nhóm)");

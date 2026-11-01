@@ -118,6 +118,23 @@ const itemsOf = (row) => String(row.items || "");
       "nhóm " + card + ": " + got.length + " mục đúng thứ tự ảnh — " + got.join(" | "));
   }
 
+  // --- A1b. nhãn chu kỳ phải khớp ĐỘ DÀI thật (day = 24 giờ, week = 7 ngày) — nếu lệch thì cửa sổ lặp
+  // trôi và người chơi thấy giờ sai; luật nằm ở events_schema.validate (web admin dùng chung) nên đây kiểm
+  // CẢ HAI: file đang chạy hợp lệ, và dữ liệu sai nhãn bị TỪ CHỐI (đối chứng âm).
+  {
+    const SCHEMA = require(path.join(SERVER, "events_schema"));
+    const doc = JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8"));
+    const okDoc = SCHEMA.validate(doc);
+    check(okDoc.errors.length === 0, "lịch đang chạy hợp lệ theo events_schema (" + okDoc.errors.length + " lỗi)");
+    const wrong = JSON.parse(JSON.stringify(doc));
+    const dayRow = wrong.events.find((e) => e.cycle === "day");
+    dayRow.to = dayRow.from + 3 * 86400;
+    const badDoc = SCHEMA.validate(wrong);
+    check(badDoc.errors.some((m) => m.indexOf("cycle") >= 0 && m.indexOf("phút") >= 0),
+      "đối chứng âm: nhãn \"day\" mà khoảng 3 ngày bị TỪ CHỐI (windowOf sẽ dời theo 3 ngày ⇒ giờ sai): " +
+      String(badDoc.errors[0] || ""));
+  }
+
   // --- A2. số dòng trong từng mục đã chụp (ảnh) ---
   const counts = [
     [1, "VIP Pack", 12, "VIP 9..20"],
