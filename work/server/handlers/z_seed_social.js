@@ -40,14 +40,10 @@ module.exports = {
   // hiện "Không thể mở replay này" (nhánh `!history` → catch), còn thêm handler thì phải sửa allowlist
   // NO_HANDLER_OK trong work/tools/stuck_audit.js:29 (ngoài vùng file của job này).
   // ChatContentItemRender.js:185 mở trận của một dòng chat share. Biên bản THẬT đã chụp lúc chia sẻ
-  // (chat_store.fightData) được trả về; KHÔNG có biên bản thì reply rỗng (không có khoá `history`) ⇒
-  // client đọc `data.history` = undefined ⇒ hiện "Không tìm thấy dữ liệu trận đấu"
-  // (LANSTR.ERROR_REPLAYDATA). KHÔNG giả replay, và KHÔNG trả `history: []` như trước (client coi mảng
-  // rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống).
-  GetChatFightData: (params = []) => {
-    const rec = CHAT.fightData(params[0]);
-    return rec ? { history: rec } : {};
-  },
+  // (chat_store.fightData) được trả về; KHÔNG có biên bản thì `history` là chuỗi RỖNG — FALSY nên
+  // client hiện "Không tìm thấy dữ liệu trận đấu" (LANSTR.ERROR_REPLAYDATA). KHÔNG giả replay, và
+  // KHÔNG trả `history: []` như trước: client coi mảng rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống.
+  GetChatFightData: (params = []) => ({ history: CHAT.fightData(params[0]) || "" }),
   // ChatShoutView: [text] sau khi đã mua lượt hô (BuyGoods2) — chữ chạy cho cả server.
   SendLatern: (params = []) => {
     const r = CHAT.shout(params[0]);

@@ -294,8 +294,8 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
     const gfd = await rpc(D.ws, "GetChatFightData", [recId]);
     check("GetChatFightData của người khác đọc được biên bản đã chia sẻ", !gfd.error && !!gfd.data.history && Number(gfd.data.history.id) === recId);
     const missing = await rpc(D.ws, "GetChatFightData", [987654]);
-    check("GetChatFightData id không có: reply KHÔNG có history ⇒ client hiện 'Không tìm thấy dữ liệu trận đấu', không giả replay",
-      !missing.error && !missing.data.history, JSON.stringify(missing.data));
+    check("GetChatFightData id không có: history RỖNG (falsy) ⇒ client hiện 'Không tìm thấy dữ liệu trận đấu', không giả replay",
+      !missing.error && !missing.data.history && missing.data.history !== undefined, JSON.stringify(missing.data));
 
     // ---------------------------------------------------------------- Bấm tên trong chat → hồ sơ có bang
     const info = await rpc(B.ws, "GetPlayerInfo", [A.id]);
