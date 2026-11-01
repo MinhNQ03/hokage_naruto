@@ -9,6 +9,8 @@
 //   send_to của dòng chat: 0 = thế giới, -1 = bang, >0 = id người nhận (MainScene chấm đỏ + mỗi tab lọc
 //   theo trường này).
 // Người chơi khác thấy tin ngay nhờ gói push `Chat` (cùng dạng reply) gửi tới socket của họ.
+// Nhắn riêng đi XUYÊN SERVER được (bấm tên người nói trong tab Liên SV → "Nhắn tin"): bản của người
+// nhận nằm ở kho Riêng của SERVER HỌ — xem targetServer().
 //
 // Lưu Postgres bảng `server_state` (name 'chat'), cùng cách với guild_store.js / arena_ladder.js: nạp
 // MỘT lần lúc Login (index.js cạnh GUILD/ARENA.ensureLoaded), ghi SAU khi trả lời, /__shutdown + SIGTERM
@@ -18,6 +20,8 @@
 // Trước đây: mọi tin dồn vào MỘT danh sách mà LsvChatHistory trả ra (tin thế giới "nhảy" sang Liên SV),
 // ChatMessage luôn rỗng (tab Thế giới/Bang/Riêng không lưu), lịch sử cũ-trước-mới-sau (tin mới nằm cuối),
 // không ai khác nhận được tin, và mọi thứ mất khi restart mock.
+// Cũng đã sửa ở T12d: `type` lạ (vd -4 = TYPE_LSV) từng bị đăng vào kênh THẾ GIỚI, và tin nhắn riêng
+// cho người ở server khác từng bị nhét vào kho Riêng của server NGƯỜI GỬI (người nhận không thấy).
 const S = require("./state");
 const db = require("./db/config");
 const forServer = require("./server_store").forServer;
@@ -293,7 +297,6 @@ function lsvSay(msgIn, fightId) {
   return { chat: r };
 }
 function lsvHistory() { return cross().world.slice(0, SHOW); }
-function lsvIds() { return cross().world.map((r) => Number(r.id) || 0); }
 
 // Biên bản trận của một tin chat share: trả biên bản THẬT đã chụp, hoặc null (client hiện câu
 // "Không tìm thấy dữ liệu trận đấu" / "Không thể mở replay này" — không giả replay).
@@ -332,5 +335,5 @@ function clear() {
 module.exports = {
   TYPE, KEEP, SHOW, NAME, CROSS_SERVER,
   ensureLoaded, save, saveCross, idle,
-  say, history, lsvSay, lsvHistory, lsvIds, fightData, shout, counts, clear,
+  say, history, lsvSay, lsvHistory, fightData, shout, counts, clear,
 };
