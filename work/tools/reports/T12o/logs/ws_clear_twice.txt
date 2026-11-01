@@ -1,0 +1,4 @@
+KC trước: 14850
+ClearArenaFightCD lần 1: {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"}
+ClearArenaFightCD lần 2: {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"}
+KC sau: 14850

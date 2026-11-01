@@ -1,0 +1,20 @@
+[admin-notify] đang nghe kênh ninja_admin@j87 (thay đổi từ web admin)
+[WS] <- Login ["j40b","j40b123",1]
+[WS] <- SetLastGuide [999]
+[WS] <- Login [1,"e3b2f95c75ecb1e87b382cda14dbf42a7c3f5dd91a30dde6",1]
+[WS] <- SetLastGuide [999]
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[WS] <- Login [1,"2f38c6ac81e433d8904d0d4145b001ab418db5f76eab3ad3",0]
+[admin-notify] áp 4 thay đổi chờ của admin cho nhân vật 1 lúc Login
+[WS] <- ArenaFight [903633,"FIGHT_SCENE","10070",2,"1793544887100_0.3644749177681398"]
+[WS] <- Login [1,"4a8211b5eb46df8c6d08c626bddef10acf067f960fec7542",0]
+[WS] <- Login [1,"85a66d41cbf0557699cb87c87f7f4f1c0946d7fcc985c79a",0]
+[WS] <- ClearArenaFightCD []
+[WS] <- ArenaFight [903335,"FIGHT_SCENE","10070",2,"1793545440409_0.1781952276711377"]
+[WS] <- Login [1,"80eda45259540644d6b0695142f6dc720dd04ed159dc0f5b",0]
+[WS] <- ClearArenaFightCD []
+[WS] <- ArenaFight [903441,"FIGHT_SCENE","10070",2,"1793545572184_0.46132168571214616"]
+[WS] <- Login [1,"9a5977291546ab44a29a1865dd5243a4ad918ab1d2e0d2f0",0]
+[WS] <- ClearArenaFightCD []
+[WS] <- Login [1,"aecbf9b47b0b5b228d11fe19bd64b28133724f67f96c65e4",1]
+[WS] <- ClearArenaFightCD []
