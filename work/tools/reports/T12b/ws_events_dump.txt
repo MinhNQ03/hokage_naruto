@@ -1,0 +1,141 @@
+==================== NHÓM 1 — Ưu Đãi Nạp (1 mục, 12 dòng) ====================
+--- mục "VIP Pack"  kind=2060  (12 dòng)
+   [206001] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 9 | items=1,20120,10-1,10490,10 | content=VIP 9: Itachi (Hồn) ×10 + Cuộn ×10<>Mỗi mốc VIP nhận được một lần.
+   [206002] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 10 | items=1,20120,20-1,10490,20 | content=VIP 10: Itachi (Hồn) ×20 + Cuộn ×20<>Mỗi mốc VIP nhận được một lần.
+   [206003] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 11 | items=1,20120,40-1,10490,40 | content=VIP 11: Itachi (Hồn) ×40 + Cuộn ×40<>Mỗi mốc VIP nhận được một lần.
+   [206004] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 12 | items=1,20120,60-1,10490,60 | content=VIP 12: Itachi (Hồn) ×60 + Cuộn ×60<>Mỗi mốc VIP nhận được một lần.
+   [206005] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 13 | items=1,20120,80-1,10490,80 | content=VIP 13: Itachi (Hồn) ×80 + Cuộn ×80<>Mỗi mốc VIP nhận được một lần.
+   [206006] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 14 | items=1,20120,100-1,10490,100 | content=VIP 14: Itachi (Hồn) ×100 + Cuộn ×100<>Mỗi mốc VIP nhận được một lần.
+   [206007] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 15 | items=1,20120,120-1,10490,120-1,20,1 | content=VIP 15: Itachi (Hồn) ×120 + Cuộn ×120 + khung avatar ×1<>Mỗi mốc VIP nhận được một lần.
+   [206008] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 16 (Svip 1) | items=1,21,1-1,10430,100-1,10140,500 | content=VIP 16: khung avatar ×1 + Chìa khóa vàng ×100 + Bí đỏ ×500<>Mỗi mốc VIP nhận được một lần.
+   [206009] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 17 (Svip 2) | items=1,22,1-1,10430,200-1,10140,1000 | content=VIP 17: khung avatar ×1 + Chìa khóa vàng ×200 + Bí đỏ ×1000<>Mỗi mốc VIP nhận được một lần.
+   [206010] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 18 (Svip 3) | items=1,23,1-1,10430,300-1,10140,1500 | content=VIP 18: khung avatar ×1 + Chìa khóa vàng ×300 + Bí đỏ ×1500<>Mỗi mốc VIP nhận được một lần.
+   [206011] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 19 (Svip 4) | items=1,24,1-1,10430,400-1,10140,2000 | content=VIP 19: khung avatar ×1 + Chìa khóa vàng ×400 + Bí đỏ ×2000<>Mỗi mốc VIP nhận được một lần.
+   [206012] types=13 sort=5000 time=2026.09.24 23:00 – 2036.09.21 23:00 | tiến độ 8 | đã nhận 0 | VIP Pack ; VIP 20 (Svip 5) | items=1,25,1-1,10430,500-1,10140,2500 | content=VIP 20: khung avatar ×1 + Chìa khóa vàng ×500 + Bí đỏ ×2500<>Mỗi mốc VIP nhận được một lần.
+==================== NHÓM 2 — Đổi Thưởng (13 mục, 56 dòng) ====================
+--- mục "Equip Exchange"  kind=240  (4 dòng)
+   [240001] types=15 sort=4900 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Equip Exchange ; Đổi 100 Chìa khóa vàng | items=1,11010,10 | content=100 Chìa khóa vàng<>Nhận: Rương Nhẫn cụ tiêu chuẩn ×10
+   [240002] types=15 sort=4900 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Equip Exchange ; Đổi 10 Chìa khóa vàng | items=1,11010,1 | content=10 Chìa khóa vàng<>Nhận: Rương Nhẫn cụ tiêu chuẩn ×1
+   [240003] types=15 sort=4900 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Equip Exchange ; Đổi 10000 Kim cương | items=1,11020,10 | content=10000 Kim cương<>Nhận: Rương Nhẫn cụ cao cấp ×10
+   [240004] types=15 sort=4900 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Equip Exchange ; Đổi 1000 Kim cương | items=1,11020,1 | content=1000 Kim cương<>Nhận: Rương Nhẫn cụ cao cấp ×1
+--- mục "Diamond Exchange"  kind=230  (4 dòng)
+   [230001] types=15 sort=4890 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Diamond Exchange ; Đổi 100000 Kim cương | items=1,10470,5 | content=100000 Kim cương<>Nhận: Cuộn ×5
+   [230002] types=15 sort=4890 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Diamond Exchange ; Đổi 20000 Kim cương | items=1,10470,1 | content=20000 Kim cương<>Nhận: Cuộn ×1
+   [230003] types=15 sort=4890 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Diamond Exchange ; Đổi 100000 Kim cương | items=1,10430,25 | content=100000 Kim cương<>Nhận: Chìa khóa vàng ×25
+   [230004] types=15 sort=4890 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Diamond Exchange ; Đổi 20000 Kim cương | items=1,10430,5 | content=20000 Kim cương<>Nhận: Chìa khóa vàng ×5
+--- mục "Spin Exchange"  kind=220  (38 dòng)
+   [220001] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Jigen (Hồn) ×10 | items=1,10430,5 | content=Jigen (Hồn) ×10<>Nhận: Chìa khóa vàng ×5
+   [220002] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Jigen (Hồn) ×50 | items=1,10430,25 | content=Jigen (Hồn) ×50<>Nhận: Chìa khóa vàng ×25
+   [220003] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Urashiki (Hồn) ×10 | items=1,10430,5 | content=Urashiki (Hồn) ×10<>Nhận: Chìa khóa vàng ×5
+   [220004] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Urashiki (Hồn) ×50 | items=1,10430,25 | content=Urashiki (Hồn) ×50<>Nhận: Chìa khóa vàng ×25
+   [220005] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Adult Kankuro ×10 | items=1,10430,5 | content=Hồn Adult Kankuro ×10<>Nhận: Chìa khóa vàng ×5
+   [220006] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Adult Kankuro ×50 | items=1,10430,25 | content=Hồn Adult Kankuro ×50<>Nhận: Chìa khóa vàng ×25
+   [220007] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Delta ×10 | items=1,10430,5 | content=Hồn Delta ×10<>Nhận: Chìa khóa vàng ×5
+   [220008] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Delta ×50 | items=1,10430,25 | content=Hồn Delta ×50<>Nhận: Chìa khóa vàng ×25
+   [220009] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Mitsuki ×10 | items=1,10430,5 | content=Hồn Mitsuki ×10<>Nhận: Chìa khóa vàng ×5
+   [220010] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Mitsuki ×50 | items=1,10430,25 | content=Hồn Mitsuki ×50<>Nhận: Chìa khóa vàng ×25
+   [220011] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Hanabi ×10 | items=1,10430,5 | content=Hồn Hanabi ×10<>Nhận: Chìa khóa vàng ×5
+   [220012] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Hanabi ×50 | items=1,10430,25 | content=Hồn Hanabi ×50<>Nhận: Chìa khóa vàng ×25
+   [220013] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Uchiha Shin ×10 | items=1,10430,5 | content=Hồn Uchiha Shin ×10<>Nhận: Chìa khóa vàng ×5
+   [220014] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Uchiha Shin ×50 | items=1,10430,25 | content=Hồn Uchiha Shin ×50<>Nhận: Chìa khóa vàng ×25
+   [220015] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Adult Konohamaru ×10 | items=1,10430,5 | content=Hồn Adult Konohamaru ×10<>Nhận: Chìa khóa vàng ×5
+   [220016] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Adult Konohamaru ×50 | items=1,10430,25 | content=Hồn Adult Konohamaru ×50<>Nhận: Chìa khóa vàng ×25
+   [220017] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Uzumaki Menma ×10 | items=1,10430,5 | content=Hồn Uzumaki Menma ×10<>Nhận: Chìa khóa vàng ×5
+   [220018] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Uzumaki Menma ×50 | items=1,10430,25 | content=Hồn Uzumaki Menma ×50<>Nhận: Chìa khóa vàng ×25
+   [220019] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Byakugo Sakura ×10 | items=1,10430,5 | content=Hồn Byakugo Sakura ×10<>Nhận: Chìa khóa vàng ×5
+   [220020] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Byakugo Sakura ×50 | items=1,10430,25 | content=Hồn Byakugo Sakura ×50<>Nhận: Chìa khóa vàng ×25
+   [220021] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Shukaku Gaara ×10 | items=1,10430,5 | content=Hồn Shukaku Gaara ×10<>Nhận: Chìa khóa vàng ×5
+   [220022] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Hồn Shukaku Gaara ×50 | items=1,10430,25 | content=Hồn Shukaku Gaara ×50<>Nhận: Chìa khóa vàng ×25
+   [220023] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Choodama Rasengan (mảnh) ×5 | items=1,10430,5 | content=Choodama Rasengan (mảnh) ×5<>Nhận: Chìa khóa vàng ×5
+   [220024] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Uzumaki Crest (mảnh) ×5 | items=1,10430,5 | content=Uzumaki Crest (mảnh) ×5<>Nhận: Chìa khóa vàng ×5
+   [220025] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Mugen Tsukuyomi (mảnh) ×5 | items=1,10430,5 | content=Mugen Tsukuyomi (mảnh) ×5<>Nhận: Chìa khóa vàng ×5
+   [220026] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Akatsuki Crest (mảnh) ×5 | items=1,10430,5 | content=Akatsuki Crest (mảnh) ×5<>Nhận: Chìa khóa vàng ×5
+   [220027] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Chojo Kebutsu (mảnh) ×5 | items=1,10430,5 | content=Chojo Kebutsu (mảnh) ×5<>Nhận: Chìa khóa vàng ×5
+   [220028] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Shukaku Gaara (Hồn) ×100 | items=1,10430,5 | content=Shukaku Gaara (Hồn) ×100<>Nhận: Chìa khóa vàng ×5
+   [220029] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Choodama Rasengan (mảnh) ×500 | items=1,10430,5 | content=Choodama Rasengan (mảnh) ×500<>Nhận: Chìa khóa vàng ×5
+   [220030] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Uzumaki Crest (mảnh) ×500 | items=1,10430,5 | content=Uzumaki Crest (mảnh) ×500<>Nhận: Chìa khóa vàng ×5
+   [220031] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Mugen Tsukuyomi (mảnh) ×500 | items=1,10430,5 | content=Mugen Tsukuyomi (mảnh) ×500<>Nhận: Chìa khóa vàng ×5
+   [220032] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Akatsuki Crest (mảnh) ×500 | items=1,10430,5 | content=Akatsuki Crest (mảnh) ×500<>Nhận: Chìa khóa vàng ×5
+   [220033] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi Chojo Kebutsu (mảnh) ×500 | items=1,10430,5 | content=Chojo Kebutsu (mảnh) ×500<>Nhận: Chìa khóa vàng ×5
+   [220034] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi 1000 Bí đỏ | items=1,10430,50 | content=1000 Bí đỏ<>Nhận: Chìa khóa vàng ×50
+   [220035] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi 10000 Huân Chương | items=1,10140,20 | content=10000 Huân Chương<>Nhận: Bí đỏ ×20
+   [220036] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi 1000 Kẹo | items=1,10140,20 | content=1000 Kẹo<>Nhận: Bí đỏ ×20
+   [220037] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi 1000 Búp bê | items=1,10210,20 | content=1000 Búp bê<>Nhận: Kẹo ×20
+   [220038] types=15 sort=4880 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Spin Exchange ; Đổi 1000 Tem | items=1,10210,20 | content=1000 Tem<>Nhận: Kẹo ×20
+--- mục "Armlet(S) Exchange"  kind=210  (1 dòng)
+   [210001] types=100 sort=4870 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Armlet(S) Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Key Exchange"  kind=200  (1 dòng)
+   [200001] types=100 sort=4860 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Key Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Pumpkin Exchange"  kind=190  (1 dòng)
+   [190001] types=100 sort=4850 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Pumpkin Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Candy Exchange"  kind=180  (1 dòng)
+   [180001] types=100 sort=4840 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Candy Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Medal Exchange"  kind=170  (1 dòng)
+   [170001] types=100 sort=4830 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Medal Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Avatar Exchange"  kind=160  (1 dòng)
+   [160001] types=100 sort=4820 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Avatar Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Doll Exchange"  kind=150  (1 dòng)
+   [150001] types=100 sort=4810 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Doll Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Stamp Exchange"  kind=140  (1 dòng)
+   [140001] types=100 sort=4800 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Stamp Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Soul Exchange"  kind=130  (1 dòng)
+   [130001] types=100 sort=4790 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Soul Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Scroll Exchange"  kind=120  (1 dòng)
+   [120001] types=100 sort=4780 time=2023.12.31 23:00 – 2030.12.31 22:59 | tiến độ 0 | đã nhận 0 | Scroll Exchange ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+==================== NHÓM 3 — Phúc Lợi Ngày (9 mục, 15 dòng) ====================
+--- mục "2026 - 7D Login"  kind=1080  (7 dòng)
+   [108001] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 1 | items=4,0,200-1,20020,1 | content=Ngày 1: Kim Cương ×200 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
+   [108002] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 2 | items=3,0,200000-1,20020,1 | content=Ngày 2: Vàng ×200.000 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
+   [108003] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 3 | items=1,10490,20-1,20020,1 | content=Ngày 3: Cuộn ×20 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
+   [108004] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 4 | items=1,10220,20-1,20020,1 | content=Ngày 4: Búp bê ×20 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
+   [108005] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 5 | items=1,10460,200-1,20020,1 | content=Ngày 5: Mật thư xanh ×200 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
+   [108006] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 6 | items=1,10210,20-1,20020,2 | content=Ngày 6: Kẹo ×20 + Hồn Naruto ×2<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
+   [108007] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 7 | items=1,10140,20-1,20020,3 | content=Ngày 7: Bí đỏ ×20 + Hồn Naruto ×3<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
+--- mục "Gold Spent"  kind=1070  (1 dòng)
+   [1070001] types=6 sort=4690 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Gold Spent ; Tiêu 100.000 vàng | items=5,0,30 | content=Tiêu 100.000 vàng<>Đạt mốc là nhận được thưởng.
+--- mục "Diamond Spent"  kind=1060  (1 dòng)
+   [1060001] types=5 sort=4680 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Diamond Spent ; Tiêu 200 kim cương | items=1,10020,2 | content=Tiêu 200 kim cương<>Đạt mốc là nhận được thưởng.
+--- mục "Arena Battle"  kind=1050  (1 dòng)
+   [1050001] types=12 sort=4670 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Arena Battle ; Đánh 1 trận Đấu Trường | items=6,0,20-1,10010,2 | content=Đánh 1 trận Đấu Trường<>Đạt mốc là nhận được thưởng.
+--- mục "Ninjutsu Training"  kind=1040  (1 dòng)
+   [1040001] types=21 sort=4660 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Ninjutsu Training ; Xong 1 khoá Học viện | items=4,0,150 | content=Hoàn thành 1 khoá Học viện<>Đạt mốc là nhận được thưởng.
+--- mục "Shadow Arena"  kind=1030  (1 dòng)
+   [1030001] types=100 sort=4650 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Shadow Arena ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Loại sự kiện đã biết (18 = số trận Đấu Trường Bóng Tối) nhưng ảnh chưa chụp mốc/quà.
+--- mục "Free Gold"  kind=1020  (1 dòng)
+   [1020001] types=17 sort=4640 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Free Gold ; Mua vàng 1 lần | items=4,0,50 | content=Mua vàng 1 lần<>Đạt mốc là nhận được thưởng.
+--- mục "Free Stamina"  kind=1010  (1 dòng)
+   [1010001] types=16 sort=4630 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Free Stamina ; Mua thể lực 1 lần | items=3,0,50000 | content=Mua thể lực 1 lần<>Đạt mốc là nhận được thưởng.
+--- mục "Daily"  kind=1000  (1 dòng)
+   [1000001] types=100 sort=4620 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Daily ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng ("Daily" chưa rõ là loại sự kiện nào).
+==================== NHÓM 4 — Nạp Tích Lũy (4 mục, 13 dòng) ====================
+--- mục "Nạp Mỗi Ngày"  kind=1840  (10 dòng)
+   [184001] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $1 | items=1,20020,1-4,0,1000-3,0,1000000-1,10140,1-1,10210,1-1,180,1 | content=Nạp $1: Hồn Naruto ×1, KC ×1000, Vàng ×1M, Bí đỏ ×1, Kẹo ×1, Mì Nhất Lạc ×1<>Mỗi mốc nhận một lần.
+   [184002] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $5 | items=1,20020,2-4,0,4000-3,0,4000000-1,10140,4-1,10210,4-1,10460,40-1,180,1 | content=Nạp $5: Hồn Naruto ×2, KC ×4000, Vàng ×4M, Bí đỏ ×4, Kẹo ×4, Mật thư xanh ×40, Mì Nhất Lạc ×1<>Mỗi mốc nhận một lần.
+   [184003] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $10 | items=1,20020,3-4,0,5000-3,0,5000000-1,10140,5-1,10210,5-1,180,1 | content=Nạp $10: Hồn Naruto ×3, KC ×5000, Vàng ×5M, Bí đỏ ×5, Kẹo ×5, Mì Nhất Lạc ×1<>Mỗi mốc nhận một lần.
+   [184004] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $20 | items=1,20020,7-4,0,10000-3,0,10000000-1,10140,10-1,10210,10-1,10460,100-1,60010,10 | content=Nạp $20: Hồn Naruto ×7, KC ×10000, Vàng ×10M, Bí đỏ ×10, Kẹo ×10, Mật thư xanh ×100, Xương Thú Nhỏ ×10<>Mỗi mốc nhận một lần.
+   [184005] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $60 | items=1,20020,20-4,0,30000-3,0,30000000-1,10140,30-1,10210,30-1,10460,300-1,60010,30 | content=Nạp $60: Hồn Naruto ×20, KC ×30000, Vàng ×30M, Bí đỏ ×30, Kẹo ×30, Mật thư xanh ×300, Xương Thú Nhỏ ×30<>Mỗi mốc nhận một lần.
+   [184006] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $120 | items=1,20020,40-4,0,60000-3,0,60000000-1,10140,60-1,10210,60-1,10460,600-1,60010,60 | content=Nạp $120: Hồn Naruto ×40, KC ×60000, Vàng ×60M, Bí đỏ ×60, Kẹo ×60, Mật thư xanh ×600, Xương Thú Nhỏ ×60<>Mỗi mốc nhận một lần.
+   [184007] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $200 | items=1,20020,67-4,0,100000-3,0,100000000-1,10140,100-1,10210,100-1,10460,1000-1,60010,100 | content=Nạp $200: Hồn Naruto ×67, KC ×100000, Vàng ×100M, Bí đỏ ×100, Kẹo ×100, Mật thư xanh ×1000, Xương Thú Nhỏ ×100<>Mỗi mốc nhận một lần.
+   [184008] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $300 | items=1,20020,100-4,0,150000-3,0,150000000-1,10140,150-1,10210,150-1,10460,1500-1,60010,150 | content=Nạp $300: Hồn Naruto ×100, KC ×150000, Vàng ×150M, Bí đỏ ×150, Kẹo ×150, Mật thư xanh ×1500, Xương Thú Nhỏ ×150<>Mỗi mốc nhận một lần.
+   [184009] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $500 | items=1,20020,167-4,0,250000-3,0,250000000-1,10140,250-1,10210,250-1,10460,2500-1,60010,250 | content=Nạp $500: Hồn Naruto ×167, KC ×250000, Vàng ×250M, Bí đỏ ×250, Kẹo ×250, Mật thư xanh ×2500, Xương Thú Nhỏ ×250<>Mỗi mốc nhận một lần.
+   [184010] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $800 | items=1,20020,267-4,0,400000-3,0,400000000-1,10140,400-1,10210,400-1,10460,4000-1,60010,400 | content=Nạp $800: Hồn Naruto ×267, KC ×400000, Vàng ×400M, Bí đỏ ×400, Kẹo ×400, Mật thư xanh ×4000, Xương Thú Nhỏ ×400<>Mỗi mốc nhận một lần.
+--- mục "Single Recharge"  kind=1830  (1 dòng)
+   [1830001] types=100 sort=4590 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Single Recharge ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "3 Days Recharge"  kind=1820  (1 dòng)
+   [1820001] types=100 sort=4580 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | 3 Days Recharge ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+--- mục "Weekly Recharge"  kind=1810  (1 dòng)
+   [1810001] types=100 sort=4570 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Weekly Recharge ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+==================== NHÓM 99 — Sự Kiện Khác (5 mục, 5 dòng) ====================
+--- mục "Táo Đấu Trường"  kind=4001  (1 dòng)
+   [400101] types=15 sort=4560 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Táo Đấu Trường ; Đổi Key Vàng | items=1,10430,1 | content=100 Táo đổi 1 Key Vàng.<>Nhận ngay
+--- mục "Gold Roulette"  kind=4002  (1 dòng)
+   [9101] types=101 sort=4550 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Gold Roulette ; Quay bằng vàng hoặc kim cương | items=(trống) | content=Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.
+        VÒNG QUAY: luckys[9101]=gold_cost 50000, stone_cost 100 | items[9101]=24 ô
+--- mục "Diamond Roulette"  kind=4003  (1 dòng)
+   [4003001] types=101 sort=4540 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Diamond Roulette ; Quay bằng vàng hoặc kim cương | items=(trống) | content=Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.
+        VÒNG QUAY: luckys[4003001]=gold_cost 50000, stone_cost 100 | items[4003001]=24 ô
+--- mục "Medal Roulette"  kind=4004  (1 dòng)
+   [4004001] types=101 sort=4530 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Medal Roulette ; Quay bằng vàng hoặc kim cương | items=(trống) | content=Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.
+        VÒNG QUAY: luckys[4004001]=gold_cost 50000, stone_cost 100 | items[4004001]=24 ô
+--- mục "VIP Nạp Lần Đầu"  kind=4005  (1 dòng)
+   [4005001] types=100 sort=4520 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | VIP Nạp Lần Đầu ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.

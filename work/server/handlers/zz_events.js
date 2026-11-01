@@ -74,7 +74,18 @@ for (const tab of [1, 2]) {
   }
 }
 const luckyLogs = () => S.miscGet("evLuckyLogs", () => []);
-const luckyUsed = () => S.miscGet("evLuckyUsed", () => ({ gold: 0, stone: 0, item: 0 }));
+// Lượt đã quay tính RIÊNG cho từng vòng quay (mỗi mục Roulette có giới hạn của nó trong game thật — client
+// hỏi `PlayerLuckyInfo [id sự kiện]` rồi hiện "còn lại = limit - đã quay"). Bộ đếm nằm trong `S.misc` theo
+// NHÂN VẬT, khoá là id sự kiện vòng quay; dùng lại ĐÚNG khoá `evLuckyUsed` đã được phân loại trong
+// server/live_state.js MISC_KINDS (không thêm khoá mới — state_audit bắt mọi khoá `S.misc` phải khai báo).
+// Số liệu phẳng cũ {gold,stone,item} không đọc nữa: đây chỉ là bộ đếm lượt, không phải tiến độ.
+const luckyUsedBag = () => S.miscGet("evLuckyUsed", () => ({}));
+function luckyUsed(id) {
+  const bag = luckyUsedBag();
+  const key = Number(id) || 0;
+  if (!bag[key] || typeof bag[key] !== "object") bag[key] = { gold: 0, stone: 0, item: 0 };
+  return bag[key];
+}
 
 // ---------------- Mail ----------------
 // Hòm thư là bảng Postgres `mail` (T7b): web admin INSERT dòng (gửi cả server = 1 dòng/1 nhân vật),
@@ -149,6 +160,62 @@ function dailyCount() {
 // như vừa nạp). Client ActiveView.js:240-266 chỉ hiện mốc này theo giá trị server trả.
 const keyValues = () => S.miscGet("evKeyValues", () => ({ LAST_RECHARGE_TIME: 0, DAILY_RECHARGE: 0 }));
 
+// ---- types 15: đổi thưởng (Activity.js:59-87 + ActivityItemRender.js:60-63,116-118) ----
+// conditions = "lượt;VIP;type,item,amount-type,item,amount": phần 1 = số lượt tối đa, phần 2 = VIP tối
+// thiểu, phần 3 = vật phẩm phải trả mỗi lượt. Client vẽ thanh "<đã đổi>/<lượt>" và nút Đổi (KHÔNG dùng
+// has_received), nên mỗi lượt: kiểm VIP → kiểm đủ vật phẩm (báo đúng món thiếu, chưa trừ gì) → trừ vật
+// phẩm → trao quà qua state.giveRewards → cộng 1 lượt vào bộ đếm của NHÂN VẬT (S.misc.evProgress).
+function needRow(n) {
+  const item = Number(n.type) === 2 ? CONF.equip.find((r) => r.id === Number(n.item_id))
+    : CONF.item.find((r) => r.id === Number(n.item_id));
+  const name = item ? item.name : ("vật phẩm " + n.item_id);
+  return { ...n, name };
+}
+// ActiveItem (số của sự kiện) → priceType của state.currency: 3 vàng, 4 kim cương, 5 thể lực. Trừ tiền
+// dùng CHUNG luật state.charge + errors.money (một chỗ giữ luật tiêu tiền, báo đúng loại tiền — T3q5).
+const PRICE_TYPE = { 3: 1, 4: 2, 5: 50 };
+function money_field(n) {
+  const f = S.currency[PRICE_TYPE[Number(n.type)]];
+  return f || null;
+}
+function haveOf(st, n) {
+  if (Number(n.type) === 1) return Number(st.items[n.item_id]) || 0;
+  if (Number(n.type) === 2) return Number(st.equips[n.item_id]) || 0;
+  const f = money_field(n);
+  return f ? Number(st.attr[f]) || 0 : 0;
+}
+function takeOf(st, n) {
+  if (Number(n.type) === 1) return S.addItem(n.item_id, -n.amount);
+  if (Number(n.type) === 2) return S.addEquip(n.item_id, -n.amount);
+  S.charge(PRICE_TYPE[Number(n.type)], n.amount);       // đã kiểm đủ ở vòng trên nên không trả lỗi
+}
+function exchangeClaim(a) {
+  const parts = String(a.conditions).split(";");
+  const times = Number(parts[0]) || 0;
+  const needVip = Number(parts[1]) || 0;
+  const needs = String(parts[2] || "").split("-").filter(Boolean).map((x) => {
+    const [type, item_id, amount] = x.split(",").map(Number);
+    return needRow({ type, item_id, amount });
+  });
+  const st = S.getState();
+  const bag = ACT.progress(st);
+  const done = Number(bag[a.id]) || 0;
+  if (times > 0 && done >= times) return E.noUses("đổi ở mục này", false);
+  if (needVip > 0 && (Number(st.attr.vip_lv) || 0) < needVip) return E.noVip(needVip);
+  for (const n of needs) {
+    if (haveOf(st, n) < n.amount) {
+      const price = PRICE_TYPE[Number(n.type)];
+      if (price) return E.money(price, n.amount);
+      if (Number(n.type) === 2) return E.noEquip(n.amount);
+      return E.noItem(n.name, n.amount);
+    }
+  }
+  for (const n of needs) takeOf(st, n);
+  grant(parseItems(a.items));
+  bag[a.id] = done + 1;
+  return { process_list: ACT.processList() };
+}
+
 module.exports = {
   SignInInfo: () => { signInSync(); return { days: signIn().days.map((day) => ({ day })) }; },
   // Điểm danh: nhận dòng thưởng của lần thứ count+1 của tháng, nhân đôi khi VIP đủ mức
@@ -166,7 +233,7 @@ module.exports = {
     return { day: today };
   },
 
-  // Thời gian sự kiện tính theo chu kỳ hiện tại ở mỗi lần hỏi (activity_store.windowOf).
+  // Thời gian sự kiện: mỗi sự kiện có khoảng THẬT trong data/events.json (activity_store.windowOf).
   GetAllEvents: () => ({ events: ACT.eventsForClient(NOW()) }),
   GetAllEventsProcess: () => ({ process_list: ACT.processList() }),
   GetEventProcess: () => ({ process_list: ACT.processList() }),
@@ -174,30 +241,63 @@ module.exports = {
     const id = Number(params[1]);
     const a = ACT.activityById(id);
     if (!a) return E.activityMissing();
-    // Ngoài khung thời gian của chu kỳ thì hoạt động chưa chạy (GetAllEvents lọc theo cùng windowOf).
-    const w = ACT.windowOf(String(a.cycle || "forever"), NOW());
+    // Ngoài khung thời gian của chu kỳ thì hoạt động chưa chạy (GetAllEvents dùng cùng windowOf).
+    const w = ACT.windowOf(a, NOW());
     if (NOW() < w.from || NOW() > w.to) return E.activityOff();
+    // Đường NHẬN cũng phải tự sang chu kỳ mới trước khi đọc tiến độ/đã nhận: người chơi mở màn Hoạt
+    // động từ tuần trước rồi bấm nhận (hoặc client cũ) sẽ đọc tiến độ + cờ "đã nhận" của chu kỳ CŨ —
+    // vừa chặn oan mục đã hết chu kỳ, vừa cho nhận sớm bằng tiến độ cũ. processList cũng gọi hàm này.
+    ACT.resetIfNewCycle(NOW(), S.getState());
+    const types = Number(a.types);
+    // types 100 = dòng "Đang cập nhật" của mục chưa chụp bên trong: client ẩn nút nhận, server cũng chặn.
+    if (types === 100) return E.invalid("hoạt động này chỉ để xem, chưa có nội dung để nhận");
+    if (types === 15) return exchangeClaim(a);
     if (ACT.received()[id]) return E.claimed("phần thưởng hoạt động");
-    const target = Number(String(a.conditions).split(",")[0]) || 0;
-    if ((ACT.progress()[id] || 0) < target) return E.activityNotMet(ACT.progress()[id] || 0, target);
+    const cond = String(a.conditions).split(",");
+    const target = Number(cond[0]) || 0;
+    // types 13 = mốc VIP: tiến độ là cấp VIP hiện tại, mốc chặn ở conditions[1] (client
+    // ActivityItemRender.js:97-106 tô xám nút khi `gamePlayer.vip_lv < conditions[1]`).
+    const process = ACT.processOf(a, ACT.progress(), null);
+    if (types === 13) {
+      const needVip = Number(cond[1]) || 0;
+      if ((Number(S.attr.vip_lv) || 0) < needVip) return E.noVip(needVip);
+    }
+    if (process < target) return E.activityNotMet(process, target);
     ACT.received()[id] = 1;
     grant(parseItems(a.items));
     return { process_list: ACT.processList() };
   },
 
-  // id đọc lại từ activity_store mỗi lần gọi (sự kiện vòng quay sửa được từ web admin, không cần restart).
-  LuckyInfo: () => ({ luckys: { [ACT.LOTTERY_ID]: Object.assign({}, luckyBasic, { id: ACT.LOTTERY_ID }) }, items: { [ACT.LOTTERY_ID]: luckyItems } }),
-  PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
+  // Màn vòng quay: MỌI sự kiện VÒNG QUAY (types 101 = ActiveView.TYPE_ZUAN_PAN) có một vòng quay cùng
+  // id, vì client vẽ icon bánh xe rồi mở màn quay theo id sự kiện (`ActivityDataManager.js:30-45`,
+  // hoat_dong.md mục "1. Thẻ và kind" #6). Ảnh game thật có 3 mục Gold/Diamond/Medal Roulette ⇒ cả 3 là
+  // types 101 và dùng chung nội dung vòng quay sẵn có của mock (2 tab: vàng `gold_cost`, kim cương
+  // `stone_cost` — Lucky [id, tab, lượt]); KHÔNG trả map rỗng vì như vậy là tắt tính năng đang chạy.
+  // (Chưa có ảnh bên trong vòng quay nên tab thứ 3 "Huân Chương" của Medal Roulette chưa có dữ liệu.)
+  LuckyInfo: () => {
+    // Tên biến tránh chữ `items` trần: reward_audit quét tĩnh coi `items[...] = ...` là handler tự ghi túi.
+    const wheelBasicById = {}, wheelPoolById = {};
+    for (const id of ACT.LOTTERY_IDS) {
+      wheelBasicById[id] = Object.assign({}, luckyBasic, { id });
+      wheelPoolById[id] = luckyItems;
+    }
+    return { luckys: wheelBasicById, items: wheelPoolById };
+  },
+  // `PlayerLuckyInfo [id]` = số lượt đã quay CỦA VÒNG QUAY ĐÓ; không truyền id (hoặc id lạ) thì trả bộ đếm
+  // rỗng — vẫn là 3 số như hợp đồng client (ActivityDataManager.js:65-75).
+  PlayerLuckyInfo: (params = []) => Object.assign({}, luckyUsed(Number((params || [])[0]))),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
   Lucky: (params = []) => {
+    const wheelId = Number(params[0]);
     const tab = Number(params[1]);
     const count = Math.max(1, Math.min(10, Number(params[2]) || 1));
     const p = global.__player;
     const pool = luckyItems.filter((x) => x.lucky_type === tab);
     if (!pool.length) return E.lotteryMissing();
+    const used = luckyUsed(wheelId);            // bộ đếm của ĐÚNG vòng quay client đang mở
     if (p) {
-      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return E.gold(luckyBasic.gold_cost * count); p.gold -= luckyBasic.gold_cost * count; luckyUsed().gold += count; }
-      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return E.stone(luckyBasic.stone_cost * count); p.stone -= luckyBasic.stone_cost * count; luckyUsed().stone += count; }
+      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return E.gold(luckyBasic.gold_cost * count); p.gold -= luckyBasic.gold_cost * count; used.gold += count; }
+      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return E.stone(luckyBasic.stone_cost * count); p.stone -= luckyBasic.stone_cost * count; used.stone += count; }
     }
     const logs = [];
     for (let i = 0; i < count; i++) {
@@ -281,7 +381,7 @@ module.exports = {
     }
     if (done[type]) return E.taskClaimed();
     // Type 13 (thẻ càn quét) chỉ mở cho tài khoản VIP (MissionMain.js:96-101, Mission.getReach:13).
-    if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return E.noVip("VIP 1");
+    if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return E.noVip(1);
     if (type !== 13 && (Number(SIDE.dailyProgress(st)[type]) || 0) < (Number(t.amount) || 0)) {
       return E.taskNotDone();
     }

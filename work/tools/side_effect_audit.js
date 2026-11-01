@@ -132,16 +132,24 @@ async function counters(c) {
   const types = {};
   for (const a of Object.values(ev).reduce((x, y) => x.concat(y), [])) types[a.id] = Number(a.types);
   const proc = ((await c.ask("GetAllEventsProcess", [])).data || {}).process_list || [];
+  // Tiến độ ghi THEO TỪNG SỰ KIỆN (id), không cộng dồn theo type: một type có thể có NHIỀU dòng thật —
+  // ảnh game thật có 7 dòng 7D Login (Day 1…7) dùng chung bộ đếm ngày, nên mỗi lần đăng nhập +1 ở CẢ 7 dòng
+  // (cộng dồn theo type ra 7 và tưởng là sai). Ngược lại 4 type dưới KHÔNG có bộ đếm riêng nên bỏ:
+  // 13 = cấp VIP hiện tại (activity_store.processOf đọc attr.vip_lv), 15 = số lượt đổi, 100 = chỉ hiển thị,
+  // 101 = vòng quay (nhận thưởng qua Lucky). `typeIds` giữ map type → id để bung kỳ vọng ra từng dòng.
+  const DERIVED_TYPES = [13, 15, 100, 101];
   const activity = {};
+  const typeIds = {};
   for (const p of proc) {
     const t = types[p.event_id];
+    if (t === undefined || DERIVED_TYPES.indexOf(t) >= 0) continue;
+    (typeIds[t] = typeIds[t] || []).push(p.event_id);
     const v = Number(p.process) || 0;
-    if (t === undefined || !v) continue;
-    activity[t] = (activity[t] || 0) + v;
+    if (v) activity[p.event_id] = v;
   }
   const bp = ((await c.ask("BattlePassInfo", [])).data) || {};
   const si = ((await c.ask("SignInInfo", [])).data || {}).days || [];
-  return { daily, activity, bpXp: Number(bp.xp) || 0, bpClaims: (bp.claims || []).length, signDays: si.length };
+  return { daily, activity, typeIds, bpXp: Number(bp.xp) || 0, bpClaims: (bp.claims || []).length, signDays: si.length };
 }
 const diffMap = (before, after) => {
   const out = {};
@@ -346,7 +354,16 @@ let wsPass = 0, wsFail = 0, wsSkip = 0;
     const gotAct = diffMap(r.before.activity, r.after.activity);
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const expectDaily = Object.keys(expected.daily).length ? expected.daily : {};
-    const expectAct = Object.keys(expected.activity).length ? expected.activity : {};
+    // `side_effects.resolve` cho biết TYPE nào được cộng bao nhiêu ⇒ bung ra TỪNG DÒNG của type đó: mọi dòng
+    // cùng type đều phải nhận đúng mức cộng ấy (vd cả 7 dòng Day 1…7 cùng +1 ngày sau một lần đăng nhập).
+    const expandByType = (byType) => {
+      const out = {};
+      for (const t of Object.keys(byType || {})) {
+        for (const id of ((r.after.typeIds || {})[t] || [])) out[id] = (out[id] || 0) + Number(byType[t]);
+      }
+      return out;
+    };
+    const expectAct = Object.keys(expected.activity).length ? expandByType(expected.activity) : {};
     let bad = [];
     if (!same(gotDaily, expectDaily)) bad.push("nhiệm vụ ngày: kỳ vọng " + JSON.stringify(expectDaily) + ", thực tế " + JSON.stringify(gotDaily));
     if (!same(gotAct, expectAct)) bad.push("Hoạt động: kỳ vọng " + JSON.stringify(expectAct) + ", thực tế " + JSON.stringify(gotAct));

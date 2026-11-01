@@ -201,12 +201,16 @@ function boxReward(conf, boxId) {
     return types;
   };
   const typesOf = await evInfo();
+  // Tiến độ theo type, BỎ các type không có bộ đếm riêng: 13 = cấp VIP hiện tại (không reset theo chu kỳ,
+  // đúng ảnh VIP Pack "13/1"), 15 = số lượt đổi, 100 = chỉ hiển thị, 101 = vòng quay. Cộng cả chúng vào rồi
+  // đòi "về 0" là sai mô hình (12 dòng types 13 × VIP 8 = 96).
+  const DERIVED_TYPES = [13, 15, 100, 101];
   const proc = async () => {
     const l = (await s.ask("GetAllEventsProcess", [])).data.process_list;
     const out = {};
     for (const p of l) {
       const t = typesOf[p.event_id];
-      if (t !== undefined) out[t] = (out[t] || 0) + Number(p.process || 0);
+      if (t !== undefined && DERIVED_TYPES.indexOf(t) < 0) out[t] = (out[t] || 0) + Number(p.process || 0);
     }
     return out;
   };

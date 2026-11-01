@@ -267,12 +267,39 @@ const CASES = [
       }
       return {
         cmd: "ReceivedEventAward",
+        // Điều kiện nhận phải dựng ĐÚNG THEO LOẠI SỰ KIỆN THẬT (không phải luôn gán progress = conditions[0]):
+        //  · 100 = dòng "Đang cập nhật" — server từ chối nhận nên không phải case thành công;
+        //  · 101 = vòng quay — nhận thưởng qua `Lucky [id, tab, lượt]`, không qua ReceivedEventAward;
+        //  · 13 = mốc VIP — cần `attr.vip_lv ≥ conditions[1]`;
+        //  · 15 = đổi thưởng — cần ĐỦ vật phẩm ở conditions[2] (và còn lượt), KHÔNG lấy conditions[0] làm mốc.
         setup: () => {
+          const types = Number(ev.types);
+          if (types === 13) {
+            S.attr.vip_lv = Number(String(ev.conditions).split(",")[1]) || 0;
+            return [types, ev.id];
+          }
+          if (types === 15) {
+            const need = String(String(ev.conditions).split(";")[2] || "");
+            for (const n of need.split("-").filter(Boolean)) {
+              const [type, itemId, amount] = n.split(",").map(Number);
+              if (type === 1) S.addItem(itemId, amount);
+              else if (type === 2) S.addEquip(itemId, amount);
+              else if (type === 3) S.attr.gold = Number(S.attr.gold || 0) + amount;
+              else if (type === 4) S.attr.stone = Number(S.attr.stone || 0) + amount;
+              else if (type === 5) S.attr.sp = Number(S.attr.sp || 0) + amount;
+            }
+            return [types, ev.id];
+          }
           ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 0;
-          return [Number(ev.types), ev.id];
+          return [types, ev.id];
         },
         params: (p) => p, expect,
-        note: "sự kiện " + ev.id + " (types " + ev.types + "): quà khớp đúng items client vẽ",
+        skip: Number(ev.types) === 100 ? "types 100 = dòng \"Đang cập nhật\" — server từ chối nhận (chỉ hiển thị)"
+          : Number(ev.types) === 101 ? "types 101 = vòng quay — nhận thưởng qua Lucky [id, tab, lượt], không qua ReceivedEventAward"
+            : undefined,
+        note: "sự kiện " + ev.id + " (types " + ev.types + "): quà khớp đúng items client vẽ" +
+          (Number(ev.types) === 13 ? " — dựng VIP " + (Number(String(ev.conditions).split(",")[1]) || 0) + " như mốc chặn conditions[1]"
+            : Number(ev.types) === 15 ? " — trao đủ vật phẩm phải trả ở conditions[2] rồi mới đổi" : ""),
       };
     });
   })(),

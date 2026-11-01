@@ -18,3 +18,7 @@
 ^work/tools/tests/t4a_activities\.js$
 ^work/tools/reports/T12b
 ^work/tools/dsh/LESSONS\.md$
+# Ngoại lệ đã duyệt (Claude, sau review): audit/test đỏ do mô hình sự kiện MỚI — không job nào khác giữ.
+^work/tools/delta_audit\.js$
+^work/tools/side_effect_audit\.js$
+^work/tools/tests/t3q4_(side_effects|arena_mail)\.js$

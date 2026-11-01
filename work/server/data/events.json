@@ -1,67 +1,1589 @@
 {
- "_doc": "Dữ liệu Hoạt động (sự kiện) do server mock tự dựng — ConfigData chỉ có ĐÚNG 1 hoạt động thật (server_activity id 1001, client tự đọc), nên danh sách sự kiện chạy được là nội dung của bản test này. File này là chỗ duy nhất để sửa nội dung sự kiện (admin T7b sẽ sửa file/bảng này). kind PHẢI thuộc global_var.ACTIVITI_TITLE (activity_store.js kiểm lúc nạp); types theo bảng ActiveView.js:1245-1269; rewards theo ActiveItem (1 item, 2 equip, 3 vàng, 4 kim cương, 5 thể lực, 6 điểm đấu trường, 7 điểm bóng tối, 8 điểm ninja, 9 điểm bang, 10 exp đội, 12 ninja tool).",
+ "_doc": "Dữ liệu Hoạt động (sự kiện) chép từ 39 ảnh game thật — nguồn DUY NHẤT về nội dung: work/docs/game_spec/events_screens_20261101.md. Mỗi mục menu = một `kind` (các dòng cùng kind là các dòng trong mục, client sắp theo id tăng dần, ActiveView.js:157-164); thứ tự mục trong nhóm = `sort` giảm dần (ActiveView.js:175-179). Nhóm theo global_var.ACTIVITI_TITLE: nhãn 1 = kind 2060..2020 (Ưu Đãi Nạp), 2 = 240..110 (Đổi Thưởng), 3 = 1080..1000 + 3035..3056 (Phúc Lợi Ngày), 4 = 1840..1810 (Nạp Tích Lũy), kind ngoài ACTIVITI_TITLE = 99 (Sự Kiện Khác). types theo ActiveView.js:1247-1271; quà theo ActiveItem (1 vật phẩm, 2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 6/7/8/9 điểm, 10 exp đội, 12 ninja tool). from/to = khoảng của chu kỳ ĐẦU (giây epoch, giờ VN); cycle khác \"forever\" thì cửa sổ lặp lại đúng độ dài (to = phút cuối nên chu kỳ sau bắt đầu 23:00).",
  "_sources": {
-  "kinds": "work/decoded/res_vn/res/ConfigData.json global_var.ACTIVITI_TITLE (4 nhóm thẻ, 54 kind)",
-  "types": "work/docs/game_spec/hoat_dong.md mục 3 (client ActiveView.js:1245-1269)",
-  "cycle": "mốc ngày đổi lúc 05:00 giờ server (work/docs/game_spec/chinh_phuc.md:61), chu kỳ tuần bắt đầu thứ Hai",
-  "rules": "work/docs/game_spec/hoat_dong.md mục 6 (mỗi thẻ 1-4 có ≥1 sự kiện, process bắt đầu 0)"
+  "noi_dung": "work/docs/game_spec/events_screens_20261101.md (39 ảnh game thật, thứ tự menu trái + từng dòng + thời gian + quà)",
+  "kinds": "ConfigData.json global_var.ACTIVITI_TITLE (4 nhóm kind) + kind ngoài chuỗi = thẻ 99",
+  "types": "client ActiveView.js:1247-1271 (TYPE_*), Activity.js:60-87 (conditions của types 15)",
+  "item_id": "ConfigData.json item/equip/ninja_tool tra theo TÊN trong ảnh (xem báo cáo T12b mục id đoán)",
+  "time": "Ảnh: VIP Pack 2026.9.24 23:00–2036.9.21 23:00; Đổi Thưởng 2023.12.31 23:00–2030.12.31 22:59; 7D Login 2026.10.25 23:00–2026.11.1 22:59 (chu kỳ tuần 23:00); Nạp Mỗi Ngày 2026.10.31 23:00–2026.11.1 22:59 (chu kỳ ngày 23:00); Táo Đấu Trường 2020.1.1 07:00–2033.5.18 10:33"
  },
  "reset_hour": 5,
  "events": [
   {
-   "id": 9001,
+   "id": 206001,
    "kind": 2060,
-   "types": 1,
-   "card": 1,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 9",
+   "content": "VIP 9: Itachi (Hồn) ×10 + Cuộn ×10<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,9",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20120,
+     "amount": 10
+    },
+    {
+     "type": 1,
+     "item_id": 10490,
+     "amount": 10
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206002,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 10",
+   "content": "VIP 10: Itachi (Hồn) ×20 + Cuộn ×20<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20120,
+     "amount": 20
+    },
+    {
+     "type": 1,
+     "item_id": 10490,
+     "amount": 20
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206003,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 11",
+   "content": "VIP 11: Itachi (Hồn) ×40 + Cuộn ×40<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,11",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20120,
+     "amount": 40
+    },
+    {
+     "type": 1,
+     "item_id": 10490,
+     "amount": 40
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206004,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 12",
+   "content": "VIP 12: Itachi (Hồn) ×60 + Cuộn ×60<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,12",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20120,
+     "amount": 60
+    },
+    {
+     "type": 1,
+     "item_id": 10490,
+     "amount": 60
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206005,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 13",
+   "content": "VIP 13: Itachi (Hồn) ×80 + Cuộn ×80<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,13",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20120,
+     "amount": 80
+    },
+    {
+     "type": 1,
+     "item_id": 10490,
+     "amount": 80
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206006,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 14",
+   "content": "VIP 14: Itachi (Hồn) ×100 + Cuộn ×100<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,14",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20120,
+     "amount": 100
+    },
+    {
+     "type": 1,
+     "item_id": 10490,
+     "amount": 100
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206007,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 15",
+   "content": "VIP 15: Itachi (Hồn) ×120 + Cuộn ×120 + khung avatar ×1<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,15",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20120,
+     "amount": 120
+    },
+    {
+     "type": 1,
+     "item_id": 10490,
+     "amount": 120
+    },
+    {
+     "type": 1,
+     "item_id": 20,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206008,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 16 (Svip 1)",
+   "content": "VIP 16: khung avatar ×1 + Chìa khóa vàng ×100 + Bí đỏ ×500<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,16",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 21,
+     "amount": 1
+    },
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 100
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 500
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206009,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 17 (Svip 2)",
+   "content": "VIP 17: khung avatar ×1 + Chìa khóa vàng ×200 + Bí đỏ ×1000<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,17",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 22,
+     "amount": 1
+    },
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 200
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 1000
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206010,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 18 (Svip 3)",
+   "content": "VIP 18: khung avatar ×1 + Chìa khóa vàng ×300 + Bí đỏ ×1500<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,18",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 23,
+     "amount": 1
+    },
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 300
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 1500
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206011,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 19 (Svip 4)",
+   "content": "VIP 19: khung avatar ×1 + Chìa khóa vàng ×400 + Bí đỏ ×2000<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,19",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 24,
+     "amount": 1
+    },
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 400
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 2000
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 206012,
+   "kind": 2060,
+   "types": 13,
+   "sort": 5000,
+   "cycle": "forever",
+   "from": 1790265600,
+   "to": 2105625600,
+   "title": "VIP Pack;VIP 20 (Svip 5)",
+   "content": "VIP 20: khung avatar ×1 + Chìa khóa vàng ×500 + Bí đỏ ×2500<>Mỗi mốc VIP nhận được một lần.",
+   "conditions": "1,20",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 25,
+     "amount": 1
+    },
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 500
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 2500
+    }
+   ],
+   "why": "Ảnh: Ưu Đãi Nạp / VIP Pack, thanh tiến độ \"13/1\" = <VIP hiện tại>/1 ⇒ types 13, mốc chặn ở conditions[1]."
+  },
+  {
+   "id": 240001,
+   "kind": 240,
+   "types": 15,
+   "sort": 4900,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Equip Exchange;Đổi 100 Chìa khóa vàng",
+   "content": "100 Chìa khóa vàng<>Nhận: Rương Nhẫn cụ tiêu chuẩn ×10",
+   "conditions": "99999;0;1,10430,100",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 11010,
+     "amount": 10
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Equip Exchange (4 dòng, giới hạn x/99999)."
+  },
+  {
+   "id": 240002,
+   "kind": 240,
+   "types": 15,
+   "sort": 4900,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Equip Exchange;Đổi 10 Chìa khóa vàng",
+   "content": "10 Chìa khóa vàng<>Nhận: Rương Nhẫn cụ tiêu chuẩn ×1",
+   "conditions": "99999;0;1,10430,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 11010,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Equip Exchange (4 dòng, giới hạn x/99999)."
+  },
+  {
+   "id": 240003,
+   "kind": 240,
+   "types": 15,
+   "sort": 4900,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Equip Exchange;Đổi 10000 Kim cương",
+   "content": "10000 Kim cương<>Nhận: Rương Nhẫn cụ cao cấp ×10",
+   "conditions": "99999;0;4,0,10000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 11020,
+     "amount": 10
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Equip Exchange (4 dòng, giới hạn x/99999)."
+  },
+  {
+   "id": 240004,
+   "kind": 240,
+   "types": 15,
+   "sort": 4900,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Equip Exchange;Đổi 1000 Kim cương",
+   "content": "1000 Kim cương<>Nhận: Rương Nhẫn cụ cao cấp ×1",
+   "conditions": "99999;0;4,0,1000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 11020,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Equip Exchange (4 dòng, giới hạn x/99999)."
+  },
+  {
+   "id": 230001,
+   "kind": 230,
+   "types": 15,
+   "sort": 4890,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Diamond Exchange;Đổi 100000 Kim cương",
+   "content": "100000 Kim cương<>Nhận: Cuộn ×5",
+   "conditions": "99999;0;4,0,100000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10470,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Diamond Exchange."
+  },
+  {
+   "id": 230002,
+   "kind": 230,
+   "types": 15,
+   "sort": 4890,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Diamond Exchange;Đổi 20000 Kim cương",
+   "content": "20000 Kim cương<>Nhận: Cuộn ×1",
+   "conditions": "99999;0;4,0,20000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10470,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Diamond Exchange."
+  },
+  {
+   "id": 230003,
+   "kind": 230,
+   "types": 15,
+   "sort": 4890,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Diamond Exchange;Đổi 100000 Kim cương",
+   "content": "100000 Kim cương<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;4,0,100000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Diamond Exchange."
+  },
+  {
+   "id": 230004,
+   "kind": 230,
+   "types": 15,
+   "sort": 4890,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Diamond Exchange;Đổi 20000 Kim cương",
+   "content": "20000 Kim cương<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;4,0,20000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Diamond Exchange."
+  },
+  {
+   "id": 220001,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Jigen (Hồn) ×10",
+   "content": "Jigen (Hồn) ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,21050,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220002,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Jigen (Hồn) ×50",
+   "content": "Jigen (Hồn) ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,21050,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220003,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Urashiki (Hồn) ×10",
+   "content": "Urashiki (Hồn) ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,21030,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220004,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Urashiki (Hồn) ×50",
+   "content": "Urashiki (Hồn) ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,21030,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220005,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Adult Kankuro ×10",
+   "content": "Hồn Adult Kankuro ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,21010,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220006,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Adult Kankuro ×50",
+   "content": "Hồn Adult Kankuro ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,21010,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220007,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Delta ×10",
+   "content": "Hồn Delta ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20990,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220008,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Delta ×50",
+   "content": "Hồn Delta ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20990,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220009,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Mitsuki ×10",
+   "content": "Hồn Mitsuki ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20980,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220010,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Mitsuki ×50",
+   "content": "Hồn Mitsuki ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20980,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220011,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Hanabi ×10",
+   "content": "Hồn Hanabi ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20950,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220012,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Hanabi ×50",
+   "content": "Hồn Hanabi ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20950,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220013,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Uchiha Shin ×10",
+   "content": "Hồn Uchiha Shin ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20920,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220014,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Uchiha Shin ×50",
+   "content": "Hồn Uchiha Shin ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20920,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220015,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Adult Konohamaru ×10",
+   "content": "Hồn Adult Konohamaru ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20910,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220016,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Adult Konohamaru ×50",
+   "content": "Hồn Adult Konohamaru ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20910,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220017,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Uzumaki Menma ×10",
+   "content": "Hồn Uzumaki Menma ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20890,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220018,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Uzumaki Menma ×50",
+   "content": "Hồn Uzumaki Menma ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20890,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220019,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Byakugo Sakura ×10",
+   "content": "Hồn Byakugo Sakura ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20870,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220020,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Byakugo Sakura ×50",
+   "content": "Hồn Byakugo Sakura ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20870,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220021,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Shukaku Gaara ×10",
+   "content": "Hồn Shukaku Gaara ×10<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20850,10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220022,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Hồn Shukaku Gaara ×50",
+   "content": "Hồn Shukaku Gaara ×50<>Nhận: Chìa khóa vàng ×25",
+   "conditions": "99999;0;1,20850,50",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 25
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220023,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Choodama Rasengan (mảnh) ×5",
+   "content": "Choodama Rasengan (mảnh) ×5<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31604,5",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220024,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Uzumaki Crest (mảnh) ×5",
+   "content": "Uzumaki Crest (mảnh) ×5<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31602,5",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220025,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Mugen Tsukuyomi (mảnh) ×5",
+   "content": "Mugen Tsukuyomi (mảnh) ×5<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31605,5",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220026,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Akatsuki Crest (mảnh) ×5",
+   "content": "Akatsuki Crest (mảnh) ×5<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31603,5",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220027,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Chojo Kebutsu (mảnh) ×5",
+   "content": "Chojo Kebutsu (mảnh) ×5<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31601,5",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220028,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Shukaku Gaara (Hồn) ×100",
+   "content": "Shukaku Gaara (Hồn) ×100<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,20850,100",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220029,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Choodama Rasengan (mảnh) ×500",
+   "content": "Choodama Rasengan (mảnh) ×500<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31604,500",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220030,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Uzumaki Crest (mảnh) ×500",
+   "content": "Uzumaki Crest (mảnh) ×500<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31602,500",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220031,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Mugen Tsukuyomi (mảnh) ×500",
+   "content": "Mugen Tsukuyomi (mảnh) ×500<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31605,500",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220032,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Akatsuki Crest (mảnh) ×500",
+   "content": "Akatsuki Crest (mảnh) ×500<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31603,500",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220033,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi Chojo Kebutsu (mảnh) ×500",
+   "content": "Chojo Kebutsu (mảnh) ×500<>Nhận: Chìa khóa vàng ×5",
+   "conditions": "99999;0;1,31601,500",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220034,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi 1000 Bí đỏ",
+   "content": "1000 Bí đỏ<>Nhận: Chìa khóa vàng ×50",
+   "conditions": "99999;0;1,10140,1000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 50
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220035,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi 10000 Huân Chương",
+   "content": "10000 Huân Chương<>Nhận: Bí đỏ ×20",
+   "conditions": "99999;0;1,10050,10000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 20
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220036,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi 1000 Kẹo",
+   "content": "1000 Kẹo<>Nhận: Bí đỏ ×20",
+   "conditions": "99999;0;1,10210,1000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 20
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220037,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi 1000 Búp bê",
+   "content": "1000 Búp bê<>Nhận: Kẹo ×20",
+   "conditions": "99999;0;1,10220,1000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 20
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 220038,
+   "kind": 220,
+   "types": 15,
+   "sort": 4880,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Spin Exchange;Đổi 1000 Tem",
+   "content": "1000 Tem<>Nhận: Kẹo ×20",
+   "conditions": "99999;0;1,10230,1000",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 20
+    }
+   ],
+   "why": "Ảnh: Đổi Thưởng / Spin Exchange (hồn ninja ×10/×50 mỗi cặp; mảnh 5/500 → chìa vàng ×5)."
+  },
+  {
+   "id": 210001,
+   "kind": 210,
+   "types": 100,
+   "sort": 4870,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Armlet(S) Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 200001,
+   "kind": 200,
+   "types": 100,
+   "sort": 4860,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Key Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 190001,
+   "kind": 190,
+   "types": 100,
+   "sort": 4850,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Pumpkin Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 180001,
+   "kind": 180,
+   "types": 100,
+   "sort": 4840,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Candy Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 170001,
+   "kind": 170,
+   "types": 100,
+   "sort": 4830,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Medal Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 160001,
+   "kind": 160,
+   "types": 100,
+   "sort": 4820,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Avatar Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 150001,
+   "kind": 150,
+   "types": 100,
+   "sort": 4810,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Doll Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 140001,
+   "kind": 140,
+   "types": 100,
+   "sort": 4800,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Stamp Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 130001,
+   "kind": 130,
+   "types": 100,
+   "sort": 4790,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Soul Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 120001,
+   "kind": 120,
+   "types": 100,
+   "sort": 4780,
+   "cycle": "forever",
+   "from": 1704038400,
+   "to": 1924963140,
+   "title": "Scroll Exchange;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ chỉ dựng menu ngoài + một dòng tạm (types 100)."
+  },
+  {
+   "id": 108001,
+   "kind": 1080,
+   "types": 7,
+   "sort": 4700,
    "cycle": "week",
-   "title": "Tích nạp;Nạp tích luỹ 100",
-   "content": "Nạp đủ 100 để nhận quà.",
-   "conditions": "100",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "2026 - 7D Login;Day 1",
+   "content": "Ngày 1: Kim Cương ×200 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.",
+   "conditions": "1,1",
    "rewards": [
     {
      "type": 4,
      "item_id": 0,
-     "amount": 300
+     "amount": 200
     },
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / 2026 - 7D Login (7 dòng, cả 7 \"Đã nhận\") ⇒ types 7, mốc = số ngày đã đăng nhập."
+  },
+  {
+   "id": 108002,
+   "kind": 1080,
+   "types": 7,
+   "sort": 4700,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "2026 - 7D Login;Day 2",
+   "content": "Ngày 2: Vàng ×200.000 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.",
+   "conditions": "2,1",
+   "rewards": [
     {
      "type": 3,
      "item_id": 0,
      "amount": 200000
+    },
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 1
     }
    ],
-   "why": "Mốc nạp trả theo kiểu gói nạp: kim cương + vàng, không trả vật phẩm ninja để không phá tiến trình."
+   "why": "Ảnh: Phúc Lợi Ngày / 2026 - 7D Login (7 dòng, cả 7 \"Đã nhận\") ⇒ types 7, mốc = số ngày đã đăng nhập."
   },
   {
-   "id": 9111,
-   "kind": 240,
+   "id": 108003,
+   "kind": 1080,
    "types": 7,
-   "card": 2,
+   "sort": 4700,
    "cycle": "week",
-   "title": "Đăng nhập;Đăng nhập 3 ngày",
-   "content": "Đăng nhập đủ 3 ngày trong tuần để nhận thưởng.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "2026 - 7D Login;Day 3",
+   "content": "Ngày 3: Cuộn ×20 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.",
    "conditions": "3,1",
    "rewards": [
     {
      "type": 1,
-     "item_id": 10010,
-     "amount": 5
+     "item_id": 10490,
+     "amount": 20
     },
     {
-     "type": 4,
-     "item_id": 0,
-     "amount": 100
+     "type": 1,
+     "item_id": 20020,
+     "amount": 1
     }
    ],
-   "why": "Thưởng đăng nhập phải giúp người mới lên cấp ninja (sách EXP 100 exp) + ít kim cương."
+   "why": "Ảnh: Phúc Lợi Ngày / 2026 - 7D Login (7 dòng, cả 7 \"Đã nhận\") ⇒ types 7, mốc = số ngày đã đăng nhập."
   },
   {
-   "id": 9112,
-   "kind": 230,
-   "types": 6,
-   "card": 2,
+   "id": 108004,
+   "kind": 1080,
+   "types": 7,
+   "sort": 4700,
    "cycle": "week",
-   "title": "Tiêu vàng;Tiêu 100.000 vàng",
-   "content": "Tiêu đủ 100.000 vàng để nhận thưởng.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "2026 - 7D Login;Day 4",
+   "content": "Ngày 4: Búp bê ×20 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.",
+   "conditions": "4,1",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10220,
+     "amount": 20
+    },
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / 2026 - 7D Login (7 dòng, cả 7 \"Đã nhận\") ⇒ types 7, mốc = số ngày đã đăng nhập."
+  },
+  {
+   "id": 108005,
+   "kind": 1080,
+   "types": 7,
+   "sort": 4700,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "2026 - 7D Login;Day 5",
+   "content": "Ngày 5: Mật thư xanh ×200 + Hồn Naruto ×1<>Đăng nhập mỗi ngày để tới ngày kế tiếp.",
+   "conditions": "5,1",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 200
+    },
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / 2026 - 7D Login (7 dòng, cả 7 \"Đã nhận\") ⇒ types 7, mốc = số ngày đã đăng nhập."
+  },
+  {
+   "id": 108006,
+   "kind": 1080,
+   "types": 7,
+   "sort": 4700,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "2026 - 7D Login;Day 6",
+   "content": "Ngày 6: Kẹo ×20 + Hồn Naruto ×2<>Đăng nhập mỗi ngày để tới ngày kế tiếp.",
+   "conditions": "6,1",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 20
+    },
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 2
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / 2026 - 7D Login (7 dòng, cả 7 \"Đã nhận\") ⇒ types 7, mốc = số ngày đã đăng nhập."
+  },
+  {
+   "id": 108007,
+   "kind": 1080,
+   "types": 7,
+   "sort": 4700,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "2026 - 7D Login;Day 7",
+   "content": "Ngày 7: Bí đỏ ×20 + Hồn Naruto ×3<>Đăng nhập mỗi ngày để tới ngày kế tiếp.",
+   "conditions": "7,1",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 20
+    },
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 3
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / 2026 - 7D Login (7 dòng, cả 7 \"Đã nhận\") ⇒ types 7, mốc = số ngày đã đăng nhập."
+  },
+  {
+   "id": 1070001,
+   "kind": 1070,
+   "types": 6,
+   "sort": 4690,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "Gold Spent;Tiêu 100.000 vàng",
+   "content": "Tiêu 100.000 vàng<>Đạt mốc là nhận được thưởng.",
    "conditions": "100000",
    "rewards": [
     {
@@ -70,16 +1592,18 @@
      "amount": 30
     }
    ],
-   "why": "Tiêu vàng (mua rương/nâng cấp) đổi lại thể lực để chơi tiếp — đúng vòng lặp tài nguyên của game."
+   "why": "Ảnh: Phúc Lợi Ngày / Gold Spent. Loại = 6 (TYPE_GOLD_COST: tiêu vàng), giữ của mock cũ (tiêu 100.000 vàng → Thể lực ×30). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
-   "id": 9113,
-   "kind": 220,
+   "id": 1060001,
+   "kind": 1060,
    "types": 5,
-   "card": 2,
+   "sort": 4680,
    "cycle": "week",
-   "title": "Tiêu kim cương;Tiêu 200 kim cương",
-   "content": "Tiêu đủ 200 kim cương để nhận thưởng.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "Diamond Spent;Tiêu 200 kim cương",
+   "content": "Tiêu 200 kim cương<>Đạt mốc là nhận được thưởng.",
    "conditions": "200",
    "rewards": [
     {
@@ -88,64 +1612,18 @@
      "amount": 2
     }
    ],
-   "why": "Tiêu kim cương trả sách EXP loại to (500 exp) — món người chơi cần để lên cấp ninja."
+   "why": "Ảnh: Phúc Lợi Ngày / Diamond Spent. Loại = 5 (TYPE_STONE_COST), giữ của mock cũ (tiêu 200 KC → Hồn Naruto ×2). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
-   "id": 9101,
-   "kind": 210,
-   "types": 101,
-   "card": 2,
-   "cycle": "week",
-   "title": "Vòng quay may mắn;Vòng quay may mắn",
-   "content": "Quay để nhận quà ngẫu nhiên.",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Đây là cửa vào vòng quay (types 101 lọc theo from_time/to_time), thưởng nằm trong LuckyInfo chứ không phải sự kiện."
-  },
-  {
-   "id": 9201,
-   "kind": 1080,
-   "types": 16,
-   "card": 3,
-   "cycle": "week",
-   "title": "Mua thể lực;Mua thể lực 1 lần",
-   "content": "Mua thể lực 1 lần để nhận thưởng.",
-   "conditions": "1",
-   "rewards": [
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 50000
-    }
-   ],
-   "why": "Mua thể lực bằng kim cương thì trả lại vàng — bù một phần chi phí, không trả KC (tránh vòng lặp vô hạn)."
-  },
-  {
-   "id": 9202,
-   "kind": 1070,
-   "types": 17,
-   "card": 3,
-   "cycle": "week",
-   "title": "Mua vàng;Mua vàng 1 lần",
-   "content": "Mua vàng 1 lần để nhận thưởng.",
-   "conditions": "1",
-   "rewards": [
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 50
-    }
-   ],
-   "why": "Mua vàng bằng kim cương thì trả lại ít kim cương, giữ nguyên chênh lệch giá giữa vàng và KC."
-  },
-  {
-   "id": 9301,
-   "kind": 1840,
+   "id": 1050001,
+   "kind": 1050,
    "types": 12,
-   "card": 4,
+   "sort": 4670,
    "cycle": "week",
-   "title": "Đấu trường;Khiêu chiến 1 trận",
-   "content": "Khiêu chiến đấu trường 1 trận.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "Arena Battle;Đánh 1 trận Đấu Trường",
+   "content": "Đánh 1 trận Đấu Trường<>Đạt mốc là nhận được thưởng.",
    "conditions": "1",
    "rewards": [
     {
@@ -159,34 +1637,18 @@
      "amount": 2
     }
    ],
-   "why": "Đấu trường trả điểm đấu trường (tiền riêng của chế độ) + sách EXP nhỏ."
+   "why": "Ảnh: Phúc Lợi Ngày / Arena Battle. Loại = 12 (TYPE_PK_TIMES), giữ của mock cũ (1 trận → 20 điểm Đấu Trường + Sách EXP ×2). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
-   "id": 9302,
-   "kind": 1830,
-   "types": 20,
-   "card": 4,
-   "cycle": "week",
-   "title": "Cướp mỏ;Cướp mỏ 1 lần",
-   "content": "Cướp mỏ của người chơi khác 1 lần.",
-   "conditions": "1",
-   "rewards": [
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 50000
-    }
-   ],
-   "why": "Cướp mỏ là hoạt động lấy vàng, thưởng thêm vàng cho đúng bản chất."
-  },
-  {
-   "id": 9303,
-   "kind": 1820,
+   "id": 1040001,
+   "kind": 1040,
    "types": 21,
-   "card": 4,
+   "sort": 4660,
    "cycle": "week",
-   "title": "Học viện;Xong 1 khoá học",
-   "content": "Hoàn thành 1 khoá học ở Học viện.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "Ninjutsu Training;Xong 1 khoá Học viện",
+   "content": "Hoàn thành 1 khoá Học viện<>Đạt mốc là nhận được thưởng.",
    "conditions": "1",
    "rewards": [
     {
@@ -195,17 +1657,73 @@
      "amount": 150
     }
    ],
-   "why": "Học viện tốn thời gian/tiền, thưởng kim cương cho xứng với thời gian chờ."
+   "why": "Ảnh: Phúc Lợi Ngày / Ninjutsu Training. Loại = 21 (TYPE_SCHOOL_COUNT: số lần 忍者学院), giữ của mock cũ (1 khoá → 150 KC). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
-   "id": 9311,
-   "kind": 1060,
-   "types": 19,
-   "card": 3,
+   "id": 1030001,
+   "kind": 1030,
+   "types": 100,
+   "sort": 4650,
    "cycle": "week",
-   "title": "Vòng quay;Quay vòng quay 5 lượt",
-   "content": "Quay vòng quay may mắn 5 lượt để nhận thưởng.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "Shadow Arena;Đang cập nhật",
+   "content": "Đang cập nhật<>Loại sự kiện đã biết (18 = số trận Đấu Trường Bóng Tối) nhưng ảnh chưa chụp mốc/quà.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\". Loại suy được từ tên mục = 18 (TYPE_DARK_ARENA_COUNT — ActiveView.js:1247-1271) nhưng KHÔNG biết mốc/quà ⇒ giữ dòng tạm types 100, không bịa quà. Mock cũ không có sự kiện loại 18 nên không mất tính năng nào."
+  },
+  {
+   "id": 1020001,
+   "kind": 1020,
+   "types": 17,
+   "sort": 4640,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "Free Gold;Mua vàng 1 lần",
+   "content": "Mua vàng 1 lần<>Đạt mốc là nhận được thưởng.",
+   "conditions": "1",
+   "rewards": [
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 50
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Free Gold. Loại = 17 (TYPE_BUY_GOLD), giữ của mock cũ (mua vàng 1 lần → 50 KC). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
+  },
+  {
+   "id": 1010001,
+   "kind": 1010,
+   "types": 16,
+   "sort": 4630,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "title": "Free Stamina;Mua thể lực 1 lần",
+   "content": "Mua thể lực 1 lần<>Đạt mốc là nhận được thưởng.",
+   "conditions": "1",
+   "rewards": [
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 50000
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Free Stamina. Loại = 16 (TYPE_BUY_SP), giữ của mock cũ (mua thể lực 1 lần → 50.000 vàng). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
+  },
+  {
+   "kind": 1000,
+   "sort": 4620,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "id": 1000001,
+   "types": 19,
    "conditions": "5",
+   "title": "Daily;Quay vòng quay 5 lượt",
+   "content": "Quay vòng quay 5 lượt<>Đạt mốc là nhận được thưởng.",
    "rewards": [
     {
      "type": 4,
@@ -213,17 +1731,19 @@
      "amount": 100
     }
    ],
-   "why": "types 19 = quay vòng quay (hoat_dong.md mục 3; ActiveView.js:1245-1269). Trước T3q4 lịch sự kiện không có dòng nào thuộc types 19 nên lượt quay của người chơi không hiện tiến độ ở đâu."
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
   },
   {
-   "id": 9312,
-   "kind": 1050,
-   "types": 8,
-   "card": 3,
+   "kind": 1000,
+   "sort": 4620,
    "cycle": "week",
-   "title": "Chiêu mộ;Mở rương KC ×10",
-   "content": "Mở rương 10 lần bằng kim cương 1 lần để nhận thưởng.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "id": 1000002,
+   "types": 8,
    "conditions": "1",
+   "title": "Daily;Chiêu mộ mở rương ×10",
+   "content": "Mở rương 10 lần bằng kim cương 1 lần<>Đạt mốc là nhận được thưởng.",
    "rewards": [
     {
      "type": 1,
@@ -231,17 +1751,19 @@
      "amount": 1
     }
    ],
-   "why": "types 8 = chiêu mộ ×10 bằng kim cương (BuyBox [2,10]) — hoat_dong.md mục 3."
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
   },
   {
-   "id": 9313,
-   "kind": 1040,
-   "types": 10,
-   "card": 3,
+   "kind": 1000,
+   "sort": 4620,
    "cycle": "week",
-   "title": "Tiêu hao;Dùng 10 vật phẩm",
-   "content": "Dùng đủ 10 vật phẩm (sách EXP, hồn, mảnh) để nhận thưởng.",
+   "from": 1792944000,
+   "to": 1793548740,
+   "id": 1000003,
+   "types": 10,
    "conditions": "10",
+   "title": "Daily;Dùng 10 vật phẩm",
+   "content": "Dùng đủ 10 vật phẩm (sách EXP, hồn, mảnh)<>Đạt mốc là nhận được thưởng.",
    "rewards": [
     {
      "type": 4,
@@ -249,7 +1771,635 @@
      "amount": 200
     }
    ],
-   "why": "types 10 = tiêu hao vật phẩm (UseItem) — hoat_dong.md mục 3."
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
+  },
+  {
+   "kind": 1000,
+   "sort": 4620,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "id": 1000004,
+   "types": 20,
+   "conditions": "1",
+   "title": "Daily;Cướp mỏ 1 lần",
+   "content": "Cướp mỏ của người chơi khác 1 lần<>Đạt mốc là nhận được thưởng.",
+   "rewards": [
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 50000
+    }
+   ],
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
+  },
+  {
+   "id": 184001,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$1",
+   "content": "Nạp $1: Hồn Naruto ×1, KC ×1000, Vàng ×1M, Bí đỏ ×1, Kẹo ×1, Mì Nhất Lạc ×1<>Mỗi mốc nhận một lần.",
+   "conditions": "1",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 1
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 1000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 1000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 1
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 1
+    },
+    {
+     "type": 1,
+     "item_id": 180,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184002,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$5",
+   "content": "Nạp $5: Hồn Naruto ×2, KC ×4000, Vàng ×4M, Bí đỏ ×4, Kẹo ×4, Mật thư xanh ×40, Mì Nhất Lạc ×1<>Mỗi mốc nhận một lần.",
+   "conditions": "5",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 2
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 4000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 4000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 4
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 4
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 40
+    },
+    {
+     "type": 1,
+     "item_id": 180,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184003,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$10",
+   "content": "Nạp $10: Hồn Naruto ×3, KC ×5000, Vàng ×5M, Bí đỏ ×5, Kẹo ×5, Mì Nhất Lạc ×1<>Mỗi mốc nhận một lần.",
+   "conditions": "10",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 3
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 5000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 5000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 5
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 5
+    },
+    {
+     "type": 1,
+     "item_id": 180,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184004,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$20",
+   "content": "Nạp $20: Hồn Naruto ×7, KC ×10000, Vàng ×10M, Bí đỏ ×10, Kẹo ×10, Mật thư xanh ×100, Xương Thú Nhỏ ×10<>Mỗi mốc nhận một lần.",
+   "conditions": "20",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 7
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 10000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 10000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 10
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 10
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 100
+    },
+    {
+     "type": 1,
+     "item_id": 60010,
+     "amount": 10
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184005,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$60",
+   "content": "Nạp $60: Hồn Naruto ×20, KC ×30000, Vàng ×30M, Bí đỏ ×30, Kẹo ×30, Mật thư xanh ×300, Xương Thú Nhỏ ×30<>Mỗi mốc nhận một lần.",
+   "conditions": "60",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 20
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 30000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 30000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 30
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 30
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 300
+    },
+    {
+     "type": 1,
+     "item_id": 60010,
+     "amount": 30
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184006,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$120",
+   "content": "Nạp $120: Hồn Naruto ×40, KC ×60000, Vàng ×60M, Bí đỏ ×60, Kẹo ×60, Mật thư xanh ×600, Xương Thú Nhỏ ×60<>Mỗi mốc nhận một lần.",
+   "conditions": "120",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 40
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 60000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 60000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 60
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 60
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 600
+    },
+    {
+     "type": 1,
+     "item_id": 60010,
+     "amount": 60
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184007,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$200",
+   "content": "Nạp $200: Hồn Naruto ×67, KC ×100000, Vàng ×100M, Bí đỏ ×100, Kẹo ×100, Mật thư xanh ×1000, Xương Thú Nhỏ ×100<>Mỗi mốc nhận một lần.",
+   "conditions": "200",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 67
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 100000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 100000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 100
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 100
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 1000
+    },
+    {
+     "type": 1,
+     "item_id": 60010,
+     "amount": 100
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184008,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$300",
+   "content": "Nạp $300: Hồn Naruto ×100, KC ×150000, Vàng ×150M, Bí đỏ ×150, Kẹo ×150, Mật thư xanh ×1500, Xương Thú Nhỏ ×150<>Mỗi mốc nhận một lần.",
+   "conditions": "300",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 100
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 150000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 150000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 150
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 150
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 1500
+    },
+    {
+     "type": 1,
+     "item_id": 60010,
+     "amount": 150
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184009,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$500",
+   "content": "Nạp $500: Hồn Naruto ×167, KC ×250000, Vàng ×250M, Bí đỏ ×250, Kẹo ×250, Mật thư xanh ×2500, Xương Thú Nhỏ ×250<>Mỗi mốc nhận một lần.",
+   "conditions": "500",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 167
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 250000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 250000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 250
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 250
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 2500
+    },
+    {
+     "type": 1,
+     "item_id": 60010,
+     "amount": 250
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 184010,
+   "kind": 1840,
+   "types": 1,
+   "sort": 4600,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Nạp Mỗi Ngày;$800",
+   "content": "Nạp $800: Hồn Naruto ×267, KC ×400000, Vàng ×400M, Bí đỏ ×400, Kẹo ×400, Mật thư xanh ×4000, Xương Thú Nhỏ ×400<>Mỗi mốc nhận một lần.",
+   "conditions": "800",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20020,
+     "amount": 267
+    },
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 400000
+    },
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 400000000
+    },
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 400
+    },
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 400
+    },
+    {
+     "type": 1,
+     "item_id": 10460,
+     "amount": 4000
+    },
+    {
+     "type": 1,
+     "item_id": 60010,
+     "amount": 400
+    }
+   ],
+   "why": "Ảnh: Nạp Tích Lũy / Nạp Mỗi Ngày (10 mốc $1..$800) ⇒ types 1 (tổng nạp); mock chưa có nạp thật nên nút là \"Tham gia\"."
+  },
+  {
+   "id": 1830001,
+   "kind": 1830,
+   "types": 100,
+   "sort": 4590,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Single Recharge;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ ngày 23:00)."
+  },
+  {
+   "id": 1820001,
+   "kind": 1820,
+   "types": 100,
+   "sort": 4580,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "3 Days Recharge;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ ngày 23:00)."
+  },
+  {
+   "id": 1810001,
+   "kind": 1810,
+   "types": 100,
+   "sort": 4570,
+   "cycle": "day",
+   "from": 1793462400,
+   "to": 1793548740,
+   "title": "Weekly Recharge;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ ngày 23:00)."
+  },
+  {
+   "id": 400101,
+   "kind": 4001,
+   "types": 15,
+   "sort": 4560,
+   "cycle": "forever",
+   "from": 1577836800,
+   "to": 1999999980,
+   "title": "Táo Đấu Trường;Đổi Key Vàng",
+   "content": "100 Táo đổi 1 Key Vàng.<>Nhận ngay",
+   "conditions": "999999;0;1,10150,100",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh: Sự Kiện Khác / Táo Đấu Trường (100 Táo đổi 1 Chìa khóa vàng, 11/999999, nút \"Nhận ngay\")."
+  },
+  {
+   "id": 9101,
+   "kind": 4002,
+   "types": 101,
+   "sort": 4550,
+   "cycle": "forever",
+   "from": 1577836800,
+   "to": 1999999980,
+   "title": "Gold Roulette;Quay bằng vàng hoặc kim cương",
+   "content": "Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Vòng quay ĐÃ chạy từ trước T12b (LuckyInfo + Lucky [id, tab, lượt], 2 tab vàng/kim cương) ⇒ giữ loại 101 (TYPE_ZUAN_PAN) và nội dung vòng quay sẵn có, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (review T12b điểm 1). Chưa chụp ảnh bên trong vòng quay. Giữ id 9101 của vòng quay cũ (trước T12b) để id vòng quay không đổi."
+  },
+  {
+   "id": 4003001,
+   "kind": 4003,
+   "types": 101,
+   "sort": 4540,
+   "cycle": "forever",
+   "from": 1577836800,
+   "to": 1999999980,
+   "title": "Diamond Roulette;Quay bằng vàng hoặc kim cương",
+   "content": "Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Vòng quay ĐÃ chạy từ trước T12b ⇒ giữ loại 101 và nội dung vòng quay sẵn có, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (review T12b điểm 1). Chưa chụp ảnh bên trong vòng quay."
+  },
+  {
+   "id": 4004001,
+   "kind": 4004,
+   "types": 101,
+   "sort": 4530,
+   "cycle": "forever",
+   "from": 1577836800,
+   "to": 1999999980,
+   "title": "Medal Roulette;Quay bằng vàng hoặc kim cương",
+   "content": "Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Vòng quay ĐÃ chạy từ trước T12b ⇒ giữ loại 101 và nội dung vòng quay sẵn có, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (review T12b điểm 1). Vòng quay riêng cho Huân Chương chưa có dữ liệu (chờ ảnh) nên màn quay dùng 2 tab sẵn có."
+  },
+  {
+   "id": 4005001,
+   "kind": 4005,
+   "types": 100,
+   "sort": 4520,
+   "cycle": "forever",
+   "from": 1577836800,
+   "to": 1999999980,
+   "title": "VIP Nạp Lần Đầu;Đang cập nhật",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "conditions": "0",
+   "rewards": [],
+   "why": "Ảnh ghi \"chưa chụp bên trong (vòng quay = màn riêng)\" ⇒ menu ngoài + dòng tạm (types 100)."
   }
  ]
 }
