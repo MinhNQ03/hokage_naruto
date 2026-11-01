@@ -1577,58 +1577,87 @@
   {
    "id": 1070001,
    "kind": 1070,
-   "types": 100,
+   "types": 6,
    "sort": 4690,
    "cycle": "week",
    "from": 1792944000,
    "to": 1793548740,
-   "title": "Gold Spent;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "title": "Gold Spent;Tiêu 100.000 vàng",
+   "content": "Tiêu 100.000 vàng<>Đạt mốc là nhận được thưởng.",
+   "conditions": "100000",
+   "rewards": [
+    {
+     "type": 5,
+     "item_id": 0,
+     "amount": 30
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Gold Spent. Loại = 6 (TYPE_GOLD_COST: tiêu vàng), giữ của mock cũ (tiêu 100.000 vàng → Thể lực ×30). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
    "id": 1060001,
    "kind": 1060,
-   "types": 100,
+   "types": 5,
    "sort": 4680,
    "cycle": "week",
    "from": 1792944000,
    "to": 1793548740,
-   "title": "Diamond Spent;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "title": "Diamond Spent;Tiêu 200 kim cương",
+   "content": "Tiêu 200 kim cương<>Đạt mốc là nhận được thưởng.",
+   "conditions": "200",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10020,
+     "amount": 2
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Diamond Spent. Loại = 5 (TYPE_STONE_COST), giữ của mock cũ (tiêu 200 KC → Hồn Naruto ×2). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
    "id": 1050001,
    "kind": 1050,
-   "types": 100,
+   "types": 12,
    "sort": 4670,
    "cycle": "week",
    "from": 1792944000,
    "to": 1793548740,
-   "title": "Arena Battle;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "title": "Arena Battle;Đánh 1 trận Đấu Trường",
+   "content": "Đánh 1 trận Đấu Trường<>Đạt mốc là nhận được thưởng.",
+   "conditions": "1",
+   "rewards": [
+    {
+     "type": 6,
+     "item_id": 0,
+     "amount": 20
+    },
+    {
+     "type": 1,
+     "item_id": 10010,
+     "amount": 2
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Arena Battle. Loại = 12 (TYPE_PK_TIMES), giữ của mock cũ (1 trận → 20 điểm Đấu Trường + Sách EXP ×2). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
    "id": 1040001,
    "kind": 1040,
-   "types": 100,
+   "types": 21,
    "sort": 4660,
    "cycle": "week",
    "from": 1792944000,
    "to": 1793548740,
-   "title": "Ninjutsu Training;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "title": "Ninjutsu Training;Xong 1 khoá Học viện",
+   "content": "Hoàn thành 1 khoá Học viện<>Đạt mốc là nhận được thưởng.",
+   "conditions": "1",
+   "rewards": [
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 150
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Ninjutsu Training. Loại = 21 (TYPE_SCHOOL_COUNT: số lần 忍者学院), giữ của mock cũ (1 khoá → 150 KC). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
    "id": 1030001,
@@ -1639,38 +1668,50 @@
    "from": 1792944000,
    "to": 1793548740,
    "title": "Shadow Arena;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "content": "Đang cập nhật<>Loại sự kiện đã biết (18 = số trận Đấu Trường Bóng Tối) nhưng ảnh chưa chụp mốc/quà.",
    "conditions": "0",
    "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "why": "Ảnh ghi \"chưa chụp bên trong\". Loại suy được từ tên mục = 18 (TYPE_DARK_ARENA_COUNT — ActiveView.js:1247-1271) nhưng KHÔNG biết mốc/quà ⇒ giữ dòng tạm types 100, không bịa quà. Mock cũ không có sự kiện loại 18 nên không mất tính năng nào."
   },
   {
    "id": 1020001,
    "kind": 1020,
-   "types": 100,
+   "types": 17,
    "sort": 4640,
    "cycle": "week",
    "from": 1792944000,
    "to": 1793548740,
-   "title": "Free Gold;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "title": "Free Gold;Mua vàng 1 lần",
+   "content": "Mua vàng 1 lần<>Đạt mốc là nhận được thưởng.",
+   "conditions": "1",
+   "rewards": [
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 50
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Free Gold. Loại = 17 (TYPE_BUY_GOLD), giữ của mock cũ (mua vàng 1 lần → 50 KC). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
    "id": 1010001,
    "kind": 1010,
-   "types": 100,
+   "types": 16,
    "sort": 4630,
    "cycle": "week",
    "from": 1792944000,
    "to": 1793548740,
-   "title": "Free Stamina;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "title": "Free Stamina;Mua thể lực 1 lần",
+   "content": "Mua thể lực 1 lần<>Đạt mốc là nhận được thưởng.",
+   "conditions": "1",
+   "rewards": [
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 50000
+    }
+   ],
+   "why": "Ảnh: Phúc Lợi Ngày / Free Stamina. Loại = 16 (TYPE_BUY_SP), giữ của mock cũ (mua thể lực 1 lần → 50.000 vàng). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
    "id": 1000001,
@@ -1681,7 +1722,7 @@
    "from": 1792944000,
    "to": 1793548740,
    "title": "Daily;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng (\"Daily\" chưa rõ là loại sự kiện nào).",
    "conditions": "0",
    "rewards": [],
    "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
@@ -2239,46 +2280,46 @@
    "why": "Ảnh: Sự Kiện Khác / Táo Đấu Trường (100 Táo đổi 1 Chìa khóa vàng, 11/999999, nút \"Nhận ngay\")."
   },
   {
-   "id": 4002001,
+   "id": 9101,
    "kind": 4002,
-   "types": 100,
+   "types": 101,
    "sort": 4550,
    "cycle": "forever",
    "from": 1577836800,
    "to": 1999999980,
-   "title": "Gold Roulette;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "title": "Gold Roulette;Quay bằng vàng hoặc kim cương",
+   "content": "Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.",
    "conditions": "0",
    "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong (vòng quay = màn riêng)\" ⇒ menu ngoài + dòng tạm (types 100)."
+   "why": "Vòng quay ĐÃ chạy từ trước T12b (LuckyInfo + Lucky [id, tab, lượt], 2 tab vàng/kim cương) ⇒ giữ loại 101 (TYPE_ZUAN_PAN) và nội dung vòng quay sẵn có, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (review T12b điểm 1). Chưa chụp ảnh bên trong vòng quay. Giữ id 9101 của vòng quay cũ (trước T12b) để id vòng quay không đổi."
   },
   {
    "id": 4003001,
    "kind": 4003,
-   "types": 100,
+   "types": 101,
    "sort": 4540,
    "cycle": "forever",
    "from": 1577836800,
    "to": 1999999980,
-   "title": "Diamond Roulette;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "title": "Diamond Roulette;Quay bằng vàng hoặc kim cương",
+   "content": "Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.",
    "conditions": "0",
    "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong (vòng quay = màn riêng)\" ⇒ menu ngoài + dòng tạm (types 100)."
+   "why": "Vòng quay ĐÃ chạy từ trước T12b ⇒ giữ loại 101 và nội dung vòng quay sẵn có, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (review T12b điểm 1). Chưa chụp ảnh bên trong vòng quay."
   },
   {
    "id": 4004001,
    "kind": 4004,
-   "types": 100,
+   "types": 101,
    "sort": 4530,
    "cycle": "forever",
    "from": 1577836800,
    "to": 1999999980,
-   "title": "Medal Roulette;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.",
+   "title": "Medal Roulette;Quay bằng vàng hoặc kim cương",
+   "content": "Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.",
    "conditions": "0",
    "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong (vòng quay = màn riêng)\" ⇒ menu ngoài + dòng tạm (types 100)."
+   "why": "Vòng quay ĐÃ chạy từ trước T12b ⇒ giữ loại 101 và nội dung vòng quay sẵn có, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (review T12b điểm 1). Vòng quay riêng cho Huân Chương chưa có dữ liệu (chờ ảnh) nên màn quay dùng 2 tab sẵn có."
   },
   {
    "id": 4005001,

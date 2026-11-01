@@ -190,7 +190,7 @@ function exchangeClaim(a) {
   const bag = ACT.progress(st);
   const done = Number(bag[a.id]) || 0;
   if (times > 0 && done >= times) return E.noUses("đổi ở mục này", false);
-  if (needVip > 0 && (Number(st.attr.vip_lv) || 0) < needVip) return E.noVip("VIP " + needVip);
+  if (needVip > 0 && (Number(st.attr.vip_lv) || 0) < needVip) return E.noVip(needVip);
   for (const n of needs) {
     if (haveOf(st, n) < n.amount) {
       const price = PRICE_TYPE[Number(n.type)];
@@ -245,7 +245,7 @@ module.exports = {
     const process = ACT.processOf(a, ACT.progress(), null);
     if (types === 13) {
       const needVip = Number(cond[1]) || 0;
-      if ((Number(S.attr.vip_lv) || 0) < needVip) return E.noVip("VIP " + needVip);
+      if ((Number(S.attr.vip_lv) || 0) < needVip) return E.noVip(needVip);
     }
     if (process < target) return E.activityNotMet(process, target);
     ACT.received()[id] = 1;
@@ -253,15 +253,20 @@ module.exports = {
     return { process_list: ACT.processList() };
   },
 
-  // Màn vòng quay chỉ có khi lịch sự kiện có sự kiện VÒNG QUAY (types 101 — client vẽ icon bánh xe rồi
-  // mở màn quay: hoat_dong.md mục "1. Thẻ và kind" #6, `ActiveView.goItemZhuan`). 39 ảnh chụp màn Hoạt
-  // động chỉ thấy TÊN 3 mục Gold/Diamond/Medal Roulette (spec ghi "chưa chụp bên trong, vòng quay = màn
-  // riêng") nên chúng đang là dòng tạm types 100 ⇒ CHƯA có vòng quay: trả map RỖNG thay vì bịa "vòng
-  // quay id 0" (mock cũ có sự kiện tự chế 9101 "Vòng quay may mắn", không có trong ảnh; có ảnh vòng
-  // quay thì đặt types 101 và màn này tự có lại).
-  LuckyInfo: () => (Number(ACT.LOTTERY_ID) > 0
-    ? { luckys: { [ACT.LOTTERY_ID]: Object.assign({}, luckyBasic, { id: ACT.LOTTERY_ID }) }, items: { [ACT.LOTTERY_ID]: luckyItems } }
-    : { luckys: {}, items: {} }),
+  // Màn vòng quay: MỌI sự kiện VÒNG QUAY (types 101 = ActiveView.TYPE_ZUAN_PAN) có một vòng quay cùng
+  // id, vì client vẽ icon bánh xe rồi mở màn quay theo id sự kiện (`ActivityDataManager.js:30-45`,
+  // hoat_dong.md mục "1. Thẻ và kind" #6). Ảnh game thật có 3 mục Gold/Diamond/Medal Roulette ⇒ cả 3 là
+  // types 101 và dùng chung nội dung vòng quay sẵn có của mock (2 tab: vàng `gold_cost`, kim cương
+  // `stone_cost` — Lucky [id, tab, lượt]); KHÔNG trả map rỗng vì như vậy là tắt tính năng đang chạy.
+  // (Chưa có ảnh bên trong vòng quay nên tab thứ 3 "Huân Chương" của Medal Roulette chưa có dữ liệu.)
+  LuckyInfo: () => {
+    const luckys = {}, items = {};
+    for (const id of ACT.LOTTERY_IDS) {
+      luckys[id] = Object.assign({}, luckyBasic, { id });
+      items[id] = luckyItems;
+    }
+    return { luckys, items };
+  },
   PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
   Lucky: (params = []) => {
@@ -356,7 +361,7 @@ module.exports = {
     }
     if (done[type]) return E.taskClaimed();
     // Type 13 (thẻ càn quét) chỉ mở cho tài khoản VIP (MissionMain.js:96-101, Mission.getReach:13).
-    if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return E.noVip("VIP 1");
+    if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return E.noVip(1);
     if (type !== 13 && (Number(SIDE.dailyProgress(st)[type]) || 0) < (Number(t.amount) || 0)) {
       return E.taskNotDone();
     }

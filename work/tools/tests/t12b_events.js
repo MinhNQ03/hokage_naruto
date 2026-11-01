@@ -129,11 +129,24 @@ const itemsOf = (row) => String(row.items || "");
     [2, "Spin Exchange", 38, "11 ninja đọc được tên ×2 + 11 mảnh/hồn + 5 vật liệu"],
     [2, "Armlet(S) Exchange", 1, "chưa chụp bên trong → 1 dòng tạm"],
     [3, "2026 - 7D Login", 7, "Day 1..7"],
+    // 6 mục Phúc Lợi Ngày giữ NGUYÊN tính năng cũ của mock (review T12b điểm 1): ảnh chưa chụp bên
+    // trong nhưng sự kiện này đang nhận thưởng thật từ trước ⇒ chỉ đổi tên/thời gian/vị trí menu.
+    [3, "Gold Spent", 1, "types 6 — tiêu vàng, giữ quà cũ"],
+    [3, "Diamond Spent", 1, "types 5 — tiêu kim cương, giữ quà cũ"],
+    [3, "Arena Battle", 1, "types 12 — trận đấu trường, giữ quà cũ"],
+    [3, "Ninjutsu Training", 1, "types 21 — khoá Học viện, giữ quà cũ"],
+    [3, "Shadow Arena", 1, "chưa chụp bên trong → 1 dòng tạm"],
+    [3, "Free Gold", 1, "types 17 — mua vàng, giữ quà cũ"],
+    [3, "Free Stamina", 1, "types 16 — mua thể lực, giữ quà cũ"],
     [3, "Daily", 1, "chưa chụp bên trong → 1 dòng tạm"],
     [4, "Nạp Mỗi Ngày", 10, "$1..$800"],
     [4, "Weekly Recharge", 1, "chưa chụp bên trong → 1 dòng tạm"],
     [99, "Táo Đấu Trường", 1, ""],
-    [99, "Gold Roulette", 1, "chưa chụp bên trong → 1 dòng tạm"],
+    // 3 mục vòng quay = sự kiện VÒNG QUAY thật (types 101) — KHÔNG được biến thành dòng tạm.
+    [99, "Gold Roulette", 1, "types 101 — vòng quay còn chạy"],
+    [99, "Diamond Roulette", 1, "types 101 — vòng quay còn chạy"],
+    [99, "Medal Roulette", 1, "types 101 — vòng quay còn chạy"],
+    [99, "VIP Nạp Lần Đầu", 1, "chưa chụp bên trong → 1 dòng tạm"],
   ];
   for (const [card, name, n, note] of counts) {
     const g = byName(ev[card] || [], name);
@@ -201,17 +214,29 @@ const itemsOf = (row) => String(row.items || "");
   check(!!apple && Number(apple.types) === 15 && String(apple.conditions) === "999999;0;1,10150,100" && itemsOf(apple) === "1,10430,1",
     "Táo Đấu Trường: 100 Táo → 1 Chìa khóa vàng, 11/999999, types 15 như ảnh");
 
-  // --- A4. mục "chưa chụp bên trong" chỉ có dòng tạm types 100 (TYPE_ONLY_SHOW) ---
-  const ph = groups(ev[2]).filter((g) => menuName(g) !== "Equip Exchange" && menuName(g) !== "Diamond Exchange" &&
-    menuName(g) !== "Spin Exchange");
+  // --- A4. mục "chưa chụp bên trong" VÀ không có tính năng cũ ⇒ 1 dòng tạm types 100 (TYPE_ONLY_SHOW) ---
+  // 10 mục Đổi Thưởng chưa chụp + Shadow Arena + Daily + 3 mục nạp + VIP Nạp Lần Đầu = 16.
+  const REAL_GROUP3 = ["2026 - 7D Login", "Gold Spent", "Diamond Spent", "Arena Battle", "Ninjutsu Training",
+    "Free Gold", "Free Stamina"];
+  const ph = groups(ev[2]).filter((g) => ["Equip Exchange", "Diamond Exchange", "Spin Exchange"].indexOf(menuName(g)) < 0);
   const otherPh = [].concat(
-    groups(ev[3] || []).filter((g) => menuName(g) !== "2026 - 7D Login"),
+    groups(ev[3] || []).filter((g) => REAL_GROUP3.indexOf(menuName(g)) < 0),
     groups(ev[4] || []).filter((g) => menuName(g) !== "Nạp Mỗi Ngày"),
-    groups(ev[99] || []).filter((g) => menuName(g) !== "Táo Đấu Trường"));
+    groups(ev[99] || []).filter((g) => menuName(g) !== "Táo Đấu Trường" && Number(g[0].types) !== 101));
   const allPh = ph.concat(otherPh);
-  check(allPh.length === 25 && allPh.every((g) => g.length === 1 && Number(g[0].types) === 100 &&
+  check(allPh.length === 16 && allPh.every((g) => g.length === 1 && Number(g[0].types) === 100 &&
     String(g[0].content || "").indexOf("Đang cập nhật") === 0),
-    "25 mục \"chưa chụp bên trong\" = 1 dòng tạm types 100 với nội dung \"Đang cập nhật\" (" + allPh.length + ")");
+    "16 mục \"chưa chụp bên trong\" (không có tính năng cũ) = 1 dòng tạm types 100 với nội dung \"Đang cập nhật\" (" + allPh.length + ")");
+  // 6 mục Phúc Lợi Ngày đã chụp được TÊN nhưng chưa chụp bên trong: giữ types thật của sự kiện mock cũ
+  // (chỗ đang nhận thưởng thật) — không được biến thành types 100.
+  const keepType = { "Gold Spent": 6, "Diamond Spent": 5, "Arena Battle": 12, "Ninjutsu Training": 21,
+    "Free Gold": 17, "Free Stamina": 16 };
+  check(Object.keys(keepType).every((n) => {
+    const g = byName(ev[3] || [], n) || [];
+    return g.length === 1 && Number(g[0].types) === keepType[n] &&
+      Number(String(g[0].conditions).split(",")[0]) > 0 && String(g[0].items || "").length > 0;
+  }), "6 mục Phúc Lợi Ngày giữ loại sự kiện thật (Gold Spent 6, Diamond Spent 5, Arena Battle 12, " +
+    "Ninjutsu Training 21, Free Gold 17, Free Stamina 16) và vẫn có mốc + quà để nhận");
 
   // --- A5. thời gian THẬT như ảnh ---
   const now = Math.floor(Date.now() / 1000);
@@ -300,6 +325,57 @@ const itemsOf = (row) => String(row.items || "");
   const tmpRow = (byName(ev[3], "Daily") || [])[0];
   const r5 = await sock.ask("ReceivedEventAward", [100, tmpRow.id]);
   check(!!r5.error, "mục \"Đang cập nhật\" (types 100) từ chối nhận thưởng: " + String((r5.error && r5.error.msg) || ""));
+
+  // ===== E. VÒNG QUAY còn chạy (review T12b điểm 1): 3 mục Gold/Diamond/Medal Roulette = types 101 =====
+  const roulette = ["Gold Roulette", "Diamond Roulette", "Medal Roulette"].map((n) => (byName(ev[99], n) || [])[0]);
+  check(roulette.every((a) => a && Number(a.types) === 101),
+    "3 mục Roulette là sự kiện VÒNG QUAY thật (types 101 = ActiveView.TYPE_ZUAN_PAN, client vẽ icon bánh xe) — " +
+    roulette.map((a) => (a ? a.types : "thiếu")).join(","));
+  const lucky = ((await sock.ask("LuckyInfo", [])).data) || {};
+  const luckyIds = Object.keys(lucky.luckys || {}).sort();
+  check(luckyIds.length === 3 && roulette.every((a) => !!lucky.luckys[a.id] && Array.isArray(lucky.items[a.id]) && lucky.items[a.id].length > 0),
+    "LuckyInfo có vòng quay cho CẢ 3 mục (id " + luckyIds.join(",") + ") — không trả map rỗng");
+  const wheel = lucky.luckys[roulette[0].id] || {};
+  const goldBefore = Number((await attr()).gold);
+  const spinGold = await sock.ask("Lucky", [roulette[0].id, 1, 1]);
+  const goldAfter = Number((await attr()).gold);
+  check(!spinGold.error && ((spinGold.data || {}).logs || []).length === 1,
+    "quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): " + JSON.stringify(spinGold.error || (spinGold.data || {}).logs));
+  check(goldBefore - goldAfter === Number(wheel.gold_cost),
+    "quay vàng trừ đúng gold_cost " + wheel.gold_cost + " (trừ " + (goldBefore - goldAfter) + ")");
+  // Quay kim cương: so bằng BỘ ĐẾM LƯỢT ĐÃ QUAY (PlayerLuckyInfo) vì giải thưởng có thể cũng là kim cương
+  // nên hiệu số ví không phản ánh đúng giá một lượt.
+  const usedB = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
+  const spinStone = await sock.ask("Lucky", [roulette[1].id, 2, 1]);
+  const usedA = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
+  check(!spinStone.error && ((spinStone.data || {}).logs || []).length === 1 &&
+    Number(usedA.stone) === Number(usedB.stone) + 1,
+    "quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (" +
+    Number(usedB.stone) + " → " + Number(usedA.stone) + ")");
+
+  // ===== F. 6 mục Phúc Lợi Ngày giữ tính năng cũ: hành động thật vẫn làm tiến độ tăng + nhận được =====
+  const actOf = (name) => (byName(ev[3], name) || [])[0] || {};
+  const procOf = async (id) => {
+    const list = (((await sock.ask("GetAllEventsProcess", [])).data || {}).process_list || []);
+    const row = list.find((p) => Number(p.event_id) === Number(id)) || {};
+    return Number(row.process) || 0;
+  };
+  const freeSp = actOf("Free Stamina");
+  const p16 = await procOf(freeSp.id);
+  const buySp = await sock.ask("BuyGoods2", [1001]);                  // mua thể lực bằng kim cương
+  const p16b = await procOf(freeSp.id);
+  check(!buySp.error && p16b === p16 + 1, "Free Stamina (types 16) +1 sau khi mua thể lực (" + p16 + " → " + p16b + ")");
+  const goldBeforeClaim = Number((await attr()).gold);
+  const claimSp = await sock.ask("ReceivedEventAward", [16, freeSp.id]);
+  const goldAfterClaim = Number((await attr()).gold);
+  check(!claimSp.error && goldAfterClaim - goldBeforeClaim === 50000,
+    "nhận được thưởng Free Stamina như trước T12b: +50.000 vàng (" + (goldAfterClaim - goldBeforeClaim) + ")");
+  const freeGold = actOf("Free Gold");
+  const p17 = await procOf(freeGold.id);
+  await sock.ask("BuyGoods2", [2001]);                                // mua vàng
+  check(await procOf(freeGold.id) === p17 + 1, "Free Gold (types 17) +1 sau khi mua vàng");
+  const claimG = await sock.ask("ReceivedEventAward", [17, freeGold.id]);
+  check(!claimG.error, "nhận được thưởng Free Gold (50 kim cương) như trước T12b");
   sock.close();
 
   // ================= C. chu kỳ mới → reset (dùng chính hàm thời gian của server) =================

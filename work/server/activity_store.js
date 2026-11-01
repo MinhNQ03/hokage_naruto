@@ -46,7 +46,11 @@ const EVENTS = { 1: [], 2: [], 3: [], 4: [], 99: [] };
 const ALL = [];
 let DATA = {};
 let RESET_HOUR = 0;
+// Sự kiện VÒNG QUAY (types 101 = ActiveView.TYPE_ZUAN_PAN): client vẽ icon bánh xe và mở màn quay
+// (`LuckyInfo`), nên MỌI sự kiện types 101 phải có một vòng quay cùng id (ảnh: Gold/Diamond/Medal
+// Roulette). LOTTERY_ID giữ lại cho chỗ cũ (id đầu tiên), LOTTERY_IDS cho màn vòng quay.
 let LOTTERY_ID = 0;
+let LOTTERY_IDS = [];
 let stamp = "";        // "mtimeMs:size" của file đã nạp
 let loadError = null;  // lỗi của lần nạp lại gần nhất (giữ danh sách cũ)
 
@@ -86,7 +90,8 @@ function build(doc) {
   for (const card of CARDS) ALL.push(...EVENTS[card]);
   DATA = doc;
   RESET_HOUR = Number(doc.reset_hour) || 0;
-  LOTTERY_ID = (ALL.find((e) => Number(e.types) === 101) || {}).id || 0;
+  LOTTERY_IDS = ALL.filter((e) => Number(e.types) === 101).map((e) => e.id);
+  LOTTERY_ID = LOTTERY_IDS[0] || 0;
   // Tiến độ của sự kiện đã bị xoá khỏi file thì bỏ (không để rác trong S.misc và không đếm sai).
   const live = new Set(ALL.map((e) => e.id));
   for (const bag of [progress(), received()]) for (const k of Object.keys(bag)) if (!live.has(Number(k))) delete bag[k];
@@ -261,5 +266,6 @@ module.exports = {
   get DATA() { return DATA; },
   get RESET_HOUR() { return RESET_HOUR; },
   get LOTTERY_ID() { return LOTTERY_ID; },
+  get LOTTERY_IDS() { return LOTTERY_IDS; },
   get loadError() { return loadError; },
 };
