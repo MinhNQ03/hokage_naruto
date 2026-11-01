@@ -33,8 +33,32 @@ const TTL = {
   ARENA_PENDING: 5 * MINUTE,
 };
 
+// Hạn dự phòng của mốc CD Đấu trường: mốc lệch bất thường (xa hơn ngần này trong tương lai = dữ liệu
+// hỏng) bị bỏ, để một con số rác trong characters.data không khoá Đấu trường vĩnh viễn.
+const ARENA_CD_TTL = 30 * MINUTE;
+
 // `clear` runs on every exit path; `expired` decides the TTL (the clear then runs too, from sweep()).
 function raidBag(st) { return st && st.misc ? st.misc.raid : null; }
+
+// CD Đấu trường / Lôi Đài: MỘT luật cho cả nhịp phút lẫn đường thoát — chỉ bỏ mốc khi thời gian chờ
+// (mốc bắt đầu + FIGHT_CD_SEC) đã hết, hoặc khi mốc nằm ngoài hạn dự phòng ở tương lai.
+function dropFinishedCd(st, at) {
+  const m = st && st.misc;
+  const cd = m && m.chargesCd;
+  if (!cd) return false;
+  const now = at === undefined ? NOW() : Number(at);
+  let changed = false;
+  for (const k of ["arena", "dark"]) {
+    const start = Number(cd[k]) || 0;
+    if (!start) continue;
+    const startMs = start * 1000;
+    if (startMs + (FIGHT_CD_SEC[k] || 0) * 1000 <= now || startMs > now + ARENA_CD_TTL) {
+      cd[k] = 0;
+      changed = true;
+    }
+  }
+  return changed;
+}
 
 const FLAGS = [
   {
@@ -110,21 +134,17 @@ const FLAGS = [
     },
   },
   {
-    // Arena / Shadow Arena fight cooldown. Stored as a timestamp, so it expires by itself; the clear
-    // keeps a past timestamp from being read as "still cooling" (zzz_charges.clearCd used truthiness).
+    // Arena / Shadow Arena fight cooldown. CD giữ mốc BẮT ĐẦU (giây) nên "hết chờ" = mốc + FIGHT_CD_SEC
+    // đã qua — KHÔNG phải "mốc đã ở quá khứ": mốc vừa đặt LUÔN ở quá khứ, so sánh kiểu đó làm nhịp phút
+    // (sweepAll) xoá mất thời gian chờ trong vòng ≤60 s trong khi client vẫn đếm ngược (#120: nút "Làm
+    // mới" báo "bạn không có thời gian chờ nào để xoá", và đánh lại được sau ~1 phút thay vì 600 s).
+    // `clear` dùng CÙNG luật: đường thoát chỉ dọn mốc đã hết hạn, không xoá CD còn hạn (client giữ
+    // lastFightTime và đếm tiếp sau khi nối lại — PkView.js:124-131,553-575).
     key: "arena_cd",
     where: "misc.chargesCd.{arena,dark} (zzz_charges.js)",
-    ttlMs: 30 * MINUTE,
-    clear: (st) => { const m = st && st.misc; if (m && m.chargesCd) { m.chargesCd.arena = 0; m.chargesCd.dark = 0; } },
-    expired: (st, at) => {
-      const m = st && st.misc;
-      const cd = m && m.chargesCd;
-      if (!cd) return false;
-      const now = at === undefined ? NOW() : at;
-      let changed = false;
-      for (const k of ["arena", "dark"]) if (cd[k] && Number(cd[k]) * 1000 < now) { cd[k] = 0; changed = true; }
-      return changed;
-    },
+    ttlMs: ARENA_CD_TTL,
+    clear: (st) => dropFinishedCd(st, undefined),
+    expired: (st, at) => dropFinishedCd(st, at),
   },
 ];
 
@@ -157,7 +177,7 @@ const MISC_KINDS = {
   lastNoEnd: ["progress", "tháp vô hạn: độ khó đang chọn (lệnh After không gửi kèm)"],
   achievements: ["progress", "thành tựu đã nhận"],
   beasts: ["progress", "Vĩ thú đã mở (bậc/exp từng con, beast_store.js)"],
-  chargesCd: ["transient", "CD đấu trường/bóng tối (timestamp) — tự hết hạn", "arena_cd"],
+  chargesCd: ["transient", "CD đấu trường/bóng tối (mốc BẮT ĐẦU, giây) — hết sau 600 s; KHÔNG xoá khi thoát vì client đếm tiếp (#120)", "arena_cd"],
   chargesCounters: ["progress", "bộ đếm ngày của lệnh trả phí (làm mới nhiệm vụ, loa)"],
   shopSold: ["progress", "mục đã bán trong lượt của shop — reset hằng ngày"],
   minerals: ["progress", "Cứ Điểm: lượt chiếm/cướp trong ngày + cứ điểm địch vừa tìm — reset hằng ngày"],

@@ -1,0 +1,38 @@
+PASS  [A1] arena: vừa đặt mốc ⇒ cdLeft = 600 s (luật #46) — cdLeft=600
+FAIL  [A1] arena: sweep ở t+30 s (nhịp phút của server) KHÔNG được xoá thời gian chờ — sweep trả 1, cdAt=0, còn 0 s
+FAIL  [A1] arena: sweep ở t+599 s vẫn GIỮ chờ (còn 1 s) — sweep trả 0
+FAIL  [A1] arena: hết đúng 600 s ⇒ sweep xoá mốc (cờ tự hết hạn) — sweep trả 0
+PASS  [A1] dark: vừa đặt mốc ⇒ cdLeft = 600 s (luật #46) — cdLeft=600
+FAIL  [A1] dark: sweep ở t+30 s (nhịp phút của server) KHÔNG được xoá thời gian chờ — sweep trả 1, cdAt=0, còn 0 s
+FAIL  [A1] dark: sweep ở t+599 s vẫn GIỮ chờ (còn 1 s) — sweep trả 0
+FAIL  [A1] dark: hết đúng 600 s ⇒ sweep xoá mốc (cờ tự hết hạn) — sweep trả 0
+PASS  [A1] đối chứng âm: luật cũ (`mốc*1000 < now`) coi mốc bắt đầu là hạn ⇒ xoá ngay sau 30 s (đúng là bug #120)
+FAIL  [A2] clearFor (đóng socket) KHÔNG xoá CD còn hạn — client vẫn đếm ngược sau khi nối lại — cdAt=0
+PASS  [A2] clearFor vẫn dọn mốc ĐÃ hết hạn (mốc cũ không bị đọc là 'còn chờ') — cdAt=0
+PASS  [A3] ClearArenaFightCD đang chờ ⇒ xoá được, trừ đúng 50 kim cương (giá giữ nguyên #49) — {} −50 KC
+FAIL  [A3] ClearArenaFightCD gọi LẦN HAI (bấm 2 lần liên tiếp) ⇒ lỗi 'không có thời gian chờ nào để xoá', KHÔNG trừ KC — {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"} KC 9950→9950
+PASS  [A3] CrossClearArenaFightCD đang chờ ⇒ xoá được, trừ đúng 50 kim cương (giá giữ nguyên #49) — {} −50 KC
+FAIL  [A3] CrossClearArenaFightCD gọi LẦN HAI (bấm 2 lần liên tiếp) ⇒ lỗi 'không có thời gian chờ nào để xoá', KHÔNG trừ KC — {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"} KC 9950→9950
+PASS  [A3] ClearDarkArenaFightCD đang chờ ⇒ xoá được, trừ đúng 50 kim cương (giá giữ nguyên #49) — {} −50 KC
+FAIL  [A3] ClearDarkArenaFightCD gọi LẦN HAI (bấm 2 lần liên tiếp) ⇒ lỗi 'không có thời gian chờ nào để xoá', KHÔNG trừ KC — {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"} KC 9950→9950
+PASS  [A3] CrossClearDarkArenaFightCD đang chờ ⇒ xoá được, trừ đúng 100 kim cương (giá giữ nguyên #49) — {} −100 KC
+FAIL  [A3] CrossClearDarkArenaFightCD gọi LẦN HAI (bấm 2 lần liên tiếp) ⇒ lỗi 'không có thời gian chờ nào để xoá', KHÔNG trừ KC — {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"} KC 9900→9900
+PASS  [B0] tài khoản mới đăng nhập (mock 15701)
+PASS  [B1] vào Đấu trường lần đầu: chưa chờ, 0 lượt đã dùng — lastFightTime=0
+PASS  [B2] ArenaFight mở trận (local_fight=1, seed=874462057) — luật #117 giữ nguyên — {}
+PASS  [B2] ArenaFightReport áp kết quả trận client vừa chạy — {}
+PASS  [B3] sau 1 trận: fightCount=1 (còn 4/5 lượt), lastFightTime=1793536891 ⇒ server còn chờ 600 s
+PASS  [B4] đếm ngược client (đồng hồ máy lệch 0 s) = 600 s, khớp server 600 s (giờ lấy từ lệnh `Time`, không phải giờ máy)
+PASS  [B4] đếm ngược client (đồng hồ máy lệch -325 s) = 600 s, khớp server 600 s (giờ lấy từ lệnh `Time`, không phải giờ máy)
+PASS  [B4] đếm ngược client (đồng hồ máy lệch 3600 s) = 600 s, khớp server 600 s (giờ lấy từ lệnh `Time`, không phải giờ máy)
+PASS  [B4] đếm ngược client (đồng hồ máy lệch -3600 s) = 600 s, khớp server 600 s (giờ lấy từ lệnh `Time`, không phải giờ máy)
+FAIL  [B5] sau khi server chạy dọn cờ (nhịp phút): lastFightTime VẪN là 1793536891 — không quên thời gian chờ — ArenaInfo.lastFightTime=0
+PASS  [B5] nhịp phút THẬT của server (65 s, ≥1 tick) không xoá thời gian chờ — 1 lần đọc trong 65 s, lastFightTime giữ nguyên 1793536891
+FAIL  [B6] đóng socket rồi đăng nhập lại: thời gian chờ còn nguyên (0) — client vẫn đếm ngược thì server phải còn chờ — fightCount=1
+FAIL  [B6] còn chờ ⇒ ArenaFight bị chặn 20005 (không lách được 600 s) — {"code":20003,"msg":"Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"}
+FAIL  [B7] ClearArenaFightCD: −0 kim cương (ARENA_CD_COST_STONE=50), lastFightTime về 0 — {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"}
+PASS  [B7] xoá chờ KHÔNG hoàn lượt: fightCount vẫn 1 (còn 4/5) — fightCount=1
+FAIL  [B8] bấm lần 2 (đã hết chờ): lỗi đúng mã 43003 — 'Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá' — {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá"}
+PASS  [B8] câu lỗi nói đúng lý do 'không có thời gian chờ nào để xoá'
+PASS  [B8] lần 2 KHÔNG trừ kim cương (10000→10000)
+FAIL: 21 PASS, 16 FAIL

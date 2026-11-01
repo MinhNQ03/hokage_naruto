@@ -62,12 +62,20 @@ LIVE.sweep(st2, Date.now() + (LIVE.TTL.MINE / 1000 + 200) * 1000);
 check(st2.misc.treasures.length === 1 && st2.misc.treasures[0].id === 2,
   "mỏ quá hạn bị dọn, mỏ còn hạn giữ nguyên (" + st2.misc.treasures.length + " mỏ)");
 
-// ---- 5. CD đấu trường: mốc đã qua không còn là "đang chờ" ----
+// ---- 5. CD đấu trường: chỉ hết khi mốc BẮT ĐẦU + 600 s đã qua ----
+// `misc.chargesCd` giữ mốc BẮT ĐẦU (live_state.cdLeft = mốc + FIGHT_CD_SEC − now; PkView.TIME_COLD =
+// 600) nên "mốc đã ở quá khứ" KHÔNG phải "hết chờ" — mốc vừa đặt LUÔN ở quá khứ. Bản cũ của test này
+// kiểm `now − 60` rồi đòi hạ về 0, tức mã hoá đúng luật lỗi đã làm nhịp phút xoá mất thời gian chờ
+// (#120: PkView còn đếm ngược mà nút "Làm mới" báo "không có thời gian chờ nào để xoá").
 const st3 = fakeState(A);
-st3.misc.chargesCd = { arena: Math.floor(Date.now() / 1000) - 60, dark: Math.floor(Date.now() / 1000) + 600 };
+const cdNow = Math.floor(Date.now() / 1000);
+st3.misc.chargesCd = { arena: cdNow - 601, dark: cdNow - 60 };
 LIVE.sweep(st3, Date.now());
-check(st3.misc.chargesCd.arena === 0, "CD đấu trường đã qua bị hạ về 0");
-check(st3.misc.chargesCd.dark > 0, "CD còn hạn được giữ nguyên");
+check(st3.misc.chargesCd.arena === 0, "CD đấu trường ĐÃ hết (mốc + 600 s đã qua) bị hạ về 0");
+check(st3.misc.chargesCd.dark === cdNow - 60,
+  "CD còn hạn (vừa đặt 60 s) KHÔNG bị sweep xoá — nhịp phút không được quên thời gian chờ (#120)");
+check(LIVE.cdLeft(st3, "dark") === LIVE.FIGHT_CD_SEC.dark - 60,
+  "còn chờ đúng " + (LIVE.FIGHT_CD_SEC.dark - 60) + " s sau khi sweep");
 
 // ---- 6. tiến độ bền không bị xoá khi rớt mạng ----
 const st4 = fakeState(A);
