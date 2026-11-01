@@ -146,6 +146,7 @@ const MISC_KINDS = {
   arenaFoes: ["progress", "5 đối thủ Đấu trường ĐANG hiện ở PkView (nút Đổi vẽ lại) — ArenaFight chỉ nhận đối thủ trong danh sách này"],
   groupLineup: ["progress", "đội hình thủ bang chiến (z_seed_guild.js, bug #87)"],
   giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
+  recharge: ["progress", "số lần nạp ĐÃ THANH TOÁN (admin/api/recharge.js ghi khi đơn thành 'paid'; quà nạp đầu đọc — bug #118)"],
   soulShop: ["progress", "mảnh đã mua ở shop hồn"],
   skillPts: ["progress", "điểm kỹ năng còn lại + mốc hồi"],
   dialog: ["progress", "mốc hội thoại NPC"],

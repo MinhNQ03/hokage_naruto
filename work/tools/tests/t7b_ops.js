@@ -140,7 +140,9 @@ const EVENTS_REAL = path.join(__dirname, "../../server/data/events.json");
       JSON.stringify({ premium: bp1.data.premium, xp: bp1.data.xp, level: bp1.data.level }));
     let pend = null;
     for (let i = 0; i < 60; i += 1) {
-      const rows = await pg("SELECT kind, status FROM admin_pending_changes WHERE character_id = $1 ORDER BY id", [player.characterId]);
+      // Chỉ xét 2 thay đổi Battle Pass: cùng nhân vật còn dòng 'recharge' của phần "Nạp & các gói" ở
+      // trên (T12h — bộ đếm nạp, cũng đi qua hàng đợi này), nên không đếm cả bảng.
+      const rows = await pg("SELECT kind, status FROM admin_pending_changes WHERE character_id = $1 AND kind LIKE 'battlepass%' ORDER BY id", [player.characterId]);
       pend = rows;
       if (rows.length === 2 && rows.every((r) => r.status === "applied")) break;
       await H.sleep(100);

@@ -538,7 +538,12 @@ const CASES = [
     note: "bản liên server dùng chung một đội hình local" },
 
   // --- #31: quà nạp đầu / quà VIP trao đúng rương box_drop (numbering BOXDROPTYPE) ---
-  { cmd: "ReceiveFirstRecharge", params: [], setup: () => { S.attr.had_recharge_gift = 0; }, anyGain: true,
+  // #118: server chỉ trao quà nạp đầu khi nhân vật ĐÃ nạp — bộ đếm `misc.recharge.count`, do admin ghi
+  // lúc đơn nạp thành 'paid' (tests/t12h_first_recharge.js chạy đường nạp THẬT). Fixture ở đây là
+  // "đã nạp 1 lần" để kiểm phần trao rương.
+  { cmd: "ReceiveFirstRecharge", params: [], setup: () => {
+      S.attr.had_recharge_gift = 0; S.misc.recharge = { count: 1 };
+    }, anyGain: true,
     note: "quà nạp đầu = cả rương box_drop[FIRST_RECHARGE_ID]" },
   { cmd: "ReceiveVipGiftBag", params: [5], setup: () => {
     S.attr.had_recharge_gift = 1; S.attr.vip_lv = Math.max(5, Number(S.attr.vip_lv)); S.misc.giftFlags = { vip: {} };

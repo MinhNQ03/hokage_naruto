@@ -69,6 +69,8 @@ const KIND_LABEL = {
   cs_group_point: "Điểm tổ đội liên server", ninja_point: "Điểm ninja", dark_arena_point: "Điểm bóng tối",
   cs_dark_arena_point: "Điểm bóng tối liên server", guide: "Bước hướng dẫn",
   item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Tướng", hero_lv: "Cấp tướng", hero_exp: "Exp tướng",
+  // T12h: bộ đếm nạp thành công (quà nạp đầu đọc nó) + quà Battle Pass cấp tay.
+  recharge: "Lần nạp", battlepass_premium: "Battle Pass premium", battlepass_xp: "XP Battle Pass",
 };
 
 const PAGE_TITLE = {

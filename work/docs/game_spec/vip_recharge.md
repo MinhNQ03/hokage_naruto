@@ -35,7 +35,13 @@ Bảng giá gói nạp (goods 1001-3105): xem `shop.md` mục 2. File này nói 
 ## Kỳ vọng cho tài khoản mới
 - `vip_lv = 8`, `vip_exp = 0`, thanh VIP hiện `0/500` tới VIP9. Icon quà hiện (chưa nhận quà nạp đầu).
 - Quà VIP5 không bấm được trước khi nhận quà nạp đầu (client luôn mở quà nạp đầu trước, `GiftView.js:62-66`); sau đó VIP5 (đủ vì VIP 8 ≥ 5), VIP9 cần nạp thêm 1.000 vip_exp.
-- Nhận quà nạp đầu khi chưa nạp thật: **server thật có kiểm hay không chưa xác định** (client không kiểm).
+- Nhận quà nạp đầu khi chưa nạp thật: **KHÔNG được nhận** — người dùng chốt 2026-11-01 (bug #118). Client không
+  kiểm (`GiftView.js:117-134` luôn cho bấm "Nhận" rồi để server quyết), nên server phải từ chối bằng câu tiếng
+  Việt "Bạn cần nạp lần đầu để nhận quà nạp đầu" và không trao gì.
+- Nguồn "đã nạp" là **bản ghi nạp thật**, không phải VIP: bảng `recharge_orders` (`db/migrations/001_init.sql`)
+  có đơn `status='paid'`; server ghi nhận lúc cấp gói (`work/admin/api/recharge.js` — trang "Nạp & các gói") vào
+  bộ đếm của nhân vật `misc.recharge.count` (`recharge_gifts.js`), online hay offline đều ghi được. KHÔNG dùng
+  `vip_exp`/`vip_lv` vì VIP exp còn đến từ nhiệm vụ ngày, quà, box.
 
 ## Công thức cho oracle.js
 `vipUpgradeExp(vip)`, `firstRechargeReward()`, `vipGiftReward(n)`, `rechargeGoods(id)`.
@@ -43,8 +49,8 @@ Bảng giá gói nạp (goods 1001-3105): xem `shop.md` mục 2. File này nói 
 ## Hiện trạng mock
 | Lệnh | handler | đúng/sai/thiếu | ghi chú |
 |---|---|---|---|
-| `ReceiveFirstRecharge` | `handlers/zzz_unmodeled.js:28` (`chuaCo`) | **thiếu/sai** | luôn lỗi "chưa có". Comment `zzz_unmodeled.js:26` nói "không có bảng dữ liệu" — **sai**: `box_drop[50041]`, `[50051..50091]`, `vip_level` có đủ |
-| `ReceiveVipGiftBag` | `zzz_unmodeled.js:29` | **thiếu/sai** | như trên |
+| `ReceiveFirstRecharge` | `handlers/zzz_gifts.js` → `server/recharge_gifts.js` `claimFirst` | đúng | trao CẢ rương `box_drop[FIRST_RECHARGE_ID]`, 1 lần/nhân vật, và chỉ khi đã nạp (#118: `misc.recharge.count > 0`) |
+| `ReceiveVipGiftBag` | `handlers/zzz_gifts.js` → `claimVip` | đúng | thứ tự 5 → 9 → 11 → 13, cần `vip_lv >= N`, cần quà nạp đầu trước |
 | `dailyCount` cờ nhận | `zz_events.js:111-119` | thiếu | không trả `FIRST_RECHARGE`, `VIP_GIFTBAG_*` cho tài khoản mới (admin có `FIRST_RECHARGE:1`) |
 | `vip_exp` | `state.js:60` | thiếu | luôn 0; không có đường tăng (không có nạp) |
 | `GoodsInfo` | `handlers/g3.js:14` | **sai** | `{goods: []}` thay vì `{goodsId, buyCount}` → TypeError ở `ShopStone.js:344` |

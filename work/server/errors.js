@@ -166,6 +166,10 @@ const E = {
   heroLevel: (need) => e(CODE.HERO_LEVEL, withNeed("Ninja chưa đủ cấp", need)),
   maxLevel: () => e(CODE.MAX_LEVEL, "Đã đạt cấp cao nhất"),
   noVip: (need) => e(CODE.NO_VIP, withNeed("Cần nâng cấp VIP", need)),
+  // Quà nạp đầu chỉ mở khi tài khoản ĐÃ có ít nhất một lần nạp thành công (bug #118). Client không kiểm
+  // (GiftView.js:117-134 luôn cho bấm "Nhận" rồi để server quyết), nên câu này là thứ người chơi đọc.
+  // 40007 = dòng client "Chưa đáp ứng điều kiện" (điều kiện chưa đạt — KHÔNG phải "đã nhận rồi").
+  firstRechargeNeeded: () => e(CODE.ACTIVITY_NOT_MET, "Bạn cần nạp lần đầu để nhận quà nạp đầu"),
   shopMissing: () => e(CODE.SHOP_MISSING, "Cửa hàng này không tồn tại"),
   shopSold: () => e(CODE.SHOP_SOLD, "Mục này đã bán hết trong lượt này rồi"),
   shopItemMissing: () => e(CODE.SHOP_ITEM_MISSING, "Mục này không có trong cửa hàng"),

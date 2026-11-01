@@ -5,6 +5,8 @@
 // một thư GM kèm quà của gói (`mail` + `pg_notify('ninja_admin')` mail_new). Quà đi qua thư để phần
 // thưởng vào túi bằng ĐƯỜNG GHI CỦA GAME (ReadMessage -> T5b ghi túi + ledger) — đúng hợp đồng một
 // chủ ghi, nhân vật online hay offline đều nhận được.
+// T12h (#118): đây cũng là chỗ DUY NHẤT ghi nhận NẠP THÀNH CÔNG (bộ đếm `misc.recharge.count` của
+// nhân vật, xem grant()) — quà nạp đầu chỉ mở khi bộ đếm này > 0.
 //
 // Chỉ gói "kim cương" (goods_drop type 5) được cấp tay: các gói còn lại trao thẻ tháng / box đặc biệt
 // chưa model trong mock (xem work/docs/game_spec/vip_recharge.md), nên server trả lỗi rõ ràng thay vì
@@ -13,6 +15,8 @@ const crypto = require("crypto");
 const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
+// Online hay không quyết định "ghi thẳng DB" hay "xếp hàng cho game ghi" (một chủ ghi, xem adjust.js).
+const { isOnline } = require("../lib/online");
 
 const DAY = 86400;
 const MAIL_DAYS = 30;
@@ -138,14 +142,49 @@ async function grant(ctx) {
       },
       reason,
     });
-    if (char.online_at) await notify(client, { type: "mail_new", character_id: characterId, audit_id: audit.id });
+
+    // T12h (#118): GHI NHẬN NẠP THÀNH CÔNG — nguồn DUY NHẤT của "đã nạp" (quà nạp đầu đọc bộ đếm này;
+    // KHÔNG đọc vip_exp/vip_lv: VIP exp còn đến từ nhiệm vụ ngày/quà). Hình dạng `misc.recharge.count`
+    // do work/server/recharge_gifts.js giữ. Nhân vật đang online: KHÔNG ghi thẳng characters (state RAM
+    // sẽ ghi đè) — xếp hàng delta kind 'recharge' để game tự ghi; offline: ghi thẳng trong transaction
+    // này (không có state nào để áp).
+    const online = isOnline(char);
+    let rechargePendingId = null;
+    if (online) {
+      const row = await client.query(
+        `INSERT INTO admin_pending_changes (character_id, kind, delta, reason, audit_id, admin_id)
+         VALUES ($1, 'recharge', 1, $2, $3, $4) RETURNING id`,
+        [characterId, reason, audit.id, ctx.admin.id]
+      );
+      rechargePendingId = Number(row.rows[0].id);
+    } else {
+      await client.query(
+        `UPDATE characters
+            SET data = jsonb_set(jsonb_set(COALESCE(data, '{}'::jsonb), '{misc}', COALESCE(data->'misc', '{}'::jsonb), true),
+                                 '{misc,recharge}',
+                                 jsonb_build_object('count', COALESCE((data#>>'{misc,recharge,count}')::int, 0) + 1), true)
+          WHERE id = $1`,
+        [characterId]
+      );
+    }
+
+    if (online) {
+      await notify(client, { type: "mail_new", character_id: characterId, audit_id: audit.id });
+      await notify(client, {
+        type: "character_delta", character_id: characterId, account_id: Number(char.account_id),
+        server_id: Number(char.server_id), mode: "queued", audit_id: audit.id, admin_id: ctx.admin.id, reason,
+        changes: [{ kind: "recharge", ref_id: null, delta: 1, pending_id: rechargePendingId }],
+      });
+    }
     return {
       order: {
         id: Number(order.rows[0].id), package_id: packageId, package_name: pkg.name,
         status: order.rows[0].status, paid_at: order.rows[0].paid_at,
       },
       mail_id: Number(mailIns.rows[0].id),
-      character: { id: characterId, name: char.name, username: char.username, online: !!char.online_at },
+      character: { id: characterId, name: char.name, username: char.username, online },
+      // Bộ đếm nạp: queued = game sẽ ghi vào state RAM (đã xếp hàng), direct = đã ghi thẳng DB.
+      recharge: { mode: online ? "queued" : "direct", pending_id: rechargePendingId },
       stone, rewards, audit,
     };
   });

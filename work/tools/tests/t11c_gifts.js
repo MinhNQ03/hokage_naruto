@@ -1,12 +1,48 @@
 // T11C — quà nạp đầu + quà VIP 5/9/11/13 (#31).
 // Đặc tả: work/docs/game_spec/vip_recharge.md. Kỳ vọng lấy từ config: `global_var.FIRST_RECHARGE_ID` /
 // `VIP_5_BOX..VIP_13_BOX` + mọi dòng `box_drop` của các rương đó (không chép tay số nào).
+// #118 (T12h): quà nạp đầu CHỈ trao khi nhân vật đã nạp thật — test này kiểm câu từ chối trên tài khoản
+// mới, rồi dựng fixture "đã nạp" (ghi DB đúng hình dạng bộ đếm `misc.recharge.count`, lúc nhân vật
+// offline) để kiểm tiếp phần trao rương + thứ tự quà VIP. Đường nạp THẬT của hệ thống (admin cấp gói)
+// kiểm đầu-cuối ở tests/t12h_first_recharge.js.
 // Cách chạy: MOCK_PORT=8943 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j43,public" \
 //            node work/tools/tests/t11c_gifts.js
 const path = require("path");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const PORTS = require("../ports");
+const dbcfg = require(path.join(__dirname, "../../server/db/config"));
+const { Client: PgClient } = require(path.join(__dirname, "../../server/node_modules/pg"));
+
+// Kết nối DB TEST (ports.testDatabase từ chối mọi DB không kết thúc `_test`); schema lấy từ PGOPTIONS.
+function pgClient() {
+  return new PgClient({
+    host: dbcfg.cfg.PGHOST || "127.0.0.1", port: Number(dbcfg.cfg.PGPORT) || 5432,
+    database: PORTS.testDatabase(), user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
+  });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Fixture: đánh dấu nhân vật ĐÃ nạp bằng đúng hình dạng bộ đếm của game (`misc.recharge.count`; chủ ghi
+// thật là work/admin/api/recharge.js). Phải làm lúc nhân vật OFFLINE rồi Login lại — state RAM thắng DB.
+async function markRecharged(characterId) {
+  const c = pgClient();
+  await c.connect();
+  try {
+    for (let i = 0; i < 100; i += 1) {
+      const r = await c.query("SELECT online_at FROM characters WHERE id = $1", [characterId]);
+      if (r.rows[0] && !r.rows[0].online_at) break;
+      await sleep(100);
+    }
+    await c.query(
+      `UPDATE characters
+          SET data = jsonb_set(jsonb_set(COALESCE(data, '{}'::jsonb), '{misc}', COALESCE(data->'misc', '{}'::jsonb), true),
+                               '{misc,recharge}', jsonb_build_object('count', 1), true)
+        WHERE id = $1`, [characterId]);
+  } finally {
+    await c.end();
+  }
+}
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
 let passes = 0, fails = 0;
@@ -63,17 +99,36 @@ const daily = async (s, key) => Number(D(await s.ask("DailyGet", [key])).value);
   console.log("== mock=" + PORT + " ==");
   const stamp = Date.now();
   const up = await auth("signup", ["t11c_gift_" + stamp, "pw" + stamp]);
-  const s = await connect();
-  await s.ask("Login", [up[0], up[1], 1]);
+  let s = await connect();
+  const login = await s.ask("Login", [up[0], up[1], 1]);
+  const characterId = Number(D(login).player_id);
   await s.ask("PlayerInfo", []);
 
   // ---- tài khoản mới: chưa nhận gì ----
   check((await daily(s, "FIRST_RECHARGE")) === 0, "tài khoản mới: DailyGet FIRST_RECHARGE = 0 (icon quà nạp đầu còn sáng)");
   check((await daily(s, "VIP_GIFTBAG_5")) === 0, "tài khoản mới: DailyGet VIP_GIFTBAG_5 = 0");
 
+  // ---- #118: CHƯA nạp thì KHÔNG được nhận quà nạp đầu (client luôn cho bấm, server quyết) ----
+  const n0 = await attr(s), nb0 = await bagOf(s);
+  const deny = await s.ask("ReceiveFirstRecharge", []);
+  const n1 = await attr(s), nb1 = await bagOf(s);
+  check(!!deny.error && /nạp lần đầu/.test(errMsg(deny)), "chưa nạp: ReceiveFirstRecharge bị từ chối, nêu đúng lý do: " + errMsg(deny));
+  const boxIds = (BOX_ROWS[Number(GV.FIRST_RECHARGE_ID)] || []).map((r) => Number(r.item_id)).filter(Boolean);
+  check(Number(n1.gold) === Number(n0.gold) && Number(n1.stone) === Number(n0.stone) && Number(n1.sp) === Number(n0.sp) &&
+    boxIds.every((id) => Number(nb1[id] || 0) === Number(nb0[id] || 0)),
+    "chưa nạp: không trao gì (vàng " + n0.gold + "→" + n1.gold + ", KC " + n0.stone + "→" + n1.stone + ", thể lực " + n0.sp + "→" + n1.sp + ", túi không đổi)");
+  check((await daily(s, "FIRST_RECHARGE")) === 0, "chưa nạp: DailyGet FIRST_RECHARGE vẫn 0 (icon quà còn sáng)");
+
   // ---- quà VIP phải sau quà nạp đầu ----
   const early = await s.ask("ReceiveVipGiftBag", [5]);
   check(!!early.error && /nạp đầu/.test(errMsg(early)), "ReceiveVipGiftBag[5] khi chưa nhận quà nạp đầu = lỗi nêu đúng lý do: " + errMsg(early));
+
+  // ---- fixture "đã nạp" (xem markRecharged): đóng socket, ghi DB, Login lại ----
+  s.close();
+  await markRecharged(characterId);
+  s = await connect();
+  await s.ask("Login", [up[0], up[1], 1]);
+  await s.ask("PlayerInfo", []);
 
   // ---- quà nạp đầu: CẢ rương 50041 ----
   const a0 = await attr(s), b0 = await bagOf(s);

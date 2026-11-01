@@ -234,18 +234,24 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
   if (run(31)) {
     // #31 đã sửa (14374fc4): quà nạp đầu = CẢ rương box_drop[FIRST_RECHARGE_ID]; mỗi quà một lần;
     // quà VIP theo thứ tự 5 → 9 → 11 → 13 và cần vip_lv >= N. Số kỳ vọng đọc từ config.
+    // #118 (T12h): tài khoản CHƯA nạp KHÔNG được nhận quà nạp đầu. Tài khoản của mục này chưa nạp,
+    // nên hành vi đúng là: lỗi nêu đúng lý do "cần nạp lần đầu", vàng KHÔNG đổi, gọi lại vẫn lỗi, quà
+    // VIP cũng chưa tới lượt (phải có quà nạp đầu). Phần trao ĐỦ rương khi đã nạp kiểm bằng đường nạp
+    // thật của admin ở tests/t12h_first_recharge.js.
     const box = (bid) => CONF.box_drop.filter((d) => d.box_id === bid);
     const gv = {};
     for (const r of CONF.global_var) gv[r.k] = r.v_string;
     const g0 = Number((await attr()).gold);
     const r1 = await S.ask("ReceiveFirstRecharge", []);
     const g1 = Number((await attr()).gold);
-    const need = box(Number(gv.FIRST_RECHARGE_ID)).filter((d) => Number(d.type) === 4).reduce((a, d) => a + Number(d.amount), 0);
     const r2 = await S.ask("ReceiveFirstRecharge", []);
     const r3 = await S.ask("ReceiveVipGiftBag", [5]);
-    wantBug(31, ERR(r1) !== null || g1 - g0 !== need || ERR(r2) === null || ERR(r3) !== null,
-      "quà nạp đầu/quà VIP: " + errText(r1) + " vàng " + g0 + "→" + g1 + " (cần +" + need + ") · lần 2 " + errText(r2) + " · VIP5 " + errText(r3),
-      "quà nạp đầu = cả rương 50041 (" + box(Number(gv.FIRST_RECHARGE_ID)).length + " dòng), nhận 1 lần, VIP5 trao hồn 20130",
+    const needRefusal = !!ERR(r1) && /nạp lần đầu/.test(errText(r1)) && g1 === g0 && !!ERR(r2) && !!ERR(r3);
+    wantBug(31, !needRefusal,
+      "quà nạp đầu/quà VIP khi CHƯA nạp: " + errText(r1) + " vàng " + g0 + "→" + g1 + " · lần 2 " +
+        errText(r2) + " · VIP5 " + errText(r3),
+      "chưa nạp ⇒ từ chối quà nạp đầu (" + box(Number(gv.FIRST_RECHARGE_ID)).length +
+        " dòng box_drop " + gv.FIRST_RECHARGE_ID + " chỉ trao khi đã nạp), không trao gì, quà VIP chờ",
       "box_drop " + gv.FIRST_RECHARGE_ID + " có " + box(Number(gv.FIRST_RECHARGE_ID)).length + " dòng trong config");
   }
   if (run(62)) {
