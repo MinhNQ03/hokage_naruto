@@ -92,10 +92,9 @@ var ServerListView = cc.Layer.extend({
                     _this.last_server = servers[i];
                 }
 
-                if (_this.enableShowAll())
-                {
-                    servers[i].status = 1;
-                }
+                // Bản gốc: không dùng SDK thì "hiện tất cả" và ÉP status = 1 ⇒ server GM đã đóng/bảo trì vẫn
+                // hiện "Mới" và bấm vào được. Giữ status thật của server (5 = đóng, 7 = bảo trì): nhãn đúng,
+                // toPlay() báo ngay; server cũng tự chặn Login (mã 5/7).
             }
 
             if (!_this.last_server)
