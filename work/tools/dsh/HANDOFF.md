@@ -1,3 +1,26 @@
+# Bàn giao session (2026-11-01 ~10:20) — ĐỌC PHẦN NÀY TRƯỚC
+Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (người dùng nạp thêm tiền API). Claude chỉ giao việc + review.
+
+## Đang có
+- **VPS 192.206.117.29** (IP truyền qua `NINJA_VPS`, không ghi repo) chạy master `8b307d91`: chọn server thật (?sid=), admin sửa đồ/ninja trên trang Tài khoản, đổi tên Hokage Naruto. Admin: `NINJA_VPS=<ip> bash work/deploy/admin_tunnel.sh` → http://127.0.0.1:8891, tài khoản `hokage_gm` (mật khẩu: `ssh … cat /opt/ninja/.config/ninja-game/admin_owner.txt`).
+- Gói `dist/hokage-naruto-1.0.1.apk` + `-unsigned.ipa` (repo chính, build từ `8b307d91`, `work/tools/pack/pack.sh`). Keystore `~/.config/ninja-game/release.jks|pass` — GIỮ.
+- **Nhánh `task/T12-chat-arena-beast` (commit `f223c82b`, worktree `~/Downloads/ninja-worktrees/master`) — WIP, regress CHƯA xanh**:
+  - chat theo kênh `server/chat_store.js` (test t11g_chat 20/20)
+  - bảng hạng đấu trường chung `server/arena_ladder.js` (t11h_arena 18/18)
+  - sửa nuôi/nâng sao Vĩ thú `handlers/zzz_beast.js` (t11i_beast 12/12)
+  - Nhiều test/audit cũ còn khoá hành vi cũ → **J24**.
+- Dữ liệu Hoạt động chép từ 39 ảnh game thật: `work/docs/game_spec/events_screens_20261101.md` → **J25**.
+
+## Giao DeepSeek (thứ tự)
+1. `prompts/J24_green_t12.txt` — regress xanh nhánh T12 (không nới luật mới).
+2. `prompts/J25_events_screens.txt` — Hoạt động đúng ảnh (types 15 đổi thưởng, nhóm 99, chu kỳ thời gian thật).
+Mỗi job: `bash work/tools/dsh/newjob.sh <tên> task/T12-chat-arena-beast` rồi `run.sh` với `_fix_common.txt` + prompt (MOCK_PORT/schema riêng). Review bằng `review.sh` + regress + đọc báo cáo trước khi merge master → deploy VPS (`update.sh`) → `pack.sh all` → thử Waydroid.
+
+## Còn chờ người dùng
+- Chụp chi tiết các mục Hoạt động chưa chụp (file spec ghi "chưa chụp bên trong").
+- Xác nhận dải NPC đấu trường (BANDS trong arena_ladder.js: top 50 Jounin+1, 51–500 Jounin, 501–2000 Chunin+1, >2000 Chunin; cấp 45 → 10 ở hạng 3000) — người dùng chỉ nói đầu/cuối dải.
+- Chat chưa lưu qua restart server (RAM) — nói nếu cần lưu Postgres.
+
 # Bàn giao session (2026-10-31 ~16:15) — đọc file này đầu session mới
 DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memory: feedback-takeover-on-quota). Nếu người dùng nạp lại thì quay về `work/tools/dsh/run.sh`.
 
