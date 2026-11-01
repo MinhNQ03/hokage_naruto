@@ -156,3 +156,13 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
   journey.js → multi.js → load_test.js (`LOAD_BOTS=100 LOAD_SERVERS=3`, 3 phút, không restart/không ngắt
   socket), lấy RSS/CPU/load của VPS qua ssh, **FAIL nếu p95 ≥ 200 ms**; `--dry-run`, `--quick`, `--self-test`
   (test `t9_deploy.sh` chạy cả pipeline này trên mock local). Test: **167 PASS**.
+
+## Cập nhật 19:21 (1/11) — PHÁT HÀNH 1.0.2
+- master 8c842fd1 (tag `deployed-1.0.2`) đã lên VPS 192.206.117.29 (HOTFIX_VERSION=1.0.2 trong /etc/ninja-game/deploy.env),
+  sao lưu DB VPS trước đó: /var/backups/ninja-game/ninja-20261101-111629.dump. Regress song song 122/0.
+- Gói: dist/hokage-naruto-1.0.2.apk + -unsigned.ipa (repo chính), SHA256SUMS-1.0.2.txt. Chưa cài thử trên Waydroid/máy thật.
+- Gồm: T12 (chat kênh, Vĩ thú, sự kiện), #115 NPC ma Đấu trường, #116 nút Đổi, #117 vào trận thật (client chạy trận,
+  bỏ qua giữa trận vẫn tính hết, biên bản xem lại/chia sẻ), #118 quà nạp đầu phải nạp thật (misc.recharge.count từ đơn 'paid').
+- Regress song song: `PGDATABASE=ninja_test bash work/tools/regress_par.sh 3` (~6 phút). Kênh NOTIFY theo schema (admin_channel.js).
+- Còn treo: J29 chưa click-test Đấu trường bằng mắt (người dùng test trên 8095); J30 prompt shared_resource_audit chưa chạy.
+- Bản test web: http://127.0.0.1:8095/index.html (playtest_web.sh, mock 8995, schema playtest trong ninja_test).
