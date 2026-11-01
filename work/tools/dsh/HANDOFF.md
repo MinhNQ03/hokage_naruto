@@ -14,7 +14,10 @@ Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (ngư�
 ## Job DeepSeek đang chạy (khởi động ~10:40)
 - **T12a** flash — clone `~/Downloads/ninja-worktrees/t12a`, nhánh `task/T12a-green`, MOCK_PORT 8972, schema j72, log `work/tools/reports/dsh/T12a.{out,err}` (trong clone).
 - **T12b** flash — clone `~/Downloads/ninja-worktrees/t12b`, nhánh `task/T12b-events`, MOCK_PORT 8973, schema j73.
-- **T12c** vision (`DSH_MODEL=deepseek-v4-flash-vision-exp`, prompt J26) — CHỜ T12a review xong rồi mới chạy (cùng vùng đấu trường), clone từ nhánh đã gộp.
+- **T12a** XONG, review đạt, đã merge vào `task/T12-chat-arena-beast` (regress 102/0).
+- **T12b2** (làm tiếp T12b, label T12b2) — 4 commit; Claude để `work/tools/reports/T12b.review-pending.md` trong clone t12b: giữ vòng quay Gold/Diamond/Medal chạy như cũ, sửa E.noVip nhận số.
+- **T12c** vision (`DSH_MODEL=deepseek-v4-flash-vision-exp`, prompt J26, clone t12c, 8974/j74) — UI đấu trường top 1 + vĩ thú. CHAT đã bỏ khỏi vùng T12c.
+- **T12d** vision (prompt J27, clone t12d, 8975/j75) — CHAT trọn vẹn: lưu Postgres, bang/riêng offline/LSV/hô to/share trận/danh sách đen, UI chat.
 - Vùng file mỗi job: `owners/T12a|T12b|T12c.allow` (hook chặn). Watchdog: `WATCH_REPO=<clone> bash work/tools/dsh/watch.sh <label> 15`.
 - Gộp: fetch từng clone về repo chính (`git fetch <clone> <nhánh>:<nhánh>`) → merge vào `task/T12-chat-arena-beast` ở worktree master → regress → merge master.
 - **Người dùng (2026-11-01): merge master xong thì CHƯA deploy VPS, CHƯA đóng gói.** Mở cổng web (bản chơi thử từ master, mock + client + tunnel theo deploy rule: staging trên bản sao DB, giữ tag rollback) để người dùng chơi thử → người dùng báo thêm bug → fix → merge master lần nữa → MỚI deploy VPS + đóng gói, và lần đóng gói đó **NÂNG VERSION** (PACK_VERSION + HOTFIX_VERSION của server cùng số mới, vd 1.0.2).
