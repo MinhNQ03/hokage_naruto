@@ -40,7 +40,11 @@ Không có (không tính nhiệm vụ/thành tựu/sự kiện). Chấm đỏ ch
 ## Hiện trạng mock
 | Hạng mục | Handler | Đánh giá |
 |---|---|---|
-| `Chat` / `ChatMessage` / `LsvChat*` | `z_seed_social.js:34`, `z_seed_chapters.js:20` (thắng `g1.js:40`, `handlers_ext.js:14`) | ĐÚNG: lưu tin, chặn rỗng; lịch sử 30 tin cuối |
+| `Chat` | `handlers/z_seed_social.js` → `server/chat_store.js` | **ĐÚNG (T12)**: `[type, tên, id, nội dung, fight_id]` với type 0 = Thế giới (theo **server**), -1 = Bang (phải có bang), -2 = Riêng (`send_to` = id người nhận); push `Chat` cho **người khác đang online** cùng server (socket ở `admin_notify.sockets`); tin rỗng → lỗi |
+| `ChatMessage [type]` | `chat_store.js` (`history`) | **ĐÚNG (T12)**: lịch sử của TAB đó, **MỚI NHẤT TRƯỚC**, tối đa 30 dòng (client vẽ phần tử 0 ở trên) |
+| `LsvChatSend` / `LsvChatHistory` | `chat_store.js` (`lsvSay`/`lsvHistory`) | **ĐÚNG (T12)**: kênh Liên SV **CHUNG mọi server** (mỗi dòng ghi `source_server`); tin thế giới KHÔNG lọt sang đây và ngược lại |
+| `SendLatern [nội dung]` | `chat_store.js` (`shout`) | **ĐÚNG (T12)**: hô to = push `Lantern` type 8 cho cả server, **KHÔNG vào lịch sử chat** (trước đây ghi thành tin type 2 trong danh sách chung) |
+| `GetPlayerId [tên]` | `chat_store` + `server/name_index.js` (`idOf`) | **ĐÚNG (T12)**: tra danh bạ tên của server (`ChatPrivateView.js:211-249` đọc `data.playerId`); tên trống hoặc không có → lỗi tiếng Việt, không tự bịa id |
 | `BuyWorldChatCount` | `zzz_charges.js:43-56` | ĐÚNG khi có giá (`goods2` 11001); với `WORLD_CHAT_FREE_COUNT=0` client không bao giờ gọi |
 | `AddBlack`/`BlackList`/`RemoveFromBlack` | `z_seed_social.js:49-66` | ĐÚNG |
 | Chat bang | — | Phụ thuộc bang (chưa có bang ⇒ xem `bang_hoi.md`) |
