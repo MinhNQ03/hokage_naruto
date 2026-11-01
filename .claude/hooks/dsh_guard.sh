@@ -22,6 +22,10 @@ has '180\.93\.102\.45' && block "không đưa IP production vào client"
 # Test/tool tự nối Postgres phải chạy trên DB *_test: db.env là DB THẬT của người dùng (sự cố 1/11 T12a).
 [ $shell = 1 ] && has '(node[^|;&]*work/tools/(tests/|journey/|t7b_harness|t10_verify|delta_audit|new_account_audit)|regress\.sh)' && ! has 'PGDATABASE=[A-Za-z0-9_]*_test' && block "chạy test/regress phải ghi rõ PGDATABASE=ninja_test (db.env trỏ DB THẬT của người dùng)"
 
+# Vùng sở hữu + hook do Claude quản: job KHÔNG được sửa bằng bất kỳ cách nào (kể cả lệnh shell) — T12b2 từng tự dời owners/*.base để né kiểm.
+own_prot='(work/tools/dsh/owners/|\.claude/)'
+has "(rm|mv|cp|tee|truncate|chmod|sed[[:space:]]+-i|perl[[:space:]]+-[a-z]*i)[^|;&]*$own_prot|>>?[[:space:]]*[^|;&]*$own_prot|python3?[^|;&]*$own_prot[^|;&]*(open|write)" && block "không sửa owners/ hoặc .claude/ (Claude quản vùng file + hook)"
+
 # Writes into protected trees (edit/write tools pass a path; shell writes use these verbs).
 prot='(work/ipa/|bản_test\.ipa|work/client/frameworks/|work/decoded/|work/venv/)'
 if printf '%s' "$input" | grep -qE '"(file_path|path|filePath)"[[:space:]]*:[[:space:]]*"[^"]*'"$prot"; then
