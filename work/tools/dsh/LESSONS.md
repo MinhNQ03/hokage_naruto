@@ -115,3 +115,8 @@ ngay `git checkout --detach deployed-ok-0101` + restart mock. Thay đổi hiển
 - Trước khi viết luật mới: `search_code`/grep xem luật đó đã có module giữ chưa (chat_store.js, arena_ladder.js, beast_store.js, special_fight.js, mineral_state.js, chapter_count.js, side_effects.js, activity_store.js...). Có rồi thì gọi vào module đó, không chép.
 - Một bộ đếm / một trạng thái chỉ có MỘT chỗ ghi (xem "One owner per counter" ở trên).
 - (2026-11-01, T12b) Job tự dừng giữa chừng, không commit, `.out` thiếu dòng `exit=` sau khi "kill player/Chrome/static client" — nghi kill nhầm tiến trình harness. LUẬT: chỉ kill đúng PID mình vừa khởi động (lưu `$!` ngay), không kill theo tên/cổng đoán. Commit sớm (mỗi phần xong là commit) để lần ngắt sau không mất việc. Màn khó mở bằng click (kẹt hướng dẫn tân thủ) thì kiểm bằng WS trước, ghi phần chụp ảnh cho job vision.
+
+## Test KHÔNG BAO GIỜ chạm DB thật (sự cố 2026-11-01 12h, T12a)
+- `~/.config/ninja-game/db.env` trỏ DB THẬT `ninja` của người dùng. Test/tool tự mở kết nối Postgres phải lấy tên DB từ `work/tools/ports.js` `testDatabase()` (mặc định `ninja_test`, ném lỗi nếu không kết thúc `_test`) — KHÔNG `dbcfg.cfg.PGDATABASE`.
+- Hook chặn mọi lệnh chạy test/regress không ghi rõ `PGDATABASE=..._test` trên CÙNG dòng lệnh. Bước regress `db_audit` quét tĩnh.
+- Lỡ chạm DB thật: DỪNG, báo trong báo cáo + commit message (nhân vật nào, cột nào), khôi phục từ `~/Downloads/ninja-backups/` trong MỘT transaction, ghi bằng chứng trước/sau.

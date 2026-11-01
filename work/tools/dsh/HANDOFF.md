@@ -22,6 +22,8 @@ Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (ngư�
 - Gộp: fetch từng clone về repo chính (`git fetch <clone> <nhánh>:<nhánh>`) → merge vào `task/T12-chat-arena-beast` ở worktree master → regress → merge master.
 - **Người dùng (2026-11-01): merge master xong thì CHƯA deploy VPS, CHƯA đóng gói.** Mở cổng web (bản chơi thử từ master, mock + client + tunnel theo deploy rule: staging trên bản sao DB, giữ tag rollback) để người dùng chơi thử → người dùng báo thêm bug → fix → merge master lần nữa → MỚI deploy VPS + đóng gói, và lần đóng gói đó **NÂNG VERSION** (PACK_VERSION + HOTFIX_VERSION của server cùng số mới, vd 1.0.2).
 
+## Sự cố 1/11 12h: test t11i_beast chạm DB thật `ninja` (nhân vật 40, 41 — tài khoản thử không tên) → T12a đã khôi phục từ backup 00:39, Claude kiểm lại khớp. Sửa: ports.testDatabase + db_audit (commit 65ee5c1d nhánh T12a, CHƯA merge — gộp lại khi T12a dừng) + hook chặn test thiếu PGDATABASE=*_test (đã vào mọi clone).
+
 ## Giao DeepSeek (thứ tự)
 1. `prompts/J24_green_t12.txt` — regress xanh nhánh T12 (không nới luật mới).
 2. `prompts/J25_events_screens.txt` — Hoạt động đúng ảnh (types 15 đổi thưởng, nhóm 99, chu kỳ thời gian thật).
