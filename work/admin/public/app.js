@@ -105,6 +105,8 @@ function dt(v) {
   const p = (x) => String(x).padStart(2, "0");
   return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
 }
+// T12n: chỉ NGÀY (dd/mm/yyyy) — dùng cho mốc "sẽ tự xoá vĩnh viễn".
+function dmy(v) { const s = dt(v); return s === "—" ? "—" : s.split(" ")[0]; }
 function badge(text, cls) { return '<span class="badge ' + (cls || "") + '">' + esc(text) + "</span>"; }
 function shortJson(v, size) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
@@ -350,7 +352,9 @@ async function loadAccountList() {
         ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + "</span>").join(" ")
         : '<span class="muted">chưa có nhân vật</span>') + "</td>" +
       '<td class="nowrap">' + dt(a.last_login_at) + '</td><td class="mono">' + esc(a.last_ip || "—") + "</td>" +
-      "<td>" + (a.deleted ? badge("Đã xoá", "bad") : a.banned ? badge("Đã khoá", "bad") : badge("Hoạt động", "ok")) + "</td></tr>"
+      "<td>" + (a.deleted
+        ? badge("Đã xoá", "bad") + (a.purge_at ? ' <span class="muted nowrap">tự xoá ' + esc(dmy(a.purge_at)) + "</span>" : "")
+        : a.banned ? badge("Đã khoá", "bad") : badge("Hoạt động", "ok")) + "</td></tr>"
     ).join("") + "</tbody></table></div>";
   $$("#accList tbody tr").forEach((tr) => tr.addEventListener("click", () => loadAccountDetail(Number(tr.dataset.id))));
 }
@@ -890,8 +894,9 @@ async function loadHistory() {
     box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Quản trị viên</th>' +
       "<th>Hành động</th><th>Đối tượng</th><th>Trước</th><th>Sau</th><th>Lý do</th><th>IP</th></tr></thead><tbody>" +
       data.rows.map((r) =>
-        '<tr><td class="nowrap">' + dt(r.ts) + "</td><td>" + esc(r.admin_username || "—") +
-        '<br><span class="muted">' + esc(r.admin_role || "") + "</span></td>" +
+        '<tr><td class="nowrap">' + dt(r.ts) + "</td><td>" +
+        (r.actor === "system" ? "system" : esc(r.admin_username || "—")) +
+        '<br><span class="muted">' + esc(r.actor === "system" ? "tự động" : (r.admin_role || "")) + "</span></td>" +
         '<td class="mono">' + esc(r.action) + "</td>" +
         '<td class="nowrap">' + esc(r.target_type || "—") + " #" + esc(r.target_id === null ? "—" : r.target_id) + "</td>" +
         '<td class="json">' + shortJson(r.before) + '</td><td class="json">' + shortJson(r.after) + "</td>" +

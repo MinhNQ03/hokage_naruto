@@ -102,7 +102,7 @@ async function audit(ctx) {
   const w = f.where();
   const rows = await pool.query(
     `SELECT g.id, g.created_at AS ts, g.action, g.target_type, g.target_id, g.before, g.after,
-            g.reason, g.ip, g.admin_id, u.username AS admin_username, u.role AS admin_role
+            g.reason, g.ip, g.admin_id, g.actor, u.username AS admin_username, u.role AS admin_role
        FROM admin_audit_log g
        LEFT JOIN admin_users u ON u.id = g.admin_id
        ${w.sql}

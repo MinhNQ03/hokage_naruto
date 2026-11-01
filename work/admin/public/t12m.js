@@ -13,6 +13,15 @@
 
 function t12mOwner() { return !!(state.admin && state.admin.role === "owner"); }
 
+// Ngày (dd/mm/yyyy) cho mốc tự xoá vĩnh viễn — đúng chữ người dùng yêu cầu trên trang Tài khoản.
+function t12mDate(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return "—";
+  const p = (x) => String(x).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
+}
+
 function t12mBadge(text, cls) { return '<span class="badge ' + (cls || "") + '">' + esc(text) + "</span>"; }
 
 // Form chung: lý do (bắt buộc) + gõ lại tên đăng nhập (bắt buộc).
@@ -27,7 +36,8 @@ function t12mForm(kind, acc) {
       ? "Mở khoá tài khoản cho người chơi đăng nhập lại. Tên nhân vật chỉ được trả lại nếu chưa có ai dùng; "
         + "hạng Đấu trường và bang hội KHÔNG được khôi phục (như người mới vào)."
       : "Xoá mềm: tài khoản bị khoá đăng nhập, mọi nhân vật biến khỏi game (bảng hạng Đấu trường, bang hội, "
-        + "chat, danh bạ tên). Dữ liệu vẫn còn để khôi phục trong 30 ngày.";
+        + "chat, danh bạ tên). Dữ liệu vẫn còn để khôi phục trong 30 ngày; HẾT 30 NGÀY hệ thống tự xoá vĩnh "
+        + "viễn (trang này hiện ngày cụ thể), không cần bấm tay.";
   return {
     title: label + " tài khoản " + acc.username,
     body:
@@ -90,10 +100,13 @@ function decorate(box, acc) {
     note.className = "t12m-deleted";
     note.dataset.t12m = "1";
     const until = acc.restore_until ? dt(acc.restore_until) : "—";
+    // T12n: mốc hệ thống TỰ xoá vĩnh viễn (xoá mềm + 30 ngày) — GM thấy trước, không phải chờ timer chạy.
+    const purgeAt = t12mDate(acc.purge_at || acc.restore_until);
     note.innerHTML = t12mBadge("Đã xoá", "bad") + " " +
       (acc.restorable
         ? "Khôi phục được đến <b>" + esc(until) + "</b>"
         : "Đã quá hạn " + esc(String(acc.restore_days || 30)) + " ngày — chỉ còn xoá vĩnh viễn") +
+      " · Sẽ tự xoá vĩnh viễn ngày <b>" + esc(purgeAt) + "</b>" +
       (acc.delete_reason ? " · Lý do: " + esc(acc.delete_reason) : "");
     card.insertBefore(note, head.nextSibling);
     if (canWrite()) {
