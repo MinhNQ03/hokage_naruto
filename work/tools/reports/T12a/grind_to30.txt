@@ -1,0 +1,95 @@
+# Cày cấp đội bằng WS — tài khoản tj2_grind_938971 @ ws://127.0.0.1:8972/rpc (mục tiêu cấp 30)
+  lên cấp đội 1 → 2 (sau 2 trận, 0 lần mua thể lực)
+  lên cấp đội 2 → 3 (sau 6 trận, 0 lần mua thể lực)
+  lên cấp đội 3 → 4 (sau 12 trận, 0 lần mua thể lực)
+  lên cấp đội 4 → 5 (sau 20 trận, 1 lần mua thể lực)
+  OK   cấp 5: ải Tinh Anh (ChapterInfo) → có dữ liệu
+  lên cấp đội 5 → 6 (sau 28 trận, 1 lần mua thể lực)
+  lên cấp đội 6 → 7 (sau 45 trận, 2 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 1 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 7 → 8 (sau 66 trận, 4 lần mua thể lực)
+  lên cấp đội 8 → 9 (sau 91 trận, 5 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 2 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 9 → 10 (sau 121 trận, 7 lần mua thể lực)
+  OK   cấp 10: Đấu trường (ArenaInfo) → có dữ liệu
+  OK   cấp 10: Đấu trường - đối thủ (MatchFighters) → có dữ liệu
+  OK   cấp 10: ải Anh Hùng (ChapterInfo) → có dữ liệu
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 3 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 10 → 11 (sau 151 trận, 9 lần mua thể lực)
+  lên cấp đội 11 → 12 (sau 186 trận, 11 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 4 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 12 → 13 (sau 223 trận, 14 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 5 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 13 → 14 (sau 260 trận, 16 lần mua thể lực)
+  OK   cấp 14: Vòng quay (LuckyInfo) → có dữ liệu
+  lên cấp đội 14 → 15 (sau 298 trận, 19 lần mua thể lực)
+  OK   cấp 15: Shop (ShopInfo) → có dữ liệu
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 6 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 15 → 16 (sau 338 trận, 21 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 7 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 16 → 17 (sau 383 trận, 24 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 8 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 17 → 18 (sau 430 trận, 27 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 9 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 18 → 19 (sau 478 trận, 30 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 10 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 19 → 20 (sau 526 trận, 33 lần mua thể lực)
+  OK   cấp 20: Chat thế giới (ChatMessage) → có dữ liệu
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 11 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 20 → 21 (sau 576 trận, 37 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 12 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 21 → 22 (sau 628 trận, 40 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 13 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 22 → 23 (sau 681 trận, 44 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 14 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 23 → 24 (sau 736 trận, 47 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 15 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 24 → 25 (sau 793 trận, 51 lần mua thể lực)
+  LỖI  cấp 25: Thí luyện (PlayerTrialInfo) → "không có dữ liệu"
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 16 (/__tick, ok) — ải đã hết lượt/ngày
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 17 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 25 → 26 (sau 851 trận, 55 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 18 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 26 → 27 (sau 911 trận, 59 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 19 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 27 → 28 (sau 973 trận, 63 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 20 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 28 → 29 (sau 1036 trận, 67 lần mua thể lực)
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 21 (/__tick, ok) — ải đã hết lượt/ngày
+  BeforeFight 50011 bị từ chối: {"code":17000,"msg":"Ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+  sang ngày 22 (/__tick, ok) — ải đã hết lượt/ngày
+  lên cấp đội 29 → 30 (sau 1101 trận, 71 lần mua thể lực)
+  LỖI  cấp 30: Kho báu (TreasureInfo) → {"code":29002,"msg":"Không tìm thấy mỏ này"}
+  LỖI  cấp 30: Bang hội (GuildInfo) → "không có dữ liệu"
+  LỖI  cấp 30: Tranh Bá (ExpeditionInfo) → "không có dữ liệu"
+
+# Kết quả: cấp đội 30 (mục tiêu 30), 1101 trận, 71 lần mua thể lực, vàng 1551500, thể lực 47
+# Mốc đã chạm: 5, 10, 14, 15, 20, 25, 30
+
+# 7/11 lệnh mở màn OK
+# LỖI:
+  - cấp 25: Thí luyện (PlayerTrialInfo) → "rỗng"
+  - cấp 30: Kho báu (TreasureInfo) → {"code":29002,"msg":"Không tìm thấy mỏ này"}
+  - cấp 30: Bang hội (GuildInfo) → "rỗng"
+  - cấp 30: Tranh Bá (ExpeditionInfo) → "rỗng"
