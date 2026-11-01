@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 57 | 20 | **82** |
+| `fixed` | 5 | 58 | 20 | **83** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **60** | **49** | **114** |
+| **Tổng** | **5** | **61** | **49** | **115** |
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
@@ -163,6 +163,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 112 | Thành tựu (nhận thưởng) | Server kiểm `pre_id` + `target_type` (1/3/4/5/6/7/8) trước khi trao thưởng; chưa đạt ⇒ lỗi 24002 | minor | 10 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `zzz_achievements.js` reached() |
 | 113 | Đấu trường → Bảng XH | Bảng xếp hạng TRẮNG + toast "Có lỗi khi hiển thị dữ liệu" (top 1–3 bể): PkRankView lấy khoá mảng làm hạng ⇒ hạng 0 ⇒ thiếu ảnh `pvp_panel_0` | major | 11 | fixed cce08c00 | `reports/T12c/83_rankview.png` (trước), `reports/T12c/85_rank_fixed.png` (sau); `tests/t12c_arena.js` |
 | 114 | Chat (giao diện) | Tab Thế giới mở ra không nạp lịch sử; nhãn tab Riêng bị ô nhập đè; Hô to ghi "VIP1 trở lên" trong khi cần VIP 12 | minor | 9 | fixed 8ba052a8 | `reports/T12c/101_chat_private.png` → `reports/T12c/103_private_final.png`; `tests/t12c_chat.js` |
+| 115 | Đấu trường → danh sách đối thủ | Đối thủ **hiện trong danh sách** nhưng bấm đánh báo "Chưa tìm thấy đối thủ" (20003): hạng đang do một người thật giữ mà người đó chưa có thẻ đội thủ (chỉ được cấp hạng qua `MatchFighters`/`ArenaRank`, chưa từng gọi `ArenaInfo`, rồi offline) ⇒ danh sách vẽ NPC `900000+hạng` còn `ArenaFight` lại từ chối chính NPC đó | major | 13 | fixed eb41ce94 4ceda6d7 | `tests/t12e_arena_foe_fightable.js` (18 kiểm tra); đối chứng âm trên code cũ 7 FAIL: `reports/T12e/negctl_arena_old_code.txt` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
@@ -192,6 +193,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 10 | Lệch đặc tả config | Số/giá/lượt/điều kiện không theo `ConfigData.json` (gồm "con số không đổi") |
 | 11 | Reply sai dạng | Field sai kiểu/tên ⇒ client đọc ra undefined/`[object Object]`/TypeError |
 | 12 | Thiếu model | Lệnh chưa có handler hoặc trả "chưa hỗ trợ" ⇒ tính năng không chơi được |
+| 13 | State lệch giữa danh sách và lệnh | Danh sách trả ra một mục (đối thủ/hạng/thành viên) mà lệnh thao tác trên chính mục đó lại từ chối "không tìm thấy"/"không hợp lệ" |
 
 ## Ghi chú T11d — Bang hội (#81–#86), 2026-11-01
 
