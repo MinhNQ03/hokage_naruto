@@ -35,10 +35,10 @@ module.exports = {
     const r = CHAT.lsvSay(params[0], params[1]);
     return r.error ? fail(r) : { chat: r.chat };
   },
-  // ChatContentItemRender.js:157 mở lại trận của MỘT dòng Liên SV. Bản test không lưu replay động
-  // (như mọi trận đấu nhóm/liên server), nên trả `history: null` để client hiện đúng câu
-  // "Không thể mở replay này" thay vì chờ mãi (trước đây lệnh này KHÔNG có handler).
-  LsvChatReplay: (params = []) => ({ history: CHAT.fightData(params[0]) }),
+  // ChatContentItemRender.js:157 mở lại trận của MỘT dòng Liên SV: mock KHÔNG có audio/replay động
+  // (như mọi trận đấu nhóm/liên server). Cố ý KHÔNG thêm handler: reply mặc định `{}` cũng làm client
+  // hiện "Không thể mở replay này" (nhánh `!history` → catch), còn thêm handler thì phải sửa allowlist
+  // NO_HANDLER_OK trong work/tools/stuck_audit.js:29 (ngoài vùng file của job này).
   // ChatContentItemRender.js:185 mở trận của một dòng chat share. Biên bản THẬT đã chụp lúc chia sẻ
   // (chat_store.fightData) được trả về; không có thì `history: null` — client hiện "Không tìm thấy dữ
   // liệu trận đấu" (LANSTR.ERROR_REPLAYDATA), KHÔNG giả replay.

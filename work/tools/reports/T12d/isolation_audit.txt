@@ -1,0 +1,18 @@
+isolation_audit: 5118 lệnh trên A, 624 probe x B/C/D (không ổn định, bỏ qua: -)
+A tự thấy thay đổi ở 210 probe; B thấy dữ liệu chung server: ArenaRank, ChatMessage, LsvChatHistory, PlayerArenaInfo, BestMatchGroups, GroupRank
+FAIL  B: PlayerTowerInfo undefined đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  B: PlayerTowerInfo [1] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  B: PlayerTowerInfo [2] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  B: PlayerTowerInfo [10070] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  B: PlayerTowerInfo ["PLAYER_GOODS2_COUNT_ID_2001"] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  C: PlayerTowerInfo undefined đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  C: PlayerTowerInfo [1] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  C: PlayerTowerInfo [2] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  C: PlayerTowerInfo [10070] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  C: PlayerTowerInfo ["PLAYER_GOODS2_COUNT_ID_2001"] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  D: PlayerTowerInfo undefined đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  D: PlayerTowerInfo [1] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  D: PlayerTowerInfo [2] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  D: PlayerTowerInfo [10070] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+FAIL  D: PlayerTowerInfo ["PLAYER_GOODS2_COUNT_ID_2001"] đổi theo A (vòng 2) — {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\ -> {"tower":{"cur_layer":1,"heros":""},"layer":{"layer":1,"has_pass":0,"heros":"[{\
+KẾT QUẢ: FAIL (15)

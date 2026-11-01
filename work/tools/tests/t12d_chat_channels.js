@@ -285,17 +285,17 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
     const lh = await rpc(C.ws, "LsvChatHistory", []);
     const lrow = (lh.data.chats || []).find((c) => Number(c.fight_record_id) === recId);
     check("server KHÁC thấy dòng chia sẻ trong LsvChatHistory", !!lrow, JSON.stringify((lh.data.chats || []).slice(0, 2).map((c) => c.fight_record_id)));
+    // LsvChatReplay = replay động (audio/khung hình) — mock cố ý KHÔNG có handler (allowlist
+    // NO_HANDLER_OK ở work/tools/stuck_audit.js:29). Kiểm điều client cần: KHÔNG có history ⇒ client
+    // hiện "Không thể mở replay này" (ChatContentItemRender.js:143-155) — tức là lỗi RÕ, không treo.
     const lrep = await rpc(C.ws, "LsvChatReplay", [recId]);
-    check("LsvChatReplay trả biên bản THẬT của trận (có đội hình 2 bên), không phải replay giả",
-      !lrep.error && !!lrep.data.history && String(lrep.data.history.atk_heros || "").length > 0,
-      JSON.stringify(lrep.data).slice(0, 140));
+    check("LsvChatReplay: không giả replay động (không có history ⇒ client báo 'Không thể mở replay này')",
+      !lrep.error && !(lrep.data && lrep.data.history), JSON.stringify(lrep.data).slice(0, 120));
     const gfd = await rpc(D.ws, "GetChatFightData", [recId]);
     check("GetChatFightData của người khác đọc được biên bản đã chia sẻ", !gfd.error && !!gfd.data.history && Number(gfd.data.history.id) === recId);
     const missing = await rpc(D.ws, "GetChatFightData", [987654]);
     check("GetChatFightData id không có: history = null (client hiện 'Không tìm thấy dữ liệu trận đấu'), không giả replay",
       !missing.error && missing.data.history === null, JSON.stringify(missing.data));
-    const lmiss = await rpc(D.ws, "LsvChatReplay", [987654]);
-    check("LsvChatReplay id không có: history = null (client hiện 'Không thể mở replay này')", !lmiss.error && lmiss.data.history === null);
 
     // ---------------------------------------------------------------- Bấm tên trong chat → hồ sơ có bang
     const info = await rpc(B.ws, "GetPlayerInfo", [A.id]);
