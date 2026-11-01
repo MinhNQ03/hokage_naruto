@@ -725,26 +725,6 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     skip(89, "RAID start cần replay thật — TASKS_NEXT mục 2 cho phép báo lỗi, không giả trận");
   }
 
-  // ---------------- Bug của job chạy SONG SONG (#119/#120/#121) ----------------
-  // Bảng bug yêu cầu số hiệu 1..N liên tục, nên nhánh T12l giữ ba dòng này. Trên NHÁNH NÀY code chưa
-  // có bản sửa (mỗi bug thuộc một nhánh khác: J34 task/T12i-replay-skip, J35 task/T12j-arena-clear-cd,
-  // J36 task/T12k-shop-refresh) ⇒ ghi `open` + skip, KHÔNG kiểm lại ở đây. Khi Claude gộp ba nhánh đó,
-  // mỗi job thay dòng của mình bằng `fixed <hash>` + khối kiểm thật của nó.
-  skip(119, "Đấu trường xem lại trận bị bỏ qua giữa trận — job J34 (task/T12i-replay-skip) đang sửa, chưa có trên nhánh T12l");
-  skip(120, "Đấu trường nút Làm mới báo 'không có thời gian chờ' — job J35 (task/T12j-arena-clear-cd) đang sửa, chưa có trên nhánh T12l");
-  skip(121, "Shop Ninja Làm mới ra đồ shop khác — job J36 (task/T12k-shop-refresh) đang sửa, chưa có trên nhánh T12l");
-  // #123 là bug của job SONG SONG J41 (thành tựu, `zzz_achievements`) — nhánh T12q chỉ giữ số hiệu để
-  // bảng liên tục 1..124; Claude thay bằng dòng thật + khối kiểm khi gộp J41.
-  skip(123, "bug #123 thuộc job J41 (song song, zzz_achievements) — nhánh T12q không có bản sửa");
-
-  // ---------------- Bug của job chạy SONG SONG (#123/#124/#125) ----------------
-  // Bảng bug yêu cầu số hiệu 1..N liên tục, nên nhánh T12t giữ ba dòng này. Trên NHÁNH NÀY code chưa có
-  // bản sửa (mỗi bug thuộc một nhánh khác: #123 job J41/task/T12p-chapter-box — rương mốc sao chương,
-  // #124 job J42/task/T12q-gold-crit — mua vàng không bạo kích; #125 chưa xác định job) ⇒ ghi `open` +
-  // skip, KHÔNG kiểm lại ở đây. Khi Claude gộp, mỗi job thay dòng của mình bằng `fixed <hash>` + khối kiểm.
-  skip(123, "rương mốc sao của chương — job J41 (task/T12p-chapter-box) đang sửa, chưa có trên nhánh T12t");
-  skip(124, "mua vàng không bao giờ bạo kích (Goods2Crit) — job J42 (task/T12q-gold-crit) đang sửa, chưa có trên nhánh T12t");
-  skip(125, "ô thưởng Battle Pass là tiền tệ in undefined — job J44 (task/T12s-bp-undefined) đang sửa, chưa có trên nhánh T12t");
 
   // ---------------- Chỉ kiểm được bằng trình duyệt (không mở trình duyệt trong job này) ----------------
   if (run(20)) {
