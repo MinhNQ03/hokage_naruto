@@ -1,0 +1,45 @@
+# Sự cố 12h 1/11: tests/t11i_beast.js chạm DB người dùng `ninja` — bằng chứng + khôi phục
+
+## Nguyên nhân (đo được)
+node -e 'require("./work/server/db/config").cfg.PGDATABASE'   -> "ninja"      (đọc db.env)
+test spawn mock với env():  PGDATABASE: process.env.PGDATABASE || "ninja_test" -> "ninja_test"
+⇒ client `pg` của test dùng `ninja`, mock dùng `ninja_test`; schema t8972_t11i được DROP/CREATE trong
+`ninja` (rỗng) nên mock rơi về `public` của `ninja_test`, còn UPDATE/INSERT fixture thì chạm `ninja`.
+
+## Giá trị TRƯỚC (nguồn: ~/Downloads/ninja-backups/ninja_before_deploy_0039.dump, pg_restore -a -t characters)
+COPY public.characters (id, account_id, server_id, name, level, vip_lv, gold, stone, sp, created_at, last_seen_at, data, online_at)
+40  43  1  ""  1  8  1000000  10000  ...
+41  45  1  ""  2  8  1033060   9970  ...
+COPY public.character_items (character_id, item_id, amount) — chỉ 4 dòng mỗi nhân vật:
+40: 10010=1, 10020=1, 20020=10, 30601=2
+41: 10010=1, 10020=1, 20020=10, 30601=2
+Ledger của 2 nhân vật: dòng cuối 2026-10-31 18:53:57 (khớp backup ⇒ không có thay đổi hợp lệ nào sau đó).
+
+## Giá trị SAU khi test chạy sai
+40: gold=100000000, stone=100000, vip_lv=6   + character_items thêm 20070=20, 60010=5, 60040=50
+41: gold=100000000, stone=100000, vip_lv=6   + character_items thêm 20070=20, 60010=5, 60040=50
+
+## Khôi phục (đã chạy, một transaction)
+BEGIN;
+UPDATE characters SET gold = 1000000, stone = 10000,  vip_lv = 8 WHERE id = 40 AND name = '';
+UPDATE characters SET gold = 1033060, stone = 9970,   vip_lv = 8 WHERE id = 41 AND name = '';
+DELETE FROM character_items WHERE character_id IN (40,41) AND item_id IN (20070,60010,60040);
+COMMIT;
+
+## Kiểm sau khôi phục
+select id, gold, stone, vip_lv from characters where id in (40,41) order by id;
+40|1000000|10000|8
+41|1033060|9970|8
+select count(*) from character_items where character_id in (40,41);            -> 8  (4 dòng mỗi nhân vật, khớp backup)
+select count(*) from characters where gold=100000000 and stone=100000 and vip_lv=6;  -> 0
+select nspname from pg_namespace where nspname like 't8972%' (DB ninja);        -> 0  (schema tạm đã DROP ở finally của test)
+Schema khác lạ duy nhất còn lại trong `ninja`: `j10` — KHÔNG phải của T12a (có từ job trước), không xoá.
+
+## Sửa gốc
+- work/tools/ports.js: testDatabase() = mặc định `ninja_test`, TỪ CHỐI DB không kết thúc `_test`.
+- 9 tool/test tự kết nối Postgres nay dùng PORTS.testDatabase() (t11i_beast, t11h_arena, t11g_chat,
+  t7c_bag, t7d_server_pick, t7a_online, t11d_guild, t7b_harness, journey/multi).
+- work/tools/db_audit.js + bước `db_audit` trong regress: quét TĨNH mọi file work/tools, FAIL nếu còn
+  `database: cfg.PGDATABASE`/`psql -d cfg.PGDATABASE` không qua testDatabase(), hoặc trỏ cứng "ninja";
+  có đối chứng dương và đã thử bằng file vi phạm tạm (bắt đúng 1 file).
+- tests/t11i_beast.js: in ra `db=… schema=… mock=…` ở đầu để lần sau nhìn thấy ngay DB đang dùng.
