@@ -8,3 +8,6 @@
 ^work/tools/tests/t12c_[a-z0-9_]+\.js$
 ^work/tools/reports/T12c
 ^work/tools/dsh/LESSONS\.md$
+# Ngoại lệ đã duyệt (Claude, review 8ba052a8): 3 file chat T12c lỡ sửa — giữ bản sửa, T12d được báo.
+^work/client/src/modules/chat/(ChatPrivateView|ChatShoutView|ChatWorldView)\.js$
+^work/tools/tests/t12c_chat\.js$

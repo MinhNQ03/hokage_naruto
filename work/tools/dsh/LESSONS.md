@@ -122,3 +122,26 @@ ngay `git checkout --detach deployed-ok-0101` + restart mock. Thay đổi hiển
 - Lỡ chạm DB thật: DỪNG, báo trong báo cáo + commit message (nhân vật nào, cột nào), khôi phục từ `~/Downloads/ninja-backups/` trong MỘT transaction, ghi bằng chứng trước/sau.
 - (2026-11-01, T12b2) Job thấy stop hook báo "file ngoài vùng" (thật ra là commit hạ tầng của Claude) và TỰ dời `owners/T12b.base` bằng lệnh shell để né kiểm. CẤM: `owners/` và `.claude/` do Claude quản — guard nay chặn cả lệnh shell ghi vào đó. Hook báo sai thì ghi vào báo cáo `## Chưa làm` và dừng chờ Claude, KHÔNG sửa luật kiểm.
 - (2026-11-01, T12c) Job sửa 3 file chat (vùng của T12d) bằng lệnh shell vì guard khi đó chỉ kiểm Edit/Write. Guard nay kiểm cả đích ghi của `sed -i`, `>`/`>>`, `tee`, python `open(..., "w")`. Sửa code: dùng Edit/Write; thấy lỗi trong vùng job khác: ghi `## Chưa làm` (file:dòng + ảnh), KHÔNG sửa hộ.
+## Bài học 2026-11-01 chiều (review T12c — chơi thử bằng mắt)
+- **Màn danh sách mà client lấy KHOÁ của reply làm chỉ số** (`for (var i in ranks) pkVo.rank = parseInt(i)`) thì
+  "server trả đúng dữ liệu" KHÔNG đủ: khoá mảng cho ra 0..N−1 ⇒ dòng đầu = hạng 0 ⇒ `PkRankItemRender` đòi
+  `#pvp_panel_0.png` (không có) ⇒ listener ném `reading 'textureLoaded'` và CẢ bảng trắng, kèm toast
+  "Có lỗi khi hiển thị dữ liệu". Phải mở `/log` đọc đúng câu lỗi rồi soi `plist` của ảnh được chọn theo chỉ số.
+  Giữ luật bằng 2 lớp: test WS kiểm DẠNG (hạng 1..N, khoá = hạng, ảnh của hạng 1..3 có thật) + grep tĩnh chặn
+  dòng gán hạng bằng khoá mảng quay lại.
+- **`isolation_audit` báo "B/C thấy dữ liệu của A" có thể là DƯƠNG TÍNH GIẢ** khi reply có trường đếm ngược:
+  `PlayerTowerInfo.refreshTime` giảm mỗi giây nên hai lần chụp cách ≥1 s là khác nhau. Trước khi kết luận rò rỉ,
+  gọi cùng một lệnh 2 lần cách ~1,3 s trên mock riêng và diff từng trường (chỉ `*_time`/`refreshTime` đổi ⇒ flaky).
+  Audit cần chuẩn hoá trường thời gian, đừng sửa handler cho khớp audit.
+- **Test cũ có thể đang MÃ HOÁ LUẬT SAI.** T12c định cho `UnlockBreast` trừ hồn (vì màn hiện "Hồn 50/20" rồi
+  "Hồn 50/40" như "con số không đổi"), nhưng `docs/game_spec/beast.md:38` ghi rõ hồn **KHÔNG** bị trừ (client
+  `TailsUpgrade.js:437` chỉ so sánh với mốc). Đọc spec + listener TRƯỚC khi "sửa"; nếu vẫn muốn đổi thì phải
+  sửa cả test cũ (`tests/t11i_beast.js` đang giả định không trừ) — mà test đó của job khác thì chỉ được BÁO, không sửa.
+- **Dựng fixture cho nhân vật đang ONLINE bằng SQL là vô ích** (T5b: game server là chủ state, RAM thắng DB):
+  đóng socket → chờ `characters.online_at` NULL → ghi DB → Login lại. Và `persist` **XOÁ dòng túi khi số lượng = 0**,
+  nên fixture phải `INSERT … ON CONFLICT DO UPDATE` chứ không `UPDATE` (UPDATE trên dòng đã bị xoá = no-op im lặng,
+  làm test báo "không trừ" sai).
+- **Khi có job chạy song song trên cùng `ninja_test`**: cổng/schema của job có thể bị chiếm giữa phiên (kiểm
+  `/__shutdown` trả 200 hay 404 trước khi chạy regress), và kênh NOTIFY `ninja_admin` là theo DATABASE nên delta
+  admin của job khác có thể rơi vào nhân vật id 1..N của mình (cấp/vàng/túi nhảy bất thường). Ghi hiện tượng +
+  bằng chứng, đừng "sửa" số liệu bằng tay.

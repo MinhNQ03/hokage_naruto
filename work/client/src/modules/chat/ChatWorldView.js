@@ -16,6 +16,7 @@ var ChatWorldView = cc.Layer.extend({
     _scroll_H : null,
     _itemH : 102,
     _all_content_height : null,
+    _asked : false,
 
     ctor : function (targe) {
         this._super();
@@ -69,9 +70,17 @@ var ChatWorldView = cc.Layer.extend({
         var menu = cc.Menu.create(send_btn);
         menu.setPosition(0, 0);
         this.addChild(menu, 1);
+
+        // Hỏi lịch sử NGAY khi khung chat dựng xong: trước đây chỉ ChatView.getChatViewData() (điều kiện
+        // `_isChangeTablt`) và callback sau hoạt ảnh của MainScene gửi ChatMessage, nên mở tab Thế giới
+        // KHÔNG gửi lệnh nào (mock không nhận `ChatMessage`), `_chat_arr` ở lại null ⇒ danh sách trống
+        // dù server có tin. Tin mới vẫn hiện vì đi qua listener push `Chat`.
+        this.getChatWorldData();
     },
 
     getChatWorldData : function() {
+        if (this._asked) return;    // mỗi khung chỉ hỏi MỘT lần (ChatView/MainScene có thể gọi thêm)
+        this._asked = true;
         // 获取聊天信息
         EventDispatcher.shared().addListener(SVRCMD.ChatMessage, function(cmd, data) {
             //EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.ChatMessage);

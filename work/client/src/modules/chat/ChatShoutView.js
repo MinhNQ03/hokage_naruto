@@ -43,7 +43,13 @@ var ChatShoutView = cc.Layer.extend({
         this.addChild(menu, 1);
 
         NumUnit.initLabel(0, 50, this, 24, LANSTR.ChatPrivateView_neirongxianshi, null, null, 500);
-        NumUnit.initLabel(0, 0, this, 24, LANSTR.ChatPrivateView_vip1);
+        // Mốc VIP lấy từ CONFIG `goods2[11001].need_vip_lv` (= 12), không viết cứng trong chữ: câu cũ
+        // "VIP1 trở lên có thể sử dụng" trái với điều kiện thật trong toSend (`gamePlayer.vip_lv < 12`)
+        // nên người chơi VIP 8 đọc "VIP1 là dùng được" rồi bấm Gửi chỉ nhận toast đòi VIP 12.
+        var shoutVip = Number((Config.goods2[ConfigGoods2.ID_SHOUT_BUY][0] || {}).need_vip_lv) || 0;
+        NumUnit.initLabel(0, 0, this, 24, shoutVip > 0
+            ? "VIP" + shoutVip + " trở lên có thể sử dụng"
+            : LANSTR.ChatPrivateView_vip1);
 
         EventDispatcher.shared().addListener(SVRCMD.DailyGet, function(cmd, data) {
             Loading.remove();
