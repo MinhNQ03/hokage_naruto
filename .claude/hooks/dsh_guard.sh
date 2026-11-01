@@ -48,4 +48,15 @@ if [ -n "$own_tag" ] && [ -f "$own_file" ] && printf '%s' "$input" | grep -qiE '
     [ $own_ok = 1 ] || block "file $own_rel ngoài vùng của job $own_tag (work/tools/dsh/owners/$own_tag.allow) — tính năng này do job khác làm; ghi vào mục '## Chưa làm' của báo cáo thay vì sửa"
   fi
 fi
+# Kiểm vùng sở hữu cả với LỆNH SHELL ghi file (T12c từng sửa file chat của job khác bằng shell):
+# đích của `sed -i`, `>`/`>>`, `tee`, `cp/mv ... <đích>` và python open(..., "w"/"a") phải nằm trong vùng.
+if [ $shell = 1 ] && [ -n "$own_tag" ] && [ -f "$own_file" ]; then
+  cmdtxt=$(printf '%s' "$input" | sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\(.*\)".*/\1/p')
+  targets=$(printf '%s' "$cmdtxt" | grep -oE '(sed[[:space:]]+-i[^|;&]*|>>?[[:space:]]*|tee[[:space:]]+(-a[[:space:]]+)?)(\.\/)?work/[A-Za-z0-9_./-]+' | grep -oE 'work/[A-Za-z0-9_./-]+$'; \
+            printf '%s' "$cmdtxt" | grep -oE "open\([^,)]*work/[A-Za-z0-9_./-]+[^,)]*,[[:space:]]*.?['\"][wa]" | grep -oE 'work/[A-Za-z0-9_./-]+')
+  for t in $targets; do
+    case "$t" in work/tools/reports/*|work/server/.playtest/*) continue ;; esac
+    bash "${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/dsh_owner_ok.sh" "$own_file" "$t" || block "lệnh shell ghi $t — ngoài vùng của job $own_tag (owners/$own_tag.allow); dùng Edit/Write trong vùng, việc ngoài vùng ghi '## Chưa làm'"
+  done
+fi
 exit 0
