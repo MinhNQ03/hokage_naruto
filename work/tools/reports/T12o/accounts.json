@@ -1,0 +1,30 @@
+{
+  "A": {
+    "user": "j40c_a_831924",
+    "pass": "J40c-pass-831924",
+    "accountId": 4,
+    "playerId": 4,
+    "name": "J40CA924"
+  },
+  "B": {
+    "user": "j40c_b_831924",
+    "pass": "J40c-pass-831924",
+    "accountId": 5,
+    "playerId": 5,
+    "name": "J40CB924"
+  },
+  "C": {
+    "user": "j40c_c_831924",
+    "pass": "J40c-pass-831924",
+    "accountId": 6,
+    "playerId": 6,
+    "name": "J40CC924"
+  },
+  "D": {
+    "user": "j40c_d_831924",
+    "pass": "J40c-pass-831924",
+    "accountId": 7,
+    "playerId": 7,
+    "name": "J40CD924"
+  }
+}
