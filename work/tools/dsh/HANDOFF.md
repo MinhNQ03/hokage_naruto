@@ -29,6 +29,11 @@ Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (ngư�
 - T12d: chat lưu Postgres + share trận + danh sách đen + GetChatFightData history "".
 - Guard: chặn sửa owners/.claude kể cả bằng shell; kiểm vùng cả lệnh shell ghi file; chặn test thiếu PGDATABASE=*_test.
 
+## Khi gộp T12c: thêm vào work/tools/bugs.md (sau #112) + bảng đếm tổng 114, fixed major 57 / minor 20 / tổng 82
+| 113 | Đấu trường → Bảng XH | Bảng xếp hạng TRẮNG + toast "Có lỗi khi hiển thị dữ liệu" (top 1–3 bể): PkRankView lấy khoá mảng làm hạng ⇒ hạng 0 ⇒ thiếu ảnh `pvp_panel_0` | major | 11 | fixed cce08c00 | `reports/T12c/83_rankview.png` (trước), `85_rank_fixed.png` (sau); `tests/t12c_arena.js` |
+| 114 | Chat (giao diện) | Tab Thế giới mở ra không nạp lịch sử; nhãn tab Riêng bị ô nhập đè; Hô to ghi "VIP1 trở lên" trong khi cần VIP 12 | minor | 9 | fixed 8ba052a8 | `reports/T12c/101_chat_private.png` → `103_private_final.png`; `tests/t12c_chat.js` |
+(Kiểm tên ảnh thật trong reports/T12c/ trước khi ghi — bugs_audit kiểm file tồn tại. Việc hạ tầng: kênh NOTIFY `ninja_admin` dùng chung theo DATABASE ⇒ job song song cùng `ninja_test` nhận delta admin của nhau — đặt kênh theo schema.)
+
 ## Sự cố 1/11 12h: test t11i_beast chạm DB thật `ninja` (nhân vật 40, 41 — tài khoản thử không tên) → T12a đã khôi phục từ backup 00:39, Claude kiểm lại khớp. Sửa: ports.testDatabase + db_audit (commit 65ee5c1d nhánh T12a, CHƯA merge — gộp lại khi T12a dừng) + hook chặn test thiếu PGDATABASE=*_test (đã vào mọi clone).
 
 ## Giao DeepSeek (thứ tự)
