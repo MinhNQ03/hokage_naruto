@@ -5,30 +5,30 @@
 PASS  chưa có cookie -> /api/me 401 — status=401
 PASS  sai mật khẩu -> 401 — status=401
 PASS  thiếu tên/mật khẩu -> 400 — status=400
-PASS  đăng nhập đúng -> 200, vai trò owner — {"id":16,"username":"t7a_owner_mvy0i47l_1_f480","role":"owner"}
+PASS  đăng nhập đúng -> 200, vai trò owner — {"id":1,"username":"t7a_owner_mvy15xcm_1_bd4c","role":"owner"}
 PASS  cookie có HttpOnly — ninja_admin_session=<token>; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200
 PASS  cookie có SameSite=Strict và Path=/
 PASS  cookie không chứa mật khẩu
 PASS  DB chỉ lưu sha256 của token — không tìm thấy token thô trong admin_sessions
-PASS  /api/me trả đúng admin và can_write — {"ok":true,"admin":{"id":16,"username":"t7a_owner_mvy0i47l_1_f480","role":"owner"},"can_write":true}
+PASS  /api/me trả đúng admin và can_write — {"ok":true,"admin":{"id":1,"username":"t7a_owner_mvy15xcm_1_bd4c","role":"owner"},"can_write":true}
 PASS  viewer đăng nhập được
 PASS  viewer đọc /api/accounts -> 200 — status=200
 PASS  viewer đọc /api/overview -> 200
 PASS  viewer gọi ban -> 403 — status=403 Vai trò viewer không có quyền thực hiện thao tác này
 PASS  viewer cộng tiền -> 403 — status=403
-PASS  viewer can_write=false — {"ok":true,"admin":{"id":17,"username":"t7a_viewer_mvy0i4a4_2_8d65","role":"viewer"},"can_write":false}
+PASS  viewer can_write=false — {"ok":true,"admin":{"id":2,"username":"t7a_viewer_mvy15xfv_2_789f","role":"viewer"},"can_write":false}
 PASS  gm can_write=true
 PASS  gm được quyền ghi
 PASS  cookie rác -> 401 — status=401
 PASS  đăng xuất xoá cookie (Max-Age=0) — ninja_admin_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0
 PASS  sau khi đăng xuất -> 401 — status=401
 ---- t7a_create_admin ----
-PASS  CLI tạo owner -> exit 0 — exit=0 Đã tạo tài khoản quản trị: t7a_cli_1793548558510 (vai trò owner, id 19)
+PASS  CLI tạo owner -> exit 0 — exit=0 Đã tạo tài khoản quản trị: t7a_cli_1793549669361 (vai trò owner, id 4)
 Đăng nhập tại http://127.0.0.1:28990/
-PASS  CLI in ra tên + vai trò, KHÔNG in mật khẩu — Đã tạo tài khoản quản trị: t7a_cli_1793548558510 (vai trò owner, id 19)
+PASS  CLI in ra tên + vai trò, KHÔNG in mật khẩu — Đã tạo tài khoản quản trị: t7a_cli_1793549669361 (vai trò owner, id 4)
 Đăng nhập tại http://127.0.0.1:28990/
-PASS  DB có tài khoản quản trị với vai trò owner — {"id":19,"role":"owner"}
-PASS  mật khẩu lưu dạng 'salt:hash' scrypt (không rõ) — c8b0d2af1df9…
+PASS  DB có tài khoản quản trị với vai trò owner — {"id":4,"role":"owner"}
+PASS  mật khẩu lưu dạng 'salt:hash' scrypt (không rõ) — ff70394313db…
 PASS  đăng nhập console bằng tài khoản CLI tạo -> 200 — status=200
 PASS  CLI trùng tên -> exit 1 + báo đã tồn tại — exit=1 Không tạo được tài khoản quản trị: Tên đăng nhập quản trị đã tồn tại
 PASS  CLI mật khẩu quá ngắn -> exit 1 — exit=1
@@ -53,12 +53,12 @@ PASS  đọc được danh sách route từ server.js — n=48
 PASS  chỉ login/logout không cần đăng nhập — POST /api/login | POST /api/logout
 PASS  mọi route cần đăng nhập đều trả 401 khi không có cookie — n=46
 PASS  viewer bị chặn 403 ở mọi route ghi — n=23
-PASS  /api/me sau đăng nhập -> 200, can_write=false — {"ok":true,"admin":{"id":21,"username":"t7a_pgviewer_mvy0i5h0_4_025b","role":"viewer"},"can_write":false}
+PASS  /api/me sau đăng nhập -> 200, can_write=false — {"ok":true,"admin":{"id":6,"username":"t7a_pgviewer_mvy15ym0_4_0950","role":"viewer"},"can_write":false}
 ---- t7a_accounts ----
 PASS  tìm theo tên đăng nhập ra tài khoản — status=200
 PASS  kết quả gộp nhân vật cả 2 server — [1,2]
-PASS  tìm theo tên nhân vật ra tài khoản — q=Nhẫn Giả S2 mvy0i5uz_8_4b60
-PASS  tìm theo id tài khoản — q=8
+PASS  tìm theo tên nhân vật ra tài khoản — q=Nhẫn Giả S2 mvy15z6d_8_b2d2
+PASS  tìm theo id tài khoản — q=1
 PASS  lọc server=2 vẫn thấy tài khoản
 PASS  lọc server=3 thì không thấy (không có nhân vật S3) — []
 PASS  từ khoá rác -> danh sách rỗng
@@ -73,18 +73,18 @@ PASS  tài khoản không tồn tại -> 404 — status=404
 PASS  khoá thiếu lý do -> 400 — status=400
 PASS  thời hạn 0 ngày -> 400 — status=400
 PASS  thời hạn quá lớn -> 400 — status=400
-PASS  khoá 5 ngày -> 200 và DB có banned_until — đến 2026-11-06T15:56:00.100Z
+PASS  khoá 5 ngày -> 200 và DB có banned_until — đến 2026-11-06T16:14:31.153Z
 PASS  khoá ghi đúng lý do vào DB — Gian lận nạp thẻ
-PASS  khoá ghi admin_audit_log (action, before, after, lý do) — {"action":"account_ban","reason":"Gian lận nạp thẻ","before":{"ban_reason":null,"banned_until":null},"after":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T15:56:00.100Z"},"ip":"127.0.0.1"}
+PASS  khoá ghi admin_audit_log (action, before, after, lý do) — {"action":"account_ban","reason":"Gian lận nạp thẻ","before":{"ban_reason":null,"banned_until":null},"after":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T16:14:31.153Z"},"ip":"127.0.0.1"}
 PASS  chi tiết báo tài khoản đang bị khoá
 PASS  mở khoá thiếu lý do -> 400 — status=400
 PASS  mở khoá -> DB sạch banned_until/ban_reason — {"banned_until":null,"ban_reason":null}
-PASS  mở khoá ghi audit trước/sau — {"action":"account_unban","before":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T15:56:00.100Z"},"after":{"ban_reason":null,"banned_until":null}}
+PASS  mở khoá ghi audit trước/sau — {"action":"account_unban","before":{"ban_reason":"Gian lận nạp thẻ","banned_until":"2026-11-06T16:14:31.153Z"},"after":{"ban_reason":null,"banned_until":null}}
 PASS  mật khẩu mới quá ngắn -> 400 — status=400
 PASS  đặt lại mật khẩu -> 200 — status=200 undefined
-PASS  mật khẩu mới đăng nhập được vào game — {"id":8}
+PASS  mật khẩu mới đăng nhập được vào game — {"id":1}
 PASS  mật khẩu cũ bị từ chối — {"error":{"code":3,"msg":"Sai tên đăng nhập hoặc mật khẩu"}}
-PASS  DB lưu 'salt:hash' scrypt, không lưu mật khẩu rõ — b286b590b4d7…
+PASS  DB lưu 'salt:hash' scrypt, không lưu mật khẩu rõ — bb0de90d614d…
 PASS  audit ghi nhận đặt lại mật khẩu nhưng KHÔNG chứa mật khẩu — [{"action":"account_reset_password","before":null,"after":{"password_reset":true},"reason":"Người chơi quên mật khẩu"}]
 PASS  khoá tài khoản không tồn tại -> 404 — status=404
 ---- t7a_adjust ----
@@ -108,7 +108,7 @@ PASS  DB cấp +3 — 10 -> 13
 PASS  ledger có 5 dòng source='admin' — n=5
 PASS  mỗi dòng ledger đúng delta/before/after/nguồn/admin/lý do — gold=1500/1000/2500 stone=-50/200/150 sp=-10/60/50 vip_lv=2/5/7 team_lv=3/10/13
 PASS  tổng delta ledger = số dư cuối - số dư đầu — ["gold:1500","sp:-10","stone:-50","team_lv:3","vip_lv:2"]
-PASS  audit: action/target/đối tượng đúng — {"action":"character_adjust","before":{"sp":60,"vip":5,"gold":1000,"level":10,"stone":200},"after":{"sp":50,"vip":7,"gold":2500,"level":13,"stone":150},"reason":"Đền bù lỗi mất vật phẩm","target_type":"character","target_id":"13","admin_id":"23"}
+PASS  audit: action/target/đối tượng đúng — {"action":"character_adjust","before":{"sp":60,"vip":5,"gold":1000,"level":10,"stone":200},"after":{"sp":50,"vip":7,"gold":2500,"level":13,"stone":150},"reason":"Đền bù lỗi mất vật phẩm","target_type":"character","target_id":"3","admin_id":"8"}
 PASS  audit: trước/sau chỉ gồm chỉ số đã đổi, đúng giá trị — [{"sp":60,"vip":5,"gold":1000,"level":10,"stone":200},{"sp":50,"vip":7,"gold":2500,"level":13,"stone":150}]
 PASS  audit ghi lý do bắt buộc — Đền bù lỗi mất vật phẩm
 PASS  nhân vật không tồn tại -> 404 — status=404
@@ -149,20 +149,20 @@ PASS  Hộp thư: loại phần thưởng không có ô chọn (vàng) ⇒ 400 �
 PASS  chi tiết nhân vật offline báo online=false — false
 PASS  offline: cộng vàng -> 200 mode=direct — mode=direct
 PASS  offline: DB đã đổi ngay (1000 -> 1250) — gold=1250
-PASS  offline: có dòng ledger source=admin, params.audit_id, mode=direct — {"mode":"direct","field":"gold","reason":"Đền bù offline","audit_id":20}
+PASS  offline: có dòng ledger source=admin, params.audit_id, mode=direct — {"mode":"direct","field":"gold","reason":"Đền bù offline","audit_id":5}
 PASS  offline: không tạo dòng hàng đợi
 PASS  offline: notify mang mode=direct + delta đúng — [{"kind":"gold","ref_id":null,"delta":250,"pending_id":null}]
 PASS  chi tiết nhân vật online báo online=true — true
 PASS  online: cộng/trừ -> 200 mode=queued — mode=queued
 PASS  online: KHÔNG ghi vào bảng characters (tránh bị ghi đè) — gold=1000 sp=60
 PASS  online: tạo 2 dòng hàng đợi (gold 500, sp -10) — ["gold:500","sp:-10"]
-PASS  online: hàng đợi ghi đúng lý do + audit_id + admin_id + status pending — {"id":"4","kind":"gold","delta":"500","status":"pending","reason":"Đền bù online","audit_id":"21","admin_id":"25","applied_at":null}
+PASS  online: hàng đợi ghi đúng lý do + audit_id + admin_id + status pending — {"id":"1","kind":"gold","delta":"500","status":"pending","reason":"Đền bù online","audit_id":"6","admin_id":"10","applied_at":null}
 PASS  online: không ghi ledger (ledger do game ghi khi áp dụng)
-PASS  online: vẫn ghi admin_audit_log trước/sau + lý do — {"action":"character_adjust","target_id":"15","before":{"sp":60,"gold":1000},"after":{"sp":50,"gold":1500},"reason":"Đền bù online"}
-PASS  online: notify mang đủ character_id/audit_id/reason/mode — {"c":15,"a":21,"m":"queued"}
-PASS  online: notify có kind + ref_id + delta + pending_id cho TỪNG thay đổi — [{"kind":"gold","ref_id":null,"delta":500,"pending_id":4},{"kind":"sp","ref_id":null,"delta":-10,"pending_id":5}]
+PASS  online: vẫn ghi admin_audit_log trước/sau + lý do — {"action":"character_adjust","target_id":"5","before":{"sp":60,"gold":1000},"after":{"sp":50,"gold":1500},"reason":"Đền bù online"}
+PASS  online: notify mang đủ character_id/audit_id/reason/mode — {"c":5,"a":6,"m":"queued"}
+PASS  online: notify có kind + ref_id + delta + pending_id cho TỪNG thay đổi — [{"kind":"gold","ref_id":null,"delta":500,"pending_id":1},{"kind":"sp","ref_id":null,"delta":-10,"pending_id":2}]
 PASS  GET /api/pending: 2 thay đổi đang chờ, đúng nhân vật — n=2
-PASS  GET /api/pending: có tên nhân vật + lý do + audit_id + admin — {"n":"Nhẫn Giả Online mvy0i702_16_70e2","a":"t7a_ctadm_mvy0i6vk_13_66d4"}
+PASS  GET /api/pending: có tên nhân vật + lý do + audit_id + admin — {"n":"Nhẫn Giả Online mvy160i1_16_2099","a":"t7a_ctadm_mvy160e3_13_b64e"}
 PASS  sau khi game áp dụng: DB đúng (1000+500=1500 vàng, 60-10=50 thể lực) — gold=1500 sp=50
 PASS  sau khi game áp dụng: ledger do game ghi (source=admin, before/after thật)
 PASS  GET /api/pending?status=applied: 2 dòng đã áp dụng, có applied_at — n=2
@@ -179,19 +179,19 @@ PASS  ghi trực tiếp đó có hiệu lực ngay trong DB — 540 -> 580
 PASS  tạo dữ liệu: cộng vàng qua API -> 200 — status=200
 PASS  ledger lọc theo nhân vật: đúng 3 dòng — total=3
 PASS  ledger sắp xếp mới nhất trước — ["gold/admin","stone/player","gold/player"]
-PASS  ledger trả tên nhân vật + tài khoản + server — ["Nhẫn Giả Sử mvy0i7cc_20_4282","t7a_his_mvy0i7b7_19_bba3","S1 Làng Lá"]
+PASS  ledger trả tên nhân vật + tài khoản + server — ["Nhẫn Giả Sử mvy160x1_20_8689","t7a_his_mvy160vi_19_7288","S1 Làng Lá"]
 PASS  lọc kind=gold chỉ còn dòng vàng — total=2
 PASS  lọc source=admin chỉ còn dòng admin — total=1
 PASS  lọc cmd=BuyBox — total=2
 PASS  lọc cmd=admin_adjust thấy dòng của GM — [250,400,650]
-PASS  ledger trả lý do từ params — {"mode":"direct","field":"gold","reason":"Thưởng sự kiện","audit_id":26}
+PASS  ledger trả lý do từ params — {"mode":"direct","field":"gold","reason":"Thưởng sự kiện","audit_id":11}
 PASS  lọc from ở tương lai -> 0 dòng — total=0
 PASS  lọc to ở tương lai -> đủ 3 dòng — total=3
 PASS  thời gian lọc sai -> 400 — status=400
 PASS  phân trang: total giữ 3, trang trả 1 dòng — [3,1]
 PASS  limit bị chặn ở 200 — limit=200
 PASS  audit lọc theo đối tượng -> có dòng character_adjust — total=1
-PASS  audit trả tên + vai trò quản trị — ["t7a_hisadm_mvy0i78r_18_378d","owner"]
+PASS  audit trả tên + vai trò quản trị — ["t7a_hisadm_mvy160rx_18_a855","owner"]
 PASS  audit trả trước/sau + lý do — [{"gold":400},{"gold":650}]
 PASS  audit lọc theo hành động + quản trị viên — total=1
 PASS  audit lọc hành động không tồn tại -> 0 dòng — total=0
@@ -206,24 +206,24 @@ PASS  3 phiên quản trị viewer/gm/owner đăng nhập được
 PASS  viewer: xoá mềm bị chặn (403) — status=403
 PASS  gm: xoá vĩnh viễn bị chặn (403) — chỉ owner — status=403
 PASS  thiếu lý do ⇒ 400 — "Phải nhập lý do xoá tài khoản (ít nhất 3 ký tự)"
-PASS  xác nhận sai tên đăng nhập ⇒ 400 và KHÔNG xoá — "Tên đăng nhập xác nhận không khớp — phải gõ đúng \"t12m_del_mvy0i7qj_24_2de5\""
-PASS  gm xoá mềm ⇒ 200 — {"id":12,"username":"t12m_del_mvy0i7qj_24_2de5","banned":false,"deleted_at":"2026-11-01T15:56:02.465Z","deleted_by":28,"delete_reason":"T12m: người chơi yêu cầu xoá","deleted":true,"restore_until":"2026-12-01T15:56:02.465Z","purge_at":"2026-12-01T15:56:02.465Z","restorable":true,"restore_days":30}
-PASS  NOTIFY account_delete mang account + characters[{id,server_id,name}] (để game nhả đúng tên) — {"account":12,"characters":[{"id":18,"server_id":1,"name":"T12mName8562394 mvy0i7rv_25_69d2"},{"id":19,"server_id":2,"name":"T12mName28562394 mvy0i7rw_26_9c95"}]}
-PASS  DB: accounts.deleted_at/deleted_by/delete_reason đủ — {"deleted_at":"2026-11-01T15:56:02.465Z","deleted_by":"28","delete_reason":"T12m: người chơi yêu cầu xoá"}
-PASS  DB: mọi nhân vật name = '' và tên cũ ở deleted_name (tên được giải phóng) — [["","T12mName8562394 mvy0i7rv_25_69d2"],["","T12mName28562394 mvy0i7rw_26_9c95"]]
-PASS  admin_audit_log: account_soft_delete có before (nhân vật + tên) và after (lý do, tên đã giải phóng) — {"before":[{"id":18,"name":"T12mName8562394 mvy0i7rv_25_69d2","server_id":1},{"id":19,"name":"T12mName28562394 mvy0i7rw_26_9c95","server_id":2}],"after":{"purged":[{"chat":false,"arena":false,"guild":{"changed":false},"server_id":1,"character_id":18},{"chat":false,"arena":false,"guild":{"changed":false},"server_id":2,"character_id":19}],"deleted_at":"2026-11-01T15:56:02.465Z","deleted_by":28,"delete_reason":"T12m: người chơi yêu cầu xoá","names_released":["T12mName8562394 mvy0i7rv_25_69d2","T12mName28562394 mvy0i7rw_26_9c95"]}}
+PASS  xác nhận sai tên đăng nhập ⇒ 400 và KHÔNG xoá — "Tên đăng nhập xác nhận không khớp — phải gõ đúng \"t12m_del_mvy161ff_24_ac2c\""
+PASS  gm xoá mềm ⇒ 200 — {"id":5,"username":"t12m_del_mvy161ff_24_ac2c","banned":false,"deleted_at":"2026-11-01T16:14:34.115Z","deleted_by":13,"delete_reason":"T12m: người chơi yêu cầu xoá","deleted":true,"restore_until":"2026-12-01T16:14:34.115Z","purge_at":"2026-12-01T16:14:34.115Z","restorable":true,"restore_days":30}
+PASS  NOTIFY account_delete mang account + characters[{id,server_id,name}] (để game nhả đúng tên) — {"account":5,"characters":[{"id":8,"server_id":1,"name":"T12mName9673977 mvy161h5_25_7907"},{"id":9,"server_id":2,"name":"T12mName29673977 mvy161hd_26_7a47"}]}
+PASS  DB: accounts.deleted_at/deleted_by/delete_reason đủ — {"deleted_at":"2026-11-01T16:14:34.115Z","deleted_by":"13","delete_reason":"T12m: người chơi yêu cầu xoá"}
+PASS  DB: mọi nhân vật name = '' và tên cũ ở deleted_name (tên được giải phóng) — [["","T12mName9673977 mvy161h5_25_7907"],["","T12mName29673977 mvy161hd_26_7a47"]]
+PASS  admin_audit_log: account_soft_delete có before (nhân vật + tên) và after (lý do, tên đã giải phóng) — {"before":[{"id":8,"name":"T12mName9673977 mvy161h5_25_7907","server_id":1},{"id":9,"name":"T12mName29673977 mvy161hd_26_7a47","server_id":2}],"after":{"purged":[{"chat":false,"arena":false,"guild":{"changed":false},"server_id":1,"character_id":8},{"chat":false,"arena":false,"guild":{"changed":false},"server_id":2,"character_id":9}],"deleted_at":"2026-11-01T16:14:34.115Z","deleted_by":13,"delete_reason":"T12m: người chơi yêu cầu xoá","names_released":["T12mName9673977 mvy161h5_25_7907","T12mName29673977 mvy161hd_26_7a47"]}}
 PASS  xoá mềm lần hai ⇒ 400 (đã xoá rồi) — "Tài khoản này đã bị xoá rồi (dùng Khôi phục nếu muốn mở lại)"
-PASS  tên đã giải phóng: nhân vật khác cùng server nhận lại được đúng tên đó — character 20 dùng tên T12mName8562394 mvy0i7rv_25_69d2
-PASS  gm khôi phục ⇒ 200 — {"id":12,"username":"t12m_del_mvy0i7qj_24_2de5","deleted_at":null}
-PASS  NOTIFY account_restore chỉ mang nhân vật LẤY LẠI ĐƯỢC TÊN (danh bạ tên giữ lại đúng tên đó) — [{"id":19,"server_id":2,"name":"T12mName28562394 mvy0i7rw_26_9c95"}]
-PASS  khôi phục: server 2 lấy lại tên; server 1 (người khác đã dùng tên) name = '' để đặt tên mới — [{"server_id":1,"name":"","deleted_name":null},{"server_id":2,"name":"T12mName28562394 mvy0i7rw_26_9c95","deleted_name":null}]
-PASS  admin_audit_log: account_restore ghi tên đã trả và tên bị người khác lấy — {"deleted_at":null,"names_restored":["T12mName28562394 mvy0i7rw_26_9c95"],"names_taken_by_others":["T12mName8562394 mvy0i7rv_25_69d2"]}
+PASS  tên đã giải phóng: nhân vật khác cùng server nhận lại được đúng tên đó — character 10 dùng tên T12mName9673977 mvy161h5_25_7907
+PASS  gm khôi phục ⇒ 200 — {"id":5,"username":"t12m_del_mvy161ff_24_ac2c","deleted_at":null}
+PASS  NOTIFY account_restore chỉ mang nhân vật LẤY LẠI ĐƯỢC TÊN (danh bạ tên giữ lại đúng tên đó) — [{"id":9,"server_id":2,"name":"T12mName29673977 mvy161hd_26_7a47"}]
+PASS  khôi phục: server 2 lấy lại tên; server 1 (người khác đã dùng tên) name = '' để đặt tên mới — [{"server_id":1,"name":"","deleted_name":null},{"server_id":2,"name":"T12mName29673977 mvy161hd_26_7a47","deleted_name":null}]
+PASS  admin_audit_log: account_restore ghi tên đã trả và tên bị người khác lấy — {"deleted_at":null,"names_restored":["T12mName29673977 mvy161hd_26_7a47"],"names_taken_by_others":["T12mName9673977 mvy161h5_25_7907"]}
 PASS  quá 30 ngày: danh sách báo restorable = false + vẫn có deleted/delete_reason — {"deleted":true,"restorable":false}
 PASS  quá 30 ngày: khôi phục ⇒ 400 — "Đã quá 30 ngày kể từ khi xoá nên không khôi phục được (chỉ còn xoá vĩnh viễn)"
-PASS  owner xoá vĩnh viễn ⇒ 200 (kể cả khi đã quá hạn khôi phục) — {"id":12,"username":"t12m_del_mvy0i7qj_24_2de5","deleted":true}
+PASS  owner xoá vĩnh viễn ⇒ 200 (kể cả khi đã quá hạn khôi phục) — {"id":5,"username":"t12m_del_mvy161ff_24_ac2c","deleted":true}
 PASS  xoá vĩnh viễn: accounts / characters / mail / ledger của tài khoản = 0 dòng — 0/0/0/0
 PASS  sau khi xoá vĩnh viễn: chi tiết trả 404 — status=404
-PASS  admin_audit_log: account_hard_delete giữ ảnh chụp TRƯỚC khi xoá (tên cũ của nhân vật) — [{"id":18,"server_id":1,"deleted_name":""},{"id":19,"server_id":2,"deleted_name":"T12mName28562394 mvy0i7rw_26_9c95"}]
+PASS  admin_audit_log: account_hard_delete giữ ảnh chụp TRƯỚC khi xoá (tên cũ của nhân vật) — [{"id":8,"server_id":1,"deleted_name":""},{"id":9,"server_id":2,"deleted_name":"T12mName29673977 mvy161hd_26_7a47"}]
 PASS  xoá vĩnh viễn KHÔNG xoá tài khoản quản trị đang dùng
 PASS  tài khoản game trùng tên tài khoản quản trị ⇒ 400 (không xoá được) — "Tài khoản này là tài khoản quản trị (admin_users) nên không được xoá"
 

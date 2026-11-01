@@ -1,0 +1,17 @@
+NOTICE:  schema "j28961_0" already exists, skipping
+NOTICE:  schema "j28961_1" already exists, skipping
+chạy head (MOCK_PORT 28961, schema j28961_0)
+chạy tests_1of1 (MOCK_PORT 29261, schema j28961_1)
+===== GỘP (6 phút) =====
+head: PASS 42 FAIL 0
+tests_1of1: PASS 84 FAIL 0
+TỔNG: PASS 126  FAIL 0
+KẾT QUẢ: PASS
+
+# Lượt chạy ĐẦU (regress_par mặc định 3 mảnh, 4 phần, 23:0x) FAIL 22 bước: TẤT CẢ là
+# "error: remaining connection slots are reserved for roles with the SUPERUSER attribute" — Postgres
+# ninja_test có ~90 kết nối idle của các job KHÁC đang chạy song song (max_connections=100), không phải
+# lỗi code: test t12u/t7a_online/admin đều xanh khi chạy riêng. Đúng bài học LESSONS "hết max_connections
+# khi nhiều job cùng regress": chạy lại với ít mảnh hơn (REGRESS_BASE_PORT=28961 bash regress_par.sh 1)
+# khi các job kia nhả kết nối ⇒ PASS 126/FAIL 0 (log ở trên). Lượt đầu còn 1 FAIL `persist_bench` (>2 ms)
+# do máy quá tải lúc đó; lượt sau: 1,5780 ms/lệnh PASS.

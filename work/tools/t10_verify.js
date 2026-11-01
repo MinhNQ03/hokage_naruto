@@ -701,14 +701,16 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     skip(89, "RAID start cần replay thật — TASKS_NEXT mục 2 cho phép báo lỗi, không giả trận");
   }
 
-  // ---------------- Bug của job chạy SONG SONG (#119/#120/#121) ----------------
-  // Bảng bug yêu cầu số hiệu 1..N liên tục, nên nhánh T12l giữ ba dòng này. Trên NHÁNH NÀY code chưa
-  // có bản sửa (mỗi bug thuộc một nhánh khác: J34 task/T12i-replay-skip, J35 task/T12j-arena-clear-cd,
-  // J36 task/T12k-shop-refresh) ⇒ ghi `open` + skip, KHÔNG kiểm lại ở đây. Khi Claude gộp ba nhánh đó,
-  // mỗi job thay dòng của mình bằng `fixed <hash>` + khối kiểm thật của nó.
-  skip(119, "Đấu trường xem lại trận bị bỏ qua giữa trận — job J34 (task/T12i-replay-skip) đang sửa, chưa có trên nhánh T12l");
-  skip(120, "Đấu trường nút Làm mới báo 'không có thời gian chờ' — job J35 (task/T12j-arena-clear-cd) đang sửa, chưa có trên nhánh T12l");
-  skip(121, "Shop Ninja Làm mới ra đồ shop khác — job J36 (task/T12k-shop-refresh) đang sửa, chưa có trên nhánh T12l");
+  // ---------------- Bug của job chạy SONG SONG (#119/#120/#121 — nay đã fixed; #124/#125/#126/#127) ------
+  // #119/#120/#121 đã có bản sửa ngay trên nhánh này (dòng `fixed` trong bugs.md) nên không skip nữa.
+  // Bốn dòng dưới là dòng GIỮ SỐ HIỆU cho bug của nhánh khác (bảng bug yêu cầu số hiệu 1..N liên tục):
+  // #124 = J42 task/T12q-gold-crit, #125 = J44 task/T12s-*, #126/#127 = J45 task/T12t-*. Trên NHÁNH NÀY
+  // chưa có bản sửa ⇒ ghi `open` + skip, KHÔNG kiểm lại ở đây. Khi Claude gộp các nhánh đó, mỗi job thay
+  // dòng của mình bằng `fixed <hash>` + khối kiểm thật của nó.
+  skip(124, "Bạo kích khi mua vàng — job J42 (task/T12q-gold-crit), nhánh T12u chưa có bản sửa");
+  skip(125, "Battle Pass báo undefined — job J44 (task/T12s-*), nhánh T12u chưa có bản sửa");
+  skip(126, "Lỗi giao diện nhỏ (1) — job J45 (task/T12t-*), nhánh T12u chưa có bản sửa");
+  skip(127, "Lỗi giao diện nhỏ (2) — job J45 (task/T12t-*), nhánh T12u chưa có bản sửa");
 
   // ---------------- Chỉ kiểm được bằng trình duyệt (không mở trình duyệt trong job này) ----------------
   if (run(20)) {

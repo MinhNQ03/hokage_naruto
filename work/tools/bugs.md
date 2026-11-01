@@ -25,26 +25,18 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 66 | 20 | **91** |
-| `open` | 0 | 0 | 15 | **15**\* |
+| `fixed` | 5 | 67 | 20 | **92** |
+| `open` | 0 | 0 | 19 | **19**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **69** | **49** | **123** |
+| **Tổng** | **5** | **70** | **53** | **128** |
 
-\*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
-trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
-khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
-| `open` | 0 | 3 | 15 | **18**\* |
-| `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
-| `trùng #x` | 0 | 2 | 1 | **3** |
-| `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **69** | **49** | **123** |
-
-\* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và ba bug
-#119/#120/#121 đang do job song song (J34/J35/J36) sửa — nhánh T12l chưa có bản sửa nên vẫn ghi `open`
-(giữ số hiệu liên tục; xem `work/tools/t10_verify.js` mục "bug của job song song").
-Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
+\* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và bốn dòng
+**giữ số hiệu** cho bug của job chạy SONG SONG trên nhánh riêng: #124 (J42/T12q — bạo kích mua vàng),
+#125 (J44/T12s), #126/#127 (J45/T12t). Nhánh này chưa có bản sửa nên vẫn ghi `open` (giữ số hiệu liên
+tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #128 là bug của chính nhánh này
+(T12u) — đã sửa, xem dòng cuối bảng bug.
 
 ## Lỗi còn open — xếp theo mức chặn người chơi MỚI (blocker/major trước, minor ảnh hưởng ngay sau)
 
@@ -183,6 +175,11 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
 | 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
 | 123 | Bản đồ ải → rương mốc sao của chương | Bấm rương mốc sao (vd Chương 4 "Chung Kết Chunin", 72 ★) ⇒ toast "Chưa đáp ứng đủ điều kiện của thành tựu này" dù chương đã FULL sao — ải/chương NÀO cũng bị: server hiểu `target_quality` của dòng thành tựu `target_type 8` là ĐỘ KHÓ nên lấy `fightProgress[<số chương>]` rồi cộng sao của MỌI chương trong độ khó đó (chưa đánh độ khó trùng số chương ⇒ 0 sao), và ngược lại TRAO được rương của chương KHÁC; quà ô thứ ba đọc sai khoá `item3_count` (thật là `item_3_count`) | major | 5, 10 | fixed a13c7a6c | `reports/T12p/click_before_4_sau_nhan.png` (trước: đúng toast người dùng, KC 10 000), `reports/T12p/click_after_4_sau_nhan.png` (sau: KC 10 000 → 10 200, +750 exp đội), `reports/T12p/neg_control.txt` (đối chứng âm code cũ: 2 FAIL, có ca trao rương của chương khác), `reports/T12p/t12p_chapter_box.txt` (11 PASS); `tests/t12p_chapter_box.js` |
+| 124 | (giữ số — job song song J42) | Dòng **giữ số hiệu**, KHÔNG phải bug của nhánh này: #124 là bug bạo kích mua vàng của nhánh `task/T12q-gold-crit` (sửa ở `020c15b3` `fc220f58`); nhánh T12u chưa có bản sửa. Claude thay nội dung khi gộp J42 | minor | — | open — job J42 (song song) | `reports/T12u.md` mục "Chưa làm"; `t10_verify.js` `skip(124, …)` |
+| 125 | (giữ số — job song song J44) | Dòng **giữ số hiệu**, KHÔNG phải bug của nhánh này: #125 là bug Battle Pass báo `undefined` của nhánh `task/T12s-*`; nhánh T12u chưa có bản sửa. Claude thay nội dung khi gộp J44 | minor | — | open — job J44 (song song) | `reports/T12u.md` mục "Chưa làm"; `t10_verify.js` `skip(125, …)` |
+| 126 | (giữ số — job song song J45) | Dòng **giữ số hiệu**, KHÔNG phải bug của nhánh này: #126 là bug giao diện nhỏ của nhánh `task/T12t-*`; nhánh T12u chưa có bản sửa. Claude thay nội dung khi gộp J45 | minor | — | open — job J45 (song song) | `reports/T12u.md` mục "Chưa làm"; `t10_verify.js` `skip(126, …)` |
+| 127 | (giữ số — job song song J45) | Dòng **giữ số hiệu**, KHÔNG phải bug của nhánh này: #127 là bug giao diện nhỏ thứ hai của nhánh `task/T12t-*`; nhánh T12u chưa có bản sửa. Claude thay nội dung khi gộp J45 | minor | — | open — job J45 (song song) | `reports/T12u.md` mục "Chưa làm"; `t10_verify.js` `skip(127, …)` |
+| 128 | Admin → mọi thao tác đổi nhân vật (nạp gói, tiền, đồ, ninja, Battle Pass, thư) | Người chơi **đang chơi lâu hơn 5 phút** bị admin coi là **offline** (cột `characters.online_at` chỉ đặt lúc Login, admin đoán "online" theo cửa sổ 5 phút — `work/admin/lib/online.js`) ⇒ console GHI THẲNG `characters.data` + KHÔNG `NOTIFY`; lệnh kế tiếp của người chơi ghi lại **toàn bộ** `characters.data` (`work/server/db/persist.js`) ⇒ **MẤT** thay đổi của GM: nạp gói không vào bộ đếm nạp (#118) nên quà nạp đầu bị từ chối "Bạn cần nạp lần đầu…", thư GM không hiện tới khi Login lại, cộng vàng/thêm đồ/Battle Pass có thể mất. Đã sửa theo gốc: "online" = nhân vật **đang có socket** = `online_at` khác NULL (game đặt lúc Login trong transaction `FOR UPDATE` dòng characters, xoá khi socket cuối đóng + persist ghi xong, quét xoá online_at mồ côi lúc khởi động), mọi route admin dùng chung `decide()` của `work/admin/lib/online.js:33` — online ⇒ chỉ xếp hàng `admin_pending_changes` + NOTIFY (áp lúc Login nếu thật ra đã offline) | major | 4, 7, 10 | fixed 213fb0df | `reports/T12u/t12u_admin_online.txt` (56 PASS: phiên 37 phút vẫn xếp hàng, quà nạp đầu nhận NGAY, vàng/KC/thể lực không mất sau Login lại, offline áp lúc Login, game chết để lại online_at vẫn không mất); `reports/T12u/negctl_old_code.txt` (đối chứng âm: luật cũ = offline + đường ghi thẳng cũ bị lệnh sau ghi đè, quà nạp đầu bị từ chối); `reports/T12u/admin_console.txt` (214 PASS); `reports/T12u/t7a_online.txt` (22 PASS); `tests/t12u_admin_online.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 

@@ -1,12 +1,12 @@
 # Đối chứng âm của #128 — luật CŨ (cửa sổ 5 phút) + đường ghi thẳng cũ
-# Trích từ work/tools/tests/t12u_admin_online.js mục D (chạy 2 lần: luật cũ phải FAIL).
-PASS  D1. đối chứng âm: luật CŨ coi phiên 37 phút là OFFLINE (⇒ bản cũ ghi thẳng, đúng bug #128) — oldIsOnline=false, online_at=Sun Nov 01 2026 22:19:10 GMT+0700 (Indochina Time)
-PASS  D1. luật MỚI coi cùng dòng đó là ONLINE (chỉ dựa vào online_at khác NULL) — online_at=Sun Nov 01 2026 22:19:10 GMT+0700 (Indochina Time)
+# Trích từ work/tools/tests/t12u_admin_online.js mục D (phải PASS: luật cũ bị bắt đúng).
+PASS  D1. đối chứng âm: luật CŨ coi phiên 37 phút là OFFLINE (⇒ bản cũ ghi thẳng, đúng bug #128) — oldIsOnline=false, online_at=Sun Nov 01 2026 22:37:45 GMT+0700 (Indochina Time)
+PASS  D1. luật MỚI coi cùng dòng đó là ONLINE (chỉ dựa vào online_at khác NULL) — online_at=Sun Nov 01 2026 22:37:45 GMT+0700 (Indochina Time)
 PASS  D2. đường ghi thẳng cũ đặt được misc.recharge.count = 1 trong DB — count=1
 PASS  D2. đối chứng âm: lệnh kế tiếp của người chơi GHI ĐÈ mất bộ đếm nạp (count = NULL) — đúng cơ chế mất dữ liệu #128 — count=null
 PASS  D3. đối chứng âm: sau khi bị ghi đè, quà nạp đầu bị TỪ CHỐI (code cũ FAIL) — {"code":40007,"msg":"Bạn cần nạp lần đầu để nhận quà nạp đầu"}
 
-# Trước khi sửa, cả 4 dòng D1..D3 ở trên là FAIL/không tồn tại:
+# Trước khi sửa (code cũ = luật cửa sổ 5 phút + ghi thẳng khi tưởng offline), cùng kịch bản cho:
 #   D1 oldIsOnline(online_at 37 phút) = false  -> admin đi nhánh ghi thẳng (mode=direct)
 #   D2 lệnh kế tiếp của người chơi ghi lại toàn bộ characters.data -> misc.recharge.count = NULL
-#   D3 ReceiveFirstRecharge -> 40007 'Bạn cần nạp lần đầu...' (bug #128 người dùng thấy)
+#   D3 ReceiveFirstRecharge -> 40007 'Bạn cần nạp lần đầu...' (đúng bug #128 người dùng thấy)
