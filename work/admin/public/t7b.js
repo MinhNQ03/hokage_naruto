@@ -21,14 +21,34 @@ const REWARD_TYPES = [
 ];
 
 let rewardRowSeq = 0;
-const rewardCache = {};        // "type|q" -> [{id,name}]
+// type -> danh sách ĐẦY ĐỦ của bảng config (một lần cho cả trang). Ô chọn chỉ dựng option của món đang
+// lưu và dựng TRỌN danh sách khi GM trỏ chuột vào/mở ô: trang Chu kỳ có ~140 dòng phần thưởng, nhồi 588
+// option vào từng ô làm trang chậm thêm 2,4 s (đo ở work/admin/test/bench_select_t12l.js) — bug #122 chỉ
+// cần GM với tới được món nào cũng được, không cần cả danh sách nằm sẵn trong mọi ô.
+const rewardRows = {};
+const rewardLoad = {};
+function loadCatalog(type) {
+  if (!rewardLoad[type]) {
+    rewardLoad[type] = api("/api/mail/catalog?type=" + type + "&limit=1000").then((d) => {
+      rewardRows[type] = d.rows;
+      return d.rows;
+    });
+  }
+  return rewardLoad[type];
+}
 
-async function loadCatalog(type, q) {
-  const key = type + "|" + (q || "");
-  if (rewardCache[key]) return rewardCache[key];
-  const d = await api("/api/mail/catalog?type=" + type + "&q=" + encodeURIComponent(q || "") + "&limit=40");
-  rewardCache[key] = d.rows;
-  return d.rows;
+// Một dòng trong ô chọn: "tên · #id · loại" (nhãn loại lấy từ item_type của config).
+const rewardOption = (r) => '<option value="' + r.id + '">' + esc(r.name + " · #" + r.id + " · " + r.label) + "</option>";
+
+// Dựng TOÀN BỘ danh sách cho MỘT ô chọn (giữ món đang chọn). Gọi khi GM trỏ chuột vào/focus/mở ô.
+function fillRewardSelect(sel, type, keep) {
+  if (!sel || sel.dataset.full) return;
+  const rows = rewardRows[type];
+  if (!rows) { loadCatalog(type).then(() => fillRewardSelect(sel, type, keep)).catch(() => {}); return; }
+  sel.dataset.full = "1";
+  const cur = String(keep || sel.value || 0);
+  sel.innerHTML = '<option value="0">— chọn ' + rows.length + " món —</option>" + rows.map(rewardOption).join("");
+  sel.value = cur;
 }
 
 // Một dòng phần thưởng: [loại] [chọn vật phẩm | tiền tệ: không cần] [số lượng] [xoá]
@@ -52,17 +72,21 @@ function paintRewardRow(id, wantItemId) {
   const meta = REWARD_TYPES.find((t) => t.type === type);
   box.innerHTML = "";
   if (!meta || !meta.picker) return;
+  const want = Number(wantItemId) || 0;
   box.innerHTML = '<select class="rw-item" data-row="' + id + '" aria-label="Chọn ' + esc(meta.label) + '">' +
     '<option value="0">Đang tải…</option></select>';
+  const sel = $('.rw-item[data-row="' + id + '"]');
+  const fill = () => fillRewardSelect(sel, type, want);
+  // Trỏ chuột vào (trước khi bấm) hoặc focus/bấm/gõ phím đều dựng trọn danh sách của CHÍNH ô đó.
+  ["pointerover", "focus", "mousedown", "keydown"].forEach((ev) => sel.addEventListener(ev, fill));
   loadCatalog(type).then((rows) => {
-    const sel = $('.rw-item[data-row="' + id + '"]');
-    if (!sel) return;
-    sel.innerHTML = '<option value="0">— chọn ' + esc(meta.label).toLowerCase() + " —</option>" +
-      rows.map((r) => '<option value="' + r.id + '">' + esc(r.name) + " (#" + r.id + ")</option>").join("");
-    if (wantItemId) sel.value = String(wantItemId);
+    if (!sel.isConnected) return;
+    const cur = want ? rows.find((r) => r.id === want) : null;
+    sel.innerHTML = '<option value="0">— chọn ' + esc(meta.label).toLowerCase() + " (" + rows.length + " món) —</option>" +
+      (cur ? rewardOption(cur) : "");
+    if (cur) sel.value = String(cur.id);
   }).catch((e) => {
-    const sel = $('.rw-item[data-row="' + id + '"]');
-    if (sel) sel.innerHTML = '<option value="0">Lỗi: ' + esc(e.message) + "</option>";
+    if (sel.isConnected) sel.innerHTML = '<option value="0">Lỗi: ' + esc(e.message) + "</option>";
   });
 }
 

@@ -8,7 +8,7 @@ const path = require("path");
 process.env.PGDATABASE = process.env.PGDATABASE || "ninja_test";
 const u = require("./_util");
 
-const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t7a_contract.js", "t7a_history.js"];
+const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t12l_catalog.js", "t7a_contract.js", "t7a_history.js"];
 
 (async () => {
   const pick = process.argv.slice(2).filter((a) => !a.startsWith("-"));

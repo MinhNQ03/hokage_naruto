@@ -6,7 +6,7 @@ const { pool, tx } = require("../lib/db");
 const { writeAudit, writeLedger, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { characterView } = require("../lib/character-view");
-const { LEVEL_MAX, VIP_MAX, SP_MAX, findRef, searchByKind } = require("../lib/catalog");
+const { LEVEL_MAX, VIP_MAX, SP_MAX, findRef, query, itemTypes, KIND_LABEL, PAGE_SIZE } = require("../lib/catalog");
 const { isOnline, ONLINE_WINDOW_MIN } = require("../lib/online");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
@@ -206,16 +206,29 @@ function pick(obj, changes) {
 // Luôn đi qua hàng đợi admin_pending_changes: game áp bằng đúng hàm của nó (túi, push, ledger) —
 // online thì ngay (NOTIFY), offline thì lúc người chơi đăng nhập lần tới. Admin không tự ghi bảng đồ.
 const BAG_KINDS = {
-  item: { label: "Vật phẩm", max: 1e6 },
-  equip: { label: "Thuật", max: 1e5 },
-  tool: { label: "Trang bị", max: 1e5 },
-  hero: { label: "Ninja", max: 1 },
+  item: { label: KIND_LABEL.item, max: 1e6 },
+  equip: { label: KIND_LABEL.equip, max: 1e5 },
+  tool: { label: KIND_LABEL.tool, max: 1e5 },
+  hero: { label: KIND_LABEL.hero, max: 1 },
 };
 
+// Ô chọn của form "Thêm / bớt đồ & ninja" — cùng một luật với ô chọn ở Hộp thư/Giftcode/Chu kỳ
+// (work/admin/lib/catalog.js): tìm không dấu + hoa/thường, trả theo TRANG (offset/limit/total) nên GM
+// tải hết được cả 588 vật phẩm, lọc thêm theo item_type; mỗi dòng có nhãn loại.
 function catalog(ctx) {
   const kind = qText(ctx.query, "kind") || "item";
   if (!BAG_KINDS[kind]) throw httpError(400, "Loại không hợp lệ");
-  return { kind, rows: searchByKind(kind, qText(ctx.query, "q"), qInt(ctx.query, "limit", 30)) };
+  const out = query(kind, {
+    q: qText(ctx.query, "q"),
+    type: qText(ctx.query, "type"),
+    offset: qInt(ctx.query, "offset", 0),
+    limit: qInt(ctx.query, "limit", PAGE_SIZE),
+  });
+  return {
+    kind, label: KIND_LABEL[kind], rows: out.rows, total: out.total, offset: out.offset,
+    limit: out.limit, hasMore: out.hasMore,
+    types: kind === "item" ? itemTypes : [],     // ô "Loại" chỉ có nghĩa với bảng item
+  };
 }
 
 async function grantBag(ctx) {

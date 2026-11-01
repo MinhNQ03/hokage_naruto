@@ -1,0 +1,12 @@
+# Đối chứng âm T12l — chạy CHÍNH các phép kiểm của bug #122 trên CODE CŨ
+#
+# Code cũ = work/admin/lib/catalog.js ở commit 17e118ae (master lúc mở job), nạp nguyên văn bằng
+#   git show 17e118ae:work/admin/lib/catalog.js -> Module._compile (mục 7 của tools/tests/t12l_admin_picker.js).
+# Mỗi dòng dưới đây chứng minh code CŨ hỏng đúng như người dùng báo: tìm không dấu ra 0 dòng,
+# xin 1000 dòng vẫn chỉ trả 100, và danh sách ô trống KHÔNG có Kẹo 10210.
+#
+PASS  ĐỐI CHỨNG ÂM: code cũ tìm "keo" ra 0 dòng (đúng như người dùng báo) — 0 dòng
+PASS  ĐỐI CHỨNG ÂM: code cũ tìm "bup be"/"chia" ra 0 dòng — 0 / 0 dòng
+PASS  ĐỐI CHỨNG ÂM: code cũ xin 1000 vẫn chỉ trả 100 dòng (trần cứng) và mặc định 30 — 100 / 30 dòng
+PASS  ĐỐI CHỨNG ÂM: code cũ không hề có Kẹo 10210 trong danh sách ô trống
+PASS  ĐỐI CHỨNG ÂM: code cũ không có lọc theo loại (hàm query)

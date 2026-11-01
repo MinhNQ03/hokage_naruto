@@ -1,0 +1,16 @@
+NOTICE:  schema "j17961_0" already exists, skipping
+NOTICE:  schema "j17961_1" already exists, skipping
+NOTICE:  schema "j17961_2" already exists, skipping
+NOTICE:  schema "j17961_3" already exists, skipping
+chạy head (MOCK_PORT 17961, schema j17961_0)
+chạy tests_1of3 (MOCK_PORT 18261, schema j17961_1)
+chạy tests_2of3 (MOCK_PORT 18561, schema j17961_2)
+chạy tests_3of3 (MOCK_PORT 18861, schema j17961_3)
+===== GỘP (6 phút) =====
+head: PASS 42 FAIL 0
+tests_1of3: PASS 27 FAIL 0
+tests_2of3: PASS 27 FAIL 0
+tests_3of3: PASS 27 FAIL 0
+TỔNG: PASS 123  FAIL 0
+KẾT QUẢ: PASS
+exit=0

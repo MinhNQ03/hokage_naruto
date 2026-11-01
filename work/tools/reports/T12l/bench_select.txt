@@ -1,0 +1,2 @@
+{"rows":140,"oldMs":183,"naiveFullMs":2298,"lazyMs":16,"fillOneMs":14,"oldOptions":5740,"naiveOptions":82460,"lazyOptions":280}
+140 ô chọn: trước (40 option/ô) 183 ms · nhồi trọn (82460 option) 2298 ms · nay (280 option, dựng trọn khi trỏ vào) 16 ms + 14 ms cho ô được mở

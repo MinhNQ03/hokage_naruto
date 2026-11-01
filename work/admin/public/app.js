@@ -477,12 +477,18 @@ function openBag(acc, c, preset) {
   openModal({
     title: "Thêm / bớt đồ & ninja · " + c.name + " (" + c.server_name + ")",
     okLabel: "Áp dụng",
-    body: '<div class="field"><label for="bgKind">Loại</label><select id="bgKind">' +
-        [["item", "Vật phẩm (túi)"], ["equip", "Thuật"], ["tool", "Trang bị"], ["hero", "Ninja (chỉ thêm)"]]
-          .map(([k, l]) => '<option value="' + k + '"' + ((p.kind || "item") === k ? " selected" : "") + ">" + l + "</option>").join("") +
-      "</select></div>" +
-      '<div class="field"><label for="bgSearch">Tìm theo tên hoặc id</label><input type="text" id="bgSearch" placeholder="vd: Rock Lee, Biến Thân, 10010"></div>' +
+    body: '<div class="field-row">' +
+        '<div class="field"><label for="bgKind">Loại</label><select id="bgKind">' +
+          [["item", "Vật phẩm (túi)"], ["equip", "Trang bị"], ["tool", "Bí kíp"], ["hero", "Ninja (chỉ thêm)"]]
+            .map(([k, l]) => '<option value="' + k + '"' + ((p.kind || "item") === k ? " selected" : "") + ">" + l + "</option>").join("") +
+        "</select></div>" +
+        '<div class="field" id="bgTypeWrap"><label for="bgType">Loại vật phẩm</label>' +
+          '<select id="bgType"><option value="">Tất cả loại</option></select></div>' +
+      "</div>" +
+      '<div class="field"><label for="bgSearch">Tìm theo tên hoặc id <span class="muted">(gõ không dấu cũng được: keo, bup be, chia)</span></label>' +
+        '<input type="text" id="bgSearch" placeholder="vd: Rock Lee, Biến Thân, 10210"></div>' +
       '<div id="bgResults" class="pick-list"></div>' +
+      '<div class="toolbar" id="bgMore"></div>' +
       '<div class="field"><label>Đã chọn</label><div id="bgChosen" class="chips"></div></div>' +
       '<div class="field"><label for="bgAmount">Số lượng <span class="muted">dương = thêm, âm = bớt</span></label><input type="number" id="bgAmount" step="1" value="1"></div>' +
       '<div class="field"><label for="bgReason">Lý do (bắt buộc)</label><textarea id="bgReason" placeholder="vd: quà sự kiện, thu hồi đồ lỗi"></textarea></div>',
@@ -497,21 +503,63 @@ function openBag(acc, c, preset) {
     },
   });
   const showChosen = () => { $("#bgChosen").innerHTML = chosen ? '<span class="chip">' + esc(chosen.name) + ' <span class="muted">#' + chosen.id + "</span></span>" : '<span class="muted">chưa chọn</span>'; };
-  const syncKind = () => { const hero = $("#bgKind").value === "hero"; $("#bgAmount").disabled = hero; if (hero) $("#bgAmount").value = 1; };
-  let timer = null;
-  let seq = 0;   // chỉ vẽ kết quả của lần tìm MỚI NHẤT (lần cũ về muộn không được đè)
-  const search = async () => {
-    const my = ++seq;
+  const syncKind = () => {
     const kind = $("#bgKind").value;
-    const out = await api("/api/catalog?kind=" + kind + "&q=" + encodeURIComponent($("#bgSearch").value.trim()) + "&limit=20");
-    if (my !== seq || !$("#bgResults")) return;
-    $("#bgResults").innerHTML = out.rows.length
-      ? out.rows.map((r) => '<button type="button" class="pick" data-id="' + r.id + '" data-name="' + esc(r.name) + '">' + esc(r.name) + ' <span class="muted">#' + r.id + "</span></button>").join("")
-      : '<span class="muted">không có kết quả</span>';
-    $$("#bgResults .pick").forEach((b) => b.addEventListener("click", () => { chosen = { id: Number(b.dataset.id), name: b.dataset.name, kind }; showChosen(); }));
+    const hero = kind === "hero";
+    $("#bgAmount").disabled = hero;
+    if (hero) $("#bgAmount").value = 1;
+    $("#bgTypeWrap").style.display = kind === "item" ? "" : "none";
   };
+  // Ô chọn xem được TOÀN BỘ danh sách (#122): server trả theo trang (offset/limit/total), nút
+  // "Tải thêm" nối dần tới hết — không còn cắt cứng 30/100 dòng; lọc thêm theo loại item_type.
+  let timer = null;
+  let seq = 0;        // chỉ vẽ kết quả của lần tìm MỚI NHẤT (lần cũ về muộn không được đè)
+  let offset = 0;     // số dòng đã tải của danh sách đang xem
+  let total = 0;
+  let typesFilled = false;
+  const pickHtml = (r) => '<button type="button" class="pick" data-id="' + r.id + '" data-name="' + esc(r.name) + '">' +
+    esc(r.name) + ' <span class="muted">#' + r.id + " · " + esc(r.label) + "</span></button>";
+  const paintMore = () => {
+    $("#bgMore").innerHTML = !total ? "" : (offset < total
+      ? '<button type="button" class="btn btn-sm" id="bgMoreBtn">Tải thêm (' + fmt(offset) + "/" + fmt(total) + ")</button>"
+      : '<span class="muted">đã hiện hết ' + fmt(total) + " dòng</span>");
+  };
+  const fillTypes = (types) => {
+    if (typesFilled || !types || !types.length) return;
+    typesFilled = true;
+    const all = types.reduce((s, t) => s + t.count, 0);
+    $("#bgType").innerHTML = '<option value="">Tất cả loại (' + fmt(all) + ")</option>" +
+      types.map((t) => '<option value="' + t.type + '">' + esc(t.label) + " (" + fmt(t.count) + ")</option>").join("");
+  };
+  const search = async (more) => {
+    const my = ++seq;
+    if (!more) offset = 0;
+    const kind = $("#bgKind").value;
+    const out = await api("/api/catalog?kind=" + kind + "&q=" + encodeURIComponent($("#bgSearch").value.trim()) +
+      "&type=" + encodeURIComponent(kind === "item" ? $("#bgType").value : "") + "&offset=" + offset + "&limit=50");
+    if (my !== seq || !$("#bgResults")) return;
+    fillTypes(out.types);
+    total = out.total;
+    offset = out.offset + out.rows.length;
+    const html = out.rows.map(pickHtml).join("");
+    if (more) $("#bgResults").insertAdjacentHTML("beforeend", html);
+    else $("#bgResults").innerHTML = html || '<span class="muted">không có kết quả</span>';
+    paintMore();
+  };
+  $("#bgResults").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".pick");
+    if (!b) return;
+    chosen = { id: Number(b.dataset.id), name: b.dataset.name, kind: $("#bgKind").value };
+    showChosen();
+  });
+  $("#bgMore").addEventListener("click", (ev) => {
+    if (ev.target.id !== "bgMoreBtn") return;
+    ev.target.disabled = true;
+    search(true).catch(() => {});
+  });
   $("#bgSearch").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => search().catch(() => {}), 250); });
   $("#bgKind").addEventListener("change", () => { chosen = null; showChosen(); syncKind(); search().catch(() => {}); });
+  $("#bgType").addEventListener("change", () => { search().catch(() => {}); });
   showChosen(); syncKind(); search().catch(() => {});
 }
 
