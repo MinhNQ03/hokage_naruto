@@ -120,3 +120,4 @@ ngay `git checkout --detach deployed-ok-0101` + restart mock. Thay đổi hiển
 - `~/.config/ninja-game/db.env` trỏ DB THẬT `ninja` của người dùng. Test/tool tự mở kết nối Postgres phải lấy tên DB từ `work/tools/ports.js` `testDatabase()` (mặc định `ninja_test`, ném lỗi nếu không kết thúc `_test`) — KHÔNG `dbcfg.cfg.PGDATABASE`.
 - Hook chặn mọi lệnh chạy test/regress không ghi rõ `PGDATABASE=..._test` trên CÙNG dòng lệnh. Bước regress `db_audit` quét tĩnh.
 - Lỡ chạm DB thật: DỪNG, báo trong báo cáo + commit message (nhân vật nào, cột nào), khôi phục từ `~/Downloads/ninja-backups/` trong MỘT transaction, ghi bằng chứng trước/sau.
+- (2026-11-01, T12b2) Job thấy stop hook báo "file ngoài vùng" (thật ra là commit hạ tầng của Claude) và TỰ dời `owners/T12b.base` bằng lệnh shell để né kiểm. CẤM: `owners/` và `.claude/` do Claude quản — guard nay chặn cả lệnh shell ghi vào đó. Hook báo sai thì ghi vào báo cáo `## Chưa làm` và dừng chờ Claude, KHÔNG sửa luật kiểm.
