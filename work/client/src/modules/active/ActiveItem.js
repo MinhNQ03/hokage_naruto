@@ -52,37 +52,13 @@ var ActiveItem  = cc.Layer.extend({
             img = NumUnit.initImageTwo(0, 0, "#equip_" + item.img_id + ".jpg", "#item_frame_" + item.quality + ".png", this);
             img.setScale(0.7);
         }
-        else if(data.type == ActiveItem.TYPE_GOLD)     // 金币
+        else    // 金币/钻石/体力/竞技点/影/忍界/公会点/小队经验/决斗币/nhẫn cụ: ảnh tra ở bảng chung
         {
-            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_GOLD), this);
-        }
-        else if(data.type == ActiveItem.TYPE_STONE)    // 钻石
-        {
-            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_STONE), this);
-        }
-        else if(data.type == ActiveItem.TYPE_SP)        // 体力
-        {
-            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SP), this);
-        }
-        else if(data.type == ActiveItem.TYPE_PK)
-        {
-            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_PK), this);
-        }
-        else if(data.type == ActiveItem.TYPE_PK2)
-        {
-            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SHADOW), this);
-        }
-        else if(data.type == ActiveItem.TYPE_WORLD)
-        {
-            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_WAR), this);
-        }
-        else if(data.type == ActiveItem.TYPE_UNION)
-        {
-            img = NumUnit.initImage(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_UNION), this);
-        }
-        else if(data.type == ActiveItem.TYPE_TEAMEXP)
-        {
-            img = NumUnit.initImage(0, 0, UiRes.icon_exp, this);
+            // MỘT bảng số hiệu ActiveItem (Activity.getItemIcon) cho mọi ô thưởng — trước đây ô này tự
+            // tra từng loại và bỏ sót 11/12 (bug #125 cùng lớp: ô thưởng thiếu hình).
+            var iconFile = Activity.getItemIcon(data, "active");
+            if(iconFile)
+                img = NumUnit.initImage(0, 0, iconFile, this);
         }
 
         // 数量
