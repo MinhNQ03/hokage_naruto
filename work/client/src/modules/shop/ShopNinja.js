@@ -331,50 +331,53 @@ var ShopNinja = BaseLayer.extend({
     onTableSelect:function(btn) {
         if(this._select == btn.tag)
             return ;
-        this._select = btn.tag;
+        // Tab còn khoá thì KHÔNG được đổi state của shop: trước đây `_select`/`shop_type` được gán TRƯỚC
+        // khi kiểm cấp rồi `return`, nên bấm một tab bị khoá xong bấm "Làm mới" thì BuyGoods2 vẫn gửi
+        // shop_id của shop CŨ trong khi ShopInfo hỏi shop_type MỚI ⇒ danh sách nhảy sang hàng của shop
+        // khác (bug #121: Shop Ninja → Làm mới → ra hàng shop Lục Đạo).
 
         // 商店类型 ID 重定义
         //this.shop_type = this._select+1;
-        this.shop_type = this.shopList[this._select]+1;
-        if(this.shop_type == ShopType.SHOP_NINJA) {
+        var shop_type = this.shopList[btn.tag]+1;
+        if(shop_type == ShopType.SHOP_NINJA) {
             this.shop_id = ConfigGoods2.ID_SHOP_NINJA;
         }
-        else if(this.shop_type == ShopType.SHOP_MYSTERY) {
+        else if(shop_type == ShopType.SHOP_MYSTERY) {
             if(gamePlayer.team_lv < ConfigGlobalVar.MYSTERY_SHOP_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.MYSTERY_SHOP_OPEN_LV + LANSTR.jiopen);
                 return;
             }
             this.shop_id = ConfigGoods2.ID_SHOP_MYSTERY;
         }
-        else if(this.shop_type == ShopType.SHOP_LIUDAO) {
+        else if(shop_type == ShopType.SHOP_LIUDAO) {
             if(gamePlayer.team_lv < ConfigGlobalVar.LIUDAO_SHOP_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.LIUDAO_SHOP_OPEN_LV + LANSTR.jiopen);
                 return;
             }
             this.shop_id = ConfigGoods2.ID_SHOP_LIUDAO;
         }
-        else if(this.shop_type == ShopType.SHOP_PK) {
+        else if(shop_type == ShopType.SHOP_PK) {
             if(gamePlayer.team_lv < ConfigGlobalVar.ARENA_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.ARENA_OPEN_LV + LANSTR.jiopen);
                 return;
             }
             this.shop_id = ConfigGoods2.ID_SHOP_PK;
         }
-        else if(this.shop_type == ShopType.SHOP_WAR) {
+        else if(shop_type == ShopType.SHOP_WAR) {
             if(gamePlayer.team_lv < ConfigGlobalVar.NINJA_FIGHT_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.NINJA_FIGHT_OPEN_LV + LANSTR.jiopen);
                 return;
             }
             this.shop_id = ConfigGoods2.ID_SHOP_WAR;
         }
-        else if(this.shop_type == ShopType.SHOP_UNION) {
+        else if(shop_type == ShopType.SHOP_UNION) {
             if(gamePlayer.team_lv < ConfigGlobalVar.GROUP_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.GROUP_OPEN_LV + LANSTR.jiopen);
                 return;
             }
             this.shop_id = ConfigGoods2.ID_SHOP_UNION;
         }
-        else if(this.shop_type == ShopType.SHOP_SHADOW)
+        else if(shop_type == ShopType.SHOP_SHADOW)
         {
             if(gamePlayer.team_lv < ConfigGlobalVar.DARK_ARENA_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.DARK_ARENA_OPEN_LV + LANSTR.jiopen);
@@ -382,20 +385,24 @@ var ShopNinja = BaseLayer.extend({
             }
             this.shop_id = ConfigGoods2.ID_SHOP_SHADOW;
         }
-        else if(this.shop_type == ShopType.SHOP_CS_SHADOW)
+        else if(shop_type == ShopType.SHOP_CS_SHADOW)
         {
             if(gamePlayer.team_lv < ConfigGlobalVar.CS_DARK_ARENA_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.CS_DARK_ARENA_OPEN_LV + LANSTR.jiopen);
                 return;
             }
             this.shop_id = ConfigGoods2.ID_CS_SHOP_SHADOW;
-        }else if(this.shop_type == ShopType.SHOP_CS_UNION) {
+        }else if(shop_type == ShopType.SHOP_CS_UNION) {
             if(gamePlayer.team_lv < ConfigGlobalVar.GROUP_OPEN_LV) {
                 NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.GROUP_OPEN_LV + LANSTR.jiopen);
                 return;
             }
             this.shop_id = ConfigGoods2.ID_SHOP_CS_UNION;
         }
+
+        // Đủ điều kiện mở khoá mới đổi tab: _select / shop_type / shop_id luôn đi cùng nhau.
+        this._select = btn.tag;
+        this.shop_type = shop_type;
 
 
         this.sprite_select.setPosition(btn.getPosition())

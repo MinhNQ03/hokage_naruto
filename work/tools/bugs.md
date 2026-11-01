@@ -32,6 +32,10 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 | `chấp nhận` | 0 | 1 | 6 | **7** |
 | **Tổng** | **5** | **65** | **49** | **119** |
 
+\*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
+trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
+khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
+
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 
@@ -169,6 +173,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 118 | Quà (quà nạp đầu) | Tài khoản nào cũng nhận được quà nạp đầu **dù CHƯA nạp** (claimFirst chỉ kiểm "đã nhận", không kiểm "đã nạp") | major | 10 | fixed 42226593 | `reports/T12h/negctl_rule_removed.log` (đối chứng âm), `reports/T12h/t12h_first_recharge.log`; `tests/t12h_first_recharge.js` |
 | 119 | Đấu trường → Lịch sử → XEM LẠI | Trận **bỏ qua/thoát NHANH giữa trận** sinh dòng "Bại" nhưng **không có biên bản replay**, bấm nút camera ⇒ toast "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại" (listener `GetChatFightData` ném TypeError). Gốc 3 tầng: (a) nút thoát gọi `BattleManager.quit()` trước khi mô phỏng nốt ⇒ không có `bm.replaydata`, kết quả vẫn là false; (b) `runOutBattle` đặt `_runningout = 1` ⇒ đồng hồ trận quay về 16 ms, frame chạy nốt ghi đè frame đã ghi (phát lại ra trận khác) và dịch thời gian hiệu lực buff/kỹ năng; (c) `GetChatFightData` trả `history: ""` (chuỗi) nên `history.fight_data` = undefined ⇒ `getVideoBattleRecData(undefined).charAt` | major | 11 | fixed 50d46a39 2b46f8ff | `reports/T12i/before_after.log` (trước/sau + Postgres), `reports/T12i/s19_replay_after_fix.png` (xem lại được), `reports/T12i/s20_no_replay_msg.png` (câu tiếng Việt rõ khi không có biên bản), `reports/T12i/s26_share_open_world.png` (chia sẻ rồi mở từ chat); `tests/t12i_arena_replay.js` (27 PASS, fixture biên bản THẬT của engine + đối chứng âm); `reports/T12i/negative_controls.log` |
 | 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | PkView còn đếm ngược ("4/5 · 04:35 Sau · Chiến lần nữa · 💎50 Làm mới") nhưng bấm "Làm mới" ⇒ "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá": nhịp phút của server (`LIVE.sweepAll`) đọc **mốc BẮT ĐẦU** của CD như hạn (`mốc*1000 < now`) nên xoá mất chờ trong ≤60 s; cùng lỗi ở đường thoát (`clearFor` xoá thẳng `misc.chargesCd` khi rớt mạng) ⇒ còn **lách luật chờ 600 s** bằng cách mở lại màn/ngắt mạng | major | 13 | fixed 50108889 | `reports/T12j/click_27c_toast_BEFOREFIX.png` (trước: đúng toast người dùng), `reports/T12j/click_28b_clear_ok_AFTERFIX.png` (sau: "Làm mới thành công", 12 100→12 050 KC); `reports/T12j/t12j_negctl_old_code.txt` (đối chứng âm 12 FAIL trên code cũ); `tests/t12j_arena_clear_cd.js` |
+| 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 

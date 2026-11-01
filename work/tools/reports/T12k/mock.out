@@ -1,0 +1,65 @@
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin@j94 (thay đổi từ web admin)
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:16701
+[HTTP] api=get_server_list
+[HTTP] api=signin
+[HTTP] api=get_server_list
+[HTTP] api=get_notifications
+[WS] <- Login [1,"1bb73d67bc4f677e5e24779a67c0199b878f4da4de7cec3b",0]
+(node:272920) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WS] <- GetLastGuide []
+[WS] <- PlayerInfo []
+[WS] <- Time []
+[WS] <- BagInfo []
+[WS] <- GetSecrets []
+[WS] <- ChapterInfo []
+[WS] <- GetHeros []
+[WS] <- BeastInfo []
+[WS] <- Get ["releaseSkill"]
+[WS] <- GetFaceBookUrl []
+[WS] <- GetAllEvents []
+[WS] <- GetAllEvents []
+[WS] <- ChatMessage [-2]
+[WS] <- SignInInfo []
+[WS] <- ServerInfo []
+[WS] <- DailyInfo []
+[WS] <- SpInfo []
+[WS] <- LanternInfo []
+[WS] <- Time []
+[WS] <- Set ["enterFight",0]
+[WS] <- LuckyInfo []
+[WS] <- GetAllEventsProcess []
+[WS] <- GetLvRewardInfo []
+[WS] <- PlayerLuckyInfo [9101]
+[WS] <- MessageInfo []
+[WS] <- PlayerLuckyInfo [4003001]
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_1001"]
+[WS] <- PlayerLuckyInfo [4004001]
+[WS] <- SignInInfo []
+[WS] <- ArenaInfo []
+[WS] <- SetArenaLineup [2,""]
+[WS] <- ServerInfo []
+[WS] <- MatchFighters []
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_3001"]
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_7001"]
+[WS] <- ShopInfo [4]
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_4001"]
+[WS] <- ShopInfo [1]
+[WS] <- Time []
+[WS] <- BuyGoods2 [4001]
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_4001"]
+[WS] <- ShopInfo [1]
+[WS] <- SpInfo []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 3)
+[WS] <- Time []
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_6001"]
+[WS] <- ShopInfo [3]
+[WS] <- BuyGoods2 [6001]
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_6001"]
+[WS] <- ShopInfo [3]
+[WS] <- Time []
+[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát
