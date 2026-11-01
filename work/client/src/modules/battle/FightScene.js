@@ -882,11 +882,20 @@ var FightLayer = cc.Layer.extend({
      */
     reportArenaFight: function(bm) {
         if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
+        // #119: KHÔNG báo một trận không có biên bản. Biên bản do chính engine ghi (bm.replaydata, đặt
+        // trong BattleManager.battleEnd) — không có nó thì server không lưu được gì ⇒ dòng lịch sử
+        // "Bại" không xem lại được, đúng lỗi người dùng báo. Thà không ghi trận (lượt đã tiêu, server
+        // bỏ biên nhận sau TTL) còn hơn ghi một trận không xem lại được / một kết quả không do trận.
+        var replay = this.arenaReplayData(bm);
+        if (!replay) {
+            cc.log("arena: chưa có biên bản replay — không báo kết quả trận (không bịa)");
+            return;
+        }
         bm.arenaSettled = true;
         var seedVal = Number(bm.arenaSeed) || Number(this.seed) || 0;
         try {
             Netty.shared().sendPackage("ArenaFightReport",
-                [Number(bm.arenaFoeId), bm.result ? 1 : 0, seedVal, this.arenaReplayData(bm)]);
+                [Number(bm.arenaFoeId), bm.result ? 1 : 0, seedVal, replay]);
         } catch (e) {
             cc.log("ArenaFightReport error: " + e);
         }
@@ -897,6 +906,10 @@ var FightLayer = cc.Layer.extend({
      * show? (Be added to the battle record)"), kết quả do chính trận quyết định, KHÔNG phải thua.
      * `runOutBattle` chạy nốt bằng CHÍNH engine với cùng seed/trạng thái (cùng bước 16 ms) mà không vẽ,
      * rồi báo kết quả thật + biên bản replay (đúng trận người chơi vừa xem một phần).
+     *
+     * #119: phải gọi TRƯỚC `BattleManager.quit()` — quit() đặt isBattleInRunning = false và
+     * clearIdea()/unit.reset(true) hồi đầy máu mọi unit, nên sau đó engine KHÔNG mô phỏng nốt được nữa
+     * (battleTime() trả 0). Nơi gọi: ExitBattlePanel (nút "Thoát chiến đấu") và FightScene.onExit.
      */
     finishArenaFight: function() {
         var bm = this.bmList && this.bmList[0];

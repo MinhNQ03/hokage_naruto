@@ -105,7 +105,7 @@ var CrossWarNotesViewItem = cc.Node.extend({
                 return;
             }
 
-            var allstr = data.data.history.fight_data;
+            var allstr = getFightDataOf(data);
             var dataSource = getVideoBattleRecData(allstr);
             if(dataSource == ""){
                 NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);

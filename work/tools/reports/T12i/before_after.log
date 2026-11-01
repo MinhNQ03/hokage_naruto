@@ -1,0 +1,79 @@
+# T12i — bằng chứng trước/sau (CLICK thật trên Chrome + Postgres j99)
+
+Môi trường: mock MOCK_PORT=14701 (+ MOCK_TEST=1), PGDATABASE=ninja_test, PGOPTIONS="-c search_path=j99,public",
+client `node work/tools/static_client.js 8099 14701`, lái bằng `node work/tools/player.js 9342`.
+Tài khoản mới `t12i01` (đăng ký bằng click), cấp đội bằng ĐÚNG đường GM `work/admin/api/adjust.js`
+(`reports/T12i/gm_level.js`, đăng nhập admin tạo bằng `work/admin/create_admin.js`).
+
+## A. TRƯỚC KHI SỬA — trận bỏ qua giữa trận: dòng lịch sử "Bại" nhưng KHÔNG có biên bản
+
+Click: Đấu trường → Khiêu chiến → Đánh → (2 s) → tạm dừng → "Thoát chiến đấu" → Lịch sử → nút camera.
+
+1. Lúc bấm thoát (đọc trạng thái engine ngay trước khi thoát cảnh):
+
+```
+{"hasLayer":true,"running":false,"hasMgrReplay":true,"bmReplay":false,"arenaFoeId":902644,"arenaSeed":576550227}
+```
+
+`bmReplay:false` = `bm.replaydata` chưa có (chỉ `BattleManager.battleEnd()` mới đặt) và
+`running:false` = `isBattleInRunning` đã false ⇒ `finishArenaFight` bỏ qua `runOutBattle()`; `result`
+vẫn là false ⇒ báo "Bại" mà không mô phỏng nốt.
+
+2. Báo cáo gửi lên server: `[WS] <- ArenaFightReport` dài **48 ký tự** = tham số 4 là chuỗi RỖNG
+   (`[902644,0,576550227,""]`) ⇒ `server/arena_replay.js` không lưu gì (`server_state.name='arenaReplay'`
+   không có id của trận này).
+
+3. Bấm nút camera trên dòng lịch sử đó (`/log` của player.js):
+
+```
+{"events":["LISTENER GetChatFightData: Cannot read properties of undefined (reading 'charAt')"],
+ "toasts":["Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"],
+ "listenerErrors":["GetChatFightData: Cannot read properties of undefined (reading 'charAt')"],
+ "listenerErrorCount":1}
+```
+
+Ảnh: `reports/T12i/user_report.png` (ảnh người dùng gửi: dòng "Bại" + toast lỗi chung) và
+`reports/T12i/s17_error_before.png` (khung Lịch sử cùng dòng "Bại" sau khi bấm camera).
+
+## B. TRƯỚC KHI SỬA ĐỒNG HỒ — biên bản CÓ nhưng bị ghi đè (phát lại ra trận khác)
+
+Đã sửa thứ tự (mô phỏng nốt trước `quit()`) nhưng `runOutBattle` còn `_runningout = 1`: biên bản lưu
+được nhưng **đồng hồ quay về 16 ms** nên phần chạy nốt ghi đè các frame đầu:
+
+```
+id 37754208  bytes=80820  maxframetime=2496  frames=396  frame_cuoi=6336
+```
+
+`maxframetime` (2496) < frame cuối (6336) ⇒ ReplayScene dừng ở 2496 ms, tức phát lại 2,5 s CUỐI trận
+như thể là đầu trận. Fixture: `tests/fixtures/t12i_skip_replay_old_clock.json`.
+
+## C. SAU KHI SỬA — trận bỏ qua có biên bản hợp lệ, xem lại đúng trận
+
+Cùng thao tác click (tạm dừng → "Thoát chiến đấu" → Lịch sử → camera):
+
+```
+id 37861623  bytes=113873  maxframetime=9024  frames=564  frame_cuoi=9024  result=false
+frame cuối: {"1":[0,0,0,...],"2":[0,0,0,...],"3":[0,0,2256,...], ...}   # 2 ninja đội công đã chết ⇒ result=false
+```
+
+- `ArenaFightReport` gửi 113 KB (tham số 4 = biên bản engine ghi) ⇒ `arenaReplay.order[0] = 37861623`.
+- Đồng hồ chạy nốt liền mạch: `maxframetime == frame cuối`, 564 frame liên tiếp 16…9024, không frame vượt mốc.
+- Bấm camera: mở ReplayScene phát đúng trận (2 ninja của mình vs 5 ninja đối thủ) — `reports/T12i/s19_replay_after_fix.png`.
+- Dòng "Bại" cũ KHÔNG có biên bản (id 37256241): bấm camera hiện câu tiếng Việt rõ ràng
+  **"Trận này không có dữ liệu xem lại"**, `listenerErrors:[]`, `listenerErrorCount:0` — `reports/T12i/s20_no_replay_msg.png`.
+- Chia sẻ trận ĐÃ BỎ QUA: Lịch sử → nút chia sẻ → "Chat Thế Giới" → "Chia sẻ thành công"; mở chat TG bấm
+  dòng `[MurakamiShimizu VS Yamamoto Yanagihara]` → bảng hai đội ("Bại" vs "Thắng") → "Xem trận" → phát lại
+  đúng trận — `reports/T12i/s26_share_open_world.png`, `reports/T12i/s27_share_play.png`.
+  (Chia sẻ vào kênh **Liên SV** thì client dùng lệnh khác — `LsvChatReplay`, xem "Chưa làm" trong báo cáo.)
+
+## D. Trạng thái Postgres sau khi sửa (schema j99)
+
+```
+select name, length(data::text) from j99.server_state order by name;
+ arena        | 1483
+ arenaReplay  | 227633          -- 3 biên bản của 3 trận
+select data->'order' from j99.server_state where name='arenaReplay';
+ [37861623, 37754208, 37026235]
+```
+
+Trận 37256241 (trận bỏ qua của bản CHƯA sửa) không có trong kho — đúng: server không bịa biên bản.

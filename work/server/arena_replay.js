@@ -119,6 +119,21 @@ function ownData(fightId) {
   const rec = own(fightId);
   return rec ? rec.data : "";
 }
+// Dòng lịch sử của CHÍNH người chơi đang đăng nhập cho `fightId` — kể cả trận KHÔNG có biên bản (kho
+// replay chỉ giữ trận đã lưu được biên bản). `GetChatFightData` dùng hàm này để trả `history` ĐÚNG
+// DẠNG (object, `fight_data` rỗng) khi thật sự không có dữ liệu xem lại: client đọc
+// `data.data.history.fight_data`, nên một chuỗi rỗng ở đây làm listener ném TypeError (#119).
+function ownRow(fightId) {
+  const id = Number(fightId) || 0;
+  if (!id) return null;
+  const st = S.getState() || {};
+  const arena = st.arena || {};
+  for (const list of [arena.history, arena.dark_history, arena.cross_history]) {
+    if (!Array.isArray(list)) continue;
+    for (const r of list) if (r && Number(r.id) === id) return r;
+  }
+  return null;
+}
 // Dòng lịch sử + `fight_data` để client dựng ReplayScene, hoặc null.
 function ownHistory(fightId) {
   const rec = own(fightId);
@@ -128,5 +143,5 @@ function ownHistory(fightId) {
 
 module.exports = {
   NAME, KEEP_MAX, KEEP_BYTES, MAX_RECORD,
-  blank, ensureLoaded, save, idle, put, raw, own, ownData, ownHistory,
+  blank, ensureLoaded, save, idle, put, raw, own, ownData, ownRow, ownHistory,
 };

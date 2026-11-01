@@ -265,8 +265,14 @@ getBattleRecData = function(useZip, allstr) {
     return datasource
 }
 
+// Biên bản replay của một trận (chuỗi client ghi ra) → object {bm, result, seed, maxframetime, …}.
+// Trả "" khi KHÔNG có/không đọc được biên bản, và LUÔN trả "" thay vì chuỗi/đối tượng hỏng:
+// nơi gọi đều kiểm `datasource == ""` rồi hiện "Lỗi dữ liệu video" (NULL/undefined thì `null == ""`
+// là FALSE nên họ đọc thẳng `datasource.bm` và ném TypeError ⇒ toast chung "Có lỗi khi hiển thị dữ
+// liệu" — đúng lỗi #119 khi trận bỏ qua giữa trận không có biên bản).
 getVideoBattleRecData = function(allstr) {
     var datasource = "";
+    if (typeof allstr !== "string" || !allstr) return datasource;
     if(allstr.charAt(0)!="{"){
         var orgAllstr = allstr
         try{
@@ -281,10 +287,20 @@ getVideoBattleRecData = function(allstr) {
         }
     } else
     {
-        datasource = JSON.parse(allstr);
+        try { datasource = JSON.parse(allstr); } catch (e) { datasource = ""; }
     }
 
+    // Chỉ một biên bản ĐỌC ĐƯỢC (có `bm`) mới dùng được: JSON.parse có thể ra null/số/chuỗi rỗng.
+    if (!datasource || typeof datasource !== "object" || typeof datasource.bm !== "string" || !datasource.bm) return "";
     return datasource
+}
+
+// Biên bản replay trong reply LỊCH SỬ của server (`{history: {fight_data: "..."}}`). #119: `history` có
+// thể thiếu/không có biên bản — đọc thẳng `data.data.history.fight_data` sẽ ném TypeError trong listener
+// (⇒ toast chung "Có lỗi khi hiển thị dữ liệu"), nên MỌI màn xem lại đọc qua hàm này, thiếu thì trả "".
+getFightDataOf = function(data) {
+    var hist = (data && data.data) ? data.data.history : null;
+    return (hist && hist.fight_data) ? hist.fight_data : "";
 }
 
 sortByHeroId = function(army_arr) {

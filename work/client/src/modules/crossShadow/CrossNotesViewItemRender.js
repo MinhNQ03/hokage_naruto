@@ -102,7 +102,7 @@ var CrossNotesViewItemRender = cc.Node.extend({
                 return;
             }
 
-            var datasource = getVideoBattleRecData(data.data.history.fight_data);
+            var datasource = getVideoBattleRecData(getFightDataOf(data));
             if(datasource == ""){
                 NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);
                 return;
