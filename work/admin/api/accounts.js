@@ -16,7 +16,8 @@ const ADMIN_USERS_GUARD = "Tài khoản này là tài khoản quản trị (admi
 
 const n = (v) => Number(v || 0);
 
-// Số ngày còn khôi phục được sau khi xoá mềm (luật của job: 30 ngày).
+// Số ngày còn khôi phục được sau khi xoá mềm (luật của job: 30 ngày). T12n: hết đúng số ngày này thì
+// tiến trình hằng ngày (work/admin/purge.js, timer ninja-purge.timer) TỰ XOÁ VĨNH VIỄN — cùng một mốc.
 const RESTORE_DAYS = 30;
 
 function accountRow(r) {
@@ -37,6 +38,8 @@ function accountRow(r) {
     deleted: !!deletedAt,
     // Hạn cuối còn khôi phục được (xoá mềm + 30 ngày); quá hạn thì chỉ còn xoá vĩnh viễn.
     restore_until: purgeAfter,
+    // T12n: ngày hệ thống SẼ tự xoá vĩnh viễn (đúng bằng hạn khôi phục) — trang Tài khoản hiện cho GM.
+    purge_at: purgeAfter,
     restorable: !!deletedAt && purgeAfter.getTime() > Date.now(),
     restore_days: RESTORE_DAYS,
   };
@@ -182,12 +185,17 @@ function needReason(ctx, what) {
 }
 
 // Gõ lại đúng tên đăng nhập. Không phân biệt hoa/thường vì username là kiểu citext.
-function needConfirm(ctx, username, what) {
-  const got = String(ctx.body.confirm === undefined ? "" : ctx.body.confirm).trim();
-  if (!got) throw httpError(400, "Phải gõ lại đúng tên đăng nhập để xác nhận " + what);
-  if (got.toLowerCase() !== String(username || "").trim().toLowerCase()) {
+// T12n tách phần so khớp ra khỏi `ctx` để lõi hardDeleteAccount dùng được cả khi gọi từ tiến trình
+// tự động (actor='system' thì KHÔNG cần xác nhận — không ai gõ, và cũng không ai bấm nhầm).
+function confirmText(got, username, what) {
+  const s = String(got === undefined || got === null ? "" : got).trim();
+  if (!s) throw httpError(400, "Phải gõ lại đúng tên đăng nhập để xác nhận " + what);
+  if (s.toLowerCase() !== String(username || "").trim().toLowerCase()) {
     throw httpError(400, "Tên đăng nhập xác nhận không khớp — phải gõ đúng \"" + username + "\"");
   }
+}
+function needConfirm(ctx, username, what) {
+  confirmText(ctx.body.confirm, username, what);
 }
 
 async function adminUserOf(client, username) {
@@ -324,49 +332,70 @@ async function restore(ctx) {
   });
 }
 
+// LÕI xoá vĩnh viễn — MỘT đường xoá duy nhất, dùng cho CẢ hai người gọi:
+//   · web admin, nút "Xoá vĩnh viễn" (owner)  → hardDelete() bên dưới (actor='admin', cần xác nhận tên);
+//   · tiến trình tự động hằng ngày (T12n)      → work/admin/purge.js (actor='system', không ai bấm).
+// `opts`: { id, reason, confirm?, adminId?, actor?, ip?, expiredBefore? }
+//   expiredBefore: mốc cắt (Date). Có thì CHỈ xoá khi deleted_at < mốc — tiến trình tự động dùng mốc
+//   now() - 30 ngày, nên tài khoản vừa được khôi phục/đang trong hạn không bị xoá nhầm dù lọt danh sách.
+async function hardDeleteAccount(client, opts) {
+  const id = Number(opts.id);
+  const reason = String(opts.reason === undefined || opts.reason === null ? "" : opts.reason).trim();
+  if (reason.length < 3) throw httpError(400, "Phải nhập lý do xoá vĩnh viễn (ít nhất 3 ký tự)");
+  const { rows } = await client.query(
+    "SELECT id, username, deleted_at FROM accounts WHERE id = $1 FOR UPDATE", [id]);
+  if (!rows.length) throw httpError(404, "Không tìm thấy tài khoản");
+  const acc = rows[0];
+  if (!acc.deleted_at) throw httpError(400, "Chỉ xoá vĩnh viễn được tài khoản ĐÃ xoá mềm (xoá mềm trước)");
+  if (opts.expiredBefore && !(new Date(acc.deleted_at).getTime() < new Date(opts.expiredBefore).getTime())) {
+    throw httpError(409, "Tài khoản chưa quá hạn tự xoá (deleted_at chưa cũ hơn mốc) — không xoá");
+  }
+  if (opts.actor !== "system") confirmText(opts.confirm, acc.username, "xoá vĩnh viễn");
+  if (await adminUserOf(client, acc.username)) throw httpError(400, ADMIN_USERS_GUARD);
+  const { rows: chars } = await client.query(
+    "SELECT id, server_id, name, deleted_name FROM characters WHERE account_id = $1 ORDER BY server_id", [id]);
+  const ids = chars.map((c) => n(c.id));
+  // Gỡ state chung lần nữa (idempotent): phòng khi lúc xoá mềm game/web admin không gỡ được.
+  await accountDelete.purgeInDb(client.query.bind(client), chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id) })));
+  const before = {
+    username: acc.username, deleted_at: acc.deleted_at,
+    characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), deleted_name: c.deleted_name || c.name || "" })),
+  };
+  // XOÁ THẬT trong MỘT transaction. characters + mọi bảng con đi theo FK CASCADE; bảng nào không có
+  // khoá ngoại thì phải xoá tường minh — hiện KHÔNG có bảng nào như vậy cho nhân vật/tài khoản (đã
+  // kiểm bằng information_schema, xem work/tools/reports/T12m.md), riêng `server_state` (state chung
+  // dạng JSON) đã được gỡ ở bước trên. Câu DELETE dưới đây không đụng admin_users/admin_audit_log.
+  await client.query("DELETE FROM accounts WHERE id = $1", [id]);
+  // Kiểm ngay trong transaction: không bảng nào còn dòng trỏ tới tài khoản/nhân vật vừa xoá.
+  const left = await leftovers(client, ids, id);
+  if (left.length) {
+    throw httpError(500, "Xoá vĩnh viễn chưa sạch, đã huỷ thao tác: " + left.map((x) => x.table + "." + x.column + "=" + x.rows).join(", "));
+  }
+  const after = await client.query("SELECT 1 FROM accounts WHERE id = $1", [id]);
+  const automatic = opts.actor === "system";
+  const adminId = opts.adminId === undefined ? null : opts.adminId;
+  const audit = await writeAudit(client, {
+    adminId, actor: automatic ? "system" : "admin", ip: opts.ip || null,
+    action: "account_hard_delete", targetType: "account", targetId: id,
+    before, after: {
+      deleted: true, automatic, account_rows_left: after.rows.length, character_ids: ids, leftovers: left,
+    },
+    reason,
+  });
+  await notify(client, { type: "account_purge", account: id, audit_id: audit.id, admin_id: adminId,
+    characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), name: c.deleted_name || c.name || "" })) });
+  return { audit, account: { id, username: acc.username, deleted: true }, character_ids: ids, leftovers: left };
+}
+
 async function hardDelete(ctx) {
   const id = Number(ctx.params[0]);
   const reason = needReason(ctx, "xoá vĩnh viễn");
-  return tx(async (client) => {
-    const { rows } = await client.query(
-      "SELECT id, username, deleted_at FROM accounts WHERE id = $1 FOR UPDATE", [id]);
-    if (!rows.length) throw httpError(404, "Không tìm thấy tài khoản");
-    const acc = rows[0];
-    if (!acc.deleted_at) throw httpError(400, "Chỉ xoá vĩnh viễn được tài khoản ĐÃ xoá mềm (xoá mềm trước)");
-    needConfirm(ctx, acc.username, "xoá vĩnh viễn");
-    if (await adminUserOf(client, acc.username)) throw httpError(400, ADMIN_USERS_GUARD);
-    const { rows: chars } = await client.query(
-      "SELECT id, server_id, name, deleted_name FROM characters WHERE account_id = $1 ORDER BY server_id", [id]);
-    const ids = chars.map((c) => n(c.id));
-    // Gỡ state chung lần nữa (idempotent): phòng khi lúc xoá mềm game/web admin không gỡ được.
-    await accountDelete.purgeInDb(client.query.bind(client), chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id) })));
-    const before = {
-      username: acc.username, deleted_at: acc.deleted_at,
-      characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), deleted_name: c.deleted_name || c.name || "" })),
-    };
-    // XOÁ THẬT trong MỘT transaction. characters + mọi bảng con đi theo FK CASCADE; bảng nào không có
-    // khoá ngoại thì phải xoá tường minh — hiện KHÔNG có bảng nào như vậy cho nhân vật/tài khoản (đã
-    // kiểm bằng information_schema, xem work/tools/reports/T12m.md), riêng `server_state` (state chung
-    // dạng JSON) đã được gỡ ở bước trên. Câu DELETE dưới đây không đụng admin_users/admin_audit_log.
-    await client.query("DELETE FROM accounts WHERE id = $1", [id]);
-    // Kiểm ngay trong transaction: không bảng nào còn dòng trỏ tới tài khoản/nhân vật vừa xoá.
-    const left = await leftovers(client, ids, id);
-    if (left.length) {
-      throw httpError(500, "Xoá vĩnh viễn chưa sạch, đã huỷ thao tác: " + left.map((x) => x.table + "." + x.column + "=" + x.rows).join(", "));
-    }
-    const after = await client.query("SELECT 1 FROM accounts WHERE id = $1", [id]);
-    const audit = await writeAudit(client, {
-      adminId: ctx.admin.id, ip: ctx.ip, action: "account_hard_delete", targetType: "account", targetId: id,
-      before, after: { deleted: true, account_rows_left: after.rows.length, character_ids: ids, leftovers: left },
-      reason,
-    });
-    await notify(client, { type: "account_purge", account: id, audit_id: audit.id, admin_id: ctx.admin.id,
-      characters: chars.map((c) => ({ id: n(c.id), server_id: n(c.server_id), name: c.deleted_name || c.name || "" })) });
-    return { audit, account: { id, username: acc.username, deleted: true }, character_ids: ids, leftovers: left };
-  });
+  return tx((client) => hardDeleteAccount(client, {
+    id, reason, confirm: ctx.body.confirm, adminId: ctx.admin.id, ip: ctx.ip, actor: "admin",
+  }));
 }
 
 module.exports = {
-  search, detail, ban, unban, resetPassword, softDelete, restore, hardDelete,
+  search, detail, ban, unban, resetPassword, softDelete, restore, hardDelete, hardDeleteAccount,
   accountRow, MAX_BAN_DAYS, RESTORE_DAYS,
 };

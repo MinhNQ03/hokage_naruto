@@ -3,11 +3,13 @@
 // player who is online (the game side listens on the same channel — server/admin_channel.js).
 const path = require("path");
 const AC = require(path.join(__dirname, "../../server/admin_channel"));
-async function writeAudit(client, { adminId, ip, action, targetType, targetId, before, after, reason }) {
+// T12n: `actor` = 'admin' (mặc định, mọi route console) hoặc 'system' (tiến trình tự xoá vĩnh viễn
+// sau 30 ngày — không có admin_users.id, nên adminId = null; migration 010 đã nới cột này).
+async function writeAudit(client, { adminId, actor, ip, action, targetType, targetId, before, after, reason }) {
   const { rows } = await client.query(
-    `INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, before, after, reason, ip)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, created_at`,
-    [adminId, action, targetType || null, targetId || null,
+    `INSERT INTO admin_audit_log (admin_id, actor, action, target_type, target_id, before, after, reason, ip)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, created_at`,
+    [adminId === undefined ? null : adminId, actor || "admin", action, targetType || null, targetId || null,
       JSON.stringify(before === undefined ? null : before),
       JSON.stringify(after === undefined ? null : after),
       reason || null, ip || null]
