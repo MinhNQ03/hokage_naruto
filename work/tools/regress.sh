@@ -21,7 +21,13 @@ export MOCK_PORT="$PORT"
 # (MOCK_PORT + 100/200 + k), không cần biến riêng ở đây.
 SERVER="$HERE/../server"
 CLIENT_RES="$HERE/../client/res"
-REPORT="$HERE/reports/regress_latest.txt"
+# Chạy SONG SONG cho nhanh (người dùng: "40 phút ai đợi nổi"): REGRESS_PART=head (quét + audit + hành trình,
+# mục 1–4 và 5b–6) | tests (mục 5 tests/*.js) | rỗng = tất cả. TEST_SHARD=i/N chia tests/*.js theo thứ tự.
+# Mỗi phần chạy một MOCK_PORT + schema riêng (work/tools/regress_par.sh lo việc này và gộp kết quả).
+PART="${REGRESS_PART:-}"
+SHARD="${TEST_SHARD:-}"
+want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }
+REPORT="$HERE/reports/regress_latest${PART:+_$PART}${SHARD:+_$(echo "$SHARD" | tr / of)}.txt"
 BASELINE="$HERE/regress_baseline.json"
 mkdir -p "$HERE/reports"
 : > "$REPORT"
@@ -87,6 +93,7 @@ for _ in $(seq 1 60); do
 done
 if [ "$ready" = "1" ]; then mark PASS "mock_up" "${PORT} responding"; else mark FAIL "mock_up" "no response on ${PORT}"; fi
 
+if want head; then
 # ---- 1. static scans (client listeners) ----
 run_scan() { # $1 = script, $2 = label
   local out rc
@@ -538,20 +545,26 @@ log "$AS_OUT"
 AS_N="$(echo "$AS_OUT" | grep -oE "encrypted: [0-9]+" | grep -oE "[0-9]+" | tail -1)"
 if [ -n "$AS_N" ] && [ "$AS_N" = "0" ]; then mark PASS "assets" "0 encrypted files"; else mark FAIL "assets" "encrypted files: ${AS_N:-unknown}"; fi
 
+fi # want head (1–4)
+if want tests; then
 # ---- 5. WS tests in tests/ (they talk to the mock restarted at the top of this run) ----
 # Vài test (T7b) tự dựng mock + console của chúng: cổng suy ra từ MOCK_PORT để hai job song song không
 # giẫm cổng nhau (bài học "tool/test không trỏ cứng cổng" ở work/tools/dsh/LESSONS.md).
 export T7B_MOCK_PORT="${T7B_MOCK_PORT:-$((PORT + 20))}"
 export T7B_ADMIN_PORT="${T7B_ADMIN_PORT:-$((PORT + 21))}"
 log "---- tests/ ----"
+T_I=0
 for t in "$HERE"/tests/*.js; do
   [ -e "$t" ] || continue
+  if [ -n "$SHARD" ]; then T_I=$((T_I + 1)); [ $(( (T_I - 1) % ${SHARD#*/} + 1 )) = "${SHARD%/*}" ] || continue; fi
   T_OUT="$(node "$t" 2>&1)"; T_RC=$?
   log "---- $(basename "$t") ----"
   log "$T_OUT"
   if [ "$T_RC" = "0" ]; then mark PASS "test:$(basename "$t")" "$(echo "$T_OUT" | tail -1)"; else mark FAIL "test:$(basename "$t")" "exit $T_RC (xem log)"; fi
 done
 
+fi # want tests
+if want head; then
 # ---- 5b. auth_latency (T5c): 100 lượt /auth dồn cùng lúc không được chặn lệnh trong game ----
 # Lỗi loại "việc CPU nặng chạy đồng bộ trên event loop": băm mật khẩu bằng crypto.scryptSync chặn cả
 # mock, RTT của người đang chơi nhảy từ 0,7 ms lên p95 25 ms (đo được ở T5c). Nay băm bất đồng bộ.
@@ -597,6 +610,7 @@ else
   mark FAIL "bugs_ledger" "$(echo "$BL_OUT" | grep -c '^FAIL') mục lệch trong work/tools/bugs.md — xem log"
 fi
 
+fi # want head (5b–6)
 # ---- update baseline (only with --update-baseline) ----
 if [ "$MODE" = "update" ]; then
   log "---- update baseline ----"

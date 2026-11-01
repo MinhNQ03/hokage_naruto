@@ -96,14 +96,14 @@ check(!!rec2 && rec2.foePid === 0 && L.rankOf(33, SID) === 200 && L.holder(500, 
 // ------------------------------------------------------------------ 4. setRank: chuyển hạng, bỏ hạng, hạng rác
 reset();
 L.setRank(44, 700, SID);
-L.setRank(55, 700, SID);   // cùng hạng ⇒ người trước phải rời hạng đó (không 2 người 1 hạng)
-check(L.rankOf(44, SID) === 0 && L.rankOf(55, SID) === 700,
-  "setRank cùng một hạng: người cũ rời hạng, người mới giữ (không 2 người 1 hạng)",
-  JSON.stringify({ old: L.rankOf(44, SID), now: L.rankOf(55, SID) }));
-check(invariants("sau setRank trùng").ok, "bất biến sau khi 2 người vào cùng hạng",
+const refused = L.setRank(55, 700, SID);   // hạng đã có chủ ⇒ setRank TỪ CHỐI (đổi chỗ là việc của swapWin)
+check(refused === 0 && L.rankOf(44, SID) === 700 && L.rankOf(55, SID) === 0 && L.holder(700, SID) === 44,
+  "setRank vào hạng NGƯỜI KHÁC đang giữ bị từ chối: người cũ giữ hạng, không 2 người 1 hạng",
+  JSON.stringify({ refused, old: L.rankOf(44, SID), now: L.rankOf(55, SID) }));
+check(invariants("sau setRank trùng").ok, "bất biến sau khi 2 người tranh cùng hạng",
   JSON.stringify(invariants("x").bad));
-L.setRank(55, 0, SID);
-check(L.rankOf(55, SID) === 0 && L.holder(700, SID) === 0, "setRank(pid, 0) bỏ hạng hoàn toàn");
+L.setRank(44, 0, SID);
+check(L.rankOf(44, SID) === 0 && L.holder(700, SID) === 0, "setRank(pid, 0) bỏ hạng hoàn toàn");
 L.setRank(66, L.MAX_RANK + 5, SID);
 check(L.rankOf(66, SID) === 0 && L.holder(L.MAX_RANK + 5, SID) === 0,
   "setRank với hạng > MAX_RANK KHÔNG ghi vào bảng (không sinh hạng rác cho BXH)");

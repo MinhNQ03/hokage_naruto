@@ -40,7 +40,7 @@ function check(name, cond, detail) {
 function pg() {
   const cfg = {
     host: dbcfg.cfg.PGHOST || "127.0.0.1", port: Number(dbcfg.cfg.PGPORT) || 5432,
-    database: dbcfg.cfg.PGDATABASE, user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
+    database: PORTS.testDatabase(), user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
   };
   cfg.options = PGOPTIONS;
   return new PgClient(cfg);
@@ -51,7 +51,7 @@ async function sql(text, params) {
   try { return (await c.query(text, params)).rows; } finally { await c.end(); }
 }
 function env(extra) {
-  return Object.assign({}, process.env, { PGDATABASE: process.env.PGDATABASE || "ninja_test", PGOPTIONS }, extra);
+  return Object.assign({}, process.env, { PGDATABASE: PORTS.testDatabase(), PGOPTIONS }, extra);
 }
 
 async function startMock() {
@@ -336,6 +336,7 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
       !infoD.error && String(infoD.data.group_name) === "", JSON.stringify(infoD.data.group_name) + " err=" + JSON.stringify(infoD.error || {}));
   } catch (e) {
     check("test chạy hết (không throw)", false, e.message);
+    console.log("---- 1500 ký tự cuối log mock (để chẩn đoán) ----\n" + mock.logs.join("").slice(-1500));
   } finally {
     for (const w of open) { try { if (w) w.close(); } catch (e) { /* ignore */ } }
     await stopMock(mock);

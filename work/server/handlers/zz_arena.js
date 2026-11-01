@@ -76,10 +76,17 @@ function foeRow(fighterId) {
   const id = Number(fighterId);
   if (LADDER.isNpcId(id)) {
     const rank = LADDER.npcRankOf(id);
-    if (LADDER.holder(rank)) return null; // hạng này đã có người thật giữ: NPC đó không còn
+    // Hạng này đã có người thật giữ: NPC đó không còn — TRỪ khi người giữ không dựng được thẻ (offline,
+    // chưa từng lưu thẻ đội thủ: dữ liệu trước bản sửa). Khi đó danh sách (rowAt) hiện NPC của hạng, nên
+    // đánh cũng phải được NPC đó; nếu không người chơi thấy đối thủ mà bấm đánh lại báo "không tìm thấy".
+    const h = LADDER.holder(rank);
+    if (h && (h === S.currentPlayerId() || realFoeRow(h))) return null;
     const row = LADDER.npcRow(rank);
     return Object.assign(row, { def_recs: LADDER.npcTeam(rank) });
   }
+  return realFoeRow(id);
+}
+function realFoeRow(id) {
   const rank = LADDER.rankOf(id);
   if (!rank) return null;
   const st = S.onlineState(id);
@@ -200,6 +207,9 @@ function enter() {
   if (!r) return E.arenaFull();
   S.arena.rank = r;
   if (!Number(S.arena.best_rank)) S.arena.best_rank = r;
+  // Có hạng là phải có thẻ đội thủ: người chỉ mở danh sách đối thủ/BXH (chưa gọi ArenaInfo) rồi offline
+  // vẫn phải bị khiêu chiến được (thiếu thẻ ⇒ hạng của họ thành "NPC ma" ở danh sách người khác).
+  if (!LADDER.cardOf(S.currentPlayerId())) saveMyCard();
   return null;
 }
 

@@ -40,7 +40,7 @@ function check(cond, name, detail) {
 function pg() {
   const cfg = {
     host: dbcfg.cfg.PGHOST || "127.0.0.1", port: Number(dbcfg.cfg.PGPORT) || 5432,
-    database: dbcfg.cfg.PGDATABASE, user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
+    database: PORTS.testDatabase(), user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
   };
   cfg.options = PGOPTIONS;
   return new PgClient(cfg);
@@ -50,7 +50,7 @@ async function sql(text, params) {
   await c.connect();
   try { return (await c.query(text, params)).rows; } finally { await c.end(); }
 }
-const env = (extra) => Object.assign({}, process.env, { PGDATABASE: process.env.PGDATABASE || "ninja_test", PGOPTIONS }, extra);
+const env = (extra) => Object.assign({}, process.env, { PGDATABASE: PORTS.testDatabase(), PGOPTIONS }, extra);
 
 async function startMock() {
   const logs = [];
