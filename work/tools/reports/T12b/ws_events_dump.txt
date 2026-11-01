@@ -92,21 +92,21 @@
    [108006] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 6 | items=1,10210,20-1,20020,2 | content=Ngày 6: Kẹo ×20 + Hồn Naruto ×2<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
    [108007] types=7 sort=4700 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 1 | đã nhận 0 | 2026 - 7D Login ; Day 7 | items=1,10140,20-1,20020,3 | content=Ngày 7: Bí đỏ ×20 + Hồn Naruto ×3<>Đăng nhập mỗi ngày để tới ngày kế tiếp.
 --- mục "Gold Spent"  kind=1070  (1 dòng)
-   [1070001] types=100 sort=4690 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Gold Spent ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1070001] types=6 sort=4690 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Gold Spent ; Tiêu 100.000 vàng | items=5,0,30 | content=Tiêu 100.000 vàng<>Đạt mốc là nhận được thưởng.
 --- mục "Diamond Spent"  kind=1060  (1 dòng)
-   [1060001] types=100 sort=4680 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Diamond Spent ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1060001] types=5 sort=4680 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Diamond Spent ; Tiêu 200 kim cương | items=1,10020,2 | content=Tiêu 200 kim cương<>Đạt mốc là nhận được thưởng.
 --- mục "Arena Battle"  kind=1050  (1 dòng)
-   [1050001] types=100 sort=4670 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Arena Battle ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1050001] types=12 sort=4670 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Arena Battle ; Đánh 1 trận Đấu Trường | items=6,0,20-1,10010,2 | content=Đánh 1 trận Đấu Trường<>Đạt mốc là nhận được thưởng.
 --- mục "Ninjutsu Training"  kind=1040  (1 dòng)
-   [1040001] types=100 sort=4660 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Ninjutsu Training ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1040001] types=21 sort=4660 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Ninjutsu Training ; Xong 1 khoá Học viện | items=4,0,150 | content=Hoàn thành 1 khoá Học viện<>Đạt mốc là nhận được thưởng.
 --- mục "Shadow Arena"  kind=1030  (1 dòng)
-   [1030001] types=100 sort=4650 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Shadow Arena ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1030001] types=100 sort=4650 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Shadow Arena ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Loại sự kiện đã biết (18 = số trận Đấu Trường Bóng Tối) nhưng ảnh chưa chụp mốc/quà.
 --- mục "Free Gold"  kind=1020  (1 dòng)
-   [1020001] types=100 sort=4640 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Free Gold ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1020001] types=17 sort=4640 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Free Gold ; Mua vàng 1 lần | items=4,0,50 | content=Mua vàng 1 lần<>Đạt mốc là nhận được thưởng.
 --- mục "Free Stamina"  kind=1010  (1 dòng)
-   [1010001] types=100 sort=4630 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Free Stamina ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1010001] types=16 sort=4630 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Free Stamina ; Mua thể lực 1 lần | items=3,0,50000 | content=Mua thể lực 1 lần<>Đạt mốc là nhận được thưởng.
 --- mục "Daily"  kind=1000  (1 dòng)
-   [1000001] types=100 sort=4620 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Daily ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [1000001] types=100 sort=4620 time=2026.10.25 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Daily ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng ("Daily" chưa rõ là loại sự kiện nào).
 ==================== NHÓM 4 — Nạp Tích Lũy (4 mục, 13 dòng) ====================
 --- mục "Nạp Mỗi Ngày"  kind=1840  (10 dòng)
    [184001] types=1 sort=4600 time=2026.10.31 23:00 – 2026.11.01 22:59 | tiến độ 0 | đã nhận 0 | Nạp Mỗi Ngày ; $1 | items=1,20020,1-4,0,1000-3,0,1000000-1,10140,1-1,10210,1-1,180,1 | content=Nạp $1: Hồn Naruto ×1, KC ×1000, Vàng ×1M, Bí đỏ ×1, Kẹo ×1, Mì Nhất Lạc ×1<>Mỗi mốc nhận một lần.
@@ -129,10 +129,13 @@
 --- mục "Táo Đấu Trường"  kind=4001  (1 dòng)
    [400101] types=15 sort=4560 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Táo Đấu Trường ; Đổi Key Vàng | items=1,10430,1 | content=100 Táo đổi 1 Key Vàng.<>Nhận ngay
 --- mục "Gold Roulette"  kind=4002  (1 dòng)
-   [4002001] types=100 sort=4550 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Gold Roulette ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [9101] types=101 sort=4550 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Gold Roulette ; Quay bằng vàng hoặc kim cương | items=(trống) | content=Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.
+        VÒNG QUAY: luckys[9101]=gold_cost 50000, stone_cost 100 | items[9101]=24 ô
 --- mục "Diamond Roulette"  kind=4003  (1 dòng)
-   [4003001] types=100 sort=4540 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Diamond Roulette ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [4003001] types=101 sort=4540 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Diamond Roulette ; Quay bằng vàng hoặc kim cương | items=(trống) | content=Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.
+        VÒNG QUAY: luckys[4003001]=gold_cost 50000, stone_cost 100 | items[4003001]=24 ô
 --- mục "Medal Roulette"  kind=4004  (1 dòng)
-   [4004001] types=100 sort=4530 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Medal Roulette ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.
+   [4004001] types=101 sort=4530 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | Medal Roulette ; Quay bằng vàng hoặc kim cương | items=(trống) | content=Quay bằng vàng hoặc kim cương<>Mở màn Vòng quay để quay.
+        VÒNG QUAY: luckys[4004001]=gold_cost 50000, stone_cost 100 | items[4004001]=24 ô
 --- mục "VIP Nạp Lần Đầu"  kind=4005  (1 dòng)
    [4005001] types=100 sort=4520 time=2020.01.01 07:00 – 2033.05.18 10:33 | tiến độ 0 | đã nhận 0 | VIP Nạp Lần Đầu ; Đang cập nhật | items=(trống) | content=Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng.

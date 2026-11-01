@@ -318,8 +318,10 @@ const itemsOf = (row) => String(row.items || "");
   // B4. VIP chưa đủ (types 13, dòng VIP 20): chặn bằng lỗi VIP
   const vip20 = vip[11];
   const r4 = await sock.ask("ReceivedEventAward", [13, vip20.id]);
-  check(!!r4.error && String(r4.error.msg).indexOf("VIP") >= 0,
-    "dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP: " + String((r4.error && r4.error.msg) || ""));
+  const msg4 = String((r4.error && r4.error.msg) || "");
+  // Câu lỗi phải NÊU SỐ VIP cần (errors.noVip(need) đi qua withNeed) — truyền chuỗi "VIP 20" thì mất số.
+  check(!!r4.error && msg4.indexOf("VIP") >= 0 && msg4.indexOf("(cần 20)") >= 0,
+    "dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP kèm SỐ cần: " + msg4);
 
   // B5. dòng "Đang cập nhật" (types 100) không nhận được gì
   const tmpRow = (byName(ev[3], "Daily") || [])[0];
@@ -336,13 +338,16 @@ const itemsOf = (row) => String(row.items || "");
   check(luckyIds.length === 3 && roulette.every((a) => !!lucky.luckys[a.id] && Array.isArray(lucky.items[a.id]) && lucky.items[a.id].length > 0),
     "LuckyInfo có vòng quay cho CẢ 3 mục (id " + luckyIds.join(",") + ") — không trả map rỗng");
   const wheel = lucky.luckys[roulette[0].id] || {};
-  const goldBefore = Number((await attr()).gold);
+  // Quay xong nhận thưởng NGẪU NHIÊN nên hiệu số ví không đo được giá một lượt (có giải cũng là vàng/kim
+  // cương) — đo bằng BỘ ĐẾM LƯỢT ĐÃ QUAY của server (PlayerLuckyInfo) là chắc chắn.
+  const used0 = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
   const spinGold = await sock.ask("Lucky", [roulette[0].id, 1, 1]);
-  const goldAfter = Number((await attr()).gold);
+  const used1 = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
   check(!spinGold.error && ((spinGold.data || {}).logs || []).length === 1,
     "quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): " + JSON.stringify(spinGold.error || (spinGold.data || {}).logs));
-  check(goldBefore - goldAfter === Number(wheel.gold_cost),
-    "quay vàng trừ đúng gold_cost " + wheel.gold_cost + " (trừ " + (goldBefore - goldAfter) + ")");
+  check(Number(used1.gold) === Number(used0.gold) + 1,
+    "quay vàng: bộ đếm lượt quay vàng +1 (giá mỗi lượt = gold_cost " + wheel.gold_cost + ", " +
+    Number(used0.gold) + " → " + Number(used1.gold) + ")");
   // Quay kim cương: so bằng BỘ ĐẾM LƯỢT ĐÃ QUAY (PlayerLuckyInfo) vì giải thưởng có thể cũng là kim cương
   // nên hiệu số ví không phản ánh đúng giá một lượt.
   const usedB = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
