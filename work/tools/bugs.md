@@ -25,16 +25,19 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 65 | 20 | **90** |
+| `fixed` | 5 | 66 | 20 | **91** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **68** | **49** | **122** |
+| **Tổng** | **5** | **69** | **49** | **123** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
 khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
+\#125 cùng tình huống: J41 giữ #123, J42 giữ #124 (nhánh riêng, gộp sau vào `integ/1.0.3`) nên trên nhánh
+`task/T12s-bp-undefined` `bugs_audit` báo "thiếu số hiệu bug: 123,124" — **mọi phép kiểm khác của
+`bugs_audit` PASS**, xem `reports/T12s.md` mục "Kiểm hồi quy".
 | `open` | 0 | 3 | 15 | **18**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
@@ -182,6 +185,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | PkView còn đếm ngược ("4/5 · 04:35 Sau · Chiến lần nữa · 💎50 Làm mới") nhưng bấm "Làm mới" ⇒ "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá": nhịp phút của server (`LIVE.sweepAll`) đọc **mốc BẮT ĐẦU** của CD như hạn (`mốc*1000 < now`) nên xoá mất chờ trong ≤60 s; cùng lỗi ở đường thoát (`clearFor` xoá thẳng `misc.chargesCd` khi rớt mạng) ⇒ còn **lách luật chờ 600 s** bằng cách mở lại màn/ngắt mạng | major | 13 | fixed 50108889 | `reports/T12j/click_27c_toast_BEFOREFIX.png` (trước: đúng toast người dùng), `reports/T12j/click_28b_clear_ok_AFTERFIX.png` (sau: "Làm mới thành công", 12 100→12 050 KC); `reports/T12j/t12j_negctl_old_code.txt` (đối chứng âm 12 FAIL trên code cũ); `tests/t12j_arena_clear_cd.js` |
 | 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
 | 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
+| 125 | Battle Pass → tab PHẦN THƯỞNG | Cả 10 ô thưởng in chữ "undefined" và dòng TIỀN TỆ (vàng ×10000…×250000) KHÔNG có hình: server trả dòng thưởng bằng từ vựng riêng `{kind:"gold"/"sp", itemId:0}` — không thuộc bộ số hiệu nào của client — còn màn đọc `reward.name` (gói tin KHÔNG có trường tên/ảnh) và tra `Config.item[reward.itemId]` với `itemId = 0` ⇒ `cfg` undefined ⇒ `try/catch` nuốt mất phần ảnh. Cùng lớp: ô thưởng danh sách rơi (cuối trận / càn quét / nhiệm vụ / học viện) chỉ vẽ 5/13 loại `BOXDROPTYPE` ⇒ KC, thể lực, điểm, ninja, exp VIP, nhẫn cụ làm `dropImg` undefined ⇒ ném TypeError, cả danh sách thưởng trắng | major | 9 | fixed 42df8c02 (server 772c5d83) | `reports/T12s/28_pass_BEFORE_rebuilt.png` (trước: 10/10 ô "undefined", không hình), `reports/T12s/29_pass_AFTER_committed.png` (sau: "Vàng"/"Thể lực" + hình), `reports/T12s/27_pass_claim_all.png` (nhận tất cả: HUD vàng 1.000.000 → 1.010.000), `reports/T12s/run_final.out` (20 PASS), `reports/T12s/part1_server.txt` (7 PASS); `tests/t12s_reward_names.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
