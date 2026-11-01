@@ -4,8 +4,11 @@
 // Chỉ dùng /ui, /click, /shot, /log của player.js — không gọi JS của game để hành động.
 const path = require("path");
 const { makeNav, wait } = require("./screen_nav");
+const PORTS = require("./ports");
 
-const PORT = process.argv[2] || "9344";
+// Cổng Chrome/player.js: cổng riêng của job, suy ra từ MOCK_PORT (work/tools/ports.js) — không hard-code
+// cổng nào (port_audit). Truyền tay: node t12k_click.js <port> ...
+const PORT = process.argv[2] || String(PORTS.mockPort(61, "T12K_PLAYER_PORT"));
 const SHOP_LABEL = process.argv[3] || "Shop Lục Đạo";
 const DIR = path.resolve(process.argv[4] || path.join(__dirname, "reports", "T12k"));
 const PREFIX = process.argv[5] || "shot";

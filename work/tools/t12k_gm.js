@@ -3,12 +3,14 @@
 // chơi đang online — LESSONS "một chủ ghi duy nhất").
 //   PGDATABASE=ninja_test node work/tools/t12k_gm.js <tên_tài_khoản> [level] [gold] [stone]
 const path = require("path");
-const { Harness, sql } = require("./t7b_harness");
 
-const SCHEMA = (process.env.T12K_SCHEMA || "j94").toLowerCase();
-// Console GM mở pool riêng đọc PGOPTIONS của TIẾN TRÌNH NÀY: phải trỏ schema của job, nếu không nó ghi
-// vào `public` của ninja_test (dữ liệu dùng chung với job khác).
+const PORTS = require("./ports");
+const SCHEMA = (process.env.T12K_SCHEMA || PORTS.schema("t12k")).toLowerCase();
+// Console GM mở pool riêng đọc PGOPTIONS của TIẾN TRÌNH NÀY, và server/db/config.js đọc biến đó MỘT LẦN
+// lúc require — nên phải đặt TRƯỚC khi require harness, nếu không console ghi vào `public` của ninja_test
+// (dữ liệu dùng chung với job khác) và insert admin_audit_log vi phạm khoá ngoại.
 process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
+const { Harness, sql } = require("./t7b_harness");
 const H = new Harness({ schema: SCHEMA, mockPort: Number(process.env.MOCK_PORT || 16701) });
 
 (async () => {

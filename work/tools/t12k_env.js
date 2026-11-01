@@ -5,7 +5,9 @@ const path = require("path");
 const cp = require("child_process");
 const { Harness, sql } = require("./t7b_harness");
 
-const SCHEMA = (process.env.T12K_SCHEMA || "j94").toLowerCase();
+const PORTS = require("./ports");
+// Schema riêng của job: đặt T12K_SCHEMA (job này dùng j94) hoặc suy ra từ MOCK_PORT như các test khác.
+const SCHEMA = (process.env.T12K_SCHEMA || PORTS.schema("t12k")).toLowerCase();
 const OWNER = "t12k_owner";
 
 (async () => {

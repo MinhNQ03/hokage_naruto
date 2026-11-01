@@ -31,14 +31,15 @@ const path = require("path");
 const cp = require("child_process");
 const fs = require("fs");
 const PORTS = require("../ports");
+const SCHEMA = process.env.T12K_SCHEMA || PORTS.schema("t12k");
+// Console GM (work/admin/api/adjust.js) mở pool riêng đọc PGOPTIONS của TIẾN TRÌNH NÀY, và
+// server/db/config.js đọc biến đó MỘT LẦN lúc require — nên phải đặt TRƯỚC khi require harness, không
+// thì console ghi vào schema khác (chạy trong regress: FK admin_audit_log_admin_id_fkey).
+process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 const { Harness, sql } = require("../t7b_harness");
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 
-const SCHEMA = process.env.T12K_SCHEMA || PORTS.schema("t12k");
 const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(51, "T12K_MOCK_PORT"), adminPort: PORTS.adminPort(51, "T12K_ADMIN_PORT") });
-// Console GM (work/admin/api/adjust.js) mở pool riêng theo PGOPTIONS của tiến trình này: trỏ schema của
-// job để không ghi vào `public` của ninja_test (dữ liệu dùng chung với job khác).
-process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 
 const CLIENT = path.join(__dirname, "../../client/src");
 const SHOP_FILE = path.join(CLIENT, "modules/shop/ShopNinja.js");
@@ -165,6 +166,22 @@ function badRows(shopType, keys) {
   return bad;
 }
 
+// Chạy song song nhiều job + nhiều mock: Postgres có lúc hết `max_connections` ("remaining connection
+// slots are reserved..."), lỗi đó là TẠM THỜI của môi trường chứ không phải lỗi game — thử lại vài lần
+// thay vì đỏ oan (bài học "chỉ đỏ khi chạy song song": tìm tài nguyên dùng chung, ở đây là connection
+// slot của DB; test không giữ thêm kết nối nào sau khi dùng xong — xem pool.end() bên dưới).
+async function withDbRetry(label, fn) {
+  for (let i = 0; ; i += 1) {
+    try { return await fn(); } catch (e) {
+      const msg = String((e && e.message) || e);
+      const transient = /connection slots|too many clients|ECONNREFUSED|Connection terminated|timeout exceeded when trying to connect/i.test(msg);
+      if (!transient || i >= 5) throw e;
+      info("(" + label + ": Postgres bận — " + msg.slice(0, 70) + " — thử lại " + (i + 1) + "/5)");
+      await sleep(4000);
+    }
+  }
+}
+
 let adminId = 0;
 async function gm(characterId, body) {
   const adjust = require(path.join(__dirname, "../../admin/api/adjust"));
@@ -225,12 +242,14 @@ async function gm(characterId, body) {
   }
 
   // ---------------------------------------------------------------- B/C/D/E. SERVER qua WS
-  await H.prepare("t12k-owner-pass");
+  await withDbRetry("dựng schema", () => H.prepare("t12k-owner-pass"));
   adminId = Number((await sql("SELECT id FROM " + SCHEMA + ".admin_users WHERE username = $1", ["t7b_owner"]))[0].id);
   await H.startMock();
   const maxGate = Math.max(1, ...RULES.map((r) => r.openLv));
   const p = await H.playAs(1, "t12k");
-  await gm(p.characterId, { level: maxGate, gold: 5000000, stone: 5000000 });
+  await withDbRetry("cấp vàng/kim cương/cấp qua console GM", () => gm(p.characterId, { level: maxGate, gold: 5000000, stone: 5000000 }));
+  // Console GM đã dùng xong: trả kết nối Postgres của nó lại cho DB (mỗi job/mock đều có pool riêng).
+  try { await require(path.join(__dirname, "../../admin/lib/db")).pool.end(); } catch (e) { /* không có pool */ }
   await sleep(400);
   // 9051 trả bằng điểm liên server — GM chỉ cấp được vàng/kim cương/cấp, nên dựng số dư bằng DB lúc
   // nhân vật OFFLINE (game server là chủ state của nhân vật đang online).
