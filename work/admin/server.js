@@ -42,6 +42,11 @@ const ROUTES = [
   ["POST", /^\/api\/accounts\/(\d+)\/ban$/, accounts.ban, "gm"],
   ["POST", /^\/api\/accounts\/(\d+)\/unban$/, accounts.unban, "gm"],
   ["POST", /^\/api\/accounts\/(\d+)\/password$/, accounts.resetPassword, "gm"],
+  // T12m: xoá tài khoản. viewer KHÔNG thấy nút và KHÔNG gọi được; gm xoá mềm/khôi phục; owner thêm
+  // xoá vĩnh viễn (và chỉ với tài khoản đã xoá mềm).
+  ["POST", /^\/api\/accounts\/(\d+)\/delete$/, accounts.softDelete, "gm"],
+  ["POST", /^\/api\/accounts\/(\d+)\/restore$/, accounts.restore, "gm"],
+  ["POST", /^\/api\/accounts\/(\d+)\/purge$/, accounts.hardDelete, "owner"],
   ["GET", /^\/api\/characters$/, adjust.search, "viewer"],
   ["GET", /^\/api\/characters\/(\d+)$/, adjust.detail, "viewer"],
   ["POST", /^\/api\/characters\/(\d+)\/adjust$/, adjust.adjust, "gm"],
@@ -86,6 +91,7 @@ const STATIC = {
   "/index.html": ["index.html", "text/html; charset=utf-8"],
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/t7b.js": ["t7b.js", "text/javascript; charset=utf-8"],
+  "/t12m.js": ["t12m.js", "text/javascript; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
 };

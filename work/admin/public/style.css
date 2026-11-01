@@ -283,3 +283,8 @@ td.reason { min-width: 150px; max-width: 300px; }
 .pick { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 4px 8px; font-size: 13px; cursor: pointer; }
 .pick:hover { border-color: var(--accent); color: var(--accent); }
+
+/* T12m — băng "tài khoản đã bị xoá" + gợi ý trong hộp thoại xoá/khôi phục. */
+.t12m-deleted { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--radius);
+  border: 1px solid #5d2f2c; background: rgba(226, 87, 76, 0.08); font-size: 13px; }
+.t12m-hint { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 12px; }

@@ -61,7 +61,11 @@ module.exports = {
       u.check("CLI vai trò lạ -> exit 1", r.code === 1, "exit=" + r.code + " " + r.out.trim().slice(0, 90));
     } finally {
       for (const id of made) if (id) await u.pool.query("DELETE FROM admin_users WHERE id = $1", [id]);
-      await u.pool.query("DELETE FROM admin_users WHERE username LIKE $1", ["t7a_cli_%"]);
+      // Dọn theo mẫu tên: `::text COLLATE "default"` vì trong SCHEMA CÔ LẬP (PGOPTIONS search_path=j…)
+      // `citext` là shim domain trên collation ICU không tất định, mà Postgres không hỗ trợ LIKE trên
+      // collation đó ("nondeterministic collations are not supported for LIKE"). Trên public thì hai dạng
+      // như nhau — cùng cách các câu tìm kiếm khác trong work/admin đang dùng.
+      await u.pool.query("DELETE FROM admin_users WHERE username::text COLLATE \"default\" LIKE $1", ["t7a_cli_%"]);
     }
   },
 };
