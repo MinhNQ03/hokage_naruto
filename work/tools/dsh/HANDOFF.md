@@ -166,3 +166,14 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Regress song song: `PGDATABASE=ninja_test bash work/tools/regress_par.sh 3` (~6 phút). Kênh NOTIFY theo schema (admin_channel.js).
 - Còn treo: J29 chưa click-test Đấu trường bằng mắt (người dùng test trên 8095); J30 prompt shared_resource_audit chưa chạy.
 - Bản test web: http://127.0.0.1:8095/index.html (playtest_web.sh, mock 8995, schema playtest trong ninja_test).
+
+## Cập nhật 22:58 (1/11) — PHÁT HÀNH 1.0.3
+- master 04b900c4 (tag deployed-1.0.3) lên VPS, HOTFIX_VERSION=1.0.3, timer ninja-purge chạy; sao lưu trước đó ninja-20261101-154658.dump.
+- Gói dist/hokage-naruto-1.0.3.apk + -unsigned.ipa, MÃ APP MỚI vn.hokagenaruto.game (cố định từ nay). Đã cài Waydroid.
+- Gồm: #119 xem lại trận bỏ qua, #120 thời gian chờ Đấu trường, #121 làm mới shop, #122 ô chọn vật phẩm admin,
+  #123 rương sao chương, #124 bạo kích mua vàng, xoá tài khoản (mềm 30 ngày + tự xoá vĩnh viễn), mã app mới.
+- Click kiểm J40A/B/C PASS (#116 #117 #119 #120 #121 #118-chưa-nạp #122 xoá TK). Regress cuối: 125/5 khi máy quá tải
+  (hết slot Postgres do 3 job chạy cùng) — 5 test chạy lại riêng đều PASS; trước đó bản gộp 127/0.
+- ĐANG CHẠY cho 1.0.4: J44 #125 Battle Pass "undefined", J45 #126 thoát trận 2 lần + #127 quy tắc vòng quay,
+  J46 #128 admin coi người chơi >5 phút là offline ⇒ mất thay đổi admin (server+admin, KHÔNG cần đóng gói lại).
+- J42 còn 9 file chưa commit (dòng #124 trong bugs.md) — gom vào đợt sau.
