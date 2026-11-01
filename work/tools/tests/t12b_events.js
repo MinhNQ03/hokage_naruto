@@ -396,9 +396,9 @@ const itemsOf = (row) => String(row.items || "");
   const wheel = lucky.luckys[roulette[0].id] || {};
   // Quay xong nhận thưởng NGẪU NHIÊN nên hiệu số ví không đo được giá một lượt (có giải cũng là vàng/kim
   // cương) — đo bằng BỘ ĐẾM LƯỢT ĐÃ QUAY của server (PlayerLuckyInfo) là chắc chắn.
-  const used0 = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
+  const used0 = ((await sock.ask("PlayerLuckyInfo", [roulette[0].id])).data) || {};
   const spinGold = await sock.ask("Lucky", [roulette[0].id, 1, 1]);
-  const used1 = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
+  const used1 = ((await sock.ask("PlayerLuckyInfo", [roulette[0].id])).data) || {};
   check(!spinGold.error && ((spinGold.data || {}).logs || []).length === 1,
     "quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): " + JSON.stringify(spinGold.error || (spinGold.data || {}).logs));
   check(Number(used1.gold) === Number(used0.gold) + 1,
@@ -406,13 +406,19 @@ const itemsOf = (row) => String(row.items || "");
     Number(used0.gold) + " → " + Number(used1.gold) + ")");
   // Quay kim cương: so bằng BỘ ĐẾM LƯỢT ĐÃ QUAY (PlayerLuckyInfo) vì giải thưởng có thể cũng là kim cương
   // nên hiệu số ví không phản ánh đúng giá một lượt.
-  const usedB = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
+  const usedB = ((await sock.ask("PlayerLuckyInfo", [roulette[1].id])).data) || {};
   const spinStone = await sock.ask("Lucky", [roulette[1].id, 2, 1]);
-  const usedA = ((await sock.ask("PlayerLuckyInfo", [])).data) || {};
+  const usedA = ((await sock.ask("PlayerLuckyInfo", [roulette[1].id])).data) || {};
   check(!spinStone.error && ((spinStone.data || {}).logs || []).length === 1 &&
     Number(usedA.stone) === Number(usedB.stone) + 1,
     "quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (" +
     Number(usedB.stone) + " → " + Number(usedA.stone) + ")");
+  // Bộ đếm lượt quay tính RIÊNG từng vòng quay: quay ở Gold không làm tăng "đã quay" của 2 vòng kia.
+  const otherA = ((await sock.ask("PlayerLuckyInfo", [roulette[2].id])).data) || {};
+  const goldA = ((await sock.ask("PlayerLuckyInfo", [roulette[0].id])).data) || {};
+  check(Number(otherA.gold) === 0 && Number(otherA.stone) === 0 && Number(goldA.gold) === Number(used0.gold) + 1,
+    "mỗi vòng quay có bộ đếm RIÊNG (Medal Roulette vẫn 0/0 sau khi quay Gold; Gold = " + Number(goldA.gold) + ") — " +
+    JSON.stringify({ medal: otherA, gold: goldA }));
 
   // ===== F. 6 mục Phúc Lợi Ngày giữ tính năng cũ: hành động thật vẫn làm tiến độ tăng + nhận được =====
   const actOf = (name) => (byName(ev[3], name) || [])[0] || {};

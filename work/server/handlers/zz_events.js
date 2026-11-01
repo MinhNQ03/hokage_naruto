@@ -74,7 +74,18 @@ for (const tab of [1, 2]) {
   }
 }
 const luckyLogs = () => S.miscGet("evLuckyLogs", () => []);
-const luckyUsed = () => S.miscGet("evLuckyUsed", () => ({ gold: 0, stone: 0, item: 0 }));
+// Lượt đã quay tính RIÊNG cho từng vòng quay (mỗi mục Roulette có giới hạn của nó trong game thật — client
+// hỏi `PlayerLuckyInfo [id sự kiện]` rồi hiện "còn lại = limit - đã quay"). Bộ đếm nằm trong `S.misc` theo
+// NHÂN VẬT, khoá là id sự kiện vòng quay; dùng lại ĐÚNG khoá `evLuckyUsed` đã được phân loại trong
+// server/live_state.js MISC_KINDS (không thêm khoá mới — state_audit bắt mọi khoá `S.misc` phải khai báo).
+// Số liệu phẳng cũ {gold,stone,item} không đọc nữa: đây chỉ là bộ đếm lượt, không phải tiến độ.
+const luckyUsedBag = () => S.miscGet("evLuckyUsed", () => ({}));
+function luckyUsed(id) {
+  const bag = luckyUsedBag();
+  const key = Number(id) || 0;
+  if (!bag[key] || typeof bag[key] !== "object") bag[key] = { gold: 0, stone: 0, item: 0 };
+  return bag[key];
+}
 
 // ---------------- Mail ----------------
 // Hòm thư là bảng Postgres `mail` (T7b): web admin INSERT dòng (gửi cả server = 1 dòng/1 nhân vật),
@@ -272,17 +283,21 @@ module.exports = {
     }
     return { luckys: wheelBasicById, items: wheelPoolById };
   },
-  PlayerLuckyInfo: () => Object.assign({}, luckyUsed()),
+  // `PlayerLuckyInfo [id]` = số lượt đã quay CỦA VÒNG QUAY ĐÓ; không truyền id (hoặc id lạ) thì trả bộ đếm
+  // rỗng — vẫn là 3 số như hợp đồng client (ActivityDataManager.js:65-75).
+  PlayerLuckyInfo: (params = []) => Object.assign({}, luckyUsed(Number((params || [])[0]))),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
   Lucky: (params = []) => {
+    const wheelId = Number(params[0]);
     const tab = Number(params[1]);
     const count = Math.max(1, Math.min(10, Number(params[2]) || 1));
     const p = global.__player;
     const pool = luckyItems.filter((x) => x.lucky_type === tab);
     if (!pool.length) return E.lotteryMissing();
+    const used = luckyUsed(wheelId);            // bộ đếm của ĐÚNG vòng quay client đang mở
     if (p) {
-      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return E.gold(luckyBasic.gold_cost * count); p.gold -= luckyBasic.gold_cost * count; luckyUsed().gold += count; }
-      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return E.stone(luckyBasic.stone_cost * count); p.stone -= luckyBasic.stone_cost * count; luckyUsed().stone += count; }
+      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return E.gold(luckyBasic.gold_cost * count); p.gold -= luckyBasic.gold_cost * count; used.gold += count; }
+      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return E.stone(luckyBasic.stone_cost * count); p.stone -= luckyBasic.stone_cost * count; used.stone += count; }
     }
     const logs = [];
     for (let i = 0; i < count; i++) {

@@ -61,7 +61,9 @@ Mỗi **mục menu** = một `kind`; các **dòng trong mục** = các sự ki�
 TÊN 8 mục Phúc Lợi Ngày, nhưng các sự kiện đó ĐANG nhận thưởng thật trước T12b ⇒ giữ nguyên **loại sự kiện +
 mốc + quà** của chúng, chỉ đổi tên/thời gian/vị trí menu cho đúng ảnh. Cụ thể: 3 mục `* Roulette` = `types 101`
 (sự kiện VÒNG QUAY, client vẽ icon bánh xe rồi mở màn quay `LuckyInfo`/`Lucky [id, tab, lượt]` — 2 tab vàng
-`gold_cost` 50.000 và kim cương `stone_cost` 100, dùng chung nội dung vòng quay sẵn có; vòng quay riêng cho
+`gold_cost` 50.000 và kim cương `stone_cost` 100, **mỗi vòng quay một bộ đếm lượt riêng** trong
+`S.misc.evLuckyUsed[id]` — client hỏi `PlayerLuckyInfo [id]` để hiện "còn lại = limit − đã quay" nên
+dùng chung bộ đếm sẽ làm quay vòng Gold mà vòng Diamond/Medal cũng bị trừ lượt; dùng chung nội dung vòng quay sẵn có; vòng quay riêng cho
 Huân Chương chưa có dữ liệu vì ảnh chưa chụp bên trong), 6 mục Phúc Lợi Ngày giữ loại cũ (Gold Spent 6,
 Diamond Spent 5, Arena Battle 12, Ninjutsu Training 21, Free Gold 17, Free Stamina 16 — mốc + quà giữ nguyên).
 4 sự kiện còn lại của mock cũ (types 19 quay vòng quay, 8 mở rương ×10, 10 dùng vật phẩm, 20 cướp mỏ) không
