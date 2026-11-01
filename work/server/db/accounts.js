@@ -2,6 +2,8 @@
 // per-account random salt; the stored form is "salt:hash". The plaintext password is never logged.
 const crypto = require("crypto");
 const { pool } = require("./config");
+// T12m: câu từ chối tài khoản đã bị xoá nằm ở MỘT chỗ (server/errors.js), dùng chung với bước Login.
+const { E } = require("../errors");
 
 const SCRYPT_KEYLEN = 64;
 
@@ -77,10 +79,13 @@ async function signin(username, password) {
   const raw = String(username === undefined || username === null ? "" : username);
   // Khớp tên đã cắt khoảng trắng; tài khoản cũ lỡ lưu kèm khoảng trắng vẫn đăng nhập được (khớp nguyên văn).
   const { rows } = await pool.query(
-    "SELECT id, pass_hash, banned_until FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
+    "SELECT id, pass_hash, banned_until, deleted_at FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
     [normUsername(raw), raw]);
   if (!rows.length) return INVALID_CREDENTIALS;
   const a = rows[0];
+  // T12m: tài khoản đã bị xoá (xoá mềm ở web admin) thì KHÔNG đăng nhập được. Kiểm TRƯỚC khi so mật
+  // khẩu: người chơi gõ đúng mật khẩu vẫn phải nhận đúng lý do, không phải "Sai tên đăng nhập".
+  if (a.deleted_at) return E.accountDeleted();
   if (a.banned_until && new Date(a.banned_until).getTime() > Date.now()) {
     return { error: { code: 4, msg: "Tài khoản đã bị khóa" } };
   }

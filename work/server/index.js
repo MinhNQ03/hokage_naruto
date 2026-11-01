@@ -469,6 +469,15 @@ async function handleLogin(ws, params) {
     return;
   }
   try {
+    // T12m: tài khoản đã bị xoá (web admin xoá mềm) thì KHÔNG cấp phiên chơi, kể cả khi phiên /auth
+    // cũ còn hạn và đang nằm trong `sessions` — đây là chốt chặn CUỐI, sớm nhất có thể, trước khi đọc
+    // hay tạo nhân vật. Câu lỗi lấy từ server/errors.js (một chỗ giữ câu từ chối tài khoản).
+    const acc = await db.pool.query("SELECT deleted_at FROM accounts WHERE id = $1", [session.accountId]);
+    if (acc.rows[0] && acc.rows[0].deleted_at) {
+      const denied = E.accountDeleted();
+      ws.send(JSON.stringify({ func_name: "Login", error: denied.error, data: {} }));
+      return;
+    }
     // Người chơi vừa rớt mạng rồi vào lại: lệnh cuối của phiên trước có thể còn đang ghi. Đọc DB
     // trước khi ghi xong sẽ trả lại state CŨ (mất đồ vừa dùng) — chờ hàng đợi của đúng nhân vật này.
     const online = await characters.findId(session.accountId, sid);

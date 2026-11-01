@@ -17,6 +17,8 @@ const S = require("./state");
 const persist = require("./db/persist");
 // T7b: hòm thư, mã quà tặng, thông báo — game đọc bảng, admin ghi; NOTIFY chỉ báo "có thay đổi".
 const mailStore = require("./mail_store");
+// T12m: câu từ chối "tài khoản đã bị xoá" (một chỗ giữ câu lỗi tài khoản — server/errors.js).
+const { E } = require("./errors");
 const giftStore = require("./giftcode_store");
 const announceStore = require("./announce_store");
 const BP = require("./battlepass_state");
@@ -209,23 +211,104 @@ async function onCharacterDelta(ev) {
 }
 
 // Khoá tài khoản: gửi Login lỗi 4 rồi đóng mọi socket của tài khoản đó.
-function onAccountBan(ev) {
-  const account = n(ev.account);
-  if (!account) return 0;
+// T12m: dùng chung cho cả XOÁ tài khoản (câu lỗi khác nhau, xem `kick` bên dưới).
+function kick(account, msg) {
   let kicked = 0;
   for (const set of sockets.values()) {
     for (const ws of set) {
       const st = ws._state;
       if (!st || !st.player || n(st.player.user_id) !== account) continue;
       try {
-        ws.send(JSON.stringify({ func_name: "Login", error: { code: 4, msg: "Tài khoản đã bị khóa" }, data: {} }));
+        ws.send(JSON.stringify({ func_name: "Login", error: { code: 4, msg }, data: {} }));
         setTimeout(() => { try { ws.close(); } catch (e) { /* đã đóng */ } }, 100);
         kicked += 1;
       } catch (e) { /* đã đóng */ }
     }
   }
+  return kicked;
+}
+
+function onAccountBan(ev) {
+  const account = n(ev.account);
+  if (!account) return 0;
+  const kicked = kick(account, "Tài khoản đã bị khóa");
   if (kicked) console.log("[admin-notify] ngắt " + kicked + " kết nối của tài khoản bị khoá " + account);
   return kicked;
+}
+
+// ---------- T12m: XOÁ TÀI KHOẢN (xoá mềm / xoá vĩnh viễn / khôi phục) ----------
+// Thứ tự bắt buộc khi nhân vật ĐANG online — ngược lại thì state chung bị ghi đè lại:
+//   1. Login đã bị chặn từ trước (web admin ghi accounts.deleted_at trong transaction rồi mới NOTIFY),
+//   2. ngắt socket NGAY (cùng đường ban: gói Login lỗi 4 + đóng),
+//   3. chờ socket cuối đóng và persist của nhân vật đó ghi xong,
+//   4. mới gỡ khỏi state chung (arena/bang/chat/danh bạ tên) — game là chủ ghi nên gỡ trong RAM + lưu.
+// persist còn chặn thêm ở tầng DB (db/persist.js: không ghi characters của tài khoản đã xoá), nên lần
+// ghi "Disconnect" cuối cùng của phiên không làm tên/cấp của nhân vật "mọc" lại.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitSocketsClosed(ids, ms) {
+  const end = Date.now() + (ms || 8000);
+  for (;;) {
+    const busy = ids.some((id) => sockets.has(n(id)));
+    if (!busy) {
+      // Nhường một nhịp cho handler "close" kịp xếp lần ghi "Disconnect" vào hàng đợi persist.
+      await sleep(60);
+      return true;
+    }
+    if (Date.now() > end) return false;
+    await sleep(40);
+  }
+}
+
+async function onAccountDelete(ev) {
+  const account = n(ev.account);
+  const chars = (ev.characters || []).map((c) => ({
+    id: n(c.id), server_id: n(c.server_id), name: String(c.name || ""),
+  })).filter((c) => c.id);
+  if (!account && !chars.length) return 0;
+  const denied = E.accountDeleted();
+  const kicked = account ? kick(account, denied.error.msg) : 0;
+  if (kicked) console.log("[admin-notify] ngắt " + kicked + " kết nối của tài khoản bị xoá " + account);
+  const ids = chars.map((c) => c.id);
+  if (ids.length) {
+    const quiet = await waitSocketsClosed(ids, 8000);
+    if (!quiet) console.log("[admin-notify] socket của nhân vật " + ids.join(",") + " chưa đóng hết — vẫn gỡ state chung");
+    for (const id of ids) await persist.idleFor(id);
+  }
+  const AD = require("./account_delete");
+  const out = await AD.purgeLocal(chars).catch((e) => {
+    console.log("[admin-notify] lỗi gỡ state chung khi xoá tài khoản: " + e.message);
+    return [];
+  });
+  console.log("[admin-notify] xoá tài khoản " + account + ": gỡ " + out.length + " nhân vật khỏi state chung");
+  return kicked;
+}
+
+// Xoá VĨNH VIỄN (sau xoá mềm): các dòng characters đã bị DELETE ở transaction của web admin nên không
+// còn state nào để áp; vẫn gỡ LẠI lần nữa cho chắc (idempotent) và nhả tên khỏi danh bạ.
+async function onAccountPurge(ev) {
+  const chars = (ev.characters || []).map((c) => ({
+    id: n(c.id), server_id: n(c.server_id), name: String(c.name || ""),
+  })).filter((c) => c.id);
+  if (!chars.length) return 0;
+  const AD = require("./account_delete");
+  for (const ch of chars) {
+    // Nhân vật đã bị xoá thật: bỏ khỏi registry online + hàng đợi ghi của nó (nếu còn) để không ai
+    // "hồi sinh" một dòng characters vừa DELETE (persist cũng đã chặn ở tầng DB).
+    persist.untrack({ player: { id: ch.id } });
+  }
+  const out = await AD.purgeLocal(chars).catch(() => []);
+  console.log("[admin-notify] xoá vĩnh viễn: dọn state chung của " + out.length + " nhân vật");
+  return out.length;
+}
+
+// Khôi phục (bỏ xoá mềm): giữ lại tên đã trả trong danh bạ tên của tiến trình, nếu không hai người có
+// thể cùng lấy một tên (DB chỉ chặn ở lần ghi và ghi lỗi vào error_log).
+function onAccountRestore(ev) {
+  const AD = require("./account_delete");
+  const reserved = AD.reserveNames(ev.characters || []);
+  console.log("[admin-notify] khôi phục tài khoản " + n(ev.account) + ": giữ " + reserved + " tên trong danh bạ");
+  return reserved;
 }
 
 // ---------- T7b: thư mới, thông báo mới, danh sách mã quà tặng ----------
@@ -298,6 +381,10 @@ function handle(payload) {
   if (!ev || !ev.type) return Promise.resolve();
   if (ev.type === "character_delta") return onCharacterDelta(ev).catch((e) => console.log("[admin-notify] lỗi áp delta: " + e.message));
   if (ev.type === "account_ban") { onAccountBan(ev); return Promise.resolve(); }
+  // T12m: xoá mềm / xoá vĩnh viễn / khôi phục tài khoản (web admin).
+  if (ev.type === "account_delete") return onAccountDelete(ev).catch((e) => console.log("[admin-notify] lỗi xoá tài khoản: " + e.message));
+  if (ev.type === "account_purge") return onAccountPurge(ev).catch((e) => console.log("[admin-notify] lỗi xoá vĩnh viễn: " + e.message));
+  if (ev.type === "account_restore") { onAccountRestore(ev); return Promise.resolve(); }
   if (ev.type === "server_status") { onServerStatus(ev); return Promise.resolve(); }
   if (ev.type === "mail_new") return onMailNew(ev).catch((e) => console.log("[admin-notify] lỗi nạp thư: " + e.message));
   if (ev.type === "announcement") return onAnnouncement(ev).catch((e) => console.log("[admin-notify] lỗi nạp thông báo: " + e.message));
@@ -407,6 +494,7 @@ function stop() {
 
 module.exports = {
   start, stop, track, untrack, onLogin, onLastSocketGone, onAccountBan, onCharacterDelta, applyPending,
+  onAccountDelete, onAccountPurge, onAccountRestore, kick,
   onMailNew, onAnnouncement, applyDeltas, sendTo,
   pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, COUNTER_KIND, sockets,
 };

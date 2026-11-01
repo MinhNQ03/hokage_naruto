@@ -211,6 +211,48 @@ function shareMsg(rec) {
   return JSON.stringify({ titl, msg, type: 0 });
 }
 
+// ---------- T12m: gỡ một nhân vật khỏi mọi kênh chat ----------
+// Xoá tài khoản ⇒ người chơi không còn hiện ở chat: bỏ tin của họ ở cả 4 kênh (thế giới, bang, riêng,
+// Liên SV), bỏ tin NGƯỜI KHÁC gửi cho họ (send_to = họ), bỏ hộp thư riêng của họ và các biên bản trận
+// có họ (tên họ hiện trong tiêu đề tin chia sẻ `[A VS B]`). Hàm THUẦN trên một kho (bag) nên game và
+// web admin (dòng server_state) dùng chung; người gọi tự lưu.
+function purge(d, pid) {
+  const id = Number(pid) || 0;
+  const out = { changed: false, removed: 0 };
+  if (!id || !d) return out;
+  const mine = (r) => Number(r && r.player_id) === id || Number(r && r.send_to) === id;
+  const strip = (list) => {
+    const keep = (list || []).filter((r) => !mine(r));
+    out.removed += (list || []).length - keep.length;
+    if (keep.length !== (list || []).length) out.changed = true;
+    return keep;
+  };
+  d.world = strip(d.world);
+  for (const [gid, list] of Object.entries(d.guild || {})) {
+    const keep = strip(list);
+    if (keep.length) d.guild[gid] = keep;
+    else { delete d.guild[gid]; out.changed = true; }
+  }
+  for (const [to, list] of Object.entries(d.private || {})) {
+    const keep = strip(list);
+    if (keep.length) d.private[to] = keep;
+    else { delete d.private[to]; out.changed = true; }
+  }
+  if (d.private && d.private[id]) { delete d.private[id]; out.changed = true; }
+  for (const [fid, rec] of Object.entries(d.fights || {})) {
+    if (rec && (Number(rec.atk_id) === id || Number(rec.def_id) === id)) { delete d.fights[fid]; out.changed = true; }
+  }
+  return out;
+}
+// Đường của GAME: gỡ khỏi kho của server + kênh Liên SV (dòng server_state riêng) rồi lưu.
+function removePlayer(pid, serverId) {
+  const r = purge(bag(serverId), pid);
+  if (r.changed) save(serverId);
+  const c = purge(cross(), pid);
+  if (c.changed) saveCross();
+  return { changed: r.changed || c.changed, removed: r.removed + c.removed };
+}
+
 // ---------- kênh ----------
 function guildOf(id) { return require("./guild_store").guildOf(id); }
 
@@ -352,4 +394,5 @@ module.exports = {
   TYPE, KEEP, SHOW, NAME, CROSS_SERVER,
   ensureLoaded, save, saveCross, idle,
   say, history, lsvSay, lsvHistory, fightData, shout, counts, clear,
+  purge, removePlayer,
 };
