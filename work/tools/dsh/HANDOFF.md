@@ -22,6 +22,13 @@ Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (ngư�
 - Gộp: fetch từng clone về repo chính (`git fetch <clone> <nhánh>:<nhánh>`) → merge vào `task/T12-chat-arena-beast` ở worktree master → regress → merge master.
 - **Người dùng (2026-11-01): merge master xong thì CHƯA deploy VPS, CHƯA đóng gói.** Mở cổng web (bản chơi thử từ master, mock + client + tunnel theo deploy rule: staging trên bản sao DB, giữ tag rollback) để người dùng chơi thử → người dùng báo thêm bug → fix → merge master lần nữa → MỚI deploy VPS + đóng gói, và lần đóng gói đó **NÂNG VERSION** (PACK_VERSION + HOTFIX_VERSION của server cùng số mới, vd 1.0.2).
 
+## Cập nhật ~15h
+- T12a: regress 103/0; commit sau 77efd34c (DB guard 65ee5c1d, isolation_audit đếm ngược bbd021f4, báo cáo) CHƯA gộp — gộp khi harness dừng.
+- T12b2: đã sửa review lần 1 (vòng quay giữ nguyên, E.noVip số). Claude merge T12 vào T12b (b2de92cc) + đổi owners/T12b.base = 220df026; review-pending lần 2: chạy lại regress, chỉ sửa phần Hoạt động.
+- T12c: cce08c00 (bảng xếp hạng top1 trắng: rank = khoá mảng 0) + 8ba052a8 (3 lỗi UI chat — ngoại lệ vùng đã duyệt, T12d được báo).
+- T12d: chat lưu Postgres + share trận + danh sách đen + GetChatFightData history "".
+- Guard: chặn sửa owners/.claude kể cả bằng shell; kiểm vùng cả lệnh shell ghi file; chặn test thiếu PGDATABASE=*_test.
+
 ## Sự cố 1/11 12h: test t11i_beast chạm DB thật `ninja` (nhân vật 40, 41 — tài khoản thử không tên) → T12a đã khôi phục từ backup 00:39, Claude kiểm lại khớp. Sửa: ports.testDatabase + db_audit (commit 65ee5c1d nhánh T12a, CHƯA merge — gộp lại khi T12a dừng) + hook chặn test thiếu PGDATABASE=*_test (đã vào mọi clone).
 
 ## Giao DeepSeek (thứ tự)
