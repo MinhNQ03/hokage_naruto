@@ -13,6 +13,7 @@
 // saying which it is and where it is cleared.
 const S = require("./state");
 const FIGHT_SESSION = require("./fight_session");
+const MATCH = require("./arena_match");
 
 const NOW = () => Date.now();
 const MINUTE = 60 * 1000;
@@ -28,6 +29,8 @@ const TTL = {
   // Biên nhận trận Đấu Trường chờ ArenaFightReport (kết quả client chạy): chỉ để đối chiếu, không phải
   // dữ liệu của người chơi.
   SETTLE: 10 * MINUTE,
+  // Một trận Đấu Trường do client chạy (arena_match.js): lượt đã tiêu, chờ kết quả. Quá hạn = thua.
+  ARENA_PENDING: 5 * MINUTE,
 };
 
 // `clear` runs on every exit path; `expired` decides the TTL (the clear then runs too, from sweep()).
@@ -70,6 +73,24 @@ const FLAGS = [
       const before = m.treasures.length;
       m.treasures = m.treasures.filter((t) => nowSec - (Number(t.plunder_time) || 0) <= TTL.MINE / 1000);
       return m.treasures.length !== before;
+    },
+  },
+  {
+    // Trận Đấu Trường ĐANG CHẠY (arena_match.js; zz_arena ArenaFight -> ArenaFightReport). Lượt đã tiêu
+    // ngay khi vào trận. Rời màn/ngắt kết nối/quá hạn mà chưa có kết quả thì BỎ biên nhận: không có
+    // nguồn nào nói "bỏ trận = thua" (người dùng: thoát chỉ là bỏ qua phần XEM, kết quả do TRẬN quyết
+    // định) nên server KHÔNG bịa thắng/thua — chỉ không để cờ treo và client vẫn mở được trận mới.
+    key: "arena_pending",
+    where: "misc.arenaPending (arena_match.js, zz_arena.js ArenaFight -> ArenaFightReport)",
+    ttlMs: TTL.ARENA_PENDING,
+    clear: (st) => { MATCH.take(st); },
+    expired: (st, at) => {
+      const r = MATCH.pending(st);
+      if (!r) return false;
+      const now = at === undefined ? NOW() : at;
+      if (now - (Number(r.at) || 0) * 1000 <= TTL.ARENA_PENDING) return false;
+      MATCH.take(st);
+      return true;
     },
   },
   {
@@ -121,6 +142,8 @@ const MISC_KINDS = {
   evLuckyUsed: ["progress", "số lượt quay đã dùng"],
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
   arenaLast: ["transient", "biên nhận trận Đấu Trường vừa áp, chờ ArenaFightReport", "arena_settle"],
+  arenaPending: ["transient", "trận Đấu Trường do client chạy: đã tiêu lượt, chờ kết quả (quá hạn/rớt mạng thì BỎ, không bịa kết quả)", "arena_pending"],
+  arenaFoes: ["progress", "5 đối thủ Đấu trường ĐANG hiện ở PkView (nút Đổi vẽ lại) — ArenaFight chỉ nhận đối thủ trong danh sách này"],
   groupLineup: ["progress", "đội hình thủ bang chiến (z_seed_guild.js, bug #87)"],
   giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
   soulShop: ["progress", "mảnh đã mua ở shop hồn"],

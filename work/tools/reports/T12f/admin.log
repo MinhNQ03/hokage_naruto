@@ -1,0 +1,8 @@
+[admin] Postgres 127.0.0.1:5432/ninja_test
+[admin] GM console http://127.0.0.1:10901
+[admin] POST /api/characters/7/bag -> 404 Không tìm thấy nhân vật
+[admin] POST /api/characters/7/bag -> 404 Không tìm thấy nhân vật
+[admin] POST /api/characters/7/bag -> 404 Không tìm thấy nhân vật
+[admin] POST /api/characters/7/bag -> 404 Không tìm thấy nhân vật
+[admin] POST /api/characters/7/adjust -> 404 Không tìm thấy nhân vật
+[admin] SIGTERM, đóng cổng 10901

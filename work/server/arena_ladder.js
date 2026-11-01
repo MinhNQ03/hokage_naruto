@@ -229,15 +229,29 @@ function at(rank, serverId) {
   return pid ? { real: true, pid, card: cardOf(pid, serverId) } : { real: false, row: npcRow(rank) };
 }
 
-// 5 hạng để khiêu chiến (PkView vẽ 5 ô): cao hơn mình, giãn đều; top 6 thì lấy chính top 6.
-function matchRanks(myRank) {
+// 5 hạng để khiêu chiến (PkView vẽ 5 ô): cao hơn mình, bốc NGẪU NHIÊN trong dải ngay trên hạng của
+// mình; top 6 thì lấy chính top 6.
+// `prev` = 5 hạng client ĐANG hiện (lần MatchFighters trước, zz_arena lưu ở S.misc.arenaFoes): bốc lại
+// phải KHÁC lần trước — nút "Đổi" (PkView.onChange) trước đây gọi lại cùng một danh sách cố định nên
+// bấm không đổi gì (#116). Dải quá hẹp (hạng sát đỉnh) thì đành dùng lại hạng cũ.
+function matchRanks(myRank, prev, rnd) {
   const r = Number(myRank) || 0;
   if (!r) return [];
   if (r <= 6) return [1, 2, 3, 4, 5, 6].filter((x) => x !== r).slice(0, 5);
+  const rand = typeof rnd === "function" ? rnd : Math.random;
   const step = Math.max(1, Math.round(r / 25));
+  const lo = Math.max(1, r - step * TEAM_SIZE);
+  const hi = r - 1;
+  const avoid = new Set((prev || []).map(Number).filter((x) => x >= 1 && x < r));
   const out = [];
-  for (let k = 1; k <= 5; k++) out.push(Math.max(1, r - step * k));
-  return Array.from(new Set(out)).filter((x) => x !== r);
+  for (let i = 0; i < 400 && out.length < TEAM_SIZE; i++) {
+    const x = lo + Math.floor(rand() * (hi - lo + 1));
+    if (x < 1 || x >= r || out.includes(x) || avoid.has(x)) continue;
+    out.push(x);
+  }
+  // Dải hẹp tới mức không còn đủ 5 hạng mới: lấy nốt các hạng còn lại (chấp nhận trùng lần trước).
+  for (let x = hi; x >= lo && out.length < TEAM_SIZE; x--) if (!out.includes(x)) out.push(x);
+  return out.sort((a, b) => a - b);
 }
 
 module.exports = {

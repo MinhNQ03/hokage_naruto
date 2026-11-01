@@ -1,0 +1,41 @@
+== mock=10701 ==
+PASS  vào Đấu trường: hạng ban đầu 3198 (2000–4000)
+PASS  tài khoản mới: chưa dùng lượt, chưa chờ
+PASS  3 lần MatchFighters: mỗi lần 5 hạng, KHÔNG trùng, đều cao hơn mình (không gồm chính mình) — 2558/2686/2814/2942/3070 → 2558/2686/2814/2942/3070 → 2558/2686/2814/2942/3070
+FAIL  bấm "Đổi" lần 2: danh sách KHÁC lần 1 (#116) — 2558/2686/2814/2942/3070 → 2558/2686/2814/2942/3070
+FAIL  bấm "Đổi" lần 3: danh sách KHÁC lần 2 — 2558/2686/2814/2942/3070 → 2558/2686/2814/2942/3070
+FAIL  3 lần liên tiếp ra 3 danh sách KHÁC NHAU (đúng lỗi người dùng báo: trước đây bấm không đổi gì)
+PASS  ĐỐI CHỨNG ÂM: công thức CŨ (hàm cố định theo hạng) trả 3 lần GIỐNG NHAU ⇒ code cũ FAIL luật "Đổi phải khác" — 3070/2942/2814/2686/2558
+PASS  ĐỐI CHỨNG ÂM: danh sách MỚI khác danh sách mà công thức cũ trả về — mới 2558/2686/2814/2942/3070 ≠ cũ 3070/2942/2814/2686/2558
+FAIL  ArenaFight trả trận cho CLIENT tự chạy: local_fight=1, seed=0, def_heros 0 ninja, KHÔNG có isWin do server đoán (skipReply 1)
+PASS  reply mang arena_request_id = requestId client gửi (PkTeamSet.js:507)
+PASS  một trận tiêu ĐÚNG 1 lượt (fightCount=1) + đặt chờ 600 s (lastFightTime=1793531289)
+PASS  đối thủ ĐANG hiện (hạng 2558, id 902558) đánh được: KHÔNG phải lỗi 20003 — 20005
+PASS  đối thủ ĐANG hiện (hạng 2686, id 902686) đánh được: KHÔNG phải lỗi 20003 — 20005
+PASS  đối thủ ĐANG hiện (hạng 2814, id 902814) đánh được: KHÔNG phải lỗi 20003 — 20005
+PASS  đối thủ ĐANG hiện (hạng 2942, id 902942) đánh được: KHÔNG phải lỗi 20003 — 20005
+PASS  đối thủ ĐANG hiện (hạng 3070, id 903070) đánh được: KHÔNG phải lỗi 20003 — 20005
+FAIL  đối thủ KHÔNG có trong danh sách đang hiện (NPC hạng 1) ⇒ 20003 — {"code":20005,"msg":"Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 600 giây)"}
+FAIL  chưa báo kết quả: lịch sử CÒN RỖNG (server không tự đoán thắng/thua) — n=1
+PASS  ĐỐI CHỨNG ÂM: reply CŨ {skipReply:1, isWin:0, fight_data:""} KHÔNG qua được hợp đồng trận thật (không có đội thủ/seed, có isWin server đoán)
+PASS  ArenaFightReport báo THUA: {"isWin":0,"reward":{}}
+PASS  lịch sử sau trận THUA: 1 dòng is_atk_win=0, rank_change=0 — {"is_atk_win":0,"rank_change":0}
+PASS  dòng lịch sử đúng hai bên: atk_id=35, def_id=902558
+PASS  thua thì KHÔNG đổi hạng (3198)
+PASS  báo lại cùng kết quả: không ghi thêm dòng lịch sử nào (n=1)
+FAIL  trận thứ hai cũng là trận client tự chạy (local_fight=1), đối thủ hạng 2558
+FAIL  mở lại ArenaInfo/MatchFighters khi trận đang chạy: lịch sử không tự thêm dòng nào
+PASS  báo THẮNG ⇒ hạng đổi theo trận: 3198 → 2558 (= hạng đối thủ 2558)
+PASS  lịch sử dòng mới nhất: is_atk_win=1, rank_change=640
+PASS  trận thắng cũng chỉ tiêu 1 lượt
+PASS  báo kết quả cho trận KHÔNG có = lỗi 18006 — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+PASS  mở trận rồi BỎ ĐI (không báo kết quả), đối thủ hạng 2048
+PASS  rớt kết nối giữa trận ⇒ lịch sử ghi THUA cho đúng đối thủ đó (PkExplain_pkintro3 điều 3) — {"n":3,"win":0,"def":902048}
+PASS  bỏ trận không đổi hạng (2558)
+PASS  lượt của trận bị bỏ KHÔNG quay lại: fightCount=3
+PASS  đăng nhập lại vào Đấu trường được (không treo cờ trạng thái)
+PASS  báo kết quả cho trận đã bị bỏ = 18006 (không ăn gian được) — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+FAIL  sau khi bỏ trận vẫn mở được trận mới (không kẹt isFighting)
+PASS  hết 5 lượt/ngày = 20006, fightCount=5 — {"code":20006,"msg":"Bạn đã dùng hết lượt khiêu chiến Đấu Trường hôm nay"}
+
+== t12f_arena_ux: PASS 29 · FAIL 9 ==

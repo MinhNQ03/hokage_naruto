@@ -528,6 +528,83 @@ var PkTeamSet = BaseLayer.extend({
                     var fightEnd = new FightResult(callback);
                     fightEnd.refreshView(data.data.isWin == 1);
                     cc.director.getRunningScene().addChild(fightEnd, 2);
+                } else if (data.data.local_fight) {
+                    // #117: server không có engine mô phỏng nên KHÔNG sinh được replay. Nó cấp đội thủ
+                    // (`def_heros`) + hạt giống; client CHẠY TRẬN THẬT như PvE rồi báo kết quả qua
+                    // ArenaFightReport (FightScene.onBattleEnd khi bm.arenaFoeId). Không giả replay:
+                    // đội hình lấy của hai bên, kết quả do chính trận đấu quyết định.
+                    var parseFoeHeros = function(raw) {
+                        var list = raw;
+                        if (typeof list === "string" && list.length > 0) {
+                            try { list = JSON.parse(list); } catch (e) { list = []; }
+                        }
+                        if (!Array.isArray(list)) return [];
+                        var out = [];
+                        for (var i = 0; i < list.length; i++) {
+                            var rec = list[i];
+                            if (!rec) continue;
+                            var hid = rec.hero_id || rec.id;
+                            if (!hid || !Config.hero || !Config.hero[hid]) return [];
+                            var hero = new Hero(Config.hero[hid]);
+                            hero.initUpdate(rec);
+                            // HERO_HAD để BattleUnit giải nén chỉ số (hp/atk/def nằm trong `micol` nên
+                            // bản ghi đã qua initUpdate là chuỗi nén — chính PvE cũng đi qua đường này).
+                            hero.status = Hero.HERO_HAD;
+                            out.push(hero);
+                        }
+                        return out;
+                    };
+                    var defHeros = parseFoeHeros(data.data.def_heros);
+                    var localBm = new BattleModle();
+                    var uid = 0;
+                    var atkGroup = [];
+                    var badUnits = false;
+                    for (var i = 0; i < this.army_arr.length; i++) {
+                        var hero = this.army_arr[i].origin || this.army_arr[i];
+                        if (!hero) { badUnits = true; break; }
+                        var bu = new BattleUnit(hero, hero.maxhp, 0);
+                        // Đơn vị 0 máu = bản ghi hỏng ⇒ KHÔNG dựng một trận sai (báo như dữ liệu trận hỏng).
+                        if (!(bu.getMaxHp() > 0)) { badUnits = true; break; }
+                        bu.id = ++uid;
+                        atkGroup.push(bu);
+                    }
+                    localBm.attackGroup = atkGroup;
+                    localBm.attackGroupBackup = atkGroup.slice(0);
+                    for (var k = 0; k < defHeros.length; k++) {
+                        var mu = new BattleUnit(defHeros[k], defHeros[k].maxhp, 0);
+                        if (!(mu.getMaxHp() > 0)) { badUnits = true; break; }
+                        mu.id = ++uid;
+                        mu.isMonster = false;
+                        mu.isboss = false;
+                        localBm.defenceGroup.push(mu);
+                    }
+                    if (badUnits || !atkGroup.length || !defHeros.length) {
+                        NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);
+                        return;
+                    }
+                    localBm.atk_name = gamePlayer.team_name;
+                    localBm.atk_lv = gamePlayer.team_lv;
+                    localBm.def_name = String(data.data.def_name || this._foeData.player_name || "");
+                    localBm.def_lv = Number(data.data.def_lv) || this._foeData.player_lv || 1;
+                    localBm.isAttackAvatar = true;
+                    localBm.arenaFoeId = Number(this._foeData.fighter_id);
+                    localBm.arenaSeed = Number(data.data.seed) || 0;
+                    localBm.arenaSettled = false;
+                    collectBattleModel(localBm);
+                    var bmlist = [localBm];
+                    var bg = Cache.pkBg || "res/background/bg_1001.jpg";
+                    var resources = NumUnit.prepareLoadingRes(bmlist).concat(res_fight).concat([bg]);
+                    Loading.loadRes(resources, function () {
+                        if (!checkBattleModel(bmlist)) {
+                            Loading.remove();
+                            return;
+                        }
+                        var fs = new FightScene();
+                        // lock = true: đội tự đánh (PkExplain_pkintro3 điều 1); firstplay = true: trận
+                        // THẬT ⇒ onBattleEnd báo ArenaFightReport rồi mở bảng kết quả.
+                        fs.setBattleData([bg], bmlist, "", true, true, true, Number(data.data.seed) || 0);
+                        cc.director.runScene(fs);
+                    });
                 } else {
                     var bm;
                     try {

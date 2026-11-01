@@ -93,16 +93,17 @@ function boxReward(conf, boxId) {
   // T12 (arena_ladder.js): tài khoản mới nhận hạng TRỐNG ngẫu nhiên 2000–4000, còn `arena_rank_box` chỉ
   // có rương tới hạng 200 ⇒ phải leo vào top 200 bằng một trận THẮNG thật (ArenaFight + ArenaFightReport
   // như client báo kết quả), rồi mới kiểm thư thưởng hạng của mốc đó.
+  // #116: ArenaFight chỉ nhận đối thủ ĐANG hiện trên màn, nên phải MỞ BẢNG XẾP HẠNG (ArenaRank —
+  // PkRankView) rồi khiêu chiến một HÀNG CỦA BẢNG ĐÓ (top 50) — không bịa fighter_id ngoài danh sách.
   const need = async () => {
     let mine = Number(((await s.ask("ArenaInfo", [])).data || {}).rank.rank) || 0;
     if (mine > 0 && mine <= 200) return mine;
-    let foe = 0;
-    for (let r = 200; r >= 1 && !foe; r--) {
-      const id = ARENA.npcId(r); // NPC = 900000 + hạng, nguồn duy nhất: arena_foe/arena_ladder
-      if (!(await s.ask("PlayerArenaInfo", [id])).error) foe = id;
-    }
-    if (!foe) throw new Error("không tìm được đối thủ hạng ≤ 200 trong bảng xếp hạng");
-    await s.ask("ArenaFight", [foe, 1, "", "", 1]);
+    const rows = ((await s.ask("ArenaRank", [])).data || {}).ranks || [];
+    const row = rows.slice().sort((a, b) => Number(a.rank) - Number(b.rank)).find((x) => Number(x.rank) > 0 && Number(x.rank) < mine);
+    if (!row) throw new Error("bảng xếp hạng không có hàng nào để khiêu chiến");
+    const foe = Number(row.fighter_id);
+    const f = await s.ask("ArenaFight", [foe, 1, "", "", 1]);
+    if (f.error) throw new Error("ArenaFight: " + JSON.stringify(f.error));
     const rep = await s.ask("ArenaFightReport", [foe, 1, 0]);
     if (rep.error) throw new Error("ArenaFightReport: " + JSON.stringify(rep.error));
     mine = Number(((await s.ask("ArenaInfo", [])).data || {}).rank.rank) || 0;

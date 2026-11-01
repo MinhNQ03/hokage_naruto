@@ -1,5 +1,8 @@
 // T11C — Đấu trường: ArenaInfo là PkVo + thời gian chờ 600 s (#46); ArenaFight không còn luôn thắng,
 // kết quả client báo qua ArenaFightReport là chuẩn, hạng đổi + lịch sử ghi (#47).
+// T12f (#116/#117): ArenaFight KHÔNG tự đoán kết quả nữa — nó trả một TRẬN cho client tự chạy
+// (`local_fight` + `def_heros` + `seed`), hạng/lịch sử chỉ áp khi client báo ở ArenaFightReport; và chỉ
+// nhận đối thủ ĐANG hiện trong danh sách (5 ô MatchFighters / bảng xếp hạng ArenaRank vừa mở).
 // Đặc tả: work/docs/game_spec/dau_truong.md (§2 lượt/CD, §4 đổi hạng, §11 trận đấu), làm trái/đúng so với
 // client: PkView.js:68,124-131 (`new PkVo(data.rank)`, TIME_COLD 600, DAILY_FIGHTS 5), PkTeamSet.js:519-563,
 // ReplayScene.js:695-757 (báo kết quả), PkNoteVo.js (nhật ký), PkView.js:97-100 (khoá = hạng đối thủ).
@@ -102,8 +105,14 @@ async function login(name, pw) {
   const foe1 = foes1[0] || {};
   const f1 = await A.ask("ArenaFight", [Number(foe1.fighter_id), 1, "", "", 1]);
   const d1 = D(f1);
-  check(!errOf(f1) && (d1.isWin === 0 || d1.isWin === 1) && d1.skipReply === 1,
-    "ArenaFight trả skipReply=1 + isWin=" + d1.isWin + " (kết quả do server so chiến lực hai đội, không còn luôn 1)");
+  // #117: server không có engine mô phỏng ⇒ cấp đội thủ + hạt giống để client chạy trận thật; KHÔNG
+  // được trả `isWin` (kết quả do chính trận đấu quyết định) và không trả bảng kết quả thẳng (skipReply).
+  let d1Heros = [];
+  try { d1Heros = JSON.parse(d1.def_heros || "[]"); } catch (e) { d1Heros = []; }
+  check(!errOf(f1) && d1.local_fight === 1 && !d1.skipReply && d1.isWin === undefined
+    && Number(d1.seed) > 0 && d1Heros.length > 0,
+    "ArenaFight trả trận cho client tự chạy: local_fight=1, seed=" + d1.seed + ", đội thủ " + d1Heros.length +
+    " ninja, KHÔNG có isWin do server đoán");
   const ai2 = await info(A);
   check(Number(ai2.fightCount) === 1 && Number(ai2.lastFightTime) > 0,
     "sau trận: fightCount=1, lastFightTime=" + ai2.lastFightTime + " (mốc bắt đầu chờ " + TIME_COLD + " s)");
@@ -164,34 +173,50 @@ async function login(name, pw) {
   // Hai tài khoản mới nhận hạng trống NGẪU NHIÊN (arena_ladder.js: 2000–4000), nên vai do HẠNG quyết
   // định: bên hạng THẤP hơn (số lớn hơn) là bên công, thắng thì đổi chỗ với bên thủ — đúng luật "thắng
   // hạng cao hơn thì đổi hạng". Hạng của bên thủ là state của NGƯỜI KHÁC ⇒ ghi qua persist.editOther.
-  const upB = await auth("signup", ["t11c_ar_b_" + stamp, "pw" + stamp]);
-  const B = await login(upB[0], upB[1]);
-  const upD = await auth("signup", ["t11c_ar_d_" + stamp, "pw" + stamp]);
-  const D3 = await login(upD[0], upD[1]);
-  const bId = Number((await info(B)).rank.fighter_id);
-  const dId = Number((await info(D3)).rank.fighter_id);
-  const bRank0 = Number((await info(B)).rank.rank);
-  const dRank0 = Number((await info(D3)).rank.rank);
-  const atk = bRank0 > dRank0 ? B : D3;
-  const def = atk === B ? D3 : B;
-  const defId = atk === B ? dId : bId;
-  const atkRank0 = atk === B ? bRank0 : dRank0;
-  const defRank0 = atk === B ? dRank0 : bRank0;
-  check(defRank0 < atkRank0, "bên công hạng " + atkRank0 + " (thấp hơn) đánh bên thủ hạng " + defRank0 + " ⇒ thắng thì đổi chỗ");
-  const vs = await atk.ask("ArenaFight", [defId, 1, "", "", 777]);
-  const repDef = await atk.ask("ArenaFightReport", [defId, 1, 0]);
-  const atkRankAfter = Number((await info(atk)).rank.rank);
-  const defRankAfter = Number((await info(def)).rank.rank);
+  // #116: 5 ô chỉ chứa hạng trong dải NGAY TRÊN hạng của mình ([hạng − 5·step, hạng − 1],
+  // step = hạng/25), nên hai tài khoản phải có hạng ĐỦ GẦN nhau mới xuất hiện trong danh sách của nhau.
+  // Tạo vài tài khoản, chọn cặp đầu tiên thoả dải rồi "Đổi" tới khi bên thủ hiện ra (như người chơi).
+  const inBand = (atkR, defR) => {
+    if (!(atkR > defR)) return false;
+    const step = Math.max(1, Math.round(atkR / 25));
+    return defR >= atkR - step * 5;
+  };
+  const cands = [];
+  let pair = null;
+  for (let i = 0; i < 8 && !pair; i++) {
+    const up = await auth("signup", ["t11c_ar_p" + i + "_" + stamp, "pw" + stamp]);
+    if (!up || !up[0]) continue;
+    const s2 = await login(up[0], up[1]);
+    const row = (await info(s2)).rank || {};
+    cands.push({ up, s: s2, id: Number(row.fighter_id), rank: Number(row.rank) });
+    for (const a of cands) for (const b of cands) if (a !== b && !pair && inBand(a.rank, b.rank)) pair = [a, b];
+  }
+  const [atk, def] = pair || [cands[0], cands[1]];
+  const defId = def.id;
+  const atkRank0 = atk.rank, defRank0 = def.rank;
+  check(defRank0 < atkRank0 && inBand(atkRank0, defRank0),
+    "bên công hạng " + atkRank0 + " (thấp hơn) đánh bên thủ hạng " + defRank0 + " cùng dải ⇒ thắng thì đổi chỗ");
+  // #116: chỉ đánh được đối thủ ĐANG hiện, mà 5 ô là 5 hạng NGẪU NHIÊN trong dải của mình ⇒ gọi
+  // MatchFighters (nút "Đổi") tới khi hạng của bên thủ nằm trong danh sách đang hiện.
+  let vsShown = null;
+  for (let i = 0; i < 6000 && !vsShown; i++) {
+    const mf = D(await atk.s.ask("MatchFighters", []));
+    vsShown = Object.keys(mf).map((k) => mf[k]).find((x) => x && Number(x.fighter_id) === defId) || null;
+  }
+  check(!!vsShown, "đối thủ là NGƯỜI THẬT (id " + defId + ") xuất hiện trong danh sách đang hiện sau vài lần \"Đổi\"");
+  const vs = await atk.s.ask("ArenaFight", [defId, 1, "", "", 777]);
+  const repDef = await atk.s.ask("ArenaFightReport", [defId, 1, 0]);
+  const atkRankAfter = Number((await info(atk.s)).rank.rank);
+  const defRankAfter = Number((await info(def.s)).rank.rank);
   check(!errOf(vs) && !errOf(repDef) && atkRankAfter === defRank0 && defRankAfter === atkRank0,
     "thắng người thật: công " + atkRank0 + "→" + atkRankAfter + ", thủ " + defRank0 + "→" + defRankAfter + " (đổi hạng hai bên, thủ ghi qua editOther)");
   // Bên thủ đăng nhập lại: hạng đã đổi phải được LƯU (T5b ghi DB sau lệnh), không mất khi vào lại.
-  const defUp = def === B ? upB : upD;
-  try { def.ws.close(); } catch (e) { /* đã đóng */ }
+  try { def.s.ws.close(); } catch (e) { /* đã đóng */ }
   await new Promise((r) => setTimeout(r, 300));
-  const D2 = await login(defUp[0], defUp[1]);
+  const D2 = await login(def.up[0], def.up[1]);
   const d2Rank = Number((await info(D2)).rank.rank);
   check(d2Rank === atkRank0, "bên thủ đăng nhập lại: hạng " + d2Rank + " = " + atkRank0 + " (đã lưu DB)");
-  D2.close(); (def === B ? D3 : B).close();
+  D2.close(); atk.s.close();
 
   A.close();
   console.log("\n== TỔNG: PASS " + passes + " · FAIL " + fails + " ==");

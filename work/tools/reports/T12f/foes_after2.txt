@@ -1,0 +1,1 @@
+['Aburame Yanagihara', 'Taniguchi Kubo', 'Oohara Hamasaki']

@@ -7,14 +7,15 @@
 //  · MatchFighters: object khoá theo hạng, mỗi giá trị một PkVo; client tự gán `pkVo.rank = index`
 //    (PkView.js:97-100) nên khoá phải là hạng hiện tại của đối thủ.
 //  · ArenaFight: client gửi [fighter_id, "FIGHT_SCENE", "id,id,…", 2, requestId] (PkTeamSet.js:563) và
-//    đọc `arena_request_id` (khớp requestId), `skipReply` (1 = hiện thẳng bảng kết quả), `isWin` (1/0),
-//    `settled`, `reward{gold, items[{id,count}]}`. Mock không có engine replay nên trả `skipReply: 1` và
-//    tự quyết định kết quả bằng chính con số người chơi nhìn thấy: tổng chiến lực (`S.heroPower`, công
-//    thức client) của đội ra trận so với đội thủ.
-//  · ArenaFightReport [fighter_id, isWin, seed]: đường client BÁO KẾT QUẢ THẬT của trận nó vừa chạy
-//    (FightScene.js:883-891, ReplayScene.js:695-757 — client đối chiếu `isWin` với replay). Kết quả client
-//    báo là CHUẨN: nếu lệch với kết quả server vừa áp thì biên nhận misc.arenaLast được hoàn lại rồi áp
-//    lại theo kết quả client.
+//    đọc `arena_request_id` (khớp requestId), `local_fight` + `def_heros`/`seed` (client TỰ CHẠY trận như
+//    PvE rồi báo kết quả), hoặc `skipReply` (1 = hiện thẳng bảng kết quả) / `fight_data` (replay) của
+//    đường cũ. #117: mock KHÔNG có engine mô phỏng nên server KHÔNG được đoán kết quả — trước đây nó so
+//    tổng chiến lực rồi trả `skipReply: 1`, người chơi không thấy trận và gần như luôn "thất bại".
+//  · ArenaFightReport [fighter_id, isWin, seed, fight_data]: đường client BÁO KẾT QUẢ THẬT của trận nó
+//    vừa chạy (FightScene.js:883-891, ReplayScene.js:695-757). Đây là nơi DUY NHẤT áp hạng/lịch sử
+//    (#117); biên nhận trận đang chạy nằm ở arena_match.js (misc.arenaPending). Tham số 4 (client thêm)
+//    là biên bản REPLAY do chính engine vừa chạy ghi ra — lưu ở arena_replay.js để Lịch sử xem lại và
+//    chia sẻ trận ra đúng trận đó. Không có biên bản ⇒ không lưu gì (không bịa replay).
 //  · ArenaFightHistory: `history[]` → PkNoteVo {id, is_atk_win, rank_change, create_time, atk_*/def_*}.
 //
 // LUẬT (dau_truong.md): 5 lượt/ngày, chờ 600 s giữa hai trận (PkView.TIME_COLD), thắng mà hạng bên công
@@ -30,6 +31,10 @@ const persist = require("../db/persist");
 const SIDE = require("../side_effects");
 
 const LADDER = require("../arena_ladder");
+// Một trận đang chạy: biên nhận (hạng/đội hai bên + seed) — căn cứ DUY NHẤT để áp kết quả client báo.
+const MATCH = require("../arena_match");
+// Biên bản replay của trận (client chạy trận + ghi) — nguồn cho "xem lại" và "chia sẻ trận".
+const REPLAY = require("../arena_replay");
 
 const ARENA_DAILY_FIGHTS = 5; // PkView.js:604 DAILY_FIGHTS
 const ownIds = () => Object.keys(S.heroes).map(Number).slice(0, LADDER.TEAM_SIZE);
@@ -122,17 +127,17 @@ function history() {
 }
 
 // ---- áp kết quả một trận: hạng (đổi khi thắng), số trận thắng, lịch sử ---------------------------
-// Trả về BIÊN NHẬN đủ để hoàn lại (ArenaFightReport có thể báo kết quả khác): hạng trước hai bên + id dòng
-// lịch sử. Đối thủ là nhân vật thật thì hạng của họ là state CỦA NGƯỜI KHÁC ⇒ chỉ ghi qua editOther.
-function settle(foe, isWin) {
-  const me = adminRow();
-  const myRank0 = me.rank;
-  const foeRank0 = Number(foe.rank) || 0;
+// `receipt` = biên nhận lúc vào trận (arena_match.arm): chụp sẵn hạng hai bên + hai đội, nên dòng lịch
+// sử đúng kể cả khi đội hình/hạng đã đổi trong lúc đánh. Kết quả là của TRẬN client vừa chạy — server
+// không tự đoán (#117). Đối thủ là nhân vật thật thì hạng của họ là state CỦA NGƯỜI KHÁC ⇒ chỉ ghi qua
+// editOther.
+function settle(receipt, isWin) {
+  const foeRank0 = Number(receipt.foeRank) || 0;
+  const myRank0 = Number(receipt.myRank) || 0;
   let rankChange = 0;
-  let swap = null;
   if (isWin && foeRank0 > 0 && myRank0 > foeRank0) {
     // "Khiêu chiến thắng, nếu hạng bên công thấp hơn (số lớn hơn) sẽ đổi hạng với bên thủ" (dau_truong.md).
-    swap = LADDER.swapWin(S.currentPlayerId(), foeRank0);
+    const swap = LADDER.swapWin(S.currentPlayerId(), foeRank0);
     if (swap) {
       rankChange = myRank0 - foeRank0;
       S.arena.rank = foeRank0;
@@ -146,50 +151,12 @@ function settle(foe, isWin) {
   const myRankNow = myRank();
   const best0 = Number(S.arena.best_rank) || 0;
   if (myRankNow && (!best0 || myRankNow < best0)) S.arena.best_rank = myRankNow;
-  // Thư mốc hạng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFight và ArenaFightReport đều đi
-  // qua settle/unsettle), nên mỗi mốc chỉ một thư: loại 6 lần đầu vào top 2000, loại 7 khi hạng cao
-  // nhất vừa được cải thiện (bug #48).
+  // Thư mốc hạng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFightReport), nên mỗi mốc chỉ một
+  // thư: loại 6 lần đầu vào top 2000, loại 7 khi hạng cao nhất vừa được cải thiện (bug #48).
   SIDE.arenaFirst2kMail(S.getState());
   if (best0) SIDE.arenaBestRankMail(S.getState(), best0, myRankNow);
   saveMyCard();
-  const note = {
-    id: (Date.now() % 100000000) + history().length,
-    is_atk_win: isWin ? 1 : 0,
-    viewer_is_win: isWin ? 1 : 0,
-    rank_change: rankChange,
-    viewer_rank_change: rankChange,
-    create_time: Math.floor(Date.now() / 1000),
-    atk_id: me.fighter_id, atk_name: me.player_name, atk_lv: me.player_lv, atk_icon: me.icon,
-    atk_win_count: Number(S.arena.win_count) || 0, atk_heros: me.atk_heros,
-    def_id: foe.fighter_id, def_name: foe.player_name, def_lv: foe.player_lv, def_icon: foe.icon,
-    def_win_count: Number(foe.win_count) || 0, def_heros: foe.def_heros || "[]",
-    viewer_is_attacker: 1,
-  };
-  history().unshift(note);
-  if (history().length > 20) history().length = 20;
-  const receipt = { at: Math.floor(Date.now() / 1000), foeId: Number(foe.fighter_id), isWin: isWin ? 1 : 0,
-    myRank0, foeRank0, noteId: note.id, swap };
-  S.misc.arenaLast = receipt;
-  return receipt;
-}
-
-// Hoàn lại một biên nhận (khi client báo kết quả khác với ước lượng của mock).
-function unsettle(receipt) {
-  if (!receipt) return;
-  if (receipt.swap) {
-    LADDER.unswap(receipt.swap);
-    if (receipt.swap.foePid) {
-      persist.editOther(receipt.swap.foePid, "ArenaFightReport", [receipt.swap.foePid], (st) => {
-        if (st.arena) st.arena.rank = Number(receipt.foeRank0) || 0;
-      });
-    }
-  }
-  S.arena.rank = myRank() || Number(receipt.myRank0) || 0;
-  if (receipt.isWin) S.arena.win_count = Math.max(0, (Number(S.arena.win_count) || 0) - 1);
-  const idx = history().findIndex((h) => Number(h.id) === Number(receipt.noteId));
-  if (idx >= 0) history().splice(idx, 1);
-  // best_rank là hạng cao nhất TỪNG đạt; hoàn lại một trận thắng có thể để lại mốc cao hơn thật — nó chỉ
-  // nuôi thành tựu 70001-70004 + thư hạng, và hạng cao nhất đã đạt thì không "mất" khi thua lại.
+  return MATCH.note(S.getState(), receipt, isWin, rankChange, Number(S.arena.win_count) || 0, true);
 }
 
 // Một trận chỉ tiêu 1 lượt: kiểm lượt + thời gian chờ tại MỘT chỗ (ArenaFight là lệnh duy nhất tiêu lượt).
@@ -213,6 +180,58 @@ function enter() {
   return null;
 }
 
+// ---------------------------------------------------------------- danh sách ĐANG hiện (client vẽ)
+// PkView vẽ 5 ô từ `MatchFighters` (nút "Đổi" gọi lại đúng lệnh này) và màn Bảng xếp hạng vẽ từ
+// `ArenaRank`. Danh sách lần gần nhất lưu theo NHÂN VẬT (S.misc.arenaFoes, phân loại ở live_state.js):
+//   · `ranks` = 5 hạng đang hiện ⇒ lần bốc sau phải KHÁC lần trước (#116, nút "Đổi" phải đổi danh sách),
+//   · `ids`   = fighter_id của 5 ô, `board` = của bảng xếp hạng vừa mở, `pick` = đối thủ vừa bấm xem
+//     chi tiết ⇒ ArenaFight chỉ nhận đối thủ ĐANG HIỆN (và mọi đối thủ hiện ra đều đánh được — #115).
+function shownBag() {
+  const b = S.misc.arenaFoes;
+  const ok = b && typeof b === "object" && !Array.isArray(b);
+  if (!ok) S.misc.arenaFoes = { ranks: [], ids: [], board: [], pick: 0 };
+  const bag = S.misc.arenaFoes;
+  for (const k of ["ranks", "ids", "board"]) if (!Array.isArray(bag[k])) bag[k] = [];
+  if (!Number(bag.pick)) bag.pick = 0;
+  return bag;
+}
+const idsOf = (rows) => rows.map((row) => Number(row && row.fighter_id)).filter(Boolean);
+function showList(rows) {
+  const bag = shownBag();
+  bag.ranks = rows.map((row) => Number(row.rank)).filter(Boolean);
+  bag.ids = idsOf(rows);
+  return rows;
+}
+
+// Trận client TỰ CHẠY (#117): server cấp hạt giống + ĐỘI THỦ (bản ghi ninja đầy đủ) để client dựng
+// FightScene như PvE; kết quả trận do engine của client quyết định rồi báo lại ở ArenaFightReport.
+function localFight(foe, seed, requestId) {
+  return {
+    skipReply: 0, local_fight: 1, fight_data: "", seed, settled: false, reward: {},
+    arena_request_id: requestId,
+    foe_id: Number(foe.fighter_id),
+    def_heros: JSON.stringify(foe.def_recs || []),
+    def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
+    def_icon: Number(foe.icon) || 10010,
+  };
+}
+
+// Biên bản replay client gửi kèm kết quả: kiểm ĐÚNG dạng mà chính client đòi khi phát lại
+// (PkTeamSet.js:605 — `bm` chuỗi, `result` boolean, `seed` khớp trận, `arena_protocol === 2`,
+// `maxframetime > 0`). Sai dạng ⇒ KHÔNG lưu (không bao giờ phục vụ một replay giả); kết quả trận vẫn áp
+// theo client báo (nguồn chuẩn, #47) — chỉ mất phần xem lại của đúng trận đó.
+function replayRecord(raw, seed, isWin) {
+  if (typeof raw !== "string" || !raw || raw.length > REPLAY.MAX_RECORD) return "";
+  let rec;
+  try { rec = JSON.parse(raw); } catch (e) { return ""; }
+  if (!rec || typeof rec.bm !== "string" || !rec.bm) return "";
+  if (typeof rec.result !== "boolean" || rec.result !== isWin) return "";
+  if (!Number(seed) || Number(rec.seed) !== Number(seed)) return "";
+  if (Number(rec.arena_protocol) !== 2) return "";
+  if (!(Number(rec.maxframetime) > 0)) return "";
+  return raw;
+}
+
 module.exports = {
   ArenaInfo: () => {
     const fail = enter();
@@ -224,11 +243,15 @@ module.exports = {
       lastFightTime: LIVE.cdAt(S.getState(), "arena"),
     };
   },
+  // Nút "Đổi" (#116): mỗi lần gọi bốc 5 hạng KHÁC lần trước, trong dải cao hơn mình.
   MatchFighters: () => {
     const fail = enter();
     if (fail) return fail;
+    const ranks = LADDER.matchRanks(myRank(), shownBag().ranks);
+    const rows = ranks.map((r) => rowAt(r));
+    showList(rows);
     const out = {};
-    for (const r of LADDER.matchRanks(myRank())) out[r] = rowAt(r);
+    for (const row of rows) out[Number(row.rank)] = row;
     return out;
   },
   ArenaRank: () => {
@@ -238,17 +261,22 @@ module.exports = {
     for (let r = 1; r <= 50; r++) ranks.push(rowAt(r));
     const mine = myRank();
     if (mine > 50) ranks.push(adminRow());
+    // Bảng xếp hạng cũng là danh sách người chơi ĐANG nhìn ⇒ hàng trong đó đánh được (#115).
+    shownBag().board = idsOf(ranks);
     return { ranks };
   },
   PlayerArenaInfo: (params = []) => {
     const id = Number((params || [])[0]);
     const f = foeRow(id);
     if (!f) return E.arenaFoe();
+    // Client LUÔN gửi lệnh này khi người chơi bấm vào một đối thủ, TRƯỚC khi mở màn đội hình để đánh
+    // (PkFoeItemRender.onPk, PkRankItemRender.onShow ⇒ PkFoeDetial ⇒ PkTeamSet) ⇒ nhớ id vừa xem.
+    shownBag().pick = id;
     return { def_heros: JSON.stringify(f.def_recs || []), fight_value: f.fight_value, win_count: f.win_count };
   },
 
-  // Vào trận: kiểm lượt + chờ + đối thủ, tiêu 1 lượt, đặt mốc chờ 600 s rồi áp kết quả.
-  // skipReply = 1: client hiện thẳng bảng kết quả bằng `isWin` server trả (PkTeamSet.js:519-530).
+  // Vào trận: kiểm lượt + chờ + đối thủ, TIÊU 1 lượt, đặt mốc chờ 600 s, rồi giao trận cho client chạy
+  // (local_fight). Kết quả + hạng/lịch sử chỉ được áp khi client báo ở ArenaFightReport (#117).
   ArenaFight: (params = []) => {
     const p = params || [];
     const foeId = Number(p[0]);
@@ -257,39 +285,60 @@ module.exports = {
     if (locked) return locked;
     const foe = foeRow(foeId);
     if (!foe) return E.arenaFoe();
+    // Chỉ khiêu chiến đối thủ ĐANG hiện (5 ô MatchFighters / bảng xếp hạng vừa mở): #116.
+    const bag = shownBag();
+    if (!bag.ids.includes(foeId) && !bag.board.includes(foeId) && Number(bag.pick) !== foeId) return E.arenaFoe();
     const fail = fightAllowed();
     if (fail) return fail;
+    // Trận trước mở mà chưa có kết quả (client biến mất trước khi báo — đóng tab, rớt mạng): KHÔNG bịa
+    // kết quả cho nó, bỏ biên nhận rồi mở trận mới; lượt của trận cũ vẫn đã tiêu. Thoát giữa trận KHÔNG
+    // phải thua: client mô phỏng nốt bằng chính engine với cùng seed rồi báo kết quả thật
+    // (FightScene.finishArenaFight ⇒ ArenaFightReport).
+    MATCH.take(S.getState());
     // Đội ra trận: danh sách id client gửi (params[2]); bỏ id không sở hữu.
     const sent = String(p[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
     const atk = sent.length ? sent : lineupOf(1);
-    const atkPower = teamPower(atk.map((id) => S.heroes[id]));
-    // Đội thủ: NPC dùng bộ ninja của nó; nhân vật thật dùng đội thủ đã lưu của họ (đọc, không sửa).
-    const defPower = Number(foe.fight_value) || 0;
-    // Hoà cũng là thua: trận quá thời gian tính là thua (PkExplain_pkintro3 điều 3).
-    const isWin = atkPower > defPower;
     S.arena.fight_count = (Number(S.arena.fight_count) || 0) + 1;
     LIVE.setCd(S.getState(), "arena");
-    settle(foe, isWin);
-    return {
-      skipReply: 1, isWin: isWin ? 1 : 0, settled: 1, seed: 0, fight_data: "",
-      reward: {}, arena_request_id: p[4],
-    };
+    const seed = 1 + Math.floor(Math.random() * 2147483646);
+    const me = adminRow();
+    MATCH.arm(S.getState(), {
+      foeId, foeRank: Number(foe.rank) || 0, myRank: Number(me.rank) || 0, seed,
+      atk: {
+        fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon,
+        heros: JSON.stringify(atk.map((hero_id) => ({ hero_id }))),
+      },
+      foe: {
+        fighter_id: foe.fighter_id, player_name: foe.player_name, player_lv: foe.player_lv,
+        icon: foe.icon, win_count: foe.win_count, heros: foe.def_heros || "[]",
+      },
+    });
+    return localFight(foe, seed, p[4]);
   },
 
-  // Kết quả THẬT client vừa chạy: chuẩn hơn ước lượng của mock. Lệch thì hoàn lại rồi áp lại.
+  // Kết quả THẬT của trận client vừa chạy — NƠI DUY NHẤT áp hạng/lịch sử (#117).
   ArenaFightReport: (params = []) => {
     const p = params || [];
     const foeId = Number(p[0]);
     const isWin = Number(p[1]) === 1;
-    const last = S.misc.arenaLast;
-    if (!last || Number(last.foeId) !== foeId) return E.fightExpired();
-    if ((last.isWin === 1) !== isWin) {
+    const pend = MATCH.pending(S.getState());
+    if (pend && Number(pend.foeId) === foeId) {
       const foe = foeRow(foeId);
       if (!foe) return E.arenaFoe();
-      unsettle(last);
-      settle(foe, isWin);
+      MATCH.take(S.getState());
+      const row = settle(pend, isWin);
+      // Biên bản replay client gửi kèm (tham số 4 — chính engine vừa chạy ghi ra): giữ lại để Lịch sử
+      // xem lại và chia sẻ trận ra ĐÚNG trận này (arena_replay.js). Không có/sai dạng ⇒ không lưu.
+      const rec = replayRecord(p[3], pend.seed, isWin);
+      if (row && rec) REPLAY.put(row.id, row, rec);
+      return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: rec ? 1 : 0 };
     }
-    return { isWin: isWin ? 1 : 0, reward: {} };
+    // Báo lại lần hai cho ĐÚNG trận vừa áp (client gửi lặp): trả kết quả đã áp, không ghi thêm lần nữa.
+    const last = S.misc.arenaLast;
+    if (last && Number(last.foeId) === foeId && Number(last.isWin) === (isWin ? 1 : 0)) {
+      return { isWin: isWin ? 1 : 0, reward: {} };
+    }
+    return E.fightExpired();
   },
 
   ArenaFightHistory: () => ({ history: history() }),
