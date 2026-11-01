@@ -98,10 +98,12 @@ const probes = [];
 for (const e of READ_ONLY) {
   const cmd = typeof e === "string" ? e : e.cmd;
   if (!handlers[cmd]) continue;
-  for (const params of typeof e === "string" ? PROBE_PARAMS : [e.params]) probes.push({ cmd, params });
+  for (const raw of typeof e === "string" ? PROBE_PARAMS : [e.params]) probes.push({ cmd, params: raw });
 }
 probes.push({ cmd: "__LeakRead", params: undefined });
-const probeAll = (st) => probes.map((p) => on(st, () => norm(handlers[p.cmd](p.params))));
+// `params` có thể là HÀM (delta_audit: tính lại sau restore(), vd PlayerArenaInfo lấy đối thủ từ
+// MatchFighters) ⇒ gọi lại mỗi lần probe.
+const probeAll = (st) => probes.map((p) => on(st, () => norm(handlers[p.cmd](typeof p.params === "function" ? p.params() : p.params))));
 
 // Warm up lazy per-character values, then keep only probes that read the same twice in a row.
 const CHARS = { B, C, D };

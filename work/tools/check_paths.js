@@ -62,39 +62,57 @@ const askOne = (cmd, params) => new Promise((resolve) => {
 // nạp khi có người ĐĂNG NHẬP, còn kết nối /rpc của bộ kiểm không đăng nhập (nhân vật id 0, chưa đặt tên)
 // nên tên nào cũng "không tìm thấy" — không phải lỗi của server. Phép kiểm phải hỏi bằng một phiên
 // THẬT: đăng ký + Login + đặt tên (CreateRole) rồi tra chính tên đó, như người chơi nhắn riêng.
-let playerIdSessions = 0;
-async function askPlayerId() {
-  const name = "Paths" + Date.now().toString(36).slice(-6) + playerIdSessions++;
-  const acc = name.toLowerCase();
+// Một phiên ĐĂNG NHẬP THẬT (đăng ký + Login + đặt tên) — cần cho các lệnh mà kết nối /rpc của bộ kiểm
+// (chưa đăng nhập, nhân vật id 0, chưa có tên) không thể kiểm đúng: danh bạ tên chỉ nạp lúc Login, và
+// chat cần NGƯỜI GỬI/NGƯỜI NHẬN có thật.
+let sessions = 0;
+async function freshSession() {
+  const name = "Paths" + Date.now().toString(36).slice(-6) + sessions++;
   const reg = await fetch("http://127.0.0.1:" + PORT + "/auth?api=signup", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([acc, "123456"]),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([name.toLowerCase(), "123456"]),
   }).then((r) => r.json()).catch(() => null);
-  if (!reg) return { timeout: true };
+  if (!reg) return null;
   const s = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
   const wait = new Map();
   s.on("message", (m) => {
     const pkg = JSON.parse(m.toString());
     const cb = wait.get(pkg.func_name);
-    if (cb) { wait.delete(pkg.func_name); cb(pkg); }
+    if (cb && !pkg.push) { wait.delete(pkg.func_name); cb(pkg); }
   });
   await new Promise((res, rej) => { s.on("open", res); s.on("error", rej); });
   const send = (cmd, params) => new Promise((res) => {
     wait.set(cmd, res);
     s.send(JSON.stringify({ func_name: cmd, params }));
-    setTimeout(() => { if (wait.has(cmd)) { wait.delete(cmd); res({ timeout: true }); } }, 1500);
+    setTimeout(() => { if (wait.has(cmd)) { wait.delete(cmd); res({ timeout: true }); } }, 2500);
   });
+  const login = await send("Login", [reg[0], reg[1], 0]);
+  await send("CreateRole", [name]);
+  return { s, send, name, id: Number((login.data || {}).player_id) || 0 };
+}
+
+// GetPlayerId tra tên trong danh bạ của server (name_index.idOf): hỏi bằng chính phiên thật của mình.
+async function askPlayerId() {
+  const a = await freshSession();
+  if (!a) return { timeout: true };
+  try { return await a.send("GetPlayerId", [a.name]); } finally { a.s.close(); }
+}
+
+// Chat cần NỘI DUNG và NGƯỜI NHẬN có thật; gửi tin RIÊNG (type -2) giữa 2 phiên thật để KHÔNG bỏ rác vào
+// kênh Thế giới của mock dùng chung (trước đây gửi world ⇒ bước `seed_groups_audit` thấy lịch sử chat
+// của tài khoản mới và đỏ oan). 4 đường dẫn client đọc vẫn đủ: chat / chat.player_id / chat.send_to / value.
+async function askChat() {
+  const a = await freshSession();
+  const b = await freshSession();
+  if (!a || !b) { if (a) a.s.close(); if (b) b.s.close(); return { timeout: true }; }
   try {
-    await send("Login", [reg[0], reg[1], 0]);
-    await send("CreateRole", [name]);
-    return await send("GetPlayerId", [name]);
-  } finally { s.close(); }
+    const to = await a.send("GetPlayerId", [b.name]);
+    const toId = Number((to.data || {}).playerId) || 0;
+    if (!toId) return to;
+    return await a.send("Chat", [-2, b.name, toId, "kiểm thử đường dẫn"]);
+  } finally { a.s.close(); b.s.close(); }
 }
 
 const PARAMS = {
-  // Gửi chat cần NỘI DUNG: gọi `Chat []` thì server trả lỗi "nội dung tin nhắn không được để trống"
-  // (đúng luật chat_store.js) và 4 đường dẫn client đọc (`chat`, `chat.player_id`, `chat.send_to`,
-  // `value`) bị báo "missing" oan. Gửi một tin thật như người chơi, y như cách GetPlayerId ở dưới.
-  Chat: async () => [0, "", 0, "kiểm thử đường dẫn"],
   TreasureInfo: async () => {
     // Đã có mỏ thì hỏi luôn mỏ đó; chưa có mới chiếm một mỏ (chạy lại nhiều lần vẫn ổn định).
     const mine = (((await askOne("PlayerTreasure", [])).data) || {}).treasures || [];
@@ -106,6 +124,7 @@ const PARAMS = {
 };
 const ask = async (cmd) => {
   if (cmd === "GetPlayerId") return askPlayerId();
+  if (cmd === "Chat") return askChat();
   if (PROBE[cmd]) return probeAsk(cmd);
   const setup = FIGHT_SETUP[cmd];
   if (!setup) return askOne(cmd, PARAMS[cmd] ? await PARAMS[cmd]() : []);

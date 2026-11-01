@@ -38,6 +38,8 @@ const SERVER_DIR = path.join(__dirname, "../server");
 const { pool: dbPool } = require(path.join(SERVER_DIR, "db/config"));
 // Trạng thái khởi đầu (một nguồn: data/starter.json + INIT_* trong state.makeState).
 const S = require(path.join(SERVER_DIR, "state"));
+// Luật "đối thủ Đấu trường" dùng chung (MatchFighters như client) — xem work/tools/arena_foe.js.
+const ARENA = require("./arena_foe");
 
 const CFG = {
   port: Number(process.env.MOCK_PORT || 8899),

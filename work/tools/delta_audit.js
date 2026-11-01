@@ -678,6 +678,10 @@ const fail = (msg) => { fails.push(msg); console.log("FAIL  " + msg); };
 
 // coverage: exactly one group per effective handler
 const caseCmds = new Set(CASES.map((c) => c.cmd));
+// HỢP ĐỒNG: một entry READ_ONLY có thể có `params` là MẢNG hoặc HÀM. Hàm được gọi lại sau mỗi
+// `restore()` (cần cho lệnh phụ thuộc state vừa khôi phục, vd PlayerArenaInfo lấy đối thủ từ
+// MatchFighters). Mọi nơi TIÊU THỤ `READ_ONLY` (new_account_audit, isolation_audit) phải gọi hàm —
+// nếu không, params bị JSON bỏ qua/Number(NaN) và phép kiểm lặng lẽ kiểm nhánh lỗi.
 const roName = (e) => (typeof e === "string" ? e : e.cmd);
 const roParams = (e) => (typeof e === "string" ? undefined : e.params);
 const roSet = new Set(READ_ONLY.map(roName));

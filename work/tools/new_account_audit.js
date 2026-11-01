@@ -426,7 +426,10 @@ const REFUSED = {
   const paramsOf = {};
   for (const e of rpc.READ_ONLY) {
     const name = typeof e === "string" ? e : e.cmd;
-    if (e && e.params) paramsOf[name] = e.params;
+    // Chỉ nhận params TĨNH (mảng). delta_audit có entry params là HÀM (tính lại sau restore(), vd
+    // PlayerArenaInfo lấy đối thủ từ MatchFighters in-process) — hàm đó chạy trong TIẾN TRÌNH NÀY, không
+    // phải mock đang kiểm, nên không dùng được ở đây; các lệnh cần tham số có nhánh riêng bên dưới.
+    if (e && Array.isArray(e.params)) paramsOf[name] = e.params;
   }
   const readSet = new Set(rpc.READ_ONLY.map((e) => (typeof e === "string" ? e : e.cmd)));
   for (const name of Object.keys(handlers)) if (/^Get|Info$|List$/.test(name)) readSet.add(name);
@@ -436,7 +439,10 @@ const REFUSED = {
   for (const [reason, list] of Object.entries(NOT_OWN)) for (const n of list) notOwn.set(n, reason);
   // ctx.heroes/attr phải có trước khi kiểm các lệnh khác (đội hình, chiến lực, ...), nên chạy 3 lệnh
   // nạp state trước rồi mới tới phần còn lại (vẫn là TOÀN BỘ readSet, chỉ khác thứ tự gọi).
-  const FIRST = ["PlayerInfo", "BagInfo", "GetHeros"];
+  // `ArenaInfo` phải chạy TRƯỚC `PlayerArenaInfo`: đúng luồng người chơi (mở màn Đấu trường thì server mới
+  // cấp hạng lần đầu, arena_ladder.ensureRank); chưa vào đấu trường lần nào thì `PlayerArenaInfo [mình]`
+  // trả 20003 là ĐÚNG (foeRow → rankOf = 0), không phải seed.
+  const FIRST = ["PlayerInfo", "BagInfo", "GetHeros", "ArenaInfo"];
   const order = FIRST.filter((n) => readSet.has(n)).concat([...readSet].sort().filter((n) => !FIRST.includes(n)));
   const ctx = { me, heroes: {}, attr: {} };
   let checked = 0;
