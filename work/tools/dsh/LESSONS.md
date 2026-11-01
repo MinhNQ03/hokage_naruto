@@ -160,3 +160,9 @@ LUẬT: mọi tài nguyên một job/test dùng — cổng, schema, kênh NOTIFY
 tạm, tên Chrome profile — phải mang định danh của job (MOCK_PORT/schema) hoặc chứng minh chỉ đọc. Gặp lỗi
 "chỉ đỏ khi song song": KHÔNG tăng timeout, KHÔNG chạy lại cho qua — tìm tài nguyên chung trước tiên
 (grep LISTEN|NOTIFY|pg_notify|advisory|writeFileSync|data/*.json|cổng cứng), rồi thêm kiểm tra theo LOẠI.
+
+## Không tự chế luật game (2026-11-01, người dùng sửa J29)
+Prompt J29 (Claude viết) ghi "thoát giữa trận = thua" — SAI: game thật thoát chỉ là bỏ qua phần xem, trận vẫn tính
+hết, kết quả do trận quyết định, trận được lưu để xem lại/chia sẻ (PkTeamSet.js:566 "Be added to the battle record").
+Luật nào cũng phải có nguồn (client code / ConfigData / docs/game_spec); diễn giải một dòng giải thích (vd PkExplain điều 3
+"hết thời gian = thua") không được mở rộng sang trường hợp khác. Không có nguồn ⇒ ghi "chưa xác định", hỏi người dùng.
