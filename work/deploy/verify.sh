@@ -176,6 +176,17 @@ if [ -n "$HOTV" ]; then
 else
   bad "không có /static/hotfix/vn/version.manifest — app APK/IPA sẽ tự thoát ngay màn đầu"
 fi
+# Danh sách server phải cho điện thoại địa chỉ WebSocket ĐI ĐƯỢC TỪ NGOÀI (gọi thẳng IP công khai, không
+# qua tunnel): 127.0.0.1 ở đây = app báo "Không thể kết nối" sau khi đăng nhập.
+if [ "${SELFTEST:-0}" != 1 ]; then
+  PUB_IP=${HOST#*@}
+  SIP=$(curl -s -m 10 -X POST "http://${PUB_IP}:${GAME_PORT}/auth?api=get_server_list" -d '[]' \
+        | jq -r '.servers[0].serverip // empty' 2>/dev/null || true)
+  case "$SIP" in
+    ""|127.*|localhost*) bad "danh sách server trả địa chỉ WebSocket '$SIP' — điện thoại không nối được" ;;
+    *) ok "danh sách server trả địa chỉ WebSocket công khai ($SIP)" ;;
+  esac
+fi
 
 # Biến môi trường cho các công cụ: trỏ vào tunnel (hoặc mock local khi self-test).
 export MOCK_PORT=$TARGET_PORT

@@ -68,12 +68,23 @@ function clientStatus(s) { return s === "maintenance" ? 7 : s === "closed" ? 5 :
 
 function fail(api, msg) { console.log("[HTTP] " + api + " error: " + msg); }
 
-async function serverList() {
+// Địa chỉ WebSocket gửi cho client: PUBLIC_HOST (vd "1.2.3.4:8899" hoặc tên miền) nếu đặt, không thì đúng
+// Host client vừa dùng để gọi /auth. Trước đây cứng 127.0.0.1 ⇒ app trên điện thoại nối vào chính nó
+// ("Không thể kết nối"); web chạy cùng máy và tunnel_gateway (viết lại) nên không lộ.
+function publicHost(req) {
+  const h = String(process.env.PUBLIC_HOST || (req && req.headers.host) || "").trim();
+  const m = /^\[?([A-Za-z0-9.:-]+?)\]?(?::(\d+))?$/.exec(h);
+  if (!m || !m[1]) return { host: "127.0.0.1", port: PORT };
+  return { host: m[1], port: Number(m[2]) || PORT };
+}
+
+async function serverList(req) {
   const { rows } = await db.pool.query("SELECT id, name, status, open_at FROM servers ORDER BY id");
+  const pub = publicHost(req);
   return {
     servers: rows.map((r) => ({
       id: r.id, name: r.name, status: clientStatus(r.status),
-      host: "127.0.0.1", port: PORT, serverip: "127.0.0.1:" + PORT,
+      host: pub.host, port: pub.port, serverip: pub.host + ":" + pub.port,
       newer: 1, hot: 1, remark: "local",
     })),
   };
@@ -179,7 +190,7 @@ const httpServer = http.createServer((req, res) => {
             case "signin": return res.end(JSON.stringify(await authSignin(params)));
             case "signup": return res.end(JSON.stringify(await authSignup(params)));
             case "check_guest_user": return res.end(JSON.stringify(await authGuest(params)));
-            case "get_server_list": return res.end(JSON.stringify(await serverList()));
+            case "get_server_list": return res.end(JSON.stringify(await serverList(req)));
             case "get_notifications": return res.end(JSON.stringify(await notificationsResponse()));
             case "change_password": return res.end(JSON.stringify(await authChangePassword(params)));
             case "change_username": return res.end(JSON.stringify(await authChangeUsername(params)));

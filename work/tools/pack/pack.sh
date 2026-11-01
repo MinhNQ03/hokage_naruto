@@ -49,6 +49,15 @@ log "main.js + src: $(find "$STAGE/src" -name '*.js' | wc -l) file JS, $N file t
 # main.js native đặt thứ tự tìm file res_vn/ → res_common/ → gốc, và res_<lang>/src có bản code CŨ trùng tên
 # (505 file + 32 Config*.js riêng của vn): phải chép đè code mới vào đó, nếu không engine nạp code cũ.
 OVERLAY="res_vn res_common res_en"
+# Ảnh đã Việt hoá TAY trên bản giải mã (có bản *.orig.* bên cạnh, vd res_vn/res/landing.png "Tài khoản/Mật
+# khẩu"): bản web dùng ảnh này, còn gói gốc vẫn là ảnh mã hoá chữ Trung → đưa bản PNG đã sửa vào gói.
+DECODED=${PACK_DECODED:-$SRC_ROOT/work/decoded}
+patched_assets() {  # in "<đường dẫn tương đối trong bundle>\t<file nguồn>"
+  [ -d "$DECODED" ] || return 0
+  find "$DECODED" -name '*.orig.*' | while IFS= read -r o; do
+    f=${o/.orig./.}; [ -f "$f" ] && printf '%s\t%s\n' "${f#"$DECODED"/}" "$f"
+  done
+}
 fix_manifests() {   # manifest cập nhật nóng: bỏ IP production cũ + version = $VER (server trả đúng $VER ⇒
                     # AssetsManager so BẰNG NHAU ⇒ ALREADY_UP_TO_DATE; 2 gói mẫu lệch nhau 1.0.3.68 / 1.0.4.00)
   find "$1" -name '*project.manifest' -print0 | xargs -0 python3 -I -c '
@@ -100,6 +109,7 @@ build_apk() {
   rm -rf "$a"; mkdir -p "$a/assets"
   cp "$STAGE/main.js" "$a/assets/main.js"; cp -r "$STAGE/src" "$a/assets/src"
   for r in $OVERLAY; do mkdir -p "$a/assets/$r"; cp -r "$STAGE/src" "$a/assets/$r/src"; done
+  patched_assets | while IFS=$'\t' read -r rel f; do mkdir -p "$(dirname "$a/assets/$rel")"; cp "$f" "$a/assets/$rel"; log "ảnh đã sửa: assets/$rel"; done
   unzip -q -o "$APK_IN" assets/project.json AndroidManifest.xml 'assets/*project.manifest' -d "$a"
   fix_manifests "$a/assets"
   python3 -I - "$a/assets/project.json" <<'PY'
@@ -127,6 +137,7 @@ build_ipa() {
   rm -rf "$d/$APP/src" "$d/$APP/_CodeSignature" "$d/$APP/embedded.mobileprovision"
   cp "$STAGE/main.js" "$d/$APP/main.js"; cp -r "$STAGE/src" "$d/$APP/src"
   for r in $OVERLAY; do cp -r "$STAGE/src/." "$d/$APP/$r/src/"; done
+  patched_assets | while IFS=$'\t' read -r rel f; do cp "$f" "$d/$APP/$rel"; log "ảnh đã sửa: $rel"; done
   fix_manifests "$d/$APP"
   python3 -I - "$d/$APP/Info.plist" "$VER" <<'PY'
 import plistlib, sys
