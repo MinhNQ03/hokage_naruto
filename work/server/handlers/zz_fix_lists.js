@@ -70,6 +70,11 @@ module.exports = {
     const soul = CONFIG.item.find((r) => r.item_type === 2 && r.merge_id === heroId);
     const have = soul ? Number(S.items[soul.id]) || 0 : 0;
     if (have < need) return E.noSoul(need);
+    // KHÔNG trừ hồn: đây là MỐC (threshold) chứ không phải giá — `docs/game_spec/beast.md:38`
+    // ("Hồn KHÔNG bị trừ (client đọc lại cùng số hồn và so với mốc kế tiếp)"): màn Vĩ thú hiện
+    // `findSoulNum(hero)/unLock_soul[đã mở]` và client chỉ so sánh, không tự trừ; hồn của ninja lớn
+    // dần nhờ thẻ trùng (sum_soul) nên 20/40/…/180 là các mốc mở con 1..9. Test giữ luật này:
+    // tests/t12c_beast.js.
     store.unlockBeasts(heroId);
     // KHÔNG push `Beast` ở đây: listener của màn Vĩ thú đọc push đó như MỘT bản ghi (TailsUpgrade.updateTails)
     // và reply `Beasts` đã đủ để client dựng lại danh sách (TailsUpgrade.js:449-455).
