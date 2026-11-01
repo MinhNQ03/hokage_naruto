@@ -9,7 +9,8 @@
 --                          không đọc banned_until (khoá và xoá là hai việc khác nhau, xoá không đặt
 --                          banned_until nên mở khoá không vô tình khôi phục tài khoản).
 --   accounts.deleted_by    quản trị viên đã xoá (audit đầy đủ vẫn ở admin_audit_log).
---   accounts.delete_reason lý do GM gõ (bắt buộc ở API) — hiện cho người chơi ở câu lỗi Login.
+--   accounts.delete_reason lý do GM gõ (bắt buộc ở API) — GHI CHÚ NỘI BỘ, KHÔNG hiện cho người chơi
+--                          (T12n: câu Login chỉ là câu chung ở server/errors.js E.accountDeleted).
 --   characters.deleted_name  TÊN ĐÃ GIẢI PHÓNG: lúc xoá mềm character.name được đặt về '' (không đặt
 --                          tên) để unique index một phần `characters_server_lower_name_key` (005) nhả
 --                          tên ra cho người khác dùng, và danh bạ tên trong server/name_index.js cũng

@@ -40,6 +40,10 @@ const { Client: PgClient } = require(path.join(__dirname, "../../server/node_mod
 const dbcfg = require(path.join(__dirname, "../../server/db/config"));
 const { hashPassword } = require(path.join(__dirname, "../../server/db/accounts"));
 const RESTORE_DAYS = 30;
+// T12n (review J38): câu chung cho tài khoản đã xoá — `accounts.delete_reason` là ghi chú nội bộ của
+// GM nên KHÔNG được xuất hiện trong bất kỳ reply nào cho người chơi.
+const DELETED_MSG = "Tài khoản đã bị xoá. Liên hệ hỗ trợ nếu cần khôi phục.";
+const DELETE_REASON = "T12m: tài khoản gian lận, xoá để kiểm";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let pass = 0, fail = 0;
@@ -379,7 +383,7 @@ async function refRows(characterIds, accountId) {
 
     // ---------------------------------------------------------------- 3. xoá mềm khi ĐANG ONLINE
     const del = await gm.client.post("/api/accounts/" + accA + "/delete",
-      { reason: "T12m: tài khoản gian lận, xoá để kiểm", confirm: A.user });
+      { reason: DELETE_REASON, confirm: A.user });
     check("gm xoá mềm tài khoản A đang ONLINE ⇒ 200", del.status === 200, JSON.stringify(del.body && del.body.account));
 
     // Socket của A phải bị NGẮT ngay bằng gói Login lỗi 4 tiếng Việt, rồi đóng.
@@ -388,7 +392,9 @@ async function refRows(characterIds, accountId) {
     catch (e) { kick = null; }
     check("nhân vật đang online bị NGẮT socket: nhận Login lỗi " + (kick && kick.error ? kick.error.code : "?") +
       " \"" + (kick && kick.error ? kick.error.msg : "") + "\"",
-      !!kick && Number(kick.error.code) === 4 && /xoá/i.test(String(kick.error.msg)), kick ? JSON.stringify(kick.error) : "không nhận được");
+      !!kick && Number(kick.error.code) === 4 && String(kick.error.msg) === DELETED_MSG
+      && String(kick.error.msg).indexOf("gian lận") < 0,
+      kick ? JSON.stringify(kick.error) : "không nhận được");
     const closed = await (async () => {
       const end = Date.now() + 5000;
       while (Date.now() < end && !A.ws.closed) await sleep(60);
@@ -396,25 +402,27 @@ async function refRows(characterIds, accountId) {
     })();
     check("socket của A bị đóng hẳn sau khi bị ngắt", closed, "closed=" + closed);
 
-    // Login lần nữa: cả /auth (màn đăng nhập) lẫn WS Login đều bị từ chối bằng câu tiếng Việt.
+    // Login lần nữa: cả /auth (màn đăng nhập) lẫn WS Login đều bị từ chối bằng câu chung, không lộ lý do.
     const authDenied = await authApi("signin", [A.user, A.pass]);
-    check("Login sau khi xoá bị từ chối ở /auth: mã 4 + câu tiếng Việt",
-      authDenied && Number(authDenied.err_code) === 4 && /xoá/i.test(String(authDenied.err_msg)),
+    check("Login sau khi xoá bị từ chối ở /auth: mã 4 + ĐÚNG câu chung (không lộ lý do GM)",
+      authDenied && Number(authDenied.err_code) === 4 && String(authDenied.err_msg) === DELETED_MSG
+      && String(authDenied.err_msg).indexOf("gian lận") < 0,
       JSON.stringify(authDenied));
     // Phiên đăng nhập CŨ còn hạn (sessionKey của lần Login trước) vẫn phải bị chặn ở bước Login.
     const ws2 = await wsConnect();
     ws2.send(JSON.stringify({ func_name: "Login", params: [A.account, A.session, 1] }));
     let wsl = null;
     try { wsl = await waitFor(ws2, (p) => p.func_name === "Login", "Login với phiên cũ", 6000); } catch (e) { wsl = null; }
-    check("WS Login với PHIÊN CŨ của tài khoản đã xoá cũng bị từ chối (mã 4, câu tiếng Việt)",
-      !!wsl && !!wsl.error && Number(wsl.error.code) === 4 && /xoá/i.test(String(wsl.error.msg)),
+    check("WS Login với PHIÊN CŨ của tài khoản đã xoá cũng bị từ chối (mã 4, ĐÚNG câu chung)",
+      !!wsl && !!wsl.error && Number(wsl.error.code) === 4 && String(wsl.error.msg) === DELETED_MSG,
       wsl ? JSON.stringify(wsl.error) : "không nhận được");
     // Cùng LOẠI lỗi ở mọi đường tài khoản của /auth (không chỉ signin): đổi mật khẩu / đổi tên đăng nhập.
     const chgPw = await authApi("change_password", [A.user, A.pass, "matkhaumoi123"]);
     const chgName = await authApi("change_username", [A.user, A.pass, "tenmoi_" + Date.now()]);
     const stillPw = await sql("SELECT pass_hash, username FROM accounts WHERE id = $1", [accA], SCHEMA);
-    check("tài khoản đã xoá KHÔNG đổi được mật khẩu / tên đăng nhập qua /auth (cùng câu từ chối, không đổi dữ liệu)",
-      chgPw && Number(chgPw.err_code) === 4 && chgName && Number(chgName.err_code) === 4
+    check("tài khoản đã xoá KHÔNG đổi được mật khẩu / tên đăng nhập qua /auth (cùng câu chung, không đổi dữ liệu)",
+      chgPw && Number(chgPw.err_code) === 4 && String(chgPw.err_msg) === DELETED_MSG
+      && chgName && Number(chgName.err_code) === 4 && String(chgName.err_msg) === DELETED_MSG
       && stillPw[0].username === A.user,
       JSON.stringify({ pw: chgPw, name: chgName }));
     try { ws2.close(); } catch (e) { /* đã đóng */ }
@@ -426,7 +434,7 @@ async function refRows(characterIds, accountId) {
     const charA = (await sql("SELECT id, name, deleted_name FROM characters WHERE account_id = $1 AND server_id = 1", [accA], SCHEMA))[0];
     check("DB: accounts.deleted_at/deleted_by/delete_reason được ghi đủ",
       !!accRow.deleted_at && Number(accRow.deleted_by) === Number((await sql("SELECT id FROM admin_users WHERE username = $1", [gm.username], SCHEMA))[0].id)
-      && /gian lận/.test(String(accRow.delete_reason)),
+      && String(accRow.delete_reason) === DELETE_REASON,
       JSON.stringify(accRow));
     check("DB: characters.name = '' (giải phóng tên) và tên cũ nằm ở deleted_name — lần ghi cuối của phiên KHÔNG ghi đè lại",
       charA.name === "" && charA.deleted_name === nameA, JSON.stringify(charA));

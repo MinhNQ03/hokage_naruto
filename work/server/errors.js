@@ -113,10 +113,13 @@ const withNeed = (text, need) => (need === undefined || need === null || need ==
 
 const E = {
   // ---- tài khoản (bước Login) ----
-  // T12m: quản trị viên đã xoá tài khoản này ở web admin (accounts.deleted_at). Câu nói đúng việc
+  // T12m/T12n: quản trị viên đã xoá tài khoản này ở web admin (accounts.deleted_at). Câu nói đúng việc
   // người chơi đang gặp, không phải "sai mật khẩu" (họ gõ đúng mật khẩu) và không phải "bị khoá"
   // (khoá là biện pháp tạm thời có hạn; xoá thì tài khoản không còn trong game).
-  accountDeleted: () => e(CODE.LOGIN_LOCKED, "Tài khoản này đã bị xoá nên không thể đăng nhập"),
+  // T12n (review J38): `accounts.delete_reason` là GHI CHÚ NỘI BỘ của GM — KHÔNG được lộ cho người chơi.
+  // Mọi đường từ chối (auth signin, WS Login, change_password/change_username, ngắt socket) dùng ĐÚNG
+  // MỘT câu chung dưới đây; đừng nối thêm lý do/xác nhận nào vào câu này.
+  accountDeleted: () => e(CODE.LOGIN_LOCKED, "Tài khoản đã bị xoá. Liên hệ hỗ trợ nếu cần khôi phục."),
   // ---- money ----
   money: (priceType, need) => {
     const m = MONEY[Number(priceType)] || MONEY[2];
