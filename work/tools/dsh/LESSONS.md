@@ -154,6 +154,16 @@ Loại lỗi: "chỉ đỏ khi chạy song song, chạy riêng luôn xanh". Gố
   theo schema (`server/admin_channel.js`).
 - Cổng suy ra từ gốc chồng nhau (bước 40 < dải +20..+260 của test) → mock test này trùng console job kia.
 - Schema đặt theo `BASE%100` → hai lượt regress cùng lúc dùng chung j61..j64, TRUNCATE xoá dữ liệu nhau.
+- **Schema ghi trong prompt cũng có thể bị job khác dùng** (J41/T12p, 1/11): schema `j89` của prompt đã có
+  lượt `t10_verify` của tiến trình khác ghi vào giữa phiên — tài khoản vừa tạo bị xoá (`j89.accounts` còn
+  đúng 1 dòng `t10v_a_…`) nên `signin` trả "Sai tên đăng nhập". Dấu hiệu: dữ liệu mình vừa tạo biến mất,
+  bảng chỉ còn tài khoản tên của test khác. Xử lý: tạo schema riêng theo quy ước `ports.schema()`
+  (`t<MOCK_PORT>_<tên>`) rồi chạy lại — đừng "sửa" bằng cách tạo lại tài khoản trong schema chung.
+  Trước khi `db/migrate.js`: schema phải TỒN TẠI, nếu không `current_schema()` là `public` và migration
+  ghi vào `public` (dùng chung).
+- **4 test đỏ khi 3 job cùng chạy regress = hết `max_connections`** (Postgres 100): "remaining connection
+  slots are reserved for roles with the SUPERUSER attribute". Không phải lỗi game: chạy lại mảnh đó (hoặc
+  test đó) một mình là xanh; `regress_par.sh 1` (2 phần thay vì 4) cũng tránh được.
 - File chung trong repo (`server/data/events.json`, sửa bởi t7b_cycle/t7b_ops/t12b_events/t4a_activities)
   → phần song song khác đọc lịch sự kiện đang bị sửa (t7b_cycle "vàng +13.345 thay vì +12.345").
 LUẬT: mọi tài nguyên một job/test dùng — cổng, schema, kênh NOTIFY, advisory lock, file ghi được, thư mục
