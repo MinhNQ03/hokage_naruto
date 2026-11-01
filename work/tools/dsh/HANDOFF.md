@@ -188,3 +188,10 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
   Prompt: work/tools/dsh/prompts/J47_click_kit.txt, J48 ở scratchpad (nội dung: sửa oracle vàng multi/journey theo
   gold_crit + client WS dùng chung khớp theo func_name cho ~42 file + kiểm tĩnh chặn mẫu pending-theo-thứ-tự).
 - Bản test web 8095 chạy master fd59dec1.
+
+## Cập nhật 23:55 (1/11) — PHÁT HÀNH 1.0.4
+- master 24fc04ab (tag deployed-1.0.4) lên VPS, HOTFIX_VERSION=1.0.4; sao lưu trước đó ninja-20261101-165040.dump.
+- Gói dist/hokage-naruto-1.0.4.apk + -unsigned.ipa (vn.hokagenaruto.game), đã cài Waydroid (đè 1.0.3).
+- Bug người dùng báo lúc 23:50, CHƯA làm: "đạt Cứ Điểm xong không nhận được nhiệm vụ Cứ Điểm" (nhiệm vụ ngày/thành tựu
+  liên quan Cứ Điểm không được tính) — cần tái hiện + số bug #129. Còn: lỗi chữ Nhiệm vụ ngày (T13v_V1.md §4.1),
+  nội dung luật vòng quay #127, regress 2 đỏ công cụ test (J48), bộ công cụ click (J47). DeepSeek HẾT TIỀN.
