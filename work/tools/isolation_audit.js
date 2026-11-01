@@ -34,8 +34,16 @@ const SHARED = {
   BestMatchGroups: ["groups"],
   SearchGroup: ["groups"],
   GroupRank: ["groups"],
+  // Bảng hạng Đấu trường là state CHUNG của server (T12, arena_ladder.js): A vào đấu trường/đổi hạng
+  // thì B cùng server thấy dòng của A trong top 50, thấy A giữ hạng 1 và NPC tương ứng mất đi — đúng
+  // luật, không phải rò rỉ (C ở server KHÁC vẫn phải không đổi: không có trong CROSS_SHARED). Cả gói
+  // được phép đổi vì khoá của MatchFighters CHÍNH LÀ số hạng, không phải danh sách field cố định.
+  ArenaRank: "*",
+  MatchFighters: "*",
+  PlayerArenaInfo: "*",
 };
 const unshared = (cmd, json) => {
+  if (SHARED[cmd] === "*") return "{}";
   const o = JSON.parse(json);
   for (const f of SHARED[cmd]) delete o[f];
   return JSON.stringify(o);

@@ -174,7 +174,10 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   // ---------- 5. Đấu trường: nhiệm vụ ngày type 8 + Hoạt động types 12 + thành tựu top BXH ----------
   a = await activityByType(s);
   const g12 = a[12] || 0;
-  r = await s.ask("ArenaFight", [900001, 1, "", "", 1]); // #47: cần fighter_id có thật trong bảng xếp hạng
+  // #47: cần fighter_id có THẬT trong bảng xếp hạng. T12 (arena_ladder.js): NPC = 900000+hạng và hạng
+  // thấp có thể đã do nhân vật thật giữ ⇒ lấy đối thủ từ MatchFighters như client.
+  const arenaFoes = Object.values((((await s.ask("MatchFighters", [])).data) || {})).sort((x, y) => Number(x.rank) - Number(y.rank));
+  r = await s.ask("ArenaFight", [Number((arenaFoes[0] || {}).fighter_id) || 0, 1, "", "", 1]);
   check(!r.error, "ArenaFight chạy được (skipReply)");
   d = await daily(s);
   a = await activityByType(s);
@@ -183,8 +186,12 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   const sinfo = ((await s.ask("ServerInfo", [])).data || {}).playerInfo || {};
   const bestRank = Number(sinfo.ARENA_BEAST_RANK) || 0;
   const rankAch = CONF.achievement.filter((r) => Math.floor(Number(r.id) / 1000) === 70);
-  check(bestRank > 0 && rankAch.every((row) => bestRank <= Number(row.target_count)),
-    "ServerInfo.ARENA_BEAST_RANK = " + bestRank + " ⇒ thành tựu hạng đấu trường " + rankAch.map((x) => x.id).join(",") + " mở được");
+  // T12: tài khoản mới vào đấu trường là hạng 2000–4000 (arena_ladder.js), nên chỉ mốc ≤ hạng đó mở:
+  // 70001 (top 10000) mở, 70002 (top 1000) chưa — trước đây hạng cứng 6 nên cả 4 mốc đều "mở".
+  const rankOpen = rankAch.filter((row) => bestRank <= Number(row.target_count)).map((x) => x.id);
+  const rankShut = rankAch.filter((row) => bestRank > Number(row.target_count)).map((x) => x.id);
+  check(bestRank >= 2000 && bestRank <= 4000 && rankOpen.indexOf(70001) >= 0 && rankShut.indexOf(70002) >= 0,
+    "ServerInfo.ARENA_BEAST_RANK = " + bestRank + " ⇒ mở [" + rankOpen.join(",") + "], chưa mở [" + rankShut.join(",") + "]");
   if (rankAch.length) {
     const b = await budget(s);
     const got = await s.ask("ReceiveAchievement", [rankAch[0].id]);

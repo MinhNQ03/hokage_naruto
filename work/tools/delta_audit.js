@@ -25,6 +25,10 @@ const chatTotal = () => Object.values(CHAT.counts()).reduce((a, b) => a + b, 0);
 // audit cần khoá snapshot riêng cho cấu hình bang và một setup tạo bang THẬT (qua API của store) trước
 // khi gọi lệnh cần "đang ở trong bang".
 const guild = require(path.join(SERVER, "guild_store"));
+// Bảng hạng Đấu trường (arena_ladder.js) cũng là state CHUNG của server: một case thắng làm hạng của
+// mình đổi Ở BẢNG, nên phải trả hạng về mốc BASE cùng lúc với S.arena (nếu không mọi case sau thấy
+// "S.arena đổi" vì myRank() đồng bộ lại từ bảng).
+const LADDER = require(path.join(SERVER, "arena_ladder"));
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
 
 const CONF = S.CONFIG;
@@ -108,6 +112,8 @@ function restore() {
     b[m[3]] = v;
   }
   for (const t of ["arena", "goods2Count"]) Object.assign(S[t], JSON.parse(BASE["S." + t]));
+  // Hạng trên BẢNG chung phải về cùng mốc với bản sao S.arena.rank, không thì snap() kế tiếp thấy lệch.
+  LADDER.setRank(S.currentPlayerId(), Number(S.arena.rank) || 0);
   S.attr.team_name = BASE["_name"] || "";
   CHAT.clear(); // BASE chụp lúc kênh còn trống (xem dòng BASE = snap())
   social.blacks.length = BASE["_blacks"];
