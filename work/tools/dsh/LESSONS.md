@@ -186,3 +186,9 @@ J40 mất ~40 phút mới tới kịch bản 1/8 vì click qua đăng ký + hư�
 4. Chỉ chụp ảnh ở bước có kết luận; mỗi kịch bản có hạn giờ (~10 phút), kẹt thì ghi FAIL và đi tiếp.
 5. (Việc tới) bộ kịch bản click dùng lại được: work/tools/click/ — fixture tài khoản 1 lệnh + chuỗi click theo nhãn
    nút (screen_nav.js) + chạy trận nhanh (cc.director scheduler timeScale) để kiểm hồi quy giao diện không cần LLM.
+
+## Dọn dẹp khi xong job (sự cố 1/11 22:50: RAM 12,3/15,6 GB, J44 bị OOM giết khi chưa commit, regress hết slot Postgres)
+- Job phải tắt MỌI mock/client/Chrome/admin MÌNH mở trước khi kết thúc (tìm theo cwd trong clone của mình,
+  readlink /proc/PID/cwd), kể cả khi thất bại. Chỉ chạy 1 mock của mình tại một thời điểm.
+- COMMIT SỚM từng phần khi test riêng PASS — job có thể bị giết giữa chừng; code chưa commit dễ mất.
+- Không dùng `pkill -f <mẫu>` (khớp cả lệnh của chính mình); kill theo PID đã kiểm cwd.
