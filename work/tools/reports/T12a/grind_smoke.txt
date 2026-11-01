@@ -1,0 +1,11 @@
+# Cày cấp đội bằng WS — tài khoản tj2_grind_585513 @ ws://127.0.0.1:8972/rpc (mục tiêu cấp 5)
+  lên cấp đội 1 → 2 (sau 2 trận, 0 lần mua thể lực)
+  lên cấp đội 2 → 3 (sau 6 trận, 0 lần mua thể lực)
+  lên cấp đội 3 → 4 (sau 12 trận, 0 lần mua thể lực)
+  lên cấp đội 4 → 5 (sau 20 trận, 1 lần mua thể lực)
+  OK   cấp 5: ải Tinh Anh (ChapterInfo) → có dữ liệu
+
+# Kết quả: cấp đội 5 (mục tiêu 5), 20 trận, 1 lần mua thể lực, vàng 1011000, thể lực 63
+# Mốc đã chạm: 5
+
+# 1/1 lệnh mở màn OK
