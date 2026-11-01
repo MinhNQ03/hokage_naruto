@@ -127,5 +127,118 @@ check("dòng BlackList có `target_id` (BlacklistView bỏ chặn) và `player_i
 check("dòng BlackList có `name`/`icon`/`lv` (đúng tên trường BlacklistItemRedener đọc)",
   /name,/.test(social) && /icon:/.test(social) && /lv:/.test(social));
 
+// ---------------------------------------------------------------- 6. MỌI file client dùng lệnh chat
+// Lệnh chat không chỉ nằm ở modules/chat: danh sách đen ở modules/aboard, share/notes ở modules/pk,
+// chiến tranh bang ở modules/war, chấm đỏ + mở khung chat ở MainScene. Quét TẤT CẢ file có gửi lệnh
+// chat (không phải danh sách tự chọn) để bắt loại "client đọc trường server không gửi" ở mọi chỗ.
+const CHAT_CMDS = new Set(["Chat", "ChatMessage", "LsvChatHistory", "LsvChatSend", "LsvChatReplay",
+  "SendLatern", "GetChatFightData", "AddBlack", "BlackList", "RemoveFromBlack", "GetPlayerId",
+  "GetPlayerInfo", "BuyWorldChatCount", "PlayerGroupInfo"]);
+// Trường reply mà từng lệnh THẬT SỰ trả (đọc từ handler tương ứng ở server).
+const REPLY_FIELDS = {
+  Chat: ["chat", "value"], ChatMessage: ["chats"], LsvChatHistory: ["chats"], LsvChatSend: ["chat"],
+  LsvChatReplay: ["history"], GetChatFightData: ["history"], SendLatern: ["lantern"],
+  GetPlayerId: ["playerId", "chat"], GetPlayerInfo: ["player", "player_attr", "group_name"],
+  AddBlack: [], BlackList: ["blacks"], RemoveFromBlack: [],
+  DailyGet: ["key", "value"], PlayerGroupInfo: ["group", "playerGroup"], BuyWorldChatCount: ["count"],
+};
+// Số tham số client thật gửi cho từng lệnh (handler đọc theo đúng thứ tự này).
+const ARITY = {
+  Chat: 5, ChatMessage: 1, LsvChatHistory: 0, LsvChatSend: "1-2", LsvChatReplay: 1,
+  SendLatern: 1, GetChatFightData: 1, AddBlack: 4, BlackList: 0, RemoveFromBlack: 1,
+  GetPlayerId: 1, GetPlayerInfo: 1, BuyWorldChatCount: 0, PlayerGroupInfo: 0,
+};
+function allClientFiles() {
+  const out = [];
+  (function walk(d) {
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) walk(p);
+      else if (f.endsWith(".js")) out.push(p);
+    }
+  })(CLIENT);
+  return out;
+}
+// Đếm tham số của `sendPackage(<cmd>, [ ... ])` bằng cách quét ngoặc cân bằng.
+function sendSites(src) {
+  const sites = [];
+  const re = /sendPackage\(\s*(?:SVRCMD\.([A-Za-z_]\w*)|["']([A-Za-z_]\w*)["'])\s*,\s*\[/g;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const cmd = m[1] || m[2];
+    if (!CHAT_CMDS.has(cmd)) continue;
+    let i = re.lastIndex - 1, depth = 0, args = 0, cur = "";
+    let inStr = null;
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (inStr) { if (ch === "\\") i++; else if (ch === inStr) inStr = null; cur += ch; continue; }
+      if (ch === '"' || ch === "'") { inStr = ch; cur += ch; continue; }
+      if (ch === "[") { depth++; if (depth === 1) continue; }
+      if (ch === "]") { depth--; if (depth === 0) { if (cur.trim()) args++; break; } }
+      if (ch === "," && depth === 1) { args++; cur = ""; continue; }
+      cur += ch;
+    }
+    sites.push({ cmd, args });
+  }
+  return sites;
+}
+// Phân tích THEO KHỐI LISTENER: `addListener(<cmd>, function(cmd, data){ ... })` — trường đọc bên
+// trong khối thuộc đúng lệnh đó (file lớn như MainScene.js phục vụ hàng chục lệnh khác nhau).
+function listenerBlocks(src) {
+  const out = [];
+  const re = /addListener\(\s*(?:SVRCMD\.([A-Za-z_]\w*)|["']([A-Za-z_]\w*)["'])/g;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const cmd = m[1] || m[2];
+    if (!REPLY_FIELDS[cmd]) continue;
+    let i = src.indexOf("{", re.lastIndex);
+    if (i < 0) continue;
+    let depth = 0, inStr = null;
+    const begin = i;
+    for (; i < src.length; i++) {
+      const ch = src[i];
+      if (inStr) { if (ch === "\\") i++; else if (ch === inStr) inStr = null; continue; }
+      if (ch === '"' || ch === "'") { inStr = ch; continue; }
+      if (ch === "{") depth++;
+      else if (ch === "}") { depth--; if (depth === 0) break; }
+    }
+    out.push({ cmd, body: src.slice(begin, i + 1) });
+  }
+  return out;
+}
+
+const wide = allClientFiles();
+const badField = [];
+let wideSites = 0;
+const wideFiles = new Set();
+for (const f of wide) {
+  const src = read(f);
+  const sites = sendSites(src);
+  if (sites.length) { wideSites += sites.length; wideFiles.add(rel(f)); }
+  for (const b of listenerBlocks(src)) {
+    const allowed = new Set(REPLY_FIELDS[b.cmd] || []);
+    const fre = /\b(?:data|packet|pkg|d)\.data\.([A-Za-z_]\w*)/g;
+    let m;
+    while ((m = fre.exec(b.body)) !== null) {
+      if (!allowed.has(m[1])) badField.push(rel(f) + " [" + b.cmd + "] → data.data." + m[1]);
+    }
+  }
+}
+const badArity = [];
+for (const f of wide) {
+  for (const it of sendSites(read(f))) {
+    const want = ARITY[it.cmd];
+    if (want === undefined) continue;
+    const ok = Array.isArray(want) ? want.includes(it.args)
+      : typeof want === "string" ? it.args >= Number(want.split("-")[0]) && it.args <= Number(want.split("-")[1])
+        : it.args === want;
+    if (!ok) badArity.push(rel(f) + " → " + it.cmd + " có " + it.args + " tham số, handler đọc " + want);
+  }
+}
+check("MỌI listener chat (toàn client) chỉ đọc trường mà reply của lệnh đó THẬT SỰ có", badField.length === 0,
+  badField.length ? badField.slice(0, 6).join(" | ") : wideSites + " chỗ gửi lệnh chat trong " + wideFiles.size + " file");
+check("MỌI chỗ gửi lệnh chat có đúng số tham số handler đọc (không lệch âm thầm)", badArity.length === 0,
+  badArity.length ? badArity.slice(0, 6).join(" | ") : Object.keys(ARITY).length + " lệnh có khai báo số tham số");
+
 console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
 process.exit(fail ? 1 : 0);
