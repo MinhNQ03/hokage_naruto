@@ -166,3 +166,13 @@ Prompt J29 (Claude viết) ghi "thoát giữa trận = thua" — SAI: game thậ
 hết, kết quả do trận quyết định, trận được lưu để xem lại/chia sẻ (PkTeamSet.js:566 "Be added to the battle record").
 Luật nào cũng phải có nguồn (client code / ConfigData / docs/game_spec); diễn giải một dòng giải thích (vd PkExplain điều 3
 "hết thời gian = thua") không được mở rộng sang trường hợp khác. Không có nguồn ⇒ ghi "chưa xác định", hỏi người dùng.
+
+## Click kiểm phải NHANH (người dùng 1/11: "các task click kiểm trên game thật kiếm cách tăng tốc")
+J40 mất ~40 phút mới tới kịch bản 1/8 vì click qua đăng ký + hướng dẫn tân thủ + nâng cấp bằng tay.
+1. Dựng tài khoản bằng SCRIPT, không click: /auth signup → Login → console GM adjust.js (cấp/vàng/KC/VIP) →
+   SetLastGuide xong hướng dẫn → Chrome đăng nhập thẳng vào làng. Click CHỈ dành cho đúng hành vi cần kiểm.
+2. Nhiều kịch bản ⇒ CHIA thành nhiều job song song (mỗi job mock/schema/client/Chrome riêng), mỗi job 2–3 kịch bản.
+3. Tái dùng môi trường đang chạy (mock/client/Chrome đã lên) thay vì dựng lại.
+4. Chỉ chụp ảnh ở bước có kết luận; mỗi kịch bản có hạn giờ (~10 phút), kẹt thì ghi FAIL và đi tiếp.
+5. (Việc tới) bộ kịch bản click dùng lại được: work/tools/click/ — fixture tài khoản 1 lệnh + chuỗi click theo nhãn
+   nút (screen_nav.js) + chạy trận nhanh (cc.director scheduler timeScale) để kiểm hồi quy giao diện không cần LLM.
