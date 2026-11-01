@@ -533,6 +533,39 @@ const itemsOf = (row) => String(row.items || "");
     S.attr.vip_lv = 8;                                 // trả lại mức của tài khoản mới cho các bài kiểm sau
   }
 
+  // --- C4. types 15 trả bằng VẬT PHẨM (Táo Đấu Trường: 100 Táo → 1 chìa vàng) + mục "Daily" đã khôi phục
+  {
+    const ERR = require(path.join(SERVER, "errors"));
+    const S = require(path.join(SERVER, "state"));
+    const ACT = require(path.join(SERVER, "activity_store"));
+    const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
+    const st = S.getState();
+    ACT.resetIfNewCycle(Math.floor(Date.now() / 1000), st);
+    const apple = ACT.ALL.find((a) => Number(a.types) === 15 && String(a.title).indexOf("Táo Đấu Trường") === 0);
+    check(!!apple, "có mục Táo Đấu Trường (types 15 trả bằng vật phẩm) để kiểm");
+    const TÁO = 10150, KEY = 10430;
+    // (a) THIẾU vật phẩm: 99 Táo ⇒ lỗi nêu đúng tên + số cần, KHÔNG trừ gì
+    st.items[TÁO] = 99;
+    const bad = handlers.ReceivedEventAward([15, apple.id]);
+    check(!!bad.error && String(bad.error.msg).indexOf("Táo") >= 0 && String(bad.error.msg).indexOf("100") >= 0 &&
+      Number(st.items[TÁO]) === 99,
+      "thiếu Táo (99/100) → lỗi nêu đúng \"Không đủ Táo (cần 100)\" và không trừ: " + JSON.stringify(bad.error && bad.error.msg));
+    // (b) ĐỦ 100 Táo ⇒ trừ đúng 100, nhận 1 chìa vàng, lượt đổi +1
+    const key0 = Number(st.items[KEY] || 0);
+    st.items[TÁO] = 100;
+    const ok = handlers.ReceivedEventAward([15, apple.id]);
+    check(!ok.error && Number(st.items[TÁO] || 0) === 0 && Number(st.items[KEY] || 0) === key0 + 1,
+      "đủ 100 Táo → trừ hết Táo, +1 Chìa khóa vàng (" + key0 + " → " + Number(st.items[KEY] || 0) + ")");
+    check(Number(ACT.progress(st)[apple.id]) === 1, "lượt đổi của Táo Đấu Trường +1");
+    // (c) mục "Daily" khôi phục (types 19 quay vòng quay 5 lượt): đủ mốc thì nhận được 100 KC
+    const daily19 = ACT.ALL.find((a) => Number(a.types) === 19);
+    const stone0 = Number(S.attr.stone || 0);
+    ACT.progress(st)[daily19.id] = Number(String(daily19.conditions).split(",")[0]) || 5;
+    const dl = handlers.ReceivedEventAward([19, daily19.id]);
+    check(!dl.error && Number(S.attr.stone) === stone0 + 100 && Number(ACT.received(st)[daily19.id]) === 1,
+      "mục Daily (types 19) đủ mốc → +100 kim cương và đánh dấu đã nhận (" + stone0 + " → " + Number(S.attr.stone) + ")");
+  }
+
   // ================= D. hết lượt đổi (mock riêng, lịch sự kiện có lượt = 1) =================
   {
     fs.mkdirSync(OUT, { recursive: true });
