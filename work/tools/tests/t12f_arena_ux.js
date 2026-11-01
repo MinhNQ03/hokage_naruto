@@ -263,8 +263,11 @@ function clientRecord(seed, isWin, over) {
     "biên bản SAI dạng (kết quả trong biên bản khác isWin): KHÔNG lưu (replay=0) nhưng kết quả trận vẫn áp — " + JSON.stringify(D(repBad)));
   const hBad = await hist(A);
   const noRep = D(await A.ask("GetChatFightData", [Number(D(repBad).note_id) || Number(hBad[0].id)])).history;
-  check(noRep === "" || noRep === undefined,
-    "xem lại trận có biên bản sai: KHÔNG có dữ liệu (server không bịa replay) — " + JSON.stringify(noRep).slice(0, 60));
+  // #119: `history` LUÔN là ĐỐI TƯỢNG (client đọc `history.fight_data`); trận không lưu được biên bản thì
+  // `fight_data` rỗng — KHÔNG phải chuỗi rỗng (chuỗi làm listener ném TypeError ⇒ toast chung).
+  check(noRep && typeof noRep === "object" && noRep.fight_data === "",
+    "xem lại trận có biên bản sai: KHÔNG có dữ liệu (server không bịa replay) — typeof=" + (typeof noRep) +
+    ", fight_data=" + JSON.stringify(noRep && noRep.fight_data));
 
   // ---------------------------------------------------------------- 7. thắng ⇒ đổi hạng theo TRẬN + chia sẻ
   await A.ask("ClearArenaFightCD", []);

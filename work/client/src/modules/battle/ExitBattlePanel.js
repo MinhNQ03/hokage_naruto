@@ -52,6 +52,12 @@ var ExitBattlePanel = BaseLayer.extend({
                 if(curscene instanceof ReplayScene){
 
                 }else if(curscene instanceof FightScene){
+                    // #119: trận Đấu trường phải được MÔ PHỎNG NỐT trước khi engine bị quit() (quit xoá
+                    // isBattleInRunning + reset máu/trạng thái từng unit, nên sau đó không chạy nốt được
+                    // nữa). Thứ tự sai trước đây ⇒ trận bỏ qua không có biên bản và kết quả là "Bại".
+                    if (curscene.layer && curscene.layer.finishArenaFight) {
+                        curscene.layer.finishArenaFight();
+                    }
                     if(BattleManager.shared()){
                         BattleManager.shared().quit();
                     }

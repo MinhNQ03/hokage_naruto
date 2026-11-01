@@ -779,7 +779,15 @@ var BattleManager = cc.Class.extend({
      */
     runOutBattle: function() {
         this.unscheduleUpdate();
-        this._runningout = 1;
+        // #119: chạy nốt phải TIẾP TỤC đúng mốc thời gian đang chạy, không đặt lại về 0. `battleTime()`
+        // ở chế độ chạy nốt trả `_battle_runningout_split * _runningout`; đặt `_runningout = 1` (bản cũ)
+        // làm đồng hồ quay về 16 ms ⇒ hai lỗi: (a) thời gian hiệu lực buff/kỹ năng (đều tính theo mốc
+        // tuyệt đối) bị dịch ⇒ kết quả chạy nốt KHÁC kết quả lúc xem hết; (b) biên bản replay ghi tiếp
+        // từ frame 16 nên ĐÈ LÊN các frame đã ghi, cuối trận `maxframetime` lại nhỏ hơn frame cuối ⇒
+        // "xem lại" phát một trận khác. Bước 16 ms của hai chế độ bằng nhau
+        // (`_battle_check_time` == `_battle_runningout_split`) nên `_runningout = _runningprocess` nối
+        // liền mạch đúng frame kế tiếp.
+        this._runningout = Math.max(1, Math.round((this._runningprocess * _battle_check_time) / _battle_runningout_split));
         this.ai.autoFight(true);
         var isbattleended = false;
         do

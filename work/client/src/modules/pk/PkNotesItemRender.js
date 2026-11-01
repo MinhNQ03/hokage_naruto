@@ -77,7 +77,16 @@ var PkNotesItemRender = ccui.Layout.extend({
                 return;
             }
 
-            var allstr = data.data.history.fight_data;
+            // #119: `history` có thể KHÔNG có biên bản (trận chưa/không lưu được replay — vd bản cũ bỏ
+            // qua giữa trận). Phải đọc có kiểm: trước đây `data.data.history.fight_data` với history
+            // rỗng ⇒ getVideoBattleRecData(undefined) ném TypeError trong listener ⇒ toast chung "Có lỗi
+            // khi hiển thị dữ liệu, vui lòng thử lại" (đúng lỗi người dùng báo).
+            var hist = (data && data.data) ? data.data.history : null;
+            var allstr = (hist && hist.fight_data) ? hist.fight_data : "";
+            if (allstr === "") {
+                NumUnit.prompts(LANSTR.REPLAY_NOT_FOUND || "Trận này không có dữ liệu xem lại");
+                return;
+            }
 
             var datasource = getVideoBattleRecData(allstr);
             if(datasource == ""){

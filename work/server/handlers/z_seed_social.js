@@ -41,13 +41,25 @@ module.exports = {
   // hiện "Không thể mở replay này" (nhánh `!history` → catch), còn thêm handler thì phải sửa allowlist
   // NO_HANDLER_OK trong work/tools/stuck_audit.js:29 (ngoài vùng file của job này).
   // ChatContentItemRender.js:185 mở trận của một dòng chat share. Biên bản THẬT đã chụp lúc chia sẻ
-  // (chat_store.fightData) được trả về; KHÔNG có biên bản thì `history` là chuỗi RỖNG — FALSY nên
-  // client hiện "Không tìm thấy dữ liệu trận đấu" (LANSTR.ERROR_REPLAYDATA). KHÔNG giả replay, và
-  // KHÔNG trả `history: []` như trước: client coi mảng rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống.
+  // (chat_store.fightData) được trả về. KHÔNG giả replay, và KHÔNG trả `history: []` như trước: client
+  // coi mảng rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống.
   // #117: PkNotesItemRender.onVideo ("Lịch sử → xem lại") gọi ĐÚNG lệnh này với id dòng lịch sử của
   // CHÍNH mình — biên bản replay của trận đó nằm ở arena_replay.js (client chạy trận và ghi ra), trả
   // kèm `fight_data` để ReplayScene dựng lại đúng trận. Trận của người khác vẫn chỉ đọc bản chụp chat.
-  GetChatFightData: (params = []) => ({ history: CHAT.fightData(params[0]) || REPLAY.ownHistory(params[0]) || "" }),
+  // #119: `history` LUÔN là một ĐỐI TƯỢNG, không bao giờ là chuỗi rỗng: client đọc thẳng
+  // `data.data.history.fight_data` nên chuỗi rỗng làm listener ném TypeError ⇒ toast chung "Có lỗi khi
+  // hiển thị dữ liệu, vui lòng thử lại" thay vì câu "không có dữ liệu xem lại". Trận chưa/không lưu
+  // được biên bản ⇒ trả dòng lịch sử của chính mình với `fight_data: ""` (không giả replay).
+  GetChatFightData: (params = []) => {
+    const withReplay = CHAT.fightData(params[0]) || REPLAY.ownHistory(params[0]);
+    if (withReplay) return { history: withReplay };
+    const row = REPLAY.ownRow(params[0]);
+    // Không có trận NÀO với id đó: trả chuỗi rỗng — FALSY, nên nhánh `!history` của client chat hiện
+    // "Không tìm thấy dữ liệu trận đấu" như trước (tests/t12d_chat_channels.js) và màn xem lại đọc có
+    // kiểm (`(hist && hist.fight_data)` ⇒ "") nên không ném lỗi. Trận CÓ THẬT mà thiếu biên bản thì trả
+    // ĐỐI TƯỢNG (dòng lịch sử + `fight_data: ""`) — đó là khác biệt cốt lõi của #119.
+    return { history: row ? Object.assign({}, row, { fight_data: "" }) : "" };
+  },
   // ChatShoutView: [text] sau khi đã mua lượt hô (BuyGoods2) — chữ chạy cho cả server.
   SendLatern: (params = []) => {
     const r = CHAT.shout(params[0]);

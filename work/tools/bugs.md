@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 61 | 20 | **86** |
+| `fixed` | 5 | 62 | 20 | **87** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **64** | **49** | **118** |
+| **Tổng** | **5** | **65** | **49** | **119** |
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
@@ -167,6 +167,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 116 | Đấu trường → nút Đổi | Bấm "Đổi" KHÔNG đổi danh sách đối thủ (server trả cùng 5 hạng cố định theo hạng của mình) | major | 10 | fixed 3d01b80e | `reports/T12f/10_arena_before.png`; `tests/t12f_arena_ux.js` (mục 2 + đối chứng âm công thức cũ) |
 | 117 | Đấu trường → vào trận | Bấm "Đánh" KHÔNG vào cảnh đánh, hiện thẳng bảng kết quả và gần như luôn "thất bại" (`skipReply` + isWin do server đoán) | major | 11 | fixed 3d01b80e | `reports/T12f/11_arena_after_reload.png`; `tests/t12f_arena_ux.js` |
 | 118 | Quà (quà nạp đầu) | Tài khoản nào cũng nhận được quà nạp đầu **dù CHƯA nạp** (claimFirst chỉ kiểm "đã nhận", không kiểm "đã nạp") | major | 10 | fixed 42226593 | `reports/T12h/negctl_rule_removed.log` (đối chứng âm), `reports/T12h/t12h_first_recharge.log`; `tests/t12h_first_recharge.js` |
+| 119 | Đấu trường → Lịch sử → XEM LẠI | Trận **bỏ qua/thoát NHANH giữa trận** sinh dòng "Bại" nhưng **không có biên bản replay**, bấm nút camera ⇒ toast "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại" (listener `GetChatFightData` ném TypeError). Gốc 3 tầng: (a) nút thoát gọi `BattleManager.quit()` trước khi mô phỏng nốt ⇒ không có `bm.replaydata`, kết quả vẫn là false; (b) `runOutBattle` đặt `_runningout = 1` ⇒ đồng hồ trận quay về 16 ms, frame chạy nốt ghi đè frame đã ghi (phát lại ra trận khác) và dịch thời gian hiệu lực buff/kỹ năng; (c) `GetChatFightData` trả `history: ""` (chuỗi) nên `history.fight_data` = undefined ⇒ `getVideoBattleRecData(undefined).charAt` | major | 11 | fixed 50d46a39 2b46f8ff | `reports/T12i/before_after.log` (trước/sau + Postgres), `reports/T12i/s19_replay_after_fix.png` (xem lại được), `reports/T12i/s20_no_replay_msg.png` (câu tiếng Việt rõ khi không có biên bản), `reports/T12i/s26_share_open_world.png` (chia sẻ rồi mở từ chat); `tests/t12i_arena_replay.js` (27 PASS, fixture biên bản THẬT của engine + đối chứng âm); `reports/T12i/negative_controls.log` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 

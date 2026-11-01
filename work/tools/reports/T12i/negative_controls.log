@@ -1,0 +1,40 @@
+# T12i — đối chứng âm (testtools/tests/t12i_arena_replay.js phải ĐỎ khi luật bị gỡ)
+
+## 1. Bỏ guard ở một màn xem lại (đưa lại dòng đọc thẳng `data.data.history.fight_data`)
+
+```
+$ python3 - <<'PY'   # sửa tạm work/client/src/modules/war/WarLogItemRender.js về bản CŨ
+s.replace("var allstr = getFightDataOf(data);", "var allstr = data.data.history.fight_data;")
+PY
+$ MOCK_PORT=14701 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j99,public" node work/tools/tests/t12i_arena_replay.js
+FAIL  quét TOÀN BỘ client/src: mọi chỗ đọc `.history.fight_data` đều có kiểm (getFightDataOf/guard) — WarLogItemRender.js:94 var allstr = data.data.history.fight_data;
+== t12i_arena_replay: PASS 26 · FAIL 1 ==
+$ cp /tmp/WarLog.bak work/client/src/modules/war/WarLogItemRender.js      # khôi phục
+== t12i_arena_replay: PASS 27 · FAIL 0 ==
+```
+
+## 2. Biên bản của code CŨ (đồng hồ chạy nốt quay về 16 ms) không qua được phép kiểm tự nhất quán
+
+Fixture `tests/fixtures/t12i_skip_replay_old_clock.json` là biên bản THẬT engine ghi khi
+`runOutBattle` còn `_runningout = 1`:
+
+```
+FAIL điều kiện "maxframetime == frame cuối": maxframetime 2496 < frame cuối 6336
+   ⇒ 396 frame rời rạc, 1000+ ms cuối là dữ liệu CŨ của lúc đang xem (bị chạy nốt ghi đè từ frame 16)
+```
+
+Test in: `PASS  ĐỐI CHỨNG ÂM: biên bản của code CŨ ... KHÔNG nhất quán — maxframetime 2496 < frame cuối 6336`.
+
+## 3. Hợp đồng `history` của server (lớp gốc số 3)
+
+```
+$ curl/WS: GetChatFightData [<id trận bỏ qua của bản CŨ>]
+TRƯỚC: {"history": ""}                     ← client: ("").fight_data = undefined
+        → getVideoBattleRecData(undefined).charAt  ⇒ TypeError trong listener
+        → toast "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"
+SAU:   {"history": {…dòng lịch sử…, "fight_data": ""}}
+        → client hiện "Trận này không có dữ liệu xem lại"
+```
+
+Test in: `PASS  trận KHÔNG có biên bản: history là OBJECT với fight_data rỗng` và
+`PASS  #119 ĐỐI CHỨNG ÂM: reply kiểu CŨ …`.
