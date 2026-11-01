@@ -1,0 +1,26 @@
+PASS  A1 client đặt _isCrit trong listener Goods2Crit (ShopGold.js:80-87) — push là thứ duy nhất bật bạo kích
+PASS  A2 client đọc _isCrit trong listener BuyGoods2 (ShopGold.js:103) ⇒ push phải tới TRƯỚC reply
+PASS  A3 client không BAO GIỜ gửi Goods2Crit (chỉ nghe) ⇒ mock không cần handler cho lệnh này
+PASS  A4 client vẽ hệ số bạo kích là "x2" (hệ số 2 = nguồn của MULT)
+PASS  A5 tỉ lệ đọc từ config: BUY_GOLD_CRIT=20/100
+PASS  B1 mọi lượt vàng nhận = gốc × hệ số (không có giá trị lạ) — gốc=10000 · số giá trị lạ=0
+PASS  B2 tỉ lệ bạo kích khớp config (20%): 20.3% trên 2000 lượt — p̂=0.2030 kỳ vọng=0.2
+PASS  B3 có push Goods2Crit ⇔ lượt đó bạo kích (đúng 1 push/lượt, không push khi không bạo kích)
+PASS  B4 push mang hệ số 2 (client vẽ "x2")
+PASS  B5 không lượt nào nhận > 2× gốc (không nhân đôi khi xử lý 1 lượt)
+PASS  B6 dãy bạo kích khớp nguồn ngẫu nhiên có seed (kiểm được, không phụ thuộc may mắn)
+PASS  B7 bậc giá/lượt mua theo goods2 giữ nguyên (trừ đúng price, lượt +1 mỗi lần mua) — [{"price":10,"stone":10,"count":0},{"price":20,"stone":20,"count":1},{"price":30,"stone":30,"count":2}]
+PASS  C1 lượt 1 (seed 7): bạo kích theo dãy đã ghim ⇒ push Goods2Crit TRƯỚC reply BuyGoods2 — thứ tự: Goods2Crit → BuyGoods2 → PlayerAttr
+PASS  C2 lượt 1: vàng nhận = gốc × 2 (10000 → 20000) — vàng 1000000 → 1020000
+PASS  C3 lượt 1: trừ đúng giá bậc 1 (10 kim cương)
+PASS  C4 PlayerAttr đẩy số vàng mới SAU reply (HUD đổi) — gold trong PlayerAttr=1020000
+PASS  C5 lượt 2 dùng bậc kế tiếp của goods2 (giá 20, gốc 20000), hệ số theo dãy = 2 — vàng 1020000 → 1060000, kim cương −20
+PASS  C6 bộ đếm lượt mua/ngày +1 mỗi lượt, không đổi luật (DailyGet = 2) — value=2
+PASS  D1 ledger có ĐÚNG MỘT dòng 'gold' cho mỗi lượt mua (không ghi đôi) — dòng: 20000,40000
+PASS  D2 ledger khớp vàng nhận từng lượt (20000, 40000) — cmd=BuyGoods2,BuyGoods2 delta=20000,40000
+PASS  D3 tổng ledger = tổng vàng tăng của 2 lượt (không nhân đôi lượt trước) — ledger=60000 vàng tăng=60000
+PASS  E1 đối chứng âm: code cũ (ad526b13) KHÔNG có lượt bạo kích nào trong 300 lượt — crits=0 push=0
+PASS  E2 đối chứng âm: code cũ luôn cộng đúng gốc × 1 (bỏ mất hệ số 2) — vàng/lượt=10000,10000,10000
+PASS  E3 đối chứng âm: tỉ lệ bạo kích của code cũ (0 %) LỆCH config 20% ⇒ phép kiểm B2 bắt được
+
+TỔNG: 24 PASS / 0 FAIL
