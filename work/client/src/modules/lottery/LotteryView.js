@@ -187,33 +187,28 @@ var LotteryView = BaseLayer.extend({
         // 玩家获奖记录
         NumUnit.initImage(happyImg.x + 20, happyImg.y - 45, LotteryConst.res_label_record, this);
         // 活动规则
-        var ruleImg = NumUnit.initImage(happyImg.x - 20, happyImg.y - 225, LotteryConst.res_label_rules, this);
+        // Nội dung khối "Quy tắc" CHỈ có từ server (`basic.descble`, phần sau dấu "$"/"%"). Mock chỉ gửi
+        // một câu không có dấu phân cách nên trước đây vẫn vẽ tiêu đề + khung rỗng ⇒ người chơi thấy
+        // "Quy tắc:" trống như màn lỗi (#127). Không có nguồn luật trong config/ngôn ngữ ⇒ KHÔNG bịa
+        // luật: không có nội dung thì không vẽ khối này (LotteryView.ruleText).
+        var rule = LotteryView.ruleText(this._data.basic);
+        if (rule)
+        {
+            var ruleImg = NumUnit.initImage(happyImg.x - 20, happyImg.y - 225, LotteryConst.res_label_rules, this);
 
-        // 规则滚动条
-        this._ruleScrollView = ccui.ScrollView.create();
-        this._ruleScrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
-        this._ruleScrollView.setTouchEnabled(true);
-        this._ruleScrollView.setSize(cc.size(220, 180));
-        this._ruleScrollView.setPosition(ruleImg.x - 65, ruleImg.y - 200);
-        this.addChild(this._ruleScrollView);
-        var rule;
-        var rule_arr = this._data.basic.descble.split("$");
-        if (rule_arr.length > 1)
-        {
-            rule = rule_arr[1].replace(/;/ig, "\n");
-        } else
-        {
-            rule_arr = this._data.basic.descble.split("%");
-            if (rule_arr.length > 1)
-            {
-                rule = rule_arr[1].replace(/;/ig, "\n");
-            }
+            // 规则滚动条
+            this._ruleScrollView = ccui.ScrollView.create();
+            this._ruleScrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+            this._ruleScrollView.setTouchEnabled(true);
+            this._ruleScrollView.setSize(cc.size(220, 180));
+            this._ruleScrollView.setPosition(ruleImg.x - 65, ruleImg.y - 200);
+            this.addChild(this._ruleScrollView);
+            this._ruleTxt = NumUnit.initLabel(5, 0, this._ruleScrollView, 18, rule, cc.color.WHITE, null, 0, 0, 0, 1);
+            this._ruleTxt.setDimensions(cc.size(210, 0));
+            var posHeight = Math.max(this._ruleTxt.height, 180);
+            this._ruleTxt.setPosition(cc.p(5, posHeight));
+            this._ruleScrollView.setInnerContainerSize(cc.size(220, posHeight));
         }
-        this._ruleTxt = NumUnit.initLabel(5, 0, this._ruleScrollView, 18, rule ? rule : "", cc.color.WHITE, null, 0, 0, 0, 1);
-        this._ruleTxt.setDimensions(cc.size(210, 0));
-        var posHeight = Math.max(this._ruleTxt.height, 180);
-        this._ruleTxt.setPosition(cc.p(5, posHeight));
-        this._ruleScrollView.setInnerContainerSize(cc.size(220, posHeight));
 
         // 玩家获奖滚动条
         this._awardRecordList = ccui.ListView.create();
@@ -924,3 +919,19 @@ var LotteryView = BaseLayer.extend({
     }
 
 });
+
+/**
+ * Nội dung mục "Quy tắc" của vòng quay, đọc từ `basic.descble` của SERVER (LuckyInfo): phần SAU dấu
+ * phân cách "$" (hoặc "%"), ";" = xuống dòng. Không có dấu phân cách / không có chuỗi ⇒ "" (không vẽ
+ * khối rỗng — #127). Chỗ duy nhất đọc `descble`, giữ nguyên định dạng client đã dùng.
+ */
+LotteryView.ruleText = function (basic) {
+    if (!basic || typeof basic.descble !== "string")
+        return "";
+    var parts = basic.descble.split("$");
+    if (parts.length < 2)
+        parts = basic.descble.split("%");
+    if (parts.length < 2)
+        return "";
+    return String(parts[1] || "").replace(/;/ig, "\n");
+};
