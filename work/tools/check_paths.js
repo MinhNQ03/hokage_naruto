@@ -2,6 +2,7 @@
 // and report which data paths are missing (undefined/null) or empty ([] / {} / "").
 // usage: node check_paths.js  (mock must be running on 8899)
 const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
+const ARENA = require("./arena_foe");
 const paths = require("./paths_report.json");
 const cmds = Object.keys(paths);
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -25,11 +26,8 @@ const FIGHT_SETUP = {
 // trận — xoá chờ trước như người chơi bấm nút (50 KC), nếu không sẽ kiểm câu lỗi 20005 thay vì bản tin
 // client thật sự đọc. fighter_id KHÔNG được viết cứng 900001: từ T12 (arena_ladder.js) NPC là
 // 900000+hạng và hạng 1 có thể đã do một nhân vật thật giữ, nên lấy đối thủ từ MatchFighters như client.
-const firstFoe = async () => {
-  const mf = ((await askOne("MatchFighters", [])).data) || {};
-  const row = Object.values(mf)[0] || {};
-  return Number(row.fighter_id) || 0;
-};
+// Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters, PkView.js:97-100).
+const firstFoe = () => ARENA.foeId((cmd, params) => askOne(cmd, params));
 const PROBE = {
   // Trạng thái /rpc là MỘT nhân vật dùng chung cho mọi lệnh của bộ kiểm, nên mua thêm lượt trước
   // (goods2 3001: +5 lượt, 50 KC) để phép kiểm không phải kiểm câu lỗi 20006 "hết lượt".

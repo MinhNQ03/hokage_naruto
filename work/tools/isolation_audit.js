@@ -80,7 +80,10 @@ function on(st, fn) {
 // Số ĐẾM NGƯỢC (refreshTime của tháp, thời gian còn lại của CD/phiên) cũng đổi mỗi giây dù dữ liệu của
 // ai — không phải rò rỉ. Trước đây `PlayerTowerInfo.refreshTime` làm bước này đỏ ngẫu nhiên (10 FAIL ở
 // lần chạy 4, cùng một nhân vật, chỉ khác giây đọc).
-const VOLATILE = /^(refresh_?time|left_?time|remain(ing)?|remain_?time|time_?left|left|countdown|cd|cd_?left|cd_?time)$/i;
+// Chỉ ĐÚNG các khoá là SỐ ĐẾM NGƯỢC (giảm 1 mỗi giây). KHÔNG che `left`/`remain`/`cd`/`countdown` trần:
+// những tên đó còn dùng cho bộ đếm/hạn mức của nhân vật (`GuildGrowthInfo.donations.*.left`,
+// `DailyGet … left`) — che hết sẽ làm audit mù trước rò rỉ bộ đếm thật (review T12a).
+const VOLATILE = /^(refresh_?time|left_?time|remain_?time|time_?left|cd_?left|cd_?time)$/i;
 const norm = (v) => JSON.stringify(v, (k, x) => {
   if (typeof x !== "number") return x;
   if (x >= 1e9) return 0;              // mốc thời gian tuyệt đối

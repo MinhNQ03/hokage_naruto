@@ -203,7 +203,7 @@ const RULES = {
     }
     return bad;
   },
-  // Đội hình thủ: id NPC (900001..) là dữ liệu ĐỐI THỦ (delta_audit gọi đúng id đó) — chỉ kiểm đội của
+  // Đội hình thủ: id NPC (900001..) là dữ liệu ĐỐI THỦ (delta_audit gọi đúng id của đối thủ lấy từ MatchFighters) — chỉ kiểm đội của
   // CHÍNH mình mới phải là ninja sở hữu cấp 1 (T11C: đội mình trả def_heros = danh sách ninja của mình).
   PlayerArenaInfo: (d, ctx) => {
     const bad = [];

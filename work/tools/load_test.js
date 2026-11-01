@@ -299,8 +299,8 @@ class Bot {
         // sách id cố định 900001..900005 không còn đúng (hạng đó có thể do nhân vật thật giữ).
         const mf = await this.call("MatchFighters", []);
         if (mf.closed || mf.timeout) return;
-        const foes = Object.values((mf.data) || {}).filter((x) => x && Number(x.fighter_id))
-          .sort((a, b) => Number(a.rank) - Number(b.rank));
+        // Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters như client).
+        const foes = ARENA.rows(mf);
         if (!foes.length) return;
         await sleep(rand(200, 600));
         await this.call("ArenaFight", [Number(foes[Math.floor(Math.random() * foes.length)].fighter_id)]);

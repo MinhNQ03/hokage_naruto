@@ -6,6 +6,7 @@
 // Chạy: MOCK_PORT=8943 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j43,public" \
 //       node work/tools/tests/t11c_arena.js
 const path = require("path");
+const ARENA = require("../arena_foe");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 
@@ -57,8 +58,8 @@ const info = async (s) => D(await s.ask("ArenaInfo", []));
 const hist = async (s) => D(await s.ask("ArenaFightHistory", [])).history || [];
 const ranksOf = (s) => s.ask("ArenaRank", []).then((r) => (D(r).ranks || []).map((x) => Number(x.rank)));
 // 5 đối thủ client vẽ, xếp theo hạng (số nhỏ hơn = hạng cao hơn mình).
-const foesOf = (s) => s.ask("MatchFighters", []).then((r) => Object.values(D(r) || {})
-  .filter((x) => Number(x.fighter_id)).sort((a, b) => Number(a.rank) - Number(b.rank)));
+// Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters, PkView.js:97-100).
+const foesOf = (s) => ARENA.foes((cmd, params) => s.ask(cmd, params));
 
 async function login(name, pw) {
   const s = await connect();

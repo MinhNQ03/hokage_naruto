@@ -141,7 +141,12 @@ function setRank(pid, rank, serverId) {
   const r = Number(rank) || 0;
   if (!id) return 0;
   const b = bag(serverId);
-  place(b, r >= 1 && r <= MAX_RANK ? r : 0, id);
+  const target = r >= 1 && r <= MAX_RANK ? r : 0;
+  // Hạng đích đang do NGƯỜI KHÁC giữ: KHÔNG đè (đổi chỗ là việc của swapWin) — nếu không, hai nhân vật
+  // cùng "nhận" một hạng và byRank/rankOf lệch nhau.
+  const holderId = Number(b.byRank[target]) || 0;
+  if (target && holderId && holderId !== id) return 0;
+  place(b, target, id);
   save(serverId);
   return r;
 }

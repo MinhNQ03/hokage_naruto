@@ -11,6 +11,7 @@
 // fighter_id 900001 (hạng 1 có thể đã do một nhân vật thật giữ). Phiên /rpc dùng chung còn có thể đang
 // chờ 600 s của phép kiểm khác, nên dùng phiên ĐĂNG NHẬP riêng như người chơi thật.
 const path = require("path");
+const ARENA = require("../arena_foe");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 
@@ -56,10 +57,11 @@ const auth = (api, args) => fetch("http://127.0.0.1:" + PORT + "/auth?api=" + ap
     price = priceFor(Number((await ask("DailyGet", ["PLAYER_GOODS2_COUNT_ID_3001"])).value) || 0);
     rem.push(DAILY_FIGHTS - Number((await ask("ArenaInfo", [])).fightCount));
     // Đối thủ: ô đầu tiên client vẽ (khoá MatchFighters là hạng của đối thủ, fighter_id = 900000+hạng).
-    const foes = Object.values((await ask("MatchFighters", [])) || {}).sort((a, b) => Number(a.rank) - Number(b.rank));
-    const foe = foes[0] || {};
-    if (!foe.fighter_id) throw new Error("MatchFighters rỗng — không có đối thủ nào");
-    await ask("ArenaFight", [Number(foe.fighter_id), 1, 0, 0, 12345]);
+    // Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters như client).
+    // `ask` của test này trả thẳng `data`; arena_foe cần package {data} ⇒ dùng `send`.
+    const foeId = await ARENA.foeId((cmd, params) => send(cmd, params));
+    if (!foeId) throw new Error("MatchFighters rỗng — không có đối thủ nào");
+    await ask("ArenaFight", [foeId, 1, 0, 0, 12345]);
     rem.push(DAILY_FIGHTS - Number((await ask("ArenaInfo", [])).fightCount));
     await ask("BuyGoods2", [3001]);
     rem.push(DAILY_FIGHTS - Number((await ask("ArenaInfo", [])).fightCount));

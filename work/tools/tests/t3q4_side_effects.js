@@ -9,6 +9,7 @@
 // vọng lấy từ config/oracle (không gõ tay): ConfigData.daily_task.amount, achievement thưởng,
 // oracle_modes.signIn / arenaRankBox.
 const path = require("path");
+const ARENA = require("../arena_foe");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const O = require("../spec/oracle_modes");
@@ -176,8 +177,9 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   const g12 = a[12] || 0;
   // #47: cần fighter_id có THẬT trong bảng xếp hạng. T12 (arena_ladder.js): NPC = 900000+hạng và hạng
   // thấp có thể đã do nhân vật thật giữ ⇒ lấy đối thủ từ MatchFighters như client.
-  const arenaFoes = Object.values((((await s.ask("MatchFighters", [])).data) || {})).sort((x, y) => Number(x.rank) - Number(y.rank));
-  r = await s.ask("ArenaFight", [Number((arenaFoes[0] || {}).fighter_id) || 0, 1, "", "", 1]);
+  // Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters như client).
+  const arenaFoe0 = await ARENA.foeId((cmd, params) => s.ask(cmd, params));
+  r = await s.ask("ArenaFight", [arenaFoe0, 1, "", "", 1]);
   check(!r.error, "ArenaFight chạy được (skipReply)");
   d = await daily(s);
   a = await activityByType(s);
