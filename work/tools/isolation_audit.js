@@ -84,14 +84,25 @@ function on(st, fn) {
 // những tên đó còn dùng cho bộ đếm/hạn mức của nhân vật (`GuildGrowthInfo.donations.*.left`,
 // `DailyGet … left`) — che hết sẽ làm audit mù trước rò rỉ bộ đếm thật (review T12a).
 const VOLATILE = /^(refresh_?time|left_?time|remain_?time|time_?left|cd_?left|cd_?time)$/i;
-const norm = (v) => JSON.stringify(v, (k, x) => {
+const normValue = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v, (k, x) => {
   if (typeof x !== "number") return x;
   if (x >= 1e9) return 0;              // mốc thời gian tuyệt đối
   if (VOLATILE.test(k)) return 0;      // đếm ngược: đổi theo giây
   return x;
-});
-const stateOf = (st) => norm({ player: st.player, attr: st.attr, items: st.items, equips: st.equips, tools: st.tools,
+})));
+const norm = (v) => JSON.stringify(normValue(v));
+// So theo TỪNG phần để log FAIL chỉ ra đúng khoá bị đổi (misc/arena/items…) thay vì "state đổi" chung chung.
+const stateParts = (st) => ({ player: st.player, attr: st.attr, items: st.items, equips: st.equips, tools: st.tools,
   heroes: st.heroes, arena: st.arena, goods2Count: st.goods2Count, guide: st.guide, boxDraws: st.boxDraws, misc: st.misc });
+const stateOfParts = (st) => { const o = stateParts(st), out = {}; for (const k of Object.keys(o)) out[k] = normValue(o[k]); return out; };
+// Đường dẫn khoá đầu tiên khác nhau giữa hai bản norm (dùng cho chi tiết log).
+function firstDiff(a, b, at = "") {
+  if (a === b || JSON.stringify(a) === JSON.stringify(b)) return "";
+  if (typeof a !== typeof b || a === null || b === null || typeof a !== "object") return at + ": " + JSON.stringify(a) + " -> " + JSON.stringify(b);
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) { const d = firstDiff(a[k], b[k], at ? at + "." + k : k); if (d) return d; }
+  return at + ": " + JSON.stringify(a).slice(0, 100) + " -> " + JSON.stringify(b).slice(0, 100);
+}
 
 const PROBE_PARAMS = [undefined, [1], [2], [10070], ["PLAYER_GOODS2_COUNT_ID_2001"]];
 const probes = [];
@@ -101,9 +112,31 @@ for (const e of READ_ONLY) {
   for (const raw of typeof e === "string" ? PROBE_PARAMS : [e.params]) probes.push({ cmd, params: raw });
 }
 probes.push({ cmd: "__LeakRead", params: undefined });
+// Lệnh "chỉ đọc" của delta_audit vẫn GHI state theo nhân vật: MatchFighters/PlayerArenaInfo nhớ "danh sách
+// đang hiện" ở S.misc.arenaFoes (live_state.js) để ArenaFight chỉ nhận đối thủ ĐANG hiện (#116/#117) — mỗi
+// lần audit gọi chúng trên B/C/D là một lần danh sách bị bốc lại. Đó là chính PROBE đổi state của người bị
+// probe, không phải A rò rỉ (bảng hạng/arena_card dùng chung đã khai báo ở SHARED). Trả lại giá trị TRƯỚC
+// probe để bước so state chỉ còn thay đổi do A gây ra; A rò rỉ thật vào đây vẫn bị bắt (giá trị trước probe
+// đã mang cái A ghi, khác base).
+const PROBE_STATE = ["misc.arenaFoes"];
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+function probeSnapshot(st) {
+  return PROBE_STATE.map((p) => { const [a, b] = p.split("."); return [a, b, clone(st[a] && st[a][b])]; });
+}
+function probeRestore(st, snap) {
+  for (const [a, b, v] of snap) {
+    if (!st[a]) continue;
+    if (v === undefined) delete st[a][b]; else st[a][b] = v;
+  }
+}
 // `params` có thể là HÀM (delta_audit: tính lại sau restore(), vd PlayerArenaInfo lấy đối thủ từ
 // MatchFighters) ⇒ gọi lại mỗi lần probe.
-const probeAll = (st) => probes.map((p) => on(st, () => norm(handlers[p.cmd](typeof p.params === "function" ? p.params() : p.params))));
+const probeAll = (st) => {
+  const snap = probeSnapshot(st);
+  const out = probes.map((p) => on(st, () => norm(handlers[p.cmd](typeof p.params === "function" ? p.params() : p.params))));
+  probeRestore(st, snap);
+  return out;
+};
 
 // Warm up lazy per-character values, then keep only probes that read the same twice in a row.
 const CHARS = { B, C, D };
@@ -112,7 +145,7 @@ const base = {};
 for (const [k, st] of Object.entries(CHARS)) {
   probeAll(st);
   const r1 = probeAll(st), r2 = probeAll(st);
-  base[k] = { probes: r1, stable: r1.map((x, i) => x === r2[i]), state: stateOf(st) };
+  base[k] = { probes: r1, stable: r1.map((x, i) => x === r2[i]), state: stateOfParts(st) };
 }
 const aBefore = probeAll(A);
 
@@ -127,7 +160,12 @@ const skipped = new Set();
 let leakCaught = false;
 function compare(round) {
   for (const [k, st] of Object.entries(CHARS)) {
-    if (stateOf(st) !== base[k].state) fails.add(`${k}: state của nhân vật khác bị đổi khi A chạy lệnh (vòng ${round})`);
+    const now = stateOfParts(st);
+    for (const part of Object.keys(now)) {
+      if (JSON.stringify(now[part]) === JSON.stringify(base[k].state[part])) continue;
+      // Chi tiết: phần nào + đường dẫn khoá đầu tiên (vd misc.arenaFoes.ids.0) để biết lệnh nào rò rỉ.
+      fails.add(`${k}: state của nhân vật khác bị đổi khi A chạy lệnh (vòng ${round}) — ${part} ${firstDiff(base[k].state[part], now[part]).slice(0, 160)}`);
+    }
     probeAll(st).forEach((x, i) => {
       if (!base[k].stable[i]) { skipped.add(probes[i].cmd); return; }
       if (x === base[k].probes[i]) return;

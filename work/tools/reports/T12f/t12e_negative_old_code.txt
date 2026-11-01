@@ -1,0 +1,10 @@
+# t12e_arena_foe_fightable trên code #115 CŨ (zz_arena.js trước eb41ce94: `if (LADDER.holder(rank)) return null;`)
+# ⇒ TEST ĐỎ đúng như yêu cầu đối chứng âm. Sau đó file server đã khôi phục nguyên bản (git status sạch).
+
+FAIL  B vào trận với NPC 900088 (hạng 88 của A): server giao trận cho client chạy, CHƯA áp kết quả — {"code":20003,"msg":"Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"}
+FAIL  B báo THẮNG ở ArenaFightReport cho đúng trận vừa mở — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+FAIL  thắng ⇒ B lên hạng 88 (hạng cũ của chính mình 105 để trống cho A) — {"b":105}
+FAIL  người giữ cũ A (offline, thiếu thẻ) sang ĐÚNG hạng cũ của B là 105 — {"a":88}
+FAIL  kế toán hạng của người bị đổi chỗ trỏ đúng A (editOther nhận A, không phải NPC 900088) — []
+FAIL  thẻ đội thủ của B cập nhật theo hạng mới 88
+== t12e_arena_foe_fightable: 16 PASS, 6 FAIL ==
