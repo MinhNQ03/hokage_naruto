@@ -25,16 +25,19 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 67 | 21 | **93** |
+| `fixed` | 5 | 69 | 23 | **97** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **70** | **49** | **124** |
+| **Tổng** | **5** | **72** | **51** | **128** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
 khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
+\#125 cùng tình huống: J41 giữ #123, J42 giữ #124 (nhánh riêng, gộp sau vào `integ/1.0.3`) nên trên nhánh
+`task/T12s-bp-undefined` `bugs_audit` báo "thiếu số hiệu bug: 123,124" — **mọi phép kiểm khác của
+`bugs_audit` PASS**, xem `reports/T12s.md` mục "Kiểm hồi quy".
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và ba bug
 #119/#120/#121 đang do job song song (J34/J35/J36) sửa — nhánh T12l chưa có bản sửa nên vẫn ghi `open`

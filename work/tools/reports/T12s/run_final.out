@@ -1,0 +1,23 @@
+== T12s — tên + hình của MỌI dòng thưởng (bug #125) — mock 26701, 2675 khung ảnh từ 58 atlas ==
+PASS  [A.A1] không màn nào lấy CHỮ của dòng thưởng từ gói tin (…reward.name …) — 503 file client
+PASS  [A.A2] không màn nào đọc trường .itemId của dòng thưởng (gói tin chỉ có item_id) — 0 chỗ
+PASS  [A3] ô thưởng Battle Pass vẽ tên+hình qua bảng chung (Activity.getRewardName/getItemIcon) — rewardSlot 52 dòng
+PASS  [A3b] ô thưởng danh sách rơi (FightEndDropBoxItem) dùng bảng chung, không tự liệt kê từng loại — gọi bảng chung: true
+PASS  [A3c] bảng số hiệu active phủ đủ type 1..12 (tên + ảnh thật) — 12/12
+PASS  [A3c] bảng số hiệu task phủ đủ type 1..10 (tên + ảnh thật) — 10/10
+PASS  [A3c] bảng số hiệu box phủ đủ type 1..13 (tên + ảnh thật) — 13/13
+PASS  [A4] box_drop có 12 loại thưởng, mọi loại đều tra được tên+hình — 1,2,3,4,5,6,7,8,9,10,11,13
+PASS  [B1] mọi dòng thưởng trong reply của 8 lệnh đều có tên + hình thật — 0 dòng hỏng
+PASS  [B3] không reply nào chứa chuỗi 'undefined' — 269 lệnh
+      (ghi chú: 3 dòng khai báo số hiệu chưa rõ, đã kiểm theo nghĩa rộng) Time.items[0] → active:Động Lực / task:Động Lực / box:Động Lực | Time.items[1] → active:Xu Kage / task:Thủy Phân Thân (Mảnh) / box:Thủy Phân Thân (Mảnh)
+PASS  [B2] Battle Pass: 30 cấp × 2 track đều có tên + hình (60 ô) — vàng/thể lực theo ConfigGoods2 + LANSTR
+PASS  [B2b] tên ô thưởng free cấp 1-4 = ["Vàng","Thể lực","Vàng","Thể lực"]
+PASS  [B2.sign_in] 367 dòng thưởng (số hiệu task) đều có tên + hình — ConfigSignIn/SignInView.js, zz_events.grantTask
+PASS  [B2.daily_task] 59 dòng thưởng (số hiệu task) đều có tên + hình — zz_events.js:391 grantTask
+PASS  [B2.achievement] 449 dòng thưởng (số hiệu task) đều có tên + hình — zzz_achievements.js
+PASS  [B2.box_drop] 11950 dòng thưởng (số hiệu box) đều có tên + hình — trừ 14 dòng config gốc đã biết: config gốc: 4 dòng type 7 trỏ 30902 và 10 dòng type 13 trỏ các id KỸ NĂNG (skill 30902/1112xx/1212xx) — không có trong item/equip/ninja_tool; rương 9742x/9743x/9744x/9752x (nhiệm vụ thức tỉnh, mock chưa model) và 1412xx/1512xx (nhẫn cụ di sản) không được bảng nào trao — FightEndDropBoxItem (BOXDROPTYPE)
+PASS  [B2.events] 0 dòng thưởng của sự kiện (data/events.json) đều có tên + hình — số hiệu ActiveItem
+PASS  [C1] đối chứng âm: client CŨ (ee438f2d) bị A1+A2 bắt — A1 1 chỗ (MainScene.js:3270  var name = this.text(root, reward.name, cx, cy - 14) · A2 1 chỗ
+PASS  [C2] đối chứng âm: dòng thưởng kiểu cũ (kind/itemId) không tra được tên+hình — name="" icon=null
+PASS  [C3] đối chứng âm: ô thưởng danh sách rơi CŨ bỏ 7/12 loại box_drop — thiếu type 3,5,8,9,10,11,13 (cũ chỉ có ITEM,SOUL,CHIP,EQUIP,GOLD)
+PASS 20 / FAIL 0
