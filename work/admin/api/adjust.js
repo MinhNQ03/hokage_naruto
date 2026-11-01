@@ -6,7 +6,7 @@ const { pool, tx } = require("../lib/db");
 const { writeAudit, writeLedger, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { characterView } = require("../lib/character-view");
-const { LEVEL_MAX, VIP_MAX, SP_MAX } = require("../lib/catalog");
+const { LEVEL_MAX, VIP_MAX, SP_MAX, findRef, searchByKind } = require("../lib/catalog");
 const { isOnline, ONLINE_WINDOW_MIN } = require("../lib/online");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
@@ -202,4 +202,63 @@ function pick(obj, changes) {
   return out;
 }
 
-module.exports = { search, detail, adjust, pending, FIELDS, AMOUNT_MAX };
+// ---------- Thêm / bớt đồ & ninja (trang Tài khoản) ----------
+// Luôn đi qua hàng đợi admin_pending_changes: game áp bằng đúng hàm của nó (túi, push, ledger) —
+// online thì ngay (NOTIFY), offline thì lúc người chơi đăng nhập lần tới. Admin không tự ghi bảng đồ.
+const BAG_KINDS = {
+  item: { label: "Vật phẩm", max: 1e6 },
+  equip: { label: "Thuật", max: 1e5 },
+  tool: { label: "Trang bị", max: 1e5 },
+  hero: { label: "Ninja", max: 1 },
+};
+
+function catalog(ctx) {
+  const kind = qText(ctx.query, "kind") || "item";
+  if (!BAG_KINDS[kind]) throw httpError(400, "Loại không hợp lệ");
+  return { kind, rows: searchByKind(kind, qText(ctx.query, "q"), qInt(ctx.query, "limit", 30)) };
+}
+
+async function grantBag(ctx) {
+  const id = Number(ctx.params[0]);
+  const kind = bodyText(ctx.body, "kind", 10);
+  const conf = BAG_KINDS[kind];
+  if (!conf) throw httpError(400, "Loại không hợp lệ (item | equip | tool | hero)");
+  const refId = bodyInt(ctx.body, "ref_id", 1e9);
+  const ref = findRef(kind, refId);
+  if (!ref) throw httpError(400, conf.label + " #" + refId + " không có trong config game");
+  const delta = bodyInt(ctx.body, "delta", conf.max);
+  if (!delta) throw httpError(400, "Chưa nhập số lượng");
+  if (kind === "hero" && delta !== 1) throw httpError(400, "Ninja chỉ thêm được 1 (không bớt ninja — làm hỏng đội hình)");
+  const reason = bodyText(ctx.body, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
+
+  return tx(async (client) => {
+    const { rows } = await client.query(
+      "SELECT id, account_id, server_id, name, online_at, last_seen_at FROM characters WHERE id = $1 FOR UPDATE", [id]);
+    if (!rows.length) throw httpError(404, "Không tìm thấy nhân vật");
+    const cur = rows[0];
+    const online = isOnline(cur);
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "character_bag", targetType: "character", targetId: id,
+      before: null, after: { kind, ref_id: refId, name: ref.name, delta }, reason,
+    });
+    const ins = await client.query(
+      `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [id, kind, refId, delta, reason, audit.id, ctx.admin.id]);
+    const pendingId = Number(ins.rows[0].id);
+    await notify(client, {
+      type: "character_delta", character_id: id, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
+      mode: online ? "queued" : "on-login", audit_id: audit.id, admin_id: ctx.admin.id, reason,
+      changes: [{ kind, ref_id: refId, delta, pending_id: pendingId }],
+    });
+    return {
+      mode: online ? "queued" : "on-login",
+      character: { id, name: cur.name, online },
+      change: { kind, label: conf.label, ref_id: refId, name: ref.name, delta, pending_id: pendingId },
+      audit,
+    };
+  });
+}
+
+module.exports = { search, detail, adjust, pending, catalog, grantBag, FIELDS, AMOUNT_MAX, BAG_KINDS };

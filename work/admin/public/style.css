@@ -271,3 +271,15 @@ td.reason { min-width: 150px; max-width: 300px; }
   .stat-grid, .shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sidebar { width: 176px; flex-basis: 176px; }
 }
+
+/* Trang Tài khoản: sửa nhân vật ngay trên thẻ (nút Sửa, chip bấm được, danh sách chọn đồ, thay đổi chờ áp) */
+.badge.warn { color: #f7c877; border-color: #5b4525; background: rgba(240, 165, 60, 0.12); }
+.server-card .detail-head { gap: 8px; flex-wrap: wrap; align-items: center; }
+.server-card .detail-head h4 { margin: 0; }
+.chip.chip-edit { cursor: pointer; }
+.chip.chip-edit:hover { border-color: var(--accent); color: var(--accent); }
+.pending-row { font-size: 13px; padding: 3px 0; }
+.pick-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow-y: auto; margin: 4px 0 10px; }
+.pick { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px 8px; font-size: 13px; cursor: pointer; }
+.pick:hover { border-color: var(--accent); color: var(--accent); }

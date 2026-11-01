@@ -1,6 +1,7 @@
 // Read-side views shared by the account page and the money page: one character with Vietnamese
 // hero/item names, its chapter progress from characters.data, and the account ban state.
-const { nameOfItem, nameOfHero } = require("../lib/catalog");
+const { nameOfItem, nameOfHero, nameOfEquip, nameOfTool } = require("../lib/catalog");
+const { isOnline } = require("./online");
 
 const n = (v) => Number(v || 0);
 
@@ -44,10 +45,14 @@ async function characterView(client, id) {
   );
   if (!rows.length) return null;
   const row = rows[0];
-  const [heroes, items, equips] = await Promise.all([
+  const [heroes, items, equips, pending] = await Promise.all([
     client.query("SELECT hero_id, data FROM character_heroes WHERE character_id = $1 ORDER BY hero_id", [id]),
     client.query("SELECT item_id, amount FROM character_items WHERE character_id = $1 AND amount > 0 ORDER BY item_id", [id]),
     client.query("SELECT equip_id, amount FROM character_equips WHERE character_id = $1 AND amount > 0 ORDER BY equip_id", [id]),
+    // Thay đổi GM đã gửi nhưng game chưa áp (người chơi offline) hoặc vừa bị từ chối — hiện ở thẻ nhân vật.
+    client.query(`SELECT id, kind, ref_id, delta, status, error, created_at FROM admin_pending_changes
+                   WHERE character_id = $1 AND (status = 'pending' OR (status = 'rejected' AND created_at > now() - interval '1 day'))
+                   ORDER BY id DESC LIMIT 20`, [id]),
   ]);
   return {
     id: Number(row.id),
@@ -67,7 +72,16 @@ async function characterView(client, id) {
     ban_reason: row.ban_reason,
     heroes: heroes.rows.map(heroRow),
     items: items.rows.map((r) => ({ item_id: Number(r.item_id), name: nameOfItem(r.item_id), amount: n(r.amount) })),
-    equips: equips.rows.map((r) => ({ equip_id: Number(r.equip_id), amount: n(r.amount) })),
+    equips: equips.rows.map((r) => ({ equip_id: Number(r.equip_id), name: nameOfEquip(r.equip_id), amount: n(r.amount) })),
+    tools: Object.entries((row.data && row.data.tools) || {}).filter(([, a]) => n(a) > 0)
+      .map(([tid, a]) => ({ tool_id: Number(tid), name: nameOfTool(tid), amount: n(a) })),
+    online: isOnline(row),
+    pending: pending.rows.map((r) => ({
+      id: Number(r.id), kind: r.kind, ref_id: r.ref_id === null ? null : Number(r.ref_id), delta: n(r.delta),
+      status: r.status, error: r.error, created_at: r.created_at,
+      name: r.kind === "item" ? nameOfItem(r.ref_id) : r.kind === "equip" ? nameOfEquip(r.ref_id)
+        : r.kind === "tool" ? nameOfTool(r.ref_id) : r.kind === "hero" ? nameOfHero(r.ref_id) : r.kind,
+    })),
     progress: progress(row.data),
     tutorial_step: row.data && row.data.guide !== undefined ? row.data.guide : null,
   };

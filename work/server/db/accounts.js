@@ -44,14 +44,20 @@ function verifyPassword(password, salt, hash) {
 
 const INVALID_CREDENTIALS = { error: { code: 3, msg: "Sai tên đăng nhập hoặc mật khẩu" } };
 
+// Tên đăng nhập luôn được cắt khoảng trắng 2 đầu (Enter/Tab dán vào ô nhập trên điện thoại từng lưu thành
+// "abc\n"), và không được chứa khoảng trắng / ký tự điều khiển ở giữa.
+function normUsername(u) { return String(u === undefined || u === null ? "" : u).trim(); }
+
 function validate(username, password) {
   if (!username || !password) return { error: { code: 1, msg: "Tên đăng nhập hoặc mật khẩu không được trống" } };
+  if (/[\s\u0000-\u001f\u007f]/.test(String(username))) return { error: { code: 1, msg: "Tên đăng nhập không được chứa khoảng trắng" } };
   if (String(username).length < 4) return { error: { code: 1, msg: "Tên đăng nhập phải có ít nhất 4 ký tự" } };
   if (String(password).length < 4) return { error: { code: 1, msg: "Mật khẩu phải có ít nhất 4 ký tự" } };
   return null;
 }
 
 async function signup(username, password) {
+  username = normUsername(username);
   const bad = validate(username, password);
   if (bad) return bad;
   const { salt, hash } = await hashPasswordAsync(password);
@@ -68,7 +74,11 @@ async function signup(username, password) {
 }
 
 async function signin(username, password) {
-  const { rows } = await pool.query("SELECT id, pass_hash, banned_until FROM accounts WHERE username = $1", [username]);
+  const raw = String(username === undefined || username === null ? "" : username);
+  // Khớp tên đã cắt khoảng trắng; tài khoản cũ lỡ lưu kèm khoảng trắng vẫn đăng nhập được (khớp nguyên văn).
+  const { rows } = await pool.query(
+    "SELECT id, pass_hash, banned_until FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
+    [normUsername(raw), raw]);
   if (!rows.length) return INVALID_CREDENTIALS;
   const a = rows[0];
   if (a.banned_until && new Date(a.banned_until).getTime() > Date.now()) {
@@ -93,8 +103,13 @@ async function changePassword(username, oldPassword, newPassword) {
 }
 
 async function changeUsername(username, password, newUsername) {
+  newUsername = normUsername(newUsername);
   if (!newUsername || String(newUsername).length < 4) return { error: { code: 1, msg: "Tên đăng nhập mới phải có ít nhất 4 ký tự" } };
-  const { rows } = await pool.query("SELECT id, pass_hash FROM accounts WHERE username = $1", [username]);
+  if (/[\s\u0000-\u001f\u007f]/.test(newUsername)) return { error: { code: 1, msg: "Tên đăng nhập không được chứa khoảng trắng" } };
+  const raw = String(username === undefined || username === null ? "" : username);
+  const { rows } = await pool.query(
+    "SELECT id, pass_hash FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
+    [normUsername(raw), raw]);
   if (!rows.length) return INVALID_CREDENTIALS;
   const [salt, hash] = String(rows[0].pass_hash).split(":");
   if (!(await verifyPasswordAsync(password, salt, hash))) return INVALID_CREDENTIALS;

@@ -38,6 +38,7 @@ function rewrite(text, a) {
     .split("'http://' + host + '/auth").join("'" + a.http + "' + host + '/auth")
     // ServerInfo.js tự ghép `data.host + ":" + data.port + "/rpc"` từ danh sách server (127.0.0.1 / 8899),
     // không dùng `serverip` của mock: trỏ về chính địa chỉ người chơi đang mở.
+    .split('this.serverip = data.host + ":" + data.port + "/rpc?sid=" + data.id;').join('this.serverip = "' + a.host + '/rpc?sid=" + data.id;')
     .split('this.serverip = data.host + ":" + data.port + "/rpc";').join('this.serverip = "' + a.host + '/rpc";')
     .split(MOCK).join(a.host);
 }

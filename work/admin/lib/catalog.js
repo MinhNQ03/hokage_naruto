@@ -43,6 +43,8 @@ function pick(rows, q, limit) {
   return hit.slice(0, cap);
 }
 
+// Ninja chơi được (có trong bảng hero của config) — cho ô "Thêm ninja" ở trang Tài khoản.
+const heroRows = CONFIG.hero.map((r) => ({ id: Number(r.id), name: r.name, quality: Number(r.quality) || 0 }));
 const searchItems = (q, limit) => pick(itemRows, q, limit);
 const searchEquips = (q, limit) => pick(equipRows, q, limit);
 const searchTools = (q, limit) => pick(toolRows, q, limit);
@@ -56,7 +58,19 @@ function nameOfTool(id) {
   return r ? r.name : "Bí kíp #" + id;
 }
 
+const searchHeroes = (q, limit) => pick(heroRows, q, limit);
+// id có trong config không (GM chỉ chọn từ danh sách, nhưng API vẫn phải tự kiểm).
+const ROWS_BY_KIND = { item: itemRows, equip: equipRows, tool: toolRows, hero: heroRows };
+function findRef(kind, id) {
+  const rows = ROWS_BY_KIND[kind];
+  return rows ? rows.find((r) => r.id === Number(id)) || null : null;
+}
+function searchByKind(kind, q, limit) {
+  const rows = ROWS_BY_KIND[kind];
+  return rows ? pick(rows, q, limit) : [];
+}
+
 module.exports = {
   LEVEL_MAX, VIP_MAX, SP_MAX, nameOfItem, nameOfHero, nameOfEquip, nameOfTool,
-  searchItems, searchEquips, searchTools,
+  searchItems, searchEquips, searchTools, searchHeroes, findRef, searchByKind,
 };

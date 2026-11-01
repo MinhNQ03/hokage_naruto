@@ -126,6 +126,19 @@ async function seed() {
     await sleep(400);
     await chrome.shot(path.join(OUT, "03_tai-khoan.png"));
 
+    // T7c: hộp thoại "Thêm / bớt đồ & ninja" ngay trên thẻ nhân vật — tìm ninja, chọn, nhập lý do.
+    await chrome.evaluate("document.querySelector('[data-act=bag]').click()");
+    await chrome.waitFor("!document.getElementById('modal').classList.contains('hidden') && !!document.getElementById('bgKind')", "hộp thoại thêm đồ");
+    await chrome.evaluate("var k=document.getElementById('bgKind'); k.value='hero'; k.dispatchEvent(new Event('change'));" +
+      "var q=document.getElementById('bgSearch'); q.value='Rock'; q.dispatchEvent(new Event('input'));");
+    await chrome.waitFor("(function(){var p=document.querySelectorAll('#bgResults .pick');return p.length>0&&Array.prototype.every.call(p,function(x){return /Rock/.test(x.textContent);});})()", "kết quả tìm ninja (đã lọc 'Rock')");
+    await chrome.evaluate("document.querySelector('#bgResults .pick').click(); document.getElementById('bgReason').value='Quà sự kiện';");
+    await sleep(300);
+    await chrome.shot(path.join(OUT, "03b_tai-khoan-them-do.png"));
+    const chosenTxt = await chrome.evaluate("document.getElementById('bgChosen').textContent");
+    if (!/Rock Lee/.test(String(chosenTxt && chosenTxt.result ? chosenTxt.result.value : chosenTxt))) throw new Error("hộp thoại chọn nhầm món: " + JSON.stringify(chosenTxt));
+    await chrome.evaluate("document.getElementById('modalCancel').click()");
+
     // Hai thao tác GM nữa để trang Nhật ký GM có đủ loại hành động (mở khoá + đặt lại mật khẩu).
     const unban = await owner.post("/api/accounts/" + data.acc.id + "/unban", { reason: "Đã xác minh lại, khoá nhầm" });
     if (unban.status !== 200) throw new Error("không mở khoá được tài khoản mẫu: " + JSON.stringify(unban.body));

@@ -26,7 +26,9 @@ var ServerInfo = cc.Class.extend({
     status:null,
 
     ctor:function(data){
-        this.serverip = data.host + ":" + data.port + "/rpc";
+        // Cả 3 server dùng chung một địa chỉ: gắn id server vào URL để server biết người chơi chọn server nào
+        // (Login chỉ gửi [userId, sessionKey, playerId] — trước đây mọi lựa chọn đều vào S1).
+        this.serverip = data.host + ":" + data.port + "/rpc?sid=" + data.id;
         //this.serverip = "121.41.49.171" + ":" + "10011" + "/rpc";
         this.serverport = data.port;
         this.serverId = data.id;

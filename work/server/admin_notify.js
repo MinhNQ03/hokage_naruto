@@ -30,6 +30,11 @@ const ATTR_FIELD = { gold: "gold", stone: "stone", sp: "sp", vip_lv: "vip_lv", t
 // state.misc.battlepass (battlepass_state.js) nên không có dòng ledger attr — admin_audit_log mới là
 // bản ghi kiểm toán của loại này (nó không phải tiền/vật phẩm).
 const MISC_KIND = { battlepass_premium: "premium", battlepass_xp: "xp" };
+// Vật phẩm / nhẫn cụ / bí kíp / ninja do GM thêm-bớt từ trang Tài khoản (ref_id = id trong config).
+// Áp bằng ĐÚNG hàm của game (state.addItem/…) trong editOther ⇒ túi đổi, push Item/Equip/NinjaTool/Hero
+// tới client, ledger kind item/equip/tool/hero do persist ghi (source='admin'). Ninja chỉ THÊM (bớt ninja
+// làm hỏng đội hình); thêm ninja đã có thì game đổi ra hồn như rương thật.
+const BAG_KIND = { item: { coll: "items", add: "addItem" }, equip: { coll: "equips", add: "addEquip" }, tool: { coll: "tools", add: "addTool" } };
 
 // Nhân vật đang online -> các socket của nhân vật đó (2 tab dùng chung một state, cần đẩy cho cả 2).
 const sockets = new Map();
@@ -115,19 +120,45 @@ function applyDeltas(characterId, deltas, meta) {
       ok.push({ d, bpField, before, after });
       continue;
     }
+    const bag = BAG_KIND[d.kind];
+    if (bag || d.kind === "hero") {
+      const ref = n(d.ref_id);
+      const delta = n(d.delta);
+      if (!ref || !delta) { rejected.push({ d, why: "thiếu id hoặc số lượng" }); continue; }
+      if (d.kind === "hero") {
+        if (delta !== 1) { rejected.push({ d, why: "ninja chỉ thêm từng con (delta = 1)" }); continue; }
+        ok.push({ d, hero: ref, before: st.heroes && st.heroes[ref] ? 1 : 0 });
+        continue;
+      }
+      const before = n(st[bag.coll] && st[bag.coll][ref]);
+      if (before + delta < 0) { rejected.push({ d, why: d.kind + " " + ref + " chỉ còn " + before + ", không trừ được " + (-delta) }); continue; }
+      ok.push({ d, bag, ref, delta, before, after: before + delta });
+      continue;
+    }
     rejected.push({ d, why: "loại không hỗ trợ: " + d.kind });
   }
-  if (!ok.length) return { applied: 0, rejected, pendingIds: [] };
+  const rejectedIds = rejected.map((x) => n(x.d.pending_id)).filter(Boolean);
+  const rejectedWhy = rejected.map((x) => x.why).join("; ");
+  if (!ok.length) return { applied: 0, rejected, pendingIds: [], rejectedIds, rejectedWhy };
   // editOther: đổi state của nhân vật (dù handler đang chạy của người khác), ghi DB + ledger
   // source='admin', admin_id — đúng hợp đồng với admin console.
   persist.editOther(characterId, "admin_adjust", meta.params, (other) => {
     for (const x of ok) {
       if (x.field) other.attr[x.field] = x.after;
+      else if (x.bag) S[x.bag.add](x.ref, x.delta);
+      else if (x.hero) S.addHero(x.hero);
       else BP.stateOf(other)[x.bpField] = x.after;
     }
     return ok.length;
   }, { source: "admin", adminId: meta.adminId });
-  return { applied: ok.length, rejected, pendingIds: ok.map((x) => n(x.d.pending_id)).filter(Boolean) };
+  // Push Item/Equip/NinjaTool/Hero sinh trong editOther thuộc state của NGƯỜI CHƠI kia: gửi ngay cho
+  // các socket của họ (không chờ lệnh kế tiếp của họ).
+  const pushes = typeof st.takePushes === "function" ? st.takePushes() : [];
+  for (const p of pushes) sendTo(characterId, p);
+  return {
+    applied: ok.length, rejected, pendingIds: ok.map((x) => n(x.d.pending_id)).filter(Boolean),
+    rejectedIds, rejectedWhy,
+  };
 }
 
 async function onCharacterDelta(ev) {
@@ -148,8 +179,9 @@ async function onCharacterDelta(ev) {
   }
   await persist.idle();
   await markPending(res.pendingIds, "applied");
+  await markPending(res.rejectedIds, "rejected", res.rejectedWhy);
   if (res.rejected.length) {
-    console.log("[admin-notify] " + res.rejected.length + " delta bị từ chối cho nhân vật " + characterId);
+    console.log("[admin-notify] " + res.rejected.length + " delta bị từ chối cho nhân vật " + characterId + ": " + res.rejectedWhy);
   }
   pushAttr(characterId);
   console.log("[admin-notify] áp " + res.applied + " delta của admin cho nhân vật " + characterId +
@@ -272,14 +304,14 @@ function onlineAt(characterId, at) {
 // ---------- hàng đợi admin_pending còn sót (admin ghi lúc tưởng nhân vật online nhưng không phải) ----------
 async function applyPending(characterId) {
   const { rows } = await pool.query(
-    "SELECT id, kind, delta, reason, audit_id, admin_id FROM admin_pending_changes " +
+    "SELECT id, kind, ref_id, delta, reason, audit_id, admin_id FROM admin_pending_changes " +
     "WHERE character_id = $1 AND status = 'pending' ORDER BY id",
     [characterId]
   ).catch(() => ({ rows: [] }));
   if (!rows.length) return 0;
   const st = S.onlineState(characterId);
   if (!st) return 0;
-  const deltas = rows.map((r) => ({ kind: r.kind, delta: n(r.delta), pending_id: Number(r.id) }));
+  const deltas = rows.map((r) => ({ kind: r.kind, ref_id: r.ref_id === null ? null : n(r.ref_id), delta: n(r.delta), pending_id: Number(r.id) }));
   const first = rows[0];
   const res = applyDeltas(characterId, deltas, {
     adminId: n(first.admin_id),
@@ -287,8 +319,9 @@ async function applyPending(characterId) {
   });
   await persist.idle();
   await markPending(res.pendingIds, "applied");
+  await markPending(res.rejectedIds, "rejected", res.rejectedWhy);
   if (res.rejected.length) {
-    console.log("[admin-notify] " + res.rejected.length + " thay đổi chờ bị từ chối khi Login nhân vật " + characterId);
+    console.log("[admin-notify] " + res.rejected.length + " thay đổi chờ bị từ chối khi Login nhân vật " + characterId + ": " + res.rejectedWhy);
   }
   console.log("[admin-notify] áp " + res.applied + " thay đổi chờ của admin cho nhân vật " + characterId + " lúc Login");
   return res.applied;

@@ -379,19 +379,40 @@ async function loadAccountDetail(id) {
 
   $("#btnBan").addEventListener("click", () => (banned ? openUnban(acc) : openBan(acc)));
   $("#btnPwd").addEventListener("click", () => openResetPassword(acc));
+  bindCharacterActions(acc);
 }
 
 function renderServerCard(c) {
+  const w = canWrite();
+  const chip = (kind, id, label, title) =>
+    '<span class="chip' + (w ? " chip-edit" : "") + '" data-char="' + c.id + '" data-kind="' + kind + '" data-ref="' + id +
+    '" title="' + esc(title || "id " + id) + (w ? " — bấm để thêm/bớt" : "") + '">' + label + "</span>";
   const progress = c.progress.length
     ? c.progress.map((p) => '<span class="chip">Ải ' + p.chapter_id + " · " + p.star + "★</span>").join("")
     : '<span class="muted">chưa đánh ải nào</span>';
   const heroes = c.heroes.length
     ? c.heroes.map((h) => '<span class="chip" title="id ' + h.hero_id + '">' + esc(h.name) + " · Lv" + h.lv + " · P" + h.quality + "</span>").join("")
-    : '<span class="muted">chưa có tướng</span>';
+    : '<span class="muted">chưa có ninja</span>';
   const items = c.items.length
-    ? c.items.map((i) => '<span class="chip" title="id ' + i.item_id + '">' + esc(i.name) + " ×" + fmt(i.amount) + "</span>").join("")
+    ? c.items.map((i) => chip("item", i.item_id, esc(i.name) + " ×" + fmt(i.amount))).join("")
     : '<span class="muted">túi trống</span>';
-  return '<div class="server-card"><h4>' + esc(c.server_name) + ' · <span class="muted">' + esc(c.name) + "</span></h4>" +
+  const equips = (c.equips || []).length
+    ? c.equips.map((e) => chip("equip", e.equip_id, esc(e.name) + " ×" + fmt(e.amount))).join("")
+    : '<span class="muted">chưa có thuật</span>';
+  const tools = (c.tools || []).length
+    ? c.tools.map((t) => chip("tool", t.tool_id, esc(t.name) + " ×" + fmt(t.amount))).join("")
+    : '<span class="muted">chưa có trang bị</span>';
+  const KIND_LABEL = { item: "Vật phẩm", equip: "Thuật", tool: "Trang bị", hero: "Ninja" };
+  const pend = (c.pending || []).map((p) =>
+    '<div class="pending-row">' + (p.status === "pending" ? badge("Chờ áp", "warn") : badge("Bị từ chối", "bad")) + " " +
+    esc(KIND_LABEL[p.kind] || p.kind) + " · " + esc(p.name || "") + " " + (p.delta > 0 ? "+" : "") + fmt(p.delta) +
+    ' <span class="muted">' + dt(p.created_at) + (p.error ? " — " + esc(p.error) : "") + "</span></div>").join("");
+  return '<div class="server-card"><div class="detail-head"><h4>' + esc(c.server_name) + ' · <span class="muted">' + esc(c.name) + "</span> " +
+      (c.online ? badge("Đang online", "ok") : badge("Offline", "")) + "</h4>" +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn" data-act="stats" data-char="' + c.id + '"' + (w ? "" : " disabled") + ">Sửa tiền &amp; chỉ số</button>" +
+      '<button type="button" class="btn btn-primary" data-act="bag" data-char="' + c.id + '"' + (w ? "" : " disabled") + ">Thêm / bớt đồ &amp; ninja</button>" +
+    "</div>" +
     '<div class="kv-grid">' +
       '<div class="kv"><span>Cấp</span><b>' + c.level + "</b></div>" +
       '<div class="kv"><span>VIP</span><b>' + c.vip_lv + "</b></div>" +
@@ -401,10 +422,95 @@ function renderServerCard(c) {
       '<div class="kv"><span>Hoạt động cuối</span><b>' + dt(c.last_seen_at) + "</b></div>" +
       '<div class="kv"><span>Bước hướng dẫn</span><b>' + (c.tutorial_step === null ? "—" : c.tutorial_step) + "</b></div>" +
     "</div>" +
+    (pend ? '<div class="section-label">Thay đổi của GM chưa áp</div>' + pend : "") +
     '<div class="section-label">Tiến độ ải</div><div class="chips">' + progress + "</div>" +
-    '<div class="section-label">Tướng (' + c.heroes.length + ")</div><div class=\"chips\">" + heroes + "</div>" +
+    '<div class="section-label">Ninja (' + c.heroes.length + ")</div><div class=\"chips\">" + heroes + "</div>" +
     '<div class="section-label">Túi (' + c.items.length + " loại)</div><div class=\"chips\">" + items + "</div>" +
+    '<div class="section-label">Thuật (' + (c.equips || []).length + " loại)</div><div class=\"chips\">" + equips + "</div>" +
+    '<div class="section-label">Trang bị (' + (c.tools || []).length + " loại)</div><div class=\"chips\">" + tools + "</div>" +
     "</div>";
+}
+
+// Nút sửa trên thẻ nhân vật (gắn lại mỗi lần vẽ chi tiết tài khoản).
+function bindCharacterActions(acc) {
+  const byId = (id) => acc.characters.find((c) => c.id === Number(id));
+  $$("#accDetail [data-act=stats]").forEach((b) => b.addEventListener("click", () => openStats(acc, byId(b.dataset.char))));
+  $$("#accDetail [data-act=bag]").forEach((b) => b.addEventListener("click", () => openBag(acc, byId(b.dataset.char))));
+  $$("#accDetail .chip-edit").forEach((ch) => ch.addEventListener("click", () =>
+    openBag(acc, byId(ch.dataset.char), { kind: ch.dataset.kind, ref_id: Number(ch.dataset.ref), name: ch.textContent.replace(/ ×.*$/, "") })));
+}
+
+function modeText(mode, online) {
+  if (mode === "direct") return "đã ghi vào DB (nhân vật offline)";
+  if (mode === "queued" || online) return "game đã nhận, người chơi thấy ngay";
+  return "người chơi đang offline — sẽ nhận khi đăng nhập lần tới";
+}
+
+function openStats(acc, c) {
+  if (!guardWrite() || !c) return;
+  const f = (id, label, hint) => '<div class="field"><label for="' + id + '">' + label + ' <span class="muted">' + hint + "</span></label>" +
+    '<input type="number" id="' + id + '" step="1" placeholder="0"></div>';
+  openModal({
+    title: "Sửa tiền & chỉ số · " + c.name + " (" + c.server_name + ")",
+    okLabel: "Áp dụng",
+    body: '<p class="card-sub">Nhập số CỘNG thêm (dương) hoặc TRỪ đi (âm). Để trống = không đổi.</p>' +
+      f("stGold", "Vàng", "hiện " + fmt(c.gold)) + f("stStone", "Kim cương", "hiện " + fmt(c.stone)) +
+      f("stSp", "Thể lực", "hiện " + fmt(c.sp)) + f("stVip", "VIP", "hiện " + c.vip_lv) + f("stLevel", "Cấp", "hiện " + c.level) +
+      '<div class="field"><label for="stReason">Lý do (bắt buộc)</label><textarea id="stReason" placeholder="vd: đền bù sự cố bảo trì"></textarea></div>',
+    onOk: async () => {
+      const v = (id) => ($(id).value.trim() === "" ? 0 : Number($(id).value));
+      const out = await api("/api/characters/" + c.id + "/adjust", { method: "POST", body: {
+        gold: v("#stGold"), stone: v("#stStone"), sp: v("#stSp"), vip: v("#stVip"), level: v("#stLevel"),
+        reason: $("#stReason").value.trim() } });
+      toast("Đã sửa " + c.name + ": " + modeText(out.mode));
+      await loadAccountDetail(acc.id);
+    },
+  });
+}
+
+function openBag(acc, c, preset) {
+  if (!guardWrite() || !c) return;
+  const p = preset || {};
+  let chosen = p.ref_id ? { id: p.ref_id, name: p.name || "#" + p.ref_id, kind: p.kind || "item" } : null;
+  openModal({
+    title: "Thêm / bớt đồ & ninja · " + c.name + " (" + c.server_name + ")",
+    okLabel: "Áp dụng",
+    body: '<div class="field"><label for="bgKind">Loại</label><select id="bgKind">' +
+        [["item", "Vật phẩm (túi)"], ["equip", "Thuật"], ["tool", "Trang bị"], ["hero", "Ninja (chỉ thêm)"]]
+          .map(([k, l]) => '<option value="' + k + '"' + ((p.kind || "item") === k ? " selected" : "") + ">" + l + "</option>").join("") +
+      "</select></div>" +
+      '<div class="field"><label for="bgSearch">Tìm theo tên hoặc id</label><input type="text" id="bgSearch" placeholder="vd: Rock Lee, Biến Thân, 10010"></div>' +
+      '<div id="bgResults" class="pick-list"></div>' +
+      '<div class="field"><label>Đã chọn</label><div id="bgChosen" class="chips"></div></div>' +
+      '<div class="field"><label for="bgAmount">Số lượng <span class="muted">dương = thêm, âm = bớt</span></label><input type="number" id="bgAmount" step="1" value="1"></div>' +
+      '<div class="field"><label for="bgReason">Lý do (bắt buộc)</label><textarea id="bgReason" placeholder="vd: quà sự kiện, thu hồi đồ lỗi"></textarea></div>',
+    onOk: async () => {
+      if (!chosen) throw new Error("Chưa chọn món nào trong danh sách");
+      if (chosen.kind !== $("#bgKind").value) throw new Error("Món đã chọn không thuộc loại đang chọn — chọn lại");
+      const kind = chosen.kind;
+      const out = await api("/api/characters/" + c.id + "/bag", { method: "POST", body: {
+        kind, ref_id: chosen.id, delta: kind === "hero" ? 1 : Number($("#bgAmount").value), reason: $("#bgReason").value.trim() } });
+      toast((out.change.delta > 0 ? "Đã thêm " : "Đã bớt ") + out.change.name + " ×" + fmt(Math.abs(out.change.delta)) + " cho " + c.name + ": " + modeText(out.mode, out.character.online));
+      await loadAccountDetail(acc.id);
+    },
+  });
+  const showChosen = () => { $("#bgChosen").innerHTML = chosen ? '<span class="chip">' + esc(chosen.name) + ' <span class="muted">#' + chosen.id + "</span></span>" : '<span class="muted">chưa chọn</span>'; };
+  const syncKind = () => { const hero = $("#bgKind").value === "hero"; $("#bgAmount").disabled = hero; if (hero) $("#bgAmount").value = 1; };
+  let timer = null;
+  let seq = 0;   // chỉ vẽ kết quả của lần tìm MỚI NHẤT (lần cũ về muộn không được đè)
+  const search = async () => {
+    const my = ++seq;
+    const kind = $("#bgKind").value;
+    const out = await api("/api/catalog?kind=" + kind + "&q=" + encodeURIComponent($("#bgSearch").value.trim()) + "&limit=20");
+    if (my !== seq || !$("#bgResults")) return;
+    $("#bgResults").innerHTML = out.rows.length
+      ? out.rows.map((r) => '<button type="button" class="pick" data-id="' + r.id + '" data-name="' + esc(r.name) + '">' + esc(r.name) + ' <span class="muted">#' + r.id + "</span></button>").join("")
+      : '<span class="muted">không có kết quả</span>';
+    $$("#bgResults .pick").forEach((b) => b.addEventListener("click", () => { chosen = { id: Number(b.dataset.id), name: b.dataset.name, kind }; showChosen(); }));
+  };
+  $("#bgSearch").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => search().catch(() => {}), 250); });
+  $("#bgKind").addEventListener("change", () => { chosen = null; showChosen(); syncKind(); search().catch(() => {}); });
+  showChosen(); syncKind(); search().catch(() => {});
 }
 
 function openBan(acc) {

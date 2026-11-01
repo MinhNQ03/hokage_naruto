@@ -286,7 +286,13 @@ const httpServer = http.createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({ server: httpServer });
-wss.on("connection", (ws) => {
+wss.on("connection", (ws, req) => {
+  // Server người chơi chọn: client gắn vào URL WebSocket (ServerInfo.js: "/rpc?sid=<id>") vì Login chỉ
+  // gửi [userId, sessionKey, playerId]. Không có sid (tool/test cũ) thì Login dùng params[2] như trước.
+  try {
+    const q = new URL((req && req.url) || "/", "http://x").searchParams.get("sid");
+    ws._sid = q !== null && /^\d+$/.test(q) ? Number(q) : 0;
+  } catch (e) { ws._sid = 0; }
   // Per-connection character (T5a): set on Login, used for every command of this socket.
   ws._state = null;
   ws._lastAttr = null;
@@ -448,7 +454,9 @@ async function handleLogin(ws, params) {
   const sessionKey = String((params && params[1]) || "");
   // The browser sends 0 here (currentPlayerId); WS tests send 1/2/3 to pick the server. A single
   // mock process hosts all three servers, so the default is server 1.
-  const serverId = Number(params && params[2]);
+  // Ưu tiên server trong URL WebSocket (client thật); params[2] của client thật là id NHÂN VẬT, chỉ tool/test
+  // cũ gửi id server ở đó.
+  const serverId = ws._sid ? ws._sid : Number(params && params[2]);
   const sid = serverId >= 1 && serverId <= 3 ? serverId : 1;
   const session = sessions.get(sessionKey);
   if (!session || session.accountId !== userId) {
