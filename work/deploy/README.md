@@ -11,6 +11,7 @@ PGDG/NodeSource khi bản Ubuntu chưa có Postgres 16/Node LTS). Gồm:
 | `ninja-admin.service` — GM console (`work/admin/server.js`) | `/opt/ninja/work/admin` | **chỉ** `127.0.0.1:8890`, vào bằng `ssh -L` |
 | PostgreSQL 16 | cùng máy, chỉ `localhost:5432` | tham số cho **1 vCPU / 2 GB** (`shared_buffers 256MB`, `max_connections 40`, `work_mem 2MB`, tắt parallel workers), DB `ninja` (+ `ninja_test`) |
 | `ninja-backup.timer` | hằng ngày 03:30 | `pg_dump` → `/var/backups/ninja-game`, giữ 14 bản |
+| `ninja-purge.timer` | hằng ngày 04:00 (**sau** sao lưu) | tự xoá vĩnh viễn tài khoản đã xoá mềm quá 30 ngày (`purge.sh` → `work/admin/purge.js`, audit `actor=system`); từ chối chạy nếu hôm nay chưa có marker sao lưu `.last-ok` |
 | Caddy (tuỳ chọn, `tls.sh`) | khi có tên miền | https + wss, tự lo Let's Encrypt |
 
 Không có bí mật nào trong repo: mật khẩu Postgres sinh **trên VPS**, nằm trong
@@ -146,6 +147,10 @@ ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/backup.sh'
 ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/restore.sh --list'
 ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/restore.sh --check'   # KIỂM bản mới nhất
 ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/backup.sh --check'    # kiểm đọc lại MỌI bản
+# Tự xoá vĩnh viễn tài khoản đã xoá mềm quá 30 ngày (chạy 04:00, sau sao lưu; cần marker .last-ok hôm nay)
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'systemctl list-timers ninja-purge.timer'
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'sudo bash /opt/ninja/work/deploy/purge.sh --dry-run'   # in danh sách sẽ xoá
+ssh -i "$SSH_KEY" "root@$NINJA_VPS" 'journalctl -u ninja-purge -n 30'                       # nhật ký lần chạy
 ```
 
 `restore.sh --check` khôi phục bản dump vào **chỗ tạm** (database tạm, hoặc schema tạm nếu không có
@@ -208,7 +213,8 @@ Sự cố thường gặp:
 | `install.sh` | VPS (root, chạy lại được) | cài toàn bộ hệ thống, sinh `db.env`, migrate, systemd, ufw, swap, `--dry-run` để xem trước |
 | `update.sh` | máy dev | đẩy đúng commit `master` lên VPS rồi chạy `activate.sh`/`install.sh`; `--dry-run` in danh sách file |
 | `activate.sh` | VPS (root) | `npm ci --omit=dev`, migrate, dừng chờ ghi xong, restart, health check, chụp bản code cũ |
-| `backup.sh` | VPS (root / systemd timer) | `pg_dump -Fc`, kiểm đọc lại, giữ 14 bản; `--check` kiểm mọi bản |
+| `backup.sh` | VPS (root / systemd timer) | `pg_dump -Fc`, kiểm đọc lại, giữ 14 bản; ghi marker ngày `.last-ok`; `--check` kiểm mọi bản |
+| `purge.sh` | VPS (root / systemd timer) | gọi `work/admin/purge.js` (cùng lõi xoá vĩnh viễn với web admin) sau khi có marker sao lưu hôm nay; `--dry-run` in danh sách |
 | `restore.sh` | VPS (root) | `--list`, `--check` (kiểm khôi phục), `--to <db> --force` (khôi phục thật) |
 | `verify.sh` | máy dev | kiểm sau triển khai: journey + multi + tải 100×3, in p95/lỗi/RSS/CPU của VPS, FAIL nếu p95 ≥ 200 ms |
 | `tls.sh` | VPS (root, tuỳ chọn) | Caddy https + wss khi có tên miền |

@@ -75,6 +75,10 @@ fi
 TABLES=$(pg_restore --list "$OUT" | grep -c 'TABLE DATA' || true)
 SIZE=$(du -h "$OUT" | cut -f1)
 log "xong: $(basename "$OUT") ($SIZE, $TABLES bảng có dữ liệu)"
+# Marker NGÀY sao lưu THÀNH CÔNG: work/deploy/purge.sh (T12n, timer 04:00) TỪ CHỐI tự xoá vĩnh viễn
+# tài khoản khi hôm nay chưa có bản sao lưu đọc lại được. Không có marker = không xoá gì.
+printf '%s\n' "$(date +%F)" > "$BACKUP_DIR/.last-ok"
+chmod 600 "$BACKUP_DIR/.last-ok"
 
 # Giữ $KEEP_BACKUPS bản mới nhất, xoá phần còn lại (chỉ file ninja-*.dump của thư mục này).
 KEPT=0

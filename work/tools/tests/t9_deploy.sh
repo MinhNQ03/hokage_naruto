@@ -33,8 +33,8 @@ echo "thư mục deploy: $DEPLOY"
 # ---------------------------------------------------------------- 1. file + cú pháp
 echo
 echo "== 1. Script và unit file =="
-SCRIPTS="install.sh update.sh activate.sh backup.sh restore.sh tls.sh common.sh"
-UNITS="ninja-game.service ninja-admin.service ninja-backup.service ninja-backup.timer"
+SCRIPTS="install.sh update.sh activate.sh backup.sh restore.sh tls.sh common.sh purge.sh"
+UNITS="ninja-game.service ninja-admin.service ninja-backup.service ninja-backup.timer ninja-purge.service ninja-purge.timer"
 for f in $SCRIPTS; do
   check "$([ -f "$DEPLOY/$f" ] && echo 1 || echo 0)" "có work/deploy/$f"
 done
@@ -95,7 +95,8 @@ fi
 grep -q '^\[update.sh\] PASS' "$DRY_OUT" && ok "bản in tự kết luận PASS" || bad "bản in không có dòng PASS" 
 
 for need in work/server/index.js work/admin/server.js work/server/db/migrate.js work/server/db/migrations/001_init.sql \
-            work/decoded/res_vn/res/ConfigData.json work/deploy/install.sh work/deploy/activate.sh; do
+            work/decoded/res_vn/res/ConfigData.json work/deploy/install.sh work/deploy/activate.sh \
+            work/deploy/purge.sh work/deploy/systemd/ninja-purge.timer work/admin/purge.js; do
   if printf '%s\n' "$LIST" | grep -q " $need$"; then ok "có $need trong bản đẩy"; else bad "THIẾU $need trong bản đẩy"; fi
 done
 # Địa chỉ VPS KHÔNG được nằm trong repo: update.sh nhận IP qua NINJA_VPS (hoặc --host), không hard-code.
@@ -225,13 +226,25 @@ if command -v systemd-analyze >/dev/null 2>&1; then
       bad "systemd-analyze verify $(basename "$u")"; SU_BAD=1
     fi
   done
-  [ "$SU_BAD" = 0 ] && ok "systemd-analyze verify: 4 unit/timer không lỗi cú pháp"
+  [ "$SU_BAD" = 0 ] && ok "systemd-analyze verify: $(ls -1 "$DEPLOY"/systemd/* | wc -l) unit/timer không lỗi cú pháp"
   CAL=$(awk -F= '/^OnCalendar=/{print $2; exit}' "$DEPLOY/systemd/ninja-backup.timer")
   if systemd-analyze calendar "$CAL" >/dev/null 2>&1; then
     ok "OnCalendar \"$CAL\" hợp lệ ($(systemd-analyze calendar "$CAL" | awk '/Next elapse/{print $3, $4, $5}'))"
   else
     bad "OnCalendar \"$CAL\" không hợp lệ"
   fi
+  # T12n: timer tự xoá tài khoản quá hạn phải hợp lệ VÀ chạy SAU timer sao lưu 03:30.
+  PCAL=$(awk -F= '/^OnCalendar=/{print $2; exit}' "$DEPLOY/systemd/ninja-purge.timer")
+  if systemd-analyze calendar "$PCAL" >/dev/null 2>&1; then
+    ok "OnCalendar purge \"$PCAL\" hợp lệ ($(systemd-analyze calendar "$PCAL" | awk '/Next elapse/{print $3, $4, $5}'))"
+  else
+    bad "OnCalendar purge \"$PCAL\" không hợp lệ"
+  fi
+  BCAL_H=$(printf '%s' "$CAL" | grep -oE '[0-9]{2}:[0-9]{2}' | head -1)
+  PCAL_H=$(printf '%s' "$PCAL" | grep -oE '[0-9]{2}:[0-9]{2}' | head -1)
+  [ -n "$BCAL_H" ] && [ -n "$PCAL_H" ] && [ "$PCAL_H" \> "$BCAL_H" ] \
+    && ok "timer purge ($PCAL_H) chạy SAU timer sao lưu ($BCAL_H) trong ngày" \
+    || bad "timer purge ($PCAL_H) không chạy sau timer sao lưu ($BCAL_H)"
 else
   skip "chưa có systemd-analyze trên máy này"
 fi
@@ -400,6 +413,23 @@ else
   fi
   DUMP=$(ls -1t "$PROBE"/ninja-*.dump 2>/dev/null | head -1)
   [ -n "${DUMP:-}" ] && ok "có file dump $(basename "$DUMP")" || bad "không thấy file dump"
+  # T12n: marker ngày sao lưu THÀNH CÔNG — purge.sh chỉ tự xoá vĩnh viễn khi marker là HÔM NAY.
+  if [ -f "$PROBE/.last-ok" ] && [ "$(cat "$PROBE/.last-ok")" = "$(date +%F)" ]; then
+    ok "backup.sh ghi marker .last-ok = hôm nay (purge.sh có căn cứ để chạy)"
+  else
+    bad "backup.sh không ghi marker .last-ok hôm nay → purge.sh sẽ từ chối (không tự xoá)"
+  fi
+  # Ca ÂM: marker cũ (hôm qua) ⇒ purge.sh phải TỪ CHỐI chạy thật (không xoá gì).
+  printf '2000-01-01\n' > "$PROBE/.last-ok"
+  if NINJA_DB_ENV="$NINJA_DB_ENV" PGDATABASE="$PGDB" bash "$DEPLOY/purge.sh" > "$OUT/purge_stale_marker.txt" 2>&1; then
+    bad "purge.sh chạy được dù marker sao lưu là của hôm qua (nguy hiểm: xoá khi chưa sao lưu)"
+  else
+    grep -q 'chưa có bản sao lưu THÀNH CÔNG hôm nay' "$OUT/purge_stale_marker.txt" \
+      && ok "marker cũ ⇒ purge.sh TỪ CHỐI xoá vĩnh viễn (exit ≠ 0, đúng)" \
+      || bad "purge.sh từ chối nhưng không nói rõ lý do marker"
+  fi
+  # Trả marker về hôm nay để các bước sau (nếu có) không bị ảnh hưởng.
+  printf '%s\n' "$(date +%F)" > "$PROBE/.last-ok"
   bash "$DEPLOY/backup.sh" --dir "$PROBE" --check > "$OUT/backup_check.txt" 2>&1 \
     && ok "backup.sh --check đọc lại được mọi bản dump" || bad "backup.sh --check báo bản hỏng"
   if [ -n "${DUMP:-}" ]; then
@@ -476,6 +506,21 @@ grep -q '22.04: Postgres 16 phải lấy từ kho PGDG' "$OUT/install_dry_run_22
   && ok "Ubuntu 22.04 được cảnh báo đúng (PGDG + NodeSource)" || bad "Ubuntu 22.04 không được xử lý riêng"
 grep -q "include_dir = 'conf.d'" "$I" && ok "install.sh gắn include_dir = 'conf.d'" || bad "thiếu include_dir conf.d"
 grep -q 'CREATE EXTENSION IF NOT EXISTS citext' "$I" && ok "install.sh bật extension citext" || bad "thiếu citext"
+# T12n: cài timer tự xoá tài khoản quá hạn ở CẢ lần cài đầu (install.sh) và mỗi lần cập nhật
+# (activate.sh — update.sh KHÔNG chạy lại install.sh trên VPS đã cài).
+grep -q 'ninja-purge.service ninja-purge.timer' "$I" && grep -q 'enable.*ninja-purge.timer' "$I" \
+  && ok "install.sh cài + bật ninja-purge.service/.timer" || bad "install.sh chưa cài timer purge"
+grep -q 'ninja-purge.timer' "$DEPLOY/activate.sh" && grep -q 'systemctl enable --now ninja-purge.timer' "$DEPLOY/activate.sh" \
+  && ok "activate.sh cài + bật timer purge khi cập nhật (không cần chạy lại install.sh)" \
+  || bad "activate.sh không cài timer purge → VPS cũ không bao giờ tự xoá tài khoản"
+grep -q 'After=postgresql.service ninja-backup.service' "$DEPLOY/systemd/ninja-purge.service" \
+  && ok "ninja-purge.service: After=ninja-backup.service (không chạy trước sao lưu)" \
+  || bad "ninja-purge.service không đặt After=ninja-backup.service"
+grep -q '\.last-ok' "$DEPLOY/backup.sh" && grep -q '\.last-ok' "$DEPLOY/purge.sh" \
+  && ok "purge.sh chỉ tự xoá khi hôm nay đã có sao lưu thành công (marker .last-ok)" \
+  || bad "thiếu marker sao lưu → purge có thể xoá khi chưa sao lưu"
+grep -q -- '--dry-run' "$DEPLOY/purge.sh" && grep -q -- '--dry-run' "$DEPLOY/../admin/purge.js" \
+  && ok "purge có --dry-run in danh sách sẽ xoá (sh + node)" || bad "purge thiếu --dry-run"
 grep -q 'db/migrate.js' "$DEPLOY/activate.sh" && ok "activate.sh chạy migrate" || bad "activate.sh không migrate"
 grep -q 'npm ci --omit=dev' "$DEPLOY/activate.sh" && ok "activate.sh cài npm ci --omit=dev" || bad "activate.sh không npm ci --omit=dev"
 grep -q 'systemctl stop ninja-game.service' "$DEPLOY/activate.sh" && ok "activate.sh dừng game (chờ ghi xong) trước khi start" || bad "activate.sh không dừng game trước khi start"

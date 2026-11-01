@@ -261,7 +261,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 8. systemd units
-step "8/12 systemd: ninja-game (cổng ${GAME_PORT}) + ninja-admin (127.0.0.1:${ADMIN_PORT}) + hẹn giờ sao lưu"
+step "8/12 systemd: ninja-game (cổng ${GAME_PORT}) + ninja-admin (127.0.0.1:${ADMIN_PORT}) + hẹn giờ sao lưu + tự xoá tài khoản quá hạn"
 write_file "$DEPLOY_ENV" 644 root:root <<EOF
 # Cổng đã chốt khi cài (đọc bởi systemd của ninja-game / ninja-admin và bởi update.sh, backup.sh).
 # Không chứa mật khẩu: mật khẩu Postgres ở $DB_ENV (chmod 600, chủ $APP_USER).
@@ -270,7 +270,8 @@ ADMIN_PORT=${ADMIN_PORT}
 EOF
 UNIT_SRC="$HERE/systemd"
 [ -d "$UNIT_SRC" ] || die "không thấy $UNIT_SRC — bộ file deploy chưa được đẩy lên đủ"
-for u in ninja-game.service ninja-admin.service ninja-backup.service ninja-backup.timer; do
+for u in ninja-game.service ninja-admin.service ninja-backup.service ninja-backup.timer \
+         ninja-purge.service ninja-purge.timer; do
   if [ -f "$APP_DIR/work/deploy/systemd/$u" ]; then
     run install -m 644 -o root -g root "$APP_DIR/work/deploy/systemd/$u" "/etc/systemd/system/$u"
   else
@@ -278,7 +279,7 @@ for u in ninja-game.service ninja-admin.service ninja-backup.service ninja-backu
   fi
 done
 run systemctl daemon-reload
-run systemctl enable ninja-game.service ninja-admin.service ninja-backup.timer
+run systemctl enable ninja-game.service ninja-admin.service ninja-backup.timer ninja-purge.timer
 
 # ---------------------------------------------------------------- 9. swap
 step "9/12 Swap (nếu chưa có)"
@@ -432,6 +433,8 @@ $(printf '%s' "$C_OK")XONG (install.sh)$(printf '%s' "$C_OFF")
                 ssh -L ${ADMIN_PORT}:127.0.0.1:${ADMIN_PORT} root@<IP-VPS>   rồi mở http://127.0.0.1:${ADMIN_PORT}
   dịch vụ     : systemctl status ninja-game ninja-admin; journalctl -u ninja-game -f
   sao lưu     : ${BACKUP_DIR} hằng ngày 03:30 (giữ ${KEEP_BACKUPS} bản) — systemctl list-timers ninja-backup.timer
+  tự xoá TK   : tài khoản xoá mềm quá 30 ngày bị xoá vĩnh viễn hằng ngày 04:00 (SAU sao lưu)
+                — systemctl list-timers ninja-purge.timer; nhật ký: journalctl -u ninja-purge
   cập nhật    : từ MÁY DEV: bash work/deploy/update.sh --host root@<IP-VPS>
 
 Nếu bước nào ở trên báo CẢNH BÁO: sửa rồi chạy lại chính lệnh này (chạy lại an toàn).

@@ -33,7 +33,7 @@ ADMIN_DIR="$APP_DIR/work/admin"
 [ -f "$ADMIN_DIR/server.js" ] || die "chưa có GM console ở $ADMIN_DIR"
 
 # ---------------------------------------------------------------- 0. quyền file
-step "0/6 Quyền file + kiểm cú pháp code mới (trước khi restart)"
+step "0/7 Quyền file + kiểm cú pháp code mới (trước khi restart)"
 run chown -R "$APP_USER:$APP_USER" "$APP_DIR/work"
 if [ "$DRY" = 0 ]; then
   for f in "$SERVER_DIR/index.js" "$ADMIN_DIR/server.js"; do
@@ -42,7 +42,7 @@ if [ "$DRY" = 0 ]; then
 fi
 
 # ---------------------------------------------------------------- 1. bản code để lùi
-step "1/6 Bản code cũ (lùi được nếu bản mới hỏng)"
+step "1/7 Bản code cũ (lùi được nếu bản mới hỏng)"
 if [ "${NO_SNAPSHOT:-0}" = 1 ] || [ "$DRY" = 1 ]; then
   log "  bỏ qua chụp bản code cũ"
 else
@@ -58,7 +58,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 2. thư viện
-step "2/6 Thư viện Node (npm ci --omit=dev)"
+step "2/7 Thư viện Node (npm ci --omit=dev)"
 if [ -f "$SERVER_DIR/package-lock.json" ]; then
   run_sh "cd '$SERVER_DIR' && runuser -u $APP_USER -- env HOME=$APP_DIR npm ci --omit=dev --no-audit --no-fund"
 else
@@ -77,11 +77,26 @@ if [ "$DRY" = 0 ]; then
 fi
 
 # ---------------------------------------------------------------- 3. migrate
-step "3/6 Migration Postgres (thêm bảng/cột mới, KHÔNG xoá dữ liệu)"
+step "3/7 Migration Postgres (thêm bảng/cột mới, KHÔNG xoá dữ liệu)"
 run_sh "cd '$SERVER_DIR' && runuser -u $APP_USER -- env HOME=$APP_DIR NINJA_DB_ENV=$DB_ENV node db/migrate.js"
 
-# ---------------------------------------------------------------- 4. restart chờ ghi xong
-step "4/6 Dừng game (chờ ghi xong) rồi khởi động lại"
+# ---------------------------------------------------------------- 4. systemd units mới
+# T12n: VPS đã cài từ trước KHÔNG chạy lại install.sh khi cập nhật (update.sh → activate.sh), nên unit
+# timer tự xoá tài khoản quá hạn phải được cài Ở ĐÂY nữa; thiếu bước này thì bản cập nhật không bao giờ
+# tự xoá tài khoản.
+step "4/7 Cài unit systemd mới (timer tự xoá vĩnh viễn tài khoản quá 30 ngày)"
+for u in ninja-purge.service ninja-purge.timer; do
+  if [ -f "$APP_DIR/work/deploy/systemd/$u" ]; then
+    run install -m 644 -o root -g root "$APP_DIR/work/deploy/systemd/$u" "/etc/systemd/system/$u"
+  else
+    warn "không thấy $APP_DIR/work/deploy/systemd/$u — bản đẩy thiếu unit $u (chạy install.sh nếu cần)"
+  fi
+done
+run systemctl daemon-reload
+run systemctl enable --now ninja-purge.timer
+
+# ---------------------------------------------------------------- 5. restart chờ ghi xong
+step "5/7 Dừng game (chờ ghi xong) rồi khởi động lại"
 GAME_WAS_ACTIVE=0
 if systemctl is-active --quiet ninja-game; then GAME_WAS_ACTIVE=1; fi
 # systemctl stop chờ tiến trình tự thoát (SIGTERM → persist.flush → exit). Quá TimeoutStopSec mới SIGKILL.
@@ -99,8 +114,8 @@ fi
 run systemctl start ninja-game.service
 run systemctl restart ninja-admin.service
 
-# ---------------------------------------------------------------- 5. health check
-step "5/6 Kiểm tra dịch vụ sống và trả lời"
+# ---------------------------------------------------------------- 6. health check
+step "6/7 Kiểm tra dịch vụ sống và trả lời"
 if [ "$DRY" = 0 ]; then
   wait_http "http://127.0.0.1:${GAME_PORT}/static/clientConfigData.json" 45 \
     || { journalctl -u ninja-game -n 40 --no-pager || true; die "game không trả lời trên cổng ${GAME_PORT} sau 45 s"; }
@@ -111,7 +126,8 @@ if [ "$DRY" = 0 ]; then
   if [ "$GAME_WAS_ACTIVE" = 1 ]; then log "  game đã chạy lại sau restart (trước đó đang chạy)"; fi
 fi
 
-# ---------------------------------------------------------------- 6. tổng kết
-step "6/6 Xong"
+# ---------------------------------------------------------------- 7. tổng kết
+step "7/7 Xong"
 log "code: $(cd "$SERVER_DIR" && git rev-parse --short HEAD 2>/dev/null || echo 'không phải git') — cổng game ${GAME_PORT}, admin 127.0.0.1:${ADMIN_PORT}"
 log "theo dõi: journalctl -u ninja-game -f    |    systemctl status ninja-game ninja-admin"
+log "hẹn giờ: ninja-backup.timer (03:30) → ninja-purge.timer (04:00, tự xoá tài khoản quá 30 ngày)"
