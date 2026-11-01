@@ -138,6 +138,10 @@ const E = {
   achMissing: () => e(CODE.ACH_MISSING, "Không tìm thấy thành tựu này"),
   // Điều kiện chưa đạt (target_type/target_count/pre_id) — client có sẵn dòng error_24002.
   achNotMet: () => e(CODE.ACH_NOT_MET, "Chưa đáp ứng đủ điều kiện của thành tựu này"),
+  // Loại thành tựu mà server CHƯA hiểu (target_type không có trong achievement_rules.js). Phải nói
+  // đúng việc đang xảy ra: người chơi không thiếu điều kiện gì, chỉ là loại này chưa được hiểu — câu
+  // "chưa đáp ứng đủ điều kiện" ở trên là SAI nghĩa cho trường hợp này.
+  achUnmodeled: (type) => e(CODE.ACH_NOT_MET, "Thành tựu thuộc loại " + type + " chưa được hỗ trợ nên chưa nhận được"),
   signInDone: () => e(CODE.SIGN_IN_DONE, "Hôm nay bạn đã điểm danh rồi"),
   signInAll: () => e(CODE.SIGN_IN_DONE, "Tháng này bạn đã điểm danh đủ cả tháng rồi"),
   activityMissing: () => e(CODE.ACTIVITY_MISSING, "Không tìm thấy hoạt động này"),

@@ -17,51 +17,25 @@ const claimed = () => S.miscGet("achievements", () => ({}));
 
 function grantRow(row) {
   const rewards = [];
+  // Số lượng từng ô: `item1_count`, `item2_count` nhưng ô thứ ba là `item_3_count` (thiếu chữ "3" —
+  // đúng như baseModel/Honor.js:39 đọc `config.item_3_count`). Đọc `item3_count` ra undefined ⇒ số
+  // lượng rơi về 1, chỉ đúng khi config bằng 1.
+  const counts = { 1: row.item1_count, 2: row.item2_count, 3: row.item_3_count };
   for (const i of [1, 2, 3]) {
     const t = Number(row["item" + i + "_type"]) || 0;
     if (!t) continue;
-    rewards.push({ type: t, item_id: Number(row["item" + i + "_id"]) || 0, amount: Number(row["item" + i + "_count"]) || 1 });
+    rewards.push({ type: t, item_id: Number(row["item" + i + "_id"]) || 0, amount: Number(counts[i]) || 1 });
   }
   S.grantTask(rewards);
 }
 
 // Điều kiện nhận thưởng (#112): dòng `pre_id` chỉ mở sau khi dòng đó ĐÃ NHẬN, và phải ĐẠT `target_type`.
-// Client tự ẩn nút khi chưa đạt (HonorMain.updateHonorReach:216-266) nhưng server KHÔNG được tin client —
+// Client tự ẩn nút khi chưa đạt (HonorMain.updateHonorReach:215-266) nhưng server KHÔNG được tin client —
 // bug #112: gọi thẳng ReceiveAchievement[10002] (chưa qua ải 50012, chưa nhận 10001) vẫn được +20 KC.
-// Bảng điều kiện dưới đây chép đúng luật của client, đọc từ state của CHÍNH nhân vật.
-const starPage = (difficult) => S.miscGet("fightProgress", () => ({}))[difficult] || {};
-
-function reached(row) {
-  const type = Number(row.target_type) || 0;
-  const need = Number(row.target_count) || 0;
-  const tid = Number(row.target_id) || 0;
-  const prog = S.miscGet("fightProgress", () => ({}));
-  switch (type) {
-    case 1: { // đã qua ải target_id (bất kỳ độ khó nào client xếp ải đó vào: thường/tinh anh/anh hùng)
-      for (const d of Object.keys(prog)) if (prog[d] && Number(prog[d][tid]) > 0) return true;
-      return false;
-    }
-    case 3: return Number(S.attr.team_lv) >= need;
-    case 4: return Object.keys(S.heroes).length >= need;
-    case 5: return Boolean(S.heroes[tid]);
-    case 6: { // số ninja đã tiến giai tới bậc target_id (2 = Chunin … 7 = Kage)
-      let n = 0;
-      for (const id of Object.keys(S.heroes)) if (Number(S.heroes[id].quality) >= tid) n += 1;
-      return n >= need;
-    }
-    case 7: { // hạng cao nhất từng đạt của Đấu trường ≤ target_count (client: best_rank > 0 && <= count)
-      const best = Number(S.arena.best_rank) || 0;
-      return best > 0 && best <= need;
-    }
-    case 8: { // rương sao: tổng sao của TRANG độ khó target_quality ≥ target_count (MapMain.js:820-840)
-      const page = starPage(Number(row.target_quality) || 0);
-      let stars = 0;
-      for (const k of Object.keys(page)) stars += Number(page[k]) || 0;
-      return stars >= need;
-    }
-    default: return false; // target_type lạ: không đoán, từ chối
-  }
-}
+// LUẬT của cả 7 loại nằm ở MỘT chỗ: server/achievement_rules.js (số sao của chương: chapter_stars.js) —
+// bug #123: bản cũ ở đây hiểu `target_quality` của rương mốc sao là ĐỘ KHÓ nên cộng sao của MỌI chương
+// trong một độ khó ⇒ rương sao của chương (target_type 8) không bao giờ nhận được.
+const RULES = require("../achievement_rules");
 
 module.exports = {
   ReceiveAchievement: (params = []) => {
@@ -72,7 +46,12 @@ module.exports = {
     // Chuỗi `pre_id`: dòng trước phải đã nhận (HonorMain.js:132 ẩn dòng sau cho tới khi nhận dòng trước).
     const pre = Number(row.pre_id) || 0;
     if (pre && !claimed()[pre]) return E.achNotMet();
-    if (!reached(row)) return E.achNotMet();
+    // Rương mốc sao của chương (#123) + mọi loại khác: luật ở achievement_rules.evaluate.
+    const verdict = RULES.evaluate(row);
+    // Loại thành tựu mà server CHƯA hiểu phải nói đúng lý do "loại này chưa hiểu", KHÔNG dùng câu
+    // "chưa đáp ứng đủ điều kiện" (câu đó sai nghĩa: người chơi không biết phải làm gì thêm).
+    if (!verdict.modeled) return E.achUnmodeled(Number(row.target_type) || 0);
+    if (!verdict.met) return E.achNotMet();
     claimed()[id] = 1;
     grantRow(row);
     return {};
