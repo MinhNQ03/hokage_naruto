@@ -250,6 +250,9 @@ function rolls(seed, n) {
 
   await H.finish();
 })().catch(async (e) => {
+  // Test KHÔNG chạy được (DB hết chỗ, mock không lên...) phải là FAIL, không được im lặng "0 FAIL":
+  // một bài kiểm bỏ dở mà báo xanh còn tệ hơn không có bài kiểm.
   console.log("LỖI TEST: " + (e && e.stack || e));
+  try { H.check("test chạy hết (mọi bước) — " + ((e && e.message) || e), false); } catch (e2) { /* bỏ */ }
   try { await H.finish(); } catch (e2) { process.exit(1); }
 });

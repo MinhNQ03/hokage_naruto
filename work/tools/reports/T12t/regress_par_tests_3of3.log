@@ -1,0 +1,947 @@
+regress.sh — 2026-11-01 23:14:07
+================================================================
+== migrate (PGDATABASE=ninja_test) ==
+schema: j27961_3 (search_path=j27961_3,public)
+schema check: 19 bảng của migration đều nằm trong j27961_3
+migrations up to date (11 file(s), 0 applied) on ninja_test.j27961_3
+PASS   migrate            schema up to date on ninja_test
+== restart mock ==
+mock stopped via /__shutdown
+PASS   mock_up            28861 responding
+---- tests/ ----
+---- t11c_mail.js ----
+== mock=28861 ==
+PASS  tài khoản mới có 1 thư (kỳ vọng 1 = thư tân thủ)
+PASS  thư tân thủ: params.kind = newbie · tiêu đề/nội dung = Chào mừng ninja đến với Làng Lá!
+PASS  message_type = 3 (3 = thư hệ thống, Mail.js:27-47)
+PASS  thư không kèm rương/quà (box_id=0, items=undefined) nên không thể hiện sai numbering
+PASS  thư chưa đọc (has_read=0)
+PASS  ReadMessage[1] = ok
+PASS  sau khi nhận: 1 thư, has_read = 1 (đúng luật ẩn thư của MailView.js:59)
+PASS  đọc lại thư đã nhận = lỗi (không nhân đôi quà): Bạn đã nhận đọc thư này rồi
+PASS  đăng nhập lại: id thư = [1] (kỳ vọng [1] — không sinh thư trùng)
+PASS  đăng nhập lần 3: id thư = [1] (kỳ vọng [1])
+PASS  tài khoản thứ hai: 1 thư tân thủ của chính nó
+PASS  id thư của hai tài khoản khác nhau (mỗi nhân vật một dòng)
+
+== TỔNG: PASS 12 · FAIL 0 ==
+PASS   test:t11c_mail.js  == TỔNG: PASS 12 · FAIL 0 ==
+---- t11d_guild.js ----
+PASS  #80/#81 tài khoản mới: PlayerGroupInfo.group = null, playerGroup = null (vào màn 3 tab, không phải màn bang rỗng) — {"group":null,"playerGroup":null}
+PASS  #81 BestMatchGroups trả ĐÚNG DẠNG mảng (groups/logs) cho tài khoản mới (chưa có bang nào ⇒ rỗng) — {"groups":[],"logs":[]}
+PASS  #82 tạo bang ở cấp đội 1 (dưới GROUP_OPEN_LV = 30): báo lỗi ĐÚNG lý do, không mất kim cương — error 18003 Chưa đủ cấp đội để mở bang hội (cần 30) · KC 10000
+PASS  GM (console Tiền & Thể lực) cấp cấp đội: A 1→30, B 1→33 — mode=queued/queued
+PASS  #82 CreateGroup: tạo được bang và trừ đúng CREATE_GROUP_STONE = 1000 kim cương (10000→9000) — ok
+PASS  #82 PlayerGroupInfo của chủ bang: có group{id,name,icon,notice,capacity,size} + playerGroup.role = 1 (Chủ Bang) — {"id":1,"name":"BangT11d","icon":20806,"notice":"","join_type":1,"min_lv":30,"capacity":50,"size":1,"level":1,"exp":0,"fund":5000,"resource":0,"resources":0,"wi · role=1
+PASS  #82 B (cùng server) ApplyGroup vào bang của A: thành công — ok
+PASS  #81 GroupApplyLogList của chủ bang: có đơn của B kèm tên/cấp/avatar để vẽ danh sách duyệt — [{"player_id":2,"player_name":"","lv":33,"icon":10070,"create_time":1793549652}]
+PASS  #81 BestMatchGroups của B: thấy bang của A trong danh sách + logs chứa group_id đã xin (nút đổi thành 'Hủy mời') — {"groups":1,"logs":[{"group_id":1,"create_time":1793549652}]}
+PASS  #81 SearchGroup [id] tìm thấy đúng bang (tab Tìm Bang Hội không còn 'không tồn tại') — {"groups":[{"id":1,"name":"BangT11d","icon":20806,"notice":"","join_type":1,"min_lv":30,"capacity":50,"size":1,"level":1,"exp":0,"fund":5000
+PASS  #82 AduitGroupApplyLog duyệt B: thành công — ok
+PASS  #82/#81 GroupMembers của A: 2 thành viên, B ở vai trò 4 (thành viên thường) và có tên/cấp thật — [[1,1,30,""],[2,4,33,""]]
+PASS  #81 hai tài khoản cùng server thấy CÙNG một bang (cùng id/tên, cùng 2 thành viên) — {"id":1,"size":2}
+PASS  bang hội là state của MỘT server: tài khoản SERVER 2 không thấy bang của server 1 — groups(server2)=0
+PASS  #84 GroupSetting: thành viên thường bị từ chối (chỉ Chủ Bang — UnionManageView.js:133-138) — error 43003 Chỉ Chủ Bang hoặc Trưởng Lão mới làm được việc này
+PASS  #84 GroupSetting của Chủ Bang: LƯU icon/kiểu gia nhập/cấp tối thiểu (trước đây trả {} mà không đổi gì) — {"icon":20807,"join_type":2,"min_lv":30}
+PASS  #84 SetGroupNotice lưu tuyên ngôn bang (UnionView.js:234 đọc data.group.notice) — ok · notice=Chào mừng tân thủ
+PASS  #84 GroupEventLogs: có nhật ký thật (xin vào / duyệt / đổi cấu hình) thay vì luôn rỗng — logs=6 types=[7,9,3,1,2,3]
+PASS  #83 Worship kiểu 2: trừ đúng WORSHIP_GOLD_COST = 3000 vàng, +WORSHIP_GOLD_SP = 30 thể lực cho người lễ bái — ok · vàng 1000000→997000 · sp 60→90
+PASS  #83 GetWorShipGold của NGƯỜI ĐƯỢC lễ bái: vàng chờ nhận = WORSHIP_GOLD_GOLD = 3000, count2 = số lần đã lễ bái — {"gold":3000,"count2":0}
+PASS  #83 ReceiveWorship: B nhận +3000 vàng, số chờ nhận về 0 (WorshipView.js:44-60) — ok · vàng B 1000000→1003000
+PASS  #83 lượt lễ bái/ngày: DailyGet WORSHIP_COUNT = 1 sau lần đầu và lần thứ hai bị từ chối (client tự chặn ở 1) — count=1 · lần 2: error 45012 Bạn đã dùng hết lượt lễ bái hôm nay
+PASS  #85 GuildDonate kim cương: trừ đúng 100 KC, +500 EXP bang, +500 quỹ, +50 cống hiến (một lượt) — ok · KC 9000→8900 · exp 0→500 · quỹ 5000→5500
+PASS  #85 GuildSkillUpgrade trừ quỹ bang 500×(lv+1) và tăng cấp kỹ năng bang — ok · hp=1 · quỹ 5500→5000
+PASS  #85 GetGroupResource.resource là SỐ (HUD không còn '[object Object]') và +1 tài nguyên mỗi thể lực thành viên tiêu — resource 0→6 · sp 90→84
+PASS  #86 GroupFightStatus.status thuộc 1..5 của WarConst (1 rảnh, 2 ghép, 3 chuẩn bị, 4 đánh, 5 kết thúc) — {"status":5,"change_time":1793541600}
+PASS  #86 GroupStatus: 0 = chưa khiêu chiến hôm nay — {"status":0,"cs_status":0}
+PASS  #86 Registration: từ chối ĐÚNG luật (sau 18h / thiếu 10 thành viên / thiếu 5000 tài nguyên), không giả lập trận — giờ 23h · error 43003 Đã quá 18 giờ nên hôm nay không khiêu chiến được
+PASS  #81 GroupRank: bảng hạng bang trả các bang THẬT của server (không phải mảng rỗng) — [{"icon":20807,"name":"BangT11d","win_count":0,"lost_count":0}]
+PASS  #82 ExitGroup (B tự rời bang): B về trạng thái chưa có bang, A còn 1 thành viên — ok · còn 1
+PASS  #82 join_type = 2 (Hội tự do): xin vào là vào NGAY, không cần duyệt — ok
+PASS  #82 ExitGroup (Chủ Bang đá thành viên): thành công — ok
+PASS  bang hội SỐNG QUA RESTART mock (lưu Postgres bảng server_state): tên/icon/cấu hình/tuyên ngôn còn nguyên — {"name":"BangT11d","icon":20807,"join_type":2,"notice":"Chào mừng tân thủ"}
+PASS  thành viên bang cũng còn sau restart (1 thành viên: A) — [1]
+PASS  quỹ/exp/cống hiến của bang và của nhân vật còn sau restart (state chung + S.misc đều xuống DB) — quỹ 5000 · cống hiến 50
+
+T11d guild: PASS 35 · FAIL 0
+PASS   test:t11d_guild.js T11d guild: PASS 35 · FAIL 0
+---- t11_fight_rules.js ----
+PASS  #18 đánh 1 lượt ải 50011 ⇒ ChapterCountInfo.todayCount 0→1 (khung ải 50/50 → 49/50): {"todayCount":1,"resetCount":0}
+PASS  #18 thua cũng tính 1 lượt (todayCount=2)
+PASS  #18 resetDayCounters (mốc 05:00) xoá lượt/ngày của ải
+PASS  #18 bộ đếm khoá theo (ải, độ khó) — 55041 lv_limit 14 chặn tài khoản Lv.1
+PASS  #90 BeforeFight ải lv_limit 90 khi cấp đội 1 ⇒ lỗi 18003: {"code":18003,"msg":"Chưa đủ cấp đội để vào ải này (cần 90)"}
+PASS  #90 open_weekday 2/4/6/7 (hôm nay thứ 7) ⇒ vào được: null
+PASS  #90 hết 3 lượt/ngày (khu 5504) ⇒ BeforeSpecialFight lỗi 17000 (lượt đầy): {"code":17000,"msg":"Khu ải này đã hết lượt hôm nay, quay lại vào ngày mai"}
+PASS  #91 ResetChapter trả lại lượt cho ải (resetCount=1, thành công)
+PASS  #90 cd_time 600s ⇒ đánh xong chưa vào lại được (lỗi 17002): {"code":17002,"msg":"Ải này đang trong thời gian hồi, còn 10 phút"}
+PASS  #90 Sweep ải chưa 3 sao ⇒ lỗi 45005: {"code":45005,"msg":"Ải này chưa đạt 3 sao nên chưa càn quét được"}
+PASS  #90 Sweep 3 sao nhưng không có vé 40010 và VIP<5 ⇒ lỗi 14000: {"code":14000,"msg":"Không đủ vé càn quét (cần 1)"}
+PASS  #90 Sweep 2 lượt trừ đúng 2 vé 40010 (3→1) và trả 2 lượt rơi, 1000 vàng, 12 exp
+PASS  #90 hết vé + VIP8 ⇒ trả 5 KC/lượt (2 lượt = 10 KC, 10000→9990)
+PASS  #67 thiếu vé 40010 (9/10) + VIP<5 ⇒ lỗi 14000, không trả thưởng: {"code":14000,"msg":"Không đủ vé càn quét (cần 10)"}
+PASS  #67 bị từ chối thì KHÔNG trừ vé (còn 9)
+PASS  #67 thiếu vé + VIP>=5 ⇒ trả 100 KC/lượt (SWEEP_SPECIAL_COST_STONE_NUM): KC 10000→9900, vé giữ nguyên 9
+PASS  #67 đủ 10 vé ⇒ trừ đúng 10 vé 40010 (10→0), KHÔNG trừ KC, trả 1 lượt rơi
+PASS  #67 ải đặc biệt chưa 3 sao ⇒ lỗi 45005 (không càn quét được): {"code":45005,"msg":"Ải này chưa đạt 3 sao nên chưa càn quét được"}
+PASS  #91 ResetChapter lần 1: giá 10 KC (goods2 9201 buy_count 1), todayCount 50→0, resetCount=1, KC 10000→9990
+PASS  #91 ResetChapter lần 3: giá 30 KC theo dòng buy_count 3, resetCount=3
+PASS  #91 dòng giá cần VIP cao hơn ⇒ lỗi 16001, không trừ KC: {"code":16001,"msg":"Cần nâng cấp VIP (cần 4)"}
+PASS  #91 hết 21 dòng goods2 9201 ⇒ lỗi 16012 (đã mua hết lượt): {"code":16012,"msg":"Bạn đã mua hết lượt hôm nay, quay lại vào ngày mai"}
+PASS  #91 ResetChapter ải không tồn tại ⇒ lỗi 18004
+PASS  #29 hero_quality[10020,1] = 20001,20001,20002,20004,20005,20007
+PASS  #29 LearnEquip 20002 vào ô 1 (ô 1 cần 20001) ⇒ lỗi: {"code":43003,"msg":"Yêu cầu không hợp lệ: ô 1 của ninja này cần nhẫn \"Biến Thân\""}
+PASS  #29 LearnEquip 20001 vào ô 1 ⇒ nhận, trừ túi 1: equip_1=20001, túi 31→30
+PASS  #29 ô 1 đã có nhẫn ⇒ lỗi, không ghi đè: {"code":43003,"msg":"Yêu cầu không hợp lệ: ô 1 đã có trang bị, hãy tháo ra trước"}
+PASS  #29 LearnEquip nhẫn không có trong túi ⇒ lỗi 14000: {"code":14000,"msg":"Không đủ trang bị"}
+PASS  #29 nhẫn Lv.2 với ninja Lv.1 ⇒ lỗi 15000 (đúng như client chặn trước khi gửi)
+PASS  #78 bậc 1→2 đủ 6 ô ⇒ lên bậc 2 (need_soul 0): null
+PASS  #78 bậc 10 thiếu 100 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 100)"}
+PASS  #78 bậc 10 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 10→11 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 10 trừ đúng 100 hồn (100→0)
+PASS  #78 bậc 11 thiếu 200 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 200)"}
+PASS  #78 bậc 11 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 11→12 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 11 trừ đúng 200 hồn (200→0)
+PASS  #78 bậc 12 thiếu 300 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 300)"}
+PASS  #78 bậc 12 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 12→13 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 12 trừ đúng 300 hồn (300→0)
+PASS  #78 bậc 13 thiếu 400 hồn ⇒ lỗi 13008, không lên bậc: {"code":13008,"msg":"Không đủ hồn Ninja (cần 400)"}
+PASS  #78 bậc 13 đủ hồn nhưng thiếu 9 vĩ thú ⇒ lỗi 25002, không lên bậc
+PASS  #78 bậc 13 đủ hồn + vĩ thú nhưng thiếu nhẫn 21401,21402,21403,21404,21405 ⇒ lỗi 14000, không lên bậc
+PASS  #78 bậc 13→14 đủ điều kiện ⇒ lên bậc: null
+PASS  #78 bậc 13 trừ đúng 400 hồn (400→0)
+PASS  #78 bậc 13 trừ đúng need_item 21401,21402,21403,21404,21405
+PASS  #77 có nhiệm vụ đang làm (11011)
+PASS  #77 nhiệm vụ hiện tại = 15011 (limit_heros 10020)
+PASS  #77 đội hình toàn ninja ngoài limit_heros ⇒ lỗi: {"code":43003,"msg":"Yêu cầu không hợp lệ: nhiệm vụ này chỉ cho 10020 ra trận"}
+PASS  #77 đội hình có Naruto ⇒ cấp sign
+PASS  #77 thiếu thể lực (3 < 8) ⇒ lỗi 12004: {"code":12004,"msg":"Không đủ thể lực (cần 8)"}
+PASS  T3q2 BeforeSpecialFight 55041 cấp sign (tài khoản đủ cấp 120)
+PASS  T3q2 AfterSpecialFight nhận sign của BeforeSpecialFight (thưởng 0 vàng)
+PASS  T3q2 AfterSpecialFight gọi lại cùng sign ⇒ lỗi 18006 (không thưởng 2 lần)
+
+T11b luật ải + ninja: 56 PASS / 0 FAIL
+PASS   test:t11_fight_rules.js T11b luật ải + ninja: 56 PASS / 0 FAIL
+---- t11i_beast.js ----
+== db=ninja_test schema=t28861_t11i mock=28976 ==
+PASS  mở Vĩ thú đầu (đủ 20 hồn) -> reply Beasts có 1 con lv1 — [{"beast_id":30001,"hero_id":10070,"lv":1,"exp":0}]
+PASS  UnlockBreast KHÔNG push Beast dạng mảng
+PASS  cho ăn -> push Beast là MỘT bản ghi có hero_id/beast_id — {"hero_id":10070,"beast_id":30001,"lv":3,"exp":450}
+PASS  1050 exp -> lên sao 3, exp còn 450 — lv3 exp450
+PASS  trừ vàng = 1050 × 100 — trừ 105000
+PASS  BeastInfo đọc lại đúng lv 3 / exp 450 — {"beast_id":30001,"hero_id":10070,"lv":3,"exp":450}
+PASS  cho ăn tràn -> đạt cấp tối đa 10 — {"hero_id":10070,"beast_id":30001,"lv":10,"exp":0}
+PASS  phần tràn không mất vàng: chỉ trừ 7 950 × 100 — trừ 795000
+PASS  đã đầy cấp -> cho ăn bị từ chối (đúng lý do) — {"code":43003,"msg":"Yêu cầu không hợp lệ: Vĩ thú đã đạt cấp tối đa"}
+PASS  VIP 6 nâng bằng KC -> lỗi cần VIP 7 — {"code":16001,"msg":"Cần nâng cấp VIP (cần 7)"}
+PASS  VIP 7: 500 KC -> +5000 exp (push một bản ghi) — {"hero_id":10070,"beast_id":30002,"lv":5,"exp":1000} KC -500
+PASS  DailyInfo.BEAST_STONE_EXP = 1 — 1
+
+TỔNG: 12 PASS / 0 FAIL
+PASS   test:t11i_beast.js TỔNG: 12 PASS / 0 FAIL
+---- t11_plunder.js ----
+PASS  #60 người chơi B chiếm được mỏ (id 700001, types 1)
+PASS  #59 tìm cứ điểm trả mỏ của người chơi khác đang online (player_id 4 = B 4)
+PASS  #59 tìm lại vẫn ra cứ điểm có thật (không phải NPC cứng 900101 như trước)
+PASS  #60 BeforePlunderTreasure cấp sign cho mỏ 700001: ok
+PASS  #60 thắng: nhận 31000 vàng = 1/2 tài nguyên của đích theo công thức client (31000; mỏ 1 Lv1, 14400 s); trước là 20.000 cố định
+PASS  #60 tg_num = 10 Thẻ Càn Quét (công thức client cho 10), trước luôn 0
+PASS  #60 gọi lại cùng sign bị từ chối (không cướp 2 lần một trận)
+PASS  #60 thua vẫn nhận kết quả (0 vàng)
+PASS  #61 DailyInfo.PLUNDER_COUNT = 2 sau 2 lượt (thắng + thua), trước luôn 0
+PASS  #60 mỏ của B chuyển status = 2 (REWARD_LITTLE) sau khi bị cướp (state người khác đổi qua editOther): {"id":700001,"player_id":4,"player_name":"","player_lv":1,"player_icon":10070,"fight_value
+PASS  #60 lượt cướp/ngày = 2 + vip = 10 (đã dùng 10)
+PASS  #60 hết lượt thì BeforePlunderTreasure bị chặn: error 45012 Bạn đã dùng hết lượt cướp cứ điểm hôm nay
+PASS  #60 PlunderHistorys có dòng thật (9 dòng, đầu: {"is_win":1,"foe_icon":10070,"foe_name":"","foe_lv":1,"type":1,"time_gap":0})
+T11a plunder: PASS (0 FAIL)
+PASS   test:t11_plunder.js T11a plunder: PASS (0 FAIL)
+---- t12b_events.js ----
+PASS  GetAllEvents trả đúng 5 nhóm 1,2,3,4,99 (thực tế 1,2,3,4,99)
+PASS  nhóm 1: 1 mục đúng thứ tự ảnh — VIP Pack
+PASS  nhóm 2: 13 mục đúng thứ tự ảnh — Equip Exchange | Diamond Exchange | Spin Exchange | Armlet(S) Exchange | Key Exchange | Pumpkin Exchange | Candy Exchange | Medal Exchange | Avatar Exchange | Doll Exchange | Stamp Exchange | Soul Exchange | Scroll Exchange
+PASS  nhóm 3: 9 mục đúng thứ tự ảnh — 2026 - 7D Login | Gold Spent | Diamond Spent | Arena Battle | Ninjutsu Training | Shadow Arena | Free Gold | Free Stamina | Daily
+PASS  nhóm 4: 4 mục đúng thứ tự ảnh — Nạp Mỗi Ngày | Single Recharge | 3 Days Recharge | Weekly Recharge
+PASS  nhóm 99: 5 mục đúng thứ tự ảnh — Táo Đấu Trường | Gold Roulette | Diamond Roulette | Medal Roulette | VIP Nạp Lần Đầu
+PASS  lịch đang chạy hợp lệ theo events_schema (0 lỗi)
+PASS  đối chứng âm: nhãn "day" mà khoảng 3 ngày bị TỪ CHỐI (windowOf sẽ dời theo 3 ngày ⇒ giờ sai): sự kiện #87 (id 184001): cycle "day" nhưng độ dài chu kỳ là 4321 phút (phải ~1440 phút = 24 giờ)
+PASS  model CỦA CLIENT dựng được CẢ 104 dòng: tên mục + dòng 2 tách đúng, content '<>' 2 dòng, items_need (types 15) và ô quà không có NaN — lỗi: 
+PASS  đối chứng âm: dòng hỏng (conditions/items sai) bị bắt: NÉM:Cannot read properties of undefined (reading 'split')
+PASS  mục VIP Pack có 12/12 dòng (VIP 9..20)
+PASS  mục Equip Exchange có 4/4 dòng
+PASS  mục Diamond Exchange có 4/4 dòng
+PASS  mục Spin Exchange có 38/38 dòng (11 ninja đọc được tên ×2 + 11 mảnh/hồn + 5 vật liệu)
+PASS  mục Armlet(S) Exchange có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  mục 2026 - 7D Login có 7/7 dòng (Day 1..7)
+PASS  mục Gold Spent có 1/1 dòng (types 6 — tiêu vàng, giữ quà cũ)
+PASS  mục Diamond Spent có 1/1 dòng (types 5 — tiêu kim cương, giữ quà cũ)
+PASS  mục Arena Battle có 1/1 dòng (types 12 — trận đấu trường, giữ quà cũ)
+PASS  mục Ninjutsu Training có 1/1 dòng (types 21 — khoá Học viện, giữ quà cũ)
+PASS  mục Shadow Arena có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  mục Free Gold có 1/1 dòng (types 17 — mua vàng, giữ quà cũ)
+PASS  mục Free Stamina có 1/1 dòng (types 16 — mua thể lực, giữ quà cũ)
+PASS  mục Daily có 4/4 dòng (types 19/8/10/20 — giữ tính năng cũ của mock)
+PASS  mục Nạp Mỗi Ngày có 10/10 dòng ($1..$800)
+PASS  mục Weekly Recharge có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  mục Táo Đấu Trường có 1/1 dòng
+PASS  mục Gold Roulette có 1/1 dòng (types 101 — vòng quay còn chạy)
+PASS  mục Diamond Roulette có 1/1 dòng (types 101 — vòng quay còn chạy)
+PASS  mục Medal Roulette có 1/1 dòng (types 101 — vòng quay còn chạy)
+PASS  mục VIP Nạp Lần Đầu có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  VIP Pack dùng types 13 (mốc VIP) — thanh "13/1" như ảnh
+PASS  VIP Pack 12 dòng đúng thứ tự VIP 9 → VIP 20 (VIP Pack;VIP 9 … VIP Pack;VIP 20 (Svip 5))
+PASS  mỗi dòng VIP ghi mốc chặn ở conditions[1] (client tô xám nút khi vip_lv < mốc — ActivityItemRender.js:97-106)
+PASS  VIP Pack: CẢ 12 dòng VIP 9…20 quà đúng ảnh (hồn Itachi + cuộn theo nhịp 10/20/40/60/80/100; VIP 15 có khung; VIP 16…20 = khung Svip1…5 + chìa 100…500 + bí đỏ 500…2500) — sai: 
+PASS  Equip Exchange 4 dòng: 100/10 Golden Key → rương ×10/×1, 10000/1000 KC → rương xanh ×10/×1, giới hạn x/99999 như ảnh
+PASS  Diamond Exchange: cuộn ×5 / chìa vàng ×25 như ảnh
+PASS  Spin Exchange: ĐỦ 38 dòng đúng thứ tự ảnh (11 ninja ×2 hồn ×10/×50 → chìa ×5/×25, 11 mảnh/hồn, 5 vật liệu: 1000 Bí đỏ→chìa ×50, 10000 Huân Chương→bí đỏ ×20, 1000 Kẹo/Búp bê→…, 1000 Tem→kẹo ×20) — sai: 
+PASS  7D Login dùng types 7 (đăng nhập tích luỹ) như ảnh
+PASS  7D Login Day1..7 quà đúng ảnh (KC 200 / vàng 200k / cuộn / búp bê / xanh 200 / kẹo / bí ngô + Naruto)
+PASS  7D Login: title "Tên;Dòng 2" (nút menu lấy phần trước ";" — Activity.js:42-46)
+PASS  7D Login: conditions "<ngày>,<cấp đội>" với cấp đội 1/1/1/1/1/1/1 ≤ team_lv 1 ⇒ nút KHÔNG bị tô xám (ActivityItemRender.js:104-108)
+PASS  Nạp Mỗi Ngày 10 mốc $1..$800 (types 1 = tổng nạp)
+PASS  Nạp Mỗi Ngày: ĐỦ 10 mốc $1…$800 đúng bảng ảnh (ninja ×1…×267, KC, vàng, bí đỏ = kẹo, xanh, mì, xương) — sai: 
+PASS  Táo Đấu Trường: 100 Táo → 1 Chìa khóa vàng, 11/999999, types 15 như ảnh
+PASS  15 mục "chưa chụp bên trong" (không có tính năng cũ) = 1 dòng tạm types 100 với nội dung "Đang cập nhật" (15)
+PASS  mục Daily giữ 4 loại sự kiện cũ của mock (8/10/19/20) nên tính năng nhận thưởng cũ không mất — 8,10,19,20
+PASS  6 mục Phúc Lợi Ngày giữ loại sự kiện thật (Gold Spent 6, Diamond Spent 5, Arena Battle 12, Ninjutsu Training 21, Free Gold 17, Free Stamina 16) và vẫn có mốc + quà để nhận
+PASS  7D Login: chu kỳ tuần 23:00 (from 2026-11-01 23:00 → to 2026-11-08 22:59)
+PASS  cửa sổ tuần bám đúng mốc 2026-10-25 23:00 như ảnh (không trôi)
+PASS  cửa sổ tuần đang chứa hôm nay
+PASS  Nạp Mỗi Ngày: chu kỳ ngày 23:00 (from 2026-11-01 23:00 → to 2026-11-02 22:59)
+PASS  cửa sổ ngày bám đúng mốc 2026-10-31 23:00 như ảnh
+PASS  VIP Pack: 2026.9.24 23:00 – 2036.9.21 23:00 như ảnh (dài hạn, không lặp)
+PASS  Đổi Thưởng: 2023.12.31 23:00 – 2030.12.31 22:59 như ảnh
+PASS  Táo Đấu Trường: 2020.1.1 07:00 – 2033.5.18 10:33 như ảnh
+PASS  tài khoản mới: tiến độ 0 (types 7 = 1, types 13 = cấp VIP 8), has_received = 0 — sai 
+PASS  đổi khi thiếu vật phẩm → lỗi nêu đúng món ("Không đủ Chìa khóa vàng (cần 100)"): Không đủ Chìa khóa vàng (cần 100)
+PASS  lượt đổi hỏng không trừ tiền
+PASS  đổi khi thiếu kim cương → lỗi "Không đủ kim cương (cần 100000)": Không đủ kim cương (cần 100000)
+PASS  đổi đủ điều kiện: trừ đúng 1000 kim cương (1000)
+PASS  rương nhận vào túi: +1
+PASS  lượt đổi của nhân vật +1 (process = 1)
+PASS  types 15 KHÔNG đánh dấu đã nhận (client vẽ nút Đổi cho mọi lượt — ActivityItemRender.js:116-118)
+PASS  đổi lượt 2 vẫn được, trừ tiếp 1000 KC
+PASS  dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP kèm SỐ cần: Cần nâng cấp VIP (cần 20)
+PASS  mục "Đang cập nhật" (types 100) từ chối nhận thưởng: Chưa đủ tiến độ nhận thưởng (0/5)
+PASS  3 mục Roulette là sự kiện VÒNG QUAY thật (types 101 = ActiveView.TYPE_ZUAN_PAN, client vẽ icon bánh xe) — 101,101,101
+PASS  LuckyInfo có vòng quay cho CẢ 3 mục (id 4003001,4004001,9101) — không trả map rỗng
+PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":106,"player_name":"","item":0}]
+PASS  quay vàng: bộ đếm lượt quay vàng +1 (giá mỗi lượt = gold_cost 50000, 0 → 1)
+PASS  quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (0 → 1)
+PASS  mỗi vòng quay có bộ đếm RIÊNG (Medal Roulette vẫn 0/0 sau khi quay Gold; Gold = 1) — {"medal":{"gold":0,"stone":0,"item":0},"gold":{"gold":1,"stone":0,"item":0}}
+PASS  Free Stamina (types 16) +1 sau khi mua thể lực (0 → 1)
+PASS  nhận được thưởng Free Stamina như trước T12b: +50.000 vàng (50000)
+PASS  Free Gold (types 17) +1 sau khi mua vàng
+PASS  nhận được thưởng Free Gold (50 kim cương) như trước T12b
+PASS  sang chu kỳ mới: 31 sự kiện có chu kỳ được reset
+PASS  mục tuần (7D Login): tiến độ + đã nhận về 0 ở chu kỳ mới
+PASS  mục ngày (Nạp Mỗi Ngày): tiến độ về 0 ở chu kỳ mới
+PASS  sự kiện dài hạn (VIP Pack / Đổi Thưởng / Táo Đấu Trường) KHÔNG bị reset
+PASS  đếm ngày đăng nhập (types 7) reset theo chu kỳ
+PASS  chu kỳ mới cùng độ dài, dời đúng 7 ngày (2026-11-01 23:00 → 2026-11-08 23:00)
+PASS  có mục chu kỳ NGÀY để kiểm đường nhận sang chu kỳ mới (Nạp Mỗi Ngày;$1)
+PASS  nhận ngay sau mốc chu kỳ mới → dùng tiến độ của CHU KỲ MỚI (lỗi 'chưa đủ mốc', không phải 'đã nhận'): {"code":40007,"msg":"Chưa đủ tiến độ nhận thưởng (0/1)"}
+PASS  tiến độ + cờ đã nhận của chu kỳ trước bị xoá ngay trong lần nhận ({})
+PASS  có 12 dòng types 13 để kiểm đường nhận (12)
+PASS  đủ VIP 20 → nhận được VIP Pack Svip5: khung ×1 + chìa ×500 + bí đỏ ×2500 — {"25":1,"10140":2500,"10430":500}
+PASS  nhận xong đánh dấu ĐÃ NHẬN (client vẽ nút 'Đã nhận')
+PASS  nhận lần 2 bị chặn: {"code":40004,"msg":"Bạn đã nhận phần thưởng hoạt động này rồi"}
+PASS  có mục Táo Đấu Trường (types 15 trả bằng vật phẩm) để kiểm
+PASS  thiếu Táo (99/100) → lỗi nêu đúng "Không đủ Táo (cần 100)" và không trừ: "Không đủ Táo (cần 100)"
+PASS  đủ 100 Táo → trừ hết Táo, +1 Chìa khóa vàng (500 → 501)
+PASS  lượt đổi của Táo Đấu Trường +1
+PASS  mục Daily (types 19) đủ mốc → +100 kim cương và đánh dấu đã nhận (10000 → 10100)
+PASS  bản sao lịch sự kiện: tìm thấy dòng đổi thưởng 240004
+PASS  mock riêng cho bài kiểm hết lượt chạy ở cổng 28972 với lịch sự kiện sao lưu
+PASS  lượt 1 (giới hạn 1): đổi được
+PASS  lượt 2 khi đã hết lượt → lỗi "hết lượt": Bạn đã dùng hết lượt đổi ở mục này
+PASS  lượt bị chặn không trừ thêm kim cương (còn 9000)
+KẾT QUẢ: PASS
+PASS   test:t12b_events.js KẾT QUẢ: PASS
+---- t12c_chat.js ----
+== mock=28861 server=1 ==
+PASS  hai người chơi thật khác id: 7 / 8
+PASS  A gửi tab Thế giới: reply `chat.send_to = 0` (ChatWorldView.js:104 nhận)
+PASS  B thấy tin của A NGAY qua push `Chat` (không cần mở lại tab): ["xin chao the gioi"]
+PASS  A gửi tin thứ hai
+PASS  ChatMessage[0] trả MỚI NHẤT TRƯỚC (client vẽ phần tử 0 ở trên): ["tin thu hai","xin chao the gioi"]
+PASS  chưa có bang -> Chat type -1 trả lỗi nêu đúng lý do (mã 43003): Yêu cầu không hợp lệ: bạn chưa vào bang hội
+PASS  tin Bang KHÔNG lọt vào kênh Thế giới
+PASS  ChatMessage[-1] của người chưa có bang = rỗng: 0
+PASS  GetPlayerId tên B -> đúng id (8)
+PASS  A nhắn riêng cho B: `send_to` = id B
+PASS  B nhận push tin riêng (ChatPrivateView.js:124 nhận `send_to > 0`)
+PASS  lịch sử tab Riêng của A có đúng tin riêng
+PASS  tin Riêng KHÔNG lọt vào kênh Thế giới
+PASS  A gửi kênh Liên SV
+PASS  LsvChatHistory có tin Liên SV của mình và KHÔNG có tin thế giới: ["tin lien server"]
+PASS  tin Liên SV KHÔNG lẫn vào tab Thế giới
+PASS  hô to nội dung rỗng -> lỗi tiếng Việt: Yêu cầu không hợp lệ: nội dung tin nhắn không được để trống
+PASS  A hô to (SendLatern)
+PASS  B nhận chữ chạy `Lantern` có nội dung hô to (MainScene marquee đọc `msg`): {"id":0,"type":8,"msg":"ho to toan server","params":["T12Ca1827"],"from":1793549662,"to":1793549722,"interval":1}
+PASS  ChatPrivateView.js: nhãn có width/anchor trái và ô nhập hẹp lại (nhãn không bị ô nhập đè)
+PASS  ChatWorldView.js: khung chat TỰ nạp lịch sử khi dựng (không phụ thuộc `_isChangeTablt`)
+PASS  ChatShoutView.js: mốc VIP lấy từ config goods2[11001].need_vip_lv, không dùng câu "VIP1 trở lên"
+
+== t12c_chat: 22 PASS, 0 FAIL ==
+PASS   test:t12c_chat.js  == t12c_chat: 22 PASS, 0 FAIL ==
+---- t12d_chat_channels.js ----
+PASS  GM dựng cấp đội A = 30, B = 30
+PASS  bang CG5to1 có 2 thành viên (A chủ bang + B) — gid=1 apply={}
+PASS  A gửi chat Bang: reply send_to = -1 (client vẽ ở tab Bang) — {"id":1,"player_id":1,"player_name":"C5to111","player_icon":10070,"player_lv":30,"player_vip":8,"vip_lv":8,"msg":"bang-n
+PASS  thành viên B nhận push Chat send_to -1 ngay (không phải chờ mở tab)
+PASS  D (cùng server, NGOÀI bang) KHÔNG nhận tin bang
+PASS  C (server khác) KHÔNG nhận tin bang
+PASS  ChatMessage [-1] của B có tin bang, mới nhất trước — ["bang-noi-bo 5to1"]
+PASS  ChatMessage [-1] của D rỗng (ngoài bang không đọc được) — n=0
+PASS  tin bang không lọt sang kênh Thế giới
+PASS  dòng chat mang TÊN/CẤP/VIP/ICON của CHÍNH người gửi (không phải hồ sơ bịa) — name=C5to111 lv=30/30 vip=8/8 icon=10070/10070
+PASS  dòng chat có create_time (giây) + id > 0 (client vẽ giờ HH:MM) — t=1793549667 id=2
+PASS  người cùng server (D) nhận push Chat thế giới ngay
+PASS  kênh Thế giới là THEO SERVER: C (server khác) KHÔNG nhận
+PASS  emoji đi qua server nguyên vẹn (không thành �) — "chào 😀🎉 ninja 5to1"
+PASS  nội dung quá dài cắt đúng 200 ký tự, KHÔNG đứt đôi emoji (surrogate) — len=200 last=56832
+PASS  tin rỗng bị từ chối bằng lời Việt
+PASS  type -4 (TYPE_LSV của tab Liên SV) bị TỪ CHỐI, không lọt vào kênh Thế giới — {"code":43003,"msg":"Yêu cầu không hợp lệ: kênh chat không hợp lệ (chỉ Thế giới / Bang hội / Nhắn ri
+PASS  type 7 bị TỪ CHỐI (không có kênh nào khác ngoài 0/-1/-2)
+PASS  A nhắn riêng B khi B OFFLINE: vẫn gửi được — {"id":5,"player_id":1,"player_name":"C5to111","player_icon":10070,"player_lv":30,"player_vip":8,"vip_lv":8,"msg":"rieng-
+PASS  B đăng nhập lại: tin riêng CÒN trong ChatMessage [-2] — ["rieng-offline 5to1"]
+PASS  dòng tin riêng đúng 2 trường chấm đỏ MainScene dùng: send_to = id B, player_id = id A (khác B) — {"send_to":2,"player_id":1,"t":1793549669}
+PASS  A (người gửi) cũng thấy tin riêng trong ChatMessage [-2] của mình
+PASS  D không thấy tin riêng của A→B
+PASS  A (server 1) thấy tin Liên SV của C (server 2), dòng mang player_id của C — {"pid":4,"src":2}
+PASS  A nhắn riêng cho người ở SERVER KHÁC: gửi được — {}
+PASS  C (server khác) ĐỌC ĐƯỢC tin riêng đó (ChatMessage [-2] nằm ở kho Riêng của server C) — {"pid":1,"to":4}
+PASS  A (người gửi) cũng thấy tin riêng đó trong kho Riêng của mình
+PASS  AddBlack: thành công — {}
+PASS  dòng BlackList có ĐỦ trường client đọc: target_id / name / icon / lv (BlacklistView+ItemRedener) — {"target_id":2,"player_id":2,"name":"C5to112","player_name":"C5to112","icon":10010,"player_icon":10010,"lv":30,"player_lv":30}
+PASS  dòng BlackList cũng có player_id (ChatPrivateView chặn gửi tin cho người đã chặn) — player_id=2
+PASS  danh sách đen theo TỪNG nhân vật (D không thấy người A chặn) — n=0
+PASS  RemoveFromBlack [target_id] (đúng id BlacklistItemRedener gửi) bỏ được — {}
+PASS  A đánh một trận đấu trường thật, có dòng lịch sử để chia sẻ — foe=902529 rec=49670642 err={}
+PASS  LsvChatSend ["", fightId]: chia sẻ trận thành công, nội dung là JSON share client vẽ — {"id":2,"player_id":1,"player_name":"C5to111","player_icon":10070,"player_lv":30,"player_vip":8,"vip_lv":8,"msg":"{\"titl\":\"[C5to111 VS Hisano Yamada]\",\"msg
+PASS  server KHÁC thấy dòng chia sẻ trong LsvChatHistory — [49670642,0]
+PASS  LsvChatReplay: không giả replay động (không có history ⇒ client báo 'Không thể mở replay này') — {}
+PASS  GetChatFightData của người khác đọc được biên bản đã chia sẻ
+PASS  GetChatFightData id không có: history RỖNG (falsy) ⇒ client hiện 'Không tìm thấy dữ liệu trận đấu', không giả replay — {"history":""}
+PASS  GetPlayerInfo (bấm tên người nói trong chat) trả group_name = tên bang của người đó — "CG5to1" err={}
+PASS  người KHÔNG ở bang: group_name rỗng (popup hiện 'Chưa gia nhập Bang Hội') — "" err={}
+
+TỔNG: 40 PASS / 0 FAIL
+PASS   test:t12d_chat_channels.js TỔNG: 40 PASS / 0 FAIL
+---- t12e_admin_channel.js ----
+PASS  admin_channel: schema test có kênh riêng, chạy thật (public) vẫn là ninja_admin — {"public":"ninja_admin","a":"ninja_admin@t28861_t12e_chan_a"}
+PASS  mock A nghe ĐÚNG kênh của schema mình (ninja_admin@t28861_t12e_chan_a) — đang nghe kênh ninja_admin@t28861_t12e_chan_a
+PASS  hai mock khác schema có TRÙNG số hiệu tài khoản/nhân vật (đúng tình huống regress song song) — {"a":[1,1],"b":[1,1]}
+PASS  kênh cố định (code cũ) KHÔNG sửa được tiền của người chơi đang online — gold 1000000 -> 1000000
+PASS  kênh cố định (code cũ) KHÔNG ngắt được socket (ban của job khác không giết người chơi của mình)
+PASS  delta của console TỚI ĐÚNG nhân vật ở schema A — A 1000000 -> 1000777
+PASS  nhân vật id 1 ở schema KHÁC không bị cộng tiền của job khác — B 1000000 -> 1000000
+PASS  ban của console (schema A) ngắt đúng socket ở schema A — nhận Login lỗi ở socket A
+PASS  ban ở schema A KHÔNG ngắt người chơi cùng số hiệu ở schema B
+
+== t12e_admin_channel: 9 PASS, 0 FAIL ==
+PASS   test:t12e_admin_channel.js == t12e_admin_channel: 9 PASS, 0 FAIL ==
+---- t12h_first_recharge.js ----
+PASS  (1) chưa nạp: ReceiveFirstRecharge bị TỪ CHỐI, câu tiếng Việt nêu đúng lý do (qua server/errors.js) — {"code":40007,"msg":"Bạn cần nạp lần đầu để nhận quà nạp đầu"}
+PASS  (1) chưa nạp: KHÔNG trao gì (vàng / kim cương / thể lực không đổi) — vàng 1000000→1000000, KC 10000→10000, thể lực 60→60
+PASS  (1) chưa nạp: KHÔNG có món nào của rương 50041 vào túi (hồn 20540) — 20540 0→0
+PASS  (1) chưa nạp: had_recharge_gift vẫn 0 (PlayerAttr + DB) — PlayerAttr=0, DB=0
+PASS  (1) chưa nạp: DailyGet FIRST_RECHARGE = 0 (icon quà nạp đầu vẫn sáng, không giả 'đã nhận')
+PASS  (2) console có gói nạp cấp tay được (goods_drop toàn kim cương) — gói 3001 2.500 Kim cương (+2500 KC)
+PASS  (2) admin cấp gói nạp -> 200, đơn 'paid', bộ đếm nạp xếp hàng cho game (nhân vật online) — {"order":{"id":1,"package_id":3001,"package_name":"2.500 Kim cương","status":"paid","paid_at":"2026-11-01T16:14:41.202Z"},"recharge":{"mode":"queued","pending_id":1}}
+PASS  (2) game áp bộ đếm nạp vào state đang chạy (hàng đợi 'applied', không 'rejected') — {"status":"applied","error":null}
+PASS  (2) bộ đếm nạp trong DB = 1 (misc.recharge.count) — DB=1
+PASS  (2) sau khi nạp: ReceiveFirstRecharge THÀNH CÔNG (trao quà nạp đầu) — "ok"
+PASS  (2) quà nạp đầu trao ĐỦ mọi dòng box_drop[50041] (4 dòng) — type6 20540 0→50 · type4 gold 1000000→6000000 · type10 sp 60→560 · type5 stone 10000→15000
+PASS  (2) had_recharge_gift = 1 (PlayerAttr + DB) và DailyGet FIRST_RECHARGE = 1 — PlayerAttr=1, DB=1
+PASS  (3) nhận quà nạp đầu lần 2 = lỗi 'đã nhận', không trao thêm (không nhân đôi phần thưởng) — {"code":40004,"msg":"Bạn đã nhận quà nạp đầu này rồi"}
+PASS  (4) tài khoản thứ hai: chưa nạp thì cũng bị từ chối (luật áp cho mọi tài khoản)
+PASS  (4) nhân vật offline: admin ghi thẳng DB (mode direct), không xếp hàng — {"mode":"direct","pending_id":null}
+PASS  (4) nhân vật offline: bộ đếm nạp trong DB = 1 — DB=1
+PASS  (4) Login lại: nhận được quà nạp đầu (vàng +5000000) — "vàng 1000000→6000000"
+PASS  (5) quà VIP vẫn đòi quà nạp đầu trước (claimVip giữ nguyên luật hadFirst) — {"code":43003,"msg":"Yêu cầu không hợp lệ: hãy nhận quà nạp đầu trước khi nhận quà VIP 5"}
+
+TỔNG: 18 PASS / 0 FAIL
+PASS   test:t12h_first_recharge.js TỔNG: 18 PASS / 0 FAIL
+---- t12k_shop_refresh.js ----
+PASS  A1 đọc được luật client (ShopNinja.onTableSelect) — 9 nhánh
+PASS  A2 mọi shop_type trong config đều có tab ở client — config 1,2,3,4,5,6,7,9,10 / client 1,2,3,4,5,6,7,9,10
+PASS  A3 mỗi tab đều có id goods2 làm mới + dòng goods2 thật — 1→4001 2→5001 3→6001 4→7001 5→8001 6→9001 7→13001 9→16001 10→9051
+PASS  A4.2 tab SHOP_MYSTERY bị khoá (cấp 14/15) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.2 tab SHOP_MYSTERY đủ cấp mở đúng shop 2 + id 5001 — shop_type 2 / shop_id 5001
+PASS  A4.3 tab SHOP_LIUDAO bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.3 tab SHOP_LIUDAO đủ cấp mở đúng shop 3 + id 6001 — shop_type 3 / shop_id 6001
+PASS  A4.4 tab SHOP_PK bị khoá (cấp 9/10) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.4 tab SHOP_PK đủ cấp mở đúng shop 4 + id 7001 — shop_type 4 / shop_id 7001
+PASS  A4.5 tab SHOP_WAR bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.5 tab SHOP_WAR đủ cấp mở đúng shop 5 + id 8001 — shop_type 5 / shop_id 8001
+PASS  A4.6 tab SHOP_UNION bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.6 tab SHOP_UNION đủ cấp mở đúng shop 6 + id 9001 — shop_type 6 / shop_id 9001
+PASS  A4.7 tab SHOP_SHADOW bị khoá (cấp 51/52) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.7 tab SHOP_SHADOW đủ cấp mở đúng shop 7 + id 13001 — shop_type 7 / shop_id 13001
+PASS  A4.9 tab SHOP_CS_SHADOW bị khoá (cấp 69/70) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.9 tab SHOP_CS_SHADOW đủ cấp mở đúng shop 9 + id 16001 — shop_type 9 / shop_id 16001
+PASS  A4.10 tab SHOP_CS_UNION bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.10 tab SHOP_CS_UNION đủ cấp mở đúng shop 10 + id 9051 — shop_type 10 / shop_id 9051
+PASS  A6 đối chứng âm: client c8575aef (trước khi sửa) bị bắt ở mọi tab bị khoá — 8/8 tab bị khoá đổi state sai
+PASS  B0 cấp đội đã đủ mọi mốc mở shop — cấp 71 ≥ 70
+PASS  B.1 ShopInfo[1] chỉ trả hàng của shop 1 — 6 dòng
+PASS  B.2 ShopInfo[2] chỉ trả hàng của shop 2 — 6 dòng
+PASS  B.3 ShopInfo[3] chỉ trả hàng của shop 3 — 6 dòng
+PASS  B.4 ShopInfo[4] chỉ trả hàng của shop 4 — 6 dòng
+PASS  B.5 ShopInfo[5] chỉ trả hàng của shop 5 — 6 dòng
+PASS  B.6 ShopInfo[6] chỉ trả hàng của shop 6 — 6 dòng
+PASS  B.7 ShopInfo[7] chỉ trả hàng của shop 7 — 6 dòng
+PASS  B.9 ShopInfo[9] chỉ trả hàng của shop 9 — 6 dòng
+PASS  B.10 ShopInfo[10] chỉ trả hàng của shop 10 — 6 dòng
+PASS  C1.1 làm mới 4001 thành công — lượt 0→1
+PASS  C2.1 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.1 lượt làm mới +1 — 0 → 1
+PASS  C4.1 danh sách sau làm mới vẫn thuộc shop 1 — đổi 6 dòng mới
+PASS  C5.1 danh sách THẬT SỰ đổi sau làm mới — 1_71103 2_71204 3_71305
+PASS  C6.1 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.2 làm mới 5001 thành công — lượt 0→1
+PASS  C2.2 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.2 lượt làm mới +1 — 0 → 1
+PASS  C4.2 danh sách sau làm mới vẫn thuộc shop 2 — đổi 6 dòng mới
+PASS  C5.2 danh sách THẬT SỰ đổi sau làm mới — 7_72103 8_72201 9_72311
+PASS  C6.2 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.3 làm mới 6001 thành công — lượt 0→1
+PASS  C2.3 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.3 lượt làm mới +1 — 0 → 1
+PASS  C4.3 danh sách sau làm mới vẫn thuộc shop 3 — đổi 6 dòng mới
+PASS  C5.3 danh sách THẬT SỰ đổi sau làm mới — 13_73115 14_73216 15_73316
+PASS  C6.3 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.4 làm mới 7001 thành công — lượt 0→1
+PASS  C2.4 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.4 lượt làm mới +1 — 0 → 1
+PASS  C4.4 danh sách sau làm mới vẫn thuộc shop 4 — đổi 6 dòng mới
+PASS  C5.4 danh sách THẬT SỰ đổi sau làm mới — 19_74610 20_74614 21_74301
+PASS  C6.4 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.5 làm mới 8001 thành công — lượt 0→1
+PASS  C2.5 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.5 lượt làm mới +1 — 0 → 1
+PASS  C4.5 danh sách sau làm mới vẫn thuộc shop 5 — đổi 6 dòng mới
+PASS  C5.5 danh sách THẬT SỰ đổi sau làm mới — 25_75105 26_75206 27_75307
+PASS  C6.5 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.6 làm mới 9001 thành công — lượt 0→1
+PASS  C2.6 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.6 lượt làm mới +1 — 0 → 1
+PASS  C4.6 danh sách sau làm mới vẫn thuộc shop 6 — đổi 6 dòng mới
+PASS  C5.6 danh sách THẬT SỰ đổi sau làm mới — 31_76611 32_76201 33_76302
+PASS  C6.6 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.7 làm mới 13001 thành công — lượt 0→1
+PASS  C2.7 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.7 lượt làm mới +1 — 0 → 1
+PASS  C4.7 danh sách sau làm mới vẫn thuộc shop 7 — đổi 6 dòng mới
+PASS  C5.7 danh sách THẬT SỰ đổi sau làm mới — 37_77003 38_77104 39_77205
+PASS  C6.7 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.9 làm mới 16001 thành công — lượt 0→1
+PASS  C2.9 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.9 lượt làm mới +1 — 0 → 1
+PASS  C4.9 danh sách sau làm mới vẫn thuộc shop 9 — đổi 6 dòng mới
+PASS  C5.9 danh sách THẬT SỰ đổi sau làm mới — 43_78003 44_78104 45_78205
+PASS  C6.9 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.10 làm mới 9051 thành công — lượt 0→1
+PASS  C2.10 trừ ĐÚNG giá goods2 (dòng 1/10 = 100 cs_dark_arena_point) — đã trừ 100
+PASS  C3.10 lượt làm mới +1 — 0 → 1
+PASS  C4.10 danh sách sau làm mới vẫn thuộc shop 10 — đổi 2 dòng mới
+PASS  C5.10 danh sách THẬT SỰ đổi sau làm mới — 53_120354 54_120357
+PASS  C6.10 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  D1 hết 50 lượt làm mới theo goods2 ⇒ báo lỗi hết lượt — {"code":16012,"msg":"Bạn đã mua hết lượt hôm nay, quay lại vào ngày mai"}
+PASS  D2 hết lượt không trừ tiền — 5001830 → 5001830
+PASS  E.2 cấp 1 < 15 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 15)
+PASS  E2.2 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.3 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.3 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.4 cấp 1 < 10 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 10)
+PASS  E2.4 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.5 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.5 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.6 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.6 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.7 cấp 1 < 52 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 52)
+PASS  E2.7 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.9 cấp 1 < 70 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 70)
+PASS  E2.9 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.10 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.10 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E3 shop không có mốc cấp (Ninja) vẫn làm mới được với tài khoản cấp thấp — đã trừ 10 stone (có 10000)
+
+TỔNG: 103 PASS / 0 FAIL
+PASS   test:t12k_shop_refresh.js TỔNG: 103 PASS / 0 FAIL
+---- t12n_auto_purge.js ----
+PASS  môi trường: schema t28861_t12n + mock 28969 + console 29069 + tài khoản owner đăng nhập được — t12n_owner_1793549708734_506
+PASS  6 tài khoản + nhân vật + tên riêng (CreateRole thật) — Ta87347, Tb873471, Tc873427, Td873448, Te873423, Tf873422
+PASS  trước khi xoá: A có dòng ở nhiều bảng tham chiếu (characters + túi/ledger theo FK CASCADE) — [{"table":"character_equips","column":"character_id","rows":13},{"table":"character_heroes","column":"character_id","rows":1},{"table":"character_items","column":"character_id","rows":3},{"table":"characters","column":"account_id","rows":1},{"table":"mail","column":"character_id","rows":1}]
+PASS  xoá mềm 5 tài khoản qua console (owner) ⇒ 200 — 200,200,200,200,200
+PASS  khôi phục C trước hạn ⇒ 200 — {"id":3,"username":"t12n_c_1793549708734_239","deleted_at":null}
+PASS  C khôi phục xong: deleted_at = NULL (không còn là tài khoản chờ xoá) — {"id":"3","username":"t12n_c_1793549708734_239","deleted_at":null}
+PASS  dry-run: exit 0 + đúng danh sách A,D sẽ xoá (31 ngày) — không gồm B/C/E/F — will_delete=[1,4] mong đợi=[1,4]
+PASS  dry-run: 29 ngày (B), đã khôi phục (C), chưa quá hạn (E), chưa xoá (F) KHÔNG có trong danh sách — 2
+PASS  dry-run KHÔNG xoá gì: A/D còn nguyên, 0 dòng audit account_hard_delete — audit=0
+PASS  chạy thật: exit 0, xoá đúng A,D (31 ngày), không xoá tài khoản khác — deleted=[1,4] failed=[]
+PASS  sau purge: tài khoản A,D KHÔNG còn trong accounts — A=0 D=0
+PASS  sau purge: 0 dòng còn lại ở MỌI bảng tham chiếu của A và D (quét information_schema) — []
+PASS  admin_audit_log: 2 dòng account_hard_delete, actor='system', admin_id NULL, lý do "tự xoá sau 30 ngày", after.automatic=true — [{"target_id":1,"actor":"system","admin_id":null,"reason":"tự xoá sau 30 ngày","automatic":true},{"target_id":4,"actor":"system","admin_id":null,"reason":"tự xoá sau 30 ngày","automatic":true}]
+PASS  KHÔNG tạo tài khoản quản trị giả tên 'system' (actor là cột, không phải admin_users) — admin_users system=0
+PASS  chạy LẦN HAI: exit 0, planned = 0, deleted = 0 (không lỗi, không xoá thêm) — {"planned":0,"deleted":0}
+PASS  chạy lần hai KHÔNG sinh thêm dòng audit (vẫn 2) — audit=2
+PASS  29 ngày: B vẫn còn (chưa tới hạn tự xoá) — {"id":"2","username":"t12n_b_1793549708734_831","deleted_at":"2026-10-03T16:15:13.250Z"}
+PASS  khôi phục trước hạn: C vẫn còn và deleted_at = NULL sau khi purge chạy — {"id":"3","username":"t12n_c_1793549708734_239","deleted_at":null}
+PASS  C sau khôi phục ĐĂNG NHẬP LẠI được (không bị purge xoá nhầm) — [3,"5333df45c8cf27c8457324afa78f7d0650759bd2cef3fa3f"]
+PASS  đối chứng âm: F (không hề xoá) còn nguyên + đăng nhập được — {"id":"6","username":"t12n_f_1793549708734_891","deleted_at":null}
+PASS  E có lý do GM ghi trong DB (điều kiện để kiểm lộ dữ liệu) — T12n: lý do nội bộ của GM KHÔNG được lộ cho người chơi
+PASS  Login /auth của tài khoản đã xoá: mã 4 + ĐÚNG câu chung, KHÔNG chứa lý do GM — {"err_code":4,"err_msg":"Tài khoản đã bị xoá. Liên hệ hỗ trợ nếu cần khôi phục."}
+PASS  WS Login bằng PHIÊN CŨ của tài khoản đã xoá: mã 4 + ĐÚNG câu chung (không lộ lý do) — {"code":4,"msg":"Tài khoản đã bị xoá. Liên hệ hỗ trợ nếu cần khôi phục."}
+PASS  API trang Tài khoản: tài khoản đã xoá mềm có purge_at = deleted_at + 30 ngày — {"deleted":true,"purge_at":"2026-12-01T16:15:13.194Z"}
+PASS  API chi tiết cũng trả purge_at (trang chi tiết hiện ngày tự xoá) — "2026-12-01T16:15:13.194Z"
+PASS  UI t12m.js hiện đúng câu "Sẽ tự xoá vĩnh viễn ngày" + dùng purge_at (ngày dd/mm) — public/t12m.js
+PASS  work/deploy/purge.sh --dry-run chạy được (đúng đường systemd gọi) và KHÔNG xoá gì — [purge] TỔNG: 0 tài khoản SẼ bị xoá vĩnh viễn (dry-run, KHÔNG xoá gì)
+
+TỔNG: 27 PASS / 0 FAIL
+PASS   test:t12n_auto_purge.js TỔNG: 27 PASS / 0 FAIL
+---- t1c3_charges.js ----
+  OK   BuySoulShopItem hồn 20010 trong túi = 20
+  OK   BuySoulShopItem không trừ tiền vàng/KC 1000000/10000 -> 1000000/10000
+  OK   BuySoulShopItem lần 2 lỗi đúng: Bạn đã nhận mảnh ninja này này rồi
+  OK   lần 2 không trừ tiền không đổi
+  OK   RefreshTask [1] trừ vàng -50000 vàng (kỳ vọng -50000)
+  OK   RefreshTask [2] trừ KC -30 KC (kỳ vọng -30)
+  OK   BuyWorldChatCount trừ KC -50 KC (kỳ vọng -50)
+  OK   ClearDarkArenaFightCD lỗi đúng: Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá
+  OK   ClearDarkArenaFightCD không trừ tiền không đổi
+  OK   GetLvReward lỗi đúng: Tính năng nhận quà cấp (bảng lv_reward trống) cần máy chủ thật — bản test này chưa hỗ trợ
+  OK   GetLvReward không trừ tiền không đổi
+  OK   UseGiftBagCode lỗi đúng: Mã quà tặng không tồn tại
+  OK   UseGiftBagCode không trừ tiền không đổi
+PASS
+PASS   test:t1c3_charges.js PASS
+---- t1c_player_attr.js ----
+oldGold = 950000 | PRICE(10x Thiên Đường) = 90000
+PlayerAttr data keys: team_name,team_lv,team_exp,vip_lv,vip_exp,gold,stone,sp,arena_point,group_point,cs_group_point,ninja_point,dark_arena_point,cs_dark_arena_point,icon,had_recharge_gift,card_time,is_card_forever
+flat (không có player_attr): true
+gold là số: true | gamePlayer.gold = 860000 | kỳ vọng = 860000
+HUD fields (gold,stone,team_lv,team_name,vip_lv,sp) đủ: true
+PASS
+PASS   test:t1c_player_attr.js PASS
+---- t3q17_listener_guard.js ----
+PASS  player.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  cdp_run.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep_deep.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep_touch.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep_shapes.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  trang không lỗi: bộ đếm không tăng (before 0 -> 0)
+PASS  trang không lỗi: bộ đọc KHÔNG báo lỗi (không false positive)
+PASS  reply thiếu field: bộ đếm tăng đúng 1 (before 0 -> 1)
+PASS  reply thiếu field: bộ đọc trả FAIL (công cụ không PASS giả)
+PASS  dòng tổng kết có delta=1 để ghi vào log/JSON: LISTENER_ERRORS step delta=1 total=1 | FakeReply: Cannot read properties of undefined (reading 'length')
+TỔNG: PASS (0 FAIL)
+PASS   test:t3q17_listener_guard.js TỔNG: PASS (0 FAIL)
+---- t3q3_state_exit.js ----
+PASS  đăng nhập tài khoản mới
+PASS  mở trận ải thường (có phiên)
+PASS  rớt mạng rồi đăng nhập lại được
+PASS  phiên trận của lần rớt mạng không kết thúc được nữa (Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải)
+PASS  lỗi phiên trận là câu tiếng Việt, không phải mã lạ
+PASS  sau khi rớt mạng vẫn vào được chế độ khác (tháp)
+PASS  tạo phòng Raid (đang ở trạng thái 'trong phòng')
+PASS  sau khi rớt mạng, phòng Raid cũ đã được dọn (room = null)
+PASS  vào lại phòng Raid được, không bị chặn bởi phòng cũ (ok)
+PASS  đã dùng lượt Đấu Trường hôm nay (fightCount=1)
+PASS  gọi được mốc thời gian /__tick (mock chạy MOCK_TEST=1)
+PASS  sang ngày mới lượt Đấu Trường đã đánh về 0 (1 -> 0)
+PASS  sang ngày mới bộ đếm mua goods2 về 0 (1 -> 0)
+PASS
+PASS   test:t3q3_state_exit.js PASS
+---- t3q4_side_effects.js ----
+PASS  tài khoản mới: tiến độ MỌI nhiệm vụ ngày = 0
+PASS  tài khoản mới: chưa nhận nhiệm vụ ngày nào
+PASS  tài khoản mới: chưa nhận khung thể lực nào
+PASS  Hoạt động types 7 (đăng nhập tích luỹ): MỖI dòng = 1 ngày sau lần đăng nhập đầu (7D Login có 7 dòng: 1,1,1,1,1,1,1)
+PASS  battle pass: XP 0, chưa nhận cấp nào
+PASS  Lucky quay 1 lượt
+PASS  Lucky: Hoạt động types 19 +1 (0→1)
+PASS  Lucky: Hoạt động types 6 +50000 (đúng số vàng đã tiêu: 0→50000)
+PASS  BuyBox [1] mở rương được
+PASS  BuyBox: nhiệm vụ ngày type 2 = 1/5 (thực tế 1)
+PASS  chưa đủ 5 lần mở rương: nhận thưởng type 2 bị từ chối — Nhiệm vụ này chưa hoàn thành nên chưa nhận được thưởng
+PASS  BuyBox ×5: nhiệm vụ ngày type 2 = 5/5
+PASS  đủ mục tiêu: nhận thưởng nhiệm vụ ngày type 2 được
+PASS  type 2 thưởng 500 kim cương (thực tế 500)
+PASS  type 2 thưởng 200 exp đội (cấp đội 1→6)
+PASS  type 2 thưởng 100 exp VIP (thực tế 100)
+PASS  nhận lại nhiệm vụ ngày type 2 bị từ chối (không nhân đôi thưởng)
+PASS  BuyGoods2 [2001] (mua vàng): nhiệm vụ ngày type 14 = 1
+PASS  BuyGoods2 [2001]: Hoạt động types 17 +1 (0→1)
+PASS  BuyGoods2 [1001] (mua thể lực): Hoạt động types 16 +1 (0→1)
+PASS  ArenaFight chạy được (skipReply)
+PASS  ArenaFight: nhiệm vụ ngày type 8 = 1 (thực tế 1)
+PASS  ArenaFight: Hoạt động types 12 +1 (0→1)
+PASS  ServerInfo.ARENA_BEAST_RANK = 2884 ⇒ mở [70001], chưa mở [70002,70003,70004]
+PASS  thành tựu 70001 (hạng đấu trường) bị từ chối khi chưa nhận dòng trước (pre_id 30002): mã 24002, không trừ KC
+PASS  UpgradeSkill [10070,20071] nâng được kỹ năng — ok
+PASS  UpgradeSkill: nhiệm vụ ngày type 7 = 1 (thực tế 1)
+PASS  UnlockBreast mở khoá Vĩ thú cho ninja 10070
+PASS  UpgradeBeastByStone nâng Vĩ thú 30001 — ok
+PASS  mở khoá + nâng Vĩ thú: nhiệm vụ ngày type 10 = 2 (thực tế 2)
+PASS  BuyBox [2,10] mở rương 10 lần bằng kim cương
+PASS  chiêu mộ ×10: Hoạt động types 8 +1 (0→1)
+PASS  dùng vật phẩm: Hoạt động types 10 +1 (1→2, mục tiêu 10)
+PASS  BeforeFight mở phiên trận ải 50001
+PASS  AfterFight thắng: +0 vàng theo config
+PASS  thắng ải thường: nhiệm vụ ngày type 3 = 1 (thực tế 1)
+PASS  ChapterInfo ghi sao của ải 50001 (thành tựu type 1 đọc dữ liệu này)
+PASS  Sweep ×2 ải 50001 chạy được
+PASS  càn quét ×2: nhiệm vụ ngày type 3 = 3 (thực tế 3)
+PASS  AfterPlunderTreasure thắng chạy được
+PASS  cướp mỏ: nhiệm vụ ngày type 16 = 1 (thực tế 1)
+PASS  cướp mỏ: Hoạt động types 20 +1 (0→1)
+PASS  AfterNinjaFight thắng chạy được
+PASS  Tranh Bá thắng: nhiệm vụ ngày type 11 = 1 (thực tế 1)
+PASS  AfterNoEndTowerFight thắng chạy được
+PASS  Tháp vô tận thắng: nhiệm vụ ngày type 20 = 1 (thực tế 1)
+PASS  CompleteSchoolWithoutFight xong khoá 1 — ok
+PASS  Học viện: Hoạt động types 21 +1 (0→1)
+PASS  tài khoản mới: chưa điểm danh ngày nào (days rỗng)
+PASS  SignIn: days = [hôm nay], tích luỹ 1 ngày
+PASS  SignIn thưởng dòng day=1 tháng 11: 100 stone (thực tế 100)
+PASS  điểm danh lần hai trong ngày bị từ chối — Hôm nay bạn đã điểm danh rồi
+PASS  trong khung 21h: nhận thể lực +60 (thực tế 60)
+PASS  cờ PLAYER_COMPLETE_DAILT_TASK_12_21 = 1 (nhiệm vụ khung này biến mất)
+PASS  nhận lại thể lực cùng khung bị từ chối — Bạn đã nhận thể lực khung này này rồi
+PASS  thẻ càn quét (type 13): VIP 8 ⇒ nhận +20
+PASS  chấm đỏ nhiệm vụ BẬT cho type 10 (Vĩ thú 2/1, chưa nhận): [10,11,14,20]
+PASS  chấm đỏ nhiệm vụ KHÔNG bật cho type 8 (đấu trường 1/2, chưa đủ)
+PASS  chấm đỏ nhiệm vụ TẮT sau khi nhận type 2 (cờ PLAYER_COMPLETE_DAILT_TASK_2 = 1)
+PASS  chấm đỏ Hoạt động: process_list trả số tiến độ thật (104 sự kiện)
+PASS  battle pass: 17 hành động trên KHÔNG đổi XP/claim (xp=0)
+PASS  side_effects.TABLE có dòng cho BuyBox
+PASS  side_effects.TABLE có dòng cho BuyGoods2
+PASS  side_effects.TABLE có dòng cho ArenaFight
+PASS  side_effects.TABLE có dòng cho UpgradeSkill
+PASS  side_effects.TABLE có dòng cho UnlockBreast
+PASS  side_effects.TABLE có dòng cho UpgradeBeastByStone
+PASS  side_effects.TABLE có dòng cho Lucky
+PASS  side_effects.TABLE có dòng cho AfterFight
+PASS  side_effects.TABLE có dòng cho Sweep
+PASS  side_effects.TABLE có dòng cho AfterPlunderTreasure
+PASS  side_effects.TABLE có dòng cho AfterNinjaFight
+PASS  side_effects.TABLE có dòng cho AfterNoEndTowerFight
+PASS  side_effects.TABLE có dòng cho CompleteSchoolWithoutFight
+PASS  side_effects.TABLE có dòng cho Login
+
+TỔNG: 75 PASS / 0 FAIL
+KẾT QUẢ: PASS
+PASS   test:t3q4_side_effects.js KẾT QUẢ: PASS
+---- t4a_activities.js ----
+PASS  GetAllEvents trả 104 sự kiện
+PASS  thẻ 1 có 12 sự kiện, kind 2060,2060,2060,2060,2060,2060,2060,2060,2060,2060,2060,2060 thuộc ACTIVITI_TITLE nhóm 1
+PASS  thẻ 2 có 56 sự kiện, kind 240,240,240,240,230,230,230,230,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,220,210,200,190,180,170,160,150,140,130,120 thuộc ACTIVITI_TITLE nhóm 2
+PASS  thẻ 3 có 18 sự kiện, kind 1080,1080,1080,1080,1080,1080,1080,1070,1060,1050,1040,1030,1020,1010,1000,1000,1000,1000 thuộc ACTIVITI_TITLE nhóm 3
+PASS  thẻ 4 có 13 sự kiện, kind 1840,1840,1840,1840,1840,1840,1840,1840,1840,1840,1830,1820,1810 thuộc ACTIVITI_TITLE nhóm 4
+PASS  cả 4 thẻ chính (Ưu Đãi Nạp / Đổi Thưởng / Phúc Lợi Ngày / Nạp Tích Lũy) đều có sự kiện (#42)
+PASS  thẻ 99 "Sự Kiện Khác" có sự kiện với kind ngoài ACTIVITI_TITLE (4001,4002,4003,4004,4005) — nhóm này CÓ THẬT trong ảnh (Táo Đấu Trường, các Roulette)
+PASS  tiến độ khởi đầu đúng: 0 (riêng đăng nhập tích luỹ = 1, mốc VIP = cấp VIP 8), has_received = 0 — sai  (#43)
+PASS  types 7 (7D Login): 7 dòng, tiến độ = 1 ngày sau lần đăng nhập đầu
+PASS  đăng nhập lại trong cùng ngày: tiến độ ngày KHÔNG tăng (đếm 1 lần/ngày)
+PASS  có dòng đổi thưởng trả bằng kim cương để kiểm (Equip Exchange 1000 KC)
+PASS  đổi 1 lượt: trừ đúng 1000 kim cương
+PASS  lượt đổi của nhân vật +1 (0 → 1) (#44)
+PASS  mọi sự kiện có from_time/to_time (104/104)
+PASS  cửa sổ mỗi sự kiện = from/to trong file và đang chứa hôm nay — sai 
+PASS  gọi GetAllEvents lần 2: cửa sổ tính lại nhưng vẫn đúng chu kỳ đang chạy
+PASS  mọi sự kiện gửi client khớp data/events.json (kind + danh sách thưởng)
+PASS  chưa đủ mốc (sự kiện 184002) thì bị từ chối nhận thưởng
+PASS  có dòng 7D Login Day 1 đã đủ mốc (đăng nhập 1 ngày)
+PASS  đủ mốc (7D Login Day 1): nhận được
+PASS  kim cương tăng đúng 200 như data/events.json (thực tế 200)
+PASS  has_received = 1 sau khi nhận
+PASS  nhận lần 2 bị chặn
+PASS  GetFaceBookUrl có facebook_group_url + facebook_page_url (#45) — thực tế {"facebook_group_url":"","facebook_page_url":"","url":""}
+KẾT QUẢ: PASS
+PASS   test:t4a_activities.js KẾT QUẢ: PASS
+---- t4a_hero_exp.js ----
+PASS  trần cấp ninja ở cấp đội 1 = 10 (max(HERO_UPGRADE_LIMIT, team_lv))
+PASS  có 3 loại sách EXP trong config (item.item_type 1 + add_exp)
+PASS  addHeroExp khớp oracle ở 1855 tổ hợp (cấp/exp/trần/cấp đội) — sai 0
+PASS  ở trần cấp: lv=10 exp=180/180 (bằng maxExp, không phải maxExp-1)
+PASS  đã đầy: cộng thêm exp vẫn đứng đúng maxExp
+PASS  UseItem sách 10010 ×3: thành công
+PASS  UseItem ×3 sách 100 exp -> lv 7 exp 35 (oracle 7/35)
+PASS  trừ đúng 3 sách (còn 2)
+PASS  reply mang use_item_id để client cập nhật số sách (UpgradeView.js:246-248)
+PASS  UseItem sách 10020 ×3: thành công
+PASS  UseItem ×3 sách 500 exp -> lv 10 exp 180 (oracle 10/180)
+PASS  trừ đúng 3 sách (còn 2)
+PASS  reply mang use_item_id để client cập nhật số sách (UpgradeView.js:246-248)
+PASS  UseItem sách 10030 ×3: thành công
+PASS  UseItem ×3 sách 1000 exp -> lv 10 exp 180 (oracle 10/180)
+PASS  trừ đúng 3 sách (còn 2)
+PASS  reply mang use_item_id để client cập nhật số sách (UpgradeView.js:246-248)
+PASS  tăng cấp nhanh: lên 11 cấp tới lv 12 (oracle 12), exp 220/220
+PASS  sách dùng đúng 2 cuốn (còn 198)
+PASS  exp không vượt maxExp
+KẾT QUẢ: PASS
+PASS   test:t4a_hero_exp.js KẾT QUẢ: PASS
+---- t4a_open_screens.js ----
+PASS  NinjaFightInfo.fightWaves là mảng có 1 đợt
+PASS  mỗi đợt có npc (chuỗi id ninja có trong config) + npc_lv + npc_name + npc_quality (#69: EnemyInforView.js:27 không còn TypeError)
+PASS  NinjaFightInfo.ninjaFight có difficult (ExpeditionMain.js:188)
+PASS  hasPass3 là cờ 0/1
+PASS  PlayerGroupInfo.playerGroup = null khi chưa có bang (UnionView.js:46 vào màn 'chưa có bang') — thực tế null
+PASS  PlayerGroupInfo.group = null khi chưa có bang — thực tế null
+PASS  ArenaRank.ranks là mảng (PkRankView)
+PASS  PlayerTowerInfo.layer/tower là object (LostTowerView)
+PASS  ChapterInfo.chapters["1"] là mảng (Map.js đọc .star)
+PASS  BagInfo.items/equip là object theo id (LoginLogic.js:279-293)
+PASS  GetHeros.heros là object theo id ninja
+PASS  MessageInfo.messages là mảng (MailView.js:47-66)
+PASS  DailyInfo.dailyCount là object khoá/giá trị (MissionMain)
+PASS  ShopInfo.playerShop.info là chuỗi JSON (ShopItem.js:30)
+PASS  GetAllEvents.events là object các nhóm sự kiện (ActiveView.js:140)
+PASS  LuckyInfo.luckys/items là object theo id vòng quay (ActivityDataManager.js:65)
+PASS  SignInInfo.days là mảng (SignInView)
+PASS  GoodsInfo.goodsId/buyCount là chuỗi ghép theo config, cùng số phần tử (#32: hết TypeError khi mở tab nạp)
+PASS  BeastInfo.Beasts là object theo ninja (LoginLogic.js:491)
+KẾT QUẢ: PASS
+PASS   test:t4a_open_screens.js KẾT QUẢ: PASS
+---- t4b_guide_vars.js ----
+PASS  Login nhân vật A
+PASS  biến chưa đặt trả 0 (không lỗi): {"key":"addEmbattle","value":0}
+PASS  Set [addEmbattle,1] lưu được: {"key":"addEmbattle","value":1}
+PASS  Get lại đúng 1
+PASS  Get trả đúng key: addEmbattle
+PASS  Login nhân vật B
+PASS  nhân vật B không thấy cờ của A (thực tế 0)
+PASS  A nối lại
+PASS  sau nối lại, cờ A vẫn 1
+PASS  lưu được mọi khoá client dùng: enterFight, releaseSkill, callHero, openChat, openGroupFight, LAST_RECHARGE_TIME
+# PASS
+PASS   test:t4b_guide_vars.js # PASS
+---- t4c_ninja_pass.js ----
+PASS  Login tài khoản mới
+PASS  tài khoản mới GetNinjaPassData = {"1":0,"2":0} (kỳ vọng {"1":0,"2":0})
+PASS  reply có đủ 2 khoá số (client đọc data["1"], data["2"])
+PASS  độ khó hiện tại = 1 (1)
+PASS  thắng 15 đợt độ khó 1 → data["1"] = 1 (kỳ vọng 1)
+PASS  chưa qua độ khó 2 → data["2"] = 0 (kỳ vọng 0)
+PASS  SetNinjaFightDifficult [1] → độ khó 2 (2)
+PASS  đang ở độ khó 2: {"1":1,"2":0} (kỳ vọng {"1":1,"2":0})
+KẾT QUẢ: PASS
+PASS   test:t4c_ninja_pass.js KẾT QUẢ: PASS
+---- t5b_persist.js ----
+PASS  mock restarted với MOCK_RESET=1 (DB test sạch)
+PASS  tạo 3 tài khoản mới
+PASS  cả 3 đăng nhập song song, có id nhân vật (1, 2, 3)
+PASS  3 tài khoản = 3 nhân vật khác nhau trên cùng server
+PASS  nhân vật được ghi vào Postgres ngay khi tạo
+PASS  3 tài khoản mới có CÙNG trạng thái khởi đầu (cấp/vàng/kim cương/túi/ninja)
+PASS  trạng thái khởi đầu = config INIT_* (cấp 1, vàng 1000000, 1 ninja, 3 vật phẩm)
+PASS  A chơi tới bước hướng dẫn 6
+PASS  A mở trận ải 1 (BeforeFight)
+PASS  A thắng ải 1 3 sao
+PASS  A mở rương vàng đầu tiên (miễn phí)
+PASS  A mua 1 rương vàng (10.000 vàng)
+PASS  A mở rương kim cương đầu tiên (miễn phí)
+PASS  A mua 1 rương kim cương (200 kim cương)
+PASS  A gửi 9 lệnh chạm state chung server (chat/bang hội/đấu trường/kho báu), tất cả đều trả lời
+PASS  ChapterInfo của A ghi ải 1 đã 3 sao
+PASS  state của A đã ghi vào Postgres sau các lệnh (không chặn reply)
+PASS  B và C giữ nguyên trạng thái khởi đầu (A chơi không lây)
+PASS  state của A khác lúc đầu (tiến độ đã đổi)
+PASS  lệnh của A không đổi state của B (B online suốt, mọi thay đổi của B phải là của B)
+PASS  mock dừng thật bằng GET /__shutdown trên cổng 28861 (sau khi mọi reply đã trả)
+PASS  mock khởi động lại (tiến trình mới, DB không reset) trên cổng 28861
+PASS  session của tiến trình cũ bị từ chối → đúng là restart thật
+PASS  đăng nhập lại qua /auth (signin) như client thật
+PASS  Login trả lại đúng nhân vật cũ (1)
+PASS  vàng/kim cương giữ nguyên sau restart (991500/9800)
+PASS  cấp đội/thể lực giữ nguyên sau restart (cấp 1, thể lực 54)
+PASS  túi giữ nguyên sau restart (vật phẩm + ninja tool)
+PASS  bước tutorial giữ nguyên sau restart (6) → client không diễn lại intro/tutorial
+PASS  tiến độ ải 1 (3 sao) giữ nguyên sau restart
+PASS  DB của A không đổi qua restart
+PASS  B đăng nhập lại được đúng nhân vật sau restart
+PASS  B thấy y nguyên sau restart (so với lúc đang online) — thay đổi của B không bị mất
+PASS  ledger có dòng cho các lệnh đã đổi state (13 dòng)
+PASS  ledger chỉ ghi lệnh thay đổi (SetLastGuide, AfterFight, BuyBox)
+PASS  ledger ghi đúng lần mua rương vàng (gold -10000, before/after khớp)
+PASS  ledger ghi đúng lần mua rương kim cương (stone -200)
+PASS  mọi dòng ledger có delta = after - before
+PASS  tổng delta vàng = số dư cuối - đầu (-8500)
+PASS  tổng delta kim cương = số dư cuối - đầu (-200)
+PASS  ledger có nhiều loại: guide=6, gold=-8500, sp=-6, team_exp=6, equip=7, hero_lv=1, hero_exp=2, hero=2, stone=-200, item=20
+PASS  lệnh lỗi trả pkg.error (BuyGoods2 12001)
+PASS  lệnh trả lỗi không ghi gì vào ledger (13 → 13 dòng)
+PASS  socket thứ hai của cùng tài khoản vào đúng nhân vật
+PASS  hai socket cùng nhân vật thấy cùng một state
+PASS  mua ở socket thứ hai thì socket thứ nhất thấy ngay (một nguồn state)
+PASS  params dài được cắt thành JSON hợp lệ (cột jsonb ledger/error_log không làm hỏng transaction)
+PASS  params ngắn giữ nguyên, params undefined thành null
+(node:957566) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS  editOther() đổi state của nhân vật nhận (B +1234 vàng)
+PASS  editOther() ghi ngay vào Postgres cho B
+PASS  ledger có dòng TestGift gold +1234 (before/after đúng) cho nhân vật nhận
+PASS  editOther() trả null khi nhân vật không online (không có state trong RAM để đổi)
+PASS  2 lần editOther dồn dập → 2 dòng ledger, tổng +30, số dư +30 (không ghi trùng)
+PASS
+PASS   test:t5b_persist.js PASS
+---- t5c_state_no_resurrect.js ----
+PASS  tạo tài khoản t5c_nr_1793549726498
+PASS  nhân vật mới (id 4): 1 ninja, 3 vật phẩm, 13 nhẫn cụ
+PASS  sửa DB: xoá 10010/20001/ninja 10070, thêm 30102/20020/ninja 10250, đặt lại arena/goods2Count/boxDraws/guide/attr/tools/misc
+(node:957803) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS  vật phẩm đã xoá khỏi DB (10010) KHÔNG mọc lại (state: undefined)
+PASS  vật phẩm mới trong DB (30102 x5) có trong state
+PASS  nhẫn cụ đã xoá khỏi DB (20001) KHÔNG mọc lại
+PASS  nhẫn cụ mới trong DB (20020 x2) có trong state
+PASS  ninja đã xoá khỏi DB (10070) KHÔNG mọc lại (starter.json không được hồi sinh)
+PASS  ninja mới trong DB (10250 lv40/exp5) có trong state
+PASS  túi/nhẫn cụ = ĐÚNG DB (3/3 vật phẩm, 13/13 nhẫn cụ)
+PASS  tập ninja = ĐÚNG DB (1/1 ninja)
+PASS  ninja tool = ĐÚNG data.tools ({"1001":2})
+PASS  arena = ĐÚNG data.arena (đội hình + fight_count)
+PASS  goods2Count = ĐÚNG data.goods2Count
+PASS  boxDraws = ĐÚNG data.boxDraws
+PASS  guide.step = data.guide (7)
+PASS  attr.icon = data.attr.icon (10011)
+PASS  attr.team_exp = data.attr.team_exp (42)
+PASS  misc = ĐÚNG data.misc (thư/danh sách đen/tiến trình/đồng hồ thể lực)
+PASS  thiếu data.arena: bộ đếm/đội hình về rỗng (không có đội hình nào mọc thêm)
+PASS  thiếu data.boxDraws: bộ đếm pity về 0
+PASS  thiếu data.goods2Count: chưa mua lượt nào
+PASS  nạp lần 3: món/ninja đã xoá vẫn KHÔNG mọc lại
+T5C STATE NO-RESURRECT: PASS
+PASS   test:t5c_state_no_resurrect.js T5C STATE NO-RESURRECT: PASS
+---- t7b_giftcode.js ----
+PASS  admin tạo 3 mã một lần -> 200, đủ 3 mã khác nhau — ["SAGAWUFUDA","SAGA57KEAH","SAGAPJ2BW3"]
+PASS  mã có tiền tố + độ dài đúng yêu cầu — SAGAWUFUDA
+PASS  mã lưu đúng giới hạn lượt / lượt mỗi tài khoản / ghi chú — {"max_uses":5,"per_account":1,"server_id":null,"enabled":true,"note":"sự kiện cuối tuần"}
+PASS  đổi mã thành công, trả danh sách quà cho popup (ActiveItem numbering) — [{"type":4,"amount":1000,"item_id":0},{"type":1,"amount":1,"item_id":10}]
+PASS  nhận quà: kim cương +1.000 vào túi — 10000 -> 11000
+PASS  ghi gift_code_uses: 1 dòng (mã, nhân vật), uses = 1 — {"code":"SAGAWUFUDA","character_id":"1","uses":1}
+PASS  ledger: kim cương +1.000 do GM phát (source='admin' + admin_id) — {"kind":"stone","delta":"1000","source":"admin","admin_id":"1","cmd":"UseGiftBagCode"}
+PASS  ledger: vật phẩm +1 — {"kind":"item","delta":"1","source":"admin","admin_id":"1","cmd":"UseGiftBagCode"}
+PASS  dùng mã lần hai bị từ chối (mỗi tài khoản 1 lần) — {"code":43003,"msg":"Bạn đã dùng mã quà tặng này rồi"}
+PASS  lần hai không cộng thêm kim cương — stone=11000
+PASS  gift_code_uses vẫn 1 lượt (không ghi thêm) — {"uses":1}
+PASS  mã không tồn tại -> lỗi rõ ràng — {"code":43003,"msg":"Mã quà tặng không tồn tại"}
+PASS  gõ chữ thường + khoảng trắng vẫn đổi được mã — 2
+PASS  mã 1 lượt: người đầu dùng được — {"items":[{"type":3,"amount":777,"item_id":0}]}
+PASS  mã đã hết tổng lượt -> người sau bị từ chối — {"code":43003,"msg":"Mã quà tặng đã hết lượt sử dụng"}
+PASS  tạo mã giới hạn server 2 -> 200
+PASS  mã của server 2 không dùng được ở server 1 — {"code":43003,"msg":"Mã quà tặng không dùng được ở server này"}
+PASS  mã của server 2 dùng được ở server 2 — {"items":[{"type":3,"amount":100,"item_id":0}]}
+PASS  mã đã hết hạn -> từ chối — {"code":43003,"msg":"Mã quà tặng đã hết hạn"}
+PASS  mã chưa tới thời gian -> từ chối — {"code":43003,"msg":"Mã quà tặng chưa tới thời gian sử dụng"}
+PASS  khoá mã -> 200
+PASS  mã bị khoá -> từ chối — {"code":43003,"msg":"Mã quà tặng đã bị khoá"}
+PASS  danh sách mã: hiện số lượt đã dùng / người dùng / giới hạn — {"code":"SAGAWUFUDA","rewards":[{"type":4,"amount":1000,"item_id":0,"name":null},{"type":1,"amount":1,"item_id":10,"name":"Khung VIP"}],"summary":"Kim cương +1000 · Vật phẩm #10 ×1","max_uses":5,"per_account":1,"server_id":null,"server_name":null,"starts_at":null,"expires_at":null,"created_at":"2026-11-01T16:15:28.982Z","note":"sự kiện cuối tuần","enabled":true,"used":1,"players":1,"last_used_at":"2026-11-01T16:15:29.665Z"}
+PASS  xem ai đã dùng mã: 1 dòng đúng nhân vật — [{"character_id":1,"character_name":"","server_id":1,"server_name":"S1 Làng Lá","username":"t7b_gift_1793549728739_57","uses":1,"used_at":"2026-11-01T16:15:29.665Z","last_used_at":"2026-11-01T16:15:29.665Z"}]
+PASS  tạo mã đã tồn tại -> 409 (không ghi đè mã cũ) — "Không tạo được mã nào — mã đã tồn tại"
+PASS  số lượng mã vượt mức (999) -> 400 — "count quá lớn"
+PASS  độ dài mã quá 24 ký tự -> 400 — "length quá lớn"
+PASS  không có phần thưởng -> 400 — "Chưa có phần thưởng nào"
+PASS  nhật ký GM có dòng tạo mã (kèm danh sách mã + lý do) — số dòng=5
+
+TỔNG: 29 PASS / 0 FAIL
+PASS   test:t7b_giftcode.js TỔNG: 29 PASS / 0 FAIL
+---- t7b_server.js ----
+PASS  server mở: người chơi vào game được — nhân vật 1
+PASS  danh sách server: server 1 ở trạng thái bình thường (status 1) — ["1:1","2:1","3:1"]
+PASS  admin đặt server 1 sang bảo trì -> 200, mã trạng thái client = 7 — {"id":1,"name":"S1 Làng Lá","status":"maintenance","status_label":"Bảo trì","client_code":7,"notice":"Bảo trì tới 23:00 để nâng cấp máy chủ","status_at":"2026-11-01T16:15:37.663Z"}
+PASS  người chơi đang chơi nhận thông báo bảo trì (chữ chạy) kèm lý do — Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ
+PASS  đóng/bảo trì: Login bị từ chối với mã 7 (bảo trì) — {"code":7,"msg":"Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ"}
+PASS  thông báo lỗi Login có lý do GM ghi — Máy chủ đang bảo trì — Bảo trì tới 23:00 để nâng cấp máy chủ
+PASS  danh sách server trả status 7 (client hiện "Server đang bảo trì" và chặn bấm vào) — ["1:7","2:1","3:1"]
+PASS  server khác vẫn mở (không đóng nhầm cả cụm)
+PASS  admin đóng server -> 200, mã trạng thái client = 5 — {"id":1,"name":"S1 Làng Lá","status":"closed","status_label":"Đóng","client_code":5,"notice":"Server đã đóng để bảo dưỡng dài hạn","status_at":"2026-11-01T16:15:37.861Z"}
+PASS  server đóng: Login bị từ chối với mã 5 — {"code":5,"msg":"Máy chủ đã đóng — Server đã đóng để bảo dưỡng dài hạn"}
+PASS  server đóng: thông báo nói rõ đã đóng — Máy chủ đã đóng — Server đã đóng để bảo dưỡng dài hạn
+PASS  danh sách server trả status 5 (client hiện "Server này đã đóng")
+PASS  admin mở lại server -> 200, mã trạng thái 1 — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"status_at":"2026-11-01T16:15:37.973Z"}
+PASS  mở lại: Login thành công như trước — {"player_id":1}
+PASS  danh sách server trả lại status 1
+PASS  đổi trạng thái mà thiếu lý do -> 400 — "Bắt buộc nhập lý do (ít nhất 3 ký tự)"
+PASS  đóng/bảo trì mà thiếu thông báo cho người chơi -> 400 — "Đóng/bảo trì phải nhập thông báo cho người chơi (ít nhất 3 ký tự)"
+PASS  đặt lại đúng trạng thái đang có -> 400 (không ghi rác vào nhật ký) — "Server đang ở trạng thái này rồi"
+PASS  server không tồn tại -> 404 — "Không tìm thấy server"
+PASS  trạng thái lạ -> 400 — "Trạng thái phải là open, maintenance hoặc closed"
+PASS  trang Đóng/mở server: hiện trạng thái, số nhân vật, số đang online — {"id":1,"name":"S1 Làng Lá","status":"open","status_label":"Mở","client_code":1,"notice":null,"open_at":null,"status_at":"2026-11-01T16:15:37.973Z","status_by":"t7b_owner","characters":1,"online":1,"accounts":1}
+PASS  nhật ký GM ghi 3 lần đổi trạng thái, có trước/sau + lý do — số dòng=3
+PASS  bảng servers là nguồn duy nhất: status=open, notice=NULL sau khi mở lại — {"status":"open","notice":null}
+
+TỔNG: 23 PASS / 0 FAIL
+PASS   test:t7b_server.js TỔNG: 23 PASS / 0 FAIL
+---- t9_sigterm.js ----
+# T9 SIGTERM — cổng 29021, DB ninja_test, schema t28861_sigterm, grace 15000ms
+PASS  tạo schema cô lập t28861_sigterm trong ninja_test
+PASS  migrate chạy trên schema mới (migrations up to date (11 file(s), 11 applied) on ninja_test.t28861_sigterm)
+PASS  mock khởi động ở cổng 29021 (t28861_sigterm)
+PASS  tạo tài khoản mới
+PASS  đăng nhập, có id nhân vật 1
+PASS  bước tutorial ban đầu = 0
+PASS  lệnh SetLastGuide[7] đã trả lời thành công
+PASS  tiến trình thoát sau SIGTERM (101ms)
+PASS  thoát êm (exit 0), không bị SIGKILL — tầng lưu đã ghi xong
+PASS  log có "[stop] SIGTERM … đã ghi xong, thoát"
+PASS  DB đã có guide = 7 ngay sau khi tiến trình thoát
+PASS  mock khởi động lại (tiến trình mới, không reset DB)
+PASS  đăng nhập lại qua /auth (signin)
+PASS  Login trả lại đúng nhân vật cũ
+PASS  bước tutorial = 7 sau restart → lệnh cuối trước SIGTERM KHÔNG mất
+PASS  ledger có đúng 1 dòng SetLastGuide (không ghi trùng)
+PASS  SIGTERM giữa lúc lệnh đang chạy: vẫn thoát êm (exit 0, 77ms)
+PASS  mock khởi động lại lần 2
+PASS  đăng nhập lại lần 3
+PASS  state KHÔNG nửa vời sau SIGTERM giữa lệnh: guide = 9 (7 = lệnh chưa chạy, 9 = đã áp dụng)
+PASS  guide và ledger khớp nhau (guide 9, 2 dòng SetLastGuide) → không ghi dở
+PASS  lệnh chạy trước SIGTERM cũng đã xuống DB
+PASS  lần dừng cuối bằng SIGTERM vẫn thoát (42ms)
+
+PASS tất cả — log mock: /home/minhnq03/Downloads/ninja-worktrees/j45/work/tools/reports/T9/t9_sigterm_mock.log
+PASS   test:t9_sigterm.js PASS tất cả — log mock: /home/minhnq03/Downloads/ninja-worktrees/j45/work/tools/reports/T9/t9_sigterm_mock.log
+
+===== TÓM TẮT =====
+
+PASS   migrate            schema up to date on ninja_test
+PASS   mock_up            28861 responding
+PASS   test:t11c_mail.js  == TỔNG: PASS 12 · FAIL 0 ==
+PASS   test:t11d_guild.js T11d guild: PASS 35 · FAIL 0
+PASS   test:t11_fight_rules.js T11b luật ải + ninja: 56 PASS / 0 FAIL
+PASS   test:t11i_beast.js TỔNG: 12 PASS / 0 FAIL
+PASS   test:t11_plunder.js T11a plunder: PASS (0 FAIL)
+PASS   test:t12b_events.js KẾT QUẢ: PASS
+PASS   test:t12c_chat.js  == t12c_chat: 22 PASS, 0 FAIL ==
+PASS   test:t12d_chat_channels.js TỔNG: 40 PASS / 0 FAIL
+PASS   test:t12e_admin_channel.js == t12e_admin_channel: 9 PASS, 0 FAIL ==
+PASS   test:t12h_first_recharge.js TỔNG: 18 PASS / 0 FAIL
+PASS   test:t12k_shop_refresh.js TỔNG: 103 PASS / 0 FAIL
+PASS   test:t12n_auto_purge.js TỔNG: 27 PASS / 0 FAIL
+PASS   test:t1c3_charges.js PASS
+PASS   test:t1c_player_attr.js PASS
+PASS   test:t3q17_listener_guard.js TỔNG: PASS (0 FAIL)
+PASS   test:t3q3_state_exit.js PASS
+PASS   test:t3q4_side_effects.js KẾT QUẢ: PASS
+PASS   test:t4a_activities.js KẾT QUẢ: PASS
+PASS   test:t4a_hero_exp.js KẾT QUẢ: PASS
+PASS   test:t4a_open_screens.js KẾT QUẢ: PASS
+PASS   test:t4b_guide_vars.js # PASS
+PASS   test:t4c_ninja_pass.js KẾT QUẢ: PASS
+PASS   test:t5b_persist.js PASS
+PASS   test:t5c_state_no_resurrect.js T5C STATE NO-RESURRECT: PASS
+PASS   test:t7b_giftcode.js TỔNG: 29 PASS / 0 FAIL
+PASS   test:t7b_server.js TỔNG: 23 PASS / 0 FAIL
+PASS   test:t9_sigterm.js PASS tất cả — log mock: /home/minhnq03/Downloads/ninja-worktrees/j45/work/tools/reports/T9/t9_sigterm_mock.log
+-----
+PASS: 29   FAIL: 0
+Log lưu tại: /home/minhnq03/Downloads/ninja-worktrees/j45/work/tools/reports/regress_latest_tests_3o3.txt
+KẾT QUẢ: PASS

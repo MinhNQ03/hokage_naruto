@@ -725,14 +725,6 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     skip(89, "RAID start cần replay thật — TASKS_NEXT mục 2 cho phép báo lỗi, không giả trận");
   }
 
-  // ---------------- Bug của job chạy SONG SONG (#119/#120/#121) ----------------
-  // Bảng bug yêu cầu số hiệu 1..N liên tục, nên nhánh T12l giữ ba dòng này. Trên NHÁNH NÀY code chưa
-  // có bản sửa (mỗi bug thuộc một nhánh khác: J34 task/T12i-replay-skip, J35 task/T12j-arena-clear-cd,
-  // J36 task/T12k-shop-refresh) ⇒ ghi `open` + skip, KHÔNG kiểm lại ở đây. Khi Claude gộp ba nhánh đó,
-  // mỗi job thay dòng của mình bằng `fixed <hash>` + khối kiểm thật của nó.
-  skip(119, "Đấu trường xem lại trận bị bỏ qua giữa trận — job J34 (task/T12i-replay-skip) đang sửa, chưa có trên nhánh T12l");
-  skip(120, "Đấu trường nút Làm mới báo 'không có thời gian chờ' — job J35 (task/T12j-arena-clear-cd) đang sửa, chưa có trên nhánh T12l");
-  skip(121, "Shop Ninja Làm mới ra đồ shop khác — job J36 (task/T12k-shop-refresh) đang sửa, chưa có trên nhánh T12l");
 
   // ---------------- Chỉ kiểm được bằng trình duyệt (không mở trình duyệt trong job này) ----------------
   if (run(20)) {

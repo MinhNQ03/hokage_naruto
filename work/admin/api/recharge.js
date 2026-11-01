@@ -16,7 +16,7 @@ const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 // Online hay không quyết định "ghi thẳng DB" hay "xếp hàng cho game ghi" (một chủ ghi, xem adjust.js).
-const { isOnline } = require("../lib/online");
+const { decide } = require("../lib/online");
 
 const DAY = 86400;
 const MAIL_DAYS = 30;
@@ -101,9 +101,11 @@ async function grant(ctx) {
     const g = grantable(pkg);
     if (!g.ok) throw httpError(400, g.why);
 
+    // T12u: khoá dòng characters ngay từ câu đọc để `decide()` và đường ghi thẳng nằm trong cùng
+    // transaction — Login cũng khoá dòng này và đặt online_at, nên không chen giữa được.
     const ch = await client.query(
       `SELECT c.id, c.name, c.account_id, c.server_id, c.online_at, a.username
-         FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = $1`,
+         FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = $1 FOR UPDATE OF c`,
       [characterId]
     );
     if (!ch.rows.length) throw httpError(404, "Không tìm thấy nhân vật");
@@ -148,7 +150,7 @@ async function grant(ctx) {
     // do work/server/recharge_gifts.js giữ. Nhân vật đang online: KHÔNG ghi thẳng characters (state RAM
     // sẽ ghi đè) — xếp hàng delta kind 'recharge' để game tự ghi; offline: ghi thẳng trong transaction
     // này (không có state nào để áp).
-    const online = isOnline(char);
+    const { online } = decide(char);
     let rechargePendingId = null;
     if (online) {
       const row = await client.query(

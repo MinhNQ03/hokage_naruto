@@ -127,8 +127,9 @@ async function makeAccount(prefix) {
   return { id, username, password };
 }
 
-// Mặc định nhân vật "offline" (last_seen_at 3 giờ trước) để admin ghi thẳng DB; spec.online = true thì
-// giả lập đang có phiên chơi (last_seen_at = now), spec.onlineAt đặt thẳng cột characters.online_at.
+// Mặc định nhân vật "offline" (online_at NULL) để admin ghi thẳng DB; spec.online = true thì giả lập
+// ĐANG có phiên chơi bằng đúng dấu hiệu game đặt lúc Login — `characters.online_at` (T12u: đó là nguồn
+// duy nhất; last_seen_at KHÔNG còn dùng để đoán online). spec.onlineAt đặt mốc online_at cụ thể.
 async function makeCharacter(accountId, serverId, spec) {
   const s = spec || {};
   const name = (s.name || "Test Nhẫn Giả") + " " + stamp();
@@ -139,7 +140,7 @@ async function makeCharacter(accountId, serverId, spec) {
       s.gold === undefined ? 1000 : s.gold, s.stone === undefined ? 100 : s.stone,
       s.sp === undefined ? 50 : s.sp,
       s.lastSeenAt || (s.online ? new Date() : new Date(Date.now() - 3 * 3600 * 1000)),
-      s.onlineAt || null,
+      s.onlineAt || (s.online ? new Date() : null),
       JSON.stringify(s.data || { guide: 3, misc: { fightProgress: { 1: { 40001: 3, 40002: 2 } } } })]
   );
   const id = Number(rows[0].id);
@@ -174,7 +175,8 @@ async function makeAdmin(prefix, role) {
   return { id, username, password };
 }
 
-// Đặt trạng thái "đang online" theo cách game server sẽ làm ở bước hoà nhập: last_seen_at/online_at.
+// Đặt trạng thái online ĐÚNG như game server: T12u — chỉ `online_at` quyết định (khác NULL = có socket);
+// `last_seen_at` chỉ là số liệu hiển thị, đặt cố ý cũ/mới để chứng minh admin không đoán theo nó.
 async function touchSeen(characterId, minutesAgo, onlineCol) {
   await pool.query(
     "UPDATE characters SET last_seen_at = now() - ($2 || ' minutes')::interval, online_at = $3::timestamptz WHERE id = $1",

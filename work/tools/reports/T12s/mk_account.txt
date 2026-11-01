@@ -1,0 +1,33 @@
+{
+ "user": "t12s_j44c",
+ "pass": "pw12345",
+ "out": [
+  {
+   "sid": 1,
+   "login": "ok",
+   "guide": {
+    "lastGuideId": 9999
+   },
+   "player": {},
+   "set": "ok"
+  },
+  {
+   "sid": 2,
+   "login": "ok",
+   "guide": {
+    "lastGuideId": 9999
+   },
+   "player": {},
+   "set": "ok"
+  },
+  {
+   "sid": 3,
+   "login": "ok",
+   "guide": {
+    "lastGuideId": 9999
+   },
+   "player": {},
+   "set": "ok"
+  }
+ ]
+}

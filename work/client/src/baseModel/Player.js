@@ -98,7 +98,10 @@ var Player = cc.Class.extend({
             // 是否升级
             if(this.team_lv > this._last_lv) {
                 // 战斗结算时，延迟显示
-                if(this.isFighting) {
+                // #126: điều kiện là "ĐANG Ở CẢNH TRẬN", không chỉ cờ `isFighting` (cờ đó chỉ được bật
+                // trong `communicateToSvr` của PvE, trận Đấu trường không bật) — popup lên cấp hiện đè
+                // lên panel tạm dừng, nuốt luôn cú bấm "Thoát chiến đấu" nên người chơi phải bấm 2 lần.
+                if(this.isFighting || this.inFightScene()) {
                     // KHÔNG hẹn giờ bằng `juggler`: FightScene.onExit gọi `juggler.purge()` nên mọi
                     // delayed call bị xoá khi về làng ⇒ không bao giờ có popup lên cấp (#108). Ghi lại
                     // rồi MainScene dựng xong sẽ hiện (showPendingLevelUp).
@@ -222,6 +225,20 @@ var Player = cc.Class.extend({
         EventDispatcher.shared().addListener(SVRCMD.FiveStar,function(cmd,data){
             this.fiveStartCacheData = data;
         },this);
+    },
+
+    // Đang chạy trong CẢNH TRẬN (FightScene/ReplayScene) — popup lên cấp không được dựng ở đây: nó phủ
+    // lên panel tạm dừng và nuốt cú bấm "Thoát chiến đấu" (trận Đấu trường không bật `isFighting`, nên
+    // trước đây popup hiện ngay giữa trận — #126). Chờ về làng như #108 (MainScene.showPendingLevelUp).
+    inFightScene : function() {
+        var scene = cc.director.getRunningScene();
+        if(!scene)
+            return false;
+        if(typeof FightScene !== "undefined" && scene instanceof FightScene)
+            return true;
+        if(typeof ReplayScene !== "undefined" && scene instanceof ReplayScene)
+            return true;
+        return false;
     },
 
     // Hiện popup lên cấp đội đã bị hoãn trong trận (xem PlayerAttr ở trên). Gọi từ MainScene.onEnter

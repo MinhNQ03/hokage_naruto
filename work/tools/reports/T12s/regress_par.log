@@ -1,0 +1,16 @@
+NOTICE:  schema "j26961_0" already exists, skipping
+NOTICE:  schema "j26961_1" already exists, skipping
+NOTICE:  schema "j26961_2" already exists, skipping
+NOTICE:  schema "j26961_3" already exists, skipping
+chạy head (MOCK_PORT 26961, schema j26961_0)
+chạy tests_1of3 (MOCK_PORT 27261, schema j26961_1)
+chạy tests_2of3 (MOCK_PORT 27561, schema j26961_2)
+chạy tests_3of3 (MOCK_PORT 27861, schema j26961_3)
+===== GỘP (6 phút) =====
+head: PASS 41 FAIL 1
+   FAIL   bugs_ledger        1 mục lệch trong work/tools/bugs.md — xem log
+tests_1of3: PASS 29 FAIL 0
+tests_2of3: PASS 29 FAIL 0
+tests_3of3: PASS 29 FAIL 0
+TỔNG: PASS 128  FAIL 1
+KẾT QUẢ: FAIL

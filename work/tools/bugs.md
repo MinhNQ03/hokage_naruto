@@ -25,33 +25,42 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 66 | 20 | **91** |
-| `open` | 0 | 0 | 15 | **15**\* |
+| `fixed` | 5 | 69 | 23 | **97** |
+| `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **69** | **49** | **123** |
+| **Tổng** | **5** | **72** | **51** | **128** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
 khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
-| `open` | 0 | 3 | 15 | **18**\* |
-| `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
-| `trùng #x` | 0 | 2 | 1 | **3** |
-| `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **69** | **49** | **123** |
+\#125 cùng tình huống: J41 giữ #123, J42 giữ #124 (nhánh riêng, gộp sau vào `integ/1.0.3`) nên trên nhánh
+`task/T12s-bp-undefined` `bugs_audit` báo "thiếu số hiệu bug: 123,124" — **mọi phép kiểm khác của
+`bugs_audit` PASS**, xem `reports/T12s.md` mục "Kiểm hồi quy".
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và ba bug
 #119/#120/#121 đang do job song song (J34/J35/J36) sửa — nhánh T12l chưa có bản sửa nên vẫn ghi `open`
 (giữ số hiệu liên tục; xem `work/tools/t10_verify.js` mục "bug của job song song").
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 
+\* `open` gồm các dòng **đã sửa một phần** (#22, #48, #97, #103) và dòng **giữ số** `#123` của job
+SONG SONG J41 (sửa `zzz_achievements`) — nhánh T12q chưa có bản sửa nên ghi `open` để giữ số hiệu liên
+tục; xem `reports/T12q.md` mục "## Chưa làm". Riêng `#39` (bạo kích mua vàng) đã `fixed fc220f58` cùng
+`#124`, nên không còn trong danh sách `open`.
+
+\* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và bốn dòng
+**giữ số hiệu** cho bug của job chạy SONG SONG trên nhánh riêng: #124 (J42/T12q — bạo kích mua vàng),
+#125 (J44/T12s), #126/#127 (J45/T12t). Nhánh này chưa có bản sửa nên vẫn ghi `open` (giữ số hiệu liên
+tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #128 là bug của chính nhánh này
+(T12u) — đã sửa, xem dòng cuối bảng bug.
+
 ## Lỗi còn open — xếp theo mức chặn người chơi MỚI (blocker/major trước, minor ảnh hưởng ngay sau)
 
 | Ưu tiên | # | Vì sao chặn người chơi mới | Mức |
 |---|---|---|---|
 | 3 | #30 | Rương Bí Kíp **không có 5 lượt miễn phí/ngày** (600 s) và thiếu hẳn rương Chiến Thuật (boxType 3) ⇒ người mới bị trừ vàng/KC ngay | minor |
-| 6 | #39 | Mua vàng **không bao giờ bạo kích** (`Goods2Crit` không được đẩy) | minor |
+| 6 | #39/#124 | Mua vàng **không bao giờ bạo kích** — đã sửa ở `fc220f58` (20%/lượt, ×2, ledger đúng 1 dòng/lượt) | minor |
 | — | #81–#86 | **Bang hội** (Lv30) đã sửa ở T11d: danh sách/tạo/xin/duyệt/rời bang, lễ bái, cấu hình + nhật ký, HUD tài nguyên là số, trạng thái bang chiến 1..5 (`tests/t11d_guild.js`) | major |
 | 17 | #88/#89 | **Boss liên server/RAID**: `CrossBossInfo {}` → TypeError, không có thưởng hạng boss | minor |
 | 18 | #101 | **Tutorial**: bước 13–18 (Thành tựu/Kỹ năng) — nguyên nhân đã sửa, chưa chơi lại bằng click | minor |
@@ -98,7 +107,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 36 | Túi → dùng rương/mảnh | Rương bị trừ nhưng `items: []` (**mất đồ**); ghép mảnh chỉ trừ 1 mảnh, không trừ vàng | major | 7 | fixed 6aa19269 | `t4a_bag_use.js` |
 | 37 | Túi → Bán nhiều món | `SellManyItems` bán **1 cái mỗi id** thay vì cả stack × giá | major | 10 | fixed 6aa19269 | `t4a_bag_use.js` |
 | 38 | Shop Lục Đạo / giảm giá | `goLiudao` mở sai shop_type; `ShopInfo.discount_info` luôn `""` (config có 15 dòng 0.9) | minor | 10 | open | `ws_verify.txt [38]` `discount_info:""`; client `MainScene.js:2532` |
-| 39 | Mua vàng/thể lực (goods2) | Bộ đếm lượt **không reset ngày**; mua vàng **không bạo kích** (`Goods2Crit` không bao giờ gửi) | minor | 10 | open — reset ngày đã sửa (020c15b3); bạo kích còn thiếu | `ws_verify.txt [39]` sau BuyGoods2: chỉ push `PlayerAttr`; `g3.js:13` |
+| 39 | Mua vàng/thể lực (goods2) | Bộ đếm lượt **không reset ngày**; mua vàng **không bạo kích** (`Goods2Crit` không bao giờ gửi) | minor | 10 | fixed 020c15b3 fc220f58 — reset ngày + bạo kích mua vàng (xem #124) | `reports/T12q/21_crit_tier2_anim.png`; `reports/T12q/t10_39.out` (`[39] PASS`); `tests/t12q_gold_crit.js` |
 | 40 | Hồi thể lực (SpInfo) | `spTime` luôn = NOW() ⇒ đồng hồ hồi reset liên tục, thể lực không tăng | major (nghi) | 10 | fixed 18f6e0c5 | `t4a_stamina.js` |
 | 41 | Ninja trùng → hồn (Hero2Soul) | Số hồn nhận: `HERO2SOUL`=10 hay `round(sum_soul×0,6)`=6 — hai nguồn lệch | minor | 10 | chấp nhận (không xác định được số đúng — cần server thật) | spec `hero_growth.md`; `BoxShowHero.js:121` |
 | 42 | Hoạt động (4 thẻ) | `kind` 1..4 ∉ 54 kind `ACTIVITI_TITLE` ⇒ 4 thẻ chính **rỗng**, 5 sự kiện dồn thẻ "Khác" | major | 10 | fixed 86fbd8cf | `t4a_activities.js` |
@@ -183,6 +192,12 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
 | 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
 | 123 | Bản đồ ải → rương mốc sao của chương | Bấm rương mốc sao (vd Chương 4 "Chung Kết Chunin", 72 ★) ⇒ toast "Chưa đáp ứng đủ điều kiện của thành tựu này" dù chương đã FULL sao — ải/chương NÀO cũng bị: server hiểu `target_quality` của dòng thành tựu `target_type 8` là ĐỘ KHÓ nên lấy `fightProgress[<số chương>]` rồi cộng sao của MỌI chương trong độ khó đó (chưa đánh độ khó trùng số chương ⇒ 0 sao), và ngược lại TRAO được rương của chương KHÁC; quà ô thứ ba đọc sai khoá `item3_count` (thật là `item_3_count`) | major | 5, 10 | fixed a13c7a6c | `reports/T12p/click_before_4_sau_nhan.png` (trước: đúng toast người dùng, KC 10 000), `reports/T12p/click_after_4_sau_nhan.png` (sau: KC 10 000 → 10 200, +750 exp đội), `reports/T12p/neg_control.txt` (đối chứng âm code cũ: 2 FAIL, có ca trao rương của chương khác), `reports/T12p/t12p_chapter_box.txt` (11 PASS); `tests/t12p_chapter_box.js` |
+| 124 | Shop vàng ("bàn tay vàng") | Mua vàng bằng kim cương **KHÔNG BAO GIỜ bạo kích**: `BuyGoods2` cộng đúng `goods2.value` (hệ số 1) và `g3.js` chỉ có hàm giả `Goods2Crit: () => ({crit: 1})` ⇒ không bao giờ có push `Goods2Crit`, client không vẽ "Bạo kích … ×2". Nay mỗi lượt gieo theo `global_var.BUY_GOLD_CRIT=20` (20%), bạo kích ×2 (client `ShopGold.js` vẽ đúng "x2"), push tới TRƯỚC reply, vàng cộng qua `grantActive`/ledger đúng một lần | major | 10 | fixed fc220f58 | `reports/T12q/21_crit_tier2_anim.png` (bạo kích: "Bạo kích 20000 Vàng × 2", HUD 1.010.000→1.050.000), `reports/T12q/24_nocrit_tier4_anim.png` (không bạo kích: +40.000 đúng gốc), `reports/T12q/10_before_buy.png`; `reports/T12q/test_run2.out` (24 PASS), `reports/T12q/t10_39.out`, `reports/T12q/delta_audit.out`; `tests/t12q_gold_crit.js` |
+| 125 | Battle Pass → tab PHẦN THƯỞNG | Cả 10 ô thưởng in chữ "undefined" và dòng TIỀN TỆ (vàng ×10000…×250000) KHÔNG có hình: server trả dòng thưởng bằng từ vựng riêng `{kind:"gold"/"sp", itemId:0}` — không thuộc bộ số hiệu nào của client — còn màn đọc `reward.name` (gói tin KHÔNG có trường tên/ảnh) và tra `Config.item[reward.itemId]` với `itemId = 0` ⇒ `cfg` undefined ⇒ `try/catch` nuốt mất phần ảnh. Cùng lớp: ô thưởng danh sách rơi (cuối trận / càn quét / nhiệm vụ / học viện) chỉ vẽ 5/13 loại `BOXDROPTYPE` ⇒ KC, thể lực, điểm, ninja, exp VIP, nhẫn cụ làm `dropImg` undefined ⇒ ném TypeError, cả danh sách thưởng trắng | major | 9 | fixed 42df8c02 (server 772c5d83) | `reports/T12s/28_pass_BEFORE_rebuilt.png` (trước: 10/10 ô "undefined", không hình), `reports/T12s/29_pass_AFTER_committed.png` (sau: "Vàng"/"Thể lực" + hình), `reports/T12s/27_pass_claim_all.png` (nhận tất cả: HUD vàng 1.000.000 → 1.010.000), `reports/T12s/run_final.out` (20 PASS), `reports/T12s/part1_server.txt` (7 PASS); `tests/t12s_reward_names.js` |
+| 126 | Đấu trường (trong trận) → nút "Thoát chiến đấu" | ⏸ → "Thoát chiến đấu" lần 1 **KHÔNG thoát**: popup "Thăng cấp đội" hiện **đè lên panel tạm dừng** (phủ kín màn + nuốt cú bấm) ⇒ đóng popup thì vẫn đứng ở panel, phải bấm "Thoát chiến đấu" lần 2 mới ra màn kết thúc. Gốc: `baseModel/Player.js` chỉ hoãn popup lên cấp khi cờ `isFighting`, mà cờ đó chỉ được bật trong `FightScene.communicateToSvr` (đường PvE) — trận Đấu trường báo kết quả bằng `ArenaFightReport` nên cờ = false ⇒ popup dựng ngay giữa trận | minor | 2 | fixed 3c57aae3 | `reports/T12t/126_before_1_popup_thang_cap_de_panel.png` (trước: popup đè panel), `reports/T12t/126_before_2_bam_thoat_bi_nuot.png` (bấm Thoát bị nuốt), `reports/T12t/126_before_3_dong_popup_van_o_panel.png`, `reports/T12t/126_before_4_bam_lan_2_moi_thoat.png` (lần 2 mới ra "Thất bại"); `reports/T12t/126_after_1_popup_khong_de_fight.png` (sau: không còn popup trên trận), `reports/T12t/126_after_2_bam_1_lan_la_thoat_popup_o_lang.png` (sau: một lần bấm là thoát, popup hiện ở làng); `tests/t12t_ux_minor.js` |
+| 127 | Vòng quay may mắn (màn "Số rút thưởng") | Mục **"Quy tắc:" TRỐNG** — chỉ có tiêu đề + khung: nội dung CHỈ lấy từ server (`LuckyInfo.basic.descble`, phần sau dấu `$`/`%`, `;` = xuống dòng) mà mock gửi một câu không có dấu phân cách, client vẫn vẽ khung rỗng. Cùng họ trong CÙNG màn: băng tiêu đề cũng trống vì `basic.name.split(";")[1]` không có vế sau (`name` mock không có `;`) | minor | 9 | fixed 3c57aae3 | `reports/T12t/127_before_quytac_trong.png` (trước: khung "Quy tắc" rỗng, băng tiêu đề trống), `reports/T12t/127_after_khong_con_khoi_rong.png` (sau: không còn khối rỗng, băng tiêu đề có chữ); `tests/t12t_ux_minor.js` |
+| 128 | Admin → mọi thao tác đổi nhân vật (nạp gói, tiền, đồ, ninja, Battle Pass, thư) | Người chơi **đang chơi lâu hơn 5 phút** bị admin coi là **offline** (cột `characters.online_at` chỉ đặt lúc Login, admin đoán "online" theo cửa sổ 5 phút — `work/admin/lib/online.js`) ⇒ console GHI THẲNG `characters.data` + KHÔNG `NOTIFY`; lệnh kế tiếp của người chơi ghi lại **toàn bộ** `characters.data` (`work/server/db/persist.js`) ⇒ **MẤT** thay đổi của GM: nạp gói không vào bộ đếm nạp (#118) nên quà nạp đầu bị từ chối "Bạn cần nạp lần đầu…", thư GM không hiện tới khi Login lại, cộng vàng/thêm đồ/Battle Pass có thể mất. Đã sửa theo gốc: "online" = nhân vật **đang có socket** = `online_at` khác NULL (game đặt lúc Login trong transaction `FOR UPDATE` dòng characters, xoá khi socket cuối đóng + persist ghi xong, quét xoá online_at mồ côi lúc khởi động), mọi route admin dùng chung `decide()` của `work/admin/lib/online.js:33` — online ⇒ chỉ xếp hàng `admin_pending_changes` + NOTIFY (áp lúc Login nếu thật ra đã offline) | major | 4, 7, 10 | fixed 213fb0df | `reports/T12u/t12u_admin_online.txt` (56 PASS: phiên 37 phút vẫn xếp hàng, quà nạp đầu nhận NGAY, vàng/KC/thể lực không mất sau Login lại, offline áp lúc Login, game chết để lại online_at vẫn không mất); `reports/T12u/negctl_old_code.txt` (đối chứng âm: luật cũ = offline + đường ghi thẳng cũ bị lệnh sau ghi đè, quà nạp đầu bị từ chối); `reports/T12u/admin_console.txt` (214 PASS); `reports/T12u/t7a_online.txt` (22 PASS); `tests/t12u_admin_online.js` |
+
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 

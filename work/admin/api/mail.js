@@ -13,6 +13,7 @@ const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyText, bodyInt } = require("../lib/http");
 const { normalize, describe } = require("../lib/rewards");
+const { isOnline } = require("../lib/online");
 const { nameOfItem, nameOfEquip, nameOfTool, query, itemTypes, KIND_LABEL, PAGE_SIZE } = require("../lib/catalog");
 
 const TITLE_MAX = 120;
@@ -156,8 +157,9 @@ async function send(ctx) {
       },
       reason,
     });
-    // Chỉ báo cho nhân vật ĐANG online: offline thì Login nạp (mail_store.refresh).
-    const online = rec.rows.filter((r) => r.online_at).map((r) => Number(r.id));
+    // Chỉ báo cho nhân vật ĐANG online (cùng MỘT luật với mọi route: có socket ⇔ online_at khác NULL,
+    // xem lib/online.js); offline thì Login nạp (mail_store.refresh).
+    const online = rec.rows.filter((r) => isOnline(r)).map((r) => Number(r.id));
     for (const id of online) await notify(client, { type: "mail_new", character_id: id, audit_id: audit.id });
     return {
       batch_id: batchId, audit, scope: rec.scope, server_id: rec.serverId || null,

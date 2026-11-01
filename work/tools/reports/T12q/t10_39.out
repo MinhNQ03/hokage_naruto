@@ -1,0 +1,7 @@
+== mock=23702 db=ninja_test schema=-c search_path=j89,public ==
+[39] PASS ĐÃ HẾT: vàng nhận = value × hệ số, push Goods2Crit ⇔ bạo kích ×2 (7/44 lượt bạo kích, BUY_GOLD_CRIT=20/100)  :: bought=44 crits=7 · 
+[119] SKIP Đấu trường xem lại trận bị bỏ qua giữa trận — job J34 (task/T12i-replay-skip) đang sửa, chưa có trên nhánh T12l
+[120] SKIP Đấu trường nút Làm mới báo 'không có thời gian chờ' — job J35 (task/T12j-arena-clear-cd) đang sửa, chưa có trên nhánh T12l
+[121] SKIP Shop Ninja Làm mới ra đồ shop khác — job J36 (task/T12k-shop-refresh) đang sửa, chưa có trên nhánh T12l
+
+== TỔNG: PASS 1 · FAIL 0 · SKIP 3 ==
