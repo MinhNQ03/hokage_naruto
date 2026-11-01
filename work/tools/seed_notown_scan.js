@@ -48,10 +48,14 @@ function auth(api, body) {
 }
 
 // Duyệt object/array, trả [{path, value}] của các field "có mùi tiến độ" mang giá trị khác rỗng.
+// Khoá SỐ của một bản đồ (MatchFighters/ArenaRank khoá theo HẠNG đấu trường — T12 arena_ladder.js) là
+// ĐỊNH DANH chứ không phải đường dẫn cố định: thay bằng "*" để fingerprint không đổi theo hạng ngẫu
+// nhiên của tài khoản mới (nếu không mỗi lần chạy lại ra "mục mới" giả).
 function suspicious(obj, base = "", out = [], depth = 0) {
   if (depth > 4 || obj === null || typeof obj !== "object") return out;
   for (const [k, v] of Object.entries(obj)) {
-    const p = base ? base + "." + k : k;
+    const key = /^\d+$/.test(k) ? "*" : k;
+    const p = base ? base + "." + key : key;
     if (v && typeof v === "object") { suspicious(v, p, out, depth + 1); continue; }
     if (typeof v === "string" && /^[[{]/.test(v.trim())) {
       try { suspicious(JSON.parse(v), p, out, depth + 1); } catch (e) { /* chuỗi thường */ }
