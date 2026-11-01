@@ -1,0 +1,5 @@
+ảnh: work/tools/reports/T12l/before_01_o-trong-trang-dau.png (155 kB)
+ảnh: work/tools/reports/T12l/before_02_tim-keo.png (128 kB)
+ảnh: work/tools/reports/T12l/before_03_tai-het-danh-sach.png (154 kB)
+ảnh: work/tools/reports/T12l/before_04_hop-thu-chon-keo.png (128 kB)
+T12L_JSON {"tag":"before","empty":{"n":20,"first":["Khung VIP #10","VIP cao cấp #20","Svip1 #21"],"last":["Đại Sứ Trò Chơi #130","Thẻ Tháng #140","Hoả Diễm #150"]},"emptyTotalTxt":null,"hasTypeFilter":false,"keo":{"n":0,"first":[],"last":[]},"all":{"n":20,"first":["Khung VIP #10","VIP cao cấp #20","Svip1 #21"],"last":["Đại Sứ Trò Chơi #130","Thẻ Tháng #140","Hoả Diễm #150"]},"allNames":["Kẹo:KHÔNG","Búp bê:KHÔNG","Bí đỏ:KHÔNG","Tem:KHÔNG","Chìa sắt:KHÔNG","Chìa bạc:KHÔNG","Chìa khóa vàng:KHÔNG"],"moreTxt":null,"mailOpts":41,"mailKeo":"— chọn vật phẩm —"}

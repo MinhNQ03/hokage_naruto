@@ -21,13 +21,14 @@ const REWARD_TYPES = [
 ];
 
 let rewardRowSeq = 0;
-const rewardCache = {};        // "type|q" -> [{id,name}]
+const rewardCache = {};        // type -> [{id,name,label}]
 
-async function loadCatalog(type, q) {
-  const key = type + "|" + (q || "");
-  if (rewardCache[key]) return rewardCache[key];
-  const d = await api("/api/mail/catalog?type=" + type + "&q=" + encodeURIComponent(q || "") + "&limit=40");
-  rewardCache[key] = d.rows;
+// Danh sách của ô chọn: lấy TRỌN bảng config (bug #122 — trước đây chỉ 40 dòng đầu nên không bao giờ
+// thấy Kẹo/Búp bê/Bí đỏ/Tem/Chìa). Cùng luật với ô chọn ở trang Tài khoản: tìm không dấu, có nhãn loại.
+async function loadCatalog(type) {
+  if (rewardCache[type]) return rewardCache[type];
+  const d = await api("/api/mail/catalog?type=" + type + "&limit=1000");
+  rewardCache[type] = d.rows;
   return d.rows;
 }
 
@@ -58,7 +59,7 @@ function paintRewardRow(id, wantItemId) {
     const sel = $('.rw-item[data-row="' + id + '"]');
     if (!sel) return;
     sel.innerHTML = '<option value="0">— chọn ' + esc(meta.label).toLowerCase() + " —</option>" +
-      rows.map((r) => '<option value="' + r.id + '">' + esc(r.name) + " (#" + r.id + ")</option>").join("");
+      rows.map((r) => '<option value="' + r.id + '">' + esc(r.name + " · #" + r.id + " · " + r.label) + "</option>").join("");
     if (wantItemId) sel.value = String(wantItemId);
   }).catch((e) => {
     const sel = $('.rw-item[data-row="' + id + '"]');

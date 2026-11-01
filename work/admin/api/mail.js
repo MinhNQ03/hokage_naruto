@@ -13,7 +13,7 @@ const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyText, bodyInt } = require("../lib/http");
 const { normalize, describe } = require("../lib/rewards");
-const { nameOfItem, nameOfEquip, nameOfTool } = require("../lib/catalog");
+const { nameOfItem, nameOfEquip, nameOfTool, query, itemTypes, KIND_LABEL, PAGE_SIZE } = require("../lib/catalog");
 
 const TITLE_MAX = 120;
 const BODY_MAX = 2000;
@@ -171,14 +171,25 @@ async function send(ctx) {
   });
 }
 
-// Ô chọn vật phẩm/trang bị/bí kíp của form (id + tên tiếng Việt từ ConfigData).
+// Ô chọn vật phẩm/trang bị/bí kíp của form (id + tên tiếng Việt từ ConfigData) — dùng CHUNG luật với
+// ô chọn ở trang Tài khoản (work/admin/lib/catalog.js): tìm không dấu + hoa/thường, trả theo trang
+// (offset/limit/total) để GM tải hết cả bảng, mỗi dòng có nhãn loại.
+const KIND_BY_TYPE = { 1: "item", 2: "equip", 12: "tool" };
 async function catalog(ctx) {
-  const { searchItems, searchEquips, searchTools } = require("../lib/catalog");
-  const q = qText(ctx.query, "q");
   const type = qInt(ctx.query, "type", 1);
-  const limit = qInt(ctx.query, "limit", 30);
-  const rows = type === 2 ? searchEquips(q, limit) : type === 12 ? searchTools(q, limit) : searchItems(q, limit);
-  return { type, rows };
+  const kind = KIND_BY_TYPE[type];
+  if (!kind) throw httpError(400, "Loại phần thưởng này không có ô chọn (dùng 1, 2 hoặc 12)");
+  const out = query(kind, {
+    q: qText(ctx.query, "q"),
+    type: qText(ctx.query, "item_type"),
+    offset: qInt(ctx.query, "offset", 0),
+    limit: qInt(ctx.query, "limit", PAGE_SIZE),
+  });
+  return {
+    type, kind, label: KIND_LABEL[kind], rows: out.rows, total: out.total, offset: out.offset,
+    limit: out.limit, hasMore: out.hasMore,
+    types: kind === "item" ? itemTypes : [],
+  };
 }
 
 module.exports = { list, send, catalog };

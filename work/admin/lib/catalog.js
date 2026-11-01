@@ -27,27 +27,113 @@ function nameOfHero(id) {
   return heroName.get(Number(id)) || "Tướng #" + id;
 }
 
-// ---------- pickers for the mail / gift code forms (id phải chọn từ danh sách, không gõ tay) ----------
-// Each list is the real config table with the Vietnamese name the game shows, filtered by a search
-// string, capped so a form never ships the whole config to the browser.
-const itemRows = CONFIG.item.map((r) => ({ id: Number(r.id), name: r.name, item_type: Number(r.item_type), quality: Number(r.quality) }));
-const equipRows = CONFIG.equip.map((r) => ({ id: Number(r.id), name: r.name, quality: Number(r.quality) }));
-const toolRows = CONFIG.ninja_tool.map((r) => ({ id: Number(r.id), name: r.name, quality: Number(r.quality) }));
-
-function pick(rows, q, limit) {
-  const needle = String(q || "").trim().toLowerCase();
-  const cap = Math.min(Math.max(Number(limit) || 30, 1), 100);
-  const hit = needle
-    ? rows.filter((r) => r.name.toLowerCase().includes(needle) || String(r.id) === needle)
-    : rows;
-  return hit.slice(0, cap);
+// ---------- pickers for the mail / gift code / account forms (id phải chọn từ danh sách, không gõ tay) ----------
+// MỘT luật chung cho mọi ô chọn (vật phẩm, trang bị, bí kíp, ninja) — bug #122: `pick()` cũ cắt cứng
+// `limit` mặc định 30 (tối đa 100) trên bảng ConfigData.item 588 dòng, nên ô trống chỉ trả 30 dòng ĐẦU
+// (Khung VIP, Svip1–5…) và không bao giờ với tới Kẹo/Búp bê/Bí đỏ/Tem/Chìa; tìm lại so chuỗi CÓ DẤU
+// nên "keo"/"bup be"/"chia" ra 0. Nay:
+//   1. tìm KHÔNG phân biệt dấu + hoa/thường (bỏ dấu tiếng Việt, đ→d), khớp theo tên hoặc id;
+//   2. trả về TOÀN BỘ danh sách theo trang (offset/limit + total) — không có trần cứng 30/100;
+//   3. lọc được theo item_type (ô chọn của GM);
+//   4. mỗi dòng có sẵn nhãn loại `label` để in "tên · id · loại".
+// Bỏ dấu tiếng Việt + hạ chữ thường: GM gõ "keo", "bup be", "chia" vẫn ra Kẹo, Búp bê, Chìa sắt.
+function fold(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase();
 }
 
+// Nghĩa của item_type: NGUYÊN VĂN hằng số ITEMTYPE_* của client
+// (work/client/src/baseConfig/ConfigItem.js:8-19). Loại nào client không đặt tên thì in số.
+const ITEM_TYPE_LABEL = {
+  1: "Đồ tăng EXP ninja",     // ITEMTYPE_EXP      加伙伴经验道具
+  2: "Hồn ninja",             // ITEMTYPE_SOUL     伙伴魂魄
+  3: "Mảnh nhẫn thuật",       // ITEMTYPE_CHIP     忍术碎片
+  4: "Vé càn quét",           // ITEMTYPE_MOPUP    扫荡卷
+  5: "Đồ bán lấy tiền",       // ITEMTYPE_SELLMONEY 卖钱道具
+  6: "Vĩ thú",                // ITEMTYPE_ANIMAL   尾兽
+  7: "Trang bị",              // ITEMTYPE_EQUIP    装备
+  8: "Rương mở tất cả",       // ITEMTYPE_BOX_ALl  宝箱开出所有
+  9: "Quà dùng để mở",        // ITEMTYPE_TREASURE 使用获得物品
+  10: "Khung avatar",         // ITEMTYPE_HEADFRAME 头像框
+  11: "Ảnh đại diện",         // ITEMTYPE_HEROHEAD 头像
+  12: "Rương mở 1 trong",     // ITEMTYPE_BOX_SINGLE 宝箱开出其中一个
+};
+function itemTypeLabel(t) {
+  const n = Number(t);
+  return ITEM_TYPE_LABEL[n] || "Loại " + (Number.isFinite(n) ? n : "?");
+}
+
+// Tên loại của ba bảng còn lại (client gọi equip = "Thuật" ở tab túi BagMainLayer_tabName03,
+// ninja_tool = "Trang bị" ở ninja_tool_equip) — cùng bộ từ với work/admin/lib/rewards.js.
+const KIND_LABEL = { item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Ninja" };
+
+// Bảng config thật + nhãn loại cho từng dòng. `label` = nghĩa item_type (bảng item) hoặc tên bảng.
+const itemRows = CONFIG.item.map((r) => ({
+  id: Number(r.id), name: r.name, item_type: Number(r.item_type), quality: Number(r.quality),
+  label: itemTypeLabel(r.item_type),
+}));
+const equipRows = CONFIG.equip.map((r) => ({
+  id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality), label: KIND_LABEL.equip,
+}));
+const toolRows = CONFIG.ninja_tool.map((r) => ({
+  id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality), label: KIND_LABEL.tool,
+}));
 // Ninja chơi được (có trong bảng hero của config) — cho ô "Thêm ninja" ở trang Tài khoản.
-const heroRows = CONFIG.hero.map((r) => ({ id: Number(r.id), name: r.name, quality: Number(r.quality) || 0 }));
-const searchItems = (q, limit) => pick(itemRows, q, limit);
-const searchEquips = (q, limit) => pick(equipRows, q, limit);
-const searchTools = (q, limit) => pick(toolRows, q, limit);
+const heroRows = CONFIG.hero.map((r) => ({
+  id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality) || 0, label: KIND_LABEL.hero,
+}));
+const ROWS_BY_KIND = { item: itemRows, equip: equipRows, tool: toolRows, hero: heroRows };
+
+// Số dòng mỗi trang khi ô chọn tải thêm; trần chỉ để một tham số rác không kéo cả bảng qua mạng nhiều
+// lần — bảng lớn nhất (item) có 588 dòng nên trần này vẫn cho lấy TRỌN danh sách.
+const PAGE_SIZE = 50;
+const MAX_LIMIT = 1000;
+
+// Tìm trong một bảng config: lọc theo item_type (chỉ bảng item có), rồi theo chuỗi đã bỏ dấu (tên hoặc
+// id), ưu tiên id trùng khít > tên trùng khít > tên bắt đầu bằng > tên chứa chuỗi. Trả về MỘT trang.
+function query(kind, opts) {
+  const rows = ROWS_BY_KIND[kind];
+  if (!rows) return null;
+  const o = opts || {};
+  const type = o.type === "" || o.type === null || o.type === undefined ? null : Number(o.type);
+  const needle = fold(o.q);
+  let hit = rows;
+  if (kind === "item" && type !== null && Number.isFinite(type)) hit = hit.filter((r) => r.item_type === type);
+  if (needle) {
+    const scored = [];
+    for (const r of hit) {
+      const n = fold(r.name);
+      const sid = String(r.id);
+      const byId = sid === needle;
+      const at = n.indexOf(needle);
+      const idAt = sid.indexOf(needle);
+      if (!byId && at < 0 && idAt < 0) continue;
+      // điểm càng nhỏ càng khớp: 0 id trùng, 1 tên trùng, 2 đầu tên/đầu id, 3 chứa chuỗi ở giữa.
+      scored.push({ r, score: byId ? 0 : n === needle ? 1 : (at === 0 || idAt === 0) ? 2 : 3 });
+    }
+    scored.sort((a, b) => a.score - b.score);   // sort ổn định: cùng điểm thì giữ thứ tự config
+    hit = scored.map((x) => x.r);
+  }
+  const total = hit.length;
+  const offset = Math.max(Math.trunc(Number(o.offset) || 0), 0);
+  const limit = Math.min(Math.max(Math.trunc(Number(o.limit) || PAGE_SIZE), 1), MAX_LIMIT);
+  return { kind, rows: hit.slice(offset, offset + limit), total, offset, limit, hasMore: offset + limit < total };
+}
+
+// Danh sách loại để GM lọc nhanh (ô "Loại" của form) — kèm số dòng từng loại trong config.
+const itemTypes = (() => {
+  const count = new Map();
+  for (const r of itemRows) count.set(r.item_type, (count.get(r.item_type) || 0) + 1);
+  return [...count.keys()].sort((a, b) => a - b).map((t) => ({ type: t, label: itemTypeLabel(t), count: count.get(t) }));
+})();
+
+// id có trong config không (GM chỉ chọn từ danh sách, nhưng API vẫn phải tự kiểm).
+function findRef(kind, id) {
+  const rows = ROWS_BY_KIND[kind];
+  return rows ? rows.find((r) => r.id === Number(id)) || null : null;
+}
 // Tên để hiện lại phần thưởng đã lưu (mail đã gửi, giftcode đã tạo).
 function nameOfEquip(id) {
   const r = equipRows.find((x) => x.id === Number(id));
@@ -58,19 +144,8 @@ function nameOfTool(id) {
   return r ? r.name : "Bí kíp #" + id;
 }
 
-const searchHeroes = (q, limit) => pick(heroRows, q, limit);
-// id có trong config không (GM chỉ chọn từ danh sách, nhưng API vẫn phải tự kiểm).
-const ROWS_BY_KIND = { item: itemRows, equip: equipRows, tool: toolRows, hero: heroRows };
-function findRef(kind, id) {
-  const rows = ROWS_BY_KIND[kind];
-  return rows ? rows.find((r) => r.id === Number(id)) || null : null;
-}
-function searchByKind(kind, q, limit) {
-  const rows = ROWS_BY_KIND[kind];
-  return rows ? pick(rows, q, limit) : [];
-}
-
 module.exports = {
   LEVEL_MAX, VIP_MAX, SP_MAX, nameOfItem, nameOfHero, nameOfEquip, nameOfTool,
-  searchItems, searchEquips, searchTools, searchHeroes, findRef, searchByKind,
+  ITEM_TYPE_LABEL, itemTypeLabel, KIND_LABEL, itemTypes, PAGE_SIZE, MAX_LIMIT,
+  query, findRef,
 };

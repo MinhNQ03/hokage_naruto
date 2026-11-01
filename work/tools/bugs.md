@@ -26,13 +26,15 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
 | `fixed` | 5 | 61 | 20 | **86** |
-| `open` | 0 | 0 | 15 | **15**\* |
+| `open` | 0 | 3 | 15 | **18**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **64** | **49** | **118** |
+| **Tổng** | **5** | **67** | **49** | **121** |
 
-\* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
+\* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và ba bug
+#119/#120/#121 đang do job song song (J34/J35/J36) sửa — nhánh T12l chưa có bản sửa nên vẫn ghi `open`
+(giữ số hiệu liên tục; xem `work/tools/t10_verify.js` mục "bug của job song song").
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 
 ## Lỗi còn open — xếp theo mức chặn người chơi MỚI (blocker/major trước, minor ảnh hưởng ngay sau)
@@ -167,6 +169,9 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 116 | Đấu trường → nút Đổi | Bấm "Đổi" KHÔNG đổi danh sách đối thủ (server trả cùng 5 hạng cố định theo hạng của mình) | major | 10 | fixed 3d01b80e | `reports/T12f/10_arena_before.png`; `tests/t12f_arena_ux.js` (mục 2 + đối chứng âm công thức cũ) |
 | 117 | Đấu trường → vào trận | Bấm "Đánh" KHÔNG vào cảnh đánh, hiện thẳng bảng kết quả và gần như luôn "thất bại" (`skipReply` + isWin do server đoán) | major | 11 | fixed 3d01b80e | `reports/T12f/11_arena_after_reload.png`; `tests/t12f_arena_ux.js` |
 | 118 | Quà (quà nạp đầu) | Tài khoản nào cũng nhận được quà nạp đầu **dù CHƯA nạp** (claimFirst chỉ kiểm "đã nhận", không kiểm "đã nạp") | major | 10 | fixed 42226593 | `reports/T12h/negctl_rule_removed.log` (đối chứng âm), `reports/T12h/t12h_first_recharge.log`; `tests/t12h_first_recharge.js` |
+| 119 | Đấu trường → Lịch sử → XEM LẠI | (bug của job song song J34) bỏ qua/thoát nhanh giữa trận ⇒ bấm nút camera báo "Có lỗi khi hiển thị dữ liệu" vì trận không có biên bản phát lại | major | 11 | open — job J34 (`task/T12i-replay-skip`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J34_arena_replay_skip.txt`; `t10_verify.js` skip(119) |
+| 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | (bug của job song song J35) bấm "Làm mới" khi client còn đếm ngược ⇒ toast "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá" | major | 5 | open — job J35 (`task/T12j-arena-clear-cd`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J35_arena_clear_cd.txt`; `t10_verify.js` skip(120) |
+| 121 | Shop (làm mới) | (bug của job song song J36) bấm "Làm mới" ở Shop Ninja ra hàng của shop khác và trừ tiền/lượt của shop đang xem | major | 13 | open — job J36 (`task/T12k-shop-refresh`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J36_shop_refresh.txt`; `t10_verify.js` skip(121) |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
