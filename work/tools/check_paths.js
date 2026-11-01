@@ -4,7 +4,8 @@
 const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
 const paths = require("./paths_report.json");
 const cmds = Object.keys(paths);
-const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+const PORT = Number(process.env.MOCK_PORT || 8899);
+const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
 
 // After*Fight only answers with data for the session its own Before* opened
 // (server/fight_session.js): open one first, otherwise the field guard would be testing the
@@ -20,14 +21,20 @@ const FIGHT_SETUP = {
   AfterPlunderTreasure: ["BeforePlunderTreasure", [1, 1, "10070"], (s) => [s, 1, ""]],
 };
 
-// #46/#47: đấu trường cần fighter_id THẬT trong bảng xếp hạng (NPC 900001) và phải hết thời gian chờ
-// 600 s giữa hai trận — xoá chờ trước như người chơi bấm nút (50 KC), nếu không sẽ kiểm câu lỗi 20005
-// thay vì bản tin client thật sự đọc.
+// #46/#47: đấu trường cần fighter_id THẬT trong bảng xếp hạng và phải hết thời gian chờ 600 s giữa hai
+// trận — xoá chờ trước như người chơi bấm nút (50 KC), nếu không sẽ kiểm câu lỗi 20005 thay vì bản tin
+// client thật sự đọc. fighter_id KHÔNG được viết cứng 900001: từ T12 (arena_ladder.js) NPC là
+// 900000+hạng và hạng 1 có thể đã do một nhân vật thật giữ, nên lấy đối thủ từ MatchFighters như client.
+const firstFoe = async () => {
+  const mf = ((await askOne("MatchFighters", [])).data) || {};
+  const row = Object.values(mf)[0] || {};
+  return Number(row.fighter_id) || 0;
+};
 const PROBE = {
   // Trạng thái /rpc là MỘT nhân vật dùng chung cho mọi lệnh của bộ kiểm, nên mua thêm lượt trước
   // (goods2 3001: +5 lượt, 50 KC) để phép kiểm không phải kiểm câu lỗi 20006 "hết lượt".
-  ArenaFight: { pre: [["ClearArenaFightCD", []], ["BuyGoods2", [3001]]], params: [900001, 1, "", "", 1] },
-  PlayerArenaInfo: { params: [900001] },
+  ArenaFight: { pre: [["ClearArenaFightCD", []], ["BuyGoods2", [3001]]], params: async () => [await firstFoe(), 1, "", "", 1] },
+  PlayerArenaInfo: { params: async () => [await firstFoe()] },
   // #76: chuỗi nhiệm vụ của nhân vật /rpc đã xong bởi các phép kiểm Before/AfterTaskFight ở trên, nên phải
   // LÀM MỚI trước khi "Hoàn thành nhanh" (đúng đường người chơi đi, 50.000 vàng).
   TaskSweep: { pre: [["RefreshTask", [1]]], params: [] },
@@ -36,7 +43,8 @@ const probeAsk = async (cmd) => {
   const p = PROBE[cmd];
   if (!p) return null;
   for (const [pre, args] of p.pre || []) await askOne(pre, args);
-  return askOne(cmd, p.params);
+  const args = typeof p.params === "function" ? await p.params() : p.params;
+  return askOne(cmd, args);
 };
 
 const pending = new Map();
@@ -52,14 +60,39 @@ const askOne = (cmd, params) => new Promise((resolve) => {
   setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); resolve({ timeout: true }); } }, 1500);
 });
 // TreasureInfo chỉ trả cứ điểm CÓ THẬT (#57): chiếm một mỏ rồi hỏi bằng chính id đó.
+// GetPlayerId tra tên trong danh bạ tên của server (server/name_index.js + chat_store.js): danh bạ chỉ
+// nạp khi có người ĐĂNG NHẬP, còn kết nối /rpc của bộ kiểm không đăng nhập (nhân vật id 0, chưa đặt tên)
+// nên tên nào cũng "không tìm thấy" — không phải lỗi của server. Phép kiểm phải hỏi bằng một phiên
+// THẬT: đăng ký + Login + đặt tên (CreateRole) rồi tra chính tên đó, như người chơi nhắn riêng.
+let playerIdSessions = 0;
+async function askPlayerId() {
+  const name = "Paths" + Date.now().toString(36).slice(-6) + playerIdSessions++;
+  const acc = name.toLowerCase();
+  const reg = await fetch("http://127.0.0.1:" + PORT + "/auth?api=signup", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([acc, "123456"]),
+  }).then((r) => r.json()).catch(() => null);
+  if (!reg) return { timeout: true };
+  const s = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
+  const wait = new Map();
+  s.on("message", (m) => {
+    const pkg = JSON.parse(m.toString());
+    const cb = wait.get(pkg.func_name);
+    if (cb) { wait.delete(pkg.func_name); cb(pkg); }
+  });
+  await new Promise((res, rej) => { s.on("open", res); s.on("error", rej); });
+  const send = (cmd, params) => new Promise((res) => {
+    wait.set(cmd, res);
+    s.send(JSON.stringify({ func_name: cmd, params }));
+    setTimeout(() => { if (wait.has(cmd)) { wait.delete(cmd); res({ timeout: true }); } }, 1500);
+  });
+  try {
+    await send("Login", [reg[0], reg[1], 0]);
+    await send("CreateRole", [name]);
+    return await send("GetPlayerId", [name]);
+  } finally { s.close(); }
+}
+
 const PARAMS = {
-  // Nhắn riêng tra tên người nhận (chat_store.js): đặt tên cho chính nhân vật kiểm rồi tra tên đó.
-  GetPlayerId: async () => {
-    const info = await askOne("PlayerInfo", []);
-    let name = (((info && info.data) || {}).player_attr || {}).team_name || "";
-    if (!name) { name = "Paths" + Date.now().toString(36).slice(-6); await askOne("CreateRole", [name]); }
-    return [name];
-  },
   TreasureInfo: async () => {
     // Đã có mỏ thì hỏi luôn mỏ đó; chưa có mới chiếm một mỏ (chạy lại nhiều lần vẫn ổn định).
     const mine = (((await askOne("PlayerTreasure", [])).data) || {}).treasures || [];
@@ -70,6 +103,7 @@ const PARAMS = {
   },
 };
 const ask = async (cmd) => {
+  if (cmd === "GetPlayerId") return askPlayerId();
   if (PROBE[cmd]) return probeAsk(cmd);
   const setup = FIGHT_SETUP[cmd];
   if (!setup) return askOne(cmd, PARAMS[cmd] ? await PARAMS[cmd]() : []);
