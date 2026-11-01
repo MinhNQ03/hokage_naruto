@@ -10,6 +10,8 @@
 //  · Cờ đã nhận: quà nạp đầu ở `attr.had_recharge_gift` (field HUD client đọc, Player.js:300-330);
 //    quà VIP ở S.misc.giftFlags (khoá "progress" trong live_state.MISC_KINDS) — cả hai đọc lại được
 //    qua DailyGet `FIRST_RECHARGE` / `VIP_GIFTBAG_<n>` (DropMenu.js:459-478).
+//  · Điều kiện quà nạp đầu (bug #118): phải CÓ ít nhất một lần nạp thành công — đọc bộ đếm nạp thật
+//    `misc.recharge.count` (ghi ở admin/api/recharge.js khi đơn nạp thành 'paid'). Không dùng VIP.
 //
 // Phần thưởng trao qua S.grant (bảng số hiệu BOXDROPTYPE của `box_drop`, đúng như mở rương), không
 // qua giveRewards: giveRewards dùng bảng số hiệu TaskReward/ActiveItem — type 3 của box_drop là NINJA
@@ -28,6 +30,25 @@ const vipFlags = () => S.miscGet("giftFlags", () => ({ vip: {} })).vip;
 const hadFirst = () => Number(S.attr.had_recharge_gift) === 1;
 const hadVip = (n) => Boolean(vipFlags()[Number(n)]);
 
+// Bộ đếm NẠP THẬT của nhân vật (`misc.recharge.count`, khai báo MISC_KINDS). Chỉ MỘT chỗ ghi: chỗ ghi
+// nhận một đơn nạp đã THANH TOÁN — admin/api/recharge.js (nhân vật offline ghi thẳng
+// `characters.data.misc.recharge`, online đi qua delta `recharge` của admin_notify.applyDeltas).
+// KHÔNG dùng vip_exp/vip_lv để đoán "đã nạp": VIP exp còn đến từ nhiệm vụ ngày, quà, box (bug #118).
+// Đọc KHÔNG tạo khoá (DailyGet là lệnh đọc).
+function rechargeCountOf(st) {
+  const r = st && st.misc ? st.misc.recharge : null;
+  return Number(r && r.count) || 0;
+}
+const rechargeCount = () => rechargeCountOf(S.getState());
+const hadRecharge = () => rechargeCount() > 0;
+// Đặt số lần nạp — dùng trong editOther của delta admin khi nhân vật đang online.
+function setRechargeCount(st, value) {
+  const misc = st.misc || (st.misc = {});
+  const r = misc.recharge || (misc.recharge = {});
+  r.count = Math.max(0, Number(value) || 0);
+  return r.count;
+}
+
 // Trao CẢ rương `box_drop` (mọi dòng), trả lại danh sách đã trao để test/UI đối chiếu.
 function grantBox(boxId) {
   const rows = boxId ? S.boxDropRows(boxId) : [];
@@ -35,11 +56,13 @@ function grantBox(boxId) {
   return rows;
 }
 
-// Nhận quà nạp đầu. Server thật có kiểm "đã nạp thật" hay không chưa xác định được từ client
-// (vip_recharge.md "Kỳ vọng cho tài khoản mới"), nên chỉ chặn nhận hai lần.
+// Nhận quà nạp đầu. Điều kiện "đã nạp" do NGƯỜI DÙNG chốt (bug #118): chỉ trao khi nhân vật ĐÃ CÓ ít
+// nhất một lần nạp thành công — nguồn là bộ đếm nạp thật ở trên, không phải cấp VIP. Client không kiểm
+// (GiftView.js:117-134 luôn cho bấm "Nhận" rồi để server quyết), nên server là chỗ duy nhất nói lý do.
 function claimFirst() {
   if (hadFirst()) return E.claimed("quà nạp đầu");
   if (!FIRST_RECHARGE_ID) return E.unsupported("quà nạp đầu (chưa có FIRST_RECHARGE_ID)");
+  if (!hadRecharge()) return E.firstRechargeNeeded();
   const rows = grantBox(FIRST_RECHARGE_ID);
   S.attr.had_recharge_gift = 1;
   return { reward: rows };
@@ -70,4 +93,7 @@ function dailyValue(key) {
   return m ? (hadVip(m[1]) ? 1 : 0) : undefined;
 }
 
-module.exports = { FIRST_RECHARGE_ID, VIP_ORDER, VIP_BOX, hadFirst, hadVip, claimFirst, claimVip, dailyValue, grantBox };
+module.exports = {
+  FIRST_RECHARGE_ID, VIP_ORDER, VIP_BOX, hadFirst, hadVip, hadRecharge, rechargeCount, rechargeCountOf, setRechargeCount,
+  claimFirst, claimVip, dailyValue, grantBox,
+};

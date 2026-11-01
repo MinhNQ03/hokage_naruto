@@ -1,0 +1,30 @@
+FAIL  (1) chưa nạp: ReceiveFirstRecharge bị TỪ CHỐI, câu tiếng Việt nêu đúng lý do (qua server/errors.js) — {}
+FAIL  (1) chưa nạp: KHÔNG trao gì (vàng / kim cương / thể lực không đổi) — vàng 1000000→6000000, KC 10000→15000, thể lực 60→560
+FAIL  (1) chưa nạp: KHÔNG có món nào của rương 50041 vào túi (hồn 20540) — 20540 0→50
+FAIL  (1) chưa nạp: had_recharge_gift vẫn 0 (PlayerAttr + DB) — PlayerAttr=1, DB=1
+FAIL  (1) chưa nạp: DailyGet FIRST_RECHARGE = 0 (icon quà nạp đầu vẫn sáng, không giả 'đã nhận')
+PASS  (2) console có gói nạp cấp tay được (goods_drop toàn kim cương) — gói 3001 2.500 Kim cương (+2500 KC)
+PASS  (2) admin cấp gói nạp -> 200, đơn 'paid', bộ đếm nạp xếp hàng cho game (nhân vật online) — {"order":{"id":1,"package_id":3001,"package_name":"2.500 Kim cương","status":"paid","paid_at":"2026-11-01T12:04:41.660Z"},"recharge":{"mode":"queued","pending_id":1}}
+PASS  (2) game áp bộ đếm nạp vào state đang chạy (hàng đợi 'applied', không 'rejected') — {"status":"applied","error":null}
+PASS  (2) bộ đếm nạp trong DB = 1 (misc.recharge.count) — DB=1
+FAIL  (2) sau khi nạp: ReceiveFirstRecharge THÀNH CÔNG (trao quà nạp đầu) — {"code":40004,"msg":"Bạn đã nhận quà nạp đầu này rồi"}
+FAIL  (2) quà nạp đầu trao ĐỦ mọi dòng box_drop[50041] (4 dòng) — type6 20540 50→50 (cần +50) · type4 gold 6000000→6000000 (cần +5000000) · type10 sp 560→560 (cần +500) · type5 stone 15000→15000 (cần +5000)
+PASS  (2) had_recharge_gift = 1 (PlayerAttr + DB) và DailyGet FIRST_RECHARGE = 1 — PlayerAttr=1, DB=1
+PASS  (3) nhận quà nạp đầu lần 2 = lỗi 'đã nhận', không trao thêm (không nhân đôi phần thưởng) — {"code":40004,"msg":"Bạn đã nhận quà nạp đầu này rồi"}
+FAIL  (4) tài khoản thứ hai: chưa nạp thì cũng bị từ chối (luật áp cho mọi tài khoản)
+PASS  (4) nhân vật offline: admin ghi thẳng DB (mode direct), không xếp hàng — {"mode":"direct","pending_id":null}
+PASS  (4) nhân vật offline: bộ đếm nạp trong DB = 1 — DB=1
+FAIL  (4) Login lại: nhận được quà nạp đầu (vàng +5000000) — {"code":40004,"msg":"Bạn đã nhận quà nạp đầu này rồi"}
+PASS  (5) quà VIP vẫn đòi quà nạp đầu trước (claimVip giữ nguyên luật hadFirst) — {"code":43003,"msg":"Yêu cầu không hợp lệ: hãy nhận quà nạp đầu trước khi nhận quà VIP 5"}
+
+TỔNG: 9 PASS / 9 FAIL
+Chi tiết lỗi:
+ - (1) chưa nạp: ReceiveFirstRecharge bị TỪ CHỐI, câu tiếng Việt nêu đúng lý do (qua server/errors.js)
+ - (1) chưa nạp: KHÔNG trao gì (vàng / kim cương / thể lực không đổi)
+ - (1) chưa nạp: KHÔNG có món nào của rương 50041 vào túi (hồn 20540)
+ - (1) chưa nạp: had_recharge_gift vẫn 0 (PlayerAttr + DB)
+ - (1) chưa nạp: DailyGet FIRST_RECHARGE = 0 (icon quà nạp đầu vẫn sáng, không giả 'đã nhận')
+ - (2) sau khi nạp: ReceiveFirstRecharge THÀNH CÔNG (trao quà nạp đầu)
+ - (2) quà nạp đầu trao ĐỦ mọi dòng box_drop[50041] (4 dòng)
+ - (4) tài khoản thứ hai: chưa nạp thì cũng bị từ chối (luật áp cho mọi tài khoản)
+ - (4) Login lại: nhận được quà nạp đầu (vàng +5000000)

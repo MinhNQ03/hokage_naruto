@@ -22,6 +22,8 @@ const announceStore = require("./announce_store");
 const BP = require("./battlepass_state");
 // T7b: lịch sự kiện là file `data/events.json` (admin ghi nguyên tử rồi NOTIFY) — nạp lại ngay.
 const ACTIVITY = require("./activity_store");
+// T12h: bộ đếm nạp thành công (misc.recharge) — hình dạng + cách đọc/ghi do recharge_gifts.js giữ.
+const GIFTS = require("./recharge_gifts");
 
 // Tên kênh nằm ở admin_channel.js (theo SCHEMA đang dùng): ninja_test dùng chung cho nhiều job chạy
 // song song, kênh cố định làm mock của phần này nhận delta/ban của phần khác — nhân vật id trùng nhau.
@@ -33,6 +35,11 @@ const ATTR_FIELD = { gold: "gold", stone: "stone", sp: "sp", vip_lv: "vip_lv", t
 // state.misc.battlepass (battlepass_state.js) nên không có dòng ledger attr — admin_audit_log mới là
 // bản ghi kiểm toán của loại này (nó không phải tiền/vật phẩm).
 const MISC_KIND = { battlepass_premium: "premium", battlepass_xp: "xp" };
+// T12h (#118): bộ đếm NẠP THÀNH CÔNG của nhân vật. Admin ghi khi một đơn nạp chuyển sang 'paid'
+// (admin/api/recharge.js): nhân vật đang online đi qua đây (delta +1 trong editOther, game tự ghi DB),
+// offline thì admin ghi thẳng `characters.data` — cả hai cùng một hình dạng do recharge_gifts.js giữ
+// (`misc.recharge.count`). Quà nạp đầu đọc bộ đếm này; KHÔNG đọc vip_exp/vip_lv.
+const COUNTER_KIND = { recharge: "recharge" };
 // Vật phẩm / nhẫn cụ / bí kíp / ninja do GM thêm-bớt từ trang Tài khoản (ref_id = id trong config).
 // Áp bằng ĐÚNG hàm của game (state.addItem/…) trong editOther ⇒ túi đổi, push Item/Equip/NinjaTool/Hero
 // tới client, ledger kind item/equip/tool/hero do persist ghi (source='admin'). Ninja chỉ THÊM (bớt ninja
@@ -123,6 +130,15 @@ function applyDeltas(characterId, deltas, meta) {
       ok.push({ d, bpField, before, after });
       continue;
     }
+    // T12h (#118): bộ đếm nạp thành công (chỉ cộng, không trừ) — quà nạp đầu đọc nó.
+    const counterKey = COUNTER_KIND[d.kind];
+    if (counterKey) {
+      const before = GIFTS.rechargeCountOf(st);
+      const after = before + n(d.delta);
+      if (after < 0) { rejected.push({ d, why: "số lần nạp không được âm" }); continue; }
+      ok.push({ d, counterKey, before, after });
+      continue;
+    }
     const bag = BAG_KIND[d.kind];
     if (bag || d.kind === "hero") {
       const ref = n(d.ref_id);
@@ -150,6 +166,7 @@ function applyDeltas(characterId, deltas, meta) {
       if (x.field) other.attr[x.field] = x.after;
       else if (x.bag) S[x.bag.add](x.ref, x.delta);
       else if (x.hero) S.addHero(x.hero);
+      else if (x.counterKey) GIFTS.setRechargeCount(other, x.after);
       else BP.stateOf(other)[x.bpField] = x.after;
     }
     return ok.length;
@@ -391,5 +408,5 @@ function stop() {
 module.exports = {
   start, stop, track, untrack, onLogin, onLastSocketGone, onAccountBan, onCharacterDelta, applyPending,
   onMailNew, onAnnouncement, applyDeltas, sendTo,
-  pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, sockets,
+  pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, COUNTER_KIND, sockets,
 };
