@@ -68,7 +68,7 @@ PASS  dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP kèm SỐ cầ
 PASS  mục "Đang cập nhật" (types 100) từ chối nhận thưởng: Yêu cầu không hợp lệ: hoạt động này chỉ để xem, chưa có nội dung để nhận
 PASS  3 mục Roulette là sự kiện VÒNG QUAY thật (types 101 = ActiveView.TYPE_ZUAN_PAN, client vẽ icon bánh xe) — 101,101,101
 PASS  LuckyInfo có vòng quay cho CẢ 3 mục (id 4003001,4004001,9101) — không trả map rỗng
-PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":106,"player_name":"","item":0}]
+PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":104,"player_name":"","item":0}]
 PASS  quay vàng: bộ đếm lượt quay vàng +1 (giá mỗi lượt = gold_cost 50000, 0 → 1)
 PASS  quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (0 → 1)
 PASS  Free Stamina (types 16) +1 sau khi mua thể lực (0 → 1)
@@ -81,6 +81,9 @@ PASS  mục ngày (Nạp Mỗi Ngày): tiến độ về 0 ở chu kỳ mới
 PASS  sự kiện dài hạn (VIP Pack / Đổi Thưởng / Táo Đấu Trường) KHÔNG bị reset
 PASS  đếm ngày đăng nhập (types 7) reset theo chu kỳ
 PASS  chu kỳ mới cùng độ dài, dời đúng 7 ngày (2026-10-25 23:00 → 2026-11-08 23:00)
+PASS  có mục chu kỳ NGÀY để kiểm đường nhận sang chu kỳ mới (Nạp Mỗi Ngày;$1)
+PASS  nhận ngay sau mốc chu kỳ mới → dùng tiến độ của CHU KỲ MỚI (lỗi 'chưa đủ mốc', không phải 'đã nhận'): {"code":40007,"msg":"Chưa đủ tiến độ nhận thưởng (0/1)"}
+PASS  tiến độ + cờ đã nhận của chu kỳ trước bị xoá ngay trong lần nhận ({})
 PASS  bản sao lịch sự kiện: tìm thấy dòng đổi thưởng 240004
 PASS  mock riêng cho bài kiểm hết lượt chạy ở cổng 9084 với lịch sự kiện sao lưu
 PASS  lượt 1 (giới hạn 1): đổi được

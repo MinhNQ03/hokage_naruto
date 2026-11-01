@@ -407,6 +407,35 @@ const itemsOf = (row) => String(row.items || "");
       "chu kỳ mới cùng độ dài, dời đúng 7 ngày (" + vnText(w1.from) + " → " + vnText(w2.from) + ")");
   }
 
+  // --- C2. đường NHẬN cũng tự sang chu kỳ mới: không chặn oan bằng cờ "đã nhận" của chu kỳ trước và
+  //         không cho nhận sớm bằng tiến độ cũ (người chơi để màn Hoạt động mở qua mốc 23:00).
+  {
+    const ERR = require(path.join(SERVER, "errors"));
+    const S = require(path.join(SERVER, "state"));
+    const ACT = require(path.join(SERVER, "activity_store"));
+    const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
+    const st = S.getState();
+    const nowSec = Math.floor(Date.now() / 1000);
+    // Mục chu kỳ NGÀY, đường nhận thường (không phải 100/101/15/13).
+    const daily = ACT.ALL.find((a) => a.cycle === "day" && [100, 101, 13, 15].indexOf(Number(a.types)) < 0);
+    check(!!daily, "có mục chu kỳ NGÀY để kiểm đường nhận sang chu kỳ mới (" + (daily && daily.title) + ")");
+    ACT.resetIfNewCycle(nowSec, st);                                    // mốc = chu kỳ hiện tại
+    // Giả trạng thái "chu kỳ TRƯỚC": mốc lùi 1 chu kỳ, tiến độ 9 và đã nhận 1 (bằng tiến độ cũ thì mục
+    // này đủ mốc ⇒ nếu handler không tự sang chu kỳ mới thì nó sẽ trả "đã nhận" thay vì "chưa đủ mốc").
+    // Mốc của chu kỳ trước = from hiện tại - 1 chu kỳ (không dùng windowOf cho quá khứ xa: sự kiện bắt
+    // đầu từ mốc trong file nên trước đó sẽ bị kẹp về chu kỳ đầu).
+    S.miscGet("evCycle", () => ({}))[daily.id] = ACT.windowOf(daily, nowSec).from - 86400;
+    ACT.progress(st)[daily.id] = 9;
+    ACT.received(st)[daily.id] = 1;
+    const reply = handlers.ReceivedEventAward([Number(daily.types), daily.id]);
+    check(!!reply && !!reply.error && reply.error.code === ERR.CODE.ACTIVITY_NOT_MET,
+      "nhận ngay sau mốc chu kỳ mới → dùng tiến độ của CHU KỲ MỚI (lỗi 'chưa đủ mốc', không phải 'đã nhận'): " +
+      JSON.stringify(reply && reply.error));
+    check(ACT.received(st)[daily.id] === undefined && ACT.progress(st)[daily.id] === undefined,
+      "tiến độ + cờ đã nhận của chu kỳ trước bị xoá ngay trong lần nhận (" +
+      JSON.stringify({ p: ACT.progress(st)[daily.id], r: ACT.received(st)[daily.id] }) + ")");
+  }
+
   // ================= D. hết lượt đổi (mock riêng, lịch sự kiện có lượt = 1) =================
   {
     fs.mkdirSync(OUT, { recursive: true });

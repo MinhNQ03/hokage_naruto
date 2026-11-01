@@ -233,6 +233,10 @@ module.exports = {
     // Ngoài khung thời gian của chu kỳ thì hoạt động chưa chạy (GetAllEvents dùng cùng windowOf).
     const w = ACT.windowOf(a, NOW());
     if (NOW() < w.from || NOW() > w.to) return E.activityOff();
+    // Đường NHẬN cũng phải tự sang chu kỳ mới trước khi đọc tiến độ/đã nhận: người chơi mở màn Hoạt
+    // động từ tuần trước rồi bấm nhận (hoặc client cũ) sẽ đọc tiến độ + cờ "đã nhận" của chu kỳ CŨ —
+    // vừa chặn oan mục đã hết chu kỳ, vừa cho nhận sớm bằng tiến độ cũ. processList cũng gọi hàm này.
+    ACT.resetIfNewCycle(NOW(), S.getState());
     const types = Number(a.types);
     // types 100 = dòng "Đang cập nhật" của mục chưa chụp bên trong: client ẩn nút nhận, server cũng chặn.
     if (types === 100) return E.invalid("hoạt động này chỉ để xem, chưa có nội dung để nhận");
