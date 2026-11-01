@@ -316,8 +316,10 @@ wss.on("connection", (ws, req) => {
     persist.after(ws._state, "Disconnect", [], capBefore);
     // the last socket of a character drops it from the online registry (and its persist snapshot)
     if (S.releaseOnline(ws._state)) {
-      persist.untrackAfter(ws._state);
-      adminNotify.onLastSocketGone(ws._state);   // T7a: characters.online_at = NULL
+      // T12u: chỉ xoá `online_at` SAU khi lần ghi cuối của phiên đã xuống DB. Trong lúc còn lần ghi
+      // đang chờ, admin phải tiếp tục thấy "đang online" để xếp hàng — nếu không nó ghi thẳng và lần
+      // ghi đang chờ của game sẽ ghi đè mất thay đổi của admin (#128).
+      persist.untrackAfter(ws._state).then(() => adminNotify.onLastSocketGone(ws._state));
     }
   });
   ws.on("message", (raw) => {
@@ -548,6 +550,15 @@ async function handleLogin(ws, params) {
   } catch (e) {
     console.log("[WS] login error: " + e.message);
     logError("Login", params, e, null);
+    // T12u: nhân vật đã được nạp (và online_at đã đặt trong transaction) mà Login hỏng giữa đường thì
+    // phải trả lại "không có phiên nào" — bỏ qua thì admin coi nhân vật online mãi và mọi thay đổi của
+    // GM chỉ nằm chờ tới lần Login sau.
+    if (ws._state) {
+      adminNotify.untrack(ws);
+      if (S.releaseOnline(ws._state)) {
+        persist.untrackAfter(ws._state).then(() => adminNotify.onLastSocketGone(ws._state));
+      }
+    }
     ws.send(JSON.stringify({ func_name: "Login", error: { code: 7, msg: "Không tải được nhân vật" }, data: {} }));
   }
 }
@@ -587,6 +598,10 @@ process.on("SIGINT", () => { shutdown("SIGINT"); });
 // Start only after Postgres answers; a missing DB is a hard stop (see work/server/db/).
 db.pool.query("SELECT 1").then(async () => {
   console.log("Postgres connected: " + db.cfg.PGHOST + ":" + db.cfg.PGPORT + "/" + db.cfg.PGDATABASE);
+  // T12u: tiến trình trước chết (SIGKILL/mất điện) để lại `characters.online_at` mà không kịp xoá.
+  // Quét TRƯỚC khi mở cổng — lúc này chưa ai Login nên mọi dòng còn online_at đều là mồ côi — để admin
+  // không xếp hàng vô ích cho một phiên không còn tồn tại. Hàng đợi admin_pending vẫn áp lúc Login.
+  await adminNotify.sweepOrphans();
   adminNotify.start();
   // T7b: mã quà tặng + thông báo do web admin ghi trong Postgres -> nạp snapshot (và làm mới khi
   // admin NOTIFY; vòng làm mới 60 s chỉ là lưới an toàn cho dòng bị sửa trực tiếp trong DB).

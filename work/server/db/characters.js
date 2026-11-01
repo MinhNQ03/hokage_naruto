@@ -112,7 +112,11 @@ async function getOrCreate(accountId, serverId, username) {
         client.query("SELECT item_id, amount FROM character_items WHERE character_id = $1", [rows[0].id]),
         client.query("SELECT equip_id, amount FROM character_equips WHERE character_id = $1", [rows[0].id]),
       ]);
-      await client.query("UPDATE characters SET last_seen_at = now() WHERE id = $1", [rows[0].id]);
+      // T12u: Login là lúc nhân vật CÓ socket ⇒ đặt `online_at` ngay trong transaction đang giữ
+      // `FOR UPDATE` trên dòng characters. Web admin đọc cột này để quyết định ghi thẳng hay xếp hàng
+      // (admin/lib/online.js); khoá dòng làm hai bên xếp hàng đúng thứ tự, nên admin không ghi thẳng
+      // khi game đang nạp state và game không ghi đè thay đổi của admin.
+      await client.query("UPDATE characters SET last_seen_at = now(), online_at = now() WHERE id = $1", [rows[0].id]);
       await client.query("COMMIT");
       const st = buildState(accountId, username);
       applyData(st, rows[0], heroes.rows, items.rows, equips.rows);
@@ -122,8 +126,10 @@ async function getOrCreate(accountId, serverId, username) {
     const st = buildState(accountId, username);
     const ser = serialize(st);
     const ins = await client.query(
-      `INSERT INTO characters (account_id, server_id, name, level, vip_lv, gold, stone, sp, data)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      // `online_at` ngay từ dòng đầu tiên: nhân vật mới cũng đang có socket, không có khe hở để admin
+      // ghi thẳng vào state mà game sắp ghi đè.
+      `INSERT INTO characters (account_id, server_id, name, level, vip_lv, gold, stone, sp, data, online_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now()) RETURNING id`,
       [accountId, serverId, ser.name, ser.level, ser.vip_lv, ser.gold, ser.stone, ser.sp, JSON.stringify(ser.data)]
     );
     const cid = Number(ins.rows[0].id);

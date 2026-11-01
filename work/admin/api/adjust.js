@@ -7,7 +7,7 @@ const { writeAudit, writeLedger, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { characterView } = require("../lib/character-view");
 const { LEVEL_MAX, VIP_MAX, SP_MAX, findRef, query, itemTypes, KIND_LABEL, PAGE_SIZE } = require("../lib/catalog");
-const { isOnline, ONLINE_WINDOW_MIN } = require("../lib/online");
+const { decide } = require("../lib/online");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
 
@@ -49,16 +49,10 @@ async function search(ctx) {
 
 async function detail(ctx) {
   const id = Number(ctx.params[0]);
+  // `characterView` đã trả cờ `online` bằng đúng luật dùng chung (lib/character-view.js → decide()).
   const view = await characterView(pool, id);
   if (!view) throw httpError(404, "Không tìm thấy nhân vật");
-  // Trạng thái online quyết định admin ghi thẳng DB hay xếp hàng đợi (xem adjust()).
-  const { rows } = await pool.query("SELECT online_at, last_seen_at FROM characters WHERE id = $1", [id]);
-  const online = isOnline(rows[0]);
-  return {
-    character: Object.assign({ online }, view),
-    limits: { level: LEVEL_MAX, vip: VIP_MAX, sp: SP_MAX },
-    online_window_min: ONLINE_WINDOW_MIN,
-  };
+  return { character: view, limits: { level: LEVEL_MAX, vip: VIP_MAX, sp: SP_MAX } };
 }
 
 async function adjust(ctx) {
@@ -82,7 +76,7 @@ async function adjust(ctx) {
     const cur = rows[0];
     // Nhân vật còn phiên chơi thì KHÔNG được ghi thẳng bảng characters: lệnh kế tiếp của người chơi
     // (T5b ghi state RAM xuống DB) sẽ ghi đè. Xem "Hợp đồng với game server" trong báo cáo T7a.
-    const online = isOnline(cur);
+    const { online } = decide(cur);
     const before = {};
     const after = {};
     const changes = [];
@@ -153,7 +147,6 @@ async function adjust(ctx) {
 
     return {
       mode: online ? "queued" : "direct",
-      online_window_min: ONLINE_WINDOW_MIN,
       character: {
         id, name: cur.name, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
         level: after.level, vip_lv: after.vip, gold: after.gold, stone: after.stone, sp: after.sp,
@@ -184,7 +177,6 @@ async function pending(ctx) {
     [characterId, status, limit]
   );
   return {
-    online_window_min: ONLINE_WINDOW_MIN,
     rows: rows.map((r) => ({
       id: Number(r.id), character_id: Number(r.character_id), character_name: r.character_name,
       username: r.username, server_id: Number(r.server_id), kind: r.kind, ref_id: r.ref_id,
@@ -250,7 +242,7 @@ async function grantBag(ctx) {
       "SELECT id, account_id, server_id, name, online_at, last_seen_at FROM characters WHERE id = $1 FOR UPDATE", [id]);
     if (!rows.length) throw httpError(404, "Không tìm thấy nhân vật");
     const cur = rows[0];
-    const online = isOnline(cur);
+    const { online } = decide(cur);
     const audit = await writeAudit(client, {
       adminId: ctx.admin.id, ip: ctx.ip, action: "character_bag", targetType: "character", targetId: id,
       before: null, after: { kind, ref_id: refId, name: ref.name, delta }, reason,

@@ -70,14 +70,12 @@ async function goOffline(p) {
     if (r[0] && !r[0].online_at) break;
     await sleep(100);
   }
-  // "Vừa mới online" trong 60 giây vẫn bị coi là có thể đang chơi (lib/online.js) — đẩy mốc ra xa để
-  // trường hợp OFFLINE là không thể nhầm. Lượt ghi cuối của lúc ngắt kết nối (persist "Disconnect") đặt
-  // last_seen_at = now(), nên chờ nó xong rồi mới đẩy mốc, và đọc lại để chắc.
+  // T12u: OFFLINE ⇔ characters.online_at NULL (game xoá sau khi lần ghi cuối của phiên xuống DB), nên
+  // online_at NULL là đủ. Vẫn chờ lượt ghi "Disconnect" xong rồi đọc lại cho chắc (không đoán theo giờ).
   for (let i = 0; i < 10; i += 1) {
-    await sleep(400);
-    await pg("UPDATE characters SET last_seen_at = now() - interval '10 minutes' WHERE id = $1", [p.characterId]);
-    const r = await pg("SELECT (last_seen_at < now() - interval '5 minutes') AS old FROM characters WHERE id = $1", [p.characterId]);
-    if (r[0] && r[0].old) return true;
+    await sleep(200);
+    const r = await pg("SELECT online_at FROM characters WHERE id = $1", [p.characterId]);
+    if (r[0] && !r[0].online_at) return true;
   }
   return false;
 }

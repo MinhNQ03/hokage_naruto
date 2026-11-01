@@ -82,8 +82,8 @@ async function stopMock(mock) {
 async function startAdmin() {
   const logs = [];
   const child = spawn(process.execPath, [path.join(ADMIN_DIR, "server.js")], {
-    // Cửa sổ "vừa Login" của lib/online.js mặc định 60 s: rút còn 1 s để test đi đúng nhánh offline.
-    env: env({ ADMIN_PORT: String(ADMIN_PORT), ADMIN_LOGIN_RACE_SEC: "1" }), stdio: ["ignore", "pipe", "pipe"],
+    // T12u: nhân vật offline ⇔ characters.online_at NULL (game xoá khi socket cuối đóng) — không còn cửa sổ đoán theo thời gian.
+    env: env({ ADMIN_PORT: String(ADMIN_PORT) }), stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout.on("data", (c) => logs.push(String(c)));
   child.stderr.on("data", (c) => logs.push(String(c)));

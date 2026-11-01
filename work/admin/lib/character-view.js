@@ -1,7 +1,7 @@
 // Read-side views shared by the account page and the money page: one character with Vietnamese
 // hero/item names, its chapter progress from characters.data, and the account ban state.
 const { nameOfItem, nameOfHero, nameOfEquip, nameOfTool } = require("../lib/catalog");
-const { isOnline } = require("./online");
+const { isOnline, decide } = require("./online");
 
 const n = (v) => Number(v || 0);
 
@@ -90,11 +90,13 @@ async function characterView(client, id) {
   };
 }
 
+// Dòng tóm tắt của thẻ nhân vật trong DANH SÁCH tài khoản: cần `online_at` để thẻ hiện đúng trạng thái
+// bằng CÙNG luật với mọi route (decide), không chỉ thẻ chi tiết (characterView).
 async function characterSummaries(client, accountIds) {
   if (!accountIds.length) return new Map();
   const { rows } = await client.query(
     `SELECT c.id, c.account_id, c.server_id, s.name AS server_name, c.name, c.deleted_name, c.level, c.vip_lv,
-            c.gold, c.stone, c.sp, c.last_seen_at
+            c.gold, c.stone, c.sp, c.last_seen_at, c.online_at
        FROM characters c JOIN servers s ON s.id = c.server_id
       WHERE c.account_id = ANY($1::bigint[])
       ORDER BY c.server_id`,
@@ -107,7 +109,7 @@ async function characterSummaries(client, accountIds) {
       id: Number(r.id), server_id: Number(r.server_id), server_name: r.server_name, name: r.name,
       deleted_name: r.deleted_name || null,
       level: n(r.level), vip_lv: n(r.vip_lv), gold: n(r.gold), stone: n(r.stone), sp: n(r.sp),
-      last_seen_at: r.last_seen_at,
+      last_seen_at: r.last_seen_at, online: decide(r).online,
     });
     out.set(Number(r.account_id), list);
   }
