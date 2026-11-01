@@ -10,6 +10,7 @@
 // - SellItem / SellEquip / SellManyItems: gold = sell_price / offer_pc (the prices the client shows)
 //   and the bag really loses the items.
 const S = require("../state");
+const CRIT = require("../gold_crit");
 const MINERAL = require("../mineral_state");
 const { E } = require("../errors");
 const GIFTS = require("../recharge_gifts");
@@ -90,7 +91,15 @@ module.exports = {
     const fail = S.charge(row.price_type, row.price);
     if (fail) return fail;
     const n = Number(row.value) || 0;
-    if (GOODS_TYPE[type]) S.attr[GOODS_TYPE[type]] += n;
+    // Mua vàng bằng kim cương (goods2 2001, màn ShopGold): có tỉ lệ BẠO KÍCH ×2 tính theo
+    // `global_var.BUY_GOLD_CRIT` (rule + nguồn ở gold_crit.js, bug #124). Vàng đi qua hàm trao thưởng
+    // chung (`grantActive` type 3 = vàng, như SellItem) chứ không tự ghi `attr.gold`. Push `Goods2Crit`
+    // nằm trong cùng lượt mua và tới TRƯỚC reply — client đọc `_isCrit` ở listener BuyGoods2.
+    if (type === 2) {
+      const mult = CRIT.roll();
+      S.grantActive([{ type: 3, item_id: 0, amount: n * mult }]); // 3 = vàng (ConfigActiveItem)
+      if (mult > 1) S.push("Goods2Crit", { crit: mult });
+    } else if (GOODS_TYPE[type]) S.attr[GOODS_TYPE[type]] += n;
     // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS
     // - fightCount), so buying extra fights lowers it instead of raising it.
     else if (type === 3) S.arena.fight_count = Math.max(0, S.arena.fight_count - n);

@@ -26,7 +26,8 @@ module.exports = {
   GetTowerLayer: () => ({ layer: { layer: 1, has_pass: 0, box_1_id: 0, box_2_id: 0, box_3_id: 0, box_4_id: 0 } }),
   GetTreasureDropMulti: () => ({ mulit: 1 }),
   GetWorShipGold: () => ({ gold: 0 }),
-  Goods2Crit: () => ({ crit: 1 }),
+  // `Goods2Crit` KHÔNG có handler ở đây: nó là PUSH của lượt mua vàng, sinh ra trong `BuyGoods2`
+  // (zzz_shop.js + gold_crit.js) — client chỉ nghe (`ShopGold.js:80`), không bao giờ gửi lệnh này.
   // Shop nạp (ShopStone.js:344-346): client gửi danh sách id ("1001;1002;...") rồi đọc
   // `goodsId.split(";")` / `buyCount.split(",")` — trả `{goods: []}` là TypeError ngay khi mở tab (#32).
   GoodsInfo: (params = []) => {

@@ -200,7 +200,11 @@ const soulHero = Number((CONF.item.find((r) => r.item_type === 2) || {}).merge_i
 
 const CASES = [
   // --- shop / bag ---
-  { cmd: "BuyGoods2", params: [2001], expect: { "attr.stone": -10, "attr.gold": 10000 }, note: "10 KC -> 10.000 vàng" },
+  // #124: mua vàng có BẠO KÍCH ×2 theo `global_var.BUY_GOLD_CRIT` (rule ở server/gold_crit.js). Ghim
+  // seed + bậc mua (bộ đếm lượt KHÔNG được restore() đặt lại) để `expect` là con số xác định:
+  // seed 1 → lượt đầu KHÔNG bạo kích; seed 7 → lượt đầu BẠO KÍCH.
+  { cmd: "BuyGoods2", params: [2001], setup: () => { S.goods2Count[2001] = 0; require("../server/gold_crit").setSeed(1); }, expect: { "attr.stone": -10, "attr.gold": 10000 }, note: "10 KC -> 10.000 vàng (seed 1: không bạo kích)" },
+  { cmd: "BuyGoods2", params: [2001], setup: () => { S.goods2Count[2001] = 0; require("../server/gold_crit").setSeed(7); }, expect: { "attr.stone": -10, "attr.gold": 20000 }, note: "10 KC -> 20.000 vàng (seed 7: bạo kích ×2)" },
   { cmd: "BuyGoods2", params: [1001], expect: { "attr.stone": -75, "attr.sp": 75 }, note: "75 KC -> 75 thể lực" },
   // fightCount = số lượt ĐÃ đánh (còn lại = DAILY_FIGHTS - fightCount) nên mua lượt phải giảm nó.
   { cmd: "BuyGoods2", params: [3001], setup: () => { S.arena.fight_count = 5; }, expect: { "attr.stone": -50, "_arena_fights": -5 }, negativeGain: ["_arena_fights"], note: "50 KC -> +5 lượt đấu trường (fightCount giảm)" },
@@ -585,7 +589,7 @@ const READ_ONLY = [
   "GetHeroAwakeTasks", "GetHeroLineup", "GetHeros", "GetLastDialog", "GetLastGuide",
   "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires",
   "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
-  "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
+  "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
   { cmd: "Hero", params: [Number(Object.keys(S.starterLoadout().heroes)[0])] },

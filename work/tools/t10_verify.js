@@ -40,7 +40,7 @@ function connect() {
   let pending = null;
   ws.on("message", (m) => {
     const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul"].indexOf(pkg.func_name) >= 0) { pushes.push(pkg); return; }
+    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "Goods2Crit"].indexOf(pkg.func_name) >= 0) { pushes.push(pkg); return; }
     if (pending) { const f = pending; pending = null; f(pkg); }
   });
   const api = {
@@ -215,14 +215,38 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "5 lượt miễn phí/ngày (600 s) + boxType 3", "BuyBox[1,1] " + errText(b1) + " vàng " + gold0 + "→" + gold1);
   }
   if (run(39)) {
-    const before = await attr();
-    S.pushes.length = 0;
-    const r = await S.ask("BuyGoods2", [2001, 1]);
-    await new Promise((res) => setTimeout(res, 200));
-    const crit = S.pushes.some((p) => p.func_name === "Goods2Crit");
-    const after = await attr();
-    wantBug(39, !crit, "không có push Goods2Crit (bạo kích mua vàng BUY_GOLD_CRIT=20) — mua 1 lần: vàng " + before.gold + "→" + after.gold,
-      "có bạo kích Goods2Crit", "pushes=" + S.pushes.map((p) => p.func_name).join(",") + " · " + errText(r));
+    // #124 (bug #39 cũ: "mua vàng không bao giờ bạo kích"): mỗi lượt mua vàng có tỉ lệ bạo kích
+    // `global_var.BUY_GOLD_CRIT`/100 và hệ số ×2 (client ShopGold.js:162 vẽ "x2"; rule ở
+    // server/gold_crit.js). Kiểm BẤT BIẾN trên từng lượt (không phụ thuộc lượt đó có bạo kích hay
+    // không, vì đây là random): vàng nhận = value × hệ số, có push `Goods2Crit` ⇔ hệ số 2, và không
+    // lượt nào nhận quá 2×value (không nhân đôi cho một lượt).
+    const priceRows = CONF.goods2.filter((r) => Number(r.id) === 2001).sort((a, b) => a.buy_count - b.buy_count);
+    const bad = [];
+    let bought = 0, crits = 0;
+    for (const row of priceRows) {
+      const value = Number(row.value) || 0;
+      S.pushes.length = 0;
+      const before = await attr();
+      const r = await S.ask("BuyGoods2", [2001]);
+      if (ERR(r)) break; // hết lượt theo VIP / thiếu kim cương ⇒ dừng
+      await new Promise((res) => setTimeout(res, 150));
+      const after = await attr();
+      const got = Number(after.gold) - Number(before.gold);
+      const pushes = S.pushes.filter((p) => p.func_name === "Goods2Crit");
+      bought += 1;
+      const isCrit = got === value * 2;
+      if (got !== value && !isCrit) bad.push("lượt " + bought + ": +" + got + " vàng ≠ " + value + " (không bạo kích) và ≠ " + value * 2 + " (bạo kích)");
+      if (isCrit !== (pushes.length === 1)) bad.push("lượt " + bought + ": hệ số " + (got / value) + " nhưng " + pushes.length + " push Goods2Crit");
+      const pushed = pushes[0] && pushes[0].data && pushes[0].data.crit;
+      if (pushes.length && Number(pushed) !== 2) bad.push("lượt " + bought + ": push crit=" + JSON.stringify(pushed) + " (hệ số phải là 2 theo ShopGold.js:162)");
+      if (isCrit) crits += 1;
+    }
+    const dg = D(await S.ask("DailyGet", ["PLAYER_GOODS2_COUNT_ID_2001"])).value;
+    if (Number(dg) !== bought) bad.push("bộ đếm lượt DailyGet=" + JSON.stringify(dg) + " nhưng đã mua " + bought + " lượt");
+    wantBug(39, bad.length > 0,
+      "mua vàng sai luật bạo kích: " + bad.slice(0, 3).join("; "),
+      "vàng nhận = value × hệ số, push Goods2Crit ⇔ bạo kích ×2 (" + crits + "/" + bought + " lượt bạo kích, BUY_GOLD_CRIT=" + CONF.global_var.find((g) => g.k === "BUY_GOLD_CRIT").v_string + "/100)",
+      "bought=" + bought + " crits=" + crits + " · " + bad.slice(0, 2).join("; "));
   }
   if (run(41)) skip(41, "Hero2Soul: config HERO2SOUL=10 vs client hiển thị round(sum_soul×0,6)=6 — cần server thật, không kết luận từ mock");
   if (run(38)) {
