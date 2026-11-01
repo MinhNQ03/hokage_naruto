@@ -1,0 +1,13 @@
+ id |    t     |        cmd        |  kind   |  delta  | before  |  after  
+----+----------+-------------------+---------+---------+---------+---------
+  2 | 21:52:33 | admin_adjust      | gold    | 6000000 | 1000000 | 7000000
+  3 | 21:52:33 | admin_adjust      | stone   |    5000 |   10000 |   15000
+  4 | 21:52:33 | admin_adjust      | vip_lv  |       6 |       8 |      14
+  5 | 21:52:33 | admin_adjust      | team_lv |      19 |       1 |      20
+ 14 | 22:03:15 | ClearArenaFightCD | stone   |     -50 |   15000 |   14950
+ 18 | 22:05:38 | ClearArenaFightCD | stone   |     -50 |   14950 |   14900
+ 21 | 22:07:37 | ClearArenaFightCD | stone   |     -50 |   14900 |   14850
+ 24 | 22:09:47 | BuyGoods2         | stone   |     -10 |   14850 |   14840
+ 25 | 22:10:28 | BuyGoods2         | stone   |     -10 |   14840 |   14830
+(9 rows)
+
