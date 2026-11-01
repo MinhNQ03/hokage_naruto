@@ -192,3 +192,9 @@ J40 mất ~40 phút mới tới kịch bản 1/8 vì click qua đăng ký + hư�
   readlink /proc/PID/cwd), kể cả khi thất bại. Chỉ chạy 1 mock của mình tại một thời điểm.
 - COMMIT SỚM từng phần khi test riêng PASS — job có thể bị giết giữa chừng; code chưa commit dễ mất.
 - Không dùng `pkill -f <mẫu>` (khớp cả lệnh của chính mình); kill theo PID đã kiểm cwd.
+
+## Số hiệu bug khi chạy song song (gộp 1.0.4 ngày 1/11 tốn 15 phút gỡ dòng "giữ số" trùng)
+- Claude CẤP số hiệu + ghi sẵn dòng `open` của MỌI bug vào bugs.md trên nhánh gốc TRƯỚC khi tách job; job chỉ
+  SỬA dòng của chính mình thành `fixed <hash>`. Job KHÔNG thêm dòng "giữ số" / `skip(...)` trong t10_verify cho
+  bug của job khác.
+- Gộp bugs.md: khử trùng CHỈ trong mục "## Bảng bug" (các bảng khác cũng có dòng `| 3 |`), ưu tiên dòng `fixed`.
