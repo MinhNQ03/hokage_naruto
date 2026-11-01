@@ -190,7 +190,15 @@ function findFight(fightId) {
 }
 function keepFight(b, fightId, rec) {
   if (!rec) return;
-  b.fights[Number(fightId)] = rec;
+  // #117: biên bản REPLAY của trận (client chạy trận và ghi ra) nằm ở arena_replay.js — đính vào bản
+  // chụp chia sẻ thì NGƯỜI NHẬN mới mở lại được đúng trận đó (ChatContentItemRender.js:185 →
+  // GetChatFightData → history.fight_data → ReplayScene). Không có biên bản thì giữ nguyên (không bịa).
+  const row = Object.assign({}, rec);
+  if (!row.fight_data) {
+    const rep = require("./arena_replay").ownData(fightId);
+    if (rep) row.fight_data = rep;
+  }
+  b.fights[Number(fightId)] = row;
   const keys = Object.keys(b.fights);
   for (let i = 0; i < keys.length - FIGHT_KEEP; i++) delete b.fights[keys[i]];
 }

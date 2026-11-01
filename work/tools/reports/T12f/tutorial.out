@@ -1,0 +1,11 @@
+[0] click mask "Nhấp Shop Bí Kíp" (620,493) step=2
+[1] click mask "Nhấp Thiên Đường" (192,534) step=2
+[2] click mask "Miễn phí 1 lần" (192,350) step=2
+[3] click "OK" ở (568,606) step=3
+[4] click "OK" ở (568,606) step=3
+[5] click mask "Nhấp Động lực" (568,534) step=3
+[6] click mask "Miễn phí 1 lần" (568,350) step=3
+[7] click "OK" ở (568,606) step=4
+[8] click "OK" ở (568,606) step=4
+DỪNG: 12 vòng không đổi màn hình. step=4 log={"events":[],"toasts":[],"listenerErrors":[],"listenerErrorCount":0}
+exit=1

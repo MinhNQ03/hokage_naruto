@@ -5,6 +5,7 @@
 const S = require("../state");
 const store = require("../social_store");
 const CHAT = require("../chat_store");
+const REPLAY = require("../arena_replay");
 const NAMES = require("../name_index");
 const { E } = require("../errors");
 
@@ -43,7 +44,10 @@ module.exports = {
   // (chat_store.fightData) được trả về; KHÔNG có biên bản thì `history` là chuỗi RỖNG — FALSY nên
   // client hiện "Không tìm thấy dữ liệu trận đấu" (LANSTR.ERROR_REPLAYDATA). KHÔNG giả replay, và
   // KHÔNG trả `history: []` như trước: client coi mảng rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống.
-  GetChatFightData: (params = []) => ({ history: CHAT.fightData(params[0]) || "" }),
+  // #117: PkNotesItemRender.onVideo ("Lịch sử → xem lại") gọi ĐÚNG lệnh này với id dòng lịch sử của
+  // CHÍNH mình — biên bản replay của trận đó nằm ở arena_replay.js (client chạy trận và ghi ra), trả
+  // kèm `fight_data` để ReplayScene dựng lại đúng trận. Trận của người khác vẫn chỉ đọc bản chụp chat.
+  GetChatFightData: (params = []) => ({ history: CHAT.fightData(params[0]) || REPLAY.ownHistory(params[0]) || "" }),
   // ChatShoutView: [text] sau khi đã mua lượt hô (BuyGoods2) — chữ chạy cho cả server.
   SendLatern: (params = []) => {
     const r = CHAT.shout(params[0]);

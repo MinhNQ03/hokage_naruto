@@ -1,0 +1,132 @@
+// Biên bản replay của MỘT trận Đấu Trường — để XEM LẠI và CHIA SẺ đúng trận đó.
+//
+// Trận do CHÍNH client chạy (#117): engine của client vừa đánh vừa GHI (BattleManager
+// `beginWithModle(bm, record=true, seed)` → ReplayData), rồi gửi biên bản đó kèm ArenaFightReport.
+// Server KHÔNG tự sinh replay (không có engine) và KHÔNG bịa: không có biên bản ⇒ không có gì để lưu.
+//
+// Hai đường client đọc lại biên bản (đều đã có sẵn trong client):
+//   · Lịch sử trận (PkFightNotes → PkNotesItemRender.onVideo) → `GetChatFightData [note.id]`
+//     → `history.fight_data` → ReplayScene;
+//   · chia sẻ trận qua chat (PkSharePopup → LsvChatSend ["", note.id]) → người nhận
+//     `GetChatFightData [fight_record_id]` (chat_store.fightData).
+//
+// Vì sao không nhét vào dòng lịch sử (`arena.history` của nhân vật): biên bản một trận vài trăm KB,
+// mà `characters.data` được JSON.stringify + ghi lại SAU MỖI lệnh đổi state (db/persist.js capture) —
+// nhét vào đó là mọi lệnh của người chơi đều phải đẩy cả biên bản. Kho riêng này chỉ ghi MỘT lần cho
+// mỗi trận, cùng kiểu arena_ladder.js (server_state, ghi sau khi trả lời, /__shutdown chờ idle()).
+//
+// Giới hạn KEEP_MAX/KEEP_BYTES là lựa chọn kỹ thuật của mock (luật game không nói gì về dung lượng):
+// biên bản cũ nhất bị bỏ khi vượt, dòng lịch sử vẫn còn (client hiện "Không tìm thấy dữ liệu trận đấu"
+// — đúng nhánh xử lý sẵn có, không giả replay).
+const db = require("./db/config");
+const S = require("./state");
+const forServer = require("./server_store").forServer;
+
+const NAME = "arenaReplay";
+const KEY = "arenaReplay";
+const KEEP_MAX = 30;                    // số biên bản giữ mỗi server
+const KEEP_BYTES = 8 * 1024 * 1024;     // tổng dung lượng biên bản giữ mỗi server
+const MAX_RECORD = 4 * 1024 * 1024;     // một biên bản lớn hơn mức này là bất thường ⇒ không nhận
+
+function blank() { return { order: [], rows: {} }; }
+function normalize(d) {
+  const out = blank();
+  if (d && typeof d === "object" && d.rows && typeof d.rows === "object") {
+    for (const id of Array.isArray(d.order) ? d.order : []) {
+      const rec = d.rows[id];
+      if (!rec || typeof rec.data !== "string" || !rec.data) continue;
+      if (out.rows[id]) continue;
+      out.order.push(Number(id));
+      out.rows[id] = rec;
+    }
+  }
+  return out;
+}
+function sidOf(serverId) { return Number(serverId === undefined ? (global.__server_id || S.server_id) : serverId) || 1; }
+function bag(serverId) {
+  const s = forServer(sidOf(serverId));
+  if (!s[KEY]) s[KEY] = blank();
+  return s[KEY];
+}
+
+const loaded = new Map();
+function ensureLoaded(serverId) {
+  const id = Number(serverId) || 1;
+  if (loaded.has(id)) return loaded.get(id);
+  const p = db.pool
+    .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [id, NAME])
+    .then((r) => { forServer(id)[KEY] = normalize(r.rows.length ? r.rows[0].data : null); return bag(id); });
+  loaded.set(id, p);
+  return p;
+}
+let tail = Promise.resolve();
+function save(serverId) {
+  const id = sidOf(serverId);
+  if (!loaded.has(id)) return; // audit gọi thẳng handler: chỉ RAM
+  const b = bag(id);
+  tail = tail.then(() => db.pool.query(
+    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+    [id, NAME, JSON.stringify({ order: b.order, rows: b.rows })]
+  )).catch((e) => console.log("[arena] không lưu được biên bản trận: " + e.message));
+}
+function idle() { return tail; }
+
+function totalBytes(b) {
+  let n = 0;
+  for (const id of b.order) n += String((b.rows[id] || {}).data || "").length;
+  return n;
+}
+function dropOldest(b) {
+  const id = b.order.pop();
+  delete b.rows[id];
+}
+
+// Lưu biên bản của MỘT trận. `row` = dòng lịch sử vừa ghi (giữ tên/hai bên để biên bản tự đứng được
+// khi chia sẻ). Chỉ nhận chuỗi đã qua kiểm dạng ở zz_arena (ArenaFightReport).
+function put(fightId, row, data) {
+  const id = Number(fightId) || 0;
+  if (!id || typeof data !== "string" || !data || data.length > MAX_RECORD) return false;
+  const b = bag();
+  b.rows[id] = {
+    at: Math.floor(Date.now() / 1000),
+    atk_id: Number(row && row.atk_id) || 0,
+    def_id: Number(row && row.def_id) || 0,
+    row: row || null,
+    data,
+  };
+  b.order = b.order.filter((x) => Number(x) !== id);
+  b.order.unshift(id);
+  while (b.order.length > KEEP_MAX) dropOldest(b);
+  while (b.order.length > 1 && totalBytes(b) > KEEP_BYTES) dropOldest(b);
+  save();
+  return true;
+}
+
+function raw(fightId) {
+  const id = Number(fightId) || 0;
+  return id ? bag().rows[id] || null : null;
+}
+// Biên bản của CHÍNH người chơi đang đăng nhập (Lịch sử → Xem lại). Trận của người khác KHÔNG trả ở
+// đây: người nhận một trận chia sẻ đọc bản chụp trong kho chat (chat_store.fightData).
+function own(fightId) {
+  const rec = raw(fightId);
+  if (!rec) return null;
+  return Number(rec.atk_id) === Number(S.currentPlayerId()) ? rec : null;
+}
+// Dữ liệu replay (chuỗi JSON `bm`/frame/result) của trận của chính mình, "" khi không có.
+function ownData(fightId) {
+  const rec = own(fightId);
+  return rec ? rec.data : "";
+}
+// Dòng lịch sử + `fight_data` để client dựng ReplayScene, hoặc null.
+function ownHistory(fightId) {
+  const rec = own(fightId);
+  if (!rec) return null;
+  return Object.assign({}, rec.row || {}, { fight_data: rec.data });
+}
+
+module.exports = {
+  NAME, KEEP_MAX, KEEP_BYTES, MAX_RECORD,
+  blank, ensureLoaded, save, idle, put, raw, own, ownData, ownHistory,
+};

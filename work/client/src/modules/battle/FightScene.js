@@ -847,11 +847,77 @@ var FightLayer = cc.Layer.extend({
     },
 
     /**
+     * Biên bản replay của trận Đấu trường vừa chạy — do CHÍNH engine ghi ra (BattleManager record = true
+     * ⇒ ReplayData). ReplayScene phát lại đúng biên bản này nên "xem lại" ra đúng trận, cùng kết quả.
+     * Trả "" khi chưa có biên bản: server KHÔNG được bịa replay.
+     */
+    arenaReplayData: function(bm) {
+        var rd = bm && bm.replaydata;
+        if (!rd || typeof rd.modlestr !== "string" || !rd.modlestr || !rd.data) return "";
+        // Độ dài trận: BattleManager.battleEnd() đặt `maxframetime` = 0 khi trận kết thúc vì HẾT MÁU
+        // (`_runningout` còn 0 lúc đó — chỉ trận hết giờ mới có số > 0). Lấy mốc frame CUỐI đã ghi, đúng
+        // độ dài trận và đúng cái ReplayScene cần để dừng ở cuối trận.
+        var mf = Number(rd.data.maxframetime) || 0;
+        if (!(mf > 0)) {
+            for (var k in rd.data) {
+                var n = Number(k);
+                if (n > mf) mf = n;
+            }
+        }
+        if (!(mf > 0)) return "";
+        var rec = {};
+        try { rec = JSON.parse(rd.getStringFromData()); } catch (e) { return ""; }
+        // Ba trường client đòi khi phát lại (PkTeamSet.js:605) — cùng bộ kiểm với ReplayScene.
+        rec.seed = Number(bm.arenaSeed) || 0;
+        rec.arena_protocol = 2;
+        rec.maxframetime = mf;
+        rec.result = !!bm.result;
+        try { return JSON.stringify(rec); } catch (e) { return ""; }
+    },
+
+    /**
+     * Báo kết quả THẬT của trận: ArenaFightReport [fighter_id, isWin, seed, biên bản replay]. Server áp
+     * hạng + lịch sử theo đúng kết quả này và lưu biên bản (ArenaFightHistory / GetChatFightData). Mỗi
+     * trận chỉ báo MỘT lần (arenaSettled).
+     */
+    reportArenaFight: function(bm) {
+        if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
+        bm.arenaSettled = true;
+        var seedVal = Number(bm.arenaSeed) || Number(this.seed) || 0;
+        try {
+            Netty.shared().sendPackage("ArenaFightReport",
+                [Number(bm.arenaFoeId), bm.result ? 1 : 0, seedVal, this.arenaReplayData(bm)]);
+        } catch (e) {
+            cc.log("ArenaFightReport error: " + e);
+        }
+    },
+
+    /**
+     * Thoát giữa trận: CHỈ bỏ qua phần XEM — trận vẫn tính đến hết (PkTeamSet.js:566 "Skip battle
+     * show? (Be added to the battle record)"), kết quả do chính trận quyết định, KHÔNG phải thua.
+     * `runOutBattle` chạy nốt bằng CHÍNH engine với cùng seed/trạng thái (cùng bước 16 ms) mà không vẽ,
+     * rồi báo kết quả thật + biên bản replay (đúng trận người chơi vừa xem một phần).
+     */
+    finishArenaFight: function() {
+        var bm = this.bmList && this.bmList[0];
+        if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
+        var mgr = BattleManager.shared();
+        if (mgr && mgr.isBattleInRunning) {
+            this._arenaQuit = true;
+            try { mgr.runOutBattle(); } catch (e) { cc.log("arena runOutBattle error: " + e); }
+        }
+        this.reportArenaFight(bm);
+    },
+
+    /**
      * 战斗结束
      * @param key
      * @param bmlist
      */
     onBattleEnd: function(key, bmlist) {
+        // #117: thoát giữa trận (finishArenaFight) tự mô phỏng nốt rồi báo kết quả — lúc đó KHÔNG vẽ
+        // bảng kết quả nữa (cảnh đang bị thay bằng màn khác).
+        if (this._arenaQuit) return;
         //如果有人在跑停下来
         var characters = this._characterLayer.getAllCharacters();
         for (var i in characters)
@@ -879,16 +945,13 @@ var FightLayer = cc.Layer.extend({
             var iswin = bm.result;
             var _this = this;
 
-            // Báo cáo kết quả thật của sàn đấu FightScene về Server cho Arena (Đấu Trường)
+            // Báo cáo kết quả thật của sàn đấu FightScene về Server cho Arena (Đấu Trường) — kèm biên
+            // bản replay của CHÍNH trận vừa chạy để server lưu cho "xem lại"/"chia sẻ trận" (#117).
+            // Báo ở KHUNG HÌNH SAU: BattleManager.battleEnd() phát sự kiện này TRƯỚC khi đặt
+            // `replaydata.data.maxframetime` + tổng sát thương, nên báo ngay tại đây là thiếu dữ liệu.
             if ((typeof MAINSCENE !== 'undefined' && MAINSCENE.currentViewStatus == MAINSCENE.PK_VIEW) || bm.arenaFoeId) {
-                var foeId = bm.arenaFoeId || 0;
-                var resultVal = bm.result ? 1 : 0;
-                var seedVal = bm.arenaSeed || this.seed || 0;
-                try {
-                    Netty.shared().sendPackage("ArenaFightReport", [foeId, resultVal, seedVal]);
-                } catch(e) {
-                    cc.log("ArenaFightReport error: " + e);
-                }
+                var self = this;
+                juggler.delayCall(function() { self.reportArenaFight(bm); }, 0);
             }
 
             juggler.delayCall(function() {
@@ -1473,7 +1536,10 @@ var FightLayer = cc.Layer.extend({
         BattleManager.shared().init();
         if (bm) bm.seed = this.seed;
         // BattleManager.shared().beginWithModle(bm, false, this.seed, para);
-        BattleManager.shared().beginWithModle(bm, false, this.seed);
+        // #117: trận Đấu trường client tự chạy phải GHI biên bản NGAY TỪ ĐẦU (record = true) — engine ghi
+        // cả frame, nên thoát giữa trận vẫn mô phỏng nốt được bằng cùng seed (finishArenaFight) và
+        // "Lịch sử → xem lại" phát lại đúng trận này. Các chế độ khác giữ nguyên record = false.
+        BattleManager.shared().beginWithModle(bm, !!(bm && bm.arenaFoeId), this.seed);
         if (this.lock)
         {
             BattleManager.shared().ai.autoFight(true);
@@ -1729,6 +1795,10 @@ var FightScene = cc.Scene.extend({
     },
 
     onExit: function() {
+        // #117: rời cảnh khi trận Đấu trường CHƯA có kết quả (bấm tạm dừng → "Thoát", hoặc cảnh bị thay
+        // bằng màn khác): trận vẫn phải tính đến hết — mô phỏng nốt (không vẽ) + báo kết quả thật TRƯỚC
+        // khi engine bị huỷ. Thoát không phải thua, và lượt của trận không quay lại.
+        if (this.layer && this.layer.finishArenaFight) this.layer.finishArenaFight();
         juggler.purge();
         skillJuggler.purge();
         departJuggler.purge();
