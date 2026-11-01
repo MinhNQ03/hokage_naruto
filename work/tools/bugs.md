@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 62 | 20 | **87** |
+| `fixed` | 5 | 65 | 20 | **90** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **65** | **49** | **119** |
+| **Tổng** | **5** | **68** | **49** | **122** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -181,9 +181,6 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 119 | Đấu trường → Lịch sử → XEM LẠI | Trận **bỏ qua/thoát NHANH giữa trận** sinh dòng "Bại" nhưng **không có biên bản replay**, bấm nút camera ⇒ toast "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại" (listener `GetChatFightData` ném TypeError). Gốc 3 tầng: (a) nút thoát gọi `BattleManager.quit()` trước khi mô phỏng nốt ⇒ không có `bm.replaydata`, kết quả vẫn là false; (b) `runOutBattle` đặt `_runningout = 1` ⇒ đồng hồ trận quay về 16 ms, frame chạy nốt ghi đè frame đã ghi (phát lại ra trận khác) và dịch thời gian hiệu lực buff/kỹ năng; (c) `GetChatFightData` trả `history: ""` (chuỗi) nên `history.fight_data` = undefined ⇒ `getVideoBattleRecData(undefined).charAt` | major | 11 | fixed 50d46a39 2b46f8ff | `reports/T12i/before_after.log` (trước/sau + Postgres), `reports/T12i/s19_replay_after_fix.png` (xem lại được), `reports/T12i/s20_no_replay_msg.png` (câu tiếng Việt rõ khi không có biên bản), `reports/T12i/s26_share_open_world.png` (chia sẻ rồi mở từ chat); `tests/t12i_arena_replay.js` (27 PASS, fixture biên bản THẬT của engine + đối chứng âm); `reports/T12i/negative_controls.log` |
 | 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | PkView còn đếm ngược ("4/5 · 04:35 Sau · Chiến lần nữa · 💎50 Làm mới") nhưng bấm "Làm mới" ⇒ "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá": nhịp phút của server (`LIVE.sweepAll`) đọc **mốc BẮT ĐẦU** của CD như hạn (`mốc*1000 < now`) nên xoá mất chờ trong ≤60 s; cùng lỗi ở đường thoát (`clearFor` xoá thẳng `misc.chargesCd` khi rớt mạng) ⇒ còn **lách luật chờ 600 s** bằng cách mở lại màn/ngắt mạng | major | 13 | fixed 50108889 | `reports/T12j/click_27c_toast_BEFOREFIX.png` (trước: đúng toast người dùng), `reports/T12j/click_28b_clear_ok_AFTERFIX.png` (sau: "Làm mới thành công", 12 100→12 050 KC); `reports/T12j/t12j_negctl_old_code.txt` (đối chứng âm 12 FAIL trên code cũ); `tests/t12j_arena_clear_cd.js` |
 | 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
-| 119 | Đấu trường → Lịch sử → XEM LẠI | (bug của job song song J34) bỏ qua/thoát nhanh giữa trận ⇒ bấm nút camera báo "Có lỗi khi hiển thị dữ liệu" vì trận không có biên bản phát lại | major | 11 | open — job J34 (`task/T12i-replay-skip`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J34_arena_replay_skip.txt`; `t10_verify.js` skip(119) |
-| 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | (bug của job song song J35) bấm "Làm mới" khi client còn đếm ngược ⇒ toast "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá" | major | 5 | open — job J35 (`task/T12j-arena-clear-cd`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J35_arena_clear_cd.txt`; `t10_verify.js` skip(120) |
-| 121 | Shop (làm mới) | (bug của job song song J36) bấm "Làm mới" ở Shop Ninja ra hàng của shop khác và trừ tiền/lượt của shop đang xem | major | 13 | open — job J36 (`task/T12k-shop-refresh`) đang sửa, nhánh T12l chưa có bản sửa | `work/tools/dsh/prompts/J36_shop_refresh.txt`; `t10_verify.js` skip(121) |
 | 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
