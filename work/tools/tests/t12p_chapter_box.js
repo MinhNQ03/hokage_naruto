@@ -21,7 +21,7 @@
 // Cấp đội: ải chương 12-16 đòi Lv95 (lv_limit trong config), không cày được trong một test ⇒ dùng đúng
 // đường GM có sẵn của console quản trị (work/admin/api/adjust.js — "Tiền & Thể lực"), như t11d_guild.js.
 //
-// Chạy: MOCK_PORT=22701 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j89,public" \
+// Chạy: MOCK_PORT=22701 PGDATABASE=ninja_test PGOPTIONS="-c search_path=t22701_t12p,public" \
 //       node work/tools/tests/t12p_chapter_box.js
 const path = require("path");
 const http = require("http");
