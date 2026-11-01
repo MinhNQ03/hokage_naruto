@@ -240,5 +240,50 @@ check("MỌI listener chat (toàn client) chỉ đọc trường mà reply của
 check("MỌI chỗ gửi lệnh chat có đúng số tham số handler đọc (không lệch âm thầm)", badArity.length === 0,
   badArity.length ? badArity.slice(0, 6).join(" | ") : Object.keys(ARITY).length + " lệnh có khai báo số tham số");
 
-console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
-process.exit(fail ? 1 : 0);
+// ---------------------------------------------------------------- 7. Lỗi Postgres thoáng qua
+// Login chờ `chat_store.ensureLoaded` (index.js). Nếu một lỗi SELECT làm promise bị "keo" (rejected) thì
+// MỌI Login sau đó của server ấy hỏng. Kiểm ngay trên module: SELECT lỗi lần 1 → lần 2 phải thử lại;
+// và `save()` phải KHÔNG ghi gì khi kho chưa nạp (không ghi đè kho đã có bằng kho rỗng).
+(async () => {
+  const db = require(path.join(SERVER, "db/config"));
+  const realQuery = db.pool.query.bind(db.pool);
+  const writes = [];
+  let selects = 0;
+  db.pool.query = (sql, params) => {
+    if (/^\s*SELECT/i.test(String(sql))) {
+      selects += 1;
+      if (selects <= 2) return Promise.reject(new Error("mất kết nối Postgres (giả lập)"));
+      return Promise.resolve({ rows: [] });
+    }
+    writes.push({ sql: String(sql).slice(0, 20), params: (params || []).slice(0, 2) });
+    return Promise.resolve({ rows: [] });
+  };
+  const logs = [];
+  const realLog = console.log;
+  console.log = (...a) => logs.push(a.join(" "));
+  let threw = null;
+  try {
+    await store.ensureLoaded(901);            // SELECT lỗi lần 1 (server 901)
+    store.save(901);                          // chưa nạp được ⇒ KHÔNG ghi
+    await new Promise((r) => setTimeout(r, 30));
+    const writesAfterFail = writes.length;
+    await store.ensureLoaded(902);            // lần Login sau phải thử lại và THÀNH CÔNG
+    store.save(902);
+    await store.idle();
+    console.log = realLog;
+    check("Postgres lỗi lần đầu KHÔNG làm chết Login sau (lần nạp kế phải thử lại được)",
+      writes.length > writesAfterFail - 0 && selects >= 2, "select=" + selects + " writes=" + writes.length);
+    check("kho chat chưa nạp được thì KHÔNG ghi DB (không ghi đè lịch sử bằng kho rỗng)",
+      writesAfterFail === 0, "writes trước khi nạp xong=" + writesAfterFail);
+  } catch (e) {
+    console.log = realLog;
+    threw = e;
+  } finally {
+    db.pool.query = realQuery;
+    console.log = realLog;
+  }
+  if (threw) check("ensureLoaded chịu được lỗi Postgres (không ném)", false, threw.message);
+
+  console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
+  process.exit(fail ? 1 : 0);
+})();

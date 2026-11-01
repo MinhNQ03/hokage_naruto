@@ -66,14 +66,21 @@ function cross() { if (!crossBag) crossBag = blank(); return crossBag; }
 
 // Nạp kho của một server MỘT lần cho mỗi tiến trình (Login chờ hàm này trước handler đầu tiên). Nhiều
 // Login cùng lúc dùng chung một promise: chỉ một lượt SELECT. Kênh Liên SV nạp kèm một lần duy nhất.
+// Một lỗi Postgres THOÁNG QUA không được làm chết Login của mọi người chơi sau đó: kho không nạp được
+// thì bỏ dấu "đã nạp" để lần Login sau thử lại, và `save()` thấy "chưa nạp" nên KHÔNG ghi đè kho đã có
+// bằng kho rỗng (mất lịch sử chat). Tin gửi trong đúng khoảng lỗi đó chỉ nằm ở RAM.
 const loaded = new Map();
 let crossLoaded = null;
+function fail(id, e) {
+  console.log("[chat] không nạp được kênh chat" + (id === null ? " (Liên SV)" : " của server " + id) + ": " + e.message);
+}
 function ensureLoaded(serverId) {
   const id = sidOf(serverId);
   if (!loaded.has(id)) {
     loaded.set(id, db.pool
       .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [id, NAME])
-      .then((r) => { forServer(id)[KEY] = normalize(r.rows.length ? r.rows[0].data : null); return bag(id); }));
+      .then((r) => { forServer(id)[KEY] = normalize(r.rows.length ? r.rows[0].data : null); return bag(id); })
+      .catch((e) => { loaded.delete(id); fail(id, e); return bag(id); }));
   }
   return Promise.all([loaded.get(id), ensureCross()]).then(() => bag(id));
 }
@@ -81,7 +88,8 @@ function ensureCross() {
   if (!crossLoaded) {
     crossLoaded = db.pool
       .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [CROSS_SERVER, NAME])
-      .then((r) => { crossBag = normalize(r.rows.length ? r.rows[0].data : null); return crossBag; });
+      .then((r) => { crossBag = normalize(r.rows.length ? r.rows[0].data : null); return crossBag; })
+      .catch((e) => { crossLoaded = null; fail(null, e); return cross(); });
   }
   return crossLoaded;
 }
