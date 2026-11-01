@@ -7,7 +7,32 @@ description: Play the local Shinobi Saga / Ninja Rebirth test build like a real 
 
 Automated scanners prove handlers exist; they do not prove the game is playable. A playtest is a
 person-like session: look at the screen, decide what a player would do, click, check the result
-makes sense, and write down anything wrong. Use real input only, never calling game JS to act.
+makes sense, and write down anything wrong.
+
+## Pick the mode first (người dùng 1/11: "giảm tối đa time test click mà vẫn test đủ, đúng, nhanh nhất")
+- **Journey mode** (fresh-player journey, release gate "click-test to lv30", "chơi thử như người mới"):
+  fresh account, real input only from login onward, never calling game JS to act. Everything below
+  "Setup/Loop/Coverage" is this mode.
+- **Verify mode** (DEFAULT for checking specific bug fixes / a merged batch before release): reach the
+  state by SCRIPT, open the screen DIRECTLY, and click for real ONLY the behavior under test. See the
+  "Verify mode" section. Never use Verify mode to claim a new-player journey works.
+
+## Verify mode (fast fix verification)
+1. **State by script, not clicks** (seconds instead of 20–40 min): /auth signup → WS Login → GM console
+   `work/admin/api/adjust.js` (level, gold, diamonds, VIP, items, ninja) → `SetLastGuide` to finish the
+   tutorial (see `work/tools/reports/T12f/ws_set_guide.js`) → Chrome logs in straight into the village.
+   Prefer the reusable kit `work/tools/click/` when it exists (one-command fixture + open screen by name +
+   click by button label).
+2. **Open the screen directly**: `work/tools/screen_nav.js` (open by building label) or one CDP `/eval`
+   that pushes the view (e.g. the Battle Pass / lottery / arena layer). Opening a screen by JS is allowed in
+   this mode; the ACTION under test must still be a real `/click` on the real button.
+3. **Shortest real sequence for sequence bugs**: when the bug is in a chain (popup during a fight, exit
+   twice), script everything up to the chain, then play only that chain for real.
+4. **Parallel**: split scenarios into 2–3 jobs/sessions, each with its own mock port + schema + client +
+   Chrome port (never 8899/8080/8095/8995). Reuse an environment that is already up.
+5. **Evidence only at conclusions**: one before/after screenshot per scenario + `/log`; ~10 min cap per
+   scenario — if stuck, log FAIL with the reason and move on.
+6. Clean up your own mock/client/Chrome (by cwd) when done.
 
 ## Setup
 1. Servers running: mock backend `work/server` (8899) and static client `work/client` (8080). Restart the mock first for a clean account (fresh account = map 1 stage 1, nothing pre-passed).
@@ -40,7 +65,7 @@ Write to `work/tools/playtest_log.md`, one row per bug:
 Keep a short "played OK" list too, so coverage is visible. At the end, summarize: blockers first, then majors, then minors.
 
 ## Rules
-- Real clicks only. Coordinates come from what you see in the latest screenshot.
-- One player session at a time against the mock (sessions share server state). Do not run sweeps at the same time.
+- Journey mode: real clicks only. Verify mode: scripted state + direct screen open allowed, the tested action is a real click. Coordinates come from what you see in the latest screenshot.
+- One player session per mock (sessions share server state); parallel sessions need separate mocks + schemas. Do not run sweeps on the same mock at the same time.
 - Do not "fix" during a playtest unless asked; the log is the deliverable. Fixes follow the ninja-bug-scan skill.
 - Stop the player when done: kill the `node player.js` process.
