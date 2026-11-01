@@ -1,0 +1,4 @@
+# Chạy ĐÚNG 2 hàm localize của client (Activity.localizeTitle/localizeContent) trên 101 dòng lịch
+# để chắc tên mục/mô tả hiện ra KHÔNG bị map Anh→Việt đổi khác ảnh (LANSTR.language === vn).
+
+số dòng bị localize đổi chuỗi: 0 / 101 ⇒ tên hiện trên màn = đúng tên trong ảnh.
