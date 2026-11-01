@@ -83,6 +83,14 @@ trong `S.misc.evCycle`), đếm ngày đăng nhập (types 7) cũng reset. Sự 
 `conditions[1]` (`"1,14"` = cần VIP 14); client tô xám nút khi `gamePlayer.vip_lv < conditions[1]`
 (`ActivityItemRender.js:97-106`). Server kiểm cùng luật (`zz_events.js` `ReceivedEventAward`).
 
+**Types 7 (đăng nhập tích luỹ)** — `conditions = "<số ngày>,<cấp đội tối thiểu>"`: client lấy `conditions[1]`
+làm **cấp đội** và tô xám nút khi `gamePlayer.team_lv < conditions[1]` (`ActivityItemRender.js:104-108`), nên
+ghi số lớn vào đó là nút không bấm được (tài khoản mới có `team_lv = 1`; lịch đang dùng `N,1`). Tiến độ =
+số ngày đã đăng nhập, dùng chung cho cả 7 dòng.
+
+**Types 1/2/3/4/14 (nạp)** — client vẽ nút **"Tham gia"** khi chưa đạt mốc (ảnh: Nạp Mỗi Ngày), đạt mốc thì
+vẽ nút nhận (`ActivityItemRender.js:109-118`).
+
 **Types 15 (đổi thưởng)**: `conditions = "lượt;VIP;type,item,amount-type,item,amount"` (`Activity.js:60-87`).
 Tiến độ = SỐ LẦN đã đổi (ảnh: "5/99999"); mỗi lượt server kiểm VIP → kiểm đủ vật phẩm (báo đúng món thiếu,
 chưa trừ gì) → trừ vật phẩm → trao quà qua `state.giveRewards` → +1 lượt trong `S.misc.evProgress` (theo NHÂN

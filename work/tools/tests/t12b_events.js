@@ -235,6 +235,13 @@ const itemsOf = (row) => String(row.items || "");
     "7D Login Day1..7 quà đúng ảnh (KC 200 / vàng 200k / cuộn / búp bê / xanh 200 / kẹo / bí ngô + Naruto)");
   check(String(login7[0].title).indexOf("2026 - 7D Login") === 0 && String(login7[0].title).indexOf(";") > 0,
     "7D Login: title \"Tên;Dòng 2\" (nút menu lấy phần trước \";\" — Activity.js:42-46)");
+  // types 7: client đọc conditions[1] là CẤP ĐỘI tối thiểu và tô XÁM nút khi team_lv < mốc
+  // (ActivityItemRender.js:104-108) — ghi 2 vào đó là không bấm được. Tài khoản mới có team_lv = 1.
+  const teamLv = Number((await sock.ask("PlayerInfo", [])).data.player_attr.team_lv) || 0;
+  const dayCond = login7.map((a) => String(a.conditions).split(","));
+  check(dayCond.every((c) => Number(c[0]) >= 1 && Number(c[1]) <= teamLv),
+    "7D Login: conditions \"<ngày>,<cấp đội>\" với cấp đội " + dayCond.map((c) => c[1]).join("/") +
+    " ≤ team_lv " + teamLv + " ⇒ nút KHÔNG bị tô xám (ActivityItemRender.js:104-108)");
 
   const nap = byName(ev[4], "Nạp Mỗi Ngày") || [];
   check(nap.length === 10 && String(nap[0].conditions) === "1" && String(nap[9].conditions) === "800",

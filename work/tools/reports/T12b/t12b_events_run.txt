@@ -35,6 +35,7 @@ PASS  Spin Exchange: ĐỦ 38 dòng đúng thứ tự ảnh (11 ninja ×2 hồn 
 PASS  7D Login dùng types 7 (đăng nhập tích luỹ) như ảnh
 PASS  7D Login Day1..7 quà đúng ảnh (KC 200 / vàng 200k / cuộn / búp bê / xanh 200 / kẹo / bí ngô + Naruto)
 PASS  7D Login: title "Tên;Dòng 2" (nút menu lấy phần trước ";" — Activity.js:42-46)
+PASS  7D Login: conditions "<ngày>,<cấp đội>" với cấp đội 1/1/1/1/1/1/1 ≤ team_lv 1 ⇒ nút KHÔNG bị tô xám (ActivityItemRender.js:104-108)
 PASS  Nạp Mỗi Ngày 10 mốc $1..$800 (types 1 = tổng nạp)
 PASS  Nạp Mỗi Ngày: ĐỦ 10 mốc $1…$800 đúng bảng ảnh (ninja ×1…×267, KC, vàng, bí đỏ = kẹo, xanh, mì, xương) — sai: 
 PASS  Táo Đấu Trường: 100 Táo → 1 Chìa khóa vàng, 11/999999, types 15 như ảnh
@@ -62,7 +63,7 @@ PASS  dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP kèm SỐ cầ
 PASS  mục "Đang cập nhật" (types 100) từ chối nhận thưởng: Chưa đủ tiến độ nhận thưởng (0/5)
 PASS  3 mục Roulette là sự kiện VÒNG QUAY thật (types 101 = ActiveView.TYPE_ZUAN_PAN, client vẽ icon bánh xe) — 101,101,101
 PASS  LuckyInfo có vòng quay cho CẢ 3 mục (id 4003001,4004001,9101) — không trả map rỗng
-PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":103,"player_name":"","item":0}]
+PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":105,"player_name":"","item":10030}]
 PASS  quay vàng: bộ đếm lượt quay vàng +1 (giá mỗi lượt = gold_cost 50000, 0 → 1)
 PASS  quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (0 → 1)
 PASS  mỗi vòng quay có bộ đếm RIÊNG (Medal Roulette vẫn 0/0 sau khi quay Gold; Gold = 1) — {"medal":{"gold":0,"stone":0,"item":0},"gold":{"gold":1,"stone":0,"item":0}}
