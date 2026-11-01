@@ -85,7 +85,15 @@ function holder(rank, serverId) { return Number(bag(serverId).byRank[Number(rank
 function place(b, rank, pid) {
   const old = b.rankOf[pid];
   if (old && b.byRank[old] === pid) delete b.byRank[old];
-  if (rank) { b.byRank[rank] = pid; b.rankOf[pid] = rank; } else delete b.rankOf[pid];
+  if (rank) {
+    // Hạng này đang do NGƯỜI KHÁC giữ (setRank/khôi phục về một hạng đã có chủ): người cũ phải RỜI
+    // hạng, nếu không `rankOf` của họ vẫn trỏ vào hạng đó ⇒ BXH có hai người cùng một hạng và
+    // `myRank()` của người cũ trả hạng không còn do mình giữ (chỉ mục ngược lệch byRank).
+    const prev = Number(b.byRank[rank]) || 0;
+    if (prev && prev !== Number(pid)) delete b.rankOf[prev];
+    b.byRank[rank] = pid;
+    b.rankOf[pid] = rank;
+  } else delete b.rankOf[pid];
 }
 
 // Hạng của nhân vật; chưa có thì cấp một hạng trống ngẫu nhiên trong [START_MIN, START_MAX].
