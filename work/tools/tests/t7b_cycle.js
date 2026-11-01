@@ -46,36 +46,40 @@ const itemStr = (events, id) => {
       (cyc.body.events_file.errors || []).length === 0 && cyc.body.events_file.path === WORK_FILE,
       "count=" + (cyc.body.events_file && cyc.body.events_file.count) + " errors=" + JSON.stringify(cyc.body.events_file && cyc.body.events_file.errors));
     const m = cyc.body.schema;
-    H.check("Chu kỳ: trang có ô chọn kind theo 4 thẻ, types, chu kỳ, loại quà (một nguồn với luật kiểm)",
-      m && m.cards.length === 4 && m.kinds.length === 54 && m.types.length >= 20 && m.cycles.length >= 3 && m.reward_types.length >= 8,
+    H.check("Chu kỳ: trang có ô chọn kind theo 5 thẻ (4 nhóm ACTIVITI_TITLE + thẻ 99), types, chu kỳ, loại quà",
+      m && m.cards.length === 5 && m.kinds.length === 54 && m.types.length >= 20 && m.cycles.length >= 3 && m.reward_types.length >= 8,
       "cards=" + (m && m.cards.length) + " kinds=" + (m && m.kinds.length) + " types=" + (m && m.types.length) + " cycles=" + (m && m.cycles.length));
-    const ev9301 = cyc.body.events.find((e) => Number(e.id) === 9301);
-    H.check("Chu kỳ: sự kiện hiện đúng trường người chơi thấy (title/kind/types/conditions/rewards/cycle)",
-      !!ev9301 && typeof ev9301.title === "string" && Number(ev9301.kind) === 1840 && Number(ev9301.types) === 12 &&
-      String(ev9301.conditions) === "1" && Array.isArray(ev9301.rewards) && ev9301.rewards.length === 2 && ev9301.cycle === "week",
-      JSON.stringify(ev9301).slice(0, 160));
+    // Sự kiện dùng trong bài kiểm: 7D Login Day 1 (types 7 — tiến độ = số ngày đã đăng nhập, nên sau
+    // Login là đủ mốc; T12b đổi nội dung sang ảnh game thật nên id/kind/types khác bản cũ 9301).
+    const EV_ID = 108001, EV_TYPES = 7;
+    const ev9301 = cyc.body.events.find((e) => Number(e.id) === EV_ID);
+    H.check("Chu kỳ: sự kiện hiện đúng trường người chơi thấy (title/kind/types/conditions/rewards/cycle/from/to)",
+      !!ev9301 && typeof ev9301.title === "string" && Number(ev9301.kind) === 1080 && Number(ev9301.types) === EV_TYPES &&
+      String(ev9301.conditions) === "1,1" && Array.isArray(ev9301.rewards) && ev9301.rewards.length === 2 &&
+      ev9301.cycle === "week" && Number(ev9301.from) > 0 && Number(ev9301.to) > Number(ev9301.from),
+      JSON.stringify(ev9301).slice(0, 200));
 
     // ================= 2. người chơi thấy lịch hiện tại =================
     const player = await H.playAs(1, "t7b_cycle");
     const ev0 = await H.rpc("GetAllEvents", [], player.ws);
-    const p9301 = itemStr(ev0.data.events, 9301);
-    H.check("Người chơi: GetAllEvents thấy sự kiện 9301 với quà hiện tại (điểm đấu trường 20 + sách EXP ×2)",
-      !!p9301 && p9301.items === "6,0,20-1,10010,2", p9301 && p9301.items);
+    const p9301 = itemStr(ev0.data.events, EV_ID);
+    H.check("Người chơi: GetAllEvents thấy sự kiện " + EV_ID + " với quà hiện tại (KC 200 + Hồn Naruto ×1)",
+      !!p9301 && p9301.items === "4,0,200-1,20020,1", p9301 && p9301.items);
 
     // ================= 3. GM sửa thưởng + tên của một mốc =================
     const doc0 = readFile();
-    const target = doc0.events.find((e) => Number(e.id) === 9201);   // mua thể lực 1 lần (types 16)
+    const target = doc0.events.find((e) => Number(e.id) === EV_ID);   // 7D Login Day 1 (types 7)
     const NEW_REWARDS = [{ type: 3, item_id: 0, amount: 12345 }, { type: 1, item_id: 10020, amount: 3 }];
-    target.title = "Mua thể lực;Đổi thưởng mới";
+    target.title = "7D Login;Đổi thưởng mới";
     target.rewards = NEW_REWARDS;
     const save = await H.api.post("/api/cycle/events", { events: doc0.events, reason: "Đổi thưởng mốc mua thể lực theo kế hoạch tuần", reset_hour: doc0.reset_hour });
     H.check("GM lưu lịch sự kiện -> 200, nhật ký ghi đúng sự kiện bị sửa (title, rewards)",
       save.status === 200 && save.body.ok === true &&
-      save.body.changes.some((c) => c.id === 9201 && c.action === "edit" && c.fields.includes("rewards") && c.fields.includes("title")),
+      save.body.changes.some((c) => c.id === EV_ID && c.action === "edit" && c.fields.includes("rewards") && c.fields.includes("title")),
       JSON.stringify(save.body.changes).slice(0, 200));
     const doc1 = readFile();
     H.check("File trên đĩa có thưởng mới + giữ nguyên _doc/_sources/reset_hour của file game",
-      JSON.stringify(doc1.events.find((e) => e.id === 9201).rewards) === JSON.stringify(NEW_REWARDS) &&
+      JSON.stringify(doc1.events.find((e) => e.id === EV_ID).rewards) === JSON.stringify(NEW_REWARDS) &&
       !!doc1._doc && !!doc1._sources && Number(doc1.reset_hour) === 5,
       "reset_hour=" + doc1.reset_hour + " keys=" + Object.keys(doc1).join(","));
     const leftovers = fs.readdirSync(path.dirname(WORK_FILE)).filter((f) => f.indexOf("cycle_events_work.json.tmp-") === 0);
@@ -83,76 +87,79 @@ const itemStr = (events, id) => {
 
     // ================= 4. game áp dụng NGAY, không restart =================
     const ev1 = await H.rpc("GetAllEvents", [], player.ws);
-    const p9201 = itemStr(ev1.data.events, 9201);
+    const p9201 = itemStr(ev1.data.events, EV_ID);
     H.check("Người chơi (KHÔNG đăng nhập lại): GetAllEvents thấy thưởng mới của mốc vừa sửa",
       !!p9201 && p9201.items === "3,0,12345-1,10020,3", p9201 && p9201.items);
     H.check("Người chơi thấy luôn tên sự kiện mới",
-      !!p9201 && p9201.title === "Mua thể lực;Đổi thưởng mới", p9201 && p9201.title);
+      !!p9201 && p9201.title === "7D Login;Đổi thưởng mới", p9201 && p9201.title);
     await H.sleep(300);
     const mockLog = H.mockSvc ? H.mockSvc.logs.join("") : "";
     H.check("Kênh ninja_admin: game nạp lại lịch sự kiện ngay khi console lưu (NOTIFY {type:'events'})",
       /\[admin-notify\] nạp lại lịch sự kiện/.test(mockLog), (mockLog.match(/\[admin-notify\][^\n]*/g) || []).slice(-2).join(" | "));
 
     // ================= 5. nhận ĐÚNG thưởng mới =================
-    // types 16 = mua thể lực: BuyGoods2 [1001] tốn kim cương (75) và cộng 1 tiến độ.
-    // Đọc tiền từ state của game (PlayerInfo) — cột characters.gold chỉ có sau khi T5b ghi DB.
+    // Tiến độ của 7D Login đến từ MỘT lệnh thật: Login (side_effects bảng TABLE, types 7 đếm 1 ngày/lần).
     const money = async () => {
       const p = await H.rpc("PlayerInfo", [], player.ws);
       const a = (p.data && p.data.player_attr) || {};
       return { gold: Number(a.gold), stone: Number(a.stone) };
     };
-    const before = await money();
-    const buy = await H.rpc("BuyGoods2", [1001], player.ws);
-    H.check("Mua thể lực để lấy tiến độ sự kiện -> không lỗi", !buy.error, JSON.stringify(buy.error || buy.data).slice(0, 120));
     const proc = await H.rpc("GetAllEventsProcess", [], player.ws);
-    const pRow = (proc.data.process_list || []).find((r) => Number(r.event_id) === 9201);
-    H.check("Tiến độ sự kiện 9201 = 1 sau khi mua thể lực (types 16)", !!pRow && Number(pRow.process) === 1, JSON.stringify(pRow));
-    const got = await H.rpc("ReceivedEventAward", [16, 9201], player.ws);
+    const pRow = (proc.data.process_list || []).find((r) => Number(r.event_id) === EV_ID);
+    H.check("Tiến độ sự kiện " + EV_ID + " = 1 ngày sau lần đăng nhập (types 7)",
+      !!pRow && Number(pRow.process) === 1, JSON.stringify(pRow));
+    const before = await money();
+    const got = await H.rpc("ReceivedEventAward", [EV_TYPES, EV_ID], player.ws);
     H.check("Nhận thưởng sự kiện -> thành công", !got.error, JSON.stringify(got.error || "").slice(0, 120));
     const after = await money();
-    H.check("Nhận ĐÚNG thưởng mới: vàng +12.345 (không phải thưởng cũ 50.000)",
+    H.check("Nhận ĐÚNG thưởng mới: vàng +12.345 (không phải thưởng cũ KC 200)",
       after.gold - before.gold === 12345, before.gold + " -> " + after.gold);
-    H.check("Mua thể lực trừ đúng 75 kim cương (tiến độ sự kiện đến từ một lệnh thật)",
-      before.stone - after.stone === 75, before.stone + " -> " + after.stone);
     const items = await H.rpc("BagInfo", [], player.ws);
     const bagText = JSON.stringify(items.data || {});
     H.check("Nhận ĐÚNG vật phẩm mới: sách EXP 10020 ×3 vào túi", bagText.includes("10020"), bagText.slice(0, 160));
-    const again = await H.rpc("ReceivedEventAward", [16, 9201], player.ws);
+    const again = await H.rpc("ReceivedEventAward", [EV_TYPES, EV_ID], player.ws);
     H.check("Nhận lần hai bị từ chối (không phát thưởng trùng)", !!again.error, JSON.stringify(again.error || "").slice(0, 120));
 
     // ================= 6. sửa file ngoài console (không NOTIFY): game vẫn tự nạp lại =================
     const doc2 = readFile();
-    doc2.events.find((e) => Number(e.id) === 9202).title = "Mua vàng;Sửa tay trên đĩa";
+    doc2.events.find((e) => Number(e.id) === 108002).title = "7D Login;Sửa tay trên đĩa";
     await H.sleep(20);                                  // mtime khác lần trước
     writeFile(doc2);
     const ev2 = await H.rpc("GetAllEvents", [], player.ws);
-    const p9202 = itemStr(ev2.data.events, 9202);
+    const p9202 = itemStr(ev2.data.events, 108002);
     H.check("Sửa file trực tiếp trên đĩa (không qua console) -> game tự nạp lại theo mtime, không restart",
-      !!p9202 && p9202.title === "Mua vàng;Sửa tay trên đĩa", p9202 && p9202.title);
+      !!p9202 && p9202.title === "7D Login;Sửa tay trên đĩa", p9202 && p9202.title);
 
     // ================= 7. chặn file sai luật (không bao giờ vào game) =================
-    const evOk = itemStr((await H.rpc("GetAllEvents", [], player.ws)).data.events, 9201);
+    const evOk = itemStr((await H.rpc("GetAllEvents", [], player.ws)).data.events, EV_ID);
     const bytesBefore = fs.readFileSync(WORK_FILE);
     const badKind = JSON.parse(JSON.stringify(readFile()));
-    badKind.events.find((e) => e.id === 9201).kind = 1;                   // 1 không có trong ACTIVITI_TITLE
+    badKind.events.find((e) => e.id === EV_ID).kind = "không-phải-số";
     const r1 = await H.api.post("/api/cycle/events", { events: badKind.events, reason: "thử kind sai luật" });
-    H.check("kind ngoài ACTIVITI_TITLE -> 400 và KHÔNG ghi file",
-      r1.status === 400 && /ACTIVITI_TITLE/.test(JSON.stringify(r1.body)) && fs.readFileSync(WORK_FILE).equals(bytesBefore),
+    H.check("kind không phải số -> 400 và KHÔNG ghi file",
+      r1.status === 400 && /kind/.test(JSON.stringify(r1.body)) && fs.readFileSync(WORK_FILE).equals(bytesBefore),
       String(r1.body && r1.body.error).slice(0, 140));
+    // T12b: kind NGOÀI ACTIVITI_TITLE nay là nhóm thật "Sự Kiện Khác" (thẻ 99 trong ảnh) — phải ghi được.
+    const okOther = JSON.parse(JSON.stringify(readFile()));
+    const otherEv = okOther.events.find((e) => Number(e.kind) === 4001);
+    H.check("kind ngoài ACTIVITI_TITLE (nhóm 99 \"Sự Kiện Khác\") được chấp nhận khi lưu",
+      (await H.api.post("/api/cycle/events", { events: okOther.events, reason: "lưu lại lịch có nhóm 99" })).status === 200 &&
+      !!otherEv, otherEv && otherEv.title);
 
     const badReward = JSON.parse(JSON.stringify(readFile()));
-    badReward.events.find((e) => e.id === 9201).rewards = [{ type: 1, item_id: 99999999, amount: 1 }];
+    badReward.events.find((e) => e.id === EV_ID).rewards = [{ type: 1, item_id: 99999999, amount: 1 }];
     const r2 = await H.api.post("/api/cycle/events", { events: badReward.events, reason: "thử id vật phẩm bịa" });
     H.check("quà là vật phẩm có id không có trong ConfigData -> 400 (không bịa id)",
       r2.status === 400 && /ConfigData/.test(JSON.stringify(r2.body)), String(r2.body && r2.body.error).slice(0, 140));
 
-    const badCard = JSON.parse(JSON.stringify(readFile())).events.filter((e) => !(Number(e.kind) >= 1820 && Number(e.kind) <= 1840));
+    const SCHEMA = require(path.join(__dirname, "../../server/events_schema"));
+    const badCard = JSON.parse(JSON.stringify(readFile())).events.filter((e) => SCHEMA.cardOf(e.kind) !== 4);
     const r3 = await H.api.post("/api/cycle/events", { events: badCard, reason: "thử bỏ hết sự kiện thẻ 4" });
     H.check("bỏ hết sự kiện của một thẻ -> 400 (client ẩn cả thẻ)",
       r3.status === 400 && /thẻ 4/.test(JSON.stringify(r3.body)), String(r3.body && r3.body.error).slice(0, 140));
 
     const badCycle = JSON.parse(JSON.stringify(readFile()));
-    badCycle.events.find((e) => e.id === 9201).cycle = "quy";
+    badCycle.events.find((e) => e.id === EV_ID).cycle = "quy";
     const r4 = await H.api.post("/api/cycle/events", { events: badCycle.events, reason: "thử chu kỳ sai" });
     H.check("chu kỳ lạ -> 400", r4.status === 400 && /cycle/.test(JSON.stringify(r4.body)), String(r4.body && r4.body.error).slice(0, 140));
     const r5 = await H.api.post("/api/cycle/events", { events: readFile().events });
@@ -161,12 +168,12 @@ const itemStr = (events, id) => {
     // ================= 8. file hỏng trên đĩa: game GIỮ lịch cũ, không sập =================
     fs.writeFileSync(WORK_FILE, "{ events: [ hỏng", "utf8");
     const evBroken = await H.rpc("GetAllEvents", [], player.ws);
-    const pBroken = itemStr(evBroken.data.events, 9201);
+    const pBroken = itemStr(evBroken.data.events, EV_ID);
     H.check("File hỏng trên đĩa: game giữ lịch đang chạy (không sập, người chơi vẫn thấy sự kiện)",
       !!pBroken && pBroken.items === (evOk && evOk.items), pBroken && pBroken.items);
     writeFile(doc2);
     const evBack = await H.rpc("GetAllEvents", [], player.ws);
-    H.check("Sửa lại file hợp luật -> game nạp lại bình thường", !!itemStr(evBack.data.events, 9201));
+    H.check("Sửa lại file hợp luật -> game nạp lại bình thường", !!itemStr(evBack.data.events, EV_ID));
 
     // ================= 9. nhật ký GM =================
     const audit = await H.api.get("/api/audit?action=cycle_events_write&limit=5");
@@ -179,7 +186,7 @@ const itemStr = (events, id) => {
     const cyc2 = await H.api.get("/api/cycle");
     H.check("Console đọc lại: " + REAL_COUNT + " sự kiện, không lỗi luật, thấy tên vừa sửa",
       cyc2.body.events_file.count === REAL_COUNT && (cyc2.body.events_file.errors || []).length === 0 &&
-      cyc2.body.events.some((e) => e.id === 9201 && e.title === "Mua thể lực;Đổi thưởng mới"),
+      cyc2.body.events.some((e) => e.id === EV_ID && e.title === "7D Login;Đổi thưởng mới"),
       JSON.stringify(cyc2.body.events_file).slice(0, 160));
 
     fs.copyFileSync(WORK_FILE, path.join(__dirname, "../reports/T7b/cycle_events_after.json"));
