@@ -10,6 +10,7 @@
 //   MOCK_PORT=8899 node work/tools/journey/multi.js --n=5
 // Exit 0 = mọi kiểm PASS.
 const path = require("path");
+const PORTS = require("../ports");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const oracle = require(path.join(__dirname, "../spec/oracle.js"));
 
@@ -208,7 +209,7 @@ async function ledgerCheck(accounts) {
   const cfg = dbConfig();
   const psql = (sql) =>
     execFileSync("psql", ["-h", cfg.PGHOST || "127.0.0.1", "-p", String(cfg.PGPORT || 5432),
-      "-U", cfg.PGUSER, "-d", cfg.PGDATABASE || "ninja", "-Atc", sql],
+      "-U", cfg.PGUSER, "-d", PORTS.testDatabase(), "-Atc", sql],
       { env: Object.assign({}, process.env, { PGPASSWORD: cfg.PGPASSWORD }), encoding: "utf8" }).trim();
   const names = accounts.map((a) => "'" + a.account + "'").join(",");
   let rows;

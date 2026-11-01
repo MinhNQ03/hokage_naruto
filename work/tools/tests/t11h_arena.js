@@ -37,7 +37,7 @@ function check(name, cond, detail) {
 function pg(schema) {
   const cfg = {
     host: dbcfg.cfg.PGHOST || "127.0.0.1", port: Number(dbcfg.cfg.PGPORT) || 5432,
-    database: dbcfg.cfg.PGDATABASE, user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
+    database: PORTS.testDatabase(), user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
   };
   if (schema) cfg.options = "-c search_path=" + schema + ",public";
   return new PgClient(cfg);
@@ -50,7 +50,7 @@ async function sql(text, params, schema) {
 }
 
 function env(extra) {
-  return Object.assign({}, process.env, { PGDATABASE: process.env.PGDATABASE || "ninja_test", PGOPTIONS }, extra);
+  return Object.assign({}, process.env, { PGDATABASE: PORTS.testDatabase(), PGOPTIONS }, extra);
 }
 
 async function startMock() {

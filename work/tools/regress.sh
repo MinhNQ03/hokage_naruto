@@ -404,6 +404,20 @@ else
   mark FAIL "port_audit" "$(echo "$PA_OUT" | grep -c '^FAIL') cổng/schema cố định — dùng work/tools/ports.js"
 fi
 
+# ---- 3d3. Loại lỗi "test/tool tự kết nối Postgres vào NHẦM database" (T12a, 12h 1/11) ----
+# `db.env` đặt PGDATABASE=ninja (DB NGƯỜI DÙNG) nhưng tiến trình mock con lại nhận `|| "ninja_test"`:
+# chạy test mà quên biến môi trường ⇒ DROP/CREATE SCHEMA + UPDATE/INSERT chạm DB thật (đã xảy ra với
+# tests/t11i_beast.js; khôi phục từ backup ở reports/T12a.md). Mọi kết nối DB của test phải qua
+# work/tools/ports.js testDatabase() — chỉ DB *_test.
+log "---- db_audit ----"
+DB_OUT="$(node db_audit.js 2>&1)"; DB_RC=$?
+log "$DB_OUT"
+if [ "$DB_RC" = "0" ]; then
+  mark PASS "db_audit" "$(echo "$DB_OUT" | tail -1 | sed 's/^db_audit: //')"
+else
+  mark FAIL "db_audit" "$(echo "$DB_OUT" | grep -c '^FAIL') file chọn DB không qua ports.testDatabase()"
+fi
+
 # ---- 3d3. Bộ triển khai (T9): script phải còn parse được + bản đẩy vẫn < 50 MB ----
 # Một lỗi cú pháp trong work/deploy/*.sh hoặc danh sách đẩy vượt trần sẽ chỉ lộ ra lúc deploy lên VPS
 # (đúng lúc không muốn) — canh rẻ ở đây: bash -n mọi script + chạy update.sh --dry-run (không gọi mạng).

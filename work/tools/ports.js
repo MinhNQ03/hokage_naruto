@@ -27,4 +27,16 @@ function schema(name, envValue) {
   return (prefix + "_" + String(name || "t")).toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 60);
 }
 
-module.exports = { BASE, mockPort, adminPort, schema };
+// Database cho test/tool TỰ KẾT NỐI Postgres (tạo schema, UPDATE/INSERT fixture). Cùng luật với cổng:
+// mặc định `ninja_test` và TỪ CHỐI mọi DB không kết thúc bằng `_test`. Không đọc db.env (giá trị mặc
+// định ở đó là `ninja` = DB NGƯỜI DÙNG) — 12h 1/11: t11i_beast tự kết nối bằng db.env nên đã DROP/CREATE
+// schema và UPDATE/INSERT nhầm vào DB `ninja` (xem reports/T12a.md mục "Sự cố").
+function testDatabase(envValue) {
+  const db = String(envValue || process.env.PGDATABASE || "ninja_test");
+  if (!/_test$/.test(db)) {
+    throw new Error("test/tool chỉ được dùng DB *_test (PGDATABASE=" + db + "); đặt PGDATABASE=ninja_test");
+  }
+  return db;
+}
+
+module.exports = { BASE, mockPort, adminPort, schema, testDatabase };
