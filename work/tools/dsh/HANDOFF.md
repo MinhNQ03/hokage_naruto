@@ -11,6 +11,13 @@ Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (ngư�
   - Nhiều test/audit cũ còn khoá hành vi cũ → **J24**.
 - Dữ liệu Hoạt động chép từ 39 ảnh game thật: `work/docs/game_spec/events_screens_20261101.md` → **J25**.
 
+## Job DeepSeek đang chạy (khởi động ~10:40)
+- **T12a** flash — clone `~/Downloads/ninja-worktrees/t12a`, nhánh `task/T12a-green`, MOCK_PORT 8972, schema j72, log `work/tools/reports/dsh/T12a.{out,err}` (trong clone).
+- **T12b** flash — clone `~/Downloads/ninja-worktrees/t12b`, nhánh `task/T12b-events`, MOCK_PORT 8973, schema j73.
+- **T12c** vision (`DSH_MODEL=deepseek-v4-flash-vision-exp`, prompt J26) — CHỜ T12a review xong rồi mới chạy (cùng vùng đấu trường), clone từ nhánh đã gộp.
+- Vùng file mỗi job: `owners/T12a|T12b|T12c.allow` (hook chặn). Watchdog: `WATCH_REPO=<clone> bash work/tools/dsh/watch.sh <label> 15`.
+- Gộp: fetch từng clone về repo chính (`git fetch <clone> <nhánh>:<nhánh>`) → merge vào `task/T12-chat-arena-beast` ở worktree master → regress → merge master → deploy VPS → pack → Waydroid → báo người dùng.
+
 ## Giao DeepSeek (thứ tự)
 1. `prompts/J24_green_t12.txt` — regress xanh nhánh T12 (không nới luật mới).
 2. `prompts/J25_events_screens.txt` — Hoạt động đúng ảnh (types 15 đổi thưởng, nhóm 99, chu kỳ thời gian thật).
