@@ -1,0 +1,38 @@
+PASS  admin_channel: schema test có kênh riêng, chạy thật (public) vẫn là ninja_admin — {"public":"ninja_admin","a":"ninja_admin@t10303_t12e_chan_a"}
+FAIL  mock A nghe ĐÚNG kênh của schema mình (ninja_admin@t10303_t12e_chan_a) — đang nghe kênh ninja_admin
+PASS  hai mock khác schema có TRÙNG số hiệu tài khoản/nhân vật (đúng tình huống regress song song) — {"a":[1,1],"b":[1,1]}
+FAIL  test chạy hết (không throw) — không nhận được reply PlayerInfo trong 8000ms
+
+--- log mock A (cuối) ---
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[giftcode] nạp 0 mã quà tặng
+[announce] nạp 0 thông báo
+Mock backend on http://127.0.0.1:10433
+[HTTP] api=get_server_list
+[HTTP] api=signup
+[WS] <- Login [1,"3fe250c026988e34be4211f4b90cd1c9fba7d4911baf6368",0]
+[WS] <- PlayerInfo []
+[WS] <- CreateRole ["Ea659"]
+[WS] <- PlayerInfo []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit undefined)
+[admin-notify] ngắt 1 kết nối của tài khoản bị khoá 1
+
+
+--- log mock B (cuối) ---
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[giftcode] nạp 0 mã quà tặng
+[announce] nạp 0 thông báo
+Mock backend on http://127.0.0.1:10434
+[HTTP] api=get_server_list
+[HTTP] api=signup
+[WS] <- Login [1,"72ecdea7915b104177c2e958d933796d1f5ec98cdb4374ee",0]
+[WS] <- PlayerInfo []
+[WS] <- CreateRole ["Eb971"]
+[WS] <- PlayerInfo []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit undefined)
+[admin-notify] ngắt 1 kết nối của tài khoản bị khoá 1
+
+
+== t12e_admin_channel: 2 PASS, 2 FAIL ==

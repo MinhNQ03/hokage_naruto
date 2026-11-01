@@ -23,7 +23,10 @@ const BP = require("./battlepass_state");
 // T7b: lịch sự kiện là file `data/events.json` (admin ghi nguyên tử rồi NOTIFY) — nạp lại ngay.
 const ACTIVITY = require("./activity_store");
 
-const CHANNEL = "ninja_admin";
+// Tên kênh nằm ở admin_channel.js (theo SCHEMA đang dùng): ninja_test dùng chung cho nhiều job chạy
+// song song, kênh cố định làm mock của phần này nhận delta/ban của phần khác — nhân vật id trùng nhau.
+const AC = require("./admin_channel");
+let CHANNEL = AC.BASE;
 // ledger kind (admin gửi) -> field trong state.attr. Tên kind trùng LEDGER_ATTR của T5b.
 const ATTR_FIELD = { gold: "gold", stone: "stone", sp: "sp", vip_lv: "vip_lv", team_lv: "team_lv" };
 // Kind không phải một field của attr (T7b): quà Battle Pass cấp tay. Trạng thái Battle Pass nằm trong
@@ -356,7 +359,10 @@ function listen() {
       listener = null; started = false;
       if (!closed) setTimeout(start, 5000);
     });
-    return client.query("LISTEN " + CHANNEL).then(() => {
+    return AC.channelOf(client).then((ch) => {
+      CHANNEL = ch; // kênh theo schema của chính kết nối này (xem admin_channel.js)
+      return client.query(AC.listenSql(ch));
+    }).then(() => {
       console.log("[admin-notify] đang nghe kênh " + CHANNEL + " (thay đổi từ web admin)");
     });
   }).catch((e) => {
@@ -379,7 +385,7 @@ function stop() {
   const c = listener;
   listener = null;
   if (!c) return Promise.resolve();
-  return Promise.resolve(c.query("UNLISTEN " + CHANNEL)).catch(() => {}).then(() => { c.release(); });
+  return Promise.resolve(c.query(AC.unlistenSql(CHANNEL))).catch(() => {}).then(() => { c.release(); });
 }
 
 module.exports = {

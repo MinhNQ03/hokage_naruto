@@ -1,0 +1,20 @@
+PASS  dựng tình huống: A giữ hạng 101, offline, chưa có thẻ đội thủ
+PASS  MatchFighters của B có 5 đối thủ — n=5
+PASS  hạng 85 (fighter_id 900085) ở danh sách ⇒ ArenaFight KHÔNG báo 20003 — {"isWin":0}
+PASS  hạng 89 (fighter_id 900089) ở danh sách ⇒ ArenaFight KHÔNG báo 20003 — {"isWin":0}
+PASS  hạng 93 (fighter_id 900093) ở danh sách ⇒ ArenaFight KHÔNG báo 20003 — {"isWin":0}
+PASS  hạng 97 (fighter_id 900097) ở danh sách ⇒ ArenaFight KHÔNG báo 20003 — {"isWin":0}
+FAIL  hạng 101 (fighter_id 900101) ở danh sách ⇒ ArenaFight KHÔNG báo 20003 — {"code":20003,"msg":"Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"}
+FAIL  B đánh được NPC 900101 (hạng 101 của A) và báo thắng — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+FAIL  thắng ⇒ B lên hạng 101 (hạng cũ của chính mình 105 để trống cho A) — {"b":105}
+FAIL  người giữ cũ A (offline, thiếu thẻ) sang ĐÚNG hạng cũ của B là 105 — {"a":101}
+PASS  bất biến byRank/rankOf sạch, không ai mất hạng (2 hạng) — []
+PASS  tập hạng trước/sau giống hệt nhau
+FAIL  biên nhận swap trỏ đúng người giữ A (ledger/editOther sẽ ghi cho A, không phải NPC) — null
+PASS  A vẫn offline + chưa có thẻ ⇒ không ghi state của người khác, fallback vẫn dùng được
+FAIL  thẻ đội thủ của B cập nhật theo hạng mới 101
+PASS  C chưa vào Đấu trường: chưa có thẻ
+FAIL  C chỉ gọi MatchFighters (chưa ArenaInfo) ⇒ đã có hạng + thẻ đội thủ để người khác khiêu chiến khi C offline — {"rank":3378,"card":null}
+PASS  hạng 3378 do C (có thẻ) giữ ⇒ NPC 903378 không còn (20003) — {"code":20003,"msg":"Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"}
+
+== t12e_arena_foe_fightable: 11 PASS, 7 FAIL ==
