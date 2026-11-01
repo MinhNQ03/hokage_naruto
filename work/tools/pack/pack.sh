@@ -3,9 +3,19 @@
 #
 #   NINJA_SERVER=<ip-hoặc-tên-miền>:8899 bash work/tools/pack/pack.sh [apk|ipa|all]
 #
+# Biến môi trường: PACK_VERSION (mặc định 1.0.1), PACK_APP_NAME (tên dưới icon), PACK_SRC_ROOT (nơi có 2 gói mẫu),
+#   PACK_OUT (thư mục ra, mặc định <PACK_SRC_ROOT>/dist), PACK_APP_ID (mã định danh app, mặc định vn.hokagenaruto.game).
+#
 # Đầu vào (KHÔNG sửa): ban_test_anbdroid.apk, ban_test_ios.ipa ở thư mục gốc dự án.
-# Đầu ra: dist/hokage-naruto-<VER>.apk (đã ký bằng keystore ~/.config/ninja-game/release.jks, tự tạo lần đầu)
-#         dist/hokage-naruto-<VER>-unsigned.ipa (người dùng tự ký bằng KSign).
+# Đầu ra: <PACK_OUT>/hokage-naruto-<VER>.apk (đã ký bằng keystore ~/.config/ninja-game/release.jks, tự tạo lần đầu)
+#         <PACK_OUT>/hokage-naruto-<VER>-unsigned.ipa (người dùng tự ký bằng KSign).
+# Mã định danh app (T12r/J43): gói gốc mang mã của game GỐC ⇒ cài đè/xung đột app Shinobi Saga khác trên máy.
+#   Nay đổi thành $PACK_APP_ID:
+#   • Android: thuộc tính package của AndroidManifest.xml (app_id.py), KHÔNG đổi tên class Java (dex giữ nguyên);
+#     authority của provider đổi tiền tố theo mã mới để không trùng app gốc;
+#   • iOS: CFBundleIdentifier của Info.plist, plist trong PlugIns/*.appex, URL scheme/keychain group/entitlements
+#     nào tham chiếu mã cũ thì đổi theo (app_id.py);
+#   • chặn: gói ra mà còn mã app gốc trong manifest/plist → FAIL.
 # Thay đổi trong gói:
 #   • src/ = work/client/src (code game đã sửa), file JS thường — engine nạp .js khi không có .jsc cùng tên;
 #   • main.js = main.js NATIVE gốc của bundle iOS (không dùng work/client/main.js: các shim ở đó chỉ cho web)
@@ -19,12 +29,16 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 SRC_ROOT=${PACK_SRC_ROOT:-$ROOT}                # nơi có 2 gói mẫu (worktree không có → trỏ về repo chính)
 WHAT=${1:-all}
 VER=${PACK_VERSION:-1.0.1}
-APP_NAME=${PACK_APP_NAME:-Hokage Naruto}   # tên hiện dưới icon (package id giữ com.shinobisaga.game)
+APP_NAME=${PACK_APP_NAME:-Hokage Naruto}   # tên hiện dưới icon
+APP_ID=${PACK_APP_ID:-vn.hokagenaruto.game} # mã định danh app (iOS bundle id / Android package name)
+ORIG_ID="com.shinobisaga.game"             # mã của game GỐC trong 2 gói mẫu — gói ra KHÔNG được còn mã này
 SERVER=${NINJA_SERVER:-}
 [ -n "$SERVER" ] || { echo "cần NINJA_SERVER=<host>:<port>" >&2; exit 2; }
 case "$SERVER" in *127.0.0.1*|*localhost*|*180.93.102.45*) echo "NINJA_SERVER không hợp lệ cho bản phát hành: $SERVER" >&2; exit 2;; esac
+[ "$APP_ID" != "$ORIG_ID" ] || { echo "PACK_APP_ID phải KHÁC mã app gốc ($ORIG_ID): nếu không thì cài đè/xung đột app khác" >&2; exit 2; }
+case "$APP_ID" in *[!A-Za-z0-9._]*|.*|*.|*..*) echo "PACK_APP_ID không hợp lệ: $APP_ID" >&2; exit 2;; esac
 BT=${ANDROID_BUILD_TOOLS:-$HOME/.local/android/android-14}
-OUT="$SRC_ROOT/dist"
+OUT=${PACK_OUT:-$SRC_ROOT/dist}
 WORK="$OUT/build"
 CLIENT_SRC="$ROOT/work/client/src"
 APK_IN="$SRC_ROOT/ban_test_anbdroid.apk"
@@ -74,10 +88,11 @@ for p in sys.argv[4:]:
     json.dump(d, open(p, "w"), separators=(",", ":"))
 ' "$VER" "$OLD_SERVER" "$SERVER"
 }
-check_pkg() {       # quét CẢ gói: không còn IP cũ / loopback; mọi bản src trong đường tìm file = code mới
-  python3 -I - "$1" "$2" "$STAGE/src" <<'PY'
-import sys, zipfile, os, hashlib
-pkg, pre, src = sys.argv[1], sys.argv[2].rstrip("/") + "/", sys.argv[3]
+check_pkg() {       # quét CẢ gói: không còn IP cũ / loopback; mọi bản src trong đường tìm file = code mới;
+                    # mã định danh app đã đổi: manifest/plist không còn mã gốc, mọi plist mang mã mới
+  python3 -I - "$1" "$2" "$STAGE/src" "$APP_ID" "$ORIG_ID" <<'PY'
+import sys, zipfile, os, hashlib, plistlib
+pkg, pre, src, app_id, orig_id = sys.argv[1], sys.argv[2].rstrip("/") + "/", sys.argv[3], sys.argv[4], sys.argv[5]
 z = zipfile.ZipFile(pkg); bad = []
 names = set(z.namelist())
 for i in z.infolist():
@@ -92,9 +107,25 @@ for r in ["", "res_vn/", "res_common/", "res_en/"]:
         if n in names and z.read(n) != open(os.path.join(stage, f), "rb").read(): bad.append("code cũ: " + n)
     if (pre + r + "src/Files.js") not in names and r == "": bad.append("thiếu " + pre + "src/Files.js")
 if (pre + "res/hokage_naruto_logo.png") not in names: bad.append("thiếu logo " + pre + "res/hokage_naruto_logo.png")
+# T12r (J43): mọi manifest/plist phải mang mã mới, KHÔNG còn mã app gốc.
+old_b, old_u = orig_id.encode(), orig_id.encode("utf-16-le")
+for n in sorted(names):
+    if n == "AndroidManifest.xml" or n.endswith(".plist"):
+        d = z.read(n)
+        if old_b in d or old_u in d: bad.append("còn mã app gốc: " + n)
+if pkg.endswith(".ipa"):
+    cid = plistlib.loads(z.read(pre + "Info.plist")).get("CFBundleIdentifier")
+    if cid != app_id: bad.append("CFBundleIdentifier = %r (phải %r)" % (cid, app_id))
+    for n in sorted(names):
+        if n.endswith(".appex/Info.plist"):
+            ecid = plistlib.loads(z.read(n)).get("CFBundleIdentifier", "")
+            if not (ecid == app_id or ecid.startswith(app_id + ".")): bad.append("id .appex sai: " + n)
+else:
+    m = z.read("AndroidManifest.xml")
+    if app_id.encode() not in m and app_id.encode("utf-16-le") not in m: bad.append("manifest không có mã mới " + app_id)
 if bad:
     print("FAIL:", *bad[:20], sep="\n  "); sys.exit(1)
-print("PASS: không còn IP cũ/loopback; src gốc + res_vn + res_common là code mới")
+print("PASS: không còn IP cũ/loopback; src gốc + res_vn + res_common là code mới; mã app = " + app_id)
 PY
 }
 
@@ -122,7 +153,8 @@ p = sys.argv[1]; d = json.load(open(p)); d["jsList"] = []; json.dump(d, open(p, 
 PY
   local oldver
   oldver=$("$BT/aapt" dump badging "$APK_IN" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-  python3 -I "$HERE/axml_version.py" "$a/AndroidManifest.xml" "$oldver" "$VER"
+  python3 -I "$HERE/arsc_strings.py" "$a/AndroidManifest.xml" "$oldver=$VER"
+  python3 -I "$HERE/app_id.py" axml "$a/AndroidManifest.xml" "$APP_ID" "$ORIG_ID"   # package name (không đổi tên class Java)
   # Tên app: manifest ghi thẳng android:label="ShinobiSaga", resources.arsc có app_name "Shinobi Saga".
   unzip -q -o "$APK_IN" resources.arsc -d "$a"
   python3 -I "$HERE/arsc_strings.py" "$a/AndroidManifest.xml" "ShinobiSaga=$APP_NAME"
@@ -137,7 +169,13 @@ PY
   rm -f "$tmp" "$WORK/apk.aligned.apk" "$OUT/hokage-naruto-$VER.apk.idsig"
   local badging; badging=$("$BT/aapt" dump badging "$OUT/hokage-naruto-$VER.apk" 2>/dev/null || true)
   printf '%s\n' "$badging" | grep -E "^package|^application-label:" || true
+  local got_pkg got_ver
+  got_pkg=$(printf '%s\n' "$badging" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+  got_ver=$(printf '%s\n' "$badging" | sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p")
+  [ "$got_pkg" = "$APP_ID" ] || { echo "FAIL: package name là '$got_pkg', phải '$APP_ID'" >&2; exit 1; }
+  [ "$got_ver" = "$VER" ] || { echo "FAIL: versionName là '$got_ver', phải '$VER'" >&2; exit 1; }
   case "$badging" in *"application-label:'$APP_NAME'"*) ;; *) echo "FAIL: tên app không phải $APP_NAME" >&2; exit 1 ;; esac
+  log "APK: package=$got_pkg versionName=$got_ver"
   log "APK: $OUT/hokage-naruto-$VER.apk ($(du -h "$OUT/hokage-naruto-$VER.apk" | cut -f1))"
 }
 
@@ -159,8 +197,9 @@ with open(p, "rb") as f: d = plistlib.load(f)
 d["CFBundleShortVersionString"] = ver
 d["CFBundleDisplayName"] = d["CFBundleName"] = name   # tên dưới icon (CFBundleExecutable giữ nguyên)
 with open(p, "wb") as f: plistlib.dump(d, f, fmt=plistlib.FMT_BINARY if fmt_bin else plistlib.FMT_XML)
-print("Info.plist:", d.get("CFBundleIdentifier"), d["CFBundleDisplayName"], d["CFBundleShortVersionString"], d.get("CFBundleVersion"))
+print("Info.plist:", d["CFBundleDisplayName"], d["CFBundleShortVersionString"], d.get("CFBundleVersion"))
 PY
+  python3 -I "$HERE/app_id.py" plist "$d/$APP" "$APP_ID" "$ORIG_ID"
   rm -f "$OUT/hokage-naruto-$VER-unsigned.ipa"
   (cd "$d" && zip -q -9 -r -y "$OUT/hokage-naruto-$VER-unsigned.ipa" Payload)
   rm -rf "$d"

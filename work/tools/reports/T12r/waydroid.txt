@@ -1,0 +1,43 @@
+# Bằng chứng Waydroid — T12r (J43): cài APK mã app mới
+# Waydroid ĐANG chạy (session + container), nhưng hộp cát của job (workspace-write, approval prompts disabled)
+# chặn 2 thứ waydroid cần: ghi ~/.local/share/waydroid/data/waydroid_tmp và mở /dev/anbox-binder O_RDWR.
+# Không dùng sudo, không lách hộp cát.
+
+## waydroid status  (sau lần thử install đầu tiên — container đã thaw)
+Session:	RUNNING
+Container:	RUNNING
+Vendor type:	MAINLINE
+IP address:	192.168.240.112
+Session user:	minhnq03(1001)
+
+## waydroid app list   → bỏ sau ~60 s
+[22:31:59] Waiting for binder Service Manager...
+[22:33:00] Service Manager never appeared
+[22:33:00] Failed to access IPlatform service
+[gbinder] ERROR: Can't open /dev/anbox-binder: Permission denied
+
+## waydroid app install .tmp-pack-t12r/hokage-naruto-1.0.3-test.apk
+[22:29:24] Waiting for binder Service Manager...
+[22:30:29] ERROR: [Errno 13] Permission denied: '/home/minhnq03/.local/share/waydroid/data/waydroid_tmp/base.apk'
+[22:30:29] See also: <https://github.com/waydroid>
+Use '--details-to-stdout' to get more details:
+  /usr/bin/waydroid --details-to-stdout app install /home/minhnq03/Downloads/ninja-worktrees/j43/.tmp-pack-t12r/hokage-naruto-1.0.3-test.apk
+
+## Thử ghi trực tiếp bằng python (chứng minh KHÔNG phải quyền của file: thư mục thuộc chính user, mode 755)
+$ stat -c '%a %U:%G %n' ~/.local/share/waydroid/data/waydroid_tmp
+755 minhnq03:ominext /home/minhnq03/.local/share/waydroid/data/waydroid_tmp
+open('~/.local/share/waydroid/data/waydroid_tmp/t12r_probe','w')  → [Errno 13] Permission denied
+open('/tmp/t12r_probe','w')                                       → OK
+open('~/t12r_probe','w')                                          → [Errno 13] Permission denied
+open('~/Downloads/t12r_probe','w')                                → [Errno 13] Permission denied
+⇒ chỉ workspace của job + /tmp là ghi được (hộp cát), nên waydroid không chép nổi base.apk.
+
+## Thử mở binder (thiết bị là crw-rw-rw- của root nên KHÔNG phải quyền unix thường)
+$ python3 -c "os.open('/dev/anbox-binder', O_RDONLY)" → OK
+$ python3 -c "os.open('/dev/anbox-binder', O_RDWR)"   → [Errno 13] Permission denied
+⇒ hộp cát chặn O_RDWR trên thiết bị binder ⇒ waydroid CLI không nói được với container.
+
+# Chạy ở shell BÌNH THƯỜNG (không qua hộp cát của job, không cần sudo):
+#   waydroid app install "$PWD/.tmp-pack-t12r/hokage-naruto-1.0.3-test.apk"
+#   waydroid app list | grep vn.hokagenaruto.game
+#   waydroid app launch vn.hokagenaruto.game

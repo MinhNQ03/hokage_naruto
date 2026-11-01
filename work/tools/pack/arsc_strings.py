@@ -6,6 +6,7 @@ chiếu theo chỉ số vẫn đúng), cập nhật kích thước chunk và t�
 usage: arsc_strings.py <resources.arsc> --list <từ khoá>
        arsc_strings.py <resources.arsc> "<cũ>=<mới>" ["<cũ2>=<mới2>" ...]   (so KHỚP NGUYÊN chuỗi)
 """
+import os
 import struct
 import sys
 
@@ -105,7 +106,7 @@ def main(argv):
     # tự kiểm: đọc lại được và các chuỗi khác giữ nguyên
     q = read_pool(bytes(out), pool_off)
     assert len(q["strs"]) == len(p["strs"]) and q["strs"] == p["strs"]
-    print("đổi %d chuỗi; resources.arsc %d → %d byte" % (hits, len(data), len(out)))
+    print("đổi %d chuỗi; %s %d → %d byte" % (hits, os.path.basename(path), len(data), len(out)))
 
 
 if __name__ == "__main__":
