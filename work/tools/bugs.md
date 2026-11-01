@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 65 | 20 | **90** |
+| `fixed` | 5 | 66 | 20 | **91** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **68** | **49** | **122** |
+| **Tổng** | **5** | **69** | **49** | **123** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -39,7 +39,7 @@ khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **68** | **49** | **122** |
+| **Tổng** | **5** | **69** | **49** | **123** |
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và ba bug
 #119/#120/#121 đang do job song song (J34/J35/J36) sửa — nhánh T12l chưa có bản sửa nên vẫn ghi `open`
@@ -182,6 +182,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 120 | Đấu trường → nút "Làm mới" (xoá thời gian chờ) | PkView còn đếm ngược ("4/5 · 04:35 Sau · Chiến lần nữa · 💎50 Làm mới") nhưng bấm "Làm mới" ⇒ "Yêu cầu không hợp lệ: bạn không có thời gian chờ nào để xoá": nhịp phút của server (`LIVE.sweepAll`) đọc **mốc BẮT ĐẦU** của CD như hạn (`mốc*1000 < now`) nên xoá mất chờ trong ≤60 s; cùng lỗi ở đường thoát (`clearFor` xoá thẳng `misc.chargesCd` khi rớt mạng) ⇒ còn **lách luật chờ 600 s** bằng cách mở lại màn/ngắt mạng | major | 13 | fixed 50108889 | `reports/T12j/click_27c_toast_BEFOREFIX.png` (trước: đúng toast người dùng), `reports/T12j/click_28b_clear_ok_AFTERFIX.png` (sau: "Làm mới thành công", 12 100→12 050 KC); `reports/T12j/t12j_negctl_old_code.txt` (đối chứng âm 12 FAIL trên code cũ); `tests/t12j_arena_clear_cd.js` |
 | 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
 | 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
+| 123 | Bản đồ ải → rương mốc sao của chương | Bấm rương mốc sao (vd Chương 4 "Chung Kết Chunin", 72 ★) ⇒ toast "Chưa đáp ứng đủ điều kiện của thành tựu này" dù chương đã FULL sao — ải/chương NÀO cũng bị: server hiểu `target_quality` của dòng thành tựu `target_type 8` là ĐỘ KHÓ nên lấy `fightProgress[<số chương>]` rồi cộng sao của MỌI chương trong độ khó đó (chưa đánh độ khó trùng số chương ⇒ 0 sao), và ngược lại TRAO được rương của chương KHÁC; quà ô thứ ba đọc sai khoá `item3_count` (thật là `item_3_count`) | major | 5, 10 | fixed a13c7a6c | `reports/T12p/click_before_4_sau_nhan.png` (trước: đúng toast người dùng, KC 10 000), `reports/T12p/click_after_4_sau_nhan.png` (sau: KC 10 000 → 10 200, +750 exp đội), `reports/T12p/neg_control.txt` (đối chứng âm code cũ: 2 FAIL, có ca trao rương của chương khác), `reports/T12p/t12p_chapter_box.txt` (11 PASS); `tests/t12p_chapter_box.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
