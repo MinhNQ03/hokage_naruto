@@ -25,28 +25,27 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 66 | 20 | **91** |
-| `fixed` | 5 | 66 | 21 | **92** |
-| `open` | 0 | 0 | 15 | **15**\* |
+| `fixed` | 5 | 67 | 21 | **93** |
+| `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **69** | **49** | **123** |
+| **Tổng** | **5** | **70** | **49** | **124** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
 khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
-| `open` | 0 | 3 | 15 | **18**\* |
+| `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **69** | **49** | **123** |
+| **Tổng** | **5** | **70** | **49** | **124** |
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103; và ba bug
 #119/#120/#121 đang do job song song (J34/J35/J36) sửa — nhánh T12l chưa có bản sửa nên vẫn ghi `open`
 (giữ số hiệu liên tục; xem `work/tools/t10_verify.js` mục "bug của job song song").
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
-| **Tổng** | **5** | **69** | **50** | **124** |
+| **Tổng** | **5** | **70** | **49** | **124** |
 
 \* `open` gồm các dòng **đã sửa một phần** (#22, #48, #97, #103) và dòng **giữ số** `#123` của job
 SONG SONG J41 (sửa `zzz_achievements`) — nhánh T12q chưa có bản sửa nên ghi `open` để giữ số hiệu liên
@@ -191,7 +190,6 @@ tục; xem `reports/T12q.md` mục "## Chưa làm". Riêng `#39` (bạo kích mu
 | 122 | Admin → ô chọn vật phẩm | Ô chọn (Tài khoản "thêm vật phẩm", Hộp thư, Giftcode, Chu kỳ) chỉ trả 30 dòng ĐẦU của bảng `item` (588 dòng, toàn khung/danh hiệu) và tìm theo chuỗi CÓ DẤU ⇒ gõ "keo"/"bup be"/"chia" ra 0, không bao giờ chọn được Kẹo 10210 / Búp bê 10220 / Bí đỏ 10140 / Tem 10230 / Chìa 10410-10420-10430 | major | 10 | fixed 2773723d | `reports/T12l/after_02_tim-keo.png` (sau), `reports/T12l/before_02_tim-keo.png` (trước); `reports/T12l/t12l_admin_picker.txt` (40 PASS; đối chứng âm code cũ ở `reports/T12l/negctl_old_code.txt`); `reports/T12l/admin_t12l_catalog.txt` (30 PASS) |
 | 123 | Bản đồ ải → rương mốc sao của chương | Bấm rương mốc sao (vd Chương 4 "Chung Kết Chunin", 72 ★) ⇒ toast "Chưa đáp ứng đủ điều kiện của thành tựu này" dù chương đã FULL sao — ải/chương NÀO cũng bị: server hiểu `target_quality` của dòng thành tựu `target_type 8` là ĐỘ KHÓ nên lấy `fightProgress[<số chương>]` rồi cộng sao của MỌI chương trong độ khó đó (chưa đánh độ khó trùng số chương ⇒ 0 sao), và ngược lại TRAO được rương của chương KHÁC; quà ô thứ ba đọc sai khoá `item3_count` (thật là `item_3_count`) | major | 5, 10 | fixed a13c7a6c | `reports/T12p/click_before_4_sau_nhan.png` (trước: đúng toast người dùng, KC 10 000), `reports/T12p/click_after_4_sau_nhan.png` (sau: KC 10 000 → 10 200, +750 exp đội), `reports/T12p/neg_control.txt` (đối chứng âm code cũ: 2 FAIL, có ca trao rương của chương khác), `reports/T12p/t12p_chapter_box.txt` (11 PASS); `tests/t12p_chapter_box.js` |
 
-| 123 | (giữ số — job song song J41) | Dòng **giữ số hiệu**, KHÔNG phải bug của job này: #123 là bug do job J41 sửa ở `zzz_achievements` (nhánh `task/T12p-*`), nhánh T12q chưa có bản sửa. Claude thay nội dung khi gộp J41 | minor | — | open — job J41 (song song) | `reports/T12q.md` mục "## Chưa làm"; `t10_verify.js` `skip(123, ...)` |
 | 124 | Shop vàng ("bàn tay vàng") | Mua vàng bằng kim cương **KHÔNG BAO GIỜ bạo kích**: `BuyGoods2` cộng đúng `goods2.value` (hệ số 1) và `g3.js` chỉ có hàm giả `Goods2Crit: () => ({crit: 1})` ⇒ không bao giờ có push `Goods2Crit`, client không vẽ "Bạo kích … ×2". Nay mỗi lượt gieo theo `global_var.BUY_GOLD_CRIT=20` (20%), bạo kích ×2 (client `ShopGold.js` vẽ đúng "x2"), push tới TRƯỚC reply, vàng cộng qua `grantActive`/ledger đúng một lần | major | 10 | fixed fc220f58 | `reports/T12q/21_crit_tier2_anim.png` (bạo kích: "Bạo kích 20000 Vàng × 2", HUD 1.010.000→1.050.000), `reports/T12q/24_nocrit_tier4_anim.png` (không bạo kích: +40.000 đúng gốc), `reports/T12q/10_before_buy.png`; `reports/T12q/test_run2.out` (24 PASS), `reports/T12q/t10_39.out`, `reports/T12q/delta_audit.out`; `tests/t12q_gold_crit.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
