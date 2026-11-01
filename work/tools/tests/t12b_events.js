@@ -138,7 +138,7 @@ const itemsOf = (row) => String(row.items || "");
     [3, "Shadow Arena", 1, "chưa chụp bên trong → 1 dòng tạm"],
     [3, "Free Gold", 1, "types 17 — mua vàng, giữ quà cũ"],
     [3, "Free Stamina", 1, "types 16 — mua thể lực, giữ quà cũ"],
-    [3, "Daily", 1, "chưa chụp bên trong → 1 dòng tạm"],
+    [3, "Daily", 4, "types 19/8/10/20 — giữ tính năng cũ của mock"],
     [4, "Nạp Mỗi Ngày", 10, "$1..$800"],
     [4, "Weekly Recharge", 1, "chưa chụp bên trong → 1 dòng tạm"],
     [99, "Táo Đấu Trường", 1, ""],
@@ -268,20 +268,25 @@ const itemsOf = (row) => String(row.items || "");
   // --- A4. mục "chưa chụp bên trong" VÀ không có tính năng cũ ⇒ 1 dòng tạm types 100 (TYPE_ONLY_SHOW) ---
   // 10 mục Đổi Thưởng chưa chụp + Shadow Arena + Daily + 3 mục nạp + VIP Nạp Lần Đầu = 16.
   const REAL_GROUP3 = ["2026 - 7D Login", "Gold Spent", "Diamond Spent", "Arena Battle", "Ninjutsu Training",
-    "Free Gold", "Free Stamina"];
+    "Free Gold", "Free Stamina", "Daily"];
   const ph = groups(ev[2]).filter((g) => ["Equip Exchange", "Diamond Exchange", "Spin Exchange"].indexOf(menuName(g)) < 0);
   const otherPh = [].concat(
     groups(ev[3] || []).filter((g) => REAL_GROUP3.indexOf(menuName(g)) < 0),
     groups(ev[4] || []).filter((g) => menuName(g) !== "Nạp Mỗi Ngày"),
     groups(ev[99] || []).filter((g) => menuName(g) !== "Táo Đấu Trường" && Number(g[0].types) !== 101));
   const allPh = ph.concat(otherPh);
-  check(allPh.length === 16 && allPh.every((g) => g.length === 1 && Number(g[0].types) === 100 &&
+  check(allPh.length === 15 && allPh.every((g) => g.length === 1 && Number(g[0].types) === 100 &&
     String(g[0].content || "").indexOf("Đang cập nhật") === 0),
-    "16 mục \"chưa chụp bên trong\" (không có tính năng cũ) = 1 dòng tạm types 100 với nội dung \"Đang cập nhật\" (" + allPh.length + ")");
+    "15 mục \"chưa chụp bên trong\" (không có tính năng cũ) = 1 dòng tạm types 100 với nội dung \"Đang cập nhật\" (" + allPh.length + ")");
   // 6 mục Phúc Lợi Ngày đã chụp được TÊN nhưng chưa chụp bên trong: giữ types thật của sự kiện mock cũ
   // (chỗ đang nhận thưởng thật) — không được biến thành types 100.
   const keepType = { "Gold Spent": 6, "Diamond Spent": 5, "Arena Battle": 12, "Ninjutsu Training": 21,
     "Free Gold": 17, "Free Stamina": 16 };
+  // "Daily" (ảnh chưa chụp bên trong) giữ 4 sự kiện cũ của mock thay vì xoá: 19 quay vòng quay, 8 mở
+  // rương ×10, 10 dùng vật phẩm, 20 cướp mỏ — bảng side_effects vẫn có chỗ cộng tiến độ.
+  const daily = (byName(ev[3] || [], "Daily") || []).map((a) => Number(a.types)).sort((x, y) => x - y);
+  check(JSON.stringify(daily) === JSON.stringify([8, 10, 19, 20]),
+    "mục Daily giữ 4 loại sự kiện cũ của mock (8/10/19/20) nên tính năng nhận thưởng cũ không mất — " + daily.join(","));
   check(Object.keys(keepType).every((n) => {
     const g = byName(ev[3] || [], n) || [];
     return g.length === 1 && Number(g[0].types) === keepType[n] &&

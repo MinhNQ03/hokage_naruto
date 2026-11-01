@@ -1714,18 +1714,84 @@
    "why": "Ảnh: Phúc Lợi Ngày / Free Stamina. Loại = 16 (TYPE_BUY_SP), giữ của mock cũ (mua thể lực 1 lần → 50.000 vàng). Ảnh ghi \"chưa chụp bên trong\" nhưng tính năng này ĐANG chạy từ trước T12b (mock cũ) ⇒ giữ nguyên loại sự kiện + mốc + quà cũ, chỉ đổi TÊN/thời gian/vị trí menu theo ảnh (yêu cầu review T12b điểm 1)."
   },
   {
-   "id": 1000001,
    "kind": 1000,
-   "types": 100,
    "sort": 4620,
    "cycle": "week",
    "from": 1792944000,
    "to": 1793548740,
-   "title": "Daily;Đang cập nhật",
-   "content": "Đang cập nhật<>Chờ ảnh chụp bên trong từ người dùng (\"Daily\" chưa rõ là loại sự kiện nào).",
-   "conditions": "0",
-   "rewards": [],
-   "why": "Ảnh ghi \"chưa chụp bên trong\" ⇒ menu ngoài + dòng tạm (types 100); thời gian theo mục cùng nhóm (chu kỳ tuần 23:00)."
+   "id": 1000001,
+   "types": 19,
+   "conditions": "5",
+   "title": "Daily;Quay vòng quay 5 lượt",
+   "content": "Quay vòng quay 5 lượt<>Đạt mốc là nhận được thưởng.",
+   "rewards": [
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 100
+    }
+   ],
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
+  },
+  {
+   "kind": 1000,
+   "sort": 4620,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "id": 1000002,
+   "types": 8,
+   "conditions": "1",
+   "title": "Daily;Chiêu mộ mở rương ×10",
+   "content": "Mở rương 10 lần bằng kim cương 1 lần<>Đạt mốc là nhận được thưởng.",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10020,
+     "amount": 1
+    }
+   ],
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
+  },
+  {
+   "kind": 1000,
+   "sort": 4620,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "id": 1000003,
+   "types": 10,
+   "conditions": "10",
+   "title": "Daily;Dùng 10 vật phẩm",
+   "content": "Dùng đủ 10 vật phẩm (sách EXP, hồn, mảnh)<>Đạt mốc là nhận được thưởng.",
+   "rewards": [
+    {
+     "type": 4,
+     "item_id": 0,
+     "amount": 200
+    }
+   ],
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
+  },
+  {
+   "kind": 1000,
+   "sort": 4620,
+   "cycle": "week",
+   "from": 1792944000,
+   "to": 1793548740,
+   "id": 1000004,
+   "types": 20,
+   "conditions": "1",
+   "title": "Daily;Cướp mỏ 1 lần",
+   "content": "Cướp mỏ của người chơi khác 1 lần<>Đạt mốc là nhận được thưởng.",
+   "rewards": [
+    {
+     "type": 3,
+     "item_id": 0,
+     "amount": 50000
+    }
+   ],
+   "why": "Ảnh chỉ chụp TÊN mục \"Daily\" (chưa chụp bên trong) nhưng các sự kiện này ĐANG nhận thưởng thật từ trước T12b (mock cũ) ⇒ giữ nguyên loại/mốc/quà cũ, chỉ đổi tên mục + thời gian theo ảnh (review T12b lần 2)."
   },
   {
    "id": 184001,

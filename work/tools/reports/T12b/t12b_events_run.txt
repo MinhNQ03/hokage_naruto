@@ -17,7 +17,7 @@ PASS  mục Ninjutsu Training có 1/1 dòng (types 21 — khoá Học viện, gi
 PASS  mục Shadow Arena có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
 PASS  mục Free Gold có 1/1 dòng (types 17 — mua vàng, giữ quà cũ)
 PASS  mục Free Stamina có 1/1 dòng (types 16 — mua thể lực, giữ quà cũ)
-PASS  mục Daily có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  mục Daily có 4/4 dòng (types 19/8/10/20 — giữ tính năng cũ của mock)
 PASS  mục Nạp Mỗi Ngày có 10/10 dòng ($1..$800)
 PASS  mục Weekly Recharge có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
 PASS  mục Táo Đấu Trường có 1/1 dòng
@@ -38,7 +38,8 @@ PASS  7D Login: title "Tên;Dòng 2" (nút menu lấy phần trước ";" — Ac
 PASS  Nạp Mỗi Ngày 10 mốc $1..$800 (types 1 = tổng nạp)
 PASS  Nạp Mỗi Ngày: ĐỦ 10 mốc $1…$800 đúng bảng ảnh (ninja ×1…×267, KC, vàng, bí đỏ = kẹo, xanh, mì, xương) — sai: 
 PASS  Táo Đấu Trường: 100 Táo → 1 Chìa khóa vàng, 11/999999, types 15 như ảnh
-PASS  16 mục "chưa chụp bên trong" (không có tính năng cũ) = 1 dòng tạm types 100 với nội dung "Đang cập nhật" (16)
+PASS  15 mục "chưa chụp bên trong" (không có tính năng cũ) = 1 dòng tạm types 100 với nội dung "Đang cập nhật" (15)
+PASS  mục Daily giữ 4 loại sự kiện cũ của mock (8/10/19/20) nên tính năng nhận thưởng cũ không mất — 8,10,19,20
 PASS  6 mục Phúc Lợi Ngày giữ loại sự kiện thật (Gold Spent 6, Diamond Spent 5, Arena Battle 12, Ninjutsu Training 21, Free Gold 17, Free Stamina 16) và vẫn có mốc + quà để nhận
 PASS  7D Login: chu kỳ tuần 23:00 (from 2026-10-25 23:00 → to 2026-11-01 22:59)
 PASS  cửa sổ tuần bám đúng mốc 2026-10-25 23:00 như ảnh (không trôi)
@@ -58,17 +59,17 @@ PASS  lượt đổi của nhân vật +1 (process = 1)
 PASS  types 15 KHÔNG đánh dấu đã nhận (client vẽ nút Đổi cho mọi lượt — ActivityItemRender.js:116-118)
 PASS  đổi lượt 2 vẫn được, trừ tiếp 1000 KC
 PASS  dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP kèm SỐ cần: Cần nâng cấp VIP (cần 20)
-PASS  mục "Đang cập nhật" (types 100) từ chối nhận thưởng: Yêu cầu không hợp lệ: hoạt động này chỉ để xem, chưa có nội dung để nhận
+PASS  mục "Đang cập nhật" (types 100) từ chối nhận thưởng: Chưa đủ tiến độ nhận thưởng (0/5)
 PASS  3 mục Roulette là sự kiện VÒNG QUAY thật (types 101 = ActiveView.TYPE_ZUAN_PAN, client vẽ icon bánh xe) — 101,101,101
 PASS  LuckyInfo có vòng quay cho CẢ 3 mục (id 4003001,4004001,9101) — không trả map rỗng
-PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":105,"player_name":"","item":10030}]
+PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":107,"player_name":"","item":0}]
 PASS  quay vàng: bộ đếm lượt quay vàng +1 (giá mỗi lượt = gold_cost 50000, 0 → 1)
 PASS  quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (0 → 1)
 PASS  Free Stamina (types 16) +1 sau khi mua thể lực (0 → 1)
 PASS  nhận được thưởng Free Stamina như trước T12b: +50.000 vàng (50000)
 PASS  Free Gold (types 17) +1 sau khi mua vàng
 PASS  nhận được thưởng Free Gold (50 kim cương) như trước T12b
-PASS  sang chu kỳ mới: 28 sự kiện có chu kỳ được reset
+PASS  sang chu kỳ mới: 31 sự kiện có chu kỳ được reset
 PASS  mục tuần (7D Login): tiến độ + đã nhận về 0 ở chu kỳ mới
 PASS  mục ngày (Nạp Mỗi Ngày): tiến độ về 0 ở chu kỳ mới
 PASS  sự kiện dài hạn (VIP Pack / Đổi Thưởng / Táo Đấu Trường) KHÔNG bị reset

@@ -49,7 +49,8 @@ Mỗi **mục menu** = một `kind`; các **dòng trong mục** = các sự ki�
 | 2 Đổi Thưởng | Equip, Diamond, Spin, Armlet(S), Key, Pumpkin, Candy, Medal, Avatar, Doll, Stamp, Soul, Scroll Exchange | 4 / 4 / 38 / 1 tạm / 1 tạm ×9 | 15 (đổi thưởng) | 2023.12.31 23:00 – 2030.12.31 22:59 (mọi mục) |
 | 3 Phúc Lợi Ngày | 2026 - 7D Login | 7 (Day 1…7) | 7 (đăng nhập) | 2026.10.25 23:00 – 2026.11.1 22:59, **lặp tuần** |
 | 3 Phúc Lợi Ngày | Gold Spent, Diamond Spent, Arena Battle, Ninjutsu Training, Free Gold, Free Stamina | 1 dòng mỗi mục | 6 / 5 / 12 / 21 / 17 / 16 (TYPE_GOLD_COST… TYPE_BUY_SP) | như 7D Login (lặp tuần) |
-| 3 Phúc Lợi Ngày | Shadow Arena, Daily | 1 tạm mỗi mục (2) | 100 | như 7D Login (lặp tuần) |
+| 3 Phúc Lợi Ngày | Daily | 4 dòng (quay vòng quay 5 lượt, mở rương ×10, dùng 10 vật phẩm, cướp mỏ 1 lần) | **19 / 8 / 10 / 20** — giữ tính năng cũ | như 7D Login (lặp tuần) |
+| 3 Phúc Lợi Ngày | Shadow Arena | 1 tạm | 100 | như 7D Login (lặp tuần) |
 | 4 Nạp Tích Lũy | Nạp Mỗi Ngày | 10 ($1…$800) | 1 (tổng nạp) | 2026.10.31 23:00 – 2026.11.1 22:59, **lặp ngày** |
 | 4 Nạp Tích Lũy | Single Recharge, 3 Days Recharge, Weekly Recharge | 1 tạm mỗi mục | 100 | theo mục cùng nhóm (lặp ngày) |
 | 99 Sự Kiện Khác | Táo Đấu Trường | 1 | 15 | 2020.1.1 07:00 – 2033.5.18 10:33 (dài hạn) |
@@ -63,10 +64,12 @@ mốc + quà** của chúng, chỉ đổi tên/thời gian/vị trí menu cho đ
 `gold_cost` 50.000 và kim cương `stone_cost` 100, dùng chung nội dung vòng quay sẵn có; vòng quay riêng cho
 Huân Chương chưa có dữ liệu vì ảnh chưa chụp bên trong), 6 mục Phúc Lợi Ngày giữ loại cũ (Gold Spent 6,
 Diamond Spent 5, Arena Battle 12, Ninjutsu Training 21, Free Gold 17, Free Stamina 16 — mốc + quà giữ nguyên).
-4 sự kiện bịa của mock cũ **không có mục nào trong ảnh** (types 19 quay vòng, 8 ten-pull, 10 tiêu vật phẩm, 20
-cướp mỏ) nên không còn dòng lịch nào dùng — bảng `side_effects` vẫn cộng các types đó nếu sau này có ảnh; chi
-tiết ở `reports/T12b.md` mục "Sửa theo review". `Shadow Arena` (loại đã biết = 18, số trận Đấu Trường Bóng Tối) và `Daily` vẫn là dòng tạm
-`types 100` vì ảnh chưa chụp mốc/quà — **16 mục tạm** cả thảy.
+4 sự kiện còn lại của mock cũ (types 19 quay vòng quay, 8 mở rương ×10, 10 dùng vật phẩm, 20 cướp mỏ) không
+có mục RIÊNG trong ảnh, nên được đặt vào mục **"Daily"** (ảnh chụp được tên nhưng chưa chụp bên trong) với
+nguyên loại/mốc/quà cũ: giữ được tính năng nhận thưởng và bảng `side_effects` vẫn có chỗ cộng tiến độ. Nếu
+người dùng chụp bên trong "Daily" thấy khác thì chỉ cần đổi tên/mốc/quà 4 dòng đó. Chi tiết ở
+`reports/T12b.md` mục "Sửa theo review". `Shadow Arena` (loại đã biết = 18, số trận Đấu Trường Bóng Tối) vẫn là
+dòng tạm `types 100` vì ảnh chưa chụp mốc/quà — **15 mục tạm** cả thảy.
 
 **Luật thời gian (một chỗ: `events_schema.windowOf`)** — mỗi sự kiện có `from`/`to` (giây epoch của giờ VN).
 `cycle: "forever"` = giữ nguyên khoảng. `cycle` khác `forever` = **lặp lại đúng độ dài đã ghi**, bắt đầu từ
