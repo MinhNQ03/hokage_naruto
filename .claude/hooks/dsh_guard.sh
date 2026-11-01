@@ -21,6 +21,7 @@ has '180\.93\.102\.45' && block "không đưa IP production vào client"
 
 # Test/tool tự nối Postgres phải chạy trên DB *_test: db.env là DB THẬT của người dùng (sự cố 1/11 T12a).
 [ $shell = 1 ] && has '(node[^|;&]*work/tools/(tests/|journey/|t7b_harness|t10_verify|delta_audit|new_account_audit)|regress\.sh)' && ! has 'PGDATABASE=[A-Za-z0-9_]*_test' && block "chạy test/regress phải ghi rõ PGDATABASE=ninja_test (db.env trỏ DB THẬT của người dùng)"
+[ $shell = 1 ] && has '(^|[;&|( ])psql\b' && ! has 'ninja_test' && block "psql phải trỏ DB test (PGDATABASE=ninja_test hoặc -d ninja_test) — db.env là DB THẬT"
 
 # Vùng sở hữu + hook do Claude quản: job KHÔNG được sửa bằng bất kỳ cách nào (kể cả lệnh shell) — T12b2 từng tự dời owners/*.base để né kiểm.
 own_prot='(work/tools/dsh/owners/|\.claude/)'
