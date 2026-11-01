@@ -1,0 +1,15 @@
+== db=ninja_test schema=t8972_t11i mock=9087 ==
+PASS  mở Vĩ thú đầu (đủ 20 hồn) -> reply Beasts có 1 con lv1 — [{"beast_id":30001,"hero_id":10070,"lv":1,"exp":0}]
+PASS  UnlockBreast KHÔNG push Beast dạng mảng
+PASS  cho ăn -> push Beast là MỘT bản ghi có hero_id/beast_id — {"hero_id":10070,"beast_id":30001,"lv":3,"exp":450}
+PASS  1050 exp -> lên sao 3, exp còn 450 — lv3 exp450
+PASS  trừ vàng = 1050 × 100 — trừ 105000
+PASS  BeastInfo đọc lại đúng lv 3 / exp 450 — {"beast_id":30001,"hero_id":10070,"lv":3,"exp":450}
+PASS  cho ăn tràn -> đạt cấp tối đa 10 — {"hero_id":10070,"beast_id":30001,"lv":10,"exp":0}
+PASS  phần tràn không mất vàng: chỉ trừ 7 950 × 100 — trừ 795000
+PASS  đã đầy cấp -> cho ăn bị từ chối (đúng lý do) — {"code":43003,"msg":"Yêu cầu không hợp lệ: Vĩ thú đã đạt cấp tối đa"}
+PASS  VIP 6 nâng bằng KC -> lỗi cần VIP 7 — {"code":16001,"msg":"Cần nâng cấp VIP (cần 7)"}
+PASS  VIP 7: 500 KC -> +5000 exp (push một bản ghi) — {"hero_id":10070,"beast_id":30002,"lv":5,"exp":1000} KC -500
+PASS  DailyInfo.BEAST_STONE_EXP = 1 — 1
+
+TỔNG: 12 PASS / 0 FAIL

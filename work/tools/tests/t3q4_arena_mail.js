@@ -7,6 +7,7 @@
 // MOCK_TEST=1, chỉ nhận từ loopback, giống /__shutdown) để không phải chờ tới 21:00. Mọi số kỳ vọng lấy
 // từ config qua oracle (arenaRankBox / boxRewards / CONF.daily_task.amount).
 const path = require("path");
+const ARENA = require("../arena_foe");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const O = require("../spec/oracle_modes");
@@ -89,6 +90,25 @@ function boxReward(conf, boxId) {
   await s.ask("PlayerInfo", []);
 
   // ---------- 1. Hạng đấu trường của nhân vật + hộp thư nhận thư hạng của kỳ đang tới hạn ---------
+  // T12 (arena_ladder.js): tài khoản mới nhận hạng TRỐNG ngẫu nhiên 2000–4000, còn `arena_rank_box` chỉ
+  // có rương tới hạng 200 ⇒ phải leo vào top 200 bằng một trận THẮNG thật (ArenaFight + ArenaFightReport
+  // như client báo kết quả), rồi mới kiểm thư thưởng hạng của mốc đó.
+  const need = async () => {
+    let mine = Number(((await s.ask("ArenaInfo", [])).data || {}).rank.rank) || 0;
+    if (mine > 0 && mine <= 200) return mine;
+    let foe = 0;
+    for (let r = 200; r >= 1 && !foe; r--) {
+      const id = ARENA.npcId(r); // NPC = 900000 + hạng, nguồn duy nhất: arena_foe/arena_ladder
+      if (!(await s.ask("PlayerArenaInfo", [id])).error) foe = id;
+    }
+    if (!foe) throw new Error("không tìm được đối thủ hạng ≤ 200 trong bảng xếp hạng");
+    await s.ask("ArenaFight", [foe, 1, "", "", 1]);
+    const rep = await s.ask("ArenaFightReport", [foe, 1, 0]);
+    if (rep.error) throw new Error("ArenaFightReport: " + JSON.stringify(rep.error));
+    mine = Number(((await s.ask("ArenaInfo", [])).data || {}).rank.rank) || 0;
+    return mine;
+  };
+  await need();
   const arena = (await s.ask("ArenaInfo", [])).data || {};
   // #46: ArenaInfo.rank nay là OBJECT PkVo của chính người chơi (PkView.js:68 `new PkVo(data.rank)`).
   const rank = Number((arena.rank || {}).rank);
@@ -181,12 +201,16 @@ function boxReward(conf, boxId) {
     return types;
   };
   const typesOf = await evInfo();
+  // Tiến độ theo type, BỎ các type không có bộ đếm riêng: 13 = cấp VIP hiện tại (không reset theo chu kỳ,
+  // đúng ảnh VIP Pack "13/1"), 15 = số lượt đổi, 100 = chỉ hiển thị, 101 = vòng quay. Cộng cả chúng vào rồi
+  // đòi "về 0" là sai mô hình (12 dòng types 13 × VIP 8 = 96).
+  const DERIVED_TYPES = [13, 15, 100, 101];
   const proc = async () => {
     const l = (await s.ask("GetAllEventsProcess", [])).data.process_list;
     const out = {};
     for (const p of l) {
       const t = typesOf[p.event_id];
-      if (t !== undefined) out[t] = (out[t] || 0) + Number(p.process || 0);
+      if (t !== undefined && DERIVED_TYPES.indexOf(t) < 0) out[t] = (out[t] || 0) + Number(p.process || 0);
     }
     return out;
   };

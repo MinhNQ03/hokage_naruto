@@ -271,7 +271,13 @@ function arenaRankBox(rank) {
   return CONF.arena_rank_box.find((b) => r >= Number(b.rank_start) && r <= Number(b.rank_end)) || null;
 }
 
-const arenaRank = (st) => Number(stateOf(st).arena.rank) || 0;
+// Hạng đấu trường: bảng xếp hạng CHUNG của server (arena_ladder.js) là nguồn — người bị khiêu chiến lúc
+// offline có hạng mới trong bảng dù bản sao arena.rank trong state của họ chưa kịp đổi.
+const arenaRank = (st) => {
+  const s = stateOf(st);
+  const fromLadder = s && s.player ? require("./arena_ladder").rankOf(s.player.id, s.server_id) : 0;
+  return fromLadder || Number(s.arena.rank) || 0;
+};
 
 // Thư hạng tới hạn mà chưa phát -> {rank, boxId} (null khi chưa tới hạn / hạng ngoài bảng).
 function pendingArenaMail(st, nowSec) {

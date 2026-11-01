@@ -1,0 +1,15 @@
+# T12a — regress xanh nhánh T12 (chat / đấu trường / vĩ thú + test/audit cũ). File sự kiện thuộc T12b.
+!^work/server/(activity_store|events_schema)\.js$
+!^work/server/event_
+!^work/server/data/events\.json$
+!^work/server/handlers/(zz_events|zzz_events_[a-z_]+)\.js$
+!^work/client/src/modules/active/
+!^work/client/src/baseModel/Activity\.js$
+!^work/admin/
+!^work/tools/tests/(t12b_|t7b_cycle\.js$|t4a_activities\.js$)
+!^work/tools/dsh/owners/
+!^\.claude/
+^work/server/
+^work/client/src/modules/(pk|chat|tails)/
+^work/tools/
+^work/docs/game_spec/(dau_truong|beast|chat)[a-z0-9_]*\.md$

@@ -3,11 +3,16 @@
 // and EMPTY (no row to check).
 const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
 const specs = require("./records_spec.json");
-const PARAMS = { Hero: [10010], Item: [10], Equip: [20001], NinjaTool: [1], PlayerArenaInfo: [900001], DugTreasure: [], TreasureInfo: [] };
+// PlayerArenaInfo cần fighter_id CÓ THẬT: từ T12 (arena_ladder.js) NPC = 900000+hạng nên 900001 chỉ
+// tồn tại khi hạng 1 trống ⇒ lấy đối thủ từ MatchFighters (PkView.js:97-100) thay vì viết cứng.
+const PARAMS = { Hero: [10010], Item: [10], Equip: [20001], NinjaTool: [1], DugTreasure: [], TreasureInfo: [] };
 const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
 const pending = new Map();
 ws.on("message", (m) => { const p = JSON.parse(m.toString()); const cb = pending.get(p.func_name); if (cb) { pending.delete(p.func_name); cb(p); } });
-const ask = (cmd) => new Promise((r) => { pending.set(cmd, r); ws.send(JSON.stringify({ func_name: cmd, params: PARAMS[cmd] || [] })); setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); r({ timeout: true }); } }, 1500); });
+const ARENA = require("./arena_foe");
+const params = async (cmd) => PARAMS[cmd] || (cmd === "PlayerArenaInfo" ? [await ARENA.foeId((c, p) => askOne(c, p))] : []);
+const askOne = (cmd, prm) => new Promise((r) => { pending.set(cmd, r); ws.send(JSON.stringify({ func_name: cmd, params: prm || [] })); setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); r({ timeout: true }); } }, 1500); });
+const ask = async (cmd) => askOne(cmd, await params(cmd));
 function walk(v, path) {
   for (const k of path) {
     if (v == null) return undefined;

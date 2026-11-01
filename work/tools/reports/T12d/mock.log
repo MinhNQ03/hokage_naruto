@@ -1,0 +1,245 @@
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin (thay đổi từ web admin)
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+MOCK_RESET: đã xoá nhân vật/tài khoản/state server trong ninja_test
+Mock backend on http://127.0.0.1:8975
+[HTTP] api=get_server_list
+[HTTP] api=signup
+[HTTP] api=get_server_list
+[HTTP] api=get_notifications
+[WS] <- Login [1,"3c559f4d329d71815b69a9727520a736af3d8434f61499a6",0]
+[WS] <- GetLastGuide []
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[WS] <- Set ["enterFight",1]
+[WS] <- SetLastDialog [500011]
+[WS] <- SetLastDialog [500011]
+[WS] <- SetLastDialog [500011]
+[WS] <- SetLastDialog [500011]
+[WS] <- SetLastDialog [500011]
+[HTTP] api=signup
+[HTTP] api=get_server_list
+[HTTP] api=get_notifications
+[WS] <- Login [2,"bdfb0a65f23b38afbf3a58e66904f7991c7ce6c7c3dcde23",0]
+[WS] <- GetLastGuide []
+[WS] <- SetLastDialog [500011]
+[WS] <- SetLastDialog [500011]
+[WS] <- SetLastGuide [1]
+[WS] <- PlayerInfo []
+[WS] <- Time []
+[WS] <- SetLastDialog [500011]
+[WS] <- BagInfo []
+[WS] <- GetSecrets []
+[WS] <- ChapterInfo []
+[WS] <- GetHeros []
+[WS] <- BeastInfo []
+[WS] <- Get ["releaseSkill"]
+[WS] <- GetFaceBookUrl []
+[WS] <- GetAllEvents []
+[WS] <- GetAllEvents []
+[WS] <- ChatMessage [-2]
+[WS] <- SignInInfo []
+[WS] <- ServerInfo []
+[WS] <- DailyInfo []
+[WS] <- SpInfo []
+[WS] <- LanternInfo []
+[WS] <- Time []
+[WS] <- Set ["enterFight",0]
+[WS] <- LuckyInfo []
+[WS] <- GetAllEventsProcess []
+[WS] <- GetLvRewardInfo []
+[WS] <- PlayerLuckyInfo [9101]
+[WS] <- MessageInfo []
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_1001"]
+[WS] <- SetLastGuide [2]
+[WS] <- Time []
+[WS] <- CreateRole ["ChatA01"]
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- DailyInfo []
+[WS] <- ServerInfo []
+[WS] <- SetLastGuide [3]
+[WS] <- BuyBox [1,1]
+[WS] <- ServerInfo []
+[WS] <- DailyInfo []
+[WS] <- ServerInfo []
+[WS] <- SetLastGuide [4]
+[WS] <- BuyBox [2,1]
+[WS] <- ServerInfo []
+[WS] <- DailyInfo []
+[WS] <- ServerInfo []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 2)
+[WS] <- SpInfo []
+[WS] <- Time []
+[HTTP] api=signin
+[WS] <- Login [2,"1d8e148e1d9944877564842f12ee2d08ba610883ab8183b6",0]
+(node:342807) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WS] <- PlayerInfo []
+[WS] <- CreateRole ["ChatB01"]
+[WS] <- Chat [0,"",0,"B: xin chào thế giới vnvhq",0]
+[WS] <- Chat [0,"",0,"B: tin thứ hai (mới nhất phải ở TRÊN) vnvhq",0]
+[WS] <- GetPlayerId ["ChatA01"]
+[WS] <- Chat [-2,"ChatA01",1,"B: nhắn riêng cho A vnvhq",0]
+[WS] <- LsvChatSend ["B: chào cả liên server vnvhq",0]
+[WS] <- SendLatern ["B hô to: vnvhq"]
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- SpInfo []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[admin-notify] ngắt 1 kết nối của tài khoản bị khoá 1
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[HTTP] api=signin
+[WS] <- Login [1,"8bd0019332cc6b1f5bd94039261d4a561543be6cd2f12cb9",1]
+[WS] <- Time []
+[WS] <- BuyBox [2,1]
+[WS] <- DailyInfo []
+[WS] <- ServerInfo []
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nhân vật 1 nhận 1 thư (đẩy 1 socket)
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_1001"]
+[admin-notify] nhân vật 1 nhận 1 thư (đẩy 1 socket)
+[admin-notify] nhân vật 2 nhận 1 thư (đẩy 1 socket)
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_1001"]
+[admin-notify] nhân vật 1 nhận 1 thư (đẩy 1 socket)
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_1001"]
+[admin-notify] thông báo mới (mọi server) — đẩy 2 socket
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] nhân vật 1 nhận 1 thư (đẩy 1 socket)
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_1001"]
+[admin-notify] áp 2 delta của admin cho nhân vật 1 (audit 5)
+[admin-notify] server 1 -> maintenance, đẩy thông báo cho 0 socket
+[admin-notify] server 1 -> closed, đẩy thông báo cho 0 socket
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 2)
+[admin-notify] 1 delta bị từ chối cho nhân vật 1: item 10010 chỉ còn 6, không trừ được 999999
+[admin-notify] áp 0 delta của admin cho nhân vật 1 (audit 3), 1 bị từ chối
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 4)
+[WS] <- ServerInfo []
+[WS] <- DailyInfo []
+[WS] <- GetAllEvents []
+[WS] <- GetAllEventsProcess []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 5)
+[WS] <- SetLastGuide [5]
+[WS] <- SetLastDialog [500011]
+[WS] <- ServerInfo []
+[WS] <- ChapterCountInfo [50011,1]
+[WS] <- GetChapterPerDayCountMulti [1]
+[WS] <- Time []
+[WS] <- BeforeFight [50011,1,"10070,10020,10250",""]
+[WS] <- GetLastDialog []
+[WS] <- SetLastGuide [6]
+[WS] <- Set ["enterFight",1]
+[WS] <- Time []
+[WS] <- Time []
+[HTTP] api=signin
+[WS] <- Login [1,"8e9202620416043fc831c1c2e7a5e4964de03fd330532de7",0]
+[WS] <- PlayerInfo []
+[HTTP] api=signin
+[WS] <- Login [2,"3ddf4147f1a33ebca8cebbd88542ece2567eb9d7ef699452",0]
+[WS] <- PlayerInfo []
+[WS] <- Time []
+[WS] <- CreateGroup ["CHAT",20806]
+[WS] <- PlayerGroupInfo []
+[WS] <- ApplyGroup [1]
+[WS] <- GroupApplyLogList [1]
+[WS] <- AduitGroupApplyLog [2,1]
+[WS] <- Chat [-1,"",0,"A: chào cả bang (tin A)",0]
+[WS] <- Chat [-1,"",0,"B: chào cả bang (tin B, mới nhất)",0]
+[WS] <- ChatMessage [-1]
+[WS] <- SetLastDialog [500113]
+[WS] <- Set ["releaseSkill",1]
+[WS] <- Time []
+[WS] <- AfterFight ["chapter-1793513635730-1",true,3]
+[WS] <- Time []
+[WS] <- Time []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 2)
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- Time []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[admin-notify] ngắt 1 kết nối của tài khoản bị khoá 1
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nạp lại 0 mã quà tặng
+[admin-notify] nhân vật 2 nhận 1 thư (đẩy 0 socket)
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] thông báo mới (mọi server) — đẩy 0 socket
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] server 1 -> maintenance, đẩy thông báo cho 0 socket
+[admin-notify] server 1 -> closed, đẩy thông báo cho 0 socket
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[admin-notify] nhân vật 1 không online — bỏ qua delta (xử lý lúc Login)
+[HTTP] api=signin
+[WS] <- Login [1,"1b8c06e45ea437f19b77568c6d3b817b0c912219a1bde7df",1]
+[WS] <- Time []
+[WS] <- GetFaceBookUrl []
+[WS] <- SpInfo []
+[WS] <- Time []
+[WS] <- SpInfo []
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- SpInfo []
+[WS] <- PlayerGroupInfo []
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- PlayerGroupInfo []
+[WS] <- PlayerGroupInfo []
+[WS] <- BlackList []
+[WS] <- ChatMessage [-2]
+[WS] <- Set ["openChat",1]
+[WS] <- DailyGet ["WORLD_CHAT_COUNT"]
+[WS] <- ChatMessage [0]
+[WS] <- Time []
+[WS] <- ChatMessage [-1]
+[WS] <- SpInfo []
+[WS] <- ChatMessage [-2]
+[WS] <- LsvChatHistory []
+[WS] <- LsvChatHistory []
+[WS] <- LsvChatHistory []
+[WS] <- LsvChatHistory []
+[WS] <- LsvChatHistory []
+[WS] <- LsvChatHistory []
+[WS] <- LsvChatHistory []
+[WS] <- DailyGet ["PLAYER_GOODS2_COUNT_ID_11001"]
+[WS] <- DailyGet ["WORLD_CHAT_COUNT"]
+[WS] <- ChatMessage [0]
+[WS] <- Time []
+[WS] <- Time []
+[WS] <- SpInfo []
+[WS] <- Time []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 2)
+[WS] <- Time []
+[HTTP] api=signin
+[WS] <- Login [2,"45c296e4cb529fe4abc379fd7b95072538119971b08000d3",0]
+[WS] <- SendLatern ["ChatB01 hô to: chào cả server!"]
+[WS] <- Time []
+[WS] <- SpInfo []
+[admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[admin-notify] ngắt 1 kết nối của tài khoản bị khoá 1
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[admin-notify] nạp lại lịch sự kiện: 13 sự kiện
+[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát

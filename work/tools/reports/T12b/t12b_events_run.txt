@@ -1,0 +1,101 @@
+PASS  GetAllEvents trả đúng 5 nhóm 1,2,3,4,99 (thực tế 1,2,3,4,99)
+PASS  nhóm 1: 1 mục đúng thứ tự ảnh — VIP Pack
+PASS  nhóm 2: 13 mục đúng thứ tự ảnh — Equip Exchange | Diamond Exchange | Spin Exchange | Armlet(S) Exchange | Key Exchange | Pumpkin Exchange | Candy Exchange | Medal Exchange | Avatar Exchange | Doll Exchange | Stamp Exchange | Soul Exchange | Scroll Exchange
+PASS  nhóm 3: 9 mục đúng thứ tự ảnh — 2026 - 7D Login | Gold Spent | Diamond Spent | Arena Battle | Ninjutsu Training | Shadow Arena | Free Gold | Free Stamina | Daily
+PASS  nhóm 4: 4 mục đúng thứ tự ảnh — Nạp Mỗi Ngày | Single Recharge | 3 Days Recharge | Weekly Recharge
+PASS  nhóm 99: 5 mục đúng thứ tự ảnh — Táo Đấu Trường | Gold Roulette | Diamond Roulette | Medal Roulette | VIP Nạp Lần Đầu
+PASS  lịch đang chạy hợp lệ theo events_schema (0 lỗi)
+PASS  đối chứng âm: nhãn "day" mà khoảng 3 ngày bị TỪ CHỐI (windowOf sẽ dời theo 3 ngày ⇒ giờ sai): sự kiện #87 (id 184001): cycle "day" nhưng độ dài chu kỳ là 4321 phút (phải ~1440 phút = 24 giờ)
+PASS  model CỦA CLIENT dựng được CẢ 104 dòng: tên mục + dòng 2 tách đúng, content '<>' 2 dòng, items_need (types 15) và ô quà không có NaN — lỗi: 
+PASS  đối chứng âm: dòng hỏng (conditions/items sai) bị bắt: NÉM:Cannot read properties of undefined (reading 'split')
+PASS  mục VIP Pack có 12/12 dòng (VIP 9..20)
+PASS  mục Equip Exchange có 4/4 dòng
+PASS  mục Diamond Exchange có 4/4 dòng
+PASS  mục Spin Exchange có 38/38 dòng (11 ninja đọc được tên ×2 + 11 mảnh/hồn + 5 vật liệu)
+PASS  mục Armlet(S) Exchange có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  mục 2026 - 7D Login có 7/7 dòng (Day 1..7)
+PASS  mục Gold Spent có 1/1 dòng (types 6 — tiêu vàng, giữ quà cũ)
+PASS  mục Diamond Spent có 1/1 dòng (types 5 — tiêu kim cương, giữ quà cũ)
+PASS  mục Arena Battle có 1/1 dòng (types 12 — trận đấu trường, giữ quà cũ)
+PASS  mục Ninjutsu Training có 1/1 dòng (types 21 — khoá Học viện, giữ quà cũ)
+PASS  mục Shadow Arena có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  mục Free Gold có 1/1 dòng (types 17 — mua vàng, giữ quà cũ)
+PASS  mục Free Stamina có 1/1 dòng (types 16 — mua thể lực, giữ quà cũ)
+PASS  mục Daily có 4/4 dòng (types 19/8/10/20 — giữ tính năng cũ của mock)
+PASS  mục Nạp Mỗi Ngày có 10/10 dòng ($1..$800)
+PASS  mục Weekly Recharge có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  mục Táo Đấu Trường có 1/1 dòng
+PASS  mục Gold Roulette có 1/1 dòng (types 101 — vòng quay còn chạy)
+PASS  mục Diamond Roulette có 1/1 dòng (types 101 — vòng quay còn chạy)
+PASS  mục Medal Roulette có 1/1 dòng (types 101 — vòng quay còn chạy)
+PASS  mục VIP Nạp Lần Đầu có 1/1 dòng (chưa chụp bên trong → 1 dòng tạm)
+PASS  VIP Pack dùng types 13 (mốc VIP) — thanh "13/1" như ảnh
+PASS  VIP Pack 12 dòng đúng thứ tự VIP 9 → VIP 20 (VIP Pack;VIP 9 … VIP Pack;VIP 20 (Svip 5))
+PASS  mỗi dòng VIP ghi mốc chặn ở conditions[1] (client tô xám nút khi vip_lv < mốc — ActivityItemRender.js:97-106)
+PASS  VIP Pack: CẢ 12 dòng VIP 9…20 quà đúng ảnh (hồn Itachi + cuộn theo nhịp 10/20/40/60/80/100; VIP 15 có khung; VIP 16…20 = khung Svip1…5 + chìa 100…500 + bí đỏ 500…2500) — sai: 
+PASS  Equip Exchange 4 dòng: 100/10 Golden Key → rương ×10/×1, 10000/1000 KC → rương xanh ×10/×1, giới hạn x/99999 như ảnh
+PASS  Diamond Exchange: cuộn ×5 / chìa vàng ×25 như ảnh
+PASS  Spin Exchange: ĐỦ 38 dòng đúng thứ tự ảnh (11 ninja ×2 hồn ×10/×50 → chìa ×5/×25, 11 mảnh/hồn, 5 vật liệu: 1000 Bí đỏ→chìa ×50, 10000 Huân Chương→bí đỏ ×20, 1000 Kẹo/Búp bê→…, 1000 Tem→kẹo ×20) — sai: 
+PASS  7D Login dùng types 7 (đăng nhập tích luỹ) như ảnh
+PASS  7D Login Day1..7 quà đúng ảnh (KC 200 / vàng 200k / cuộn / búp bê / xanh 200 / kẹo / bí ngô + Naruto)
+PASS  7D Login: title "Tên;Dòng 2" (nút menu lấy phần trước ";" — Activity.js:42-46)
+PASS  7D Login: conditions "<ngày>,<cấp đội>" với cấp đội 1/1/1/1/1/1/1 ≤ team_lv 1 ⇒ nút KHÔNG bị tô xám (ActivityItemRender.js:104-108)
+PASS  Nạp Mỗi Ngày 10 mốc $1..$800 (types 1 = tổng nạp)
+PASS  Nạp Mỗi Ngày: ĐỦ 10 mốc $1…$800 đúng bảng ảnh (ninja ×1…×267, KC, vàng, bí đỏ = kẹo, xanh, mì, xương) — sai: 
+PASS  Táo Đấu Trường: 100 Táo → 1 Chìa khóa vàng, 11/999999, types 15 như ảnh
+PASS  15 mục "chưa chụp bên trong" (không có tính năng cũ) = 1 dòng tạm types 100 với nội dung "Đang cập nhật" (15)
+PASS  mục Daily giữ 4 loại sự kiện cũ của mock (8/10/19/20) nên tính năng nhận thưởng cũ không mất — 8,10,19,20
+PASS  6 mục Phúc Lợi Ngày giữ loại sự kiện thật (Gold Spent 6, Diamond Spent 5, Arena Battle 12, Ninjutsu Training 21, Free Gold 17, Free Stamina 16) và vẫn có mốc + quà để nhận
+PASS  7D Login: chu kỳ tuần 23:00 (from 2026-10-25 23:00 → to 2026-11-01 22:59)
+PASS  cửa sổ tuần bám đúng mốc 2026-10-25 23:00 như ảnh (không trôi)
+PASS  cửa sổ tuần đang chứa hôm nay
+PASS  Nạp Mỗi Ngày: chu kỳ ngày 23:00 (from 2026-10-31 23:00 → to 2026-11-01 22:59)
+PASS  cửa sổ ngày bám đúng mốc 2026-10-31 23:00 như ảnh
+PASS  VIP Pack: 2026.9.24 23:00 – 2036.9.21 23:00 như ảnh (dài hạn, không lặp)
+PASS  Đổi Thưởng: 2023.12.31 23:00 – 2030.12.31 22:59 như ảnh
+PASS  Táo Đấu Trường: 2020.1.1 07:00 – 2033.5.18 10:33 như ảnh
+PASS  tài khoản mới: tiến độ 0 (types 7 = 1, types 13 = cấp VIP 8), has_received = 0 — sai 
+PASS  đổi khi thiếu vật phẩm → lỗi nêu đúng món ("Không đủ Chìa khóa vàng (cần 100)"): Không đủ Chìa khóa vàng (cần 100)
+PASS  lượt đổi hỏng không trừ tiền
+PASS  đổi khi thiếu kim cương → lỗi "Không đủ kim cương (cần 100000)": Không đủ kim cương (cần 100000)
+PASS  đổi đủ điều kiện: trừ đúng 1000 kim cương (1000)
+PASS  rương nhận vào túi: +1
+PASS  lượt đổi của nhân vật +1 (process = 1)
+PASS  types 15 KHÔNG đánh dấu đã nhận (client vẽ nút Đổi cho mọi lượt — ActivityItemRender.js:116-118)
+PASS  đổi lượt 2 vẫn được, trừ tiếp 1000 KC
+PASS  dòng VIP 20 khi tài khoản chưa đủ VIP → lỗi VIP kèm SỐ cần: Cần nâng cấp VIP (cần 20)
+PASS  mục "Đang cập nhật" (types 100) từ chối nhận thưởng: Chưa đủ tiến độ nhận thưởng (0/5)
+PASS  3 mục Roulette là sự kiện VÒNG QUAY thật (types 101 = ActiveView.TYPE_ZUAN_PAN, client vẽ icon bánh xe) — 101,101,101
+PASS  LuckyInfo có vòng quay cho CẢ 3 mục (id 4003001,4004001,9101) — không trả map rỗng
+PASS  quay VÒNG QUAY VÀNG 1 lượt vẫn được (log trả về 1 dòng): [{"seq":109,"player_name":"","item":0}]
+PASS  quay vàng: bộ đếm lượt quay vàng +1 (giá mỗi lượt = gold_cost 50000, 0 → 1)
+PASS  quay VÒNG QUAY KIM CƯƠNG 1 lượt vẫn được, bộ đếm lượt quay kim cương +1 (0 → 1)
+PASS  mỗi vòng quay có bộ đếm RIÊNG (Medal Roulette vẫn 0/0 sau khi quay Gold; Gold = 1) — {"medal":{"gold":0,"stone":0,"item":0},"gold":{"gold":1,"stone":0,"item":0}}
+PASS  Free Stamina (types 16) +1 sau khi mua thể lực (0 → 1)
+PASS  nhận được thưởng Free Stamina như trước T12b: +50.000 vàng (50000)
+PASS  Free Gold (types 17) +1 sau khi mua vàng
+PASS  nhận được thưởng Free Gold (50 kim cương) như trước T12b
+PASS  sang chu kỳ mới: 31 sự kiện có chu kỳ được reset
+PASS  mục tuần (7D Login): tiến độ + đã nhận về 0 ở chu kỳ mới
+PASS  mục ngày (Nạp Mỗi Ngày): tiến độ về 0 ở chu kỳ mới
+PASS  sự kiện dài hạn (VIP Pack / Đổi Thưởng / Táo Đấu Trường) KHÔNG bị reset
+PASS  đếm ngày đăng nhập (types 7) reset theo chu kỳ
+PASS  chu kỳ mới cùng độ dài, dời đúng 7 ngày (2026-10-25 23:00 → 2026-11-08 23:00)
+PASS  có mục chu kỳ NGÀY để kiểm đường nhận sang chu kỳ mới (Nạp Mỗi Ngày;$1)
+PASS  nhận ngay sau mốc chu kỳ mới → dùng tiến độ của CHU KỲ MỚI (lỗi 'chưa đủ mốc', không phải 'đã nhận'): {"code":40007,"msg":"Chưa đủ tiến độ nhận thưởng (0/1)"}
+PASS  tiến độ + cờ đã nhận của chu kỳ trước bị xoá ngay trong lần nhận ({})
+PASS  có 12 dòng types 13 để kiểm đường nhận (12)
+PASS  đủ VIP 20 → nhận được VIP Pack Svip5: khung ×1 + chìa ×500 + bí đỏ ×2500 — {"25":1,"10140":2500,"10430":500}
+PASS  nhận xong đánh dấu ĐÃ NHẬN (client vẽ nút 'Đã nhận')
+PASS  nhận lần 2 bị chặn: {"code":40004,"msg":"Bạn đã nhận phần thưởng hoạt động này rồi"}
+PASS  có mục Táo Đấu Trường (types 15 trả bằng vật phẩm) để kiểm
+PASS  thiếu Táo (99/100) → lỗi nêu đúng "Không đủ Táo (cần 100)" và không trừ: "Không đủ Táo (cần 100)"
+PASS  đủ 100 Táo → trừ hết Táo, +1 Chìa khóa vàng (500 → 501)
+PASS  lượt đổi của Táo Đấu Trường +1
+PASS  mục Daily (types 19) đủ mốc → +100 kim cương và đánh dấu đã nhận (10000 → 10100)
+PASS  bản sao lịch sự kiện: tìm thấy dòng đổi thưởng 240004
+PASS  mock riêng cho bài kiểm hết lượt chạy ở cổng 9084 với lịch sự kiện sao lưu
+PASS  lượt 1 (giới hạn 1): đổi được
+PASS  lượt 2 khi đã hết lượt → lỗi "hết lượt": Bạn đã dùng hết lượt đổi ở mục này
+PASS  lượt bị chặn không trừ thêm kim cương (còn 9000)
+KẾT QUẢ: PASS

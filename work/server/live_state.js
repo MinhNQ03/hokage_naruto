@@ -122,7 +122,6 @@ const MISC_KINDS = {
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
   arenaLast: ["transient", "biên nhận trận Đấu Trường vừa áp, chờ ArenaFightReport", "arena_settle"],
   groupLineup: ["progress", "đội hình thủ bang chiến (z_seed_guild.js, bug #87)"],
-  arenaNpcRanks: ["progress", "hạng hiện tại của 5 NPC trong bảng xếp hạng của nhân vật (đổi khi thắng — bug #47)"],
   giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
   soulShop: ["progress", "mảnh đã mua ở shop hồn"],
   skillPts: ["progress", "điểm kỹ năng còn lại + mốc hồi"],

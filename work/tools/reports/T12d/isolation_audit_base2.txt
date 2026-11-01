@@ -1,0 +1,3 @@
+isolation_audit: 5118 lệnh trên A, 624 probe x B/C/D (không ổn định, bỏ qua: -)
+A tự thấy thay đổi ở 205 probe; B thấy dữ liệu chung server: ArenaRank, ChatMessage, LsvChatHistory, PlayerArenaInfo, BestMatchGroups, GroupRank
+KẾT QUẢ: PASS — B/S1, C/S2, D không bị A làm đổi (đối chứng rò rỉ bị bắt)

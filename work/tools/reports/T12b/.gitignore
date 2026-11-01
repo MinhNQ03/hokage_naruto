@@ -1,0 +1,9 @@
+# File sinh ra khi chạy test (không commit — xem LESSONS.md)
+events_limit_copy.json
+mock_limit.log
+client.log
+player.log
+acc.json
+acc.txt
+tut.log
+mock_8973.log

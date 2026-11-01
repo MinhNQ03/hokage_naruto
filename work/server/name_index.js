@@ -49,6 +49,12 @@ function nameTaken(serverId, name, exceptId) {
   return owner !== undefined && owner !== Number(exceptId || 0);
 }
 
+// id nhân vật mang tên này ở server (0 = không có / danh bạ chưa nạp). Nhắn riêng tra tên qua đây.
+function idOf(serverId, name) {
+  const m = byServer.get(Number(serverId));
+  return (m && m.get(key(name))) || 0;
+}
+
 function reserveName(serverId, name, id) {
   const sid = Number(serverId);
   const m = byServer.get(sid) || new Map();
@@ -61,10 +67,13 @@ function releaseName(serverId, name) {
   if (m) m.delete(key(name));
 }
 
+// Các server đã nạp danh bạ tên (chat_store dùng để tìm server của người nhận tin riêng khi họ offline).
+function servers() { return Array.from(byServer.keys()); }
+
 // Dùng cho test/tool: xoá cache để lần ensureLoaded sau đọc lại DB.
 function reset() {
   byServer.clear();
   loading.clear();
 }
 
-module.exports = { ensureLoaded, loaded, nameTaken, reserveName, releaseName, reset };
+module.exports = { ensureLoaded, loaded, servers, nameTaken, idOf, reserveName, releaseName, reset };

@@ -203,7 +203,7 @@ const RULES = {
     }
     return bad;
   },
-  // Đội hình thủ: id NPC (900001..) là dữ liệu ĐỐI THỦ (delta_audit gọi đúng id đó) — chỉ kiểm đội của
+  // Đội hình thủ: id NPC (900001..) là dữ liệu ĐỐI THỦ (delta_audit gọi đúng id của đối thủ lấy từ MatchFighters) — chỉ kiểm đội của
   // CHÍNH mình mới phải là ninja sở hữu cấp 1 (T11C: đội mình trả def_heros = danh sách ninja của mình).
   PlayerArenaInfo: (d, ctx) => {
     const bad = [];
@@ -410,6 +410,15 @@ const UNMODELED = {
   GetWorShipGold: "thờ thần chưa model",
 };
 
+// Lệnh đọc mà tài khoản MỚI phải bị TỪ CHỐI kèm đúng lý do (không phải lỗi của mock).
+// GetPlayerId tra tên trong danh bạ tên của server (server/name_index.js): tài khoản mới CHƯA đặt tên
+// nên tên trống, mà luật chat là "tên trống/tên lạ -> lỗi" (T12, chat_store.js + tests/t11g_chat.js) —
+// trả id bừa như bản cũ mới là seed. Kiểm cả chiều ngược: tên của chính mình phải ra đúng id.
+const REFUSED = {
+  GetPlayerId: (e) => (Number((e || {}).code) === 43003 && /chưa nhập tên/.test(String((e || {}).msg || ""))
+    ? [] : ["phải là lỗi 'chưa nhập tên' (tài khoản chưa đặt tên): " + JSON.stringify(e)]),
+};
+
 // ------------------------------------------------------------------ chạy
 (async () => {
   const { ws, send, me } = await connect();
@@ -417,7 +426,10 @@ const UNMODELED = {
   const paramsOf = {};
   for (const e of rpc.READ_ONLY) {
     const name = typeof e === "string" ? e : e.cmd;
-    if (e && e.params) paramsOf[name] = e.params;
+    // Chỉ nhận params TĨNH (mảng). delta_audit có entry params là HÀM (tính lại sau restore(), vd
+    // PlayerArenaInfo lấy đối thủ từ MatchFighters in-process) — hàm đó chạy trong TIẾN TRÌNH NÀY, không
+    // phải mock đang kiểm, nên không dùng được ở đây; các lệnh cần tham số có nhánh riêng bên dưới.
+    if (e && Array.isArray(e.params)) paramsOf[name] = e.params;
   }
   const readSet = new Set(rpc.READ_ONLY.map((e) => (typeof e === "string" ? e : e.cmd)));
   for (const name of Object.keys(handlers)) if (/^Get|Info$|List$/.test(name)) readSet.add(name);
@@ -427,12 +439,15 @@ const UNMODELED = {
   for (const [reason, list] of Object.entries(NOT_OWN)) for (const n of list) notOwn.set(n, reason);
   // ctx.heroes/attr phải có trước khi kiểm các lệnh khác (đội hình, chiến lực, ...), nên chạy 3 lệnh
   // nạp state trước rồi mới tới phần còn lại (vẫn là TOÀN BỘ readSet, chỉ khác thứ tự gọi).
-  const FIRST = ["PlayerInfo", "BagInfo", "GetHeros"];
+  // `ArenaInfo` phải chạy TRƯỚC `PlayerArenaInfo`: đúng luồng người chơi (mở màn Đấu trường thì server mới
+  // cấp hạng lần đầu, arena_ladder.ensureRank); chưa vào đấu trường lần nào thì `PlayerArenaInfo [mình]`
+  // trả 20003 là ĐÚNG (foeRow → rankOf = 0), không phải seed.
+  const FIRST = ["PlayerInfo", "BagInfo", "GetHeros", "ArenaInfo"];
   const order = FIRST.filter((n) => readSet.has(n)).concat([...readSet].sort().filter((n) => !FIRST.includes(n)));
   const ctx = { me, heroes: {}, attr: {} };
   let checked = 0;
   for (const name of order) {
-    const inRules = !!RULES[name];
+    const inRules = !!RULES[name] || !!REFUSED[name];
     const inNotOwn = notOwn.has(name) || !!UNMODELED[name];
     if (inRules === inNotOwn) { fail(`${name} — ${inRules ? "nằm ở cả RULES và NOT_OWN/UNMODELED" : "chưa phân loại (thêm RULES/NOT_OWN)"}`); continue; }
     const params = paramsOf[name] || (name === "PlayerArenaInfo" || name === "GetPlayerInfo" ? [me]
@@ -441,6 +456,12 @@ const UNMODELED = {
     if (r.timeout) { fail(`${name} — không trả lời`); continue; }
     if (r.error) {
       if (UNMODELED[name]) { checked++; ok(`${name} — lỗi đúng (${UNMODELED[name]})`); continue; }
+      if (REFUSED[name]) {
+        checked += 1;
+        const bad = REFUSED[name](r.error);
+        if (bad.length) fail(`${name} — ${bad.join("; ")}`); else ok(`${name} — từ chối đúng lý do`);
+        continue;
+      }
       fail(`${name} — trả lỗi: ${JSON.stringify(r.error)}`); continue;
     }
     const d = r.data && typeof r.data === "object" ? r.data : {};
@@ -450,7 +471,8 @@ const UNMODELED = {
     if (UNMODELED[name]) { fail(`${name} — phải trả lỗi (${UNMODELED[name]}) nhưng lại thành công: ` + JSON.stringify(d).slice(0, 160)); continue; }
     if (!inRules) continue; // NOT_OWN: dữ liệu NPC/cấu hình, chỉ cần trả lời được
     ctx.params = params;
-    const bad = RULES[name](d, ctx);
+    // REFUSED mà lại thành công (tài khoản có tên): vẫn kiểm bằng RULES nếu có, không tự cho qua.
+    const bad = RULES[name] ? RULES[name](d, ctx) : [];
     if (bad.length) fail(`${name} — ` + bad.join("; "));
   }
   console.log(`\nđã gọi ${checked}/${readSet.size} lệnh đọc trạng thái (${Object.keys(RULES).length} lệnh có kỳ vọng riêng, ${notOwn.size} lệnh dữ liệu NPC/cấu hình)`);

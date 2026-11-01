@@ -1,0 +1,10 @@
+FAIL  mọi trường dòng chat client đọc đều có trong dòng chat server sinh ra — modules/chat/ChatContentItemRender.js:_obj.msgX, modules/chat/ChatContentItemRender.js:_obj.msgX
+PASS  mọi lệnh chat client gửi đều có handler ở mock (trừ allowlist có lý do) — 23 chỗ gửi, 14 lệnh
+PASS  mọi khung chat có Loading.add đều có Loading.remove (không treo màn)
+PASS  chat_store có API biên bản trận cho GetChatFightData/LsvChatReplay
+PASS  chat_store có API lưu/nạp Postgres (ensureLoaded/save/idle) — chat không mất khi restart
+PASS  client parse JSON share trận đọc đúng khoá `titl`/`msg`/`type` — chat_store.shareMsg dựng {titl,msg,type}
+PASS  dòng BlackList có `target_id` (BlacklistView bỏ chặn) và `player_id` (ChatPrivateView chặn gửi)
+PASS  dòng BlackList có `name`/`icon`/`lv` (đúng tên trường BlacklistItemRedener đọc)
+
+TỔNG: 7 PASS / 1 FAIL

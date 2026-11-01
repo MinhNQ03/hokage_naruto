@@ -19,10 +19,21 @@ global.__currency = S.currency;
 global.__player = S.attr;
 const store = require(path.join(SERVER, "beast_store"));
 const social = require(path.join(SERVER, "social_store"));
+const CHAT = require(path.join(SERVER, "chat_store"));
+const chatTotal = () => Object.values(CHAT.counts()).reduce((a, b) => a + b, 0);
 // T11d: bang hội là state CHUNG của server (guild_store.js) — không nằm trong snapshot nhân vật, nên
 // audit cần khoá snapshot riêng cho cấu hình bang và một setup tạo bang THẬT (qua API của store) trước
 // khi gọi lệnh cần "đang ở trong bang".
 const guild = require(path.join(SERVER, "guild_store"));
+// Bảng hạng Đấu trường (arena_ladder.js) cũng là state CHUNG của server: một case thắng làm hạng của
+// mình đổi Ở BẢNG, nên phải trả hạng về mốc BASE cùng lúc với S.arena (nếu không mọi case sau thấy
+// "S.arena đổi" vì myRank() đồng bộ lại từ bảng).
+const LADDER = require(path.join(SERVER, "arena_ladder"));
+// Đối thủ Đấu trường lấy từ MatchFighters như client (PkView.js:97-100) — T12: NPC = 900000+hạng nên
+// `900001` chỉ tồn tại khi hạng 1 trống; viết cứng id sẽ đỏ ngay khi có nhân vật thật giữ hạng đó.
+const ARENA_FOE = require(path.join(__dirname, "arena_foe"));
+// Handler chạy ĐỒNG BỘ trong audit ⇒ dùng bản sync (hàm async sẽ trả Promise, thành fighter_id NaN).
+const arenaFoe = (i) => ARENA_FOE.foeIdSync((cmd, prm) => (handlers[cmd] ? handlers[cmd](prm) : {}), i);
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
 
 const CONF = S.CONFIG;
@@ -50,7 +61,8 @@ function snap() {
   out["S.goods2Count"] = JSON.stringify(S.goods2Count);
   // Social state (world chat + black list) and the saved formations: these are lists the player sees,
   // so a command that writes one must show up here (review point 1: chat/black list/lineup).
-  out["_chats"] = social.chats.length;
+  out["_chats"] = chatTotal();
+  out["_lsv"] = CHAT.counts().lsv;
   out["_blacks"] = social.blacks.length;
   for (const bag of LINEUP_BAGS) {
     for (const team of ["1", "2"]) {
@@ -74,6 +86,10 @@ function snap() {
   out["_name"] = String(S.attr.team_name || "");
   return out;
 }
+CHAT.clear();
+// Lần đầu mở đấu trường là lúc được cấp hạng (arena_ladder.js): gọi một lần TRƯỚC khi chụp BASE để
+// phép chụp (đọc ArenaInfo) không bị tính là "đổi state" ở case đầu tiên.
+handlers.ArenaInfo();
 const BASE = snap();
 function restore() {
   for (const k of ATTR_NUM) if ("attr." + k in BASE) S.attr[k] = BASE["attr." + k];
@@ -101,8 +117,10 @@ function restore() {
     b[m[3]] = v;
   }
   for (const t of ["arena", "goods2Count"]) Object.assign(S[t], JSON.parse(BASE["S." + t]));
+  // Hạng trên BẢNG chung phải về cùng mốc với bản sao S.arena.rank, không thì snap() kế tiếp thấy lệch.
+  LADDER.setRank(S.currentPlayerId(), Number(S.arena.rank) || 0);
   S.attr.team_name = BASE["_name"] || "";
-  social.chats.length = BASE["_chats"]; // cases only append
+  CHAT.clear(); // BASE chụp lúc kênh còn trống (xem dòng BASE = snap())
   social.blacks.length = BASE["_blacks"];
   // Bang hội là state chung của server: mỗi case bắt đầu từ "chưa có bang nào" (setup tự tạo bang khi
   // cần), nếu không bang của case trước sẽ làm lệnh của case sau đổi nghĩa.
@@ -249,12 +267,39 @@ const CASES = [
       }
       return {
         cmd: "ReceivedEventAward",
+        // Điều kiện nhận phải dựng ĐÚNG THEO LOẠI SỰ KIỆN THẬT (không phải luôn gán progress = conditions[0]):
+        //  · 100 = dòng "Đang cập nhật" — server từ chối nhận nên không phải case thành công;
+        //  · 101 = vòng quay — nhận thưởng qua `Lucky [id, tab, lượt]`, không qua ReceivedEventAward;
+        //  · 13 = mốc VIP — cần `attr.vip_lv ≥ conditions[1]`;
+        //  · 15 = đổi thưởng — cần ĐỦ vật phẩm ở conditions[2] (và còn lượt), KHÔNG lấy conditions[0] làm mốc.
         setup: () => {
+          const types = Number(ev.types);
+          if (types === 13) {
+            S.attr.vip_lv = Number(String(ev.conditions).split(",")[1]) || 0;
+            return [types, ev.id];
+          }
+          if (types === 15) {
+            const need = String(String(ev.conditions).split(";")[2] || "");
+            for (const n of need.split("-").filter(Boolean)) {
+              const [type, itemId, amount] = n.split(",").map(Number);
+              if (type === 1) S.addItem(itemId, amount);
+              else if (type === 2) S.addEquip(itemId, amount);
+              else if (type === 3) S.attr.gold = Number(S.attr.gold || 0) + amount;
+              else if (type === 4) S.attr.stone = Number(S.attr.stone || 0) + amount;
+              else if (type === 5) S.attr.sp = Number(S.attr.sp || 0) + amount;
+            }
+            return [types, ev.id];
+          }
           ACT.progress()[ev.id] = Number(String(ev.conditions).split(",")[0]) || 0;
-          return [Number(ev.types), ev.id];
+          return [types, ev.id];
         },
         params: (p) => p, expect,
-        note: "sự kiện " + ev.id + " (types " + ev.types + "): quà khớp đúng items client vẽ",
+        skip: Number(ev.types) === 100 ? "types 100 = dòng \"Đang cập nhật\" — server từ chối nhận (chỉ hiển thị)"
+          : Number(ev.types) === 101 ? "types 101 = vòng quay — nhận thưởng qua Lucky [id, tab, lượt], không qua ReceivedEventAward"
+            : undefined,
+        note: "sự kiện " + ev.id + " (types " + ev.types + "): quà khớp đúng items client vẽ" +
+          (Number(ev.types) === 13 ? " — dựng VIP " + (Number(String(ev.conditions).split(",")[1]) || 0) + " như mốc chặn conditions[1]"
+            : Number(ev.types) === 15 ? " — trao đủ vật phẩm phải trả ở conditions[2] rồi mới đổi" : ""),
       };
     });
   })(),
@@ -404,9 +449,14 @@ const CASES = [
       const t = handlers.SearchTreasure([]).treasure || {};
       return handlers.BeforePlunderTreasure([t.player_id, t.id, "10070"]).sign;
     }, params: (sign) => [sign, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ (mỏ địch vừa tìm)" },
-  { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [900001], expect: { "_arena_fights": 1 }, anyGain: true, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt), đặt CD 600 s, ghi lịch sử" },
+  { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; return arenaFoe(0); }, params: (foe) => [foe], expect: { "_arena_fights": 1 }, anyGain: true, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt), đặt CD 600 s, ghi lịch sử (đối thủ từ MatchFighters)" },
   // #47: kết quả client BÁO (ArenaFightReport) là chuẩn — hạng và lịch sử phải đổi theo nó.
-  { cmd: "ArenaFightReport", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; handlers.ArenaFight([900001, 1, "", "", 1]); }, params: [900001, 1, 0], anyGain: true, note: "báo thắng: đổi hạng + ghi lịch sử (#47)" },
+  { cmd: "ArenaFightReport", setup: () => {
+      S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 };
+      const foe = arenaFoe(0);
+      handlers.ArenaFight([foe, 1, "", "", 1]);
+      return foe;
+    }, params: (foe) => [foe, 1, 0], anyGain: true, note: "báo thắng: đổi hạng + ghi lịch sử (#47), đối thủ từ MatchFighters" },
   // #46: CD 600 s là mốc bắt đầu; chưa có CD thì từ chối (không trừ KC), đang chờ thì xoá bằng 50 KC.
   { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; }, params: [], expect: { "attr.stone": -Number(GV.ARENA_CD_COST_STONE) }, negativeGain: ["_arena_cd"], note: "đang chờ -> xoá bằng ARENA_CD_COST_STONE (50 KC)" },
@@ -437,9 +487,8 @@ const CASES = [
   { cmd: "UpgradeBaMen", params: [1], errorOnly: true, note: "chưa có dữ liệu bát môn -> lỗi" },
 
   // --- review T1c3 mục 1: những lệnh từng trả "ok" mà không lưu gì ---
-  { cmd: "Chat", params: [1, "", 0, "xin chào thế giới"], expect: { "_chats": 1 }, note: "chat share: tin nhắn vào lịch sử chat thế giới" },
-  { cmd: "LsvChatSend", params: ["alô"], expect: { "_chats": 1 }, note: "gửi chat thế giới: tin nhắn vào LsvChatHistory" },
-  { cmd: "SendLatern", params: ["loa thử"], expect: { "_chats": 1 }, note: "loa thế giới: tin nhắn vào lịch sử chat" },
+  { cmd: "Chat", params: [0, "", 0, "xin chào thế giới"], expect: { "_chats": 1 }, note: "chat thế giới: tin vào kênh Thế giới (ChatMessage [0]), KHÔNG vào Liên SV" },
+  { cmd: "LsvChatSend", params: ["alô"], expect: { "_chats": 1, "_lsv": 1 }, note: "chat Liên SV: tin vào LsvChatHistory" },
   { cmd: "AddBlack", params: [12345, 10010, 30, "Người chơi xấu"], expect: { "_blacks": 1 }, note: "chặn người chơi: vào BlackList" },
   { cmd: "RemoveFromBlack", setup: () => { handlers.AddBlack([12345, 10010, 30, "Người chơi xấu"]); }, params: [12345], expect: { "_blacks": -1 }, negativeGain: ["_blacks"], note: "bỏ chặn: ra khỏi BlackList" },
   // Player.js:649 getFrame đọc khung = floor(icon / 100000) nên icon phải mang số khung.
@@ -529,7 +578,7 @@ const READ_ONLY = [
   "GetChapterPerDayCountMulti", "GetChatFightData", "GetEventProcess", "GetFaceBookUrl",
   "GetGroupFighter", "GetGroupHires", "GetGroupLinuUp", "GetGroupResource",
   "GetHeroAwakeTasks", "GetHeroLineup", "GetHeros", "GetLastDialog", "GetLastGuide",
-  "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires", "GetPlayerId",
+  "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires",
   "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
   "Goods2Crit", "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
   "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
@@ -538,8 +587,9 @@ const READ_ONLY = [
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
-  // #46/#47: bảng xếp hạng đấu trường có 5 NPC (fighter_id 900001..900005); id khác trả lỗi 20003.
-  { cmd: "PlayerArenaInfo", params: [900001] },
+  // #46/#47: bảng xếp hạng đấu trường — đối thủ phải là fighter_id CÓ THẬT, lấy từ MatchFighters
+  // (T12: NPC = 900000+hạng, id khác trả 20003). params là hàm ⇒ tính lại sau mỗi lần restore().
+  { cmd: "PlayerArenaInfo", params: () => [arenaFoe(0)] },
   "PlayerAttr", "PlayerGroupInfo", "PlayerInfo",
   // Chỉ có 5 đối thủ bóng tối (800001..800005); id khác trả lỗi (không bịa dữ liệu) nên phải gọi bằng id thật.
   { cmd: "PlayerDarkArenaInfo", params: [800001] },
@@ -553,6 +603,10 @@ const READ_ONLY = [
 // battle replay, it only signs a session for a fight, or the state it moves lives inside another
 // module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
+  // Chat (chat_store.js): hô to chỉ đẩy chữ chạy cho người đang online — không ghi state nào.
+  SendLatern: "hô to = chữ chạy đẩy cho cả server (Lantern type 8), không lưu lịch sử chat",
+  // Nhắn riêng: tra tên người nhận trong danh bạ tên của server; tên trống / không có -> lỗi rõ.
+  GetPlayerId: "tra id người nhận theo tên (danh bạ tên server); tên trống hoặc không có -> lỗi",
   // Chỉ trả cứ điểm CÓ THẬT (mỏ của mình hoặc mỏ địch vừa tìm); id lạ thì báo lỗi thay vì bịa một
   // cứ điểm NPC mới (#57). Client chỉ gọi bằng id đã có trong danh sách (`MineralItemRender.js:391/411`).
   TreasureInfo: "chỉ trả cứ điểm có thật trong danh sách; id lạ báo lỗi (không bịa mỏ)",
@@ -606,6 +660,7 @@ const EXEMPT = {
 // no-op is right here. Anything else that answers success without moving a number is the silent
 // failure of work/tools/dsh/LESSONS.md and FAILs the audit (review T1c3 mục 2).
 const NOOP_OK = {
+  SendLatern: "chỉ đẩy gói Lantern cho người đang online (tests/t11g_chat.js kiểm người khác nhận được)",
   AfterNinjaFight: "chỉ mở wave kế trong module zz_modes",
   AfterNoEndTowerFight: "chỉ tăng tầng trong module zz_modes",
   AfterTowerFight: "chỉ tăng tầng trong module zz_modes",
@@ -650,6 +705,10 @@ const fail = (msg) => { fails.push(msg); console.log("FAIL  " + msg); };
 
 // coverage: exactly one group per effective handler
 const caseCmds = new Set(CASES.map((c) => c.cmd));
+// HỢP ĐỒNG: một entry READ_ONLY có thể có `params` là MẢNG hoặc HÀM. Hàm được gọi lại sau mỗi
+// `restore()` (cần cho lệnh phụ thuộc state vừa khôi phục, vd PlayerArenaInfo lấy đối thủ từ
+// MatchFighters). Mọi nơi TIÊU THỤ `READ_ONLY` (new_account_audit, isolation_audit) phải gọi hàm —
+// nếu không, params bị JSON bỏ qua/Number(NaN) và phép kiểm lặng lẽ kiểm nhánh lỗi.
 const roName = (e) => (typeof e === "string" ? e : e.cmd);
 const roParams = (e) => (typeof e === "string" ? undefined : e.params);
 const roSet = new Set(READ_ONLY.map(roName));
@@ -714,9 +773,11 @@ for (const entry of READ_ONLY) {
   const src = String(handlers[name]);
   if (MUTATOR.test(src)) { fail(name + " — nằm trong READ_ONLY nhưng gọi helper đổi state"); continue; }
   let ok = true;
-  const paramSets = roParams(entry) ? [roParams(entry)] : [undefined, []];
-  for (const params of paramSets) {
+  const roP = roParams(entry);
+  const paramSets = roP ? [roP] : [undefined, []];
+  for (const raw of paramSets) {
     restore();
+    const params = typeof raw === "function" ? raw() : raw;
     const before = snap();
     let reply, thrown = null;
     try { reply = handlers[name](params); } catch (e) { thrown = (e && e.message) || String(e); }

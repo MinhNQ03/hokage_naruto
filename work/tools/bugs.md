@@ -25,14 +25,14 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 56 | 17 | **78** |
-| `open` | 0 | 0 | 17 | **17**\* |
+| `fixed` | 5 | 58 | 20 | **83** |
+| `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **59** | **48** | **112** |
+| **Tổng** | **5** | **61** | **49** | **115** |
 
-\* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #49, #97, #103.
+\* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 
 ## Lỗi còn open — xếp theo mức chặn người chơi MỚI (blocker/major trước, minor ảnh hưởng ngay sau)
@@ -97,7 +97,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 46 | Đấu trường | `ArenaInfo.rank` nay là **object PkVo** của chính người chơi + thời gian chờ 600 s (`lastFightTime`, mã 20005, xoá bằng 50 KC) | major | 11 | fixed bc3f9304 | `reports/T11C/t11c_arena.txt` (21 PASS); `zz_arena.js`; `live_state.js` cdLeft |
 | 47 | Đấu trường (khiêu chiến) | Thắng/thua theo chiến lực hai đội và theo kết quả client báo (`ArenaFightReport` là chuẩn); đổi hạng (cả người thật qua `persist.editOther`), ghi `ArenaFightHistory`; vàng/điểm mỗi trận để rỗng vì config không có (dau_truong.md §9) | major | 10 | fixed bc3f9304 | `reports/T11C/t11c_arena.txt` (21 PASS); `zz_arena.js` |
 | 48 | Đấu trường → thư thưởng hạng | Không có 3 loại thư (2/6/7); `ReadMessage` bỏ qua `box_id` | major | 4 | fixed 6e31be4a — đủ thư loại 2/6/7, ReadMessage trao rương qua giveRewards | `tests/t11e_arena_mail.js` |
-| 49 | Đấu trường → mua lượt / xoá CD | Mua lượt đọc lệch dòng `goods2` (đòi VIP 2 ở lần đầu); `ClearArenaFightCD` luôn lỗi | minor | 10 | open — bộ đếm mua lượt đã đúng; **CD đấu trường chưa có** (#46) | `ws_verify.txt [49]` `PLAYER_GOODS2_COUNT_ID_3001`=1, ClearArenaFightCD = "không có thời gian chờ"; `zzz_shop.js:26-30` |
+| 49 | Đấu trường → mua lượt / xoá CD | Mua lượt đọc lệch dòng `goods2` (đòi VIP 2 ở lần đầu); `ClearArenaFightCD` luôn lỗi | minor | 10 | fixed bc3f9304 — CD 600 s có thật (#46); mua lượt đếm theo dòng `goods2` của bộ đếm, `ClearArenaFightCD` trừ 50 KC và đưa `lastFightTime` về 0 (chỉ báo lỗi khi KHÔNG chờ) | `tests/t11c_arena.js`; `t10_verify.js [49]` |
 | 50 | Lôi Đài bóng tối (HUD) | Thiếu `hour_point`/`total_point` ⇒ "undefined/h" và số tổng rỗng | minor | 11 | open | `ws_verify.txt [50]` keys=rank,fightCount; `ShadowView.js:265` |
 | 51 | Lôi Đài → nhận điểm mùa | `ReceiceDarkArenaRecordPoint` báo "chưa hỗ trợ" ⇒ nút Nhận không chạy | minor | 12 | open | `ws_verify.txt [51]` error 42000; `zzz_unmodeled.js:25` |
 | 52 | Liên server (Lv70) | 5 lệnh fight trả err_code ⇒ toast **tiếng Anh** "needs a real battle replay" | minor | 5 | chấp nhận (cần server thật — TASKS_NEXT mục 2; lỗi nay là tiếng Việt mã 42000) | `ws_verify.txt [52]` CrossServerStatus all false + `CrossArenaFight` msg tiếng Việt |
@@ -147,7 +147,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 96 | Thành tựu | `ReceiveAchievement` báo "chưa có"; `ServerInfo` không nhớ `PLAYER_ACHIEVEMENT_*` | major | 12 | fixed 4d3e0293 | `ws_verify.txt [96]` KC +20, `PLAYER_ACHIEVEMENT_10001=1` |
 | 97 | Battle pass | Chỉ cộng gold/sp, bỏ `kind` khác; `season.end` **trượt mỗi lần gọi**; state dùng chung | minor | 4 | open — state nay theo nhân vật + đủ 4 kind (grantActive); **`season.end` vẫn trượt** | `ws_verify.txt [97]` end 1796053048→1796053049; `z_seed_battlepass.js:23` |
 | 98 | Đấu trường giới hạn | 8 lệnh `LimitedArena*` **không có handler**; `LimitedArenaInfo` trả `{}` không kèm lỗi (giả thành công) | minor | 12 | open | `ws_verify.txt [98]`; không có trong `rpc_handlers.loadHandlers()` |
-| 99 | Đấu trường (xem lại trận) | `ArenaFightReport` **không có handler** ⇒ `ReplayScene` chờ 15 s rồi toast "Kết nối server thất bại!" | minor | 12 | open | `ws_verify.txt [99]`; `ReplayScene.js:709-757` |
+| 99 | Đấu trường (xem lại trận) | `ArenaFightReport` **không có handler** ⇒ `ReplayScene` chờ 15 s rồi toast "Kết nối server thất bại!" | minor | 12 | fixed bc3f9304 — có handler `ArenaFightReport` (kết quả client báo là chuẩn; trận hết hiệu lực → mã 18006) | `tests/t11c_arena.js`; `t10_verify.js [99]` |
 | 100 | Đổi tên nhân vật (TJ) | Trùng #25: lệnh trả "thành công" mà không đổi tên/không trừ KC | major | 10 | trùng #25 (fixed 7cebe2bf) | `ws_verify.txt [100]` |
 | 101 | Tutorial (bước 13–18) | Tutorial **dừng ở "Nhấp trang bị"** (bước 8); không dạy Thành tựu/Kỹ năng | minor | 2 | cần click (nguyên nhân — thành tựu chưa model — đã sửa 4d3e0293) | `reports/TJ/tj1_73_equip.png`; `journey.js` 35/35 |
 | 102 | Intro (nút "Bỏ qua") | Bấm "Bỏ qua" nhảy **qua cả trận tutorial**, mất phần dạy chiến đấu | minor (nghi) | 8 | cần click | `reports/TJ/tj2_03_intro.png`, `tj2_04_after_skip.png` |
@@ -161,6 +161,9 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 110 | Đăng ký tài khoản | Nhãn **tiếng Trung "确认密码"** ở ô thứ 3 | minor | 9 | fixed fc4fb071 | `reports/T4b/t4b_40_signup_after.png`; `scan_chinese` |
 | 111 | Điểm danh (tự nhận) | Mở màn là **tự nhận** thưởng, lịch ghi "đã điểm danh 31 lần" | major | 10 | trùng #17 (fixed 909f52c5) | `reports/TJ/tj4_06_signin.png`; `ws_verify.txt [17]` |
 | 112 | Thành tựu (nhận thưởng) | Server kiểm `pre_id` + `target_type` (1/3/4/5/6/7/8) trước khi trao thưởng; chưa đạt ⇒ lỗi 24002 | minor | 10 | fixed 3692be2f | `reports/T11C/t11c_minors.txt`; `zzz_achievements.js` reached() |
+| 113 | Đấu trường → Bảng XH | Bảng xếp hạng TRẮNG + toast "Có lỗi khi hiển thị dữ liệu" (top 1–3 bể): PkRankView lấy khoá mảng làm hạng ⇒ hạng 0 ⇒ thiếu ảnh `pvp_panel_0` | major | 11 | fixed cce08c00 | `reports/T12c/83_rankview.png` (trước), `reports/T12c/85_rank_fixed.png` (sau); `tests/t12c_arena.js` |
+| 114 | Chat (giao diện) | Tab Thế giới mở ra không nạp lịch sử; nhãn tab Riêng bị ô nhập đè; Hô to ghi "VIP1 trở lên" trong khi cần VIP 12 | minor | 9 | fixed 8ba052a8 | `reports/T12c/101_chat_private.png` → `reports/T12c/103_private_final.png`; `tests/t12c_chat.js` |
+| 115 | Đấu trường → danh sách đối thủ | Đối thủ **hiện trong danh sách** nhưng bấm đánh báo "Chưa tìm thấy đối thủ" (20003): hạng đang do một người thật giữ mà người đó chưa có thẻ đội thủ (chỉ được cấp hạng qua `MatchFighters`/`ArenaRank`, chưa từng gọi `ArenaInfo`, rồi offline) ⇒ danh sách vẽ NPC `900000+hạng` còn `ArenaFight` lại từ chối chính NPC đó | major | 13 | fixed eb41ce94 4ceda6d7 | `tests/t12e_arena_foe_fightable.js` (18 kiểm tra); đối chứng âm trên code cũ 7 FAIL: `reports/T12e/negctl_arena_old_code.txt` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
@@ -190,6 +193,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 10 | Lệch đặc tả config | Số/giá/lượt/điều kiện không theo `ConfigData.json` (gồm "con số không đổi") |
 | 11 | Reply sai dạng | Field sai kiểu/tên ⇒ client đọc ra undefined/`[object Object]`/TypeError |
 | 12 | Thiếu model | Lệnh chưa có handler hoặc trả "chưa hỗ trợ" ⇒ tính năng không chơi được |
+| 13 | State lệch giữa danh sách và lệnh | Danh sách trả ra một mục (đối thủ/hạng/thành viên) mà lệnh thao tác trên chính mục đó lại từ chối "không tìm thấy"/"không hợp lệ" |
 
 ## Ghi chú T11d — Bang hội (#81–#86), 2026-11-01
 

@@ -50,4 +50,12 @@ function addExp(beast, n) {
   return beast;
 }
 
-module.exports = { BEAST_IDS, SOUL_NEED, soulNeeded, unlockBeasts, addExp, maxLv, get beastsByHero() { return beasts(); } };
+// Exp còn thiếu để lên cấp tối đa (exp nạp quá mức này bị bỏ — client trừ nó khỏi giá vàng,
+// TailsUpgrade.js `_virtual_exp_out`).
+function expToMax(beast) {
+  const top = maxLv[beast.beast_id] || 1;
+  let need = 0;
+  for (let lv = beast.lv; lv < top; lv++) need += upgExp[beast.beast_id + ":" + lv] || 0;
+  return Math.max(0, need - (Number(beast.exp) || 0));
+}
+module.exports = { BEAST_IDS, expToMax, SOUL_NEED, soulNeeded, unlockBeasts, addExp, maxLv, get beastsByHero() { return beasts(); } };

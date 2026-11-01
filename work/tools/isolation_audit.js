@@ -22,8 +22,11 @@ const { CASES, READ_ONLY } = require("./delta_audit");
 
 // Display commands that SHOULD show what other players on the same server did: only the listed
 // fields may change on B/D; every other field of the reply is per character and must not.
+// Kênh chung MỌI server (kể cả C ở server khác): Liên SV đúng nghĩa là liên server (chat_store.js).
+const CROSS_SHARED = { LsvChatHistory: true };
 const SHARED = {
-  LsvChatHistory: ["chats"], // chat thế giới chung theo server
+  LsvChatHistory: ["chats"], // kênh Liên SV chung mọi server
+  ChatMessage: ["chats"], // kênh Thế giới chung theo server (tab Bang/Riêng chỉ có tin của mình)
   GuildGrowthInfo: ["level", "exp", "expRequired", "fund", "skills"], // bang chung theo server; cống hiến/lượt quyên góp theo nhân vật
   // Bang hội là state CHUNG của server (T11d, guild_store.js): A tạo bang thì B/D cùng server phải thấy
   // bang đó trong danh sách/bảng hạng — đúng luật, không phải rò rỉ. `logs` (đơn xin của CHÍNH người
@@ -31,8 +34,16 @@ const SHARED = {
   BestMatchGroups: ["groups"],
   SearchGroup: ["groups"],
   GroupRank: ["groups"],
+  // Bảng hạng Đấu trường là state CHUNG của server (T12, arena_ladder.js): A vào đấu trường/đổi hạng
+  // thì B cùng server thấy dòng của A trong top 50, thấy A giữ hạng 1 và NPC tương ứng mất đi — đúng
+  // luật, không phải rò rỉ (C ở server KHÁC vẫn phải không đổi: không có trong CROSS_SHARED). Cả gói
+  // được phép đổi vì khoá của MatchFighters CHÍNH LÀ số hạng, không phải danh sách field cố định.
+  ArenaRank: "*",
+  MatchFighters: "*",
+  PlayerArenaInfo: "*",
 };
 const unshared = (cmd, json) => {
+  if (SHARED[cmd] === "*") return "{}";
   const o = JSON.parse(json);
   for (const f of SHARED[cmd]) delete o[f];
   return JSON.stringify(o);
@@ -66,7 +77,19 @@ function on(st, fn) {
 }
 
 // Timestamps (s or ms) move between two reads; everything else must be identical.
-const norm = (v) => JSON.stringify(v, (k, x) => (typeof x === "number" && x >= 1e9 ? 0 : x));
+// Số ĐẾM NGƯỢC (refreshTime của tháp, thời gian còn lại của CD/phiên) cũng đổi mỗi giây dù dữ liệu của
+// ai — không phải rò rỉ. Trước đây `PlayerTowerInfo.refreshTime` làm bước này đỏ ngẫu nhiên (10 FAIL ở
+// lần chạy 4, cùng một nhân vật, chỉ khác giây đọc).
+// Chỉ ĐÚNG các khoá là SỐ ĐẾM NGƯỢC (giảm 1 mỗi giây). KHÔNG che `left`/`remain`/`cd`/`countdown` trần:
+// những tên đó còn dùng cho bộ đếm/hạn mức của nhân vật (`GuildGrowthInfo.donations.*.left`,
+// `DailyGet … left`) — che hết sẽ làm audit mù trước rò rỉ bộ đếm thật (review T12a).
+const VOLATILE = /^(refresh_?time|left_?time|remain_?time|time_?left|cd_?left|cd_?time)$/i;
+const norm = (v) => JSON.stringify(v, (k, x) => {
+  if (typeof x !== "number") return x;
+  if (x >= 1e9) return 0;              // mốc thời gian tuyệt đối
+  if (VOLATILE.test(k)) return 0;      // đếm ngược: đổi theo giây
+  return x;
+});
 const stateOf = (st) => norm({ player: st.player, attr: st.attr, items: st.items, equips: st.equips, tools: st.tools,
   heroes: st.heroes, arena: st.arena, goods2Count: st.goods2Count, guide: st.guide, boxDraws: st.boxDraws, misc: st.misc });
 
@@ -75,10 +98,12 @@ const probes = [];
 for (const e of READ_ONLY) {
   const cmd = typeof e === "string" ? e : e.cmd;
   if (!handlers[cmd]) continue;
-  for (const params of typeof e === "string" ? PROBE_PARAMS : [e.params]) probes.push({ cmd, params });
+  for (const raw of typeof e === "string" ? PROBE_PARAMS : [e.params]) probes.push({ cmd, params: raw });
 }
 probes.push({ cmd: "__LeakRead", params: undefined });
-const probeAll = (st) => probes.map((p) => on(st, () => norm(handlers[p.cmd](p.params))));
+// `params` có thể là HÀM (delta_audit: tính lại sau restore(), vd PlayerArenaInfo lấy đối thủ từ
+// MatchFighters) ⇒ gọi lại mỗi lần probe.
+const probeAll = (st) => probes.map((p) => on(st, () => norm(handlers[p.cmd](typeof p.params === "function" ? p.params() : p.params))));
 
 // Warm up lazy per-character values, then keep only probes that read the same twice in a row.
 const CHARS = { B, C, D };
@@ -108,7 +133,7 @@ function compare(round) {
       if (x === base[k].probes[i]) return;
       const p = probes[i];
       if (p.cmd === "__LeakRead") { leakCaught = true; return; }
-      if (SAME_SERVER[k] && SHARED[p.cmd] && unshared(p.cmd, x) === unshared(p.cmd, base[k].probes[i])) { sharedHits.add(p.cmd); return; }
+      if ((SAME_SERVER[k] || CROSS_SHARED[p.cmd]) && SHARED[p.cmd] && unshared(p.cmd, x) === unshared(p.cmd, base[k].probes[i])) { sharedHits.add(p.cmd); return; }
       fails.add(`${k}: ${p.cmd} ${JSON.stringify(p.params)} đổi theo A (vòng ${round}) — ${base[k].probes[i].slice(0, 80)} -> ${x.slice(0, 80)}`);
     });
   }

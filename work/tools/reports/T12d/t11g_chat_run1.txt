@@ -1,0 +1,22 @@
+PASS  A gửi chat thế giới -> reply có dòng của A — {"id":1,"player_id":1,"player_name":"ChatAf6c3i","player_icon":10070,"player_lv":1,"player_vip":8,"vip_lv":8,"msg":"the 
+PASS  B (cùng server) nhận push Chat ngay
+PASS  C (server khác) KHÔNG nhận tin thế giới của S1
+PASS  ChatMessage [0] của B có cả 2 tin, MỚI NHẤT ĐỨNG ĐẦU — ["the gioi 2 f6c3i","the gioi 1 f6c3i"]
+PASS  kênh thế giới S2 không có tin của S1
+PASS  tin thế giới KHÔNG lọt sang Liên SV
+PASS  C ở S2 thấy tin Liên SV của A, MỚI NHẤT ĐỨNG ĐẦU — ["lien sv 2 f6c3i","lien sv 1 f6c3i"]
+PASS  dòng Liên SV ghi server nguồn
+PASS  tin Liên SV KHÔNG lọt sang kênh Thế giới
+PASS  GetPlayerId(tên B) -> đúng id B — {"playerId":2,"chat":"ChatBf6c3i"}
+PASS  GetPlayerId tên lạ -> lỗi rõ — {"code":43003,"msg":"Yêu cầu không hợp lệ: không tìm thấy người chơi tên \"KhongCoAif6c3i\""}
+PASS  A nhắn riêng B -> reply send_to = id B — {"id":5,"player_id":1,"player_name":"ChatAf6c3i","player_icon":10070,"player_lv":1,"player_vip":8,"v
+PASS  B nhận push tin riêng
+PASS  ChatMessage [-2] của A và B có tin, C không
+PASS  tin riêng KHÔNG hiện ở kênh Thế giới
+PASS  nhắn cho chính mình -> lỗi
+PASS  chat bang khi chưa vào bang -> lỗi rõ — {"code":43003,"msg":"Yêu cầu không hợp lệ: bạn chưa vào bang hội"}
+PASS  tin rỗng -> lỗi, không thêm dòng
+PASS  hô to -> B nhận Lantern type 8 kèm tên A
+PASS  hô to không chen vào lịch sử chat thế giới
+
+TỔNG: 20 PASS / 0 FAIL

@@ -36,14 +36,18 @@ var ChatPrivateView = cc.Layer.extend({
         chat_panel.setPosition(0, -235);
         this.addChild(chat_panel);
 
-        var name = NumUnit.initLabelWithStrParser(-330, -205, this, LANSTR.ChatPrivateView_name, null, cc.color.WHITE, null, 0, 0, 0);
-        var content = NumUnit.initLabelWithStrParser(-330, -252, this, LANSTR.ChatPrivateView_content, null, cc.color.WHITE, null, 0, 0, 0);
+        // Nhãn phải nằm GỌN bên trái ô nhập: trước đây width = 0 + anchor 0.5 (mặc định) nên chữ được
+        // căn GIỮA tại x = -330 (mép khung) ⇒ nửa nhãn "Nhập đối tượng chat"/"Nhập nội dung" tràn ra
+        // ngoài khung và bị ô nhập đè lên. Cho width + anchorX = 0 để chữ căn trái, xuống dòng trong khung.
+        var name = NumUnit.initLabelWithStrParser(-330, -205, this, LANSTR.ChatPrivateView_name, null, cc.color.WHITE, null, 160, 40, 0);
+        var content = NumUnit.initLabelWithStrParser(-330, -252, this, LANSTR.ChatPrivateView_content, null, cc.color.WHITE, null, 160, 40, 0);
         name.setLocalZOrder(1);
         content.setLocalZOrder(1);
 
         // Ô nhập đối tượng私聊
         this._inputNameTxt = cc.EditBox.create(cc.size(380, 42), cc.Scale9Sprite.createWithSpriteFrameName("chat_text_frame.png", cc.rect(15, 15, 10, 10)));
-        this._inputNameTxt.x = -25;
+        this._inputNameTxt.x = 0;
+        this._inputNameTxt.width = 300;
         this._inputNameTxt.y = -205;
         this._inputNameTxt.setDelegate(this);
         this._inputNameTxt.setMaxLength(18);
@@ -54,7 +58,8 @@ var ChatPrivateView = cc.Layer.extend({
 
         // Ô nhập nội dung
         this._inputTxt = cc.EditBox.create(cc.size(380, 42), cc.Scale9Sprite.createWithSpriteFrameName("chat_text_frame.png", cc.rect(15, 15, 10, 10)));
-        this._inputTxt.x = -25;
+        this._inputTxt.x = 0;
+        this._inputTxt.width = 300;
         this._inputTxt.y = -252;
         this._inputTxt.setDelegate(this);
         this._inputTxt.setMaxLength(46);

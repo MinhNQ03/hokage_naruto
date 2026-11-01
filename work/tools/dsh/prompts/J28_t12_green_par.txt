@@ -1,0 +1,17 @@
+J28 — làm regress SONG SONG XANH cho nhánh task/T12-chat-arena-beast (đỉnh eb41ce94), rồi bàn giao để merge master.
+Đọc trước: work/tools/dsh/LESSONS.md, CLAUDE.md (bản đồ), work/tools/bugs.md (quy ước cột Trạng thái).
+Môi trường riêng của job: REGRESS_BASE_PORT=10261 (regress_par dùng gốc +300·i) và PGDATABASE=ninja_test. KHÔNG dùng 8899/8080/8995, KHÔNG đụng DB `ninja`.
+Chạy toàn bộ: `REGRESS_BASE_PORT=10261 PGDATABASE=ninja_test bash work/tools/regress_par.sh 3` (~6 phút). Log: work/tools/reports/regress_par/*.log.
+
+Việc 1 — REVIEW + giữ/sửa commit eb41ce94 (Claude viết vội, chưa review):
+  a) server/handlers/zz_arena.js: lỗi "NPC ma" — người giữ hạng không có thẻ đội thủ (được cấp hạng qua MatchFighters/ArenaRank, chưa gọi ArenaInfo, rồi offline) ⇒ rowAt vẽ NPC 900000+hạng, ArenaFight lại trả 20003. Sửa: enter() lưu thẻ nếu chưa có; foeRow NPC chấp nhận khi người giữ không dựng được dòng thật. Kiểm: settle()/swapWin khi đánh NPC của hạng có chủ thiếu thẻ — người giữ cũ phải sang hạng cũ của mình đúng, ledger/editOther không lệch, bất biến byRank/rankOf sạch. Nếu thấy cách tốt hơn (vd. dựng thẻ từ characters DB khi Login) thì làm, ghi lý do.
+  b) tests/t12e_arena_foe_fightable.js (mới, trong tiến trình): giữ đối chứng âm (code cũ phải FAIL).
+  c) tests/t12c_ladder.js: đã đổi theo luật review 0dbf0451 (setRank TỪ CHỐI hạng có chủ). Xác nhận không còn chỗ nào dựa vào luật "đè" của 33a6c3c8 (place() vẫn đẩy người cũ ra — giữ làm lưới an toàn).
+  d) regress_par.sh / regress.sh (REGRESS_PART, TEST_SHARD), seed_notown_baseline.json (+48 item_amount LuckyInfo id 4003001/4004001 = phần thưởng cấu hình vòng quay, không phải tiến độ).
+
+Việc 2 — test:t12d_chat_channels.js đỏ CHỈ khi chạy song song (3/3 lượt regress_par), luôn ở đúng bước: sau "emoji đi qua server nguyên vẹn", rpc Chat tin dài 310 ký tự (150 'x' + 80 emoji) "không nhận được reply Chat trong 8000ms". Chạy riêng (cả với MOCK_TEST=1 MOCK_RESET=1, cổng của shard 3) luôn 40/0. Đã loại trừ: trùng cổng giữa các phần (đã đổi bước 40→300). Test nay in 1500 ký tự cuối log mock khi lỗi (xem reports/regress_par/tests_3of3.log). Tìm GỐC (không tăng timeout cho qua): đọc log mock, kiểm rpc() khớp reply chỉ theo func_name (có thể ăn nhầm push `Chat` của người khác ⇒ reply thật bị nuốt / lệch một nhịp), chat_store.cleanText/save, persist sau lệnh. Nếu là lỗi test (khớp nhầm push) thì sửa test khớp đúng reply (vd. theo nội dung/ người gửi) VÀ quét các test chat khác cùng mẫu; nếu là lỗi server (mất reply dưới tải) thì sửa server + thêm kiểm tra theo LOẠI ("mọi lệnh có đúng 1 reply dưới tải").
+  Cũng có lần t5b_persist.js đỏ "lệnh trả lỗi không ghi gì vào ledger (13 → 14 dòng)" khi chạy song song — xem có cùng gốc không (vd. lần ghi Login/Disconnect đến muộn); sửa theo gốc.
+
+Việc 3 — bugs.md: thêm #115 (Đấu trường, đối thủ hiện trong danh sách nhưng bấm đánh báo "Chưa tìm thấy đối thủ", major, loại "state lệch giữa danh sách và lệnh"), Trạng thái `fixed <hash thật>`, bằng chứng tests/t12e_arena_foe_fightable.js; cập nhật bảng đếm; `node work/tools/bugs_audit.js` PASS.
+
+Xong khi: regress_par PASS toàn bộ 2 lượt liên tiếp (dán dòng TỔNG cả 2 lượt vào báo cáo). Báo cáo work/tools/reports/T12e.md (đã làm gì, gốc lỗi chat, bằng chứng). Commit từng phần, message tiếng Việt. Không merge master, không push.

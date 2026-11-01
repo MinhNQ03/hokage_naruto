@@ -38,6 +38,8 @@ const SERVER_DIR = path.join(__dirname, "../server");
 const { pool: dbPool } = require(path.join(SERVER_DIR, "db/config"));
 // Trạng thái khởi đầu (một nguồn: data/starter.json + INIT_* trong state.makeState).
 const S = require(path.join(SERVER_DIR, "state"));
+// Luật "đối thủ Đấu trường" dùng chung (MatchFighters như client) — xem work/tools/arena_foe.js.
+const ARENA = require("./arena_foe");
 
 const CFG = {
   port: Number(process.env.MOCK_PORT || 8899),
@@ -76,7 +78,6 @@ const CHAPTERS = CONF.chapter
   .map((c) => ({ id: Number(c.id), cost_sp: Number(c.cost_sp) || 0 }));
 const HERO_IDS = (S.STARTER.heroes || []).map((h) => Number(h.id));
 const HERO = HERO_IDS[0] || 10020;
-const ARENA_FOES = [900001, 900002, 900003, 900004, 900005];
 const GOODS_GOLD = 2001;      // KC -> vàng (goods2 price 10 KC cho lượt đầu)
 const GOODS_STAMINA = 1001;   // KC -> thể lực
 const CHAT_LINES = ["ai đấu trường không", "xin chào cả làng", "ae cho xin kn với", "ải này khó quá",
@@ -292,14 +293,19 @@ class Bot {
       { name: "signIn", w: 1, ok: () => !this.view.signedIn, run: () => this.call("SignIn", []) },
       { name: "chat", w: 7, ok: () => true, run: () => {
         const line = CHAT_LINES[Math.floor(Math.random() * CHAT_LINES.length)];
-        // Kênh thế giới: LsvChatSend [nội dung]; kênh chia sẻ: Chat [type, ?, ?, nội dung] (trống = lỗi).
-        return Math.random() < 0.5 ? this.call("LsvChatSend", [line]) : this.call("Chat", [1, "", 0, line]);
+        // Kênh Liên SV: LsvChatSend [nội dung]; kênh Thế giới: Chat [0, "", 0, nội dung] (trống = lỗi).
+        return Math.random() < 0.5 ? this.call("LsvChatSend", [line]) : this.call("Chat", [0, "", 0, line]);
       } },
       { name: "arena", w: 6, ok: () => true, run: async () => {
+        // Đối thủ lấy từ chính MatchFighters (PkView.js:97-100): T12 dùng NPC = 900000+hạng nên danh
+        // sách id cố định 900001..900005 không còn đúng (hạng đó có thể do nhân vật thật giữ).
         const mf = await this.call("MatchFighters", []);
         if (mf.closed || mf.timeout) return;
+        // Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters như client).
+        const foes = ARENA.rows(mf);
+        if (!foes.length) return;
         await sleep(rand(200, 600));
-        await this.call("ArenaFight", [ARENA_FOES[Math.floor(Math.random() * ARENA_FOES.length)]]);
+        await this.call("ArenaFight", [Number(foes[Math.floor(Math.random() * foes.length)].fighter_id)]);
       } },
       { name: "mail", w: 6, ok: () => true, run: () => this.call("MessageInfo", []) },
       { name: "bag", w: 4, ok: () => true, run: () => this.call("BagInfo", []) },

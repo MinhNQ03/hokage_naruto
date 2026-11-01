@@ -12,18 +12,48 @@ const TO = Number((process.argv.find((a) => a.startsWith("--to=")) || "").split(
 const ACC = "tj2_grind_" + String(Date.now()).slice(-6);
 const PASSWORD = "123456";
 
-// Mốc cấp đội → tính năng mở (nguồn: global_var *_OPEN_LV; xem work/docs/game_spec/team_level.md)
+// Mốc cấp đội → tính năng mở (nguồn: global_var *_OPEN_LV; xem work/docs/game_spec/team_level.md).
+// Mỗi dòng: [tên hiện trên log, LỆNH CLIENT THẬT khi mở màn, lý do "rỗng hợp lệ" (tuỳ chọn)].
+// T12a (đo trên tài khoản cấp 30 thật): 3 dòng cũ dùng lệnh KHÔNG có trong `Command.js`/handler
+// (`PlayerTrialInfo`, `GuildInfo`, `ExpeditionInfo`) nên luôn báo LỖI oan; `TreasureInfo` cần một id mỏ
+// có thật (gọi [] thì handler trả 29002 "Không tìm thấy mỏ này" — đúng luật #57). Nay dùng đúng lệnh:
+//   · Thí luyện  → `DailyInfo`: lượt/ngày + mốc hồi tính theo KHU (`CHAPTER_DIFFICULT_55xx`,
+//     `SPECIAL_CHAPTER_TIME_55xx` — TrainChooseView.js:54-59).
+//   · Tranh Bá   → `NinjaFightInfo` + `GetNinjaPassData` (màn Tranh Bá/Chinh phục: wave, độ khó, mốc qua).
+//   · Bang hội   → `PlayerGroupInfo` (trạng thái của mình; CHƯA vào bang thì `group` rỗng là ĐÚNG —
+//     danh sách bang là `SearchGroup`, mà server mới chưa có bang nào).
+//   · Kho báu    → `PlayerTreasure` (mỏ của mình; chưa chiếm mỏ nào thì danh sách rỗng là ĐÚNG).
+const EMPTY_OK_GUILD = "chưa vào bang nào ⇒ chưa có dòng bang của mình (SearchGroup mới là danh sách)";
+const EMPTY_OK_MINE = "chưa chiếm mỏ nào ⇒ danh sách mỏ rỗng là đúng (#57)";
 const MILESTONES = {
   5: [["ải Tinh Anh (ChapterInfo)", "ChapterInfo"]],
   10: [["Đấu trường (ArenaInfo)", "ArenaInfo"], ["Đấu trường - đối thủ (MatchFighters)", "MatchFighters"], ["ải Anh Hùng (ChapterInfo)", "ChapterInfo"]],
   14: [["Vòng quay (LuckyInfo)", "LuckyInfo"]],
   15: [["Shop (ShopInfo)", "ShopInfo"]],
   20: [["Chat thế giới (ChatMessage)", "ChatMessage"]],
-  25: [["Thí luyện (PlayerTrialInfo)", "PlayerTrialInfo"]],
-  30: [["Kho báu (TreasureInfo)", "TreasureInfo"], ["Bang hội (GuildInfo)", "GuildInfo"], ["Tranh Bá (ExpeditionInfo)", "ExpeditionInfo"]],
+  25: [["Thí luyện (DailyInfo)", "DailyInfo"]],
+  30: [["Kho báu (PlayerTreasure)", "PlayerTreasure", EMPTY_OK_MINE],
+       ["Bang hội (PlayerGroupInfo)", "PlayerGroupInfo", EMPTY_OK_GUILD],
+       ["Tranh Bá (NinjaFightInfo)", "NinjaFightInfo"],
+       // GetNinjaPassData chỉ cần có KHOÁ mốc đã mở ({"1","2"}); giá trị rỗng = chưa qua mốc khó hơn (T4c).
+       ["Tranh Bá - mốc qua (GetNinjaPassData)", "GetNinjaPassData", "trả khoá mốc đã mở ({\"1\",\"2\"}) là đúng; chưa qua mốc thì không có giá trị"]],
   52: [["Học viện (PlayerSchoolInfo)", "PlayerSchoolInfo"], ["Lôi đài bóng tối (DarkArenaInfo)", "DarkArenaInfo"]],
   60: [["Tháp (PlayerTowerInfo)", "PlayerTowerInfo"]],
   70: [["Liên server (CrossServerStatus)", "CrossServerStatus"]],
+};
+
+// `--tick`: khi ải bị chặn vì "hết lượt hôm nay" (mã 17000 — luật 50 lượt/ngày, z_seed_fight.gate), đẩy
+// đồng hồ của mock sang ngày kế bằng endpoint CHỈ CÓ Ở BẢN TEST `/__tick?now=` (như tests/t3q3_state_exit.js)
+// rồi đánh tiếp. Mặc định TẮT (không đổi hành vi cũ); tối đa TICK_MAX ngày để không chạy vô hạn.
+const TICK = process.argv.includes("--tick");
+const TICK_MAX = Number((process.argv.find((a) => a.startsWith("--tick-days=")) || "").split("=")[1]) || 12;
+let ticked = 0;
+const tickNextDay = async () => {
+  const now = Math.floor(Date.now() / 1000) + 24 * 3600 * (ticked + 1);
+  const r = await fetch(`http://127.0.0.1:${PORT}/__tick?now=${now}`).then((x) => x.json()).catch(() => null);
+  ticked += 1;
+  console.log(`  sang ngày ${ticked} (/__tick, ${r ? "ok" : "KHÔNG gọi được"}) — ải đã hết lượt/ngày`);
+  return !!r;
 };
 
 const auth = (api, body) =>
@@ -88,11 +118,14 @@ const hasContent = (o) => {
     for (const m of milestones) {
       if (m > lv || seen.has(m)) continue;
       seen.add(m);
-      for (const [name, cmd] of MILESTONES[m]) {
+      for (const [name, cmd, emptyOk] of MILESTONES[m]) {
         const r = await S.data(cmd, []);
         const ok = hasContent(r);
-        rows.push({ lv: m, name, cmd, ok, detail: ok ? "có dữ liệu" : JSON.stringify(r.__error || "rỗng").slice(0, 120) });
-        console.log(`  ${ok ? "OK  " : "LỖI "} cấp ${m}: ${name} → ${ok ? "có dữ liệu" : JSON.stringify(r.__error || "không có dữ liệu")}`);
+        // Màn có trạng thái rỗng HỢP LỆ với tài khoản mới (chưa vào bang / chưa chiếm mỏ): không phải lỗi.
+        const okEmpty = !ok && !r.__error && !r.__timeout && !!emptyOk;
+        const detail = ok ? "có dữ liệu" : okEmpty ? "rỗng hợp lệ — " + emptyOk : JSON.stringify(r.__error || "rỗng").slice(0, 120);
+        rows.push({ lv: m, name, cmd, ok: ok || okEmpty, detail });
+        console.log(`  ${ok || okEmpty ? "OK  " : "LỖI "} cấp ${m}: ${name} → ${detail}`);
       }
     }
   };
@@ -120,9 +153,15 @@ const hasContent = (o) => {
       }
       continue;
     }
-    const bf = (await S.send("BeforeFight", [pick.id, 1, ""])).data || {};
+    // In cả `pkg.error`: server từ chối (hết lượt ải hôm nay, CD ải, thiếu thể lực…) thì `data` rỗng,
+    // nên chỉ in `data` sẽ ra "lỗi: {}" — trông như mock trả {} im lặng và không biết vì sao dừng.
+    const bfPkg = await S.send("BeforeFight", [pick.id, 1, ""]);
+    const bf = bfPkg.data || {};
     if (!bf.sign) {
-      console.log(`  BeforeFight ${pick.id} lỗi: ${JSON.stringify(bf)}`);
+      const err = bfPkg.error || {};
+      console.log(`  BeforeFight ${pick.id} bị từ chối: ${JSON.stringify(err.code ? err : bf)}`);
+      // Hết lượt/ngày của ải (17000) mà được phép đẩy ngày ⇒ sang ngày kế rồi đánh tiếp.
+      if (TICK && Number(err.code) === 17000 && ticked < TICK_MAX && (await tickNextDay())) continue;
       break;
     }
     await S.data("AfterFight", [bf.sign, 1, 3]);

@@ -10,10 +10,10 @@ Nguồn: bảng `beast` (90 dòng = 9 vĩ thú × 10 cấp), `global_var` (`BEAS
 | Lệnh | params | reply |
 |---|---|---|
 | `BeastInfo` | `[]` (`LoginLogic.js:478`, `NinjaMainView.js:76`) | `Beasts` = `{heroId: [{beast_id, hero_id, lv, exp}]}` |
-| `Beast` (push) | — | `beast = [...]` (`Player.updateTails`) |
+| `Beast` (push) | — | `beast = {hero_id, beast_id, lv, exp}` — **MỘT bản ghi** (`Player.updateTails`; đẩy cả mảng thì client báo "không khớp" và sao/thanh exp đứng im — T12) |
 | `UpgradeBeastByStone` | `[heroId, beastId]` (`TailsUpgrade.js:971`) | `{}` + push `Beast` |
 | `UpgradeBeastByEquip` | `[heroId, beastId, equips, items]` (`:912`) | `{}` + push |
-| `UnlockBreast` | `[heroId]` (`TailsUpgrade.js:475`, nút mở khoá Vĩ thú; `Command.js:51`) | `{}` + push `Beast` |
+| `UnlockBreast` | `[heroId]` (`TailsUpgrade.js:475`, nút mở khoá Vĩ thú; `Command.js:51`) | `{Beasts: {heroId: [...]}}` và **KHÔNG push `Beast`** (client dựng lại danh sách từ reply — T12; push ở đây bị listener đọc như một bản ghi) |
 
 ## Quy tắc
 - Cấp tối đa 10 (`Tails.MAX_LEVEL`, `Tails.js:40`); `beast[id][level].upg_exp` = exp rời cấp (`TailsUpgrade.js:290`). Nhất Vĩ (30001): 200, 400, … 1800 (= `200 × cấp`); tổng tới cấp 10 = **9.000**. Cửu Vĩ (30009): `1.800 × cấp` → **81.000**.
@@ -37,6 +37,6 @@ Nguồn: bảng `beast` (90 dòng = 9 vĩ thú × 10 cấp), `global_var` (`BEAS
 | `BeastInfo` | `handlers/zz_fix_lists.js:58`, `beast_store.js` | **đúng** (T4c) | tài khoản mới trả `Beasts = {}`: KHÔNG còn seed "Naruto mở sẵn 9 vĩ thú" (bug người dùng báo "đầu game Naruto cứ được Cửu Vĩ") |
 | `UnlockBreast` | `handlers/zz_fix_lists.js:66` | **đúng** (T4c) | mở ĐÚNG 1 con kế tiếp, đòi `BEAST_UNLOCK_NEED_SOUL[đã mở]` hồn của chính ninja (20,40,…,180); thiếu hồn → lỗi tiếng Việt; đủ 9 → "Đã mở toàn bộ". Hồn KHÔNG bị trừ (client đọc lại cùng số hồn và so với mốc kế tiếp) |
 | `Beast` (tên lệnh trùng push) | `handlers/zz_fix_lists.js:84` | **đúng** (T4c) | chỉ ĐỌC vĩ thú của ninja; trước đây gọi lệnh này là mở khoá sạch 9 con |
-| `UpgradeBeastByStone` | `handlers/zzz_beast.js:22-32` | đúng | 500 kim cương, +5000 exp, push `Beast` |
-| `UpgradeBeastByEquip` | `zzz_beast.js:34-` | đúng công thức | |
+| `UpgradeBeastByStone` | `handlers/zzz_beast.js` | **đúng (T12)** | cần **VIP 7** (mã 16001), 500 KC → +5000 exp, đếm `DailyInfo.dailyCount.BEAST_STONE_EXP`, lượt/ngày theo dòng `goods2` **14001** của VIP hiện tại; đầy cấp → lỗi; push `Beast` MỘT bản ghi |
+| `UpgradeBeastByEquip` | `handlers/zzz_beast.js` | **đúng (T12)** | exp = `equip.forge_coin` / `item.add_weishou_exp`; vàng = `min(exp, expToMax) × BEAST_EQUIP_PER_GOLD` (phần tràn quá cấp 10 KHÔNG mất vàng); đầy cấp → lỗi; push một bản ghi |
 

@@ -237,6 +237,11 @@ Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
 
 ## Hiện trạng mock (đối chiếu)
 
+> **Cách đọc bảng này:** đây là **ảnh chụp lúc viết đặc tả** (mock 8899 thời TSb). Các dòng ghi
+> **"T12 đã sửa"** là hiện trạng sau nhánh `task/T12-chat-arena-beast` (bảng hạng chung
+> `server/arena_ladder.js`), kiểm bằng `tools/tests/t11h_arena.js`, `t11c_arena.js`, `t11e_arena_mail.js`,
+> `t3q4_arena_mail.js`. Dòng không ghi chú vẫn là ảnh chụp cũ.
+
 Đã kiểm trực tiếp qua WebSocket `ws://127.0.0.1:8899` bằng `node` + `ws` (chỉ lệnh đọc, không gọi
 `ArenaFight`/`BuyGoods2` để không đổi state dùng chung): `ArenaInfo`, `MatchFighters`, `ArenaRank`,
 `PlayerArenaInfo`, `DailyGet`, `DarkArenaInfo`, `DarkArenaRank`, `MatcDarkhFighters`,
@@ -244,21 +249,22 @@ Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
 
 | Hạng mục | Handler | Đúng/sai/thiếu + lý do |
 |---|---|---|
-| `ArenaInfo` | `handlers/zz_arena.js:40` | **Sai** (đã kiểm bằng WS: `{"fightCount":<n>,"lastFightTime":0,"rank":6}`, `fightCount` phụ thuộc state dùng chung): trả `rank: 6` (một **số**), trong khi client làm `new PkVo(data.rank)` (`PkView.js:67`) nên `rank` không đọc được ⇒ "hạng của tôi" hiện **0** và `PkExplain(0)` không khớp dòng `arena_rank_box` nào. `lastFightTime` luôn 0 ⇒ **không bao giờ có CD 10 phút** |
-| `ArenaRank`, `MatchFighters`, `PlayerArenaInfo` | `handlers/zz_arena.js:39`, `:34-38`, `:41-52` | Đúng dạng (bảng 5 NPC + admin, hạng 1..6); đúng field `ranks`, `def_heros`, `fight_value`, `win_count` |
-| `ArenaFight` | `handlers_ext.js:31-33` | **Thiếu nghiệp vụ**: luôn `skipReply=1, isWin=1, reward={}` ⇒ không replay, **luôn thắng**, **không đổi hạng**, **không cộng/trừ Điểm Đấu Trường**, **không sinh thư loại 6/7**. Chỉ có tác dụng `fight_count += 1` |
-| `ArenaFightReport` | **không có handler** | Thiếu: đường chơi replay của client (`ReplayScene.js:709-757`) gửi lệnh này và chờ tối đa 15 giây ⇒ toast "Kết nối server thất bại!" rồi về làng. Không tới được vì mock luôn trả `skipReply` |
-| `SetArenaLineup` | `handlers/z_seed_social.js:66` (+`Army.js:174-178`) | Đúng dạng, lưu đội thủ thật; nhưng `ArenaInfo` không trả lại `def_heros` nên mỗi lần mở lại màn vẫn dựng đội thủ từ `common_str` |
-| Mua lượt `BuyGoods2 [3001]` | `handlers/zzz_shop.js:48-62` | Đúng hướng (trừ KC, `fight_count -= 5`, chặn `need_vip_lv`); **sai lệch 1 dòng so với client**: mock tính giá theo `rows[goods2Count]` còn client hiện `rows[count+1]` (`PkView.js:180`); với 3001 mọi dòng đều 50 KC nên giá không lộ, nhưng `need_vip_lv` bị lấy lệch (mock đòi VIP 2 cho lần mua đầu) |
-| `DailyGet ["PLAYER_GOODS2_COUNT_ID_3001"]` | `handlers_ext.js:22` | **Thiếu dữ liệu**: luôn `value: 0` ⇒ client luôn hiện giá dòng đầu và không bao giờ ẩn nút vì "đã mua hết" |
-| `ClearArenaFightCD` / `ClearDarkArenaFightCD` | `handlers/zzz_charges.js:38-39` | **Sai/không dùng được**: mock không tạo CD nên luôn trả lỗi "Chưa có thời gian chờ để xoá" ⇒ nút xoá CD không bao giờ hoạt động |
+| `ArenaInfo` | `handlers/zz_arena.js` (`ArenaInfo`) | **T12 đã sửa**: `rank` là **object PkVo** của chính mình (`PkView.js:68` `new PkVo(data.rank)`), `lastFightTime` = mốc bắt đầu chờ 600 s (`PkView.TIME_COLD`), `fightCount` = số lượt ĐÃ dùng. **Hạng lúc mở lần đầu**: `arena.rank = 0` (chưa vào) → server cấp một hạng TRỐNG ngẫu nhiên **2000–4000** (không đè người khác), mốc cấp 10 do client chặn (`MainScene.js:336`), server không chặn |
+| `ArenaRank`, `MatchFighters`, `PlayerArenaInfo` | `handlers/zz_arena.js` + `server/arena_ladder.js` | **T12 đã sửa**: bảng hạng là bảng **CHUNG theo server** (lưu Postgres `server_state` name `arena`). `ArenaRank` = top 50 + dòng của mình; `MatchFighters` = 5 hạng LÂN CẬN (khoá = số hạng, `PkView.js:97-100`)
+— khi hạng > 6 là 5 hạng cao hơn mình; ở top 6 thì lấy 5 hạng còn lại của 1..6 (`arena_ladder.matchRanks`). Mọi hạng không có người thật là **NPC** `fighter_id = 900000 + hạng` (900001 = hạng 1, Lv45 Jounin+1), 5 ninja, kỹ năng Lv1, phẩm theo dải `BANDS`. Người chơi **offline vẫn bị khiêu chiến** qua thẻ đội thủ đã lưu |
+| `ArenaFight` | `handlers/zz_arena.js` (`ArenaFight`) | **T12 đã sửa**: tiêu 1 lượt + đặt CD 600 s; kết quả do server so tổng chiến lực hai đội (`skipReply: 1`, `isWin` 0/1), **thắng mà hạng mình thấp hơn thì ĐỔI CHỖ** với bên thủ (người thật ghi qua `persist.editOther`), ghi `ArenaFightHistory`; vàng/điểm mỗi trận để rỗng vì config không có (mục 9) |
+| `ArenaFightReport` | `handlers/zz_arena.js` | **T12 đã sửa**: kết quả CLIENT báo là chuẩn (`FightScene.js:883-891`, `ReplayScene.js:695-757`) — lệch với ước lượng của mock thì hoàn lại rồi áp lại; trận không còn hiệu lực → mã **18006** (không còn cảnh `ReplayScene` chờ 15 s) |
+| `SetArenaLineup` | `handlers/z_seed_social.js` (+`Army.js:174-178`) | **T12 đã sửa**: lưu đội thủ thật và **cập nhật thẻ đội thủ trên bảng hạng** (`arena_ladder.saveCard`) để người khác khiêu chiến đúng đội hình mới; `ArenaInfo.rank.def_heros` trả lại đội thủ đã lưu |
+| Mua lượt `BuyGoods2 [3001]` | `handlers/zzz_shop.js` | **T12 đã sửa**: đọc đúng dòng `goods2` theo bộ đếm như client (`PkView.js:180`) — không còn đòi VIP lệch ở lần mua đầu; trừ 50 KC, `fight_count -= 5` |
+| `DailyGet ["PLAYER_GOODS2_COUNT_ID_3001"]` | `handlers/zzz_tasks.js` (bộ đếm ngày) | **T12 đã sửa**: trả bộ đếm mua lượt THẬT (reset 05:00 ở `side_effects.resetDayCounters`) ⇒ giá hiện đúng dòng và nút ẩn khi đã mua hết |
+| `ClearArenaFightCD` / `ClearDarkArenaFightCD` | `handlers/zzz_charges.js` (`clearCd`) | **T12 đã sửa**: CD 600 s có thật nên nút xoá chờ chạy — trừ `ARENA_CD_COST_STONE` (50 KC), đưa `lastFightTime` về 0; chỉ báo lỗi khi KHÔNG có thời gian chờ |
 | `DarkArenaInfo` | `handlers/z_seed_rest.js:21` | Đúng dạng `rank{rank: 0, def_heros_1..3}` + `fightCount: 0` (đã kiểm bằng WS: chỉ có 2 khoá `rank`, `fightCount`); **thiếu** `lastFightTime` ⇒ client tính `NaN` nên không bao giờ hiện CD, và **thiếu** `hour_point`, `total_point` ⇒ `ShadowView.js:265-270` in "undefined/h" + ô tổng rỗng |
 | `MatcDarkhFighters` | `handlers/zzz_record_fixes.js:19-24` | Đúng dạng (5 đối thủ khoá 1..5) |
 | `PlayerDarkArenaInfo` | `handlers/zzz_record_fixes.js:25-29` | Đúng dạng (`def_heros_1..3`, `win_count`) |
 | `DarkArenaFight` / `CrossDarkArenaFight` / `CrossArenaFight` / `CrossBossFight` | `DarkArenaFight` = `handlers_ext.js:43`, `CrossDarkArenaFight` = `handlers_ext.js:42`, `CrossArenaFight` = `handlers/g1.js:55`, `CrossBossFight` = `handlers/g1.js:60` (g1 nạp sau `handlers_ext` nên thắng) | **locked hợp lệ nhưng sai loại thông điệp**: trả `err_code: 1` ⇒ `index.js:121-124` đổi thành `pkg.error` ⇒ client hiện **toast tiếng Anh** "mock: … needs a real battle replay (not implemented)" (2 lệnh của `handlers_ext`) hoặc "… needs a real battle replay (not mocked)" (2 lệnh của `g1`), **không phải** `ERROR_REPLAYDATA`. Muốn ra `ERROR_REPLAYDATA` thì phải trả `{useZip:0, fightData…:""}` **không kèm error** như `AfterGroupFight` (`g1.js:8-11,17`) |
 | `ReceiceDarkArenaRecordPoint` | `handlers/zzz_unmodeled.js:33` (thắng `g4.js:7`, `handlers_ext.js:52`) | **Thiếu**: trả lỗi "Tính năng điểm bóng tối theo mùa chưa có trong bản test local" ⇒ nút "Nhận" của Lôi Đài không bao giờ chạy |
 | `CrossReceiceDarkArenaRecordPoint` | `handlers/zzz_unmodeled.js:34` | **Thiếu**: lỗi "điểm bóng tối liên server chưa có" |
-| `CrossClearArenaFightCD` | `handlers/zzz_charges.js:40` | **Sai hằng giá** (không đổi giá vì cùng 50): dùng `ARENA_CD_COST_STONE` thay vì `CS_ARENA_CD_COST_STONE`; và giống `ClearArenaFightCD`, mock không tạo CD nên luôn trả lỗi "Chưa có thời gian chờ để xoá" |
+| `CrossClearArenaFightCD` | `handlers/zzz_charges.js` | **Còn lệch (chưa sửa)**: dùng `ARENA_CD_COST_STONE` thay vì `CS_ARENA_CD_COST_STONE` (hiện cùng 50 nên không lộ giá); phần "không tạo CD" đã hết vì T12 có CD thật |
 | `CrossServerStatus` (cửa vào LSV) | `handlers/z_seed_social.js:71-76` | **Đóng có chủ ý**: mọi `features` (`arena`, `boss`, `dark_arena`, `guild_war`) trả `enabled: false`, msg "Liên server không có trong bản test local." ⇒ 3 màn LSV **không mở được** (toast). Đây là giới hạn chấp nhận của mock 1 server |
 | `CrossArenaInfo` / `CrossDarkArenaInfo` / `CrossArenaRank` / `CrossDarkArenaRank` / `CrossMatcDarkhFighters` / `CrossMatchArenaFighters` | `handlers/g1.js:54,58-59,63-65`, `g2.js:10-18,34-35`, `z_seed_rest.js:20,22`, `zzz_record_fixes.js:30-31` | Trả rỗng/`ok()` — không kiểm chứng được vì cửa vào đã đóng; `CrossMatchArenaFighters` trả `{}` (không phải `{fighters: []}`) là đúng cho vòng lặp theo khoá của client |
 | `CrossSetArenaLineup` / `CrossSetDarkArenaLineup` | `handlers/z_seed_social.js:68-69` | Đúng dạng (lưu 3 và 7 cột), nhưng không màn nào đọc lại ⇒ không kiểm chứng được |

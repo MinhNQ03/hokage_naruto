@@ -44,7 +44,11 @@ var PkRankView = BaseLayer.extend({
             }
             for (var i in data.data["ranks"]) {
                 var pkVo = new PkVo(data.data["ranks"][i]);
-                pkVo.rank = parseInt(i);
+                // `ranks` là MẢNG PkVo (mỗi dòng có `rank` — như LimitedArenaRank ở ArenaLimitedView.js:773-776):
+                // lấy hạng của chính dòng. Lấy khoá mảng làm hạng thì dòng đầu = hạng 0, mà
+                // PkRankItemRender.js:20-27 chọn ảnh `#pvp_panel_0.png` (không có) ⇒ cc.Sprite.create trả
+                // undefined ⇒ listener ném "reading 'textureLoaded'" và cả bảng xếp hạng trắng.
+                pkVo.rank = Number(pkVo.rank) || (parseInt(i) + 1);
                 this._ranks.push(pkVo);
             }
             // 排序

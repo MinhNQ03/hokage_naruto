@@ -9,6 +9,7 @@
 // vọng lấy từ config/oracle (không gõ tay): ConfigData.daily_task.amount, achievement thưởng,
 // oracle_modes.signIn / arenaRankBox.
 const path = require("path");
+const ARENA = require("../arena_foe");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const O = require("../spec/oracle_modes");
@@ -57,6 +58,8 @@ const attr = async (s) => ((await s.ask("PlayerInfo", [])).data || {}).player_at
 const dailyTask = (type) => CONF.daily_task.find((t) => Number(t.task_type) === Number(type)) || {};
 
 // Hoạt động: types (bảng hoat_dong.md mục 3) -> tổng process của các sự kiện đang chạy cùng types.
+// CHỈ dùng cho type có đúng MỘT dòng trong lịch; type nhiều dòng (vd types 7 = 7 dòng Day 1..7, mỗi dòng
+// +1 ngày) phải so bằng `activityByEvent` vì cộng dồn theo type ra 7 chứ không phải 7 ngày thật.
 async function activityByType(s) {
   const ev = (await s.ask("GetAllEvents", [])).data.events || {};
   const list = Object.values(ev).reduce((a, b) => a.concat(b), []);
@@ -70,6 +73,23 @@ async function activityByType(s) {
     out[t] = (out[t] || 0) + Number(p.process || 0);
   }
   return out;
+}
+// Tiến độ THEO TỪNG SỰ KIỆN + map type -> [id] (dùng cho type có nhiều dòng như 7D Login).
+async function activityByEvent(s) {
+  const ev = (await s.ask("GetAllEvents", [])).data.events || {};
+  const list = Object.values(ev).reduce((a, b) => a.concat(b), []);
+  const types = {};
+  for (const a of list) types[a.id] = Number(a.types);
+  const proc = ((await s.ask("GetAllEventsProcess", [])).data || {}).process_list || [];
+  const byEvent = {};
+  const ids = {};
+  for (const p of proc) {
+    const t = types[p.event_id];
+    if (t === undefined) continue;
+    (ids[t] = ids[t] || []).push(p.event_id);
+    byEvent[p.event_id] = Number(p.process || 0);
+  }
+  return { byEvent, ids };
 }
 // Số lượng trong túi: hỏi BagInfo (map {0:{item_id,amount}}), KHÔNG dùng lệnh `Item` — reply của nó
 // trùng tên push "Item" nên bị bộ lọc push ở trên chặn.
@@ -107,9 +127,12 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
     "tài khoản mới: chưa nhận nhiệm vụ ngày nào");
   check(d0["PLAYER_COMPLETE_DAILT_TASK_12_12"] === 0 && d0["PLAYER_COMPLETE_DAILT_TASK_12_18"] === 0 && d0["PLAYER_COMPLETE_DAILT_TASK_12_21"] === 0,
     "tài khoản mới: chưa nhận khung thể lực nào");
-  const act0 = await activityByType(s);
-  const type7 = act0[7] || 0;
-  check(type7 === 1, "Hoạt động types 7 (đăng nhập tích luỹ) = 1 sau lần đăng nhập đầu (thực tế " + type7 + ")");
+  const act0 = await activityByEvent(s);
+  const ids7 = act0.ids[7] || [];
+  const p7 = ids7.map((id) => act0.byEvent[id] || 0);
+  check(ids7.length >= 1 && p7.every((v) => v === 1),
+    "Hoạt động types 7 (đăng nhập tích luỹ): MỖI dòng = 1 ngày sau lần đăng nhập đầu (7D Login có " +
+    ids7.length + " dòng: " + p7.join(",") + ")");
   const info0 = ((await s.ask("BattlePassInfo", [])).data) || {};
   check(Number(info0.xp) === 0 && (info0.claims || []).length === 0, "battle pass: XP 0, chưa nhận cấp nào");
 
@@ -174,7 +197,11 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   // ---------- 5. Đấu trường: nhiệm vụ ngày type 8 + Hoạt động types 12 + thành tựu top BXH ----------
   a = await activityByType(s);
   const g12 = a[12] || 0;
-  r = await s.ask("ArenaFight", [900001, 1, "", "", 1]); // #47: cần fighter_id có thật trong bảng xếp hạng
+  // #47: cần fighter_id có THẬT trong bảng xếp hạng. T12 (arena_ladder.js): NPC = 900000+hạng và hạng
+  // thấp có thể đã do nhân vật thật giữ ⇒ lấy đối thủ từ MatchFighters như client.
+  // Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters như client).
+  const arenaFoe0 = await ARENA.foeId((cmd, params) => s.ask(cmd, params));
+  r = await s.ask("ArenaFight", [arenaFoe0, 1, "", "", 1]);
   check(!r.error, "ArenaFight chạy được (skipReply)");
   d = await daily(s);
   a = await activityByType(s);
@@ -183,8 +210,12 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   const sinfo = ((await s.ask("ServerInfo", [])).data || {}).playerInfo || {};
   const bestRank = Number(sinfo.ARENA_BEAST_RANK) || 0;
   const rankAch = CONF.achievement.filter((r) => Math.floor(Number(r.id) / 1000) === 70);
-  check(bestRank > 0 && rankAch.every((row) => bestRank <= Number(row.target_count)),
-    "ServerInfo.ARENA_BEAST_RANK = " + bestRank + " ⇒ thành tựu hạng đấu trường " + rankAch.map((x) => x.id).join(",") + " mở được");
+  // T12: tài khoản mới vào đấu trường là hạng 2000–4000 (arena_ladder.js), nên chỉ mốc ≤ hạng đó mở:
+  // 70001 (top 10000) mở, 70002 (top 1000) chưa — trước đây hạng cứng 6 nên cả 4 mốc đều "mở".
+  const rankOpen = rankAch.filter((row) => bestRank <= Number(row.target_count)).map((x) => x.id);
+  const rankShut = rankAch.filter((row) => bestRank > Number(row.target_count)).map((x) => x.id);
+  check(bestRank >= 2000 && bestRank <= 4000 && rankOpen.indexOf(70001) >= 0 && rankShut.indexOf(70002) >= 0,
+    "ServerInfo.ARENA_BEAST_RANK = " + bestRank + " ⇒ mở [" + rankOpen.join(",") + "], chưa mở [" + rankShut.join(",") + "]");
   if (rankAch.length) {
     const b = await budget(s);
     const got = await s.ask("ReceiveAchievement", [rankAch[0].id]);

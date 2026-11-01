@@ -1,3 +1,51 @@
+# Bàn giao session (2026-11-01 ~10:20) — ĐỌC PHẦN NÀY TRƯỚC
+Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (người dùng nạp thêm tiền API). Claude chỉ giao việc + review.
+
+## Đang có
+- **VPS 192.206.117.29** (IP truyền qua `NINJA_VPS`, không ghi repo) chạy master `8b307d91`: chọn server thật (?sid=), admin sửa đồ/ninja trên trang Tài khoản, đổi tên Hokage Naruto. Admin: `NINJA_VPS=<ip> bash work/deploy/admin_tunnel.sh` → http://127.0.0.1:8891, tài khoản `hokage_gm` (mật khẩu: `ssh … cat /opt/ninja/.config/ninja-game/admin_owner.txt`).
+- Gói `dist/hokage-naruto-1.0.1.apk` + `-unsigned.ipa` (repo chính, build từ `8b307d91`, `work/tools/pack/pack.sh`). Keystore `~/.config/ninja-game/release.jks|pass` — GIỮ.
+- **Nhánh `task/T12-chat-arena-beast` (commit `f223c82b`, worktree `~/Downloads/ninja-worktrees/master`) — WIP, regress CHƯA xanh**:
+  - chat theo kênh `server/chat_store.js` (test t11g_chat 20/20)
+  - bảng hạng đấu trường chung `server/arena_ladder.js` (t11h_arena 18/18)
+  - sửa nuôi/nâng sao Vĩ thú `handlers/zzz_beast.js` (t11i_beast 12/12)
+  - Nhiều test/audit cũ còn khoá hành vi cũ → **J24**.
+- Dữ liệu Hoạt động chép từ 39 ảnh game thật: `work/docs/game_spec/events_screens_20261101.md` → **J25**.
+
+## Job DeepSeek đang chạy (khởi động ~10:40)
+- **T12a** flash — clone `~/Downloads/ninja-worktrees/t12a`, nhánh `task/T12a-green`, MOCK_PORT 8972, schema j72, log `work/tools/reports/dsh/T12a.{out,err}` (trong clone).
+- **T12b** flash — clone `~/Downloads/ninja-worktrees/t12b`, nhánh `task/T12b-events`, MOCK_PORT 8973, schema j73.
+- **T12a** XONG, review đạt, đã merge vào `task/T12-chat-arena-beast` (regress 102/0).
+- **T12b2** (làm tiếp T12b, label T12b2) — 4 commit; Claude để `work/tools/reports/T12b.review-pending.md` trong clone t12b: giữ vòng quay Gold/Diamond/Medal chạy như cũ, sửa E.noVip nhận số.
+- **T12c** vision (`DSH_MODEL=deepseek-v4-flash-vision-exp`, prompt J26, clone t12c, 8974/j74) — UI đấu trường top 1 + vĩ thú. CHAT đã bỏ khỏi vùng T12c.
+- **T12d** vision (prompt J27, clone t12d, 8975/j75) — CHAT trọn vẹn: lưu Postgres, bang/riêng offline/LSV/hô to/share trận/danh sách đen, UI chat.
+- Vùng file mỗi job: `owners/T12a|T12b|T12c.allow` (hook chặn). Watchdog: `WATCH_REPO=<clone> bash work/tools/dsh/watch.sh <label> 15`.
+- Gộp: fetch từng clone về repo chính (`git fetch <clone> <nhánh>:<nhánh>`) → merge vào `task/T12-chat-arena-beast` ở worktree master → regress → merge master.
+- **Người dùng (2026-11-01): merge master xong thì CHƯA deploy VPS, CHƯA đóng gói.** Mở cổng web (bản chơi thử từ master, mock + client + tunnel theo deploy rule: staging trên bản sao DB, giữ tag rollback) để người dùng chơi thử → người dùng báo thêm bug → fix → merge master lần nữa → MỚI deploy VPS + đóng gói, và lần đóng gói đó **NÂNG VERSION** (PACK_VERSION + HOTFIX_VERSION của server cùng số mới, vd 1.0.2).
+
+## Cập nhật ~15h
+- T12a: regress 103/0; commit sau 77efd34c (DB guard 65ee5c1d, isolation_audit đếm ngược bbd021f4, báo cáo) CHƯA gộp — gộp khi harness dừng.
+- T12b2: đã sửa review lần 1 (vòng quay giữ nguyên, E.noVip số). Claude merge T12 vào T12b (b2de92cc) + đổi owners/T12b.base = 220df026; review-pending lần 2: chạy lại regress, chỉ sửa phần Hoạt động.
+- T12c: cce08c00 (bảng xếp hạng top1 trắng: rank = khoá mảng 0) + 8ba052a8 (3 lỗi UI chat — ngoại lệ vùng đã duyệt, T12d được báo).
+- T12d: chat lưu Postgres + share trận + danh sách đen + GetChatFightData history "".
+- Guard: chặn sửa owners/.claude kể cả bằng shell; kiểm vùng cả lệnh shell ghi file; chặn test thiếu PGDATABASE=*_test.
+
+## Khi gộp T12c: thêm vào work/tools/bugs.md (sau #112) + bảng đếm tổng 114, fixed major 57 / minor 20 / tổng 82
+| 113 | Đấu trường → Bảng XH | Bảng xếp hạng TRẮNG + toast "Có lỗi khi hiển thị dữ liệu" (top 1–3 bể): PkRankView lấy khoá mảng làm hạng ⇒ hạng 0 ⇒ thiếu ảnh `pvp_panel_0` | major | 11 | fixed cce08c00 | `reports/T12c/83_rankview.png` (trước), `85_rank_fixed.png` (sau); `tests/t12c_arena.js` |
+| 114 | Chat (giao diện) | Tab Thế giới mở ra không nạp lịch sử; nhãn tab Riêng bị ô nhập đè; Hô to ghi "VIP1 trở lên" trong khi cần VIP 12 | minor | 9 | fixed 8ba052a8 | `reports/T12c/101_chat_private.png` → `103_private_final.png`; `tests/t12c_chat.js` |
+(Kiểm tên ảnh thật trong reports/T12c/ trước khi ghi — bugs_audit kiểm file tồn tại. Việc hạ tầng: kênh NOTIFY `ninja_admin` dùng chung theo DATABASE ⇒ job song song cùng `ninja_test` nhận delta admin của nhau — đặt kênh theo schema.)
+
+## Sự cố 1/11 12h: test t11i_beast chạm DB thật `ninja` (nhân vật 40, 41 — tài khoản thử không tên) → T12a đã khôi phục từ backup 00:39, Claude kiểm lại khớp. Sửa: ports.testDatabase + db_audit (commit 65ee5c1d nhánh T12a, CHƯA merge — gộp lại khi T12a dừng) + hook chặn test thiếu PGDATABASE=*_test (đã vào mọi clone).
+
+## Giao DeepSeek (thứ tự)
+1. `prompts/J24_green_t12.txt` — regress xanh nhánh T12 (không nới luật mới).
+2. `prompts/J25_events_screens.txt` — Hoạt động đúng ảnh (types 15 đổi thưởng, nhóm 99, chu kỳ thời gian thật).
+Mỗi job: `bash work/tools/dsh/newjob.sh <tên> task/T12-chat-arena-beast` rồi `run.sh` với `_fix_common.txt` + prompt (MOCK_PORT/schema riêng). Review bằng `review.sh` + regress + đọc báo cáo trước khi merge master → deploy VPS (`update.sh`) → `pack.sh all` → thử Waydroid.
+
+## Còn chờ người dùng
+- Chụp chi tiết các mục Hoạt động chưa chụp (file spec ghi "chưa chụp bên trong").
+- Xác nhận dải NPC đấu trường (BANDS trong arena_ladder.js: top 50 Jounin+1, 51–500 Jounin, 501–2000 Chunin+1, >2000 Chunin; cấp 45 → 10 ở hạng 3000) — người dùng chỉ nói đầu/cuối dải.
+- Chat chưa lưu qua restart server (RAM) — nói nếu cần lưu Postgres.
+
 # Bàn giao session (2026-10-31 ~16:15) — đọc file này đầu session mới
 DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memory: feedback-takeover-on-quota). Nếu người dùng nạp lại thì quay về `work/tools/dsh/run.sh`.
 

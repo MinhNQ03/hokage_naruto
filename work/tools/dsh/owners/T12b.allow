@@ -1,0 +1,24 @@
+# T12b — Hoạt động (màn ActiveView). CHỈ các file sự kiện; mọi thứ khác thuộc job khác.
+!^\.claude/
+!^work/tools/dsh/owners/
+^work/server/activity_store\.js$
+^work/server/events_schema\.js$
+^work/server/data/events\.json$
+^work/server/handlers/zz_events\.js$
+^work/server/handlers/zzz_events_[a-z_]+\.js$
+^work/server/event_[a-z_]+\.js$
+^work/client/src/modules/active/
+^work/client/src/baseModel/Activity\.js$
+^work/admin/api/cycle\.js$
+^work/admin/public/t7b\.js$
+^work/admin/test/
+^work/docs/game_spec/(hoat_dong|events_)[a-z0-9_]*\.md$
+^work/tools/tests/t12b_[a-z0-9_]+\.js$
+^work/tools/tests/t7b_cycle\.js$
+^work/tools/tests/t4a_activities\.js$
+^work/tools/reports/T12b
+^work/tools/dsh/LESSONS\.md$
+# Ngoại lệ đã duyệt (Claude, sau review): audit/test đỏ do mô hình sự kiện MỚI — không job nào khác giữ.
+^work/tools/delta_audit\.js$
+^work/tools/side_effect_audit\.js$
+^work/tools/tests/t3q4_(side_effects|arena_mail)\.js$

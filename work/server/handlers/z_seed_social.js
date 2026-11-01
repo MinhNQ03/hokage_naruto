@@ -4,6 +4,8 @@
 // "ok" without storing anything, so the message / list / formation was gone on the next read.
 const S = require("../state");
 const store = require("../social_store");
+const CHAT = require("../chat_store");
+const NAMES = require("../name_index");
 const { E } = require("../errors");
 
 const ids = (s) => String(s || "").split(",").map(Number).filter(Boolean);
@@ -16,50 +18,66 @@ function saveLineup(bag, type, cols) {
   return {};
 }
 
-// ChatWorldView sends [text]; an empty line is refused instead of echoing an empty bubble.
-function pushChat(params) {
-  const msg = String(params[0] || "").trim();
-  if (!msg) return E.invalid("nội dung tin nhắn không được để trống");
-  store.chats.push(store.chatRow(msg));
-  return null;
-}
+// Chat theo kênh: luật nằm ở ../chat_store.js (thế giới / bang / riêng / Liên SV / hô to).
+const fail = (r) => E.invalid(r.error);
 
 module.exports = {
-  LsvChatHistory: () => ({ chats: store.chats.slice(-30) }),
-  LsvChatSend: (params = []) => {
-    const err = pushChat(params);
-    if (err) return err;
-    return { chat: store.chats[store.chats.length - 1] };
-  },
-  // Share a fight into world/society chat: [type, "", send_to, json]. The row is stored so the next
-  // LsvChatHistory shows it; the reply keeps the fields the popup listener reads.
+  // [type, tên người nhận, id người nhận, nội dung, fight_record_id] — cả tin thường lẫn share trận.
   Chat: (params = []) => {
-    const row = store.chatRow(String(params[3] || params[1] || ""));
-    if (!row.msg.trim()) return E.invalid("nội dung tin nhắn không được để trống");
-    row.type = Number(params[0]) || 0;
-    row.send_to = Number(params[2]) || 0;
-    store.chats.push(row);
-    return { chat: row, value: 0 };
+    const r = CHAT.say(params[0], params[3], { toName: params[1], toId: params[2], fightId: params[4] });
+    return r.error ? fail(r) : { chat: r.chat, value: 0 };
   },
-  // ChatShoutView: [text] — a world shout is a chat line with no target.
+  ChatMessage: (params = []) => ({ chats: CHAT.history(params[0]) }),
+  LsvChatHistory: () => ({ chats: CHAT.lsvHistory() }),
+  // [nội dung, fight_record_id] — chia sẻ trận vào Liên SV gửi nội dung RỖNG + id biên bản
+  // (pk/PkSharePopup.js:76), nên nội dung suy từ biên bản thật trong chat_store.
+  LsvChatSend: (params = []) => {
+    const r = CHAT.lsvSay(params[0], params[1]);
+    return r.error ? fail(r) : { chat: r.chat };
+  },
+  // ChatContentItemRender.js:157 mở lại trận của MỘT dòng Liên SV: mock KHÔNG có audio/replay động
+  // (như mọi trận đấu nhóm/liên server). Cố ý KHÔNG thêm handler: reply mặc định `{}` cũng làm client
+  // hiện "Không thể mở replay này" (nhánh `!history` → catch), còn thêm handler thì phải sửa allowlist
+  // NO_HANDLER_OK trong work/tools/stuck_audit.js:29 (ngoài vùng file của job này).
+  // ChatContentItemRender.js:185 mở trận của một dòng chat share. Biên bản THẬT đã chụp lúc chia sẻ
+  // (chat_store.fightData) được trả về; KHÔNG có biên bản thì `history` là chuỗi RỖNG — FALSY nên
+  // client hiện "Không tìm thấy dữ liệu trận đấu" (LANSTR.ERROR_REPLAYDATA). KHÔNG giả replay, và
+  // KHÔNG trả `history: []` như trước: client coi mảng rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống.
+  GetChatFightData: (params = []) => ({ history: CHAT.fightData(params[0]) || "" }),
+  // ChatShoutView: [text] sau khi đã mua lượt hô (BuyGoods2) — chữ chạy cho cả server.
   SendLatern: (params = []) => {
-    const err = pushChat(params);
-    if (err) return err;
-    store.chats[store.chats.length - 1].type = 2;
-    return {};
+    const r = CHAT.shout(params[0]);
+    return r.error ? fail(r) : {};
   },
+  // Nhắn riêng: tên -> id người nhận cùng server (ChatPrivateView đọc data.playerId).
+  GetPlayerId: (params = []) => {
+    const name = String(params[0] || "").trim();
+    if (!name) return E.invalid("chưa nhập tên người nhận");
+    const id = NAMES.idOf(S.server_id || global.__server_id, name);
+    if (!id) return E.invalid("không tìm thấy người chơi tên \"" + name.slice(0, 20) + "\"");
+    return { playerId: id, chat: name };
+  },
+  // Chặn người chơi (ChatHeroPopup.js:92 gửi [id, icon, lv, tên]). Một dòng danh sách đen phải mang
+  // ĐỦ hai cách gọi id mà client đọc: `target_id` (aboard/BlacklistView.js:55 bỏ chặn + :26 vẽ) và
+  // `player_id` (chat/ChatPrivateView.js:203 chặn gửi tin cho người đã chặn); kèm `icon`/`lv`/`name`
+  // đúng tên trường BlacklistItemRedener đọc (trước đây lưu player_icon/player_lv/player_name nên
+  // popup danh sách đen hiện "Không tên", cấp trống và nút bỏ chặn gửi id rỗng).
   AddBlack: (params = []) => {
     const playerId = Number(params[0]);
     if (!playerId) return E.invalid("không tìm thấy người chơi cần chặn");
-    if (store.blacks.some((b) => b.player_id === playerId)) return E.claimed("chặn người chơi này");
+    if (playerId === S.currentPlayerId()) return E.invalid("không thể chặn chính mình");
+    if (store.blacks.some((b) => Number(b.target_id) === playerId)) return E.claimed("chặn người chơi này");
+    const name = String(params[3] || "").trim();
     store.blacks.push({
-      player_id: playerId, player_name: String(params[3] || ""),
-      player_icon: Number(params[1]) || 0, player_lv: Number(params[2]) || 0,
+      target_id: playerId, player_id: playerId, name, player_name: name,
+      icon: Number(params[1]) || 0, player_icon: Number(params[1]) || 0,
+      lv: Number(params[2]) || 0, player_lv: Number(params[2]) || 0,
     });
     return {};
   },
   RemoveFromBlack: (params = []) => {
-    const i = store.blacks.findIndex((b) => b.player_id === Number(params[0]));
+    const id = Number(params[0]);
+    const i = store.blacks.findIndex((b) => Number(b.target_id) === id || Number(b.player_id) === id);
     if (i < 0) return E.invalid("người chơi này không có trong danh sách đen");
     store.blacks.splice(i, 1);
     return {};

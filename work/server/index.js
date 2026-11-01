@@ -24,6 +24,9 @@ const dbReset = require("./db/reset");
 const mailStore = require("./mail_store");
 // T11d: kho bang hội là state CHUNG của server (server_store) + lưu Postgres (guild_store.js).
 const GUILD = require("./guild_store");
+const ARENA = require("./arena_ladder");
+// T12d: kênh chat (Thế giới/Bang/Riêng/Liên SV) cũng là state của server + lưu Postgres (chat_store.js).
+const CHAT = require("./chat_store");
 const giftStore = require("./giftcode_store");
 const announceStore = require("./announce_store");
 // T7a: thay đổi do web admin ghi (pg_notify 'ninja_admin') — áp vào state RAM, đẩy PlayerAttr,
@@ -483,6 +486,10 @@ async function handleLogin(ws, params) {
     // lệnh đầu tiên (PlayerGroupInfo trong handleLogin/klient), để handler đồng bộ đọc được dữ liệu
     // đã lưu ở lần chạy trước (restart mock vẫn còn bang).
     await GUILD.ensureLoaded(sid);
+    await ARENA.ensureLoaded(sid);
+    // Chat (T12d): cùng lý do — tab Thế giới/Bang/Riêng của server này và kênh Liên SV (dòng
+    // server_id = 0) phải có tin đã lưu từ lần chạy trước ngay từ tin ChatMessage đầu tiên.
+    await CHAT.ensureLoaded(sid);
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
     // Second socket of the same character shares the live state object (state.js registry); the
@@ -551,7 +558,8 @@ async function shutdown(reason) {
   // Login kế tiếp (LIVE.sweep + persist.after("Login") trong handleLogin), nên ở đây chỉ cần chờ những
   // lần ghi của các lệnh ĐÃ TRẢ LỜI xong là đủ (đó mới là thứ người chơi thấy thành công).
   // Kho bang hội theo server (T11d) cũng là thứ người chơi đã thấy thành công: chờ nó ghi xong.
-  const ok = (await persist.flush(grace)) && (await Promise.resolve(GUILD.idle()).then(() => true, () => false));
+  // Kênh chat (T12d) như vậy: tin người chơi vừa gửi phải còn sau khi restart.
+  const ok = (await persist.flush(grace)) && (await Promise.all([GUILD.idle(), ARENA.idle(), CHAT.idle()]).then(() => true, () => false));
   console.log("[stop] " + (ok ? "đã ghi xong, thoát" : "còn lần ghi chưa xong, thoát"));
   // The LISTEN connection of admin_notify owns one pool client forever; pool.end() waits for it, so
   // release it first and never let the pool close block the exit.

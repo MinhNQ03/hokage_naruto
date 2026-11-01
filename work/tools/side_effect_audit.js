@@ -24,6 +24,7 @@ const WebSocket = require(path.join(SERVER, "node_modules/ws"));
 const S = require(path.join(SERVER, "state"));
 global.__currency = S.currency;
 global.__player = S.attr;
+const ARENA = require(path.join(__dirname, "arena_foe"));
 const SIDE = require(path.join(SERVER, "side_effects"));
 const ACTIVITY = require(path.join(SERVER, "activity_store"));
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
@@ -131,16 +132,24 @@ async function counters(c) {
   const types = {};
   for (const a of Object.values(ev).reduce((x, y) => x.concat(y), [])) types[a.id] = Number(a.types);
   const proc = ((await c.ask("GetAllEventsProcess", [])).data || {}).process_list || [];
+  // Tiến độ ghi THEO TỪNG SỰ KIỆN (id), không cộng dồn theo type: một type có thể có NHIỀU dòng thật —
+  // ảnh game thật có 7 dòng 7D Login (Day 1…7) dùng chung bộ đếm ngày, nên mỗi lần đăng nhập +1 ở CẢ 7 dòng
+  // (cộng dồn theo type ra 7 và tưởng là sai). Ngược lại 4 type dưới KHÔNG có bộ đếm riêng nên bỏ:
+  // 13 = cấp VIP hiện tại (activity_store.processOf đọc attr.vip_lv), 15 = số lượt đổi, 100 = chỉ hiển thị,
+  // 101 = vòng quay (nhận thưởng qua Lucky). `typeIds` giữ map type → id để bung kỳ vọng ra từng dòng.
+  const DERIVED_TYPES = [13, 15, 100, 101];
   const activity = {};
+  const typeIds = {};
   for (const p of proc) {
     const t = types[p.event_id];
+    if (t === undefined || DERIVED_TYPES.indexOf(t) >= 0) continue;
+    (typeIds[t] = typeIds[t] || []).push(p.event_id);
     const v = Number(p.process) || 0;
-    if (t === undefined || !v) continue;
-    activity[t] = (activity[t] || 0) + v;
+    if (v) activity[p.event_id] = v;
   }
   const bp = ((await c.ask("BattlePassInfo", [])).data) || {};
   const si = ((await c.ask("SignInInfo", [])).data || {}).days || [];
-  return { daily, activity, bpXp: Number(bp.xp) || 0, bpClaims: (bp.claims || []).length, signDays: si.length };
+  return { daily, activity, typeIds, bpXp: Number(bp.xp) || 0, bpClaims: (bp.claims || []).length, signDays: si.length };
 }
 const diffMap = (before, after) => {
   const out = {};
@@ -210,9 +219,14 @@ const CASES = {
   UseItem: async (c) => run(c, "UseItem", [bookId(), heroId0(), 1]),
   "BuyGoods2/gold": async (c) => run(c, "BuyGoods2", [2001]),
   "BuyGoods2/sp": async (c) => run(c, "BuyGoods2", [1001]),
-  // #46/#47: đấu trường cần fighter_id có thật trong bảng xếp hạng (NPC 900001) và chờ 600 s giữa hai
-  // trận, nên xoá chờ trước khi đánh (50 KC — người chơi cũng làm vậy khi bấm nút xoá CD).
-  ArenaFight: async (c) => { await c.ask("ClearArenaFightCD", []); return run(c, "ArenaFight", [900001, 1, "", "", 1]); },
+  // #46/#47: đấu trường cần fighter_id có thật trong bảng xếp hạng và chờ 600 s giữa hai trận, nên xoá
+  // chờ trước khi đánh (50 KC — người chơi cũng làm vậy khi bấm nút xoá CD). Đối thủ lấy từ MatchFighters
+  // (PkView.js:97-100): T12 dùng NPC = 900000+hạng nên 900001 chỉ còn khi hạng 1 trống.
+  ArenaFight: async (c) => {
+    await c.ask("ClearArenaFightCD", []);
+    const foe = await ARENA.foeId((cmd, params) => c.ask(cmd, params));
+    return run(c, "ArenaFight", [foe, 1, "", "", 1]);
+  },
   Lucky: async (c) => run(c, "Lucky", [1, 1, 1]),
 
   AfterNinjaFight: async (c) => {
@@ -340,7 +354,16 @@ let wsPass = 0, wsFail = 0, wsSkip = 0;
     const gotAct = diffMap(r.before.activity, r.after.activity);
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const expectDaily = Object.keys(expected.daily).length ? expected.daily : {};
-    const expectAct = Object.keys(expected.activity).length ? expected.activity : {};
+    // `side_effects.resolve` cho biết TYPE nào được cộng bao nhiêu ⇒ bung ra TỪNG DÒNG của type đó: mọi dòng
+    // cùng type đều phải nhận đúng mức cộng ấy (vd cả 7 dòng Day 1…7 cùng +1 ngày sau một lần đăng nhập).
+    const expandByType = (byType) => {
+      const out = {};
+      for (const t of Object.keys(byType || {})) {
+        for (const id of ((r.after.typeIds || {})[t] || [])) out[id] = (out[id] || 0) + Number(byType[t]);
+      }
+      return out;
+    };
+    const expectAct = Object.keys(expected.activity).length ? expandByType(expected.activity) : {};
     let bad = [];
     if (!same(gotDaily, expectDaily)) bad.push("nhiệm vụ ngày: kỳ vọng " + JSON.stringify(expectDaily) + ", thực tế " + JSON.stringify(gotDaily));
     if (!same(gotAct, expectAct)) bad.push("Hoạt động: kỳ vọng " + JSON.stringify(expectAct) + ", thực tế " + JSON.stringify(gotAct));

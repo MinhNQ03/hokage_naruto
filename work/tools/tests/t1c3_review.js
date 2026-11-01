@@ -60,20 +60,20 @@ ws.on("open", async () => {
   await ask("Login", [up[0], up[1], 1]);
   await ask("PlayerInfo");
 
-  // 1. Chat thế giới: gửi bằng cả 3 lệnh, đọc lại bằng LsvChatHistory
+  // 1. Chat theo kênh (chat_store.js): Liên SV đọc bằng LsvChatHistory; tin thế giới (Chat [0,...]) đọc
+  //    bằng ChatMessage [0] và KHÔNG lọt sang Liên SV; hô to là chữ chạy (không vào lịch sử chat).
+  //    Chi tiết nhiều người / nhắn riêng: tests/t11g_chat.js.
   let r = await ask("LsvChatSend", ["tin nhắn thử " + Date.now()]);
   await ask("LsvChatHistory");
-  check("LsvChatSend", !r.error && texts().some((t) => t.startsWith("tin nhắn thử")), "lịch sử chat có tin vừa gửi (" + history.length + " dòng)" + (r.error ? " lỗi: " + r.error.msg : ""));
-
-  const shout = "loa thử " + Date.now();
-  r = await ask("SendLatern", [shout]);
-  await ask("LsvChatHistory");
-  check("SendLatern", !r.error && texts().includes(shout), "loa vào lịch sử chat" + (r.error ? " lỗi: " + r.error.msg : ""));
+  check("LsvChatSend", !r.error && texts().some((t) => t.startsWith("tin nhắn thử")), "lịch sử Liên SV có tin vừa gửi (" + history.length + " dòng)" + (r.error ? " lỗi: " + r.error.msg : ""));
 
   const share = "chia sẻ trận " + Date.now();
-  r = await ask("Chat", [1, "", 0, share]);
+  r = await ask("Chat", [0, "", 0, share]);
+  const world = await ask("ChatMessage", [0]);
+  const worldTexts = ((world && world.data && world.data.chats) || []).map((c) => c.msg);
+  check("Chat", !r.error && worldTexts[0] === share, "tin thế giới đứng đầu ChatMessage [0]" + (r.error ? " lỗi: " + r.error.msg : ""));
   await ask("LsvChatHistory");
-  check("Chat", !r.error && texts().includes(share), "tin chia sẻ vào lịch sử chat" + (r.error ? " lỗi: " + r.error.msg : ""));
+  check("Chat không lọt Liên SV", !texts().includes(share), "tin thế giới không nằm trong LsvChatHistory");
 
   // 2. Chat rỗng: lỗi rõ ràng chứ không đẩy bong bóng rỗng vào lịch sử
   const before = history.length;

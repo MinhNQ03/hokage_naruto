@@ -1,0 +1,20 @@
+PASS  GM dựng cấp đội A = 30, A2 = 30
+PASS  bang của A có 2 thành viên (A2 được nhận vào) — create={} gid=1 apply={} joined=true
+PASS  A gửi chat Thế giới
+PASS  A gửi chat Bang
+PASS  A gửi chat Riêng cho A2
+PASS  A gửi chat Liên SV
+PASS  C (server 2) gửi chat Liên SV
+PASS  Postgres có dòng server_state (name 'chat') cho server 1 và server 0 (kênh Liên SV) — rows=0,1
+PASS  dòng server 1 chứa tin Thế giới + Bang + Riêng, MỚI NHẤT ĐỨNG ĐẦU — ["TG-1 hlrhx"] · world∩lsv=false
+PASS  dòng server 0 (Liên SV) chứa tin của cả 2 server, mới nhất trước — ["LSV-2 hlrhx","LSV-1 hlrhx"]
+PASS  tin Thế giới KHÔNG nằm trong kho Liên SV
+PASS  sau restart: kênh Thế giới còn tin, đúng thứ tự mới nhất trước — ["TG-1 hlrhx"]
+PASS  sau restart: kênh Bang còn tin (thành viên A2 đọc được) — ["BANG-1 hlrhx"]
+PASS  sau restart: kênh Riêng còn tin cho cả người nhận — ["RIENG-1 hlrhx"]
+PASS  sau restart: Liên SV còn tin của cả 2 server, mới nhất trước — ["LSV-2 hlrhx","LSV-1 hlrhx"]
+PASS  sau restart: tin thế giới KHÔNG lọt sang Liên SV
+PASS  kênh Thế giới giữ ĐÚNG 50 dòng trong Postgres (client vẽ 30) — len=50
+PASS  ChatMessage trả tối đa 30 dòng, tin mới nhất (SPAM-54) đứng đầu — n=30 first=SPAM-54 hlrhx
+
+TỔNG: 18 PASS / 0 FAIL

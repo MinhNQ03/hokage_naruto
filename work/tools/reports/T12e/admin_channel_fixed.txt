@@ -1,0 +1,11 @@
+PASS  admin_channel: schema test có kênh riêng, chạy thật (public) vẫn là ninja_admin — {"public":"ninja_admin","a":"ninja_admin@t10304_t12e_chan_a"}
+PASS  mock A nghe ĐÚNG kênh của schema mình (ninja_admin@t10304_t12e_chan_a) — đang nghe kênh ninja_admin@t10304_t12e_chan_a
+PASS  hai mock khác schema có TRÙNG số hiệu tài khoản/nhân vật (đúng tình huống regress song song) — {"a":[1,1],"b":[1,1]}
+PASS  kênh cố định (code cũ) KHÔNG sửa được tiền của người chơi đang online — gold 1000000 -> 1000000
+PASS  kênh cố định (code cũ) KHÔNG ngắt được socket (ban của job khác không giết người chơi của mình)
+PASS  delta của console TỚI ĐÚNG nhân vật ở schema A — A 1000000 -> 1000777
+PASS  nhân vật id 1 ở schema KHÁC không bị cộng tiền của job khác — B 1000000 -> 1000000
+PASS  ban của console (schema A) ngắt đúng socket ở schema A — nhận Login lỗi ở socket A
+PASS  ban ở schema A KHÔNG ngắt người chơi cùng số hiệu ở schema B
+
+== t12e_admin_channel: 9 PASS, 0 FAIL ==

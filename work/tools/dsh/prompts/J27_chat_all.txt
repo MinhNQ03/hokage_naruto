@@ -1,0 +1,16 @@
+Nhóm T12d — CHAT làm trọn (người dùng: "task này sửa chat thì mọi lỗi liên quan các loại chat phải fix hết"). Nền: server/chat_store.js (Claude viết, test tests/t11g_chat.js 20/20) — đọc trước, sửa/mở rộng NGAY trong module đó (một chỗ giữ luật chat), không viết bản thứ hai.
+
+Việc bắt buộc:
+1. LƯU QUA RESTART: kênh Thế giới (theo server), Bang (theo bang), Riêng (theo nhân vật), Liên SV (chung, kho server 0) lưu Postgres bảng `server_state` (name 'chat'), cùng mẫu guild_store.js / arena_ladder.js: nạp MỘT lần lúc Login (index.js cạnh GUILD/ARENA.ensureLoaded), ghi SAU khi trả lời, `/__shutdown` + SIGTERM chờ idle(). Giữ 50 dòng/kênh. Test: gửi tin → restart mock thật → ChatMessage/LsvChatHistory vẫn còn, đúng thứ tự mới nhất trước.
+2. Rà TOÀN BỘ client chat (client/src/modules/chat/*, MainScene chấm đỏ chat, ChatHeroPopup, ChatShoutView, các popup share trận modules/pk/Chat*SharePopup + modules/war/Chat*): mỗi lệnh gửi (Chat, ChatMessage, LsvChat*, SendLatern, GetPlayerId, BuyWorldChatCount, DailyGet WORLD_CHAT_COUNT, GetChatFightData, AddBlack/BlackList/RemoveFromBlack) — đọc listener đọc TRƯỜNG nào, server trả đúng chưa. Đặc biệt:
+   - Bang: tin bang đến đúng thành viên online (push Chat, send_to -1), lịch sử ChatMessage [-1]; test 2 thành viên cùng bang (dựng cấp 30 bằng console GM như tests/t11d_guild.js), người ngoài bang không thấy.
+   - Riêng: người nhận OFFLINE vẫn có tin khi đăng nhập (ChatMessage [-2] + chấm đỏ MainScene: `send_to == gamePlayer.id`, so `gameArmy.private_chat_create_time`).
+   - Danh sách đen: tin của người bị chặn có bị lọc không (client lọc hay server lọc — theo client gốc).
+   - Share trận (fight_record_id) + GetChatFightData: dạng reply đúng client; nếu cần replay thật thì báo lỗi rõ như các trận khác (không giả replay).
+   - Lượt chat thế giới (WORLD_CHAT_FREE_COUNT, BuyWorldChatCount 100 KC/10 lượt theo comment client) đúng config hiện tại.
+   - Tên người gửi/VIP/icon/cấp đúng người gửi; nội dung có emoji / ký tự đặc biệt / quá dài.
+3. Kiểm bằng mắt trên bản web (model vision): 2 người chơi, mở từng tab Chat (Thế giới, Bang, Riêng, Liên SV), hô to; chụp ảnh work/tools/reports/T12d/, xem tin mới ở TRÊN, không lẫn kênh, không ô trống/undefined. Lỗi hiển thị ở client chat thì sửa client (vùng file của job).
+
+Môi trường: MOCK_PORT=__PORT__, schema __SCHEMA__, client riêng CLIENT_PORT 8085... (chọn cổng trống, KHÔNG 8080/8899), Chrome CDP 9375. Chỉ kill PID mình vừa khởi động. Commit sớm từng phần.
+Test mới: work/tools/tests/t12d_chat_*.js (vào regress); giữ tests/t11g_chat.js PASS (được mở rộng, không được nới).
+Cuối: regress PASS, báo cáo work/tools/reports/T12d.md (## Đã làm / ## Bằng chứng / ## Chưa làm), dừng. Không push/merge/deploy.

@@ -1,0 +1,13 @@
+# tài khoản tj2_grind_938971 cấp đội 30
+trả lời ChapterInfo → khoá: chapters | có dữ liệu: chapters
+trả lời ArenaInfo → khoá: rank,fightCount,lastFightTime | có dữ liệu: rank
+trả lời MatchFighters → khoá: 1934,2031,2128,2225,2322 | có dữ liệu: 1934,2031,2128,2225
+trả lời LuckyInfo → khoá: luckys,items | có dữ liệu: luckys,items
+trả lời ShopInfo → khoá: playerShop | có dữ liệu: playerShop
+trả lời ChatMessage → khoá: chats | có dữ liệu: chats
+trả lời DailyInfo → khoá: dailyCount | có dữ liệu: dailyCount
+trả lời PlayerTreasure → khoá: treasures | rỗng
+trả lời PlayerGroupInfo → khoá: group,playerGroup | rỗng
+trả lời NinjaFightInfo → khoá: ninjaFight,fightWaves,hasPass3 | có dữ liệu: ninjaFight,fightWaves
+trả lời GetNinjaPassData → khoá: 1,2 | rỗng
+DailyInfo CHAPTER_DIFFICULT_5504=0 SPECIAL_CHAPTER_TIME_5504=0 CHAPTER_DIFFICULT_5503=0

@@ -37,15 +37,110 @@ client `modules/active/*`, `baseModel/Activity.js`, `mainCtrl/Config.js`, `MainS
 
 ## Quy tắc
 
+### 0. Nội dung 5 nhóm + thời gian — chép từ 39 ảnh game thật (T12b)
+Nguồn DUY NHẤT: `work/docs/game_spec/events_screens_20261101.md`. Dữ liệu nằm ở `work/server/data/events.json`
+(luật: `server/events_schema.js`, nạp: `server/activity_store.js`, trao quà: `handlers/zz_events.js`).
+Mỗi **mục menu** = một `kind`; các **dòng trong mục** = các sự kiện CÙNG `kind`, client sắp theo `id` TĂNG
+(`ActiveView.js:157-164`); thứ tự các mục trong nhóm = `sort` GIẢM (`ActiveView.js:175-179`).
+
+| Nhóm | Mục (đúng thứ tự ảnh) | Dòng | types | Thời gian (ảnh, giờ VN) |
+|---|---|---|---|---|
+| 1 Ưu Đãi Nạp | VIP Pack | 12 (VIP 9…20) | 13 (mốc VIP) | 2026.9.24 23:00 – 2036.9.21 23:00 (dài hạn) |
+| 2 Đổi Thưởng | Equip, Diamond, Spin, Armlet(S), Key, Pumpkin, Candy, Medal, Avatar, Doll, Stamp, Soul, Scroll Exchange | 4 / 4 / 38 / 1 tạm / 1 tạm ×9 | 15 (đổi thưởng) | 2023.12.31 23:00 – 2030.12.31 22:59 (mọi mục) |
+| 3 Phúc Lợi Ngày | 2026 - 7D Login | 7 (Day 1…7) | 7 (đăng nhập) | 2026.10.25 23:00 – 2026.11.1 22:59, **lặp tuần** |
+| 3 Phúc Lợi Ngày | Gold Spent, Diamond Spent, Arena Battle, Ninjutsu Training, Free Gold, Free Stamina | 1 dòng mỗi mục | 6 / 5 / 12 / 21 / 17 / 16 (TYPE_GOLD_COST… TYPE_BUY_SP) | như 7D Login (lặp tuần) |
+| 3 Phúc Lợi Ngày | Daily | 4 dòng (quay vòng quay 5 lượt, mở rương ×10, dùng 10 vật phẩm, cướp mỏ 1 lần) | **19 / 8 / 10 / 20** — giữ tính năng cũ | như 7D Login (lặp tuần) |
+| 3 Phúc Lợi Ngày | Shadow Arena | 1 tạm | 100 | như 7D Login (lặp tuần) |
+| 4 Nạp Tích Lũy | Nạp Mỗi Ngày | 10 ($1…$800) | 1 (tổng nạp) | 2026.10.31 23:00 – 2026.11.1 22:59, **lặp ngày** |
+| 4 Nạp Tích Lũy | Single Recharge, 3 Days Recharge, Weekly Recharge | 1 tạm mỗi mục | 100 | theo mục cùng nhóm (lặp ngày) |
+| 99 Sự Kiện Khác | Táo Đấu Trường | 1 | 15 | 2020.1.1 07:00 – 2033.5.18 10:33 (dài hạn) |
+| 99 Sự Kiện Khác | Gold Roulette, Diamond Roulette, Medal Roulette | 1 dòng mỗi mục | 101 (vòng quay — màn `LuckyInfo`) | theo Táo Đấu Trường |
+| 99 Sự Kiện Khác | VIP Nạp Lần Đầu | 1 tạm | 100 | theo Táo Đấu Trường |
+
+**Tính năng đang chạy thì KHÔNG được tắt** (review T12b điểm 1): ảnh chỉ chụp được TÊN 3 mục Roulette và
+TÊN 8 mục Phúc Lợi Ngày, nhưng các sự kiện đó ĐANG nhận thưởng thật trước T12b ⇒ giữ nguyên **loại sự kiện +
+mốc + quà** của chúng, chỉ đổi tên/thời gian/vị trí menu cho đúng ảnh. Cụ thể: 3 mục `* Roulette` = `types 101`
+(sự kiện VÒNG QUAY, client vẽ icon bánh xe rồi mở màn quay `LuckyInfo`/`Lucky [id, tab, lượt]` — 2 tab vàng
+`gold_cost` 50.000 và kim cương `stone_cost` 100, **mỗi vòng quay một bộ đếm lượt riêng** trong
+`S.misc.evLuckyUsed[id]` — client hỏi `PlayerLuckyInfo [id]` để hiện "còn lại = limit − đã quay" nên
+dùng chung bộ đếm sẽ làm quay vòng Gold mà vòng Diamond/Medal cũng bị trừ lượt; dùng chung nội dung vòng quay sẵn có; vòng quay riêng cho
+Huân Chương chưa có dữ liệu vì ảnh chưa chụp bên trong), 6 mục Phúc Lợi Ngày giữ loại cũ (Gold Spent 6,
+Diamond Spent 5, Arena Battle 12, Ninjutsu Training 21, Free Gold 17, Free Stamina 16 — mốc + quà giữ nguyên).
+4 sự kiện còn lại của mock cũ (types 19 quay vòng quay, 8 mở rương ×10, 10 dùng vật phẩm, 20 cướp mỏ) không
+có mục RIÊNG trong ảnh, nên được đặt vào mục **"Daily"** (ảnh chụp được tên nhưng chưa chụp bên trong) với
+nguyên loại/mốc/quà cũ: giữ được tính năng nhận thưởng và bảng `side_effects` vẫn có chỗ cộng tiến độ. Nếu
+người dùng chụp bên trong "Daily" thấy khác thì chỉ cần đổi tên/mốc/quà 4 dòng đó. Chi tiết ở
+`reports/T12b.md` mục "Sửa theo review". `Shadow Arena` (loại đã biết = 18, số trận Đấu Trường Bóng Tối) vẫn là
+dòng tạm `types 100` vì ảnh chưa chụp mốc/quà — **15 mục tạm** cả thảy.
+
+**Nhãn chu kỳ phải khớp độ dài** (`events_schema.validate` — web admin dùng chung): `cycle: "day"` ⇒ cửa sổ
+~24 giờ, `"week"` ⇒ ~7 ngày (dung sai 10 phút). Nhãn sai làm `windowOf` dời cửa sổ theo độ dài sai ⇒ giờ
+hiện trên màn trôi dần; nay GM lưu là bị từ chối kèm câu lỗi nêu số phút/giờ thực tế.
+
+**Luật thời gian (một chỗ: `events_schema.windowOf`)** — mỗi sự kiện có `from`/`to` (giây epoch của giờ VN).
+`cycle: "forever"` = giữ nguyên khoảng. `cycle` khác `forever` = **lặp lại đúng độ dài đã ghi**, bắt đầu từ
+`from`; `to` là phút CUỐI của chu kỳ (22:59 nghĩa là chu kỳ sau bắt đầu 23:00), nên độ dài một chu kỳ =
+`to - from + 60`. Sang chu kỳ mới thì **tiến độ + đã nhận của chính sự kiện đó về 0** (mốc lưu theo từng sự kiện
+trong `S.misc.evCycle`), đếm ngày đăng nhập (types 7) cũng reset. Sự kiện `forever` không bao giờ reset.
+
+**Types 13 (VIP Pack)**: thanh tiến độ = `<cấp VIP hiện tại>/<conditions[0]>` (ảnh hiện "13/1"), mốc chặn nằm ở
+`conditions[1]` (`"1,14"` = cần VIP 14); client tô xám nút khi `gamePlayer.vip_lv < conditions[1]`
+(`ActivityItemRender.js:97-106`). Server kiểm cùng luật (`zz_events.js` `ReceivedEventAward`).
+
+**Types 7 (đăng nhập tích luỹ)** — `conditions = "<số ngày>,<cấp đội tối thiểu>"`: client lấy `conditions[1]`
+làm **cấp đội** và tô xám nút khi `gamePlayer.team_lv < conditions[1]` (`ActivityItemRender.js:104-108`), nên
+ghi số lớn vào đó là nút không bấm được (tài khoản mới có `team_lv = 1`; lịch đang dùng `N,1`). Tiến độ =
+số ngày đã đăng nhập, dùng chung cho cả 7 dòng.
+
+**Types 1/2/3/4/14 (nạp)** — client vẽ nút **"Tham gia"** khi chưa đạt mốc (ảnh: Nạp Mỗi Ngày), đạt mốc thì
+vẽ nút nhận (`ActivityItemRender.js:109-118`).
+
+**Types 15 (đổi thưởng)**: `conditions = "lượt;VIP;type,item,amount-type,item,amount"` (`Activity.js:60-87`).
+Tiến độ = SỐ LẦN đã đổi (ảnh: "5/99999"); mỗi lượt server kiểm VIP → kiểm đủ vật phẩm (báo đúng món thiếu,
+chưa trừ gì) → trừ vật phẩm → trao quà qua `state.giveRewards` → +1 lượt trong `S.misc.evProgress` (theo NHÂN
+VẬT). `has_received` KHÔNG dùng cho types 15 (client luôn vẽ nút Đổi — `ActivityItemRender.js:116-118`).
+
+**Dòng tạm "Đang cập nhật"**: mục mà ảnh ghi "chưa chụp bên trong" chỉ dựng menu ngoài + MỘT dòng `types 100`
+(TYPE_ONLY_SHOW: client ẩn thanh tiến độ và nút — `ActivityItemRender.js:64-70`), nội dung "Đang cập nhật".
+Server từ chối nhận thưởng của dòng này. Chờ người dùng chụp bổ sung.
+
+**Spin Exchange — 8 mục CHƯA dựng (chờ ảnh)**: `events_screens_20261101.md` liệt kê 19 mục, trong đó 11 ninja
+đọc được tên (Jigen, Urashiki, Adult Kankuro, Delta, Mitsuki, Hanabi, Uchiha Shin, Adult Konohamaru, Uzumaki
+Menma, Byakugo Sakura, Shukaku Gaara) và **8 mục ghi "[ninja]"** = tên dòng trong game thật bị chép sai
+("Shukaku Gaara (Souls)") còn biểu tượng là ninja KHÁC không đọc được. Không suy được id ⇒ **không bịa**:
+dữ liệu hiện có 11 ninja × 2 (hồn ×10/×50) + 11 dòng mảnh/hồn + 5 dòng vật liệu = 38 dòng; 8 ninja kia
+(16 dòng) chờ người dùng chụp lại rõ biểu tượng.
+
+**id quà đã tra trong `ConfigData.item` (theo TÊN trong ảnh)** — chỉ những id khớp tên:
+`Chìa khóa vàng 10430`, `Bí đỏ 10140`, `Táo 10150`, `Kẹo 10210`, `Búp bê 10220`, `Tem 10230`,
+`Cuộn hoàng kim 10470`, `Cuộn xanh bí ẩn 10480`, `Cuộn lanh 10490`, `Mật thư xanh 10460`,
+`Mì Nhất Lạc 180`, `Xương Thú Nhỏ 60010`, khung `VIP cao cấp 20`, `Svip1…5 = 21…25`,
+`Rương Nhẫn cụ tiêu chuẩn 11010`, `Rương Nhẫn cụ cao cấp 11020`, `Huân Chương 10050`,
+hồn: `Itachi 20120`, `Naruto 20020`, `Jigen 21050`, `Urashiki 21030`, `Adult Kankuro 21010`, `Delta 20990`,
+`Mitsuki 20980`, `Hanabi 20950`, `Uchiha Shin 20920`, `Adult Konohamaru 20910`, `Uzumaki Menma 20890`,
+`Byakugo Sakura 20870`, `Shukaku Gaara 20850`; mảnh: `Chojo Kebutsu 31601`, `Uzumaki Crest 31602`,
+`Akatsuki Crest 31603`, `Choodama Rasengan 31604`, `Mugen Tsukuyomi 31605`.
+**id ĐOÁN (người dùng duyệt lại)**: "mặt nạ" trong VIP Pack (không có item nào tên "mặt nạ" trong config ⇒ bỏ
+khỏi danh sách quà), "cuộn nâu" → 10490, "cuộn" → 10470, "rương"/"rương xanh" → 11010/11020,
+"vật phẩm xanh" → 10460, "Medal" → 10050, "xương" → 60010, ninja của Nạp Mỗi Ngày → hồn Naruto 20020.
+
 ### 1. Thẻ (tab) và loại (kind) — `global_var.ACTIVITI_TITLE`
 `ACTIVITI_TITLE` chia theo `;` thành 4 nhóm; nhóm i (1..4) ↔ thẻ i (`ActiveView.js:50-70`). Kind không có trong chuỗi → thẻ 99.
-| Thẻ | Tên (vn.json) | Số kind | Kind (config) |
+| Thẻ | Tên hiện trên màn (theo ẢNH game thật) | Số kind | Kind (config) |
 |---|---|---|---|
-| 1 | `activity_tab_1` = "Ưu Đãi Nạp" | 5 | 2060, 2050, 2040, 2030, 2020 |
-| 2 | `activity_tab_2` = "Phúc Lợi Ngày" | 14 | 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110 |
-| 3 | `activity_tab_3` = "Đổi Thưởng" | 31 | 1080, 1070, 1060, 1050, 1040, 1030, 1020, 1010, 1000, 3035 … 3056 (22 giá trị liên tiếp) |
-| 4 | `activity_tab_4` = "Thử Thách" | 4 | 1840, 1830, 1820, 1810 |
-| 99 | `activity_tab_99` = "Hoạt Động Khác" | — | mọi kind không liệt kê + hoạt động cấu hình (`server_activity`) |
+| 1 | **Ưu Đãi Nạp** | 5 | 2060, 2050, 2040, 2030, 2020 |
+| 2 | **Đổi Thưởng** | 14 | 240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120, 110 |
+| 3 | **Phúc Lợi Ngày** | 31 | 1080, 1070, 1060, 1050, 1040, 1030, 1020, 1010, 1000, 3035 … 3056 (22 giá trị liên tiếp) |
+| 4 | **Nạp Tích Lũy** | 4 | 1840, 1830, 1820, 1810 |
+| 99 | **Sự Kiện Khác** | — | mọi kind không liệt kê + hoạt động cấu hình (`server_activity`) |
+
+**Tên thẻ lấy từ ẢNH, không phải từ `activity_tab_*`** (T12b): màn Hoạt động vẽ ảnh
+`act_bar_title_<nhãn>.png` (atlas `client/res_vn/act_common.plist`/`.png`, `ActiveView.js:395`), KHÔNG đọc LANSTR.
+Ảnh chụp game thật cho đúng thứ tự menu trên xuống: Ưu Đãi Nạp → Đổi Thưởng → Phúc Lợi Ngày → Nạp Tích Lũy →
+Sự Kiện Khác, khớp `_labelOrder = [1,2,3,4,99]` và số kind từng nhóm (14 kind cho 13 mục Đổi Thưởng, 9 kind
+1000…1080 cho 9 mục Phúc Lợi Ngày, 4 kind 1810…1840 cho 4 mục Nạp Tích Lũy). Chuỗi `activity_tab_2/3/4` trong
+`res/language/*.json` ("Phúc Lợi Ngày" / "Đổi Thưởng" / "Thử Thách") là chuỗi **chết và sai thứ tự** — không
+file client nào dùng (`grep activity_tab work/client/src` = 0), và nằm ngoài vùng file job T12b.
 Tổng **54 kind**. Thẻ 1–4 chỉ hiện khi có ít nhất 1 hoạt động thuộc kind của thẻ; thẻ 99 luôn hiện (`ActiveView.js:~290-300`, `_getGroupsByLabel` :530-556).
 Mỗi kind = một nút con (các hoạt động cùng kind gộp thành một nút, sắp theo `id`). Thứ tự nút theo `sort` giảm dần (`ActiveView.js:~160-170`).
 
@@ -112,9 +207,9 @@ Màn Hoạt động **không lọc theo thời gian** với `GetAllEvents`: clie
 |---|---|---|---|---|
 | 1 | activity_id **1001** "Nạp Lần Đầu;Quà Tân Thủ" | config `server_activity` (1 dòng) | `to_day = 0` → client bỏ qua khâu tính quá hạn (`continue`), không bao giờ vào `_pastId`; hiện với dòng "Mở vĩnh viễn" ở thẻ 99 | `Config.js:940-966`; `ActiveView.js:298-308`, `:546-556` |
 | 2 | ≥ 1 hoạt động **thẻ 1 "Ưu Đãi Nạp"** | server `GetAllEvents` | thẻ chỉ hiện khi có hoạt động cùng kind; `kind` phải ∈ 2060/2050/2040/2030/2020 | `ACTIVITI_TITLE` nhóm 1; `ActiveView.js:94-118` |
-| 3 | ≥ 1 hoạt động **thẻ 2 "Phúc Lợi Ngày"** | server | `kind` ∈ 240…110 (14 kind) | `ACTIVITI_TITLE` nhóm 2 |
-| 4 | ≥ 1 hoạt động **thẻ 3 "Đổi Thưởng"** | server | `kind` ∈ 1080…1000, 3035…3056 (31 kind) | `ACTIVITI_TITLE` nhóm 3 |
-| 5 | ≥ 1 hoạt động **thẻ 4 "Thử Thách"** | server | `kind` ∈ 1840/1830/1820/1810 | `ACTIVITI_TITLE` nhóm 4 |
+| 3 | ≥ 1 hoạt động **thẻ 2 "Đổi Thưởng"** | server | `kind` ∈ 240…110 (14 kind) | `ACTIVITI_TITLE` nhóm 2 + ảnh |
+| 4 | ≥ 1 hoạt động **thẻ 3 "Phúc Lợi Ngày"** | server | `kind` ∈ 1080…1000, 3035…3056 (31 kind) | `ACTIVITI_TITLE` nhóm 3 + ảnh |
+| 5 | ≥ 1 hoạt động **thẻ 4 "Nạp Tích Lũy"** | server | `kind` ∈ 1840/1830/1820/1810 | `ACTIVITI_TITLE` nhóm 4 + ảnh |
 | 6 | Sự kiện **vòng quay** `types = 101` (icon bánh xe, `goItemZhuan`) | server | chỉ khi `from_time ≤ now ≤ to_time`; hết hạn → toast `error_42003` | `ActivityDataManager.js:30-45`, `MainScene.js:2859-2872` |
 | 7 | Sự kiện **cây lắc** `types = 102` | server | như #6 | `ActiveView.js:1245-1269` |
 
@@ -145,6 +240,8 @@ nên mock đúng phải tự dựng bộ sự kiện server theo 54 kind dưới
 | Cờ nhân thưởng | `hasOpenInEvent=0`, `multi=0`, `mulit=0` | mặc định |
 
 ## Hiện trạng mock
+> **T12b (2026-11-01) đã thay toàn bộ phần dưới**: nội dung sự kiện nay chép từ 39 ảnh game thật
+> (mục 0 ở trên) và bảng "Hiện trạng mock" dưới đây là ảnh chụp của đợt TSb — giữ lại để đối chiếu lịch sử.
 | Hạng mục | Handler | Đánh giá |
 |---|---|---|
 | `GetAllEvents` | `zz_events.js:143` (thắng `z_seed_shop.js:46`, `rpc_handlers.js:24`) → `activities` (`zz_events.js:42-57`) | **SAI**: 5 sự kiện bịa, `kind` 1..4 ∉ `ACTIVITI_TITLE` ⇒ tất cả vào thẻ 99; thẻ 1–4 trống. Thiếu hoàn toàn 54 kind |

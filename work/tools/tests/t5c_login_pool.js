@@ -81,9 +81,13 @@ function connect() {
   await httpCall("GET", "/__shutdown");
   for (let i = 0; i < 60; i++) { if (!(await ready())) break; await sleep(100); }
   const child = startMock();
-  await sleep(400);
+  // CHỜ mock sẵn sàng, đừng đoán bằng một con số: 400 ms đủ khi máy rảnh nhưng KHÔNG đủ khi regress
+  // chạy 4 phần song song (migrate + nạp module chậm hơn) — lần chờ cứng cũ làm 2 kiểm tra dưới FAIL
+  // dù mock vẫn lên, rồi cả bài kiểm "40 Login song song" không được chạy đúng.
+  let up = false;
+  for (let i = 0; i < 300 && !up; i += 1) { if (await ready()) up = true; else await sleep(100); }
   check(child.exitCode === null, "mock khởi động lại (MOCK_RESET=1)");
-  check(await ready(), "mock trả lời HTTP sau khi lên");
+  check(up, "mock trả lời HTTP sau khi lên");
 
   const stamp = Date.now();
   const accounts = await Promise.all(

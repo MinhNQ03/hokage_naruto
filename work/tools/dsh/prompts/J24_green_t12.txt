@@ -1,0 +1,18 @@
+Nhóm T12a — làm regress XANH cho nhánh task/T12-chat-arena-beast (commit f223c82b). Claude đã viết luật mới + test riêng (PASS); phần còn lại là các test/audit CŨ còn khoá hành vi sai cũ. KHÔNG nới luật mới, KHÔNG đổi các test mới t11g/t11h/t11i (trừ khi phát hiện lỗi thật — ghi rõ).
+
+Luật mới (đọc code trước, một chỗ giữ luật mỗi mảng):
+1. Chat — server/chat_store.js (+ handlers/z_seed_social.js chỉ gọi vào):
+   - Chat [type, tên nhận, id nhận, nội dung, fight_id]: type 0 Thế giới (theo server), -1 Bang (phải có bang), -2 Riêng (send_to = id người nhận); push `Chat` cho người khác đang online (socket ở admin_notify.sockets).
+   - ChatMessage [type] = lịch sử tab đó, MỚI NHẤT TRƯỚC, tối đa 30. LsvChatHistory/LsvChatSend = kênh Liên SV CHUNG mọi server. SendLatern (hô to) = push Lantern type 8 cho cả server, KHÔNG vào lịch sử chat. GetPlayerId [tên] tra name_index.idOf (tên trống/lạ → lỗi).
+   - Test nào kỳ vọng "Chat/SendLatern hiện trong LsvChatHistory" là giả định cũ → đổi sang đọc ChatMessage [0]; Liên SV dùng chung server là ĐÚNG (isolation_audit đã có CROSS_SHARED).
+2. Đấu trường — server/arena_ladder.js (bảng hạng CHUNG theo server, Postgres server_state name 'arena'):
+   - Tài khoản mới arena.rank = 0 (chưa vào). Lần đầu ArenaInfo/MatchFighters/ArenaRank/ArenaFight → hạng TRỐNG ngẫu nhiên 2000–4000 (không đè người khác). Mốc cấp 10 do client chặn (KHÔNG chặn ở server).
+   - NPC = mọi hạng không có người thật, fighter_id = 900000 + hạng (900001 = hạng 1, lv45 Jounin+1); 5 ninja, kỹ năng lv1, phẩm theo dải BANDS. Thắng hạng cao hơn → đổi chỗ (swapWin); người offline đánh được qua thẻ cards.
+   - side_effects.arenaRank đọc bảng hạng. Test cũ kỳ vọng hạng 6 / "5 NPC 900001..900005 là cả bảng" / thư loại 6 ngay trận đầu (giờ hạng ~3000 nên phải lên ≤2000 mới có thư: thắng NPC 900001 bằng ArenaFightReport [900001,1,0]) là giả định cũ → sửa test cho đúng luật mới.
+3. Vĩ thú — handlers/zzz_beast.js, handlers/zz_fix_lists.js: push `Beast` = MỘT bản ghi {hero_id, beast_id, lv, exp}; UnlockBreast KHÔNG push; vàng = min(exp, expToMax) × BEAST_EQUIP_PER_GOLD; KC cần VIP 7, lượt/ngày goods2 14001 theo VIP, đếm DailyInfo.dailyCount.BEAST_STONE_EXP; đầy cấp → lỗi.
+
+Việc:
+- Chạy `bash work/tools/regress.sh` MỘT lần (env job), lấy danh sách bước FAIL. Lần chạy dở trước (trước khi sửa Vĩ thú + bỏ chặn cấp) thấy FAIL ở: check_paths, delta_audit, new_account_audit, seed_groups_audit, side_effect_audit, isolation_audit, state_audit, journey, t11c_arena, t11e_arena_mail, t11_plunder, t1c_arena_buy, t3q2_account_id, t3q3_state_exit, t3q4_arena_mail, t3q4_side_effects, t4a_activities, t5a_isolation — nhiều cái đã hết sau khi bỏ chặn cấp 10; kiểm lại thật.
+- Với TỪNG FAIL: đọc log, phân loại "test giả định cũ" (sửa test đi như người chơi thật) hay "lỗi game thật" (sửa ở đúng module trên). new_account_audit/oracle: tài khoản mới hạng 0 trước khi mở đấu trường; ArenaRank có hàng của mình sau khi mở. check_paths baseline (work/tools/paths_baseline*) có thể cần cập nhật đúng dạng mới — chỉ khi dạng mới đúng hợp đồng client.
+- Cập nhật work/tools/bugs.md nếu có dòng liên quan (chat / đấu trường / vĩ thú) + `node work/tools/bugs_audit.js` PASS.
+- Cuối: regress PASS, báo cáo work/tools/reports/T12a.md (từng FAIL: nguyên nhân + sửa gì + hash), commit trên nhánh task/T12-chat-arena-beast, dừng. Không push, không merge master, không deploy.

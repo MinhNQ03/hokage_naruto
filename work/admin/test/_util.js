@@ -183,8 +183,12 @@ async function touchSeen(characterId, minutesAgo, onlineCol) {
 }
 
 // LISTEN một kênh NOTIFY bằng một kết nối riêng (để kiểm payload hợp đồng với game server).
+// Tên kênh theo SCHEMA (server/admin_channel.js): mặc định chính là kênh admin của DB/schema đang
+// dùng, nên console chạy cùng PGOPTIONS sẽ NOTIFY đúng kênh mình đang nghe (trước đây tên cố định
+// `ninja_admin` làm job song song nhận sự kiện của nhau).
 async function listenChannel(channel) {
   const dbcfg = require(path.join(__dirname, "../../server/db/config"));
+  const AC = require(path.join(__dirname, "../../server/admin_channel"));
   const { Client } = require(path.join(__dirname, "../../server/node_modules/pg"));
   const client = new Client({
     host: dbcfg.cfg.PGHOST || "127.0.0.1",
@@ -192,13 +196,15 @@ async function listenChannel(channel) {
     database: dbcfg.cfg.PGDATABASE,
     user: dbcfg.cfg.PGUSER,
     password: dbcfg.cfg.PGPASSWORD,
+    options: process.env.PGOPTIONS || undefined,
   });
   await client.connect();
   const events = [];
   client.on("notification", (m) => {
     try { events.push(JSON.parse(m.payload)); } catch (e) { /* payload lạ */ }
   });
-  await client.query("LISTEN " + channel);
+  const want = String(channel || AC.BASE);
+  await client.query(AC.listenSql(want === AC.BASE ? await AC.channelOf(client) : want));
   return {
     events,
     waitFor(pred, ms) {
