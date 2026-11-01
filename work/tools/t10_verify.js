@@ -4,6 +4,7 @@
 // Chạy: MOCK_PORT=8917 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j17,public" node work/tools/t10_verify.js
 // Không sửa code game. Chỉ ghi state của 3 tài khoản mới do chính script tạo.
 const path = require("path");
+const ARENA = require("./arena_foe");
 const http = require("http");
 const fs = require("fs");
 const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
@@ -76,8 +77,7 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
   const attr = async () => D(await S.ask("PlayerInfo", [])).player_attr || {};
   // T12 (arena_ladder.js): NPC = 900000+hạng, hạng thấp có thể đã do NHÂN VẬT THẬT giữ ⇒ đối thủ phải
   // lấy từ MatchFighters (PkView.js vẽ 5 ô từ đó), không viết cứng fighter_id 900001/900002.
-  const arenaFoes = async () => Object.values(D(await S.ask("MatchFighters", [])) || {})
-    .filter((x) => Number(x.fighter_id)).sort((a, b) => Number(a.rank) - Number(b.rank));
+  const arenaFoes = () => ARENA.foes((cmd, params) => S.ask(cmd, params));
 
   // ---------------- Tài khoản mới / khởi đầu ----------------
   if (run(17) || run(111)) {

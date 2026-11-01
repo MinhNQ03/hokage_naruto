@@ -29,6 +29,11 @@ const guild = require(path.join(SERVER, "guild_store"));
 // mình đổi Ở BẢNG, nên phải trả hạng về mốc BASE cùng lúc với S.arena (nếu không mọi case sau thấy
 // "S.arena đổi" vì myRank() đồng bộ lại từ bảng).
 const LADDER = require(path.join(SERVER, "arena_ladder"));
+// Đối thủ Đấu trường lấy từ MatchFighters như client (PkView.js:97-100) — T12: NPC = 900000+hạng nên
+// `900001` chỉ tồn tại khi hạng 1 trống; viết cứng id sẽ đỏ ngay khi có nhân vật thật giữ hạng đó.
+const ARENA_FOE = require(path.join(__dirname, "arena_foe"));
+// Handler chạy ĐỒNG BỘ trong audit ⇒ dùng bản sync (hàm async sẽ trả Promise, thành fighter_id NaN).
+const arenaFoe = (i) => ARENA_FOE.foeIdSync((cmd, prm) => (handlers[cmd] ? handlers[cmd](prm) : {}), i);
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
 
 const CONF = S.CONFIG;
@@ -417,9 +422,14 @@ const CASES = [
       const t = handlers.SearchTreasure([]).treasure || {};
       return handlers.BeforePlunderTreasure([t.player_id, t.id, "10070"]).sign;
     }, params: (sign) => [sign, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ (mỏ địch vừa tìm)" },
-  { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [900001], expect: { "_arena_fights": 1 }, anyGain: true, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt), đặt CD 600 s, ghi lịch sử" },
+  { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; return arenaFoe(0); }, params: (foe) => [foe], expect: { "_arena_fights": 1 }, anyGain: true, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt), đặt CD 600 s, ghi lịch sử (đối thủ từ MatchFighters)" },
   // #47: kết quả client BÁO (ArenaFightReport) là chuẩn — hạng và lịch sử phải đổi theo nó.
-  { cmd: "ArenaFightReport", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; handlers.ArenaFight([900001, 1, "", "", 1]); }, params: [900001, 1, 0], anyGain: true, note: "báo thắng: đổi hạng + ghi lịch sử (#47)" },
+  { cmd: "ArenaFightReport", setup: () => {
+      S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 };
+      const foe = arenaFoe(0);
+      handlers.ArenaFight([foe, 1, "", "", 1]);
+      return foe;
+    }, params: (foe) => [foe, 1, 0], anyGain: true, note: "báo thắng: đổi hạng + ghi lịch sử (#47), đối thủ từ MatchFighters" },
   // #46: CD 600 s là mốc bắt đầu; chưa có CD thì từ chối (không trừ KC), đang chờ thì xoá bằng 50 KC.
   { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; }, params: [], expect: { "attr.stone": -Number(GV.ARENA_CD_COST_STONE) }, negativeGain: ["_arena_cd"], note: "đang chờ -> xoá bằng ARENA_CD_COST_STONE (50 KC)" },
@@ -550,8 +560,9 @@ const READ_ONLY = [
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
   "LsvChatHistory", "LuckyInfo", "LuckyLogs", "MatcDarkhFighters", "MatchFighters", "MessageInfo",
   "MidnightGet", "NinjaFightInfo", "NinjaTool", "NoEndTowerInfo", "NoEndTowerRank", "OpponentInfo",
-  // #46/#47: bảng xếp hạng đấu trường có 5 NPC (fighter_id 900001..900005); id khác trả lỗi 20003.
-  { cmd: "PlayerArenaInfo", params: [900001] },
+  // #46/#47: bảng xếp hạng đấu trường — đối thủ phải là fighter_id CÓ THẬT, lấy từ MatchFighters
+  // (T12: NPC = 900000+hạng, id khác trả 20003). params là hàm ⇒ tính lại sau mỗi lần restore().
+  { cmd: "PlayerArenaInfo", params: () => [arenaFoe(0)] },
   "PlayerAttr", "PlayerGroupInfo", "PlayerInfo",
   // Chỉ có 5 đối thủ bóng tối (800001..800005); id khác trả lỗi (không bịa dữ liệu) nên phải gọi bằng id thật.
   { cmd: "PlayerDarkArenaInfo", params: [800001] },
@@ -667,6 +678,10 @@ const fail = (msg) => { fails.push(msg); console.log("FAIL  " + msg); };
 
 // coverage: exactly one group per effective handler
 const caseCmds = new Set(CASES.map((c) => c.cmd));
+// HỢP ĐỒNG: một entry READ_ONLY có thể có `params` là MẢNG hoặc HÀM. Hàm được gọi lại sau mỗi
+// `restore()` (cần cho lệnh phụ thuộc state vừa khôi phục, vd PlayerArenaInfo lấy đối thủ từ
+// MatchFighters). Mọi nơi TIÊU THỤ `READ_ONLY` (new_account_audit, isolation_audit) phải gọi hàm —
+// nếu không, params bị JSON bỏ qua/Number(NaN) và phép kiểm lặng lẽ kiểm nhánh lỗi.
 const roName = (e) => (typeof e === "string" ? e : e.cmd);
 const roParams = (e) => (typeof e === "string" ? undefined : e.params);
 const roSet = new Set(READ_ONLY.map(roName));
@@ -731,9 +746,11 @@ for (const entry of READ_ONLY) {
   const src = String(handlers[name]);
   if (MUTATOR.test(src)) { fail(name + " — nằm trong READ_ONLY nhưng gọi helper đổi state"); continue; }
   let ok = true;
-  const paramSets = roParams(entry) ? [roParams(entry)] : [undefined, []];
-  for (const params of paramSets) {
+  const roP = roParams(entry);
+  const paramSets = roP ? [roP] : [undefined, []];
+  for (const raw of paramSets) {
     restore();
+    const params = typeof raw === "function" ? raw() : raw;
     const before = snap();
     let reply, thrown = null;
     try { reply = handlers[name](params); } catch (e) { thrown = (e && e.message) || String(e); }

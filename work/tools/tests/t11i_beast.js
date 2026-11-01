@@ -35,7 +35,7 @@ function check(name, cond, detail) {
 function pg(schema) {
   const cfg = {
     host: dbcfg.cfg.PGHOST || "127.0.0.1", port: Number(dbcfg.cfg.PGPORT) || 5432,
-    database: dbcfg.cfg.PGDATABASE, user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
+    database: PORTS.testDatabase(), user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
   };
   if (schema) cfg.options = "-c search_path=" + schema + ",public";
   return new PgClient(cfg);
@@ -48,7 +48,7 @@ async function sql(text, params, schema) {
 }
 
 function env(extra) {
-  return Object.assign({}, process.env, { PGDATABASE: process.env.PGDATABASE || "ninja_test", PGOPTIONS }, extra);
+  return Object.assign({}, process.env, { PGDATABASE: PORTS.testDatabase(), PGOPTIONS }, extra);
 }
 
 async function startMock() {
@@ -153,6 +153,10 @@ const HERO = 10070, SOUL = 20070;
 const pushOf = (ws, fn) => ws.messages.filter((p) => p.func_name === fn);
 
 (async () => {
+  // DB + schema phải là của TEST (ports.testDatabase từ chối DB không phải *_test): mock và lệnh SQL
+  // trực tiếp ở đây dùng CÙNG một DB, nếu không schema tạo ra sẽ không được mock dùng (rơi về `public`)
+  // và lệnh UPDATE/INSERT fixture sẽ chạm nhầm DB người dùng.
+  console.log("== db=" + PORTS.testDatabase() + " schema=" + SCHEMA + " mock=" + MOCK_PORT + " ==");
   await sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
   await sql("CREATE SCHEMA " + SCHEMA);
   const { execFileSync } = require("child_process");

@@ -7,6 +7,7 @@
 // MOCK_TEST=1, chỉ nhận từ loopback, giống /__shutdown) để không phải chờ tới 21:00. Mọi số kỳ vọng lấy
 // từ config qua oracle (arenaRankBox / boxRewards / CONF.daily_task.amount).
 const path = require("path");
+const ARENA = require("../arena_foe");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const O = require("../spec/oracle_modes");
@@ -97,7 +98,7 @@ function boxReward(conf, boxId) {
     if (mine > 0 && mine <= 200) return mine;
     let foe = 0;
     for (let r = 200; r >= 1 && !foe; r--) {
-      const id = 900000 + r;
+      const id = ARENA.npcId(r); // NPC = 900000 + hạng, nguồn duy nhất: arena_foe/arena_ladder
       if (!(await s.ask("PlayerArenaInfo", [id])).error) foe = id;
     }
     if (!foe) throw new Error("không tìm được đối thủ hạng ≤ 200 trong bảng xếp hạng");

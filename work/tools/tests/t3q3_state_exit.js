@@ -10,6 +10,7 @@
 //      tools/state_audit.js — test này chỉ nhắc lại để đọc báo cáo).
 // Bảng đầy đủ (mọi trạng thái × mọi đường thoát × mọi chế độ) nằm ở tools/state_audit.js (regress).
 const path = require("path");
+const ARENA = require("../arena_foe");
 const http = require("http");
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -90,8 +91,8 @@ const signOf = (pkg) => (pkg && pkg.data && pkg.data.sign) || null;
   // #47: ArenaFight kiểm đối thủ THẬT trong bảng xếp hạng và tiêu 1 lượt + đặt CD 600 s. Đối thủ lấy từ
   // MatchFighters như client: từ T12 (arena_ladder.js) NPC = 900000+hạng và hạng thấp có thể đã có người
   // thật giữ, nên id 900001 không phải lúc nào cũng tồn tại.
-  const foes = Object.values((((await c.ask("MatchFighters", [])).data) || {})).sort((a, b) => Number(a.rank) - Number(b.rank));
-  const foeId = Number((foes[0] || {}).fighter_id) || 0;
+  // Luật "đối thủ đấu trường" nằm MỘT chỗ: work/tools/arena_foe.js (MatchFighters như client).
+  const foeId = await ARENA.foeId((cmd, params) => c.ask(cmd, params));
   await c.ask("ArenaFight", [foeId, 1, "", "", 1]);
   await c.ask("BuyGoods2", [1001]);
   const used = Number((((await c.ask("ArenaInfo", [])).data) || {}).fightCount) || 0;

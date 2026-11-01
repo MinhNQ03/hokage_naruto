@@ -48,17 +48,23 @@ function auth(api, body) {
 }
 
 // Duyệt object/array, trả [{path, value}] của các field "có mùi tiến độ" mang giá trị khác rỗng.
-// Khoá SỐ của một bản đồ (MatchFighters/ArenaRank khoá theo HẠNG đấu trường — T12 arena_ladder.js) là
-// ĐỊNH DANH chứ không phải đường dẫn cố định: thay bằng "*" để fingerprint không đổi theo hạng ngẫu
-// nhiên của tài khoản mới (nếu không mỗi lần chạy lại ra "mục mới" giả).
-function suspicious(obj, base = "", out = [], depth = 0) {
+//
+// CHỈ những bản đồ khoá theo HẠNG Đấu trường mới đổi khoá số thành "*": `MatchFighters` /
+// `MatcDarkhFighters` khoá theo HẠNG (T12 arena_ladder.js: NPC = 900000+hạng) nên đường dẫn đổi theo
+// hạng ngẫu nhiên của tài khoản mới. Mọi khoá số KHÁC (id vật phẩm/ninja, chỉ số mảng) giữ NGUYÊN để
+// một seed tiến độ mới ở id/hạng mới vẫn bị bắt — chuẩn hoá toàn bộ sẽ làm audit mù (review T12a).
+// CHỈ `MatchFighters` (đấu trường) khoá theo hạng NGẪU NHIÊN 2000–4000 của tài khoản mới. Bảng bóng tối
+// (`MatcDarkhFighters`) và các bảng khác có khoá 1..N cố định ⇒ giữ nguyên khoá số để còn bắt seed mới.
+const RANK_KEYED = new Set(["MatchFighters"]);
+function suspicious(obj, base = "", out = [], depth = 0, rankKeyed = false) {
   if (depth > 4 || obj === null || typeof obj !== "object") return out;
   for (const [k, v] of Object.entries(obj)) {
-    const key = /^\d+$/.test(k) ? "*" : k;
+    const key = rankKeyed && /^\d+$/.test(k) ? "*" : k;
     const p = base ? base + "." + key : key;
-    if (v && typeof v === "object") { suspicious(v, p, out, depth + 1); continue; }
+    const childRankKeyed = rankKeyed;
+    if (v && typeof v === "object") { suspicious(v, p, out, depth + 1, childRankKeyed); continue; }
     if (typeof v === "string" && /^[[{]/.test(v.trim())) {
-      try { suspicious(JSON.parse(v), p, out, depth + 1); } catch (e) { /* chuỗi thường */ }
+      try { suspicious(JSON.parse(v), p, out, depth + 1, childRankKeyed); } catch (e) { /* chuỗi thường */ }
       continue;
     }
     if (!SUSPECT.test(k) || NPC_KEYS.test(k)) continue;
@@ -92,7 +98,8 @@ function suspicious(obj, base = "", out = [], depth = 0) {
     const r = await send(name, []);
     if (r.timeout) { rows.push({ name, state: "TIMEOUT" }); continue; }
     if (r.error) { rows.push({ name, state: "error", msg: r.error.msg }); continue; }
-    const sus = suspicious(r.data || {});
+    // Bản đồ khoá theo HẠNG: cờ này do LỆNH quyết định (khoá cấp 1 chính là số hạng), không phải tên khoá.
+    const sus = suspicious(r.data || {}, "", [], 0, RANK_KEYED.has(name));
     rows.push({ name, state: sus.length ? "SUSPECT" : "ok", sus, size: JSON.stringify(r.data || {}).length });
   }
   ws.close();

@@ -21,7 +21,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function pg(schema) {
   const cfg = {
     host: dbcfg.cfg.PGHOST || "127.0.0.1", port: Number(dbcfg.cfg.PGPORT) || 5432,
-    database: dbcfg.cfg.PGDATABASE, user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
+    database: PORTS.testDatabase(), user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
   };
   if (schema) cfg.options = "-c search_path=" + schema + ",public";
   return new PgClient(cfg);
@@ -62,7 +62,7 @@ class Harness {
 
   env(extra) {
     return Object.assign({}, process.env, {
-      PGDATABASE: process.env.PGDATABASE || "ninja_test", PGOPTIONS: this.pgoptions,
+      PGDATABASE: PORTS.testDatabase(), PGOPTIONS: this.pgoptions,
     }, extra);
   }
 

@@ -24,6 +24,7 @@ const WebSocket = require(path.join(SERVER, "node_modules/ws"));
 const S = require(path.join(SERVER, "state"));
 global.__currency = S.currency;
 global.__player = S.attr;
+const ARENA = require(path.join(__dirname, "arena_foe"));
 const SIDE = require(path.join(SERVER, "side_effects"));
 const ACTIVITY = require(path.join(SERVER, "activity_store"));
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
@@ -210,9 +211,14 @@ const CASES = {
   UseItem: async (c) => run(c, "UseItem", [bookId(), heroId0(), 1]),
   "BuyGoods2/gold": async (c) => run(c, "BuyGoods2", [2001]),
   "BuyGoods2/sp": async (c) => run(c, "BuyGoods2", [1001]),
-  // #46/#47: đấu trường cần fighter_id có thật trong bảng xếp hạng (NPC 900001) và chờ 600 s giữa hai
-  // trận, nên xoá chờ trước khi đánh (50 KC — người chơi cũng làm vậy khi bấm nút xoá CD).
-  ArenaFight: async (c) => { await c.ask("ClearArenaFightCD", []); return run(c, "ArenaFight", [900001, 1, "", "", 1]); },
+  // #46/#47: đấu trường cần fighter_id có thật trong bảng xếp hạng và chờ 600 s giữa hai trận, nên xoá
+  // chờ trước khi đánh (50 KC — người chơi cũng làm vậy khi bấm nút xoá CD). Đối thủ lấy từ MatchFighters
+  // (PkView.js:97-100): T12 dùng NPC = 900000+hạng nên 900001 chỉ còn khi hạng 1 trống.
+  ArenaFight: async (c) => {
+    await c.ask("ClearArenaFightCD", []);
+    const foe = await ARENA.foeId((cmd, params) => c.ask(cmd, params));
+    return run(c, "ArenaFight", [foe, 1, "", "", 1]);
+  },
   Lucky: async (c) => run(c, "Lucky", [1, 1, 1]),
 
   AfterNinjaFight: async (c) => {
