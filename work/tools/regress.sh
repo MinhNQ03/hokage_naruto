@@ -411,6 +411,21 @@ else
   mark FAIL "port_audit" "$(echo "$PA_OUT" | grep -c '^FAIL') cổng/schema cố định — dùng work/tools/ports.js"
 fi
 
+# ---- 3d2b. Loại lỗi "test/tool tự khớp reply theo THỨ TỰ" (T13a) ----
+# Test cũ tự viết một slot `pending` cho lệnh đang chờ ⇒ gặp máy tải, reply của lệnh trước tới muộn
+# và bị lệnh sau nhận nhầm (t3q5_error_text: CrossArenaFight nhận "Không đủ kim cương" của BuyBox).
+# Luôn có MỘT client dùng chung (work/tools/ws_client.js, khớp theo func_name); bước này FAIL nếu file
+# test/tool viết lại mẫu pending-theo-thứ tự, hoặc mở WebSocket mà không khớp reply theo func_name.
+# ĐỐI CHỨNG ÂM (--self-test): tự dựng file chứa mẫu cũ ⇒ phải bắt được, và không báo oan file sạch.
+log "---- ws_client_audit (một client WS dùng chung) ----"
+WSC_OUT="$(node ws_client_audit.js --self-test 2>&1)"; WSC_RC=$?
+log "$WSC_OUT"
+if [ "$WSC_RC" = "0" ]; then
+  mark PASS "ws_client_audit" "$(echo "$WSC_OUT" | tail -1)"
+else
+  mark FAIL "ws_client_audit" "$(echo "$WSC_OUT" | sed -n 's/^FAIL \([^:]*\):.*/\1/p' | sort -u | wc -l) file tự khớp reply theo thứ tự — dùng work/tools/ws_client.js"
+fi
+
 # ---- 3d3. Loại lỗi "test/tool tự kết nối Postgres vào NHẦM database" (T12a, 12h 1/11) ----
 # `db.env` đặt PGDATABASE=ninja (DB NGƯỜI DÙNG) nhưng tiến trình mock con lại nhận `|| "ninja_test"`:
 # chạy test mà quên biến môi trường ⇒ DROP/CREATE SCHEMA + UPDATE/INSERT chạm DB thật (đã xảy ra với

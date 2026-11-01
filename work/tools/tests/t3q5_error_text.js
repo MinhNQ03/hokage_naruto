@@ -13,9 +13,8 @@
 const path = require("path");
 const http = require("http");
 const fs = require("fs");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const { connect } = require("../ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
-const URL = "ws://127.0.0.1:" + PORT + "/rpc";
 const VN = JSON.parse(fs.readFileSync(path.join(__dirname, "../../client/res/language/vn.json"), "utf8"));
 
 let fails = 0;
@@ -36,24 +35,9 @@ function auth(api, args) {
     req.end(JSON.stringify(args));
   });
 }
-function connect() {
-  const ws = new WebSocket(URL);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  ws.on("error", () => {});
-  return new Promise((res) => ws.on("open", () => res({
-    ws,
-    ask: (fn, params, ms) => new Promise((res2) => {
-      const t = setTimeout(() => { pending = null; res2({ timeout: true, func_name: fn }); }, ms || 4000);
-      pending = (pkg) => { clearTimeout(t); res2(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params: params === undefined ? [] : params }));
-    }),
-  })));
-}
+// connect() lấy từ work/tools/ws_client.js: reply khớp theo func_name (bug lớp "reply muộn bị lệnh
+// sau nhận nhầm"), không còn slot `pending` theo thứ tự.
+
 
 (async () => {
   const stamp = Date.now() + "_" + Math.floor(Math.random() * 1e6);
