@@ -1,0 +1,78 @@
+PASS  tài khoản mới: tiến độ MỌI nhiệm vụ ngày = 0
+PASS  tài khoản mới: chưa nhận nhiệm vụ ngày nào
+PASS  tài khoản mới: chưa nhận khung thể lực nào
+PASS  Hoạt động types 7 (đăng nhập tích luỹ): MỖI dòng = 1 ngày sau lần đăng nhập đầu (7D Login có 7 dòng: 1,1,1,1,1,1,1)
+PASS  battle pass: XP 0, chưa nhận cấp nào
+PASS  Lucky quay 1 lượt
+PASS  Lucky: Hoạt động types 19 +1 (0→1)
+PASS  Lucky: Hoạt động types 6 +10000 (đúng số vàng đã tiêu: 0→10000)
+PASS  BuyBox [1] mở rương được
+PASS  BuyBox: nhiệm vụ ngày type 2 = 1/5 (thực tế 1)
+PASS  chưa đủ 5 lần mở rương: nhận thưởng type 2 bị từ chối — Nhiệm vụ này chưa hoàn thành nên chưa nhận được thưởng
+PASS  BuyBox ×5: nhiệm vụ ngày type 2 = 5/5
+PASS  đủ mục tiêu: nhận thưởng nhiệm vụ ngày type 2 được
+PASS  type 2 thưởng 500 kim cương (thực tế 500)
+PASS  type 2 thưởng 200 exp đội (cấp đội 1→6)
+PASS  type 2 thưởng 100 exp VIP (thực tế 100)
+PASS  nhận lại nhiệm vụ ngày type 2 bị từ chối (không nhân đôi thưởng)
+PASS  BuyGoods2 [2001] (mua vàng): nhiệm vụ ngày type 14 = 1
+PASS  BuyGoods2 [2001]: Hoạt động types 17 +1 (0→1)
+PASS  BuyGoods2 [1001] (mua thể lực): Hoạt động types 16 +1 (0→1)
+PASS  ArenaFight chạy được (skipReply)
+PASS  ArenaFight: nhiệm vụ ngày type 8 = 1 (thực tế 1)
+PASS  ArenaFight: Hoạt động types 12 +1 (0→1)
+PASS  ServerInfo.ARENA_BEAST_RANK = 2138 ⇒ mở [70001], chưa mở [70002,70003,70004]
+PASS  thành tựu 70001 (hạng đấu trường) bị từ chối khi chưa nhận dòng trước (pre_id 30002): mã 24002, không trừ KC
+PASS  UpgradeSkill [10070,20071] nâng được kỹ năng — ok
+PASS  UpgradeSkill: nhiệm vụ ngày type 7 = 1 (thực tế 1)
+PASS  UnlockBreast mở khoá Vĩ thú cho ninja 10070
+PASS  UpgradeBeastByStone nâng Vĩ thú 30001 — ok
+PASS  mở khoá + nâng Vĩ thú: nhiệm vụ ngày type 10 = 2 (thực tế 2)
+PASS  BuyBox [2,10] mở rương 10 lần bằng kim cương
+PASS  chiêu mộ ×10: Hoạt động types 8 +1 (0→1)
+PASS  dùng vật phẩm: Hoạt động types 10 +1 (1→2, mục tiêu 10)
+PASS  BeforeFight mở phiên trận ải 50001
+PASS  AfterFight thắng: +0 vàng theo config
+PASS  thắng ải thường: nhiệm vụ ngày type 3 = 1 (thực tế 1)
+PASS  ChapterInfo ghi sao của ải 50001 (thành tựu type 1 đọc dữ liệu này)
+PASS  Sweep ×2 ải 50001 chạy được
+PASS  càn quét ×2: nhiệm vụ ngày type 3 = 3 (thực tế 3)
+PASS  AfterPlunderTreasure thắng chạy được
+PASS  cướp mỏ: nhiệm vụ ngày type 16 = 1 (thực tế 1)
+PASS  cướp mỏ: Hoạt động types 20 +1 (0→1)
+PASS  AfterNinjaFight thắng chạy được
+PASS  Tranh Bá thắng: nhiệm vụ ngày type 11 = 1 (thực tế 1)
+PASS  AfterNoEndTowerFight thắng chạy được
+PASS  Tháp vô tận thắng: nhiệm vụ ngày type 20 = 1 (thực tế 1)
+PASS  CompleteSchoolWithoutFight xong khoá 1 — ok
+PASS  Học viện: Hoạt động types 21 +1 (0→1)
+PASS  tài khoản mới: chưa điểm danh ngày nào (days rỗng)
+PASS  SignIn: days = [hôm nay], tích luỹ 1 ngày
+PASS  SignIn thưởng dòng day=1 tháng 11: 100 stone (thực tế 100)
+PASS  điểm danh lần hai trong ngày bị từ chối — Hôm nay bạn đã điểm danh rồi
+PASS  trong khung 21h: nhận thể lực +60 (thực tế 60)
+PASS  cờ PLAYER_COMPLETE_DAILT_TASK_12_21 = 1 (nhiệm vụ khung này biến mất)
+PASS  nhận lại thể lực cùng khung bị từ chối — Bạn đã nhận thể lực khung này này rồi
+PASS  thẻ càn quét (type 13): VIP 8 ⇒ nhận +20
+PASS  chấm đỏ nhiệm vụ BẬT cho type 10 (Vĩ thú 2/1, chưa nhận): [10,11,14,20]
+PASS  chấm đỏ nhiệm vụ KHÔNG bật cho type 8 (đấu trường 1/2, chưa đủ)
+PASS  chấm đỏ nhiệm vụ TẮT sau khi nhận type 2 (cờ PLAYER_COMPLETE_DAILT_TASK_2 = 1)
+PASS  chấm đỏ Hoạt động: process_list trả số tiến độ thật (104 sự kiện)
+PASS  battle pass: 17 hành động trên KHÔNG đổi XP/claim (xp=0)
+PASS  side_effects.TABLE có dòng cho BuyBox
+PASS  side_effects.TABLE có dòng cho BuyGoods2
+PASS  side_effects.TABLE có dòng cho ArenaFight
+PASS  side_effects.TABLE có dòng cho UpgradeSkill
+PASS  side_effects.TABLE có dòng cho UnlockBreast
+PASS  side_effects.TABLE có dòng cho UpgradeBeastByStone
+PASS  side_effects.TABLE có dòng cho Lucky
+PASS  side_effects.TABLE có dòng cho AfterFight
+PASS  side_effects.TABLE có dòng cho Sweep
+PASS  side_effects.TABLE có dòng cho AfterPlunderTreasure
+PASS  side_effects.TABLE có dòng cho AfterNinjaFight
+PASS  side_effects.TABLE có dòng cho AfterNoEndTowerFight
+PASS  side_effects.TABLE có dòng cho CompleteSchoolWithoutFight
+PASS  side_effects.TABLE có dòng cho Login
+
+TỔNG: 75 PASS / 0 FAIL
+KẾT QUẢ: PASS
