@@ -23,6 +23,7 @@ if [ -f "$allow" ] && [ -f "$basef" ]; then
   base=$(head -1 "$basef")
   out=""
   for f in $(git diff --name-only "$base"...HEAD 2>/dev/null); do
+    case "$f" in work/tools/dsh/LESSONS.md) ;; .claude/*|work/tools/dsh/*) continue ;; esac   # Claude quản hạ tầng dsh (guard chặn job sửa)
     bash .claude/hooks/dsh_owner_ok.sh "$allow" "$f" || out="$out $f"
   done
   [ -n "$out" ] && reasons+=("đã commit file NGOÀI vùng của $t:$out — hoàn lại các file đó (git checkout $base -- <file> rồi commit) và ghi việc cần làm vào '## Chưa làm'")
