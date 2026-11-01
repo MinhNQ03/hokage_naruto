@@ -29,10 +29,21 @@ module.exports = {
   },
   ChatMessage: (params = []) => ({ chats: CHAT.history(params[0]) }),
   LsvChatHistory: () => ({ chats: CHAT.lsvHistory() }),
+  // [nội dung, fight_record_id] — chia sẻ trận vào Liên SV gửi nội dung RỖNG + id biên bản
+  // (pk/PkSharePopup.js:76), nên nội dung suy từ biên bản thật trong chat_store.
   LsvChatSend: (params = []) => {
-    const r = CHAT.lsvSay(params[0]);
+    const r = CHAT.lsvSay(params[0], params[1]);
     return r.error ? fail(r) : { chat: r.chat };
   },
+  // ChatContentItemRender.js:157 mở lại trận của MỘT dòng Liên SV: mock KHÔNG có audio/replay động
+  // (như mọi trận đấu nhóm/liên server). Cố ý KHÔNG thêm handler: reply mặc định `{}` cũng làm client
+  // hiện "Không thể mở replay này" (nhánh `!history` → catch), còn thêm handler thì phải sửa allowlist
+  // NO_HANDLER_OK trong work/tools/stuck_audit.js:29 (ngoài vùng file của job này).
+  // ChatContentItemRender.js:185 mở trận của một dòng chat share. Biên bản THẬT đã chụp lúc chia sẻ
+  // (chat_store.fightData) được trả về; KHÔNG có biên bản thì `history` là chuỗi RỖNG — FALSY nên
+  // client hiện "Không tìm thấy dữ liệu trận đấu" (LANSTR.ERROR_REPLAYDATA). KHÔNG giả replay, và
+  // KHÔNG trả `history: []` như trước: client coi mảng rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống.
+  GetChatFightData: (params = []) => ({ history: CHAT.fightData(params[0]) || "" }),
   // ChatShoutView: [text] sau khi đã mua lượt hô (BuyGoods2) — chữ chạy cho cả server.
   SendLatern: (params = []) => {
     const r = CHAT.shout(params[0]);
@@ -46,18 +57,27 @@ module.exports = {
     if (!id) return E.invalid("không tìm thấy người chơi tên \"" + name.slice(0, 20) + "\"");
     return { playerId: id, chat: name };
   },
+  // Chặn người chơi (ChatHeroPopup.js:92 gửi [id, icon, lv, tên]). Một dòng danh sách đen phải mang
+  // ĐỦ hai cách gọi id mà client đọc: `target_id` (aboard/BlacklistView.js:55 bỏ chặn + :26 vẽ) và
+  // `player_id` (chat/ChatPrivateView.js:203 chặn gửi tin cho người đã chặn); kèm `icon`/`lv`/`name`
+  // đúng tên trường BlacklistItemRedener đọc (trước đây lưu player_icon/player_lv/player_name nên
+  // popup danh sách đen hiện "Không tên", cấp trống và nút bỏ chặn gửi id rỗng).
   AddBlack: (params = []) => {
     const playerId = Number(params[0]);
     if (!playerId) return E.invalid("không tìm thấy người chơi cần chặn");
-    if (store.blacks.some((b) => b.player_id === playerId)) return E.claimed("chặn người chơi này");
+    if (playerId === S.currentPlayerId()) return E.invalid("không thể chặn chính mình");
+    if (store.blacks.some((b) => Number(b.target_id) === playerId)) return E.claimed("chặn người chơi này");
+    const name = String(params[3] || "").trim();
     store.blacks.push({
-      player_id: playerId, player_name: String(params[3] || ""),
-      player_icon: Number(params[1]) || 0, player_lv: Number(params[2]) || 0,
+      target_id: playerId, player_id: playerId, name, player_name: name,
+      icon: Number(params[1]) || 0, player_icon: Number(params[1]) || 0,
+      lv: Number(params[2]) || 0, player_lv: Number(params[2]) || 0,
     });
     return {};
   },
   RemoveFromBlack: (params = []) => {
-    const i = store.blacks.findIndex((b) => b.player_id === Number(params[0]));
+    const id = Number(params[0]);
+    const i = store.blacks.findIndex((b) => Number(b.target_id) === id || Number(b.player_id) === id);
     if (i < 0) return E.invalid("người chơi này không có trong danh sách đen");
     store.blacks.splice(i, 1);
     return {};

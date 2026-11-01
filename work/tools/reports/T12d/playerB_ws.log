@@ -1,0 +1,9 @@
+B login id= 2 {}
+CreateRole {}
+world "B: xin chào thế giới vnvhq"
+world2 "B: tin thứ hai (mới nhất phải ở TRÊN) vnvhq"
+GetPlayerId {"playerId":1,"chat":"ChatA01"}
+private "B: nhắn riêng cho A vnvhq"
+lsv "B: chào cả liên server vnvhq"
+shout {}
+TAG=vnvhq AID=1

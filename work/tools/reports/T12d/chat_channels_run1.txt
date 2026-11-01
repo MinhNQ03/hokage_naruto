@@ -1,0 +1,36 @@
+PASS  GM dựng cấp đội A = 30, B = 30
+PASS  bang CG5sjx có 2 thành viên (A chủ bang + B) — gid=1 apply={}
+PASS  A gửi chat Bang: reply send_to = -1 (client vẽ ở tab Bang) — {"id":1,"player_id":1,"player_name":"C5sjx117","player_icon":10070,"player_lv":30,"player_vip":8,"vip_lv":8,"msg":"bang-
+PASS  thành viên B nhận push Chat send_to -1 ngay (không phải chờ mở tab)
+PASS  D (cùng server, NGOÀI bang) KHÔNG nhận tin bang
+PASS  C (server khác) KHÔNG nhận tin bang
+PASS  ChatMessage [-1] của B có tin bang, mới nhất trước — ["bang-noi-bo 5sjx"]
+PASS  ChatMessage [-1] của D rỗng (ngoài bang không đọc được) — n=0
+PASS  tin bang không lọt sang kênh Thế giới
+FAIL  dòng chat mang TÊN/CẤP/VIP/ICON của người gửi thật — name=C5sjx117 lv=30 vip=8 icon=10070
+PASS  dòng chat có create_time (giây) + id > 0 (client vẽ giờ HH:MM) — t=1793512714 id=2
+FAIL  người chơi server khác nhận push Chat thế giới (C)
+PASS  emoji đi qua server nguyên vẹn (không thành �) — "chào 😀🎉 ninja 5sjx"
+PASS  nội dung quá dài cắt đúng 200 ký tự, KHÔNG đứt đôi emoji (surrogate) — len=200 last=56832
+PASS  tin rỗng bị từ chối bằng lời Việt
+PASS  A nhắn riêng B khi B OFFLINE: vẫn gửi được — {"id":5,"player_id":1,"player_name":"C5sjx117","player_icon":10070,"player_lv":30,"player_vip":8,"vip_lv":8,"msg":"rieng
+PASS  B đăng nhập lại: tin riêng CÒN trong ChatMessage [-2] — ["rieng-offline 5sjx"]
+PASS  dòng tin riêng đúng 2 trường chấm đỏ MainScene dùng: send_to = id B, player_id = id A (khác B) — {"send_to":2,"player_id":1,"t":1793512717}
+PASS  A (người gửi) cũng thấy tin riêng trong ChatMessage [-2] của mình
+PASS  D không thấy tin riêng của A→B
+PASS  AddBlack: thành công — {}
+PASS  dòng BlackList có ĐỦ trường client đọc: target_id / name / icon / lv (BlacklistView+ItemRedener) — {"target_id":2,"player_id":2,"name":"C5sjx180","player_name":"C5sjx180","icon":10010,"player_icon":10010,"lv":30,"player_lv":30}
+PASS  dòng BlackList cũng có player_id (ChatPrivateView chặn gửi tin cho người đã chặn) — player_id=2
+PASS  danh sách đen theo TỪNG nhân vật (D không thấy người A chặn) — n=0
+PASS  RemoveFromBlack [target_id] (đúng id BlacklistItemRedener gửi) bỏ được — {}
+PASS  A đánh một trận đấu trường thật, có dòng lịch sử để chia sẻ — foe=902030 rec=12718055 err={}
+PASS  LsvChatSend ["", fightId]: chia sẻ trận thành công, nội dung là JSON share client vẽ — {"id":1,"player_id":1,"player_name":"C5sjx117","player_icon":10070,"player_lv":30,"player_vip":8,"vip_lv":8,"msg":"{\"titl\":\"[C5sjx117 VS Matsuda Sakurada]\",
+PASS  server KHÁC thấy dòng chia sẻ trong LsvChatHistory — [12718055]
+PASS  LsvChatReplay trả biên bản THẬT của trận (có đội hình 2 bên), không phải replay giả — {"history":{"id":12718055,"is_atk_win":1,"viewer_is_win":1,"rank_change":510,"viewer_rank_change":510,"create_time":1793512718,"atk_id":1,"a
+PASS  GetChatFightData của người khác đọc được biên bản đã chia sẻ
+PASS  GetChatFightData id không có: history = null (client hiện 'Không tìm thấy dữ liệu trận đấu'), không giả replay — {"history":null}
+PASS  LsvChatReplay id không có: history = null (client hiện 'Không thể mở replay này')
+PASS  GetPlayerInfo (bấm tên người nói trong chat) trả group_name = tên bang của người đó — "CG5sjx" err={}
+FAIL  người KHÔNG ở bang: group_name rỗng (popup hiện 'Chưa gia nhập Bang Hội') — "CG5sjx"
+
+TỔNG: 31 PASS / 3 FAIL
