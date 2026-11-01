@@ -141,34 +141,98 @@ Activity.getProcess = function(data) {
     return false;
 };
 
+// 奖励行的“种类”表：三套编号各一张（MỘT chỗ cho mỗi bảng số hiệu, KHÔNG đoán trong màn hình）。
+//   active = ActiveItem.js:184-196 (hoạt động/sự kiện, vòng quay, battle pass, thư, giftcode)
+//   task   = honor/RewardPopup.js:44-55 (điểm danh, nhiệm vụ ngày, thành tựu — TaskReward)
+//   box    = baseConfig/ConfigBoxDrop.js:6-20 (mọi dòng box_drop, rương sao, rương tháp)
+// Gói tin của server CHỈ có {type,item_id,amount} — không có trường tên/ảnh nào; màn nào cần chữ hay
+// hình của một dòng thưởng thì gọi hai hàm dưới đây (bug #125: ô thưởng Battle Pass in "undefined" vì
+// màn tự đọc `reward.name`, một trường server không hề gửi, rồi tra `Config.item[itemId]` với itemId=0).
+var REWARD_KIND = {
+    active: {
+        1: "item", 2: "equip", 3: "gold", 4: "stone", 5: "sp", 6: "arena",
+        7: "shadow", 8: "war", 9: "union", 10: "teamexp", 11: "csshadow", 12: "tool"
+    },
+    task: {
+        1: "item", 2: "equip", 3: "teamexp", 4: "gold", 5: "stone", 6: "item",
+        7: "chip", 8: "sp", 9: "union", 10: "vipexp"
+    },
+    box: {
+        1: "item", 2: "equip", 3: "hero", 4: "gold", 5: "stone", 6: "item",
+        7: "chip", 8: "war", 9: "arena", 10: "sp", 11: "shadow", 12: "vipexp", 13: "tool"
+    }
+};
+
+// 名字：钱/点/经验用多语言串（LANSTR.*，giống ConfigGoods2.getPriceName），vật phẩm/trang bị/ninja/
+// nhẫn cụ lấy `name` trong ConfigData.
+Activity.getRewardName = function(data, numbering) {
+    var kind = REWARD_KIND[numbering || "active"][Number(data && data.type)];
+    var id = data && data.item_id, row = null;
+    if(!kind)
+        return "";
+    if(kind == "item") { row = Config.item[id]; return row ? row.name : ""; }
+    if(kind == "chip") { row = Config.item[id] || Config.equip[id]; return row ? row.name : ""; }
+    if(kind == "equip") { row = Config.equip[id]; return row ? row.name : ""; }
+    if(kind == "hero") { row = Config.hero[id]; return row ? row.name : ""; }
+    if(kind == "tool") { row = Config.ninja_tool[id]; return row ? row.name : ""; }
+    if(kind == "gold") return LANSTR.gold;
+    if(kind == "stone") return LANSTR.stone;
+    if(kind == "sp") return LANSTR.sp;
+    if(kind == "arena") return LANSTR.ninjacoin;
+    if(kind == "shadow") return LANSTR.shadowcoin;
+    if(kind == "war") return LANSTR.warcoin;
+    if(kind == "union") return LANSTR.unioncoin;
+    if(kind == "teamexp") return LANSTR.GiftView_teamexp;
+    if(kind == "csshadow") return LANSTR.csshadowcoin;
+    if(kind == "vipexp") return LANSTR.VipExp;
+    return "";
+};
+
+// 图：trả TÊN FILE ảnh (màn tự tạo sprite theo khung của nó); null = id không có trong config ⇒ màn
+// phải bỏ ô ảnh, KHÔNG vẽ ô trống. Ảnh tiền/điểm lấy từ ConfigGoods2.getTexture (bảng PRICE_*), đúng
+// như ConfigGoods2.getPriceName/getTexture và RewardPopup.getIcon.
+Activity.getItemIcon = function(data, numbering) {
+    var kind = REWARD_KIND[numbering || "active"][Number(data && data.type)];
+    var id = data && data.item_id, row = null;
+    if(!kind)
+        return null;
+    if(kind == "item" || kind == "chip")
+    {
+        row = Config.item[id] || (kind == "chip" ? Config.equip[id] : null);
+        if(!row)
+            return null;
+        if(row.icon_id === undefined)                       // Config.equip của "mảnh"
+            return "#equip_" + row.img_id + ".jpg";
+        if(row.item_type == ITEMTYPE_SOUL)                  // 英雄魂魄
+            return "#head_" + row.icon_id + ".jpg";
+        if(row.item_type == ITEMTYPE_CHIP)                  // 忍术碎片
+            return "#equip_" + row.icon_id + ".jpg";
+        if(row.item_type == ITEMTYPE_HEADFRAME)             // 头像框
+            return "#item_" + row.icon_id + ".png";
+        if(row.item_type == ITEMTYPE_HEROHEAD)              // 头像
+            return "#head_" + row.icon_id + ".jpg";
+        return "#item_" + row.icon_id + ".jpg";             // 道具
+    }
+    if(kind == "equip") { row = Config.equip[id]; return row ? "#equip_" + row.img_id + ".jpg" : null; }
+    if(kind == "hero") { row = Config.hero[id]; return row ? "#head_" + row.icon + ".jpg" : null; }
+    if(kind == "tool") { row = Config.ninja_tool[id]; return row ? "#equip_" + row.img_id + ".jpg" : null; }
+    if(kind == "teamexp") return UiRes.icon_exp;
+    if(kind == "vipexp") return res.icon_vipexp;
+    if(kind == "gold") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_GOLD);
+    if(kind == "stone") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_STONE);
+    if(kind == "sp") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_SP);
+    if(kind == "arena") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_PK);
+    if(kind == "shadow") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_SHADOW);
+    if(kind == "war") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_WAR);
+    if(kind == "union") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_UNION);
+    if(kind == "csshadow") return ConfigGoods2.getTexture(ConfigGoods2.PRICE_CS_SHADOW);
+    return null;
+};
+
 // 获取物品名字(兑换类型 15)
 Activity.getItemName = function(data) {
-    var item = null;
-    var str = "";
-    if(data.type == ActiveItem.TYPE_ITEM)
-    {
-        item = Config.item[data.item_id];
-        str = item.name + " ×" + data.amount;
-    }
-    else if(data.type == ActiveItem.TYPE_EQUIP)    // 忍术（装备）
-    {
-        item = Config.equip[data.item_id];
-        str = item.name + " ×" + data.amount;
-    }
-    else if(data.type == ActiveItem.TYPE_GOLD)     // 金币
-    {
-        str = LANSTR.gold + " ×" + data.amount;
-    }
-    else if(data.type == ActiveItem.TYPE_STONE)    // 钻石
-    {
-        str = LANSTR.stone + " ×" + data.amount;
-    }
-    else if(data.type == ActiveItem.TYPE_SP)        // 体力
-    {
-        str = LANSTR.sp + " ×" + data.amount;
-    }
-
-    return str;
+    var name = Activity.getRewardName(data, "active");
+    return name ? (name + " ×" + data.amount) : "";
 };
 
 // 获取图片
@@ -205,40 +269,14 @@ Activity.getImage = function(data, xx, yy, targe) {
         img = NumUnit.initImageTwo(xx, yy, "#equip_" + item.img_id + ".jpg", "#item_frame_" + item.quality + ".png", targe);
         img.setScale(0.5);
     }
-    else if(data.type == ActiveItem.TYPE_GOLD)     // 金币
+    else    // 金币/钻石/体力/竞技点/影之竞技场/忍界点/公会点/小队经验: ảnh tra ở bảng chung
     {
-        img = NumUnit.initImage(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_GOLD), targe);
-        img.setScale(0.6);
-    }
-    else if(data.type == ActiveItem.TYPE_STONE)    // 钻石
-    {
-        img = NumUnit.initImage(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_STONE), targe);
-        img.setScale(0.6);
-    }
-    else if(data.type == ActiveItem.TYPE_SP)        // 体力
-    {
-        img = NumUnit.initImage(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SP), targe);
-        img.setScale(0.6);
-    }
-    else if(data.type == ActiveItem.TYPE_UNION)     //公会点
-    {
-        img = NumUnit.initImage(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_UNION), targe);
-        img.setScale(1);
-    }
-    else if(data.type == ActiveItem.TYPE_PK)        //竞技场点数
-    {
-        img = NumUnit.initImage(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_PK), targe);
-        img.setScale(1);
-    }
-    else if(data.type == ActiveItem.TYPE_PK2)       //影之竞技场
-    {
-        img = NumUnit.initImage(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SHADOW), targe);
-        img.setScale(1);
-    }
-    else if(data.type == ActiveItem.TYPE_WORLD)     //忍界点
-    {
-        img = NumUnit.initImage(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_WAR), targe);
-        img.setScale(1);
+        var iconFile = Activity.getItemIcon(data, "active");
+        if(!iconFile)
+            return null ;
+        img = NumUnit.initImage(xx, yy, iconFile, targe);
+        img.setScale(data.type == ActiveItem.TYPE_GOLD || data.type == ActiveItem.TYPE_STONE ||
+                     data.type == ActiveItem.TYPE_SP ? 0.6 : 1);
     }
     if(img)
         NumUnit.initLabel(img.x + 30, img.y, targe, 24, "×" + data.amount, null, null, 0,0,0,0.5);
