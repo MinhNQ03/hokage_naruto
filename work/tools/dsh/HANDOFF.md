@@ -16,7 +16,8 @@ Người dùng: DỪNG Claude tự làm, chuyển việc cho **DeepSeek** (ngư�
 - **T12b** flash — clone `~/Downloads/ninja-worktrees/t12b`, nhánh `task/T12b-events`, MOCK_PORT 8973, schema j73.
 - **T12c** vision (`DSH_MODEL=deepseek-v4-flash-vision-exp`, prompt J26) — CHỜ T12a review xong rồi mới chạy (cùng vùng đấu trường), clone từ nhánh đã gộp.
 - Vùng file mỗi job: `owners/T12a|T12b|T12c.allow` (hook chặn). Watchdog: `WATCH_REPO=<clone> bash work/tools/dsh/watch.sh <label> 15`.
-- Gộp: fetch từng clone về repo chính (`git fetch <clone> <nhánh>:<nhánh>`) → merge vào `task/T12-chat-arena-beast` ở worktree master → regress → merge master → deploy VPS → pack → Waydroid → báo người dùng.
+- Gộp: fetch từng clone về repo chính (`git fetch <clone> <nhánh>:<nhánh>`) → merge vào `task/T12-chat-arena-beast` ở worktree master → regress → merge master.
+- **Người dùng (2026-11-01): merge master xong thì CHƯA deploy VPS, CHƯA đóng gói.** Mở cổng web (bản chơi thử từ master, mock + client + tunnel theo deploy rule: staging trên bản sao DB, giữ tag rollback) để người dùng chơi thử → người dùng báo thêm bug → fix → merge master lần nữa → MỚI deploy VPS + đóng gói, và lần đóng gói đó **NÂNG VERSION** (PACK_VERSION + HOTFIX_VERSION của server cùng số mới, vd 1.0.2).
 
 ## Giao DeepSeek (thứ tự)
 1. `prompts/J24_green_t12.txt` — regress xanh nhánh T12 (không nới luật mới).
