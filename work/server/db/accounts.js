@@ -98,8 +98,10 @@ async function signin(username, password) {
 async function changePassword(username, oldPassword, newPassword) {
   const bad = validate(username, newPassword);
   if (bad) return bad;
-  const { rows } = await pool.query("SELECT id, pass_hash FROM accounts WHERE username = $1", [username]);
+  const { rows } = await pool.query("SELECT id, pass_hash, deleted_at FROM accounts WHERE username = $1", [username]);
   if (!rows.length) return INVALID_CREDENTIALS;
+  // T12m: cùng loại với Login — tài khoản đã bị xoá thì không thao tác được gì trên tài khoản nữa.
+  if (rows[0].deleted_at) return E.accountDeleted();
   const [salt, hash] = String(rows[0].pass_hash).split(":");
   if (!(await verifyPasswordAsync(oldPassword, salt, hash))) return INVALID_CREDENTIALS;
   const next = await hashPasswordAsync(newPassword);
@@ -113,9 +115,10 @@ async function changeUsername(username, password, newUsername) {
   if (/[\s\u0000-\u001f\u007f]/.test(newUsername)) return { error: { code: 1, msg: "Tên đăng nhập không được chứa khoảng trắng" } };
   const raw = String(username === undefined || username === null ? "" : username);
   const { rows } = await pool.query(
-    "SELECT id, pass_hash FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
+    "SELECT id, pass_hash, deleted_at FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
     [normUsername(raw), raw]);
   if (!rows.length) return INVALID_CREDENTIALS;
+  if (rows[0].deleted_at) return E.accountDeleted();
   const [salt, hash] = String(rows[0].pass_hash).split(":");
   if (!(await verifyPasswordAsync(password, salt, hash))) return INVALID_CREDENTIALS;
   try {

@@ -409,6 +409,14 @@ async function refRows(characterIds, accountId) {
     check("WS Login với PHIÊN CŨ của tài khoản đã xoá cũng bị từ chối (mã 4, câu tiếng Việt)",
       !!wsl && !!wsl.error && Number(wsl.error.code) === 4 && /xoá/i.test(String(wsl.error.msg)),
       wsl ? JSON.stringify(wsl.error) : "không nhận được");
+    // Cùng LOẠI lỗi ở mọi đường tài khoản của /auth (không chỉ signin): đổi mật khẩu / đổi tên đăng nhập.
+    const chgPw = await authApi("change_password", [A.user, A.pass, "matkhaumoi123"]);
+    const chgName = await authApi("change_username", [A.user, A.pass, "tenmoi_" + Date.now()]);
+    const stillPw = await sql("SELECT pass_hash, username FROM accounts WHERE id = $1", [accA], SCHEMA);
+    check("tài khoản đã xoá KHÔNG đổi được mật khẩu / tên đăng nhập qua /auth (cùng câu từ chối, không đổi dữ liệu)",
+      chgPw && Number(chgPw.err_code) === 4 && chgName && Number(chgName.err_code) === 4
+      && stillPw[0].username === A.user,
+      JSON.stringify({ pw: chgPw, name: chgName }));
     try { ws2.close(); } catch (e) { /* đã đóng */ }
 
     // DB: đánh dấu xoá + tên được giải phóng. Chờ thêm một nhịp: lần ghi "Disconnect" cuối của phiên
