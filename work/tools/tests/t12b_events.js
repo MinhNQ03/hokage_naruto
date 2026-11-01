@@ -135,6 +135,53 @@ const itemsOf = (row) => String(row.items || "");
       String(badDoc.errors[0] || ""));
   }
 
+  // --- A1c. DỰNG TỪNG DÒNG BẰNG CHÍNH MODEL CỦA CLIENT (`baseModel/Activity.js`) ---------------------------------
+  // Đây là chỗ bắt lỗi "server gửi đúng nhưng client hiểu sai" (thiếu ';' ⇒ nút menu sai, thiếu '<>' ⇒ mất
+  // dòng 2, `items` sai định dạng ⇒ ô quà ra NaN). Stub tối thiểu cho môi trường cocos.
+  {
+    const vm = require("vm");
+    const src = fs.readFileSync(path.join(__dirname, "../../client/src/baseModel/Activity.js"), "utf8");
+    const ActiveView = { TYPE_ONLY_SHOW: 100, TYPE_ITEM_EXCHANGE: 15, TYPE_VIP_REWARD: 13,
+      TYPE_LOGIN_DAYS: 7, TYPE_ZUAN_PAN: 101, TYPE_ZUAN_TREE: 102, TYPE_TOTAL_RECHARG: 1 };
+    const sandbox = {
+      cc: { Class: { extend: (props) => function (data) { props.ctor.call(this, data); } } },
+      LANSTR: { language: "vn" },
+      ActiveView, NumUnit: {}, gamePlayer: {}, console,
+      UiRes: {}, ConfigGoods2: {},
+    };
+    sandbox.module = { exports: {} };
+    vm.createContext(sandbox);
+    vm.runInContext(src + "\nmodule.exports = Activity;", sandbox);
+    const Activity = sandbox.module.exports;
+    const all = Object.values(ev).reduce((a, b) => a.concat(b), []);
+    // Một hàm kiểm dùng cho CẢ hai chiều: dữ liệu thật (phải sạch) và dữ liệu cố tình hỏng (phải bị bắt).
+    const errOf = (row) => {
+      let a;
+      try { a = new Activity(row); }
+      catch (e) { return ["NÉM:" + (e && e.message)]; }   // dòng hỏng làm CHÍNH client ném lỗi = lỗi nặng nhất
+      const err = [];
+      if (!a.title || String(row.title).indexOf(";") < 0 || a.name.indexOf("\n") < 0) err.push("title/name");
+      if (!a.intro || !a.intro2) err.push("intro<>intro2");
+      if (Number(a.types) === 15) {
+        if (!(Number(a.exchange_times) > 0) || Number.isNaN(Number(a.exchange_vip))) err.push("exchange_times/vip");
+        if (!a.items_need || !a.items_need.length ||
+          a.items_need.some((n) => [n.type, n.item_id, n.amount].some((v) => !Number.isFinite(Number(v))))) err.push("items_need");
+      }
+      if (String(row.items || "").length > 0) {
+        if (!a.items || !a.items.length || a.items.some((it) => ![it.type, it.item_id, it.amount].every((v) => Number.isFinite(Number(v))))) err.push("items");
+      } else if (a.items && a.items.length) err.push("items thừa");
+      return err;
+    };
+    const bad = all.map((row) => { const e = errOf(row); return e.length ? row.id + "(" + e.join(",") + ")" : null; }).filter(Boolean);
+    check(all.length === 104 && bad.length === 0,
+      "model CỦA CLIENT dựng được CẢ " + all.length + " dòng: tên mục + dòng 2 tách đúng, content '<>' 2 dòng, " +
+      "items_need (types 15) và ô quà không có NaN — lỗi: " + bad.slice(0, 5).join(" "));
+    // Đối chứng âm: dòng thiếu ';'/thiếu '<>'/items sai định dạng PHẢI bị chính hàm kiểm này bắt.
+    const broken = errOf({ id: 0, types: 15, title: "Thiếu chấm phẩy", content: "Không hai dòng",
+      conditions: "x;y", items: "1,abc" });
+    check(broken.length >= 1, "đối chứng âm: dòng hỏng (conditions/items sai) bị bắt: " + broken.join(","));
+  }
+
   // --- A2. số dòng trong từng mục đã chụp (ảnh) ---
   const counts = [
     [1, "VIP Pack", 12, "VIP 9..20"],
