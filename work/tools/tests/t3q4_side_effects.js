@@ -57,6 +57,8 @@ const attr = async (s) => ((await s.ask("PlayerInfo", [])).data || {}).player_at
 const dailyTask = (type) => CONF.daily_task.find((t) => Number(t.task_type) === Number(type)) || {};
 
 // Hoạt động: types (bảng hoat_dong.md mục 3) -> tổng process của các sự kiện đang chạy cùng types.
+// CHỈ dùng cho type có đúng MỘT dòng trong lịch; type nhiều dòng (vd types 7 = 7 dòng Day 1..7, mỗi dòng
+// +1 ngày) phải so bằng `activityByEvent` vì cộng dồn theo type ra 7 chứ không phải 7 ngày thật.
 async function activityByType(s) {
   const ev = (await s.ask("GetAllEvents", [])).data.events || {};
   const list = Object.values(ev).reduce((a, b) => a.concat(b), []);
@@ -70,6 +72,23 @@ async function activityByType(s) {
     out[t] = (out[t] || 0) + Number(p.process || 0);
   }
   return out;
+}
+// Tiến độ THEO TỪNG SỰ KIỆN + map type -> [id] (dùng cho type có nhiều dòng như 7D Login).
+async function activityByEvent(s) {
+  const ev = (await s.ask("GetAllEvents", [])).data.events || {};
+  const list = Object.values(ev).reduce((a, b) => a.concat(b), []);
+  const types = {};
+  for (const a of list) types[a.id] = Number(a.types);
+  const proc = ((await s.ask("GetAllEventsProcess", [])).data || {}).process_list || [];
+  const byEvent = {};
+  const ids = {};
+  for (const p of proc) {
+    const t = types[p.event_id];
+    if (t === undefined) continue;
+    (ids[t] = ids[t] || []).push(p.event_id);
+    byEvent[p.event_id] = Number(p.process || 0);
+  }
+  return { byEvent, ids };
 }
 // Số lượng trong túi: hỏi BagInfo (map {0:{item_id,amount}}), KHÔNG dùng lệnh `Item` — reply của nó
 // trùng tên push "Item" nên bị bộ lọc push ở trên chặn.
@@ -107,9 +126,12 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
     "tài khoản mới: chưa nhận nhiệm vụ ngày nào");
   check(d0["PLAYER_COMPLETE_DAILT_TASK_12_12"] === 0 && d0["PLAYER_COMPLETE_DAILT_TASK_12_18"] === 0 && d0["PLAYER_COMPLETE_DAILT_TASK_12_21"] === 0,
     "tài khoản mới: chưa nhận khung thể lực nào");
-  const act0 = await activityByType(s);
-  const type7 = act0[7] || 0;
-  check(type7 === 1, "Hoạt động types 7 (đăng nhập tích luỹ) = 1 sau lần đăng nhập đầu (thực tế " + type7 + ")");
+  const act0 = await activityByEvent(s);
+  const ids7 = act0.ids[7] || [];
+  const p7 = ids7.map((id) => act0.byEvent[id] || 0);
+  check(ids7.length >= 1 && p7.every((v) => v === 1),
+    "Hoạt động types 7 (đăng nhập tích luỹ): MỖI dòng = 1 ngày sau lần đăng nhập đầu (7D Login có " +
+    ids7.length + " dòng: " + p7.join(",") + ")");
   const info0 = ((await s.ask("BattlePassInfo", [])).data) || {};
   check(Number(info0.xp) === 0 && (info0.claims || []).length === 0, "battle pass: XP 0, chưa nhận cấp nào");
 
