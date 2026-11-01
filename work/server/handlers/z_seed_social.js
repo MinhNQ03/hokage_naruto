@@ -54,7 +54,11 @@ module.exports = {
     const withReplay = CHAT.fightData(params[0]) || REPLAY.ownHistory(params[0]);
     if (withReplay) return { history: withReplay };
     const row = REPLAY.ownRow(params[0]);
-    return { history: row ? Object.assign({}, row, { fight_data: "" }) : {} };
+    // Không có trận NÀO với id đó: trả chuỗi rỗng — FALSY, nên nhánh `!history` của client chat hiện
+    // "Không tìm thấy dữ liệu trận đấu" như trước (tests/t12d_chat_channels.js) và màn xem lại đọc có
+    // kiểm (`(hist && hist.fight_data)` ⇒ "") nên không ném lỗi. Trận CÓ THẬT mà thiếu biên bản thì trả
+    // ĐỐI TƯỢNG (dòng lịch sử + `fight_data: ""`) — đó là khác biệt cốt lõi của #119.
+    return { history: row ? Object.assign({}, row, { fight_data: "" }) : "" };
   },
   // ChatShoutView: [text] sau khi đã mua lượt hô (BuyGoods2) — chữ chạy cho cả server.
   SendLatern: (params = []) => {

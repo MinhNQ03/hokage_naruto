@@ -156,7 +156,8 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map(
   const rcOld = replayConsistent(old, old.f.result);
   check(!rcOld.ok && rcOld.maxf < rcOld.last && rcOld.last - rcOld.maxf > 1000,
     "ĐỐI CHỨNG ÂM: biên bản của code CŨ (đồng hồ chạy nốt quay về 16 ms) KHÔNG nhất quán — maxframetime " +
-    rcOld.maxf + " < frame cuối " + rcOld.last + " ⇒ 1000+ frame bị ghi đè, phát lại ra trận khác");
+    rcOld.maxf + " < frame cuối " + rcOld.last + " ⇒ " + (rcOld.last - rcOld.maxf) + " ms frame đã ghi bị " +
+    "phần chạy nốt ghi đè, phát lại ra trận khác");
 
   // ---------------------------------------------------------------- 2. server lưu + trả lại đúng biên bản
   const stamp = Date.now() + "_" + Math.floor(Math.random() * 1e6);
@@ -214,8 +215,11 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map(
     "getVideoBattleRecData(undefined) ném TypeError ⇒ toast \"Có lỗi khi hiển thị dữ liệu, vui lòng thử lại\"");
   // id không tồn tại: vẫn phải là object rỗng (client hiện câu "không có dữ liệu xem lại", không ném lỗi)
   const got3 = D(await A.ask("GetChatFightData", [1])).history;
-  check(got3 && typeof got3 === "object" && !got3.fight_data,
-    "id không có thật: `history` vẫn là object rỗng ⇒ client hiện \"Trận này không có dữ liệu xem lại\"");
+  // id không có thật: `history` phải FALSY (null) — nhánh chat "!historyData" hiện "Không tìm thấy dữ liệu
+  // trận đấu" (hợp đồng cũ, tests/t12d_chat_channels.js) và nhánh Lịch sử vẫn an toàn vì đọc có kiểm.
+  check(!got3,
+    "id không có thật: `history` FALSY ⇒ nhánh chat hiện \"Không tìm thấy dữ liệu trận đấu\", màn xem lại " +
+    "hiện \"Trận này không có dữ liệu xem lại\" (đọc có kiểm, không ném lỗi) — " + JSON.stringify(got3));
 
   // ---------------------------------------------------------------- 4. chia sẻ trận ĐÃ BỎ QUA
   const share = await A.ask("LsvChatSend", ["", noteId]);
