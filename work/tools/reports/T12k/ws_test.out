@@ -1,0 +1,105 @@
+PASS  A1 đọc được luật client (ShopNinja.onTableSelect) — 9 nhánh
+PASS  A2 mọi shop_type trong config đều có tab ở client — config 1,2,3,4,5,6,7,9,10 / client 1,2,3,4,5,6,7,9,10
+PASS  A3 mỗi tab đều có id goods2 làm mới + dòng goods2 thật — 1→4001 2→5001 3→6001 4→7001 5→8001 6→9001 7→13001 9→16001 10→9051
+PASS  A4.2 tab SHOP_MYSTERY bị khoá (cấp 14/15) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.2 tab SHOP_MYSTERY đủ cấp mở đúng shop 2 + id 5001 — shop_type 2 / shop_id 5001
+PASS  A4.3 tab SHOP_LIUDAO bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.3 tab SHOP_LIUDAO đủ cấp mở đúng shop 3 + id 6001 — shop_type 3 / shop_id 6001
+PASS  A4.4 tab SHOP_PK bị khoá (cấp 9/10) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.4 tab SHOP_PK đủ cấp mở đúng shop 4 + id 7001 — shop_type 4 / shop_id 7001
+PASS  A4.5 tab SHOP_WAR bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.5 tab SHOP_WAR đủ cấp mở đúng shop 5 + id 8001 — shop_type 5 / shop_id 8001
+PASS  A4.6 tab SHOP_UNION bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.6 tab SHOP_UNION đủ cấp mở đúng shop 6 + id 9001 — shop_type 6 / shop_id 9001
+PASS  A4.7 tab SHOP_SHADOW bị khoá (cấp 51/52) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.7 tab SHOP_SHADOW đủ cấp mở đúng shop 7 + id 13001 — shop_type 7 / shop_id 13001
+PASS  A4.9 tab SHOP_CS_SHADOW bị khoá (cấp 69/70) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.9 tab SHOP_CS_SHADOW đủ cấp mở đúng shop 9 + id 16001 — shop_type 9 / shop_id 16001
+PASS  A4.10 tab SHOP_CS_UNION bị khoá (cấp 29/30) không đổi tab/shop — giữ shop_type 1 / shop_id 4001
+PASS  A5.10 tab SHOP_CS_UNION đủ cấp mở đúng shop 10 + id 9051 — shop_type 10 / shop_id 9051
+PASS  A6 đối chứng âm: client c8575aef (trước khi sửa) bị bắt ở mọi tab bị khoá — 8/8 tab bị khoá đổi state sai
+PASS  B0 cấp đội đã đủ mọi mốc mở shop — cấp 71 ≥ 70
+PASS  B.1 ShopInfo[1] chỉ trả hàng của shop 1 — 6 dòng
+PASS  B.2 ShopInfo[2] chỉ trả hàng của shop 2 — 6 dòng
+PASS  B.3 ShopInfo[3] chỉ trả hàng của shop 3 — 6 dòng
+PASS  B.4 ShopInfo[4] chỉ trả hàng của shop 4 — 6 dòng
+PASS  B.5 ShopInfo[5] chỉ trả hàng của shop 5 — 6 dòng
+PASS  B.6 ShopInfo[6] chỉ trả hàng của shop 6 — 6 dòng
+PASS  B.7 ShopInfo[7] chỉ trả hàng của shop 7 — 6 dòng
+PASS  B.9 ShopInfo[9] chỉ trả hàng của shop 9 — 6 dòng
+PASS  B.10 ShopInfo[10] chỉ trả hàng của shop 10 — 6 dòng
+PASS  C1.1 làm mới 4001 thành công — lượt 0→1
+PASS  C2.1 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.1 lượt làm mới +1 — 0 → 1
+PASS  C4.1 danh sách sau làm mới vẫn thuộc shop 1 — đổi 6 dòng mới
+PASS  C5.1 danh sách THẬT SỰ đổi sau làm mới — 1_71103 2_71204 3_71305
+PASS  C6.1 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.2 làm mới 5001 thành công — lượt 0→1
+PASS  C2.2 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.2 lượt làm mới +1 — 0 → 1
+PASS  C4.2 danh sách sau làm mới vẫn thuộc shop 2 — đổi 6 dòng mới
+PASS  C5.2 danh sách THẬT SỰ đổi sau làm mới — 7_72103 8_72201 9_72311
+PASS  C6.2 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.3 làm mới 6001 thành công — lượt 0→1
+PASS  C2.3 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.3 lượt làm mới +1 — 0 → 1
+PASS  C4.3 danh sách sau làm mới vẫn thuộc shop 3 — đổi 6 dòng mới
+PASS  C5.3 danh sách THẬT SỰ đổi sau làm mới — 13_73115 14_73216 15_73316
+PASS  C6.3 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.4 làm mới 7001 thành công — lượt 0→1
+PASS  C2.4 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.4 lượt làm mới +1 — 0 → 1
+PASS  C4.4 danh sách sau làm mới vẫn thuộc shop 4 — đổi 6 dòng mới
+PASS  C5.4 danh sách THẬT SỰ đổi sau làm mới — 19_74610 20_74614 21_74301
+PASS  C6.4 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.5 làm mới 8001 thành công — lượt 0→1
+PASS  C2.5 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.5 lượt làm mới +1 — 0 → 1
+PASS  C4.5 danh sách sau làm mới vẫn thuộc shop 5 — đổi 6 dòng mới
+PASS  C5.5 danh sách THẬT SỰ đổi sau làm mới — 25_75105 26_75206 27_75307
+PASS  C6.5 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.6 làm mới 9001 thành công — lượt 0→1
+PASS  C2.6 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.6 lượt làm mới +1 — 0 → 1
+PASS  C4.6 danh sách sau làm mới vẫn thuộc shop 6 — đổi 6 dòng mới
+PASS  C5.6 danh sách THẬT SỰ đổi sau làm mới — 31_76611 32_76201 33_76302
+PASS  C6.6 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.7 làm mới 13001 thành công — lượt 0→1
+PASS  C2.7 trừ ĐÚNG giá goods2 (dòng 1/10 = 10 stone) — đã trừ 10
+PASS  C3.7 lượt làm mới +1 — 0 → 1
+PASS  C4.7 danh sách sau làm mới vẫn thuộc shop 7 — đổi 6 dòng mới
+PASS  C5.7 danh sách THẬT SỰ đổi sau làm mới — 37_77003 38_77104 39_77205
+PASS  C6.7 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.9 làm mới 16001 thành công — lượt 0→1
+PASS  C2.9 trừ ĐÚNG giá goods2 (dòng 1/50 = 10 stone) — đã trừ 10
+PASS  C3.9 lượt làm mới +1 — 0 → 1
+PASS  C4.9 danh sách sau làm mới vẫn thuộc shop 9 — đổi 6 dòng mới
+PASS  C5.9 danh sách THẬT SỰ đổi sau làm mới — 43_78003 44_78104 45_78205
+PASS  C6.9 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  C1.10 làm mới 9051 thành công — lượt 0→1
+PASS  C2.10 trừ ĐÚNG giá goods2 (dòng 1/10 = 100 cs_dark_arena_point) — đã trừ 100
+PASS  C3.10 lượt làm mới +1 — 0 → 1
+PASS  C4.10 danh sách sau làm mới vẫn thuộc shop 10 — đổi 2 dòng mới
+PASS  C5.10 danh sách THẬT SỰ đổi sau làm mới — 53_120354 54_120357
+PASS  C6.10 làm mới shop này KHÔNG đổi shop khác — 0 shop đổi
+PASS  D1 hết 50 lượt làm mới theo goods2 ⇒ báo lỗi hết lượt — {"code":16012,"msg":"Bạn đã mua hết lượt hôm nay, quay lại vào ngày mai"}
+PASS  D2 hết lượt không trừ tiền — 5001830 → 5001830
+PASS  E.2 cấp 1 < 15 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 15)
+PASS  E2.2 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.3 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.3 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.4 cấp 1 < 10 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 10)
+PASS  E2.4 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.5 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.5 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.6 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.6 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.7 cấp 1 < 52 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 52)
+PASS  E2.7 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.9 cấp 1 < 70 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 70)
+PASS  E2.9 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E.10 cấp 1 < 30 ⇒ làm mới bị chặn mã 18003 — Chưa đủ cấp đội để mở cửa hàng này (cần 30)
+PASS  E2.10 bị chặn thì không trừ tiền, không đổi danh sách nào — kim cương 10000→10000, shop đổi: 0
+PASS  E3 shop không có mốc cấp (Ninja) vẫn làm mới được với tài khoản cấp thấp — đã trừ 10 stone (có 10000)
+
+TỔNG: 103 PASS / 0 FAIL

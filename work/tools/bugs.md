@@ -25,12 +25,16 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 5 | 61 | 20 | **86** |
+| `fixed` | 5 | 62 | 20 | **87** |
 | `open` | 0 | 0 | 15 | **15**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 7 | **7** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **5** | **64** | **49** | **118** |
+| **Tổng** | **5** | **65** | **49** | **119** |
+
+\*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
+trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
+khi ba nhánh được gộp — xem `reports/T12k.md` mục "## Chưa làm".
 
 \* `open` gồm cả các dòng **đã sửa một phần** (còn phần nhỏ): #22, #39, #48, #97, #103.
 Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
@@ -167,6 +171,7 @@ Chi tiết từng phần ghi ở cột Trạng thái/Bằng chứng.
 | 116 | Đấu trường → nút Đổi | Bấm "Đổi" KHÔNG đổi danh sách đối thủ (server trả cùng 5 hạng cố định theo hạng của mình) | major | 10 | fixed 3d01b80e | `reports/T12f/10_arena_before.png`; `tests/t12f_arena_ux.js` (mục 2 + đối chứng âm công thức cũ) |
 | 117 | Đấu trường → vào trận | Bấm "Đánh" KHÔNG vào cảnh đánh, hiện thẳng bảng kết quả và gần như luôn "thất bại" (`skipReply` + isWin do server đoán) | major | 11 | fixed 3d01b80e | `reports/T12f/11_arena_after_reload.png`; `tests/t12f_arena_ux.js` |
 | 118 | Quà (quà nạp đầu) | Tài khoản nào cũng nhận được quà nạp đầu **dù CHƯA nạp** (claimFirst chỉ kiểm "đã nhận", không kiểm "đã nạp") | major | 10 | fixed 42226593 | `reports/T12h/negctl_rule_removed.log` (đối chứng âm), `reports/T12h/t12h_first_recharge.log`; `tests/t12h_first_recharge.js` |
+| 121 | Shop (làm mới) | Bấm "Làm mới" ở một shop ra hàng của shop KHÁC (Shop Ninja → đồ Lục Đạo) và trừ tiền/lượt của shop đang xem: tab bị khoá cấp vẫn đổi `shop_type` (giữ `shop_id` cũ) | major | 13 | fixed 42795f2d | `reports/T12k/repro_3_sau-lam-moi-ra-do-LucDao.png` (trước), `reports/T12k/fix_3_sau-lam-moi-dung-shop.png` (sau); `tests/t12k_shop_refresh.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
