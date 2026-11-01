@@ -1,0 +1,11 @@
+Nhóm T12c — CHƠI THỬ + KIỂM UI bằng mắt (model vision) trên bản web, sau khi T12a (chat / đấu trường / vĩ thú) đã vào nhánh gốc. Skill: ninja-playtest. Chơi như người chơi thật: tài khoản MỚI, click thật (work/tools/player.js /click /ui /shot), không seed tắt.
+
+Môi trường: mock riêng MOCK_PORT=__PORT__ + schema __SCHEMA__, client riêng bằng work/tools/static_client.js (KHÔNG 8080/8899), Chrome riêng. Dựng cấp đội bằng console GM của test (work/admin/api/adjust.js như tests/t11d_guild.js) khi cần cấp 10 / VIP 7.
+
+Kiểm từng màn, chụp ảnh vào work/tools/reports/T12c/ và XEM ảnh (đối chiếu với ảnh game thật trong work/tools/reference/ nếu có):
+1. ĐẤU TRƯỜNG (người dùng báo: "UI top1 đấu trường đang bị bể"): màn Đấu trường, bảng xếp hạng (ArenaRank → PkRankView), ô hạng 1–3, danh sách 5 đối thủ (MatchFighters → PkFoeItemRender), xem đội hình NPC (PlayerArenaInfo), đánh 1 trận, lịch sử. Tìm nguyên nhân bể (vd `icon` của NPC đang = hero_id thay vì id ảnh đầu hợp lệ, tên quá dài, thiếu trường PkVo) bằng cách đọc listener/View client đọc trường nào — sửa ở server/arena_ladder.js hoặc handlers/zz_arena.js cho ĐÚNG hợp đồng client; chỉ sửa client khi client thật sự lỗi hiển thị.
+2. CHAT: 2 tài khoản (2 Chrome hoặc 1 Chrome + 1 WS): tab Thế giới (gửi, người kia thấy ngay, tin mới ở TRÊN), Bang (khi chưa có bang: báo lỗi rõ), Riêng (nhập tên người nhận), Liên SV (không lẫn tin thế giới), Hô to (chữ chạy).
+3. VĨ THÚ: mở Vĩ thú (đủ hồn), cho ăn Xương Thú (sao sáng lên, thanh exp đúng, vàng trừ đúng), nâng bằng KC (VIP 7), không còn toast "không khớp".
+4. Màn khác chạm tới trong lúc chơi bị bể / chữ Trung / undefined: ghi vào báo cáo (file:dòng + ảnh), chỉ sửa nếu nằm trong vùng file của job.
+
+Mỗi lỗi sửa: test WS hoặc kiểm tra tự động đưa vào regress (work/tools/tests/t12c_*.js), commit từng lỗi. Cuối: regress PASS, báo cáo work/tools/reports/T12c.md (## Đã làm / ## Bằng chứng (đường dẫn ảnh) / ## Chưa làm), dừng. Không push/merge/deploy.

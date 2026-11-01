@@ -87,8 +87,12 @@ const signOf = (pkg) => (pkg && pkg.data && pkg.data.sign) || null;
   await c.ask("RaidLeave", []);
 
   // ---- 3 + 4. hết lượt hôm nay -> sang ngày mới dùng lại được ----
-  // #47: ArenaFight kiểm đối thủ thật trong bảng xếp hạng (NPC 900001) và tiêu 1 lượt + đặt CD 600 s.
-  await c.ask("ArenaFight", [900001, 1, "", "", 1]);
+  // #47: ArenaFight kiểm đối thủ THẬT trong bảng xếp hạng và tiêu 1 lượt + đặt CD 600 s. Đối thủ lấy từ
+  // MatchFighters như client: từ T12 (arena_ladder.js) NPC = 900000+hạng và hạng thấp có thể đã có người
+  // thật giữ, nên id 900001 không phải lúc nào cũng tồn tại.
+  const foes = Object.values((((await c.ask("MatchFighters", [])).data) || {})).sort((a, b) => Number(a.rank) - Number(b.rank));
+  const foeId = Number((foes[0] || {}).fighter_id) || 0;
+  await c.ask("ArenaFight", [foeId, 1, "", "", 1]);
   await c.ask("BuyGoods2", [1001]);
   const used = Number((((await c.ask("ArenaInfo", [])).data) || {}).fightCount) || 0;
   const bought = Number((((await c.ask("DailyGet", ["PLAYER_GOODS2_COUNT_ID_1001"])).data) || {}).value) || 0;

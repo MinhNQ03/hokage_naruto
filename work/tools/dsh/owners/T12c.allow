@@ -1,0 +1,10 @@
+# T12c — chơi thử + sửa UI đấu trường / vĩ thú (CHAT thuộc T12d: chỉ ghi lỗi chat vào báo cáo) (chạy SAU khi T12a vào nhánh gốc).
+!^\.claude/
+!^work/tools/dsh/owners/
+^work/server/arena_ladder\.js$
+^work/server/beast_store\.js$
+^work/server/handlers/(zz_arena|zzz_beast|zz_fix_lists)\.js$
+^work/client/src/modules/(pk|tails)/
+^work/tools/tests/t12c_[a-z0-9_]+\.js$
+^work/tools/reports/T12c
+^work/tools/dsh/LESSONS\.md$

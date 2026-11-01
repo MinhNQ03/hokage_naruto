@@ -74,6 +74,10 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
   const A = await newAccount("a");
   const S = A.sock;
   const attr = async () => D(await S.ask("PlayerInfo", [])).player_attr || {};
+  // T12 (arena_ladder.js): NPC = 900000+hạng, hạng thấp có thể đã do NHÂN VẬT THẬT giữ ⇒ đối thủ phải
+  // lấy từ MatchFighters (PkView.js vẽ 5 ô từ đó), không viết cứng fighter_id 900001/900002.
+  const arenaFoes = async () => Object.values(D(await S.ask("MatchFighters", [])) || {})
+    .filter((x) => Number(x.fighter_id)).sort((a, b) => Number(a.rank) - Number(b.rank));
 
   // ---------------- Tài khoản mới / khởi đầu ----------------
   if (run(17) || run(111)) {
@@ -262,9 +266,10 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     const ai = D(await S.ask("ArenaInfo", []));
     const rk = ai.rank || {};
     const isPkVo = typeof ai.rank === "object" && Number(rk.rank) > 0 && !!rk.def_heros && Number(rk.fighter_id) > 0;
-    const f1 = await S.ask("ArenaFight", [900001, 1, "", "", 1]);
+    const foes = await arenaFoes();
+    const f1 = await S.ask("ArenaFight", [Number((foes[0] || {}).fighter_id) || 0, 1, "", "", 1]);
     const ai2 = D(await S.ask("ArenaInfo", []));
-    const f2 = await S.ask("ArenaFight", [900002, 1, "", "", 2]);
+    const f2 = await S.ask("ArenaFight", [Number((foes[1] || {}).fighter_id) || 0, 1, "", "", 2]);
     const cdErr = (ERR(f2) || {}).code === 20005;
     const cleared = await S.ask("ClearArenaFightCD", []);
     const ai3 = D(await S.ask("ArenaInfo", []));
@@ -278,9 +283,11 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     // BÁO qua ArenaFightReport là chuẩn (FightScene.js:883-891): báo thắng thì hạng phải đổi và lịch sử
     // phải có dòng. `reward` rỗng là đúng luật: vàng/điểm mỗi trận không có trong config (dau_truong.md §9).
     const before = D(await S.ask("ArenaInfo", []));
-    const r1 = await S.ask("ArenaFight", [900001, 1, "", "", 1]);
+    const foes = await arenaFoes();
+    const foeId = Number((foes[0] || {}).fighter_id) || 0;
+    const r1 = await S.ask("ArenaFight", [foeId, 1, "", "", 1]);
     const isWinOk = D(r1).isWin === 0 || D(r1).isWin === 1;
-    const rep = await S.ask("ArenaFightReport", [900001, 1, 0]);
+    const rep = await S.ask("ArenaFightReport", [foeId, 1, 0]);
     const after = D(await S.ask("ArenaInfo", []));
     const hist = D(await S.ask("ArenaFightHistory", [])).history || [];
     const rankChanged = typeof before.rank === "object"
@@ -291,12 +298,21 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "trận: isWin=" + D(r1).isWin + " " + errText(r1));
   }
   if (run(49)) {
+    // Mua lượt: giá đọc theo dòng `goods2` của bộ đếm (không đòi VIP ở lần đầu). Xoá CD chỉ có nghĩa khi
+    // ĐANG chờ (live_state.cdLeft > 0), nên phải vào một trận trước — nút "xoá chờ" của người chơi cũng
+    // chỉ bấm được lúc đó (PkView.js:124-131).
     await S.ask("BuyGoods2", [3001, 1]);
     const cnt = D(await S.ask("DailyGet", ["PLAYER_GOODS2_COUNT_ID_3001"])).value;
+    await S.ask("ClearArenaFightCD", []);          // xoá chờ cũ (nếu có) để trận dưới chắc chắn vào được
+    const foes = await arenaFoes();
+    const f = await S.ask("ArenaFight", [Number((foes[0] || {}).fighter_id) || 0, 1, "", "", 1]);
+    const stone0 = Number((await attr()).stone);
     const cd = await S.ask("ClearArenaFightCD", []);
-    wantBug(49, Number(cnt) !== 1 || ERR(cd) !== null,
-      "mua lượt khiêu chiến: bộ đếm PLAYER_GOODS2_COUNT_ID_3001=" + cnt + ", xoá CD = " + errText(cd),
-      "bộ đếm tăng + CD đấu trường xoá được", "");
+    const stone1 = Number((await attr()).stone);
+    const after = D(await S.ask("ArenaInfo", []));
+    wantBug(49, Number(cnt) !== 1 || !!ERR(f) || ERR(cd) !== null || Number(after.lastFightTime) !== 0 || stone0 - stone1 !== 50,
+      "mua lượt khiêu chiến: bộ đếm PLAYER_GOODS2_COUNT_ID_3001=" + cnt + ", vào trận " + errText(f) + ", xoá CD " + errText(cd) + " (−" + (stone0 - stone1) + " KC)",
+      "bộ đếm tăng + CD đấu trường xoá được (ARENA_CD_COST_STONE=50)", "");
   }
   if (run(50)) {
     const da = D(await S.ask("DarkArenaInfo", []));

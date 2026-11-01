@@ -59,9 +59,11 @@ async function account(tag) {
   const stamp = Date.now();
   const up = await auth("signup", ["t11p_" + tag + "_" + stamp, "pw" + stamp]);
   const sock = await connect();
-  await sock.ask("Login", [up[0], up[1], 1]);
+  // id nhân vật lấy từ reply Login (một nguồn: player_id). GetPlayerId giờ tra TÊN trong danh bạ
+  // (chat_store.js/name_index.js) và tên trống là lỗi — không còn dùng nó để tự hỏi id của mình.
+  const login = await sock.ask("Login", [up[0], up[1], 1]);
   await sock.ask("PlayerInfo", []);
-  const pid = Number(D(await sock.ask("GetPlayerId", [""])).playerId) || 0;
+  const pid = Number(D(login).player_id) || 0;
   const heroes = await sock.ask("GetHeros", []);
   const ids = Object.keys(D(heroes).heros || {}).map(Number).filter(Boolean);
   return { sock, id: pid, heroes: ids, user: "t11p_" + tag + "_" + stamp };

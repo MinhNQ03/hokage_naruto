@@ -1,0 +1,17 @@
+# T12d — mảng CHAT trọn vẹn (kênh, lưu Postgres, bang/riêng/LSV/hô to/share trận/danh sách đen, UI chat).
+!^\.claude/
+!^work/tools/dsh/owners/
+^work/server/chat_store\.js$
+^work/server/social_store\.js$
+^work/server/handlers/z_seed_social\.js$
+^work/server/handlers/zzz_chat[a-z_]*\.js$
+^work/server/index\.js$
+^work/server/name_index\.js$
+^work/client/src/modules/chat/
+^work/client/src/modules/pk/Chat[A-Za-z]*\.js$
+^work/client/src/modules/war/Chat[A-Za-z]*\.js$
+^work/tools/tests/t12d_[a-z0-9_]+\.js$
+^work/tools/tests/t11g_chat\.js$
+^work/tools/reports/T12d
+^work/docs/game_spec/chat[a-z0-9_]*\.md$
+^work/tools/dsh/LESSONS\.md$
