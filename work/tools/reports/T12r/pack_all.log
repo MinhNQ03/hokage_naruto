@@ -1,0 +1,19 @@
+[pack] main.js + src: 505 file JS, 3 file trỏ 192.206.117.29:8899
+[pack] APK: chép gói mẫu (1004M)…
+[pack] ảnh đã sửa: assets/res_vn/res/landing.png
+đổi 1 chuỗi; AndroidManifest.xml 16544 → 16548 byte
+AndroidManifest.xml: package com.shinobisaga.game → vn.hokagenaruto.game; 0 authority, 0 class tương đối → tuyệt đối theo mã cũ
+đổi 1 chuỗi; AndroidManifest.xml 16548 → 16552 byte
+đổi 1 chuỗi; resources.arsc 750092 → 750076 byte
+PASS: không còn IP cũ/loopback; src gốc + res_vn + res_common là code mới; mã app = vn.hokagenaruto.game
+package: name='vn.hokagenaruto.game' versionCode='100455' versionName='1.0.3-test' platformBuildVersionName='9' platformBuildVersionCode='28' compileSdkVersion='28' compileSdkVersionCodename='9'
+application-label:'Hokage Naruto'
+[pack] APK: package=vn.hokagenaruto.game versionName=1.0.3-test
+[pack] APK: /home/minhnq03/Downloads/ninja-worktrees/j43/.tmp-pack-t12r/hokage-naruto-1.0.3-test.apk (1004M)
+[pack] IPA: giải nén gói mẫu (929M)…
+[pack] ảnh đã sửa: res_vn/res/landing.png
+Info.plist: Hokage Naruto 1.0.3-test 100452
+plist: 1 file đã sửa; CFBundleIdentifier = vn.hokagenaruto.game; 0 .appex có tiền tố đúng
+PASS: không còn IP cũ/loopback; src gốc + res_vn + res_common là code mới; mã app = vn.hokagenaruto.game
+[pack] IPA: /home/minhnq03/Downloads/ninja-worktrees/j43/.tmp-pack-t12r/hokage-naruto-1.0.3-test-unsigned.ipa (929M)
+[pack] xong

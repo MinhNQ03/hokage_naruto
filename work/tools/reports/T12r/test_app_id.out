@@ -1,0 +1,12 @@
+PASS: fix_authorities: đổi tiền tố đúng, không đụng authority SDK khác
+PASS: plist: đổi được app + .appex + entitlements
+PASS: plist: id chính = mã mới, .appex có tiền tố, keychain/URL scheme đổi theo
+PASS: mã mới trùng mã gốc → từ chối
+PASS: pack.sh chặn PACK_APP_ID trùng mã gốc: PACK_APP_ID phải KHÁC mã app gốc (com.shinobisaga.game): nếu không thì cài đè/xung đột app khác
+PASS: pack.sh chặn PACK_APP_ID sai dạng: PACK_APP_ID không hợp lệ: vn.hokage naruto
+PASS: manifest thật: AndroidManifest.xml: package com.shinobisaga.game → vn.hokagenaruto.game; 0 authority, 0 class tương đối → tuyệt đối theo mã cũ
+PASS: manifest thật: package mới, tên class Java giữ nguyên, không còn mã gốc
+PASS: aapt dump badging: package: name='vn.hokagenaruto.game' versionCode='100455' versionName='1.0.4.55' platformBuildVersionName='9' platformBuildVersionCode='28' compileSdkVersion='28' compileSdkVersionCodename='9'
+PASS: Info.plist thật: plist: 1 file đã sửa; CFBundleIdentifier = vn.hokagenaruto.game; 0 .appex có tiền tố đúng
+PASS: Info.plist thật: chỉ id đổi, các khoá khác giữ nguyên
+== 11 PASS / 0 FAIL

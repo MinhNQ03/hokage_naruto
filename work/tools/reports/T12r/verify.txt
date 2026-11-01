@@ -1,0 +1,46 @@
+# Kiểm gói build ra (T12r/J43) — 2026-11-01 22:37:37
+
+## aapt dump badging (APK đã ký)
+package: name='vn.hokagenaruto.game' versionCode='100455' versionName='1.0.3-test' platformBuildVersionName='9' platformBuildVersionCode='28' compileSdkVersion='28' compileSdkVersionCodename='9'
+install-location:'auto'
+sdkVersion:'19'
+
+## apksigner verify --print-certs
+Signer #1 certificate DN: CN=Hokage Naruto
+Signer #1 certificate SHA-256 digest: decbf11ce1a683c54b21ca3b0f69163fc18230c7638de10e2c2d01e3b9cc063d
+Signer #1 certificate SHA-1 digest: 8e34cd196740ed88af6f8006ecec5b3d39df898a
+Signer #1 certificate MD5 digest: 8a94086511bc6a9b2f7969762efcdbbb
+
+## Info.plist trong IPA
+CFBundleIdentifier = vn.hokagenaruto.game
+CFBundleDisplayName = Hokage Naruto
+CFBundleShortVersionString = 1.0.3-test
+CFBundleVersion = 100452
+CFBundleExecutable = Ninja Rebirth: Monster Reborn
+CFBundleURLTypes = [{'CFBundleTypeRole': 'Editor', 'CFBundleURLSchemes': ['fb525256858025465']}]
+
+## quét mã app gốc trong manifest/plist của 2 gói
+hokage-naruto-1.0.3-test.apk -> còn mã gốc: KHÔNG | có mã mới trong: ['AndroidManifest.xml']
+hokage-naruto-1.0.3-test-unsigned.ipa -> còn mã gốc: KHÔNG | có mã mới trong: ['Payload/Ninja Rebirth: Monster Reborn.app/Info.plist']
+
+## class Java (dex) không đổi so với gói gốc
+classes.dex GIỐNG 4a17c8966b82aa31bac31a870296d64539a90bcd408dd9e9b796cc8da2c1b3b7
+
+## manifest gói ra: thuộc tính package + có <provider>/authorities không
+  E: manifest (line=2)
+    A: package="vn.hokagenaruto.game" (Raw: "vn.hokagenaruto.game")
+số dòng có provider/authorities: 0
+
+## sha256
+fe4191712f285ac23d2be17c9da60abbd526119e1b00972c3f9731a60592f054  hokage-naruto-1.0.3-test.apk
+5e398b8f389c9d45c1b6bf5ac3557fa3268c03ce5b79a487c7b89df79bfacb5a  hokage-naruto-1.0.3-test-unsigned.ipa
+
+## dist/ repo chính KHÔNG bị ghi đè
+total 3957232
+drwxrwxr-x 5 minhnq03 minhnq03       4096 Nov  1 19:21 build
+-rw-r--r-- 1 minhnq03 minhnq03 1052540455 Nov  1 08:12 hokage-naruto-1.0.1.apk
+-rw-rw-r-- 1 minhnq03 minhnq03  973528607 Nov  1 08:13 hokage-naruto-1.0.1-unsigned.ipa
+-rw-rw-r-- 1 minhnq03 minhnq03 1052560935 Nov  1 19:20 hokage-naruto-1.0.2.apk
+-rw-rw-r-- 1 minhnq03 minhnq03  973545078 Nov  1 19:21 hokage-naruto-1.0.2-unsigned.ipa
+-rw-rw-r-- 1 minhnq03 minhnq03        189 Nov  1 08:13 SHA256SUMS-1.0.1.txt
+-rw-rw-r-- 1 minhnq03 minhnq03        189 Nov  1 19:21 SHA256SUMS-1.0.2.txt
