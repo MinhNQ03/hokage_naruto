@@ -392,7 +392,7 @@ const NOT_OWN = {
     "CsGroupFightStatus", "BattleInfo", "CsBattleInfo", "BestMatchGroups", "SearchGroup",
   ],
   "cấu hình/cửa hàng/sự kiện của server (client tự tra config, không phải state nhân vật)": [
-    "GetAllEvents", "GetFaceBookUrl", "Goods2Crit", "GoodsInfo", "GetSoulShopInfo", "CrossServerStatus",
+    "GetAllEvents", "GetFaceBookUrl", "GoodsInfo", "GetSoulShopInfo", "CrossServerStatus",
     "HasSepcialChapterOpenInEvent", "GetChapterPerDayCountMulti", "GuildGrowthInfo", "GetNinjaPassData",
     "Lantern", "LanternInfo", "CheckTowerTime", "Connected", "ServerInfo", "Time", "GroupSetting",
     "GroupStatus", "GetGroupResource", "LsvChatHistory", "ChatMessage",

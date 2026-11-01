@@ -148,7 +148,6 @@ const RULES = {
     });
     return bad;
   },
-  Goods2Crit: (d) => (typeof d.crit === "number" ? [] : ["crit=" + JSON.stringify(d.crit) + " (client chỉ cần số)"]),
   GetSoulShopInfo: (d) => {
     const bad = [];
     if (!emptyArr(d.buyedHeroIds)) bad.push("buyedHeroIds=" + JSON.stringify(d.buyedHeroIds) + " (chưa mua)");
@@ -239,7 +238,7 @@ const CALLS = [
   ["GroupResource", []], ["GroupStatus", []], ["GroupFightStatus", []], ["GuildGrowthInfo", []],
   ["GetTowerLayer", [0]], ["GetTowerLayer", [1]], ["GetTowerLayer", [2]],
   ["GetNinjaPassData", []], ["TreasureInfo", [0]], ["BattleInfo", []], ["NoEndTowerRank", []],
-  ["GetChapterPerDayCountMulti", []], ["GoodsInfo", ["1001;2001;3001;3105"]], ["Goods2Crit", []],
+  ["GetChapterPerDayCountMulti", []], ["GoodsInfo", ["1001;2001;3001;3105"]],
   ["GetSoulShopInfo", []], ["LuckyInfo", []], ["ChatMessage", []], ["LsvChatHistory", []],
   // Các lệnh nằm trong NOT_OWN của new_account_audit (bị miễn kiểm) nhưng vẫn mang dữ liệu
   // gắn với người chơi/NPC — canh riêng (xem seed_notown_scan.js).
