@@ -108,6 +108,16 @@ function dt(v) {
 // T12n: chỉ NGÀY (dd/mm/yyyy) — dùng cho mốc "sẽ tự xoá vĩnh viễn".
 function dmy(v) { const s = dt(v); return s === "—" ? "—" : s.split(" ")[0]; }
 function badge(text, cls) { return '<span class="badge ' + (cls || "") + '">' + esc(text) + "</span>"; }
+// T14b/#130: tên đăng nhập còn khoảng trắng/xuống dòng (bản ghi cũ) — server trả `username_display` đã
+// đổi ký tự vô hình thành dạng đọc được (\n, \r, \t, \uNNNN) và `username_odd`; in nguyên văn thì
+// "apk01test" và "apk01test\n" trông y hệt nhau, không phân biệt được.
+function accName(a) {
+  const name = esc(a.username_display || a.username || "");
+  return a.username_odd
+    ? name + ' <span class="badge warn" title="Tên còn khoảng trắng/ký tự vô hình — mở chi tiết để xem">ký tự lạ</span>'
+    : name;
+}
+function accPlain(a) { return a.username_display || a.username || ""; }
 function shortJson(v, size) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
   const s = typeof v === "string" ? v : JSON.stringify(v);
@@ -347,7 +357,7 @@ async function loadAccountList() {
     "<th>ID</th><th>Tên đăng nhập</th><th>Nhân vật</th><th>Đăng nhập cuối</th><th>IP</th><th>Trạng thái</th>" +
     "</tr></thead><tbody>" +
     st.list.map((a) =>
-      '<tr class="selectable" data-id="' + a.id + '"><td class="num">' + a.id + "</td><td><b>" + esc(a.username) + "</b></td>" +
+      '<tr class="selectable" data-id="' + a.id + '"><td class="num">' + a.id + "</td><td><b>" + accName(a) + "</b></td>" +
       "<td>" + (a.characters.length
         ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + "</span>").join(" ")
         : '<span class="muted">chưa có nhân vật</span>') + "</td>" +
@@ -369,7 +379,7 @@ async function loadAccountDetail(id) {
   st.detail = acc;
   const banned = !!(acc.banned_until && new Date(acc.banned_until).getTime() > Date.now());
   box.innerHTML = '<div class="card">' +
-    '<div class="detail-head"><div><h3>' + esc(acc.username) + ' <span class="muted">#' + acc.id + "</span></h3>" +
+    '<div class="detail-head"><div><h3>' + accName(acc) + ' <span class="muted">#' + acc.id + "</span></h3>" +
       '<p class="card-sub">Tạo ' + dt(acc.created_at) + " · Đăng nhập cuối " + dt(acc.last_login_at) +
       ' · IP <span class="mono">' + esc(acc.last_ip || "—") + "</span>" +
       (banned ? " · " + badge("Đã khoá", "bad") + " đến " + dt(acc.banned_until) + " — " + esc(acc.ban_reason || "không có lý do") : "") +
@@ -572,7 +582,7 @@ function openBag(acc, c, preset) {
 function openBan(acc) {
   if (!guardWrite()) return;
   openModal({
-    title: "Khoá tài khoản " + acc.username,
+    title: "Khoá tài khoản " + accPlain(acc),
     danger: true,
     okLabel: "Khoá tài khoản",
     body: '<div class="field"><label for="banReason">Lý do (bắt buộc)</label>' +
@@ -583,7 +593,7 @@ function openBan(acc) {
       const reason = $("#banReason").value.trim();
       const days = Number($("#banDays").value);
       const out = await api("/api/accounts/" + acc.id + "/ban", { method: "POST", body: { reason, days } });
-      toast("Đã khoá " + acc.username + " đến " + dt(out.account.banned_until));
+      toast("Đã khoá " + accPlain(acc) + " đến " + dt(out.account.banned_until));
       await loadAccountDetail(acc.id);
       await loadAccountList();
     },
@@ -593,14 +603,14 @@ function openBan(acc) {
 function openUnban(acc) {
   if (!guardWrite()) return;
   openModal({
-    title: "Mở khoá tài khoản " + acc.username,
+    title: "Mở khoá tài khoản " + accPlain(acc),
     okLabel: "Mở khoá",
     body: '<div class="field"><label for="unbanReason">Lý do (bắt buộc)</label>' +
       '<textarea id="unbanReason" placeholder="vd: đã xác minh lại, khoá nhầm"></textarea></div>',
     onOk: async () => {
       const reason = $("#unbanReason").value.trim();
       await api("/api/accounts/" + acc.id + "/unban", { method: "POST", body: { reason } });
-      toast("Đã mở khoá " + acc.username);
+      toast("Đã mở khoá " + accPlain(acc));
       await loadAccountDetail(acc.id);
       await loadAccountList();
     },
@@ -610,7 +620,7 @@ function openUnban(acc) {
 function openResetPassword(acc) {
   if (!guardWrite()) return;
   openModal({
-    title: "Đặt lại mật khẩu " + acc.username,
+    title: "Đặt lại mật khẩu " + accPlain(acc),
     okLabel: "Đặt lại",
     body: '<div class="field"><label for="pwdNew">Mật khẩu mới (tối thiểu 4 ký tự)</label>' +
       '<input type="text" id="pwdNew" autocomplete="off" placeholder="mật khẩu mới"></div>' +
@@ -620,7 +630,7 @@ function openResetPassword(acc) {
       const password = $("#pwdNew").value;
       const reason = $("#pwdReason").value.trim();
       await api("/api/accounts/" + acc.id + "/password", { method: "POST", body: { password, reason } });
-      toast("Đã đặt lại mật khẩu cho " + acc.username);
+      toast("Đã đặt lại mật khẩu cho " + accPlain(acc));
     },
   });
 }

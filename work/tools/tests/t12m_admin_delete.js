@@ -38,7 +38,7 @@ const ADMIN = "http://127.0.0.1:" + ADMIN_PORT;
 const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const { Client: PgClient } = require(path.join(__dirname, "../../server/node_modules/pg"));
 const dbcfg = require(path.join(__dirname, "../../server/db/config"));
-const { hashPassword } = require(path.join(__dirname, "../../server/db/accounts"));
+const { hashPassword, normUsername } = require(path.join(__dirname, "../../server/db/accounts"));
 const RESTORE_DAYS = 30;
 // T12n (review J38): câu chung cho tài khoản đã xoá — `accounts.delete_reason` là ghi chú nội bộ của
 // GM nên KHÔNG được xuất hiện trong bất kỳ reply nào cho người chơi.
@@ -614,7 +614,7 @@ async function refRows(characterIds, accountId) {
       "bang còn " + Object.keys(guilds).length);
 
     // ---------------------------------------------------------------- 7. không xoá được tài khoản quản trị
-    const clashing = uniq("adminsame");
+    const clashing = normUsername(uniq("adminsame")); // T14b/#130: fixture tạo tài khoản cũng qua normUsername
     const { salt, hash } = hashPassword("pw_" + clashing);
     await sql("INSERT INTO accounts (username, pass_hash) VALUES ($1, $2)", [clashing, salt + ":" + hash], SCHEMA);
     const clashId = (await sql("SELECT id FROM accounts WHERE username = $1", [clashing], SCHEMA))[0].id;

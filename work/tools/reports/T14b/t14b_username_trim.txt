@@ -1,0 +1,37 @@
+PASS  dựng schema j81 + migrations up to date (12 file(s), 12 applied) on ninja_test.j81
+PASS  dữ liệu cũ dựng được: tên dài 10 ký tự (đúng ca thật), 25 code point JS trim, 1 tên chỉ gồm khoảng trắng, cặp trùng tên clash01
+PASS  TRƯỚC migration: đăng nhập bằng tên sạch THẤT BẠI err_code 3 (tái hiện lỗi người dùng báo) — {"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}
+PASS  TRƯỚC migration: chỉ tên THÔ kèm \n mới đăng nhập được (bản ghi chưa được chuẩn hoá) — [1,"daa48dfa257c2da2500c83a44c965be34cbe
+PASS  TRƯỚC migration: tên sạch clash01 rơi vào tài khoản TÊN SẠCH (bản ghi \r\n không tới được) — id=2
+PASS  migration 011 chạy được trên DB ĐÃ CÓ DỮ LIỆU (không lỗi), có ca trùng tên + tên rỗng — applied 011_t14b_username_trim.sql
+PASS  SAU migration: đăng nhập bằng tên sạch ĐƯỢC — id=1
+PASS  SAU migration: tên trong DB đã sạch (không còn \n) — "apk01test"
+PASS  trùng tên: bản ghi tên sạch GIỮ NGUYÊN
+PASS  trùng tên: bản ghi \r\n KHÔNG bị đổi, KHÔNG bị gộp, KHÔNG bị xoá — "clash01\r\n"
+PASS  trùng tên: vẫn ĐÚNG 2 tài khoản, id không đổi — [{"id":"2","u":"clash01"},{"id":"3","u":"clash01\r\n"}]
+PASS  trùng tên: gõ tên sạch LUÔN vào tài khoản TÊN SẠCH (bản ghi bị giữ không cướp tên người khác) — id=2
+PASS  trùng tên: gõ đúng tên thô của bản ghi bị giữ cũng vào tài khoản tên sạch (thứ tự ưu tiên tên đã cắt) — id=2
+PASS  migration cắt ĐÚNG tập ký tự `String.prototype.trim()` của JS ở cả hai đầu (25 code point: \t \n \r \v \f space NBSP U+1680 U+2000-200A LS PS U+202F U+205F U+3000 BOM) — 0 lệch
+PASS  tên chỉ gồm khoảng trắng ⇒ giữ nguyên (không thành tên rỗng, migration không lỗi) — " \t\n"
+PASS  chạy lại migration LẦN HAI (và lần ba) KHÔNG đổi một dòng nào — 29 tài khoản
+PASS  NOTICE liệt kê id bị giữ vì trùng tên (và tên rỗng), không làm migration lỗi — 011_t14b: accounts#3 (clash01\r\n) trùng tên sạch clash01 với tài khoản khác — giữ nguyên | 011_t14b: accounts#4 tên chỉ gồm khoảng trắng, giữ nguyên | 011_t14b_username_trim: đổi 0 tài khoản, giữ nguyên 2 (id giữ nguyên: 3, 4)
+PASS  migration lần nữa cũng chỉ RAISE NOTICE cho các bản ghi bị giữ (không đổi dữ liệu)
+PASS  admin tìm theo tên SẠCH ra đúng bản ghi (trước khi sửa tên có \n vẫn tìm thấy) — {"id":1,"display":"apk01test","odd":false}
+PASS  admin tìm theo tên ra CẢ HAI tài khoản trùng tên — n=2
+PASS  admin hiển thị được tên còn ký tự lạ: username_display đọc được + cờ username_odd (hai tên không còn trông y hệt nhau) — {"odd":"clash01\\r\\n","oddFlag":true,"plain":"clash01","plainFlag":false}
+PASS  admin chi tiết cũng trả tên đọc được cho bản ghi còn ký tự lạ
+PASS  admin đặt lại mật khẩu cho tài khoản đã được migration dọn tên (200) — {"id":1,"username":"apk01test"}
+PASS  đăng nhập bằng tên sạch + MẬT KHẨU MỚI sau khi admin đặt lại ĐƯỢC (đúng kịch bản báo lỗi #130) — [1,"d54401757d24418126783cbdda239a935bea
+PASS  mật khẩu CŨ sau khi đặt lại bị từ chối (luật mật khẩu không đổi)
+PASS  đặt lại mật khẩu theo ID chỉ đổi đúng bản ghi trùng tên (tài khoản tên sạch không bị đổi, không gộp) — {"reset":200,"other":{"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}}
+PASS  normUsername một nguồn: cắt khoảng trắng hai đầu, giữ phần giữa
+PASS  đăng ký qua /auth với tên dính \n ⇒ lưu tên ĐÃ cắt (một hàm chuẩn hoá duy nhất) — {"signup":2,"stored":"tao_moi_14b"}
+PASS  tài khoản vừa đăng ký đăng nhập được bằng tên sạch
+PASS  đổi tên qua /auth với tên mới dính \r\n trả thành công — 1
+PASS  tên mới sau khi đổi là tên sạch — "doi_ten_14b"
+PASS  QUÉT THEO LOẠI: 5 file ghi accounts.username (auth đăng ký, đổi tên, script/fixture) — admin/test/_util.js, admin/test/t12m_delete.js, server/db/accounts.js, tools/tests/t12m_admin_delete.js, tools/tests/t14b_username_trim.js
+PASS  mọi file ghi accounts.username đều đi qua normUsername (hoặc có lý do trong NAME_WRITE_OK)
+PASS  giao diện admin đọc username_display/username_odd (không in tên thô rồi để HTML gộp khoảng trắng)
+
+TỔNG: 34 PASS / 0 FAIL
+SCHEMA=j81 MOCK_PORT=36812 ADMIN_PORT=36912 DB=ninja_test

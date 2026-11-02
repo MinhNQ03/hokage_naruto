@@ -6,6 +6,8 @@
 // Chạy riêng: PGDATABASE=ninja_test node work/admin/test/run.js t12m
 const path = require("path");
 const u = require("./_util");
+// T14b/#130: fixture đổi tên tài khoản cũng qua đúng một hàm chuẩn hoá tên của game.
+const { normUsername } = require(path.join(__dirname, "../../server/db/accounts"));
 
 module.exports = {
   name: "t12m_delete",
@@ -137,7 +139,7 @@ module.exports = {
     // ----- không xoá được tài khoản game trùng tên một tài khoản quản trị
     const clash = await u.makeAdmin("t12m_clash", "gm");
     const clashAcc = await u.makeAccount("t12m_clashacc");
-    await u.pool.query("UPDATE accounts SET username = $1 WHERE id = $2", [clash.username, clashAcc.id]);
+    await u.pool.query("UPDATE accounts SET username = $1 WHERE id = $2", [normUsername(clash.username), clashAcc.id]);
     r = await cOwner.post("/api/accounts/" + clashAcc.id + "/delete", { reason: "T12m: trùng tên quản trị", confirm: clash.username });
     u.check("tài khoản game trùng tên tài khoản quản trị ⇒ 400 (không xoá được)", r.status === 400 && /quản trị/.test(String(r.body.error)),
       JSON.stringify(r.body && r.body.error));

@@ -38,16 +38,23 @@ function t12mForm(kind, acc) {
       : "Xoá mềm: tài khoản bị khoá đăng nhập, mọi nhân vật biến khỏi game (bảng hạng Đấu trường, bang hội, "
         + "chat, danh bạ tên). Dữ liệu vẫn còn để khôi phục trong 30 ngày; HẾT 30 NGÀY hệ thống tự xoá vĩnh "
         + "viễn (trang này hiện ngày cụ thể), không cần bấm tay.";
+  // T14b/#130: tên còn khoảng trắng/xuống dòng in dạng đọc được (server trả `username_display`); nói rõ
+  // là xác nhận bỏ qua khoảng trắng hai đầu — nếu không, quản trị viên gõ đúng tên nhìn thấy mà vẫn bị
+  // báo "không khớp".
+  const shown = acc.username_display || acc.username;
+  const oddHint = acc.username_odd
+    ? " — tên này còn ký tự vô hình ở hai đầu; gõ tên khi đã bỏ khoảng trắng hai đầu"
+    : "";
   return {
-    title: label + " tài khoản " + acc.username,
+    title: label + " tài khoản " + shown,
     body:
       '<p class="t12m-hint">' + esc(hint) + "</p>" +
       '<div class="field"><label for="t12mReason">Lý do (bắt buộc, ít nhất 3 ký tự)</label>' +
       '<textarea id="t12mReason" placeholder="vd: người chơi yêu cầu xoá / gian lận nạp thẻ"></textarea></div>' +
       (isRestore ? "" :
         '<div class="field"><label for="t12mConfirm">Gõ lại đúng tên đăng nhập để xác nhận: ' +
-        '<b>' + esc(acc.username) + "</b></label>" +
-        '<input type="text" id="t12mConfirm" autocomplete="off" placeholder="' + esc(acc.username) + '"></div>'),
+        '<b>' + esc(shown) + "</b>" + esc(oddHint) + "</label>" +
+        '<input type="text" id="t12mConfirm" autocomplete="off" placeholder="' + esc(shown) + '"></div>'),
     okLabel: label,
     danger: !isRestore,
   };
@@ -63,12 +70,12 @@ function t12mSubmit(kind, acc) {
       if (kind !== "restore" && !confirm) throw new Error("Phải gõ lại đúng tên đăng nhập để xác nhận");
       const path = "/api/accounts/" + acc.id + "/" + (kind === "purge" ? "purge" : kind);
       const out = await api(path, { method: "POST", body: { reason, confirm } });
-      if (kind === "purge") toast("Đã xoá vĩnh viễn tài khoản " + acc.username + " (id " + acc.id + ")");
+      if (kind === "purge") toast("Đã xoá vĩnh viễn tài khoản " + shown + " (id " + acc.id + ")");
       else if (kind === "restore") {
-        toast("Đã khôi phục tài khoản " + acc.username +
+        toast("Đã khôi phục tài khoản " + shown +
           ((out.name_taken || []).length ? " — tên cũ đã bị người khác dùng, người chơi phải đặt tên mới" : ""));
       } else {
-        toast("Đã xoá tài khoản " + acc.username + " (khôi phục được trong " + (out.restore_days || 30) + " ngày)");
+        toast("Đã xoá tài khoản " + shown + " (khôi phục được trong " + (out.restore_days || 30) + " ngày)");
       }
       await loadAccountDetail(acc.id);
       await loadAccountList();
