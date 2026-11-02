@@ -12,3 +12,4 @@
 - Job DeepSeek PHẢI chạy trong clone tạo bằng newjob.sh, KHÔNG dùng worktree integ/master: sandbox không ghi được git index ngoài clone, job không commit được và bị hook dừng lặp (J66, 2/11).
 - Không commit được vì sandbox chặn `.git`: báo 1 dòng rồi kết thúc ngay, không lặp lại câu trả lời khi hook chặn dừng.
 - Không đổi hành vi có sẵn ngoài đề bài kể cả khi thấy "hợp lý hơn" (J71 tự đổi server mặc định). Thấy bất hợp lý thì ghi vào "Chưa làm".
+- Tự bật mock nền thì chuyển stdout/stderr vào file và tắt nó (`/__shutdown`), không để lệnh shell treo vì mock giữ pipe.
