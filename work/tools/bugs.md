@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 88 | 29 | **123** |
+| `fixed` | 6 | 90 | 29 | **125** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **91** | **58** | **155** |
+| **Tổng** | **6** | **93** | **58** | **157** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -227,6 +227,8 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 153 | Shop Ninja → Bán Da Thú | Popup bán với 5 món số lượng 0: client tạo dòng khi push amount 0 cho món chưa có | minor | 3 | fixed e74e1c1f | `tests/t20_ninja_task.js` |
 | 154 | Admin → Thêm/bớt đồ | Không buff được bí kíp Học viện (equip type 2): admin ghi vào túi trang bị nên Ghép Bí Kíp không thấy. Nay có loại "Bí kíp Học viện" qua misc.secrets | major | 3 | fixed 645a54af | `tests/t21_admin_secret.js` |
 | 155 | Lôi Đài, Đấu trường → Đổi | Hạng cao (dưới ~40) bấm Đổi chỉ đổi 1 đối thủ hoặc ra y nguyên vì dải bốc quá hẹp | major | 3 | fixed 1d0f5003 | `tests/t18_hide_ledger_refresh.js` |
+| 156 | Thư thưởng hạng | Chủ game: Đấu trường phát 20:00, Lôi Đài 21:00 giờ VN. Thêm thư Lôi Đài hằng ngày, chống trùng ở DB, bỏ chữ GMT + 8. Đấu trường giới hạn chưa model | major | 3 | fixed 5ea31c37 | `tests/t22_mail_hours.js` |
+| 157 | Tháp mở rộng + kỹ năng thức tỉnh | Server không bao giờ bật has_awake nên tháp mở rộng không hiện ninja; nay quality >= 12 (Lục Đạo +1) | major | 3 | fixed 0da60e2c | `tests/t23_has_awake.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
