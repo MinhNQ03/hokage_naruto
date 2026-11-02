@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 79 | 23 | **108** |
+| `fixed` | 6 | 82 | 27 | **115** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **82** | **52** | **140** |
+| **Tổng** | **6** | **85** | **56** | **147** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -212,6 +212,13 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 138 | Ghép Bí Kíp trống 0/0 | Người chơi báo 2/11. Mock không có kho bí kíp. Nay `misc.secrets` + `secrets_store.js` | major | 4 | fixed 334d1558 | `tests/t15b_beast_secret.js`; `reports/T15b.md` |
 | 139 | Trận 3 ván Lôi Đài báo 42000 | Người chơi báo 2/11. Trận 3 ván báo 42000. Nay client tự chạy 3 FightScene rồi báo kết quả, theo cách #117 | major | 4 | fixed 1e08d8b0 | `tests/t15d_loi_dai_fight.js`; `reports/T15d.md` |
 | 140 | Mọi lệnh nâng ninja: UpgradeQuality, UpgradeSkill, UpgradeTfSkill, SelectTfSkill, LearnEquip, WearNinjaTool, UnWearNinjaTool | Nâng xong thoát vào lại thì ninja về như cũ, vật liệu vẫn mất. `db/persist.js` chỉ ghi `character_heroes` cho ninja có dòng ledger lv/exp; nâng bậc/kỹ năng/trang bị không đổi lv/exp nên không xuống DB. Nay so sánh từng bản ghi JSON | blocker | 3 | fixed 3801ce0d | `tests/t15e_hero_persist.js`; `reports/T15e.md` |
+| 141 | Hồ sơ → đổi avatar | Đổi khung rồi đổi avatar thì khung về thường: `ChangeIcon` ghi đè cả phần khung | minor | 3 | fixed 6315e71b | `tests/t16_final.js` |
+| 142 | Mọi mốc giờ server (ramen, reset 05:00, thư 21:00, tháp, bang chiến) | VPS chạy UTC nên server lệch 7 giờ so với client: 18:09 VN nhận ramen báo chưa tới giờ. Nay server ghim giờ VN (`server/vn_time.js`) | major | 3 | fixed bdc327d9 | `tests/t17_tz_hire_block.js` |
+| 143 | Bang → Trại lính | Phái lính bị giãn cách 30 phút giữa hai lần; nay phái đủ slot một lúc, vẫn chỉ gọi về sau 30 phút | minor | 3 | fixed bdc327d9 | `tests/t17_tz_hire_block.js` |
+| 144 | Chat thế giới, bang, Liên SV | Chặn người chơi nhưng vẫn thấy tin của họ; nay lọc cả lịch sử và push theo danh sách đen người đọc | major | 3 | fixed bdc327d9 | `tests/t17_tz_hire_block.js` |
+| 145 | Lôi Đài → Đổi | Bấm Đổi không đổi đối thủ (cùng loại #116) và có thể trùng mặt. Chế độ liên server/giới hạn chưa model nên chưa kiểm | major | 3 | fixed cbd3f4f9 | `tests/t18_hide_ledger_refresh.js` |
+| 146 | Admin → Server | Thiếu chức năng ẩn server hàng loạt khỏi màn chọn server | minor | 3 | fixed cbd3f4f9 | `tests/t18_hide_ledger_refresh.js` |
+| 147 | Admin → Lịch sử (ledger) | Ledger phình không giới hạn; nay tự dọn theo lô: exp 14 ngày, tiền/đồ 90 ngày, error_log 30 ngày, giữ mãi thao tác GM | minor | 3 | fixed cbd3f4f9 | `tests/t18_hide_ledger_refresh.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
