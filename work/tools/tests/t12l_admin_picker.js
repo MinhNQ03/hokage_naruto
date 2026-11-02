@@ -109,10 +109,16 @@ check("lọc loại + tìm chữ cùng lúc: type 5 + \"chia\" ra 3 chìa",
 check("lọc loại 10 = 99 khung/danh hiệu (đúng 30 dòng đầu cũ)", everyRow("item", { type: 10 }).length === 99);
 
 // ---------- 5. mọi ô chọn (trang bị, bí kíp, ninja) cùng một luật ----------
+// J78 (#154): bảng equip tách làm hai ô chọn — "Trang bị" = `equip.type ≠ 2`, "Bí kíp Học viện" =
+// `equip.type = 2` (game giữ ở `misc.secrets`, không nằm trong túi `character_equips`). Số dòng đều
+// TÍNH TỪ CONFIG, không viết cứng.
+const equipOther = CONFIG.equip.filter((r) => Number(r.type) !== 2);
+const equipSecret = CONFIG.equip.filter((r) => Number(r.type) === 2);
 const kinds = [
-  { kind: "equip", rows: CONFIG.equip.length, q: "bien than", want: 20001, label: "Trang bị" },
+  { kind: "equip", rows: equipOther.length, q: "bien than", want: 20001, label: "Trang bị" },
   { kind: "tool", rows: CONFIG.ninja_tool.length, q: "bang do", want: 100001, label: "Bí kíp" },
   { kind: "hero", rows: CONFIG.hero.length, q: "rock lee", want: 10070, label: "Ninja" },
+  { kind: "secret", rows: equipSecret.length, q: "nhan thuat co ban", want: Number(equipSecret[0].id), label: "Bí kíp Học viện" },
 ];
 for (const k of kinds) {
   const got = q(k.kind, { q: k.q });
@@ -121,6 +127,16 @@ for (const k of kinds) {
   check("ô chọn " + k.kind + ": tải hết đủ " + k.rows + " dòng", everyRow(k.kind).length === k.rows, String(everyRow(k.kind).length));
   check("ô chọn " + k.kind + ' có nhãn loại "' + k.label + '"', got.rows.length > 0 && got.rows.every((r) => r.label === k.label));
 }
+const allEquipIds = everyRow("equip").map((r) => r.id);
+const allSecretIds = everyRow("secret").map((r) => r.id);
+check("hai ô equip + secret chia đúng bảng equip " + CONFIG.equip.length + " dòng (không mất, không trùng)",
+  allEquipIds.length + allSecretIds.length === CONFIG.equip.length &&
+  new Set(allEquipIds.concat(allSecretIds)).size === CONFIG.equip.length,
+  allEquipIds.length + " + " + allSecretIds.length);
+check("secret là ĐÚNG các dòng equip.type 2 và equip không còn dòng type 2 nào",
+  equipSecret.every((r) => allSecretIds.indexOf(Number(r.id)) >= 0) &&
+  allEquipIds.every((id) => !equipSecret.some((r) => Number(r.id) === id)),
+  "secret " + allSecretIds.length + " dòng");
 check("findRef vẫn kiểm id theo config (Kẹo 10210; id lạ ⇒ null)",
   (cat.findRef("item", 10210) || {}).name === "Kẹo" && cat.findRef("item", 999999) === null);
 
