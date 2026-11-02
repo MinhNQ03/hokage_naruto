@@ -9,3 +9,4 @@
 - Không viết "đã sửa" nếu chưa chạy lại đúng bước tái hiện. Test đỏ thì ghi đỏ.
 - Click kiểm: dựng trạng thái bằng script, mở thẳng màn, click đúng hành vi cần kiểm (work/tools/click/README.md).
 - Xong: kill tiến trình của mình theo cwd (không pkill -f), rồi dừng.
+- Job DeepSeek PHẢI chạy trong clone tạo bằng newjob.sh, KHÔNG dùng worktree integ/master: sandbox không ghi được git index ngoài clone, job không commit được và bị hook dừng lặp (J66, 2/11).
