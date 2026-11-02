@@ -84,8 +84,9 @@ run_sh "cd '$SERVER_DIR' && runuser -u $APP_USER -- env HOME=$APP_DIR NINJA_DB_E
 # T12n: VPS đã cài từ trước KHÔNG chạy lại install.sh khi cập nhật (update.sh → activate.sh), nên unit
 # timer tự xoá tài khoản quá hạn phải được cài Ở ĐÂY nữa; thiếu bước này thì bản cập nhật không bao giờ
 # tự xoá tài khoản.
-step "4/7 Cài unit systemd mới (timer tự xoá vĩnh viễn tài khoản quá 30 ngày)"
-for u in ninja-purge.service ninja-purge.timer; do
+step "4/7 Cài lại unit systemd (game, admin, timer tự xoá tài khoản quá 30 ngày)"
+# T14: phải cài lại cả ninja-game.service: unit đổi (vd HOTFIX_DIR) mà không cài thì server đang chạy không biết.
+for u in ninja-game.service ninja-admin.service ninja-purge.service ninja-purge.timer; do
   if [ -f "$APP_DIR/work/deploy/systemd/$u" ]; then
     run install -m 644 -o root -g root "$APP_DIR/work/deploy/systemd/$u" "/etc/systemd/system/$u"
   else
