@@ -162,6 +162,8 @@ run install -d -m 755 -o "$APP_USER" -g "$APP_USER" "$APP_DIR/work"
 run install -d -m 700 -o "$APP_USER" -g "$APP_USER" "$CONF_DIR"
 run install -d -m 755 -o root -g root "$ETC_DIR"
 run install -d -m 700 -o root -g root "$BACKUP_DIR"
+# T14 (J49): thư mục phát cập nhật nóng — server (user ninja) chỉ đọc, người phát hành ghi qua ssh.
+run install -d -m 755 -o "$APP_USER" -g "$APP_USER" "$HOTFIX_DIR"
 
 # ---------------------------------------------------------------- 6. database + db.env
 step "6/12 Database ${APP_USER} + db.env (mật khẩu ngẫu nhiên, không in ra)"

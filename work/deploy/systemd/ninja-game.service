@@ -20,6 +20,8 @@ Environment=NODE_ENV=production
 Environment=MOCK_HOST=0.0.0.0
 # Tải thật không cần log từng lệnh (mỗi lệnh một dòng journald). Bật lại: debug trong README.
 Environment=MOCK_LOG_CMDS=0
+# T14 (J49): nơi phát bản cập nhật nóng cho app (symlink current → releases/<version>).
+Environment=HOTFIX_DIR=/var/lib/ninja/hotfix
 # Chờ tối đa bao lâu cho tầng lưu ghi xong khi dừng (index.js: persist.flush).
 Environment=STOP_GRACE_MS=15000
 # MOCK_PORT (mặc định 8899) do install.sh ghi vào đây.

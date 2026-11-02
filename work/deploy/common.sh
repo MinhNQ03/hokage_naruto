@@ -15,6 +15,7 @@ ETC_DIR=/etc/ninja-game
 DEPLOY_ENV="$ETC_DIR/deploy.env"            # cổng + phiên bản Node/Postgres (không có mật khẩu)
 INSTALL_MARK="$ETC_DIR/installed"
 BACKUP_DIR=/var/backups/ninja-game
+HOTFIX_DIR=/var/lib/ninja/hotfix            # T14: dữ liệu cập nhật nóng (symlink current), ngoài code
 KEEP_BACKUPS=14
 GAME_PORT=8899                              # cổng auth HTTP + WebSocket của game (ufw mở cổng này)
 ADMIN_PORT=8890                             # GM console: CHỈ 127.0.0.1, vào bằng ssh -L
