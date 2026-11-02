@@ -2,6 +2,8 @@
 // hero/item names, its chapter progress from characters.data, and the account ban state.
 const { nameOfItem, nameOfHero, nameOfEquip, nameOfTool } = require("../lib/catalog");
 const { isOnline, decide } = require("./online");
+// T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được (thẻ nhân vật ở trang Tài khoản).
+const accountName = require("./account-name");
 
 const n = (v) => Number(v || 0);
 
@@ -58,6 +60,7 @@ async function characterView(client, id) {
     id: Number(row.id),
     account_id: Number(row.account_id),
     username: row.username,
+    username_display: accountName.display(row.username),
     server_id: Number(row.server_id),
     server_name: row.server_name,
     name: row.name,

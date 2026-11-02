@@ -1,7 +1,7 @@
 PASS  dựng schema j81 + migrations up to date (12 file(s), 12 applied) on ninja_test.j81
 PASS  dữ liệu cũ dựng được: tên dài 10 ký tự (đúng ca thật), 25 code point JS trim, 1 tên chỉ gồm khoảng trắng, cặp trùng tên clash01
 PASS  TRƯỚC migration: đăng nhập bằng tên sạch THẤT BẠI err_code 3 (tái hiện lỗi người dùng báo) — {"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}
-PASS  TRƯỚC migration: chỉ tên THÔ kèm \n mới đăng nhập được (bản ghi chưa được chuẩn hoá) — [1,"daa48dfa257c2da2500c83a44c965be34cbe
+PASS  TRƯỚC migration: chỉ tên THÔ kèm \n mới đăng nhập được (bản ghi chưa được chuẩn hoá) — [1,"34b34bbaf0db1250357c148f46fc987a3c25
 PASS  TRƯỚC migration: tên sạch clash01 rơi vào tài khoản TÊN SẠCH (bản ghi \r\n không tới được) — id=2
 PASS  migration 011 chạy được trên DB ĐÃ CÓ DỮ LIỆU (không lỗi), có ca trùng tên + tên rỗng — applied 011_t14b_username_trim.sql
 PASS  SAU migration: đăng nhập bằng tên sạch ĐƯỢC — id=1
@@ -20,8 +20,9 @@ PASS  admin tìm theo tên SẠCH ra đúng bản ghi (trước khi sửa tên c
 PASS  admin tìm theo tên ra CẢ HAI tài khoản trùng tên — n=2
 PASS  admin hiển thị được tên còn ký tự lạ: username_display đọc được + cờ username_odd (hai tên không còn trông y hệt nhau) — {"odd":"clash01\\r\\n","oddFlag":true,"plain":"clash01","plainFlag":false}
 PASS  admin chi tiết cũng trả tên đọc được cho bản ghi còn ký tự lạ
+PASS  danh sách nhân vật (trang Tiền & Thể lực) cũng trả tên đọc được username_display — {"id":1,"display":"clash01\\r\\n"}
 PASS  admin đặt lại mật khẩu cho tài khoản đã được migration dọn tên (200) — {"id":1,"username":"apk01test"}
-PASS  đăng nhập bằng tên sạch + MẬT KHẨU MỚI sau khi admin đặt lại ĐƯỢC (đúng kịch bản báo lỗi #130) — [1,"d54401757d24418126783cbdda239a935bea
+PASS  đăng nhập bằng tên sạch + MẬT KHẨU MỚI sau khi admin đặt lại ĐƯỢC (đúng kịch bản báo lỗi #130) — [1,"f25f0888d2092f350b14d75b9861ef52a963
 PASS  mật khẩu CŨ sau khi đặt lại bị từ chối (luật mật khẩu không đổi)
 PASS  đặt lại mật khẩu theo ID chỉ đổi đúng bản ghi trùng tên (tài khoản tên sạch không bị đổi, không gộp) — {"reset":200,"other":{"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}}
 PASS  normUsername một nguồn: cắt khoảng trắng hai đầu, giữ phần giữa
@@ -33,5 +34,5 @@ PASS  QUÉT THEO LOẠI: 5 file ghi accounts.username (auth đăng ký, đổi t
 PASS  mọi file ghi accounts.username đều đi qua normUsername (hoặc có lý do trong NAME_WRITE_OK)
 PASS  giao diện admin đọc username_display/username_odd (không in tên thô rồi để HTML gộp khoảng trắng)
 
-TỔNG: 34 PASS / 0 FAIL
+TỔNG: 35 PASS / 0 FAIL
 SCHEMA=j81 MOCK_PORT=36812 ADMIN_PORT=36912 DB=ninja_test

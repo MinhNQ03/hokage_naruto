@@ -14,6 +14,8 @@ const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { decide } = require("../lib/online");
 const BP = require("../../server/battlepass_state");
+// T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
+const accountName = require("../lib/account-name");
 
 const XP_MAX = BP.XP_PER_LEVEL * BP.MAX_LEVEL;
 
@@ -40,6 +42,7 @@ async function list(ctx) {
       const bp = r.bp || BP.defaults();
       return {
         character_id: Number(r.id), name: r.name, username: r.username,
+        username_display: accountName.display(r.username),
         server_id: Number(r.server_id), server_name: r.server_name, level: Number(r.level),
         online: decide(r).online,
         xp: Number(bp.xp) || 0, premium: Number(bp.premium) || 0,

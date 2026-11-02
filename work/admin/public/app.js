@@ -118,6 +118,9 @@ function accName(a) {
     : name;
 }
 function accPlain(a) { return a.username_display || a.username || ""; }
+// T14b/#130: tên tài khoản ở MỌI danh sách khác (server trả `username_display`) — in dạng đọc được thay
+// vì để HTML gộp khoảng trắng/xuống dòng, để "apk01test" và "apk01test\n" không lẫn vào nhau.
+function userText(o) { return esc((o && (o.username_display || o.username)) || ""); }
 function shortJson(v, size) {
   if (v === null || v === undefined) return '<span class="muted">—</span>';
   const s = typeof v === "string" ? v : JSON.stringify(v);
@@ -670,7 +673,7 @@ async function loadWalletList() {
     "</tr></thead><tbody>" +
     st.list.map((c) =>
       '<tr class="selectable" data-id="' + c.id + '"><td class="num">' + c.id + "</td><td><b>" + esc(c.name) +
-      '</b><br><span class="muted mono">' + esc(c.username) + "</span></td><td>" + esc(c.server_name) +
+      '</b><br><span class="muted mono">' + userText(c) + "</span></td><td>" + esc(c.server_name) +
       '</td><td class="num">' + c.level + '</td><td class="num">' + c.vip_lv + '</td><td class="num">' + fmt(c.gold) +
       '</td><td class="num">' + fmt(c.stone) + '</td><td class="num">' + fmt(c.sp) + "</td>" +
       '<td><button type="button" class="btn btn-sm" data-pick="' + c.id + '">Chọn</button></td></tr>'
@@ -691,7 +694,7 @@ async function loadWalletChar(id) {
   st.limits = data.limits;
   const c = data.character;
   box.innerHTML = '<div class="card"><h3>2. Cộng / trừ chỉ số</h3>' +
-    '<p class="card-sub">' + esc(c.name) + " · " + esc(c.server_name) + " · tài khoản " + esc(c.username) +
+    '<p class="card-sub">' + esc(c.name) + " · " + esc(c.server_name) + " · tài khoản " + userText(c) +
     ". Nhập số âm để trừ. Bắt buộc nhập lý do — mọi thay đổi được ghi vào lịch sử (ledger + nhật ký GM).</p>" +
     '<div class="kv-grid">' +
       '<div class="kv"><span>Cấp</span><b>' + c.level + "</b></div>" +
@@ -891,7 +894,7 @@ async function loadHistory() {
       "<th>Nguồn</th><th>Lý do</th></tr></thead><tbody>" +
       data.rows.map((r) =>
         "<tr><td class=\"nowrap\">" + dt(r.ts) + "</td><td>" + esc(r.character_name) +
-        '<br><span class="muted mono">' + esc(r.username) + " · " + esc(r.server_name.split(" ")[0]) + "</span></td>" +
+        '<br><span class="muted mono">' + userText(r) + " · " + esc(r.server_name.split(" ")[0]) + "</span></td>" +
         '<td class="mono">' + esc(r.cmd) + '</td><td title="' + esc(r.kind) + '">' +
         esc(KIND_LABEL[r.kind] || r.kind) + "</td>" +
         '<td class="num">' + (r.delta > 0 ? '<span class="badge delta-up">+' + fmt(r.delta) + "</span>" : '<span class="badge delta-down">' + fmt(r.delta) + "</span>") + "</td>" +

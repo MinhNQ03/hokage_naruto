@@ -378,6 +378,16 @@ function scanNameWrites() {
     const detailOdd = await gm.client.get("/api/accounts/" + clashDirtyId);
     check("admin chi tiết cũng trả tên đọc được cho bản ghi còn ký tự lạ",
       detailOdd.status === 200 && ((detailOdd.body || {}).account || {}).username_display === "clash01\\r\\n");
+    // Danh sách KHÁC của console (Tiền & Thể lực / Hộp thư / Nạp / Giftcode / Lịch sử) cũng phải trả tên
+    // đọc được — cùng một hàm display ở server, không để hai tên trông y hệt nhau ở bất kỳ danh sách nào.
+    const dirtyCharId = Number((await sql(
+      "INSERT INTO characters (account_id, server_id, name) VALUES ($1, 1, $2) RETURNING id",
+      [clashDirtyId, "T14b Nhẫn Giả"]))[0].id);
+    const chars = await gm.client.get("/api/characters?q=clash01&limit=20");
+    const hitChar = (((chars.body || {}).characters) || []).find((c) => Number(c.id) === dirtyCharId);
+    check("danh sách nhân vật (trang Tiền & Thể lực) cũng trả tên đọc được username_display",
+      chars.status === 200 && !!hitChar && hitChar.username_display === "clash01\\r\\n",
+      JSON.stringify(hitChar && { id: hitChar.id, display: hitChar.username_display }));
 
     // ------------------------------------------------------------ 7. đặt lại mật khẩu qua lõi admin
     const reset = await gm.client.post("/api/accounts/" + dirtyId + "/password",

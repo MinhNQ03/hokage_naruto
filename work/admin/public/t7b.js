@@ -161,7 +161,7 @@ async function characterPickSearch(idPrefix, onPick) {
   box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Nhân vật</th><th>Server</th>' +
     '<th class="num">Cấp</th><th class="num">Vàng</th><th class="num">Kim cương</th><th></th></tr></thead><tbody>' +
     d.characters.map((c) => '<tr><td class="num">' + c.id + "</td><td><b>" + esc(c.name) + '</b><br><span class="muted mono">' +
-      esc(c.username) + "</span></td><td>" + esc(c.server_name) + '</td><td class="num">' + c.level +
+      userText(c) + "</span></td><td>" + esc(c.server_name) + '</td><td class="num">' + c.level +
       '</td><td class="num">' + fmt(c.gold) + '</td><td class="num">' + fmt(c.stone) + "</td>" +
       '<td><button type="button" class="btn btn-sm" data-cid="' + c.id + '">Chọn</button></td></tr>').join("") +
     "</tbody></table></div>";
@@ -297,7 +297,7 @@ async function loadMailList() {
     '<div class="table-wrap"><table><thead><tr><th>#</th><th>Người nhận</th><th>Server</th><th>Tiêu đề</th>' +
     "<th>Quà</th><th>Trạng thái</th><th>Tạo lúc</th><th>Hết hạn</th></tr></thead><tbody>" +
     d.rows.map((r) => "<tr><td class=\"num\">" + r.id + "</td><td><b>" + esc(r.character_name) +
-      '</b><br><span class="muted mono">' + esc(r.username) + "</span></td><td>" + esc(r.server_name) + "</td><td>" +
+      '</b><br><span class="muted mono">' + userText(r) + "</span></td><td>" + esc(r.server_name) + "</td><td>" +
       esc(r.title) + (r.admin_username ? '<br><span class="muted">bởi ' + esc(r.admin_username) + "</span>" : "") +
       "</td><td>" + esc(r.summary || "—") + "</td><td>" +
       (r.claimed_at ? badge("đã nhận", "ok") : r.read_at ? badge("đã đọc", "admin") : badge("chưa đọc", "")) +
@@ -429,7 +429,7 @@ async function showGiftUses(code) {
     okLabel: "Đóng",
     body: d.rows.length
       ? '<div class="table-wrap"><table><thead><tr><th>Nhân vật</th><th>Server</th><th class="num">Số lần</th><th>Lần cuối</th></tr></thead><tbody>' +
-        d.rows.map((r) => "<tr><td><b>" + esc(r.character_name) + '</b><br><span class="muted mono">' + esc(r.username) +
+        d.rows.map((r) => "<tr><td><b>" + esc(r.character_name) + '</b><br><span class="muted mono">' + userText(r) +
           "</span></td><td>" + esc(r.server_name) + '</td><td class="num">' + r.uses + '</td><td class="nowrap">' +
           dt(r.last_used_at || r.used_at) + "</td></tr>").join("") + "</tbody></table></div>"
       : '<div class="empty">Chưa ai dùng mã này.</div>',
@@ -807,7 +807,7 @@ async function loadRecharge() {
       (d.orders.length
         ? '<div class="table-wrap"><table><thead><tr><th>#</th><th>Tài khoản</th><th>Gói</th><th>Trạng thái</th>' +
           "<th>Lý do</th><th>Người cấp</th><th>Thời gian</th></tr></thead><tbody>" +
-          d.orders.map((o) => '<tr><td class="num">' + o.id + "</td><td>" + esc(o.username) + "</td><td>" + esc(o.package_name) +
+          d.orders.map((o) => '<tr><td class="num">' + o.id + "</td><td>" + userText(o) + "</td><td>" + esc(o.package_name) +
             "</td><td>" + (o.status === "paid" ? badge("đã thanh toán", "ok") : badge(o.status, "")) + '</td><td class="reason">' +
             esc(o.reason || "—") + "</td><td>" + esc(o.admin_username || "—") + '</td><td class="nowrap">' +
             dt(o.paid_at || o.created_at) + "</td></tr>").join("") + "</tbody></table></div>"
@@ -875,7 +875,7 @@ async function loadBattlepassList() {
     '<th class="num">Cấp đội</th><th class="num">Cấp BP</th><th class="num">XP</th><th>Premium</th><th class="num">Đã nhận</th>' +
     "<th>Trạng thái</th><th></th></tr></thead><tbody>" +
     d.rows.map((r) => '<tr><td class="num">' + r.character_id + "</td><td><b>" + esc(r.name) +
-      '</b><br><span class="muted mono">' + esc(r.username) + "</span></td><td>" + esc(r.server_name) +
+      '</b><br><span class="muted mono">' + userText(r) + "</span></td><td>" + esc(r.server_name) +
       '</td><td class="num">' + r.level + '</td><td class="num">' + r.bp_level + '</td><td class="num">' + fmt(r.xp) +
       "</td><td>" + (r.premium ? badge("đã có", "ok") : badge("chưa có", "")) + '</td><td class="num">' + r.claims +
       "</td><td>" + (r.online ? badge("đang online", "admin") : badge("offline", "")) +
