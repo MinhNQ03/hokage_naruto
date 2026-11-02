@@ -218,8 +218,8 @@ Sự cố thường gặp:
 | `restore.sh` | VPS (root) | `--list`, `--check` (kiểm khôi phục), `--to <db> --force` (khôi phục thật) |
 | `verify.sh` | máy dev | kiểm sau triển khai: journey + multi + tải 100×3, in p95/lỗi/RSS/CPU của VPS, FAIL nếu p95 ≥ 200 ms |
 | `tls.sh` | VPS (root, tuỳ chọn) | Caddy https + wss khi có tên miền |
-| `hotfix.sh` | máy dev | **T14**: phát hành/lùi bản CẬP NHẬT NÓNG (đổi symlink nguyên tử); `--dry-run`, `--rollback [--to v]`, `--status` |
-| `hotfix_remote.sh` | VPS (do `hotfix.sh` đẩy lên) | giải nén bản cập nhật, kiểm md5/manifest, đổi `current`, ghi history, lùi bản |
+| `hotfix.sh` | máy dev | **T14**: phát hành/lùi bản CẬP NHẬT NÓNG (activate nguyên tử); `--dry-run`, `--rollback [--to v] [--base <gói>]`, `--status` |
+| `hotfix_remote.sh` | VPS (do `hotfix.sh` đẩy lên) | giải nén bản cập nhật, kiểm md5/manifest, đổi `current`, ghi history; lệnh `rollback` kiểu cũ **bị bỏ** (báo lỗi, chỉ sang roll-forward) |
 | `hotfix_verify.js` | máy dev + VPS | kiểm version/md5/size của bộ cập nhật, chặn tệp lạ trước khi đẩy |
 | `common.sh` | được `source` | hằng số + hàm dùng chung (không chứa bí mật) |
 | `systemd/*` | được `install.sh` cài | unit của game/admin/sao lưu + hẹn giờ |
@@ -231,29 +231,46 @@ Sự cố thường gặp:
 
 ## Cập nhật nóng (T14/J49) — sửa client mà người chơi KHÔNG phải tải gói mới
 
-Đường phát: `work/tools/hotfix/make.js` sinh bộ tệp đã đổi + manifest từ chênh lệch với gói đã phát hành;
-`work/deploy/hotfix.sh` đẩy lên `/var/lib/ninja/hotfix` trên VPS và đổi symlink `current` NGUYÊN TỬ.
-Máy chủ game (`hotfix_store.js`) phát thư mục đó ở `/static/hotfix/<lang>/...`; app native tự tải khi mở.
+Đường phát: `work/tools/hotfix/make.js` sinh bộ tệp PHẢI PHÁT + manifest; `work/deploy/hotfix.sh` đẩy lên
+`/var/lib/ninja/hotfix` trên VPS và đổi symlink `current` NGUYÊN TỬ. Máy chủ game (`hotfix_store.js`) phát
+thư mục đó ở `/static/hotfix/<lang>/...`; app native tự tải khi mở.
 
 ```bash
-# 1. Sinh bộ cập nhật: so client hiện tại với gói đang phát hành (gói 1.0.5 → hotfix 1.0.5.1)
-node work/tools/hotfix/make.js --base dist/hokage-naruto-1.0.5.apk --version 1.0.5.1 --server <ip>:8899
+# 1. Sinh bộ cập nhật: so client hiện tại với gói + MỌI bản đã phát trước
+node work/tools/hotfix/make.js --base dist/hokage-naruto-1.0.5.apk --version 1.0.5.1 \
+     --no-prev --server <ip>:8899              # bản ĐẦU TIÊN: --no-prev
+node work/tools/hotfix/make.js --base dist/hokage-naruto-1.0.5.apk --version 1.0.5.2 \
+     --prev work/hotfix-out/vn/1.0.5.1 --server <ip>:8899   # các bản sau: BẮT BUỘC --prev
 # 2. Xem trước rồi phát hành (đẩy + kiểm md5/manifest trên VPS + đổi symlink)
-NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.1 --dry-run
-NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.1
-# 3. Lùi/kiểm
-NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback
+NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.2 --dry-run
+NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.2
+# 3. LÙI BẢN = phát bản MỚI có nội dung bản đích (không trỏ symlink về bản cũ) + kiểm
+NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --base dist/hokage-naruto-1.0.5.apk
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status
 ```
 
 - Version hotfix = `<version app>.<n>`; 3 phần đầu phải trùng version gói, và app cũ hơn thì client **bỏ qua**
-  bản cập nhật của bản app khác (vẫn chơi code trong gói).
-- Bản cập nhật chỉ chứa tệp **đã đổi** (JS trong `work/client/src`, ảnh/config đã Việt hoá trong
-  `work/decoded` có cặp `.orig.*`, tệp thương hiệu). `main.js` KHÔNG cập nhật nóng được (chạy trước AssetsManager).
+  bản cập nhật của bản app khác (vẫn chơi code trong gói). **Version chỉ TĂNG** (client không nhận bản ≤
+  version trong máy) và phải lớn hơn mọi bản đã phát (`make.js`/`rollback.js` chặn nếu không).
+- Bộ phát hành chứa mọi tệp mà máy ở **bất kỳ bản đã phát nào** (kể cả bản mới cài gói) cần tải: tệp đổi
+  của client (JS trong `work/client/src`, ảnh/config đã Việt hoá trong `work/decoded` có cặp `.orig.*`, tệp
+  thương hiệu), cộng tệp mà bản trước đã đổi rồi bản này trả về như gói (lấy từ gói gốc — nên `--base` phải
+  có sẵn trên máy phát hành). Thiếu danh sách bản trước (`--prev`/`--prev-dir`, hoặc tự đọc `<out>/<lang>`)
+  ⇒ `make.js` **báo lỗi**, không sinh bộ không cài được từ bản trước.
+- **Lùi bản = ROLL-FORWARD** (`work/tools/hotfix/rollback.js`): đọc `history` + `releases/` trên VPS (chỉ
+  đọc), sinh bản MỚI có version cao hơn mọi version đã từng phát, manifest = manifest bản đích (chỉ đổi
+  version), tệp phủ đủ mọi trạng thái máy, chạy `hotfix_verify` rồi activate nguyên tử. Thiếu `--base` khi
+  cần nội dung gói ⇒ lỗi rõ và **không đổi gì trên VPS**. Không có đường lùi bằng symlink nữa (nó không
+  tới được máy đã nhận bản mới).
+- **GIỚI HẠN:** bản cập nhật **làm hỏng chính bước khởi động** (`AssetsManager.js`, `InitScene.js`,
+  `Files.js`, `main.js`) thì app chết TRƯỚC khi `AssetsManager` chạy ⇒ máy đã nhận **không tự cứu được**
+  (roll-forward cũng không tới). `make.js`/`hotfix.sh` in **CẢNH BÁO RÕ** khi bộ đụng 4 tệp này
+  (`changes.json` có `bootCritical`): phải kiểm trên máy thật trước khi phát hành, hoặc chuẩn bị gói mới.
+  `main.js` không sửa được qua hotfix (chạy trước AssetsManager).
 - **Bắt buộc một lần build gói mới** cho bản phát hành đầu tiên có bật cơ chế này (gói 1.0.5x): các gói
   đã phát hành trước đây (1.0.1–1.0.4) không gọi AssetsManager và loại thư mục writable khỏi search path.
 - Dữ liệu phát hành nằm ngoài git (`work/hotfix-out/` trên máy dev, `/var/lib/ninja/hotfix` trên VPS).
-  Lùi bản không xoá bản mới, nên phát hành lại được ngay.
+  Lùi bản không xoá bản nào (bản cũ vẫn nằm trong `releases/`), nên phát hành/lùi tiếp được ngay.
 
 ## Giới hạn đã biết
 

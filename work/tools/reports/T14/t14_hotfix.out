@@ -1,4 +1,4 @@
-T14 hotfix — schema j80, cổng 34861, tmp /tmp/t14-hotfix-meXmqg
+T14 hotfix — schema j80, cổng 34861, tmp /tmp/t14-hotfix-heKfiB (0)
 
 == A. Client: không thoát app / không kẹt khi lỗi cập nhật ==
 PASS  client: mở game có kiểm tra cập nhật (checkUpdate được gọi)
@@ -34,63 +34,111 @@ PASS  tĩnh: main.js (web) cũng ưu tiên writable/res_vn/
 PASS  tĩnh: AssetsManager không còn cc.director.end() ở đường lỗi
 PASS  tĩnh: onEnter gọi createNewAssetsManager (bật lại cập nhật nóng)
 
-== B. make.js: manifest theo md5/size thật, chỉ tệp đã đổi ==
-PASS  make.js chạy được trên gói gốc giả
+== B. make.js: chỉ phát tệp PHẢI PHÁT, bộ cài được từ MỌI bản đã phát ==
+PASS  make.js chạy được trên gói gốc giả (bản đầu tiên: --no-prev)
 PASS  project.manifest version = 1.0.5.1
 PASS  version.manifest version = project.manifest version
-PASS  manifest phủ ĐÚNG tập khoá engine nạp (gồm tệp chỉ có bản vn) — res/hokage_naruto_logo.png,res/img.png,src/a.js,src/b.js,src/new.js,src/vn_only.js
+PASS  manifest phủ ĐÚNG tập khoá engine nạp (gồm tệp chỉ có bản vn) — res/hokage_naruto_logo.png,res/img.png,src/a.js,src/b.js,src/vn_only.js
 PASS  md5 của src/a.js trong manifest = md5 tệp phát đi
 PASS  md5 của res/img.png trong manifest = md5 ảnh mới
-PASS  bộ tệp phát đi ĐÚNG tệp đã đổi (ảnh + 2 JS) — res/img.png,src/a.js,src/new.js
-PASS  không phát tệp không đổi (src/b.js, res/hokage_naruto_logo.png)
+PASS  bộ 1.0.5.1 ĐÚNG tệp đã đổi (ảnh + 1 JS) — res/img.png,src/a.js
+PASS  không phát tệp không đổi (src/b.js, logo)
 PASS  manifest KHÔNG chứa tệp chỉ có ở bản web (work/client/res khác)
-PASS  hotfix_verify PASS trên bộ hợp lệ — PASS hotfix 1.0.5.1 (vn): 3 tệp, 0.0 KB, manifest 6 khoá
+PASS  hotfix_verify PASS trên bộ hợp lệ — PASS hotfix 1.0.5.1 (vn): 2 tệp, 0.0 KB, manifest 5 khoá
 PASS  ĐỐI CHỨNG ÂM: sửa 1 byte trong bộ phát hành ⇒ hotfix_verify FAIL
 PASS  ĐỐI CHỨNG ÂM: tệp lạ trong bộ phát hành ⇒ hotfix_verify FAIL
 PASS  chặn version bằng version gói
 PASS  chặn version nhỏ hơn gói
 PASS  chặn hotfix của bản app khác (1.0.6.1 cho gói 1.0.5)
-PASS  --base-tag thiếu gói trong dist ⇒ báo lỗi rõ, không bịa manifest — LỖI: không thấy gói của deployed-1.0.4 trong /tmp/t14-hotfix-meXmqg/distrong (cần hokage-naruto-1.0.4.apk|.ipa; tạo bằng work/tools/pack/pack.sh)
+PASS  thiếu danh sách bản đã phát ⇒ BÁO LỖI rõ (không sinh bộ không cài được từ bản trước) — LỖI: chưa biết bản nào ĐÃ PHÁT HÀNH trước — thiếu thì bộ sinh ra không cài được từ các bản đó.
+PASS  chặn version không lớn hơn bản đã phát (version chỉ được tăng) — LỖI: bản đã phát 1.0.5.1 không nhỏ hơn version mới 1.0.5.1 — version chỉ được TĂNG (client không nhận bản cũ hơn)
+PASS  --base-tag thiếu gói trong dist ⇒ báo lỗi rõ, không bịa manifest — LỖI: không thấy gói của deployed-1.0.4 trong /tmp/t14-hotfix-heKfiB/distrong (cần hokage-naruto-1.0.4.apk|.ipa; tạo bằng work/tools/pack/pack.sh)
+PASS  make.js 1.0.5.2 đọc được bản trước (--prev)
+PASS  bộ 1.0.5.2 có CẢ src/a.js (máy ở 1.0.5.1 cần tải lại bản đã về như gói) — res/img.png,src/a.js,src/b.js,src/new.js
+PASS  nội dung src/a.js trong bộ 1.0.5.2 = nội dung GÓI (var A = 1)
+PASS  changes.json ghi rõ tệp chỉ cần vì bản trước (neededForPrev) — src/a.js
+PASS  bộ 1.0.5.2 KHÔNG phát tệp không đổi (src/vn_only.js, logo)
+PASS  hotfix_verify PASS trên bộ 1.0.5.2 — PASS hotfix 1.0.5.2 (vn): 4 tệp, 0.0 KB, manifest 6 khoá
+PASS  make.js CẢNH BÁO RÕ khi bộ phát hành đụng tệp KHỞI ĐỘNG (AssetsManager.js)
+PASS  changes.json ghi bootCritical cho tệp khởi động — src/AssetsManager.js
+PASS  hotfix.sh CẢNH BÁO RÕ khi bộ phát hành đụng tệp KHỞI ĐỘNG — [hotfix] CẢNH BÁO: bộ này sửa tệp KHỞI ĐỘNG: src/AssetsManager.js 
 PASS  dựng được gói nén giả để kiểm nhánh .apk
-PASS  make.js đọc gói nén (.apk) như gói thật — [hotfix]   project.manifest: 6 khoá · version.manifest: 1.0.5.1 | [hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../../../../../tmp/t14-hotfix-meXmqg/outpkg/vn/1.0.5.1 | 
+PASS  make.js đọc gói nén (.apk) như gói thật — [hotfix]   project.manifest: 6 khoá (3 tệp phát đi) · version.manifest: 1.0.5.7 | [hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../../../../../tmp/t14-hotfix-heKfiB/outpkg/vn/1.0.5.7 | 
 PASS  manifest từ gói nén = manifest từ thư mục (cùng md5 toàn bộ khoá)
 
 == C. Máy chủ: phát tệp từ HOTFIX_DIR, chặn tệp lạ/traversal ==
 PASS  hotfix.sh --dry-run chạy được với SSH_BIN=/bin/false (không gọi mạng) — [hotfix] (dry-run) KHÔNG kết nối mạng | 
 PASS  hotfix.sh --dry-run KHÔNG tạo thư mục trên 'VPS'
 PASS  hotfix.sh --rollback --dry-run chạy được (không gọi mạng)
+PASS  --rollback --dry-run nói rõ là ROLL-FORWARD (không lùi symlink)
 PASS  ĐỐI CHỨNG ÂM: bộ phát hành hỏng ⇒ hotfix.sh từ chối đẩy
 PASS  hotfix.sh phát hành 1.0.5.1 qua ssh giả — [hotfix_remote] ĐANG PHÁT HÀNH vn → 1.0.5.1 (bản trước: <chưa có>)
-PASS  hotfix.sh phát hành 1.0.5.2 (symlink đổi nguyên tử)
-PASS  GET version.manifest: 200 + version 1.0.5.2 (lấy từ manifest thật, không phải hằng số) — status=200 version=1.0.5.2
-PASS  GET project.manifest: 200 + cùng version
-PASS  GET tệp đã đổi: đúng nội dung mới (var A = 3) — var A = 3;
-PASS  tệp LẠ trong release (changes.json) bị chặn 404
+PASS  mock có bật HOTFIX_DIR lên được
+PASS  GET version.manifest: 200 + version 1.0.5.1 (lấy từ manifest thật) — status=200
 PASS  GET ảnh đã đổi: md5 khớp manifest
+PASS  tệp LẠ trong release (changes.json) bị chặn 404
 PASS  ngôn ngữ chưa phát hành ⇒ 404 (client vào game bằng code trong gói)
 PASS  tệp không đổi/không nằm trong release ⇒ 404 (không phát bừa)
 PASS  mọi đường traversal (thường + URL mã hoá) đều bị chặn — 0 đường lọt
 PASS  symlink trong release trỏ ra ngoài ⇒ bị chặn (realpath phải nằm trong release)
+PASS  tệp thường trong release của lang khác vẫn phát được (đối chứng dương)
 PASS  manifest phát hành hỏng ⇒ 404 rõ ràng (không phát JSON rác)
-PASS  hotfix.sh --rollback về bản trước — [hotfix] LÙI bản vn trên VPS… | [hotfix_remote] ĐÃ LÙI vn: 1.0.5.2 → 1.0.5.1 (history giữ nguyên thứ tự phát hành)
-PASS  sau rollback, máy chủ phát version 1.0.5.1 (không cần restart)
-PASS  sau rollback, nội dung tệp quay về bản 1.0.5.1 (var A = 2)
-PASS  ĐỐI CHỨNG ÂM: lùi lần hai (không còn bản cũ hơn) ⇒ FAIL rõ ràng, không nhảy lên bản hỏng
-PASS  hotfix.sh --status đọc được bản đang phát hành — [hotfix] không ghi user@ → dùng root@127.0.0.1
 
-== E. Đăng nhập + lệnh server vẫn chạy trên mock có bật hotfix ==
+== D. Mô phỏng máy: bộ 1.0.5.2 phải cài được từ GÓI và từ 1.0.5.1 ==
+PASS  hotfix.sh phát hành 1.0.5.2 (symlink đổi nguyên tử)
+PASS  máy ở GÓI tải được 1.0.5.2: mọi tệp cần tải GET 200 đúng md5 — res/img.png,src/b.js,src/new.js · cần:res/img.png,src/b.js,src/new.js · hỏng:[]
+PASS  máy ở GÓI sau khi áp = nội dung 1.0.5.2
+PASS  máy ở 1.0.5.1 lên 1.0.5.2: tải được src/a.js (bản đã về như gói) — 200 đúng md5 — src/a.js,src/b.js,src/new.js
+PASS  máy ở 1.0.5.1 sau khi áp = nội dung 1.0.5.2
+
+== E. Lùi bản = ROLL-FORWARD: bản MỚI version cao hơn, nội dung = bản đích ==
+PASS  ĐỐI CHỨNG ÂM: --rollback thiếu --base (cần tệp trong gói) ⇒ báo lỗi rõ, KHÔNG đổi gì trên VPS — LỖI: thiếu nội dung cho: src/b.js | LỖI: dựng bản roll-forward thất bại — KHÔNG đổi gì trên VPS (bản đang phát vẫn nguyên)
+PASS  KHÔNG có bản mới nào được tạo trên VPS khi rollback thất bại
+PASS  --rollback phát hành BẢN MỚI 1.0.5.3 (không trỏ symlink về bản cũ) — [hotfix_remote] ĐANG PHÁT HÀNH vn → 1.0.5.3 (bản trước: releases/1.0.5.2)
+PASS  bộ lùi được dựng ở thư mục --out của máy dev (không ghi vào repo)
+PASS  version mới cao hơn MỌI bản đã phát (1.0.5.3 > 1.0.5.2)
+PASS  history trên VPS ghi bản mới (lùi bản = phát hành thật)
+PASS  project.manifest của bản lùi = manifest bản đích (chỉ khác version)
+PASS  bộ lùi chứa tệp mà BẢN SAU đã đổi và bản đích trùng gói (src/b.js = nội dung gói)
+PASS  bộ lùi chứa tệp của bản đích (src/a.js = var A = 2)
+PASS  máy chủ phát ngay version 1.0.5.3 (không cần restart)
+PASS  lùi bản: máy @gói 1.0.5 → mọi tệp cần tải GET 200 đúng md5 — cần 2 tệp
+PASS  lùi bản: máy @gói 1.0.5 sau khi áp = TOÀN BỘ nội dung bản đích 1.0.5.1 — nội dung ok · máy@1.0.5.3
+PASS  lùi bản: máy @gói 1.0.5 chỉ còn tệp thừa đã ghi rõ giới hạn (không có)
+PASS  lùi bản: máy @1.0.5.1 → mọi tệp cần tải GET 200 đúng md5 — cần 0 tệp
+PASS  lùi bản: máy @1.0.5.1 sau khi áp = TOÀN BỘ nội dung bản đích 1.0.5.1 — nội dung ok · máy@1.0.5.3
+PASS  lùi bản: máy @1.0.5.1 chỉ còn tệp thừa đã ghi rõ giới hạn (không có)
+PASS  lùi bản: máy @1.0.5.2 → mọi tệp cần tải GET 200 đúng md5 — cần 2 tệp
+PASS  lùi bản: máy @1.0.5.2 sau khi áp = TOÀN BỘ nội dung bản đích 1.0.5.1 — nội dung ok · máy@1.0.5.3
+PASS  lùi bản: máy @1.0.5.2 chỉ còn tệp thừa đã ghi rõ giới hạn (không có)
+PASS  --rollback --to 1.0.5.2 phát hành bản 1.0.5.4 nội dung = 1.0.5.2 — [hotfix_remote] ĐANG PHÁT HÀNH vn → 1.0.5.4 (bản trước: releases/1.0.5.3)
+PASS  máy ở bản lùi 1.0.5.3 lên 1.0.5.4: mọi tệp cần tải GET 200 đúng md5 — []
+PASS  máy ở 1.0.5.3 sau khi áp = nội dung 1.0.5.2
+
+== F. Đối chứng âm: lùi bản bằng SYMLINK (cơ chế cũ) KHÔNG tới được máy ==
+PASS  hotfix_remote.sh từ chối lệnh 'rollback' kiểu cũ (nêu rõ ROLL-FORWARD)
+PASS  ĐỐI CHỨNG ÂM (cơ chế cũ): máy đã nhận 1.0.5.2 KHÔNG cập nhật khi server lùi còn 1.0.5.1 — server 1.0.5.1 ≤ máy 1.0.5.2 ⇒ KHÔNG cập nhật
+PASS  ĐỐI CHỨNG ÂM (cơ chế cũ): máy vẫn giữ bản hỏng (src/b.js = var B = 2, KHÔNG về bản đích) — src/a.js,src/b.js
+PASS  ĐỐI CHỨNG ÂM (cơ chế cũ): nếu CHO PHÉP lùi version thì tải tệp bản sau đã đổi ⇒ 404 — [{"key":"src/b.js","status":404}]
+
+== G. Đăng nhập + lệnh server vẫn chạy trên mock có bật hotfix ==
 PASS  signup + Login tạo nhân vật thật
 PASS  PlayerInfo trả dữ liệu (handler server không bị ảnh hưởng bởi hotfix)
 PASS  clientConfigData.json vẫn 200
 
-== F. Hook phát hành: pack.sh nhúng sửa main.js native + manifest đúng, server không còn manifest giả ==
+== H. Bộ phát hành KIỂU CŨ (thiếu tệp của bản trước) ⇒ máy báo 404 (đối chứng âm của luật J49b) ==
+PASS  phát hành bộ kiểu cũ (1.0.5.5 thiếu src/a.js) để kiểm
+PASS  ĐỐI CHỨNG ÂM: bộ KIỂU CŨ (thiếu tệp src/a.js) ⇒ máy ở 1.0.5.1 tải src/a.js bị 404 (đúng lỗi J49b) — [{"key":"src/a.js","status":404}]
+PASS  bộ phát hành ĐÚNG (1.0.5.2) thì cùng trạng thái máy tải được (đối chứng dương)
+
+== I. Hook phát hành: pack.sh nhúng sửa main.js native + manifest đúng, server không còn manifest giả ==
 PASS  pack.sh gọi native_paths.js (đưa writable lên đầu search path)
 PASS  pack.sh gọi manifest.js (manifest trong gói đúng md5/size)
 PASS  server/index.js phục vụ qua HOTFIX.serve (không còn trả assets rỗng)
-PASS  native_paths.js sửa được main.js native thật (thư mục gói mẫu) — [native-paths] /tmp/t14-hotfix-meXmqg/main.native.js: writable/res_<lang>/ được tìm trước code trong gói
+PASS  native_paths.js sửa được main.js native thật (thư mục gói mẫu) — [native-paths] /tmp/t14-hotfix-heKfiB/main.native.js: writable/res_<lang>/ được tìm trước code trong gói
 PASS  main.js native sau sửa KHÔNG còn loại writable khỏi search path một cách vô điều kiện
-PASS  pack/manifest.js sinh manifest trong gói — [pack-manifest] /tmp/t14-hotfix-meXmqg/stage/res/project.manifest: version 1.0.5, 5 khoá, 0.6 KB
+PASS  pack/manifest.js sinh manifest trong gói — [pack-manifest] /tmp/t14-hotfix-heKfiB/stage/res/project.manifest: version 1.0.5, 5 khoá, 0.6 KB
 PASS  manifest trong gói có md5 đúng của bản ưu tiên (res_vn/src)
 PASS  pack/manifest.js chạy lại vẫn PASS (idempotent)
 
-TỔNG: 83 PASS / 0 FAIL
+TỔNG: 123 PASS / 0 FAIL
