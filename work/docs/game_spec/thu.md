@@ -22,8 +22,8 @@ Thư đã đọc bị ẩn nếu (không phải `TYPE_SYS`) hoặc (có `params.
 | 2 | **Thưởng hạng Đấu Trường hằng ngày** (21:00) | `params.rank` + `box_id` ⇒ `box_drop[box_id]` | `MailReward.js:44`, `:321-345` |
 | 3 | Hệ thống / GM | `params.intro`, `params.items[]` | `MailReward.js:47`, `:424-428` |
 | 4 / 5 | Bang giải tán / bị kick | `params.group_name` | `MailReward.js:50-53` |
-| 6 | **Lần đầu vào top 2000 Đấu Trường** | tiêu đề cố định "Lần đầu vào top 2000 Đấu Trường." | `MailReward.js:~84` (`MailReward_pkfirst2k`) |
-| 7 | **Thưởng xếp hạng đấu trường vượt cấp** (đạt hạng cao nhất mới) | tiêu đề "Thưởng xếp hạng đấu trường vượt cấp." | `MailReward.js:~86` (`MailReward_pkbestrankchange`) |
+| 6 | **Lần đầu vào top 2000 Đấu Trường** — mốc lần đầu, 1000 KC đính kèm | tiêu đề cố định "Lần đầu vào top 2000 Đấu Trường." | `MailReward.js:~84` (`MailReward_pkfirst2k`) |
+| 7 | **Thưởng xếp hạng đấu trường vượt cấp** — KC leo hạng (số bậc vừa vượt) | tiêu đề "Thưởng xếp hạng đấu trường vượt cấp." | `MailReward.js:~86` (`MailReward_pkbestrankchange`) |
 | 8 | Vật tư bang để lại | `beWorshipGold + campGold + hireGold` | `MailReward.js:132-134` |
 | 9, 12, 20, 21, 22 | Đấu nhóm / liên server / mùa | `gold`, `group_point`, `rank`, `isWin` | `MailReward.js:168-215` |
 | 10 | Thưởng hoạt động | `Config.activity[params].name` | `MailReward.js:72` |
@@ -38,7 +38,12 @@ hạng 1 → 80001 / 81001 / 81101; 2 → 80002 / 81002 / 81102; 3 → 80003 / 8
 - Client chỉ nạp `box_id` cột 1 (`Config.js:886-896`, `Config.pkReward`). Nội dung `80001` = vàng ×100.000 + KC ×1.000 + điểm đấu trường ×1.000; `80017` (101–200) = vàng ×19.000 + KC ×100 + điểm ×100; `81001` = 200 xu bóng tối + KC ×1.000; `81101` = vật phẩm 10420 ×89 + KC ×890 + vàng ×890.000 (`box_drop`).
 - Hạng > 200 không có dòng ⇒ không có thư thưởng hạng.
 - Thư thưởng hạng hằng ngày gửi lúc 21:00 (chú thích `GMSendArenaReward` "九点发送竞技场奖励" ở `Command.js`; chuỗi vn "8 giờ tối hôm nay (GMT+8)" — hai nguồn lệch giờ, mốc chính xác do server gốc).
-- Thư loại 6 và 7 là thư **THƯỞNG** (tên gốc zh của loại 7: "竞技场历史最高排名奖励") nên phải mang rương. Nguồn số duy nhất trong config: MỘT dòng `arena_rank_box` = MỘT mốc hạng, quà = `box_drop[box_id]` cột 1 — đúng bảng client hiện ở màn Quy tắc (`PkExplain.js:23-26`, `Config.js:886-896`). Vì vậy (J60, bug #133): loại 7 phát **một thư cho mỗi mốc hạng vượt qua trong trận** (leo nhiều mốc ⇒ đủ từng mốc; `params.kind = arena_best_rank_tier_<rank_start>` chống trùng), loại 6 phát **một lần** khi vào top 2000 với rương của mốc hạng mới. Hạng 201–2000 không có dòng nào trong `arena_rank_box` ⇒ **chưa xác định** số KC cho khoảng này; thư loại 6 vẫn phát nhưng `box_id` = 0 (không bịa số). Cột `box_id2`/`box_id_3` là rương Lôi Đài (81001…) và rương liên server (81101…) nên KHÔNG dùng.
+- **Thư loại 6 và 7 KHÔNG dùng `arena_rank_box`** (nguồn: **chủ game, 2/11**): bảng đó là thưởng hạng **HẰNG NGÀY** (thư loại 2, 21:00, mục trên). Luật thưởng của hai thư này:
+  1. **Leo hạng** (loại 7, `TYPE_ARENA_BEST_RANK_CHANGE`): đạt hạng cao nhất **MỚI** ⇒ KC = `best_cũ - hạng_mới` (số bậc vừa vượt). Đánh lại trong vùng đã từng đạt ⇒ hạng mới không cao hơn ⇒ **không có gì**. Lần đầu vào bảng (chưa có hạng cao nhất cũ) ⇒ chỉ ghi nhận hạng, **không có KC** leo hạng.
+  2. **Mốc lần đầu** — top 2000, top 1000, top 100: mỗi mốc **1000 KC**, đúng **MỘT lần** mỗi nhân vật. Một trận vượt nhiều mốc ⇒ đủ từng mốc. Top 2000 dùng **loại 6**; top 1000/top 100 **không có loại riêng** trong `baseModel/Mail.js:27-45` ⇒ dùng **loại 3** (`TYPE_SYS`, client đọc `params.intro` — `MailReward.js:47`) với intro "Lần đầu vào top 1000 Đấu Trường." / "Lần đầu vào top 100 Đấu Trường.".
+  3. Mỗi nhân vật **một lần** theo cờ bền `misc.sideArena.milestones` + `params.kind` + unique index `mail_kind_uniq` (migration 007). Nhân vật đã có hạng cao nhất thuộc mốc mà **chưa có cờ** của bản mới (vd bản cũ đã nhận thư top 2000 TRỐNG) được trao mốc đó ở **lần kiểm kế tiếp** (`ArenaFightReport` hoặc `Login`), rồi đặt cờ. **Không** trao bù KC leo hạng cũ.
+  4. KC đính kèm dạng `params.items` numbering ActiveItem (**4 = kim cương**, `modules/active/ActiveItem.js:163`): `MailReward.js:424-428` vẽ icon KC nên **thư 6 và 7 hiện quà**; `ReadMessage` trao qua `S.giveRewards(items, "active")` và đánh dấu `claimed_at` ⇒ nhận đúng **MỘT lần**.
+  5. Cài đặt: `work/server/side_effects.js` (`ARENA_MILESTONES`, `arenaClimbMail`, `arenaMilestoneMails`), gọi từ `handlers/zz_arena.js` (`settle`) và `side_effects.due` (mỗi lệnh + Login).
 - Bảng liên quan: `war_rank_box` (29 dòng, `box_id` 80001…), `cs_arena_rank_box` (81 dòng, theo `level` 70…230), `cs_world_boss_rank_box` (81 dòng), `arenateam_rank_box`/`cs_arenateam_rank_box` (17), `cs_group_fight_season_rank_box` (20), `tower` (35, thưởng tháp vô hạn).
 
 ## Hiệu ứng phụ
@@ -47,7 +52,7 @@ hạng 1 → 80001 / 81001 / 81101; 2 → 80002 / 81002 / 81102; 3 → 80003 / 8
 
 ## Kỳ vọng cho tài khoản mới
 - Hòm thư rỗng ngay sau tạo nhân vật nếu quà tân thủ đã trao qua `INIT_*` (config: `INIT_GOLD` 1.000.000, `INIT_STONE` 10.000, `INIT_VIP` 8 theo `global_var`; xem TSa). Không có thư tân thủ nào trong config ⇒ **0 thư**.
-- Đấu Trường: thắng làm tăng hạng ⇒ sinh thư loại 7 (hạng cao nhất mới) và thư loại 6 khi lần đầu vào top 2000; thư loại 2 vào 21:00 mỗi ngày nếu hạng ≤ 200 (`arena_rank_box`).
+- Đấu Trường: thắng làm tăng hạng ⇒ thư loại 7 = KC leo hạng (`best_cũ - hạng_mới`, lần đầu vào bảng thì 0 KC) + thư mốc lần đầu top 2000 (loại 6) / top 1000, top 100 (loại 3, mỗi mốc 1000 KC, đúng một lần); thư loại 2 vào 21:00 mỗi ngày nếu hạng ≤ 200 (`arena_rank_box`).
 
 ## Hiện trạng mock
 | Hạng mục | Handler | Đánh giá |
