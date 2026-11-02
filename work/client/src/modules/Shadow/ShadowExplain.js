@@ -23,7 +23,9 @@ var ShadowExplain = BaseLayer.extend({
         zs_right.scaleX = -1;
         NumUnit.initLabel(title_floor.width/2, title_floor.height/2, title_floor, 30, LANSTR.ShadowExplain_title, cc.color.YELLOW);
 
-        var intro = NumUnit.initLabel(0, 0, null, 22, LANSTR.ShadowExplain_rule, gameColor.orange, null, 720,0,0,1);
+        // J81: luật giờ của chủ game là giờ Việt Nam — thay "(MT + 8)" ngay chỗ dùng vì chuỗi trong gói
+        // (ConfigData/language) không cập nhật nóng được.
+        var intro = NumUnit.initLabel(0, 0, null, 22, String(LANSTR.ShadowExplain_rule).replace("(MT + 8)", "(giờ VN)"), gameColor.orange, null, 720,0,0,1);
 
         var hei = intro.getContentSize().height + 50;
         if(hei < 420)

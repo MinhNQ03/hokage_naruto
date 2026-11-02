@@ -13,7 +13,7 @@
 // không sửa handler của hệ thống nào. work/tools/side_effect_audit.js đọc chính TABLE này để kiểm.
 //
 // Đặc tả: work/docs/game_spec/nhiem_vu_ngay.md (bảng task_type + "Hiệu ứng phụ"), hoat_dong.md mục 3
-// (bảng types), thanh_tuu.md, battle_pass.md, thu.md (thư loại 2 — thưởng hạng Đấu trường 21:00),
+// (bảng types), thanh_tuu.md, battle_pass.md, thu.md (thư loại 2 — thưởng hạng Đấu trường 20:00, thư loại 15 — Lôi Đài 21:00),
 // diem_danh.md; config: ConfigData.daily_task, arena_rank_box, global_var.
 // #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
 require("./vn_time");
@@ -22,6 +22,8 @@ const ACTIVITY = require("./activity_store");
 const mailStore = require("./mail_store");
 // Bang hội: state chung của server (guild_store.js) — tài nguyên bang + lượt trong ngày.
 const GUILD = require("./guild_store");
+// Lôi Đài: hạng của nhân vật (server/dark_arena.js) — nguồn duy nhất của thư hạng Lôi Đài.
+const DARK = require("./dark_arena");
 
 const CONF = S.CONFIG;
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -31,10 +33,17 @@ const DAY = 86400;
 // chinh_phuc.md:61). activity_store đọc CÙNG mốc từ data/events.json (reset_hour) nên chỉ có một nguồn.
 const RESET_HOUR = ACTIVITY.RESET_HOUR;
 
-// Thư thưởng hạng Đấu trường hằng ngày gửi lúc 21:00 (thu.md "Thưởng hạng Đấu Trường";
-// client Command.js chú thích lệnh GMSendArenaReward "九点发送竞技场奖励"). Chuỗi vn ghi "8 giờ tối
-// (GMT+8)" — hai nguồn lệch nhau, chọn 21:00 giờ server theo chú thích lệnh.
-const ARENA_MAIL_HOUR = 21;
+// Thư thưởng hạng Đấu trường (thường) hằng ngày: LUẬT CHỦ GAME 2/11 (giờ Việt Nam) — chốt hạng và phát
+// thư lúc **20:00**. Hằng số này là MỘT nguồn giờ, dùng cho cả kỳ lẫn mốc tick (J81).
+const ARENA_MAIL_HOUR = 20;
+
+// Lôi Đài Kage (Shadow Arena): phát thư hạng lúc **21:00** giờ Việt Nam (luật chủ game 2/11). Kỳ dùng
+// CHUNG hàm `mailDayAt` với Đấu trường, chỉ truyền giờ khác — không chép lại công thức.
+const DARK_MAIL_HOUR = 21;
+
+// Đấu trường GIỚI HẠN: chủ game 2/11 — chốt hạng + phát thư lúc **20:00** như Đấu trường thường. Chế độ
+// này CHƯA model (không có handler `Limited*`) nên chưa ai đọc hằng số; giữ sẵn để lúc mở chỉ nối một chỗ.
+const ARENA_LIMITED_MAIL_HOUR = 20;
 
 // ---------------------------------------------------------------------------------------------
 // BẢNG: lệnh -> bộ đếm phải tăng.
@@ -267,7 +276,8 @@ function advance(ctx = {}) {
 // box_id), thư loại 2 (Mail.TYPE_PK). Phát bằng cách ghi một dòng vào bảng `mail` — hòm thư của game
 // đọc chính bảng đó (T7b) nên thư hiện ngay trong game và còn nguyên sau restart.
 // Chạy theo nhân vật (mỗi state biết lần phát gần nhất) nên người chơi offline vẫn nhận được ở lần
-// đăng nhập kế tiếp, và mốc 21:00 không phụ thuộc việc server có ai online hay không.
+// đăng nhập kế tiếp, và mốc phát (20:00 Đấu trường / 21:00 Lôi Đài) không phụ thuộc việc server có ai
+// online hay không.
 // ---------------------------------------------------------------------------------------------
 const arenaBag = (st) => {
   const s = stateOf(st);
@@ -275,13 +285,24 @@ const arenaBag = (st) => {
   return s.misc.sideArena;
 };
 
-// Ngày của kỳ thưởng đang tới hạn: trước 21:00 thì vẫn là kỳ của hôm qua.
-function arenaMailDay(nowSec) {
+// Lôi Đài (J81): cờ chống trùng theo nhân vật, CÙNG dạng với `misc.sideArena` của Đấu trường.
+const darkBag = (st) => {
+  const s = stateOf(st);
+  if (!s.misc.sideDark) s.misc.sideDark = { mailDay: "" };
+  return s.misc.sideDark;
+};
+
+// Ngày của kỳ thưởng đang tới hạn cho MỘT mốc giờ: trước <hour>:00 thì vẫn là kỳ của hôm qua.
+// Hàm DÙNG CHUNG cho hai thư hằng ngày (Đấu trường 20:00, Lôi Đài 21:00) — giờ là tham số.
+function mailDayAt(nowSec, hour) {
   const d = new Date((Number(nowSec) || NOW()) * 1000);
-  if (d.getHours() < ARENA_MAIL_HOUR) d.setDate(d.getDate() - 1);
+  if (d.getHours() < Number(hour)) d.setDate(d.getDate() - 1);
   const p = (n) => (n < 10 ? "0" + n : "" + n);
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 }
+
+const arenaMailDay = (nowSec) => mailDayAt(nowSec, ARENA_MAIL_HOUR);
+const darkMailDay = (nowSec) => mailDayAt(nowSec, DARK_MAIL_HOUR);
 
 function arenaRankBox(rank) {
   const r = Number(rank) || 0;
@@ -302,7 +323,7 @@ function pendingArenaMail(st, nowSec) {
   const bag = arenaBag(st);
   // Nhân vật MỚI: kỳ đang chạy chưa kết thúc nên chưa có thư nào để phát — ghi mốc kỳ hiện tại rồi thôi
   // (thu.md "Kỳ vọng cho tài khoản mới": hòm thư rỗng, không nhận thưởng hạng của ngày trước khi tạo
-  // nhân vật). Thư đầu tiên tới ở mốc 21:00 của kỳ kế tiếp.
+  // nhân vật). Thư đầu tiên tới ở mốc phát của kỳ kế tiếp.
   if (!bag.mailDay) { bag.mailDay = day; return null; }
   // Chỉ phát kỳ MỚI hơn kỳ đã phát (ngày dạng YYYY-MM-DD so sánh chuỗi được): đồng hồ test lùi về kỳ
   // cũ thì không gửi lại kỳ đã gửi.
@@ -313,34 +334,70 @@ function pendingArenaMail(st, nowSec) {
   return { day, rank, boxId: Number(row.box_id) };
 }
 
+// Thư hạng Lôi Đài tới hạn mà chưa phát -> {rank, boxId} (null khi chưa tới hạn / chưa vào Lôi Đài /
+// hạng ngoài bảng). Cùng cơ chế `pendingArenaMail`, chỉ khác mốc giờ và cột rương.
+function pendingDarkMail(st, nowSec) {
+  const day = darkMailDay(nowSec);
+  // Hạng Lôi Đài = `misc.darkArena.rank` do server/dark_arena.js đặt (`ensureRank`, chạy ở mọi lệnh mở
+  // màn Lôi Đài). Chưa có hạng = CHƯA TỪNG vào Lôi Đài ⇒ không có gì để thưởng, không phát thư.
+  const rank = DARK.rankIn(stateOf(st));
+  if (!(rank > 0)) return null;
+  const bag = darkBag(st);
+  if (!bag.mailDay) { bag.mailDay = day; return null; }
+  if (day <= bag.mailDay) return null;
+  // Rương của Lôi Đài là cột `box_id2` của ĐÚNG dải hạng trong `arena_rank_box` (81001…81017 = xu bóng
+  // tối + KC); dải không có `box_id2` (hạng ngoài bảng) ⇒ không phát.
+  const row = arenaRankBox(rank);
+  if (!row || !Number(row.box_id2)) return null;
+  return { day, rank, boxId: Number(row.box_id2) };
+}
+
 // Ghi thư vào bảng `mail` + nạp lại hòm thư của nhân vật. Đánh dấu "đã phát" TRƯỚC khi await để hai
 // lần tick chồng nhau không gửi hai thư (mỗi nhân vật chỉ một nơi ghi state của mình).
+// `params.kind` là khoá chống trùng ở TẦNG DB (unique index `mail_kind_uniq`, migration 007).
 async function sendArenaMail(st, job) {
   arenaBag(st).mailDay = job.day;
   await mailStore.sendSystem(st.player.id, {
-    message_type: 2, box_id: job.boxId, params: { rank: job.rank },
+    message_type: 2, box_id: job.boxId,
+    params: { rank: job.rank, kind: "arena_daily_" + job.day },
     title: "", body: "", send_name: "Hệ thống", source: "arena_rank",
   });
   await mailStore.refresh(st);
   return job;
 }
 
-// Tick một nhân vật: reset bộ đếm theo ngày + phát thư hạng còn thiếu. Async vì phải ghi DB.
+async function sendDarkMail(st, job) {
+  darkBag(st).mailDay = job.day;
+  await mailStore.sendSystem(st.player.id, {
+    // 15 = Mail.TYPE_SHADOW: client MailReward.js đọc `params.rank` cho câu "Xếp hạng Đấu trường Bóng tối".
+    message_type: 15, box_id: job.boxId,
+    params: { rank: job.rank, kind: "dark_daily_" + job.day },
+    title: "", body: "", send_name: "Hệ thống", source: "dark_rank",
+  });
+  await mailStore.refresh(st);
+  return job;
+}
+
+// Tick một nhân vật: reset bộ đếm theo ngày + phát các thư hạng còn thiếu (Đấu trường 20:00, Lôi Đài
+// 21:00). Async vì phải ghi DB. Trả danh sách thư vừa gửi.
 // ACTIVITY giữ tiến độ trong S.misc của NHÂN VẬT ĐANG CHỌN (S.miscGet), nên phải trỏ state vào đúng
 // nhân vật rồi trả lại như cũ — nếu không, vòng tick sẽ reset tiến độ của nhân vật khác.
 async function due(st, nowSec) {
   resetIfDue(st, nowSec);
   ACTIVITY.resetIfNewCycle(nowSec, st);
-  const job = pendingArenaMail(st, nowSec);
-  if (!job) return null;
-  return sendArenaMail(st, job);
+  const sent = [];
+  const arenaJob = pendingArenaMail(st, nowSec);
+  if (arenaJob) sent.push(await sendArenaMail(st, arenaJob));
+  const darkJob = pendingDarkMail(st, nowSec);
+  if (darkJob) sent.push(await sendDarkMail(st, darkJob));
+  return sent;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Hai thư mốc của Đấu trường — LUẬT CỦA CHỦ GAME 2/11 (bug #133 sửa lại, J60b):
 //  · loại 6 (`Mail.TYPE_ARENA_FIRST_IN_2K`, MailReward_pkfirst2k) = "Lần đầu vào top 2000 Đấu Trường";
 //  · loại 7 (`Mail.TYPE_ARENA_BEST_RANK_CHANGE`, MailReward_pkbestrankchange) = KC LEO HẠNG.
-// KHÔNG dùng `arena_rank_box` cho hai thư này: bảng đó là thưởng hạng HẰNG NGÀY (thư loại 2, 21:00)
+// KHÔNG dùng `arena_rank_box` cho hai thư này: bảng đó là thưởng hạng HẰNG NGÀY (thư loại 2, 20:00)
 // và vẫn dùng ở đây cho đúng thư loại 2 (`pendingArenaMail`).
 //
 // 1) LEO HẠNG: đạt hạng cao nhất MỚI ⇒ KC = số bậc vừa vượt so với hạng cao nhất CŨ
@@ -441,7 +498,9 @@ async function dueAll(nowSec) {
   for (const st of S.onlineStates()) {
     try {
       const r = await due(st, nowSec);
-      if (r) out.push({ character_id: Number(st.player.id), rank: r.rank, box_id: r.boxId, day: r.day });
+      for (const job of r || []) {
+        out.push({ character_id: Number(st.player.id), rank: job.rank, box_id: job.boxId, day: job.day });
+      }
     } catch (e) {
       console.log("[side_effects] không phát được thư hạng: " + e.message);
     }
@@ -456,10 +515,10 @@ function tick(st, nowSec) {
 }
 
 module.exports = {
-  TABLE, RESET_HOUR, ARENA_MAIL_HOUR, DIFFICULT_DAILY,
-  dayKey, weekday, staminaWindow, arenaMailDay, arenaRankBox, arenaRank,
+  TABLE, RESET_HOUR, ARENA_MAIL_HOUR, DARK_MAIL_HOUR, ARENA_LIMITED_MAIL_HOUR, DIFFICULT_DAILY,
+  dayKey, weekday, staminaWindow, mailDayAt, arenaMailDay, darkMailDay, arenaRankBox, arenaRank,
   dailyBag, dailyProgress, dailyDone, dailyWindows, resetIfDue, resetDayCounters, addDaily,
-  advance, resolve, tick, due, dueAll, pendingArenaMail,
+  advance, resolve, tick, due, dueAll, pendingArenaMail, pendingDarkMail,
   ARENA_MILESTONES, arenaMilestoneMails, arenaClimbMail, arenaRankMails,
   // Lệnh có trong bảng (audit đối chiếu: lệnh mới phải thuộc một nhóm, xem side_effect_audit.js).
   COMMANDS: Array.from(new Set(TABLE.map((r) => r.cmd))),

@@ -124,9 +124,10 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
 ### 5. Chốt bảng + gửi thưởng qua thư (hai nguồn lệch nhau — ghi cả hai)
 | Chế độ | Mốc chốt | Nguồn |
 |---|---|---|
-| Đấu trường (thường) | **20:00** — "Mỗi tối 8h sẽ tổng kết Bảng Xếp Hạng và gửi thưởng qua thư" | `PkExplain_pkintro3` điều 7; `MailReward_21hourpaiming` ("8 giờ tối hôm nay (GMT+8)") |
-| Đấu trường (thường) | **21:00** — chú thích GM `GMSendArenaReward` "九点发送竞技场奖励" (9 giờ gửi thưởng đấu trường, lấy hạng tốt nhất của 2 đấu trường) | `mainCtrl/Command.js:320` (xem thêm `thu.md` mục thưởng hạng) |
-| Lôi Đài Kage (bóng tối) | **21:00** — "9 giờ tối (MT+8)" | `ShadowExplain_rule` điều 1; `MailReward_Shadow` ("9PM hôm nay") |
+| Đấu trường (thường) | **20:00** — **LUẬT CHỦ GAME 2/11 (giờ Việt Nam)**: chốt hạng và phát thư lúc 20:00 | chủ game 2/11; `PkExplain_pkintro3` điều 7; `MailReward_21hourpaiming` ("8 giờ tối hôm nay (GMT+8)") |
+| Đấu trường (thường) | ~~21:00~~ — chú thích GM `GMSendArenaReward` "九点发送竞技场奖励" **không còn dùng**: chủ game 2/11 chốt 20:00 | `mainCtrl/Command.js:320` (xem thêm `thu.md` mục thưởng hạng) |
+| Lôi Đài Kage (bóng tối) | **21:00** — **LUẬT CHỦ GAME 2/11 (giờ Việt Nam)**: phát thư hạng loại 15 lúc 21:00 (rương `box_id2`) | chủ game 2/11; `ShadowExplain_rule` điều 1; `MailReward_Shadow` ("9PM hôm nay") |
+| Đấu trường giới hạn | **20:00** — chốt hạng + phát thư (LUẬT CHỦ GAME 2/11); chế độ **chưa model** | chủ game 2/11; `side_effects.js` `ARENA_LIMITED_MAIL_HOUR` |
 | LSV 1v1 | **20:00** chốt hạng; thư ghi "tính đến 21:30" | `CS_PkExplain_rule` điều 5; `MailReward_x_arena_info` |
 | LSV 7v7 | **22:00** — "Mỗi ngày vào 22:00 … giải quyết xếp hạng"; thư ghi "10PM hôm nay" | `CS_ShadowExplain_rule` điều 1; `MailReward_x_shadow` |
 | Loại thư | Đấu trường: 2 (thưởng hạng ngày), 6 (lần đầu top 2000), 7 (hạng cao nhất mới); Bóng tối: **15**; LSV 7v7: **16**; LSV 1v1: **18** | `baseModel/Mail.js:28,32,33,40,41,43`; bảng nội dung xem `thu.md` mục "Quy tắc — loại thư" |
