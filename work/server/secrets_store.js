@@ -61,10 +61,12 @@ function canWear(equipId, pos) {
   const cfg = equipCfg[equipId] || {};
   return String(cfg.skill_pos || "").split("/").map(Number).includes(Number(pos));
 }
-// Bí kíp "cuộn EXP" 30104-30107 (CompoundView.js:652 loại 30105 khỏi danh sách liệu; InlayView.js:133-139
-// loại CẢ 4 khỏi danh sách khảm).
+// Bí kíp "cuộn EXP" 30104-30107 không được KHẢM (InlayView.js:133-139 loại cả 4; CompoundView.js:61,389
+// cũng loại cả 4 khỏi danh sách bí kíp ĐÍCH). 30105 "Bí Kíp Ninja" vẫn LÀM LIỆU được: dòng
+// `CompoundView.js:652` chỉ nằm trong refreshInventoryMaterials (chọn đích), không phải getAssistTactic
+// (danh sách liệu) — config 30105 có `forge_coin 1000` nên nó cho exp như mọi cuộn khác.
 const EXP_SCROLL_IDS = [30104, 30105, 30106, 30107];
-const NOT_MATERIAL = 30105; // CompoundView.js:652: "Bí Kíp Ninja" không làm liệu được
+const TARGET_LOCKED = 30105; // CompoundView.js:61,197,389,652: "Bí Kíp Ninja" không làm bí kíp ĐÍCH
 
 // J78 (#154) — GM BỚT bí kíp của một `equip_id`: chọn đúng bản ghi nào được xoá.
 // Luật (chủ game): chỉ xoá bản Lv1 hoặc bản CHƯA KHẢM (`pos = 0`, `hero_id = 0`), ưu tiên lv thấp;
@@ -82,4 +84,4 @@ function removable(list, equipId, want) {
   return { ids, available: pool.length, short: ids.length < n };
 }
 
-module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, NOT_MATERIAL, removable };
+module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, TARGET_LOCKED, removable };

@@ -327,29 +327,36 @@ function loadFromCommit(rel) {
       { id: 101, equip_id: withPos1.id, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 },   // đích
       { id: 102, equip_id: withPos6.id, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 },   // liệu
       { id: 103, equip_id: withPos1.id, lv: 2, exp: 30, pos: 0, status: 0, hero_id: 0 },  // liệu (lv2)
+      // J84 #158: "Bí Kíp Ninja" 30105 LÀM LIỆU được (chỉ bị loại khỏi danh sách ĐÍCH, CompoundView.js:652).
+      { id: 104, equip_id: 30105, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 },
     ];
     await offline();
     await sql(`UPDATE characters SET data = jsonb_set(jsonb_set(coalesce(data,'{}'::jsonb), '{misc}',
-      coalesce(data->'misc','{}'::jsonb) || jsonb_build_object('secrets', $2::jsonb, 'secretSeq', '{"next":104}'::jsonb)), '{misc,secrets}', $2::jsonb)
+      coalesce(data->'misc','{}'::jsonb) || jsonb_build_object('secrets', $2::jsonb, 'secretSeq', '{"next":105}'::jsonb)), '{misc,secrets}', $2::jsonb)
       WHERE id = $1`, [me, JSON.stringify(S0)]);
     await relogin();
     list = await secretsOf();
-    check(list.length === 3, "[#138] GetSecrets trả đủ 3 bản ghi đã dựng (thực tế " + list.length + ")");
+    check(list.length === 4, "[#138] GetSecrets trả đủ 4 bản ghi đã dựng (thực tế " + list.length + ")");
 
     const fromUp = c.packets.length;
     const expGain = expectMaterialExp(S0[1]) + expectMaterialExp(S0[2]);
-    const expTarget = expectAddExp(S0[0], expGain);
-    const up = await c.ask("UpgradeSecret", [101, "102,103"]);
-    check(!up.error, "[#138] UpgradeSecret ghép 2 liệu vào bí kíp đích không lỗi", JSON.stringify(up.error || {}));
+    // Đối chứng DƯƠNG của #158: thêm 30105 vào lô liệu — nếu server còn chặn "Bí Kíp Ninja không thể làm
+    // vật liệu" thì lệnh dưới ĐỎ (đó chính là bug người chơi báo).
+    const exp30105 = expectMaterialExp(S0[3]);
+    check(exp30105 === Number((equipCfg[30105] || {}).forge_coin),
+      "[#158] EXP của liệu 30105 = forge_coin " + (equipCfg[30105] || {}).forge_coin + " (không phải 0)");
+    const expTargetWith30105 = expectAddExp(S0[0], expGain + exp30105);
+    const up = await c.ask("UpgradeSecret", [101, "102,103,104"]);
+    check(!up.error, "[#158] UpgradeSecret nhận 30105 làm LIỆU (không còn 'Bí Kíp Ninja không thể làm vật liệu')", JSON.stringify(up.error || {}));
     list = await secretsOf();
     const tgt = list.find((r) => Number(r.id) === 101);
-    check(!!tgt && Number(tgt.lv) === expTarget.lv && Number(tgt.exp) === expTarget.exp,
-      "[#138] đích lên đúng cấp/exp theo công thức client (lv " + expTarget.lv + " exp " + expTarget.exp + ")",
+    check(!!tgt && Number(tgt.lv) === expTargetWith30105.lv && Number(tgt.exp) === expTargetWith30105.exp,
+      "[#138] đích lên đúng cấp/exp theo công thức client (lv " + expTargetWith30105.lv + " exp " + expTargetWith30105.exp + ")",
       JSON.stringify(tgt || {}));
-    check(!list.some((r) => Number(r.id) === 102 || Number(r.id) === 103),
-      "[#138] liệu bị TIÊU khỏi kho (còn " + list.length + " bản ghi)");
+    check(!list.some((r) => Number(r.id) === 102 || Number(r.id) === 103 || Number(r.id) === 104),
+      "[#158] liệu bị TIÊU khỏi kho, kể cả 30105 (còn " + list.length + " bản ghi)");
     const pushesUp = c.packets.slice(fromUp);
-    check([102, 103].every((id) => pushesUp.some((p) => p.func_name === "DeleteSecret" && Number((p.data || {}).secret) === id)) &&
+    check([102, 103, 104].every((id) => pushesUp.some((p) => p.func_name === "DeleteSecret" && Number((p.data || {}).secret) === id)) &&
       pushesUp.some((p) => p.func_name === "Secret" && Number(((p.data || {}).secret || {}).id) === 101),
       "[#138] push DeleteSecret (payload = chính id) cho 2 liệu + push Secret cho đích (client vẽ lại tab)");
 

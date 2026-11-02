@@ -55,6 +55,34 @@ const BOX_DRAWS_SHAPE = { 1: 0, 2: 0 };
 //   misc (fightProgress, evMails = THƯ, beasts, blacks, evKeyValues, …) → data.misc
 //   server_id, user_id/user_name, online → phiên đăng nhập (index.js/state.registerOnline)
 // Chats thế giới KHÔNG thuộc nhân vật: state chung theo server (server_store) — giới hạn đã biết (T5b).
+// #159: chuẩn hoá kỹ năng thiên phú của MỘT state vừa nạp (xem chú thích trong applyData).
+const TF_SLOTS = [11, 12];
+function normalizeTfSkill(st) {
+  for (const h of Object.values(st.heroes || {})) {
+    const cfg = S.heroCfg[Number(h.hero_id)] || {};
+    for (const s of TF_SLOTS) {
+      if (!Number(cfg["skill_id_" + s])) continue;      // ninja không có ô thiên phú này
+      const key = "skill_" + s + "_lv";
+      if (!(Number(h[key]) > 0)) h[key] = 1;            // Lv 0 → 1; ô đã > 0 không đụng
+    }
+  }
+  return st;
+}
+
+// Ghi bền những bản ghi ninja mà DB còn Lv 0 (rows = dữ liệu thô vừa đọc từ character_heroes).
+async function saveTfSkillDefaults(client, characterId, st, rows) {
+  for (const r of rows || []) {
+    const id = Number(r.hero_id);
+    const h = st.heroes[id];
+    if (!h) continue;
+    const before = r.data || {};
+    const changed = TF_SLOTS.some((s) => Number((S.heroCfg[id] || {})["skill_id_" + s]) && !(Number(before["skill_" + s + "_lv"]) > 0));
+    if (!changed) continue;
+    await client.query("UPDATE character_heroes SET data = $1 WHERE character_id = $2 AND hero_id = $3",
+      [JSON.stringify(h), characterId, id]);
+  }
+}
+
 function applyData(st, row, heroes, items, equips) {
   const { attr } = st;
   attr.team_name = row.name;
@@ -82,6 +110,10 @@ function applyData(st, row, heroes, items, equips) {
     const id = Number(h.hero_id);
     st.heroes[id] = Object.assign({ hero_id: id, lv: 1, exp: 0 }, h.data || {});
   }
+  // #159 (luật chủ game 2/11): kỹ năng THIÊN PHÚ (ô 11/12) mặc định Lv 1. Bản ghi cũ Lv 0 được nâng
+  // ngay tại đây — MỘT chỗ chuẩn hoá lúc nạp nhân vật, không cần migration; ô đã > 0 giữ nguyên, ninja
+  // không có thiên phú ở ô đó giữ 0. getOrCreate ghi lại bền các bản ghi vừa đổi.
+  normalizeTfSkill(st);
   for (const it of items) st.items[Number(it.item_id)] = Number(it.amount);
   for (const eq of equips) st.equips[Number(eq.equip_id)] = Number(eq.amount);
   st.player.id = Number(row.id);
@@ -120,6 +152,8 @@ async function getOrCreate(accountId, serverId, username) {
       await client.query("COMMIT");
       const st = buildState(accountId, username);
       applyData(st, rows[0], heroes.rows, items.rows, equips.rows);
+      // #159: bản ghi cũ Lv 0 vừa được nâng Lv 1 lúc nạp — ghi lại bền ngay (không cần migration).
+      await saveTfSkillDefaults(client, rows[0].id, st, heroes.rows);
       st.server_id = serverId;
       return { created: false, state: st };
     }

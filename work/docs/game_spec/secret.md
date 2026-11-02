@@ -33,7 +33,7 @@ Record client dựng từ reply (`Tactic` constructor, `Tactic.js:22-29`):
 - Không giới hạn số liệu 1 lần: `CompoundView.use_tactics` nhận mọi bí kíp được chọn (`CompoundItemRender.js:82`), không thấy cap.
 - **Không tốn vàng/kim cương**: `CompoundView.toUpgrade` (`CompoundView.js:586-643`) chỉ kiểm trần cấp, có liệu, liệu không đang khảm; không có lệnh trừ tiền.
 - Không cho lấy bí kíp **đang khảm** làm liệu (`CompoundView.js:601-606`, prompt `CompoundView_yizhuangbeimijibunengzuoweicailiao`).
-- Bí kíp "cuộn EXP" 30104/30105/30106/30107: **30105 bị loại khỏi danh sách liệu** (`CompoundView.js:652`), cả 4 không được khảm (`InlayView.js:133-139`).
+- Bí kíp "cuộn EXP" 30104/30105/30106/30107: cả 4 **không được khảm** (`InlayView.js:133-139`) và bị loại khỏi danh sách bí kíp **ĐÍCH** (`CompoundView.js:61,197,389`; `refreshInventoryMaterials` `CompoundView.js:652`). **30105 "Bí Kíp Ninja" VẪN LÀM LIỆU được**: dòng 652 chỉ lọc đích, `getAssistTactic` (danh sách liệu) không loại nó, config `30105` có `forge_coin 1000` ⇒ exp như mọi cuộn khác (J84 #158 sửa luật J61 đọc sai).
 - **Nguồn lấy bí kíp**: chưa xác định (lý do: client không có màn mua bí kíp riêng; trong `work/server` không có store bí kíp, không lệnh nào push `Secret`). Có nhiệm vụ ngày "Mua bí kíp – mua 5 bí kíp tại cửa hàng bí kíp" (`daily_task.task_type = 2`) ⇒ tồn tại cửa hàng bí kíp ở server thật nhưng client không có UI riêng (đã tìm: `grep -rn "ShopTactic|ID_SHOP" work/client/src`).
 - Python đã dùng:
   `python3 -c "import json;d=json.load(open('ConfigData.json'));print([r for r in d['equip'] if r.get('type')==2][:6])"`
@@ -64,6 +64,6 @@ Record client dựng từ reply (`Tactic` constructor, `Tactic.js:22-29`):
 | GetSecrets | `work/server/handlers/zzz_secrets.js` (kho `state.js` `secretsList`) | **đúng** (J61 #138) | trả đủ bản ghi trong `misc.secrets`; bí kíp rơi từ Học viện đi vào kho này (`state.grantEquip`), KHÔNG vào túi nhẫn |
 | Secret (push) | `state.js` `pushSecret` (mọi đường đổi bí kíp) | **đúng** (J61 #138) | một bản ghi `{id,lv,exp,pos,status,hero_id,equip_id}`, push TRƯỚC reply |
 | DeleteSecret (push) | `state.js` `pushSecretDelete` (liệu bị ăn) | **đúng** (J61 #138) | payload = chính ID; client không gửi lệnh này |
-| UpgradeSecret | `work/server/handlers/zzz_secrets.js` + `secrets_store.js` | **đúng** (J61 #138) | EXP liệu theo `CompoundView.js:154-159`, trần cấp `SchoolConst`, liệu bị XOÁ; từ chối bí kíp đang khảm / 30105 |
+| UpgradeSecret | `work/server/handlers/zzz_secrets.js` + `secrets_store.js` | **đúng** (J61 #138, sửa J84 #158) | EXP liệu theo `CompoundView.js:154-159`, trần cấp `SchoolConst`, liệu bị XOÁ; từ chối bí kíp đang khảm; **30105 làm liệu được** nhưng không làm ĐÍCH |
 | WearSecret | `work/server/handlers/zzz_secrets.js` | **đúng phần bí kíp** (J61 #138) | ô theo `equip.skill_pos`; pos 101..106 (NGỌC) vẫn lỗi "chưa hỗ trợ" — ngọc còn nằm trong túi nhẫn (`UpgradeGem`) |
 | UnWearSecret | `work/server/handlers/zzz_secrets.js` | **đúng** (J61 #138) | về `pos 0 / status 0 / hero_id 0` |
