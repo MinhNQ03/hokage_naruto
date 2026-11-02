@@ -39,7 +39,11 @@ verify_release() {  # verify_release <lang> <version>
   local d v rel
   d=$(lang_dir "$1"); v=$2; rel="$d/releases/$v"
   [ -d "$rel" ] || die "không có bản $v trong $d/releases"
-  ( cd "$rel" && [ -f .md5sums ] && md5sum -c --quiet .md5sums >/dev/null ) || die "md5 tệp trong bản $v SAI (tải lên hỏng?)"
+  [ -f "$rel/.md5sums" ] || die "bản $v thiếu .md5sums — không kiểm được tệp"
+  # J59: bản "về đúng như gói" có LỚP ĐÈ RỖNG ⇒ .md5sums rỗng (md5sum -c từ chối tệp rỗng, không phải lỗi).
+  if [ -s "$rel/.md5sums" ]; then
+    ( cd "$rel" && md5sum -c --quiet .md5sums >/dev/null ) || die "md5 tệp trong bản $v SAI (tải lên hỏng?)"
+  fi
   command -v node >/dev/null 2>&1 || die "không có node trên VPS để kiểm manifest"
   node "$ROOT/.hotfix_verify.js" "$rel" >/dev/null || die "manifest của bản $v không hợp lệ"
   log "kiểm xong $1 $v (md5 + manifest)"

@@ -1074,6 +1074,118 @@ async function main() {
     JSON.stringify(seen.filter((x) => x.status !== 200)));
   check("bộ phát hành ĐÚNG (1.0.5.2) thì cùng trạng thái máy tải được (đối chứng dương)", rD2.restarted === true);
 
+  // ================================================================ E4. J59: VỀ ĐÚNG NHƯ GÓI
+  log("E4. J59: --to pkg = bản MỚI có LỚP ĐÈ RỖNG (assets {}, không tệp) ⇒ máy xoá hết tệp đè, chạy code gói");
+  const OUT_PKG = path.join(tmp, "outpkgrb");
+  const pkgDry = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--rollback", "--to", "pkg", "--dry-run"],
+    { env: Object.assign({}, process.env, { SSH_BIN: "/bin/false" }) });
+  check("hotfix.sh --rollback --to pkg --dry-run chạy được (không gọi mạng) và nói rõ lớp đè RỖNG",
+    pkgDry.code === 0 && /pkg/.test(pkgDry.out) && /lớp đè RỖNG/.test(pkgDry.out),
+    pkgDry.out.split("\n").filter((l) => /pkg|RỖNG|LỖI/.test(l)).join(" | ").slice(0, 160));
+  const pkgRb = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--rollback", "--to", "pkg", "--out", OUT_PKG], { env: sshEnv });
+  check("J59 --rollback --to pkg (ssh giả) phát hành bản MỚI 1.0.5.6 cao hơn mọi bản đã phát",
+    pkgRb.code === 0 && fs.readlinkSync(path.join(remoteRoot, "vn/current")) === "releases/1.0.5.6",
+    pkgRb.out.split("\n").filter((l) => /PHÁT HÀNH|RỖNG|LỖI/.test(l)).join(" | ").slice(0, 160));
+  const pkgDir = path.join(remoteRoot, "vn/releases/1.0.5.6");
+  const pmPkg = readJson(path.join(pkgDir, "project.manifest"));
+  check("J59 manifest bản pkg: version 1.0.5.6, overlay:true, assets RỖNG {}",
+    pmPkg.version === "1.0.5.6" && pmPkg.overlay === true && Object.keys(pmPkg.assets).length === 0, JSON.stringify(pmPkg.assets));
+  const pkgFiles = M.walkFiles(pkgDir).map((f) => f.rel).sort();
+  check("J59 bộ pkg KHÔNG có tệp nào (chỉ manifest + changes.json + .md5sums)",
+    JSON.stringify(pkgFiles) === JSON.stringify([".md5sums", "changes.json", "project.manifest", "version.manifest"]), pkgFiles.join(","));
+  check("J59 changes.json ghi mode rollback-pkg, đích pkg, 0 tệp",
+    (() => { const c = readJson(path.join(pkgDir, "changes.json")); return c.mode === "rollback-pkg" && c.target === "pkg" && c.changedCount === 0 && c.emptyOverlay === true; })());
+  const vfPkg = run(process.execPath, [path.join(WORK, "deploy/hotfix_verify.js"), pkgDir]);
+  check("J59 hotfix_verify CHẤP NHẬN bộ rỗng khi có cờ overlay", vfPkg.code === 0 && /LỚP ĐÈ RỖNG/.test(vfPkg.out), vfPkg.out.trim().slice(0, 150));
+  const vfPkg2 = run(process.execPath, [path.join(WORK, "deploy/hotfix_verify.js"), pkgDir, "--write-sums"]);
+  check("J59 hotfix_verify --write-sums trên bộ rỗng không ghi dòng md5 hỏng (tệp .md5sums rỗng)",
+    vfPkg2.code === 0 && fs.readFileSync(path.join(pkgDir, ".md5sums"), "utf8").trim() === "");
+  const noOverlayDir = path.join(tmp, "pkgnooverlay/vn/1.0.5.6");
+  fs.mkdirSync(noOverlayDir, { recursive: true });
+  const pmNoOverlay = Object.assign({}, pmPkg);
+  delete pmNoOverlay.overlay;
+  fs.writeFileSync(path.join(noOverlayDir, "project.manifest"), JSON.stringify(pmNoOverlay));
+  fs.writeFileSync(path.join(noOverlayDir, "version.manifest"), fs.readFileSync(path.join(pkgDir, "version.manifest")));
+  const vfNoOverlay = run(process.execPath, [path.join(WORK, "deploy/hotfix_verify.js"), noOverlayDir]);
+  check("ĐỐI CHỨNG ÂM J59: bộ rỗng KHÔNG có cờ overlay ⇒ hotfix_verify FAIL",
+    vfNoOverlay.code !== 0 && /assets/.test(vfNoOverlay.out), vfNoOverlay.out.trim().slice(0, 140));
+  const pushNoOverlay = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--dir", noOverlayDir], { env: sshEnv });
+  check("ĐỐI CHỨNG ÂM J59: hotfix.sh KHÔNG đẩy bộ rỗng thiếu cờ overlay", pushNoOverlay.code !== 0);
+
+  // ---- máy ở 1.0.5.1 (đè JS + ảnh) nhận bản rỗng: Android + iOS giả lập
+  const pkgTree = M.treeFromDir(base, "vn");
+  const devicePkgCases = [];
+  { // Android
+    const dev = materializeDevice(path.join(devRoot, "pkg-android"), base, stateAfter(base, [out1], "máy Android @1.0.5.1"));
+    const req = [];
+    const r = await runDevice(dev, { request: (x) => { req.push(x.url); return null; } });
+    check("J59 Android @1.0.5.1 nhận bản rỗng: áp xong + khởi động lại, KHÔNG tải tệp nào",
+      r.restarted === true && r.errors.length === 0 && !req.some((u) => /\/vn\/(src|res)\//.test(u)),
+      JSON.stringify({ restarted: r.restarted, errors: r.errors, req: req.length }));
+    check("J59 Android: tệp đè JS + ảnh BỊ XOÁ khỏi writable/hf_vn/",
+      !fs.existsSync(path.join(dev.writable, "hf_vn/src/a.js")) && !fs.existsSync(path.join(dev.writable, "hf_vn/res/img.png")));
+    check("J59 Android: trạng thái = 1.0.5.6 với assets RỖNG",
+      deviceState(dev) === "1.0.5.6" && Object.keys(readJson(path.join(dev.writable, "hf_vn/project.manifest")).assets).length === 0);
+    check("J59 Android: nội dung hiệu lực = ĐÚNG code gói (không còn bản đè)",
+      diffContent(deviceContent(dev, base), pkgTree).length === 0, diffContent(deviceContent(dev, base), pkgTree).join(","));
+    devicePkgCases.push(["Android", dev, base]);
+  }
+  { // iOS (gói thiếu 615 khoá res/BGM, Config khác md5)
+    const iosBasePkg = path.join(tmp, "base-ios-pkg");
+    buildIosBase(iosBasePkg, base);
+    const rIosMan = run(process.execPath, [path.join(WORK, "tools/pack/manifest.js"), "--root", iosBasePkg, "--version", "1.0.5", "--server", SERVER]);
+    const dev = materializeDevice(path.join(devRoot, "pkg-ios"), iosBasePkg, stateAfter(iosBasePkg, [out1], "máy iOS @1.0.5.1"));
+    const req = [];
+    const r = await runDevice(dev, { request: (x) => { req.push(x.url); return null; } });
+    check("J59 iOS @1.0.5.1 nhận CÙNG bản rỗng: áp xong + khởi động lại, không tải tệp nào",
+      rIosMan.code === 0 && r.restarted === true && r.errors.length === 0 && !req.some((u) => /\/vn\/(src|res)\//.test(u)),
+      JSON.stringify({ restarted: r.restarted, errors: r.errors }));
+    check("J59 iOS: tệp đè JS + ảnh BỊ XOÁ, trạng thái = 1.0.5.6 với assets RỖNG, nội dung = code gói iOS",
+      !fs.existsSync(path.join(dev.writable, "hf_vn/src/a.js")) && !fs.existsSync(path.join(dev.writable, "hf_vn/res/img.png")) &&
+      deviceState(dev) === "1.0.5.6" &&
+      fs.readFileSync(path.join(dev.bundle, "res/ConfigData.json"), "utf8") === fs.readFileSync(path.join(iosBasePkg, "res/ConfigData.json"), "utf8") &&
+      diffContent(deviceContent(dev, iosBasePkg), M.treeFromDir(iosBasePkg, "vn")).length === 0,
+      diffContent(deviceContent(dev, iosBasePkg), M.treeFromDir(iosBasePkg, "vn")).join(","));
+    devicePkgCases.push(["iOS", dev, iosBasePkg]);
+  }
+  // "Chạy code gói": theo ĐÚNG search path sau khi main.js native sửa ⇒ engine nạp tệp TRONG GÓI.
+  const ipaMainPkg = path.join(WORK, "ipa/Payload/Ninja Rebirth: Monster Reborn.app/main.js");
+  if (fs.existsSync(ipaMainPkg)) {
+    for (const [name, dev, baseRoot] of devicePkgCases) {
+      const sp = searchPathsOf(dev, ipaMainPkg);
+      const gotJs = resolveKey(sp.paths, dev, "src/a.js");
+      const gotImg = resolveKey(sp.paths, dev, "res/img.png");
+      check("J59 " + name + ": search path KHÔNG còn tệp đè ⇒ engine nạp code/ảnh TRONG GÓI",
+        sp.error === null && !!gotJs && !!gotImg &&
+        path.resolve(gotJs.abs) === path.resolve(path.join(dev.bundle, "src/a.js")) && gotJs.text === "var A = 1;\n" &&
+        path.resolve(gotImg.abs) === path.resolve(path.join(dev.bundle, "res/img.png")) &&
+        fs.readFileSync(gotImg.abs, "utf8") === fs.readFileSync(path.join(baseRoot, "res/img.png"), "utf8"),
+        sp.error || JSON.stringify({ js: gotJs && gotJs.via, img: gotImg && gotImg.via }));
+    }
+  }
+  // ---- mặc định: KHÔNG có bản trước trong history ⇒ --rollback tự chọn đích pkg
+  const remote2 = path.join(tmp, "remote2");
+  fs.mkdirSync(path.join(remote2, "vn/releases"), { recursive: true });
+  fs.cpSync(path.join(remoteRoot, "vn/releases/1.0.5.1"), path.join(remote2, "vn/releases/1.0.5.1"), { recursive: true });
+  fs.writeFileSync(path.join(remote2, "vn/history"), "1.0.5.1\n");
+  fs.symlinkSync("releases/1.0.5.1", path.join(remote2, "vn/current"));
+  const sshEnv2 = Object.assign({}, sshEnv, { HOTFIX_REMOTE_DIR: remote2 });
+  const defPkg = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--rollback", "--out", path.join(tmp, "outdefpkg")], { env: sshEnv2 });
+  check("J59 --rollback khi KHÔNG có bản trước trong history ⇒ mặc định đích pkg (phát bản mới lớp đè rỗng)",
+    defPkg.code === 0 && /pkg/.test(defPkg.out) &&
+    fs.readlinkSync(path.join(remote2, "vn/current")) === "releases/1.0.5.2" &&
+    Object.keys(readJson(path.join(remote2, "vn/releases/1.0.5.2/project.manifest")).assets).length === 0 &&
+    readJson(path.join(remote2, "vn/releases/1.0.5.2/project.manifest")).overlay === true,
+    defPkg.out.split("\n").filter((l) => /pkg|PHÁT HÀNH|LỖI/.test(l)).join(" | ").slice(0, 170));
+  // make.js GIỮ NGUYÊN: vẫn từ chối bản không có thay đổi so với gói (không sinh bộ rỗng qua make.js)
+  const sameClient = writeClient(path.join(tmp, "same"), { "a.js": "var A = 1;\n" });
+  const rNoChange = run(process.execPath, [path.join(TOOLS, "hotfix/make.js"), "--base", base, "--client", sameClient,
+    "--decoded", path.join(tmp, "nodeco"), "--brand", path.join(tmp, "nobrand"), "--version", "1.0.5.7",
+    "--server", SERVER, "--out", path.join(tmp, "outnochange")]);
+  check("J59 make.js GIỮ NGUYÊN: từ chối khi không có tệp nào phải phát so với gói",
+    rNoChange.code !== 0 && /không có tệp nào phải phát/.test(rNoChange.out), rNoChange.out.split("\n").filter((l) => /LỖI/.test(l)).join(" | ").slice(0, 140));
+
+
   // ================================================================ I. kiểm tĩnh hook phát hành
   log("I. Hook phát hành: pack.sh nhúng sửa main.js native + manifest đúng, server không còn manifest giả");
   const packSh = fs.readFileSync(path.join(WORK, "tools/pack/pack.sh"), "utf8");

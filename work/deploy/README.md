@@ -247,6 +247,7 @@ NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.2 --dry
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.2
 # 3. LÙI BẢN = phát bản MỚI có lớp đè của bản đích (không trỏ symlink về bản cũ, không cần gói gốc)
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to 1.0.5.1
+NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to pkg   # bản ĐẦU TIÊN hỏng (history không có bản trước ⇒ mặc định): bản rỗng ⇒ máy xoá hết tệp đè, chạy code gói
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status
 ```
 
