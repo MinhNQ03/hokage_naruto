@@ -283,4 +283,7 @@ module.exports = {
   NAME, MAX_RANK, START_MIN, START_MAX, OPEN_LV, NPC_BASE, TEAM_SIZE, BANDS,
   bag, ensureLoaded, save, idle, rankOf, holder, ensureRank, swapWin, unswap, setRank, purge, remove,
   isNpcId, npcRankOf, npcId, npcRow, npcTeam, qualityAt, levelAt, teamPower, saveCard, cardOf, at, matchRanks,
+  // J63: tên NPC sinh từ bảng config lastname/male_firstname — dùng CHUNG cho Lôi Đài (dark_arena.js)
+  // thay vì chép lại luật đặt tên.
+  npcName,
 };

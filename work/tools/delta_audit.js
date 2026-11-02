@@ -71,6 +71,8 @@ function snap() {
   }
   out["_skill_points"] = handlers.SkillUpgradeInfo().leftCount;
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
+  // J63 (#137): lượt Lôi Đài là bộ đếm RIÊNG (server/dark_arena.js) — goods2 12001 phải trừ số này.
+  out["_dark_fights"] = Number((S.misc.darkArena || {}).fightCount) || 0;
   // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
   // Đội hình thủ bang chiến (#87): lưu trong S.misc.groupLineup.ids nên phải có khoá để case thấy thay đổi.
@@ -209,7 +211,11 @@ const CASES = [
   // fightCount = số lượt ĐÃ đánh (còn lại = DAILY_FIGHTS - fightCount) nên mua lượt phải giảm nó.
   { cmd: "BuyGoods2", params: [3001], setup: () => { S.arena.fight_count = 5; }, expect: { "attr.stone": -50, "_arena_fights": -5 }, negativeGain: ["_arena_fights"], note: "50 KC -> +5 lượt đấu trường (fightCount giảm)" },
   { cmd: "BuyGoods2", params: [9101], expect: { "attr.stone": -20, "_skill_points": 20 }, note: "20 KC -> 20 điểm kỹ năng" },
-  { cmd: "BuyGoods2", params: [12001], errorOnly: true, note: "type 14 chưa model -> lỗi, không mất KC" },
+  // J63 (#137): goods2 12001 = "影之竞技场购买N次" (type 14, value +3 lượt LÔI ĐÀI) — trước đây trả
+  // "chưa hỗ trợ" nên nút "Mua" của Lôi Đài không bao giờ chạy.
+  { cmd: "BuyGoods2", params: [12001], setup: () => { S.misc.darkArena = { rank: 150, fightCount: 3, totalPoint: 0, lastAccrue: 0 }; },
+    expect: { "attr.stone": -100, "_dark_fights": -3 }, negativeGain: ["_dark_fights"],
+    note: "100 KC -> +3 lượt Lôi Đài (fightCount giảm), KHÔNG đụng lượt Đấu trường" },
   { cmd: "BuyShopGoods", params: () => shopArgs(), anyGain: true, note: "mua vật phẩm shop -> trừ tiền, nhận vật phẩm" },
   { cmd: "SellItem", setup: () => S.addItem(item, 3), params: [item, 1], expect: { ["item." + item]: -1, "attr.gold": (CONF.item.find((r) => r.id === item) || {}).sell_price }, note: "bán vật phẩm theo sell_price" },
   { cmd: "SellEquip", params: [equipId, 1], expect: { ["equip." + equipId]: -1, "attr.gold": (CONF.equip.find((r) => r.id === equipId) || {}).offer_pc }, note: "bán trang bị theo offer_pc" },
@@ -506,6 +512,22 @@ const CASES = [
   { cmd: "SetArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _lineups_1: 2 }, note: "lưu đội hình đấu trường" },
   { cmd: "SetArenaLineup", params: [2, String(tfHero)], expect: { _lineups_2: 1 }, note: "lưu đội hình phòng thủ" },
   { cmd: "SetDarkArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _dark_lineups_1: 2 }, note: "lưu đội hình bóng tối" },
+  // J63 (#137): nút "Nhận" của Lôi Đài đã model — điểm TÍCH LUỸ (misc.darkArena.totalPoint) chuyển
+  // thành Xu Kage (ActiveItem type 7 -> attr.dark_arena_point) và ô tổng về 0. Trước đây lệnh này nằm
+  // trong nhóm errorOnly "chưa model".
+  {
+    cmd: "ReceiceDarkArenaRecordPoint",
+    setup: () => {
+      // 500 điểm đã tích, mốc tích luỹ = BÂY GIỜ (không phát sinh thêm giờ nào trước khi gọi) ⇒ số nhận
+      // đúng bằng 500 bất kể test chạy lúc mấy giờ.
+      const now = Math.floor(Date.now() / 1000);
+      S.misc.darkArena = { rank: 150, fightCount: 0, totalPoint: 500, lastAccrue: now };
+      return 500;
+    },
+    params: [],
+    expect: (pt) => ({ "attr.dark_arena_point": Number(pt) || 500 }),
+    note: "nhận Xu Kage đã tích luỹ (điểm tích luỹ -> attr.dark_arena_point)",
+  },
   { cmd: "CrossSetArenaLineup", params: [2, String(beastHero), String(tfHero), ""], expect: { _cross_lineups_2: 2 }, note: "đội hình đấu trường liên server: 2 cột" },
   { cmd: "CrossSetDarkArenaLineup", params: [1, String(beastHero), "", ""], expect: { _cross_dark_lineups_1: 1 }, note: "đội hình bóng tối liên server" },
   // Mở khoá Vĩ thú đúng luật beast.md: cần hồn của CHÍNH ninja đó (20,40,…,180). Tài khoản mới không có
@@ -560,7 +582,7 @@ const CASES = [
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
     "SetGroupRole", "TransferBoss",
     "Worship", "ReceiveWorship", "GetWorShipGold",
-    "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
+    "CreateOrder", "RechargeSuccess",
     "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
     "NoEndSkipLayer", "DeleteSecret",
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (

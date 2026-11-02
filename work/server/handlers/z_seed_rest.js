@@ -6,8 +6,11 @@ const S = require("../state");
 // rank.def_heros_1..3 (ShadowView.js:107-183, CrossPkView.js:149-183) và, khi chuỗi RỖNG, tự gửi
 // SetDarkArenaLineup bằng ninja của mình. Trước T4c mock trả sẵn 5 ninja 10010 cấp 100 (tài khoản mới
 // không có ninja nào như vậy). Nay lấy từ đội hình đã lưu của nhân vật (S.arena.*_lineups).
-const savedLineup = (bag, col) => {
-  const ids = ((bag[1] || [])[col] || []).filter((id) => S.heroes[id]);
+// J63 (#137): đội THỦ là cột 2 (`SetDarkArenaLineup [2, …]`), KHÔNG phải cột 1 (đội công) — trước đây
+// đọc `bag[1]` nên màn Lôi Đài vẽ đội công vào chỗ "Đội hình thủ". Màn Lôi Đài nay do
+// handlers/zzz_dark_arena.js trả (có đủ hạng/atk_heros/hour_point); hàm này chỉ còn cho 2 chế độ LSV.
+const savedLineup = (bag, col, team) => {
+  const ids = (((bag || {})[team || 2] || [])[col] || []).filter((id) => S.heroes[id]);
   return ids.length ? JSON.stringify(ids.map((hero_id) => ({ hero_id }))) : "";
 };
 const rankBlock = (bag) => ({ rank: 0, def_heros_1: savedLineup(bag, 0), def_heros_2: savedLineup(bag, 1), def_heros_3: savedLineup(bag, 2) });
@@ -21,7 +24,8 @@ module.exports = {
   // Đội hình bang chiến của một thành viên: chưa ai lưu (SetGroupFightLineup chưa model) ⇒ rỗng, không
   // bịa 5 ninja cấp 100 không có trong tài khoản (bug #8x, bang_hoi.md "Hiện trạng mock").
   CrossArenaInfo: () => ({ rank: rankBlock(S.arena.cross_lineups), fightCount: 0 }),
-  DarkArenaInfo: () => ({ rank: rankBlock(S.arena.dark_lineups), fightCount: 0 }),
+  // J63: `DarkArenaInfo` (Lôi Đài, chế độ MỞ) chuyển sang handlers/zzz_dark_arena.js — bản cũ chỉ trả
+  // `rank + fightCount`, thiếu atk_heros_*/lastFightTime/hour_point/total_point (bug #137).
   CrossDarkArenaInfo: () => ({ rank: rankBlock(S.arena.cross_dark_lineups), fightCount: 0 }),
   Get: () => ({ key: "", value: 0 }),
   Chat: (params) => ({

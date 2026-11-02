@@ -10,6 +10,7 @@
 //   battlepass      bảng BATTLE PASS (badge ở làng)
 //   lottery         vòng quay "Số rút thưởng" (Hoạt động → vòng quay)
 //   arena           Đấu Trường (PkView)
+//   shadow          Lôi Đài Kage (ShadowView — bóng tối, mở ở cấp 52 + >=15 ninja)
 //   shop[:tab]      shop Ninja; tab: ninja|mystery|gold|sp|stone|boruto  (mặc định ninja)
 //   bag             balô (BagMainLayer)
 //   beast           Vĩ thú nâng cấp (TailsUpgrade)
@@ -55,6 +56,12 @@ const SCREENS = {
     markers: ["Khiêu chiến", "Lịch sử", "Bảng XH"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goPkArea();`),
     then: ["VÀO ĐẤU TRƯỜNG"],
+  },
+  // Lôi Đài Kage (bóng tối) — J63/#137: màn `modules/Shadow/ShadowView.js`. Nhãn nút lấy từ LANSTR
+  // (PkView_explain/rank/notes: "Quy tắc"/"Bảng XH"/"Lịch sử"), "Đổi thưởng" + "Khiêu chiến" của màn này.
+  shadow: {
+    markers: ["Quy tắc", "Bảng XH", "Lịch sử", "Đổi thưởng"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goShadowPkArea();`),
   },
   bag: {
     markers: ["Trang bị", "Túi"],

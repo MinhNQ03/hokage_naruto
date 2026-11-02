@@ -165,6 +165,9 @@ const MISC_KINDS = {
   noEnd: ["progress", "tháp vô hạn: tầng theo từng độ khó"],
   lastNoEnd: ["progress", "tháp vô hạn: độ khó đang chọn (lệnh After không gửi kèm)"],
   achievements: ["progress", "thành tựu đã nhận"],
+  // J63 (#137): Lôi Đài Kage — hạng, lượt khiêu chiến trong ngày, Xu Kage đã tích và mốc tích luỹ.
+  // Là TIẾN ĐỘ (T5b lưu DB); `fightCount` reset 05:00 ở side_effects.resetDayCounters.
+  darkArena: ["progress", "Lôi Đài: hạng, lượt/ngày, Xu Kage đã tích + mốc tích luỹ (dark_arena.js)"],
   beasts: ["progress", "Vĩ thú đã mở (bậc/exp từng con, beast_store.js)"],
   chargesCd: ["transient", "CD đấu trường/bóng tối (mốc BẮT ĐẦU, giây) — hết sau 600 s; KHÔNG xoá khi thoát vì client đếm tiếp (#120)", "arena_cd"],
   chargesCounters: ["progress", "bộ đếm ngày của lệnh trả phí (làm mới nhiệm vụ, loa)"],
