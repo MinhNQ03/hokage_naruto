@@ -40,7 +40,7 @@ const ROOT = path.join(__dirname, "../..");
 const REPO = path.join(ROOT, "..");
 const CLIENT = path.join(ROOT, "client/src");
 const PORTS = require(path.join(__dirname, "../ports"));
-const WebSocket = require(path.join(SERVER, "node_modules/ws"));
+const WSC = require(path.join(__dirname, "../ws_client")); // client WS dùng chung: khớp reply theo func_name
 const { Client: Pg } = require(path.join(SERVER, "node_modules/pg"));
 const dbcfg = require(path.join(SERVER, "db/config"));
 const MINERAL = require(path.join(SERVER, "mineral_state")); // yieldOf: CÙNG công thức client (kho_bau.md mục 3)
@@ -118,7 +118,6 @@ for (const e of A.activity) check(!!actionOf(e), "A7 dòng Hoạt động #" + e
 // ======================================================================================
 // B. Hạ tầng: WS + Postgres (chỉ DB *_test, schema của job)
 // ======================================================================================
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast"];
 function auth(api, args) {
   return new Promise((res) => {
     const req = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=" + api, method: "POST" }, (r) => {
@@ -128,24 +127,10 @@ function auth(api, args) {
     req.end(JSON.stringify(args));
   });
 }
+// Client WS dùng chung (work/tools/ws_client.js): reply khớp theo `func_name`, push không chiếm slot
+// của lệnh đang chờ, reply muộn của lệnh đã timeout bị loại. Không tự viết slot `pending`.
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const p = JSON.parse(m.toString());
-    if (PUSH.indexOf(p.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(p); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const t = setTimeout(() => { pending = null; res({ timeout: true }); }, 8000);
-      pending = (p) => { clearTimeout(t); res(p); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => new Promise((res) => { ws.on("close", res); ws.close(); setTimeout(res, 500); }),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(PORT, { defaultTimeoutMs: 8000 });
 }
 const D = (r) => (r && r.data) || {};
 const errOf = (r) => (r && r.error) || null;
