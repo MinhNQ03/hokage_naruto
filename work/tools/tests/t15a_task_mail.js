@@ -18,10 +18,11 @@
 //  2) MỐC LẦN ĐẦU: top 2000, top 1000, top 100 — mỗi mốc 1000 KC, đúng MỘT lần. Một trận vượt nhiều
 //     mốc ⇒ đủ từng mốc. Thư: top 2000 = loại 6; top 1000/top 100 = loại 3 (`Mail.TYPE_SYS`) với
 //     `params.intro` "Lần đầu vào top 1000 Đấu Trường." / "Lần đầu vào top 100 Đấu Trường."
-//  3) Mỗi nhân vật một lần theo cờ bền `misc.sideArena.milestones` + `params.kind` + unique index
-//     `mail_kind_uniq` (migration 007). Nhân vật đã có hạng cao nhất thuộc mốc mà CHƯA có cờ của bản
-//     mới (vd bản cũ đã nhận thư top 2000 TRỐNG) được trao mốc đó ở lần kiểm kế tiếp (Login /
-//     ArenaFightReport), rồi đặt cờ; KHÔNG trao bù KC leo hạng cũ.
+//  3) Mốc CHỈ trao khi TRẬN NÀY thật sự vượt mốc: `best_cũ > mốc >= hạng_mới`; lần đầu vào bảng
+//     (best_cũ = 0) thì nhận mọi mốc mà hạng đạt được. KHÔNG trao bù cho nhân vật cũ (best đã thuộc
+//     mốc mà chưa có cờ) — chủ game chốt lại: Login/kiểm kế tiếp không phát mốc. Chống trùng: cờ bền
+//     `misc.sideArena.milestones` + `params.kind` + unique index `mail_kind_uniq` (migration 007);
+//     mỗi nhân vật theo TỪNG SERVER tính riêng.
 //  4) KC đính kèm theo đúng dạng client vẽ được: `params.items` numbering ActiveItem (4 = kim cương,
 //     `modules/active/ActiveItem.js:163`), `MailReward.js:424-428` vẽ icon KC, `ReadMessage` trao qua
 //     `S.giveRewards(items, "active")` — nhận đúng MỘT lần (`claimed_at`), thư 6/7 hiện quà.
@@ -297,14 +298,24 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
     "D5 một trận vượt CẢ 3 mốc (3000 → 50): 3 thư mốc ×1000 KC + thư KC leo hạng 2950 = 4 thư (thực tế " +
     d7.mails.length + " thư: " + d7k.join(",") + ")");
 
-  sent = [];
-  const st8 = mkSt(500, {});
-  const first8 = await SIDE2.arenaMilestoneMails(st8);
-  const second8 = await SIDE2.arenaMilestoneMails(st8);
-  const f8 = st8.misc.sideArena.milestones;
-  check(first8.length === 2 && second8.length === 0 && f8["2000"] === 1 && f8["1000"] === 1 && !f8["100"],
-    "D6 nhân vật cũ best 500 chưa có cờ: trao bù ĐÚNG top 2000 + top 1000 MỘT lần (không top 100), lần kiểm kế tiếp không phát lại (" +
-    first8.map((x) => x.message_type + ":" + x.milestone).join(",") + " | " + second8.length + ")");
+  // KHÔNG trao bù: best đã thuộc mốc, cờ trống, nhưng trận này không vượt mốc nào ⇒ 0 thư.
+  const d6a = await fire(500, 500, 500, {});
+  check(d6a.mails.length === 0 && !d6a.st.misc.sideArena.milestones["2000"] && !d6a.st.misc.sideArena.milestones["1000"],
+    "D6 KHÔNG trao bù mốc cho nhân vật cũ: best 500 (chưa có cờ), trận không đổi hạng ⇒ 0 thư, cờ vẫn trống (" +
+    d6a.mails.length + " thư)");
+  // Chủ game chốt: best 500 đánh lên 90 ⇒ KC leo 410 + ĐÚNG mốc top 100 (không top 2000/top 1000).
+  const d6b = await fire(500, 90, 90, {});
+  const d6bk = d6b.mails.map(kindOf).sort();
+  check(d6b.mails.length === 2 && kcOf(d6b.mails.find((m) => Number(m.message_type) === 7) || {}) === 410 &&
+    d6bk.join(",") === "arena_best_rank_90,arena_first_top100",
+    "D7 best 500 → 90: KC leo 410 + ĐÚNG mốc top 100 (không top 2000/top 1000) — trận vượt mốc nào mới có mốc đó (" +
+    d6b.mails.map((m) => kindOf(m) + ":" + kcOf(m)).join(",") + ")");
+  // Login/kiểm kế tiếp KHÔNG phát mốc (due() không còn gọi arenaMilestoneMails).
+  const DUE_SRC = fs.readFileSync(path.join(SERVER, "side_effects.js"), "utf8");
+  const dueAt = DUE_SRC.indexOf("async function due(");
+  const dueBody = DUE_SRC.slice(dueAt, DUE_SRC.indexOf("\n}\n", dueAt));
+  check(dueBody.indexOf("arenaMilestoneMails") < 0,
+    "D8 due() (Login + mỗi lệnh) KHÔNG gọi arenaMilestoneMails ⇒ không trao bù mốc cho nhân vật cũ");
 
   // --- D7. Đối chứng âm: NẠP NGUYÊN VĂN code mốc hạng TRƯỚC lần sửa này (thư mang rương arena_rank_box)
   const compileOld = (src) => {
@@ -326,7 +337,7 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
   check(!!OLD_MAIL && typeof OLD_MAIL.arenaMilestoneMails !== "function" && oldMails.length > 0 &&
     oldMails.every((m) => kcOf(m) === 0) && oldMails.some((m) => Number(m.box_id) === ARENA_BOX(1500)) &&
     !oldMails.some((m) => Number(m.message_type) === 7),
-    "D7 đối chứng âm code " + MAIL_BASE_COMMIT.slice(0, 8) + ": 2000 → 1500 chỉ phát thư mốc mang rương arena_rank_box (box " +
+    "D9 đối chứng âm code " + MAIL_BASE_COMMIT.slice(0, 8) + ": 2000 → 1500 chỉ phát thư mốc mang rương arena_rank_box (box " +
     ARENA_BOX(1500) + ") với KC đính kèm 0, KHÔNG có thư KC leo hạng ⇒ D1/D3/D6 đỏ trên code cũ");
   mailStore.sendSystem = realSend;
   mailStore.refresh = realRefresh;
@@ -341,9 +352,8 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
   const kindOfMail = (m) => String(paramsOf(m).kind || "");
   const arenaMails = async () => (await mails(s)).filter((m) => kindOfMail(m) !== "newbie");
   let am0 = await arenaMails();
-  check(r0 >= 2000 && r0 <= 4000 &&
-    am0.every((m) => kindOfMail(m) === "arena_first_top2000") && am0.length === (r0 === 2000 ? 1 : 0),
-    "E1 hạng ban đầu " + r0 + " (2000–4000): trước trận chỉ có thư mốc top 2000 khi hạng khởi đầu đúng 2000, không có KC leo hạng (" +
+  check(r0 >= 2000 && r0 <= 4000 && am0.length === 0,
+    "E1 hạng ban đầu " + r0 + " (2000–4000): trước trận KHÔNG có thư mốc nào (không trao bù), không có KC leo hạng (" +
     am0.map(kindOfMail).join(",") + ")");
 
   const foeAt = async (rank) => {
@@ -365,12 +375,14 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
   const hasKind = (k) => am1.filter((m) => kindOfMail(m) === k);
   const top1k = hasKind("arena_first_top1000")[0] || {};
   const top100 = hasKind("arena_first_top100")[0] || {};
-  check(hasKind("arena_first_top2000").length === 1 && Number(hasKind("arena_first_top2000")[0].message_type) === 6 &&
+  const want2k = r0 > 2000 ? 1 : 0;   // best đúng 2000 thì trận 2 hạng không VƯỢT mốc 2000
+  check(hasKind("arena_first_top2000").length === want2k &&
+    (want2k ? Number(hasKind("arena_first_top2000")[0].message_type) === 6 : true) &&
     hasKind("arena_first_top1000").length === 1 && hasKind("arena_first_top100").length === 1 &&
     paramsOf(top1k).intro === "Lần đầu vào top 1000 Đấu Trường." &&
     Number(top1k.message_type) === 3 && paramsOf(top100).intro === "Lần đầu vào top 100 Đấu Trường." &&
     kcOfMail(top1k) === 1000 && kcOfMail(top100) === 1000,
-    "E5 một trận vào top 100: đủ 3 thư mốc (top 2000 loại 6 + top 1000/top 100 loại 3 + intro tiếng Việt), mỗi mốc 1000 KC (" +
+    "E5 một trận vào top 100: đủ các thư mốc TRẬN NÀY vượt qua (top 2000 loại 6 + top 1000/top 100 loại 3 + intro tiếng Việt), mỗi mốc 1000 KC (" +
     am1.map((m) => kindOfMail(m) + ":" + kcOfMail(m)).join(", ") + ")");
 
   // Đánh lại vùng đã đạt: hạng 2 → 3 không đổi hạng ⇒ KHÔNG có thư KC leo hạng mới.
@@ -390,8 +402,8 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
   await s.ask("ArenaFight", [fidB, 1, "", "", 1]);
   await s.ask("ArenaFightReport", [fidB, 1, 0]);
   const w1b = await waitMail(s, (m) => typeOf(m) === 7 && kcOfMail(m) === 1);
-  check(w1b.hit.length === 1 && (await arenaMails()).filter((m) => kindOfMail(m).indexOf("arena_first_") === 0).length === 3,
-    "E7 hạng 2 → 1 = 1 KC (1 thư loại 7), 3 mốc không phát lại (" + w1b.hit.length + " thư, mốc " +
+  check(w1b.hit.length === 1 && (await arenaMails()).filter((m) => kindOfMail(m).indexOf("arena_first_") === 0).length === 2 + want2k,
+    "E7 hạng 2 → 1 = 1 KC (1 thư loại 7), mốc KHÔNG phát lại (" + w1b.hit.length + " thư, mốc " +
     (await arenaMails()).filter((m) => kindOfMail(m).indexOf("arena_first_") === 0).length + ")");
 
   // Đọc thư: KC vào túi ĐÚNG một lần.

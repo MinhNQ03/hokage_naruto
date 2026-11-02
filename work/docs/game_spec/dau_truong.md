@@ -131,7 +131,7 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
 | LSV 7v7 | **22:00** — "Mỗi ngày vào 22:00 … giải quyết xếp hạng"; thư ghi "10PM hôm nay" | `CS_ShadowExplain_rule` điều 1; `MailReward_x_shadow` |
 | Loại thư | Đấu trường: 2 (thưởng hạng ngày), 6 (lần đầu top 2000), 7 (hạng cao nhất mới); Bóng tối: **15**; LSV 7v7: **16**; LSV 1v1: **18** | `baseModel/Mail.js:28,32,33,40,41,43`; bảng nội dung xem `thu.md` mục "Quy tắc — loại thư" |
 | Nội dung thưởng hạng HẰNG NGÀY (loại 2) | `arena_rank_box` (17 dòng, box 80001…80017) — **xem `thu.md` mục "Thưởng hạng Đấu Trường (bảng `arena_rank_box`, 17 dòng)"** | `arena_rank_box`; client `mainCtrl/Config.js:886-896` |
-| Luật thư loại 6/7 (KC leo hạng + mốc lần đầu) | **luật chủ game 2/11**: loại 7 = `best_cũ - hạng_mới`; top 2000 (loại 6) / top 1000 / top 100 (loại 3 + `params.intro`) mỗi mốc 1000 KC đúng MỘT lần, **không** dùng `arena_rank_box` — **xem `thu.md` mục "Thư loại 6 và 7"** | chủ game 2/11; `side_effects.js`; `tests/t15a_task_mail.js`, `tests/t11e_arena_mail.js` |
+| Luật thư loại 6/7 (KC leo hạng + mốc lần đầu) | **luật chủ game 2/11**: loại 7 = `best_cũ - hạng_mới`; top 2000 (loại 6) / top 1000 / top 100 (loại 3 + `params.intro`) mỗi mốc 1000 KC đúng MỘT lần, CHỈ khi trận này vượt mốc (`best_cũ > mốc >= hạng_mới`), không trao bù, không dùng `arena_rank_box`, mỗi nhân vật theo từng server — **xem `thu.md` mục "Thư loại 6 và 7"** | chủ game 2/11; `side_effects.js`; `tests/t15a_task_mail.js`, `tests/t11e_arena_mail.js` |
 
 ### 6. Bảng xếp hạng theo config
 | Bảng | Số dòng | Cột | Dùng ở đâu |

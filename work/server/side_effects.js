@@ -323,10 +323,6 @@ async function sendArenaMail(st, job) {
 async function due(st, nowSec) {
   resetIfDue(st, nowSec);
   ACTIVITY.resetIfNewCycle(nowSec, st);
-  // Mốc lần đầu còn thiếu (luật 3 của chủ game): nhân vật đã có hạng cao nhất thuộc mốc mà chưa có
-  // cờ (vd bản cũ đã nhận thư top 2000 TRỐNG) được trao ở lần kiểm kế tiếp (Login / lệnh kế tiếp).
-  // KHÔNG trao bù KC leo hạng cũ — leo hạng chỉ tính ở trận vừa đổi hạng cao nhất (arenaRankMails).
-  await arenaMilestoneMails(st);
   const job = pendingArenaMail(st, nowSec);
   if (!job) return null;
   return sendArenaMail(st, job);
@@ -343,8 +339,12 @@ async function due(st, nowSec) {
 //    (best_cũ - hạng_mới). Đánh lại trong vùng đã từng đạt ⇒ hạng mới không cao hơn ⇒ 0 KC.
 //    Lần đầu vào bảng (chưa có hạng cao nhất cũ) ⇒ chỉ ghi nhận hạng, KHÔNG có KC leo hạng.
 // 2) MỐC LẦN ĐẦU: top 2000 / top 1000 / top 100, mỗi mốc 1000 KC, đúng MỘT lần mỗi nhân vật.
-//    Một trận vượt nhiều mốc ⇒ đủ từng mốc (kiểm theo hạng cao nhất, nên mốc đã đạt trước đó mà
-//    thiếu cờ vẫn được trao ở lần kiểm kế tiếp — Login hoặc ArenaFightReport — đúng luật 3).
+//    CHỈ trao khi TRẬN NÀY thật sự vượt mốc: `best_cũ > mốc >= hạng_mới` (một trận vượt nhiều mốc thì
+//    đủ từng mốc). Lần đầu vào bảng (best_cũ = 0): mọi mốc mà hạng đạt được đều nhận, nhưng KHÔNG có
+//    KC leo hạng. KHÔNG trao bù cho nhân vật cũ (best đã thuộc mốc mà chưa có cờ) — chủ game chốt
+//    lại 2/11: chỉ trận vượt mốc mới có thư.
+//    Mỗi nhân vật theo TỪNG SERVER tính riêng (state + cờ của nhân vật, mỗi (tài khoản × server) một
+//    nhân vật) nên cùng tài khoản sang server khác đánh lần đầu vẫn nhận theo luật.
 // 3) Thư loại 6 cho top 2000; top 1000/top 100 không có loại riêng trong `baseModel/Mail.js` (loại 3
 //    = TYPE_SYS đọc `params.intro`, MailReward.js:47) ⇒ dùng loại 3 với intro tiếng Việt tương ứng.
 // 4) Quà = KC đính kèm qua `params.items` (numbering ActiveItem: 4 = kim cương,
@@ -386,24 +386,28 @@ async function arenaClimbMail(st, before, after) {
   return { message_type: 7, rank: a, amount: steps };
 }
 
-// Trao các MỐC còn thiếu theo hạng cao nhất hiện có (gọi ở ArenaFightReport VÀ ở mỗi lần kiểm/Login):
-// mốc `rank` coi là đã đạt khi hạng cao nhất ≤ rank. Cờ bền đặt ngay khi gửi để không phát lại.
-async function arenaMilestoneMails(st) {
+// Thư MỐC của trận vừa đổi hạng cao nhất — chỉ mốc TRẬN NÀY vượt qua.
+// `before` = hạng cao nhất TRƯỚC trận (0 = lần đầu vào bảng), `after` = hạng hiện tại sau trận:
+//   · before > 0 : trao mốc `m` khi `before > m.rank >= after` (thật sự vượt mốc trong trận này);
+//   · before = 0 : lần đầu vào bảng ⇒ trao mọi mốc mà hạng đạt được (`after <= m.rank`).
+// Cờ bền `bag.milestones` + `params.kind` (unique index `mail_kind_uniq`) chặn phát trùng.
+async function arenaMilestoneMails(st, before, after) {
   const s = stateOf(st);
   if (!s || !s.player || !s.player.id) return [];
-  const best = Number(s.arena && s.arena.best_rank) || 0;
-  if (!(best > 0)) return [];
+  const b = Number(before) || 0, a = Number(after) || 0;
+  if (!(a > 0)) return [];
   const bag = arenaBag(st);
   if (!bag.milestones || typeof bag.milestones !== "object" || Array.isArray(bag.milestones)) bag.milestones = {};
   const sent = [];
   for (const m of ARENA_MILESTONES) {
-    if (best > m.rank) continue;
+    const crossed = b > 0 ? (b > m.rank && m.rank >= a) : (a <= m.rank);
+    if (!crossed) continue;
     const key = String(m.rank);
     if (bag.milestones[key]) continue;
     bag.milestones[key] = 1;
     const params = m.intro
-      ? { kind: m.kind, rank: best, best_rank: best, milestone: m.rank, intro: m.intro }
-      : { kind: m.kind, rank: best, best_rank: best, milestone: m.rank };
+      ? { kind: m.kind, rank: a, best_rank: a, milestone: m.rank, intro: m.intro }
+      : { kind: m.kind, rank: a, best_rank: a, milestone: m.rank };
     await sendRankMail(st, m.type, params, m.amount);
     sent.push({ message_type: m.type, milestone: m.rank, amount: m.amount });
   }
@@ -417,7 +421,7 @@ async function arenaRankMails(st, before, after) {
   const out = [];
   const climb = await arenaClimbMail(st, before, after);
   if (climb) out.push(climb);
-  return out.concat(await arenaMilestoneMails(st));
+  return out.concat(await arenaMilestoneMails(st, before, after));
 }
 
 // Tick mọi nhân vật đang online (dùng cho endpoint test /__tick và vòng 60 s của server).

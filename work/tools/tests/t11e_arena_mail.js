@@ -111,13 +111,15 @@ const ARENA_BOX = (rank) => {
   const k2k = byKind("arena_first_top2000")[0] || {};
   const k1k = byKind("arena_first_top1000")[0] || {};
   const k100 = byKind("arena_first_top100")[0] || {};
-  check(byKind("arena_first_top2000").length === 1 && Number(k2k.message_type) === 6 &&
+  const want2k = myRank0 > 2000 ? 1 : 0;   // best đúng 2000 thì trận xuống hạng 2 KHÔNG vượt mốc 2000
+  check(byKind("arena_first_top2000").length === want2k &&
+    (want2k ? Number(k2k.message_type) === 6 : true) &&
     byKind("arena_first_top1000").length === 1 && byKind("arena_first_top100").length === 1 &&
     Number(k1k.message_type) === 3 && Number(k100.message_type) === 3 &&
     JSON.parse(k1k.params || "{}").intro === "Lần đầu vào top 1000 Đấu Trường." &&
     JSON.parse(k100.params || "{}").intro === "Lần đầu vào top 100 Đấu Trường." &&
-    kcOf(k2k) === 1000 && kcOf(k1k) === 1000 && kcOf(k100) === 1000,
-    "một trận vượt cả 3 mốc ⇒ đủ 3 thư: top 2000 loại 6, top 1000/top 100 loại 3 + intro, mỗi mốc 1000 KC (" +
+    kcOf(k1k) === 1000 && kcOf(k100) === 1000 && (want2k ? kcOf(k2k) === 1000 : true),
+    "một trận vượt mốc nào có mốc đó: top 2000 (loại 6) chỉ khi cự ly thật sự vượt, top 1000/top 100 loại 3 + intro, mỗi mốc 1000 KC (" +
     [k2k, k1k, k100].map((m) => typeOf(m) + ":" + kcOf(m)).join(", ") + ")");
 
   // ---------- 3. Đánh lại vùng đã đạt: không có gì; hạng 2 → 1 = 1 KC ---------------------------
@@ -141,8 +143,8 @@ const ARENA_BOX = (rank) => {
   list = await mails(s);
   const kinds = list.map(kindOf);
   check(w1b.hit.length === 1 && new Set(kinds).size === kinds.length &&
-    list.filter((m) => kindOf(m).indexOf("arena_first_") === 0).length === 3,
-    "hạng 2 → 1 = 1 KC (1 thư loại 7), 3 mốc KHÔNG phát lại, kind không lặp (" + kinds.join(",") + ")");
+    list.filter((m) => kindOf(m).indexOf("arena_first_") === 0).length === 2 + want2k,
+    "hạng 2 → 1 = 1 KC (1 thư loại 7), mốc KHÔNG phát lại, kind không lặp (" + kinds.join(",") + ")");
 
   // ---------- 4. Nhận thư: KC vào túi ĐÚNG một lần ---------------------------------------------
   const a0 = await attr(s);
@@ -164,6 +166,29 @@ const ARENA_BOX = (rank) => {
   await s.ask("ReadMessage", [k100.id]);
   const c1 = Number((await attr(s)).stone);
   check(c1 - c0 === 1000, "đọc thư mốc top 100 (loại 3 + intro) = +" + (c1 - c0) + " KC");
+
+  // ---------- 5. MỖI NHÂN VẬT THEO TỪNG SERVER: cùng tài khoản sang server khác ⇒ nhân vật mới, đánh
+  // lần đầu vẫn nhận lại theo luật (state + cờ của nhân vật, không dùng chung giữa hai server).
+  const pid1 = Number(((await s.ask("PlayerInfo", [])).data || {}).player_id || 0) || undefined;
+  const s2 = await connect();
+  const login2 = await s2.ask("Login", [up[0], up[1], 2]);
+  const pid2 = Number((login2.data || {}).player_id);
+  check(!!pid2 && pid2 !== pid1, "cùng tài khoản sang server 2 = nhân vật KHÁC (player_id " + pid2 + ")");
+  const info2 = (await s2.ask("ArenaInfo", [])).data || {};
+  const r2s = Number(info2.rank && info2.rank.rank);
+  const rowS2 = ranksOf((await s2.ask("ArenaRank", [])).data).find((x) => Number(x.rank) === 2) || {};
+  const fidS2 = Number(rowS2.fighter_id);
+  await s2.ask("ArenaFight", [fidS2, 1, "", "", 1]);
+  const repS2 = await s2.ask("ArenaFightReport", [fidS2, 1, 0]);
+  check(!repS2.error, "server 2: thắng hạng 2 = " + JSON.stringify(repS2.error || "ok"));
+  const wS2 = await waitMail(s2, (m) => typeOf(m) === 7 && kcOf(m) > 0);
+  const listS2 = await mails(s2);
+  const want2kS2 = r2s > 2000 ? 1 : 0;
+  check(wS2.hit.length === 1 && kcOf(wS2.hit[0]) === r2s - 2 &&
+    listS2.filter((m) => kindOf(m).indexOf("arena_first_") === 0).length === 2 + want2kS2,
+    "server 2 (nhân vật riêng) đánh lần đầu vẫn nhận theo luật: KC leo " + kcOf(wS2.hit[0]) + " = " + r2s +
+    " - 2, mốc " + listS2.map(kindOf).filter((k) => k.indexOf("arena_first_") === 0).join(","));
+  s2.close();
 
   s.close();
 
