@@ -28,6 +28,8 @@ const BP = require("./battlepass_state");
 const ACTIVITY = require("./activity_store");
 // T12h: bộ đếm nạp thành công (misc.recharge) — hình dạng + cách đọc/ghi do recharge_gifts.js giữ.
 const GIFTS = require("./recharge_gifts");
+// J78: luật chọn bản ghi bí kíp được BỚT (chưa khảm, ưu tiên lv thấp) — dùng chung với console.
+const SECRETS = require("./secrets_store");
 
 // Tên kênh nằm ở admin_channel.js (theo SCHEMA đang dùng): ninja_test dùng chung cho nhiều job chạy
 // song song, kênh cố định làm mock của phần này nhận delta/ban của phần khác — nhân vật id trùng nhau.
@@ -49,6 +51,13 @@ const COUNTER_KIND = { recharge: "recharge" };
 // tới client, ledger kind item/equip/tool/hero do persist ghi (source='admin'). Ninja chỉ THÊM (bớt ninja
 // làm hỏng đội hình); thêm ninja đã có thì game đổi ra hồn như rương thật.
 const BAG_KIND = { item: { coll: "items", add: "addItem" }, equip: { coll: "equips", add: "addEquip" }, tool: { coll: "tools", add: "addTool" } };
+// J78 (#154): bí kíp Học viện (`equip.type = 2`) KHÔNG nằm trong túi: game giữ ở `misc.secrets`, mỗi
+// bản MỘT dòng có id riêng (`state.js` addSecret). Vì vậy GM thêm/bớt phải đi qua `S.addSecret` /
+// `pushSecretDelete`, không qua addEquip — nếu không client Học viện → Ghép Bí Kíp không thấy gì.
+// Trần mỗi lần = 1000 bản (cùng số với BAG_KINDS.secret của console).
+const SECRET_KIND = "secret";
+const SECRET_MAX = 1000;
+const secretListOf = (st) => (st && st.misc && Array.isArray(st.misc.secrets) ? st.misc.secrets : []);
 
 // Nhân vật đang online -> các socket của nhân vật đó (2 tab dùng chung một state, cần đẩy cho cả 2).
 const sockets = new Map();
@@ -143,6 +152,28 @@ function applyDeltas(characterId, deltas, meta) {
       ok.push({ d, counterKey, before, after });
       continue;
     }
+    // J78 (#154): bí kíp Học viện — thêm bằng addSecret (push Secret ngay), bớt bằng chọn đúng bản ghi
+    // chưa khảm rồi xoá + push DeleteSecret. Bản đang khảm không bao giờ bị xoá; thiếu thì TỪ CHỐI
+    // nguyên mục và báo còn bao nhiêu bản bớt được.
+    if (d.kind === SECRET_KIND) {
+      const ref = n(d.ref_id);
+      const delta = n(d.delta);
+      if (!ref || !delta) { rejected.push({ d, why: "thiếu id hoặc số lượng" }); continue; }
+      const list = secretListOf(st);
+      const before = list.filter((r) => n(r.equip_id) === ref).length;
+      if (delta > 0) {
+        if (delta > SECRET_MAX) { rejected.push({ d, why: "mỗi lần chỉ thêm tối đa " + SECRET_MAX + " bản bí kíp" }); continue; }
+        ok.push({ d, secretAdd: { ref, delta }, before, after: before + delta });
+        continue;
+      }
+      const pick = SECRETS.removable(list, ref, -delta);
+      if (pick.short) {
+        rejected.push({ d, why: "bí kíp " + ref + " chỉ còn " + pick.available + " bản chưa khảm, không bớt được " + (-delta) });
+        continue;
+      }
+      ok.push({ d, secretRemove: pick.ids, before, after: before + delta });
+      continue;
+    }
     const bag = BAG_KIND[d.kind];
     if (bag || d.kind === "hero") {
       const ref = n(d.ref_id);
@@ -165,16 +196,32 @@ function applyDeltas(characterId, deltas, meta) {
   if (!ok.length) return { applied: 0, rejected, pendingIds: [], rejectedIds, rejectedWhy };
   // editOther: đổi state của nhân vật (dù handler đang chạy của người khác), ghi DB + ledger
   // source='admin', admin_id — đúng hợp đồng với admin console.
+  // J78: `misc.secrets` KHÔNG nằm trong diff của persist, nên dòng ledger kind='secret' được truyền
+  // tường minh (extraRows) để nó vẫn ghi trong CÙNG transaction với state.
+  const extraRows = [];
+  for (const x of ok) {
+    if (!x.secretAdd && !x.secretRemove) continue;
+    extraRows.push({ kind: SECRET_KIND, ref_id: n(x.d.ref_id), before: x.before, after: x.after, delta: x.after - x.before });
+  }
   persist.editOther(characterId, "admin_adjust", meta.params, (other) => {
     for (const x of ok) {
       if (x.field) other.attr[x.field] = x.after;
       else if (x.bag) S[x.bag.add](x.ref, x.delta);
+      else if (x.secretAdd) S.addSecret(x.secretAdd.ref, x.secretAdd.delta);
+      else if (x.secretRemove) {
+        const list = S.secretsList();
+        for (const id of x.secretRemove) {
+          const i = list.findIndex((r) => n(r.id) === id);
+          if (i >= 0) list.splice(i, 1);
+          S.pushSecretDelete(id);
+        }
+      }
       else if (x.hero) S.addHero(x.hero);
       else if (x.counterKey) GIFTS.setRechargeCount(other, x.after);
       else BP.stateOf(other)[x.bpField] = x.after;
     }
     return ok.length;
-  }, { source: "admin", adminId: meta.adminId });
+  }, { source: "admin", adminId: meta.adminId, extraRows });
   // Push Item/Equip/NinjaTool/Hero sinh trong editOther thuộc state của NGƯỜI CHƠI kia: gửi ngay cho
   // các socket của họ (không chờ lệnh kế tiếp của họ).
   const pushes = typeof st.takePushes === "function" ? st.takePushes() : [];

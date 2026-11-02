@@ -190,6 +190,10 @@ async function catalog(ctx) {
     type: qText(ctx.query, "item_type"),
     offset: qInt(ctx.query, "offset", 0),
     limit: qInt(ctx.query, "limit", PAGE_SIZE),
+    // J78: phần thưởng type 2 (trang bị) ở đây trao bằng `state.grantEquip` — với bí kíp (`equip.type
+    // = 2`) hàm đó vào `misc.secrets` nên vẫn đúng; vì vậy ô chọn thư/giftcode giữ CẢ 186 dòng equip
+    // (ô "Trang bị" của form Thêm/bớt đồ mới bỏ type 2, xem lib/catalog.js `query`).
+    allEquip: kind === "equip",
   });
   return {
     type, kind, label: KIND_LABEL[kind], rows: out.rows, total: out.total, offset: out.offset,

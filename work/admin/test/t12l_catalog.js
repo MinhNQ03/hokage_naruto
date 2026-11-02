@@ -84,10 +84,14 @@ module.exports = {
     u.check("lọc loại 5 + tìm \"chia\" ⇒ đúng 3 chìa", JSON.stringify(ids(r.body)) === JSON.stringify([10410, 10420, 10430]), JSON.stringify(ids(r.body)));
 
     // ---------- 4. trang bị / bí kíp / ninja dùng CÙNG luật ----------
+    // J78 (#154): ô "Trang bị" BỎ các dòng `equip.type = 2` (bí kíp Học viện — game giữ ở
+    // `misc.secrets`, không phải túi `character_equips`); chúng có ô chọn riêng kind=secret.
+    const SECRET_ROWS = CONFIG.equip.filter((x) => Number(x.type) === 2);
     const kinds = [
-      { kind: "equip", rows: CONFIG.equip.length, q: "bien than", want: 20001, label: "Trang bị" },
+      { kind: "equip", rows: CONFIG.equip.length - SECRET_ROWS.length, q: "bien than", want: 20001, label: "Trang bị" },
       { kind: "tool", rows: CONFIG.ninja_tool.length, q: "bang do", want: 100001, label: "Bí kíp" },
       { kind: "hero", rows: CONFIG.hero.length, q: "rock lee", want: 10070, label: "Ninja" },
+      { kind: "secret", rows: SECRET_ROWS.length, q: "vien co", want: 30106, label: "Bí kíp Học viện" },
     ];
     for (const k of kinds) {
       r = await one("/api/catalog?kind=" + k.kind + "&q=" + encodeURIComponent(k.q));
@@ -96,6 +100,18 @@ module.exports = {
       u.check("ô chọn " + k.kind + ": lật hết ⇒ đủ " + k.rows + " dòng", !!rows.rows && rows.rows.length === k.rows, (rows.rows || []).length + " dòng");
       u.check("ô chọn " + k.kind + ' có nhãn loại "' + k.label + '"', (r.body.rows || []).length > 0 && r.body.rows.every((x) => x.label === k.label));
     }
+    // J78 (#154): 4 cuộn EXP tìm được theo tên KHÔNG DẤU trong ô "Bí kíp Học viện", và KHÔNG còn
+    // trong ô "Trang bị" (chọn nhầm ở đó chỉ thêm dòng túi mà Học viện → Ghép Bí Kíp không thấy).
+    for (const q of ["tham y", "vien co", "ancient"]) {
+      r = await one("/api/catalog?kind=secret&q=" + encodeURIComponent(q));
+      u.check('ô chọn Bí kíp Học viện: tìm "' + q + '" ra cuộn EXP 30104-30107',
+        r.status === 200 && ids(r.body).some((id) => [30104, 30105, 30106, 30107].indexOf(id) >= 0),
+        JSON.stringify(ids(r.body).slice(0, 6)));
+    }
+    r = await one("/api/catalog?kind=equip&q=" + encodeURIComponent("vien co"));
+    u.check("ô chọn Trang bị KHÔNG còn dòng equip type 2 (30106)", r.status === 200 && ids(r.body).length === 0, JSON.stringify(ids(r.body)));
+    r = await one("/api/catalog?kind=equip&q=30104");
+    u.check("ô chọn Trang bị: tìm id 30104 ra rỗng", r.status === 200 && ids(r.body).length === 0, JSON.stringify(ids(r.body)));
     r = await one("/api/catalog?kind=khong-co");
     u.check("kind lạ ⇒ 400", r.status === 400, "status=" + r.status);
 

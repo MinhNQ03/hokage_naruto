@@ -253,6 +253,10 @@ function enqueue(id, cmd, params, before, st, opts) {
   if (json === before.json) return Promise.resolve();   // nothing changed since the last write
   const led = ledgerSnap(st);
   const rows = diff(before.led, led);
+  // J78 (#154): thay đổi mà `diff` KHÔNG tự so được (bí kíp Học viện ở `misc.secrets` — ledger chỉ
+  // theo dõi attr/túi/tool/ninja) do người gọi truyền vào, để vẫn có dòng ledger trong CÙNG transaction
+  // với state. Không truyền thì hành vi y như trước.
+  for (const r of (opts && opts.extraRows) || []) rows.push(r);
   const snap = { json, led, heroes: sn.heroes };
   const heroSet = heroRows(before, snap, rows);
   pending.set(id, snap);

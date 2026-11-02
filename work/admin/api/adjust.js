@@ -8,6 +8,9 @@ const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { characterView } = require("../lib/character-view");
 const { LEVEL_MAX, VIP_MAX, SP_MAX, findRef, query, itemTypes, KIND_LABEL, PAGE_SIZE } = require("../lib/catalog");
 const { decide } = require("../lib/online");
+// J78 (#154): luật chọn bản bí kíp được BỚT (chưa khảm, ưu tiên lv thấp) — dùng CHUNG với server
+// (`server/secrets_store.js`) để console kiểm trước và game áp sau không lệch nhau.
+const SECRETS = require("../../server/secrets_store");
 // T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
 const accountName = require("../lib/account-name");
 
@@ -205,6 +208,9 @@ const BAG_KINDS = {
   equip: { label: KIND_LABEL.equip, max: 1e5 },
   tool: { label: KIND_LABEL.tool, max: 1e5 },
   hero: { label: KIND_LABEL.hero, max: 1 },
+  // J78 (#154): Bí kíp Học viện = `equip.type = 2`, game giữ ở `misc.secrets` (mỗi bản một dòng),
+  // KHÔNG ở túi `character_equips`. Trần 1000 bản mỗi lần (luật chủ game).
+  secret: { label: KIND_LABEL.secret, max: 1000 },
 };
 
 // Ô chọn của form "Thêm / bớt đồ & ninja" — cùng một luật với ô chọn ở Hộp thư/Giftcode/Chu kỳ
@@ -239,7 +245,7 @@ async function bagAmounts(client, characterId, list) {
   const dataRow = await client.query("SELECT data FROM characters WHERE id = $1", [characterId]);
   const d = (dataRow.rows[0] && dataRow.rows[0].data) || {};
   const tools = d.tools || {};
-  const want = { item: [], equip: [], tool: [], hero: [] };
+  const want = { item: [], equip: [], tool: [], hero: [], secret: [] };
   for (const it of list) want[it.kind].push(it.refId);
   const items = want.item.length
     ? (await client.query("SELECT item_id, amount FROM character_items WHERE character_id = $1 AND item_id = ANY($2::int[])",
@@ -258,7 +264,16 @@ async function bagAmounts(client, characterId, list) {
   for (const r of equips) out.set("equip:" + Number(r.equip_id), Number(r.amount) || 0);
   for (const id of want.tool) out.set("tool:" + id, Number(tools[id]) || 0);
   for (const r of heroes) out.set("hero:" + Number(r.hero_id), 1);
-  return { now: (it) => out.get(it.kind + ":" + it.refId) || 0, data: d };
+  // J78: bí kíp Học viện đếm theo `data.misc.secrets` (mỗi bản một dòng) — tổng số bản của equip đó,
+  // và số bản BỚT ĐƯỢC (chưa khảm) để câu lỗi bớt-quá nói đúng số còn bớt được.
+  const secrets = (d.misc && Array.isArray(d.misc.secrets)) ? d.misc.secrets : [];
+  const secretsOf = (refId) => secrets.filter((r) => Number(r.equip_id) === Number(refId));
+  for (const id of want.secret) out.set("secret:" + id, secretsOf(id).length);
+  return {
+    now: (it) => out.get(it.kind + ":" + it.refId) || 0,
+    removable: (it) => SECRETS.removable(secrets, it.refId, 1e9).available,
+    data: d,
+  };
 }
 
 // Nhân vật OFFLINE: ghi từng mục vào đúng bảng mà game đọc (character_items/character_equips/
@@ -267,6 +282,15 @@ async function bagWriteOffline(client, characterId, list, data) {
   const state = list.some((it) => it.kind === "hero") ? require("../../server/state") : null;
   const tools = Object.assign({}, data.tools || {});
   let toolsChanged = false;
+  // J78: bí kíp Học viện — ghi đúng dạng `state.js` addSecret vào `characters.data.misc.secrets`:
+  // mỗi bản MỘT dòng {id,lv,exp,pos,status,hero_id,equip_id}, id lấy từ `misc.secretSeq.next` và luôn
+  // lớn hơn mọi id đang có (không đụng/không trùng id cũ). Bớt thì xoá đúng bản chưa khảm do
+  // `SECRETS.removable` chọn (đã kiểm đủ số lượng trước đó).
+  const misc = Object.assign({}, data.misc || {});
+  let secrets = Array.isArray(misc.secrets) ? misc.secrets.slice() : [];
+  let secretsChanged = false;
+  let seq = Object.assign({ next: 1 }, misc.secretSeq || {});
+  let next = Math.max(Number(seq.next) || 1, secrets.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1);
   for (const it of list) {
     if (it.kind === "item" || it.kind === "equip") {
       const table = it.kind === "item" ? "character_items" : "character_equips";
@@ -279,6 +303,23 @@ async function bagWriteOffline(client, characterId, list, data) {
     } else if (it.kind === "tool") {
       tools[it.refId] = it.after;
       toolsChanged = true;
+    } else if (it.kind === "secret") {
+      const delta = Number(it.delta) || 0;
+      if (delta > 0) {
+        for (let k = 0; k < delta; k += 1) {
+          secrets.push({ id: next, equip_id: Number(it.refId), lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 });
+          next += 1;
+        }
+      } else if (delta < 0) {
+        const pick = SECRETS.removable(secrets, it.refId, -delta);
+        if (pick.short) {
+          throw httpError(400, "Bí kíp #" + it.refId + " chỉ còn " + pick.available + " bản chưa khảm, không bớt được " + (-delta));
+        }
+        it.secret_ids = pick.ids;
+        secrets = secrets.filter((r) => !pick.ids.includes(Number(r.id)));
+      }
+      seq = Object.assign({}, seq, { next });
+      secretsChanged = true;
     } else if (it.kind === "hero" && it.after > 0) {
       const qs = state.heroQualities[it.refId] || [1];
       const hero = state.newHero(it.refId, 1, Math.min.apply(null, qs));
@@ -291,6 +332,12 @@ async function bagWriteOffline(client, characterId, list, data) {
   if (toolsChanged) {
     await client.query("UPDATE characters SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{tools}', $2::jsonb, true) WHERE id = $1",
       [characterId, JSON.stringify(tools)]);
+  }
+  if (secretsChanged) {
+    misc.secrets = secrets;
+    misc.secretSeq = seq;
+    await client.query("UPDATE characters SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{misc}', $2::jsonb, true) WHERE id = $1",
+      [characterId, JSON.stringify(misc)]);
   }
 }
 
@@ -315,7 +362,7 @@ async function grantBag(ctx) {
     const no = "Mục " + (i + 1) + ": ";
     const kind = String((r && r.kind) || "");
     const conf = BAG_KINDS[kind];
-    if (!conf) throw httpError(400, no + "loại không hợp lệ (item | equip | tool | hero)");
+    if (!conf) throw httpError(400, no + "loại không hợp lệ (item | equip | tool | hero | secret)");
     const refId = Number(r.ref_id);
     if (!Number.isInteger(refId) || !refId) throw httpError(400, no + "chưa chọn id " + conf.label.toLowerCase());
     const ref = findRef(kind, refId);
@@ -358,6 +405,13 @@ async function grantBag(ctx) {
       if (legacy) continue;
       const tag = "Mục " + it.nos.join("/") + " (" + it.label + " #" + it.refId + " " + it.ref.name + "): ";
       if (it.after < 0) throw httpError(400, tag + "bớt " + (-it.delta) + " nhưng chỉ còn " + before);
+      // J78: bí kíp đang khảm KHÔNG bớt được — số bớt được là số bản chưa khảm, không phải tổng.
+      if (it.kind === "secret" && it.delta < 0) {
+        const canRemove = amount.removable(it);
+        if (canRemove < -it.delta) {
+          throw httpError(400, tag + "bớt " + (-it.delta) + " nhưng chỉ còn " + canRemove + " bản chưa khảm (tổng " + before + " bản)");
+        }
+      }
       if (it.kind === "hero" && before > 0) throw httpError(400, tag + "nhân vật đã có ninja này");
       if (it.after > BAG_KINDS[it.kind].max) throw httpError(400, tag + "vượt mức " + BAG_KINDS[it.kind].max);
     }
@@ -386,10 +440,15 @@ async function grantBag(ctx) {
           [id, it.kind, it.refId, it.delta, reason, audit.id, ctx.admin.id]);
         ch.pending_id = Number(ins.rows[0].id);
       } else {
+        // J78: với bí kíp Học viện, ledger không tự có từ persist (misc.secrets ngoài diff) — dòng
+        // ở đây là bản ghi TƯỜNG MINH: before/after = số bản của equip đó, params.removed = id các bản
+        // đã xoá (đủ để truy ngược), admin_audit_log phía trên giữ before/after + lý do.
+        const params = { reason, audit_id: audit.id, mode: "direct" };
+        if (it.kind === "secret") params.secret_ids = it.secret_ids || [];
         const row = await writeLedger(client, {
           characterId: id, cmd: "admin_bag", kind: it.kind, refId: it.refId, delta: it.delta,
           before: it.before, after: it.after, source: "admin", adminId: ctx.admin.id,
-          params: { reason, audit_id: audit.id, mode: "direct" },
+          params,
         });
         ch.ledger_id = row.id;
       }

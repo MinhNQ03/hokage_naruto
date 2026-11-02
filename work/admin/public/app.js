@@ -69,6 +69,8 @@ const KIND_LABEL = {
   cs_group_point: "Điểm tổ đội liên server", ninja_point: "Điểm ninja", dark_arena_point: "Điểm bóng tối",
   cs_dark_arena_point: "Điểm bóng tối liên server", guide: "Bước hướng dẫn",
   item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Tướng", hero_lv: "Cấp tướng", hero_exp: "Exp tướng",
+  // J78 (#154): bí kíp Học viện (`equip.type = 2`, game giữ ở `misc.secrets`).
+  secret: "Bí kíp Học viện",
   // T12h: bộ đếm nạp thành công (quà nạp đầu đọc nó) + quà Battle Pass cấp tay.
   recharge: "Lần nạp", battlepass_premium: "Battle Pass premium", battlepass_xp: "XP Battle Pass",
 };
@@ -435,7 +437,7 @@ function renderServerCard(c) {
   const tools = (c.tools || []).length
     ? c.tools.map((t) => chip("tool", t.tool_id, esc(t.name) + " ×" + fmt(t.amount))).join("")
     : '<span class="muted">chưa có trang bị</span>';
-  const KIND_LABEL = { item: "Vật phẩm", equip: "Thuật", tool: "Trang bị", hero: "Ninja" };
+  const KIND_LABEL = { item: "Vật phẩm", equip: "Thuật", tool: "Trang bị", hero: "Ninja", secret: "Bí kíp Học viện" };
   const pend = (c.pending || []).map((p) =>
     '<div class="pending-row">' + (p.status === "pending" ? badge("Chờ áp", "warn") : badge("Bị từ chối", "bad")) + " " +
     esc(KIND_LABEL[p.kind] || p.kind) + " · " + esc(p.name || "") + " " + (p.delta > 0 ? "+" : "") + fmt(p.delta) +
@@ -513,7 +515,7 @@ function openBag(acc, c, preset) {
     okLabel: "Áp dụng",
     body: '<div class="field-row">' +
         '<div class="field"><label for="bgKind">Loại</label><select id="bgKind">' +
-          [["item", "Vật phẩm (túi)"], ["equip", "Trang bị"], ["tool", "Bí kíp"], ["hero", "Ninja (chỉ thêm)"]]
+          [["item", "Vật phẩm (túi)"], ["equip", "Trang bị"], ["tool", "Bí kíp"], ["secret", "Bí kíp Học viện"], ["hero", "Ninja (chỉ thêm)"]]
             .map(([k, l]) => '<option value="' + k + '"' + ((p.kind || "item") === k ? " selected" : "") + ">" + l + "</option>").join("") +
         "</select></div>" +
         '<div class="field" id="bgTypeWrap"><label for="bgType">Loại vật phẩm</label>' +

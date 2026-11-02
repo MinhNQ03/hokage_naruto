@@ -67,16 +67,26 @@ function itemTypeLabel(t) {
 
 // Tên loại của ba bảng còn lại (client gọi equip = "Thuật" ở tab túi BagMainLayer_tabName03,
 // ninja_tool = "Trang bị" ở ninja_tool_equip) — cùng bộ từ với work/admin/lib/rewards.js.
-const KIND_LABEL = { item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Ninja" };
+// J78 (#154): thêm loại "secret" = Bí kíp Học viện. Đây là các dòng `equip.type = 2` (48 dòng): game
+// KHÔNG giữ chúng trong túi `character_equips` mà ở `misc.secrets`, mỗi bản MỘT dòng (`state.js`
+// addSecret) — client Học viện → Ghép Bí Kíp đọc `GetSecrets`. Vì vậy bảng equip của ô chọn "Trang bị"
+// phải BỎ các dòng type 2 (chọn nhầm ở đó chỉ thêm một dòng túi mà Học viện không thấy).
+const KIND_LABEL = { item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Ninja", secret: "Bí kíp Học viện" };
 
 // Bảng config thật + nhãn loại cho từng dòng. `label` = nghĩa item_type (bảng item) hoặc tên bảng.
 const itemRows = CONFIG.item.map((r) => ({
   id: Number(r.id), name: r.name, item_type: Number(r.item_type), quality: Number(r.quality),
   label: itemTypeLabel(r.item_type),
 }));
-const equipRows = CONFIG.equip.map((r) => ({
+// Toàn bộ bảng equip (để hiện lại TÊN của phần thưởng đã lưu — thư/giftcode vẫn trao được bí kíp qua
+// `grantEquip`), rồi tách hai ô chọn: "Trang bị" = type ≠ 2, "Bí kíp Học viện" = type = 2.
+const equipAllRows = CONFIG.equip.map((r) => ({
   id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality), label: KIND_LABEL.equip,
 }));
+const equipRows = equipAllRows.filter((r, i) => Number(CONFIG.equip[i].type) !== 2);
+const secretRows = equipAllRows
+  .filter((r, i) => Number(CONFIG.equip[i].type) === 2)
+  .map((r) => Object.assign({}, r, { label: KIND_LABEL.secret }));
 const toolRows = CONFIG.ninja_tool.map((r) => ({
   id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality), label: KIND_LABEL.tool,
 }));
@@ -84,7 +94,7 @@ const toolRows = CONFIG.ninja_tool.map((r) => ({
 const heroRows = CONFIG.hero.map((r) => ({
   id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality) || 0, label: KIND_LABEL.hero,
 }));
-const ROWS_BY_KIND = { item: itemRows, equip: equipRows, tool: toolRows, hero: heroRows };
+const ROWS_BY_KIND = { item: itemRows, equip: equipRows, tool: toolRows, hero: heroRows, secret: secretRows };
 
 // Số dòng mỗi trang khi ô chọn tải thêm; trần chỉ để một tham số rác không kéo cả bảng qua mạng nhiều
 // lần — bảng lớn nhất (item) có 588 dòng nên trần này vẫn cho lấy TRỌN danh sách.
@@ -94,9 +104,12 @@ const MAX_LIMIT = 1000;
 // Tìm trong một bảng config: lọc theo item_type (chỉ bảng item có), rồi theo chuỗi đã bỏ dấu (tên hoặc
 // id), ưu tiên id trùng khít > tên trùng khít > tên bắt đầu bằng > tên chứa chuỗi. Trả về MỘT trang.
 function query(kind, opts) {
-  const rows = ROWS_BY_KIND[kind];
-  if (!rows) return null;
   const o = opts || {};
+  // J78: ô "Trang bị" của form Thêm/bớt đồ MẶC ĐỊNH bỏ dòng `equip.type = 2` (bí kíp Học viện có ô
+  // chọn riêng kind=secret). Riêng ô chọn phần thưởng của Hộp thư/Giftcode cần CẢ 186 dòng: type 2 ở
+  // đó đi `state.grantEquip` → `addSecret` nên vẫn trao đúng (xem `allEquip` ở api/mail.js).
+  const rows = kind === "equip" && o.allEquip ? equipAllRows : ROWS_BY_KIND[kind];
+  if (!rows) return null;
   const type = o.type === "" || o.type === null || o.type === undefined ? null : Number(o.type);
   const needle = fold(o.q);
   let hit = rows;
@@ -136,7 +149,7 @@ function findRef(kind, id) {
 }
 // Tên để hiện lại phần thưởng đã lưu (mail đã gửi, giftcode đã tạo).
 function nameOfEquip(id) {
-  const r = equipRows.find((x) => x.id === Number(id));
+  const r = equipAllRows.find((x) => x.id === Number(id));
   return r ? r.name : "Trang bị #" + id;
 }
 function nameOfTool(id) {

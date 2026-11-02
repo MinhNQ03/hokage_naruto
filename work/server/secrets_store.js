@@ -66,4 +66,20 @@ function canWear(equipId, pos) {
 const EXP_SCROLL_IDS = [30104, 30105, 30106, 30107];
 const NOT_MATERIAL = 30105; // CompoundView.js:652: "Bí Kíp Ninja" không làm liệu được
 
-module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, NOT_MATERIAL };
+// J78 (#154) — GM BỚT bí kíp của một `equip_id`: chọn đúng bản ghi nào được xoá.
+// Luật (chủ game): chỉ xoá bản Lv1 hoặc bản CHƯA KHẢM (`pos = 0`, `hero_id = 0`), ưu tiên lv thấp;
+// không đủ số lượng thì TỪ CHỐI cả lệnh và báo còn bao nhiêu. Bản đang khảm (`status = 1` /
+// `hero_id` / `pos` khác 0) KHÔNG bao giờ bị xoá — xoá đi thì ô bí kíp của ninja trỏ vào bản ghi mất.
+// `list` là `S.secretsList()` (bản ghi thật, mỗi bản một dòng). Trả { ids, available, short }.
+function removable(list, equipId, want) {
+  const id = Number(equipId);
+  const n = Math.max(0, Number(want) || 0);
+  const pool = (list || []).filter((r) => Number(r.equip_id) === id
+    && !Number(r.pos) && !Number(r.hero_id) && Number(r.status) !== 1);
+  // Cùng lv thì lấy bản ghi cũ trước (id nhỏ) — kết quả tất định, kiểm lại được.
+  pool.sort((a, b) => (Number(a.lv) || 1) - (Number(b.lv) || 1) || Number(a.id) - Number(b.id));
+  const ids = pool.slice(0, n).map((r) => Number(r.id));
+  return { ids, available: pool.length, short: ids.length < n };
+}
+
+module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, NOT_MATERIAL, removable };
