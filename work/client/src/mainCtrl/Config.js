@@ -762,7 +762,9 @@ var Config = {
         // 500 thể lực (type 8, xem server/state.grantTask); pre_id nối lại theo mốc kề trước.
         // CÙNG LUẬT ở server/achievement_tune.js — KHÔNG sửa ConfigData cho phần này.
         var achKeep = [];
-        for (var acid in Config.achievement) {
+        var achIds = Object.keys(Config.achievement);
+        for (var aci0 = 0; aci0 < achIds.length; aci0++) {
+            var acid = achIds[aci0];
             var acrow = Config.achievement[acid];
             if (Number(acrow.target_type) !== 4 || Number(acid) < 40001 || Number(acid) > 40026) continue;
             var accnt = Number(acrow.target_count) || 0;
