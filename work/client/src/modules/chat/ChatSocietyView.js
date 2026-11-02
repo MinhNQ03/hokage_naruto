@@ -199,6 +199,7 @@ var item = new ChatContentItemRender(chatData, this._targe);
     onExit : function () {
         this._chat_arr = null;
         EventDispatcher.shared().removeListenerByDelgate(Delgate.delgate_SocietyChat);
+        EventDispatcher.shared().removeListenerByDelgate(this);
         this._super();
     }
 });
