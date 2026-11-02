@@ -11,9 +11,8 @@
 // tiếng Việt có mã, (d) lệnh ĐỌC không được trả lỗi khi params rỗng.
 // Chạy: MOCK_PORT=8599 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j75,public" \
 //       node work/tools/tests/t12c_robust.js
-const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
 let passes = 0, fails = 0;
@@ -29,26 +28,11 @@ function auth(api, args) {
   });
 }
 
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "Chat", "Lantern"];
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  const api = { ws };
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0 && !pending) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  api.ask = (fn, params) => new Promise((res) => {
-    const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 6000);
-    pending = (pkg) => { clearTimeout(t); res(pkg); };
-    // `params` undefined phải gửi như KHÔNG có trường (index.js chuẩn hoá thành mảng) — giống client
-    // cũ gửi thiếu tham số.
-    const pkg = { func_name: fn };
-    if (params !== undefined) pkg.params = params;
-    ws.send(JSON.stringify(pkg));
-  });
-  return new Promise((res) => ws.on("open", () => res(api)));
+  // Client dùng chung work/tools/ws_client.js: reply khớp theo `func_name`, push (PlayerAttr/Item/…) và
+  // gói không ai chờ được ghi vào `c.pushes` thay vì chiếm slot của lệnh đang chờ. Giữ timeout 6 s.
+  // `params` undefined đi ra dạng `[]` — index.js:332-334 chuẩn hoá y hệt gói thiếu trường params.
+  return WSC.connect(PORT, { defaultTimeoutMs: 6000 });
 }
 
 // Câu lỗi kiểu JS/lập trình viên — không bao giờ được lộ ra cho người chơi.

@@ -4,9 +4,8 @@
 // Trước đây `Set` là no-op (rpc_handlers) nên cờ không bao giờ được lưu: mask hướng dẫn đã làm rồi lại
 // hiện lại, và mask thứ hai trên màn đội hình chặn hết click (#105).
 //   MOCK_PORT=8908 node work/tools/tests/t4b_guide_vars.js
-const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 
 let fails = 0;
@@ -22,24 +21,11 @@ function auth(api, args) {
     req.end(JSON.stringify(args));
   });
 }
-function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const t = setTimeout(() => { pending = null; res({ timeout: true }); }, 4000);
-      pending = (pkg) => { clearTimeout(t); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => new Promise((r) => { ws.on("close", r); ws.close(); }),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+async function connect() {
+  const c = await WSC.connect("ws://127.0.0.1:" + PORT, { defaultTimeoutMs: 4000 });
+  // Test `await`s việc đóng socket ⇒ chờ sự kiện close trên socket thô.
+  c.close = () => new Promise((r) => { c.ws.on("close", r); c.ws.close(); });
+  return c;
 }
 const two = async () => {
   const stamp = Date.now() + String(Math.random()).slice(2, 6);

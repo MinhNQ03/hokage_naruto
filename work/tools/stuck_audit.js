@@ -150,29 +150,35 @@ console.log("file có Loading.add mà không ai xoá loading: " + addOnly);
 
 // ---------- 4: every command answers exactly once (runtime, needs the mock) ----------
 if (!process.argv.includes("--no-ws")) {
-  const WebSocket = require(path.join(SERVER, "node_modules/ws"));
-  const URL = process.env.MOCK_URL || "ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc";
-  const ws = new WebSocket(URL);
-  let pending = null, extra = 0, lastReply = null;
-  ws.on("message", (m) => {
+  const WSC = require("./ws_client");
+  const TARGET = process.env.MOCK_URL || Number(process.env.MOCK_PORT || 8899);
+  let c = null, awaiting = null, extra = 0, lastReply = null;
+  // A reply with no request waiting is either a duplicate answer or an unsolicited push. The shared
+  // client already routes replies by func_name and drops pushes; this listener only COUNTS them, so the
+  // duplicate-reply check of T3q2 stays exactly as it was (skipping the known push names).
+  const onMessage = (m) => {
     let pkg;
     try { pkg = JSON.parse(m.toString()); } catch (e) { return; }
     if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    if (pending) { const f = pending; pending = null; f(pkg); return; }
-    // A reply with no request waiting is either a duplicate answer or an unsolicited push.
+    if (awaiting && pkg.func_name === awaiting) { awaiting = null; return; }
     if (lastReply && pkg.func_name === lastReply) extra++;
-  });
-  const ask = (fn, params) => new Promise((res) => {
-    const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 2500);
-    pending = (pkg) => { clearTimeout(t); res(pkg); };
-    ws.send(JSON.stringify({ func_name: fn, params: params === undefined ? [] : params }));
-  });
-  ws.on("error", (e) => fail("không kết nối được mock: " + e.message));
-  const ready = new Promise((res) => ws.on("open", () => res(true)));
+  };
+  const ask = async (fn, params) => {
+    awaiting = fn;
+    const r = await c.ask(fn, params, 2500);
+    awaiting = null;
+    return r;
+  };
   (async () => {
-    if (!(await Promise.race([ready, new Promise((r) => setTimeout(() => r(false), 5000))]))) {
-      fail("mock không phản hồi ở " + URL + " — bỏ phần kiểm reply (chạy với mock đang bật)");
+    try {
+      c = await Promise.race([WSC.connect(TARGET), new Promise((r) => setTimeout(() => r(null), 5000))]);
+    } catch (e) {
+      fail("không kết nối được mock: " + e.message);
+    }
+    if (!c) {
+      fail("mock không phản hồi ở " + WSC.urlOf(TARGET) + " — bỏ phần kiểm reply (chạy với mock đang bật)");
     } else {
+      c.ws.on("message", onMessage);
       let bad = 0;
       for (const n of sentNames) {
         const r = await ask(n, []);
@@ -183,7 +189,7 @@ if (!process.argv.includes("--no-ws")) {
       console.log("reply đúng 1 lần: " + (sentNames.length - bad) + "/" + sentNames.length + " lệnh");
       if (extra) fail(extra + " reply trùng lặp (client nhận 2 lần cho 1 lệnh)");
       console.log("reply trùng lặp: " + extra);
-      ws.close();
+      c.close();
     }
     console.log("");
     console.log("stuck_audit: " + (fails.length ? fails.length + " vấn đề" : "PASS"));

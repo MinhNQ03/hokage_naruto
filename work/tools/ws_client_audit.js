@@ -28,8 +28,13 @@ const path = require("path");
 
 const HERE = __dirname;
 const SCOPE = ["tests", "journey", ""]; // "" = work/tools/*.js (công cụ ở gốc)
-// File không quét: chính bước canh này (chứa mẫu sai làm dữ liệu cho đối chứng âm).
-const SKIP = { "ws_client_audit.js": "chính bước canh này — chứa mẫu sai làm dữ liệu đối chứng âm" };
+// File không quét: chính bước canh này (chứa mẫu sai làm dữ liệu cho đối chứng âm), và test kiểm ĐỘNG
+// hợp đồng của client dùng chung — nó cố ý dựng lại đúng client kiểu cũ (một slot `pending`) để chứng
+// minh client đó nhận nhầm reply muộn (mark=31 thay vì 32); file không dùng kiểu cũ cho việc thật.
+const SKIP = {
+  "ws_client_audit.js": "chính bước canh này — chứa mẫu sai làm dữ liệu đối chứng âm",
+  "t13a_ws_client.js": "đối chứng âm của phép kiểm động — cố ý chứa client pending-theo-thứ tự",
+};
 // File được phép tự mở WebSocket mà không cần client dùng chung — mỗi dòng phải có LÝ DO thật.
 const EXEMPT = {
   "ws_client.js": "chính là client dùng chung (nơi duy nhất được `new WebSocket`)",
