@@ -66,7 +66,9 @@ module.exports = {
       || (Number(head.type2) === 1 && !!hero && Number(hero.quality) >= QUALITY_JUEXING)
       || (Number(head.type3) === 1 && (Number(S.items[Number(head.itme_id)]) || 0) > 0);
     if (!owned) return E.invalidMsg("Bạn chưa mở ảnh đại diện này");
-    S.attr.icon = id;
+    // Khung nằm ở phần CAO của `icon` (Player.js:649 getFrame = floor(icon/100000)); gán thẳng `icon = id`
+    // xoá khung đang dùng (#141). Cùng công thức với ChangeFrame bên dưới.
+    S.attr.icon = Math.floor((Number(S.attr.icon) || 0) / 100000) * 100000 + id;
     return {};
   },
   ChangeFrame: (params = []) => {

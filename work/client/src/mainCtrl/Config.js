@@ -757,6 +757,28 @@ var Config = {
             nd.target_quality = sd.target_quality;
             Config.achievement[nd.id] = nd;
         }
+        // J67: bảng "Kêu gọi bạn hữu" (target_type 4, id 40001..40026) chỉ giữ các mốc target_count
+        // 5,10,...,70 (giữ nguyên id của dòng có mốc đó); mỗi mốc 50 kim cương (TaskReward type 5) +
+        // 500 thể lực (type 8, xem server/state.grantTask); pre_id nối lại theo mốc kề trước.
+        // CÙNG LUẬT ở server/achievement_tune.js — KHÔNG sửa ConfigData cho phần này.
+        var achKeep = [];
+        for (var acid in Config.achievement) {
+            var acrow = Config.achievement[acid];
+            if (Number(acrow.target_type) !== 4 || Number(acid) < 40001 || Number(acid) > 40026) continue;
+            var accnt = Number(acrow.target_count) || 0;
+            if (accnt < 5 || accnt > 70 || accnt % 5 !== 0) { delete Config.achievement[acid]; continue; }
+            achKeep.push(acid);
+        }
+        achKeep.sort(function(a, b) { return Number(Config.achievement[a].target_count) - Number(Config.achievement[b].target_count); });
+        var achPre = 0;
+        for (var aci = 0; aci < achKeep.length; aci++) {
+            var akrow = Config.achievement[achKeep[aci]];
+            akrow.pre_id = achPre;
+            akrow.item1_type = 5; akrow.item1_id = 0; akrow.item1_count = 50;
+            akrow.item2_type = 8; akrow.item2_id = 0; akrow.item2_count = 500;
+            akrow.item3_type = 0; akrow.item3_id = 0; akrow.item_3_count = 0;
+            achPre = Number(achKeep[aci]);
+        }
         cc.log(">> 日常活动配置数据加载完毕...");
     },
 
@@ -773,6 +795,11 @@ var Config = {
             ConfigGlobalVar[nd.name] = nd.amounts;
         }
 
+        // J67: hồi 1 điểm thể lực mỗi 20 giây cho MỌI server. ConfigData.json nằm trong gói client
+        // KHÔNG cập nhật nóng được, nên ghim lại giá trị ở đây ngay sau khi nạp global_var; server đọc
+        // GV.INTERVAL_SP từ ConfigData (state.js:366) cũng là "20". Đồng hồ thể lực
+        // (MainScene.js:1539-1545) đọc ConfigGlobalVar.INTERVAL_SP nên đúng nhờ dòng này.
+        ConfigGlobalVar.INTERVAL_SP = "20";
 
         // 初值化队伍
         if(ConfigGlobalVar.HERO_LIMIT_MUYE)

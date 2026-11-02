@@ -8,6 +8,9 @@
 // tools (regress robustness, delta_audit) that require this module directly keep working.
 const path = require("path");
 const CONFIG = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
+// J67: luật bảng "Kêu gọi bạn hữu" (achievement target_type 4) áp lên config NGAY khi nạp, trước khi
+// bất kỳ handler nào dựng bảng tra (handlers/zzz_achievements.js `achById`).
+require("./achievement_tune").tune(CONFIG);
 // ONE place for refusal text/codes (T3q5) — see server/errors.js.
 const { E } = require("./errors");
 

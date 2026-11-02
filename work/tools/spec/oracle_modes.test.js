@@ -114,8 +114,8 @@ check("cấp 1: 60 thể lực, cấp 10: 78, cấp 60: 178 (level.init_sp)", ()
 check("exp lên cấp kế của cấp 1 = 10 (level.upg_exp)", () => {
   assert.strictEqual(O.teamExpToNext(1), 10);
 });
-check("hồi thể lực: INTERVAL_SP=60, PER_SP_ADD=1 → 5 thể lực = 300s", () => {
-  assert.strictEqual(O.staminaRegenSeconds(5), 300);
+check("hồi thể lực: INTERVAL_SP=20 (J67), PER_SP_ADD=1 → 5 thể lực = 100s", () => {
+  assert.strictEqual(O.staminaRegenSeconds(5), 100);
   assert.strictEqual(O.staminaRegenSeconds(0), 0);
 });
 check("cấp mở chế độ lấy từ global_var: Đấu trường 10, Tháp 60, Học viện 52, Tranh Bá 30", () => {

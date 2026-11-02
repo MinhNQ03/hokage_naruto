@@ -48,8 +48,8 @@ eq("maxTeamLevel", O.maxTeamLevel(), 270);
 eq("afterTeamExp(1,0,+6)", O.afterTeamExp(1, 0, 6), { team_lv: 1, team_exp: 6 });
 eq("afterTeamExp(1,6,+6) lên cấp 2", O.afterTeamExp(1, 6, 6), { team_lv: 2, team_exp: 2 });
 
-// --- thể lực: INTERVAL_SP = 60, PER_SP_ADD = 1, trần level[1].init_sp = 60
-eq("staminaAt(50, t0, t0+180s, lv1)", O.staminaAt(50, 1000, 1180, 1), 53);
+// --- thể lực: INTERVAL_SP = 20 (J67: hồi 1 điểm/20 giây), PER_SP_ADD = 1, trần level[1].init_sp = 60
+eq("staminaAt(50, t0, t0+180s, lv1)", O.staminaAt(50, 1000, 1180, 1), 59);
 eq("staminaAt không vượt trần", O.staminaAt(59, 1000, 1000 + 600, 1), 60);
 
 // --- mở khoá theo cấp: ARENA_OPEN_LV=10, BEAST_OPEN_LV=1, SCHOOL_OPEN_LV=52
