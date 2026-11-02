@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 86 | 29 | **121** |
+| `fixed` | 6 | 88 | 29 | **123** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **89** | **58** | **153** |
+| **Tổng** | **6** | **91** | **58** | **155** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -225,6 +225,8 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 151 | Nhiệm vụ Ninja → L.Mới KC | Làm mới bằng KC không chỉ ra A/S như chữ trên màn | major | 3 | fixed e0a54626 | `tests/t20_ninja_task.js` |
 | 152 | Nhiệm vụ Ninja → H.T nhanh | Chủ game: nhiệm vụ S không được hoàn thành nhanh, kể cả S thức tỉnh | major | 3 | fixed bd28229e | `tests/t20_ninja_task.js` |
 | 153 | Shop Ninja → Bán Da Thú | Popup bán với 5 món số lượng 0: client tạo dòng khi push amount 0 cho món chưa có | minor | 3 | fixed e74e1c1f | `tests/t20_ninja_task.js` |
+| 154 | Admin → Thêm/bớt đồ | Không buff được bí kíp Học viện (equip type 2): admin ghi vào túi trang bị nên Ghép Bí Kíp không thấy. Nay có loại "Bí kíp Học viện" qua misc.secrets | major | 3 | fixed 645a54af | `tests/t21_admin_secret.js` |
+| 155 | Lôi Đài, Đấu trường → Đổi | Hạng cao (dưới ~40) bấm Đổi chỉ đổi 1 đối thủ hoặc ra y nguyên vì dải bốc quá hẹp | major | 3 | fixed 1d0f5003 | `tests/t18_hide_ledger_refresh.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
