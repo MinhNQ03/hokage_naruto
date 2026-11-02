@@ -15,6 +15,8 @@
 // Đặc tả: work/docs/game_spec/nhiem_vu_ngay.md (bảng task_type + "Hiệu ứng phụ"), hoat_dong.md mục 3
 // (bảng types), thanh_tuu.md, battle_pass.md, thu.md (thư loại 2 — thưởng hạng Đấu trường 21:00),
 // diem_danh.md; config: ConfigData.daily_task, arena_rank_box, global_var.
+// #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
+require("./vn_time");
 const S = require("./state");
 const ACTIVITY = require("./activity_store");
 const mailStore = require("./mail_store");

@@ -19,6 +19,7 @@ var ChatSocietyView = cc.Layer.extend({
         this._super();
 
         this._targe = targe;
+        ChatFilter.listen(this);   // #144
 
         this._scroll_W = 710;
         this._scroll_H = 420;
@@ -84,6 +85,13 @@ var ChatSocietyView = cc.Layer.extend({
             _this.showContent();
 //            _this._inputTxt.setString("");
         }, Delgate.delgate_SocietyChat);
+    },
+
+    // #144: bỏ dòng của người vừa bị chặn khỏi danh sách đang hiện.
+    dropChatOfPlayer : function (playerId) {
+        if (!this._chat_arr) return;
+        this._chat_arr = ChatFilter.dropPlayer(this._chat_arr, playerId);
+        this.showContent();
     },
 
     // 显示聊天信息

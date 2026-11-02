@@ -3,6 +3,25 @@
  *
  * "世界聊天界面"
  */
+// #144: người chơi vừa bị chặn (ChatHeroPopup → AddBlack) — bỏ ngay các dòng của họ khỏi danh sách
+// ĐANG hiện. Chỉ sửa danh sách trong bộ nhớ; lịch sử server đã lọc theo danh sách đen.
+var ChatFilter = {
+    dropPlayer : function (arr, playerId) {
+        var id = Number(playerId);
+        if (!arr || !id) return arr;
+        var out = [];
+        for (var i = 0; i < arr.length; i++) {
+            if (Number(arr[i] && arr[i].player_id) !== id) out.push(arr[i]);
+        }
+        return out;
+    },
+    listen : function (view) {
+        EventDispatcher.shared().addListener("ChatBlackAdded", function (cmd, data) {
+            view.dropChatOfPlayer(data && data.length ? data[0] : 0);
+        }, view);
+    }
+};
+
 var ChatWorldView = cc.Layer.extend({
 
     _targe : null,
@@ -22,6 +41,7 @@ var ChatWorldView = cc.Layer.extend({
         this._super();
 
         this._targe = targe;
+        ChatFilter.listen(this);   // #144
 
         // 获取每日信息
         EventDispatcher.shared().addListener(SVRCMD.DailyGet, function(cmd, data) {
@@ -118,6 +138,13 @@ var ChatWorldView = cc.Layer.extend({
             _this.showContent();
 //            _this._inputTxt.setString("");
         }, Delgate.delgate_WorldChat);
+    },
+
+    // #144: bỏ dòng của người vừa bị chặn khỏi danh sách đang hiện.
+    dropChatOfPlayer : function (playerId) {
+        if (!this._chat_arr) return;
+        this._chat_arr = ChatFilter.dropPlayer(this._chat_arr, playerId);
+        this.showContent();
     },
 
     // 显示聊天信息
@@ -262,6 +289,7 @@ var ChatLsvView = cc.Layer.extend({
         this._targe = targe;
         this._scroll_W = 710; this._scroll_H = 420; this._chat_arr = [];
         this._lastContent = null;
+        ChatFilter.listen(this);   // #144
         ChatSocietyView.prototype.init_bg.call(this);
         this._inputTxt.setMaxLength(120);
         EventDispatcher.shared().addListener("LsvChatHistory", function(cmd, packet) {
@@ -279,6 +307,13 @@ var ChatLsvView = cc.Layer.extend({
             this._inputTxt.setString(""); this.refreshLsv();
         }, this);
         this.refreshLsv(); this.schedule(this.refreshLsv, 2);
+    },
+    // #144: bỏ dòng của người vừa bị chặn khỏi kênh Liên SV đang hiện.
+    dropChatOfPlayer : function (playerId) {
+        if (!this._chat_arr) return;
+        this._chat_arr = ChatFilter.dropPlayer(this._chat_arr, playerId);
+        this._lastContent = null;
+        ChatSocietyView.prototype.showContent.call(this);
     },
     refreshLsv: function() {
         if (Netty.shared().isConnected()) Netty.shared().sendPackage("LsvChatHistory", []);

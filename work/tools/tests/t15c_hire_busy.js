@@ -274,9 +274,12 @@ async function waitOffline(accId) {
     check(Number((await attrOf(B)).gold) === bGoldAfter,
       "A15 hai lần thuê hỏng KHÔNG trừ thêm vàng của B (" + Number((await attrOf(B)).gold) + ")");
 
-    // Giới hạn + giãn cách: global_var GROUP_HIRE_CD_MINUTE = 30.
+    // #143 (T17): KHÔNG còn giãn cách 30 phút giữa hai lần phái — phái liền nhau được tới trần slot.
     const again = await call(A.c, "SetHire", [aHeroes[1]]);
-    check(!!again.error, "A16 phái lính thứ 2 ngay lập tức bị từ chối (giãn cách GROUP_HIRE_CD_MINUTE = 30 phút): " + errText(again));
+    const hired2 = (await call(A.c, "GetPlayerHires", [])).data.hires || [];
+    check(!again.error && hired2.length >= 2,
+      "A16 phái lính thứ 2 NGAY LẬP TỨC được — giãn cách 30 phút đã bỏ (#143); trần slot perPlayer giữ "
+      + "nguyên (D1 kiểm công thức) (" + errText(again) + ", đang phái " + hired2.length + ")");
     const same = await call(A.c, "SetHire", [aHeroes[0]]);
     check(!!same.error, "A17 phái lại CHÍNH ninja đã phái → lỗi, không nhân đôi dòng (" + errText(same) + ")");
     const early = await call(A.c, "RemoveHire", [aHeroes[0]]);
@@ -414,7 +417,9 @@ async function waitOffline(accId) {
       && GUILD.HIRE.costGold(lv) > 0 && GUILD.HIRE.perPlayer() === 2 + Math.floor((Number(ST.attr.vip_lv) || 0) / 5),
       "D1 công thức phái/công/thuê đọc được (perPlayer = 2 + floor(vip/5) — MercenaryCampView.js:62-65,"
       + " income/max/cost = số của bản test, ghi ở bang_hoi.md mục 6)");
-    check(GUILD.HIRE.cdSec() === 1800, "D2 giãn cách phái lính = global_var GROUP_HIRE_CD_MINUTE (30) × 60 = " + GUILD.HIRE.cdSec() + " s");
+    // #143: giá trị còn trong global_var (tài liệu bang_hoi.md mục 6) nhưng SetHire KHÔNG dùng để chặn phái.
+    check(GUILD.HIRE.cdSec() === 1800,
+      "D2 GROUP_HIRE_CD_MINUTE (30) × 60 = " + GUILD.HIRE.cdSec() + " s — chỉ còn là hằng số cấu hình, KHÔNG chặn phái (#143)");
     check(GUILD.HIRE.minCampSec === 1800, "D3 thời gian tối thiểu trước khi gọi về = 30 phút (MercenaryCampViewItem.js:82)");
 
     console.log("---------------------------------------------");

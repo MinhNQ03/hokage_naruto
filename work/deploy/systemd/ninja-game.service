@@ -15,6 +15,9 @@ WorkingDirectory=/opt/ninja/work/server
 # db/config.js đọc ~/.config/ninja-game/db.env, nên HOME phải là /opt/ninja (= ~ của user ninja).
 Environment=HOME=/opt/ninja
 Environment=NODE_ENV=production
+# #142: đồng hồ của game/console là GIỜ VN (máy VPS chạy UTC); code cũng pin TZ trong
+# server/vn_time.js, dòng Environment này để journald/psql hiện đúng giờ VN.
+Environment=TZ=Asia/Ho_Chi_Minh
 # Cổng nghe: mở ra ngoài để điện thoại nối thẳng vào; ufw chỉ cho SSH + đúng cổng này.
 # (Có tên miền + tls.sh thì file drop-in đổi thành 127.0.0.1 và Caddy làm proxy https/wss.)
 Environment=MOCK_HOST=0.0.0.0

@@ -92,10 +92,10 @@ module.exports = {
     if (sets.mining.has(heroId)) return E.heroBusy("Ninja " + BUSY.label(heroId, sets));
     const mine = G.myHires();
     if (mine.length >= G.HIRE.perPlayer()) return E.hireLimit(G.HIRE.perPlayer());
-    // Giãn cách giữa hai lần phái: global_var GROUP_HIRE_CD_MINUTE = 30 phút.
-    const last = Number(need.entry.member.hire_at) || Math.max(0, ...mine.map((r) => Number(r.hire_time) || 0));
-    const cd = G.HIRE.cdSec();
-    if (last && NOW() - last < cd) return E.hireCd(cd - (NOW() - last));
+    // #143: KHÔNG giãn cách giữa hai lần phái nữa — người chơi phái được ĐỦ số slot ngay một lúc
+    // (trước đây `hire_at` + GROUP_HIRE_CD_MINUTE = 30 phút chặn lần phái thứ 2, nên chỉ 1 lính dù
+    // trần slot là 2 + VIP/5). Trần slot perPlayer ở trên VẪN giữ; luật "chỉ được gọi về sau 30 phút"
+    // (minCampSec, RemoveHire) cũng giữ nguyên.
     const lv = Number(h.lv) || 1;
     const snap = G.snapshot(S.currentPlayerId()) || { name: "", level: 1, icon: 0 };
     g.hires[G.hireKey(S.currentPlayerId(), heroId)] = {
@@ -104,7 +104,7 @@ module.exports = {
       hire_time: NOW(), last_accrue: NOW(), camp_gold: 0, hire_gold: 0,
       max_gold: G.HIRE.maxGold(lv), cost_gold: G.HIRE.costGold(lv), hired_by: {},
     };
-    need.entry.member.hire_at = NOW();   // giãn cách lần phái sau (GROUP_HIRE_CD_MINUTE)
+    need.entry.member.hire_at = NOW();   // mốc phái gần nhất (chỉ để đối chiếu/lịch sử, KHÔNG chặn lần sau)
     save();
     return { hire: myRow(g.hires[G.hireKey(S.currentPlayerId(), heroId)]) };
   },

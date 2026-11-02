@@ -3,6 +3,10 @@
 // Since T5a accounts are real (Postgres accounts table) and each connection plays its own character
 // (account × server), loaded/created from Postgres on Login. In-session state changes are still kept
 // in RAM (see state.js); persisting after every command + the ledger is T5b.
+// #142 — DÒNG ĐẦU TIÊN: pin đồng hồ tiến trình về giờ VN TRƯỚC mọi require (xem vn_time.js). VPS chạy
+// UTC nên mọi getHours/setHours của server (khung thể lực, reset 05:00, thư hạng 21:00, tháp, bang
+// chiến, "hôm nay") từng lệch 7 tiếng so với client (client tính theo `offset` 25200 server trả).
+process.env.TZ = require("./vn_time").VN_TZ;
 const crypto = require("crypto");
 const http = require("http");
 const { WebSocketServer } = require("ws");

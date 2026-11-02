@@ -12,6 +12,8 @@
 //     trong ngày reset ở MỘT chỗ: side_effects.resetDayCounters (mốc 05:00), không tự đếm ngày ở đây.
 //
 // Handler (handlers/zz_guild.js) giữ LUẬT + câu lỗi; module này giữ dữ liệu và các phép đổi state.
+// #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
+require("./vn_time");
 const S = require("./state");
 const { forServer } = require("./server_store");
 const { E } = require("./errors");
@@ -462,7 +464,9 @@ function takePendingGold(g, characterId) {
 // LUẬT (nguồn):
 //  · Bao nhiêu ninja được phái: client `2 + floor(vip_lv/5)` (MercenaryCampView.js:62-65) — server phải
 //    cùng luật, nếu không client vẽ thêm ô trống mà lệnh thứ 3 vẫn thành công.
-//  · Giãn cách giữa hai lần phái: global_var `GROUP_HIRE_CD_MINUTE` = 30 (bang_hoi.md mục 6).
+//  · KHÔNG giãn cách giữa hai lần phái (#143): phái được ĐỦ số slot ngay một lúc. Giá trị
+//    `GROUP_HIRE_CD_MINUTE` = 30 vẫn có trong global_var nhưng chỉ còn là số của bản test ghi ở
+//    docs/game_spec/bang_hoi.md mục 6 — `HIRE.cdSec` giữ lại cho test/đối chiếu, SetHire KHÔNG dùng.
 //  · Phải ở trong bang mới có trại lính (UnionView.js:239-264 chỉ vẽ nút khi có bang).
 //  · "Lập tức về đội" chỉ được sau 30 phút (MercenaryCampViewItem.js:80-86) và bang phải biết ninja
 //    trước khi trả tiền công.
@@ -473,7 +477,7 @@ function takePendingGold(g, characterId) {
 //    Đây là số của bản test, ghi rõ ở docs/game_spec/bang_hoi.md mục 6.
 const HIRE = {
   perPlayer: () => 2 + Math.floor((Number(S.attr.vip_lv) || 0) / 5),
-  cdSec: () => (Number(S.GV.GROUP_HIRE_CD_MINUTE) || 30) * 60,
+  cdSec: () => (Number(S.GV.GROUP_HIRE_CD_MINUTE) || 30) * 60,   // #143: tài liệu/đối chiếu, KHÔNG chặn phái
   minCampSec: 30 * 60,
   incomePerHour: (lv) => 60 + 12 * Math.max(1, Number(lv) || 1),
   maxGold: (lv) => 2000 + 200 * Math.max(1, Number(lv) || 1),

@@ -207,7 +207,9 @@ var MissionMain = BaseLayer.extend({
             } else {
                 data.rewards[0].amount = 120;
                 data.config.name = LANSTR.MissionMain_title01;
-                data.config.intro = cc.formatStr(LANSTR.MissionMain_intro01, 120);
+                // #142: chuỗi ngôn ngữ có "% s" (cách một dấu cách) nên cc.formatStr KHÔNG thay ⇒ màn hình in
+                // nguyên "Nhận % s thể lực". Đổi về "%s" NGAY TRƯỚC formatStr (không sửa file ngôn ngữ).
+                data.config.intro = cc.formatStr(String(LANSTR.MissionMain_intro01).replace(/%\s+s/g, "%s"), 120);
                 if(hour >= 12) {
                     data.reach = Honor.REACH;     // 可领
                 }
@@ -221,7 +223,7 @@ var MissionMain = BaseLayer.extend({
             } else {
                 data.rewards[0].amount = 60;
                 data.config.name = LANSTR.MissionMain_title02;
-                data.config.intro = cc.formatStr(LANSTR.MissionMain_intro02, 60);
+                data.config.intro = cc.formatStr(String(LANSTR.MissionMain_intro02).replace(/%\s+s/g, "%s"), 60);
                 if(hour >= 18) {
                     data.reach = Honor.REACH;     // 可领
                 }
@@ -232,7 +234,7 @@ var MissionMain = BaseLayer.extend({
         if(data.reach != Honor.COMPLETE) {
             data.rewards[0].amount = 60;
             data.config.name = LANSTR.MissionMain_title03;
-            data.config.intro = cc.formatStr(LANSTR.MissionMain_intro03, 60);
+            data.config.intro = cc.formatStr(String(LANSTR.MissionMain_intro03).replace(/%\s+s/g, "%s"), 60);
             if(hour >= 21) {
                 if(dailyCount && dailyCount['PLAYER_COMPLETE_DAILT_TASK_' + Mission.TYPE_SP + "_21"])   // 21点的
                     data.reach = Honor.COMPLETE;  // 领完

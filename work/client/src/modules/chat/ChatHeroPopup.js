@@ -85,6 +85,10 @@ var ChatHeroPopup = BaseLayer.extend({
 
             NumUnit.prompts(LANSTR.ChatHeroPopup_pingbixinxi);
 //            NumUnit.prompts("你已经成功屏蔽该玩家的所有聊天信息");
+            // #144: server đã lọc lịch sử, nhưng các khung chat đang mở vẫn giữ danh sách trong BỘ NHỚ
+            // (ChatWorldView/ChatSocietyView/ChatLsvView `_chat_arr`) ⇒ tin CŨ của người vừa chặn còn
+            // nằm trên màn hình. Báo để chúng bỏ ngay các dòng của người đó.
+            EventDispatcher.shared().dispatchEvent("ChatBlackAdded", [this._obj.player_id]);
             this.onClose();
         }, this);
 

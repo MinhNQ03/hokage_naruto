@@ -10,6 +10,8 @@
 // (cống hiến, lượt quyên góp/lễ bái trong ngày) nằm trong S.misc.guild — xem module đó.
 //
 // Luật + chỗ client đọc từng lệnh: work/docs/game_spec/bang_hoi.md.
+// #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
+require("../vn_time");
 const S = require("../state");
 const { E } = require("../errors");
 const G = require("../guild_store");

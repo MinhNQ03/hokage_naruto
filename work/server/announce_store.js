@@ -6,6 +6,8 @@
 //     (modules/login/ServerListView.js:initNotice) — đây là chỗ người chơi thấy thông báo bảo trì.
 // server_id NULL = mọi server. Bảng chỉ được ADMIN ghi; game đọc (snapshot RAM, làm mới khi có
 // NOTIFY 'announcement' và định kỳ), nên không có chuyện hai bên cùng ghi.
+// #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
+require("./vn_time");
 const { pool } = require("./db/config");
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);

@@ -8,6 +8,8 @@
 //   send_name,create_time}), MissionMain dailyCount (PLAYER_DIALY_TASK_<type>,
 //   PLAYER_COMPLETE_DAILT_TASK_<type>, card expiry keys).
 // Reward item types follow ActiveItem: 1 item, 2 equip, 3 gold, 4 stone (diamond), 5 sp.
+// #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
+require("../vn_time");
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const NOW = () => Math.floor(Date.now() / 1000);
 const DAY = 86400;

@@ -16,6 +16,8 @@
 // GetAllEventsProcess/ReceivedEventAward, và advance() sau mỗi lệnh), `reload()` ép nạp ngay khi
 // admin NOTIFY kênh `ninja_admin`. Luật dữ liệu nằm ở events_schema.js (admin kiểm TRƯỚC khi ghi);
 // file hỏng thì GIỮ danh sách đang chạy và ghi lỗi ra console, không làm sập server.
+// #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
+require("./vn_time");
 const fs = require("fs");
 const path = require("path");
 const S = require("./state");

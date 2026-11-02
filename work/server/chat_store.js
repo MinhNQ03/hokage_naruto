@@ -157,19 +157,43 @@ function send(set, pkg) {
   const raw = JSON.stringify(pkg);
   for (const ws of set) { try { if (ws._ready) ws.send(raw); } catch (e) { /* socket vừa đóng */ } }
 }
+// #144 — danh sách đen của NGƯỜI ĐỌC (không phải người đang gọi lệnh): A chặn B thì A không thấy
+// BẤT KỲ tin nào của B. Người đang đọc state của họ qua S.onlineState (misc.blacks — xem
+// handlers/z_seed_social.js AddBlack, mỗi dòng có `target_id`); người đang gọi lệnh thì state của
+// chính họ là `S.getState()` (misc thật, chưa nạp qua onlineState thì vẫn đúng).
+function blacksOf(readerId) {
+  const cur = S.getState();
+  if (cur && Number(cur.player && cur.player.id) === Number(readerId)) return cur.misc.blacks || [];
+  const st = S.onlineState(readerId);
+  return (st && st.misc && st.misc.blacks) || [];
+}
+// Người đọc `readerId` có chặn người gửi `senderId` không (bỏ chặn ⇒ false, thấy lại bình thường).
+function blockedFrom(readerId, senderId) {
+  const from = Number(senderId) || 0;
+  if (!from) return false;
+  return blacksOf(readerId).some((b) => Number(b.target_id) === from || Number(b.player_id) === from);
+}
+// Một dòng chat có bị NGƯỜI ĐỌC chặn không (lọc lịch sử: chỉ lọc tin của NGƯỜI KHÁC).
+function hiddenFrom(readerId, r) {
+  return !!r && blockedFrom(readerId, r.player_id);
+}
+
 // Mọi người đang online ở server `sid`, trừ `exceptId` (người gửi đã nhận reply của chính lệnh).
-function toServer(sid, pkg, exceptId) {
+// `fromId` = người GỬI: người nhận đã chặn người gửi thì KHÔNG gửi gói push cho họ (#144).
+function toServer(sid, pkg, exceptId, fromId) {
   for (const [charId, set] of sockets()) {
     if (Number(charId) === Number(exceptId)) continue;
     const st = S.onlineState(charId);
     if (!st || Number(st.server_id) !== Number(sid)) continue;
+    if (fromId && blockedFrom(charId, fromId)) continue;
     send(set, pkg);
   }
 }
-function toPlayers(ids, pkg, exceptId) {
+function toPlayers(ids, pkg, exceptId, fromId) {
   const all = sockets();
   for (const id of ids) {
     if (Number(id) === Number(exceptId)) continue;
+    if (fromId && blockedFrom(id, fromId)) continue;
     const set = all.get(Number(id));
     if (set) send(set, pkg);
   }
@@ -297,7 +321,8 @@ function say(type, msgIn, opts) {
     push(list, r);
     if (fight) keepFight(b, fight, findFight(fight));
     save(sid);
-    toPlayers(Object.keys(g.members).map(Number), { func_name: "Chat", data: { chat: r, value: 0 } }, me);
+    // #144: người nhận đã chặn người gửi thì không nhận gói push này.
+    toPlayers(Object.keys(g.members).map(Number), { func_name: "Chat", data: { chat: r, value: 0 } }, me, me);
     return { chat: r };
   }
   if (t === TYPE.PRIVATE) {
@@ -322,19 +347,34 @@ function say(type, msgIn, opts) {
   push(b.world, r);
   if (fight) keepFight(b, fight, findFight(fight));
   save(sid);
-  toServer(sid, { func_name: "Chat", data: { chat: r, value: 0 } }, me);
+  // #144: người nhận đã chặn người gửi thì không nhận gói push này (nội dung vẫn nằm trong kho,
+  // lọc lúc đọc — bỏ chặn là thấy lại).
+  toServer(sid, { func_name: "Chat", data: { chat: r, value: 0 } }, me, me);
   return { chat: r };
 }
 
+// #144: lịch sử lọc theo danh sách đen của NGƯỜI ĐANG ĐỌC (Thế giới + Bang hội; kênh Nhắn riêng giữ
+// nguyên luật). Kho vẫn giữ đủ dòng nên bỏ chặn là thấy lại — không xoá tin của ai.
 function history(type) {
   const t = Number(type) || 0;
   const b = bag(serverId());
+  const me = S.currentPlayerId();
   if (t === TYPE.GUILD) {
-    const g = guildOf(S.currentPlayerId());
-    return g ? (b.guild[g.id] || []).slice(0, SHOW) : [];
+    const g = guildOf(me);
+    return g ? filterHidden((b.guild[g.id] || []), me) : [];
   }
-  if (t === TYPE.PRIVATE) return (b.private[S.currentPlayerId()] || []).slice(0, SHOW);
-  return b.world.slice(0, SHOW);
+  if (t === TYPE.PRIVATE) return (b.private[me] || []).slice(0, SHOW);
+  return filterHidden(b.world, me);
+}
+// Bỏ các dòng của người đã bị `readerId` chặn, rồi cắt còn SHOW dòng (client vẽ 30).
+function filterHidden(list, readerId) {
+  const out = [];
+  for (const r of list) {
+    if (hiddenFrom(readerId, r)) continue;
+    out.push(r);
+    if (out.length >= SHOW) break;
+  }
+  return out;
 }
 
 // Liên SV: một kênh chung mọi server (mỗi dòng ghi server nguồn). Chia sẻ trận vào LSV gửi nội dung
@@ -354,7 +394,9 @@ function lsvSay(msgIn, fightId) {
   saveCross();
   return { chat: r };
 }
-function lsvHistory() { return cross().world.slice(0, SHOW); }
+// #144: kênh Liên SV cũng lọc theo danh sách đen của người đang đọc (client hỏi lại lệnh này mỗi 2 s
+// — ChatLsvView.refreshLsv — nên đây là đường DUY NHẤT tin LSV tới màn hình, không có push riêng).
+function lsvHistory() { return filterHidden(cross().world, S.currentPlayerId()); }
 
 // Biên bản trận của một tin chat share: trả biên bản THẬT đã chụp, hoặc null (client hiện câu
 // "Không tìm thấy dữ liệu trận đấu" / "Không thể mở replay này" — không giả replay).
@@ -371,7 +413,8 @@ function shout(msgIn) {
   const p = global.__player || {};
   const now = NOW();
   const lantern = { id: 0, type: 8, msg, params: [String(p.team_name || "")], from: now, to: now + 60, interval: 1 };
-  toServer(serverId(), { func_name: "Lantern", data: { lantern } }, 0);
+  // #144: chữ chạy là tin của NGƯỜI CHƠI này — ai đã chặn người gửi thì không thấy.
+  toServer(serverId(), { func_name: "Lantern", data: { lantern } }, 0, S.currentPlayerId());
   return { lantern };
 }
 

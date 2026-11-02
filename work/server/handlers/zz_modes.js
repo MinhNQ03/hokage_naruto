@@ -3,6 +3,8 @@
 // Shapes come from the client listeners and the views they feed (SchoolRewardView, ExpeditionMain,
 // Hegemony.rander, LostTowerView, NOEndTowerView, PlunderVo). Battles get their sign/seed here or from
 // z_seed_fight.js; the After* replies below advance each mode's progress.
+// #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
+require("../vn_time");
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const NOW = () => Math.floor(Date.now() / 1000);
 const S = require("../state");

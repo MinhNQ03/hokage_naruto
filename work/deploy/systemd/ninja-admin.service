@@ -14,6 +14,9 @@ Group=ninja
 WorkingDirectory=/opt/ninja/work/admin
 Environment=HOME=/opt/ninja
 Environment=NODE_ENV=production
+# #142: đồng hồ của game/console là GIỜ VN (máy VPS chạy UTC); code cũng pin TZ trong
+# server/vn_time.js, dòng Environment này để journald/psql hiện đúng giờ VN.
+Environment=TZ=Asia/Ho_Chi_Minh
 # Bind loopback, không phải 0.0.0.0: ufw không mở cổng này và không ai ngoài SSH tunnel vào được.
 Environment=ADMIN_HOST=127.0.0.1
 # ADMIN_PORT (mặc định 8890) do install.sh ghi vào đây.

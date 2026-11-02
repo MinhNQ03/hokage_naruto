@@ -3,6 +3,8 @@
 //
 // Every mutating route runs in one Postgres transaction that also writes admin_audit_log and the
 // ledger rows (see lib/audit.js); the DB is the same one the game backend uses (lib/db.js).
+// #142: cùng luật với game — mọi mốc ngày/giờ của console là GIỜ VN (đặt TZ trước mọi require).
+process.env.TZ = require("../server/vn_time").VN_TZ;
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
