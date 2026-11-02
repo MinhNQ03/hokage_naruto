@@ -6,6 +6,8 @@
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const S = require("../state");
 const { E } = require("../errors");
+// Trại lính cho thuê (#135): trừ vàng người thuê + cộng công cho chủ lính.
+const GUILD = require("../guild_store");
 // Lượt/ngày + mốc CD của ải ở MỘT chỗ (chapter_count.js), lịch mở theo thứ ở side_effects.weekday.
 const CC = require("../chapter_count");
 const SIDE = require("../side_effects");
@@ -211,6 +213,19 @@ function sweep(params = [], special) {
 // needs the mine record of the target, kept by the Cứ Điểm model).
 const signOnly = (kind) => () => issue(kind, 0, 1, []);
 
+// Lính cho thuê của bang (#135) khi vào một trận: `BeforeNinjaFight [heroOwn, hire_key]`
+// (tranh_ba.md mục 5, ExpeditionEmbattleView.js:724-730 — `hire_key = "playerId_heroId"`). Dùng lính
+// của người khác thì phải TRẢ vàng cho chủ lính ngay lúc mở trận (client hiện giá `cost_gold` ở
+// ExpeditionEmbattleHireItem.js:40-43 và tự chặn khi thiếu vàng — server phải trừ THẬT, cùng luật).
+function beforeNinjaFight(params = []) {
+  const key = String((params && params[1]) || "");
+  if (key) {
+    const pay = GUILD.payHire(S.currentPlayerId(), key);
+    if (pay.error) return pay.error;
+  }
+  return issue("ninja", 0, 1, []);
+}
+
 // Nhiệm vụ (difficult 7): MissionEmbattleView.js:506-520 gửi danh sách ninja ra trận; luật của chuỗi
 // nhiệm vụ nằm ở bảng `task` — `cost_sp` (8, trừ lúc AfterTaskFight) và `limit_heros` (ninja bắt buộc,
 // client khoá các ninja khác ở MissionEmbattleView.js:161-196). #77.
@@ -262,5 +277,5 @@ module.exports = {
   BeforeSchoolFight: signOnly("school"),
   BeforeTowerFight: signOnly("tower"),
   BeforeNoEndTowerFight: signOnly("noend"),
-  BeforeNinjaFight: signOnly("ninja"),
+  BeforeNinjaFight: beforeNinjaFight,
 };

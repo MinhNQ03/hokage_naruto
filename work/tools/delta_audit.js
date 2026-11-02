@@ -561,7 +561,7 @@ const CASES = [
     "SetGroupRole", "TransferBoss",
     "Worship", "ReceiveWorship", "GetWorShipGold",
     "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
-    "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
+    "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup",
     "NoEndSkipLayer", "DeleteSecret",
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
@@ -660,6 +660,11 @@ const EXEMPT = {
   BattlePassRedeem: "đổi XP battle pass (state trong module z_seed_battlepass)",
   ReviceTreasure: "nhận kho báu phải chờ khai thác xong (DIG_SECONDS), audit không chờ được",
   addSkillPoints: "lệnh nội bộ cấp điểm kỹ năng (BuyGoods2 9101 gọi), không phải lệnh client gửi",
+  // Trại lính cho thuê (#135): state nằm trong kho CHUNG của bang (guild_store.js `g.hires`), và
+  // RemoveHire trả vàng công (số vàng chỉ có sau khi phái lính ≥ 30 phút) — luồng thật kiểm trong
+  // tests/t15c_hire_busy.js. Gọi với params rỗng thì cả hai trả lỗi "chưa ở trong bang".
+  SetHire: { params: [], reason: "phái lính cho thuê: ghi vào kho bang (guild_store), cần bang + ninja" },
+  RemoveHire: { params: [], reason: "gọi lính về đội: trả vàng công tích luỹ (cần lính đã phái ≥ 30 phút)" },
   // Hồ sơ người chơi khác (bấm tên trong chat): mock chỉ có state của CHÍNH nhân vật đang chơi, id khác
   // trả lỗi tiếng Việt thay vì bịa hồ sơ "admin" cấp 50/VIP 15 (T4c: bỏ dữ liệu mồi).
   GetPlayerInfo: { params: [1], reason: "chỉ trả hồ sơ của chính nhân vật đang chơi; mock không có người chơi khác nên id khác trả lỗi" },

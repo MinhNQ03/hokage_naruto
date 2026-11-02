@@ -70,4 +70,19 @@ function markPlundered(playerId, treasureId) {
 // Lịch sử cướp (client đọc `historys[]` — PlunderHistorys, MineralView.js:587-606).
 const history = () => (bag().history = bag().history || []);
 
-module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, history, markPlundered, NOW };
+// Mỏ đang khai thác của nhân vật đang chơi (state theo nhân vật: S.misc.treasures — sống qua lần đăng
+// nhập lại, T14c/#131). Đọc KHÔNG tạo khoá: hàm này được gọi từ lệnh ĐỌC (GetHeros, GetAllHeroStatus).
+const myMines = () => (Array.isArray(S.misc && S.misc.treasures) ? S.misc.treasures : []);
+
+// Id các ninja đang TRẤN GIỮ một mỏ của mình. Client coi `idle == Hero.MINING_STATUS` (2) là "Đang bận"
+// và không cho chọn (MineralTeamItem.js:80-105, DispatchHiresView.js:109-121); server phải dùng CÙNG
+// một tập id này để trả cờ và để từ chối đặt một ninja vào 2 mỏ.
+function miningIds() {
+  const out = new Set();
+  for (const t of myMines()) {
+    for (const id of String(t && t.hero_ids || "").split(",").map(Number)) if (id > 0) out.add(id);
+  }
+  return out;
+}
+
+module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, history, markPlundered, myMines, miningIds, NOW };
