@@ -99,10 +99,7 @@ var ServerListView = cc.Layer.extend({
 
             if (!_this.last_server)
             {
-                // J71 #146: server đã lưu trong máy có thể KHÔNG còn trong danh sách (GM ẩn server khỏi
-                // màn chọn) ⇒ chọn server ĐẦU TIÊN của danh sách. Bản gốc lấy `servers[len-1]` (server
-                // cuối), trái với ý "server mặc định" và dễ chọn nhầm server vừa mở.
-                _this.last_server = servers[0];
+                _this.last_server = servers[len - 1];
             }
 
             _this.initServer();

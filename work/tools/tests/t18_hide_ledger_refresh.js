@@ -72,8 +72,8 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
 
     const srvView = fs.readFileSync(path.join(ROOT, "client/src/modules/login/ServerListView.js"), "utf8");
     const fallback = (srvView.match(/if \(!_this\.last_server\)[\s\S]{0,700}?\}/) || [""])[0];
-    H.check("A3 ServerListView: server đã lưu mà KHÔNG còn trong danh sách ⇒ chọn server ĐẦU TIÊN (servers[0])",
-      /servers\[0\]/.test(fallback), fallback.replace(/\s+/g, " ").slice(0, 160));
+    H.check("A3 ServerListView: server đã lưu mà KHÔNG còn trong danh sách ⇒ giữ NGUYÊN bản gốc, chọn server MỚI NHẤT (servers[len - 1])",
+      /servers\[len - 1\]/.test(fallback), fallback.replace(/\s+/g, " ").slice(0, 160));
     H.check("A4 ServerListView: danh sách RỖNG thì báo lỗi rồi THOÁT SỚM (return trước initServer) — không văng",
       /len\s*<=\s*0[\s\S]{0,220}?return/.test(srvView) &&
       srvView.indexOf("len <= 0") < srvView.indexOf("_this.initServer()"));
