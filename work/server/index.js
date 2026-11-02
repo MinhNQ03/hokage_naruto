@@ -48,6 +48,8 @@ const METRICS = require("./metrics");
 // index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
 const SIDE = require("./side_effects");
 const { E } = require("./errors");
+// T14: phát cập nhật nóng (Manifest + tệp đã đổi) từ HOTFIX_DIR — xem hotfix_store.js.
+const HOTFIX = require("./hotfix_store");
 
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
@@ -213,19 +215,11 @@ const httpServer = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify({ hotfix: [] }));
   }
-  // Cập nhật nóng của bản native (AssetsManager.js): app tải static/hotfix/<lang>/version.manifest lúc mở;
-  // không có (404) ⇒ updateFailed ⇒ cc.director.end() — app tự thoát. Trả đúng version của manifest đóng
-  // trong gói (pack.sh đặt mọi project.manifest = version app, mặc định 1.0.1) và không có asset nào ⇒ ALREADY_UP_TO_DATE ⇒ vào game bằng
-  // code đóng trong gói. Code mới phát hành bằng gói mới (work/tools/pack/pack.sh), không qua hotfix.
-  const hot = /^\/static\/hotfix\/([a-z]{2,3})\/(version|project)\.manifest$/.exec(u.pathname);
-  if (req.method === "GET" && hot) {
-    const root = `http://${req.headers.host}/static/hotfix/${hot[1]}/`;
-    res.setHeader("Content-Type", "application/json");
-    return res.end(JSON.stringify({
-      packageUrl: root, remoteManifestUrl: root + "project.manifest", remoteVersionUrl: root + "version.manifest",
-      version: process.env.HOTFIX_VERSION || "1.0.1", engineVersion: "3.12",
-      ...(hot[2] === "project" ? { assets: {}, searchPaths: [] } : {}),
-    }));
+  // T14 (J49): cập nhật nóng của bản native — phát tệp THẬT từ thư mục dữ liệu ngoài git
+  // (HOTFIX_DIR, đổi symlink `current` khi phát hành). Version phát đi lấy từ manifest đã phát hành,
+  // không phải hằng số; chưa phát hành ⇒ 404 và client vào game bằng code trong gói.
+  if (req.method === "GET" || req.method === "HEAD") {
+    if (HOTFIX.serve(req, res, u.pathname)) return;
   }
   // T3q1: bật/tắt chế độ làm hỏng dạng reply cho tools/sweep_shapes.js (chỉ build test, chỉ loopback).
   if (req.method === "GET" && u.pathname === "/__shapefuzz") {
@@ -621,7 +615,10 @@ db.pool.query("SELECT 1").then(async () => {
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   // T9: trên VPS the game port must be reachable from outside (ufw only lets SSH + that port in).
   // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.
-  httpServer.listen(PORT, HOST, () => console.log("Mock backend on http://" + HOST + ":" + PORT));
+  httpServer.listen(PORT, HOST, () => {
+    console.log("Mock backend on http://" + HOST + ":" + PORT);
+    HOTFIX.logStatus();
+  });
 }).catch((e) => {
   console.error("DB connection failed: " + e.message);
   console.error("Check " + db.envPath + " and run: node db/migrate.js");
