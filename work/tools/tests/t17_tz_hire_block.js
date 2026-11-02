@@ -2,7 +2,7 @@
 //
 // #142 "18:09 giờ VN bấm nhận ramen khung 18:00-20:00 mà server báo chưa tới khung giờ":
 //   gốc ở `server/side_effects.js` `staminaWindow` (và MỌI `getHours/setHours` phía server: reset 05:00,
-//   thư hạng 21:00, tuần Tháp, bang chiến, "hôm nay" của điểm danh) đọc giờ của TIẾN TRÌNH, mà VPS chạy
+//   thư hạng Đấu trường, tuần Tháp, bang chiến, "hôm nay" của điểm danh) đọc giờ của TIẾN TRÌNH, mà VPS chạy
 //   UTC ⇒ lệch 7 tiếng so với client (`MissionMain.js:202` tính theo `Cache.timezoneOffset` = `offset`
 //   25200 server trả ở `rpc_handlers.js` `Time`). Nay `server/vn_time.js` pin `process.env.TZ` ngay khi
 //   nạp, và được require ở đầu `index.js` + mọi module đọc đồng hồ.
@@ -164,8 +164,6 @@ const histRows = async (p, type) => D(await p.c.ask("ChatMessage", [type])).chat
     const at1809 = vnSec(18, 9);
     const at0430 = vnSec(4, 30);
     const at0530 = vnSec(5, 30);
-    const at2030 = vnSec(20, 30);
-    const at2130 = vnSec(21, 30);
 
     // Tiến trình `TZ=UTC` nạp server/side_effects.js (⇒ vn_time pin TZ) — bug cũ trả null ở đây.
     const probe = (code) => execFileSync(process.execPath, ["-e", code], {
@@ -174,11 +172,18 @@ const histRows = async (p, type) => D(await p.c.ask("ChatMessage", [type])).chat
     const fixed = JSON.parse(probe(`
       const SIDE = require(${JSON.stringify(path.join(SERVER, "side_effects.js"))});
       const w = SIDE.staminaWindow(${at1809});
+      // Mốc giờ phát thư hạng Đấu trường đọc TỪ server (luật chủ game 2/11: 20:00 giờ VN) — test không
+      // viết cứng giờ, để đổi luật chỉ sửa ARENA_MAIL_HOUR.
+      const MAIL_HOUR = SIDE.ARENA_MAIL_HOUR;
+      const base = new Date(${at1809} * 1000);
+      const at = (h, m) => Math.floor(new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m, 0).getTime() / 1000);
       console.log(JSON.stringify({
         tz: process.env.TZ, hour: new Date(${at1809} * 1000).getHours(),
         win: w && w.key, sp: w && w.sp,
         dayEarly: SIDE.dayKey(${at0430}), dayLate: SIDE.dayKey(${at0530}),
-        mailEarly: SIDE.arenaMailDay(${at2030}), mailLate: SIDE.arenaMailDay(${at2130}),
+        mailHour: MAIL_HOUR,
+        mailPrev: SIDE.arenaMailDay(at(MAIL_HOUR - 1, 30)),
+        mailNow: SIDE.arenaMailDay(at(MAIL_HOUR, 30)),
       }));`));
     check(fixed.tz === "Asia/Ho_Chi_Minh" && fixed.hour === 18,
       "A1 tiến trình `TZ=UTC` nạp side_effects: 18:09 VN vẫn là 18h (TZ=" + fixed.tz + ", getHours=" + fixed.hour + ")");
@@ -186,8 +191,9 @@ const histRows = async (p, type) => D(await p.c.ask("ChatMessage", [type])).chat
       "A2 staminaWindow(18:09 VN) = khung 18:00-20:00 / 60 thể lực (thực ra: " + JSON.stringify(fixed.win) + "/" + fixed.sp + ")");
     check(fixed.dayEarly !== fixed.dayLate,
       "A3 mốc reset ngày 05:00 là giờ VN (04:30 ⇒ " + fixed.dayEarly + ", 05:30 ⇒ " + fixed.dayLate + ")");
-    check(fixed.mailEarly !== fixed.mailLate,
-      "A4 mốc thư hạng Đấu trường 21:00 là giờ VN (20:30 ⇒ " + fixed.mailEarly + ", 21:30 ⇒ " + fixed.mailLate + ")");
+    check(fixed.mailHour === 20 && fixed.mailPrev !== fixed.mailNow,
+      "A4 mốc thư hạng Đấu trường " + fixed.mailHour + ":00 (luật chủ game 2/11) là giờ VN: " +
+      (fixed.mailHour - 1) + ":30 ⇒ kỳ hôm trước " + fixed.mailPrev + ", " + fixed.mailHour + ":30 ⇒ kỳ hôm nay " + fixed.mailNow);
 
     // ĐỐI CHỨNG ÂM: cùng mốc, tiến trình `TZ=UTC` KHÔNG nạp vn_time = code cũ ⇒ 11h ⇒ ngoài khung.
     const old = JSON.parse(probe(`
