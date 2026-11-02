@@ -64,8 +64,8 @@ không có lệnh lưu đội hình riêng ngoài `DugTreasure`/`ResetTreasureLi
 | `types` | Tên | Ảnh nền | Tài nguyên/giờ | Nguồn |
 |---|---|---|---|---|
 | 1 | Làng (`HOLD_CUN`) | `judian_scene_1` | **vàng** + kim cương | `PlunderVo.js:86`, `MineralItemRender.js:31`, `MineralItemRender.js:433-443` |
-| 2 | Cảng biển (`HOLD_GANG`) | `judian_scene_2` | **EXP** (`item 1002`) + kim cương | `PlunderVo.js:87`, `MineralItemRender.js:444-452`, `LANSTR.MineralExplain_1` |
-| 3 | Khu rừng (`HOLD_LIN`) | `judian_scene_3` | **Xương Thú** (`item 6001`) + kim cương | `PlunderVo.js:88`, `MineralItemRender.js:453-462`, `LANSTR.MineralExplain_1` |
+| 2 | Cảng biển (`HOLD_GANG`) | `judian_scene_2` | **EXP** (ảnh `item_1002` = item **10020 Động Lực**) + kim cương | `PlunderVo.js:87`, `MineralItemRender.js:444-452`, `LANSTR.MineralExplain_1` |
+| 3 | Khu rừng (`HOLD_LIN`) | `judian_scene_3` | **Xương Thú** (ảnh `item_6001` = item **60010 Xương Thú Nhỏ**) + kim cương | `PlunderVo.js:88`, `MineralItemRender.js:453-462`, `LANSTR.MineralExplain_1` |
 
 Không có cột "sản lượng" trong config: 4 hàm trong `PlunderVo.js:103-127`, `lv` = `player_lv` của chủ cứ điểm,
 **chặn trên 40**:
@@ -115,7 +115,7 @@ mục 1. Không có hằng số/cấu hình nào khác trong client; server th�
 ### 6. Điểm danh dự (honor)
 **Không có** loại tiền "danh dự"/honor trong cứ điểm. Trong code, `honor` = **thành tựu** (`modules/honor/HonorMain.js`
 dựng từ bảng `achievement`), và `HonorItemRender` chỉ là màn thành tựu có nút điều hướng `case 16` mở Cứ Điểm
-(`HonorItemRender.js:305-312`). Các tài nguyên cứ điểm sinh ra: **vàng, EXP (`item 1002`), Xương Thú (`item 6001`),
+(`HonorItemRender.js:305-312`). Các tài nguyên cứ điểm sinh ra: **vàng, Động Lực (10020), Xương Thú Nhỏ (60010),
 kim cương, thẻ càn quét** (`PlunderVo.js:103-127`, `MineralItemRender.js:431-470`) — không có điểm danh dự.
 
 Số liệu: các lệnh đã dùng —

@@ -43,16 +43,20 @@ function yieldOf(types, lv, seconds, half) {
   };
 }
 
-// Trả tài nguyên CHÍNH của mỏ (cột thứ nhất client hiển thị): Làng = vàng, Cảng = EXP đội. Cả hai đi
-// qua state.giveRewards (grantActive/grantTask — T3q7) để có đúng push cho túi/HUD.
-// Rừng = "Xương Thú" (icon `item_6001`): id 6001 KHÔNG có trong bảng `item` lẫn `equip` của
-// ConfigData nên bản test không có chỗ cộng — ghi rõ ở báo cáo T11A, không bịa id mới.
+// Trả tài nguyên CHÍNH của mỏ (cột thứ nhất client hiển thị). Mọi loại đi qua state.giveRewards để có
+// push + ledger. Số trong tên ảnh client là `item.icon_id`, KHÔNG phải `item.id` (#163):
+//   · Làng = vàng (UiRes.icon_gold).
+//   · Cảng = "#item_1002.jpg" (MineralItemRender.js:447) ⇒ icon_id 1002 = item 10020 "Động Lực".
+//   · Rừng = "#item_6001.jpg" (MineralItemRender.js:455) ⇒ icon_id 6001 = item 60010 "Xương Thú Nhỏ".
+const PRIMARY_ITEM = { 2: 10020, 3: 60010 };
 function payPrimary(types, amount) {
   const n = Number(amount) || 0;
   if (!n) return null;
-  if (Number(types) === 1) { S.grantActive([{ type: 3, item_id: 0, amount: n }]); return { type: 3, item_id: 0, amount: n }; }
-  if (Number(types) === 2) { S.grantTask([{ type: 3, item_id: 0, amount: n }]); return { type: 3, item_id: 0, amount: n }; }
-  return null;
+  const t = Number(types);
+  const reward = t === 1 ? { type: 3, item_id: 0, amount: n }
+    : PRIMARY_ITEM[t] ? { type: 1, item_id: PRIMARY_ITEM[t], amount: n } : null;
+  if (reward) S.grantActive([reward]);
+  return reward;
 }
 
 // Một lệnh của A làm đổi state của B (mỏ của B bị hạ xuống "đã bị cướp" — status 2): phải ghi qua

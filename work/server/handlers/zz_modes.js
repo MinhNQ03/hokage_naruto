@@ -577,7 +577,7 @@ module.exports = {
     return E.mineralMissing();
   },
   // Thu hoạch: trả ĐÚNG số client đang hiển thị trên trang cứ điểm (MineralItemRender.js:427-470,
-  // MineralView.js:491-509): đơn vị 3 phút, mỗi kỳ nhân 5; Làng = vàng, Cảng = EXP, Rừng = Xương Thú
+  // MineralView.js:491-509): đơn vị 3 phút, mỗi kỳ nhân 5; Làng = vàng, Cảng = Động Lực, Rừng = Xương Thú Nhỏ
   // + mọi loại có kim cương và Thẻ Càn Quét; mỏ đã bị cướp (status 2) chỉ còn 1/2. Trước T11a trả
   // 50.000 vàng + 2 món box 30011 cho mọi loại/cấp mỏ (#58).
   ReviceTreasure: (params = []) => {
@@ -594,7 +594,7 @@ module.exports = {
     if (primary) items.push(primary);
     if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 4, item_id: 0, amount: got.stone }); }
     if (got.cards) { S.grantActive([{ type: 1, item_id: 40010, amount: got.cards }]); items.push({ type: 1, item_id: 40010, amount: got.cards }); }
-    return { gold: Number(t.types) === 1 ? got.primary : 0, exp: Number(t.types) === 2 ? got.primary : 0, stone: got.stone, cards: got.cards, items };
+    return { gold: Number(t.types) === 1 ? got.primary : 0, stone: got.stone, cards: got.cards, items };
   },
   // Tìm cứ điểm địch: mỗi lần tốn FIND_GOLD = 200 vàng (PlunderVo.js:98; client chặn khi thiếu —
   // MineralItemRender.js:249-253) nên server phải trừ THẬT, không phải 0 phí như mock cũ (#59).
@@ -655,7 +655,7 @@ module.exports = {
     const hist = MINERAL.history();
     hist.unshift({ is_win: 1, foe_icon: t.player_icon, foe_name: t.player_name, foe_lv: t.player_lv, type: Number(t.types) || 1, time_gap: 0 });
     mine.history = hist.slice(0, 20);
-    return { gold: Number(t.types) === 1 ? got.primary : 0, items, tg_num, exp: Number(t.types) === 2 ? got.primary : 0, stone: got.stone };
+    return { gold: Number(t.types) === 1 ? got.primary : 0, items, tg_num, stone: got.stone };
   },
   PlunderHistorys: () => ({ historys: MINERAL.history() }),
   GetTreasureDropMulti: () => ({ mulit: 0, heros: [] }),

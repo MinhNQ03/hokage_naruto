@@ -380,8 +380,13 @@ const heroIdParam = (ids) => String(ids[0]);
       check(Number(a1.gold) - Number(a0.gold) === (Number(t.types) === 1 ? want.primary : 0),
         "E5 vàng nhận = công thức client " + (Number(t.types) === 1 ? want.primary : 0));
       const gotExp = teamExpGained(a0, a1);
-      check(gotExp === (Number(t.types) === 2 ? want.primary : 0),
-        "E6 exp đội nhận = công thức client " + (Number(t.types) === 2 ? want.primary : 0) + " (được " + gotExp + ")");
+      // #163: Cảng trả Động Lực 10020, Rừng trả Xương Thú Nhỏ 60010 vào túi, không phải exp đội.
+      const primaryItem = { 2: 10020, 3: 60010 }[Number(t.types)];
+      check(gotExp === 0, "E6 cứ điểm không cộng exp đội (được " + gotExp + ")");
+      if (primaryItem) {
+        check((Number(bag1[primaryItem]) || 0) - (Number(bag0[primaryItem]) || 0) === Number(want.primary),
+          "E6b item " + primaryItem + " vào túi = công thức client " + want.primary);
+      }
       check(Number(a1.stone) - Number(a0.stone) === Number(want.stone),
         "E7 kim cương nhận = công thức client " + want.stone);
       check((Number(bag1[40010]) || 0) - (Number(bag0[40010]) || 0) === Number(want.cards),
