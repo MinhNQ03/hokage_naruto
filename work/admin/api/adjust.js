@@ -13,16 +13,24 @@ const { decide } = require("../lib/online");
 const SECRETS = require("../../server/secrets_store");
 // T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
 const accountName = require("../lib/account-name");
+// #160: điểm kỹ năng nằm trong `characters.data.misc.skillPts` (không phải cột) — hình dạng mặc định
+// và luật cộng/bớt dùng CHUNG với game server (`server/skill_points.js`).
+const SKILL = require("../../server/skill_points");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
 
-// column in characters | ledger kind | label used in messages and the audit diff
+// column in characters | ledger kind | label used in messages and the audit diff.
+// `misc` = giá trị nằm trong `characters.data` chứ không phải một cột (điểm kỹ năng, #160): khoá
+// `misc.skillPts.left`; luật đọc/ghi ở server/skill_points.js để game và console không lệch.
 const FIELDS = [
   { key: "gold", column: "gold", kind: "gold", label: "Vàng", min: 0, max: AMOUNT_MAX },
   { key: "stone", column: "stone", kind: "stone", label: "Kim cương", min: 0, max: AMOUNT_MAX },
   { key: "sp", column: "sp", kind: "sp", label: "Thể lực", min: 0, max: SP_MAX },
   { key: "vip", column: "vip_lv", kind: "vip_lv", label: "VIP", min: 0, max: VIP_MAX },
   { key: "level", column: "level", kind: "team_lv", label: "Cấp", min: 1, max: LEVEL_MAX },
+  // Trần ở đây là sentinel chống gõ nhầm, KHÔNG phải trần game: điểm vượt trần hồi tự động vẫn hợp lệ
+  // (`skill_points.MAX_SENTINEL`), và cộng/trừ cùng đi qua một hàm của game với nhân vật online.
+  { key: "skill", column: null, misc: "skillPts", kind: "skill_point", label: "Điểm kỹ năng", min: 0, max: SKILL.MAX_SENTINEL },
 ];
 
 async function search(ctx) {
@@ -58,7 +66,7 @@ async function detail(ctx) {
   // `characterView` đã trả cờ `online` bằng đúng luật dùng chung (lib/character-view.js → decide()).
   const view = await characterView(pool, id);
   if (!view) throw httpError(404, "Không tìm thấy nhân vật");
-  return { character: view, limits: { level: LEVEL_MAX, vip: VIP_MAX, sp: SP_MAX } };
+  return { character: view, limits: { level: LEVEL_MAX, vip: VIP_MAX, sp: SP_MAX, skill: SKILL.MAX_SENTINEL } };
 }
 
 async function adjust(ctx) {
@@ -74,7 +82,7 @@ async function adjust(ctx) {
     // Khoá dòng TRƯỚC khi đọc số dư: mọi phép trừ đều kiểm "không được âm" trên giá trị đã khoá,
     // trong cùng transaction với UPDATE + ledger + audit.
     const { rows } = await client.query(
-      `SELECT id, account_id, server_id, name, level, vip_lv, gold, stone, sp, online_at, last_seen_at
+      `SELECT id, account_id, server_id, name, level, vip_lv, gold, stone, sp, data, online_at, last_seen_at
          FROM characters WHERE id = $1 FOR UPDATE`,
       [id]
     );
@@ -87,7 +95,9 @@ async function adjust(ctx) {
     const after = {};
     const changes = [];
     for (const f of FIELDS) {
-      const was = Number(cur[f.column]);
+      // `misc` = giá trị trong characters.data (điểm kỹ năng): đọc đúng hình dạng pts() của game,
+      // chưa có thì lấy giá trị mặc định — không coi là 0.
+      const was = f.misc ? SKILL.leftOf(cur.data, cur.vip_lv, 0) : Number(cur[f.column]);
       before[f.key] = was;
       const now = was + deltas[f.key];
       if (deltas[f.key] !== 0) {
@@ -111,8 +121,15 @@ async function adjust(ctx) {
       const vals = [];
       for (const ch of changes) {
         const f = FIELDS.find((x) => x.key === ch.key);
-        cols.push(f.column + " = $" + (vals.length + 2));
-        vals.push(ch.after);
+        if (f.misc) {
+          // Điểm kỹ năng không phải cột: ghi cả `characters.data` (misc.skillPts.left) trong CÙNG câu
+          // UPDATE ⇒ cùng transaction với ledger + audit, và không đụng phần misc khác.
+          cols.push("data = $" + (vals.length + 2) + "::jsonb");
+          vals.push(JSON.stringify(withSkillPoints(cur.data, ch.after, cur.vip_lv)));
+        } else {
+          cols.push(f.column + " = $" + (vals.length + 2));
+          vals.push(ch.after);
+        }
       }
       await client.query(
         "UPDATE characters SET " + cols.join(", ") + " WHERE id = $1",
@@ -156,6 +173,7 @@ async function adjust(ctx) {
       character: {
         id, name: cur.name, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
         level: after.level, vip_lv: after.vip, gold: after.gold, stone: after.stone, sp: after.sp,
+        skill_pts: after.skill,
       },
       changes, audit,
     };
@@ -191,6 +209,19 @@ async function pending(ctx) {
       created_at: r.created_at, applied_at: r.applied_at, error: r.error,
     })),
   };
+}
+
+// #160: đặt điểm kỹ năng vào bản sao `characters.data`. Nhân vật chưa có `misc.skillPts` thì dựng
+// đúng hình dạng mặc định của `pts()` (left = trần theo VIP, last = bây giờ) rồi đặt left mới; các
+// khoá misc khác giữ nguyên.
+function withSkillPoints(data, left, vip) {
+  const next = Object.assign({}, data || {});
+  const misc = Object.assign({}, next.misc || {});
+  const fallback = SKILL.defaultPts({ vip_lv: vip }, 0);
+  const cur = misc.skillPts && typeof misc.skillPts === "object" ? misc.skillPts : fallback;
+  misc.skillPts = { left: Number(left), last: Number(cur.last) > 0 ? Number(cur.last) : fallback.last };
+  next.misc = misc;
+  return next;
 }
 
 // The audit diff only lists the fields that actually moved (no noise from untouched columns).

@@ -70,7 +70,9 @@ function t12mSubmit(kind, acc) {
       if (kind !== "restore" && !confirm) throw new Error("Phải gõ lại đúng tên đăng nhập để xác nhận");
       const path = "/api/accounts/" + acc.id + "/" + (kind === "purge" ? "purge" : kind);
       const out = await api(path, { method: "POST", body: { reason, confirm } });
-      if (kind === "purge") toast("Đã xoá vĩnh viễn tài khoản " + shown + " (id " + acc.id + ")");
+      // J86 #161: không in accounts.id cho người dùng admin — chỉ tên đăng nhập (ID hiện cho người
+      // chơi là ID nhân vật, xem trang Tài khoản).
+      if (kind === "purge") toast("Đã xoá vĩnh viễn tài khoản " + shown);
       else if (kind === "restore") {
         toast("Đã khôi phục tài khoản " + shown +
           ((out.name_taken || []).length ? " — tên cũ đã bị người khác dùng, người chơi phải đặt tên mới" : ""));

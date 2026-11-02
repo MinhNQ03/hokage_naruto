@@ -57,12 +57,15 @@ async function search(ctx) {
   const serverId = qInt(ctx.query, "server_id", 0);
   const limit = Math.min(Math.max(qInt(ctx.query, "limit", 20), 1), 100);
   const like = "%" + q + "%";
-  // $3 is the raw text so "12" finds account 12 as well as a username containing 12. When a server
-  // is selected in the header the account must actually have a character there ($4 = 0 means all).
+  // J86 #161: chỉ MỘT loại ID hiện cho người dùng admin là ID NHÂN VẬT (characters.id). Số gõ vào so
+  // với characters.id ($3, so dạng chuỗi để không lỗi khi gõ chữ) — KHÔNG so a.id nữa. Một tài khoản
+  // chỉ hiện khi có nhân vật đúng id đó, nên "7" không còn kéo ra tài khoản có accounts.id = 7 nếu
+  // nhân vật của nó mang id khác. $4 = server đang chọn (0 = mọi server).
   const where =
     `($4 = 0 OR EXISTS (SELECT 1 FROM characters sc WHERE sc.account_id = a.id AND sc.server_id = $4))
-     AND (a.username::text COLLATE "default" ILIKE $1 OR a.id::text = $3
-          OR EXISTS (SELECT 1 FROM characters c WHERE c.account_id = a.id AND c.name ILIKE $1))`;
+     AND (a.username::text COLLATE "default" ILIKE $1
+          OR EXISTS (SELECT 1 FROM characters c WHERE c.account_id = a.id
+                      AND (c.name ILIKE $1 OR c.id::text = $3)))`;
   const { rows } = await pool.query(
     `SELECT a.id, a.username, a.created_at, a.last_login_at, a.last_ip, a.banned_until, a.ban_reason,
             a.deleted_at, a.deleted_by, a.delete_reason
