@@ -348,9 +348,9 @@ async function pageAccounts(meta, keep) {
   const st = state.accounts;
   $("#content").innerHTML = head(meta) +
     '<div class="card"><h3>Tìm tài khoản</h3>' +
-      '<p class="card-sub">Tìm theo tên đăng nhập, tên nhân vật hoặc id tài khoản.</p>' +
+      '<p class="card-sub">Tìm theo tên đăng nhập, tên nhân vật hoặc ID.</p>' +
       '<div class="toolbar"><div class="field grow"><label for="accQ">Từ khoá</label>' +
-        '<input type="search" id="accQ" placeholder="vd: ninja_test hoặc tên nhân vật" value="' + esc(st.q) + '"></div>' +
+        '<input type="search" id="accQ" placeholder="tên đăng nhập, tên nhân vật hoặc ID" value="' + esc(st.q) + '"></div>' +
       '<button type="button" class="btn btn-primary" id="accSearch">Tìm</button></div>' +
       '<div id="accList"><div class="empty">Đang tải…</div></div></div>' +
     '<div id="accDetail"></div>';
@@ -373,12 +373,14 @@ async function loadAccountList() {
     return;
   }
   box.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
-    "<th>ID</th><th>Tên đăng nhập</th><th>Nhân vật</th><th>Đăng nhập cuối</th><th>IP</th><th>Trạng thái</th>" +
+    // J86 #161: bỏ cột ID tài khoản — người chơi/GM chỉ thấy MỘT loại ID là ID nhân vật (chip).
+    // accounts.id vẫn dùng nội bộ (data-id để mở chi tiết).
+    "<th>Tên đăng nhập</th><th>Nhân vật</th><th>Đăng nhập cuối</th><th>IP</th><th>Trạng thái</th>" +
     "</tr></thead><tbody>" +
     st.list.map((a) =>
-      '<tr class="selectable" data-id="' + a.id + '"><td class="num">' + a.id + "</td><td><b>" + accName(a) + "</b></td>" +
+      '<tr class="selectable" data-id="' + a.id + '"><td><b>' + accName(a) + "</b></td>" +
       "<td>" + (a.characters.length
-        ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + "</span>").join(" ")
+        ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + " · ID " + c.id + "</span>").join(" ")
         : '<span class="muted">chưa có nhân vật</span>') + "</td>" +
       '<td class="nowrap">' + dt(a.last_login_at) + '</td><td class="mono">' + esc(a.last_ip || "—") + "</td>" +
       "<td>" + (a.deleted
@@ -398,7 +400,7 @@ async function loadAccountDetail(id) {
   st.detail = acc;
   const banned = !!(acc.banned_until && new Date(acc.banned_until).getTime() > Date.now());
   box.innerHTML = '<div class="card">' +
-    '<div class="detail-head"><div><h3>' + accName(acc) + ' <span class="muted">#' + acc.id + "</span></h3>" +
+    '<div class="detail-head"><div><h3>' + accName(acc) + "</h3>" +
       '<p class="card-sub">Tạo ' + dt(acc.created_at) + " · Đăng nhập cuối " + dt(acc.last_login_at) +
       ' · IP <span class="mono">' + esc(acc.last_ip || "—") + "</span>" +
       (banned ? " · " + badge("Đã khoá", "bad") + " đến " + dt(acc.banned_until) + " — " + esc(acc.ban_reason || "không có lý do") : "") +
@@ -444,7 +446,7 @@ function renderServerCard(c) {
     '<div class="pending-row">' + (p.status === "pending" ? badge("Chờ áp", "warn") : badge("Bị từ chối", "bad")) + " " +
     esc(KIND_LABEL[p.kind] || p.kind) + " · " + esc(p.name || "") + " " + (p.delta > 0 ? "+" : "") + fmt(p.delta) +
     ' <span class="muted">' + dt(p.created_at) + (p.error ? " — " + esc(p.error) : "") + "</span></div>").join("");
-  return '<div class="server-card"><div class="detail-head"><h4>' + esc(c.server_name) + ' · <span class="muted">' + esc(c.name) + "</span> " +
+  return '<div class="server-card"><div class="detail-head"><h4>' + esc(c.server_name) + ' · <span class="muted">' + esc(c.name) + "</span> · ID " + c.id + " " +
       (c.online ? badge("Đang online", "ok") : badge("Offline", "")) + "</h4>" +
       '<span class="spacer"></span>' +
       '<button type="button" class="btn" data-act="stats" data-char="' + c.id + '"' + (w ? "" : " disabled") + ">Sửa tiền &amp; chỉ số</button>" +
@@ -696,9 +698,9 @@ async function pageWallet(meta, keep) {
   const st = state.wallet;
   $("#content").innerHTML = head(meta) +
     '<div class="card"><h3>1. Chọn nhân vật</h3>' +
-      '<p class="card-sub">Tìm theo tên nhân vật, id hoặc tên tài khoản. Server lọc ở thanh trên.</p>' +
+      '<p class="card-sub">Tìm theo tên nhân vật, ID hoặc tên đăng nhập. Server lọc ở thanh trên.</p>' +
       '<div class="toolbar"><div class="field grow"><label for="walQ">Từ khoá</label>' +
-        '<input type="search" id="walQ" value="' + esc(st.q) + '" placeholder="vd: ninja_test"></div>' +
+        '<input type="search" id="walQ" value="' + esc(st.q) + '" placeholder="tên nhân vật, ID hoặc tên đăng nhập"></div>' +
         '<button type="button" class="btn btn-primary" id="walSearch">Tìm</button></div>' +
       '<div id="walList"><div class="empty">Đang tải…</div></div></div>' +
     '<div id="walDetail"></div>';
@@ -882,7 +884,7 @@ async function pageHistory(meta, keep) {
   const filters = $("#histFilters");
   if (st.tab === "ledger") {
     filters.innerHTML = '<div class="toolbar">' +
-      '<div class="field"><label for="fChar">ID nhân vật</label><input type="number" id="fChar" style="width:130px"></div>' +
+      '<div class="field"><label for="fChar">ID</label><input type="number" id="fChar" style="width:130px"></div>' +
       '<div class="field"><label for="fKind">Loại</label><select id="fKind"><option value="">Tất cả</option>' + opts(f.kinds) + "</select></div>" +
       '<div class="field"><label for="fCmd">Lệnh</label><select id="fCmd"><option value="">Tất cả</option>' + opts(f.cmds) + "</select></div>" +
       '<div class="field"><label for="fSource">Nguồn</label><select id="fSource"><option value="">Tất cả</option>' + opts(f.sources) + "</select></div>" +
@@ -901,7 +903,7 @@ async function pageHistory(meta, keep) {
     filters.innerHTML = '<div class="toolbar">' +
       '<div class="field grow"><label for="eQ">Nội dung lỗi</label><input type="search" id="eQ"></div>' +
       '<div class="field"><label for="eCmd">Lệnh</label><input type="text" id="eCmd" style="width:150px"></div>' +
-      '<div class="field"><label for="eChar">ID nhân vật</label><input type="number" id="eChar" style="width:130px"></div>' +
+      '<div class="field"><label for="eChar">ID</label><input type="number" id="eChar" style="width:130px"></div>' +
       '<div class="field"><label for="eFrom">Từ</label><input type="datetime-local" id="eFrom"></div>' +
       '<div class="field"><label for="eTo">Đến</label><input type="datetime-local" id="eTo"></div>' +
       '<button type="button" class="btn btn-primary" id="fApply">Lọc</button></div>';
