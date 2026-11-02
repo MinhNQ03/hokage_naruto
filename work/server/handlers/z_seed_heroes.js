@@ -99,7 +99,11 @@ function useItem(params = []) {
 //     trại lính đều "rảnh" và chọn được cho việc khác (#136).
 //   · Hero — Player.js:195 và MineralTeamItem.js:91-99 gán lại idle từ push này.
 // Bản gốc `h` không bị sửa (status 0 vẫn là giá trị lưu DB), chỉ bản trả về có cờ đúng.
-const heroView = (h, sets) => Object.assign({}, h, { status: BUSY.statusOf(h.hero_id, sets) });
+// `has_awake` cũng là cờ dẫn xuất từ `quality` (state.js `awakeFlag`): bản ghi cũ lưu 0 với ninja đã
+// thức tỉnh vẫn phải trả 1 ngay sau đăng nhập, không cần migration.
+const heroView = (h, sets) => Object.assign({}, h, {
+  status: BUSY.statusOf(h.hero_id, sets), has_awake: S.awakeFlag(h.quality),
+});
 
 module.exports = {
   GetHeros: () => {

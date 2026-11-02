@@ -44,11 +44,24 @@ for (const e of CONFIG.equip) equipCfg[e.id] = e;
 // first rename cost CHANGE_NAME_COST_STONE diamonds.
 const DEFAULT_NAME = "";
 
+// `has_awake` (0/1) là giá trị DẪN XUẤT, không phải dữ liệu lưu: ninja đã thức tỉnh khi phẩm bậc đạt
+// QUALITY_JUEXING = 12. Nguồn: client/src/baseModel/Hero.js:1076 (`QUALITY_JUEXING: 12`) và
+// MonsterUnitGenerater.js:14 (`quality >= Hero.QUALITY_JUEXING` ⇒ thức tỉnh khi server không gửi cờ);
+// Hero.installAwakenSkill (Hero.js:275) và NoEndEmbattleView.js:62-65 (tháp mở rộng) đọc hero.has_awake.
+// MỘT chỗ duy nhất: mọi đường trả/đẩy ninja (GetHeros, push Hero, Login push, thẻ đấu trường, NPC) đi qua.
+const AWAKE_QUALITY = 12;
+function awakeFlag(quality) {
+  return Number(quality) >= AWAKE_QUALITY ? 1 : 0;
+}
+
 // The real server sends computed stats with each hero record (Hero.initUpdate reads hp/atk/def/mp/
 // mp_def/cri/mp_cri); without them the client builds units with NaN stats and the battle anti-cheat
 // ends every fight ("Illegal data"). Same growth formula the client uses for monsters
 // (MonsterUnitGenerater: base + (lv - 1) * inc for the quality row), plus the worn equips.
 function refreshStats(h) {
+  // Cờ thức tỉnh LUÔN tính lại từ `quality`: bản ghi cũ lưu has_awake 0 với quality >= 12 vẫn đúng
+  // ngay sau đăng nhập (không cần migration).
+  h.has_awake = awakeFlag(h.quality);
   const q = qualityRow[h.hero_id + ":" + h.quality] || qualityRow[h.hero_id + ":1"];
   if (!q) return h;
   const n = h.lv - 1;
@@ -99,7 +112,7 @@ function openSkills(quality) {
 
 function newHero(id, lv, quality) {
   const h = {
-    hero_id: id, lv, exp: 0, quality, status: 0, has_awake: 0,
+    hero_id: id, lv, exp: 0, quality, status: 0,
     ninja_tool_1: 0, ninja_tool_2: 0, ninja_tool_3: 0, ninja_tool_4: 0, ninja_tool_5: 0, ninja_tool_6: 0,
   };
   for (let s = 1; s <= 12; s++) h["skill_" + s + "_lv"] = 0;
@@ -580,7 +593,8 @@ function heroPower(h) {
 }
 
 module.exports = {
-  ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, GV, NOW, heroCfg, itemCfg, currency,
+  ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats,
+  awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
   registerOnline, releaseOnline, onlineState, onlineView, onlineStates, onlineCount, markPlayed, hasPlayed,
