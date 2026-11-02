@@ -90,7 +90,10 @@ function publicHost(req) {
 }
 
 async function serverList(req) {
-  const { rows } = await db.pool.query("SELECT id, name, status, open_at FROM servers ORDER BY id");
+  // J71 #146: server `hidden` KHÔNG tồn tại với người chơi — không trả về cho BẤT KỲ ai, kể cả người
+  // đã có nhân vật ở đó (client chỉ còn danh sách này để chọn, xem ServerListView.js).
+  const { rows } = await db.pool.query(
+    "SELECT id, name, status, open_at FROM servers WHERE hidden = false ORDER BY id");
   const pub = publicHost(req);
   return {
     servers: rows.map((r) => ({
@@ -485,10 +488,12 @@ async function handleLogin(ws, params) {
     // T7b: server đang bảo trì/đóng thì KHÔNG cho vào (web admin đổi servers.status). Mã lỗi trùng
     // đúng mã trạng thái mà danh sách server dùng (ServerListView: 5 = đóng, 7 = bảo trì), nên client
     // và test đọc cùng một nghĩa; `servers.notice` là lý do GM ghi, hiện kèm mã lỗi.
-    const sv = await db.pool.query("SELECT status, notice FROM servers WHERE id = $1", [sid]);
+    const sv = await db.pool.query("SELECT status, notice, hidden FROM servers WHERE id = $1", [sid]);
     const srow = sv.rows[0];
-    if (srow && srow.status !== "open") {
-      const closed = srow.status === "closed";
+    // J71 #146: server `hidden` từ chối ĐÚNG mã/câu của server đóng (5) — người chơi đã có nhân vật ở đó
+    // cũng không vào được, nhưng người ĐANG online không bị ngắt (chỉ chặn ở đây, lúc Login).
+    if (srow && (srow.status !== "open" || srow.hidden)) {
+      const closed = srow.hidden || srow.status === "closed";
       const msg = (closed ? "Máy chủ đã đóng" : "Máy chủ đang bảo trì") + (srow.notice ? " — " + srow.notice : "");
       ws.send(JSON.stringify({ func_name: "Login", error: { code: closed ? 5 : 7, msg }, data: {} }));
       return;

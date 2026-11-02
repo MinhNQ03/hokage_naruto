@@ -166,13 +166,26 @@ function npcRow(rank) {
 }
 const isNpcId = (fid) => { const r = Number(fid) - NPC_BASE; return r >= 1 && r <= MAX_RANK; };
 const npcRankOf = (fid) => Number(fid) - NPC_BASE;
-// 3 hạng NGAY TRÊN hạng của mình (hạng nhỏ hơn = cao hơn) — luật điều 7 chỉ đổi hạng khi bên thủ cao
+// 3 hạng CAO HƠN hạng của mình (hạng nhỏ hơn = cao hơn) — luật điều 7 chỉ đổi hạng khi bên thủ cao
 // hơn mình, nên danh sách phải là các hạng cao hơn.
+// #145: nút "Đổi" trước đây luôn trả về đúng r-1, r-2, r-3 (cố định) ⇒ bấm không đổi đối thủ. Nay
+// dùng CHUNG luật với Đấu trường (#116) `LADDER.matchRanks(..., prev, rnd, TEAMS)`: bốc lại KHÁC lần
+// trước, và nhớ danh sách vừa hiện theo TỪNG NHÂN VẬT ở `misc.darkArenaFoes` (tiến độ, lưu DB).
+function foeBag() {
+  const b = S.misc.darkArenaFoes;
+  if (!b || typeof b !== "object" || Array.isArray(b)) S.misc.darkArenaFoes = { ranks: [], prev: [] };
+  const bag = S.misc.darkArenaFoes;
+  for (const k of ["ranks", "prev"]) if (!Array.isArray(bag[k])) bag[k] = [];
+  return bag;
+}
 function foeRanks() {
-  const r = rankOf();
-  const out = [];
-  for (let x = r - 1; x >= 1 && out.length < TEAMS; x--) out.push(x);
-  return out;
+  const bag = foeBag();
+  // Tránh cả danh sách lần NGAY TRƯỚC và lần trước nữa: bấm "Đổi" 3 lần liên tiếp phải ra 3 danh sách
+  // khác nhau (dải hạng chỉ ~25 hạng, chỉ tránh 1 lần vẫn có thể lặp lại đúng bộ cũ).
+  const ranks = LADDER.matchRanks(rankOf(), bag.ranks.concat(bag.prev), undefined, TEAMS);
+  bag.prev = bag.ranks.slice();
+  bag.ranks = ranks.slice();
+  return ranks;
 }
 
 // ------------------------------------------------------------------ lệnh của màn

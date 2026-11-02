@@ -548,18 +548,56 @@ async function loadServers() {
   const d = await api("/api/servers");
   box.innerHTML = '<div class="card"><h3>Trạng thái server</h3>' +
     '<p class="card-sub">Người chơi thấy đúng thông báo: danh sách server ghi "Server đang bảo trì" (mã 7) hoặc "Server này đã đóng" (mã 5) ' +
-    "và <b>không vào được</b>; nếu họ đang chơi, thông báo của bạn hiện ngay dưới dạng chữ chạy.</p>" +
-    '<div class="table-wrap"><table><thead><tr><th>#</th><th>Server</th><th>Trạng thái</th><th class="num">Nhân vật</th>' +
+    "và <b>không vào được</b>; nếu họ đang chơi, thông báo của bạn hiện ngay dưới dạng chữ chạy. " +
+    'Server <b>ẨN</b> không còn trong danh sách chọn server (kể cả người đã có nhân vật ở đó) và Login vào thẳng bị từ chối như server đóng — dữ liệu giữ nguyên, người đang online không bị ngắt.</p>' +
+    '<div class="toolbar"><button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" id="srvHideBtn">Ẩn đã chọn</button>' +
+    '<button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" id="srvShowBtn">Hiện đã chọn</button></div>' +
+    '<div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="srvAll" aria-label="Chọn tất cả"></th>' +
+    '<th>#</th><th>Server</th><th>Trạng thái</th><th>Hiển thị</th><th class="num">Nhân vật</th>' +
     '<th class="num">Đang online</th><th>Thông báo cho người chơi</th><th>Lần đổi cuối</th><th></th></tr></thead><tbody>' +
-    d.rows.map((r) => '<tr><td class="num">' + r.id + "</td><td><b>" + esc(r.name) + "</b></td><td>" +
+    d.rows.map((r) => '<tr><td><input type="checkbox" class="srv-pick" value="' + r.id + '" aria-label="Chọn server ' + r.id + '"></td>' +
+      '<td class="num">' + r.id + "</td><td><b>" + esc(r.name) + "</b></td><td>" +
       (r.status === "open" ? badge("Mở", "ok") : r.status === "maintenance" ? badge("Bảo trì", "admin") : badge("Đóng", "bad")) +
-      ' <span class="muted">mã ' + r.client_code + "</span></td>" +
+      ' <span class="muted">mã ' + r.client_code + "</span></td><td>" +
+      (r.hidden ? badge("Ẩn", "bad") : badge("Hiện", "ok")) + "</td>" +
       '<td class="num">' + fmt(r.characters) + '</td><td class="num">' + fmt(r.online) + "</td><td>" +
       esc(r.notice || "—") + '</td><td class="nowrap">' + (r.status_at ? dt(r.status_at) + (r.status_by ? " · " + esc(r.status_by) : "") : "—") +
       '</td><td><button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" data-srv="' + r.id +
       '" data-cur="' + r.status + '">Đổi trạng thái</button></td></tr>').join("") +
     "</tbody></table></div></div>";
   $$("#srvList [data-srv]").forEach((b) => b.addEventListener("click", () => openServerModal(Number(b.dataset.srv), b.dataset.cur)));
+  const all = $("#srvAll");
+  if (all) all.addEventListener("change", () => {
+    $$("#srvList .srv-pick").forEach((cb) => { cb.checked = all.checked; });
+  });
+  const hide = $("#srvHideBtn");
+  if (hide) hide.addEventListener("click", () => openHideModal(true));
+  const show = $("#srvShowBtn");
+  if (show) show.addEventListener("click", () => openHideModal(false));
+}
+
+// J71 #146: ẩn/hiện HÀNG LOẠT server đã chọn — MỘT request, server xử lý cả lô trong một transaction.
+function openHideModal(hidden) {
+  if (!guardWrite()) return;
+  const ids = $$("#srvList .srv-pick").filter((cb) => cb.checked).map((cb) => Number(cb.value));
+  if (!ids.length) { toast("Chưa chọn server nào"); return; }
+  openModal({
+    title: (hidden ? "Ẩn " : "Hiện ") + ids.length + " server",
+    body: '<p class="card-sub">' + (hidden
+      ? "Server bị ẩn KHÔNG còn trong danh sách chọn server và không đăng nhập được (cùng câu lỗi với server đóng). Người đang chơi không bị ngắt; dữ liệu giữ nguyên."
+      : "Server hiện lại trong danh sách chọn server và đăng nhập được như cũ.") + "</p>" +
+      '<p class="card-sub">Server: ' + esc(ids.map((i) => "#" + i).join(", ")) + "</p>" +
+      '<div class="field" style="margin-top:10px"><label for="srvHideReason">Lý do (bắt buộc)</label>' +
+      '<input id="srvHideReason" maxlength="300" placeholder="vd: gộp server 3 vào server 1"></div>',
+    okLabel: hidden ? "Ẩn đã chọn" : "Hiện đã chọn",
+    onOk: async () => {
+      const reason = $("#srvHideReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      const r = await api("/api/servers/hidden", { method: "POST", body: { ids, hidden, reason } });
+      toast((hidden ? "Đã ẩn " : "Đã hiện ") + ((r.changed || []).length) + " server");
+      await loadServers();
+    },
+  });
 }
 
 function openServerModal(id, cur) {

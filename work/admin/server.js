@@ -74,6 +74,8 @@ const ROUTES = [
   ["POST", /^\/api\/announcements\/(\d+)\/enable$/, announcements.enable, "gm"],
   ["GET", /^\/api\/servers$/, servers.list, "viewer"],
   ["POST", /^\/api\/servers\/(\d+)\/status$/, servers.setStatus, "gm"],
+  // J71 #146: ẩn/hiện HÀNG LOẠT server (`hidden`), vai trò như nút đóng/mở server.
+  ["POST", /^\/api\/servers\/hidden$/, servers.setHidden, "gm"],
   ["GET", /^\/api\/cycle$/, cycle.overview, "viewer"],
   ["POST", /^\/api\/cycle\/events$/, cycle.writeEvents, "gm"],
   ["GET", /^\/api\/recharge$/, recharge.list, "viewer"],

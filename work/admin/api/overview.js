@@ -13,7 +13,10 @@ async function overview() {
             (SELECT count(*) FROM characters)::int AS characters,
             (SELECT count(*) FROM accounts WHERE banned_until > now())::int AS banned,
             (SELECT count(*) FROM error_log WHERE ts > now() - interval '24 hours')::int AS errors_24h,
-            (SELECT count(*) FROM admin_audit_log WHERE created_at > now() - interval '24 hours')::int AS audit_24h`
+            (SELECT count(*) FROM admin_audit_log WHERE created_at > now() - interval '24 hours')::int AS audit_24h,
+            (SELECT count(*) FROM ledger)::bigint AS ledger_rows,
+            (SELECT pg_total_relation_size('ledger'))::bigint AS ledger_bytes,
+            (SELECT count(*) FROM error_log)::bigint AS error_rows`
   );
   return rows[0];
 }

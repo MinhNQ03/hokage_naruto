@@ -296,6 +296,15 @@ function pageSoon(meta) {
     '<p class="card-sub">Không tìm thấy màn tương ứng trong menu — chọn một mục ở cột bên trái.</p></div>';
 }
 
+// Dung lượng bảng (pg_total_relation_size) → chuỗi dễ đọc cho thẻ Tổng quan.
+function fmtBytes(n) {
+  const v = Number(n) || 0;
+  if (v < 1024) return v + " B";
+  if (v < 1024 * 1024) return (v / 1024).toFixed(1) + " KB";
+  if (v < 1024 * 1024 * 1024) return (v / 1024 / 1024).toFixed(1) + " MB";
+  return (v / 1024 / 1024 / 1024).toFixed(2) + " GB";
+}
+
 // ---------- Tổng quan ----------
 async function pageOverview(meta) {
   $("#content").innerHTML = head(meta) + '<div class="empty">Đang tải…</div>';
@@ -316,6 +325,9 @@ async function pageOverview(meta) {
         fmt(d.banned) + " tài khoản đang bị khoá</small></div>" +
       '<div class="stat"><span>Server</span><strong>' + fmt(d.servers) + "</strong><small>" +
         fmt(d.characters) + " nhân vật</small></div>" +
+      // J71 #147: ledger phình là lý do có bộ dọn 04:00 — GM nhìn được dung lượng THẬT của bảng.
+      '<div class="stat"><span>Bảng ledger</span><strong>' + fmtBytes(d.ledger_bytes) + "</strong><small>" +
+        fmt(d.ledger_rows) + " dòng · error_log " + fmt(d.error_rows) + " dòng · dọn tự động 04:00</small></div>" +
     "</div>" +
     '<div class="card"><h3>Thao tác thường dùng</h3>' +
       '<p class="card-sub">Lối tắt tới các trang quản trị.</p>' +
@@ -808,6 +820,10 @@ async function pageHistory(meta, keep) {
       '<div class="tabs">' + HISTORY_TABS.map((t) =>
         '<button type="button" class="tab' + (st.tab === t[0] ? " active" : "") + '" data-tab="' + t[0] + '">' +
         esc(t[1]) + "</button>").join("") + "</div>" +
+      // J71 #147: nói rõ cửa sổ lưu của bảng ledger (bộ dọn 04:00 xoá theo lô). Nhật ký GM và
+      // admin_audit_log KHÔNG BAO GIỜ bị dọn.
+      '<p class="card-sub">Lịch sử dữ liệu: <b>Tiền tệ giữ 90 ngày, exp giữ 14 ngày</b>; nhật ký GM giữ vĩnh viễn. ' +
+      "Bộ dọn chạy 04:00 hằng ngày, xoá theo lô 5000 dòng.</p>" +
       '<div id="histFilters"></div>' +
       '<div id="histRows"><div class="empty">Đang tải…</div></div>' +
       '<div class="pager" id="histPager"></div>' +

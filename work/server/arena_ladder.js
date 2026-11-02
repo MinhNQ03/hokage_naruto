@@ -259,23 +259,33 @@ function at(rank, serverId) {
 // `prev` = 5 hạng client ĐANG hiện (lần MatchFighters trước, zz_arena lưu ở S.misc.arenaFoes): bốc lại
 // phải KHÁC lần trước — nút "Đổi" (PkView.onChange) trước đây gọi lại cùng một danh sách cố định nên
 // bấm không đổi gì (#116). Dải quá hẹp (hạng sát đỉnh) thì đành dùng lại hạng cũ.
-function matchRanks(myRank, prev, rnd) {
+// `count` = số ô cần (Đấu trường 5, Lôi Đài 3 — J71 #145 dùng CHUNG luật "Đổi" để không chép lại).
+function matchRanks(myRank, prev, rnd, count) {
   const r = Number(myRank) || 0;
+  const want = Math.max(1, Number(count) || TEAM_SIZE);
   if (!r) return [];
-  if (r <= 6) return [1, 2, 3, 4, 5, 6].filter((x) => x !== r).slice(0, 5);
+  const avoid = new Set((prev || []).map(Number).filter((x) => x >= 1 && x < r));
+  if (r <= 6) {
+    const all = [1, 2, 3, 4, 5, 6].filter((x) => x !== r);
+    // Lôi Đài chỉ nhận hạng CAO HƠN mình; sát đỉnh (không đủ ô) mới đành lấy cả hạng dưới.
+    const higher = all.filter((x) => x < r);
+    const pool = higher.length >= want ? higher : all;
+    const fresh = pool.filter((x) => !avoid.has(x));
+    // Ưu tiên hạng MỚI, thiếu thì lấy nốt hạng cũ (dải hẹp) — vẫn đổi được ít nhất một ô mỗi lần.
+    return fresh.concat(pool.filter((x) => !fresh.includes(x))).slice(0, want);
+  }
   const rand = typeof rnd === "function" ? rnd : Math.random;
   const step = Math.max(1, Math.round(r / 25));
   const lo = Math.max(1, r - step * TEAM_SIZE);
   const hi = r - 1;
-  const avoid = new Set((prev || []).map(Number).filter((x) => x >= 1 && x < r));
   const out = [];
-  for (let i = 0; i < 400 && out.length < TEAM_SIZE; i++) {
+  for (let i = 0; i < 400 && out.length < want; i++) {
     const x = lo + Math.floor(rand() * (hi - lo + 1));
     if (x < 1 || x >= r || out.includes(x) || avoid.has(x)) continue;
     out.push(x);
   }
-  // Dải hẹp tới mức không còn đủ 5 hạng mới: lấy nốt các hạng còn lại (chấp nhận trùng lần trước).
-  for (let x = hi; x >= lo && out.length < TEAM_SIZE; x--) if (!out.includes(x)) out.push(x);
+  // Dải hẹp tới mức không còn đủ hạng mới: lấy nốt các hạng còn lại (chấp nhận trùng lần trước).
+  for (let x = hi; x >= lo && out.length < want; x--) if (!out.includes(x)) out.push(x);
   return out.sort((a, b) => a - b);
 }
 

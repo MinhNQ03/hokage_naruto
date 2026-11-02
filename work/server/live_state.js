@@ -188,6 +188,7 @@ const MISC_KINDS = {
   darkArenaPending: ["transient", "trận Lôi Đài do client chạy: đã tiêu lượt, chờ báo kết quả 3 ván (quá hạn/rớt mạng thì BỎ, không bịa kết quả)", "dark_arena_pending"],
   darkArenaLast: ["transient", "biên nhận trận Lôi Đài vừa áp, chờ client báo lặp", "dark_arena_settle"],
   arenaFoes: ["progress", "5 đối thủ Đấu trường ĐANG hiện ở PkView (nút Đổi vẽ lại) — ArenaFight chỉ nhận đối thủ trong danh sách này"],
+  darkArenaFoes: ["progress", "3 đối thủ Lôi Đài ĐANG hiện ở ShadowView (nút Đổi vẽ lại) — #145, cùng luật với arenaFoes"],
   groupLineup: ["progress", "đội hình thủ bang chiến (z_seed_guild.js, bug #87)"],
   giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
   recharge: ["progress", "số lần nạp ĐÃ THANH TOÁN (admin/api/recharge.js ghi khi đơn thành 'paid'; quà nạp đầu đọc — bug #118)"],
