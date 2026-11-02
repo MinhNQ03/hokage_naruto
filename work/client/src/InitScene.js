@@ -90,13 +90,17 @@ var InitLayer = cc.Layer.extend({
 
             var searchPaths = jsb.fileUtils.getSearchPaths();
             var writable = jsb.fileUtils.getWritablePath();
-            // APK updates must use their bundled code/config instead of stale hotfix cache.
-            var newPaths = ["res_" + curLanguage + "/", "res_common/"];
+            // T14 (J49): bản cập nhật nóng nằm trong writable/res_<lang>/ (AssetsManager ghi vào đó) nên
+            // thư mục này phải được tìm TRƯỚC code trong gói. Thư mục chưa có thì engine tự bỏ qua.
+            var writableRoot = writable ? (writable.charAt(writable.length - 1) === "/" ? writable : writable + "/") : "";
+            var newPaths = [writableRoot + "res_" + curLanguage + "/", writableRoot + "res_common/",
+                            "res_" + curLanguage + "/", "res_common/"];
             for (var p = 0; p < searchPaths.length; p++) {
                 if (searchPaths[p].indexOf(writable) !== 0 && newPaths.indexOf(searchPaths[p]) < 0) {
                     newPaths.push(searchPaths[p]);
                 }
             }
+            if (newPaths.indexOf("") < 0) newPaths.push("");
             jsb.fileUtils.setSearchPaths(newPaths);
             jsb.fileUtils.purgeCachedEntries();
             cc.log("====initLuague===当前语言：" + curLanguage + " searchPaths: " + JSON.stringify(newPaths));

@@ -53,6 +53,9 @@ STAGE="$WORK/stage"
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 unzip -q -o "$IPA_IN" "$APP/main.js" -d "$WORK/ipa_main"
 sed "s/$OLD_SERVER/$SERVER/g" "$WORK/ipa_main/$APP/main.js" > "$STAGE/main.js"
+# T14 (J49): gói mẫu loại writable khỏi search path ⇒ bản cập nhật nóng không bao giờ được nạp.
+node "$HERE/native_paths.js" "$STAGE/main.js"
+grep -q 'writableRoot + "res_vn/"' "$STAGE/main.js" || { echo "FAIL: main.js trong gói chưa tìm writable trước khi tìm code trong gói" >&2; exit 1; }
 cp -r "$CLIENT_SRC" "$STAGE/src"
 find "$STAGE/src" -name '*.js' -print0 | xargs -0 sed -i "s/127\.0\.0\.1:8899/$SERVER/g; s/$OLD_SERVER/$SERVER/g"
 BAD=$(grep -rlE "127\.0\.0\.1|180\.93\.102\.45" "$STAGE" || true)
@@ -147,6 +150,8 @@ build_apk() {
   patched_assets | while IFS=$'\t' read -r rel f; do mkdir -p "$(dirname "$a/assets/$rel")"; cp "$f" "$a/assets/$rel"; log "ảnh đã sửa: assets/$rel"; done
   unzip -q -o "$APK_IN" assets/project.json AndroidManifest.xml 'assets/*project.manifest' -d "$a"
   fix_manifests "$a/assets"
+  # T14 (J49): manifest TRONG GÓI phải đúng md5/size thứ engine nạp (local manifest của AssetsManager).
+  node "$HERE/manifest.js" --root "$a/assets" --version "$VER" --server "$SERVER" || exit 1
   python3 -I - "$a/assets/project.json" <<'PY'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p)); d["jsList"] = []; json.dump(d, open(p, "w"), indent=4)
@@ -189,6 +194,7 @@ build_ipa() {
   patched_assets | while IFS=$'\t' read -r rel f; do cp "$f" "$d/$APP/$rel"; log "ảnh đã sửa: $rel"; done
   for f in $BRAND_FILES; do cp "$ROOT/work/client/res/$f" "$d/$APP/res/$f"; done
   fix_manifests "$d/$APP"
+  node "$HERE/manifest.js" --root "$d/$APP" --version "$VER" --server "$SERVER" || exit 1
   python3 -I - "$d/$APP/Info.plist" "$VER" "$APP_NAME" <<'PY'
 import plistlib, sys
 p, ver, name = sys.argv[1], sys.argv[2], sys.argv[3]

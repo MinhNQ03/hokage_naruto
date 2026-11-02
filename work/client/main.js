@@ -80,7 +80,10 @@ var starInitScene = function() {
         // 最后搜索 包体文件
         var writable = jsb.fileUtils.getWritablePath();
         var previousPaths = jsb.fileUtils.getSearchPaths();
-        var searchPaths = ["res_vn/", "res_common/"];
+        // T14 (J49): bản cập nhật nóng (AssetsManager ghi vào writable/res_<lang>/) phải được tìm TRƯỚC
+        // code trong gói; thư mục chưa có thì engine tự bỏ qua.
+        var writableRoot = writable ? (writable.charAt(writable.length - 1) === "/" ? writable : writable + "/") : "";
+        var searchPaths = [writableRoot + "res_vn/", writableRoot + "res_common/", "res_vn/", "res_common/"];
         for (var p = 0; p < previousPaths.length; p++) {
             if (previousPaths[p].indexOf(writable) !== 0 && searchPaths.indexOf(previousPaths[p]) < 0) searchPaths.push(previousPaths[p]);
         }
