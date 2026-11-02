@@ -1,0 +1,16 @@
+# Ảnh chụp bước canh ws_client_audit — lô reward_audit.js (T13a)
+# máy: 2026-11-02 09:52:56  nhánh: task/T13a-regress-green  HEAD: 208f2c91
+
+$ PGDATABASE=ninja_test node ws_client_audit.js --self-test | head -1
+đối chứng âm: bắt 2/2 luật, báo oan file sạch: không
+
+$ PGDATABASE=ninja_test node ws_client_audit.js 2>&1 | grep -E "error_audit\.js|reward_audit\.js"
+(không dòng nào — grep exit 1)
+
+$ PGDATABASE=ninja_test node ws_client_audit.js | tail -1
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+
+$ PGDATABASE=ninja_test node ws_client_audit.js 2>&1 | grep -c "^FAIL"
+0
+
+$ PGDATABASE=ninja_test node ws_client_audit.js 2>&1 | grep "^FAIL" | cut -d: -f1 | sort -u

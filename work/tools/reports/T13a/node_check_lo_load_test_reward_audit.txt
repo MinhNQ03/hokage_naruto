@@ -1,0 +1,12 @@
+# node --check — lô load_test + reward_audit + side_effect_audit + state_audit (T13a)
+# 2026-11-02 09:53:09 · nhánh task/T13a-regress-green · HEAD 766b1e48
+OK   node --check load_test.js
+OK   node --check reward_audit.js
+OK   node --check side_effect_audit.js
+OK   node --check state_audit.js
+
+# mẫu cũ (slot pending / new WebSocket / gọi WebSocket.*) còn lại — kỳ vọng rỗng:
+(không có dòng nào)
+
+# dòng còn nhắc WebSocket.* (chỉ được là hằng WebSocket.OPEN ở load_test.js — KHÔNG mở socket):
+load_test.js:209:    if (!c || c.ws.readyState !== WebSocket.OPEN) return Promise.resolve({ closed: true });

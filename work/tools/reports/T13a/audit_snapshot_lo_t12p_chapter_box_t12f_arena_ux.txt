@@ -1,0 +1,15 @@
+# Ảnh chụp lúc 2026-11-02 09:52:46 — lô t12p_chapter_box + t12f_arena_ux (commit 1eded221)
+# Chạy trong work/tools; số liệu TOÀN BỘ đổi liên tục vì các lô đang chuyển song song.
+
+$ PGDATABASE=ninja_test node ws_client_audit.js 2>&1 | grep -E 't12p_chapter_box|t12f_arena_ux'
+(không dòng nào — grep exit 1; trước khi sửa: 5 + 4 dòng FAIL, xem dưới)
+
+$ PGDATABASE=ninja_test node ws_client_audit.js | tail -1
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+
+$ PGDATABASE=ninja_test node ws_client_audit.js --self-test | head -1
+đối chứng âm: bắt 2/2 luật, báo oan file sạch: không
+
+# Đối chứng âm: áp đúng luật A/B của ws_client_audit.js lên bản CŨ (1eded221^) của chính 2 file
+tests/t12p_chapter_box.js: bản CŨ = 5 dòng FAIL (luật A=4: 'let pending = null' / 'pending = null' trong listener / 'pending = null' trong timeout / 'pending = (pkg) =>' ; luật B=1: new WebSocket mà tên gói không khớp) → bản MỚI = 0
+tests/t12f_arena_ux.js:     bản CŨ = 4 dòng FAIL (luật A=4 ; luật B=0 vì bản cũ đã có '.func_name !== fn') → bản MỚI = 0

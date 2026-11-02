@@ -1,0 +1,12 @@
+# node --check 3 file lô t12c_robust/t4a_open_screens/t4a_journey — 2026-11-02 09:53
+OK   node --check tests/t12c_robust.js
+OK   node --check tests/t4a_open_screens.js
+OK   node --check tests/t4a_journey.js
+
+# không còn tham chiếu kiểu cũ trong 3 file (pending / new WebSocket / require ws cứng)
+(hết — không dòng nào)
+
+# nhập client dùng chung + mốc timeout của từng file
+tests/t12c_robust.js:35:  return WSC.connect(PORT, { defaultTimeoutMs: 6000 });
+tests/t4a_open_screens.js:41:  return WSC.connect(PORT, { defaultTimeoutMs: 3000 });
+tests/t4a_journey.js:32:  return WSC.connect(PORT, { defaultTimeoutMs: 4000 });

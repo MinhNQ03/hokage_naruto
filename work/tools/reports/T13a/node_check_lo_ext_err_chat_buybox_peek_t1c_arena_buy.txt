@@ -1,0 +1,9 @@
+OK   node --check ext_test.js
+OK   node --check err_test.js
+OK   node --check chat_test.js
+OK   node --check buybox_test.js
+OK   node --check buybox10.js
+OK   node --check peek.js
+OK   node --check tests/t1c_arena_buy.js
+# grep tên 7 file trong output audit (mong đợi: rỗng)
+(rỗng — không dòng FAIL nào cho 7 file)
