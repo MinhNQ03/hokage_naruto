@@ -287,7 +287,7 @@ module.exports = {
     // kết quả cho nó, bỏ biên nhận rồi mở trận mới; lượt của trận cũ vẫn đã tiêu. Thoát giữa trận KHÔNG
     // phải thua: client mô phỏng nốt bằng chính engine với cùng seed rồi báo kết quả thật
     // (FightScene.finishArenaFight ⇒ ArenaFightReport).
-    MATCH.take(S.getState());
+    MATCH.take(S.getState(), "arena");
     // Đội ra trận: danh sách id client gửi (params[2]); bỏ id không sở hữu.
     const sent = String(p[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
     const atk = sent.length ? sent : lineupOf(1);
@@ -314,11 +314,11 @@ module.exports = {
     const p = params || [];
     const foeId = Number(p[0]);
     const isWin = Number(p[1]) === 1;
-    const pend = MATCH.pending(S.getState());
+    const pend = MATCH.pending(S.getState(), "arena");
     if (pend && Number(pend.foeId) === foeId) {
       const foe = foeRow(foeId);
       if (!foe) return E.arenaFoe();
-      MATCH.take(S.getState());
+      MATCH.take(S.getState(), "arena");
       const row = settle(pend, isWin);
       // Biên bản replay client gửi kèm (tham số 4 — chính engine vừa chạy ghi ra): giữ lại để Lịch sử
       // xem lại và chia sẻ trận ra ĐÚNG trận này (arena_replay.js). Không có/sai dạng ⇒ không lưu.
