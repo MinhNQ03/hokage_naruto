@@ -325,7 +325,7 @@ for (const cl of CLAIMS) {
 pass("nhận thưởng hai lần bị từ chối đúng lý do: " + claimRun + "/" + CLAIMS.length);
 
 // ------------------------------------------------------------------ B runtime (WebSocket)
-const WebSocket = require(path.join(SERVER, "node_modules/ws"));
+const WSC = require("./ws_client");
 function auth(api, args) {
   return new Promise((res) => {
     const req = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=" + api, method: "POST" }, (r) => {
@@ -336,28 +336,8 @@ function auth(api, args) {
   });
 }
 function connect() {
-  const ws = new WebSocket(URL);
-  let pending = null;
-  let want = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    // A push has the same func_name as its command (Item/Hero/PlayerAttr/…): only skip packets that are
-    // not the reply we are waiting for, otherwise the command looks unanswered.
-    if (pending && pkg.func_name !== want) {
-      if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    }
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  ws.on("error", () => {});
-  return new Promise((res) => ws.on("open", () => res({
-    ws,
-    ask: (fn, params, ms) => new Promise((res2) => {
-      want = fn;
-      const t = setTimeout(() => { pending = null; res2({ timeout: true, func_name: fn }); }, ms || 4000);
-      pending = (pkg) => { clearTimeout(t); res2(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params: params === undefined ? [] : params }));
-    }),
-  })));
+  // Client dùng chung: reply khớp theo func_name, push (PlayerAttr/Item/…) tự bị bỏ qua.
+  return WSC.connect(URL, { defaultTimeoutMs: 4000 });
 }
 
 async function fuzzAll() {

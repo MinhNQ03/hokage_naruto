@@ -11,7 +11,7 @@
 const path = require("path");
 const ARENA = require("../arena_foe");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const O = require("../spec/oracle_modes");
 const SIDE = require(path.join(__dirname, "../../server/side_effects"));
 
@@ -31,25 +31,8 @@ function auth(api, args) {
   });
 }
 
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "Player"];
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 5000);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(PORT, { defaultTimeoutMs: 5000 });
 }
 
 // ---- đọc bộ đếm qua WS (đúng cái client đọc) ----
@@ -92,7 +75,7 @@ async function activityByEvent(s) {
   return { byEvent, ids };
 }
 // Số lượng trong túi: hỏi BagInfo (map {0:{item_id,amount}}), KHÔNG dùng lệnh `Item` — reply của nó
-// trùng tên push "Item" nên bị bộ lọc push ở trên chặn.
+// trùng tên push "Item" nên dễ bị nhận nhầm với push của server.
 async function itemAmount(s, id) {
   const bag = ((await s.ask("BagInfo", [])).data || {}).items || {};
   for (const row of Object.values(bag)) if (Number(row.item_id) === Number(id)) return Number(row.amount) || 0;
