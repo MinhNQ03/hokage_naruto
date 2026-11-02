@@ -48,7 +48,11 @@ if (typeof vm.version !== "string" || !/^\d+\.\d+\.\d+(\.\d+)?$/.test(vm.version
 if (vm.version !== pm.version) fail("version.manifest (" + vm.version + ") ≠ project.manifest (" + pm.version + ")");
 const version = vm.version;
 if (path.basename(path.resolve(dir)) !== version) fail("tên thư mục phải = version " + version + " (đang là " + path.basename(path.resolve(dir)) + ")");
-if (!pm.assets || typeof pm.assets !== "object" || !Object.keys(pm.assets).length) fail("project.manifest không có assets");
+const overlay = pm.overlay === true;
+if (!pm.assets || typeof pm.assets !== "object") fail("project.manifest không có assets");
+// J59: bản "về đúng như gói" = LỚP ĐÈ RỖNG (assets {}, không tệp) để máy xoá hết tệp đè cũ. CHỈ chấp
+// nhận khi manifest mang cờ overlay — bộ rỗng của đường phát hành thường là bộ HỎNG (thiếu tệp).
+if (!Object.keys(pm.assets).length && !overlay) fail("project.manifest không có assets");
 const langM = /\/static\/hotfix\/([a-z]{2,3})\/$/.exec(String(pm.packageUrl || ""));
 if (!langM) fail("packageUrl phải có dạng http://<host>/static/hotfix/<lang>/ (đang là " + pm.packageUrl + ")");
 for (const k of ["remoteManifestUrl", "remoteVersionUrl"]) {
@@ -57,7 +61,7 @@ for (const k of ["remoteManifestUrl", "remoteVersionUrl"]) {
 
 // Mọi tệp trong thư mục release phải được manifest mô tả (không đẩy tệp lạ lên máy chủ).
 const shipped = walk(dir, "", []).filter((r) => r !== "version.manifest" && r !== "project.manifest" && r !== "changes.json" && r !== ".md5sums");
-if (!shipped.length) fail("không có tệp tài nguyên nào để phát hành");
+if (!shipped.length && !overlay) fail("không có tệp tài nguyên nào để phát hành");
 // J58: bộ phát của CẬP NHẬT NÓNG là LỚP ĐÈ ⇒ manifest chỉ được liệt kê khoá CÓ TỆP trong bộ (client tải
 // đúng các khoá đó; khoá không có tệp = 404 trên máy thật, đúng lỗi chặn iOS của bản trước).
 if (pm.overlay === true) {
@@ -78,5 +82,5 @@ for (const rel of shipped.sort()) {
   sums.push(got + "  ./" + rel);
   bytes += size;
 }
-if (writeSums) fs.writeFileSync(path.join(dir, ".md5sums"), sums.join("\n") + "\n");
-console.log("PASS hotfix " + version + " (" + langM[1] + (pm.overlay === true ? ", lớp đè" : "") + "): " + shipped.length + " tệp, " + (bytes / 1024).toFixed(1) + " KB, manifest " + Object.keys(pm.assets).length + " khoá");
+if (writeSums) fs.writeFileSync(path.join(dir, ".md5sums"), sums.length ? sums.join("\n") + "\n" : "");
+console.log("PASS hotfix " + version + " (" + langM[1] + (overlay ? ", lớp đè" : "") + "): " + shipped.length + " tệp, " + (bytes / 1024).toFixed(1) + " KB, manifest " + Object.keys(pm.assets).length + " khoá" + (overlay && !Object.keys(pm.assets).length ? " (LỚP ĐÈ RỖNG — về đúng như gói)" : ""));

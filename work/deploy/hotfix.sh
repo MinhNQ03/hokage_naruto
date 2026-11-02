@@ -5,6 +5,8 @@
 #   bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.1 --dry-run         # chỉ in việc sẽ làm
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback                          # LÙI = ROLL-FORWARD
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to 1.0.5.1             # (không cần gói gốc)
+#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to pkg                 # J59: về ĐÚNG NHƯ GÓI
+#   bash work/deploy/hotfix.sh --rollback --to pkg --dry-run                      # (in việc, không gọi mạng)
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status                            # bản đang phát hành
 #
 # Bản cập nhật do `node work/tools/hotfix/make.js` sinh ra (thư mục <out>/<lang>/<version>).
@@ -40,7 +42,7 @@ OUT=${HOTFIX_OUT:-$REPO/work/hotfix-out}
 SSH_READY=0
 TMP_SRC=""
 
-usage() { sed -n '2,21p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,23p' "$0"; exit "${1:-0}"; }
 die() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
 log() { printf '[hotfix] %s\n' "$*"; }
 cleanup() { if [ -n "$TMP_SRC" ]; then rm -rf "$TMP_SRC"; fi; return 0; }
@@ -133,15 +135,20 @@ fi
 prev_in_history() {  # prev_in_history <history-file> <version đang phát> → bản đứng TRƯỚC
   awk -v c="$2" 'BEGIN{last=""} {if ($0==c) {print last; exit} last=$0}' "$1" 2>/dev/null
 }
-resolve_target() {  # resolve_target <thư mục nguồn> → in version đích
+resolve_target() {  # resolve_target <thư mục nguồn> → in version đích (hoặc "pkg")
   local dst=$1 cur prev
   if [ -n "$TO" ]; then printf '%s\n' "$TO"; return 0; fi
   cur=$(cat "$dst/current" 2>/dev/null || true)
   cur=${cur%/}; cur=${cur##*/}
-  [ -n "$cur" ] || die "không đọc được bản đang phát hành — chọn bản đích bằng --to <version>"
-  [ -f "$dst/history" ] || die "không có history để biết bản trước (chọn bản đích bằng --to <version>)"
+  [ -n "$cur" ] || die "không đọc được bản đang phát hành — chọn bản đích bằng --to <version|pkg>"
   prev=$(prev_in_history "$dst/history" "$cur")
-  [ -n "$prev" ] || die "không còn bản TRƯỚC $cur trong history (chọn bản đích bằng --to <version>)"
+  if [ -z "$prev" ]; then
+    # J59: bản cập nhật ĐẦU TIÊN hỏng ⇒ không có bản nào trong history để lùi. Đích duy nhất còn đúng
+    # là GÓI đã cài ⇒ phát bản mới có LỚP ĐÈ RỖNG (assets {}) để máy xoá hết tệp đè.
+    log "không có bản TRƯỚC $cur trong history — đích mặc định = pkg (về đúng như gói)" >&2
+    printf 'pkg\n'
+    return 0
+  fi
   printf '%s\n' "$prev"
 }
 fetch_states() {  # fetch_states <thư mục đích>: history + releases list + project.manifest từng bản
@@ -173,6 +180,8 @@ if [ "$ROLLBACK" = 1 ]; then
     log "(dry-run) LÙI BẢN = ROLL-FORWARD: không trỏ symlink về bản cũ, mà sinh BẢN MỚI"
     log "  version = cao hơn MỌI version đã từng phát (đọc $REMOTE_DIR/$LANG/history + releases/)"
     log "  nội dung = đúng bản đích ${TO:-<bản đứng trước bản đang phát trong history>}"
+    log "  đích pkg (J59) = lớp đè RỖNG: máy xoá hết tệp đè cũ rồi chạy code trong gói"
+    log "  (--rollback không có bản trước trong history ⇒ mặc định đích pkg)"
     log "  lớp đè = đúng lớp đè của bản đích (tệp lấy từ bộ bản đích trên VPS — KHÔNG cần gói gốc)"
     log "  sẽ: tải releases (chỉ đọc) → dựng bộ + hotfix_verify (máy dev) → đẩy + activate nguyên tử"
     log "(dry-run) KHÔNG kết nối mạng"
@@ -190,8 +199,12 @@ if [ "$ROLLBACK" = 1 ]; then
     [ -d "$SRC/releases" ] || die "không thấy $SRC/releases — --from phải trỏ thư mục có releases/<version>/"
   fi
   V=$(resolve_target "$SRC")
-  log "bản đích: $V — tải nội dung bản đó về máy dev…"
-  if [ -z "$FROM" ]; then fetch_target_dir "$SRC" "$V"; fi
+  if [ "$V" = pkg ]; then
+    log "bản đích: pkg (về đúng như gói) — lớp đè RỖNG, không cần tải nội dung từ VPS"
+  else
+    log "bản đích: $V — tải nội dung bản đó về máy dev…"
+    if [ -z "$FROM" ]; then fetch_target_dir "$SRC" "$V"; fi
+  fi
   BUILD_ARGS=(--from "$SRC" --to "$V" --out "$OUT" --lang "$LANG")
   DIR=$(node "$HERE/../tools/hotfix/rollback.js" "${BUILD_ARGS[@]}") \
     || die "dựng bản roll-forward thất bại — KHÔNG đổi gì trên VPS (bản đang phát vẫn nguyên)"
@@ -200,6 +213,7 @@ if [ "$ROLLBACK" = 1 ]; then
   node "$HERE/hotfix_verify.js" "$DIR" --write-sums || die "bản roll-forward không hợp lệ — KHÔNG đẩy lên VPS"
   warn_boot_critical "$DIR"
   log "đã dựng bản roll-forward $VER (nội dung = $V) tại $DIR"
+  if [ "$V" = pkg ]; then log "bản này là LỚP ĐÈ RỖNG: máy nhận sẽ xoá hết tệp đè và chạy code trong gói"; fi
   if [ "$DRY" = 1 ]; then
     log "(dry-run) KHÔNG đẩy lên VPS"
     exit 0

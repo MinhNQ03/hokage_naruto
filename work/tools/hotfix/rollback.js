@@ -4,7 +4,12 @@
 // về bản cũ, KHÔNG cần gói gốc (lớp đè mỗi bản đã đủ).
 //
 //   node work/tools/hotfix/rollback.js --from <dir> --to 1.0.5.1 [--server host:port]
+//   node work/tools/hotfix/rollback.js --from <dir> --to pkg       # J59: về ĐÚNG NHƯ GÓI
 //   (hotfix.sh --rollback tải <dir>/releases/<version>/ từ VPS rồi gọi script này)
+//
+// J59: đích đặc biệt `pkg` = bản MỚI có LỚP ĐÈ RỖNG (assets {}, không tệp). Máy nhận bản này xoá hết
+// tệp đè cũ rồi chạy code trong gói. Dùng khi bản cập nhật ĐẦU TIÊN hỏng: chưa có bản đích nào trong
+// history để lùi về, nên "bản trước" duy nhất còn đúng là gói đã cài.
 //
 // Vì sao ROLL-FORWARD: client `AssetsManager.js` chỉ tải khi version server MỚI HƠN version trong máy
 // ("không để bản cũ đè code mới hơn"). Trỏ symlink về bản cũ ⇒ máy đã nhận bản mới KHÔNG cập nhật gì.
@@ -22,7 +27,7 @@ const HERE = __dirname;
 const REPO = path.join(HERE, "../../..");
 
 function usage(code) {
-  console.error("dùng: node work/tools/hotfix/rollback.js --from <dir có releases/> --to <version đích>"
+  console.error("dùng: node work/tools/hotfix/rollback.js --from <dir có releases/> --to <version đích|pkg>"
     + " [--version <version mới>] [--server host:port] [--out <dir>] [--lang vn]");
   process.exit(code == null ? 2 : code);
 }
@@ -62,7 +67,8 @@ function main() {
   const o = parseArgs(process.argv.slice(2));
   if (!M.LANG_RE.test(o.lang)) die("--lang không hợp lệ");
   if (!o.from) usage();
-  if (!o.to) die("thiếu --to <version đích> (bản muốn quay về)");
+  if (!o.to) die("thiếu --to <version đích|pkg> (bản muốn quay về)");
+  const toPkg = o.to === "pkg";
 
   const fromDir = path.resolve(o.from);
   const relRoot = path.join(fromDir, "releases");
@@ -80,9 +86,9 @@ function main() {
     }
     return st;
   });
-  const target = releases.find((s) => s.version === o.to);
-  if (!target) die("không có bản " + o.to + " trên VPS (đang có: " + releases.map((s) => s.version).join(", ") + ")");
-  const targetDir = path.join(relRoot, target.version);
+  const target = toPkg ? null : releases.find((s) => s.version === o.to);
+  if (!toPkg && !target) die("không có bản " + o.to + " trên VPS (đang có: " + releases.map((s) => s.version).join(", ") + ")");
+  const targetDir = target ? path.join(relRoot, target.version) : null;
 
   let history = [];
   const histPath = path.join(fromDir, "history");
@@ -94,12 +100,16 @@ function main() {
   const newVersion = o.version || bump(top);
   if (!/^\d+\.\d+\.\d+(\.\d+)?$/.test(newVersion)) die("--version phải dạng x.y.z hoặc x.y.z.n");
   if (M.compareVersion(newVersion, top) <= 0) die("version mới " + newVersion + " phải LỚN HƠN mọi version đã phát (cao nhất đang là " + top + ")");
-  if (M.appPart(newVersion) !== M.appPart(target.version)) die("version mới " + newVersion + " phải cùng bản app với bản đích " + target.version);
+  const appVersion = target ? target.version : top;
+  if (M.appPart(newVersion) !== M.appPart(appVersion)) {
+    die("version mới " + newVersion + " phải cùng bản app với " + (toPkg ? "gói (" + appVersion + ")" : "bản đích " + appVersion));
+  }
 
   // ---- LỚP ĐÈ của bản đích = các khoá CÓ TỆP trong thư mục release V (bản cũ J58 trước đây liệt kê cả
-  // khoá không phát tệp ⇒ bỏ, không mang sang bản mới vì client sẽ 404).
-  const keys = R.keysWithFiles(targetDir, target.assets);
-  const noFile = Array.from(target.assets.keys()).filter((k) => keys.indexOf(k) < 0);
+  // khoá không phát tệp ⇒ bỏ, không mang sang bản mới vì client sẽ 404). Đích `pkg` (J59) = LỚP ĐÈ RỖNG:
+  // không khoá, không tệp — máy nhận sẽ xoá hết tệp đè và chạy code trong gói.
+  const keys = target ? R.keysWithFiles(targetDir, target.assets) : [];
+  const noFile = target ? Array.from(target.assets.keys()).filter((k) => keys.indexOf(k) < 0) : [];
   if (noFile.length) log("CẢNH BÁO: bản đích " + target.version + " liệt kê " + noFile.length + " khoá KHÔNG có tệp trên VPS — bỏ khỏi lớp đè: " + noFile.join(", "));
   const assets = new Map();
   const content = new Map();
@@ -109,14 +119,20 @@ function main() {
     assets.set(key, { md5: M.md5Buffer(buf), size: buf.length });
     content.set(key, buf);
   }
-  if (!assets.size) die("bản đích " + target.version + " không có tệp lớp đè nào trên VPS — không dựng được bản lùi");
+  if (!assets.size && !toPkg) die("bản đích " + target.version + " không có tệp lớp đè nào trên VPS — không dựng được bản lùi");
 
-  log("phát hành bản MỚI " + newVersion + " nội dung = " + target.version + " (roll-forward; client KHÔNG nhận bản cũ hơn)");
-  log("lớp đè của bản đích: " + assets.size + " khoá lấy từ bộ " + target.version + " trên VPS");
+  if (toPkg) {
+    log("phát hành bản MỚI " + newVersion + " nội dung = ĐÚNG NHƯ GÓI (overlay rỗng, không tệp) — máy xoá hết tệp đè cũ");
+  } else {
+    log("phát hành bản MỚI " + newVersion + " nội dung = " + target.version + " (roll-forward; client KHÔNG nhận bản cũ hơn)");
+    log("lớp đè của bản đích: " + assets.size + " khoá lấy từ bộ " + target.version + " trên VPS");
+  }
   for (const [key, a] of Array.from(assets.entries()).sort()) log("  ~ " + key + "  " + a.md5.slice(0, 8) + "  " + a.size + " B");
 
+  const serverFrom = target ? target.manifest
+    : releases.find((s) => s.version === maxVersion(releases.map((x) => x.version))).manifest;
   const server = o.server
-    || (target.manifest.packageUrl ? String(target.manifest.packageUrl).replace(/^https?:\/\//, "").replace(/\/static\/hotfix\/.*$/, "") : null);
+    || (serverFrom.packageUrl ? String(serverFrom.packageUrl).replace(/^https?:\/\//, "").replace(/\/static\/hotfix\/.*$/, "") : null);
   if (!server) die("không suy ra được địa chỉ máy chủ từ manifest bản đích — truyền --server <host:port>");
 
   const outDir = path.join(o.out, o.lang, newVersion);
@@ -127,11 +143,13 @@ function main() {
   if (w.missing.length) die("không dựng được nội dung cho: " + w.missing.join(", ") + " (bản đích thiếu tệp trên VPS) — KHÔNG đổi gì trên VPS");
   const boot = R.bootCritical(keys);
   const summary = {
-    lang: o.lang, mode: "rollback-roll-forward", overlay: true, version: newVersion, target: target.version,
+    lang: o.lang, mode: toPkg ? "rollback-pkg" : "rollback-roll-forward", overlay: true, version: newVersion,
+    target: toPkg ? "pkg" : target.version,
     from: fromDir, server: server, generatedAt: new Date().toISOString(), keys: w.keys,
     history: history, knownVersions: known, droppedKeysWithoutFile: noFile,
     changedCount: keys.length, changedBytes: w.bytes, bootCritical: boot,
     changed: keys.map((k) => ({ key: k, md5: assets.get(k).md5, size: assets.get(k).size })),
+    emptyOverlay: toPkg === true,
   };
   fs.writeFileSync(path.join(outDir, "changes.json"), JSON.stringify(summary, null, 2) + "\n");
   log("đã ghi " + outDir + " (" + w.files.length + " tệp, " + (w.bytes / 1024).toFixed(1) + " KB, manifest " + w.keys + " khoá)");
