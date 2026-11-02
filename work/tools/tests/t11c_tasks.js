@@ -96,6 +96,13 @@ const bag = async (s) => {
   check(!!errOf(bad) && Number((await attr(s)).stone) === st2, "kiểu làm mới lạ (7) = lỗi, không mất kim cương: " + (errOf(bad) || {}).msg);
 
   // ---------- #76. Hoàn thành nhanh: rơi ĐỦ các dòng box_drop, trừ 50 KC + thể lực ----------
+  // #152 (LUẬT CHỦ GAME 2/11): "H.T nhanh" KHÔNG dùng được cho nhiệm vụ bậc S ⇒ phải chọn nhiệm vụ
+  // khác bậc S trước khi kiểm quét (L.Mới bằng vàng ra mọi bậc; tối đa 8 lượt, xác suất dính toàn S ~0).
+  for (let i = 0; i < 8; i += 1) {
+    const t = await taskInfo(s);
+    if (Number((taskById[t.task_id] || {}).lv) !== 5) break;
+    await s.ask("RefreshTask", [1]);
+  }
   let cur = await taskInfo(s);
   const before0 = cur.task_id;
   let row = taskById[cur.task_id];

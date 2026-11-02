@@ -408,7 +408,10 @@ async function arenaMilestoneMails(st, before, after) {
   if (!bag.milestones || typeof bag.milestones !== "object" || Array.isArray(bag.milestones)) bag.milestones = {};
   const sent = [];
   for (const m of ARENA_MILESTONES) {
-    const crossed = b > 0 ? (b > m.rank && m.rank >= a) : (a <= m.rank);
+    // Vượt mốc = hạng ĐI LÊN (số nhỏ hơn). Phải tính cả trường hợp hạng cũ ĐÚNG BẰNG mốc: người khởi
+    // đầu đúng hạng 2000 rồi leo lên 1999 vẫn phải nhận mốc top 2000 ⇒ `a < b && b >= m.rank && m.rank >= a`
+    // (điều kiện cũ `b > m.rank` bỏ sót đúng ca đó — t11e_arena_mail đỏ ngẫu nhiên khi bốc trúng hạng 2000).
+    const crossed = b > 0 ? (a < b && b >= m.rank && m.rank >= a) : (a <= m.rank);
     if (!crossed) continue;
     const key = String(m.rank);
     if (bag.milestones[key]) continue;

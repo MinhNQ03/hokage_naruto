@@ -258,6 +258,14 @@ var MissionView = BaseLayer.extend({
     oneKeyComptele: function() {
         var curScene = cc.director.getRunningScene();
 
+        // LUẬT CHỦ GAME 2/11 (bug #152): nhiệm vụ bậc S không hoàn thành nhanh được (lv 5 =
+        // MISSIONLEVEL_S, kể cả nhiệm vụ S thức tỉnh). Chặn ngay tại client, trước mọi lệnh gửi đi.
+        if (this._taskData && this._taskData.lv == MISSIONLEVEL_S)
+        {
+            NumUnit.prompts("Nhiệm vụ bậc S không thể hoàn thành nhanh");
+            return;
+        }
+
         if (gamePlayer.vip_lv < ConfigGlobalVar.TASK_SWEEP_VIP_LIMIT)
         {
             var limitString = cc.formatStr(LANSTR.MissionView_yijianwancheng, ConfigGlobalVar.TASK_SWEEP_VIP_LIMIT);

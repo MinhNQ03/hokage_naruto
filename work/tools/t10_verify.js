@@ -548,6 +548,13 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     // #76 đã sửa: rơi MỌI dòng `box_drop` của nhiệm vụ (config `task` không có cột số món), trả 50 KC +
     // thể lực. #150 (chủ game 2/11): `total_count` là SỐ LƯỢT ĐÁNH trong NGÀY (VIP ≤ 8 = 14, mỗi VIP trên
     // 8 +2) nên "quét lại bị chặn" xảy ra khi HẾT LƯỢT (hoặc hết thể lực), không phải khi xong chuỗi.
+    // #152 (chủ game 2/11): bậc S KHÔNG "H.T nhanh" được ⇒ chọn nhiệm vụ khác bậc S trước (L.Mới bằng
+    // vàng ra mọi bậc) để không đỏ ngẫu nhiên.
+    for (let i = 0; i < 8; i += 1) {
+      const t = D(await S.ask("TaskInfo", []));
+      if (Number((CONF.task.find((x) => x.id === t.task_id) || {}).lv) !== 5) break;
+      await S.ask("RefreshTask", [1]);
+    }
     let ti = D(await S.ask("TaskInfo", []));
     let row = CONF.task.find((t) => t.id === ti.task_id) || {};
     const rows = CONF.box_drop.filter((d) => Number(d.box_id) === Number(row.box_id));

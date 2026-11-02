@@ -142,6 +142,10 @@ const E = {
   taskClaimed: () => e(CODE.TASK_CLAIMED, "Bạn đã nhận thưởng nhiệm vụ này rồi"),
   taskNotDone: () => e(CODE.TASK_NOT_DONE, "Nhiệm vụ này chưa hoàn thành nên chưa nhận được thưởng"),
   taskMissing: () => e(CODE.TASK_MISSING, "Không còn nhiệm vụ ngày nào để làm"),
+  // LUẬT CHỦ GAME 2/11 (bug #152): "H.T nhanh" KHÔNG dùng được cho nhiệm vụ bậc S (lv 5, gồm cả nhiệm
+  // vụ S thức tỉnh). Câu này chỉ được trả khi người chơi bấm "H.T nhanh" trên nhiệm vụ bậc S — chi phí
+  // (50 KC, thể lực, lượt) KHÔNG bị trừ.
+  taskSweepLevel: () => e(CODE.INVALID, "Nhiệm vụ bậc S không thể hoàn thành nhanh"),
   achClaimed: () => e(CODE.ACH_CLAIMED, "Bạn đã nhận thưởng thành tựu này rồi"),
   achMissing: () => e(CODE.ACH_MISSING, "Không tìm thấy thành tựu này"),
   // Điều kiện chưa đạt (target_type/target_count/pre_id) — client có sẵn dòng error_24002.

@@ -20,7 +20,7 @@ mock `work/server/handlers/zzz_tasks.js`, `zzz_charges.js` (RefreshTask), `z_see
 | Vào trận | `BeforeTaskFight` → trận → `AfterTaskFight` → `MissionRewardView` | đang ở `MAINSCENE.MISSION_VIEW` | `MissionEmbattleView.js:514`, `FightScene.js:580-631` |
 | Làm mới bằng vàng | nút "L.Mới" giá vàng | — (tối đa 20 lần/ngày) | `MissionView.js:198-210`, `global_var.TASK_GOLD_REFRESH_PER_DAY_COUNT` |
 | Làm mới bằng kim cương | nút "L.Mới" giá KC | VIP ≥ `TASK_STONE_REFRESH_VIP_LIMIT` = **5** | `MissionView.js:213-219` |
-| Hoàn thành nhanh | nút "H.T nhanh" | VIP ≥ `TASK_SWEEP_VIP_LIMIT` = **7** + đủ thể lực + đủ 50 KC | `MissionView.js:258-290` |
+| Hoàn thành nhanh | nút "H.T nhanh" | VIP ≥ `TASK_SWEEP_VIP_LIMIT` = **7** + đủ thể lực + đủ 50 KC + nhiệm vụ **KHÔNG phải bậc S** (luật chủ game 2/11, bug #152 — bậc S chỉ hoàn thành bằng đánh trận) | `MissionView.js:258-290` |
 | Mở Nhiệm vụ Thức tỉnh | Ninja → nút "Thức tỉnh" (đèn sáng) → `AwakenView` | ninja `quality` = 11 (Lục Đạo) **và** `hero.can_awake` = 1 **và** đã mặc đủ 6 ô trang bị | `PartnerMain.js:698-720`, `PartnerMain.js:1178-1183`, `Hero.js:1074-1076`, `ConfigHero.js:57` |
 | Nhận nhiệm vụ thức tỉnh | `AwakenView` nút "Tiến hành" → `AwakenTaskView` (xác nhận) → `GenerateAwakeTask` → `TaskInfo` mở luôn `MissionView` | một nhiệm vụ trong `hero.awake_task_ids` chưa xong | `AwakenView.js:150-167`, `AwakenTaskView.js:38-60` |
 | Thức tỉnh | nút "Thức tỉnh" trong `AwakenView` → `UpgradeQuality` | đã có phù hiệu `awake_equip_id`, **mọi** nhiệm vụ S của ninja đã xong, và khi `quality` = 11 phải có ≥ 200 hồn | `AwakenView.js:169-190` |
@@ -173,14 +173,19 @@ nói rõ cấp tất cả hay rút theo `weight` (mọi dòng của box nhiệm 
   `weight > 0`, ưu tiên chuỗi chưa làm bước nào) ⇒ không kẹt ở bước cuối đã xong.
 - Tiến độ chuỗi (`done`, dùng cho `GetHeroAwakeTasks`) **tách rời** với lượt ngày (`today`).
 
-### 7c. "H.T nhanh" (50 KC) trên mọi bậc, gồm nhiệm vụ S (bug #152)
+### 7c. "H.T nhanh" (50 KC): KHÔNG dùng được cho nhiệm vụ bậc S (bug #152)
 
 - Nút "H.T nhanh" = `MissionView.oneKeyComptele` (`MissionView.js:258-319`): cần VIP ≥
   `TASK_SWEEP_VIP_LIMIT` = 7, còn lượt trong ngày, đủ `task.cost_sp` = 8 thể lực **và** 50 KC
   (`TASK_SEEEP_STONE_COST`). Reply đọc `data.data.items` rồi client gửi lại `TaskInfo` và mở
   `MissionRewardView` ⇒ server phải trả `items` như một trận thắng.
-- **Mọi bậc** đều quét được: bậc D–A và **nhiệm vụ S** (bậc S lấy bằng "L.Mới" KC hoặc bằng
-  `GenerateAwakeTask` theo `hero.awake_task_ids` — ninja được đưa thẳng vào nhiệm vụ S của chính nó).
+- **LUẬT CHỦ GAME 2/11**: "H.T nhanh" **KHÔNG** dùng được cho nhiệm vụ **bậc S** (`lv` 5 =
+  `MISSIONLEVEL_S`, `resource/MissionRes.js:41-45`) — **kể cả nhiệm vụ S thức tỉnh** lấy qua
+  `GenerateAwakeTask` (`hero.awake_task_ids`). Bậc **D/C/B/A vẫn hoàn thành nhanh được như thường**.
+  Client chặn sớm trong `oneKeyComptele` (hiện câu "Nhiệm vụ bậc S không thể hoàn thành nhanh" rồi
+  `return`, không gửi lệnh); server cũng từ chối bằng `E.taskSweepLevel()` (mã 43003, cùng câu) —
+  **không trừ 50 KC, không trừ thể lực, không tính lượt**, không trao thưởng, không đổi nhiệm vụ.
+  Nhiệm vụ S vẫn hoàn thành bằng **đánh trận** (`BeforeTaskFight`/`AfterTaskFight`).
 - **Mọi điều kiện kiểm TRƯỚC khi trừ 50 KC/thể lực** ⇒ lệnh lỗi không mất tiền.
 - Nguồn thứ tự "kiểm trước, trừ sau": client kiểm VIP/lượt/thể lực/KC trước khi gửi lệnh
   (`MissionView.js:258-290`) — server phải chặn cùng thứ tự; nguồn của **50 KC** và **VIP 7** là
@@ -239,7 +244,7 @@ File `work/server/handlers/zzz_tasks.js` (nạp sau `zzz_charges.js`, trước `
 | `BeforeTaskFight` | `z_seed_fight.js:141` (`signOnly("task")`) | **ĐÚNG dạng** (trả `sign`+`seed`), nhưng **THIẾU**: không kiểm `cost_sp` (8), không kiểm `limit_heros` (ninja bắt buộc), không kiểm `total_count`; `items` luôn `[]` (client coi là danh sách rơi) | `z_seed_fight.js:39-43`, `:113` |
 | `AfterTaskFight` (thắng) | `zzz_tasks.js:83-90` → `complete()` `:56-77` | **ĐÚNG**: dùng `fight_session` (1 lần/phiên), trừ 8 thể lực, +`task.gold`, +`task.team_exp`, rơi `box_drop[box_id]`; thua (`is_win=0`) không trao gì (trước đây hard-code `is_win:1`) | `zzz_tasks.js:84-89` |
 | Số món rơi | `zzz_tasks.js:68` | **SAI/không nguồn**: `Math.max(1, t.min_box_drop \|\| 1)` = **1** món, nhưng bảng `task` **không có cột `min_box_drop`** (cột đó của `chapter`) ⇒ con số không lấy từ config; client lại hiển thị cả 3 dòng của `box_id` | `python3` in keys `task`; `MissionView.js:143` |
-| Nhận thưởng 2 lần / hết lượt | `zzz_tasks.js` `TaskSweep` | **ĐÚNG**: kiểm VIP → **lượt/ngày** (`today_count >= total_count` ⇒ `E.noUses`, mã 45012) → thể lực → mới trừ 50 KC ⇒ lệnh lỗi không mất tiền (bug #150/#152) | `MissionView.js:238`, `:268` |
+| Nhận thưởng 2 lần / hết lượt / bậc S | `zzz_tasks.js` `TaskSweep` | **ĐÚNG**: kiểm VIP → **bậc S bị từ chối** (`E.taskSweepLevel`, bug #152) → **lượt/ngày** (`today_count >= total_count` ⇒ `E.noUses`, mã 45012) → thể lực → mới trừ 50 KC ⇒ lệnh lỗi không mất tiền | `MissionView.js:238`, `:268`; luật chủ game 2/11 |
 | `TaskSweep` trả `items` | `zzz_tasks.js:91` | ĐÚNG dạng (`MissionView.js:303` đọc `data.data.items`) | — |
 | `GenerateAwakeTask` | `zzz_tasks.js:94-99` | **ĐÚNG chức năng, THIẾU điều kiện**: chọn bước S đầu tiên chưa xong của chuỗi `hero.awake_task_ids` và đặt làm nhiệm vụ hiện tại ⇒ màn nhiệm vụ mở đúng nhiệm vụ S (không còn lỗi "chưa có" như T1c3 ghi). **Thiếu**: không kiểm ninja có tồn tại/`can_awake`/`quality` = 11/đủ trang bị/đã có phù hiệu | probe: `GenerateAwakeTask([10020]) => {}` rồi `TaskInfo => {"task_id":15011,"today_count":0,"total_count":14}` |
 | `GetHeroAwakeTasks` | `zzz_tasks.js:100-104` | **ĐÚNG dạng** map `{id:0/1}`; trả `{}` khi hero không có chuỗi hoặc tham số rỗng (client `for..in` rỗng ⇒ không hiện nút "Tiến hành", cũng không hiện "Đã hoàn thành" ⇒ màn thức tỉnh trông "trống") | `AwakenView.js:88-104` |

@@ -195,6 +195,10 @@ function sectionA() {
   check(/getMissionIconByLevel[\s\S]{0,600}?case MISSIONLEVEL_S:[\s\S]{0,80}?MISSION_RES_S/.test(mv) &&
     /MissionView_onlylevelAS/.test(mv),
     "A2 client: getMissionIconByLevel phân bậc A=4/S=5 và nút L.Mới KC có dòng chữ MissionView_onlylevelAS");
+  // Client phải CHẶN SỚM ngay trong oneKeyComptele (trước mọi lệnh gửi đi) — cùng luật với server.
+  const oneKey = (mv.split("oneKeyComptele")[1] || "").split("EventDispatcher")[0];
+  check(/MISSIONLEVEL_S/.test(oneKey) && /return/.test(oneKey),
+    "A2b client: oneKeyComptele chặn sớm nhiệm vụ bậc S (MISSIONLEVEL_S) rồi return, không gửi TaskSweep");
   const vn = JSON.parse(fs.readFileSync(path.join(ROOT, "client/res/language/vn.json"), "utf8"));
   check(/A và S/.test(String(vn.MissionView_onlylevelAS || "")) && /hoàn thành/.test(String(vn.MissionView_renwuwanchengcishuman || "")),
     "A3 LANSTR: \"" + vn.MissionView_onlylevelAS + "\" / \"" + vn.MissionView_renwuwanchengcishuman + "\"");
@@ -238,12 +242,12 @@ function sectionB() {
   }
   check(levels.some((l) => A_OR_S.indexOf(l) < 0),
     "B3 đối chứng âm: L.Mới KC của code cũ ra cả bậc ngoài A/S (" + levels.join(",") + ") ⇒ phép kiểm C7 bắt được");
-  // Code cũ: chuỗi đã xong ⇒ H.T nhanh báo lỗi và người chơi KẸT ở bước cuối.
-  S.misc.task = { id: 15011, done: {} };
+  // Code cũ: "H.T nhanh" QUÉT ĐƯỢC nhiệm vụ bậc S (trả thưởng) — luật chủ game 2/11 nay CẤM việc này.
+  S.misc.task = { id: 15011, done: {}, today: 0 };
   old.GenerateAwakeTask([10020]);
-  for (let i = 0; i < 5; i += 1) old.TaskSweep([]);
-  const stuck = old.TaskSweep([]);
-  check(!!ERR(stuck), "B4 đối chứng âm: code cũ quét lại chuỗi S đã xong = lỗi ⇒ kẹt: " + errText(stuck) + " ⇒ phép kiểm C9 bắt được");
+  const oldSweepS = old.TaskSweep([]); // handler gọi TRỰC TIẾP: không có vỏ {func_name, data}
+  check(!oldSweepS.error && Number(oldSweepS.gold) > 0,
+    "B4 đối chứng âm: code cũ H.T nhanh ĐƯỢC nhiệm vụ S 15011 (thưởng " + oldSweepS.gold + " vàng) ⇒ phép kiểm C5a bắt được");
   // Trả state in-process về mặc định để các mục sau không phụ thuộc code cũ.
   S.misc.task = undefined;
   delete S.misc.task;
@@ -345,41 +349,76 @@ async function sectionC(mock) {
   check(!ERR(rg) && gg0 - gg1 === Number(GV.TASK_GOLD_REFRESH_COST) && Number(D(rg).gold_refresh_count) === 1,
     "C3c L.Mới bằng VÀNG giữ nguyên: −" + (gg0 - gg1) + " vàng, bộ đếm " + D(rg).gold_refresh_count + "/" + GV.TASK_GOLD_REFRESH_PER_DAY_COUNT);
 
-  // ---------------- C4. #152: H.T nhanh trên nhiệm vụ S THƯỜNG (từ L.Mới KC) ----------------
-  // Lấy một nhiệm vụ S bằng chính nút L.Mới KC (không tự đặt id).
-  let sTask = null;
-  for (let i = 0; i < 40; i += 1) {
+  // ---------------- C4. #152: H.T nhanh TỪ CHỐI nhiệm vụ S THƯỜNG (từ L.Mới KC), bậc A vẫn quét được ----------------
+  // LUẬT CHỦ GAME 2/11: "H.T nhanh" KHÔNG dùng được cho bậc S (lv 5) — kể cả S thức tỉnh. Bậc D/C/B/A
+  // vẫn quét bình thường. Từ chối ⇒ KHÔNG trừ KC/thể lực/lượt, không trao thưởng, không đổi nhiệm vụ.
+  const SWEEP_S_MSG = "Nhiệm vụ bậc S không thể hoàn thành nhanh";
+  let sTask = null, aTask = null;
+  for (let i = 0; i < 60 && (!sTask || !aTask); i += 1) {
     const r = await rf.s.ask("RefreshTask", [2]);
     if (ERR(r)) break;
-    if (Number((taskById[D(r).task_id] || {}).lv) === 5) { sTask = D(r); break; }
+    const lv = Number((taskById[D(r).task_id] || {}).lv);
+    if (lv === 5 && !sTask) sTask = D(r);
+    if (lv === 4 && !aTask) aTask = D(r);
   }
   const sRow = sTask ? taskById[sTask.task_id] : null;
   check(!!sRow && Number(sRow.lv) === 5, "C4 #151+#152 có nhiệm vụ bậc S từ L.Mới KC: " + (sRow ? sRow.id + " " + sRow.name : "KHÔNG CÓ"));
   if (sRow) {
+    // quay lại đúng nhiệm vụ S đó nếu vòng lặp vừa lấy mất nó
+    if (Number((await info(rf.s)).task_id) !== Number(sRow.id)) {
+      for (let i = 0; i < 60; i += 1) {
+        const r = await rf.s.ask("RefreshTask", [2]);
+        if (ERR(r) || Number(D(r).task_id) === Number(sRow.id)) break;
+      }
+    }
     const q0 = await info(rf.s);
     const a0 = await attr(rf.s);
     const b0 = await bag(rf.s);
-    const swept = await rf.s.ask("TaskSweep", []);
+    const refused = await rf.s.ask("TaskSweep", []);
     const a1 = await attr(rf.s);
     const b1 = await bag(rf.s);
     const q1 = await info(rf.s);
-    const rows = boxRows(sRow.box_id);
-    const gotAll = rows.every((r) => Number(b1[Number(r.item_id)] || 0) - Number(b0[Number(r.item_id)] || 0) === (Number(r.amount) || 1));
-    check(!ERR(swept) && gotAll && (D(swept).items || []).length === rows.length,
-      "C4a #152 H.T nhanh nhiệm vụ S " + sRow.id + ": rơi đủ " + rows.length + " dòng box_drop[" + sRow.box_id + "] " + errText(swept));
-    const spOk4 = Number(a1.team_lv) !== Number(a0.team_lv) || Number(a0.sp) - Number(a1.sp) === Number(sRow.cost_sp);
+    const items1 = D(refused).items || [];
+    const bagSame = Object.keys(Object.assign({}, b0, b1)).every((k) => Number(b1[k] || 0) === Number(b0[k] || 0));
+    check(!!ERR(refused) && String(ERR(refused).msg).indexOf(SWEEP_S_MSG) >= 0,
+      "C4a #152 H.T nhanh trên nhiệm vụ S " + sRow.id + " bị TỪ CHỐI: " + errText(refused));
+    check(Number(a1.stone) === Number(a0.stone) && Number(a1.sp) === Number(a0.sp) &&
+      Number(a1.gold) === Number(a0.gold) && items1.length === 0 && bagSame,
+      "C4b #152 bị từ chối KHÔNG trừ 50 KC / thể lực và không trao thưởng: KC " + (a0.stone - a1.stone) +
+      ", thể lực " + (a0.sp - a1.sp) + ", vàng +" + (a1.gold - a0.gold) + ", items " + items1.length);
+    check(Number(q1.today_count) === Number(q0.today_count) && Number(q1.task_id) === Number(sRow.id),
+      "C4c #152 bị từ chối KHÔNG tính lượt và KHÔNG đổi nhiệm vụ: lượt " + q0.today_count + "→" + q1.today_count +
+      ", nhiệm vụ " + q0.task_id + "→" + q1.task_id);
+  }
+  // Bậc A vẫn hoàn thành nhanh được (không đổi hành vi ngoài luật bậc S).
+  const aRow = aTask ? taskById[aTask.task_id] : null;
+  check(!!aRow && Number(aRow.lv) === 4, "C4d #151+#152 có nhiệm vụ bậc A từ L.Mới KC: " + (aRow ? aRow.id + " " + aRow.name : "KHÔNG CÓ"));
+  if (aRow) {
+    if (Number((await info(rf.s)).task_id) !== Number(aRow.id)) {
+      for (let i = 0; i < 60; i += 1) {
+        const r = await rf.s.ask("RefreshTask", [2]);
+        if (ERR(r) || Number(D(r).task_id) === Number(aRow.id)) break;
+      }
+    }
+    const q0 = await info(rf.s);
+    const a0 = await attr(rf.s);
+    const b0 = await bag(rf.s);
+    const sweptA = await rf.s.ask("TaskSweep", []);
+    const a1 = await attr(rf.s);
+    const b1 = await bag(rf.s);
+    const q1 = await info(rf.s);
+    const rowsA = boxRows(aRow.box_id);
+    const gotAll = rowsA.every((r) => Number(b1[Number(r.item_id)] || 0) - Number(b0[Number(r.item_id)] || 0) === (Number(r.amount) || 1));
+    check(!ERR(sweptA) && gotAll && (D(sweptA).items || []).length === rowsA.length,
+      "C4e #152 bậc A " + aRow.id + " VẪN H.T nhanh được: rơi đủ " + rowsA.length + " dòng box_drop[" + aRow.box_id + "] " + errText(sweptA));
     check(Number(a0.stone) - Number(a1.stone) === Number(GV.TASK_SEEEP_STONE_COST) &&
-      Number(a1.gold) - Number(a0.gold) === Number(sRow.gold) && spOk4,
-      "C4b #152 trừ đúng " + (a0.stone - a1.stone) + " KC + " + (a0.sp - a1.sp) + " thể lực (cost_sp=" + sRow.cost_sp +
-      ", cấp đội " + a0.team_lv + "→" + a1.team_lv + "), cộng đúng " + (a1.gold - a0.gold) + " vàng (task.gold=" + sRow.gold + ")");
-    check(Number(q1.today_count) === Number(q0.today_count) + 1 && Number(q1.today_count) <= Number(q1.total_count),
-      "C4c #152 tính 1 lượt: " + q0.today_count + " → " + q1.today_count + "/" + q1.total_count);
-    // Sang bước kế của chuỗi S (hoặc chuỗi mới nếu S chỉ 1 bước).
-    check(Number(q1.task_id) !== Number(sRow.id) || chainOf(sRow.id).length === 1,
-      "C4d #152 sang bước kế: " + sRow.id + " → " + q1.task_id + " (" + chainOf(sRow.id).length + " bước)");
+      Number(a1.gold) - Number(a0.gold) === Number(aRow.gold),
+      "C4f #152 bậc A trừ đúng " + (a0.stone - a1.stone) + " KC, cộng đúng " + (a1.gold - a0.gold) + " vàng (task.gold=" + aRow.gold + ")");
+    check(Number(q1.today_count) === Number(q0.today_count) + 1 && Number(q1.task_id) !== Number(aRow.id),
+      "C4g #152 bậc A tính 1 lượt (" + q0.today_count + "→" + q1.today_count + ") và sang bước kế " + aRow.id + "→" + q1.task_id);
   }
 
-  // ---------------- C5. #152: H.T nhanh trên nhiệm vụ S THỨC TỈNH (GenerateAwakeTask) ----------------
+  // ---------------- C5. #152: nhiệm vụ S THỨC TỈNH (GenerateAwakeTask) cũng KHÔNG H.T nhanh được ----------------
   const aw = await account("awake");
   await setColumns(aw, { vip_lv: 8, stone: 10000, sp: 5000 });
   await relogin(aw);
@@ -387,48 +426,43 @@ async function sectionC(mock) {
   const ti = await info(aw.s);
   check(!ERR(gen) && Number(ti.task_id) === 15011,
     "C5 #152 GenerateAwakeTask(10020) đưa thẳng vào nhiệm vụ S của Naruto: " + ti.task_id + " (hero.awake_task_ids=\"15011/…\")");
+  const row = taskById[15011];
   const w0 = await attr(aw.s);
-  const swept = await aw.s.ask("TaskSweep", []);
+  const q0 = await info(aw.s);
+  const refused = await aw.s.ask("TaskSweep", []);
   const w1 = await attr(aw.s);
   const q1 = await info(aw.s);
   const awake = await D(await aw.s.ask("GetHeroAwakeTasks", [10020]));
-  const row = taskById[15011];
-  check(!ERR(swept) && (D(swept).items || []).length === boxRows(row.box_id).length,
-    "C5a #152 H.T nhanh nhiệm vụ S thức tỉnh 15011: " + errText(swept) + " items=" + (D(swept).items || []).length);
-  // Thể lực: lên cấp đội giữa hai lần đọc thì `level.init_sp` lại cộng thêm (như tests/t11c_tasks.js),
-  // nên chỉ đòi đúng `cost_sp` khi cấp đội không đổi.
-  const spOk = Number(w1.team_lv) !== Number(w0.team_lv) || Number(w0.sp) - Number(w1.sp) === Number(row.cost_sp);
-  check(Number(w0.stone) - Number(w1.stone) === Number(GV.TASK_SEEEP_STONE_COST) && spOk,
-    "C5b #152 trừ đúng " + (w0.stone - w1.stone) + " KC + " + (w0.sp - w1.sp) + " thể lực (cost_sp=" + row.cost_sp +
-    ", cấp đội " + w0.team_lv + "→" + w1.team_lv + ")");
-  check(Number(q1.task_id) === 15012 && Number(awake["15011"]) === 1,
-    "C5c #152 sang bước kế 15012 và GetHeroAwakeTasks[15011] = " + awake["15011"]);
-  // Quét hết chuỗi thức tỉnh (5 bước) KHÔNG được kẹt: bước 5 xong phải có nhiệm vụ mới.
-  let guard = 0;
-  let last = q1;
-  while (guard++ < 6 && Number((taskById[last.task_id] || {}).lv) === 5) {
-    const r = await aw.s.ask("TaskSweep", []);
-    if (ERR(r)) break;
-    last = await info(aw.s);
-  }
-  const awakeAll = await D(await aw.s.ask("GetHeroAwakeTasks", [10020]));
-  check(Object.keys(awakeAll).every((k) => Number(awakeAll[k]) === 1),
-    "C5d #152 quét hết chuỗi S thức tỉnh: GetHeroAwakeTasks = " + JSON.stringify(awakeAll));
+  check(!!ERR(refused) && String(ERR(refused).msg).indexOf(SWEEP_S_MSG) >= 0,
+    "C5a #152 H.T nhanh trên nhiệm vụ S thức tỉnh 15011 bị TỪ CHỐI: " + errText(refused));
+  check(Number(w1.stone) === Number(w0.stone) && Number(w1.sp) === Number(w0.sp) && Number(w1.gold) === Number(w0.gold) &&
+    Number(q1.today_count) === Number(q0.today_count) && Number(q1.task_id) === 15011 && Number(awake["15011"]) === 0,
+    "C5b #152 bị từ chối: KC " + (w0.stone - w1.stone) + ", thể lực " + (w0.sp - w1.sp) + ", vàng +" + (w1.gold - w0.gold) +
+    ", lượt " + q0.today_count + "→" + q1.today_count + ", nhiệm vụ " + q1.task_id + ", GetHeroAwakeTasks[15011]=" + awake["15011"]);
+  // KHÔNG đổi hành vi ngoài đề bài: nhiệm vụ S vẫn hoàn thành được bằng ĐÁNH TRẬN (AfterTaskFight).
+  const bfS = await aw.s.ask("BeforeTaskFight", ["10020"]);
+  const afS = await aw.s.ask("AfterTaskFight", [D(bfS).sign, 1]);
   const q2 = await info(aw.s);
-  check(Number((taskById[q2.task_id] || {}).lv) !== 5 || Number(q2.task_id) !== 15015,
-    "C5e #150/#152 xong chuỗi S KHÔNG kẹt ở bước cuối: nhiệm vụ hiện tại " + q2.task_id + " (lv " + (taskById[q2.task_id] || {}).lv + ")");
-  // Lỗi KHÔNG được trừ tiền: hết thể lực ⇒ H.T nhanh báo lỗi, KC/vàng nguyên vẹn.
-  await setColumns(aw, { sp: 0 });
-  await relogin(aw);
+  const awake2 = await D(await aw.s.ask("GetHeroAwakeTasks", [10020]));
+  check(!ERR(afS) && Number(D(afS).is_win) === 1 && (D(afS).items || []).length === boxRows(row.box_id).length,
+    "C5c #152 nhiệm vụ S vẫn thắng bằng trận đánh (AfterTaskFight): is_win=" + D(afS).is_win + ", items=" + (D(afS).items || []).length);
+  check(Number(q2.task_id) === 15012 && Number(awake2["15011"]) === 1,
+    "C5d #152 xong bước S bằng trận ⇒ sang 15012 (" + q2.task_id + "), GetHeroAwakeTasks[15011]=" + awake2["15011"]);
+
+  // Lỗi KHÔNG được trừ tiền: hết thể lực ⇒ H.T nhanh báo lỗi, KC/vàng nguyên vẹn. Dùng tài khoản mới
+  // (nhiệm vụ đầu 11011 = bậc D, không vướng luật bậc S).
+  const nosp = await account("nosp");
+  await setColumns(nosp, { vip_lv: 8, stone: 10000, sp: 0 });
+  await relogin(nosp);
   // Thể lực có thể được hồi thêm lúc đăng nhập (SpInfo) ⇒ quét cho tới khi KHÔNG đủ 8 thể lực của bước.
   for (let i = 0; i < 12; i += 1) {
-    if (Number((await attr(aw.s)).sp) < 8) break;
-    const r = await aw.s.ask("TaskSweep", []);
+    if (Number((await attr(nosp.s)).sp) < 8) break;
+    const r = await nosp.s.ask("TaskSweep", []);
     if (ERR(r)) break;
   }
-  const z0 = await attr(aw.s);
-  const noSp = await aw.s.ask("TaskSweep", []);
-  const z1 = await attr(aw.s);
+  const z0 = await attr(nosp.s);
+  const noSp = await nosp.s.ask("TaskSweep", []);
+  const z1 = await attr(nosp.s);
   check(!!ERR(noSp) && Number(z1.stone) === Number(z0.stone) && Number(z1.gold) === Number(z0.gold),
     "C6 #152 H.T nhanh lỗi KHÔNG trừ KC/vàng (thể lực " + z0.sp + " < cost_sp 8): " + errText(noSp));
 

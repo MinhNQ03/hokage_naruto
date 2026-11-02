@@ -36,6 +36,9 @@ const refreshable = CONF.task.filter((t) => Number(t.weight) > 0 && !hasPrevTask
 // của config `task.weight` như "Làm mới" bằng vàng, chỉ khác bậc (nhiem_vu.md mục 7).
 const REFRESH_AS_LEVELS = [4, 5];
 const refreshableAS = CONF.task.filter((t) => Number(t.weight) > 0 && !hasPrevTask(t.id) && REFRESH_AS_LEVELS.indexOf(Number(t.lv)) >= 0);
+// Bậc S = `MISSIONLEVEL_S` của client (`resource/MissionRes.js:41-45`). Nhiệm vụ bậc S (gồm cả S thức
+// tỉnh) KHÔNG được "H.T nhanh" — luật chủ game 2/11, bug #152.
+const MISSION_LEVEL_S = 5;
 
 // task().done: ids the player finished (awake chains read it back through GetHeroAwakeTasks).
 // Per character (S.miscGet): a module-level object here made one player's mission progress show up
@@ -105,7 +108,7 @@ function chainDone() {
 }
 
 // Hết chuỗi nhưng CÒN LƯỢT ⇒ tự sang nhiệm vụ mới bằng đúng đường "Làm mới" hiện có (nextMissionId),
-// không bắt người chơi trả tiền làm mới và cũng không kẹt ở bước cuối (bug #150/#152). Khi MỌI chuỗi
+// không bắt người chơi trả tiền làm mới và cũng không kẹt ở bước cuối (bug #150). Khi MỌI chuỗi
 // đều đã xong thì mở lại chính chuỗi vừa chọn (vẫn bị chặn bởi lượt/ngày nên không cày thêm được).
 function ensureActive() {
   if (!chainDone()) return;
@@ -242,12 +245,18 @@ module.exports = {
     return { is_win: 1, exp: r.exp, gold: r.gold, items: r.items };
   },
   // "Hoàn thành nhanh" (MissionView.js:258-319 oneKeyComptele): cần VIP ≥ TASK_SWEEP_VIP_LIMIT = 7, còn
-  // LƯỢT trong ngày (today_count < total_count), đủ 50 KC + thể lực của bước. Bug #152: mọi bậc (A/S,
-  // nhiệm vụ S thức tỉnh) đều quét được; mọi điều kiện kiểm TRƯỚC khi trừ 50 KC nên lệnh lỗi không mất
-  // tiền, và hết chuỗi thì tự sang nhiệm vụ mới thay vì kẹt ở bước cuối đã xong.
+  // LƯỢT trong ngày (today_count < total_count), đủ 50 KC + thể lực của bước.
+  // LUẬT CHỦ GAME 2/11 (bug #152): "H.T nhanh" **KHÔNG** dùng được cho nhiệm vụ bậc **S** (lv 5, kể cả
+  // nhiệm vụ S thức tỉnh lấy qua GenerateAwakeTask) — bậc D/C/B/A vẫn quét bình thường. Kiểm bậc TRƯỚC
+  // khi trừ bất cứ gì (KC/thể lực/lượt) nên lệnh lỗi không mất tiền; hết chuỗi thì tự sang nhiệm vụ mới.
   TaskSweep: () => {
     const needVip = Number(GV.TASK_SWEEP_VIP_LIMIT) || 0;
     if (Number(S.attr.vip_lv) < needVip) return E.noVip(needVip);
+    // Chuỗi đã xong thì nhiệm vụ đang làm được đổi sang nhiệm vụ mới TRƯỚC khi xét bậc (đúng như
+    // taskView/prepare vẫn làm), để bậc xét là bậc của nhiệm vụ thật sự sẽ bị quét.
+    ensureActive();
+    const cur = taskById[task().id];
+    if (cur && Number(cur.lv) === MISSION_LEVEL_S) return E.taskSweepLevel();
     const prep = prepare();
     if (prep.error) return prep.error;
     const fail = S.charge(2, Number(GV.TASK_SEEEP_STONE_COST));
