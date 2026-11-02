@@ -1,0 +1,8 @@
+J63 — bug #137 Lôi Đài. Nhánh task/T15d-loi-dai. KHÔNG sửa work/tools/bugs.md, báo cáo ghi mức + hash fix.
+Hiện tượng trên iPhone, tài khoản lv52 VIP8. Màn có nút Quy tắc / Bảng XH / Lịch sử / Đổi thưởng, "Đội hình thủ" T1 T2 T3 và "Hôm nay còn 5/5":
+(a) "Xếp hạng bản thân" = 0;
+(b) "Hạng có thể tích lũy" hiện "undefined/h";
+(c) bấm Khiêu chiến ra 3 đối thủ đều mặt Minato (tên Uchiha Madara Lv48, Orochimaru Lv49, Kisame Lv50; chiến lực 160000, 180000, 200000), và toast "Có lỗi khi hiển thị dữ liệu, vui lòng thử lại";
+(d) người dùng báo "lỗi khởi đầu lôi đài" và các lỗi liên quan.
+Xác định đúng màn (dò label "Hạng có thể tích lũy" trong vn.json/LANSTR rồi tới module client; có thể là đấu trường liên server/bóng tối: ArenaInfo, DarkArenaInfo, CrossArenaInfo...). Đọc mọi trường client dùng, sửa server trả đúng dạng; listener ném lỗi nào thì tìm đúng gốc. Quét CẢ LOẠI: mọi lệnh của màn này (Quy tắc, Bảng XH, Lịch sử, Đổi thưởng, Điều chỉnh, Nhận, Khiêu chiến, Đổi, đánh xong báo kết quả, tích lũy theo giờ) qua WS rồi đọc listener client. Không có đội hình đối thủ thật thì dùng NPC đúng avatar theo config, không bịa số. Giới hạn đã biết: trận liên server cần replay thật báo ERROR_REPLAYDATA thì ghi rõ, không làm giả replay. Luật phải có nguồn, không có nguồn ghi "chưa xác định". KHÔNG sửa zz_arena.js phần Đấu trường thường (#115-#117) trừ khi bắt buộc, ghi lý do.
+Test tools/tests/t15d_loi_dai.js dùng ws_client + PORTS.testDatabase, có đối chứng âm. Click kiểm bằng work/tools/click (slot 3), ảnh work/tools/reports/T15d/. Môi trường: MOCK_PORT=39000, PGDATABASE=ninja_test, schema j93. Ghi rõ tệp client (cập nhật nóng) và tệp server.
