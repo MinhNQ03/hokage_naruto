@@ -11,11 +11,40 @@ const http = require("http");
 const vm = require("vm");
 
 const CLIENT = path.join(__dirname, "../../client/src/AssetsManager.js");
+const NATIVE_FIXTURE = path.join(__dirname, "../tests/fixtures/android_native_cleanup.json");
 
 const ALLOWED_FS = [
   "getWritablePath", "getDataFromFile", "writeDataToFile", "writeStringToFile", "removeFile",
   "createDirectory", "getFileSize", "isFileExist", "renameFile", "purgeCachedEntries"
 ];
+
+// ------------------------------------------------------------------ đoạn JS NHÚNG trong libcocos2djs.so
+// Gói Android (ban_test_anbdroid.apk) nhúng một đoạn JS chạy lúc khởi động (trước mọi tệp của game):
+//   var p=['res_en/','res_vn/','res_common/']; var b=[...28 script...]; var e=['.js','.jsc'];
+//   for (...) try { fu.removeFile(wp+p[i]+b[j]+e[k]); } catch(ex){}
+// ⇒ tệp trong writable/res_*/src/... CÓ TÊN trong danh sách bị xoá mỗi lần mở app. Danh sách chép MỘT
+// lần vào fixture (strings -a lib/arm64-v8a/libcocos2djs.so | grep cur_curLanguage), không đọc .so lại.
+let nativeSpecCache = null;
+function nativeSpec() {
+  if (!nativeSpecCache) nativeSpecCache = JSON.parse(fs.readFileSync(NATIVE_FIXTURE, "utf8"));
+  return nativeSpecCache;
+}
+
+// Xoá ĐÚNG các đường dẫn đoạn JS native xoá. Trả số tệp đã xoá (để test khẳng định đã chạy thật).
+function nativeBootCleanup(writableDir) {
+  const spec = nativeSpec();
+  const root = path.resolve(writableDir);
+  let deleted = 0;
+  for (const pre of spec.prefixes) {
+    for (const script of spec.scripts) {
+      for (const ext of spec.exts) {
+        const p = path.join(root, pre + script + ext);
+        try { fs.unlinkSync(p); deleted += 1; } catch (e) { /* tệp không có = như máy thật */ }
+      }
+    }
+  }
+  return deleted;
+}
 
 // ------------------------------------------------------------------ jsb.fileUtils trên ĐĨA THẬT
 function makeFileUtils(opts) {
@@ -284,14 +313,18 @@ function loadClient(opts) {
 }
 
 // opts: { bundleDir, writableDir, lang, serverUrl, wifi, confirm3G, request(req), onRename,
-//         crashAfterRename, timeoutMs, verbose, clientFile }
+//         crashAfterRename, timeoutMs, verbose, clientFile, nativeBoot }
+// nativeBoot !== false ⇒ mỗi lần gọi = MỘT lần "mở app": chạy đoạn JS native (nativeBootCleanup) rồi
+// mới nạp AssetsManager — đúng thứ tự trên máy thật.
 function runUpdater(opts) {
   return new Promise(function(resolve) {
+    const nativeDeleted = opts.nativeBoot === false ? 0 : nativeBootCleanup(opts.writableDir);
     const world = makeWorld(opts);
     let done = false;
     world.setOnFinish(function(res) {
       if (done) return;
       done = true;
+      res.nativeDeleted = nativeDeleted;
       res.log = world.result.log;
       res.errors = world.errors;
       res.calls = world.calls;
@@ -318,4 +351,4 @@ function runUpdater(opts) {
   });
 }
 
-module.exports = { runUpdater, loadClient, makeFileUtils, makeXHR, CLIENT, ALLOWED_FS };
+module.exports = { runUpdater, loadClient, makeFileUtils, makeXHR, nativeBootCleanup, nativeSpec, NATIVE_FIXTURE, CLIENT, ALLOWED_FS };

@@ -1,0 +1,43 @@
+{
+ "_source": "strings -a lib/arm64-v8a/libcocos2djs.so | grep cur_curLanguage  (ban_test_anbdroid.apk, PACK_SRC_ROOT)",
+ "_note": "Doan JS native chay moi lan mo app: fu.removeFile(wp+p[i]+b[j]+e[k]). Ghi MOT lan; test doc fixture nay, KHONG doc lai .so.",
+ "prefixes": [
+  "res_en/",
+  "res_vn/",
+  "res_common/"
+ ],
+ "scripts": [
+  "src/modules/battle/BattleManager",
+  "src/modules/battle/FightScene",
+  "src/modules/battle/BattleUnit",
+  "src/modules/battle/BattleSkillEffect",
+  "src/modules/battle/BattleActionGenerater",
+  "src/modules/battle/BaseCharacter",
+  "src/modules/battle/ReplayScene",
+  "src/modules/pk/PkTeamSet",
+  "src/utils/Common",
+  "src/utils/NumUnit",
+  "src/baseModel/Hero",
+  "src/InitScene",
+  "src/modules/shop/ShopStone",
+  "src/modules/shop/ShopStoneItemRender",
+  "src/modules/active/ActiveView",
+  "src/modules/expedition/ExpeditionEmbattleView",
+  "src/modules/crossPK/CrossBattleChoose",
+  "src/modules/shop/ShopBoRen",
+  "src/modules/pk/PkNotesItemRender",
+  "src/modules/pk/PkVideoEndView",
+  "src/modules/chat/ShowBothArray",
+  "src/modules/chat/ShowBothArrayItem",
+  "src/modules/chat/ShowArrayHeroItem",
+  "src/modules/chat/ChatContentItemRender",
+  "src/mainCtrl/Game",
+  "src/mainCtrl/Cache",
+  "src/modules/login/LogoScene",
+  "src/SdkManager"
+ ],
+ "exts": [
+  ".js",
+  ".jsc"
+ ]
+}

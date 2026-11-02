@@ -90,14 +90,16 @@ var InitLayer = cc.Layer.extend({
 
             var searchPaths = jsb.fileUtils.getSearchPaths();
             var writable = jsb.fileUtils.getWritablePath();
-            // T14 (J49): bản cập nhật nóng nằm trong writable/res_<lang>/ nên thư mục này phải được tìm
+            // T14 (J49): bản cập nhật nóng nằm trong writable/hf_<lang>/ nên thư mục này phải được tìm
             // TRƯỚC code trong gói. T14 (J52): main.js đã quyết định có nạp writable hay không (gói mới
             // hơn cache / cài dở / safe mode ⇒ chạy code gói) — ở đây phải theo ĐÚNG quyết định đó.
+            // J55: KHÔNG dùng writable/res_<lang>/ — JS nhúng trong libcocos2djs.so (Android) xoá res_en/
+            // res_vn/ res_common/ mỗi lần mở app. Bộ cập nhật không ghi writable/res_common/ nên bỏ luôn.
             var writableRoot = writable ? (writable.charAt(writable.length - 1) === "/" ? writable : writable + "/") : "";
             var hotfixSkip = !!(typeof window !== "undefined" && window.hotfixBoot && window.hotfixBoot.skipWritable);
             var newPaths = [];
             if (!hotfixSkip) {
-                newPaths.push(writableRoot + "res_" + curLanguage + "/", writableRoot + "res_common/");
+                newPaths.push(writableRoot + "hf_" + curLanguage + "/");
             }
             newPaths.push("res_" + curLanguage + "/", "res_common/");
             for (var p = 0; p < searchPaths.length; p++) {

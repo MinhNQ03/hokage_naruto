@@ -8,7 +8,7 @@
 // nên code cập nhật tải về writable/res_<lang>/ không bao giờ được nạp. Nay đặt writable lên ĐẦU —
 // NHƯNG chỉ khi quyết định dưới đây cho phép (main.js chạy TRƯỚC mọi tệp JS của game):
 //   • gói vừa được cài đè (version trong res/project.manifest MỚI HƠN version trạng thái trong
-//     writable/res_<lang>/project.manifest) ⇒ KHÔNG nạp writable + xoá các tệp cache cũ;
+//     writable/hf_<lang>/project.manifest) ⇒ KHÔNG nạp writable + xoá các tệp cache cũ;
 //   • có marker commit dở (writable chưa đồng bộ) ⇒ KHÔNG nạp writable, bộ cập nhật sẽ hoàn tất;
 //   • SAFE MODE: đếm số lần mở game KHÔNG tới được màn đăng nhập (LogoScene xoá bộ đếm). Đếm >= 2 ⇒
 //     lần này chạy code trong GÓI và bỏ qua writable, vẫn cho kiểm cập nhật để nhận bản sửa. Bản
@@ -90,7 +90,10 @@ const BOOT_BLOCK = [
   '                    if (pref === "en" || pref === "vn") lang = pref;',
   '                }',
   '                out.lang = lang;',
-  '                var dir = "res_" + lang + "/";',
+  '                // J55: KHÔNG dùng res_<lang>/ — JS nhúng trong libcocos2djs.so (Android) xoá res_en/',
+  '                // res_vn/ res_common/ (28 script × .js/.jsc) mỗi lần mở app, nên bản cập nhật phải nằm',
+  '                // trong thư mục khác tên: writable/hf_<lang>/.',
+  '                var dir = "hf_" + lang + "/";',
   '                // Manifest trong GÓI (bản code đi kèm app) — không đọc qua writable vì chưa nạp nó.',
   '                var pkg = readJson("res/project.manifest");',
   '                if (!pkg || typeof pkg.version !== "string" || !pkg.assets) {',
@@ -132,31 +135,33 @@ const BOOT_BLOCK = [
 ].join("\n");
 
 const NEW = [
-  '        // T14 (J49/J52): bản cập nhật nóng nằm ở writable/res_<lang>/ — phải tìm TRƯỚC code trong gói,',
+  '        // T14 (J49/J55): bản cập nhật nóng nằm ở writable/hf_<lang>/ — phải tìm TRƯỚC code trong gói,',
   '        // nhưng CHỈ khi hotfixBoot cho phép (gói mới hơn cache / cài dở / safe mode ⇒ chạy code gói).',
+  '        // Không dùng writable/res_<lang>/ (JS nhúng trong libcocos2djs.so xoá res_* mỗi lần mở app) và',
+  '        // không thêm writable/res_common/ (bộ cập nhật không ghi vào đó).',
   '        var writableRoot = writable ? (writable.charAt(writable.length - 1) === "/" ? writable : writable + "/") : "";',
   '',
   BOOT_BLOCK,
   '',
   '        var searchPaths = [];',
   '        if (!hotfixBoot.skipWritable) {',
-  '            searchPaths.push(writableRoot + "res_vn/", writableRoot + "res_common/");',
+  '            searchPaths.push(writableRoot + "hf_vn/");',
   '        }',
   '        searchPaths.push("res_vn/", "res_common/");',
 ].join("\n");
 
 function apply(src, file) {
-  if (src.indexOf('writableRoot + "res_vn/"') >= 0) {
-    return { code: 0, changed: false, message: "[native-paths] " + file + ": đã có writable trong search path (giữ nguyên)" };
+  if (src.indexOf('writableRoot + "hf_vn/"') >= 0) {
+    return { code: 0, changed: false, message: "[native-paths] " + file + ": đã có writable/hf_<lang>/ trong search path (giữ nguyên)" };
   }
   if (src.indexOf(OLD) < 0) {
     return { code: 1, changed: false, message: "LỖI: không thấy dòng search path cũ trong " + file + " — main.js mẫu đã đổi, cập nhật native_paths.js" };
   }
   const out = src.replace(OLD, NEW);
-  if (out.indexOf('writableRoot + "res_vn/"') < 0 || out.indexOf("hotfixBoot") < 0) {
+  if (out.indexOf('writableRoot + "hf_vn/"') < 0 || out.indexOf("hotfixBoot") < 0) {
     return { code: 1, changed: false, message: "LỖI: sửa main.js không thành công" };
   }
-  return { code: 0, changed: true, src: out, message: "[native-paths] " + file + ": writable/res_<lang>/ được tìm trước code trong gói (có kiểm tra safe mode)" };
+  return { code: 0, changed: true, src: out, message: "[native-paths] " + file + ": writable/hf_<lang>/ được tìm trước code trong gói (có kiểm tra safe mode)" };
 }
 
 if (require.main === module) {

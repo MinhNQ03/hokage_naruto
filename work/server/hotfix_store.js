@@ -7,7 +7,7 @@
 // Server chỉ ĐỌC thư mục này; phát hành bằng work/deploy/hotfix.sh (đẩy lên rồi đổi symlink).
 //
 // Đường dẫn app tải: /static/hotfix/<lang>/version.manifest, /static/hotfix/<lang>/<asset key>
-// (asset key trong project.manifest, vd "src/Foo.js" — AssetsManager ghi vào writable/res_<lang>/).
+// (asset key trong project.manifest, vd "src/Foo.js" — AssetsManager ghi vào writable/hf_<lang>/).
 //
 // An toàn đường dẫn: mọi đường dẫn tài nguyên phải nằm TRONG thư mục release đang phát hành
 // (realpath), không có đoạn ".."/"."/rỗng/ẩn, không có "\" hay NUL, không tuyệt đối — xem safeAsset().

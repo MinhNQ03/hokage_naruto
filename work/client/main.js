@@ -80,10 +80,11 @@ var starInitScene = function() {
         // 最后搜索 包体文件
         var writable = jsb.fileUtils.getWritablePath();
         var previousPaths = jsb.fileUtils.getSearchPaths();
-        // T14 (J49): bản cập nhật nóng (AssetsManager ghi vào writable/res_<lang>/) phải được tìm TRƯỚC
-        // code trong gói; thư mục chưa có thì engine tự bỏ qua.
+        // T14 (J49): bản cập nhật nóng (AssetsManager ghi vào writable/hf_<lang>/) phải được tìm TRƯỚC
+        // code trong gói; thư mục chưa có thì engine tự bỏ qua. J55: không dùng writable/res_vn/ vì JS
+        // nhúng trong libcocos2djs.so xoá res_en/ res_vn/ res_common/ mỗi lần mở app.
         var writableRoot = writable ? (writable.charAt(writable.length - 1) === "/" ? writable : writable + "/") : "";
-        var searchPaths = [writableRoot + "res_vn/", writableRoot + "res_common/", "res_vn/", "res_common/"];
+        var searchPaths = [writableRoot + "hf_vn/", "res_vn/", "res_common/"];
         for (var p = 0; p < previousPaths.length; p++) {
             if (previousPaths[p].indexOf(writable) !== 0 && searchPaths.indexOf(previousPaths[p]) < 0) searchPaths.push(previousPaths[p]);
         }

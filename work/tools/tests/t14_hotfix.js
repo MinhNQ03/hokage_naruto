@@ -77,6 +77,7 @@ function buildBase(root) {
   const mk = (rel, data) => { const p = path.join(root, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); };
   mk("src/a.js", "var A = 1;\n");
   mk("src/b.js", "var B = 1;\n");
+  mk("src/modules/login/LogoScene.js", "var LOGO = 1;\n");   // J55: tên NẰM TRONG danh sách JS native xoá
   mk("res_vn/src/vn_only.js", "var VN = 1;\n");        // chỉ có bản vn (như 32 Config*.js của gói thật)
   mk("res/img.png", "PNGOLD");
   mk("res/hokage_naruto_logo.png", "LOGO");
@@ -179,22 +180,22 @@ function materializeDevice(dir, baseRoot, st) {
       const pkg = pkgAssets.get(key);
       const buf = st.content.get(key);
       if (!buf || (pkg && pkg.md5 === a.md5)) continue;
-      const p = path.join(writable, "res_vn", key);
+      const p = path.join(writable, "hf_vn", key);
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, buf);
     }
-    const stp = path.join(writable, "res_vn/project.manifest");
+    const stp = path.join(writable, "hf_vn/project.manifest");
     fs.mkdirSync(path.dirname(stp), { recursive: true });
     fs.writeFileSync(stp, JSON.stringify({ version: st.version, assets: assetsObject(st.assets) }));
   }
   return { bundle: bundle, writable: writable, dir: dir };
 }
 
-// Nội dung HIỆU LỰC sau khi áp: tệp trong gói + tệp đè trong writable/res_vn/.
+// Nội dung HIỆU LỰC sau khi áp: tệp trong gói + tệp đè trong writable/hf_vn/.
 function deviceContent(dev, baseRoot) {
   const out = new Map();
   for (const [key, a] of M.treeFromDir(baseRoot, "vn")) out.set(key, fs.readFileSync(path.join(baseRoot, a.rel)));
-  const root = path.join(dev.writable, "res_vn");
+  const root = path.join(dev.writable, "hf_vn");
   if (fs.existsSync(root)) {
     for (const f of M.walkFiles(root)) {
       if (f.rel === "project.manifest" || f.rel === "_commit.json" || /project\.manifest\.new$/.test(f.rel) || /_commit\.new$/.test(f.rel)) continue;
@@ -216,12 +217,12 @@ function diffContent(content, targetAssets) {
 function readJsonBytes(buf) { return JSON.parse(buf.toString("utf8")); }
 
 function tmpFiles(dev) {
-  const dir = path.join(dev.writable, "res_vn_tmp");
+  const dir = path.join(dev.writable, "hf_vn_tmp");
   return fs.existsSync(dir) ? M.walkFiles(dir).map((f) => f.rel) : [];
 }
 
 function deviceState(dev) {
-  const p = path.join(dev.writable, "res_vn/project.manifest");
+  const p = path.join(dev.writable, "hf_vn/project.manifest");
   return fs.existsSync(p) ? readJson(p).version : null;
 }
 
@@ -245,13 +246,54 @@ function mutateClient(tmpDir, name, pairs) {
 }
 
 // Chạy KHỐI BOOT của main.js native (native_paths.js) trên máy thật (fileUtils trên đĩa).
+// Mỗi lần gọi = MỘT lần mở app ⇒ chạy trước đoạn JS native (xoá res_*/<28 script>) như máy thật.
 function runBoot(dev) {
+  UPD.nativeBootCleanup(dev.writable);
   const fu = UPD.makeFileUtils({ writableDir: dev.writable, bundleDir: dev.bundle }).api;
   const ctx = { jsb: { fileUtils: fu }, Uint8Array: Uint8Array, JSON: JSON, Math: Math, parseInt: parseInt, isNaN: isNaN, String: String };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(PACK.BOOT_BLOCK, ctx, { filename: "boot-block.js" });
   return ctx.hotfixBoot;
+}
+
+// Search path THẬT sau khi main.js native được native_paths.js sửa: chạy đúng đoạn code vừa nhúng
+// (từ "var writable = …" tới setSearchPaths) trên máy = thư mục thật.
+function searchPathsOf(dev, ipaMain) {
+  const cpMain = path.join(dev.dir, "main.patched.js");
+  fs.copyFileSync(ipaMain, cpMain);
+  const r = run(process.execPath, [path.join(WORK, "tools/pack/native_paths.js"), cpMain]);
+  if (r.code !== 0) return { error: r.out.trim(), paths: null };
+  const txt = fs.readFileSync(cpMain, "utf8");
+  const from = txt.indexOf("        var writable = jsb.fileUtils.getWritablePath();");
+  const endMark = "        jsb.fileUtils.setSearchPaths(searchPaths);";
+  const to = txt.indexOf(endMark);
+  if (from < 0 || to < 0) return { error: "không thấy khối search path trong main.js đã sửa", paths: null };
+  const base = UPD.makeFileUtils({ writableDir: dev.writable, bundleDir: dev.bundle }).api;
+  let captured = null;
+  const fu = {
+    getWritablePath: base.getWritablePath, getFileSize: base.getFileSize,
+    getDataFromFile: base.getDataFromFile, writeStringToFile: base.writeStringToFile,
+    removeFile: base.removeFile, purgeCachedEntries: base.purgeCachedEntries,
+    getSearchPaths: function() { return ["res_vn/", "res_common/"]; },
+    setSearchPaths: function(p) { captured = p; },
+  };
+  const ctx = { jsb: { fileUtils: fu }, Uint8Array: Uint8Array, JSON: JSON, Math: Math, parseInt: parseInt, isNaN: isNaN, String: String,
+    cc: { sys: { localStorage: { getItem: function() { return null; }, setItem: function() {} } } } };
+  ctx.window = ctx;
+  try { fs.unlinkSync(path.join(dev.writable, "hotfix_boot.json")); } catch (e) { /* chưa có */ }
+  vm.createContext(ctx);
+  vm.runInContext(txt.slice(from, to + endMark.length), ctx, { filename: "main-searchpaths.js" });
+  return { error: null, paths: captured, boot: ctx.hotfixBoot };
+}
+
+// Tệp hiệu lực engine nạp cho `key`: theo ĐÚNG thứ tự search path (tuyệt đối = writable, còn lại = gói).
+function resolveKey(paths, dev, key) {
+  for (const sp of paths || []) {
+    const abs = sp.charAt(0) === "/" ? path.join(sp, key) : path.join(dev.bundle, sp, key);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) return { abs: abs, text: fs.readFileSync(abs, "utf8"), via: sp };
+  }
+  return null;
 }
 
 // Bộ "KIỂU CŨ" = make.js chỉ phát tệp ĐỔI SO VỚI GÓI: manifest vẫn liệt kê đủ khoá (make.js cũ ghi cả
@@ -333,7 +375,7 @@ async function main() {
   const vm1 = readJson(path.join(out1, "version.manifest"));
   check("project.manifest version = 1.0.5.1", pm1.version === "1.0.5.1");
   check("version.manifest version = project.manifest version", vm1.version === pm1.version);
-  const expectKeys = ["res/hokage_naruto_logo.png", "res/img.png", "src/a.js", "src/b.js", "src/vn_only.js"];
+  const expectKeys = ["res/hokage_naruto_logo.png", "res/img.png", "src/a.js", "src/b.js", "src/modules/login/LogoScene.js", "src/vn_only.js"];
   check("manifest phủ ĐÚNG tập khoá engine nạp (gồm tệp chỉ có bản vn)", JSON.stringify(Object.keys(pm1.assets).sort()) === JSON.stringify(expectKeys), Object.keys(pm1.assets).sort().join(","));
   check("md5 của src/a.js trong manifest = md5 tệp phát đi", pm1.assets["src/a.js"].md5 === md5(fs.readFileSync(path.join(out1, "src/a.js"))));
   check("md5 của res/img.png trong manifest = md5 ảnh mới", pm1.assets["res/img.png"].md5 === md5(Buffer.from("PNGNEW")));
@@ -523,7 +565,7 @@ async function main() {
   check("D1 máy ở GÓI: nội dung sau khi áp = ĐÚNG bản đích 1.0.5.2",
     diffContent(deviceContent(dP, base), target2.assets).length === 0, diffContent(deviceContent(dP, base), target2.assets).join(","));
   check("D1 máy ở GÓI: file trạng thái = 1.0.5.2, marker commit đã xoá",
-    deviceState(dP) === "1.0.5.2" && !fs.existsSync(path.join(dP.writable, "res_vn/_commit.json")));
+    deviceState(dP) === "1.0.5.2" && !fs.existsSync(path.join(dP.writable, "hf_vn/_commit.json")));
   check("D1 máy ở GÓI: tmp không còn tệp đã chuyển (rename) — chỉ còn danh sách tải",
     tmpFiles(dP).filter((r) => !/_download\.json$/.test(r)).length === 0, tmpFiles(dP).join(","));
   check("D1 máy ở GÓI: chỉ tải khoá KHÁC gói (" + needFromPkg.join(",") + ")",
@@ -537,13 +579,13 @@ async function main() {
 
   // D2. file CŨ về như GÓI: bản đích trùng gói ⇒ xoá tệp đè, KHÔNG tải. ĐỐI CHỨNG ÂM: bỏ luật đó.
   const d1 = materializeDevice(path.join(devRoot, "v1051"), base, st1);
-  check("D2 máy ở 1.0.5.1 có tệp đè src/a.js (var A = 2)", fs.existsSync(path.join(d1.writable, "res_vn/src/a.js")));
+  check("D2 máy ở 1.0.5.1 có tệp đè src/a.js (var A = 2)", fs.existsSync(path.join(d1.writable, "hf_vn/src/a.js")));
   const req2 = [];
   const rD2 = await runDevice(d1, { request: (r) => { req2.push(r.url); return null; } });
   check("D2 file cũ về như gói: KHÔNG tải src/a.js (xoá tệp đè), vẫn áp bản mới",
     rD2.restarted === true && countUrl(req2, "/src/a.js") === 0, req2.join(","));
   check("D2 tệp đè src/a.js đã bị xoá ⇒ engine đọc lại tệp trong gói",
-    !fs.existsSync(path.join(d1.writable, "res_vn/src/a.js")) && diffContent(deviceContent(d1, base), target2.assets).length === 0);
+    !fs.existsSync(path.join(d1.writable, "hf_vn/src/a.js")) && diffContent(deviceContent(d1, base), target2.assets).length === 0);
   const d2bad = materializeDevice(path.join(devRoot, "v1051-neg"), base, st1);
   const req2b = [];
   const mut2 = mutateClient(tmp, "no-pkg-equal", [["if (pkgA && pkgA.md5 === a.md5) {", "if (false) {"]]);
@@ -553,21 +595,21 @@ async function main() {
 
   // D3. khoá trong writable mà bản đích KHÔNG còn ⇒ xoá. ĐỐI CHỨNG ÂM: bỏ vòng xoá.
   const dGone = materializeDevice(path.join(devRoot, "gone"), base, st1);
-  const goneAbs = path.join(dGone.writable, "res_vn/src/gone.js");
+  const goneAbs = path.join(dGone.writable, "hf_vn/src/gone.js");
   fs.mkdirSync(path.dirname(goneAbs), { recursive: true });
   fs.writeFileSync(goneAbs, "var GONE = 1;\n");
-  const stGone = readJson(path.join(dGone.writable, "res_vn/project.manifest"));
+  const stGone = readJson(path.join(dGone.writable, "hf_vn/project.manifest"));
   stGone.assets["src/gone.js"] = { md5: md5(Buffer.from("var GONE = 1;\n")), size: 14 };
-  fs.writeFileSync(path.join(dGone.writable, "res_vn/project.manifest"), JSON.stringify(stGone));
+  fs.writeFileSync(path.join(dGone.writable, "hf_vn/project.manifest"), JSON.stringify(stGone));
   const rD3 = await runDevice(dGone);
   check("D3 khoá chỉ có trong writable (không còn ở bản đích) bị xoá", rD3.restarted === true && !fs.existsSync(goneAbs), JSON.stringify({ restarted: rD3.restarted, errors: rD3.errors }));
   const dGone2 = materializeDevice(path.join(devRoot, "gone-neg"), base, st1);
-  fs.mkdirSync(path.dirname(path.join(dGone2.writable, "res_vn/src/gone.js")), { recursive: true });
-  fs.writeFileSync(path.join(dGone2.writable, "res_vn/src/gone.js"), "var GONE = 1;\n");
-  fs.writeFileSync(path.join(dGone2.writable, "res_vn/project.manifest"), JSON.stringify(stGone));
+  fs.mkdirSync(path.dirname(path.join(dGone2.writable, "hf_vn/src/gone.js")), { recursive: true });
+  fs.writeFileSync(path.join(dGone2.writable, "hf_vn/src/gone.js"), "var GONE = 1;\n");
+  fs.writeFileSync(path.join(dGone2.writable, "hf_vn/project.manifest"), JSON.stringify(stGone));
   const mut3 = mutateClient(tmp, "no-delete-leftover", [["if (HotfixFS.exists(this.writableDir + k)) deletes.push(k);", "void 0;"]]);
   await runDevice(dGone2, { clientFile: mut3 });
-  check("ĐỐI CHỨNG ÂM D3: client bỏ vòng xoá ⇒ tệp thừa VẪN CÒN", fs.existsSync(path.join(dGone2.writable, "res_vn/src/gone.js")));
+  check("ĐỐI CHỨNG ÂM D3: client bỏ vòng xoá ⇒ tệp thừa VẪN CÒN", fs.existsSync(path.join(dGone2.writable, "hf_vn/src/gone.js")));
 
   // D4. version.manifest 404 / TREO / JSON hỏng ⇒ vào game NGAY, không hộp thoại, không thoát app.
   const d404 = materializeDevice(path.join(devRoot, "v404"), base, pkgState(base));
@@ -600,7 +642,7 @@ async function main() {
   });
   check("D5 tệp sai md5: thử lại đúng 2 lần (3 lượt tải) rồi bỏ", countUrl(req5, "/src/b.js") === 3, "lượt: " + countUrl(req5, "/src/b.js"));
   check("D5 sai md5 ⇒ vào game bằng bản đang có, KHÔNG ghi trạng thái, KHÔNG áp tệp",
-    rMd5.entered === true && rMd5.restarted !== true && deviceState(dMd5) === null && !fs.existsSync(path.join(dMd5.writable, "res_vn/src/b.js")));
+    rMd5.entered === true && rMd5.restarted !== true && deviceState(dMd5) === null && !fs.existsSync(path.join(dMd5.writable, "hf_vn/src/b.js")));
   check("D5 giữ tmp để lần sau tải tiếp", tmpFiles(dMd5).filter((r) => !/_download\.json$/.test(r)).length > 0, tmpFiles(dMd5).join(","));
   const dMd5Ok = materializeDevice(path.join(devRoot, "badmd5-ok"), base, pkgState(base));
   const req5b = [];
@@ -632,7 +674,7 @@ async function main() {
   // manifest (number) luôn sai ⇒ đã tải đủ vẫn báo "thiếu tệp trong tmp". Giả lập phải trả chuỗi y engine.
   const fuProbe = UPD.makeFileUtils({ writableDir: dRes.writable, bundleDir: dRes.bundle }).api;
   check("J54 giả lập getFileSize trả CHUỖI (tệp có = \"<size>\", tệp không có = \"-1\")",
-    typeof fuProbe.getFileSize(path.join(dRes.writable, "res_vn/project.manifest")) === "string" &&
+    typeof fuProbe.getFileSize(path.join(dRes.writable, "hf_vn/project.manifest")) === "string" &&
     fuProbe.getFileSize("res/khong-co-tệp.js") === "-1");
   const dSize = materializeDevice(path.join(devRoot, "size-str"), base, pkgState(base));
   const rSize = await runDevice(dSize);
@@ -648,7 +690,7 @@ async function main() {
     JSON.stringify({ restarted: rSizeNeg.restarted, state: deviceState(dSizeNeg), log: (rSizeNeg.log || []).slice(-2) }));
   // J54: writeDataToFile trả false (máy thật trả boolean) ⇒ ghi hỏng thành LỖI TẢI, không áp bản nửa vời.
   const dWrite = materializeDevice(path.join(devRoot, "write-fail"), base, pkgState(base));
-  const rWrite = await runDevice(dWrite, { failWrite: (file) => file.indexOf(path.sep + "res_vn_tmp" + path.sep) >= 0 });
+  const rWrite = await runDevice(dWrite, { failWrite: (file) => file.indexOf(path.sep + "hf_vn_tmp" + path.sep) >= 0 });
   check("J54 writeDataToFile trả false ⇒ không áp bản, vào game, không ghi trạng thái",
     rWrite.entered === true && rWrite.restarted !== true && deviceState(dWrite) === null &&
     tmpFiles(dWrite).filter((r) => !/_download\.json$/.test(r)).length === 0,
@@ -656,7 +698,7 @@ async function main() {
 
   // D7. CHẾT GIỮA LÚC ÁP: marker ghi trước, trạng thái ghi CUỐI ⇒ lần mở sau hoàn tất từ marker + tmp.
   const dCrash = materializeDevice(path.join(devRoot, "crash"), base, pkgState(base));
-  const markerOf = (d) => path.join(d.writable, "res_vn/_commit.json");
+  const markerOf = (d) => path.join(d.writable, "hf_vn/_commit.json");
   const rC1 = await runDevice(dCrash, { crashAfterRename: 2 });
   check("D7 chết giữa lúc áp: đã ghi marker + chuyển 1 tệp, CHƯA ghi trạng thái",
     rC1.crashed === true && fs.existsSync(markerOf(dCrash)) && deviceState(dCrash) === null, JSON.stringify({ crashed: rC1.crashed, marker: fs.existsSync(markerOf(dCrash)), state: deviceState(dCrash) }));
@@ -669,7 +711,7 @@ async function main() {
   const dLost = materializeDevice(path.join(devRoot, "lost"), base, pkgState(base));
   await runDevice(dLost, { crashAfterRename: 2 });
   fs.unlinkSync(markerOf(dLost));
-  fs.rmSync(path.join(dLost.writable, "res_vn_tmp"), { recursive: true, force: true });
+  fs.rmSync(path.join(dLost.writable, "hf_vn_tmp"), { recursive: true, force: true });
   const rLost = await runDevice(dLost, { request: () => ({ action: "reset" }) });
   check("ĐỐI CHỨNG ÂM D7: không marker + không tmp ⇒ mở lại KHÔNG hoàn tất (vào game bằng bản cũ)",
     rLost.entered === true && deviceState(dLost) === null);
@@ -708,7 +750,7 @@ async function main() {
   check("D9 manifest có khoá '../' ⇒ client TỪ CHỐI cả bản, vào game, không tải tệp nào",
     rEvil.entered === true && req9.length === 2 && deviceState(dEvil) === null, req9.join(","));
   check("D9 không có tệp nào bị ghi ra ngoài writable (../evil.js, ../evil2.js)",
-    !fs.existsSync(path.join(dEvil.writable, "res_vn/evil.js")) && !fs.existsSync(path.join(dEvil.writable, "res_vn/evil2.js")) &&
+    !fs.existsSync(path.join(dEvil.writable, "hf_vn/evil.js")) && !fs.existsSync(path.join(dEvil.writable, "hf_vn/evil2.js")) &&
     !fs.existsSync(path.join(dEvil.dir, "evil.js")) && !fs.existsSync(path.join(dEvil.dir, "evil2.js")));
   // ĐỐI CHỨNG ÂM: manifest KHÔNG có khoá xấu thì client nhận (đã kiểm ở D1) — kiểm client từ chối cả key tuyệt đối
   const evilAbs = Object.assign({}, evilPm, { assets: { "/etc/passwd": { size: 1, md5: "0".repeat(32) } } });
@@ -837,7 +879,7 @@ async function main() {
     check("lùi bản: " + before + " sau khi áp = TOÀN BỘ nội dung bản đích 1.0.5.1",
       wrong.length === 0 && deviceState(devRb) === "1.0.5.3", (wrong.join(",") || "nội dung ok") + " · máy@" + deviceState(devRb));
     check("lùi bản: " + before + " xoá tệp thừa không còn trong bản đích (src/new.js)",
-      !fs.existsSync(path.join(devRb.writable, "res_vn/src/new.js")));
+      !fs.existsSync(path.join(devRb.writable, "hf_vn/src/new.js")));
   }
 
   // E2: đổi bản đích bằng --to (quay lại bản 1.0.5.2 vừa phát)
@@ -879,7 +921,7 @@ async function main() {
   check("ĐỐI CHỨNG ÂM (cơ chế cũ): máy đã nhận 1.0.5.2 KHÔNG cập nhật khi server lùi còn 1.0.5.1",
     uOld.entered === true && uOld.restarted !== true && deviceState(dOld) === "1.0.5.2", JSON.stringify({ entered: uOld.entered, restarted: uOld.restarted, state: deviceState(dOld) }));
   check("ĐỐI CHỨNG ÂM (cơ chế cũ): máy vẫn giữ bản hỏng (src/b.js = var B = 2, KHÔNG về bản đích)",
-    fs.readFileSync(path.join(dOld.writable, "res_vn/src/b.js"), "utf8").indexOf("var B = 2") >= 0);
+    fs.readFileSync(path.join(dOld.writable, "hf_vn/src/b.js"), "utf8").indexOf("var B = 2") >= 0);
   setCurrent(remoteRoot, "1.0.5.4");   // trả lại bản đang phát thật
 
   // ================================================================ G. đăng nhập/server không vỡ
@@ -909,6 +951,8 @@ async function main() {
   log("I. Hook phát hành: pack.sh nhúng sửa main.js native + manifest đúng, server không còn manifest giả");
   const packSh = fs.readFileSync(path.join(WORK, "tools/pack/pack.sh"), "utf8");
   check("pack.sh gọi native_paths.js (đưa writable lên đầu search path)", packSh.indexOf("native_paths.js") >= 0);
+  check("pack.sh chỉ chấp nhận main.js tìm writable/hf_vn/ (chặn tên res_* bị JS native trong .so xoá)",
+    packSh.indexOf('writableRoot + "hf_vn/"') >= 0 && /FAIL: main\.js trong gói còn tìm writable\/res_/.test(packSh));
   check("pack.sh gọi manifest.js (manifest trong gói đúng md5/size)", packSh.indexOf("manifest.js") >= 0);
   const idx = fs.readFileSync(path.join(WORK, "server/index.js"), "utf8");
   check("server/index.js phục vụ qua HOTFIX.serve (không còn trả assets rỗng)", idx.indexOf("HOTFIX.serve") >= 0 && idx.indexOf("assets: {}") < 0);
@@ -918,7 +962,7 @@ async function main() {
     fs.copyFileSync(ipaMain, cpMain);
     const rn = run(process.execPath, [path.join(WORK, "tools/pack/native_paths.js"), cpMain]);
     const txt = fs.readFileSync(cpMain, "utf8");
-    check("native_paths.js sửa được main.js native thật (thư mục gói mẫu)", rn.code === 0 && txt.indexOf('writableRoot + "res_vn/"') >= 0, rn.out.trim());
+    check("native_paths.js sửa được main.js native thật (thư mục gói mẫu)", rn.code === 0 && txt.indexOf('writableRoot + "hf_vn/"') >= 0, rn.out.trim());
     check("main.js native sau sửa KHÔNG còn loại writable khỏi search path một cách vô điều kiện", /var searchPaths = \["res_vn\/", "res_common\/"\];/.test(txt) === false);
   } else {
     check("thấy main.js native của gói mẫu", false, ipaMain);
@@ -947,7 +991,7 @@ async function main() {
   const boot3 = runBoot(devSafe);
   check("J vào được LogoScene (bộ đếm bị xoá) ⇒ lần mở sau nạp writable bình thường", boot3.skipWritable === false && boot3.count === 1);
   fs.writeFileSync(path.join(devSafe.writable, "hotfix_boot.json"), JSON.stringify({ version: "1.0.5.2", count: 2 }));
-  const stPath = path.join(devSafe.writable, "res_vn/project.manifest");
+  const stPath = path.join(devSafe.writable, "hf_vn/project.manifest");
   const stNew = readJson(stPath);
   stNew.version = "1.0.5.4";
   fs.writeFileSync(stPath, JSON.stringify(stNew));
@@ -955,11 +999,11 @@ async function main() {
   check("J bản hotfix MỚI (version khác bản bị đánh dấu hỏng) ⇒ thử lại bình thường (bộ đếm về 1)",
     boot4.skipWritable === false && boot4.count === 1 && boot4.version === "1.0.5.4", JSON.stringify(boot4));
   fs.writeFileSync(path.join(stPath), JSON.stringify(stNew));
-  fs.writeFileSync(path.join(devSafe.writable, "res_vn/_commit.json"), JSON.stringify({ version: "1.0.5.5", keys: [], state: {} }));
+  fs.writeFileSync(path.join(devSafe.writable, "hf_vn/_commit.json"), JSON.stringify({ version: "1.0.5.5", keys: [], state: {} }));
   const boot5 = runBoot(devSafe);
   check("J có marker cài dở ⇒ KHÔNG nạp writable (code chưa đồng bộ), bộ cập nhật sẽ hoàn tất",
     boot5.skipWritable === true && boot5.reason === "commit-marker");
-  fs.unlinkSync(path.join(devSafe.writable, "res_vn/_commit.json"));
+  fs.unlinkSync(path.join(devSafe.writable, "hf_vn/_commit.json"));
 
   // gói cài đè: version trong gói MỚI HƠN trạng thái ⇒ bỏ writable + xoá cache
   const bootPkg = path.join(tmp, "bootpkg");
@@ -971,7 +1015,7 @@ async function main() {
   const bOver = runBoot({ bundle: bootPkg, writable: devOver.writable });
   check("J gói 1.0.6 cài đè lên máy có cache 1.0.5.2 ⇒ BỎ writable + XOÁ tệp cache cũ",
     bOver.skipWritable === true && bOver.reason === "pkg-newer" &&
-    !fs.existsSync(path.join(devOver.writable, "res_vn/src/b.js")) && !fs.existsSync(path.join(devOver.writable, "res_vn/project.manifest")),
+    !fs.existsSync(path.join(devOver.writable, "hf_vn/src/b.js")) && !fs.existsSync(path.join(devOver.writable, "hf_vn/project.manifest")),
     JSON.stringify(bOver));
   // ĐỐI CHỨNG ÂM: nếu gói KHÔNG mới hơn (cùng 1.0.5.2) thì vẫn nạp writable và KHÔNG xoá gì
   const devSame = materializeDevice(path.join(devRoot, "over-same"), base, target2);
@@ -980,7 +1024,7 @@ async function main() {
   fs.writeFileSync(path.join(bootPkg, "res/project.manifest"), JSON.stringify(bootPm2));
   const bSame = runBoot({ bundle: bootPkg, writable: devSame.writable });
   check("ĐỐI CHỨNG ÂM J: gói cùng version ⇒ vẫn nạp writable, KHÔNG xoá cache",
-    bSame.skipWritable === false && fs.existsSync(path.join(devSame.writable, "res_vn/src/b.js")), JSON.stringify(bSame));
+    bSame.skipWritable === false && fs.existsSync(path.join(devSame.writable, "hf_vn/src/b.js")), JSON.stringify(bSame));
   // gói không đọc được manifest ⇒ chạy code gói (an toàn), không bao giờ kẹt vì cache
   const devNoPkg = materializeDevice(path.join(devRoot, "nopkg"), base, target2);
   fs.unlinkSync(path.join(devNoPkg.bundle, "res/project.manifest"));
@@ -1025,6 +1069,84 @@ async function main() {
     rK.code === 0 && Object.keys(kPm.assets).sort().join(",") === "res/a.png,res/b.png,res/c.png,src/new.js,src/vn.js", Object.keys(kPm.assets).join(","));
   check("K --pkg: md5 khoá res/a.png lấy từ gói mẫu (không bịa)", rK.code === 0 && kPm.assets["res/a.png"].md5 === md5(Buffer.from("A")));
   check("K chỉ bỏ src/ GỐC của gói mẫu; res_vn/src của gói mẫu vẫn có trong tập khoá", rK.code === 0 && kPm.assets["src/vn.js"] && kPm.assets["src/vn.js"].md5 === md5(Buffer.from("var VN = 1;\n")));
+
+  // ================================================================ L. ANDROID THẬT: JS nhúng trong .so
+  log("L. Android: JS nhúng trong libcocos2djs.so xoá res_*/<28 script> mỗi lần mở app ⇒ thư mục cập nhật phải khác tên");
+  const dirSources = {
+    "client/src/AssetsManager.js": fs.readFileSync(path.join(WORK, "client/src/AssetsManager.js"), "utf8"),
+    "client/src/InitScene.js": fs.readFileSync(path.join(WORK, "client/src/InitScene.js"), "utf8"),
+    "client/main.js": fs.readFileSync(path.join(WORK, "client/main.js"), "utf8"),
+    "tools/pack/native_paths.js": fs.readFileSync(path.join(WORK, "tools/pack/native_paths.js"), "utf8"),
+  };
+  const reserved = /writableRoot\s*\+\s*"res_(en|vn|common)\b|this\.root\s*\+\s*"res_(en|vn|common)\b|"res_" \+ (this\.lang|lang)\b/;
+  const badDirs = Object.keys(dirSources).filter((f) => reserved.test(dirSources[f]));
+  check("L1 tĩnh: KHÔNG file nào đặt thư mục CẬP NHẬT dưới tên res_en/res_vn/res_common", badDirs.length === 0, badDirs.join(","));
+  check("L1 tĩnh: AssetsManager dùng writable/hf_<lang>/ + hf_<lang>_tmp/ (có chú thích lý do libcocos2djs.so)",
+    /this\.writableDir = this\.root \+ "hf_" \+ this\.lang \+ "\/"/.test(dirSources["client/src/AssetsManager.js"]) &&
+    /this\.tmpDir = this\.root \+ "hf_" \+ this\.lang \+ "_tmp\/"/.test(dirSources["client/src/AssetsManager.js"]) &&
+    /libcocos2djs\.so/.test(dirSources["client/src/AssetsManager.js"]));
+  check("L1 tĩnh: InitScene + main.js tìm writable/hf_<lang>/ trước code gói và KHÔNG thêm writable/res_common/",
+    /newPaths\.push\(writableRoot \+ "hf_" \+ curLanguage \+ "\/"\);/.test(dirSources["client/src/InitScene.js"]) &&
+    dirSources["client/src/InitScene.js"].indexOf("writableRoot + \"res_common/\"") < 0 &&
+    /searchPaths = \[writableRoot \+ "hf_vn\/"/.test(dirSources["client/main.js"]) &&
+    dirSources["client/main.js"].indexOf("writableRoot + \"res_common/\"") < 0);
+  check("L1 tĩnh: khối nhúng (native_paths.js BOOT_BLOCK/NEW) đọc trạng thái ở hf_<lang>/ và search path hf_vn/",
+    PACK.BOOT_BLOCK.indexOf('var dir = "hf_" + lang + "/";') >= 0 &&
+    PACK.NEW.indexOf('writableRoot + "hf_vn/"') >= 0 && PACK.NEW.indexOf('writableRoot + "res_') < 0);
+  const spec = UPD.nativeSpec();
+  check("L2 fixture = ĐÚNG đoạn JS native (28 script, res_en/res_vn/res_common, .js/.jsc), có LogoScene trong danh sách",
+    spec.scripts.length === 28 && spec.prefixes.join(",") === "res_en/,res_vn/,res_common/" &&
+    spec.exts.join(",") === ".js,.jsc" && spec.scripts.indexOf("src/modules/login/LogoScene") >= 0, spec.scripts.length + " script");
+
+  // L3. Cập nhật MỘT tệp TRONG danh sách rồi "mở lại app" ⇒ phải CÒN và được search path ưu tiên
+  const lClient = writeClient(path.join(tmp, "j55"), { "modules/login/LogoScene.js": "var LOGO = 2;\n" });
+  const rL = make(base, tmp, "1.0.5.9", lClient, ["--prev", out2]);
+  const outL = path.join(tmp, "out/vn/1.0.5.9");
+  const changesL = rL && rL.code === 0 ? readJson(path.join(outL, "changes.json")) : { changed: [] };
+  check("L3 bộ 1.0.5.9 PHÁT tệp nằm trong danh sách native xoá (src/modules/login/LogoScene.js = LOGO 2)",
+    rL && rL.code === 0 && changesL.changed.map((c) => c.key).indexOf("src/modules/login/LogoScene.js") >= 0 &&
+    fs.readFileSync(path.join(outL, "src/modules/login/LogoScene.js"), "utf8").indexOf("LOGO = 2") >= 0,
+    changesL.changed.map((c) => c.key).join(","));
+  const pL = rL && rL.code === 0 ? run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--dir", outL], { env: sshEnv }) : { code: 1, out: "" };
+  check("L3 hotfix.sh phát hành 1.0.5.9", pL.code === 0, pL.out.split("\n").filter((l) => /PHÁT HÀNH|LỖI/.test(l)).join(" | "));
+  const dL = materializeDevice(path.join(devRoot, "j55"), base, target2);
+  const rU = await runDevice(dL);
+  check("L3 máy ở 1.0.5.2 áp 1.0.5.9 ⇒ tệp nằm ở writable/hf_vn/ (KHÔNG ghi res_vn/)",
+    rU.restarted === true && fs.existsSync(path.join(dL.writable, "hf_vn/src/modules/login/LogoScene.js")) &&
+    !fs.existsSync(path.join(dL.writable, "res_vn/src/modules/login/LogoScene.js")),
+    JSON.stringify({ restarted: rU.restarted, errors: rU.errors }));
+  const decoy = path.join(dL.writable, "res_vn/src/modules/login/LogoScene.js");
+  fs.mkdirSync(path.dirname(decoy), { recursive: true });
+  fs.writeFileSync(decoy, "var LOGO = 666;\n");
+  const rRe = await runDevice(dL);
+  check("L3 mở lại app: đoạn JS native xoá res_vn/ thật (decoy mất) nhưng tệp trong hf_vn/ VẪN CÒN",
+    rRe.nativeDeleted >= 1 && !fs.existsSync(decoy) && fs.existsSync(path.join(dL.writable, "hf_vn/src/modules/login/LogoScene.js")),
+    "đã xoá " + rRe.nativeDeleted + " tệp res_*");
+  const ipaMain2 = path.join(WORK, "ipa/Payload/Ninja Rebirth: Monster Reborn.app/main.js");
+  const spNew = searchPathsOf(dL, ipaMain2);
+  const gotNew = resolveKey(spNew.paths, dL, "src/modules/login/LogoScene.js");
+  check("L3 search path ưu tiên bản trong writable/hf_vn/ (engine nạp LOGO 2, không phải bản gói LOGO 1)",
+    spNew.error === null && spNew.paths[0] === dL.writable + "/hf_vn/" && !!gotNew &&
+    gotNew.abs === path.join(dL.writable, "hf_vn/src/modules/login/LogoScene.js") && /LOGO = 2/.test(gotNew.text),
+    spNew.error || JSON.stringify(spNew.paths));
+
+  // ĐỐI CHỨNG ÂM: để bản cập nhật trong writable/res_vn/ (cơ chế CŨ) ⇒ mở lại app là MẤT, engine nạp bản gói
+  const mutOld = mutateClient(tmp, "old-res-dir", [
+    ['this.root + "hf_" + this.lang + "/"', 'this.root + "res_" + this.lang + "/"'],
+    ['this.root + "hf_" + this.lang + "_tmp/"', 'this.root + "res_" + this.lang + "_tmp/"'],
+    ['"hf_" + this.lang + "_tmp/" + key, "hf_" + this.lang + "/" + key', '"res_" + this.lang + "_tmp/" + key, "res_" + this.lang + "/" + key'],
+  ]);
+  const dOld2 = materializeDevice(path.join(devRoot, "j55-neg"), base, target2);
+  const rOldU = await runDevice(dOld2, { clientFile: mutOld });
+  check("ĐỐI CHỨNG ÂM (dựng đúng lỗi J55): bộ cập nhật KIỂU CŨ ghi tệp vào writable/res_vn/",
+    rOldU.restarted === true && fs.existsSync(path.join(dOld2.writable, "res_vn/src/modules/login/LogoScene.js")),
+    JSON.stringify({ restarted: rOldU.restarted, errors: rOldU.errors }));
+  const rOldRe = await runDevice(dOld2, { clientFile: mutOld });
+  const spOld = searchPathsOf(dOld2, ipaMain2);
+  const gotOld = resolveKey(spOld.paths, dOld2, "src/modules/login/LogoScene.js");
+  check("ĐỐI CHỨNG ÂM: thư mục res_vn ⇒ mở lại app là MẤT bản cập nhật (engine nạp LOGO 1 trong gói) — cách cũ PHẢI FAIL",
+    !fs.existsSync(path.join(dOld2.writable, "res_vn/src/modules/login/LogoScene.js")) && !!gotOld && /LOGO = 1/.test(gotOld.text),
+    JSON.stringify({ deleted: rOldRe.nativeDeleted, via: gotOld && gotOld.via }));
 
   // ================================================================ tổng kết
   // Dọn dẹp tay: KHÔNG dùng h.finish() (nó process.exit theo bộ đếm của harness, bỏ qua kết quả test này).

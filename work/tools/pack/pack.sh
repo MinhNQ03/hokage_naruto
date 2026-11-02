@@ -55,7 +55,8 @@ unzip -q -o "$IPA_IN" "$APP/main.js" -d "$WORK/ipa_main"
 sed "s/$OLD_SERVER/$SERVER/g" "$WORK/ipa_main/$APP/main.js" > "$STAGE/main.js"
 # T14 (J49): gói mẫu loại writable khỏi search path ⇒ bản cập nhật nóng không bao giờ được nạp.
 node "$HERE/native_paths.js" "$STAGE/main.js"
-grep -q 'writableRoot + "res_vn/"' "$STAGE/main.js" || { echo "FAIL: main.js trong gói chưa tìm writable trước khi tìm code trong gói" >&2; exit 1; }
+grep -q 'writableRoot + "hf_vn/"' "$STAGE/main.js" || { echo "FAIL: main.js trong gói chưa tìm writable/hf_vn/ trước khi tìm code trong gói" >&2; exit 1; }
+if grep -q 'writableRoot + "res_' "$STAGE/main.js"; then echo "FAIL: main.js trong gói còn tìm writable/res_* (JS native trong .so xoá mỗi lần mở app)" >&2; exit 1; fi
 cp -r "$CLIENT_SRC" "$STAGE/src"
 find "$STAGE/src" -name '*.js' -print0 | xargs -0 sed -i "s/127\.0\.0\.1:8899/$SERVER/g; s/$OLD_SERVER/$SERVER/g"
 BAD=$(grep -rlE "127\.0\.0\.1|180\.93\.102\.45" "$STAGE" || true)

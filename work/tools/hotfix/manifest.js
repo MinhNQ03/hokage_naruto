@@ -3,8 +3,8 @@
 // KHOÁ của manifest = đường dẫn app yêu cầu, đồng thời = đường dẫn tương đối trong
 // writable/res_<lang>/ mà AssetsManager ghi vào. Vì client/main.js đặt writable/res_<lang>/ LÊN ĐẦU
 // search path, khoá "src/Foo.js" trong manifest đè mọi bản trong gói:
-//   writable/res_vn/src/Foo.js  →  res_vn/src/Foo.js  →  res_common/src/Foo.js  →  src/Foo.js
-//   writable/res_vn/res/a.png   →  res_vn/res/a.png   →  res_common/res/a.png   →  res/a.png
+//   writable/hf_vn/src/Foo.js   →  res_vn/src/Foo.js  →  res_common/src/Foo.js  →  src/Foo.js
+//   writable/hf_vn/res/a.png    →  res_vn/res/a.png   →  res_common/res/a.png   →  res/a.png
 // Vì vậy md5 của khoá phải là md5 của tệp engine THẬT SỰ nạp (bản ưu tiên cao nhất), không phải bản
 // trong src/ của gói. Cùng một hàm dùng cho make.js (so sánh + manifest hotfix) và pack.sh (manifest
 // trong gói, để AssetsManager so đúng: chỉ tải tệp đã đổi).

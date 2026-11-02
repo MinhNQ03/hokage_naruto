@@ -18,7 +18,7 @@
 // Hotfix chỉ dùng cho ĐÚNG bản app (3 phần đầu bằng nhau) — app cũ vẫn chạy code của gói.
 //
 // Trạng thái máy: manifest trong GÓI (res/project.manifest) + các tệp đã tải trong
-// writable/res_<lang>/ (manifest trạng thái cùng thư mục). Bản đang chạy = bản ghi trong manifest
+// writable/hf_<lang>/ (manifest trạng thái cùng thư mục). Bản đang chạy = bản ghi trong manifest
 // trạng thái, không phải bản trong gói.
 var HotfixVersion = {
     parts: function(v) {
@@ -213,7 +213,7 @@ var HotfixFS = {
         try { return !!jsb.fileUtils.createDirectory(dir); } catch (e) { return false; }
     },
     // renameFile(dir, oldName, newName): cùng một "dir" nhưng oldName/newName được phép có thư mục con,
-    // nên chuyển được res_<lang>_tmp/src/a.js → res_<lang>/src/a.js (cùng ổ đĩa).
+    // nên chuyển được hf_<lang>_tmp/src/a.js → hf_<lang>/src/a.js (cùng ổ đĩa).
     rename: function(dir, oldName, newName) {
         try { return !!jsb.fileUtils.renameFile(dir, oldName, newName); } catch (e) { return false; }
     },
@@ -290,14 +290,16 @@ function hotfixHttpGet(scene, url, timeoutSec, cb) {
     }
 }
 
-// Bộ cập nhật: kiểm version → tải vào writable/res_<lang>_tmp/ → áp bằng rename (marker commit trước,
+// Bộ cập nhật: kiểm version → tải vào writable/hf_<lang>_tmp/ → áp bằng rename (marker commit trước,
 // file trạng thái CUỐI CÙNG) → khởi động lại. Mọi lỗi chỉ dừng cập nhật rồi vào game bằng bản đang có.
 function HotfixUpdater(scene) {
     this.scene = scene;
     this.lang = (typeof languagePack === "string" && languagePack) ? languagePack : "vn";
     this.root = hotfixWritableRoot();
-    this.writableDir = this.root + "res_" + this.lang + "/";
-    this.tmpDir = this.root + "res_" + this.lang + "_tmp/";
+    // J55: KHÔNG dùng writable/res_<lang>/ — đoạn JS nhúng trong libcocos2djs.so của gói Android xoá
+    // res_en/ res_vn/ res_common/ (28 script × .js/.jsc) mỗi lần mở app ⇒ bản cập nhật sẽ biến mất.
+    this.writableDir = this.root + "hf_" + this.lang + "/";
+    this.tmpDir = this.root + "hf_" + this.lang + "_tmp/";
     this.statePath = this.writableDir + "project.manifest";
     this.markerPath = this.writableDir + "_commit.json";
     this.tmpListPath = this.tmpDir + "_download.json";
@@ -696,7 +698,7 @@ HotfixUpdater.prototype.completeApply = function(marker) {
         if (!this.fileMatches(src, state.assets[key])) return false;     // tmp hỏng/thiếu
         HotfixFS.mkdirp(dest.replace(/[^\/]+$/, ""));
         HotfixFS.remove(dest);
-        if (!HotfixFS.rename(this.root, "res_" + this.lang + "_tmp/" + key, "res_" + this.lang + "/" + key)) return false;
+        if (!HotfixFS.rename(this.root, "hf_" + this.lang + "_tmp/" + key, "hf_" + this.lang + "/" + key)) return false;
         moved += 1;
     }
     if (!this.writeState(state)) return false;
@@ -747,7 +749,7 @@ var AssetsManagerLoaderScene = cc.Sprite.extend({
         this._super();
         // Bản web không có jsb: vào game luôn, không kiểm tra cập nhật.
         if (cc.sys.isNative && typeof jsb !== "undefined" && jsb.fileUtils) {
-            languageWritablePath = hotfixWritableRoot() + "res_" + (languagePack || "vn") + "/";
+            languageWritablePath = hotfixWritableRoot() + "hf_" + (languagePack || "vn") + "/";
             this.startUpdater();
             return;
         }
