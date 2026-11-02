@@ -65,10 +65,26 @@ var HOTFIX_PARALLEL = 3;
 var HOTFIX_RETRY = 2;          // thử lại 2 lần (tổng 3 lượt)
 var HOTFIX_CONFIRM_BYTES = 5 * 1024 * 1024;   // J53: chỉ hỏi khi không có wifi VÀ phải tải từ 5 MB
 
+// J57: MỘT chỗ kiểm nền tảng — chỉ máy thật (native) mới có jsb.fileUtils. Trả về jsb.fileUtils khi
+// chạy native, null trên web/trình duyệt (bản test local chạy Chrome không có jsb) ⇒ mọi chỗ dùng phải
+// thoát sớm, KHÔNG được ném ReferenceError.
+function hotfixNative() {
+    try {
+        // Nhánh native: có jsb + fileUtils. Nhánh web: không có gì.
+        if (cc.sys && cc.sys.isNative) {
+            return (typeof jsb !== "undefined" && jsb && jsb.fileUtils) ? jsb.fileUtils : null;
+        } else {
+            return null;
+        }
+    } catch (e) { return null; }
+}
+
 // Thư mục writable luôn có "/" ở cuối (iOS/Android trả về có sẵn; giữ hàm này để không ghép sai).
 function hotfixWritableRoot() {
+    var fs = hotfixNative();
+    if (!fs) return "";
     try {
-        var w = jsb.fileUtils.getWritablePath();
+        var w = fs.getWritablePath();
         if (!w) return "";
         return w.charAt(w.length - 1) === "/" ? w : w + "/";
     } catch (e) { return ""; }
@@ -181,15 +197,20 @@ var HotfixBytes = {
 var HotfixFS = {
     // Máy thật: getFileSize trả CHUỖI ("21880"), file không có = "-1" ⇒ phải ép về số, nếu không
     // mọi phép so sánh size (fileMatches) luôn sai. Không hữu hạn hoặc âm ⇒ 0 (coi như không có tệp).
+    // J57: mọi hàm dưới đây thoát sớm trên web/trình duyệt — không chạm jsb, không ném lỗi.
     size: function(path) {
+        var fs = hotfixNative();
+        if (!fs) return 0;
         try {
-            var n = Number(jsb.fileUtils.getFileSize(path));
+            var n = Number(fs.getFileSize(path));
             return (isFinite(n) && n > 0) ? n : 0;
         } catch (e) { return 0; }
     },
     exists: function(path) { return HotfixFS.size(path) > 0; },
     readBytes: function(path) {
-        try { return HotfixBytes.toU8(jsb.fileUtils.getDataFromFile(path)); } catch (e) { return null; }
+        var fs = hotfixNative();
+        if (!fs) return null;
+        try { return HotfixBytes.toU8(fs.getDataFromFile(path)); } catch (e) { return null; }
     },
     readText: function(path) {
         var b = HotfixFS.readBytes(path);
@@ -202,23 +223,33 @@ var HotfixFS = {
     },
     writeBytes: function(bytes, path) {
         // Máy thật: writeDataToFile trả boolean — ghi hỏng PHẢI thành lỗi tải, không coi như xong.
-        try { return !!jsb.fileUtils.writeDataToFile(bytes, path); } catch (e) { return false; }
+        var fs = hotfixNative();
+        if (!fs) return false;
+        try { return !!fs.writeDataToFile(bytes, path); } catch (e) { return false; }
     },
     writeText: function(text, path) { return HotfixFS.writeBytes(HotfixBytes.encode(text), path); },
     remove: function(path) {
-        try { jsb.fileUtils.removeFile(path); return true; } catch (e) { return false; }
+        var fs = hotfixNative();
+        if (!fs) return false;
+        try { fs.removeFile(path); return true; } catch (e) { return false; }
     },
     mkdirp: function(dir) {
         // Máy thật: createDirectory trả boolean — trả đúng kết quả.
-        try { return !!jsb.fileUtils.createDirectory(dir); } catch (e) { return false; }
+        var fs = hotfixNative();
+        if (!fs) return false;
+        try { return !!fs.createDirectory(dir); } catch (e) { return false; }
     },
     // renameFile(dir, oldName, newName): cùng một "dir" nhưng oldName/newName được phép có thư mục con,
     // nên chuyển được hf_<lang>_tmp/src/a.js → hf_<lang>/src/a.js (cùng ổ đĩa).
     rename: function(dir, oldName, newName) {
-        try { return !!jsb.fileUtils.renameFile(dir, oldName, newName); } catch (e) { return false; }
+        var fs = hotfixNative();
+        if (!fs) return false;
+        try { return !!fs.renameFile(dir, oldName, newName); } catch (e) { return false; }
     },
     purge: function() {
-        try { jsb.fileUtils.purgeCachedEntries(); } catch (e) { /* không có cache */ }
+        var fs = hotfixNative();
+        if (!fs) return;
+        try { fs.purgeCachedEntries(); } catch (e) { /* không có cache */ }
     }
 };
 
@@ -724,8 +755,11 @@ HotfixUpdater.prototype.dropState = function(st) {
 var HotfixBoot = {
     counterPath: function() { return hotfixWritableRoot() + "hotfix_boot.json"; },
     done: function() {
+        // J57: web/trình duyệt không có jsb ⇒ không làm gì (LogoScene gọi trên web là no-op).
+        var fs = hotfixNative();
+        if (!fs) { cc.log("Hotfix: web — không có jsb, bỏ qua hotfix_boot.json"); return; }
         if (!HotfixBoot.runningWritable()) { cc.log("Hotfix: safe mode — giữ mốc bản hỏng, không xoá hotfix_boot.json"); return; }
-        try { jsb.fileUtils.removeFile(HotfixBoot.counterPath()); } catch (e) { /* chưa có */ }
+        try { fs.removeFile(HotfixBoot.counterPath()); } catch (e) { /* chưa có */ }
     },
     // Quyết định của main.js native (chạy TRƯỚC mọi JS của game), window.hotfixBoot.
     bootInfo: function() {
@@ -767,8 +801,9 @@ var AssetsManagerLoaderScene = cc.Sprite.extend({
             languageWritablePath = hotfixWritableRoot() + "hf_" + (languagePack || "vn") + "/";
             this.startUpdater();
             return;
+        } else {
+            this.loadGame();
         }
-        this.loadGame();
     },
 
     startUpdater: function() {

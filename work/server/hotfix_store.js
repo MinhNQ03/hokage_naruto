@@ -113,11 +113,13 @@ function safeAsset(lang, rel) {
   return { file: real, size: st.size };
 }
 
+// J57: đây là phản hồi HTTP TĨNH (404 tài nguyên cập nhật nóng), không phải lỗi lệnh game ⇒ chỉ dùng
+// HTTP status + câu mô tả; KHÔNG trả `err_code` (mã 1 không có dòng LANSTR, client không đọc trường này).
 function notFound(res, msg) {
   res.statusCode = 404;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
-  res.end(JSON.stringify({ err_code: 1, err_msg: msg }));
+  res.end(JSON.stringify({ err_msg: msg }));
 }
 
 function sendBuffered(req, res, buf, version) {
