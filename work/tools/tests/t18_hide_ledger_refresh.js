@@ -88,6 +88,12 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
     const player = await H.playAs(1, "t18");
     charId = player.characterId;
 
+    // Hạng THẬT của mình lấy từ reply DarkArenaInfo (`rank.rank`, ShadowView.js:56-190) TRƯỚC các lần
+    // "Đổi" — mock bốc đối thủ trong dải hạng CAO HƠN mình nên max(danh sách)+1 có thể vẫn thấp hơn
+    // hạng thật ⇒ B4 đỏ giả dù matchRanks đúng luật.
+    const darkInfo = await H.rpc("DarkArenaInfo", []);
+    const myRank = Number(darkInfo.data && darkInfo.data.rank && darkInfo.data.rank.rank) || 0;
+
     // Lôi Đài: 3 lần bấm "Đổi" liên tiếp.
     const dark = [];
     const darkIds = [];
@@ -97,7 +103,6 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
       dark.push(rows.map((x) => Number(x.rank)));
       darkIds.push(rows.map((x) => Number(x.fighter_id || x.player_id)));
     }
-    const myRank = dark[0] && dark[0].length ? Math.max.apply(null, dark[0]) + 1 : 0;
     H.check("B1 Lôi Đài: mỗi lần bấm Đổi trả đúng 3 đối thủ", dark.every((r) => r.length === 3), JSON.stringify(dark));
     H.check("B2 Lôi Đài: 3 lần Đổi liên tiếp ra 3 DANH SÁCH KHÁC NHAU (đúng lỗi #145)",
       new Set(dark.map((r) => r.join(","))).size === 3, JSON.stringify(dark));
