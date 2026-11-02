@@ -1,6 +1,6 @@
-// T14 (J49) — ĐỌC GÓI GỐC ĐÃ PHÁT HÀNH (hoặc thư mục tài nguyên tương đương) cho công cụ cập nhật
-// nóng. Dùng chung cho make.js (sinh bộ cập nhật từ chênh lệch với gói) và rollback.js (bản
-// roll-forward cần lấy lại tệp đã về như gói).
+// T14 (J58) — ĐỌC GÓI GỐC ĐÃ PHÁT HÀNH (hoặc thư mục tài nguyên tương đương) cho công cụ cập nhật
+// nóng. Dùng cho make.js (tính LỚP ĐÈ = tệp khác gói) và pack/manifest.js (--pkg: tập khoá của gói).
+// rollback.js KHÔNG còn dùng (J58: lùi bản chỉ cần lớp đè của bản đích trên VPS, không cần gói gốc).
 //
 // Gói .apk/.ipa đọc TRỰC TIẾP qua base_pkg.py (không giải nén cả gói): md5 mọi tệp tài nguyên + trích
 // đúng một tệp khi cần. Thư mục (assets/ của APK, *.app của IPA, cây dàn dựng của pack.sh) dùng cho test.

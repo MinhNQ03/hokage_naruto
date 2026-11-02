@@ -116,13 +116,16 @@ function urls(server, lang) {
   return { packageUrl: root, remoteManifestUrl: root + "project.manifest", remoteVersionUrl: root + "version.manifest" };
 }
 
-// Ghi cặp manifest (không ghi asset). `tree` = Map key → {md5,size}.
+// Ghi cặp manifest (không ghi asset). `tree` = Map key → {md5,size}. `overlay: true` = manifest phát đi
+// của CẬP NHẬT NÓNG: assets CHỈ chứa lớp đè (tệp khác gói gốc), không phải toàn bộ gói (J58). Manifest
+// trong gói (pack/manifest.js) KHÔNG đặt cờ này — nó mô tả đủ mọi tệp của gói.
 function writeManifests(dir, opts) {
-  const { tree, version, server, lang } = opts;
+  const { tree, version, server, lang, overlay } = opts;
   if (!version) throw new Error("thiếu version");
   const u = urls(server, lang);
   const assets = assetsObject(tree);
   const project = Object.assign({}, u, { version: version, assets: assets, searchPaths: [] });
+  if (overlay) project.overlay = true;
   const versionOnly = Object.assign({}, u, { version: version });
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "project.manifest"), JSON.stringify(project));

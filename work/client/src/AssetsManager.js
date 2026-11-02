@@ -497,21 +497,26 @@ HotfixUpdater.prototype.packageUrl = function() {
     return this.versionUrl().replace(/version\.manifest$/, "");
 };
 
-// Các tệp phải xoá/chuyển: dựa trên manifest trạng thái (danh sách tệp đã đè) — KHÔNG có API liệt kê
-// thư mục, nên trạng thái chính là danh sách tệp trong writable.
+// Các tệp phải tải/xoá. J58: project.manifest phát đi CHỈ chứa LỚP ĐÈ (tệp khác gói gốc) nên:
+//   • chỉ duyệt khoá trong target — KHÔNG lấy manifest gói để quyết định "khoá nào phải tải" (trước
+//     đây khoá chỉ có ở gói Android, vd res/BGM/*.mp3, bị đòi tải trên iPhone ⇒ 404 ⇒ không áp được);
+//   • tải khi md5 KHÁC trạng thái trong máy;
+//   • khoá của trạng thái cũ mà target không còn ⇒ xoá tệp đè để engine đọc lại tệp trong gói;
+//   • khoá target trùng ĐÚNG tệp trong gói (chỉ tin khi manifest gói CÓ khoá đó) ⇒ không tải, xoá tệp
+//     đè. State trong writable vì thế chỉ giữ lớp đè thật.
 HotfixUpdater.prototype.plan = function() {
     var target = this.target.assets, pkgAssets = this.pkg.assets, stAssets = this.state ? this.state.assets : null;
     var downloads = [], deletes = [];
     for (var key in target) {
         var a = target[key];
-        var stA = stAssets ? stAssets[key] : null;
-        if (stA && stA.md5 === a.md5) continue;          // bản trong máy đã đúng khoá này
         var pkgA = pkgAssets[key];
         if (pkgA && pkgA.md5 === a.md5) {
             // Bản đích trùng GÓI: xoá tệp đè (nếu có) ⇒ engine đọc lại tệp trong gói, không tải.
             if (HotfixFS.exists(this.writableDir + key)) deletes.push(key);
             continue;
         }
+        var stA = stAssets ? stAssets[key] : null;
+        if (stA && stA.md5 === a.md5) continue;          // bản trong máy đã đúng khoá này
         downloads.push(key);
     }
     if (stAssets) {
