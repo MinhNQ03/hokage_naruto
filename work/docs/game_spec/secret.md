@@ -61,9 +61,9 @@ Record client dựng từ reply (`Tactic` constructor, `Tactic.js:22-29`):
 ## Hiện trạng mock
 | Lệnh | handler (file:dòng hiệu lực) | đúng/sai/thiếu so với đặc tả | ghi chú |
 |---|---|---|---|
-| GetSecrets | `work/server/handlers/z_seed_heroes.js:67` | **thiếu** — luôn `{secrets: []}` | không có store bí kíp nào trong `work/server` (grep `secrets` chỉ ra dòng này) |
-| Secret (push) | `work/server/handlers/z_seed_rest.js:36` (stub `{secret:{}}`); **không handler nào push** | **thiếu** — bí kíp không bao giờ xuất hiện | `grep -rn "push(\"Secret\"" work/server` = 0 |
-| DeleteSecret | `work/server/handlers/zzz_unmodeled.js:42` | sai chủ đích (trả lỗi "Tính năng bí kíp chưa có…") | client không gửi lệnh này → vô hại |
-| UpgradeSecret | `work/server/handlers/zzz_hero_growth.js:157` | **thiếu** — luôn lỗi "Chưa có dữ liệu bí kíp trên máy chủ test" | người chơi không nâng cấp được |
-| WearSecret | `work/server/handlers/zzz_hero_growth.js:158` | **thiếu** — luôn lỗi | cũng chặn khảm ngọc (dùng chung lệnh) |
-| UnWearSecret | `work/server/handlers/zzz_hero_growth.js:159` | **thiếu** — luôn lỗi | |
+| GetSecrets | `work/server/handlers/zzz_secrets.js` (kho `state.js` `secretsList`) | **đúng** (J61 #138) | trả đủ bản ghi trong `misc.secrets`; bí kíp rơi từ Học viện đi vào kho này (`state.grantEquip`), KHÔNG vào túi nhẫn |
+| Secret (push) | `state.js` `pushSecret` (mọi đường đổi bí kíp) | **đúng** (J61 #138) | một bản ghi `{id,lv,exp,pos,status,hero_id,equip_id}`, push TRƯỚC reply |
+| DeleteSecret (push) | `state.js` `pushSecretDelete` (liệu bị ăn) | **đúng** (J61 #138) | payload = chính ID; client không gửi lệnh này |
+| UpgradeSecret | `work/server/handlers/zzz_secrets.js` + `secrets_store.js` | **đúng** (J61 #138) | EXP liệu theo `CompoundView.js:154-159`, trần cấp `SchoolConst`, liệu bị XOÁ; từ chối bí kíp đang khảm / 30105 |
+| WearSecret | `work/server/handlers/zzz_secrets.js` | **đúng phần bí kíp** (J61 #138) | ô theo `equip.skill_pos`; pos 101..106 (NGỌC) vẫn lỗi "chưa hỗ trợ" — ngọc còn nằm trong túi nhẫn (`UpgradeGem`) |
+| UnWearSecret | `work/server/handlers/zzz_secrets.js` | **đúng** (J61 #138) | về `pos 0 / status 0 / hero_id 0` |
