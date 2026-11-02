@@ -1,18 +1,18 @@
-// T11e — #48: ĐỦ 3 loại thư thưởng hạng Đấu trường (2/6/7) + ReadMessage trao đúng rương.
+// T11e — thư thưởng hạng Đấu trường (2/6/7) + ReadMessage trao đúng quà.
 //
-// Người chơi thấy: thắng Đấu trường đổi hạng nhưng hòm thư KHÔNG có thư nào báo "lần đầu vào top 2000"
-// hay "thưởng xếp hạng vượt cấp", và thư có rương thì nhận không ra quà.
-// Luật (work/docs/game_spec/thu.md mục "Quy tắc — loại thư" + dau_truong.md §5):
-//  · Loại 2 (Mail.TYPE_PK)  = thưởng hạng hằng ngày 21:00, mang `box_id` theo `arena_rank_box`
-//    (`box_id` cột 1) — đã sửa ở T3q4 a734e454, test t3q4_arena_mail.js.
-//  · Loại 6 (TYPE_ARENA_FIRST_IN_2K)  = "Lần đầu vào top 2000 Đấu Trường" (MailReward_pkfirst2k).
-//  · Loại 7 (TYPE_ARENA_BEST_RANK_CHANGE) = "Thưởng xếp hạng đấu trường vượt cấp" (thư mỗi mốc hạng
-//    cao nhất mới). Client chỉ đọc `message_type` để chọn câu (MailReward.js:54-60) và vẽ quà khi
-//    `box_id` > 0; bảng `arena_rank_box` KHÔNG có rương cho hai mốc này (`box_id2`/`box_id_3` là rương
-//    Lôi Đài 81001 "影之竞技场-1-1" và rương liên server 81101 "跨服宝箱1" theo bảng `box`) ⇒ hai thư này
-//    là thư báo tin, `box_id` = 0, không bịa rương.
-//  · Thư có rương: client đọc `data.box_id` trước rồi mới `data.params.boxId`, bội `params.multi + 1`
-//    (MailReward.js:321-345) ⇒ server trao CẢ các dòng `box_drop` qua state.giveRewards.
+// Người chơi thấy: thắng Đấu trường đổi hạng nhưng hòm thư KHÔNG có thư "lần đầu vào top 2000" hay
+// "thưởng xếp hạng vượt cấp", hoặc thư có mà nhận không ra quà.
+// LUẬT CỦA CHỦ GAME (2/11), sửa lại ở J60b — nguồn: `work/docs/game_spec/thu.md` §thư mốc hạng,
+// `dau_truong.md` §5:
+//  · Loại 2 (Mail.TYPE_PK) = thưởng hạng HẰNG NGÀY 21:00, mang `box_id` theo `arena_rank_box`
+//    (`MailReward.js:44`, `:321-345`) — đã sửa ở T3q4 (test t3q4_arena_mail.js), KHÔNG đổi ở đây.
+//  · Loại 7 (TYPE_ARENA_BEST_RANK_CHANGE) = KC LEO HẠNG: hạng cao nhất MỚI ⇒ KC = best_cũ - hạng_mới;
+//    đánh lại trong vùng đã từng đạt ⇒ không có gì; lần đầu vào bảng ⇒ chỉ ghi nhận, không có KC.
+//  · Mốc LẦN ĐẦU top 2000 / top 1000 / top 100 = mỗi mốc 1000 KC, đúng MỘT lần: top 2000 = loại 6,
+//    top 1000/top 100 = loại 3 (`Mail.TYPE_SYS`) với `params.intro` tiếng Việt (Mail.js không có loại riêng).
+//  · KHÔNG dùng `arena_rank_box` cho hai thư này (bảng đó là thưởng hạng HẰNG NGÀY). KC đính kèm qua
+//    `params.items` (ActiveItem 4 = kim cương) — `MailReward.js:424-428` vẽ icon, `ReadMessage` trao
+//    qua `S.giveRewards(items, "active")`, nhận đúng MỘT lần.
 // Chạy: MOCK_PORT=8945 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j45,public" \
 //       node work/tools/tests/t11e_arena_mail.js
 const path = require("path");
@@ -55,6 +55,11 @@ async function waitMail(s, pred, ms) {
 }
 const typeOf = (m) => Number(m.message_type);
 const MAIL_TYPES = { 2: "Mail.TYPE_PK", 3: "Mail.TYPE_SYS", 6: "Mail.TYPE_ARENA_FIRST_IN_2K", 7: "Mail.TYPE_ARENA_BEST_RANK_CHANGE" };
+// Rương của MỐC hạng theo đúng bảng client nạp (`mainCtrl/Config.js:886-896` → `arena_rank_box.box_id`).
+const ARENA_BOX = (rank) => {
+  const r = (CONF.arena_rank_box || []).find((x) => Number(rank) >= Number(x.rank_start) && Number(rank) <= Number(x.rank_end));
+  return r ? Number(r.box_id) : 0;
+};
 
 (async () => {
   const stamp = Date.now() + "_" + Math.floor(Math.random() * 1e6);
@@ -67,13 +72,16 @@ const MAIL_TYPES = { 2: "Mail.TYPE_PK", 3: "Mail.TYPE_SYS", 6: "Mail.TYPE_ARENA_
 
   // ---------- 1. Trước khi đánh trận: chỉ có thư tân thủ, KHÔNG có thư mốc hạng ----------------
   let list = await mails(s);
-  check(list.length === 1 && typeOf(list[0]) === 3,
+  const kindOf = (m) => { try { return String(JSON.parse(m.params || "{}").kind || ""); } catch (e) { return ""; } };
+  const kcOf = (m) => { try { return (JSON.parse(m.params || "{}").items || []).filter((a) => Number(a.type) === 4)
+    .reduce((t, a) => t + (Number(a.amount) || 0), 0); } catch (e) { return 0; } };
+  check(list.length === 1 && typeOf(list[0]) === 3 && kindOf(list[0]) === "newbie",
     "hòm thư tài khoản mới: đúng 1 thư tân thủ (loại 3), chưa có thư mốc hạng (thực tế " + JSON.stringify(list.map(typeOf)) + ")");
 
-  // ---------- 2. Trận Đấu trường ĐẦU TIÊN leo vào top 2000 ⇒ thư loại 6 (một lần) ----------------
-  // T12 (arena_ladder.js): tài khoản mới nhận hạng TRỐNG ngẫu nhiên 2000–4000, nên chưa vào top 2000
-  // thì chưa có thư loại 6; muốn có thì phải THẮNG một đối thủ hạng ≤ 2000 (đổi chỗ). Đối thủ lấy từ
-  // ArenaRank như client (PkRankView): hàng hạng 1..50, fighter_id = 900000+hạng (NPC) hoặc id người thật.
+  // ---------- 2. Trận đầu tiên vào top 2000 ⇒ KC leo hạng + đủ 3 thư mốc -----------------------
+  // T12 (arena_ladder.js): tài khoản mới nhận hạng TRỐNG ngẫu nhiên 2000–4000. Thắng một đối thủ hạng
+  // ≤ 2000 (đổi chỗ) mới vào được top 2000. Đối thủ lấy từ ArenaRank như client (PkRankView):
+  // fighter_id = 900000+hạng (NPC) hoặc id người thật.
   const info = (await s.ask("ArenaInfo", [])).data || {};
   const myRank0 = Number(info.rank && info.rank.rank);
   check(myRank0 >= 2000 && myRank0 <= 4000,
@@ -81,7 +89,6 @@ const MAIL_TYPES = { 2: "Mail.TYPE_PK", 3: "Mail.TYPE_SYS", 6: "Mail.TYPE_ARENA_
   const ranksOf = (d) => ((d || {}).ranks || []);
   const rowAt = async (rank) => ranksOf((await s.ask("ArenaRank", [])).data).find((x) => Number(x.rank) === rank) || {};
 
-  // Hạng 2 trước (hạng 1 để dành cho mốc thứ hai): thắng ⇒ 2 thư trong cùng một trận.
   const row2 = await rowAt(2);
   const fid2 = Number(row2.fighter_id);
   check(fid2 > 0, "ArenaRank có hàng hạng 2 để khiêu chiến (fighter_id " + fid2 + ")");
@@ -89,67 +96,99 @@ const MAIL_TYPES = { 2: "Mail.TYPE_PK", 3: "Mail.TYPE_SYS", 6: "Mail.TYPE_ARENA_
   check(!f1.error, "ArenaFight hạng 2 chạy được (trận đầu tiên)");
   const rep = await s.ask("ArenaFightReport", [fid2, 1, 0]);
   check(!rep.error, "ArenaFightReport [" + fid2 + ", 1] = thắng theo kết quả client báo: " + JSON.stringify(rep.error || "ok"));
-  let w = await waitMail(s, (m) => typeOf(m) === 6);
-  check(w.hit.length === 1, "sau trận đầu vào top 2000: có ĐÚNG 1 thư loại 6 (" + MAIL_TYPES[6] + "), thực tế " + w.hit.length);
-  const m6 = w.hit[0] || {};
-  const p6 = paramsOf(m6);
-  check(typeOf(m6) === 6 && Number(m6.box_id) === 0,
-    "thư loại 6: box_id = " + m6.box_id + " (bảng arena_rank_box không có rương cho mốc này ⇒ thư báo tin)");
-  check(p6.kind === "arena_first_2k" && Number(m6.has_read) === 0,
-    "thư loại 6: params.kind = " + p6.kind + " (chống trùng ở DB) và chưa đọc (chấm đỏ bật)");
 
-  // ---------- 3. Thắng Đấu trường (client báo kết quả thật) ⇒ thư loại 7 mỗi mốc hạng mới --------
-  // Kết quả client báo qua ArenaFightReport là CHUẨN (dau_truong.md §11, #47): dùng nó để mô phỏng
-  // trận thắng thật mà không phải cày chiến lực — server hoàn lại ước lượng rồi áp lại theo thắng.
-  w = await waitMail(s, (m) => typeOf(m) === 7);
-  check(w.hit.length === 1, "hạng " + myRank0 + "→2: có ĐÚNG 1 thư loại 7 (" + MAIL_TYPES[7] + "), thực tế " + w.hit.length);
-  const m7a = w.hit[0] || {};
-  const p7a = paramsOf(m7a);
-  check(Number(m7a.box_id) === 0 && p7a.kind === "arena_best_rank_2" && Number(p7a.rank) === 2,
-    "thư loại 7: box_id 0, params.kind = " + p7a.kind + ", params.rank = " + p7a.rank + " (hạng mới)");
+  const w7 = await waitMail(s, (m) => typeOf(m) === 7 && kcOf(m) > 0);
+  const m7 = w7.hit[0] || {};
+  check(w7.hit.length === 1 && kcOf(m7) === myRank0 - 2 && Number(m7.box_id) === 0,
+    "thư loại 7 = KC leo hạng = " + myRank0 + " - 2 = " + (myRank0 - 2) + " KC (thực tế " + kcOf(m7) +
+    ", " + w7.hit.length + " thư, box " + m7.box_id + " — KHÔNG lấy rương arena_rank_box)");
+  check(Number(m7.has_read) === 0 && kindOf(m7) === "arena_best_rank_2",
+    "thư loại 7 chưa đọc (chấm đỏ bật) và kind chống trùng = " + kindOf(m7));
 
-  // Mốc kế: hạng 2 → 1 (đánh người giữ hạng 1) ⇒ thư loại 7 thứ hai, kind khác.
-  await sleep(150);
+  await sleep(300);
+  list = await mails(s);
+  const byKind = (k) => list.filter((m) => kindOf(m) === k);
+  const k2k = byKind("arena_first_top2000")[0] || {};
+  const k1k = byKind("arena_first_top1000")[0] || {};
+  const k100 = byKind("arena_first_top100")[0] || {};
+  const want2k = myRank0 > 2000 ? 1 : 0;   // best đúng 2000 thì trận xuống hạng 2 KHÔNG vượt mốc 2000
+  check(byKind("arena_first_top2000").length === want2k &&
+    (want2k ? Number(k2k.message_type) === 6 : true) &&
+    byKind("arena_first_top1000").length === 1 && byKind("arena_first_top100").length === 1 &&
+    Number(k1k.message_type) === 3 && Number(k100.message_type) === 3 &&
+    JSON.parse(k1k.params || "{}").intro === "Lần đầu vào top 1000 Đấu Trường." &&
+    JSON.parse(k100.params || "{}").intro === "Lần đầu vào top 100 Đấu Trường." &&
+    kcOf(k1k) === 1000 && kcOf(k100) === 1000 && (want2k ? kcOf(k2k) === 1000 : true),
+    "một trận vượt mốc nào có mốc đó: top 2000 (loại 6) chỉ khi cự ly thật sự vượt, top 1000/top 100 loại 3 + intro, mỗi mốc 1000 KC (" +
+    [k2k, k1k, k100].map((m) => typeOf(m) + ":" + kcOf(m)).join(", ") + ")");
+
+  // ---------- 3. Đánh lại vùng đã đạt: không có gì; hạng 2 → 1 = 1 KC ---------------------------
+  await s.ask("ClearArenaFightCD", []);
+  const row3 = await rowAt(3);
+  const fid3 = Number(row3.fighter_id);
+  const nSev0 = (await mails(s)).filter((m) => typeOf(m) === 7).length;
+  await s.ask("ArenaFight", [fid3, 1, "", "", 1]);
+  await s.ask("ArenaFightReport", [fid3, 1, 0]);
+  await sleep(600);
+  const nSev1 = (await mails(s)).filter((m) => typeOf(m) === 7).length;
+  check(nSev1 === nSev0, "đánh lại trong vùng đã từng đạt (hạng 2, đánh hạng 3): không có thư KC (" + nSev0 + " → " + nSev1 + ")");
+
   await s.ask("ClearArenaFightCD", []);
   const row1 = await rowAt(1);
   const fid1 = Number(row1.fighter_id);
   await s.ask("ArenaFight", [fid1, 1, "", "", 1]);
   const rep2 = await s.ask("ArenaFightReport", [fid1, 1, 0]);
   check(!rep2.error, "thắng người giữ hạng 1: " + JSON.stringify(rep2.error || "ok"));
-  w = await waitMail(s, (m) => typeOf(m) === 7 && paramsOf(m).kind === "arena_best_rank_1");
-  check(w.hit.length === 1, "hạng 2→1: thêm 1 thư loại 7 cho mốc hạng 1 (thực tế " + w.hit.length + ")");
-
-  // Hạng đã là 1: thắng tiếp KHÔNG cải thiện hạng cao nhất ⇒ KHÔNG có thư loại 7 mới.
-  await s.ask("ClearArenaFightCD", []);
-  const row3 = await rowAt(3);
-  const fid3 = Number(row3.fighter_id);
-  await s.ask("ArenaFight", [fid3, 1, "", "", 1]);
-  await s.ask("ArenaFightReport", [fid3, 1, 0]);
-  await sleep(500);
+  const w1b = await waitMail(s, (m) => typeOf(m) === 7 && kcOf(m) === 1);
   list = await mails(s);
-  const sevens = list.filter((m) => typeOf(m) === 7);
-  const sixes = list.filter((m) => typeOf(m) === 6);
-  check(sevens.length === 2 && sixes.length === 1,
-    "không thư trùng: 1 thư loại 6 + 2 thư loại 7 (thực tế " + sixes.length + "/" + sevens.length + ")");
-  const kinds = sevens.map((m) => paramsOf(m).kind).sort();
-  check(kinds.join(",") === "arena_best_rank_1,arena_best_rank_2",
-    "mỗi mốc hạng một thư (params.kind = " + kinds.join(", ") + ")");
+  const kinds = list.map(kindOf);
+  check(w1b.hit.length === 1 && new Set(kinds).size === kinds.length &&
+    list.filter((m) => kindOf(m).indexOf("arena_first_") === 0).length === 2 + want2k,
+    "hạng 2 → 1 = 1 KC (1 thư loại 7), mốc KHÔNG phát lại, kind không lặp (" + kinds.join(",") + ")");
 
-  // ---------- 4. Nhận thư mốc hạng: không có quà, nhận lần hai bị từ chối ----------------------
+  // ---------- 4. Nhận thư: KC vào túi ĐÚNG một lần ---------------------------------------------
   const a0 = await attr(s);
-  const read = await s.ask("ReadMessage", [m6.id]);
-  check(!read.error, "ReadMessage thư loại 6 = " + JSON.stringify(read.error || "ok"));
+  const read = await s.ask("ReadMessage", [m7.id]);
   const a1 = await attr(s);
-  check(Number(a1.gold) === Number(a0.gold) && Number(a1.stone) === Number(a0.stone) &&
-    Number(a1.arena_point) === Number(a0.arena_point),
-    "thư loại 6 không kèm quà: vàng/KC/điểm đấu trường giữ nguyên (" + a0.gold + "/" + a0.stone + "/" + a0.arena_point + ")");
-  await sleep(200);
-  const listAfter = await mails(s);
-  const again = listAfter.find((m) => Number(m.id) === Number(m6.id));
-  check(!again || Number(again.has_read) === 1,
-    "DB đánh dấu đã đọc: thư " + m6.id + " has_read = " + (again ? again.has_read : "không còn trong danh sách"));
-  const read2 = await s.ask("ReadMessage", [m6.id]);
-  check(!!read2.error, "đọc lại thư mốc hạng = lỗi (không nhân đôi): " + ((read2.error || {}).msg || ""));
+  check(!read.error && Number(a1.stone) - Number(a0.stone) === myRank0 - 2,
+    "ReadMessage thư loại 7 trao đúng " + (Number(a1.stone) - Number(a0.stone)) + " KC (= " + (myRank0 - 2) + ")");
+  const read2 = await s.ask("ReadMessage", [m7.id]);
+  const a2 = await attr(s);
+  check(!!read2.error && Number(a2.stone) === Number(a1.stone),
+    "đọc lại thư loại 7 = lỗi, KC không nhân đôi: " + ((read2.error || {}).msg || ""));
+
+  const b0 = Number((await attr(s)).stone);
+  await s.ask("ReadMessage", [k2k.id]);
+  const b1 = Number((await attr(s)).stone);
+  check(b1 - b0 === 1000, "đọc thư loại 6 (top 2000) = +" + (b1 - b0) + " KC — thư loại 6 HIỆN quà");
+
+  const c0 = Number((await attr(s)).stone);
+  await s.ask("ReadMessage", [k100.id]);
+  const c1 = Number((await attr(s)).stone);
+  check(c1 - c0 === 1000, "đọc thư mốc top 100 (loại 3 + intro) = +" + (c1 - c0) + " KC");
+
+  // ---------- 5. MỖI NHÂN VẬT THEO TỪNG SERVER: cùng tài khoản sang server khác ⇒ nhân vật mới, đánh
+  // lần đầu vẫn nhận lại theo luật (state + cờ của nhân vật, không dùng chung giữa hai server).
+  const pid1 = Number(((await s.ask("PlayerInfo", [])).data || {}).player_id || 0) || undefined;
+  const s2 = await connect();
+  const login2 = await s2.ask("Login", [up[0], up[1], 2]);
+  const pid2 = Number((login2.data || {}).player_id);
+  check(!!pid2 && pid2 !== pid1, "cùng tài khoản sang server 2 = nhân vật KHÁC (player_id " + pid2 + ")");
+  const info2 = (await s2.ask("ArenaInfo", [])).data || {};
+  const r2s = Number(info2.rank && info2.rank.rank);
+  const rowS2 = ranksOf((await s2.ask("ArenaRank", [])).data).find((x) => Number(x.rank) === 2) || {};
+  const fidS2 = Number(rowS2.fighter_id);
+  await s2.ask("ArenaFight", [fidS2, 1, "", "", 1]);
+  const repS2 = await s2.ask("ArenaFightReport", [fidS2, 1, 0]);
+  check(!repS2.error, "server 2: thắng hạng 2 = " + JSON.stringify(repS2.error || "ok"));
+  const wS2 = await waitMail(s2, (m) => typeOf(m) === 7 && kcOf(m) > 0);
+  const listS2 = await mails(s2);
+  const want2kS2 = r2s > 2000 ? 1 : 0;
+  check(wS2.hit.length === 1 && kcOf(wS2.hit[0]) === r2s - 2 &&
+    listS2.filter((m) => kindOf(m).indexOf("arena_first_") === 0).length === 2 + want2kS2,
+    "server 2 (nhân vật riêng) đánh lần đầu vẫn nhận theo luật: KC leo " + kcOf(wS2.hit[0]) + " = " + r2s +
+    " - 2, mốc " + listS2.map(kindOf).filter((k) => k.indexOf("arena_first_") === 0).join(","));
+  s2.close();
 
   s.close();
 

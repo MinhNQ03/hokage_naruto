@@ -151,10 +151,12 @@ function settle(receipt, isWin) {
   const myRankNow = myRank();
   const best0 = Number(S.arena.best_rank) || 0;
   if (myRankNow && (!best0 || myRankNow < best0)) S.arena.best_rank = myRankNow;
-  // Thư mốc hạng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFightReport), nên mỗi mốc chỉ một
-  // thư: loại 6 lần đầu vào top 2000, loại 7 khi hạng cao nhất vừa được cải thiện (bug #48).
-  SIDE.arenaFirst2kMail(S.getState());
-  if (best0) SIDE.arenaBestRankMail(S.getState(), best0, myRankNow);
+  // Thư thưởng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFightReport). LUẬT CHỦ GAME 2/11:
+  // loại 7 = KC leo hạng = best_cũ - hạng_mới (chỉ phần lần đầu đạt tới, best_cũ = 0 ⇒ không có KC);
+  // loại 6 = mốc lần đầu top 2000 (top 1000/top 100 dùng loại 3 + params.intro), mỗi mốc 1000 KC
+  // đúng MỘT lần (bug #48 + #133 sửa lại ở J60b).
+  SIDE.arenaRankMails(S.getState(), best0, myRankNow)
+    .catch((e) => console.log("[arena-mail] " + e.message));
   saveMyCard();
   return MATCH.note(S.getState(), receipt, isWin, rankChange, Number(S.arena.win_count) || 0, true);
 }
