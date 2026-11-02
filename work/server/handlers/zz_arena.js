@@ -111,6 +111,10 @@ function realFoeRow(id) {
   return card ? Object.assign({}, card, { rank }) : null;
 }
 const publicRow = (row) => { const out = Object.assign({}, row); delete out.def_recs; return out; };
+// Thẻ đội thủ lưu trong server_store là ảnh chụp ninja từ lần trước: `has_awake` có thể là 0 dù
+// quality >= 12 (bản ghi cũ). Luật thức tỉnh chỉ nằm ở state.js `awakeFlag` ⇒ chuẩn hoá khi TRẢ cho client.
+const defRecsOf = (recs) => (recs || []).map((h) => (h && h.quality !== undefined
+  ? Object.assign({}, h, { has_awake: S.awakeFlag(h.quality) }) : h));
 // Thẻ hiển thị cho một hạng (bảng xếp hạng / danh sách đối thủ).
 function rowAt(rank) {
   const pid = LADDER.holder(rank);
@@ -212,7 +216,7 @@ function localFight(foe, seed, requestId) {
     skipReply: 0, local_fight: 1, fight_data: "", seed, settled: false, reward: {},
     arena_request_id: requestId,
     foe_id: Number(foe.fighter_id),
-    def_heros: JSON.stringify(foe.def_recs || []),
+    def_heros: JSON.stringify(defRecsOf(foe.def_recs)),
     def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
     def_icon: Number(foe.icon) || 10010,
   };
@@ -267,7 +271,7 @@ module.exports = {
     // Client LUÔN gửi lệnh này khi người chơi bấm vào một đối thủ, TRƯỚC khi mở màn đội hình để đánh
     // (PkFoeItemRender.onPk, PkRankItemRender.onShow ⇒ PkFoeDetial ⇒ PkTeamSet) ⇒ nhớ id vừa xem.
     shownBag().pick = id;
-    return { def_heros: JSON.stringify(f.def_recs || []), fight_value: f.fight_value, win_count: f.win_count };
+    return { def_heros: JSON.stringify(defRecsOf(f.def_recs)), fight_value: f.fight_value, win_count: f.win_count };
   },
 
   // Vào trận: kiểm lượt + chờ + đối thủ, TIÊU 1 lượt, đặt mốc chờ 600 s, rồi giao trận cho client chạy

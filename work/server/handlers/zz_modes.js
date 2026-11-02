@@ -241,10 +241,15 @@ const openedChests = (t, floor) => {
 function towerLayer(n) {
   const layer = Math.min(MAX_TOWER, Math.max(1, Number(n) || 1));
   const row = towerRow(layer);
-  const defenders = [0, 1, 2].map((i) => ({
-    hero_id: towerHeroIds[(layer * 3 + i) % towerHeroIds.length], quality: Math.min(7, 2 + Math.floor(layer / 6)),
-    lv: 20 + layer * 2, has_awake: 0,
-  }));
+  // Đội thủ của tháp: `has_awake` tính từ `quality` bằng ĐÚNG một luật của server (state.js awakeFlag),
+  // không ghi cứng 0 — bậc >= 12 là ninja đã thức tỉnh (client NoEndEmbattleView.js:62-65).
+  const defenders = [0, 1, 2].map((i) => {
+    const quality = Math.min(7, 2 + Math.floor(layer / 6));
+    return {
+      hero_id: towerHeroIds[(layer * 3 + i) % towerHeroIds.length], quality,
+      lv: 20 + layer * 2, has_awake: S.awakeFlag(quality),
+    };
+  });
   return {
     layer, has_pass: layer < tower().cur_layer ? 1 : 0, heros: JSON.stringify(defenders),
     player_name: "Thủ Tháp " + layer, player_lv: 20 + layer * 2, player_icon: 10010,
@@ -287,7 +292,7 @@ function npcTreasure() {
     id: 800000 + seq, player_id: 900000 + seq, player_name: "Ninja Làng " + ["Cát", "Sương", "Mây"][seq % 3],
     player_lv: lv, player_icon: 10010, fight_value: 2000 + lv * 400, types, status: 1, can_pick: 0, has_pick: 0,
     create_time: NOW() - mined, plunder_time: NOW() - mined + DIG_SECONDS,
-    hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv, quality: 3, has_awake: 0 }))),
+    hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv, quality: 3, has_awake: S.awakeFlag(3) }))),
   };
 }
 // Cứ điểm ĐỊCH mà nhân vật vừa tìm được (client giữ đúng một trang địch: MineralView.js:249-315).
