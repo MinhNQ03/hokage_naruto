@@ -1,15 +1,16 @@
-// Màn Lôi Đài Kage (bóng tối) — toàn bộ lệnh của `modules/Shadow/*` (bug #137).
+// Màn Lôi Đài Kage (bóng tối) — toàn bộ lệnh của `modules/Shadow/*` (bug #137) + trận 3 ván (J64 #139).
 //
 // Đặt tên file `zzz_` để nạp SAU `g1..g4`, `z_seed_rest` (DarkArenaInfo cũ) và `zzz_record_fixes`
 // (MatcDarkhFighters/PlayerDarkArenaInfo cũ — seed bịa 3 đối thủ cùng avatar Minato). Luật + dữ liệu ở
 // `server/dark_arena.js`; file này chỉ là bảng lệnh.
 //
-// Vì sao KHÔNG có trận: client Lôi Đài chỉ PHÁT LẠI 3 biên bản do server sinh
-// (`ShadowEmbattleView.js:363-420` đọc `useZip, fightData1..3`), mock không có engine mô phỏng trận nên
-// KHÔNG giả replay (xem docs/game_spec/dau_truong.md §11 + luật "không giả thành công" T1c3). Lệnh trả
-// lỗi tiếng Việt nói rõ, client tự đóng Loading và mở lại nút.
-const S = require("../state");
+// TRẬN 3 VÁN (J64): làm ĐÚNG cách Đấu trường thường (#117) — client Lôi Đài CŨNG chạy trận thật như PvE
+// (FightScene), server chỉ cấp đội thủ + seed (`local_fight`) rồi chờ kết quả THẬT qua ArenaFightReport.
+// Vì vậy lệnh `ArenaFightReport` được ĐỊNH NGHĨA LẠI ở đây: foe id 800001..810000 là Lôi Đài, còn lại
+// chuyển nguyên sang `handlers/zz_arena.js` (Đấu trường thường) — zzz_* nạp sau nên ghi đè, không được
+// làm mất đường của #117/#119.
 const DA = require("../dark_arena");
+const ARENA = require("./zz_arena");
 const { E } = require("../errors");
 
 module.exports = {
@@ -25,20 +26,23 @@ module.exports = {
   // Bảng xếp hạng Lôi Đài (ShadowRankView + ShadowRankItemRender).
   DarkArenaRank: () => DA.rankList(),
 
-  // Lịch sử trận: không có trận nào chạy được (xem đầu file) ⇒ danh sách RỖNG, không bịa dòng.
-  DarkArenaFightHistory: () => ({ history: [] }),
-  DarkArenaFightHistoryInfo: () => ({ history: [] }),
+  // Lịch sử trận: mỗi trận Lôi Đài MỘT dòng, 3 cột is_atk_win_1..3 (ShadowNotesItemRender.js:19-40).
+  DarkArenaFightHistory: () => ({ history: DA.history() }),
+  // Nút camera của một ván: `history.fight_data` = biên bản ván đó (arena_replay.roundData).
+  DarkArenaFightHistoryInfo: (params = []) => DA.historyInfo(params),
 
   // Nhận Xu Kage đã tích luỹ (nút "Nhận").
   ReceiceDarkArenaRecordPoint: () => DA.claim(),
 
-  // Trận 3 ván: kiểm đủ điều kiện (cấp 52, ≥15 ninja, có đội thủ, 0h–8h, lượt, CD, đối thủ thật) rồi
-  // từ chối bằng câu tiếng Việt — mock không có engine để sinh `fightData1..3` thật.
-  DarkArenaFight: (params = []) => {
-    const fail = DA.fightGate();
-    if (fail) return fail;
-    const fid = Number((params || [])[0]);
-    if (!DA.isNpcId(fid)) return E.darkArenaFoe();
-    return E.unsupported("trận Lôi Đài 3 ván");
+  // Trận 3 ván: kiểm đủ điều kiện (cấp 52, ≥15 ninja, 3 đội công + đội thủ, 0h–8h, lượt, CD, đối thủ
+  // thật) rồi TIÊU 1 lượt + đặt CD, giao 3 ván cho client chạy (`local_fight` + 3 seed + 3 đội thủ).
+  // Hạng/lịch sử chỉ áp khi client báo ở ArenaFightReport — server KHÔNG đoán kết quả.
+  DarkArenaFight: (params = []) => DA.fight(params),
+
+  // Kết quả THẬT. Lôi Đài (foe id 800001..810000) do dark_arena.report áp; đấu trường thường giữ nguyên.
+  ArenaFightReport: (params = []) => {
+    const foeId = Number(((params || [])[0]));
+    if (DA.isNpcId(foeId)) return DA.report(params);
+    return ARENA.ArenaFightReport(params);
   },
 };

@@ -182,7 +182,12 @@ function fullState(opts) {
   st.attr.stone = 10000;
   const ids = S.NPC_IDS.slice(0, o.heroes === undefined ? 15 : o.heroes);
   for (const id of ids) st.heroes[id] = S.npcHero(id, 1);
-  st.arena.dark_lineups = { 1: [], 2: o.lineup === false ? [] : [ids.slice(0, 5), ids.slice(5, 10), ids.slice(10, 15)] };
+  // J64: trận 3 ván cần CẢ 3 đội công (client ShadowEmbattleView.js:318-326 chặn trước khi gửi), nên
+  // state dựng đủ 3 đội công + 3 đội thủ. `lineup:false` = chưa xếp đội nào.
+  st.arena.dark_lineups = {
+    1: o.lineup === false ? [] : [ids.slice(0, 5), ids.slice(5, 10), ids.slice(10, 15)],
+    2: o.lineup === false ? [] : [ids.slice(0, 5), ids.slice(5, 10), ids.slice(10, 15)],
+  };
   st.misc = st.misc || {};
   return st;
 }
@@ -258,9 +263,17 @@ let clock = at(15, 0);
     const g0 = DA.fightGate();
     H.check("C1 đủ điều kiện (cấp 52, 15 ninja, có đội thủ, 15h, 0 lượt, không CD) ⇒ qua cổng", !g0, JSON.stringify(g0 || {}));
     const foeId = Number(Object.values(HANDLERS.MatcDarkhFighters([]))[0].player_id);
-    const uns = HANDLERS.DarkArenaFight([foeId]);
-    H.check("C2 đánh trận: KHÔNG giả replay — lỗi 42000 tiếng Việt nói rõ cần máy chủ thật",
-      errOf(uns) && Number(errOf(uns).code) === 42000 && /máy chủ thật/.test(String(errOf(uns).msg)), JSON.stringify(errOf(uns) || {}));
+    // J64 (#139): trận Lôi Đài do CHÍNH CLIENT chạy như Đấu trường thường (#117) — server trả
+    // `local_fight` + 3 seed + 3 đội thủ đầy đủ chỉ số, tiêu 1 lượt và đặt CD, KHÔNG sinh replay giả.
+    const fight = HANDLERS.DarkArenaFight([foeId]);
+    const df = fight && !errOf(fight) ? fight : {};
+    const seeds = Array.isArray(df.seeds) ? df.seeds : [];
+    const defs = [df.def_heros_1, df.def_heros_2, df.def_heros_3].map((x) => parse(x) || []);
+    H.check("C2 đánh trận: giao trận cho client tự chạy (local_fight, 3 seed, 3 đội thủ đủ chỉ số), KHÔNG giả replay",
+      !errOf(fight) && Number(df.local_fight) === 1 && Number(df.skipReply) === 0 && seeds.length === 3
+      && seeds.every((x) => Number(x) > 0) && defs.every((x) => x.length > 0)
+      && Number(good.misc.darkArena.fightCount) === 1 && Number((good.misc.chargesCd || {}).dark) > 0,
+      JSON.stringify(errOf(fight) || { seeds, defs: defs.map((x) => x.length) }));
     clock = at(3);
     const closed = HANDLERS.DarkArenaFight([foeId]);
     H.check("C3 0h–8h không khiêu chiến được (điều 12) ⇒ mã 20008 (error_20008 của client)",
@@ -305,8 +318,11 @@ let clock = at(15, 0);
     SIDE.resetDayCounters(st);
     H.check("D3 mốc 05:00 reset lượt Lôi Đài nhưng GIỮ hạng + Xu Kage đã tích (điều 9)",
       Number(st.misc.darkArena.fightCount) === 0 && Number(st.misc.darkArena.rank) === 150 && Number(st.misc.darkArena.totalPoint) === 88);
-    H.check("D4 chưa có người lạ chạm vào màn: DarkArenaFightHistory/Info là DANH SÁCH rỗng, không bịa trận",
-      Array.isArray(HANDLERS.DarkArenaFightHistory([]).history) && Array.isArray(HANDLERS.DarkArenaFightHistoryInfo([1]).history));
+    // J64: sau khi mở trận (C2) vẫn CHƯA có kết quả nên chưa có dòng lịch sử — không bịa trận.
+    H.check("D4 chưa có trận nào: DarkArenaFightHistory là DANH SÁCH rỗng, HistoryInfo trả history falsy (không bịa trận)",
+      Array.isArray(HANDLERS.DarkArenaFightHistory([]).history)
+      && HANDLERS.DarkArenaFightHistory([]).history.length === 0
+      && !HANDLERS.DarkArenaFightHistoryInfo([1]).history);
     const shop = HANDLERS.ShopInfo([7]);
     const info = parse((shop.playerShop || {}).info || "");
     H.check("D5 nút \"Đổi\" (shop Lôi Đài, shop_type 7): 6 món bán bằng Xu Kage", !errOf(shop) && info && Object.keys(info).length === 6,

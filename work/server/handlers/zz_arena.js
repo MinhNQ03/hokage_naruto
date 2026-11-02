@@ -221,15 +221,8 @@ function localFight(foe, seed, requestId) {
 // `maxframetime > 0`). Sai dạng ⇒ KHÔNG lưu (không bao giờ phục vụ một replay giả); kết quả trận vẫn áp
 // theo client báo (nguồn chuẩn, #47) — chỉ mất phần xem lại của đúng trận đó.
 function replayRecord(raw, seed, isWin) {
-  if (typeof raw !== "string" || !raw || raw.length > REPLAY.MAX_RECORD) return "";
-  let rec;
-  try { rec = JSON.parse(raw); } catch (e) { return ""; }
-  if (!rec || typeof rec.bm !== "string" || !rec.bm) return "";
-  if (typeof rec.result !== "boolean" || rec.result !== isWin) return "";
-  if (!Number(seed) || Number(rec.seed) !== Number(seed)) return "";
-  if (Number(rec.arena_protocol) !== 2) return "";
-  if (!(Number(rec.maxframetime) > 0)) return "";
-  return raw;
+  // Luật kiểm dạng biên bản nằm MỘT chỗ (arena_replay.validRecord) — Lôi Đài dùng lại đúng luật này.
+  return REPLAY.validRecord(raw, seed, isWin);
 }
 
 module.exports = {

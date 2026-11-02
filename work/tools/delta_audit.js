@@ -647,7 +647,9 @@ const EXEMPT = {
   CrossArenaFight: "đấu trường liên server: cần replay trận thật",
   CrossBossFight: "boss liên server: cần replay trận thật",
   CrossDarkArenaFight: "đấu trường bóng tối liên server: cần replay trận thật",
-  DarkArenaFight: "đấu trường bóng tối: cần replay trận thật",
+  // J64 (#139): trận 3 ván do CHÍNH CLIENT chạy (local_fight + 3 seed, như ArenaFight #117); kết quả
+  // áp ở ArenaFightReport. Gọi với params rỗng (như phép kiểm EXEMPT) thì từ chối — không tiêu lượt.
+  DarkArenaFight: "trận Lôi Đài 3 ván do client chạy (local_fight + 3 seed); kết quả áp ở ArenaFightReport, params rỗng thì từ chối",
   RaidCreate: "RAID: cần replay trận thật",
   RaidJoin: "RAID: cần replay trận thật",
   RaidLeave: "RAID: cần replay trận thật",

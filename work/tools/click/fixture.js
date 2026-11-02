@@ -20,6 +20,10 @@
 //   --guide done|N       đặt bước hướng dẫn (done = 999 = đã xong, như đi hết tutorial)
 //   --name "Tên"         đặt tên làng (bắt buộc có để màn Đấu trường không chèn popup tạo tên)
 //   --arena              chuẩn bị Đấu trường: ArenaInfo + MatchFighters (đăng ký hạng, lấy đối thủ)
+//   --dark                chuẩn bị Lôi Đài Kage: cần --heroes ≥15, lưu CẢ 3 đội công + 3 đội thủ để màn
+//                        đội hình mở ra là có quân (điều 3: 3 đội, mỗi đội ≥1 ninja)
+//   --hero-lv N           đặt cấp cho ninja ĐÃ THÊM (ghi character_heroes.data, phẩm cao nhất của ninja
+//                        đó) — để trận Lôi Đài thắng được khi click kiểm; làm sau khi phiên fixture đóng
 //   --out file.json      ghi hồ sơ tài khoản ra file để kịch bản khác dùng lại
 //   --json               chỉ in JSON
 const path = require("path");
@@ -166,10 +170,16 @@ async function build(opts) {
     }
     await waitApplied(c, characterId);
   }
-  if (heroIds.length || o.arena) {
-    const own = lib.dbSql(c, "SELECT hero_id FROM character_heroes WHERE character_id = $1 ORDER BY hero_id", [characterId])
-      .map((r) => Number(r.hero_id)).filter(Boolean).slice(0, 5);
-    if (own.length) await conn.ask("SetArenaLineup", [1, own.join(",")]);
+  if (heroIds.length || o.arena || o.dark) {
+    const all = lib.dbSql(c, "SELECT hero_id FROM character_heroes WHERE character_id = $1 ORDER BY hero_id", [characterId])
+      .map((r) => Number(r.hero_id)).filter(Boolean);
+    if (all.length) await conn.ask("SetArenaLineup", [1, all.slice(0, 5).join(",")]);
+    // Lôi Đài: 3 đội công + 3 đội thủ. Client tự gửi SetDarkArenaLineup [1, …] trước khi vào trận, nhưng
+    // màn đội hình cần `atk_heros_1..3` có sẵn thì mới khỏi phải click chọn 15 ninja.
+    if (o.dark && all.length >= 15) {
+      const t = [all.slice(0, 5).join(","), all.slice(5, 10).join(","), all.slice(10, 15).join(",")];
+      for (const type of [2, 1]) await conn.ask("SetDarkArenaLineup", [type, t[0], t[1], t[2]]);
+    }
   }
 
   // 4. Hướng dẫn tân thủ: done = 999 (như đi hết tutorial) — màn làng không còn mask nuốt click.
@@ -205,6 +215,26 @@ async function build(opts) {
 
   conn.close();
 
+  // 6b. Cấp ninja (tuỳ chọn): ghi thẳng `character_heroes.data` bằng bản ghi `newHero` của CHÍNH server
+  // (đủ chỉ số hp/atk/def/micol) SAU khi phiên fixture đóng và persist ghi xong, để lần Login của
+  // Chrome nạp đúng. Chỉ dùng cho click kiểm màn cần thắng (Lôi Đài 3 ván); không phải luật game.
+  if (o.heroLv !== undefined) {
+    for (let i = 0; i < 80; i += 1) {
+      const rows = lib.dbSql(c, "SELECT online_at FROM characters WHERE id = $1", [characterId]);
+      if (!rows.length || rows[0].online_at === null) break;
+      await lib.sleep(200);
+    }
+    const S = require(path.join(lib.WORK, "server/state"));
+    const lv = num(o.heroLv, 52);
+    const rows = lib.dbSql(c, "SELECT hero_id FROM character_heroes WHERE character_id = $1", [characterId]);
+    for (const row of rows) {
+      const hid = Number(row.hero_id);
+      const rec = S.npcHeroQ(hid, lv, 10); // phẩm cao nhất ninja đó có; đủ chỉ số để engine dựng unit
+      lib.dbSql(c, "UPDATE character_heroes SET data = $1::jsonb WHERE character_id = $2 AND hero_id = $3",
+        [JSON.stringify(rec), characterId, hid]);
+    }
+  }
+
   // 7. Đọc lại ĐÚNG những gì DB/state có, để kịch bản biết chắc tài khoản đã đúng hồ sơ.
   const finalInfo = { player_attr: attr1 };
   const out = {
@@ -231,7 +261,7 @@ if (require.main === module) {
       user: opt("user"), pass: opt("pass"), server: opt("server", undefined),
       lv: opt("lv"), gold: opt("gold"), stone: opt("stone"), sp: opt("sp"), vip: opt("vip"),
       items: opt("items"), kind: opt("kind", "item"), heroes: opt("heroes"), guide: opt("guide", "done"),
-      name: opt("name"), arena: flag("arena"), out: opt("out"),
+      name: opt("name"), arena: flag("arena"), dark: flag("dark"), heroLv: opt("hero-lv"), out: opt("out"),
     };
     const res = await build(o);
     if (flag("json")) {

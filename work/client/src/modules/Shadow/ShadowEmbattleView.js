@@ -1,4 +1,211 @@
 /**
+ * TRẬN LÔI ĐÀI 3 VÁN do CHÍNH CLIENT chạy (J64 #139) — đúng cách Đấu trường thường (#117) nhưng 3 ván:
+ * Đội 1 đấu đội thủ 1, Đội 2 đấu đội thủ 2, Đội 3 đấu đội thủ 3 (`ShadowExplain_rule` điều 3-4). Server
+ * trả `local_fight` + 3 seed + 3 đội thủ ĐẦY ĐỦ chỉ số; mỗi ván mở một FightScene THẬT (auto, không đánh
+ * tay — điều 2), hết ván gom kết quả + biên bản rồi mở ván kế. Ván 3 xong mới báo server bằng
+ * `ArenaFightReport [foe_id, thắng_chung, "ván1,ván2,ván3", "seed1,seed2,seed3", replay1..3]` — server
+ * áp hạng (điều 7) + ghi Lịch sử. Người chơi thoát giữa trận: `finishAll` mô phỏng nốt ván đang chạy và
+ * các ván còn lại bằng chính engine với cùng seed (chỉ bỏ phần XEM), rồi báo kết quả THẬT.
+ */
+var ShadowArenaLocal = {
+    // Bản ghi ninja đối thủ (server gửi bản ghi `newHero` đầy đủ) → Hero có chỉ số như PvE.
+    parseHeros: function(raw) {
+        var list = raw;
+        if (typeof list === "string" && list.length > 0) {
+            try { list = JSON.parse(list); } catch (e) { list = []; }
+        }
+        if (!Array.isArray(list)) return [];
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var rec = list[i];
+            if (!rec) continue;
+            var hid = rec.hero_id || rec.id;
+            if (!hid || !Config.hero || !Config.hero[hid]) return [];
+            var hero = new Hero(Config.hero[hid]);
+            hero.initUpdate(rec);
+            // HERO_HAD để BattleUnit giải nén chỉ số (hp/atk/def nằm trong `micol`), như PvE/PkTeamSet.
+            hero.status = Hero.HERO_HAD;
+            out.push(hero);
+        }
+        return out;
+    },
+
+    // Một BattleModle cho MỘT ván: đội công lấy từ chính màn đội hình (Hero thật của người chơi), đội
+    // thủ lấy từ bản ghi server. Trả null nếu có đơn vị hỏng (không dựng một trận sai).
+    buildBm: function(army, defHeros, seed, index, match) {
+        if (!army || !army.length || !defHeros || !defHeros.length) return null;
+        var bm = new BattleModle();
+        var uid = 0;
+        var atkGroup = [];
+        for (var i = 0; i < army.length; i++) {
+            var hero = army[i].origin || army[i];
+            if (!hero) return null;
+            var bu = new BattleUnit(hero, hero.maxhp, 0);
+            if (!(bu.getMaxHp() > 0)) return null;
+            bu.id = ++uid;
+            atkGroup.push(bu);
+        }
+        bm.attackGroup = atkGroup;
+        bm.attackGroupBackup = atkGroup.slice(0);
+        for (var k = 0; k < defHeros.length; k++) {
+            var mu = new BattleUnit(defHeros[k], defHeros[k].maxhp, 0);
+            if (!(mu.getMaxHp() > 0)) return null;
+            mu.id = ++uid;
+            mu.isMonster = false;
+            mu.isboss = false;
+            bm.defenceGroup.push(mu);
+        }
+        bm.atk_name = gamePlayer.team_name;
+        bm.atk_lv = gamePlayer.team_lv;
+        bm.def_name = match.defName;
+        bm.def_lv = match.defLv;
+        bm.isAttackAvatar = true;
+        bm.arenaSeed = Number(seed) || 0;
+        bm.arenaSettled = false;
+        bm.darkArenaMatch = match;
+        bm.darkRound = Number(index) || 0;
+        collectBattleModel(bm);
+        return bm;
+    },
+
+    // Nhận reply `local_fight` của DarkArenaFight: dựng đủ 3 ván rồi mở ván 1.
+    start: function(view, data) {
+        var d = data || {};
+        var seeds = (Array.isArray(d.seeds) ? d.seeds : String(d.seeds || "").split(",")).map(Number).filter(Boolean);
+        if (seeds.length !== 3) { NumUnit.prompts(LANSTR.ERROR_REPLAYDATA); return; }
+        var npc = view._npcData || {};
+        var match = {
+            foeId: Number(d.foe_id || npc.player_id) || 0,
+            defName: String(d.def_name || npc.player_name || ""),
+            defLv: Number(d.def_lv || npc.player_lv) || 1,
+            seeds: seeds,
+            bms: [], wins: [0, 0, 0], replays: ["", "", ""],
+            reported: false, finished: false,
+        };
+        var armies = [view.army_arr_one, view.army_arr_two, view.army_arr_three];
+        var defs = [d.def_heros_1, d.def_heros_2, d.def_heros_3];
+        for (var i = 0; i < 3; i++) {
+            var defHeros = this.parseHeros(defs[i]);
+            var bm = defHeros.length ? this.buildBm(armies[i], defHeros, seeds[i], i, match) : null;
+            if (!bm) { NumUnit.prompts(LANSTR.ERROR_REPLAYDATA); return; }
+            match.bms.push(bm);
+        }
+        this.openRound(match, 0);
+    },
+
+    // Mở một ván bằng FightScene thật (lock = auto — điều 2; firstplay = true để có màn kết quả).
+    openRound: function(match, index) {
+        var bm = match && match.bms ? match.bms[index] : null;
+        if (!bm) { NumUnit.prompts(LANSTR.ERROR_REPLAYDATA); return; }
+        var bg = Cache.pkBg || "res/background/bg_1001.jpg";
+        var resources = NumUnit.prepareLoadingRes([bm]).concat(res_fight).concat([bg]);
+        Loading.loadRes(resources, function() {
+            if (!checkBattleModel([bm])) { Loading.remove(); return; }
+            var fs = new FightScene();
+            fs.setBattleData([bg], [bm], "", true, true, true, match.seeds[index]);
+            cc.director.runScene(fs);
+        });
+    },
+
+    // Bảng kết quả như PkTeamSet/FightScene (bm + đội hình; không thưởng vàng/exp cho trận Lôi Đài).
+    resultView: function(bm, isWin, func, remain) {
+        var fightEnd = new FightEndView(null, func, remain);
+        var attackGroup = [];
+        for (var i in bm.attackGroup) attackGroup.push(bm.attackGroup[i].clone());
+        fightEnd.setBm(bm);
+        fightEnd.setAttackGroup(attackGroup);
+        fightEnd.setGold(0);
+        fightEnd.setHeroExp(0);
+        fightEnd.setDrop([]);
+        fightEnd.setCostSp(0);
+        fightEnd.setGroup(bm.attackGroupBackup);
+        fightEnd.setChapterId(0);
+        fightEnd.refreshView(isWin ? Cache.WIN_WORD : Cache.FAIl);
+        return fightEnd;
+    },
+
+    // Lưu kết quả + biên bản của MỘT ván (điền một lần; wins: 1 = thắng ván, 2 = thua — quy ước client).
+    capture: function(bm, layer) {
+        var m = bm && bm.darkArenaMatch;
+        if (!m) return;
+        var i = Number(bm.darkRound) || 0;
+        if (m.wins[i]) return;
+        m.wins[i] = bm.result ? 1 : 2;
+        m.replays[i] = (layer && layer.arenaReplayData) ? layer.arenaReplayData(bm) : arenaReplayJson(bm);
+    },
+
+    overall: function(m) {
+        var w = 0;
+        for (var i = 0; i < 3; i++) if (m.wins[i] === 1) w += 1;
+        return w >= 2; // điều 4: thắng 2/3 ván là thắng cả trận
+    },
+
+    // Ván tự kết thúc (engine báo BATTLELOGENDEVENT): gom kết quả, mở ván kế, ván 3 thì báo server.
+    roundEnd: function(bm, layer) {
+        var m = bm && bm.darkArenaMatch;
+        if (!m || m.finished) return;
+        this.capture(bm, layer);
+        var i = Number(bm.darkRound) || 0;
+        if (i < 2) {
+            var next = i + 1;
+            // Đánh dấu ván này đã xong: cảnh này bị thay bằng ván kế nên onExit KHÔNG được coi là "thoát
+            // giữa trận" mà mô phỏng nốt (sẽ chạy trùng ván kế).
+            bm.darkLeft = true;
+            layer.addChild(this.resultView(bm, bm.result, function() { ShadowArenaLocal.openRound(m, next); }, 2 - i), 2);
+            return;
+        }
+        // Ván 3: hiện kết quả CẢ TRẬN (2/3 ván) và báo server — nơi duy nhất đổi hạng/ghi Lịch sử.
+        var overall = this.overall(m);
+        m.finished = true;
+        this.report(m);
+        layer.addChild(this.resultView(bm, overall, null, 0), 2);
+    },
+
+    // Gửi kết quả THẬT của cả trận. Server áp hạng/lịch sử + lưu biên bản từng ván để xem lại.
+    report: function(m) {
+        if (!m || m.reported) return;
+        m.reported = true;
+        var wins = [0, 1, 2].map(function(i) { return m.wins[i] === 1 ? 1 : 2; }).join(",");
+        var seeds = (m.seeds || []).join(",");
+        var overall = this.overall(m) ? 1 : 0;
+        try {
+            Netty.shared().sendPackage("ArenaFightReport",
+                [Number(m.foeId) || 0, overall, wins, seeds, m.replays[0] || "", m.replays[1] || "", m.replays[2] || ""]);
+        } catch (e) {
+            cc.log("dark arena report error: " + e);
+        }
+    },
+
+    // Thoát giữa trận (nút "Thoát chiến đấu" / rời cảnh): mô phỏng nốt ván đang chạy + CÁC VÁN CÒN LẠI
+    // bằng chính engine với cùng seed — chỉ bỏ phần XEM, kết quả do trận quyết định.
+    finishAll: function(bm, layer) {
+        var m = bm && bm.darkArenaMatch;
+        if (!m || m.finished) return;
+        m.finished = true;
+        var mgr = BattleManager.shared();
+        if (mgr && mgr.isBattleInRunning) {
+            layer._arenaQuit = true;
+            try { mgr.runOutBattle(); } catch (e) { cc.log("dark arena runOutBattle error: " + e); }
+        }
+        this.capture(bm, layer);
+        for (var j = (Number(bm.darkRound) || 0) + 1; j < 3; j++) {
+            var bmj = m.bms[j];
+            if (!bmj) continue;
+            try {
+                var next = BattleManager.shared();
+                next.beginWithModle(bmj, true, m.seeds[j]);
+                next.runOutBattle();
+                this.capture(bmj, layer);
+            } catch (e) {
+                cc.log("dark arena next round error: " + e);
+                if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+            }
+        }
+        this.report(m);
+    },
+};
+
+/**
  * Created by Administrator on 2014/12/12.
  *
  * "布阵攻击阵容"界面
@@ -372,6 +579,14 @@ var ShadowEmbattleView = BaseLayer.extend({
                 var errorcode = pkgReader.getPkgError(data);
                 if (errorcode) {
                     this._finishFightRequest();
+                    return;
+                }
+
+                // J64: server không sinh replay — nó cấp 3 seed + 3 đội thủ để CLIENT chạy 3 ván thật như
+                // PvE (đúng cách Đấu trường thường #117), rồi báo kết quả qua ArenaFightReport.
+                if (data.data && data.data.local_fight) {
+                    this._finishFightRequest();
+                    ShadowArenaLocal.start(this, data.data);
                     return;
                 }
 

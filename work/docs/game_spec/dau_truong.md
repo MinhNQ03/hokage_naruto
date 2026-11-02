@@ -51,7 +51,7 @@ gốc — chuỗi tiếng Việt hard-code, có shim `ccui` giả ở đầu fil
 | `MatcDarkhFighters` | `[]` | object khoá 1..5 (mỗi giá trị `fighter_id, player_name, player_lv, icon, fight_value, rank`) | `ShadowView.js:582-605` |
 | `PlayerDarkArenaInfo` | `[fighter_id]` | `def_heros_1..3` (JSON string hero record), `win_count` | `Shadow/ChallengeItemRender.js:53-66`, `zzz_record_fixes.js:8-11` (chú thích shape) |
 | `SetDarkArenaLineup` | `[1\|2, ids1, ids2, ids3]` | `{}` | `ShadowView.js:167`, `ShadowSetView.js:333`, `ShadowEmbattleView.js:367` |
-| `DarkArenaFight` | `[player_id]` | `useZip`, `fightData1`, `fightData2`, `fightData3` (replay 3 ván) | `ShadowEmbattleView.js:363-420` |
+| `DarkArenaFight` | `[player_id]` | `local_fight=1`, `seeds[3]`, `def_heros_1..3` (bản ghi `newHero` đầy đủ chỉ số), `def_name/def_lv/def_icon`, `foe_id` — client TỰ CHẠY 3 ván (mock không có engine sinh replay; J64 #139 theo cách `ArenaFight` #117). Kết quả báo `ArenaFightReport [foe_id, thắng_chung, "ván1,ván2,ván3", "seed1,seed2,seed3", replay1..3]` | `ShadowEmbattleView.js:363-420` (nhánh `local_fight`), `ShadowEmbattleView.js` `ShadowArenaLocal` |
 | `DarkArenaRank` | `[]` | `ranks[]` | `ShadowView.js:527-540` |
 | `DarkArenaFightHistory` / `DarkArenaFightHistoryInfo` | `[]` / `[id, ván]` | `history[]` / `history` | `ShadowFightNotes.js:38-51`, `NotesViewItemRender.js:91-144` |
 | `ReceiceDarkArenaRecordPoint` | `[]` | `point` (>0 ⇒ hiện `RewardView`; ≤0 ⇒ "Hiện không có thưởng để nhận") | `ShadowView.js:549-579` |
@@ -190,6 +190,10 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
   — `ShadowView.js:583-590`.
 - Replay: client kiểm `bm`, `result`, `seed`, `arena_protocol === 2`, `maxframetime > 0`, sai ⇒
   toast `ERROR_REPLAYDATA` (`PkTeamSet.js:533-541`).
+- Lôi Đài (J64): server KHÔNG sinh replay. `DarkArenaFight` trả `local_fight` + 3 seed + 3 đội thủ; mỗi
+  ván client chạy một `FightScene` thật (auto), ván 3 xong báo `ArenaFightReport` — server áp hạng và
+  lưu biên bản từng ván (`arena_replay.round*`) cho Lịch sử. Thoát giữa trận = chỉ bỏ phần XEM: client
+  mô phỏng nốt ván đang chạy + các ván còn lại bằng chính engine với cùng seed rồi báo kết quả THẬT.
 
 Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
 `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/ConfigData.json'));print([ (r['k'],r['v_string']) for r in d['global_var'] if 'ARENA' in r['k']])"`;

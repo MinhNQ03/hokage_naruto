@@ -289,10 +289,149 @@ function allTeamsEmpty() {
   return true;
 }
 
+// ------------------------------------------------------------------ trận 3 ván (J64)
+// Trận do CHÍNH CLIENT chạy, đúng cách Đấu trường thường (#117): server cấp 3 seed + đội thủ 1..3,
+// tiêu 1 lượt + đặt CD 600 s, rồi chờ client báo kết quả THẬT qua ArenaFightReport. Kết quả cả trận =
+// best-of-3 (`ShadowExplain_rule` điều 4: "first to achieve 2 wins as victory"; 5: thắng khi hạ hết
+// ninja đối phương; 6: hết giờ bên thủ thắng — cả hai do engine quyết định, server không đoán).
+const MATCH = require("./arena_match");
+const LIVE = require("./live_state");
+const REPLAY = require("./arena_replay");
+
+// Dòng hiển thị của 3 đội CÔNG (NotesView.js:23-33 đọc JSON mảng {hero_id, lv, quality, beast}).
+function atkDisplay(i) {
+  return JSON.stringify(atkIds(i).map((id) => {
+    const h = S.heroes[id] || {};
+    return { hero_id: Number(id), lv: Number(h.lv) || 1, quality: Number(h.quality) || 1, beast: 0 };
+  }));
+}
+// Mở trận: kiểm đủ điều kiện, TIÊU 1 lượt, đặt CD, giao 3 ván cho client chạy (`local_fight`).
+// Trả kèm 3 seed + 3 đội thủ ĐẦY ĐỦ chỉ số (`def_heros_*`, bản ghi `newHero` như arena_ladder.npcRow)
+// để client dựng FightScene y như PvE.
+function fight(params) {
+  const { E } = require("./errors");
+  const p = params || [];
+  const fid = Number(p[0]);
+  const fail = fightGate();
+  if (fail) return fail;
+  if (!isNpcId(fid)) return E.darkArenaFoe();
+  for (let i = 0; i < TEAMS; i++) {
+    if (!atkIds(i).length) return E.invalid("Hãy xếp ít nhất 1 ninja vào đội " + (i + 1) + " trước khi khiêu chiến");
+  }
+  const rank = npcRankOf(fid);
+  const foe = npcRow(rank);
+  const recs = roster(rank);
+  const seeds = [];
+  for (let i = 0; i < TEAMS; i++) seeds.push(1 + Math.floor(Math.random() * 2147483646));
+  const atkHeros = [];
+  for (let i = 0; i < TEAMS; i++) atkHeros.push(atkDisplay(i));
+  const defHeros = [foe.def_heros_1 || "[]", foe.def_heros_2 || "[]", foe.def_heros_3 || "[]"];
+  const b = bag();
+  const myRank0 = rankOf();
+  const me = {
+    fighter_id: Number(S.currentPlayerId()) || 0, player_name: String(S.attr.team_name || ""),
+    player_lv: Number(S.attr.team_lv) || 1, icon: Number(S.attr.icon) || 10020, heros: atkHeros,
+  };
+  // Trận trước mở mà chưa có kết quả (client biến mất trước khi báo): KHÔNG bịa kết quả cho nó, bỏ biên
+  // nhận rồi mở trận mới; lượt của trận cũ vẫn đã tiêu (cùng luật ArenaFight #117).
+  MATCH.take(S.getState(), "dark");
+  b.fightCount = (Number(b.fightCount) || 0) + 1;
+  LIVE.setCd(S.getState(), "dark");
+  MATCH.arm(S.getState(), {
+    foeId: fid, foeRank: rank, myRank: myRank0, seeds,
+    atk: me,
+    foe: {
+      fighter_id: fid, player_name: String(foe.player_name || ""), player_lv: Number(foe.player_lv) || 1,
+      icon: Number(foe.icon) || 10020, heros: defHeros,
+    },
+  }, "dark");
+  return {
+    skipReply: 0, local_fight: 1, fight_data: "", settled: false, reward: {},
+    arena_request_id: p[1],
+    foe_id: fid, def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
+    def_icon: Number(foe.icon) || 10020,
+    seeds,
+    def_heros_1: JSON.stringify(recs.slice(0, TEAM_SIZE)),
+    def_heros_2: JSON.stringify(recs.slice(TEAM_SIZE, TEAM_SIZE * 2)),
+    def_heros_3: JSON.stringify(recs.slice(TEAM_SIZE * 2, TEAM_SIZE * 3)),
+  };
+}
+
+// Áp kết quả THẬT của 3 ván — NƠI DUY NHẤT đổi hạng/ghi lịch sử Lôi Đài.
+// `wins` = [1|2, 1|2, 1|2] (1 = bên tấn công thắng ván đó, 2 = thua). Điều 7: chỉ đổi hạng khi THẮNG
+// cả trận và đối thủ hạng cao hơn (số hạng nhỏ hơn). Đối thủ là NPC nên không có state người khác.
+function settle(receipt, wins, isWin) {
+  const b = bag();
+  const myRank0 = Number(receipt.myRank) || rankOf();
+  const foeRank0 = Number(receipt.foeRank) || 0;
+  let rankChange = 0;
+  if (isWin && foeRank0 > 0 && myRank0 > foeRank0) {
+    b.rank = foeRank0;
+    rankChange = myRank0 - foeRank0;
+  }
+  const row = MATCH.note(S.getState(), receipt, isWin, rankChange, 0, true, wins);
+  return row || null;
+}
+
+// `ArenaFightReport` của Lôi Đài: [foe_id, thắng_chung 1|0, "ván1,ván2,ván3", "seed1,seed2,seed3",
+// replay1, replay2, replay3]. Không có trận đang mở / hạt giống sai / kết quả chung lệch số ván thắng
+// => TỪ CHỐI (không áp hạng). Biên bản chỉ lưu khi đúng dạng client đòi khi phát lại.
+function report(params) {
+  const { E } = require("./errors");
+  const p = params || [];
+  const st = S.getState();
+  const foeId = Number(p[0]);
+  const pend = MATCH.pending(st, "dark");
+  if (pend && Number(pend.foeId) === foeId) {
+    const wins = String(p[2] || "").split(",").map(Number).filter((x) => x === 1 || x === 2);
+    if (wins.length !== TEAMS) return E.invalid("kết quả trận Lôi Đài phải có đúng 3 ván");
+    const winCount = wins.filter((x) => x === 1).length;
+    const isWin = winCount >= 2;
+    if ((Number(p[1]) === 1) !== isWin) return E.invalid("kết quả chung không khớp số ván thắng");
+    const seeds = String(p[3] || "").split(",").map(Number).filter(Boolean);
+    if (seeds.length) {
+      const want = Array.isArray(pend.seeds) ? pend.seeds : [];
+      if (seeds.length !== TEAMS || !seeds.every((s, i) => Number(s) === Number(want[i]))) {
+        return E.invalid("hạt giống trận Lôi Đài không khớp — hãy vào lại trận");
+      }
+    }
+    const reps = [];
+    for (let i = 0; i < TEAMS; i++) reps.push(REPLAY.validRecord(p[4 + i], (pend.seeds || [])[i], wins[i] === 1));
+    MATCH.take(st, "dark");
+    const row = settle(pend, wins, isWin);
+    if (row) for (let i = 0; i < TEAMS; i++) if (reps[i]) REPLAY.putRound(row.id, i + 1, row, reps[i]);
+    return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: reps.filter(Boolean).length };
+  }
+  // Báo lặp cho ĐÚNG trận vừa áp: trả kết quả đã áp, không ghi thêm lần nữa.
+  const last = st && st.misc ? st.misc.darkArenaLast : null;
+  if (last && Number(last.foeId) === foeId && Number(last.isWin) === (Number(p[1]) === 1 ? 1 : 0)) {
+    return { isWin: Number(p[1]) === 1 ? 1 : 0, reward: {} };
+  }
+  return E.fightExpired();
+}
+
+// Nhật ký: mới nhất trước, giữ 20 dòng (ShadowFightNotes → ShadowNotesItemRender).
+function history() {
+  // Chỉ ĐỌC: không tự tạo mảng ở đây (delta_audit coi lệnh đọc là READ_ONLY, ghi state trong lệnh đọc
+  // là "đọc mà đổi state"). Dòng lịch sử do darkNote của arena_match.js tạo khi có kết quả thật.
+  return Array.isArray(S.arena.dark_history) ? S.arena.dark_history : [];
+}
+
+// Biên bản của MỘT ván trong dòng lịch sử (nút camera của NotesViewItemRender.js:91-144).
+function historyInfo(params) {
+  const p = params || [];
+  const id = Number(p[0]) || 0;
+  const round = Number(p[1]) || 0;
+  const row = history().find((r) => Number(r.id) === id);
+  if (!row) return { history: "" };
+  return { history: Object.assign({}, row, { fight_data: REPLAY.roundData(id, round) || "" }) };
+}
+
 module.exports = {
   NPC_BASE, MAX_RANK, START_MIN, START_MAX, DAILY_FIGHTS, TEAMS, TEAM_SIZE, MIN_HEROES,
   ACCRUE_FROM, ACCRUE_TO, TZ_OFFSET, ALLOW_FROM,
   openLv, maxPoint, bag, rankOf, ensureRank, addFights, hourRate, windowHours, accrue,
   roster, npcRow, isNpcId, npcRankOf, foeRanks, heroIcon,
   info, match, foe, rankList, claim, fightGate,
+  fight, report, settle, history, historyInfo,
 };

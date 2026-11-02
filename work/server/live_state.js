@@ -91,13 +91,29 @@ const FLAGS = [
     key: "arena_pending",
     where: "misc.arenaPending (arena_match.js, zz_arena.js ArenaFight -> ArenaFightReport)",
     ttlMs: TTL.ARENA_PENDING,
-    clear: (st) => { MATCH.take(st); },
+    clear: (st) => { MATCH.take(st, "arena"); },
     expired: (st, at) => {
-      const r = MATCH.pending(st);
+      const r = MATCH.pending(st, "arena");
       if (!r) return false;
       const now = at === undefined ? NOW() : at;
       if (now - (Number(r.at) || 0) * 1000 <= TTL.ARENA_PENDING) return false;
-      MATCH.take(st);
+      MATCH.take(st, "arena");
+      return true;
+    },
+  },
+  {
+    // J64: trận Lôi Đài 3 ván ĐANG CHẠY — cùng luật với arena_pending (lượt đã tiêu, chờ client báo kết
+    // quả THẬT); rớt kết nối/quá hạn thì BỎ biên nhận, KHÔNG bịa kết quả và không để cờ treo.
+    key: "dark_arena_pending",
+    where: "misc.darkArenaPending (arena_match.js, zzz_dark_arena.js DarkArenaFight -> ArenaFightReport)",
+    ttlMs: TTL.ARENA_PENDING,
+    clear: (st) => { MATCH.take(st, "dark"); },
+    expired: (st, at) => {
+      const r = MATCH.pending(st, "dark");
+      if (!r) return false;
+      const now = at === undefined ? NOW() : at;
+      if (now - (Number(r.at) || 0) * 1000 <= TTL.ARENA_PENDING) return false;
+      MATCH.take(st, "dark");
       return true;
     },
   },
@@ -114,6 +130,22 @@ const FLAGS = [
       const now = at === undefined ? NOW() : at;
       if (now - (Number(m.arenaLast.at) || 0) * 1000 <= TTL.SETTLE) return false;
       m.arenaLast = null;
+      return true;
+    },
+  },
+  {
+    // J64: biên nhận Lôi Đài vừa áp (hạng/lịch sử đã ghi) — giữ 10 phút để client báo lặp lại không ghi
+    // trùng; quá hạn thì thôi.
+    key: "dark_arena_settle",
+    where: "misc.darkArenaLast (zzz_dark_arena.js DarkArenaFight -> ArenaFightReport)",
+    ttlMs: 10 * MINUTE,
+    clear: (st) => { const m = st && st.misc; if (m) m.darkArenaLast = null; },
+    expired: (st, at) => {
+      const m = st && st.misc;
+      if (!m || !m.darkArenaLast) return false;
+      const now = at === undefined ? NOW() : at;
+      if (now - (Number(m.darkArenaLast.at) || 0) * 1000 <= TTL.SETTLE) return false;
+      m.darkArenaLast = null;
       return true;
     },
   },
@@ -152,6 +184,9 @@ const MISC_KINDS = {
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
   arenaLast: ["transient", "biên nhận trận Đấu Trường vừa áp, chờ ArenaFightReport", "arena_settle"],
   arenaPending: ["transient", "trận Đấu Trường do client chạy: đã tiêu lượt, chờ kết quả (quá hạn/rớt mạng thì BỎ, không bịa kết quả)", "arena_pending"],
+  // J64: Lôi Đài 3 ván do client chạy — biên nhận đang mở + biên nhận vừa áp (cùng luật arena*).
+  darkArenaPending: ["transient", "trận Lôi Đài do client chạy: đã tiêu lượt, chờ báo kết quả 3 ván (quá hạn/rớt mạng thì BỎ, không bịa kết quả)", "dark_arena_pending"],
+  darkArenaLast: ["transient", "biên nhận trận Lôi Đài vừa áp, chờ client báo lặp", "dark_arena_settle"],
   arenaFoes: ["progress", "5 đối thủ Đấu trường ĐANG hiện ở PkView (nút Đổi vẽ lại) — ArenaFight chỉ nhận đối thủ trong danh sách này"],
   groupLineup: ["progress", "đội hình thủ bang chiến (z_seed_guild.js, bug #87)"],
   giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
