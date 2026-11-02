@@ -628,6 +628,32 @@ async function main() {
   await runDevice(dRes3, { clientFile: mut6, request: (r) => { req6b.push(r.url); return null; } });
   check("ĐỐI CHỨNG ÂM D6: client bỏ luật tmp ⇒ TẢI LẠI src/b.js", countUrl(req6b, "/src/b.js") > 0);
 
+  // D6b. J54 (đo trên Waydroid): jsb.fileUtils.getFileSize trả CHUỖI ("21880"/"-1") ⇒ so `!==` với
+  // manifest (number) luôn sai ⇒ đã tải đủ vẫn báo "thiếu tệp trong tmp". Giả lập phải trả chuỗi y engine.
+  const fuProbe = UPD.makeFileUtils({ writableDir: dRes.writable, bundleDir: dRes.bundle }).api;
+  check("J54 giả lập getFileSize trả CHUỖI (tệp có = \"<size>\", tệp không có = \"-1\")",
+    typeof fuProbe.getFileSize(path.join(dRes.writable, "res_vn/project.manifest")) === "string" &&
+    fuProbe.getFileSize("res/khong-co-tệp.js") === "-1");
+  const dSize = materializeDevice(path.join(devRoot, "size-str"), base, pkgState(base));
+  const rSize = await runDevice(dSize);
+  check("J54 size là chuỗi vẫn áp được bản (HotfixFS.size ép về số)", rSize.restarted === true && deviceState(dSize) === "1.0.5.2",
+    JSON.stringify({ restarted: rSize.restarted, entered: rSize.entered, state: deviceState(dSize) }));
+  // ĐỐI CHỨNG ÂM: đúng hàm size CŨ (trả nguyên chuỗi) + so `!==` ⇒ FAIL, đúng lỗi "thiếu tệp trong tmp".
+  const dSizeNeg = materializeDevice(path.join(devRoot, "size-str-neg"), base, pkgState(base));
+  const mutSize = mutateClient(tmp, "old-size", [["return (isFinite(n) && n > 0) ? n : 0;", "return jsb.fileUtils.getFileSize(path) || 0;"]]);
+  const rSizeNeg = await runDevice(dSizeNeg, { clientFile: mutSize });
+  check("ĐỐI CHỨNG ÂM J54: client giữ size NGUYÊN CHUỖI (code cũ) ⇒ KHÔNG áp bản, báo thiếu tệp trong tmp",
+    rSizeNeg.entered === true && rSizeNeg.restarted !== true && deviceState(dSizeNeg) === null &&
+    (rSizeNeg.log || []).some((l) => /thiếu tệp trong tmp/.test(l)),
+    JSON.stringify({ restarted: rSizeNeg.restarted, state: deviceState(dSizeNeg), log: (rSizeNeg.log || []).slice(-2) }));
+  // J54: writeDataToFile trả false (máy thật trả boolean) ⇒ ghi hỏng thành LỖI TẢI, không áp bản nửa vời.
+  const dWrite = materializeDevice(path.join(devRoot, "write-fail"), base, pkgState(base));
+  const rWrite = await runDevice(dWrite, { failWrite: (file) => file.indexOf(path.sep + "res_vn_tmp" + path.sep) >= 0 });
+  check("J54 writeDataToFile trả false ⇒ không áp bản, vào game, không ghi trạng thái",
+    rWrite.entered === true && rWrite.restarted !== true && deviceState(dWrite) === null &&
+    tmpFiles(dWrite).filter((r) => !/_download\.json$/.test(r)).length === 0,
+    JSON.stringify({ restarted: rWrite.restarted, state: deviceState(dWrite), tmp: tmpFiles(dWrite) }));
+
   // D7. CHẾT GIỮA LÚC ÁP: marker ghi trước, trạng thái ghi CUỐI ⇒ lần mở sau hoàn tất từ marker + tmp.
   const dCrash = materializeDevice(path.join(devRoot, "crash"), base, pkgState(base));
   const markerOf = (d) => path.join(d.writable, "res_vn/_commit.json");

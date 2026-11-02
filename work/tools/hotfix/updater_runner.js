@@ -14,7 +14,7 @@ const CLIENT = path.join(__dirname, "../../client/src/AssetsManager.js");
 
 const ALLOWED_FS = [
   "getWritablePath", "getDataFromFile", "writeDataToFile", "writeStringToFile", "removeFile",
-  "createDirectory", "getFileSize", "renameFile", "purgeCachedEntries"
+  "createDirectory", "getFileSize", "isFileExist", "renameFile", "purgeCachedEntries"
 ];
 
 // ------------------------------------------------------------------ jsb.fileUtils trên ĐĨA THẬT
@@ -29,8 +29,13 @@ function makeFileUtils(opts) {
   const calls = { write: 0, rename: 0, remove: 0, purge: 0 };
   const api = {
     getWritablePath: function() { return root + (root.charAt(root.length - 1) === "/" ? "" : "/"); },
+    // Máy thật (Waydroid): getFileSize TRẢ CHUỖI, tệp không có = "-1" ⇒ giả lập phải y hệt engine,
+    // nếu trả số thì lỗi "size=21880 (string) ≠ want=21880 (number)" không tái hiện được.
     getFileSize: function(p) {
-      try { return fs.statSync(abs(p)).size; } catch (e) { return 0; }
+      try { return String(fs.statSync(abs(p)).size); } catch (e) { return "-1"; }
+    },
+    isFileExist: function(p) {
+      try { return fs.statSync(abs(p)).isFile(); } catch (e) { return false; }
     },
     getDataFromFile: function(p) {
       try {
@@ -38,19 +43,23 @@ function makeFileUtils(opts) {
         return new Uint8Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
       } catch (e) { return null; }
     },
+    // Máy thật: trả boolean; opts.failWrite cho test dựng ca "ghi hỏng".
     writeDataToFile: function(data, p) {
       const file = abs(p);
+      if (opts.failWrite && opts.failWrite(file)) return false;
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const u8 = data instanceof Uint8Array ? data : new Uint8Array(data);
       fs.writeFileSync(file, Buffer.from(u8));
       calls.write += 1;
       if (opts.onWrite) opts.onWrite(file, u8.length);
+      return true;
     },
     writeStringToFile: function(text, p) {
       const file = abs(p);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, String(text));
       calls.write += 1;
+      return true;
     },
     removeFile: function(p) {
       const file = abs(p);

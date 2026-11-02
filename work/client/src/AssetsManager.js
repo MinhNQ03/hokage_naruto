@@ -179,8 +179,13 @@ var HotfixBytes = {
 
 // Bọc ĐÚNG các API fileUtils đã kiểm trên engine thật (API khác không dùng — máy thật không có).
 var HotfixFS = {
+    // Máy thật: getFileSize trả CHUỖI ("21880"), file không có = "-1" ⇒ phải ép về số, nếu không
+    // mọi phép so sánh size (fileMatches) luôn sai. Không hữu hạn hoặc âm ⇒ 0 (coi như không có tệp).
     size: function(path) {
-        try { return jsb.fileUtils.getFileSize(path) || 0; } catch (e) { return 0; }
+        try {
+            var n = Number(jsb.fileUtils.getFileSize(path));
+            return (isFinite(n) && n > 0) ? n : 0;
+        } catch (e) { return 0; }
     },
     exists: function(path) { return HotfixFS.size(path) > 0; },
     readBytes: function(path) {
@@ -196,14 +201,16 @@ var HotfixFS = {
         try { return JSON.parse(text); } catch (e) { return null; }
     },
     writeBytes: function(bytes, path) {
-        try { jsb.fileUtils.writeDataToFile(bytes, path); return true; } catch (e) { return false; }
+        // Máy thật: writeDataToFile trả boolean — ghi hỏng PHẢI thành lỗi tải, không coi như xong.
+        try { return !!jsb.fileUtils.writeDataToFile(bytes, path); } catch (e) { return false; }
     },
     writeText: function(text, path) { return HotfixFS.writeBytes(HotfixBytes.encode(text), path); },
     remove: function(path) {
         try { jsb.fileUtils.removeFile(path); return true; } catch (e) { return false; }
     },
     mkdirp: function(dir) {
-        try { jsb.fileUtils.createDirectory(dir); return true; } catch (e) { return false; }
+        // Máy thật: createDirectory trả boolean — trả đúng kết quả.
+        try { return !!jsb.fileUtils.createDirectory(dir); } catch (e) { return false; }
     },
     // renameFile(dir, oldName, newName): cùng một "dir" nhưng oldName/newName được phép có thư mục con,
     // nên chuyển được res_<lang>_tmp/src/a.js → res_<lang>/src/a.js (cùng ổ đĩa).
@@ -422,8 +429,16 @@ HotfixUpdater.prototype.onRemoteVersion = function(remoteVersion) {
         }
         self.target = target;
         // J53: tính plan() MỘT lần rồi dùng cho cả câu hỏi và lúc tải — không tính lại.
-        var plan = self.plan();
-        var needBytes = self.planBytes(plan);
+        // Bọc try/catch: lỗi bất ngờ khi tính kế hoạch KHÔNG được để màn tải kẹt.
+        var plan = null, needBytes = 0;
+        try {
+            plan = self.plan();
+            needBytes = self.planBytes(plan);
+        } catch (e) {
+            cc.log("Hotfix: lỗi tính kế hoạch cập nhật (" + (e && e.message ? e.message : e) + ") — vào game.");
+            self.enter();
+            return;
+        }
         // Không có wifi MỚI hỏi, và chỉ khi phải tải từ 5 MB (bản vài KB tải luôn, không chặn người chơi).
         if (!self.inWifi() && plan.downloads.length && needBytes >= HOTFIX_CONFIRM_BYTES) {
             // Giữ đúng hành vi cũ: hỏi trước khi tải bằng 3G; "Không" ⇒ vào game. Kèm dung lượng.
