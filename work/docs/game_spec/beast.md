@@ -40,3 +40,6 @@ Nguồn: bảng `beast` (90 dòng = 9 vĩ thú × 10 cấp), `global_var` (`BEAS
 | `UpgradeBeastByStone` | `handlers/zzz_beast.js` | **đúng (T12)** | cần **VIP 7** (mã 16001), 500 KC → +5000 exp, đếm `DailyInfo.dailyCount.BEAST_STONE_EXP`, lượt/ngày theo dòng `goods2` **14001** của VIP hiện tại; đầy cấp → lỗi; push `Beast` MỘT bản ghi |
 | `UpgradeBeastByEquip` | `handlers/zzz_beast.js` | **đúng (T12)** | exp = `equip.forge_coin` / `item.add_weishou_exp`; vàng = `min(exp, expToMax) × BEAST_EQUIP_PER_GOLD` (phần tràn quá cấp 10 KHÔNG mất vàng); đầy cấp → lỗi; push một bản ghi |
 
+
+## Luật từ chủ game (2026-11-02)
+Hồn bị tiêu khi Giải ấn: có 40 hồn, Nhị Vĩ cần 40 thì mở xong còn 0 hồn. Thiếu hồn thì từ chối, không trừ.
