@@ -12,7 +12,7 @@
 // Chạy: MOCK_PORT=8941 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j41,public" node work/tools/tests/t11_plunder.js
 const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const MINERAL = require(path.join(__dirname, "../../server/mineral_state"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const URL = process.env.MOCK_URL || "ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc";
@@ -32,24 +32,7 @@ function auth(api, args) {
 }
 
 function connect() {
-  const ws = new WebSocket(URL);
-  const pushes = [];
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].indexOf(pkg.func_name) >= 0) { pushes.push(pkg); return; }
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws, pushes,
-    close: () => ws.close(),
-    ask: (fn, params) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 5000);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(URL, { defaultTimeoutMs: 5000 });
 }
 
 const D = (r) => (r && r.data) || {};

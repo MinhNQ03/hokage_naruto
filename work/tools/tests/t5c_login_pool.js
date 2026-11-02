@@ -12,7 +12,7 @@ const path = require("path");
 const fs = require("fs");
 const http = require("http");
 const { spawn } = require("child_process");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const { pool } = require(path.join(__dirname, "../../server/db/config"));
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -52,20 +52,7 @@ function startMock() {
 }
 
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
-  let pending = null;
-  ws.on("message", (raw) => {
-    const pkg = JSON.parse(raw.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  ws.on("error", () => {});
-  const ask = (fn, params, ms = 25000) => new Promise((res) => {
-    const t = setTimeout(() => { pending = null; res({ timeout: true }); }, ms);
-    pending = (pkg) => { clearTimeout(t); res(pkg); };
-    ws.send(JSON.stringify({ func_name: fn, params }));
-  });
-  return new Promise((r) => ws.on("open", () => r({ ws, ask })));
+  return WSC.connect(PORT, { defaultTimeoutMs: 25000 });
 }
 
 (async () => {
