@@ -546,9 +546,11 @@ var ShopNinja = BaseLayer.extend({
 
     // 检查是否有可卖物品
     checkoutSellItem:function() {
+        // J77: chỉ món CÒN số lượng mới là món bán được — dòng amount 0 (túi cũ còn sót) không được
+        // hiện trong popup, và tổng tiền = 0 thì không mở popup "Bán Da Thú ngay?".
         var sellItems = [];
         for(var i in gamePlayer.items) {
-            if(gamePlayer.items[i].bag_type == ITEMTYPE_SELLMONEY) {
+            if(gamePlayer.items[i].bag_type == ITEMTYPE_SELLMONEY && Number(gamePlayer.items[i].amount) > 0) {
                 sellItems.push(gamePlayer.items[i]);
             }
         }
@@ -560,7 +562,12 @@ var ShopNinja = BaseLayer.extend({
             arr.push(sellItems[i]);
         }
 
-        if(arr.length > 0) {
+        var money = 0;
+        for(var i = 0; i < arr.length; i++) {
+            money += Number(arr[i].amount) * Number(arr[i].config.sell_price || 0);
+        }
+
+        if(arr.length > 0 && money > 0) {
             var view = new ShopSellView(arr, this);
             this.addChild(view, 5);
         }

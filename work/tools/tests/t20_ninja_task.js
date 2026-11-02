@@ -254,6 +254,66 @@ function sectionB() {
 }
 
 // ======================================================================================
+// D. J77 — dòng túi số lượng 0 KHÔNG được sinh ra và không được đem bán
+//    Gốc: `Player.js` updateItem/updateEquip tạo DÒNG MỚI khi push amount <= 0 cho món chưa có
+//    (`Player.js:590-594`) ⇒ `ShopNinja.checkoutSellItem` (:548) thấy 5 món 0 để bán.
+// ======================================================================================
+const GUARD = /\|\|\s*data\.amount\s*<=\s*0\s*\)\s*\{\s*return\s*\}/; // "guard đứng ngay trước khi tạo dòng"
+function sectionD() {
+  const PL = fs.readFileSync(path.join(CLIENT, "baseModel/Player.js"), "utf8");
+  const seg = (src, a, b) => src.slice(src.indexOf(a + ":function"), src.indexOf(b + ":function"));
+  const eq = seg(PL, "updateEquip", "updateItem");
+  const it = seg(PL, "updateItem", "updateNinjaTool");
+  const tl = seg(PL, "updateNinjaTool", "updateTactics");
+  check(GUARD.test(eq) && eq.indexOf("this.equips.push") > eq.search(GUARD),
+    "D1 client updateEquip: amount <= 0 (món chưa có trong túi) KHÔNG tạo dòng mới — guard đứng trước this.equips.push");
+  check(GUARD.test(it) && it.indexOf("this.items.push") > it.search(GUARD),
+    "D2 client updateItem: amount <= 0 KHÔNG tạo dòng mới — guard đứng trước this.items.push");
+  check(GUARD.test(tl) && tl.indexOf("this.ninjaTools.push") > tl.search(GUARD),
+    "D3 client updateNinjaTool: amount <= 0 KHÔNG tạo dòng mới (đã đúng từ trước, giữ nguyên)");
+  const SH = fs.readFileSync(path.join(CLIENT, "modules/shop/ShopNinja.js"), "utf8");
+  const co = (SH.split("checkoutSellItem:function")[1] || "").split("onExit")[0];
+  check(/amount\)\s*>\s*0/.test(co) && /money\s*>\s*0/.test(co),
+    "D4 client checkoutSellItem: chỉ nhận món amount > 0 và tổng tiền > 0 mới mở popup \"Bán Da Thú ngay?\"");
+  // ---- server: addItem/addEquip/addTool(id, 0) không đổi gì, không push ----
+  const S = require(path.join(SERVER, "state"));
+  const prev = S.getState();
+  S.setState(S.makeState());
+  S.addItem(14999, 0); S.addEquip(21999, 0); S.addTool(30999, 0);
+  const zero = S.takePushes();
+  check(!(14999 in S.items) && !(21999 in S.equips) && !(30999 in S.tools) && zero.length === 0,
+    "D5 server state.js: addItem/addEquip/addTool(id, 0) không tạo dòng (túi " + Object.keys(S.items).length +
+    "/" + Object.keys(S.equips).length + "/" + Object.keys(S.tools).length + ") và 0 push (nhận " + zero.length + ")");
+  S.addItem(14001, 3);
+  const p1 = S.takePushes();
+  S.addItem(14001, -3);
+  const p2 = S.takePushes();
+  check(p1.length === 1 && p1[0].data.item.amount === 3 && p2.length === 1 && p2[0].data.item.amount === 0,
+    "D5b server: n > 0 vẫn push số mới (3) và tiêu hết stack vẫn push amount 0 (tín hiệu XOÁ dòng cho client)");
+  S.setState(prev);
+  // ---- đối chứng âm: nguyên văn 3 hàm của code CŨ (trước commit sửa J77) ----
+  const oldSt = execFileSync("git", ["show", BASE_COMMIT + ":work/server/state.js"],
+    { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+  const oldFunc = (name) => (oldSt.match(new RegExp("function " + name + "\\(id, n\\) \\{[\\s\\S]*?\\n\\}")) || [""])[0];
+  const fake = { items: {}, pushed: [], push: (f, d) => fake.pushed.push(d) };
+  new Function("current", oldFunc("addItem") + "\naddItem(14001, 0);")(fake);
+  check(14001 in fake.items && fake.pushed.length === 1 && fake.pushed[0].item.amount === 0,
+    "D6 đối chứng âm: addItem code cũ với n = 0 TẠO dòng mới item_id=" + (fake.pushed[0] || {}).item.item_id +
+    " amount=" + (fake.pushed[0] || {}).item.amount + " + push ⇒ phép kiểm D5 bắt được");
+  const oldPl = execFileSync("git", ["show", BASE_COMMIT + ":work/client/src/baseModel/Player.js"],
+    { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+  const oldIt = seg(oldPl, "updateItem", "updateNinjaTool");
+  const oldEq = seg(oldPl, "updateEquip", "updateItem");
+  check(!GUARD.test(oldIt) && !GUARD.test(oldEq),
+    "D7 đối chứng âm: updateItem/updateEquip của code cũ KHÔNG có guard amount <= 0 ⇒ phép kiểm D1/D2 bắt được");
+  const oldSh = execFileSync("git", ["show", BASE_COMMIT + ":work/client/src/modules/shop/ShopNinja.js"],
+    { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+  const oldCo = (oldSh.split("checkoutSellItem:function")[1] || "").split("onExit")[0];
+  check(!/amount\)\s*>\s*0/.test(oldCo) && !/money\s*>\s*0/.test(oldCo),
+    "D8 đối chứng âm: checkoutSellItem của code cũ nhận cả món amount 0 và mở popup khi tổng tiền = 0 ⇒ D4 bắt được");
+}
+
+// ======================================================================================
 // C. MOCK THẬT — 3 lỗi #150/#151/#152
 // ======================================================================================
 async function sectionC(mock) {
@@ -478,6 +538,34 @@ async function sectionC(mock) {
     "C8 #150 taskView tách rõ tiến độ chuỗi (done) với lượt ngày (today/total)");
 }
 
+// ======================================================================================
+// E. J77 qua WS trên MOCK THẬT — luồng sinh ra dòng 0: bán HẾT một stack ⇒ server gọi
+//    addItem(id, -n) với số còn lại = 0. Client giờ chỉ NHẬN tín hiệu xoá, không tạo dòng mới.
+// ======================================================================================
+async function sectionE(mock) {
+  const acc = await account("j77");
+  const cfgOf = (i) => CONF.item.filter((r) => Number(r.id) === Number(i))[0] || {};
+  const b0 = await bag(acc.s);
+  const id = Number(b0[30601] > 0 ? 30601 : Object.keys(b0).filter((k) => b0[k] > 0)[0]);
+  const qty = Number(b0[id]);
+  const price = Number(cfgOf(id).sell_price) || 0;
+  const a0 = await attr(acc.s);
+  const mark = acc.s.pushes.length;
+  const sold = await acc.s.ask("SellItem", [id, qty]);
+  const a1 = await attr(acc.s);
+  const b1 = await bag(acc.s);
+  const itemPushes = acc.s.pushes.slice(mark).filter((p) => p.func_name === "Item");
+  const zeroPush = itemPushes.filter((p) => Number(p.data.item.item_id) === id)[0];
+  check(!ERR(sold) && Number(a1.gold) - Number(a0.gold) === price * qty,
+    "E1 WS SellItem(" + id + " × " + qty + ") bán cả stack: vàng +" + (Number(a1.gold) - Number(a0.gold)) +
+    " (kỳ vọng " + price * qty + ") " + errText(sold));
+  check(!!zeroPush && Number(zeroPush.data.item.amount) === 0 && !(id in b1),
+    "E2 WS: push Item cuối cùng của món vừa bán hết là amount 0 (tín hiệu XOÁ dòng) và BagInfo KHÔNG còn dòng " + id);
+  check(itemPushes.every((p) => b0[Number(p.data.item.item_id)] !== undefined),
+    "E3 WS: không có push Item nào cho món CHƯA có trong túi — đúng dạng dòng mới số lượng 0 của J77 (" +
+    itemPushes.map((p) => p.data.item.item_id + ":" + p.data.item.amount).join(", ") + ")");
+}
+
 (async () => {
   console.log("== mock=" + PORT + " db=" + process.env.PGDATABASE + " schema=" + SCHEMA + " ==");
   await sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
@@ -487,7 +575,9 @@ async function sectionC(mock) {
   try {
     sectionA();
     sectionB();
+    sectionD();
     await sectionC(mock);
+    await sectionE(mock);
   } finally {
     await stopMock(mock);
   }
