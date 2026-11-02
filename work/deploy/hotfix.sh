@@ -3,17 +3,23 @@
 #
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.1   # phát hành
 #   bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.1 --dry-run         # chỉ in việc sẽ làm
-#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback                          # lùi về bản trước
-#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to 1.0.5.1            # lùi/chuyển về bản chỉ định
+#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback \
+#        --base dist/hokage-naruto-1.0.5.apk                                      # LÙI = ROLL-FORWARD
+#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to 1.0.5.1 --base ...
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status                            # bản đang phát hành
 #
 # Bản cập nhật do `node work/tools/hotfix/make.js` sinh ra (thư mục <out>/<lang>/<version>).
 # Trên VPS: /var/lib/ninja/hotfix/<lang>/releases/<version>/ + symlink `current` (đổi NGUYÊN TỬ bằng
 # rename(2)) — máy chủ game phát đúng thư mục đó qua /static/hotfix/<lang>/... (HOTFIX_DIR).
-# Lùi bản = đổi symlink về bản trước trong `history`, KHÔNG xoá bản mới ⇒ phát hành lại được ngay.
+#
+# LÙI BẢN = ROLL-FORWARD (T14/J49b): KHÔNG trỏ symlink về bản cũ nữa. Client AssetsManager chỉ tải khi
+# version server MỚI HƠN version trong máy, nên trỏ về bản cũ thì máy đã nhận bản mới vẫn giữ nguyên bản
+# hỏng (và bộ của bản cũ cũng thiếu tệp mà bản sau đã đổi ⇒ 404). Vì vậy --rollback đọc history/releases
+# trên VPS, sinh một BẢN MỚI version cao hơn mọi bản đã phát với nội dung ĐÚNG BẰNG bản đích, rồi đẩy +
+# kích hoạt nguyên tử như một lần phát hành bình thường (vẫn qua hotfix_verify).
 #
 # Địa chỉ VPS KHÔNG nằm trong repo: NINJA_VPS hoặc --host. Khoá mặc định ~/.ssh/ninja_vps_ed25519.
-# SSH_BIN để test (dry-run + ssh giả như work/tools/tests/t9_deploy.sh) — không cần VPS thật.
+# SSH_BIN / --from / --out để test (ssh giả, bộ releases đã tải sẵn) — không cần VPS thật.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
@@ -30,10 +36,17 @@ TO=""
 STATUS=0
 DRY=0
 FORCE=0
+BASE=""
+FROM=""
+OUT=${HOTFIX_OUT:-$REPO/work/hotfix-out}
+SSH_READY=0
+TMP_SRC=""
 
-usage() { sed -n '2,20p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,26p' "$0"; exit "${1:-0}"; }
 die() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
 log() { printf '[hotfix] %s\n' "$*"; }
+cleanup() { if [ -n "$TMP_SRC" ]; then rm -rf "$TMP_SRC"; fi; return 0; }
+trap cleanup EXIT
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -49,6 +62,9 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1 ;;
     --dry-run) DRY=1 ;;
     --yes|-y) YES=1 ;;
+    --base) BASE=${2:-}; shift ;;
+    --from) FROM=${2:-}; shift ;;
+    --out) OUT=${2:-}; shift ;;
     -h|--help) usage 0 ;;
     *) die "tham số lạ: $1 (xem --help)" ;;
   esac
@@ -56,6 +72,47 @@ while [ $# -gt 0 ]; do
 done
 
 command -v node >/dev/null 2>&1 || die "cần node trên máy dev (kiểm manifest)"
+
+# Tệp KHỞI ĐỘNG: bản cập nhật sửa hỏng nhóm này thì app chết TRƯỚC khi AssetsManager chạy ⇒ máy đã nhận
+# KHÔNG tự tải lại được bản sửa (roll-forward cũng phải qua AssetsManager). Cảnh báo RÕ, không chặn.
+warn_boot_critical() {
+  local hit
+  hit=$(cd "$1" && find . -type f \( -name 'AssetsManager.js' -o -name 'InitScene.js' -o -name 'Files.js' -o -name 'main.js' \) \
+        | sed 's|^\./||' | sort | tr '\n' ' ')
+  [ -n "$hit" ] || return 0
+  log "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  log "CẢNH BÁO: bộ này sửa tệp KHỞI ĐỘNG: $hit"
+  log "Nếu bản sửa đó hỏng, app chết TRƯỚC khi AssetsManager chạy ⇒ máy đã nhận KHÔNG tự cứu được"
+  log "(kể cả --rollback, vì rollback cũng phải đi qua AssetsManager). Kiểm trên máy thật"
+  log "(Waydroid/iPhone) TRƯỚC khi phát hành, hoặc chuẩn bị sẵn gói mới để người chơi tải lại."
+  log "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+}
+
+# ---------------------------------------------------------------- SSH (giống update.sh)
+ssh_run() { "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "$@"; }
+ssh_connect() {
+  [ "$SSH_READY" = 0 ] || return 0
+  [ -n "$HOST" ] || die "chưa có địa chỉ VPS — đặt NINJA_VPS=<ip> hoặc --host root@<ip>"
+  SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -p "$PORT")
+  if [ -z "$IDENTITY" ] && [ -f "$HOME/.ssh/ninja_vps_ed25519" ]; then IDENTITY="$HOME/.ssh/ninja_vps_ed25519"; fi
+  if [ -n "$IDENTITY" ]; then SSH_OPTS+=(-i "$IDENTITY" -o IdentitiesOnly=yes); fi
+  case "$HOST" in
+    *@*) REMOTE_USER=${HOST%@*} ;;
+    *)   REMOTE_USER=root; HOST="root@$HOST"; log "không ghi user@ → dùng $HOST" ;;
+  esac
+  if [ "$REMOTE_USER" = root ]; then SUDO=""; else SUDO="sudo -n "; fi
+  log "SSH tới $HOST (cổng $PORT${IDENTITY:+, khoá $IDENTITY})…"
+  ssh_run true || die "không SSH được tới $HOST"
+  SSH_READY=1
+}
+# Công cụ kiểm + script thao tác: đặt cạnh dữ liệu, KHÔNG nằm trong thư mục phát hành.
+remote_tools() {
+  ssh_run "${SUDO}mkdir -p '$REMOTE_DIR' && ${SUDO}chmod 755 '$REMOTE_DIR'" || die "không tạo được $REMOTE_DIR trên VPS"
+  "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "${SUDO}tee '$REMOTE_DIR/.hotfix_verify.js' >/dev/null" < "$HERE/hotfix_verify.js" || die "không đẩy được hotfix_verify.js"
+  "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "${SUDO}tee '$REMOTE_DIR/.hotfix_remote.sh' >/dev/null" < "$HERE/hotfix_remote.sh" || die "không đẩy được hotfix_remote.sh"
+}
+remote() { ssh_run "${SUDO}HOTFIX_FORCE=$FORCE bash '$REMOTE_DIR/.hotfix_remote.sh' '$REMOTE_DIR' $*"; }
+REL_REMOTE="$REMOTE_DIR/$LANG"
 
 # ---------------------------------------------------------------- 1. kiểm bản cập nhật TRƯỚC khi đẩy
 if [ "$ROLLBACK" = 0 ] && [ "$STATUS" = 0 ]; then
@@ -67,63 +124,118 @@ if [ "$ROLLBACK" = 0 ] && [ "$STATUS" = 0 ]; then
     LANG=$(node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const x=/\/static\/hotfix\/([a-z]{2,3})\/$/.exec(String(m.packageUrl||""));process.stdout.write(x?x[1]:"")' "$DIR/project.manifest")
   fi
   [ -n "$LANG" ] || die "không suy ra được --lang từ project.manifest"
+  REL_REMOTE="$REMOTE_DIR/$LANG"
   VER=$(node -e 'process.stdout.write(String(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).version))' "$DIR/version.manifest")
   [ "$(basename "$DIR")" = "$VER" ] || die "tên thư mục phải = version $VER"
 else
   [ -n "$LANG" ] || LANG="vn"
+  REL_REMOTE="$REMOTE_DIR/$LANG"
 fi
 
-# ---------------------------------------------------------------- 2. chế độ chỉ in (không gọi mạng)
-REL_REMOTE="$REMOTE_DIR/$LANG"
+# ---------------------------------------------------------------- 2. LÙI BẢN = ROLL-FORWARD
+prev_in_history() {  # prev_in_history <history-file> <version đang phát> → bản đứng TRƯỚC
+  awk -v c="$2" 'BEGIN{last=""} {if ($0==c) {print last; exit} last=$0}' "$1" 2>/dev/null
+}
+resolve_target() {  # resolve_target <thư mục nguồn> → in version đích
+  local dst=$1 cur prev
+  if [ -n "$TO" ]; then printf '%s\n' "$TO"; return 0; fi
+  cur=$(cat "$dst/current" 2>/dev/null || true)
+  cur=${cur%/}; cur=${cur##*/}
+  [ -n "$cur" ] || die "không đọc được bản đang phát hành — chọn bản đích bằng --to <version>"
+  [ -f "$dst/history" ] || die "không có history để biết bản trước (chọn bản đích bằng --to <version>)"
+  prev=$(prev_in_history "$dst/history" "$cur")
+  [ -n "$prev" ] || die "không còn bản TRƯỚC $cur trong history (chọn bản đích bằng --to <version>)"
+  printf '%s\n' "$prev"
+}
+fetch_states() {  # fetch_states <thư mục đích>: history + releases list + project.manifest từng bản
+  local dst=$1 rel="$REMOTE_DIR/$LANG" v
+  mkdir -p "$dst/releases"
+  ssh_run "cat '$rel/history' 2>/dev/null || true" > "$dst/history" || true
+  ssh_run "readlink '$rel/current' 2>/dev/null || true" > "$dst/current" || true
+  ssh_run "ls -1 '$rel/releases' 2>/dev/null || true" > "$dst/releases.list" || true
+  [ -s "$dst/releases.list" ] || die "trên VPS chưa có bản nào trong $rel/releases — không có gì để lùi"
+  while IFS= read -r v; do
+    case "$v" in ''|.|..|*[!0-9.]*) continue ;; esac
+    mkdir -p "$dst/releases/$v"
+    ssh_run "cat '$rel/releases/$v/project.manifest'" > "$dst/releases/$v/project.manifest" \
+      || die "không đọc được project.manifest của bản $v trên VPS"
+    [ -s "$dst/releases/$v/project.manifest" ] || die "project.manifest của bản $v rỗng/hỏng trên VPS"
+  done < "$dst/releases.list"
+}
+fetch_target_dir() {  # fetch_target_dir <thư mục nguồn> <version>: tải CẢ thư mục release (lấy nội dung tệp)
+  local dst=$1 v=$2 rel="$REMOTE_DIR/$LANG"
+  [ -f "$dst/releases/$v/project.manifest" ] || die "bản $v không có trên VPS (đang có: $(tr '\n' ' ' < "$dst/releases.list"))"
+  "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "${SUDO}tar czf - -C '$rel/releases/$v' ." > "$dst/target.tar.gz" \
+    || die "không tải được bản $v từ VPS"
+  tar xzf "$dst/target.tar.gz" -C "$dst/releases/$v" || die "giải nén bản $v hỏng"
+  rm -f "$dst/target.tar.gz"
+}
+
+if [ "$ROLLBACK" = 1 ]; then
+  if [ -z "$FROM" ] && [ "$DRY" = 1 ]; then
+    log "(dry-run) LÙI BẢN = ROLL-FORWARD: không trỏ symlink về bản cũ, mà sinh BẢN MỚI"
+    log "  version = cao hơn MỌI version đã từng phát (đọc $REMOTE_DIR/$LANG/history + releases/)"
+    log "  nội dung = đúng bản đích ${TO:-<bản đứng trước bản đang phát trong history>}"
+    log "  tệp phát đi = mọi khoá mà máy ở BẤT KỲ bản đã phát nào cần tải để về bản đích"
+    log "  gói gốc (cho khoá bản đích trùng gói): ${BASE:-<chưa truyền --base — cần nếu báo thiếu>}"
+    log "  sẽ: tải releases (chỉ đọc) → dựng bộ + hotfix_verify (máy dev) → đẩy + activate nguyên tử"
+    log "(dry-run) KHÔNG kết nối mạng"
+    exit 0
+  fi
+  if [ -z "$FROM" ]; then
+    [ -n "$HOST" ] || die "chưa có địa chỉ VPS — đặt NINJA_VPS=<ip> hoặc --host root@<ip>"
+    ssh_connect
+    TMP_SRC=$(mktemp -d "${TMPDIR:-/tmp}/hotfix-states.XXXXXX")
+    log "đọc lịch sử phát hành trên VPS (chỉ ĐỌC, chưa đổi gì)…"
+    fetch_states "$TMP_SRC"
+    SRC=$TMP_SRC
+  else
+    SRC=$(cd "$FROM" && pwd)
+    [ -d "$SRC/releases" ] || die "không thấy $SRC/releases — --from phải trỏ thư mục có releases/<version>/"
+  fi
+  V=$(resolve_target "$SRC")
+  log "bản đích: $V — tải nội dung bản đó về máy dev…"
+  if [ -z "$FROM" ]; then fetch_target_dir "$SRC" "$V"; fi
+  BUILD_ARGS=(--from "$SRC" --to "$V" --out "$OUT" --lang "$LANG")
+  if [ -n "$BASE" ]; then BUILD_ARGS+=(--base "$BASE"); fi
+  DIR=$(node "$HERE/../tools/hotfix/rollback.js" "${BUILD_ARGS[@]}") \
+    || die "dựng bản roll-forward thất bại — KHÔNG đổi gì trên VPS (bản đang phát vẫn nguyên)"
+  DIR=$(cd "$DIR" && pwd)
+  VER=$(basename "$DIR")
+  node "$HERE/hotfix_verify.js" "$DIR" --write-sums || die "bản roll-forward không hợp lệ — KHÔNG đẩy lên VPS"
+  warn_boot_critical "$DIR"
+  log "đã dựng bản roll-forward $VER (nội dung = $V) tại $DIR"
+  if [ "$DRY" = 1 ]; then
+    log "(dry-run) KHÔNG đẩy lên VPS"
+    exit 0
+  fi
+fi
+
+# ---------------------------------------------------------------- 3. chế độ chỉ in (không gọi mạng)
 if [ "$DRY" = 1 ]; then
   log "(dry-run) đích $HOST:${REMOTE_DIR:-?} (cổng $PORT)"
   if [ "$STATUS" = 1 ]; then log "  sẽ chạy: bash $REL_REMOTE/.hotfix_remote.sh $REMOTE_DIR status $LANG"; fi
-  if [ "$ROLLBACK" = 1 ]; then
-    log "  sẽ đổi symlink nguyên tử: $REL_REMOTE/current → releases/${TO:-<bản trước trong history>}"
-  else
-    log "  kiểm: PASS (md5 + manifest) cho $DIR"
-    log "  sẽ đẩy $DIR (nén tar.gz) → $REL_REMOTE/releases/$VER/"
-    log "  sẽ đổi symlink nguyên tử: cd $REL_REMOTE && ln -s releases/$VER .current.new && mv -T .current.new current"
-    log "  lùi bản sau đó bằng: NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback"
-  fi
+  log "  kiểm: PASS (md5 + manifest) cho $DIR"
+  warn_boot_critical "$DIR"
+  log "  sẽ đẩy $DIR (nén tar.gz) → $REL_REMOTE/releases/$VER/"
+  log "  sẽ đổi symlink nguyên tử: cd $REL_REMOTE && ln -s releases/$VER .current.new && mv -T .current.new current"
+  log "  lùi bản sau đó bằng: NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --base <gói>"
   log "(dry-run) KHÔNG kết nối mạng"
   exit 0
 fi
 
-[ -n "$HOST" ] || die "chưa có địa chỉ VPS — đặt NINJA_VPS=<ip> hoặc --host root@<ip>"
-
-# ---------------------------------------------------------------- 3. SSH (giống update.sh)
-SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -p "$PORT")
-if [ -z "$IDENTITY" ] && [ -f "$HOME/.ssh/ninja_vps_ed25519" ]; then IDENTITY="$HOME/.ssh/ninja_vps_ed25519"; fi
-if [ -n "$IDENTITY" ]; then SSH_OPTS+=(-i "$IDENTITY" -o IdentitiesOnly=yes); fi
-case "$HOST" in
-  *@*) REMOTE_USER=${HOST%@*} ;;
-  *)   REMOTE_USER=root; HOST="root@$HOST"; log "không ghi user@ → dùng $HOST" ;;
-esac
-if [ "$REMOTE_USER" = root ]; then SUDO=""; else SUDO="sudo -n "; fi
-ssh_run() { "$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "$@"; }
-
-log "SSH tới $HOST (cổng $PORT${IDENTITY:+, khoá $IDENTITY})…"
-ssh_run true || die "không SSH được tới $HOST"
-ssh_run "${SUDO}mkdir -p '$REMOTE_DIR' && ${SUDO}chmod 755 '$REMOTE_DIR'" || die "không tạo được $REMOTE_DIR trên VPS"
-# Công cụ kiểm + script thao tác: đặt cạnh dữ liệu, KHÔNG nằm trong thư mục phát hành.
-"$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "${SUDO}tee '$REMOTE_DIR/.hotfix_verify.js' >/dev/null" < "$HERE/hotfix_verify.js" || die "không đẩy được hotfix_verify.js"
-"$SSH_BIN" "${SSH_OPTS[@]}" "$HOST" "${SUDO}tee '$REMOTE_DIR/.hotfix_remote.sh' >/dev/null" < "$HERE/hotfix_remote.sh" || die "không đẩy được hotfix_remote.sh"
-remote() { ssh_run "${SUDO}HOTFIX_FORCE=$FORCE bash '$REMOTE_DIR/.hotfix_remote.sh' '$REMOTE_DIR' $*"; }
-
+# ---------------------------------------------------------------- 4. đọc trạng thái / đẩy
 if [ "$STATUS" = 1 ]; then
+  ssh_connect
+  remote_tools
   remote "status '$LANG'" || die "không đọc được trạng thái trên VPS"
   exit 0
 fi
 
-if [ "$ROLLBACK" = 1 ]; then
-  log "LÙI bản $LANG trên VPS${TO:+ về $TO}…"
-  remote "rollback '$LANG' ${TO:+'$TO'}" || die "lùi bản thất bại — xem lỗi phía trên (hết bản cũ hơn trong history? bản đã bị dọn?)"
-  remote "status '$LANG'" || true
-  exit 0
-fi
+ssh_connect
+remote_tools
 
-# ---------------------------------------------------------------- 4. đẩy + kích hoạt nguyên tử
+# ---------------------------------------------------------------- 5. đẩy + kích hoạt nguyên tử
 log "đẩy $LANG $VER ($(du -sh "$DIR" | cut -f1))…"
 ssh_run "${SUDO}mkdir -p '$REL_REMOTE/releases'" || die "không tạo được $REL_REMOTE/releases"
 tar czf - -C "$DIR" . | ssh_run "${SUDO}cat > '$REL_REMOTE/.incoming.tar.gz'" || die "tải bản cập nhật lên VPS thất bại"
@@ -131,5 +243,5 @@ remote "extract '$LANG' '$VER'" || die "giải nén/kiểm trên VPS thất bạ
 remote "activate '$LANG' '$VER'" || die "kích hoạt thất bại — bản đang chạy KHÔNG đổi"
 log "XONG: $LANG $VER đang phát hành"
 log "  kiểm:   curl -s http://<host>:8899/static/hotfix/$LANG/version.manifest"
-log "  lùi:    NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang $LANG"
+log "  lùi:    NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang $LANG --base <gói gốc>"
 remote "status '$LANG'" || true

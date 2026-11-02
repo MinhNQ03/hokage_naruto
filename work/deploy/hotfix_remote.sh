@@ -4,8 +4,11 @@
 #
 #   bash hotfix_remote.sh <root> extract  <lang> <version>   # .incoming.tar.gz → releases/<version>
 #   bash hotfix_remote.sh <root> activate <lang> <version>
-#   bash hotfix_remote.sh <root> rollback <lang> [<version>]  # không có version = bản trước trong history
 #   bash hotfix_remote.sh <root> status   <lang>
+#
+# `rollback` (trỏ symlink `current` về bản cũ) đã BỎ ở T14/J49b: client AssetsManager chỉ tải khi
+# version server MỚI HƠN version trong máy, nên lùi symlink không tới được máy đã nhận bản mới. Lùi bản
+# nay là ROLL-FORWARD: `work/deploy/hotfix.sh --rollback` sinh BẢN MỚI (version cao hơn) rồi activate.
 #
 # KHÔNG phụ thuộc python; chỉ bash + tar + md5sum + node (VPS đã có Node vì chạy game server).
 # Máy chủ game chỉ ĐỌC <root>/<lang>/current/... nên mọi tệp phải cho user `ninja` đọc được.
@@ -109,21 +112,12 @@ do_activate() {
 }
 
 do_rollback() {
-  local lang=$1 to=${2:-} d cur prev
-  d=$(lang_dir "$lang")
-  cur=$(current_version "$lang")
-  [ -n "$cur" ] || die "chưa phát hành bản nào cho $lang"
-  if [ -n "$to" ]; then
-    ver_ok "$to"; prev=$to
-  else
-    [ -f "$d/history" ] || die "không có history để lùi"
-    # Bản ĐỨNG TRƯỚC bản đang chạy trong thứ tự phát hành; không có ⇒ đây đã là bản cũ nhất.
-    prev=$(awk -v c="$cur" 'BEGIN{last=""} {if ($0==c) {print last; exit} last=$0}' "$d/history")
-    [ -n "$prev" ] || die "không còn bản TRƯỚC $cur trong history (lùi tay bằng --to <version>)"
-  fi
-  [ "$prev" != "$cur" ] || die "bản lùi trùng bản đang chạy ($cur)"
-  do_swap "$lang" "$prev"
-  log "ĐÃ LÙI $lang: $cur → $prev (history giữ nguyên thứ tự phát hành)"
+  # Không còn đường lùi bằng symlink: nó KHÔNG tới được người chơi (máy đã nhận bản mới thấy version
+  # server cũ hơn ⇒ client bỏ qua, vẫn giữ bản hỏng; bộ của bản cũ cũng thiếu tệp bản sau đã đổi ⇒ 404).
+  die "đã BỎ lùi bản bằng symlink (T14/J49b) — nó không tới được máy đã nhận bản mới.
+     Lùi bản = ROLL-FORWARD: trên máy dev chạy
+       NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang ${1:-vn} [--to <version>] --base <gói gốc>
+     (sinh BẢN MỚI version cao hơn, nội dung = bản đích, rồi activate nguyên tử)"
 }
 
 do_status() {
