@@ -30,17 +30,17 @@ KHÔNG bao giờ dùng 8899/8080/8095/8995/8890 (của người dùng). Log củ
 ```bash
 # 1. Tài khoản theo hồ sơ (signup → WS Login → console GM → SetLastGuide), in user/pass/id
 node work/tools/click/fixture.js --slot 1 --lv 30 --gold 1e6 --stone 1e4 --vip 8 \
-     --items 10210:5 --heroes 10010,10020,10030,10040,10250 --arena --out /tmp/acc.json
+     --items 10210:5 --heroes 10010,10020,10030,10040,10250 --arena --out work/tools/click/logs/1/acc.json
 
 # 2. Mở màn theo TÊN (click thật ở làng khi có nhãn, không thì gọi đúng hàm mở màn của client)
-node work/tools/click/open.js --slot 1 --acc /tmp/acc.json --screen battlepass
+node work/tools/click/open.js --slot 1 --acc work/tools/click/logs/1/acc.json --screen battlepass
 node work/tools/click/open.js --slot 1 --screen arena        # = làng → CHỌN CHẾ ĐỘ → VÀO ĐẤU TRƯỜNG
 node work/tools/click/open.js --slot 1 --screen shop:ninja
 node work/tools/click/open.js --slot 1 --screen home         # đóng MỌI màn phủ, về làng
 node work/tools/click/open.js --slot 1 --screen admin:accounts
 
 # 3. Bấm theo NHÃN nút (bấm node nút THẬT, không phải toạ độ nhãn), chờ, chụp ảnh, đọc log
-node work/tools/click/act.js --slot 1 --click "Khiêu chiến" --wait 3000 --shot /tmp/a.png
+node work/tools/click/act.js --slot 1 --click "Khiêu chiến" --wait 3000 --shot work/tools/click/logs/1/a.png
 node work/tools/click/act.js --slot 1 --click "Làm mới" --expect "thành công"
 node work/tools/click/act.js --slot 1 --fast 12     # fast_fight: tăng tốc đồng hồ trận (CHỈ Verify mode)
 node work/tools/click/act.js --slot 1 --fast 1      # trả lại tốc độ thật
