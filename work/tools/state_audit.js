@@ -122,7 +122,7 @@ for (const [what, re] of [
 if (!/resetDayCounters\(st\)/.test(sideSrc)) fail("resetIfDue không gọi resetDayCounters — bộ đếm ngày không bao giờ reset");
 
 // ---------------------------------------------------------------- B. runtime
-const WebSocket = require(path.join(SERVER, "node_modules/ws"));
+const WSC = require("./ws_client");
 const ARENA = require("./arena_foe");
 
 function auth(api, args) {
@@ -135,22 +135,7 @@ function auth(api, args) {
   });
 }
 function connect() {
-  const ws = new WebSocket(URL);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  ws.on("error", () => {});
-  return new Promise((res) => ws.on("open", () => res({
-    ws,
-    ask: (fn, params, ms) => new Promise((res2) => {
-      const t = setTimeout(() => { pending = null; res2({ timeout: true, func_name: fn }); }, ms || 4000);
-      pending = (pkg) => { clearTimeout(t); res2(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params: params === undefined ? [] : params }));
-    }),
-  })));
+  return WSC.connect(URL, { defaultTimeoutMs: 4000 });
 }
 const errOf = (pkg) => (pkg && pkg.error ? pkg.error : null);
 const signOf = (pkg) => (pkg && pkg.data && pkg.data.sign) || null;

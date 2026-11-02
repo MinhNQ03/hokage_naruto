@@ -1,0 +1,31 @@
+FAIL tests/t12c_chat.js:43 — slot `pending` đơn (khớp reply theo thứ tự) | let pending = null;
+FAIL tests/t12c_chat.js:49 — slot `pending` đơn (khớp reply theo thứ tự) | if (pending) { const f = pending; pending = null; f(pkg); return; }
+FAIL tests/t12c_chat.js:53 — slot `pending` đơn (khớp reply theo thứ tự) | const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 6000);
+FAIL tests/t12c_chat.js:54 — gán callback vào `pending` — reply kế tiếp sẽ rơi vào lệnh đang chờ | pending = (pkg) => { clearTimeout(t); res(pkg); };
+FAIL tests/t1c_arena_buy.js:35 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
+FAIL tests/t3q2_fight_session.js:40 — slot `pending` đơn (khớp reply theo thứ tự) | let pending = null, seen = 0;
+FAIL tests/t3q2_fight_session.js:45 — slot `pending` đơn (khớp reply theo thứ tự) | if (pending) { const f = pending; pending = null; f(pkg); }
+FAIL tests/t3q2_fight_session.js:51 — slot `pending` đơn (khớp reply theo thứ tự) | const timer = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, ms || 2500);
+FAIL tests/t3q2_fight_session.js:52 — gán callback vào `pending` — reply kế tiếp sẽ rơi vào lệnh đang chờ | pending = (pkg) => { clearTimeout(timer); res(pkg); };
+FAIL bench_auth.js:31 — slot `pending` đơn (khớp reply theo thứ tự) | let pending = null;
+FAIL bench_auth.js:35 — slot `pending` đơn (khớp reply theo thứ tự) | if (pending) { const f = pending; pending = null; f(pkg); }
+FAIL bench_auth.js:38 — slot `pending` đơn (khớp reply theo thứ tự) | const t = setTimeout(() => { pending = null; res(null); }, 20000);
+FAIL bench_auth.js:40 — gán callback vào `pending` — reply kế tiếp sẽ rơi vào lệnh đang chờ | pending = (pkg) => { clearTimeout(t); res({ pkg, ms: Number(process.hrtime.bigint() - t0) / 1e6 }); };
+FAIL bench_auth.js:30 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
+FAIL buybox10.js:3 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL buybox_test.js:3 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL chat_test.js:3 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL check_guards.js:5 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL check_helpers.js:6 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL check_paths.js:9 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
+FAIL check_records.js:9 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL err_test.js:3 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL fuzz_audit.js:110 — slot `pending` đơn (khớp reply theo thứ tự) | if (api.pending === slot) api.pending = null;
+FAIL fuzz_audit.js:114 — slot `pending` đơn (khớp reply theo thứ tự) | if (api.pending === slot) api.pending = null;
+FAIL peek.js:3 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+FAIL shape_audit.js:89 — tự mở WebSocket mà không khớp reply theo func_name (dùng work/tools/ws_client.js) | const ws = new WebSocket("ws://127.0.0.1:" + PORT);
+FAIL stuck_audit.js:156 — slot `pending` đơn (khớp reply theo thứ tự) | let pending = null, extra = 0, lastReply = null;
+FAIL stuck_audit.js:161 — slot `pending` đơn (khớp reply theo thứ tự) | if (pending) { const f = pending; pending = null; f(pkg); return; }
+FAIL stuck_audit.js:166 — slot `pending` đơn (khớp reply theo thứ tự) | const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 2500);
+FAIL stuck_audit.js:167 — gán callback vào `pending` — reply kế tiếp sẽ rơi vào lệnh đang chờ | pending = (pkg) => { clearTimeout(t); res(pkg); };
+156 file test/tool: 1/50 file mở WebSocket dùng chung ws_client, 16 file còn mẫu pending-theo-thứ tự

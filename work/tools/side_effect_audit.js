@@ -20,7 +20,7 @@
 const path = require("path");
 const http = require("http");
 const SERVER = path.join(__dirname, "../server");
-const WebSocket = require(path.join(SERVER, "node_modules/ws"));
+const WSC = require("./ws_client");
 const S = require(path.join(SERVER, "state"));
 global.__currency = S.currency;
 global.__player = S.attr;
@@ -89,8 +89,6 @@ if (silent) fail(silent + " handler tự cộng bộ đếm ngoài bảng");
 // =============================================================================================
 // (B) Chạy THẬT qua WebSocket từng dòng của bảng
 // =============================================================================================
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "Player"];
-const MAILPUSH = "Mail";
 function auth(api, args) {
   return new Promise((res) => {
     const req = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=" + api, method: "POST" }, (r) => {
@@ -101,23 +99,7 @@ function auth(api, args) {
   });
 }
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0 || pkg.func_name === MAILPUSH) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 6000);
-      pending = (pkg) => { clearTimeout(t); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(PORT, { defaultTimeoutMs: 6000 });
 }
 
 const attr = async (c) => ((await c.ask("PlayerInfo", [])).data || {}).player_attr || {};
