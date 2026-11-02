@@ -13,6 +13,7 @@
 //   shadow          Lôi Đài Kage (ShadowView — bóng tối, mở ở cấp 52 + >=15 ninja)
 //   shop[:tab]      shop Ninja; tab: ninja|mystery|gold|sp|stone|boruto  (mặc định ninja)
 //   bag             balô (BagMainLayer)
+//   aboard          hồ sơ nhân vật (AboardView — avatar ở làng)
 //   beast           Vĩ thú nâng cấp (TailsUpgrade)
 //   mail            hộp thư (MailView)
 //   treasure        Bảo vật (TreasureBoxView)
@@ -62,6 +63,12 @@ const SCREENS = {
   shadow: {
     markers: ["Quy tắc", "Bảng XH", "Lịch sử", "Đổi thưởng"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goShadowPkArea();`),
+  },
+  // Hồ sơ nhân vật (AboardView) — J86: bấm avatar ở làng là `MainSceneLayer.showPlayer()`
+  // (MainScene.js:998 nút ảnh không có nhãn chữ), nên mở bằng đúng hàm của client.
+  aboard: {
+    markers: ["Cấp đội", "EXP đội", "ID"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.showPlayer();`),
   },
   bag: {
     markers: ["Trang bị", "Túi"],
