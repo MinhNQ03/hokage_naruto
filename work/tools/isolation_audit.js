@@ -113,12 +113,13 @@ for (const e of READ_ONLY) {
 }
 probes.push({ cmd: "__LeakRead", params: undefined });
 // Lệnh "chỉ đọc" của delta_audit vẫn GHI state theo nhân vật: MatchFighters/PlayerArenaInfo nhớ "danh sách
-// đang hiện" ở S.misc.arenaFoes (live_state.js) để ArenaFight chỉ nhận đối thủ ĐANG hiện (#116/#117) — mỗi
-// lần audit gọi chúng trên B/C/D là một lần danh sách bị bốc lại. Đó là chính PROBE đổi state của người bị
-// probe, không phải A rò rỉ (bảng hạng/arena_card dùng chung đã khai báo ở SHARED). Trả lại giá trị TRƯỚC
-// probe để bước so state chỉ còn thay đổi do A gây ra; A rò rỉ thật vào đây vẫn bị bắt (giá trị trước probe
-// đã mang cái A ghi, khác base).
-const PROBE_STATE = ["misc.arenaFoes"];
+// đang hiện" ở S.misc.arenaFoes, và MatcDarkhFighters nhớ danh sách Lôi Đài ở S.misc.darkArenaFoes
+// (live_state.js; #116/#117/#145) để ArenaFight/DarkArenaFight chỉ nhận đối thủ ĐANG hiện — mỗi lần audit
+// gọi chúng trên B/C/D là một lần danh sách bị bốc lại. Đó là chính PROBE đổi state của người bị probe,
+// không phải A rò rỉ (bảng hạng/arena_card dùng chung đã khai báo ở SHARED). Trả lại giá trị TRƯỚC probe
+// để bước so state chỉ còn thay đổi do A gây ra; A rò rỉ thật vào đây vẫn bị bắt (giá trị trước probe đã
+// mang cái A ghi, khác base).
+const PROBE_STATE = ["misc.arenaFoes", "misc.darkArenaFoes"];
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 function probeSnapshot(st) {
   return PROBE_STATE.map((p) => { const [a, b] = p.split("."); return [a, b, clone(st[a] && st[a][b])]; });

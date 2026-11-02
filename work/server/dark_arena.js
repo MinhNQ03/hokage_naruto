@@ -178,11 +178,51 @@ function foeBag() {
   for (const k of ["ranks", "prev"]) if (!Array.isArray(bag[k])) bag[k] = [];
   return bag;
 }
+// Avatar của một hạng = `hero.icon` của ninja ĐẦU đội thủ (= `npcRow.icon`); xem `roster`.
+const foeAvatar = (rank) => {
+  const recs = roster(rank);
+  return heroIcon(recs && recs[0] && recs[0].hero_id);
+};
+// Dải hạng ĐỐI THỦ hợp lệ khi đổi hạng (cùng dải `arena_ladder.matchRanks` dùng): LUÔN cao hơn mình
+// (hạng nhỏ hơn = cao hơn, luật điều 7). Sát đỉnh (r ≤ 6) là các hạng 1..r-1 còn lại.
+function rankBand(myRank) {
+  const r = Number(myRank) || 0;
+  if (r < 2) return [];
+  const step = r <= 6 ? 1 : Math.max(1, Math.round(r / 25));
+  const lo = r <= 6 ? 1 : Math.max(1, r - step * TEAMS);
+  const out = [];
+  for (let x = lo; x < r; x++) out.push(x);
+  return out;
+}
 function foeRanks() {
   const bag = foeBag();
+  const avoid = bag.ranks.concat(bag.prev);
   // Tránh cả danh sách lần NGAY TRƯỚC và lần trước nữa: bấm "Đổi" 3 lần liên tiếp phải ra 3 danh sách
   // khác nhau (dải hạng chỉ ~25 hạng, chỉ tránh 1 lần vẫn có thể lặp lại đúng bộ cũ).
-  const ranks = LADDER.matchRanks(rankOf(), bag.ranks.concat(bag.prev), undefined, TEAMS);
+  const myRank = rankOf();
+  const ranks = LADDER.matchRanks(myRank, avoid, undefined, TEAMS);
+  // J72: hai hạng KHÁC nhau vẫn có thể ra CÙNG avatar (`roster` lấy ninja đầu đội theo hạng, nhiều ninja
+  // trong config dùng chung `hero.icon`) ⇒ màn hình lại "cả 3 cùng mặt" như ảnh người dùng. Hạng bốc được
+  // mà avatar trùng đối thủ đã chọn thì thử hạng KHÁC trong dải (vẫn CAO HƠN mình, chưa có trong danh sách,
+  // ưu tiên hạng chưa dùng ở lần trước); không đủ hạng thì chấp nhận trùng avatar (dải hẹp/sát đỉnh).
+  const avoidSet = new Set(avoid.map(Number));
+  const used = new Set(ranks.map(Number));
+  const usedAv = new Set();
+  const band = rankBand(myRank)
+    .filter((r) => !used.has(r))
+    .map((r) => ({ rank: r, av: foeAvatar(r), fresh: !avoidSet.has(r) }));
+  const order = band.filter((c) => c.fresh).concat(band.filter((c) => !c.fresh));
+  for (let i = 0; i < ranks.length; i++) {
+    const av = foeAvatar(ranks[i]);
+    if (!usedAv.has(av)) { usedAv.add(av); continue; }
+    const j = order.findIndex((c) => !used.has(c.rank) && !usedAv.has(c.av));
+    if (j < 0) continue;
+    const c = order.splice(j, 1)[0];
+    used.add(c.rank);
+    usedAv.add(c.av);
+    ranks[i] = c.rank;
+  }
+  ranks.sort((a, b) => a - b);
   bag.prev = bag.ranks.slice();
   bag.ranks = ranks.slice();
   return ranks;
