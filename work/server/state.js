@@ -285,15 +285,20 @@ function bumpDayCount(key) {
 }
 
 // ----- state-mutating helpers (all operate on `current`) -----
+// J77: n = 0 là "không đổi gì" — trước đây vẫn push một dòng amount 0, và món CHƯA có trong túi
+// thì thành dòng mới số lượng 0 (client cũ tạo luôn dòng đó ⇒ shop bán hiện món 0 đồng).
 function addItem(id, n) {
+  if (!Number(n)) return;
   current.items[id] = Math.max(0, (current.items[id] || 0) + n);
   current.push("Item", { item: { item_id: Number(id), amount: current.items[id] } });
 }
 function addEquip(id, n) {
+  if (!Number(n)) return;
   current.equips[id] = Math.max(0, (current.equips[id] || 0) + n);
   current.push("Equip", { equip: { equip_id: Number(id), amount: current.equips[id] } });
 }
 function addTool(id, n) {
+  if (!Number(n)) return;
   current.tools[id] = Math.max(0, (current.tools[id] || 0) + n);
   current.push("NinjaTool", { ninja_tool: { ninja_tool_id: Number(id), amount: current.tools[id] } });
 }

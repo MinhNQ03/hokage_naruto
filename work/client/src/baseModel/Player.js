@@ -571,6 +571,8 @@ var Player = cc.Class.extend({
                 return ;
             }
         }
+        // J77: amount <= 0 mà túi CHƯA có món này là push XOÁ, không tạo dòng mới số lượng 0.
+        if(!Config.equip[data.equip_id] || data.amount <= 0) {return}
         var equip = new Equip(Config.equip[data.equip_id]);
         equip.bag_type = ITEMTYPE_EQUIP;
         equip.amount = data.amount;
@@ -587,7 +589,9 @@ var Player = cc.Class.extend({
                 return ;
             }
         }
-        if(!Config.item[data.item_id]) {return}
+        // J77: amount <= 0 mà túi CHƯA có món này là push XOÁ, không tạo dòng mới số lượng 0
+        // (dòng 0 ấy hiện ở shop "Bán Da Thú ngay?" với 5 món số lượng 0, đổi được 0).
+        if(!Config.item[data.item_id] || data.amount <= 0) {return}
         var item = new Item(Config.item[data.item_id]);
         item.bag_type = item.config.item_type;
         item.amount = data.amount;

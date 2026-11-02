@@ -542,27 +542,35 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     wantBug(75, t0.task_id === t1.task_id || Number(t1.gold_refresh_count) === 0 || g0 - g1 !== Number(gv.TASK_GOLD_REFRESH_COST),
       "Làm mới nhiệm vụ: task_id " + t0.task_id + "→" + t1.task_id + ", bộ đếm " + t1.gold_refresh_count + ", vàng −" + (g0 - g1) + " (cần −" + gv.TASK_GOLD_REFRESH_COST + ")",
       "nhiệm vụ đổi " + t0.task_id + "→" + t1.task_id + " + bộ đếm " + t1.gold_refresh_count + "/" + gv.TASK_GOLD_REFRESH_PER_DAY_COUNT + " + vàng −" + (g0 - g1),
-      errText(r) + " · chuỗi mới " + t1.total_count + " bước");
+      errText(r) + " · lượt/ngày mới " + t1.total_count);
   }
   if (run(76)) {
     // #76 đã sửa: rơi MỌI dòng `box_drop` của nhiệm vụ (config `task` không có cột số món), trả 50 KC +
-    // thể lực, và chuỗi xong thì bấm nữa bị từ chối (MissionView.js:265-269).
+    // thể lực. #150 (chủ game 2/11): `total_count` là SỐ LƯỢT ĐÁNH trong NGÀY (VIP ≤ 8 = 14, mỗi VIP trên
+    // 8 +2) nên "quét lại bị chặn" xảy ra khi HẾT LƯỢT (hoặc hết thể lực), không phải khi xong chuỗi.
+    // #152 (chủ game 2/11): bậc S KHÔNG "H.T nhanh" được ⇒ chọn nhiệm vụ khác bậc S trước (L.Mới bằng
+    // vàng ra mọi bậc) để không đỏ ngẫu nhiên.
+    for (let i = 0; i < 8; i += 1) {
+      const t = D(await S.ask("TaskInfo", []));
+      if (Number((CONF.task.find((x) => x.id === t.task_id) || {}).lv) !== 5) break;
+      await S.ask("RefreshTask", [1]);
+    }
     let ti = D(await S.ask("TaskInfo", []));
     let row = CONF.task.find((t) => t.id === ti.task_id) || {};
     const rows = CONF.box_drop.filter((d) => Number(d.box_id) === Number(row.box_id));
     const r = await S.ask("TaskSweep", []);
     const items = D(r).items || [];
-    let done = 0;
-    while (rows.length && done < 8) {
+    for (let i = 0; i < 30; i += 1) {
       const ti2 = D(await S.ask("TaskInfo", []));
       if (Number(ti2.today_count) >= Number(ti2.total_count)) break;
-      await S.ask("TaskSweep", []);
-      done++;
+      if (ERR(await S.ask("TaskSweep", []))) break;
     }
+    const g0 = Number((await attr()).gold), st0 = Number((await attr()).stone);
     const repeat = await S.ask("TaskSweep", []);
-    wantBug(76, items.length !== rows.length || !ERR(repeat),
-      "TaskSweep rơi " + items.length + "/" + rows.length + " dòng box_drop[" + row.box_id + "], quét lại khi xong: " + errText(repeat),
-      "rơi đủ " + rows.length + " dòng như config, quét lại bị chặn", JSON.stringify(items).slice(0, 100));
+    const paid = Number((await attr()).gold) !== g0 || Number((await attr()).stone) !== st0;
+    wantBug(76, items.length !== rows.length || !ERR(repeat) || paid,
+      "TaskSweep rơi " + items.length + "/" + rows.length + " dòng box_drop[" + row.box_id + "], quét lại: " + errText(repeat) + " (mất tiền: " + paid + ")",
+      "rơi đủ " + rows.length + " dòng như config, hết lượt/thể lực thì bị chặn và không mất tiền", JSON.stringify(items).slice(0, 100));
   }
   if (run(78)) {
     const conds = CONF.hero_quality_up.filter((r) => Number(r.need_soul) > 0 || Number(r.need_fruit) > 0 || String(r.need_item) !== "0");

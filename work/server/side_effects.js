@@ -145,6 +145,9 @@ function resetDayCounters(st) {
   if (st.misc && st.misc.chargesCounters) { st.misc.chargesCounters.taskGold = 0; st.misc.chargesCounters.chat = 0; }
   // Lượt đánh ải + số lần mua thêm lượt (chapter_count.js) cũng là bộ đếm "hôm nay".
   if (st.misc) st.misc.chapterCount = {};
+  // Nhiệm vụ Ninja: LƯỢT ĐÁNH nhiệm vụ trong ngày (misc.task.today — bug #150: VIP ≤ 8 = 14 lượt, mỗi
+  // bậc VIP trên 8 thêm 2, luật chủ game 2/11). Tiến độ chuỗi `misc.task.done` là TIẾN ĐỘ, không reset.
+  if (st.misc && st.misc.task) st.misc.task.today = 0;
   // Bang hội: lượt quyên góp (vàng/KC) + lượt lễ bái trong ngày (guild_store.js progress()). Trước đây
   // hai bộ đếm này không có chỗ reset nên dùng hết là khoá vĩnh viễn (cùng loại lỗi #39/#61).
   if (st.misc && st.misc.guild) {
@@ -405,7 +408,10 @@ async function arenaMilestoneMails(st, before, after) {
   if (!bag.milestones || typeof bag.milestones !== "object" || Array.isArray(bag.milestones)) bag.milestones = {};
   const sent = [];
   for (const m of ARENA_MILESTONES) {
-    const crossed = b > 0 ? (b > m.rank && m.rank >= a) : (a <= m.rank);
+    // Vượt mốc = hạng ĐI LÊN (số nhỏ hơn). Phải tính cả trường hợp hạng cũ ĐÚNG BẰNG mốc: người khởi
+    // đầu đúng hạng 2000 rồi leo lên 1999 vẫn phải nhận mốc top 2000 ⇒ `a < b && b >= m.rank && m.rank >= a`
+    // (điều kiện cũ `b > m.rank` bỏ sót đúng ca đó — t11e_arena_mail đỏ ngẫu nhiên khi bốc trúng hạng 2000).
+    const crossed = b > 0 ? (a < b && b >= m.rank && m.rank >= a) : (a <= m.rank);
     if (!crossed) continue;
     const key = String(m.rank);
     if (bag.milestones[key]) continue;
