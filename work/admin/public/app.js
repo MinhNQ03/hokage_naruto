@@ -73,12 +73,14 @@ const KIND_LABEL = {
   secret: "Bí kíp Học viện",
   // T12h: bộ đếm nạp thành công (quà nạp đầu đọc nó) + quà Battle Pass cấp tay.
   recharge: "Lần nạp", battlepass_premium: "Battle Pass premium", battlepass_xp: "XP Battle Pass",
+  // #160: điểm kỹ năng (`chars.data.misc.skillPts`) do GM thêm/bớt.
+  skill_point: "Điểm kỹ năng",
 };
 
 const PAGE_TITLE = {
   overview: ["Tổng quan", "Số liệu chung và thao tác nhanh"],
   accounts: ["Tài khoản", "Tìm tài khoản, xem chi tiết từng server, khoá và đặt lại mật khẩu"],
-  wallet: ["Tiền & Thể lực", "Cộng hoặc trừ vàng, kim cương, thể lực, VIP, cấp của một nhân vật"],
+  wallet: ["Tiền & Thể lực", "Cộng hoặc trừ vàng, kim cương, thể lực, VIP, cấp, điểm kỹ năng của một nhân vật"],
   history: ["Lịch sử", "Tiền tệ, thao tác quản trị và lỗi hệ thống"],
   // T7b (xem t7b.js)
   mail: ["Hộp thư & Vật phẩm", "Gửi thư kèm vật phẩm cho một nhân vật hoặc cả server"],
@@ -437,7 +439,7 @@ function renderServerCard(c) {
   const tools = (c.tools || []).length
     ? c.tools.map((t) => chip("tool", t.tool_id, esc(t.name) + " ×" + fmt(t.amount))).join("")
     : '<span class="muted">chưa có trang bị</span>';
-  const KIND_LABEL = { item: "Vật phẩm", equip: "Thuật", tool: "Trang bị", hero: "Ninja", secret: "Bí kíp Học viện" };
+  const KIND_LABEL = { item: "Vật phẩm", equip: "Thuật", tool: "Trang bị", hero: "Ninja", secret: "Bí kíp Học viện", skill_point: "Điểm kỹ năng" };
   const pend = (c.pending || []).map((p) =>
     '<div class="pending-row">' + (p.status === "pending" ? badge("Chờ áp", "warn") : badge("Bị từ chối", "bad")) + " " +
     esc(KIND_LABEL[p.kind] || p.kind) + " · " + esc(p.name || "") + " " + (p.delta > 0 ? "+" : "") + fmt(p.delta) +
@@ -454,6 +456,8 @@ function renderServerCard(c) {
       '<div class="kv"><span>Vàng</span><b>' + fmt(c.gold) + "</b></div>" +
       '<div class="kv"><span>Kim cương</span><b>' + fmt(c.stone) + "</b></div>" +
       '<div class="kv"><span>Thể lực</span><b>' + fmt(c.sp) + "</b></div>" +
+      // #160: điểm kỹ năng đang có — GM cần thấy trước khi bấm "Sửa tiền & chỉ số".
+      '<div class="kv"><span>Điểm kỹ năng</span><b>' + fmt(c.skill_pts) + "</b></div>" +
       '<div class="kv"><span>Hoạt động cuối</span><b>' + dt(c.last_seen_at) + "</b></div>" +
       '<div class="kv"><span>Bước hướng dẫn</span><b>' + (c.tutorial_step === null ? "—" : c.tutorial_step) + "</b></div>" +
     "</div>" +
@@ -491,12 +495,14 @@ function openStats(acc, c) {
     body: '<p class="card-sub">Nhập số CỘNG thêm (dương) hoặc TRỪ đi (âm). Để trống = không đổi.</p>' +
       f("stGold", "Vàng", "hiện " + fmt(c.gold)) + f("stStone", "Kim cương", "hiện " + fmt(c.stone)) +
       f("stSp", "Thể lực", "hiện " + fmt(c.sp)) + f("stVip", "VIP", "hiện " + c.vip_lv) + f("stLevel", "Cấp", "hiện " + c.level) +
+      // #160: điểm kỹ năng — số điểm đang có, cộng/trừ không xuống dưới 0.
+      f("stSkill", "Điểm kỹ năng", "hiện " + fmt(c.skill_pts)) +
       '<div class="field"><label for="stReason">Lý do (bắt buộc)</label><textarea id="stReason" placeholder="vd: đền bù sự cố bảo trì"></textarea></div>',
     onOk: async () => {
       const v = (id) => ($(id).value.trim() === "" ? 0 : Number($(id).value));
       const out = await api("/api/characters/" + c.id + "/adjust", { method: "POST", body: {
         gold: v("#stGold"), stone: v("#stStone"), sp: v("#stSp"), vip: v("#stVip"), level: v("#stLevel"),
-        reason: $("#stReason").value.trim() } });
+        skill: v("#stSkill"), reason: $("#stReason").value.trim() } });
       toast("Đã sửa " + c.name + ": " + modeText(out.mode));
       await loadAccountDetail(acc.id);
     },
@@ -749,6 +755,8 @@ async function loadWalletChar(id) {
       '<div class="kv"><span>Vàng</span><b>' + fmt(c.gold) + "</b></div>" +
       '<div class="kv"><span>Kim cương</span><b>' + fmt(c.stone) + "</b></div>" +
       '<div class="kv"><span>Thể lực</span><b>' + fmt(c.sp) + "</b></div>" +
+      // #160: điểm kỹ năng đang có (vượt trần hồi tự động vẫn hiện đúng số).
+      '<div class="kv"><span>Điểm kỹ năng</span><b>' + fmt(c.skill_pts) + "</b></div>" +
       '<div class="kv"><span>Trạng thái</span><b>' + (c.online
         ? badge("Đang online — thay đổi sẽ xếp hàng", "admin")
         : badge("Offline — ghi trực tiếp", "ok")) + "</b></div>" +
@@ -764,6 +772,8 @@ async function loadWalletChar(id) {
       '<div class="field"><label for="dSp">Thể lực (Δ)</label><input type="number" id="dSp" value="0" step="1"></div>' +
       '<div class="field"><label for="dVip">VIP (Δ, tối đa ' + st.limits.vip + ')</label><input type="number" id="dVip" value="0" step="1"></div>' +
       '<div class="field"><label for="dLevel">Cấp (Δ, 1–' + st.limits.level + ')</label><input type="number" id="dLevel" value="0" step="1"></div>' +
+      // #160: điểm kỹ năng — trần ở đây chỉ là sentinel chống gõ nhầm, không phải trần game.
+      '<div class="field"><label for="dSkill">Điểm kỹ năng (Δ, tối đa ' + st.limits.skill + ')</label><input type="number" id="dSkill" value="0" step="1"></div>' +
     "</div>" +
     '<div class="field" style="margin-top:10px"><label for="dReason">Lý do (bắt buộc)</label>' +
       '<textarea id="dReason" placeholder="vd: đền bù lỗi mất vật phẩm ngày 12/11"></textarea></div>' +
@@ -805,10 +815,11 @@ async function submitAdjust(id) {
     sp: Number($("#dSp").value || 0),
     vip: Number($("#dVip").value || 0),
     level: Number($("#dLevel").value || 0),
+    skill: Number($("#dSkill").value || 0),
     reason: $("#dReason").value.trim(),
   };
   if (!body.reason) return toast("Bắt buộc nhập lý do", true);
-  if (![body.gold, body.stone, body.sp, body.vip, body.level].some((v) => v !== 0)) {
+  if (![body.gold, body.stone, body.sp, body.vip, body.level, body.skill].some((v) => v !== 0)) {
     return toast("Chưa nhập thay đổi nào", true);
   }
   const btn = $("#doAdjust");

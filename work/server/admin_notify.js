@@ -28,6 +28,9 @@ const BP = require("./battlepass_state");
 const ACTIVITY = require("./activity_store");
 // T12h: bộ đếm nạp thành công (misc.recharge) — hình dạng + cách đọc/ghi do recharge_gifts.js giữ.
 const GIFTS = require("./recharge_gifts");
+// #160: điểm kỹ năng (misc.skillPts) — cùng hàm với handler game (handlers/zz_hero.js), GM sửa điểm
+// trên nhân vật đang online áp qua đây.
+const SKILL = require("./skill_points");
 // J78: luật chọn bản ghi bí kíp được BỚT (chưa khảm, ưu tiên lv thấp) — dùng chung với console.
 const SECRETS = require("./secrets_store");
 
@@ -58,6 +61,9 @@ const BAG_KIND = { item: { coll: "items", add: "addItem" }, equip: { coll: "equi
 const SECRET_KIND = "secret";
 const SECRET_MAX = 1000;
 const secretListOf = (st) => (st && st.misc && Array.isArray(st.misc.secrets) ? st.misc.secrets : []);
+// #160: điểm kỹ năng (`misc.skillPts`) là state, KHÔNG phải cột `characters`, nên giống `misc.secrets`:
+// giá trị trước/sau được truyền tường minh vào ledger (kind 'skill_point') trong cùng transaction.
+const SKILL_KIND = "skill_point";
 
 // Nhân vật đang online -> các socket của nhân vật đó (2 tab dùng chung một state, cần đẩy cho cả 2).
 const sockets = new Map();
@@ -174,6 +180,18 @@ function applyDeltas(characterId, deltas, meta) {
       ok.push({ d, secretRemove: pick.ids, before, after: before + delta });
       continue;
     }
+    // #160: điểm kỹ năng — bớt không xuống dưới 0, cộng không kẹp ở trần hồi tự động (GM cấp vượt
+    // trần là hợp lệ), chỉ chặn ở sentinel chống gõ nhầm.
+    if (d.kind === SKILL_KIND) {
+      const delta = n(d.delta);
+      if (!delta) { rejected.push({ d, why: "thiếu số điểm kỹ năng" }); continue; }
+      const before = SKILL.leftOf(st, st.attr && st.attr.vip_lv, S.NOW());
+      const after = before + delta;
+      if (after < 0) { rejected.push({ d, why: "điểm kỹ năng chỉ còn " + before + ", không trừ được " + (-delta) }); continue; }
+      if (after > SKILL.MAX_SENTINEL) { rejected.push({ d, why: "điểm kỹ năng vượt mức tối đa " + SKILL.MAX_SENTINEL }); continue; }
+      ok.push({ d, skill: true, before, after });
+      continue;
+    }
     const bag = BAG_KIND[d.kind];
     if (bag || d.kind === "hero") {
       const ref = n(d.ref_id);
@@ -217,6 +235,15 @@ function applyDeltas(characterId, deltas, meta) {
         }
       }
       else if (x.hero) S.addHero(x.hero);
+      else if (x.skill) {
+        // Áp bằng ĐÚNG hàm của game (skill_points.js dùng chung với handlers/zz_hero.js): nhân vật
+        // chưa có `misc.skillPts` thì pts() dựng mặc định cùng giá trị rồi cộng, KHÔNG đọc lại regen
+        // để tự tính (regen của game chạy khi người chơi mở màn kỹ năng, không phải ở đây).
+        const r = SKILL.addPoints(x.after - x.before);
+        x.afterLeft = n(r.left);
+        x.afterLast = n(SKILL.pts().last);
+        extraRows.push({ kind: SKILL_KIND, ref_id: null, before: x.before, after: x.afterLeft, delta: x.afterLeft - x.before });
+      }
       else if (x.counterKey) GIFTS.setRechargeCount(other, x.after);
       else BP.stateOf(other)[x.bpField] = x.after;
     }
@@ -226,6 +253,12 @@ function applyDeltas(characterId, deltas, meta) {
   // các socket của họ (không chờ lệnh kế tiếp của họ).
   const pushes = typeof st.takePushes === "function" ? st.takePushes() : [];
   for (const p of pushes) sendTo(characterId, p);
+  // #160: màn Kỹ năng đang mở nghe đúng reply `SkillUpgradeInfo` (SkillView.js) — đẩy reply đó để số
+  // điểm đổi ngay; nhân vật không mở màn thì mở lại là thấy (cùng số đã ghi xuống state).
+  const sk = ok.find((x) => x.skill);
+  if (sk && sk.afterLeft !== undefined) {
+    sendTo(characterId, { func_name: "SkillUpgradeInfo", data: { leftCount: n(sk.afterLeft), lastTime: n(sk.afterLast) } });
+  }
   return {
     applied: ok.length, rejected, pendingIds: ok.map((x) => n(x.d.pending_id)).filter(Boolean),
     rejectedIds, rejectedWhy,

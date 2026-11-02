@@ -4,6 +4,8 @@ const { nameOfItem, nameOfHero, nameOfEquip, nameOfTool } = require("../lib/cata
 const { isOnline, decide } = require("./online");
 // T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được (thẻ nhân vật ở trang Tài khoản).
 const accountName = require("./account-name");
+// #160: điểm kỹ năng (`characters.data.misc.skillPts`) — đọc bằng đúng hàm dùng chung với game/console.
+const SKILL = require("../../server/skill_points");
 
 const n = (v) => Number(v || 0);
 
@@ -72,6 +74,10 @@ async function characterView(client, id) {
     gold: n(row.gold),
     stone: n(row.stone),
     sp: n(row.sp),
+    // #160: điểm kỹ năng đang có (`misc.skillPts.left`) — đúng hình dạng game giữ, chưa có thì mặc
+    // định theo trần VIP như `pts()` của server/skill_points.js. Không phải trần: GM cấp vượt trần vẫn
+    // hợp lệ nên chỉ hiển thị số thật.
+    skill_pts: SKILL.leftOf(row.data, row.vip_lv, 0),
     created_at: row.created_at,
     last_seen_at: row.last_seen_at,
     banned_until: row.banned_until,

@@ -15,19 +15,13 @@ for (const r of S.CONFIG.skill) skillCfg[r.id] = r;
 const price = {};
 for (const r of S.CONFIG.skill_level) price[r.level + ":" + r.quality] = r.price;
 
-const REGEN = 60; // seconds per point (SkillView.MAX_TIME_REMAIN)
-const maxPoints = () => (S.attr.vip_lv >= 5 ? 50 + S.attr.vip_lv - 5 : 10);
-const pts = () => S.miscGet("skillPts", () => ({ left: maxPoints(), last: S.NOW() }));
-
-function regen() {
-  const max = maxPoints();
-  if (pts().left >= max) { pts().last = S.NOW(); return; }
-  const gained = Math.floor((S.NOW() - pts().last) / REGEN);
-  if (gained > 0) {
-    pts().left = Math.min(max, pts().left + gained);
-    pts().last += gained * REGEN;
-  }
-}
+// #160: hình dạng mặc định + luật cộng/bớt điểm kỹ năng nằm ở server/skill_points.js — console GM
+// sửa CÙNG pool này (`misc.skillPts`) nên hai bên dùng chung một luật, không lệch nhau.
+const SKILL = require("../skill_points");
+const REGEN = SKILL.REGEN;
+const maxPoints = SKILL.maxPoints;
+const pts = SKILL.pts;
+const regen = SKILL.regen;
 
 
 const qualityRows = {};
