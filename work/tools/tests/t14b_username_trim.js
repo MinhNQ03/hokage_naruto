@@ -357,6 +357,41 @@ function scanNameWrites() {
     check("migration lần nữa cũng chỉ RAISE NOTICE cho các bản ghi bị giữ (không đổi dữ liệu)",
       notices2.length > 0 && JSON.stringify(snap2) === JSON.stringify(snap3));
 
+    // ------------------------------------------------------------ 5b. cột citext THẬT như DB sản phẩm
+    // Schema test dựng `citext` bằng DOMAIN trên collation ICU (db/migrate.js), còn DB thật/VPS dùng
+    // EXTENSION `citext` ở schema public. Chạy đúng file migration trên một schema dùng loại THẬT để
+    // chứng minh câu SQL (COLLATE "default", so `::citext`) đúng ở cả hai nơi.
+    const realSchema = SCHEMA + "_ext";
+    const rc = pgClient(null);
+    await rc.connect();
+    let realOut = null;
+    try {
+      await rc.query("DROP SCHEMA IF EXISTS " + realSchema + " CASCADE");
+      await rc.query("CREATE SCHEMA " + realSchema);
+      await rc.query("SET search_path TO " + realSchema + ", public");
+      await rc.query("CREATE TABLE accounts (id bigserial PRIMARY KEY, username citext NOT NULL UNIQUE, pass_hash text)");
+      const kind = await rc.query("select n.nspname from pg_type t join pg_namespace n on n.oid = t.typnamespace where t.typname = 'citext'");
+      await rc.query("INSERT INTO accounts (username, pass_hash) VALUES (E'ext_dirty\\n', 'x:y'), ('ExtCase', 'x:y'), (E'extcase\\r\\n', 'x:y')");
+      const notices = [];
+      rc.on("notice", (m) => notices.push(String(m.message || m)));
+      await rc.query(fs.readFileSync(MIGRATION, "utf8"));
+      const rows = (await rc.query("SELECT username::text COLLATE \"default\" AS u FROM accounts ORDER BY id")).rows.map((r) => r.u);
+      // `citext` phải là EXTENSION (public) chứ không phải shim DOMAIN của schema này.
+      const local = kind.rows.filter((r) => r.nspname === realSchema).length;
+      realOut = {
+        type: local === 0 ? "extension public.citext" : "local",
+        rows,
+        kept: notices.filter((n) => /accounts#\d+ .*giữ nguyên/.test(n)).length,
+      };
+    } finally {
+      try { await rc.query("DROP SCHEMA IF EXISTS " + realSchema + " CASCADE"); } catch (e) { /* schema tạm */ }
+      await rc.end();
+    }
+    check("migration chạy đúng trên cột citext THẬT (extension) như DB sản phẩm: cắt tên, giữ ca trùng khác hoa/thường",
+      !!realOut && /extension/.test(realOut.type) && realOut.rows[0] === "ext_dirty" &&
+      realOut.rows[1] === "ExtCase" && realOut.rows[2] === "extcase\r\n" && realOut.kept === 1,
+      JSON.stringify(realOut));
+
     // ------------------------------------------------------------ 6. web quản trị: tìm + hiển thị
     const gm = await makeAdminUser("t14b_gm", "gm");
     const foundClean = await gm.client.get("/api/accounts?q=apk01test&limit=50");
