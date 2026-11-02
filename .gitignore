@@ -43,3 +43,5 @@ work/tools/reports/T9/
 work/server/.playtest/
 work/tools/reports/regress_par_integ/
 work/tools/reports/T13a/regress_par_T13a.log
+# T14c: log mock riêng của job #131 (bằng chứng nằm trong reports/T14c/)
+work/tools/reports/T14c/*.log

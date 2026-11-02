@@ -1,0 +1,13 @@
+PASS  SCRIPT dựng tài khoản t14c_click2: nhiệm vụ #16 = 2/2, đội Lv30 (GM)
+PASS  ĐĂNG NHẬP BẰNG CLICK THẬT → màn làng (về màn làng)
+PASS  MÀN NHIỆM VỤ đọc thấy ĐẠT: Chiếm cứ điểm reach=1 (REACH=1), 2/2
+PASS  dòng "Chiếm cứ điểm" hiện trên màn nhiệm vụ
+ảnh: 01_nhiem_vu_truoc_khi_bam_nhan.png (kim cương HUD = 10000)
+PASS  click gửi DailyTaskAward (lệnh client gửi: DailyInfo,DailyGet,DailyInfo,DailyTaskAward,DailyInfo)
+PASS  quà về túi qua UI: kim cương HUD 10000 → 10500 (+500 = config 500)
+PASS  không toast lỗi, không lỗi listener ([], listener=0)
+PASS  sau khi nhận, dòng "Chiếm cứ điểm" biến khỏi màn nhiệm vụ (Honor.COMPLETE bị initScroll bỏ — MissionMain.js:150-157)
+PASS  bấm lại chỗ cũ không nhận thêm (kim cương 10500 → 10500)
+PASS  ảnh lưu: 01_nhiem_vu_truoc_khi_bam_nhan.png · 02_sau_khi_bam_nhan.png · 03_man_nhiem_vu_sau_khi_nhan.png
+---------------------------------------------
+T14c CLICK: 10 PASS / 0 FAIL

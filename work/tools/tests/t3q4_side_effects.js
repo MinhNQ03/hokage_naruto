@@ -291,7 +291,10 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   check(!r.error, "AfterPlunderTreasure thắng chạy được");
   d = await daily(s);
   a = await activityByType(s);
-  check(Number(d["PLAYER_DIALY_TASK_16"]) === 1, "cướp mỏ: nhiệm vụ ngày type 16 = 1 (thực tế " + d["PLAYER_DIALY_TASK_16"] + ")");
+  // #131: nhiệm vụ ngày type 16 = 占领据点 = CHIẾM cứ điểm (nút "占领" → DugTreasure, Mission.js:113),
+  // KHÔNG phải cướp — cướp chỉ cộng Hoạt động types 20 (掠夺次数, ActiveView.js:1266). Bản cũ của test
+  // này mã hoá luật SAI (đòi cướp cộng nhiệm vụ ngày 16); phép kiểm của DugTreasure ở t14c_mine_tasks.js.
+  check(Number(d["PLAYER_DIALY_TASK_16"]) === 0, "cướp mỏ KHÔNG cộng nhiệm vụ ngày type 16 (占领据点: thực tế " + d["PLAYER_DIALY_TASK_16"] + ")");
   check((a[20] || 0) === g20 + 1, "cướp mỏ: Hoạt động types 20 +1 (" + g20 + "→" + (a[20] || 0) + ")");
 
   // ---------- 12. Tranh Bá: nhiệm vụ ngày type 11 ------------------------------------------------
