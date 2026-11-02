@@ -137,6 +137,7 @@ function main() {
 
   const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "hotfix-make-"));
   const cleanup = () => { try { fs.rmSync(tmpdir, { recursive: true, force: true }); } catch (e) { /* bỏ */ } };
+  process.on("exit", cleanup);   // die() = process.exit ⇒ finally không chạy, vẫn phải dọn thư mục tạm
   try {
     const basePath = o.base || resolveBaseTag(o.baseTag, o.dist);
     if (!fs.existsSync(basePath)) die("không thấy gói/thư mục gốc: " + basePath);

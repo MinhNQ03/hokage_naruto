@@ -109,6 +109,7 @@ function main() {
   // ---- gói gốc: cần khi bản đích TRÙNG GÓI ở một khoá mà máy ở bản khác đã đổi (khi đó bộ V không có tệp)
   const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "hotfix-rollback-"));
   const cleanup = () => { try { fs.rmSync(tmpdir, { recursive: true, force: true }); } catch (e) { /* bỏ */ } };
+  process.on("exit", cleanup);   // die() = process.exit ⇒ finally không chạy, vẫn phải dọn thư mục tạm
   try {
     let pkg = null, pkgTree = null;
     if (o.base) {

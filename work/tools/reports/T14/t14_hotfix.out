@@ -1,4 +1,4 @@
-T14 hotfix — schema j80, cổng 34861, tmp /tmp/t14-hotfix-5UvdPU (0)
+T14 hotfix — schema j80, cổng 34861, tmp /tmp/t14-hotfix-SnALIY (0)
 
 == A. Client: không thoát app / không kẹt khi lỗi cập nhật ==
 PASS  client: mở game có kiểm tra cập nhật (checkUpdate được gọi)
@@ -52,7 +52,7 @@ PASS  chặn version nhỏ hơn gói
 PASS  chặn hotfix của bản app khác (1.0.6.1 cho gói 1.0.5)
 PASS  thiếu danh sách bản đã phát ⇒ BÁO LỖI rõ (không sinh bộ không cài được từ bản trước) — LỖI: chưa biết bản nào ĐÃ PHÁT HÀNH trước — thiếu thì bộ sinh ra không cài được từ các bản đó.
 PASS  chặn version không lớn hơn bản đã phát (version chỉ được tăng) — LỖI: bản đã phát 1.0.5.1 không nhỏ hơn version mới 1.0.5.1 — version chỉ được TĂNG (client không nhận bản cũ hơn)
-PASS  --base-tag thiếu gói trong dist ⇒ báo lỗi rõ, không bịa manifest — LỖI: không thấy gói của deployed-1.0.4 trong /tmp/t14-hotfix-5UvdPU/distrong (cần hokage-naruto-1.0.4.apk|.ipa; tạo bằng work/tools/pack/pack.sh)
+PASS  --base-tag thiếu gói trong dist ⇒ báo lỗi rõ, không bịa manifest — LỖI: không thấy gói của deployed-1.0.4 trong /tmp/t14-hotfix-SnALIY/distrong (cần hokage-naruto-1.0.4.apk|.ipa; tạo bằng work/tools/pack/pack.sh)
 PASS  make.js 1.0.5.2 đọc được bản trước (--prev)
 PASS  bộ 1.0.5.2 có CẢ src/a.js (máy ở 1.0.5.1 cần tải lại bản đã về như gói) — res/img.png,src/a.js,src/b.js,src/new.js
 PASS  nội dung src/a.js trong bộ 1.0.5.2 = nội dung GÓI (var A = 1)
@@ -63,7 +63,7 @@ PASS  make.js CẢNH BÁO RÕ khi bộ phát hành đụng tệp KHỞI ĐỘNG 
 PASS  changes.json ghi bootCritical cho tệp khởi động — src/AssetsManager.js
 PASS  hotfix.sh CẢNH BÁO RÕ khi bộ phát hành đụng tệp KHỞI ĐỘNG — [hotfix] CẢNH BÁO: bộ này sửa tệp KHỞI ĐỘNG: src/AssetsManager.js 
 PASS  dựng được gói nén giả để kiểm nhánh .apk
-PASS  make.js đọc gói nén (.apk) như gói thật — [hotfix]   project.manifest: 6 khoá (3 tệp phát đi) · version.manifest: 1.0.5.7 | [hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../../../../../tmp/t14-hotfix-5UvdPU/outpkg/vn/1.0.5.7 | 
+PASS  make.js đọc gói nén (.apk) như gói thật — [hotfix]   project.manifest: 6 khoá (3 tệp phát đi) · version.manifest: 1.0.5.7 | [hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../../../../../tmp/t14-hotfix-SnALIY/outpkg/vn/1.0.5.7 | 
 PASS  manifest từ gói nén = manifest từ thư mục (cùng md5 toàn bộ khoá)
 
 == C. Máy chủ: phát tệp từ HOTFIX_DIR, chặn tệp lạ/traversal ==
@@ -117,7 +117,7 @@ PASS  máy ở bản lùi 1.0.5.3 lên 1.0.5.4: mọi tệp cần tải GET 200 
 PASS  máy ở 1.0.5.3 sau khi áp = nội dung 1.0.5.2
 PASS  changes.json ghi rõ giới hạn: khoá chỉ có ở bản sau mà gói không có (tệp thừa không nạp) — src/new.js
 PASS  changes.json của bộ lùi ghi bản đích + version mới
-PASS  --rollback --from <bản đã tải> dựng được bộ lùi ở máy dev, --dry-run không gọi mạng — [hotfix] đã dựng bản roll-forward 1.0.5.5 (nội dung = 1.0.5.1) tại /tmp/t14-hotfix-5UvdPU/outfrom/vn/1.0.5.5
+PASS  --rollback --from <bản đã tải> dựng được bộ lùi ở máy dev, --dry-run không gọi mạng — [hotfix] đã dựng bản roll-forward 1.0.5.5 (nội dung = 1.0.5.1) tại /tmp/t14-hotfix-SnALIY/outfrom/vn/1.0.5.5
 
 == F. Đối chứng âm: lùi bản bằng SYMLINK (cơ chế cũ) KHÔNG tới được máy ==
 PASS  hotfix_remote.sh từ chối lệnh 'rollback' kiểu cũ (nêu rõ ROLL-FORWARD)
@@ -139,9 +139,9 @@ PASS  bộ phát hành ĐÚNG (1.0.5.2) thì cùng trạng thái máy tải đư
 PASS  pack.sh gọi native_paths.js (đưa writable lên đầu search path)
 PASS  pack.sh gọi manifest.js (manifest trong gói đúng md5/size)
 PASS  server/index.js phục vụ qua HOTFIX.serve (không còn trả assets rỗng)
-PASS  native_paths.js sửa được main.js native thật (thư mục gói mẫu) — [native-paths] /tmp/t14-hotfix-5UvdPU/main.native.js: writable/res_<lang>/ được tìm trước code trong gói
+PASS  native_paths.js sửa được main.js native thật (thư mục gói mẫu) — [native-paths] /tmp/t14-hotfix-SnALIY/main.native.js: writable/res_<lang>/ được tìm trước code trong gói
 PASS  main.js native sau sửa KHÔNG còn loại writable khỏi search path một cách vô điều kiện
-PASS  pack/manifest.js sinh manifest trong gói — [pack-manifest] /tmp/t14-hotfix-5UvdPU/stage/res/project.manifest: version 1.0.5, 5 khoá, 0.6 KB
+PASS  pack/manifest.js sinh manifest trong gói — [pack-manifest] /tmp/t14-hotfix-SnALIY/stage/res/project.manifest: version 1.0.5, 5 khoá, 0.6 KB
 PASS  manifest trong gói có md5 đúng của bản ưu tiên (res_vn/src)
 PASS  pack/manifest.js chạy lại vẫn PASS (idempotent)
 
