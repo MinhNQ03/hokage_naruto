@@ -7,6 +7,9 @@ const { E } = require("../errors");
 // Vĩ thú đã mở của ninja (điều kiện need_fruit của tiến giai bậc >= 10).
 const BEASTS = require("../beast_store");
 
+// Trần cấp kỹ năng thường: min(trần theo cấp ninja, cột max_level của config) — MỘT chỗ dùng chung (#148).
+const skillRules = require("../skill_rules");
+
 const skillCfg = {};
 for (const r of S.CONFIG.skill) skillCfg[r.id] = r;
 const price = {};
@@ -129,7 +132,7 @@ module.exports = {
     const key = "skill_" + idx + "_lv";
     const lv = h[key] || 0;
     if (lv <= 0) return E.skillLocked();
-    const cap = h.lv - (sk.quality === 3 ? 20 : sk.quality === 4 ? 40 : 0);
+    const cap = skillRules.cap(h, sk);
     if (lv >= cap) return E.skillMax();
     regen();
     if (pts().left <= 0) return E.noSkillPoint();

@@ -373,7 +373,11 @@ const CASES = [
   {
     cmd: "UpgradeTfSkill",
     setup: () => {
-      S.heroes[tfHero] = S.newHero ? S.newHero(tfHero, 70, 1) : Object.assign({ hero_id: tfHero, lv: 70, exp: 0, quality: 1, skill_11_lv: 1, skill_12_lv: 1 }, {});
+      // Dựng tiền đề bằng chính hàm tạo ninja của game (newHero), rồi MỞ kỹ năng thiên phú — mock
+      // chưa model thức tỉnh nên không có đường nào khác làm skill_11_lv > 0 (hero_quality_up chỉ mở
+      // skill 2..10). Không hạ luật của UpgradeTfSkill (skill lv 0 = "chưa mở", mã 13006).
+      S.heroes[tfHero] = S.newHero(tfHero, 70, 1);
+      S.heroes[tfHero].skill_11_lv = 1;
       S.attr.gold = 1e9;
       S.addItem(tfHero + 10000, 1000);
       return S.heroCfg[tfHero].skill_id_11;
