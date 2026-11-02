@@ -1,0 +1,7 @@
+# ảnh chụp lúc commit lô ext_test/err_test/chat_test/buybox*/peek/tests/t1c_arena_buy (T13a)
+# lệnh: cd work/tools && PGDATABASE=ninja_test node ws_client_audit.js
+# đối chứng âm: PGDATABASE=ninja_test node ws_client_audit.js --self-test
+đối chứng âm: bắt 2/2 luật, báo oan file sạch: không
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+# --- các dòng FAIL còn lại (KHÔNG có file nào của lô này) ---
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự

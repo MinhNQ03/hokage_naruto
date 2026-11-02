@@ -18,21 +18,43 @@ makes sense, and write down anything wrong.
   "Verify mode" section. Never use Verify mode to claim a new-player journey works.
 
 ## Verify mode (fast fix verification)
-1. **State by script, not clicks** (seconds instead of 20–40 min): /auth signup → WS Login → GM console
-   `work/admin/api/adjust.js` (level, gold, diamonds, VIP, items, ninja) → `SetLastGuide` to finish the
-   tutorial (see `work/tools/reports/T12f/ws_set_guide.js`) → Chrome logs in straight into the village.
-   Prefer the reusable kit `work/tools/click/` when it exists (one-command fixture + open screen by name +
-   click by button label).
-2. **Open the screen directly**: `work/tools/screen_nav.js` (open by building label) or one CDP `/eval`
-   that pushes the view (e.g. the Battle Pass / lottery / arena layer). Opening a screen by JS is allowed in
-   this mode; the ACTION under test must still be a real `/click` on the real button.
+
+**Dùng bộ kit sẵn có `work/tools/click/` — đừng dựng lại từ đầu.** Hướng dẫn đầy đủ + bẫy đã gặp:
+`work/tools/click/README.md`; kết quả lần chạy thật + số đo: `work/tools/reports/T12v.md`.
+
+```bash
+bash work/tools/click/env.sh up 1            # slot 1: mock 30100, client 30101, chrome 30102, schema c1
+node work/tools/click/fixture.js --slot 1 --lv 30 --gold 1e6 --stone 1e4 --vip 8 \
+     --items 10210:5 --heroes 10010,10020,10030,10040,10250 --arena --out work/tools/click/logs/1/acc.json
+node work/tools/click/open.js --slot 1 --acc work/tools/click/logs/1/acc.json --screen battlepass
+node work/tools/click/act.js --slot 1 --click "Làm mới" --wait 2500 --shot work/tools/click/logs/1/a.png
+node work/tools/click/act.js --slot 1 --fast 12     # fast_fight: tăng tốc đồng hồ trận (chỉ Verify mode)
+bash work/tools/click/scenarios/run_all.sh 1 work/tools/reports/<T>  # 3 kịch bản mẫu, in PASS/FAIL + thời gian
+bash work/tools/click/env.sh down 1           # 0 tiến trình, 0 cổng — LUÔN chạy khi xong
+```
+
+Cổng/slot: `mock = 30000 + 100·slot`, client `+1`, chrome `+2`, console GM `+3`; schema `c<slot>` trong
+`ninja_test`. Log của slot ở `work/tools/click/logs/<slot>/` (trong clone, KHÔNG `/tmp`).
+
+1. **State by script, not clicks** (seconds instead of 20–40 min): `fixture.js` = /auth signup → WS Login →
+   GM console `work/admin/api/adjust.js` (level, gold, diamonds, VIP, items, ninja) → đội hình Đấu trường →
+   `SetLastGuide 999` (tắt hẳn hướng dẫn tân thủ) → Chrome đăng nhập vào thẳng làng. Viết tay thì theo
+   `work/tools/reports/T12f/ws_set_guide.js`.
+2. **Open the screen directly**: `open.js --screen <tên>` (click thật vào toà nhà ở làng khi có nhãn, không
+   thì gọi đúng hàm mở màn của client), hoặc `work/tools/screen_nav.js`. Mở màn bằng JS là hợp lệ trong
+   mode này; HÀNH VI cần kiểm vẫn phải là một cú `/click` thật trên nút thật.
 3. **Shortest real sequence for sequence bugs**: when the bug is in a chain (popup during a fight, exit
    twice), script everything up to the chain, then play only that chain for real.
-4. **Parallel**: split scenarios into 2–3 jobs/sessions, each with its own mock port + schema + client +
-   Chrome port (never 8899/8080/8095/8995). Reuse an environment that is already up.
+4. **Parallel**: split scenarios into 2–3 jobs/sessions, each with its own slot (mock + schema + client +
+   Chrome port, never 8899/8080/8095/8995). Reuse an environment that is already up.
 5. **Evidence only at conclusions**: one before/after screenshot per scenario + `/log`; ~10 min cap per
    scenario — if stuck, log FAIL with the reason and move on.
-6. Clean up your own mock/client/Chrome (by cwd) when done.
+6. Clean up your own mock/client/Chrome (`env.sh down <slot>`) when done.
+
+Ba bẫy làm mất thời gian nhất (chi tiết ở README của kit): Chrome vào **server CUỐI** danh sách nên fixture
+phải dựng nhân vật ở đúng server đó; **màn phủ cũ nuốt click** (gọi `open.js` để nó tự `closeAll`); nhãn
+chữ có khi **lệch khỏi nút** (dùng `act.js` — nó bấm node nút thật; `--by-label` chỉ khi nhãn rời hẳn nút
+như tab shop).
 
 ## Setup
 1. Servers running: mock backend `work/server` (8899) and static client `work/client` (8080). Restart the mock first for a clean account (fresh account = map 1 stage 1, nothing pre-passed).

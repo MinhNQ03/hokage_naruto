@@ -1,0 +1,6 @@
+$ node --check tests/t11c_minors.js
+  → OK (exit 0)
+$ node --check tests/t11c_gifts.js
+  → OK (exit 0)
+$ node --check tests/t3q17_item_grant.js
+  → OK (exit 0)

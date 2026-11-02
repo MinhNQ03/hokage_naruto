@@ -29,7 +29,7 @@ const { execFileSync } = require("child_process");
 
 const SERVER = path.join(__dirname, "../../server");
 const ADMIN_DIR = path.join(__dirname, "../../admin");
-const WebSocket = require(path.join(SERVER, "node_modules/ws"));
+const WSC = require("../ws_client");
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -82,24 +82,10 @@ function auth(api, args) {
     req.end(JSON.stringify(args));
   });
 }
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "LanternInfo"];
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  return new Promise((res) => ws.on("open", () => res({
-    ws,
-    ask: (fn, params) => new Promise((res2) => {
-      const t = setTimeout(() => { pending = null; res2({ timeout: true, func_name: fn }); }, 8000);
-      pending = (pkg) => { clearTimeout(t); res2(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => { try { ws.close(); } catch (e) { /* đã đóng */ } },
-  })));
+  // Client dùng chung work/tools/ws_client.js: reply khớp theo `func_name`, push (PlayerAttr/Item/…)
+  // tự bỏ qua + ghi vào `c.pushes` — không còn slot `pending` nhận "gói kế tiếp". Giữ timeout 8 s.
+  return WSC.connect(PORT, { defaultTimeoutMs: 8000 });
 }
 const D = (r) => (r && r.data) || {};
 const errOf = (r) => (r && r.error) || null;

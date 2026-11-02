@@ -15,6 +15,8 @@ const { httpError, qText, qInt, bodyText, bodyInt } = require("../lib/http");
 const { normalize, describe } = require("../lib/rewards");
 const { isOnline } = require("../lib/online");
 const { nameOfItem, nameOfEquip, nameOfTool, query, itemTypes, KIND_LABEL, PAGE_SIZE } = require("../lib/catalog");
+// T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
+const accountName = require("../lib/account-name");
 
 const TITLE_MAX = 120;
 const BODY_MAX = 2000;
@@ -82,6 +84,7 @@ async function list(ctx) {
       created_at: r.created_at, read_at: r.read_at, claimed_at: r.claimed_at, expires_at: r.expires_at,
       character_id: Number(r.character_id), character_name: r.character_name,
       server_id: Number(r.server_id), server_name: r.server_name, username: r.username,
+      username_display: accountName.display(r.username),
       admin_username: r.admin_username,
     })),
   };
@@ -167,7 +170,8 @@ async function send(ctx) {
       summary: describe(rewards),
       rewards: rewards.map(viewReward),
       recipients: rec.rows.slice(0, 50).map((r) => ({
-        character_id: Number(r.id), name: r.name, username: r.username, server_id: Number(r.server_id),
+        character_id: Number(r.id), name: r.name, username: r.username,
+        username_display: accountName.display(r.username), server_id: Number(r.server_id),
       })),
     };
   });

@@ -1,0 +1,11 @@
+# ws_client_audit snapshot — lô t12c_robust/t4a_open_screens/t4a_journey — 2026-11-02 09:53
+
+$ PGDATABASE=ninja_test node ws_client_audit.js --self-test | head -2
+đối chứng âm: bắt 2/2 luật, báo oan file sạch: không
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+
+$ PGDATABASE=ninja_test node ws_client_audit.js 2>&1 | grep -E "t12c_robust|t4a_open_screens|t4a_journey"
+(hết — không dòng nào cho 3 file của lô này)
+
+$ PGDATABASE=ninja_test node ws_client_audit.js | tail -1
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự

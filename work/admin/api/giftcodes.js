@@ -15,6 +15,8 @@ const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyText, bodyInt } = require("../lib/http");
 const { normalize, describe } = require("../lib/rewards");
 const { nameOfItem, nameOfEquip, nameOfTool } = require("../lib/catalog");
+// T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
+const accountName = require("../lib/account-name");
 
 const MAX_BATCH = 200;
 // Bỏ các ký tự dễ đọc nhầm khi người chơi gõ lại mã (0/O, 1/I/L).
@@ -195,6 +197,7 @@ async function uses(ctx) {
     rows: rows.map((r) => ({
       character_id: Number(r.character_id), character_name: r.character_name,
       server_id: Number(r.server_id), server_name: r.server_name, username: r.username,
+      username_display: accountName.display(r.username),
       uses: Number(r.uses), used_at: r.used_at, last_used_at: r.last_used_at,
     })),
   };

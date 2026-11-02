@@ -1,0 +1,4 @@
+# node --check 3 file lô t12c_arena/t12c_chat/t3q2_fight_session — 2026-11-02 09:52
+OK   node --check tests/t12c_arena.js
+OK   node --check tests/t12c_chat.js
+OK   node --check tests/t3q2_fight_session.js

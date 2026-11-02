@@ -223,6 +223,19 @@ function goods2Row(id, count) {
   const r = CONFIG.goods2.find((g) => g.id === Number(id) && g.buy_count === (Number(count) || 0) + 1);
   return r ? { price: r.price, price_type: r.price_type, value: r.value, type: r.type, need_vip_lv: r.need_vip_lv } : null;
 }
+// MUA VÀNG bằng kim cương có BẠO KÍCH (bug #124, `server/gold_crit.js`): tỉ lệ `global_var.BUY_GOLD_CRIT`
+// = 20 (trên 100), hệ số ×2 (client `modules/shop/ShopGold.js:162` vẽ "x2"). Vì có yếu tố NGẪU NHIÊN,
+// kỳ vọng KHÔNG được lấy `goods2.value` trần (20% lượt nhận gấp đôi) và cũng KHÔNG được nới thành
+// "khoảng": hệ số THẬT của từng lượt do chính server công bố qua push `Goods2Crit {crit}` (chỉ đẩy khi
+// hệ số > 1, tới TRƯỚC reply `BuyGoods2`) ⇒ kỳ vọng vàng = `goods2Gold(row.value, crit)`. Lệch một
+// đồng vẫn FAIL.
+function goods2CritRate() {
+  return Math.max(0, Math.min(100, num("BUY_GOLD_CRIT")));
+}
+function goods2Gold(value, crit) {
+  const m = Number(crit);
+  return Number(value) * (Number.isFinite(m) && m > 1 ? m : 1);
+}
 // Số lượt mua tối đa/ngày (ShopSp.js:41 dùng vip*2+1 cho id 1001; còn lại max buy_count mở theo VIP).
 function goods2MaxCount(id, vipLv) {
   if (Number(id) === 1001) return (Number(vipLv) || 0) * 2 + 1;
@@ -329,7 +342,7 @@ module.exports = {
   teamLevelRow, staminaCap, teamExpToNext, afterTeamExp, staminaAt, teamLevelUnlocks, maxTeamLevel,
   heroLevelCap, expectedHeroLevelAfterExp, heroStats, booksNeeded,
   itemType, sellGold, sellEquipGold, compoundNeed, boxItemUseCount,
-  shopPrice, shopCurrency, goods2Row, goods2MaxCount, boxPrice, boxDropProbability,
+  shopPrice, shopCurrency, goods2Row, goods2CritRate, goods2Gold, goods2MaxCount, boxPrice, boxDropProbability,
   vipUpgradeExp, firstRechargeReward, vipGiftReward, rechargeGoods,
   skillUpgradeCost, skillPointCap, skillLevelCap, qualityUpNeed, qualitySlots, tfUpgradeCost,
   baMenCost, baMenTotal, beastExpToMax, beastFeed, ninjaToolForge,

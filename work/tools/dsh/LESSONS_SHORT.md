@@ -1,0 +1,11 @@
+# Luật ngắn cho job DeepSeek (bản đầy đủ: LESSONS.md, chỉ grep khi cần)
+- Sửa theo LOẠI lỗi: tìm gốc, quét cùng loại, thêm phép kiểm tự động, có đối chứng âm. Không tăng timeout để test qua.
+- KHÔNG TỰ CHẾ LUẬT GAME: mọi luật phải dẫn được client/config/docs. Không có nguồn thì ghi "chưa xác định".
+- DB: chỉ `ninja_test`, schema và cổng riêng theo đề bài. db.env là DB THẬT. Không dùng 8899/8080/8095/8995/8890/8891, không ssh VPS.
+- Song song: không dùng tài nguyên tên cố định (cổng, schema, NOTIFY, file tạm). Lỗi chỉ xảy ra khi chạy song song thì tìm tài nguyên chung.
+- Test WS dùng work/tools/ws_client.js. Test tự nối DB dùng PORTS.testDatabase().
+- Bug số do Claude cấp, không tự cấp số. Cập nhật bugs.md + bảng đếm + `node work/tools/bugs_audit.js`.
+- Giữ kiểu xuống dòng của file. Không refactor ngoài phạm vi. Chỉ `git add` đúng file. Không merge, push, reset --hard.
+- Không viết "đã sửa" nếu chưa chạy lại đúng bước tái hiện. Test đỏ thì ghi đỏ.
+- Click kiểm: dựng trạng thái bằng script, mở thẳng màn, click đúng hành vi cần kiểm (work/tools/click/README.md).
+- Xong: kill tiến trình của mình theo cwd (không pkill -f), rồi dừng.

@@ -18,7 +18,7 @@ const fs = require("fs");
 const path = require("path");
 const http = require("http");
 const { spawn, execFileSync } = require("child_process");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const PORTS = require("../ports");
 
 const SERVER_DIR = path.join(__dirname, "../../server");
@@ -112,23 +112,19 @@ async function auth(api, args) {
 }
 
 const PUSHES = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"];
+// Client dùng chung (work/tools/ws_client.js): reply khớp theo func_name, push tự vào `c.pushes` nên chỉ
+// listener gắn thêm vào `c.ws` là còn cần — nó giữ hook nextReply ("mất kết nối NGAY khi frame trả lời tới").
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
-  let pending = null;
-  let onReply = null;   // hook: chạy NGAY khi frame trả lời của lệnh tới (trước mọi xử lý khác)
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSHES.indexOf(pkg.func_name) >= 0) return;
-    const hook = onReply; onReply = null;
-    if (hook) hook(pkg);
-    if (pending) { const f = pending; pending = null; f(pkg); }
+  return WSC.connect(PORT, { defaultTimeoutMs: 8000 }).then((c) => {
+    let onReply = null;   // hook: chạy NGAY khi frame trả lời của lệnh tới (trước mọi xử lý khác)
+    c.ws.on("message", (m) => {
+      const pkg = JSON.parse(m.toString());
+      if (PUSHES.indexOf(pkg.func_name) >= 0) return;
+      const hook = onReply; onReply = null;
+      if (hook) hook(pkg);
+    });
+    return { ws: c.ws, ask: c.ask, nextReply: (fn) => { onReply = fn; } };
   });
-  const ask = (fn, params) => new Promise((res) => {
-    const timer = setTimeout(() => { pending = null; res({ timeout: true }); }, 8000);
-    pending = (pkg) => { clearTimeout(timer); res(pkg); };
-    ws.send(JSON.stringify({ func_name: fn, params }));
-  });
-  return new Promise((r) => ws.on("open", () => r({ ws, ask, nextReply: (fn) => { onReply = fn; } })));
 }
 
 // ---------- Postgres reads (schema riêng) ----------

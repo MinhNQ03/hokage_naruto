@@ -18,10 +18,18 @@ base="$HOME/.dsh-worker"; export DSH_HOME="$base/jobs/$label"   # per job: paral
 [ -d "$DSH_HOME/profiles" ] || { mkdir -p "$DSH_HOME"; cp -r "$base/profiles" "$base/llm-deepseek" "$DSH_HOME/" 2>/dev/null; }
 printf 'agent-default-model:\n  provider: deepseek-official\n  model: %s\n  reasoningEffort: %s\n' \
   "${DSH_MODEL:-deepseek-flash}" "${DSH_EFFORT:-high}" > "$DSH_HOME/settings.yaml"
+# Tiết kiệm token: MỌI job có index riêng của đúng clone + luật đọc code; index xoá khi job xong.
+cbm="$HOME/.local/bin/codebase-memory-mcp"
+project=$("$cbm" cli --quiet index_repository "{\"repo_path\":\"$repo\"}" 2>/dev/null | sed -nE 's/.*"project":"([^"]+)".*/\1/p' | head -1)
+[ -z "$project" ] && echo "CẢNH BÁO: không index được $repo" >> "$out/$label.err"
+rules=$(sed "s/@PROJECT@/${project:-(chưa index, dùng grep)}/" "$repo/work/tools/dsh/JOB_PREFIX.txt")
 DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
   node /opt/DeepSeek-Harness/resources/harness/lib/bin.js --profile headless \
-  --patch "$repo/work/tools/dsh/headless.patch.yml" "$*" \
+  --patch "$repo/work/tools/dsh/headless.patch.yml" "$rules
+
+$*" \
   > "$out/$label.out" 2> "$out/$label.err"
 code=$?
+[ -n "$project" ] && "$cbm" cli --quiet delete_project "{\"project\":\"$project\"}" >/dev/null 2>&1
 echo "exit=$code branch=$(git branch --show-current) head=$(git log --oneline -1)" >> "$out/$label.out"
 exit $code

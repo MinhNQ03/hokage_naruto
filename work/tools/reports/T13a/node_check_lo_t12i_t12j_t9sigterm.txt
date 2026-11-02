@@ -1,0 +1,4 @@
+$ node --check tests/t12i_arena_replay.js  → exit 0 (OK)
+$ node --check tests/t12j_arena_clear_cd.js  → exit 0 (OK)
+$ node --check tests/t9_sigterm.js  → exit 0 (OK)
+$ PGDATABASE=ninja_test node ws_client_audit.js 2>&1 | grep -E "t12i_arena_replay|t12j_arena_clear_cd|t9_sigterm"  → (không dòng nào, grep exit 1)

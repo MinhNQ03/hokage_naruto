@@ -11,9 +11,8 @@
 //  3. a new account starts at guide step 0 even after another account advanced its own step.
 //  4. every reply that carries "my" id (chat row, arena self row, event progress, treasure, Raid
 //     room) uses the logged-in character id, because the client finds "me" by gamePlayer.id.
-const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const URL = "ws://127.0.0.1:" + PORT;
 
@@ -32,22 +31,7 @@ function auth(api, args) {
 }
 
 function connect() {
-  const ws = new WebSocket(URL);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul"].indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true }); }, 2500);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(URL, { defaultTimeoutMs: 2500 });
 }
 
 (async () => {

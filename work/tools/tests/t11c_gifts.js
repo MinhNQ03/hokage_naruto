@@ -9,7 +9,7 @@
 //            node work/tools/tests/t11c_gifts.js
 const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 const PORTS = require("../ports");
 const dbcfg = require(path.join(__dirname, "../../server/db/config"));
@@ -63,25 +63,9 @@ function auth(api, args) {
   });
 }
 
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast"];
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 5000);
-      pending = (pkg) => { clearTimeout(t); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  // Client dùng chung: reply khớp theo `func_name`, push (PlayerAttr/Item/…) tự bỏ qua.
+  return WSC.connect(PORT, { defaultTimeoutMs: 5000 });
 }
 
 const D = (r) => (r && r.data) || {};

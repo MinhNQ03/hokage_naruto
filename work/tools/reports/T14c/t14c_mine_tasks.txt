@@ -1,0 +1,58 @@
+== T14c #131 — mock=37701 schema=j82 ==
+-- Loại Cứ Điểm đọc từ client: nhiệm vụ ngày 16 (占领据点); hoạt động TYPE_PLUNDER_COUNT=20 (掠夺次数)
+-- Dòng config: 1 nhiệm vụ ngày, 1 hoạt động, 0 thành tựu, không có bảng battle pass (battle_pass.md)
+PASS  A1 liệt kê được loại Cứ Điểm từ client (1 loại nhiệm vụ ngày, 1 loại hoạt động)
+PASS  A2 mỗi loại nhiệm vụ ngày của client có dòng config: #16 "Chiếm cứ điểm" mục tiêu 2
+PASS  A3 có dòng Hoạt động Cứ Điểm: #1000004 "Daily;Cướp mỏ 1 lần" mục tiêu 1
+PASS  A4 thành tựu: 0 dòng mục tiêu Cứ Điểm (achievement.target_type chỉ có ải/cấp đội/số ninja/ninja/bậc/cấp VIP/hạng PK/sao chương — server/achievement_rules.js)
+PASS  A5 battle pass: config KHÔNG có bảng nhiệm vụ (battle_pass.md: tính năng dev-only, XP chỉ tăng bằng BattlePassRedeem)
+PASS  A6 dòng nhiệm vụ ngày #16 "Chiếm cứ điểm" có hành động kiểm: DugTreasure
+PASS  A7 dòng Hoạt động #1000004 "Daily;Cướp mỏ 1 lần" có hành động kiểm: AfterPlunderTreasure
+PASS  C1 tài khoản mới mở 2 rương hướng dẫn → 3 ninja (10020,10070,10250)
+PASS  C2 tài khoản mới: nhiệm vụ #16 0/2, DUG_COUNT 0
+PASS  C3 chưa đủ mục tiêu 0/2 ⇒ từ chối nhận (mã 23001)
+PASS  C4 chiếm cứ điểm #1 → tiến độ nhiệm vụ #16 0→1, DUG_COUNT 1
+PASS  C4 chiếm cứ điểm #2 → tiến độ nhiệm vụ #16 1→2, DUG_COUNT 2
+PASS  C5 màn nhiệm vụ đọc thấy ĐẠT: PLAYER_DIALY_TASK_16=2 >= 2 ⇒ nút "Nhận"
+PASS  C6 nhận thưởng nhiệm vụ #16 thành công
+PASS  C7 quà về túi: kim cương +500 = config 500
+PASS  C8 quà về túi: exp đội +200 = config 200 (cấp 1→6)
+PASS  C9 quà về túi: exp VIP +100 = config 100
+PASS  C10 vật phẩm trong dòng thưởng (nếu có) cũng vào túi đúng số
+PASS  C11 DailyInfo báo đã nhận (PLAYER_COMPLETE_DAILT_TASK_16=1) ⇒ màn ẩn nhiệm vụ
+PASS  C12 nhận lần 2 bị từ chối (mã 23002), không cộng thêm quà
+PASS  C13 cướp mỏ KHÔNG cộng nhầm nhiệm vụ "Chiếm cứ điểm" (0/2)
+PASS  D1.0 BeforePlunderTreasure mở trận cướp (mỏ #800189)
+PASS  D2.0 cướp THUA → Hoạt động #1000004 "Daily;Cướp mỏ 1 lần" 0→1 (đếm mọi lượt: ActiveView.js:1266 掠夺次数)
+PASS  D3.0 PLUNDER_COUNT = 1 (mất lượt cả khi thua — kho_bau.md mục 4)
+PASS  D4.0 nhận thưởng Hoạt động #1000004 thành công
+PASS  D5.0 quà về túi: vàng +50000 = config 50000
+PASS  D6.0 nhận lần 2 bị từ chối (mã 40004), không cộng thêm quà
+PASS  D1.1 BeforePlunderTreasure mở trận cướp (mỏ #800190)
+PASS  D2.1 cướp THẮNG → Hoạt động #1000004 "Daily;Cướp mỏ 1 lần" 0→1 (đếm mọi lượt: ActiveView.js:1266 掠夺次数)
+PASS  D3.1 PLUNDER_COUNT = 1 (mất lượt cả khi thua — kho_bau.md mục 4)
+PASS  D4.1 nhận thưởng Hoạt động #1000004 thành công
+PASS  D5.1 quà về túi: vàng +50000 = config 50000
+PASS  D6.1 nhận lần 2 bị từ chối (mã 40004), không cộng thêm quà
+PASS  E1 chiếm cứ điểm loại Cảng (types 2) trước khi thoát game
+PASS  E2 ĐÓNG GAME: mỏ vẫn nằm trong DB của nhân vật (1 mỏ) — trước #131 bị xoá khi rớt kết nối
+PASS  E3 LOGIN LẠI: thấy 1 mỏ đã chín (can_pick=1) — thu hoạch được
+PASS  E4 thu hoạch thành công (lỗi: null)
+PASS  E5 vàng nhận = công thức client 0
+PASS  E6 exp đội nhận = công thức client 20 (được 20)
+PASS  E7 kim cương nhận = công thức client 60
+PASS  E8 thẻ càn quét 40010 vào túi = công thức client 20
+PASS  E9 thu hoạch xong mỏ biến khỏi danh sách
+PASS  E10 chiếm mỏ mới
+PASS  E11 đóng game lần 2 vẫn còn mỏ (1)
+PASS  F1 trước 05:00: nhiệm vụ #16 1, DUG_COUNT 1
+PASS  F2 qua 05:00: tiến độ nhiệm vụ #16 và DUG_COUNT/PLUNDER_COUNT về 0 (không giữ tiến độ hôm qua)
+PASS  F3 sau reset, nhận khi chưa làm lại bị từ chối (mã 23001)
+PASS  F4 ngày mới chiếm lại được và bộ đếm chạy lại từ 1 (không bị khoá)
+PASS  G2 đối chứng âm: code cũ KHÔNG cộng nhiệm vụ ngày khi DugTreasure ⇒ phép kiểm C4 đỏ (daily={})
+PASS  G3 đối chứng âm: code cũ không tính lượt cướp THUA vào Hoạt động types 20 ⇒ D2.0 đỏ (activity={})
+PASS  G4 đối chứng âm: code cũ XOÁ mỏ khi thoát game (clearFor) ⇒ phép kiểm E2/E3 đỏ (0 mỏ còn lại)
+PASS  G5 code mới: clearFor KHÔNG xoá mỏ còn hạn (2/2)
+PASS  G6 code mới: mỏ quá TTL.MINE bị sweep dọn, mỏ còn hạn giữ nguyên
+---------------------------------------------
+T14c #131: 53 PASS / 0 FAIL

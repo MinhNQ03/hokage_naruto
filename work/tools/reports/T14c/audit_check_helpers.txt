@@ -1,0 +1,12 @@
+Secret via updateTactics EMPTY list at secret
+DeleteSecret via updateTactics MISSING prefix secret
+NinjaTool via updateNinjaTool EMPTY list at ninja_tool
+Hero via update MISSING prefix hero
+Hero via initUpdate MISSING prefix hero
+GetGroupInfo via warResultContent MISSING prefix group
+GetGroupInfo via warResultContent MISSING prefix group
+GetGroupInfo via warResultContent MISSING prefix group
+GetGroupInfo via warResultContent MISSING prefix group
+Beast via updateTails EMPTY list at beast
+UnWearNinjaTool via updateNinjaTool MISSING prefix ninja_tool
+UnWearNinjaTool via updateNinjaTool MISSING prefix ninja_tool

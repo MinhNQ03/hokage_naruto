@@ -5,7 +5,7 @@
 const path = require("path");
 const http = require("http");
 const fs = require("fs");
-const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
+const WSC = require("./ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const OUT = path.join(__dirname, "reports/T10");
 
@@ -21,24 +21,8 @@ function auth(api, args) {
 }
 
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  const pushes = [];
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero"].indexOf(pkg.func_name) >= 0) { pushes.push(pkg); return; }
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws, pushes,
-    ask: (fn, params) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true }); }, 4000);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  // Client dùng chung: reply khớp theo func_name, push của server tự vào `pushes`.
+  return WSC.connect(PORT, { defaultTimeoutMs: 4000 });
 }
 
 const CMD_LIST = [

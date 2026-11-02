@@ -48,7 +48,24 @@ const INVALID_CREDENTIALS = { error: { code: 3, msg: "Sai tên đăng nhập ho�
 
 // Tên đăng nhập luôn được cắt khoảng trắng 2 đầu (Enter/Tab dán vào ô nhập trên điện thoại từng lưu thành
 // "abc\n"), và không được chứa khoảng trắng / ký tự điều khiển ở giữa.
+// J50/#130: `String.prototype.trim()` cắt đúng bộ WhiteSpace + LineTerminator của JS (space, \t, \n, \r,
+// \v, \f, NBSP, U+1680, U+2000-200A, LS, PS, U+202F, U+205F, U+3000, BOM). Migration
+// `011_t14b_username_trim.sql` dọn các bản ghi CŨ bằng CÙNG bộ ký tự đó — sửa một bên là phải sửa bên
+// kia (test `t14b_username_trim.js` kiểm hai bộ khớp nhau).
 function normUsername(u) { return String(u === undefined || u === null ? "" : u).trim(); }
+
+// MỌI đường TRA tài khoản theo tên người chơi GÕ (đăng nhập, đổi mật khẩu, đổi tên) dùng đúng MỘT câu:
+// khớp tên đã cắt khoảng trắng ($1) hoặc khớp nguyên văn ($2), ưu tiên tên đã cắt. Bản ghi cũ dính
+// khoảng trắng phần lớn đã được migration 011 dọn; bản ghi KHÔNG dọn được (tên sạch đã thuộc tài khoản
+// khác — không gộp, không xoá) vẫn phải đăng nhập được bằng đúng tên thô của nó ⇒ giữ nhánh $2.
+function accountByUsernameSql(cols) {
+  return "SELECT " + cols + " FROM accounts WHERE username = $1 OR username = $2" +
+    " ORDER BY (username = $1) DESC LIMIT 1";
+}
+function usernameArgs(u) {
+  const raw = String(u === undefined || u === null ? "" : u);
+  return [normUsername(raw), raw];
+}
 
 function validate(username, password) {
   if (!username || !password) return { error: { code: 1, msg: "Tên đăng nhập hoặc mật khẩu không được trống" } };
@@ -76,11 +93,8 @@ async function signup(username, password) {
 }
 
 async function signin(username, password) {
-  const raw = String(username === undefined || username === null ? "" : username);
-  // Khớp tên đã cắt khoảng trắng; tài khoản cũ lỡ lưu kèm khoảng trắng vẫn đăng nhập được (khớp nguyên văn).
   const { rows } = await pool.query(
-    "SELECT id, pass_hash, banned_until, deleted_at FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
-    [normUsername(raw), raw]);
+    accountByUsernameSql("id, pass_hash, banned_until, deleted_at"), usernameArgs(username));
   if (!rows.length) return INVALID_CREDENTIALS;
   const a = rows[0];
   // T12m: tài khoản đã bị xoá (xoá mềm ở web admin) thì KHÔNG đăng nhập được. Kiểm TRƯỚC khi so mật
@@ -98,7 +112,8 @@ async function signin(username, password) {
 async function changePassword(username, oldPassword, newPassword) {
   const bad = validate(username, newPassword);
   if (bad) return bad;
-  const { rows } = await pool.query("SELECT id, pass_hash, deleted_at FROM accounts WHERE username = $1", [username]);
+  const { rows } = await pool.query(
+    accountByUsernameSql("id, pass_hash, deleted_at"), usernameArgs(username));
   if (!rows.length) return INVALID_CREDENTIALS;
   // T12m: cùng loại với Login — tài khoản đã bị xoá thì không thao tác được gì trên tài khoản nữa.
   if (rows[0].deleted_at) return E.accountDeleted();
@@ -113,10 +128,8 @@ async function changeUsername(username, password, newUsername) {
   newUsername = normUsername(newUsername);
   if (!newUsername || String(newUsername).length < 4) return { error: { code: 1, msg: "Tên đăng nhập mới phải có ít nhất 4 ký tự" } };
   if (/[\s\u0000-\u001f\u007f]/.test(newUsername)) return { error: { code: 1, msg: "Tên đăng nhập không được chứa khoảng trắng" } };
-  const raw = String(username === undefined || username === null ? "" : username);
   const { rows } = await pool.query(
-    "SELECT id, pass_hash, deleted_at FROM accounts WHERE username = $1 OR username = $2 ORDER BY (username = $1) DESC LIMIT 1",
-    [normUsername(raw), raw]);
+    accountByUsernameSql("id, pass_hash, deleted_at"), usernameArgs(username));
   if (!rows.length) return INVALID_CREDENTIALS;
   if (rows[0].deleted_at) return E.accountDeleted();
   const [salt, hash] = String(rows[0].pass_hash).split(":");
@@ -130,4 +143,4 @@ async function changeUsername(username, password, newUsername) {
   return { id: Number(rows[0].id) };
 }
 
-module.exports = { signup, signin, changePassword, changeUsername, hashPassword, verifyPassword, hashPasswordAsync, verifyPasswordAsync };
+module.exports = { signup, signin, changePassword, changeUsername, normUsername, hashPassword, verifyPassword, hashPasswordAsync, verifyPasswordAsync };

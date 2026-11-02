@@ -32,6 +32,6 @@ dirty=$(git status --porcelain --untracked-files=no | head -5)
 [ -n "$dirty" ] && reasons+=("còn thay đổi chưa commit: $(echo $dirty)")
 if [ ${#reasons[@]} -gt 0 ]; then
   msg=$(printf '%s; ' "${reasons[@]}")
-  printf '{"decision":"block","reason":"Chưa được dừng: %s Hoàn thành theo mục 2 của work/TASKS_NEXT.md."}\n' "$(printf '%s' "$msg" | sed 's/"/\\"/g')"
+  printf '{"decision":"block","reason":"Chưa được dừng: %s Chỉ sửa đúng điều vừa nêu. Không đọc TASKS_NEXT.md, không viết lại báo cáo, không chạy lại test nếu chỉ sửa báo cáo."}\n' "$(printf '%s' "$msg" | sed 's/"/\\"/g')"
 fi
 exit 0

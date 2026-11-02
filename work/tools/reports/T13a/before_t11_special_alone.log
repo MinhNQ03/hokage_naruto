@@ -1,0 +1,17 @@
+PASS  #64 setup như người chơi thật: 3 ninja, cấp đội 14 ≥ lv_limit 14 của 55041
+PASS  #64 DailyInfo có đủ CHAPTER_DIFFICULT_/SPECIAL_CHAPTER_TIME_ cho 5 khu (thiếu: không)
+FAIL  #64 vào ải Săn Bắt 55041 lần đầu được cấp sign
+FAIL  #64 AfterSpecialFight nhận trận 55041: {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+FAIL  #64 DailyInfo.CHAPTER_DIFFICULT_5504 = 0 sau 1 lượt (trước luôn 0)
+FAIL  #64 SPECIAL_CHAPTER_TIME_5504 = mốc vừa đánh (0), client đếm ngược 600 s từ đây
+FAIL  #64 đánh lại ngay bị chặn vì còn thời gian hồi: {"code":18005,"msg":"Ải này hôm nay không mở (chỉ mở Thứ Ba, Thứ Năm, Thứ Bảy, Chủ Nhật)"}
+PASS  #64 lượt/ngày của 55041 = 3 (per_day_count 2, VIP 8)
+FAIL  #64 đánh được đúng 0/3 lượt trong ngày
+FAIL  #64 hết lượt thì bị chặn: {"code":18005,"msg":"Ải này hôm nay không mở (chỉ mở Thứ Ba, Thứ Năm, Thứ Bảy, Chủ Nhật)"}
+PASS  #64 Thí Luyện 55001 (khu 5500, mở hôm nay, lv_limit 25, đội Lv.25) vào được
+PASS  #64 bộ đếm tách theo KHU (CHAPTER_DIFFICULT_5500 = 1, 5504 = 0)
+PASS  #64 ải cốt truyện (50011) không bị giới hạn lượt/ngày (3/3)
+FAIL  #64 SweepSpecial 55041 chạy được: {"code":18005,"msg":"Ải này hôm nay không mở (chỉ mở Thứ Ba,
+FAIL  #64 càn quét cũng tính 1 lượt/ngày (0)
+PASS  #64 sang ngày mới: lượt + mốc hồi reset ({"count":0,"at":0})
+T11a special: 9 FAIL

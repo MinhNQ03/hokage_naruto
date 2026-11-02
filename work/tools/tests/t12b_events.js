@@ -16,7 +16,7 @@ const path = require("path");
 const http = require("http");
 const fs = require("fs");
 const { spawn } = require("child_process");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const PORTS = require("../ports");
 
 const PORT = Number(process.env.MOCK_PORT || 0);
@@ -49,23 +49,7 @@ function auth(port, api, args) {
   });
 }
 function connect(port) {
-  const ws = new WebSocket("ws://127.0.0.1:" + port);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul"].indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true }); }, 6000);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(port, { defaultTimeoutMs: 6000 });
 }
 // Tài khoản mới + đăng nhập; trả { sock, id }.
 async function freshPlayer(port, tag) {

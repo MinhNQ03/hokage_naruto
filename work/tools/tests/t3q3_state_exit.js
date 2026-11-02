@@ -9,10 +9,9 @@
 //   5. cờ gamePlayer.isFighting của client hạ ở mọi đường kết thúc trận (kiểm tĩnh trong
 //      tools/state_audit.js — test này chỉ nhắc lại để đọc báo cáo).
 // Bảng đầy đủ (mọi trạng thái × mọi đường thoát × mọi chế độ) nằm ở tools/state_audit.js (regress).
-const path = require("path");
 const ARENA = require("../arena_foe");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const URL = "ws://127.0.0.1:" + PORT + "/rpc";
 
@@ -29,22 +28,7 @@ function auth(api, args) {
   });
 }
 function connect() {
-  const ws = new WebSocket(URL);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  ws.on("error", () => {});
-  return new Promise((res) => ws.on("open", () => res({
-    ws,
-    ask: (fn, params, ms) => new Promise((res2) => {
-      const t = setTimeout(() => { pending = null; res2({ timeout: true, func_name: fn }); }, ms || 4000);
-      pending = (pkg) => { clearTimeout(t); res2(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params: params === undefined ? [] : params }));
-    }),
-  })));
+  return WSC.connect(URL, { defaultTimeoutMs: 4000 });
 }
 const err = (pkg) => !!(pkg && pkg.error);
 const signOf = (pkg) => (pkg && pkg.data && pkg.data.sign) || null;

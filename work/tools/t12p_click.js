@@ -11,7 +11,7 @@ const path = require("path");
 const http = require("http");
 const fs = require("fs");
 const { execFileSync } = require("child_process");
-const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
+const WSC = require("./ws_client");
 const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
 const { makeNav, wait, openFromHome } = require("./screen_nav");
 
@@ -39,16 +39,7 @@ const auth = (api, args) => new Promise((res) => {
   r.on("error", () => res(null));
   r.end(JSON.stringify(args));
 });
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "LanternInfo"];
-const connect = () => new Promise((res) => {
-  const ws = new WebSocket("ws://127.0.0.1:" + MOCK_PORT);
-  let pending = null;
-  ws.on("message", (m) => { const p = JSON.parse(m.toString()); if (PUSH.indexOf(p.func_name) >= 0) return; if (pending) { const f = pending; pending = null; f(p); } });
-  ws.on("open", () => res({
-    ws,
-    ask: (fn, par) => new Promise((r2) => { const t = setTimeout(() => { pending = null; r2({ timeout: true }); }, 8000); pending = (p) => { clearTimeout(t); r2(p); }; ws.send(JSON.stringify({ func_name: fn, params: par })); }),
-  }));
-});
+const connect = () => WSC.connect(MOCK_PORT, { defaultTimeoutMs: 8000 });
 const D = (r) => (r && r.data) || {};
 // Bỏ hậu tố tên làng ("S1 Làng Lá" → "S1") để so server.
 const castN = (t) => String(t || "").split(" ")[0];

@@ -1,0 +1,19 @@
+Chat guard fields missing/falsy: chat (error: Yêu cầu không hợp lệ: nội dung tin nhắn không được để trống)
+DailyGet guard fields missing/falsy: key,value 
+PlayerGroupInfo guard fields missing/falsy: playerGroup 
+Hero guard fields missing/falsy: hero (error: Ninja này không có trong tài khoản của bạn)
+ArenaFight guard fields missing/falsy: skipReply 
+CrossReceiceDarkArenaRecordPoint guard fields missing/falsy: point (error: Tính năng điểm bóng tối liên server cần máy chủ thật — bản test này chưa hỗ trợ)
+CrossArenaInfo guard fields missing/falsy: fightCount 
+CsGroupFightStatus guard fields missing/falsy: status 
+GetAllEvents guard fields missing/falsy: key 
+GetAllEventsProcess guard fields missing/falsy: key 
+Get guard fields missing/falsy: key,value 
+MidnightGet guard fields missing/falsy: key 
+BuyBox guard fields missing/falsy: items (error: Rương này không tồn tại)
+DarkArenaInfo guard fields missing/falsy: fightCount,lastFightTime 
+ReceiceDarkArenaRecordPoint guard fields missing/falsy: point (error: Tính năng điểm bóng tối theo mùa cần máy chủ thật — bản test này chưa hỗ trợ)
+?EmbattlePanel.js (dynamic cmd) guards: sign
+Login guard fields missing/falsy: roles (error: Phiên đăng nhập không hợp lệ)
+CrossDarkArenaInfo guard fields missing/falsy: fightCount,lastFightTime 
+commands with failing guards: 17

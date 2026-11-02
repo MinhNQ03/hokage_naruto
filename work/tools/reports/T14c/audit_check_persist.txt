@@ -1,0 +1,3 @@
+handler đổi state của nhân vật khác: handlers/zz_arena.js (editOther/markDirty)
+handler tự truy cập DB: 0 file
+KẾT QUẢ: PASS — không có handler nào đổi nhân vật khác mà không ghi, không handler nào tự ghi DB

@@ -46,3 +46,7 @@ work/server/.playtest/
 # (bản phát hành nằm trên VPS ở /var/lib/ninja/hotfix; máy dev dùng work/hotfix-out/ chạy thử).
 work/hotfix-out/
 work/hotfix-data/
+work/tools/reports/regress_par_integ/
+work/tools/reports/T13a/regress_par_T13a.log
+# T14c: log mock riêng của job #131 (bằng chứng nằm trong reports/T14c/)
+work/tools/reports/T14c/*.log

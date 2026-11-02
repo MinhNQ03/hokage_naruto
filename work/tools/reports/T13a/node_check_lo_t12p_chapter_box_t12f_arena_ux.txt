@@ -1,0 +1,5 @@
+# 2026-11-02 09:53:35 — lô t12p_chapter_box + t12f_arena_ux (commit 1eded221)
+$ node --check tests/t12p_chapter_box.js   → exit 0
+$ node --check tests/t12f_arena_ux.js      → exit 0
+$ grep -c 'new WebSocket' tests/t12p_chapter_box.js tests/t12f_arena_ux.js → 0 / 0
+$ grep -c 'pending *=' (mẫu cũ)                 → 0 / 0

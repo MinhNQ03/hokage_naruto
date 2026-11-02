@@ -1,12 +1,12 @@
 // For every command the client reads nested fields from, call the local mock over WebSocket
 // and report which data paths are missing (undefined/null) or empty ([] / {} / "").
 // usage: node check_paths.js  (mock must be running on 8899)
-const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
+const WSC = require("./ws_client");
 const ARENA = require("./arena_foe");
 const paths = require("./paths_report.json");
 const cmds = Object.keys(paths);
 const PORT = Number(process.env.MOCK_PORT || 8899);
-const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
+let conn = null; // client dùng chung (work/tools/ws_client.js), nối ở đầu khối chạy
 
 // After*Fight only answers with data for the session its own Before* opened
 // (server/fight_session.js): open one first, otherwise the field guard would be testing the
@@ -45,18 +45,9 @@ const probeAsk = async (cmd) => {
   return askOne(cmd, args);
 };
 
-const pending = new Map();
 const results = [];
-ws.on("message", (m) => {
-  const pkg = JSON.parse(m.toString());
-  const cb = pending.get(pkg.func_name);
-  if (cb) { pending.delete(pkg.func_name); cb(pkg); }
-});
-const askOne = (cmd, params) => new Promise((resolve) => {
-  pending.set(cmd, resolve);
-  ws.send(JSON.stringify({ func_name: cmd, params }));
-  setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); resolve({ timeout: true }); } }, 1500);
-});
+// Client dùng chung khớp reply theo func_name; mốc chờ 1500 ms như cũ.
+const askOne = (cmd, params) => conn.ask(cmd, params, 1500);
 // TreasureInfo chỉ trả cứ điểm CÓ THẬT (#57): chiếm một mỏ rồi hỏi bằng chính id đó.
 // GetPlayerId tra tên trong danh bạ tên của server (server/name_index.js + chat_store.js): danh bạ chỉ
 // nạp khi có người ĐĂNG NHẬP, còn kết nối /rpc của bộ kiểm không đăng nhập (nhân vật id 0, chưa đặt tên)
@@ -72,19 +63,8 @@ async function freshSession() {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([name.toLowerCase(), "123456"]),
   }).then((r) => r.json()).catch(() => null);
   if (!reg) return null;
-  const s = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
-  const wait = new Map();
-  s.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    const cb = wait.get(pkg.func_name);
-    if (cb && !pkg.push) { wait.delete(pkg.func_name); cb(pkg); }
-  });
-  await new Promise((res, rej) => { s.on("open", res); s.on("error", rej); });
-  const send = (cmd, params) => new Promise((res) => {
-    wait.set(cmd, res);
-    s.send(JSON.stringify({ func_name: cmd, params }));
-    setTimeout(() => { if (wait.has(cmd)) { wait.delete(cmd); res({ timeout: true }); } }, 2500);
-  });
+  const s = await WSC.connect(PORT);
+  const send = (cmd, params) => s.ask(cmd, params, 2500);
   const login = await send("Login", [reg[0], reg[1], 0]);
   await send("CreateRole", [name]);
   return { s, send, name, id: Number((login.data || {}).player_id) || 0 };
@@ -147,7 +127,8 @@ const ask = async (cmd) => {
   return askOne(cmd, setup[2](sign));
 };
 const get = (obj, parts) => parts.reduce((o, k) => (o == null ? undefined : o[k]), obj);
-ws.on("open", async () => {
+(async () => {
+  conn = await WSC.connect(PORT);
   for (const cmd of cmds) {
     const reply = await ask(cmd);
     if (reply.timeout) { results.push({ cmd, problem: "no reply" }); continue; }
@@ -162,5 +143,5 @@ ws.on("open", async () => {
   require("fs").writeFileSync("missing_data.json", JSON.stringify(results, null, 1));
   console.log("commands checked:", cmds.length, "with problems:", results.length);
   for (const r of results.slice(0, 80)) console.log(r.cmd, JSON.stringify(r.problems || r.problem));
-  ws.close();
-});
+  conn.close();
+})();

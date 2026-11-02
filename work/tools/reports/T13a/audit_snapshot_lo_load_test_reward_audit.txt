@@ -1,0 +1,10 @@
+# ws_client_audit.js — lô load_test + reward_audit + side_effect_audit + state_audit (T13a)
+# 2026-11-02 09:53:09 · nhánh task/T13a-regress-green · HEAD 766b1e48
+# $ PGDATABASE=ninja_test node ws_client_audit.js 2>&1 | grep -E 'load_test|reward_audit|side_effect_audit|state_audit'
+(hết — không dòng FAIL nào cho 4 file trên)
+
+# dòng tổng + danh sách file còn FAIL toàn work/tools:
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+
+# $ node ws_client_audit.js --self-test | head -1
+đối chứng âm: bắt 2/2 luật, báo oan file sạch: không

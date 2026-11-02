@@ -24,7 +24,7 @@
 // cảnh đánh. Chạy test này trên code trước khi sửa ra FAIL (xem reports/T12f/negative_old_code.txt).
 const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const ARENA = require("../arena_foe");
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -48,31 +48,10 @@ function auth(api, args) {
   });
 }
 
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast"];
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-    else console.log("THỪA GÓI (không ai chờ): " + pkg.func_name);
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 6000);
-      pending = (pkg) => {
-        clearTimeout(t);
-        // Reply phải đúng lệnh vừa gửi: lệch = test đọc nhầm gói của lệnh khác (PASS/FAIL giả).
-        if (pkg.func_name !== fn) { console.log("LỆCH GÓI: gửi " + fn + " nhận " + pkg.func_name); pkg = { func_name: fn, error: { code: 0, msg: "lệch gói " + pkg.func_name } }; }
-        res(pkg);
-      };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  // Client dùng chung work/tools/ws_client.js: reply khớp theo `func_name` (lệch gói không thể xảy ra),
+  // push (PlayerAttr/Item/…) và gói không ai chờ được ghi vào `c.pushes` thay vì chiếm slot. Giữ timeout 6 s.
+  return WSC.connect(PORT, { defaultTimeoutMs: 6000 });
 }
 
 const D = (r) => (r && r.data) || {};

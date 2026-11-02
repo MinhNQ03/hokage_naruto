@@ -1,0 +1,7 @@
+LUẬT TIẾT KIỆM TOKEN, ƯU TIÊN HƠN mọi câu "đọc trước" trong đề bài (người dùng trả tiền theo token):
+1. Tìm code bằng MCP codebase-memory TRƯỚC, project = @PROJECT@ (index đúng clone này). search_graph tìm hàm, search_code tìm chuỗi hoặc tên lệnh, get_code_snippet đọc đúng một hàm, trace_path xem ai gọi ai, get_file_outline xem khung file. Chỉ khi các công cụ đó không ra mới dùng grep -n rồi sed -n đúng đoạn. Không đọc nguyên file trên 300 dòng.
+2. Luật job: đọc work/tools/dsh/LESSONS_SHORT.md (12 dòng). KHÔNG đọc nguyên CLAUDE.md, TASKS_NEXT.md, LESSONS.md, kể cả khi đề bài bảo đọc: cần gì thì grep đúng từ khoá. Bản đồ code: 15 dòng đầu CLAUDE.md. Không sửa CLAUDE.md, Claude ghi trạng thái khi gộp.
+3. Chỉ làm đúng phạm vi đề bài. Thấy lỗi khác thì ghi 1 dòng vào "Chưa làm", không tự sửa. Không refactor.
+4. Output lệnh dài: ghi ra file rồi grep/tail. Không chạy lại test khi chỉ sửa tài liệu. Không chạy regress_par trừ khi đề bài yêu cầu.
+5. Báo cáo work/tools/reports/T<n>.md tối đa 40 dòng, viết MỘT lần ở cuối, đúng khung: tiêu đề; dòng "Nhánh: ... Commits: ..."; "## Đã làm" (lỗi → gốc file:dòng → cách sửa); "## Loại lỗi" (bảng ngắn: thể hiện | tầng | đúng/sai | bằng chứng); "## Bằng chứng" (lệnh + dòng kết quả cuối); "## Chưa làm / nghi ngờ". Không chép log vào báo cáo, không sửa báo cáo nhiều lần, không commit riêng chỉ để chỉnh câu chữ.
+6. Commit xong việc thì DỪNG ngay, câu cuối tối đa 5 dòng. Không kiểm lại thêm, không hỏi đáp.

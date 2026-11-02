@@ -8,7 +8,7 @@
 // Mỗi bước gửi đúng lệnh client gửi ở bước đó; FAIL nếu lệnh trả lỗi hoặc state không đổi như mong đợi.
 const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const ORACLE = require("../spec/oracle");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
@@ -27,23 +27,9 @@ function auth(api, args) {
   });
 }
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true }); }, 4000);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  // Client dùng chung work/tools/ws_client.js: reply khớp theo `func_name`, push (PlayerAttr/Item/…) và
+  // gói không ai chờ được ghi vào `c.pushes` thay vì chiếm slot của lệnh đang chờ. Giữ timeout 4 s.
+  return WSC.connect(PORT, { defaultTimeoutMs: 4000 });
 }
 
 (async () => {
