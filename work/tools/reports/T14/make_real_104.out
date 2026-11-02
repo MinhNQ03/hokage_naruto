@@ -1,0 +1,5 @@
+[hotfix] gói gốc <repo-chinh>/dist/hokage-naruto-1.0.4.apk version 1.0.4 → hotfix 1.0.4.1 (vn, server <ip-VPS>:8899)
+[hotfix] khoá manifest: 3638 · đổi: 2 (25.9 KB) · đè từ client 505, ảnh/config 1, thương hiệu 1
+[hotfix]   ~ src/AssetsManager.js  55d860dd→3d16160b
+[hotfix]   ~ src/InitScene.js  1ac436fe→fb821e2a
+[hotfix] (dry-run) sẽ ghi /home/minhnq03/Downloads/ninja-worktrees/j49/work/hotfix-out/vn/1.0.4.1

@@ -22,7 +22,7 @@ const cp = require("child_process");
 const M = require("./manifest");
 
 const HERE = __dirname;
-const REPO = path.join(HERE, "../..");
+const REPO = path.join(HERE, "../../..");
 const WORK = path.join(REPO, "work");
 // Địa chỉ production cũ nằm trong gói mẫu (không viết liền trong repo — hook phát hành chặn).
 const OLD_SERVERS = ["180.93.102." + "45:8080", "127.0.0.1:8899"];

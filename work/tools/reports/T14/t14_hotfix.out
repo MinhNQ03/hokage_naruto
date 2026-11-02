@@ -1,0 +1,96 @@
+T14 hotfix — schema j80, cổng 34861, tmp /tmp/t14-hotfix-Eb1qP3
+
+== A. Client: không thoát app / không kẹt khi lỗi cập nhật ==
+PASS  client: mở game có kiểm tra cập nhật (checkUpdate được gọi)
+PASS  client: ALREADY_UP_TO_DATE ⇒ vào game bằng code trong gói
+PASS  client: ALREADY_UP_TO_DATE KHÔNG gọi cc.director.end()
+PASS  client: manifest trong writable được tạo từ manifest gói
+PASS  client: manifest writable trỏ URL server hiện tại
+PASS  client: mất mạng (ERROR_DOWNLOAD_MANIFEST) ⇒ vào game bằng bản hiện có
+PASS  client: mất mạng KHÔNG thoát app
+PASS  client: tải dở ⇒ có thử tải lại (downloadFailedAssets) trước khi bỏ
+PASS  client: tải dở quá 5 lần ⇒ vào game bằng bản hiện có
+PASS  client: tải dở KHÔNG thoát app
+PASS  client: manifest gói hỏng ⇒ vào game, không dựng AssetsManager
+PASS  client: manifest gói hỏng KHÔNG thoát app
+PASS  client: local manifest không nạp được ⇒ vào game, không kiểm tra tiếp
+PASS  client: local manifest hỏng KHÔNG thoát app
+PASS  client: cache cũ hơn gói ⇒ xoá cache writable
+PASS  client: cache cũ hơn gói ⇒ manifest writable = version gói 1.0.5 — version=1.0.5
+PASS  client: cache mới hơn gói ⇒ GIỮ version cache 1.0.6.2 — version=1.0.6.2
+PASS  client: cache mới hơn gói ⇒ không xoá thư mục cập nhật
+PASS  client: hotfix khác bản app ⇒ KHÔNG tải (update không gọi)
+PASS  client: hotfix khác bản app ⇒ vẫn vào game bằng bản hiện có
+PASS  client: server không mới hơn ⇒ không tải
+PASS  client: có bản mới đúng bản app ⇒ gọi update()
+PASS  client: UPDATE_FINISHED ⇒ restart game để nạp code mới
+PASS  client: UPDATE_FINISHED không gọi lại loadJs/không thoát app
+PASS  client: máy chủ không phản hồi ⇒ watchdog vào game bằng bản hiện có
+PASS  client đối chứng âm: code cũ không kiểm tra cập nhật (checkUpdate=0)
+PASS  client đối chứng âm: code cũ có hộp thoại lỗi cập nhật
+PASS  client đối chứng âm: code cũ THOÁT APP khi cập nhật lỗi (cc.director.end) — end=1
+PASS  tĩnh: InitScene ưu tiên writable/res_<lang>/ trước code trong gói
+PASS  tĩnh: main.js (web) cũng ưu tiên writable/res_vn/
+PASS  tĩnh: AssetsManager không còn cc.director.end() ở đường lỗi
+PASS  tĩnh: onEnter gọi createNewAssetsManager (bật lại cập nhật nóng)
+
+== B. make.js: manifest theo md5/size thật, chỉ tệp đã đổi ==
+PASS  make.js chạy được trên gói gốc giả
+PASS  project.manifest version = 1.0.5.1
+PASS  version.manifest version = project.manifest version
+PASS  manifest phủ ĐÚNG tập khoá engine nạp (gồm tệp chỉ có bản vn) — res/hokage_naruto_logo.png,res/img.png,src/a.js,src/b.js,src/new.js,src/vn_only.js
+PASS  md5 của src/a.js trong manifest = md5 tệp phát đi
+PASS  md5 của res/img.png trong manifest = md5 ảnh mới
+PASS  bộ tệp phát đi ĐÚNG tệp đã đổi (ảnh + 2 JS) — res/img.png,src/a.js,src/new.js
+PASS  không phát tệp không đổi (src/b.js, res/hokage_naruto_logo.png)
+PASS  manifest KHÔNG chứa tệp chỉ có ở bản web (work/client/res khác)
+PASS  hotfix_verify PASS trên bộ hợp lệ — PASS hotfix 1.0.5.1 (vn): 3 tệp, 0.0 KB, manifest 6 khoá
+PASS  ĐỐI CHỨNG ÂM: sửa 1 byte trong bộ phát hành ⇒ hotfix_verify FAIL
+PASS  ĐỐI CHỨNG ÂM: tệp lạ trong bộ phát hành ⇒ hotfix_verify FAIL
+PASS  chặn version bằng version gói
+PASS  chặn version nhỏ hơn gói
+PASS  chặn hotfix của bản app khác (1.0.6.1 cho gói 1.0.5)
+PASS  --base-tag thiếu gói trong dist ⇒ báo lỗi rõ, không bịa manifest — LỖI: không thấy gói của deployed-1.0.4 trong /tmp/t14-hotfix-Eb1qP3/distrong (cần hokage-naruto-1.0.4.apk|.ipa; tạo bằng work/tools/pack/pack.sh)
+PASS  dựng được gói nén giả để kiểm nhánh .apk
+PASS  make.js đọc gói nén (.apk) như gói thật — [hotfix]   project.manifest: 6 khoá · version.manifest: 1.0.5.1 | [hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../../../../../tmp/t14-hotfix-Eb1qP3/outpkg/vn/1.0.5.1 | 
+PASS  manifest từ gói nén = manifest từ thư mục (cùng md5 toàn bộ khoá)
+
+== C. Máy chủ: phát tệp từ HOTFIX_DIR, chặn tệp lạ/traversal ==
+PASS  hotfix.sh --dry-run chạy được với SSH_BIN=/bin/false (không gọi mạng) — [hotfix] (dry-run) KHÔNG kết nối mạng | 
+PASS  hotfix.sh --dry-run KHÔNG tạo thư mục trên 'VPS'
+PASS  hotfix.sh --rollback --dry-run chạy được (không gọi mạng)
+PASS  ĐỐI CHỨNG ÂM: bộ phát hành hỏng ⇒ hotfix.sh từ chối đẩy
+PASS  hotfix.sh phát hành 1.0.5.1 qua ssh giả — [hotfix_remote] ĐANG PHÁT HÀNH vn → 1.0.5.1 (bản trước: <chưa có>)
+PASS  hotfix.sh phát hành 1.0.5.2 (symlink đổi nguyên tử)
+PASS  GET version.manifest: 200 + version 1.0.5.2 (lấy từ manifest thật, không phải hằng số) — status=200 version=1.0.5.2
+PASS  GET project.manifest: 200 + cùng version
+PASS  GET tệp đã đổi: đúng nội dung mới (var A = 3) — var A = 3;
+PASS  tệp LẠ trong release (changes.json) bị chặn 404
+PASS  GET ảnh đã đổi: md5 khớp manifest
+PASS  ngôn ngữ chưa phát hành ⇒ 404 (client vào game bằng code trong gói)
+PASS  tệp không đổi/không nằm trong release ⇒ 404 (không phát bừa)
+PASS  mọi đường traversal (thường + URL mã hoá) đều bị chặn — 0 đường lọt
+PASS  symlink trong release trỏ ra ngoài ⇒ bị chặn (realpath phải nằm trong release)
+PASS  manifest phát hành hỏng ⇒ 404 rõ ràng (không phát JSON rác)
+PASS  hotfix.sh --rollback về bản trước — [hotfix] LÙI bản vn trên VPS… | [hotfix_remote] ĐÃ LÙI vn: 1.0.5.2 → 1.0.5.1 (history giữ nguyên thứ tự phát hành)
+PASS  sau rollback, máy chủ phát version 1.0.5.1 (không cần restart)
+PASS  sau rollback, nội dung tệp quay về bản 1.0.5.1 (var A = 2)
+PASS  ĐỐI CHỨNG ÂM: lùi lần hai (không còn bản cũ hơn) ⇒ FAIL rõ ràng, không nhảy lên bản hỏng
+PASS  hotfix.sh --status đọc được bản đang phát hành — [hotfix] không ghi user@ → dùng root@127.0.0.1
+
+== E. Đăng nhập + lệnh server vẫn chạy trên mock có bật hotfix ==
+PASS  signup + Login tạo nhân vật thật
+PASS  PlayerInfo trả dữ liệu (handler server không bị ảnh hưởng bởi hotfix)
+PASS  clientConfigData.json vẫn 200
+
+== F. Hook phát hành: pack.sh nhúng sửa main.js native + manifest đúng, server không còn manifest giả ==
+PASS  pack.sh gọi native_paths.js (đưa writable lên đầu search path)
+PASS  pack.sh gọi manifest.js (manifest trong gói đúng md5/size)
+PASS  server/index.js phục vụ qua HOTFIX.serve (không còn trả assets rỗng)
+PASS  native_paths.js sửa được main.js native thật (thư mục gói mẫu) — [native-paths] /tmp/t14-hotfix-Eb1qP3/main.native.js: writable/res_<lang>/ được tìm trước code trong gói
+PASS  main.js native sau sửa KHÔNG còn loại writable khỏi search path một cách vô điều kiện
+PASS  pack/manifest.js sinh manifest trong gói — [pack-manifest] /tmp/t14-hotfix-Eb1qP3/stage/res/project.manifest: version 1.0.5, 5 khoá, 0.6 KB
+PASS  manifest trong gói có md5 đúng của bản ưu tiên (res_vn/src)
+PASS  pack/manifest.js chạy lại vẫn PASS (idempotent)
+
+TỔNG: 83 PASS / 0 FAIL

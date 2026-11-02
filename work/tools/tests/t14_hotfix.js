@@ -106,7 +106,7 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "t14-hotfix-"));
   const base = buildBase(path.join(tmp, "base"));
   buildCurrent(tmp);
-  console.log("T14 hotfix — schema " + SCHEMA + ", cổng " + PORTS.mockPort(0, "T14_MOCK_PORT") + ", tmp " + tmp);
+  console.log("T14 hotfix — schema " + SCHEMA + ", cổng " + PORTS.mockPort(60, "T14_MOCK_PORT") + ", tmp " + tmp);
 
   // ================================================================ A. client (sandbox)
   log("A. Client: không thoát app / không kẹt khi lỗi cập nhật");
@@ -171,7 +171,7 @@ async function main() {
   fs.writeFileSync(fakeSh, '#!/usr/bin/env bash\nargs=("$@")\ncmd="${args[${#args[@]}-1]}"\nexec bash -c "$cmd"\n');
   fs.chmodSync(fakeSh, 0o755);
   const sshEnv = Object.assign({}, process.env, { SSH_BIN: fakeSh, NINJA_VPS: "127.0.0.1", HOTFIX_REMOTE_DIR: remoteRoot });
-  const h = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(0, "T14_MOCK_PORT"), adminPort: PORTS.adminPort(0, "T14_ADMIN_PORT") });
+  const h = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(60, "T14_MOCK_PORT"), adminPort: PORTS.adminPort(60, "T14_ADMIN_PORT") });
   await h.prepare("t14-owner-pass");   // schema sạch + migration TRƯỚC khi dựng mock
 
   // D1: --dry-run không được gọi mạng (SSH_BIN=/bin/false)

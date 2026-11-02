@@ -1,0 +1,25 @@
+# máy chủ bật (HOTFIX_DIR=/tmp/t14demo/remote) — log khởi động:
+[hotfix] en version 1.0.5.1 ← /tmp/t14demo/remote/en/releases/1.0.5.1
+[hotfix] vn version 1.0.5.1 ← /tmp/t14demo/remote/vn/releases/1.0.5.1
+
+/static/hotfix/vn/version.manifest                       → HTTP 200 (234 byte)
+/static/hotfix/vn/project.manifest                       → HTTP 200 (581 byte)
+/static/hotfix/vn/src/a.js                               → HTTP 200 (11 byte)
+/static/hotfix/vn/res/img.png                            → HTTP 200 (6 byte)
+/static/hotfix/vn/changes.json                           → HTTP 404 (61 byte)
+/static/hotfix/vn/.md5sums                               → HTTP 404 (61 byte)
+/static/hotfix/vn/src/khong-co.js                        → HTTP 404 (61 byte)
+/static/hotfix/en/version.manifest                       → HTTP 200 (21 byte)
+/static/hotfix/en/project.manifest                       → HTTP 404 (66 byte)
+/static/hotfix/khonglang/version.manifest                → HTTP 404 (56 byte)
+/static/hotfix/vn/../../../../etc/passwd                 → HTTP 404 (9 byte)
+/static/hotfix/vn/..%2f..%2f..%2f..%2fetc%2fpasswd       → HTTP 404 (61 byte)
+/static/hotfix/vn/%2e%2e/%2e%2e/etc/passwd               → HTTP 404 (9 byte)
+/static/hotfix/vn//etc/passwd                            → HTTP 404 (61 byte)
+/static/hotfix/vn/src%2f..%2f..%2f..%2fetc%2fpasswd      → HTTP 404 (61 byte)
+/static/hotfix/vn/res/evil.js                            → HTTP 404 (61 byte)
+
+# version.manifest đang phát:
+{"packageUrl":"http://127.0.0.1:34701/static/hotfix/vn/","remoteManifestUrl":"http://127.0.0.1:34701/static/hotfix/vn/project.manifest","remoteVersionUrl":"http://127.0.0.1:34701/static/hotfix/vn/version.manifest","version":"1.0.5.1"}
+# project.manifest: version + số khoá
+version 1.0.5.1 | khoá 5 | packageUrl http://127.0.0.1:34701/static/hotfix/vn/

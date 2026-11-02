@@ -1,0 +1,53 @@
+# Test liên quan login/server chạy SAU khi sửa (mock riêng, MOCK_PORT=34701, schema j80)
+# (t14_hotfix.js cũng tự đăng ký + Login + PlayerInfo: xem t14_hotfix.out mục E)
+
+== t4b_signin
+PASS  Login nhân vật mới
+PASS  tài khoản mới: 0 lần điểm danh (thực tế 0)
+PASS  SignIn lần đầu thành công
+PASS  thưởng dòng day=1: KC +100 (kỳ vọng +100)
+PASS  sau 1 lần: days = [2] (hôm nay 2)
+PASS  điểm danh lần 2 trong ngày bị từ chối: Hôm nay bạn đã điểm danh rồi
+PASS  không nhận thưởng lần 2
+
+== t5a_accounts
+PASS  đăng nhập lại A/S1 nạp đúng nhân vật — id=2
+PASS  DB: A có 1 nhân vật S1 — n=1
+PASS  DB: A có 1 nhân vật S2 — n=1
+PASS  DB: B có 1 nhân vật S1 — n=1
+PASS  S3 maintenance -> status 7 — status=7
+PASS  S3 closed -> status 5 — status=5
+PASS  get_server_list trả 3 server — 1:1,2:1,3:1
+KẾT QUẢ: 19 PASS, 0 FAIL
+
+== t4b_reconnect
+PASS  nối lại: PlayerAttr mang ĐÚNG vàng hiện tại 1020000 (kỳ vọng 1020000)
+PASS  nối lại: PlayerAttr mang ĐÚNG kim cương 9990
+PASS  nối lại: PlayerAttr mang ĐÚNG cấp đội
+PASS  nối lại: đẩy lại túi (Item ×3)
+PASS  nối lại: đẩy lại trang bị (Equip ×13)
+PASS  nối lại: đẩy lại ninja (Hero ×1)
+PASS  sau nối lại: BuyGoods2 thành công
+PASS  sau nối lại: có push PlayerAttr, vàng 1040000 > 1020000
+
+== t9_sigterm
+PASS  SIGTERM giữa lúc lệnh đang chạy: vẫn thoát êm (exit 0, 38ms)
+PASS  mock khởi động lại lần 2
+PASS  đăng nhập lại lần 3
+PASS  state KHÔNG nửa vời sau SIGTERM giữa lệnh: guide = 9 (7 = lệnh chưa chạy, 9 = đã áp dụng)
+PASS  guide và ledger khớp nhau (guide 9, 2 dòng SetLastGuide) → không ghi dở
+PASS  lệnh chạy trước SIGTERM cũng đã xuống DB
+PASS  lần dừng cuối bằng SIGTERM vẫn thoát (37ms)
+PASS tất cả — log mock: /home/minhnq03/Downloads/ninja-worktrees/j49/work/tools/reports/T9/t9_sigterm_mock.log
+
+== t5c_login_pool
+-- lần 1 (cổng 34701 còn mock của chính tôi đang chạy ⇒ test dựng mock riêng bị trùng cổng):
+PASS  sau khi tải: BuyBox trả lời trong 2 ms
+FAIL  hàng đợi persist rỗng sau khi xong (? chờ)
+T5C LOGIN POOL: FAIL (1)
+-- dừng mock của tôi (đúng PID, kiểm cwd) rồi chạy lại:
+PASS  tạo 40 tài khoản
+PASS  40 Login song song xong trong 1057 ms (40/40)
+PASS  sau khi tải: BuyBox trả lời trong 1 ms
+PASS  hàng đợi persist rỗng sau khi xong (0 chờ)
+T5C LOGIN POOL: PASS

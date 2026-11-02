@@ -1,0 +1,69 @@
+# make.js: gói gốc 1.0.5 giả → hotfix 1.0.5.1 (đổi 1 chuỗi JS + 1 ảnh)
+[hotfix] gói gốc /tmp/t14demo/base version 1.0.5 → hotfix 1.0.5.1 (vn, server 127.0.0.1:34701)
+[hotfix] khoá manifest: 4 · đổi: 2 (0.0 KB) · đè từ client 1, ảnh/config 1, thương hiệu 1
+[hotfix]   ~ res/img.png  f8546439→781a0032
+[hotfix]   ~ src/a.js  ba92465f→90884422
+[hotfix] đã ghi /tmp/t14demo/out/vn/1.0.5.1
+[hotfix]   project.manifest: 4 khoá · version.manifest: 1.0.5.1
+[hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../../../../../tmp/t14demo/out/vn/1.0.5.1
+
+# hotfix_verify.js
+PASS hotfix 1.0.5.1 (vn): 2 tệp, 0.0 KB, manifest 4 khoá
+
+# --dry-run với SSH_BIN=/bin/false (không gọi mạng)
+PASS hotfix 1.0.5.1 (vn): 2 tệp, 0.0 KB, manifest 4 khoá
+[hotfix] (dry-run) đích :/var/lib/ninja/hotfix (cổng 22)
+[hotfix]   kiểm: PASS (md5 + manifest) cho /tmp/t14demo/out/vn/1.0.5.1
+[hotfix]   sẽ đẩy /tmp/t14demo/out/vn/1.0.5.1 (nén tar.gz) → /var/lib/ninja/hotfix/vn/releases/1.0.5.1/
+[hotfix]   sẽ đổi symlink nguyên tử: cd /var/lib/ninja/hotfix/vn && ln -s releases/1.0.5.1 .current.new && mv -T .current.new current
+[hotfix]   lùi bản sau đó bằng: NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback
+[hotfix] (dry-run) KHÔNG kết nối mạng
+
+# phát hành qua ssh giả (HOTFIX_REMOTE_DIR=/tmp/t14demo/remote)
+PASS hotfix 1.0.5.1 (vn): 2 tệp, 0.0 KB, manifest 4 khoá
+[hotfix] không ghi user@ → dùng root@127.0.0.1
+[hotfix] SSH tới root@127.0.0.1 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
+[hotfix] đẩy vn 1.0.5.1 (36K)…
+[hotfix_remote] kiểm xong vn 1.0.5.1 (md5 + manifest)
+[hotfix_remote] đã giải nén vn 1.0.5.1
+[hotfix_remote] kiểm xong vn 1.0.5.1 (md5 + manifest)
+[hotfix_remote] ĐANG PHÁT HÀNH vn → 1.0.5.1 (bản trước: <chưa có>)
+[hotfix] XONG: vn 1.0.5.1 đang phát hành
+[hotfix]   kiểm:   curl -s http://<host>:8899/static/hotfix/vn/version.manifest
+[hotfix]   lùi:    NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang vn
+lang=vn root=/tmp/t14demo/remote/vn current=1.0.5.1
+  version.manifest=1.0.5.1
+  packageUrl=http://127.0.0.1:34701/static/hotfix/vn/
+  tệp=2
+  releases: 1.0.5.1 
+  history : 1.0.5.1 
+
+# bản 2
+[hotfix] đã ghi /tmp/t14demo/out/vn/1.0.5.2
+[hotfix]   project.manifest: 4 khoá · version.manifest: 1.0.5.2
+[hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../../../../../tmp/t14demo/out/vn/1.0.5.2
+[hotfix_remote] ĐANG PHÁT HÀNH vn → 1.0.5.2 (bản trước: releases/1.0.5.1)
+[hotfix] XONG: vn 1.0.5.2 đang phát hành
+symlink current → releases/1.0.5.2
+
+# --rollback
+[hotfix] LÙI bản vn trên VPS…
+[hotfix_remote] ĐÃ LÙI vn: 1.0.5.2 → 1.0.5.1 (history giữ nguyên thứ tự phát hành)
+symlink current → releases/1.0.5.1
+history: 1.0.5.1 1.0.5.2 
+
+# --rollback lần hai (phải FAIL vì không còn bản cũ hơn)
+LỖI (hotfix_remote): không còn bản TRƯỚC 1.0.5.1 trong history (lùi tay bằng --to <version>)
+LỖI: lùi bản thất bại — xem lỗi phía trên (hết bản cũ hơn trong history? bản đã bị dọn?)
+exit=1 (khác 0 = đúng: không lùi bừa lên bản hỏng)
+symlink current → releases/1.0.5.1
+
+# --status
+[hotfix] không ghi user@ → dùng root@127.0.0.1
+[hotfix] SSH tới root@127.0.0.1 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
+lang=vn root=/tmp/t14demo/remote/vn current=1.0.5.1
+  version.manifest=1.0.5.1
+  packageUrl=http://127.0.0.1:34701/static/hotfix/vn/
+  tệp=2
+  releases: 1.0.5.1 1.0.5.2 
+  history : 1.0.5.1 1.0.5.2 
