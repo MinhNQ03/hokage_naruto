@@ -16,6 +16,8 @@ export DEEPSEEK_API_KEY
 # Own harness home so the desktop app's settings (v4-pro/high) do not apply; model per job via env.
 base="$HOME/.dsh-worker"; export DSH_HOME="$base/jobs/$label"   # per job: parallel jobs must not overwrite each other's model
 [ -d "$DSH_HOME/profiles" ] || { mkdir -p "$DSH_HOME"; cp -r "$base/profiles" "$base/llm-deepseek" "$DSH_HOME/" 2>/dev/null; }
+# deepseek-flash chỉ nhận low/high: "medium" làm job chết ngay (UNSUPPORTED_REASONING_EFFORT).
+[ "${DSH_EFFORT:-high}" = medium ] && case "${DSH_MODEL:-deepseek-flash}" in deepseek-flash) DSH_EFFORT=low ;; esac
 printf 'agent-default-model:\n  provider: deepseek-official\n  model: %s\n  reasoningEffort: %s\n' \
   "${DSH_MODEL:-deepseek-flash}" "${DSH_EFFORT:-high}" > "$DSH_HOME/settings.yaml"
 # Tiết kiệm token: MỌI job có index riêng của đúng clone + luật đọc code; index xoá khi job xong.
