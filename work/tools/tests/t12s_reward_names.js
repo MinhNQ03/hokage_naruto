@@ -39,7 +39,7 @@ const SERVER = path.join(__dirname, "../../server");
 const CLIENT = path.join(__dirname, "../../client");
 const S = require(path.join(SERVER, "state"));
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
-const WebSocket = require(path.join(SERVER, "node_modules/ws"));
+const WSC = require("../ws_client");
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
 // Mốc đối chứng âm: bản client/màn hình TRƯỚC khi sửa = commit gốc của nhánh (`main/integ/1.0.3` lúc mở
@@ -248,25 +248,8 @@ function auth(api, args) {
     req.end(JSON.stringify(args));
   });
 }
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast"];
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 2500);
-      pending = (pkg) => { clearTimeout(t); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(PORT, { defaultTimeoutMs: 2500 });
 }
 
 // Node nào là "dòng thưởng": có số lượng + một trường số hiệu (type | item_type | kind).
