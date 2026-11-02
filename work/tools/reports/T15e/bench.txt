@@ -1,0 +1,4 @@
+nhân vật mới:              0.0209 ms/lệnh   (heroes 1, items 3, equips 13, json 2 KB)
+túi đầy:                   1.1254 ms/lệnh   (heroes 193, items 588, equips 186, json 126 KB)
+
+KẾT LUẬN: PASS — capture() dưới 2 ms/lệnh cho cả nhân vật mới và túi đầy

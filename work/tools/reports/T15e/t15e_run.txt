@@ -1,0 +1,157 @@
+PASS  mock khởi động trên cổng 40130 (schema j94, DB ninja_test)
+
+--- A. Đơn vị: ledger chỉ theo lv/exp, bản ghi ninja phải so sánh bằng JSON ---
+PASS  diff() của lần nâng bậc = 0 dòng ledger ⇒ code cũ không chọn ninja nào để ghi
+PASS  heroRows() chọn ninja 10070 theo SO SÁNH BẢN GHI dù ledger rỗng (đối chứng âm: code cũ ∅)
+PASS  diff() = 0 dòng nhưng heroRows() vẫn chọn ninja cho skill / equip / ninja tool / sel_tf_skill
+PASS  bảng character_items/character_equips + tools (trong characters.data) có dòng ledger riêng ⇒ đã phủ đủ, không phải gốc #140
+PASS  json của capture() giống từng byte JSON.stringify(serialize(st)) (bản ghi ninja chèn đúng chỗ)
+PASS  serialize → applyData → serialize khép kín (mọi trường characters.data + bảng đều nạp lại)
+
+--- B. Tự liệt kê mọi lệnh ghi vào bản ghi ninja ---
+      file có ghi bản ghi ninja: handlers/z_seed_fight.js, handlers/z_seed_heroes.js, handlers/zz_hero.js, handlers/zzz_hero_growth.js, handlers/z_seed_fight.js (state.js), handlers/z_seed_heroes.js (state.js)
+PASS  mọi lệnh ghi bản ghi ninja đều được phân loại (40 lệnh)
+PASS  12 ca thật phủ 11 lệnh khác nhau (UseItem 2 ca)
+      lý do không dựng ca: 29 lệnh
+
+--- C. E2E: gọi lệnh → đóng socket NGAY → Login lại → so GetHeros + DB ---
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — có bản ghi ninja 10070 trước lệnh
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — lệnh thành công
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — túi không đổi ngoài chi phí
+PASS  LearnEquip (gắn trang bị ninja vào ô 1) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — có bản ghi ninja 10070 trước lệnh
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — lệnh thành công
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — túi không đổi ngoài chi phí
+PASS  UpgradeQuality (nâng bậc (phẩm chất) 1 → 2, ô trang bị reset, mở kỹ năng 2) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — có bản ghi ninja 10070 trước lệnh
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — lệnh thành công
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — túi không đổi ngoài chi phí
+PASS  UpgradeSkill (nâng kỹ năng thường (lv1 → 2, KHÔNG đổi lv/exp)) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — có bản ghi ninja 10010 trước lệnh
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — lệnh thành công
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — còn bản ghi ninja 10010 sau khi Login lại
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — túi không đổi ngoài chi phí
+PASS  UpgradeTfSkill (nâng kỹ năng talent (kỹ năng 11 lv1 → 2)) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — có bản ghi ninja 10010 trước lệnh
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — lệnh thành công
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — còn bản ghi ninja 10010 sau khi Login lại
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — túi không đổi ngoài chi phí
+PASS  SelectTfSkill (chọn kỹ năng talent đang dùng) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — có bản ghi ninja 10070 trước lệnh
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — lệnh thành công
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — túi không đổi ngoài chi phí
+PASS  WearNinjaTool (gắn ninja tool vào ô 1) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — có bản ghi ninja 10070 trước lệnh
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — lệnh thành công
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — túi không đổi ngoài chi phí
+PASS  UnWearNinjaTool (tháo ninja tool khỏi ô 1) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — có bản ghi ninja 10070 trước lệnh
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — lệnh thành công
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — bản ghi ninja KHÔNG đổi (lệnh chỉ đổi túi) và vẫn khớp DB
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — phần thưởng của lệnh cũng xuống DB
+PASS  UpgradeNinjaTool (nâng cấp ninja tool (đổi TÚI + characters.data.tools, không đổi bản ghi ninja)) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — có bản ghi ninja 10070 trước lệnh
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — lệnh thành công
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — bản ghi ninja KHÔNG đổi (lệnh chỉ đổi túi) và vẫn khớp DB
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — phần thưởng của lệnh cũng xuống DB
+PASS  UpgradeGem (ghép ngọc (đổi TÚI trang bị)) — [đối chứng âm] ledger KHÔNG có dòng ninja ⇒ code cũ không ghi bản ghi này (test FAIL trên code cũ)
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — có bản ghi ninja 10070 trước lệnh
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — lệnh thành công
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — túi không đổi ngoài chi phí
+PASS  UseItem (dùng sách exp (lv/exp — ledger đã phủ)) — ledger có dòng hero_lv/hero_exp (lv/exp đã được phủ)
+PASS  UseItem (dùng hồn để mở ninja mới (bản ghi MỚI → INSERT)) — lệnh thành công
+PASS  UseItem (dùng hồn để mở ninja mới (bản ghi MỚI → INSERT)) — còn bản ghi ninja 10020 sau khi Login lại
+PASS  UseItem (dùng hồn để mở ninja mới (bản ghi MỚI → INSERT)) — ninja mới 10020 còn sau khi Login lại (INSERT xuống DB)
+PASS  UseItem (dùng hồn để mở ninja mới (bản ghi MỚI → INSERT)) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  UseItem (dùng hồn để mở ninja mới (bản ghi MỚI → INSERT)) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  UseItem (dùng hồn để mở ninja mới (bản ghi MỚI → INSERT)) — túi không đổi ngoài chi phí
+PASS  UseItem (dùng hồn để mở ninja mới (bản ghi MỚI → INSERT)) — ledger có dòng 'hero' (đường cũ cũng phủ ca này)
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — có bản ghi ninja 10070 trước lệnh
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — lệnh thành công
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — còn bản ghi ninja 10070 sau khi Login lại
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — bản ghi ninja ĐỔI và còn sau khi Login lại (trước đây quay về như cũ)
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — dòng character_heroes trong DB khớp RAM sau khi Login lại
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — vật liệu đã trừ KHÔNG hoàn lại sau Login lại
+PASS  AfterFight (thắng ải 1 (exp ninja — ledger đã phủ)) — ledger có dòng hero_lv/hero_exp (lv/exp đã được phủ)
+
+--- D. Ca ngắt kết nối: terminate đột ngột, SIGTERM (mock restart), socket cũ chưa đóng hẳn ---
+PASS  D1 ngắt đột ngột — lệnh nâng kỹ năng thành công
+PASS  D1 ngắt đột ngột (terminate) — kỹ năng vẫn còn sau khi Login lại
+PASS  D2 SIGTERM — lệnh nâng kỹ năng thành công
+PASS  D2 SIGTERM — mock thoát sạch (persist.flush trước khi thoát)
+PASS  D2 SIGTERM — mock khởi động lại (tiến trình mới, không reset DB)
+PASS  D2 SIGTERM — signin lại qua /auth (session cũ đã mất theo tiến trình)
+PASS  D2 SIGTERM — Login lại đúng nhân vật
+PASS  D2 SIGTERM — kỹ năng đã nâng còn sau khi mock restart
+PASS  D3 socket cũ chưa đóng — socket thứ hai cùng nhân vật
+PASS  D3 socket cũ chưa đóng — lệnh nâng kỹ năng thành công
+PASS  D3 socket cũ chưa đóng — hàng đợi ghi đã rỗng dù còn socket mở
+PASS  D3 socket cũ chưa đóng — bản ghi đã xuống DB khi vẫn còn socket cũ
+PASS  D3 socket cũ chưa đóng — socket cũ thấy state mới
+PASS  D3 socket cũ chưa đóng — Login lại được
+PASS  D3 socket cũ chưa đóng — kỹ năng còn sau Login lại
+
+--- E. Đường markDirty/editOther (thay đổi của NGƯỜI KHÁC) cũng phải ghi bản ghi ninja ---
+PASS  E — baseline bản ghi ninja đã xuống DB
+PASS  E — editOther() đổi bậc thì bản ghi ninja xuống DB (đường thứ hai của #140)
+PASS  E — [đối chứng âm] ledger KHÔNG thêm dòng giả cho thay đổi không phải lv/exp (code cũ không ghi gì)
+
+PASS

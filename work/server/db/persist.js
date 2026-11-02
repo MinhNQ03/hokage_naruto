@@ -44,10 +44,36 @@ function ledgerSnap(st) {
   };
 }
 
+// JSON của TỪNG bản ghi ninja (đúng cái `character_heroes.data` lưu) + json của cả snapshot.
+// Vì sao cần: ledger chỉ theo dõi lv/exp, nhưng bản ghi còn đổi mà KHÔNG đổi lv/exp — nâng bậc/phẩm
+// chất (`UpgradeQuality`), kỹ năng (`UpgradeSkill`/`UpgradeTfSkill`/`SelectTfSkill`), trang bị
+// (`LearnEquip`), ninja tool (`WearNinjaTool`/`UnWearNinjaTool`) — bug #140 (mất dữ liệu: nâng xong,
+// thoát vào lại thì ninja về như cũ). Vì vậy tập ninja cần ghi tính bằng SO SÁNH BẢN GHI, không bằng
+// dòng ledger.
+// capture() chạy trên MỌI lệnh nên bản ghi ninja chỉ được stringify MỘT lần: json của cả snapshot được
+// dựng từ chính các chuỗi đó (chèn vào chỗ giữ giá trị đánh dấu của `heroes`) thay vì stringify toàn bộ
+// snapshot thêm lần nữa. Giá trị đánh dấu là chuỗi nên không đụng khoá `heroes` nào khác.
+const HERO_MARK = '"heroes":"__t15e_heroes__"';
+function heroSnapshot(ser) {
+  const list = ser.heroes || [];
+  const heroes = {}, parts = [];
+  for (const h of list) {
+    const s = JSON.stringify(h.data);
+    heroes[h.hero_id] = s;
+    parts.push('{"hero_id":' + h.hero_id + ',"data":' + s + "}");
+  }
+  const shell = JSON.stringify(Object.assign({}, ser, { heroes: "__t15e_heroes__" }));
+  const at = shell.lastIndexOf(HERO_MARK);
+  // Không tìm thấy chỗ đánh dấu (không nên xảy ra) ⇒ dựng json kiểu cũ, chỉ mất tốc độ.
+  const json = at < 0 ? JSON.stringify(ser) : shell.slice(0, at) + '"heroes":[' + parts.join(",") + "]" + shell.slice(at + HERO_MARK.length);
+  return { json, heroes };
+}
+
 // Snapshot taken before the handler runs; index.js hands it back to after().
 function capture(st) {
   const ser = serialize(st);
-  return { ser, json: JSON.stringify(ser), led: ledgerSnap(st) };
+  const sn = heroSnapshot(ser);
+  return { ser, json: sn.json, led: ledgerSnap(st), heroes: sn.heroes };
 }
 
 // One ledger row per value that moved. `kind` is the ledger column (attr name, 'item'/'equip'/'tool',
@@ -83,7 +109,26 @@ const KEEP = 512;
 const stats = { enqueued: 0, written: 0, failed: 0, depth: 0, maxDepth: 0, wait: [], poolWait: [], tx: [] };
 function keep(arr, v) { arr.push(v); if (arr.length > KEEP) arr.shift(); }
 
-async function write(characterId, ser, rows, cmd, params, opts) {
+// Which hero RECORDS the write must touch: the union of the ledger rows of kind hero/hero_lv/hero_exp
+// (kept so the ledger keeps meaning what it meant) and every hero whose record JSON moved between the
+// snapshot before the command and the one after it. `gone` are the rows that must be DELETED.
+function heroRows(before, after, rows) {
+  const touched = new Set(), gone = new Set();
+  for (const r of rows) {
+    if (r.kind !== "hero" && r.kind !== "hero_lv" && r.kind !== "hero_exp") continue;
+    if (r.kind === "hero" && r.after === 0) gone.add(r.ref_id);
+    else touched.add(r.ref_id);
+  }
+  const b = before.heroes || {}, a = after.heroes || {};
+  for (const id of Object.keys(a)) {
+    if (b[id] !== a[id]) touched.add(Number(id));
+    gone.delete(Number(id));
+  }
+  for (const id of Object.keys(b)) if (a[id] === undefined) gone.add(Number(id));
+  return { touched, gone };
+}
+
+async function write(characterId, ser, rows, heroes, cmd, params, opts) {
   const tPool = process.hrtime.bigint();
   const client = await pool.connect();
   keep(stats.poolWait, Number(process.hrtime.bigint() - tPool) / 1e6);
@@ -123,14 +168,9 @@ async function write(characterId, ser, rows, cmd, params, opts) {
         await client.query(`DELETE FROM ${name} WHERE character_id = $1 AND ${col} = $2`, [characterId, r.ref_id]);
       }
     }
-    // Hero records that changed (level/exp/equips/skills all live in the record). The ledger rows
-    // already name them, so the writer does not need the previous hero records.
-    const touched = new Set(), gone = new Set();
-    for (const r of rows) {
-      if (r.kind !== "hero" && r.kind !== "hero_lv" && r.kind !== "hero_exp") continue;
-      if (r.kind === "hero" && r.after === 0) gone.add(r.ref_id);
-      else touched.add(r.ref_id);
-    }
+    // Hero records that changed (level/exp/equips/skills all live in the record). The set comes from
+    // the RECORD comparison (heroRows): a star/skill/equip change moves no ledger row at all (#140).
+    const { touched, gone } = heroes;
     for (const h of ser.heroes || []) {
       if (!touched.has(h.hero_id)) continue;
       await client.query(
@@ -208,11 +248,13 @@ function untrack(st) {
 
 function enqueue(id, cmd, params, before, st, opts) {
   const ser = serialize(st);
-  const json = JSON.stringify(ser);
+  const sn = heroSnapshot(ser);
+  const json = sn.json;
   if (json === before.json) return Promise.resolve();   // nothing changed since the last write
   const led = ledgerSnap(st);
   const rows = diff(before.led, led);
-  const snap = { json, led };
+  const snap = { json, led, heroes: sn.heroes };
+  const heroSet = heroRows(before, snap, rows);
   pending.set(id, snap);
   const prev = queues.get(id) || Promise.resolve();
   const t0 = process.hrtime.bigint();
@@ -222,7 +264,7 @@ function enqueue(id, cmd, params, before, st, opts) {
   const next = prev.then(async () => {
     const t1 = process.hrtime.bigint();
     try {
-      await write(id, ser, rows, cmd, params, opts);
+      await write(id, ser, rows, heroSet, cmd, params, opts);
     } finally {
       keep(stats.wait, Number(t1 - t0) / 1e6);
     }
@@ -324,4 +366,4 @@ async function idleFor(id) {
   }
 }
 
-module.exports = { capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, flush, idleFor, diff, ledgerSnap, paramsJson, LEDGER_ATTR, metrics };
+module.exports = { capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, flush, idleFor, diff, ledgerSnap, heroRows, paramsJson, LEDGER_ATTR, metrics };
