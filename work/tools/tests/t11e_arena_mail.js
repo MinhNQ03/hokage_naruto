@@ -4,7 +4,7 @@
 // "thưởng xếp hạng vượt cấp", hoặc thư có mà nhận không ra quà.
 // LUẬT CỦA CHỦ GAME (2/11), sửa lại ở J60b — nguồn: `work/docs/game_spec/thu.md` §thư mốc hạng,
 // `dau_truong.md` §5:
-//  · Loại 2 (Mail.TYPE_PK) = thưởng hạng HẰNG NGÀY 21:00, mang `box_id` theo `arena_rank_box`
+//  · Loại 2 (Mail.TYPE_PK) = thưởng hạng HẰNG NGÀY 20:00 (luật chủ game 2/11), mang `box_id` theo `arena_rank_box`
 //    (`MailReward.js:44`, `:321-345`) — đã sửa ở T3q4 (test t3q4_arena_mail.js), KHÔNG đổi ở đây.
 //  · Loại 7 (TYPE_ARENA_BEST_RANK_CHANGE) = KC LEO HẠNG: hạng cao nhất MỚI ⇒ KC = best_cũ - hạng_mới;
 //    đánh lại trong vùng đã từng đạt ⇒ không có gì; lần đầu vào bảng ⇒ chỉ ghi nhận, không có KC.

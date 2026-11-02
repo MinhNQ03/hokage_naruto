@@ -66,6 +66,9 @@ const defIds = (i) => team(S.arena.dark_lineups[2], i);
 const atkIds = (i) => team(S.arena.dark_lineups[1], i);
 
 const rankOf = () => Number(bag().rank) || 0;
+// Hạng của MỘT state bất kỳ (J81: side_effects phát thư hạng cho nhân vật ĐANG ONLINE trong vòng
+// tick mà không đổi con trỏ state — cùng một trường `misc.darkArena.rank` ở trên). 0 = chưa từng vào.
+const rankIn = (s) => Number(((s && s.misc && s.misc.darkArena) || {}).rank) || 0;
 function ensureRank(rnd) {
   const b = bag();
   if (!b.rank) {
@@ -478,7 +481,7 @@ function historyInfo(params) {
 module.exports = {
   NPC_BASE, MAX_RANK, START_MIN, START_MAX, DAILY_FIGHTS, TEAMS, TEAM_SIZE, MIN_HEROES,
   ACCRUE_FROM, ACCRUE_TO, TZ_OFFSET, ALLOW_FROM,
-  openLv, maxPoint, bag, rankOf, ensureRank, addFights, hourRate, windowHours, accrue,
+  openLv, maxPoint, bag, rankOf, rankIn, ensureRank, addFights, hourRate, windowHours, accrue,
   roster, npcRow, isNpcId, npcRankOf, foeRanks, heroIcon,
   info, match, foe, rankList, claim, fightGate,
   fight, report, settle, history, historyInfo,

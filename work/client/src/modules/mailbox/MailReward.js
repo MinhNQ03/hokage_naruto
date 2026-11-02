@@ -41,7 +41,9 @@ var MailReward = BaseLayer.extend({
                 intro = LANSTR.MailReward_sp;
                 break ;
             case Mail.TYPE_PK:
-                intro = LANSTR.MailReward_21hourpaiming + data.params.rank + LANSTR.MailReward_jiangliruxia;
+                // J81: mốc phát thư hạng là 20:00 giờ Việt Nam (luật chủ game 2/11) — câu chữ viết ngay tại chỗ
+                // dùng vì ConfigData/language trong gói KHÔNG cập nhật nóng được.
+                intro = "20:00 hôm nay (giờ VN), Xếp hạng Đấu trường của bạn là " + data.params.rank + LANSTR.MailReward_jiangliruxia;
                 break ;
             case Mail.TYPE_SYS:
                 intro = data.params.intro;
@@ -88,7 +90,8 @@ var MailReward = BaseLayer.extend({
                 intro = cc.formatStr(LANSTR.MailReward_CS_Shadow, data.params.server_id || "", data.params.name || "", data.params.lv + "~" + data.params.max_lv);
                 break;
             case Mail.TYPE_SHADOW:
-                intro = LANSTR.MailReward_Shadow + data.params.rank + LANSTR.MailReward_jiangliruxia;
+                // J81: Lôi Đài phát lúc 21:00 giờ Việt Nam — câu chữ viết tại chỗ (language trong gói không hotfix được).
+                intro = "21:00 hôm nay (giờ VN), Xếp hạng Đấu trường Bóng tối của bạn là " + data.params.rank + LANSTR.MailReward_jiangliruxia;
                 break;
             case Mail.TYPE_CS_SHADOW:
                 intro = LANSTR.MailReward_x_shadow + data.params.rank + LANSTR.MailReward_jiangliruxia;

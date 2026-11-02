@@ -1,10 +1,10 @@
 // T3q4 — thư thưởng hạng Đấu trường hằng ngày + reset bộ đếm theo ngày/chu kỳ.
 // Người chơi #6: "Đấu trường đánh tăng hạng nhưng không có quà ở Thư". Đặc tả: thu.md mục "Thưởng hạng
-// Đấu Trường" (bảng arena_rank_box, thư loại 2 gửi 21:00 hằng ngày), diem_danh.md, nhiem_vu_ngay.md
+// Đấu Trường" (bảng arena_rank_box, thư loại 2 gửi 20:00 hằng ngày — LUẬT CHỦ GAME 2/11), diem_danh.md, nhiem_vu_ngay.md
 // (reset 05:00), hoat_dong.md (chu kỳ tuần).
 //
 // Cách kiểm: đồng hồ của server được đẩy bằng endpoint CHỈ CÓ Ở BẢN TEST `/__tick?now=<epoch>` (bật khi
-// MOCK_TEST=1, chỉ nhận từ loopback, giống /__shutdown) để không phải chờ tới 21:00. Mọi số kỳ vọng lấy
+// MOCK_TEST=1, chỉ nhận từ loopback, giống /__shutdown) để không phải chờ tới 20:00. Mọi số kỳ vọng lấy
 // từ config qua oracle (arenaRankBox / boxRewards / CONF.daily_task.amount).
 const path = require("path");
 const ARENA = require("../arena_foe");
@@ -56,10 +56,11 @@ function boxReward(conf, boxId) {
 }
 
 (async () => {
-  // 21:00 giờ server là mốc phát thư hạng; "kỳ" của một thời điểm = ngày mà 21:00 của nó đã qua.
+  // 20:00 giờ server là mốc phát thư hạng (luật chủ game 2/11); "kỳ" của một thời điểm = ngày mà
+  // 20:00 của nó đã qua.
   const mailDayOf = (epochMs) => {
     const d = new Date(epochMs);
-    if (d.getHours() < 21) d.setDate(d.getDate() - 1);
+    if (d.getHours() < 20) d.setDate(d.getDate() - 1);
     const p = (n) => (n < 10 ? "0" + n : "" + n);
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   };
@@ -106,7 +107,7 @@ function boxReward(conf, boxId) {
   let list = rankMails(await mails(s));
   check(list.length === 0, "tài khoản mới: chưa có thư thưởng hạng của ngày cũ (thực tế " + list.length + ")");
 
-  // ---------- 2. Không phát trùng trong cùng kỳ; sang kỳ mới (qua 21:00) thì phát ----------------
+  // ---------- 2. Không phát trùng trong cùng kỳ; sang kỳ mới (qua 20:00) thì phát ----------------
   const nowSec = Date.now() / 1000;
   let t = await tick(nowSec);
   check(t.code === 200, "/__tick chạy được (endpoint chỉ có ở bản test)");
@@ -132,14 +133,14 @@ function boxReward(conf, boxId) {
   check(list.length === 2, "sang kỳ thứ hai: phát thêm đúng 1 thư (thực tế " + list.length + ")");
   const days = list.map((m) => { try { return Number(JSON.parse(m.params || "{}").rank); } catch (e) { return 0; } });
   check(days.every((r) => r === rank), "mọi thư đều mang hạng " + rank + " của nhân vật");
-  // Mốc 21:00 là mốc của KỲ: 20:59 vẫn thuộc kỳ hôm trước, 21:00 mới là kỳ hôm nay (thu.md).
+  // Mốc 20:00 là mốc của KỲ: 19:59 vẫn thuộc kỳ hôm trước, 20:00 mới là kỳ hôm nay (luật chủ game 2/11).
   const SIDE = require(path.join(__dirname, "../../server/side_effects"));
   const today = new Date(nowSec * 1000);
   const at = (h, m) => Math.floor(new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m).getTime() / 1000);
-  check(SIDE.arenaMailDay(at(20, 59)) === mailDayOf(at(12, 0) * 1000),
-    "20:59 vẫn thuộc kỳ hôm trước (" + SIDE.arenaMailDay(at(20, 59)) + ")");
-  check(SIDE.arenaMailDay(at(21, 0)) === mailDayOf(at(23, 0) * 1000),
-    "21:00 mở kỳ mới (" + SIDE.arenaMailDay(at(21, 0)) + ")");
+  check(SIDE.arenaMailDay(at(19, 59)) === mailDayOf(at(12, 0) * 1000),
+    "19:59 vẫn thuộc kỳ hôm trước (" + SIDE.arenaMailDay(at(19, 59)) + ")");
+  check(SIDE.arenaMailDay(at(20, 0)) === mailDayOf(at(23, 0) * 1000),
+    "20:00 mở kỳ mới (" + SIDE.arenaMailDay(at(20, 0)) + ")");
   // Hạng ngoài bảng arena_rank_box (> 200) không có thư (thu.md).
   check(SIDE.arenaRankBox(500) === null && !!SIDE.arenaRankBox(200),
     "hạng 200 có dòng arena_rank_box, hạng 500 thì không ⇒ không phát thư");

@@ -218,6 +218,7 @@ const MISC_KINDS = {
   battlepass: ["progress", "battle pass: xp, premium, lượt, đã nhận"],
   sideDaily: ["progress", "bộ đếm nhiệm vụ ngày / khung thể lực (side_effects.js)"],
   sideArena: ["progress", "mốc phát thư thưởng hạng đấu trường"],
+  sideDark: ["progress", "mốc phát thư thưởng hạng Lôi Đài"],
   evCycle: ["progress", "mốc chu kỳ hoạt động đã đồng bộ"],
   evProgress: ["progress", "tiến độ Hoạt động (activity_store)"],
   evReceived: ["progress", "phần thưởng hoạt động đã nhận"],

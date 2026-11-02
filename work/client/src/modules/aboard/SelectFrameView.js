@@ -145,6 +145,14 @@ var SelectFrameView = BaseLayer.extend({
 
     // 提示获得方式
     onTip: function (targe) {
-        NumUnit.prompts(targe.tag>=801&&targe.tag<=811?'Mua khung qua Discord tại server được mở bán.':LANSTR['frame_tip_'+targe.tag]);
+        // J81 — giờ thật của chủ game (giờ Việt Nam): khung top 1 Đấu trường (30) chốt hạng 20:00, khung
+        // top 1 Lôi Đài (40) 21:00. Chuỗi `frame_tip_*` nằm trong gói ngôn ngữ nên KHÔNG cập nhật nóng
+        // được ⇒ sửa câu chữ ngay chỗ dùng bằng String.replace.
+        var tip = LANSTR['frame_tip_'+targe.tag];
+        if(targe.tag==30)
+            tip = String(tip).replace("21 giờ", "20 giờ").replace("21:00", "20:00");
+        else if(targe.tag==40)
+            tip = String(tip).replace("20 giờ", "21 giờ").replace("20:00", "21:00");
+        NumUnit.prompts(targe.tag>=801&&targe.tag<=811?'Mua khung qua Discord tại server được mở bán.':tip);
     }
 });
