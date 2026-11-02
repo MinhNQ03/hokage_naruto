@@ -462,6 +462,10 @@ async function main() {
   // E2: đổi bản đích bằng --to (quay lại bản 1.0.5.2 vừa phát)
   const rb2 = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--rollback", "--to", "1.0.5.2", "--out", OUT_RB], { env: sshEnv });
   check("--rollback --to 1.0.5.2 phát hành bản 1.0.5.4 nội dung = 1.0.5.2", rb2.code === 0 && fs.readlinkSync(path.join(remoteRoot, "vn/current")) === "releases/1.0.5.4", rb2.out.split("\n").filter((l) => /PHÁT HÀNH|LỖI/.test(l)).join(" | "));
+  const stCmd = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--status"], { env: sshEnv });
+  check("hotfix.sh --status đọc được bản đang phát hành + history (có bản lùi)",
+    stCmd.code === 0 && /current=1\.0\.5\.4/.test(stCmd.out) && /1\.0\.5\.3/.test(stCmd.out),
+    stCmd.out.split("\n")[0]);
   const st3 = stateAfter(base, [out1, out2, path.join(remoteRoot, "vn/releases/1.0.5.3")], "máy @1.0.5.3");
   const target2b = stateAfter(base, [out2], "bản đích 1.0.5.2");
   const u34 = await machineUpdate(st3, port);
