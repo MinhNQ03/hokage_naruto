@@ -430,6 +430,9 @@ var LogoScene = cc.Scene.extend({
     _layer: null,
     onEnter: function() {
         cc.log("============== 场景[LogoScene]已推送 ==============");
+        // T14 (J52): đã vào được màn đăng nhập ⇒ lần khởi động này THÀNH CÔNG, xoá bộ đếm khởi động dở
+        // của safe mode (main.js đặt; đếm >= 2 thì lần mở sau chạy code trong gói).
+        if (typeof HotfixBoot !== "undefined" && HotfixBoot.done) HotfixBoot.done();
         Game.logined = false;
         this._super();
 

@@ -90,11 +90,16 @@ var InitLayer = cc.Layer.extend({
 
             var searchPaths = jsb.fileUtils.getSearchPaths();
             var writable = jsb.fileUtils.getWritablePath();
-            // T14 (J49): bản cập nhật nóng nằm trong writable/res_<lang>/ (AssetsManager ghi vào đó) nên
-            // thư mục này phải được tìm TRƯỚC code trong gói. Thư mục chưa có thì engine tự bỏ qua.
+            // T14 (J49): bản cập nhật nóng nằm trong writable/res_<lang>/ nên thư mục này phải được tìm
+            // TRƯỚC code trong gói. T14 (J52): main.js đã quyết định có nạp writable hay không (gói mới
+            // hơn cache / cài dở / safe mode ⇒ chạy code gói) — ở đây phải theo ĐÚNG quyết định đó.
             var writableRoot = writable ? (writable.charAt(writable.length - 1) === "/" ? writable : writable + "/") : "";
-            var newPaths = [writableRoot + "res_" + curLanguage + "/", writableRoot + "res_common/",
-                            "res_" + curLanguage + "/", "res_common/"];
+            var hotfixSkip = !!(typeof window !== "undefined" && window.hotfixBoot && window.hotfixBoot.skipWritable);
+            var newPaths = [];
+            if (!hotfixSkip) {
+                newPaths.push(writableRoot + "res_" + curLanguage + "/", writableRoot + "res_common/");
+            }
+            newPaths.push("res_" + curLanguage + "/", "res_common/");
             for (var p = 0; p < searchPaths.length; p++) {
                 if (searchPaths[p].indexOf(writable) !== 0 && newPaths.indexOf(searchPaths[p]) < 0) {
                     newPaths.push(searchPaths[p]);
@@ -103,8 +108,8 @@ var InitLayer = cc.Layer.extend({
             if (newPaths.indexOf("") < 0) newPaths.push("");
             jsb.fileUtils.setSearchPaths(newPaths);
             jsb.fileUtils.purgeCachedEntries();
-            cc.log("====initLuague===当前语言：" + curLanguage + " searchPaths: " + JSON.stringify(newPaths));
-
+            cc.log("====initLuague===当前语言：" + curLanguage + " searchPaths: " + JSON.stringify(newPaths)
+                + (hotfixSkip ? " (bỏ writable: " + ((window.hotfixBoot && window.hotfixBoot.reason) || "") + ")" : ""));
             languagePack = curLanguage;
         }
     },
