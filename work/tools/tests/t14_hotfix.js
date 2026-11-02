@@ -444,6 +444,20 @@ async function main() {
   check("tệp LẠ trong release (changes.json) bị chặn 404", res.status === 404);
   res = await httpGet(port, "/static/hotfix/en/version.manifest");
   check("ngôn ngữ chưa phát hành ⇒ 404 (client vào game bằng code trong gói)", res.status === 404);
+  // J53: thư mục <lang> chưa có `current` ⇒ log "chưa phát hành", KHÔNG in "HỎNG"; manifest mới là HỎNG.
+  const logRoot = path.join(tmp, "hotfixlog");
+  fs.mkdirSync(path.join(logRoot, "de"), { recursive: true });
+  const runLog = () => run(process.execPath, ["-e", 'require(' + JSON.stringify(path.join(WORK, "server/hotfix_store.js")) + ').logStatus()'],
+    { env: Object.assign({}, process.env, { HOTFIX_DIR: logRoot }) });
+  const logEmpty = runLog();
+  check("J53 <lang> chưa có thư mục current ⇒ log 'chưa phát hành', KHÔNG in 'HỎNG'",
+    logEmpty.code === 0 && /de chưa phát hành/.test(logEmpty.out) && !/HỎNG/.test(logEmpty.out), logEmpty.out.trim());
+  fs.mkdirSync(path.join(logRoot, "vi/releases/1.0.5.1"), { recursive: true });
+  fs.writeFileSync(path.join(logRoot, "vi/releases/1.0.5.1/version.manifest"), "{hong");
+  fs.writeFileSync(path.join(logRoot, "vi/releases/1.0.5.1/project.manifest"), "{hong");
+  fs.symlinkSync("releases/1.0.5.1", path.join(logRoot, "vi/current"));
+  const logBad = runLog();
+  check("J53 current CÓ mà manifest không đọc được ⇒ vẫn log 'HỎNG'", /vi HỎNG/.test(logBad.out), logBad.out.trim());
   res = await httpGet(port, "/static/hotfix/vn/src/b.js");
   check("tệp không đổi/không nằm trong release ⇒ 404 (không phát bừa)", res.status === 404);
   const trav = [
@@ -679,14 +693,70 @@ async function main() {
   });
   check("ĐỐI CHỨNG ÂM D9: khoá tuyệt đối '/etc/passwd' cũng bị từ chối", rEvil2.entered === true && deviceState(dEvil2) === null);
 
-  // D10. hỏi 3G: "Không" ⇒ vào game (không tải); "Có" ⇒ tải + áp.
-  const d3g = materializeDevice(path.join(devRoot, "3g"), base, pkgState(base));
-  const req10 = [];
-  const r3gNo = await runDevice(d3g, { wifi: false, confirm3G: false, request: (r) => { req10.push(r.url); return null; } });
-  check("D10 3G + người chơi chọn KHÔNG ⇒ vào game, không tải tệp nào", r3gNo.entered === true && r3gNo.confirm === 1 && req10.length === 2 && deviceState(d3g) === null, req10.join(","));
-  const d3gYes = materializeDevice(path.join(devRoot, "3g-yes"), base, pkgState(base));
-  const r3gOk = await runDevice(d3gYes, { wifi: false, confirm3G: true });
-  check("D10 3G + người chơi chọn CÓ ⇒ cập nhật bình thường", r3gOk.restarted === true);
+  // D10 (J53). KHÔNG có wifi: bản NHỎ tải luôn, chỉ hỏi khi phải tải từ 5 MB; câu hỏi kèm dung lượng.
+  function buildBigRelease(fromDir, dir, version, bigBytes) {
+    fs.cpSync(fromDir, dir, { recursive: true });
+    const pm = readJson(path.join(dir, "project.manifest"));
+    const buf = Buffer.alloc(bigBytes, 0x41);
+    fs.mkdirSync(path.join(dir, "res"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "res/big.bin"), buf);
+    pm.version = version;
+    pm.packageUrl = "http://" + SERVER + "/static/hotfix/vn/";
+    pm.remoteManifestUrl = pm.packageUrl + "project.manifest";
+    pm.remoteVersionUrl = pm.packageUrl + "version.manifest";
+    pm.assets["res/big.bin"] = { md5: md5(buf), size: buf.length };
+    fs.writeFileSync(path.join(dir, "project.manifest"), JSON.stringify(pm));
+    fs.writeFileSync(path.join(dir, "version.manifest"), JSON.stringify({
+      version: version, packageUrl: pm.packageUrl, remoteManifestUrl: pm.remoteManifestUrl, remoteVersionUrl: pm.remoteVersionUrl,
+    }));
+    return pm;
+  }
+
+  // D10a. không wifi + bản nhỏ (< 5 MB) ⇒ KHÔNG hỏi, tải luôn (đúng ca Claude đo trên Waydroid).
+  const dSmall = materializeDevice(path.join(devRoot, "3g-small"), base, pkgState(base));
+  const reqSmall = [];
+  const rSmall = await runDevice(dSmall, { wifi: false, request: (r) => { reqSmall.push(r.url); return null; } });
+  check("D10a không wifi + bản NHỎ (< 5 MB) ⇒ tải luôn, KHÔNG hỏi",
+    rSmall.restarted === true && !rSmall.confirm && reqSmall.length > 2,
+    JSON.stringify({ confirm: rSmall.confirm, requests: reqSmall.length }));
+  // ĐỐI CHỨNG ÂM: bỏ ngưỡng (hỏi mọi bản khi không wifi = code cũ) ⇒ bản nhỏ VẪN bị hỏi.
+  const mut10 = mutateClient(tmp, "ask-all-3g", [["if (!self.inWifi() && plan.downloads.length && needBytes >= HOTFIX_CONFIRM_BYTES) {", "if (!self.inWifi()) {"]]);
+  const dSmallNeg = materializeDevice(path.join(devRoot, "3g-small-neg"), base, pkgState(base));
+  const rSmallNeg = await runDevice(dSmallNeg, { wifi: false, clientFile: mut10 });
+  check("ĐỐI CHỨNG ÂM D10a: bỏ ngưỡng ⇒ bản nhỏ VẪN bị hỏi (đúng lỗi J53)",
+    rSmallNeg.confirm === 1, JSON.stringify({ confirm: rSmallNeg.confirm, restarted: rSmallNeg.restarted }));
+
+  // D10b. không wifi + bản >= 5 MB ⇒ HỎI, "Không" vào game như cũ, "Có" tải + áp.
+  buildBigRelease(out2, path.join(remoteRoot, "vn/releases/1.0.5.9"), "1.0.5.9", 5 * 1024 * 1024);
+  setCurrent(remoteRoot, "1.0.5.9");
+  const dBigNo = materializeDevice(path.join(devRoot, "3g-big-no"), base, pkgState(base));
+  const reqBigNo = [];
+  const rBigNo = await runDevice(dBigNo, { wifi: false, confirm3G: false, request: (r) => { reqBigNo.push(r.url); return null; } });
+  check("D10b không wifi + bản 5 MB ⇒ HỎI, câu hỏi kèm dung lượng MB",
+    rBigNo.confirm === 1 && /\d+[.,]\d+ MB/.test(rBigNo.confirmText || ""), rBigNo.confirmText);
+  check("D10b chọn KHÔNG ⇒ vào game như cũ, không tải tệp nào (chỉ 2 request manifest)",
+    rBigNo.entered === true && reqBigNo.length === 2 && deviceState(dBigNo) === null, reqBigNo.join(","));
+  const dBigYes = materializeDevice(path.join(devRoot, "3g-big-yes"), base, pkgState(base));
+  const rBigYes = await runDevice(dBigYes, { wifi: false, confirm3G: true, timeoutMs: 120000 });
+  check("D10b chọn CÓ ⇒ tải + áp bản 5 MB bình thường",
+    rBigYes.confirm === 1 && rBigYes.restarted === true && deviceState(dBigYes) === "1.0.5.9",
+    JSON.stringify({ restarted: rBigYes.restarted, errors: rBigYes.errors }));
+
+  // D10c. CÓ wifi + bản lớn ⇒ KHÔNG hỏi, tải luôn.
+  const dBigWifi = materializeDevice(path.join(devRoot, "wifi-big"), base, pkgState(base));
+  const rBigWifi = await runDevice(dBigWifi, { timeoutMs: 120000 });
+  check("D10c CÓ wifi + bản 5 MB ⇒ KHÔNG hỏi, tải luôn", !rBigWifi.confirm && rBigWifi.restarted === true);
+
+  // D10d. ngưỡng theo DUNG LƯỢNG (không theo số tệp): 4,5 MB mà không wifi ⇒ vẫn không hỏi.
+  buildBigRelease(out2, path.join(remoteRoot, "vn/releases/1.0.5.10"), "1.0.5.10", Math.floor(4.5 * 1024 * 1024));
+  setCurrent(remoteRoot, "1.0.5.10");
+  const dMid = materializeDevice(path.join(devRoot, "3g-mid"), base, pkgState(base));
+  const rMid = await runDevice(dMid, { wifi: false, timeoutMs: 120000 });
+  check("D10d không wifi + bản 4,5 MB (< 5 MB) ⇒ KHÔNG hỏi, tải luôn", !rMid.confirm && rMid.restarted === true);
+  // Dọn bản dựng thêm (không phải bản đã phát hành) rồi trả lại bản đang phát hành cho các mục sau.
+  fs.rmSync(path.join(remoteRoot, "vn/releases/1.0.5.9"), { recursive: true, force: true });
+  fs.rmSync(path.join(remoteRoot, "vn/releases/1.0.5.10"), { recursive: true, force: true });
+  setCurrent(remoteRoot, "1.0.5.2");
 
   // D11. gói không có manifest (bản cũ) ⇒ không kiểm cập nhật, vào game.
   const dNoMan = materializeDevice(path.join(devRoot, "noman"), base, pkgState(base));

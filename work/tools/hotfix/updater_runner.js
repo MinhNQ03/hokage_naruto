@@ -244,6 +244,7 @@ function makeWorld(opts) {
     initImage: function(x, y) { return { x: x, y: y }; },
     confirm: function(text, onOk, flag, onCancel) {
       result.confirm = (result.confirm || 0) + 1;
+      result.confirmText = String(text);
       if (opts.confirm3G === false) { if (onCancel) setImmediate(onCancel); }
       else if (onOk) setImmediate(onOk);
     },

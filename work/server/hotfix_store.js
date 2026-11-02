@@ -191,6 +191,7 @@ function logStatus() {
   for (const lang of langs) {
     const l = st.langs[lang];
     if (l.ok) console.log("[hotfix] " + lang + " version " + l.version + " ← " + l.dir);
+    else if (!l.dir) console.log("[hotfix] " + lang + " chưa phát hành (chưa có thư mục current) ← " + path.join(st.dir, lang));
     else console.log("[hotfix] " + lang + " HỎNG (manifest không đọc được) ← " + l.dir);
   }
   // HOTFIX_VERSION chỉ để kiểm chéo lúc vận hành: version PHÁT ĐI luôn lấy từ manifest thật.

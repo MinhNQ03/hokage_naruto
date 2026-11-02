@@ -63,6 +63,7 @@ var HOTFIX_MANIFEST_TIMEOUT = 10;
 var HOTFIX_FILE_TIMEOUT = 30;
 var HOTFIX_PARALLEL = 3;
 var HOTFIX_RETRY = 2;          // thử lại 2 lần (tổng 3 lượt)
+var HOTFIX_CONFIRM_BYTES = 5 * 1024 * 1024;   // J53: chỉ hỏi khi không có wifi VÀ phải tải từ 5 MB
 
 // Thư mục writable luôn có "/" ở cuối (iOS/Android trả về có sẵn; giữ hàm này để không ghép sai).
 function hotfixWritableRoot() {
@@ -420,13 +421,19 @@ HotfixUpdater.prototype.onRemoteVersion = function(remoteVersion) {
             return;
         }
         self.target = target;
-        if (!self.inWifi()) {
-            // Giữ đúng hành vi cũ: hỏi trước khi tải bằng 3G; "Không" ⇒ vào game.
-            NumUnit.confirm(LANSTR.using3G || "Bạn đang dùng 3G", function() { self.beginDownload(); }, true,
+        // J53: tính plan() MỘT lần rồi dùng cho cả câu hỏi và lúc tải — không tính lại.
+        var plan = self.plan();
+        var needBytes = self.planBytes(plan);
+        // Không có wifi MỚI hỏi, và chỉ khi phải tải từ 5 MB (bản vài KB tải luôn, không chặn người chơi).
+        if (!self.inWifi() && plan.downloads.length && needBytes >= HOTFIX_CONFIRM_BYTES) {
+            // Giữ đúng hành vi cũ: hỏi trước khi tải bằng 3G; "Không" ⇒ vào game. Kèm dung lượng.
+            var mb = (needBytes / (1024 * 1024)).toFixed(1);
+            NumUnit.confirm((LANSTR.using3G || "Bạn đang dùng 3G") + " — " + mb + " MB",
+                function() { self.beginDownload(plan); }, true,
                 function() { self.enter(); });
             return;
         }
-        self.scene.scheduleOnce(function() { self.beginDownload(); }, 0.2);
+        self.scene.scheduleOnce(function() { self.beginDownload(plan); }, 0.2);
     });
 };
 
@@ -470,10 +477,21 @@ HotfixUpdater.prototype.plan = function() {
     return { downloads: downloads, deletes: deletes };
 };
 
-HotfixUpdater.prototype.beginDownload = function() {
+// Tổng dung lượng các tệp PHẢI TẢI của plan (a.size của target) — dùng cho ngưỡng hỏi 3G.
+HotfixUpdater.prototype.planBytes = function(plan) {
+    var assets = this.target ? this.target.assets : {}, total = 0;
+    for (var i = 0; i < plan.downloads.length; i++) {
+        var a = assets[plan.downloads[i]];
+        var n = a && a.size ? Number(a.size) : 0;
+        if (isFinite(n) && n > 0) total += n;
+    }
+    return total;
+};
+
+HotfixUpdater.prototype.beginDownload = function(plan) {
     var self = this;
     try {
-        var plan = this.plan();
+        if (!plan) plan = this.plan();
         this.deletes = plan.deletes;
         if (!plan.downloads.length) {
             // Không có tệp phải tải: chỉ xoá tệp đè/cũ rồi ghi trạng thái mới.
