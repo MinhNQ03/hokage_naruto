@@ -47,7 +47,7 @@ function log(msg) { console.log("[hotfix] " + msg); }
 
 function parseArgs(argv) {
   const o = {
-    lang: "vn", out: path.join(WORK, "hotfix-out"), dryRun: false, prev: [], noPrev: false, noPrevSet: false,
+    lang: "vn", out: path.join(WORK, "hotfix-out"), dryRun: false, prev: [], noPrev: false,
     client: path.join(WORK, "client/src"), decoded: path.join(WORK, "decoded"), brand: path.join(WORK, "client/res"),
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -65,7 +65,7 @@ function parseArgs(argv) {
     else if (a === "--dist") o.dist = val();
     else if (a === "--prev") o.prev.push(val());
     else if (a === "--prev-dir") o.prevDir = val();
-    else if (a === "--no-prev") { o.noPrev = true; o.noPrevSet = true; }
+    else if (a === "--no-prev") o.noPrev = true;
     else if (a === "--dry-run") o.dryRun = true;
     else if (a === "-h" || a === "--help") usage(0);
     else die("tham số lạ: " + a);
