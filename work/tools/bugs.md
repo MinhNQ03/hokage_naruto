@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 92 | 29 | **127** |
+| `fixed` | 6 | 92 | 32 | **130** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **95** | **58** | **159** |
+| **Tổng** | **6** | **95** | **61** | **162** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -231,6 +231,9 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 157 | Tháp mở rộng + kỹ năng thức tỉnh | Server không bao giờ bật has_awake nên tháp mở rộng không hiện ninja; nay quality >= 12 (Lục Đạo +1) | major | 3 | fixed 0da60e2c | `tests/t23_has_awake.js` |
 | 158 | Học viện → Ghép Bí Kíp | Có Bí Kíp Ninja 30105 trong lựa chọn thì cả lần ghép bị từ chối: J61 đọc sai CompoundView.js:652 (chỉ cấm làm đích, không cấm làm liệu) | major | 3 | fixed 80fb7893 | `tests/t24_talent_scroll.js` |
 | 159 | Ninja → kỹ năng talent | Chủ game: talent mặc định Lv 1, tối đa Lv 6; bản ghi cũ Lv 0 tự thành Lv 1 lúc nạp | major | 3 | fixed 80fb7893 | `tests/t24_talent_scroll.js` |
+| 160 | Admin → Tiền & Thể lực | Chủ game: thêm/bớt điểm nâng kỹ năng ninja; client không kẹp điểm GM cấp vượt trần | minor | 3 | fixed dc927533 | `tests/t25_admin_skillpoint.js` |
+| 161 | Admin → Tài khoản | Hai loại ID (game = nhân vật, admin = tài khoản) làm tìm nhầm người; chốt một loại ID nhân vật | minor | 3 | fixed f4b0c766 | `tests/t26_one_id.js` |
+| 162 | Hồ sơ → Thiết lập | Nhãn ghi cứng (GMT+8) trong khi giờ theo offset 25200; nhãn lấy từ Cache.timezoneOffset | minor | 3 | fixed f4b0c766 | `tests/t26_one_id.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
