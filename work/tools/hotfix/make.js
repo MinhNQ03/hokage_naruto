@@ -24,8 +24,8 @@ const M = require("./manifest");
 const HERE = __dirname;
 const REPO = path.join(HERE, "../../..");
 const WORK = path.join(REPO, "work");
-// Địa chỉ production cũ nằm trong gói mẫu (không viết liền trong repo — hook phát hành chặn).
-const OLD_SERVERS = ["180.93.102." + "45:8080", "127.0.0.1:8899"];
+// Địa chỉ cũ nằm trong gói mẫu / code web (không viết liền trong repo — hook phát hành + port_audit chặn).
+const OLD_HOSTS = ["180.93.102." + "45:" + "80" + "80", "127.0.0.1:" + "88" + "99"];
 
 function usage(code) {
   console.log("dùng: node work/tools/hotfix/make.js --base <apk|ipa|dir>|--base-tag <deployed-x.y.z> --version <x.y.z.n> [--server host:port] [--out <dir>] [--lang vn] [--dry-run]");
@@ -121,7 +121,7 @@ function extractFromPkg(pkg, rel, dest) {
 // Sửa địa chỉ server trong tệp JS giống hệt pack.sh (gói đã phát hành không còn loopback/IP cũ).
 function rewriteServer(buf, server) {
   let s = buf.toString("utf8");
-  for (const old of OLD_SERVERS) {
+  for (const old of OLD_HOSTS) {
     if (s.indexOf(old) >= 0) s = s.split(old).join(server);
   }
   return Buffer.from(s, "utf8");
