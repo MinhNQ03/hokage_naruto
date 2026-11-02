@@ -177,13 +177,54 @@ function loadFromCommit(rel) {
     const secretsOf = async () => ((await c.ask("GetSecrets", [])).data || {}).secrets || [];
 
     // =====================================================================================
-    // #134 — hồn BỊ TIÊU khi Giải ấn (1200 hồn, 9 con)
+    // #134 — hồn BỊ TIÊU khi Giải ấn (luật chủ game 2/11: có 40 hồn, Nhị Vĩ cần 40 ⇒ mở xong còn 0)
     // =====================================================================================
+    // Dựng lại hồn + xoá sạch vĩ thú đã mở (nhân vật OFFLINE) để kiểm từng ca độc lập.
+    const setSouls = async (n, resetBeasts) => {
+      await offline();
+      await sql(`INSERT INTO character_items (character_id, item_id, amount) VALUES ($1,$2,$3)
+        ON CONFLICT (character_id, item_id) DO UPDATE SET amount = EXCLUDED.amount`, [me, SOUL, n]);
+      if (resetBeasts) {
+        await sql(`UPDATE characters SET data = jsonb_set(coalesce(data,'{}'::jsonb), '{misc,beasts}', '{}'::jsonb)
+          WHERE id = $1`, [me]);
+      }
+      await relogin();
+    };
+    // ca THIẾU: 19/20 hồn ⇒ từ chối, KHÔNG trừ, không mở con nào
+    await setSouls(NEED[0] - 1, true);
+    const shortR = await c.ask("UnlockBreast", [HERO]);
+    check(!!shortR.error && (await soulNow()) === NEED[0] - 1 && (await beastsOf()).length === 0,
+      "[#134] THIẾU 1 hồn (" + (NEED[0] - 1) + "/" + NEED[0] + ") → từ chối, KHÔNG trừ hồn, không mở con nào",
+      JSON.stringify(shortR.error || {}));
+    // ca ĐỦ: đúng 20 hồn ⇒ mở con 1 và TRỪ VỀ 0
+    await setSouls(NEED[0], true);
+    const exactR = await c.ask("UnlockBreast", [HERO]);
+    check(!exactR.error && (await beastsOf()).length === 1 && (await soulNow()) === 0,
+      "[#134] ĐỦ đúng giá 20 hồn → mở được Nhất Vĩ và hồn TRỪ VỀ 0");
+    await setSouls(NEED[1], true);   // Nhị Vĩ cần 40 (ví dụ của chủ game)
+    const secondR = await c.ask("UnlockBreast", [HERO]);
+    check(!secondR.error && (await beastsOf()).length === 1 && (await soulNow()) === NEED[1] - NEED[0],
+      "[#134] mở liên tiếp: 40 hồn → mở con 1 (trừ 20), còn 20 nên con 2 (cần 40) bị từ chối, hồn giữ 20",
+      "hồn=" + (await soulNow()));
+    // ĐÚNG VÍ DỤ CHỦ GAME: đã mở Nhất Vĩ, có 40 hồn, Nhị Vĩ cần 40 ⇒ mở xong hồn còn 0
+    {
+      const BEAST1 = CONF.beast.filter((b) => Number(b.level) === 1).map((b) => Number(b.id)).sort((a, b) => a - b)[0];
+      await offline();
+      await sql(`UPDATE characters SET data = jsonb_set(coalesce(data,'{}'::jsonb), '{misc,beasts}', $2::jsonb)
+        WHERE id = $1`, [me, JSON.stringify({ [HERO]: [{ beast_id: BEAST1, hero_id: HERO, lv: 1, exp: 0 }] })]);
+      await relogin();
+      await setSouls(NEED[1], false);
+      const r = await c.ask("UnlockBreast", [HERO]);
+      check(!r.error && (await beastsOf()).length === 2 && (await soulNow()) === 0,
+        "[#134] ví dụ chủ game: có 40 hồn, Nhị Vĩ cần 40 → mở xong CÒN 0 HỒN",
+        "hồn sau mở = " + (await soulNow()));
+    }
+
+    // ca MỞ LIÊN TIẾP 9 con: 1200 hồn (như người dùng báo)
     await offline();
     await sql("UPDATE characters SET gold = 100000000 WHERE id = $1", [me]);
-    await sql(`INSERT INTO character_items (character_id, item_id, amount) VALUES ($1,$2,$3)
-      ON CONFLICT (character_id, item_id) DO UPDATE SET amount = EXCLUDED.amount`, [me, SOUL, 1200]);
     await relogin();
+    await setSouls(1200, true);
     check((await soulNow()) === 1200, "có đúng 1200 hồn trước khi Giải ấn (như người dùng báo)");
 
     let spent = 0;
@@ -206,13 +247,15 @@ function loadFromCommit(rel) {
     const again = await c.ask("UnlockBreast", [HERO]);
     check(!!again.error && (await soulNow()) === 300, "[#134] đã đủ 9 con → lỗi 'toàn bộ', KHÔNG trừ thêm hồn");
 
-    // Ledger Postgres phải ghi đúng 9 dòng 'item' cho hồn (before/after liền mạch).
+    // Ledger Postgres: 9 dòng 'item' của LƯỢT MỞ 9 CON (các ca đủ/thiếu phía trên cũng ghi ledger nên
+    // chỉ lấy 9 dòng CUỐI) — before/after phải liền mạch 1200 → 300.
     let led = [];
     for (let i = 0; i < 60; i += 1) {
       led = await sql(`SELECT delta, before, after FROM ledger WHERE character_id=$1 AND kind='item' AND ref_id=$2 AND cmd='UnlockBreast' ORDER BY id`, [me, SOUL]);
-      if (led.length >= 9) break;
+      if (led.length >= 9 && Number(led[led.length - 1].after) === 300) break;
       await sleep(100);
     }
+    led = led.slice(-9);
     const wantDelta = NEED.map((n) => -n).join(",");
     const gotDelta = led.map((r) => Number(r.delta)).join(",");
     let chain = Number(led.length ? led[0].before : -1) === 1200;
