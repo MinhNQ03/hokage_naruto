@@ -14,6 +14,7 @@
 // Handler (handlers/zz_guild.js) giữ LUẬT + câu lỗi; module này giữ dữ liệu và các phép đổi state.
 const S = require("./state");
 const { forServer } = require("./server_store");
+const { E } = require("./errors");
 const db = require("./db/config");
 
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -80,7 +81,7 @@ function blankGuild(id) {
     resources: 0, war_status: 0, war_at: 0,
     win_count: 0, lost_count: 0,
     last_opponent: "", last_point: 0, last_is_win: 0, last_opponent_icon: 0, last_opponent_point: 0,
-    created_time: NOW(), members: {}, applies: {}, logs: [], pendingGold: {},
+    created_time: NOW(), members: {}, applies: {}, logs: [], pendingGold: {}, hires: {},
   };
 }
 // Một kho đọc từ DB có thể thiếu khoá (dữ liệu cũ / bản ghi do tay sửa): điền khung rỗng cho đúng
@@ -97,6 +98,7 @@ function normalize(data) {
     row.members = g.members && typeof g.members === "object" ? g.members : {};
     row.applies = g.applies && typeof g.applies === "object" ? g.applies : {};
     row.pendingGold = g.pendingGold && typeof g.pendingGold === "object" ? g.pendingGold : {};
+    row.hires = g.hires && typeof g.hires === "object" ? g.hires : {};
     row.logs = Array.isArray(g.logs) ? g.logs.slice(-LOG_KEEP) : [];
     row.skills = Array.isArray(g.skills) && g.skills.length ? g.skills : blankSkills();
     out.guilds[id] = row;
@@ -271,6 +273,7 @@ function leave(g, characterId) {
   const id = Number(characterId) || 0;
   delete g.members[id];
   delete g.pendingGold[id];
+  removeHires(g, id);      // rời bang thì lính đang phái cũng về đội (không còn trại lính của bang)
   return size(g);
 }
 function dissolve(g) {
@@ -323,6 +326,7 @@ function purge(data, characterId, contributions) {
   delete g.members[id];
   delete g.pendingGold[id];
   delete g.applies[id];
+  removeHires(g, id);
   return out;
 }
 
@@ -446,6 +450,136 @@ function takePendingGold(g, characterId) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// TRẠI LÍNH — lính cho thuê (#135). State CHUNG của server (mọi thành viên bang thấy cùng một danh
+// sách) nên nằm trong kho của bang (`g.hires`), lưu Postgres cùng bang (server_state) — không dựng
+// biến module, không giữ trong state của một nhân vật. Mỗi dòng = MỘT ninja đang được phái đi:
+//   key   : "<player_id>_<hero_id>"  — ĐÚNG dạng `hire_key` client gửi lên (`WarEmbattleView.js:722`,
+//           `ExpeditionEmbattleView.js:687`: Math.floor(hero.id / Hero.Hire_ID_BASE) + "_" + config.id)
+//   hero  : bản chụp ninja lúc phái đi (JSON) — client JSON.parse rồi đưa vào Hero.createMercenaryHero
+//           (FightEmbattleView.js:262-278, MercenaryCampView.js:41-60), nên phải có hero_id/lv/quality
+//           và các chỉ số chiến đấu của `state.refreshStats`.
+//
+// LUẬT (nguồn):
+//  · Bao nhiêu ninja được phái: client `2 + floor(vip_lv/5)` (MercenaryCampView.js:62-65) — server phải
+//    cùng luật, nếu không client vẽ thêm ô trống mà lệnh thứ 3 vẫn thành công.
+//  · Giãn cách giữa hai lần phái: global_var `GROUP_HIRE_CD_MINUTE` = 30 (bang_hoi.md mục 6).
+//  · Phải ở trong bang mới có trại lính (UnionView.js:239-264 chỉ vẽ nút khi có bang).
+//  · "Lập tức về đội" chỉ được sau 30 phút (MercenaryCampViewItem.js:80-86) và bang phải biết ninja
+//    trước khi trả tiền công.
+//  · Thu nhập: ninja phái đi tự có vàng theo giờ, phụ thuộc cấp ninja, có TRẦN rồi thì thôi
+//    (LANSTR.MercenaryExplainView_02/_03, MercenaryCampViewItem_str). Người khác thuê thì trả vàng
+//    (`cost_gold`, ExpeditionEmbattleHireItem.js:40-43) — phần đó vào cột "Thuê" của bảng công.
+//  · Con số cụ thể (vàng/giờ, trần, giá thuê) KHÔNG có trong ConfigData: chỉ có hai câu mô tả ở trên.
+//    Đây là số của bản test, ghi rõ ở docs/game_spec/bang_hoi.md mục 6.
+const HIRE = {
+  perPlayer: () => 2 + Math.floor((Number(S.attr.vip_lv) || 0) / 5),
+  cdSec: () => (Number(S.GV.GROUP_HIRE_CD_MINUTE) || 30) * 60,
+  minCampSec: 30 * 60,
+  incomePerHour: (lv) => 60 + 12 * Math.max(1, Number(lv) || 1),
+  maxGold: (lv) => 2000 + 200 * Math.max(1, Number(lv) || 1),
+  costGold: (lv) => 200 + 20 * Math.max(1, Number(lv) || 1),
+};
+const hireKey = (playerId, heroId) => Number(playerId) + "_" + Number(heroId);
+// Cấp ninja theo bản chụp; bản chụp cũ thiếu thì đọc state của chính người đang chơi.
+function hireLevel(rec) {
+  if (Number(rec && rec.hero_lv)) return Number(rec.hero_lv);
+  let h = null;
+  try { h = JSON.parse(rec && rec.hero || "{}"); } catch (e) { h = null; }
+  return Number(h && h.lv) || 1;
+}
+// Cộng dồn thu nhập theo giờ tới `now`. KHÔNG vượt trần `max_gold` (đúng câu "thu nhập có giới hạn
+// tối đa"): phần vượt bị bỏ, người chơi phải gọi ninja về đội để nhận.
+function accrueHire(rec, nowSec) {
+  const now = Number(nowSec) || NOW();
+  const lv = hireLevel(rec);
+  const last = Number(rec.last_accrue) || Number(rec.hire_time) || now;
+  const cap = Number(rec.max_gold) || HIRE.maxGold(lv);
+  let camp = Number(rec.camp_gold) || 0;
+  const span = Math.max(0, now - last);
+  if (span >= 60) {
+    camp += Math.floor(HIRE.incomePerHour(lv) * span / 3600);
+    rec.last_accrue = last + Math.floor(span / 60) * 60;
+    rec.camp_gold = camp;
+  }
+  const total = camp + (Number(rec.hire_gold) || 0);
+  if (total > cap) {
+    // Giữ tổng không vượt trần: trần là của cả hai cột (client hiện camp_gold+hire_gold qua max_gold —
+    // MercenaryCampViewItem.js:42-45), cắt vào phần "khai thác" trước.
+    const hire = Math.min(cap, Number(rec.hire_gold) || 0);
+    rec.hire_gold = hire;
+    rec.camp_gold = Math.max(0, cap - hire);
+  }
+  return rec;
+}
+const myHires = () => {
+  const e = myEntry();
+  const id = S.currentPlayerId();
+  if (!e) return [];
+  return Object.values(e.guild.hires).filter((r) => Number(r.player_id) === Number(id));
+};
+// Danh sách cho NGƯỜI KHÁC thuê (tab "Tất cả"/"Lính" của màn đội hình): mọi ninja đang phái của bang,
+// TRỪ của chính mình — client đẩy `GetPlayerHireEx` vào cùng mảng với `GetGroupHires`
+// (MercenaryCampView.js:36-38) nên hai danh sách phải RỜI NHAU, nếu không mỗi lính hiện 2 lần.
+function hireRowsExcept(characterId) {
+  const id = Number(characterId) || 0;
+  const e = myEntry();
+  if (!e) return [];
+  const now = NOW();
+  return Object.values(e.guild.hires)
+    .filter((r) => Number(r.player_id) !== id)
+    .map((r) => accrueHire(r, now));
+}
+function findHire(playerId, heroId) {
+  const e = myEntry();
+  if (!e) return null;
+  return e.guild.hires[hireKey(playerId, heroId)] || null;
+}
+// Id ninja của một nhân vật đang phái ở trại lính — dùng cho cờ "bận" (Hero.CAMP_STATUS = 1) và để
+// chặn phái một ninja đang trấn giữ mỏ.
+function dispatchedHeroIds(characterId) {
+  const id = Number(characterId) || 0;
+  const out = new Set();
+  if (!id) return out;
+  const g = guildOf(id);
+  if (!g) return out;
+  for (const r of Object.values(g.hires)) if (Number(r.player_id) === id) out.add(Number(r.hero_id));
+  return out;
+}
+// Một lính được NGƯỜI KHÁC thuê cho một lượt (BeforeNinjaFight ở Tranh Bá, BeforePlunderTreasure ở
+// Cứ Điểm): người thuê trả vàng đúng `cost_gold` (ExpeditionEmbattleHireItem.js:40-43), chủ lính nhận
+// số đó vào cột "Thuê" của bảng công (CommissionRewardView.js:33-38). Chỉ gọi cho NHÂN VẬT ĐANG CHƠI
+// (vàng là state của họ — S.attr). Trả {cost, owner, hero_id} hoặc {error}.
+function payHire(characterId, key) {
+  const id = Number(characterId) || 0;
+  const g = guildOf(id);
+  const rec = g && g.hires[String(key)];
+  if (!rec) return { error: E.hireMissing() };
+  if (Number(rec.player_id) === id) return { error: E.hireOwn() };
+  accrueHire(rec, NOW());
+  const cost = Number(rec.cost_gold) || 0;
+  if ((Number(S.attr.gold) || 0) < cost) return { error: E.gold(cost) };
+  S.attr.gold -= cost;
+  const cap = Number(rec.max_gold) || HIRE.maxGold(hireLevel(rec));
+  rec.hire_gold = Math.min(cap, (Number(rec.hire_gold) || 0) + cost);
+  rec.hired_by = rec.hired_by && typeof rec.hired_by === "object" ? rec.hired_by : {};
+  const row = rec.hired_by[id] = rec.hired_by[id] || { count: 0, at: 0 };
+  row.count = (Number(row.count) || 0) + 1;
+  row.at = NOW();
+  save();
+  return { cost, owner: Number(rec.player_id), hero_id: Number(rec.hero_id), hero_lv: hireLevel(rec) };
+}
+
+function removeHires(g, characterId) {
+  const id = Number(characterId) || 0;
+  if (!g || !g.hires) return 0;
+  let n = 0;
+  for (const key of Object.keys(g.hires)) {
+    if (Number(g.hires[key].player_id) === id) { delete g.hires[key]; n += 1; }
+  }
+  return n;
+}
+
+// ---------------------------------------------------------------------------------------------
 // State theo NHÂN VẬT (cống hiến + lượt trong ngày) — S.misc như mọi tiến độ khác, reset lượt/ngày ở
 // side_effects.resetDayCounters.
 // ---------------------------------------------------------------------------------------------
@@ -512,6 +646,7 @@ module.exports = {
   purge, removeMember, loadContributions,
   addResource, spendResource, warPhase,
   pendingGold, addPendingGold, takePendingGold,
+  HIRE, hireKey, hireLevel, accrueHire, myHires, hireRowsExcept, findHire, payHire, dispatchedHeroIds, removeHires,
   progress, worshipCount, resetDaily,
   expRequired, skillCap, skillCost, addGuildExp, growthView, blankSkills,
 };

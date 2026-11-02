@@ -230,6 +230,17 @@ const E = {
   guildExtendWait: (days) => e(CODE.INVALID,
     "Chủ Bang vẫn còn hoạt động trong " + (Number(days) || 15) + " ngày gần đây nên chưa kế thừa được"),
 
+  // ---- trại lính / ninja đang bận (#135, #136) ----
+  // Client vẽ nhãn "Đang bận" theo `hero.idle` (MineralTeamItem.js:80-105) nhưng màn khác chỉ hiện
+  // toast `error.msg` (Macro.js getPkgError) nên mỗi lý do phải có câu riêng, nói rõ ninja nào.
+  heroBusy: (what) => e(CODE.INVALID, what + " đang bận nên không chọn được cho việc khác"),
+  hireDispatched: () => e(CODE.INVALID, "Ninja này đang được phái cho thuê ở trại lính rồi"),
+  hireMissing: () => e(CODE.INVALID, "Ninja này không có trong trại lính của bang"),
+  hireOwn: () => e(CODE.INVALID, "Không thể thuê lính của chính mình"),
+  hireLimit: (cap) => e(CODE.INVALID, "Chỉ được phái tối đa " + Number(cap) + " lính cùng lúc"),
+  hireCd: (sec) => e(CODE.INVALID, "Phải chờ " + Math.ceil(Number(sec) / 60) + " phút nữa mới phái lính tiếp được"),
+  hireMinCamp: (sec) => e(CODE.INVALID, "Lính này còn " + Math.ceil(Number(sec) / 60) + " phút nữa mới về đội được"),
+
   // ---- battle ----
   // A result for a battle the server no longer has: the client left the scene (dropped socket,
   // reload) or already sent this result once. 18006 is the client row "Mạng không ổn định…" — the
