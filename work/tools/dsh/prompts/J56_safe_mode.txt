@@ -1,0 +1,7 @@
+J56 (nhánh task/T14-hotfix) — sửa lỗi safe mode đo trên Waydroid thật. Phát bản 1.0.9.4 làm InitScene.js ném lỗi: lần mở 1 treo (đúng), lần 2 safe mode chạy code gói (đúng), LogoScene gọi HotfixBoot.done() xoá hotfix_boot.json, nên lần 3 lại nạp bản hỏng và treo, lần 4 safe mode lại. Kết quả là cứ xen kẽ một lần treo. Bản sửa 1.0.9.5 không tới được máy ở lần mở đang treo.
+Sửa ở khối hotfixBoot (work/tools/pack/native_paths.js) và HotfixBoot (work/client/src/AssetsManager.js):
+1) Khi count >= 2: ghi hotfix_boot.json có bad = version đang hỏng. Mọi lần khởi động sau, nếu c.bad === st.version thì skipWritable, reason "safe-mode", KHÔNG tăng count.
+2) HotfixBoot.done(): nếu window.hotfixBoot.skipWritable thì KHÔNG xoá gì. Chỉ xoá khi đang chạy code trong writable và vào được màn đăng nhập.
+3) Bản version khác (cao hơn) được cài xong thì st.version khác c.bad nên thoát safe mode và thử lại bình thường. Trong safe mode bộ cập nhật vẫn kiểm và cài được bản mới hơn (đã có, phải kiểm).
+Test t14_hotfix.js: bản hỏng ⇒ lần 1 hỏng, lần 2 trở đi (kiểm ít nhất 4 lần liên tiếp) đều safe mode; phát bản sửa ⇒ nhận được và chạy code mới, hết safe mode; bản sửa đó vào được màn đăng nhập thì lần sau vẫn chạy writable. Bản hỏng thứ hai có version mới vẫn được bảo vệ. Đối chứng âm: luật cũ phải FAIL vì xen kẽ.
+Chạy: PGDATABASE=ninja_test MOCK_PORT=34861 T14_SCHEMA=j80 node work/tools/tests/t14_hotfix.js. Thêm tối đa 3 dòng vào mục "Sửa theo review (J52)" của work/tools/reports/T14.md. Commit tiếng Việt, không merge, không push, rồi DỪNG.

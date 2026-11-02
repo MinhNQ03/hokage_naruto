@@ -1,0 +1,93 @@
+#### BƯỚC B 13:03:18
+[hotfix]   ~ src/modules/login/LogoScene.js  888cc3e7→7259606d
+[hotfix] đã ghi /home/minhnq03/Downloads/ninja-worktrees/hotfix_test/out10/vn/1.1.0.1
+[hotfix]   project.manifest: 3638 khoá (2 tệp phát đi) · version.manifest: 1.1.0.1
+[hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../hotfix_test/out10/vn/1.1.0.1
+phát 1.1.0.1: {'keys': 3638, 'changed': 2}
+2
+wait[PROOF]=0
+--- mở app 06:03:48
+06:03:59 GET /static/hotfix/vn/version.manifest
+06:03:59 GET /static/hotfix/vn/project.manifest
+06:04:00 GET /static/hotfix/vn/res/hokage_naruto_logo.png
+06:04:00 GET /static/hotfix/vn/src/modules/login/LogoScene.js
+06:04:09 GET /static/hotfix/vn/version.manifest
+06:04:16 GET /static/dbg?m=PROOF1 logo=/data/user/0/vn.hokagenaruto.hf2/files/hf_vn/res/hokage_naruto_logo.png size=21880
+#### BƯỚC F 13:04:17
+[hotfix] 
+[hotfix] đã ghi /home/minhnq03/Downloads/ninja-worktrees/hotfix_test/out10/vn/1.1.0.4
+[hotfix]   project.manifest: 3638 khoá (3 tệp phát đi) · version.manifest: 1.1.0.4
+[hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../hotfix_test/out10/vn/1.1.0.4
+phát 1.1.0.4: {'keys': 3638, 'changed': 3}
+3
+== lần 1 (nhận bản hỏng)
+--- mở app 06:04:47
+06:04:58 GET /static/hotfix/vn/version.manifest
+06:04:58 GET /static/hotfix/vn/project.manifest
+06:04:58 GET /static/hotfix/vn/src/InitScene.js
+06:04:58 GET /static/hotfix/vn/src/modules/login/LogoScene.js
+== lần 2
+--- mở app 06:06:28
+06:06:38 GET /static/hotfix/vn/version.manifest
+06:06:44 GET /static/dbg?m=PROOF0 logo=assets/res/hokage_naruto_logo.png size=21083
+== lần 3
+--- mở app 06:08:04
+06:08:15 GET /static/hotfix/vn/version.manifest
+06:08:21 GET /static/dbg?m=PROOF0 logo=assets/res/hokage_naruto_logo.png size=21083
+wait[PROOF]=0
+== lần 4 (mong safe mode: PROOF0)
+--- mở app 06:09:39
+06:09:50 GET /static/hotfix/vn/version.manifest
+06:09:57 GET /static/dbg?m=PROOF0 logo=assets/res/hokage_naruto_logo.png size=21083
+[hotfix] 
+[hotfix] đã ghi /home/minhnq03/Downloads/ninja-worktrees/hotfix_test/out10/vn/1.1.0.5
+[hotfix]   project.manifest: 3638 khoá (3 tệp phát đi) · version.manifest: 1.1.0.5
+[hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../hotfix_test/out10/vn/1.1.0.5
+phát 1.1.0.5: {'keys': 3638, 'changed': 3}
+3
+wait[PROOF5]=0
+== bản sửa (mong PROOF5)
+--- mở app 06:10:28
+06:10:39 GET /static/hotfix/vn/version.manifest
+06:10:39 GET /static/hotfix/vn/project.manifest
+06:10:39 GET /static/hotfix/vn/src/modules/login/LogoScene.js
+06:10:48 GET /static/hotfix/vn/version.manifest
+06:10:55 GET /static/dbg?m=PROOF5 logo=/data/user/0/vn.hokagenaruto.hf2/files/hf_vn/res/hokage_naruto_logo.png size=21880
+#### BƯỚC G 13:10:56
+[hotfix] 
+[hotfix] đã ghi /home/minhnq03/Downloads/ninja-worktrees/hotfix_test/out10/vn/1.1.0.6
+[hotfix]   project.manifest: 3638 khoá (3 tệp phát đi) · version.manifest: 1.1.0.6
+[hotfix]   đẩy lên: bash work/deploy/hotfix.sh --dir ../hotfix_test/out10/vn/1.1.0.6
+phát 1.1.0.6: {'keys': 3638, 'changed': 3}
+3
+wait[PROOF]=0
+== tải dở (mong BLOCK rồi PROOF5)
+--- mở app 06:11:26
+06:11:37 GET /static/hotfix/vn/version.manifest
+06:11:37 GET /static/hotfix/vn/project.manifest
+06:11:37 GET /static/hotfix/vn/res/hokage_naruto_logo.png
+06:11:37 BLOCK GET /static/hotfix/vn/src/modules/login/LogoScene.js
+06:11:37 BLOCK GET /static/hotfix/vn/src/modules/login/LogoScene.js
+06:11:37 BLOCK GET /static/hotfix/vn/src/modules/login/LogoScene.js
+06:11:37 BLOCK GET /static/hotfix/vn/src/modules/login/LogoScene.js
+06:11:44 GET /static/dbg?m=PROOF5 logo=/data/user/0/vn.hokagenaruto.hf2/files/hf_vn/res/hokage_naruto_logo.png size=21880
+wait[PROOF6]=0
+== mở lại (mong chỉ tải LogoScene, PROOF6)
+--- mở app 06:12:10
+06:12:20 GET /static/hotfix/vn/version.manifest
+06:12:20 GET /static/hotfix/vn/project.manifest
+06:12:20 GET /static/hotfix/vn/src/modules/login/LogoScene.js
+06:12:30 GET /static/hotfix/vn/version.manifest
+06:12:36 GET /static/dbg?m=PROOF6 logo=/data/user/0/vn.hokagenaruto.hf2/files/hf_vn/res/hokage_naruto_logo.png size=21883
+#### BƯỚC H 13:12:36
+pack=0
+[native-paths] /home/minhnq03/Downloads/ninja-worktrees/hotfix_test/build/stage/main.js: writable/hf_<lang>/ được tìm trước code trong gói (c
+[pack-manifest] gói mẫu ban_test_anbdroid.apk: 9648 tệp, đè 2031 tệp
+[pack-manifest] /home/minhnq03/Downloads/ninja-worktrees/hotfix_test/build/apk_assets/assets/res/project.manifest: version 1.1.1, 3638 khoá, 325.4 KB
+cài=0
+wait[PROOF]=0
+== cài đè 1.1.1 (mong PROOF0, logo trong assets, không tải)
+--- mở app 06:14:10
+06:14:21 GET /static/hotfix/vn/version.manifest
+06:14:28 GET /static/dbg?m=PROOF0 logo=assets/res/hokage_naruto_logo.png size=21083
+ALLDONE
