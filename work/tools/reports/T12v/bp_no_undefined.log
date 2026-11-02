@@ -1,0 +1,12 @@
+PASS  mở được BATTLE PASS — gọi hàm mở màn của client
+PASS  PHẦN THƯỞNG: không nhãn 'undefined'
+PASS  PHẦN THƯỞNG: ô thưởng có TÊN — Vàng, Vàng, Thể lực, Vàng, Vàng, Vàng, Thể lực, Vàng
+PASS  PHẦN THƯỞNG: ô thưởng có SỐ LƯỢNG — 10 nhãn ×N
+PASS  PHẦN THƯỞNG: ô thưởng có nút trạng thái — 6 nút
+PASS  bấm được tab NHIỆM VỤ NGÀY — ui
+FAIL  NHIỆM VỤ NGÀY: không nhãn 'undefined' — +undefined EXP / undefined / undefined / +undefined EXP / undefined / undefined
+PASS  NHIỆM VỤ NGÀY: có danh sách nhiệm vụ — NHIỆM VỤ NGÀY / DANH SÁCH NHIỆM VỤ NGÀY / Reset 00:00 hàng ngày (giờ VN)  ·  Cuộn để xem toàn bộ nhiệm vụ
+PASS  quay lại PHẦN THƯỞNG vẫn sạch
+PASS  không lỗi JS/listener
+
+FAIL  kịch bản bp_no_undefined: 9 kiểm tra đạt, 1 lỗi, 7.8 s
