@@ -42,3 +42,4 @@ work/tools/reports/T9/bash_n_*.err
 work/tools/reports/T9/
 work/server/.playtest/
 work/tools/reports/regress_par_integ/
+work/tools/reports/T13a/regress_par_T13a.log
