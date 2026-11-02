@@ -1,0 +1,4 @@
+J47 (làm tiếp, lần trước dừng vì hết tiền) — xong bộ công cụ click kiểm work/tools/click/. Đề bài đầy đủ ở work/tools/dsh/prompts/J47_click_kit.txt, đọc nó và LESSONS.md. Nhánh hiện tại task/T12v-click-kit đã merge master.
+ĐÃ CÓ (đã commit WIP, cần tự kiểm lại): fixture.js, db.js, env.sh, lib.js. CÒN LÀM: open.js, act.js (kèm fast_fight), 3 kịch bản mẫu, chạy 2 lần liên tiếp đo thời gian, `env.sh down` để lại 0 tiến trình, cập nhật skill ninja-playtest mục Verify mode, báo cáo T12v.md.
+Lưu ý: tiến trình slot 1 cũ đã chết sau khi máy khởi động lại; file .env.1 là trạng thái chạy, không commit (thêm vào .gitignore của kit). Logs để trong thư mục của clone, không để /tmp. Không sửa code game. Nếu kịch bản phát hiện lỗi game thì ghi vào báo cáo, không tự sửa.
+KHÔNG chạy regress_par toàn bộ: Claude chạy sau khi gộp. Commit sớm từng phần, tiếng Việt, không merge, không push. Xong thì `env.sh down` và DỪNG, không hỏi đáp thêm.

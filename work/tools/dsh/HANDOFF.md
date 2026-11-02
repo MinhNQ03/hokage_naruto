@@ -177,3 +177,21 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - ĐANG CHẠY cho 1.0.4: J44 #125 Battle Pass "undefined", J45 #126 thoát trận 2 lần + #127 quy tắc vòng quay,
   J46 #128 admin coi người chơi >5 phút là offline ⇒ mất thay đổi admin (server+admin, KHÔNG cần đóng gói lại).
 - J42 còn 9 file chưa commit (dòng #124 trong bugs.md) — gom vào đợt sau.
+
+## Cập nhật 23:47 (1/11) — master fd59dec1 = 1.0.4 CHƯA phát hành (người dùng sẽ giao thêm việc trước deploy/đóng gói)
+- Gồm 1.0.3 + #125 Battle Pass undefined (J44), #126 thoát trận 1 lần + #127 khung quy tắc (J45, NỘI DUNG quy tắc
+  vòng quay chưa có nguồn — chưa xác định), #128 admin online = có socket (J46). Click kiểm V1/V2 PASS (T13v_V1/V2.md);
+  V1 thấy 1 lỗi chữ mới ở Nhiệm vụ ngày (T13v_V1.md §4.1) — chưa có số bug.
+- Regress cuối 131/2: `multi` (oracle vàng chưa tính bạo kích #124) + `t3q5_error_text` (ask() khớp reply theo thứ tự,
+  lệch khi máy tải) — đều là lỗi CÔNG CỤ TEST, chưa sửa (J48 dừng).
+- 23:46 DeepSeek HẾT TIỀN (QUOTA): J47 (bộ công cụ click work/tools/click/) và J48 (regress xanh) dừng, chưa commit gì.
+  Prompt: work/tools/dsh/prompts/J47_click_kit.txt, J48 ở scratchpad (nội dung: sửa oracle vàng multi/journey theo
+  gold_crit + client WS dùng chung khớp theo func_name cho ~42 file + kiểm tĩnh chặn mẫu pending-theo-thứ-tự).
+- Bản test web 8095 chạy master fd59dec1.
+
+## Cập nhật 23:55 (1/11) — PHÁT HÀNH 1.0.4
+- master 24fc04ab (tag deployed-1.0.4) lên VPS, HOTFIX_VERSION=1.0.4; sao lưu trước đó ninja-20261101-165040.dump.
+- Gói dist/hokage-naruto-1.0.4.apk + -unsigned.ipa (vn.hokagenaruto.game), đã cài Waydroid (đè 1.0.3).
+- Bug người dùng báo lúc 23:50, CHƯA làm: "đạt Cứ Điểm xong không nhận được nhiệm vụ Cứ Điểm" (nhiệm vụ ngày/thành tựu
+  liên quan Cứ Điểm không được tính) — cần tái hiện + số bug #129. Còn: lỗi chữ Nhiệm vụ ngày (T13v_V1.md §4.1),
+  nội dung luật vòng quay #127, regress 2 đỏ công cụ test (J48), bộ công cụ click (J47). DeepSeek HẾT TIỀN.
