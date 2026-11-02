@@ -9,6 +9,8 @@ const { httpError, qText, qInt, bodyText } = require("../lib/http");
 const { characterView, characterSummaries } = require("../lib/character-view");
 const { hashPassword } = require(path.join(__dirname, "../../server/db/accounts"));
 const { validatePassword } = require("../lib/auth");
+// J50/#130: tên còn ký tự vô hình (khoảng trắng/xuống dòng) hiển thị được + cờ cảnh báo cho giao diện.
+const accountName = require("../lib/account-name");
 // T12m: luật gỡ nhân vật khỏi state CHUNG của server (bảng hạng Đấu trường, bang hội, chat, danh bạ
 // tên) nằm ở server/account_delete.js — cùng hàm mà tiến trình game dùng, không có bản thứ hai.
 const accountDelete = require(path.join(__dirname, "../../server/account_delete"));
@@ -26,6 +28,11 @@ function accountRow(r) {
   return {
     id: n(r.id),
     username: r.username,
+    // T14b/#130: tên còn khoảng trắng/xuống dòng (bản ghi cũ mà migration 011 không dọn được vì tên
+    // sạch đã thuộc tài khoản khác) in được dạng đọc (\n, \r, \t, \uNNNN) + cờ để giao diện gắn nhãn:
+    // "apk01test" và "apk01test\n" không được trông y hệt nhau trong danh sách.
+    username_display: accountName.display(r.username),
+    username_odd: accountName.isOdd(r.username),
     created_at: r.created_at,
     last_login_at: r.last_login_at,
     last_ip: r.last_ip,

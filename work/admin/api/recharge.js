@@ -17,6 +17,8 @@ const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 // Online hay không quyết định "ghi thẳng DB" hay "xếp hàng cho game ghi" (một chủ ghi, xem adjust.js).
 const { decide } = require("../lib/online");
+// T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
+const accountName = require("../lib/account-name");
 
 const DAY = 86400;
 const MAIL_DAYS = 30;
@@ -79,7 +81,8 @@ async function list(ctx) {
     orders: orders.rows.map((r) => ({
       id: Number(r.id), package_id: Number(r.package_id), package_name: r.package_name,
       status: r.status, created_at: r.created_at, paid_at: r.paid_at, reason: r.reason,
-      account_id: Number(r.account_id), username: r.username, admin_username: r.admin_username,
+      account_id: Number(r.account_id), username: r.username,
+      username_display: accountName.display(r.username), admin_username: r.admin_username,
     })),
   };
 }
@@ -184,7 +187,8 @@ async function grant(ctx) {
         status: order.rows[0].status, paid_at: order.rows[0].paid_at,
       },
       mail_id: Number(mailIns.rows[0].id),
-      character: { id: characterId, name: char.name, username: char.username, online },
+      character: { id: characterId, name: char.name, username: char.username,
+        username_display: accountName.display(char.username), online },
       // Bộ đếm nạp: queued = game sẽ ghi vào state RAM (đã xếp hàng), direct = đã ghi thẳng DB.
       recharge: { mode: online ? "queued" : "direct", pending_id: rechargePendingId },
       stone, rewards, audit,

@@ -2,6 +2,8 @@
 // (error_log). All three are read-only and paged; the filters are the ones the page shows.
 const { pool } = require("../lib/db");
 const { httpError, qText, qInt } = require("../lib/http");
+// T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
+const accountName = require("../lib/account-name");
 
 const MAX_LIMIT = 200;
 
@@ -80,6 +82,7 @@ async function ledger(ctx) {
       id: Number(r.id), character_id: Number(r.character_id), account_id: Number(r.account_id),
       server_id: Number(r.server_id), delta: Number(r.delta), before: Number(r.before),
       after: Number(r.after), admin_id: r.admin_id === null ? null : Number(r.admin_id),
+      username_display: accountName.display(r.username),
     })),
   };
 }

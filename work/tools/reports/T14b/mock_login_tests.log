@@ -1,0 +1,21 @@
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin@j81 (thay đổi từ web admin)
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:36701
+[HTTP] api=get_server_list
+[HTTP] api=signup
+[HTTP] api=signup
+[HTTP] api=signup
+[HTTP] api=signin
+[HTTP] api=signin
+[HTTP] api=signin
+(node:145520) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[HTTP] api=get_server_list
+[HTTP] api=get_server_list
+[HTTP] api=get_server_list
+[HTTP] api=signup
+[HTTP] api=signup
+[stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát

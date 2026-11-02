@@ -1,0 +1,21 @@
+PASS  signup A — [38,"b2439a014afeacdcb7dc97c2ceababe176c
+PASS  signup B — [39,"3f62d0fd89459ea87c5be2ec10dbaf1d248
+PASS  signup trùng tên bị từ chối — {"err_code":2,"err_msg":"Tên đăng nhập đã tồn tại"}
+PASS  sai mật khẩu bị từ chối — {"err_code":3,"err_msg":"Sai tên đăng nhập hoặc mật khẩu"}
+PASS  signin A — [38,"ad3388542386a6116440f555b15e7632d9e
+PASS  signin B — [39,"237458917ef2a70ea31595e31354b73f7b3
+PASS  A/S1 có nhân vật — id=11 gold=1000000
+PASS  B/S1 có nhân vật riêng — A=11 B=12
+PASS  A/S2 có nhân vật riêng — S1=11 S2=13
+PASS  guide A/S1 đổi — lastGuideId=5
+PASS  guide B/S1 không bị ảnh hưởng — lastGuideId=0
+PASS  guide A/S2 không bị ảnh hưởng — lastGuideId=0
+PASS  đăng nhập lại A/S1 nạp đúng nhân vật — id=11
+PASS  DB: A có 1 nhân vật S1 — n=1
+PASS  DB: A có 1 nhân vật S2 — n=1
+PASS  DB: B có 1 nhân vật S1 — n=1
+PASS  S3 maintenance -> status 7 — status=7
+PASS  S3 closed -> status 5 — status=5
+PASS  get_server_list trả 3 server — 1:1,2:1,3:1
+
+KẾT QUẢ: 19 PASS, 0 FAIL

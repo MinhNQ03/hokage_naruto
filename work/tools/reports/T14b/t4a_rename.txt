@@ -1,0 +1,38 @@
+PASS  CHANGE_NAME_COST_STONE = 100 (global_var)
+PASS  oracle.renameCost(tên rỗng) = 0
+PASS  oracle.renameCost(tên đã có) = 100
+PASS  đặt tên lần đầu: thành công
+PASS  team_name đổi thành "Tân Thủ"
+PASS  đặt tên lần đầu miễn phí: kim cương giữ nguyên (500)
+PASS  đổi tên lần sau: thành công
+PASS  đổi tên lần sau trừ 100 (còn 400)
+PASS  thiếu kim cương: lỗi 12003 (NO_STONE)
+PASS  thiếu kim cương: không trừ, không đổi tên
+PASS  tên rỗng: lỗi 12000 (TEAM_NAME_VAILD)
+PASS  emoji: lỗi 12000 (TEAM_NAME_VAILD)
+PASS  quá 15 ký tự: lỗi 12000 (TEAM_NAME_VAILD)
+PASS  ký tự điều khiển: lỗi 12000 (TEAM_NAME_VAILD)
+PASS  tên không hợp lệ: state giữ nguyên
+PASS  ChangeIcon: attr.icon = 10070 (ảnh của ninja mình có)
+PASS  ChangeIcon ảnh không có trong player_head: bị từ chối
+PASS  ChangeIcon ảnh của ninja CHƯA có (icon 10010): bị từ chối
+PASS  ảnh bị từ chối: attr.icon giữ nguyên
+PASS  ChangeFrame: icon mang số khung (Player.js:649)
+PASS  signup tài khoản A
+PASS  Login A -> player_id 14
+PASS  tài khoản mới: tên chưa đặt => lần đổi tên đầu miễn phí (team_name="")
+PASS  CreateRole qua WS: thành công
+PASS  push PlayerAttr mang tên mới (client dispatch updatePlayTeamName đọc gamePlayer.team_name)
+PASS  không trừ kim cương khi đặt tên lần đầu
+PASS  CreateRole lần 2: thành công
+PASS  đổi tên lần 2 trừ 100 kim cương (10000 -> 9900)
+PASS  tên giữ sau khi đăng nhập lại ("Khac31061")
+PASS  tên trùng bị chặn 12001 (TEAM_NAME_EXISTS)
+PASS  tài khoản B vẫn đặt được tên khác
+PASS  test chạy trên schema riêng (j81), không đụng public
+PASS  ensureLoaded(1): danh bạ nạp một lần cho server 1
+PASS  gọi lại ensureLoaded() không truy vấn DB (0 ms / 200 lần)
+PASS  danh bạ RAM báo đúng tên đã có (Khac31061)
+PASS  DB có unique index một phần trên lower(name): ghi trùng tên bị từ chối (duplicate key value violates unique constraint "characters_server_lower_name_key")
+PASS  unique index bỏ qua tên rỗng: 3 nhân vật chưa đặt tên vẫn hợp lệ
+KẾT QUẢ: PASS
