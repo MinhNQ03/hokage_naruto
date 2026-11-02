@@ -68,6 +68,18 @@ async function postJson(url, body, timeoutMs) {
 // /auth của mock: {api: signup|login|...} + mảng tham số.
 const auth = (c, api, args) => postJson("http://127.0.0.1:" + c.mock + "/auth?api=" + api, args || []);
 
+// Server mà Chrome SẼ vào khi chưa có lựa chọn cũ: ServerListView lấy `servers[len-1]`
+// (work/client/src/modules/login/ServerListView.js:100-103) — tài khoản dựng bằng fixture phải nằm ĐÚNG
+// server này, nếu không Chrome tạo NHÂN VẬT MỚI ở server khác và mọi bước dựng hồ sơ thành vô nghĩa.
+async function serverList(c) {
+  const r = await postJson("http://127.0.0.1:" + c.mock + "/auth?api=get_server_list", []);
+  return (r && r.servers) || [];
+}
+async function defaultServer(c) {
+  const list = await serverList(c);
+  return list.length ? Number(list[list.length - 1].id) : 1;
+}
+
 // Một client WS khớp REPLY THEO TÊN LỆNH (bài học J48: khớp theo thứ tự sẽ nhận nhầm reply muộn).
 function connect(c) {
   return new Promise((resolve, reject) => {
@@ -102,6 +114,51 @@ function connect(c) {
       close() { try { ws.close(); } catch (e) { /* đã đóng */ } },
     }));
   });
+}
+
+// Đăng nhập WS bằng tài khoản đã đăng ký (signin → Login) và trả kèm phiên. Script lấy state/nhận
+// push của chính nhân vật (đường chuẩn: /auth signin → Login, không phải token của lần signup cũ).
+async function wsLogin(c, acc) {
+  const s = await auth(c, "signin", [acc.user, acc.pass]);
+  if (!Array.isArray(s) || !s[0]) throw new Error("signin lỗi: " + JSON.stringify(s));
+  const conn = await connect(c);
+  const r = await conn.ask("Login", [s[0], s[1], acc.server || 1]);
+  if (!r.data || !r.data.player_id) {
+    conn.close();
+    throw new Error("Login lỗi: " + JSON.stringify(r.error || r));
+  }
+  return { conn, session: s[1], playerId: Number(r.data.player_id) };
+}
+
+// Ghi lệnh client GỬI (kèm THAM SỐ) — cần cho các kịch bản kiểm "gửi đúng shop/đối thủ nào",
+// vì screen_nav.HOOK chỉ ghi TÊN lệnh. Chỉ ghi lại rồi gọi hàm gốc, không đổi hành vi.
+const CMD_HOOK = `(function(){ var n = window.Netty && Netty.shared && Netty.shared();
+  window.__ck = window.__ck || [];
+  if (n && n.sendPackage && !n.__ckHooked) {
+    var o = n.sendPackage;
+    n.sendPackage = function (cmd, params) {
+      try { window.__ck.push({ cmd: String(cmd), params: JSON.parse(JSON.stringify(params === undefined ? null : params)) }); } catch (e) {}
+      return o.apply(this, arguments);
+    };
+    n.__ckHooked = 1;
+  }
+  return { hooked: !!(n && n.__ckHooked) }; })()`;
+const CMD_TAKE = `(function(){ var a = window.__ck || []; window.__ck = []; return a; })()`;
+
+// Id nhân vật mà Chrome ĐANG đăng nhập (đọc) — để kịch bản biết có phải đổi tài khoản không.
+async function currentPlayerId(c) {
+  const r = await getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(
+    "(function(){ try { return Number(Cache.currentPlayerId || (window.gamePlayer && gamePlayer.id) || 0); } catch(e){ return 0; } })()"));
+  return Number((r && r.value) || 0);
+}
+
+async function hookCmds(c) {
+  const r = await getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(CMD_HOOK));
+  return (r && r.value) || {};
+}
+async function cmdsTake(c) {
+  const r = await getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(CMD_TAKE));
+  return (r && r.value) || [];
 }
 
 // ---------- Chrome (player.js): chỉ /click, /ui, /shot, /log, /eval để ĐỌC ----------
@@ -198,6 +255,6 @@ async function loginBrowser(c, acc, opts) {
 
 module.exports = {
   DIR, WORK, REPO, DEFAULT_SLOT, PUSH, sleep, portsOf, loadState, cfg,
-  getJson, postJson, auth, connect, nav, labels, findNodes, waitFor, waitDrawn, shot, log, dbSql,
+  getJson, postJson, auth, serverList, defaultServer, connect, wsLogin, currentPlayerId, hookCmds, cmdsTake, nav, labels, findNodes, waitFor, waitDrawn, shot, log, dbSql,
   Result, loginBrowser,
 };

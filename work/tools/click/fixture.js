@@ -11,9 +11,11 @@
 // Tuỳ chọn:
 //   --slot N            môi trường của env.sh (mặc định CLICK_SLOT hoặc 1)
 //   --user U --pass P    tài khoản (mặc định click_<slot>_<thời gian>)
-//   --server N           server trong game (mặc định 1)
+//   --server N           server trong game (mặc định = server Chrome tự vào: phần tử CUỐI của
+//                        get_server_list, xem lib.defaultServer — lệch server là Chrome tạo nhân vật mới)
 //   --lv N --gold N --stone N --sp N --vip N   đặt ĐÚNG mức (không phải cộng thêm)
 //   --items id:count[,id:count…]               thêm vật phẩm vào túi (cùng dùng được cho equip/tool/hero)
+//   --heroes id,id,…                            thêm ninja + đặt đội hình đánh (Đấu trường) từ chính ninja đó
 //   --kind item|equip|tool   loại cho --items (mặc định item)
 //   --guide done|N       đặt bước hướng dẫn (done = 999 = đã xong, như đi hết tutorial)
 //   --name "Tên"         đặt tên làng (bắt buộc có để màn Đấu trường không chèn popup tạo tên)
@@ -95,7 +97,7 @@ async function build(opts) {
   const stamp = Date.now();
   const user = o.user || "click" + slot + "_" + stamp;
   const pass = o.pass || "pw" + stamp;
-  const server = Number(o.server || 1);
+  const server = Number(o.server || (await lib.defaultServer(c)));
   const adminId = await ensureAdmin(c);
 
   // 1. Đăng ký + vào game (tạo nhân vật trong DB).
@@ -151,6 +153,25 @@ async function build(opts) {
   }
   if (adjusted || items.length) await waitApplied(c, characterId);
 
+  // 3b. Đội hình ninja cho Đấu trường: `--heroes id,id,…` thêm ninja; đội hình đánh (team 1) đặt từ
+  // chính danh sách ninja của tài khoản để màn "Khiêu chiến" mở ra là có sẵn đội (không phải click chọn).
+  const heroIds = String(o.heroes || "").split(",").map((x) => Number(String(x).trim())).filter(Boolean);
+  if (heroIds.length) {
+    const adjust = require(path.join(lib.WORK, "admin/api/adjust"));
+    for (const hid of heroIds) {
+      const ctx = adminCtx(adminId);
+      ctx.params = [characterId];
+      ctx.body = { kind: "hero", ref_id: hid, delta: 1, reason: "click kit: thêm ninja #" + hid };
+      await adjust.grantBag(ctx);
+    }
+    await waitApplied(c, characterId);
+  }
+  if (heroIds.length || o.arena) {
+    const own = lib.dbSql(c, "SELECT hero_id FROM character_heroes WHERE character_id = $1 ORDER BY hero_id", [characterId])
+      .map((r) => Number(r.hero_id)).filter(Boolean).slice(0, 5);
+    if (own.length) await conn.ask("SetArenaLineup", [1, own.join(",")]);
+  }
+
   // 4. Hướng dẫn tân thủ: done = 999 (như đi hết tutorial) — màn làng không còn mask nuốt click.
   const guide = o.guide === undefined ? "done" : o.guide;
   const guideStep = /^done$/i.test(String(guide)) || guide === true ? 999 : num(guide, 999);
@@ -187,7 +208,7 @@ async function build(opts) {
   // 7. Đọc lại ĐÚNG những gì DB/state có, để kịch bản biết chắc tài khoản đã đúng hồ sơ.
   const finalInfo = { player_attr: attr1 };
   const out = {
-    slot, server, user, pass, account_id: accountId, character_id: characterId,
+    slot, server, user, pass, account_id: accountId, session: up[1], character_id: characterId,
     name: teamName, guide: guideStep,
     level: Number(attr1.team_lv || cur.level), gold: Number(attr1.gold || 0), stone: Number(attr1.stone || 0),
     sp: Number(attr1.sp || 0), vip: Number(attr1.vip_lv || 0),
@@ -207,9 +228,9 @@ if (require.main === module) {
   (async () => {
     const o = {
       slot: opt("slot", process.env.CLICK_SLOT || 1),
-      user: opt("user"), pass: opt("pass"), server: opt("server", 1),
+      user: opt("user"), pass: opt("pass"), server: opt("server", undefined),
       lv: opt("lv"), gold: opt("gold"), stone: opt("stone"), sp: opt("sp"), vip: opt("vip"),
-      items: opt("items"), kind: opt("kind", "item"), guide: opt("guide", "done"),
+      items: opt("items"), kind: opt("kind", "item"), heroes: opt("heroes"), guide: opt("guide", "done"),
       name: opt("name"), arena: flag("arena"), out: opt("out"),
     };
     const res = await build(o);
