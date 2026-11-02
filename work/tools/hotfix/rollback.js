@@ -1,24 +1,21 @@
 #!/usr/bin/env node
-// T14 (J49b) — LÙI BẢN = ROLL-FORWARD: sinh một bản cập nhật MỚI có version CAO HƠN mọi version đã
-// từng phát, nội dung ĐÚNG BẰNG bản đích V. Không đổi symlink về bản cũ nữa.
+// T14 (J58) — LÙI BẢN = ROLL-FORWARD theo LỚP ĐÈ: sinh một bản cập nhật MỚI có version CAO HƠN mọi
+// version đã từng phát, LỚP ĐÈ = đúng lớp đè của bản đích V, tệp lấy từ bộ V trên VPS. Không đổi symlink
+// về bản cũ, KHÔNG cần gói gốc (lớp đè mỗi bản đã đủ).
 //
-//   node work/tools/hotfix/rollback.js --from <dir> --to 1.0.5.1 --base dist/hokage-naruto-1.0.5.apk
-//   (hotfix.sh --rollback tải <dir>/releases/<version>/project.manifest từ VPS rồi gọi script này)
+//   node work/tools/hotfix/rollback.js --from <dir> --to 1.0.5.1 [--server host:port]
+//   (hotfix.sh --rollback tải <dir>/releases/<version>/ từ VPS rồi gọi script này)
 //
-// Vì sao ROLL-FORWARD: client `AssetsManager.js` `checkNet` chỉ tải khi version server MỚI HƠN version
-// trong máy ("không để bản cũ đè code mới hơn"). Trỏ symlink về bản cũ ⇒ máy đã nhận bản mới KHÔNG
-// cập nhật gì (vẫn giữ bản hỏng), và bộ của bản cũ cũng không chứa tệp mà bản sau đã đổi ⇒ tải về 404.
-// Nên bản "lùi" phải là một BẢN MỚI: version tăng, manifest = manifest của V (chỉ đổi version), tệp
-// phát đi = mọi khoá mà máy ở BẤT KỲ bản đã phát nào cần tải để về V (nội dung lấy từ bộ V, hoặc từ
-// gói gốc khi V trùng gói ở khoá đó).
+// Vì sao ROLL-FORWARD: client `AssetsManager.js` chỉ tải khi version server MỚI HƠN version trong máy
+// ("không để bản cũ đè code mới hơn"). Trỏ symlink về bản cũ ⇒ máy đã nhận bản mới KHÔNG cập nhật gì.
+// Vì sao không cần gói gốc: client chỉ duyệt khoá trong manifest phát đi (= lớp đè) và xoá tệp đè khi
+// khoá rời lớp đè, nên bộ "về V" = đúng lớp đè của V là đủ cho MỌI trạng thái máy.
 //
 // <dir>/history (nếu có) + <dir>/releases/* dùng để biết "mọi version đã từng phát".
 // In ra STDOUT đúng một dòng: thư mục bộ cập nhật vừa dựng (hotfix.sh đọc để đẩy lên).
 const fs = require("fs");
 const path = require("path");
-const os = require("os");
 const M = require("./manifest");
-const B = require("./basepkg");
 const R = require("./rollforward");
 
 const HERE = __dirname;
@@ -26,7 +23,7 @@ const REPO = path.join(HERE, "../../..");
 
 function usage(code) {
   console.error("dùng: node work/tools/hotfix/rollback.js --from <dir có releases/> --to <version đích>"
-    + " [--version <version mới>] [--base <apk|ipa|dir>] [--server host:port] [--out <dir>] [--lang vn]");
+    + " [--version <version mới>] [--server host:port] [--out <dir>] [--lang vn]");
   process.exit(code == null ? 2 : code);
 }
 function die(msg) { console.error("LỖI: " + msg); process.exit(1); }
@@ -41,12 +38,11 @@ function parseArgs(argv) {
     if (a === "--from") o.from = val();
     else if (a === "--to") o.to = val();
     else if (a === "--version") o.version = val();
-    else if (a === "--base") o.base = val();
     else if (a === "--server") o.server = val();
     else if (a === "--out") o.out = val();
     else if (a === "--lang") o.lang = val();
     else if (a === "-h" || a === "--help") usage(0);
-    else die("tham số lạ: " + a);
+    else die("tham số lạ: " + a + " (J58: --base không còn cần — lớp đè mỗi bản đã đủ)");
   }
   return o;
 }
@@ -61,11 +57,6 @@ function bump(v) {
   if (p.length < 4) p.push(1); else p[p.length - 1] += 1;
   return p.join(".");
 }
-// Tệp tài nguyên thật trong một thư mục release (bỏ manifest/changes/.md5sums).
-function assetFiles(dir) {
-  return M.walkFiles(dir).map((f) => f.rel)
-    .filter((r) => r !== "project.manifest" && r !== "version.manifest" && r !== "changes.json" && r !== ".md5sums");
-}
 
 function main() {
   const o = parseArgs(process.argv.slice(2));
@@ -77,11 +68,11 @@ function main() {
   const relRoot = path.join(fromDir, "releases");
   if (!fs.existsSync(relRoot)) die("không thấy " + relRoot + " — cần <from>/releases/<version>/project.manifest của các bản trên VPS");
 
-  // ---- các bản đã từng phát (mỗi bản = một trạng thái máy có thể có)
+  // ---- các bản đã từng phát
   const vers = fs.readdirSync(relRoot, { withFileTypes: true })
     .filter((e) => e.isDirectory() && fs.existsSync(path.join(relRoot, e.name, "project.manifest")))
     .map((e) => e.name);
-  if (!vers.length) die("không có bản nào trong " + relRoot + " — không biết máy đang ở đâu để tính tệp cần phát");
+  if (!vers.length) die("không có bản nào trong " + relRoot + " — không biết máy đang ở đâu để tính version mới");
   const releases = vers.map((v) => {
     const st = R.readRelease(path.join(relRoot, v));
     if (path.basename(st.dir) !== st.version) {
@@ -92,7 +83,6 @@ function main() {
   const target = releases.find((s) => s.version === o.to);
   if (!target) die("không có bản " + o.to + " trên VPS (đang có: " + releases.map((s) => s.version).join(", ") + ")");
   const targetDir = path.join(relRoot, target.version);
-  const targetFiles = new Set(assetFiles(targetDir));
 
   let history = [];
   const histPath = path.join(fromDir, "history");
@@ -106,95 +96,52 @@ function main() {
   if (M.compareVersion(newVersion, top) <= 0) die("version mới " + newVersion + " phải LỚN HƠN mọi version đã phát (cao nhất đang là " + top + ")");
   if (M.appPart(newVersion) !== M.appPart(target.version)) die("version mới " + newVersion + " phải cùng bản app với bản đích " + target.version);
 
-  // ---- gói gốc: cần khi bản đích TRÙNG GÓI ở một khoá mà máy ở bản khác đã đổi (khi đó bộ V không có tệp)
-  const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "hotfix-rollback-"));
-  const cleanup = () => { try { fs.rmSync(tmpdir, { recursive: true, force: true }); } catch (e) { /* bỏ */ } };
-  process.on("exit", cleanup);   // die() = process.exit ⇒ finally không chạy, vẫn phải dọn thư mục tạm
-  try {
-    let pkg = null, pkgTree = null;
-    if (o.base) {
-      if (!fs.existsSync(o.base)) die("không thấy gói gốc: " + o.base);
-      pkg = B.open(o.base, tmpdir);
-      if (!pkg.manifest || typeof pkg.manifest.version !== "string") die("gói gốc không có res/project.manifest — không biết version gói");
-      if (M.appPart(pkg.manifest.version) !== M.appPart(target.version)) die("gói " + pkg.manifest.version + " khác bản app " + M.appPart(target.version));
-      pkgTree = M.effectiveTree(pkg.files, o.lang);
-      for (const [key, a] of pkgTree) pkg.byKey.set(key, a.rel);
-    }
-
-    // ---- trạng thái máy phải cài được: mọi bản đã phát (trừ bản đích) + GÓI
-    const states = releases.filter((s) => s.version !== target.version);
-    if (pkgTree) {
-      states.push({ name: "gói " + pkg.manifest.version, assets: pkgTree });
-    } else {
-      // Không có gói: ước lượng trạng thái gói từ bộ đích — khoá CÓ TỆP trong bộ đích là khoá bản đích
-      // đã đổi so với gói (bất biến của make.js), các khoá còn lại coi như trùng gói. Nhờ vậy vẫn tính
-      // đúng phần lớn; khoá cần nội dung gói sẽ báo thiếu --base bên dưới.
-      const proxy = new Map();
-      for (const [k, a] of target.assets) {
-        proxy.set(k, targetFiles.has(k) ? { md5: "pkg-diff:" + k, size: 0 } : { md5: a.md5, size: a.size });
-      }
-      states.push({ name: "gói (chưa truyền --base)", assets: proxy });
-    }
-
-    // ---- khoá phải có tệp trong bộ: mọi khoá của bản đích mà một trạng thái máy thiếu/khác md5
-    const assets = new Map(target.assets);
-    const leftovers = R.leftovers(target.assets, states);
-    const restorable = [], unrepairable = [];
-    for (const key of leftovers) {
-      // Tệp thừa: máy ở bản sau vẫn giữ nó. Gói có thì ghi đè lại đúng nội dung gói; không có thì không cứu.
-      if (pkgTree && pkgTree.has(key)) { assets.set(key, pkgTree.get(key)); restorable.push(key); }
-      else unrepairable.push(key);
-    }
-    const planned = R.plan(assets, states);
-
-    log("phát hành bản MỚI " + newVersion + " nội dung = " + target.version + " (roll-forward; client KHÔNG nhận bản cũ hơn)");
-    log("trạng thái máy đã tính: " + states.map((s) => s.name).join(", "));
-    log("khoá manifest: " + assets.size + " · phải phát: " + planned.keys.length);
-    for (const key of planned.keys) log("  ~ " + key + "  (cần cho: " + (planned.why.get(key) || []).join(", ") + ")");
-    if (restorable.length) log("  giữ lại khoá chỉ có ở bản sau (md5 = gói): " + restorable.join(", "));
-    if (unrepairable.length) {
-      log("CẢNH BÁO: " + unrepairable.length + " khoá chỉ có ở bản sau và gói cũng không có ⇒ máy giữ tệp thừa, không nạp được (AssetsManager không xoá tệp): " + unrepairable.join(", "));
-    }
-
-    function contentOf(key) {
-      const p = path.join(targetDir, key);
-      if (fs.existsSync(p)) return fs.readFileSync(p);
-      if (pkgTree && pkgTree.has(key)) return pkg.content(key);
-      return null;
-    }
-
-    const server = o.server
-      || (target.manifest.packageUrl ? String(target.manifest.packageUrl).replace(/^https?:\/\//, "").replace(/\/static\/hotfix\/.*$/, "") : null);
-    if (!server) die("không suy ra được địa chỉ máy chủ từ manifest bản đích — truyền --server <host:port>");
-
-    const outDir = path.join(o.out, o.lang, newVersion);
-    const w = R.write({ outDir: outDir, version: newVersion, lang: o.lang, server: server, assets: assets, needed: planned.keys, contentOf: contentOf });
-    if (w.missing.length) {
-      die("thiếu nội dung cho: " + w.missing.join(", ")
-        + "\n  Đây là tệp bản đích TRÙNG GÓI (hoặc khoá chỉ có ở bản sau) nên không có trong bộ " + target.version + "."
-        + "\n  Phải có GÓI GỐC trên máy phát hành: thêm --base dist/hokage-naruto-<version gói>.apk"
-        + "\n  (KHÔNG đổi gì trên VPS — bản đang phát vẫn nguyên).");
-    }
-    const boot = R.bootCritical(planned.keys);
-    const summary = {
-      lang: o.lang, mode: "rollback-roll-forward", version: newVersion, target: target.version,
-      from: fromDir, base: o.base ? path.basename(o.base) : null, baseVersion: pkg ? pkg.manifest.version : null,
-      server: server, generatedAt: new Date().toISOString(), keys: w.keys, states: states.map((s) => s.name),
-      history: history, knownVersions: known, changed: planned.keys.map((k) => ({ key: k, md5: assets.get(k).md5, size: assets.get(k).size, neededBy: planned.why.get(k) })),
-      changedCount: planned.keys.length, changedBytes: w.bytes, restorableKeys: restorable, unrepairableKeys: unrepairable, bootCritical: boot,
-    };
-    fs.writeFileSync(path.join(outDir, "changes.json"), JSON.stringify(summary, null, 2) + "\n");
-    log("đã ghi " + outDir + " (" + w.files.length + " tệp, " + (w.bytes / 1024).toFixed(1) + " KB, manifest " + w.keys + " khoá)");
-    if (boot.length) {
-      log("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-      log("CẢNH BÁO: bản này sửa tệp KHỞI ĐỘNG: " + boot.join(", "));
-      log("Nếu hỏng, app chết TRƯỚC khi AssetsManager chạy ⇒ máy đã nhận KHÔNG tự cứu được nữa.");
-      log("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-    }
-    process.stdout.write(outDir + "\n");
-  } finally {
-    cleanup();
+  // ---- LỚP ĐÈ của bản đích = các khoá CÓ TỆP trong thư mục release V (bản cũ J58 trước đây liệt kê cả
+  // khoá không phát tệp ⇒ bỏ, không mang sang bản mới vì client sẽ 404).
+  const keys = R.keysWithFiles(targetDir, target.assets);
+  const noFile = Array.from(target.assets.keys()).filter((k) => keys.indexOf(k) < 0);
+  if (noFile.length) log("CẢNH BÁO: bản đích " + target.version + " liệt kê " + noFile.length + " khoá KHÔNG có tệp trên VPS — bỏ khỏi lớp đè: " + noFile.join(", "));
+  const assets = new Map();
+  const content = new Map();
+  for (const key of keys) {
+    const abs = path.join(targetDir, key);
+    const buf = fs.readFileSync(abs);
+    assets.set(key, { md5: M.md5Buffer(buf), size: buf.length });
+    content.set(key, buf);
   }
+  if (!assets.size) die("bản đích " + target.version + " không có tệp lớp đè nào trên VPS — không dựng được bản lùi");
+
+  log("phát hành bản MỚI " + newVersion + " nội dung = " + target.version + " (roll-forward; client KHÔNG nhận bản cũ hơn)");
+  log("lớp đè của bản đích: " + assets.size + " khoá lấy từ bộ " + target.version + " trên VPS");
+  for (const [key, a] of Array.from(assets.entries()).sort()) log("  ~ " + key + "  " + a.md5.slice(0, 8) + "  " + a.size + " B");
+
+  const server = o.server
+    || (target.manifest.packageUrl ? String(target.manifest.packageUrl).replace(/^https?:\/\//, "").replace(/\/static\/hotfix\/.*$/, "") : null);
+  if (!server) die("không suy ra được địa chỉ máy chủ từ manifest bản đích — truyền --server <host:port>");
+
+  const outDir = path.join(o.out, o.lang, newVersion);
+  const w = R.write({
+    outDir: outDir, version: newVersion, lang: o.lang, server: server,
+    assets: assets, needed: keys, contentOf: (key) => content.get(key) || null,
+  });
+  if (w.missing.length) die("không dựng được nội dung cho: " + w.missing.join(", ") + " (bản đích thiếu tệp trên VPS) — KHÔNG đổi gì trên VPS");
+  const boot = R.bootCritical(keys);
+  const summary = {
+    lang: o.lang, mode: "rollback-roll-forward", overlay: true, version: newVersion, target: target.version,
+    from: fromDir, server: server, generatedAt: new Date().toISOString(), keys: w.keys,
+    history: history, knownVersions: known, droppedKeysWithoutFile: noFile,
+    changedCount: keys.length, changedBytes: w.bytes, bootCritical: boot,
+    changed: keys.map((k) => ({ key: k, md5: assets.get(k).md5, size: assets.get(k).size })),
+  };
+  fs.writeFileSync(path.join(outDir, "changes.json"), JSON.stringify(summary, null, 2) + "\n");
+  log("đã ghi " + outDir + " (" + w.files.length + " tệp, " + (w.bytes / 1024).toFixed(1) + " KB, manifest " + w.keys + " khoá)");
+  if (boot.length) {
+    log("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+    log("CẢNH BÁO: bản này sửa tệp KHỞI ĐỘNG: " + boot.join(", "));
+    log("Nếu hỏng, app chết TRƯỚC khi AssetsManager chạy ⇒ máy đã nhận KHÔNG tự cứu được nữa.");
+    log("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+  }
+  process.stdout.write(outDir + "\n");
 }
 
 main();

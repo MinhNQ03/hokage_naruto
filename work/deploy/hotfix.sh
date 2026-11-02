@@ -3,20 +3,19 @@
 #
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.1   # phát hành
 #   bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.1 --dry-run         # chỉ in việc sẽ làm
-#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback \
-#        --base dist/hokage-naruto-1.0.5.apk                                      # LÙI = ROLL-FORWARD
-#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to 1.0.5.1 --base ...
+#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback                          # LÙI = ROLL-FORWARD
+#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to 1.0.5.1             # (không cần gói gốc)
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status                            # bản đang phát hành
 #
 # Bản cập nhật do `node work/tools/hotfix/make.js` sinh ra (thư mục <out>/<lang>/<version>).
 # Trên VPS: /var/lib/ninja/hotfix/<lang>/releases/<version>/ + symlink `current` (đổi NGUYÊN TỬ bằng
 # rename(2)) — máy chủ game phát đúng thư mục đó qua /static/hotfix/<lang>/... (HOTFIX_DIR).
 #
-# LÙI BẢN = ROLL-FORWARD (T14/J49b): KHÔNG trỏ symlink về bản cũ nữa. Client AssetsManager chỉ tải khi
+# LÙI BẢN = ROLL-FORWARD (T14/J58): KHÔNG trỏ symlink về bản cũ nữa. Client AssetsManager chỉ tải khi
 # version server MỚI HƠN version trong máy, nên trỏ về bản cũ thì máy đã nhận bản mới vẫn giữ nguyên bản
-# hỏng (và bộ của bản cũ cũng thiếu tệp mà bản sau đã đổi ⇒ 404). Vì vậy --rollback đọc history/releases
-# trên VPS, sinh một BẢN MỚI version cao hơn mọi bản đã phát với nội dung ĐÚNG BẰNG bản đích, rồi đẩy +
-# kích hoạt nguyên tử như một lần phát hành bình thường (vẫn qua hotfix_verify).
+# hỏng. Vì vậy --rollback đọc history/releases trên VPS, sinh một BẢN MỚI version cao hơn mọi bản đã phát
+# với LỚP ĐÈ ĐÚNG BẰNG lớp đè của bản đích (tệp lấy từ bộ bản đích trên VPS — không cần gói gốc), rồi đẩy
+# + kích hoạt nguyên tử như một lần phát hành bình thường (vẫn qua hotfix_verify).
 #
 # Địa chỉ VPS KHÔNG nằm trong repo: NINJA_VPS hoặc --host. Khoá mặc định ~/.ssh/ninja_vps_ed25519.
 # SSH_BIN / --from / --out để test (ssh giả, bộ releases đã tải sẵn) — không cần VPS thật.
@@ -36,13 +35,12 @@ TO=""
 STATUS=0
 DRY=0
 FORCE=0
-BASE=""
 FROM=""
 OUT=${HOTFIX_OUT:-$REPO/work/hotfix-out}
 SSH_READY=0
 TMP_SRC=""
 
-usage() { sed -n '2,22p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,21p' "$0"; exit "${1:-0}"; }
 die() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
 log() { printf '[hotfix] %s\n' "$*"; }
 cleanup() { if [ -n "$TMP_SRC" ]; then rm -rf "$TMP_SRC"; fi; return 0; }
@@ -62,7 +60,6 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1 ;;
     --dry-run) DRY=1 ;;
     --yes|-y) YES=1 ;;
-    --base) BASE=${2:-}; shift ;;
     --from) FROM=${2:-}; shift ;;
     --out) OUT=${2:-}; shift ;;
     -h|--help) usage 0 ;;
@@ -176,8 +173,7 @@ if [ "$ROLLBACK" = 1 ]; then
     log "(dry-run) LÙI BẢN = ROLL-FORWARD: không trỏ symlink về bản cũ, mà sinh BẢN MỚI"
     log "  version = cao hơn MỌI version đã từng phát (đọc $REMOTE_DIR/$LANG/history + releases/)"
     log "  nội dung = đúng bản đích ${TO:-<bản đứng trước bản đang phát trong history>}"
-    log "  tệp phát đi = mọi khoá mà máy ở BẤT KỲ bản đã phát nào cần tải để về bản đích"
-    log "  gói gốc (cho khoá bản đích trùng gói): ${BASE:-<chưa truyền --base — cần nếu báo thiếu>}"
+    log "  lớp đè = đúng lớp đè của bản đích (tệp lấy từ bộ bản đích trên VPS — KHÔNG cần gói gốc)"
     log "  sẽ: tải releases (chỉ đọc) → dựng bộ + hotfix_verify (máy dev) → đẩy + activate nguyên tử"
     log "(dry-run) KHÔNG kết nối mạng"
     exit 0
@@ -197,7 +193,6 @@ if [ "$ROLLBACK" = 1 ]; then
   log "bản đích: $V — tải nội dung bản đó về máy dev…"
   if [ -z "$FROM" ]; then fetch_target_dir "$SRC" "$V"; fi
   BUILD_ARGS=(--from "$SRC" --to "$V" --out "$OUT" --lang "$LANG")
-  if [ -n "$BASE" ]; then BUILD_ARGS+=(--base "$BASE"); fi
   DIR=$(node "$HERE/../tools/hotfix/rollback.js" "${BUILD_ARGS[@]}") \
     || die "dựng bản roll-forward thất bại — KHÔNG đổi gì trên VPS (bản đang phát vẫn nguyên)"
   DIR=$(cd "$DIR" && pwd)
@@ -219,7 +214,7 @@ if [ "$DRY" = 1 ]; then
   warn_boot_critical "$DIR"
   log "  sẽ đẩy $DIR (nén tar.gz) → $REL_REMOTE/releases/$VER/"
   log "  sẽ đổi symlink nguyên tử: cd $REL_REMOTE && ln -s releases/$VER .current.new && mv -T .current.new current"
-  log "  lùi bản sau đó bằng: NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --base <gói>"
+  log "  lùi bản sau đó bằng: NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to <version> [--dry-run]"
   log "(dry-run) KHÔNG kết nối mạng"
   exit 0
 fi
@@ -243,5 +238,5 @@ remote "extract '$LANG' '$VER'" || die "giải nén/kiểm trên VPS thất bạ
 remote "activate '$LANG' '$VER'" || die "kích hoạt thất bại — bản đang chạy KHÔNG đổi"
 log "XONG: $LANG $VER đang phát hành"
 log "  kiểm:   curl -s http://<host>:8899/static/hotfix/$LANG/version.manifest"
-log "  lùi:    NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang $LANG --base <gói gốc>"
+log "  lùi:    NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang $LANG"
 remote "status '$LANG'" || true

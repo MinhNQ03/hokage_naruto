@@ -58,6 +58,13 @@ for (const k of ["remoteManifestUrl", "remoteVersionUrl"]) {
 // Mọi tệp trong thư mục release phải được manifest mô tả (không đẩy tệp lạ lên máy chủ).
 const shipped = walk(dir, "", []).filter((r) => r !== "version.manifest" && r !== "project.manifest" && r !== "changes.json" && r !== ".md5sums");
 if (!shipped.length) fail("không có tệp tài nguyên nào để phát hành");
+// J58: bộ phát của CẬP NHẬT NÓNG là LỚP ĐÈ ⇒ manifest chỉ được liệt kê khoá CÓ TỆP trong bộ (client tải
+// đúng các khoá đó; khoá không có tệp = 404 trên máy thật, đúng lỗi chặn iOS của bản trước).
+if (pm.overlay === true) {
+  const have = new Set(shipped);
+  const noFile = Object.keys(pm.assets).filter((k) => !have.has(k)).sort();
+  if (noFile.length) fail("manifest lớp đè liệt kê " + noFile.length + " khoá KHÔNG có tệp trong bộ (máy sẽ 404): " + noFile.slice(0, 5).join(", "));
+}
 const sums = [];
 let bytes = 0;
 for (const rel of shipped.sort()) {
@@ -72,4 +79,4 @@ for (const rel of shipped.sort()) {
   bytes += size;
 }
 if (writeSums) fs.writeFileSync(path.join(dir, ".md5sums"), sums.join("\n") + "\n");
-console.log("PASS hotfix " + version + " (" + langM[1] + "): " + shipped.length + " tệp, " + (bytes / 1024).toFixed(1) + " KB, manifest " + Object.keys(pm.assets).length + " khoá");
+console.log("PASS hotfix " + version + " (" + langM[1] + (pm.overlay === true ? ", lớp đè" : "") + "): " + shipped.length + " tệp, " + (bytes / 1024).toFixed(1) + " KB, manifest " + Object.keys(pm.assets).length + " khoá");
