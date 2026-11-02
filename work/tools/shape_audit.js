@@ -12,7 +12,7 @@
 // usage: node shape_audit.js     exit 0 = không sai dạng, 1 = có
 const fs = require("fs");
 const path = require("path");
-const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
+const WSC = require("./ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const SRC = path.join(__dirname, "../client/src");
 const paths = require("./paths_report.json");
@@ -86,18 +86,8 @@ const FIGHT_SETUP = {
   AfterNinjaFight: ["BeforeNinjaFight", ["10020", ""], (s) => [s, 1, {}, {}, {}]],
   AfterPlunderTreasure: ["BeforePlunderTreasure", [1, 1, "10020"], (s) => [s, 1, ""]],
 };
-const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-const pending = new Map();
-ws.on("message", (m) => {
-  const pkg = JSON.parse(m.toString());
-  const cb = pending.get(pkg.func_name);
-  if (cb) { pending.delete(pkg.func_name); cb(pkg); }
-});
-const askOne = (cmd, params) => new Promise((resolve) => {
-  pending.set(cmd, resolve);
-  ws.send(JSON.stringify({ func_name: cmd, params }));
-  setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); resolve({ timeout: true }); } }, 2000);
-});
+let c = null;
+const askOne = (cmd, params) => c.ask(cmd, params, 2000);
 const ask = async (cmd) => {
   const setup = FIGHT_SETUP[cmd];
   if (!setup) return askOne(cmd, []);
@@ -110,7 +100,8 @@ const get = (obj, parts) => parts.reduce((o, k) => (o == null ? undefined : o[k]
 
 let fails = 0;
 const checked = { cmds: 0, paths: 0, rules: 0 };
-ws.on("open", async () => {
+(async () => {
+  c = await WSC.connect(PORT);
   for (const cmd of Object.keys(paths)) {
     const reply = await ask(cmd);
     if (!reply || reply.timeout || reply.error) continue;
@@ -148,6 +139,6 @@ ws.on("open", async () => {
   console.log(fails
     ? "shape_audit: " + fails + " sai dạng (đã kiểm " + checked.cmds + " lệnh, " + checked.paths + " đường dẫn, " + checked.rules + " luật dạng)"
     : "shape_audit: " + checked.cmds + " lệnh, " + checked.paths + " đường dẫn, " + checked.rules + " luật dạng — mọi dạng khớp client");
-  ws.close();
+  c.close();
   process.exit(fails ? 1 : 0);
-});
+})().catch((e) => { console.log("FAIL  " + ((e && e.stack) || e)); process.exit(1); });

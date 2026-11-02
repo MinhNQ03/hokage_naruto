@@ -53,6 +53,17 @@ const stars = (chapterId, difficult, n) => {
   const p = S.miscGet("fightProgress", () => ({}));
   (p[difficult] = p[difficult] || {})[chapterId] = n;
 };
+// Ải Săn Bắt (difficult 5) lấy từ config: khu 5504 chỉ mở Thứ Ba/T5/T7/CN ("2/4/6/7"), khu 5503 mở
+// T2/T4/T6/CN — nên khối nào cứng id 55041 mà không kiểm lịch sẽ ĐỎ vào Thứ Hai/Tư/Sáu trong khi server
+// ĐÚNG (`gate` kiểm `open_weekday`, z_seed_fight.js; client TrainChooseView.js:225-227). Chọn ải Săn Bắt
+// MỞ HÔM NAY có lv_limit thấp nhất — cùng luật (per_day_count 2, cd_time 600), không nới phép kiểm nào.
+const openToday = (c) => {
+  const days = String(c.open_weekday || "").split("/").map(Number).filter((n) => n > 0);
+  return !days.length || days.indexOf(SIDE.weekday()) >= 0;
+};
+const HUNT = S.CONFIG.chapter
+  .filter((c) => Number(c.difficult) === 5 && SPECIAL.familyOf(c.id) && openToday(c))
+  .sort((a, b) => Number(a.lv_limit) - Number(b.lv_limit))[0].id;
 
 // ---------------------------------------------------------------- #18 lượt/ngày
 {
@@ -152,36 +163,37 @@ const stars = (chapterId, difficult, n) => {
 
 // ---------------------------------------------------------------- #67 càn quét ải đặc biệt
 {
+  // Dùng ải Săn Bắt MỞ HÔM NAY (HUNT) thay vì cứng 55041 — lịch mở của khu là luật thật của game.
   const setup = () => {
     fresh((st) => { st.attr.team_lv = 120; });
-    stars(55041, 5, 3);
+    stars(HUNT, 5, 3);
     // Xoá mốc CD/lượt của ải để mỗi phép kiểm chỉ đo ĐÚNG luật của nó.
-    const r = CC.row(55041, 5);
+    const r = CC.row(HUNT, 5);
     r.last = 0; r.today = 0;
     return r;
   };
   setup();
   S.addItem(40010, 9); // thiếu 1 vé so với SWEEP_SPECIAL_COST_ITEM_NUM = 10
   S.attr.vip_lv = 0;
-  const b2 = fight.SweepSpecial([55041, 5, 1]);
+  const b2 = fight.SweepSpecial([HUNT, 5, 1]);
   check(code(b2) === 14000, "#67 thiếu vé 40010 (9/10) + VIP<5 ⇒ lỗi 14000, không trả thưởng: " + JSON.stringify(errOf(b2)));
   check(S.items[40010] === 9, "#67 bị từ chối thì KHÔNG trừ vé (còn 9)");
   S.attr.vip_lv = 8;
   const stone0 = S.attr.stone;
-  const b3 = fight.SweepSpecial([55041, 5, 1]);
+  const b3 = fight.SweepSpecial([HUNT, 5, 1]);
   check(!errOf(b3) && stone0 - S.attr.stone === 100 && S.items[40010] === 9,
     "#67 thiếu vé + VIP>=5 ⇒ trả 100 KC/lượt (SWEEP_SPECIAL_COST_STONE_NUM): KC " + stone0 + "→" + S.attr.stone + ", vé giữ nguyên 9");
   setup();
   S.addItem(40010, 10);
   const before = S.items[40010] || 0;
   const stone1 = S.attr.stone;
-  const b4 = fight.SweepSpecial([55041, 5, 1]);
+  const b4 = fight.SweepSpecial([HUNT, 5, 1]);
   check(!errOf(b4) && (S.items[40010] || 0) === before - 10 && S.attr.stone === stone1 && (b4.allItems || []).length === 1,
     "#67 đủ 10 vé ⇒ trừ đúng 10 vé 40010 (" + before + "→" + (S.items[40010] || 0) + "), KHÔNG trừ KC, trả 1 lượt rơi");
   setup();
   S.addItem(40010, 100);
-  stars(55041, 5, 1);
-  const b5 = fight.SweepSpecial([55041, 5, 1]);
+  stars(HUNT, 5, 1);
+  const b5 = fight.SweepSpecial([HUNT, 5, 1]);
   check(code(b5) === 45005, "#67 ải đặc biệt chưa 3 sao ⇒ lỗi 45005 (không càn quét được): " + JSON.stringify(errOf(b5)));
 }
 

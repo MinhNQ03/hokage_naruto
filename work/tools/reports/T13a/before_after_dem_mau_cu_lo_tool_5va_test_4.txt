@@ -1,0 +1,14 @@
+# Đếm mẫu "khớp reply theo THỨ TỰ" TRƯỚC và SAU khi chuyển sang work/tools/ws_client.js (kiểm TĨNH).
+# TRƯỚC = bản ngay TRƯỚC commit chuyển đổi của chính file đó: 5 công cụ gốc → fb2a5084^, 4 test → 208f2c91^.
+# SAU   = bản đang ở HEAD (đã chuyển). Cột: `pending =` (slot một chỗ) / `new WebSocket(` / `ws_client`.
+
+file                                   TRƯỚC pending/newWS/ws_client SAU pending/newWS/ws_client
+bench_auth.js                          4/1/0 (fb2a5084^)        0/0/1 (HEAD)            
+buybox10.js                            0/1/0 (fb2a5084^)        0/0/2 (HEAD)            
+buybox_test.js                         0/1/0 (fb2a5084^)        0/0/2 (HEAD)            
+chat_test.js                           0/1/0 (fb2a5084^)        0/0/2 (HEAD)            
+err_test.js                            0/1/0 (fb2a5084^)        0/0/2 (HEAD)            
+tests/t3q4_arena_mail.js               4/1/0 (208f2c91^)        0/0/1 (HEAD)            
+tests/t4a_rename.js                    4/1/0 (208f2c91^)        0/0/1 (HEAD)            
+tests/t11c_arena.js                    4/1/0 (208f2c91^)        0/0/1 (HEAD)            
+tests/t11e_arena_mail.js               4/1/0 (208f2c91^)        0/0/1 (HEAD)            

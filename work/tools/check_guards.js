@@ -1,8 +1,9 @@
 // Call each command with guarded fields and report guards the mock reply would fail (silent no-op).
-const WebSocket = require("/home/minhnq03/Downloads/game ninja tự làm/work/server/node_modules/ws");
+const WSC = require("./ws_client");
 const ARENA = require("./arena_foe");
 const spec = require("./guard_fields.json");
-const ws = new WebSocket("ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc");
+const PORT = Number(process.env.MOCK_PORT || 8899);
+let conn = null; // client dùng chung (work/tools/ws_client.js), nối ở đầu khối chạy
 
 // After*Fight only answers with data for the session its own Before* opened
 // (server/fight_session.js): open one first, otherwise the field guard would be testing the
@@ -40,9 +41,8 @@ const probeAsk = async (cmd) => {
   return askOne(cmd, params);
 };
 
-const pending = new Map();
-ws.on("message", (m) => { const p = JSON.parse(m.toString()); const cb = pending.get(p.func_name); if (cb) { pending.delete(p.func_name); cb(p); } });
-const askOne = (cmd, params) => new Promise((r) => { pending.set(cmd, r); ws.send(JSON.stringify({ func_name: cmd, params })); setTimeout(() => { if (pending.has(cmd)) { pending.delete(cmd); r({ timeout: true }); } }, 1500); });
+// Client dùng chung khớp reply theo func_name; mốc chờ 1500 ms như cũ.
+const askOne = (cmd, params) => conn.ask(cmd, params, 1500);
 const ask = async (cmd) => {
   if (PROBE[cmd]) return probeAsk(cmd);
   const setup = FIGHT_SETUP[cmd];
@@ -52,7 +52,8 @@ const ask = async (cmd) => {
   if (!sign) return before;
   return askOne(cmd, setup[2](sign));
 };
-ws.on("open", async () => {
+(async () => {
+  conn = await WSC.connect(PORT);
   let bad = 0;
   const results = [];
   for (const [cmd, fields] of Object.entries(spec)) {
@@ -64,5 +65,5 @@ ws.on("open", async () => {
   }
   require("fs").writeFileSync("missing_guards.json", JSON.stringify(results, null, 1));
   console.log("commands with failing guards:", bad);
-  ws.close();
-});
+  conn.close();
+})();

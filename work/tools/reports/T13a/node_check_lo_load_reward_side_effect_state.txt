@@ -1,0 +1,22 @@
+# node --check + kiểm tĩnh — lô load_test + reward_audit + side_effect_audit + state_audit (T13a)
+# máy: 2026-11-02 09:53:39  HEAD: 402b2da8
+
+OK   node --check load_test.js
+OK   node --check reward_audit.js
+OK   node --check side_effect_audit.js
+OK   node --check state_audit.js
+
+$ đếm mẫu "slot một chỗ" + new WebSocket + ws_client (TRƯỚC = bản 304b252c^)
+load_test.js           TRƯỚC pending=7 newWebSocket=1 ws_client=0  →  NAY pending=0 newWebSocket=0 ws_client=1
+reward_audit.js        TRƯỚC pending=4 newWebSocket=1 ws_client=0  →  NAY pending=0 newWebSocket=0 ws_client=1
+side_effect_audit.js   TRƯỚC pending=4 newWebSocket=1 ws_client=0  →  NAY pending=0 newWebSocket=0 ws_client=1
+state_audit.js         TRƯỚC pending=4 newWebSocket=1 ws_client=0  →  NAY pending=0 newWebSocket=0 ws_client=1
+
+$ grep -c "\.replies" reward_audit.js   # kiểu trả về cũ {replies:[…]} phải hết
+0
+
+$ grep -n "WSC.connect" load_test.js reward_audit.js side_effect_audit.js state_audit.js
+load_test.js:181:    return WSC.connect(CFG.port, { defaultTimeoutMs: 15000 }).then((c) => {
+reward_audit.js:165:  return WSC.connect(PORT, { defaultTimeoutMs: 5000 });
+side_effect_audit.js:102:  return WSC.connect(PORT, { defaultTimeoutMs: 6000 });
+state_audit.js:138:  return WSC.connect(URL, { defaultTimeoutMs: 4000 });

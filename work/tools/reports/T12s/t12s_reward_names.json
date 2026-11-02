@@ -1536,18 +1536,30 @@
    "cmd": "SweepNinja",
    "where": ".allItems[0][0]",
    "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 5000
+    "type": 2,
+    "item_id": 20003,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Thể-Liệt Phong",
+   "icon": "#equip_20003.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[1][0]",
    "row": {
+    "type": 2,
+    "item_id": 20008,
+    "amount": 1
+   },
+   "numbering": "box",
+   "name": "Tuyệt-Thiên Sát",
+   "icon": "#equip_20008.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[2][0]",
+   "row": {
     "type": 4,
     "item_id": 0,
     "amount": 5000
@@ -1555,18 +1567,6 @@
    "numbering": "box",
    "name": "Vàng",
    "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[2][0]",
-   "row": {
-    "type": 2,
-    "item_id": 20103,
-    "amount": 1
-   },
-   "numbering": "box",
-   "name": "Hỏa-Phụng Tiên Hỏa",
-   "icon": "#equip_20103.jpg"
   },
   {
    "cmd": "SweepNinja",
@@ -1584,49 +1584,49 @@
    "cmd": "SweepNinja",
    "where": ".allItems[4][0]",
    "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 7500
+    "type": 7,
+    "item_id": 30301,
+    "amount": 3
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Toàn Phong Chưởng (Mảnh)",
+   "icon": "#equip_20301.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[5][0]",
    "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 7500
+    "type": 6,
+    "item_id": 20250,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Tenten (Hồn)",
+   "icon": "#head_10250.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[6][0]",
    "row": {
     "type": 7,
-    "item_id": 30408,
+    "item_id": 30411,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Byakugan (Mảnh)",
-   "icon": "#equip_20408.jpg"
+   "name": "Thuật Rối (Mảnh)",
+   "icon": "#equip_20411.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[7][0]",
    "row": {
-    "type": 7,
-    "item_id": 30408,
-    "amount": 3
+    "type": 4,
+    "item_id": 0,
+    "amount": 10000
    },
    "numbering": "box",
-   "name": "Byakugan (Mảnh)",
-   "icon": "#equip_20408.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
@@ -1668,17 +1668,29 @@
    "cmd": "SweepNinja",
    "where": ".allItems[11][0]",
    "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 12500
+    "type": 6,
+    "item_id": 20230,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Aburame Shino (Hồn)",
+   "icon": "#head_10230.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[12][0]",
+   "row": {
+    "type": 7,
+    "item_id": 30605,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Ảnh Phân Thân (Mảnh)",
+   "icon": "#equip_20605.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[13][0]",
    "row": {
     "type": 4,
     "item_id": 0,
@@ -1690,27 +1702,15 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[13][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30603,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Phong-Rasengan (Mảnh)",
-   "icon": "#equip_20603.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[14][0]",
    "row": {
     "type": 6,
-    "item_id": 20200,
+    "item_id": 20060,
     "amount": 1
    },
    "numbering": "box",
-   "name": "Shikamaru (Hồn)",
-   "icon": "#head_10200.jpg"
+   "name": "Zabuza (Hồn)",
+   "icon": "#head_10060.jpg"
   },
   {
    "cmd": "TaskSweep",
@@ -1747,42 +1747,6 @@
    "numbering": "box",
    "name": "Thủy Thế Thân (Mảnh)",
    "icon": "#equip_20104.jpg"
-  },
-  {
-   "cmd": "Time",
-   "where": ".items[0]",
-   "row": {
-    "type": 1,
-    "item_id": 10020,
-    "amount": 5
-   },
-   "numbering": "active",
-   "name": "Động Lực",
-   "icon": "#item_1002.jpg"
-  },
-  {
-   "cmd": "Time",
-   "where": ".items[1]",
-   "row": {
-    "type": 7,
-    "item_id": 30504,
-    "amount": 3
-   },
-   "numbering": "active",
-   "name": "Xu Kage",
-   "icon": "#icon_shadow.png"
-  },
-  {
-   "cmd": "Time",
-   "where": ".items[2]",
-   "row": {
-    "type": 7,
-    "item_id": 30507,
-    "amount": 3
-   },
-   "numbering": "active",
-   "name": "Xu Kage",
-   "icon": "#icon_shadow.png"
   }
  ],
  "configRows": [

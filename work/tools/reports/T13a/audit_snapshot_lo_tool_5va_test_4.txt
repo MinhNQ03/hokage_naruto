@@ -1,0 +1,8 @@
+# ws_client_audit — lô: bench_auth/buybox10/buybox_test/chat_test/err_test + 4 test T13a
+# chạy: cd work/tools && PGDATABASE=ninja_test node ws_client_audit.js
+
+## grep 9 file của lô (mong đợi: KHÔNG dòng nào)
+(không dòng nào — grep exit 1)
+
+## dòng tổng
+PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự

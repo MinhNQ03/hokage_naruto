@@ -1,0 +1,20 @@
+PASS  mở được shop Ninja — gọi hàm mở màn của client
+PASS  màn shop đang ở tab 'Shop Ninja' — 2 nhãn tab
+PASS  shop có danh sách hàng — Chuyên Hỏa Độn×2, Chuyên Phong Độn×2, Hỏa-Phụng Tiên Hỏa×20, Phân Thân×10
+PASS  bấm được tab bị khoá — toast
+PASS  bấm tab khoá KHÔNG gửi ShopInfo của shop khác — không gọi ShopInfo
+PASS  tab khoá báo đúng lý do (cần cấp) — Đội đạt cấp 30 mở / Đội đạt cấp 30 mở
+PASS  tab đang chọn KHÔNG đổi — Shop Bí Kíp, Shop Ninja, Shop Thần Bí, Shop Lục Đạo, Shop Đấu Trường, Shop Tranh Bá
+PASS  danh sách hàng KHÔNG đổi sau tab khoá — Chuyên Hỏa Độn×2, Chuyên Phong Độn×2, Hỏa-Phụng Tiên Hỏa×20
+PASS  bấm được 'Làm mới' — ui
+PASS  'Làm mới' hỏi xác nhận trước khi trừ tiền — Làm mới cần 10 Kim cương
+Tiếp tục? (Hôm nay đã làm mới 0 lần)
+PASS  xác nhận OK — cmd
+PASS  'Làm mới' mua ĐÚNG gói của shop Ninja (BuyGoods2 #4001) — BuyGoods2 [4001]
+PASS  'Làm mới' hỏi ShopInfo của ĐÚNG shop Ninja (#1) — ShopInfo [1]
+PASS  sau làm mới vẫn ở 'Shop Ninja' — Shop Bí Kíp, Shop Ninja, Shop Thần Bí, Shop Lục Đạo, Shop Đấu Trường, Shop Tranh Bá
+PASS  sau làm mới vẫn có hàng của shop này — Chuyên Hỏa Độn×2, Chuyên Phong Độn×2, Chuyên Thủy Độn×2, Hỏa-Phụng Tiên Hỏa×20
+PASS  kim cương chỉ giảm đúng giá làm mới (10) — 10100 → 10090
+PASS  không lỗi JS/listener
+
+PASS  kịch bản shop_refresh_locked: 17 kiểm tra đạt, 0 lỗi, 11.4 s

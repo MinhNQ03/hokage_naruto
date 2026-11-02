@@ -22,11 +22,12 @@
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
+const WSC = require("./ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const OUT_DIR = path.join(__dirname, "reports", "T3q17");
 
-// Tham số biên. `undefined` = gói KHÔNG có trường params (client cũ gửi vậy).
+// Tham số biên. `undefined` = không truyền params; client dùng chung gửi `params: []` và index.js coi
+// thiếu params cũng như [] nên cả hai cùng một đường xử lý ở server.
 const BATTERY = [
   undefined, [], [0], [-1], [99999], [""], ["x", "y"], [null], [{}], [[]], [1, -1], [true],
   [0.5], [Number.MAX_SAFE_INTEGER], ["' OR 1=1 --"], [{ id: -1, count: -1 }], { id: -1 },
@@ -81,44 +82,20 @@ function ping() {
   });
 }
 
-// Một kết nối: mỗi lệnh có đúng MỘT slot chờ; push (PlayerAttr/Item/...) vẫn được ghi lại nhưng không
-// làm slot kết thúc; socket đóng thì slot đang chờ kết thúc ngay để test không treo.
+// Một kết nối: client dùng chung work/tools/ws_client.js khớp reply theo func_name; gói không ai chờ
+// (push PlayerAttr/Item/… hoặc reply muộn) rơi vào c.pushes nên không làm lệnh đang chờ kết thúc; socket
+// đóng thì lệnh đang chờ kết thúc ngay để test không treo.
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  const api = { ws, closed: false, pending: null, pushes: [] };
-  ws.on("message", (m) => {
-    let pkg;
-    try { pkg = JSON.parse(m.toString()); } catch (e) { return; }
-    api.pushes.push({ name: pkg.func_name, error: !!pkg.error });
-    const slot = api.pending;
-    if (!slot) return;
-    slot.replies.push(pkg);
-    if (pkg.func_name === slot.fn) slot.finish();
-  });
-  ws.on("close", () => {
-    api.closed = true;
-    const slot = api.pending;
-    if (slot) { slot.replies.push({ closed: true }); slot.finish(); }
-  });
-  api.ask = (fn, params) => new Promise((res) => {
-    if (api.closed) return res({ closed: true, replies: [] });
-    const slot = { fn, replies: [], done: false };
-    slot.finish = () => {
-      if (slot.done) return;
-      slot.done = true;
-      clearTimeout(timer);
-      if (api.pending === slot) api.pending = null;
-      res({ replies: slot.replies });
+  return WSC.connect(PORT).then((c) => {
+    const api = { c, pushes: c.pushes, closed: false };
+    const closed = new Promise((res) => c.ws.on("close", () => { api.closed = true; res({ closed: true, replies: [] }); }));
+    api.ask = (fn, params) => {
+      if (api.closed) return Promise.resolve({ closed: true, replies: [] });
+      const reply = c.ask(fn, params, 4000).then((pkg) => (pkg.timeout ? { timeout: true, replies: [] } : { replies: [pkg] }));
+      return Promise.race([reply, closed]);
     };
-    const timer = setTimeout(() => {
-      if (api.pending === slot) api.pending = null;
-      if (!slot.done) { slot.done = true; res({ timeout: true, replies: slot.replies }); }
-    }, 4000);
-    api.pending = slot;
-    const pkg = params === undefined ? { func_name: fn } : { func_name: fn, params };
-    ws.send(JSON.stringify(pkg));
+    return api;
   });
-  return new Promise((res) => ws.on("open", () => res(api)));
 }
 
 const snapCache = { bag: null };

@@ -45,6 +45,7 @@ async function connect(account) {
   const [uid, sess] = await auth("signup", [account, PASSWORD]);
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/rpc`);
   const waiting = {};
+  const pushes = []; // chỉ push Goods2Crit (hệ số bạo kích mua vàng) — xem buyGold()
   await new Promise((res, rej) => {
     ws.on("open", res);
     ws.on("error", rej);
@@ -55,6 +56,9 @@ async function connect(account) {
     if (fn && !pkg.push) {
       delete waiting[pkg.func_name];
       fn(pkg);
+    } else if (pkg.func_name === "Goods2Crit") {
+      // Push bạo kích mua vàng (#124) — giữ lại để kỳ vọng vàng dùng ĐÚNG hệ số của lượt đó.
+      pushes.push(pkg);
     }
   });
   const send = (name, params = []) =>
@@ -77,7 +81,17 @@ async function connect(account) {
     return out;
   };
   const attr = async () => (await data("PlayerInfo", [])).player_attr || {};
-  return { account, ws, send, data, attr, uid, sess };
+  return { account, ws, send, data, attr, uid, sess, pushes };
+}
+
+// Mua một lượt vàng bằng kim cương (goods2 2001) và trả HỆ SỐ BẠO KÍCH THẬT của chính lượt đó.
+// Nguồn hệ số: push `Goods2Crit {crit}` server đẩy ngay trong lượt mua (TRƯỚC reply, `server/gold_crit.js`
+// + client ShopGold.js:80-103). Không có push ⇒ hệ số 1. Không đoán, không "khoảng" (bug #124).
+async function buyGold(S) {
+  const mark = S.pushes.length;
+  await S.send("BuyGoods2", [2001]);
+  const p = S.pushes.slice(mark).filter((x) => x.func_name === "Goods2Crit").pop();
+  return p ? Number((p.data || {}).crit) : 1;
 }
 
 function bagMap(bag, key, idField) {
@@ -123,15 +137,16 @@ async function playJourney(S, plan, idx) {
   // hộp quà đầu (2 rương tutorial miễn phí) — mọi người đều mở, cùng kết quả
   for (const box of [1, 2]) await S.send("BuyBox", [box, 1]);
 
-  // mua vàng bằng kim cương: số lượt khác nhau cho từng người
+  // mua vàng bằng kim cương: số lượt khác nhau cho từng người. Mỗi lượt lưu HỆ SỐ BẠO KÍCH server đã áp
+  // (push Goods2Crit) để kỳ vọng vàng dùng đúng hệ số của chính lượt đó — bug #124.
   let goldBuyRows = [];
   for (let k = 0; k < plan.buys; k++) {
     const countReply = await S.data("DailyGet", ["PLAYER_GOODS2_COUNT_ID_2001"]);
     const bought = Number((countReply || {}).value || 0) || 0;
     const row = oracle.goods2Row(2001, bought);
     if (!row) break; // hết lượt mua hôm nay
-    await S.send("BuyGoods2", [2001]);
-    goldBuyRows.push(row);
+    const crit = await buyGold(S);
+    goldBuyRows.push(Object.assign({}, row, { crit }));
   }
 
   // đánh ải: số ải khác nhau cho từng người
@@ -168,7 +183,9 @@ async function playJourney(S, plan, idx) {
 function expectedState(j) {
   const spec = oracle.newAccountState();
   if (j.plan.idle) return null;
-  const goldFromBuys = j.goldBuyRows.reduce((a, r) => a + Number(r.value), 0);
+  // Vàng từ lượt mua = goods2.value × HỆ SỐ BẠO KÍCH thật của lượt đó (push Goods2Crit, bug #124) —
+  // KHÔNG lấy `value` trần (20% lượt được ×2) và không nới thành khoảng.
+  const goldFromBuys = j.goldBuyRows.reduce((a, r) => a + oracle.goods2Gold(r.value, r.crit), 0);
   const stoneSpent = j.goldBuyRows.reduce((a, r) => a + (Number(r.price_type) === 2 ? Number(r.price) : 0), 0)
     + (j.spRows || []).reduce((a, r) => a + (Number(r.price_type) === 2 ? Number(r.price) : 0), 0);
   let exp = { team_lv: spec.team_lv, team_exp: spec.team_exp };
@@ -271,7 +288,8 @@ async function ledgerCheck(accounts) {
       return;
     }
     check(`P${i + 1}`, "sau hành trình: vàng đúng oracle (mua vàng + thắng ải)", exp.gold, j.after.attr.gold,
-      `mua ${j.goldBuyRows.length} lần (+${j.goldBuyRows.reduce((a, r) => a + Number(r.value), 0)}), ải (+${j.stageGold})`);
+      `mua ${j.goldBuyRows.length} lần (+${j.goldBuyRows.reduce((a, r) => a + oracle.goods2Gold(r.value, r.crit), 0)}` +
+      `${j.goldBuyRows.some((r) => Number(r.crit) > 1) ? ", có bạo kích ×" + j.goldBuyRows.filter((r) => Number(r.crit) > 1).map((r) => r.crit).join("/") : ""}), ải (+${j.stageGold})`);
     check(`P${i + 1}`, "sau hành trình: kim cương đúng oracle", exp.stone, j.after.attr.stone,
       `đã trừ ${exp.stone === j.after.attr.stone ? "đúng" : "SAI"} theo goods2.price_type=2`);
     check(`P${i + 1}`, "sau hành trình: ninja = khởi đầu + 2 rương", exp.heroes, j.after.heroes,
@@ -288,7 +306,11 @@ async function ledgerCheck(accounts) {
   const active = journeys.filter((j) => !j.plan.idle);
   for (let a = 0; a < active.length; a++)
     for (let b = a + 1; b < active.length; b++) {
-      const same = active[a].plan.buys === active[b].plan.buys && active[a].plan.stages === active[b].plan.stages;
+      // Cùng kế hoạch VÀ cùng dãy hệ số bạo kích ⇒ vàng phải giống hệt; khác kế hoạch ⇒ phải khác.
+      // (Dãy bạo kích là ngẫu nhiên nên hai người cùng kế hoạch vẫn có thể lệch — không phải rò state.)
+      const sameCrit = JSON.stringify(active[a].goldBuyRows.map((r) => r.crit)) ===
+        JSON.stringify(active[b].goldBuyRows.map((r) => r.crit));
+      const same = active[a].plan.buys === active[b].plan.buys && active[a].plan.stages === active[b].plan.stages && sameCrit;
       const goldSame = active[a].after.attr.gold === active[b].after.attr.gold;
       check("cách ly", `P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)`, same, goldSame,
         `mua ${active[a].plan.buys}/${active[b].plan.buys}, ải ${active[a].plan.stages}/${active[b].plan.stages}, vàng ${active[a].after.attr.gold}/${active[b].after.attr.gold}`);

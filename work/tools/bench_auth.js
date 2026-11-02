@@ -7,9 +7,8 @@
 // Dùng: MOCK_PORT=... node bench_auth.js [N]
 // In: RTT p50/p95/max của người đang chơi, thời gian N lượt /auth, và (nếu mock có /__metrics) event
 // loop lag không có — chỉ số đủ để so trước/sau khi đổi sang scrypt bất đồng bộ.
-const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
+const WSC = require("./ws_client");
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const N = Number(process.argv[2] || 100);
@@ -26,21 +25,17 @@ function auth(api, args) {
   });
 }
 
-function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
-  let pending = null;
-  ws.on("message", (raw) => {
-    const pkg = JSON.parse(raw.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const ask = (fn, params) => new Promise((res) => {
-    const t = setTimeout(() => { pending = null; res(null); }, 20000);
+async function connect() {
+  const c = await WSC.connect(PORT);
+  // Client dùng chung khớp reply theo func_name (push PlayerAttr/Item/… bị bỏ qua); ở đây chỉ bọc
+  // thêm phép đo RTT quanh mỗi lượt hỏi. Timeout (20 s như cũ) ⇒ null, như trước.
+  const ask = async (fn, params) => {
     const t0 = process.hrtime.bigint();
-    pending = (pkg) => { clearTimeout(t); res({ pkg, ms: Number(process.hrtime.bigint() - t0) / 1e6 }); };
-    ws.send(JSON.stringify({ func_name: fn, params }));
-  });
-  return new Promise((r) => ws.on("open", () => r({ ws, ask })));
+    const pkg = await c.ask(fn, params, 20000);
+    if (pkg.timeout) return null;
+    return { pkg, ms: Number(process.hrtime.bigint() - t0) / 1e6 };
+  };
+  return { ws: c.ws, ask, close: () => c.close() };
 }
 
 (async () => {

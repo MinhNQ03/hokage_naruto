@@ -184,15 +184,23 @@ const pick = (o, keys) => {
 
   // ---------------------------------------------------------------- bước 5: mua vàng bằng kim cương
   // Giá trị/lượt mua tăng dần theo bộ đếm PLAYER_GOODS2_COUNT_ID_<id> (DailyGet, MainScene.js:1181).
+  // Lượt mua vàng có BẠO KÍCH ×2 (`server/gold_crit.js`, #124) nên hệ số THẬT của chính lượt này là
+  // thứ server công bố qua push `Goods2Crit {crit}` (tới TRƯỚC reply, client ShopGold.js:80-103) —
+  // kỳ vọng vàng = oracle.goods2Gold(value, crit), không lấy `value` trần và không nới thành khoảng.
   const countReply = await S.data("DailyGet", ["PLAYER_GOODS2_COUNT_ID_2001"]);
   const goldBought = Number((countReply || {}).value || countReply || 0) || 0;
   const goodsGold = oracle.goods2Row(2001, goldBought);
   const beforeBuy = await S.attr();
+  const pushMark = S.pushes.length;
   await S.send("BuyGoods2", [2001]);
+  const critPush = S.pushes.slice(pushMark).filter((p) => p.func_name === "Goods2Crit").pop();
+  const crit = critPush ? Number((critPush.data || {}).crit) : 1;
   const afterBuy = await S.attr();
   const currency = { 1: "gold", 2: "stone" }[goodsGold.price_type] || "gold";
-  check(5, "mua vàng bằng KC: vàng cộng đúng goods2.value", goodsGold.value, afterBuy.gold - beforeBuy.gold,
-    `nguồn: bảng goods2 (ConfigGoods2.ID_GOLD=2001) + oracle.goods2Row, lượt đã mua=${goldBought}`);
+  check(5, "mua vàng bằng KC: vàng cộng đúng goods2.value × hệ số bạo kích", oracle.goods2Gold(goodsGold.value, crit),
+    afterBuy.gold - beforeBuy.gold,
+    `nguồn: bảng goods2 (ConfigGoods2.ID_GOLD=2001) + oracle.goods2Row, lượt đã mua=${goldBought},` +
+    ` bạo kích=${critPush ? "×" + crit : "không (không có push Goods2Crit)"} (tỉ lệ ${oracle.goods2CritRate()}%)`);
   check(5, "mua vàng bằng KC: trừ đúng tiền theo price_type/value", goodsGold.price, beforeBuy[currency] - afterBuy[currency],
     `price_type=${goodsGold.price_type} (1 vàng, 2 kim cương)`);
 

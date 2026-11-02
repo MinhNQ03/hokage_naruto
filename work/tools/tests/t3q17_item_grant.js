@@ -8,7 +8,7 @@
 // Chạy: MOCK_PORT=19417 node tests/t3q17_item_grant.js (regress gọi; exit != 0 khi có FAIL)
 const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 const PORT = Number(process.env.MOCK_PORT || 8899);
 
@@ -27,19 +27,8 @@ function auth(api, args) {
 }
 
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  const api = { ws, pushes: [], pending: null };
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (api.pending && pkg.func_name === api.pending.fn) { const f = api.pending; api.pending = null; f.resolve(pkg); return; }
-    api.pushes.push(pkg);
-  });
-  api.ask = (fn, params) => new Promise((resolve) => {
-    const timer = setTimeout(() => { api.pending = null; resolve({ timeout: true }); }, 6000);
-    api.pending = { fn, resolve: (p) => { clearTimeout(timer); resolve(p); } };
-    ws.send(JSON.stringify(params === undefined ? { func_name: fn } : { func_name: fn, params }));
-  });
-  return new Promise((res) => ws.on("open", () => res(api)));
+  // Client dùng chung: `api.pushes` = gói không ai chờ (push thật), `api.ws` = socket thô.
+  return WSC.connect(PORT, { defaultTimeoutMs: 6000 });
 }
 
 const asRows = (v) => (Array.isArray(v) ? v.filter(Boolean) : Object.values(v || {}).filter(Boolean));

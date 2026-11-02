@@ -12,7 +12,7 @@
 // chờ 600 s của phép kiểm khác, nên dùng phiên ĐĂNG NHẬP riêng như người chơi thật.
 const path = require("path");
 const ARENA = require("../arena_foe");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -27,24 +27,15 @@ const auth = (api, args) => fetch("http://127.0.0.1:" + PORT + "/auth?api=" + ap
 }).then((r) => r.json());
 
 (async () => {
-  let ws;
+  let c;
   let stone0 = null;
   let price = null;
   try {
     const [uid, sess] = await auth("signup", [ACC, "123456"]);
-    ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
-    const waiting = new Map();
-    ws.on("message", (m) => {
-      const pkg = JSON.parse(m.toString());
-      const cb = waiting.get(pkg.func_name);
-      if (cb) { waiting.delete(pkg.func_name); cb(pkg); }
-    });
-    await new Promise((res, rej) => { ws.on("open", res); ws.on("error", rej); });
-    const send = (fn, params) => new Promise((res) => {
-      waiting.set(fn, res);
-      ws.send(JSON.stringify({ func_name: fn, params }));
-      setTimeout(() => { if (waiting.has(fn)) { waiting.delete(fn); res({ timeout: true }); } }, 5000);
-    });
+    // Client dùng chung ws_client.js: reply khớp theo `func_name`, push tự vào `c.pushes`.
+    // Giữ mốc timeout 5 s cũ cho mỗi lệnh.
+    c = await WSC.connect(PORT, { defaultTimeoutMs: 5000 });
+    const send = (fn, params) => c.ask(fn, params);
     const ask = async (fn, params) => {
       const r = await send(fn, params);
       if (r.timeout) throw new Error(fn + " không trả lời");
@@ -72,11 +63,11 @@ const auth = (api, args) => fetch("http://127.0.0.1:" + PORT + "/auth?api=" + ap
     console.log("remCount: " + rem.join(" -> ") + " (kỳ vọng giảm 1 khi đánh, tăng khi mua) | KC " + stone0 +
       " -> " + stone1 + " (kỳ vọng -" + price + ")");
     console.log(ok ? "PASS" : "FAIL");
-    ws.close();
+    c.close();
     process.exit(ok ? 0 : 1);
   } catch (e) {
     console.log("FAIL: " + e.message);
-    if (ws) ws.close();
+    if (c) c.close();
     process.exit(1);
   }
 })();

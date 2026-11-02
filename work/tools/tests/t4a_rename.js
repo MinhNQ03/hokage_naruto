@@ -15,7 +15,7 @@
 //     bị chặn với tài khoản khác, avatar/khung đổi thật.
 const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const ORACLE = require("../spec/oracle");
 
@@ -117,25 +117,12 @@ function auth(api, args) {
 }
 
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
   const pushes = [];
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (pkg.func_name === "PlayerAttr") { pushes.push(pkg.data); return; }
-    if (["Item", "Equip", "Hero", "Hero2Soul"].indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
+  return WSC.connect(PORT, { defaultTimeoutMs: 3000 }).then((c) => {
+    // Client cũ chỉ gom push PlayerAttr (lấy `data`, không lấy gói đầy đủ) ⇒ vẫn đúng dạng đó cho `A.pushes`.
+    c.onPush("PlayerAttr", (pkg) => pushes.push(pkg.data));
+    return { ws: c.ws, pushes, ask: (fn, params) => c.ask(fn, params, 3000), close: () => c.close() };
   });
-  const api = {
-    ws, pushes,
-    ask: (fn, params) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true }); }, 3000);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
 }
 
 (async () => {

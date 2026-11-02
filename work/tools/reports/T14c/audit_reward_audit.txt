@@ -1,0 +1,3 @@
+quét tĩnh: 0 chỗ tự ghi túi/tiền ngoài state.js
+bảng thưởng: 34 (cách đánh số, type) từ config + events.json
+reward_audit: 268 lệnh, 4288 ca, 34 loại thưởng, FAIL=0 → reports/T3q17/reward_audit.json

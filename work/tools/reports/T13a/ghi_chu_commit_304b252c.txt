@@ -1,0 +1,21 @@
+GHI CHÚ về commit 304b252c (T13a) — để review không nhầm
+
+Job con phụ trách lô `error_audit.js` + `t10_probe.js` + `tests/t3q4_side_effects.js` +
+`tests/t5b_persist.js` (commit code: 53d7afb9) commit phần báo cáo + bằng chứng của mình thành 304b252c.
+
+Khi commit đó chạy, INDEX của worktree đang có sẵn 4 file mà MỘT JOB SONG SONG đã `git add` nhưng chưa
+commit: `work/tools/load_test.js`, `work/tools/reward_audit.js`, `work/tools/side_effect_audit.js`,
+`work/tools/state_audit.js`. Vì vậy 4 file đó bị cuốn vào 304b252c dù thông điệp commit không nhắc tới.
+Nội dung 4 file là bản chuyển sang `work/tools/ws_client.js` của job kia, KHÔNG bị sửa gì thêm ở đây.
+
+Đã kiểm lại sau khi commit:
+  node --check load_test.js reward_audit.js side_effect_audit.js state_audit.js   → OK cả 4
+  PGDATABASE=ninja_test node ws_client_audit.js | grep -E '^(FAIL) (load_test|reward_audit|side_effect_audit|state_audit)'
+    → 0 dòng FAIL
+
+Không mất việc của job nào; chỉ là thông điệp commit thiếu tên 4 file. Nhánh sau đó có thêm các commit của
+các job song song (1eded221, 462cf02c, 2fdf9c23, …) nên KHÔNG viết lại lịch sử (rewrite) để tránh phá việc
+của các job đang chạy.
+
+Ảnh chụp audit CUỐI (sau khi mọi lô song song trong worktree đã xong): `audit_snapshot_final.txt`
+  PASS — 156 file test/tool: 1/34 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự

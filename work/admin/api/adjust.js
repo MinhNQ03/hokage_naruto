@@ -8,6 +8,8 @@ const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { characterView } = require("../lib/character-view");
 const { LEVEL_MAX, VIP_MAX, SP_MAX, findRef, query, itemTypes, KIND_LABEL, PAGE_SIZE } = require("../lib/catalog");
 const { decide } = require("../lib/online");
+// T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
+const accountName = require("../lib/account-name");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
 
@@ -40,6 +42,7 @@ async function search(ctx) {
     query: q,
     characters: rows.map((r) => ({
       id: Number(r.id), account_id: Number(r.account_id), username: r.username,
+      username_display: accountName.display(r.username),
       server_id: Number(r.server_id), server_name: r.server_name, name: r.name,
       level: Number(r.level), vip_lv: Number(r.vip_lv),
       gold: Number(r.gold), stone: Number(r.stone), sp: Number(r.sp), last_seen_at: r.last_seen_at,

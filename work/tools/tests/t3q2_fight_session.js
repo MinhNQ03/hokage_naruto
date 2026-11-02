@@ -13,9 +13,8 @@
 //  4. A dropped socket (battle scene gone) must clear the session: a new fight still settles.
 //  5. Sessions belong to the player that opened them: two logged-in players interleaving fights
 //     never drop or settle each other's sessions.
-const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const URL = process.env.MOCK_URL || "ws://127.0.0.1:" + (process.env.MOCK_PORT || 8899) + "/rpc";
 
@@ -35,25 +34,10 @@ function auth(api, args) {
 }
 
 // One request -> exactly one reply (the client hangs when a command never answers).
+// Client dùng chung work/tools/ws_client.js: reply khớp theo `func_name`, push (PlayerAttr/Item/…) và
+// gói không ai chờ vào `pushes` thay vì chiếm slot của lệnh đang chờ. Giữ timeout 2,5 s và URL cũ.
 function connect() {
-  const ws = new WebSocket(URL);
-  let pending = null, seen = 0;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (pkg.func_name === "PlayerAttr" || pkg.func_name === "Item" || pkg.func_name === "Equip" || pkg.func_name === "Hero") return;
-    seen++;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const ready = new Promise((res) => ws.on("open", () => res(api)));
-  const api = {
-    ws, seen: () => seen,
-    ask: (fn, params, ms) => new Promise((res) => {
-      const timer = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, ms || 2500);
-      pending = (pkg) => { clearTimeout(timer); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-  };
-  return ready;
+  return WSC.connect(URL, { defaultTimeoutMs: 2500 });
 }
 const err = (pkg) => !!(pkg && (pkg.error || pkg.err_code));
 const sign = (pkg) => pkg && pkg.data && pkg.data.sign;

@@ -84,22 +84,6 @@ const FLAGS = [
     },
   },
   {
-    key: "treasure_mine",
-    where: "misc.treasures[] (zz_modes.js DugTreasure/ReviceTreasure)",
-    ttlMs: TTL.MINE,
-    // A mine that finished more than TTL.MINE ago is no longer shown/collectable: keeping it forever
-    // only grew the list (and the client's mine list) for the rest of the character's life.
-    clear: (st) => { const m = st && st.misc; if (m) m.treasures = []; },
-    expired: (st, at) => {
-      const m = st && st.misc;
-      if (!m || !Array.isArray(m.treasures) || !m.treasures.length) return false;
-      const nowSec = (at === undefined ? NOW() : at) / 1000;
-      const before = m.treasures.length;
-      m.treasures = m.treasures.filter((t) => nowSec - (Number(t.plunder_time) || 0) <= TTL.MINE / 1000);
-      return m.treasures.length !== before;
-    },
-  },
-  {
     // Trận Đấu Trường ĐANG CHẠY (arena_match.js; zz_arena ArenaFight -> ArenaFightReport). Lượt đã tiêu
     // ngay khi vào trận. Rời màn/ngắt kết nối/quá hạn mà chưa có kết quả thì BỎ biên nhận: không có
     // nguồn nào nói "bỏ trận = thua" (người dùng: thoát chỉ là bỏ qua phần XEM, kết quả do TRẬN quyết
@@ -155,7 +139,12 @@ const FLAGS = [
 const MISC_KINDS = {
   fightProgress: ["progress", "ải đã qua + số sao — tiến độ, T5b lưu DB"],
   raid: ["transient", "phòng raid đang mở (room) + số chìa khoá (keyCount, bền)", "raid_room"],
-  treasures: ["transient", "mỏ đang khai thác; hết hạn theo TTL, mất khi thu hoạch", "treasure_mine"],
+  // Mỏ đang khai thác là TIẾN ĐỘ, không phải cờ tạm: mỏ chín sau 4 giờ (`TREASURE_FULL_HORE`, kho_bau.md
+  // mục 3) nên người chơi thường ĐÓNG GAME chờ; xoá khi rớt mạng/đăng nhập lại thì "thu hoạch khi offline
+  // rồi Login lại" không bao giờ làm được (bug #131). Bảng cờ của T3q35 (reports/T3q35.md) cũng đã ghi
+  // đúng luật này ở cột "bỏ cuộc (đóng kết nối)": "giữ (là tiến độ), `sweep` dọn mỏ quá hạn" — code cũ
+  // làm trái. Chỉ mỏ quá hạn thu hoạch (TTL.MINE sau `plunder_time`) mới bị dọn — việc đó ở `sweepMines`.
+  treasures: ["progress", "mỏ đang khai thác (survives logout; dọn khi quá TTL.MINE sau plunder_time, mất khi thu hoạch)"],
   guild: ["progress", "cống hiến bang hội trong ngày"],
   evSignIn: ["progress", "ngày đã điểm danh trong tháng"],
   evLuckyLogs: ["progress", "lịch sử quay"],
@@ -228,11 +217,24 @@ function onlineStateOf(playerId) {
 }
 
 // Every exit path (socket closed, character back online after a crash/reload) calls this: a battle
-// sign, a raid room, a mine list and a stale cooldown never survive the screen that owned them.
+// sign, a raid room and a stale cooldown never survive the screen that owned them. (Mỏ đang khai thác
+// KHÔNG nằm ở đây — xem MISC_KINDS.treasures: nó phải sống qua lần đóng game, bug #131.)
 function clearFor(state) {
   for (const f of FLAGS) {
     try { f.clear(state || null); } catch (e) { console.log("[live_state] clear " + f.key + ": " + e.message); }
   }
+}
+
+// Dọn mỏ đã quá hạn thu hoạch từ lâu (TTL.MINE sau `plunder_time`) — dọn RÁC, không phải đường thoát:
+// mỏ còn hạn phải sống qua mọi lần đăng xuất để người chơi thu hoạch lúc quay lại (kho_bau.md mục 3:
+// khai thác 4 giờ; client giữ đồng hồ theo `create_time`/`plunder_time`).
+function sweepMines(st, at) {
+  const m = st && st.misc;
+  if (!m || !Array.isArray(m.treasures) || !m.treasures.length) return false;
+  const nowSec = at / 1000;
+  const before = m.treasures.length;
+  m.treasures = m.treasures.filter((t) => nowSec - (Number(t.plunder_time) || 0) <= TTL.MINE / 1000);
+  return m.treasures.length !== before;
 }
 
 // TTL backstop, used on login and once a minute for online characters.
@@ -242,6 +244,7 @@ function sweep(state, now) {
   for (const f of FLAGS) {
     try { if (f.expired(state || null, at)) changed += 1; } catch (e) { console.log("[live_state] sweep " + f.key + ": " + e.message); }
   }
+  try { if (sweepMines(state || null, at)) changed += 1; } catch (e) { console.log("[live_state] sweep mines: " + e.message); }
   return changed;
 }
 

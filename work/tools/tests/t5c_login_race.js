@@ -9,9 +9,8 @@
 // Test: nhiều đợt, mỗi đợt vài bot cùng lúc — bot gửi lệnh đổi túi, nhận trả lời, ĐÓNG SOCKET ĐỘT NGỘT
 // rồi Login lại NGAY (dùng lại session, không qua /auth) và so túi với thứ nó vừa được trả lời.
 // In PASS/FAIL, exit code ≠ 0 khi còn lệch.
-const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
 const ROUNDS = Number(process.env.T5C_ROUNDS || 12);
@@ -32,20 +31,7 @@ function auth(api, args) {
 
 // Một kết nối: gửi lệnh tuần tự, trả về lời đáp của lệnh vừa gửi.
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT + "/rpc");
-  let pending = null;
-  ws.on("message", (raw) => {
-    const pkg = JSON.parse(raw.toString());
-    if (["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool"].includes(pkg.func_name)) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  ws.on("error", () => {});
-  const ask = (fn, params) => new Promise((res) => {
-    const t = setTimeout(() => { pending = null; res({ timeout: true }); }, 8000);
-    pending = (pkg) => { clearTimeout(t); res(pkg); };
-    ws.send(JSON.stringify({ func_name: fn, params }));
-  });
-  return new Promise((r) => ws.on("open", () => r({ ws, ask })));
+  return WSC.connect(PORT, { defaultTimeoutMs: 8000 });
 }
 
 // Túi dưới dạng {itemId: amount} từ reply BagInfo.

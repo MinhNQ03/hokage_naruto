@@ -1,0 +1,20 @@
+# node --check + kiểm tĩnh — lô reward_audit.js (T13a)
+# máy: 2026-11-02 09:53:02  HEAD: 208f2c91
+
+OK   node --check error_audit.js
+OK   node --check reward_audit.js
+
+$ grep -cE "pending[[:space:]]*(=|:)" (mẫu slot một-chỗ)
+reward_audit.js: bản HEAD (trước) = 0 ; bản hiện tại = 0
+error_audit.js : bản HEAD (trước) = 0 ; bản hiện tại = 0
+
+$ grep -c "new WebSocket(" / grep -c "ws_client"
+error_audit.js   newWebSocket=0 ws_client=1
+reward_audit.js  newWebSocket=0 ws_client=1
+
+$ grep -c "\.replies" reward_audit.js   # kiểu trả về cũ {replies:[…]} phải hết
+0
+
+$ grep -n "WSC.connect" error_audit.js reward_audit.js
+error_audit.js:340:  return WSC.connect(URL, { defaultTimeoutMs: 4000 });
+reward_audit.js:165:  return WSC.connect(PORT, { defaultTimeoutMs: 5000 });

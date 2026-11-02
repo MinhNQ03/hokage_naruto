@@ -17,7 +17,7 @@
 //       node work/tools/tests/t11e_arena_mail.js
 const path = require("path");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
+const WSC = require("../ws_client");
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -35,25 +35,8 @@ function auth(api, args) {
   });
 }
 
-const PUSH = ["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "NinjaTool", "Beast", "Player"];
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  let pending = null;
-  ws.on("message", (m) => {
-    const pkg = JSON.parse(m.toString());
-    if (PUSH.indexOf(pkg.func_name) >= 0) return;
-    if (pending) { const f = pending; pending = null; f(pkg); }
-  });
-  const api = {
-    ws,
-    ask: (fn, params) => new Promise((res) => {
-      const t = setTimeout(() => { pending = null; res({ timeout: true, func_name: fn }); }, 5000);
-      pending = (pkg) => { clearTimeout(t); res(pkg); };
-      ws.send(JSON.stringify({ func_name: fn, params }));
-    }),
-    close: () => ws.close(),
-  };
-  return new Promise((res) => ws.on("open", () => res(api)));
+  return WSC.connect(PORT, { defaultTimeoutMs: 5000 });
 }
 
 const mails = async (s) => ((await s.ask("MessageInfo", [])).data || {}).messages || [];

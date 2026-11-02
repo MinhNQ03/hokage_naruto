@@ -5,7 +5,7 @@ const path = require("path");
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 const { pool } = require(path.join(__dirname, "../../server/db/config"));
-const { hashPassword } = require(path.join(__dirname, "../../server/db/accounts"));
+const { hashPassword, normUsername } = require(path.join(__dirname, "../../server/db/accounts"));
 
 // Cổng console của test suy ra từ MOCK_PORT của job (work/tools/ports.js): mỗi job chạy song song
 // một cổng, không hard-code (trước đây 8893 đụng job khác).
@@ -115,7 +115,9 @@ const stamp = () => Date.now().toString(36) + "_" + (seq += 1) + "_" + crypto.ra
 const created = { accounts: [], admins: [], characters: [], errors: [] };
 
 async function makeAccount(prefix) {
-  const username = prefix + "_" + stamp();
+  // T14b/#130: mọi đường tạo tài khoản (kể cả fixture của script test) đi qua đúng một hàm chuẩn hoá tên
+  // của game — tên có khoảng trắng hai đầu không được lọt vào bảng accounts.
+  const username = normUsername(prefix + "_" + stamp());
   const password = "pw_" + crypto.randomBytes(6).toString("hex");
   const { salt, hash } = hashPassword(password);
   const { rows } = await pool.query(

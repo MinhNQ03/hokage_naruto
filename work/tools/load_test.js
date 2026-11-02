@@ -31,6 +31,7 @@ const { spawn } = require("child_process");
 process.env.PGAPPNAME = process.env.PGAPPNAME || "t5c_load_test";
 
 const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
+const WSC = require("./ws_client");
 const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
 const SERVER_DIR = path.join(__dirname, "../server");
 // PGAPPNAME (đặt trước khi nạp config) làm mọi kết nối của load test hiện đúng tên trong
@@ -148,12 +149,11 @@ class Bot {
     this.pass = "pw" + RUN_ID + index;
     this.charId = 0;
     this.ws = null;
-    this.pending = null;
+    this.busy = 0;             // số lệnh đang chờ reply (thay slot `pending` cũ)
     this.active = false;
     this.done = false;
     this.phase = "new";        // new -> running -> paused
     this.view = { gold: 0, stone: 0, sp: 0, team_lv: 1, items: {}, signedIn: false, arena: 0 };
-    this.strayReplies = 0;
     this.witness = null;
     this.reconnectChecks = 0;
     this.reloginTries = 0;
@@ -176,26 +176,19 @@ class Bot {
   }
 
   connect() {
-    return new Promise((resolve, reject) => {
-      const ws = new WebSocket("ws://127.0.0.1:" + CFG.port + "/rpc");
-      ws.on("message", (raw) => {
-        let pkg;
-        try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
-        if (PUSHES.has(pkg.func_name)) { this.applyPush(pkg); return; }
-        // Chỉ nhận đúng gói trả lời của lệnh đang chờ. Gói khác (vd Login lỗi do tài khoản bị khoá từ
-        // kênh admin) là chuyện ngoài lệnh — không được tính thành lỗi của lệnh đó.
-        if (this.pending) {
-          const f = this.pending;
-          if (pkg.func_name === f.cmd) { this.pending = null; f.fn(pkg); }
-          else { this.strayReplies += 1; if (pkg.func_name === "Login" && pkg.error) { this.pending = null; this.kicked = true; f.fn({ closed: true }); } }
-        } else this.strayReplies += 1;
-      });
-      ws.on("error", () => {});
-      ws.on("open", () => { this.ws = ws; resolve(ws); });
-      // this.pending là {cmd, fn} (xem askCommand) — gọi f.fn, không gọi f (crash "f is not a function"
-      // khi socket đóng giữa lúc chờ, đúng cảnh restart mock giữa tải).
-      ws.on("close", () => { if (this.pending) { const f = this.pending; this.pending = null; f.fn({ closed: true }); } });
-      setTimeout(() => reject(new Error("ws không mở được")), 15000);
+    // Client dùng chung: reply khớp theo func_name (server luôn trả {func_name, data|error}); push của
+    // server tự được bỏ qua khỏi hàng chờ lệnh, nên không còn slot `pending` theo thứ tự.
+    return WSC.connect(CFG.port, { defaultTimeoutMs: 15000 }).then((c) => {
+      this.client = c;
+      this.ws = c.ws;
+      // Push của server (PlayerAttr/Item/…) — chỉ PlayerAttr ảnh hưởng hiểu biết state của bot.
+      for (const name of PUSHES) c.onPush(name, (pkg) => this.applyPush(pkg));
+      // Tài khoản bị khoá từ kênh admin: server đẩy Login lỗi KHÔNG ai chờ rồi ngắt socket.
+      c.onPush("Login", (pkg) => { if (pkg.error) this.kicked = true; });
+      // Socket đóng khi lệnh đang bay (bị đá khỏi server / restart mock) = { closed: true } như trước,
+      // không tính thành lỗi của lệnh đó.
+      this.closed = new Promise((res) => c.ws.on("close", () => res({ closed: true })));
+      return c.ws;
     });
   }
 
@@ -212,13 +205,12 @@ class Bot {
 
   // Gửi 1 lệnh, đo độ trễ send -> reply khớp. `expected` = điều kiện trả lời ngay (không chờ).
   ask(cmd, params) {
-    return new Promise((resolve) => {
-      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) { resolve({ closed: true }); return; }
-      const t0 = now();
-      const timer = setTimeout(() => { this.pending = null; resolve({ timeout: true, ms: now() - t0 }); }, 15000);
-      this.pending = { cmd, fn: (pkg) => { clearTimeout(timer); resolve(Object.assign({ ms: now() - t0 }, pkg)); } };
-      try { this.ws.send(JSON.stringify({ func_name: cmd, params })); } catch (e) { clearTimeout(timer); this.pending = null; resolve({ closed: true }); }
-    });
+    const c = this.client;
+    if (!c || c.ws.readyState !== WebSocket.OPEN) return Promise.resolve({ closed: true });
+    const t0 = now();
+    this.busy += 1;
+    return Promise.race([c.ask(cmd, params, 15000), this.closed])
+      .then((pkg) => { this.busy -= 1; return Object.assign({ ms: now() - t0 }, pkg); });
   }
 
   // Một lệnh "như người chơi": đo, phân loại lỗi, cập nhật hiểu biết về state.
@@ -377,8 +369,8 @@ class Bot {
 async function waitStopped(b, timeoutMs = 8000) {
   const end = Date.now() + timeoutMs;
   while (b.phase === "running" && Date.now() < end) await sleep(50);
-  for (let i = 0; i < 40 && b.pending; i++) await sleep(50);
-  return b.phase !== "running" && !b.pending;
+  for (let i = 0; i < 40 && b.busy; i++) await sleep(50);
+  return b.phase !== "running" && !b.busy;
 }
 
 // ---------------------------------------------------------------- lấy mẫu 1 giây/lần

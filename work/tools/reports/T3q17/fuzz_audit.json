@@ -1,7 +1,7 @@
 {
- "port": 8944,
- "commands": 280,
- "cases": 4760,
+ "port": 38961,
+ "commands": 279,
+ "cases": 4743,
  "failures": [],
  "fails": 0,
  "nonVietnameseMessages": [],

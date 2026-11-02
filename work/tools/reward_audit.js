@@ -22,7 +22,7 @@
 const path = require("path");
 const fs = require("fs");
 const http = require("http");
-const WebSocket = require(path.join(__dirname, "../server/node_modules/ws"));
+const WSC = require("./ws_client");
 const SERVER = path.join(__dirname, "../server");
 const OUT_DIR = path.join(__dirname, "reports", "T3q17");
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -161,38 +161,13 @@ function auth(api, args) {
   });
 }
 function connect() {
-  const ws = new WebSocket("ws://127.0.0.1:" + PORT);
-  const api = { ws, closed: false, pending: null, pushes: [] };
-  ws.on("message", (m) => {
-    let pkg; try { pkg = JSON.parse(m.toString()); } catch (e) { return; }
-    const slot = api.pending;
-    // PlayerAttr được đẩy NGAY SAU reply, lúc đó không còn slot chờ — vẫn phải ghi lại, nếu không
-    // audit sẽ tưởng "không có push" (false positive).
-    if (!slot || pkg.func_name !== slot.fn) { api.pushes.push(pkg); return; }
-    slot.replies.push(pkg);
-    slot.finish();
-  });
-  ws.on("close", (code, reason) => { api.closed = true; console.log("WS CLOSE code=" + code + " reason=" + String(reason) + " sau " + api.lastCmd); if (api.pending) api.pending.finish(); });
-  ws.on("error", (e) => console.log("WS ERROR " + e.message));
-  api.ask = (fn, params) => new Promise((res) => {
-    if (api.closed) return res({ replies: [] });
-    const slot = { fn, replies: [], done: false };
-    slot.finish = () => {
-      if (slot.done) return; slot.done = true; clearTimeout(timer);
-      if (api.pending === slot) api.pending = null;
-      res({ replies: slot.replies });
-    };
-    const timer = setTimeout(() => { if (api.pending === slot) api.pending = null; slot.done = true; res({ timeout: true, replies: slot.replies }); }, 5000);
-    api.pending = slot;
-    api.lastCmd = fn + " " + JSON.stringify(params);
-    ws.send(JSON.stringify(params === undefined ? { func_name: fn } : { func_name: fn, params }));
-  });
-  return new Promise((res) => ws.on("open", () => res(api)));
+  // Client dùng chung: reply khớp theo func_name, push rơi vào api.pushes, socket thô ở api.ws.
+  return WSC.connect(PORT, { defaultTimeoutMs: 5000 });
 }
 const asRows = (v) => (Array.isArray(v) ? v.filter(Boolean) : Object.values(v || {}).filter(Boolean));
 async function snapshot(api) {
-  const attr = (await api.ask("PlayerInfo", [])).replies[0] || {};
-  const bag = (await api.ask("BagInfo", [])).replies[0] || {};
+  const attr = (await api.ask("PlayerInfo", [])) || {};
+  const bag = (await api.ask("BagInfo", [])) || {};
   const a = attr.data || {}, b = bag.data || {};
   return {
     attr: a.player_attr || {},
@@ -286,6 +261,9 @@ function paramBattery() {
   const stamp = Date.now();
   const acc = await auth("signup", ["t3q7_" + stamp, "pw" + stamp]);
   const api = await connect();
+  api.lastCmd = "";
+  api.ws.on("close", (code, reason) => { api.closed = true; console.log("WS CLOSE code=" + code + " reason=" + String(reason) + " sau " + api.lastCmd); });
+  api.ws.on("error", (e) => console.log("WS ERROR " + e.message));
   await api.ask("Login", [acc[0], acc[1], 1]);
   await api.ask("SetLastGuide", [12]);
   await api.ask("PlayerInfo", []);
@@ -296,10 +274,11 @@ function paramBattery() {
       cases++;
       const before = await snapshot(api);
       api.pushes.length = 0;
+      api.lastCmd = cmd + " " + JSON.stringify(params);
       const res = await api.ask(cmd, params);
       await new Promise((r) => setTimeout(r, 60));   // PlayerAttr được đẩy SAU reply
       const pushes = api.pushes.slice(0);
-      const reply = res.replies[0];
+      const reply = res;
       if (!reply || reply.error) continue;
       const after = await snapshot(api);
       const tag = cmd + " " + JSON.stringify(params);
