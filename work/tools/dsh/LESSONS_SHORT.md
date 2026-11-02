@@ -1,6 +1,6 @@
 # Luật ngắn cho job DeepSeek (bản đầy đủ: LESSONS.md, chỉ grep khi cần)
 - Sửa theo LOẠI lỗi: tìm gốc, quét cùng loại, thêm phép kiểm tự động, có đối chứng âm. Không tăng timeout để test qua.
-- KHÔNG TỰ CHẾ LUẬT GAME: mọi luật phải dẫn được client/config/docs. Không có nguồn thì ghi "chưa xác định".
+- KHÔNG TỰ CHẾ LUẬT GAME: mọi luật phải dẫn được client/config/docs. Tìm đủ nơi trước khi kết luận thiếu nguồn: client, ConfigData, vn.json VÀ bản gốc work/decoded/res_vn/res/language/zh.json, game_spec. Tìm hết mới ghi "chưa xác định", và ghi rõ đã tìm ở đâu.
 - DB: chỉ `ninja_test`, schema và cổng riêng theo đề bài. db.env là DB THẬT. Không dùng 8899/8080/8095/8995/8890/8891, không ssh VPS.
 - Song song: không dùng tài nguyên tên cố định (cổng, schema, NOTIFY, file tạm). Lỗi chỉ xảy ra khi chạy song song thì tìm tài nguyên chung.
 - Test WS dùng work/tools/ws_client.js. Test tự nối DB dùng PORTS.testDatabase().
