@@ -243,7 +243,6 @@ const E = {
   hireMissing: () => e(CODE.INVALID, "Ninja này không có trong trại lính của bang"),
   hireOwn: () => e(CODE.INVALID, "Không thể thuê lính của chính mình"),
   hireLimit: (cap) => e(CODE.INVALID, "Chỉ được phái tối đa " + Number(cap) + " lính cùng lúc"),
-  hireCd: (sec) => e(CODE.INVALID, "Phải chờ " + Math.ceil(Number(sec) / 60) + " phút nữa mới phái lính tiếp được"),
   hireMinCamp: (sec) => e(CODE.INVALID, "Lính này còn " + Math.ceil(Number(sec) / 60) + " phút nữa mới về đội được"),
 
   // ---- battle ----
