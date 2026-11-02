@@ -117,6 +117,13 @@ function newHero(id, lv, quality) {
   };
   for (let s = 1; s <= 12; s++) h["skill_" + s + "_lv"] = 0;
   for (const s of openSkills(quality)) h["skill_" + s + "_lv"] = ADMIN ? 10 : 1;
+  // #159 (luật chủ game 2/11, docs/game_spec/hero_growth.md): kỹ năng THIÊN PHÚ (ô 11/12, cột
+  // hero.skill_id_11/12 khác 0) mặc định Lv 1 — không phải 0; tối đa Lv 6 (TF_SKILL_UPGRADE_* có 5 bậc).
+  // Ninja không có thiên phú ở ô đó giữ 0.
+  for (let s = 11; s <= 12; s++) {
+    const sid = Number((heroCfg[id] || {})["skill_id_" + s]) || 0;
+    if (sid && !h["skill_" + s + "_lv"]) h["skill_" + s + "_lv"] = 1;
+  }
   for (let e = 1; e <= 6; e++) h["equip_" + e] = 0;
   return refreshStats(h);
 }

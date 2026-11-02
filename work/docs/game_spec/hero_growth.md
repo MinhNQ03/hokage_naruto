@@ -38,6 +38,7 @@ hero (cột `hero.beast_star` = 0 mọi dòng đã kiểm); "bậc" của ninja 
 ### 2. Thiên phú (TF, skill 11-12)
 - `TF_SKILL_UPGRADE_COST_GOLD` = 10M, 20M, 30M, 40M, 50M cho 1→2, 2→3, 3→4, 4→5; `..._COST_SOUL` = 100, 200, 300, 400, 500 hồn;
   `..._NEED_LEVEL` = ninja cấp 30, 40, 50, 60, 70 (`global_var`). Tối đa 5 bước (lv 6).
+- **LUẬT CHỦ GAME 2/11 (#159)**: kỹ năng thiên phú của ninja (ô 11/12 — `hero.skill_id_11`/`skill_id_12` khác 0, 48 ninja có) **mặc định Lv 1**, KHÔNG phải Lv 0; **tối đa Lv 6**; nâng từ Lv 1 theo `TF_SKILL_UPGRADE_*` như trên. Ninja không có thiên phú ở ô đó giữ Lv 0. Ninja đã có đang Lv 0 được nâng thành Lv 1 ngay khi đăng nhập (chuẩn hoá MỘT chỗ lúc nạp nhân vật: `db/characters.js` `normalizeTfSkill` trong `applyData`, ghi lại bền ở `getOrCreate`), không cần migration, không trừ/hoàn tiền. "Chưa mở" (mã 13006) chỉ còn khi ninja không có ô thiên phú đó.
 - `SelectTfSkill` chọn 1 trong 2 thiên phú (`hero.skill_id_11/12`). Tab Thiên phú chỉ hiện từ bậc 12 (`SkillView.js:157`); kỹ năng quality 5 bị ẩn khi bậc < 12 (`SkillView.js:182`).
 
 ### 3. Tiến giai (`UpgradeQuality`) — bảng `hero_quality_up` (khoá `quality` = bậc hiện tại)

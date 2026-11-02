@@ -59,7 +59,11 @@ module.exports = {
     if (!slot) return E.skillMissing();
     const key = "skill_" + slot + "_lv";
     const lv = h[key] || 0;
+    // #159 (chủ game 2/11): talent mặc định Lv 1 (state.newHero + chuẩn hoá lúc nạp nhân vật), nên Lv 0
+    // chỉ còn khi dữ liệu cũ chưa qua chuẩn hoá — "chưa mở" 13006 chỉ còn khi ninja KHÔNG có ô đó
+    // (nhánh `!slot` ở trên trả E.skillMissing).
     if (lv <= 0) return E.skillLocked();
+    // Trần Lv 6: TF_SKILL_UPGRADE_* có 5 bậc (Lv 1 → 6).
     if (lv > TF_GOLD.length) return E.skillMax();
     if (h.lv < TF_NEED[lv - 1]) return E.heroLevel(TF_NEED[lv - 1]);
     const soul = soulOf(h.hero_id);

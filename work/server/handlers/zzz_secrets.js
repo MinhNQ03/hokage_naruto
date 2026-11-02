@@ -23,6 +23,9 @@ module.exports = {
   UpgradeSecret: (params = []) => {
     const target = S.secretById(params[0]);
     if (!target) return E.itemMissing("Bí kíp");
+    // Client KHÔNG cho "Bí Kíp Ninja" (30105) làm bí kíp ĐÍCH (bị loại khỏi danh sách đích ở
+    // CompoundView.js:61,197,389 và refreshInventoryMaterials:652) — server từ chối kèm lý do.
+    if (Number(target.equip_id) === store.TARGET_LOCKED) return E.invalidMsg("Bí Kíp Ninja không thể làm bí kíp đích");
     const cfg = store.equipCfg[target.equip_id] || {};
     if (Number(target.lv) >= store.maxLevel(cfg.quality)) return E.invalidMsg("Bí kíp đã đạt cấp cao nhất");
     const ids = String(params[1] == null ? "" : params[1]).split(",").map(Number).filter(Boolean);
@@ -35,8 +38,6 @@ module.exports = {
       if (Number(rec.id) === Number(target.id)) return E.invalidMsg("Không thể dùng chính bí kíp này làm vật liệu");
       // CompoundView.js:601-606: bí kíp ĐANG KHẢM không được làm liệu.
       if (Number(rec.status) === 1 || Number(rec.hero_id)) return E.invalidMsg("Bí kíp đã khảm không thể làm vật liệu");
-      // CompoundView.js:652: "Bí Kíp Ninja" (30105) bị loại khỏi danh sách liệu.
-      if (Number(rec.equip_id) === store.NOT_MATERIAL) return E.invalidMsg("Bí Kíp Ninja không thể làm vật liệu");
       gain += store.materialExp(rec);
       used.push(rec);
     }

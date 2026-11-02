@@ -373,9 +373,8 @@ const CASES = [
   {
     cmd: "UpgradeTfSkill",
     setup: () => {
-      // Dựng tiền đề bằng chính hàm tạo ninja của game (newHero), rồi MỞ kỹ năng thiên phú — mock
-      // chưa model thức tỉnh nên không có đường nào khác làm skill_11_lv > 0 (hero_quality_up chỉ mở
-      // skill 2..10). Không hạ luật của UpgradeTfSkill (skill lv 0 = "chưa mở", mã 13006).
+      // Dựng tiền đề bằng chính hàm tạo ninja của game (newHero) — #159: talent của ninja có
+      // `skill_id_11/12` nay mặc định Lv 1 nên newHero đã mở sẵn; dòng dưới chỉ để fixture tường minh.
       S.heroes[tfHero] = S.newHero(tfHero, 70, 1);
       S.heroes[tfHero].skill_11_lv = 1;
       S.attr.gold = 1e9;
