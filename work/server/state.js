@@ -190,7 +190,7 @@ function makeState() {
   // 70001-70004 và thư thưởng hạng đấu trường hằng ngày (side_effects.js, bảng arena_rank_box).
   // win_count/history: số trận thắng + nhật ký trận cho PkVo.win_count và ArenaFightHistory (bug #47).
   const arena = { fight_count: 0, win_count: 0, rank: ARENA_START_RANK, best_rank: ARENA_START_RANK,
-    history: [], lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
+    history: [], dark_history: [], lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
   const guide = { step: ADMIN ? 12 : 0 };
   const boxDraws = { 1: 0, 2: 0 }; // BuyBox pity counter (was lazily created by handlers/z_box.js)
   // Scratch per-character state for handlers (skill points, school/tower progress, event claims,
@@ -294,6 +294,43 @@ function addTool(id, n) {
   current.tools[id] = Math.max(0, (current.tools[id] || 0) + n);
   current.push("NinjaTool", { ninja_tool: { ninja_tool_id: Number(id), amount: current.tools[id] } });
 }
+
+// ----- Bí kíp (秘籍, `equip.type = 2`) -----
+// Bí kíp KHÔNG nằm trong túi đồng (S.equips): client giữ chúng ở `gamePlayer.tactics`, mỗi bản ghi là
+// MỘT dòng có id riêng (nhiều bản của cùng `equip_id`), `lv/exp/pos/status/hero_id` — `Tactic.js:22-29`.
+// Nguồn: `docs/game_spec/secret.md` (GetSecrets + push `Secret`/`DeleteSecret`), `InlayView.js` (khảm),
+// `CompoundView.js` (ghép). Lưu ở `misc.secrets` để T5b lưu DB như mọi tiến độ khác.
+const secretsList = () => miscGet("secrets", () => []);
+// Push MỘT bản ghi (`Player.js:139-146` → `updateTactics(data.secret)`).
+function pushSecret(rec) {
+  current.push("Secret", { secret: {
+    id: Number(rec.id), lv: Number(rec.lv), exp: Number(rec.exp), pos: Number(rec.pos),
+    status: Number(rec.status), hero_id: Number(rec.hero_id), equip_id: Number(rec.equip_id),
+  } });
+}
+// Push xoá: payload là chính ID (`Player.js:149-156` → `updateTactics(data.secret, true)`).
+const pushSecretDelete = (id) => current.push("DeleteSecret", { secret: Number(id) });
+// Thêm `n` bản bí kíp `equipId` (lv1, chưa khảm) và push từng bản — giống server thật khi rơi bí kíp.
+function addSecret(equipId, n) {
+  const seq = miscGet("secretSeq", () => ({ next: 1 }));
+  const out = [];
+  for (let k = 0; k < Math.max(0, Number(n) || 0); k += 1) {
+    const rec = { id: seq.next, equip_id: Number(equipId), lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 };
+    seq.next += 1;
+    secretsList().push(rec);
+    pushSecret(rec);
+    out.push(rec);
+  }
+  return out;
+}
+const secretById = (id) => secretsList().find((r) => Number(r.id) === Number(id)) || null;
+// Trang bị thưởng (BOXDROPTYPE 2 / TaskReward 2) mà là BÍ KÍP thì vào kho bí kíp, không vào túi nhẫn:
+// `equip.type = 2` = 秘籍 (`Tactic.tacticType`, `Tactic.js:257`; 48/186 dòng `equip`).
+function grantEquip(id, n) {
+  const cfg = equipCfg[id];
+  if (cfg && Number(cfg.type) === 2) return addSecret(id, n);
+  return addEquip(id, n);
+}
 const pushHero = (id) => current.push("Hero", { hero: refreshStats(current.heroes[id]) });
 
 // A duplicate hero becomes its soul stones (soul item id = hero id + 10000), like the real server.
@@ -369,7 +406,7 @@ function grant(r) {
   const n = Number(r.amount) || 1, id = Number(r.item_id);
   switch (Number(r.type)) {
     case 1: case 6: case 7: return addItem(id, n);
-    case 2: return addEquip(id, n);
+    case 2: return grantEquip(id, n);
     case 3: return addHero(id);
     case 4: current.attr.gold += n; return;
     case 5: current.attr.stone += n; return;
@@ -423,7 +460,7 @@ function giveRewards(rewards, numbering) {
     if (numbering === "task") {
       switch (type) {
         case 1: case 6: case 7: if (itemId) addItem(itemId, amount); break;   // vật phẩm / hồn / mảnh
-        case 2: if (itemId) addEquip(itemId, amount); break;
+        case 2: if (itemId) grantEquip(itemId, amount); break;
         case 3: addTeamExp(amount); break;                                    // exp đội (có lên cấp)
         case 4: a.gold += amount; break;
         case 5: a.stone += amount; break;
@@ -435,7 +472,7 @@ function giveRewards(rewards, numbering) {
     }
     switch (type) {                                                         // ActiveItem
       case 1: if (itemId) addItem(itemId, amount); break;
-      case 2: if (itemId) addEquip(itemId, amount); break;
+      case 2: if (itemId) grantEquip(itemId, amount); break;
       case 3: a.gold += amount; break;
       case 4: a.stone += amount; break;
       case 5: a.sp += amount; break;
@@ -556,6 +593,7 @@ module.exports = {
   set server_id(v) { current.server_id = v; },
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
-  pushHero, addItem, addEquip, addTool, addHero, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge,
+  pushHero, addItem, addEquip, addTool, addHero,
+  secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
 };

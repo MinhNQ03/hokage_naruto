@@ -395,8 +395,13 @@ module.exports = {
     }
     done[type] = 1;
     const rewards = [];
+    // Bug #132: dòng nhiệm vụ VIP (task_type 13) cộng thêm 10 mỗi cấp VIP trên MỌI dòng thưởng —
+    // `HonorItemRender.js:71` (câu giới thiệu) và `:86` (nhãn "×N" cạnh từng icon) đều vẽ
+    // `amount + max(vip_lv - 1, 0) * 10`, nên số server trao phải bằng số màn hình hiện. Config
+    // `daily_task` type 13 = thẻ càn quét 40010 ×20 ⇒ VIP 8 = 20 + 7×10 = 90 thẻ (đúng số người chơi báo).
+    const vipBonus = type === 13 ? Math.max((Number(S.attr.vip_lv) || 0) - 1, 0) * 10 : 0;
     for (let i = 1; i <= 3; i++) {
-      if (t["award_type_" + i]) rewards.push({ type: t["award_type_" + i], item_id: t["award_id_" + i], amount: t["award_amount_" + i] });
+      if (t["award_type_" + i]) rewards.push({ type: t["award_type_" + i], item_id: t["award_id_" + i], amount: (Number(t["award_amount_" + i]) || 0) + vipBonus });
     }
     S.grantTask(rewards);
     return {};

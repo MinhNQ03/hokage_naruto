@@ -1,33 +1,13 @@
 // Fixes from tools/scan_records.py + check_records.js and tools/scan_index_reads*.py (see
 // tools/record_scan.md). Loads last ("zzz_"), wrapping earlier handlers where they exist.
-const S = require("../state");
-const heroIds = S.NPC_IDS;
 const chapterInfo = require("./z_seed_fight").ChapterInfo;
 
-// Dark arena (Shadow/ChallengeView): the view iterates data's keys as opponents, so {fighters: []}
-// rendered one bogus opponent; its detail (ShadowFoeDetial) reads def_heros_1..3 (JSON strings of
-// full hero records, parsed after a .length check) and win_count.
-const shadowNames = ["Uchiha Madara", "Orochimaru", "Kisame Hoshigaki", "Deidara", "Sasori"];
-const shadowFoe = (i) => ({
-  fighter_id: 800001 + i, player_name: shadowNames[i], player_lv: 48 + i, icon: 10010,
-  fight_value: 160000 + i * 20000, rank: i + 1,
-});
-const team = (start) => JSON.stringify(heroIds.slice(start, start + 3).map((id) => S.npcHero(id, 50)));
+// Dark arena (Shadow/ChallengeView): 3 đối thủ bịa (cùng avatar `icon: 10010` = Hokage IV/Minato, lv
+// 48/49/50, chiến lực 160000/180000/200000, đội hình ninja cấp 50) đã bị BỎ ở J63 (#137). Nay
+// handlers/zzz_dark_arena.js + server/dark_arena.js trả đối thủ NPC đúng avatar/cấp/chỉ số theo config
+// và trả lỗi cho fighter_id lạ (audits vẫn gọi 800001 = hạng 1 của bảng Lôi Đài).
 
 module.exports = {
-  MatcDarkhFighters: () => {
-    const out = {};
-    shadowNames.forEach((_, i) => { out[i + 1] = shadowFoe(i); });
-    return out;
-  },
-  // Đội hình thủ của MỘT đối thủ bóng tối (client chỉ gửi fighter_id lấy từ MatcDarkhFighters). Trước T4c
-  // id lạ ([1], [999999], []) bị kẹp về đối thủ #1 ⇒ trả dữ liệu bịa cho id không tồn tại — cùng lỗi với
-  // `GetPlayerInfo` đã sửa. Nay id ngoài 800001..800005 trả lỗi tiếng Việt.
-  PlayerDarkArenaInfo: (params = []) => {
-    const i = Number(params[0]) - 800001;
-    if (!(i >= 0 && i < shadowNames.length)) return require("../errors").E.invalidMsg("Không tìm thấy đối thủ này");
-    return { def_heros_1: team(i * 3), def_heros_2: team(i * 3 + 3), def_heros_3: team(i * 3 + 6), win_count: 5 * (i + 1) };
-  },
   // Cross-server lists: same key-iteration pattern; the modes are closed, so return no opponents
   // instead of one bogus row.
   CrossMatcDarkhFighters: () => ({}),

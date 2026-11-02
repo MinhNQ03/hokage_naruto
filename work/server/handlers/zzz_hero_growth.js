@@ -153,10 +153,7 @@ module.exports = {
     return forge(cfg, { id: equipId, add: (n) => S.addEquip(equipId, n) }, target);
   },
 
-  // Secrets (bí kíp) live in the school/tactics inventory the mock does not model yet: answer with a
-  // clear error instead of a silent success that leaves the hero slot empty.
-  UpgradeSecret: () => E.unsupported("nâng cấp bí kíp (chưa có bảng dữ liệu bí kíp)"),
-  WearSecret: () => E.unsupported("gắn bí kíp (chưa có bảng dữ liệu bí kíp)"),
-  UnWearSecret: () => E.unsupported("tháo bí kíp (chưa có bảng dữ liệu bí kíp)"),
+  // Bí kíp (UpgradeSecret/WearSecret/UnWearSecret) nay ở `handlers/zzz_secrets.js` (J61 #138): kho bí
+  // kíp thật + luật lấy từ `secrets_store.js` (config `equip`/`equip_level`, docs/game_spec/secret.md).
   UpgradeBaMen: () => E.unsupported("nâng Bát Môn (chưa có bảng dữ liệu Bát Môn)"),
 };

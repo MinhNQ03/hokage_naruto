@@ -53,8 +53,15 @@ function auth(api, body) {
   // 2. Thắng đủ MAX_WAVE đợt của độ khó 1 → thông quan độ khó 1.
   let info = await data("NinjaFightInfo", []);
   check(Number(info.ninjaFight.difficult) === 1, "độ khó hiện tại = 1 (" + info.ninjaFight.difficult + ")");
+  // Client gửi ĐÚNG 2 tham số: `[{heroId: {...}}, hire_key]` (ExpeditionEmbattleView.js:718-724). Tham số
+  // thứ hai là `hire_key` lính bang hội (#135, J62); test cũ gửi [60001, 1, ""] nên `1` bị hiểu là hire_key
+  // ⇒ server từ chối 43003 "không có trong trại lính". Không thuê lính thì gửi "" như client.
+  const heroMap = (await data("GetHeros", [])).heros || {};
+  const heroId = Number(Object.keys(heroMap)[0]) || 10070;
+  const army = {};
+  army[heroId] = { id: heroId, hp: 100000, power: 1000 };
   for (let wave = 1; wave <= MAX_WAVE; wave++) {
-    const bf = await data("BeforeNinjaFight", [Number((CONF.chapter.find((c) => Number(c.id) === 60001) || {}).id) || 60001, 1, ""]);
+    const bf = await data("BeforeNinjaFight", [army, ""]);
     if (!bf.sign) { check(false, "BeforeNinjaFight đợt " + wave + " không trả sign"); break; }
     await data("AfterNinjaFight", [bf.sign, 1]);
   }

@@ -81,6 +81,10 @@ function startMock(extra) {
   fs.mkdirSync(REPORT_DIR, { recursive: true });
   const env = Object.assign({}, process.env, {
     MOCK_PORT: String(PORT), MOCK_TEST: "1", PGDATABASE: PORTS.testDatabase(), PGOPTIONS,
+    // MOCK_RESET=1 (regress đặt) TRUNCATE accounts/characters ⇒ mock khởi động LẠI sau SIGTERM ở ca D2
+    // xoá sạch tài khoản vừa tạo, signin trả null ⇒ D2 đỏ. Test tự DROP/CREATE schema của mình nên
+    // không bao giờ cần reset; ép MOCK_RESET=0 cho MỌI lần spawn (kể cả lần khởi động lại).
+    MOCK_RESET: "0",
     PGAPPNAME: "t15e-mock",
   }, extra || {});
   const out = fs.openSync(MOCK_LOG, "a");

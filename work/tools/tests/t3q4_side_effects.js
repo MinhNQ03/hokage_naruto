@@ -364,15 +364,17 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   } else {
     check(!!aw12.error, "ngoài khung 12/18/21h: nhận thể lực bị từ chối — " + ((aw12.error || {}).msg || ""));
   }
-  // Type 13 (thẻ càn quét) chỉ mở cho VIP: tài khoản mới có INIT_VIP = 8 nên nhận được 40010 ×20.
+  // Type 13 (thẻ càn quét) chỉ mở cho VIP: tài khoản mới có INIT_VIP = 8 nên nhận được 40010 ×20 CỘNG
+  // phần VIP `(vip_lv - 1) * 10` — đúng số client hiện (HonorItemRender.js:71,86; bug #132).
   const vipLv = Number((await attr(s)).vip_lv) || 0;
   const ticketBefore = await itemAmount(s, 40010);
   const aw13 = await s.ask("DailyTaskAward", [13]);
   const ticketAfter = await itemAmount(s, 40010);
   const t13 = CONF.daily_task.find((x) => Number(x.task_type) === 13) || {};
-  check(vipLv > 0 ? (!aw13.error && ticketAfter - ticketBefore === Number(t13.award_amount_1 || 0))
-    : !!aw13.error,
-    "thẻ càn quét (type 13): VIP " + vipLv + " ⇒ " + (vipLv > 0 ? "nhận +" + (ticketAfter - ticketBefore) : "bị từ chối"));
+  const ticketWant = Number(t13.award_amount_1 || 0) + Math.max(vipLv - 1, 0) * 10; // client :71,:86
+  check(vipLv > 0 ? (!aw13.error && ticketAfter - ticketBefore === ticketWant) : !!aw13.error,
+    "thẻ càn quét (type 13): VIP " + vipLv + " ⇒ " + (vipLv > 0 ? "nhận +" + (ticketAfter - ticketBefore) + " (cần +" + ticketWant + ")"
+      : "bị từ chối"));
 
   // ---------- 16. Chấm đỏ: tiến độ đủ mục tiêu + chưa nhận => nhiệm vụ "nhận được" (client tính) ---
   const dNow = await daily(s);

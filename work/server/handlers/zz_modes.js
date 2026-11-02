@@ -11,6 +11,8 @@ const { E } = require("../errors");
 const LIVE = require("../live_state");
 // Luật Cứ Điểm (4 giờ khai thác, hạn mức mỏ/lượt, sản lượng theo loại) — một chỗ ở mineral_state.js.
 const MINERAL = require("../mineral_state");
+// Cờ BẬN của ninja (đang thủ mỏ / đang phái ở trại lính) — một chỗ tính: server/hero_busy.js.
+const BUSY = require("../hero_busy");
 // Every Before*/After* fight pair shares one session table (server/fight_session.js), so an
 // After* can only settle the battle it was opened for, exactly once.
 const SESSION = require("../fight_session");
@@ -516,14 +518,10 @@ module.exports = {
   // (MineralTeamItem.js:82-105). Trước T11a không handler nào báo 2 nên ninja thủ mỏ vẫn được chọn
   // ở mọi chỗ khác (LANSTR.Mineral_issendingerror không bao giờ hiện).
   GetAllHeroStatus: () => {
-    const mining = {};
-    treasures().forEach((t) => String(t.hero_ids || "").split(",").map(Number).filter(Boolean)
-      .forEach((id) => { mining[id] = 1; }));
-    return {
-      heros: Object.values(S.heroes).map((h) => ({
-        hero_id: h.hero_id, status: mining[Number(h.hero_id)] ? 2 : (Number(h.status) || 0),
-      })),
-    };
+    // Cùng MỘT luật với GetHeros/Hero (server/hero_busy.js): mỏ đang khai thác ⇒ 2, lính đang phái ở
+    // trại lính bang ⇒ 1, còn lại ⇒ 0. Trước đây chỗ này tự đếm mỏ nên ninja đang phái vẫn "rảnh".
+    const sets = BUSY.busySets();
+    return { heros: Object.values(S.heroes).map((h) => ({ hero_id: h.hero_id, status: BUSY.statusOf(h.hero_id, sets) })) };
   },
   DugTreasure: (params = []) => {
     const types = Number(params[0]) || 1;
@@ -541,10 +539,14 @@ module.exports = {
     const mine = MINERAL.bag();
     if (treasures().length >= MINERAL.holdCap()) return E.invalidMsg("Bạn đã chiếm đủ " + MINERAL.holdCap() + " cứ điểm cùng lúc");
     if (mine.dug >= MINERAL.digCap()) return E.noUses("chiếm cứ điểm");
-    // Mỗi ninja chỉ trấn giữ MỘT mỏ: màn chọn đội dựa vào GetAllHeroStatus (status 2 =
-    // Hero.MINING_STATUS, Hero.js:1099) nên client không cho chọn lại; server phải chặn cùng luật.
-    const busy = ids.filter((id) => treasures().some((x) => String(x.hero_ids || "").split(",").map(Number).indexOf(id) >= 0));
-    if (busy.length) return E.invalidMsg("Ninja " + busy.join(", ") + " đang trấn giữ cứ điểm khác");
+    // Mỗi ninja chỉ trấn giữ MỘT mỏ / không vừa ở trại lính vừa thủ mỏ: màn chọn đội dựa vào
+    // GetAllHeroStatus (status 2 = Hero.MINING_STATUS, 1 = Hero.CAMP_STATUS — Hero.js:1099) nên client
+    // không cho chọn; server phải từ chối CÙNG một tập id (server/hero_busy.js).
+    const owner = ids.filter((id) => !S.heroes[id]);
+    if (owner.length) return E.invalidMsg("Bạn không có ninja " + owner.join(", "));
+    const sets = BUSY.busySets();
+    const busy = ids.filter((id) => BUSY.statusOf(id, sets) !== BUSY.IDLE);
+    if (busy.length) return E.heroBusy("Ninja " + busy.map((id) => BUSY.label(id, sets)).join(", "));
     // Cứ điểm của CHÍNH người chơi: tên/cấp/chiến lực/ninja thủ phải là dữ liệu thật. Trước T4c mock ghi
     // cứng `player_name: "Admin"` (tài khoản chưa đặt tên), `fight_value: 200000` và đội thủ `lv 100,
     // quality 7` — dữ liệu mồi đúng loại đang sửa (cùng lỗi với `ArenaRank`/`adminRow`).
@@ -608,6 +610,14 @@ module.exports = {
     const target = mine.searched;
     const wanted = Number(params[1]);
     if (!target || (wanted && Number(target.id) !== wanted)) return E.mineralMissing();
+    // Lính của bang thuê cho lượt cướp này (#135): `[player_id, treasure_id, "heroIds", hire_key]`
+    // (MineralTeamSet.js:743). Cùng luật với BeforeNinjaFight: trả vàng cho chủ lính (cost_gold) —
+    // MineralMercenaryItemRender.js:106 chặn khi thiếu vàng nên server phải trừ thật.
+    const hireKey = String((params && params[3]) || "");
+    if (hireKey) {
+      const pay = require("../guild_store").payHire(S.currentPlayerId(), hireKey);
+      if (pay.error) return pay.error;
+    }
     if (Number(mine.plunder) >= MINERAL.plunderCap()) return E.noUses("cướp cứ điểm");
     const sign = SESSION.issue(S.currentPlayerId(), "plunder", { target: Object.assign({}, target), at: NOW() });
     return { sign, seed: Math.floor(Math.random() * 1e9) };

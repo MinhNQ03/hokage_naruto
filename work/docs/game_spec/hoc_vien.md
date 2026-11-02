@@ -194,6 +194,6 @@ Số liệu: các lệnh đã dùng —
 | `BeforeSchoolFight` | `zz_modes.js:158-161` | **đúng dạng** (`sign`, `items: []`, `seed`) + phiên qua `fight_session`; **thiếu** kiểm tiền/thể lực/`need_fight` |
 | `AfterSchoolFight` | `zz_modes.js:162-167` | **đúng** chỗ tiêu phiên (thiếu `sign` → lỗi "Phiên chiến đấu không hợp lệ"); **sai** thưởng (cùng lỗi box) |
 | Lượt học / ngày | **không có** trong `work/server` | **không áp dụng**: config cũng không có giới hạn lượt/ngày (mục Quy tắc 10) nên mock không cần mô phỏng |
-| Khảm / ghép bí kíp (`WearSecret`, `UnWearSecret`, `UpgradeSecret`) | `zzz_hero_growth.js:158`, `:159`, `:157` → lỗi "Chưa có dữ liệu bí kíp trên máy chủ test" | **thiếu** — đã ghi ở [secret.md](secret.md) mục Hiện trạng mock; tab 2 và tab 3 của Học viện vì thế không dùng được |
+| Khảm / ghép bí kíp (`WearSecret`, `UnWearSecret`, `UpgradeSecret`) | `handlers/zzz_secrets.js` + `secrets_store.js` (J61 #138) | **đúng** — kho bí kíp ở `misc.secrets`, lệnh trả đúng dạng client và TRỪ đồ; chi tiết [secret.md](secret.md) mục Hiện trạng mock |
 
 Chi tiết lỗi: `work/tools/playtest_log.md` #53–#56.

@@ -51,7 +51,7 @@ gốc — chuỗi tiếng Việt hard-code, có shim `ccui` giả ở đầu fil
 | `MatcDarkhFighters` | `[]` | object khoá 1..5 (mỗi giá trị `fighter_id, player_name, player_lv, icon, fight_value, rank`) | `ShadowView.js:582-605` |
 | `PlayerDarkArenaInfo` | `[fighter_id]` | `def_heros_1..3` (JSON string hero record), `win_count` | `Shadow/ChallengeItemRender.js:53-66`, `zzz_record_fixes.js:8-11` (chú thích shape) |
 | `SetDarkArenaLineup` | `[1\|2, ids1, ids2, ids3]` | `{}` | `ShadowView.js:167`, `ShadowSetView.js:333`, `ShadowEmbattleView.js:367` |
-| `DarkArenaFight` | `[player_id]` | `useZip`, `fightData1`, `fightData2`, `fightData3` (replay 3 ván) | `ShadowEmbattleView.js:363-420` |
+| `DarkArenaFight` | `[player_id]` | `local_fight=1`, `seeds[3]`, `def_heros_1..3` (bản ghi `newHero` đầy đủ chỉ số), `def_name/def_lv/def_icon`, `foe_id` — client TỰ CHẠY 3 ván (mock không có engine sinh replay; J64 #139 theo cách `ArenaFight` #117). Kết quả báo `ArenaFightReport [foe_id, thắng_chung, "ván1,ván2,ván3", "seed1,seed2,seed3", replay1..3]` | `ShadowEmbattleView.js:363-420` (nhánh `local_fight`), `ShadowEmbattleView.js` `ShadowArenaLocal` |
 | `DarkArenaRank` | `[]` | `ranks[]` | `ShadowView.js:527-540` |
 | `DarkArenaFightHistory` / `DarkArenaFightHistoryInfo` | `[]` / `[id, ván]` | `history[]` / `history` | `ShadowFightNotes.js:38-51`, `NotesViewItemRender.js:91-144` |
 | `ReceiceDarkArenaRecordPoint` | `[]` | `point` (>0 ⇒ hiện `RewardView`; ≤0 ⇒ "Hiện không có thưởng để nhận") | `ShadowView.js:549-579` |
@@ -130,7 +130,8 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
 | LSV 1v1 | **20:00** chốt hạng; thư ghi "tính đến 21:30" | `CS_PkExplain_rule` điều 5; `MailReward_x_arena_info` |
 | LSV 7v7 | **22:00** — "Mỗi ngày vào 22:00 … giải quyết xếp hạng"; thư ghi "10PM hôm nay" | `CS_ShadowExplain_rule` điều 1; `MailReward_x_shadow` |
 | Loại thư | Đấu trường: 2 (thưởng hạng ngày), 6 (lần đầu top 2000), 7 (hạng cao nhất mới); Bóng tối: **15**; LSV 7v7: **16**; LSV 1v1: **18** | `baseModel/Mail.js:28,32,33,40,41,43`; bảng nội dung xem `thu.md` mục "Quy tắc — loại thư" |
-| Nội dung thưởng hạng | `arena_rank_box` (17 dòng, box 80001…80017) — **xem `thu.md` mục "Thưởng hạng Đấu Trường (bảng `arena_rank_box`, 17 dòng)"** | `arena_rank_box`; client `mainCtrl/Config.js:886-896` |
+| Nội dung thưởng hạng HẰNG NGÀY (loại 2) | `arena_rank_box` (17 dòng, box 80001…80017) — **xem `thu.md` mục "Thưởng hạng Đấu Trường (bảng `arena_rank_box`, 17 dòng)"** | `arena_rank_box`; client `mainCtrl/Config.js:886-896` |
+| Luật thư loại 6/7 (KC leo hạng + mốc lần đầu) | **luật chủ game 2/11**: loại 7 = `best_cũ - hạng_mới`; top 2000 (loại 6) / top 1000 / top 100 (loại 3 + `params.intro`) mỗi mốc 1000 KC đúng MỘT lần, CHỈ khi trận này vượt mốc (`best_cũ > mốc >= hạng_mới`), không trao bù, không dùng `arena_rank_box`, mỗi nhân vật theo từng server — **xem `thu.md` mục "Thư loại 6 và 7"** | chủ game 2/11; `side_effects.js`; `tests/t15a_task_mail.js`, `tests/t11e_arena_mail.js` |
 
 ### 6. Bảng xếp hạng theo config
 | Bảng | Số dòng | Cột | Dùng ở đâu |
@@ -168,6 +169,8 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
 | Trừ khi mua shop đấu trường | `price_type` **10** → trừ `arena_point` | `Player.js:667-668`; mock `state.js:228` |
 | Điểm mỗi trận thắng | **không xác định được từ config/client** (server tính; client chỉ hiện `reward{gold, items}` của trận) | `PkTeamSet.js:547-548`, `ReplayScene.js:821-825` |
 | Bóng tối theo mùa | `hour_point` (tích luỹ/giờ), `total_point` (đã tích), nhận bằng `ReceiceDarkArenaRecordPoint` → `point`; trần 1 000 000 | `ShadowView.js:265-270,549-579`; `CS_DARK_ARENA_MAX_POINT`; `error_65014` |
+| Tốc độ tích luỹ/giờ theo hạng | Bảng `arenateam_rank_box` (17 dải phủ **1..200**, `point` 50/47/44/41/38/35/32/29/26/25/23/21/19/17/15/13/11) — **suy đoán có căn cứ**: đúng 17 dải tới 200 khớp điều 13, bản LSV là `cs_arenateam_rank_box` (500..50 + `bonus_rate`); config **không nối trực tiếp** bảng này với `hour_point` ⇒ nếu sai thì sửa MỘT chỗ `dark_arena.hourRate` |
+| Dải hạng KHỞI ĐẦU của Lôi Đài | **chưa xác định** (config không có bảng hạng, client không nói): mock cấp hạng trống ngẫu nhiên trong **101–200** | `server/dark_arena.js` `START_MIN/START_MAX` |
 | Điều kiện tích luỹ | 12h–23h, top 200, hạng càng cao tốc độ càng nhanh | `ShadowExplain_rule` điều 13 (Lôi Đài); `CS_ShadowExplain_rule` điều 9 (LSV) |
 
 ### 10. Đội hình phòng thủ
@@ -188,6 +191,10 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
   — `ShadowView.js:583-590`.
 - Replay: client kiểm `bm`, `result`, `seed`, `arena_protocol === 2`, `maxframetime > 0`, sai ⇒
   toast `ERROR_REPLAYDATA` (`PkTeamSet.js:533-541`).
+- Lôi Đài (J64): server KHÔNG sinh replay. `DarkArenaFight` trả `local_fight` + 3 seed + 3 đội thủ; mỗi
+  ván client chạy một `FightScene` thật (auto), ván 3 xong báo `ArenaFightReport` — server áp hạng và
+  lưu biên bản từng ván (`arena_replay.round*`) cho Lịch sử. Thoát giữa trận = chỉ bỏ phần XEM: client
+  mô phỏng nốt ván đang chạy + các ván còn lại bằng chính engine với cùng seed rồi báo kết quả THẬT.
 
 Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
 `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/ConfigData.json'));print([ (r['k'],r['v_string']) for r in d['global_var'] if 'ARENA' in r['k']])"`;
@@ -211,8 +218,9 @@ Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
   (`work/server/handlers/z_seed_battlepass.js:24-28`), không có mục đấu trường.
 - **Sự kiện**: bảng `server_activity` chỉ có 1 dòng (nạp lần đầu/quà tân thủ) ⇒ không có sự kiện đấu
   trường.
-- **Thư**: thắng/đổi hạng ⇒ thư loại 6/7; chốt bảng ⇒ thư loại 2 (đấu trường), 15 (bóng tối),
-  16/18 (LSV) — nội dung từng loại **xem `thu.md` mục "Quy tắc — loại thư" và bảng `arena_rank_box`**.
+- **Thư**: thắng/đổi hạng ⇒ thư loại 7 (KC leo hạng = `best_cũ - hạng_mới`) + thư mốc lần đầu 6/3
+  (top 2000/1000/100, mỗi mốc 1000 KC một lần); chốt bảng ⇒ thư loại 2 (đấu trường), 15 (bóng tối),
+  16/18 (LSV) — nội dung từng loại **xem `thu.md` mục "Quy tắc — loại thư" và "Thư loại 6 và 7"**.
 - Nhận thư ⇒ cộng vàng/KC/Điểm Đấu Trường/Xu Kage (`box_drop` type 4/5/9/11).
 
 ## Kỳ vọng cho tài khoản mới
@@ -258,11 +266,12 @@ Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
 | Mua lượt `BuyGoods2 [3001]` | `handlers/zzz_shop.js` | **T12 đã sửa**: đọc đúng dòng `goods2` theo bộ đếm như client (`PkView.js:180`) — không còn đòi VIP lệch ở lần mua đầu; trừ 50 KC, `fight_count -= 5` |
 | `DailyGet ["PLAYER_GOODS2_COUNT_ID_3001"]` | `handlers/zzz_tasks.js` (bộ đếm ngày) | **T12 đã sửa**: trả bộ đếm mua lượt THẬT (reset 05:00 ở `side_effects.resetDayCounters`) ⇒ giá hiện đúng dòng và nút ẩn khi đã mua hết |
 | `ClearArenaFightCD` / `ClearDarkArenaFightCD` | `handlers/zzz_charges.js` (`clearCd`) | **T12 đã sửa**: CD 600 s có thật nên nút xoá chờ chạy — trừ `ARENA_CD_COST_STONE` (50 KC), đưa `lastFightTime` về 0; chỉ báo lỗi khi KHÔNG có thời gian chờ |
-| `DarkArenaInfo` | `handlers/z_seed_rest.js:21` | Đúng dạng `rank{rank: 0, def_heros_1..3}` + `fightCount: 0` (đã kiểm bằng WS: chỉ có 2 khoá `rank`, `fightCount`); **thiếu** `lastFightTime` ⇒ client tính `NaN` nên không bao giờ hiện CD, và **thiếu** `hour_point`, `total_point` ⇒ `ShadowView.js:265-270` in "undefined/h" + ô tổng rỗng |
-| `MatcDarkhFighters` | `handlers/zzz_record_fixes.js:19-24` | Đúng dạng (5 đối thủ khoá 1..5) |
-| `PlayerDarkArenaInfo` | `handlers/zzz_record_fixes.js:25-29` | Đúng dạng (`def_heros_1..3`, `win_count`) |
-| `DarkArenaFight` / `CrossDarkArenaFight` / `CrossArenaFight` / `CrossBossFight` | `DarkArenaFight` = `handlers_ext.js:43`, `CrossDarkArenaFight` = `handlers_ext.js:42`, `CrossArenaFight` = `handlers/g1.js:55`, `CrossBossFight` = `handlers/g1.js:60` (g1 nạp sau `handlers_ext` nên thắng) | **locked hợp lệ nhưng sai loại thông điệp**: trả `err_code: 1` ⇒ `index.js:121-124` đổi thành `pkg.error` ⇒ client hiện **toast tiếng Anh** "mock: … needs a real battle replay (not implemented)" (2 lệnh của `handlers_ext`) hoặc "… needs a real battle replay (not mocked)" (2 lệnh của `g1`), **không phải** `ERROR_REPLAYDATA`. Muốn ra `ERROR_REPLAYDATA` thì phải trả `{useZip:0, fightData…:""}` **không kèm error** như `AfterGroupFight` (`g1.js:8-11,17`) |
-| `ReceiceDarkArenaRecordPoint` | `handlers/zzz_unmodeled.js:33` (thắng `g4.js:7`, `handlers_ext.js:52`) | **Thiếu**: trả lỗi "Tính năng điểm bóng tối theo mùa chưa có trong bản test local" ⇒ nút "Nhận" của Lôi Đài không bao giờ chạy |
+| `DarkArenaInfo` | `handlers/zzz_dark_arena.js` + `server/dark_arena.js` | **J63 (#137) đã sửa**: trả đủ 10 trường client đọc — `rank{rank, def_heros_1..3 (**đội THỦ**, cột 2; rỗng = ""), atk_heros_1..3 (đội công, chuỗi id)}`, `fightCount`, `lastFightTime` (= `live_state.cdAt(st,"dark")`), `hour_point`, `total_point`. Trước đó `z_seed_rest.js:21` chỉ trả 2 khoá ⇒ hạng 0, "undefined/h", không CD, và **đọc nhầm đội công** vào chỗ đội thủ |
+| `MatcDarkhFighters` | `handlers/zzz_dark_arena.js` (`dark_arena.match`) | **J63 đã sửa**: 3 đối thủ (client vẽ 3 ô) = 3 hạng NGAY TRÊN hạng mình; mỗi dòng có `fighter_id/player_id = 800000+hạng`, `player_name` (config `lastname`+`male_firstname`), `player_lv` = cấp đội người chơi (≥ `DARK_ARENA_OPEN_LV`), `icon` = `hero.icon` của ninja đầu đội 1 (**khác nhau giữa 3 đối thủ** — code cũ để cả 3 cùng `10010` = Hokage IV/Minato), `fight_value` = tổng `S.heroPower` của chính 15 ninja, `def_heros_1..3` (JSON `hero_id/lv/quality`), `win_count` 0. Cấp/phẩm NPC là lựa chọn của mock (luật thật không nói) |
+| `PlayerDarkArenaInfo` | `handlers/zzz_dark_arena.js` (`dark_arena.foe`) | **J63 đã sửa**: `def_heros_1..3` + **`player_id`** (client gửi lại id này khi vào trận — `ShadowEmbattleView.js:363`) + `player_name/player_lv/icon/rank/fight_value/win_count`; id ngoài `800001..810000` ⇒ mã **20003** |
+| `DarkArenaFight` | `handlers/zzz_dark_arena.js` (`dark_arena.fightGate`) | **J63**: kiểm đủ điều kiện rồi **từ chối bằng câu tiếng Việt** — cấp < 52 ⇒ 18003; < 15 ninja ⇒ 43003; chưa xếp đội thủ ⇒ 43003; 0h–8h ⇒ **20008** (`ShadowExplain_rule` điều 12, client KHÔNG có check giờ); hết lượt ⇒ 20006; còn CD ⇒ 20005; id lạ ⇒ 20003; qua hết ⇒ 42000 "Tính năng trận Lôi Đài 3 ván cần máy chủ thật". **KHÔNG giả replay**: client chỉ PHÁT LẠI `useZip/fightData1..3` do server sinh (`ShadowEmbattleView.js:363-420`), mock không có engine ⇒ đây là giới hạn đã biết |
+| `BuyGoods2 [12001]` (nút "Mua" của Lôi Đài) / `DailyGet ["PLAYER_GOODS2_COUNT_ID_12001"]` | `handlers/zzz_shop.js` | **J63 đã sửa**: `goods2` 12001 có `type` **14** (100 KC, `value` 3 lượt, `need_vip_lv` 1..10) — trước đây type 14 không nằm trong `GOODS_SUPPORTED` nên nút chỉ hiện "chưa hỗ trợ"; nay trừ 100 KC và giảm bộ đếm lượt LÔI ĐÀI (`misc.darkArena.fightCount`), **không** đụng `arena.fight_count` |
+| `ReceiceDarkArenaRecordPoint` | `handlers/zzz_dark_arena.js` (`dark_arena.claim`) | **J63 đã sửa**: điểm TÍCH LUỸ (`misc.darkArena.totalPoint`) → Xu Kage (`ActiveItem` type 7 → `attr.dark_arena_point`) rồi về 0; chưa tích được gì ⇒ `point: 0` (client hiện "Hiện không có thưởng để nhận"); chạm trần 1 000 000 ⇒ mã **65014** |
 | `CrossReceiceDarkArenaRecordPoint` | `handlers/zzz_unmodeled.js:34` | **Thiếu**: lỗi "điểm bóng tối liên server chưa có" |
 | `CrossClearArenaFightCD` | `handlers/zzz_charges.js` | **Còn lệch (chưa sửa)**: dùng `ARENA_CD_COST_STONE` thay vì `CS_ARENA_CD_COST_STONE` (hiện cùng 50 nên không lộ giá); phần "không tạo CD" đã hết vì T12 có CD thật |
 | `CrossServerStatus` (cửa vào LSV) | `handlers/z_seed_social.js:71-76` | **Đóng có chủ ý**: mọi `features` (`arena`, `boss`, `dark_arena`, `guild_war`) trả `enabled: false`, msg "Liên server không có trong bản test local." ⇒ 3 màn LSV **không mở được** (toast). Đây là giới hạn chấp nhận của mock 1 server |

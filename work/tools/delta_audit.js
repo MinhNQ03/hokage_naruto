@@ -71,10 +71,15 @@ function snap() {
   }
   out["_skill_points"] = handlers.SkillUpgradeInfo().leftCount;
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
+  // J63 (#137): lượt Lôi Đài là bộ đếm RIÊNG (server/dark_arena.js) — goods2 12001 phải trừ số này.
+  out["_dark_fights"] = Number((S.misc.darkArena || {}).fightCount) || 0;
   // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
   // Đội hình thủ bang chiến (#87): lưu trong S.misc.groupLineup.ids nên phải có khoá để case thấy thay đổi.
   out["_group_lineup"] = JSON.stringify((S.misc.groupLineup || {}).ids || []);
+  // Kho bí kíp (J61 #138): bí kíp rơi từ Học viện đi vào `misc.secrets` (KHÔNG vào túi nhẫn), nên phải
+  // có khoá ở đây — không thì `SchoolSweep` chỉ thấy "trừ KC" và bị bắt là charge-only oan.
+  out["_secrets"] = JSON.stringify((S.misc.secrets || []).map((r) => [r.id, r.equip_id, r.lv, r.exp, r.pos, r.status, r.hero_id]));
   // Cấu hình bang của nhân vật đang chơi (icon:join_type:min_lv) — GroupSetting phải đổi được số này
   // (#84: trước đây trả {} "thành công" mà không lưu gì).
   {
@@ -120,12 +125,21 @@ function restore() {
   // Hạng trên BẢNG chung phải về cùng mốc với bản sao S.arena.rank, không thì snap() kế tiếp thấy lệch.
   LADDER.setRank(S.currentPlayerId(), Number(S.arena.rank) || 0);
   S.attr.team_name = BASE["_name"] || "";
+  // Trả kho bí kíp về ảnh chụp BASE (mỗi case tự dựng bí kíp nếu cần).
+  S.misc.secrets = JSON.parse(BASE["_secrets"]).map((a) => ({ id: a[0], equip_id: a[1], lv: a[2], exp: a[3], pos: a[4], status: a[5], hero_id: a[6] }));
   CHAT.clear(); // BASE chụp lúc kênh còn trống (xem dòng BASE = snap())
   social.blacks.length = BASE["_blacks"];
   // Bang hội là state chung của server: mỗi case bắt đầu từ "chưa có bang nào" (setup tự tạo bang khi
   // cần), nếu không bang của case trước sẽ làm lệnh của case sau đổi nghĩa.
   guild.bag().guilds = {};
   S.takePushes();
+}
+
+// Hai bản ghi bí kíp để một case thử ghép/khảm: equip 30101 (skill_pos "1/2/3/4/5") và 30102 (ô 6),
+// cả hai quality 2 — id 1/2 chỉ để client phân biệt bản ghi (Tactic.js:22-29).
+function secretRecs() {
+  return [{ id: 1, equip_id: 30101, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 },
+    { id: 2, equip_id: 30102, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 }];
 }
 
 function diff(before, after) {
@@ -209,7 +223,11 @@ const CASES = [
   // fightCount = số lượt ĐÃ đánh (còn lại = DAILY_FIGHTS - fightCount) nên mua lượt phải giảm nó.
   { cmd: "BuyGoods2", params: [3001], setup: () => { S.arena.fight_count = 5; }, expect: { "attr.stone": -50, "_arena_fights": -5 }, negativeGain: ["_arena_fights"], note: "50 KC -> +5 lượt đấu trường (fightCount giảm)" },
   { cmd: "BuyGoods2", params: [9101], expect: { "attr.stone": -20, "_skill_points": 20 }, note: "20 KC -> 20 điểm kỹ năng" },
-  { cmd: "BuyGoods2", params: [12001], errorOnly: true, note: "type 14 chưa model -> lỗi, không mất KC" },
+  // J63 (#137): goods2 12001 = "影之竞技场购买N次" (type 14, value +3 lượt LÔI ĐÀI) — trước đây trả
+  // "chưa hỗ trợ" nên nút "Mua" của Lôi Đài không bao giờ chạy.
+  { cmd: "BuyGoods2", params: [12001], setup: () => { S.misc.darkArena = { rank: 150, fightCount: 3, totalPoint: 0, lastAccrue: 0 }; },
+    expect: { "attr.stone": -100, "_dark_fights": -3 }, negativeGain: ["_dark_fights"],
+    note: "100 KC -> +3 lượt Lôi Đài (fightCount giảm), KHÔNG đụng lượt Đấu trường" },
   { cmd: "BuyShopGoods", params: () => shopArgs(), anyGain: true, note: "mua vật phẩm shop -> trừ tiền, nhận vật phẩm" },
   { cmd: "SellItem", setup: () => S.addItem(item, 3), params: [item, 1], expect: { ["item." + item]: -1, "attr.gold": (CONF.item.find((r) => r.id === item) || {}).sell_price }, note: "bán vật phẩm theo sell_price" },
   { cmd: "SellEquip", params: [equipId, 1], expect: { ["equip." + equipId]: -1, "attr.gold": (CONF.equip.find((r) => r.id === equipId) || {}).offer_pc }, note: "bán trang bị theo offer_pc" },
@@ -485,9 +503,13 @@ const CASES = [
   { cmd: "CrossClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "GetLvReward", params: [1], errorOnly: true, note: "bảng lv_reward rỗng -> lỗi, không thưởng giả" },
   { cmd: "UseGiftBagCode", params: ["TEST"], errorOnly: true, note: "mock không có mã quà -> lỗi" },
-  { cmd: "UpgradeSecret", params: [1, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
-  { cmd: "WearSecret", params: [beastHero, 1, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
-  { cmd: "UnWearSecret", params: [beastHero, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
+  // Bí kíp (J61 #138): kho ở `misc.secrets` (secret.md) — mỗi bản ghi là MỘT dòng tactics của client.
+  { cmd: "UpgradeSecret", setup: () => { S.misc.secrets = secretRecs(); },
+    params: [1, "2"], anyGain: true, note: "ghép bí kíp: đích +exp (forge_coin + exp + Σ equip_level), liệu bị xoá" },
+  { cmd: "WearSecret", setup: () => { S.misc.secrets = secretRecs(); return firstHero(); },
+    params: (heroId) => [heroId, 1, 1], anyGain: true, note: "khảm bí kíp vào ô 1 của ninja (status/hero_id/pos)" },
+  { cmd: "UnWearSecret", setup: () => { const l = secretRecs(); l[0].status = 1; l[0].hero_id = firstHero(); l[0].pos = 1; S.misc.secrets = l; },
+    params: [1], anyGain: true, note: "tháo bí kíp khỏi ninja" },
   { cmd: "UpgradeBaMen", params: [1], errorOnly: true, note: "chưa có dữ liệu bát môn -> lỗi" },
 
   // --- review T1c3 mục 1: những lệnh từng trả "ok" mà không lưu gì ---
@@ -506,6 +528,22 @@ const CASES = [
   { cmd: "SetArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _lineups_1: 2 }, note: "lưu đội hình đấu trường" },
   { cmd: "SetArenaLineup", params: [2, String(tfHero)], expect: { _lineups_2: 1 }, note: "lưu đội hình phòng thủ" },
   { cmd: "SetDarkArenaLineup", params: [1, [beastHero, tfHero].join(",")], expect: { _dark_lineups_1: 2 }, note: "lưu đội hình bóng tối" },
+  // J63 (#137): nút "Nhận" của Lôi Đài đã model — điểm TÍCH LUỸ (misc.darkArena.totalPoint) chuyển
+  // thành Xu Kage (ActiveItem type 7 -> attr.dark_arena_point) và ô tổng về 0. Trước đây lệnh này nằm
+  // trong nhóm errorOnly "chưa model".
+  {
+    cmd: "ReceiceDarkArenaRecordPoint",
+    setup: () => {
+      // 500 điểm đã tích, mốc tích luỹ = BÂY GIỜ (không phát sinh thêm giờ nào trước khi gọi) ⇒ số nhận
+      // đúng bằng 500 bất kể test chạy lúc mấy giờ.
+      const now = Math.floor(Date.now() / 1000);
+      S.misc.darkArena = { rank: 150, fightCount: 0, totalPoint: 500, lastAccrue: now };
+      return 500;
+    },
+    params: [],
+    expect: (pt) => ({ "attr.dark_arena_point": Number(pt) || 500 }),
+    note: "nhận Xu Kage đã tích luỹ (điểm tích luỹ -> attr.dark_arena_point)",
+  },
   { cmd: "CrossSetArenaLineup", params: [2, String(beastHero), String(tfHero), ""], expect: { _cross_lineups_2: 2 }, note: "đội hình đấu trường liên server: 2 cột" },
   { cmd: "CrossSetDarkArenaLineup", params: [1, String(beastHero), "", ""], expect: { _cross_dark_lineups_1: 1 }, note: "đội hình bóng tối liên server" },
   // Mở khoá Vĩ thú đúng luật beast.md: cần hồn của CHÍNH ninja đó (20,40,…,180). Tài khoản mới không có
@@ -560,8 +598,8 @@ const CASES = [
   ...["CreateGroup", "ApplyGroup", "CancelApplyGroup", "ExitGroup", "ExtendGroupBoss", "SetGroupNotice",
     "SetGroupRole", "TransferBoss",
     "Worship", "ReceiveWorship", "GetWorShipGold",
-    "CreateOrder", "RechargeSuccess", "ReceiceDarkArenaRecordPoint",
-    "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup", "SetHire", "RemoveHire",
+    "CreateOrder", "RechargeSuccess",
+    "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup",
     "NoEndSkipLayer", "DeleteSecret",
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
@@ -625,7 +663,9 @@ const EXEMPT = {
   CrossArenaFight: "đấu trường liên server: cần replay trận thật",
   CrossBossFight: "boss liên server: cần replay trận thật",
   CrossDarkArenaFight: "đấu trường bóng tối liên server: cần replay trận thật",
-  DarkArenaFight: "đấu trường bóng tối: cần replay trận thật",
+  // J64 (#139): trận 3 ván do CHÍNH CLIENT chạy (local_fight + 3 seed, như ArenaFight #117); kết quả
+  // áp ở ArenaFightReport. Gọi với params rỗng (như phép kiểm EXEMPT) thì từ chối — không tiêu lượt.
+  DarkArenaFight: "trận Lôi Đài 3 ván do client chạy (local_fight + 3 seed); kết quả áp ở ArenaFightReport, params rỗng thì từ chối",
   RaidCreate: "RAID: cần replay trận thật",
   RaidJoin: "RAID: cần replay trận thật",
   RaidLeave: "RAID: cần replay trận thật",
@@ -660,6 +700,11 @@ const EXEMPT = {
   BattlePassRedeem: "đổi XP battle pass (state trong module z_seed_battlepass)",
   ReviceTreasure: "nhận kho báu phải chờ khai thác xong (DIG_SECONDS), audit không chờ được",
   addSkillPoints: "lệnh nội bộ cấp điểm kỹ năng (BuyGoods2 9101 gọi), không phải lệnh client gửi",
+  // Trại lính cho thuê (#135): state nằm trong kho CHUNG của bang (guild_store.js `g.hires`), và
+  // RemoveHire trả vàng công (số vàng chỉ có sau khi phái lính ≥ 30 phút) — luồng thật kiểm trong
+  // tests/t15c_hire_busy.js. Gọi với params rỗng thì cả hai trả lỗi "chưa ở trong bang".
+  SetHire: { params: [], reason: "phái lính cho thuê: ghi vào kho bang (guild_store), cần bang + ninja" },
+  RemoveHire: { params: [], reason: "gọi lính về đội: trả vàng công tích luỹ (cần lính đã phái ≥ 30 phút)" },
   // Hồ sơ người chơi khác (bấm tên trong chat): mock chỉ có state của CHÍNH nhân vật đang chơi, id khác
   // trả lỗi tiếng Việt thay vì bịa hồ sơ "admin" cấp 50/VIP 15 (T4c: bỏ dữ liệu mồi).
   GetPlayerInfo: { params: [1], reason: "chỉ trả hồ sơ của chính nhân vật đang chơi; mock không có người chơi khác nên id khác trả lỗi" },

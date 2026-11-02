@@ -2,6 +2,8 @@
 // Hero.initUpdate/updateQuality/addEquip/updateNinjaTool, Player.updateItem/updateEquip/updateNinjaTool.
 const S = require("../state");
 const { E } = require("../errors");
+// Cờ BẬN (đang thủ mỏ / đang phái ở trại lính) — một chỗ tính: server/hero_busy.js.
+const BUSY = require("../hero_busy");
 
 const asList = (bag, key) => {
   const out = {};
@@ -91,12 +93,28 @@ function useItem(params = []) {
   return { items: [], use_item_id: id, item: { item_id: id, amount: S.items[id] } };
 }
 
+// Cờ "bận" của ninja (hero.idle phía client) phải trả ở MỌI lệnh có `status`, không chỉ GetAllHeroStatus:
+//   · GetHeros — LoginLogic.js:432 gán `hero.idle = data.data.heros[id].status` ngay sau khi Login, nên
+//     nếu đây là `status` lưu trong DB (luôn 0) thì SAU KHI ĐĂNG NHẬP LẠI mọi ninja đang thủ mỏ/đang ở
+//     trại lính đều "rảnh" và chọn được cho việc khác (#136).
+//   · Hero — Player.js:195 và MineralTeamItem.js:91-99 gán lại idle từ push này.
+// Bản gốc `h` không bị sửa (status 0 vẫn là giá trị lưu DB), chỉ bản trả về có cờ đúng.
+const heroView = (h, sets) => Object.assign({}, h, { status: BUSY.statusOf(h.hero_id, sets) });
+
 module.exports = {
-  GetHeros: () => ({ heros: S.heroes }),
-  GetAllHeroStatus: () => ({ heros: Object.values(S.heroes).map((h) => ({ hero_id: h.hero_id, status: h.status })) }),
+  GetHeros: () => {
+    const sets = BUSY.busySets();
+    const out = {};
+    for (const key of Object.keys(S.heroes)) out[key] = heroView(S.heroes[key], sets);
+    return { heros: out };
+  },
+  GetAllHeroStatus: () => {
+    const sets = BUSY.busySets();
+    return { heros: Object.values(S.heroes).map((h) => ({ hero_id: h.hero_id, status: BUSY.statusOf(h.hero_id, sets) })) };
+  },
   Hero: (params) => {
     const h = S.heroes[Number(params && params[0])];
-    return h ? { hero: h } : E.heroMissing();
+    return h ? { hero: heroView(h, BUSY.busySets()) } : E.heroMissing();
   },
   BagInfo: () => ({ items: asList(S.items, "item_id"), equip: asList(S.equips, "equip_id"), ninja_tools: asList(S.tools, "ninja_tool_id") }),
   UseItem: useItem,

@@ -151,10 +151,12 @@ function settle(receipt, isWin) {
   const myRankNow = myRank();
   const best0 = Number(S.arena.best_rank) || 0;
   if (myRankNow && (!best0 || myRankNow < best0)) S.arena.best_rank = myRankNow;
-  // Thư mốc hạng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFightReport), nên mỗi mốc chỉ một
-  // thư: loại 6 lần đầu vào top 2000, loại 7 khi hạng cao nhất vừa được cải thiện (bug #48).
-  SIDE.arenaFirst2kMail(S.getState());
-  if (best0) SIDE.arenaBestRankMail(S.getState(), best0, myRankNow);
+  // Thư thưởng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFightReport). LUẬT CHỦ GAME 2/11:
+  // loại 7 = KC leo hạng = best_cũ - hạng_mới (chỉ phần lần đầu đạt tới, best_cũ = 0 ⇒ không có KC);
+  // loại 6 = mốc lần đầu top 2000 (top 1000/top 100 dùng loại 3 + params.intro), mỗi mốc 1000 KC
+  // đúng MỘT lần (bug #48 + #133 sửa lại ở J60b).
+  SIDE.arenaRankMails(S.getState(), best0, myRankNow)
+    .catch((e) => console.log("[arena-mail] " + e.message));
   saveMyCard();
   return MATCH.note(S.getState(), receipt, isWin, rankChange, Number(S.arena.win_count) || 0, true);
 }
@@ -221,15 +223,8 @@ function localFight(foe, seed, requestId) {
 // `maxframetime > 0`). Sai dạng ⇒ KHÔNG lưu (không bao giờ phục vụ một replay giả); kết quả trận vẫn áp
 // theo client báo (nguồn chuẩn, #47) — chỉ mất phần xem lại của đúng trận đó.
 function replayRecord(raw, seed, isWin) {
-  if (typeof raw !== "string" || !raw || raw.length > REPLAY.MAX_RECORD) return "";
-  let rec;
-  try { rec = JSON.parse(raw); } catch (e) { return ""; }
-  if (!rec || typeof rec.bm !== "string" || !rec.bm) return "";
-  if (typeof rec.result !== "boolean" || rec.result !== isWin) return "";
-  if (!Number(seed) || Number(rec.seed) !== Number(seed)) return "";
-  if (Number(rec.arena_protocol) !== 2) return "";
-  if (!(Number(rec.maxframetime) > 0)) return "";
-  return raw;
+  // Luật kiểm dạng biên bản nằm MỘT chỗ (arena_replay.validRecord) — Lôi Đài dùng lại đúng luật này.
+  return REPLAY.validRecord(raw, seed, isWin);
 }
 
 module.exports = {
@@ -294,7 +289,7 @@ module.exports = {
     // kết quả cho nó, bỏ biên nhận rồi mở trận mới; lượt của trận cũ vẫn đã tiêu. Thoát giữa trận KHÔNG
     // phải thua: client mô phỏng nốt bằng chính engine với cùng seed rồi báo kết quả thật
     // (FightScene.finishArenaFight ⇒ ArenaFightReport).
-    MATCH.take(S.getState());
+    MATCH.take(S.getState(), "arena");
     // Đội ra trận: danh sách id client gửi (params[2]); bỏ id không sở hữu.
     const sent = String(p[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
     const atk = sent.length ? sent : lineupOf(1);
@@ -321,11 +316,11 @@ module.exports = {
     const p = params || [];
     const foeId = Number(p[0]);
     const isWin = Number(p[1]) === 1;
-    const pend = MATCH.pending(S.getState());
+    const pend = MATCH.pending(S.getState(), "arena");
     if (pend && Number(pend.foeId) === foeId) {
       const foe = foeRow(foeId);
       if (!foe) return E.arenaFoe();
-      MATCH.take(S.getState());
+      MATCH.take(S.getState(), "arena");
       const row = settle(pend, isWin);
       // Biên bản replay client gửi kèm (tham số 4 — chính engine vừa chạy ghi ra): giữ lại để Lịch sử
       // xem lại và chia sẻ trận ra ĐÚNG trận này (arena_replay.js). Không có/sai dạng ⇒ không lưu.

@@ -1,14 +1,15 @@
-// T12c — VĨ THÚ: MỐC HỒN khi mở khoá (hồn là MỐC, KHÔNG phải giá) + biên dưới của mốc.
+// T12c — VĨ THÚ: GIÁ HỒN khi mở khoá (hồn BỊ TIÊU) + biên dưới của mốc.
 //
-// Luật (docs/game_spec/beast.md:7,38, viết từ client `PartnerMain.js:72,386` + `TailsUpgrade.js:437`):
-// mở con thứ N cần hồn của CHÍNH ninja đó đạt mốc `BEAST_UNLOCK_NEED_SOUL[N-1]` = 20,40,…,180; điều
-// kiện là SO SÁNH (`findSoulNum(hero) < unLock_soul[đã mở]`), và **hồn KHÔNG bị trừ** — màn Vĩ thú đọc
-// lại CÙNG số hồn rồi so với mốc kế tiếp (ảnh chơi thật: "Hồn 50/20" → mở → "Hồn 50/40").
-// Vì vậy "mở 9 con miễn phí" KHÔNG phải bug: mỗi con vẫn đòi mốc cao hơn.
+// Luật (docs/game_spec/beast.md:7,40, viết từ client `PartnerMain.js:72,386` + `TailsUpgrade.js:437`):
+// mở con thứ N đòi `BEAST_UNLOCK_NEED_SOUL[N-1]` = 20,40,…,180 hồn của CHÍNH ninja đó và **TRỪ** đúng
+// số đó — màn hình bảo người chơi "TIÊU HAO hồn" (`LANSTR.TailsUpgrade_beastnone`, bản gốc
+// `res/language/zh.json` = "请先消耗伙伴魂魄来解锁尾兽") rồi ĐỌC LẠI `findSoulNum()` ngay sau khi mở
+// (`TailsUpgrade.js:509-511`). J61 (#134) sửa chỗ mock chỉ kiểm mà không trừ.
 //
-// Test này giữ đúng luật đó ở các chỗ dễ sai: mốc đúng theo bậc, biên dưới (39/40 không mở), hồn
-// không bị trừ, không push `Beast` khi mở, và con thứ 3 đòi 60. Dựng mock + schema riêng (như
-// tests/t11i_beast.js); chỉ seed vật phẩm hồn trên schema của chính nó, không seed tiến độ.
+// Test này giữ đúng luật đó ở các chỗ dễ sai: mốc đúng theo bậc, biên dưới (39/40 không mở), hồn bị
+// trừ đúng bằng giá (và không trừ khi bị từ chối), không push `Beast` khi mở, và con thứ 3 đòi 60.
+// Dựng mock + schema riêng (như tests/t11i_beast.js); chỉ seed vật phẩm hồn trên schema của chính nó,
+// không seed tiến độ.
 // Chạy: MOCK_PORT=8599 PGDATABASE=ninja_test node work/tools/tests/t12c_beast.js
 const path = require("path");
 const { spawn, execFileSync } = require("child_process");
@@ -149,7 +150,7 @@ function rpc(ws, func_name, params) {
     const beastsOf = async () => (((await rpc(ws, "BeastInfo", [])).data || {}).Beasts || {})[HERO] || [];
     const itemPushes = () => { const out = ws.messages.filter((p) => p.func_name === "Item"); return out; };
 
-    // ---- 1. đúng mốc 20 hồn: mở được con 1, và hồn GIỮ NGUYÊN (mốc chứ không phải giá) ----
+    // ---- 1. đúng 20 hồn: mở được con 1, và hồn bị TRỪ đúng 20 ----
     await reloginWithSoul(NEED[0]);
     const before1 = await soulNow();
     check(before1 === NEED[0], "server thấy đúng " + NEED[0] + " hồn trước khi mở (have=" + before1 + ")");
@@ -160,39 +161,38 @@ function rpc(ws, func_name, params) {
       "mở được Vĩ thú 1 (reply Beasts có 1 con lv1)", JSON.stringify(r1.error || list1));
     // Đọc push NGAY sau reply trước khi soulNow() xoá buffer.
     const pushes1 = itemPushes();
-    check(!pushes1.some((p) => Number(p.data.item.item_id) === SOUL && Number(p.data.item.amount) !== NEED[0]),
-      "KHÔNG trừ hồn: mọi push `Item` cho hồn vẫn là " + NEED[0] +
-      " (màn Vĩ thú hiện 'Hồn 20/40' cho con kế tiếp — đúng docs/game_spec/beast.md:38)");
+    check(pushes1.some((p) => Number(p.data.item.item_id) === SOUL && Number(p.data.item.amount) === 0),
+      "push `Item` báo hồn đã TIÊU: " + NEED[0] + " -> 0 (HUD + màn Vĩ thú đọc lại findSoulNum)");
     const after1 = await soulNow();
-    check(after1 === NEED[0], "hồn sau khi mở = " + after1 + " (mốc, không phải giá)");
+    check(after1 === 0, "hồn sau khi mở = " + after1 + " (giá bị trừ, không phải mốc)");
     check(!pushes1.some((p) => p.func_name === "Beast"),
       "UnlockBreast không push `Beast` (client đọc push đó như MỘT bản ghi; reply `Beasts` đủ dựng lại)");
 
-    // ---- 2. mốc kế tiếp là 40: 20 hồn thì con 2 KHÔNG mở được, lỗi nêu đúng số 40 ----
+    // ---- 2. 0 hồn còn lại: con 2 đòi 40, lỗi nêu đúng số 40, không mở thêm và không trừ gì ----
     const r2 = await rpc(ws, "UnlockBreast", [HERO]);
     check(!!r2.error && /40/.test(String((r2.error || {}).msg)),
-      "20/40 hồn → lỗi nêu ĐÚNG mốc 40 (mã " + ((r2.error || {}).code) + "): " + ((r2.error || {}).msg || ""));
-    check((await beastsOf()).length === 1 && (await soulNow()) === NEED[0],
-      "bị từ chối thì không mở thêm và hồn giữ nguyên");
+      "0/40 hồn → lỗi nêu ĐÚNG giá 40 (mã " + ((r2.error || {}).code) + "): " + ((r2.error || {}).msg || ""));
+    check((await beastsOf()).length === 1 && (await soulNow()) === 0,
+      "bị từ chối thì không mở thêm và hồn không bị trừ (vẫn 0)");
 
-    // ---- 3. thiếu 1 hồn (39/40) cũng không mở — biên dưới của mốc ----
+    // ---- 3. thiếu 1 hồn (39/40) cũng không mở — biên dưới của giá ----
     await reloginWithSoul(NEED[1] - 1);
     const r3 = await rpc(ws, "UnlockBreast", [HERO]);
     check(!!r3.error && (await beastsOf()).length === 1 && (await soulNow()) === NEED[1] - 1,
       String(NEED[1] - 1) + "/" + NEED[1] + " hồn → vẫn không mở (biên dưới đúng), hồn giữ nguyên " + (NEED[1] - 1));
 
-    // ---- 4. đạt mốc 40: mở được con 2, hồn vẫn 40 ----
+    // ---- 4. đủ 40: mở được con 2, hồn bị trừ đúng 40 ----
     await reloginWithSoul(NEED[1]);
     const r4 = await rpc(ws, "UnlockBreast", [HERO]);
     const list4 = ((r4.data || {}).Beasts || {})[HERO] || [];
     check(!r4.error && list4.length === 2, "40 hồn → mở được Vĩ thú 2 (" + list4.length + " con)");
     const after4 = await soulNow();
-    check(after4 === NEED[1], "hồn sau lần 2 = " + after4 + " (vẫn là mốc, không trừ)");
+    check(after4 === 0, "hồn sau lần 2 = " + after4 + " (trừ đúng 40)");
 
-    // ---- 5. con thứ 3 đòi mốc 60 (đọc từ lỗi server, không viết cứng) ----
+    // ---- 5. con thứ 3 đòi 60 (đọc từ lỗi server, không viết cứng) ----
     const r5 = await rpc(ws, "UnlockBreast", [HERO]);
     check(!!r5.error && /60/.test(String((r5.error || {}).msg)),
-      "con thứ 3 đòi đúng mốc 60 theo BEAST_UNLOCK_NEED_SOUL: " + ((r5.error || {}).msg || ""));
+      "con thứ 3 đòi đúng giá 60 theo BEAST_UNLOCK_NEED_SOUL: " + ((r5.error || {}).msg || ""));
 
     console.log("\n== t12c_beast: " + pass + " PASS, " + fail + " FAIL ==");
   } finally {

@@ -72,6 +72,21 @@ function save(serverId) {
 }
 function idle() { return tail; }
 
+// Kiểm ĐÚNG dạng biên bản mà chính client đòi khi phát lại (PkTeamSet.js:605 — `bm` chuỗi, `result`
+// boolean, `seed` khớp trận, `arena_protocol === 2`, `maxframetime > 0`). Sai dạng ⇒ KHÔNG lưu (không
+// bao giờ phục vụ một replay giả). Dùng CHUNG cho Đấu trường (zz_arena) và Lôi Đài (dark_arena).
+function validRecord(raw, seed, isWin) {
+  if (typeof raw !== "string" || !raw || raw.length > MAX_RECORD) return "";
+  let rec;
+  try { rec = JSON.parse(raw); } catch (e) { return ""; }
+  if (!rec || typeof rec.bm !== "string" || !rec.bm) return "";
+  if (typeof rec.result !== "boolean" || rec.result !== !!isWin) return "";
+  if (!Number(seed) || Number(rec.seed) !== Number(seed)) return "";
+  if (Number(rec.arena_protocol) !== 2) return "";
+  if (!(Number(rec.maxframetime) > 0)) return "";
+  return raw;
+}
+
 function totalBytes(b) {
   let n = 0;
   for (const id of b.order) n += String((b.rows[id] || {}).data || "").length;
@@ -115,8 +130,11 @@ function own(fightId) {
   return Number(rec.atk_id) === Number(S.currentPlayerId()) ? rec : null;
 }
 // Dữ liệu replay (chuỗi JSON `bm`/frame/result) của trận của chính mình, "" khi không có.
+// J64: Lôi Đài một dòng lịch sử có 3 biên bản (ván 1..3) ⇒ lưu dưới khoá dẫn xuất `id*10+ván`
+// (`putRound`). Trận Đấu trường thường vẫn là một biên bản ở đúng `id`; chia sẻ một trận Lôi Đài lấy
+// biên bản VÁN 1 (cùng dòng lịch sử) thay vì không có gì.
 function ownData(fightId) {
-  const rec = own(fightId);
+  const rec = own(fightId) || roundRecord(fightId, 1);
   return rec ? rec.data : "";
 }
 // Dòng lịch sử của CHÍNH người chơi đang đăng nhập cho `fightId` — kể cả trận KHÔNG có biên bản (kho
@@ -136,12 +154,38 @@ function ownRow(fightId) {
 }
 // Dòng lịch sử + `fight_data` để client dựng ReplayScene, hoặc null.
 function ownHistory(fightId) {
-  const rec = own(fightId);
+  const rec = own(fightId) || roundRecord(fightId, 1);
   if (!rec) return null;
   return Object.assign({}, rec.row || {}, { fight_data: rec.data });
 }
 
+// ------------------------------------------------------------------ Lôi Đài: 3 biên bản / một dòng
+// Một trận Lôi Đài có 3 ván (best-of-3, ShadowExplain_rule điều 4) nên mỗi ván một biên bản riêng,
+// khoá dẫn xuất từ id dòng lịch sử. `DarkArenaFightHistoryInfo [id, ván]` đọc đúng ván người chơi bấm.
+function roundKey(fightId, round) {
+  return Number(fightId) * 10 + Number(round);
+}
+function roundRecord(fightId, round) {
+  const id = Number(fightId) || 0;
+  const n = Number(round) || 0;
+  if (!id || n < 1 || n > 3) return null;
+  const rec = raw(roundKey(id, n));
+  if (!rec) return null;
+  return Number(rec.atk_id) === Number(S.currentPlayerId()) ? rec : null;
+}
+function putRound(fightId, round, row, data) {
+  const id = Number(fightId) || 0;
+  const n = Number(round) || 0;
+  if (!id || n < 1 || n > 3) return false;
+  return put(roundKey(id, n), row, data);
+}
+function roundData(fightId, round) {
+  const rec = roundRecord(fightId, round);
+  return rec ? rec.data : "";
+}
+
 module.exports = {
   NAME, KEEP_MAX, KEEP_BYTES, MAX_RECORD,
-  blank, ensureLoaded, save, idle, put, raw, own, ownData, ownRow, ownHistory,
+  blank, ensureLoaded, save, idle, put, raw, own, ownData, ownRow, ownHistory, validRecord,
+  roundKey, roundRecord, putRound, roundData,
 };
