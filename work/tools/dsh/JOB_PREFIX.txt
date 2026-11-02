@@ -5,3 +5,4 @@ LUẬT TIẾT KIỆM TOKEN, ƯU TIÊN HƠN mọi câu "đọc trước" trong đ
 4. Output lệnh dài: ghi ra file rồi grep/tail. Không chạy lại test khi chỉ sửa tài liệu. Không chạy regress_par trừ khi đề bài yêu cầu.
 5. Báo cáo work/tools/reports/T<n>.md tối đa 40 dòng, viết MỘT lần ở cuối, đúng khung: tiêu đề; dòng "Nhánh: ... Commits: ..."; "## Đã làm" (lỗi → gốc file:dòng → cách sửa); "## Loại lỗi" (bảng ngắn: thể hiện | tầng | đúng/sai | bằng chứng); "## Bằng chứng" (lệnh + dòng kết quả cuối); "## Chưa làm / nghi ngờ". Không chép log vào báo cáo, không sửa báo cáo nhiều lần, không commit riêng chỉ để chỉnh câu chữ.
 6. Commit xong việc thì DỪNG ngay, câu cuối tối đa 5 dòng. Không kiểm lại thêm, không hỏi đáp.
+7. Click kiểm: tối đa 5 phút và 3 lần thử. Không bấm được thì DỪNG click, ghi 1 dòng vào "Chưa làm", commit code rồi kết thúc; Claude click lúc gộp. Không dò cấu trúc node. Chỉ dùng scenarios có sẵn trong work/tools/click. Commit code NGAY khi test WS xanh, trước khi click.
