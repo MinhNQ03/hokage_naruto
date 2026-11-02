@@ -329,46 +329,79 @@ async function due(st, nowSec) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Hai thư MỐC của Đấu trường (bug #48): loại 6 = "Lần đầu vào top 2000 Đấu Trường"
+// Hai thư MỐC của Đấu trường (bug #48, sửa lại ở bug #133): loại 6 = "Lần đầu vào top 2000 Đấu Trường"
 // (Mail.TYPE_ARENA_FIRST_IN_2K, MailReward_pkfirst2k) và loại 7 = "Thưởng xếp hạng đấu trường vượt
-// cấp" (Mail.TYPE_ARENA_BEST_RANK_CHANGE, MailReward_pkbestrankchange). Client chỉ dựa vào
-// `message_type` để chọn câu giới thiệu (MailReward.js:54-60) và vẽ quà khi có `box_id`/`params.items`;
-// bảng `arena_rank_box` KHÔNG có rương cho hai mốc này — `box_id2` là rương Lôi Đài (`box` 81001
-// "影之竞技场-1-1") và `box_id_3` là rương liên server (`box` 81101 "跨服宝箱1") — nên hai thư này là
-// thư BÁO TIN: `box_id` = 0, không bịa rương (thu.md mục "Thưởng hạng Đấu Trường": "không xác định
-// được từ client/config giá trị box_id của thư loại 6 và 7").
-// `params.kind` + unique index `mail_kind_uniq` (migration 007) chống gửi trùng ở tầng DB.
+// cấp" (Mail.TYPE_ARENA_BEST_RANK_CHANGE, MailReward_pkbestrankchange). Tên gốc của loại 7 là
+// "竞技场历史最高排名奖励" = "thưởng hạng cao nhất từng đạt" ⇒ đây là thư THƯỞNG, phải có quà.
+//
+// NGUỒN SỐ KC: mốc hạng = MỘT dòng bảng `arena_rank_box` — client hiện đúng bảng này ở màn Quy tắc
+// (`PkExplain.js:23-26` lấy `Config.pkReward[].box_id`, `mainCtrl/Config.js:886-896` nạp cột `box_id`),
+// nội dung rương = `box_drop[box_id]` (vàng type 4, KC type 5, điểm đấu trường type 9). Không có bảng
+// config nào khác cho thư mốc hạng: cột `box_id2` là rương Lôi Đài (`box` 81001 "影之竞技场-1-1") và
+// `box_id_3` là rương liên server (`box` 81101 "跨服宝箱1"). Vì vậy:
+//   · loại 7 = mỗi mốc hạng vượt qua trong trận ⇒ MỘT thư, mang rương của chính mốc đó (leo nhiều mốc
+//     trong một trận thì đủ từng mốc, không phát trùng: cờ `bag.tiers` + `params.kind` + unique index
+//     `mail_kind_uniq` migration 007);
+//   · loại 6 = lần ĐẦU vào top 2000, đúng MỘT lần, mang rương của mốc hạng mà hạng mới rơi vào.
+// Hạng 201..2000 KHÔNG có dòng nào trong `arena_rank_box` ⇒ không có nguồn KC (thu.md: "hạng > 200
+// không có dòng ⇒ không có thưởng"), khi đó thư loại 6 vẫn phát nhưng `box_id` = 0 — ghi rõ "chưa xác
+// định" thay vì bịa số.
 const ARENA_TOP_2000 = 2000;
 
-function sendRankMail(st, message_type, params) {
+const arenaTiers = () => CONF.arena_rank_box
+  .map((r) => ({ start: Number(r.rank_start), end: Number(r.rank_end), boxId: Number(r.box_id) }))
+  .filter((t) => t.start > 0 && t.end >= t.start && t.boxId > 0);
+
+// Mốc hạng chứa `rank` (null khi hạng ngoài mọi dòng).
+function arenaTierOf(rank) {
+  const r = Number(rank) || 0;
+  return arenaTiers().find((t) => r >= t.start && r <= t.end) || null;
+}
+
+// Các mốc hạng mà hạng cao nhất vừa VƯỢT QUA khi đi từ `before` xuống `after` (số hạng nhỏ hơn = cao
+// hơn): mốc nằm trọn trong [after, before-1].
+function arenaTiersCrossed(before, after) {
+  const b = Number(before) || 0, a = Number(after) || 0;
+  if (!(a > 0 && b > a)) return [];
+  return arenaTiers().filter((t) => t.start >= a && t.end <= b - 1);
+}
+
+function sendRankMail(st, message_type, params, boxId) {
   if (!st || !st.player || !st.player.id) return null;
   return mailStore.sendSystem(st.player.id, {
-    message_type, box_id: 0, params, title: "", body: "", send_name: "Hệ thống",
+    message_type, box_id: Math.max(0, Number(boxId) || 0), params, title: "", body: "", send_name: "Hệ thống",
     source: message_type === 6 ? "arena_first_2k" : "arena_best_rank",
   }).then(() => mailStore.refresh(st))
     .catch((e) => console.log("[arena-mail] không gửi được thư loại " + message_type + ": " + e.message));
 }
 
-// Đánh trận Đấu trường ĐẦU TIÊN: hạng của nhân vật đã nằm trên bảng xếp hạng (bảng của mock có 6 dòng
-// nên tài khoản mới vào là hạng 6 ≤ 2000) ⇒ gửi thư loại 6 đúng MỘT lần. Cờ nằm trong `S.misc.sideArena`
-// (state theo nhân vật), không gửi lúc tạo nhân vật để hòm thư mới vẫn đúng "1 thư tân thủ" (#26).
-function arenaFirst2kMail(st) {
-  if (!st || !st.player) return null;
+// Thư mốc hạng của MỘT trận vừa đổi hạng cao nhất: loại 6 (lần đầu top 2000) + loại 7 cho từng mốc
+// vượt qua. `before` = hạng cao nhất TRƯỚC trận (0 = chưa từng có), `after` = hạng hiện tại sau trận.
+function arenaRankMails(st, before, after) {
+  if (!st || !st.player || !st.player.id) return [];
   const bag = arenaBag(st);
-  if (bag.first2k) return null;
-  const rank = arenaRank(st);
-  if (!(rank > 0 && rank <= ARENA_TOP_2000)) return null;
-  bag.first2k = 1;
-  sendRankMail(st, 6, { kind: "arena_first_2k", rank });
-  return rank;
-}
-
-// Hạng cao nhất TỪNG đạt vừa được cải thiện (best_rank giảm) ⇒ thư loại 7 cho mỗi mốc mới.
-function arenaBestRankMail(st, before, after) {
-  const b = Number(before) || 0, a = Number(after) || 0;
-  if (!(a > 0 && b > 0 && a < b)) return null;
-  sendRankMail(st, 7, { kind: "arena_best_rank_" + a, rank: a, best_rank: a });
-  return a;
+  const a = Number(after) || 0;
+  if (!(a > 0)) return [];
+  const sent = [];
+  // Mốc đã trả qua thư loại 6 — không phát lại bằng thư loại 7 (chống nhân đôi phần thưởng).
+  let paidTier = null;
+  if (!bag.first2k && a <= ARENA_TOP_2000) {
+    const tier = arenaTierOf(a);
+    bag.first2k = 1;
+    sendRankMail(st, 6, { kind: "arena_first_2k", rank: a }, tier ? tier.boxId : 0);
+    if (tier) paidTier = tier.start;
+    sent.push({ message_type: 6, rank: a, box_id: tier ? tier.boxId : 0 });
+  }
+  if (!bag.tiers || typeof bag.tiers !== "object" || Array.isArray(bag.tiers)) bag.tiers = {};
+  for (const t of arenaTiersCrossed(before, a)) {
+    const key = String(t.start);
+    if (bag.tiers[key]) continue;
+    bag.tiers[key] = 1;
+    if (paidTier === t.start) continue; // mốc này đã trả ở thư loại 6 của cùng trận
+    sendRankMail(st, 7, { kind: "arena_best_rank_tier_" + t.start, rank: a, best_rank: a, tier: t.start }, t.boxId);
+    sent.push({ message_type: 7, rank: t.start, box_id: t.boxId });
+  }
+  return sent;
 }
 
 // Tick mọi nhân vật đang online (dùng cho endpoint test /__tick và vòng 60 s của server).
@@ -396,7 +429,7 @@ module.exports = {
   dayKey, weekday, staminaWindow, arenaMailDay, arenaRankBox, arenaRank,
   dailyBag, dailyProgress, dailyDone, dailyWindows, resetIfDue, resetDayCounters, addDaily,
   advance, resolve, tick, due, dueAll, pendingArenaMail,
-  arenaFirst2kMail, arenaBestRankMail,
+  arenaTierOf, arenaTiersCrossed, arenaRankMails,
   // Lệnh có trong bảng (audit đối chiếu: lệnh mới phải thuộc một nhóm, xem side_effect_audit.js).
   COMMANDS: Array.from(new Set(TABLE.map((r) => r.cmd))),
 };

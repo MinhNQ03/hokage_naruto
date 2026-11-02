@@ -152,9 +152,9 @@ function settle(receipt, isWin) {
   const best0 = Number(S.arena.best_rank) || 0;
   if (myRankNow && (!best0 || myRankNow < best0)) S.arena.best_rank = myRankNow;
   // Thư mốc hạng gửi Ở ĐÂY — nơi DUY NHẤT áp kết quả một trận (ArenaFightReport), nên mỗi mốc chỉ một
-  // thư: loại 6 lần đầu vào top 2000, loại 7 khi hạng cao nhất vừa được cải thiện (bug #48).
-  SIDE.arenaFirst2kMail(S.getState());
-  if (best0) SIDE.arenaBestRankMail(S.getState(), best0, myRankNow);
+  // thư: loại 6 lần đầu vào top 2000, loại 7 cho TỪNG mốc hạng vượt qua trong trận, mang rương
+  // `arena_rank_box` của chính mốc đó (bug #48 + #133).
+  SIDE.arenaRankMails(S.getState(), best0, myRankNow);
   saveMyCard();
   return MATCH.note(S.getState(), receipt, isWin, rankChange, Number(S.arena.win_count) || 0, true);
 }
