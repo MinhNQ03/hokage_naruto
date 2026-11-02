@@ -8,7 +8,6 @@
 // ReplayScene.js:695-757 (báo kết quả), PkNoteVo.js (nhật ký), PkView.js:97-100 (khoá = hạng đối thủ).
 // Chạy: MOCK_PORT=8943 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j43,public" \
 //       node work/tools/tests/t11c_arena.js
-const path = require("path");
 const ARENA = require("../arena_foe");
 const http = require("http");
 const WSC = require("../ws_client");
