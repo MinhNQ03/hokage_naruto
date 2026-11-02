@@ -41,3 +41,4 @@ work/tools/reports/T9/bash_n_*.err
 # TASKS_NEXT: file output của test không commit; báo cáo work/tools/reports/T9.md mới là bản giao.
 work/tools/reports/T9/
 work/server/.playtest/
+work/tools/reports/regress_par_integ/
