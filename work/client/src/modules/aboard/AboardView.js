@@ -73,10 +73,11 @@ var AboardView = BaseLayer.extend({
         var team_level = NumUnit.initLabel(230, bg.height - 150, bg, 26, LANSTR.AboardView_team_level, gameColor.team_gold, null, 0,0,0);
         var team_exp = NumUnit.initLabel(team_level.x, team_level.y - 35, bg, 26, LANSTR.AboardView_team_exp, gameColor.team_gold, null, 0,0,0);
         var team_max_level = NumUnit.initLabel(team_exp.x, team_exp.y - 35, bg, 26, LANSTR.AboardView_team_max_level, gameColor.team_gold, null, 0,0,0);
-        // J86 #161: nhãn luôn là "ID" — ID hiện cho người chơi là ID NHÂN VẬT (characters.id, đúng số
-        // gamePlayer.id mà Login trả), không phải ID tài khoản. Tệp ngôn ngữ nằm trong gói nên câu
-        // này đổi ngay tại đây (khoá LANSTR cũ của dòng này dịch ra "ID Tài khoản").
-        var player_id = NumUnit.initLabel(team_max_level.x, team_max_level.y - 35, bg, 26, "ID", gameColor.team_gold, null, 0,0,0);
+        // J86 #161: nhãn luôn là "ID: " — ID hiện cho người chơi là ID NHÂN VẬT (characters.id, đúng số
+        // gamePlayer.id mà Login trả), không phải ID tài khoản. Câu gốc trong tệp ngôn ngữ là
+        // "ID Tài khoản: " (có dấu hai chấm + khoảng trắng, cùng dạng "Cấp đội: " ở dòng trên); tệp ngôn
+        // ngữ nằm trong gói nên câu này đổi ngay tại đây, chỉ bỏ chữ "Tài khoản" và GIỮ dấu câu.
+        var player_id = NumUnit.initLabel(team_max_level.x, team_max_level.y - 35, bg, 26, "ID: ", gameColor.team_gold, null, 0,0,0);
 
         var txt_level = NumUnit.initLabel(team_level.x + team_level.getContentSize().width + 10, team_level.y, bg, 26, gamePlayer.team_lv, gameColor.team_white,null,0,0,0);
         var tt_exp = "-/-";

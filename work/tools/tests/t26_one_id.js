@@ -123,8 +123,10 @@ async function main() {
   H.check("nhãn tính đúng: offset 25200 → (GMT+7), offset 28800 → (GMT+8), offset 19800 → (GMT+5.5)",
     !!labelOf && labelOf(25200 / 3600) === "(GMT+7)" && labelOf(28800 / 3600) === "(GMT+8)" && labelOf(19800 / 3600) === "(GMT+5.5)",
     labelOf ? labelOf(7) + " / " + labelOf(8) : "không đọc được biểu thức");
-  H.check('AboardView dùng nhãn "ID" (không còn LANSTR.AboardView_player_id = "ID Tài khoản")',
-    aboard.indexOf("LANSTR.AboardView_player_id") < 0 && /, "ID", gameColor\.team_gold/.test(aboard));
+  H.check('AboardView dùng ĐÚNG chuỗi "ID: " (dấu hai chấm + khoảng trắng, như câu gốc "ID Tài khoản: ")',
+    aboard.indexOf("LANSTR.AboardView_player_id") < 0 && /, "ID: ", gameColor\.team_gold/.test(aboard));
+  H.check('nhãn ID cùng DẠNG DẤU CÂU với dòng trên ("Cấp đội: ") — không phải "ID" trần',
+    /LANSTR\.AboardView_team_max_level/.test(aboard) && !/, "ID", gameColor\.team_gold/.test(aboard));
   // Quét cùng loại: không chỗ nào khác trong client ghi cứng múi giờ sai (GMT+8 / 北京时间).
   const hits = [];
   const walk = (dir) => {
