@@ -8,8 +8,10 @@
 //   * character_delta + nhân vật offline     -> không có state để áp; admin đã ghi DB trực tiếp nên
 //     không làm gì (hàng đợi còn sót được xử lý lúc Login, xem onLogin).
 //   * account_ban -> ngắt các socket của tài khoản đó (người chơi thấy lỗi "Tài khoản đã bị khóa").
-// Nó cũng giữ `characters.online_at` (dấu hiệu để admin biết nhân vật đang chơi) và xử lý hàng đợi
-// admin_pending khi nhân vật Login.
+// T12u: `characters.online_at` là ĐÚNG nghĩa "nhân vật đang có socket" — nguồn sự thật của web admin để
+// quyết định ghi thẳng hay xếp hàng. Đặt lúc Login (db/characters.js, cùng transaction FOR UPDATE),
+// xoá khi socket CUỐI đóng và persist của nhân vật đã ghi xong (index.js close), quét xoá lúc khởi động
+// (`sweepOrphans`: tiến trình chết để lại online_at mồ côi). Hàng đợi admin_pending được áp lúc Login.
 //
 // Không handler nào gọi module này; chỉ index.js (Login/close) và LISTEN của Postgres.
 const { pool } = require("./db/config");
@@ -403,9 +405,18 @@ function handle(payload) {
 }
 
 // ---------- trạng thái online trong DB (admin đọc cột này để biết có được ghi trực tiếp không) ----------
-function onlineAt(characterId, at) {
-  return pool.query("UPDATE characters SET online_at = $2::timestamptz WHERE id = $1", [characterId, at || null])
-    .catch((e) => console.log("[admin-notify] không cập nhật được online_at: " + e.message));
+// Xoá `online_at` của những dòng KHÔNG còn socket nào — dấu vết của tiến trình game chết (SIGKILL, mất
+// điện, thoát không kịp đóng socket). Chạy MỘT lần lúc khởi động, trước khi mở cổng, nên chưa có ai
+// Login: mọi dòng còn online_at đều là mồ côi. Không quét theo nhịp phút: nếu quét lúc đang chạy, một
+// tiến trình thứ hai nối cùng DB sẽ xoá dấu phiên của tiến trình kia.
+async function sweepOrphans() {
+  const { rowCount } = await pool.query("UPDATE characters SET online_at = NULL WHERE online_at IS NOT NULL")
+    .catch((e) => {
+      console.log("[admin-notify] không quét được online_at mồ côi: " + e.message);
+      return { rowCount: 0 };
+    });
+  if (rowCount) console.log("[admin-notify] dọn " + rowCount + " dòng online_at mồ côi (tiến trình trước đã chết)");
+  return rowCount;
 }
 
 // ---------- hàng đợi admin_pending còn sót (admin ghi lúc tưởng nhân vật online nhưng không phải) ----------
@@ -434,22 +445,24 @@ async function applyPending(characterId) {
   return res.applied;
 }
 
-// Gọi từ index.js sau khi Login đăng ký nhân vật: đánh dấu online + xử lý hàng đợi còn sót.
+// Gọi từ index.js sau khi Login đăng ký nhân vật: theo dõi socket + xử lý hàng đợi còn sót.
+// `online_at` đã được đặt trong transaction nạp nhân vật (db/characters.js getOrCreate).
 function onLogin(ws) {
   const st = ws && ws._state;
   if (!st || !st.player) return Promise.resolve();
   const id = n(st.player.id);
   track(ws);
-  return onlineAt(id, new Date()).then(() => applyPending(id)).catch((e) => {
+  return applyPending(id).catch((e) => {
     console.log("[admin-notify] lỗi xử lý hàng đợi lúc Login: " + e.message);
   });
 }
 
-// Gọi từ index.js khi socket cuối cùng của nhân vật đóng.
+// Gọi từ index.js khi socket cuối cùng của nhân vật đóng VÀ persist của nhân vật đã ghi xong.
 function onLastSocketGone(st) {
   const id = n(st && st.player && st.player.id);
-  if (id) return onlineAt(id, null);
-  return Promise.resolve();
+  if (!id) return Promise.resolve();
+  return pool.query("UPDATE characters SET online_at = NULL WHERE id = $1", [id])
+    .catch((e) => console.log("[admin-notify] không cập nhật được online_at: " + e.message));
 }
 
 // ---------- LISTEN ----------
@@ -493,7 +506,7 @@ function stop() {
 }
 
 module.exports = {
-  start, stop, track, untrack, onLogin, onLastSocketGone, onAccountBan, onCharacterDelta, applyPending,
+  start, stop, track, untrack, onLogin, onLastSocketGone, sweepOrphans, onAccountBan, onCharacterDelta, applyPending,
   onAccountDelete, onAccountPurge, onAccountRestore, kick,
   onMailNew, onAnnouncement, applyDeltas, sendTo,
   pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, COUNTER_KIND, sockets,

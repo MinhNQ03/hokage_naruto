@@ -298,7 +298,7 @@ async function pageOverview(meta) {
   $("#content").innerHTML = head(meta) +
     '<div class="stat-grid">' +
       '<div class="stat"><span>Đang online</span><strong>' + fmt(d.online) + "</strong><small>" +
-        "nhân vật hoạt động trong " + d.online_window_min + " phút gần nhất</small></div>" +
+        "nhân vật đang mở game (có phiên chơi)</small></div>" +
       '<div class="stat"><span>Tài khoản</span><strong>' + fmt(d.accounts) + "</strong><small>" +
         fmt(d.banned) + " tài khoản đang bị khoá</small></div>" +
       '<div class="stat"><span>Server</span><strong>' + fmt(d.servers) + "</strong><small>" +

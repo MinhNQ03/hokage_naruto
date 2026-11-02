@@ -124,17 +124,18 @@ module.exports = {
       u.check("online: không tạo dòng hàng đợi khi bị chặn", (await pendingRows(online.id)).length === 2, "n=" + (await pendingRows(online.id)).length);
       u.check("online: DB không đổi khi bị chặn", JSON.stringify(await charRow(online.id)) === JSON.stringify(beforeBlocked));
 
-      // ================= 6. cách nhận biết online =================
+      // ================= 6. cách nhận biết online (#128: CHỈ online_at, không đoán theo thời gian) ====
       const probe = await u.makeCharacter(acc.id, 3, { name: "Nhẫn Giả Dò", gold: 500 });
       await u.touchSeen(probe.id, 120, null);
       r = await c.post("/api/characters/" + probe.id + "/adjust", { gold: 10, reason: "last_seen 2 giờ trước" });
-      u.check("last_seen 2 giờ trước -> coi là offline, ghi trực tiếp", r.body.mode === "direct", "mode=" + r.body.mode);
-      await u.touchSeen(probe.id, 300, new Date());
-      r = await c.post("/api/characters/" + probe.id + "/adjust", { gold: 20, reason: "online_at vừa cập nhật" });
-      u.check("characters.online_at vừa cập nhật -> coi là online, xếp hàng", r.body.mode === "queued", "mode=" + r.body.mode);
+      u.check("online_at NULL + last_seen 2 giờ trước -> offline, ghi trực tiếp", r.body.mode === "direct", "mode=" + r.body.mode);
+      // Phiên chơi DÀI hơn cửa sổ 5 phút của bản cũ: online_at cũ 37 phút vẫn là ĐANG online (bug #128).
+      await u.touchSeen(probe.id, 37, new Date(Date.now() - 37 * 60 * 1000));
+      r = await c.post("/api/characters/" + probe.id + "/adjust", { gold: 20, reason: "phiên chơi dài 37 phút" });
+      u.check("online_at 37 phút trước (đang chơi lâu) -> vẫn online, xếp hàng", r.body.mode === "queued", "mode=" + r.body.mode);
       await u.touchSeen(probe.id, 0, null);
       r = await c.post("/api/characters/" + probe.id + "/adjust", { gold: 30, reason: "last_seen vừa cập nhật" });
-      u.check("last_seen vừa cập nhật (chưa có online_at) -> xếp hàng", r.body.mode === "queued", "mode=" + r.body.mode);
+      u.check("online_at NULL (dù last_seen vừa cập nhật) -> offline, ghi trực tiếp", r.body.mode === "direct", "mode=" + r.body.mode);
 
       // online_at do game set là nguồn đúng: NULL = không có phiên, dù last_seen_at mới 2 phút.
       await u.touchSeen(probe.id, 2, null);

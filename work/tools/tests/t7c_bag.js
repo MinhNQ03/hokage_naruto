@@ -81,8 +81,8 @@ async function stopMock(mock) {
 async function startAdmin() {
   const logs = [];
   const child = spawn(process.execPath, [path.join(ADMIN_DIR, "server.js")], {
-    // Cửa sổ "vừa Login" của lib/online.js mặc định 60 s: rút còn 1 s để test đi đúng nhánh offline.
-    env: env({ ADMIN_PORT: String(ADMIN_PORT), ADMIN_LOGIN_RACE_SEC: "1" }), stdio: ["ignore", "pipe", "pipe"],
+    // T12u: nhân vật offline ⇔ characters.online_at NULL (game xoá khi socket cuối đóng) — không còn cửa sổ đoán theo thời gian.
+    env: env({ ADMIN_PORT: String(ADMIN_PORT) }), stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout.on("data", (c) => logs.push(String(c)));
   child.stderr.on("data", (c) => logs.push(String(c)));
@@ -252,7 +252,6 @@ async function waitSql(text, params, pred, ms) {
     try { ws.close(); } catch (e) { /* đã đóng */ }
     ws = null;
     await waitSql("SELECT online_at FROM characters WHERE id=$1", [charId], (r) => r[0] && !r[0].online_at, 6000);
-    await sleep(1500);   // qua cửa sổ "vừa Login" (ADMIN_LOGIN_RACE_SEC=1)
     const off = await api.post("/api/characters/" + charId + "/bag", { kind: "tool", ref_id: 100001, delta: 2, reason: "Quà offline" });
     check("thêm trang bị cho người offline -> mode=on-login", off.status === 200 && off.body.mode === "on-login", JSON.stringify(off.body).slice(0, 140));
     det = await api.get("/api/accounts/" + accountId);

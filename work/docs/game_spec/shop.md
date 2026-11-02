@@ -191,7 +191,7 @@ print(sum(1 for r in d['item'] if r['sell_price']), sum(1 for r in d['equip'] if
 | `SellEquip` | `handlers/zzz_shop.js:104-113` | đúng | `offer_pc × n` |
 | `SellManyItems` | `handlers/zzz_shop.js:114-125` | sai (đã ghi ở `bag.md`) | bán 1 mỗi id trong khi client báo `Σ amount×sell_price` |
 | `BuyGoods2` | `handlers/zzz_shop.js:48-66` | đúng phần giá/trần | giá theo `goods2Count` khớp bậc client vẽ; nhưng **`goods2Count` không bao giờ reset theo ngày** (`state.js:212`, chỉ tăng `zzz_shop.js:64`) → hôm sau hết lượt vẫn hết |
-| `Goods2Crit` | `handlers/g3.js:13` (không ai gọi) | **thiếu** | mock không đẩy push này và không dùng `BUY_GOLD_CRIT=20` → **không bao giờ có bạo kích x2 vàng** |
+| `Goods2Crit` + bạo kích mua vàng | `server/gold_crit.js` (gọi từ `handlers/zzz_shop.js` `BuyGoods2`) | **đúng** (T12q, bug #124) | mỗi lượt mua vàng (goods2 2001) gieo `BUY_GOLD_CRIT=20` % ⇒ bạo kích ×2 (client `ShopGold.js:162` vẽ "x2"); vàng cộng qua `grantActive` (ledger MỘT dòng/lượt) và push `Goods2Crit` tới **trước** reply `BuyGoods2` (client đặt `_isCrit` ở listener rồi mới đọc). Client KHÔNG gửi lệnh `Goods2Crit` (chỉ nghe) nên mock không còn handler giả cho tên đó |
 | `DailyGet` | `handlers/zzz_shop.js:128-132` | thiếu | chỉ hiểu `PLAYER_GOODS2_COUNT_ID_<n>`; mọi key khác (`WORLD_CHAT_COUNT`, `PLUNDER_COUNT`,
   `PLAYER_GOODS_COUNT_ID_3001`) trả 0 |
 | `GoodsInfo` (push? không) | `handlers/g3.js:14` | **sai** | trả `{goods: []}` nhưng client đọc `info.goodsId.split(";")` và `info.buyCount` (`ShopStone.js:344-346`) → **TypeError, danh sách gói nạp 直购 trống** |

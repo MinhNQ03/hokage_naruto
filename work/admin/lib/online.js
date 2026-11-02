@@ -1,31 +1,38 @@
-// "Nhân vật này có đang chơi không?" — quyết định admin được ghi thẳng DB hay phải xếp hàng đợi.
+// "Nhân vật này có đang chơi không?" — MỘT luật cho MỌI route admin đổi nhân vật (#128).
 //
-// Game server (T5b/T7a) giữ `characters.online_at`: set = now() lúc Login, NULL khi socket cuối cùng
-// đóng. Đó là nguồn đúng: online_at NULL nghĩa là KHÔNG có phiên nào (được ghi trực tiếp), kể cả khi
-// last_seen_at vừa mới đổi (đăng nhập rồi thoát ngay) — nếu vẫn coi là online thì admin phải xếp
-// hàng vô ích trong 5 phút.
+// ONLINE = nhân vật đang có socket, và nguồn sự thật là TIẾN TRÌNH GAME:
+//   · game đặt `characters.online_at` lúc Login, trong transaction đang `FOR UPDATE` dòng characters
+//     (server/db/characters.js getOrCreate) — nhân vật mới cũng INSERT kèm online_at;
+//   · game xoá khi socket CUỐI đóng VÀ mọi lần ghi của phiên đã xuống DB (server/index.js close);
+//   · game quét xoá online_at mồ côi lúc khởi động (server/admin_notify.js sweepOrphans).
+// Vì vậy `online_at` khác NULL ⇔ có phiên chơi; NULL ⇔ không có state nào trong RAM.
 //
-// Ngoại lệ duy nhất: ngay sau Login, `online_at` có thể chưa kịp ghi (index.js ghi bất đồng bộ) nên
-// nếu online_at còn NULL mà last_seen_at mới trong LOGIN_RACE_MS thì vẫn coi là online (đoán nhầm
-// theo hướng an toàn: chỉ xếp hàng, không ghi đè).
-const ONLINE_WINDOW_MIN = Number(process.env.ADMIN_ONLINE_WINDOW_MIN) || 5;
-const WINDOW_MS = ONLINE_WINDOW_MIN * 60 * 1000;
-const LOGIN_RACE_MS = (Number(process.env.ADMIN_LOGIN_RACE_SEC) || 60) * 1000;
-
-function ms(v) {
-  if (!v) return 0;
+// Bản cũ đoán theo thời gian (online_at trong 5 phút) nên phiên chơi dài hơn 5 phút bị coi là offline:
+// admin ghi thẳng bảng characters, còn lệnh kế tiếp của người chơi ghi LẠI TOÀN BỘ
+// `characters.data` + cột tiền (server/db/persist.js) ⇒ mất thay đổi của GM (nạp gói/bộ đếm nạp, cộng
+// tiền, thêm đồ…). Không đoán thời gian nữa; KHÔNG đoán theo `last_seen_at`.
+//
+// `mode` quyết định cách đi cho mọi route (adjust, recharge, mail, đồ & ninja, Battle Pass…):
+//   queued = chỉ ghi `admin_pending_changes` + `pg_notify`; game áp bằng đúng hàm của nó rồi tự ghi DB +
+//            ledger; nếu thật ra đã offline thì `applyPending` lúc Login áp cùng delta đó ⇒ không mất.
+//   direct = không có state trong RAM ⇒ ghi thẳng DB, BẮT BUỘC trong transaction đã `FOR UPDATE` dòng
+//            characters (mọi route gọi `decide()` sau khi khoá dòng). Login cũng khoá đúng dòng này và
+//            đặt online_at trong cùng transaction, nên không có lúc nào admin ghi thẳng xen giữa lúc
+//            game đang nạp state.
+const ms = (v) => {
   const t = v instanceof Date ? v.getTime() : new Date(v).getTime();
   return Number.isFinite(t) ? t : 0;
+};
+
+// row cần có online_at (có thể null).
+function isOnline(row) {
+  return !!row && ms(row.online_at) > 0;
 }
 
-// row cần có online_at (có thể null) và last_seen_at.
-function isOnline(row, now) {
-  if (!row) return false;
-  const t = now || Date.now();
-  const at = ms(row.online_at);
-  if (at) return t - at <= WINDOW_MS;       // còn phiên trong cửa sổ 5 phút
-  const seen = ms(row.last_seen_at);        // online_at NULL: hoặc offline, hoặc vừa Login
-  return seen > 0 && t - seen <= LOGIN_RACE_MS;
+// Cách đi cho một thay đổi của GM trên nhân vật `row`: { online, mode: 'queued' | 'direct' }.
+function decide(row) {
+  const online = isOnline(row);
+  return { online, mode: online ? "queued" : "direct" };
 }
 
-module.exports = { isOnline, ONLINE_WINDOW_MIN, WINDOW_MS, LOGIN_RACE_MS };
+module.exports = { isOnline, decide };

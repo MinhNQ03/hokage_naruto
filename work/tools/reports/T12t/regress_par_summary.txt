@@ -1,0 +1,13 @@
+# regress_par — nhánh task/T12t-ux-minor (J45), chạy 2026-11-01 23:14→23:22
+# Lệnh: PGDATABASE=ninja_test REGRESS_BASE_PORT=27961 bash work/tools/regress_par.sh 3
+# Bốn phần: head (MOCK_PORT 27961, schema j27961_0) + tests 1..3 (28261/28561/28861, schema j27961_1..3)
+# Ghi chú: file stdout của regress_par bị chính job xoá nhầm khi dọn dẹp lúc đang chạy (honest note) —
+# nên bảng tổng dưới đây chép từ dòng 'PASS: n FAIL: m' + 'KẾT QUẢ' cuối mỗi log shard đã lưu cùng thư mục.
+
+head: PASS 42 FAIL 0 — KẾT QUẢ: PASS
+tests_1of3: PASS 29 FAIL 0 — KẾT QUẢ: PASS
+tests_2of3: PASS 29 FAIL 0 — KẾT QUẢ: PASS
+tests_3of3: PASS 29 FAIL 0 — KẾT QUẢ: PASS
+
+TỔNG: PASS 42+29+29+29 = 129  FAIL 0
+KẾT QUẢ: PASS

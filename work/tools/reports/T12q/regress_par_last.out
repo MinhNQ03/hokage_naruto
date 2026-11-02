@@ -1,0 +1,32 @@
+NOTICE:  schema "j23961_0" already exists, skipping
+NOTICE:  schema "j23961_1" already exists, skipping
+NOTICE:  schema "j23961_2" already exists, skipping
+NOTICE:  schema "j23961_3" already exists, skipping
+chạy head (MOCK_PORT 23961, schema j23961_0)
+chạy tests_1of3 (MOCK_PORT 24261, schema j23961_1)
+chạy tests_2of3 (MOCK_PORT 24561, schema j23961_2)
+chạy tests_3of3 (MOCK_PORT 24861, schema j23961_3)
+===== GỘP (7 phút) =====
+head: PASS 40 FAIL 2
+   FAIL   persist_bench      capture() vượt 2 ms/lệnh — xem log
+   FAIL   side_effect_audit  1 lỗi thiếu/thừa hiệu ứng phụ — xem log
+tests_1of3: PASS 28 FAIL 1
+   FAIL   test:t7d_server_pick.js exit 1, 1 dòng FAIL (xem log)
+tests_2of3: PASS 22 FAIL 7
+   FAIL   test:t11h_arena.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t12c_beast.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t12m_admin_delete.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t3q3_state_exit.js exit 1, 7 dòng FAIL (xem log)
+   FAIL   test:t4a_activities.js exit 1, 5 dòng FAIL (xem log)
+   FAIL   test:t7b_server.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t9_sigterm.js exit 1, 1 dòng FAIL (xem log)
+tests_3of3: PASS 21 FAIL 7
+   FAIL   test:t11d_guild.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t11i_beast.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t11_plunder.js exit 1, 8 dòng FAIL (xem log)
+   FAIL   test:t5c_login_pool.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t7a_online.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t7b_mail.js   exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t7c_bag.js    exit 1, 0 dòng FAIL (xem log)
+TỔNG: PASS 111  FAIL 17
+KẾT QUẢ: FAIL

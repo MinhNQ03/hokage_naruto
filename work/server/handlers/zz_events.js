@@ -58,8 +58,15 @@ function parseItems(str) {
 }
 
 // ---------------- Lottery wheel ----------------
+// Tiêu đề màn vòng quay: client đọc `basic.name.split(";")[1]` (LotteryView.js:88) — cùng định dạng
+// "tên;phụ đề" như tiêu đề SỰ KIỆN của chính vòng quay đó (data/events.json, chép từ ảnh game thật).
+// Trước đây mock gửi tên không có ";" ⇒ băng tiêu đề của màn quay TRỐNG (cùng họ với #127).
+const luckyName = (id) => {
+  const ev = ACT.activityById(id);
+  return ev && ev.title ? String(ev.title) : "Vòng quay may mắn";
+};
 const luckyBasic = {
-  id: ACT.LOTTERY_ID, name: "Vòng quay may mắn", descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
+  id: ACT.LOTTERY_ID, name: luckyName(ACT.LOTTERY_ID), descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
   gold_enable: 1, stone_enable: 1, item_enable: 0,
   gold_cost: 50000, stone_cost: 100, item_id: 0, item_amount: 0,
   gold_limit: 100, stone_limit: 100, item_limit: 0,
@@ -278,7 +285,8 @@ module.exports = {
     // Tên biến tránh chữ `items` trần: reward_audit quét tĩnh coi `items[...] = ...` là handler tự ghi túi.
     const wheelBasicById = {}, wheelPoolById = {};
     for (const id of ACT.LOTTERY_IDS) {
-      wheelBasicById[id] = Object.assign({}, luckyBasic, { id });
+      // Tên riêng của từng vòng quay (Gold/Diamond/Medal) = tiêu đề sự kiện của chính nó — xem luckyName.
+      wheelBasicById[id] = Object.assign({}, luckyBasic, { id, name: luckyName(id) });
       wheelPoolById[id] = luckyItems;
     }
     return { luckys: wheelBasicById, items: wheelPoolById };

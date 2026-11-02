@@ -1,6 +1,14 @@
 // Battle Pass screen (MainScene.js ~2960-3330). Every reply replaces the screen's _data, so
 // Info, Claim and Redeem all return the full state: level, xp, premium, now, season, entitlements,
-// tiers[i].{free,premium}.{kind,amount,itemId}, claims[{tier,track}], missions[].
+// tiers[i].{free,premium}.{type,item_id,amount}, claims[{tier,track}], missions[].
+//
+// Dòng thưởng dùng ĐÚNG số hiệu ActiveItem của client (modules/active/ActiveItem.js:184-196):
+// 1 vật phẩm, 2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 10 exp đội, 12 nhẫn cụ — cùng bảng mà hàm
+// trao thưởng chung S.grantActive() dùng, nên PHÁT và VẼ nói cùng một thứ tiếng. Gói tin KHÔNG có
+// trường tên/ảnh: màn hình tự tra tên+hình từ ConfigData/LANSTR theo type+item_id
+// (Activity.getRewardName/Activity.getItemIcon). Bug #125: trước đây mỗi dòng thưởng là
+// {kind,amount,itemId} — một từ vựng riêng mà client không có bảng tra, nên ô thưởng in "undefined"
+// và dòng vàng không có hình (Config.item[0] không tồn tại).
 const S = require("../state");
 const BP = require("../battlepass_state");
 const { E } = require("../errors");
@@ -8,8 +16,8 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const XP_PER_LEVEL = BP.XP_PER_LEVEL;
 const MAX_LEVEL = BP.MAX_LEVEL;
 const tiers = Array.from({ length: MAX_LEVEL }, (_, i) => ({
-  free: { kind: i % 2 ? "sp" : "gold", amount: i % 2 ? 50 : 10000 * (i + 1), itemId: 0 },
-  premium: { kind: "gold", amount: 50000 * (i + 1), itemId: 0 },
+  free: i % 2 ? { type: 5, item_id: 0, amount: 50 } : { type: 3, item_id: 0, amount: 10000 * (i + 1) },
+  premium: { type: 3, item_id: 0, amount: 50000 * (i + 1) },
 }));
 const state = () => BP.state();
 const level = () => Math.min(MAX_LEVEL, Math.floor(state().xp / XP_PER_LEVEL) + 1);
@@ -31,12 +39,12 @@ function view() {
   };
 }
 
-// Quà battle pass: kind nội bộ -> ActiveItem numbering của client, trao qua hàm chung S.grantActive
-// (T3q7) để không có đường trao thưởng thứ hai tự cộng tiền.
-const REWARD_KIND = { gold: 3, stone: 4, sp: 5, team_exp: 10 };
+// Quà battle pass: dòng thưởng ĐÃ ở số hiệu ActiveItem (như client đọc) nên trao thẳng qua hàm chung
+// S.grantActive (T3q7) — không có đường trao thưởng thứ hai tự cộng tiền, và không còn bảng đổi
+// `kind` -> số hiệu thứ hai (một từ vựng duy nhất).
 function grant(reward) {
-  if (!reward || !REWARD_KIND[reward.kind]) return;
-  S.grantActive([{ type: REWARD_KIND[reward.kind], item_id: reward.itemId || 0, amount: reward.amount }]);
+  if (!reward || !Number(reward.amount)) return;
+  S.grantActive([{ type: Number(reward.type), item_id: Number(reward.item_id) || 0, amount: Number(reward.amount) }]);
 }
 
 function claimOne(tier, track) {

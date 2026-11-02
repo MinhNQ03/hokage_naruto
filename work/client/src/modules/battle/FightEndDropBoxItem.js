@@ -41,9 +41,18 @@ var FightEndDropBoxItem = ccui.Layout.extend({
                 // 秘籍
                 NumUnit.initLabelBlack(10, dropImg.y + 15, dropImg, 25, "Lv" + item.level, null, null, 0, 0, 0);
             }
-        } else if (this._obj.type == BOXDROPTYPE_GOLD) // 金币
+        } else // 钻石/体力/điểm/exp VIP/nhẫn cụ/ninja: ảnh tra ở BẢNG SỐ HIỆU BOXDROPTYPE dùng chung
         {
-            var dropImg = NumUnit.initImage(0, 0, UiRes.icon_gold, this, 1);
+            // Bug #125 (cùng lớp): danh sách thưởng chỉ vẽ 5/13 loại của box_drop; gặp KC/thể lực/điểm
+            // thì `dropImg` là undefined ⇒ `dropImg.width` ném TypeError và CẢ danh sách thưởng trắng.
+            var iconFile = Activity.getItemIcon(this._obj, "box");
+            var dropImg = iconFile ? NumUnit.initImage(0, 0, iconFile, this, 1) : null;
+        }
+        if (!dropImg)
+        {
+            // Id lạ/không có trong config: vẫn hiện số lượng, KHÔNG vẽ ô trống, KHÔNG ném lỗi.
+            NumUnit.initLabel(0, 0, this, 26, "×" + this._obj.amount, cc.color.WHITE);
+            return;
         }
 
         var amountX = 0;
@@ -71,6 +80,9 @@ var FightEndDropBoxItem = ccui.Layout.extend({
 
                 if (cc.rectContainsPoint(rect, locationInNode))
                 {
+                    // Tiền/điểm/nhẫn cụ không có dòng Config.item ⇒ không có bảng mô tả để mở.
+                    if (!item)
+                        return true;
                     _this.popup = PromptBoxManager.instance().getPromptContent(item);
                     var pos = dropImg.convertToWorldSpaceAR(cc.p(0, 0));
                     var hh = pos.y + dropImg.height / 2 + 10;

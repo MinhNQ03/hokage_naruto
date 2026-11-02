@@ -1909,45 +1909,10 @@ var MainSceneLayer = cc.Layer.extend({
     },
 
 
+    // Tên một dòng thưởng (số hiệu ActiveItem) — MỘT bảng tra ở Activity.getRewardName, dùng chung với
+    // mọi màn danh sách thưởng (bug #125: mỗi màn tự tra một kiểu ⇒ ô thưởng in "undefined").
     getRewardIntro: function(itemId, item_type) {
-        var intro = "";
-        item_type = item_type || 1
-        switch (item_type)
-        {
-            case ActiveItem.TYPE_ITEM:
-                var item = Config.item[itemId]|| ""
-                intro = (item && item.name) || "";
-                break
-            case ActiveItem.TYPE_EQUIP:
-                var item = Config.equip[itemId]|| ""
-                intro = (item && item.name) || "";
-                break;
-            case ActiveItem.TYPE_GOLD:
-                intro = LANSTR.gold;
-                break;
-            case ActiveItem.TYPE_STONE:
-                intro = LANSTR.stone;
-                break;
-            case ActiveItem.TYPE_SP:
-                intro = LANSTR.sp;
-                break;
-            case ActiveItem.TYPE_PK:
-                intro = LANSTR.ninjacoin;
-                break;
-            case ActiveItem.TYPE_PK2:
-                intro = LANSTR.shadowcoin;
-                break;
-            case ActiveItem.TYPE_WORLD:
-                intro = LANSTR.warcoin;
-                break;
-            case ActiveItem.TYPE_UNION:
-                intro = LANSTR.unioncoin;
-                break;
-            case ActiveItem.TYPE_TEAMEXP:
-                intro = LANSTR.GiftView_teamexp;
-                break;
-        }
-        return intro;
+        return Activity.getRewardName({ type: item_type || ActiveItem.TYPE_ITEM, item_id: itemId }, "active");
     },
 
 
@@ -3251,23 +3216,27 @@ var BattlePassDevView = BaseLayer.extend({
         var slotFile = claimed ? 'claimed.png' : (premium ? 'premium.png' : 'free.png');
         this.art(root, slotFile, cx - 61, cy - 55, 122, 110);
 
-        // Item Icon (48 x 48) at (cx, cy + 18)
-        try {
-            var cfg = Config.item[reward.itemId];
-            var icon = cc.Sprite.create(reward.kind==='sp'?UiRes.icon_food:'#item_' + cfg.icon_id + '.jpg');
-            icon.setPosition(cx, cy + 18);
-            var size = icon.getContentSize();
-            icon.setScale(Math.min(46/size.width, 46/size.height));
-            root.addChild(icon);
-        } catch(ignore){}
+        // Item Icon (48 x 48) at (cx, cy + 18). Ảnh tra theo BẢNG SỐ HIỆU THƯỞNG (Activity.getItemIcon,
+        // số hiệu ActiveItem như lúc trao quà), không tra Config.item[itemId]: dòng tiền tệ có item_id = 0.
+        var iconFile = Activity.getItemIcon(reward, "active");
+        if(iconFile){
+            try {
+                var icon = cc.Sprite.create(iconFile);
+                icon.setPosition(cx, cy + 18);
+                var size = icon.getContentSize();
+                if(size.width && size.height) icon.setScale(Math.min(46/size.width, 46/size.height));
+                root.addChild(icon);
+            } catch(ignore){}
+        }
 
         // Amount Label at bottom-right of icon
         if(reward.amount > 1){
             this.text(root, '×' + reward.amount, cx + 20, cy + 4, 11, [255,235,160]);
         }
 
-        // Item Name at (cx, cy - 14)
-        var name = this.text(root, reward.name, cx, cy - 14, 11, [255,245,225]);
+        // Item Name at (cx, cy - 14) — tên tra từ ConfigData/LANSTR theo số hiệu thưởng, KHÔNG đọc
+        // `reward.name` (server chỉ gửi type/item_id/amount ⇒ trước đây in "undefined" ở cả 10 ô).
+        var name = this.text(root, Activity.getRewardName(reward, "active"), cx, cy - 14, 11, [255,245,225]);
         if(name.getContentSize().width > 105){
             name.setScale(105 / name.getContentSize().width);
         }

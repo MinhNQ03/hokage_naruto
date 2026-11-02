@@ -1,0 +1,39 @@
+
+== A. #126 — popup lên cấp KHÔNG được dựng khi đang ở cảnh trận
+PASS  A1 PvE (isFighting) hoãn popup, ghi pendingLevelUp 25→30 — {"popups":0,"pending":{"lv":25,"sp":100},"added":0}
+PASS  A1b về làng: hiện đúng 1 popup, pending đã xoá — {"popups":1,"pending":null,"added":1}
+PASS  A2 trận Đấu trường (FightScene, isFighting=false) KHÔNG dựng popup trên cảnh trận — {"popups":0,"pending":{"lv":25,"sp":100},"added":0}
+PASS  A2b trận Đấu trường: hoãn lại (pendingLevelUp) để hiện khi về làng — {"lv":25,"sp":100}
+PASS  A2c về làng: đúng 1 popup lên cấp 25→30 hiện Ở LÀNG — {"popups":1,"pending":null,"added":1}
+PASS  A3 ReplayScene: hoãn popup, không dựng trên cảnh xem lại — {"popups":0,"pending":{"lv":25,"sp":100},"added":0}
+PASS  A4 màn làng: popup hiện NGAY (không đổi hành vi cũ) — {"popups":1,"pending":null,"added":1}
+PASS  A4b màn làng: về làng lần nữa không hiện popup thứ hai (không lặp) — {"popups":1,"pending":null,"added":1}
+PASS  A5 mọi ca đều báo updateTeamLevel (icon cấp trên HUD đổi màu) — không hồi quy — pve=1 arena=1 village=1
+PASS  A6 đối chứng âm: Player.js trước khi sửa DỰNG popup giữa trận Đấu trường (bị bắt) — {"popups":1,"pending":null,"added":1}
+PASS  A6b đối chứng âm: bản cũ DỰNG popup trong cảnh xem lại trận — {"popups":1,"pending":null,"added":1}
+
+== B. #127 — khối "Quy tắc" không được vẽ RỖNG
+PASS  B1 ruleText: descble không có dấu phân cách ⇒ "" (không có nội dung luật) — {"value":""}
+PASS  B2 ruleText: phần sau "$" được lấy, ";" thành xuống dòng — "1. Mỗi lượt tốn 50.000 vàng\n2. Mỗi ngày 100 lượt"
+PASS  B3 ruleText: chấp nhận cả dấu "%" (định dạng cũ client hỗ trợ) — "a\nb"
+PASS  B4 ruleText: dấu phân cách nhưng vế sau rỗng ⇒ "" — ""
+PASS  B5 ruleText: thiếu descble ⇒ "" (không ném lỗi) — {"value":""}
+PASS  B6 ruleText: descble null ⇒ "" (không ném lỗi) — {"value":""}
+PASS  B7 descble của mock (không có luật): KHÔNG vẽ tiêu đề "Quy tắc" và KHÔNG tạo khung cuộn — {"ruleLabel":0,"ruleScroll":0,"labels":["Quay bằng vàng hoặc kim cương","NaN%off"]}
+PASS  B8 descble CÓ luật: vẽ đúng 1 tiêu đề + 1 khung cuộn (không mất tính năng) — {"ruleLabel":1,"ruleScroll":1,"labels":["Quay bằng vàng hoặc kim cương","1. Mỗi lượt tốn 50.000 vàng\n2. Mỗi ngày 100 lượt","NaN%off"]}
+PASS  B8b khung cuộn chỉ chứa nội dung luật đã tách — ["Quay bằng vàng hoặc kim cương","1. Mỗi lượt tốn 50.000 vàng\n2. Mỗi ngày 100 lượt","NaN%off"]
+PASS  B9 descble rỗng vế sau: không vẽ khối rỗng — {"ruleLabel":0,"ruleScroll":0,"labels":["x","NaN%off"]}
+PASS  B10 đối chứng âm: LotteryView trước khi sửa VẼ khung "Quy tắc" rỗng (bị bắt) — {"ruleLabel":1,"ruleScroll":1,"labels":["Quay bằng vàng hoặc kim cương","","NaN%off"]}
+
+== C. LuckyInfo: tên vòng quay đúng dạng "tên;phụ đề" (băng tiêu đề không trống)
+PASS  C1 LuckyInfo trả đủ vòng quay có trong sự kiện types=101 — ids=[9101,4003001,4004001]
+PASS  C2 mỗi vòng quay: name = tiêu đề sự kiện CỦA CHÍNH NÓ, vế sau không rỗng
+PASS  C3 mỗi vòng quay có bảng thưởng (items[id] khác rỗng)
+PASS  C4 vòng quay 9101: khối "Quy tắc" chỉ có khi server có nội dung luật — rule="" label=0 scroll=0
+      vòng quay 9101: server (mock) KHÔNG có nội dung luật trong basic.descble ⇒ ẩn khối (nguồn luật thật: chưa xác định)
+PASS  C4 vòng quay 4003001: khối "Quy tắc" chỉ có khi server có nội dung luật — rule="" label=0 scroll=0
+      vòng quay 4003001: server (mock) KHÔNG có nội dung luật trong basic.descble ⇒ ẩn khối (nguồn luật thật: chưa xác định)
+PASS  C4 vòng quay 4004001: khối "Quy tắc" chỉ có khi server có nội dung luật — rule="" label=0 scroll=0
+      vòng quay 4004001: server (mock) KHÔNG có nội dung luật trong basic.descble ⇒ ẩn khối (nguồn luật thật: chưa xác định)
+
+TỔNG: 28 PASS / 0 FAIL
