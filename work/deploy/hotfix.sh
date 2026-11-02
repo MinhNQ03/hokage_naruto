@@ -42,7 +42,7 @@ OUT=${HOTFIX_OUT:-$REPO/work/hotfix-out}
 SSH_READY=0
 TMP_SRC=""
 
-usage() { sed -n '2,26p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,22p' "$0"; exit "${1:-0}"; }
 die() { printf 'LỖI: %s\n' "$*" >&2; exit 1; }
 log() { printf '[hotfix] %s\n' "$*"; }
 cleanup() { if [ -n "$TMP_SRC" ]; then rm -rf "$TMP_SRC"; fi; return 0; }

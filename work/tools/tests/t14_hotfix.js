@@ -468,6 +468,21 @@ async function main() {
   check("máy ở bản lùi 1.0.5.3 lên 1.0.5.4: mọi tệp cần tải GET 200 đúng md5", u34.bad.length === 0 && u34.updated, JSON.stringify(u34.bad));
   check("máy ở 1.0.5.3 sau khi áp = nội dung 1.0.5.2", JSON.stringify(diffState(st3, target2b).wrong) === "[]", diffState(st3, target2b).wrong.join(","));
 
+  const rbChanges = readJson(path.join(OUT_RB, "vn/1.0.5.3/changes.json"));
+  check("changes.json ghi rõ giới hạn: khoá chỉ có ở bản sau mà gói không có (tệp thừa không nạp)",
+    (rbChanges.unrepairableKeys || []).indexOf("src/new.js") >= 0, (rbChanges.unrepairableKeys || []).join(","));
+  check("changes.json của bộ lùi ghi bản đích + version mới", rbChanges.target === "1.0.5.1" && rbChanges.version === "1.0.5.3");
+
+  // E3: dựng bộ lùi từ bản đã tải sẵn trên máy dev (--from), không cần đọc VPS (--dry-run)
+  const fromCopy = path.join(tmp, "fromcopy");
+  fs.cpSync(path.join(remoteRoot, "vn"), fromCopy, { recursive: true, dereference: false });
+  const rbFrom = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--rollback", "--from", fromCopy,
+    "--to", "1.0.5.1", "--base", base, "--out", path.join(tmp, "outfrom"), "--dry-run"],
+  { env: Object.assign({}, process.env, { SSH_BIN: "/bin/false" }) });
+  check("--rollback --from <bản đã tải> dựng được bộ lùi ở máy dev, --dry-run không gọi mạng",
+    rbFrom.code === 0 && fs.existsSync(path.join(tmp, "outfrom/vn/1.0.5.5/project.manifest")),
+    rbFrom.out.split("\n").filter((l) => /roll-forward|LỖI/.test(l)).join(" | ").slice(0, 140));
+
   // ================================================================ F. ĐỐI CHỨNG ÂM cơ chế CŨ
   log("F. Đối chứng âm: lùi bản bằng SYMLINK (cơ chế cũ) KHÔNG tới được máy");
   const rmRollbackCmd = run("bash", [path.join(WORK, "deploy/hotfix_remote.sh"), remoteRoot, "rollback", "vn"]);
