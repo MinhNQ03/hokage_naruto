@@ -852,27 +852,7 @@ var FightLayer = cc.Layer.extend({
      * Trả "" khi chưa có biên bản: server KHÔNG được bịa replay.
      */
     arenaReplayData: function(bm) {
-        var rd = bm && bm.replaydata;
-        if (!rd || typeof rd.modlestr !== "string" || !rd.modlestr || !rd.data) return "";
-        // Độ dài trận: BattleManager.battleEnd() đặt `maxframetime` = 0 khi trận kết thúc vì HẾT MÁU
-        // (`_runningout` còn 0 lúc đó — chỉ trận hết giờ mới có số > 0). Lấy mốc frame CUỐI đã ghi, đúng
-        // độ dài trận và đúng cái ReplayScene cần để dừng ở cuối trận.
-        var mf = Number(rd.data.maxframetime) || 0;
-        if (!(mf > 0)) {
-            for (var k in rd.data) {
-                var n = Number(k);
-                if (n > mf) mf = n;
-            }
-        }
-        if (!(mf > 0)) return "";
-        var rec = {};
-        try { rec = JSON.parse(rd.getStringFromData()); } catch (e) { return ""; }
-        // Ba trường client đòi khi phát lại (PkTeamSet.js:605) — cùng bộ kiểm với ReplayScene.
-        rec.seed = Number(bm.arenaSeed) || 0;
-        rec.arena_protocol = 2;
-        rec.maxframetime = mf;
-        rec.result = !!bm.result;
-        try { return JSON.stringify(rec); } catch (e) { return ""; }
+        return arenaReplayJson(bm);
     },
 
     /**
@@ -913,6 +893,13 @@ var FightLayer = cc.Layer.extend({
      */
     finishArenaFight: function() {
         var bm = this.bmList && this.bmList[0];
+        // J64: thoát giữa một ván Lôi Đài = chỉ bỏ phần XEM; ShadowArenaLocal mô phỏng nốt ván đang chạy
+        // và CẢ các ván còn lại bằng chính engine (cùng seed), rồi báo kết quả thật của cả trận.
+        if (bm && bm.darkArenaMatch && !bm.darkLeft && typeof ShadowArenaLocal !== "undefined") {
+            ShadowArenaLocal.finishAll(bm, this);
+            return;
+        }
+        if (bm && bm.darkArenaMatch) return; // ván đã xong, đang mở ván kế / đã báo server
         if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
         var mgr = BattleManager.shared();
         if (mgr && mgr.isBattleInRunning) {
@@ -946,6 +933,14 @@ var FightLayer = cc.Layer.extend({
         }
 
         var bm = bmlist[0];
+        // J64: Lôi Đài 3 ván — mỗi ván một FightScene (Đội 1/2/3 đấu T1/T2/T3 địch). Kết quả + biên bản
+        // gom vào bm.darkArenaMatch; ShadowArenaLocal mở ván kế và chỉ báo server ở ván 3. Không đi qua
+        // đường ArenaFightReport một trận của #117.
+        if (bm.darkArenaMatch && typeof ShadowArenaLocal !== "undefined") {
+            var darkLayer = this;
+            juggler.delayCall(function() { ShadowArenaLocal.roundEnd(bm, darkLayer); }, 0);
+            return;
+        }
         if (bm.chapterid > 60000 && bm.chapterid < 60016) // 忍界争霸
         {
             this.expeditionEndHandler(bm);
@@ -1742,6 +1737,35 @@ CharacterLayer.create = function() {
         return layer;
     }
     return null;
+};
+
+/**
+ * Biên bản replay của MỘT trận vừa chạy — MỘT chỗ sinh, dùng cho cả Đấu trường (#117/#119) và Lôi Đài
+ * 3 ván (J64): FightLayer báo kết quả, và ShadowEmbattleView gom 3 ván (kể cả phần mô phỏng nốt khi
+ * người chơi thoát giữa trận). Trả "" khi chưa có biên bản: server KHÔNG được bịa replay.
+ */
+arenaReplayJson = function(bm) {
+    var rd = bm && bm.replaydata;
+    if (!rd || typeof rd.modlestr !== "string" || !rd.modlestr || !rd.data) return "";
+    // Độ dài trận: BattleManager.battleEnd() đặt `maxframetime` = 0 khi trận kết thúc vì HẾT MÁU
+    // (`_runningout` còn 0 lúc đó — chỉ trận hết giờ mới có số > 0). Lấy mốc frame CUỐI đã ghi, đúng
+    // độ dài trận và đúng cái ReplayScene cần để dừng ở cuối trận.
+    var mf = Number(rd.data.maxframetime) || 0;
+    if (!(mf > 0)) {
+        for (var k in rd.data) {
+            var n = Number(k);
+            if (n > mf) mf = n;
+        }
+    }
+    if (!(mf > 0)) return "";
+    var rec = {};
+    try { rec = JSON.parse(rd.getStringFromData()); } catch (e) { return ""; }
+    // Ba trường client đòi khi phát lại (PkTeamSet.js:605) — cùng bộ kiểm với ReplayScene.
+    rec.seed = Number(bm.arenaSeed) || 0;
+    rec.arena_protocol = 2;
+    rec.maxframetime = mf;
+    rec.result = !!bm.result;
+    try { return JSON.stringify(rec); } catch (e) { return ""; }
 };
 
 /**

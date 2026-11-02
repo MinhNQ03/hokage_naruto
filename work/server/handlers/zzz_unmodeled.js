@@ -24,7 +24,8 @@ module.exports = {
   // Điểm bóng tối theo mùa, mỏ kho báu (gán/thu hồi ninja), lượt đánh ải.
   // (NoEndSkipLayer KHÔNG còn ở đây: T11e #92 đã model — bỏ tầng trừ NOEND_TOWER_SKIP_COST_COIN, xem
   // handlers/zz_modes.js.)
-  ReceiceDarkArenaRecordPoint: () => chuaCo("điểm bóng tối theo mùa"),
+  // J63 (#137): `ReceiceDarkArenaRecordPoint` (nút "Nhận" của Lôi Đài) ĐÃ MODEL — trừ điểm tích luỹ +
+  // cộng Xu Kage ở handlers/zzz_dark_arena.js + server/dark_arena.js. Chỉ bản LIÊN SERVER còn chưa có.
   CrossReceiceDarkArenaRecordPoint: () => chuaCo("điểm bóng tối liên server"),
   HeroRecall: () => chuaCo("thu hồi ninja khỏi mỏ"),
   ResetTreasureLinneup: () => chuaCo("đội hình kho báu"),

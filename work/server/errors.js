@@ -54,6 +54,11 @@ const CODE = {
   ARENA_CD: 20005,       // Chưa hết thời gian chờ (PkView.TIME_COLD = 600 s)
   ARENA_FOE: 20003,      // Chưa tìm thấy đối thủ
   ARENA_SELF: 20007,     // Không thể khiêu chiến bản thân
+  // J63 (#137): Lôi Đài đóng cửa 0h–8h — 20008 đúng dòng client "00:00 đến 08:00 không thể khiêu
+  // chiến" (`ShadowExplain_rule` điều 12; client KHÔNG có check giờ nên server là nơi duy nhất kiểm).
+  DARK_ARENA_CLOSED: 20008,
+  // J63 (#137): Xu Kage chạm trần — `error_65014` "Duel Coin đã đạt đến mức tối đa…" của client.
+  DARK_ARENA_MAX_POINT: 65014,
   SHOP_MISSING: 21000, // Shop không tồn tại
   SHOP_ITEM_MISSING: 21002, // Không tìm thấy vật phẩm
   SHOP_SOLD: 21003,    // Vật phẩm đã được mua
@@ -258,6 +263,16 @@ const E = {
   arenaFoe: () => e(CODE.ARENA_FOE, "Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường"),
   arenaSelf: () => e(CODE.ARENA_SELF, "Không thể khiêu chiến chính mình"),
   arenaFull: () => e(CODE.ARENA_FOE, "Bảng xếp hạng Đấu Trường đã kín chỗ, vui lòng thử lại sau"),
+  // ---- Lôi Đài Kage (bóng tối) — J63/#137, luật ở docs/game_spec/dau_truong.md §2, client ShadowView.
+  darkArenaNoFight: () => e(CODE.ARENA_NO_FIGHT, "Bạn đã dùng hết lượt khiêu chiến Lôi Đài hôm nay"),
+  darkArenaCd: (left) => e(CODE.ARENA_CD, "Chưa hết thời gian chờ giữa hai trận Lôi Đài"
+    + (left === undefined ? "" : " (còn " + Math.ceil(Number(left)) + " giây)")),
+  darkArenaFoe: () => e(CODE.ARENA_FOE, "Chưa tìm thấy đối thủ này trong bảng xếp hạng Lôi Đài"),
+  // `ShadowExplain_rule` điều 12 "0h~8h không thể khiêu chiến" — đúng dòng client error_20008.
+  darkArenaClosed: () => e(CODE.DARK_ARENA_CLOSED, "Từ 0 giờ đến 8 giờ sáng không thể khiêu chiến Lôi Đài"),
+  // `DARK_ARENA_OPEN_LV` = 52 (MainScene.js:2375 chặn ở client; server vẫn phải kiểm — T3q5).
+  darkArenaLv: (need) => e(CODE.NO_LEVEL, withNeed("Chưa đủ cấp đội để vào Lôi Đài Kage", need)),
+  darkArenaMaxPoint: () => e(CODE.DARK_ARENA_MAX_POINT, "Xu Kage đã đạt mức tối đa, không thể nhận thêm"),
 
   // ---- features this test build cannot do (T1c3: an honest "not here", never a fake success) ----
   unsupported: (what) => e(CODE.UNSUPPORTED, "Tính năng " + what + " cần máy chủ thật — bản test này chưa hỗ trợ"),

@@ -127,6 +127,9 @@ const dailyWindows = (st) => dailyBag(st).sp;
 // người chơi coi như không vào được chế độ đó nữa. Một chỗ duy nhất reset chúng, cùng mốc 05:00.
 function resetDayCounters(st) {
   if (st.arena) st.arena.fight_count = 0;
+  // Lôi Đài (J63/#137): 5 lượt miễn phí/ngày, "5h sáng sẽ làm mới" — ShadowExplain_rule điều 9.
+  // Hạng + Xu Kage đã tích là TIẾN ĐỘ nên KHÔNG reset.
+  if (st.misc && st.misc.darkArena) st.misc.darkArena.fightCount = 0;
   if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) st.goods2Count[k] = 0;
   if (st.misc) st.misc.shopSold = {};
   // Cứ Điểm: lượt chiếm / lượt cướp trong ngày (MineralExplain_5 "làm mới mỗi ngày").

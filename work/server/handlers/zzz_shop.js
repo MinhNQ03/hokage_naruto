@@ -62,7 +62,9 @@ function shopLevelFail(shopType) {
   return E.shopLevel(need);
 }
 const GOODS_TYPE = { 1: "sp", 2: "gold" }; // goods2 type -> currency field
-const GOODS_SUPPORTED = new Set([1, 2, 3, 10]); // stamina, gold, arena fights, skill points
+// type 3 = lượt Đấu trường, 10 = điểm kỹ năng, 14 = lượt Lôi Đài (goods2 12001 "影之竞技场购买N次",
+// value 3 lượt) — J63/#137: thiếu 14 nên nút "Mua" của Lôi Đài chỉ hiện "chưa hỗ trợ".
+const GOODS_SUPPORTED = new Set([1, 2, 3, 10, 14]); // stamina, gold, arena fights, skill points, dark fights
 const sold = () => S.miscGet("shopSold", () => ({}));
 const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
@@ -103,6 +105,10 @@ module.exports = {
     // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS
     // - fightCount), so buying extra fights lowers it instead of raising it.
     else if (type === 3) S.arena.fight_count = Math.max(0, S.arena.fight_count - n);
+    // Lôi Đài: cùng nghĩa "số lượt ĐÃ dùng" (ShadowView còn lại = 5 - fightCount) nhưng là bộ đếm
+    // RIÊNG (server/dark_arena.js) — trước đây goods2 12001 bị từ chối, và nếu gộp vào arena.fight_count
+    // thì mua lượt Lôi Đài lại làm tăng lượt Đấu trường (J63/#137).
+    else if (type === 14) require("../dark_arena").addFights(n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
     else { sold()[REFRESH_SHOP[id]] = {}; refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
     S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
