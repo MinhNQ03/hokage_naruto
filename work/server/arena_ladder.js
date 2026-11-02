@@ -260,6 +260,22 @@ function at(rank, serverId) {
 // phải KHÁC lần trước — nút "Đổi" (PkView.onChange) trước đây gọi lại cùng một danh sách cố định nên
 // bấm không đổi gì (#116). Dải quá hẹp (hạng sát đỉnh) thì đành dùng lại hạng cũ.
 // `count` = số ô cần (Đấu trường 5, Lôi Đài 3 — J71 #145 dùng CHUNG luật "Đổi" để không chép lại).
+// Dải hạng ĐỐI THỦ hợp lệ: LUÔN hạng CAO HƠN mình (hạng nhỏ hơn = cao hơn, luật điều 7 Lôi Đài).
+// J79: dải cũ chỉ `step * TEAM_SIZE` với step = round(r/25) ⇒ ở hạng cao (r dưới ~40, step = 1) dải
+// chỉ 5 hạng, trừ danh sách cần tránh là gần hết ⇒ nút "Đổi" giữ nguyên hạng sát mình. Nay dải tối
+// thiểu `max(step * TEAM_SIZE, want * 4)` hạng (want = số ô đối thủ cần bốc). Lôi Đài
+// (`dark_arena.rankBand`) bắt buộc dùng CHUNG hàm này để hai màn không lệch dải.
+function rankBand(myRank, count) {
+  const r = Number(myRank) || 0;
+  if (r < 2) return [];
+  const want = Math.max(1, Number(count) || TEAM_SIZE);
+  const step = r <= 6 ? 1 : Math.max(1, Math.round(r / 25));
+  const lo = r <= 6 ? 1 : Math.max(1, r - Math.max(step * TEAM_SIZE, want * 4));
+  const out = [];
+  for (let x = lo; x < r; x++) out.push(x);
+  return out;
+}
+
 function matchRanks(myRank, prev, rnd, count) {
   const r = Number(myRank) || 0;
   const want = Math.max(1, Number(count) || TEAM_SIZE);
@@ -275,24 +291,24 @@ function matchRanks(myRank, prev, rnd, count) {
     return fresh.concat(pool.filter((x) => !fresh.includes(x))).slice(0, want);
   }
   const rand = typeof rnd === "function" ? rnd : Math.random;
-  const step = Math.max(1, Math.round(r / 25));
-  const lo = Math.max(1, r - step * TEAM_SIZE);
-  const hi = r - 1;
-  const out = [];
-  for (let i = 0; i < 400 && out.length < want; i++) {
-    const x = lo + Math.floor(rand() * (hi - lo + 1));
-    if (x < 1 || x >= r || out.includes(x) || avoid.has(x)) continue;
-    out.push(x);
+  const band = rankBand(r, want);
+  // Ưu tiên toàn hạng CHƯA dùng ở lần NGAY TRƯỚC ⇒ danh sách mới chắc chắn khác hẳn lần trước.
+  // Dải không đủ hạng mới thì bốc thêm NGẪU NHIÊN trong cả dải (không bốc từ hi xuống như trước —
+  // đó là lý do danh sách luôn giữ hạng sát mình).
+  const bag = (band.filter((x) => !avoid.has(x)).length >= want ? band.filter((x) => !avoid.has(x)) : band).slice();
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const t = bag[i]; bag[i] = bag[j]; bag[j] = t;
   }
-  // Dải hẹp tới mức không còn đủ hạng mới: lấy nốt các hạng còn lại (chấp nhận trùng lần trước).
-  for (let x = hi; x >= lo && out.length < want; x--) if (!out.includes(x)) out.push(x);
-  return out.sort((a, b) => a - b);
+  return bag.slice(0, want).sort((a, b) => a - b);
 }
 
 module.exports = {
   NAME, MAX_RANK, START_MIN, START_MAX, OPEN_LV, NPC_BASE, TEAM_SIZE, BANDS,
   bag, ensureLoaded, save, idle, rankOf, holder, ensureRank, swapWin, unswap, setRank, purge, remove,
   isNpcId, npcRankOf, npcId, npcRow, npcTeam, qualityAt, levelAt, teamPower, saveCard, cardOf, at, matchRanks,
+  // J79: dải hạng dùng CHUNG cho Đấu trường + Lôi Đài (dark_arena.rankBand).
+  rankBand,
   // J63: tên NPC sinh từ bảng config lastname/male_firstname — dùng CHUNG cho Lôi Đài (dark_arena.js)
   // thay vì chép lại luật đặt tên.
   npcName,

@@ -183,16 +183,11 @@ const foeAvatar = (rank) => {
   const recs = roster(rank);
   return heroIcon(recs && recs[0] && recs[0].hero_id);
 };
-// Dải hạng ĐỐI THỦ hợp lệ khi đổi hạng (cùng dải `arena_ladder.matchRanks` dùng): LUÔN cao hơn mình
-// (hạng nhỏ hơn = cao hơn, luật điều 7). Sát đỉnh (r ≤ 6) là các hạng 1..r-1 còn lại.
+// Dải hạng ĐỐI THỦ hợp lệ khi đổi hạng: LUÔN cao hơn mình (hạng nhỏ hơn = cao hơn, luật điều 7).
+// J79: dùng CHUNG một hàm với Đấu trường (`arena_ladder.rankBand`) — trước đây chép lại công thức nên
+// sửa dải ở một màn thì màn kia lệch; sát đỉnh (r ≤ 6) là các hạng 1..r-1 còn lại.
 function rankBand(myRank) {
-  const r = Number(myRank) || 0;
-  if (r < 2) return [];
-  const step = r <= 6 ? 1 : Math.max(1, Math.round(r / 25));
-  const lo = r <= 6 ? 1 : Math.max(1, r - step * TEAMS);
-  const out = [];
-  for (let x = lo; x < r; x++) out.push(x);
-  return out;
+  return LADDER.rankBand(myRank, TEAMS);
 }
 function foeRanks() {
   const bag = foeBag();

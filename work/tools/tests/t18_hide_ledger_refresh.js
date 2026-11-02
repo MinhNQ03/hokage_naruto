@@ -141,6 +141,93 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
       JSON.stringify(cross.data || {}) === "{}" || JSON.stringify(cross.data || {}).indexOf("[]") >= 0 || !cross.data,
       JSON.stringify(cross.data));
 
+    // ---------------------------------------------------------------- B9-B12 (J79): mức HÀM THUẦN
+    // Hạng cao (dưới ~40) bấm "Đổi" chỉ đổi được 1 đối thủ, có lúc ra y nguyên. Gốc: dải cũ
+    // `lo = r - step*TEAM_SIZE` (step = round(r/25)) quá hẹp, trừ danh sách cần tránh là gần hết dải,
+    // phần thiếu lại bốc TỪ hi XUỐNG nên luôn giữ hạng sát mình. Nay dải tối thiểu want*4 và bốc ngẫu
+    // nhiên. Test gọi thẳng `arena_ladder.matchRanks(..., rnd, count)` với rnd ghim seed.
+    const LADDER2 = require("../../server/arena_ladder");
+    const seeded = (seed) => {
+      let s = seed >>> 0;
+      return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    };
+    // Công thức CŨ (đối chứng âm) — chép đúng thân hàm trước J79.
+    const oldMatch = (myRank, prev, rnd, count) => {
+      const r = Number(myRank) || 0;
+      const want = Math.max(1, Number(count) || 5);
+      if (!r) return [];
+      const avoid = new Set((prev || []).map(Number).filter((x) => x >= 1 && x < r));
+      if (r <= 6) {
+        const all = [1, 2, 3, 4, 5, 6].filter((x) => x !== r);
+        const higher = all.filter((x) => x < r);
+        const pool = higher.length >= want ? higher : all;
+        const fresh = pool.filter((x) => !avoid.has(x));
+        return fresh.concat(pool.filter((x) => !fresh.includes(x))).slice(0, want);
+      }
+      const step = Math.max(1, Math.round(r / 25));
+      const lo = Math.max(1, r - step * 5);
+      const hi = r - 1;
+      const out = [];
+      for (let i = 0; i < 400 && out.length < want; i++) {
+        const x = lo + Math.floor(rnd() * (hi - lo + 1));
+        if (x < 1 || x >= r || out.includes(x) || avoid.has(x)) continue;
+        out.push(x);
+      }
+      for (let x = hi; x >= lo && out.length < want; x--) if (!out.includes(x)) out.push(x);
+      return out.sort((a, b) => a - b);
+    };
+    const runs = (fn, r, count, seed) => {
+      const rnd = seeded(seed);
+      const out = [];
+      let prev = [];
+      for (let i = 0; i < 20; i += 1) { const cur = fn(r, prev, rnd, count); out.push(cur); prev = cur; }
+      return out;
+    };
+    const changedAvg = (lists) => {
+      let sum = 0;
+      for (let i = 1; i < lists.length; i += 1) {
+        const beforeSet = new Set(lists[i - 1]);
+        sum += lists[i].filter((x) => !beforeSet.has(x)).length;
+      }
+      return sum / (lists.length - 1);
+    };
+    const identicalPair = (lists) => lists.some((l, i) => i > 0 && l.join(",") === lists[i - 1].join(","));
+    for (const [count, ranks] of [[3, [8, 12, 20, 30, 50]], [5, [12, 30]]]) {
+      for (const r of ranks) {
+        const got = runs(LADDER2.matchRanks, r, count, 1000 + r * 7 + count);
+        const bad = [];
+        if (got.some((l) => l.length !== count)) bad.push("số ô khác " + count);
+        if (got.some((l) => new Set(l).size !== l.length)) bad.push("trùng hạng trong danh sách");
+        if (got.some((l) => l.some((x) => !(x >= 1 && x < r)))) bad.push("có hạng KHÔNG cao hơn mình");
+        if (identicalPair(got)) bad.push("có lần Đổi ra y nguyên lần trước");
+        const avg = changedAvg(got);
+        if (avg < (2 / 3) * count) bad.push("trung bình chỉ đổi " + avg.toFixed(2) + "/" + count);
+        H.check("B9 count " + count + " hạng " + r + ": 20 lần Đổi liên tiếp lần nào cũng KHÁC lần trước, "
+          + "trung bình đổi >= 2/3 số đối thủ, mọi hạng nhỏ hơn " + r,
+          bad.length === 0, bad.length ? bad.join("; ") + " " + JSON.stringify(got.slice(0, 4)) : "avg đổi " + avg.toFixed(2) + "/" + count);
+
+        // Đối chứng âm: phép kiểm B9 PHẢI FAIL với công thức cũ. Ở count 3 công thức cũ vẫn đổi được
+        // đúng 2/3 (ngưỡng) nên phải kiểm thêm GỐC: dải cũ chỉ `step*5` hạng (5 hạng ở hạng cao), hẹp
+        // hơn mức tối thiểu `want*4` mà đề bài chốt ⇒ không đủ chỗ bốc.
+        const old = runs(oldMatch, r, count, 1000 + r * 7 + count);
+        const oldBand = Math.min(r - 1, 5 * Math.max(1, Math.round(r / 25)));
+        const oldBad = identicalPair(old) || changedAvg(old) < (2 / 3) * count
+          || old.some((l) => l.length !== count) || oldBand < count * 4;
+        H.check("B10 ĐỐI CHỨNG ÂM hạng " + r + " count " + count + ": công thức CŨ vi phạm phép kiểm B9",
+          oldBad, "avg đổi " + changedAvg(old).toFixed(2) + "/" + count + " · dải cũ " + oldBand + " hạng (tối thiểu "
+          + count * 4 + ")" + (identicalPair(old) ? " · có lần y nguyên" : "") + " " + JSON.stringify(old.slice(0, 3)));
+      }
+    }
+    // Lôi Đài phải dùng CHUNG dải với Đấu trường (không chép công thức riêng) — kiểm tĩnh lẫn hành vi.
+    const darkSrc = fs.readFileSync(path.join(ROOT, "server/dark_arena.js"), "utf8");
+    H.check("B11 Lôi Đài dùng CHUNG dải hạng: dark_arena.rankBand gọi LADDER.rankBand (không tự tính lo)",
+      /function rankBand\(myRank\)\s*\{\s*return LADDER\.rankBand\(myRank, TEAMS\);\s*\}/.test(darkSrc)
+      && !/const lo = r <= 6 \? 1 : Math\.max\(1, r - step \* TEAMS\)/.test(darkSrc));
+    H.check("B12 dải hạng tối thiểu = max(step*TEAM_SIZE, want*4) và LUÔN chỉ hạng cao hơn mình",
+      JSON.stringify(LADDER2.rankBand(20, 5)) === JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+      && LADDER2.rankBand(105, 5).length === 20 && LADDER2.rankBand(1, 5).length === 0,
+      "r20 ⇒ " + JSON.stringify(LADDER2.rankBand(20, 5)) + " · r105 ⇒ " + LADDER2.rankBand(105, 5).length + " hạng");
+
     // ================================================================ C. #146 ẩn server
     // Nhân vật của `player` ĐÃ ở server 1 ⇒ đây chính là ca "người đã có nhân vật ở server bị ẩn".
     const sess = await session(player.username, player.password);
