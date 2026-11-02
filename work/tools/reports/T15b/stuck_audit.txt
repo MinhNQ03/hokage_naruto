@@ -1,0 +1,22 @@
+client sends 247 lệnh; mock có 268 handler
+SKIP  GMSendCrossGroupFightSeasonRankAward — lệnh GM liên server, đã đóng
+SKIP  LimitedArenaBuyFights — như LimitedArenaInfo
+SKIP  LimitedArenaClearCD — như LimitedArenaInfo
+SKIP  LimitedArenaFight — như LimitedArenaInfo
+SKIP  LimitedArenaHistory — như LimitedArenaInfo
+SKIP  LimitedArenaInfo — màn Đấu trường giới hạn chỉ mở lại sau replay (MainScene.js:1416), không có lối vào từ UI
+SKIP  LimitedArenaLineup — như LimitedArenaInfo
+SKIP  LimitedArenaOpponents — như LimitedArenaInfo
+SKIP  LimitedArenaRank — như LimitedArenaInfo
+SKIP  Login — index.js xử lý riêng (session -> nhân vật Postgres), không nằm trong bảng handler
+SKIP  LsvChatReplay — phát lại đoạn chat = dữ liệu ghi âm, mock không có; client không chờ
+SKIP  SetCsGroupFightStatus — đấu bang liên server đã đóng (CrossServerStatus enabled:false)
+cặp Before*/After* client dùng: NinjaFight, NoEndTowerFight, PlunderTreasure, SchoolFight, TaskFight, TowerFight, Fight, SpecialFight
+HANDOFF modules/guide/NewChapter.js -> modules/login/LoginLogic.js (bỏ qua phim mở đầu -> LoginLogic.initPlayerStart())
+HANDOFF modules/guide/NewbieGuide.js -> modules/login/LoginLogic.js (hết đoạn phim hướng dẫn -> LoginLogic.initPlayerStart())
+HANDOFF modules/treasureBox/TreasurePopup.js -> modules/treasureBox/TreasureBoxView.js (mua lại -> BuyBox, listener TreasureBoxView.js:179 xoá loading)
+file có Loading.add mà không ai xoá loading: 0
+reply đúng 1 lần: 247/247 lệnh
+reply trùng lặp: 0
+
+stuck_audit: PASS
