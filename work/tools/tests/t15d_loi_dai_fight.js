@@ -14,7 +14,7 @@
 //       node work/tools/tests/t15d_loi_dai_fight.js
 const path = require("path");
 const PORTS = require("../ports");
-const SCHEMA = process.env.T15D_SCHEMA || "j93";
+const SCHEMA = process.env.T15D_SCHEMA || PORTS.schema("t15d_fight");
 const DB = PORTS.testDatabase();
 process.env.PGDATABASE = DB;
 process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";

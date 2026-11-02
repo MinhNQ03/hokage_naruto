@@ -158,6 +158,7 @@ pass("câu lỗi đọc được (tiếng Việt, đúng lý do): " + textChecks
 // tiền" is never a message nobody verified (auto-derived: a new charging file FAILS until covered).
 const CHARGING = serverFiles.filter((p) => /(S\.charge\(|E\.gold\(|E\.stone\(|E\.sp\(|E\.money\()/.test(stripComments(fs.readFileSync(p, "utf8")))).map(rel);
 const SCENARIO_FILES = new Set();
+const HIRE_TMP = { key: "", heroId: 0 };   // hire_key do setup của kịch bản #135 dựng
 const SCENARIOS = [
   { file: "handlers/z_seed_fight.js", cmd: "BeforeFight", params: [50011, 1, "10070"], drain: "sp", want: CODE.NO_SP, note: "vào ải khi hết thể lực" },
   { file: "handlers/zzz_tasks.js", cmd: "TaskSweep", params: [], drain: "sp", want: CODE.NO_SP, note: "quét nhiệm vụ khi hết thể lực" },
@@ -180,6 +181,10 @@ const SCENARIOS = [
   { file: "handlers/zz_guild.js", cmd: "GuildDonate", params: ["gold"], drain: "gold", want: CODE.NO_GOLD,
     note: "quyên góp bang bằng vàng khi hết vàng", setup: (st) => { guildSetup(st); } },
   { file: "handlers/z_seed_heroes.js", cmd: "UseItem", params: (st) => [compoundChip(), 0, 1], drain: "gold", want: CODE.NO_GOLD, note: "ghép mảnh khi hết vàng", setup: (st) => { chipSetup(st); } },
+  // #135: tiền thuê lính do `guild_store.payHire()` trừ (file trừ tiền KHÔNG phải handler) — trước đây
+  // không có kịch bản nào chạm chỗ này nên câu "không đủ vàng" chưa từng được kiểm.
+  { file: "guild_store.js", cmd: "BeforeNinjaFight", params: () => [HIRE_TMP.heroId, HIRE_TMP.key], drain: "gold", want: CODE.NO_GOLD,
+    note: "thuê lính của bang hội khi hết vàng (guild_store.payHire)", setup: (st) => { HIRE_TMP.key = hireSetup(st); HIRE_TMP.heroId = Number(Object.keys(st.heroes)[0]); } },
   // state.js `charge()` is the shared helper every command above goes through, so it is covered by
   // them (no command of its own to call).
 ];
@@ -261,6 +266,23 @@ function guildSetup(st) {
   st.attr.team_lv = 30;
   S.setPlayerId(9001);
   return guild.create("KiemThuBang", 20806);
+}
+
+// #135 lính cho thuê: `payHire()` trong `guild_store.js` là chỗ DUY NHẤT trừ vàng khi dùng lính của
+// người khác (`BeforeNinjaFight [hero, hire_key]` / `BeforePlunderTreasure [..., hire_key]`). Dựng
+// đúng đường của game: 9001 tạo bang + phái lính bằng handler `SetHire`, 9002 vào cùng bang, người
+// ĐANG CHƠI là 9002. Trả về hire_key của lính 9001 để kịch bản gọi BeforeNinjaFight như client.
+function hireSetup(st) {
+  const guild = require(path.join(SERVER, "guild_store"));
+  guild.bag().guilds = {};
+  st.attr.team_lv = 30;
+  S.setPlayerId(9001);
+  const g = guild.create("KiemThuHire", 20806);
+  const heroId = Number(Object.keys(st.heroes)[0]);
+  handlers.SetHire([heroId]);            // 9001 phái lính (ghi rec đúng dạng guild_store.hires)
+  guild.join(g, 9002);                   // 9002 là thành viên cùng bang
+  S.setPlayerId(9002);                   // người thuê lính = người đang chơi lệnh
+  return guild.hireKey(9001, heroId);
 }
 
 // Run the shortfall scenarios: gold/stone/sp (and the point currencies) set to 0 first.

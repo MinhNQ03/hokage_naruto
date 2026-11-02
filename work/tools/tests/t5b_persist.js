@@ -380,8 +380,10 @@ async function waitFor(pred, timeoutMs = 6000) {
 
   // a command that answers with an error writes nothing
   const before = rows.length;
-  r = await a2.ask("BuyGoods2", [12001]);       // "chưa model" -> error, không mất kim cương
-  check(r.error, "lệnh lỗi trả pkg.error (BuyGoods2 12001)");
+  // J63 đã model goods2 12001 (mua lượt Lôi Đài) nên lệnh đó giờ THÀNH CÔNG; lấy mã hàng KHÔNG có
+  // trong cửa hàng (0) — server luôn từ chối 21002 "Mục này không có trong cửa hàng", không đổi state.
+  r = await a2.ask("BuyGoods2", [0]);           // mã hàng rỗng -> error, không mất kim cương
+  check(r.error, "lệnh lỗi trả pkg.error (BuyGoods2 0: " + ((r.error || {}).msg || "") + ")");
   await sleep(600);
   const after = (await ledgerRows(A.id)).length;
   check(after === before, "lệnh trả lỗi không ghi gì vào ledger (" + before + " → " + after + " dòng)");

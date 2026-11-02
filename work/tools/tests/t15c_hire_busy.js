@@ -34,12 +34,15 @@ const ADMIN_DIR = path.join(__dirname, "../../admin");
 const ROOT = path.join(__dirname, "../..");
 const REPO = path.join(ROOT, "..");
 const CLIENT = path.join(ROOT, "client/src");
-const PORT = Number(process.env.MOCK_PORT || 38000);
+// Cổng + schema RIÊNG: test này tự bật/tắt mock và DROP schema của nó, nên không được dùng cổng/schema
+// của mảnh regress (trước đây lấy `MOCK_PORT` ⇒ mock tự spawn chết EADDRINUSE, test chạy nhờ mock DÙNG
+// CHUNG rồi /__shutdown giết nó ⇒ mọi test sau trong mảnh ECONNREFUSED, DROP SCHEMA xoá dữ liệu mảnh).
+const PORT = PORTS.mockPort(32, "T15C_MOCK_PORT");
 if (!/_test$/.test(String(process.env.PGDATABASE || "ninja_test"))) {
   console.log("FAIL  PGDATABASE phải là DB *_test (đặt PGDATABASE=ninja_test) — test không chạm DB thật");
   process.exit(1);
 }
-const SCHEMA = (String(process.env.PGOPTIONS || "").match(/search_path=([^,\s]+)/) || [])[1] || PORTS.schema("t15c");
+const SCHEMA = String(process.env.T15C_SCHEMA || PORTS.schema("t15c")).toLowerCase();
 process.env.PGDATABASE = PORTS.testDatabase(process.env.PGDATABASE || "ninja_test");
 process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 
@@ -88,6 +91,9 @@ async function startMock() {
   child.stderr.on("data", (b) => (log += String(b)));
   for (let i = 0; i < 120; i += 1) {
     await sleep(150);
+    // Tiến trình của CHÍNH test phải còn sống: nếu cổng đang bị process khác giữ (EADDRINUSE), vòng chờ
+    // sẽ "thành công" nhờ mock của người khác — đó đúng là lỗi đã làm chết mock dùng chung của mảnh.
+    if (child.exitCode !== null) throw new Error("mock của test thoát sớm (exit " + child.exitCode + "): " + log.slice(-500));
     const ok = await new Promise((res) => {
       const r = http.request({ host: "127.0.0.1", port: PORT, path: "/auth?api=get_server_list", method: "POST" }, (x) => { x.resume(); res(true); });
       r.on("error", () => res(false));
