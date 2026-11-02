@@ -300,9 +300,13 @@ async function grantBag(ctx) {
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
 
   // Một mục (API cũ) hoặc nhiều mục (body.items) — cùng một đường xử lý.
-  const raw = Array.isArray(ctx.body && ctx.body.items)
-    ? ctx.body.items
-    : [{ kind: bodyText(ctx.body, "kind", 10), ref_id: bodyInt(ctx.body, "ref_id", 1e9), delta: bodyInt(ctx.body, "delta", 1e9) }];
+  // `legacy` = gọi kiểu MỘT mục: giữ NGUYÊN đường xếp hàng `admin_pending_changes` như trước #149
+  // (kể cả nhân vật offline — body.change của API cũ luôn có pending_id, tests/t7c_bag.js đọc field
+  // này). Chỉ body.items mới ghi thẳng khi offline.
+  const legacy = !Array.isArray(ctx.body && ctx.body.items);
+  const raw = legacy
+    ? [{ kind: bodyText(ctx.body, "kind", 10), ref_id: bodyInt(ctx.body, "ref_id", 1e9), delta: bodyInt(ctx.body, "delta", 1e9) }]
+    : ctx.body.items;
   if (!raw.length) throw httpError(400, "Chưa chọn món nào");
   if (raw.length > BAG_MAX_ITEMS) throw httpError(400, "Chọn tối đa " + BAG_MAX_ITEMS + " mục một lần");
 
@@ -344,18 +348,22 @@ async function grantBag(ctx) {
 
     // Bước 2 — kiểm số lượng đang có (đọc trong CÙNG transaction đã khoá dòng characters). Sai một mục
     // là ném lỗi ⇒ rollback, KHÔNG mục nào được áp (kể cả những mục đã kiểm xong trước đó).
+    // RIÊNG đường MỘT mục cũ (legacy) KHÔNG kiểm trước: nó xếp hàng rồi để hàm của game từ chối (hàng
+    // đợi thành `rejected`, túi không đổi) — đúng như trước #149.
     const amount = await bagAmounts(client, id, merged);
     for (const it of merged) {
       const before = amount.now(it);
       it.before = before;
       it.after = before + it.delta;
+      if (legacy) continue;
       const tag = "Mục " + it.nos.join("/") + " (" + it.label + " #" + it.refId + " " + it.ref.name + "): ";
       if (it.after < 0) throw httpError(400, tag + "bớt " + (-it.delta) + " nhưng chỉ còn " + before);
       if (it.kind === "hero" && before > 0) throw httpError(400, tag + "nhân vật đã có ninja này");
       if (it.after > BAG_KINDS[it.kind].max) throw httpError(400, tag + "vượt mức " + BAG_KINDS[it.kind].max);
     }
 
-    if (!online) await bagWriteOffline(client, id, merged, amount.data);
+    // Offline: body.items ghi thẳng DB; gọi MỘT mục (API cũ) vẫn xếp hàng "áp lúc Login" như trước.
+    if (!online && !legacy) await bagWriteOffline(client, id, merged, amount.data);
 
     const changes = [];
     const audits = [];
@@ -371,7 +379,7 @@ async function grantBag(ctx) {
         kind: it.kind, label: it.label, ref_id: it.refId, name: it.ref.name, delta: it.delta,
         before: it.before, after: it.after, audit_id: audit.id,
       };
-      if (online) {
+      if (online || legacy) {
         const ins = await client.query(
           `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
            VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,

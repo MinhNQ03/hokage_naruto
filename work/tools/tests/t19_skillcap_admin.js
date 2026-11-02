@@ -216,11 +216,16 @@ const offlineNow = async (p) => {
     H.check("#149 thêm lại ninja đã có ⇒ 400 nói rõ đã có", out.status === 400 && /đã có/.test(out.body.error),
       "err=" + (out.body && out.body.error));
 
-    // --- API MỘT MỤC cũ vẫn chạy ---
+    // --- API MỘT MỤC cũ vẫn chạy: đường CŨ xếp hàng "áp lúc Login" (không ghi thẳng), trả `change`
+    //     kèm pending_id như trước #149 (đúng hành vi tests/t7c_bag.js canh) ---
     out = await bagApi({ kind: "item", ref_id: ITEM, delta: 1, reason: "T19 kiểm API một mục cũ" });
-    H.check("#149 API một mục cũ (kind/ref_id/delta) vẫn chạy, item +1",
-      out.status === 200 && !!out.body.change && out.body.change.delta === 1 && (await itemQty(ITEM)) === i0 + 6,
-      "status=" + out.status + " item=" + (await itemQty(ITEM)));
+    const legacyPending = Number(out.body && out.body.change && out.body.change.pending_id) || 0;
+    H.check("#149 API một mục cũ (kind/ref_id/delta) vẫn chạy: 200, change.delta=1, có pending_id",
+      out.status === 200 && !!out.body.change && out.body.change.delta === 1 && legacyPending > 0,
+      "status=" + out.status + " change=" + JSON.stringify(out.body && out.body.change));
+    H.check("#149 API một mục cũ khi offline: xếp hàng, DB CHƯA đổi (như trước #149)",
+      (await itemQty(ITEM)) === i0 + 5 && out.body.mode === "on-login",
+      "mode=" + out.body.mode + " item=" + (await itemQty(ITEM)));
 
     // --- bắt buộc lý do ---
     out = await bagApi({ items: [{ kind: "item", ref_id: ITEM, delta: 1 }] });
@@ -230,6 +235,9 @@ const offlineNow = async (p) => {
     const p2 = await H.playAs(1, "t19online");
     H.cid = p2.characterId;
     const before2 = await H.rpc("BagInfo", [], p2.ws);
+    const legRow = await pg("SELECT status FROM admin_pending_changes WHERE id = $1", [legacyPending]);
+    H.check("#149 API một mục cũ: hàng đợi còn 'pending' (việc áp lúc Login do tests/t7c_bag.js canh)",
+      legRow[0] && legRow[0].status === "pending", "status=" + (legRow[0] && legRow[0].status));
     const pend0 = Number((await pg("SELECT count(*) AS n FROM admin_pending_changes WHERE character_id = $1", [p2.characterId]))[0].n);
     out = await bagApi({ reason: "T19 online nhiều mục", items: [
       { kind: "item", ref_id: ITEM, delta: 2 },
