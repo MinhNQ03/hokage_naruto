@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 90 | 29 | **125** |
+| `fixed` | 6 | 92 | 29 | **127** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **93** | **58** | **157** |
+| **Tổng** | **6** | **95** | **58** | **159** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -229,6 +229,8 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 155 | Lôi Đài, Đấu trường → Đổi | Hạng cao (dưới ~40) bấm Đổi chỉ đổi 1 đối thủ hoặc ra y nguyên vì dải bốc quá hẹp | major | 3 | fixed 1d0f5003 | `tests/t18_hide_ledger_refresh.js` |
 | 156 | Thư thưởng hạng | Chủ game: Đấu trường phát 20:00, Lôi Đài 21:00 giờ VN. Thêm thư Lôi Đài hằng ngày, chống trùng ở DB, bỏ chữ GMT + 8. Đấu trường giới hạn chưa model | major | 3 | fixed 5ea31c37 | `tests/t22_mail_hours.js` |
 | 157 | Tháp mở rộng + kỹ năng thức tỉnh | Server không bao giờ bật has_awake nên tháp mở rộng không hiện ninja; nay quality >= 12 (Lục Đạo +1) | major | 3 | fixed 0da60e2c | `tests/t23_has_awake.js` |
+| 158 | Học viện → Ghép Bí Kíp | Có Bí Kíp Ninja 30105 trong lựa chọn thì cả lần ghép bị từ chối: J61 đọc sai CompoundView.js:652 (chỉ cấm làm đích, không cấm làm liệu) | major | 3 | fixed 80fb7893 | `tests/t24_talent_scroll.js` |
+| 159 | Ninja → kỹ năng talent | Chủ game: talent mặc định Lv 1, tối đa Lv 6; bản ghi cũ Lv 0 tự thành Lv 1 lúc nạp | major | 3 | fixed 80fb7893 | `tests/t24_talent_scroll.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
