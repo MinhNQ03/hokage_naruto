@@ -50,7 +50,9 @@ set_slot() {
   ADMIN=$((MOCK + 3))
   SCHEMA="c$SLOT"
   STATE="$DIR/.env.$SLOT"
-  LOGDIR="${CLICK_LOGDIR:-/tmp/click-$SLOT}"
+  # Log nằm TRONG clone (LESSONS: không ghi log/ảnh bằng chứng vào /tmp — máy tắt là mất);
+  # chỉ hồ sơ Chrome tạm mới để ở /tmp.
+  LOGDIR="${CLICK_LOGDIR:-$DIR/logs/$SLOT}"
 }
 
 state_get() { # state_get <key>
