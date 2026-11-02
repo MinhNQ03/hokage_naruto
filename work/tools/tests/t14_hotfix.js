@@ -38,8 +38,10 @@ const TOOLS = path.join(__dirname, "..");
 const REPO = path.join(TOOLS, "../..");
 const WORK = path.join(REPO, "work");
 const REPORT_DIR = path.join(TOOLS, "reports/T14");
-const CLIENT = require("../hotfix/client_check");
+const UPD = require("../hotfix/updater_runner");
+const PACK = require("../pack/native_paths");
 const M = require("../hotfix/manifest");
+const vm = require("vm");
 
 const PORT = PORTS.mockPort(60, "T14_MOCK_PORT");
 const SERVER = "127.0.0.1:" + PORT;
@@ -127,9 +129,16 @@ function httpGet(port, rawPath) {
   });
 }
 
-// ------------------------------------------------------------------ MÔ PHỎNG MÁY NGƯỜI CHƠI
-// Trạng thái máy = manifest trong writable/res_<lang>/ (version + md5 từng khoá) + nội dung tệp đang có.
+// ------------------------------------------------------------------ MÁY NGƯỜI CHƠI = THƯ MỤC THẬT
+// Trạng thái máy (manifest trạng thái + tệp đã đè) được dựng thành thư mục trên đĩa rồi chạy BỘ CẬP
+// NHẬT THẬT (work/tools/hotfix/updater_runner.js). bundle/ = gói đã cài; writable/ = thư mục ghi của app.
 const META = (rel) => rel === "project.manifest" || rel === "version.manifest" || rel === "changes.json" || rel === ".md5sums";
+
+function assetsObject(map) {
+  const out = {};
+  for (const [k, a] of map) out[k] = { md5: a.md5, size: a.size };
+  return out;
+}
 
 function pkgState(baseRoot, name) {
   const tree = M.treeFromDir(baseRoot, "vn");
@@ -139,13 +148,13 @@ function pkgState(baseRoot, name) {
     content.set(key, fs.readFileSync(path.join(baseRoot, a.rel)));
   }
   const pm = readJson(path.join(baseRoot, "res/project.manifest"));
-  return { name: name || "máy @gói", version: String(pm.version), assets: assets, content: content };
+  return { name: name || "máy @gói", version: String(pm.version), assets: assets, content: content, fresh: true };
 }
 
-// Máy đã nhận các bản trong `relDirs` (theo thứ tự): manifest = manifest bản cuối, nội dung = gói + tệp
-// của từng bản đè lên (giống hệt việc AssetsManager ghi tệp vào writable/res_vn/).
+// Máy đã nhận các bản trong `relDirs`: manifest = manifest bản cuối, nội dung = gói + tệp của từng bản đè lên.
 function stateAfter(baseRoot, relDirs, name) {
   const st = pkgState(baseRoot);
+  delete st.fresh;
   for (const d of relDirs) {
     st.version = String(readJson(path.join(d, "project.manifest")).version);
     st.assets = manifestAssets(path.join(d, "project.manifest"));
@@ -158,47 +167,91 @@ function stateAfter(baseRoot, relDirs, name) {
   return st;
 }
 
-// Áp ĐÚNG luật client: không tải khi version server ≤ version trong máy; ngược lại tải mọi khoá có md5
-// khác manifest trong máy (`force` bỏ luật version — chỉ dùng cho đối chứng âm).
-async function machineUpdate(st, port, opts) {
-  const force = !!(opts && opts.force);
-  const vres = await httpGet(port, "/static/hotfix/vn/version.manifest");
-  if (vres.status !== 200) return { updated: false, reason: "không có bản phát hành (" + vres.status + ")", needed: [], bad: [] };
-  const remoteVersion = String(readJsonBytes(vres.body).version || "");
-  if (!force && M.compareVersion(remoteVersion, st.version) <= 0) {
-    return { updated: false, reason: "server " + remoteVersion + " ≤ máy " + st.version + " ⇒ KHÔNG cập nhật", needed: [], bad: [], remoteVersion: remoteVersion };
+// Dựng máy thành thư mục thật. st.fresh = máy chưa nhận bản nào (không có file trạng thái).
+function materializeDevice(dir, baseRoot, st) {
+  const bundle = path.join(dir, "bundle");
+  const writable = path.join(dir, "writable");
+  fs.mkdirSync(writable, { recursive: true });
+  fs.cpSync(baseRoot, bundle, { recursive: true });
+  if (!st.fresh) {
+    const pkgAssets = M.treeFromDir(baseRoot, "vn");
+    for (const [key, a] of st.assets) {
+      const pkg = pkgAssets.get(key);
+      const buf = st.content.get(key);
+      if (!buf || (pkg && pkg.md5 === a.md5)) continue;
+      const p = path.join(writable, "res_vn", key);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, buf);
+    }
+    const stp = path.join(writable, "res_vn/project.manifest");
+    fs.mkdirSync(path.dirname(stp), { recursive: true });
+    fs.writeFileSync(stp, JSON.stringify({ version: st.version, assets: assetsObject(st.assets) }));
   }
-  const pres = await httpGet(port, "/static/hotfix/vn/project.manifest");
-  const pm = readJsonBytes(pres.body);
-  const assets = new Map();
-  for (const [k, a] of Object.entries(pm.assets || {})) assets.set(k, { md5: String(a.md5), size: Number(a.size) });
-  const needed = [], bad = [];
-  for (const [key, a] of assets) {
-    const local = st.assets.get(key);
-    if (local && local.md5 === a.md5) continue;
-    needed.push(key);
-    const got = await httpGet(port, "/static/hotfix/vn/" + key);
-    if (got.status !== 200) { bad.push({ key: key, status: got.status }); continue; }
-    const gotMd5 = md5(got.body);
-    if (gotMd5 !== a.md5) { bad.push({ key: key, status: 200, md5: gotMd5, want: a.md5 }); continue; }
-    st.content.set(key, got.body);
-  }
-  if (bad.length) return { updated: false, reason: "tải tệp hỏng/404", needed: needed, bad: bad, remoteVersion: remoteVersion };
-  st.assets = assets;
-  st.version = remoteVersion;
-  return { updated: true, needed: needed, bad: [], remoteVersion: remoteVersion };
+  return { bundle: bundle, writable: writable, dir: dir };
 }
-function readJsonBytes(buf) { return JSON.parse(buf.toString("utf8")); }
 
-// So trạng thái máy với bản đích: khoá nào sai nội dung, khoá thừa (không có trong manifest đích).
-function diffState(st, target) {
+// Nội dung HIỆU LỰC sau khi áp: tệp trong gói + tệp đè trong writable/res_vn/.
+function deviceContent(dev, baseRoot) {
+  const out = new Map();
+  for (const [key, a] of M.treeFromDir(baseRoot, "vn")) out.set(key, fs.readFileSync(path.join(baseRoot, a.rel)));
+  const root = path.join(dev.writable, "res_vn");
+  if (fs.existsSync(root)) {
+    for (const f of M.walkFiles(root)) {
+      if (f.rel === "project.manifest" || f.rel === "_commit.json" || /project\.manifest\.new$/.test(f.rel) || /_commit\.new$/.test(f.rel)) continue;
+      out.set(f.rel, fs.readFileSync(f.abs));
+    }
+  }
+  return out;
+}
+
+function diffContent(content, targetAssets) {
   const wrong = [];
-  for (const [key, a] of target.assets) {
-    const buf = st.content.get(key);
+  for (const [key, a] of targetAssets) {
+    const buf = content.get(key);
     if (!buf || md5(buf) !== a.md5) wrong.push(key);
   }
-  const extra = Array.from(st.assets.keys()).filter((k) => !target.assets.has(k));
-  return { wrong: wrong, extra: extra };
+  return wrong;
+}
+
+function readJsonBytes(buf) { return JSON.parse(buf.toString("utf8")); }
+
+function tmpFiles(dev) {
+  const dir = path.join(dev.writable, "res_vn_tmp");
+  return fs.existsSync(dir) ? M.walkFiles(dir).map((f) => f.rel) : [];
+}
+
+function deviceState(dev) {
+  const p = path.join(dev.writable, "res_vn/project.manifest");
+  return fs.existsSync(p) ? readJson(p).version : null;
+}
+
+function runDevice(dev, extra) {
+  return UPD.runUpdater(Object.assign({
+    bundleDir: dev.bundle, writableDir: dev.writable, lang: "vn",
+    serverUrl: "http://" + SERVER + "/", timeoutMs: 40000
+  }, extra || {}));
+}
+
+// Đột biến code client (đối chứng âm của một luật cụ thể): trả đường dẫn file client đã sửa.
+function mutateClient(tmpDir, name, pairs) {
+  let src = fs.readFileSync(UPD.CLIENT, "utf8");
+  for (const [from, to] of pairs) {
+    if (src.indexOf(from) < 0) throw new Error("không thấy đoạn cần đột biến: " + from);
+    src = src.split(from).join(to);
+  }
+  const p = path.join(tmpDir, "client-" + name + ".js");
+  fs.writeFileSync(p, src);
+  return p;
+}
+
+// Chạy KHỐI BOOT của main.js native (native_paths.js) trên máy thật (fileUtils trên đĩa).
+function runBoot(dev) {
+  const fu = UPD.makeFileUtils({ writableDir: dev.writable, bundleDir: dev.bundle }).api;
+  const ctx = { jsb: { fileUtils: fu }, Uint8Array: Uint8Array, JSON: JSON, Math: Math, parseInt: parseInt, isNaN: isNaN, String: String };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(PACK.BOOT_BLOCK, ctx, { filename: "boot-block.js" });
+  return ctx.hotfixBoot;
 }
 
 // Bộ "KIỂU CŨ" = make.js chỉ phát tệp ĐỔI SO VỚI GÓI: manifest vẫn liệt kê đủ khoá (make.js cũ ghi cả
@@ -235,7 +288,40 @@ async function main() {
 
   // ================================================================ A. client (sandbox)
   log("A. Client: không thoát app / không kẹt khi lỗi cập nhật");
-  CLIENT.run(t);
+  // A. TĨNH + MD5: bộ tải cũ đã bị xoá, chỉ dùng API đã kiểm trên máy thật
+  const clientSrc = fs.readFileSync(path.join(WORK, "client/src/AssetsManager.js"), "utf8");
+  check("client: KHÔNG còn dựng jsb.AssetsManager/Downloader (máy thật đứng ở DOWNLOADING_VERSION)",
+    clientSrc.indexOf("new jsb.AssetsManager") < 0 && clientSrc.indexOf("jsb.EventAssetsManager") < 0 &&
+    clientSrc.indexOf("jsb.Downloader") < 0 && clientSrc.indexOf("new jsb.Downloader") < 0);
+  check("client: KHÔNG còn checkUpdate()/downloadFailedAssets/EventListenerAssetsManager",
+    clientSrc.indexOf("checkUpdate(") < 0 && clientSrc.indexOf("downloadFailedAssets") < 0 && clientSrc.indexOf("EventListenerAssetsManager") < 0);
+  check("client: KHÔNG còn watchdog 12 giây", clientSrc.indexOf("startWatchdog") < 0 && !/scheduleOnce\([^;]{0,80},\s*12\s*\)/.test(clientSrc));
+  check("client: KHÔNG còn đường thoát app khi lỗi cập nhật", clientSrc.indexOf("cc.director.end") < 0);
+  const usedFs = Array.from(new Set((clientSrc.match(/jsb\.fileUtils\.[A-Za-z0-9_]+/g) || []).map((x) => x.split(".").pop())));
+  const badFs = usedFs.filter((n) => UPD.ALLOWED_FS.indexOf(n) < 0);
+  check("client chỉ dùng API fileUtils đã kiểm trên máy thật", badFs.length === 0, "dùng: " + usedFs.join(",") + (badFs.length ? " · lạ: " + badFs.join(",") : ""));
+  const WW = UPD.loadClient({ writableDir: tmp, bundleDir: base });
+  let md5Bad = [];
+  for (const n of [0, 1, 55, 56, 63, 64, 65, 120, 1000, 65537]) {
+    const buf = require("crypto").randomBytes(n);
+    if (WW.ctx.HotfixMD5.hash(new Uint8Array(buf)) !== md5(buf)) md5Bad.push(n);
+  }
+  check("MD5 thuần JS khớp crypto ở mọi kích thước (0..64 KiB, ranh giới padding)", md5Bad.length === 0, md5Bad.join(","));
+  const big2m = new Uint8Array(2 * 1024 * 1024);
+  for (let i = 0; i < big2m.length; i += 1) big2m[i] = i & 255;
+  const t0 = Date.now();
+  const bigMd5 = WW.ctx.HotfixMD5.hash(big2m);
+  const bigMs = Date.now() - t0;
+  check("MD5 file 2 MB nhanh (< 2000 ms) và đúng", bigMs < 2000 && bigMd5 === md5(Buffer.from(big2m)), bigMs + " ms");
+  check("so version theo từng phần số (thiếu phần = 0; 1.0.5.10 > 1.0.5.9)",
+    WW.ctx.HotfixVersion.compare("1.0.5.10", "1.0.5.9") === 1 && WW.ctx.HotfixVersion.compare("1.0.5", "1.0.5.0") === 0 &&
+    WW.ctx.HotfixVersion.appPart("1.0.5.3") === "1.0.5");
+  check("client TỪ CHỐI khoá manifest không an toàn (../, tuyệt đối, \\, NUL)",
+    WW.ctx.hotfixSafeKey("../evil.js") === false && WW.ctx.hotfixSafeKey("src/../../evil.js") === false &&
+    WW.ctx.hotfixSafeKey("/etc/passwd") === false && WW.ctx.hotfixSafeKey("src\\a.js") === false &&
+    WW.ctx.hotfixSafeKey("src/a.js") === true);
+  check("client cần api fileUtils + XHR (điều kiện bật cập nhật trên native)", /cc\.loader\.getXMLHttpRequest/.test(clientSrc) && /jsb\.fileUtils/.test(clientSrc));
+
 
   // ================================================================ B. make.js
   log("B. make.js: chỉ phát tệp PHẢI PHÁT, bộ cài được từ MỌI bản đã phát");
@@ -391,7 +477,7 @@ async function main() {
   res = await httpGet(port, "/static/hotfix/en/res/evil.js");
   check("symlink trong release trỏ ra ngoài ⇒ bị chặn (realpath phải nằm trong release)", res.status === 404);
   res = await httpGet(port, "/static/hotfix/en/res/real.txt");
-  check("tệp thường trong release của lang khác vẫn phát được (đối chứng dương)", res.status === 200);
+  check("tệp thường trong release của lang khác vẫn phát được (đối chứng dương)", res.status === 200, "status=" + res.status);
   // manifest hỏng
   const frDir = path.join(remoteRoot, "fr/releases/1.0.5.1");
   fs.mkdirSync(frDir, { recursive: true });
@@ -401,28 +487,218 @@ async function main() {
   res = await httpGet(port, "/static/hotfix/fr/project.manifest");
   check("manifest phát hành hỏng ⇒ 404 rõ ràng (không phát JSON rác)", res.status === 404);
 
-  // ================================================================ D. MÔ PHỎNG MÁY
-  log("D. Mô phỏng máy: bộ 1.0.5.2 phải cài được từ GÓI và từ 1.0.5.1");
+  // ================================================================ D. BỘ CẬP NHẬT THẬT
+  log("D. Bộ cập nhật THẬT (client) chạy trong Node: XHR thật tới mock 1.0.5.2 + fileUtils trên đĩa");
   const p2 = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--dir", out2], { env: sshEnv });
-  check("hotfix.sh phát hành 1.0.5.2 (symlink đổi nguyên tử)", p2.code === 0 && fs.readlinkSync(path.join(remoteRoot, "vn/current")) === "releases/1.0.5.2");
+  check("D0 hotfix.sh phát hành 1.0.5.2 (symlink đổi nguyên tử)", p2.code === 0 && fs.readlinkSync(path.join(remoteRoot, "vn/current")) === "releases/1.0.5.2", p2.out.split("\n").filter((l) => /PHÁT HÀNH|LỖI/.test(l)).join(" | "));
+  const devRoot = path.join(tmp, "devices");
   const stP = pkgState(base, "máy @gói 1.0.5");
   const st1 = stateAfter(base, [out1], "máy @1.0.5.1");
-  const st2 = stateAfter(base, [out1, out2], "máy @1.0.5.2");
   const target2 = stateAfter(base, [out2], "bản đích 1.0.5.2");
-  const uP2 = await machineUpdate(stP, port);
   const needFromPkg = changes2.changed.filter((c) => !c.fromPrev).map((c) => c.key).sort();
-  check("máy ở GÓI tải được 1.0.5.2: mọi tệp cần tải GET 200 đúng md5",
-    uP2.bad.length === 0 && JSON.stringify(uP2.needed.slice().sort()) === JSON.stringify(needFromPkg),
-    uP2.needed.join(",") + " · cần:" + needFromPkg.join(",") + " · hỏng:" + JSON.stringify(uP2.bad));
-  check("máy ở GÓI sau khi áp = nội dung 1.0.5.2", JSON.stringify(diffState(stP, target2).wrong) === "[]", diffState(stP, target2).wrong.join(","));
-  const u12 = await machineUpdate(st1, port);
-  check("máy ở 1.0.5.1 lên 1.0.5.2: tải được src/a.js (bản đã về như gói) — 200 đúng md5",
-    u12.bad.length === 0 && u12.needed.indexOf("src/a.js") >= 0, u12.needed.join(","));
-  check("máy ở 1.0.5.1 sau khi áp = nội dung 1.0.5.2", JSON.stringify(diffState(st1, target2).wrong) === "[]", diffState(st1, target2).wrong.join(","));
-  // Bộ "KIỂU CŨ" (make.js không biết bản trước ⇒ thiếu src/a.js): dựng đúng tình huống J49b phải sửa rồi
-  // phát hành như một bản thường để mô phỏng máy bắt được 404.
+  const countUrl = (list, needle) => list.filter((u) => u.indexOf(needle) >= 0).length;
+
+  // D1. cập nhật THƯỜNG: máy mới cài GÓI → 1.0.5.2 (chỉ tải khoá khác gói)
+  const dP = materializeDevice(path.join(devRoot, "pkg"), base, stP);
+  const req1 = [];
+  const rD1 = await runDevice(dP, { request: (r) => { req1.push(r.url); return null; } });
+  check("D1 máy ở GÓI: áp xong ⇒ KHỞI ĐỘNG LẠI để nạp code mới (không thoát app)",
+    rD1.restarted === true && rD1.entered !== true && rD1.crashed !== true,
+    JSON.stringify({ entered: rD1.entered, restarted: rD1.restarted, timeout: rD1.timeout, crashed: rD1.crashed }));
+  check("D1 máy ở GÓI: không có lỗi JS trong bộ cập nhật", rD1.errors.length === 0, rD1.errors.join(" | "));
+  check("D1 máy ở GÓI: nội dung sau khi áp = ĐÚNG bản đích 1.0.5.2",
+    diffContent(deviceContent(dP, base), target2.assets).length === 0, diffContent(deviceContent(dP, base), target2.assets).join(","));
+  check("D1 máy ở GÓI: file trạng thái = 1.0.5.2, marker commit đã xoá",
+    deviceState(dP) === "1.0.5.2" && !fs.existsSync(path.join(dP.writable, "res_vn/_commit.json")));
+  check("D1 máy ở GÓI: tmp không còn tệp đã chuyển (rename) — chỉ còn danh sách tải",
+    tmpFiles(dP).filter((r) => !/_download\.json$/.test(r)).length === 0, tmpFiles(dP).join(","));
+  check("D1 máy ở GÓI: chỉ tải khoá KHÁC gói (" + needFromPkg.join(",") + ")",
+    JSON.stringify(needFromPkg.map((k) => countUrl(req1, "/" + k) > 0)) === JSON.stringify(needFromPkg.map(() => true)) &&
+    countUrl(req1, "/src/a.js") === 0, req1.map((u) => u.replace(/^.*\/vn\//, "")).join(","));
+  // ĐỐI CHỨNG DƯƠNG của "đã đúng bản thì thôi": chạy lại máy @1.0.5.2 ⇒ vào game, không tải gì
+  const req1b = [];
+  const rD1b = await runDevice(dP, { request: (r) => { req1b.push(r.url); return null; } });
+  check("D1b máy đã ở 1.0.5.2: KHÔNG tải lại, vào game (chỉ 1 request version.manifest)",
+    rD1b.entered === true && rD1b.restarted !== true && countUrl(req1b, "/version.manifest") === 1 && req1b.length === 1, req1b.join(","));
+
+  // D2. file CŨ về như GÓI: bản đích trùng gói ⇒ xoá tệp đè, KHÔNG tải. ĐỐI CHỨNG ÂM: bỏ luật đó.
+  const d1 = materializeDevice(path.join(devRoot, "v1051"), base, st1);
+  check("D2 máy ở 1.0.5.1 có tệp đè src/a.js (var A = 2)", fs.existsSync(path.join(d1.writable, "res_vn/src/a.js")));
+  const req2 = [];
+  const rD2 = await runDevice(d1, { request: (r) => { req2.push(r.url); return null; } });
+  check("D2 file cũ về như gói: KHÔNG tải src/a.js (xoá tệp đè), vẫn áp bản mới",
+    rD2.restarted === true && countUrl(req2, "/src/a.js") === 0, req2.join(","));
+  check("D2 tệp đè src/a.js đã bị xoá ⇒ engine đọc lại tệp trong gói",
+    !fs.existsSync(path.join(d1.writable, "res_vn/src/a.js")) && diffContent(deviceContent(d1, base), target2.assets).length === 0);
+  const d2bad = materializeDevice(path.join(devRoot, "v1051-neg"), base, st1);
+  const req2b = [];
+  const mut2 = mutateClient(tmp, "no-pkg-equal", [["if (pkgA && pkgA.md5 === a.md5) {", "if (false) {"]]);
+  const rD2b = await runDevice(d2bad, { clientFile: mut2, request: (r) => { req2b.push(r.url); return null; } });
+  check("ĐỐI CHỨNG ÂM D2: client bỏ luật 'trùng gói thì xoá' ⇒ TẢI LẠI src/a.js (đúng lỗi cần tránh)",
+    countUrl(req2b, "/src/a.js") > 0 && rD2b.restarted === true, req2b.join(","));
+
+  // D3. khoá trong writable mà bản đích KHÔNG còn ⇒ xoá. ĐỐI CHỨNG ÂM: bỏ vòng xoá.
+  const dGone = materializeDevice(path.join(devRoot, "gone"), base, st1);
+  const goneAbs = path.join(dGone.writable, "res_vn/src/gone.js");
+  fs.mkdirSync(path.dirname(goneAbs), { recursive: true });
+  fs.writeFileSync(goneAbs, "var GONE = 1;\n");
+  const stGone = readJson(path.join(dGone.writable, "res_vn/project.manifest"));
+  stGone.assets["src/gone.js"] = { md5: md5(Buffer.from("var GONE = 1;\n")), size: 14 };
+  fs.writeFileSync(path.join(dGone.writable, "res_vn/project.manifest"), JSON.stringify(stGone));
+  const rD3 = await runDevice(dGone);
+  check("D3 khoá chỉ có trong writable (không còn ở bản đích) bị xoá", rD3.restarted === true && !fs.existsSync(goneAbs), JSON.stringify({ restarted: rD3.restarted, errors: rD3.errors }));
+  const dGone2 = materializeDevice(path.join(devRoot, "gone-neg"), base, st1);
+  fs.mkdirSync(path.dirname(path.join(dGone2.writable, "res_vn/src/gone.js")), { recursive: true });
+  fs.writeFileSync(path.join(dGone2.writable, "res_vn/src/gone.js"), "var GONE = 1;\n");
+  fs.writeFileSync(path.join(dGone2.writable, "res_vn/project.manifest"), JSON.stringify(stGone));
+  const mut3 = mutateClient(tmp, "no-delete-leftover", [["if (HotfixFS.exists(this.writableDir + k)) deletes.push(k);", "void 0;"]]);
+  await runDevice(dGone2, { clientFile: mut3 });
+  check("ĐỐI CHỨNG ÂM D3: client bỏ vòng xoá ⇒ tệp thừa VẪN CÒN", fs.existsSync(path.join(dGone2.writable, "res_vn/src/gone.js")));
+
+  // D4. version.manifest 404 / TREO / JSON hỏng ⇒ vào game NGAY, không hộp thoại, không thoát app.
+  const d404 = materializeDevice(path.join(devRoot, "v404"), base, pkgState(base));
+  try { fs.unlinkSync(path.join(remoteRoot, "vn/current")); } catch (e) { /* chưa có */ }
+  const t404 = Date.now();
+  const r404 = await runDevice(d404);
+  setCurrent(remoteRoot, "1.0.5.2");
+  check("D4 version.manifest 404 ⇒ vào game bằng bản hiện có, nhanh (< 5 s), không thoát app",
+    r404.entered === true && r404.restarted !== true && Date.now() - t404 < 5000 && deviceState(d404) === null && !r404.prompt,
+    "mất " + (Date.now() - t404) + " ms · " + JSON.stringify(r404.log.slice(-2)));
+  const dHang = materializeDevice(path.join(devRoot, "hang"), base, pkgState(base));
+  const tHang = Date.now();
+  const rHang = await runDevice(dHang, { request: (r) => (/version\.manifest$/.test(r.url) ? { action: "hang" } : null) });
+  const hangMs = Date.now() - tHang;
+  check("D4 máy chủ TREO: hết giờ 3 s ⇒ vào game (không watchdog 12 s, không hộp thoại chặn)",
+    rHang.entered === true && hangMs >= 2800 && hangMs < 6000 && !rHang.prompt && !rHang.confirm, hangMs + " ms");
+  const dBadJson = materializeDevice(path.join(devRoot, "badjson"), base, pkgState(base));
+  const rBadJson = await runDevice(dBadJson, { request: (r) => (/version\.manifest$/.test(r.url) ? { action: "body", status: 200, body: "{hong json" } : null) });
+  check("D4 version.manifest JSON hỏng ⇒ vào game, không tải gì", rBadJson.entered === true && deviceState(dBadJson) === null);
+  // ĐỐI CHỨNG DƯƠNG: cùng máy, version.manifest TỐT ⇒ cập nhật thật (khác hẳn nhánh lỗi)
+  const dGood = materializeDevice(path.join(devRoot, "good"), base, pkgState(base));
+  const rGood = await runDevice(dGood);
+  check("D4 đối chứng dương: version.manifest tốt ⇒ CẬP NHẬT thật (restart)", rGood.restarted === true);
+
+  // D5. tệp sai md5 ⇒ thử lại 2 lần (tổng 3), giữ tmp, vào game, KHÔNG áp bản nửa vời.
+  const dMd5 = materializeDevice(path.join(devRoot, "badmd5"), base, pkgState(base));
+  const req5 = [];
+  const rMd5 = await runDevice(dMd5, {
+    request: (r) => { req5.push(r.url); if (/\/src\/b\.js$/.test(r.url)) return { action: "body", status: 200, body: "HONG" }; return null; }
+  });
+  check("D5 tệp sai md5: thử lại đúng 2 lần (3 lượt tải) rồi bỏ", countUrl(req5, "/src/b.js") === 3, "lượt: " + countUrl(req5, "/src/b.js"));
+  check("D5 sai md5 ⇒ vào game bằng bản đang có, KHÔNG ghi trạng thái, KHÔNG áp tệp",
+    rMd5.entered === true && rMd5.restarted !== true && deviceState(dMd5) === null && !fs.existsSync(path.join(dMd5.writable, "res_vn/src/b.js")));
+  check("D5 giữ tmp để lần sau tải tiếp", tmpFiles(dMd5).filter((r) => !/_download\.json$/.test(r)).length > 0, tmpFiles(dMd5).join(","));
+  const dMd5Ok = materializeDevice(path.join(devRoot, "badmd5-ok"), base, pkgState(base));
+  const req5b = [];
+  const rMd5Ok = await runDevice(dMd5Ok, { request: (r) => { req5b.push(r.url); return null; } });
+  check("ĐỐI CHỨNG ÂM D5: cùng tệp, byte ĐÚNG ⇒ tải 1 lần và áp thành công",
+    countUrl(req5b, "/src/b.js") === 1 && rMd5Ok.restarted === true);
+
+  // D6. mất mạng giữa chừng ⇒ giữ tmp; mở lại TẢI TIẾP (không tải lại tệp đã có đúng md5).
+  const dRes = materializeDevice(path.join(devRoot, "resume"), base, pkgState(base));
+  const rRes1 = await runDevice(dRes, { request: (r) => (/\/res\/img\.png$/.test(r.url) ? { action: "reset" } : null) });
+  check("D6 mất mạng giữa chừng: vào game bằng bản hiện có (không thoát app), giữ tmp",
+    rRes1.entered === true && rRes1.restarted !== true && tmpFiles(dRes).filter((r) => !/_download\.json$/.test(r)).length > 0, tmpFiles(dRes).join(","));
+  check("D6 mất mạng: tệp đã tải đúng md5 nằm trong tmp (src/b.js)", tmpFiles(dRes).indexOf("src/b.js") >= 0);
+  const req6 = [];
+  const rRes2 = await runDevice(dRes, { request: (r) => { req6.push(r.url); return null; } });
+  check("D6 mở lại: tải tiếp xong ⇒ khởi động lại, nội dung = bản đích",
+    rRes2.restarted === true && diffContent(deviceContent(dRes, base), target2.assets).length === 0, JSON.stringify({ restarted: rRes2.restarted, errors: rRes2.errors }));
+  check("D6 mở lại: KHÔNG tải lại tệp đã có trong tmp (src/b.js) — chỉ tải tệp còn thiếu",
+    countUrl(req6, "/src/b.js") === 0 && countUrl(req6, "/res/img.png") === 1, req6.map((u) => u.replace(/^.*\/vn\//, "")).join(","));
+  // ĐỐI CHỨNG ÂM: bỏ luật "tmp đúng md5 thì không tải lại" ⇒ mở lại tải lại từ đầu.
+  const dRes3 = materializeDevice(path.join(devRoot, "resume-neg"), base, pkgState(base));
+  await runDevice(dRes3, { request: (r) => (/\/res\/img\.png$/.test(r.url) ? { action: "reset" } : null) });
+  const req6b = [];
+  const mut6 = mutateClient(tmp, "no-tmp-reuse", [["if (this.fileMatches(tmp, want)) { cb(null); return; }", "if (false) { cb(null); return; }"]]);
+  await runDevice(dRes3, { clientFile: mut6, request: (r) => { req6b.push(r.url); return null; } });
+  check("ĐỐI CHỨNG ÂM D6: client bỏ luật tmp ⇒ TẢI LẠI src/b.js", countUrl(req6b, "/src/b.js") > 0);
+
+  // D7. CHẾT GIỮA LÚC ÁP: marker ghi trước, trạng thái ghi CUỐI ⇒ lần mở sau hoàn tất từ marker + tmp.
+  const dCrash = materializeDevice(path.join(devRoot, "crash"), base, pkgState(base));
+  const markerOf = (d) => path.join(d.writable, "res_vn/_commit.json");
+  const rC1 = await runDevice(dCrash, { crashAfterRename: 2 });
+  check("D7 chết giữa lúc áp: đã ghi marker + chuyển 1 tệp, CHƯA ghi trạng thái",
+    rC1.crashed === true && fs.existsSync(markerOf(dCrash)) && deviceState(dCrash) === null, JSON.stringify({ crashed: rC1.crashed, marker: fs.existsSync(markerOf(dCrash)), state: deviceState(dCrash) }));
+  const rC2 = await runDevice(dCrash, { request: () => ({ action: "reset" }) });   // KHÔNG có mạng
+  check("D7 mở lại (KHÔNG mạng): hoàn tất từ marker + tmp rồi khởi động lại",
+    rC2.restarted === true && !fs.existsSync(markerOf(dCrash)) && deviceState(dCrash) === "1.0.5.2",
+    JSON.stringify({ restarted: rC2.restarted, entered: rC2.entered, state: deviceState(dCrash) }));
+  check("D7 sau khi hoàn tất: nội dung = bản đích", diffContent(deviceContent(dCrash, base), target2.assets).length === 0);
+  // ĐỐI CHỨNG ÂM: xoá marker + tmp (như bản cũ không có marker) ⇒ mất mạng thì KHÔNG cứu được.
+  const dLost = materializeDevice(path.join(devRoot, "lost"), base, pkgState(base));
+  await runDevice(dLost, { crashAfterRename: 2 });
+  fs.unlinkSync(markerOf(dLost));
+  fs.rmSync(path.join(dLost.writable, "res_vn_tmp"), { recursive: true, force: true });
+  const rLost = await runDevice(dLost, { request: () => ({ action: "reset" }) });
+  check("ĐỐI CHỨNG ÂM D7: không marker + không tmp ⇒ mở lại KHÔNG hoàn tất (vào game bằng bản cũ)",
+    rLost.entered === true && deviceState(dLost) === null);
+
+  // D8. version không mới hơn / khác bản app ⇒ vào game, không tải.
+  const dSame = materializeDevice(path.join(devRoot, "same"), base, target2);
+  const req8 = [];
+  const rSame = await runDevice(dSame, { request: (r) => { req8.push(r.url); return null; } });
+  check("D8 server không mới hơn máy ⇒ vào game, không tải tệp nào", rSame.entered === true && req8.length === 1, req8.join(","));
+  const dApp = materializeDevice(path.join(devRoot, "app"), base, pkgState(base));
+  const req8b = [];
+  const rApp = await runDevice(dApp, { request: (r) => { req8b.push(r.url); return /version\.manifest$/.test(r.url) ? { action: "body", status: 200, body: JSON.stringify({ version: "2.0.0.1" }) } : null; } });
+  check("D8 bản cập nhật của APP KHÁC (2.0.0.1) ⇒ từ chối, vào game, không tải", rApp.entered === true && req8b.length === 1 && /khác bản app|dành cho app/.test(rApp.log.join(" ")), req8b.join(","));
+
+  // D9. manifest có khoá `../` ⇒ CLIENT từ chối toàn bộ (không ghi ra ngoài thư mục tài nguyên).
+  const dEvil = materializeDevice(path.join(devRoot, "evil"), base, pkgState(base));
+  const evilPm = {
+    version: "1.0.5.9", packageUrl: "http://" + SERVER + "/static/hotfix/vn/",
+    remoteManifestUrl: "http://" + SERVER + "/static/hotfix/vn/project.manifest",
+    remoteVersionUrl: "http://" + SERVER + "/static/hotfix/vn/version.manifest",
+    assets: {
+      "../evil.js": { size: 8, md5: md5(Buffer.from("var EVIL")) },
+      "src/../evil2.js": { size: 8, md5: md5(Buffer.from("var EVIL")) },
+      "src/a.js": { size: 10, md5: md5(Buffer.from("var A = 1;\n")) }
+    }
+  };
+  const req9 = [];
+  const rEvil = await runDevice(dEvil, {
+    request: (r) => {
+      req9.push(r.url);
+      if (/version\.manifest$/.test(r.url)) return { action: "body", status: 200, body: JSON.stringify({ version: "1.0.5.9" }) };
+      if (/project\.manifest$/.test(r.url)) return { action: "body", status: 200, body: JSON.stringify(evilPm) };
+      return null;
+    }
+  });
+  check("D9 manifest có khoá '../' ⇒ client TỪ CHỐI cả bản, vào game, không tải tệp nào",
+    rEvil.entered === true && req9.length === 2 && deviceState(dEvil) === null, req9.join(","));
+  check("D9 không có tệp nào bị ghi ra ngoài writable (../evil.js, ../evil2.js)",
+    !fs.existsSync(path.join(dEvil.writable, "res_vn/evil.js")) && !fs.existsSync(path.join(dEvil.writable, "res_vn/evil2.js")) &&
+    !fs.existsSync(path.join(dEvil.dir, "evil.js")) && !fs.existsSync(path.join(dEvil.dir, "evil2.js")));
+  // ĐỐI CHỨNG ÂM: manifest KHÔNG có khoá xấu thì client nhận (đã kiểm ở D1) — kiểm client từ chối cả key tuyệt đối
+  const evilAbs = Object.assign({}, evilPm, { assets: { "/etc/passwd": { size: 1, md5: "0".repeat(32) } } });
+  const dEvil2 = materializeDevice(path.join(devRoot, "evil2"), base, pkgState(base));
+  const rEvil2 = await runDevice(dEvil2, {
+    request: (r) => (/version\.manifest$/.test(r.url) ? { action: "body", status: 200, body: JSON.stringify({ version: "1.0.5.9" }) }
+      : (/project\.manifest$/.test(r.url) ? { action: "body", status: 200, body: JSON.stringify(evilAbs) } : null))
+  });
+  check("ĐỐI CHỨNG ÂM D9: khoá tuyệt đối '/etc/passwd' cũng bị từ chối", rEvil2.entered === true && deviceState(dEvil2) === null);
+
+  // D10. hỏi 3G: "Không" ⇒ vào game (không tải); "Có" ⇒ tải + áp.
+  const d3g = materializeDevice(path.join(devRoot, "3g"), base, pkgState(base));
+  const req10 = [];
+  const r3gNo = await runDevice(d3g, { wifi: false, confirm3G: false, request: (r) => { req10.push(r.url); return null; } });
+  check("D10 3G + người chơi chọn KHÔNG ⇒ vào game, không tải tệp nào", r3gNo.entered === true && r3gNo.confirm === 1 && req10.length === 2 && deviceState(d3g) === null, req10.join(","));
+  const d3gYes = materializeDevice(path.join(devRoot, "3g-yes"), base, pkgState(base));
+  const r3gOk = await runDevice(d3gYes, { wifi: false, confirm3G: true });
+  check("D10 3G + người chơi chọn CÓ ⇒ cập nhật bình thường", r3gOk.restarted === true);
+
+  // D11. gói không có manifest (bản cũ) ⇒ không kiểm cập nhật, vào game.
+  const dNoMan = materializeDevice(path.join(devRoot, "noman"), base, pkgState(base));
+  fs.unlinkSync(path.join(dNoMan.bundle, "res/project.manifest"));
+  const req11 = [];
+  const rNoMan = await runDevice(dNoMan, { request: (r) => { req11.push(r.url); return null; } });
+  check("D11 gói không có res/project.manifest ⇒ vào game, không gọi mạng", rNoMan.entered === true && req11.length === 0);
+
+  // bộ "KIỂU CŨ" (thiếu tệp của bản trước) — dùng cho mục H
   const badRel = path.join(tmp, "outbad/vn/1.0.5.5");
   buildBadBundle(out2, badRel, "1.0.5.5");
+  const st2 = stateAfter(base, [out1, out2], "máy @1.0.5.2");
 
   // ================================================================ E. LÙI BẢN = ROLL-FORWARD
   log("E. Lùi bản = ROLL-FORWARD: bản MỚI version cao hơn, nội dung = bản đích");
@@ -449,14 +725,23 @@ async function main() {
   res = await httpGet(port, "/static/hotfix/vn/version.manifest");
   check("máy chủ phát ngay version 1.0.5.3 (không cần restart)", res.status === 200 && readJsonBytes(res.body).version === "1.0.5.3");
   const target1 = stateAfter(base, [out1], "bản đích 1.0.5.1");
-  for (const st of [pkgState(base, "máy @gói 1.0.5"), stateAfter(base, [out1], "máy @1.0.5.1"), stateAfter(base, [out1, out2], "máy @1.0.5.2")]) {
-    const before = st.name;
-    const u = await machineUpdate(st, port);
-    check("lùi bản: " + before + " → mọi tệp cần tải GET 200 đúng md5", u.bad.length === 0 && u.updated, u.bad.length ? JSON.stringify(u.bad) : "cần " + u.needed.length + " tệp");
-    const d = diffState(st, target1);
+  const rbCases = [
+    ["máy @gói 1.0.5", pkgState(base, "máy @gói 1.0.5")],
+    ["máy @1.0.5.1", stateAfter(base, [out1], "máy @1.0.5.1")],
+    ["máy @1.0.5.2", stateAfter(base, [out1, out2], "máy @1.0.5.2")]
+  ];
+  let rbIdx = 0;
+  for (const [before, stRb] of rbCases) {
+    rbIdx += 1;
+    const devRb = materializeDevice(path.join(devRoot, "rollback-" + rbIdx), base, stRb);
+    const u = await runDevice(devRb);
+    check("lùi bản: " + before + " cập nhật xong bản MỚI 1.0.5.3 (restart khi có tệp đổi)",
+      (u.restarted === true || u.entered === true) && u.errors.length === 0, JSON.stringify({ restarted: u.restarted, entered: u.entered, errors: u.errors }));
+    const wrong = diffContent(deviceContent(devRb, base), target1.assets);
     check("lùi bản: " + before + " sau khi áp = TOÀN BỘ nội dung bản đích 1.0.5.1",
-      d.wrong.length === 0 && st.version === "1.0.5.3", (d.wrong.join(",") || "nội dung ok") + " · máy@" + st.version);
-    check("lùi bản: " + before + " chỉ còn tệp thừa đã ghi rõ giới hạn (" + (d.extra.join(",") || "không có") + ")", d.extra.every((k) => k === "src/new.js"));
+      wrong.length === 0 && deviceState(devRb) === "1.0.5.3", (wrong.join(",") || "nội dung ok") + " · máy@" + deviceState(devRb));
+    check("lùi bản: " + before + " xoá tệp thừa không còn trong bản đích (src/new.js)",
+      !fs.existsSync(path.join(devRb.writable, "res_vn/src/new.js")));
   }
 
   // E2: đổi bản đích bằng --to (quay lại bản 1.0.5.2 vừa phát)
@@ -468,9 +753,10 @@ async function main() {
     stCmd.out.split("\n")[0]);
   const st3 = stateAfter(base, [out1, out2, path.join(remoteRoot, "vn/releases/1.0.5.3")], "máy @1.0.5.3");
   const target2b = stateAfter(base, [out2], "bản đích 1.0.5.2");
-  const u34 = await machineUpdate(st3, port);
-  check("máy ở bản lùi 1.0.5.3 lên 1.0.5.4: mọi tệp cần tải GET 200 đúng md5", u34.bad.length === 0 && u34.updated, JSON.stringify(u34.bad));
-  check("máy ở 1.0.5.3 sau khi áp = nội dung 1.0.5.2", JSON.stringify(diffState(st3, target2b).wrong) === "[]", diffState(st3, target2b).wrong.join(","));
+  const dev34 = materializeDevice(path.join(devRoot, "v1053"), base, st3);
+  const u34 = await runDevice(dev34);
+  check("máy ở bản lùi 1.0.5.3 lên 1.0.5.4: áp xong, khởi động lại", u34.restarted === true && u34.errors.length === 0, JSON.stringify({ restarted: u34.restarted, errors: u34.errors }));
+  check("máy ở 1.0.5.3 sau khi áp = nội dung 1.0.5.2", diffContent(deviceContent(dev34, base), target2b.assets).length === 0, diffContent(deviceContent(dev34, base), target2b.assets).join(","));
 
   const rbChanges = readJson(path.join(OUT_RB, "vn/1.0.5.3/changes.json"));
   check("changes.json ghi rõ giới hạn: khoá chỉ có ở bản sau mà gói không có (tệp thừa không nạp)",
@@ -492,16 +778,12 @@ async function main() {
   const rmRollbackCmd = run("bash", [path.join(WORK, "deploy/hotfix_remote.sh"), remoteRoot, "rollback", "vn"]);
   check("hotfix_remote.sh từ chối lệnh 'rollback' kiểu cũ (nêu rõ ROLL-FORWARD)", rmRollbackCmd.code !== 0 && /ROLL-FORWARD/.test(rmRollbackCmd.out));
   setCurrent(remoteRoot, "1.0.5.1");   // = đúng việc `hotfix.sh --rollback` CŨ làm
-  const stOld = stateAfter(base, [out1, out2], "máy @1.0.5.2 (đã nhận bản hỏng)");
-  const uOld = await machineUpdate(stOld, port);
+  const dOld = materializeDevice(path.join(devRoot, "old-symlink"), base, stateAfter(base, [out1, out2], "máy @1.0.5.2"));
+  const uOld = await runDevice(dOld);
   check("ĐỐI CHỨNG ÂM (cơ chế cũ): máy đã nhận 1.0.5.2 KHÔNG cập nhật khi server lùi còn 1.0.5.1",
-    uOld.updated === false && /≤/.test(uOld.reason), uOld.reason);
+    uOld.entered === true && uOld.restarted !== true && deviceState(dOld) === "1.0.5.2", JSON.stringify({ entered: uOld.entered, restarted: uOld.restarted, state: deviceState(dOld) }));
   check("ĐỐI CHỨNG ÂM (cơ chế cũ): máy vẫn giữ bản hỏng (src/b.js = var B = 2, KHÔNG về bản đích)",
-    diffState(stOld, target1).wrong.indexOf("src/b.js") >= 0, diffState(stOld, target1).wrong.join(","));
-  const stForce = stateAfter(base, [out1, out2], "máy @1.0.5.2 (ép lùi)");
-  const uForce = await machineUpdate(stForce, port, { force: true });
-  check("ĐỐI CHỨNG ÂM (cơ chế cũ): nếu CHO PHÉP lùi version thì tải tệp bản sau đã đổi ⇒ 404",
-    uForce.bad.some((b) => b.key === "src/b.js" && b.status === 404), JSON.stringify(uForce.bad));
+    fs.readFileSync(path.join(dOld.writable, "res_vn/src/b.js"), "utf8").indexOf("var B = 2") >= 0);
   setCurrent(remoteRoot, "1.0.5.4");   // trả lại bản đang phát thật
 
   // ================================================================ G. đăng nhập/server không vỡ
@@ -517,11 +799,15 @@ async function main() {
   log("H. Bộ phát hành KIỂU CŨ (thiếu tệp của bản trước) ⇒ máy báo 404 (đối chứng âm của luật J49b)");
   const pBad = run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--dir", badRel], { env: sshEnv });
   check("phát hành bộ kiểu cũ (1.0.5.5 thiếu src/a.js) để kiểm", pBad.code === 0, pBad.out.split("\n").filter((l) => /LỖI/.test(l)).join(" | "));
-  const stOld1 = stateAfter(base, [out1], "máy @1.0.5.1");
-  const uBad = await machineUpdate(stOld1, port);
-  check("ĐỐI CHỨNG ÂM: bộ KIỂU CŨ (thiếu tệp src/a.js) ⇒ máy ở 1.0.5.1 tải src/a.js bị 404 (đúng lỗi J49b)",
-    uBad.bad.some((b) => b.key === "src/a.js" && b.status === 404), JSON.stringify(uBad.bad));
-  check("bộ phát hành ĐÚNG (1.0.5.2) thì cùng trạng thái máy tải được (đối chứng dương)", u12.bad.length === 0);
+  const dOld1 = materializeDevice(path.join(devRoot, "bad-bundle"), base, stateAfter(base, [out1], "máy @1.0.5.1"));
+  // Máy chủ thiếu tệp đã phát (bản phát hành hỏng/đĩa lỗi): key có trong manifest nhưng GET 404.
+  fs.unlinkSync(path.join(remoteRoot, "vn/releases/1.0.5.5/src/b.js"));
+  const seen = [];
+  const uBad = await runDevice(dOld1, { onResponse: (url, status) => seen.push({ url: url, status: status }) });
+  check("ĐỐI CHỨNG ÂM: server thiếu tệp đã phát (404) ⇒ vào game, KHÔNG áp bản nửa vời",
+    uBad.entered === true && deviceState(dOld1) === "1.0.5.1" && seen.some((x) => /\/src\/b\.js$/.test(x.url) && x.status === 404),
+    JSON.stringify(seen.filter((x) => x.status !== 200)));
+  check("bộ phát hành ĐÚNG (1.0.5.2) thì cùng trạng thái máy tải được (đối chứng dương)", rD2.restarted === true);
 
   // ================================================================ I. kiểm tĩnh hook phát hành
   log("I. Hook phát hành: pack.sh nhúng sửa main.js native + manifest đúng, server không còn manifest giả");
@@ -551,6 +837,98 @@ async function main() {
     const rMan2 = run(process.execPath, [path.join(WORK, "tools/pack/manifest.js"), "--root", stageRoot, "--version", "1.0.5", "--server", SERVER]);
     check("pack/manifest.js chạy lại vẫn PASS (idempotent)", rMan2.code === 0);
   }
+
+  // ================================================================ J. main.js TRƯỚC KHI NẠP CODE
+  log("J. main.js native: gói cài đè, cài dở (marker), SAFE MODE (đếm khởi động dở)");
+  const devSafe = materializeDevice(path.join(devRoot, "safe"), base, target2);
+  const boot1 = runBoot(devSafe);
+  check("J máy đang có hotfix 1.0.5.2 (mới hơn gói 1.0.5): NẠP writable, bộ đếm = 1",
+    boot1.skipWritable === false && boot1.count === 1 && boot1.version === "1.0.5.2", JSON.stringify(boot1));
+  const boot2 = runBoot(devSafe);
+  check("J mở lần 2 mà chưa vào được màn đăng nhập (bộ đếm = 2) ⇒ SAFE MODE: chạy code trong GÓI",
+    boot2.skipWritable === true && boot2.reason === "safe-mode" && boot2.count === 2, JSON.stringify(boot2));
+  fs.unlinkSync(path.join(devSafe.writable, "hotfix_boot.json"));   // = HotfixBoot.done() ở LogoScene
+  const boot3 = runBoot(devSafe);
+  check("J vào được LogoScene (bộ đếm bị xoá) ⇒ lần mở sau nạp writable bình thường", boot3.skipWritable === false && boot3.count === 1);
+  fs.writeFileSync(path.join(devSafe.writable, "hotfix_boot.json"), JSON.stringify({ version: "1.0.5.2", count: 2 }));
+  const stPath = path.join(devSafe.writable, "res_vn/project.manifest");
+  const stNew = readJson(stPath);
+  stNew.version = "1.0.5.4";
+  fs.writeFileSync(stPath, JSON.stringify(stNew));
+  const boot4 = runBoot(devSafe);
+  check("J bản hotfix MỚI (version khác bản bị đánh dấu hỏng) ⇒ thử lại bình thường (bộ đếm về 1)",
+    boot4.skipWritable === false && boot4.count === 1 && boot4.version === "1.0.5.4", JSON.stringify(boot4));
+  fs.writeFileSync(path.join(stPath), JSON.stringify(stNew));
+  fs.writeFileSync(path.join(devSafe.writable, "res_vn/_commit.json"), JSON.stringify({ version: "1.0.5.5", keys: [], state: {} }));
+  const boot5 = runBoot(devSafe);
+  check("J có marker cài dở ⇒ KHÔNG nạp writable (code chưa đồng bộ), bộ cập nhật sẽ hoàn tất",
+    boot5.skipWritable === true && boot5.reason === "commit-marker");
+  fs.unlinkSync(path.join(devSafe.writable, "res_vn/_commit.json"));
+
+  // gói cài đè: version trong gói MỚI HƠN trạng thái ⇒ bỏ writable + xoá cache
+  const bootPkg = path.join(tmp, "bootpkg");
+  fs.cpSync(base, bootPkg, { recursive: true });
+  const bootPm = readJson(path.join(bootPkg, "res/project.manifest"));
+  bootPm.version = "1.0.6";
+  fs.writeFileSync(path.join(bootPkg, "res/project.manifest"), JSON.stringify(bootPm));
+  const devOver = materializeDevice(path.join(devRoot, "over"), base, target2);
+  const bOver = runBoot({ bundle: bootPkg, writable: devOver.writable });
+  check("J gói 1.0.6 cài đè lên máy có cache 1.0.5.2 ⇒ BỎ writable + XOÁ tệp cache cũ",
+    bOver.skipWritable === true && bOver.reason === "pkg-newer" &&
+    !fs.existsSync(path.join(devOver.writable, "res_vn/src/b.js")) && !fs.existsSync(path.join(devOver.writable, "res_vn/project.manifest")),
+    JSON.stringify(bOver));
+  // ĐỐI CHỨNG ÂM: nếu gói KHÔNG mới hơn (cùng 1.0.5.2) thì vẫn nạp writable và KHÔNG xoá gì
+  const devSame = materializeDevice(path.join(devRoot, "over-same"), base, target2);
+  const bootPm2 = readJson(path.join(bootPkg, "res/project.manifest"));
+  bootPm2.version = "1.0.5.2";
+  fs.writeFileSync(path.join(bootPkg, "res/project.manifest"), JSON.stringify(bootPm2));
+  const bSame = runBoot({ bundle: bootPkg, writable: devSame.writable });
+  check("ĐỐI CHỨNG ÂM J: gói cùng version ⇒ vẫn nạp writable, KHÔNG xoá cache",
+    bSame.skipWritable === false && fs.existsSync(path.join(devSame.writable, "res_vn/src/b.js")), JSON.stringify(bSame));
+  // gói không đọc được manifest ⇒ chạy code gói (an toàn), không bao giờ kẹt vì cache
+  const devNoPkg = materializeDevice(path.join(devRoot, "nopkg"), base, target2);
+  fs.unlinkSync(path.join(devNoPkg.bundle, "res/project.manifest"));
+  const bNoPkg = runBoot(devNoPkg);
+  check("J không đọc được res/project.manifest trong gói ⇒ chạy code GÓI (an toàn)", bNoPkg.skipWritable === true && bNoPkg.reason === "no-pkg-manifest");
+  const bFresh = runBoot(materializeDevice(path.join(devRoot, "fresh"), base, pkgState(base)));
+  check("J máy chưa có trạng thái hotfix ⇒ không có gì để nạp (chạy code gói)", bFresh.skipWritable === true && bFresh.reason === "no-state");
+
+  // InitScene/LogoScene phải theo ĐÚNG quyết định của main.js
+  const initSrc = fs.readFileSync(path.join(WORK, "client/src/InitScene.js"), "utf8");
+  check("InitScene chỉ thêm writable khi main.js cho phép (window.hotfixBoot.skipWritable)", /hotfixBoot\.skipWritable/.test(initSrc) && /if \(!hotfixSkip\) \{/.test(initSrc));
+  const logoSrc = fs.readFileSync(path.join(WORK, "client/src/modules/login/LogoScene.js"), "utf8");
+  check("LogoScene xoá bộ đếm khởi động dở khi vào được màn đăng nhập", /HotfixBoot\.done\(\)/.test(logoSrc));
+  check("client định nghĩa HotfixBoot.done (xoá hotfix_boot.json)",
+    /HotfixBoot\s*=\s*\{[\s\S]{0,500}hotfix_boot\.json[\s\S]{0,300}done:\s*function/.test(clientSrc));
+
+  // ================================================================ K. MỘT TẬP KHOÁ
+  log("K. Tập khoá manifest trong gói: đọc cả GÓI MẪU (APK chỉ dàn dựng phần đè)");
+  const kTpl = path.join(tmp, "ktpl");
+  const kStage = path.join(tmp, "kstage");
+  for (const [rel, data] of [["res/a.png", "A"], ["res/b.png", "B"], ["src/old.js", "var OLD = 1;\n"], ["res_vn/src/vn.js", "var VN = 1;\n"], ["main.js", "// main\n"], ["res/project.manifest", "{\"version\":\"1.0.5\",\"assets\":{}}"]]) {
+    const p = path.join(kTpl, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, data);
+  }
+  for (const [rel, data] of [["src/new.js", "var NEW = 1;\n"], ["res/c.png", "C"]]) {
+    const p = path.join(kStage, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, data);
+  }
+  const kApk = path.join(tmp, "ktpl.apk");
+  const zipCode2 = "import zipfile,sys,os\nz=zipfile.ZipFile(sys.argv[1],'w')\nfor dp,_,fs2 in os.walk(sys.argv[2]):\n    for f in fs2:\n        p=os.path.join(dp,f); z.write(p,'assets/'+os.path.relpath(p,sys.argv[2]))\nz.close()\n";
+  const rz2 = run("python3", ["-I", "-c", zipCode2, kApk, kTpl]);
+  check("K dựng được gói mẫu (chỉ có res/** + src cũ) để kiểm tập khoá", rz2.code === 0, rz2.out.slice(0, 200));
+  const rK0 = run(process.execPath, [path.join(WORK, "tools/pack/manifest.js"), "--root", kStage, "--version", "1.0.5", "--server", SERVER]);
+  const k0 = rK0.code === 0 ? readJson(path.join(kStage, "res/project.manifest")) : { assets: {} };
+  check("ĐỐI CHỨNG ÂM K: chỉ quét thư mục dàn dựng ⇒ manifest THIẾU khoá của gói (lỗi 506 vs 3.638)",
+    rK0.code === 0 && Object.keys(k0.assets).sort().join(",") === "res/c.png,src/new.js", Object.keys(k0.assets).join(","));
+  const rK = run(process.execPath, [path.join(WORK, "tools/pack/manifest.js"), "--pkg", kApk, "--root", kStage, "--version", "1.0.5", "--server", SERVER]);
+  const kPm = rK.code === 0 ? readJson(path.join(kStage, "res/project.manifest")) : { assets: {} };
+  check("K --pkg: manifest = tập khoá CỦA GÓI CUỐI (res/** của gói mẫu + phần đè, không có src cũ)",
+    rK.code === 0 && Object.keys(kPm.assets).sort().join(",") === "res/a.png,res/b.png,res/c.png,src/new.js,src/vn.js", Object.keys(kPm.assets).join(","));
+  check("K --pkg: md5 khoá res/a.png lấy từ gói mẫu (không bịa)", rK.code === 0 && kPm.assets["res/a.png"].md5 === md5(Buffer.from("A")));
+  check("K chỉ bỏ src/ GỐC của gói mẫu; res_vn/src của gói mẫu vẫn có trong tập khoá", rK.code === 0 && kPm.assets["src/vn.js"] && kPm.assets["src/vn.js"].md5 === md5(Buffer.from("var VN = 1;\n")));
 
   // ================================================================ tổng kết
   // Dọn dẹp tay: KHÔNG dùng h.finish() (nó process.exit theo bộ đếm của harness, bỏ qua kết quả test này).

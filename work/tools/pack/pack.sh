@@ -150,8 +150,11 @@ build_apk() {
   patched_assets | while IFS=$'\t' read -r rel f; do mkdir -p "$(dirname "$a/assets/$rel")"; cp "$f" "$a/assets/$rel"; log "ảnh đã sửa: assets/$rel"; done
   unzip -q -o "$APK_IN" assets/project.json AndroidManifest.xml 'assets/*project.manifest' -d "$a"
   fix_manifests "$a/assets"
-  # T14 (J49): manifest TRONG GÓI phải đúng md5/size thứ engine nạp (local manifest của AssetsManager).
-  node "$HERE/manifest.js" --root "$a/assets" --version "$VER" --server "$SERVER" || exit 1
+  # T14 (J52): ảnh thương hiệu phải có TRƯỚC khi ghi manifest (khoá res/<tên> nằm trong gói cuối).
+  for f in $BRAND_FILES; do mkdir -p "$a/assets/res"; cp "$ROOT/work/client/res/$f" "$a/assets/res/$f"; done
+  # T14 (J49/J52): manifest TRONG GÓI phải đúng md5/size thứ engine nạp (local manifest của bộ cập nhật),
+  # và tập khoá phải bằng ĐÚNG gói cuối — gói mẫu giữ toàn bộ res/** nên phải đọc cả gói mẫu (--pkg).
+  node "$HERE/manifest.js" --pkg "$APK_IN" --root "$a/assets" --version "$VER" --server "$SERVER" || exit 1
   python3 -I - "$a/assets/project.json" <<'PY'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p)); d["jsList"] = []; json.dump(d, open(p, "w"), indent=4)
@@ -164,7 +167,6 @@ PY
   unzip -q -o "$APK_IN" resources.arsc -d "$a"
   python3 -I "$HERE/arsc_strings.py" "$a/AndroidManifest.xml" "ShinobiSaga=$APP_NAME"
   python3 -I "$HERE/arsc_strings.py" "$a/resources.arsc" "Shinobi Saga=$APP_NAME"
-  for f in $BRAND_FILES; do mkdir -p "$a/assets/res"; cp "$ROOT/work/client/res/$f" "$a/assets/res/$f"; done
   (cd "$a" && zip -q -9 -r "$tmp" assets AndroidManifest.xml && zip -q -0 "$tmp" resources.arsc)   # arsc phải KHÔNG nén (targetSdk ≥ 30)
   "$BT/zipalign" -p -f 4 "$tmp" "$WORK/apk.aligned.apk"
   "$BT/apksigner" sign --ks "$ks" --ks-pass "file:$pwf" --ks-key-alias hokage \
