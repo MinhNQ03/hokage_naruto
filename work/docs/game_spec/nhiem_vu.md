@@ -127,6 +127,13 @@ nói rõ cấp tất cả hay rút theo `weight` (mọi dòng của box nhiệm 
   4 bậc A = 37, 8 bậc S: 7 chuỗi 5 bước = 5 và `15101` = 15); 110 chuỗi đầu còn lại `weight` = 0.
   Client không dùng `weight` ⇒ **cách máy chủ chọn bậc/chuỗi theo cấp đội không xác định được từ
   config/client**.
+- **"L.Mới" bằng KIM CƯƠNG chỉ ra nhiệm vụ bậc A hoặc S** — dòng chữ ngay dưới nút là
+  `LANSTR.MissionView_onlylevelAS` = "Chỉ ra nhiệm vụ A và S" (`MissionView.js:95`,
+  `res/language/vn.json`). Bậc lấy từ client: `resource/MissionRes.js:41-45` `MISSIONLEVEL_A = 4`,
+  `MISSIONLEVEL_S = 5` (xem lại `getMissionIconByLevel`, `MissionView.js:174-190`). Ứng viên = **12 dòng
+  ĐẦU chuỗi có `weight > 0` ở bậc đó** (`14071/14081/14091/14101` bậc A; `15011/15021/15031/15041/
+  15051/15061/15071/15101` bậc S), chọn theo cột `weight` của config; không có dòng nào đủ điều kiện thì
+  trả lỗi và **không trừ KC**. "L.Mới" bằng VÀNG giữ nguyên (mọi bậc). (bug #151)
 - Một số chuỗi **bắt buộc có ninja nhất định ra trận**: `limit_heros` = `"0"` (85 dòng) nghĩa là không
   giới hạn, còn lại (252 dòng) là danh sách id ninja cách nhau `;` — ví dụ `13041` =
   `"10040;10050;10070;10020"`, `15011` = `"10020"` (Naruto). Client hiện "Giới hạn ra trận: <tên>" và
@@ -147,8 +154,40 @@ nói rõ cấp tất cả hay rút theo `weight` (mọi dòng của box nhiệm 
 | Số lần làm mới bằng vàng / ngày | `TASK_GOLD_REFRESH_PER_DAY_COUNT` = **20** | `MissionView.js:139` |
 | Làm mới bằng kim cương | `TASK_STONE_REFRESH_COST` = **30 KC**, cần VIP ≥ `TASK_STONE_REFRESH_VIP_LIMIT` = **5** | `MissionView.js:91-95`, `:214-219` |
 | Hoàn thành nhanh | `TASK_SEEEP_STONE_COST` = **50 KC**, cần VIP ≥ `TASK_SWEEP_VIP_LIMIT` = **7** | `MissionView.js:105`, `:261-290` |
-| Số lượt làm nhiệm vụ tối đa (`total_count`) | **không xác định được từ config** — không có `global_var` hay cột nào; client chỉ hiện/so sánh giá trị máy chủ trả (`MissionView.js:134`, `:238`, `:268`) | — |
-| Reset ngày | không có bảng/mốc riêng trong config; chỉ suy ra từ giới hạn 20 lần/ngày. Client đọc biến ngày qua `DailyGet` (chú thích "5点刷新" = reset 05:00) | `Command.js:173-174` |
+| Số lượt làm nhiệm vụ tối đa trong ngày (`total_count`) | **14 lượt** khi VIP ≤ 8, mỗi bậc VIP trên 8 **+2** (VIP 9 = 16, VIP 10 = 18) | **LUẬT CHỦ GAME 2/11** (bug #150) — không có `global_var`/cột config nào; client chỉ hiện/so sánh giá trị máy chủ trả (`MissionView.js:134`, `:238`, `:268`). Dòng chữ `MissionView_complete` = "Nhiệm vụ:%s/%s" và `MissionView_renwuwanchengcishuman` = "Số lần hoàn thành nhiệm vụ đã đầy" cũng nói **số lần**, không nói độ dài chuỗi |
+| Reset ngày | không có bảng/mốc riêng trong config; chỉ suy ra từ giới hạn 20 lần/ngày. Client đọc biến ngày qua `DailyGet` (chú thích "5点刷新" = reset 05:00). Lượt đánh nhiệm vụ (`misc.task.today`) reset ở `side_effects.resetDayCounters` cùng mốc | `Command.js:173-174`, `server/side_effects.js` |
+
+### 7b. Lượt đánh nhiệm vụ trong NGÀY (`today_count` / `total_count`, bug #150)
+
+**Nguồn: LUẬT CHỦ GAME 2/11** (không có trong config — chat người dùng 2/11). Ghi đúng nguyên văn luật:
+
+- `total_count` hiện ở màn hình "Nhiệm vụ: x/y" là **số LƯỢT ĐÁNH nhiệm vụ trong NGÀY**, KHÔNG phải độ
+  dài chuỗi. **VIP 8 trở xuống = 14 lượt**; mỗi bậc VIP trên 8 thêm 2 (**VIP 9 = 16, VIP 10 = 18**).
+- `today_count` = **số lượt đã dùng hôm nay**; reset theo `side_effects.resetDayCounters` (**05:00**,
+  cùng mốc `DailyGet "5点刷新"`). Mỗi lần **hoàn thành một bước** (đánh thắng *hoặc* "H.T nhanh") tính
+  **1** lượt.
+- Hết lượt: client báo `LANSTR.MissionView_renwuwanchengcishuman` ("Số lần hoàn thành nhiệm vụ đã đầy")
+  trước khi gửi lệnh (`MissionView.js:238`, `:268`); server cũng từ chối bằng `E.noUses(...)` tiếng Việt
+  (mã `45012`), **không trừ tiền, không trao thưởng**.
+- Hết chuỗi mà còn lượt: **tự sang nhiệm vụ mới** (đúng đường "Làm mới" hiện có: chuỗi đầu có
+  `weight > 0`, ưu tiên chuỗi chưa làm bước nào) ⇒ không kẹt ở bước cuối đã xong.
+- Tiến độ chuỗi (`done`, dùng cho `GetHeroAwakeTasks`) **tách rời** với lượt ngày (`today`).
+
+### 7c. "H.T nhanh" (50 KC) trên mọi bậc, gồm nhiệm vụ S (bug #152)
+
+- Nút "H.T nhanh" = `MissionView.oneKeyComptele` (`MissionView.js:258-319`): cần VIP ≥
+  `TASK_SWEEP_VIP_LIMIT` = 7, còn lượt trong ngày, đủ `task.cost_sp` = 8 thể lực **và** 50 KC
+  (`TASK_SEEEP_STONE_COST`). Reply đọc `data.data.items` rồi client gửi lại `TaskInfo` và mở
+  `MissionRewardView` ⇒ server phải trả `items` như một trận thắng.
+- **Mọi bậc** đều quét được: bậc D–A và **nhiệm vụ S** (bậc S lấy bằng "L.Mới" KC hoặc bằng
+  `GenerateAwakeTask` theo `hero.awake_task_ids` — ninja được đưa thẳng vào nhiệm vụ S của chính nó).
+- **Mọi điều kiện kiểm TRƯỚC khi trừ 50 KC/thể lực** ⇒ lệnh lỗi không mất tiền.
+- Nguồn thứ tự "kiểm trước, trừ sau": client kiểm VIP/lượt/thể lực/KC trước khi gửi lệnh
+  (`MissionView.js:258-290`) — server phải chặn cùng thứ tự; nguồn của **50 KC** và **VIP 7** là
+  `ConfigGlobalVar` (`TASK_SEEEP_STONE_COST`, `TASK_SWEEP_VIP_LIMIT`). Nguồn nào cho **số lượt**: xem 7b
+  (luật chủ game). Không có nguồn config/client nào nói "quét hụt" ⇒ **chưa xác định** (không bịa).
+- Sau khi xong một bước của chuỗi thức tỉnh, `GetHeroAwakeTasks` đổi `0 → 1` đúng bước vừa xong
+  (`AwakenView.js:77-104`) — giữ nguyên hành vi cũ, có phép kiểm.
 
 Số liệu: `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/ConfigData.json'));print(list(d['task'][0].keys()));print(len(d['task']))"`
 `python3 -c "import json,collections;d=json.load(open('work/decoded/res_vn/res/ConfigData.json'));print(sorted(collections.Counter(t['lv'] for t in d['task']).items()))"`
@@ -194,18 +233,18 @@ File `work/server/handlers/zzz_tasks.js` (nạp sau `zzz_charges.js`, trước `
 
 | Hạng mục | Handler | Đúng / sai / thiếu | Bằng chứng |
 |---|---|---|---|
-| `TaskInfo` trả nhiệm vụ thật theo config | `zzz_tasks.js:80` → `taskView()` `:44-52` | **ĐÚNG dạng**: `task_id` = dòng `task` thật, `total_count` = độ dài chuỗi theo `next_id`, `today_count` = số bước trong chuỗi đã xong (`:32-42`). Nhiệm vụ đầu = 11011 (dòng đầu `weight>0`, `:20`) khớp kỳ vọng | `node` gọi thật: `TaskInfo => {"task_id":11011,"today_count":0,"total_count":2,"gold_refresh_count":0}` |
-| `gold_refresh_count` | `zzz_tasks.js:50` | **SAI**: hằng số 0, không đọc `counters.taskGold` mà `RefreshTask` tăng ⇒ màn luôn hiện "Số lần làm mới: 0/20" | `zzz_charges.js:54-70` tăng `counters.taskGold`; `MissionView.js:139` |
-| `RefreshTask` (làm mới) | `zzz_charges.js:54-70` (thắng `g4.js:14`) | **SAI**: trừ đúng 50.000 vàng / 30 KC nhưng **không đổi `task.id`**, trả `{}` ⇒ `setData(undefined)` → nhiệm vụ giữ nguyên ("làm mới mất tiền mà không đổi nhiệm vụ") | probe: vàng 1.000.000 → 950.000, KC 10.000 → 9.970, `TaskInfo.task_id` vẫn 11011 |
+| `TaskInfo` trả nhiệm vụ thật theo config | `zzz_tasks.js` `taskView()` | **ĐÚNG**: `task_id` = dòng `task` thật, `total_count` = **số lượt đánh trong NGÀY** theo VIP (14/16/18…, luật chủ game 2/11 — bug #150), `today_count` = lượt đã dùng hôm nay. Nhiệm vụ đầu = 11011 (dòng đầu `weight>0`, `:20`) khớp kỳ vọng | probe WS: `TaskInfo => {"task_id":11011,"today_count":0,"total_count":14,"gold_refresh_count":0}` (tài khoản mới, `INIT_VIP` = 8) |
+| `gold_refresh_count` | `zzz_tasks.js` `taskView()` | **ĐÚNG**: đọc `counters().taskGold` (bộ đếm ngày thật, reset 05:00) ⇒ màn hiện "L.Mới: n/20" | probe: sau 1 lần `RefreshTask [1]` ⇒ `gold_refresh_count` = 1 |
+| `RefreshTask` (làm mới) | `zzz_tasks.js` `RefreshTask` | **ĐÚNG**: trừ đúng 50.000 vàng / 30 KC rồi ĐỔI nhiệm vụ, trả state cùng dạng `TaskInfo`; bằng KC **chỉ ra bậc A/S** (bug #151) và không có dòng đủ điều kiện ⇒ lỗi, không trừ tiền | probe: 30 lần `RefreshTask [2]` đều ra bậc 4/5, mỗi lần −30 KC |
 | `BeforeTaskFight` | `z_seed_fight.js:141` (`signOnly("task")`) | **ĐÚNG dạng** (trả `sign`+`seed`), nhưng **THIẾU**: không kiểm `cost_sp` (8), không kiểm `limit_heros` (ninja bắt buộc), không kiểm `total_count`; `items` luôn `[]` (client coi là danh sách rơi) | `z_seed_fight.js:39-43`, `:113` |
 | `AfterTaskFight` (thắng) | `zzz_tasks.js:83-90` → `complete()` `:56-77` | **ĐÚNG**: dùng `fight_session` (1 lần/phiên), trừ 8 thể lực, +`task.gold`, +`task.team_exp`, rơi `box_drop[box_id]`; thua (`is_win=0`) không trao gì (trước đây hard-code `is_win:1`) | `zzz_tasks.js:84-89` |
 | Số món rơi | `zzz_tasks.js:68` | **SAI/không nguồn**: `Math.max(1, t.min_box_drop \|\| 1)` = **1** món, nhưng bảng `task` **không có cột `min_box_drop`** (cột đó của `chapter`) ⇒ con số không lấy từ config; client lại hiển thị cả 3 dòng của `box_id` | `python3` in keys `task`; `MissionView.js:143` |
-| Nhận thưởng 2 lần | `TaskSweep: complete` `zzz_tasks.js:91` | **SAI**: `TaskSweep` không chặn — gọi lại vẫn trả vàng/exp/rơi (chỉ `AfterTaskFight` được chặn nhờ phiên trận). Không kiểm `today_count >= total_count` như client | `MissionView.js:238`, `:268` |
+| Nhận thưởng 2 lần / hết lượt | `zzz_tasks.js` `TaskSweep` | **ĐÚNG**: kiểm VIP → **lượt/ngày** (`today_count >= total_count` ⇒ `E.noUses`, mã 45012) → thể lực → mới trừ 50 KC ⇒ lệnh lỗi không mất tiền (bug #150/#152) | `MissionView.js:238`, `:268` |
 | `TaskSweep` trả `items` | `zzz_tasks.js:91` | ĐÚNG dạng (`MissionView.js:303` đọc `data.data.items`) | — |
-| `GenerateAwakeTask` | `zzz_tasks.js:94-99` | **ĐÚNG chức năng, THIẾU điều kiện**: chọn bước S đầu tiên chưa xong của chuỗi `hero.awake_task_ids` và đặt làm nhiệm vụ hiện tại ⇒ màn nhiệm vụ mở đúng nhiệm vụ S (không còn lỗi "chưa có" như T1c3 ghi). **Thiếu**: không kiểm ninja có tồn tại/`can_awake`/`quality` = 11/đủ trang bị/đã có phù hiệu | probe: `GenerateAwakeTask([10020]) => {}` rồi `TaskInfo => {"task_id":15011,"total_count":5}` |
+| `GenerateAwakeTask` | `zzz_tasks.js:94-99` | **ĐÚNG chức năng, THIẾU điều kiện**: chọn bước S đầu tiên chưa xong của chuỗi `hero.awake_task_ids` và đặt làm nhiệm vụ hiện tại ⇒ màn nhiệm vụ mở đúng nhiệm vụ S (không còn lỗi "chưa có" như T1c3 ghi). **Thiếu**: không kiểm ninja có tồn tại/`can_awake`/`quality` = 11/đủ trang bị/đã có phù hiệu | probe: `GenerateAwakeTask([10020]) => {}` rồi `TaskInfo => {"task_id":15011,"today_count":0,"total_count":14}` |
 | `GetHeroAwakeTasks` | `zzz_tasks.js:100-104` | **ĐÚNG dạng** map `{id:0/1}`; trả `{}` khi hero không có chuỗi hoặc tham số rỗng (client `for..in` rỗng ⇒ không hiện nút "Tiến hành", cũng không hiện "Đã hoàn thành" ⇒ màn thức tỉnh trông "trống") | `AwakenView.js:88-104` |
 | `UpgradeQuality` (thức tỉnh) | `zz_hero.js:48-61` | **THIẾU điều kiện**: chỉ kiểm ninja tồn tại + đủ 6 trang bị + còn bậc; **không** kiểm nhiệm vụ S đã xong, không kiểm phù hiệu `awake_equip_id`, không kiểm 200 hồn ⇒ thức tỉnh được khi chưa làm nhiệm vụ | `AwakenView.js:169-190` |
 | Khoá cấp 40 / `limit_heros` ở server | — | **THIẾU**: không handler nào đọc `TASK_OPEN_LV` hay `limit_heros` (`grep -rn "TASK_OPEN_LV\|limit_heros" work/server` → không có) — chỉ client chặn | — |
-| Reset ngày của nhiệm vụ | — | **THIẾU**: `task.done` không bao giờ reset; `counters.taskGold` reset theo `bumpDay` (`zzz_charges.js`) | `zzz_tasks.js:23` |
+| Reset ngày của nhiệm vụ | `side_effects.resetDayCounters` | **ĐÚNG**: `misc.task.today` (lượt/ngày) reset 05:00; `task.done` là TIẾN ĐỘ nên không reset (bug #150) | `server/side_effects.js` |
 
 Chi tiết lỗi: `work/tools/playtest_log.md` #75–#79.

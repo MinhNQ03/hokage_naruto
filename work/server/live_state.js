@@ -214,7 +214,7 @@ const MISC_KINDS = {
   specialFight: ["progress", "ải Săn Bắt/Thí Luyện: lượt đã dùng + mốc hồi 600 s — reset hằng ngày"],
   dayCounts: ["progress", "bộ đếm hôm nay dùng chung (Bắt đầu lại Tranh Bá…) — reset hằng ngày"],
   shopRefreshed: ["progress", "số lần làm mới shop"],
-  task: ["progress", "nhiệm vụ ngày đang làm + chuỗi đã xong"],
+  task: ["progress", "nhiệm vụ ngày đang làm + chuỗi đã xong (done) + SỐ LƯỢT ĐÁNH hôm nay (today, reset 05:00 — bug #150)"],
   battlepass: ["progress", "battle pass: xp, premium, lượt, đã nhận"],
   sideDaily: ["progress", "bộ đếm nhiệm vụ ngày / khung thể lực (side_effects.js)"],
   sideArena: ["progress", "mốc phát thư thưởng hạng đấu trường"],

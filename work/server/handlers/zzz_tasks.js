@@ -28,22 +28,50 @@ const firstTask = CONF.task.find((t) => Number(t.weight) > 0) || CONF.task[0];
 // "Làm mới" đổi sang MỘT chuỗi khác (ExplainView_03): các chuỗi có weight > 0 là 33 dòng đầu chuỗi mà
 // config đánh dấu chọn được (nhiem_vu.md mục 5); chuỗi weight 0 là bước nối của chuỗi khác.
 const refreshable = CONF.task.filter((t) => Number(t.weight) > 0 && !hasPrevTask(t.id)).map((t) => t.id);
+// Bug #151: nút "L.Mới" BẰNG KIM CƯƠNG chỉ ra nhiệm vụ bậc A hoặc S — dòng chữ ngay dưới nút là
+// `LANSTR.MissionView_onlylevelAS` (MissionView.js:95). Bậc lấy từ client, không đoán:
+// `resource/MissionRes.js:41-45` MISSIONLEVEL_A = 4, MISSIONLEVEL_S = 5 (getMissionIconByLevel
+// MissionView.js:174-190 xếp A=4, B=3, C=2, D=1, S=5). Ứng viên = dòng ĐẦU chuỗi có weight > 0 ở
+// đúng bậc đó (12 dòng: 4 bậc A 14071/14081/14091/14101 + 8 bậc S 15011..15101) — cùng luật chọn chuỗi
+// của config `task.weight` như "Làm mới" bằng vàng, chỉ khác bậc (nhiem_vu.md mục 7).
+const REFRESH_AS_LEVELS = [4, 5];
+const refreshableAS = CONF.task.filter((t) => Number(t.weight) > 0 && !hasPrevTask(t.id) && REFRESH_AS_LEVELS.indexOf(Number(t.lv)) >= 0);
 
 // task().done: ids the player finished (awake chains read it back through GetHeroAwakeTasks).
 // Per character (S.miscGet): a module-level object here made one player's mission progress show up
 // in another player's mission screen (isolation_audit).
 // misc.task = null (dữ liệu cũ trong characters.data) vẫn phải dựng lại được: miscGet chỉ tạo khi khoá
 // CHƯA có, nên một null đã lỡ ghi sẽ làm TaskInfo/AfterTaskFight ném lỗi "Máy chủ đang gặp sự cố".
-const fresh = () => ({ id: firstTask.id, done: {} });
-const task = () => S.miscGet("task", fresh) || (S.misc.task = fresh());
+// `today` = SỐ LƯỢT ĐÁNH nhiệm vụ đã dùng HÔM NAY (bug #150). Tách hẳn khỏi `done` (tiến độ chuỗi):
+// trước đây `today_count` đếm số bước đã xong trong chuỗi nên màn hình "Nhiệm vụ: x/y" là độ dài chuỗi.
+const fresh = () => ({ id: firstTask.id, done: {}, today: 0 });
+function task() {
+  const t = S.miscGet("task", fresh) || (S.misc.task = fresh());
+  // Dữ liệu cũ (trước #150) không có `today`: mặc định 0, không để NaN làm màn hình hỏng.
+  if (!Number.isFinite(Number(t.today))) t.today = 0;
+  if (!t.done) t.done = {};
+  return t;
+}
+
+// LUẬT CHỦ GAME 2/11 (bug #150): `total_count` = số LƯỢT ĐÁNH nhiệm vụ trong NGÀY, không phải độ dài
+// chuỗi. VIP ≤ 8 = 14 lượt; mỗi bậc VIP trên 8 thêm 2 lượt (VIP 9 = 16, VIP 10 = 18). Bộ đếm `today`
+// reset lúc 05:00 qua side_effects.resetDayCounters (cùng mốc DailyGet "5点刷新").
+const TASK_DAY_BASE = 14;
+const TASK_DAY_VIP_FROM = 8;
+const TASK_DAY_VIP_STEP = 2;
+function dayLimit() {
+  const vip = Number(S.attr.vip_lv) || 0;
+  return TASK_DAY_BASE + Math.max(0, vip - TASK_DAY_VIP_FROM) * TASK_DAY_VIP_STEP;
+}
 
 function awakeChain(heroId) {
   const h = heroById[heroId];
   return String((h && h.awake_task_ids) || "").split("/").map(Number).filter((id) => taskById[id]);
 }
 
-// The screen shows "Nhiệm vụ: done/total" (LANSTR.MissionView_complete), so total is the length of
-// the chain the current mission belongs to (next_id links) and done is how much of it is finished.
+// Mỗi bước nhiệm vụ thuộc MỘT chuỗi theo `next_id` (chuỗi nhiệm vụ thường và chuỗi thức tỉnh của từng
+// ninja — `awake_task_ids` "16461/16462/16463" đúng là một chuỗi next_id). `done` = bước đã xong (tiến
+// độ chuỗi), KHÔNG phải bộ đếm lượt/ngày (bug #150).
 const chainOf = {};
 // A chain starts at a row no other row points to with next_id (mission chains and the per-hero awake
 // chains alike: awake_task_ids "16461/16462/16463" is exactly a next_id chain).
@@ -57,49 +85,78 @@ CONF.task.filter((t) => !hasPrev[t.id]).forEach((t) => {
 });
 
 function taskView() {
-  const chain = chainOf[task().id] || [task().id];
+  // Hết chuỗi mà còn lượt ⇒ màn hình phải hiện nhiệm vụ KẾ (không kẹt ở bước cuối đã xong).
+  ensureActive();
   return {
     task_id: task().id,
-    today_count: chain.filter((id) => task().done[id]).length,
-    total_count: chain.length,
+    // Lượt ĐÁNH đã dùng hôm nay / số lượt của ngày (không phải tiến độ chuỗi — bug #150).
+    today_count: Number(task().today) || 0,
+    total_count: dayLimit(),
     // Bộ đếm làm mới bằng vàng trong ngày (MissionView.js:139 hiện "L.Mới: n/20"); trước đây hằng 0 nên
     // trừ 50.000 vàng xong màn hình vẫn ghi 0.
     gold_refresh_count: Number(counters().taskGold) || 0,
   };
 }
 
-// Chuỗi nhiệm vụ đã xong hết: không còn bước nào để "Hoàn thành nhanh"/đánh tiếp (MissionView.js:265-269
-// tự chặn bằng today_count >= total_count — server phải chặn cùng luật, nếu không bấm hai lần vẫn trả thưởng).
+// Chuỗi nhiệm vụ đã xong hết: không còn bước nào để "Hoàn thành nhanh"/đánh tiếp.
 function chainDone() {
   const chain = chainOf[task().id] || [task().id];
   return chain.filter((id) => task().done[id]).length >= chain.length;
 }
 
-// Cost and rewards of the current mission come from its config row, never from constants.
-// Used by both the instant sweep and the mission battle's AfterTaskFight (same payout, same chain).
-function complete() {
+// Hết chuỗi nhưng CÒN LƯỢT ⇒ tự sang nhiệm vụ mới bằng đúng đường "Làm mới" hiện có (nextMissionId),
+// không bắt người chơi trả tiền làm mới và cũng không kẹt ở bước cuối (bug #150/#152). Khi MỌI chuỗi
+// đều đã xong thì mở lại chính chuỗi vừa chọn (vẫn bị chặn bởi lượt/ngày nên không cày thêm được).
+function ensureActive() {
+  if (!chainDone()) return;
+  task().id = nextMissionId();
+  if (!chainDone()) return;
+  const bag = task().done;
+  (chainOf[task().id] || [task().id]).forEach((id) => { delete bag[id]; });
+}
+
+// Kiểm MỌI điều kiện của một bước TRƯỚC khi trừ bất cứ thứ gì (kim cương/thể lực) để lệnh lỗi không
+// bao giờ mất tiền (bug #152). Trả { t } hoặc { error }.
+function prepare() {
+  if ((Number(task().today) || 0) >= dayLimit()) return { error: E.noUses("đánh nhiệm vụ") };
+  ensureActive();
   const t = taskById[task().id];
-  if (!t) return E.taskMissing();
-  if (chainDone()) return E.invalid("nhiệm vụ này đã hoàn thành hết — hãy bấm Làm mới để nhận nhiệm vụ khác");
-  const pl = global.__player;
+  if (!t) return { error: E.taskMissing() };
   const cost = Number(t.cost_sp) || 0;
-  if (pl && (pl.sp || 0) < cost) return E.sp(cost);
+  if (Number((global.__player || S.attr).sp) < cost) return { error: E.sp(cost) };
+  return { t };
+}
+
+// Trao thưởng cho MỘT bước: trừ `cost_sp`, +vàng +exp đội + đồ rơi, đánh dấu bước đã xong, tính MỘT
+// lượt/ngày và sang bước kế. Dùng chung cho thắng trận (AfterTaskFight) và "Hoàn thành nhanh" (TaskSweep).
+function settle(prep) {
+  const t = prep.t;
+  const pl = global.__player;
   if (pl) {
-    pl.sp -= cost;
+    pl.sp -= Number(t.cost_sp) || 0;
     // Thưởng vàng đi qua MỘT hàm trao thưởng (state.giveRewards, numbering TaskReward: 4 = vàng) để T5b
     // ghi ledger + đẩy PlayerAttr như mọi khoản thưởng khác.
     S.giveRewards([{ type: 4, item_id: 0, amount: Number(t.gold) || 0 }], "task");
   }
   S.addTeamExp(Number(t.team_exp) || 0);
   // Rơi đồ: MỌI dòng `box_drop` của `task.box_id` (config `task` KHÔNG có cột số món; client vẽ cả danh
-  // sách dòng của box — MissionView.js:143-167 — nên con số cũ `Math.max(1, min_box_drop || 1)` = 1 món là
-  // bịa, và người chơi chỉ nhận 1 trong 3 món mà màn hình liệt kê).
+  // sách dòng của box — MissionView.js:143-167).
   const items = S.boxDropRows(t.box_id);
   items.forEach((r) => S.grant(r));
   task().done[t.id] = 1;
+  task().today = (Number(task().today) || 0) + 1;
   const next = Number(t.next_id);
   if (next && taskById[next]) task().id = next;
+  // Vừa xong bước CUỐI của chuỗi ⇒ chuẩn bị nhiệm vụ mới ngay (client gửi TaskInfo tiếp theo).
+  ensureActive();
   return { items, gold: Number(t.gold) || 0, exp: Number(t.team_exp) || 0 };
+}
+
+// Giữ hàm complete() cũ làm lối vào duy nhất cho "thắng trận" (AfterTaskFight).
+function complete() {
+  const prep = prepare();
+  if (prep.error) return prep.error;
+  return settle(prep);
 }
 
 // "Làm mới" = BỎ nhiệm vụ đang làm và nhận MỘT CHUỖI KHÁC (ExplainView_03). Chọn chuỗi kế tiếp trong
@@ -118,6 +175,20 @@ function nextMissionId() {
   }
   for (let k = 1; k <= list.length; k++) if (at(k) !== cur) return at(k);
   return cur;
+}
+
+// Bug #151: "L.Mới" bằng KIM CƯƠNG chỉ được ra nhiệm vụ bậc A/S (MissionView_onlylevelAS). Chọn theo
+// cột `weight` của config trong 12 dòng đầu chuỗi bậc A/S (refreshableAS); bỏ chính nhiệm vụ đang làm
+// để một lần trả 30 KC luôn ĐỔI nhiệm vụ. Trả 0 khi không có dòng nào đủ điều kiện (caller báo lỗi
+// TRƯỚC khi trừ tiền).
+function nextMissionIdAS() {
+  const list = refreshableAS.filter((t) => Number(t.id) !== Number(task().id));
+  if (!list.length) return 0;
+  const total = list.reduce((a, r) => a + (Number(r.weight) || 0), 0);
+  if (!(total > 0)) return Number(list[0].id);
+  let roll = Math.random() * total;
+  for (const r of list) if ((roll -= Number(r.weight) || 0) < 0) return Number(r.id);
+  return Number(list[list.length - 1].id);
 }
 
 // Giá + điều kiện của "Làm mới" (nhiem_vu.md mục 7): vàng 50.000 (tối đa 20 lần/ngày) hoặc 30 KC
@@ -142,9 +213,19 @@ module.exports = {
   RefreshTask: (params = []) => {
     const kind = Number((params || [])[0]);
     if (kind !== 1 && kind !== 2) return E.invalid("kiểu làm mới nhiệm vụ phải là 1 (vàng) hoặc 2 (kim cương)");
+    // #151: chọn nhiệm vụ bậc A/S TRƯỚC khi trừ tiền — không có dòng đủ điều kiện thì trả lỗi, không
+    // mất kim cương.
+    let picked = 0;
+    if (kind === 2) {
+      picked = nextMissionIdAS();
+      if (!picked) return E.invalid("chưa có nhiệm vụ bậc A hoặc S để làm mới");
+    }
     const fail = chargeRefresh(kind);
     if (fail) return fail;
-    task().id = nextMissionId();
+    task().id = kind === 2 ? picked : nextMissionId();
+    // Chuỗi vừa chọn đã xong hết (chơi lại chuỗi cũ) ⇒ mở lại đúng chuỗi đó. KHÔNG để ensureActive()
+    // nhảy sang chuỗi khác bậc: nút L.Mới bằng KC phải giữ bậc A/S (#151).
+    if (chainDone()) (chainOf[task().id] || [task().id]).forEach((id) => { delete task().done[id]; });
     return taskView();
   },
   // Mission battle result. The listener reads data.is_win to choose the reward or the failure
@@ -154,23 +235,24 @@ module.exports = {
     const win = Number(params[1]) === 1 || params[1] === true;
     if (!win) return { is_win: 0, exp: 0, gold: 0, items: [] };
     const r = complete();
-    if (r && r.error) return { is_win: 1, exp: 0, gold: 0, items: [] };
+    // Lỗi (hết lượt/thiếu thể lực) phải hiện câu tiếng Việt: listener đọc `error_<code>` rồi về làng
+    // (FightScene.js:586-598). Trước đây trả `is_win:1` với 0 thưởng ⇒ người chơi thấy màn thắng mà
+    // không được gì (bug #150).
+    if (r && r.error) return r;
     return { is_win: 1, exp: r.exp, gold: r.gold, items: r.items };
   },
   // "Hoàn thành nhanh" (MissionView.js:258-319 oneKeyComptele): cần VIP ≥ TASK_SWEEP_VIP_LIMIT = 7, còn
-  // bước để làm (today_count < total_count) và đủ 50 KC + thể lực của bước. Trước đây là `complete` trần:
-  // ai gọi lặp vẫn được trả vàng/exp/rơi (và mất 0 KC).
+  // LƯỢT trong ngày (today_count < total_count), đủ 50 KC + thể lực của bước. Bug #152: mọi bậc (A/S,
+  // nhiệm vụ S thức tỉnh) đều quét được; mọi điều kiện kiểm TRƯỚC khi trừ 50 KC nên lệnh lỗi không mất
+  // tiền, và hết chuỗi thì tự sang nhiệm vụ mới thay vì kẹt ở bước cuối đã xong.
   TaskSweep: () => {
     const needVip = Number(GV.TASK_SWEEP_VIP_LIMIT) || 0;
     if (Number(S.attr.vip_lv) < needVip) return E.noVip(needVip);
-    if (chainDone()) return E.invalid("nhiệm vụ này đã hoàn thành hết — hãy bấm Làm mới để nhận nhiệm vụ khác");
-    const t = taskById[task().id];
-    if (!t) return E.taskMissing();
-    const cost = Number(t.cost_sp) || 0;
-    if (Number(S.attr.sp) < cost) return E.sp(cost);
+    const prep = prepare();
+    if (prep.error) return prep.error;
     const fail = S.charge(2, Number(GV.TASK_SEEEP_STONE_COST));
     if (fail) return fail;
-    return complete();
+    return settle(prep);
   },
   // The awake entry picks the first unfinished mission of that hero chain; the client then asks
   // TaskInfo and opens the mission screen on it.

@@ -145,6 +145,9 @@ function resetDayCounters(st) {
   if (st.misc && st.misc.chargesCounters) { st.misc.chargesCounters.taskGold = 0; st.misc.chargesCounters.chat = 0; }
   // Lượt đánh ải + số lần mua thêm lượt (chapter_count.js) cũng là bộ đếm "hôm nay".
   if (st.misc) st.misc.chapterCount = {};
+  // Nhiệm vụ Ninja: LƯỢT ĐÁNH nhiệm vụ trong ngày (misc.task.today — bug #150: VIP ≤ 8 = 14 lượt, mỗi
+  // bậc VIP trên 8 thêm 2, luật chủ game 2/11). Tiến độ chuỗi `misc.task.done` là TIẾN ĐỘ, không reset.
+  if (st.misc && st.misc.task) st.misc.task.today = 0;
   // Bang hội: lượt quyên góp (vàng/KC) + lượt lễ bái trong ngày (guild_store.js progress()). Trước đây
   // hai bộ đếm này không có chỗ reset nên dùng hết là khoá vĩnh viễn (cùng loại lỗi #39/#61).
   if (st.misc && st.misc.guild) {
