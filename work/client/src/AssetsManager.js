@@ -719,10 +719,25 @@ HotfixUpdater.prototype.dropState = function(st) {
 };
 
 // Xoá bộ đếm khởi động dở (gọi khi đã vào được màn đăng nhập — LogoScene).
+// J56: CHỈ xoá khi lần mở này đang chạy CODE TRONG WRITABLE. Ở safe mode (main.js bỏ writable, chạy code
+// gói) mà xoá thì lần sau nạp lại đúng bản hotfix vừa hỏng ⇒ hỏng ↔ safe mode xen kẽ (lỗi 1.0.9.4).
 var HotfixBoot = {
     counterPath: function() { return hotfixWritableRoot() + "hotfix_boot.json"; },
     done: function() {
+        if (!HotfixBoot.runningWritable()) { cc.log("Hotfix: safe mode — giữ mốc bản hỏng, không xoá hotfix_boot.json"); return; }
         try { jsb.fileUtils.removeFile(HotfixBoot.counterPath()); } catch (e) { /* chưa có */ }
+    },
+    // Quyết định của main.js native (chạy TRƯỚC mọi JS của game), window.hotfixBoot.
+    bootInfo: function() {
+        try {
+            if (typeof window !== "undefined" && window.hotfixBoot) return window.hotfixBoot;
+            if (typeof hotfixBoot !== "undefined" && hotfixBoot) return hotfixBoot;
+        } catch (e) { /* không có */ }
+        return null;
+    },
+    runningWritable: function() {
+        var b = HotfixBoot.bootInfo();
+        return !!(b && b.skipWritable === false);
     }
 };
 

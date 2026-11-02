@@ -14,6 +14,9 @@
 //     lần này chạy code trong GÓI và bỏ qua writable, vẫn cho kiểm cập nhật để nhận bản sửa. Bản
 //     hotfix làm hỏng khởi động vì thế không khoá chết máy; bản version KHÁC bản bị đánh dấu hỏng
 //     (hoặc gói mới) thì thử lại bình thường.
+//   • J56: khi đếm >= 2 ghi LUÔN `bad = version đang hỏng` vào hotfix_boot.json, và mọi lần mở sau mà
+//     `bad === version` thì ở safe mode VĨNH VIỄN cho bản đó (không tăng/không xoá) — trước đây mốc bị xoá
+//     khi vào được màn đăng nhập nên máy xen kẽ hỏng/safe mode. Bản sửa có version khác ⇒ thử lại.
 //
 //   node work/tools/pack/native_paths.js <main.js đã dàn dựng>
 const fs = require("fs");
@@ -123,11 +126,19 @@ const BOOT_BLOCK = [
   '                }',
   '                // SAFE MODE: bộ đếm khởi động dở (xoá khi vào được màn đăng nhập).',
   '                var c = readJson(w + "hotfix_boot.json");',
+  '                // J56: version NÀY đã hỏng ⇒ mọi lần mở sau ở safe mode, không tăng/không xoá mốc.',
+  '                if (c && c.bad === st.version) {',
+  '                    out.count = (typeof c.count === "number") ? c.count : 2;',
+  '                    out.skipWritable = true; out.reason = "safe-mode";',
+  '                    return out;',
+  '                }',
+  '                // Version KHÁC bản bị đánh dấu hỏng (bản sửa, cao hơn) ⇒ thoát safe mode, thử lại bình thường.',
   '                var count = (c && c.version === st.version && typeof c.count === "number") ? c.count : 0;',
   '                count += 1;',
   '                out.count = count;',
-  '                try { fu.writeStringToFile(JSON.stringify({ version: st.version, count: count }), w + "hotfix_boot.json"); } catch (e) { /* đĩa lỗi */ }',
-  '                if (count >= 2) { out.skipWritable = true; out.reason = "safe-mode"; }',
+  '                var mark = { version: st.version, count: count };',
+  '                if (count >= 2) { out.skipWritable = true; out.reason = "safe-mode"; mark.bad = st.version; }',
+  '                try { fu.writeStringToFile(JSON.stringify(mark), w + "hotfix_boot.json"); } catch (e) { /* đĩa lỗi */ }',
   '            } catch (e) { out.skipWritable = true; out.reason = "exception"; }',
   '            return out;',
   '        })(jsb.fileUtils);',

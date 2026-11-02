@@ -247,19 +247,55 @@ function mutateClient(tmpDir, name, pairs) {
 
 // Chạy KHỐI BOOT của main.js native (native_paths.js) trên máy thật (fileUtils trên đĩa).
 // Mỗi lần gọi = MỘT lần mở app ⇒ chạy trước đoạn JS native (xoá res_*/<28 script>) như máy thật.
-function runBoot(dev) {
+function runBoot(dev, block) {
   UPD.nativeBootCleanup(dev.writable);
   const fu = UPD.makeFileUtils({ writableDir: dev.writable, bundleDir: dev.bundle }).api;
   const ctx = { jsb: { fileUtils: fu }, Uint8Array: Uint8Array, JSON: JSON, Math: Math, parseInt: parseInt, isNaN: isNaN, String: String };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(PACK.BOOT_BLOCK, ctx, { filename: "boot-block.js" });
+  vm.runInContext(block || PACK.BOOT_BLOCK, ctx, { filename: "boot-block.js" });
   return ctx.hotfixBoot;
+}
+
+// J56: LogoScene gọi HotfixBoot.done() khi vào được màn đăng nhập — chạy NGUYÊN VĂN client (hoặc bản đột
+// biến) với window.hotfixBoot = quyết định của main.js, rồi xem mốc hotfix_boot.json có bị xoá không.
+function runHotfixDone(dev, boot, clientFile) {
+  const world = UPD.loadClient({ writableDir: dev.writable, bundleDir: dev.bundle, clientFile: clientFile });
+  world.ctx.window = world.ctx;
+  world.ctx.hotfixBoot = boot;
+  const counter = path.join(dev.writable, "hotfix_boot.json");
+  const before = fs.existsSync(counter);
+  world.ctx.HotfixBoot.done();
+  const left = fs.existsSync(counter);
+  return { before: before, left: left, cleared: before && !left, written: !before && left };
+}
+
+// MỘT lần mở app trên máy: main.js quyết định code nào chạy → bộ cập nhật THẬT chạy → hoặc khởi động lại
+// (đã áp bản mới) hoặc vào game bằng code đã chọn. Bản HỎNG trong `broken` = ném lỗi lúc mở (InitScene) nên
+// KHÔNG bao giờ tới màn đăng nhập ⇒ LogoScene không gọi HotfixBoot.done().
+async function openApp(dev, opts) {
+  const o = opts || {};
+  const boot = runBoot(dev, o.block);
+  const rec = { boot: boot, ran: boot.skipWritable ? "pkg" : "writable", restarted: false, entered: false, hang: false, done: null };
+  const r = await runDevice(dev, Object.assign({}, o.deviceOpts, o.clientFile ? { clientFile: o.clientFile } : {}));
+  rec.restarted = r.restarted === true;
+  rec.entered = r.entered === true;
+  rec.errors = r.errors || [];
+  if (rec.restarted) return rec;
+  // Code đang chạy là bản HỎNG (writable đang giữ version hỏng) ⇒ treo, không tới LogoScene.
+  if (rec.ran === "writable" && (o.broken || []).indexOf(boot.version) >= 0) { rec.hang = true; return rec; }
+  rec.done = runHotfixDone(dev, boot, o.clientFile);
+  return rec;
+}
+
+function counterOf(dev) {
+  const p = path.join(dev.writable, "hotfix_boot.json");
+  return fs.existsSync(p) ? readJson(p) : null;
 }
 
 // Search path THẬT sau khi main.js native được native_paths.js sửa: chạy đúng đoạn code vừa nhúng
 // (từ "var writable = …" tới setSearchPaths) trên máy = thư mục thật.
-function searchPathsOf(dev, ipaMain) {
+function searchPathsOf(dev, ipaMain, keepCounter) {
   const cpMain = path.join(dev.dir, "main.patched.js");
   fs.copyFileSync(ipaMain, cpMain);
   const r = run(process.execPath, [path.join(WORK, "tools/pack/native_paths.js"), cpMain]);
@@ -281,7 +317,7 @@ function searchPathsOf(dev, ipaMain) {
   const ctx = { jsb: { fileUtils: fu }, Uint8Array: Uint8Array, JSON: JSON, Math: Math, parseInt: parseInt, isNaN: isNaN, String: String,
     cc: { sys: { localStorage: { getItem: function() { return null; }, setItem: function() {} } } } };
   ctx.window = ctx;
-  try { fs.unlinkSync(path.join(dev.writable, "hotfix_boot.json")); } catch (e) { /* chưa có */ }
+  if (!keepCounter) { try { fs.unlinkSync(path.join(dev.writable, "hotfix_boot.json")); } catch (e) { /* chưa có */ } }
   vm.createContext(ctx);
   vm.runInContext(txt.slice(from, to + endMark.length), ctx, { filename: "main-searchpaths.js" });
   return { error: null, paths: captured, boot: ctx.hotfixBoot };
@@ -1147,6 +1183,109 @@ async function main() {
   check("ĐỐI CHỨNG ÂM: thư mục res_vn ⇒ mở lại app là MẤT bản cập nhật (engine nạp LOGO 1 trong gói) — cách cũ PHẢI FAIL",
     !fs.existsSync(path.join(dOld2.writable, "res_vn/src/modules/login/LogoScene.js")) && !!gotOld && /LOGO = 1/.test(gotOld.text),
     JSON.stringify({ deleted: rOldRe.nativeDeleted, via: gotOld && gotOld.via }));
+
+  // ================================================================ M. J56 SAFE MODE BỀN
+  log("M. J56: bản hotfix hỏng ⇒ safe mode BỀN (không xen kẽ hỏng/safe mode); bản sửa vẫn tới được máy");
+  // "Lần 2 trở đi đều safe mode" = đúng lỗi người dùng báo trên Waydroid (1.0.9.4): xen kẽ hỏng/safe mode.
+  const protectedBySafeMode = (recs) => recs.slice(1).every((r) => r.boot.skipWritable === true && r.boot.reason === "safe-mode");
+  // Luật CŨ (J52) = khối boot hiện tại BỎ mốc `bad` + bỏ điều kiện dùng nó (đột biến, kiểm là đã bỏ đúng).
+  function oldRuleBlock() {
+    const out = [];
+    let inGuard = false;
+    for (const l of PACK.BOOT_BLOCK.split("\n")) {
+      if (/if \(c && c\.bad === st\.version\) \{/.test(l)) { inGuard = true; continue; }
+      if (inGuard) { if (/^ *\} *$/.test(l)) inGuard = false; continue; }
+      if (/J56|Version KHÁC bản bị đánh dấu hỏng/.test(l)) continue;
+      out.push(l.replace("; mark.bad = st.version;", ";"));
+    }
+    const s = out.join("\n");
+    if (/c\.bad|mark\.bad/.test(s) || s.indexOf("count >= 2") < 0) throw new Error("không dựng được khối boot luật CŨ J52");
+    return s;
+  }
+  const OLD_DONE_LINE = 'if (!HotfixBoot.runningWritable()) { cc.log("Hotfix: safe mode — giữ mốc bản hỏng, không xoá hotfix_boot.json"); return; }';
+  const mutOldDone = mutateClient(tmp, "j56-old-done", [[OLD_DONE_LINE, ""]]);
+  const c56 = (name, files) => writeClient(path.join(tmp, "j56-" + name), files);
+  const rel56 = (v) => path.join(tmp, "out/vn/" + v);
+  const cBroken1 = c56("broken1", { "b.js": "var B = 2;\n" });      // bản 1.0.9.4 "hỏng": treo lúc mở
+  const rB1 = make(base, tmp, "1.0.5.10", cBroken1, ["--prev", outL]);
+  const pB1 = rB1.code === 0 ? run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--dir", rel56("1.0.5.10")], { env: sshEnv }) : { code: 1, out: "" };
+  check("M phát hành bản HỎNG 1.0.5.10 (tới được máy như 1.0.9.4)", rB1.code === 0 && pB1.code === 0,
+    (rB1.out + " " + pB1.out).split("\n").filter((l) => /LỖI/.test(l)).join(" | "));
+  const dev56 = materializeDevice(path.join(devRoot, "j56"), base, stateAfter(base, [rel56("1.0.5.10")], "máy @1.0.5.10 hỏng"));
+  check("M máy đã nhận bản hỏng (writable có src/b.js = var B = 2)", deviceState(dev56) === "1.0.5.10" &&
+    /B = 2/.test(fs.readFileSync(path.join(dev56.writable, "hf_vn/src/b.js"), "utf8")));
+  // Lần 1: nạp writable ⇒ code hỏng ném lỗi, treo (không tới màn đăng nhập)
+  const BROKEN56 = ["1.0.5.10", "1.0.5.12"];   // version của code hỏng lúc mở (InitScene ném lỗi)
+  const m1 = await openApp(dev56, { broken: BROKEN56 });
+  check("M lần 1 chạy code trong WRITABLE (bản hỏng) rồi treo; bộ đếm = 1", m1.ran === "writable" &&
+    m1.boot.count === 1 && m1.boot.skipWritable === false && m1.hang === true, JSON.stringify(m1.boot));
+  // Lần 2..5: phải safe mode LIÊN TỤC — dù máy vào được màn đăng nhập (LogoScene gọi done())
+  const m2 = await openApp(dev56, { broken: BROKEN56 });
+  const m3 = await openApp(dev56, { broken: BROKEN56 });
+  const m4 = await openApp(dev56, { broken: BROKEN56 });
+  const m5 = await openApp(dev56, { broken: BROKEN56 });
+  const seq56 = [m1, m2, m3, m4, m5];
+  check("M lần 2..5 LIÊN TIẾP đều safe mode (không xen kẽ hỏng/safe mode)", protectedBySafeMode(seq56),
+    seq56.map((r) => r.ran + "/" + r.boot.count + "/" + r.boot.reason).join(" "));
+  check("M safe mode ghi mốc bad = version đang hỏng và KHÔNG tăng bộ đếm", m2.entered === true &&
+    counterOf(dev56) && counterOf(dev56).bad === "1.0.5.10" && counterOf(dev56).count === 2, JSON.stringify(counterOf(dev56)));
+  check("M vào được màn đăng nhập ở safe mode ⇒ KHÔNG xoá hotfix_boot.json (m2/m5 đều còn mốc)",
+    m2.done.cleared === false && m2.done.left === true && m5.done.left === true && counterOf(dev56).bad === "1.0.5.10");
+  const sp56 = searchPathsOf(dev56, ipaMain2, true);   // true = giữ mốc (đừng xoá hộ)
+  const got56 = resolveKey(sp56.paths, dev56, "src/b.js");
+  check("M trong safe mode engine chỉ nạp code GÓI (search path không có writable; src/b.js = bản gói)",
+    sp56.error === null && sp56.paths.indexOf(dev56.writable + "/hf_vn/") < 0 && sp56.paths[0] === "res_vn/" &&
+    !!got56 && /B = 1/.test(got56.text), sp56.error || JSON.stringify(sp56.paths));
+  // Bản SỬA 1.0.5.11: bộ cập nhật trong safe mode vẫn kiểm + cài được
+  const cFixed = c56("fixed", { "b.js": "var B = 3;\n" });
+  const rFx = make(base, tmp, "1.0.5.11", cFixed, ["--prev", rel56("1.0.5.10")]);
+  const pFx = rFx.code === 0 ? run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--dir", rel56("1.0.5.11")], { env: sshEnv }) : { code: 1, out: "" };
+  check("M phát hành bản SỬA 1.0.5.11", rFx.code === 0 && pFx.code === 0, (rFx.out + " " + pFx.out).split("\n").filter((l) => /LỖI/.test(l)).join(" | "));
+  const m6 = await openApp(dev56, { broken: BROKEN56 });
+  check("M trong safe mode bộ cập nhật VẪN tải + cài bản sửa (khởi động lại, trạng thái = 1.0.5.11)",
+    m6.boot.reason === "safe-mode" && m6.restarted === true && deviceState(dev56) === "1.0.5.11" && m6.errors.length === 0,
+    JSON.stringify({ reason: m6.boot.reason, restarted: m6.restarted, state: deviceState(dev56), errors: m6.errors }));
+  check("M nội dung sau khi cài = bản sửa (writable src/b.js = var B = 3)",
+    /B = 3/.test(fs.readFileSync(path.join(dev56.writable, "hf_vn/src/b.js"), "utf8")));
+  const m7 = await openApp(dev56);
+  check("M version KHÁC bản hỏng ⇒ THOÁT safe mode, chạy code mới trong writable (bộ đếm về 1)",
+    m7.ran === "writable" && m7.boot.skipWritable === false && m7.boot.count === 1 && m7.boot.version === "1.0.5.11", JSON.stringify(m7.boot));
+  check("M bản sửa vào được màn đăng nhập ⇒ XOÁ mốc (lần sau thử lại bình thường)", m7.done.cleared === true && counterOf(dev56) === null);
+  const m8 = await openApp(dev56);
+  check("M lần mở sau vẫn chạy WRITABLE (không tụt về safe mode)", m8.ran === "writable" && m8.boot.count === 1 && m8.boot.version === "1.0.5.11", JSON.stringify(m8.boot));
+  // Bản hỏng THỨ HAI, version MỚI (1.0.5.12) ⇒ vẫn được bảo vệ như bản hỏng đầu
+  const cBroken2 = c56("broken2", { "b.js": "var B = 4;\n" });
+  const rB2 = make(base, tmp, "1.0.5.12", cBroken2, ["--prev", rel56("1.0.5.11")]);
+  const pB2 = rB2.code === 0 ? run("bash", [path.join(WORK, "deploy/hotfix.sh"), "--dir", rel56("1.0.5.12")], { env: sshEnv }) : { code: 1, out: "" };
+  const m9 = await openApp(dev56);
+  check("M phát hành bản hỏng thứ hai 1.0.5.12 và máy nhận (khởi động lại)",
+    rB2.code === 0 && pB2.code === 0 && m9.restarted === true && deviceState(dev56) === "1.0.5.12",
+    JSON.stringify({ restarted: m9.restarted, state: deviceState(dev56) }));
+  const m10 = await openApp(dev56, { broken: BROKEN56 });
+  const m11 = await openApp(dev56, { broken: BROKEN56 });
+  const m12 = await openApp(dev56, { broken: BROKEN56 });
+  const seq2 = [m10, m11, m12];
+  check("M bản hỏng thứ hai: lần 1 chạy writable rồi treo, lần 2..3 safe mode (mốc bad = 1.0.5.12)",
+    m10.ran === "writable" && m10.hang === true && protectedBySafeMode(seq2) && counterOf(dev56).bad === "1.0.5.12",
+    seq2.map((r) => r.ran + "/" + r.boot.reason).join(" "));
+  // ĐỐI CHỨNG ÂM: LUẬT CŨ (khối boot J52 + HotfixBoot.done luôn xoá) ⇒ xen kẽ hỏng/safe mode ⇒ PHẢI FAIL
+  // Máy dựng ở ĐÚNG bản mới nhất đang phát (1.0.5.12) để bộ cập nhật không chen vào — chỉ đo luật khởi động.
+  const devOld = materializeDevice(path.join(devRoot, "j56-old"), base, stateAfter(base, [rel56("1.0.5.12")], "máy @1.0.5.12 hỏng"));
+  let blockOld = null, errOld = null;
+  try { blockOld = oldRuleBlock(); } catch (e) { errOld = String(e && e.message ? e.message : e); }
+  const oldRecs = [];
+  if (blockOld) {
+    oldRecs.push(await openApp(devOld, { block: blockOld, broken: ["1.0.5.12"], clientFile: mutOldDone }));
+    for (let i = 0; i < 4; i += 1) oldRecs.push(await openApp(devOld, { block: blockOld, broken: ["1.0.5.12"], clientFile: mutOldDone }));
+  }
+  check("ĐỐI CHỨNG ÂM M: luật CŨ ⇒ lần 2 safe mode nhưng lần 3 lại nạp bản hỏng (xen kẽ) nên phép kiểm 'lần 2 trở đi đều safe mode' FAIL",
+    !errOld && oldRecs.length === 5 && protectedBySafeMode(oldRecs) === false &&
+    oldRecs[1].boot.reason === "safe-mode" && oldRecs[2].ran === "writable" &&
+    oldRecs.filter((r) => r.ran === "writable").length >= 3,
+    errOld || oldRecs.map((r) => r.ran + "/" + r.boot.count + "/" + r.boot.reason).join(" "));
+  check("M tĩnh: bộ cập nhật KHÔNG bị tắt trong safe mode (màn tải không đọc skipWritable)",
+    /onEnter: function\(\)[\s\S]{0,600}this\.startUpdater\(\);/.test(clientSrc.slice(clientSrc.indexOf("var AssetsManagerLoaderScene"))) &&
+    clientSrc.slice(clientSrc.indexOf("var AssetsManagerLoaderScene")).indexOf("skipWritable") < 0);
 
   // ================================================================ tổng kết
   // Dọn dẹp tay: KHÔNG dùng h.finish() (nó process.exit theo bộ đếm của harness, bỏ qua kết quả test này).
