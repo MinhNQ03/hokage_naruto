@@ -1,0 +1,5 @@
+[run_all] bp_no_undefined         31560 ms  rc=1  FAIL  kịch bản bp_no_undefined: 9 kiểm tra đạt, 1 lỗi, 6.8 s
+[run_all] arena_flow              76238 ms  rc=0  PASS  kịch bản arena_flow: 13 kiểm tra đạt, 0 lỗi, 51.4 s
+[run_all] shop_refresh_locked     36327 ms  rc=0  PASS  kịch bản shop_refresh_locked: 17 kiểm tra đạt, 0 lỗi, 11.6 s
+[run_all] TỔNG: 39 kiểm tra đạt, 1 lỗi, 1 kịch bản lỗi, 144154 ms
+[run_all] log + ảnh: /home/minhnq03/Downloads/ninja-worktrees/j47/work/tools/reports/T12v
