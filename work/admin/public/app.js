@@ -504,7 +504,10 @@ function openStats(acc, c) {
 function openBag(acc, c, preset) {
   if (!guardWrite() || !c) return;
   const p = preset || {};
-  let chosen = p.ref_id ? { id: p.ref_id, name: p.name || "#" + p.ref_id, kind: p.kind || "item" } : null;
+  // #149: chọn được NHIỀU mục. `chosen` là mảng {kind, id, name, amount}; mỗi chip có ô số lượng
+  // riêng (mặc định lấy ô "Số lượng" chung lúc bấm vào mục) và nút bỏ. Danh sách ĐÃ CHỌN giữ nguyên
+  // khi đổi loại vật phẩm / đổi từ khoá / bấm "Tải thêm".
+  let chosen = p.ref_id ? [{ kind: p.kind || "item", id: p.ref_id, name: p.name || "#" + p.ref_id, amount: 1 }] : [];
   openModal({
     title: "Thêm / bớt đồ & ninja · " + c.name + " (" + c.server_name + ")",
     okLabel: "Áp dụng",
@@ -524,16 +527,24 @@ function openBag(acc, c, preset) {
       '<div class="field"><label for="bgAmount">Số lượng <span class="muted">dương = thêm, âm = bớt</span></label><input type="number" id="bgAmount" step="1" value="1"></div>' +
       '<div class="field"><label for="bgReason">Lý do (bắt buộc)</label><textarea id="bgReason" placeholder="vd: quà sự kiện, thu hồi đồ lỗi"></textarea></div>',
     onOk: async () => {
-      if (!chosen) throw new Error("Chưa chọn món nào trong danh sách");
-      if (chosen.kind !== $("#bgKind").value) throw new Error("Món đã chọn không thuộc loại đang chọn — chọn lại");
-      const kind = chosen.kind;
+      if (!chosen.length) throw new Error("Chưa chọn món nào trong danh sách");
+      const items = chosen.map((x) => ({ kind: x.kind, ref_id: x.id, delta: x.kind === "hero" ? 1 : Number(x.amount) }));
       const out = await api("/api/characters/" + c.id + "/bag", { method: "POST", body: {
-        kind, ref_id: chosen.id, delta: kind === "hero" ? 1 : Number($("#bgAmount").value), reason: $("#bgReason").value.trim() } });
-      toast((out.change.delta > 0 ? "Đã thêm " : "Đã bớt ") + out.change.name + " ×" + fmt(Math.abs(out.change.delta)) + " cho " + c.name + ": " + modeText(out.mode, out.character.online));
+        items, reason: $("#bgReason").value.trim() } });
+      const sum = (out.changes || [out.change]).map((x) => (x.delta > 0 ? "+" : "-") + x.name).join(", ");
+      toast("Đã áp " + (out.changes || []).length + " mục (" + sum + ") cho " + c.name + ": " + modeText(out.mode, out.character.online));
       await loadAccountDetail(acc.id);
     },
   });
-  const showChosen = () => { $("#bgChosen").innerHTML = chosen ? '<span class="chip">' + esc(chosen.name) + ' <span class="muted">#' + chosen.id + "</span></span>" : '<span class="muted">chưa chọn</span>'; };
+  const showChosen = () => {
+    $("#bgChosen").innerHTML = chosen.length ? chosen.map((x, i) =>
+      '<span class="chip">' + esc(x.name) + ' <span class="muted">#' + x.id + "</span>" +
+        '<input type="number" step="1" class="bg-qty" data-qty="' + i + '" value="' + x.amount + '"' +
+          (x.kind === "hero" ? " disabled" : "") + ' style="width:72px;margin-left:6px"' +
+          ' title="Số lượng của riêng mục này (dương = thêm, âm = bớt)">' +
+        '<button type="button" class="btn btn-sm" data-rm="' + i + '" title="Bỏ mục này">×</button></span>').join("")
+      : '<span class="muted">chưa chọn</span>';
+  };
   const syncKind = () => {
     const kind = $("#bgKind").value;
     const hero = kind === "hero";
@@ -580,7 +591,28 @@ function openBag(acc, c, preset) {
   $("#bgResults").addEventListener("click", (ev) => {
     const b = ev.target.closest(".pick");
     if (!b) return;
-    chosen = { id: Number(b.dataset.id), name: b.dataset.name, kind: $("#bgKind").value };
+    const kind = $("#bgKind").value;
+    const id = Number(b.dataset.id);
+    // Bấm vào mục đã có thì thôi (không nhân đôi chip) — bỏ bằng nút × trên chip.
+    if (!chosen.some((x) => x.kind === kind && x.id === id)) {
+      const common = Number($("#bgAmount").value);
+      chosen.push({
+        kind, id, name: b.dataset.name,
+        amount: kind === "hero" ? 1 : (Number.isFinite(common) && common ? common : 1),
+      });
+    }
+    showChosen();
+  });
+  // Ô số lượng RIÊNG của từng chip.
+  $("#bgChosen").addEventListener("input", (ev) => {
+    const i = Number(ev.target.dataset.qty);
+    if (ev.target.dataset.qty === undefined || !chosen[i]) return;
+    chosen[i].amount = Number(ev.target.value);
+  });
+  $("#bgChosen").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-rm]");
+    if (!b) return;
+    chosen.splice(Number(b.dataset.rm), 1);
     showChosen();
   });
   $("#bgMore").addEventListener("click", (ev) => {
@@ -589,7 +621,8 @@ function openBag(acc, c, preset) {
     search(true).catch(() => {});
   });
   $("#bgSearch").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => search().catch(() => {}), 250); });
-  $("#bgKind").addEventListener("change", () => { chosen = null; showChosen(); syncKind(); search().catch(() => {}); });
+  // Đổi loại/khoá/Tải thêm KHÔNG xoá danh sách đã chọn (#149) — mỗi chip mang loại của chính nó.
+  $("#bgKind").addEventListener("change", () => { syncKind(); search().catch(() => {}); });
   $("#bgType").addEventListener("change", () => { search().catch(() => {}); });
   showChosen(); syncKind(); search().catch(() => {});
 }

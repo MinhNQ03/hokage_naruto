@@ -226,19 +226,114 @@ function catalog(ctx) {
   };
 }
 
+// ---- #149: modal "Thêm / bớt đồ & ninja" chọn NHIỀU mục cùng lúc ----
+// Body: { reason, items: [{ kind, ref_id, delta }, ...] } — API MỘT MỤC cũ ({kind, ref_id, delta}) vẫn
+// chạy y như trước (được gói thành mảng 1 phần tử).
+// TOÀN BỘ nằm trong MỘT transaction: một mục sai (id lạ, bớt quá số đang có) ⇒ không áp mục nào và câu
+// lỗi nói rõ mục thứ mấy. Nhân vật offline ⇒ ghi thẳng DB + ledger source='admin' + admin_audit_log
+// từng mục; online ⇒ admin_pending_changes + NOTIFY, mỗi mục MỘT dòng (đúng luật lib/online.js).
+const BAG_MAX_ITEMS = 50;
+
+// Đọc số lượng HIỆN CÓ trong DB của từng mục (bảng riêng của item/equip/hero, `data.tools` cho bí kíp).
+async function bagAmounts(client, characterId, list) {
+  const dataRow = await client.query("SELECT data FROM characters WHERE id = $1", [characterId]);
+  const d = (dataRow.rows[0] && dataRow.rows[0].data) || {};
+  const tools = d.tools || {};
+  const want = { item: [], equip: [], tool: [], hero: [] };
+  for (const it of list) want[it.kind].push(it.refId);
+  const items = want.item.length
+    ? (await client.query("SELECT item_id, amount FROM character_items WHERE character_id = $1 AND item_id = ANY($2::int[])",
+        [characterId, want.item])).rows
+    : [];
+  const equips = want.equip.length
+    ? (await client.query("SELECT equip_id, amount FROM character_equips WHERE character_id = $1 AND equip_id = ANY($2::int[])",
+        [characterId, want.equip])).rows
+    : [];
+  const heroes = want.hero.length
+    ? (await client.query("SELECT hero_id FROM character_heroes WHERE character_id = $1 AND hero_id = ANY($2::int[])",
+        [characterId, want.hero])).rows
+    : [];
+  const out = new Map();
+  for (const r of items) out.set("item:" + Number(r.item_id), Number(r.amount) || 0);
+  for (const r of equips) out.set("equip:" + Number(r.equip_id), Number(r.amount) || 0);
+  for (const id of want.tool) out.set("tool:" + id, Number(tools[id]) || 0);
+  for (const r of heroes) out.set("hero:" + Number(r.hero_id), 1);
+  return { now: (it) => out.get(it.kind + ":" + it.refId) || 0, data: d };
+}
+
+// Nhân vật OFFLINE: ghi từng mục vào đúng bảng mà game đọc (character_items/character_equips/
+// character_heroes/data.tools). Hero cần nguyên dạng `newHero` của game (state.js) — không chép luật.
+async function bagWriteOffline(client, characterId, list, data) {
+  const state = list.some((it) => it.kind === "hero") ? require("../../server/state") : null;
+  const tools = Object.assign({}, data.tools || {});
+  let toolsChanged = false;
+  for (const it of list) {
+    if (it.kind === "item" || it.kind === "equip") {
+      const table = it.kind === "item" ? "character_items" : "character_equips";
+      const col = it.kind === "item" ? "item_id" : "equip_id";
+      if (it.after <= 0) await client.query("DELETE FROM " + table + " WHERE character_id = $1 AND " + col + " = $2", [characterId, it.refId]);
+      else await client.query(
+        "INSERT INTO " + table + " (character_id, " + col + ", amount) VALUES ($1, $2, $3) " +
+        "ON CONFLICT (character_id, " + col + ") DO UPDATE SET amount = EXCLUDED.amount",
+        [characterId, it.refId, it.after]);
+    } else if (it.kind === "tool") {
+      tools[it.refId] = it.after;
+      toolsChanged = true;
+    } else if (it.kind === "hero" && it.after > 0) {
+      const qs = state.heroQualities[it.refId] || [1];
+      const hero = state.newHero(it.refId, 1, Math.min.apply(null, qs));
+      await client.query(
+        "INSERT INTO character_heroes (character_id, hero_id, data) VALUES ($1, $2, $3) " +
+        "ON CONFLICT (character_id, hero_id) DO NOTHING",
+        [characterId, it.refId, JSON.stringify(hero)]);
+    }
+  }
+  if (toolsChanged) {
+    await client.query("UPDATE characters SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{tools}', $2::jsonb, true) WHERE id = $1",
+      [characterId, JSON.stringify(tools)]);
+  }
+}
+
 async function grantBag(ctx) {
   const id = Number(ctx.params[0]);
-  const kind = bodyText(ctx.body, "kind", 10);
-  const conf = BAG_KINDS[kind];
-  if (!conf) throw httpError(400, "Loại không hợp lệ (item | equip | tool | hero)");
-  const refId = bodyInt(ctx.body, "ref_id", 1e9);
-  const ref = findRef(kind, refId);
-  if (!ref) throw httpError(400, conf.label + " #" + refId + " không có trong config game");
-  const delta = bodyInt(ctx.body, "delta", conf.max);
-  if (!delta) throw httpError(400, "Chưa nhập số lượng");
-  if (kind === "hero" && delta !== 1) throw httpError(400, "Ninja chỉ thêm được 1 (không bớt ninja — làm hỏng đội hình)");
   const reason = bodyText(ctx.body, "reason", 300);
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
+
+  // Một mục (API cũ) hoặc nhiều mục (body.items) — cùng một đường xử lý.
+  const raw = Array.isArray(ctx.body && ctx.body.items)
+    ? ctx.body.items
+    : [{ kind: bodyText(ctx.body, "kind", 10), ref_id: bodyInt(ctx.body, "ref_id", 1e9), delta: bodyInt(ctx.body, "delta", 1e9) }];
+  if (!raw.length) throw httpError(400, "Chưa chọn món nào");
+  if (raw.length > BAG_MAX_ITEMS) throw httpError(400, "Chọn tối đa " + BAG_MAX_ITEMS + " mục một lần");
+
+  // Bước 1 — kiểm hình dạng từng mục (loại, id trong config, số lượng). Sai ở đâu báo đúng mục đó.
+  const list = raw.map((r, i) => {
+    const no = "Mục " + (i + 1) + ": ";
+    const kind = String((r && r.kind) || "");
+    const conf = BAG_KINDS[kind];
+    if (!conf) throw httpError(400, no + "loại không hợp lệ (item | equip | tool | hero)");
+    const refId = Number(r.ref_id);
+    if (!Number.isInteger(refId) || !refId) throw httpError(400, no + "chưa chọn id " + conf.label.toLowerCase());
+    const ref = findRef(kind, refId);
+    if (!ref) throw httpError(400, no + conf.label + " #" + refId + " không có trong config game");
+    let delta = Number(r.delta);
+    if (!delta) throw httpError(400, no + "chưa nhập số lượng");
+    if (kind === "hero" && delta !== 1) throw httpError(400, no + "Ninja chỉ thêm được 1 (không bớt ninja — làm hỏng đội hình)");
+    if (Math.abs(delta) > conf.max) throw httpError(400, no + "số lượng vượt mức " + conf.max);
+    delta = delta | 0;
+    return { no: i + 1, kind, refId, delta, ref, label: conf.label };
+  });
+  // Cùng (kind, ref) xuất hiện 2 lần: gộp lại để không ghi 2 dòng ledger cho một món.
+  const merged = [];
+  for (const it of list) {
+    const same = merged.find((x) => x.kind === it.kind && x.refId === it.refId);
+    if (same) { same.delta += it.delta; same.nos.push(it.no); }
+    else merged.push(Object.assign({}, it, { nos: [it.no] }));
+  }
+  for (const it of merged) {
+    if (!it.delta) throw httpError(400, "Mục " + it.nos.join("/") + ": tổng thay đổi bằng 0");
+    if (Math.abs(it.delta) > BAG_KINDS[it.kind].max) throw httpError(400, "Mục " + it.nos.join("/") + ": tổng số lượng vượt mức " + BAG_KINDS[it.kind].max);
+  }
 
   return tx(async (client) => {
     const { rows } = await client.query(
@@ -246,25 +341,67 @@ async function grantBag(ctx) {
     if (!rows.length) throw httpError(404, "Không tìm thấy nhân vật");
     const cur = rows[0];
     const { online } = decide(cur);
-    const audit = await writeAudit(client, {
-      adminId: ctx.admin.id, ip: ctx.ip, action: "character_bag", targetType: "character", targetId: id,
-      before: null, after: { kind, ref_id: refId, name: ref.name, delta }, reason,
-    });
-    const ins = await client.query(
-      `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-      [id, kind, refId, delta, reason, audit.id, ctx.admin.id]);
-    const pendingId = Number(ins.rows[0].id);
+
+    // Bước 2 — kiểm số lượng đang có (đọc trong CÙNG transaction đã khoá dòng characters). Sai một mục
+    // là ném lỗi ⇒ rollback, KHÔNG mục nào được áp (kể cả những mục đã kiểm xong trước đó).
+    const amount = await bagAmounts(client, id, merged);
+    for (const it of merged) {
+      const before = amount.now(it);
+      it.before = before;
+      it.after = before + it.delta;
+      const tag = "Mục " + it.nos.join("/") + " (" + it.label + " #" + it.refId + " " + it.ref.name + "): ";
+      if (it.after < 0) throw httpError(400, tag + "bớt " + (-it.delta) + " nhưng chỉ còn " + before);
+      if (it.kind === "hero" && before > 0) throw httpError(400, tag + "nhân vật đã có ninja này");
+      if (it.after > BAG_KINDS[it.kind].max) throw httpError(400, tag + "vượt mức " + BAG_KINDS[it.kind].max);
+    }
+
+    if (!online) await bagWriteOffline(client, id, merged, amount.data);
+
+    const changes = [];
+    const audits = [];
+    for (const it of merged) {
+      // Mỗi mục MỘT dòng audit (+ một dòng ledger khi nhân vật offline).
+      const audit = await writeAudit(client, {
+        adminId: ctx.admin.id, ip: ctx.ip, action: "character_bag", targetType: "character", targetId: id,
+        before: { kind: it.kind, ref_id: it.refId, name: it.ref.name, amount: it.before },
+        after: { kind: it.kind, ref_id: it.refId, name: it.ref.name, amount: it.after, delta: it.delta },
+        reason,
+      });
+      const ch = {
+        kind: it.kind, label: it.label, ref_id: it.refId, name: it.ref.name, delta: it.delta,
+        before: it.before, after: it.after, audit_id: audit.id,
+      };
+      if (online) {
+        const ins = await client.query(
+          `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+          [id, it.kind, it.refId, it.delta, reason, audit.id, ctx.admin.id]);
+        ch.pending_id = Number(ins.rows[0].id);
+      } else {
+        const row = await writeLedger(client, {
+          characterId: id, cmd: "admin_bag", kind: it.kind, refId: it.refId, delta: it.delta,
+          before: it.before, after: it.after, source: "admin", adminId: ctx.admin.id,
+          params: { reason, audit_id: audit.id, mode: "direct" },
+        });
+        ch.ledger_id = row.id;
+      }
+      audits.push(audit);
+      changes.push(ch);
+    }
+
     await notify(client, {
       type: "character_delta", character_id: id, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
-      mode: online ? "queued" : "on-login", audit_id: audit.id, admin_id: ctx.admin.id, reason,
-      changes: [{ kind, ref_id: refId, delta, pending_id: pendingId }],
+      mode: online ? "queued" : "on-login", audit_id: audits[0].id, admin_id: ctx.admin.id, reason,
+      changes: changes.map((c) => ({ kind: c.kind, ref_id: c.ref_id, delta: c.delta, pending_id: c.pending_id || null })),
     });
+
     return {
       mode: online ? "queued" : "on-login",
       character: { id, name: cur.name, online },
-      change: { kind, label: conf.label, ref_id: refId, name: ref.name, delta, pending_id: pendingId },
-      audit,
+      changes,
+      audits,
+      change: changes[0],           // API một mục cũ vẫn đọc được `change`
+      audit: audits[0],
     };
   });
 }

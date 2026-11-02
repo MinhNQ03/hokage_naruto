@@ -178,6 +178,14 @@ var SkillItem = cc.Layer.extend({
                 return;
             }
 
+            // Trần cấp theo config `skill.max_level` (#148): server chặn cùng luật, đây chỉ báo trước
+            // và làm xám nút nâng. max_level = 0/thiếu thì giữ nguyên luật theo cấp ninja bên dưới.
+            var skillMaxLv = Number(self._skill.config.max_level) || 0;
+            if (skillMaxLv > 0 && self._skill.getLevel() >= skillMaxLv) {
+                NumUnit.prompts("Kỹ năng này đã đạt cấp tối đa");
+                return ;
+            }
+
             // 等级达上限
             if((self._skill.config.quality == 1 || self._skill.config.quality == 2) && self._skill.getLevel() >= self._hero.level) {
                 NumUnit.prompts(LANSTR.SkillItem_skillfull_1);
@@ -202,6 +210,7 @@ var SkillItem = cc.Layer.extend({
 
                 self._skill.setLevel(data.data["skillLv"]);
                 intro_level.setString("Lv." + self._skill.getLevel());
+                self.updateUpBtn();
 
                 self._skill_gold = self._skill.getUpGold();
                 up_gold.setString(self._skill_gold);
@@ -227,6 +236,18 @@ var SkillItem = cc.Layer.extend({
         var menu = cc.Menu.create(upBtn);
         menu.setPosition(this.skill_bg.width - 45, this.skill_bg.height - 40);
         this.skill_bg.addChild(menu);
+        this._upBtn = upBtn;
+        this.updateUpBtn();
+    },
+
+    // Nút nâng cấp phải "xám" khi kỹ năng đã đạt trần (max_level của config hoặc trần theo cấp ninja) —
+    // cùng luật với đoạn kiểm trong listener bấm nút (#148).
+    updateUpBtn : function()
+    {
+        if(!this._upBtn) return;
+        var maxLv = Number(this._skill.config.max_level) || 0;
+        var full = maxLv > 0 && this._skill.getLevel() >= maxLv;
+        this._upBtn.setColor(full ? cc.color.GRAY : cc.color.WHITE);
     },
 
     getUpdateSkillId : function()
