@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 82 | 27 | **115** |
+| `fixed` | 6 | 86 | 29 | **121** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **85** | **56** | **147** |
+| **Tổng** | **6** | **89** | **58** | **153** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -219,6 +219,12 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 145 | Lôi Đài → Đổi | Bấm Đổi không đổi đối thủ (cùng loại #116) và có thể trùng mặt. Chế độ liên server/giới hạn chưa model nên chưa kiểm | major | 3 | fixed cbd3f4f9 | `tests/t18_hide_ledger_refresh.js` |
 | 146 | Admin → Server | Thiếu chức năng ẩn server hàng loạt khỏi màn chọn server | minor | 3 | fixed cbd3f4f9 | `tests/t18_hide_ledger_refresh.js` |
 | 147 | Admin → Lịch sử (ledger) | Ledger phình không giới hạn; nay tự dọn theo lô: exp 14 ngày, tiền/đồ 90 ngày, error_log 30 ngày, giữ mãi thao tác GM | minor | 3 | fixed cbd3f4f9 | `tests/t18_hide_ledger_refresh.js` |
+| 148 | Ninja → nâng kỹ năng | Kỹ năng vượt trần `skill.max_level` (80/80/60/40/40, có ngoại lệ) khi ninja cấp cao; nay trần theo config, tài khoản đã vượt giữ nguyên | major | 3 | fixed e4c3d72a | `tests/t19_skillcap_admin.js` |
+| 149 | Admin → Thêm/bớt đồ | Chỉ chọn được một mục; nay chọn nhiều, số lượng riêng, một transaction | minor | 3 | fixed e4c3d72a | `tests/t19_skillcap_admin.js` |
+| 150 | Nhiệm vụ Ninja → số lượt | `0/2` là độ dài chuỗi; nay là lượt ngày theo chủ game: V8 14, mỗi VIP thêm 2, reset 05:00 | major | 3 | fixed e0a54626 | `tests/t20_ninja_task.js` |
+| 151 | Nhiệm vụ Ninja → L.Mới KC | Làm mới bằng KC không chỉ ra A/S như chữ trên màn | major | 3 | fixed e0a54626 | `tests/t20_ninja_task.js` |
+| 152 | Nhiệm vụ Ninja → H.T nhanh | Chủ game: nhiệm vụ S không được hoàn thành nhanh, kể cả S thức tỉnh | major | 3 | fixed bd28229e | `tests/t20_ninja_task.js` |
+| 153 | Shop Ninja → Bán Da Thú | Popup bán với 5 món số lượng 0: client tạo dòng khi push amount 0 cho món chưa có | minor | 3 | fixed e74e1c1f | `tests/t20_ninja_task.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
