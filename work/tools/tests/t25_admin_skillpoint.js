@@ -13,7 +13,7 @@
 // Phép kiểm: điểm mặc định (chưa có misc.skillPts) → offline +100 → đăng nhập lại thấy đúng và nâng
 // kỹ năng được; online +50 áp ngay (push SkillUpgradeInfo); bớt quá số thì TỪ CHỐI; vượt trần KHÔNG bị
 // hồi điểm kéo xuống (server + client).
-// Đối chứng âm: file client CŨ (`git show HEAD:…/SkillView.js`) kẹp 500 → 10 (FAIL phép kiểm "vượt trần
+// Đối chứng âm: file client CŨ (`git show 502bbdac:…/SkillView.js`) kẹp 500 → 10 (FAIL phép kiểm "vượt trần
 // giữ nguyên"), và bản admin CŨ không có trường skill nên POST `{skill:…}` trả 400 "Chưa nhập thay đổi".
 //
 // Chạy: MOCK_PORT=<cổng job> PGDATABASE=ninja_test node work/tools/tests/t25_admin_skillpoint.js
@@ -232,8 +232,8 @@ async function relogin() {
     const src = fs.readFileSync(skillViewPath, "utf8");
     H.check("#160 client SkillView.js KHÔNG còn gán gamePlayer.skillPoint = MAX_SKILL_POINT",
       src.indexOf("gamePlayer.skillPoint = _this.MAX_SKILL_POINT;") < 0);
-    // Đối chứng âm: bản client của HEAD (trước sửa) có đúng dòng kẹp đó.
-    const oldSrc = execFileSync("git", ["show", "HEAD:work/client/src/modules/ninjas/SkillView.js"],
+    // Đối chứng âm: bản client của commit cố định 502bbdac (trước sửa) có đúng dòng kẹp đó.
+    const oldSrc = execFileSync("git", ["show", "502bbdac:work/client/src/modules/ninjas/SkillView.js"],
       { cwd: path.join(ROOT, ".."), encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
     H.check("#160 đối chứng âm: client CŨ kẹp về MAX_SKILL_POINT (điểm GM 500 hiện 10)",
       oldSrc.indexOf("gamePlayer.skillPoint = _this.MAX_SKILL_POINT;") >= 0);
@@ -253,16 +253,17 @@ async function relogin() {
       newView(500, 10, 0) === 500 && oldView(500, 10, 0) === 10,
       "new=" + newView(500, 10, 0) + " old=" + oldView(500, 10, 0));
 
-    // Đối chứng âm phía SERVER: bản admin CŨ không có trường điểm kỹ năng (POST {skill} ⇒ 400) và bản
-    // `addSkillPoints` CŨ chỉ cộng (`Math.max(0, n)`) nên GM BỚT điểm sẽ không có tác dụng.
+    // Đối chứng âm phía SERVER: bản admin của commit cố định 502bbdac không có trường điểm kỹ năng
+    // (POST {skill} ⇒ 400) và bản `addSkillPoints` CŨ chỉ cộng (`Math.max(0, n)`) nên GM BỚT điểm
+    // sẽ không có tác dụng.
     const repoRoot = path.join(ROOT, "..");
-    const oldAdminSrc = execFileSync("git", ["show", "HEAD:work/admin/api/adjust.js"],
+    const oldAdminSrc = execFileSync("git", ["show", "502bbdac:work/admin/api/adjust.js"],
       { cwd: repoRoot, encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
     const oldFieldsBlock = oldAdminSrc.slice(oldAdminSrc.indexOf("const FIELDS"), oldAdminSrc.indexOf("];", oldAdminSrc.indexOf("const FIELDS")));
     H.check("#160 đối chứng âm: FIELDS bản admin CŨ không có trường điểm kỹ năng ⇒ POST {skill} bị 400 'Chưa nhập thay đổi nào'",
       oldFieldsBlock.indexOf("skill_point") < 0 && oldFieldsBlock.indexOf('"skill"') < 0,
       oldFieldsBlock.replace(/\s+/g, " ").slice(0, 120));
-    const oldHeroSrc = execFileSync("git", ["show", "HEAD:work/server/handlers/zz_hero.js"],
+    const oldHeroSrc = execFileSync("git", ["show", "502bbdac:work/server/handlers/zz_hero.js"],
       { cwd: repoRoot, encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
     const oldAdd = (left, nd) => left + Math.max(0, Number(nd) || 0); // addSkillPoints bản cũ
     const newAdd = (left, nd) => left + (Number(nd) || 0);            // skill_points.addPoints (nay)
