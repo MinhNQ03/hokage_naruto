@@ -242,6 +242,16 @@ const CASES = {
     if (!bf.data || !bf.data.sign) return { broken: "BeforePlunderTreasure không trả sign" };
     return run(c, "AfterPlunderTreasure", [bf.data.sign, 1], { kind: "plunder" });
   },
+  // #131: chiếm cứ điểm bằng nút "占领" (MineralTeamSet.js:618) cộng nhiệm vụ ngày type 16 (占领据点,
+  // Mission.js:113). Tài khoản mới chỉ có 1 ninja mà mỗi ninja chỉ trấn giữ MỘT mỏ (kho_bau.md mục 5)
+  // ⇒ mở 2 rương hướng dẫn miễn phí để có ninja thứ hai, như người chơi thật.
+  DugTreasure: async (c) => {
+    await c.ask("BuyBox", [1, 1]);
+    await c.ask("BuyBox", [2, 1]);
+    const heroes = Object.keys(((await c.ask("GetHeros", [])).data || {}).heros || {}).map(Number);
+    if (!heroes.length) return { broken: "tài khoản mới không có ninja để chiếm mỏ" };
+    return run(c, "DugTreasure", [1, String(heroes[0])]);
+  },
   AfterNoEndTowerFight: async (c) => {
     await c.ask("NoEndTowerInfo", [10]);
     const bf = await c.ask("BeforeNoEndTowerFight", []);

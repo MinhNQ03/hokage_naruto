@@ -64,7 +64,16 @@ const TABLE = [
   { cmd: "ArenaFight", key: "ArenaFight", daily: { 8: 1 }, activity: { 12: 1 }, why: "khiêu chiến đấu trường", src: "nhiem_vu_ngay.md type 8; hoat_dong.md types 12; dau_truong.md" },
   { cmd: "Lucky", key: "Lucky", activity: { 19: (p) => Math.max(1, Number((p || [])[2]) || 1) }, why: "quay vòng quay (tính cả quay 10)", src: "hoat_dong.md types 19" },
   { cmd: "AfterNinjaFight", key: "AfterNinjaFight", win: true, daily: { 11: 1 }, why: "Tranh Bá thắng một đợt", src: "nhiem_vu_ngay.md type 11 (忍者争霸)" },
-  { cmd: "AfterPlunderTreasure", key: "AfterPlunderTreasure", win: true, daily: { 16: 1 }, activity: { 20: 1 }, why: "cướp mỏ thắng", src: "nhiem_vu_ngay.md type 16; hoat_dong.md types 20" },
+  // 占领据点 (nhiệm vụ ngày type 16) = CHIẾM cứ điểm bằng nút "占领" → `DugTreasure`, KHÔNG phải cướp:
+  // client `baseModel/Mission.js:113` ghi "16: 占领据点", và nút "Đi tới" của dòng này mở Cứ Điểm
+  // (`HonorItemRender.js:305-312`, kho_bau.md mục "Lối vào thứ 2"). Trước đây dòng này không có hook nào
+  // nên chiếm mỏ xong nhiệm vụ vẫn 0/2 ⇒ bấm "Nhận" báo chưa hoàn thành (bug #131).
+  { cmd: "DugTreasure", key: "DugTreasure", daily: { 16: 1 }, why: "chiếm một cứ điểm (占领据点)", src: "nhiem_vu_ngay.md type 16; Mission.js:113" },
+  // 掠夺次数 (Hoạt động types 20) = SỐ LẦN CƯỚP, đếm MỌI lượt thắng hay thua: `ActiveView.js:1266`
+  // `TYPE_PLUNDER_COUNT = 20 // 掠夺次数`, và lượt cướp mất cả khi thua (`LANSTR.MineralExplain_4`;
+  // zz_modes.AfterPlunderTreasure cộng `minerals.plunder` TRƯỚC khi xét thắng). Dòng cũ đặt `win: true`
+  // nên cướp thua không tính — cùng loại "làm đúng hành động mà bộ đếm đứng im".
+  { cmd: "AfterPlunderTreasure", key: "AfterPlunderTreasure", activity: { 20: 1 }, why: "cướp cứ điểm (mỗi lượt, thắng hay thua)", src: "hoat_dong.md types 20 (ActiveView.js:1266); kho_bau.md mục 4" },
   { cmd: "AfterNoEndTowerFight", key: "AfterNoEndTowerFight", win: true, daily: { 20: 1 }, why: "thắng một tầng Tháp vô tận", src: "nhiem_vu_ngay.md type 20" },
   { cmd: "AfterSchoolFight", key: "AfterSchoolFight", win: true, activity: { 21: 1 }, why: "xong một khoá Học viện (đánh)", src: "hoat_dong.md types 21" },
   { cmd: "CompleteSchoolWithoutFight", key: "CompleteSchoolWithoutFight", activity: { 21: 1 }, why: "xong một khoá Học viện (không đánh)", src: "hoat_dong.md types 21" },
