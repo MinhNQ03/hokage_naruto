@@ -1,0 +1,16 @@
+ok   GetGroupInfo — lỗi đúng (thông tin bang hội chưa model)
+ok   GetLvReward — lỗi đúng (quà cấp chưa model)
+ok   GetPlayerId — từ chối đúng lý do
+ok   GetWorShipGold — lỗi đúng (thờ thần chưa model)
+ok   TreasureInfo — lỗi đúng (chưa có cứ điểm nào để xem — id lạ phải báo lỗi, không bịa mỏ)
+
+đã gọi 133/133 lệnh đọc trạng thái (62 lệnh có kỳ vọng riêng, 71 lệnh dữ liệu NPC/cấu hình)
+đã gọi 33/33 lệnh đọc CẦN THAM SỐ (từng ninja, từng vật phẩm/nhẫn trong túi)
+ok   mở Vĩ thú khi chưa có hồn — "Không đủ hồn Ninja (cần 20)"
+ok   DugTreasure — cứ điểm của mình: tên thật, lv 1, chiến lực 165, đội thủ Lv.1
+ok   LsvChatSend — dòng chat của mình: tên thật, lv 1, VIP 8
+ok   mở Vĩ thú với 20 hồn — mở 1 vĩ thú
+ok   mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40) — "Không đủ hồn Ninja (cần 40)"
+ok   BeastInfo sau khi mở: đúng 1 vĩ thú 30001
+
+new_account_audit: PASS — tài khoản mới không có seed nào

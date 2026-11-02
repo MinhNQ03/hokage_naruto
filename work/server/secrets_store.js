@@ -1,0 +1,69 @@
+// Bí kíp (秘籍, `equip.type = 2`) — luật của 3 tab Học viện (Huấn luyện / Khảm / Ghép), dùng chung
+// cho handlers/zzz_secrets.js và tools/tests/t15b_beast_secret.js. Nguồn: docs/game_spec/secret.md
+// (viết từ client `modules/school/*`), KHÔNG có số nào tự chế:
+//  · trần cấp: quality 6 → 20, còn lại 15 (`SchoolConst.getTacticMaxLevel`, `SchoolConst.js:14-18`).
+//  · EXP mỗi cấp: `equip_level[lv][quality].exp` (`Config.initEquipLevel`, `Config.js:1012-1025`;
+//    dòng cấp trần có exp = 0).
+//  · EXP của một liệu = `forge_coin + liệu.exp + Σ_{i=1..liệu.lv-1} equip_level[i][quality].exp`
+//    (`CompoundView.js:154-159`, nguyên văn `data[0] * (forge_coin + curExp + upgradeExp)`).
+//  · ô khảm hợp lệ = `equip.skill_pos` (chuỗi "1/2/3/4/5") chứa pos (`Tactic.getTacticsByPos`,
+//    `Tactic.js:86-89`); pos 1..6 = ô bí kíp, pos 101..106 = ô NGỌC (pos = skill_pos + 100).
+const S = require("./state");
+
+const equipCfg = {};
+for (const r of S.CONFIG.equip) equipCfg[r.id] = r;
+
+// equip_level[lv][quality].exp
+const levelExpTable = {};
+for (const r of S.CONFIG.equip_level || []) {
+  const lv = Number(r.lv);
+  if (!levelExpTable[lv]) levelExpTable[lv] = {};
+  levelExpTable[lv][Number(r.quality)] = Number(r.exp) || 0;
+}
+function levelExp(lv, quality) {
+  const row = levelExpTable[Number(lv)];
+  return row ? Number(row[Number(quality)]) || 0 : 0;
+}
+// SchoolConst.getTacticMaxLevel
+const maxLevel = (quality) => (Number(quality) === 6 ? 20 : 15);
+
+// EXP mà một bí kíp làm liệu cho bí kíp đích (CompoundView.js:154-159).
+function materialExp(rec) {
+  const cfg = equipCfg[rec.equip_id] || {};
+  const quality = Number(cfg.quality) || 1;
+  let upgradeExp = 0;
+  for (let i = 1; i < (Number(rec.lv) || 1); i += 1) upgradeExp += levelExp(i, quality);
+  return (Number(cfg.forge_coin) || 0) + (Number(rec.exp) || 0) + upgradeExp;
+}
+
+// Cộng exp vào đích: lên cấp khi đủ `equip_level[lv][quality]`, dừng ở trần; exp tràn quá trần bị bỏ
+// (client đẩy phần tràn vào `_virtual_exp_out` và vẽ "-/-" khi đã trần — `CompoundView.js:436,490-525`).
+function addExp(rec, gain) {
+  const cfg = equipCfg[rec.equip_id] || {};
+  const quality = Number(cfg.quality) || 1;
+  const top = maxLevel(quality);
+  let lv = Math.min(Number(rec.lv) || 1, top);
+  let exp = (Number(rec.exp) || 0) + (Number(gain) || 0);
+  while (lv < top) {
+    const need = levelExp(lv, quality);
+    if (!need || exp < need) break;
+    exp -= need;
+    lv += 1;
+  }
+  if (lv >= top) { lv = top; exp = 0; }
+  rec.lv = lv;
+  rec.exp = exp;
+  return rec;
+}
+
+// Ô khảm `pos` có nằm trong `equip.skill_pos` của bí kíp/ngọc này không.
+function canWear(equipId, pos) {
+  const cfg = equipCfg[equipId] || {};
+  return String(cfg.skill_pos || "").split("/").map(Number).includes(Number(pos));
+}
+// Bí kíp "cuộn EXP" 30104-30107 (CompoundView.js:652 loại 30105 khỏi danh sách liệu; InlayView.js:133-139
+// loại CẢ 4 khỏi danh sách khảm).
+const EXP_SCROLL_IDS = [30104, 30105, 30106, 30107];
+const NOT_MATERIAL = 30105; // CompoundView.js:652: "Bí Kíp Ninja" không làm liệu được
+
+module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, NOT_MATERIAL };

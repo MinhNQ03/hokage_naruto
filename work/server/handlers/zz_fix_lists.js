@@ -70,11 +70,13 @@ module.exports = {
     const soul = CONFIG.item.find((r) => r.item_type === 2 && r.merge_id === heroId);
     const have = soul ? Number(S.items[soul.id]) || 0 : 0;
     if (have < need) return E.noSoul(need);
-    // KHÔNG trừ hồn: đây là MỐC (threshold) chứ không phải giá — `docs/game_spec/beast.md:38`
-    // ("Hồn KHÔNG bị trừ (client đọc lại cùng số hồn và so với mốc kế tiếp)"): màn Vĩ thú hiện
-    // `findSoulNum(hero)/unLock_soul[đã mở]` và client chỉ so sánh, không tự trừ; hồn của ninja lớn
-    // dần nhờ thẻ trùng (sum_soul) nên 20/40/…/180 là các mốc mở con 1..9. Test giữ luật này:
-    // tests/t12c_beast.js.
+    // Hồn BỊ TIÊU (giá của lần mở, KHÔNG phải ngưỡng): LANSTR `TailsUpgrade_beastnone` — bản gốc
+    // `res/language/zh.json` = "请先消耗伙伴魂魄来解锁尾兽" ("hãy TIÊU HAO hồn của ninja để mở khoá Vĩ
+    // thú"; bản việt: "Dùng Hồn mở khoá Vĩ Thú"), và màn Vĩ thú ĐỌC LẠI `findSoulNum()` ngay sau khi mở
+    // (`TailsUpgrade.js:509-511`) nên số hồn hiện ra phải GIẢM. Hồn của ninja cũng là tiền tệ bị trừ ở
+    // các đường khác (triệu hồi `z_seed_heroes.js:42-44`, tiến giai `zz_hero.js:108`). Trừ qua
+    // `S.addItem` để push `Item` trước reply (HUD + màn Vĩ thú cập nhật) và ledger ghi đúng dòng.
+    if (need > 0) S.addItem(soul.id, -need);
     store.unlockBeasts(heroId);
     // KHÔNG push `Beast` ở đây: listener của màn Vĩ thú đọc push đó như MỘT bản ghi (TailsUpgrade.updateTails)
     // và reply `Beasts` đã đủ để client dựng lại danh sách (TailsUpgrade.js:449-455).

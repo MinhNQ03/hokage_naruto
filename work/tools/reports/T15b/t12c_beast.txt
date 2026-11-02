@@ -1,0 +1,15 @@
+== t12c_beast: mock=37130 schema=t37000_t12cbeast ninja=10070 ==
+PASS  tài khoản mới vào game (id 1)
+PASS  server thấy đúng 20 hồn trước khi mở (have=20)
+PASS  mở được Vĩ thú 1 (reply Beasts có 1 con lv1) — [{"beast_id":30001,"hero_id":10070,"lv":1,"exp":0}]
+PASS  push `Item` báo hồn đã TIÊU: 20 -> 0 (HUD + màn Vĩ thú đọc lại findSoulNum)
+PASS  hồn sau khi mở = 0 (giá bị trừ, không phải mốc)
+PASS  UnlockBreast không push `Beast` (client đọc push đó như MỘT bản ghi; reply `Beasts` đủ dựng lại)
+PASS  0/40 hồn → lỗi nêu ĐÚNG giá 40 (mã 13008): Không đủ hồn Ninja (cần 40)
+PASS  bị từ chối thì không mở thêm và hồn không bị trừ (vẫn 0)
+PASS  39/40 hồn → vẫn không mở (biên dưới đúng), hồn giữ nguyên 39
+PASS  40 hồn → mở được Vĩ thú 2 (2 con)
+PASS  hồn sau lần 2 = 0 (trừ đúng 40)
+PASS  con thứ 3 đòi đúng giá 60 theo BEAST_UNLOCK_NEED_SOUL: Không đủ hồn Ninja (cần 60)
+
+== t12c_beast: 12 PASS, 0 FAIL ==

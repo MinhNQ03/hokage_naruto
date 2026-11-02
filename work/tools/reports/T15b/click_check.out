@@ -1,0 +1,14 @@
+PASS  tài khoản Lv60 (SCHOOL_OPEN_LV = 52) sẵn sàng — id 3
+PASS  lấy được ≥1 bí kíp bằng đường thật (Học viện rơi `equip.type=2`) — kho có 2 bí kíp: Shinkudan, Thâm ý nhẫn thuật
+PASS  Chrome vào màn làng đúng nhân vật — về màn làng
+PASS  mở được Học viện — click nhãn 'Học Viện Ninja'
+PASS  client nhận đủ bí kíp sau Login (gamePlayer.tactics) — ["30204:undefined:Shinkudan","30104:undefined:Thâm ý nhẫn thuật"]
+PASS  bấm thật tab 'Ghép Bí Kíp' — ui
+PASS  tab Ghép hiện TÊN bí kíp đang chọn (dữ liệu thật) — nhãn: Tiệm Boruto | LV90 | Đấu Trường LSV | LV70 | Thư | Học Viện Ninja | Đấu Trường | Shop Bí Kíp | Bang Hội | Cốt Truyện | Tranh Bá | Đội vô danh | RAID BOSS | 8 | 60 | 60 | /178 | 4,930,000 | 20,100 | Quy tắc | Huấn luyện | Khảm Bí Kíp | Ghép 
+PASS  dòng exp của bí kíp KHÔNG còn '0/0' — exp: 1/1
+PASS  bấm 'Chọn hết' (chọn mọi liệu) được — ui
+PASS  bấm 'Hợp thành' (Ghép) được — cmd
+PASS  ghép xong: kho bí kíp GIẢM (liệu bị tiêu) — trước 2 → sau 1
+
+PASS  kịch bản school_compound: 11 kiểm tra đạt, 0 lỗi, 39.2 s
+Ảnh: /home/minhnq03/Downloads/ninja-worktrees/j61/work/tools/reports/T15b/02_tab_ghep_co_du_lieu.png, /home/minhnq03/Downloads/ninja-worktrees/j61/work/tools/reports/T15b/04_tab_ghep_sau_ghep.png

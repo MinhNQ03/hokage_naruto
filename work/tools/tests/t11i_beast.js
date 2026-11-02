@@ -208,7 +208,10 @@ const pushOf = (ws, fn) => ws.messages.filter((p) => p.func_name === fn);
 
     // ---- nâng bằng KC (Vĩ thú thứ 2, cần 40 hồn -> mở lại bằng hồn thêm) ----
     await logout(A);
-    await sql("UPDATE character_items SET amount = 40 WHERE character_id = $1 AND item_id = $2", [A.id, SOUL], SCHEMA);
+    // J61 (#134): hồn BỊ TIÊU khi mở nên số hồn về 0 và persist XOÁ dòng `character_items` (amount 0)
+    // ⇒ phải INSERT lại, `UPDATE` không còn khớp dòng nào.
+    await sql(`INSERT INTO character_items (character_id, item_id, amount) VALUES ($1, $2, 40)
+               ON CONFLICT (character_id, item_id) DO UPDATE SET amount = EXCLUDED.amount`, [A.id, SOUL], SCHEMA);
     await login(A);
     r = await rpc(A.ws, "UnlockBreast", [HERO]);
     const b2 = r.data.Beasts[HERO][1].beast_id;

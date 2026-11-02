@@ -166,6 +166,8 @@ const MISC_KINDS = {
   lastNoEnd: ["progress", "tháp vô hạn: độ khó đang chọn (lệnh After không gửi kèm)"],
   achievements: ["progress", "thành tựu đã nhận"],
   beasts: ["progress", "Vĩ thú đã mở (bậc/exp từng con, beast_store.js)"],
+  secrets: ["progress", "kho bí kíp: mỗi bản ghi = MỘT dòng tactics của client (id/lv/exp/pos/status/hero_id/equip_id — secret.md)"],
+  secretSeq: ["progress", "bộ đếm id bí kíp (id bản ghi không trùng)"],
   chargesCd: ["transient", "CD đấu trường/bóng tối (mốc BẮT ĐẦU, giây) — hết sau 600 s; KHÔNG xoá khi thoát vì client đếm tiếp (#120)", "arena_cd"],
   chargesCounters: ["progress", "bộ đếm ngày của lệnh trả phí (làm mới nhiệm vụ, loa)"],
   shopSold: ["progress", "mục đã bán trong lượt của shop — reset hằng ngày"],

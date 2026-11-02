@@ -75,6 +75,9 @@ function snap() {
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
   // Đội hình thủ bang chiến (#87): lưu trong S.misc.groupLineup.ids nên phải có khoá để case thấy thay đổi.
   out["_group_lineup"] = JSON.stringify((S.misc.groupLineup || {}).ids || []);
+  // Kho bí kíp (J61 #138): bí kíp rơi từ Học viện đi vào `misc.secrets` (KHÔNG vào túi nhẫn), nên phải
+  // có khoá ở đây — không thì `SchoolSweep` chỉ thấy "trừ KC" và bị bắt là charge-only oan.
+  out["_secrets"] = JSON.stringify((S.misc.secrets || []).map((r) => [r.id, r.equip_id, r.lv, r.exp, r.pos, r.status, r.hero_id]));
   // Cấu hình bang của nhân vật đang chơi (icon:join_type:min_lv) — GroupSetting phải đổi được số này
   // (#84: trước đây trả {} "thành công" mà không lưu gì).
   {
@@ -120,12 +123,21 @@ function restore() {
   // Hạng trên BẢNG chung phải về cùng mốc với bản sao S.arena.rank, không thì snap() kế tiếp thấy lệch.
   LADDER.setRank(S.currentPlayerId(), Number(S.arena.rank) || 0);
   S.attr.team_name = BASE["_name"] || "";
+  // Trả kho bí kíp về ảnh chụp BASE (mỗi case tự dựng bí kíp nếu cần).
+  S.misc.secrets = JSON.parse(BASE["_secrets"]).map((a) => ({ id: a[0], equip_id: a[1], lv: a[2], exp: a[3], pos: a[4], status: a[5], hero_id: a[6] }));
   CHAT.clear(); // BASE chụp lúc kênh còn trống (xem dòng BASE = snap())
   social.blacks.length = BASE["_blacks"];
   // Bang hội là state chung của server: mỗi case bắt đầu từ "chưa có bang nào" (setup tự tạo bang khi
   // cần), nếu không bang của case trước sẽ làm lệnh của case sau đổi nghĩa.
   guild.bag().guilds = {};
   S.takePushes();
+}
+
+// Hai bản ghi bí kíp để một case thử ghép/khảm: equip 30101 (skill_pos "1/2/3/4/5") và 30102 (ô 6),
+// cả hai quality 2 — id 1/2 chỉ để client phân biệt bản ghi (Tactic.js:22-29).
+function secretRecs() {
+  return [{ id: 1, equip_id: 30101, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 },
+    { id: 2, equip_id: 30102, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 }];
 }
 
 function diff(before, after) {
@@ -485,9 +497,13 @@ const CASES = [
   { cmd: "CrossClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "GetLvReward", params: [1], errorOnly: true, note: "bảng lv_reward rỗng -> lỗi, không thưởng giả" },
   { cmd: "UseGiftBagCode", params: ["TEST"], errorOnly: true, note: "mock không có mã quà -> lỗi" },
-  { cmd: "UpgradeSecret", params: [1, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
-  { cmd: "WearSecret", params: [beastHero, 1, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
-  { cmd: "UnWearSecret", params: [beastHero, 1], errorOnly: true, note: "chưa có dữ liệu bí kíp -> lỗi" },
+  // Bí kíp (J61 #138): kho ở `misc.secrets` (secret.md) — mỗi bản ghi là MỘT dòng tactics của client.
+  { cmd: "UpgradeSecret", setup: () => { S.misc.secrets = secretRecs(); },
+    params: [1, "2"], anyGain: true, note: "ghép bí kíp: đích +exp (forge_coin + exp + Σ equip_level), liệu bị xoá" },
+  { cmd: "WearSecret", setup: () => { S.misc.secrets = secretRecs(); return firstHero(); },
+    params: (heroId) => [heroId, 1, 1], anyGain: true, note: "khảm bí kíp vào ô 1 của ninja (status/hero_id/pos)" },
+  { cmd: "UnWearSecret", setup: () => { const l = secretRecs(); l[0].status = 1; l[0].hero_id = firstHero(); l[0].pos = 1; S.misc.secrets = l; },
+    params: [1], anyGain: true, note: "tháo bí kíp khỏi ninja" },
   { cmd: "UpgradeBaMen", params: [1], errorOnly: true, note: "chưa có dữ liệu bát môn -> lỗi" },
 
   // --- review T1c3 mục 1: những lệnh từng trả "ok" mà không lưu gì ---
