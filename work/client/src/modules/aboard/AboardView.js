@@ -73,7 +73,11 @@ var AboardView = BaseLayer.extend({
         var team_level = NumUnit.initLabel(230, bg.height - 150, bg, 26, LANSTR.AboardView_team_level, gameColor.team_gold, null, 0,0,0);
         var team_exp = NumUnit.initLabel(team_level.x, team_level.y - 35, bg, 26, LANSTR.AboardView_team_exp, gameColor.team_gold, null, 0,0,0);
         var team_max_level = NumUnit.initLabel(team_exp.x, team_exp.y - 35, bg, 26, LANSTR.AboardView_team_max_level, gameColor.team_gold, null, 0,0,0);
-        var player_id = NumUnit.initLabel(team_max_level.x, team_max_level.y - 35, bg, 26, LANSTR.AboardView_player_id, gameColor.team_gold, null, 0,0,0);
+        // J86 #161: nhãn luôn là "ID: " — ID hiện cho người chơi là ID NHÂN VẬT (characters.id, đúng số
+        // gamePlayer.id mà Login trả), không phải ID tài khoản. Câu gốc trong tệp ngôn ngữ là
+        // "ID Tài khoản: " (có dấu hai chấm + khoảng trắng, cùng dạng "Cấp đội: " ở dòng trên); tệp ngôn
+        // ngữ nằm trong gói nên câu này đổi ngay tại đây, chỉ bỏ chữ "Tài khoản" và GIỮ dấu câu.
+        var player_id = NumUnit.initLabel(team_max_level.x, team_max_level.y - 35, bg, 26, "ID: ", gameColor.team_gold, null, 0,0,0);
 
         var txt_level = NumUnit.initLabel(team_level.x + team_level.getContentSize().width + 10, team_level.y, bg, 26, gamePlayer.team_lv, gameColor.team_white,null,0,0,0);
         var tt_exp = "-/-";
@@ -105,7 +109,12 @@ var AboardView = BaseLayer.extend({
         this.btn_out.setPosition(bg.width - 150, 160);
         NumUnit.initLabelWithStrParser(this.btn_out.width/2, this.btn_out.height/2, this.btn_out, LANSTR.AboardView_outUnion, null,null,null, null,null,null,null,gameColor.btn_yellow,3);
 
-        NumUnit.initLabel(243, 48, bg, 18, "(GMT+8)", gameColor.color11);
+        // J86 #162: nhãn múi giờ lấy từ Cache.timezoneOffset (giây, server trả ở lệnh Time) chứ không
+        // ghi cứng múi giờ Bắc Kinh — giờ bên cạnh tính bằng đúng offset đó. Cache dùng mặc định
+        // 28800 khi chưa có offset, giữ y hệt để nhãn và giờ không lệch nhau.
+        var tzOffset = Cache.timezoneOffset === null || Cache.timezoneOffset === undefined ? 28800 : Cache.timezoneOffset;
+        var tzHours = tzOffset / 3600;
+        NumUnit.initLabel(243, 48, bg, 18, "(GMT" + (tzHours >= 0 ? "+" : "") + tzHours + ")", gameColor.color11);
         this.time_str = NumUnit.initLabel(375, 47, bg, 26, NumUnit.getTimeDesc2(Cache.getServerTimeByZone()), gameColor.btn_yellow);
 
         // 若有公会

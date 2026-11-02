@@ -1,0 +1,31 @@
+== t26_one_id — DB ninja_test, schema j105 ==
+PASS  gõ id nhân vật 900002 ra tài khoản chủ nhân vật — q=900002 → accounts [900001]
+PASS  kết quả có ID nhân vật (characters[].id) — [900002]
+PASS  KHÔNG ra tài khoản có accounts.id trùng số (900002) — accounts trả về [900001]
+PASS  ĐỐI CHỨNG ÂM: luật cũ (so accounts.id) trả tài khoản 900002 — luật mới thì không — luật cũ [900002]
+PASS  số không tồn tại ra danh sách rỗng — []
+PASS  lọc server=1 vẫn thấy tài khoản A
+PASS  lọc server=2 không thấy tài khoản A (nhân vật ở S1) — []
+PASS  Login trả player_id=1 và admin tìm bằng chính số đó ra tài khoản của mình — accounts [1]
+PASS  chip nhân vật trong admin mang ID = player_id của Login — [1]
+PASS  characters.id trong DB = player_id — [1]
+PASS  trang chi tiết trả đúng ID nhân vật (characterView.id = player_id) — [1]
+PASS  danh sách tài khoản KHÔNG còn cột ID tài khoản
+PASS  danh sách không in a.id ra ô chữ
+PASS  đầu trang chi tiết không in '#' + acc.id
+PASS  chip nhân vật có " · ID " + c.id
+PASS  thẻ chi tiết mỗi nhân vật có " · ID " + c.id
+PASS  ô tìm tài khoản dùng placeholder "tên đăng nhập, tên nhân vật hoặc ID"
+PASS  nhãn ô lọc Lịch sử/Báo lỗi thống nhất là ID
+PASS  toast xoá vĩnh viễn không in accounts.id
+PASS  api/accounts.js search BỎ `a.id::text = $3`
+PASS  api/accounts.js search so characters.id (`c.id::text = $3`)
+PASS  api/adjust.js search (Tiền & Thể lực) so characters.id, không so a.id
+PASS  AboardView không còn "(GMT+8)"
+PASS  nhãn giờ lấy từ Cache.timezoneOffset (chia 3600), không ghi cứng số
+PASS  nhãn tính đúng: offset 25200 → (GMT+7), offset 28800 → (GMT+8), offset 19800 → (GMT+5.5) — (GMT+7) / (GMT+8)
+PASS  AboardView dùng ĐÚNG chuỗi "ID: " (dấu hai chấm + khoảng trắng, như câu gốc "ID Tài khoản: ")
+PASS  nhãn ID cùng DẠNG DẤU CÂU với dòng trên ("Cấp đội: ") — không phải "ID" trần
+PASS  không còn file client/src nào ghi cứng GMT+8 / 北京时间 — đã quét toàn bộ client/src
+
+TỔNG: 28 PASS / 0 FAIL

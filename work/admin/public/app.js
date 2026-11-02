@@ -73,12 +73,14 @@ const KIND_LABEL = {
   secret: "Bí kíp Học viện",
   // T12h: bộ đếm nạp thành công (quà nạp đầu đọc nó) + quà Battle Pass cấp tay.
   recharge: "Lần nạp", battlepass_premium: "Battle Pass premium", battlepass_xp: "XP Battle Pass",
+  // #160: điểm kỹ năng (`chars.data.misc.skillPts`) do GM thêm/bớt.
+  skill_point: "Điểm kỹ năng",
 };
 
 const PAGE_TITLE = {
   overview: ["Tổng quan", "Số liệu chung và thao tác nhanh"],
   accounts: ["Tài khoản", "Tìm tài khoản, xem chi tiết từng server, khoá và đặt lại mật khẩu"],
-  wallet: ["Tiền & Thể lực", "Cộng hoặc trừ vàng, kim cương, thể lực, VIP, cấp của một nhân vật"],
+  wallet: ["Tiền & Thể lực", "Cộng hoặc trừ vàng, kim cương, thể lực, VIP, cấp, điểm kỹ năng của một nhân vật"],
   history: ["Lịch sử", "Tiền tệ, thao tác quản trị và lỗi hệ thống"],
   // T7b (xem t7b.js)
   mail: ["Hộp thư & Vật phẩm", "Gửi thư kèm vật phẩm cho một nhân vật hoặc cả server"],
@@ -346,9 +348,9 @@ async function pageAccounts(meta, keep) {
   const st = state.accounts;
   $("#content").innerHTML = head(meta) +
     '<div class="card"><h3>Tìm tài khoản</h3>' +
-      '<p class="card-sub">Tìm theo tên đăng nhập, tên nhân vật hoặc id tài khoản.</p>' +
+      '<p class="card-sub">Tìm theo tên đăng nhập, tên nhân vật hoặc ID.</p>' +
       '<div class="toolbar"><div class="field grow"><label for="accQ">Từ khoá</label>' +
-        '<input type="search" id="accQ" placeholder="vd: ninja_test hoặc tên nhân vật" value="' + esc(st.q) + '"></div>' +
+        '<input type="search" id="accQ" placeholder="tên đăng nhập, tên nhân vật hoặc ID" value="' + esc(st.q) + '"></div>' +
       '<button type="button" class="btn btn-primary" id="accSearch">Tìm</button></div>' +
       '<div id="accList"><div class="empty">Đang tải…</div></div></div>' +
     '<div id="accDetail"></div>';
@@ -371,12 +373,14 @@ async function loadAccountList() {
     return;
   }
   box.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
-    "<th>ID</th><th>Tên đăng nhập</th><th>Nhân vật</th><th>Đăng nhập cuối</th><th>IP</th><th>Trạng thái</th>" +
+    // J86 #161: bỏ cột ID tài khoản — người chơi/GM chỉ thấy MỘT loại ID là ID nhân vật (chip).
+    // accounts.id vẫn dùng nội bộ (data-id để mở chi tiết).
+    "<th>Tên đăng nhập</th><th>Nhân vật</th><th>Đăng nhập cuối</th><th>IP</th><th>Trạng thái</th>" +
     "</tr></thead><tbody>" +
     st.list.map((a) =>
-      '<tr class="selectable" data-id="' + a.id + '"><td class="num">' + a.id + "</td><td><b>" + accName(a) + "</b></td>" +
+      '<tr class="selectable" data-id="' + a.id + '"><td><b>' + accName(a) + "</b></td>" +
       "<td>" + (a.characters.length
-        ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + "</span>").join(" ")
+        ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + " · ID " + c.id + "</span>").join(" ")
         : '<span class="muted">chưa có nhân vật</span>') + "</td>" +
       '<td class="nowrap">' + dt(a.last_login_at) + '</td><td class="mono">' + esc(a.last_ip || "—") + "</td>" +
       "<td>" + (a.deleted
@@ -396,7 +400,7 @@ async function loadAccountDetail(id) {
   st.detail = acc;
   const banned = !!(acc.banned_until && new Date(acc.banned_until).getTime() > Date.now());
   box.innerHTML = '<div class="card">' +
-    '<div class="detail-head"><div><h3>' + accName(acc) + ' <span class="muted">#' + acc.id + "</span></h3>" +
+    '<div class="detail-head"><div><h3>' + accName(acc) + "</h3>" +
       '<p class="card-sub">Tạo ' + dt(acc.created_at) + " · Đăng nhập cuối " + dt(acc.last_login_at) +
       ' · IP <span class="mono">' + esc(acc.last_ip || "—") + "</span>" +
       (banned ? " · " + badge("Đã khoá", "bad") + " đến " + dt(acc.banned_until) + " — " + esc(acc.ban_reason || "không có lý do") : "") +
@@ -437,12 +441,12 @@ function renderServerCard(c) {
   const tools = (c.tools || []).length
     ? c.tools.map((t) => chip("tool", t.tool_id, esc(t.name) + " ×" + fmt(t.amount))).join("")
     : '<span class="muted">chưa có trang bị</span>';
-  const KIND_LABEL = { item: "Vật phẩm", equip: "Thuật", tool: "Trang bị", hero: "Ninja", secret: "Bí kíp Học viện" };
+  const KIND_LABEL = { item: "Vật phẩm", equip: "Thuật", tool: "Trang bị", hero: "Ninja", secret: "Bí kíp Học viện", skill_point: "Điểm kỹ năng" };
   const pend = (c.pending || []).map((p) =>
     '<div class="pending-row">' + (p.status === "pending" ? badge("Chờ áp", "warn") : badge("Bị từ chối", "bad")) + " " +
     esc(KIND_LABEL[p.kind] || p.kind) + " · " + esc(p.name || "") + " " + (p.delta > 0 ? "+" : "") + fmt(p.delta) +
     ' <span class="muted">' + dt(p.created_at) + (p.error ? " — " + esc(p.error) : "") + "</span></div>").join("");
-  return '<div class="server-card"><div class="detail-head"><h4>' + esc(c.server_name) + ' · <span class="muted">' + esc(c.name) + "</span> " +
+  return '<div class="server-card"><div class="detail-head"><h4>' + esc(c.server_name) + ' · <span class="muted">' + esc(c.name) + "</span> · ID " + c.id + " " +
       (c.online ? badge("Đang online", "ok") : badge("Offline", "")) + "</h4>" +
       '<span class="spacer"></span>' +
       '<button type="button" class="btn" data-act="stats" data-char="' + c.id + '"' + (w ? "" : " disabled") + ">Sửa tiền &amp; chỉ số</button>" +
@@ -454,6 +458,8 @@ function renderServerCard(c) {
       '<div class="kv"><span>Vàng</span><b>' + fmt(c.gold) + "</b></div>" +
       '<div class="kv"><span>Kim cương</span><b>' + fmt(c.stone) + "</b></div>" +
       '<div class="kv"><span>Thể lực</span><b>' + fmt(c.sp) + "</b></div>" +
+      // #160: điểm kỹ năng đang có — GM cần thấy trước khi bấm "Sửa tiền & chỉ số".
+      '<div class="kv"><span>Điểm kỹ năng</span><b>' + fmt(c.skill_pts) + "</b></div>" +
       '<div class="kv"><span>Hoạt động cuối</span><b>' + dt(c.last_seen_at) + "</b></div>" +
       '<div class="kv"><span>Bước hướng dẫn</span><b>' + (c.tutorial_step === null ? "—" : c.tutorial_step) + "</b></div>" +
     "</div>" +
@@ -491,12 +497,14 @@ function openStats(acc, c) {
     body: '<p class="card-sub">Nhập số CỘNG thêm (dương) hoặc TRỪ đi (âm). Để trống = không đổi.</p>' +
       f("stGold", "Vàng", "hiện " + fmt(c.gold)) + f("stStone", "Kim cương", "hiện " + fmt(c.stone)) +
       f("stSp", "Thể lực", "hiện " + fmt(c.sp)) + f("stVip", "VIP", "hiện " + c.vip_lv) + f("stLevel", "Cấp", "hiện " + c.level) +
+      // #160: điểm kỹ năng — số điểm đang có, cộng/trừ không xuống dưới 0.
+      f("stSkill", "Điểm kỹ năng", "hiện " + fmt(c.skill_pts)) +
       '<div class="field"><label for="stReason">Lý do (bắt buộc)</label><textarea id="stReason" placeholder="vd: đền bù sự cố bảo trì"></textarea></div>',
     onOk: async () => {
       const v = (id) => ($(id).value.trim() === "" ? 0 : Number($(id).value));
       const out = await api("/api/characters/" + c.id + "/adjust", { method: "POST", body: {
         gold: v("#stGold"), stone: v("#stStone"), sp: v("#stSp"), vip: v("#stVip"), level: v("#stLevel"),
-        reason: $("#stReason").value.trim() } });
+        skill: v("#stSkill"), reason: $("#stReason").value.trim() } });
       toast("Đã sửa " + c.name + ": " + modeText(out.mode));
       await loadAccountDetail(acc.id);
     },
@@ -690,9 +698,9 @@ async function pageWallet(meta, keep) {
   const st = state.wallet;
   $("#content").innerHTML = head(meta) +
     '<div class="card"><h3>1. Chọn nhân vật</h3>' +
-      '<p class="card-sub">Tìm theo tên nhân vật, id hoặc tên tài khoản. Server lọc ở thanh trên.</p>' +
+      '<p class="card-sub">Tìm theo tên nhân vật, ID hoặc tên đăng nhập. Server lọc ở thanh trên.</p>' +
       '<div class="toolbar"><div class="field grow"><label for="walQ">Từ khoá</label>' +
-        '<input type="search" id="walQ" value="' + esc(st.q) + '" placeholder="vd: ninja_test"></div>' +
+        '<input type="search" id="walQ" value="' + esc(st.q) + '" placeholder="tên nhân vật, ID hoặc tên đăng nhập"></div>' +
         '<button type="button" class="btn btn-primary" id="walSearch">Tìm</button></div>' +
       '<div id="walList"><div class="empty">Đang tải…</div></div></div>' +
     '<div id="walDetail"></div>';
@@ -749,6 +757,8 @@ async function loadWalletChar(id) {
       '<div class="kv"><span>Vàng</span><b>' + fmt(c.gold) + "</b></div>" +
       '<div class="kv"><span>Kim cương</span><b>' + fmt(c.stone) + "</b></div>" +
       '<div class="kv"><span>Thể lực</span><b>' + fmt(c.sp) + "</b></div>" +
+      // #160: điểm kỹ năng đang có (vượt trần hồi tự động vẫn hiện đúng số).
+      '<div class="kv"><span>Điểm kỹ năng</span><b>' + fmt(c.skill_pts) + "</b></div>" +
       '<div class="kv"><span>Trạng thái</span><b>' + (c.online
         ? badge("Đang online — thay đổi sẽ xếp hàng", "admin")
         : badge("Offline — ghi trực tiếp", "ok")) + "</b></div>" +
@@ -764,6 +774,8 @@ async function loadWalletChar(id) {
       '<div class="field"><label for="dSp">Thể lực (Δ)</label><input type="number" id="dSp" value="0" step="1"></div>' +
       '<div class="field"><label for="dVip">VIP (Δ, tối đa ' + st.limits.vip + ')</label><input type="number" id="dVip" value="0" step="1"></div>' +
       '<div class="field"><label for="dLevel">Cấp (Δ, 1–' + st.limits.level + ')</label><input type="number" id="dLevel" value="0" step="1"></div>' +
+      // #160: điểm kỹ năng — trần ở đây chỉ là sentinel chống gõ nhầm, không phải trần game.
+      '<div class="field"><label for="dSkill">Điểm kỹ năng (Δ, tối đa ' + st.limits.skill + ')</label><input type="number" id="dSkill" value="0" step="1"></div>' +
     "</div>" +
     '<div class="field" style="margin-top:10px"><label for="dReason">Lý do (bắt buộc)</label>' +
       '<textarea id="dReason" placeholder="vd: đền bù lỗi mất vật phẩm ngày 12/11"></textarea></div>' +
@@ -805,10 +817,11 @@ async function submitAdjust(id) {
     sp: Number($("#dSp").value || 0),
     vip: Number($("#dVip").value || 0),
     level: Number($("#dLevel").value || 0),
+    skill: Number($("#dSkill").value || 0),
     reason: $("#dReason").value.trim(),
   };
   if (!body.reason) return toast("Bắt buộc nhập lý do", true);
-  if (![body.gold, body.stone, body.sp, body.vip, body.level].some((v) => v !== 0)) {
+  if (![body.gold, body.stone, body.sp, body.vip, body.level, body.skill].some((v) => v !== 0)) {
     return toast("Chưa nhập thay đổi nào", true);
   }
   const btn = $("#doAdjust");
@@ -871,7 +884,7 @@ async function pageHistory(meta, keep) {
   const filters = $("#histFilters");
   if (st.tab === "ledger") {
     filters.innerHTML = '<div class="toolbar">' +
-      '<div class="field"><label for="fChar">ID nhân vật</label><input type="number" id="fChar" style="width:130px"></div>' +
+      '<div class="field"><label for="fChar">ID</label><input type="number" id="fChar" style="width:130px"></div>' +
       '<div class="field"><label for="fKind">Loại</label><select id="fKind"><option value="">Tất cả</option>' + opts(f.kinds) + "</select></div>" +
       '<div class="field"><label for="fCmd">Lệnh</label><select id="fCmd"><option value="">Tất cả</option>' + opts(f.cmds) + "</select></div>" +
       '<div class="field"><label for="fSource">Nguồn</label><select id="fSource"><option value="">Tất cả</option>' + opts(f.sources) + "</select></div>" +
@@ -890,7 +903,7 @@ async function pageHistory(meta, keep) {
     filters.innerHTML = '<div class="toolbar">' +
       '<div class="field grow"><label for="eQ">Nội dung lỗi</label><input type="search" id="eQ"></div>' +
       '<div class="field"><label for="eCmd">Lệnh</label><input type="text" id="eCmd" style="width:150px"></div>' +
-      '<div class="field"><label for="eChar">ID nhân vật</label><input type="number" id="eChar" style="width:130px"></div>' +
+      '<div class="field"><label for="eChar">ID</label><input type="number" id="eChar" style="width:130px"></div>' +
       '<div class="field"><label for="eFrom">Từ</label><input type="datetime-local" id="eFrom"></div>' +
       '<div class="field"><label for="eTo">Đến</label><input type="datetime-local" id="eTo"></div>' +
       '<button type="button" class="btn btn-primary" id="fApply">Lọc</button></div>';

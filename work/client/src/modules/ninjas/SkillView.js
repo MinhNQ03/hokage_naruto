@@ -59,18 +59,21 @@ var SkillView = cc.Layer.extend({
             }
 
             gamePlayer.skillPoint = data.data["leftCount"];
+            // #160: MAX_SKILL_POINT chỉ là trần HỒI TỰ ĐỘNG của game. Điểm GM cấp VƯỢT trần vẫn hợp lệ
+            // (server giữ nguyên và trừ được khi nâng kỹ năng) nên KHÔNG được kẹp về trần ở đây — chỉ
+            // khi số server trả về dưới trần mới cộng thêm phần hồi theo thời gian (như cũ).
+            var allSecond = 0;
             if (gamePlayer.skillPoint < _this.MAX_SKILL_POINT)
             {
                 var time = data.data["lastTime"];
 
-                var allSecond = (Cache.getServerTime() - time * 1000) / 1000;
+                allSecond = (Cache.getServerTime() - time * 1000) / 1000;
                 var point = Math.floor(allSecond / _this.MAX_TIME_REMAIN);
                 gamePlayer.skillPoint += point;
             }
 
             if (gamePlayer.skillPoint >= _this.MAX_SKILL_POINT)
             {
-                gamePlayer.skillPoint = _this.MAX_SKILL_POINT;
                 _this.timeRemain = _this.MAX_TIME_REMAIN;
             } else
             {

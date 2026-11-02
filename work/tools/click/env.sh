@@ -35,11 +35,11 @@ case "$DB_NAME" in
 esac
 
 need_slot() {
-  [ $# -ge 1 ] || die "thiếu <slot> (1..9), vd: bash work/tools/click/env.sh up 1"
+  [ $# -ge 1 ] || die "thiếu <slot> (1..99), vd: bash work/tools/click/env.sh up 1"
   case "$1" in
     ''|*[!0-9]*) die "slot phải là số: '$1'" ;;
   esac
-  [ "$1" -ge 1 ] && [ "$1" -le 9 ] || die "slot ngoài 1..9: $1"
+  [ "$1" -ge 1 ] && [ "$1" -le 99 ] || die "slot ngoài 1..99: $1"
 }
 
 set_slot() {
@@ -207,7 +207,7 @@ cmd_up() {
   local p
   for p in "$MOCK" "$CLIENT" "$PLAYER" "$ADMIN"; do
     port_busy "$p" || continue
-    die "cổng $p đang bị chiếm — chọn slot khác (1..9)"
+    die "cổng $p đang bị chiếm — chọn slot khác (1..99)"
   done
   mkdir -p "$LOGDIR"
 
@@ -303,6 +303,6 @@ case "${1:-}" in
   status) shift; cmd_status "${1:-1}" ;;
   env) shift; cmd_env "$@" ;;
   *)
-    echo "dùng: bash work/tools/click/env.sh up|down|status|env <slot 1..9>" >&2
+    echo "dùng: bash work/tools/click/env.sh up|down|status|env <slot 1..99>" >&2
     exit 2 ;;
 esac

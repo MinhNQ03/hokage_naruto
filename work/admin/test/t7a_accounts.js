@@ -29,8 +29,9 @@ module.exports = {
     r = await c.get("/api/accounts?q=" + encodeURIComponent(s2.name));
     u.check("tìm theo tên nhân vật ra tài khoản", (r.body.accounts || []).some((a) => a.id === acc.id), "q=" + s2.name);
 
-    r = await c.get("/api/accounts?q=" + acc.id);
-    u.check("tìm theo id tài khoản", (r.body.accounts || []).some((a) => a.id === acc.id), "q=" + acc.id);
+    // J86 #161: số gõ vào so với characters.id (ID nhân vật), KHÔNG còn so accounts.id.
+    r = await c.get("/api/accounts?q=" + s2.id);
+    u.check("tìm theo ID nhân vật ra tài khoản", (r.body.accounts || []).some((a) => a.id === acc.id), "q=" + s2.id);
 
     r = await c.get("/api/accounts?q=" + encodeURIComponent(acc.username) + "&server_id=2");
     u.check("lọc server=2 vẫn thấy tài khoản", (r.body.accounts || []).some((a) => a.id === acc.id));
