@@ -182,6 +182,15 @@ var ShadowArenaLocal = {
         var m = bm && bm.darkArenaMatch;
         if (!m || m.finished) return;
         m.finished = true;
+        // Mô phỏng nốt KHÔNG VẼ: cảnh trận sắp bị huỷ, nên bỏ listener UI của engine trước khi chạy nốt
+        // các ván — nếu để nguyên, BATTLELOGINITEVENT/__b11 sẽ dựng nhân vật trên cảnh đang tháo và ném
+        // "Cannot read properties of null (reading 'setPosition')" (toast "Có lỗi khi hiển thị dữ liệu").
+        // Chỉ mất phần hiển thị của cảnh đang đóng; kết quả trận do engine vẫn tính đủ.
+        try {
+            var ed = EventDispatcher.shared();
+            for (var k in BattleEvent) if (typeof BattleEvent[k] === "string") ed.removeListener(BattleEvent[k]);
+            if (typeof FightDataManager !== "undefined" && FightDataManager.destroyInstance) FightDataManager.destroyInstance();
+        } catch (e) { cc.log("dark arena mute battle listeners: " + e); }
         var mgr = BattleManager.shared();
         if (mgr && mgr.isBattleInRunning) {
             layer._arenaQuit = true;
