@@ -374,15 +374,110 @@ async function sectionC(mock) {
   S.releaseOnline(foe);
 }
 
+// ============================================================ D. J98 — thẻ đội thủ làm mới khi THOÁT
+// LỖI NGƯỜI DÙNG: B nâng ninja rồi thoát mà KHÔNG mở lại Đấu trường ⇒ A (đánh B lúc B offline) vẫn thấy
+// chiến lực CŨ. GỐC: thẻ đội thủ (`arena_ladder.saveCard`) chỉ được ghi ở ArenaInfo/SetArenaLineup/sau
+// trận (zz_arena.saveMyCard); lúc đóng socket không ai ghi, mà `hero_snapshot.team(pid)` lại đọc THẺ khi
+// người chơi offline. J98: gọi saveMyCard(ws._state) ở đường thoát (index.js ws.on("close")).
+const J98_BASE = process.env.T28B_J98_BASE_COMMIT || "045ecf44";
+async function sectionD(mockIn) {
+  const gitShow = (p) => execFileSync("git", ["show", J98_BASE + ":" + p], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+  check(!/saveMyCard/.test(gitShow("work/server/index.js")) &&
+    /saveMyCard/.test(fs.readFileSync(path.join(SERVER, "index.js"), "utf8")),
+    "D0 đối chứng âm: index.js trước J98 (" + J98_BASE + ") KHÔNG lưu thẻ ở đường đóng socket, bản mới thì có");
+
+  const B = await account("d");
+  await writeFixture(B);
+  await login(B);
+  const recB = (D(await B.s.ask("GetHeros", [])).heros || {})[String(FIX.hero_id)];
+  const oldExpect = clientPower(recB, wornSecrets(recB));
+  const set = await B.s.ask("SetArenaLineup", [2, String(FIX.hero_id), "", ""]);
+  const infoB = await B.s.ask("ArenaInfo", []);
+  const rankB = Number((D(infoB).rank || {}).rank);
+  check(!ERR(set) && !ERR(infoB) && rankB > 0 && oldExpect > 0,
+    "D1 B có hạng Đấu trường " + rankB + ", thẻ chụp lúc mở Đấu trường: chiến lực CŨ = " + oldExpect);
+
+  // Nâng ninja bằng LỆNH GAME THẬT (UpgradeSkill [heroId, skillId], zz_hero.js:117 — client bấm trong
+  // SkillView), KHÔNG mở lại Đấu trường.
+  const skillId = Number((heroCfg[FIX.hero_id] || {}).skill_id_1);
+  const upg = await B.s.ask("UpgradeSkill", [FIX.hero_id, skillId]);
+  const recB2 = (D(await B.s.ask("GetHeros", [])).heros || {})[String(FIX.hero_id)];
+  const newExpect = clientPower(recB2, wornSecrets(recB2));
+  check(!ERR(upg) && Number(recB2.skill_1_lv) > Number(recB.skill_1_lv) && newExpect > oldExpect,
+    "D2 B nâng kỹ năng " + skillId + " qua UpgradeSkill: skill_1_lv " + recB.skill_1_lv + " → " +
+    recB2.skill_1_lv + ", chiến lực MỚI = " + newExpect + " (" + errText(upg) + ")");
+
+  // B đóng socket (KHÔNG mở lại Đấu trường) ⇒ thẻ đội thủ phải là bản MỚI (index.js gọi saveMyCard).
+  B.s.close();
+  await sleep(1200);
+  const A = await account("da");
+  await A.s.ask("ArenaInfo", []);
+  const det = await A.s.ask("PlayerArenaInfo", [B.charId]);
+  const def = JSON.parse(D(det).def_heros || "[]");
+  check(!ERR(det) && Number(D(det).fight_value) === newExpect && def[0] && Number(def[0].skill_1_lv) === Number(recB2.skill_1_lv),
+    "D3 B thoát (offline): A thấy thẻ MỚI — fight_value " + D(det).fight_value + " = " + newExpect +
+    " (CŨ là " + oldExpect + "), skill_1_lv " + (def[0] && def[0].skill_1_lv) + " " + errText(det));
+  const mx = await A.s.ask("MatchFighters", []);
+  const rows = Object.values(D(mx) || {});
+  const rowB = rows.find((r) => Number(r && (r.player_id || r.fighter_id)) === B.charId);
+  // 5 ô đối thủ bốc NGẪU NHIÊN trong dải hạng trên A nên B không chắc có mặt; có thì phải đúng thẻ mới.
+  check(!ERR(mx) && (!rowB || Number(rowB.fight_value) === newExpect),
+    "D4 MatchFighters của A: " + (rowB ? "B trong 5 ô, fight_value " + Number(rowB.fight_value) + " = " + newExpect
+      : "B không nằm trong 5 ô bốc ngẫu nhiên (đã kiểm qua PlayerArenaInfo ở D3)") + " " + errText(mx));
+
+  // Restart mock: thẻ phải đã xuống Postgres (shutdown chờ ARENA.idle()).
+  await stopMock(mockIn);
+  const mock2 = await startMock();
+  await login(A);
+  const det2 = await A.s.ask("PlayerArenaInfo", [B.charId]);
+  check(!ERR(det2) && Number(D(det2).fight_value) === newExpect,
+    "D5 restart mock: thẻ đội thủ B vẫn " + D(det2).fight_value + " = " + newExpect + " " + errText(det2));
+  A.s.close();
+
+  // Đối chứng âm trong tiến trình: CÙNG state, đường thoát của code TRƯỚC J98 (không gọi saveMyCard) để
+  // lại thẻ CŨ ⇒ hero_snapshot.team(pid) trả chiến lực cũ; đường thoát MỚI thì đúng.
+  const S = require(path.join(SERVER, "state"));
+  const LADDER = require(path.join(SERVER, "arena_ladder"));
+  const SNAP = require(path.join(SERVER, "hero_snapshot"));
+  const NEW = require(path.join(SERVER, "handlers/zz_arena"));
+  const prevState = S.getState(), prevPlayer = global.__player;
+  const st = S.makeState();
+  st.player.id = 920001; st.server_id = 1; st.attr.team_name = "D";
+  st.heroes[FIX.hero_id] = Object.assign({}, recB);
+  st.misc.secrets = SECRETS;
+  st.arena.lineups[2] = [[FIX.hero_id]];
+  S.setState(st); global.__player = st.attr; S.setPlayerId(920001);
+  S.registerOnline(st);
+  LADDER.ensureRank(920001);
+  NEW.saveMyCard(st); // thẻ chụp lúc "mở Đấu trường"
+  const cardOld = Number((LADDER.cardOf(920001) || {}).fight_value);
+  st.heroes[FIX.hero_id].skill_1_lv = Number(recB2.skill_1_lv); // nâng ninja, không mở lại Đấu trường
+  const cardNewExpect = clientPower(st.heroes[FIX.hero_id], wornSecrets(st.heroes[FIX.hero_id]));
+  S.releaseOnline(st); // đường thoát TRƯỚC J98: không lưu lại
+  const seenOld = SNAP.team(920001);
+  check(Number(seenOld.card.fight_value) === cardOld && cardOld !== cardNewExpect,
+    "D6 đối chứng âm: thoát kiểu cũ (không lưu thẻ) ⇒ người khác thấy " + seenOld.card.fight_value +
+    " = bản CŨ " + cardOld + " ≠ chiến lực mới " + cardNewExpect);
+  S.registerOnline(st);
+  NEW.saveMyCard(st); // đường thoát MỚI (index.js close)
+  S.releaseOnline(st);
+  const seenNew = SNAP.team(920001);
+  check(Number(seenNew.card.fight_value) === cardNewExpect,
+    "D7 đường thoát mới lưu thẻ từ state cuối ⇒ " + seenNew.card.fight_value + " = " + cardNewExpect);
+  S.setState(prevState); global.__player = prevPlayer;
+  return mock2;
+}
+
 (async () => {
   console.log("== mock=" + PORT + " db=" + process.env.PGDATABASE + " schema=" + SCHEMA + " base=" + BASE_COMMIT + " ==");
   await sql("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
   await sql("CREATE SCHEMA " + SCHEMA);
   execFileSync(process.execPath, [path.join(SERVER, "db/migrate.js")], { env: env({}), encoding: "utf8", timeout: 180000 });
-  const mock = await startMock();
+  let mock = await startMock();
   try {
     sectionA();
     await sectionC(mock);
+    mock = await sectionD(mock);
   } finally {
     await stopMock(mock);
   }

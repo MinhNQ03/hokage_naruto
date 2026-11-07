@@ -75,13 +75,24 @@ function adminRow() {
 }
 
 // Thẻ đội thủ của CHÍNH mình gửi vào bảng (để người khác khiêu chiến được cả khi mình offline).
-function saveMyCard() {
-  const row = adminRow();
-  if (!row.rank) return;
-  // Thẻ đội thủ = ẢNH CHỤP đầy đủ (đủ trường + `fight_value`), nên người khiêu chiến lúc mình offline
-  // vẫn thấy đúng chiến lực/đội hình thật (thẻ nằm trong Postgres, arena_ladder.saveCard).
-  const def = snapLineup(2);
-  LADDER.saveCard(S.currentPlayerId(), Object.assign({}, row, { def_recs: def }));
+// J98 (#168 phần offline): `st` = state của nhân vật cần lưu, bỏ trống = state ĐANG chạy
+// (ArenaInfo / SetArenaLineup / sau trận). index.js gọi hàm này lúc socket đóng, khi `current` có thể
+// đã là nhân vật KHÁC ⇒ phải chạy trên state được truyền vào: đổi `current` + global.__player y như
+// persist.editOther rồi trả lại (một chỗ giữ nguyên cách repo "chạy lệnh cho state khác").
+function saveMyCard(st) {
+  const swap = !!(st && st.heroes && st.player);
+  const prev = S.getState(), prevPlayer = global.__player, prevServer = global.__server_id;
+  try {
+    if (swap) { S.setState(st); global.__player = st.attr; global.__server_id = st.server_id || 0; }
+    const row = adminRow();
+    if (!row.rank) return;
+    // Thẻ đội thủ = ẢNH CHỤP đầy đủ (đủ trường + `fight_value`), nên người khiêu chiến lúc mình offline
+    // vẫn thấy đúng chiến lực/đội hình thật (thẻ nằm trong Postgres, arena_ladder.saveCard).
+    const def = snapLineup(2);
+    LADDER.saveCard(S.currentPlayerId(), Object.assign({}, row, { def_recs: def }));
+  } finally {
+    if (swap) { S.setState(prev); global.__player = prevPlayer; global.__server_id = prevServer; }
+  }
 }
 
 // Đối thủ theo fighter_id: NPC giữ một hạng trống, hoặc một NHÂN VẬT THẬT (online: state đang chạy;
@@ -358,3 +369,7 @@ module.exports = {
     return r;
   },
 };
+
+// J98: index.js gọi `saveMyCard(ws._state)` lúc socket đóng. Để NON-ENUMERABLE để
+// rpc_handlers.loadHandlers (Object.assign) KHÔNG coi đây là lệnh RPC client gọi được.
+Object.defineProperty(module.exports, "saveMyCard", { value: saveMyCard, enumerable: false });
