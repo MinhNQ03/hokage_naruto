@@ -64,7 +64,11 @@ const RATE = (rank) => {
   return row ? Number(row.point) : 0;
 };
 const parse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
-const powerOf = (heroes) => heroes.reduce((sum, h) => sum + S.heroPower(S.npcHeroQ(Number(h.hero_id), Number(h.lv) || 1, Number(h.quality) || 1)), 0);
+// Chiến lực client (Hero.getPower đủ nguồn) của một bản ghi ninja — #168 đổi công thức server sang đúng
+// công thức này (server/hero_snapshot.js) nên kỳ vọng ở đây dùng CHÍNH nguồn đó (phép kiểm độc lập của
+// công thức nằm ở tests/t28b_arena_power.js, đối chứng âm với `heroPower` cũ).
+const SNAP = require(path.join(__dirname, "../../server/hero_snapshot"));
+const powerOf = (heroes) => heroes.reduce((sum, h) => sum + SNAP.power(S.npcHeroQ(Number(h.hero_id), Number(h.lv) || 1, Number(h.quality) || 1)), 0);
 
 // ============================================================ validators (dùng CẢ cho đối chứng âm)
 // Mọi trường client ĐỌC được liệt kê ở đây; thiếu/sai dạng là một "issue".

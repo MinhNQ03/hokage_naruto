@@ -128,8 +128,8 @@ function accrue(nowSec) {
 }
 
 // ------------------------------------------------------------------ đối thủ NPC
-// Ninja của NPC: hero_id CÓ THẬT trong config, chỉ số theo đúng công thức client (S.heroPower đọc
-// hp/atk/def/… sau refreshStats) — không bịa con số. Cấp = cấp đội của NGƯỜI CHƠI (đối thủ cùng trang
+// Ninja của NPC: hero_id CÓ THẬT trong config, chỉ số theo đúng công thức client (arena_ladder.teamPower
+// → hero_snapshot.power đọc hp/atk/def/… sau refreshStats) — không bịa con số. Cấp = cấp đội của NGƯỜI CHƠI (đối thủ cùng trang
 // lứa; luật thật không nói gì về NPC), phẩm theo dải hạng như Đấu trường (arena_ladder.BANDS).
 const heroById = {};
 for (const r of S.CONFIG.hero || []) heroById[Number(r.id)] = r;
