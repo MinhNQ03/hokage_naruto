@@ -30,6 +30,7 @@ Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/
 - **DeepSeek `deepseek-flash`** (`DSH_MODEL` mặc định): mọi code + test. `DSH_EFFORT=low` cho sửa nhỏ / test; `high` chỉ cho logic khó nhiều file.
 - **DeepSeek `deepseek-v4-flash-vision-exp`** (harness cho gửi ảnh): CHỈ job click kiểm / đọc ảnh màn hình. Code thuần không dùng.
 - `deepseek-v4-pro`: chỉ khi flash làm ẩu 2 lần cho cùng một việc; ghi lý do vào LESSONS.
+- Song song mặc định: hai job sửa TẬP FILE RỜI ⇒ mỗi job một clone (`newjob.sh <tên> <nhánh mới> <nhánh gốc>`), slot click / MOCK_PORT / schema riêng, prompt ghi rõ file nào job kia đang sửa (cấm đụng). Chỉ nối đuôi khi chung file. Gộp bằng merge lúc review. Tối đa 2 job có Chrome cùng lúc (RAM).
 - Làm tiếp việc dở: chạy job trong CHÍNH clone có thay đổi chưa commit, prompt nêu rõ "đã có diff X, giữ phần đúng".
 
 ## 4. Prompt DeepSeek (≤ 25 dòng, một job = một việc)
