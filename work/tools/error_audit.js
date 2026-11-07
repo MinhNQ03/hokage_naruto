@@ -185,6 +185,12 @@ const SCENARIOS = [
   // không có kịch bản nào chạm chỗ này nên câu "không đủ vàng" chưa từng được kiểm.
   { file: "guild_store.js", cmd: "BeforeNinjaFight", params: () => [HIRE_TMP.heroId, HIRE_TMP.key], drain: "gold", want: CODE.NO_GOLD,
     note: "thuê lính của bang hội khi hết vàng (guild_store.payHire)", setup: (st) => { HIRE_TMP.key = hireSetup(st); HIRE_TMP.heroId = Number(Object.keys(st.heroes)[0]); } },
+  // J114: nút "Làm mới" (xoá chờ) của Liên server trừ 50/100 kim cương trong cross_arena.clearCd —
+  // cùng đường với ClearArenaFightCD, phải có kịch bản thiếu tiền (đang chờ thì mới tới bước trả phí).
+  { file: "cross_arena.js", cmd: "CrossClearArenaFightCD", params: [], drain: "stone", want: CODE.NO_STONE,
+    note: "xoá chờ Liên server 1v1 (50 KC) khi hết kim cương", setup: (st) => { st.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; } },
+  { file: "cross_arena.js", cmd: "CrossClearDarkArenaFightCD", params: [], drain: "stone", want: CODE.NO_STONE,
+    note: "xoá chờ Liên server 7v7 (100 KC) khi hết kim cương", setup: (st) => { st.misc.chargesCd = { arena: 0, dark: Math.floor(Date.now() / 1000) }; } },
   // state.js `charge()` is the shared helper every command above goes through, so it is covered by
   // them (no command of its own to call).
 ];

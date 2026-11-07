@@ -119,7 +119,11 @@ probes.push({ cmd: "__LeakRead", params: undefined });
 // không phải A rò rỉ (bảng hạng/arena_card dùng chung đã khai báo ở SHARED). Trả lại giá trị TRƯỚC probe
 // để bước so state chỉ còn thay đổi do A gây ra; A rò rỉ thật vào đây vẫn bị bắt (giá trị trước probe đã
 // mang cái A ghi, khác base).
-const PROBE_STATE = ["misc.arenaFoes", "misc.darkArenaFoes"];
+// J114: cùng luật cho Liên server — CrossMatchArenaFighters/CrossMatcDarkhFighters cũng nhớ "3 đối thủ
+// đang hiện" ở misc.crossFoes/misc.crossDarkFoes (cross_arena.shownFoes, cùng luật arenaFoes). Thiếu hai
+// khoá này thì chính lần probe của B/C/D bốc lại danh sách và bị báo là A rò rỉ (đo được: mỗi nhân vật
+// đổi sang một giá trị KHÁC nhau ⇒ tự ghi, không phải A ghi cùng một giá trị vào cả ba).
+const PROBE_STATE = ["misc.arenaFoes", "misc.darkArenaFoes", "misc.crossFoes", "misc.crossDarkFoes"];
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 function probeSnapshot(st) {
   return PROBE_STATE.map((p) => { const [a, b] = p.split("."); return [a, b, clone(st[a] && st[a][b])]; });

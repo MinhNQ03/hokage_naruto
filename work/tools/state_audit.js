@@ -74,6 +74,14 @@ for (const p of handlerFiles) {
   for (const m of src.matchAll(/bagOf\(\s*\w+\s*,\s*"(\w+)"/g)) miscKeys.add(m[1]);
   // Direct property writes/reads (side_effects.misc.sideDaily, battlepass_state.misc.battlepass, …).
   for (const m of src.matchAll(/\bmisc\.([A-Za-z_]\w*)/g)) miscKeys.add(m[1]);
+  // Khoá chọn GIÁN TIẾP qua bảng hằng số rồi đọc bằng `s.misc[k.foesKey]` (cross_arena.js KINDS:
+  // crossArena/crossFoes/crossDarkArena/crossDarkFoes…). Không quét dạng này thì key DÙNG THẬT bị báo
+  // "không handler nào dùng" (J114) — và cũng không được phép xoá key khỏi MISC_KINDS.
+  for (const m of src.matchAll(/\b(?:miscKey|foesKey)\s*:\s*"(\w+)"/g)) miscKeys.add(m[1]);
+  // Bảng biên nhận trận của arena_match.js `{ key: "crossArenaPending", hist: "...", last: "crossArenaLast" }`
+  // — cũng chọn khoá gián tiếp (st.misc[KINDS[x].key]). Đúng hình dạng `key/hist/last` mới tính, để
+  // không vơ phải `key:` của bảng khác (live_state.FLAGS có key nhưng là tên cờ, không phải khoá misc).
+  for (const m of src.matchAll(/\bkey:\s*"(\w+)",\s*hist:[^}]*?\blast:\s*"(\w+)"/g)) { miscKeys.add(m[1]); miscKeys.add(m[2]); }
   // `const m = current.misc; … m.spTime` (state.js) — same object under a short alias.
   if (/const\s+m\s*=\s*[\w.]*misc\s*;/.test(src)) for (const m of src.matchAll(/\bm\.([A-Za-z_]\w*)/g)) miscKeys.add(m[1]);
 }

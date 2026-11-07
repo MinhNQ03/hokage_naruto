@@ -89,8 +89,11 @@ function auth(api, args) {
   }
 
   // 4. Tính năng chỉ có ở máy chủ thật: câu tiếng Việt + mã 42000 (không phải err_msg tiếng Anh).
-  r = await c.ask("CrossArenaFight", [1]);
-  check(!!r.error, "đấu trường liên server: báo lỗi rõ ràng");
+  // J114: ca cũ dùng CrossArenaFight, nhưng từ J100 Liên server CÓ THẬT (server/cross_arena.js) nên lệnh
+  // này không còn trả 42000 — với foe rác nó trả 20003 "Chưa tìm thấy đối thủ" (đúng luật). Lấy một lệnh
+  // còn thật sự chưa model (handlers/zzz_unmodeled.js) để giữ đúng Ý NGHĨA phép kiểm.
+  r = await c.ask("CsRegistration", []);
+  check(!!r.error, "đấu nhóm liên server (chưa model): báo lỗi rõ ràng");
   if (r.error) {
     check(r.error.code === 42000, "mã lỗi 'không hỗ trợ' = 42000 (thực tế " + r.error.code + ")");
     check(/bản test/i.test(String(r.error.msg)) && !/mock|replay|not implemented/i.test(String(r.error.msg)),

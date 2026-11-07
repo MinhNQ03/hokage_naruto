@@ -18,6 +18,8 @@ const WebSocket = require(path.join(__dirname, "../../server/node_modules/ws"));
 const { Client: PgClient, Pool: PgPool } = require(path.join(__dirname, "../../server/node_modules/pg"));
 const dbcfg = require(path.join(__dirname, "../../server/db/config"));
 const PORTS = require(path.join(__dirname, "../ports"));
+// T14b: mọi chỗ ghi accounts.username đi qua MỘT hàm chuẩn hoá của game (kể cả fixture của test).
+const { normUsername } = require(path.join(__dirname, "../../server/db/accounts"));
 
 const SCHEMA = PORTS.schema("t31", process.env.T31_SCHEMA);
 const MOCK_PORT = PORTS.mockPort(6, "T31_MOCK_PORT");
@@ -332,10 +334,11 @@ const FIELDS = { gold: 5000, stone: 100, sp: 50, vip: 1, skill: 20 };
     // ---------- 3. giới hạn gm 200 / owner theo lô 50 ----------
     // UNIQUE(account_id, server_id) ⇒ 201 nhân vật phải thuộc 201 tài khoản khác nhau.
     // (không dùng LIKE: username/name là citext với collation không tất định ⇒ Postgres từ chối LIKE)
+    const stamp = Date.now();
+    const bulkNames = Array.from({ length: 201 }, (_, i) => normUsername("t31_bulk_acc_" + (i + 1) + "_" + stamp));
     await sql(
       `INSERT INTO accounts (username, pass_hash)
-       SELECT 't31_bulk_acc_' || g || '_' || (extract(epoch from now())::bigint), 'x:t31bulk'
-         FROM generate_series(1, 201) AS g`, null, SCHEMA);
+       SELECT n, 'x:t31bulk' FROM unnest($1::text[]) AS n`, [bulkNames], SCHEMA);
     const accs = await sql("SELECT id FROM accounts WHERE pass_hash = 'x:t31bulk' ORDER BY id", null, SCHEMA);
     const bulkServer = Number(servers[1] ? servers[1].id : srv.id);
     await sql(

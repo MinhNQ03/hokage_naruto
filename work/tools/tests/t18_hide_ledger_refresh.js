@@ -133,13 +133,13 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
     H.check("B7 Đấu trường: 3 lần Đổi liên tiếp ra 3 danh sách khác nhau (không tái phát #116)",
       arena.every((r) => r.length === 5) && new Set(arena.map((r) => r.join(","))).size === 3, JSON.stringify(arena));
 
-    // 3 chế độ còn lại (Liên server Lôi Đài/Đấu trường, Đấu trường giới hạn) — mock CHƯA model:
-    // CrossMatcDarkhFighters/CrossMatchArenaFighters trả rỗng, LimitedArenaOpponents không có handler.
-    // KHÔNG mở chế độ chưa model — chỉ ghi nhận trạng thái để báo cáo.
+    // 3 chế độ còn lại: từ J100 Liên server CÓ THẬT (server/cross_arena.js) nên CrossMatcDarkhFighters
+    // trả MAP hạng→dòng đối thủ, client vẽ 3 ô (CrossPKChallengeView.js:74-95) — kỳ vọng cũ "chưa model,
+    // trả rỗng" đã hết hiệu lực (J114). Đấu trường giới hạn (LimitedArenaOpponents) vẫn chưa model.
     const cross = await H.rpc("CrossMatcDarkhFighters", []);
-    H.check("B8 Liên server (CrossMatcDarkhFighters) vẫn là chế độ CHƯA MODEL — trả rỗng, không mở trong job này",
-      JSON.stringify(cross.data || {}) === "{}" || JSON.stringify(cross.data || {}).indexOf("[]") >= 0 || !cross.data,
-      JSON.stringify(cross.data));
+    H.check("B8 Liên server (CrossMatcDarkhFighters) đã CÓ THẬT: trả đúng 3 ô đối thủ (hạng + dòng thủ)",
+      !cross.error && Object.keys(cross.data || {}).length === 3,
+      cross.error ? JSON.stringify(cross.error) : Object.keys(cross.data || {}).join(","));
 
     // ---------------------------------------------------------------- B9-B12 (J79): mức HÀM THUẦN
     // Hạng cao (dưới ~40) bấm "Đổi" chỉ đổi được 1 đối thủ, có lúc ra y nguyên. Gốc: dải cũ

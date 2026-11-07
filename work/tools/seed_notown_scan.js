@@ -55,7 +55,10 @@ function auth(api, body) {
 // một seed tiến độ mới ở id/hạng mới vẫn bị bắt — chuẩn hoá toàn bộ sẽ làm audit mù (review T12a).
 // CHỈ `MatchFighters` (đấu trường) khoá theo hạng NGẪU NHIÊN 2000–4000 của tài khoản mới. Bảng bóng tối
 // (`MatcDarkhFighters`) và các bảng khác có khoá 1..N cố định ⇒ giữ nguyên khoá số để còn bắt seed mới.
-const RANK_KEYED = new Set(["MatchFighters"]);
+// J114: CrossMatchArenaFighters/CrossMatcDarkhFighters (Liên server) CŨNG khoá theo HẠNG — hạng của
+// tài khoản mới là NGẪU NHIÊN (arena_ladder START_MIN..START_MAX) nên đường dẫn đổi mỗi lượt chạy; không
+// chuẩn hoá thì mỗi lần regress lại ra ~một nghìn mục "mới" giả. Cùng lý do, cùng cách với MatchFighters.
+const RANK_KEYED = new Set(["MatchFighters", "CrossMatchArenaFighters", "CrossMatcDarkhFighters"]);
 function suspicious(obj, base = "", out = [], depth = 0, rankKeyed = false) {
   if (depth > 4 || obj === null || typeof obj !== "object") return out;
   for (const [k, v] of Object.entries(obj)) {

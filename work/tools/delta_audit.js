@@ -75,9 +75,10 @@ function snap() {
   out["_dark_fights"] = Number((S.misc.darkArena || {}).fightCount) || 0;
   // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
-  // J100: thời gian chờ Liên server 1v1/7v7 (misc.crossArena/crossDarkArena.lastFight) — xoá CD phải về 0.
-  out["_cross_cd"] = Number((S.misc.crossArena || {}).lastFight) || 0;
-  out["_cross_dark_cd"] = Number((S.misc.crossDarkArena || {}).lastFight) || 0;
+  // J100: thời gian chờ Liên server 1v1/7v7 — J114 dùng CÙNG nguồn với Đấu trường/Lôi Đài
+  // (misc.chargesCd.arena/dark, live_state.setCd/cdLeft) nên phép kiểm đọc đúng chỗ handler đọc.
+  out["_cross_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
+  out["_cross_dark_cd"] = Number((S.misc.chargesCd || {}).dark) || 0;
   // Đội hình thủ bang chiến (#87): lưu trong S.misc.groupLineup.ids nên phải có khoá để case thấy thay đổi.
   out["_group_lineup"] = JSON.stringify((S.misc.groupLineup || {}).ids || []);
   // Kho bí kíp (J61 #138): bí kíp rơi từ Học viện đi vào `misc.secrets` (KHÔNG vào túi nhẫn), nên phải
@@ -505,10 +506,10 @@ const CASES = [
   // --- lệnh chưa có dữ liệu: phải trả lỗi rõ ràng, không trừ tiền ---
   { cmd: "TaskSweep", setup: () => { S.attr.sp = 999; }, params: [], anyGain: true, note: "quét nhiệm vụ: -thể lực, +vàng +exp +đồ theo Config.task" },
   { cmd: "ClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
-  { cmd: "CrossClearArenaFightCD", setup: () => { S.misc.crossArena = { lastFight: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
-  { cmd: "CrossClearArenaFightCD", setup: () => { S.misc.crossArena = { lastFight: Math.floor(Date.now() / 1000) }; }, params: [], expect: { "attr.stone": -Number(GV.CS_ARENA_CD_COST_STONE) }, negativeGain: ["_cross_cd"], note: "đang chờ -> xoá bằng CS_ARENA_CD_COST_STONE" },
-  { cmd: "CrossClearDarkArenaFightCD", setup: () => { S.misc.crossDarkArena = { lastFight: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
-  { cmd: "CrossClearDarkArenaFightCD", setup: () => { S.misc.crossDarkArena = { lastFight: Math.floor(Date.now() / 1000) }; }, params: [], expect: { "attr.stone": -Number(GV.CS_DARK_ARENA_CD_COST_STONE) }, negativeGain: ["_cross_dark_cd"], note: "đang chờ -> xoá bằng CS_DARK_ARENA_CD_COST_STONE" },
+  { cmd: "CrossClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
+  { cmd: "CrossClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; }, params: [], expect: { "attr.stone": -Number(GV.CS_ARENA_CD_COST_STONE) }, negativeGain: ["_cross_cd"], note: "đang chờ -> xoá bằng CS_ARENA_CD_COST_STONE" },
+  { cmd: "CrossClearDarkArenaFightCD", setup: () => { S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
+  { cmd: "CrossClearDarkArenaFightCD", setup: () => { S.misc.chargesCd = { arena: 0, dark: Math.floor(Date.now() / 1000) }; }, params: [], expect: { "attr.stone": -Number(GV.CS_DARK_ARENA_CD_COST_STONE) }, negativeGain: ["_cross_dark_cd"], note: "đang chờ -> xoá bằng CS_DARK_ARENA_CD_COST_STONE" },
   { cmd: "GetLvReward", params: [1], errorOnly: true, note: "bảng lv_reward rỗng -> lỗi, không thưởng giả" },
   { cmd: "UseGiftBagCode", params: ["TEST"], errorOnly: true, note: "mock không có mã quà -> lỗi" },
   // Bí kíp (J61 #138): kho ở `misc.secrets` (secret.md) — mỗi bản ghi là MỘT dòng tactics của client.
