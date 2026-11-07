@@ -37,8 +37,6 @@ function clearCd(kind, price) {
 module.exports = {
   ClearArenaFightCD: () => clearCd("arena", GV.ARENA_CD_COST_STONE),
   ClearDarkArenaFightCD: () => clearCd("dark", GV.DARK_ARENA_CD_COST_STONE),
-  CrossClearArenaFightCD: () => clearCd("arena", GV.ARENA_CD_COST_STONE),
-  CrossClearDarkArenaFightCD: () => clearCd("dark", GV.CS_DARK_ARENA_CD_COST_STONE),
 
   BuyWorldChatCount: () => {
     const rows = goodsRows[SHOUT_BUY] || [];

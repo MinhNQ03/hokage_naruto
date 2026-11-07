@@ -91,7 +91,7 @@ const FLAGS = [
     key: "arena_pending",
     where: "misc.arenaPending (arena_match.js, zz_arena.js ArenaFight -> ArenaFightReport)",
     ttlMs: TTL.ARENA_PENDING,
-    clear: (st) => { MATCH.take(st, "arena"); },
+    clear: (st) => { MATCH.take(st, "arena"); MATCH.take(st, "cross"); MATCH.take(st, "crossDark"); },
     expired: (st, at) => {
       const r = MATCH.pending(st, "arena");
       if (!r) return false;
@@ -123,7 +123,7 @@ const FLAGS = [
     key: "arena_settle",
     where: "misc.arenaLast (zz_arena.js ArenaFight -> ArenaFightReport)",
     ttlMs: 10 * MINUTE,
-    clear: (st) => { const m = st && st.misc; if (m) m.arenaLast = null; },
+    clear: (st) => { const m = st && st.misc; if (m) { m.arenaLast = null; m.crossArenaLast = null; m.crossDarkArenaLast = null; } },
     expired: (st, at) => {
       const m = st && st.misc;
       if (!m || !m.arenaLast) return false;
@@ -189,6 +189,15 @@ const MISC_KINDS = {
   darkArenaLast: ["transient", "biên nhận trận Lôi Đài vừa áp, chờ client báo lặp", "dark_arena_settle"],
   arenaFoes: ["progress", "5 đối thủ Đấu trường ĐANG hiện ở PkView (nút Đổi vẽ lại) — ArenaFight chỉ nhận đối thủ trong danh sách này"],
   darkArenaFoes: ["progress", "3 đối thủ Lôi Đài ĐANG hiện ở ShadowView (nút Đổi vẽ lại) — #145, cùng luật với arenaFoes"],
+  // J100: Liên server 1v1 (crossPK) + 7v7 (crossShadow) — hạng/lượt/thẻ đội thủ/mốc thư hạng.
+  crossArena: ["progress", "Liên server 1v1: bản sao hạng, số trận, mốc chờ, ngày phát thư hạng 20:00"],
+  crossDarkArena: ["progress", "Liên server 7v7: bản sao hạng, số trận, mốc chờ, ngày phát thư hạng 20:00"],
+  crossFoes: ["progress", "3 đối thủ Liên server 1v1 ĐANG hiện (nút Đổi vẽ lại) — cùng luật arenaFoes"],
+  crossArenaPending: ["transient", "trận Liên server 1v1 đang mở: chờ client báo kết quả THẬT (rớt mạng/quá hạn thì BỎ, không bịa kết quả)", "arena_pending"],
+  crossArenaLast: ["transient", "biên nhận trận Liên server 1v1 vừa áp, chờ client báo lặp", "arena_settle"],
+  crossDarkArenaPending: ["transient", "trận Liên server 7v7 đang mở: chờ client báo kết quả THẬT (rớt mạng/quá hạn thì BỎ, không bịa kết quả)", "arena_pending"],
+  crossDarkArenaLast: ["transient", "biên nhận trận Liên server 7v7 vừa áp, chờ client báo lặp", "arena_settle"],
+  crossDarkFoes: ["progress", "3 đối thủ Liên server 7v7 ĐANG hiện (nút Đổi vẽ lại) — cùng luật arenaFoes"],
   groupLineup: ["progress", "đội hình thủ bang chiến (z_seed_guild.js, bug #87)"],
   giftFlags: ["progress", "quà VIP 5/9/11/13 đã nhận (recharge_gifts.js; quà nạp đầu ở attr.had_recharge_gift)"],
   recharge: ["progress", "số lần nạp ĐÃ THANH TOÁN (admin/api/recharge.js ghi khi đơn thành 'paid'; quà nạp đầu đọc — bug #118)"],

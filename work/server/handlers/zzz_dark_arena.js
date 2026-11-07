@@ -12,6 +12,7 @@
 const DA = require("../dark_arena");
 const ARENA = require("./zz_arena");
 const { E } = require("../errors");
+const S = require("../state");
 
 module.exports = {
   // Trạng thái màn: hạng + 3 đội thủ/đội công của MÌNH, lượt, CD, tốc độ tích luỹ Xu Kage, điểm đã tích.
@@ -42,6 +43,10 @@ module.exports = {
   // Kết quả THẬT. Lôi Đài (foe id 800001..810000) do dark_arena.report áp; đấu trường thường giữ nguyên.
   ArenaFightReport: (params = []) => {
     const foeId = Number(((params || [])[0]));
+    // J100: biên nhận Liên server (1v1/7v7) đang mở cho đúng đối thủ này ⇒ áp hạng/lịch sử Liên server.
+    const CROSS = require("../cross_arena");
+    const pendKind = CROSS.pendingKind(S.getState(), foeId);
+    if (pendKind) return CROSS.report(S.getState(), pendKind, params);
     if (DA.isNpcId(foeId)) return DA.report(params);
     return ARENA.ArenaFightReport(params);
   },

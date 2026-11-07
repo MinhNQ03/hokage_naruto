@@ -43,20 +43,15 @@ module.exports = {
   // ERROR_REPLAYDATA instead of returning silently on err_code.
   AfterGroupFight: () => ({ useZip: 0, fightData: "" }),
   CsAfterGroupFight: unsupported("đấu bang liên server"),
-  CrossArenaFight: unsupported("Đấu Trường liên server"),
   CrossBossFight: unsupported("Boss liên server"),
-  CrossDarkArenaFight: unsupported("Bóng Tối liên server"),
   DarkArenaFight: unsupported("Đấu Trường Bóng Tối"),
   // History lists.
-  CrossArenaFightHistoryInfo: emptyHistory,
-  CrossDarkArenaFightHistoryInfo: emptyHistory,
   CsGroupFightHistoryInfo: emptyHistory,
   DarkArenaFightHistoryInfo: emptyHistory,
   GroupFightHistoryInfo: emptyHistory,
   GetChatFightData: emptyHistory,
   // Rank points.
   ReceiceDarkArenaRecordPoint: () => ({ point: 0 }),
-  CrossReceiceDarkArenaRecordPoint: () => ({ point: 0, left_point: 0 }),
   // Guild.
   PlayerGroupInfo: () => ({ group: null, playerGroup: null }),
   SearchGroup: () => ({ groups: [], logs: [] }),

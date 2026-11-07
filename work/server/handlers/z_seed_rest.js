@@ -23,10 +23,8 @@ module.exports = {
   OpenTowerBox: () => ({ item: [{ type: 1, item_id: 20001, amount: 1 }], layer: 1 }),
   // Đội hình bang chiến của một thành viên: chưa ai lưu (SetGroupFightLineup chưa model) ⇒ rỗng, không
   // bịa 5 ninja cấp 100 không có trong tài khoản (bug #8x, bang_hoi.md "Hiện trạng mock").
-  CrossArenaInfo: () => ({ rank: rankBlock(S.arena.cross_lineups), fightCount: 0 }),
   // J63: `DarkArenaInfo` (Lôi Đài, chế độ MỞ) chuyển sang handlers/zzz_dark_arena.js — bản cũ chỉ trả
   // `rank + fightCount`, thiếu atk_heros_*/lastFightTime/hour_point/total_point (bug #137).
-  CrossDarkArenaInfo: () => ({ rank: rankBlock(S.arena.cross_dark_lineups), fightCount: 0 }),
   Get: () => ({ key: "", value: 0 }),
   Chat: (params) => ({
     chat: { player_id: S.currentPlayerId(), send_to: Number((params && params[2]) || 0), type: Number((params && params[0]) || 0), value: String((params && params[3]) || "") },

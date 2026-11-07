@@ -10,8 +10,6 @@ const chapterInfo = require("./z_seed_fight").ChapterInfo;
 module.exports = {
   // Cross-server lists: same key-iteration pattern; the modes are closed, so return no opponents
   // instead of one bogus row.
-  CrossMatcDarkhFighters: () => ({}),
-  CrossMatchArenaFighters: () => ({}),
   // GetWorShipGold (lễ bái bang hội) nay trả số thật: handlers/zz_guild.js + guild_store.js (T11d,
   // bug #83) — không ghi đè ở đây nữa (file này nạp sau zz_* nên sẽ đè mất handler thật).
   // LoginLogic reads chapters["1"][0].chapter_id unguarded: always keep the tutorial row 50001 first.

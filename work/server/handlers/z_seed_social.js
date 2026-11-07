@@ -101,8 +101,6 @@ module.exports = {
   BlackList: () => ({ blacks: store.blacks.slice() }),
   SetArenaLineup: (params = []) => saveLineup(S.arena.lineups, params[0], params.slice(1)),
   SetDarkArenaLineup: (params = []) => saveLineup(S.arena.dark_lineups, params[0], params.slice(1)),
-  CrossSetArenaLineup: (params = []) => saveLineup(S.arena.cross_lineups, params[0], params.slice(1)),
-  CrossSetDarkArenaLineup: (params = []) => saveLineup(S.arena.cross_dark_lineups, params[0], params.slice(1)),
   // Single local server: cross-server modes stay closed with a clear reason (their battles also need replays).
   CrossServerStatus: () => ({
     features: ["arena", "boss", "dark_arena", "guild_war"].map((feature) => ({
