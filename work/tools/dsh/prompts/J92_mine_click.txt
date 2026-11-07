@@ -1,0 +1,5 @@
+J92 — click kiểm Cứ Điểm trao thưởng (sau J91). Clone này, nhánh task/T27-mine-primary. KHÔNG sửa server/client game; chỉ sửa work/tools/click/**.
+1. open.js: thêm đích `mineral` mở màn Cứ Điểm (tìm hàm mở bằng MCP search_code "MineralView", không dò node). fixture.js: thêm hồ sơ `mines` dựng 3 mỏ của chính tài khoản đủ 4 giờ (Làng, Cảng, Rừng; một mỏ status 2 = đã bị cướp) bằng đúng key state mà server/mineral_state.js đọc (myMines), qua db.js như hồ sơ khác. Cập nhật README.md 2 dòng.
+2. Click (bộ kit, slot 62, tối đa 5 phút, 3 lần): env.sh up 62 → fixture mines → open mineral → chụp màn (3 cột số: tài nguyên chính, KC, Kẹo) → bấm nút thu hoạch thật từng mỏ → chụp popup nhận thưởng (phải có Kẹo + Thẻ Càn Quét) → open bag chụp túi. Kỳ vọng: mỏ đủ giờ 60 KC / 20 Kẹo / 10 Thẻ; mỏ status 2: 30 / 10 / 5. Số trên màn trước khi bấm phải bằng số trong popup và delta túi.
+3. Ảnh ở work/tools/reports/T27/click_*.png; tự xem lại từng ảnh, ghi 1 dòng/ảnh: màn gì, số đọc được. Không khớp thì ghi rõ vào "Chưa làm / nghi ngờ", KHÔNG tự sửa server.
+env.sh down 62 khi xong. Commit, thêm mục "## Click J92" (tối đa 12 dòng) vào work/tools/reports/T27.md rồi DỪNG.

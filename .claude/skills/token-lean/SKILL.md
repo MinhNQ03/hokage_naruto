@@ -1,0 +1,42 @@
+---
+name: token-lean
+description: HARD token-budget rules for every task in the Shinobi Saga / Ninja Rebirth project — how Claude and DeepSeek find code, read config, read the old APK, split work, write prompts and review with the fewest tokens. Load at the start of any session or before planning, prompting, reviewing or reading code in this repo.
+---
+
+# token-lean — luật cứng tiết kiệm token (Claude + DeepSeek)
+
+Người dùng trả tiền theo token. Mục tiêu: đúng kết quả với ít token đọc nhất. Luật này ưu tiên hơn mọi câu "đọc trước" trong đề bài.
+
+## 1. Thứ tự tìm thông tin (dừng ở bước đầu tiên ra kết quả)
+1. Đã có trong hội thoại / HANDOFF (phần cuối) / `bugs.md` (grep `^| <số> |`) → dùng luôn, không dò lại.
+2. MCP `codebase-memory`: `search_code` (chuỗi, tên lệnh) → `search_graph` (hàm) → `get_code_snippet` (đọc đúng 1 hàm) → `trace_path` (ai gọi ai). Project chính: `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`; clone của job do `run.sh` index riêng.
+3. `grep -n` rồi `sed -n 'a,bp'` đúng đoạn. Không bao giờ đọc nguyên file trên 300 dòng (hook `token_guard.sh` chặn file > 30 KB).
+4. Explore agent: chỉ khi phải quét nhiều thư mục mà chỉ cần kết luận.
+
+## 2. Nguồn dữ liệu và cách đọc rẻ
+| Nguồn | Cách đọc | Cấm |
+|---|---|---|
+| `work/decoded/res_vn/res/ConfigData.json` | `python3 -I -c` / `jq` lọc đúng bảng + id | cat, Read |
+| Client iOS (chuẩn hành vi) `work/client/src`, gốc `work/ipa/.../src` | grep tên hàm/ảnh | đọc cả module |
+| APK cũ `apk_extract/assets/src/**/*.jsc` (bytecode SpiderMonkey, KHÔNG phải xxtea) | `strings -n4 <file>.jsc \| grep -E '<từ>'` so với bản iOS bằng `diff <(strings …\|sort -u) <(grep -oE … \|sort -u)` | cố giải mã/decompile |
+| Ảnh UI `#item_NNNN.jpg` | số là `icon_id`, tra bảng `item` theo `icon_id` | coi là id vật phẩm |
+| Lịch sử việc cũ | `grep -n "<mã việc>" work/tools/STATUS_LOG.md` | đọc cả file |
+| Log/test dài | ghi ra file rồi `tail -20` / `grep FAIL` | in hết ra màn |
+
+Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/frameworks/`, `work/client/res*`, `apk_extract/` (trừ grep/strings đúng file).
+
+## 3. Phân vai (cứng)
+- **Claude**: lên kế hoạch, hỏi người dùng khi luật không có nguồn, viết prompt, review, git/merge, server, phát hành. KHÔNG viết code game và code test (xem memory `project-deepseek-worker-loop`). Được sửa: tài liệu, prompt, skill, hook.
+- **DeepSeek `deepseek-flash`** (`DSH_MODEL` mặc định): mọi code + test. `DSH_EFFORT=low` cho sửa nhỏ / test; `high` chỉ cho logic khó nhiều file.
+- **DeepSeek `deepseek-v4-flash-vision-exp`** (harness cho gửi ảnh): CHỈ job click kiểm / đọc ảnh màn hình. Code thuần không dùng.
+- `deepseek-v4-pro`: chỉ khi flash làm ẩu 2 lần cho cùng một việc; ghi lý do vào LESSONS.
+- Làm tiếp việc dở: chạy job trong CHÍNH clone có thay đổi chưa commit, prompt nêu rõ "đã có diff X, giữ phần đúng".
+
+## 4. Prompt DeepSeek (≤ 25 dòng, một job = một việc)
+Bắt buộc có: (1) mã job + nhánh + clone; (2) luật kèm NGUỒN `file:dòng` hoặc "người dùng xác nhận <ngày>"; (3) đúng file được sửa và file cấm sửa; (4) test cụ thể (tên file, ca, đối chứng âm ghim commit); (5) môi trường riêng `MOCK_PORT`/schema/slot click; (6) báo cáo ≤ 25 dòng theo 4 mục của `dsh_stop.sh`, commit rồi DỪNG. Không nhồi lịch sử; trỏ `file:dòng` thay vì chép code. Chạy kèm `watch.sh <label> 15` với `SPIN=10`.
+
+## 5. Review rẻ mà chắc
+`bash work/tools/dsh/review.sh <branch>` → đọc báo cáo → chỉ mở hunk rủi ro (`git diff master..b -- <file>`). Mở từng dòng client mà job dẫn cho luật mới (memory `feedback-review-verify-citations`). Số hứa trên UI == delta túi (memory `feedback-promised-equals-received`). Ảnh click: Claude tự xem 1–2 ảnh then chốt, không xem cả thư mục.
+
+## 6. Ghi nhớ cuối việc
+1–3 dòng vào `work/tools/STATUS_LOG.md`, sửa dòng "Đang làm" trong CLAUDE.md, cập nhật cuối HANDOFF. CLAUDE.md phải < 12 KB. Bài học của job → 1 dòng `LESSONS_SHORT.md` (giữ ≤ 15 dòng; dài hơn thì vào `LESSONS.md`).
