@@ -80,6 +80,21 @@ function isExchangeGroup(rows, idxList) {
   return !!(idxList && idxList.length) && idxList.every((i) => Number(rows[i].types) === 15);
 }
 
+// T48: đổi cả nhóm sang đổi thưởng (types 15). conditions đã đúng dạng "a;b;..." giữ nguyên, còn lại ⇒ "1;0;"
+// (1 lượt, VIP 0, chưa có món cần). rewards giữ nguyên. Dòng ngoài idxList trả về nguyên object.
+function toExchangeGroup(rows, idxList) {
+  const set = new Set(idxList || []);
+  return rows.map((e, i) => {
+    if (!set.has(i)) return e;
+    const cond = String(e.conditions == null ? "" : e.conditions);
+    return Object.assign({}, e, {
+      types: 15,
+      conditions: /^[^;]*;[^;]*;/.test(cond) ? cond : "1;0;",
+      rewards: (e.rewards || []).map((r) => Object.assign({}, r)),
+    });
+  });
+}
+
 // rows của một nhóm -> { header, lines } (lines theo thứ tự game: sort giảm dần, rồi id tăng).
 function rowsToExchangeGroup(rows) {
   const order = rows.map((e, i) => i).sort((a, b) =>
@@ -1122,9 +1137,15 @@ async function pageCycle(meta) {
         const groupsHtml = c.groups.map((g) => {
           const gKey = keyGrp(c.card, g.name);
           const ex = isExchangeGroup(CYC.rows, g.idx);
+          const nEx = g.idx.filter((i) => Number(CYC.rows[i].types) === 15).length;
+          const bulkBtn = '<button type="button" class="btn btn-sm" data-to-exch="1"' + (canWrite() ? "" : " disabled") + ">Chuyển cả nhóm sang đổi thưởng</button>";
+          const warn = !ex && (nEx > 0 || c.card === 2)
+            ? '<div class="cyc-exwarn" style="background:rgba(240,165,60,.12);border:1px solid #5b4525;color:#f7c877;border-radius:6px;padding:6px 10px;margin:8px 0">' +
+              (nEx ? "Nhóm đang lẫn kiểu (" + nEx + " đổi thưởng / " + (g.idx.length - nEx) + " khác) — " : "Nhóm thuộc thẻ Đổi Thưởng nhưng chưa ở dạng bảng — ") + bulkBtn + "</div>"
+            : "";
           return '<details class="cyc-grp cyc-l2" data-key="' + esc(gKey) + '"' + (CYC.open.has(gKey) ? " open" : "") + ">" +
             '<summary class="cyc-sum2"><b>' + esc(g.name || "(không tên)") + "</b> (" + g.idx.length + (ex ? " dòng đổi" : " sự kiện") + ")" + delBtn("grp", "Xoá nhóm") + "</summary>" +
-            '<div class="cyc-body2">' + previewHtml(g) + (ex ? xGroupHtml(c, g)
+            '<div class="cyc-body2">' + warn + previewHtml(g) + (ex ? xGroupHtml(c, g)
               : '<div class="toolbar" style="margin:8px 0"><button type="button" class="btn btn-sm" data-add-grp="1"' + (canWrite() ? "" : " disabled") + ">+ Thêm vào nhóm này</button></div>" +
                 g.idx.map((i) => rowHtml(CYC.rows[i], i)).join("")) + "</div></details>";
         }).join("");
@@ -1144,6 +1165,7 @@ async function pageCycle(meta) {
     $$("#cycRows .cyc-types").forEach((s) => s.addEventListener("change", () => {
       const box = s.closest("[data-ev]");
       const ex = Number(s.value) === 15;
+      if (ex !== (Number(CYC.rows[Number(box.dataset.ev)].types) === 15)) { syncEdits(); paint(); return; } // T48: đổi dạng ngay
       box.querySelector(".cyc-cond-wrap").style.display = ex ? "none" : "";
       box.querySelector(".cyc-exch").style.display = ex ? "" : "none";
       const cond = box.querySelector(".cyc-cond");
@@ -1157,6 +1179,18 @@ async function pageCycle(meta) {
     }));
     const idxOf = (det) => Array.from(det.querySelectorAll("[data-ev]")).map((el) => Number(el.dataset.ev));
     const maxIdOfKind = (kind) => nextEventId(CYC.rows, kind) - 1;
+    // T48: chuyển cả nhóm sang đổi thưởng (types 15); giữ tên nhóm nên trạng thái mở vẫn đúng.
+    $$("#cycRows [data-to-exch]").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const det = b.closest(".cyc-grp");
+      const idx = idxOf(det);
+      if (!idx.length) return;
+      if (!confirm("Chuyển cả nhóm " + det.querySelector(".cyc-sum2 b").textContent + " (" + idx.length + " sự kiện) sang đổi thưởng? Bấm Lưu để áp dụng.")) return;
+      syncEdits();
+      CYC.rows = toExchangeGroup(CYC.rows, idx);
+      paint();
+      setDirty(true);
+    }));
     // Thêm dòng mới chép tên/kind/types/chu kỳ/khoảng/mốc/phần thưởng của sự kiện cuối nhóm; sort = nhỏ nhất - 1.
     $$("#cycRows [data-add-grp]").forEach((b) => b.addEventListener("click", () => {
       syncEdits(); // giữ chữ đang gõ ở các thẻ khác trước khi vẽ lại

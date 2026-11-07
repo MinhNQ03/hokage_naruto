@@ -17,7 +17,7 @@ const code = [
   grab(/function groupEvents\([\s\S]*?\n}\n/, "groupEvents"),
 ].join("\n");
 const sb = {};
-vm.runInNewContext(code + "\n;Object.assign(this,{exchangeBuild,exchangeParse,isExchangeGroup,rowsToExchangeGroup,exchangeGroupToRows,exchangeDupNeed,exchangeSplitLine,appendExchangeLine,moveExchangeLine,contentSplit,contentJoin,nextEventId,newGroupRow,groupEvents});", sb);
+vm.runInNewContext(code + "\n;Object.assign(this,{exchangeBuild,exchangeParse,isExchangeGroup,toExchangeGroup,rowsToExchangeGroup,exchangeGroupToRows,exchangeDupNeed,exchangeSplitLine,appendExchangeLine,moveExchangeLine,contentSplit,contentJoin,nextEventId,newGroupRow,groupEvents});", sb);
 const F = sb;
 
 let pass = 0, fail = 0;
@@ -118,6 +118,18 @@ check("newGroupRow: kind đầu của thẻ, Đổi Thưởng => types 15 hợp 
 check("cây luôn đủ 5 thẻ kể cả trống", () => {
   const meta = { cards: [1, 2, 3, 4, 99].map((c) => ({ card: c, title: "T" + c })), kinds: [] };
   return F.groupEvents([], meta).length === 5;
+});
+
+check("T48 toExchangeGroup: conditions \"0\" => \"1;0;\", đúng dạng giữ, rewards giữ, dòng ngoài nhóm nguyên object", () => {
+  const rw = [{ type: 1, item_id: 5, amount: 2 }];
+  const src = [
+    { id: 1, types: 100, conditions: "0", rewards: rw },
+    { id: 2, types: 100, conditions: "2;1;5,10,1", rewards: rw },
+    { id: 3, types: 15, conditions: "3;0;", rewards: [] },
+  ];
+  const out = F.toExchangeGroup(src, [0, 1]);
+  return out[0].types === 15 && out[0].conditions === "1;0;" && out[1].conditions === "2;1;5,10,1" && out[1].types === 15 &&
+    out[0].rewards !== rw && JSON.stringify(out[0].rewards) === JSON.stringify(rw) && out[2] === src[2] && src[0].types === 100 || J(out);
 });
 
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
