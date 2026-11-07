@@ -188,7 +188,8 @@ const foeAvatar = (rank) => {
 };
 // Dải hạng ĐỐI THỦ hợp lệ khi đổi hạng: LUÔN cao hơn mình (hạng nhỏ hơn = cao hơn, luật điều 7).
 // J79: dùng CHUNG một hàm với Đấu trường (`arena_ladder.rankBand`) — trước đây chép lại công thức nên
-// sửa dải ở một màn thì màn kia lệch; sát đỉnh (r ≤ 6) là các hạng 1..r-1 còn lại.
+// sửa dải ở một màn thì màn kia lệch. J97 (#167): dải MỘT NỬA hạng do `arena_ladder.rankBand` quyết
+// (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]) — Lôi Đài KHÔNG tự tính dải riêng.
 function rankBand(myRank) {
   return LADDER.rankBand(myRank, TEAMS);
 }

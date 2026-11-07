@@ -124,12 +124,17 @@ check(invariants("sau khi dải kín").ok, "bất biến khi dải khởi đầu
 reset();
 function checkMatches(myRank, label) {
   const out = L.matchRanks(myRank);
+  const band = new Set(L.rankBand(myRank));
+  // #167 (J97): dải là MỘT NỬA hạng ⇒ hạng 3 chỉ có 2 hạng cao hơn (1, 2) nên trả 2 ô; hạng 1 là
+  // đỉnh bảng nên vẫn lấy 5 hạng ngay dưới như cũ. Số ô = min(5, số hạng trong dải).
+  const want = myRank <= 1 ? 5 : Math.min(5, band.size);
   const bad = [];
-  if (out.length !== 5) bad.push("không phải 5 ô: " + out.length);
+  if (out.length !== want) bad.push("không phải " + want + " ô: " + out.length);
   if (out.includes(myRank)) bad.push("có chính hạng mình");
   if (new Set(out).size !== out.length) bad.push("trùng hạng");
   if (out.some((r) => !(r >= 1 && r <= L.MAX_RANK))) bad.push("hạng ngoài 1..MAX");
-  check(bad.length === 0, "matchRanks(" + myRank + ") " + label + ": 5 hạng khác nhau, khác mình, trong 1..MAX",
+  if (myRank > 1 && out.some((r) => !band.has(r))) bad.push("có hạng NGOÀI dải một nửa");
+  check(bad.length === 0, "matchRanks(" + myRank + ") " + label + ": " + want + " hạng khác nhau, khác mình, trong 1..MAX",
     bad.length ? bad.join("; ") + " " + JSON.stringify(out) : JSON.stringify(out));
 }
 checkMatches(1, "hạng 1 (đỉnh bảng)");
