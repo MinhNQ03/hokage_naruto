@@ -8,6 +8,10 @@ name=$1; branch=$2; from=${3:-master}   # nhánh gốc (mặc định master)
 main="/home/minhnq03/Downloads/game ninja tự làm"
 dir="$HOME/Downloads/ninja-worktrees/$name"
 [ -e "$dir" ] && { echo "exists: $dir"; exit 1; }
+# Chặn đầy đĩa (2026-11-07 clone tạo dở vì ổ còn 1 GB): < 15 GB ⇒ tự dọn clone đã gộp; vẫn < 8 GB ⇒ dừng.
+free_gb() { df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9; }
+if [ "$(free_gb)" -lt 15 ]; then echo "đĩa còn $(free_gb) GB < 15 ⇒ cleanup.sh --yes"; bash "$(dirname "$0")/cleanup.sh" --yes; fi
+[ "$(free_gb)" -lt 8 ] && { echo "LỖI: đĩa chỉ còn $(free_gb) GB, không tạo clone (cần ≥ 8 GB)"; exit 2; }
 git clone -q --shared --no-checkout "$main" "$dir"
 cd "$dir"
 git config core.fileMode false

@@ -41,4 +41,5 @@ Bắt buộc có: (1) mã job + nhánh + clone; (2) luật kèm NGUỒN `file:d�
 `bash work/tools/dsh/review.sh <branch>` → đọc báo cáo → chỉ mở hunk rủi ro (`git diff master..b -- <file>`). Mở từng dòng client mà job dẫn cho luật mới (memory `feedback-review-verify-citations`). Số hứa trên UI == delta túi (memory `feedback-promised-equals-received`). Ảnh click: Claude tự xem 1–2 ảnh then chốt, không xem cả thư mục.
 
 ## 6. Ghi nhớ cuối việc
+Ngay sau MỖI lần gộp vào master: `bash work/tools/dsh/cleanup.sh --yes` (xoá clone đã gộp + sạch, tắt mock/Chrome sót trong ninja-worktrees, xoá ~/.dsh-worker/jobs > 2 ngày). Mỗi clone ~2,5 GB, 60 clone = 150 GB ⇒ ổ đầy (2026-11-07). `newjob.sh` tự dọn khi đĩa < 15 GB, từ chối khi < 8 GB.
 1–3 dòng vào `work/tools/STATUS_LOG.md`, sửa dòng "Đang làm" trong CLAUDE.md, cập nhật cuối HANDOFF. CLAUDE.md phải < 12 KB. Bài học của job → 1 dòng `LESSONS_SHORT.md` (giữ ≤ 15 dòng; dài hơn thì vào `LESSONS.md`).
