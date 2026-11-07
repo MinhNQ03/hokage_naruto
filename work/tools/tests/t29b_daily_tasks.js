@@ -27,6 +27,16 @@ const path = require("path");
 const http = require("http");
 const { spawn, execFileSync } = require("child_process");
 const PORTS = require(path.join(__dirname, "../ports"));
+// PHẢI đặt search_path TRƯỚC mọi require chạm work/server: db/config.js đóng băng PGOPTIONS vào pool
+// ngay lần nạp đầu. regress chạy test với PGOPTIONS của schema shard ⇒ nếu đặt sau, console GM
+// (work/admin/lib/db.js dùng lại pool đó) ghi admin_audit_log vào schema SHARD còn admin_users đọc ở
+// schema của test ⇒ "admin_audit_log_admin_id_fkey" (cùng lỗi T12k).
+const SCHEMA = String(process.env.T29B_SCHEMA || process.env.PGSCHEMA || "j117").toLowerCase();
+if (!/_test$/.test(String(process.env.PGDATABASE || ""))) {
+  console.log("FAIL  PGDATABASE phải là DB *_test (đặt PGDATABASE=ninja_test) — test không chạm DB thật");
+  process.exit(1);
+}
+process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 const WSC = require(path.join(__dirname, "../ws_client"));
 const ARENA = require(path.join(__dirname, "../arena_foe"));
 const SERVER = path.join(__dirname, "../../server");
@@ -37,12 +47,6 @@ const SIDE = require(path.join(SERVER, "side_effects"));
 
 // Cổng RIÊNG của test (PORTS.mockPort = MOCK_PORT+100+k): 54000 của job đã bị một mock cũ giữ.
 const PORT = PORTS.mockPort(3, "T29B_MOCK_PORT");
-const SCHEMA = String(process.env.T29B_SCHEMA || process.env.PGSCHEMA || "j117").toLowerCase();
-if (!/_test$/.test(String(process.env.PGDATABASE || ""))) {
-  console.log("FAIL  PGDATABASE phải là DB *_test (đặt PGDATABASE=ninja_test) — test không chạm DB thật");
-  process.exit(1);
-}
-process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 const CONF = require(path.join(ROOT, "decoded/res_vn/res/ConfigData.json"));
 const { Client: Pg } = require(path.join(SERVER, "node_modules/pg"));
 const dbcfg = require(path.join(SERVER, "db/config"));
@@ -79,7 +83,9 @@ const env = (extra) => Object.assign({}, process.env, { PGDATABASE: process.env.
 let mock = null;
 async function startMock() {
   const child = spawn(process.execPath, [path.join(SERVER, "index.js")], {
-    env: env({ MOCK_PORT: String(PORT), MOCK_TEST: "1", MOCK_RESET: "0", MOCK_LOG_CMDS: "0" }),
+    // MOCK_RESET "" : regress export MOCK_RESET=1 (xoá DB test) — mock của test KHÔNG được xoá dữ liệu
+    // mà test vừa dựng (index.js chỉ reset khi đúng "1").
+    env: env({ MOCK_PORT: String(PORT), MOCK_TEST: "1", MOCK_RESET: "", MOCK_LOG_CMDS: "0" }),
     cwd: SERVER, stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";
@@ -217,7 +223,8 @@ async function awardOk(p, type, label) {
   execFileSync(process.execPath, [path.join(ADMIN_DIR, "create_admin.js"), adminUser, "owner"], {
     env: env({ ADMIN_PASSWORD: "t29b-owner-pass" }), encoding: "utf8", timeout: 60000, cwd: REPO,
   });
-  adminId = Number((await sql("select id from admin_users where username=$1", [adminUser]))[0].id);
+  adminId = Number((await sql("select id from " + SCHEMA + ".admin_users where username=$1", [adminUser], SCHEMA))[0].id);
+  if (!adminId) throw new Error("không tạo được admin riêng của test trong schema " + SCHEMA);
   mock = await startMock();
   try {
     // =========================================================================================
