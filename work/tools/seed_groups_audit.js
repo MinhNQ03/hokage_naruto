@@ -125,9 +125,6 @@ const RULES = {
     if (Number(t.player_id) >= 900000) known("TreasureInfo trả mỏ NPC (player_id=" + t.player_id + ") — đối thủ NPC, không phải seed của tài khoản");
     return bad;
   },
-  // Tranh Bá: client chỉ gán this._battleData = data.data rồi xin GetGroupFighter (JoinWarView.js:77-90)
-  // ⇒ chỉ cần là object, không được lỗi.
-  BattleInfo: (d) => (d && typeof d === "object" ? [] : ["reply không phải object"]),
   // Bảng hạng tháp vô hạn: trước T11e mock trả rỗng (bug #92); nay trả dòng THẬT của các nhân vật đang
   // online. Tài khoản mới KHÔNG được thấy ai khác trong bảng (bịa NPC leo tháp) — chỉ được có chính mình.
   NoEndTowerRank: (d, ctx) => (d.ranks || []).filter((r) => Number(r.player_id) !== Number(ctx.me))
@@ -229,6 +226,9 @@ const RULES = {
 // dữ liệu). Không phải seed ⇒ không tính là bug.
 const ERROR_OK = {
   TreasureInfo: "chưa chiếm mỏ nào ⇒ id lạ phải báo 'Không tìm thấy mỏ này' (kho_bau.md: không bịa cứ điểm)",
+  // #182 (J118): dữ liệu trận bang chiến chưa model; trước trả `{}` thì listener war/JoinWarView.js:165
+  // đọc `_battleData.point.point` văng "Có lỗi khi hiển thị dữ liệu" ⇒ nay trả lỗi tiếng Việt rõ là ĐÚNG.
+  BattleInfo: "bang chiến chưa model ⇒ lỗi tiếng Việt rõ (E.unsupported), không phải seed",
 };
 
 const KNOWN_BUGS = {};
