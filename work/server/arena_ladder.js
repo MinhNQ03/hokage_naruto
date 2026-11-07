@@ -265,7 +265,11 @@ function npcTeam(rank) {
   }
   return ids.map((id) => S.npcHeroQ(id, lv, quality));
 }
-const teamPower = (recs) => (recs || []).reduce((sum, h) => sum + S.heroPower(h), 0);
+// Chiến lực đội = tổng chiến lực client tính cho từng ninja (Hero.getPower đủ nguồn: chỉ số, kỹ năng,
+// bí kíp, nhẫn cụ, ngọc — server/hero_snapshot.js). Trước đây là `S.heroPower` (chỉ số gốc + tổng cấp
+// 12 ô kỹ năng) nên đối thủ thật hiện thấp hơn chiến lực thật của chính họ (#168).
+const SNAP = require("./hero_snapshot");
+const teamPower = (recs) => (recs || []).reduce((sum, h) => sum + SNAP.power(h), 0);
 
 // Thẻ PkVo của NPC giữ hạng `rank`.
 function npcRow(rank) {

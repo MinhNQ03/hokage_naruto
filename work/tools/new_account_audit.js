@@ -71,10 +71,27 @@ const SCHOOL_IDS = new Set(CONF.school.map((r) => Number(r.id)));
 const emptyObj = (v) => !v || (typeof v === "object" && Object.keys(v).length === 0);
 const emptyArr = (v) => !v || (Array.isArray(v) ? v.length === 0 : Object.keys(v).length === 0);
 // Chiến lực client tính cho MỘT ninja (Hero.getPower): hp*0.1 + atk*0.6 + def*0.3 + mp*0.6 + mp_def*0.3
-// + cri*25 + mp_cri*25 + tổng cấp kỹ năng*4 (trang bị/ngọc/bí kíp của tài khoản mới = 0).
+// + cri*25 + mp_cri*25 + 4×Σ cấp kỹ năng MỞ (`Hero.getAllSKillLevel`: chỉ kỹ năng đã mở, `config.quality`
+// khác 0; cấp lấy max(skill_i, skill_i+5) theo `initMaxSkills`; thiên phú 11/12 chỉ tính kỹ năng ĐANG
+// CHỌN `sel_tf_skill`, mặc định `skill_12` — `initTFSkill`). Trang bị/ngọc/bí kíp của tài khoản mới = 0.
+const HERO_CFG = {};
+for (const r of CONF.hero) HERO_CFG[Number(r.id)] = r;
+const SKILL_CFG = {};
+for (const r of CONF.skill) SKILL_CFG[Number(r.id)] = r;
 const heroPower = (h) => {
+  const cfg = HERO_CFG[Number(h.hero_id)] || {};
   let skill = 0;
-  for (let i = 1; i <= 12; i++) skill += Number(h["skill_" + i + "_lv"]) || 0;
+  for (let i = 1; i <= 5; i++) {
+    const sc = SKILL_CFG[Number(cfg["skill_id_" + i])];
+    if (!sc) continue;
+    const lv = Math.max(Number(h["skill_" + i + "_lv"]) || 0, Number(h["skill_" + (i + 5) + "_lv"]) || 0);
+    if (lv > 0 && Number(sc.quality) !== 0) skill += lv;
+  }
+  const sid11 = Number(cfg.skill_id_11) || 0;
+  if (sid11) {
+    const use11 = Number(h.sel_tf_skill) === sid11;
+    skill += Number(h[use11 ? "skill_11_lv" : "skill_12_lv"]) || 0;
+  }
   return Math.floor((h.hp || 0) * 0.1 + (h.atk || 0) * 0.6 + (h.def || 0) * 0.3 + (h.mp || 0) * 0.6
     + (h.mp_def || 0) * 0.3 + (h.cri || 0) * 25 + (h.mp_cri || 0) * 25 + skill * 4);
 };

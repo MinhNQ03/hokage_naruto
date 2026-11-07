@@ -31,6 +31,8 @@ const persist = require("../db/persist");
 const SIDE = require("../side_effects");
 
 const LADDER = require("../arena_ladder");
+// ẢNH CHỤP ninja đối thủ (#168): đủ trường client cần + chiến lực theo đúng công thức client.
+const SNAP = require("../hero_snapshot");
 // Một trận đang chạy: biên nhận (hạng/đội hai bên + seed) — căn cứ DUY NHẤT để áp kết quả client báo.
 const MATCH = require("../arena_match");
 // Biên bản replay của trận (client chạy trận + ghi) — nguồn cho "xem lại" và "chia sẻ trận".
@@ -44,7 +46,6 @@ const lineupOf = (team) => {
   const saved = S.arena.lineups[team];
   return saved ? (saved[0] || []).filter((id) => S.heroes[id]) : ownIds();
 };
-const teamPower = LADDER.teamPower;
 
 // Hạng của mình = bảng xếp hạng CHUNG của server (arena_ladder.js). S.arena.rank chỉ là bản sao để thư
 // thưởng/thành tựu đọc nhanh; luôn đồng bộ lại từ bảng ở đây.
@@ -54,25 +55,44 @@ function myRank() {
   return r;
 }
 
+// Ảnh chụp đội hình của một bên: đủ trường (client dựng Hero bằng `initUpdate`) + chiến lực client.
+function snapLineup(team) {
+  return SNAP.snapshotTeam(lineupOf(team).map((id) => S.heroes[id]).filter(Boolean), S.misc.secrets || []);
+}
 function adminRow() {
   const p = global.__player || {};
-  const lineup = (team) => JSON.stringify(lineupOf(team).map((hero_id) => ({ hero_id })));
+  const atk = snapLineup(1);
+  const def = snapLineup(2);
   return {
     // Tên hiển thị đúng như HUD: tài khoản mới chưa đặt tên thì để rỗng, không tự nhận là "Admin".
     fighter_id: S.currentPlayerId(), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""),
     player_lv: p.team_lv || 1, icon: p.icon || 10010,
-    fight_value: teamPower(lineupOf(2).map((id) => S.heroes[id])),
+    fight_value: SNAP.totalPower(def),
     rank: myRank(), server_id: S.server_id || 1,
-    win_count: Number(S.arena.win_count) || 0, atk_heros: lineup(1), def_heros: lineup(2),
+    win_count: Number(S.arena.win_count) || 0,
+    atk_heros: JSON.stringify(atk), def_heros: JSON.stringify(def),
   };
 }
 
 // Thẻ đội thủ của CHÍNH mình gửi vào bảng (để người khác khiêu chiến được cả khi mình offline).
-function saveMyCard() {
-  const row = adminRow();
-  if (!row.rank) return;
-  const def = lineupOf(2).map((id) => S.heroes[id]).filter(Boolean);
-  LADDER.saveCard(S.currentPlayerId(), Object.assign({}, row, { def_recs: def }));
+// J98 (#168 phần offline): `st` = state của nhân vật cần lưu, bỏ trống = state ĐANG chạy
+// (ArenaInfo / SetArenaLineup / sau trận). index.js gọi hàm này lúc socket đóng, khi `current` có thể
+// đã là nhân vật KHÁC ⇒ phải chạy trên state được truyền vào: đổi `current` + global.__player y như
+// persist.editOther rồi trả lại (một chỗ giữ nguyên cách repo "chạy lệnh cho state khác").
+function saveMyCard(st) {
+  const swap = !!(st && st.heroes && st.player);
+  const prev = S.getState(), prevPlayer = global.__player, prevServer = global.__server_id;
+  try {
+    if (swap) { S.setState(st); global.__player = st.attr; global.__server_id = st.server_id || 0; }
+    const row = adminRow();
+    if (!row.rank) return;
+    // Thẻ đội thủ = ẢNH CHỤP đầy đủ (đủ trường + `fight_value`), nên người khiêu chiến lúc mình offline
+    // vẫn thấy đúng chiến lực/đội hình thật (thẻ nằm trong Postgres, arena_ladder.saveCard).
+    const def = snapLineup(2);
+    LADDER.saveCard(S.currentPlayerId(), Object.assign({}, row, { def_recs: def }));
+  } finally {
+    if (swap) { S.setState(prev); global.__player = prevPlayer; global.__server_id = prevServer; }
+  }
 }
 
 // Đối thủ theo fighter_id: NPC giữ một hạng trống, hoặc một NHÂN VẬT THẬT (online: state đang chạy;
@@ -94,27 +114,27 @@ function foeRow(fighterId) {
 function realFoeRow(id) {
   const rank = LADDER.rankOf(id);
   if (!rank) return null;
-  const st = S.onlineState(id);
-  if (st) {
-    const p = st.attr || {};
-    const saved = st.arena && st.arena.lineups[2] ? (st.arena.lineups[2][0] || []) : [];
-    const own = Object.keys(st.heroes).map(Number);
-    const defRecs = (saved.length ? saved.filter((hid) => st.heroes[hid]) : own.slice(0, LADDER.TEAM_SIZE)).map((hid) => st.heroes[hid]);
-    const heros = JSON.stringify(defRecs.map((h) => ({ hero_id: h.hero_id || h.id })));
-    return {
-      fighter_id: id, player_id: id, player_name: String(p.team_name || ""), player_lv: p.team_lv || 1,
-      icon: p.icon || 10010, fight_value: teamPower(defRecs), rank, server_id: Number(st.server_id) || 1,
-      win_count: Number(st.arena && st.arena.win_count) || 0, atk_heros: heros, def_heros: heros, def_recs: defRecs,
-    };
+  // Đội thủ NGƯỜI THẬT: online lấy state sống, offline lấy thẻ đội thủ đã lưu trong Postgres — cả hai đi
+  // qua CÙNG một ảnh chụp (hero_snapshot.team) nên danh sách/xem thông tin/trận đều thấy đủ ninja.
+  // Trước đây online chỉ gửi [{hero_id}] và chiến lực tính bằng công thức rút gọn (#168).
+  const t = SNAP.team(id);
+  if (!t || !t.recs.length) {
+    const card = LADDER.cardOf(id);
+    return card ? Object.assign({}, card, { rank }) : null;
   }
-  const card = LADDER.cardOf(id);
-  return card ? Object.assign({}, card, { rank }) : null;
+  const heros = JSON.stringify(t.recs);
+  return {
+    fighter_id: id, player_id: id, player_name: t.name, player_lv: t.lv, icon: t.icon,
+    fight_value: SNAP.totalPower(t.recs), rank, server_id: t.server_id || 1,
+    win_count: t.win_count, atk_heros: heros, def_heros: heros, def_recs: t.recs,
+  };
 }
 const publicRow = (row) => { const out = Object.assign({}, row); delete out.def_recs; return out; };
 // Thẻ đội thủ lưu trong server_store là ảnh chụp ninja từ lần trước: `has_awake` có thể là 0 dù
 // quality >= 12 (bản ghi cũ). Luật thức tỉnh chỉ nằm ở state.js `awakeFlag` ⇒ chuẩn hoá khi TRẢ cho client.
-const defRecsOf = (recs) => (recs || []).map((h) => (h && h.quality !== undefined
-  ? Object.assign({}, h, { has_awake: S.awakeFlag(h.quality) }) : h));
+// Mọi bản ghi gửi cho client (def_heros, PlayerArenaInfo, trận local_fight) đi qua ảnh chụp: thẻ đội thủ
+// CŨ lưu trước bản sửa vẫn được bổ sung `has_awake`/`fight_value`, không mất trường nào đã có.
+const defRecsOf = (recs) => SNAP.snapshotTeam(recs, null);
 // Thẻ hiển thị cho một hạng (bảng xếp hạng / danh sách đối thủ).
 function rowAt(rank) {
   const pid = LADDER.holder(rank);
@@ -355,3 +375,7 @@ module.exports = {
     return r;
   },
 };
+
+// J98: index.js gọi `saveMyCard(ws._state)` lúc socket đóng. Để NON-ENUMERABLE để
+// rpc_handlers.loadHandlers (Object.assign) KHÔNG coi đây là lệnh RPC client gọi được.
+Object.defineProperty(module.exports, "saveMyCard", { value: saveMyCard, enumerable: false });

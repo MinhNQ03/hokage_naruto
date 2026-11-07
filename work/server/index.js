@@ -309,6 +309,12 @@ wss.on("connection", (ws, req) => {
   ws.on("close", () => {
     adminNotify.untrack(ws);
     if (!ws._state) return LIVE.clearFor(null);
+    // J98 (#168 phần offline): người chơi nâng ninja (trang bị/đá/bí kíp/nhẫn cụ/cấp/sao…) rồi THOÁT mà
+    // không mở lại Đấu trường thì thẻ đội thủ trong bảng xếp hạng vẫn là bản CŨ ⇒ người khác khiêu chiến
+    // lúc mình offline gặp chiến lực cũ (hero_snapshot.team đọc thẻ LADDER.cardOf khi offline). Ghi lại
+    // thẻ từ state CUỐI, TRƯỚC khi state rời S.onlineState. Lỗi ở đây KHÔNG được chặn đường thoát.
+    try { require("./handlers/zz_arena").saveMyCard(ws._state); }
+    catch (e) { console.log("[arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
     // Rớt mạng / đóng tab = cả cảnh chiến đấu, phòng raid và mỏ dở của nhân vật này đều mất. Phải GHI
     // lại ngay: cờ nằm trong characters.data, không ghi thì lần đăng nhập sau nó "mọc" lại và khoá
     // phòng raid/màn khác (đúng lỗi T3q3 mà script state_probe tìm ra).
