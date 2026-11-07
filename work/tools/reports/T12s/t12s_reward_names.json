@@ -1536,13 +1536,13 @@
    "cmd": "SweepNinja",
    "where": ".allItems[0][0]",
    "row": {
-    "type": 2,
-    "item_id": 20003,
-    "amount": 1
+    "type": 4,
+    "item_id": 0,
+    "amount": 5000
    },
    "numbering": "box",
-   "name": "Thể-Liệt Phong",
-   "icon": "#equip_20003.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
@@ -1560,25 +1560,25 @@
    "cmd": "SweepNinja",
    "where": ".allItems[2][0]",
    "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 50
+    "type": 6,
+    "item_id": 20270,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
+   "name": "Kiba (Hồn)",
+   "icon": "#head_10270.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[3][0]",
    "row": {
     "type": 7,
-    "item_id": 30301,
+    "item_id": 30304,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Toàn Phong Chưởng (Mảnh)",
-   "icon": "#equip_20301.jpg"
+   "name": "Ảo-Kokoniarazu (Mảnh)",
+   "icon": "#equip_20304.jpg"
   },
   {
    "cmd": "SweepNinja",
@@ -1596,13 +1596,13 @@
    "cmd": "SweepNinja",
    "where": ".allItems[5][0]",
    "row": {
-    "type": 7,
-    "item_id": 30304,
-    "amount": 3
+    "type": 6,
+    "item_id": 20030,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Ảo-Kokoniarazu (Mảnh)",
-   "icon": "#equip_20304.jpg"
+   "name": "Sasuke (Hồn)",
+   "icon": "#head_10030.jpg"
   },
   {
    "cmd": "SweepNinja",
@@ -1633,28 +1633,16 @@
    "where": ".allItems[8][0]",
    "row": {
     "type": 6,
-    "item_id": 20230,
+    "item_id": 20260,
     "amount": 1
    },
    "numbering": "box",
-   "name": "Aburame Shino (Hồn)",
-   "icon": "#head_10230.jpg"
+   "name": "Temari (Hồn)",
+   "icon": "#head_10260.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[9][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30501,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Thể-Thương Môn (Mảnh)",
-   "icon": "#equip_20501.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[10][0]",
    "row": {
     "type": 4,
     "item_id": 0,
@@ -1666,15 +1654,27 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[11][0]",
+   "where": ".allItems[10][0]",
    "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 150
+    "type": 7,
+    "item_id": 30505,
+    "amount": 3
    },
    "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
+   "name": "Thổ-Iwagukure (Mảnh)",
+   "icon": "#equip_20505.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[11][0]",
+   "row": {
+    "type": 6,
+    "item_id": 20050,
+    "amount": 1
+   },
+   "numbering": "box",
+   "name": "Kakashi (Hồn)",
+   "icon": "#head_10050.jpg"
   },
   {
    "cmd": "SweepNinja",
@@ -1704,13 +1704,13 @@
    "cmd": "SweepNinja",
    "where": ".allItems[14][0]",
    "row": {
-    "type": 1,
-    "item_id": 10120,
-    "amount": 2
+    "type": 7,
+    "item_id": 30605,
+    "amount": 3
    },
    "numbering": "box",
-   "name": "Hoa Hồng",
-   "icon": "#item_1012.jpg"
+   "name": "Ảnh Phân Thân (Mảnh)",
+   "icon": "#equip_20605.jpg"
   },
   {
    "cmd": "TaskSweep",
