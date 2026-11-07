@@ -171,6 +171,19 @@ else
   mark FAIL "listener_shape_audit" "$(echo "$LS_OUT" | grep -c '^FAIL') đường dẫn client đọc thẳng bị undefined/null — xem log"
 fi
 
+log "---- listener_shape_deep ----"
+# Cùng lớp #182 nhưng đi NHIỀU BƯỚC (listener -> alias -> hàm thành viên đệ quy -> container
+# `this.X.push(e)` rồi `this.X[i]` -> `new Class(arg)` đọc `ctor`): bắt được đường J117
+# (CrossArenaAllRankInfo -> CrossPKMainViewItem.js:31 `data.data.icon`) mà bước nông ở trên không thấy.
+# `--static` không cần mock; `--ws` gọi lệnh trên mock đang chạy (0 ĐỎ mới xanh).
+LSD_OUT="$(node listener_shape_deep.js --ws 2>&1)"; LSD_RC=$?
+log "$LSD_OUT"
+if [ "$LSD_RC" = "0" ]; then
+  mark PASS "listener_shape_deep" "$(echo "$LSD_OUT" | grep -oE '[0-9]+ đường dẫn / [0-9]+ lệnh gọi, [0-9]+ ĐỎ' | head -1)"
+else
+  mark FAIL "listener_shape_deep" "$(echo "$LSD_OUT" | grep -c '^FAIL') đường dẫn client đọc sâu nhiều bước bị thiếu — xem log"
+fi
+
 log "---- delta_audit ----"
 DA_OUT="$(node delta_audit.js 2>&1)"; DA_RC=$?
 log "$DA_OUT"
