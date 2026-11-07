@@ -68,9 +68,12 @@ const LISTENED = new Set(); // MỌI lệnh client nghe (kể cả listener khô
 // Thân hàm callback của mỗi addListener(SVRCMD.X, function (cmd, data) { ... })
 function callbackScopes(src) {
   const out = [];
-  const re = /addListener\(\s*SVRCMD\.([A-Za-z0-9_]+)\s*,/g;
+  // Bắt cả listener TÊN CHUỖI (`addListener("LimitedArenaInfo", ...)`) — chỗ mù đã làm lọt #182 của
+  // Đấu Trường Giới Hạn; client gửi `sendPackage("LimitedArenaX")` cùng tên.
+  const re = /addListener\(\s*(?:SVRCMD\.([A-Za-z0-9_]+)|["']([A-Za-z0-9_]+)["'])\s*,/g;
   let m;
   while ((m = re.exec(src))) {
+    if (!m[1] && m[2]) m[1] = m[2]; // tên chuỗi = đúng tên lệnh client gửi
     const after = src.slice(m.index, m.index + 500);
     const fm = /function\s*\([^)]*\)\s*\{/.exec(after);
     LISTENED.add(m[1]);
@@ -240,7 +243,7 @@ function ctorBody(absPath) {
 }
 for (const file of FILES) {
   const src = fs.readFileSync(file, "utf8");
-  if (!/addListener\(\s*SVRCMD\./.test(src)) continue;
+  if (!/addListener\(\s*(?:SVRCMD\.|["'])/.test(src)) continue;
   const scopes = callbackScopes(src);
   if (!scopes.length) continue;
   const stacks = guardStacks(src);
