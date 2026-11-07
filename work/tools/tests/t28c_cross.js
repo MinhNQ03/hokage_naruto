@@ -180,6 +180,7 @@ async function tick(whenSec) {
     const f = await atk.s.ask("CrossArenaFight", [def.sid, def.id]);
     check(!errOf(f) && Number(D(f).local_fight) === 1 && Number(D(f).seed) > 0, "CrossArenaFight trả local_fight + seed (cơ chế Đấu trường #117)", JSON.stringify(errOf(f) || { seed: D(f).seed, foe: D(f).foe_id }));
     check(fullRecords(D(f).def_heros_1 || D(f).def_heros), "CrossArenaFight trả đội thủ ĐẦY ĐỦ để client dựng trận");
+    check(Number(D(f).seed_1) === Number(D(f).seed), "1v1: reply có seed_1 (client nhánh local_fight dựng đúng 1 ván)", JSON.stringify({ seed: D(f).seed, seed_1: D(f).seed_1 }));
     const rep = await atk.s.ask("ArenaFightReport", [def.id, 1, 0, 0]);
     check(!errOf(rep) && Number(D(rep).note_id) > 0 && Number(D(rep).isWin) === 1, "báo THẮNG: áp kết quả + có dòng lịch sử", JSON.stringify(errOf(rep) || D(rep)));
     const atkRank1 = await rankIn(atk.s, "CrossArenaInfo");
@@ -245,6 +246,11 @@ async function tick(whenSec) {
     check(await offline(def7.s), "7v7: người bị đánh offline");
     const f7 = await atk7.s.ask("CrossDarkArenaFight", [def7.sid, def7.id]);
     check(!errOf(f7) && Number(D(f7).local_fight) === 1, "CrossDarkArenaFight trả local_fight + seed", JSON.stringify(errOf(f7) || { seed: D(f7).seed }));
+    const d7 = D(f7);
+    const defs7 = [1, 2, 3, 4, 5, 6, 7].map((i) => d7["def_heros_" + i]);
+    const seeds7 = [1, 2, 3, 4, 5, 6, 7].map((i) => Number(d7["seed_" + i]));
+    check(defs7.every((x) => !!fullRecords(x)) && seeds7.every((x) => x > 0), "7v7: reply đủ def_heros_1..7 + seed_1..7 để client dựng 7 ván", JSON.stringify({ seeds: seeds7 }));
+    check(Number(d7.team_num) === 7, "7v7: reply team_num = 7 (client biết số ván)", "team_num=" + d7.team_num);
     const rep7 = await atk7.s.ask("ArenaFightReport", [def7.id, 1, 0, 0]);
     check(!errOf(rep7) && Number(D(rep7).note_id) > 0, "7v7: báo thắng áp hạng + ghi lịch sử", JSON.stringify(errOf(rep7) || D(rep7)));
     check((await rankIn(atk7.s, "CrossDarkArenaInfo")) === def7Rank, "7v7: đổi hạng đúng người bị đánh", "rank=" + def7Rank);

@@ -1,4 +1,247 @@
 /**
+ * TRẬN LIÊN SERVER do CHÍNH CLIENT chạy (J109 #170) — cùng cơ chế Đấu trường thường (#117) và Lôi Đài
+ * (J64): server Liên server KHÔNG có engine mô phỏng trận nên không sinh được replay; reply
+ * `CrossArenaFight` (1v1) / `CrossDarkArenaFight` (7v7) mang `local_fight` + `def_heros_N` + `seed_N`
+ * (server/cross_arena.js hàm `fight`) ⇒ client dựng trận THẬT rồi báo kết quả bằng `ArenaFightReport`
+ * (handlers/zzz_dark_arena.js:44-52 chuyển tiếp sang cross_arena.report — lệnh DUY NHẤT server chờ).
+ *  · 1v1 (modules/crossPK): 1 ván — đội mình (army_arr_1) vs `def_heros_1`; hết trận FightScene báo như
+ *    Đấu trường (bm.arenaFoeId) nên không cần hook riêng.
+ *  · 7v7 (modules/crossShadow): 7 ván, đội N đấu đội thủ N; vn.json `CS_ShadowExplain_rule` điều 4
+ *    "đầu tiên đạt 4 chiến thắng là thắng" ⇒ dừng khi một bên đủ 4 ván (hoặc hết 7 ván), ván cuối báo
+ *    `ArenaFightReport [foe_id, thắng_chung, seed, biên bản]` — cùng thứ tự tham số với 1v1 vì
+ *    cross_arena.report đọc p[3] là biên bản.
+ * Giữ nguyên nhánh phát lại `fightData1..7` cho server CÓ replay.
+ */
+var CrossArenaLive = {
+    // Bản ghi ninja đối thủ (server gửi bản ghi đầy đủ chỉ số) → Hero dùng được như PvE.
+    parseHeros: function(raw) {
+        var list = raw;
+        if (typeof list === "string" && list.length > 0) {
+            try { list = JSON.parse(list); } catch (e) { list = []; }
+        }
+        if (!Array.isArray(list)) return [];
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var rec = list[i];
+            if (!rec) continue;
+            var hid = rec.hero_id || rec.id;
+            if (!hid || !Config.hero || !Config.hero[hid]) return [];
+            var hero = new Hero(Config.hero[hid]);
+            hero.initUpdate(rec);
+            // HERO_HAD để BattleUnit giải nén chỉ số (hp/atk/def trong `micol`), như PvE/PkTeamSet.
+            hero.status = Hero.HERO_HAD;
+            out.push(hero);
+        }
+        return out;
+    },
+
+    // Một BattleModle cho MỘT ván (null nếu có đơn vị hỏng ⇒ không dựng một trận sai).
+    buildBm: function(army, defHeros, seed, index, match) {
+        if (!army || !army.length || !defHeros || !defHeros.length) return null;
+        var bm = new BattleModle();
+        var uid = 0;
+        var atkGroup = [];
+        for (var i = 0; i < army.length; i++) {
+            var hero = army[i].origin || army[i];
+            if (!hero) return null;
+            var bu = new BattleUnit(hero, hero.maxhp, 0);
+            if (!(bu.getMaxHp() > 0)) return null;
+            bu.id = ++uid;
+            atkGroup.push(bu);
+        }
+        bm.attackGroup = atkGroup;
+        bm.attackGroupBackup = atkGroup.slice(0);
+        for (var k = 0; k < defHeros.length; k++) {
+            var mu = new BattleUnit(defHeros[k], defHeros[k].maxhp, 0);
+            if (!(mu.getMaxHp() > 0)) return null;
+            mu.id = ++uid;
+            mu.isMonster = false;
+            mu.isboss = false;
+            bm.defenceGroup.push(mu);
+        }
+        bm.atk_name = gamePlayer.team_name;
+        bm.atk_lv = gamePlayer.team_lv;
+        bm.def_name = match.defName;
+        bm.def_lv = match.defLv;
+        bm.isAttackAvatar = true;
+        bm.crossRound = Number(index) || 0;
+        if (match.rounds > 1) {
+            // Nhiều ván: FightScene gom kết quả vào bm.crossArenaMatch (hook ở FightScene.onBattleEnd).
+            bm.crossArenaMatch = match;
+        } else {
+            // 1 ván: báo qua đúng đường Đấu trường #117 — FightScene thấy bm.arenaFoeId.
+            bm.arenaFoeId = match.foeId;
+            bm.arenaSeed = Number(seed) || 0;
+            bm.arenaSettled = false;
+        }
+        collectBattleModel(bm);
+        return bm;
+    },
+
+    // Dựng đủ N ván từ reply rồi mở ván 1. rounds = 1 (1v1) hoặc số đội 7v7 (reply team_num).
+    start: function(view, data, rounds) {
+        var d = data || {};
+        var n = Math.max(1, Math.floor(Number(rounds) || 1));
+        var npc = view._npcData || {};
+        var match = {
+            foeId: Number(d.foe_id || npc.player_id || npc.fighter_id) || 0,
+            defName: String(d.def_name || npc.player_name || ""),
+            defLv: Number(d.def_lv || npc.player_lv) || 1,
+            rounds: n, needed: Math.floor(n / 2) + 1,
+            seeds: [], bms: [], wins: [], replays: [],
+            reported: false, finished: false,
+        };
+        for (var i = 0; i < n; i++) {
+            match.seeds[i] = Number(d["seed_" + (i + 1)]) || Number(d.seed) || 0;
+            match.wins[i] = 0;
+            match.replays[i] = "";
+            var rawDef = d["def_heros_" + (i + 1)] || (i === 0 ? d.def_heros : "");
+            var defHeros = this.parseHeros(rawDef);
+            var army = view["army_arr_" + (i + 1)];
+            var bm = defHeros.length ? this.buildBm(army, defHeros, match.seeds[i], i, match) : null;
+            if (!bm) { NumUnit.prompts(LANSTR.ERROR_REPLAYDATA); return false; }
+            match.bms.push(bm);
+        }
+        this.openRound(match, 0);
+        return true;
+    },
+
+    // Một ván bằng FightScene thật (lock = tự đánh — điều 2; firstplay = có màn kết quả).
+    openRound: function(match, index) {
+        var bm = match && match.bms ? match.bms[index] : null;
+        if (!bm) { NumUnit.prompts(LANSTR.ERROR_REPLAYDATA); return; }
+        var bg = Cache.pkBg || "res/background/bg_1001.jpg";
+        var resources = NumUnit.prepareLoadingRes([bm]).concat(res_fight).concat([bg]);
+        Loading.loadRes(resources, function() {
+            if (!checkBattleModel([bm])) { Loading.remove(); return; }
+            var fs = new FightScene();
+            fs.setBattleData([bg], [bm], "", true, true, true, match.seeds[index]);
+            cc.director.runScene(fs);
+        });
+    },
+
+    // Bảng kết quả như PkTeamSet/FightScene (trận Liên server không thưởng vàng/exp).
+    resultView: function(bm, isWin, func, remain) {
+        var fightEnd = new FightEndView(null, func, remain);
+        var attackGroup = [];
+        for (var i in bm.attackGroup) attackGroup.push(bm.attackGroup[i].clone());
+        fightEnd.setBm(bm);
+        fightEnd.setAttackGroup(attackGroup);
+        fightEnd.setGold(0);
+        fightEnd.setHeroExp(0);
+        fightEnd.setDrop([]);
+        fightEnd.setCostSp(0);
+        fightEnd.setGroup(bm.attackGroupBackup);
+        fightEnd.setChapterId(0);
+        fightEnd.refreshView(isWin ? Cache.WIN_WORD : Cache.FAIl);
+        return fightEnd;
+    },
+
+    // Lưu kết quả + biên bản của MỘT ván (điền một lần; 1 = thắng ván, 2 = thua — quy ước client).
+    capture: function(bm, layer) {
+        var m = bm && bm.crossArenaMatch;
+        if (!m) return;
+        var i = Number(bm.crossRound) || 0;
+        if (m.wins[i]) return;
+        m.wins[i] = bm.result ? 1 : 2;
+        m.replays[i] = (layer && layer.arenaReplayData) ? layer.arenaReplayData(bm) : arenaReplayJson(bm);
+    },
+
+    // Một bên đã đủ số ván cần thắng ⇒ trận kết thúc sớm (điều 4: đạt 4 trận thắng trước).
+    decided: function(m) {
+        var atk = 0, def = 0;
+        for (var i = 0; i < m.rounds; i++) {
+            if (m.wins[i] === 1) atk += 1;
+            else if (m.wins[i] === 2) def += 1;
+        }
+        return atk >= m.needed || def >= m.needed;
+    },
+
+    overall: function(m) {
+        var atk = 0;
+        for (var i = 0; i < m.rounds; i++) if (m.wins[i] === 1) atk += 1;
+        return atk >= m.needed;
+    },
+
+    // Ván tự kết thúc (engine báo BATTLELOGENDEVENT): gom kết quả, mở ván kế, ván quyết định thì báo.
+    roundEnd: function(bm, layer) {
+        var m = bm && bm.crossArenaMatch;
+        if (!m || m.finished) return;
+        this.capture(bm, layer);
+        var i = Number(bm.crossRound) || 0;
+        var last = i >= m.rounds - 1;
+        if (!last && !this.decided(m)) {
+            var next = i + 1;
+            // Ván này đã xong: cảnh bị thay bằng ván kế nên onExit KHÔNG được coi là "thoát giữa trận".
+            bm.crossLeft = true;
+            layer.addChild(this.resultView(bm, bm.result, function() { CrossArenaLive.openRound(m, next); }, m.rounds - 1 - i), 2);
+            return;
+        }
+        m.finished = true;
+        this.report(m);
+        layer.addChild(this.resultView(bm, this.overall(m), null, 0), 2);
+    },
+
+    // Gửi kết quả THẬT của cả trận. Server áp hạng/lịch sử + lưu biên bản để xem lại.
+    report: function(m) {
+        if (!m || m.reported) return;
+        var overall = this.overall(m);
+        // #119: chỉ báo trận CÓ biên bản do chính engine ghi (không bịa). Chọn ván có kết quả ĐÚNG
+        // bằng kết quả chung để server kiểm biên bản khớp.
+        var idx = -1;
+        for (var i = 0; i < m.rounds; i++) {
+            if ((m.wins[i] === 1) === overall && m.replays[i]) { idx = i; break; }
+        }
+        var replay = idx >= 0 ? m.replays[idx] : "";
+        if (!replay) {
+            cc.log("cross arena: chưa có biên bản replay — không báo kết quả trận (không bịa)");
+            return;
+        }
+        m.reported = true;
+        var seed = Number(m.seeds[idx]) || Number(m.seeds[0]) || 0;
+        try {
+            Netty.shared().sendPackage("ArenaFightReport", [Number(m.foeId) || 0, overall ? 1 : 0, seed, replay]);
+        } catch (e) {
+            cc.log("cross arena report error: " + e);
+        }
+    },
+
+    // Thoát giữa trận (nút "Thoát chiến đấu" / rời cảnh): mô phỏng nốt ván đang chạy + các ván còn lại
+    // bằng chính engine với cùng seed (chỉ bỏ phần XEM), rồi báo kết quả THẬT.
+    finishAll: function(bm, layer) {
+        var m = bm && bm.crossArenaMatch;
+        if (!m || m.finished) return;
+        m.finished = true;
+        // Cảnh sắp bị huỷ ⇒ bỏ listener UI của engine trước khi chạy nốt (như ShadowArenaLocal: nếu để
+        // nguyên, engine dựng nhân vật trên cảnh đang tháo và ném lỗi hiển thị).
+        try {
+            var ed = EventDispatcher.shared();
+            for (var k in BattleEvent) if (typeof BattleEvent[k] === "string") ed.removeListener(BattleEvent[k]);
+            if (typeof FightDataManager !== "undefined" && FightDataManager.destroyInstance) FightDataManager.destroyInstance();
+        } catch (e) { cc.log("cross arena mute battle listeners: " + e); }
+        var mgr = BattleManager.shared();
+        if (mgr && mgr.isBattleInRunning) {
+            layer._arenaQuit = true;
+            try { mgr.runOutBattle(); } catch (e) { cc.log("cross arena runOutBattle error: " + e); }
+        }
+        this.capture(bm, layer);
+        for (var j = (Number(bm.crossRound) || 0) + 1; j < m.rounds && !this.decided(m); j++) {
+            var bmj = m.bms[j];
+            if (!bmj) continue;
+            try {
+                BattleManager.shared().beginWithModle(bmj, true, m.seeds[j]);
+                BattleManager.shared().runOutBattle();
+                this.capture(bmj, layer);
+            } catch (e) {
+                cc.log("cross arena next round error: " + e);
+                if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+            }
+        }
+        this.report(m);
+    },
+};
+
+/**
  * Created by Administrator on 2014/12/12.
  *
  * "布阵攻击阵容"界面
@@ -420,6 +663,15 @@ var CrossPKEmbattleView = BaseLayer.extend({
             EventDispatcher.shared().addListener(SVRCMD.CrossArenaFight, function(cmd, data) {
                 EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossArenaFight);
                 if (pkgReader.getPkgError(data)) { this._finishFightRequest(); return; }
+                // J109: server Liên server không có engine mô phỏng trận ⇒ reply chỉ mang `local_fight` +
+                // `def_heros_1` + `seed` (không có fightData1). Client chạy trận THẬT như Đấu trường
+                // (#117) rồi FightScene báo ArenaFightReport. Nhánh phát lại fightData1 bên dưới giữ
+                // nguyên cho server CÓ replay.
+                if (data.data.local_fight) {
+                    this._finishFightRequest();
+                    CrossArenaLive.start(this, data.data, 1);
+                    return;
+                }
                 try {
                     var records = [data.data.fightData1];
                     var models = [];

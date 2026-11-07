@@ -400,6 +400,17 @@ var CrossShadowEmbattleView = BaseLayer.extend({
                     return;
                 }
 
+                // J109: 7v7 — server cấp `local_fight` + 7 đội thủ (`def_heros_1..7`) + `seed_N` chứ
+                // không có fightDataN (không engine mô phỏng). Client chạy 7 ván THẬT, dừng khi một bên
+                // đủ 4 ván thắng (`CS_ShadowExplain_rule` điều 4) rồi báo ArenaFightReport — xem
+                // CrossArenaLive (modules/crossPK/CrossPKEmbattleView.js). Nhánh phát lại bên dưới giữ
+                // nguyên cho server CÓ replay.
+                if (data.data && data.data.local_fight) {
+                    this._finishFightRequest();
+                    CrossArenaLive.start(this, data.data, Number(data.data.team_num) || this._teamNum);
+                    return;
+                }
+
                 var bm_arr = [];
                 for(var n = 0; n < this._teamNum; n++)
                 {
