@@ -70,6 +70,16 @@ const SCREENS = {
     markers: ["Cấp đội", "EXP đội", "ID"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.showPlayer();`),
   },
+  // Trại Lính của bang (#180) — `MainSceneLayer.goUnion()` (MainScene.js:2448) mở UnionView, rồi bấm
+  // THẬT nút "Trại Lính" (`UnionView.js:239-241` → `toHireGround` → `GetPlayerHireEx → GetGroupHires →
+  // GetPlayerHires` → `MercenaryCampView`). Cần tài khoản ĐÃ CÓ BANG (chưa có bang thì UnionView chỉ vẽ
+  // nút gia nhập/lập bang). Nhãn mốc: hai tab "Lính"/"Tất cả" (LANSTR.MercenaryCampView_tabName01/02)
+  // + dòng "Số lượng Lính đã phái đi:" (MercenaryCampView_yipaichu).
+  camp: {
+    markers: ["Tất cả", "Lính đã phái đi"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goUnion();`),
+    then: ["Trại Lính"],
+  },
   // Cứ Điểm (mỏ khoáng) — màn `modules/mineral/MineralView.js`, mở bằng `MainSceneLayer.goMineral()`
   // (MainScene.js:2530). Màn này KHÔNG có nhãn toà nhà ở làng (mở qua badge ảnh) và client chặn khi
   // đội cấp < `ConfigGlobalVar.TREASURE_OPEN_LV` = 30 ⇒ fixture phải dựng `--lv` ≥ 30.
