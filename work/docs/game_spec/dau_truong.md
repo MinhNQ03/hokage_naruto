@@ -62,11 +62,12 @@ gốc — chuỗi tiếng Việt hard-code, có shim `ccui` giả ở đầu fil
 | `LimitedArenaBuyFights` / `LimitedArenaClearCD` | `[day, revision, buyCount]` / `[day, revision, lastFightTime]` | state mới | `ArenaLimitedView.js:1186`, `:1178` |
 | `CrossServerStatus` | `[]` | `features[{feature, enabled, message}]` — **cửa vào liên server**; `enabled !== true` ⇒ toast `message` | `netWork/Netty.js:363-397` (`withCrossAccess`) |
 | `CrossArenaInfo` | `[]` | `rank`, `fightCount`, `lastFightTime`, `arena_lv` | `crossPK/CrossPkView.js:250`, `:606` |
-| `CrossMatchArenaFighters` / `CrossArenaRank` / `CrossArenaAllRankInfo` | `[]` / `[level]` / `[]` | danh sách đối thủ / `ranks[]` / bảng tổng | `crossPK/CrossPKChallengeView.js:80`, `CrossPkRankView.js:206`, `CrossPKMainView.js:84` |
+| `CrossMatchArenaFighters` / `CrossArenaRank` / `CrossArenaAllRankInfo` | `[]` / `[level]` / `[]` | danh sách đối thủ / `ranks[]` / `{my_info{lv,cur_rank,min_lv,max_lv}, "<lv>"{lv,min_lv,max_lv,data{icon,player_name,server_id,ranks[]},ranks[]}}` — **mỗi mốc cấp BẮT BUỘC có `data`** (J117: thiếu ⇒ listener ném `reading 'icon'` ⇒ bảng mốc cấp trống + toast lỗi) | `crossPK/CrossPKChallengeView.js:80`, `CrossPkRankView.js:206`, `CrossPKMainView.js:84`, `CrossPKMainViewItem.js:30-31` |
 | `CrossArenaFight` | `[server_id, player_id]` | replay | `crossPK/CrossPKEmbattleView.js:463` |
 | `CrossPlayerArenaInfo` | `[lv, server_id, fighter_id]` | thông tin đối thủ | `CrossPkRankItemRender.js:64` |
 | `CrossSetArenaLineup` | `[1\|2, ids, idsBan1, idsBan2]` | `{}` | `crossPK/CrossPKEmbattleView.js:465`, `CrossPKSetView.js:362` |
 | `CrossDarkArenaInfo` / `CrossDarkArenaRank` / `CrossMatcDarkhFighters` | `[]` / `[level]` / `[]` | như Lôi Đài nhưng liên server | `crossShadow/CrossShadowView.js:232`, `:627`, `:693` |
+| `CrossDarkArenaAllRankInfo` | `[]` | **đúng dạng như `CrossArenaAllRankInfo`** (mỗi mốc cấp có `data{icon,player_name,server_id,ranks[]}` — J117) | `crossShadow/CrossShadowMainView.js:67-170`, `CrossShadowMainViewItem.js:30` |
 | `CrossDarkArenaFight` | `[server_id, player_id]` | replay 3 ván | `crossShadow/CrossShadowEmbattleView.js:389` |
 | `CrossSetDarkArenaLineup` | `[1\|2, ids1…ids7]` (**7 đội**) | `{}` | `crossShadow/CrossShadowView.js:205` |
 | `CrossReceiceDarkArenaRecordPoint` | `[]` | `point`, `left_point` | `crossShadow/CrossShadowView.js:665` |
