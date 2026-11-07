@@ -56,6 +56,16 @@ function addExp(rec, gain) {
   return rec;
 }
 
+// NGỌC (`equip.type = 3`) dùng CHUNG kho bản ghi với bí kíp: client đọc cả hai từ `gamePlayer.tactics`
+// (`Tactic.getAllGems`/`getGemsByHeroId`, `Tactic.js:287-320`) và kho đó chỉ nạp bằng push `Secret` /
+// reply `GetSecrets` — trang bị nằm trong túi (`Equip` push, `gamePlayer.equips`) KHÔNG hiện ở màn Ngọc
+// (`PartnerGem.js:157-235`). Vì vậy server trao ngọc bằng BẢN GHI `secret`, không bằng túi trang bị.
+const GEM_TYPE = 3;
+const isGem = (equipId) => Number((equipCfg[equipId] || {}).type) === GEM_TYPE;
+// `Tactic.gemPosStart = 100` (`Tactic.js:259`): ô ngọc = `equip.skill_pos + 100` (`PartnerGem.js:441`),
+// tức pos 101..106 là 6 ô NGỌC của ninja (pos 1..6 là ô bí kíp).
+const GEM_POS_START = 100;
+
 // Ô khảm `pos` có nằm trong `equip.skill_pos` của bí kíp/ngọc này không.
 function canWear(equipId, pos) {
   const cfg = equipCfg[equipId] || {};
@@ -84,4 +94,4 @@ function removable(list, equipId, want) {
   return { ids, available: pool.length, short: ids.length < n };
 }
 
-module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, TARGET_LOCKED, removable };
+module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, TARGET_LOCKED, removable, GEM_TYPE, GEM_POS_START, isGem };

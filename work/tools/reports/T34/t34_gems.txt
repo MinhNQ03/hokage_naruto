@@ -1,0 +1,38 @@
+PASS  A1 màn Ngọc gửi WearSecret [heroId, skill_pos+100, gemId] khi khảm và UnWearSecret [gemId] khi gỡ (PartnerGem.js:441,459)
+PASS  A2 ngọc lấy từ `gamePlayer.tactics` (type 3, pos = skill_pos + 100), không lấy từ túi `gamePlayer.equips` (Tactic.js:258-305)
+PASS  A3 ghép ngọc gửi UpgradeGem [equipId, type]; client đòi `forge_amount` viên và hiện phí `forge_coin`/`forge_item` (PartnerGemCompound.js:24-89)
+PASS  A4 chiến lực client = `equip_level[lv][quality].fight_value` của ngọc + `Hero.getGemStatPower` (Hero.js:676-696,1116-1141)
+PASS  B1 ngọc rơi vào kho bản ghi `misc.secrets` (3 bản 40101), không mất
+PASS  B2 ngọc KHÔNG vào túi trang bị (`S.equips`), đúng đường client đọc
+PASS  B3 màn Ngọc sẽ thấy đủ 3 viên (Tactic.getAllGems) và nhận push `Secret` cho từng viên
+PASS  C1 cấp đội 80 ≥ GEM_OPEN_LV 80 ⇒ nút/màn Ngọc mở (PartnerMain.js:163)
+PASS  C2 ninja 10070 trong tài khoản
+PASS  C3 GetSecrets trả 9 viên ngọc CHƯA khảm (8 Lục + 1 Lam) → màn Ngọc có danh sách
+PASS  C4 khảm Lục ngọc vào ô 101 thành công (ok) — trước J112 báo 'chưa hỗ trợ'
+PASS  C5 khảm Lam ngọc (skill_pos 3) vào ô 103 thành công (ok)
+PASS  C6 bản ghi sau khảm: pos 101/103, status 1, hero_id 10070 ⇒ ngọc RỜI túi (Tactic.getAllGems loại heroId)
+PASS  C7 túi ngọc còn 7 viên chưa khảm (9 − 2), đúng danh sách client
+PASS  C8 `Tactic.getGemsByHeroId(10070)` = 2 ngọc đang khảm ⇒ màn khảm vẽ 2 ô
+PASS  C9 ảnh chụp đối thủ có `gem_1_id`/`gem_3_id` = 40101/40301
+PASS  C10 chiến lực tăng 209 = công thức client 209.31 (fight_value ngọc + getGemStatPower), gốc 1500 → 1709
+PASS  C11 gỡ ngọc: record về pos 0/status 0/hero_id 0 ⇒ lại nằm trong túi ngọc (ok)
+PASS  C12 chặn khảm sai ô: lỗi 43003: Ngọc này không khảm được vào ô 2
+PASS  C13 ô đã có ngọc thì chặn: lỗi 43003: Ô ngọc này đã có ngọc, hãy tháo trước
+PASS  C14 ngọc không khảm vào ô bí kíp: lỗi 43003: Ngọc không khảm được vào ô bí kíp
+PASS  C15 bí kíp không khảm vào ô ngọc: lỗi 43003: Vật phẩm này không phải ngọc nên không khảm vào ô ngọc được
+PASS  C16 ô 104 không có ngọc nào khảm được (config chỉ skill_pos 1..3): lỗi 43003: Ngọc này không khảm được vào ô 4
+PASS  C17 ghép 1 lần: 8 → 4 viên 40101 + 1 viên 40102 (cần 4) ok
+PASS  C18 trừ đúng phí 10000 vàng (trước 2000000 → sau 1990000)
+PASS  C19 có push `DeleteSecret` cho từng viên bị ăn (4)
+PASS  C20 'ghép hết' (type 1): 40101 còn 0 viên, 40102 = 2 ok
+PASS  C21 thiếu đá thì chặn bằng câu tiếng Việt: lỗi 14000: Không đủ Lục ngọc lv1 (cần 4)
+PASS  C22 ngọc trần (forge_id 0) bị chặn: lỗi 43003: Ngọc này đã đạt cấp cao nhất
+PASS  C23 khảm lại Lam ngọc vào ô 103 trước khi đăng nhập lại (ok)
+PASS  C24 đăng nhập lại: giữ ngọc đang khảm ô 103 + 2 ngọc lv2 trong túi (lưu DB `misc.secrets`)
+PASS  C25 vàng sau khi ghép lưu DB = 1980000
+PASS  D1 đối chứng âm: code cũ từ chối khảm ô 101 (Tính năng khảm ngọc (ngọc chưa nằm trong kho bí kíp) cần máy chủ thật — bản test này chưa hỗ trợ) ⇒ C4 bắt được lỗi
+PASS  D2 code MỚI (cùng state) khảm được ô 101
+PASS  D3 đối chứng âm: ảnh chụp cũ KHÔNG có `gem_1_id` và chiến lực 1170 < mới 1278 ⇒ C9/C10 bắt được lỗi
+PASS  D4 chênh lệch 108 = công thức client, không phải số bịa
+
+TỔNG: 36 PASS / 0 FAIL

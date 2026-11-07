@@ -1,0 +1,30 @@
+== mock=55174 db=ninja_test schema=t55000_t28b_arena_power base=8c2f3a8a ==
+PASS  A1 client dựng ninja ĐỐI THỦ bằng new Hero + initUpdate từ từng bản ghi trong `def_heros` (PkTeamSet.js:530-545)
+PASS  A2 client dựng đội thủ khi xem thông tin cũng bằng initUpdate (PkVo.js:82-88)
+PASS  A3 Hero.getPower cộng cả bí kíp + ngọc (Hero.js:668-713, 1116-1141)
+PASS  A4 công thức client đọc `equip_level[lv][quality].fight_value` (bí kíp) và `ninja_tool.fight_value` (nhẫn cụ)
+PASS  A5 initUpdate đọc chỉ số/kỹ năng/trang bị/nhẫn cụ/bí kíp từ CÙNG bản ghi (Hero.js:137-146)
+PASS  C1 fixture B: GetHeros trả ninja 10010 lv 80 hp 27685 ninja_tool_1=100104 skill_7_lv=9
+PASS  C2 fixture B: 2 bí kíp đang khảm trên ninja (GetSecrets)
+PASS  C3 đối chứng âm: công thức CŨ (8c2f3a8a `heroPower`) = 5577 < công thức client đủ nguồn = 20157 — phép kiểm C6/C7 bắt được số thấp
+PASS  C4 B lưu đội thủ 1 ninja 10010 (ok)
+PASS  C5 B vào đấu trường, hạng 3470 (ok)
+PASS  C6 A thấy chiến lực B = 20157 (kỳ vọng 20157 = công thức client trên bản ghi thật) ok
+PASS  C7 PlayerArenaInfo.def_heros đủ trường client cần (19 trường)
+PASS  C8 def_heros mang ĐÚNG dữ liệu: hp 27685, skill_7_lv 9, secret_1 30104/5, has_awake 1
+PASS  C9 mỗi bản ghi trong def_heros có fight_value = 20157 (kỳ vọng 20157)
+PASS  C10 trận ArenaFight (local_fight) dùng ĐÚNG snapshot: def_heros hp 27685, chiến lực tính lại 20157 ok
+PASS  C11 B offline: thẻ đội thủ vẫn đủ trường, chiến lực 20157 = 20157 ok
+PASS  C12 đối chứng âm: handler CŨ trả fight_value = 19537 (thiếu bí kíp; công thức rút gọn 8c2f3a8a còn thấp hơn: 5577) ≠ 20157 ⇒ phép kiểm C6 đỏ
+PASS  C13 đối chứng âm: dòng đội thủ cũ chỉ có {"hero_id":10010} ⇒ client dựng ninja 0 chỉ số (C7 đỏ)
+PASS  C14 handler MỚI (cùng state) trả def_heros đủ trường (hp 27685) + chiến lực 20157 = kỳ vọng 20157
+PASS  D0 đối chứng âm: index.js trước J98 (045ecf44) KHÔNG lưu thẻ ở đường đóng socket, bản mới thì có
+PASS  D1 B có hạng Đấu trường 2739, thẻ chụp lúc mở Đấu trường: chiến lực CŨ = 20157
+PASS  D2 B nâng kỹ năng 20011 qua UpgradeSkill: skill_1_lv 5 → 6, chiến lực MỚI = 20161 (ok)
+PASS  D3 B thoát (offline): A thấy thẻ MỚI — fight_value 20161 = 20161 (CŨ là 20157), skill_1_lv 6 ok
+PASS  D4 MatchFighters của A: B không nằm trong 5 ô bốc ngẫu nhiên (đã kiểm qua PlayerArenaInfo ở D3) ok
+PASS  D5 restart mock: thẻ đội thủ B vẫn 20161 = 20161 ok
+PASS  D6 đối chứng âm: thoát kiểu cũ (không lưu thẻ) ⇒ người khác thấy 20157 = bản CŨ 20157 ≠ chiến lực mới 20161
+PASS  D7 đường thoát mới lưu thẻ từ state cuối ⇒ 20161 = 20161
+
+== TỔNG: PASS 27 · FAIL 0 ==
