@@ -273,6 +273,13 @@ function guarded(info, at, root, firstSeg) {
     || re("(^|[^\\w$.])" + esc(root) + "\\b").test(c)));
 }
 
+// Chỗ đọc / lời gọi nằm trong listener LỒNG khác: tham số `data` của nó che biến ngoài, nên không
+// quy cho lệnh đang đi (nếu không sẽ gán lệnh NGOÀI cho dữ liệu của lệnh TRONG).
+function inNestedListener(abs, at, curScope) {
+  return NESTED.some((sc) => sc.abs === abs && sc.start < at && at < sc.end
+    && !(curScope && curScope.abs === abs && sc.start === curScope.start)); // so theo (file, vị trí) — curScope là bản copy
+}
+
 // ---------- 6. đi chuỗi ----------
 const FOUND = new Map(); // key -> {cmd, path, file, line, src, trail}
 const SEEN = new Set();
@@ -353,7 +360,7 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
     while ((m = r.exec(body))) {
       const at = start + m.index;
       // listener LỒNG: tham số `data` của nó che biến ngoài ⇒ chỗ đọc này không thuộc reply đang đi
-      if (NESTED.some((sc) => sc !== curScope && sc.abs === abs && sc.start < at && at < sc.end)) continue;
+      if (inNestedListener(abs, at, curScope)) continue;
       const segs = s.base.concat(segments(m[1] || ""));
       // Bắt buộc phải có khúc TRUY CẬP THÊM: đứng một mình (`foo(this._x)`, `var len = this._x.length`
       // rồi `len <= 0`) không phải chỗ client đọc sâu — chỗ đọc thật đã tính ở nơi gán.
@@ -367,6 +374,8 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
   const rc = re("this\\.([A-Za-z0-9_$]+)\\s*\\(", "g");
   let cm;
   while ((cm = rc.exec(body))) {
+    // Lời gọi nằm trong listener LỒNG: đối số `data.data` ở đó là của listener con ⇒ bỏ.
+    if (inNestedListener(abs, start + cm.index, curScope)) continue;
     const def = methodDef(text, cm[1]);
     if (!def) continue;
     if (depth + 1 > MAX_MEMBER_DEPTH) continue;
@@ -392,6 +401,7 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
   const rn = re("new\\s+([A-Z][A-Za-z0-9_$]*)\\s*\\(", "g");
   let nm;
   while ((nm = rn.exec(body))) {
+    if (inNestedListener(abs, start + nm.index, curScope)) continue;
     if (classDepth + 1 > MAX_CLASS_DEPTH) continue;
     const name = nm[1];
     if ((NEW_COUNT.get(name) || 0) !== 1) { NW.ctorTried.set(name, "nhiều chỗ new"); continue; }
