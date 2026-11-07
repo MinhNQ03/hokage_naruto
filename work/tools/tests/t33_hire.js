@@ -178,6 +178,11 @@ async function backdateHires(sec) {
     await call(A.c, "AduitGroupApplyLog", [B.me, 1]);
     check(groupId > 0, "A+B cùng bang (group_id=" + groupId + ")");
 
+    // Chưa có bang: vẫn phải là mảng RỖNG đúng dạng (new_account_audit.js:185 kỳ vọng
+    // `{hires: []}` cho tài khoản mới — đổi GetPlayerHireEx không được làm vỡ dạng này).
+    const exNoGuild = (await call(A.c, "GetPlayerHireEx", [])).data.hires;
+    check(Array.isArray(exNoGuild) && exNoGuild.length === 0, "A0 chưa có bang: GetPlayerHireEx trả mảng rỗng");
+
     const X = aHeroes[0];
     const hire = await call(A.c, "SetHire", [X]);
     check(!hire.error, "A1 A \"Phái Lính\" ninja X=" + X + " (" + errText(hire.error) + ")");
