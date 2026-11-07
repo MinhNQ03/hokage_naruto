@@ -15,9 +15,11 @@ const code = [
   grab(/function nextEventId\([\s\S]*?\n}\n/, "nextEventId"),
   grab(/function newGroupRow\([\s\S]*?\n}\n/, "newGroupRow"),
   grab(/function groupEvents\([\s\S]*?\n}\n/, "groupEvents"),
+  grab(/function ensureOption\([\s\S]*?\n}\n/, "ensureOption (T48)"),
+  grab(/function mergeEdited\([\s\S]*?\n}\n/, "mergeEdited"),
 ].join("\n");
 const sb = {};
-vm.runInNewContext(code + "\n;Object.assign(this,{exchangeBuild,exchangeParse,isExchangeGroup,toExchangeGroup,rowsToExchangeGroup,exchangeGroupToRows,exchangeDupNeed,exchangeSplitLine,appendExchangeLine,moveExchangeLine,contentSplit,contentJoin,nextEventId,newGroupRow,groupEvents});", sb);
+vm.runInNewContext(code + "\n;Object.assign(this,{exchangeBuild,exchangeParse,isExchangeGroup,toExchangeGroup,rowsToExchangeGroup,exchangeGroupToRows,exchangeDupNeed,exchangeSplitLine,appendExchangeLine,moveExchangeLine,contentSplit,contentJoin,nextEventId,newGroupRow,groupEvents,ensureOption,mergeEdited});", sb);
 const F = sb;
 
 let pass = 0, fail = 0;
@@ -130,6 +132,37 @@ check("T48 toExchangeGroup: conditions \"0\" => \"1;0;\", đúng dạng giữ, r
   const out = F.toExchangeGroup(src, [0, 1]);
   return out[0].types === 15 && out[0].conditions === "1;0;" && out[1].conditions === "2;1;5,10,1" && out[1].types === 15 &&
     out[0].rewards !== rw && JSON.stringify(out[0].rewards) === JSON.stringify(rw) && out[2] === src[2] && src[0].types === 100 || J(out);
+});
+
+// T48: ô chọn kind/types/chu kỳ luôn giữ giá trị hiện tại (kind tự do thẻ 99 không bị nhảy thẻ).
+const mkOpt = (v) => ({ value: v, label: v + " — (không có trong danh sách)" });
+check("T48 kind 9001 không có trong meta ⇒ danh sách có 9001 được thêm", () => {
+  const out = F.ensureOption([{ value: 120, label: "a" }], 9001, mkOpt);
+  return out.length === 2 && out[1].value === 9001 && out[1].label.indexOf("9001") === 0 || J(out);
+});
+check("T48 giá trị có sẵn ⇒ không thêm trùng (kể cả khác kiểu số/chuỗi)", () => {
+  const items = [{ value: 120, label: "a" }, { value: 7, label: "b" }];
+  const a = F.ensureOption(items, 120, mkOpt), b = F.ensureOption(items, "7", mkOpt);
+  return a.length === 2 && b.length === 2 || J([a, b]);
+});
+check("T48 cur rỗng/undefined ⇒ không thêm, không sửa mảng gốc", () => {
+  const items = [{ value: 1, label: "x" }];
+  const a = F.ensureOption(items, undefined, mkOpt), b = F.ensureOption(items, "", mkOpt);
+  return a.length === 1 && b.length === 1 && items.length === 1 || J([a, b]);
+});
+check("T48 ensureOption không sửa mảng items gốc khi thêm", () => {
+  const items = [{ value: 1, label: "x" }];
+  F.ensureOption(items, 9001, mkOpt);
+  return items.length === 1 || J(items);
+});
+check("T48 rows kind 9001 + mergeEdited giữ kind ⇒ groupEvents vẫn ở thẻ 99", () => {
+  const meta = { kinds: [{ kind: 120, card: 2, card_title: "Scroll" }], cards: [{ card: 2, title: "Đổi" }] };
+  const rows = [{ id: 1, sort: 0, title: "Gold Roulette;Vòng quay", kind: 9001, types: 7, cycle: "week", conditions: "1", content: "", from: 0, to: 0, why: "", rewards: [] }];
+  const edited = rows.map((e) => Object.assign({}, e, { kind: 9001 }));
+  const merged = F.mergeEdited(rows, edited);
+  const cards = F.groupEvents(merged, meta);
+  const c99 = cards.find((c) => c.card === 99);
+  return !!c99 && c99.groups.length === 1 && c99.groups[0].idx.join() === "0" && merged[0].kind === 9001 || J(cards);
 });
 
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
