@@ -284,6 +284,10 @@ function selfRow(st, kind) {
   if (k.id === "1v1") { row["def_heros_2"] = teams[1].join(","); row["def_heros_3"] = ""; }
   row.team_num = k.teams;
   row.arena_lv = myLevel(st);
+  // J109: 7v7 `CrossShadowEmbattleView.js:102-123` nạp SẴN 7 đội CÔNG từ `rank.atk_heros_N` (CSV id
+  // của chính mình) — thiếu thì màn đội hình mở ra TRỐNG rồi báo "Đội N chưa có người", không đánh
+  // được. Cùng một bộ đội hình người chơi đã đặt (như Lôi Đài dark_arena.js:244-255), KHÔNG bịa đội mới.
+  for (let i = 0; i < k.teams; i += 1) row["atk_heros_" + (i + 1)] = (teams[i] || []).join(",");
   return row;
 }
 

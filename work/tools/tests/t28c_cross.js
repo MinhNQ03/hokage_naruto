@@ -234,6 +234,8 @@ async function tick(whenSec) {
     check(r7 >= LADDER.START_MIN && r7 <= LADDER.START_MAX, "7v7: hạng đầu tiên như Đấu trường", "rank=" + r7);
     check(Number(i7.team_num) === 7, "7v7: team_num = 7 (CrossShadowEmbattleView.js:71,85)", "team_num=" + i7.team_num);
     check(fullRecords((i7.rank || {}).def_heros_1) && fullRecords((i7.rank || {}).def_heros_7), "7v7: đủ 7 đội thủ trong CrossDarkArenaInfo");
+    const atk7self = [1, 2, 3, 4, 5, 6, 7].map((i) => String((i7.rank || {})["atk_heros_" + i] || ""));
+    check(atk7self.every((x) => x.split(",").filter(Boolean).length > 0), "7v7: rank.atk_heros_1..7 có đội CÔNG của chính mình (client nạp sẵn màn đội hình)", JSON.stringify(atk7self.map((x) => x.length)));
     const b7 = await rankIn(B.s, "CrossDarkArenaInfo");
     const c7 = await rankIn(C.s, "CrossDarkArenaInfo");
     const p7 = await A.s.ask("CrossPlayerDarkArenaInfo", [70, 3, C.id]);
