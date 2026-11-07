@@ -432,6 +432,16 @@ const UNMODELED = {
   CsGroupFightInfo: "bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {}",
   BattleInfo: "dữ liệu trận bang chiến chưa model — trả lỗi tiếng Việt thay vì {}",
   CsBattleInfo: "dữ liệu trận bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {}",
+  // #182 (J118): Đấu Trường Giới Hạn — 8 lệnh gửi bằng tên chuỗi (`sendPackage("LimitedArenaX")`); trước
+  // đây không có handler nên nhận `{}` không kèm error ⇒ listener đọc `data.data.*` văng. Nay trả lỗi rõ.
+  LimitedArenaInfo: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt thay vì {}",
+  LimitedArenaLineup: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaFight: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaOpponents: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaHistory: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaRank: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaBuyFights: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaClearCD: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
 };
 
 // Lệnh đọc mà tài khoản MỚI phải bị TỪ CHỐI kèm đúng lý do (không phải lỗi của mock).

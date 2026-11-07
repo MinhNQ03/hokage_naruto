@@ -619,6 +619,13 @@ const CASES = [
   ...["GroupFightInfo", "CsGroupFightInfo", "BattleInfo", "CsBattleInfo"].map((cmd) => (
     { cmd, params: [], errorOnly: true, note: "bang chiến chưa model -> lỗi rõ ràng, không {} gây lỗi listener" }
   )),
+  // #182 (J118): Đấu Trường Giới Hạn — màn pk/ArenaLimitedView.js gửi 8 lệnh bằng TÊN CHUỖI, trước đây
+  // không có handler nên mock trả `{}` không kèm error ⇒ listener đọc `data.data.*` và văng. Nay trả lỗi
+  // tiếng Việt rõ (chưa model) ⇒ xếp nhóm "chưa model phải lỗi", không phải READ_ONLY.
+  ...["LimitedArenaInfo", "LimitedArenaLineup", "LimitedArenaFight", "LimitedArenaOpponents",
+    "LimitedArenaHistory", "LimitedArenaRank", "LimitedArenaBuyFights", "LimitedArenaClearCD"].map((cmd) => (
+    { cmd, params: [], errorOnly: true, note: "Đấu Trường Giới Hạn chưa model -> lỗi rõ ràng" }
+  )),
   // T11d: lệnh bang hội cần "đang ở trong bang" — chưa có bang thì phải trả lỗi rõ, không giả thành công.
   { cmd: "AduitGroupApplyLog", params: [1, 1], errorOnly: true, note: "duyệt đơn khi chưa ở trong bang nào -> lỗi rõ ràng" },
 ];
