@@ -64,7 +64,7 @@ const re = (s, fl) => {
 const INFO = new Map(); // abs -> {text, stacks?}
 function fileInfo(abs) {
   let i = INFO.get(abs);
-  if (!i) { i = { text: fs.readFileSync(abs, "utf8"), stacks: null }; INFO.set(abs, i); }
+  if (!i) { i = { text: fs.readFileSync(abs, "utf8"), stacks: null, _file: rel(abs) }; INFO.set(abs, i); }
   return i;
 }
 
@@ -269,12 +269,34 @@ function inComment(info, at) {
   }
   return false;
 }
-// Chỗ đọc đã guard? (1) `&&`/`||`/`?:` TRƯỚC nó trên cùng dòng; (2) nằm trong khối if/for/while mà
-// điều kiện nhắc tới gốc (đọc trong nhánh đã kiểm tra gốc thì không văng).
-function guarded(info, at, root, firstSeg) {
+// PREFIX NGAY TRƯỚC khúc cuối: `data.data.a.b` ⇒ `data.data.a`. Toán tử `?` chỉ tính là guard khi
+// điều kiện của nó đã test tới prefix này; test mỗi gốc (`data ? data.season.x`) KHÔNG cứu được
+// `data.season` undefined (đúng ca "reading 'xpPerLevel'" của Battle Pass).
+function prefixText(root, chain) {
+  const p = chain.slice(0, -1);
+  if (!p.length) return root; // đường dẫn chỉ 1 khúc: guard ở gốc là đủ
+  if (p.some((x) => x === null)) return root; // có index động: không so được chính xác, giữ luật cũ
+  return root + "." + p.join(".");
+}
+// Điều kiện của ternary (phần trước dấu `?` đầu tiên, cắt về biểu thức gần nhất) có test tới prefix?
+function ternaryTestsPrefix(before, root, chain) {
+  const q = before.indexOf("?");
+  if (q === -1) return true; // không có ternary trước chỗ đọc
+  let cond = before.slice(0, q);
+  const cut = Math.max(cond.lastIndexOf(";"), cond.lastIndexOf(","), cond.lastIndexOf("("),
+    cond.lastIndexOf("{"), cond.lastIndexOf("&&"), cond.lastIndexOf("||"));
+  if (cut >= 0) cond = cond.slice(cut + 1);
+  return cond.indexOf(prefixText(root, chain)) !== -1;
+}
+// Chỗ đọc đã guard? (1) `&&`/`||` TRƯỚC nó trên cùng dòng; (1b) `?` TRƯỚC nó trên cùng dòng nhưng chỉ
+// khi điều kiện test tới prefix ngay trước khúc cuối; (2) nằm trong khối if/for/while mà điều kiện nhắc
+// tới gốc (đọc trong nhánh đã kiểm tra gốc thì không văng).
+function guarded(info, at, root, firstSeg, chain) {
   if (inComment(info, at)) return true;
   const lt = lineTextAt(info.text, at);
-  if (/&&|\|\||\?/.test(lt.line.slice(0, lt.col))) return true;
+  const before = lt.line.slice(0, lt.col);
+  if (/&&|\|\|/.test(before)) return true;
+  if (/\?/.test(before)) return ternaryTestsPrefix(before, root, chain);
   if (!info.stacks) info.stacks = guardStacks(info.text);
   const lineNo = lineOf(info.text, at);
   const conds = info.stacks[lineNo - 1] || [];
@@ -292,6 +314,19 @@ function inNestedListener(abs, at, curScope) {
     if (curScope && curScope.abs === abs && sc.start <= curScope.start) return false;
     return true; // listener CON nằm trong scope đang đi ⇒ tham số `data` của nó che biến ngoài
   });
+}
+
+// Đếm chỗ đọc mà LUẬT CŨ coi là guarded (chỉ cần có `?` trước nó trên dòng) nhưng LUẬT MỚI thì không
+// (điều kiện ternary không test tới prefix) — để thấy ngay tác động của việc siết luật.
+const TERNARY_NEW = new Map();
+function noteTernaryNew(info, at, root, chain, cmd) {
+  const lt = lineTextAt(info.text, at);
+  const before = lt.line.slice(0, lt.col);
+  if (!/\?/.test(before) || /&&|\|\|/.test(before)) return;
+  if (ternaryTestsPrefix(before, root, chain)) return;
+  const lineNo = lineOf(info.text, at);
+  const key = cmd + "|" + root + "." + shown(chain) + "|" + lineNo;
+  if (!TERNARY_NEW.has(key)) TERNARY_NEW.set(key, { cmd, root, chain, file: info._file || "", line: lineNo });
 }
 
 // ---------- 6. đi chuỗi ----------
@@ -381,11 +416,13 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
       const at = start + m.index;
       // listener LỒNG: tham số `data` của nó che biến ngoài ⇒ chỗ đọc này không thuộc reply đang đi
       if (inNestedListener(abs, at, curScope)) continue;
-      const segs = s.base.concat(segments(m[1] || ""));
+      const chain = segments(m[1] || "");
+      const segs = s.base.concat(chain);
       // Bắt buộc phải có khúc TRUY CẬP THÊM: đứng một mình (`foo(this._x)`, `var len = this._x.length`
       // rồi `len <= 0`) không phải chỗ client đọc sâu — chỗ đọc thật đã tính ở nơi gán.
       if (!(m[1] || "").length || segs.length < 2) continue;
-      if (guarded(info, at, s.root, segs[0])) continue;
+      noteTernaryNew(info, at, s.root, chain, cmd);
+      if (guarded(info, at, s.root, segs[0], chain)) continue;
       emit(abs, at, cmd, segs, trail.concat(rel(abs) + ":" + lineOf(text, at) + " " + s.root));
     }
   }
@@ -519,9 +556,11 @@ for (const [abs, m] of FILE_SOURCES) {
     while ((mm = r.exec(info.text))) {
       const at = mm.index;
       if (NESTED.some((sc) => sc.abs === abs && sc.start < at && at < sc.end)) continue; // listener lồng
-      const segs = s.base.concat(segments(mm[1]));
+      const chain7 = segments(mm[1]);
+      const segs = s.base.concat(chain7);
       if (segs.length < 2) continue;
-      if (guarded(info, at, s.root, segs[0])) continue;
+      noteTernaryNew(info, at, s.root, chain7, s.cmd);
+      if (guarded(info, at, s.root, segs[0], chain7)) continue;
       emit(abs, at, s.cmd, segs, [rel(abs) + ":" + lineOf(info.text, at) + " " + s.root + " (toàn file)"]);
     }
   }
@@ -545,6 +584,14 @@ if (UNSCANNED.size) console.log("note  " + UNSCANNED.size + " lệnh nghe có ca
 const SHOWN = DUMP ? LIST.length : 20;
 for (const c of LIST.slice(0, SHOWN)) console.log((DUMP ? "DUMP  " : "") + line(c));
 if (!DUMP && LIST.length > SHOWN) console.log("…  còn " + (LIST.length - SHOWN) + " dòng, chạy lại với --dump để in đủ");
+// Tác động của việc siết luật `?`: chỗ đọc mà luật cũ coi là guarded nhưng luật mới thì không.
+const TN = [...TERNARY_NEW.values()];
+if (TN.length) {
+  console.log("note  " + TN.length + " chỗ đọc luật CŨ coi là guarded (có `?` cùng dòng) nhưng luật MỚI thì"
+    + " KHÔNG (điều kiện ternary không test tới prefix): "
+    + TN.slice(0, 3).map((x) => x.cmd + " " + x.root + "." + shown(x.chain) + " — " + x.file + ":" + x.line).join(" | "));
+}
+
 // Dấu hiệu GÁN SAI GỐC: đường dẫn có khúc `data` xuất hiện 2 lần (vd `playerSchool.data.playerSchool.x`)
 // — thường do lấy thân hàm nhận tham số tên `data` làm nguồn ngoài. Chỉ in số lượng + ví dụ.
 const DUP_ROOT = LIST.filter((c) => c.path.filter((x) => x === "data").length > 1);

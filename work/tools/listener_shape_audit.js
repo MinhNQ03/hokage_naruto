@@ -29,6 +29,24 @@ const ABSENT_OK = {
   PlayerGroupInfo: (d) => d && d.playerGroup === null && d.group === null,
 };
 
+// `?` (ternary) chỉ tính là guard khi ĐIỀU KIỆN của nó đã test tới prefix NGAY TRƯỚC khúc cuối:
+// `data && data.season ? data.season.xpPerLevel : 0` = guarded; `data ? data.season.xpPerLevel : 0` = KHÔNG
+// (mới test `data`, `data.season` vẫn có thể undefined). Cùng luật với listener_shape_deep.js.
+function ternaryTestsPrefix(before, rootText, segs) {
+  const q = before.indexOf("?");
+  if (q === -1) return true;
+  let cond = before.slice(0, q);
+  const cut = Math.max(cond.lastIndexOf(";"), cond.lastIndexOf(","), cond.lastIndexOf("("),
+    cond.lastIndexOf("{"), cond.lastIndexOf("&&"), cond.lastIndexOf("||"));
+  if (cut >= 0) cond = cond.slice(cut + 1);
+  const p = segs.slice(0, -1);
+  const pref = p.length && p.every((x) => x !== null) ? rootText + "." + p.join(".") : rootText;
+  return cond.indexOf(pref) !== -1;
+}
+// Chỗ đọc mà LUẬT CŨ coi là guarded (chỉ cần có `?` cùng dòng) nhưng LUẬT MỚI thì không — để thấy
+// ngay tác động của việc siết luật (giống listener_shape_deep.js).
+const TERNARY_NEW = new Set();
+
 // ---------- 1. file client + listener của từng lệnh ----------
 const FILES = [];
 (function walk(d) {
@@ -162,7 +180,12 @@ function scanExtern(absPath, from, to, rootRe, cmd, base, rootText) {
     const lineStart = text.lastIndexOf("\n", at) + 1;
     const lineEnd = text.indexOf("\n", at) === -1 ? text.length : text.indexOf("\n", at);
     const line = text.slice(lineStart, lineEnd);
-    if (/&&|\|\||\?/.test(line.slice(0, at - lineStart))) continue;
+    const before1 = line.slice(0, at - lineStart);
+    if (/&&|\|\|/.test(before1)) continue;
+    if (/\?/.test(before1)) {
+      if (ternaryTestsPrefix(before1, rootText, segs)) continue;
+      TERNARY_NEW.add(cmd + " " + rootText + "." + segs.map((x) => (x === null ? "[]" : x)).join(".") + " — " + rel(absPath) + ":" + lineNo);
+    }
     const conds = stacks[lineNo - 1] || [];
     if (conds.some((c) => c && (c.includes(rootText + "." + segs[0])
       || new RegExp("(^|[^\\w$.])" + esc(rootText) + "\\b").test(c)))) continue;
@@ -242,7 +265,12 @@ for (const file of FILES) {
       const lineStart = src.lastIndexOf("\n", at) + 1;
       const lineEnd = src.indexOf("\n", at) === -1 ? src.length : src.indexOf("\n", at);
       const line = src.slice(lineStart, lineEnd);
-      if (/&&|\|\||\?/.test(line.slice(0, at - lineStart))) continue; // cùng dòng đã guard
+      const before2 = line.slice(0, at - lineStart); // cùng dòng đã guard?
+      if (/&&|\|\|/.test(before2)) continue;
+      if (/\?/.test(before2)) {
+        if (ternaryTestsPrefix(before2, rootText, segs)) continue;
+        TERNARY_NEW.add(cmd + " " + rootText + "." + segs.map((x) => (x === null ? "[]" : x)).join(".") + " — " + rel(file) + ":" + lineNo);
+      }
       if (isGuarded(lineNo, rootText, segs[0])) continue; // trong khối `if (root...)`
       CANDIDATES.push({ cmd, path: segs, file: rel(file), line: lineNo, src: line.trim().slice(0, 110) });
     }
@@ -415,6 +443,9 @@ if (STATIC_ONLY) {
   if (NO_CANDIDATE.length) console.log("note  " + NO_CANDIDATE.length + " lệnh nghe không có chuỗi đọc sâu nào"
     + " (client chỉ đọc 1 cấp / không đọc): " + NO_CANDIDATE.slice(0, 12).join(", ") + (NO_CANDIDATE.length > 12 ? " …" : ""));
   if (UNSCANNED.size) console.log("note  " + UNSCANNED.size + " lệnh nghe có callback KHÔNG inline (ngoài phạm vi quét): " + [...UNSCANNED].join(", "));
+  const TN = [...TERNARY_NEW];
+  if (TN.length) console.log("note  " + TN.length + " chỗ đọc luật CŨ coi là guarded (có `?` cùng dòng) nhưng luật MỚI"
+    + " thì KHÔNG (điều kiện ternary không test tới prefix): " + TN.slice(0, 3).join(" | "));
   if (process.argv.includes("--dump")) {
     for (const c of LIST.slice().sort((a, b) => (a.cmd + a.path.join(".")).localeCompare(b.cmd + b.path.join(".")))) {
       console.log("DUMP  " + c.cmd + " " + shown(c.path) + " — " + c.file + ":" + c.line);
