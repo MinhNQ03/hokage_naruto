@@ -7,7 +7,7 @@ sửa thành 1146 dòng: review không đọc được thay đổi thật, và l
 Cách kiểm: so `git diff --numstat <base>..HEAD` với bản thêm `--ignore-cr-at-eol`. File nào có số
 dòng thêm/xoá KHÁC nhau giữa hai cách đếm ⇒ kiểu xuống dòng của file đó đã bị đổi.
 
-    python3 work/tools/eol_audit.py                 # kiểm nhánh hiện tại so với main/master
+    python3 work/tools/eol_audit.py                 # kiểm nhánh hiện tại so với tag deployed-server-* mới nhất
     python3 work/tools/eol_audit.py --base origin/master
     python3 work/tools/eol_audit.py --self-test      # đối chứng âm: tự dựng repo tạm, phải bắt được
 """
@@ -24,6 +24,13 @@ def git(repo, *args):
 
 
 def default_base(repo):
+    # Ưu tiên mốc PHÁT HÀNH gần nhất: tag `deployed-server-*` đặt tên theo ngày (…20261107, 20261107b,
+    # …e) nên sắp xếp từ điển = thứ tự thời gian. Đây là bản người dùng đang chạy và tag có sẵn trong
+    # mọi clone; `origin/master` của clone khác có thể CŨ (J119 gặp 7b4ba0cf) ⇒ khoảng cách đó báo oan
+    # file chỉ đổi kiểu xuống dòng trong commit của người khác (regress_baseline.json).
+    tags = git(repo, "tag", "--list", "deployed-server-*").stdout.split()
+    if tags:
+        return sorted(tags)[-1]
     for ref in ("main/master", "origin/master", "master", "main"):
         if git(repo, "rev-parse", "--verify", "--quiet", ref).returncode == 0:
             return ref

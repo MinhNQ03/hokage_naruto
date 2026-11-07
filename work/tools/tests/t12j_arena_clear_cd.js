@@ -26,6 +26,7 @@ const http = require("http");
 const SERVER = path.join(__dirname, "../../server");
 const S = require(path.join(SERVER, "state"));
 const LIVE = require(path.join(SERVER, "live_state"));
+const CROSS = require(path.join(SERVER, "cross_arena"));   // J119: CD Liên server dùng chung chargesCd
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
 const WSC = require("../ws_client");
 const ARENA = require("../arena_foe");
@@ -103,6 +104,28 @@ function freshState(stone) {
   LIVE.clearFor(stOld);
   check(LIVE.cdAt(stOld, "dark") === 0,
     "[A2] clearFor vẫn dọn mốc ĐÃ hết hạn (mốc cũ không bị đọc là 'còn chờ')", "cdAt=" + LIVE.cdAt(stOld, "dark"));
+  // J119: Liên server 1v1/7v7 KHÔNG giữ mốc chờ riêng — cross_arena.cdLeft gọi LIVE.cdLeft với liveKind
+  // của màn ("arena"/"dark"), tức CÙNG khoá `misc.chargesCd` mà clearFor ở trên vừa kiểm ⇒ CD Lôi Đài
+  // (dark) và CD Liên server sống qua đóng socket/đăng nhập lại y như CD Đấu trường (B6), không có khoá
+  // thứ hai để mất. Đối chứng âm: mốc đã hết hạn thì cả hai vẫn đọc 0.
+  const crossCd = (st, k) => LIVE.cdLeft(st, CROSS.KINDS[k].liveKind);   // đúng hàm cross_arena.cdLeft
+  const stCross = freshState();
+  LIVE.setCd(stCross, "arena", t0);
+  LIVE.setCd(stCross, "dark", t0);
+  const crossLeft = [crossCd(stCross, "1v1"), crossCd(stCross, "7v7")];
+  LIVE.clearFor(stCross);
+  const crossAfter = [crossCd(stCross, "1v1"), crossCd(stCross, "7v7")];
+  check(CROSS.KINDS["1v1"].liveKind === "arena" && CROSS.KINDS["7v7"].liveKind === "dark" &&
+    crossLeft[0] === TIME_COLD && crossLeft[1] === TIME_COLD && crossAfter[0] === TIME_COLD && crossAfter[1] === TIME_COLD,
+    "[A2] CD Liên server (1v1 + 7v7) đọc CHUNG chargesCd.{arena,dark} ⇒ sống qua đường thoát như Đấu trường/Lôi Đài",
+    "liveKind=" + CROSS.KINDS["1v1"].liveKind + "/" + CROSS.KINDS["7v7"].liveKind +
+    " trước=" + crossLeft.join("/") + " sau clearFor=" + crossAfter.join("/"));
+  const stCrossOld = freshState();
+  LIVE.setCd(stCrossOld, "arena", t0 - TIME_COLD - 5);
+  LIVE.setCd(stCrossOld, "dark", t0 - TIME_COLD - 5);
+  LIVE.clearFor(stCrossOld);
+  check(crossCd(stCrossOld, "1v1") === 0 && crossCd(stCrossOld, "7v7") === 0,
+    "[A2] đối chứng âm: mốc Liên server ĐÃ hết hạn bị dọn (không đọc thành 'còn chờ')");
 }
 
 // ---- A3. CẢ BỐN lệnh xoá chờ dùng CÙNG nguồn mốc (misc.chargesCd) và đúng giá ----

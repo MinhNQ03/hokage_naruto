@@ -340,6 +340,10 @@ async function tick(whenSec) {
     A.s = await login(A, 1); B.s = await login(B, 2); C.s = await login(C, 3);
     check((await rankIn(A.s, "CrossArenaInfo")) === 5, "fixture: A giữ hạng 5 (dải cấp 70)");
     const day1 = new Date(); day1.setHours(20, 5, 0, 0);
+    // J119: `tick(now)` phải ở TƯƠNG LAI — chạy test sau 20:05 thì mốc "hôm nay 20:05" đã ở quá khứ, kỳ
+    // hôm nay đã được ghi mốc lúc đăng nhập (due chạy theo giờ thật) ⇒ tick không phát thư, rồi mốc kỳ kế
+    // tiếp (+24h) lại rơi đúng hôm nay: 4 kiểm đỏ oan (gặp lúc 20:11 J119). Lấy 20:05 KẾ TIẾP.
+    if (day1.getTime() <= Date.now()) day1.setDate(day1.getDate() + 1);
     await tick(Math.floor(day1.getTime() / 1000));
     const mails1 = await sql("SELECT box_id, message_type FROM mail WHERE character_id = $1 AND message_type = 18", [A.id], SCHEMA);
     check(mails1.length === 1 && Number(mails1[0].box_id) === 81954, "mốc 20:00: phát ĐÚNG 1 thư loại 18 với box 81954 (hạng 5, level 70)", JSON.stringify(mails1));

@@ -70,6 +70,16 @@ function auth(api, body) {
 // tài khoản mới là NGẪU NHIÊN (arena_ladder START_MIN..START_MAX) nên đường dẫn đổi mỗi lượt chạy; không
 // chuẩn hoá thì mỗi lần regress lại ra ~một nghìn mục "mới" giả. Cùng lý do, cùng cách với MatchFighters.
 const RANK_KEYED = new Set(["MatchFighters", "CrossMatchArenaFighters", "CrossMatcDarkhFighters"]);
+// J119: `CrossArenaAllRankInfo` / `CrossDarkArenaAllRankInfo` trả NGUYÊN một bảng xếp hạng của NGƯỜI
+// KHÁC, khoá theo MỐC CẤP (`cs_arena_rank_box.level` = 70/90/…/230, cross_arena.LEVELS) và trong mỗi
+// mốc là dãy HẠNG: `ranks` (10 dòng) + `data` = dòng hạng 1 (J117 thêm cho thẻ mốc cấp). Mọi field dưới
+// `<mốc cấp>.ranks.*` và `<mốc cấp>.data.*` là tiến độ của nhân vật KHÁC/NPC (rank, team_num, win_count,
+// arena_lv, def_heros…), không phải seed của tài khoản mới. `data` nằm nông hơn `ranks` một tầng nên
+// `suspicious` đi được vào `def_heros_N` bên trong ⇒ ~2340 đường dẫn "mới" giả (J117, regress J119).
+// Cùng ý với RANK_KEYED (khoá theo hạng), khác ở chỗ khoá ngoài là MỐC CẤP do server trả chứ không phải
+// hạng ngẫu nhiên. `my_info` (dòng của CHÍNH tài khoản) vẫn bị soi bình thường.
+const RANK_TABLE = new Set(["CrossArenaAllRankInfo", "CrossDarkArenaAllRankInfo"]);
+const isRankTablePath = (cmd, p) => RANK_TABLE.has(cmd) && /^\d+\.(ranks|data)(\.|$)/.test(p);
 function suspicious(obj, base = "", out = [], depth = 0, rankKeyed = false) {
   if (depth > 4 || obj === null || typeof obj !== "object") return out;
   for (const [k, v] of Object.entries(obj)) {
@@ -114,7 +124,8 @@ function suspicious(obj, base = "", out = [], depth = 0, rankKeyed = false) {
     if (r.error) { rows.push({ name, state: "error", msg: r.error.msg }); continue; }
     // Bản đồ khoá theo HẠNG: cờ này do LỆNH quyết định (khoá cấp 1 chính là số hạng), không phải tên khoá.
     const sus = suspicious(r.data || {}, "", [], 0, RANK_KEYED.has(name))
-      .filter((s2) => !isConfigPath(name, s2.path));
+      .filter((s2) => !isConfigPath(name, s2.path))
+      .filter((s2) => !isRankTablePath(name, s2.path));
     rows.push({ name, state: sus.length ? "SUSPECT" : "ok", sus, size: JSON.stringify(r.data || {}).length });
   }
   ws.close();

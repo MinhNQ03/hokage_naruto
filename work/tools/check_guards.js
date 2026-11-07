@@ -24,10 +24,25 @@ const FIGHT_SETUP = {
 // tin client thật sự đọc. Đối thủ lấy từ MatchFighters (PkView.js:97-100): T12 dùng NPC = 900000+hạng
 // nên 900001 chỉ tồn tại khi hạng 1 trống — không viết cứng id.
 const firstFoe = async () => ARENA.foeId((cmd, params) => askOne(cmd, params));
+// fighter_id của đối thủ đầu tiên trong reply `CrossMatchArenaFighters`/`CrossMatcDarkhFighters`
+// (cùng dạng object khoá theo hạng như MatchFighters nên ARENA.rows đọc được), 0 khi không có.
+const crossFoe = async (cmd) => {
+  const row = ARENA.rows(await askOne(cmd, []))[0];
+  return row ? Number(row.fighter_id) : 0;
+};
 const PROBE = {
   // Trạng thái /rpc là MỘT nhân vật dùng chung cho mọi lệnh của bộ kiểm, nên mua thêm lượt trước
   // (goods2 3001: +5 lượt, 50 KC) để phép kiểm không phải kiểm câu lỗi 20006 "hết lượt".
   ArenaFight: { pre: [["ClearArenaFightCD", []], ["BuyGoods2", [3001]]], params: async () => [await firstFoe(), 1, "", "", 1] },
+  // J119: Liên server cũng là trận do CLIENT chạy (#117) ⇒ reply phải có `local_fight` + seed. Cùng lý
+  // do/cùng cách với ArenaFight: gửi params rỗng (foe 0) thì server trả "Chưa tìm thấy đối thủ" chứ
+  // không phải bản tin client đọc, nên lấy đối thủ từ đúng reply CrossMatchArenaFighters/
+  // CrossMatcDarkhFighters (object khoá theo HẠNG — arena_foe.rows đọc được) và xoá chờ trước như người
+  // chơi bấm nút. LƯU Ý: state /rpc dùng chung là tài khoản MỚI (cấp < 70) nên cross_arena.fightAllowed
+  // vẫn chặn 43003 "Cần đạt cấp …" — câu trả lời ĐÚNG luật (client chỉ gọi sau CrossServerStatus), đã ghi
+  // vào regress_baseline.json kèm lý do (cùng nhóm với DarkArenaFight:local_fight, Lôi Đài cần cấp 52).
+  CrossArenaFight: { pre: [["CrossClearArenaFightCD", []]], params: async () => [await crossFoe("CrossMatchArenaFighters"), 1, "", "", 1] },
+  CrossDarkArenaFight: { pre: [["CrossClearDarkArenaFightCD", []]], params: async () => [await crossFoe("CrossMatcDarkhFighters"), 1, "", "", 1] },
   PlayerArenaInfo: { params: async () => [await firstFoe()] },
   // #76: chuỗi nhiệm vụ của nhân vật /rpc đã xong bởi các phép kiểm Before/AfterTaskFight ở trên, nên phải
   // LÀM MỚI trước khi "Hoàn thành nhanh" (đúng đường người chơi đi, 50.000 vàng).

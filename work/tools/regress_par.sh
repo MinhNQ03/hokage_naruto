@@ -11,7 +11,11 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 N=${1:-3}
-BASE=${REGRESS_BASE_PORT:-8961}
+# Cổng gốc: REGRESS_BASE_PORT (tên cũ) hoặc BASE (lệnh trong đề bài dùng `BASE=38961`). Trước đây chỉ
+# đọc REGRESS_BASE_PORT ⇒ `BASE=...` bị bỏ qua, hai job song song cùng rơi về 8961: chung cổng (job này
+# /__shutdown tắt mock của job kia) VÀ chung schema j8961_* (MOCK_RESET xoá dữ liệu giữa test của job
+# kia) — đúng loại lỗi "chỉ đỏ khi chạy song song" (LESSONS.md).
+BASE=${REGRESS_BASE_PORT:-${BASE:-8961}}
 schema_of() { echo "j$1_$2"; }
 case "${PGDATABASE:-}" in *_test) ;; *) echo "cần PGDATABASE=ninja_test (db.env là DB THẬT của người dùng)" >&2; exit 2 ;; esac
 LOGD="$HERE/reports/regress_par"; mkdir -p "$LOGD"
