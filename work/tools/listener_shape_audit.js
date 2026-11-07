@@ -107,7 +107,9 @@ function guardStacks(src) {
     if (ch === "/" && nx === "/") { inLineC = true; i += 2; continue; }
     if (ch === "/" && nx === "*") { inBlockC = true; i += 2; continue; }
     if (ch === '"' || ch === "'") { inStr = ch; i++; continue; }
-    if (ch === "{") { const m = /if\s*\(([^{}]*)\)\s*$/.exec(buf); stack.push(m ? m[1] : null); }
+    // Ghi cả `if`/`for`/`while`: `for (k in x.all_ranks) { ... x.all_ranks[k] ... }` KHÔNG văng khi
+    // all_ranks undefined (for-in trên undefined là no-op) -> chuỗi trong thân vòng lặp ấy coi như guarded.
+    if (ch === "{") { const m = /(?:if|for|while)\s*\(([^{}]*)\)\s*$/.exec(buf); stack.push(m ? m[1] : null); }
     else if (ch === "}") stack.pop();
     buf += ch;
     i++;
@@ -152,13 +154,46 @@ for (const file of FILES) {
   };
 
   const member = [];
+  // Thân hàm `name : function (p1, p2) {...}` trong CÙNG file (để đi theo reply truyền sang hàm khác).
+  const methodBody = (name) => {
+    const re = new RegExp("[\\s,]" + esc(name) + "\\s*:\\s*function\\s*\\(([^)]*)\\)\\s*\\{");
+    const m = re.exec(src);
+    if (!m) return null;
+    const pstart = m.index + m[0].length;
+    let depth = 1, j = pstart;
+    for (; j < src.length && depth > 0; j++) { if (src[j] === "{") depth++; else if (src[j] === "}") depth--; }
+    return { params: m[1].split(",").map((x) => x.trim()), start: pstart, end: j - 1 };
+  };
+  const localsByScope = new Map();
   for (const sc of scopes) {
     const body = src.slice(sc.start, sc.end);
-    for (const a of replyAliases(body)) {
+    const locals = replyAliases(body);
+    localsByScope.set(sc, locals);
+    for (const a of locals) {
       if (/^this\./.test(a.name)) member.push({ ...a, cmd: sc.cmd });
       else scan(sc.start, sc.end, esc(a.name) + "(?![A-Za-z0-9_$])", sc.cmd, a.base, a.name, true);
     }
     scan(sc.start, sc.end, "data\\.data", sc.cmd, [], "data.data", true);
+  }
+  // Reply đem TRUYỀN sang hàm khác trong cùng file (`this.init_prepare(data.data)`, `this.show(g)`):
+  // trước J118 bỏ sót — UnionWarView.js:168 gọi `init_prepare(data.data)` rồi :425 đọc `data.group.name`.
+  for (const sc of scopes) {
+    const body = src.slice(sc.start, sc.end);
+    const callRe = /this\.([A-Za-z0-9_$]+)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|[A-Za-z_$][A-Za-z0-9_$.]*)\s*[,)]/g;
+    let cm;
+    while ((cm = callRe.exec(body))) {
+      const argText = cm[2];
+      let base;
+      if (argText.indexOf("data.data") === 0) base = segments(argText.slice(9));
+      else {
+        const al = localsByScope.get(sc).concat(member).find((a) => a.name === argText);
+        if (!al) continue;
+        base = al.base;
+      }
+      const def = methodBody(cm[1]);
+      if (!def || !def.params[0]) continue;
+      scan(def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0], false);
+    }
   }
   // `this._X = data.data` dùng được ở mọi hàm trong file -> quét cả file, gán về lệnh đã khai báo nó
   for (const a of member) scan(0, src.length, esc(a.name) + "(?![A-Za-z0-9_$])", a.cmd, a.base, a.name, false);
