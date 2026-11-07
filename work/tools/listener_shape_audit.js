@@ -1,0 +1,254 @@
+// listener_shape_audit.js — bug class "handler giả/thiếu trường ⇒ client đọc thẳng ⇒ listener văng
+// 'Có lỗi khi hiển thị dữ liệu' / màn trống" (#182; J117 để lại: GroupFightInfo `g3.js:50 () => ({})`
+// mà war/JoinWarView.js:161 đọc `_myData.group.icon` không guard).
+//
+// check_paths/shape_audit chỉ kiểm field CẤP 1 có/đúng dạng. File này kiểm ĐƯỜNG DẪN SÂU:
+//   - quét MỌI file client có `EventDispatcher.addListener(SVRCMD.X, function (cmd, data) {...})`;
+//   - trong thân listener (và qua biến gán từ reply: `this._X = data.data` → `this._X.a.b`) lấy các
+//     chuỗi truy cập `data.data.a.b`, `data.data.a[i].b`, bỏ chỗ client đã guard (`&&`, `||`, `?:` cùng
+//     dòng hoặc nằm trong khối `if (root...)`);
+//   - gọi chính lệnh đó qua WebSocket bằng tài khoản MỚI và tài khoản CÓ BANG;
+//   - ĐỎ khi một khúc GIỮA của đường dẫn là undefined/null — đúng chỗ client sẽ văng TypeError và
+//     EventDispatcher báo "Có lỗi khi hiển thị dữ liệu" (EventDispatcher.js:305).
+// Index động (`[i]`) được đi xuyên: mảng rỗng ⇒ không kết luận (không có phần tử để đọc).
+//
+// usage: MOCK_PORT=55400 node work/tools/listener_shape_audit.js     exit 0 = xanh
+const fs = require("fs");
+const path = require("path");
+const WSC = require("./ws_client");
+
+const PORT = Number(process.env.MOCK_PORT || 8899);
+const SRC = path.join(__dirname, "../client/src");
+const ROOT = path.join(__dirname, "..");
+
+// Reply "RỖNG HỢP LỆ" theo đúng code client: client tự kiểm trước khi đọc sâu, nên null/[] ở đây KHÔNG
+// phải lỗi. Mỗi mục phải dẫn được dòng client làm bằng chứng (không phải danh sách miễn trừ tuỳ ý).
+const ABSENT_OK = {
+  // UnionView.js:46 `if (this._data.playerGroup)` + UnionManageView.js:52 đọc trong nhánh đã có bang;
+  // tài khoản chưa có bang ⇒ playerGroup/group = null là dạng rỗng HỢP LỆ (zz_guild.js:44).
+  PlayerGroupInfo: (d) => d && d.playerGroup === null && d.group === null,
+};
+
+// ---------- 1. file client + listener của từng lệnh ----------
+const FILES = [];
+(function walk(d) {
+  for (const f of fs.readdirSync(d)) {
+    const p = path.join(d, f);
+    if (fs.statSync(p).isDirectory()) walk(p);
+    else if (f.endsWith(".js")) FILES.push(p);
+  }
+})(SRC);
+
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const rel = (f) => path.relative(ROOT, f);
+
+// Thân hàm callback của mỗi addListener(SVRCMD.X, function (cmd, data) { ... })
+function callbackScopes(src) {
+  const out = [];
+  const re = /addListener\(\s*SVRCMD\.([A-Za-z0-9_]+)\s*,/g;
+  let m;
+  while ((m = re.exec(src))) {
+    const after = src.slice(m.index, m.index + 500);
+    const fm = /function\s*\([^)]*\)\s*\{/.exec(after);
+    if (!fm) continue;
+    const start = m.index + fm.index + fm[0].length;
+    let depth = 1, i = start;
+    for (; i < src.length && depth > 0; i++) {
+      if (src[i] === "{") depth++;
+      else if (src[i] === "}") depth--;
+    }
+    out.push({ cmd: m[1], start, end: i - 1 });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+// chuỗi truy cập -> khúc đường dẫn. `["Beasts"]` = khoá thật ; `[i]`/`[k.id]` = index động (null)
+function segments(s) {
+  const out = [];
+  const re = /\.[A-Za-z_$][A-Za-z0-9_$]*|\[\s*([^\]]*)\s*\]/g;
+  let m;
+  while ((m = re.exec(s))) {
+    if (m[0][0] === ".") { out.push(m[0].slice(1)); continue; }
+    const inside = (m[1] || "").trim();
+    const lit = /^(["'])(.*)\1$/.exec(inside);
+    if (lit) out.push(lit[2]);
+    else out.push(null); // index/khoá động
+  }
+  return out;
+}
+
+// `this._x = data.data(.a.b)` trong một thân callback
+function replyAliases(body) {
+  const out = [];
+  const re = /(this\.[A-Za-z0-9_$]+|[A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[\s*[^\]]*\s*\])*)/g;
+  let m;
+  while ((m = re.exec(body))) out.push({ name: m[1], base: segments(m[2]) });
+  return out;
+}
+
+// ---------- 2. khối `if (cond)` bao quanh từng dòng (client đã guard chưa) ----------
+function guardStacks(src) {
+  const stacks = [];
+  const stack = [];
+  let line = 0, i = 0, buf = "";
+  let inStr = null, inLineC = false, inBlockC = false;
+  while (i < src.length) {
+    const ch = src[i], nx = src[i + 1];
+    if (ch === "\n") { stacks[line] = stack.slice(); line++; buf = buf.slice(-400); inLineC = false; i++; continue; }
+    if (inLineC) { i++; continue; }
+    if (inBlockC) { if (ch === "*" && nx === "/") { inBlockC = false; i += 2; continue; } i++; continue; }
+    if (inStr) { if (ch === "\\") { i += 2; continue; } if (ch === inStr) inStr = null; i++; continue; }
+    if (ch === "/" && nx === "/") { inLineC = true; i += 2; continue; }
+    if (ch === "/" && nx === "*") { inBlockC = true; i += 2; continue; }
+    if (ch === '"' || ch === "'") { inStr = ch; i++; continue; }
+    if (ch === "{") { const m = /if\s*\(([^{}]*)\)\s*$/.exec(buf); stack.push(m ? m[1] : null); }
+    else if (ch === "}") stack.pop();
+    buf += ch;
+    i++;
+  }
+  stacks[line] = stack.slice();
+  return stacks;
+}
+
+// ---------- 3. quét tĩnh ----------
+const CANDIDATES = [];
+for (const file of FILES) {
+  const src = fs.readFileSync(file, "utf8");
+  if (!/addListener\(\s*SVRCMD\./.test(src)) continue;
+  const scopes = callbackScopes(src);
+  if (!scopes.length) continue;
+  const stacks = guardStacks(src);
+  const inner = (at) => scopes.filter((s) => s.start < at && at < s.end).length > 0;
+
+  const isGuarded = (lineNo, rootText, firstSeg) => {
+    const conds = stacks[lineNo - 1] || [];
+    return conds.some((c) => c && (c.includes(rootText + "." + firstSeg)
+      || new RegExp("(^|[^\\w$.])" + esc(rootText) + "\\b").test(c)));
+  };
+
+  const scan = (from, to, rootRe, cmd, base, rootText, skipNested) => {
+    const text = src.slice(from, to);
+    const re = new RegExp(rootRe + "((?:\\.[A-Za-z_$][A-Za-z0-9_$]*|\\[[^\\]]*\\])+)", "g");
+    let m;
+    while ((m = re.exec(text))) {
+      const at = from + m.index;
+      if (skipNested && inner(at)) continue; // chuỗi này thuộc listener LỒNG bên trong
+      const segs = base.concat(segments(m[1]));
+      if (segs.length < 2) continue; // 1 khúc: `data.data.x` — check_paths lo
+      const lineNo = src.slice(0, at).split("\n").length;
+      const lineStart = src.lastIndexOf("\n", at) + 1;
+      const lineEnd = src.indexOf("\n", at) === -1 ? src.length : src.indexOf("\n", at);
+      const line = src.slice(lineStart, lineEnd);
+      if (/&&|\|\||\?/.test(line.slice(0, at - lineStart))) continue; // cùng dòng đã guard
+      if (isGuarded(lineNo, rootText, segs[0])) continue; // trong khối `if (root...)`
+      CANDIDATES.push({ cmd, path: segs, file: rel(file), line: lineNo, src: line.trim().slice(0, 110) });
+    }
+  };
+
+  const member = [];
+  for (const sc of scopes) {
+    const body = src.slice(sc.start, sc.end);
+    for (const a of replyAliases(body)) {
+      if (/^this\./.test(a.name)) member.push({ ...a, cmd: sc.cmd });
+      else scan(sc.start, sc.end, esc(a.name) + "(?![A-Za-z0-9_$])", sc.cmd, a.base, a.name, true);
+    }
+    scan(sc.start, sc.end, "data\\.data", sc.cmd, [], "data.data", true);
+  }
+  // `this._X = data.data` dùng được ở mọi hàm trong file -> quét cả file, gán về lệnh đã khai báo nó
+  for (const a of member) scan(0, src.length, esc(a.name) + "(?![A-Za-z0-9_$])", a.cmd, a.base, a.name, false);
+}
+
+const byKey = new Map(); // (lệnh, đường dẫn) -> chỗ đọc đầu tiên, làm bằng chứng
+for (const c of CANDIDATES) {
+  const key = c.cmd + "|" + c.path.map((x) => (x === null ? "[]" : x)).join(".");
+  if (!byKey.has(key)) byKey.set(key, c);
+}
+const LIST = [...byKey.values()];
+const CMD_COUNT = new Set(LIST.map((x) => x.cmd)).size;
+
+// ---------- 4. gọi lệnh qua WS: tài khoản mới + tài khoản có bang ----------
+const auth = (api, body) => fetch(`http://127.0.0.1:${PORT}/auth?api=${api}`, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+}).then((r) => r.json());
+
+const stamp = () => Date.now() + "" + Math.floor(Math.random() * 1e4);
+async function newSession(label) {
+  const user = "lsa_" + label + "_" + stamp();
+  const up = await auth("signup", [user, "pw_" + user]);
+  if (!Array.isArray(up)) throw new Error("signup lỗi: " + JSON.stringify(up));
+  const c = await WSC.connect(PORT, { defaultTimeoutMs: 8000 });
+  const login = await c.ask("Login", [up[0], up[1], 0]);
+  if (login && login.error) throw new Error("Login lỗi (" + label + "): " + JSON.stringify(login.error));
+  return { c, me: Number((login.data || {}).player_id || 0) };
+}
+const kindOf = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : typeof v);
+const shown = (segs) => segs.map((x) => (x === null ? "[]" : x)).join(".");
+const SKIP = 0; // không kết luận được (index động trên mảng rỗng / giá trị vô hướng)
+
+// trả về: {bad: <khúc hỏng>} | null (đủ dữ liệu để client đọc)
+function checkPath(data, segs) {
+  let cur = data;
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    const last = i === segs.length - 1;
+    if (seg === null) {
+      // index động: chỉ đi xuyên khi có phần tử để đọc
+      if (Array.isArray(cur)) { if (!cur.length) return SKIP; cur = cur[0]; continue; }
+      if (cur && typeof cur === "object") {
+        const vals = Object.keys(cur).map((k) => cur[k]);
+        if (!vals.length) return SKIP;
+        cur = vals[0];
+        continue;
+      }
+      return SKIP;
+    }
+    const nxt = cur == null ? undefined : cur[seg];
+    if (!last && nxt == null) return { bad: segs.slice(0, i + 1), missing: nxt };
+    if (!last && typeof nxt !== "object") return SKIP; // số/chuỗi: đọc .x ra undefined nhưng KHÔNG văng
+    cur = nxt;
+  }
+  return null;
+}
+
+let fails = 0;
+const checked = { cmds: 0, paths: 0 };
+
+async function runSession(tag, s) {
+  for (const cmd of [...new Set(LIST.map((x) => x.cmd))]) {
+    const reply = await s.c.ask(cmd, []);
+    if (!reply || reply.timeout || reply.error) continue; // lỗi rõ ràng là việc của error_audit
+    checked.cmds++;
+    if (ABSENT_OK[cmd] && ABSENT_OK[cmd](reply.data)) continue;
+    for (const cand of LIST) {
+      if (cand.cmd !== cmd) continue;
+      checked.paths++;
+      const bad = checkPath(reply.data, cand.path);
+      if (bad === SKIP || !bad) continue;
+      fails++;
+      console.log("FAIL  [" + tag + "] " + cmd + " " + shown(cand.path) + " — khúc `" + shown(bad.bad) + "`=" + kindOf(bad.missing)
+        + ", client đọc thẳng " + cand.file + ":" + cand.line + " (" + cand.src + ")");
+    }
+  }
+}
+
+(async () => {
+  const fresh = await newSession("new");
+  await runSession("mới", fresh);
+
+  const gUser = "lsa_guild_" + stamp();
+  const up = await auth("signup", [gUser, "pw_" + gUser]);
+  const g = await WSC.connect(PORT, { defaultTimeoutMs: 8000 });
+  const login2 = await g.ask("Login", [up[0], up[1], 0]);
+  if (login2 && login2.error) throw new Error("Login (bang) lỗi: " + JSON.stringify(login2.error));
+  const made = await g.ask("CreateGroup", ["LsaBang" + String(Date.now()).slice(-5), 20806]);
+  if (made && made.error) console.log("note  không tạo được bang: " + JSON.stringify(made.error));
+  await runSession("có bang", { c: g });
+
+  fresh.c.close(); g.close();
+  console.log("");
+  console.log("listener_shape_audit: " + CANDIDATES.length + " chỗ đọc sâu không guard / " + LIST.length + " đường dẫn / " + CMD_COUNT
+    + " lệnh nghe; " + checked.cmds + " lượt gọi (tài khoản mới + có bang)");
+  console.log(fails ? "listener_shape_audit: " + fails + " ĐỎ — client sẽ văng 'Có lỗi khi hiển thị dữ liệu'"
+    : "listener_shape_audit: XANH — mọi đường dẫn client đọc thẳng đều có dữ liệu");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log("FAIL  " + ((e && e.stack) || e)); process.exit(1); });

@@ -158,6 +158,19 @@ else
   mark FAIL "shape_audit" "$(echo "$SH_OUT" | grep -c '^FAIL') sai dạng — xem log"
 fi
 
+log "---- listener_shape_audit ----"
+# #182 (J118): loại lỗi "handler giả/thiếu trường ⇒ client đọc thẳng ⇒ listener văng 'Có lỗi khi hiển
+# thị dữ liệu' / màn trống". shape_audit chỉ kiểm field CẤP 1; bước này suy đường dẫn SÂU client đọc
+# không guard (`data.data.a.b`, `this._X = data.data` rồi `this._X.a.b`) từ chính listener, rồi gọi lệnh
+# bằng tài khoản MỚI + tài khoản CÓ BANG. Đối chứng âm: bỏ `opponent: []` ở zz_fix_lists.js ⇒ 4 ĐỎ.
+LS_OUT="$(node listener_shape_audit.js 2>&1)"; LS_RC=$?
+log "$LS_OUT"
+if [ "$LS_RC" = "0" ]; then
+  mark PASS "listener_shape_audit" "$(echo "$LS_OUT" | grep -oE '[0-9]+ đường dẫn / [0-9]+ lệnh nghe' | head -1) sạch"
+else
+  mark FAIL "listener_shape_audit" "$(echo "$LS_OUT" | grep -c '^FAIL') đường dẫn client đọc thẳng bị undefined/null — xem log"
+fi
+
 log "---- delta_audit ----"
 DA_OUT="$(node delta_audit.js 2>&1)"; DA_RC=$?
 log "$DA_OUT"

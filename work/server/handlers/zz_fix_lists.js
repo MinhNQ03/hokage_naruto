@@ -17,8 +17,12 @@ const SOUL_AMOUNT = 20; // "×20" in ShopBoRen.addItems
 const store = require("../beast_store");
 
 // --- Guild war opponent (UnionWarView / CrossUnionWarView init_prepare read data.group.name, server_id).
+// #182 (listener_shape_audit): listener JoinWarView.js:427 / CrossJoinWarView.js:431 đọc
+// `_opponentData.opponent.length` KHÔNG guard trước khi dựng đội hình, nên dù chưa có đối thủ thật
+// thì phải trả MẢNG RỖNG (dạng rỗng client chịu được, không bịa thành viên nào), thiếu `opponent` là văng.
 function opponentGroup(cross) {
   return {
+    opponent: [],
     group: {
       id: cross ? 9002 : 9001,
       name: cross ? "Làng Sương Mù" : "Làng Cát",

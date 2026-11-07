@@ -1,6 +1,7 @@
 // Group 3 mock handlers (GetPlayerId .. ReadMessage). Shapes come from client listeners in work/client/src.
 // Fight-replay commands are not handled here (see report). Values are safe empties or minimal valid state.
 const NOW = () => Math.floor(Date.now() / 1000);
+const { E } = require("../errors");
 const empty = () => ({});
 
 module.exports = {
@@ -47,7 +48,10 @@ module.exports = {
   GroupEventLogs: () => ({ logs: [] }),
   GroupFightHistoryInfo: () => ({ history: [] }),
   GroupFightHistorys: () => ({ history: [] }),
-  GroupFightInfo: () => ({}),
+  // #182 (listener_shape_audit): listener war/JoinWarView.js:161,163,325,525 đọc `_myData.group.icon|
+  // name|id` và `_myData.opponent.length` không guard — `{}` làm listener văng "Có lỗi khi hiển thị dữ
+  // liệu" (màn trống). Bang chiến chưa model ⇒ lỗi tiếng Việt rõ (error_42000) thay vì `{}`.
+  GroupFightInfo: () => E.unsupported("Bang chiến"),
   GroupFightStatus: () => ({ status: 0, change_time: 0 }),
   GroupMembers: () => ({ members: [] }),
   GroupRank: () => ({ groups: [] }),
