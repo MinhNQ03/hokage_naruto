@@ -6,6 +6,27 @@
 // nên các hàm ở đây chỉ được GỌI lúc người dùng bấm/chuyển trang, khi mọi thứ đã có.
 "use strict";
 
+// Đổi thưởng (types 15): conditions "lượt;VIP;type,item,amount-type,item,amount" — đúng luật ở
+// work/server/events_schema.js (types 15). Hai hàm này thuần (không đụng DOM) để test bằng node.
+function exchangeParse(str) {
+  const parts = String(str == null ? "" : str).split(";");
+  const times = parseInt(parts[0], 10);
+  const vip = parseInt(parts[1], 10);
+  const items = [];
+  String(parts[2] || "").split("-").forEach((seg) => {
+    const f = seg.split(",").map((x) => parseInt(x.trim(), 10));
+    if (f.length === 3 && f.every((n) => Number.isFinite(n))) items.push({ type: f[0], item_id: f[1], amount: f[2] });
+  });
+  return { times: Number.isFinite(times) ? times : 1, vip: Number.isFinite(vip) ? vip : 0, items };
+}
+
+function exchangeBuild(obj) {
+  const o = obj || {};
+  const num = (v, d) => (v === "" || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Math.trunc(Number(v)));
+  const items = (o.items || []).map((r) => [num(r.type, 0), num(r.item_id, 0), num(r.amount, 0)].join(","));
+  return num(o.times, 1) + ";" + num(o.vip, 0) + ";" + items.join("-");
+}
+
 // ---------- helper dùng chung cho các trang T7b ----------
 // Loại phần thưởng = numbering ActiveItem của client (xem work/admin/lib/rewards.js).
 const REWARD_TYPES = [
@@ -696,7 +717,11 @@ async function pageCycle(meta) {
         (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
         '<button type="button" class="btn btn-sm" id="cycAdd">+ Thêm sự kiện</button>' +
         '<span class="muted">Thẻ 1 Ưu Đãi Nạp · 2 Phúc Lợi Ngày · 3 Đổi Thưởng · 4 Thử Thách</span></div>' +
-        '<p class="form-ok" id="cycMsg"></p>'
+        '<p class="form-ok" id="cycMsg"></p>' +
+        '<div class="cyc-savebar" style="position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;' +
+        'margin-top:10px;padding:8px 0;background:var(--card);border-top:1px solid var(--border)">' +
+        '<button type="button" class="btn btn-primary" id="cycSaveBar"' + (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
+        '<span class="badge admin" id="cycDirty" style="display:none">Có thay đổi chưa lưu</span></div>'
       : '<p class="card-sub">' + esc(f.note || "Chưa có file lịch sự kiện.") + "</p>" +
         '<p class="card-sub">Đường dẫn sẽ dùng: <span class="mono">' + esc(f.path) + "</span></p>") + "</div>";
 
@@ -757,7 +782,10 @@ async function pageCycle(meta) {
     return Math.floor((Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0)) - 7 * 3600 * 1000) / 1000);
   };
 
+  // Đổi thưởng (types 15): khối "Đổi bằng" thay cho ô conditions thô; đọc sẵn từ conditions cũ.
+  const setDirty = (on) => { const b = $("#cycDirty"); if (b) b.style.display = on ? "" : "none"; };
   const paint = () => {
+    const EXS = CYC.rows.map((e) => exchangeParse(e.conditions));
     $("#cycRows").innerHTML = CYC.rows.map((e, i) =>
       '<div class="card" data-ev="' + i + '" style="background:#101a25">' +
         '<div class="toolbar"><div class="field"><label>ID</label>' +
@@ -772,8 +800,15 @@ async function pageCycle(meta) {
             t.types + " — " + esc(t.label) + (t.advance ? "" : " (chưa có đường tăng)") + "</option>").join("") + "</select></div>" +
           '<div class="field"><label>Chu kỳ</label><select class="cyc-cycle">' +
           CYC.meta.cycles.map((c) => '<option value="' + esc(c.cycle) + '"' + (c.cycle === e.cycle ? " selected" : "") + ">" + esc(c.cycle) + " — " + esc(c.label) + "</option>").join("") + "</select></div>" +
-          '<div class="field"><label>Mốc nhận (conditions)</label>' +
+          '<div class="field cyc-cond-wrap"' + (e.types === 15 ? ' style="display:none"' : "") + '><label>Mốc nhận (conditions)</label>' +
           '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div></div>' +
+        '<div class="cyc-exch"' + (e.types === 15 ? "" : ' style="display:none"') + ">" +
+          '<div class="toolbar"><div class="field"><label>Lượt đổi tối đa</label>' +
+          '<input class="cyc-ex-times" type="number" min="0" step="1" value="' + EXS[i].times + '" style="width:120px"></div>' +
+          '<div class="field"><label>VIP tối thiểu</label>' +
+          '<input class="cyc-ex-vip" type="number" min="0" step="1" value="' + EXS[i].vip + '" style="width:120px"></div></div>' +
+          '<div class="field" style="margin-top:8px"><label>Vật phẩm cần DÙNG để đổi (mỗi lượt trừ đủ các dòng này)</label>' +
+          '<div id="cycExch' + i + '"></div></div></div>' +
         '<div class="toolbar"><div class="field"><label>Bắt đầu (giờ VN)</label>' +
           '<input class="cyc-from" maxlength="16" value="' + esc(vnText(e.from)) + '" style="width:150px" placeholder="2026-10-25 23:00"></div>' +
           '<div class="field"><label>Kết thúc (giờ VN)</label>' +
@@ -788,14 +823,29 @@ async function pageCycle(meta) {
           '<input class="cyc-why" maxlength="500" value="' + esc(e.why) + '"></div>' +
       "</div>").join("") || '<div class="empty">Chưa có sự kiện nào.</div>';
     CYC.rows.forEach((e, i) => mountRewards("cycRewards" + i, e.rewards, { empty: true }));
+    CYC.rows.forEach((e, i) => mountRewards("cycExch" + i, e.types === 15 ? EXS[i].items : [], { empty: true, note: "Đủ các dòng này mới đổi được 1 lượt." }));
+    // Đổi types ⇒ hiện/ẩn ngay khối đổi thưởng. Rời khỏi types 15 mà ô conditions còn chuỗi đổi thưởng ⇒ về mốc "1".
+    $$("#cycRows .cyc-types").forEach((s) => s.addEventListener("change", () => {
+      const box = s.closest("[data-ev]");
+      const ex = Number(s.value) === 15;
+      box.querySelector(".cyc-cond-wrap").style.display = ex ? "none" : "";
+      box.querySelector(".cyc-exch").style.display = ex ? "" : "none";
+      const cond = box.querySelector(".cyc-cond");
+      if (!ex && cond.value.includes(";")) cond.value = "1";
+    }));
     $$("#cycRows [data-del]").forEach((b) => b.addEventListener("click", () => {
       CYC.rows.splice(Number(b.dataset.del), 1);
       paint();
+      setDirty(true);
     }));
     renderCycGroups();
   };
   paint();
   mountCycleTools();
+  // Mọi thay đổi trong danh sách (gõ, chọn, bấm thêm/xoá dòng) ⇒ đánh dấu chưa lưu.
+  $("#cycRows").addEventListener("input", () => setDirty(true));
+  $("#cycRows").addEventListener("change", () => setDirty(true));
+  $("#cycRows").addEventListener("click", () => setDirty(true));
 
   // Đọc lại toàn bộ ô nhập -> danh sách sự kiện gửi lên server.
   const collect = () => CYC.rows.map((e, i) => {
@@ -807,7 +857,9 @@ async function pageCycle(meta) {
       kind: Number(box.querySelector(".cyc-kind").value),
       types: Number(box.querySelector(".cyc-types").value),
       cycle: box.querySelector(".cyc-cycle").value,
-      conditions: box.querySelector(".cyc-cond").value.trim(),
+      conditions: Number(box.querySelector(".cyc-types").value) === 15
+        ? exchangeBuild({ times: box.querySelector(".cyc-ex-times").value, vip: box.querySelector(".cyc-ex-vip").value, items: collectRewards("cycExch" + i) })
+        : box.querySelector(".cyc-cond").value.trim(),
       from: vnParse(box.querySelector(".cyc-from").value),
       to: vnParse(box.querySelector(".cyc-to").value),
       sort: Number(box.querySelector(".cyc-sort").value || 0),
@@ -826,7 +878,11 @@ async function pageCycle(meta) {
       rewards: [{ type: 3, item_id: 0, amount: 1000 }],
     });
     paint();
+    setDirty(true);
   });
+
+  // Thanh lưu ghim đáy: bấm = đúng nút "Lưu lịch sự kiện" cũ (cùng kiểm quyền, lý do, ghi file).
+  $("#cycSaveBar").addEventListener("click", () => $("#cycSave").click());
 
   $("#cycSave").addEventListener("click", async () => {
     if (!guardWrite()) return;
@@ -842,6 +898,7 @@ async function pageCycle(meta) {
         rewards: Array.isArray(e.rewards) ? e.rewards.map((r) => ({ type: Number(r.type), item_id: Number(r.item_id) || 0, amount: Number(r.amount) || 1 })) : [],
       }));
       paint();
+      setDirty(false);
       const changed = out.changes.map((c) => "#" + c.id + " " + c.action + (c.fields ? " (" + c.fields.join(", ") + ")" : "")).join("; ");
       toast("Đã lưu " + out.events_file.count + " sự kiện");
       msg.textContent = "Đã ghi file lịch sự kiện (" + out.events_file.count + " sự kiện, nhật ký GM #" + out.audit.id + ")" +
@@ -1499,3 +1556,5 @@ window.T7B_PAGES = {
   battlepass: pageBattlepass,
   setting: pageSetting,
 };
+
+if (typeof module !== "undefined") module.exports = { exchangeParse, exchangeBuild };
