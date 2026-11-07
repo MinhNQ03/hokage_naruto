@@ -154,11 +154,33 @@ function scanExtern(absPath, from, to, rootRe, cmd, base, rootText) {
 // Đếm số chỗ `new Class(` trong toàn client: chỉ class có ĐÚNG 1 chỗ dựng mới quy được reply truyền vào
 // (nhiều chỗ dựng thì không biết tham số ở chỗ này có phải reply không — vd TrainView dựng từ nhiều màn).
 const NEW_COUNT = new Map();
+// Định nghĩa method toàn client: tên -> danh sách file (`name : function (`). Chỉ tên có ĐÚNG 1 định
+// nghĩa mới quy được reply truyền vào (vd `Player.updateTails(data.data.beast)`), tránh `update`/`init`.
+const METHOD_FILES = new Map();
 for (const f of FILES) {
   const text = fs.readFileSync(f, "utf8");
   const re = /new\s+([A-Z][A-Za-z0-9_$]*)\s*\(/g;
   let m;
   while ((m = re.exec(text))) NEW_COUNT.set(m[1], (NEW_COUNT.get(m[1]) || 0) + 1);
+  const dre = /([A-Za-z_$][A-Za-z0-9_$]*)\s*:\s*function\s*\(/g;
+  while ((m = dre.exec(text))) {
+    const arr = METHOD_FILES.get(m[1]) || [];
+    if (arr.indexOf(f) === -1) arr.push(f);
+    METHOD_FILES.set(m[1], arr);
+  }
+}
+// Thân `name : function (p) {...}` của định nghĩa DUY NHẤT trong client.
+function uniqueMethodBody(name) {
+  const files = METHOD_FILES.get(name);
+  if (!files || files.length !== 1) return null;
+  const abs = files[0];
+  const text = (EXTERN.get(abs) || { text: fs.readFileSync(abs, "utf8") }).text;
+  const m = new RegExp("[\\s,]" + esc(name) + "\\s*:\\s*function\\s*\\(([^)]*)\\)\\s*\\{").exec(text);
+  if (!m) return null;
+  const pstart = m.index + m[0].length;
+  let depth = 1, j = pstart;
+  for (; j < text.length && depth > 0; j++) { if (text[j] === "{") depth++; else if (text[j] === "}") depth--; }
+  return { abs, params: m[1].split(",").map((x) => x.trim()), start: pstart, end: j - 1 };
 }
 const CLASS_FILE = new Map();
 for (const f of FILES) {
@@ -272,6 +294,26 @@ for (const file of FILES) {
       const def = ctorBody(cls);
       if (!def || !def.params[0]) continue;
       scanExtern(cls, def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0]);
+    }
+  }
+  // Reply đưa vào MODEL dùng chung: `Player.updateTails(data.data.beast)`, `gamePlayer.setX(g)` -> quét
+  // thân method đó (chỉ tên có đúng 1 định nghĩa trong client) với root là tham số.
+  for (const sc of scopes) {
+    const body = src.slice(sc.start, sc.end);
+    const mdlRe = /(?!this\b)([A-Za-z_$][A-Za-z0-9_$]*)\s*\.\s*([A-Za-z0-9_$]+)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|[A-Za-z_$][A-Za-z0-9_$.]*)\s*[,)]/g;
+    let mm;
+    while ((mm = mdlRe.exec(body))) {
+      const argText = mm[3];
+      let base;
+      if (argText.indexOf("data.data") === 0) base = segments(argText.slice(9));
+      else {
+        const al = localsByScope.get(sc).concat(member).find((a) => a.name === argText);
+        if (!al) continue;
+        base = al.base;
+      }
+      const def = uniqueMethodBody(mm[2]);
+      if (!def || !def.params[0]) continue;
+      scanExtern(def.abs, def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0]);
     }
   }
   // `this._X = data.data` dùng được ở mọi hàm trong file -> quét cả file, gán về lệnh đã khai báo nó
