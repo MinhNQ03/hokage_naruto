@@ -1,0 +1,3 @@
+J104 — sửa TEST t29b (không phải game). Clone này, nhánh task/T29b-daily-tasks. Chỉ sửa work/tools/tests/t29b_daily_tasks.js.
+Trong regress (regress.sh export MOCK_RESET=1, DB test bị xoá) test chết: `insert or update on table "admin_audit_log" violates foreign key constraint "admin_audit_log_admin_id_fkey"` — test dùng console GM/adjust với admin_id giả định đã có. Sửa: test tự tạo admin của chính nó trong schema của nó trước khi dùng adjust (làm như tests/t11d_guild.js hoặc work/admin/test), không dựa DB có sẵn; restart mock (nếu có) đặt MOCK_RESET "".
+Kiểm: `MOCK_RESET=1 MOCK_PORT=54200 PGDATABASE=ninja_test node work/tools/tests/t29b_daily_tasks.js` xanh 2 lần liên tiếp. Commit, 3 dòng vào cuối work/tools/reports/T29b.md rồi DỪNG.

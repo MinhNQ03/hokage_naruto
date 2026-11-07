@@ -32,6 +32,7 @@ Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/
 - `deepseek-v4-pro`: chỉ khi flash làm ẩu 2 lần cho cùng một việc; ghi lý do vào LESSONS.
 - Song song mặc định: hai job sửa TẬP FILE RỜI ⇒ mỗi job một clone (`newjob.sh <tên> <nhánh mới> <nhánh gốc>`), slot click / MOCK_PORT / schema riêng, prompt ghi rõ file nào job kia đang sửa (cấm đụng). Chỉ nối đuôi khi chung file. Gộp bằng merge lúc review. Tối đa 2 job có Chrome cùng lúc (RAM).
 - Chạy job: `work/tools/dsh/rerun_on_api_error.sh <clone> <label> <prompt-file>` (tự chạy lại khi API DeepSeek lỗi 500/STREAM_CLOSED).
+- Theo dõi/dừng job bằng PID (`$!` của wrapper, `stop_job.sh <clone>`), KHÔNG `pgrep -f`/`pkill -f` theo chuỗi: lệnh shell của chính Claude chứa cùng chuỗi ⇒ tự giết mình (exit 144, 2026-11-07 ×3).
 - Làm tiếp việc dở: chạy job trong CHÍNH clone có thay đổi chưa commit, prompt nêu rõ "đã có diff X, giữ phần đúng".
 
 ## 4. Prompt DeepSeek (≤ 25 dòng, một job = một việc)
