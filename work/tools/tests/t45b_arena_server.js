@@ -128,6 +128,29 @@ const hist = (s) => s.ask("ArenaFightHistory", []).then((r) => D(r).history || [
     const dn = D(N.r);
     check(!errOf(N.r) && (dn.isWin === 1) === JSON.parse(dn.fight_data).result && dn.settled === true, "không ép kết quả: isWin khớp biên bản", JSON.stringify(errOf(N.r) || { w: dn.isWin }));
 
+    // ---- (5b) ledger: lệnh KHÁC đổi tiền trong lúc ArenaFight còn chờ worker ⇒ không ghi trùng ----
+    {
+      const foeL = await pickFoe();
+      await s.ask("ClearArenaFightCD", []);
+      await s.ask("PlayerArenaInfo", [foeL.fighter_id]);
+      await sleep(600); // đợi ghi DB các lệnh trước xong
+      const stone0 = Number((D(await s.ask("PlayerInfo", [])).player_attr || {}).stone);
+      const maxId = Number((await sql("SELECT COALESCE(MAX(id),0) m FROM ledger WHERE character_id = $1", [id], SCHEMA))[0].m);
+      // Gửi liền hai lệnh, KHÔNG chờ reply ArenaFight: ClearArenaFightCD trừ kim cương khi reply Fight chưa về.
+      const pf = s.ask("ArenaFight", [foeL.fighter_id, "FIGHT_SCENE", "", 2, "rqL" + Date.now(), "LOSE"]);
+      const pc = s.ask("ClearArenaFightCD", []);
+      const [rf, rc] = await Promise.all([pf, pc]);
+      await sleep(1200);
+      const rows = await sql("SELECT cmd, kind, before, after, delta FROM ledger WHERE character_id = $1 AND id > $2 ORDER BY id", [id, maxId], SCHEMA);
+      const st = rows.filter((x) => x.kind === "stone");
+      const stone1 = Number((D(await s.ask("PlayerInfo", [])).player_attr || {}).stone);
+      check(!errOf(rf) && !errOf(rc), "ledger: ArenaFight + ClearArenaFightCD gửi liền đều thành công", JSON.stringify([errOf(rf), errOf(rc)]));
+      const keys = rows.map((x) => [x.cmd, x.kind, x.before, x.after].join("|"));
+      check(new Set(keys).size === keys.length, "ledger: không có dòng trùng (cmd/kind/before/after)", keys.join(" ; "));
+      check(st.length === 1 && st[0].cmd === "ClearArenaFightCD", "ledger: đúng 1 dòng kim cương, thuộc ClearArenaFightCD", JSON.stringify(st));
+      check(st.reduce((a, x) => a + Number(x.delta), 0) === stone1 - stone0, "ledger: tổng delta kim cương = số dư đổi (" + stone0 + " → " + stone1 + ")", JSON.stringify(st));
+    }
+
     // ---- (6) hết lượt vẫn chặn như cũ ----
     let blocked = null;
     for (let i = 0; i < 4; i += 1) {

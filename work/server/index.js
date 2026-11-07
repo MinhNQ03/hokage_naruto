@@ -398,7 +398,7 @@ wss.on("connection", (ws, req) => {
     // trận). Phần ĐỒNG BỘ của handler đã chạy (đã tiêu lượt…); ở đây trả quyền cho vòng lặp, khi Promise xong
     // thì VÀO LẠI đúng state của người chơi, gọi `done` để chốt kết quả rồi chạy đúng đường hậu xử lý như mọi
     // lệnh khác. Handler khác không bị ảnh hưởng (kết quả không có `__async` đi thẳng `finish` như cũ).
-    const finish = (result, prev, prevPlayer, prevServer) => {
+    const finish = (result, prev, prevPlayer, prevServer, cap) => {
       // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
       // a command that failed must not advance anything, so this runs only for a successful reply.
       const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
@@ -468,6 +468,9 @@ wss.on("connection", (ws, req) => {
     };
     if (result && typeof result === "object" && result.__async) {
       const pend = result;
+      // Phần ĐỒNG BỘ (tiêu lượt…) ghi NGAY với cap lúc đầu; phần chốt sau khi chờ dùng cap CHỤP LẠI trước
+      // `done` — nếu không, lệnh khác của cùng người chơi chạy trong lúc chờ sẽ bị ghi ledger trùng.
+      persist.after(connState, name, params, cap);
       S.setState(prev);
       global.__player = prevPlayer;
       global.__server_id = prevServer;
@@ -477,6 +480,7 @@ wss.on("connection", (ws, req) => {
         global.__player = connState.attr;
         global.__server_id = connState.server_id || 0;
         let r2;
+        const cap2 = persist.capture(connState);
         try {
           r2 = pend.done(o.v, o.err);
         } catch (e) {
@@ -484,11 +488,11 @@ wss.on("connection", (ws, req) => {
           logError(name, params, e, connState.player.id || null);
           r2 = E.server();
         }
-        finish(r2, prev2, prevPlayer2, prevServer2);
+        finish(r2, prev2, prevPlayer2, prevServer2, cap2);
       });
       return;
     }
-    finish(result, prev, prevPlayer, prevServer);
+    finish(result, prev, prevPlayer, prevServer, cap);
   });
 });
 
