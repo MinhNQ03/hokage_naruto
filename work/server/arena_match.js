@@ -25,6 +25,9 @@
 //
 // Module này không đọc state toàn cục: mọi hàm nhận ĐÚNG state của nhân vật (`st`), vì clearFor/sweep
 // chạy cho nhân vật vừa rớt kết nối, không phải nhân vật của lệnh đang chạy.
+// #169: dòng lịch sử của NGƯỜI BỊ ĐÁNH cần biết người đó có đang online không (`S.onlineState` — chỉ
+// tra sổ đăng ký, KHÔNG đọc state của ai), và ghi vào state của họ qua persist.editOther.
+const S = require("./state");
 const TTL_MS = 5 * 60 * 1000; // một trận Đấu Trường / Lôi Đài chỉ chạy vài phút
 
 // Mỗi loại một biên nhận + một nhật ký. `row` là hàm dựng dòng lịch sử của loại đó (dưới đây).
@@ -78,31 +81,35 @@ function take(st, kind) {
 
 // MỘT dòng lịch sử (PkNoteVo: PkFightNotes/PkNotesItemRender đọc) cho trận vừa xong.
 // `fromReport` = kết quả do client báo (giữ biên nhận ở misc.arenaLast để báo lại lần hai không ghi
-// trùng). Trả về dòng đã ghi, hoặc null khi state không có `arena`.
-function note(st, receipt, isWin, rankChange, winCount, fromReport, wins) {
+// trùng). `asDefender` = dòng của NGƯỜI BỊ ĐÁNH (#169, xem defNote): vẫn là CÙNG trận (is_atk_win = kết
+// quả của bên công) nhưng `viewer_*` nhìn từ phía bên thủ. `rowId` = id đã cấp sẵn (dòng chờ của người
+// offline cần id TRƯỚC khi vào lịch sử của họ, để biên bản replay trỏ đúng dòng).
+// Trả về dòng đã ghi, hoặc null khi state không có `arena`.
+function note(st, receipt, isWin, rankChange, winCount, fromReport, wins, asDefender, rowId) {
   if (!st || !receipt || !st.arena) return null;
   const kind = receipt.kind || "arena";
   return kind === "dark"
-    ? darkNote(st, receipt, isWin, rankChange, wins, fromReport)
-    : arenaNote(st, receipt, isWin, rankChange, winCount, fromReport);
+    ? darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, rowId)
+    : arenaNote(st, receipt, isWin, rankChange, winCount, fromReport, asDefender, rowId);
 }
 
-function arenaNote(st, receipt, isWin, rankChange, winCount, fromReport) {
+function arenaNote(st, receipt, isWin, rankChange, winCount, fromReport, asDefender, rowId) {
   const arena = st.arena;
   if (!Array.isArray(arena.history)) arena.history = [];
   const atk = receipt.atk || {}, foe = receipt.foe || {};
   const row = {
-    id: (Date.now() % 100000000) + arena.history.length,
+    id: Number(rowId) || ((Date.now() % 100000000) + arena.history.length),
     is_atk_win: isWin ? 1 : 0,
-    viewer_is_win: isWin ? 1 : 0,
-    rank_change: Number(rankChange) || 0,
+    viewer_is_win: (asDefender ? !isWin : !!isWin) ? 1 : 0,
+    rank_change: asDefender ? Math.abs(Number(rankChange) || 0) : Number(rankChange) || 0,
+    // Bên thủ: người gọi (defNote) đã truyền hạng đổi NGƯỢC DẤU, ở đây chỉ chép lại đúng số đó.
     viewer_rank_change: Number(rankChange) || 0,
     create_time: Math.floor(Date.now() / 1000),
     atk_id: atk.fighter_id, atk_name: atk.player_name, atk_lv: atk.player_lv, atk_icon: atk.icon,
     atk_win_count: Number(winCount) || 0, atk_heros: atk.heros || "[]",
     def_id: foe.fighter_id, def_name: foe.player_name, def_lv: foe.player_lv, def_icon: foe.icon,
     def_win_count: Number(foe.win_count) || 0, def_heros: foe.heros || "[]",
-    viewer_is_attacker: 1,
+    viewer_is_attacker: asDefender ? 0 : 1,
   };
   arena.history.unshift(row);
   if (arena.history.length > 20) arena.history.length = 20;
@@ -115,7 +122,7 @@ function arenaNote(st, receipt, isWin, rankChange, winCount, fromReport) {
 // Dòng lịch sử Lôi Đài: 3 ván trong MỘT dòng (ShadowNotesItemRender.js:19-40). `wins` = [1|2, 1|2, 1|2]
 // (1 = bên tấn công thắng ván đó, 2 = thua — đúng quy ước client), `atk.heros`/`foe.heros` mỗi bên là
 // MẢNG 3 chuỗi JSON (NotesView.js:23-33 JSON.parse từng cột).
-function darkNote(st, receipt, isWin, rankChange, wins, fromReport) {
+function darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, rowId) {
   const arena = st.arena;
   if (!Array.isArray(arena.dark_history)) arena.dark_history = [];
   const atk = receipt.atk || {}, foe = receipt.foe || {};
@@ -126,17 +133,19 @@ function darkNote(st, receipt, isWin, rankChange, wins, fromReport) {
   const atkHeros = Array.isArray(atk.heros) ? atk.heros : ["[]", "[]", "[]"];
   const defHeros = Array.isArray(foe.heros) ? foe.heros : ["[]", "[]", "[]"];
   const row = {
-    id: (Date.now() % 100000000) + arena.dark_history.length,
+    id: Number(rowId) || ((Date.now() % 100000000) + arena.dark_history.length),
     is_atk_win_1: w[0], is_atk_win_2: w[1], is_atk_win_3: w[2],
     is_atk_win: isWin ? 1 : 0,
-    rank_change: Number(rankChange) || 0,
+    viewer_is_win: (asDefender ? !isWin : !!isWin) ? 1 : 0,
+    rank_change: asDefender ? Math.abs(Number(rankChange) || 0) : Number(rankChange) || 0,
+    // Bên thủ: người gọi (defNote) đã truyền hạng đổi NGƯỢC DẤU, ở đây chỉ chép lại đúng số đó.
     viewer_rank_change: Number(rankChange) || 0,
     create_time: Math.floor(Date.now() / 1000),
     atk_id: atk.fighter_id, atk_name: atk.player_name, atk_lv: atk.player_lv, atk_icon: atk.icon,
     atk_heros_1: atkHeros[0] || "[]", atk_heros_2: atkHeros[1] || "[]", atk_heros_3: atkHeros[2] || "[]",
     def_id: foe.fighter_id, def_name: foe.player_name, def_lv: foe.player_lv, def_icon: foe.icon,
     def_heros_1: defHeros[0] || "[]", def_heros_2: defHeros[1] || "[]", def_heros_3: defHeros[2] || "[]",
-    viewer_is_attacker: 1,
+    viewer_is_attacker: asDefender ? 0 : 1,
   };
   arena.dark_history.unshift(row);
   if (arena.dark_history.length > 20) arena.dark_history.length = 20;
@@ -148,4 +157,55 @@ function darkNote(st, receipt, isWin, rankChange, wins, fromReport) {
   return row;
 }
 
-module.exports = { TTL_MS, pending, arm, take, note };
+// ---------------------------------------------------------------- lịch sử của NGƯỜI BỊ ĐÁNH (#169)
+// Lỗi: mọi trận chỉ ghi lịch sử cho BÊN CÔNG (`arena.history` / `arena.dark_history` của chính người
+// báo kết quả) ⇒ người bị đánh không bao giờ thấy trận mình đã thua/thắng. Client ĐÃ có sẵn chỗ hiển thị
+// phía bên thủ: `PkNoteVo.js:70-84` đọc `viewer_is_attacker` / `viewer_is_win` / `viewer_rank_change`
+// (Netty.js:410-414 `isHistoryAttacker` chỉ là đường dự phòng khi thiếu cờ), và `PkNotesItemRender.js:23-38`
+// vẽ mũi tên lên/xuống theo `rank_change`. Vì vậy mỗi trận giữa HAI NGƯỜI THẬT ghi thêm MỘT dòng cho
+// người bị đánh: cùng trận, `viewer_is_attacker: 0`, thắng/thua ĐẢO, hạng của họ đổi ngược lại.
+// NPC (fighter_id = 800000+hạng Lôi Đài / 900000+hạng Đấu trường) KHÔNG có state ⇒ không ghi.
+const NPC_MIN = 800000;   // mọi fighter_id NPC đều ≥ 800000; id nhân vật thật nhỏ hơn rất nhiều
+let defSeq = 0;
+function nextDefId() { return (Date.now() % 99000000) + (defSeq = (defSeq + 1) % 900000); }
+function defNote(receipt, isWin, foeRankChange, wins, atkWinCount) {
+  const foe = (receipt && receipt.foe) || {};
+  const pid = Number(foe.fighter_id) || 0;
+  if (!pid || pid >= NPC_MIN) return null;
+  const rowId = nextDefId();
+  const row = (st) => note(st, receipt, isWin, foeRankChange, atkWinCount, false, wins, true, rowId);
+  const other = S.onlineState(pid);
+  if (other) {
+    // Online: ghi thẳng vào state của họ (họ tự lưu phần của mình như mọi lệnh khác).
+    let out = null;
+    require("./db/persist").editOther(pid, "ArenaFightReport", [pid], (st) => { out = row(st); });
+    return out;
+  }
+  // Offline: chưa có state sống để sửa (db/persist.editOther trả null) ⇒ dòng chờ trong kho server,
+  // giao vào lịch sử ngay lần Đăng nhập kế tiếp (mergeDefNotes). Dựng dòng bằng CHÍNH hàm của đường
+  // online trên một state tạm — một chỗ duy nhất quyết định dạng dòng.
+  return require("./arena_ladder").addDefNote(pid, { kind: receipt.kind || "arena", row: row({ arena: {} }) });
+}
+
+// Giao các dòng "bị đánh" đã chờ vào lịch sử của nhân vật — gọi ở Login (index.js), SAU ảnh chụp
+// persist.capture để dòng mới nằm trong lần ghi của chính nhân vật đó.
+function mergeDefNotes(st) {
+  if (!st || !st.arena) return 0;
+  const pid = Number(st.player && st.player.id) || 0;
+  if (!pid) return 0;
+  const pend = require("./arena_ladder").takeDefNotes(pid);
+  let n = 0;
+  for (const rec of pend) {
+    const row = rec && rec.row;
+    if (!row) continue;
+    const dark = rec.kind === "dark";
+    const key = dark ? "dark_history" : "history";
+    if (!Array.isArray(st.arena[key])) st.arena[key] = [];
+    st.arena[key].unshift(row);
+    if (st.arena[key].length > 20) st.arena[key].length = 20;
+    n += 1;
+  }
+  return n;
+}
+
+module.exports = { TTL_MS, pending, arm, take, note, defNote, mergeDefNotes };

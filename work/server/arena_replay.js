@@ -122,12 +122,17 @@ function raw(fightId) {
   const id = Number(fightId) || 0;
   return id ? bag().rows[id] || null : null;
 }
-// Biên bản của CHÍNH người chơi đang đăng nhập (Lịch sử → Xem lại). Trận của người khác KHÔNG trả ở
-// đây: người nhận một trận chia sẻ đọc bản chụp trong kho chat (chat_store.fightData).
+// Biên bản của CHÍNH người chơi đang đăng nhập (Lịch sử → Xem lại): trận mình ĐÁNH (`atk_id`) hoặc trận
+// mình BỊ ĐÁNH (#169 — dòng lịch sử phía bên thủ cũng trỏ về đúng biên bản này). Trận của người khác
+// KHÔNG trả ở đây: người nhận một trận chia sẻ đọc bản chụp trong kho chat (chat_store.fightData).
+function mine(rec) {
+  const me = Number(S.currentPlayerId());
+  return !!rec && (Number(rec.atk_id) === me || Number(rec.def_id) === me);
+}
 function own(fightId) {
   const rec = raw(fightId);
-  if (!rec) return null;
-  return Number(rec.atk_id) === Number(S.currentPlayerId()) ? rec : null;
+  if (!mine(rec)) return null;
+  return rec;
 }
 // Dữ liệu replay (chuỗi JSON `bm`/frame/result) của trận của chính mình, "" khi không có.
 // J64: Lôi Đài một dòng lịch sử có 3 biên bản (ván 1..3) ⇒ lưu dưới khoá dẫn xuất `id*10+ván`
@@ -170,8 +175,7 @@ function roundRecord(fightId, round) {
   const n = Number(round) || 0;
   if (!id || n < 1 || n > 3) return null;
   const rec = raw(roundKey(id, n));
-  if (!rec) return null;
-  return Number(rec.atk_id) === Number(S.currentPlayerId()) ? rec : null;
+  return mine(rec) ? rec : null;
 }
 function putRound(fightId, round, row, data) {
   const id = Number(fightId) || 0;

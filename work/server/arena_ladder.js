@@ -33,7 +33,7 @@ const BANDS = [
 const LV_TOP = 45, LV_BOTTOM = 10, LV_BOTTOM_RANK = 3000;
 
 // ---------------------------------------------------------------- kho
-function blank() { return { byRank: {}, cards: {} }; }
+function blank() { return { byRank: {}, cards: {}, defNotes: {} }; }
 function normalize(d) {
   const out = blank();
   if (d && typeof d === "object") {
@@ -42,6 +42,11 @@ function normalize(d) {
       if (rank >= 1 && rank <= MAX_RANK && id > 0) out.byRank[rank] = id;
     }
     for (const [pid, c] of Object.entries(d.cards || {})) if (c && typeof c === "object") out.cards[Number(pid)] = c;
+    // #169: dòng lịch sử "BỊ ĐÁNH" chờ giao cho người đang OFFLINE (xem arena_match.giveDefNote).
+    for (const [pid, rows] of Object.entries(d.defNotes || {})) {
+      const id = Number(pid);
+      if (id > 0 && Array.isArray(rows)) out.defNotes[id] = rows.filter((x) => x && typeof x === "object");
+    }
   }
   return out;
 }
@@ -49,6 +54,7 @@ function sidOf(serverId) { return Number(serverId === undefined ? (global.__serv
 function bag(serverId) {
   const s = forServer(sidOf(serverId));
   if (!s[KEY]) s[KEY] = blank();
+  if (!s[KEY].defNotes) s[KEY].defNotes = {};
   if (!s[KEY].rankOf) {
     // chỉ mục ngược pid -> hạng (không lưu, dựng lại từ byRank)
     Object.defineProperty(s[KEY], "rankOf", { value: {}, writable: true, enumerable: false });
@@ -74,10 +80,42 @@ function save(serverId) {
   tail = tail.then(() => db.pool.query(
     `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
      ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-    [id, NAME, JSON.stringify({ byRank: bag(id).byRank, cards: bag(id).cards })]
+    [id, NAME, JSON.stringify({ byRank: bag(id).byRank, cards: bag(id).cards, defNotes: bag(id).defNotes })]
   )).catch((e) => console.log("[arena] không lưu được bảng xếp hạng: " + e.message));
 }
 function idle() { return tail; }
+
+// ---------------------------------------------------------------- lịch sử "BỊ ĐÁNH" (#169)
+// Một trận giữa HAI NGƯỜI THẬT phải có một dòng lịch sử cho CẢ NGƯỜI BỊ ĐÁNH. Người bị đánh đang
+// ONLINE thì ghi thẳng vào state của họ (persist.editOther); đang OFFLINE thì không có state sống để
+// sửa (db/persist.editOther trả null) ⇒ dòng chờ ở kho server_state này rồi được GIAO vào lịch sử của
+// họ ngay lần đăng nhập kế tiếp (arena_match.mergeDefNotes, index.js). Cùng kho/lối ghi với bảng hạng
+// nên không thêm bảng mới, không ghi thẳng `characters.data` của người khác.
+const DEF_NOTE_MAX = 20;                 // cùng trần với lịch sử (arena_match giữ 20 dòng)
+function defNotesOf(pid, serverId) {
+  const id = Number(pid) || 0;
+  if (!id) return null;
+  const all = bag(serverId).defNotes;
+  if (!Array.isArray(all[id])) all[id] = [];
+  return all[id];
+}
+function addDefNote(pid, row, serverId) {
+  const list = defNotesOf(pid, serverId);
+  if (!list || !row) return null;
+  list.push(row);
+  if (list.length > DEF_NOTE_MAX) list.splice(0, list.length - DEF_NOTE_MAX);
+  save(serverId);
+  return row;
+}
+// Lấy HẾT dòng đang chờ của nhân vật (người gọi GIAO vào lịch sử của họ rồi mới xoá kho).
+function takeDefNotes(pid, serverId) {
+  const list = defNotesOf(pid, serverId);
+  if (!list || !list.length) return [];
+  const out = list.slice();
+  bag(serverId).defNotes[Number(pid)] = [];
+  save(serverId);
+  return out;
+}
 
 // ---------------------------------------------------------------- hạng
 function rankOf(pid, serverId) { return Number(bag(serverId).rankOf[Number(pid)]) || 0; }
@@ -312,4 +350,6 @@ module.exports = {
   // J63: tên NPC sinh từ bảng config lastname/male_firstname — dùng CHUNG cho Lôi Đài (dark_arena.js)
   // thay vì chép lại luật đặt tên.
   npcName,
+  // #169: dòng lịch sử "bị đánh" chờ giao cho người OFFLINE (xem mục cùng tên ở trên).
+  addDefNote, takeDefNotes,
 };
