@@ -198,5 +198,5 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 
 ## Cập nhật 2026-11-07 ~13:00
 - Luật token cứng: skill `.claude/skills/token-lean` + JOB_PREFIX luật 9–11; CLAUDE.md 5 KB, lịch sử ở `work/tools/STATUS_LOG.md`. Thư mục chính = detached master.
-- Cứ Điểm #163–#166 đã gộp master e6a1644e, CHƯA deploy (người dùng chạy `NINJA_VPS=<ip> bash work/deploy/update.sh`, chỉ server, không hotfix/gói).
+- Cứ Điểm #163–#166 đã gộp master và ĐÃ deploy VPS 2026-11-07 (9c34805a, migration 0 mới, game+admin OK). Lùi code: `tar xzf /var/backups/ninja-game/code-20261107-060821.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin`.
 - Việc mở nhỏ: sửa test t22_mail_hours (ngày kỳ vọng sai theo giờ chạy); bp_no_undefined "+undefined EXP" (T12v) vẫn đỏ. DeepSeek ~$8.
