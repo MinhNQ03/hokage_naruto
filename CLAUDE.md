@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm (2026-11-07): Đấu trường/Lôi Đài #167–#169 + top 4 đã gộp master (regress 154/2 đã biết), chờ deploy; tiếp theo J100 Liên server 1v1+7v7 (#170, clone ~/Downloads/ninja-worktrees/j100, prompt dsh/prompts/J100_cross_arena.txt, chạy qua dsh/rerun_on_api_error.sh). Cứ Điểm #163–#166 đã deploy (tag deployed-server-20261107).
+- Đang làm (2026-11-07): gộp master T29 (#171 skill sau Thức Tỉnh, #172 sel_tf_skill, #173 nhiệm vụ ngày thuê lính/Tranh Bá, #174 ninja bận Cứ Điểm) — chờ deploy; T28 Đấu trường chờ cùng đợt nếu chưa deploy. Tiếp: J100 Liên server (#170). Sau mỗi gộp: `bash work/tools/dsh/cleanup.sh --yes`.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại

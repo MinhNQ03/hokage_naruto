@@ -1537,24 +1537,24 @@
    "where": ".allItems[0][0]",
    "row": {
     "type": 2,
-    "item_id": 20008,
+    "item_id": 20003,
     "amount": 1
    },
    "numbering": "box",
-   "name": "Tuyệt-Thiên Sát",
-   "icon": "#equip_20008.jpg"
+   "name": "Thể-Liệt Phong",
+   "icon": "#equip_20003.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[1][0]",
    "row": {
-    "type": 2,
-    "item_id": 20006,
-    "amount": 1
+    "type": 4,
+    "item_id": 0,
+    "amount": 5000
    },
    "numbering": "box",
-   "name": "Cảm ứng Chakra",
-   "icon": "#equip_20006.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
@@ -1572,6 +1572,18 @@
    "cmd": "SweepNinja",
    "where": ".allItems[3][0]",
    "row": {
+    "type": 7,
+    "item_id": 30301,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Toàn Phong Chưởng (Mảnh)",
+   "icon": "#equip_20301.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[4][0]",
+   "row": {
     "type": 4,
     "item_id": 0,
     "amount": 7500
@@ -1582,31 +1594,31 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[4][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30303,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Thể-Reppuu (Mảnh)",
-   "icon": "#equip_20303.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[5][0]",
    "row": {
     "type": 7,
-    "item_id": 30302,
+    "item_id": 30304,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Thổ Phân Thân (Mảnh)",
-   "icon": "#equip_20302.jpg"
+   "name": "Ảo-Kokoniarazu (Mảnh)",
+   "icon": "#equip_20304.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[6][0]",
+   "row": {
+    "type": 7,
+    "item_id": 30407,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Sharigan (Mảnh)",
+   "icon": "#equip_20407.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[7][0]",
    "row": {
     "type": 4,
     "item_id": 0,
@@ -1618,31 +1630,31 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[7][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30417,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Luân Nhãn (Mảnh)",
-   "icon": "#equip_20417.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[8][0]",
    "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 100
+    "type": 6,
+    "item_id": 20230,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
+   "name": "Aburame Shino (Hồn)",
+   "icon": "#head_10230.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[9][0]",
+   "row": {
+    "type": 7,
+    "item_id": 30501,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Thể-Thương Môn (Mảnh)",
+   "icon": "#equip_20501.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[10][0]",
    "row": {
     "type": 4,
     "item_id": 0,
@@ -1654,27 +1666,15 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[10][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30505,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Thổ-Iwagukure (Mảnh)",
-   "icon": "#equip_20505.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[11][0]",
    "row": {
-    "type": 7,
-    "item_id": 30504,
-    "amount": 3
+    "type": 8,
+    "item_id": 0,
+    "amount": 150
    },
    "numbering": "box",
-   "name": "Thủy Phân Thân (Mảnh)",
-   "icon": "#equip_20504.jpg"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "SweepNinja",
@@ -1693,24 +1693,24 @@
    "where": ".allItems[13][0]",
    "row": {
     "type": 7,
-    "item_id": 30602,
+    "item_id": 30601,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Ảo-Narakumi (Mảnh)",
-   "icon": "#equip_20602.jpg"
+   "name": "Thể-Senpuu(Mảnh)",
+   "icon": "#equip_20601.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[14][0]",
    "row": {
-    "type": 6,
-    "item_id": 20230,
-    "amount": 1
+    "type": 1,
+    "item_id": 10120,
+    "amount": 2
    },
    "numbering": "box",
-   "name": "Aburame Shino (Hồn)",
-   "icon": "#head_10230.jpg"
+   "name": "Hoa Hồng",
+   "icon": "#item_1012.jpg"
   },
   {
    "cmd": "TaskSweep",
