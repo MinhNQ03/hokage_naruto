@@ -144,7 +144,8 @@ python3 -c "...;print([(r['k'],r['v_string']) for r in d['global_var'] if 'BOSS'
 - Vào màn chọn LSV vẫn được (icon không check cấp) ⇒ bấm "BOSS" sẽ thấy toast
   "Đội đạt cấp 70 mở" (`CrossBattleChoose.js:116-118`).
 - Nếu đã đủ cấp mà `CrossServerStatus` chưa mở: toast `message` từ server
-  ("Liên server không có trong bản test local." — `z_seed_social.js:71-76`).
+  (J116: `arena`/`dark_arena` mở khi đủ điều kiện; `boss` luôn đóng với "Boss liên server chưa mở" —
+  `handlers/zzz_cross_arena.js` → `server/cross_arena.js` hàm `status`).
 - **RAID nhóm mở ngay** (không điều kiện): vào `RaidTeamView` thấy 10 chìa khoá, tạo phòng được,
   nhưng **không bắt đầu trận được** (xem mục dưới).
 - Vật phẩm boss thưởng (10120 "Hoa Hồng") là item `item_type` 5 dùng cho sự kiện ngày lễ — tài khoản
@@ -154,14 +155,14 @@ python3 -c "...;print([(r['k'],r['v_string']) for r in d['global_var'] if 'BOSS'
 
 Đã kiểm trực tiếp qua WebSocket `ws://127.0.0.1:8899` (`node` + `ws`, chỉ lệnh đọc):
 `CrossBossInfo` → `{}` (không lỗi), `CrossBossRank[70]` → `{"ranks":[]}`,
-`CrossServerStatus` → cả 4 feature `enabled:false` + msg "Liên server không có trong bản test local.",
+`CrossServerStatus` (J116) → tài khoản đủ cấp: `arena`/`dark_arena` `enabled:true`; `boss`/`guild_war` `enabled:false` kèm lý do riêng,
 `RaidInfo` → đủ `serverNow/keyCount(10)/rules/bosses/room`,
 `ReceiceDarkArenaRecordPoint` → `error{code:1, msg:"Tính năng điểm bóng tối theo mùa chưa có trong bản test local"}`.
 Không gọi `CrossBossFight`/`RaidStart` để không đổi state dùng chung (kết luận dưới đây đọc từ code).
 
 | Hạng mục | Handler | Đúng/sai/thiếu + lý do |
 |---|---|---|
-| Cửa vào LSV (`CrossServerStatus` feature `boss`) | `handlers/z_seed_social.js:71-76` | **Đóng có chủ ý (locked hợp lệ)**: trả `enabled: false`, msg "Liên server không có trong bản test local." ⇒ màn `CrossBossMainView` **không mở được**. Đây là giới hạn chấp nhận của mock 1 server, không phải bug |
+| Cửa vào LSV (`CrossServerStatus` feature `boss`) | `handlers/zzz_cross_arena.js` → `server/cross_arena.js` hàm `status` (J116) | **Đóng có chủ ý (locked hợp lệ)**: trả `enabled: false`, msg "Boss liên server chưa mở" ⇒ màn `CrossBossMainView` **không mở được**. Chưa model boss liên server, không phải bug |
 | `CrossBossInfo` | `handlers/g1.js:61` → `ok()` (rỗng); **đã kiểm bằng WS thật**: `data = {}`, không kèm `error` | **Sai shape**: trả `{}` ⇒ `CrossBossMainView` đọc `rank/total_damage/boss_lv/join_hero_ids/fightJingYingCount` đều `undefined`; `doRankData` vẫn chạy (`for…in undefined` không ném) nên hiện "Lv:undefined~undefined", "undefined/5", "DMG:undefined"; rồi `initBossTabs` làm `Config.goods2[20001][undefined+1].price` (`CrossBossMainView.js:290-292`) ⇒ **TypeError**, màn không dựng xong. (Không lộ ra người chơi vì cửa vào đã đóng) |
 | `CrossBossRank` | `handlers/g1.js:62` trả `{ranks: []}` (đã kiểm bằng WS) | Đúng dạng tối thiểu: `CrossBossRankView.updateData` `len <= 0` ⇒ thoát sớm, không vẽ gì (`CrossBossRankView.js:61-62`). Không có dữ liệu thật để kiểm hạng/thưởng |
 | `CrossBossFight` | `handlers_ext.js:41` + `handlers/g1.js:60` → `unsupported("CrossBossFight")` | **locked hợp lệ nhưng thông điệp sai loại**: trả `err_code = 1` ⇒ `index.js:121-124` biến thành `pkg.error` ⇒ client hiện **toast tiếng Anh** "CrossBossFight needs a real battle replay (not mocked)" (câu của `g1.js:5`, khác câu "(not implemented)" của `handlers_ext.js:6` dùng cho `DarkArenaFight`), **không phải** `ERROR_REPLAYDATA`. Muốn ra `ERROR_REPLAYDATA` như `AfterGroupFight` thì phải trả `{useZip:0, fightData:""}` **không kèm error** (client mới rơi vào nhánh `getBattleRecData` thất bại) |

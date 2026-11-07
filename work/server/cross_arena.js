@@ -285,6 +285,10 @@ function selfRow(st, kind) {
   if (k.id === "1v1") { row["def_heros_2"] = teams[1].join(","); row["def_heros_3"] = ""; }
   row.team_num = k.teams;
   row.arena_lv = myLevel(st);
+  // J109: 7v7 `CrossShadowEmbattleView.js:102-123` nạp SẴN 7 đội CÔNG từ `rank.atk_heros_N` (CSV id
+  // của chính mình) — thiếu thì màn đội hình mở ra TRỐNG rồi báo "Đội N chưa có người", không đánh
+  // được. Cùng một bộ đội hình người chơi đã đặt (như Lôi Đài dark_arena.js:244-255), KHÔNG bịa đội mới.
+  for (let i = 0; i < k.teams; i += 1) row["atk_heros_" + (i + 1)] = (teams[i] || []).join(",");
   return row;
 }
 
@@ -337,6 +341,26 @@ function open(st, kind) {
   return null;
 }
 
+// Cổng vào Liên server (J116) — lệnh CrossServerStatus. Client gọi nó TRƯỚC khi mở màn và chặn khi
+// `enabled !== true`, hiện `message` (Netty.js:390-404). Điều kiện mở của 2 màn đọc từ client
+// CrossBattleChoose.js:70-112: 1v1 cần team_lv >= CS_ARENA_OPEN_LV; 7v7 cần >= CS_DARK_ARENA_OPEN_LV
+// VÀ sở hữu >= 15 ninja (LANSTR.MainScene_ownbuzu15ming). Boss/Bang chiến liên server chưa model.
+function status(st) {
+  const lv = Number(st && st.attr && st.attr.team_lv) || 1;
+  const owned = Object.keys((st && st.heroes) || {}).length;
+  const closed = (feature, message) => ({ feature, enabled: false, message });
+  return {
+    features: ["arena", "boss", "dark_arena", "guild_war"].map((feature) => {
+      if (feature === "boss") return closed(feature, "Boss liên server chưa mở");
+      if (feature === "guild_war") return closed(feature, "Bang chiến liên server chưa mở");
+      const k = KINDS[feature === "arena" ? "1v1" : "7v7"];
+      if (lv < k.openLv()) return closed(feature, "Cần đạt cấp " + k.openLv() + " mới vào " + k.label);
+      if (k.id === "7v7" && owned < 15) return closed(feature, "Cần sở hữu đủ 15 ninja mới vào " + k.label);
+      return { feature, enabled: true, message: "" };
+    }),
+  };
+}
+
 // ---------------------------------------------------------------- lệnh client
 function info(st, kind) {
   const k = kindOf(kind);
@@ -387,7 +411,16 @@ function allRankInfo(st, kind) {
   for (const lv of LEVELS) {
     const rows = [];
     for (let r = 1; r <= 10; r += 1) rows.push(publicRow(rowAtLv(st, k.id, lv, r)));
-    out[String(lv)] = { lv, min_lv: lv, max_lv: maxLvOf(lv), ranks: rows };
+    // J117: thẻ mốc cấp đọc `data.data.icon/server_id/player_name` (CrossPKMainViewItem.js:30-31,
+    // CrossShadowMainViewItem.js:30) và `data.data.ranks` khi bấm tab (CrossPkRankView.js:202,
+    // CrossShadowRankView.js:202). Thiếu `data` ⇒ `TypeError: … reading 'icon'` ngay khi dựng thẻ,
+    // màn hình TRỐNG + toast "Có lỗi khi hiển thị dữ liệu". `data` = người đang giữ hạng 1 của mốc
+    // (dòng do chính rowAtLv sinh, không bịa), kèm danh sách hạng của mốc.
+    const top = rows[0] || {};
+    out[String(lv)] = {
+      lv, min_lv: lv, max_lv: maxLvOf(lv), ranks: rows,
+      data: Object.assign({}, top, { ranks: rows }),
+    };
   }
   return out;
 }
@@ -699,7 +732,7 @@ async function dueAll(nowSec) {
 
 module.exports = {
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, ensureLoaded, saveAllCards, saveMyCard,
-  open, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
+  open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   receivePoint, due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
   rankOf: (st, kind) => rankIn(boardFor(kindOf(kind).id, myLevel(st)), S.currentPlayerId()),
 };

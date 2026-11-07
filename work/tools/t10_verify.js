@@ -339,11 +339,16 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
   }
   if (run(52)) {
     const st = D(await S.ask("CrossServerStatus", []));
-    const off = (st.features || []).every((f) => f.enabled === false);
+    const feats = st.features || [];
+    const one = (f) => feats.find((x) => x.feature === f) || {};
+    // J116: arena/dark_arena MỞ khi đủ điều kiện; tài khoản t10 mới ở cấp 1 ⇒ vẫn đóng, câu lý do nêu
+    // đúng mốc cấp. boss/guild_war đóng vĩnh viễn ở bản test (chưa model), mỗi cái câu lý do riêng.
+    const closed = ["arena", "dark_arena", "boss", "guild_war"].every((f) => one(f).enabled === false && String(one(f).message || "").length > 0);
+    const reasons = one("boss").message === "Boss liên server chưa mở" && one("guild_war").message === "Bang chiến liên server chưa mở";
     const r = await S.ask("CrossArenaFight", []);
     const viet = ERR(r) && /[àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(ERR(r).msg || "");
-    want(52, off && viet, "liên server đóng có lý do, lỗi đã là tiếng Việt (không còn toast tiếng Anh)",
-      "liên server mở được", "features=" + JSON.stringify(st.features).slice(0, 80) + " · CrossArenaFight=" + errText(r));
+    want(52, closed && reasons && viet, "cổng liên server đóng kèm lý do tiếng Việt khi chưa đủ điều kiện; boss/bang chiến nêu đúng lý do chưa model",
+      "cổng liên server trả sai", "features=" + JSON.stringify(feats).slice(0, 120) + " · CrossArenaFight=" + errText(r));
   }
   if (run(48)) skip(48, "loại 2 (thư thưởng hạng 21:00) đã sửa ở T3q4 a734e454 (test t3q4_arena_mail.js); loại 6/7 chờ luật đổi hạng (config không có) — không kiểm được bằng WS trong vài giây");
   if (run(98)) {

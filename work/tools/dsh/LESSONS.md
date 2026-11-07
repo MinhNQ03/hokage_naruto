@@ -198,3 +198,4 @@ J40 mất ~40 phút mới tới kịch bản 1/8 vì click qua đăng ký + hư�
   SỬA dòng của chính mình thành `fixed <hash>`. Job KHÔNG thêm dòng "giữ số" / `skip(...)` trong t10_verify cho
   bug của job khác.
 - Gộp bugs.md: khử trùng CHỈ trong mục "## Bảng bug" (các bảng khác cũng có dòng `| 3 |`), ưu tiên dòng `fixed`.
+- J117: reply "khối theo mốc cấp" (vd `CrossArenaAllRankInfo`) phải kèm `data{icon,player_name,server_id,ranks[]}` — client đọc THẲNG `data.data.icon` (`CrossPKMainViewItem.js:30-31`, `CrossShadowMainViewItem.js:30`) và `data.data.ranks` (`CrossPkRankView.js:202`); thiếu ⇒ bảng mốc cấp trống + toast "Có lỗi khi hiển thị dữ liệu", chỉ thấy được nếu đọc `EventDispatcher._listenerErrorCount` (toast bị chặn 3 s/lệnh nên dễ tưởng đã hết lỗi).

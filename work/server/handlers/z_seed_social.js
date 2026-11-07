@@ -101,10 +101,6 @@ module.exports = {
   BlackList: () => ({ blacks: store.blacks.slice() }),
   SetArenaLineup: (params = []) => saveLineup(S.arena.lineups, params[0], params.slice(1)),
   SetDarkArenaLineup: (params = []) => saveLineup(S.arena.dark_lineups, params[0], params.slice(1)),
-  // Single local server: cross-server modes stay closed with a clear reason (their battles also need replays).
-  CrossServerStatus: () => ({
-    features: ["arena", "boss", "dark_arena", "guild_war"].map((feature) => ({
-      feature, enabled: false, message: "Liên server không có trong bản test local.",
-    })),
-  }),
+  // CrossServerStatus (cổng vào Liên server) đã chuyển sang handlers/zzz_cross_arena.js (J116) — trả
+  // enabled:true khi đủ điều kiện mở, không còn chặn mọi feature ở đây.
 };

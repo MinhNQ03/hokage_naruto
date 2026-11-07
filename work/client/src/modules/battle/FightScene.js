@@ -900,6 +900,13 @@ var FightLayer = cc.Layer.extend({
             return;
         }
         if (bm && bm.darkArenaMatch) return; // ván đã xong, đang mở ván kế / đã báo server
+        // J109: Liên server 7v7 (7 ván) — CrossArenaLive mô phỏng nốt ván đang chạy + các ván còn lại
+        // bằng chính engine rồi báo ArenaFightReport (chỉ bỏ phần XEM, không phải thua).
+        if (bm && bm.crossArenaMatch && !bm.crossLeft && typeof CrossArenaLive !== "undefined") {
+            CrossArenaLive.finishAll(bm, this);
+            return;
+        }
+        if (bm && bm.crossArenaMatch) return; // ván đã xong, đang mở ván kế / đã báo server
         if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
         var mgr = BattleManager.shared();
         if (mgr && mgr.isBattleInRunning) {
@@ -939,6 +946,14 @@ var FightLayer = cc.Layer.extend({
         if (bm.darkArenaMatch && typeof ShadowArenaLocal !== "undefined") {
             var darkLayer = this;
             juggler.delayCall(function() { ShadowArenaLocal.roundEnd(bm, darkLayer); }, 0);
+            return;
+        }
+        // J109: Liên server 7v7 (7 ván, thắng 4) — kết quả + biên bản gom vào bm.crossArenaMatch;
+        // CrossArenaLive mở ván kế và chỉ báo server ở ván quyết định. Không đi qua đường
+        // ArenaFightReport một trận của #117.
+        if (bm.crossArenaMatch && typeof CrossArenaLive !== "undefined") {
+            var crossLayer = this;
+            juggler.delayCall(function() { CrossArenaLive.roundEnd(bm, crossLayer); }, 0);
             return;
         }
         if (bm.chapterid > 60000 && bm.chapterid < 60016) // 忍界争霸

@@ -5,6 +5,7 @@
 //
 // Chạy: MOCK_PORT=53800 PGDATABASE=ninja_test T28C_SCHEMA=j115 node work/tools/tests/t28c_cross.js
 const path = require("path");
+const { execFileSync } = require("child_process");
 const PORTS = require("../ports");
 const DB = PORTS.testDatabase();
 const SCHEMA = process.env.T28C_SCHEMA || PORTS.schema("t28c");
@@ -127,6 +128,21 @@ async function tick(whenSec) {
       acc.s = await login(acc, acc.sid);
     }
 
+    // ---------- (0) cổng vào Liên server (J116): CrossServerStatus, client chặn khi enabled !== true ----------
+    const CROSS = require(path.join(SERVER, "cross_arena"));
+    const feat = (list, f) => (list || []).find((x) => x.feature === f) || {};
+    const stList = D(await A.s.ask("CrossServerStatus", [])).features;
+    check(feat(stList, "arena").enabled === true, "cổng LSV: arena enabled:true khi đã đạt cấp mở " + CROSS.KINDS["1v1"].openLv() + " (Netty.js:390-404 mới cho vào màn)", JSON.stringify(feat(stList, "arena")));
+    check(feat(stList, "dark_arena").enabled === true, "cổng LSV: dark_arena enabled:true khi đủ cấp mở + >= 15 ninja", JSON.stringify(feat(stList, "dark_arena")));
+    check(feat(stList, "boss").enabled === false && feat(stList, "boss").message === "Boss liên server chưa mở", "cổng LSV: boss vẫn đóng, câu lý do riêng", JSON.stringify(feat(stList, "boss")));
+    check(feat(stList, "guild_war").enabled === false && feat(stList, "guild_war").message === "Bang chiến liên server chưa mở", "cổng LSV: guild_war vẫn đóng, câu lý do riêng", JSON.stringify(feat(stList, "guild_war")));
+    // Đối chứng âm: chưa đủ cấp / chưa đủ 15 ninja thì cổng vẫn đóng (client CrossBattleChoose.js:70-112).
+    const fakeHeroes = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, {}]));
+    const lowLv = CROSS.status({ attr: { team_lv: CROSS.KINDS["1v1"].openLv() - 1 }, heroes: fakeHeroes(15) }).features;
+    check(feat(lowLv, "arena").enabled === false && feat(lowLv, "dark_arena").enabled === false, "đối chứng âm: chưa đủ cấp thì cả 2 cổng đóng", JSON.stringify(feat(lowLv, "arena")));
+    const few = CROSS.status({ attr: { team_lv: CROSS.KINDS["7v7"].openLv() }, heroes: fakeHeroes(14) }).features;
+    check(feat(few, "dark_arena").enabled === false && /15 ninja/.test(String(feat(few, "dark_arena").message)), "đối chứng âm: 7v7 cần đủ 15 ninja (CrossBattleChoose.js:104)", JSON.stringify(feat(few, "dark_arena")));
+
     // ---------- (1) màn hình + hạng khởi đầu như Đấu trường ----------
     const ia = await info(A.s, "CrossArenaInfo");
     const ra = Number((ia.rank || {}).rank) || 0;
@@ -134,6 +150,38 @@ async function tick(whenSec) {
     check(Number(ia.team_num) === 2, "1v1: team_num = 2 (CrossPkView.js:67)", "team_num=" + ia.team_num);
     check(Number(ia.fightCount) === 0 && Number(ia.lastFightTime) === 0, "1v1: tài khoản mới 0 trận, chưa có mốc chờ");
     check((ia.rank || {}).def_heros_1 === "", "1v1: tài khoản CHƯA đặt đội thủ ⇒ def_heros rỗng (client tự gửi CrossSetArenaLineup, không bịa đội hình)", String((ia.rank || {}).def_heros_1));
+    // ---------- (1b) J117: TÀI KHOẢN MỚI (chưa đặt đội Liên server) — reply phải ĐỦ trường, không null ----------
+    // Client đọc THẲNG các trường này: CrossPkView.js:113-183 (def_heros_1..N, .length), CrossShadowView.js:122-135.
+    const need1 = ["fighter_id", "player_name", "player_lv", "icon", "server_id", "fight_value", "rank", "win_count", "team_num", "arena_lv", "def_heros_1"];
+    const missing = (row, cols) => cols.filter((f) => (row || {})[f] === undefined || (row || {})[f] === null);
+    const ia7 = await info(A.s, "CrossDarkArenaInfo");
+    const m1 = missing(ia.rank, need1), m7 = missing(ia7.rank, need1.concat(["def_heros_7", "atk_heros_1", "atk_heros_7"]));
+    check(!m1.length, "J117: CrossArenaInfo của tài khoản MỚI đủ trường, không null", "thiếu " + m1.join(","));
+    check(!m7.length, "J117: CrossDarkArenaInfo của tài khoản MỚI đủ trường, không null", "thiếu " + m7.join(","));
+    // Bảng mốc cấp: CrossPKMainViewItem.js:30-31 đọc `data.data.icon/server_id/player_name`;
+    // CrossPkRankView.js:202 + CrossShadowRankView.js:202 đọc `data.data.ranks`. Thiếu `data` ⇒ TypeError
+    // "Cannot read properties of undefined (reading 'icon')" ⇒ bảng mốc cấp TRỐNG + toast lỗi hiển thị.
+    const badTabs = async (cmd) => {
+      const all = D(await A.s.ask(cmd, []));
+      const tabs = Object.keys(all).filter((k) => k !== "my_info");
+      const bad = tabs.filter((k) => {
+        const lv = all[k] || {};
+        return !lv.data || missing(lv.data, ["icon", "player_name", "server_id"]).length ||
+          !Array.isArray(lv.data.ranks) || !lv.data.ranks.length;
+      });
+      return { tabs: tabs.length, bad };
+    };
+    const t1 = await badTabs("CrossArenaAllRankInfo"), t7 = await badTabs("CrossDarkArenaAllRankInfo");
+    check(t1.tabs >= 5 && !t1.bad.length, "J117: CrossArenaAllRankInfo mỗi mốc cấp có data{icon,player_name,server_id,ranks[]}",
+      t1.tabs + " mốc, thiếu " + t1.bad.join(","));
+    check(t7.tabs >= 5 && !t7.bad.length, "J117: CrossDarkArenaAllRankInfo mỗi mốc cấp có data{icon,player_name,server_id,ranks[]}",
+      t7.tabs + " mốc, thiếu " + t7.bad.join(","));
+    // Đối chứng âm: ghim commit TRƯỚC khi sửa (ed77828a) — dạng cũ thiếu hẳn `data` ⇒ predicate trên bắt được.
+    const oldSrc = execFileSync("git", ["show", "ed77828a:work/server/cross_arena.js"],
+      { cwd: path.join(__dirname, "../../.."), encoding: "utf8" });
+    const oldLine = (oldSrc.split("\n").find((l) => /out\[String\(lv\)\] = \{ lv, min_lv/.test(l))) || "";
+    check(/ranks: rows \};/.test(oldLine) && !/data:/.test(oldLine),
+      "đối chứng âm: commit ed77828a thiếu `data` ở mốc cấp ⇒ client ném 'reading icon'", oldLine.trim().slice(0, 90));
     // Đặt đội thủ ĐÚNG như client (CrossPKSetView.js:362 / CrossShadowView.js:205).
     for (const acc of [A, B, C]) {
       const c2 = teamCols(2), c7 = teamCols(7);
@@ -180,6 +228,7 @@ async function tick(whenSec) {
     const f = await atk.s.ask("CrossArenaFight", [def.sid, def.id]);
     check(!errOf(f) && Number(D(f).local_fight) === 1 && Number(D(f).seed) > 0, "CrossArenaFight trả local_fight + seed (cơ chế Đấu trường #117)", JSON.stringify(errOf(f) || { seed: D(f).seed, foe: D(f).foe_id }));
     check(fullRecords(D(f).def_heros_1 || D(f).def_heros), "CrossArenaFight trả đội thủ ĐẦY ĐỦ để client dựng trận");
+    check(Number(D(f).seed_1) === Number(D(f).seed), "1v1: reply có seed_1 (client nhánh local_fight dựng đúng 1 ván)", JSON.stringify({ seed: D(f).seed, seed_1: D(f).seed_1 }));
     const rep = await atk.s.ask("ArenaFightReport", [def.id, 1, 0, 0]);
     check(!errOf(rep) && Number(D(rep).note_id) > 0 && Number(D(rep).isWin) === 1, "báo THẮNG: áp kết quả + có dòng lịch sử", JSON.stringify(errOf(rep) || D(rep)));
     const atkRank1 = await rankIn(atk.s, "CrossArenaInfo");
@@ -233,6 +282,8 @@ async function tick(whenSec) {
     check(r7 >= LADDER.START_MIN && r7 <= LADDER.START_MAX, "7v7: hạng đầu tiên như Đấu trường", "rank=" + r7);
     check(Number(i7.team_num) === 7, "7v7: team_num = 7 (CrossShadowEmbattleView.js:71,85)", "team_num=" + i7.team_num);
     check(fullRecords((i7.rank || {}).def_heros_1) && fullRecords((i7.rank || {}).def_heros_7), "7v7: đủ 7 đội thủ trong CrossDarkArenaInfo");
+    const atk7self = [1, 2, 3, 4, 5, 6, 7].map((i) => String((i7.rank || {})["atk_heros_" + i] || ""));
+    check(atk7self.every((x) => x.split(",").filter(Boolean).length > 0), "7v7: rank.atk_heros_1..7 có đội CÔNG của chính mình (client nạp sẵn màn đội hình)", JSON.stringify(atk7self.map((x) => x.length)));
     const b7 = await rankIn(B.s, "CrossDarkArenaInfo");
     const c7 = await rankIn(C.s, "CrossDarkArenaInfo");
     const p7 = await A.s.ask("CrossPlayerDarkArenaInfo", [70, 3, C.id]);
@@ -245,6 +296,11 @@ async function tick(whenSec) {
     check(await offline(def7.s), "7v7: người bị đánh offline");
     const f7 = await atk7.s.ask("CrossDarkArenaFight", [def7.sid, def7.id]);
     check(!errOf(f7) && Number(D(f7).local_fight) === 1, "CrossDarkArenaFight trả local_fight + seed", JSON.stringify(errOf(f7) || { seed: D(f7).seed }));
+    const d7 = D(f7);
+    const defs7 = [1, 2, 3, 4, 5, 6, 7].map((i) => d7["def_heros_" + i]);
+    const seeds7 = [1, 2, 3, 4, 5, 6, 7].map((i) => Number(d7["seed_" + i]));
+    check(defs7.every((x) => !!fullRecords(x)) && seeds7.every((x) => x > 0), "7v7: reply đủ def_heros_1..7 + seed_1..7 để client dựng 7 ván", JSON.stringify({ seeds: seeds7 }));
+    check(Number(d7.team_num) === 7, "7v7: reply team_num = 7 (client biết số ván)", "team_num=" + d7.team_num);
     const rep7 = await atk7.s.ask("ArenaFightReport", [def7.id, 1, 0, 0]);
     check(!errOf(rep7) && Number(D(rep7).note_id) > 0, "7v7: báo thắng áp hạng + ghi lịch sử", JSON.stringify(errOf(rep7) || D(rep7)));
     check((await rankIn(atk7.s, "CrossDarkArenaInfo")) === def7Rank, "7v7: đổi hạng đúng người bị đánh", "rank=" + def7Rank);
