@@ -19,7 +19,7 @@ for d in "$W"/*/; do d=${d%/}; n=$(basename "$d"); [ -d "$d/.git" ] || continue;
   else say "giữ $n (chưa gộp hoặc còn $dirty thay đổi)"; fi
 done
 for p in $(pgrep -x node; pgrep -f "chrome.*--remote-debugging-port=3[0-9]{4}"); do c=$(readlink /proc/$p/cwd 2>/dev/null); case "$c" in "$W"/*)
-  if [ $yes = 1 ]; then kill "$p" 2>/dev/null; say "tắt tiến trình $p ($c)"; else say "sẽ tắt $p ($c)"; fi;; esac; done
+  if [ $yes = 1 ]; then kill "$p" 2>/dev/null; sleep 3; kill -0 "$p" 2>/dev/null && kill -9 "$p"; say "tắt tiến trình $p ($c)"; else say "sẽ tắt $p ($c)"; fi;; esac; done
 find "$HOME/.dsh-worker/jobs" -mindepth 1 -maxdepth 1 -type d -mtime +2 2>/dev/null | while read j; do
   if [ $yes = 1 ]; then rm -rf -- "$j"; say "xoá $j"; else say "sẽ xoá $j"; fi; done
 say "sau: đĩa trống $(df -h ~ | awk 'NR==2{print $4}'), RAM trống $(free -m | awk 'NR==2{print $7}') MB"
