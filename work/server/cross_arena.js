@@ -35,6 +35,7 @@ const SNAP = require("./hero_snapshot");
 const MAIL = require("./mail_store");
 const MATCH = require("./arena_match");
 const persist = require("./db/persist");
+const LIVE = require("./live_state");
 const { E } = require("./errors");
 
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -50,7 +51,7 @@ const KINDS = {
     openLv: () => Number(GV.CS_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_ARENA_CD_COST_STONE) || 50,
     lineupBag: (st) => st.arena.cross_lineups,
-    miscKey: "crossArena", foesKey: "crossFoes", dayKey: "cross_fight",
+    miscKey: "crossArena", foesKey: "crossFoes", dayKey: "cross_fight", liveKind: "arena",
     hist: "cross_history", mailType: 18, boxTable: "cs_arena_rank_box",
     label: "Đấu Trường liên server",
   },
@@ -59,7 +60,7 @@ const KINDS = {
     openLv: () => Number(GV.CS_DARK_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_DARK_ARENA_CD_COST_STONE) || 100,
     lineupBag: (st) => st.arena.cross_dark_lineups,
-    miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight",
+    miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight", liveKind: "dark",
     hist: "cross_dark_history", mailType: 16, boxTable: "cs_arenateam_rank_box",
     label: "Bóng Tối liên server",
   },
@@ -299,10 +300,12 @@ function miscOf(st, kind) {
   return m;
 }
 function fightCount(st, kind) { return S.dayCount(kindOf(kind).dayKey); }
+// T12j [A3]: mốc chờ của Liên server là CÙNG nguồn với Đấu trường/Lôi Đài — `misc.chargesCd` do
+// live_state.setCd ghi (zz_arena lúc vào trận, zzz_charges lúc xoá chờ). Trước đây cross_arena giữ mốc
+// riêng ở misc.crossArena.lastFight nên CrossClearArenaFightCD trả 43003 "không có thời gian chờ" dù
+// người chơi đang chờ. Luật "còn chờ bao lâu" vẫn MỘT chỗ: live_state.cdLeft (PkView.TIME_COLD = 600 s).
 function cdLeft(st, kind) {
-  const k = kindOf(kind);
-  const at = Number(miscOf(st, k.id).lastFight) || 0;
-  return at ? Math.max(0, at + k.cdSec - NOW()) : 0;
+  return LIVE.cdLeft(st, kindOf(kind).liveKind);
 }
 function fightAllowed(st, kind) {
   const k = kindOf(kind);
@@ -341,7 +344,7 @@ function info(st, kind) {
   if (fail) return fail;
   return {
     rank: selfRow(st, k.id), fightCount: fightCount(st, k.id),
-    lastFightTime: Number(miscOf(st, k.id).lastFight) || 0,
+    lastFightTime: LIVE.cdAt(st, k.liveKind),
     team_num: k.teams, arena_lv: myLevel(st), min_lv: myLevel(st), max_lv: maxLvOf(myLevel(st)),
   };
 }
@@ -450,10 +453,10 @@ function historyInfo(st, kind, params) {
 }
 function clearCd(st, kind) {
   const k = kindOf(kind);
-  if (cdLeft(st, k.id) <= 0) return E.invalid("bạn không có thời gian chờ nào để xoá");
+  if (cdLeft(st, k.id) <= 0) { LIVE.setCd(st, k.liveKind, 0); return E.invalid("bạn không có thời gian chờ nào để xoá"); }
   const fail = S.charge(2, k.cdCost());
   if (fail) return fail;
-  miscOf(st, k.id).lastFight = 0;
+  LIVE.setCd(st, k.liveKind, 0);
   return {};
 }
 // CrossReceiceDarkArenaRecordPoint: điểm của dải hạng trong bảng riêng của 7v7
@@ -612,7 +615,7 @@ function report(st, kind, params) {
     // Lượt + mốc chờ tính ở đây (kết quả THẬT), không phải lúc mở trận: bản client CHƯA có nhánh
     // local_fight không chạy được trận nên không được mất lượt oan (xem đầu khối TRẬN).
     S.bumpDayCount(k.dayKey);
-    miscOf(st, k.id).lastFight = NOW();
+    LIVE.setCd(st, k.liveKind);
     const board = boardFor(k.id, myLevel(st));
     const myRank0 = rankIn(board, S.currentPlayerId());
     let rankChange = 0;
