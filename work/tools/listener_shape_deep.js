@@ -79,6 +79,16 @@ function lineTextAt(text, at) {
   return { line: text.slice(s, e), col: at - s };
 }
 
+// Tên chuỗi KHÔNG phải lúc nào cũng là lệnh server: anySDK và dispatch nội bộ cũng đăng ký bằng chuỗi
+// (`addListener("login_success")`). Nhận hết sẽ phồng danh sách "lệnh nghe" bằng event của máy và báo
+// nhầm "nghe lệnh mà không có handler" — giữ cùng danh sách với listener_shape_audit.js.
+const LOCAL_EVENTS = new Set([
+  "init_sdk_failure", "login_success", "login_failure", "logout_success",
+  "pay_success", "pay_failure", "pay_cancel", "switch_account", "memory_warning", "exit_game",
+  "_game_event_show_", "_game_event_hide_", "_guestid_changed_success_", "_guestid_changed_cancelled_",
+  "ChatBlackAdded",
+]);
+
 // ---------- 1. listener + khối guard (dùng lại đúng cách của bản nông) ----------
 // `addListener(SVRCMD.X, function (cmd, data) {...})` và cả `addListener("TênLệnh", function...)` —
 // dạng TÊN CHUỖI là chỗ mù đã làm lọt bug #182 của Đấu Trường Giới Hạn (`pk/ArenaLimitedView.js` gửi
@@ -89,6 +99,7 @@ function callbackScopes(text) {
   let m;
   while ((m = r.exec(text))) {
     if (!m[1] && m[2]) m[1] = m[2]; // tên chuỗi: đúng tên lệnh client gửi
+    if (LOCAL_EVENTS.has(m[1])) continue; // event anySDK/dispatch nội bộ, không phải lệnh server
     const after = text.slice(m.index, m.index + 500);
     const fm = re("function\\s*\\([^)]*\\)\\s*\\{").exec(after);
     if (!fm) { UNSCANNED.add(m[1]); continue; }
