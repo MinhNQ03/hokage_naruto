@@ -120,6 +120,61 @@ function guardStacks(src) {
 
 // ---------- 3. quét tĩnh ----------
 const CANDIDATES = [];
+// Bộ quét dùng lại được cho file KHÁC (reply truyền sang class khác: `new CrossPKMainViewItem(item)`
+// — đúng lỗi J117). Cache nội dung + ngăn xếp guard theo file.
+const EXTERN = new Map();
+function scanExtern(absPath, from, to, rootRe, cmd, base, rootText) {
+  let cache = EXTERN.get(absPath);
+  if (!cache) {
+    const text = fs.readFileSync(absPath, "utf8");
+    cache = { text, stacks: guardStacks(text), scopes: callbackScopes(text) };
+    EXTERN.set(absPath, cache);
+  }
+  const text = cache.text, stacks = cache.stacks;
+  const re = new RegExp(rootRe + "((?:\\.[A-Za-z_$][A-Za-z0-9_$]*|\\[[^\\]]*\\])+)", "g");
+  const sub = text.slice(from, to);
+  let m;
+  while ((m = re.exec(sub))) {
+    const at = from + m.index;
+    // Listener lồng trong thân ctor có tham số `data` RIÊNG (che tham số ctor) -> không quy cho reply này.
+    if (cache.scopes.some((sc) => sc.start < at && at < sc.end)) continue;
+    const segs = base.concat(segments(m[1]));
+    if (segs.length < 2) continue;
+    const lineNo = text.slice(0, at).split("\n").length;
+    const lineStart = text.lastIndexOf("\n", at) + 1;
+    const lineEnd = text.indexOf("\n", at) === -1 ? text.length : text.indexOf("\n", at);
+    const line = text.slice(lineStart, lineEnd);
+    if (/&&|\|\||\?/.test(line.slice(0, at - lineStart))) continue;
+    const conds = stacks[lineNo - 1] || [];
+    if (conds.some((c) => c && (c.includes(rootText + "." + segs[0])
+      || new RegExp("(^|[^\\w$.])" + esc(rootText) + "\\b").test(c)))) continue;
+    CANDIDATES.push({ cmd, path: segs, file: rel(absPath), line: lineNo, src: line.trim().slice(0, 110) });
+  }
+}
+// Đếm số chỗ `new Class(` trong toàn client: chỉ class có ĐÚNG 1 chỗ dựng mới quy được reply truyền vào
+// (nhiều chỗ dựng thì không biết tham số ở chỗ này có phải reply không — vd TrainView dựng từ nhiều màn).
+const NEW_COUNT = new Map();
+for (const f of FILES) {
+  const text = fs.readFileSync(f, "utf8");
+  const re = /new\s+([A-Z][A-Za-z0-9_$]*)\s*\(/g;
+  let m;
+  while ((m = re.exec(text))) NEW_COUNT.set(m[1], (NEW_COUNT.get(m[1]) || 0) + 1);
+}
+const CLASS_FILE = new Map();
+for (const f of FILES) {
+  const base = path.basename(f).replace(/\.js$/, "");
+  if (!CLASS_FILE.has(base)) CLASS_FILE.set(base, f);
+}
+// Thân `ctor : function (p) {...}` của một class khác trong client/src.
+function ctorBody(absPath) {
+  const text = (EXTERN.get(absPath) || { text: fs.readFileSync(absPath, "utf8") }).text;
+  const m = /ctor\s*:\s*function\s*\(([^)]*)\)\s*\{/.exec(text);
+  if (!m) return null;
+  const pstart = m.index + m[0].length;
+  let depth = 1, j = pstart;
+  for (; j < text.length && depth > 0; j++) { if (text[j] === "{") depth++; else if (text[j] === "}") depth--; }
+  return { params: m[1].split(",").map((x) => x.trim()), start: pstart, end: j - 1 };
+}
 for (const file of FILES) {
   const src = fs.readFileSync(file, "utf8");
   if (!/addListener\(\s*SVRCMD\./.test(src)) continue;
@@ -192,7 +247,31 @@ for (const file of FILES) {
       }
       const def = methodBody(cm[1]);
       if (!def || !def.params[0]) continue;
-      scan(def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0], false);
+      scan(def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0], true);
+    }
+  }
+  // Reply đem sang CLASS KHÁC: `new XxxItem(data.data)` / `new Xxx(data.data.x, ...)` -> đọc thân `ctor`
+  // của file `Xxx.js` trong client/src với root là tham số (đúng lỗi J117: CrossPKMainViewItem đọc
+  // `data.data.icon` của mốc cấp do cross_arena trả thiếu `data`).
+  for (const sc of scopes) {
+    const body = src.slice(sc.start, sc.end);
+    const newRe = /new\s+([A-Z][A-Za-z0-9_$]*)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|[A-Za-z_$][A-Za-z0-9_$.]*)\s*[,)]/g;
+    let nm;
+    while ((nm = newRe.exec(body))) {
+      const argText = nm[2];
+      let base;
+      if (argText.indexOf("data.data") === 0) base = segments(argText.slice(9));
+      else {
+        const al = localsByScope.get(sc).concat(member).find((a) => a.name === argText);
+        if (!al) continue;
+        base = al.base;
+      }
+      if ((NEW_COUNT.get(nm[1]) || 0) !== 1) continue; // nhiều chỗ new -> không quy được
+      const cls = CLASS_FILE.get(nm[1]);
+      if (!cls) continue;
+      const def = ctorBody(cls);
+      if (!def || !def.params[0]) continue;
+      scanExtern(cls, def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0]);
     }
   }
   // `this._X = data.data` dùng được ở mọi hàm trong file -> quét cả file, gán về lệnh đã khai báo nó
