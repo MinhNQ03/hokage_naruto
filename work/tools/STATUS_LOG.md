@@ -98,3 +98,4 @@ Trạng thái (2/11, T14 J49–J57): **cập nhật nóng ĐÃ KIỂM trên Wayd
   2. Master 62057ff6 CHƯA deploy: update.sh không ghi đè events.json (bc505881) + admin T48 (đổi types 15 ⇒ bảng ngay, ô chọn giữ giá trị — 4 sự kiện kind tự do không nhảy thẻ).
   3. Dữ liệu Chu kỳ trên VPS bị deploy cũ ghi đè (Scroll Exchange về types 100): chờ người dùng chạy lệnh xem 3 bản /var/backups/ninja-game/code-*.tar.gz rồi khôi phục events.json từ bản đúng.
   4. Lỗi Bí đỏ không vào túi: KHÔNG tái hiện trên web (server gửi đúng, t43 6/6) — chờ người dùng: app hay web, phiên bản, đang ở màn nào lúc buff.
+  5. 01:55 đã dừng agent T45 theo hẹn. j122 có thêm commit 534c02d2 (t12d/t3q4 theo hợp đồng mới) SAU regress lần 2 ⇒ sáng: chạy lại regress trên j122 (BASE=38961) để biết còn gì đỏ (t45c_dark_server, t11h_arena, các test nghi chập chờn).
