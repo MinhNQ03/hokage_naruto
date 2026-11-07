@@ -23,5 +23,8 @@ for f in "$W"/*/work/tools/reports/regress_*.log "$W"/hotfix_test/e2e_all.txt; d
   add "kết quả $(basename "$f") lúc $(date -d "@$m" +%H:%M): $(grep -aE 'KẾT QUẢ|ALLDONE' "$f" | tail -1 | cut -c1-60)"
 done
 
+# Luật token là MẶC ĐỊNH, không đợi ai gọi skill: in nguyên SKILL.md vào ngữ cảnh mỗi phiên/sau compact.
+sk="$CLAUDE_PROJECT_DIR/.claude/skills/token-lean/SKILL.md"
+[ -f "$sk" ] && { echo "=== LUẬT CỨNG token-lean (tự nạp, áp dụng ngay) ==="; sed '1,/^---$/{/^---$/!d};1,/^---$/d' "$sk" | sed '/^---$/d'; echo; }
 [ -n "$out" ] && printf 'VIỆC NỀN (phiên trước có thể đã mất thông báo, ĐỌC KẾT QUẢ NÀY TRƯỚC, báo người dùng ngay nếu đã xong):\n%s' "$out"
 exit 0

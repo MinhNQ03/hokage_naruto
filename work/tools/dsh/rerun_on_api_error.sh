@@ -10,6 +10,7 @@ for try in 1 2 3 4; do
   extra=""; [ $try -gt 1 ] && extra=" (Lần chạy lại $try do API lỗi: chạy git log/diff trước, giữ phần đã commit, làm tiếp phần còn lại.)"
   ( cd "$clone" && bash "$clone/work/tools/dsh/run.sh" "$label" "$(cat "$pf")$extra" )
   err=$(tail -c 400 "$clone/work/tools/reports/dsh/$label.err" 2>/dev/null)
+  grep -q "VƯỢT NGÂN SÁCH" "$clone/work/tools/reports/dsh/$label.err" 2>/dev/null && { echo "$label DỪNG: vượt ngân sách token (không chạy lại)"; exit 9; }
   echo "$err" | grep -qE "Internal Server Error|STREAM_CLOSED|ETIMEDOUT|ECONNRESET|503|502" || { echo "$label xong (lần $try)"; exit 0; }
   echo "$(date +%T) $label chết vì lỗi API, chạy lại"
 done

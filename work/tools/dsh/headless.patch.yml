@@ -34,3 +34,9 @@
     thresholdChars: 3000
     headChars: 1800
     tailChars: 800
+# Rút gọn ngữ cảnh: mặc định harness lấy cửa sổ 1M × 0.8 = 800k ⇒ KHÔNG BAO GIỜ rút gọn (J117/J118 chạy
+# 2000+ lượt với ngữ cảnh 140–370k, tốn ~830M token). Ép rút gọn ở 80k, giữ 25k gần nhất nguyên văn.
+- id: compaction-basic
+  config:
+    thresholdRatio: 0.08
+    retainTokens: 25000

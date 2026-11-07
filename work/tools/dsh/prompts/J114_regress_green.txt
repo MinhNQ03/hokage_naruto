@@ -1,0 +1,15 @@
+J114 — đưa regress master về XANH sau khi gộp Liên server (J100) + admin (J106-J108). Clone này, nhánh task/T35-green (từ master 5e1ff2ba). Không làm tính năng mới. Job khác song song: J109 client crossPK/crossShadow (nhánh riêng), J112 đá (zzz_secrets.js), J113 vòng quay (zz_events.js Lucky, lucky_wheels.json): không đụng các phần đó.
+Kết quả regress (`PGDATABASE=ninja_test BASE=38961 bash work/tools/regress_par.sh 2`, log work/tools/reports/regress_par/*.log) — sửa ĐÚNG GỐC từng dòng:
+A. LỖI THẬT (sửa code game/admin):
+ 1. isolation_audit: "state của nhân vật khác bị đổi khi A chạy lệnh — misc crossDarkFoes.ranks.0: 1372 -> 1316" (B, C, D) ⇒ server/cross_arena.js / handlers/zzz_cross_arena.js ghi vào misc của người khác hoặc dùng biến module/đối tượng dùng chung theo tham chiếu (vd cùng một mảng ranks gán cho nhiều người). Sửa: mỗi nhân vật bản riêng (S.miscGet theo người gọi, sao chép, không giữ tham chiếu chung).
+ 2. t12j_arena_clear_cd [A3]: CrossClearArenaFightCD / CrossClearDarkArenaFightCD đang chờ mà trả 43003 "bạn không có thời gian chờ" ⇒ CD Liên server phải ghi/đọc đúng live_state (cùng cách Đấu trường), xoá được, trừ 50/100 KC như test.
+ 3. t12l_admin_picker: "mọi lời gọi ô chọn đều xin theo lô lớn (limit ≥ PAGE_SIZE)" ⇒ work/admin/public/t31.js limit=10, limit=100 (và chỗ khác nếu có) ⇒ dùng PAGE_SIZE như app.js.
+ 4. t14b_username_trim: tools/tests/t31_admin_bulk.js ghi accounts.username không qua normUsername ⇒ dùng normUsername (hoặc thêm lý do vào NAME_WRITE_OK nếu đúng là cố ý).
+B. TEST/AUDIT GIẢ ĐỊNH CŨ (Liên server nay CÓ THẬT — sửa kỳ vọng, ghi lý do):
+ 5. t3q5_error_text: kỳ vọng Liên server trả mã 42000 "chưa hỗ trợ" ⇒ nay là 20003 "Chưa tìm thấy đối thủ…" đúng luật ⇒ đổi ca test sang lệnh khác còn 'không hỗ trợ' thật (zzz_unmodeled.js) hoặc kiểm câu 20003.
+ 6. t18_hide_ledger_refresh B8: CrossMatcDarkhFighters không còn "chưa model" ⇒ bỏ/đổi ca.
+ 7. state_audit: MISC_KINDS khai báo crossArena/crossDarkArena/crossFoes/crossArenaPending/crossArenaLast/crossDarkArenaPending/crossDarkArenaLast/crossDarkFoes "không handler nào dùng" ⇒ audit quét cả server/*.js module (cross_arena.js) chứ không chỉ handlers, hoặc kiểm tên key thật; không xoá key đang dùng.
+ 8. seed_notown: 1860 field 'có mùi tiến độ' mới trong nhóm miễn kiểm ⇒ các lệnh Cross* đọc trạng thái nay là state CỦA MÌNH ⇒ chuyển khỏi NOT_OWN vào RULES/kiểm đúng trong new_account_audit, hoặc cập nhật baseline có lý do (không cập nhật mù).
+ 9. check_paths NEW: CrossArenaFightHistoryInfo / CrossDarkArenaFightHistoryInfo history.fight_data empty ⇒ cùng giới hạn biên bản như Đấu trường (xem cách check_paths miễn cho Arena) ⇒ thêm vào known có lý do, hoặc lưu biên bản như ArenaFightReport nếu có sẵn đường.
+Không đụng t22_mail_hours và t4b_reconnect (lỗi test cũ đã biết).
+Kiểm: chạy lại regress_par 2 ⇒ chỉ còn t22_mail_hours + t4b_reconnect. Không kill PID đoán; mock của mình tắt bằng /__shutdown. Commit từng nhóm, báo cáo work/tools/reports/T35.md ≤ 20 dòng (bảng 9 dòng: gốc → sửa) rồi DỪNG.

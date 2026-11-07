@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# PreToolUse(Bash) cho Claude: chặn các lỗi đã lặp lại nhiều lần.
+#  - pkill -f / pgrep -f: khớp luôn lệnh shell của chính Claude ⇒ tự giết (exit 144, 2026-11-07 ×3).
+#  - chạy job DeepSeek không qua run.sh (bỏ qua ngân sách token + rút gọn ngữ cảnh).
+#  - DSH_BUDGET_M > 60 mà không có DSH_BUDGET_WHY (job tốn: J117 ~500M, J118 ~330M token, 2026-11-07).
+cmd=$(python3 -I -c 'import json,sys
+try: print(json.load(sys.stdin).get("tool_input",{}).get("command",""))
+except Exception: pass')
+block(){ echo "BLOCKED by claude_guard: $1" >&2; exit 2; }
+printf '%s' "$cmd" | grep -qE '(^|[;&|(]\s*)(sudo\s+)?p(kill|grep)\s+(-\w+\s+)*-\w*f' && block "không dùng pkill/pgrep -f; theo dõi bằng PID (\$!) hoặc stop_job.sh <clone>"
+printf '%s' "$cmd" | grep -q 'DeepSeek-Harness/resources/harness/lib/bin.js' && ! printf '%s' "$cmd" | grep -q 'dshtest' && block "chạy job qua work/tools/dsh/rerun_on_api_error.sh hoặc supervise.sh (run.sh giữ ngân sách token)"
+b=$(printf '%s' "$cmd" | grep -oE 'DSH_BUDGET_M=[0-9]+' | head -1 | cut -d= -f2)
+[ -n "$b" ] && [ "$b" -gt 60 ] && ! printf '%s' "$cmd" | grep -q 'DSH_BUDGET_WHY=' && block "DSH_BUDGET_M=$b > 60 cần DSH_BUDGET_WHY=\"lý do\"; việc lớn thì chia nhiều job nhỏ"
+exit 0

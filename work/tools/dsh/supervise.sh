@@ -26,6 +26,6 @@ while kill -0 $wp 2>/dev/null; do
   [ $(( now - t0 )) -gt $(( MAXMIN*60 )) ] && { log "QUÁ GIỜ ${MAXMIN}′ ⇒ dừng"; kill $wp 2>/dev/null; bash "$D/stop_job.sh" "$(basename "$clone")" >/dev/null 2>&1; break; }
 done
 wait $wp 2>/dev/null
-log "KẾT THÚC sau $(( ($(date +%s)-t0)/60 ))′, chạy lại $restarts lần, commit mới: $(git -C "$clone" rev-list --count $base..HEAD)"
+log "KẾT THÚC sau $(( ($(date +%s)-t0)/60 ))′, chạy lại $restarts lần, commit mới: $(git -C "$clone" rev-list --count $base..HEAD)", token (tổng lần gọi ngữ_cảnh_max): $(bash "$D/tokens.sh" "$label")
 git -C "$clone" log --oneline $base..HEAD | head -8
 git -C "$clone" status --short | grep -v '^??' | head -5

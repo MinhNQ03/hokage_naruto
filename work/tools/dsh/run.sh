@@ -27,13 +27,29 @@ cbm="$HOME/.local/bin/codebase-memory-mcp"
 project=$("$cbm" cli --quiet index_repository "{\"repo_path\":\"$repo\"}" 2>/dev/null | sed -nE 's/.*"project":"([^"]+)".*/\1/p' | head -1)
 [ -z "$project" ] && echo "CẢNH BÁO: không index được $repo" >> "$out/$label.err"
 rules=$(sed "s/@PROJECT@/${project:-(chưa index, dùng grep)}/" "$repo/work/tools/dsh/JOB_PREFIX.txt")
+# NGÂN SÁCH TOKEN (cứng, mọi job): DSH_BUDGET_M triệu token cộng dồn theo label (cả các lần chạy lại).
+# Vượt ⇒ giết job, ghi "VƯỢT NGÂN SÁCH" vào .err, exit 9. Muốn nhiều hơn: Claude phải ghi lý do vào prompt.
+budget=$(( ${DSH_BUDGET_M:-40} * 1000000 ))
+read -r used _ _ < <(bash "$repo/work/tools/dsh/tokens.sh" "$label")
+[ "$used" -ge "$budget" ] && { echo "VƯỢT NGÂN SÁCH trước khi chạy: $used/$budget token" >> "$out/$label.err"; exit 9; }
 DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
   node /opt/DeepSeek-Harness/resources/harness/lib/bin.js --profile headless \
   --patch "$repo/work/tools/dsh/headless.patch.yml" "$rules
 
 $*" \
-  > "$out/$label.out" 2> "$out/$label.err"
-code=$?
+  > "$out/$label.out" 2> "$out/$label.err" &
+npid=$!; over=0
+while kill -0 $npid 2>/dev/null; do
+  sleep 30
+  read -r used calls mx < <(bash "$repo/work/tools/dsh/tokens.sh" "$label")
+  if [ "$used" -ge "$budget" ]; then
+    over=1; echo "VƯỢT NGÂN SÁCH: $used/$budget token, $calls lần gọi, ngữ cảnh max $mx ⇒ dừng job" >> "$out/$label.err"
+    pkill -TERM -P $npid 2>/dev/null; kill -TERM $npid 2>/dev/null; sleep 5; kill -9 $npid 2>/dev/null; break
+  fi
+done
+wait $npid; code=$?; [ $over = 1 ] && code=9
+read -r used calls mx < <(bash "$repo/work/tools/dsh/tokens.sh" "$label")
+echo "TOKEN $label: $used/$budget, $calls lần gọi, ngữ cảnh max $mx" >> "$out/$label.out"
 # Dọn môi trường click của job kể cả khi job chết giữa chừng.
 [ -n "${CLICK_SLOT:-}" ] && bash "$repo/work/tools/click/env.sh" down "$CLICK_SLOT" >/dev/null 2>&1
 [ -n "$project" ] && "$cbm" cli --quiet delete_project "{\"project\":\"$project\"}" >/dev/null 2>&1

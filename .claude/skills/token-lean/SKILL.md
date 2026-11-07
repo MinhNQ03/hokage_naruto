@@ -7,6 +7,13 @@ description: HARD token-budget rules for every task in the Shinobi Saga / Ninja 
 
 Người dùng trả tiền theo token. Mục tiêu: đúng kết quả với ít token đọc nhất. Luật này ưu tiên hơn mọi câu "đọc trước" trong đề bài.
 
+## 0. Ngân sách DeepSeek — ÉP BẰNG CODE, không cần ai nhắc (2026-11-07: J117 ~500M, J118 ~330M token = hết $5,7)
+- Gốc: mỗi lượt gọi gửi lại cả hội thoại; harness mặc định chỉ rút gọn ở 800k ⇒ thực tế không bao giờ. Đã ép rút gọn ở 80k (`headless.patch.yml` id `compaction-basic`).
+- `run.sh` đếm token mỗi 30 giây (`tokens.sh <label>`, cộng dồn cả các lần chạy lại), vượt `DSH_BUDGET_M` (mặc định **40** triệu) ⇒ giết job, exit 9, wrapper không chạy lại. Hook `claude_guard.sh` chặn `DSH_BUDGET_M` > 60 nếu thiếu `DSH_BUDGET_WHY`.
+- Mức chuẩn: sửa nhỏ/test 10–20; logic nhiều file 40; không job nào > 60. Việc "quét toàn bộ / audit / sweep" BẮT BUỘC chia theo thư mục, mỗi job ≤ 40.
+- Job bị chặn: đọc `git diff` + `.err` tail, chia nhỏ phần còn lại thành job mới, không nâng ngân sách để "chạy nốt".
+- Sau mỗi job: dòng `TOKEN <label>: …` cuối `.out` vào báo cáo cho người dùng; job > 30M thì ghi 1 dòng lý do vào `LESSONS_SHORT.md`.
+
 ## 1. Thứ tự tìm thông tin (dừng ở bước đầu tiên ra kết quả)
 1. Đã có trong hội thoại / HANDOFF (phần cuối) / `bugs.md` (grep `^| <số> |`) → dùng luôn, không dò lại.
 2. MCP `codebase-memory`: `search_code` (chuỗi, tên lệnh) → `search_graph` (hàm) → `get_code_snippet` (đọc đúng 1 hàm) → `trace_path` (ai gọi ai). Project chính: `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`; clone của job do `run.sh` index riêng.
