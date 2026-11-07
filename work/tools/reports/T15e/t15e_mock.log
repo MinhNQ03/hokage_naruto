@@ -1,0 +1,204 @@
+
+=== start 2026-11-07T18:40:12.319Z {} ===
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin@t39861_t15e (thay đổi từ web admin)
+[tunables] nạp 20 khoá
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:39991
+[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j122/work/hotfix-data) — app dùng code trong gói
+[HTTP] api=signup
+[WS] <- Login [1,"cb4b0250d38e4d0d47f8ff32af62b7d70bb7320caa354bb9",1]
+[WS] <- Login [1,"cb4b0250d38e4d0d47f8ff32af62b7d70bb7320caa354bb9",1]
+(node:274334) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- LearnEquip [20001,10070,1]
+[WS] <- Login [1,"cb4b0250d38e4d0d47f8ff32af62b7d70bb7320caa354bb9",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [2,"11b11d37f98043fdf360fe286cc1eb1caec66ce8a582b878",1]
+[WS] <- Login [2,"11b11d37f98043fdf360fe286cc1eb1caec66ce8a582b878",1]
+[WS] <- LearnEquip [20001,10070,1]
+[WS] <- LearnEquip [20001,10070,2]
+[WS] <- LearnEquip [20002,10070,3]
+[WS] <- LearnEquip [20002,10070,4]
+[WS] <- LearnEquip [20005,10070,5]
+[WS] <- LearnEquip [20006,10070,6]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeQuality [10070]
+[WS] <- Login [2,"11b11d37f98043fdf360fe286cc1eb1caec66ce8a582b878",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [3,"f2567b1a7aa6e2e32c3b61707227a28aa458fab6b62ee28f",1]
+[WS] <- Login [3,"f2567b1a7aa6e2e32c3b61707227a28aa458fab6b62ee28f",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeSkill [10070,20071]
+[WS] <- Login [3,"f2567b1a7aa6e2e32c3b61707227a28aa458fab6b62ee28f",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [4,"28c928eb70dc63968fc213e44019dcb8d525e59b88d69040",1]
+[WS] <- Login [4,"28c928eb70dc63968fc213e44019dcb8d525e59b88d69040",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeTfSkill [10010,40011]
+[WS] <- Login [4,"28c928eb70dc63968fc213e44019dcb8d525e59b88d69040",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [5,"15ef1e83723058fd6253951999c980866d1b906818428464",1]
+[WS] <- Login [5,"15ef1e83723058fd6253951999c980866d1b906818428464",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- SelectTfSkill [10010,40012]
+[WS] <- Login [5,"15ef1e83723058fd6253951999c980866d1b906818428464",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [6,"398094e149ce2ce2a9932c2bc51e69980804f3f9b0d7945b",1]
+[WS] <- Login [6,"398094e149ce2ce2a9932c2bc51e69980804f3f9b0d7945b",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- WearNinjaTool [10070,1,100001]
+[WS] <- Login [6,"398094e149ce2ce2a9932c2bc51e69980804f3f9b0d7945b",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [7,"68a0bd6c17ea6b90a09254a5a3889275c1ed5fc97a5ef926",1]
+[WS] <- Login [7,"68a0bd6c17ea6b90a09254a5a3889275c1ed5fc97a5ef926",1]
+[WS] <- WearNinjaTool [10070,1,100001]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UnWearNinjaTool [10070,1]
+[WS] <- Login [7,"68a0bd6c17ea6b90a09254a5a3889275c1ed5fc97a5ef926",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [8,"d890ad727d4c82644c1d180fe0b179979e041a1b8eabd6d1",1]
+[WS] <- Login [8,"d890ad727d4c82644c1d180fe0b179979e041a1b8eabd6d1",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeNinjaTool [100001,"100001,100001"]
+[WS] <- Login [8,"d890ad727d4c82644c1d180fe0b179979e041a1b8eabd6d1",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [9,"0f24d57d616aaa2ffc9abbd157f4854576235d3ce96b69c8",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeGem [20101,1]
+[WS] <- Login [9,"0f24d57d616aaa2ffc9abbd157f4854576235d3ce96b69c8",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [10,"af3e899d787fa55f242ec74b87f2ce61eff5b17a841970f9",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UseItem [10010,10070,1]
+[WS] <- Login [10,"af3e899d787fa55f242ec74b87f2ce61eff5b17a841970f9",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [11,"4ea1059e3cc149c89a240891e2616034156c3bede571184f",1]
+[WS] <- Login [11,"4ea1059e3cc149c89a240891e2616034156c3bede571184f",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UseItem [20020,0,1]
+[WS] <- Login [11,"4ea1059e3cc149c89a240891e2616034156c3bede571184f",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [12,"864f2f1c018f961facb0fc008b94289a2e4ea47a6a717f68",1]
+[WS] <- BeforeFight [50011,1,"10070"]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- AfterFight ["chapter-1794076818630-1",1,3]
+[WS] <- Login [12,"864f2f1c018f961facb0fc008b94289a2e4ea47a6a717f68",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [13,"c56c28c736c95011a403e29926e121cd89bb2e8f09de03a8",1]
+[WS] <- Login [13,"c56c28c736c95011a403e29926e121cd89bb2e8f09de03a8",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeSkill [10070,20071]
+[WS] <- Login [13,"c56c28c736c95011a403e29926e121cd89bb2e8f09de03a8",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [14,"5eb1585db972f76582ad02f9cfdd98073d3e4986aae239b7",1]
+[WS] <- Login [14,"5eb1585db972f76582ad02f9cfdd98073d3e4986aae239b7",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeSkill [10070,20071]
+[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát
+
+=== start 2026-11-07T18:40:19.325Z {} ===
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] dọn 2 dòng online_at mồ côi (tiến trình trước đã chết)
+[admin-notify] đang nghe kênh ninja_admin@t39861_t15e (thay đổi từ web admin)
+[tunables] nạp 20 khoá
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:39991
+[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j122/work/hotfix-data) — app dùng code trong gói
+[HTTP] api=signin
+[WS] <- Login [14,"022a58956f8bd457f304f7ac96caf3c2af038d8fe5a57956",1]
+(node:274954) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[WS] <- Login [15,"a654eb51774094976d61efd8b5354ef4532733dd03fb9c12",1]
+[WS] <- Login [15,"a654eb51774094976d61efd8b5354ef4532733dd03fb9c12",1]
+[HTTP] api=signin
+[WS] <- Login [15,"36273d239a657f44f56e5e4a9a391c82ea4f8e73cad8b540",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- UpgradeSkill [10070,20071]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[WS] <- Login [15,"a654eb51774094976d61efd8b5354ef4532733dd03fb9c12",1]
+[WS] <- PlayerInfo []
+[WS] <- BagInfo []
+[WS] <- GetHeros []
+[HTTP] api=signup
+[stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát
