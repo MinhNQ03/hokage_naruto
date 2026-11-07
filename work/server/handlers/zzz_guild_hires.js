@@ -61,9 +61,16 @@ module.exports = {
     const id = S.currentPlayerId();
     return { hires: G.hireRowsExcept(id).map(groupRow) };
   },
-  // Danh sách "bổ sung" của client: tab "Tất cả" đã lấy đủ từ GetGroupHires nên trả rỗng (client chấp
-  // nhận mảng rỗng — MercenaryCampView.js:36-38 chỉ nối thêm).
-  GetPlayerHireEx: () => ({ hires: [] }),
+  // Danh sách "bổ sung" của tab "Tất cả" (所有佣兵): `GetGroupHires` đã TRỪ lính của chính mình ra
+  // (không thì một lính hiện hai lần và tự thuê được — E.hireOwn), nên lính CỦA MÌNH đi qua lệnh này
+  // (client nối hai mảng — MercenaryCampView.js:34-38). #180: trước đây trả rỗng nên người chơi mở
+  // Trại Lính KHÔNG thấy ninja của mình đang cho thuê ở tab "Tất cả"; dòng trả về phải đúng dạng
+  // `UnionAllHiresItem.js:16-40` đọc (hero JSON + player_name + hero_lv) và dạng sắp xếp
+  // `MercenaryCampView.js:41-60` (hero.quality, hero_lv, hero_id).
+  GetPlayerHireEx: () => {
+    const now = NOW();
+    return { hires: G.myHires().map((rec) => groupRow(G.accrueHire(rec, now))) };
+  },
   // Tab "Lính" của chính mình: lính đã phái + tiền công đang tích (camp_gold) + tiền người khác thuê
   // (hire_gold) trên trần max_gold.
   GetPlayerHires: () => {
