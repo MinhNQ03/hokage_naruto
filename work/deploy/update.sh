@@ -158,9 +158,18 @@ fi
 # ---------------------------------------------------------------- 4. đẩy code (đúng nội dung commit)
 log "đẩy code…"
 ssh_run "${SUDO}mkdir -p '$REMOTE_DIR'" || die "không tạo được $REMOTE_DIR trên VPS"
+# DỮ LIỆU ADMIN GHI LÚC CHẠY (không phải code): admin Chu kỳ lưu lịch sự kiện vào file này trên VPS.
+# Deploy cũ giải nén đè bản repo ⇒ mất mọi sửa đổi của GM ở MỖI lần deploy (2026-11-08, Scroll Exchange
+# về types 100). Nay: --skip-old-files ⇒ chỉ đặt file khi VPS CHƯA có (cài mới), có rồi thì giữ nguyên.
+RUNTIME_DATA=(work/server/data/events.json)
+RT_EXCL=""; for f in "${RUNTIME_DATA[@]}"; do RT_EXCL="$RT_EXCL --exclude='$f'"; done
 git -C "$REPO" archive --format=tar.gz "$SHA" -- "${PATHS[@]}" \
-  | ssh_run "${SUDO}tar -xzf - -C '$REMOTE_DIR' --exclude='work/server/node_modules' --exclude='work/admin/test'" \
+  | ssh_run "${SUDO}tar -xzf - -C '$REMOTE_DIR' --exclude='work/server/node_modules' --exclude='work/admin/test'$RT_EXCL" \
   || die "giải nén thất bại trên VPS"
+git -C "$REPO" archive --format=tar.gz "$SHA" -- "${RUNTIME_DATA[@]}" \
+  | ssh_run "${SUDO}tar -xzf - -C '$REMOTE_DIR' --skip-old-files" \
+  || die "không đặt được file dữ liệu mặc định trên VPS"
+log "giữ nguyên dữ liệu admin đã có trên VPS: ${RUNTIME_DATA[*]}"
 log "đã đẩy $COUNT file vào $REMOTE_DIR"
 
 # ---------------------------------------------------------------- 5. cài lần đầu / cập nhật
