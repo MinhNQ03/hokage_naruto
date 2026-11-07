@@ -376,6 +376,27 @@ for (const file of FILES) {
       const def = ctorBody(cls);
       if (!def || !def.params[0]) continue;
       scanExtern(cls, def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0]);
+      // Mắt xích còn thiếu (đối chứng âm GetGroupFighter): ctor lưu tham số vào BIẾN THÀNH VIÊN
+      // (`WarEmbattleView.js:40 this._personData = personData`) rồi method khác trong file
+      // `JSON.parse(this._personData.hero_info)` (`:57`). Đăng ký alias thành viên đó với base của tham số
+      // rồi kiểm JSON.parse toàn file — nếu không, guard lỏng `!= ""` với undefined vẫn lọt.
+      const ctorText = (EXTERN.get(cls) || { text: fs.readFileSync(cls, "utf8") }).text;
+      for (let pi = 0; pi < def.params.length; pi += 1) {
+        const pname = def.params[pi];
+        if (!pname) continue;
+        const assign = new RegExp("this\\.([A-Za-z0-9_$]+)\\s*=\\s*" + esc(pname) + "\\s*[;\\n]").exec(ctorText);
+        if (!assign) continue;
+        const memName = "this." + assign[1];
+        const reJ2 = new RegExp("JSON\\.parse\\(\\s*" + esc(memName)
+          + "((?:\\.[A-Za-z_$][A-Za-z0-9_$]*|\\[[^\\]]*\\])*)\\s*\\)", "g");
+        let mj2;
+        while ((mj2 = reJ2.exec(ctorText))) {
+          const segs2 = base.concat(segments(mj2[1]));
+          if (!segs2.length || segs2.some((x) => x === null)) continue;
+          const lineNo2 = ctorText.slice(0, mj2.index).split("\n").length;
+          JSONFIELDS.push({ cmd: sc.cmd, path: segs2, file: rel(cls), line: lineNo2, src: "JSON.parse(" + memName + mj2[1] + ")" });
+        }
+      }
     }
   }
   // Reply đưa vào MODEL dùng chung: `Player.updateTails(data.data.beast)`, `gamePlayer.setX(g)` -> quét

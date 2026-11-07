@@ -22,7 +22,9 @@
 //        payload nên không có `.data` (đúng ca LimitedArenaInfo của Arena Limited).
 //      Mỗi kho nhớ: file + dòng + hàm gán + đường dẫn gốc (các khúc sau `data.data`) + lệnh đã gán nó.
 //   2. Tìm mọi chỗ ĐỌC SÂU qua đúng tên kho, ở HÀM KHÁC hàm gán: `X.f.a.b`, `X.f[i].a`, kể cả đọc qua
-//      object khác cùng tên kho (`self._parentView._info` gán ⇒ `this._info.day` đọc).
+//      object khác cùng tên kho (`self._parentView._info` gán ⇒ `this._info.day` đọc). Ngưỡng "sâu":
+//      toàn chuỗi đọc có ≥2 khúc (tên kho + ≥1 khúc sau) — ca Arena chỉ có `this._info.day`, nếu đòi
+//      ≥2 khúc SAU tên kho thì chính ca đối chứng bắt buộc sẽ bị bỏ sót.
 //   3. Bỏ chỗ đã guard: `&&`/`||` trước nó trên cùng dòng; ternary `?` chỉ tính khi điều kiện test tới
 //      prefix NGAY TRƯỚC khúc cuối; khối if/for/while có điều kiện nhắc tới gốc/tên kho; bỏ comment,
 //      bỏ vế TRÁI của phép gán (`x.a.b = …` là ghi, không phải đọc).
@@ -373,7 +375,8 @@ const GROUPS = new Map();
 for (const s of STORES) {
   const k = groupKey(s);
   let g = GROUPS.get(k);
-  if (!g) { g = { key: k, name: s.name, file: s.file, chain: s.chain, bases: [], cmds: new Set(), store: s }; GROUPS.set(k, g); }
+  if (!g) { g = { key: k, name: s.name, file: s.file, chain: s.chain, bases: [], cmds: new Set(), store: s, stores: [] }; GROUPS.set(k, g); }
+  g.stores.push(s);
   g.cmds.add(s.cmd);
   const bs = s.base.map((x) => (x === null ? "[]" : x)).join(".");
   if (g.bases.indexOf(bs) === -1) g.bases.push(bs);
@@ -454,7 +457,9 @@ for (const abs of FILES) {
         const idx = matchStore(g, root, props, abs);
         if (idx === -1) continue;
         // CHỈ giữ chỗ đọc nằm ở HÀM KHÁC chỗ gán — đây mới là lỗ hổng 2 bản trước không thấy.
-        if (g.store.scope === readScope && g.store.abs === abs) continue;
+        // Kho có thể được gán ở nhiều hàm: chỉ bỏ khi MỌI chỗ gán của kho đều cùng hàm với chỗ đọc.
+        const crossFn = g.stores.some((st) => !(st.abs === abs && st.scope === readScope));
+        if (!crossFn) continue;
         const key = g.key + "|" + rel(abs) + ":" + lineNo + "|" + readPath;
         if (SEEN.has(key)) continue;
         SEEN.add(key);
@@ -477,8 +482,10 @@ for (const f of FINDINGS) for (const c of f.group.cmds) if (c !== "?") CMDS.add(
 const K_CMD = CMDS.size;
 
 const row = (f) => {
-  const cmds = [...f.group.cmds].sort((a, b) => a.localeCompare(b)).join(", ");
-  const base = f.group.bases[0] ? " [data.data." + f.group.bases[0] + "]" : "";
+  const real = [...f.group.cmds].filter((c) => c !== "?").sort((a, b) => a.localeCompare(b));
+  const cmds = real.length ? real.join(", ") : "?";
+  const bs = f.group.bases.filter((b) => b);
+  const base = bs.length ? " [data.data." + bs.join(", data.data.") + "]" : "";
   return cmds + " | " + f.group.chain + base + " | " + f.readPath + " | " + f.file + ":" + f.line;
 };
 
@@ -490,10 +497,11 @@ FINDINGS.sort((a, b) => {
 });
 
 console.log("listener_store_audit — kho reply bị MÀN KHÁC đọc sâu (lỗ hổng 2 bản trước không thấy)");
+const CROSS = FINDINGS.filter((f) => f.file !== f.group.file).length;
 console.log(N_STORE + " kho / " + M_READ + " chỗ đọc sau / " + K_CMD + " lệnh"
   + (DUMP ? " — in đủ" : " — in " + Math.min(SHOW_DEFAULT, M_READ) + ", dùng --dump để in đủ")
   + " (" + scanned + " chuỗi truy cập đã xét, " + STORES.length + " phép gán reply vào kho, "
-  + FILES.length + " file đã quét)");
+  + FILES.length + " file đã quét" + (CROSS ? ", " + CROSS + " chỗ đọc ở FILE KHÁC" : "") + ")");
 if (!M_READ) console.log("note  không thấy kho nào bị hàm khác đọc sâu — kiểm lại mẫu gán reply.");
 const shownRows = DUMP ? FINDINGS : FINDINGS.slice(0, SHOW_DEFAULT);
 for (const f of shownRows) console.log(row(f));
@@ -504,7 +512,7 @@ if (!DUMP && FINDINGS.length > shownRows.length) console.log("…  còn " + (FIN
 const arena = FINDINGS.filter((f) => /ArenaLimitedView\.js$/.test(f.file)
   && f.group.name === "_info" && f.group.cmds.has("LimitedArenaInfo")
   && /(^|\.)(day|revision)$/.test(f.readPath));
-const joinwar = FINDINGS.filter((f) => /JoinWarView\.js$/.test(f.file)
+const joinwar = FINDINGS.filter((f) => /(^|\/)JoinWarView\.js$/.test(f.file)
   && f.group.name === "_myData" && /(^|\.)group\.icon$/.test(f.readPath));
 console.log("note  ca Arena Limited `_info` + day/revision: "
   + (arena.length ? "BẮT ĐƯỢC — " + arena[0].file + ":" + arena[0].line + " (" + arena[0].readPath + ")" : "CHƯA thấy"));
