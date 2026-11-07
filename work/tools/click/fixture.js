@@ -51,12 +51,13 @@ function num(v, def) {
 
 const lib = require("./lib");
 
-// Một món trong hồ sơ: [kind:]id:count   (vd 10210:5, equip:20001:30, hero:10010:1)
-// kind mặc định lấy từ --kind (item).
+// Một món trong hồ sơ: [kind:]id:count   (vd 10210:5, equip:20001:30, hero:10010:1, secret:40101:8)
+// kind mặc định lấy từ --kind (item). `secret` = bí kíp/NGỌC (equip.type 2/3) — game giữ ở
+// `misc.secrets`, không ở túi trang bị (J112).
 function pairs(v) {
   if (!v || v === true) return [];
   return String(v).split(",").map((s) => s.trim()).filter(Boolean).map((s) => {
-    const m = /^(?:(item|equip|tool|hero):)?(\d+)\s*[:x*]\s*(\d+(?:e\d+)?)$/i.exec(s);
+    const m = /^(?:(item|equip|tool|hero|secret):)?(\d+)\s*[:x*]\s*(\d+(?:e\d+)?)$/i.exec(s);
     if (!m) throw new Error("--items phải là [kind:]id:count (vd 10210:5, equip:20001:30), nhận: " + s);
     return { kind: m[1] ? m[1].toLowerCase() : null, id: Number(m[2]), count: num(m[3], 1) };
   });
