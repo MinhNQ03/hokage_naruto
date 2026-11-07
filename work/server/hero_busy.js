@@ -31,10 +31,16 @@ function statusOf(heroId, sets) {
   if (b.camp.has(id)) return CAMP;
   return IDLE;
 }
-// Nhãn cho câu lỗi: "10020 (đang trấn giữ cứ điểm)" / "10250 (đang ở trại lính)".
+// Nhãn cho câu lỗi: "Hokage IV (đang trấn giữ cứ điểm)" / "Tenten (đang ở trại lính)".
+// #174: dùng TÊN ninja đúng như client hiện (`hero.config.name` = ConfigData.hero.name — cùng bảng
+// config), KHÔNG dùng id thô: người chơi thấy "Ninja 10020 (đang trấn giữ cứ điểm)" thì không biết là
+// ninja nào. Chưa có trong bảng hero ⇒ giữ id để câu lỗi không rỗng.
+const heroName = {};
+for (const r of S.CONFIG.hero || []) heroName[Number(r.id)] = String(r.name || "");
 function label(heroId, sets) {
   const st = statusOf(heroId, sets);
-  return String(heroId) + (st === MINE ? " (đang trấn giữ cứ điểm)" : st === CAMP ? " (đang ở trại lính)" : "");
+  const who = heroName[Number(heroId)] || String(heroId);
+  return who + (st === MINE ? " (đang trấn giữ cứ điểm)" : st === CAMP ? " (đang ở trại lính)" : "");
 }
 
 module.exports = { IDLE, CAMP, MINE, busySets, statusOf, label };
