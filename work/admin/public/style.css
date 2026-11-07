@@ -299,3 +299,21 @@ td.reason { min-width: 150px; max-width: 300px; }
   padding: 8px; font-size: 14px; cursor: pointer; }
 .cyc-body2 { margin: 8px 0 0 20px; border-left: 1px solid var(--border); padding-left: 12px; }
 .cyc-sum-btn { margin-left: 12px; }
+
+/* T47: bảng dòng đổi (nhóm Đổi Thưởng) + xem trước như game */
+.cyc-prev { margin: 8px 0; padding: 6px 10px; background: #0a1119; border: 1px dashed var(--border); border-radius: 6px; font-size: 13px; }
+.cyc-ro { margin: 6px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+.xgrp { margin-top: 8px; }
+.xh { background: #101a25; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+.xl { display: grid; grid-template-columns: 84px minmax(0, 1fr) 20px minmax(0, 1fr) 82px 64px 150px; gap: 8px; align-items: start;
+  padding: 8px; border-bottom: 1px solid var(--border); }
+.xl-head { font-size: 12px; color: var(--muted, #8aa); font-weight: 600; border-bottom: 2px solid var(--border); }
+.xl-arrow { text-align: center; padding-top: 8px; color: var(--accent); }
+.xl-id input, .xl-n input { width: 100%; font: inherit; font-size: 12px; padding: 6px; }
+.xl-act { display: flex; gap: 4px; flex-wrap: wrap; }
+.xl .reward-row { flex-wrap: wrap; gap: 4px; }
+.xl .reward-row .rw-type { width: 100%; }
+.xl .reward-row .rw-pick { min-width: 0; flex: 1 1 100%; }
+.xl .reward-row .rw-amount { width: 90px; }
+.xl .toolbar { margin-top: 6px; }
+.xl-warn { grid-column: 1 / -1; padding: 6px 10px; border: 1px solid #b8860b; background: #2a2208; border-radius: 6px; font-size: 12px; }
