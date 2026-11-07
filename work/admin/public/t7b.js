@@ -28,6 +28,11 @@ function groupEvents(rows, meta) {
   return cards;
 }
 
+// Gộp giá trị đang nhập trên form (edited = collect()) vào rows; trường không có trên form giữ nguyên từ rows gốc.
+function mergeEdited(rows, edited) {
+  return edited.map((e, i) => Object.assign({}, rows[i] || {}, e));
+}
+
 // Trạng thái mở/đóng của cây Chu kỳ (localStorage "cycOpen"); lỗi storage thì bỏ qua, cây vẫn chạy.
 function loadCycOpen() {
   try { return new Set(JSON.parse(localStorage.getItem("cycOpen") || "[]")); } catch (_) { return new Set(); }
@@ -910,20 +915,22 @@ async function pageCycle(meta) {
       if (!ex && cond.value.includes(";")) cond.value = "1";
     }));
     $$("#cycRows [data-del]").forEach((b) => b.addEventListener("click", () => {
+      syncEdits();
       CYC.rows.splice(Number(b.dataset.del), 1);
       paint();
       setDirty(true);
     }));
     // Thêm dòng mới chép tên/kind/types/chu kỳ/khoảng/mốc/phần thưởng của sự kiện cuối nhóm; sort = nhỏ nhất - 1.
     $$("#cycRows [data-add-grp]").forEach((b) => b.addEventListener("click", () => {
-      CYC.rows = collect(); // giữ chữ đang gõ ở các thẻ khác trước khi vẽ lại
+      syncEdits(); // giữ chữ đang gõ ở các thẻ khác trước khi vẽ lại
       const idx = Array.from(b.closest(".cyc-grp").querySelectorAll("[data-ev]")).map((el) => Number(el.dataset.ev));
       const last = idx.slice().sort((a, c) => (CYC.rows[c].sort - CYC.rows[a].sort) || (CYC.rows[a].id - CYC.rows[c].id)).pop();
       const src = CYC.rows[last];
+      const gName = b.closest(".cyc-grp").dataset.key.split("|").slice(1).join("|"); // khóa nhóm = "g:<thẻ>|<tên>"
       const minSort = Math.min(...idx.map((i) => CYC.rows[i].sort));
       const maxId = CYC.rows.reduce((m, e) => Math.max(m, Number(e.id) || 0), 0);
       CYC.rows.push({
-        id: maxId + 1, title: src.title, content: "", kind: src.kind, types: src.types, conditions: src.conditions,
+        id: maxId + 1, title: gName + ";Mục mới", content: "", kind: src.kind, types: src.types, conditions: src.conditions,
         cycle: src.cycle, why: "", from: src.from, to: src.to, sort: minSort - 1,
         rewards: src.rewards.map((r) => Object.assign({}, r)),
       });
@@ -969,7 +976,11 @@ async function pageCycle(meta) {
     };
   });
 
+  // Trước mọi lần vẽ lại từ nút Xoá / Thêm: chép chữ đang nhập trên form về CYC.rows để không mất.
+  const syncEdits = () => { CYC.rows = mergeEdited(CYC.rows, collect()); };
+
   $("#cycAdd").addEventListener("click", () => {
+    syncEdits();
     const maxId = CYC.rows.reduce((m, e) => Math.max(m, Number(e.id) || 0), 9000);
     CYC.rows.push({
       id: maxId + 1, title: "Sự kiện mới;Mô tả ngắn", content: "", kind: CYC.meta.cards[0].kinds[0],
@@ -1659,4 +1670,4 @@ window.T7B_PAGES = {
   setting: pageSetting,
 };
 
-if (typeof module !== "undefined") module.exports = { groupEvents, exchangeParse, exchangeBuild };
+if (typeof module !== "undefined") module.exports = { groupEvents, mergeEdited, exchangeParse, exchangeBuild };

@@ -9,10 +9,12 @@ const vm = require("vm");
 const SRC = path.resolve(__dirname, "../../admin/public/t7b.js");
 const text = fs.readFileSync(SRC, "utf8");
 const m = text.match(/function groupEvents\([\s\S]*?\n}\n/);
+const m2 = text.match(/function mergeEdited\([\s\S]*?\n}\n/);
 if (!m) { console.log("FAIL: không tìm thấy groupEvents trong t7b.js"); console.log("TỔNG: 0 PASS / 1 FAIL"); process.exit(1); }
 const sandbox = {};
-vm.runInNewContext(m[0] + "\n;this.groupEvents = groupEvents;", sandbox);
-const { groupEvents } = sandbox;
+if (!m2) { console.log("FAIL: không tìm thấy mergeEdited trong t7b.js"); console.log("TỔNG: 0 PASS / 1 FAIL"); process.exit(1); }
+vm.runInNewContext(m[0] + m2[0] + "\n;this.groupEvents = groupEvents; this.mergeEdited = mergeEdited;", sandbox);
+const { groupEvents, mergeEdited } = sandbox;
 
 // Thứ tự thẻ trong meta khác số thẻ (2 đứng trước 1) để kiểm "thứ tự theo meta".
 const META = {
@@ -81,5 +83,16 @@ check("mọi chỉ số sự kiện xuất hiện đúng 1 lần", () => {
   return all.join() === "0,1,2,3" ? true : "được " + all.join();
 });
 
+check("mergeEdited: chữ nhập đè giá trị cũ, trường không có trên form giữ nguyên", () => {
+  const rows = [{ id: 1, title: "A", x: 7 }, { id: 2, title: "B", x: 8 }];
+  const got = mergeEdited(rows, [{ id: 1, title: "A2" }, { id: 2, title: "B", why: "w" }]);
+  const want = [{ id: 1, title: "A2", x: 7 }, { id: 2, title: "B", x: 8, why: "w" }];
+  return JSON.stringify(got) === JSON.stringify(want) ? true : "được " + JSON.stringify(got);
+});
+check("mergeEdited: không đổi số dòng và không sửa rows gốc", () => {
+  const rows = [{ id: 1, title: "A" }];
+  const got = mergeEdited(rows, [{ id: 1, title: "Z" }]);
+  return got.length === 1 && rows[0].title === "A" ? true : "rows gốc bị đổi";
+});
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
 process.exit(fail ? 1 : 0);
