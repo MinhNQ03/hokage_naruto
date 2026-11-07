@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const slot = Number(process.argv[2] || 69);
 const port = 30000 + 100 * slot + 2;
-const CASES = require('./t45_cases').allCases();
+const CASES = require('../tests/t45_cases').allCases();
 function get(js) {
   return new Promise((res, rej) => {
     http.get({ host: '127.0.0.1', port, path: '/eval?js=' + encodeURIComponent(js), timeout: 300000 }, r => {

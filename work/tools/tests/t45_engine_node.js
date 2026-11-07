@@ -1,6 +1,6 @@
 'use strict';
 // T45: engine trận client chạy trong Node thuần — kết quả + biên bản phải TRÙNG golden sinh từ client thật
-// (t45_golden_gen.js). Chạy: node work/tools/tests/t45_engine_node.js [--bench]
+// (tools/battle/t45_golden_gen.js). Chạy: node work/tools/tests/t45_engine_node.js [--bench]
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const engine = require('../../server/battle/engine_node.js');
 const CASES = require('./t45_cases').allCases();

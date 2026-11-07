@@ -1,7 +1,7 @@
 'use strict';
 // T45: đo ms CPU/trận + bộ nhớ nạp engine (+ tuỳ chọn --worker: chạy trong worker_threads).
 const { Worker, isMainThread, parentPort } = require('worker_threads');
-const { CASES, team } = require('./t45_cases');
+const { CASES, team } = require('../tests/t45_cases');
 function bench(N) {
   const m0 = process.memoryUsage();
   const engine = require('../../server/battle/engine_node.js');
