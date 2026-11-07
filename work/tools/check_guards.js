@@ -57,7 +57,8 @@ const probeAsk = async (cmd) => {
 };
 
 // Client dùng chung khớp reply theo func_name; mốc chờ 1500 ms như cũ.
-const askOne = (cmd, params) => conn.ask(cmd, params, 1500);
+// ArenaFight: server nạp engine + mô phỏng cả trận trong worker (lần đầu ~1 s, T45) ⇒ chờ lâu hơn 1500 ms.
+const askOne = (cmd, params) => conn.ask(cmd, params, cmd === "ArenaFight" ? 15000 : 1500);
 const ask = async (cmd) => {
   if (PROBE[cmd]) return probeAsk(cmd);
   const setup = FIGHT_SETUP[cmd];
@@ -75,7 +76,12 @@ const ask = async (cmd) => {
     if (cmd.startsWith("?")) { console.log(cmd, "(dynamic cmd) guards:", fields.join(",")); continue; }
     const r = await ask(cmd);
     if (r.timeout) { console.log(cmd, "NO REPLY"); bad++; results.push({ cmd, issue: "no_reply" }); continue; }
-    const miss = fields.filter((f) => !r.data || r.data[f] === undefined || r.data[f] === null || r.data[f] === 0 || r.data[f] === "");
+    // T45: ArenaFight do SERVER chốt ⇒ reply mang `settled:true` + `fight_data` (client nhánh else, PkTeamSet.js:
+    // 506-562) thay cho `local_fight` (nhánh client tự chạy, nay chỉ còn cho biên nhận cũ). Trường nhánh cũ
+    // được thay bằng cặp settled+fight_data — vẫn bắt reply lỗi/thiếu biên bản.
+    const SETTLED = { ArenaFight: ["local_fight"] };
+    const settledOk = !!(SETTLED[cmd] && r.data && r.data.settled === true && typeof r.data.fight_data === "string" && r.data.fight_data.length > 0);
+    const miss = fields.filter((f) => !(settledOk && SETTLED[cmd].includes(f)) && (!r.data || r.data[f] === undefined || r.data[f] === null || r.data[f] === 0 || r.data[f] === ""));
     if (miss.length) { bad++; console.log(cmd, "guard fields missing/falsy:", miss.join(","), r.error ? "(error: " + r.error.msg + ")" : ""); results.push({ cmd, fields: miss }); }
   }
   require("fs").writeFileSync("missing_guards.json", JSON.stringify(results, null, 1));
