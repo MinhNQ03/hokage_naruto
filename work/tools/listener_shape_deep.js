@@ -300,7 +300,17 @@ function ternaryTestsPrefix(before, root, chain) {
   const cut = Math.max(cond.lastIndexOf(";"), cond.lastIndexOf(","), cond.lastIndexOf("("),
     cond.lastIndexOf("{"), cond.lastIndexOf("&&"), cond.lastIndexOf("||"));
   if (cut >= 0) cond = cond.slice(cut + 1);
-  return cond.indexOf(prefixText(root, chain)) !== -1;
+  if (cond.indexOf(prefixText(root, chain)) !== -1) return true;
+  // Dạng phổ biến trong code cũ: ternary ngay trên CHÍNH giá trị đang đọc —
+  // `h.atk_lv ? h.atk_lv : ""`, `data["lv"]?data["lv"]:""` (MineralNotesVo.js:25-47). Điều kiện test
+  // đúng khúc cuối nên đây LÀ guard thật; thiếu nhánh này thì ~11 dòng nhiễu ở nhóm "historys".
+  const last = chain[chain.length - 1];
+  if (typeof last === "string" && last && cond.indexOf(root) !== -1) {
+    if (chain.every((x) => x !== null) && cond.indexOf(root + "." + chain.join(".")) !== -1) return true;
+    if (cond.indexOf("." + last) !== -1 || cond.indexOf('["' + last + '"]') !== -1
+      || cond.indexOf("['" + last + "']") !== -1) return true;
+  }
+  return false;
 }
 // Chỗ đọc đã guard? (1) `&&`/`||` TRƯỚC nó trên cùng dòng; (1b) `?` TRƯỚC nó trên cùng dòng nhưng chỉ
 // khi điều kiện test tới prefix ngay trước khúc cuối; (2) nằm trong khối if/for/while mà điều kiện nhắc
