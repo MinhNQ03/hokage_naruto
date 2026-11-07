@@ -1,0 +1,73 @@
+{
+  "_doc": "Vòng quay (Lucky / 转盘) — MỘT màn quay có 3 vòng (tab Vật phẩm/Medal, tab Vàng, tab Kim cương), mỗi vòng 12 ô. Đây là chỗ DUY NHẤT giữ cấu hình vòng quay (ô + số lượng + giá + trọng số); handler chỉ đọc file này.",
+  "_sources": [
+    "Thứ tự ô: client LotteryView.js:521-533 đặt ô thứ i ở góc 15+30*i độ (itemRadius 190), i tăng NGƯỢC chiều kim đồng hồ ⇒ index 0 ở 3 giờ, index 3 ở 11 giờ. Ô 'trên-trái' trong ảnh = index 3, rồi đi theo chiều kim đồng hồ = index 3,2,1,0,11,10,9,8,7,6,5,4.",
+    "Ô + số lượng: work/tools/reports/T32/goc_1_medal.png (tab Vật phẩm), goc_2_vang.png (tab Vàng), goc_3_kc.png (tab KC) — đọc ảnh + dò icon_id trong work/client/res_vn/{item,hero_head,equip}.plist.",
+    "Giá: ảnh gốc dòng 'Rút thưởng tốn:': tab Vật phẩm = Huân Chương x99, tab Vàng = 999999, tab KC = 999.",
+    "Giảm giá x10: client LotteryView.js:43 (_disCount: 90) + :243 in '10%off' + :675/:683/:691 kiểm giá 10 lượt = giá*10*90/100 ⇒ 10 lượt = 9 lượt.",
+    "Trọng số: CHƯA XÁC ĐỊNH TỈ LỆ GỐC — không có trong client (lucky_wheel.md: 'xác suất do server quyết, không có weight trong client') và không có bảng lucky trong ConfigData ⇒ chia ĐỀU (weight 1 mỗi ô).",
+    "Ô 'Hồn' (5 ô tab KC): CHƯA XÁC ĐỊNH chắc hero — đầu tóc đen trong ảnh không khớp 100% head nào trong hero_head.plist (so ảnh: ứng viên 20030 Sasuke / 20120 Itachi / 20370 Madara); đang dùng 20030, xem work/tools/reports/T32.md bảng ứng viên."
+  ],
+  "discount_x10": 90,
+  "limits": { "gold": 999999, "stone": 999999, "item": 999999 },
+  "_limits_doc": "Giới hạn lượt: ảnh gốc không hiện, client chỉ dùng *_limit cho phép kiểm x10 (LotteryView.js:594,670) ⇒ để rộng, không chặn.",
+  "rings": [
+    {
+      "tab": 1,
+      "name": "Vàng rút thưởng",
+      "cost": { "kind": "gold", "amount": 999999 },
+      "cells": [
+        { "name": "Bí đỏ", "item_type": 1, "item_id": 10140, "amount": 5, "weight": 1 },
+        { "name": "Tem", "item_type": 1, "item_id": 10230, "amount": 20, "weight": 1 },
+        { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 10, "weight": 1 },
+        { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 2, "weight": 1 },
+        { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 50, "weight": 1 },
+        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 2, "weight": 1 },
+        { "name": "Bí đỏ", "item_type": 1, "item_id": 10140, "amount": 2, "weight": 1 },
+        { "name": "Tem", "item_type": 1, "item_id": 10230, "amount": 50, "weight": 1 },
+        { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 5, "weight": 1 },
+        { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 5, "weight": 1 },
+        { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 20, "weight": 1 },
+        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 5, "weight": 1 }
+      ]
+    },
+    {
+      "tab": 2,
+      "name": "KC rút thưởng",
+      "cost": { "kind": "stone", "amount": 999 },
+      "cells": [
+        { "name": "Tượng vàng (Chojo Kebutsu)", "item_type": 2, "item_id": 21601, "amount": 10, "weight": 1 },
+        { "name": "Hồn Sasuke", "item_type": 1, "item_id": 20030, "amount": 10, "weight": 1 },
+        { "name": "Akatsuki", "item_type": 1, "item_id": 210, "amount": 10, "weight": 1 },
+        { "name": "Hồn Sasuke", "item_type": 1, "item_id": 20030, "amount": 10, "weight": 1 },
+        { "name": "Mắt đỏ (Huyết Cảnh)", "item_type": 2, "item_id": 20814, "amount": 10, "weight": 1 },
+        { "name": "Chìa khóa vàng", "item_type": 1, "item_id": 10430, "amount": 2, "weight": 1 },
+        { "name": "Hồn Sasuke", "item_type": 1, "item_id": 20030, "amount": 10, "weight": 1 },
+        { "name": "Xoáy đỏ (Uzumaki Crest)", "item_type": 2, "item_id": 21602, "amount": 10, "weight": 1 },
+        { "name": "Hồn Sasuke", "item_type": 1, "item_id": 20030, "amount": 10, "weight": 1 },
+        { "name": "Cầu xanh (Choodama Rasengan)", "item_type": 2, "item_id": 21604, "amount": 10, "weight": 1 },
+        { "name": "Hồn Sasuke", "item_type": 1, "item_id": 20030, "amount": 10, "weight": 1 },
+        { "name": "Chìa khóa", "item_type": 1, "item_id": 10430, "amount": 1, "weight": 1 }
+      ]
+    },
+    {
+      "tab": 3,
+      "name": "Vật phẩm rút thưởng",
+      "cost": { "kind": "item", "item_id": 10050, "item_name": "Huân Chương", "amount": 99 },
+      "cells": [
+        { "name": "Bí đỏ", "item_type": 1, "item_id": 10140, "amount": 5, "weight": 1 },
+        { "name": "Tem", "item_type": 1, "item_id": 10230, "amount": 20, "weight": 1 },
+        { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 10, "weight": 1 },
+        { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 2, "weight": 1 },
+        { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 50, "weight": 1 },
+        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 2, "weight": 1 },
+        { "name": "Bí đỏ", "item_type": 1, "item_id": 10140, "amount": 2, "weight": 1 },
+        { "name": "Tem", "item_type": 1, "item_id": 10230, "amount": 50, "weight": 1 },
+        { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 5, "weight": 1 },
+        { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 5, "weight": 1 },
+        { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 20, "weight": 1 },
+        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 5, "weight": 1 }
+      ]
+    }
+  ]
+}
