@@ -69,7 +69,9 @@ async function attack(s, foeId, isWin) {
   if (errOf(info)) return info;
   const f = await s.ask("ArenaFight", [foeId, "FIGHT_SCENE", "", 2, 1, isWin ? "WIN" : "LOSE"]);
   if (errOf(f)) return f;
-  return s.ask("ArenaFightReport", [foeId, isWin ? 1 : 0, 0]);
+  // T45: server đã CHỐT kết quả trong ArenaFight (note_id nằm trong reply). Client vẫn báo như cũ: phải là no-op.
+  await s.ask("ArenaFightReport", [foeId, isWin ? 1 : 0, 0]);
+  return f;
 }
 
 (async () => {

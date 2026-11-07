@@ -342,11 +342,11 @@ module.exports = {
     let sim = SIM.simulate({ atk: atkRecs, def: defRecs, seed });
     // CHỈ khi chạy thử/regress (MOCK_TEST=1; VPS không đặt): tham số thứ 6 "WIN"/"LOSE" ép KẾT QUẢ để test dựng
     // được hạng/lịch sử xác định. Vẫn là một trận THẬT của engine: nếu kết quả tự nhiên khác, đánh lại với
-    // chỉ số bên cần thắng nhân 30 (biên bản vẫn đúng với trận đó).
+    // chỉ số bên cần thắng nhân 1000 (biên bản vẫn đúng với trận đó).
     const force = process.env.MOCK_TEST === "1" ? String(p[5] || "") : "";
     if (force === "WIN" || force === "LOSE") {
       const want = force === "WIN";
-      const boost = (recs) => recs.map((r) => Object.assign({}, r, { hp: r.hp * 30, atk: r.atk * 30, mp: r.mp * 30 }));
+      const boost = (recs) => recs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
       sim = sim.then((r) => (r.result === want ? r : SIM.simulate(want ? { atk: boost(atkRecs), def: defRecs, seed } : { atk: atkRecs, def: boost(defRecs), seed })));
     }
     sim.catch(() => {}); // gọi trực tiếp (audit) không có ai chờ ⇒ không để "unhandled rejection"

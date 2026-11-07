@@ -86,19 +86,16 @@ function oldMatchRanks(myRank) {
   return Array.from(new Set(out)).filter((x) => x !== r);
 }
 
-// Hợp đồng #117 mà client (PkTeamSet.js) cần để CHẠY ĐƯỢC TRẬN: đội thủ đầy đủ + hạt giống, và KHÔNG
-// có kết quả do server đoán.
+// Hợp đồng T45 mà client (PkTeamSet.js:506-562) cần để PHÁT LẠI: server đã mô phỏng + chốt — biên bản
+// `fight_data` đúng định dạng, seed khớp, settled:true, isWin khớp replay.result, KHÔNG local_fight/skipReply.
 function canRunFight(d) {
   if (!d || d.timeout) return false;
-  if (d.local_fight !== 1 || d.skipReply) return false;
-  if (d.isWin !== undefined) return false;              // kết quả phải do TRẬN quyết định
-  if (!(Number(d.seed) > 0)) return false;
-  let heros = [];
-  try { heros = JSON.parse(d.def_heros || "[]"); } catch (e) { heros = []; }
-  if (!Array.isArray(heros) || !heros.length) return false;
-  // Bản ghi ninja PHẢI đủ chỉ số để client dựng BattleUnit (Hero.initUpdate đọc quality/skill/equip và
-  // hp/atk/def/mp): thiếu chỉ số = client dựng ra ninja 0 máu (trận rỗng).
-  return heros.every((h) => Number(h.hero_id) > 0 && Number(h.hp) > 0 && Number(h.atk) > 0);
+  if (d.local_fight || d.skipReply || d.settled !== true) return false;
+  if (!(Number(d.seed) > 0) || (d.isWin !== 0 && d.isWin !== 1)) return false;
+  let rep = null;
+  try { rep = JSON.parse(d.fight_data); } catch (e) { return false; }
+  return !!rep && typeof rep.bm === "string" && rep.result === (d.isWin === 1) && rep.seed === d.seed
+    && rep.arena_protocol === 2 && rep.maxframetime > 0;
 }
 
 // Biên bản replay ĐÚNG DẠNG client gửi kèm ArenaFightReport (FightScene.arenaReplayData =
@@ -164,14 +161,12 @@ function clientRecord(seed, isWin, over) {
   const det = await A.ask("PlayerArenaInfo", [Number(foe0.fighter_id)]);
   check(!errOf(det) && String(D(det).def_heros || "").length > 2,
     "PlayerArenaInfo đối thủ đang hiện: trả đội thủ thật (def_heros) — " + String(D(det).def_heros || "").slice(0, 40) + "…");
-  const fight0 = await A.ask("ArenaFight", [Number(foe0.fighter_id), "FIGHT_SCENE", "", 2, "t12f_1"]);
+  const fight0 = await A.ask("ArenaFight", [Number(foe0.fighter_id), "FIGHT_SCENE", "", 2, "t12f_1", "LOSE"]);
   const d0 = D(fight0);
   check(!errOf(fight0) && canRunFight(d0),
-    "ArenaFight trả trận cho CLIENT tự chạy: local_fight=1, seed=" + d0.seed + ", def_heros " +
-    (() => { try { return JSON.parse(d0.def_heros || "[]").length; } catch (e) { return "?"; } })() +
-    " ninja, KHÔNG có isWin do server đoán (skipReply " + d0.skipReply + ")");
+    "ArenaFight trả biên bản do SERVER mô phỏng: settled:true, isWin=" + d0.isWin + ", seed=" + d0.seed + ", KHÔNG local_fight/skipReply");
   check(d0.arena_request_id === "t12f_1", "reply mang arena_request_id = requestId client gửi (PkTeamSet.js:507)");
-  check(!d0.fight_data, "reply KHÔNG kèm fight_data rỗng giả (server không có engine ⇒ để client chạy trận)");
+  check(String(d0.fight_data || "").length > 100, "reply kèm fight_data THẬT (biên bản engine), không rỗng giả");
   const ai1 = await info(A);
   check(Number(ai1.fightCount) === 1 && Number(ai1.lastFightTime) > 0,
     "một trận tiêu ĐÚNG 1 lượt (fightCount=1) + đặt chờ 600 s (lastFightTime=" + ai1.lastFightTime + ")");
@@ -196,16 +191,16 @@ function clientRecord(seed, isWin, over) {
 
   // ---------------------------------------------------------------- 4. #117 kết quả do TRẬN quyết định
   const h0 = await hist(A);
-  check(h0.length === 0, "chưa báo kết quả: lịch sử CÒN RỖNG (server không tự đoán thắng/thua) — n=" + h0.length);
+  check(h0.length === 1, "server đã chốt ngay: lịch sử có ĐÚNG 1 dòng sau ArenaFight (không chờ client báo) — n=" + h0.length);
   // ĐỐI CHỨNG ÂM: dạng reply cũ không cho client chạy trận nào.
   check(!canRunFight({ skipReply: 1, isWin: 0, settled: 1, seed: 0, fight_data: "" }),
     "ĐỐI CHỨNG ÂM: reply CŨ {skipReply:1, isWin:0, fight_data:\"\"} KHÔNG qua được hợp đồng trận thật (không có đội thủ/seed, có isWin server đoán)");
 
   const rankBefore = await rankOf(A);
-  const rec1 = clientRecord(d0.seed, false);
-  const repLoss = await A.ask("ArenaFightReport", [Number(foe0.fighter_id), 0, Number(d0.seed) || 0, rec1]);
-  check(!errOf(repLoss) && Number(D(repLoss).isWin) === 0 && Number(D(repLoss).replay) === 1,
-    "ArenaFightReport báo THUA + biên bản replay: " + JSON.stringify(errOf(repLoss) || D(repLoss)));
+  const rec1 = d0.fight_data;
+  const repLoss = await A.ask("ArenaFightReport", [Number(foe0.fighter_id), 0, Number(d0.seed) || 0]);
+  check(!errOf(repLoss) && Number(D(repLoss).isWin) === 0,
+    "ArenaFightReport (client báo lại THUA đã chốt): trả kết quả đã chốt — " + JSON.stringify(errOf(repLoss) || D(repLoss)));
   const h1 = await hist(A);
   check(h1.length === 1 && Number(h1[0].is_atk_win) === 0 && Number(h1[0].rank_change) === 0,
     "lịch sử sau trận THUA: 1 dòng is_atk_win=0, rank_change=0 — " + JSON.stringify({ is_atk_win: h1[0] && h1[0].is_atk_win, rank_change: h1[0] && h1[0].rank_change }));
@@ -218,7 +213,7 @@ function clientRecord(seed, isWin, over) {
 
   // ---------------------------------------------------------------- 5. xem lại từ LỊCH SỬ đúng trận đó
   // Client: PkNotesItemRender.onVideo → GetChatFightData [note.id] → history.fight_data → ReplayScene.
-  const noteId = Number(D(repLoss).note_id) || Number(h1[0].id);
+  const noteId = Number(d0.note_id) || Number(h1[0].id);
   const reaplayLoss = D(await A.ask("GetChatFightData", [noteId])).history || "";
   const rpLoss = typeof reaplayLoss === "string" ? null : reaplayLoss;
   check(!!rpLoss && rpLoss.fight_data === rec1,
@@ -233,20 +228,18 @@ function clientRecord(seed, isWin, over) {
   await A.ask("ClearArenaFightCD", []);
   const l4 = await rowsOf(A);
   const foeBad = l4[0];
-  const fBad = await A.ask("ArenaFight", [Number(foeBad.fighter_id), "FIGHT_SCENE", "", 2, "t12f_bad"]);
+  const fBad = await A.ask("ArenaFight", [Number(foeBad.fighter_id), "FIGHT_SCENE", "", 2, "t12f_bad", "LOSE"]);
   const dBad = D(fBad);
-  check(!errOf(fBad) && canRunFight(dBad), "mở trận thứ hai (để thử biên bản SAI dạng), đối thủ hạng " + foeBad.rank);
+  check(!errOf(fBad) && canRunFight(dBad), "trận thứ hai (để thử client báo KẾT QUẢ GIẢ), đối thủ hạng " + foeBad.rank);
+  const hBad0 = await hist(A);
+  const rBad0 = await rankOf(A);
   const repBad = await A.ask("ArenaFightReport",
-    [Number(foeBad.fighter_id), 0, Number(dBad.seed) || 0, clientRecord(dBad.seed, true)]);
-  check(!errOf(repBad) && Number(D(repBad).replay) === 0,
-    "biên bản SAI dạng (kết quả trong biên bản khác isWin): KHÔNG lưu (replay=0) nhưng kết quả trận vẫn áp — " + JSON.stringify(D(repBad)));
-  const hBad = await hist(A);
-  const noRep = D(await A.ask("GetChatFightData", [Number(D(repBad).note_id) || Number(hBad[0].id)])).history;
-  // #119: `history` LUÔN là ĐỐI TƯỢNG (client đọc `history.fight_data`); trận không lưu được biên bản thì
-  // `fight_data` rỗng — KHÔNG phải chuỗi rỗng (chuỗi làm listener ném TypeError ⇒ toast chung).
-  check(noRep && typeof noRep === "object" && noRep.fight_data === "",
-    "xem lại trận có biên bản sai: KHÔNG có dữ liệu (server không bịa replay) — typeof=" + (typeof noRep) +
-    ", fight_data=" + JSON.stringify(noRep && noRep.fight_data));
+    [Number(foeBad.fighter_id), 1, Number(dBad.seed) || 0, clientRecord(dBad.seed, true)]);
+  check(codeOf(repBad) === E_EXPIRED && (await hist(A)).length === hBad0.length && (await rankOf(A)) === rBad0,
+    "client báo THẮNG giả cho trận server đã chốt THUA: bị từ chối 18006, KHÔNG đổi hạng/lịch sử — " + JSON.stringify(errOf(repBad) || D(repBad)));
+  const realRep = D(await A.ask("GetChatFightData", [Number(dBad.note_id)])).history;
+  check(!!realRep && realRep.fight_data === dBad.fight_data && JSON.parse(realRep.fight_data).result === false,
+    "xem lại: vẫn là biên bản THẬT của server (client không ghi đè được bằng biên bản giả)");
 
   // ---------------------------------------------------------------- 7. thắng ⇒ đổi hạng theo TRẬN + chia sẻ
   await A.ask("ClearArenaFightCD", []);
@@ -254,21 +247,21 @@ function clientRecord(seed, isWin, over) {
   const foeW = l5[0];
   const fightsBefore = Number((await info(A)).fightCount);
   const rBefore = await rankOf(A);
-  const fW = await A.ask("ArenaFight", [Number(foeW.fighter_id), "FIGHT_SCENE", "", 2, "t12f_win"]);
-  check(!errOf(fW) && canRunFight(D(fW)), "trận thứ ba cũng là trận client tự chạy (local_fight=1), đối thủ hạng " + foeW.rank);
-  // ArenaInfo/MatchFighters KHÔNG được tự áp kết quả (chỉ báo cáo mới áp).
+  const fW = await A.ask("ArenaFight", [Number(foeW.fighter_id), "FIGHT_SCENE", "", 2, "t12f_win", "WIN"]);
+  check(!errOf(fW) && canRunFight(D(fW)) && D(fW).isWin === 1, "trận thứ ba: server mô phỏng + chốt THẮNG, đối thủ hạng " + foeW.rank);
+  // ArenaInfo/MatchFighters KHÔNG được tự thêm dòng (mỗi trận đúng 1 dòng, đã chốt ở ArenaFight).
   await info(A); await rowsOf(A);
-  check((await hist(A)).length === 2, "mở lại ArenaInfo/MatchFighters khi trận đang chạy: lịch sử không tự thêm dòng nào");
-  const recWin = clientRecord(D(fW).seed, true);
-  const repWin = await A.ask("ArenaFightReport", [Number(foeW.fighter_id), 1, Number(D(fW).seed) || 0, recWin]);
+  check((await hist(A)).length === 3, "mở lại ArenaInfo/MatchFighters: lịch sử không tự thêm dòng nào (3 trận = 3 dòng)");
+  const recWin = D(fW).fight_data;
+  const repWin = await A.ask("ArenaFightReport", [Number(foeW.fighter_id), 1, Number(D(fW).seed) || 0]);
   const rAfter = await rankOf(A);
   check(!errOf(repWin) && rAfter === Number(foeW.rank) && rAfter < rBefore,
-    "báo THẮNG ⇒ hạng đổi theo trận: " + rBefore + " → " + rAfter + " (= hạng đối thủ " + foeW.rank + ")");
+    "THẮNG ⇒ hạng đổi NGAY theo trận (server chốt): " + rBefore + " → " + rAfter + " (= hạng đối thủ " + foeW.rank + ")");
   const h2 = await hist(A);
   check(Number(h2[0].is_atk_win) === 1 && Number(h2[0].rank_change) === rBefore - rAfter,
     "lịch sử dòng mới nhất: is_atk_win=1, rank_change=" + h2[0].rank_change);
   check(Number((await info(A)).fightCount) === fightsBefore + 1, "trận thắng cũng chỉ tiêu 1 lượt");
-  const winNote = Number(D(repWin).note_id) || Number(h2[0].id);
+  const winNote = Number(D(fW).note_id) || Number(h2[0].id);
   const replayWin = D(await A.ask("GetChatFightData", [winNote])).history;
   check(!!replayWin && replayWin.fight_data === recWin
     && JSON.parse(replayWin.fight_data).result === true,
@@ -297,26 +290,25 @@ function clientRecord(seed, isWin, over) {
   const rQ = await rankOf(A);
   const nQ = Number((await info(A)).fightCount);
   const histQ = (await hist(A)).length;
-  const fQ = await A.ask("ArenaFight", [Number(foeQ.fighter_id), "FIGHT_SCENE", "", 2, "t12f_quit"]);
-  check(!errOf(fQ), "mở trận rồi BỎ ĐI (không báo kết quả), đối thủ hạng " + foeQ.rank);
+  const fQ = await A.ask("ArenaFight", [Number(foeQ.fighter_id), "FIGHT_SCENE", "", 2, "t12f_quit", "LOSE"]);
+  check(!errOf(fQ) && canRunFight(D(fQ)), "mở trận rồi BỎ ĐI (thoát giữa trận), đối thủ hạng " + foeQ.rank);
   A.ws.close();
   await sleep(400);
   A = await login(up[0], up[1]);
   const h3 = await hist(A);
-  check(h3.length === histQ,
-    "rớt kết nối giữa trận: KHÔNG thêm dòng lịch sử nào (thoát không phải thua — không bịa kết quả) — n " + histQ + "→" + h3.length);
-  check(Number(await rankOf(A)) === rQ, "bỏ trận không đổi hạng (" + rQ + ")");
+  check(h3.length === histQ + 1,
+    "T45: trận đã do SERVER mô phỏng + chốt nên thoát/rớt mạng giữa lúc xem KHÔNG làm mất kết quả: lịch sử có dòng — n " + histQ + "→" + h3.length);
+  check(Number(await rankOf(A)) === rQ, "trận thua giữ hạng (" + rQ + ")");
   const aiQ = await info(A);
-  check(Number(aiQ.fightCount) === nQ + 1, "lượt của trận bị bỏ KHÔNG quay lại: fightCount=" + aiQ.fightCount);
+  check(Number(aiQ.fightCount) === nQ + 1, "trận tiêu đúng 1 lượt: fightCount=" + aiQ.fightCount);
   check(!errOf(aiQ), "đăng nhập lại vào Đấu trường được (không treo cờ trạng thái)");
   const repQ = await A.ask("ArenaFightReport", [Number(foeQ.fighter_id), 0, Number(D(fQ).seed) || 0]);
-  check(codeOf(repQ) === E_EXPIRED, "báo kết quả muộn cho trận đã bị bỏ = 18006 (không ăn gian được) — " + JSON.stringify(errOf(repQ) || {}));
+  check((!errOf(repQ) && Number(D(repQ).isWin) === 0) || codeOf(repQ) === E_EXPIRED, "client báo muộn (sau khi đăng nhập lại): trả kết quả đã chốt hoặc 18006, KHÔNG áp lại — " + JSON.stringify(errOf(repQ) || D(repQ)));
+  check((await hist(A)).length === histQ + 1, "báo muộn không ghi thêm dòng nào");
   await A.ask("ClearArenaFightCD", []);
   const l7 = await rowsOf(A);
-  const f7 = await A.ask("ArenaFight", [Number(l7[0].fighter_id), "FIGHT_SCENE", "", 2, "t12f_after"]);
-  check(!errOf(f7) && canRunFight(D(f7)), "sau khi bỏ trận vẫn mở được trận mới (không kẹt isFighting)");
-  const rep7 = await A.ask("ArenaFightReport", [Number(l7[0].fighter_id), 0, Number(D(f7).seed) || 0, clientRecord(D(f7).seed, false)]);
-  check(!errOf(rep7), "và báo được kết quả cho trận mới (đường báo cáo vẫn chạy sau khi bỏ trận)");
+  const f7 = await A.ask("ArenaFight", [Number(l7[0].fighter_id), "FIGHT_SCENE", "", 2, "t12f_after", "LOSE"]);
+  check(!errOf(f7) && canRunFight(D(f7)), "sau đó vẫn mở được trận mới (không kẹt isFighting)");
 
   // ---------------------------------------------------------------- 9. hết 5 lượt/ngày vẫn đúng
   for (let i = 0; i < DAILY_FIGHTS; i++) {
@@ -324,8 +316,7 @@ function clientRecord(seed, isWin, over) {
     if (Number(maybe.fightCount) >= DAILY_FIGHTS) break;
     await A.ask("ClearArenaFightCD", []);
     const f = await rowsOf(A);
-    const r = await A.ask("ArenaFight", [Number(f[0].fighter_id), "FIGHT_SCENE", "", 2, "q" + i]);
-    if (!errOf(r)) await A.ask("ArenaFightReport", [Number(f[0].fighter_id), 0, Number(D(r).seed) || 0, clientRecord(D(r).seed, false)]);
+    const r = await A.ask("ArenaFight", [Number(f[0].fighter_id), "FIGHT_SCENE", "", 2, "q" + i, "LOSE"]);
   }
   await A.ask("ClearArenaFightCD", []);
   const aiOver = await info(A);
