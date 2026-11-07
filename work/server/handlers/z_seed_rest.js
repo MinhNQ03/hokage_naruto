@@ -42,8 +42,11 @@ module.exports = {
   // thiếu 2 trường này, listener vào nhánh và `JSON.parse(undefined)` ⇒ SyntaxError ⇒ toast "Có lỗi khi
   // hiển thị dữ liệu" khi mở đội hình Bang Chiến (OpponentPlayerPopup.js:64). Dạng RỖNG HỢP LỆ mà chính
   // client dùng là chuỗi "" (không phải bỏ trường, cũng không phải `{}`).
-  GetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0, hero_info: "", hire_info: "" } }),
-  CsGetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0, hero_info: "", hire_info: "" } }),
+  // `hire_key` cũng phải là "" (không phải bỏ trường): WarEmbattleView.js:381 `if (hire_key == "")` —
+  // `undefined == ""` là FALSE nên rơi vào nhánh else và `JSON.parse(this._personData.hire_hero)` =
+  // JSON.parse(undefined) ⇒ SyntaxError, cùng màn đội hình Bang Chiến khi bấm tab "Lính".
+  GetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0, hero_info: "", hire_info: "", hire_key: "" } }),
+  CsGetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0, hero_info: "", hire_info: "", hire_key: "" } }),
   Secret: () => ({ secret: {} }),
   DeleteSecret: () => ({ secret: {} }),
 };
