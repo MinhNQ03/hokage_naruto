@@ -120,7 +120,12 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   check(Number(info0.xp) === 0 && (info0.claims || []).length === 0, "battle pass: XP 0, chưa nhận cấp nào");
 
   // ---------- 0b. Vòng quay: Hoạt động types 19 (+ tiêu vàng = types 6) ---------------------------
-  // Chạy TRƯỚC các bước mua rương để tài khoản còn đủ vàng cho 1 lượt quay (50.000 vàng).
+  // Giá một lượt tab VÀNG đọc từ server/data/lucky_wheels.json (J110: ảnh game gốc "Rút thưởng tốn:
+  // … Vàng 999999" ⇒ 999.999 vàng/lượt = ĐÚNG ví khởi đầu `global_var.INIT_GOLD`). Vì vậy lượt quay
+  // vàng làm ví cạn; các bước sau (mua rương, Học viện 10.000 vàng) sẽ đỏ vì THIẾU VÀNG chứ không phải
+  // vì hiệu ứng phụ sai. Nạp lại ví bằng đường người chơi thật (đổi kim cương lấy vàng, BuyGoods2
+  // [2001], giá/thưởng theo ConfigData.goods2) ngay dưới; bộ đếm của chính lệnh đó kiểm bằng ĐỘ TĂNG ở
+  // bước 4 nên không nới kỳ vọng nào.
   let actL = await activityByType(s);
   const g19 = actL[19] || 0, g6 = actL[6] || 0;
   const goldBefore = Number((await attr(s)).gold) || 0;
@@ -131,8 +136,19 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   // Ở vòng quay, quà có thể là vàng ⇒ "số vàng đã tiêu" = chênh lệch THỰC (âm thì 0), đúng cách server
   // tính types 6; không giả định lượt quay luôn làm giảm vàng.
   const spent = Math.max(0, goldBefore - goldAfter);
+  const LUCKY_GOLD = Number((((require(path.join(__dirname, "../../server/data/lucky_wheels.json")).rings || [])
+    .find((r) => Number(r.tab) === 1) || {}).cost || {}).amount) || 0;
   check((actL[19] || 0) === g19 + 1, "Lucky: Hoạt động types 19 +1 (" + g19 + "→" + (actL[19] || 0) + ")");
   check((actL[6] || 0) === g6 + spent, "Lucky: Hoạt động types 6 +" + spent + " (đúng số vàng đã tiêu: " + g6 + "→" + (actL[6] || 0) + ")");
+  check(LUCKY_GOLD > 0 && spent === LUCKY_GOLD, "Lucky tab Vàng: trừ đúng giá trong lucky_wheels.json = " + LUCKY_GOLD + " vàng (thực tế " + spent + ")");
+  // Nạp lại ví tới mức khởi đầu bằng "mua vàng" (kim cương → vàng), đúng lệnh client dùng.
+  let topUps = 0;
+  while ((Number((await attr(s)).gold) || 0) < goldBefore && topUps < 40) {
+    const rg = await s.ask("BuyGoods2", [2001]);
+    if (rg.error) break;
+    topUps += 1;
+  }
+  check((Number((await attr(s)).gold) || 0) >= goldBefore, "nạp lại ví sau lượt quay vàng: BuyGoods2 [2001] ×" + topUps + " ⇒ " + ((await attr(s)).gold) + " vàng (≥ " + goldBefore + ")");
 
   // ---------- 2. Mở rương Bí Kíp -> nhiệm vụ ngày type 2 (Mua bí kíp, 5 lần) ------------------------
   const amount2 = Number(dailyTask(2).amount);
@@ -167,10 +183,14 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   // ---------- 4. Mua vàng / mua thể lực: nhiệm vụ ngày 14 + Hoạt động types 17 / 16 ------------------
   let a = await activityByType(s);
   const g17 = a[17] || 0;
+  // Bộ đếm type 14 kiểm bằng ĐỘ TĂNG, không bằng số tuyệt đối: bước 0b đã dùng chính lệnh này để nạp
+  // lại ví sau lượt quay vàng (giá thật 999.999 vàng), nên số tuyệt đối phụ thuộc số lần nạp.
+  const d14Before = Number((await daily(s))["PLAYER_DIALY_TASK_14"]) || 0;
   r = await s.ask("BuyGoods2", [2001]);
   d = await daily(s);
   a = await activityByType(s);
-  check(!r.error && Number(d["PLAYER_DIALY_TASK_14"]) === 1, "BuyGoods2 [2001] (mua vàng): nhiệm vụ ngày type 14 = 1");
+  check(!r.error && Number(d["PLAYER_DIALY_TASK_14"]) === d14Before + 1,
+    "BuyGoods2 [2001] (mua vàng): nhiệm vụ ngày type 14 +1 (" + d14Before + "→" + d["PLAYER_DIALY_TASK_14"] + ")");
   check((a[17] || 0) === g17 + 1, "BuyGoods2 [2001]: Hoạt động types 17 +1 (" + g17 + "→" + (a[17] || 0) + ")");
   const g16 = a[16] || 0;
   r = await s.ask("BuyGoods2", [1001]);

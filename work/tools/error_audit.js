@@ -158,6 +158,19 @@ pass("câu lỗi đọc được (tiếng Việt, đúng lý do): " + textChecks
 // tiền" is never a message nobody verified (auto-derived: a new charging file FAILS until covered).
 const CHARGING = serverFiles.filter((p) => /(S\.charge\(|E\.gold\(|E\.stone\(|E\.sp\(|E\.money\()/.test(stripComments(fs.readFileSync(p, "utf8")))).map(rel);
 const SCENARIO_FILES = new Set();
+// J112 thêm `handlers/zzz_secrets.js` (ghép ngọc) — chỗ trừ VÀNG đầu tiên của file này, nên phải có
+// kịch bản thiếu vàng như mọi file trừ tiền khác. Lấy mốc cấu hình thật (equip.type 3 có
+// `forge_coin > 0` + `forge_amount` bản gốm cần) thay vì gõ tay id.
+const GEM_SRC = (() => {
+  const store = require(path.join(SERVER, "secrets_store"));
+  for (const id of Object.keys(store.equipCfg)) {
+    const c = store.equipCfg[id] || {};
+    const gold = Number(c.forge_coin) || 0, need = Number(c.forge_amount) || 0;
+    if (!store.isGem(id) || gold <= 0 || need < 1 || !store.equipCfg[Number(c.forge_id) || 0]) continue;
+    return { id: Number(id), gold, need };
+  }
+  return null;
+})() || { id: 0, gold: 0, need: 1 };
 const HIRE_TMP = { key: "", heroId: 0 };   // hire_key do setup của kịch bản #135 dựng
 const SCENARIOS = [
   { file: "handlers/z_seed_fight.js", cmd: "BeforeFight", params: [50011, 1, "10070"], drain: "sp", want: CODE.NO_SP, note: "vào ải khi hết thể lực" },
@@ -191,6 +204,12 @@ const SCENARIOS = [
     note: "xoá chờ Liên server 1v1 (50 KC) khi hết kim cương", setup: (st) => { st.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; } },
   { file: "cross_arena.js", cmd: "CrossClearDarkArenaFightCD", params: [], drain: "stone", want: CODE.NO_STONE,
     note: "xoá chờ Liên server 7v7 (100 KC) khi hết kim cương", setup: (st) => { st.misc.chargesCd = { arena: 0, dark: Math.floor(Date.now() / 1000) }; } },
+  { file: "handlers/zzz_secrets.js", cmd: "UpgradeGem", params: () => [GEM_SRC.id], drain: "gold", want: CODE.NO_GOLD,
+    note: "ghép ngọc (equip type 3) bằng vàng khi hết vàng", setup: (st) => {
+      const list = st.misc.secrets = [];
+      for (let i = 0; i < GEM_SRC.need; i += 1) list.push({ id: i + 1, equip_id: GEM_SRC.id, lv: 1, exp: 0, pos: 0, status: 0, hero_id: 0 });
+      st.misc.secretSeq = { next: GEM_SRC.need + 1 };
+    } },
   // state.js `charge()` is the shared helper every command above goes through, so it is covered by
   // them (no command of its own to call).
 ];

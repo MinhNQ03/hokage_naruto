@@ -250,9 +250,17 @@ const sec = (id, equipId, lv, extra) => Object.assign(
     const eventsSrc = fs.readFileSync(path.join(__dirname, "../../server/handlers/zz_events.js"), "utf8");
     const chargesSrc = fs.readFileSync(path.join(__dirname, "../../server/handlers/zzz_charges.js"), "utf8");
     const stateSrc = fs.readFileSync(path.join(__dirname, "../../server/state.js"), "utf8");
-    H.check("thư (ReadMessage) + giftcode (UseGiftBagCode) đi giveRewards/grantActive → grantEquip → addSecret",
+    // J112 đổi `grantEquip`: bí kíp (equip.type 2) VÀ ngọc (equip.type 3) CÙNG vào `misc.secrets`
+    // (client đọc ngọc từ `gamePlayer.tactics`, `Tactic.getAllGems`). Câu kiểm cũ ghim nguyên văn
+    // "=== 2) return addSecret" nên đỏ dù đường thưởng KHÔNG đứt (đã kiểm bằng WS: thư mang cả bí kíp
+    // type 2 và ngọc type 3 đều về `GetSecrets`). Nay đọc đúng CÂU LỆNH định tuyến trong `grantEquip`
+    // và đòi CẢ HAI type 2 + 3 cùng đi addSecret — sau này bỏ sót một type là đỏ thật.
+    const eqBody = (stateSrc.match(/function grantEquip\(id, n\) \{([\s\S]*?)\n\}/) || [])[1] || "";
+    const secretLine = eqBody.split("\n").find((l) => /return addSecret\(/.test(l)) || "";
+    const secretTypes = [2, 3].filter((t) => new RegExp("===\\s*" + t + "\\b").test(secretLine));
+    H.check("thư (ReadMessage) + giftcode (UseGiftBagCode) đi giveRewards/grantActive → grantEquip → addSecret (type 2 bí kíp + type 3 ngọc)",
       /S\.giveRewards\(/.test(eventsSrc) && /S\.grantActive\(/.test(chargesSrc) &&
-      /function grantEquip\(id, n\)/.test(stateSrc) && /=== 2\) return addSecret/.test(stateSrc));
+      /function grantEquip\(id, n\)/.test(stateSrc) && secretTypes.join(",") === "2,3");
 
     await H.finish();
   } catch (e) {
