@@ -227,12 +227,15 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
       && !/const lo = r <= 6 \? 1 : Math\.max\(1, r - step \* TEAMS\)/.test(darkSrc));
     // J97 (#167): dải là MỘT NỬA hạng (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]) — không còn
     // công thức `step = round(r/25)` của f223c82b. Kỳ vọng cũ ([1..r-1] cho mọi r) đã sửa theo.
-    H.check("B12 dải hạng = MỘT NỬA hạng (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]), LUÔN chỉ hạng cao hơn mình",
+    // J99: top 4 KHÔNG còn "chỉ hạng cao hơn" — hạng 1 thấy 2,3,4 (kỳ vọng cũ `rankBand(1).length === 0`).
+    H.check("B12 dải hạng = MỘT NỬA hạng (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]); r ≤ 4 ⇒ {1,2,3,4}\\{r}",
       JSON.stringify(LADDER2.rankBand(20, 5)) === JSON.stringify([10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
       && LADDER2.rankBand(105, 5).length === 53 && LADDER2.rankBand(10, 5)[0] === 1
-      && LADDER2.rankBand(1, 5).length === 0,
+      && JSON.stringify(LADDER2.rankBand(1, 5)) === JSON.stringify([2, 3, 4])
+      && JSON.stringify(LADDER2.rankBand(4, 5)) === JSON.stringify([1, 2, 3]),
       "r20 ⇒ " + JSON.stringify(LADDER2.rankBand(20, 5)) + " · r105 ⇒ " + LADDER2.rankBand(105, 5).length + " hạng"
-        + " · r10 ⇒ " + JSON.stringify(LADDER2.rankBand(10, 5)));
+        + " · r10 ⇒ " + JSON.stringify(LADDER2.rankBand(10, 5)) + " · r1 ⇒ " + JSON.stringify(LADDER2.rankBand(1, 5))
+        + " · r4 ⇒ " + JSON.stringify(LADDER2.rankBand(4, 5)));
 
     // ================================================================ C. #146 ẩn server
     // Nhân vật của `player` ĐÃ ở server 1 ⇒ đây chính là ca "người đã có nhân vật ở server bị ẩn".

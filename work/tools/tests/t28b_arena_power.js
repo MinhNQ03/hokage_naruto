@@ -156,7 +156,9 @@ const env = (extra) => Object.assign({}, process.env, { PGDATABASE: PORTS.testDa
 async function startMock() {
   const logs = [];
   const child = spawn(process.execPath, [path.join(SERVER, "index.js")], {
-    env: env({ MOCK_PORT: String(PORT), MOCK_TEST: "1" }), stdio: ["ignore", "pipe", "pipe"],
+    // MOCK_RESET="": test tự quản dữ liệu của mình (regress.sh export MOCK_RESET=1, restart ở sectionD
+    // sẽ xoá sạch schema làm signin báo "Sai tên đăng nhập"). Xem tests/t11h_arena.js.
+    env: env({ MOCK_PORT: String(PORT), MOCK_TEST: "1", MOCK_RESET: "" }), stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout.on("data", (c) => logs.push(String(c)));
   child.stderr.on("data", (c) => logs.push(String(c)));

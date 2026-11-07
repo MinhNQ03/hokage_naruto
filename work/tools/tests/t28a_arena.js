@@ -208,7 +208,7 @@ async function attack(s, foeId, isWin) {
       let s = seed >>> 0;
       return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     };
-    for (const r of [2000, 1000, 130, 65, 49, 25, 21, 11, 10, 7, 2]) {
+    for (const r of [2000, 1000, 130, 65, 49, 25, 21, 11, 10, 7, 5]) {
       const band = LADDER.rankBand(r);
       const lo = r > 10 ? Math.floor(r / 2) : 1;
       const head = band[0], tail = band[band.length - 1];
@@ -225,7 +225,9 @@ async function attack(s, foeId, isWin) {
           if (!cur.length) bad.push(mode + ": lần " + i + " rỗng");
           if (new Set(cur).size !== cur.length) bad.push(mode + ": trùng hạng trong một lần bốc");
           if (cur.some((x) => x < lo || x > r - 1)) bad.push(mode + ": có hạng NGOÀI dải: " + JSON.stringify(cur));
-          if (i && band.length > 1 && cur.join() === prev.join()) same += 1;
+          // "Đổi" chỉ có thể KHÁC lần trước khi dải RỘNG HƠN số ô hỏi (5 ô) — dải ≤ 5 hạng thì bắt buộc
+          // ra lại đúng bộ cũ (hạng 5 ⇒ [1..4] chỉ có 4 hạng).
+          if (i && band.length > 5 && cur.join() === prev.join()) same += 1;
           for (const x of cur) if (x < min) min = x;
           prev = cur;
         }
@@ -240,6 +242,34 @@ async function attack(s, foeId, isWin) {
         + "], không trùng, Đổi khác lần trước, bốc được đáy " + lo,
         bad.length ? bad.slice(0, 3).join("; ") : "dải " + band.length + " hạng · bốc được " + JSON.stringify(forced));
     }
+
+    // ---------- (7b) J99 TOP 4: dải = {1,2,3,4} \ {mình}, mỗi hạng ĐÚNG 3 ô ----------
+    // Luật người dùng chốt từ game gốc 2026-11-07, nguyên văn: "hạng 1 thấy 2,3,4; hạng 2 thấy 1,3,4;
+    // hạng 3 thấy 1,2,4; hạng 4 thấy 1,2,3 (= {1,2,3,4} trừ chính mình, 3 ô, cả Đấu trường lẫn Lôi Đài,
+    // 'Đổi' vẫn trả đúng 3 ô này)". Đấu trường hỏi 5 ô, Lôi Đài hỏi 3 ô ⇒ CẢ HAI đều chỉ ra đúng 3 hạng.
+    for (const r of [1, 2, 3, 4]) {
+      const want = [1, 2, 3, 4].filter((x) => x !== r);
+      const bad = [];
+      const band = LADDER.rankBand(r).slice().sort((a, b) => a - b);
+      if (band.join() !== want.join()) bad.push("rankBand=" + JSON.stringify(band));
+      for (const mode of ["cố định", "ngẫu nhiên"]) {
+        const rnd = mode === "cố định" ? seeded(7) : Math.random;
+        let prev = [];
+        for (let i = 0; i < 50; i += 1) {
+          for (const count of [5, 3]) {
+            const cur = LADDER.matchRanks(r, prev, rnd, count).slice().sort((a, b) => a - b);
+            if (cur.join() !== want.join()) bad.push(mode + " hỏi " + count + " ô lần " + i + ": " + JSON.stringify(cur));
+          }
+          prev = LADDER.matchRanks(r, prev, rnd, 5);
+        }
+      }
+      check(bad.length === 0, "J99 hạng " + r + " (top 4): 'Đổi' nhiều lần LUÔN ra ĐÚNG 3 ô "
+        + JSON.stringify(want) + " (Đấu trường hỏi 5 ô, Lôi Đài hỏi 3 ô)", bad.slice(0, 2).join("; ") || "ok");
+    }
+    check(LADDER.rankBand(5).join() === "1,2,3,4", "J99 hạng 5: dải giữ nguyên [1..4] (r ≤ 10)",
+      JSON.stringify(LADDER.rankBand(5)));
+    check(LADDER.rankBand(11).join() === "5,6,7,8,9,10", "J99 hạng 11: dải [5..10] (floor(11/2) = 5)",
+      JSON.stringify(LADDER.rankBand(11)));
 
     // ---------- (8) #167 WS: Đấu trường hạng 2000 ⇒ 5 ô trong [1000, 1999] ----------
     // Hạng nằm trong bảng `server_state` tên 'arena' (nạp MỘT lần lúc Login) ⇒ ghim hạng 2000 vào DB
@@ -274,6 +304,54 @@ async function attack(s, foeId, isWin) {
         "#167 Lôi Đài 3 ô bốc trong CÙNG dải một nửa của hạng " + dr + " ([" + dlo + ", " + (dr - 1) + "])",
         "hạng=" + JSON.stringify(dranks));
     }
+    // ---------- (10) J99 WS: top 4 thấy nhau ĐÚNG 3 ô + đánh XUỐNG hạng KHÔNG đổi hạng ai ----------
+    // Ghim A = hạng 2, B = hạng 4 vào bảng xếp hạng (`server_state` name 'arena', nạp MỘT lần lúc Login)
+    // rồi restart mock; session cũ mất nên đăng nhập lại bằng /auth?api=signin như mục (8).
+    for (const a of [A, B]) { try { a.s.close(); } catch (e) { /* */ } }
+    await H.stopMock();
+    await sql("INSERT INTO server_state (server_id, name, data, updated_at) VALUES (1, 'arena', $1::jsonb, now()) "
+      + "ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data",
+      [JSON.stringify({ byRank: { 2: A.s.playerId, 4: B.s.playerId }, cards: {}, defNotes: {} })], SCHEMA);
+    await H.startMock();
+    const signin = async (acc) => {
+      const b = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify([acc.user, acc.pass]) })).json();
+      acc.accountId = Number(b[0]); acc.key = b[1];
+      acc.s = await login(acc);
+      return acc.s;
+    };
+    await signin(A); await signin(B);
+    const tA = await rankOf(A.s), tB = await rankOf(B.s);
+    check(tA === 2 && tB === 4, "J99 ghim hạng: A = 2, B = 4", "A=" + tA + " B=" + tB);
+    const fights2 = async (s) => Object.keys(D(await s.ask("MatchFighters", [])) || {}).map(Number).sort((x, y) => x - y);
+    const m1b = await fights2(A.s), m2b = await fights2(A.s);
+    check(m1b.join() === "1,3,4" && m2b.join() === "1,3,4",
+      "J99 WS hạng 2: MatchFighters (bấm 'Đổi' 2 lần) LUÔN trả ĐÚNG 3 ô [1,3,4]", JSON.stringify(m1b) + " / " + JSON.stringify(m2b));
+    const mb = await fights2(B.s);
+    check(mb.join() === "1,2,3", "J99 WS hạng 4: MatchFighters trả ĐÚNG 3 ô [1,2,3]", JSON.stringify(mb));
+
+    // (10a) hạng 2 ĐÁNH XUỐNG hạng 4 và THẮNG ⇒ không đổi hạng ai, lịch sử hai bên vẫn ghi (rank_change 0).
+    const aH0 = (await histA(A.s)).length, bH0 = (await histA(B.s)).length;
+    let r2 = await attack(A.s, B.s.playerId, true);
+    check(!errOf(r2) && Number(D(r2).note_id) > 0, "J99 hạng 2 đánh THẮNG hạng 4: trận được áp, có dòng lịch sử",
+      JSON.stringify(errOf(r2) || D(r2)));
+    const nA = await rankOf(A.s), nB = await rankOf(B.s);
+    check(nA === 2 && nB === 4, "J99 đánh XUỐNG hạng mà THẮNG: hạng HAI BÊN GIỮ NGUYÊN (A=2, B=4)", "A=" + nA + " B=" + nB);
+    const aH1b = await histA(A.s), bH1b = await histA(B.s);
+    check(aH1b.length === aH0 + 1 && Number(aH1b[0].rank_change) === 0,
+      "J99 lịch sử bên CÔNG vẫn ghi dòng, rank_change = 0",
+      "n=" + aH0 + "→" + aH1b.length + " rank_change=" + (aH1b[0] || {}).rank_change);
+    check(bH1b.length === bH0 + 1 && Number(bH1b[0].rank_change) === 0 && Number(bH1b[0].viewer_rank_change) === 0,
+      "J99 lịch sử bên THỦ vẫn ghi dòng (bị đánh), rank_change = 0",
+      "n=" + bH0 + "→" + bH1b.length + " rank_change=" + (bH1b[0] || {}).rank_change);
+
+    // (10b) ĐỐI CHỨNG DƯƠNG: hạng 4 ĐÁNH LÊN hạng 2 và THẮNG ⇒ ĐỔI hạng (điều 2 PkExplain_pkintro3).
+    r2 = await attack(B.s, A.s.playerId, true);
+    check(!errOf(r2) && Number(D(r2).note_id) > 0, "J99 hạng 4 đánh THẮNG hạng 2: trận được áp", JSON.stringify(errOf(r2) || D(r2)));
+    const uA = await rankOf(A.s), uB = await rankOf(B.s);
+    check(uA === 4 && uB === 2, "J99 đánh LÊN hạng mà THẮNG ⇒ ĐỔI hạng hai bên (B 4→2, A 2→4)", "A=" + uA + " B=" + uB);
+    const aH3b = await histA(A.s), bH3b = await histA(B.s);
+    check(Number((bH3b[0] || {}).rank_change) === 2, "J99 bên công LÊN 2 bậc (rank_change = +2)", String((bH3b[0] || {}).rank_change));
+    check(Number((aH3b[0] || {}).viewer_rank_change) === -2, "J99 bên thủ TỤT 2 bậc (viewer_rank_change = -2)", String((aH3b[0] || {}).viewer_rank_change));
   } catch (e) {
     check(false, "test chạy hết (không throw)", e.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e.message);
   } finally {
