@@ -82,6 +82,7 @@ function callbackScopes(src) {
   const re = /addListener\(\s*(?:SVRCMD\.([A-Za-z0-9_]+)|["']([A-Za-z0-9_]+)["'])\s*,/g;
   let m;
   while ((m = re.exec(src))) {
+    if (!m[1] && m[2] && LOCAL_EVENTS.has(m[2])) continue; // event anySDK/nội bộ, không phải lệnh server
     if (!m[1] && m[2]) m[1] = m[2]; // tên chuỗi = đúng tên lệnh client gửi
     const after = src.slice(m.index, m.index + 500);
     const fm = /function\s*\([^)]*\)\s*\{/.exec(after);
