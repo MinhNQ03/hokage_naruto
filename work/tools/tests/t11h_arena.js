@@ -155,7 +155,7 @@ async function win(acc, foeId) {
   // Đúng đường client: bấm đối thủ ⇒ PlayerArenaInfo (xem chi tiết/đội thủ) ⇒ màn đội hình ⇒ ArenaFight
   // (PkFoeItemRender.onPk). #116: ArenaFight chỉ nhận đối thủ ĐANG hiện.
   await rpc(acc.ws, "PlayerArenaInfo", [foeId]);
-  const f = await rpc(acc.ws, "ArenaFight", [foeId, "FIGHT_SCENE", "", 2, 1]);
+  const f = await rpc(acc.ws, "ArenaFight", [foeId, "FIGHT_SCENE", "", 2, 1, "WIN"]);
   if (f.error) return f;
   return rpc(acc.ws, "ArenaFightReport", [foeId, 1, 0]);
 }
