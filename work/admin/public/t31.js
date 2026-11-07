@@ -10,6 +10,9 @@
   let foundRows = [];            // dòng của lần "Tìm" gần nhất (id → tên theo catalog admin)
   const nameCache = new Map();   // "kind:id" → tên (null = catalog không có)
   let limitsCache = null;
+  // T12l: mọi ô chọn xin theo PAGE_SIZE của work/admin/lib/catalog.js (50) — xin 10 dòng thì ô chọn
+  // thiếu món và không biết là thiếu. Giữ MỘT số ở đây (trang này không require được lib/catalog.js).
+  const PAGE_SIZE = 50;
   let running = false;
 
   const charIdsOf = () => {
@@ -32,7 +35,7 @@
     let name = null;
     try {
       const data = await api("/api/catalog?kind=" + encodeURIComponent(kind) + "&q=" +
-        encodeURIComponent(String(refId)) + "&limit=10");
+        encodeURIComponent(String(refId)) + "&limit=" + PAGE_SIZE);
       const row = (data.rows || []).find((r) => Number(r.id) === Number(refId));
       if (row && row.name) name = row.name;
     } catch (e) { name = null; }
@@ -204,7 +207,7 @@
   async function findItems() {
     const kind = document.getElementById("biKind").value;
     const q = document.getElementById("biQ").value.trim();
-    const data = await api("/api/catalog?kind=" + encodeURIComponent(kind) + "&q=" + encodeURIComponent(q) + "&limit=100");
+    const data = await api("/api/catalog?kind=" + encodeURIComponent(kind) + "&q=" + encodeURIComponent(q) + "&limit=" + PAGE_SIZE);
     const sel = document.getElementById("biPick");
     foundRows = data.rows || [];
     sel.innerHTML = foundRows.map((r) => '<option value="' + r.id + '">' + esc(itemLabel(r)) + "</option>").join("");
