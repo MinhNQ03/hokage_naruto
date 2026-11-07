@@ -41,6 +41,51 @@ const ok = (msg) => console.log("PASS  " + msg);
 // =============================================================================================
 const tableCmds = new Set(SIDE.TABLE.map((r) => r.cmd));
 
+// Nhiệm vụ ngày của `ConfigData.daily_task` KHÔNG do một lệnh nào tăng, kèm lý do 1 dòng. Mọi
+// task_type khác BẮT BUỘC có ít nhất một dòng TABLE cộng nó (kiểm ngay dưới) — thiếu là FAIL, vì đó
+// đúng là loại lỗi "làm đúng hành động mà nhiệm vụ vẫn 0/mục tiêu" (T29b: type 15 chưa có dòng nào,
+// type 11 chỉ tính khi thắng dù mô tả là "tham gia").
+// 0/1/19/21/23 = thẻ tháng/tuần (thụ động: có thẻ là màn hình hiện dòng, `DailyTaskAward` trao quà);
+// 12 = nhận thể lực theo KHUNG GIỜ (chính `DailyTaskAward` đặt cờ `PLAYER_COMPLETE_DAILT_TASK_12_*`,
+// zz_events.js:383-391); 13 = tài khoản VIP nhận thẻ càn quét (chỉ kiểm VIP trong `DailyTaskAward`,
+// zz_events.js:393-397). Cả ba đều là lệnh NHẬN, không có "hành động chơi" nào đứng sau.
+const DAILY_TASK_WHY = {
+  0: "thẻ tháng: thụ động theo hạn thẻ; quà trao bằng DailyTaskAward (không có lệnh hành động)",
+  1: "thẻ tháng vàng: như type 0",
+  12: "nhận thể lực theo khung giờ: chính DailyTaskAward đặt cờ khung (zz_events.js:383-391)",
+  13: "thẻ càn quét của tài khoản VIP: DailyTaskAward chỉ kiểm vip_lv (zz_events.js:393-397)",
+  19: "thẻ trọn đời: thụ động theo thẻ, như type 0",
+  21: "thẻ tuần vàng: thụ động theo thẻ, như type 0",
+  23: "thẻ tuần bạch kim: thụ động theo thẻ, như type 0",
+};
+const dailyTypesInTable = new Set();
+for (const r of SIDE.TABLE) for (const t of Object.keys(r.daily || {})) dailyTypesInTable.add(Number(t));
+// Type theo ĐỘ KHÓ ải (3/4/5/6/9/18) không nằm trong `daily` của dòng nào: dòng `fight`/`chapter` cộng
+// `side_effects.DIFFICULT_DAILY[difficult]` lúc chạy (resolve). Đọc chính bảng đó, không chép lại —
+// nếu không, audit báo thiếu đúng 6 type này (false FAIL).
+if (SIDE.TABLE.some((r) => r.fight || r.chapter)) {
+  for (const t of Object.values(SIDE.DIFFICULT_DAILY)) dailyTypesInTable.add(Number(t));
+}
+const cfgDaily = new Set(CONF.daily_task.map((t) => Number(t.task_type)));
+const uncoveredDaily = CONF.daily_task
+  .filter((t) => !dailyTypesInTable.has(Number(t.task_type)) && !DAILY_TASK_WHY[Number(t.task_type)])
+  .map((t) => t.task_type + " (" + String(t.name || "") + ")");
+if (uncoveredDaily.length) {
+  fail("nhiệm vụ ngày trong ConfigData KHÔNG có lệnh nào trong bảng TABLE tăng và không có lý do miễn: " +
+    uncoveredDaily.join(", "));
+}
+const staleDaily = SIDE.TABLE.flatMap((r) => Object.keys(r.daily || {}))
+  .map(Number).filter((t, i, a) => a.indexOf(t) === i && !cfgDaily.has(t));
+if (staleDaily.length) fail("bảng TABLE cộng nhiệm vụ ngày type không có trong ConfigData: " + staleDaily.join(", "));
+const emptyWhy = Object.keys(DAILY_TASK_WHY).filter((t) => !String(DAILY_TASK_WHY[t] || "").trim());
+if (emptyWhy.length) fail("DANH SÁCH miễn nhiệm vụ ngày thiếu lý do: type " + emptyWhy.join(", "));
+const whyNotInCfg = Object.keys(DAILY_TASK_WHY).map(Number).filter((t) => !cfgDaily.has(t));
+if (whyNotInCfg.length) fail("miễn nhiệm vụ ngày cho type không có trong ConfigData: " + whyNotInCfg.join(", "));
+if (!uncoveredDaily.length && !staleDaily.length) {
+  ok("(A2) " + cfgDaily.size + " nhiệm vụ ngày trong ConfigData: " + dailyTypesInTable.size +
+    " type có dòng TABLE tăng, " + Object.keys(DAILY_TASK_WHY).length + " type miễn có lý do, 0 type bị bỏ quên");
+}
+
 // Lệnh KHÔNG đụng bộ đếm của bảng. Mọi handler ngoài TABLE đều phải rơi vào nhóm này; lý do chỉ ghi
 // cho những lệnh dễ nhầm là "hành động" (có thể bị người đọc tưởng phải cộng tiến độ).
 const NO_COUNTER_WHY = {
@@ -216,6 +261,15 @@ const CASES = {
     if (!bf.data || !bf.data.sign) return { broken: "BeforeNinjaFight không trả sign" };
     return run(c, "AfterNinjaFight", [bf.data.sign, 1], { kind: "ninja" });
   },
+  // Càn quét Tranh Bá: tài khoản mới đang ở đợt 1 (chưa thắng) nên càn quét nốt các đợt còn lại; trả
+  // bằng 50 kim cương (chưa có thẻ 40010) — đúng số client ghi trong hộp xác nhận (ExpeditionMain.js:722-750).
+  SweepNinja: async (c) => run(c, "SweepNinja", []),
+  // "Phái Lính" cần BANG (tạo bang ở cấp đội GROUP_OPEN_LV = 30, `zz_guild.js CreateGroup`) — audit chạy
+  // trên tài khoản Lv.1 nên không dựng được; luật "SetHire ⇒ nhiệm vụ ngày type 15 +1" kiểm đầu-cuối
+  // (có bang thật, GM nâng cấp đội) ở work/tools/tests/t29b_daily_tasks.js.
+  SetHire: async () => ({
+    skip: "cần bang hội (cấp đội 30) — kiểm đầu-cuối ở tests/t29b_daily_tasks.js (ca \"thuê ninja ở bang\")",
+  }),
   AfterPlunderTreasure: async (c) => {
     // Chỉ cướp được cứ điểm vừa TÌM (SearchTreasure, phí 200 vàng) — #59/#60.
     const found = await c.ask("SearchTreasure", []);
@@ -375,7 +429,7 @@ let wsPass = 0, wsFail = 0, wsSkip = 0;
   // Bảng phải phủ đúng những gì đặc tả yêu cầu: các loại hành động chính không được thiếu.
   const mustHave = ["BuyBox", "BuyGoods2", "UseItem", "ArenaFight", "Lucky", "UpgradeSkill", "UnlockBreast",
     "UpgradeBeastByEquip", "UpgradeBeastByStone", "AfterFight", "AfterSpecialFight", "Sweep", "SweepSpecial",
-    "AfterNinjaFight", "AfterPlunderTreasure", "AfterNoEndTowerFight", "AfterSchoolFight",
+    "AfterNinjaFight", "SweepNinja", "SetHire", "AfterPlunderTreasure", "AfterNoEndTowerFight", "AfterSchoolFight",
     "CompleteSchoolWithoutFight", "SchoolSweep", "Login"];
   const missing = mustHave.filter((c) => !tableCmds.has(c));
   if (missing.length) fail("bảng TABLE thiếu hành động theo đặc tả: " + missing.join(", "));
