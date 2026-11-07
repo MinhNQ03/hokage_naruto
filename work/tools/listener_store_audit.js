@@ -515,8 +515,8 @@ const arena = FINDINGS.filter((f) => /ArenaLimitedView\.js$/.test(f.file)
 const joinwar = FINDINGS.filter((f) => /(^|\/)JoinWarView\.js$/.test(f.file)
   && f.group.name === "_myData" && /(^|\.)group\.icon$/.test(f.readPath));
 console.log("note  ca Arena Limited `_info` + day/revision: "
-  + (arena.length ? "BẮT ĐƯỢC — " + arena[0].file + ":" + arena[0].line + " (" + arena[0].readPath + ")" : "CHƯA thấy"));
+  + (arena.length ? "BẮT ĐƯỢC — " + row(arena[0]) : "CHƯA thấy"));
 console.log("note  ca JoinWarView `_myData` + group.icon: "
-  + (joinwar.length ? "BẮT ĐƯỢC — " + joinwar[0].file + ":" + joinwar[0].line : "CHƯA thấy"));
+  + (joinwar.length ? "BẮT ĐƯỢC — " + row(joinwar[0]) : "CHƯA thấy"));
 console.log("listener_store_audit: " + N_STORE + " kho / " + M_READ + " chỗ đọc sau / " + K_CMD + " lệnh");
 process.exit(0);
