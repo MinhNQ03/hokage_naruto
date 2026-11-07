@@ -28,14 +28,16 @@ const SUSPECT = /(^|_)(is_win|has_pass|has_pick|has_received|star|exp|expire|cou
 // tài khoản mình. `vip_lv`/`player_vip` là của người nói (chat là state chung server, có tin của người khác
 // thì tài khoản mới vẫn thấy) nên không tính là seed; phần "dòng của CHÍNH mình" do new_account_audit kiểm.
 const NPC_KEYS = /^(npc|player_name|player_lv|player_vip|vip_lv|player_icon|player_id|hero_id|quality|name|id|box_|reward|price|cost|limit|cap|max|reset)/i;
-// TRANG CẤU HÌNH (không phải tiến độ người chơi): `LuckyInfo` trả NGUYÊN bảng quà của 3 vòng quay đọc
-// từ `server/data/lucky_wheels.json` (`items{id vòng quay: [{seq,lucky_type,item_type,item_id,
-// item_amount,weight}]}` — handlers/zz_events.js:317-325); khoá số ở đây là ID VÒNG QUAY (4003001…)
-// + chỉ số ô trong vòng, còn `item_amount` là "số lượng trong một ô của bảng quà" ⇒ mọi tài khoản ra y
-// nhau. Lượt ĐÃ QUAY (state thật theo người chơi) nằm ở lệnh KHÁC `PlayerLuckyInfo` — lệnh đó vẫn bị
-// soi bình thường (new_account_audit.js:259 kiểm "lượt quay … (chưa quay)"). Vì vậy chặn theo ĐƯỜNG
-// DẪN của đúng nhánh cấu hình, KHÔNG miễn cả lệnh: field state khác của cùng lệnh vẫn bị bắt.
-const CONFIG_PREFIX = ["LuckyInfo:items"];
+// TRANG CẤU HÌNH (không phải tiến độ người chơi): `LuckyInfo` trả NGUYÊN bảng cấu hình 3 vòng quay đọc
+// từ `server/data/lucky_wheels.json` (handlers/zz_events.js:317-325):
+//   · `items{id vòng quay: [{seq,lucky_type,item_type,item_id,item_amount,weight}]}` = bảng quà;
+//   · `luckys{id vòng quay: luckyBasic}` = id/tên/3 cờ tab/giá 3 tab/3 giới hạn.
+// Khoá số ở đây là ID VÒNG QUAY (4003001, 9101…) + chỉ số ô trong vòng, `item_amount` là "số lượng
+// trong một ô của bảng quà" ⇒ MỌI tài khoản ra y nhau. Lượt ĐÃ QUAY (state thật theo người chơi) nằm ở
+// lệnh KHÁC `PlayerLuckyInfo` — lệnh đó vẫn bị soi bình thường (new_account_audit.js:259 kiểm "lượt
+// quay … (chưa quay)"). Vì vậy chặn theo ĐƯỜNG DẪN của đúng 2 nhánh cấu hình, KHÔNG miễn cả lệnh:
+// field state ở nhánh KHÁC của cùng lệnh vẫn bị bắt.
+const CONFIG_PREFIX = ["LuckyInfo:items", "LuckyInfo:luckys"];
 const isConfigPath = (cmd, p) => CONFIG_PREFIX.some((pre) => (cmd + ":" + p) === pre || (cmd + ":" + p).startsWith(pre + "."));
 
 function notOwnList() {
