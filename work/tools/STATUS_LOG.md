@@ -91,3 +91,4 @@ Trạng thái (2/11, T14 J49–J57): **cập nhật nóng ĐÃ KIỂM trên Wayd
 - T41 (2026-11-07, agent haiku): admin Chu kỳ types 15 — khối "Đổi bằng" chọn vật phẩm theo tên + lượt/VIP, thanh Lưu ghim đáy; tests/t41_admin_exchange.js 6/6.
 - ĐÃ DEPLOY VPS 383f038f (tag deployed-server-20261107h), regress 174/0.
 - T43 (admin buff online → push): test work/tools/tests/t43_admin_item_push.js PASS (server gửi Item 10140 amount đúng, Equip 20001 đúng). Client trace tĩnh: Netty→Player.js:130→updateItem:583→BagMain.js:114 không thấy lệch; cần chạy trình duyệt xem gamePlayer.items sau push.
+- T42 (2026-11-08, agent haiku): admin Chu kỳ dạng cây Thẻ > Nhóm > Sự kiện, tìm kiếm, '+ Thêm vào nhóm này', giữ chữ chưa lưu; T43 test WS admin buff online (server gửi đúng, lỗi Bí đỏ không tái hiện trên web). ĐÃ DEPLOY VPS 378e9478 (tag deployed-server-20261108a). T44 số đo thoát trận (reports/T44/measure.md) → chuyển cách B: T45 server tính trận (đang spike).
