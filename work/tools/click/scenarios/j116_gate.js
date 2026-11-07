@@ -34,7 +34,7 @@ const txt = (list) => (list || []).map((x) => String((x && (x.text || x.label)) 
   result.check("bảng chọn có đủ nút 'Chuyển đến' cho 1v1 / 7v7 / boss", btns.length >= 3, btns.map((b) => Math.round(b.x)).join(","));
   if (btns.length < 3) { result.summary(); process.exit(1); }
 
-  const bam = async (btn, nhan, file, before) => {
+  const bam = async (btn, nhan, file, before, file2) => {
     const r = await nav.press({ x: btn.x, y: btn.y }, { wait: 4500 });
     const cmds = txt(r.cmds);
     const toasts = txt(r.toasts);
@@ -45,23 +45,60 @@ const txt = (list) => (list || []).map((x) => String((x && (x.text || x.label)) 
     const lb = await common.labels(c);
     result.check(nhan + ": bảng chọn đã đóng ⇒ cổng CHO QUA (không màn nào bị chặn)",
       !lb.some((t) => /chuyển đến/i.test(t)) && lb.length > before.length, "nhãn " + before.length + " → " + lb.length);
-    result.check(nhan + ": màn đích đã vẽ (Quy tắc/Bảng XH/Lịch sử)",
-      lb.filter((t) => /^(Quy tắc|Bảng XH|Lịch sử)$/i.test(t)).length >= 6, lb.filter((t) => /^(Quy tắc|Bảng XH|Lịch sử)$/i.test(t)).length + " nhãn màn");
+    // J117: màn đích là BẢNG MỐC CẤP (CrossPKMainView/CrossShadowMainView) — dấu hiệu đúng là các thẻ
+    // "Lv:a~b" + 3 nút Quy tắc/Bảng XH/Lịch sử. Trước J117 màn này TRỐNG (3 nhãn) vì reply thiếu `data`.
+    const cards = lb.filter((t) => /^Lv:\d+~\d+$/.test(t));
+    result.check(nhan + ": màn đích đã vẽ thẻ mốc cấp (Lv:a~b) + Quy tắc/Bảng XH/Lịch sử",
+      cards.length >= 3 && lb.filter((t) => /^(Quy tắc|Bảng XH|Lịch sử)$/i.test(t)).length >= 3,
+      cards.length + " thẻ mốc cấp");
+    const log1 = await lib.log(c);
+    result.check(nhan + ": 0 lỗi listener khi dựng bảng mốc cấp (EventDispatcher._listenerErrorCount)",
+      !Number(log1.listenerErrorCount) && !(log1.listenerErrors || []).length,
+      "count=" + log1.listenerErrorCount + " " + (log1.listenerErrors || []).join(" | "));
     result.check(nhan + ": KHÔNG có câu 'không có trong bản test local'",
       !toasts.some((t) => /không có trong bản test local/i.test(t)), toasts.join(" | "));
-    const img = await lib.shot(c, path.join(shots, file));
-    result.image(img);
+    result.image(await lib.shot(c, path.join(shots, file)));
+    // Bấm THẬT nút "vào" của thẻ mốc cấp ĐÚNG cấp nhân vật ⇒ màn chiến (CrossPkView/CrossShadowView)
+    // phải có khung đội hình + nút Khiêu chiến với TÀI KHOẢN MỚI (chưa từng đặt đội hình Liên server).
+    const myLv = Number((S.acc && S.acc.lv) || 70);
+    const inRange = (t) => {
+      const m = /^Lv:(\d+)~(\d+)$/.exec(t);
+      return m && myLv >= Number(m[1]) && myLv <= Number(m[2]);
+    };
+    const lvNode = (await lib.findNodes(c, "Lv:"))
+      .filter((n) => n.type === "label" && inRange(String(n.text || ""))).sort((a, b) => b.y - a.y)[0];
+    const joinBtn = lvNode ? (await nav.buttons()).filter((b) => b.w > 0 && b.h > 0 && b.enabled !== false &&
+      Math.abs(b.x - lvNode.x) <= 6).sort((a, b) => b.y - a.y)[0] : null;
+    result.check(nhan + ": tìm được nút vào của thẻ mốc cấp đang mở", !!joinBtn,
+      lvNode ? "thẻ " + lvNode.text + " x=" + Math.round(lvNode.x) : "không thấy thẻ Lv:");
+    if (joinBtn) {
+      const r2 = await nav.press({ x: joinBtn.x, y: joinBtn.y }, { wait: 5000 });
+      const lb2 = await common.labels(c);
+      const show = lb2.filter((t) => /Khiêu chiến|Điều chỉnh|Đội hình|Đội \d/i.test(t)).join(",");
+      result.check(nhan + ": màn chiến có nút 'Khiêu chiến' (tài khoản mới, chưa đặt đội)",
+        lb2.some((t) => /^Khiêu chiến$/i.test(t)), show || lb2.slice(0, 24).join(","));
+      result.check(nhan + ": có khung đội hình để chọn ninja (Điều chỉnh/Đội hình/Đội N)",
+        lb2.some((t) => /Điều chỉnh|Đội hình|Đội \d/i.test(t)), show || lb2.slice(0, 24).join(","));
+      const tt = txt(r2.toasts);
+      result.check(nhan + ": KHÔNG có toast 'Có lỗi khi hiển thị dữ liệu' ở màn chiến",
+        !tt.some((t) => /Có lỗi khi hiển thị dữ liệu/i.test(t)), tt.join(" | "));
+      const log2 = await lib.log(c);
+      result.check(nhan + ": 0 lỗi listener ở màn chiến (tài khoản mới)",
+        !Number(log2.listenerErrorCount) && !(log2.listenerErrors || []).length,
+        "count=" + log2.listenerErrorCount + " " + (log2.listenerErrors || []).join(" | "));
+      result.image(await lib.shot(c, path.join(shots, file2 || file)));
+    }
   };
 
   const before = await common.labels(c);
-  await bam(btns[0], "1v1", "gate_1v1.png", before);
+  await bam(btns[0], "1v1", "gate_1v1.png", before, "new_1v1.png");
   await openMod.closeAll(c, { max: 12 });
   const open2 = await moBangChon();
   if (!open2.ok) { result.check("mở lại bảng CHỌN chế độ cho 7v7", false, String(open2.why)); result.summary(); process.exit(1); }
   const btns2 = await modeButtons();
   if (btns2.length < 2) { result.check("bảng chọn còn đủ nút cho 7v7", false, btns2.map((b) => b.label).join(",")); result.summary(); process.exit(1); }
   const before2 = await common.labels(c);
-  await bam(btns2[1], "7v7", "gate_7v7.png", before2);
+  await bam(btns2[1], "7v7", "gate_7v7.png", before2, "new_7v7.png");
 
   await openMod.closeAll(c, { max: 12 });
   const sum = result.summary();

@@ -408,7 +408,16 @@ function allRankInfo(st, kind) {
   for (const lv of LEVELS) {
     const rows = [];
     for (let r = 1; r <= 10; r += 1) rows.push(publicRow(rowAtLv(st, k.id, lv, r)));
-    out[String(lv)] = { lv, min_lv: lv, max_lv: maxLvOf(lv), ranks: rows };
+    // J117: thẻ mốc cấp đọc `data.data.icon/server_id/player_name` (CrossPKMainViewItem.js:30-31,
+    // CrossShadowMainViewItem.js:30) và `data.data.ranks` khi bấm tab (CrossPkRankView.js:202,
+    // CrossShadowRankView.js:202). Thiếu `data` ⇒ `TypeError: … reading 'icon'` ngay khi dựng thẻ,
+    // màn hình TRỐNG + toast "Có lỗi khi hiển thị dữ liệu". `data` = người đang giữ hạng 1 của mốc
+    // (dòng do chính rowAtLv sinh, không bịa), kèm danh sách hạng của mốc.
+    const top = rows[0] || {};
+    out[String(lv)] = {
+      lv, min_lv: lv, max_lv: maxLvOf(lv), ranks: rows,
+      data: Object.assign({}, top, { ranks: rows }),
+    };
   }
   return out;
 }

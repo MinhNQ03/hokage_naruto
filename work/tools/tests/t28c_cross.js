@@ -5,6 +5,7 @@
 //
 // Chạy: MOCK_PORT=53800 PGDATABASE=ninja_test T28C_SCHEMA=j115 node work/tools/tests/t28c_cross.js
 const path = require("path");
+const { execFileSync } = require("child_process");
 const PORTS = require("../ports");
 const DB = PORTS.testDatabase();
 const SCHEMA = process.env.T28C_SCHEMA || PORTS.schema("t28c");
@@ -149,6 +150,38 @@ async function tick(whenSec) {
     check(Number(ia.team_num) === 2, "1v1: team_num = 2 (CrossPkView.js:67)", "team_num=" + ia.team_num);
     check(Number(ia.fightCount) === 0 && Number(ia.lastFightTime) === 0, "1v1: tài khoản mới 0 trận, chưa có mốc chờ");
     check((ia.rank || {}).def_heros_1 === "", "1v1: tài khoản CHƯA đặt đội thủ ⇒ def_heros rỗng (client tự gửi CrossSetArenaLineup, không bịa đội hình)", String((ia.rank || {}).def_heros_1));
+    // ---------- (1b) J117: TÀI KHOẢN MỚI (chưa đặt đội Liên server) — reply phải ĐỦ trường, không null ----------
+    // Client đọc THẲNG các trường này: CrossPkView.js:113-183 (def_heros_1..N, .length), CrossShadowView.js:122-135.
+    const need1 = ["fighter_id", "player_name", "player_lv", "icon", "server_id", "fight_value", "rank", "win_count", "team_num", "arena_lv", "def_heros_1"];
+    const missing = (row, cols) => cols.filter((f) => (row || {})[f] === undefined || (row || {})[f] === null);
+    const ia7 = await info(A.s, "CrossDarkArenaInfo");
+    const m1 = missing(ia.rank, need1), m7 = missing(ia7.rank, need1.concat(["def_heros_7", "atk_heros_1", "atk_heros_7"]));
+    check(!m1.length, "J117: CrossArenaInfo của tài khoản MỚI đủ trường, không null", "thiếu " + m1.join(","));
+    check(!m7.length, "J117: CrossDarkArenaInfo của tài khoản MỚI đủ trường, không null", "thiếu " + m7.join(","));
+    // Bảng mốc cấp: CrossPKMainViewItem.js:30-31 đọc `data.data.icon/server_id/player_name`;
+    // CrossPkRankView.js:202 + CrossShadowRankView.js:202 đọc `data.data.ranks`. Thiếu `data` ⇒ TypeError
+    // "Cannot read properties of undefined (reading 'icon')" ⇒ bảng mốc cấp TRỐNG + toast lỗi hiển thị.
+    const badTabs = async (cmd) => {
+      const all = D(await A.s.ask(cmd, []));
+      const tabs = Object.keys(all).filter((k) => k !== "my_info");
+      const bad = tabs.filter((k) => {
+        const lv = all[k] || {};
+        return !lv.data || missing(lv.data, ["icon", "player_name", "server_id"]).length ||
+          !Array.isArray(lv.data.ranks) || !lv.data.ranks.length;
+      });
+      return { tabs: tabs.length, bad };
+    };
+    const t1 = await badTabs("CrossArenaAllRankInfo"), t7 = await badTabs("CrossDarkArenaAllRankInfo");
+    check(t1.tabs >= 5 && !t1.bad.length, "J117: CrossArenaAllRankInfo mỗi mốc cấp có data{icon,player_name,server_id,ranks[]}",
+      t1.tabs + " mốc, thiếu " + t1.bad.join(","));
+    check(t7.tabs >= 5 && !t7.bad.length, "J117: CrossDarkArenaAllRankInfo mỗi mốc cấp có data{icon,player_name,server_id,ranks[]}",
+      t7.tabs + " mốc, thiếu " + t7.bad.join(","));
+    // Đối chứng âm: ghim commit TRƯỚC khi sửa (ed77828a) — dạng cũ thiếu hẳn `data` ⇒ predicate trên bắt được.
+    const oldSrc = execFileSync("git", ["show", "ed77828a:work/server/cross_arena.js"],
+      { cwd: path.join(__dirname, "../../.."), encoding: "utf8" });
+    const oldLine = (oldSrc.split("\n").find((l) => /out\[String\(lv\)\] = \{ lv, min_lv/.test(l))) || "";
+    check(/ranks: rows \};/.test(oldLine) && !/data:/.test(oldLine),
+      "đối chứng âm: commit ed77828a thiếu `data` ở mốc cấp ⇒ client ném 'reading icon'", oldLine.trim().slice(0, 90));
     // Đặt đội thủ ĐÚNG như client (CrossPKSetView.js:362 / CrossShadowView.js:205).
     for (const acc of [A, B, C]) {
       const c2 = teamCols(2), c7 = teamCols(7);
