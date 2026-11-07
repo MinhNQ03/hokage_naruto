@@ -484,11 +484,15 @@ async function runSession(tag, s) {
 const STATIC_ONLY = process.argv.includes("--static");
 // Lệnh client nghe nhưng PHIẾN quét tĩnh không ra chuỗi đọc sâu nào (client không đọc sâu / callback lạ):
 // in ra để con số "xanh" không bị đọc thành "đã phủ mọi lệnh nghe".
-const NO_CANDIDATE = [...LISTENED].filter((c) => !LIST.some((x) => x.cmd === c));
+// Lệnh đã được kiểm qua `JSON.parse(<trường>)` cũng KHÔNG phải "không có chuỗi đọc sâu" — nếu tính
+// thiếu, báo cáo sẽ dìm mất lớp lỗi guard lỏng `!= ""` (vụ GetGroupFighter/hire_key).
+const NO_CANDIDATE = [...LISTENED].filter((c) => !LIST.some((x) => x.cmd === c)
+  && !JSONFIELDS.some((x) => x.cmd === c));
 
 if (STATIC_ONLY) {
   // Chỉ phần TĨNH: dùng khi MOCK_PORT đang bận/không có mock. Không kết luận đúng/sai dữ liệu.
-  console.log("listener_shape_audit --static: " + LIST.length + " đường dẫn client đọc sâu không guard / " + CMD_COUNT
+  console.log("listener_shape_audit --static: " + LIST.length + " đường dẫn client đọc sâu không guard / "
+    + JSONFIELDS.length + " chỗ JSON.parse(trường reply) / " + CMD_COUNT
     + " lệnh nghe (" + CANDIDATES.length + " chỗ đọc); client nghe " + LISTENED.size + " lệnh");
   if (NO_CANDIDATE.length) console.log("note  " + NO_CANDIDATE.length + " lệnh nghe không có chuỗi đọc sâu nào"
     + " (client chỉ đọc 1 cấp / không đọc): " + NO_CANDIDATE.slice(0, 12).join(", ") + (NO_CANDIDATE.length > 12 ? " …" : ""));
