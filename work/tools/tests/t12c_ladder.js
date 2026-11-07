@@ -125,20 +125,22 @@ reset();
 function checkMatches(myRank, label) {
   const out = L.matchRanks(myRank);
   const band = new Set(L.rankBand(myRank));
-  // #167 (J97): dải là MỘT NỬA hạng ⇒ hạng 3 chỉ có 2 hạng cao hơn (1, 2) nên trả 2 ô; hạng 1 là
-  // đỉnh bảng nên vẫn lấy 5 hạng ngay dưới như cũ. Số ô = min(5, số hạng trong dải).
-  const want = myRank <= 1 ? 5 : Math.min(5, band.size);
+  // #167 (J97): dải là MỘT NỬA hạng ⇒ hạng 3 chỉ có 2 hạng cao hơn (1, 2).
+  // J99: TOP 4 thấy cả 3 hạng còn lại của {1,2,3,4} (gồm cả hạng THẤP hơn mình) ⇒ hạng 1/2/3/4 trả
+  // đúng 3 ô (trước đây hạng 1 lấy 5 hạng ngay dưới, hạng 3 chỉ 2 ô); hạng ≥ 5 = min(5, số hạng dải).
+  const want = myRank >= 1 && myRank <= 4 ? 3 : Math.min(5, band.size);
   const bad = [];
   if (out.length !== want) bad.push("không phải " + want + " ô: " + out.length);
   if (out.includes(myRank)) bad.push("có chính hạng mình");
   if (new Set(out).size !== out.length) bad.push("trùng hạng");
   if (out.some((r) => !(r >= 1 && r <= L.MAX_RANK))) bad.push("hạng ngoài 1..MAX");
-  if (myRank > 1 && out.some((r) => !band.has(r))) bad.push("có hạng NGOÀI dải một nửa");
+  if (out.some((r) => !band.has(r))) bad.push("có hạng NGOÀI dải");
   check(bad.length === 0, "matchRanks(" + myRank + ") " + label + ": " + want + " hạng khác nhau, khác mình, trong 1..MAX",
     bad.length ? bad.join("; ") + " " + JSON.stringify(out) : JSON.stringify(out));
 }
-checkMatches(1, "hạng 1 (đỉnh bảng)");
-checkMatches(3, "hạng 3 (trong top 6)");
+checkMatches(1, "hạng 1 (đỉnh bảng: 2,3,4)");
+checkMatches(3, "hạng 3 (top 4: 1,2,4)");
+checkMatches(4, "hạng 4 (top 4: 1,2,3)");
 checkMatches(6, "hạng 6 (biên top 6)");
 checkMatches(2000, "hạng 2000 (đầu dải khởi đầu)");
 checkMatches(L.START_MAX, "hạng " + L.START_MAX);

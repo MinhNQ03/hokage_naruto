@@ -296,25 +296,31 @@ function at(rank, serverId) {
   return pid ? { real: true, pid, card: cardOf(pid, serverId) } : { real: false, row: npcRow(rank) };
 }
 
-// 5 hạng để khiêu chiến (PkView vẽ 5 ô): cao hơn mình, bốc NGẪU NHIÊN trong dải ngay trên hạng của
-// mình; top 6 thì lấy chính top 6.
+// Hạng để khiêu chiến (PkView vẽ 5 ô): bốc NGẪU NHIÊN trong dải đối thủ của hạng mình (xem `rankBand`);
+// top 4 thì là 3 hạng còn lại của {1,2,3,4} (có cả hạng THẤP hơn mình — J99).
 // `prev` = 5 hạng client ĐANG hiện (lần MatchFighters trước, zz_arena lưu ở S.misc.arenaFoes): bốc lại
 // phải KHÁC lần trước — nút "Đổi" (PkView.onChange) trước đây gọi lại cùng một danh sách cố định nên
 // bấm không đổi gì (#116). Dải quá hẹp (hạng sát đỉnh) thì đành dùng lại hạng cũ.
 // `count` = số ô cần (Đấu trường 5, Lôi Đài 3 — J71 #145 dùng CHUNG luật "Đổi" để không chép lại).
-// Dải hạng ĐỐI THỦ hợp lệ: LUÔN hạng CAO HƠN mình (hạng nhỏ hơn = cao hơn, luật điều 7 Lôi Đài).
+// Dải hạng ĐỐI THỦ hợp lệ: hạng CAO HƠN mình (hạng nhỏ hơn = cao hơn, luật điều 7 Lôi Đài) — trừ top 4
+// (J99: thấy cả 3 hạng còn lại của 1..4, gồm cả hạng thấp hơn).
 // J97 (#167) — LUẬT DẢI MỘT NỬA HẠNG. Nguồn: người dùng quan sát game gốc 2026-11-07, nguyên văn:
 //   "hạng 130 thấy cao nhất 65, 65→32, 49→24, 25→12, 21→11, hạng 10 thấy được hạng 1"
 // ⇒ dải đối thủ (LUÔN hạng cao hơn mình = số hạng NHỎ hơn):
 //   · r > 10 : [floor(r/2), r-1]
 //   · r ≤ 10 : [1, r-1]
-//   · r = 1  : không còn hạng nào cao hơn — matchRanks giữ nhánh đỉnh bảng cũ (các hạng ngay dưới).
 // Công thức cũ `step = round(r/25)` (f223c82b) KHÔNG có nguồn ⇒ bỏ. Lôi Đài
 // (`dark_arena.rankBand`) bắt buộc dùng CHUNG hàm này; Đấu trường Liên server hiện là mock rỗng
 // (`CrossMatchArenaFighters`, g1.js/g2.js) nên chưa có luật riêng — khi mở phải gọi chính hàm này.
+// J99 — LUẬT TOP 4 NHÌN THẤY NHAU (người dùng chốt từ game gốc 2026-11-07), nguyên văn:
+//   "hạng 1 thấy 2,3,4; hạng 2 thấy 1,3,4; hạng 3 thấy 1,2,4; hạng 4 thấy 1,2,3
+//    (= {1,2,3,4} trừ chính mình, 3 ô, cả Đấu trường lẫn Lôi Đài, "Đổi" vẫn trả đúng 3 ô này)"
+// ⇒ r ≤ 4 : dải = {1,2,3,4} \ {r} — KHÔNG liền mạch (hạng 2 thấy cả hạng 1 cao hơn lẫn 3,4 thấp hơn),
+//   đúng 3 hạng nên màn nào hỏi bao nhiêu ô cũng chỉ ra 3 hạng này; r ≥ 5 giữ nguyên dải một nửa ở trên.
 function rankBand(myRank) {
   const r = Number(myRank) || 0;
-  if (r < 2) return [];
+  if (r < 1) return [];
+  if (r <= 4) return [1, 2, 3, 4].filter((x) => x !== r);
   const lo = r > 10 ? Math.floor(r / 2) : 1;
   const out = [];
   for (let x = lo; x < r; x++) out.push(x);
@@ -325,7 +331,10 @@ function matchRanks(myRank, prev, rnd, count) {
   const r = Number(myRank) || 0;
   const want = Math.max(1, Number(count) || TEAM_SIZE);
   if (!r) return [];
-  const avoid = new Set((prev || []).map(Number).filter((x) => x >= 1 && x < r));
+  const band = rankBand(r);
+  // `prev` = danh sách lần NGAY TRƯỚC; chỉ hạng CÒN trong dải mới đáng tránh (top 4 có cả hạng thấp
+  // hơn mình nên KHÔNG lọc theo "x < r" như trước).
+  const avoid = new Set((prev || []).map(Number).filter((x) => band.indexOf(x) >= 0));
   const rand = typeof rnd === "function" ? rnd : Math.random;
   const shuffle = (list) => {
     const out = list.slice();
@@ -335,13 +344,6 @@ function matchRanks(myRank, prev, rnd, count) {
     }
     return out;
   };
-  if (r <= 1) {
-    // r = 1 (đỉnh bảng) KHÔNG còn hạng cao hơn — "như cũ": lấy các hạng ngay dưới (2..6).
-    const all = [2, 3, 4, 5, 6];
-    const fresh = all.filter((x) => !avoid.has(x));
-    return fresh.concat(all.filter((x) => !fresh.includes(x))).slice(0, want);
-  }
-  const band = rankBand(r);
   // Ưu tiên hạng CHƯA dùng ở lần NGAY TRƯỚC ⇒ danh sách mới khác lần trước (nút "Đổi"); dải hẹp
   // (band ≤ want) thì xếp ít nhất MỘT hạng mới lên trước rồi tới hạng cũ bốc ngẫu nhiên.
   const fresh = shuffle(band.filter((x) => !avoid.has(x)));

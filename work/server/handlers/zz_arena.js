@@ -161,6 +161,9 @@ function settle(receipt, isWin) {
   let rankChange = 0;
   if (isWin && foeRank0 > 0 && myRank0 > foeRank0) {
     // "Khiêu chiến thắng, nếu hạng bên công thấp hơn (số lớn hơn) sẽ đổi hạng với bên thủ" (dau_truong.md).
+    // J99: đánh người hạng THẤP hơn mình (số hạng lớn hơn ⇒ `myRank0 > foeRank0` sai, và `swapWin` cũng
+    // tự chặn `fr >= myRank`) ⇒ thắng hay thua đều KHÔNG đổi hạng ai, `rankChange` = 0, lịch sử hai bên
+    // vẫn ghi — đúng `PkExplain_pkintro3` điều 2 (chỉ đổi khi bên công hạng thấp hơn và thắng).
     const swap = LADDER.swapWin(S.currentPlayerId(), foeRank0);
     if (swap) {
       rankChange = myRank0 - foeRank0;

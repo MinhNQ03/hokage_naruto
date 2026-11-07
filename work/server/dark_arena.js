@@ -190,6 +190,7 @@ const foeAvatar = (rank) => {
 // J79: dùng CHUNG một hàm với Đấu trường (`arena_ladder.rankBand`) — trước đây chép lại công thức nên
 // sửa dải ở một màn thì màn kia lệch. J97 (#167): dải MỘT NỬA hạng do `arena_ladder.rankBand` quyết
 // (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]) — Lôi Đài KHÔNG tự tính dải riêng.
+// J99: top 4 thì dải = {1,2,3,4} \ {mình} — 3 hạng còn lại (có cả hạng thấp hơn), vẫn do CHÍNH hàm đó trả.
 function rankBand(myRank) {
   return LADDER.rankBand(myRank, TEAMS);
 }
@@ -414,6 +415,9 @@ function fight(params) {
 // cả trận và đối thủ hạng cao hơn (số hạng nhỏ hơn). Đối thủ là NPC nên không có state người khác —
 // NHƯNG #169 vẫn gọi CHUNG một hàm với Đấu trường (`MATCH.defNote`): ngày Lôi Đài có đối thủ là người
 // thật thì dòng "bị đánh" của họ tự có, không phải chép lại luật ở đây.
+// J99: đánh người hạng THẤP hơn mình (số hạng LỚN hơn) thì `myRank0 > foeRank0` sai ⇒ KHÔNG đổi hạng ai
+// (`rankChange` = 0), lịch sử hai bên vẫn ghi dòng — đúng `PkExplain_pkintro3` điều 2 (chỉ đổi khi bên
+// công hạng thấp hơn và thắng).
 function settle(receipt, wins, isWin) {
   const b = bag();
   const myRank0 = Number(receipt.myRank) || rankOf();

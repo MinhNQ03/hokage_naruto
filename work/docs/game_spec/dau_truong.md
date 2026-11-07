@@ -121,10 +121,17 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
 - LSV 1v1/7v7: cùng quy tắc đổi hạng, thêm luật cấm ninja và "4 trận thắng trước" cho 7v7
   (`CS_PkExplain_rule` điều 2-4 cho 1v1; `CS_ShadowExplain_rule` điều 3-5 cho 7v7).
 
-### 4b. Dải hạng ĐỐI THỦ bốc được — MỘT NỬA hạng (#167, J97)
+### 4b. Dải hạng ĐỐI THỦ bốc được — MỘT NỬA hạng (#167, J97) + TOP 4 (J99)
 Luật do người dùng quan sát game gốc 2026-11-07, nguyên văn: "hạng 130 thấy cao nhất 65, 65→32, 49→24,
 25→12, 21→11, hạng 10 thấy được hạng 1". Dải đối thủ (luôn hạng CAO hơn mình = số hạng nhỏ hơn):
-- `r > 10` ⇒ `[floor(r/2), r-1]`; `r ≤ 10` ⇒ `[1, r-1]`; `r = 1` ⇒ như cũ (các hạng ngay dưới).
+- `r > 10` ⇒ `[floor(r/2), r-1]`; `r ≤ 10` ⇒ `[1, r-1]`.
+- **Top 4 (J99)** — luật người dùng chốt từ game gốc 2026-11-07, nguyên văn: "hạng 1 thấy 2,3,4; hạng 2
+  thấy 1,3,4; hạng 3 thấy 1,2,4; hạng 4 thấy 1,2,3 (= {1,2,3,4} trừ chính mình, 3 ô, cả Đấu trường lẫn
+  Lôi Đài, 'Đổi' vẫn trả đúng 3 ô này)". ⇒ `r ≤ 4` ⇒ dải = `{1,2,3,4} \ {r}` (KHÔNG liền mạch: hạng 2
+  thấy cả hạng 1 cao hơn lẫn 3,4 thấp hơn); màn nào hỏi bao nhiêu ô cũng chỉ ra đúng 3 hạng này.
+- **Đánh người hạng THẤP hơn mình** (số hạng LỚN hơn, chỉ xảy ra ở top 4): thắng hay thua đều KHÔNG đổi
+  hạng ai, lịch sử hai bên vẫn ghi dòng với `rank_change` = 0 — đúng `PkExplain_pkintro3` điều 2 ("chỉ
+  đổi khi bên công hạng thấp hơn và thắng", xem §4a).
 - Số ô theo màn (Đấu trường 5, Lôi Đài 3, liên server theo client); bốc NGẪU NHIÊN trong dải, nút
   "Đổi" phải khác danh sách lần trước, bỏ đối thủ đang trong trận nếu đã có.
 - Nguồn code: `work/server/arena_ladder.js` (`rankBand`/`matchRanks`); Lôi Đài
@@ -271,7 +278,7 @@ Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
 |---|---|---|
 | `ArenaInfo` | `handlers/zz_arena.js` (`ArenaInfo`) | **T12 đã sửa**: `rank` là **object PkVo** của chính mình (`PkView.js:68` `new PkVo(data.rank)`), `lastFightTime` = mốc bắt đầu chờ 600 s (`PkView.TIME_COLD`), `fightCount` = số lượt ĐÃ dùng. **Hạng lúc mở lần đầu**: `arena.rank = 0` (chưa vào) → server cấp một hạng TRỐNG ngẫu nhiên **2000–4000** (không đè người khác), mốc cấp 10 do client chặn (`MainScene.js:336`), server không chặn |
 | `ArenaRank`, `MatchFighters`, `PlayerArenaInfo` | `handlers/zz_arena.js` + `server/arena_ladder.js` | **T12 đã sửa**: bảng hạng là bảng **CHUNG theo server** (lưu Postgres `server_state` name `arena`). `ArenaRank` = top 50 + dòng của mình; `MatchFighters` = 5 hạng LÂN CẬN (khoá = số hạng, `PkView.js:97-100`)
-— khi hạng > 6 là 5 hạng cao hơn mình; ở top 6 thì lấy 5 hạng còn lại của 1..6 (`arena_ladder.matchRanks`). Mọi hạng không có người thật là **NPC** `fighter_id = 900000 + hạng` (900001 = hạng 1, Lv45 Jounin+1), 5 ninja, kỹ năng Lv1, phẩm theo dải `BANDS`. Người chơi **offline vẫn bị khiêu chiến** qua thẻ đội thủ đã lưu |
+— khi hạng > 4 là 5 hạng bốc trong dải §4b; ở top 4 (J99) là 3 hạng còn lại của 1..4 (`arena_ladder.matchRanks`). Mọi hạng không có người thật là **NPC** `fighter_id = 900000 + hạng` (900001 = hạng 1, Lv45 Jounin+1), 5 ninja, kỹ năng Lv1, phẩm theo dải `BANDS`. Người chơi **offline vẫn bị khiêu chiến** qua thẻ đội thủ đã lưu |
 | `ArenaFight` | `handlers/zz_arena.js` (`ArenaFight`) | **T12 đã sửa**: tiêu 1 lượt + đặt CD 600 s; kết quả do server so tổng chiến lực hai đội (`skipReply: 1`, `isWin` 0/1), **thắng mà hạng mình thấp hơn thì ĐỔI CHỖ** với bên thủ (người thật ghi qua `persist.editOther`), ghi `ArenaFightHistory`; vàng/điểm mỗi trận để rỗng vì config không có (mục 9) |
 | `ArenaFightReport` | `handlers/zz_arena.js` | **T12 đã sửa**: kết quả CLIENT báo là chuẩn (`FightScene.js:883-891`, `ReplayScene.js:695-757`) — lệch với ước lượng của mock thì hoàn lại rồi áp lại; trận không còn hiệu lực → mã **18006** (không còn cảnh `ReplayScene` chờ 15 s) |
 | `SetArenaLineup` | `handlers/z_seed_social.js` (+`Army.js:174-178`) | **T12 đã sửa**: lưu đội thủ thật và **cập nhật thẻ đội thủ trên bảng hạng** (`arena_ladder.saveCard`) để người khác khiêu chiến đúng đội hình mới; `ArenaInfo.rank.def_heros` trả lại đội thủ đã lưu |
