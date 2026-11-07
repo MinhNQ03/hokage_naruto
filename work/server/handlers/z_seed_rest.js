@@ -38,8 +38,15 @@ module.exports = {
   // Chưa có bang: `playerGroup` phải là null (UnionView.js:46 kiểm `if (this._data.playerGroup)` —
   // object rỗng là truthy nên vào nhầm màn "đã có bang" với tên bang undefined, #80).
   PlayerGroupInfo: () => ({ group: null, playerGroup: null }),
-  GetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0 } }),
-  CsGetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0 } }),
+  // #182 (J118): WarEmbattleView.js:54 guard `hero_info != ""` — `undefined != ""` là TRUE nên khi handler
+  // thiếu 2 trường này, listener vào nhánh và `JSON.parse(undefined)` ⇒ SyntaxError ⇒ toast "Có lỗi khi
+  // hiển thị dữ liệu" khi mở đội hình Bang Chiến (OpponentPlayerPopup.js:64). Dạng RỖNG HỢP LỆ mà chính
+  // client dùng là chuỗi "" (không phải bỏ trường, cũng không phải `{}`).
+  // `hire_key` cũng phải là "" (không phải bỏ trường): WarEmbattleView.js:381 `if (hire_key == "")` —
+  // `undefined == ""` là FALSE nên rơi vào nhánh else và `JSON.parse(this._personData.hire_hero)` =
+  // JSON.parse(undefined) ⇒ SyntaxError, cùng màn đội hình Bang Chiến khi bấm tab "Lính".
+  GetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0, hero_info: "", hire_info: "", hire_key: "" } }),
+  CsGetGroupFighter: () => ({ fighter: { role: 1, hero_id: 0, hero_info: "", hire_info: "", hire_key: "" } }),
   Secret: () => ({ secret: {} }),
   DeleteSecret: () => ({ secret: {} }),
 };

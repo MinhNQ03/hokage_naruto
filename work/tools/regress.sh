@@ -158,6 +158,32 @@ else
   mark FAIL "shape_audit" "$(echo "$SH_OUT" | grep -c '^FAIL') sai dạng — xem log"
 fi
 
+log "---- listener_shape_audit ----"
+# #182 (J118): loại lỗi "handler giả/thiếu trường ⇒ client đọc thẳng ⇒ listener văng 'Có lỗi khi hiển
+# thị dữ liệu' / màn trống". shape_audit chỉ kiểm field CẤP 1; bước này suy đường dẫn SÂU client đọc
+# không guard (`data.data.a.b`, `this._X = data.data` rồi `this._X.a.b`) từ chính listener, rồi gọi lệnh
+# bằng tài khoản MỚI + tài khoản CÓ BANG. Đối chứng âm: bỏ `opponent: []` ở zz_fix_lists.js ⇒ 4 ĐỎ.
+LS_OUT="$(node listener_shape_audit.js 2>&1)"; LS_RC=$?
+log "$LS_OUT"
+if [ "$LS_RC" = "0" ]; then
+  mark PASS "listener_shape_audit" "$(echo "$LS_OUT" | grep -oE '[0-9]+ đường dẫn / [0-9]+ lệnh nghe' | head -1) sạch"
+else
+  mark FAIL "listener_shape_audit" "$(echo "$LS_OUT" | grep -c '^FAIL') đường dẫn client đọc thẳng bị undefined/null — xem log"
+fi
+
+log "---- listener_shape_deep ----"
+# Cùng lớp #182 nhưng đi NHIỀU BƯỚC (listener -> alias -> hàm thành viên đệ quy -> container
+# `this.X.push(e)` rồi `this.X[i]` -> `new Class(arg)` đọc `ctor`): bắt được đường J117
+# (CrossArenaAllRankInfo -> CrossPKMainViewItem.js:31 `data.data.icon`) mà bước nông ở trên không thấy.
+# `--static` không cần mock; `--ws` gọi lệnh trên mock đang chạy (0 ĐỎ mới xanh).
+LSD_OUT="$(node listener_shape_deep.js --ws 2>&1)"; LSD_RC=$?
+log "$LSD_OUT"
+if [ "$LSD_RC" = "0" ]; then
+  mark PASS "listener_shape_deep" "$(echo "$LSD_OUT" | grep -oE '[0-9]+ đường dẫn / [0-9]+ lệnh gọi, [0-9]+ ĐỎ' | head -1)"
+else
+  mark FAIL "listener_shape_deep" "$(echo "$LSD_OUT" | grep -c '^FAIL') đường dẫn client đọc sâu nhiều bước bị thiếu — xem log"
+fi
+
 log "---- delta_audit ----"
 DA_OUT="$(node delta_audit.js 2>&1)"; DA_RC=$?
 log "$DA_OUT"

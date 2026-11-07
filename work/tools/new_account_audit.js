@@ -405,8 +405,8 @@ const NOT_OWN = {
   ],
   "lịch sử đấu / nhật ký bang (rỗng với tài khoản mới nhưng là bản ghi, không phải thứ được cho)": [
     "AduitGroupApplyLog", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo", "GroupFightHistorys",
-    "GroupFightInfo", "GroupFightStatus", "CsGroupFightHistoryInfo", "CsGroupFightHistorys", "CsGroupFightInfo",
-    "CsGroupFightStatus", "BattleInfo", "CsBattleInfo", "BestMatchGroups", "SearchGroup",
+    "GroupFightStatus", "CsGroupFightHistoryInfo", "CsGroupFightHistorys", "CsGroupFightStatus",
+    "BestMatchGroups", "SearchGroup",
   ],
   "cấu hình/cửa hàng/sự kiện của server (client tự tra config, không phải state nhân vật)": [
     "GetAllEvents", "GetFaceBookUrl", "GoodsInfo", "GetSoulShopInfo", "CrossServerStatus",
@@ -425,6 +425,23 @@ const UNMODELED = {
   GetGroupInfo: "thông tin bang hội chưa model",
   GetLvReward: "quà cấp chưa model",
   GetWorShipGold: "thờ thần chưa model",
+  // #182 (J118): bang chiến cần trận do server thật chạy lại; listener JoinWarView/CrossJoinWarView đọc
+  // thẳng `group.icon|name|id` + `.opponent.length` nên `{}` làm văng "Có lỗi khi hiển thị dữ liệu" —
+  // trả lỗi tiếng Việt rõ (errors.js E.unsupported) mới là dạng client chịu được.
+  GroupFightInfo: "bang chiến chưa model — trả lỗi tiếng Việt thay vì {} gây lỗi listener",
+  CsGroupFightInfo: "bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {}",
+  BattleInfo: "dữ liệu trận bang chiến chưa model — trả lỗi tiếng Việt thay vì {}",
+  CsBattleInfo: "dữ liệu trận bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {}",
+  // #182 (J118): Đấu Trường Giới Hạn — 8 lệnh gửi bằng tên chuỗi (`sendPackage("LimitedArenaX")`); trước
+  // đây không có handler nên nhận `{}` không kèm error ⇒ listener đọc `data.data.*` văng. Nay trả lỗi rõ.
+  LimitedArenaInfo: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt thay vì {}",
+  LimitedArenaLineup: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaFight: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaOpponents: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaHistory: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaRank: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaBuyFights: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
+  LimitedArenaClearCD: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
 };
 
 // Lệnh đọc mà tài khoản MỚI phải bị TỪ CHỐI kèm đúng lý do (không phải lỗi của mock).

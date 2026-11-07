@@ -18,14 +18,6 @@ const SERVER = path.join(HERE, "../server");
 // reason is how bugs get through — see work/tools/dsh/LESSONS.md).
 const NO_HANDLER_OK = {
   Login: "index.js xử lý riêng (session -> nhân vật Postgres), không nằm trong bảng handler",
-  LimitedArenaInfo: "màn Đấu trường giới hạn chỉ mở lại sau replay (MainScene.js:1416), không có lối vào từ UI",
-  LimitedArenaOpponents: "như LimitedArenaInfo",
-  LimitedArenaLineup: "như LimitedArenaInfo",
-  LimitedArenaFight: "như LimitedArenaInfo",
-  LimitedArenaBuyFights: "như LimitedArenaInfo",
-  LimitedArenaClearCD: "như LimitedArenaInfo",
-  LimitedArenaRank: "như LimitedArenaInfo",
-  LimitedArenaHistory: "như LimitedArenaInfo",
   LsvChatReplay: "phát lại đoạn chat = dữ liệu ghi âm, mock không có; client không chờ",
   SetCsGroupFightStatus: "đấu bang liên server đã đóng (CrossServerStatus guild_war enabled:false, handlers/zzz_cross_arena.js)",
   GMSendCrossGroupFightSeasonRankAward: "lệnh GM liên server, đã đóng",

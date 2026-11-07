@@ -158,6 +158,12 @@ function eventsForClient(nowSec) {
       return {
         id: e.id, types: e.types, kind: e.kind, sort: e.sort, is_global: e.is_global,
         from_time: w.from, to_time: w.to, title: e.title, content: e.content,
+        // #182 (J118): `ActiveView.js:918` đọc `data.intro` và `:930`/`:961` gọi `data.intro2.replace(...)`
+        // ngay khi mở chi tiết hoạt động (nhánh `items` áp cho MỌI hoạt động có quà) ⇒ thiếu trường là
+        // TypeError ⇒ toast "Có lỗi khi hiển thị dữ liệu". Thêm RỖNG NHƯNG CÓ MẶT: intro dùng `content`
+        // có sẵn (cùng ý nghĩa mô tả), intro2 = "" (client tự nối chuỗi, không cần nội dung).
+        intro: e.intro !== undefined ? e.intro : e.content,
+        intro2: e.intro2 !== undefined ? e.intro2 : "",
         conditions: e.conditions, items: e.items,
       };
     });

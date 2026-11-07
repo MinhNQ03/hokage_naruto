@@ -28,7 +28,10 @@ module.exports = {
   ArenaFightHistory: () => ({ history: [] }),
   ArenaInfo: () => ({ fightCount: 0, lastFightTime: 0, rank: 0 }),
   ArenaRank: () => ({ ranks: [] }),
-  BattleInfo: () => ok(),
+  // #182 (listener_shape_audit): listener war/JoinWarView.js:165,174 đọc `_battleData.point.point` và
+  // `_battleData.targetPoint.point` KHÔNG guard; `ok()` = {} làm listener văng "Có lỗi khi hiển thị dữ
+  // liệu". Bang chiến cần trận do server chạy lại — chưa model ⇒ báo rõ bằng tiếng Việt (E.unsupported).
+  BattleInfo: () => unsupported("Bang chiến"),
   Beast: () => ({ beast: [] }),
   BeforeNinjaFight: () => ok(),
   BeforeNoEndTowerFight: () => ok(),

@@ -45,6 +45,19 @@ module.exports = {
   // ERROR_REPLAYDATA instead of returning silently on err_code.
   AfterGroupFight: () => ({ useZip: 0, fightData: "" }),
   CsAfterGroupFight: unsupported("đấu bang liên server"),
+  // #182 (J118): màn Đấu Trường Giới Hạn (`client/src/modules/pk/ArenaLimitedView.js`) gửi 8 lệnh bằng
+  // TÊN CHUỖI (`sendPackage("LimitedArenaX", ...)`, listener `addListener("LimitedArenaX", ...)`) nên
+  // mọi scanner SVRCMD không thấy. Trước đây KHÔNG có handler ⇒ mock trả `{}` mà không kèm `error` ⇒
+  // listener đọc `data.data.*` và văng "Có lỗi khi hiển thị dữ liệu". Chế độ này chạy theo mùa/khung giờ
+  // của máy chủ thật, chưa model ⇒ trả lỗi tiếng Việt rõ (mỗi listener đều kiểm getPkgError trước khi dùng).
+  LimitedArenaInfo: unsupported("Đấu Trường Giới Hạn"),
+  LimitedArenaLineup: unsupported("Đấu Trường Giới Hạn"),
+  LimitedArenaFight: unsupported("Đấu Trường Giới Hạn"),
+  LimitedArenaOpponents: unsupported("Đấu Trường Giới Hạn"),
+  LimitedArenaHistory: unsupported("Đấu Trường Giới Hạn"),
+  LimitedArenaRank: unsupported("Đấu Trường Giới Hạn"),
+  LimitedArenaBuyFights: unsupported("Đấu Trường Giới Hạn"),
+  LimitedArenaClearCD: unsupported("Đấu Trường Giới Hạn"),
   CrossBossFight: unsupported("Boss liên server"),
   DarkArenaFight: unsupported("Đấu Trường Bóng Tối"),
   // History lists.

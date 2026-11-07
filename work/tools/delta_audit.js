@@ -613,22 +613,35 @@ const CASES = [
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
   )),
+  // #182 (J118): bang chiến chưa model và listener JoinWarView/CrossJoinWarView đọc thẳng
+  // `group.icon|name|id`, `.opponent.length`, `_battleData.point.point` — `{}` làm văng "Có lỗi khi hiển
+  // thị dữ liệu", nên 4 lệnh này trả lỗi tiếng Việt rõ (errors.js E.unsupported), không còn READ_ONLY.
+  ...["GroupFightInfo", "CsGroupFightInfo", "BattleInfo", "CsBattleInfo"].map((cmd) => (
+    { cmd, params: [], errorOnly: true, note: "bang chiến chưa model -> lỗi rõ ràng, không {} gây lỗi listener" }
+  )),
+  // #182 (J118): Đấu Trường Giới Hạn — màn pk/ArenaLimitedView.js gửi 8 lệnh bằng TÊN CHUỖI, trước đây
+  // không có handler nên mock trả `{}` không kèm error ⇒ listener đọc `data.data.*` và văng. Nay trả lỗi
+  // tiếng Việt rõ (chưa model) ⇒ xếp nhóm "chưa model phải lỗi", không phải READ_ONLY.
+  ...["LimitedArenaInfo", "LimitedArenaLineup", "LimitedArenaFight", "LimitedArenaOpponents",
+    "LimitedArenaHistory", "LimitedArenaRank", "LimitedArenaBuyFights", "LimitedArenaClearCD"].map((cmd) => (
+    { cmd, params: [], errorOnly: true, note: "Đấu Trường Giới Hạn chưa model -> lỗi rõ ràng" }
+  )),
   // T11d: lệnh bang hội cần "đang ở trong bang" — chưa có bang thì phải trả lỗi rõ, không giả thành công.
   { cmd: "AduitGroupApplyLog", params: [1, 1], errorOnly: true, note: "duyệt đơn khi chưa ở trong bang nào -> lỗi rõ ràng" },
 ];
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
-  "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo", "BattleInfo",
+  "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo",
   "BattlePassInfo", "Beast", "BeastInfo", "BestMatchGroups", "BlackList", "ChapterCountInfo",
   "ChapterInfo", "ChatMessage", "CheckTowerTime", "Connected", "CrossArenaAllRankInfo",
   "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaInfo", "CrossArenaRank",
   "CrossBossInfo", "CrossBossRank", "CrossDarkArenaAllRankInfo", "CrossDarkArenaFightHistory",
   "CrossDarkArenaFightHistoryInfo", "CrossDarkArenaInfo", "CrossDarkArenaRank",
   "CrossMatcDarkhFighters", "CrossMatchArenaFighters",
-  "CrossReceiceDarkArenaRecordPoint", "CrossServerStatus", "CsBattleInfo", "CsGetGroupFighter",
+  "CrossReceiceDarkArenaRecordPoint", "CrossServerStatus", "CsGetGroupFighter",
   "CsGetGroupLinuUp", "CsGetHeroLineup", "CsGroupFightHistoryInfo", "CsGroupFightHistorys",
-  "CsGroupFightInfo", "CsGroupFightStatus", "CsGroupRank", "CsGroupSeasonRank", "CsOpponentInfo",
+  "CsGroupFightStatus", "CsGroupRank", "CsGroupSeasonRank", "CsOpponentInfo",
   "DailyGet", "DailyInfo", "DarkArenaFightHistory", "DarkArenaFightHistoryInfo", "DarkArenaInfo",
   "DarkArenaRank", "Equip", "Get", "GetAllEvents", "GetAllEventsProcess", "GetAllHeroStatus",
   "GetChapterPerDayCountMulti", "GetChatFightData", "GetEventProcess", "GetFaceBookUrl",
@@ -637,7 +650,7 @@ const READ_ONLY = [
   "GetLvRewardInfo", "GetNinjaPassData", "GetPlayerHireEx", "GetPlayerHires",
   "GetSecrets", "GetSoulShopInfo", "GetTowerLayer", "GetTreasureDropMulti",
   "GoodsInfo", "GroupApplyLogList", "GroupEventLogs", "GroupFightHistoryInfo",
-  "GroupFightHistorys", "GroupFightInfo", "GroupFightStatus", "GroupMembers", "GroupRank",
+  "GroupFightHistorys", "GroupFightStatus", "GroupMembers", "GroupRank",
   "GroupStatus", "GuildGrowthInfo", "HasSepcialChapterOpenInEvent",
   { cmd: "Hero", params: [Number(Object.keys(S.starterLoadout().heroes)[0])] },
   "Hero2Soul", "HireStatus", "HireStatusInfo", "Item", "Lantern", "LanternInfo",
