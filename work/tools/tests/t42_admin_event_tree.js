@@ -10,11 +10,13 @@ const SRC = path.resolve(__dirname, "../../admin/public/t7b.js");
 const text = fs.readFileSync(SRC, "utf8");
 const m = text.match(/function groupEvents\([\s\S]*?\n}\n/);
 const m2 = text.match(/function mergeEdited\([\s\S]*?\n}\n/);
+const m3 = text.match(/function removeByIdx\([\s\S]*?\n}\n/);
 if (!m) { console.log("FAIL: không tìm thấy groupEvents trong t7b.js"); console.log("TỔNG: 0 PASS / 1 FAIL"); process.exit(1); }
 const sandbox = {};
 if (!m2) { console.log("FAIL: không tìm thấy mergeEdited trong t7b.js"); console.log("TỔNG: 0 PASS / 1 FAIL"); process.exit(1); }
-vm.runInNewContext(m[0] + m2[0] + "\n;this.groupEvents = groupEvents; this.mergeEdited = mergeEdited;", sandbox);
-const { groupEvents, mergeEdited } = sandbox;
+if (!m3) { console.log("FAIL: không tìm thấy removeByIdx trong t7b.js"); console.log("TỔNG: 0 PASS / 1 FAIL"); process.exit(1); }
+vm.runInNewContext(m[0] + m2[0] + m3[0] + "\n;this.groupEvents = groupEvents; this.mergeEdited = mergeEdited; this.removeByIdx = removeByIdx;", sandbox);
+const { groupEvents, mergeEdited, removeByIdx } = sandbox;
 
 // Thứ tự thẻ trong meta khác số thẻ (2 đứng trước 1) để kiểm "thứ tự theo meta".
 const META = {
@@ -93,6 +95,26 @@ check("mergeEdited: không đổi số dòng và không sửa rows gốc", () =>
   const rows = [{ id: 1, title: "A" }];
   const got = mergeEdited(rows, [{ id: 1, title: "Z" }]);
   return got.length === 1 && rows[0].title === "A" ? true : "rows gốc bị đổi";
+});
+const R = () => [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }];
+const ids = (rs) => rs.map((e) => e.id).join(",");
+check("removeByIdx: xoá nhóm giữa (idx 1,2) giữ đúng phần còn lại", () => {
+  const got = removeByIdx(R(), [1, 2]);
+  return ids(got) === "1,4,5" ? true : "được " + ids(got);
+});
+check("removeByIdx: xoá cả thẻ (mọi idx) ra mảng rỗng", () => {
+  const got = removeByIdx(R(), [0, 1, 2, 3, 4]);
+  return got.length === 0 ? true : "còn " + ids(got);
+});
+check("removeByIdx: idx rỗng thì không đổi", () => {
+  const rows = R();
+  const got = removeByIdx(rows, []);
+  return ids(got) === "1,2,3,4,5" && got !== rows ? true : "được " + ids(got);
+});
+check("removeByIdx: không sửa mảng gốc, bỏ qua idx lạ/trùng", () => {
+  const rows = R();
+  const got = removeByIdx(rows, [0, 0, 99]);
+  return ids(got) === "2,3,4,5" && ids(rows) === "1,2,3,4,5" ? true : "got " + ids(got) + " / gốc " + ids(rows);
 });
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
 process.exit(fail ? 1 : 0);

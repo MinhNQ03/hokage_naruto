@@ -33,6 +33,12 @@ function mergeEdited(rows, edited) {
   return edited.map((e, i) => Object.assign({}, rows[i] || {}, e));
 }
 
+// Bỏ các dòng có chỉ số trong idxList (chỉ số lạ/trùng thì bỏ qua); trả về mảng MỚI, không sửa rows gốc.
+function removeByIdx(rows, idxList) {
+  const drop = new Set((idxList || []).map(Number));
+  return rows.filter((_, i) => !drop.has(i));
+}
+
 // Trạng thái mở/đóng của cây Chu kỳ (localStorage "cycOpen"); lỗi storage thì bỏ qua, cây vẫn chạy.
 function loadCycOpen() {
   try { return new Set(JSON.parse(localStorage.getItem("cycOpen") || "[]")); } catch (_) { return new Set(); }
@@ -888,20 +894,22 @@ async function pageCycle(meta) {
         '<div class="field" style="margin-top:8px"><label>Ghi chú nội bộ (why — không gửi client)</label>' +
           '<input class="cyc-why" maxlength="500" value="' + esc(e.why) + '"></div>' +
       "</div>";
+    const delBtn = (kind, label) => '<button type="button" class="btn btn-sm btn-danger cyc-sum-btn" data-del-' + kind + '="1"' +
+      (canWrite() ? "" : ' disabled="disabled"') + ">" + label + "</button>";
     const tree = groupEvents(CYC.rows, CYC.meta);
     $("#cycRows").innerHTML = CYC.rows.length ? tree.map((c) => {
       const nEv = c.groups.reduce((sum, g) => sum + g.idx.length, 0);
       const groupsHtml = c.groups.map((g) => {
         const gKey = keyGrp(c.card, g.name);
-        return '<details class="cyc-grp" data-key="' + esc(gKey) + '" style="margin:6px 0"' + (CYC.open.has(gKey) ? " open" : "") + ">" +
-          "<summary><b>" + esc(g.name || "(không tên)") + "</b> (" + g.idx.length + " sự kiện)</summary>" +
-          '<div class="toolbar" style="margin:8px 0"><button type="button" class="btn btn-sm" data-add-grp="1"' + (canWrite() ? "" : " disabled") + ">+ Thêm vào nhóm này</button></div>" +
-          g.idx.map((i) => rowHtml(CYC.rows[i], i)).join("") + "</details>";
+        return '<details class="cyc-grp cyc-l2" data-key="' + esc(gKey) + '"' + (CYC.open.has(gKey) ? " open" : "") + ">" +
+          '<summary class="cyc-sum2"><b>' + esc(g.name || "(không tên)") + "</b> (" + g.idx.length + " sự kiện)" + delBtn("grp", "Xoá nhóm") + "</summary>" +
+          '<div class="cyc-body2"><div class="toolbar" style="margin:8px 0"><button type="button" class="btn btn-sm" data-add-grp="1"' + (canWrite() ? "" : " disabled") + ">+ Thêm vào nhóm này</button></div>" +
+          g.idx.map((i) => rowHtml(CYC.rows[i], i)).join("") + "</div></details>";
       }).join("");
       const cKey = keyCard(c.card);
-      return '<details class="cyc-card" data-key="' + esc(cKey) + '" style="margin:8px 0"' + (CYC.open.has(cKey) ? " open" : "") + ">" +
-        "<summary><b>" + esc(c.title) + "</b> (" + c.groups.length + " nhóm · " + nEv + " sự kiện)</summary>" +
-        (groupsHtml || '<div class="empty">Chưa có sự kiện trong thẻ này.</div>') + "</details>";
+      return '<details class="cyc-card cyc-l1" data-key="' + esc(cKey) + '"' + (CYC.open.has(cKey) ? " open" : "") + ">" +
+        '<summary class="cyc-sum1"><b>' + esc(c.title) + "</b> (" + c.groups.length + " nhóm · " + nEv + " sự kiện)" + delBtn("card", "Xoá cả thẻ") + "</summary>" +
+        '<div class="cyc-body1">' + (groupsHtml || '<div class="empty">Chưa có sự kiện trong thẻ này.</div>') + "</div></details>";
     }).join("") : '<div class="empty">Chưa có sự kiện nào.</div>';
     CYC.rows.forEach((e, i) => mountRewards("cycRewards" + i, e.rewards, { empty: true }));
     CYC.rows.forEach((e, i) => mountRewards("cycExch" + i, e.types === 15 ? EXS[i].items : [], { empty: true, note: "Đủ các dòng này mới đổi được 1 lượt." }));
@@ -938,6 +946,29 @@ async function pageCycle(meta) {
       paint();
       setDirty(true);
     }));
+    // Xoá cả nhóm / cả thẻ: chép chữ đang nhập về rows trước, bỏ đúng các dòng trong khối, vẽ lại, đánh dấu chưa lưu.
+    const idxOf = (det) => Array.from(det.querySelectorAll("[data-ev]")).map((el) => Number(el.dataset.ev));
+    $$("#cycRows [data-del-grp]").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const det = b.closest(".cyc-grp");
+      const idx = idxOf(det);
+      if (!confirm("Xoá nhóm " + det.querySelector(".cyc-sum2 b").textContent + " (" + idx.length + " sự kiện)? Bấm Lưu để áp dụng.")) return;
+      syncEdits();
+      CYC.rows = removeByIdx(CYC.rows, idx);
+      paint();
+      setDirty(true);
+    }));
+    $$("#cycRows [data-del-card]").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const det = b.closest(".cyc-card");
+      const idx = idxOf(det);
+      const nGrp = det.querySelectorAll(".cyc-grp").length;
+      if (!confirm('Xoá cả thẻ "' + det.querySelector(".cyc-sum1 b").textContent + '": ' + nGrp + " nhóm, " + idx.length + " sự kiện? Bấm Lưu để áp dụng.")) return;
+      syncEdits();
+      CYC.rows = removeByIdx(CYC.rows, idx);
+      paint();
+      setDirty(true);
+    }));
     renderCycGroups();
     applyFilter();
   };
@@ -954,6 +985,15 @@ async function pageCycle(meta) {
     saveCycOpen();
   }, true);
   $("#cycSearch").addEventListener("input", applyFilter);
+  // Bấm nút trên dòng tiêu đề (kể cả nút disabled khi không có quyền ghi) không được đóng/mở khối.
+  $("#cycRows").addEventListener("click", (ev) => {
+    const s = ev.target.closest("summary");
+    const b = s && s.querySelector(".cyc-sum-btn");
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    const inBtn = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    if (inBtn || ev.target.closest(".cyc-sum-btn")) ev.preventDefault();
+  }, true);
 
   // Đọc lại toàn bộ ô nhập -> danh sách sự kiện gửi lên server.
   const collect = () => CYC.rows.map((e, i) => {
@@ -1670,4 +1710,4 @@ window.T7B_PAGES = {
   setting: pageSetting,
 };
 
-if (typeof module !== "undefined") module.exports = { groupEvents, mergeEdited, exchangeParse, exchangeBuild };
+if (typeof module !== "undefined") module.exports = { groupEvents, mergeEdited, removeByIdx, exchangeParse, exchangeBuild };

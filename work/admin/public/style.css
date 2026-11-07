@@ -288,3 +288,14 @@ td.reason { min-width: 150px; max-width: 300px; }
 .t12m-deleted { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--radius);
   border: 1px solid #5d2f2c; background: rgba(226, 87, 76, 0.08); font-size: 13px; }
 .t12m-hint { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0 0 12px; }
+
+/* Cây Chu kỳ: thứ bậc cấp 1 (thẻ) > cấp 2 (nhóm) > cấp 3 (sự kiện) */
+.cyc-l1 { margin: 8px 0; }
+.cyc-sum1 { background: #0a1119; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px;
+  padding: 10px; font-size: 16px; cursor: pointer; }
+.cyc-body1 { margin: 8px 0 0 24px; border-left: 2px solid var(--accent); padding-left: 12px; }
+.cyc-l2 { margin: 6px 0; }
+.cyc-sum2 { background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+  padding: 8px; font-size: 14px; cursor: pointer; }
+.cyc-body2 { margin: 8px 0 0 20px; border-left: 1px solid var(--border); padding-left: 12px; }
+.cyc-sum-btn { margin-left: 12px; }
