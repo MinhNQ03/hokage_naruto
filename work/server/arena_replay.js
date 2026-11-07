@@ -184,14 +184,14 @@ function roundKey(fightId, round) {
 function roundRecord(fightId, round) {
   const id = Number(fightId) || 0;
   const n = Number(round) || 0;
-  if (!id || n < 1 || n > 3) return null;
+  if (!id || n < 1 || n > 9) return null;
   const rec = raw(roundKey(id, n));
   return mine(rec) ? rec : null;
 }
 function putRound(fightId, round, row, data) {
   const id = Number(fightId) || 0;
   const n = Number(round) || 0;
-  if (!id || n < 1 || n > 3) return false;
+  if (!id || n < 1 || n > 9) return false;
   return put(roundKey(id, n), row, data);
 }
 function roundData(fightId, round) {
