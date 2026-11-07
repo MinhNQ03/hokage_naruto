@@ -169,6 +169,10 @@ function guardStacks(src) {
 
 // ---------- 3. quét tĩnh ----------
 const CANDIDATES = [];
+// Trường client `JSON.parse()` trong listener. Guard kiểu `if (!x.hero_info) return;` là ĐỦ, nhưng guard
+// lỏng `if (x.hero_info != "")` với `undefined` lại là TRUE ⇒ `JSON.parse(undefined)` ⇒ SyntaxError
+// (đúng bug GetGroupFighter/WarEmbattleView.js:54). Vì vậy trường này phải TỒN TẠI và là chuỗi.
+const JSONFIELDS = [];
 // Bộ quét dùng lại được cho file KHÁC (reply truyền sang class khác: `new CrossPKMainViewItem(item)`
 // — đúng lỗi J117). Cache nội dung + ngăn xếp guard theo file.
 const EXTERN = new Map();
@@ -320,6 +324,27 @@ for (const file of FILES) {
     }
     scan(sc.start, sc.end, "data\\.data", sc.cmd, [], "data.data", true);
   }
+
+  // JSON.parse(<chuỗi từ reply>): ghi lại (lệnh, đường dẫn) để kiểm TỒN TẠI lúc chạy.
+  for (const sc of scopes) {
+    const text = src.slice(sc.start, sc.end);
+    const reJson = /JSON\.parse\(\s*([A-Za-z_$][A-Za-z0-9_$.]*(?:\[[^\]]*\])*)\s*\)/g;
+    let mj;
+    while ((mj = reJson.exec(text))) {
+      const expr = mj[1];
+      let base = null;
+      if (expr.indexOf("data.data") === 0) base = segments(expr.slice(9));
+      else {
+        const al = (localsByScope.get(sc) || []).concat(member)
+          .filter((a) => expr.indexOf(a.name) === 0 && !/[A-Za-z0-9_$]/.test(expr[a.name.length] || ""))
+          .sort((x, y) => y.name.length - x.name.length)[0];
+        if (al) base = al.base.concat(segments(expr.slice(al.name.length)));
+      }
+      if (!base || !base.length || base.some((x) => x === null)) continue;
+      const at = sc.start + mj.index;
+      JSONFIELDS.push({ cmd: sc.cmd, path: base, file: rel(file), line: src.slice(0, at).split("\n").length, src: "JSON.parse(" + expr + ")" });
+    }
+  }
   // Reply đem TRUYỀN sang hàm khác trong cùng file (`this.init_prepare(data.data)`, `this.show(g)`):
   // trước J118 bỏ sót — UnionWarView.js:168 gọi `init_prepare(data.data)` rồi :425 đọc `data.group.name`.
   for (const sc of scopes) {
@@ -369,6 +394,7 @@ for (const file of FILES) {
   }
   // `this._X = data.data` dùng được ở mọi hàm trong file -> quét cả file, gán về lệnh đã khai báo nó
   for (const a of member) scan(0, src.length, esc(a.name) + "(?![A-Za-z0-9_$])", a.cmd, a.base, a.name, false);
+
 }
 
 const byKey = new Map(); // (lệnh, đường dẫn) -> chỗ đọc đầu tiên, làm bằng chứng
@@ -427,7 +453,7 @@ let fails = 0;
 const checked = { cmds: 0, paths: 0 };
 
 async function runSession(tag, s) {
-  for (const cmd of [...new Set(LIST.map((x) => x.cmd))]) {
+  for (const cmd of [...new Set(LIST.map((x) => x.cmd).concat(JSONFIELDS.map((x) => x.cmd)))]) {
     const reply = await s.c.ask(cmd, []);
     if (!reply || reply.timeout || reply.error) continue; // lỗi rõ ràng là việc của error_audit
     checked.cmds++;
@@ -440,6 +466,17 @@ async function runSession(tag, s) {
       fails++;
       console.log("FAIL  [" + tag + "] " + cmd + " " + shown(cand.path) + " — khúc `" + shown(bad.bad) + "`=" + kindOf(bad.missing)
         + ", client đọc thẳng " + cand.file + ":" + cand.line + " (" + cand.src + ")");
+    }
+    // JSON.parse(trường) mà trường undefined/null ⇒ SyntaxError ngay cả khi client có guard lỏng `!= ""`.
+    for (const jf of JSONFIELDS) {
+      if (jf.cmd !== cmd) continue;
+      checked.paths++;
+      const v = jf.path.reduce((o, k) => (o == null ? undefined : o[k]), reply.data);
+      if (v === undefined || v === null) {
+        fails++;
+        console.log("FAIL  [" + tag + "] " + cmd + " " + shown(jf.path) + "=" + kindOf(v)
+          + " nhưng client JSON.parse() nó tại " + jf.file + ":" + jf.line + " (" + jf.src + ")");
+      }
     }
   }
 }
