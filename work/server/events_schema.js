@@ -49,8 +49,12 @@ const TYPES = {
   19: { label: "Quay vòng quay may mắn", advance: true },
   20: { label: "Cướp mỏ", advance: true },
   21: { label: "Học viện (khoá học)", advance: true },
-  100: { label: "Chỉ hiển thị (không có tiến độ)", advance: true },
-  101: { label: "Vòng quay (mở màn Lucky)", advance: true },
+  // 100/101 KHÔNG có bộ đếm riêng nên `advance` phải là false: cờ này = "mock có đường cộng tiến độ"
+  // và trang Chu kỳ của admin in "(chưa có đường tăng)" theo nó. Tiến độ của hai loại này là DẪN XUẤT
+  // ⇒ đánh dấu `derived` để phép kiểm không đòi lệnh cộng (trước đây để advance:true nên lỗi "types
+  // không có lệnh tăng" bị che, không bao giờ được báo).
+  100: { label: "Chỉ hiển thị (không có tiến độ)", advance: false, derived: true },
+  101: { label: "Vòng quay (mở màn Lucky)", advance: false, derived: true },
   102: { label: "Lắc cây", advance: false },
 };
 
@@ -154,7 +158,8 @@ function meta() {
       .map((k) => ({ kind: k, card: KIND_CARD[k], card_title: CARD_TITLES[KIND_CARD[k]] || TEXT[99] })),
     types: Object.keys(TYPES).map(Number).map((t) => ({
       types: t, label: TYPES[t].label, advance: !!TYPES[t].advance,
-      exchange: !!TYPES[t].exchange, by_vip: !!TYPES[t].byVip, unsupported: TYPES[t].unsupported || null,
+      exchange: !!TYPES[t].exchange, by_vip: !!TYPES[t].byVip, derived: !!TYPES[t].derived,
+      unsupported: TYPES[t].unsupported || null,
     })),
     reward_types: Object.keys(REWARD_TYPES).map(Number).map((t) => ({ type: t, label: REWARD_TYPES[t].label, needs_item: !!REWARD_TYPES[t].table })),
     cycles: Object.keys(CYCLES).map((c) => ({ cycle: c, label: CYCLES[c] })),
@@ -236,7 +241,8 @@ function validate(doc) {
     else if (!TYPES[Number(e.types)]) errors.push(at + "types " + e.types + " không có trong client (ActiveView.js:1247-1271)");
     else {
       if (TYPES[Number(e.types)].unsupported) errors.push(at + TYPES[Number(e.types)].unsupported);
-      if (!TYPES[Number(e.types)].advance && !TYPES[Number(e.types)].exchange && !TYPES[Number(e.types)].byVip) {
+      if (!TYPES[Number(e.types)].advance && !TYPES[Number(e.types)].exchange && !TYPES[Number(e.types)].byVip
+        && !TYPES[Number(e.types)].derived) {
         warnings.push(at + "types " + e.types + " (" + TYPES[Number(e.types)].label + ") chưa có đường cộng tiến độ trong mock: sự kiện sẽ đứng ở 0");
       }
     }

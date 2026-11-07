@@ -27,6 +27,7 @@ global.__player = S.attr;
 const ARENA = require(path.join(__dirname, "arena_foe"));
 const SIDE = require(path.join(SERVER, "side_effects"));
 const ACTIVITY = require(path.join(SERVER, "activity_store"));
+const ESCH = require(path.join(SERVER, "events_schema"));
 const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
 const CONF = S.CONFIG;
 const PORT = Number(process.env.MOCK_PORT || 8899);
@@ -424,6 +425,51 @@ let wsPass = 0, wsFail = 0, wsSkip = 0;
       wsPass += 1;
     }
     c.close();
+  }
+
+  // =============================================================================================
+  // (C) Hoạt động: MỌI types của sự kiện ĐANG MỞ phải có lệnh tăng tiến độ (hoặc lý do miễn)
+  // =============================================================================================
+  // Loại lỗi "hoạt động đứng ở 0/…" (bug #44 cùng họ): một kind có sự kiện nhưng KHÔNG dòng TABLE nào
+  // cộng `types` của nó. Trước T30 lỗi này chỉ là WARNING của `events_schema.validate` (lúc ghi file
+  // của admin) nên lọt vào bản chạy; nay là FAIL của audit, chạy trong regress.
+  {
+    const nowSec = Math.floor(Date.now() / 1000);
+    // Đường cộng THẬT: `activity` của bảng TABLE + types 5/6 (resolve() cộng chúng theo CHÊNH LỆCH
+    // attr tiêu kim cương/vàng nên chúng không nằm trong `activity` của dòng nào).
+    const covered = new Set([5, 6]);
+    for (const r of SIDE.TABLE) for (const t of Object.keys(r.activity || {})) covered.add(Number(t));
+    // Miễn: types mà tiến độ KHÔNG do một lệnh nào cộng, kèm nguồn 1 dòng (cùng kiểu DAILY_TASK_WHY).
+    const ACTIVITY_WHY = {
+      1: "tổng nạp: mock KHÔNG có nạp tiền (handlers/zzz_unmodeled.js RechargeSuccess = chuaCo) — đứng 0 là giới hạn của bản test, chủ game kiểm trên VPS thật",
+      100: "chỉ hiển thị: client ẩn mọi nút (ActiveView.TYPE_ONLY_SHOW, ActivityItemRender.js:63-70)",
+      101: "vòng quay: client mở màn Lucky theo id sự kiện (ActivityDataManager.js:32-79), không có thanh tiến độ",
+    };
+    const dead = {};
+    let open = 0;
+    for (const a of ACTIVITY.ALL) {
+      const w = ACTIVITY.windowOf(a, nowSec);
+      if (w.from > nowSec || nowSec > w.to) continue;
+      open += 1;
+      const t = Number(a.types), T = ESCH.TYPES[t] || {};
+      if (covered.has(t) || ACTIVITY_WHY[t] || T.exchange || T.byVip || T.derived) continue;
+      (dead[t] = dead[t] || []).push(a.id);
+    }
+    const deadTypes = Object.keys(dead).map(Number);
+    if (deadTypes.length) {
+      fail("Hoạt động: " + open + " sự kiện ĐANG MỞ nhưng types không có lệnh nào tăng tiến độ: " +
+        deadTypes.map((t) => t + " (" + ((ESCH.TYPES[t] || {}).label || "") + ") ← sự kiện " + dead[t].slice(0, 3).join(",")).join("; "));
+    } else {
+      ok("(C) Hoạt động: " + open + " sự kiện đang mở — mọi types đều có lệnh tăng (bảng TABLE) hoặc lý do miễn");
+    }
+    // Danh sách miễn không được phình thành lối tắt: mỗi dòng phải có lý do >= 20 ký tự.
+    const thin = Object.keys(ACTIVITY_WHY).filter((t) => String(ACTIVITY_WHY[t]).length < 20);
+    if (thin.length) fail("miễn types Hoạt động thiếu lý do: " + thin.join(","));
+    // Đối chứng âm: types 18 (Đấu trường bóng tối) chưa có dòng TABLE nào ⇒ phép kiểm phải coi là
+    // THIẾU, nếu không thì luật này là "luôn PASS". (Mở một sự kiện types 18 là audit đỏ ngay.)
+    if (covered.has(18) || ACTIVITY_WHY[18] || (ESCH.TYPES[18] || {}).derived) {
+      fail("đối chứng âm hỏng: types 18 đang được coi là có đường cộng tiến độ nhưng bảng TABLE không có dòng DarkArenaFight");
+    }
   }
 
   // Bảng phải phủ đúng những gì đặc tả yêu cầu: các loại hành động chính không được thiếu.
