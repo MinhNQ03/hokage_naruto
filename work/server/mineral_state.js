@@ -11,8 +11,8 @@
 //   · phí tìm cứ điểm địch 200 vàng (PlunderVo.js:98 `FIND_GOLD`; client chặn khi thiếu —
 //     MineralItemRender.js:249-253).
 //   · sản lượng theo giờ: Làng `3000 + lv*100` vàng, Cảng `1 + floor(lv/10)` EXP, Rừng
-//     `1 + floor(lv/10)` Xương; mọi loại thêm 3 kim cương + 1 thẻ càn quét (PlunderVo.js:103-127,
-//     lv chặn trên 40).
+//     `1 + floor(lv/10)` Xương; mọi loại thêm 3 kim cương + 1 Kẹo (PlunderVo.js:103-127,
+//     lv chặn trên 40) và 1 Thẻ Càn Quét mỗi 2 Kẹo (`ticketsOf`).
 const S = require("./state");
 const NOW = () => Math.floor(Date.now() / 1000);
 
@@ -49,6 +49,15 @@ function yieldOf(types, lv, seconds, half) {
 //   · Cảng = "#item_1002.jpg" (MineralItemRender.js:447) ⇒ icon_id 1002 = item 10020 "Động Lực".
 //   · Rừng = "#item_6001.jpg" (MineralItemRender.js:455) ⇒ icon_id 6001 = item 60010 "Xương Thú Nhỏ".
 const PRIMARY_ITEM = { 2: 10020, 3: 60010 };
+// Cột thứ ba = Kẹo: ảnh "#icon_money2.png" (MineralItemRender.js:468) cùng hình với item_1021, tức
+// item 10210 "Kẹo" (chủ game xác nhận bằng ảnh 2026-11-02). Biến client tên `saoDao`/`getSaoDaoQuan`
+// gợi "thẻ càn quét" nhưng KHÔNG phải vật phẩm đó (#164).
+const CANDY_ITEM = 10210;
+// Thẻ Càn Quét trao KÈM Kẹo: 1 thẻ mỗi 2 Kẹo (chủ game xác nhận 2026-11-07, cùng ngày với luật
+// "cứ điểm trao Kẹo"). Trên màn cứ điểm KHÔNG có ô riêng cho thẻ — chỉ cần có trong `items` của reply
+// (popup nhận thưởng) và về túi. Item 40010 "Thẻ Càn Quét" (ConfigData `item.name`).
+const TICKET_ITEM = 40010;
+const ticketsOf = (candy) => Math.floor((Number(candy) || 0) / 2);
 function payPrimary(types, amount) {
   const n = Number(amount) || 0;
   if (!n) return null;
@@ -89,4 +98,4 @@ function miningIds() {
   return out;
 }
 
-module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, history, markPlundered, myMines, miningIds, NOW };
+module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, markPlundered, myMines, miningIds, NOW };

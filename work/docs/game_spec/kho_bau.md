@@ -46,9 +46,9 @@ cấp đội. "Cứ Điểm" (file này) = chiếm mỏ → tích tài nguyên t
 | `SearchTreasure` | `[]` | `treasure` (1 cứ điểm địch), `group_name` (tên bang của địch) | gửi `MineralItemRender.js:366`; đọc `MineralItemRender.js:321-362` |
 | `TreasureInfo` | `[player_id, treasure_id]` | `treasure` (1 bản ghi đầy đủ, kèm `heros` JSON) | gửi `MineralItemRender.js:391` (mỏ mình), `:411` (mỏ địch); đọc `:376-388`, `:396-408` |
 | `DugTreasure` | `[types(1/2/3), "heroIds"]` | `treasure` (cứ điểm vừa chiếm) | gửi `MineralTeamSet.js:618`; đọc `MineralTeamSet.js:543-606` |
-| `ReviceTreasure` | `[treasure_id]` | client **chỉ đọc lỗi**; số vàng/kim cương hiển thị do client tự tính lại (xem mục Quy tắc 4); `gold`/`items` trong reply **bị bỏ qua** | gửi `MineralItemRender.js:521`; đọc `:508-518` |
+| `ReviceTreasure` | `[treasure_id]` | client **chỉ đọc lỗi**; số vàng/kim cương hiển thị do client tự tính lại (xem mục Quy tắc 4); `gold`/`items` trong reply **bị bỏ qua** — `items` vẫn phải khớp ĐÚNG cái đã trao (Kẹo 10210 + Thẻ Càn Quét 40010) cho popup nhận thưởng | gửi `MineralItemRender.js:521`; đọc `:508-518` |
 | `BeforePlunderTreasure` | `[player_id_địch, treasure_id, "heroIds", hire_key]` | `sign`, `seed` | gửi `MineralTeamSet.js:743`; đọc `:716-740` |
-| `AfterPlunderTreasure` | `[sign, isWin, fightDataJSON]` | `gold`, `items[]`, `tg_num` (số thẻ càn quét cướp được) | gửi `FightScene.js:1072`; đọc `FightScene.js:1018-1063` |
+| `AfterPlunderTreasure` | `[sign, isWin, fightDataJSON]` | `gold`, `items[]`, `tg_num` (số **Kẹo** cướp được), `tickets` (số **Thẻ Càn Quét** = `floor(tg_num/2)`) | gửi `FightScene.js:1072`; đọc `FightScene.js:1018-1063` |
 | `PlunderHistorys` | `[]` | `historys[]`: `is_win, foe_icon, foe_name, foe_lv, type, time_gap` (+ dữ liệu đội khi bấm) | gửi `MineralView.js:608`; đọc `MineralView.js:587-606`, `MineralNotesItem.js:30-56` |
 | `ResetTreasureLinneup` | `[treasure_id, "heroIds"]` | client chỉ đọc lỗi, sau đó gửi lại `PlayerTreasure` | gửi `MineralTeamSet.js:666`; đọc `:623-654` |
 | `HeroRecall` | — | **không có chỗ nào trong `modules/mineral` gửi** (`grep -rn "HeroRecall" work/client/src` chỉ ra `Command.js` + handler) | — |
@@ -63,9 +63,9 @@ không có lệnh lưu đội hình riêng ngoài `DugTreasure`/`ResetTreasureLi
 ### 1. Ba loại cứ điểm — `MineralData` (hằng số client, không có bảng config)
 | `types` | Tên | Ảnh nền | Tài nguyên/giờ | Nguồn |
 |---|---|---|---|---|
-| 1 | Làng (`HOLD_CUN`) | `judian_scene_1` | **vàng** + kim cương | `PlunderVo.js:86`, `MineralItemRender.js:31`, `MineralItemRender.js:433-443` |
-| 2 | Cảng biển (`HOLD_GANG`) | `judian_scene_2` | **EXP** (ảnh `item_1002` = item **10020 Động Lực**) + kim cương | `PlunderVo.js:87`, `MineralItemRender.js:444-452`, `LANSTR.MineralExplain_1` |
-| 3 | Khu rừng (`HOLD_LIN`) | `judian_scene_3` | **Xương Thú** (ảnh `item_6001` = item **60010 Xương Thú Nhỏ**) + kim cương | `PlunderVo.js:88`, `MineralItemRender.js:453-462`, `LANSTR.MineralExplain_1` |
+| 1 | Làng (`HOLD_CUN`) | `judian_scene_1` | **vàng** + kim cương + **Kẹo 10210** + **Thẻ Càn Quét 40010** | `PlunderVo.js:86`, `MineralItemRender.js:31`, `MineralItemRender.js:433-443` |
+| 2 | Cảng biển (`HOLD_GANG`) | `judian_scene_2` | **EXP** (ảnh `item_1002` = item **10020 Động Lực**) + kim cương + **Kẹo 10210** + **Thẻ Càn Quét 40010** | `PlunderVo.js:87`, `MineralItemRender.js:444-452`, `LANSTR.MineralExplain_1` |
+| 3 | Khu rừng (`HOLD_LIN`) | `judian_scene_3` | **Xương Thú** (ảnh `item_6001` = item **60010 Xương Thú Nhỏ**) + kim cương + **Kẹo 10210** + **Thẻ Càn Quét 40010** | `PlunderVo.js:88`, `MineralItemRender.js:453-462`, `LANSTR.MineralExplain_1` |
 
 Không có cột "sản lượng" trong config: 4 hàm trong `PlunderVo.js:103-127`, `lv` = `player_lv` của chủ cứ điểm,
 **chặn trên 40**:
@@ -76,7 +76,8 @@ Không có cột "sản lượng" trong config: 4 hàm trong `PlunderVo.js:103-1
 | `getGangRes(lv)` | `(1 + floor(lv/10)) * mulit` | 1 → **5 /giờ** | `PlunderVo.js:109-113` |
 | `getLinRes(lv)` | `(1 + floor(lv/10)) * mulit` | 1 → **5 /giờ** | `PlunderVo.js:115-119` |
 | `getStone()` | `3` (không phụ thuộc lv) | **3 kim cương/giờ** | `PlunderVo.js:121-123` |
-| `getSaoDaoQuan()` | `1` | **1 thẻ càn quét/giờ** | `PlunderVo.js:125-127` |
+| `getSaoDaoQuan()` | `1` | **1 Kẹo/giờ** — ô thứ ba `#icon_money2.png` (`MineralItemRender.js:468`) cùng hình `item_1021` = item **10210 Kẹo**, KHÔNG phải Thẻ Càn Quét (chủ game xác nhận 2026-11-02) | `PlunderVo.js:125-127`; tên biến client gợi "thẻ càn quét" nhưng ảnh là Kẹo |
+| `ticketsOf(candy)` (server) | `floor(Kẹo / 2)` | **1 Thẻ Càn Quét 40010 / 2 Kẹo** ⇒ đủ 4 giờ = 10 thẻ, bị cướp = 5 thẻ (chủ game xác nhận 2026-11-07) | không có dòng client (chưa xác định trong client/config) |
 
 ### 2. Bội số `GetTreasureDropMulti`
 `MineralData.mulit = (reply.mulit ? reply.mulit + 1 : 1)` (`MineralView.js:90-94`) — nhân vào **mọi** hàm sản lượng ở
@@ -88,7 +89,8 @@ mục 1. Không có hằng số/cấu hình nào khác trong client; server th�
 | Thời gian khai thác 1 cứ điểm | **4 giờ** | `global_var.TREASURE_FULL_HORE = 4`; client `MineralView.js:44`, `:422`, `:478`; quy tắc "Thời gian khai thác là 4 giờ" (`LANSTR.MineralExplain_2`) |
 | Thời gian không bị cướp | **2 giờ** đầu | `global_var.TREASURE_PORTECT_HOUR = 2`; `LANSTR.MineralExplain_2`. **Chỉ là hằng số/quy tắc**: client không dùng `TREASURE_PORTECT_HOUR` ở đâu (`grep -rn "TREASURE_PORTECT_HOUR" work/client/src` = 1 dòng khai báo `ConfigGlobalVar.js:35`) |
 | Đơn vị tính sản lượng | mốc **3 phút** (`times = floor(giây / 180)`) | `MineralItemRender.js:107`, `:427` |
-| Số hiển thị khi thu hoạch | `5 * floor(times * resPerHour / 20)` (vàng/EXP/xương), `5 * floor(times * 3 / 20)` (kim cương), `5 * floor(times * 1 / 20)` (thẻ càn quét) | `MineralItemRender.js:437-470`, `MineralView.js:491-509` |
+| Số hiển thị khi thu hoạch | `5 * floor(times * resPerHour / 20)` (vàng/EXP/xương), `5 * floor(times * 3 / 20)` (kim cương), `5 * floor(times * 1 / 20)` (**Kẹo 10210**) | `MineralItemRender.js:437-470`, `MineralView.js:491-509` |
+| Thẻ Càn Quét trao kèm | `floor(Kẹo / 2)` — **không có ô riêng** trên màn cứ điểm; chỉ cần trong `items` của reply (popup nhận thưởng) và về túi | chủ game xác nhận 2026-11-07 (không có dòng client — chưa xác định) |
 | Đồng hồ còn lại | `3600*4 − (now − create_time)`; về 0 → trang tự thành "có thể nhận" | `MineralView.js:478`, `:542-551` |
 
 ### 4. Cướp và bị cướp
@@ -97,7 +99,8 @@ mục 1. Không có hằng số/cấu hình nào khác trong client; server th�
 | Phí tìm cứ điểm địch | **200 vàng** (`MineralData.FIND_GOLD`) | `PlunderVo.js:98`; client chặn khi `gold < 200` (`MineralItemRender.js:249-253`, `error_12002` = "Không đủ Vàng") |
 | Lượng cướp được (theo **chữ quy tắc**) | **60%** tài nguyên đã khai thác | `LANSTR.MineralExplain_6` |
 | Lượng cướp được (theo **công thức client**) | **50%**: hiển thị trang địch và trang bị cướp đều chia đôi (`/20/2`, `times/2`) | `MineralItemRender.js:120`, `:128`, `:136`, `:140` (xem `/2`), `:428-429` (`times/2` khi `status = REWARD_LITTLE`) ⇒ **chữ quy tắc 60% ≠ code 50%** |
-| Phần thưởng khi bị cướp | nửa số tài nguyên tích luỹ; nếu có `tg_num` (thẻ càn quét cướp được) thì hiện `tg_num` thay vì ẩn | `MineralItemRender.js:472-482`, `LANSTR.Mineral_beplunder` |
+| Phần thưởng khi bị cướp | nửa số tài nguyên tích luỹ; nếu có `tg_num` (số **Kẹo** cướp được, server trả) thì hiện `tg_num` thay vì ẩn | `MineralItemRender.js:472-482`, `LANSTR.Mineral_beplunder` |
+| Người đi cướp **thắng** nhận | 1/2 tài nguyên chính + 1/2 kim cương + `tg_num` Kẹo (10 khi mỏ đích đủ 4 giờ) + `floor(tg_num/2)` Thẻ Càn Quét 40010; **thua: không gì** (vẫn mất 1 lượt) | `MineralItemRender.js:419-430` (chia đôi) + chủ game xác nhận 2026-11-07 cho Kẹo/Thẻ |
 | Mất lượt khi cướp | **luôn mất 1 lượt**, thắng hay thua | `LANSTR.MineralExplain_4` (client không tự trừ — chờ `DailyInfo` server) |
 
 ### 5. Lượt / ngày
@@ -116,7 +119,7 @@ mục 1. Không có hằng số/cấu hình nào khác trong client; server th�
 **Không có** loại tiền "danh dự"/honor trong cứ điểm. Trong code, `honor` = **thành tựu** (`modules/honor/HonorMain.js`
 dựng từ bảng `achievement`), và `HonorItemRender` chỉ là màn thành tựu có nút điều hướng `case 16` mở Cứ Điểm
 (`HonorItemRender.js:305-312`). Các tài nguyên cứ điểm sinh ra: **vàng, Động Lực (10020), Xương Thú Nhỏ (60010),
-kim cương, thẻ càn quét** (`PlunderVo.js:103-127`, `MineralItemRender.js:431-470`) — không có điểm danh dự.
+kim cương, Kẹo (10210), Thẻ Càn Quét (40010)** (`PlunderVo.js:103-127`, `MineralItemRender.js:431-470`) — không có điểm danh dự.
 
 Số liệu: các lệnh đã dùng —
 `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/ConfigData.json'));print([k for k in d if 'treasure' in k or 'mine' in k or 'mineral' in k or 'plunder' in k])"` → **rỗng**

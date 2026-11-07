@@ -389,8 +389,10 @@ const heroIdParam = (ids) => String(ids[0]);
       }
       check(Number(a1.stone) - Number(a0.stone) === Number(want.stone),
         "E7 kim cương nhận = công thức client " + want.stone);
-      check((Number(bag1[40010]) || 0) - (Number(bag0[40010]) || 0) === Number(want.cards),
-        "E8 thẻ càn quét 40010 vào túi = công thức client " + want.cards);
+      check((Number(bag1[10210]) || 0) - (Number(bag0[10210]) || 0) === Number(want.cards),
+        "E8 Kẹo 10210 vào túi = công thức client " + want.cards);
+      check((Number(bag1[40010]) || 0) - (Number(bag0[40010]) || 0) === Math.floor(Number(want.cards) / 2),
+        "E8b Thẻ Càn Quét 40010 vào túi = floor(Kẹo/2) = " + Math.floor(Number(want.cards) / 2));
       const left = D(await c.ask("PlayerTreasure", [])).treasures || [];
       check(left.length === 0, "E9 thu hoạch xong mỏ biến khỏi danh sách");
     } else {

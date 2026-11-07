@@ -578,7 +578,8 @@ module.exports = {
   },
   // Thu hoạch: trả ĐÚNG số client đang hiển thị trên trang cứ điểm (MineralItemRender.js:427-470,
   // MineralView.js:491-509): đơn vị 3 phút, mỗi kỳ nhân 5; Làng = vàng, Cảng = Động Lực, Rừng = Xương Thú Nhỏ
-  // + mọi loại có kim cương và Thẻ Càn Quét; mỏ đã bị cướp (status 2) chỉ còn 1/2. Trước T11a trả
+  // + mọi loại có kim cương và Kẹo (kèm Thẻ Càn Quét, 1 thẻ mỗi 2 Kẹo); mỏ đã bị cướp (status 2)
+  // chỉ còn 1/2. Trước T11a trả
   // 50.000 vàng + 2 món box 30011 cho mọi loại/cấp mỏ (#58).
   ReviceTreasure: (params = []) => {
     LIVE.sweep(S.getState());
@@ -593,8 +594,12 @@ module.exports = {
     const primary = MINERAL.payPrimary(t.types, got.primary);
     if (primary) items.push(primary);
     if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 4, item_id: 0, amount: got.stone }); }
-    if (got.cards) { S.grantActive([{ type: 1, item_id: 40010, amount: got.cards }]); items.push({ type: 1, item_id: 40010, amount: got.cards }); }
-    return { gold: Number(t.types) === 1 ? got.primary : 0, stone: got.stone, cards: got.cards, items };
+    if (got.cards) { S.grantActive([{ type: 1, item_id: MINERAL.CANDY_ITEM, amount: got.cards }]); items.push({ type: 1, item_id: MINERAL.CANDY_ITEM, amount: got.cards }); }
+    // Thẻ Càn Quét trao KÈM Kẹo (1 thẻ / 2 Kẹo) — màn cứ điểm không có ô riêng, chỉ cần vào túi + `items`
+    // của popup nhận thưởng. Hai món đi qua CÙNG `items`/ledger nên reply khớp đúng cái đã trao.
+    const cards = MINERAL.ticketsOf(got.cards);
+    if (cards) { S.grantActive([{ type: 1, item_id: MINERAL.TICKET_ITEM, amount: cards }]); items.push({ type: 1, item_id: MINERAL.TICKET_ITEM, amount: cards }); }
+    return { gold: Number(t.types) === 1 ? got.primary : 0, stone: got.stone, cards: got.cards, tickets: cards, items };
   },
   // Tìm cứ điểm địch: mỗi lần tốn FIND_GOLD = 200 vàng (PlunderVo.js:98; client chặn khi thiếu —
   // MineralItemRender.js:249-253) nên server phải trừ THẬT, không phải 0 phí như mock cũ (#59).
@@ -636,17 +641,24 @@ module.exports = {
     mine.plunder = (Number(mine.plunder) || 0) + 1;   // luôn mất lượt, kể cả khi thua
     const win = Number(params[1]) === 1 || params[1] === true;
     const t = ses.target || {};
-    if (!win) return { gold: 0, items: [], tg_num: 0 };
-    const secs = Number(t.plunder_time) - Number(t.create_time);
-    const got = MINERAL.yieldOf(t.types, t.player_lv, secs, true);   // cướp được 1/2 tài nguyên
+    if (!win) return { gold: 0, items: [], tg_num: 0, tickets: 0, stone: 0 };
+    // Client đặt PlunderData.plunder_time = lúc vào trận (MineralTeamSet.js:749 onStart) rồi tính số hiện
+    // theo thời gian ĐÃ khai thác tới lúc đó, chia đôi (MineralItemRender.js:419-430). Server phải dùng
+    // cùng mốc, không phải cả 4 giờ (#165). Riêng Kẹo: client hiện đúng `tg_num` server trả (:472-482).
+    const full = Number(t.plunder_time) - Number(t.create_time);
+    const mined = Math.min(full, Math.max(0, (Number(ses.at) || NOW()) - Number(t.create_time)));
+    const got = MINERAL.yieldOf(t.types, t.player_lv, mined, true);
     const items = [];
     const primary = MINERAL.payPrimary(t.types, got.primary);
     if (primary) items.push(primary);
     if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 4, item_id: 0, amount: got.stone }); }
-    // tg_num = số Thẻ Càn Quét (40010) lấy được của mỏ đích; client hiện đúng số này ở trang "đã
-    // cướp được" (MineralItemRender.js:472-482).
-    const tg_num = Number(got.cards) || 0;
-    if (tg_num) { S.grantActive([{ type: 1, item_id: 40010, amount: tg_num }]); items.push({ type: 1, item_id: 40010, amount: tg_num }); }
+    // tg_num = số Kẹo lấy được của mỏ đích; client hiện đúng số này ở trang "đã cướp được"
+    // (MineralItemRender.js:472-482). Giữ theo cả kỳ khai thác, chia đôi (10 Kẹo).
+    const tg_num = Number(MINERAL.yieldOf(t.types, t.player_lv, full, true).cards) || 0;
+    if (tg_num) { S.grantActive([{ type: 1, item_id: MINERAL.CANDY_ITEM, amount: tg_num }]); items.push({ type: 1, item_id: MINERAL.CANDY_ITEM, amount: tg_num }); }
+    // Thẻ Càn Quét người đi cướp nhận = floor(tg_num/2) (10 Kẹo ⇒ 5 thẻ; chủ game xác nhận 2026-11-07).
+    const tickets = MINERAL.ticketsOf(tg_num);
+    if (tickets) { S.grantActive([{ type: 1, item_id: MINERAL.TICKET_ITEM, amount: tickets }]); items.push({ type: 1, item_id: MINERAL.TICKET_ITEM, amount: tickets }); }
     // Người bị cướp: mỏ của họ chuyển sang REWARD_LITTLE (2) nên chỉ còn thu được 1/2 — đổi state
     // của NGƯỜI KHÁC qua persist.editOther (một chủ ghi state, T5b). NPC thì theo config, không có
     // state để đổi.
@@ -655,7 +667,7 @@ module.exports = {
     const hist = MINERAL.history();
     hist.unshift({ is_win: 1, foe_icon: t.player_icon, foe_name: t.player_name, foe_lv: t.player_lv, type: Number(t.types) || 1, time_gap: 0 });
     mine.history = hist.slice(0, 20);
-    return { gold: Number(t.types) === 1 ? got.primary : 0, items, tg_num, stone: got.stone };
+    return { gold: Number(t.types) === 1 ? got.primary : 0, items, tg_num, tickets, stone: got.stone };
   },
   PlunderHistorys: () => ({ historys: MINERAL.history() }),
   GetTreasureDropMulti: () => ({ mulit: 0, heros: [] }),
