@@ -51,6 +51,8 @@ const METRICS = require("./metrics");
 // T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
 // index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
 const SIDE = require("./side_effects");
+// J100: Liên server 1v1/7v7 — bảng hạng CHUNG mọi server (server/cross_arena.js) + thư hạng 20:00.
+const CROSS = require("./cross_arena");
 const { E } = require("./errors");
 // T14: phát cập nhật nóng (Manifest + tệp đã đổi) từ HOTFIX_DIR — xem hotfix_store.js.
 const HOTFIX = require("./hotfix_store");
@@ -246,7 +248,8 @@ const httpServer = http.createServer((req, res) => {
     const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
     if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
     const when = Number(u.searchParams.get("now")) || Math.floor(Date.now() / 1000);
-    SIDE.dueAll(when).then((sent) => {
+    Promise.all([SIDE.dueAll(when), CROSS.dueAll(when)]).then(([side, cross]) => {
+      const sent = (side || []).concat(cross || []);
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify({ now: when, mail: sent }));
     }).catch((e) => {
@@ -315,6 +318,9 @@ wss.on("connection", (ws, req) => {
     // thẻ từ state CUỐI, TRƯỚC khi state rời S.onlineState. Lỗi ở đây KHÔNG được chặn đường thoát.
     try { require("./handlers/zz_arena").saveMyCard(ws._state); }
     catch (e) { console.log("[arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
+    // J100: thẻ đội thủ Liên server (1v1 + 7v7) cũng phải là ảnh chụp MỚI nhất lúc thoát.
+    try { CROSS.saveAllCards(ws._state); }
+    catch (e) { console.log("[cross-arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
     // Rớt mạng / đóng tab = cả cảnh chiến đấu, phòng raid và mỏ dở của nhân vật này đều mất. Phải GHI
     // lại ngay: cờ nằm trong characters.data, không ghi thì lần đăng nhập sau nó "mọc" lại và khoá
     // phòng raid/màn khác (đúng lỗi T3q3 mà script state_probe tìm ra).
@@ -408,6 +414,7 @@ wss.on("connection", (ws, req) => {
       }
       // Thư hệ thống còn thiếu (thưởng hạng Đấu trường): ghi bảng `mail` SAU khi đã trả lời, giống T5b.
       SIDE.due(connState).catch((e) => console.log("[side_effects] thư hệ thống: " + e.message));
+      CROSS.due(connState).catch((e) => console.log("[cross-arena] thư hạng: " + e.message));
     }
     const out = { func_name: name, data: result };
     // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
@@ -515,6 +522,8 @@ async function handleLogin(ws, params) {
     // Chat (T12d): cùng lý do — tab Thế giới/Bang/Riêng của server này và kênh Liên SV (dòng
     // server_id = 0) phải có tin đã lưu từ lần chạy trước ngay từ tin ChatMessage đầu tiên.
     await CHAT.ensureLoaded(sid);
+    // Bảng hạng Liên server là MỘT dòng server_state dùng chung mọi server (server_id = 0).
+    await CROSS.ensureLoaded();
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
     // Second socket of the same character shares the live state object (state.js registry); the
@@ -529,6 +538,8 @@ async function handleLogin(ws, params) {
     // #169: dòng lịch sử "BỊ ĐÁNH" của trận xảy ra lúc nhân vật OFFLINE — giao vào lịch sử của họ NGAY
     // lần đăng nhập này. Đặt SAU `persist.capture` để dòng mới nằm trong lần ghi của chính họ (Login).
     require("./arena_match").mergeDefNotes(ws._state);
+    // J100: dòng lịch sử "BỊ ĐÁNH" của Liên server chờ trong kho CHUNG (người bị đánh có thể ở server khác).
+    CROSS.mergeDefNotes(ws._state);
     // T7b: hòm thư GM nằm ở bảng `mail` — nạp vào state để MessageInfo/ReadMessage trả lời đồng bộ.
     // #26: thư tân thủ do GAME phát, ghi MỘT lần/1 nhân vật vào bảng `mail` (unique index
     // mail_kind_uniq) nên đăng nhập lại không gửi trùng; phải ghi TRƯỚC refresh để thư có ngay lần đầu.
@@ -547,6 +558,7 @@ async function handleLogin(ws, params) {
       // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
       // đã có thư (người chơi offline vẫn nhận được).
       await SIDE.due(ws._state);
+      await CROSS.due(ws._state);
       persist.after(ws._state, "Login", params, loginCap);
       S.setState(prevState);
       global.__player = prevPlayer;
@@ -627,6 +639,7 @@ db.pool.query("SELECT 1").then(async () => {
     // Nhịp phút cho "đến hạn" của người chơi đang online: server chạy dài ngày vẫn phát thư thưởng hạng
     // đúng 21:00 và reset bộ đếm ngày đúng 05:00 mà không cần ai đăng nhập lại.
     SIDE.dueAll().catch(() => {});
+    CROSS.dueAll().catch(() => {});
     // Hạn tự huỷ của cờ trạng thái tạm (T3q3): người chơi online không phải đăng nhập lại mới được dọn.
     LIVE.sweepAll();
   }, 60000).unref();

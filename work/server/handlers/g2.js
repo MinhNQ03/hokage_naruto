@@ -1,21 +1,10 @@
-// Group 2 mock handlers (cross/dark arena, group war, mercenary, misc).
+// Group 2 mock handlers (dark arena, group war, mercenary, misc).
 // Lists are empty where the screen is genuinely empty; numeric status fields use safe defaults.
 // Fight-replay commands (CrossDarkArenaFight, DarkArenaFight, CsAfterGroupFight) are intentionally not handled.
 const NOW = () => Math.floor(Date.now() / 1000);
 const empty = () => ({});
 
 module.exports = {
-  CrossDarkArenaFightHistory: () => ({ history: [] }),
-  CrossDarkArenaFightHistoryInfo: () => ({ history: [] }),
-  CrossDarkArenaInfo: () => ({ fightCount: 0, lastFightTime: 0, rank: 0 }),
-  CrossDarkArenaRank: () => ({ ranks: [] }),
-  CrossMatcDarkhFighters: () => ({ fighters: [] }),
-  CrossMatchArenaFighters: () => ({ fighters: [] }),
-  CrossPlayerArenaInfo: empty,
-  CrossPlayerDarkArenaInfo: empty,
-  CrossReceiceDarkArenaRecordPoint: () => ({ left_point: 0, point: 0 }),
-  CrossSetArenaLineup: empty,
-  CrossSetDarkArenaLineup: empty,
   CsBattleInfo: empty,
   CsGetGroupFighter: () => ({ fighter: {} }),
   CsGetGroupLinuUp: () => ({ lineup: [] }),

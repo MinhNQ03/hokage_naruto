@@ -34,6 +34,9 @@ const TTL_MS = 5 * 60 * 1000; // một trận Đấu Trường / Lôi Đài ch�
 const KINDS = {
   arena: { key: "arenaPending", hist: "history", last: "arenaLast" },
   dark: { key: "darkArenaPending", hist: "dark_history", last: "darkArenaLast" },
+  // J100: Liên server — cùng cơ chế (client chạy trận, báo kết quả), chỉ khác lịch sử/biên nhận riêng.
+  cross: { key: "crossArenaPending", hist: "cross_history", last: "crossArenaLast" },
+  crossDark: { key: "crossDarkArenaPending", hist: "cross_dark_history", last: "crossDarkArenaLast" },
 };
 function conf(kind) { return KINDS[kind] || KINDS.arena; }
 
@@ -88,14 +91,15 @@ function take(st, kind) {
 function note(st, receipt, isWin, rankChange, winCount, fromReport, wins, asDefender, rowId) {
   if (!st || !receipt || !st.arena) return null;
   const kind = receipt.kind || "arena";
-  return kind === "dark"
+  return kind === "dark" || kind === "crossDark"
     ? darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, rowId)
     : arenaNote(st, receipt, isWin, rankChange, winCount, fromReport, asDefender, rowId);
 }
 
 function arenaNote(st, receipt, isWin, rankChange, winCount, fromReport, asDefender, rowId) {
   const arena = st.arena;
-  if (!Array.isArray(arena.history)) arena.history = [];
+  const hist = conf(receipt.kind || "arena").hist;
+  if (!Array.isArray(arena[hist])) arena[hist] = [];
   const atk = receipt.atk || {}, foe = receipt.foe || {};
   const row = {
     id: Number(rowId) || ((Date.now() % 100000000) + arena.history.length),
@@ -111,10 +115,10 @@ function arenaNote(st, receipt, isWin, rankChange, winCount, fromReport, asDefen
     def_win_count: Number(foe.win_count) || 0, def_heros: foe.heros || "[]",
     viewer_is_attacker: asDefender ? 0 : 1,
   };
-  arena.history.unshift(row);
-  if (arena.history.length > 20) arena.history.length = 20;
+  arena[hist].unshift(row);
+  if (arena[hist].length > 20) arena[hist].length = 20;
   if (fromReport && st.misc) {
-    st.misc.arenaLast = Object.assign({}, receipt, { isWin: isWin ? 1 : 0, rankChange: Number(rankChange) || 0, noteId: row.id });
+    st.misc[conf(receipt.kind || "arena").last] = Object.assign({}, receipt, { isWin: isWin ? 1 : 0, rankChange: Number(rankChange) || 0, noteId: row.id });
   }
   return row;
 }
@@ -124,7 +128,8 @@ function arenaNote(st, receipt, isWin, rankChange, winCount, fromReport, asDefen
 // MẢNG 3 chuỗi JSON (NotesView.js:23-33 JSON.parse từng cột).
 function darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, rowId) {
   const arena = st.arena;
-  if (!Array.isArray(arena.dark_history)) arena.dark_history = [];
+  const hist = conf(receipt.kind || "dark").hist;
+  if (!Array.isArray(arena[hist])) arena[hist] = [];
   const atk = receipt.atk || {}, foe = receipt.foe || {};
   const w = [1, 2, 3].map((i) => {
     const v = Array.isArray(wins) ? Number(wins[i - 1]) : 0;
@@ -147,10 +152,10 @@ function darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, 
     def_heros_1: defHeros[0] || "[]", def_heros_2: defHeros[1] || "[]", def_heros_3: defHeros[2] || "[]",
     viewer_is_attacker: asDefender ? 0 : 1,
   };
-  arena.dark_history.unshift(row);
-  if (arena.dark_history.length > 20) arena.dark_history.length = 20;
+  arena[hist].unshift(row);
+  if (arena[hist].length > 20) arena[hist].length = 20;
   if (fromReport && st.misc) {
-    st.misc.darkArenaLast = Object.assign({}, receipt, {
+    st.misc[conf(receipt.kind || "dark").last] = Object.assign({}, receipt, {
       isWin: isWin ? 1 : 0, rankChange: Number(rankChange) || 0, noteId: row.id, wins: w.slice(),
     });
   }
@@ -198,8 +203,7 @@ function mergeDefNotes(st) {
   for (const rec of pend) {
     const row = rec && rec.row;
     if (!row) continue;
-    const dark = rec.kind === "dark";
-    const key = dark ? "dark_history" : "history";
+    const key = conf(rec.kind || "arena").hist;
     if (!Array.isArray(st.arena[key])) st.arena[key] = [];
     st.arena[key].unshift(row);
     if (st.arena[key].length > 20) st.arena[key].length = 20;

@@ -1,4 +1,5 @@
-// Group 1 mock handlers: commands AddBlack .. CrossDarkArenaAllRankInfo.
+// Group 1 mock handlers: commands AddBlack .. CreateRole plus CrossBoss* (Liên server Đấu trường/Bóng
+// Tối nằm ở handlers/zzz_cross_arena.js — J100).
 // Each handler returns the `data` object the client listener reads. Fight-replay commands are
 // explicitly unsupported and return err_code so the client shows a clear failure, not a silent one.
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -53,16 +54,7 @@ module.exports = {
   CreateGroup: () => ok(),
   CreateOrder: () => ({ orderId: "local-order-" + NOW() }),
   CreateRole: () => ok(),
-  CrossArenaAllRankInfo: () => ok(),
-  CrossArenaFight: () => unsupported("Đấu Trường liên server"),
-  CrossArenaFightHistory: () => ({ history: [] }),
-  CrossArenaFightHistoryInfo: () => ({ history: [] }),
-  CrossArenaInfo: () => ({ fightCount: 0, lastFightTime: 0, rank: 0 }),
-  CrossArenaRank: () => ({ ranks: [] }),
   CrossBossFight: () => unsupported("Boss liên server"),
   CrossBossInfo: () => ok(),
   CrossBossRank: () => ({ ranks: [] }),
-  CrossClearArenaFightCD: () => ok(),
-  CrossClearDarkArenaFightCD: () => ok(),
-  CrossDarkArenaAllRankInfo: () => ok(),
 };

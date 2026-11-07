@@ -26,7 +26,6 @@ module.exports = {
   // handlers/zz_modes.js.)
   // J63 (#137): `ReceiceDarkArenaRecordPoint` (nút "Nhận" của Lôi Đài) ĐÃ MODEL — trừ điểm tích luỹ +
   // cộng Xu Kage ở handlers/zzz_dark_arena.js + server/dark_arena.js. Chỉ bản LIÊN SERVER còn chưa có.
-  CrossReceiceDarkArenaRecordPoint: () => chuaCo("điểm bóng tối liên server"),
   HeroRecall: () => chuaCo("thu hồi ninja khỏi mỏ"),
   ResetTreasureLinneup: () => chuaCo("đội hình kho báu"),
   // SetHire/RemoveHire KHÔNG còn ở đây: #135 đã model trại lính cho thuê (handlers/zzz_guild_hires.js).
