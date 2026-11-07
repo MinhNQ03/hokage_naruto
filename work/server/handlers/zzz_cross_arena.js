@@ -9,6 +9,11 @@ const S = require("../state");
 const st = () => S.getState();
 
 module.exports = {
+  // Cổng vào 2 màn (J116): trước đây z_seed_social.js:105-112 trả enabled:false cho MỌI feature nên
+  // Netty.js:390-404 luôn chặn ở "Liên server không có trong bản test local". Nay trả true khi đủ điều
+  // kiện mở (cấp + 15 ninja của 7v7, xem CROSS.status); boss/guild_war vẫn đóng kèm lý do riêng.
+  CrossServerStatus: () => CROSS.status(st()),
+
   // ---- 1v1 (modules/crossPK) — trường reply đọc từ CrossPkView.js:57-200, CrossPKChallengeView.js:54-95,
   // CrossPkRankView.js:194-206, CrossPKMainView.js:63-130, CrossPKChallengeItemRender.js:53-84.
   CrossArenaInfo: () => CROSS.info(st(), "1v1"),

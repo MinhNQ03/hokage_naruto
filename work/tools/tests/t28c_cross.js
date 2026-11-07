@@ -127,6 +127,21 @@ async function tick(whenSec) {
       acc.s = await login(acc, acc.sid);
     }
 
+    // ---------- (0) cổng vào Liên server (J116): CrossServerStatus, client chặn khi enabled !== true ----------
+    const CROSS = require(path.join(SERVER, "cross_arena"));
+    const feat = (list, f) => (list || []).find((x) => x.feature === f) || {};
+    const stList = D(await A.s.ask("CrossServerStatus", [])).features;
+    check(feat(stList, "arena").enabled === true, "cổng LSV: arena enabled:true khi đã đạt cấp mở " + CROSS.KINDS["1v1"].openLv() + " (Netty.js:390-404 mới cho vào màn)", JSON.stringify(feat(stList, "arena")));
+    check(feat(stList, "dark_arena").enabled === true, "cổng LSV: dark_arena enabled:true khi đủ cấp mở + >= 15 ninja", JSON.stringify(feat(stList, "dark_arena")));
+    check(feat(stList, "boss").enabled === false && feat(stList, "boss").message === "Boss liên server chưa mở", "cổng LSV: boss vẫn đóng, câu lý do riêng", JSON.stringify(feat(stList, "boss")));
+    check(feat(stList, "guild_war").enabled === false && feat(stList, "guild_war").message === "Bang chiến liên server chưa mở", "cổng LSV: guild_war vẫn đóng, câu lý do riêng", JSON.stringify(feat(stList, "guild_war")));
+    // Đối chứng âm: chưa đủ cấp / chưa đủ 15 ninja thì cổng vẫn đóng (client CrossBattleChoose.js:70-112).
+    const fakeHeroes = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, {}]));
+    const lowLv = CROSS.status({ attr: { team_lv: CROSS.KINDS["1v1"].openLv() - 1 }, heroes: fakeHeroes(15) }).features;
+    check(feat(lowLv, "arena").enabled === false && feat(lowLv, "dark_arena").enabled === false, "đối chứng âm: chưa đủ cấp thì cả 2 cổng đóng", JSON.stringify(feat(lowLv, "arena")));
+    const few = CROSS.status({ attr: { team_lv: CROSS.KINDS["7v7"].openLv() }, heroes: fakeHeroes(14) }).features;
+    check(feat(few, "dark_arena").enabled === false && /15 ninja/.test(String(feat(few, "dark_arena").message)), "đối chứng âm: 7v7 cần đủ 15 ninja (CrossBattleChoose.js:104)", JSON.stringify(feat(few, "dark_arena")));
+
     // ---------- (1) màn hình + hạng khởi đầu như Đấu trường ----------
     const ia = await info(A.s, "CrossArenaInfo");
     const ra = Number((ia.rank || {}).rank) || 0;

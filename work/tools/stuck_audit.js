@@ -27,7 +27,7 @@ const NO_HANDLER_OK = {
   LimitedArenaRank: "như LimitedArenaInfo",
   LimitedArenaHistory: "như LimitedArenaInfo",
   LsvChatReplay: "phát lại đoạn chat = dữ liệu ghi âm, mock không có; client không chờ",
-  SetCsGroupFightStatus: "đấu bang liên server đã đóng (CrossServerStatus enabled:false)",
+  SetCsGroupFightStatus: "đấu bang liên server đã đóng (CrossServerStatus guild_war enabled:false, handlers/zzz_cross_arena.js)",
   GMSendCrossGroupFightSeasonRankAward: "lệnh GM liên server, đã đóng",
 };
 

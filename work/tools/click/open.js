@@ -65,9 +65,9 @@ const SCREENS = {
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goShadowPkArea();`),
   },
   // Liên server 1v1 + 7v7 (J109): màn `modules/crossPK/CrossPkView.js` (3 đối thủ + "Khiêu chiến" +
-  // "Lịch sử") và `modules/crossShadow/CrossShadowView.js`. Mock vẫn trả `CrossServerStatus`
-  // features enabled=false (handlers/z_seed_social.js:105-112) nên đi qua làng sẽ bị chặn ⇒ mở bằng
-  // đúng hàm dựng màn của client (CrossBattleChoose gọi 2 hàm này khi cổng mở).
+  // "Lịch sử") và `modules/crossShadow/CrossShadowView.js`. J116 đã mở cổng thật (CrossServerStatus
+  // enabled:true khi đủ cấp, handlers/zzz_cross_arena.js); ở đây vẫn mở thẳng bằng đúng hàm dựng màn
+  // của client để khỏi phụ thuộc màn làng/đường bấm.
   cross: {
     markers: ["Quy tắc", "Bảng XH", "Khiêu chiến", "Lịch sử"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; var l = new CrossPkView(m, []); m.addChild(l, tagMain.NINJA_MAIN_LAYER, m.popupTag);`),
