@@ -74,7 +74,14 @@ const TABLE = [
   // --- chế độ chiến đấu ---
   { cmd: "ArenaFight", key: "ArenaFight", daily: { 8: 1 }, activity: { 12: 1 }, why: "khiêu chiến đấu trường", src: "nhiem_vu_ngay.md type 8; hoat_dong.md types 12; dau_truong.md" },
   { cmd: "Lucky", key: "Lucky", activity: { 19: (p) => Math.max(1, Number((p || [])[2]) || 1) }, why: "quay vòng quay (tính cả quay 10)", src: "hoat_dong.md types 19" },
-  { cmd: "AfterNinjaFight", key: "AfterNinjaFight", win: true, daily: { 11: 1 }, why: "Tranh Bá thắng một đợt", src: "nhiem_vu_ngay.md type 11 (忍者争霸)" },
+  // Type 11 "Tranh bá": mô tả config là "Tham gia Tranh bá 1 lần" (`daily_task` task_type 11 `intro`,
+  // vn.json) — chữ "tham gia", KHÔNG phải "thắng" ⇒ đánh THUA cũng tính; dòng cũ đặt `win: true` nên
+  // người chơi đánh thua lượt đầu ngày không được tính (cùng loại lỗi "làm đúng hành động mà bộ đếm
+  // đứng im"). `SweepNinja` cũng là một lượt Tranh Bá: càn quét nốt các đợt CHƯA thắng của lượt đang
+  // chơi (`zz_modes.js` SweepNinja; client `modules/map/MopupView.js:39-44`), tốn 5 thẻ 40010 hoặc 50
+  // kim cương — người chơi làm đúng hành động của chế độ thì phải tính.
+  { cmd: "AfterNinjaFight", key: "AfterNinjaFight", daily: { 11: 1 }, why: "tham gia một lượt Tranh Bá (thắng hay thua)", src: "nhiem_vu_ngay.md type 11; daily_task type 11 intro \"Tham gia Tranh bá 1 lần\"" },
+  { cmd: "SweepNinja", key: "SweepNinja", daily: { 11: 1 }, why: "càn quét nốt các đợt của lượt Tranh Bá đang chơi", src: "nhiem_vu_ngay.md type 11; MopupView.js:39-44; zz_modes.js SweepNinja" },
   // 占领据点 (nhiệm vụ ngày type 16) = CHIẾM cứ điểm bằng nút "占领" → `DugTreasure`, KHÔNG phải cướp:
   // client `baseModel/Mission.js:113` ghi "16: 占领据点", và nút "Đi tới" của dòng này mở Cứ Điểm
   // (`HonorItemRender.js:305-312`, kho_bau.md mục "Lối vào thứ 2"). Trước đây dòng này không có hook nào
@@ -85,14 +92,21 @@ const TABLE = [
   // zz_modes.AfterPlunderTreasure cộng `minerals.plunder` TRƯỚC khi xét thắng). Dòng cũ đặt `win: true`
   // nên cướp thua không tính — cùng loại "làm đúng hành động mà bộ đếm đứng im".
   { cmd: "AfterPlunderTreasure", key: "AfterPlunderTreasure", activity: { 20: 1 }, why: "cướp cứ điểm (mỗi lượt, thắng hay thua)", src: "hoat_dong.md types 20 (ActiveView.js:1266); kho_bau.md mục 4" },
-  { cmd: "AfterNoEndTowerFight", key: "AfterNoEndTowerFight", win: true, daily: { 20: 1 }, why: "thắng một tầng Tháp vô tận", src: "nhiem_vu_ngay.md type 20" },
+  // Type 20 "Tháp vô tận": `daily_task` task_type 20 `intro` = "Khiêu chiến Tháp vô tận 1 lần mỗi
+  // ngày" — "khiêu chiến" (tham gia lượt), KHÔNG phải "thắng"; cùng chữ với type 8 "Khiêu chiến đấu
+  // trường 2 lần" mà `ArenaFight` vốn tính MỌI lượt. Dòng cũ đặt `win: true` nên lượt thua (rất hay
+  // gặp ở tầng cao) không được tính — cùng loại lỗi "làm đúng hành động mà bộ đếm đứng im".
+  { cmd: "AfterNoEndTowerFight", key: "AfterNoEndTowerFight", daily: { 20: 1 }, why: "khiêu chiến một lượt Tháp vô tận (thắng hay thua)", src: "nhiem_vu_ngay.md type 20; daily_task type 20 intro \"Khiêu chiến Tháp vô tận 1 lần mỗi ngày\"" },
   { cmd: "AfterSchoolFight", key: "AfterSchoolFight", win: true, activity: { 21: 1 }, why: "xong một khoá Học viện (đánh)", src: "hoat_dong.md types 21" },
   { cmd: "CompleteSchoolWithoutFight", key: "CompleteSchoolWithoutFight", activity: { 21: 1 }, why: "xong một khoá Học viện (không đánh)", src: "hoat_dong.md types 21" },
   { cmd: "SchoolSweep", key: "SchoolSweep", activity: { 21: 1 }, why: "xong một khoá Học viện (càn quét)", src: "hoat_dong.md types 21" },
 
   // --- ải / chế độ theo ải: task_type theo độ khó ---
-  { cmd: "AfterFight", key: "AfterFight", fight: true, why: "thắng ải theo độ khó (thường/tinh anh/anh hùng/Thí luyện/Săn bắt/Chinh phục)", src: "nhiem_vu_ngay.md type 3/4/5/6/9/18" },
-  { cmd: "AfterSpecialFight", key: "AfterSpecialFight", fight: true, why: "như AfterFight (client chế độ đặc biệt dùng AfterFight)", src: "nhiem_vu_ngay.md" },
+  // Ải: mô tả trong config là "Vượt/Hoàn thành/Chinh phục …" ⇒ phải THẮNG mới tính. Hai dòng này
+  // trước đây thiếu `win: true` nên đánh THUA vẫn +1 nhiệm vụ ngày (đối chứng âm ở
+  // tests/t29b_daily_tasks.js: "ải thường/tinh anh THUA không tăng").
+  { cmd: "AfterFight", key: "AfterFight", fight: true, win: true, why: "thắng ải theo độ khó (thường/tinh anh/anh hùng/Thí luyện/Săn bắt/Chinh phục)", src: "nhiem_vu_ngay.md type 3/4/5/6/9/18 (Vượt/Hoàn thành/Chinh phục)" },
+  { cmd: "AfterSpecialFight", key: "AfterSpecialFight", fight: true, win: true, why: "như AfterFight (client chế độ đặc biệt dùng AfterFight)", src: "nhiem_vu_ngay.md" },
   { cmd: "Sweep", key: "Sweep", chapter: true, why: "càn quét ải đã qua = thắng lại ải đó", src: "nhiem_vu_ngay.md type 3/4/5/6/9/18" },
   { cmd: "SweepSpecial", key: "SweepSpecial", chapter: true, why: "càn quét chế độ đặc biệt", src: "nhiem_vu_ngay.md" },
 
@@ -101,6 +115,14 @@ const TABLE = [
   { cmd: "UnlockBreast", key: "UnlockBreast", daily: { 10: 1 }, why: "mở khoá Vĩ thú (người chơi #4)", src: "nhiem_vu_ngay.md type 10" },
   { cmd: "UpgradeBeastByEquip", key: "UpgradeBeastByEquip", daily: { 10: 1 }, why: "nâng Vĩ thú bằng trang bị (người chơi #4)", src: "nhiem_vu_ngay.md type 10" },
   { cmd: "UpgradeBeastByStone", key: "UpgradeBeastByStone", daily: { 10: 1 }, why: "nâng Vĩ thú bằng đá (người chơi #4)", src: "nhiem_vu_ngay.md type 10" },
+
+  // --- bang hội ---
+  // Type 15 "Cử lính đánh thuê": "Cử 1 ninja đến trại lính đánh thuê của bang hội" (`daily_task`
+  // task_type 15 `intro`; client `baseModel/Mission.js:86` 派遣佣兵, mở ở cấp đội GROUP_OPEN_LV). Lệnh
+  // người chơi bấm là "Phái Lính" `SetHire [hero_id]` (`handlers/zzz_guild_hires.js`,
+  // `DispatchHiresView.js:128-146`) — trước dòng này nhiệm vụ ngày type 15 KHÔNG BAO GIỜ tăng nên
+  // người chơi cử lính mà nhiệm vụ vẫn 0/1.
+  { cmd: "SetHire", key: "SetHire", daily: { 15: 1 }, why: "cử một ninja tới trại lính đánh thuê của bang", src: "nhiem_vu_ngay.md type 15; Mission.js:86; zzz_guild_hires.js SetHire" },
 ];
 
 // Battle pass KHÔNG nằm trong bảng trên: tính năng dev-only, không có bảng config nào (battle_pass.md)
