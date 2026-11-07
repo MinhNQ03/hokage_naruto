@@ -235,7 +235,17 @@ async function backdateHires(sec) {
     check(Number(stX.status) === 1,
       "B5 ninja X đang cho thuê hiện BẬN (status=1 CAMP_STATUS) trong GetAllHeroStatus (#174)");
 
-    // B6/C4 — đăng nhập lại + restart mock vẫn thấy.
+    // B6/B7 — Cứ Điểm: thuê lính ở lượt CƯỚP MỎ cũng phải TRẢ tiền công
+    // (`BeforePlunderTreasure [player_id, treasure_id, "heroIds", hire_key]` — zz_modes.js:647-658).
+    const found = (await call(B.c, "SearchTreasure", [])).data.treasure || {};
+    const pl = await call(B.c, "BeforePlunderTreasure", [found.player_id, found.id, "", key]);
+    check(!pl.error, "B6 Cứ Điểm: B thuê X mở trận cướp mỏ (payHire ở BeforePlunderTreasure) ["
+      + errText(pl.error) + "]");
+    const hg2 = Number(((await myRows(A))[0] || {}).hire_gold);
+    check(hg2 === 2 * Number(rowB && rowB.cost_gold),
+      "B7 tiền công cộng dồn đúng sau 2 lượt thuê: hire_gold=" + hg2);
+
+    // B8/C4 — đăng nhập lại + restart mock vẫn thấy.
     await relogin(A);
     await relogin(B);
     const hRow = (D(await A.c.ask("GetHeros", [])).heros || {})[String(X)] || {};
