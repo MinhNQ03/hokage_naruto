@@ -35,12 +35,14 @@ const HERO = 10010;
   // Đếm số lần TÊN CHỦ LÍNH xuất hiện trên màn: card trong tab "Tất cả" vẽ thêm 1 nhãn nữa
   // (UnionAllHiresItem.js:30-31) — trước khi sửa #180 tab này không có card nào.
   const count = async (t) => (await lib.labels(c)).filter((x) => String(x) === t).length;
-  const n0 = await count(meName);
 
   const opened = await openMod.open(c, "camp", {});
   result.check("mở Trại Lính (goUnion → nút Trại Lính)", opened.ok, opened.why || opened.how);
   if (!opened.ok) { result.summary(); process.exit(1); }
 
+  // Mốc đếm phải lấy SAU khi màn đã mở và đang ở tab "Lính" (màn mở đầu bằng tab của mình —
+  // MercenaryCampView.js:68,144): tên chủ lính lúc này chỉ có từ UnionView phía sau, chưa có card.
+  const n0 = await count(meName);
   const tab = await act.click(c, "Tất cả", { wait: 2000, shot: path.join(shots, "t33_all_tab.png") });
   result.check("bấm tab Tất cả", tab.ok, tab.reaction || tab.why);
   const n1 = await count(meName);
