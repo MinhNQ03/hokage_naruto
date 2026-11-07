@@ -19,6 +19,7 @@ const NOW = () => Math.floor(Date.now() / 1000);
 
 const S = require("./state");
 const db = require("./db/config");
+const TOWER_RANK = require("./tower_rank");
 const accounts = require("./db/accounts");
 const characters = require("./db/characters");
 const persist = require("./db/persist");
@@ -323,6 +324,9 @@ wss.on("connection", (ws, req) => {
     // J100: thẻ đội thủ Liên server (1v1 + 7v7) cũng phải là ảnh chụp MỚI nhất lúc thoát.
     try { CROSS.saveAllCards(ws._state); }
     catch (e) { console.log("[cross-arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
+    // Bảng hạng tháp vô hạn/mở rộng: giữ tầng mới nhất của người vừa thoát (tower_rank.js).
+    try { TOWER_RANK.note(ws._state); }
+    catch (e) { console.log("[tower_rank] không ghi được khi thoát: " + e.message); }
     // Rớt mạng / đóng tab = cả cảnh chiến đấu, phòng raid và mỏ dở của nhân vật này đều mất. Phải GHI
     // lại ngay: cờ nằm trong characters.data, không ghi thì lần đăng nhập sau nó "mọc" lại và khoá
     // phòng raid/màn khác (đúng lỗi T3q3 mà script state_probe tìm ra).
@@ -526,6 +530,8 @@ async function handleLogin(ws, params) {
     await CHAT.ensureLoaded(sid);
     // Bảng hạng Liên server là MỘT dòng server_state dùng chung mọi server (server_id = 0).
     await CROSS.ensureLoaded();
+    // Bảng hạng Tháp vô hạn/mở rộng gồm cả người đã thoát (tower_rank.js): nạp misc.noEnd của server.
+    await TOWER_RANK.ensureLoaded(sid);
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
     // Second socket of the same character shares the live state object (state.js registry); the

@@ -12,6 +12,7 @@ const TUNE = require("../tunables");
 const { E } = require("../errors");
 // Hạn tự huỷ của cờ trạng thái tạm (mỏ khai thác quá hạn) — một bảng ở live_state.js.
 const LIVE = require("../live_state");
+const TOWER_RANK = require("../tower_rank");
 // Luật Cứ Điểm (4 giờ khai thác, hạn mức mỏ/lượt, sản lượng theo loại) — một chỗ ở mineral_state.js.
 const MINERAL = require("../mineral_state");
 // Cờ BẬN của ninja (đang thủ mỏ / đang phái ở trại lính) — một chỗ tính: server/hero_busy.js.
@@ -510,29 +511,15 @@ module.exports = {
     return { layer: s.layer, max_layer: s.max_layer, status: 1 };
   },
   // Bảng hạng tháp vô hạn (NoEndRankView.js:21-53: `ranks[]` mỗi dòng {player_name, player_lv, icon,
-  // group_name, layer}; client tự gán `rank = i+1`). Bản test chạy một tiến trình nên chỉ có NHỮNG
-  // NHÂN VẬT ĐANG ONLINE — dữ liệu thật của họ (S.onlineStates), không bịa NPC leo tháp.
+  // group_name, layer}; client tự gán `rank = i+1`). Gồm
+  // nhân vật đã từng leo (DB) + đang online — dữ liệu thật, không bịa NPC leo tháp.
   NoEndTowerRank: (params = []) => {
     const d = Number(params[0]) || lastNoEnd();
-    // Người gọi LUÔN thấy mình trong bảng (kể cả khi state chưa kịp đăng ký online — test/unit).
+    // Gồm cả người đã thoát (tower_rank nạp từ DB lúc Login) + người online; người gọi LUÔN có mặt.
+    const me = S.getState();
     const states = S.onlineStates().slice();
-    if (states.indexOf(S.getState()) < 0) states.push(S.getState());
-    const rows = [];
-    for (const st of states) {
-      if (!st || !st.player) continue;
-      const s = (st.misc && st.misc.noEnd && st.misc.noEnd[d]) || {};
-      rows.push({
-        player_id: Number(st.player.id) || 0,
-        player_name: String((st.attr && st.attr.team_name) || ""),
-        player_lv: Number(st.attr && st.attr.team_lv) || 1,
-        icon: Number(st.attr && st.attr.icon) || 0,
-        group_name: "",
-        layer: Number(s.layer) || 0,
-        max_layer: Number(s.max_layer) || 0,
-      });
-    }
-    rows.sort((a, b) => (b.layer - a.layer) || (b.max_layer - a.max_layer) || (a.player_id - b.player_id));
-    return { ranks: rows };
+    if (states.indexOf(me) < 0) states.push(me);
+    return { ranks: TOWER_RANK.rows(me.server_id, d, states, me) };
   },
 
   // Treasure mining / plunder
