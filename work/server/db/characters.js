@@ -120,8 +120,9 @@ function applyData(st, row, heroes, items, equips) {
   normalizeTfSkill(st);
   // `beast` = SỐ vĩ thú đã mở của ninja (Hero.js:22 "现有几尾兽"): ô đội hình Đấu trường/Liên server vẽ
   // chữ Nhất..Cửu từ trường này (PkFoeDetial.js:49-54) khi ninja chưa có Bát Môn. Nguồn: misc.beasts.
+  // Chỉ gán khi đã mở ≥ 1, không thêm trường cho ninja chưa mở — giữ bản ghi khớp DB.
   const beastsBy = (st.misc && st.misc.beasts) || {};
-  for (const id of Object.keys(st.heroes)) st.heroes[id].beast = (beastsBy[id] || []).length;
+  for (const id of Object.keys(st.heroes)) { const n = (beastsBy[id] || []).length; if (n) st.heroes[id].beast = n; }
   for (const it of items) st.items[Number(it.item_id)] = Number(it.amount);
   for (const eq of equips) st.equips[Number(eq.equip_id)] = Number(eq.amount);
   st.player.id = Number(row.id);
