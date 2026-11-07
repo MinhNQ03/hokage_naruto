@@ -132,6 +132,21 @@ async function main() {
       "LuckyInfo: tab Vật phẩm (Medal) = Huân Chương " + MEDAL + " ×99, đã mở",
       "item_id=" + basic.item_id + " item_amount=" + basic.item_amount);
 
+    // J113 — khung "Quy tắc": server phải gửi descble có dấu "$" + đúng 3 dòng của `rule` trong
+    // lucky_wheels.json; thiếu "$" thì LotteryView.js:928-940 trả "" và client KHÔNG vẽ khung (lỗi J113).
+    const desc = String(basic.descble || "");
+    const ruleTxt = (desc.split("$")[1] || "").replace(/;/g, "\n");
+    const ruleLines = ruleTxt.split("\n").filter((l) => l.trim());
+    check(desc.includes("$") && ruleLines.length === 3, "LuckyInfo: descble có '$' + 3 dòng Quy tắc",
+      "lines=" + ruleLines.length + " [" + ruleLines.join(" | ") + "]");
+    check(ruleTxt.trim() === String(WHEEL.rule || "").replace(/;/g, "\n").trim(),
+      "Quy tắc: chữ client vẽ = nguyên văn `rule` trong lucky_wheels.json", ruleTxt.replace(/\n/g, " / "));
+    const kcCells = RING(2).cells;
+    check([1, 3, 6, 8, 10].every((i) => Number(kcCells[i].item_id) === 21050 && Number(kcCells[i].item_type) === 1)
+      && Number(kcCells[4].item_id) === 21605 && Number(kcCells[4].item_type) === 2,
+      "ô tab KC: 5 ô Hồn = Hồn Jigen 21050, ô mắt đỏ = equip 21605 (so ảnh gốc J113)",
+      kcCells.map((c) => c.item_id).join(","));
+
     const RING_NAMES = { 1: "Vàng", 2: "KC", 3: "Vật phẩm/Medal" };
     for (const tab of [1, 2, 3]) {
       const cfg = RING(tab).cells;

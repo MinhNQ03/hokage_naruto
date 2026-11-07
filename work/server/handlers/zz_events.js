@@ -77,8 +77,14 @@ const ringCost = (tab, field, dflt) => {
   return r ? (field === "amount" ? Number(r.cost && r.cost.amount) || 0 : Number(r.cost && r.cost[field]) || 0) : dflt;
 };
 const LUCKY_LIMITS = LUCKY.limits || {};
+// J113 — khung "Quy tắc" (phải, dưới lịch sử): client CHỈ vẽ khi `basic.descble` có dấu "$"
+// (LotteryView.js:194 vẽ khối nếu ruleText khác rỗng, :928-940 lấy phần SAU "$", ";" = xuống dòng).
+// Trước đây descble không có "$" ⇒ khung trống. Nội dung 3 dòng = nguyên văn ảnh gốc, giữ MỘT chỗ
+// trong data/lucky_wheels.json (`rule`).
+const LUCKY_RULE = typeof LUCKY.rule === "string" ? LUCKY.rule.trim() : "";
 const luckyBasic = {
-  id: ACT.LOTTERY_ID, name: luckyName(ACT.LOTTERY_ID), descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
+  id: ACT.LOTTERY_ID, name: luckyName(ACT.LOTTERY_ID),
+  descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng." + (LUCKY_RULE ? "$" + LUCKY_RULE : ""),
   // Cả 3 tab đều mở: ảnh game gốc có 3 tab trái (Vật phẩm rút thưởng / Vàng rút thưởng / KC rút thưởng).
   gold_enable: luckyRing(1) ? 1 : 0, stone_enable: luckyRing(2) ? 1 : 0, item_enable: luckyRing(3) ? 1 : 0,
   gold_cost: ringCost(1, "amount", 0), stone_cost: ringCost(2, "amount", 0),
