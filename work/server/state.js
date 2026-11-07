@@ -54,6 +54,23 @@ function awakeFlag(quality) {
   return Number(quality) >= AWAKE_QUALITY ? 1 : 0;
 }
 
+// `sel_tf_skill` — thiên phú đang chọn (ô 11/12). Client CHỈ đưa thiên phú vào danh sách kỹ năng khi
+// trường này bằng `skill_id_11/12` (`Hero.js:490-505` initTFSkill), mà màn Kỹ năng tính chiều cao danh
+// sách theo `skills.length` rồi `if (hasTF) len--` (`SkillView.js:158-166`): thiếu trường ⇒ danh sách
+// hụt 1 dòng ⇒ ô kỹ năng chất lượng 5 (ô "kỹ năng thức tỉnh", `SkillView.js:182` chỉ hiện từ bậc 12)
+// bị vẽ ở y = 125*4 - 62.5 - 500 = -62.5, ngoài khung ⇒ KHÔNG HIỆN (bug #172). Chọn sẵn ô 11 (ô đầu,
+// `_tfSkill` xếp 11 trước 12); nếu ô 12 đã được nâng cao hơn thì giữ ô 12 để không đổi chiến lực đang có.
+function tfSelected(h) {
+  const cfg = heroCfg[Number(h.hero_id)] || {};
+  const s11 = Number(cfg.skill_id_11) || 0;
+  const s12 = Number(cfg.skill_id_12) || 0;
+  const cur = Number(h.sel_tf_skill) || 0;
+  if (!s11) return h;
+  if (cur === s11 || cur === s12) return h;
+  h.sel_tf_skill = s12 && (Number(h["skill_12_lv"]) || 0) > (Number(h["skill_11_lv"]) || 0) ? s12 : s11;
+  return h;
+}
+
 // The real server sends computed stats with each hero record (Hero.initUpdate reads hp/atk/def/mp/
 // mp_def/cri/mp_cri); without them the client builds units with NaN stats and the battle anti-cheat
 // ends every fight ("Illegal data"). Same growth formula the client uses for monsters
@@ -359,7 +376,7 @@ function grantEquip(id, n) {
   if (cfg && Number(cfg.type) === 2) return addSecret(id, n);
   return addEquip(id, n);
 }
-const pushHero = (id) => current.push("Hero", { hero: refreshStats(current.heroes[id]) });
+const pushHero = (id) => current.push("Hero", { hero: tfSelected(Object.assign({}, refreshStats(current.heroes[id]))) });
 
 // A duplicate hero becomes its soul stones (soul item id = hero id + 10000), like the real server.
 function addHero(id) {
@@ -600,7 +617,7 @@ function heroPower(h) {
 }
 
 module.exports = {
-  ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats,
+  ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, tfSelected,
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
