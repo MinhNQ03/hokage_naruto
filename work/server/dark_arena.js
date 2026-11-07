@@ -152,9 +152,10 @@ function roster(rank) {
   return ids.map((id) => S.npcHeroQ(id, lv, quality));
 }
 // Dòng đội thủ client vẽ (`ShadowEmbattleView.npcArmy`, `ShadowFoeDetial.onShowheadItem`): cần
-// hero_id + quality + lv; `beast: 0` để `Tails.TAILS_NUM[hero.beast]` là "" (không in "undefined").
+// hero_id + quality + lv; `beast` = số vĩ thú đã mở (0 ⇒ `Tails.TAILS_NUM[0]` = ""), `bagate_level` = bậc Bát Môn.
 const heroRows = (recs) => recs.map((h) => ({
-  hero_id: Number(h.hero_id), lv: Number(h.lv) || 1, quality: Number(h.quality) || 1, beast: 0,
+  hero_id: Number(h.hero_id), lv: Number(h.lv) || 1, quality: Number(h.quality) || 1, beast: Number(h.beast) || 0,
+  bagate_level: Number(h.bagate_level) || 0,
 }));
 function npcRow(rank) {
   const recs = roster(rank);
@@ -238,7 +239,8 @@ const defRows = (i) => {
   if (!ids.length) return "";
   return JSON.stringify(ids.map((id) => ({
     hero_id: id, lv: Number((S.heroes[id] || {}).lv) || 1,
-    quality: Number((S.heroes[id] || {}).quality) || 1, beast: 0,
+    quality: Number((S.heroes[id] || {}).quality) || 1, beast: Number((S.heroes[id] || {}).beast) || 0,
+    bagate_level: Number((S.heroes[id] || {}).bagate_level) || 0,
   })));
 };
 const atkStr = (i) => atkIds(i).join(",");
@@ -357,7 +359,7 @@ const REPLAY = require("./arena_replay");
 function atkDisplay(i) {
   return JSON.stringify(atkIds(i).map((id) => {
     const h = S.heroes[id] || {};
-    return { hero_id: Number(id), lv: Number(h.lv) || 1, quality: Number(h.quality) || 1, beast: 0 };
+    return { hero_id: Number(id), lv: Number(h.lv) || 1, quality: Number(h.quality) || 1, beast: Number(h.beast) || 0, bagate_level: Number(h.bagate_level) || 0 };
   }));
 }
 // Mở trận: kiểm đủ điều kiện, TIÊU 1 lượt, đặt CD, giao 3 ván cho client chạy (`local_fight`).

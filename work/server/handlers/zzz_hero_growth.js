@@ -16,6 +16,8 @@ const list = (s) => String(s || "").split(",").map(Number);
 
 const toolCfg = {};
 for (const r of S.CONFIG.ninja_tool) toolCfg[r.id] = r;
+const BAMEN = {};
+for (const r of S.CONFIG.ba_men || []) BAMEN[Number(r.level)] = r;
 const equipCfg = {};
 for (const r of S.CONFIG.equip) equipCfg[r.id] = r;
 
@@ -159,5 +161,25 @@ module.exports = {
 
   // Bí kíp (UpgradeSecret/WearSecret/UnWearSecret) nay ở `handlers/zzz_secrets.js` (J61 #138): kho bí
   // kíp thật + luật lấy từ `secrets_store.js` (config `equip`/`equip_level`, docs/game_spec/secret.md).
-  UpgradeBaMen: () => E.unsupported("nâng Bát Môn (chưa có bảng dữ liệu Bát Môn)"),
+  // Bát Môn [heroId, bậc kế] (HeroBaMenView.js:226). Giá bậc kế = dòng `ba_men` của bậc đó (màn hiện
+  // item_count × item_id, gold, stone — :36-66; giá tăng theo mốc 25 bậc ngay trong config). Trần = bậc
+  // cuối của bảng. Chỉ số cộng vào ninja qua state.refreshStats ⇒ chiến lực tăng theo (Hero.getPower).
+  UpgradeBaMen: (params = []) => {
+    const h = S.heroes[Number(params[0])];
+    if (!h) return E.heroMissing();
+    const next = (Number(h.bagate_level) || 0) + 1;
+    const row = BAMEN[next];
+    if (!row) return E.maxLevel();
+    const itemId = Number(row.item_id) || 0, itemNum = Number(row.item_count) || 0;
+    const gold = Number(row.gold) || 0, stone = Number(row.stone) || 0;
+    if (itemId && itemNum && (S.items[itemId] || 0) < itemNum) return E.noItem((S.itemCfg && S.itemCfg[itemId] && S.itemCfg[itemId].name) || "nguyên liệu", itemNum);
+    if (S.attr.gold < gold) return E.gold(gold);
+    if (S.attr.stone < stone) return E.stone(stone);
+    S.attr.gold -= gold;
+    S.attr.stone -= stone;
+    if (itemId && itemNum) S.addItem(itemId, -itemNum);
+    h.bagate_level = next;
+    S.pushHero(h.hero_id);
+    return { hero_id: h.hero_id, bagate_level: next };
+  },
 };

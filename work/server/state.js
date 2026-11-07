@@ -78,6 +78,15 @@ function tfSelected(h) {
 // mp_def/cri/mp_cri); without them the client builds units with NaN stats and the battle anti-cheat
 // ends every fight ("Illegal data"). Same growth formula the client uses for monsters
 // (MonsterUnitGenerater: base + (lv - 1) * inc for the quality row), plus the worn equips.
+// Bát Môn (bảng `ba_men`, 200 bậc): chỉ số CỘNG DỒN bậc 1..lv, đúng cách màn Bát Môn tự cộng
+// (HeroBaMenView.js:160-178: hp/atk/chak/def/chadef). chak = công chakra (mp), chadef = thủ chakra
+// (mp_def). Tốc độ (speed) client tự cộng trong trận (BattleUnit.js:161 getBamenAddSpeed) nên không cộng ở đây.
+const BAMEN_SUM = [{ hp: 0, atk: 0, def: 0, mp: 0, mp_def: 0 }];
+for (const r of (CONFIG.ba_men || []).slice().sort((a, b) => a.level - b.level)) {
+  const p = BAMEN_SUM[BAMEN_SUM.length - 1];
+  BAMEN_SUM[Number(r.level)] = { hp: p.hp + (Number(r.hp) || 0), atk: p.atk + (Number(r.atk) || 0),
+    def: p.def + (Number(r.def) || 0), mp: p.mp + (Number(r.chak) || 0), mp_def: p.mp_def + (Number(r.chadef) || 0) };
+}
 function refreshStats(h) {
   // Cờ thức tỉnh LUÔN tính lại từ `quality`: bản ghi cũ lưu has_awake 0 với quality >= 12 vẫn đúng
   // ngay sau đăng nhập (không cần migration).
@@ -93,6 +102,8 @@ function refreshStats(h) {
     const eq = equipCfg[h["equip_" + e]];
     if (eq) for (const k of Object.keys(st)) st[k] += eq[k] || 0;
   }
+  const bm = BAMEN_SUM[Math.min(Number(h.bagate_level) || 0, BAMEN_SUM.length - 1)];
+  if (bm) for (const k of Object.keys(bm)) st[k] += bm[k];
   return Object.assign(h, st);
 }
 

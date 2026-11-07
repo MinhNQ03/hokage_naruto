@@ -82,6 +82,8 @@ module.exports = {
     // `S.addItem` để push `Item` trước reply (HUD + màn Vĩ thú cập nhật) và ledger ghi đúng dòng.
     if (need > 0) S.addItem(soul.id, -need);
     store.unlockBeasts(heroId);
+    // Số vĩ thú đã mở hiện trên ô ninja ở màn đội hình (Nhất..Cửu) — xem db/characters.js.
+    if (S.heroes[heroId]) { S.heroes[heroId].beast = (store.beastsByHero[heroId] || []).length; S.pushHero(heroId); }
     // KHÔNG push `Beast` ở đây: listener của màn Vĩ thú đọc push đó như MỘT bản ghi (TailsUpgrade.updateTails)
     // và reply `Beasts` đã đủ để client dựng lại danh sách (TailsUpgrade.js:449-455).
     return { Beasts: store.beastsByHero };
