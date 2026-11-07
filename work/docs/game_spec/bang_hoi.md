@@ -150,6 +150,12 @@ phải vật phẩm trực tiếp. Ngoài ra còn thưởng **cá nhân mỗi l�
 - Thuê ninja: `GetPlayerHireEx` → `GetGroupHires` → `GetPlayerHires` rồi mở `MercenaryCampView`
   (`UnionView.js:415-462`); hồi chiêu thuê `GROUP_HIRE_CD_MINUTE` = **30 phút** (khoá này client không
   đọc, chỉ máy chủ).
+- Ba danh sách chia nhau thế này (#180): `GetGroupHires` = lính của NGƯỜI KHÁC trong bang (dùng cho tab
+  "Tất cả" và màn chọn lính thuê ở Tranh Bá/`WarEmbattleView.js:399-425`/Cứ Điểm
+  `MineralTeamSet.js:315`); `GetPlayerHireEx` = lính CỦA CHÍNH MÌNH, client **nối** vào tab "Tất cả"
+  (`MercenaryCampView.js:34-38`) nên trả rỗng là tab đó mất lính của mình; `GetPlayerHires` = tab
+  "Lính" của mình (camp_gold/hire_gold/max_gold/hire_time giây — `MercenaryCampViewItem.js:31-59`).
+  `payHire` từ chối tự thuê (`E.hireOwn`) nên hai danh sách phải RỜI NHAU.
 - "Kế thừa Guild" (`ExtendGroupBoss`): Trưởng lão được thay Chủ Guild nếu Chủ Guild **không online ≥
   `GROUP_BOSS_EXTEND_DAY` = 15 ngày** (`UnionManageView.js:156-163`,
   `UnionManageView_onlyinherit` = "Trưởng Lão có thể đá chủ Guild nếu không online %s ngày trở lên").
