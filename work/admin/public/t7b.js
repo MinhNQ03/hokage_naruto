@@ -64,6 +64,13 @@ function rewardRowHtml(row, id) {
     "</div>";
 }
 
+// T31 (#177): dòng quà nào được bật Ô TÌM (gõ tên KHÔNG DẤU) — chỉ form Chu kỳ/chuỗi mốc bật, các
+// trang khác giữ nguyên ô chọn cũ. Tìm bằng lib/catalog.js (fold dấu) qua /api/mail/catalog?q=.
+const rewardSearch = {};
+function searchCatalog(type, q) {
+  return api("/api/mail/catalog?type=" + type + "&limit=100&q=" + encodeURIComponent(q || "")).then((d) => d.rows);
+}
+
 // Vẽ ô chọn vật phẩm/trang bị/bí kíp cho một dòng (tiền tệ thì không cần chọn gì).
 function paintRewardRow(id, wantItemId) {
   const box = $('.rw-pick[data-row="' + id + '"]');
@@ -73,9 +80,27 @@ function paintRewardRow(id, wantItemId) {
   box.innerHTML = "";
   if (!meta || !meta.picker) return;
   const want = Number(wantItemId) || 0;
-  box.innerHTML = '<select class="rw-item" data-row="' + id + '" aria-label="Chọn ' + esc(meta.label) + '">' +
+  const search = !!rewardSearch[id];
+  if (search) box.style.flexDirection = "column";
+  box.innerHTML = (search ? '<input class="rw-q" data-row="' + id + '" type="search" placeholder="Tìm tên (không dấu), vd keo">' : "") +
+    '<select class="rw-item" data-row="' + id + '" aria-label="Chọn ' + esc(meta.label) + '">' +
     '<option value="0">Đang tải…</option></select>';
   const sel = $('.rw-item[data-row="' + id + '"]');
+  if (search) {
+    const inp = $('.rw-q[data-row="' + id + '"]');
+    let timer = null;
+    const run = () => {
+      searchCatalog(type, inp.value.trim()).then((rows) => {
+        if (!sel.isConnected) return;
+        sel.innerHTML = '<option value="0">— ' + (rows.length ? "chọn" : "không thấy") + " " +
+          esc(meta.label).toLowerCase() + " (" + rows.length + " món) —</option>" + rows.map(rewardOption).join("");
+        if (want && rows.some((r) => r.id === want)) sel.value = String(want);
+      }).catch((e) => { if (sel.isConnected) sel.innerHTML = '<option value="0">Lỗi: ' + esc(e.message) + "</option>"; });
+    };
+    inp.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+    run();
+    return;
+  }
   const fill = () => fillRewardSelect(sel, type, want);
   // Trỏ chuột vào (trước khi bấm) hoặc focus/bấm/gõ phím đều dựng trọn danh sách của CHÍNH ô đó.
   ["pointerover", "focus", "mousedown", "keydown"].forEach((ev) => sel.addEventListener(ev, fill));
@@ -114,12 +139,14 @@ function mountRewards(containerId, list, opts) {
     });
   };
   rows.forEach((x) => {
+    if (o.search) rewardSearch[x.id] = true;
     bind(x.id);
     paintRewardRow(x.id, x.data && x.data.item_id ? Number(x.data.item_id) : 0);
   });
   $("#" + containerId + "_add").addEventListener("click", () => {
     rewardRowSeq += 1;
     const id = "rw" + rewardRowSeq;
+    if (o.search) rewardSearch[id] = true;
     const holder = document.createElement("div");
     holder.innerHTML = rewardRowHtml({ type: 3, item_id: 0, amount: 1 }, id);
     box.insertBefore(holder.firstChild, $("#" + containerId + "_add").parentNode);
@@ -546,7 +573,8 @@ async function loadServers() {
   const box = $("#srvList");
   if (!box) return;
   const d = await api("/api/servers");
-  box.innerHTML = '<div class="card"><h3>Trạng thái server</h3>' +
+  box.innerHTML = '<div class="card" id="mtBox"><div class="empty">Đang tải…</div></div>' +
+    '<div class="card"><h3>Trạng thái server</h3>' +
     '<p class="card-sub">Người chơi thấy đúng thông báo: danh sách server ghi "Server đang bảo trì" (mã 7) hoặc "Server này đã đóng" (mã 5) ' +
     "và <b>không vào được</b>; nếu họ đang chơi, thông báo của bạn hiện ngay dưới dạng chữ chạy. " +
     'Server <b>ẨN</b> không còn trong danh sách chọn server (kể cả người đã có nhân vật ở đó) và Login vào thẳng bị từ chối như server đóng — dữ liệu giữ nguyên, người đang online không bị ngắt.</p>' +
@@ -574,6 +602,7 @@ async function loadServers() {
   if (hide) hide.addEventListener("click", () => openHideModal(true));
   const show = $("#srvShowBtn");
   if (show) show.addEventListener("click", () => openHideModal(false));
+  await loadMaintenance();
 }
 
 // J71 #146: ẩn/hiện HÀNG LOẠT server đã chọn — MỘT request, server xử lý cả lô trong một transaction.
@@ -637,6 +666,7 @@ function openServerModal(id, cur) {
 const CYC = { rows: [], meta: null, file: null };
 
 async function pageCycle(meta) {
+  CYC.pageMeta = meta;
   $("#content").innerHTML = head(meta) + '<div id="cycBox"><div class="empty">Đang tải…</div></div>';
   const d = await api("/api/cycle");
   CYC.meta = d.schema;
@@ -693,7 +723,19 @@ async function pageCycle(meta) {
           '</td><td>' + esc(e.award_desc || "—") + "</td></tr>").join("") + "</tbody></table></div>"
       : '<div class="empty">Config không có dòng sự kiện nào.</div>') + "</div>";
 
-  $("#cycBox").innerHTML = fileCard + resetCard + cfgCard;
+  // T31 (#177): tạo chuỗi mốc (một lần lưu ra N sự kiện) + danh sách nhóm/lọc/nhân bản.
+  const chainCard = f.present ? '<div class="card"><h3>Tạo chuỗi mốc</h3>' +
+    '<p class="card-sub">Một chuỗi mốc = nhiều sự kiện cùng tên/kind/giờ, mỗi sự kiện một mốc (conditions) và quà riêng — ' +
+    "đúng cách người chơi thấy ở màn Hoạt động. Nhập chung MỘT lần, bảng dòng mốc ở dưới, lưu MỘT lần " +
+    "(id tự cấp theo quy ước của kind, kiểm luật + nhật ký GM như sửa tay).</p>" +
+    '<div class="toolbar"><button type="button" class="btn btn-primary" id="cycChainBtn"' +
+    (canWrite() ? "" : " disabled") + ">Tạo chuỗi mốc</button>" +
+    '<span class="muted">VD chuỗi 7 mốc 108001..108007 — không phải thêm 7 lần.</span></div></div>' : "";
+  const groupsCard = f.present ? '<div class="card"><h3>Danh sách sự kiện theo nhóm</h3>' +
+    '<p class="card-sub">Nhóm theo kind + tên chuỗi (phần trước ";"), lọc <b>đang mở / sắp mở / đã hết</b> theo đúng ' +
+    "cửa sổ thời gian game dùng; bấm tiêu đề nhóm để thu gọn. Nhân bản 1 sự kiện hoặc cả chuỗi ngay trong nhóm.</p>" +
+    '<div id="cycGroups"><div class="empty">Đang tải…</div></div></div>' : "";
+  $("#cycBox").innerHTML = fileCard + chainCard + groupsCard + resetCard + cfgCard;
   if (!f.present) return;
 
   const kindOptions = (cur, card) => CYC.meta.kinds
@@ -750,8 +792,10 @@ async function pageCycle(meta) {
       CYC.rows.splice(Number(b.dataset.del), 1);
       paint();
     }));
+    renderCycGroups();
   };
   paint();
+  mountCycleTools();
 
   // Đọc lại toàn bộ ô nhập -> danh sách sự kiện gửi lên server.
   const collect = () => CYC.rows.map((e, i) => {
@@ -807,6 +851,400 @@ async function pageCycle(meta) {
       toast(e.message, true);
       msg.textContent = "";
     }
+  });
+}
+
+// ============================================================================
+// T31 (#177): TẠO CHUỖI MỐC · NHÂN BẢN · XEM TRƯỚC · NHÓM SỰ KIỆN
+// ============================================================================
+// Người chơi thấy MỖI MỐC là MỘT sự kiện (cùng tên/kind/giờ, khác conditions + quà). Form dưới đây
+// nhập MỘT lần rồi sinh đủ N sự kiện, còn kiểm luật/ghi file/nhật ký GM/NOTIFY vẫn nằm ở
+// api/cycle.js writeEvents — không có đường ghi thứ hai.
+const CYC_UI = { filter: "all" };
+
+// Cửa sổ đang chạy của sự kiện — CHÉP đúng work/server/events_schema.js windowOf để bộ lọc của admin
+// không nói khác game.
+function cycWindow(e, now) {
+  const from0 = Number(e.from) || 0, to0 = Number(e.to) || 0;
+  if (!from0 || !to0 || to0 <= from0) return { from: now - 86400, to: now + 3650 * 86400 };
+  if (String(e.cycle || "forever") === "forever") return { from: from0, to: to0 };
+  const len = to0 - from0 + 60;
+  const k = Math.max(0, Math.floor((now - from0) / len));
+  return { from: from0 + k * len, to: from0 + k * len + len - 60 };
+}
+const CYC_PHASE_LABEL = { open: "Đang mở", upcoming: "Sắp mở", ended: "Đã hết" };
+function cycPhase(e, now) {
+  const w = cycWindow(e, now);
+  if (now < w.from) return "upcoming";
+  if (now > w.to) return "ended";
+  return "open";
+}
+
+// Tên quà đọc từ catalog vật phẩm của admin (lib/catalog.js qua /api/mail/catalog) — không cần client.
+function cycRewardName(type, id) {
+  const rows = rewardRows[Number(type)];
+  const hit = rows && rows.find((x) => x.id === Number(id));
+  return hit ? hit.name : "#" + id;
+}
+function cycRewardText(r) {
+  const meta = REWARD_TYPES.find((t) => t.type === Number(r.type));
+  if (!meta) return "#" + r.type;
+  if (!meta.picker) return meta.label + " ×" + fmt(r.amount);
+  return cycRewardName(r.type, r.item_id) + " ×" + fmt(r.amount);
+}
+function cycRewardsCell(list) {
+  if (!list || !list.length) return '<span class="muted">—</span>';
+  return list.map((r) => esc(cycRewardText(r))).join(" · ");
+}
+// Nạp tên của 3 bảng vật phẩm có ô chọn (một lần/trang); xong thì vẽ lại phần đang hiện.
+function primeCycCatalog(after) {
+  Promise.all([loadCatalog(1), loadCatalog(2), loadCatalog(12)]).then(() => { if (after) after(); }).catch(() => {});
+}
+function cycKindLabel(kind) {
+  const k = CYC.meta && CYC.meta.kinds.find((x) => x.kind === Number(kind));
+  return k ? "kind " + k.kind + " · thẻ " + k.card + " " + k.card_title : "kind " + kind;
+}
+function cycKindOptions(cur) {
+  return (CYC.meta ? CYC.meta.kinds : []).map((k) => '<option value="' + k.kind + '"' +
+    (Number(k.kind) === Number(cur) ? " selected" : "") + ">" + k.kind + " — thẻ " + k.card + " " + esc(k.card_title) + "</option>").join("");
+}
+
+// Nhóm sự kiện theo kind + tên chính (phần trước ";" = một chuỗi mốc của người chơi).
+function cycBuildGroups(rows, now) {
+  const map = new Map();
+  for (const e of rows) {
+    const name = String(e.title || "").split(";")[0].trim();
+    const key = Number(e.kind) + "|" + name;
+    if (!map.has(key)) map.set(key, { key, kind: Number(e.kind), title: name, sort: Number(e.sort) || 0, rows: [] });
+    map.get(key).rows.push(e);
+  }
+  const out = Array.from(map.values());
+  for (const g of out) {
+    g.rows.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+    g.phases = g.rows.map((e) => cycPhase(e, now));
+    g.phase = g.phases.includes("open") ? "open" : g.phases.includes("upcoming") ? "upcoming" : "ended";
+  }
+  out.sort((a, b) => (b.sort - a.sort) || (b.kind - a.kind) || a.title.localeCompare(b.title));
+  return out;
+}
+
+function renderCycGroups() {
+  const box = $("#cycGroups");
+  if (!box) return;
+  const now = Math.floor(Date.now() / 1000);
+  const groups = cycBuildGroups(CYC.rows, now);
+  const filters = [["all", "Tất cả"], ["open", "Đang mở"], ["upcoming", "Sắp mở"], ["ended", "Đã hết"]];
+  const shown = groups.filter((g) => CYC_UI.filter === "all" || g.rows.some((e) => cycPhase(e, now) === CYC_UI.filter));
+  box.innerHTML = '<div class="toolbar"><span class="muted">' + groups.length + " nhóm · " + CYC.rows.length + " sự kiện</span>" +
+    filters.map((f) => '<button type="button" class="btn btn-sm' + (CYC_UI.filter === f[0] ? " btn-primary" : "") +
+      '" data-cycf="' + f[0] + '">' + f[1] + "</button>").join("") + "</div>" +
+    (shown.length ? shown.map((g) => {
+      const openRows = g.rows.filter((e) => cycPhase(e, now) === "open").length;
+      return '<details class="cyc-grp" open style="border:1px solid #1d3040;border-radius:8px;padding:8px 10px;margin-top:8px">' +
+        '<summary style="cursor:pointer"><b>' + esc(g.title || "(không tên)") + "</b> " +
+        '<span class="muted">' + esc(cycKindLabel(g.kind)) + " · " + g.rows.length + " mốc · " + openRows + " đang mở</span> " +
+        badge(CYC_PHASE_LABEL[g.phase], g.phase === "open" ? "ok" : g.phase === "upcoming" ? "admin" : "bad") + "</summary>" +
+        '<div class="toolbar" style="margin-top:6px"><button type="button" class="btn btn-sm" data-dup="' + g.rows[0].id +
+        '" data-dup-mode="chain"' + (canWrite() ? "" : " disabled") + ">Nhân bản cả chuỗi (" + g.rows.length + " mốc)</button></div>" +
+        '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Mốc</th><th>Điều kiện</th><th>Thời gian</th><th>Quà</th><th></th></tr></thead><tbody>' +
+        g.rows.map((e) => {
+          const w = cycWindow(e, now);
+          return "<tr><td class=\"num\">" + e.id + "</td><td><b>" + esc(String(e.title || "").split(";").slice(1).join(";") || "—") +
+            "</b></td><td>" + esc(e.conditions) + "</td><td class=\"nowrap\">" + dt(w.from * 1000) + " → " + dt(w.to * 1000) +
+            "</td><td>" + cycRewardsCell(e.rewards) + "</td><td><button type=\"button\" class=\"btn btn-sm\" data-dup=\"" + e.id +
+            '" data-dup-mode="event"' + (canWrite() ? "" : " disabled") + ">Nhân bản</button></td></tr>";
+        }).join("") + "</tbody></table></div></details>";
+    }).join("") : '<div class="empty">Không có sự kiện nào ở mức lọc này.</div>');
+  $$("#cycGroups [data-cycf]").forEach((b) => b.addEventListener("click", () => {
+    CYC_UI.filter = b.dataset.cycf;
+    renderCycGroups();
+  }));
+  $$("#cycGroups [data-dup]").forEach((b) => b.addEventListener("click", () => openCycDupModal(Number(b.dataset.dup), b.dataset.dupMode)));
+}
+
+// Nhân bản 1 sự kiện hoặc cả chuỗi sang khoảng thời gian khác / kind khác; id mới do server tự cấp.
+function openCycDupModal(seedId, mode) {
+  if (!guardWrite()) return;
+  const seed = CYC.rows.find((e) => Number(e.id) === Number(seedId));
+  if (!seed) return toast("Không thấy sự kiện #" + seedId, true);
+  const name = String(seed.title || "").split(";")[0].trim();
+  const src = mode === "chain"
+    ? CYC.rows.filter((e) => Number(e.kind) === Number(seed.kind) && String(e.title || "").split(";")[0].trim() === name)
+    : [seed];
+  const dFrom = Math.min.apply(null, src.map((e) => Number(e.from) || 0));
+  const dTo = Math.max.apply(null, src.map((e) => Number(e.to) || 0));
+  const len = Math.max(60, dTo - dFrom + 60);
+  const nFrom = dFrom + len, nTo = dTo + len;      // mặc định: chu kỳ kế tiếp (tuần sau với cycle week)
+  openModal({
+    title: "Nhân bản " + (mode === "chain" ? "cả chuỗi (" + src.length + " mốc)" : "sự kiện #" + seed.id),
+    body: '<p class="card-sub">' + (mode === "chain" ? "Chuỗi" : "Sự kiện") + ': <b>' + esc(seed.title || "") +
+      "</b> · " + esc(cycKindLabel(seed.kind)) + "</p>" +
+      '<div class="toolbar"><div class="field grow"><label for="dupFrom">Bắt đầu mới (giờ VN)</label>' +
+      '<input id="dupFrom" maxlength="16" value="' + esc(cycVnText(nFrom)) + '"></div>' +
+      '<div class="field grow"><label for="dupTo">Kết thúc mới (giờ VN)</label>' +
+      '<input id="dupTo" maxlength="16" value="' + esc(cycVnText(nTo)) + '"></div></div>' +
+      '<div class="field" style="margin-top:10px"><label for="dupKind">kind mới (để trống = giữ nguyên)</label>' +
+      '<select id="dupKind"><option value="">— giữ nguyên (' + seed.kind + ") —</option>" + cycKindOptions(seed.kind) + "</select></div>" +
+      '<div class="field" style="margin-top:10px"><label for="dupReason">Lý do (bắt buộc)</label>' +
+      '<input id="dupReason" maxlength="300" placeholder="vd: mở lại chuỗi tuần sau theo kế hoạch"></div>',
+    okLabel: "Nhân bản",
+    onOk: async () => {
+      const from = cycVnParse($("#dupFrom").value), to = cycVnParse($("#dupTo").value);
+      const reason = $("#dupReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      if (from <= 0 || to <= 0) throw new Error("Nhập đủ thời gian bắt đầu/kết thúc (giờ VN, vd 2026-11-02 00:00)");
+      if (to <= from) throw new Error("Thời gian kết thúc phải sau thời gian bắt đầu");
+      const kind = $("#dupKind").value;
+      const out = await api("/api/cycle/duplicate", { method: "POST", body: { ids: src.map((e) => e.id), mode, from, to, kind: kind === "" ? null : Number(kind), reason } });
+      toast("Đã nhân bản " + out.created.length + " sự kiện (id " + out.created.map((e) => e.id).join(", ") + ")");
+      await pageCycle(CYC.pageMeta);
+    },
+  });
+}
+
+// Form "Tạo chuỗi mốc": một lần nhập chung + bảng dòng mốc; lưu MỘT lần.
+function openCycChainModal() {
+  if (!guardWrite()) return;
+  const now = Math.floor(Date.now() / 1000);
+  const dayStart = Math.floor((now + 7 * 3600) / 86400) * 86400 - 7 * 3600;   // 00:00 giờ VN hôm nay
+  const rows = [{ label: "Mốc 1", conditions: "1", rewards: [{ type: 3, item_id: 0, amount: 1000 }] }];
+  let previewOn = false;
+
+  const paint = () => {
+    const box = $("#chRows");
+    if (!box) return;
+    box.innerHTML = rows.map((r, i) => {
+      return '<div class="card" data-mi="' + i + '" style="background:#101a25;margin-top:8px">' +
+        '<div class="toolbar"><div class="field grow"><label>Nhãn mốc (dòng phụ sau ";")</label>' +
+        '<input class="mi-label" maxlength="80" value="' + esc(r.label) + '"></div>' +
+        '<div class="field"><label>conditions (mốc nhận)</label>' +
+        '<input class="mi-cond" maxlength="60" value="' + esc(r.conditions) + '" style="width:150px" placeholder="vd 100 hoặc 3,1"></div>' +
+        '<button type="button" class="btn btn-sm btn-danger" data-midel="' + i + '">Xoá mốc</button></div>' +
+        '<div class="field" style="margin-top:6px"><label>Quà riêng của mốc</label><div id="chRw' + i + '"></div></div>' +
+        "</div>";
+    }).join("") || '<div class="empty">Chưa có mốc nào.</div>';
+    rows.forEach((r, i) => mountRewards("chRw" + i, r.rewards, { empty: true, search: true }));
+    $$("#chRows [data-midel]").forEach((b) => b.addEventListener("click", () => {
+      collect();
+      rows.splice(Number(b.dataset.midel), 1);
+      paint();
+      if (previewOn) renderPreview();
+    }));
+    if (previewOn) renderPreview();
+  };
+
+  const collect = () => {
+    $$("#chRows [data-mi]").forEach((el, i) => {
+      rows[i].label = el.querySelector(".mi-label").value.trim();
+      rows[i].conditions = el.querySelector(".mi-cond").value.trim();
+      rows[i].rewards = collectRewards("chRw" + i);
+    });
+    return rows;
+  };
+
+  const base = () => ({
+    title: $("#chTitle").value.trim(),
+    kind: Number($("#chKind").value),
+    types: Number($("#chTypes").value),
+    cycle: $("#chCycle").value,
+    from: cycVnParse($("#chFrom").value),
+    to: cycVnParse($("#chTo").value),
+    sort: Number($("#chSort").value || 0),
+    content: $("#chContent").value.trim(),
+    why: $("#chWhy").value.trim(),
+  });
+
+  const renderPreview = () => {
+    collect();
+    const b = base();
+    const box = $("#chPreview");
+    if (!box) return;
+    box.innerHTML = '<h4 style="margin:10px 0 6px">Xem trước — ' + rows.length + " sự kiện, mỗi mốc một sự kiện</h4>" +
+      '<div class="table-wrap"><table><thead><tr><th>#</th><th>Tên hiện trong màn Hoạt động</th><th>Điều kiện</th><th>Quà (tên × số lượng)</th></tr></thead><tbody>' +
+      rows.map((r, i) => "<tr><td class=\"num\">" + (i + 1) + "</td><td><b>" + esc(b.title || "(chưa nhập tên)") +
+        "; " + esc(r.label || "Mốc " + (i + 1)) + "</b></td><td>" + esc(r.conditions || "—") + "</td><td>" +
+        cycRewardsCell(r.rewards) + "</td></tr>").join("") + "</tbody></table></div>" +
+      '<p class="card-sub">Thời gian: ' + esc(cycVnText(b.from) || "?") + " → " + esc(cycVnText(b.to) || "?") +
+      " (giờ VN) · " + esc($("#chCycle").value) + " · " + esc(cycKindLabel(b.kind)) + "</p>";
+  };
+
+  openModal({
+    title: "Tạo chuỗi mốc — một lần lưu ra N sự kiện",
+    body:
+      '<p class="card-sub">Nhập chung tên/kind/types/chu kỳ/thời gian/nội dung MỘT lần, rồi thêm từng dòng mốc ' +
+      "(conditions + quà riêng). Mỗi mốc thành một sự kiện cùng tên/kind/giờ, id tự cấp liên tiếp.</p>" +
+      '<div class="toolbar"><div class="field grow"><label for="chTitle">Tên chuỗi</label>' +
+      '<input id="chTitle" maxlength="200" placeholder="vd 2026 - 7D Login"></div>' +
+      '<div class="field"><label for="chKind">kind</label><select id="chKind">' + cycKindOptions((CYC.meta.cards[0].kinds[0])) + "</select></div>" +
+      '<div class="field"><label for="chTypes">types</label><select id="chTypes">' +
+      CYC.meta.types.map((t) => '<option value="' + t.types + '"' + (t.types === 7 ? " selected" : "") + ">" + t.types + " — " + esc(t.label) + "</option>").join("") + "</select></div></div>" +
+      '<div class="toolbar"><div class="field"><label for="chCycle">Chu kỳ</label><select id="chCycle">' +
+      CYC.meta.cycles.map((c) => '<option value="' + esc(c.cycle) + '"' + (c.cycle === "week" ? " selected" : "") + ">" + esc(c.cycle) + " — " + esc(c.label) + "</option>").join("") + "</select></div>" +
+      '<div class="field"><label for="chFrom">Bắt đầu (giờ VN)</label><input id="chFrom" maxlength="16" value="' + esc(cycVnText(dayStart)) + '" style="width:150px"></div>' +
+      '<div class="field"><label for="chTo">Kết thúc (giờ VN)</label><input id="chTo" maxlength="16" value="' + esc(cycVnText(dayStart + 7 * 86400 - 60)) + '" style="width:150px"></div>' +
+      '<div class="field"><label for="chSort">sort</label><input id="chSort" type="number" min="0" step="1" value="0" style="width:90px"></div></div>' +
+      '<div class="field"><label for="chContent">Nội dung hiện trong màn Hoạt động</label><input id="chContent" maxlength="1000"></div>' +
+      '<div class="field"><label for="chWhy">Ghi chú nội bộ (why)</label><input id="chWhy" maxlength="500"></div>' +
+      '<div class="toolbar" style="margin-top:10px"><b>Danh sách mốc</b>' +
+      '<button type="button" class="btn btn-sm" id="chAdd">+ Thêm mốc</button>' +
+      '<button type="button" class="btn btn-sm" id="chPreviewBtn">Xem trước</button></div>' +
+      '<div id="chRows"></div><div id="chPreview"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="chReason">Lý do (bắt buộc)</label>' +
+      '<input id="chReason" maxlength="300" placeholder="vd: mở chuỗi 7 mốc theo kế hoạch tuần"></div>',
+    okLabel: "Lưu chuỗi",
+    onOk: async () => {
+      collect();
+      const b = base();
+      const reason = $("#chReason").value.trim();
+      if (!b.title) throw new Error("Nhập tên chuỗi");
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      if (!b.from || !b.to) throw new Error("Nhập đủ thời gian bắt đầu/kết thúc (giờ VN)");
+      if (b.to <= b.from) throw new Error("Thời gian kết thúc phải sau thời gian bắt đầu");
+      if (!rows.length) throw new Error("Thêm ít nhất một mốc");
+      const out = await api("/api/cycle/chain", { method: "POST", body: { base: b, milestones: rows, reason } });
+      toast("Đã tạo " + out.created.length + " sự kiện: id " + out.created.map((e) => e.id).join(", "));
+      await pageCycle(CYC.pageMeta);
+    },
+  });
+  paint();
+  $("#chAdd").addEventListener("click", () => {
+    collect();
+    rows.push({ label: "Mốc " + (rows.length + 1), conditions: String(rows.length + 1), rewards: [{ type: 3, item_id: 0, amount: 1000 }] });
+    paint();
+  });
+  $("#chPreviewBtn").addEventListener("click", () => { previewOn = true; renderPreview(); });
+  primeCycCatalog(() => { if (previewOn) renderPreview(); });
+}
+
+// Giờ VN của form (cùng công thức với form sửa từng sự kiện bên trên).
+function cycVnText(sec) {
+  if (!Number(sec)) return "";
+  const d = new Date(Number(sec) * 1000 + 7 * 3600 * 1000);
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate()) + " " +
+    p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+}
+function cycVnParse(txt) {
+  const m = String(txt || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
+  if (!m) return 0;
+  return Math.floor((Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0)) - 7 * 3600 * 1000) / 1000);
+}
+// Gắn nút "Tạo chuỗi mốc" + vẽ danh sách nhóm (gọi từ pageCycle sau khi dựng thẻ).
+function mountCycleTools() {
+  const b = $("#cycChainBtn");
+  if (b) b.addEventListener("click", openCycChainModal);
+  renderCycGroups();
+  primeCycCatalog(renderCycGroups);
+}
+
+// ============================================================================
+// T31 (#178): BẢO TRÌ TẤT CẢ SERVER (chỉ owner)
+// ============================================================================
+function isOwner() { return !!(state.admin && state.admin.role === "owner"); }
+let mtTimer = null;
+
+async function loadMaintenance() {
+  const box = $("#mtBox");
+  if (!box) return;
+  const d = await api("/api/maintenance");
+  const job = d.job;
+  const owner = isOwner();
+  let html = '<h3>Bảo trì toàn bộ server</h3>';
+  if (!owner) {
+    html += '<p class="card-sub">Chỉ <b>owner</b> được bấm bảo trì toàn bộ. Vai trò hiện tại: <b>' +
+      esc(state.admin ? state.admin.role : "?") + "</b> — dùng nút \"Đổi trạng thái\" từng server bên dưới nếu cần.</p>";
+  } else if (job && job.phase === "scheduled") {
+    html += '<p class="card-sub">Đang đếm ngược tới <b>' + dt(job.end_at) + "</b> (còn " + job.remaining_sec +
+      " giây). Chữ chạy cho mọi người: <b>" + esc(job.notice) + "</b> — nhắc lại mỗi phút.</p>" +
+      '<div class="toolbar"><button type="button" class="btn btn-danger" id="mtCancel">Huỷ đếm ngược</button></div>';
+  } else if (job && job.phase === "maintenance") {
+    html += '<p class="card-sub">Đang <b>bảo trì toàn bộ</b>: ' + fmt(job.servers_changed) + " server đã chuyển, người chơi bị ngắt, Login bị từ chối mã 7. Thông báo: <b>" +
+      esc(job.notice) + "</b>.</p>" +
+      '<div class="toolbar"><button type="button" class="btn btn-primary" id="mtReopen">Mở lại tất cả</button></div>';
+  } else {
+    const notOpen = Object.keys(d.servers.by_status || {}).some((k) => k !== "open");
+    html += '<p class="card-sub">Bấm nút dưới đây để: đẩy chữ chạy tới mọi người đang online (nhắc lại mỗi phút) → hết giờ chuyển ' +
+      '<b>mọi</b> server sang Bảo trì → game ghi xong dữ liệu rồi ngắt mọi người chơi (Login từ chối mã 7). ' +
+      "Dùng nút này TRƯỚC khi chạy <code>update.sh</code> khi thay đổi lớn.</p>" +
+      '<div class="toolbar"><button type="button" class="btn btn-primary" id="mtStart">Bảo trì tất cả server</button>' +
+      (notOpen ? '<button type="button" class="btn" id="mtReopen">Mở lại tất cả</button>' : "") + "</div>";
+  }
+  html += '<p class="card-sub">Trạng thái hiện tại: ' + Object.keys(d.servers.by_status || {})
+    .map((k) => esc(k) + " " + fmt(d.servers.by_status[k])).join(" · ") + " / " + fmt(d.servers.total) + " server.</p>";
+  box.innerHTML = html;
+  const bind = (sel, fn) => { const b = $(sel); if (b) b.addEventListener("click", fn); };
+  bind("#mtStart", openMaintenanceModal);
+  bind("#mtCancel", openMaintenanceCancelModal);
+  bind("#mtReopen", openMaintenanceReopenModal);
+  if (mtTimer) { clearTimeout(mtTimer); mtTimer = null; }
+  if (job && job.phase === "scheduled") mtTimer = setTimeout(() => loadMaintenance().catch(() => {}), 10000);
+}
+
+function openMaintenanceModal() {
+  if (!guardWrite()) return;
+  const auto = (n) => (n > 0 ? "Máy chủ bảo trì sau " + n + " phút" : "Máy chủ bảo trì ngay bây giờ");
+  openModal({
+    title: "Bảo trì tất cả server",
+    danger: true,
+    body: '<p class="card-sub">Mọi server chuyển Bảo trì, người đang chơi nhận câu thông báo rồi bị ngắt. ' +
+      "Dữ liệu vừa đổi được ghi xong trước khi ngắt.</p>" +
+      '<div class="field"><label for="mtNotice">Thông báo cho người chơi</label>' +
+      '<input id="mtNotice" maxlength="300" value="' + esc(auto(0)) + '"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="mtMinutes">Đếm ngược (phút, 0 = ngay)</label>' +
+      '<input id="mtMinutes" type="number" min="0" max="1440" step="1" value="0"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="mtReason">Lý do (bắt buộc)</label>' +
+      '<input id="mtReason" maxlength="300" placeholder="vd: bảo trì để chạy update.sh bản 1.0.6"></div>',
+    okLabel: "Bắt đầu bảo trì",
+    onOk: async () => {
+      const minutes = Number($("#mtMinutes").value || 0);
+      const reason = $("#mtReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) throw new Error("Số phút phải trong 0..1440");
+      const notice = $("#mtNotice").value.trim() || auto(minutes);
+      await api("/api/maintenance/start", { method: "POST", body: { minutes, notice, reason } });
+      toast(minutes > 0 ? "Đã hẹn bảo trì sau " + minutes + " phút" : "Đã bắt đầu bảo trì toàn bộ");
+      await loadServers();
+    },
+  });
+  const min = $("#mtMinutes");
+  const note = $("#mtNotice");
+  min.addEventListener("input", () => {
+    const n = Number(min.value || 0);
+    if (!note.value.trim() || /^Máy chủ bảo trì (sau \d+ phút|ngay bây giờ)$/.test(note.value.trim())) note.value = auto(n);
+  });
+}
+
+function openMaintenanceCancelModal() {
+  if (!guardWrite()) return;
+  openModal({
+    title: "Huỷ đếm ngược bảo trì",
+    body: '<p class="card-sub">Huỷ lịch: KHÔNG ai bị ngắt, các server giữ nguyên trạng thái hiện tại.</p>' +
+      '<div class="field"><label for="mtCancelReason">Lý do (bắt buộc)</label><input id="mtCancelReason" maxlength="300"></div>',
+    okLabel: "Huỷ lịch",
+    onOk: async () => {
+      const reason = $("#mtCancelReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/maintenance/cancel", { method: "POST", body: { reason } });
+      toast("Đã huỷ đếm ngược bảo trì");
+      await loadServers();
+    },
+  });
+}
+
+function openMaintenanceReopenModal() {
+  if (!guardWrite()) return;
+  openModal({
+    title: "Mở lại tất cả server",
+    body: '<p class="card-sub">Mọi server về trạng thái Mở; người chơi đăng nhập lại được.</p>' +
+      '<div class="field"><label for="mtReopenReason">Lý do (bắt buộc)</label><input id="mtReopenReason" maxlength="300"></div>',
+    okLabel: "Mở lại tất cả",
+    onOk: async () => {
+      const reason = $("#mtReopenReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      const out = await api("/api/maintenance/reopen", { method: "POST", body: { reason } });
+      toast("Đã mở lại " + (out.servers || []).length + " server");
+      await loadServers();
+    },
   });
 }
 

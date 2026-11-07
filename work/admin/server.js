@@ -28,6 +28,8 @@ const giftcodes = require("./api/giftcodes");
 const announcements = require("./api/announcements");
 const servers = require("./api/servers");
 const cycle = require("./api/cycle");
+// T31 (#178): bảo trì TOÀN BỘ server (chữ chạy → ngắt socket → chặn Login), chỉ owner.
+const maintenance = require("./api/maintenance");
 const recharge = require("./api/recharge");
 const battlepass = require("./api/battlepass");
 const settings = require("./api/settings");
@@ -90,6 +92,14 @@ const ROUTES = [
   ["POST", /^\/api\/servers\/hidden$/, servers.setHidden, "gm"],
   ["GET", /^\/api\/cycle$/, cycle.overview, "viewer"],
   ["POST", /^\/api\/cycle\/events$/, cycle.writeEvents, "gm"],
+  // T31 (#177): tạo NHIỀU mốc một lần + nhân bản 1 sự kiện/cả chuỗi — vẫn đi qua writeEvents.
+  ["POST", /^\/api\/cycle\/chain$/, cycle.chain, "gm"],
+  ["POST", /^\/api\/cycle\/duplicate$/, cycle.duplicate, "gm"],
+  // T31 (#178): bảo trì toàn bộ — chỉ owner được bấm.
+  ["GET", /^\/api\/maintenance$/, maintenance.overview, "viewer"],
+  ["POST", /^\/api\/maintenance\/start$/, maintenance.start, "owner"],
+  ["POST", /^\/api\/maintenance\/cancel$/, maintenance.cancel, "owner"],
+  ["POST", /^\/api\/maintenance\/reopen$/, maintenance.reopen, "owner"],
   ["GET", /^\/api\/recharge$/, recharge.list, "viewer"],
   ["POST", /^\/api\/recharge\/grant$/, recharge.grant, "gm"],
   ["GET", /^\/api\/battlepass$/, battlepass.list, "viewer"],

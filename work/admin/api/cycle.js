@@ -195,4 +195,135 @@ async function writeEvents(ctx) {
   });
 }
 
-module.exports = { overview, writeEvents, readEvents, resets, EVENTS_FILE };
+// ---------- T31 (#177): TẠO CHUỖI MỐC + NHÂN BẢN — vẫn chỉ một đường ghi ----------
+// Người chơi thấy MỖI MỐC là MỘT sự kiện (cùng tên/kind/giờ, khác `conditions` + quà): xem chuỗi
+// "2026 - 7D Login" (108001..108007), "Nạp Mỗi Ngày" (184001..184010), "VIP Pack" (206001..206012).
+// Vì vậy hai lời gọi dưới đây chỉ là lớp DỰNG DANH SÁCH rồi chuyển nguyên cho `writeEvents`: kiểm luật
+// (events_schema), ghi file nguyên tử, nhật ký GM và NOTIFY vẫn đúng một đường như sửa tay.
+const CHAIN_MAX = 50;
+
+// ID kế tiếp theo ĐÚNG quy ước id đang có trong file cho cùng kind. Quy ước của file: id = kind +
+// hậu tố thứ tự bắt đầu từ 1 (1080 -> 108001, 220 -> 220001, 4003 -> 4003001), nên id mới là id LỚN
+// NHẤT của kind đó + 1 (giữ nguyên số chữ số đang dùng, không đụng id của kind khác). Kind chưa có
+// sự kiện nào thì lấy 6 chữ số — quy ước của 24/25 kind trong file (hai ngoại lệ 1000/4003 dùng 7
+// chữ số; chưa xác định được quy tắc nào khác ngoài "kind + hậu tố", xem báo cáo).
+function nextIds(events, kind, count) {
+  const same = events.filter((e) => Number(e && e.kind) === Number(kind))
+    .map((e) => Number(e.id)).filter((n) => Number.isInteger(n) && n > 0);
+  let id = same.length ? Math.max.apply(null, same) + 1
+    : Number(kind) * Math.pow(10, Math.max(1, 6 - String(Number(kind)).length)) + 1;
+  const used = new Set(events.map((e) => Number(e && e.id)));
+  const out = [];
+  while (out.length < count) {
+    if (!used.has(id)) { out.push(id); used.add(id); }
+    id += 1;
+  }
+  return out;
+}
+
+// Quà từ form -> đúng shape ActiveItem. Giá trị rác vẫn để nguyên cho events_schema báo lỗi tiếng Việt
+// (không tự bịa id / không tự bỏ dòng sai của GM).
+function normRewards(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((r) => ({
+    type: Number(r && r.type),
+    item_id: Number((r && r.item_id) || 0),
+    amount: Number((r && r.amount) || 0),
+  }));
+}
+
+// Tên đầy đủ của một mốc: "Tên chuỗi;Nhãn mốc" — client tách dòng phụ bằng ";" (cùng quy ước file game,
+// vd "2026 - 7D Login;Day 1").
+function milestoneTitle(base, label, index) {
+  const sub = String(label === undefined || label === null ? "" : label).trim();
+  return base + ";" + (sub || "Mốc " + (index + 1));
+}
+
+// 1) Tạo chuỗi: một form (tên/kind/types/chu kỳ/from/to/nội dung) + N dòng mốc (conditions + quà riêng)
+//    -> N sự kiện id liên tiếp, lưu MỘT lần (một lần kiểm luật + một dòng nhật ký + một NOTIFY).
+async function chain(ctx) {
+  const b = ctx.body || {};
+  const reason = bodyText(b, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
+  const base = b.base || {};
+  const title = bodyText(base, "title", 200);
+  if (title.length < 2) throw httpError(400, "Nhập tên chuỗi (ít nhất 2 ký tự)");
+  const kind = Number(base.kind);
+  if (!Number.isInteger(kind) || kind <= 0) throw httpError(400, "Chọn loại sự kiện (kind)");
+  const types = Number(base.types);
+  if (!Number.isInteger(types) || types <= 0) throw httpError(400, "Chọn kiểu tiến trình (types)");
+  const cycle = String(base.cycle || "week");
+  const from = Number(base.from) || 0;
+  const to = Number(base.to) || 0;
+  if (from <= 0 || to <= 0) throw httpError(400, "Nhập thời gian bắt đầu và kết thúc của chuỗi");
+  if (to <= from) throw httpError(400, "Thời gian kết thúc phải sau thời gian bắt đầu");
+  const rows = Array.isArray(b.milestones) ? b.milestones : [];
+  if (!rows.length) throw httpError(400, "Chuỗi phải có ít nhất một mốc");
+  if (rows.length > CHAIN_MAX) throw httpError(400, "Mỗi chuỗi tối đa " + CHAIN_MAX + " mốc (đang nhập " + rows.length + ")");
+  const cur = readEvents();
+  if (!cur.present) {
+    throw httpError(409, "Chưa có " + EVENTS_FILE + " — không tạo file mới trên đường dẫn này. " +
+      "Đặt GAME_EVENTS_FILE để trỏ tới file lịch sự kiện cần sửa.");
+  }
+  const ids = nextIds(cur.events, kind, rows.length);
+  const created = rows.map((r, i) => ({
+    id: ids[i], kind, types, sort: Number(base.sort) || 0, cycle, from, to,
+    title: milestoneTitle(title, r && r.label, i),
+    content: bodyText(base, "content", 1000),
+    conditions: String((r && r.conditions) === undefined ? "" : r.conditions).trim(),
+    rewards: normRewards(r && r.rewards),
+    why: bodyText(base, "why", 500),
+  }));
+  const out = await writeEvents(Object.assign({}, ctx, {
+    body: { events: cur.events.concat(created), reason, reset_hour: b.reset_hour },
+  }));
+  return Object.assign(out, { created });
+}
+
+// 2) Nhân bản sang khoảng thời gian khác / kind khác, id mới tự cấp. `mode` = "event" (đúng các id đã
+//    chọn) hoặc "chain" (mọi sự kiện CÙNG kind + CÙNG tên chính của sự kiện mẫu — đúng cách người chơi
+//    thấy một chuỗi mốc). Nội dung/quà giữ nguyên, chỉ đổi id + from/to + kind (nếu chọn).
+async function duplicate(ctx) {
+  const b = ctx.body || {};
+  const reason = bodyText(b, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
+  const mode = String(bodyText(b, "mode", 10) || "event") === "chain" ? "chain" : "event";
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  if (!ids.length) throw httpError(400, "Chọn sự kiện cần nhân bản");
+  const from = Number(b.from) || 0;
+  const to = Number(b.to) || 0;
+  if (from <= 0 || to <= 0) throw httpError(400, "Nhập khoảng thời gian MỚI (bắt đầu và kết thúc)");
+  if (to <= from) throw httpError(400, "Thời gian kết thúc phải sau thời gian bắt đầu");
+  const kindRaw = b.kind;
+  const kind = kindRaw === undefined || kindRaw === null || kindRaw === "" ? null : Number(kindRaw);
+  if (kind !== null && (!Number.isInteger(kind) || kind <= 0)) throw httpError(400, "kind mới phải là số nguyên > 0");
+  const cur = readEvents();
+  if (!cur.present) {
+    throw httpError(409, "Chưa có " + EVENTS_FILE + " — không tạo file mới trên đường dẫn này. " +
+      "Đặt GAME_EVENTS_FILE để trỏ tới file lịch sự kiện cần sửa.");
+  }
+  const byId = new Map(cur.events.map((e) => [Number(e.id), e]));
+  let src;
+  if (mode === "chain") {
+    const seed = byId.get(ids[0]);
+    if (!seed) throw httpError(404, "Không tìm thấy sự kiện #" + ids[0]);
+    const key = (e) => Number(e.kind) + "|" + String(e.title || "").split(";")[0].trim();
+    src = cur.events.filter((e) => key(e) === key(seed));
+  } else {
+    src = ids.map((id) => byId.get(id)).filter(Boolean);
+    if (src.length !== ids.length) throw httpError(404, "Có sự kiện không tồn tại trong lịch hiện tại");
+  }
+  if (!src.length) throw httpError(400, "Không có sự kiện nào để nhân bản");
+  if (src.length > CHAIN_MAX) throw httpError(400, "Mỗi lần nhân bản tối đa " + CHAIN_MAX + " sự kiện (đang chọn " + src.length + ")");
+  const newKind = kind === null ? Number(src[0].kind) : kind;
+  const newIds = nextIds(cur.events, newKind, src.length);
+  const created = src.map((e, i) => Object.assign({}, e, {
+    id: newIds[i], kind: newKind, from, to,
+  }));
+  const out = await writeEvents(Object.assign({}, ctx, {
+    body: { events: cur.events.concat(created), reason, reset_hour: b.reset_hour },
+  }));
+  return Object.assign(out, { created, mode, kind: newKind });
+}
+
+module.exports = { overview, writeEvents, readEvents, resets, chain, duplicate, nextIds, EVENTS_FILE };
