@@ -37,6 +37,8 @@ const NAV = [
     group: "Vận hành", items: [
       { id: "servers", label: "Đóng / mở server", icon: "power" },
       { id: "cycle", label: "Chu kỳ", icon: "clock" },
+      // T31 (#176): thông số server đổi được không cần restart.
+      { id: "tunables", label: "Thông số server", icon: "gear" },
       { id: "announce", label: "Thông báo", icon: "megaphone" },
     ],
   },
@@ -91,6 +93,8 @@ const PAGE_TITLE = {
   recharge: ["Nạp & các gói", "Xem gói nạp, đơn nạp và cấp gói thủ công có lý do"],
   battlepass: ["Quà Battle Pass", "Xem trạng thái Battle Pass và cấp tay có lý do"],
   setting: ["Thiết lập GM", "Tài khoản quản trị, mật khẩu và thông tin môi trường"],
+  // T31 (#176)
+  tunables: ["Thông số server", "Giây hồi thể lực/điểm kỹ năng, lượt/ngày, CD, giờ phát thư, hệ số rơi — đổi không cần restart"],
 };
 
 // ---------- tiny helpers ----------
@@ -353,11 +357,14 @@ async function pageAccounts(meta, keep) {
         '<input type="search" id="accQ" placeholder="tên đăng nhập, tên nhân vật hoặc ID" value="' + esc(st.q) + '"></div>' +
       '<button type="button" class="btn btn-primary" id="accSearch">Tìm</button></div>' +
       '<div id="accList"><div class="empty">Đang tải…</div></div></div>' +
+    // T31: form buff HÀNG LOẠT (public/t31.js) — một form áp cho nhiều nhân vật đã tick.
+    '<div id="bulkBox"></div>' +
     '<div id="accDetail"></div>';
   $("#accSearch").addEventListener("click", () => { st.q = $("#accQ").value.trim(); st.detailId = 0; loadAccountList(); });
   $("#accQ").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#accSearch").click(); });
   if (!keep) st.detailId = st.detailId || 0;
   await loadAccountList();
+  if (window.T31) await window.T31.renderBulk($("#bulkBox"));
   if (st.detailId) await loadAccountDetail(st.detailId);
 }
 
@@ -373,12 +380,15 @@ async function loadAccountList() {
     return;
   }
   box.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+    // T31 (#176): cột tick để buff hàng loạt (chọn tài khoản = chọn mọi nhân vật của tài khoản đó).
+    '<th title="Chọn tất cả trang này"><input type="checkbox" id="accPickAll"></th>' +
     // J86 #161: bỏ cột ID tài khoản — người chơi/GM chỉ thấy MỘT loại ID là ID nhân vật (chip).
     // accounts.id vẫn dùng nội bộ (data-id để mở chi tiết).
     "<th>Tên đăng nhập</th><th>Nhân vật</th><th>Đăng nhập cuối</th><th>IP</th><th>Trạng thái</th>" +
     "</tr></thead><tbody>" +
     st.list.map((a) =>
-      '<tr class="selectable" data-id="' + a.id + '"><td><b>' + accName(a) + "</b></td>" +
+      '<tr class="selectable" data-id="' + a.id + '"><td><input type="checkbox" class="accPick" data-acc="' + a.id + '"></td>' +
+      "<td><b>" + accName(a) + "</b></td>" +
       "<td>" + (a.characters.length
         ? a.characters.map((c) => '<span class="chip">' + esc(c.server_name.split(" ")[0]) + " · " + esc(c.name) + " · Lv" + c.level + " · ID " + c.id + "</span>").join(" ")
         : '<span class="muted">chưa có nhân vật</span>') + "</td>" +
@@ -387,7 +397,12 @@ async function loadAccountList() {
         ? badge("Đã xoá", "bad") + (a.purge_at ? ' <span class="muted nowrap">tự xoá ' + esc(dmy(a.purge_at)) + "</span>" : "")
         : a.banned ? badge("Đã khoá", "bad") : badge("Hoạt động", "ok")) + "</td></tr>"
     ).join("") + "</tbody></table></div>";
-  $$("#accList tbody tr").forEach((tr) => tr.addEventListener("click", () => loadAccountDetail(Number(tr.dataset.id))));
+  $$("#accList tbody tr").forEach((tr) => tr.addEventListener("click", (e) => {
+    // T31: tick chọn để buff hàng loạt KHÔNG mở chi tiết tài khoản.
+    if (e.target && e.target.classList && e.target.classList.contains("accPick")) return;
+    loadAccountDetail(Number(tr.dataset.id));
+  }));
+  if (window.T31) window.T31.afterList(st.list);
 }
 
 async function loadAccountDetail(id) {

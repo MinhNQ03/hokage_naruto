@@ -13,6 +13,9 @@ const CONFIG = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.js
 require("./achievement_tune").tune(CONFIG);
 // ONE place for refusal text/codes (T3q5) — see server/errors.js.
 const { E } = require("./errors");
+// T31 #176: thông số hồi thể lực (giây/điểm, số điểm mỗi chu kỳ, phần cộng thêm trần) đọc từ bảng
+// thông số server — mặc định đúng global_var INTERVAL_SP / PER_SP_ADD và trần level.init_sp như cũ.
+const TUNE = require("./tunables");
 
 const ADMIN = process.env.MOCK_ADMIN === "1";
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -408,9 +411,9 @@ function addTeamExp(n) {
 // (global_var INTERVAL_SP, PER_SP_ADD; trần = level[team_lv].init_sp — team_level.md mục 3).
 function staminaNow() {
   const now = Math.floor(Date.now() / 1000);
-  const interval = Number(GV.INTERVAL_SP) || 0;
-  const per = Number(GV.PER_SP_ADD) || 1;
-  const cap = (teamLevels[current.attr.team_lv] || {}).init_sp || 0;
+  const interval = TUNE.get("stamina.regen_seconds");
+  const per = TUNE.get("stamina.regen_per");
+  const cap = ((teamLevels[current.attr.team_lv] || {}).init_sp || 0) + TUNE.get("stamina.cap_bonus");
   const m = current.misc;
   if (!m.spTime) m.spTime = now;
   const sp = Number(current.attr.sp) || 0;

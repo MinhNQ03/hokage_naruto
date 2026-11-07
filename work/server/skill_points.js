@@ -2,11 +2,15 @@
 // Server dùng nó ở `handlers/zz_hero.js` (SkillUpgradeInfo / UpgradeSkill / addSkillPoints); GM sửa
 // điểm ở console (#160) nên hình dạng mặc định + luật cộng/bớt nằm ở MỘT chỗ, hai bên không lệch nhau.
 const S = require("./state");
+// T31 #176: giây/điểm và trần hồi tự động đọc từ bảng thông số server (work/server/tunables.js) — mặc
+// định vẫn đúng 60 s và công thức theo VIP như cũ; GM đổi được ở console, không cần restart.
+const TUNE = require("./tunables");
 
-const REGEN = 60; // giây mỗi điểm (client `SkillView.MAX_TIME_REMAIN`)
+const REGEN = 60; // giây mỗi điểm — MẶC ĐỊNH của tunable `skill_points.regen_seconds`
 // Trần HỒI TỰ ĐỘNG theo VIP (client `SkillView.MAX_SKILL_POINT`). Đây KHÔNG phải trần số điểm: GM cấp
 // vượt trần thì điểm vẫn hợp lệ, chỉ ngừng hồi thêm — không được kẹp về trần.
-const maxFor = (vip) => ((Number(vip) || 0) >= 5 ? 50 + (Number(vip) || 0) - 5 : 10);
+const maxFor = (vip) => ((Number(vip) || 0) >= 5 ? 50 + (Number(vip) || 0) - 5 : 10)
+  + TUNE.get("skill_points.cap_bonus");
 const maxPoints = () => maxFor(S.attr && S.attr.vip_lv);
 // Sentinel chống gõ nhầm ở console (cùng mức với admin/api/adjust.js), không phải luật game.
 const MAX_SENTINEL = 100000;
@@ -31,10 +35,11 @@ function leftOf(data, vip, now) {
 function regen() {
   const max = maxPoints();
   if (pts().left >= max) { pts().last = S.NOW(); return; }
-  const gained = Math.floor((S.NOW() - pts().last) / REGEN);
+  const regen = Math.max(1, TUNE.get("skill_points.regen_seconds"));
+  const gained = Math.floor((S.NOW() - pts().last) / regen);
   if (gained > 0) {
     pts().left = Math.min(max, pts().left + gained);
-    pts().last += gained * REGEN;
+    pts().last += gained * regen;
   }
 }
 

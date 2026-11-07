@@ -8,6 +8,7 @@ require("../vn_time");
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const NOW = () => Math.floor(Date.now() / 1000);
 const S = require("../state");
+const TUNE = require("../tunables");
 const { E } = require("../errors");
 // Hạn tự huỷ của cờ trạng thái tạm (mỏ khai thác quá hạn) — một bảng ở live_state.js.
 const LIVE = require("../live_state");
@@ -272,7 +273,8 @@ const noEndStart = (d) => ({ 10: 85000, 11: 90000, 12: 95000, 13: 100000, 14: 10
 // ---------- Treasure mining / plunder (PlunderVo) ----------
 // Luật của chế độ (thời gian khai thác 4 giờ, hạn mức mỏ/lượt, sản lượng) nằm ở MỘT chỗ:
 // server/mineral_state.js. Mining runs from create_time to plunder_time; can_pick becomes 1 when done.
-const DIG_SECONDS = MINERAL.DIG_SECONDS;
+// T31 #176: đọc QUA HÀM mỗi lần dùng — đổi `mineral.dig_seconds` ở console phải có tác dụng ngay.
+const DIG_SECONDS = () => MINERAL.digSeconds();
 const treasures = () => S.miscGet("treasures", () => []);
 let treasureSeq = 0;
 function treasureView(t) {
@@ -308,7 +310,7 @@ function npcTreasure() {
   return {
     id: 800000 + seq, player_id: 900000 + seq, player_name: "Ninja Làng " + ["Cát", "Sương", "Mây"][seq % 3],
     player_lv: lv, player_icon: 10010, fight_value: 2000 + lv * 400, types, status: 1, can_pick: 0, has_pick: 0,
-    create_time: NOW() - mined, plunder_time: NOW() - mined + DIG_SECONDS,
+    create_time: NOW() - mined, plunder_time: NOW() - mined + DIG_SECONDS(),
     hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv, quality: 3, has_awake: S.awakeFlag(3) }))),
   };
 }
@@ -577,7 +579,7 @@ module.exports = {
     const defenders = ids.map((id) => S.heroes[id]).filter(Boolean);
     const t = {
       id: 700000 + (++treasureSeq), player_id: S.currentPlayerId(), player_name: String(p.team_name || ""), player_lv: p.team_lv || 1, player_icon: p.icon || 10010,
-      fight_value: defenders.reduce((sum, h) => sum + S.heroPower(h), 0), types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS,
+      fight_value: defenders.reduce((sum, h) => sum + S.heroPower(h), 0), types, status: 1, has_pick: 0, create_time: NOW(), plunder_time: NOW() + DIG_SECONDS(),
       hero_ids: ids.join(","), heros: JSON.stringify(defenders),
     };
     treasures().push(t);

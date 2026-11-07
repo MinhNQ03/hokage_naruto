@@ -18,6 +18,7 @@
 // #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
 require("./vn_time");
 const S = require("./state");
+const TUNE = require("./tunables");
 const ACTIVITY = require("./activity_store");
 const mailStore = require("./mail_store");
 // Bang hội: state chung của server (guild_store.js) — tài nguyên bang + lượt trong ngày.
@@ -35,6 +36,8 @@ const RESET_HOUR = ACTIVITY.RESET_HOUR;
 
 // Thư thưởng hạng Đấu trường (thường) hằng ngày: LUẬT CHỦ GAME 2/11 (giờ Việt Nam) — chốt hạng và phát
 // thư lúc **20:00**. Hằng số này là MỘT nguồn giờ, dùng cho cả kỳ lẫn mốc tick (J81).
+// T31 #176: giá trị dưới đây là MẶC ĐỊNH của tunable `arena.mail_hour` / `dark_arena.mail_hour`;
+// `arenaMailDay`/`darkMailDay` đọc qua TUNE để đổi ở console có tác dụng ngay.
 const ARENA_MAIL_HOUR = 20;
 
 // Lôi Đài Kage (Shadow Arena): phát thư hạng lúc **21:00** giờ Việt Nam (luật chủ game 2/11). Kỳ dùng
@@ -323,8 +326,8 @@ function mailDayAt(nowSec, hour) {
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 }
 
-const arenaMailDay = (nowSec) => mailDayAt(nowSec, ARENA_MAIL_HOUR);
-const darkMailDay = (nowSec) => mailDayAt(nowSec, DARK_MAIL_HOUR);
+const arenaMailDay = (nowSec) => mailDayAt(nowSec, TUNE.get("arena.mail_hour"));
+const darkMailDay = (nowSec) => mailDayAt(nowSec, TUNE.get("dark_arena.mail_hour"));
 
 function arenaRankBox(rank) {
   const r = Number(rank) || 0;

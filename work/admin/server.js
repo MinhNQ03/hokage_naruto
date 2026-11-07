@@ -31,6 +31,9 @@ const cycle = require("./api/cycle");
 const recharge = require("./api/recharge");
 const battlepass = require("./api/battlepass");
 const settings = require("./api/settings");
+// T31 (#176): buff HÀNG LOẠT nhiều nhân vật + bảng thông số server chỉnh được không cần restart.
+const bulk = require("./api/bulk");
+const tunables = require("./api/tunables");
 
 // method, path pattern, handler, minimum role (null = no login needed)
 const ROUTES = [
@@ -53,6 +56,15 @@ const ROUTES = [
   ["GET", /^\/api\/characters\/(\d+)$/, adjust.detail, "viewer"],
   ["POST", /^\/api\/characters\/(\d+)\/adjust$/, adjust.adjust, "gm"],
   ["POST", /^\/api\/characters\/(\d+)\/bag$/, adjust.grantBag, "gm"],
+  // T31: buff hàng loạt (một form cho nhiều nhân vật). Giới hạn gm 200 / owner không giới hạn, chạy lô
+  // 50 có tiến độ — luật nằm ở api/bulk.js.
+  ["GET", /^\/api\/bulk\/limits$/, bulk.limits, "viewer"],
+  ["POST", /^\/api\/bulk\/run$/, bulk.run, "gm"],
+  // T31 (#176B): thông số server (giây hồi thể lực, lượt/ngày, CD, hệ số rơi…) — lưu Postgres, game nạp
+  // lại khi NOTIFY nên không cần restart.
+  ["GET", /^\/api\/tunables$/, tunables.overview, "viewer"],
+  ["POST", /^\/api\/tunables$/, tunables.set, "gm"],
+  ["POST", /^\/api\/tunables\/reset$/, tunables.reset, "gm"],
   ["GET", /^\/api\/catalog$/, adjust.catalog, "viewer"],
   ["GET", /^\/api\/pending$/, adjust.pending, "viewer"],
   ["GET", /^\/api\/ledger$/, history.ledger, "viewer"],
@@ -96,6 +108,7 @@ const STATIC = {
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/t7b.js": ["t7b.js", "text/javascript; charset=utf-8"],
   "/t12m.js": ["t12m.js", "text/javascript; charset=utf-8"],
+  "/t31.js": ["t31.js", "text/javascript; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
 };
