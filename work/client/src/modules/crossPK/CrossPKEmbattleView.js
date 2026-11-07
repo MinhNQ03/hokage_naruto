@@ -68,6 +68,12 @@ var CrossArenaLive = {
         if (match.rounds > 1) {
             // Nhiều ván: FightScene gom kết quả vào bm.crossArenaMatch (hook ở FightScene.onBattleEnd).
             bm.crossArenaMatch = match;
+            // FightScene chỉ BẬT GHI biên bản khi `bm.arenaFoeId` (FightScene.js:1550 beginWithModle
+            // `!!bm.arenaFoeId`) ⇒ vẫn đặt foe/seed của cả trận để mỗi ván có replay báo server; đánh
+            // dấu arenaSettled để đường báo MỘT trận của Đấu trường không gửi trùng.
+            bm.arenaFoeId = match.foeId;
+            bm.arenaSeed = Number(seed) || 0;
+            bm.arenaSettled = true;
         } else {
             // 1 ván: báo qua đúng đường Đấu trường #117 — FightScene thấy bm.arenaFoeId.
             bm.arenaFoeId = match.foeId;

@@ -64,6 +64,18 @@ const SCREENS = {
     markers: ["Quy tắc", "Bảng XH", "Lịch sử", "Đổi thưởng"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goShadowPkArea();`),
   },
+  // Liên server 1v1 + 7v7 (J109): màn `modules/crossPK/CrossPkView.js` (3 đối thủ + "Khiêu chiến" +
+  // "Lịch sử") và `modules/crossShadow/CrossShadowView.js`. Mock vẫn trả `CrossServerStatus`
+  // features enabled=false (handlers/z_seed_social.js:105-112) nên đi qua làng sẽ bị chặn ⇒ mở bằng
+  // đúng hàm dựng màn của client (CrossBattleChoose gọi 2 hàm này khi cổng mở).
+  cross: {
+    markers: ["Quy tắc", "Bảng XH", "Khiêu chiến", "Lịch sử"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; var l = new CrossPkView(m, []); m.addChild(l, tagMain.NINJA_MAIN_LAYER, m.popupTag);`),
+  },
+  crossShadow: {
+    markers: ["Quy tắc", "Bảng XH", "Khiêu chiến", "Lịch sử"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; var l = new CrossShadowView(m, []); m.addChild(l, tagMain.NINJA_MAIN_LAYER, m.popupTag);`),
+  },
   // Hồ sơ nhân vật (AboardView) — J86: bấm avatar ở làng là `MainSceneLayer.showPlayer()`
   // (MainScene.js:998 nút ảnh không có nhãn chữ), nên mở bằng đúng hàm của client.
   aboard: {

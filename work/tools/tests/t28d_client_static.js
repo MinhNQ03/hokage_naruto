@@ -46,6 +46,11 @@ check("Hook 7v7 chỉ chạy khi bm.crossArenaMatch (không đổi Đấu trư�
 // ---- 5. 7v7: luật "đạt 4 ván thắng trước" (vn.json CS_ShadowExplain_rule điều 4) ----
 check("7v7 dừng khi một bên đủ số ván cần thắng (needed = ⌊N/2⌋+1)", /needed: Math\.floor\(n \/ 2\) \+ 1/.test(pk));
 check("7v7 gom kết quả từng ván (wins/replays) trước khi báo", /m\.wins\[i\] = bm\.result \? 1 : 2/.test(pk));
+// FightScene chỉ BẬT GHI biên bản khi bm.arenaFoeId (beginWithModle(..., !!bm.arenaFoeId)) ⇒ ván 7v7
+// phải mang arenaFoeId, nếu không replay rỗng và report() từ chối báo (đã gặp: wins đủ 4 mà không có
+// dòng lịch sử nào). Đối chứng: dòng gán nằm trong nhánh nhiều ván, cạnh bm.crossArenaMatch.
+check("7v7 bật ghi biên bản (bm.arenaFoeId + arenaSeed) cho từng ván", /bm\.crossArenaMatch = match;[\s\S]{0,400}bm\.arenaFoeId = match\.foeId;/.test(pk));
+check("7v7 đánh dấu arenaSettled để không báo trùng đường Đấu trường", /bm\.arenaSettled = true;/.test(pk));
 
 console.log(`\nT28D CLIENT STATIC: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);
