@@ -84,15 +84,14 @@ function resetSchema() {
     await chrome.evaluate("location.hash='#/accounts'");
     await chrome.waitFor("!!document.querySelector('#accList tbody tr')", "danh sách tài khoản");
     await chrome.waitFor("!!document.getElementById('bulkPickAll')", "form buff hàng loạt");
-    // "Chọn tất cả trang này" + "Gói test đầy đủ" — bấm đúng hai nút GM sẽ bấm.
-    await chrome.evaluate(
-      "document.getElementById('accPickAll').checked=true;" +
-      "document.getElementById('accPickAll').dispatchEvent(new Event('change',{bubbles:true}));" +
-      "document.getElementById('bulkPickAll').click();"
-    );
+    // J108: bấm ĐÚNG một lần ô tick đầu bảng (bản cũ tích bằng tay rồi bấm thêm "Chọn tất cả trang
+    // này" ⇒ hai lần đảo trạng thái, ảnh ra "ô đầu bảng tích mà 0 tài khoản đã chọn").
+    await chrome.evaluate("document.getElementById('accPickAll').click()");
     await sleep(300);
+    // "Gói test đầy đủ" — chờ đủ 5 món có TÊN theo catalog (J108: preset tra tên qua /api/catalog).
     await chrome.evaluate("document.querySelector('[data-preset=\\'test-full\\']').click()");
-    await sleep(500);
+    await chrome.waitFor("document.querySelectorAll('#biList .chip').length === 5", "5 món của preset");
+    await sleep(400);
     await chrome.shot(path.join(OUT, "31_tai-khoan-buff-hang-loat.png"));
 
     // ---- 2. Thông số server: đặt thử một khoá rồi chụp (thấy nhãn "Đã đổi") ----
