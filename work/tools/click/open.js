@@ -76,6 +76,13 @@ const SCREENS = {
     markers: ["Quy tắc", "Bảng XH", "Khiêu chiến", "Lịch sử"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; var l = new CrossShadowView(m, []); m.addChild(l, tagMain.NINJA_MAIN_LAYER, m.popupTag);`),
   },
+  // Bảng CHỌN chế độ Liên server (`modules/crossPK/CrossBattleChoose.js`) — đúng màn mà vùng chạm
+  // CROSS_SHADOW ở làng mở ra (MainScene.js:839 → `goCossShadow`). J116 kiểm CỔNG CrossServerStatus
+  // (Netty.js:390-404) bằng cách bấm THẬT nút "Chuyển đến" của 1v1/7v7 trong màn này.
+  crossChoose: {
+    markers: ["Chuyển đến"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goCossShadow();`),
+  },
   // Hồ sơ nhân vật (AboardView) — J86: bấm avatar ở làng là `MainSceneLayer.showPlayer()`
   // (MainScene.js:998 nút ảnh không có nhãn chữ), nên mở bằng đúng hàm của client.
   aboard: {
