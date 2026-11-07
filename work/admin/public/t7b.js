@@ -905,13 +905,13 @@ async function pageCycle(meta) {
         (bad ? '<div class="empty">' + f.errors.map((e) => esc(e)).join("<br>") + "</div>" : "") +
         '<input id="cycSearch" maxlength="80" placeholder="Tìm theo id, tên hoặc nội dung…" style="width:100%;margin-bottom:8px">' +
         '<div id="cycRows"></div>' +
-        '<div class="field" style="margin-top:10px"><label for="cycReason">Lý do (bắt buộc)</label>' +
-        '<input id="cycReason" maxlength="300" placeholder="vd: giảm mốc nạp 100 xuống 50 theo kế hoạch"></div>' +
-        '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="cycSave"' +
+        '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="cycSave" style="display:none"' +
         (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
         '<button type="button" class="btn btn-sm" id="cycAdd">+ Thêm sự kiện</button>' +
         '<span class="muted">5 thẻ của game: ' + esc(CYC.meta.cards.map((c) => c.title).join(" · ")) + "</span></div>" +
         '<p class="form-ok" id="cycMsg"></p>' +
+        '<div class="field" style="margin-top:10px"><label for="cycReason">Lý do (bắt buộc)</label>' +
+        '<input id="cycReason" maxlength="300" placeholder="vd: giảm mốc nạp 100 xuống 50 theo kế hoạch"></div>' +
         '<div class="cyc-savebar" style="position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;' +
         'margin-top:10px;padding:8px 0;background:var(--card);border-top:1px solid var(--border)">' +
         '<button type="button" class="btn btn-primary" id="cycSaveBar"' + (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
@@ -950,10 +950,10 @@ async function pageCycle(meta) {
     '<div class="toolbar"><button type="button" class="btn btn-primary" id="cycChainBtn"' +
     (canWrite() ? "" : " disabled") + ">Tạo chuỗi mốc</button>" +
     '<span class="muted">VD chuỗi 7 mốc 108001..108007 — không phải thêm 7 lần.</span></div></div>' : "";
-  const groupsCard = f.present ? '<div class="card"><h3>Danh sách sự kiện theo nhóm</h3>' +
+  const groupsCard = f.present ? '<details class="card"><summary><h3 style="display:inline">Xem tổng quan theo thời gian (đang mở / sắp mở / đã hết)</h3></summary>' +
     '<p class="card-sub">Nhóm theo kind + tên chuỗi (phần trước ";"), lọc <b>đang mở / sắp mở / đã hết</b> theo đúng ' +
     "cửa sổ thời gian game dùng; bấm tiêu đề nhóm để thu gọn. Nhân bản 1 sự kiện hoặc cả chuỗi ngay trong nhóm.</p>" +
-    '<div id="cycGroups"><div class="empty">Đang tải…</div></div></div>' : "";
+    '<div id="cycGroups"><div class="empty">Đang tải…</div></div></details>' : "";
   $("#cycBox").innerHTML = fileCard + chainCard + groupsCard + resetCard + cfgCard;
   if (!f.present) return;
 
