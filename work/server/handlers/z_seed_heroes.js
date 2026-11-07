@@ -101,9 +101,11 @@ function useItem(params = []) {
 // Bản gốc `h` không bị sửa (status 0 vẫn là giá trị lưu DB), chỉ bản trả về có cờ đúng.
 // `has_awake` cũng là cờ dẫn xuất từ `quality` (state.js `awakeFlag`): bản ghi cũ lưu 0 với ninja đã
 // thức tỉnh vẫn phải trả 1 ngay sau đăng nhập, không cần migration.
-const heroView = (h, sets) => Object.assign({}, h, {
+// `sel_tf_skill` đi qua CÙNG một chỗ dẫn xuất `S.tfSelected` (state.js): thiếu trường này client hụt
+// 1 dòng danh sách kỹ năng và ô kỹ năng thức tỉnh (quality 5) bị vẽ ngoài khung (bug #172).
+const heroView = (h, sets) => S.tfSelected(Object.assign({}, h, {
   status: BUSY.statusOf(h.hero_id, sets), has_awake: S.awakeFlag(h.quality),
-});
+}));
 
 module.exports = {
   GetHeros: () => {

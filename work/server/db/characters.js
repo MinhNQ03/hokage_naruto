@@ -65,6 +65,9 @@ function normalizeTfSkill(st) {
       const key = "skill_" + s + "_lv";
       if (!(Number(h[key]) > 0)) h[key] = 1;            // Lv 0 → 1; ô đã > 0 không đụng
     }
+    // #172: thiên phú MẶC ĐỊNH phải có trong bản ghi (client hụt 1 dòng danh sách kỹ năng nếu thiếu
+    // `sel_tf_skill` — xem state.js `tfSelected`); chuẩn hoá cùng chỗ với cấp TF ở trên.
+    S.tfSelected(h);
   }
   return st;
 }
@@ -76,7 +79,8 @@ async function saveTfSkillDefaults(client, characterId, st, rows) {
     const h = st.heroes[id];
     if (!h) continue;
     const before = r.data || {};
-    const changed = TF_SLOTS.some((s) => Number((S.heroCfg[id] || {})["skill_id_" + s]) && !(Number(before["skill_" + s + "_lv"]) > 0));
+    const changed = TF_SLOTS.some((s) => Number((S.heroCfg[id] || {})["skill_id_" + s]) && !(Number(before["skill_" + s + "_lv"]) > 0))
+      || ((Number(h.sel_tf_skill) || 0) > 0 && Number(before.sel_tf_skill) !== Number(h.sel_tf_skill));
     if (!changed) continue;
     await client.query("UPDATE character_heroes SET data = $1 WHERE character_id = $2 AND hero_id = $3",
       [JSON.stringify(h), characterId, id]);

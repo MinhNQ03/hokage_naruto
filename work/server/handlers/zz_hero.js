@@ -105,7 +105,14 @@ module.exports = {
     if (soulNeed > 0) S.addItem(Number(h.hero_id) + 10000, -soulNeed);
     for (const id of Object.keys(itemNeed)) S.addEquip(Number(id), -itemNeed[id]);
     const up = S.qualityUp[h.quality];
-    if (up && up.new_skill && !h["skill_" + up.new_skill + "_lv"]) h["skill_" + up.new_skill + "_lv"] = 1;
+    if (up && up.new_skill && !h["skill_" + up.new_skill + "_lv"]) {
+      // Kỹ năng THAY THẾ (hero_quality_up.del_skill > 0, bậc 12..16): cấp khởi đầu = cấp ô nó thay.
+      // Client dựng ô del_skill bằng cấp `skill_<new>_lv` (`Hero.js:446-469` initReplaceSkill, sau khi
+      // `Hero.js:210-230` initMaxSkills gộp max cặp ô i/i+5) ⇒ server để 1 thì lần nâng đầu tiên ghi
+      // vào ô mới đang Lv.1 và màn hình nhảy về Lv.2 (bug #171).
+      const inherit = Number(up.del_skill) > 0 ? (Number(h["skill_" + up.del_skill + "_lv"]) || 0) : 0;
+      h["skill_" + up.new_skill + "_lv"] = Math.max(1, inherit);
+    }
     h.quality += 1;
     for (let e = 1; e <= 6; e++) h["equip_" + e] = 0;
     S.pushHero(h.hero_id);
@@ -124,7 +131,13 @@ module.exports = {
     const sk = skillCfg[skillId];
     if (!idx || !sk) return E.skillMissing();
     const key = "skill_" + idx + "_lv";
-    const lv = h[key] || 0;
+    // Cấp HIỆU DỤNG = cấp client đang vẽ: `Hero.initMaxSkills` (`Hero.js:210-230`) gộp cặp ô i / i+5
+    // bằng max (ô 6..10 là bản "+" thay cho ô 1..5 theo `hero_quality_up.del_skill/new_skill`), còn
+    // `initReplaceSkill` vẽ ô del_skill bằng cấp ô new_skill. Nâng từ cấp THÔ của riêng ô được gửi
+    // làm ô vừa thay (skill_7_lv = 1) nhảy về Lv.2 dù màn hình đang Lv.20 — bug #171 (skill 2 sau
+    // Thức Tỉnh 2; các ô 3/4/5 dính cùng lỗi ở bậc 15/16).
+    const pair = idx >= 1 && idx <= 10 ? "skill_" + (idx <= 5 ? idx + 5 : idx - 5) + "_lv" : null;
+    const lv = Math.max(h[key] || 0, pair ? (h[pair] || 0) : 0);
     if (lv <= 0) return E.skillLocked();
     const cap = skillRules.cap(h, sk);
     if (lv >= cap) return E.skillMax();

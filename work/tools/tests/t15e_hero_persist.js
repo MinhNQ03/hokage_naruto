@@ -418,8 +418,10 @@ const CASES = [
   {
     cmd: "SelectTfSkill", hero: 10010, tag: "selecttf",
     seed: { heroes: [{ id: 10010, lv: 30, quality: 1, override: { skill_11_lv: 1 } }] },
-    params: [10010, 40011], cost: {}, strictBag: true,
-    expect: (b, a) => a.sel_tf_skill === 40011 && !b.sel_tf_skill,
+    // #172: lúc nạp nhân vật server chuẩn hoá sẵn thiên phú mặc định = `skill_id_11` (40011); ca
+    // kiểm đổi sang thiên phú THỨ HAI (40012) để vẫn chứng minh lệnh ghi bền đúng thay đổi.
+    params: [10010, 40012], cost: {}, strictBag: true,
+    expect: (b, a) => a.sel_tf_skill === 40012 && Number(b.sel_tf_skill) === 40011,
     desc: "chọn kỹ năng talent đang dùng",
   },
   {
