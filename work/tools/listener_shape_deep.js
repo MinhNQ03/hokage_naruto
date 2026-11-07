@@ -321,6 +321,9 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
     const ra = re("(?:^|[^.\\w$])(?:var\\s+|let\\s+|const\\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\\s*=\\s*([^;,\\n]+)", "g");
     while ((m = ra.exec(body))) {
       if (/^(if|for|while|switch|return|function)$/.test(m[1])) continue;
+      // Gán nằm trong listener LỒNG: biến/`data` ở đó là của listener con ⇒ không thuộc reply đang đi
+      // (nếu thu hoạch sẽ ra đường dẫn nhân đôi kiểu `playerSchool.data.playerSchool.school_1`).
+      if (inNestedListener(abs, start + m.index, curScope)) continue;
       const b = resolveExpr(m[2], all());
       if (!b) continue;
       if (srcs.some((s) => s.root === m[1]) && srcs.length) continue;
@@ -330,6 +333,7 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
     // `this._X = <expr>`: alias thành viên, dùng được ở MỌI hàm của file ⇒ nhớ cho vòng sau.
     const rm = re("this\\.([A-Za-z0-9_$]+)\\s*=\\s*([^;,\\n]+)", "g");
     while ((m = rm.exec(body))) {
+      if (inNestedListener(abs, start + m.index, curScope)) continue;
       if (m[2][0] === "=") continue; // `==`
       const b = resolveExpr(m[2], all());
       if (!b) continue;
@@ -340,6 +344,7 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
     // `this.X.push(<elem>)`: phần tử của container mang đúng đường dẫn của <elem>.
     const rp = re("this\\.([A-Za-z0-9_$]+)\\s*\\.\\s*push\\s*\\(\\s*([^)]*)\\)", "g");
     while ((m = rp.exec(body))) {
+      if (inNestedListener(abs, start + m.index, curScope)) continue;
       const args = m[2].split(",");
       const b = resolveExpr(args[0], all());
       if (!b) continue;
@@ -486,6 +491,13 @@ if (UNSCANNED.size) console.log("note  " + UNSCANNED.size + " lệnh nghe có ca
 const SHOWN = DUMP ? LIST.length : 20;
 for (const c of LIST.slice(0, SHOWN)) console.log((DUMP ? "DUMP  " : "") + line(c));
 if (!DUMP && LIST.length > SHOWN) console.log("…  còn " + (LIST.length - SHOWN) + " dòng, chạy lại với --dump để in đủ");
+// Dấu hiệu GÁN SAI GỐC: đường dẫn có khúc `data` xuất hiện 2 lần (vd `playerSchool.data.playerSchool.x`)
+// — thường do lấy thân hàm nhận tham số tên `data` làm nguồn ngoài. Chỉ in số lượng + ví dụ.
+const DUP_ROOT = LIST.filter((c) => c.path.filter((x) => x === "data").length > 1);
+if (DUP_ROOT.length) {
+  console.log("note  " + DUP_ROOT.length + " đường dẫn NGHI GÁN SAI GỐC (có khúc `data` lặp): "
+    + DUP_ROOT.slice(0, 3).map(line).join(" | "));
+}
 
 // ---------- 9. kiểm chứng bắt buộc (J117) ----------
 const WANT = ["CrossArenaAllRankInfo", "CrossDarkArenaAllRankInfo"];
@@ -495,17 +507,103 @@ if (hit.length) {
   for (const c of hit) console.log("verify OK  " + line(c) + "   (chuỗi: " + c.trail.join(" → ") + ")");
   console.log("listener_shape_deep: VERIFY OK — bắt được CrossPKMainViewItem đọc `data.data.icon` từ "
     + hit[0].cmd + " (J117).");
-  process.exit(0);
+} else {
+  // Không bắt được: in phần GẦN NHẤT để biết đứt ở mắt xích nào.
+  console.log("verify FAIL  không có dòng CrossPKMainViewItem.js `…data.icon` cho " + WANT.join("/"));
+  for (const [abs, m] of FILE_SOURCES) {
+    if (!/CrossPKMainView\.js$/.test(abs)) continue;
+    console.log("  nguồn học được ở " + rel(abs) + ":");
+    for (const s of m.values()) console.log("    " + s.cmd + "  " + s.kind + " " + s.root + " = " + shown(s.base));
+  }
+  const near = LIST.filter((c) => /crossPK\//.test(c.file) && WANT.includes(c.cmd));
+  console.log("  gần nhất (" + near.length + " dòng trong crossPK):");
+  for (const c of near.slice(0, 12)) console.log("    " + line(c) + "   [" + c.trail.join(" → ") + "]");
+  for (const [k, v] of NW.ctorTried) if (/CrossPK|CrossPk/.test(k)) console.log("  ctor " + k + ": " + v);
 }
-// Không bắt được: in phần GẦN NHẤT để biết đứt ở mắt xích nào.
-console.log("verify FAIL  không có dòng CrossPKMainViewItem.js `…data.icon` cho " + WANT.join("/"));
-for (const [abs, m] of FILE_SOURCES) {
-  if (!/CrossPKMainView\.js$/.test(abs)) continue;
-  console.log("  nguồn học được ở " + rel(abs) + ":");
-  for (const s of m.values()) console.log("    " + s.cmd + "  " + s.kind + " " + s.root + " = " + shown(s.base));
+
+// ---------- 10. --ws: kiểm chứng ĐỘNG trên mock đang chạy ----------
+// Chỉ phần tĩnh thì không biết handler có trả đủ trường hay không. Ở chế độ --ws, hỏi thẳng mock:
+// gọi từng lệnh (mock ĐÃ chạy sẵn — tool này KHÔNG start/kill mock) rồi đi dọc đường dẫn đã phát hiện.
+// Một khúc GIỮA (không phải khúc cuối) là undefined/null ⇒ đúng chỗ client văng TypeError.
+const WS_MODE = process.argv.includes("--ws");
+const WS_PORT = Number(process.env.MOCK_PORT || 55400);
+
+// null = không kết luận được (index động trên mảng rỗng / đã gặp giá trị vô hướng).
+function checkPath(data, segs) {
+  let cur = data;
+  for (let i = 0; i < segs.length; i++) {
+    const seg = segs[i];
+    const last = i === segs.length - 1;
+    if (seg === null) {
+      // index động: mảng/object rỗng ⇒ không có phần tử để đọc ⇒ bỏ qua, không kết luận
+      if (Array.isArray(cur)) { if (!cur.length) return null; cur = cur[0]; continue; }
+      if (cur && typeof cur === "object") {
+        const vals = Object.keys(cur).map((k) => cur[k]);
+        if (!vals.length) return null;
+        cur = vals[0];
+        continue;
+      }
+      return null;
+    }
+    const nxt = cur == null ? undefined : cur[seg];
+    if (!last && nxt == null) return { bad: segs.slice(0, i + 1) }; // khúc giữa thiếu ⇒ ĐỎ
+    if (!last && typeof nxt !== "object") return null; // số/chuỗi: đọc .x ra undefined nhưng KHÔNG văng
+    cur = nxt;
+  }
+  return null;
 }
-const near = LIST.filter((c) => /crossPK\//.test(c.file) && WANT.includes(c.cmd));
-console.log("  gần nhất (" + near.length + " dòng trong crossPK):");
-for (const c of near.slice(0, 12)) console.log("    " + line(c) + "   [" + c.trail.join(" → ") + "]");
-for (const [k, v] of NW.ctorTried) if (/CrossPK|CrossPk/.test(k)) console.log("  ctor " + k + ": " + v);
-process.exit(1);
+
+// Reply "RỖNG HỢP LỆ" theo đúng code client: client tự kiểm trước khi đọc sâu nên null ở đây KHÔNG phải
+// lỗi. Mỗi mục phải dẫn được dòng client làm bằng chứng.
+const ABSENT_OK = {
+  // UnionView.js:46 `if (this._data.playerGroup)` — màn quản lý bang chỉ mở khi đã có bang; tài khoản
+  // mới chưa có bang ⇒ playerGroup/group = null là dạng rỗng HỢP LỆ (zz_guild.js:44).
+  PlayerGroupInfo: (d) => d && d.playerGroup === null && d.group === null,
+};
+
+async function runWs() {
+  const WSC = require("./ws_client");
+  const user = "deep_" + Date.now();
+  const up = await fetch("http://127.0.0.1:" + WS_PORT + "/auth?api=signup", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify([user, "pw_x"]),
+  }).then((r) => r.json());
+  if (!Array.isArray(up)) throw new Error("signup lỗi: " + JSON.stringify(up));
+  const c = await WSC.connect(WS_PORT, { defaultTimeoutMs: 6000 });
+  const login = await c.ask("Login", [up[0], up[1], 0], 8000);
+  if (!login || login.error) throw new Error("Login lỗi: " + JSON.stringify(login && login.error));
+  const bad = [];
+  let paths = 0, called = 0, skipped = 0, absent = 0;
+  for (const cmd of [...new Set(LIST.map((x) => x.cmd))]) {
+    const reply = await c.ask(cmd, [], 6000);
+    // timeout / lỗi rõ ràng: không phải lớp lỗi này (lỗi text là việc của error_audit)
+    if (!reply || reply.timeout || reply.error) { skipped++; continue; }
+    if (ABSENT_OK[cmd] && ABSENT_OK[cmd](reply.data)) { absent++; continue; }
+    called++;
+    for (const cand of LIST) {
+      if (cand.cmd !== cmd) continue;
+      paths++;
+      const r = checkPath(reply.data, cand.path);
+      if (!r) continue;
+      bad.push({ cand, prefix: r.bad });
+    }
+  }
+  c.close();
+  for (const b of bad) {
+    console.log("FAIL " + b.cand.cmd + " " + shown(b.cand.path) + " — khúc " + shown(b.prefix)
+      + "=undefined, client đọc " + b.cand.file + ":" + b.cand.line);
+  }
+  console.log("listener_shape_deep --ws: " + paths + " đường dẫn / " + called + " lệnh gọi, " + bad.length + " ĐỎ"
+    + (skipped ? " (" + skipped + " lệnh bỏ qua: timeout/lỗi)" : "")
+    + (absent ? " (" + absent + " lệnh trả rỗng HỢP LỆ theo client, bỏ qua)" : ""));
+  if (bad.length) {
+    console.log("  danh sách ĐỎ: " + [...new Set(bad.map((b) => b.cand.cmd))].join(", "));
+  }
+  process.exit(bad.length ? 1 : 0);
+}
+
+if (WS_MODE) runWs().catch((e) => {
+  console.log("FAIL --ws " + ((e && e.message) || e));
+  process.exit(1);
+});
+else process.exit(hit.length ? 0 : 1);
