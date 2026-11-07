@@ -397,7 +397,7 @@ const NOT_OWN = {
     "CrossArenaAllRankInfo", "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaRank",
     "CrossBossInfo", "CrossBossRank", "CrossDarkArenaAllRankInfo", "CrossDarkArenaFightHistory",
     "CrossDarkArenaFightHistoryInfo", "CrossDarkArenaRank", "CrossMatcDarkhFighters", "CrossMatchArenaFighters",
-    "CrossPlayerArenaInfo", "CrossPlayerDarkArenaInfo", "CsGroupRank", "CsGroupSeasonRank", "DarkArenaFightHistory",
+    "CrossPlayerArenaInfo", "CrossPlayerDarkArenaInfo", "CrossReceiceDarkArenaRecordPoint", "CsGroupRank", "CsGroupSeasonRank", "DarkArenaFightHistory",
     "DarkArenaFightHistoryInfo", "DarkArenaRank", "GroupRank", "LuckyInfo", "MatcDarkhFighters",
     "NoEndTowerRank", "OpponentInfo", "CsOpponentInfo", "PlunderHistoryInfo", "PlunderHistorys",
     "SearchTreasure", "GetTowerLayer", "GetTreasureDropMulti",

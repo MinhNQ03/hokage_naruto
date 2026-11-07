@@ -75,6 +75,9 @@ function snap() {
   out["_dark_fights"] = Number((S.misc.darkArena || {}).fightCount) || 0;
   // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
+  // J100: thời gian chờ Liên server 1v1/7v7 (misc.crossArena/crossDarkArena.lastFight) — xoá CD phải về 0.
+  out["_cross_cd"] = Number((S.misc.crossArena || {}).lastFight) || 0;
+  out["_cross_dark_cd"] = Number((S.misc.crossDarkArena || {}).lastFight) || 0;
   // Đội hình thủ bang chiến (#87): lưu trong S.misc.groupLineup.ids nên phải có khoá để case thấy thay đổi.
   out["_group_lineup"] = JSON.stringify((S.misc.groupLineup || {}).ids || []);
   // Kho bí kíp (J61 #138): bí kíp rơi từ Học viện đi vào `misc.secrets` (KHÔNG vào túi nhẫn), nên phải
@@ -502,8 +505,10 @@ const CASES = [
   // --- lệnh chưa có dữ liệu: phải trả lỗi rõ ràng, không trừ tiền ---
   { cmd: "TaskSweep", setup: () => { S.attr.sp = 999; }, params: [], anyGain: true, note: "quét nhiệm vụ: -thể lực, +vàng +exp +đồ theo Config.task" },
   { cmd: "ClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
-  { cmd: "CrossClearArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
-  { cmd: "CrossClearDarkArenaFightCD", params: [], errorOnly: true, note: "chưa model thời gian chờ -> lỗi, không trừ KC" },
+  { cmd: "CrossClearArenaFightCD", setup: () => { S.misc.crossArena = { lastFight: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
+  { cmd: "CrossClearArenaFightCD", setup: () => { S.misc.crossArena = { lastFight: Math.floor(Date.now() / 1000) }; }, params: [], expect: { "attr.stone": -Number(GV.CS_ARENA_CD_COST_STONE) }, negativeGain: ["_cross_cd"], note: "đang chờ -> xoá bằng CS_ARENA_CD_COST_STONE" },
+  { cmd: "CrossClearDarkArenaFightCD", setup: () => { S.misc.crossDarkArena = { lastFight: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
+  { cmd: "CrossClearDarkArenaFightCD", setup: () => { S.misc.crossDarkArena = { lastFight: Math.floor(Date.now() / 1000) }; }, params: [], expect: { "attr.stone": -Number(GV.CS_DARK_ARENA_CD_COST_STONE) }, negativeGain: ["_cross_dark_cd"], note: "đang chờ -> xoá bằng CS_DARK_ARENA_CD_COST_STONE" },
   { cmd: "GetLvReward", params: [1], errorOnly: true, note: "bảng lv_reward rỗng -> lỗi, không thưởng giả" },
   { cmd: "UseGiftBagCode", params: ["TEST"], errorOnly: true, note: "mock không có mã quà -> lỗi" },
   // Bí kíp (J61 #138): kho ở `misc.secrets` (secret.md) — mỗi bản ghi là MỘT dòng tactics của client.
@@ -602,7 +607,7 @@ const CASES = [
     "SetGroupRole", "TransferBoss",
     "Worship", "ReceiveWorship", "GetWorShipGold",
     "CreateOrder", "RechargeSuccess",
-    "CrossReceiceDarkArenaRecordPoint", "HeroRecall", "ResetTreasureLinneup",
+    "HeroRecall", "ResetTreasureLinneup",
     "NoEndSkipLayer", "DeleteSecret",
     "Registration", "CsRegistration", "GetGroupInfo"].map((cmd) => (
     { cmd, params: [1], errorOnly: true, note: "chưa model -> lỗi rõ ràng, không giả thành công" }
@@ -619,8 +624,8 @@ const READ_ONLY = [
   "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaInfo", "CrossArenaRank",
   "CrossBossInfo", "CrossBossRank", "CrossDarkArenaAllRankInfo", "CrossDarkArenaFightHistory",
   "CrossDarkArenaFightHistoryInfo", "CrossDarkArenaInfo", "CrossDarkArenaRank",
-  "CrossMatcDarkhFighters", "CrossMatchArenaFighters", "CrossPlayerArenaInfo",
-  "CrossPlayerDarkArenaInfo", "CrossServerStatus", "CsBattleInfo", "CsGetGroupFighter",
+  "CrossMatcDarkhFighters", "CrossMatchArenaFighters",
+  "CrossReceiceDarkArenaRecordPoint", "CrossServerStatus", "CsBattleInfo", "CsGetGroupFighter",
   "CsGetGroupLinuUp", "CsGetHeroLineup", "CsGroupFightHistoryInfo", "CsGroupFightHistorys",
   "CsGroupFightInfo", "CsGroupFightStatus", "CsGroupRank", "CsGroupSeasonRank", "CsOpponentInfo",
   "DailyGet", "DailyInfo", "DarkArenaFightHistory", "DarkArenaFightHistoryInfo", "DarkArenaInfo",
@@ -640,6 +645,10 @@ const READ_ONLY = [
   // #46/#47: bảng xếp hạng đấu trường — đối thủ phải là fighter_id CÓ THẬT, lấy từ MatchFighters
   // (T12: NPC = 900000+hạng, id khác trả 20003). params là hàm ⇒ tính lại sau mỗi lần restore().
   { cmd: "PlayerArenaInfo", params: () => [arenaFoe(0)] },
+  // J100: đối thủ Liên server — params [arena_lv, server_id, fighter_id] (CrossPKChallengeItemRender.js:66).
+  // NPC hạng 9999 (900000+9999) là hạng KHÔNG do người chơi giữ ⇒ trả dòng NPC, không đổi state.
+  { cmd: "CrossPlayerArenaInfo", params: [70, 1, 909999] },
+  { cmd: "CrossPlayerDarkArenaInfo", params: [70, 1, 909999] },
   "PlayerAttr", "PlayerGroupInfo", "PlayerInfo",
   // Chỉ có 5 đối thủ bóng tối (800001..800005); id khác trả lỗi (không bịa dữ liệu) nên phải gọi bằng id thật.
   { cmd: "PlayerDarkArenaInfo", params: [800001] },
@@ -663,9 +672,9 @@ const EXEMPT = {
   // Trận đấu cần replay thật (TASKS_NEXT mục 1: không giả replay) — mọi lệnh này trả lỗi.
   AfterGroupFight: "thưởng đấu nhóm: cần replay trận thật",
   CsAfterGroupFight: "thưởng đấu nhóm liên server: cần replay trận thật",
-  CrossArenaFight: "đấu trường liên server: cần replay trận thật",
+  CrossArenaFight: "trận Liên server 1v1 do client chạy (local_fight + seed, như ArenaFight #117); kết quả áp ở ArenaFightReport, params rỗng thì từ chối",
   CrossBossFight: "boss liên server: cần replay trận thật",
-  CrossDarkArenaFight: "đấu trường bóng tối liên server: cần replay trận thật",
+  CrossDarkArenaFight: "trận Liên server 7v7 do client chạy (local_fight + seed); kết quả áp ở ArenaFightReport, params rỗng thì từ chối",
   // J64 (#139): trận 3 ván do CHÍNH CLIENT chạy (local_fight + 3 seed, như ArenaFight #117); kết quả
   // áp ở ArenaFightReport. Gọi với params rỗng (như phép kiểm EXEMPT) thì từ chối — không tiêu lượt.
   DarkArenaFight: "trận Lôi Đài 3 ván do client chạy (local_fight + 3 seed); kết quả áp ở ArenaFightReport, params rỗng thì từ chối",
