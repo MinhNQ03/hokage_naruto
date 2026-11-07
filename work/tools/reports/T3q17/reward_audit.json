@@ -1,5 +1,5 @@
 {
- "fails": 1,
+ "fails": 0,
  "staticWrites": [],
  "rewardTypes": [
   {
@@ -297,7 +297,7 @@
  "commandPushes": [],
  "missingPush": [],
  "badPush": [],
- "cases": 1015,
+ "cases": 4592,
  "clientListenedPushes": [
   "Item",
   "Equip",

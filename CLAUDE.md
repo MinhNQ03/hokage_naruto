@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm (2026-11-07 19:20): ĐỢT 1 ĐÃ DEPLOY (d79515b1: J100 Liên server server-side, J106-J108 admin buff hàng loạt/thông số server/Chu kỳ/bảo trì, J110+J113 vòng quay, J112 đá, J114 regress). Đợt 2: J109+J116+J117 client Liên server + gói hotfix 1.0.5.10 (clone j109, nhánh task/T28d-cross-client), J111 thuê lính (j111). Giám sát job: work/tools/dsh/supervise.sh. Người dùng cho phép tự deploy khi regress chỉ còn t22_mail_hours + t4b_reconnect.
+- Đang làm: (trống). 2026-11-07 20:20 ĐÃ DEPLOY VPS 451e95e8 (tag deployed-server-20261107f) + HOTFIX 1.0.5.10 (Liên server client). Lịch sử đợt này: STATUS_LOG T27–T38. Còn mở: t22_mail_hours + t4b_reconnect (lỗi test), tỉ lệ vòng quay gốc chưa có nguồn, 27 kind Hoạt động cần cấu hình qua admin Chu kỳ.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
