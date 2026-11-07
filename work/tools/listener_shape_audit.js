@@ -41,7 +41,18 @@ function ternaryTestsPrefix(before, rootText, segs) {
   if (cut >= 0) cond = cond.slice(cut + 1);
   const p = segs.slice(0, -1);
   const pref = p.length && p.every((x) => x !== null) ? rootText + "." + p.join(".") : rootText;
-  return cond.indexOf(pref) !== -1;
+  if (cond.indexOf(pref) !== -1) return true;
+  // Dạng RẤT phổ biến trong code cũ: ternary ngay trên CHÍNH giá trị đang đọc —
+  // `data["atk_lv"]?data["atk_lv"]:""`, `x.hero_info ? x.hero_info : ""`. Điều kiện test đúng biểu thức
+  // đó nên đây LÀ guard thật; thiếu nhánh này thì mỗi lần chạy còn ~11 mục nhiễu (MineralNotesVo.js:25-47).
+  // Chỉ nhận khi điều kiện nhắc tới cả gốc lẫn khúc cuối, tránh nhận bừa một cái tên trùng.
+  const last = segs[segs.length - 1];
+  if (typeof last === "string" && last && cond.indexOf(rootText) !== -1) {
+    if (segs.every((x) => x !== null) && cond.indexOf(rootText + "." + segs.join(".")) !== -1) return true;
+    if (cond.indexOf("." + last) !== -1 || cond.indexOf('["' + last + '"]') !== -1
+      || cond.indexOf("['" + last + "']") !== -1) return true;
+  }
+  return false;
 }
 // Chỗ đọc mà LUẬT CŨ coi là guarded (chỉ cần có `?` cùng dòng) nhưng LUẬT MỚI thì không — để thấy
 // ngay tác động của việc siết luật (giống listener_shape_deep.js).
