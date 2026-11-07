@@ -195,3 +195,8 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Bug người dùng báo lúc 23:50, CHƯA làm: "đạt Cứ Điểm xong không nhận được nhiệm vụ Cứ Điểm" (nhiệm vụ ngày/thành tựu
   liên quan Cứ Điểm không được tính) — cần tái hiện + số bug #129. Còn: lỗi chữ Nhiệm vụ ngày (T13v_V1.md §4.1),
   nội dung luật vòng quay #127, regress 2 đỏ công cụ test (J48), bộ công cụ click (J47). DeepSeek HẾT TIỀN.
+
+## Cập nhật 2026-11-07 ~13:00
+- Luật token cứng: skill `.claude/skills/token-lean` + JOB_PREFIX luật 9–11; CLAUDE.md 5 KB, lịch sử ở `work/tools/STATUS_LOG.md`. Thư mục chính = detached master.
+- Cứ Điểm #163–#166 đã gộp master e6a1644e, CHƯA deploy (người dùng chạy `NINJA_VPS=<ip> bash work/deploy/update.sh`, chỉ server, không hotfix/gói).
+- Việc mở nhỏ: sửa test t22_mail_hours (ngày kỳ vọng sai theo giờ chạy); bp_no_undefined "+undefined EXP" (T12v) vẫn đỏ. DeepSeek ~$8.
