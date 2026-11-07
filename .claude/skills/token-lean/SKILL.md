@@ -42,6 +42,13 @@ Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/
 - Theo dõi/dừng job bằng PID (`$!` của wrapper, `stop_job.sh <clone>`), KHÔNG `pgrep -f`/`pkill -f` theo chuỗi: lệnh shell của chính Claude chứa cùng chuỗi ⇒ tự giết mình (exit 144, 2026-11-07 ×3).
 - Làm tiếp việc dở: chạy job trong CHÍNH clone có thay đổi chưa commit, prompt nêu rõ "đã có diff X, giữ phần đúng".
 
+## 3b. DeepSeek hết tiền ⇒ agent Claude RẺ NHẤT gánh code (người dùng 2026-11-07; hook `opus_code_guard.sh` + `claude_guard.sh` ép)
+- Kiểm: `bash work/tools/dsh/balance.sh` ≤ 0 (hoặc `.err` có `QUOTA`). Không đợi người dùng nạp tiền.
+- Opus (phiên chính) CHỈ: plan, viết prompt, review diff, commit/merge, regress, deploy. Hook chặn Opus sửa `work/server|client/src|admin|tools/tests` (kể cả qua `sed -i`/python).
+- Chọn model theo việc, rẻ nhất trước: `model: "haiku"` = tìm code, viết/sửa test, sửa 1 hàm/1 file theo chỉ dẫn rõ; `model: "sonnet"` = logic nhiều file / lần haiku làm hỏng. Không bao giờ dùng opus cho code.
+- Agent tool: `subagent_type: "general-purpose"`, `isolation: "worktree"` khi chạy song song, prompt ≤ 25 dòng theo mục 4 (luật + nguồn `file:dòng`, file được sửa, test + đối chứng âm, cổng `MOCK_PORT` riêng, báo cáo ≤ 15 dòng). Dòng đầu prompt: "Tuân thủ CLAUDE.md + skill token-lean: codebase-memory trước, đọc đúng đoạn, output test qua tail/grep, không commit." — agent con không nhận hook SessionStart nên phải ghi rõ.
+- Opus đưa sẵn `file:dòng` đã tìm cho agent, không để agent dò lại. Agent trả diff ⇒ Opus review như job DeepSeek (mục 5), rồi commit.
+
 ## 4. Prompt DeepSeek (≤ 25 dòng, một job = một việc)
 Bắt buộc có: (1) mã job + nhánh + clone; (2) luật kèm NGUỒN `file:dòng` hoặc "người dùng xác nhận <ngày>"; (3) đúng file được sửa và file cấm sửa; (4) test cụ thể (tên file, ca, đối chứng âm ghim commit); (5) môi trường riêng `MOCK_PORT`/schema/slot click; (6) báo cáo ≤ 25 dòng theo 4 mục của `dsh_stop.sh`, commit rồi DỪNG. Không nhồi lịch sử; trỏ `file:dòng` thay vì chép code. Chạy kèm `watch.sh <label> 15` với `SPIN=10`.
 
