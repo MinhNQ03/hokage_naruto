@@ -200,3 +200,8 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Luật token cứng: skill `.claude/skills/token-lean` + JOB_PREFIX luật 9–11; CLAUDE.md 5 KB, lịch sử ở `work/tools/STATUS_LOG.md`. Thư mục chính = detached master.
 - Cứ Điểm #163–#166 đã gộp master và ĐÃ deploy VPS 2026-11-07 (9c34805a, migration 0 mới, game+admin OK). Lùi code: `tar xzf /var/backups/ninja-game/code-20261107-060821.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin`.
 - Việc mở nhỏ: sửa test t22_mail_hours (ngày kỳ vọng sai theo giờ chạy); bp_no_undefined "+undefined EXP" (T12v) vẫn đỏ. DeepSeek ~$8.
+
+## Cập nhật 2026-11-07 19:00 (người dùng vắng tới 22h, cho phép Claude tự deploy + dọn)
+- Đợt 1 trên master (chưa deploy): Liên server phía server (#170), admin #176-#178, vòng quay 3 vòng #179 (36 ô, Hồn Jigen 21050, Mugen Tsukuyomi 21605, tỉ lệ chia đều = chưa xác định), đá/ngọc #181. Chờ J115 (clone j115, task/T36-green) sửa: eol, seed_notown LuckyInfo, t21_admin_secret (bí kíp/ngọc qua thư/giftcode), t3q4 (BuyBox daily 2 + Học viện vàng).
+- Đợt 2: clone j109 task/T28d-cross-client = J109 client tự chạy trận + J116 mở CrossServerStatus + J117 màn trống tài khoản mới; gói hotfix work/hotfix-out/vn/1.0.5.10 (chép sang ../hotfix_out rồi work/deploy/hotfix.sh). J111 thuê lính (clone j111).
+- Công cụ mới: dsh/supervise.sh (treo/xong không dừng/quá giờ/API), dsh/rerun_on_api_error.sh, dsh/cleanup.sh (chạy sau mỗi gộp), JOB_PREFIX luật 9-12 (DDS, ít lượt, không kill PID đoán).

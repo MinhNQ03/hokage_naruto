@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm (2026-11-07): gộp master T29 (#171 skill sau Thức Tỉnh, #172 sel_tf_skill, #173 nhiệm vụ ngày thuê lính/Tranh Bá, #174 ninja bận Cứ Điểm) — chờ deploy; T28 Đấu trường chờ cùng đợt nếu chưa deploy. Tiếp: J100 Liên server (#170). Sau mỗi gộp: `bash work/tools/dsh/cleanup.sh --yes`.
+- Đang làm (2026-11-07 19:00): master đã gộp đợt 1 (J100 Liên server server-side, J106-J108 admin buff hàng loạt/thông số server/Chu kỳ/bảo trì, J110+J113 vòng quay, J112 đá, J114 regress) — CHƯA deploy, chờ J115 sửa 5 lỗi regress (clone j115). Đợt 2: J109+J116+J117 client Liên server + gói hotfix 1.0.5.10 (clone j109, nhánh task/T28d-cross-client), J111 thuê lính (j111). Giám sát job: work/tools/dsh/supervise.sh. Người dùng cho phép tự deploy khi regress chỉ còn t22_mail_hours + t4b_reconnect.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
