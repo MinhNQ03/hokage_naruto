@@ -18,6 +18,11 @@
 // nhắc tới gốc; bỏ chỗ đọc nằm trong listener LỒNG (tham số `data` riêng che biến ngoài).
 // Index động (`[i]`) không in được khoá nên in dạng `[]`.
 //
+// Nguồn thứ 2 (nhãn `~` = SUY ĐOÁN, không chắc như SVRCMD): listener đăng ký bằng BIẾN
+// (`addListener(cmd, function (cmd, pkg) {...})`) trong file có `this.request('X', ...)` — lớp màn tự
+// viết như Battle Pass/Guild growth, `scan_commands.py` và mọi scanner SVRCMD đều không thấy. Ở đây ta
+// ghép MỌI listener-biến của file với MỌI tên trong `request('X'` của file nên cặp có thể sai;
+// vì vậy in nhãn `~` để không ai nhầm là chắc chắn.
 // Chỉ ĐỌC file JS trong work/client/src (không quét frameworks/decoded/ipa), không gọi mạng/mock.
 // usage: node work/tools/listener_shape_deep.js [--dump]
 // exit 0 = kiểm chứng bắt được chuỗi CrossPKMainViewItem; 1 = không (in chẩn đoán phần gần nhất).
@@ -288,6 +293,7 @@ function inNestedListener(abs, at, curScope) {
 // ---------- 6. đi chuỗi ----------
 const FOUND = new Map(); // key -> {cmd, path, file, line, src, trail}
 const SEEN = new Set();
+let GUESS = false; // true khi đang đi từ listener đăng ký bằng BIẾN (nhãn ~, cặp có thể sai)
 const NW = { walked: 0, aborted: false, calls: 0, news: 0, ctorTried: new Map() };
 
 function emit(abs, at, cmd, segs, trail) {
@@ -295,9 +301,9 @@ function emit(abs, at, cmd, segs, trail) {
   const info = fileInfo(abs);
   const lineNo = lineOf(info.text, at);
   const key = cmd + "|" + shown(segs) + "|" + rel(abs) + ":" + lineNo;
-  if (FOUND.has(key)) return;
+  const prev = FOUND.get(key);
   FOUND.set(key, {
-    cmd, path: segs, file: rel(abs), line: lineNo,
+    cmd, guess: GUESS && !(prev && !prev.guess), path: segs, file: rel(abs), line: lineNo,
     src: lineTextAt(info.text, at).line.trim().slice(0, 110), trail: trail.slice(),
   });
 }
@@ -336,7 +342,7 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
       added = true;
     }
     // `this._X = <expr>`: alias thành viên, dùng được ở MỌI hàm của file ⇒ nhớ cho vòng sau.
-    const rm = re("this\\.([A-Za-z0-9_$]+)\\s*=\\s*([^;,\\n]+)", "g");
+    const rm = re("(?:this|self)\\.([A-Za-z0-9_$]+)\\s*=\\s*([^;,\\n]+)", "g");
     while ((m = rm.exec(body))) {
       if (inNestedListener(abs, start + m.index, curScope)) continue;
       if (m[2][0] === "=") continue; // `==`
@@ -381,7 +387,7 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
   }
 
   // --- 6c. reply đi tiếp qua hàm thành viên CÙNG file (đệ quy ≤ MAX_MEMBER_DEPTH)
-  const rc = re("this\\.([A-Za-z0-9_$]+)\\s*\\(", "g");
+  const rc = re("(?:this|self)\\.([A-Za-z0-9_$]+)\\s*\\(", "g");
   let cm;
   while ((cm = rc.exec(body))) {
     // Lời gọi nằm trong listener LỒNG: đối số `data.data` ở đó là của listener con ⇒ bỏ.
@@ -434,11 +440,39 @@ function walk(abs, start, end, params, sources, cmd, depth, classDepth, trail, c
   }
 }
 
+// Tên lệnh client gửi bằng API tự viết: `this.request('X', ...)` / `Netty.sendPackage('X', ...)`.
+function requestNames(text) {
+  const out = new Set();
+  const r = re("(?:request|sendPackage)\\(\\s*[\'\"]([A-Za-z0-9_]+)[\'\"]", "g");
+  let m;
+  while ((m = r.exec(text))) out.add(m[1]);
+  return [...out];
+}
+
+// `addListener(<biến>, function (cmd, pkg) {...})` — tham số đầu là BIẾN (không phải SVRCMD.X /
+// EventConst.X), nên tên lệnh phải suy ra từ `request('X')`. Trả về {start, end, params, text}.
+function variableListenerScopes(text) {
+  const out = [];
+  const r = re("addListener\\(\\s*([A-Za-z_$][A-Za-z0-9_$]*)\\s*,\\s*function\\s*\\(([^)]*)\\)\\s*\\{", "g");
+  let m;
+  while ((m = r.exec(text))) {
+    const open = m.index + m[0].length - 1;
+    out.push({ params: splitParams(m[2]), start: open + 1, end: matchBodyEnd(text, open), text });
+  }
+  return out;
+}
+
 // ---------- 7. chạy 2 vòng (vòng 1 học alias/container, vòng 2 đi xuyên hàm) ----------
 const NESTED = []; // mọi listener của mọi file, để bỏ chỗ đọc nằm trong listener lồng
 const FILES_WITH_LISTENER = [];
+// Listener đăng ký bằng BIẾN (`addListener(cmd, function (cmd, pkg) {...})`) — màn tự viết như
+// Battle Pass / Guild growth. Chỉ ghép với các tên trong `this.request('X'`/`sendPackage('X'` của
+// CÙNG file, và đánh nhãn `~` vì cặp ghép là suy đoán.
+const VAR_SCOPES = [];
 for (const f of FILES) {
   const text = fileInfo(f).text;
+  const varScopes = variableListenerScopes(text);
+  for (const sc of varScopes) { sc.abs = f; NESTED.push(sc); VAR_SCOPES.push(sc); }
   if (!/addListener\(\s*SVRCMD\./.test(text)) continue;
   const scopes = callbackScopes(text);
   if (!scopes.length) continue;
@@ -449,6 +483,7 @@ for (const f of FILES) {
 for (let round = 0; round < ROUNDS; round++) {
   SEEN.clear();
   NW.walked = 0;
+  GUESS = false;
   for (const { abs, scopes } of FILES_WITH_LISTENER) {
     for (const sc of scopes) {
       // gốc = `data.data`; đường dẫn ban đầu rỗng (các khúc sau `data.data`)
@@ -456,6 +491,15 @@ for (let round = 0; round < ROUNDS; round++) {
         sc.cmd, 0, 0, [], { ...sc, abs });
     }
   }
+  // Nguồn thứ 2: mỗi listener-biến × mỗi tên `request('X')` của file (nhãn ~ = suy đoán).
+  for (const sc of VAR_SCOPES) {
+    GUESS = true;
+    for (const name of requestNames(sc.text)) {
+      walk(sc.abs, sc.start, sc.end, [], [{ kind: "value", root: (sc.params[1] || "data") + ".data", base: [] }],
+        name, 0, 0, [], sc);
+    }
+  }
+  GUESS = false;
 }
 
 // --- 7b. alias thành viên dùng ở hàm KHÔNG gọi từ listener: quét cả file (bằng bản nông) để không
@@ -484,7 +528,8 @@ const LIST = [...FOUND.values()].sort((a, b) =>
   (a.cmd + "|" + shown(a.path) + "|" + a.file).localeCompare(b.cmd + "|" + shown(b.path) + "|" + b.file));
 const CMDS = new Set(LIST.map((x) => x.cmd));
 const DUMP = process.argv.includes("--dump");
-const line = (c) => c.cmd + " " + shown(c.path) + " — " + c.file + ":" + c.line;
+// Nhãn `~` = lệnh SUY ĐOÁN từ nhánh `this.request('X')` (listener đăng ký bằng biến) — xem đầu file.
+const line = (c) => (c.guess ? "~" : "") + c.cmd + " " + shown(c.path) + " — " + c.file + ":" + c.line;
 
 console.log("listener_shape_deep: " + LIST.length + " chỗ đọc sâu không guard / " + CMDS.size + " lệnh / "
   + FILES.length + " file client/src; " + FILES_WITH_LISTENER.length + " file có listener, " + LISTENED.size
