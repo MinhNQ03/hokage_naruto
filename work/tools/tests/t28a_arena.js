@@ -67,7 +67,7 @@ async function attack(s, foeId, isWin) {
   await s.ask("ClearArenaFightCD", []);
   const info = await s.ask("PlayerArenaInfo", [foeId]);
   if (errOf(info)) return info;
-  const f = await s.ask("ArenaFight", [foeId, "FIGHT_SCENE", "", 2, 1]);
+  const f = await s.ask("ArenaFight", [foeId, "FIGHT_SCENE", "", 2, 1, isWin ? "WIN" : "LOSE"]);
   if (errOf(f)) return f;
   return s.ask("ArenaFightReport", [foeId, isWin ? 1 : 0, 0]);
 }

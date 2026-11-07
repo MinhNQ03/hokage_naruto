@@ -394,71 +394,101 @@ wss.on("connection", (ws, req) => {
       // Chi tiết (tên lệnh + stack) đã vào error_log; người chơi không đọc được thuật ngữ đó (T3q5).
       result = E.server();
     }
-    // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
-    // a command that failed must not advance anything, so this runs only for a successful reply.
-    const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
-    // Bất biến của T5b, nay được ĐO chứ không chỉ tin: reply lỗi thì state không được đổi (nếu đổi,
-    // lệnh đó không được ghi nên ledger/DB lệch âm thầm). Chỉ snapshot trên đường lỗi nên rất hiếm.
-    if (failed && METRICS.enabled && connState.player.id) {
-      const moved = persist.diff(cap.led, persist.ledgerSnap(connState));
-      if (moved.length) METRICS.changedOnError(name, moved);
-    }
-    if (!failed) {
-      // Một lỗi trong tầng hiệu ứng phụ không được làm sập server (nó chạy sau handler, ngoài try/catch
-      // của handler) — ghi log rồi trả lời bình thường.
-      try {
-        SIDE.advance({
-          cmd: name, params,
-          fight: fightBefore ? fightBefore.data : null,
-          goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
-          stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
-          spSpent: Math.max(0, spBefore - (Number(connState.attr.sp) || 0)),
-        });
-      } catch (e) {
-        console.log("[side_effects] lỗi advance(" + name + "): " + e.stack);
-        logError(name, params, e, connState.player.id || null);
+    // T45: handler có thể trả `{ __async: Promise, done(simResult, err) }` (ArenaFight chờ worker mô phỏng
+    // trận). Phần ĐỒNG BỘ của handler đã chạy (đã tiêu lượt…); ở đây trả quyền cho vòng lặp, khi Promise xong
+    // thì VÀO LẠI đúng state của người chơi, gọi `done` để chốt kết quả rồi chạy đúng đường hậu xử lý như mọi
+    // lệnh khác. Handler khác không bị ảnh hưởng (kết quả không có `__async` đi thẳng `finish` như cũ).
+    const finish = (result, prev, prevPlayer, prevServer) => {
+      // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
+      // a command that failed must not advance anything, so this runs only for a successful reply.
+      const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
+      // Bất biến của T5b, nay được ĐO chứ không chỉ tin: reply lỗi thì state không được đổi (nếu đổi,
+      // lệnh đó không được ghi nên ledger/DB lệch âm thầm). Chỉ snapshot trên đường lỗi nên rất hiếm.
+      if (failed && METRICS.enabled && connState.player.id) {
+        const moved = persist.diff(cap.led, persist.ledgerSnap(connState));
+        if (moved.length) METRICS.changedOnError(name, moved);
       }
-      // Thư hệ thống còn thiếu (thưởng hạng Đấu trường): ghi bảng `mail` SAU khi đã trả lời, giống T5b.
-      SIDE.due(connState).catch((e) => console.log("[side_effects] thư hệ thống: " + e.message));
-      CROSS.due(connState).catch((e) => console.log("[cross-arena] thư hạng: " + e.message));
-    }
-    const out = { func_name: name, data: result };
-    // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
-    if (result && typeof result === "object" && (result.error || result.err_code)) {
-      const { error, err_code, err_msg, ...rest } = result;
-      out.error = error || { code: err_code, msg: err_msg || "" };
-      out.msg = out.error.msg; // custom screens (Raid) read packet.msg
-      out.data = rest;
-      METRICS.commandError(name);
-    }
-    // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
-    // reads Hero2Soul before showing its popup), PlayerAttr after it.
-    for (const p of connState.takePushes()) ws.send(JSON.stringify(fuzzShape(p, p.func_name)));
-    ws.send(JSON.stringify(fuzzShape(out, name)));
-    if (name === "PlayerInfo") ws._ready = true;
-    const attrNow = JSON.stringify(connState.attr);
-    // First snapshot (ws._lastAttr === null) is recorded without a push, matching the old mock:
-    // the client reads its starting values from PlayerInfo itself, so nothing is pushed yet.
-    // #107: KHÔNG chặn theo ws._ready nữa. Socket nối lại chưa từng gửi PlayerInfo nên cờ đó mãi
-    // false, và mọi thay đổi tiền/cấp sau khi nối lại bị nuốt (HUD đứng im tới khi đăng nhập lại).
-    // Lần đăng nhập đầu vẫn im lặng vì _lastAttr === null (client lấy số từ PlayerInfo).
-    if (ws._lastAttr !== null && attrNow !== ws._lastAttr) {
-      ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
-    }
-    ws._lastAttr = attrNow;
-    // Persist after the reply is on the wire: a failing write must not fail a command the player
-    // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
-    // with an error writes nothing (the handler is not supposed to have changed state either).
-    // T7b: một lệnh của người chơi có thể trao phần thưởng do GM phát (nhận thư GM, đổi mã quà tặng).
-    // Handler đặt connState.ledgerOpts = {source:'admin', adminId} để T5b ghi đúng nguồn trong ledger;
-    // đọc xong xoá ngay để không dính sang lệnh sau.
-    const ledgerOpts = connState.ledgerOpts;
-    delete connState.ledgerOpts;
-    if (!out.error) persist.after(connState, name, params, cap, ledgerOpts);
+      if (!failed) {
+        // Một lỗi trong tầng hiệu ứng phụ không được làm sập server (nó chạy sau handler, ngoài try/catch
+        // của handler) — ghi log rồi trả lời bình thường.
+        try {
+          SIDE.advance({
+            cmd: name, params,
+            fight: fightBefore ? fightBefore.data : null,
+            goldSpent: Math.max(0, moneyBefore.gold - (Number(connState.attr.gold) || 0)),
+            stoneSpent: Math.max(0, moneyBefore.stone - (Number(connState.attr.stone) || 0)),
+            spSpent: Math.max(0, spBefore - (Number(connState.attr.sp) || 0)),
+          });
+        } catch (e) {
+          console.log("[side_effects] lỗi advance(" + name + "): " + e.stack);
+          logError(name, params, e, connState.player.id || null);
+        }
+        // Thư hệ thống còn thiếu (thưởng hạng Đấu trường): ghi bảng `mail` SAU khi đã trả lời, giống T5b.
+        SIDE.due(connState).catch((e) => console.log("[side_effects] thư hệ thống: " + e.message));
+        CROSS.due(connState).catch((e) => console.log("[cross-arena] thư hạng: " + e.message));
+      }
+      const out = { func_name: name, data: result };
+      // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
+      if (result && typeof result === "object" && (result.error || result.err_code)) {
+        const { error, err_code, err_msg, ...rest } = result;
+        out.error = error || { code: err_code, msg: err_msg || "" };
+        out.msg = out.error.msg; // custom screens (Raid) read packet.msg
+        out.data = rest;
+        METRICS.commandError(name);
+      }
+      // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
+      // reads Hero2Soul before showing its popup), PlayerAttr after it.
+      for (const p of connState.takePushes()) ws.send(JSON.stringify(fuzzShape(p, p.func_name)));
+      ws.send(JSON.stringify(fuzzShape(out, name)));
+      if (name === "PlayerInfo") ws._ready = true;
+      const attrNow = JSON.stringify(connState.attr);
+      // First snapshot (ws._lastAttr === null) is recorded without a push, matching the old mock:
+      // the client reads its starting values from PlayerInfo itself, so nothing is pushed yet.
+      // #107: KHÔNG chặn theo ws._ready nữa. Socket nối lại chưa từng gửi PlayerInfo nên cờ đó mãi
+      // false, và mọi thay đổi tiền/cấp sau khi nối lại bị nuốt (HUD đứng im tới khi đăng nhập lại).
+      // Lần đăng nhập đầu vẫn im lặng vì _lastAttr === null (client lấy số từ PlayerInfo).
+      if (ws._lastAttr !== null && attrNow !== ws._lastAttr) {
+        ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
+      }
+      ws._lastAttr = attrNow;
+      // Persist after the reply is on the wire: a failing write must not fail a command the player
+      // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
+      // with an error writes nothing (the handler is not supposed to have changed state either).
+      // T7b: một lệnh của người chơi có thể trao phần thưởng do GM phát (nhận thư GM, đổi mã quà tặng).
+      // Handler đặt connState.ledgerOpts = {source:'admin', adminId} để T5b ghi đúng nguồn trong ledger;
+      // đọc xong xoá ngay để không dính sang lệnh sau.
+      const ledgerOpts = connState.ledgerOpts;
+      delete connState.ledgerOpts;
+      if (!out.error) persist.after(connState, name, params, cap, ledgerOpts);
 
-    S.setState(prev);
-    global.__player = prevPlayer;
-    global.__server_id = prevServer;
+
+      S.setState(prev);
+      global.__player = prevPlayer;
+      global.__server_id = prevServer;
+    };
+    if (result && typeof result === "object" && result.__async) {
+      const pend = result;
+      S.setState(prev);
+      global.__player = prevPlayer;
+      global.__server_id = prevServer;
+      pend.__async.then((v) => ({ v }), (err) => ({ err })).then((o) => {
+        const prev2 = S.getState(), prevPlayer2 = global.__player, prevServer2 = global.__server_id;
+        S.setState(connState);
+        global.__player = connState.attr;
+        global.__server_id = connState.server_id || 0;
+        let r2;
+        try {
+          r2 = pend.done(o.v, o.err);
+        } catch (e) {
+          console.log("[WS] handler error in " + name + " (async): " + e.stack);
+          logError(name, params, e, connState.player.id || null);
+          r2 = E.server();
+        }
+        finish(r2, prev2, prevPlayer2, prevServer2);
+      });
+      return;
+    }
+    finish(result, prev, prevPlayer, prevServer);
   });
 });
 
@@ -621,6 +651,7 @@ async function shutdown(reason) {
   // The LISTEN connection of admin_notify owns one pool client forever; pool.end() waits for it, so
   // release it first and never let the pool close block the exit.
   await adminNotify.stop().catch(() => {});
+  require("./battle/pool").shutdown().catch(() => {});
   // T31: kết nối LISTEN của thông số server cũng giữ một client của pool — nhả trước khi đóng pool.
   TUNE.close();
   await Promise.race([db.pool.end().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
@@ -662,6 +693,9 @@ db.pool.query("SELECT 1").then(async () => {
   // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.
   httpServer.listen(PORT, HOST, () => {
     console.log("Mock backend on http://" + HOST + ":" + PORT);
+    // T45: worker mô phỏng trận Đấu trường — nạp sẵn lúc mở cổng (VPS). Chạy thử/regress (MOCK_TEST=1) nạp
+    // lười ở trận đầu để nhiều slot song song không tốn ~60 MB mỗi slot khi không ai đánh.
+    if (process.env.MOCK_TEST !== "1") require("./battle/pool").start();
     HOTFIX.logStatus();
   });
 }).catch((e) => {

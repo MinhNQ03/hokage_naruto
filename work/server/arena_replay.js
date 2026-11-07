@@ -18,6 +18,7 @@
 // Giới hạn KEEP_MAX/KEEP_BYTES là lựa chọn kỹ thuật của mock (luật game không nói gì về dung lượng):
 // biên bản cũ nhất bị bỏ khi vượt, dòng lịch sử vẫn còn (client hiện "Không tìm thấy dữ liệu trận đấu"
 // — đúng nhánh xử lý sẵn có, không giả replay).
+const zlib = require("zlib");
 const db = require("./db/config");
 const S = require("./state");
 const forServer = require("./server_store").forServer;
@@ -99,6 +100,16 @@ function dropOldest(b) {
 
 // Lưu biên bản của MỘT trận. `row` = dòng lịch sử vừa ghi (giữ tên/hai bên để biên bản tự đứng được
 // khi chia sẻ). Chỉ nhận chuỗi đã qua kiểm dạng ở zz_arena (ArenaFightReport).
+// T45: biên bản vài trăm KB/trận ⇒ lưu nén (zlib deflate + base64, tiền tố "Z1:"); mọi đường ĐỌC trả chuỗi
+// JSON gốc (client luôn nhận JSON `{...}`). Bản ghi cũ (chưa nén, bắt đầu bằng "{") đọc như cũ.
+const ZP = "Z1:";
+const pack = (d) => (d.charAt(0) === "{" ? ZP + zlib.deflateSync(Buffer.from(d, "utf8")).toString("base64") : d);
+function unpack(d) {
+  if (typeof d !== "string" || !d.startsWith(ZP)) return d;
+  try { return zlib.inflateSync(Buffer.from(d.slice(ZP.length), "base64")).toString("utf8"); } catch (e) { return ""; }
+}
+const inflated = (rec) => (rec && typeof rec.data === "string" && rec.data.startsWith(ZP) ? Object.assign({}, rec, { data: unpack(rec.data) }) : rec);
+
 function put(fightId, row, data) {
   const id = Number(fightId) || 0;
   if (!id || typeof data !== "string" || !data || data.length > MAX_RECORD) return false;
@@ -108,7 +119,7 @@ function put(fightId, row, data) {
     atk_id: Number(row && row.atk_id) || 0,
     def_id: Number(row && row.def_id) || 0,
     row: row || null,
-    data,
+    data: pack(data),
   };
   b.order = b.order.filter((x) => Number(x) !== id);
   b.order.unshift(id);
@@ -120,7 +131,7 @@ function put(fightId, row, data) {
 
 function raw(fightId) {
   const id = Number(fightId) || 0;
-  return id ? bag().rows[id] || null : null;
+  return id ? inflated(bag().rows[id] || null) : null;
 }
 // Biên bản của CHÍNH người chơi đang đăng nhập (Lịch sử → Xem lại): trận mình ĐÁNH (`atk_id`) hoặc trận
 // mình BỊ ĐÁNH (#169 — dòng lịch sử phía bên thủ cũng trỏ về đúng biên bản này). Trận của người khác
