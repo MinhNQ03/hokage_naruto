@@ -46,3 +46,10 @@ Golden: `work/tools/reports/T45/golden.json` (4 MB). Sinh lại cần `env.sh up
 3. Trận 7v7 trong 1 BattleModle bị lỗi (chỉ 5 vị trí) — đúng thiết kế client (7 ván), không phải lỗi shim.
 4. Chưa kiểm: hero có trang bị/bí kíp/ngọc/nhẫn cụ thật (rec test chỉ có chỉ số + skill_i_lv); cần kiểm với `hero_snapshot` thật ở giai đoạn 2.
    Chưa kiểm trận có `Cache.battlemng`/PvE (ngoài phạm vi).
+
+## GĐ2 (Đấu trường 1 trận do SERVER chốt)
+- WINSIZE: client FIXED_HEIGHT nên width thay đổi theo thiết bị (1106 trong Chrome headless, 1136 thiết kế, 960 khi tỉ lệ < 1.5); server cố định 1136x640 và ghi `winsize` vào biên bản. ReplayScene chỉ dùng WINSIZE để bố cục (phát lại theo frame) ⇒ KHÔNG sửa client.
+- Dựng đội: `hero_snapshot` → `Hero.initUpdate(rec)` + ngọc (gem_i_*) nhét vào `_tacticSkills` như client dựng ninja của mình (Player.updatePlayerHeroTactics). Hai bên đều có ngọc (bản #117 cũ bỏ qua ngọc của đối thủ). Golden 14/14 (4 ca có trang bị+bí kíp+ngọc+nhẫn cụ+Bát Môn). Chưa có: tail beast (beast) — ngoài Đấu trường.
+- `battle/pool.js`: 1 worker nóng, FIFO, trần 3 s/trận (BATTLE_TIMEOUT ⇒ giết + dựng lại worker). index.js: handler trả `{__async, done}` được chờ rồi hậu xử lý như mọi lệnh.
+- Biên bản lưu nén zlib (Z1:…): ~15x nhỏ hơn (339 KB → 22 KB).
+- Test: t45_engine_node (14/14), t45b_arena_server (22), click scenarios/arena_server_exit.js. Tham số 6 "WIN"/"LOSE" của ArenaFight chỉ có tác dụng khi MOCK_TEST=1.

@@ -91,3 +91,4 @@ Trạng thái (2/11, T14 J49–J57): **cập nhật nóng ĐÃ KIỂM trên Wayd
 - T41 (2026-11-07, agent haiku): admin Chu kỳ types 15 — khối "Đổi bằng" chọn vật phẩm theo tên + lượt/VIP, thanh Lưu ghim đáy; tests/t41_admin_exchange.js 6/6.
 - ĐÃ DEPLOY VPS 383f038f (tag deployed-server-20261107h), regress 174/0.
 - T43 (admin buff online → push): test work/tools/tests/t43_admin_item_push.js PASS (server gửi Item 10140 amount đúng, Equip 20001 đúng). Client trace tĩnh: Netty→Player.js:130→updateItem:583→BagMain.js:114 không thấy lệch; cần chạy trình duyệt xem gamePlayer.items sau push.
+- T45 gđ1–2: engine trận client chạy trong Node (server/battle/engine_node.js, golden 14/14 từng byte); ArenaFight do server mô phỏng trong worker (battle/pool.js) và chốt hạng/lịch sử/biên bản nén ngay; client không đổi. Còn: Lôi Đài/Liên server (gđ3), chưa deploy.
