@@ -6,6 +6,7 @@
     "Giá: ảnh gốc dòng 'Rút thưởng tốn:': tab Vật phẩm = Huân Chương x99, tab Vàng = 999999, tab KC = 999.",
     "Giảm giá x10: client LotteryView.js:43 (_disCount: 90) + :243 in '10%off' + :675/:683/:691 kiểm giá 10 lượt = giá*10*90/100 ⇒ 10 lượt = 9 lượt.",
     "Trọng số: CHƯA XÁC ĐỊNH TỈ LỆ GỐC — không có trong client (lucky_wheel.md: 'xác suất do server quyết, không có weight trong client') và không có bảng lucky trong ConfigData ⇒ chia ĐỀU (weight 1 mỗi ô).",
+    "Vật phẩm tab KC đổi từ ẢNH sang id: equip 21601 Chojo Kebutsu (tượng vàng), 21603 Akatsuki Crest (mây đỏ), 20814 Huyết Cảnh (mắt đỏ), 21602 Uzumaki Crest (xoáy đỏ), 21604 Choodama Rasengan (cầu xanh), item 10430 Chìa khóa vàng — so icon trong work/client/res_vn/equip.plist + item.plist.",
     "Ô 'Hồn' (5 ô tab KC): CHƯA XÁC ĐỊNH chắc hero — đầu tóc đen trong ảnh không khớp 100% head nào trong hero_head.plist (so ảnh: ứng viên 20030 Sasuke / 20120 Itachi / 20370 Madara); đang dùng 20030, xem work/tools/reports/T32.md bảng ứng viên."
   ],
   "discount_x10": 90,
@@ -38,7 +39,7 @@
       "cells": [
         { "name": "Tượng vàng (Chojo Kebutsu)", "item_type": 2, "item_id": 21601, "amount": 10, "weight": 1 },
         { "name": "Hồn Sasuke", "item_type": 1, "item_id": 20030, "amount": 10, "weight": 1 },
-        { "name": "Akatsuki", "item_type": 1, "item_id": 210, "amount": 10, "weight": 1 },
+        { "name": "Akatsuki Crest (mây đỏ)", "item_type": 2, "item_id": 21603, "amount": 10, "weight": 1 },
         { "name": "Hồn Sasuke", "item_type": 1, "item_id": 20030, "amount": 10, "weight": 1 },
         { "name": "Mắt đỏ (Huyết Cảnh)", "item_type": 2, "item_id": 20814, "amount": 10, "weight": 1 },
         { "name": "Chìa khóa vàng", "item_type": 1, "item_id": 10430, "amount": 2, "weight": 1 },
