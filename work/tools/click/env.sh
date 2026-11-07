@@ -5,7 +5,10 @@
 #   bash work/tools/click/env.sh up  <slot>     schema + mock + static client + Chrome (player.js) + admin console
 #   bash work/tools/click/env.sh down [<slot>]   dọn SẠCH tiến trình của slot (hoặc mọi slot) — 0 tiến trình còn lại
 #   bash work/tools/click/env.sh status [<slot>]
-#   bash work/tools/click/env.sh env <slot>      in biến môi trường để dùng tay: eval "$(… env 1)"
+#   bash work/tools/click/env.sh env [<slot>]   in biến môi trường để dùng tay: eval "$(… env 1)"
+#
+# KHOÁ SLOT (J93): đặt CLICK_SLOT=<slot> thì slot mặc định = CLICK_SLOT và mọi slot khác bị TỪ CHỐI
+# (mã thoát 2); `down` không tham số chỉ dọn đúng slot đó. Không đặt biến thì như cũ.
 #
 # Cổng theo slot (mỗi slot một khối 100 cổng, KHÔNG bao giờ chạm 8899/8080/8095/8995/8890/8891):
 #   mock = 30000 + 100·slot, client = +1, chrome/player = +2, admin console = +3
@@ -34,12 +37,27 @@ case "$DB_NAME" in
   *) die "chỉ dùng DB *_test (PGDATABASE=$DB_NAME) — đặt PGDATABASE=ninja_test" ;;
 esac
 
-need_slot() {
-  [ $# -ge 1 ] || die "thiếu <slot> (1..99), vd: bash work/tools/click/env.sh up 1"
-  case "$1" in
-    ''|*[!0-9]*) die "slot phải là số: '$1'" ;;
+# KHOÁ SLOT (J93): job chạy song song được cấp slot qua biến CLICK_SLOT. Khi biến đó có mặt thì slot
+# mặc định = CLICK_SLOT và MỌI slot khác bị TỪ CHỐI (mã thoát 2), để không bao giờ dựng/dọn nhầm môi
+# trường của job khác. Không có CLICK_SLOT thì hành vi như cũ.
+refuse() { echo "TỪ CHỐI: $*" >&2; exit 2; }
+
+lock_slot() { # lock_slot <slot>
+  if [ -n "${CLICK_SLOT:-}" ] && [ "$1" != "$CLICK_SLOT" ]; then
+    refuse "CLICK_SLOT=$CLICK_SLOT — bộ click kit CHỈ dùng slot $CLICK_SLOT (thấy slot $1). Bỏ --slot khác hoặc unset CLICK_SLOT."
+  fi
+}
+
+# Kiểm tra slot + điền vào biến SLOT_ARG (mặc định = CLICK_SLOT khi không truyền).
+resolve_slot() {
+  if [ $# -ge 1 ] && [ -n "${1:-}" ]; then SLOT_ARG="$1"
+  elif [ -n "${CLICK_SLOT:-}" ]; then SLOT_ARG="$CLICK_SLOT"
+  else die "thiếu <slot> (1..99), vd: bash work/tools/click/env.sh up 1"; fi
+  case "$SLOT_ARG" in
+    ''|*[!0-9]*) die "slot phải là số: '$SLOT_ARG'" ;;
   esac
-  [ "$1" -ge 1 ] && [ "$1" -le 99 ] || die "slot ngoài 1..99: $1"
+  [ "$SLOT_ARG" -ge 1 ] && [ "$SLOT_ARG" -le 99 ] || die "slot ngoài 1..99: $SLOT_ARG"
+  lock_slot "$SLOT_ARG"
 }
 
 set_slot() {
@@ -194,16 +212,16 @@ cleanup_slot() {
 }
 
 cmd_up() {
-  need_slot "$@"; set_slot "$1"
+  resolve_slot "$@"; set_slot "$SLOT_ARG"
   # Đã lên rồi thì TÁI DÙNG (LESSONS: tái dùng môi trường đang chạy thay vì dựng lại).
   if [ -f "$STATE" ] && [ "$(state_get schema)" = "$SCHEMA" ] \
      && curl -sf -o /dev/null --max-time 2 -X POST "http://127.0.0.1:$MOCK/auth?api=get_server_list" \
      && curl -sf -o /dev/null --max-time 2 "http://127.0.0.1:$CLIENT/index.html" \
      && curl -sf -o /dev/null --max-time 2 "http://127.0.0.1:$PLAYER/log"; then
-    say "slot $1 đã chạy — DÙNG LẠI (mock $MOCK, client $CLIENT, chrome $PLAYER, admin $ADMIN, schema $SCHEMA)"
+    say "slot $SLOT đã chạy — DÙNG LẠI (mock $MOCK, client $CLIENT, chrome $PLAYER, admin $ADMIN, schema $SCHEMA)"
     return 0
   fi
-  if [ -f "$STATE" ]; then say "dọn tàn dư của slot $1 trước khi dựng"; cleanup_slot "$1" 0 >/dev/null 2>&1 || true; fi
+  if [ -f "$STATE" ]; then say "dọn tàn dư của slot $SLOT trước khi dựng"; cleanup_slot "$SLOT" 0 >/dev/null 2>&1 || true; fi
   local p
   for p in "$MOCK" "$CLIENT" "$PLAYER" "$ADMIN"; do
     port_busy "$p" || continue
@@ -265,9 +283,15 @@ cmd_up() {
 }
 
 cmd_down() {
+  # Có CLICK_SLOT ⇒ chỉ dọn ĐÚNG slot của mình, không bao giờ quét slot của job khác.
   if [ $# -ge 1 ] && [ -n "${1:-}" ]; then
-    need_slot "$1"; cleanup_slot "$1" 0 || die "slot $1 chưa sạch hẳn (xem thông báo ở trên)"
-    say "slot $1 đã dọn: 0 tiến trình, 0 cổng"
+    resolve_slot "$1"; cleanup_slot "$SLOT_ARG" 0 || die "slot $SLOT_ARG chưa sạch hẳn (xem thông báo ở trên)"
+    say "slot $SLOT_ARG đã dọn: 0 tiến trình, 0 cổng"
+    return 0
+  fi
+  if [ -n "${CLICK_SLOT:-}" ]; then
+    resolve_slot; cleanup_slot "$SLOT_ARG" 0 || die "slot $SLOT_ARG chưa sạch hẳn"
+    say "slot $SLOT_ARG đã dọn: 0 tiến trình, 0 cổng (CLICK_SLOT ⇒ không dọn slot khác)"
     return 0
   fi
   local f s any=0
@@ -282,11 +306,12 @@ cmd_down() {
 }
 
 cmd_status() {
-  if [ -f "$STATE" ]; then cat "$STATE"; else say "slot ${1:-1} chưa dựng (không có $STATE)"; fi
+  resolve_slot "$@"; set_slot "$SLOT_ARG"
+  if [ -f "$STATE" ]; then cat "$STATE"; else say "slot $SLOT chưa dựng (không có $STATE)"; fi
 }
 
 cmd_env() {
-  need_slot "$@"; set_slot "$1"
+  resolve_slot "$@"; set_slot "$SLOT_ARG"
   echo "export CLICK_SLOT=$SLOT"
   echo "export MOCK_PORT=$MOCK"
   echo "export CLICK_CLIENT_PORT=$CLIENT"

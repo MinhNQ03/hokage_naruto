@@ -79,8 +79,8 @@ async function newPlayer(tag) {
   const af = await c.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
   const d2 = await dailyInfo(c);
   const plunderGet = Number(D(await c.ask("DailyGet", ["PLUNDER_COUNT"])).value);
-  // Mỏ đích có 3 loại (npcTreasure: types = 1 + seq % 3): 1 = Làng trả VÀNG, 2 = Cảng trả EXP đội,
-  // 3 = Rừng không có tài nguyên chính trong config (mineral_state.yieldOf/payPrimary). Phần #61 chỉ
+  // Mỏ đích có 3 loại (npcTreasure: types = 1 + seq % 3): 1 = Làng trả VÀNG, 2 = Cảng trả item 10020,
+  // 3 = Rừng trả item 60010 (mineral_state.payPrimary, #163). Phần #61 chỉ
   // kiểm BỘ ĐẾM; công thức thưởng kiểm ở t11_plunder.js bằng mỏ loại 1 dựng sẵn.
   const afData = D(af);
   const ttypes = Number(target.types) || 1;

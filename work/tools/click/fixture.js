@@ -24,6 +24,10 @@
 //                        đội hình mở ra là có quân (điều 3: 3 đội, mỗi đội ≥1 ninja)
 //   --hero-lv N           đặt cấp cho ninja ĐÃ THÊM (ghi character_heroes.data, phẩm cao nhất của ninja
 //                        đó) — để trận Lôi Đài thắng được khi click kiểm; làm sau khi phiên fixture đóng
+//   --mines              chuẩn bị Cứ Điểm: mỏ của CHÍNH tài khoản đã khai thác ĐỦ 4 giờ (Làng, Cảng,
+//                        Rừng — mỏ Rừng `status 2` = đã bị cướp) ghi đúng key state server đọc
+//                        (`misc.treasures`, server/mineral_state.js `myMines()`); số mỏ ĐANG GIỮ không
+//                        vượt `holdCap` = 2 + floor(vip/6) của hồ sơ (--vip ≥ 6 ⇒ đủ 3 mỏ)
 //   --out file.json      ghi hồ sơ tài khoản ra file để kịch bản khác dùng lại
 //   --json               chỉ in JSON
 const path = require("path");
@@ -235,6 +239,48 @@ async function build(opts) {
     }
   }
 
+  // 6c. Cứ Điểm (tuỳ chọn): 3 mỏ của CHÍNH tài khoản đã khai thác ĐỦ 4 giờ, ghi đúng key state mà server
+  // đọc (`misc.treasures` — server/mineral_state.js `myMines()`), SAU khi phiên fixture đóng và persist ghi
+  // xong để lần Login của Chrome nạp đúng (cùng đường với --hero-lv ở trên).
+  // Số client hứa = số server trả (MineralView.js:474-508 + MineralItemRender.js:415-470): 4 giờ = 80 kỳ
+  // 3 phút ⇒ 60 KC, 20 Kẹo, 10 Thẻ Càn Quét; mỏ `status 2` (đã bị cướp) còn 1/2 ⇒ 30 / 10 / 5.
+  let mines = null;
+  let mineCap = null;
+  if (o.mines) {
+    for (let i = 0; i < 80; i += 1) {
+      const rows = lib.dbSql(c, "SELECT online_at FROM characters WHERE id = $1", [characterId]);
+      if (!rows.length || rows[0].online_at === null) break;
+      await lib.sleep(200);
+    }
+    const DONE = 4 * 3600;                       // = MINERAL.DIG_SECONDS (TREASURE_FULL_HORE = 4 giờ)
+    const nowSec = Math.floor(Date.now() / 1000);
+    const lv = Number(attr1.team_lv || cur.level || 1);   // sản lượng tính theo `player_lv` của mỏ
+    const spec = [[1, 1], [2, 1], [3, 2]];       // [types, status]: Làng, Cảng, Rừng (mỏ Rừng đã bị cướp)
+    // SỐ MỎ KHÔNG ĐƯỢC VƯỢT `holdCap` CỦA HỒ SƠ (J93): holdCap = 2 + floor(vip/6)
+    // (server/mineral_state.js:24) = đúng `_hold_max` client hiển thị (MineralView.js:41). Client đếm
+    // MỌI mỏ không phải "đi cướp" vào số đang giữ (MineralView.js:164-168: `vo.type != TYPE_PLUNDER`
+    // ⇒ `_hold_num++`, kể cả trang đã đủ giờ / đã bị cướp), nên dựng 3 mỏ cho tài khoản VIP thấp là
+    // màn ghi "3/2" — trạng thái người chơi không thể có. Giữ 1 mỏ `status 2` khi còn chỗ.
+    const cap = 2 + Math.floor((Number(attr1.vip_lv) || 0) / 6);
+    mineCap = cap;
+    const chosen = cap >= 3 ? spec
+      : cap === 2 ? [spec[0], spec[2]]
+      : [spec[0]];
+    mines = chosen.map(([types, status], i) => {
+      const plunder = nowSec - 60;               // đã qua giờ thu hoạch ⇒ `can_pick` = 1
+      return {
+        id: 700100 + i, player_id: characterId, player_name: teamName, player_lv: lv, player_icon: 10010,
+        fight_value: 0, types, status, has_pick: 0,
+        create_time: plunder - DONE, plunder_time: plunder, hero_ids: "", heros: "[]",
+      };
+    });
+    const rows = lib.dbSql(c, "SELECT data FROM characters WHERE id = $1", [characterId]);
+    const data = rows.length ? (typeof rows[0].data === "string" ? JSON.parse(rows[0].data) : rows[0].data) : {};
+    data.misc = data.misc || {};
+    data.misc.treasures = mines;
+    lib.dbSql(c, "UPDATE characters SET data = $1::jsonb WHERE id = $2", [JSON.stringify(data), characterId]);
+  }
+
   // 7. Đọc lại ĐÚNG những gì DB/state có, để kịch bản biết chắc tài khoản đã đúng hồ sơ.
   const finalInfo = { player_attr: attr1 };
   const out = {
@@ -243,7 +289,8 @@ async function build(opts) {
     level: Number(attr1.team_lv || cur.level), gold: Number(attr1.gold || 0), stone: Number(attr1.stone || 0),
     sp: Number(attr1.sp || 0), vip: Number(attr1.vip_lv || 0),
     items: items.map((i) => ({ kind: i.kind, id: i.id, count: i.count })),
-    arena, admin_id: adminId,
+    arena, mines: mines && mines.map((m) => ({ id: m.id, types: m.types, status: m.status })),
+    mineCap, admin_id: adminId,
   };
   if (o.out) {
     fs.mkdirSync(path.dirname(path.resolve(o.out)), { recursive: true });
@@ -261,7 +308,8 @@ if (require.main === module) {
       user: opt("user"), pass: opt("pass"), server: opt("server", undefined),
       lv: opt("lv"), gold: opt("gold"), stone: opt("stone"), sp: opt("sp"), vip: opt("vip"),
       items: opt("items"), kind: opt("kind", "item"), heroes: opt("heroes"), guide: opt("guide", "done"),
-      name: opt("name"), arena: flag("arena"), dark: flag("dark"), heroLv: opt("hero-lv"), out: opt("out"),
+      name: opt("name"), arena: flag("arena"), dark: flag("dark"), heroLv: opt("hero-lv"),
+      mines: flag("mines"), out: opt("out"),
     };
     const res = await build(o);
     if (flag("json")) {
@@ -270,9 +318,10 @@ if (require.main === module) {
       console.log("PASS  tài khoản sẵn sàng: " + res.user + " / " + res.pass +
         " · id nhân vật " + res.character_id + " (tài khoản " + res.account_id + ")" +
         " · cấp " + res.level + " · vàng " + res.gold + " · KC " + res.stone + " · VIP " + res.vip +
-        (res.arena ? " · đấu trường hạng " + res.arena.rank + " (" + res.arena.foes + " đối thủ)" : ""));
+        (res.arena ? " · đấu trường hạng " + res.arena.rank + " (" + res.arena.foes + " đối thủ)" : "") +
+        (res.mines ? " · " + res.mines.length + " mỏ cứ điểm đủ giờ (holdCap " + res.mineCap + ")" : ""));
       process.stdout.write(JSON.stringify(res) + "\n");
     }
     process.exit(0);
-  })().catch((e) => { console.error("LỖI fixture: " + (e && e.message)); process.exit(1); });
+  })().catch((e) => { console.error("LỖI fixture: " + (e && e.message)); process.exit((e && e.exitCode) || 1); });
 }

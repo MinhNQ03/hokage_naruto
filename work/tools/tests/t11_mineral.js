@@ -103,13 +103,16 @@ S.misc.treasures = [{
 const sec1 = Number(S.misc.treasures[0].plunder_time) - Number(S.misc.treasures[0].create_time);
 const want1 = MINERAL.yieldOf(1, S.attr.team_lv, sec1, false);
 const goldBefore = Number(S.attr.gold) || 0;
-const cardsBefore = Number(S.items[40010] || 0);
+const cardsBefore = Number(S.items[10210] || 0);
+const ticketBefore = Number(S.items[40010] || 0);
 const rc = handlers.ReviceTreasure([799999]);
 check(!(rc && rc.error), "#58 thu hoạch mỏ: " + JSON.stringify((rc && rc.error) || "ok"));
 check(Number(S.attr.gold) - goldBefore === want1.primary && Number(rc.gold) === want1.primary,
   "#58 mỏ Làng Lv" + S.attr.team_lv + ": nhận " + (Number(S.attr.gold) - goldBefore) + " vàng = công thức client 5*floor(" + Math.floor(sec1 / 180) + "*(3000+lv*100)/20) = " + want1.primary + " (trước: 50.000 cố định)");
-check(Number(S.items[40010] || 0) - cardsBefore === want1.cards && want1.cards > 0,
-  "#58 thẻ càn quét (40010) +" + (Number(S.items[40010] || 0) - cardsBefore) + " = công thức client (" + want1.cards + ")");
+check(Number(S.items[10210] || 0) - cardsBefore === want1.cards && want1.cards > 0,
+  "#58 Kẹo (10210) +" + (Number(S.items[10210] || 0) - cardsBefore) + " = công thức client (" + want1.cards + ")");
+check(Number(S.items[40010] || 0) - ticketBefore === Math.floor(want1.cards / 2),
+  "#164 Thẻ Càn Quét (40010) +" + (Number(S.items[40010] || 0) - ticketBefore) + " = floor(Kẹo/2)");
 check(Number(rc.stone) === want1.stone && want1.stone > 0, "#58 kim cương +" + rc.stone + " = công thức client");
 // Mỏ đã bị cướp (status 2) chỉ còn 1/2.
 S.misc.treasures = [{

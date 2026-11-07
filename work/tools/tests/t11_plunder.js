@@ -8,7 +8,7 @@
 //  · LUÔN mất 1 lượt cướp, thắng hay thua — `LANSTR.MineralExplain_4`;
 //  · lượt cướp/ngày = `2 + vip_lv` (MineralView.js:43), `PLUNDER_COUNT` = lượt đã dùng (:71-77);
 //  · mỏ bị cướp chuyển `status = 2` (REWARD_LITTLE) nên chủ mỏ chỉ còn thu được 1/2;
-//  · `tg_num` = số Thẻ Càn Quét lấy được (MineralItemRender.js:472-482).
+//  · `tg_num` = số Kẹo lấy được (MineralItemRender.js:472-482).
 // Chạy: MOCK_PORT=8941 PGDATABASE=ninja_test PGOPTIONS="-c search_path=j41,public" node work/tools/tests/t11_plunder.js
 const path = require("path");
 const http = require("http");
@@ -72,17 +72,25 @@ const goldOf = async (a) => Number((D(await a.sock.ask("PlayerInfo", [])).player
 
   // ---- cướp ----
   const gold0 = await goldOf(A);
+  const startAt = Math.floor(Date.now() / 1000);
   const bf = await A.sock.ask("BeforePlunderTreasure", [bId, t.id, String(A.heroes[0])]);
+  const endAt = Math.floor(Date.now() / 1000);
   check(!!D(bf).sign, "#60 BeforePlunderTreasure cấp sign cho mỏ " + t.id + ": " + errText(bf));
   const af = await A.sock.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
   const got = D(af);
+  // #165: vàng/KC tính theo thời gian ĐÃ khai thác tới lúc vào trận (mỏ vừa chiếm ⇒ gần 0), Kẹo
+  // (tg_num) theo cả kỳ 4 giờ (MineralItemRender.js:419-430, :472-482).
   const secs = Number(t.plunder_time) - Number(t.create_time);
-  const want = MINERAL.yieldOf(t.types, t.player_lv, secs, true);
+  const cand = [startAt, endAt].map((x) => MINERAL.yieldOf(t.types, t.player_lv, Math.min(secs, x - Number(t.create_time)), true));
+  const want = { primary: cand[0].primary, stone: cand[0].stone, cards: MINERAL.yieldOf(t.types, t.player_lv, secs, true).cards };
   const gold1 = await goldOf(A);
-  check(!ERR(af) && gold1 - gold0 === want.primary,
-    "#60 thắng: nhận " + (gold1 - gold0) + " vàng = 1/2 tài nguyên của đích theo công thức client (" + want.primary + "; mỏ " + t.types + " Lv" + t.player_lv + ", " + secs + " s); trước là 20.000 cố định");
+  check(!ERR(af) && cand.some((w) => gold1 - gold0 === w.primary),
+    "#60 thắng: nhận " + (gold1 - gold0) + " vàng = 1/2 tài nguyên đã khai thác của đích theo công thức client (" + want.primary + "; mỏ " + t.types + " Lv" + t.player_lv + ", mới khai thác " + (startAt - Number(t.create_time)) + " s); trước là 20.000 cố định");
   check(Number(got.tg_num) === want.cards && want.cards > 0,
-    "#60 tg_num = " + got.tg_num + " Thẻ Càn Quét (công thức client cho " + want.cards + "), trước luôn 0");
+    "#60 tg_num = " + got.tg_num + " Kẹo (công thức client cho cả kỳ " + secs + " s = " + want.cards + "), trước luôn 0");
+  // #164: kèm Kẹo trao Thẻ Càn Quét 40010 = floor(Kẹo/2).
+  check(Number(got.tickets) === Math.floor(want.cards / 2) && (got.items || []).some((x) => Number(x.item_id) === 40010 && Number(x.amount) === Math.floor(want.cards / 2)),
+    "#164 Thẻ Càn Quét = " + got.tickets + " = floor(" + want.cards + "/2) và có trong items");
   const again = await A.sock.ask("AfterPlunderTreasure", [D(bf).sign, 1]);
   check(!!ERR(again), "#60 gọi lại cùng sign bị từ chối (không cướp 2 lần một trận)");
 

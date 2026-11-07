@@ -20,14 +20,29 @@ const PUSH = new Set(["PlayerAttr", "Item", "Equip", "Hero", "Hero2Soul", "Ninja
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// KHOÁ SLOT (J93): job chạy song song được cấp một slot qua biến CLICK_SLOT ⇒ mọi lệnh của bộ kit chỉ
+// được dùng ĐÚNG slot đó. Yêu cầu slot khác bị TỪ CHỐI (mã thoát 2) chứ không lặng lẽ dựng/click vào
+// môi trường của job khác. Không có CLICK_SLOT thì hành vi như cũ (--slot tự chọn).
+function lockSlot(slot) {
+  const want = Number(slot === undefined || slot === null || slot === "" ? DEFAULT_SLOT : slot);
+  const lock = process.env.CLICK_SLOT;
+  if (lock !== undefined && lock !== "" && Number(lock) !== want) {
+    const e = new Error("CLICK_SLOT=" + lock + ": bộ click kit CHỈ dùng slot " + lock +
+      " — TỪ CHỐI slot " + want + " (bỏ --slot khác, hoặc unset CLICK_SLOT để tự chọn slot).");
+    e.exitCode = 2;
+    throw e;
+  }
+  return want;
+}
+
 function portsOf(slot) {
-  const s = Number(slot || DEFAULT_SLOT);
+  const s = lockSlot(slot === undefined || slot === null || slot === "" ? DEFAULT_SLOT : slot);
   return { slot: s, mock: 30000 + 100 * s, client: 30001 + 100 * s, player: 30002 + 100 * s, admin: 30003 + 100 * s, schema: "c" + s };
 }
 
 // Trạng thái môi trường do `env.sh up` ghi ra (work/tools/click/.env.<slot>).
 function loadState(slot) {
-  const s = Number(slot || DEFAULT_SLOT);
+  const s = lockSlot(slot);
   const f = path.join(DIR, ".env." + s);
   if (!fs.existsSync(f)) {
     const p = portsOf(s);
@@ -161,6 +176,31 @@ async function cmdsTake(c) {
   return (r && r.value) || [];
 }
 
+// Ghi REPLY server theo TÊN lệnh (bọc EventDispatcher.shared().dispatchEvent — chỉ GHI rồi gọi hàm gốc).
+// screen_nav.HOOK chỉ ghi lệnh client GỬI; kịch bản cần SỐ server TRẢ (vd `ReviceTreasure.items`) thì
+// dùng cái này. Giữ tối đa 500 gói để không phình RAM của trang.
+const REPLY_HOOK = `(function(){ var ed = window.EventDispatcher && EventDispatcher.shared && EventDispatcher.shared();
+  window.__ckr = window.__ckr || [];
+  if (ed && ed.dispatchEvent && !ed.__ckrHooked) {
+    var o = ed.dispatchEvent;
+    ed.dispatchEvent = function (cmd, pkg) {
+      try { if (window.__ckr.length < 500) window.__ckr.push({ cmd: String(cmd), data: (pkg && pkg.data !== undefined) ? pkg.data : null }); } catch (e) {}
+      return o.apply(this, arguments);
+    };
+    ed.__ckrHooked = 1;
+  }
+  return { hooked: !!(ed && ed.__ckrHooked) }; })()`;
+const REPLY_TAKE = `(function(){ var a = window.__ckr || []; window.__ckr = []; return a; })()`;
+
+async function hookReplies(c) {
+  const r = await getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(REPLY_HOOK));
+  return (r && r.value) || {};
+}
+async function repliesTake(c) {
+  const r = await getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(REPLY_TAKE));
+  return (r && r.value) || [];
+}
+
 // ---------- Chrome (player.js): chỉ /click, /ui, /shot, /log, /eval để ĐỌC ----------
 function nav(c, opts) {
   const { makeNav } = require("../screen_nav");
@@ -254,7 +294,8 @@ async function loginBrowser(c, acc, opts) {
 }
 
 module.exports = {
-  DIR, WORK, REPO, DEFAULT_SLOT, PUSH, sleep, portsOf, loadState, cfg,
-  getJson, postJson, auth, serverList, defaultServer, connect, wsLogin, currentPlayerId, hookCmds, cmdsTake, nav, labels, findNodes, waitFor, waitDrawn, shot, log, dbSql,
+  DIR, WORK, REPO, DEFAULT_SLOT, PUSH, sleep, lockSlot, portsOf, loadState, cfg,
+  getJson, postJson, auth, serverList, defaultServer, connect, wsLogin, currentPlayerId, hookCmds, cmdsTake,
+  hookReplies, repliesTake, nav, labels, findNodes, waitFor, waitDrawn, shot, log, dbSql,
   Result, loginBrowser,
 };

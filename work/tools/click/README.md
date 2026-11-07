@@ -44,21 +44,34 @@ node work/tools/click/act.js --slot 1 --click "Khiêu chiến" --wait 3000 --sho
 node work/tools/click/act.js --slot 1 --click "Làm mới" --expect "thành công"
 node work/tools/click/act.js --slot 1 --fast 12     # fast_fight: tăng tốc đồng hồ trận (CHỈ Verify mode)
 node work/tools/click/act.js --slot 1 --fast 1      # trả lại tốc độ thật
+node work/tools/click/act.js --member _btn_gold    # bấm nút ẢNH qua THUỘC TÍNH JS của node (thêm #n)
+node work/tools/click/act.js --members             # liệt kê mọi `_btn*` đang hiện (tên, x, y, enabled)
 
 # 4. Ba kịch bản mẫu (tự dựng tài khoản mới, in PASS/FAIL + thời gian)
 bash work/tools/click/scenarios/run_all.sh 1 work/tools/reports/T12v
 ```
 
-Màn `open.js` hỗ trợ: `home`, `battlepass`, `lottery`, `arena`, `shop[:ninja|mystery|gold|sp|stone|boruto]`,
-`bag`, `beast`, `mail`, `treasure`, `school`, `admin:<trang>`.
+**Khoá slot:** đặt `CLICK_SLOT=<slot>` (job song song) ⇒ mọi lệnh của kit (env/fixture/open/act/run_all)
+chỉ dùng ĐÚNG slot đó; `--slot` khác bị từ chối, mã thoát 2. Không đặt biến thì như cũ.
 
-## Ba kịch bản mẫu (`scenarios/`)
+Màn `open.js` hỗ trợ: `home`, `battlepass`, `lottery`, `arena`, `shop[:ninja|mystery|gold|sp|stone|boruto]`,
+`bag`, `beast`, `mail`, `treasure`, `school`, `mineral`, `admin:<trang>`.
+
+`fixture.js --mines` dựng mỏ Cứ Điểm của chính tài khoản đã đủ 4 giờ (Làng, Cảng, Rừng — Rừng
+`status 2` đã bị cướp) vào đúng key `misc.treasures`; số mỏ KHÔNG vượt `holdCap` = 2 + floor(vip/6)
+(nên dùng `--vip 6` trở lên nếu cần đủ 3 mỏ). Nút thu hoạch là nút ẢNH KHÔNG NHÃN ⇒ bấm bằng
+`act.js --member _btn_gold` (hoặc `--click-at 363,441`; bấm xong mỏ đó biến mất).
+
+## Bốn kịch bản mẫu (`scenarios/`)
 
 | File | Kiểm | Thời gian thật |
 |---|---|---|
 | `bp_no_undefined.js` | BATTLE PASS: tab PHẦN THƯỞNG có TÊN + SỐ LƯỢNG ô thưởng, tab NHIỆM VỤ NGÀY có danh sách, không nhãn `undefined`/`NaN` | ~7 s (+ ~20 s đăng nhập) |
 | `arena_flow.js` | Đấu trường: `Đổi` đổi được đối thủ → `Khiêu chiến` → đội hình có quân → trận chạy thật → kết quả → `Lịch sử` có dòng → bấm xem lại (`GetChatFightData`) và cảnh phát lại chạy | ~50 s |
 | `shop_refresh_locked.js` | Shop: tab BỊ KHOÁ chỉ báo lý do, KHÔNG đổi shop → `Làm mới` → xác nhận → `BuyGoods2 #4001` + `ShopInfo #1` (đúng shop), kim cương −10 | ~11 s |
+| `mine_harvest.js` | Cứ Điểm: `--member _btn_gold` thu hoạch từng mỏ → số 3 cột trên màn == reply `ReviceTreasure` == công thức client (status 2 chia đôi, thẻ 40010 = floor(Kẹo/2)) → delta túi DB == tổng | ~8–10 s |
+
+`_template.js` (≤ 35 dòng) là khung copy để viết kịch bản kiểm mới: prepare → open → click → kiểm → PASS/FAIL.
 
 Xem `work/tools/reports/T12v.md` để biết kết quả lần chạy thật.
 

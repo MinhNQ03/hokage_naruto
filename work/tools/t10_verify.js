@@ -409,7 +409,7 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
       "khai thác 4 giờ + giới hạn lượt", "treasure=" + JSON.stringify(t).slice(0, 120));
     if (run(58)) {
       // Luật: thu hoạch trả đúng số client hiển thị (đơn vị 3 phút, mỗi kỳ nhân 5; Làng = vàng,
-      // Cảng = EXP, Rừng = Xương Thú + kim cương + Thẻ Càn Quét) — MineralItemRender.js:427-470.
+      // Cảng = EXP, Rừng = Xương Thú + kim cương + Kẹo) — MineralItemRender.js:427-470.
       // Mỏ thật phải chờ 4 giờ nên kiểm qua mỏ NPC vừa tìm (đã khai thác sẵn): cướp xong thì mỏ ĐÍCH
       // không thuộc tài khoản này để gọi ReviceTreasure, nên ở đây kiểm công thức ở mỏ của mình bằng
       // cách đọc đúng reply của một mỏ đã tới hạn (mỏ NPC không thu hoạch được ⇒ chỉ kiểm dạng).
@@ -437,7 +437,7 @@ const run = (n) => !ONLY || ONLY.indexOf(String(n)) >= 0;
     }
     if (run(60)) {
       // Luật: cướp được 1/2 tài nguyên đã khai thác của đích theo công thức client, LUÔN mất 1 lượt
-      // (thắng hay thua), tg_num = số Thẻ Càn Quét lấy được, mỏ của đích thành status 2.
+      // (thắng hay thua), tg_num = số Kẹo lấy được, mỏ của đích thành status 2.
       const foe = D(await S.ask("SearchTreasure", [])).treasure || {};
       const pg = (await attr()).gold;                 // sau phí tìm 200 vàng (#59)
       const pl0 = Number(D(await S.ask("DailyGet", ["PLUNDER_COUNT"])).value) || 0;

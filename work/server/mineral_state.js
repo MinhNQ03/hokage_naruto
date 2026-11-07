@@ -11,8 +11,8 @@
 //   · phí tìm cứ điểm địch 200 vàng (PlunderVo.js:98 `FIND_GOLD`; client chặn khi thiếu —
 //     MineralItemRender.js:249-253).
 //   · sản lượng theo giờ: Làng `3000 + lv*100` vàng, Cảng `1 + floor(lv/10)` EXP, Rừng
-//     `1 + floor(lv/10)` Xương; mọi loại thêm 3 kim cương + 1 thẻ càn quét (PlunderVo.js:103-127,
-//     lv chặn trên 40).
+//     `1 + floor(lv/10)` Xương; mọi loại thêm 3 kim cương + 1 Kẹo (PlunderVo.js:103-127,
+//     lv chặn trên 40) và 1 Thẻ Càn Quét mỗi 2 Kẹo (`ticketsOf`).
 const S = require("./state");
 const NOW = () => Math.floor(Date.now() / 1000);
 
@@ -43,16 +43,29 @@ function yieldOf(types, lv, seconds, half) {
   };
 }
 
-// Trả tài nguyên CHÍNH của mỏ (cột thứ nhất client hiển thị): Làng = vàng, Cảng = EXP đội. Cả hai đi
-// qua state.giveRewards (grantActive/grantTask — T3q7) để có đúng push cho túi/HUD.
-// Rừng = "Xương Thú" (icon `item_6001`): id 6001 KHÔNG có trong bảng `item` lẫn `equip` của
-// ConfigData nên bản test không có chỗ cộng — ghi rõ ở báo cáo T11A, không bịa id mới.
+// Trả tài nguyên CHÍNH của mỏ (cột thứ nhất client hiển thị). Mọi loại đi qua state.giveRewards để có
+// push + ledger. Số trong tên ảnh client là `item.icon_id`, KHÔNG phải `item.id` (#163):
+//   · Làng = vàng (UiRes.icon_gold).
+//   · Cảng = "#item_1002.jpg" (MineralItemRender.js:447) ⇒ icon_id 1002 = item 10020 "Động Lực".
+//   · Rừng = "#item_6001.jpg" (MineralItemRender.js:455) ⇒ icon_id 6001 = item 60010 "Xương Thú Nhỏ".
+const PRIMARY_ITEM = { 2: 10020, 3: 60010 };
+// Cột thứ ba = Kẹo: ảnh "#icon_money2.png" (MineralItemRender.js:468) cùng hình với item_1021, tức
+// item 10210 "Kẹo" (chủ game xác nhận bằng ảnh 2026-11-02). Biến client tên `saoDao`/`getSaoDaoQuan`
+// gợi "thẻ càn quét" nhưng KHÔNG phải vật phẩm đó (#164).
+const CANDY_ITEM = 10210;
+// Thẻ Càn Quét trao KÈM Kẹo: 1 thẻ mỗi 2 Kẹo (chủ game xác nhận 2026-11-07, cùng ngày với luật
+// "cứ điểm trao Kẹo"). Trên màn cứ điểm KHÔNG có ô riêng cho thẻ — chỉ cần có trong `items` của reply
+// (popup nhận thưởng) và về túi. Item 40010 "Thẻ Càn Quét" (ConfigData `item.name`).
+const TICKET_ITEM = 40010;
+const ticketsOf = (candy) => Math.floor((Number(candy) || 0) / 2);
 function payPrimary(types, amount) {
   const n = Number(amount) || 0;
   if (!n) return null;
-  if (Number(types) === 1) { S.grantActive([{ type: 3, item_id: 0, amount: n }]); return { type: 3, item_id: 0, amount: n }; }
-  if (Number(types) === 2) { S.grantTask([{ type: 3, item_id: 0, amount: n }]); return { type: 3, item_id: 0, amount: n }; }
-  return null;
+  const t = Number(types);
+  const reward = t === 1 ? { type: 3, item_id: 0, amount: n }
+    : PRIMARY_ITEM[t] ? { type: 1, item_id: PRIMARY_ITEM[t], amount: n } : null;
+  if (reward) S.grantActive([reward]);
+  return reward;
 }
 
 // Một lệnh của A làm đổi state của B (mỏ của B bị hạ xuống "đã bị cướp" — status 2): phải ghi qua
@@ -85,4 +98,4 @@ function miningIds() {
   return out;
 }
 
-module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, history, markPlundered, myMines, miningIds, NOW };
+module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, markPlundered, myMines, miningIds, NOW };
