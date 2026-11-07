@@ -62,6 +62,15 @@ const LOC_JS = `(function(){ try {
       "khớp " + have.length + "/" + t.amounts.length + " nhãn số");
   }
 
+  // J113 — khung "Quy tắc" (phải, dưới lịch sử) phải có đủ 3 dòng như ảnh gốc; trước J113 khung TRỐNG
+  // vì `descble` của LuckyInfo thiếu dấu "$" (LotteryView.ruleText trả "" ⇒ client không vẽ khối).
+  const RULE = ["Each roulette will cost Medal x99",
+    "There is no limit of participation in roulette",
+    "All collected reward can be found in the inventory"];
+  const tabLabels = (await common.labels(c)) || [];
+  const hitRule = RULE.filter((t) => tabLabels.some((x) => String(x).replace(/\s+/g, " ").indexOf(t) >= 0));
+  result.check("khung Quy tắc: đủ 3 dòng như ảnh gốc", hitRule.length === RULE.length, hitRule.length + "/3 dòng");
+
   // Quay 1 lượt: bấm vùng "Bắt đầu" (tâm _circleCenter) — phải thấy client gửi Lucky + quà hiện ra.
   const before = (await common.labels(c)) || [];
   const spin = await act.click(c, null, { at: [p.start.x, p.start.y], label: "Bắt đầu", wait: 7000,
