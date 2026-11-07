@@ -12,6 +12,8 @@ say "trước: đĩa trống $(df -h ~ | awk 'NR==2{print $4}'), RAM trống $(f
 running=$(for p in $(pgrep -f "dsh/run.sh"); do readlink /proc/$p/cwd; done 2>/dev/null | sort -u)
 for d in "$W"/*/; do d=${d%/}; n=$(basename "$d"); [ -d "$d/.git" ] || continue; [ "$n" = master ] && continue
   echo "$running" | grep -qx "$d" && { say "giữ $n (job đang chạy)"; continue; }
+  # Clone mới tạo < 3 giờ (job sắp/đang khởi động, chưa commit) KHÔNG xoá dù HEAD == master (2026-11-07 xoá nhầm j100).
+  [ -n "$(find "$d" -maxdepth 0 -mmin -180)" ] && { say "giữ $n (mới tạo < 3 giờ)"; continue; }
   sha=$(git -C "$d" rev-parse HEAD 2>/dev/null) || continue
   dirty=$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null | wc -l)
   if git -C "$M" cat-file -e "$sha" 2>/dev/null && git -C "$M" merge-base --is-ancestor "$sha" master && [ "$dirty" -eq 0 ]; then
