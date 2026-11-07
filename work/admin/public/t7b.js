@@ -28,6 +28,24 @@ function groupEvents(rows, meta) {
   return cards;
 }
 
+// T48: bảo đảm select luôn có option giá trị hiện tại. Thiếu thì thêm mục makeItem(cur) (vd kind tự do của thẻ 99
+// không nằm trong meta.kinds). Trả về mảng MỚI, không sửa items. cur rỗng/undefined ⇒ không thêm.
+function ensureOption(items, cur, makeItem) {
+  if (cur === undefined || cur === null || cur === "") return items.slice();
+  const key = String(cur);
+  if (items.some((it) => String(it.value) === key)) return items.slice();
+  return items.concat([makeItem(cur)]);
+}
+// T48: giá trị an toàn của select: rỗng hoặc không khớp option nào ⇒ giữ fallback (giá trị cũ của dòng), không đọc mù.
+function selectValue(sel, fallback) {
+  if (!sel || sel.value === "" || ![...sel.options].some((o) => o.value === sel.value)) return fallback;
+  return sel.value;
+}
+// T48: vẽ <option> từ [{value,label}] (label đã escape sẵn), đánh dấu selected theo cur.
+function optionsOf(items, cur) {
+  return items.map((o) => '<option value="' + esc(String(o.value)) + '"' + (String(o.value) === String(cur) ? " selected" : "") + ">" + o.label + "</option>").join("");
+}
+
 // Gộp giá trị đang nhập trên form (edited = collect()) vào rows; trường không có trên form giữ nguyên từ rows gốc.
 function mergeEdited(rows, edited) {
   return edited.map((e, i) => Object.assign({}, rows[i] || {}, e));
@@ -78,6 +96,21 @@ const exchangeTitle = (h) => String(h.name || "").trim() + (String(h.sub || "").
 // Nhóm có ít nhất 1 sự kiện và TẤT CẢ là types 15 thì vẽ dạng bảng.
 function isExchangeGroup(rows, idxList) {
   return !!(idxList && idxList.length) && idxList.every((i) => Number(rows[i].types) === 15);
+}
+
+// T48: đổi cả nhóm sang đổi thưởng (types 15). conditions đã đúng dạng "a;b;..." giữ nguyên, còn lại ⇒ "1;0;"
+// (1 lượt, VIP 0, chưa có món cần). rewards giữ nguyên. Dòng ngoài idxList trả về nguyên object.
+function toExchangeGroup(rows, idxList) {
+  const set = new Set(idxList || []);
+  return rows.map((e, i) => {
+    if (!set.has(i)) return e;
+    const cond = String(e.conditions == null ? "" : e.conditions);
+    return Object.assign({}, e, {
+      types: 15,
+      conditions: /^[^;]*;[^;]*;/.test(cond) ? cond : "1;0;",
+      rewards: (e.rewards || []).map((r) => Object.assign({}, r)),
+    });
+  });
 }
 
 // rows của một nhóm -> { header, lines } (lines theo thứ tự game: sort giảm dần, rồi id tăng).
@@ -957,9 +990,10 @@ async function pageCycle(meta) {
   $("#cycBox").innerHTML = fileCard + chainCard + groupsCard + resetCard + cfgCard;
   if (!f.present) return;
 
-  const kindOptions = (cur, card) => CYC.meta.kinds
+  const kindOptions = (cur, card) => optionsOf(ensureOption(CYC.meta.kinds
     .filter((k) => !card || k.card === card || k.kind === cur)
-    .map((k) => '<option value="' + k.kind + '"' + (k.kind === cur ? " selected" : "") + ">" + k.kind + " — thẻ " + k.card + " " + esc(k.card_title) + "</option>").join("");
+    .map((k) => ({ value: k.kind, label: k.kind + " — thẻ " + k.card + " " + esc(k.card_title) })), cur,
+    (v) => ({ value: v, label: v + " — kind tự do (thẻ Sự Kiện Khác)" })), cur);
 
   // Giờ VN (UTC+7) <-> epoch: file lịch sự kiện ghi `from`/`to` bằng giây epoch của giờ VN (ảnh game
   // thật ghi 2026.10.25 23:00 – 2026.11.1 22:59). Trang này hiện dạng đọc được và ghi lại đúng epoch.
@@ -1033,10 +1067,11 @@ async function pageCycle(meta) {
         '<div class="toolbar"><div class="field grow"><label>kind (thẻ của sự kiện)</label>' +
           '<select class="cyc-kind">' + kindOptions(e.kind) + "</select></div>" +
           '<div class="field grow"><label>types (cách cộng tiến độ)</label><select class="cyc-types">' +
-          CYC.meta.types.map((t) => '<option value="' + t.types + '"' + (t.types === e.types ? " selected" : "") + ">" +
-            t.types + " — " + esc(t.label) + (t.advance ? "" : " (chưa có đường tăng)") + "</option>").join("") + "</select></div>" +
+          optionsOf(ensureOption(CYC.meta.types.map((t) => ({ value: t.types, label: t.types + " — " + esc(t.label) + (t.advance ? "" : " (chưa có đường tăng)") })),
+            e.types, (v) => ({ value: v, label: v + " — (không có trong danh sách)" })), e.types) + "</select></div>" +
           '<div class="field"><label>Chu kỳ</label><select class="cyc-cycle">' +
-          CYC.meta.cycles.map((c) => '<option value="' + esc(c.cycle) + '"' + (c.cycle === e.cycle ? " selected" : "") + ">" + esc(c.cycle) + " — " + esc(c.label) + "</option>").join("") + "</select></div>" +
+          optionsOf(ensureOption(CYC.meta.cycles.map((c) => ({ value: c.cycle, label: esc(c.cycle) + " — " + esc(c.label) })),
+            e.cycle, (v) => ({ value: v, label: esc(v) + " — (không có trong danh sách)" })), e.cycle) + "</select></div>" +
           '<div class="field cyc-cond-wrap"' + (e.types === 15 ? ' style="display:none"' : "") + '><label title="Số cần đạt: thanh tiến độ hiện x/mốc (ActivityItemRender.js:62-70)">Mốc nhận (thanh tiến độ x/mốc)</label>' +
           '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div></div>' +
         '<div class="cyc-exch"' + (e.types === 15 ? "" : ' style="display:none"') + ">" +
@@ -1084,7 +1119,8 @@ async function pageCycle(meta) {
       const grp = rowsToExchangeGroup(g.idx.map((i) => CYC.rows[i]));
       const h = grp.header;
       const cp = contentSplit(h.content);
-      const cyc = CYC.meta.cycles.map((x) => '<option value="' + esc(x.cycle) + '"' + (x.cycle === h.cycle ? " selected" : "") + ">" + esc(x.cycle) + " — " + esc(x.label) + "</option>").join("");
+      const cyc = optionsOf(ensureOption(CYC.meta.cycles.map((x) => ({ value: x.cycle, label: esc(x.cycle) + " — " + esc(x.label) })),
+        h.cycle, (v) => ({ value: v, label: esc(v) + " — (không có trong danh sách)" })), h.cycle);
       return '<div class="xgrp" data-xgrp="1">' +
         '<div class="xh"><div class="toolbar">' +
           '<div class="field grow"><label title="Tên ở menu trái của game (ActiveView.js:444)">Tên nhóm (menu trái)</label><input class="xh-name" maxlength="100" value="' + esc(h.name) + '"></div>' +
@@ -1122,9 +1158,15 @@ async function pageCycle(meta) {
         const groupsHtml = c.groups.map((g) => {
           const gKey = keyGrp(c.card, g.name);
           const ex = isExchangeGroup(CYC.rows, g.idx);
+          const nEx = g.idx.filter((i) => Number(CYC.rows[i].types) === 15).length;
+          const bulkBtn = '<button type="button" class="btn btn-sm" data-to-exch="1"' + (canWrite() ? "" : " disabled") + ">Chuyển cả nhóm sang đổi thưởng</button>";
+          const warn = !ex && (nEx > 0 || c.card === 2)
+            ? '<div class="cyc-exwarn" style="background:rgba(240,165,60,.12);border:1px solid #5b4525;color:#f7c877;border-radius:6px;padding:6px 10px;margin:8px 0">' +
+              (nEx ? "Nhóm đang lẫn kiểu (" + nEx + " đổi thưởng / " + (g.idx.length - nEx) + " khác) — " : "Nhóm thuộc thẻ Đổi Thưởng nhưng chưa ở dạng bảng — ") + bulkBtn + "</div>"
+            : "";
           return '<details class="cyc-grp cyc-l2" data-key="' + esc(gKey) + '"' + (CYC.open.has(gKey) ? " open" : "") + ">" +
             '<summary class="cyc-sum2"><b>' + esc(g.name || "(không tên)") + "</b> (" + g.idx.length + (ex ? " dòng đổi" : " sự kiện") + ")" + delBtn("grp", "Xoá nhóm") + "</summary>" +
-            '<div class="cyc-body2">' + previewHtml(g) + (ex ? xGroupHtml(c, g)
+            '<div class="cyc-body2">' + warn + previewHtml(g) + (ex ? xGroupHtml(c, g)
               : '<div class="toolbar" style="margin:8px 0"><button type="button" class="btn btn-sm" data-add-grp="1"' + (canWrite() ? "" : " disabled") + ">+ Thêm vào nhóm này</button></div>" +
                 g.idx.map((i) => rowHtml(CYC.rows[i], i)).join("")) + "</div></details>";
         }).join("");
@@ -1144,6 +1186,7 @@ async function pageCycle(meta) {
     $$("#cycRows .cyc-types").forEach((s) => s.addEventListener("change", () => {
       const box = s.closest("[data-ev]");
       const ex = Number(s.value) === 15;
+      if (ex !== (Number(CYC.rows[Number(box.dataset.ev)].types) === 15)) { syncEdits(); paint(); return; } // T48: đổi dạng ngay
       box.querySelector(".cyc-cond-wrap").style.display = ex ? "none" : "";
       box.querySelector(".cyc-exch").style.display = ex ? "" : "none";
       const cond = box.querySelector(".cyc-cond");
@@ -1157,6 +1200,18 @@ async function pageCycle(meta) {
     }));
     const idxOf = (det) => Array.from(det.querySelectorAll("[data-ev]")).map((el) => Number(el.dataset.ev));
     const maxIdOfKind = (kind) => nextEventId(CYC.rows, kind) - 1;
+    // T48: chuyển cả nhóm sang đổi thưởng (types 15); giữ tên nhóm nên trạng thái mở vẫn đúng.
+    $$("#cycRows [data-to-exch]").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const det = b.closest(".cyc-grp");
+      const idx = idxOf(det);
+      if (!idx.length) return;
+      if (!confirm("Chuyển cả nhóm " + det.querySelector(".cyc-sum2 b").textContent + " (" + idx.length + " sự kiện) sang đổi thưởng? Bấm Lưu để áp dụng.")) return;
+      syncEdits();
+      CYC.rows = toExchangeGroup(CYC.rows, idx);
+      paint();
+      setDirty(true);
+    }));
     // Thêm dòng mới chép tên/kind/types/chu kỳ/khoảng/mốc/phần thưởng của sự kiện cuối nhóm; sort = nhỏ nhất - 1.
     $$("#cycRows [data-add-grp]").forEach((b) => b.addEventListener("click", () => {
       syncEdits(); // giữ chữ đang gõ ở các thẻ khác trước khi vẽ lại
@@ -1273,6 +1328,7 @@ async function pageCycle(meta) {
     const box = $('#cycRows [data-ev="' + i + '"]');
     const num = (sel, root) => Number((root || box).querySelector(sel).value || 0);
     const rewards = collectRewards("cycRewards" + i);
+    const ty = Number(selectValue(box.querySelector(".cyc-types"), e.types));
     if (box.dataset.xl) {
       // Dòng đổi: phần đầu nhóm (tên/dòng phụ/kind/chu kỳ/giờ/mô tả) áp cho MỌI dòng; sort + why giữ từ rows.
       const h = box.closest("[data-xgrp]");
@@ -1281,7 +1337,7 @@ async function pageCycle(meta) {
         id: num(".cyc-id"),
         title: exchangeTitle({ name: hv(".xh-name"), sub: hv(".xh-sub") }),
         content: contentJoin(hv(".xh-c1"), hv(".xh-c2")),
-        kind: Number(hv(".xh-kind")), types: 15, cycle: hv(".xh-cycle"),
+        kind: Number(selectValue(h.querySelector(".xh-kind"), e.kind)), types: 15, cycle: selectValue(h.querySelector(".xh-cycle"), e.cycle),
         conditions: exchangeBuild({ times: box.querySelector(".cyc-ex-times").value, vip: box.querySelector(".cyc-ex-vip").value, items: collectRewards("cycExch" + i) }),
         from: vnParse(hv(".xh-from")), to: vnParse(hv(".xh-to")),
         sort: Number(e.sort) || 0, rewards, why: String(e.why || ""),
@@ -1291,10 +1347,10 @@ async function pageCycle(meta) {
       id: num(".cyc-id"),
       title: box.querySelector(".cyc-title").value.trim(),
       content: contentJoin(box.querySelector(".cyc-c1").value, box.querySelector(".cyc-c2").value),
-      kind: num(".cyc-kind"),
-      types: num(".cyc-types"),
-      cycle: box.querySelector(".cyc-cycle").value,
-      conditions: num(".cyc-types") === 15
+      kind: Number(selectValue(box.querySelector(".cyc-kind"), e.kind)),
+      types: ty,
+      cycle: selectValue(box.querySelector(".cyc-cycle"), e.cycle),
+      conditions: ty === 15
         ? exchangeBuild({ times: box.querySelector(".cyc-ex-times").value, vip: box.querySelector(".cyc-ex-vip").value, items: collectRewards("cycExch" + i) })
         : box.querySelector(".cyc-cond").value.trim(),
       from: vnParse(box.querySelector(".cyc-from").value),
@@ -1399,8 +1455,8 @@ function cycKindLabel(kind) {
   return k ? "kind " + k.kind + " · thẻ " + k.card + " " + k.card_title : "kind " + kind;
 }
 function cycKindOptions(cur) {
-  return (CYC.meta ? CYC.meta.kinds : []).map((k) => '<option value="' + k.kind + '"' +
-    (Number(k.kind) === Number(cur) ? " selected" : "") + ">" + k.kind + " — thẻ " + k.card + " " + esc(k.card_title) + "</option>").join("");
+  return optionsOf(ensureOption((CYC.meta ? CYC.meta.kinds : []).map((k) => ({ value: k.kind, label: k.kind + " — thẻ " + k.card + " " + esc(k.card_title) })),
+    cur, (v) => ({ value: v, label: v + " — kind tự do (thẻ Sự Kiện Khác)" })), cur);
 }
 
 // Nhóm sự kiện theo kind + tên chính (phần trước ";" = một chuỗi mốc của người chơi).
