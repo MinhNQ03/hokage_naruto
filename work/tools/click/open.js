@@ -102,6 +102,13 @@ const SCREENS = {
     markers: ["Học viện", "Học Viện"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goSchool();`),
   },
+  // Hoạt động (màn `modules/active/ActiveView.js`) — badge ẢNH `icon_activity` ở làng không có nhãn chữ
+  // (MainScene.js:1042) nên mở bằng đúng hàm của client. Nhãn đọc được: tiêu đề từng sự kiện (chép từ
+  // ảnh game thật trong data/events.json) + "Đang cập nhật" của các mục chờ ảnh.
+  activity: {
+    markers: ["VIP Pack", "Đang cập nhật", "Nạp Mỗi Ngày", "7D Login"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goActivity();`),
+  },
   // shop:x — hàm mở shop theo loại (ShopNinja và các shop riêng của làng)
   shop: {
     markers: ["Làm mới", "Bán", "Mua"],
