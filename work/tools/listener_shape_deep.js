@@ -50,7 +50,11 @@ const FILES = [];
 const rel = (f) => path.relative(ROOT, f);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const RE_CACHE = new Map();
+// Regex có cờ `g` phải là instance MỚI mỗi lần dùng: vòng lặp `while ((m = r.exec(body)))` lồng nhau
+// (đi vào hàm thành viên) dùng chung một object sẽ ăn mất `lastIndex` của nhau ⇒ bỏ sót lời gọi
+// (đã gặp: `this.rewardSlot(...)` trong renderRewards của MainScene không bao giờ được đi tiếp).
 const re = (s, fl) => {
+  if (fl && fl.indexOf("g") !== -1) return new RegExp(s, fl);
   const k = s + "|" + fl;
   let r = RE_CACHE.get(k);
   if (!r) { r = new RegExp(s, fl); RE_CACHE.set(k, r); }
