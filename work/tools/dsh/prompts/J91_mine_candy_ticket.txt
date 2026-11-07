@@ -1,0 +1,11 @@
+J91 — Cứ Điểm trao Kẹo + Thẻ Càn Quét (#164, #165). Clone này, nhánh task/T27-mine-primary. KHÔNG sửa client, KHÔNG sửa bugs.md.
+ĐÃ CÓ DIFF CHƯA COMMIT (job trước dừng giữa chừng): chạy `git diff` trước, giữ phần đúng — CANDY_ITEM=10210 ở server/mineral_state.js, AfterPlunderTreasure tính theo thời gian đã khai thác tới lúc vào trận (ses.at) trong handlers/zz_modes.js, các test đã sửa.
+LUẬT (nguồn):
+- Số Kẹo theo client: 5*floor(times*getSaoDaoQuan()/20), times = số kỳ 3 phút, getSaoDaoQuan()=1 (client/src/baseModel/PlunderVo.js:125, modules/mineral/MineralItemRender.js:469) ⇒ đủ 4 giờ = 20 Kẹo, KC 60, mỏ status 2 (bị cướp) chỉ còn 1/2 = 10 Kẹo, 30 KC. Ảnh cột Kẹo "#icon_money2.png" (:468) = item 10210 "Kẹo" (chủ game xác nhận 2026-11-02).
+- MỚI, người dùng xác nhận 2026-11-07: kèm theo Kẹo còn trao Thẻ Càn Quét item 40010 = floor(số Kẹo / 2) ⇒ đủ 4 giờ 10 thẻ, bị cướp 5 thẻ. Không có ô trên màn cứ điểm: thẻ chỉ cần có trong `items` của reply (popup nhận thưởng) và về túi.
+- Người đi cướp thắng (người dùng 2026-11-07): nhận 50% = nửa tài nguyên chính (vàng/Động Lực 10020/Xương Thú Nhỏ 60010 tuỳ loại, payPrimary đã có) + nửa KC + tg_num Kẹo (= 10 khi mỏ đích đủ 4 giờ) + floor(tg_num/2) Thẻ Càn Quét. Thua: không gì.
+- Mọi trao thưởng qua S.grantActive (push + ledger); reply `items` khớp ĐÚNG cái đã trao; không nhận 2 lần.
+Sửa: ReviceTreasure + AfterPlunderTreasure (handlers/zz_modes.js), thêm TICKET_ITEM=40010 + hàm ticketsOf(candy) ở mineral_state.js; sửa chú thích sai ở mineral_state.js và docs/game_spec/kho_bau.md (ghi đủ: Kẹo 10210, Thẻ 40010, nguồn ở trên).
+Test work/tools/tests/t27_mine_primary.js (đổi ca "không trao nhầm Thẻ Càn Quét" thành kiểm ĐÚNG số thẻ): 3 loại mỏ × status 1/2, đủ 4 giờ và mới 1 giờ; cướp thắng/thua; delta túi = công thức client chép lại (không gọi yieldOf của server); đăng nhập lại vẫn đủ; ledger có dòng 10210 và 40010; nhận lần 2 bị từ chối. Đối chứng âm ghim commit 082adafb. Chạy kèm tests/t11_mineral.js, t11_plunder.js, t14c_mine_tasks.js, node work/tools/t10_verify.js (khối cứ điểm).
+Môi trường: MOCK_PORT=53100, PGDATABASE=ninja_test, schema j107. KHÔNG nối DB ninja, không ssh, không click (Claude cho job khác click).
+Commit NGAY khi xanh. Báo cáo work/tools/reports/T27.md (cập nhật, tối đa 25 dòng, 4 mục) rồi DỪNG.

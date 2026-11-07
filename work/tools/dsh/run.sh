@@ -13,6 +13,8 @@ if [ -f "$HOME/.dsh/deepseek.env" ]; then
 fi
 [ -z "${DEEPSEEK_API_KEY:-}" ] && { echo "missing DEEPSEEK_API_KEY (~/.dsh/deepseek.env)" > "$out/$label.err"; exit 3; }
 export DEEPSEEK_API_KEY
+# Click slot riêng của job: các lệnh work/tools/click lấy làm mặc định và từ chối slot khác.
+[ -n "${DSH_CLICK_SLOT:-}" ] && export CLICK_SLOT="$DSH_CLICK_SLOT"
 # Own harness home so the desktop app's settings (v4-pro/high) do not apply; model per job via env.
 base="$HOME/.dsh-worker"; export DSH_HOME="$base/jobs/$label"   # per job: parallel jobs must not overwrite each other's model
 [ -d "$DSH_HOME/profiles" ] || { mkdir -p "$DSH_HOME"; cp -r "$base/profiles" "$base/llm-deepseek" "$DSH_HOME/" 2>/dev/null; }
@@ -32,6 +34,8 @@ DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
 $*" \
   > "$out/$label.out" 2> "$out/$label.err"
 code=$?
+# Dọn môi trường click của job kể cả khi job chết giữa chừng.
+[ -n "${CLICK_SLOT:-}" ] && bash "$repo/work/tools/click/env.sh" down "$CLICK_SLOT" >/dev/null 2>&1
 [ -n "$project" ] && "$cbm" cli --quiet delete_project "{\"project\":\"$project\"}" >/dev/null 2>&1
 echo "exit=$code branch=$(git branch --show-current) head=$(git log --oneline -1)" >> "$out/$label.out"
 exit $code
