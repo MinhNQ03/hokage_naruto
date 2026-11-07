@@ -64,6 +64,15 @@ const rel = (f) => path.relative(ROOT, f);
 // không đọc được thân hàm nên phải ĐẾM và in ra, để "xanh" không bị hiểu là "đã phủ mọi listener".
 const UNSCANNED = new Set();
 const LISTENED = new Set(); // MỌI lệnh client nghe (kể cả listener không có chuỗi đọc sâu)
+// Tên chuỗi KHÔNG phải lúc nào cũng là lệnh server: anySDK và dispatch nội bộ cũng đăng ký bằng chuỗi
+// (`addListener("login_success")`, `dispatchEvent("ChatBlackAdded")`). Nhận hết thì LISTENED /
+// NO_CANDIDATE phồng ~15 mục rác và báo nhầm "lệnh nghe mà không có handler" cho event của máy.
+const LOCAL_EVENTS = new Set([
+  "init_sdk_failure", "login_success", "login_failure", "logout_success",
+  "pay_success", "pay_failure", "pay_cancel", "switch_account", "memory_warning", "exit_game",
+  "_game_event_show_", "_game_event_hide_", "_guestid_changed_success_", "_guestid_changed_cancelled_",
+  "ChatBlackAdded",
+]);
 
 // Thân hàm callback của mỗi addListener(SVRCMD.X, function (cmd, data) { ... })
 function callbackScopes(src) {
