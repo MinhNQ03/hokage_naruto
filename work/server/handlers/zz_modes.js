@@ -648,10 +648,18 @@ module.exports = {
     const full = Number(t.plunder_time) - Number(t.create_time);
     const mined = Math.min(full, Math.max(0, (Number(ses.at) || NOW()) - Number(t.create_time)));
     const got = MINERAL.yieldOf(t.types, t.player_lv, mined, true);
+    // `items` của reply chính là ĐỒ VẼ Ở Ô QUÀ MÀN THẮNG: client đưa thẳng
+    // fightEnd.setDrop(data.data.items) (FightScene.js:1124-1127) rồi vẽ theo BẢNG SỐ HIỆU BOXDROPTYPE
+    // (FightEndDropBoxItem.js:22-65, baseConfig/ConfigBoxDrop.js:7-16): 1 = vật phẩm, 3 = ninja,
+    // 4 = VÀNG, 5 = KC. Numbering ActiveItem của S.grantActive thì KHÁC (3 = vàng, 4 = KC) nên reply
+    // phải đổi sang BOXDROPTYPE (#166):
+    //  · KC là type 5, không phải 4 (type 4 vẽ ô VÀNG).
+    //  · Tài nguyên chính của LÀNG là vàng: đã có `gold` riêng (client setGold) nên KHÔNG vào items
+    //    (payPrimary trả type 3 = vàng theo ActiveItem, còn BOXDROPTYPE 3 là ninja).
     const items = [];
     const primary = MINERAL.payPrimary(t.types, got.primary);
-    if (primary) items.push(primary);
-    if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 4, item_id: 0, amount: got.stone }); }
+    if (primary && Number(primary.type) === 1) items.push({ type: 1, item_id: primary.item_id, amount: primary.amount });
+    if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 5, item_id: 0, amount: got.stone }); }
     // tg_num = số Kẹo lấy được của mỏ đích; client hiện đúng số này ở trang "đã cướp được"
     // (MineralItemRender.js:472-482). Giữ theo cả kỳ khai thác, chia đôi (10 Kẹo).
     const tg_num = Number(MINERAL.yieldOf(t.types, t.player_lv, full, true).cards) || 0;

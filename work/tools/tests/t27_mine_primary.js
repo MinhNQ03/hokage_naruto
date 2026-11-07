@@ -189,6 +189,19 @@ async function harvestCase(c, id, types, status, lv, secs) {
         "cướp loại " + ty + ": Kẹo +" + dCandy + ", tg_num " + D(af).tg_num + ", hứa " + wantCandy);
       check(dTicket === wantTicket && Number(D(af).tickets) === wantTicket,
         "cướp loại " + ty + ": Thẻ Càn Quét +" + dTicket + ", hứa " + wantTicket + " (= floor(" + wantCandy + "/2))");
+      // #166: `items` của reply là ĐỒ VẼ Ở Ô QUÀ màn thắng — client đưa thẳng items vào
+      // fightEnd.setDrop (FightScene.js:1124-1127) và vẽ theo BẢNG SỐ HIỆU BOXDROPTYPE
+      // (FightEndDropBoxItem.js:22-65, ConfigBoxDrop.js:7-16): 1 vật phẩm, 4 VÀNG, 5 KC. Vì vậy items
+      // chỉ được chứa type 1/5 (KC trước đây là 4 ⇒ hiện ô VÀNG) và tổng theo item_id phải bằng đúng
+      // delta túi/KC, nếu không ô quà vẽ số khác số đã trao.
+      const rep = D(af).items || [];
+      const sumItems = {};
+      for (const x of rep) sumItems[Number(x.item_id)] = (sumItems[Number(x.item_id)] || 0) + Number(x.amount || 0);
+      check(rep.length > 0 && rep.every((x) => Number(x.type) === 1 || Number(x.type) === 5),
+        "cướp loại " + ty + ": mọi items có type ∈ {1,5} = BOXDROPTYPE (nhận được " + JSON.stringify(rep.map((x) => Number(x.type))) + ")");
+      check((sumItems[Number(ITEM[ty])] || 0) === dPrimary && (sumItems[0] || 0) === dStone
+        && (sumItems[CARD] || 0) === dCandy && (sumItems[TICKET] || 0) === dTicket,
+        "cướp loại " + ty + ": tổng items theo item_id = delta túi/KC " + JSON.stringify(sumItems));
       plunderTotals[10210] += dCandy; plunderTotals[40010] += dTicket;
       done[ty] = true;
     }
@@ -221,6 +234,14 @@ async function harvestCase(c, id, types, status, lv, secs) {
     check(/item_id: 40010, amount: got\.cards/.test(oldModes) && /const secs = Number\(t\.plunder_time\) - Number\(t\.create_time\);\s*const got = MINERAL\.yieldOf\(t\.types, t\.player_lv, secs, true\)/.test(oldModes),
       "đối chứng âm: code cũ trao 40010 thay cho Kẹo và tính cướp theo cả 4 giờ");
     check(!/ticketsOf|MINERAL\.CANDY_ITEM/.test(oldModes), "đối chứng âm: handler cũ không trao Kẹo/Thẻ Càn Quét theo luật mới (test này sẽ FAIL trên code cũ)");
+    // #166: gốc lỗi — items của AfterPlunderTreasure dùng NUMBERING ActiveItem (3 vàng / 4 KC), client
+    // vẽ ô quà theo BOXDROPTYPE (4 VÀNG / 5 KC) ⇒ KC hiện thành vàng, vàng Làng hiện thành ninja.
+    check(/items\.push\(\{ type: 4, item_id: 0, amount: got\.stone \}\)/.test(oldModes) && /if \(primary\) items\.push\(primary\)/.test(oldModes),
+      "đối chứng âm: code cũ đẩy KC type 4 (=VÀNG trong BOXDROPTYPE) và đẩy cả primary Làng type 3 (=ninja) vào items");
+    const nowModes = require("fs").readFileSync(path.join(ROOT, "server/handlers/zz_modes.js"), "utf8");
+    check(/if \(primary && Number\(primary\.type\) === 1\)/.test(nowModes) && /items\.push\(\{ type: 5, item_id: 0, amount: got\.stone \}\)/.test(nowModes)
+      && !/items\.push\(\{ type: 3,/.test(nowModes),
+      "AfterPlunderTreasure: KC vào items là type 5, vàng Làng KHÔNG vào items (chỉ còn `gold`)");
   } catch (e) {
     fail += 1; console.log("FAIL  ngoại lệ: " + (e && e.stack || e));
   } finally {
