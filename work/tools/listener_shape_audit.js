@@ -42,6 +42,11 @@ const FILES = [];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const rel = (f) => path.relative(ROOT, f);
 
+// Listener có callback KHÔNG phải `function (...) {...}` inline (vd `this.onFoo`, `.bind`) — bộ quét
+// không đọc được thân hàm nên phải ĐẾM và in ra, để "xanh" không bị hiểu là "đã phủ mọi listener".
+const UNSCANNED = new Set();
+const LISTENED = new Set(); // MỌI lệnh client nghe (kể cả listener không có chuỗi đọc sâu)
+
 // Thân hàm callback của mỗi addListener(SVRCMD.X, function (cmd, data) { ... })
 function callbackScopes(src) {
   const out = [];
@@ -50,7 +55,8 @@ function callbackScopes(src) {
   while ((m = re.exec(src))) {
     const after = src.slice(m.index, m.index + 500);
     const fm = /function\s*\([^)]*\)\s*\{/.exec(after);
-    if (!fm) continue;
+    LISTENED.add(m[1]);
+    if (!fm) { UNSCANNED.add(m[1]); continue; }
     const start = m.index + fm.index + fm[0].length;
     let depth = 1, i = start;
     for (; i < src.length && depth > 0; i++) {
@@ -229,6 +235,22 @@ async function runSession(tag, s) {
         + ", client đọc thẳng " + cand.file + ":" + cand.line + " (" + cand.src + ")");
     }
   }
+}
+
+const STATIC_ONLY = process.argv.includes("--static");
+// Lệnh client nghe nhưng PHIẾN quét tĩnh không ra chuỗi đọc sâu nào (client không đọc sâu / callback lạ):
+// in ra để con số "xanh" không bị đọc thành "đã phủ mọi lệnh nghe".
+const NO_CANDIDATE = [...LISTENED].filter((c) => !LIST.some((x) => x.cmd === c));
+
+if (STATIC_ONLY) {
+  // Chỉ phần TĨNH: dùng khi MOCK_PORT đang bận/không có mock. Không kết luận đúng/sai dữ liệu.
+  console.log("listener_shape_audit --static: " + LIST.length + " đường dẫn client đọc sâu không guard / " + CMD_COUNT
+    + " lệnh nghe (" + CANDIDATES.length + " chỗ đọc); client nghe " + LISTENED.size + " lệnh");
+  if (NO_CANDIDATE.length) console.log("note  " + NO_CANDIDATE.length + " lệnh nghe không có chuỗi đọc sâu nào"
+    + " (client chỉ đọc 1 cấp / không đọc): " + NO_CANDIDATE.slice(0, 12).join(", ") + (NO_CANDIDATE.length > 12 ? " …" : ""));
+  if (UNSCANNED.size) console.log("note  " + UNSCANNED.size + " lệnh nghe có callback KHÔNG inline (ngoài phạm vi quét): " + [...UNSCANNED].join(", "));
+  console.log("listener_shape_audit --static: OK (không gọi mock)");
+  process.exit(0);
 }
 
 (async () => {
