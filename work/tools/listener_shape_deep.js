@@ -80,12 +80,15 @@ function lineTextAt(text, at) {
 }
 
 // ---------- 1. listener + khối guard (dùng lại đúng cách của bản nông) ----------
-// `addListener(SVRCMD.X, function (cmd, data) {...})`: lấy thân callback + tên lệnh.
+// `addListener(SVRCMD.X, function (cmd, data) {...})` và cả `addListener("TênLệnh", function...)` —
+// dạng TÊN CHUỖI là chỗ mù đã làm lọt bug #182 của Đấu Trường Giới Hạn (`pk/ArenaLimitedView.js` gửi
+// `sendPackage("LimitedArenaX")`, listener cùng tên chuỗi), mọi scanner chỉ bắt SVRCMD đều không thấy.
 function callbackScopes(text) {
   const out = [];
-  const r = re("addListener\\(\\s*SVRCMD\\.([A-Za-z0-9_]+)\\s*,", "g");
+  const r = re("addListener\\(\\s*(?:SVRCMD\\.([A-Za-z0-9_]+)|[\"']([A-Za-z0-9_]+)[\"'])\\s*,", "g");
   let m;
   while ((m = r.exec(text))) {
+    if (!m[1] && m[2]) m[1] = m[2]; // tên chuỗi: đúng tên lệnh client gửi
     const after = text.slice(m.index, m.index + 500);
     const fm = re("function\\s*\\([^)]*\\)\\s*\\{").exec(after);
     if (!fm) { UNSCANNED.add(m[1]); continue; }
@@ -514,7 +517,7 @@ for (const f of FILES) {
   const text = fileInfo(f).text;
   const varScopes = variableListenerScopes(text);
   for (const sc of varScopes) { sc.abs = f; NESTED.push(sc); VAR_SCOPES.push(sc); }
-  if (!/addListener\(\s*SVRCMD\./.test(text)) continue;
+  if (!/addListener\(\s*(?:SVRCMD\.|["'])/.test(text)) continue;
   const scopes = callbackScopes(text);
   if (!scopes.length) continue;
   for (const sc of scopes) NESTED.push({ ...sc, abs: f });
