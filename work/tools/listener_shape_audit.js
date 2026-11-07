@@ -49,11 +49,14 @@ const TERNARY_NEW = new Set();
 
 // ---------- 1. file client + listener của từng lệnh ----------
 const FILES = [];
+// Thư viện VENDOR dán vào client (CryptoJS trong `utils/Aes.js`) có `this._data` riêng — quét nó chỉ sinh
+// dương tính giả kiểu `CrossArenaInfo rank.def_heros_1.length — Aes.js:9`. Bỏ hẳn khỏi phạm vi quét.
+const VENDOR = [path.join(SRC, "utils/Aes.js")];
 (function walk(d) {
   for (const f of fs.readdirSync(d)) {
     const p = path.join(d, f);
     if (fs.statSync(p).isDirectory()) walk(p);
-    else if (f.endsWith(".js")) FILES.push(p);
+    else if (f.endsWith(".js") && VENDOR.indexOf(p) === -1) FILES.push(p);
   }
 })(SRC);
 
@@ -495,6 +498,10 @@ async function runSession(tag, s) {
       // (`WarEmbattleView.js:437` else của `hire_key == ""`); handler trả `hire_key: ""` = chưa dùng nên
       // nhánh đó không chạy, và KHÔNG có giá trị rỗng an toàn cho `hire_hero` (`JSON.parse(hire_hero.hero)`
       // cần object lồng). Xem T37 mục "Chưa làm".
+      // BẤT BIẾN đi kèm miễn trừ này: `hire_key` của handler PHẢI luôn là chuỗi và phải là "" —
+      // khác "" (hoặc bỏ trường) thì nhánh else chạy và cần `hire_hero` là CHUỖI JSON của object có
+      // `hero` (vd `JSON.stringify({hero:"{}"})`), nếu không `JSON.parse(undefined)` ở
+      // `WarEmbattleView.js:439` quay lại. Miễn trừ dưới đây chỉ đúng khi bất biến đó còn.
       if (/^(Cs)?GetGroupFighter fighter\.hire_hero$/.test(cmd + " " + shown(jf.path))) continue;
       checked.paths++;
       const v = jf.path.reduce((o, k) => (o == null ? undefined : o[k]), reply.data);
