@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Chạy CẢ 3 kịch bản mẫu của bộ click kit, tuần tự, mỗi cái in PASS/FAIL + thời gian.
+# Chạy CẢ 4 kịch bản mẫu của bộ click kit, tuần tự, mỗi cái in PASS/FAIL + thời gian.
 # Log + ảnh để trong clone (work/tools/reports/<T>/), KHÔNG để /tmp.
 #
 #   bash work/tools/click/scenarios/run_all.sh [slot] [thư-mục-ra]
 #   bash work/tools/click/scenarios/run_all.sh 1 work/tools/reports/T12v
+#   CLICK_SLOT=62 bash work/tools/click/scenarios/run_all.sh   # job song song: chỉ slot 62
 #
 # Mỗi kịch bản tự dựng tài khoản mới bằng fixture.js (--fresh) nên chạy lại được nhiều lần liên tiếp.
 set -u
@@ -11,7 +12,12 @@ set -u
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$(cd "$DIR/../../.." && pwd)"          # work/
 REPO="$(cd "$WORK/.." && pwd)"              # gốc clone
-SLOT="${1:-1}"
+SLOT="${1:-${CLICK_SLOT:-1}}"
+# KHOÁ SLOT (J93): có CLICK_SLOT thì chỉ chạy đúng slot đó, slot khác = từ chối (mã thoát 2).
+if [ -n "${CLICK_SLOT:-}" ] && [ "$SLOT" != "$CLICK_SLOT" ]; then
+  echo "TỪ CHỐI: CLICK_SLOT=$CLICK_SLOT — bộ click kit CHỈ dùng slot $CLICK_SLOT (thấy $SLOT)." >&2
+  exit 2
+fi
 OUT="$(cd "$REPO" && mkdir -p "${2:-work/tools/reports/T12v}" && cd "${2:-work/tools/reports/T12v}" && pwd)"
 mkdir -p "$OUT/shots"
 export PGDATABASE="${PGDATABASE:-ninja_test}"
@@ -22,7 +28,7 @@ total0=$(date +%s%N)
 sum_pass=0
 sum_fail=0
 bad=0
-for name in bp_no_undefined arena_flow shop_refresh_locked; do
+for name in bp_no_undefined arena_flow shop_refresh_locked mine_harvest; do
   t0=$(date +%s%N)
   ( cd "$REPO" && node "$DIR/$name.js" --slot "$SLOT" --fresh --shots "$OUT/shots" ) > "$OUT/$name.log" 2>&1
   rc=$?

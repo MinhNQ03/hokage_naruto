@@ -77,8 +77,10 @@ const SCREENS = {
     markers: ["Số cứ điểm đang chiếm", "Tổng tích lũy", "Quy tắc"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goMineral();`),
   },
+  // BagMainLayer — nhãn mốc là TÊN 6 TAB (LANSTR.BagMainLayer_tabName01..06, language/vn.json):
+  // "Trang bị"/"Túi" cũ KHÔNG có trên màn này nên J92 báo FAIL dù túi đã mở đúng (J93).
   bag: {
-    markers: ["Trang bị", "Túi"],
+    markers: ["Toàn bộ", "Tiêu hao", "Mảnh"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.clickBag();`),
   },
   beast: {
@@ -369,5 +371,5 @@ if (require.main === module) {
       if (r.status) console.log("  HTTP " + r.status + " · " + r.url + (r.rows !== null ? " · " + r.rows + " dòng" : ""));
     }
     process.exit(r.ok ? 0 : 1);
-  })().catch((e) => { console.error("LỖI open: " + (e && e.message)); process.exit(1); });
+  })().catch((e) => { console.error("LỖI open: " + (e && e.message)); process.exit((e && e.exitCode) || 1); });
 }
