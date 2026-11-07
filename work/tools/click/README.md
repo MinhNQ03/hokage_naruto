@@ -50,7 +50,11 @@ bash work/tools/click/scenarios/run_all.sh 1 work/tools/reports/T12v
 ```
 
 Màn `open.js` hỗ trợ: `home`, `battlepass`, `lottery`, `arena`, `shop[:ninja|mystery|gold|sp|stone|boruto]`,
-`bag`, `beast`, `mail`, `treasure`, `school`, `admin:<trang>`.
+`bag`, `beast`, `mail`, `treasure`, `school`, `mineral`, `admin:<trang>`.
+
+`fixture.js --mines` dựng 3 mỏ Cứ Điểm của chính tài khoản đã đủ 4 giờ (Làng, Cảng, Rừng — Rừng
+`status 2` đã bị cướp) vào đúng key `misc.treasures`; nút thu hoạch là nút ẢNH KHÔNG NHÃN nên bấm bằng
+`act.js --click-at 363,441` (cột tài nguyên chính của trang đang mở; bấm xong mỏ đó biến mất).
 
 ## Ba kịch bản mẫu (`scenarios/`)
 

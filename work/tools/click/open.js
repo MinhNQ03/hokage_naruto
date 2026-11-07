@@ -70,6 +70,13 @@ const SCREENS = {
     markers: ["Cấp đội", "EXP đội", "ID"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.showPlayer();`),
   },
+  // Cứ Điểm (mỏ khoáng) — màn `modules/mineral/MineralView.js`, mở bằng `MainSceneLayer.goMineral()`
+  // (MainScene.js:2530). Màn này KHÔNG có nhãn toà nhà ở làng (mở qua badge ảnh) và client chặn khi
+  // đội cấp < `ConfigGlobalVar.TREASURE_OPEN_LV` = 30 ⇒ fixture phải dựng `--lv` ≥ 30.
+  mineral: {
+    markers: ["Số cứ điểm đang chiếm", "Tổng tích lũy", "Quy tắc"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goMineral();`),
+  },
   bag: {
     markers: ["Trang bị", "Túi"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.clickBag();`),
