@@ -278,6 +278,23 @@ let treasureSeq = 0;
 function treasureView(t) {
   return Object.assign({}, t, { can_pick: NOW() >= t.plunder_time && !t.has_pick ? 1 : 0 });
 }
+// #174: ĐẨY cờ bận/rảnh của ninja ngay khi đội thủ của mỏ đổi (đặt / thu hoạch), không đợi mở lại màn.
+// Client vẽ nhãn "đang trấn giữ" và chặn chọn CHỈ từ `hero.idle` (MineralTeamItem.js:79-105), mà `idle`
+// chỉ được làm mới ở hai chỗ: mở màn Cứ Điểm (GetAllHeroStatus — MineralView.js:99-119) và push `Hero`
+// (`this.getHeros[i].idle = data.data.hero.status` — Player.js:182-200). Trước #174 server không push,
+// nên màn đang mở vẫn coi ninja vừa đặt là RẢNH: chọn lại được rồi bị DugTreasure từ chối bằng câu lỗi
+// kèm id. Gói push đúng dạng client đọc: {func_name:"Hero", data:{hero:{...bản ghi, status: 0|1|2}}}
+// (`status` = Hero.IDLE/CAMP/MINING_STATUS — Hero.js:1093-1099; cùng luật server/hero_busy.js).
+// Push đi TRƯỚC reply của chính lệnh (server/index.js:423-426) nên client đã cập nhật xong khi nhận reply.
+function pushHeroBusy(heroIds) {
+  const sets = BUSY.busySets();
+  for (const raw of heroIds) {
+    const id = Number(raw);
+    const h = S.heroes[id];
+    if (!h) continue;
+    S.push("Hero", { hero: Object.assign({}, h, { status: BUSY.statusOf(id, sets) }) });
+  }
+}
 // Cứ điểm của NPC (server thật: người chơi khác đang offline). Ba loại Làng/Cảng/Rừng và cấp đội lấy
 // trong dải có thật (`team_lv` 1..100), ninja thủ lấy từ bảng hero — không bịa id ngoài config.
 // Mỏ NPC đã khai thác sẵn một phần thời gian để cướp được ngay (Luật 2 giờ bảo vệ chỉ là chữ trong
@@ -565,6 +582,10 @@ module.exports = {
     };
     treasures().push(t);
     mine.dug += 1;
+    // #174: đặt đội thủ xong ⇒ đẩy NGAY status 2 (MINING) cho từng ninja vừa đặt: màn Cứ Điểm đang mở
+    // (không thoát ra vào lại) phải thấy X "đang trấn giữ" và bị chặn chọn, thay vì để người chơi chọn
+    // lại rồi ăn câu lỗi kèm id.
+    pushHeroBusy(ids);
     return { treasure: treasureView(t) };
   },
   TreasureInfo: (params = []) => {
@@ -588,6 +609,9 @@ module.exports = {
     const t = treasures()[i];
     if (NOW() < t.plunder_time) return E.mineralNotDone();
     treasures().splice(i, 1);
+    // #174 (cùng gốc): thu hoạch xong thì ninja HẾT bận — đẩy status 0 để màn đang mở không còn vẽ
+    // nhãn "đang trấn giữ" cho ninja đã về (server tính lại từ `hero_busy.busySets` sau khi bỏ mỏ).
+    pushHeroBusy(String(t.hero_ids || "").split(","));
     const secs = Number(t.plunder_time) - Number(t.create_time);
     const got = MINERAL.yieldOf(t.types, t.player_lv, secs, Number(t.status) === 2);
     const items = [];
