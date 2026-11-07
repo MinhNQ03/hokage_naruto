@@ -89,6 +89,24 @@ function replyAliases(body) {
   const re = /(this\.[A-Za-z0-9_$]+|[A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[\s*[^\]]*\s*\])*)/g;
   let m;
   while ((m = re.exec(body))) out.push({ name: m[1], base: segments(m[2]) });
+  // Bậc 2: `var list = data.data.ranks; ... var item = list[i]; new X(item)` — reply đi qua 2 biến
+  // (đúng đường J117: cross_arena allRankInfo -> CrossPKMainViewItem đọc `data.data.icon`). Lặp tới khi
+  // không thêm được gì; mỗi bậc nối thêm các khúc của vế phải.
+  const re2 = /([A-Za-z_$][A-Za-z0-9_$.]*)\s*=\s*([A-Za-z_$][A-Za-z0-9_$]*)((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[\s*[^\]]*\s*\])+)/g;
+  for (let pass = 0; pass < 3; pass++) {
+    let added = false;
+    re2.lastIndex = 0;
+    let m2;
+    while ((m2 = re2.exec(body))) {
+      if (m2[1] === m2[2]) continue;
+      if (out.some((a) => a.name === m2[1])) continue;
+      const src2 = out.find((a) => a.name === m2[2]);
+      if (!src2) continue;
+      out.push({ name: m2[1], base: src2.base.concat(segments(m2[3])) });
+      added = true;
+    }
+    if (!added) break;
+  }
   return out;
 }
 
@@ -231,6 +249,7 @@ for (const file of FILES) {
   };
 
   const member = [];
+  const PARAM_BASE = new Map(); // method -> base của tham số 1 khi được gọi bằng reply
   // Thân hàm `name : function (p1, p2) {...}` trong CÙNG file (để đi theo reply truyền sang hàm khác).
   const methodBody = (name) => {
     const re = new RegExp("[\\s,]" + esc(name) + "\\s*:\\s*function\\s*\\(([^)]*)\\)\\s*\\{");
@@ -242,6 +261,14 @@ for (const file of FILES) {
     return { params: m[1].split(",").map((x) => x.trim()), start: pstart, end: j - 1 };
   };
   const localsByScope = new Map();
+  // Giải một BIỂU THỨC đối số về đường dẫn gốc reply: data.data..., this.<alias thành viên><suffix>,
+  // hoặc <alias cục bộ><suffix>. null = không quy được (biến thường, không từ reply).
+  const resolveArg = (argText, locals) => {
+    if (argText.indexOf("data.data") === 0) return segments(argText.slice(9));
+    const al = locals.concat(member).filter((a) => argText.indexOf(a.name) === 0
+      && !/[A-Za-z0-9_$]/.test(argText[a.name.length] || "")).sort((x, y) => y.name.length - x.name.length)[0];
+    return al ? al.base.concat(segments(argText.slice(al.name.length))) : null;
+  };
   for (const sc of scopes) {
     const body = src.slice(sc.start, sc.end);
     const locals = replyAliases(body);
@@ -256,19 +283,14 @@ for (const file of FILES) {
   // trước J118 bỏ sót — UnionWarView.js:168 gọi `init_prepare(data.data)` rồi :425 đọc `data.group.name`.
   for (const sc of scopes) {
     const body = src.slice(sc.start, sc.end);
-    const callRe = /this\.([A-Za-z0-9_$]+)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|[A-Za-z_$][A-Za-z0-9_$.]*)\s*[,)]/g;
+    const callRe = /this\.([A-Za-z0-9_$]+)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|(?:this|[A-Za-z_$])[A-Za-z0-9_$.]*(?:\[[^\]]*\])*)\s*[,)]/g;
     let cm;
     while ((cm = callRe.exec(body))) {
-      const argText = cm[2];
-      let base;
-      if (argText.indexOf("data.data") === 0) base = segments(argText.slice(9));
-      else {
-        const al = localsByScope.get(sc).concat(member).find((a) => a.name === argText);
-        if (!al) continue;
-        base = al.base;
-      }
+      const base = resolveArg(cm[2], localsByScope.get(sc));
+      if (!base) continue;
       const def = methodBody(cm[1]);
       if (!def || !def.params[0]) continue;
+      PARAM_BASE.set(cm[1], base); // để đi tiếp qua `this.X.push(<tham số>)`
       scan(def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0], true);
     }
   }
@@ -277,17 +299,11 @@ for (const file of FILES) {
   // `data.data.icon` của mốc cấp do cross_arena trả thiếu `data`).
   for (const sc of scopes) {
     const body = src.slice(sc.start, sc.end);
-    const newRe = /new\s+([A-Z][A-Za-z0-9_$]*)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|[A-Za-z_$][A-Za-z0-9_$.]*)\s*[,)]/g;
+    const newRe = /new\s+([A-Z][A-Za-z0-9_$]*)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|(?:this|[A-Za-z_$])[A-Za-z0-9_$.]*(?:\[[^\]]*\])*)\s*[,)]/g;
     let nm;
     while ((nm = newRe.exec(body))) {
-      const argText = nm[2];
-      let base;
-      if (argText.indexOf("data.data") === 0) base = segments(argText.slice(9));
-      else {
-        const al = localsByScope.get(sc).concat(member).find((a) => a.name === argText);
-        if (!al) continue;
-        base = al.base;
-      }
+      const base = resolveArg(nm[2], localsByScope.get(sc));
+      if (!base) continue;
       if ((NEW_COUNT.get(nm[1]) || 0) !== 1) continue; // nhiều chỗ new -> không quy được
       const cls = CLASS_FILE.get(nm[1]);
       if (!cls) continue;
@@ -300,17 +316,11 @@ for (const file of FILES) {
   // thân method đó (chỉ tên có đúng 1 định nghĩa trong client) với root là tham số.
   for (const sc of scopes) {
     const body = src.slice(sc.start, sc.end);
-    const mdlRe = /(?!this\b)([A-Za-z_$][A-Za-z0-9_$]*)\s*\.\s*([A-Za-z0-9_$]+)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|[A-Za-z_$][A-Za-z0-9_$.]*)\s*[,)]/g;
+    const mdlRe = /(?!this\b)([A-Za-z_$][A-Za-z0-9_$]*)\s*\.\s*([A-Za-z0-9_$]+)\s*\(\s*(data\.data((?:\.[A-Za-z_$][A-Za-z0-9_$]*|\[[^\]]*\])*)|(?:this|[A-Za-z_$])[A-Za-z0-9_$.]*(?:\[[^\]]*\])*)\s*[,)]/g;
     let mm;
     while ((mm = mdlRe.exec(body))) {
-      const argText = mm[3];
-      let base;
-      if (argText.indexOf("data.data") === 0) base = segments(argText.slice(9));
-      else {
-        const al = localsByScope.get(sc).concat(member).find((a) => a.name === argText);
-        if (!al) continue;
-        base = al.base;
-      }
+      const base = resolveArg(mm[3], localsByScope.get(sc));
+      if (!base) continue;
       const def = uniqueMethodBody(mm[2]);
       if (!def || !def.params[0]) continue;
       scanExtern(def.abs, def.start, def.end, esc(def.params[0]) + "(?![A-Za-z0-9_$])", sc.cmd, base, def.params[0]);
@@ -405,6 +415,11 @@ if (STATIC_ONLY) {
   if (NO_CANDIDATE.length) console.log("note  " + NO_CANDIDATE.length + " lệnh nghe không có chuỗi đọc sâu nào"
     + " (client chỉ đọc 1 cấp / không đọc): " + NO_CANDIDATE.slice(0, 12).join(", ") + (NO_CANDIDATE.length > 12 ? " …" : ""));
   if (UNSCANNED.size) console.log("note  " + UNSCANNED.size + " lệnh nghe có callback KHÔNG inline (ngoài phạm vi quét): " + [...UNSCANNED].join(", "));
+  if (process.argv.includes("--dump")) {
+    for (const c of LIST.slice().sort((a, b) => (a.cmd + a.path.join(".")).localeCompare(b.cmd + b.path.join(".")))) {
+      console.log("DUMP  " + c.cmd + " " + shown(c.path) + " — " + c.file + ":" + c.line);
+    }
+  }
   console.log("listener_shape_audit --static: OK (không gọi mock)");
   process.exit(0);
 }
