@@ -421,6 +421,11 @@ async function grantBag(ctx) {
     if (same) { same.delta += it.delta; same.nos.push(it.no); }
     else merged.push(Object.assign({}, it, { nos: [it.no] }));
   }
+  // J112: NGỌC (`equip.type = 3`) KHÔNG nằm trong túi `character_equips` — client đọc ngọc từ
+  // `gamePlayer.tactics` (`Tactic.getAllGems`, `Tactic.js:287-305`), kho đó chỉ nạp bằng `Secret`/
+  // `GetSecrets`. Vì vậy GM thêm/bớt mục "Trang bị" là NGỌC phải đi đường bản ghi `misc.secrets` như
+  // bí kíp (J78), không ghi vào bảng túi.
+  for (const it of merged) if (it.kind === "equip" && SECRETS.isGem(it.refId)) it.kind = "secret";
   for (const it of merged) {
     if (!it.delta) throw httpError(400, "Mục " + it.nos.join("/") + ": tổng thay đổi bằng 0");
     if (Math.abs(it.delta) > BAG_KINDS[it.kind].max) throw httpError(400, "Mục " + it.nos.join("/") + ": tổng số lượng vượt mức " + BAG_KINDS[it.kind].max);

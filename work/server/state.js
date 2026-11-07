@@ -374,9 +374,12 @@ function addSecret(equipId, n) {
 const secretById = (id) => secretsList().find((r) => Number(r.id) === Number(id)) || null;
 // Trang bị thưởng (BOXDROPTYPE 2 / TaskReward 2) mà là BÍ KÍP thì vào kho bí kíp, không vào túi nhẫn:
 // `equip.type = 2` = 秘籍 (`Tactic.tacticType`, `Tactic.js:257`; 48/186 dòng `equip`).
+// Ngọc (`equip.type = 3`, 30 dòng `equip`) đi CÙNG đường đó: client đọc ngọc từ `gamePlayer.tactics`
+// (`Tactic.getAllGems`, `Tactic.js:287-305`), trang bị trong túi không hiện ở màn Ngọc ⇒ ngọc rơi từ
+// rương (vd `box_drop` box 40054, dòng id 4139 `item_id 40101 type 2`) phải thành bản ghi `secret`.
 function grantEquip(id, n) {
   const cfg = equipCfg[id];
-  if (cfg && Number(cfg.type) === 2) return addSecret(id, n);
+  if (cfg && (Number(cfg.type) === 2 || Number(cfg.type) === 3)) return addSecret(id, n);
   return addEquip(id, n);
 }
 const pushHero = (id) => current.push("Hero", { hero: tfSelected(Object.assign({}, refreshStats(current.heroes[id]))) });

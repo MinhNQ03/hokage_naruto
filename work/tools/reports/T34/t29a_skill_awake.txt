@@ -1,0 +1,50 @@
+T29a — schema j127a, mock 55131
+
+--- A. #171: cấp skill không được rơi về đầu sau thức tỉnh ---
+PASS  A ninja 10010 (Hokage IV) bậc 13: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10010 (Hokage IV) bậc 15: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10010 (Hokage IV) bậc 16: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10010 (Hokage IV) bậc 17: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10080 (Hinata) bậc 13: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10080 (Hinata) bậc 15: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10080 (Hinata) bậc 16: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10080 (Hinata) bậc 17: nâng ô 1..5 từ cấp cũ (Lv.6→7/8→9/9→10/9→10/10→11)
+PASS  A ninja 10540 (Senju Hashirama) bậc 13: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10540 (Senju Hashirama) bậc 15: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10540 (Senju Hashirama) bậc 16: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10540 (Senju Hashirama) bậc 17: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10590 (Tayuya) bậc 13: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10590 (Tayuya) bậc 15: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10590 (Tayuya) bậc 16: nâng ô 1..5 từ cấp cũ (Lv.6→7/8→9/8→9/9→10/10→11)
+PASS  A ninja 10590 (Tayuya) bậc 17: nâng ô 1..5 từ cấp cũ (Lv.6→7/9→10/9→10/9→10/10→11)
+PASS  A ninja 10650 (Nohara Rin) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10690 (Chojuro) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10760 (Shimon Gai) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10840 (Ashura) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10890 (Uzumaki Menma) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10930 (Otsutsuki Momoshiki) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10020 (Naruto) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10120 (Itachi) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10180 (Iruka) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10270 (Kiba) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10330 (Kakuzu) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10390 (Ino) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10450 (Terumi Mei) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10510 (Rasa) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10740 (Sage Jiraiya) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+PASS  A ninja 10880 (Sage Hashirama) bậc 14: nâng ô 1..5 từ cấp cũ (Lv.6→7/7→8/8→9/9→10/10→11)
+A: 160 lần nâng trên 20 ninja, 0 ca tụt cấp
+
+--- B. #172: kỹ năng thức tỉnh (quality 5) hiện được từ bậc 12 ----------
+B: 109 ninja bậc 12, 2 ninja không có kỹ năng quality 5 (bỏ qua)
+PASS  B1 server gửi sel_tf_skill hợp lệ cho mọi ninja có thiên phú ở bậc 12 (48 ninja)
+PASS  B2 mọi ninja ở bậc 12 có ô kỹ năng thức tỉnh nằm TRONG khung (y >= 0)
+PASS  B3 Rin 10650 bậc 12: quality 12, has_awake 1, skill_5_lv 1, sel_tf_skill 40651, ô thức tỉnh y 62.5
+PASS  B4 đối chứng ngưỡng: Rin bậc 11 KHÔNG có ô quality 5 (luật client SkillView.js:182 ẩn dưới bậc 12) — has_awake 0
+
+--- C. Đối chứng âm: code master d42db115 ---
+PASS  C1 code cũ lấy cấp THÔ của ô được gửi (`const lv = h[key] || 0;`) — không gộp max cặp i/i+5
+PASS  C2 chạy biểu thức cũ: ô 2 (màn hình Lv.8) nâng 1 lần ⇒ skillLv 2 (ĐỎ, đúng triệu chứng 'về từ đầu')
+PASS  C3 code cũ không dẫn xuất sel_tf_skill (state.js không có tfSelected, heroView không gọi)
+
+TỔNG: 39 PASS / 0 FAIL

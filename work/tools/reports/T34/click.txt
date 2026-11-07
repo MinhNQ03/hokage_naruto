@@ -1,0 +1,13 @@
+PASS  túi ngọc có 8 viên Lục ngọc lv1 (client `gamePlayer.tactics`) — {"40101":8}
+PASS  mở được màn Ngọc — gọi hàm mở màn của client
+PASS  màn Ngọc hiện TÊN đá + nút Khảm/Hợp thành — nhãn: Tiệm Boruto | LV90 | Đấu Trường LSV | Thư | Học Viện Ninja | Đấu Trường | Shop Bí Kíp | Bang Hội | Cốt Truyện | Tranh Bá | Đội vô danh | RAID BOSS | 8 | 80 | 60 | /218 | 3,000,000 | 20,000 | Lục ngọc 
+PASS  bấm 'Khảm' được — cmd
+PASS  gắn 1 viên: client có 1 ngọc ĐANG KHẢM, túi còn 7 — worn [{"id":1,"equipId":40101,"pos":101}] free 7
+PASS  không toast lỗi sau khi khảm — []
+PASS  mở được hộp ghép ngọc — ui
+PASS  bấm 'Ghép hết' được — cmd
+PASS  ghép ra ngọc lv2 (40102) và trừ 4 viên 40101 (tổng còn 4 = 3 trong túi + 1 đang khảm) — byId {"40101":4,"40102":1}
+PASS  không lỗi JS/listener trong màn Ngọc — []
+
+PASS  kịch bản gem_flow: 10 kiểm tra đạt, 0 lỗi, 13.5 s
+Ảnh: /home/minhnq03/Downloads/ninja-worktrees/j112/work/tools/reports/T34/01_tui_ngoc.png

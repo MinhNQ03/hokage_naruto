@@ -1,0 +1,27 @@
+{
+  "slot": 72,
+  "server": 3,
+  "user": "click72_1794048911308",
+  "pass": "pw1794048911308",
+  "account_id": 4,
+  "session": "b1f232b0b9f224c66d65893637c4dc5c489dfadb9296fdc0",
+  "character_id": 4,
+  "name": "",
+  "guide": 999,
+  "level": 80,
+  "gold": 3000000,
+  "stone": 20000,
+  "sp": 60,
+  "vip": 8,
+  "items": [
+    {
+      "kind": "equip",
+      "id": 40101,
+      "count": 8
+    }
+  ],
+  "arena": null,
+  "mines": null,
+  "mineCap": null,
+  "admin_id": 1
+}

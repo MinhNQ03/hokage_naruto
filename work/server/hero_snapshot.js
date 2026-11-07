@@ -14,8 +14,9 @@
 //  · Trang bị: `equip_1..6` → `_equips` (Hero.js:632-647 `addEquip`); chỉ số trang bị ĐÃ nằm trong
 //    hp/atk/def… do state.js `refreshStats` cộng sẵn (state.js:61-76).
 //  · Kỹ năng: `skill_1..12_lv` (Hero.js:241-270 `initSkill` + `initMaxSkills` lấy max(skill_i, skill_i+5)).
-//  · Bí kíp/ngọc: `secret_1..6_id` (id TRANG BỊ `equip.type` 2/3) + `secret_1..6_lv`
-//    (Hero.js:153-166 `initTactics`, Hero.resolveTacticSkillConfig).
+//  · Bí kíp/ngọc: `secret_1..6_id` (id TRANG BỊ `equip.type` 2 — bí kíp) + `secret_1..6_lv`
+//    (Hero.js:153-166 `initTactics`, Hero.resolveTacticSkillConfig). NGỌC (`equip.type` 3) nằm ở ô
+//    pos 101..106 nên gửi ở trường riêng `gem_1..6_id`/`gem_1..6_lv` (`wornGems`) — không lẫn 6 ô bí kíp.
 //  · Nhẫn cụ: `ninja_tool_1..6` (Hero.js:612-627 `updateNinjaTool`).
 //  · `sel_tf_skill` — kỹ năng thiên phú đang chọn (Hero.js:471-506 `initTFSkill`).
 //
@@ -98,8 +99,24 @@ function wornSecrets(secrets, heroId) {
   for (const r of secrets || []) {
     const pos = Number(r.pos);
     if (Number(r.status) !== 1 || Number(r.hero_id) !== Number(heroId)) continue;
-    if (!(pos >= 1 && pos <= 6)) continue; // pos 101..106 = ô NGỌC (PartnerGem), client chưa đọc ở đối thủ
+    if (!(pos >= 1 && pos <= 6)) continue; // pos 101..106 = ô NGỌC, xem wornGems
     out.push({ pos, id: Number(r.equip_id), lv: Number(r.lv) || 1 });
+  }
+  return out;
+}
+
+// Ô NGỌC đang khảm: pos 101..106 (`Tactic.gemPosStart = 100`, `Tactic.js:259`; client gửi
+// `skill_pos + 100` ở `PartnerGem.js:441`). Client chỉ có 6 trường `secret_1..6_*` cho BÍ KÍP
+// (`Hero.initTactics`, Hero.js:153-166) nên ảnh chụp đối thủ mang ô ngọc ở trường riêng
+// `gem_1..6_id`/`gem_1..6_lv` — client bỏ qua trường lạ, chiến lực vẫn do `fight_value` server tính
+// (cùng cách `hero_snapshot` đã gửi các trường dẫn xuất khác).
+function wornGems(secrets, heroId) {
+  const out = [];
+  for (const r of secrets || []) {
+    const pos = Number(r.pos);
+    if (Number(r.status) !== 1 || Number(r.hero_id) !== Number(heroId)) continue;
+    if (!(pos > 100 && pos <= 106)) continue;
+    out.push({ slot: pos - 100, id: Number(r.equip_id), lv: Number(r.lv) || 1 });
   }
   return out;
 }
@@ -153,12 +170,26 @@ function power(rec) {
     const tool = toolCfg[num(rec["ninja_tool_" + i])];
     if (tool) p += num(tool.fight_value); // Hero.js:699-707
   }
+  // Ô NGỌC (pos 101..106, trường `gem_1..6_*` do `snapshot` đặt): client cộng CẢ HAI phần —
+  // `equip_level[lv][quality].fight_value` của ngọc (vòng lặp `_tacticSkills` ở `Hero.getPower`
+  // Hero.js:676-696 không loại ngọc) VÀ `Hero.getGemStatPower` (Hero.js:1116-1141).
+  for (let i = 1; i <= 6; i += 1) {
+    const id = num(rec["gem_" + i + "_id"]);
+    if (!id) continue;
+    const cfg = tacticCfg(id);
+    if (!cfg) continue;
+    const lv = num(rec["gem_" + i + "_lv"]) || 1;
+    tactics.push({ cfg, lv });
+    const row = equipLevel[lv];
+    const val = row ? row[num(cfg.quality)] : undefined;
+    if (val !== undefined) p += val;
+  }
   p += gemStatPower(sheet, tactics, num(rec.hero_id)); // Hero.js:1116-1141
   return Math.floor(p);
 }
 
 // ẢNH CHỤP một ninja: giữ NGUYÊN bản ghi + các trường client cần + `fight_value`.
-// `secrets` = danh sách bí kíp của CHỦ nhân vật (misc.secrets) — chỉ áp cho đúng ninja đang khảm.
+// `secrets` = danh sách bí kíp/ngọc của CHỦ nhân vật (misc.secrets) — chỉ áp cho đúng ninja đang khảm.
 function snapshot(rec, secrets) {
   if (!rec) return null;
   const out = Object.assign({}, rec);
@@ -166,6 +197,10 @@ function snapshot(rec, secrets) {
   for (const s of wornSecrets(secrets, out.hero_id)) {
     out["secret_" + s.pos + "_id"] = s.id;
     out["secret_" + s.pos + "_lv"] = s.lv;
+  }
+  for (const g of wornGems(secrets, out.hero_id)) {
+    out["gem_" + g.slot + "_id"] = g.id;
+    out["gem_" + g.slot + "_lv"] = g.lv;
   }
   out.fight_value = power(out);
   return out;

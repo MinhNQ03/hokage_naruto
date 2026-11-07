@@ -52,21 +52,33 @@ module.exports = {
     return {};
   },
 
-  // Khảm bí kíp vào 6 ô của ninja (pos 1..6). Pos 101..106 là ô NGỌC của `PartnerGem.js` — ngọc vẫn
-  // nằm trong túi nhẫn ở mock này (xem báo cáo J61 mục "Chưa làm") nên trả lỗi rõ như trước.
+  // Khảm vào 6 ô của ninja: pos 1..6 = ô BÍ KÍP (`InlayView.js:162`), pos 101..106 = ô NGỌC
+  // (`PartnerGem.js:441` gửi `skill_pos + Tactic.gemPosStart(100)`). Hai loại dùng chung bản ghi kho
+  // (`Tactic.js:287-320`) nhưng KHÁC ô: bí kíp chỉ vào 1..6, ngọc chỉ vào 101..106.
   WearSecret: (params = []) => {
     const heroId = Number(params[0]);
     if (!S.heroes[heroId]) return E.heroMissing();
     const pos = Number(params[1]) || 0;
-    if (pos > 100) return E.unsupported("khảm ngọc (ngọc chưa nằm trong kho bí kíp)");
     const rec = S.secretById(params[2]);
-    if (!rec) return E.itemMissing("Bí kíp");
+    const gem = pos > store.GEM_POS_START;
+    if (pos <= 0) return E.invalidMsg("Ô khảm không hợp lệ");
+    if (!rec) return E.itemMissing(gem ? "Ngọc" : "Bí kíp");
+    if (gem !== store.isGem(rec.equip_id)) {
+      return E.invalidMsg(gem ? "Vật phẩm này không phải ngọc nên không khảm vào ô ngọc được"
+        : "Ngọc không khảm được vào ô bí kíp");
+    }
+    const slot = gem ? pos - store.GEM_POS_START : pos; // ô 1..6
+    if (slot < 1 || slot > 6) return E.invalidMsg("Ô khảm " + slot + " không tồn tại");
+    if (!store.canWear(rec.equip_id, slot)) {
+      return E.invalidMsg((gem ? "Ngọc này" : "Bí kíp này") + " không khảm được vào ô " + slot);
+    }
     // InlayView.js:133-139: 4 "cuộn EXP" 30104-30107 không được khảm.
     if (store.EXP_SCROLL_IDS.includes(Number(rec.equip_id))) return E.invalidMsg("Cuộn EXP không khảm được");
-    if (!store.canWear(rec.equip_id, pos)) return E.invalidMsg("Bí kíp này không khảm được vào ô " + pos);
-    if (Number(rec.status) === 1 || Number(rec.hero_id)) return E.invalidMsg("Bí kíp này đang được khảm");
+    if (Number(rec.status) === 1 || Number(rec.hero_id)) {
+      return E.invalidMsg((gem ? "Ngọc này" : "Bí kíp này") + " đang được khảm");
+    }
     const busy = list().find((r) => Number(r.status) === 1 && Number(r.hero_id) === heroId && Number(r.pos) === pos);
-    if (busy) return E.invalidMsg("Ô này đã có bí kíp, hãy tháo trước");
+    if (busy) return E.invalidMsg((gem ? "Ô ngọc này" : "Ô này") + " đã có " + (gem ? "ngọc" : "bí kíp") + ", hãy tháo trước");
     rec.status = 1;
     rec.hero_id = heroId;
     rec.pos = pos;
@@ -76,12 +88,64 @@ module.exports = {
 
   UnWearSecret: (params = []) => {
     const rec = S.secretById(params[0]);
-    if (!rec) return E.itemMissing("Bí kíp");
-    if (Number(rec.status) !== 1) return E.invalidMsg("Bí kíp này chưa khảm");
+    if (!rec) return E.itemMissing("Bí kíp hoặc ngọc");
+    const gem = store.isGem(rec.equip_id);
+    if (Number(rec.status) !== 1) return E.invalidMsg((gem ? "Ngọc này" : "Bí kíp này") + " chưa khảm");
     rec.status = 0;
     rec.hero_id = 0;
     rec.pos = 0;
     S.pushSecret(rec);
+    return {};
+  },
+
+  // Ghép ngọc (`宝石合成`): `PartnerGemCompound.js:89` gửi `[equipId, type]` — type 0 = ghép MỘT lần,
+  // 1 = "Ghép hết" (`CompoundAll`). Luật đọc từ client + config, không tự chế:
+  //  · cần `forge_amount` viên CÙNG `equip_id` CHƯA khảm — `Tactic.getGemByEquipId` chỉ đếm bản không
+  //    có `hero_id` (`Tactic.js:354-368`), client chặn trước bằng `error_44008` (`PartnerGemCompound.js:67`);
+  //  · phí là MỘT trong hai: `forge_coin` vàng, hoặc `forge_item_id` × `forge_item_amount` vật phẩm
+  //    (client hiện vàng khi `forge_item_id == 0`, ngược lại hiện vật phẩm — `PartnerGemCompound.js:31-44`);
+  //  · ra 1 viên `forge_id`; `forge_id = 0` = cấp cao nhất ⇒ client báo `Max_quality`
+  //    (`PartnerGem.js:417-423`), server từ chối cùng lý do.
+  // Mọi thay đổi đi qua push `Secret`/`DeleteSecret` (màn Ngọc vẽ lại từ đó).
+  UpgradeGem: (params = []) => {
+    const equipId = Number(params[0]);
+    const cfg = store.equipCfg[equipId];
+    if (!cfg) return E.itemMissing("Ngọc");
+    // Đường cũ (ghép mảnh trang bị thường, test t15e ghim) giữ nguyên: mọi thứ KHÔNG phải ngọc.
+    if (!store.isGem(equipId)) return require("./zzz_hero_growth").UpgradeGem(params);
+    const target = Number(cfg.forge_id) || 0;
+    const need = Number(cfg.forge_amount) || 0;
+    if (!target || !store.equipCfg[target] || need < 1) return E.invalidMsg("Ngọc này đã đạt cấp cao nhất");
+    const gold = Number(cfg.forge_coin) || 0;
+    const itemId = Number(cfg.forge_item_id) || 0;
+    const itemNum = Number(cfg.forge_item_amount) || 0;
+    const pool = () => list().filter((r) => Number(r.equip_id) === equipId
+      && !Number(r.hero_id) && Number(r.status) !== 1)
+      .sort((a, b) => Number(a.id) - Number(b.id));
+    const times = Number(params[1]) === 1 ? Infinity : 1;
+    let made = 0;
+    for (let k = 0; k < times; k += 1) {
+      const gems = pool();
+      if (gems.length < need) {
+        if (!made) return E.noItem(cfg.name || "Ngọc", need);
+        break;
+      }
+      if (gold && S.attr.gold < gold) { if (!made) return E.gold(gold); break; }
+      if (itemId && itemNum && !((S.items[itemId] || 0) >= itemNum)) {
+        if (!made) return E.noItem("nguyên liệu ghép ngọc", itemNum);
+        break;
+      }
+      // Liệu bị TIÊU: xoá khỏi kho + push DeleteSecret để client bỏ khỏi `gamePlayer.tactics`.
+      for (const rec of gems.slice(0, need)) {
+        const i = list().indexOf(rec);
+        if (i >= 0) list().splice(i, 1);
+        S.pushSecretDelete(rec.id);
+      }
+      if (gold) S.attr.gold -= gold;
+      if (itemId && itemNum) S.addItem(itemId, -itemNum);
+      S.addSecret(target, 1); // bản ghi MỚI + push Secret
+      made += 1;
+    }
     return {};
   },
 };

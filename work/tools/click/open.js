@@ -83,6 +83,15 @@ const SCREENS = {
     markers: ["Toàn bộ", "Tiêu hao", "Mảnh"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.clickBag();`),
   },
+  // Màn NGỌC (khảm/gỡ/ghép) — `modules/ninjas/PartnerGem.js`, trong game mở từ màn ninja
+  // (`PartnerMain.goGemLayer`, PartnerMain.js:1324) khi `team_lv >= global_var.GEM_OPEN_LV = 80`
+  // (PartnerMain.js:163). Làng KHÔNG có nút này ⇒ dựng thẳng lớp client (Verify mode), còn khảm/gỡ/
+  // ghép vẫn phải bấm THẬT bằng act.js. Nhãn mốc: "Khảm"/"Hợp thành" (LANSTR.GemEquip/SchoolView_hecheng).
+  gem: {
+    markers: ["Khảm", "Hợp thành"],
+    js: WRAP(`var hs=gamePlayer.getHeros; if(!hs||!hs.length) return {ok:false,why:"no-hero"};
+      s.addChild(new PartnerGem(hs,0),9999);`),
+  },
   beast: {
     markers: ["Vĩ thú", "Hồn"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goMonster();`),
