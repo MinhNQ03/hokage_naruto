@@ -121,6 +121,17 @@ Client hiện dòng giá `Config.goods2[id][count+1]` và ẩn nút mua khi `vip
 - LSV 1v1/7v7: cùng quy tắc đổi hạng, thêm luật cấm ninja và "4 trận thắng trước" cho 7v7
   (`CS_PkExplain_rule` điều 2-4 cho 1v1; `CS_ShadowExplain_rule` điều 3-5 cho 7v7).
 
+### 4b. Dải hạng ĐỐI THỦ bốc được — MỘT NỬA hạng (#167, J97)
+Luật do người dùng quan sát game gốc 2026-11-07, nguyên văn: "hạng 130 thấy cao nhất 65, 65→32, 49→24,
+25→12, 21→11, hạng 10 thấy được hạng 1". Dải đối thủ (luôn hạng CAO hơn mình = số hạng nhỏ hơn):
+- `r > 10` ⇒ `[floor(r/2), r-1]`; `r ≤ 10` ⇒ `[1, r-1]`; `r = 1` ⇒ như cũ (các hạng ngay dưới).
+- Số ô theo màn (Đấu trường 5, Lôi Đài 3, liên server theo client); bốc NGẪU NHIÊN trong dải, nút
+  "Đổi" phải khác danh sách lần trước, bỏ đối thủ đang trong trận nếu đã có.
+- Nguồn code: `work/server/arena_ladder.js` (`rankBand`/`matchRanks`); Lôi Đài
+  (`work/server/dark_arena.js` `rankBand`/`foeRanks`) gọi CHUNG — không tự tính dải. Công thức cũ
+  `step = round(r/25)` (commit f223c82b) KHÔNG có nguồn nên đã bỏ.
+- Quan sát "21→11" không khớp `floor(21/2) = 10` (lệch 1 hạng); code theo công thức người dùng chốt.
+
 ### 5. Chốt bảng + gửi thưởng qua thư (hai nguồn lệch nhau — ghi cả hai)
 | Chế độ | Mốc chốt | Nguồn |
 |---|---|---|

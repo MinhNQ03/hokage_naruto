@@ -33,7 +33,7 @@ const BANDS = [
 const LV_TOP = 45, LV_BOTTOM = 10, LV_BOTTOM_RANK = 3000;
 
 // ---------------------------------------------------------------- kho
-function blank() { return { byRank: {}, cards: {} }; }
+function blank() { return { byRank: {}, cards: {}, defNotes: {} }; }
 function normalize(d) {
   const out = blank();
   if (d && typeof d === "object") {
@@ -42,6 +42,11 @@ function normalize(d) {
       if (rank >= 1 && rank <= MAX_RANK && id > 0) out.byRank[rank] = id;
     }
     for (const [pid, c] of Object.entries(d.cards || {})) if (c && typeof c === "object") out.cards[Number(pid)] = c;
+    // #169: dòng lịch sử "BỊ ĐÁNH" chờ giao cho người đang OFFLINE (xem arena_match.giveDefNote).
+    for (const [pid, rows] of Object.entries(d.defNotes || {})) {
+      const id = Number(pid);
+      if (id > 0 && Array.isArray(rows)) out.defNotes[id] = rows.filter((x) => x && typeof x === "object");
+    }
   }
   return out;
 }
@@ -49,6 +54,7 @@ function sidOf(serverId) { return Number(serverId === undefined ? (global.__serv
 function bag(serverId) {
   const s = forServer(sidOf(serverId));
   if (!s[KEY]) s[KEY] = blank();
+  if (!s[KEY].defNotes) s[KEY].defNotes = {};
   if (!s[KEY].rankOf) {
     // chỉ mục ngược pid -> hạng (không lưu, dựng lại từ byRank)
     Object.defineProperty(s[KEY], "rankOf", { value: {}, writable: true, enumerable: false });
@@ -74,10 +80,42 @@ function save(serverId) {
   tail = tail.then(() => db.pool.query(
     `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
      ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-    [id, NAME, JSON.stringify({ byRank: bag(id).byRank, cards: bag(id).cards })]
+    [id, NAME, JSON.stringify({ byRank: bag(id).byRank, cards: bag(id).cards, defNotes: bag(id).defNotes })]
   )).catch((e) => console.log("[arena] không lưu được bảng xếp hạng: " + e.message));
 }
 function idle() { return tail; }
+
+// ---------------------------------------------------------------- lịch sử "BỊ ĐÁNH" (#169)
+// Một trận giữa HAI NGƯỜI THẬT phải có một dòng lịch sử cho CẢ NGƯỜI BỊ ĐÁNH. Người bị đánh đang
+// ONLINE thì ghi thẳng vào state của họ (persist.editOther); đang OFFLINE thì không có state sống để
+// sửa (db/persist.editOther trả null) ⇒ dòng chờ ở kho server_state này rồi được GIAO vào lịch sử của
+// họ ngay lần đăng nhập kế tiếp (arena_match.mergeDefNotes, index.js). Cùng kho/lối ghi với bảng hạng
+// nên không thêm bảng mới, không ghi thẳng `characters.data` của người khác.
+const DEF_NOTE_MAX = 20;                 // cùng trần với lịch sử (arena_match giữ 20 dòng)
+function defNotesOf(pid, serverId) {
+  const id = Number(pid) || 0;
+  if (!id) return null;
+  const all = bag(serverId).defNotes;
+  if (!Array.isArray(all[id])) all[id] = [];
+  return all[id];
+}
+function addDefNote(pid, row, serverId) {
+  const list = defNotesOf(pid, serverId);
+  if (!list || !row) return null;
+  list.push(row);
+  if (list.length > DEF_NOTE_MAX) list.splice(0, list.length - DEF_NOTE_MAX);
+  save(serverId);
+  return row;
+}
+// Lấy HẾT dòng đang chờ của nhân vật (người gọi GIAO vào lịch sử của họ rồi mới xoá kho).
+function takeDefNotes(pid, serverId) {
+  const list = defNotesOf(pid, serverId);
+  if (!list || !list.length) return [];
+  const out = list.slice();
+  bag(serverId).defNotes[Number(pid)] = [];
+  save(serverId);
+  return out;
+}
 
 // ---------------------------------------------------------------- hạng
 function rankOf(pid, serverId) { return Number(bag(serverId).rankOf[Number(pid)]) || 0; }
@@ -261,16 +299,19 @@ function at(rank, serverId) {
 // bấm không đổi gì (#116). Dải quá hẹp (hạng sát đỉnh) thì đành dùng lại hạng cũ.
 // `count` = số ô cần (Đấu trường 5, Lôi Đài 3 — J71 #145 dùng CHUNG luật "Đổi" để không chép lại).
 // Dải hạng ĐỐI THỦ hợp lệ: LUÔN hạng CAO HƠN mình (hạng nhỏ hơn = cao hơn, luật điều 7 Lôi Đài).
-// J79: dải cũ chỉ `step * TEAM_SIZE` với step = round(r/25) ⇒ ở hạng cao (r dưới ~40, step = 1) dải
-// chỉ 5 hạng, trừ danh sách cần tránh là gần hết ⇒ nút "Đổi" giữ nguyên hạng sát mình. Nay dải tối
-// thiểu `max(step * TEAM_SIZE, want * 4)` hạng (want = số ô đối thủ cần bốc). Lôi Đài
-// (`dark_arena.rankBand`) bắt buộc dùng CHUNG hàm này để hai màn không lệch dải.
-function rankBand(myRank, count) {
+// J97 (#167) — LUẬT DẢI MỘT NỬA HẠNG. Nguồn: người dùng quan sát game gốc 2026-11-07, nguyên văn:
+//   "hạng 130 thấy cao nhất 65, 65→32, 49→24, 25→12, 21→11, hạng 10 thấy được hạng 1"
+// ⇒ dải đối thủ (LUÔN hạng cao hơn mình = số hạng NHỎ hơn):
+//   · r > 10 : [floor(r/2), r-1]
+//   · r ≤ 10 : [1, r-1]
+//   · r = 1  : không còn hạng nào cao hơn — matchRanks giữ nhánh đỉnh bảng cũ (các hạng ngay dưới).
+// Công thức cũ `step = round(r/25)` (f223c82b) KHÔNG có nguồn ⇒ bỏ. Lôi Đài
+// (`dark_arena.rankBand`) bắt buộc dùng CHUNG hàm này; Đấu trường Liên server hiện là mock rỗng
+// (`CrossMatchArenaFighters`, g1.js/g2.js) nên chưa có luật riêng — khi mở phải gọi chính hàm này.
+function rankBand(myRank) {
   const r = Number(myRank) || 0;
   if (r < 2) return [];
-  const want = Math.max(1, Number(count) || TEAM_SIZE);
-  const step = r <= 6 ? 1 : Math.max(1, Math.round(r / 25));
-  const lo = r <= 6 ? 1 : Math.max(1, r - Math.max(step * TEAM_SIZE, want * 4));
+  const lo = r > 10 ? Math.floor(r / 2) : 1;
   const out = [];
   for (let x = lo; x < r; x++) out.push(x);
   return out;
@@ -281,26 +322,27 @@ function matchRanks(myRank, prev, rnd, count) {
   const want = Math.max(1, Number(count) || TEAM_SIZE);
   if (!r) return [];
   const avoid = new Set((prev || []).map(Number).filter((x) => x >= 1 && x < r));
-  if (r <= 6) {
-    const all = [1, 2, 3, 4, 5, 6].filter((x) => x !== r);
-    // Lôi Đài chỉ nhận hạng CAO HƠN mình; sát đỉnh (không đủ ô) mới đành lấy cả hạng dưới.
-    const higher = all.filter((x) => x < r);
-    const pool = higher.length >= want ? higher : all;
-    const fresh = pool.filter((x) => !avoid.has(x));
-    // Ưu tiên hạng MỚI, thiếu thì lấy nốt hạng cũ (dải hẹp) — vẫn đổi được ít nhất một ô mỗi lần.
-    return fresh.concat(pool.filter((x) => !fresh.includes(x))).slice(0, want);
-  }
   const rand = typeof rnd === "function" ? rnd : Math.random;
-  const band = rankBand(r, want);
-  // Ưu tiên toàn hạng CHƯA dùng ở lần NGAY TRƯỚC ⇒ danh sách mới chắc chắn khác hẳn lần trước.
-  // Dải không đủ hạng mới thì bốc thêm NGẪU NHIÊN trong cả dải (không bốc từ hi xuống như trước —
-  // đó là lý do danh sách luôn giữ hạng sát mình).
-  const bag = (band.filter((x) => !avoid.has(x)).length >= want ? band.filter((x) => !avoid.has(x)) : band).slice();
-  for (let i = bag.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    const t = bag[i]; bag[i] = bag[j]; bag[j] = t;
+  const shuffle = (list) => {
+    const out = list.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const t = out[i]; out[i] = out[j]; out[j] = t;
+    }
+    return out;
+  };
+  if (r <= 1) {
+    // r = 1 (đỉnh bảng) KHÔNG còn hạng cao hơn — "như cũ": lấy các hạng ngay dưới (2..6).
+    const all = [2, 3, 4, 5, 6];
+    const fresh = all.filter((x) => !avoid.has(x));
+    return fresh.concat(all.filter((x) => !fresh.includes(x))).slice(0, want);
   }
-  return bag.slice(0, want).sort((a, b) => a - b);
+  const band = rankBand(r);
+  // Ưu tiên hạng CHƯA dùng ở lần NGAY TRƯỚC ⇒ danh sách mới khác lần trước (nút "Đổi"); dải hẹp
+  // (band ≤ want) thì xếp ít nhất MỘT hạng mới lên trước rồi tới hạng cũ bốc ngẫu nhiên.
+  const fresh = shuffle(band.filter((x) => !avoid.has(x)));
+  const reused = shuffle(band.filter((x) => avoid.has(x)));
+  return fresh.concat(reused).slice(0, want).sort((a, b) => a - b);
 }
 
 module.exports = {
@@ -312,4 +354,6 @@ module.exports = {
   // J63: tên NPC sinh từ bảng config lastname/male_firstname — dùng CHUNG cho Lôi Đài (dark_arena.js)
   // thay vì chép lại luật đặt tên.
   npcName,
+  // #169: dòng lịch sử "bị đánh" chờ giao cho người OFFLINE (xem mục cùng tên ở trên).
+  addDefNote, takeDefNotes,
 };

@@ -152,6 +152,10 @@ function settle(receipt, isWin) {
     }
   }
   if (isWin) S.arena.win_count = (Number(S.arena.win_count) || 0) + 1;
+  // #169: NGƯỜI BỊ ĐÁNH cũng phải có một dòng lịch sử của chính họ — cùng trận, thắng/thua ĐẢO, hạng
+  // của họ đổi NGƯỢC lại (họ đi từ foeRank0 xuống myRank0 khi hai hạng vừa đổi chỗ). NPC không có state
+  // nên MATCH.defNote tự bỏ qua. `receipt.defRow` để ArenaFightReport lưu biên bản replay cho dòng đó.
+  receipt.defRow = MATCH.defNote(receipt, isWin, -rankChange, null, Number(S.arena.win_count) || 0);
   const myRankNow = myRank();
   const best0 = Number(S.arena.best_rank) || 0;
   if (myRankNow && (!best0 || myRankNow < best0)) S.arena.best_rank = myRankNow;
@@ -330,6 +334,8 @@ module.exports = {
       // xem lại và chia sẻ trận ra ĐÚNG trận này (arena_replay.js). Không có/sai dạng ⇒ không lưu.
       const rec = replayRecord(p[3], pend.seed, isWin);
       if (row && rec) REPLAY.put(row.id, row, rec);
+      // #169: người bị đánh xem lại ĐÚNG trận đó từ dòng lịch sử của họ (cùng biên bản, khoá riêng).
+      if (pend.defRow && rec) REPLAY.put(pend.defRow.id, pend.defRow, rec);
       return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: rec ? 1 : 0 };
     }
     // Báo lại lần hai cho ĐÚNG trận vừa áp (client gửi lặp): trả kết quả đã áp, không ghi thêm lần nữa.

@@ -192,7 +192,9 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
       return sum / (lists.length - 1);
     };
     const identicalPair = (lists) => lists.some((l, i) => i > 0 && l.join(",") === lists[i - 1].join(","));
-    for (const [count, ranks] of [[3, [8, 12, 20, 30, 50]], [5, [12, 30]]]) {
+    // J97 (#167): dải là MỘT NỬA hạng ⇒ hạng 12 chỉ có 6 hạng (6..11) nên 5 ô KHÔNG thể đổi ≥ 2/3 mỗi
+    // lần (tối đa 1 hạng mới/lần). Bỏ ca hạng 12 khỏi count 5, giữ ca dải đủ rộng (30, 50).
+    for (const [count, ranks] of [[3, [8, 12, 20, 30, 50]], [5, [30, 50]]]) {
       for (const r of ranks) {
         const got = runs(LADDER2.matchRanks, r, count, 1000 + r * 7 + count);
         const bad = [];
@@ -223,10 +225,14 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
     H.check("B11 Lôi Đài dùng CHUNG dải hạng: dark_arena.rankBand gọi LADDER.rankBand (không tự tính lo)",
       /function rankBand\(myRank\)\s*\{\s*return LADDER\.rankBand\(myRank, TEAMS\);\s*\}/.test(darkSrc)
       && !/const lo = r <= 6 \? 1 : Math\.max\(1, r - step \* TEAMS\)/.test(darkSrc));
-    H.check("B12 dải hạng tối thiểu = max(step*TEAM_SIZE, want*4) và LUÔN chỉ hạng cao hơn mình",
-      JSON.stringify(LADDER2.rankBand(20, 5)) === JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
-      && LADDER2.rankBand(105, 5).length === 20 && LADDER2.rankBand(1, 5).length === 0,
-      "r20 ⇒ " + JSON.stringify(LADDER2.rankBand(20, 5)) + " · r105 ⇒ " + LADDER2.rankBand(105, 5).length + " hạng");
+    // J97 (#167): dải là MỘT NỬA hạng (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]) — không còn
+    // công thức `step = round(r/25)` của f223c82b. Kỳ vọng cũ ([1..r-1] cho mọi r) đã sửa theo.
+    H.check("B12 dải hạng = MỘT NỬA hạng (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]), LUÔN chỉ hạng cao hơn mình",
+      JSON.stringify(LADDER2.rankBand(20, 5)) === JSON.stringify([10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+      && LADDER2.rankBand(105, 5).length === 53 && LADDER2.rankBand(10, 5)[0] === 1
+      && LADDER2.rankBand(1, 5).length === 0,
+      "r20 ⇒ " + JSON.stringify(LADDER2.rankBand(20, 5)) + " · r105 ⇒ " + LADDER2.rankBand(105, 5).length + " hạng"
+        + " · r10 ⇒ " + JSON.stringify(LADDER2.rankBand(10, 5)));
 
     // ================================================================ C. #146 ẩn server
     // Nhân vật của `player` ĐÃ ở server 1 ⇒ đây chính là ca "người đã có nhân vật ở server bị ẩn".

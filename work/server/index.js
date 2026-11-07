@@ -520,6 +520,9 @@ async function handleLogin(ws, params) {
     // Ảnh chụp TRƯỚC khi dọn để cờ vừa xoá cũng được ghi xuống Postgres, không "mọc" lại lần sau.
     const flagCap = persist.capture(ws._state);
     const swept = LIVE.sweep(ws._state);
+    // #169: dòng lịch sử "BỊ ĐÁNH" của trận xảy ra lúc nhân vật OFFLINE — giao vào lịch sử của họ NGAY
+    // lần đăng nhập này. Đặt SAU `persist.capture` để dòng mới nằm trong lần ghi của chính họ (Login).
+    require("./arena_match").mergeDefNotes(ws._state);
     // T7b: hòm thư GM nằm ở bảng `mail` — nạp vào state để MessageInfo/ReadMessage trả lời đồng bộ.
     // #26: thư tân thủ do GAME phát, ghi MỘT lần/1 nhân vật vào bảng `mail` (unique index
     // mail_kind_uniq) nên đăng nhập lại không gửi trùng; phải ghi TRƯỚC refresh để thư có ngay lần đầu.

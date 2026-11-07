@@ -188,7 +188,8 @@ const foeAvatar = (rank) => {
 };
 // Dải hạng ĐỐI THỦ hợp lệ khi đổi hạng: LUÔN cao hơn mình (hạng nhỏ hơn = cao hơn, luật điều 7).
 // J79: dùng CHUNG một hàm với Đấu trường (`arena_ladder.rankBand`) — trước đây chép lại công thức nên
-// sửa dải ở một màn thì màn kia lệch; sát đỉnh (r ≤ 6) là các hạng 1..r-1 còn lại.
+// sửa dải ở một màn thì màn kia lệch. J97 (#167): dải MỘT NỬA hạng do `arena_ladder.rankBand` quyết
+// (r > 10 ⇒ [floor(r/2), r-1]; r ≤ 10 ⇒ [1, r-1]) — Lôi Đài KHÔNG tự tính dải riêng.
 function rankBand(myRank) {
   return LADDER.rankBand(myRank, TEAMS);
 }
@@ -410,7 +411,9 @@ function fight(params) {
 
 // Áp kết quả THẬT của 3 ván — NƠI DUY NHẤT đổi hạng/ghi lịch sử Lôi Đài.
 // `wins` = [1|2, 1|2, 1|2] (1 = bên tấn công thắng ván đó, 2 = thua). Điều 7: chỉ đổi hạng khi THẮNG
-// cả trận và đối thủ hạng cao hơn (số hạng nhỏ hơn). Đối thủ là NPC nên không có state người khác.
+// cả trận và đối thủ hạng cao hơn (số hạng nhỏ hơn). Đối thủ là NPC nên không có state người khác —
+// NHƯNG #169 vẫn gọi CHUNG một hàm với Đấu trường (`MATCH.defNote`): ngày Lôi Đài có đối thủ là người
+// thật thì dòng "bị đánh" của họ tự có, không phải chép lại luật ở đây.
 function settle(receipt, wins, isWin) {
   const b = bag();
   const myRank0 = Number(receipt.myRank) || rankOf();
@@ -420,6 +423,7 @@ function settle(receipt, wins, isWin) {
     b.rank = foeRank0;
     rankChange = myRank0 - foeRank0;
   }
+  receipt.defRow = MATCH.defNote(receipt, isWin, -rankChange, wins, 0);
   const row = MATCH.note(S.getState(), receipt, isWin, rankChange, 0, true, wins);
   return row || null;
 }
@@ -451,6 +455,8 @@ function report(params) {
     MATCH.take(st, "dark");
     const row = settle(pend, wins, isWin);
     if (row) for (let i = 0; i < TEAMS; i++) if (reps[i]) REPLAY.putRound(row.id, i + 1, row, reps[i]);
+    // #169: người bị đánh xem lại được cả 3 ván từ dòng lịch sử của họ (khoá riêng của dòng đó).
+    if (row && pend.defRow) for (let i = 0; i < TEAMS; i++) if (reps[i]) REPLAY.putRound(pend.defRow.id, i + 1, pend.defRow, reps[i]);
     return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: reps.filter(Boolean).length };
   }
   // Báo lặp cho ĐÚNG trận vừa áp: trả kết quả đã áp, không ghi thêm lần nữa.
