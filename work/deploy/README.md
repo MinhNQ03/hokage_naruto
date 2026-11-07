@@ -287,3 +287,7 @@ NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status
   restart như trước (state nhân vật đã lưu Postgres và không mất).
 - `work/server/node_modules` đang được git theo dõi (chưa ignore) nên `git archive` có mang theo, nhưng
   `update.sh` **không** giải nén nó và VPS luôn chạy `npm ci --omit=dev` để có bản cài đúng.
+
+- **T31/J107 — bảo trì toàn bộ:** trước khi chạy `update.sh` khi thay đổi lớn (migration, đổi cấu trúc
+  DB), vào GM console → **Đóng / mở server** → **Bảo trì tất cả server** (đếm ngược N phút, 0 = ngay):
+  người online nhận câu thông báo, dữ liệu vừa đổi ghi xong mới bị ngắt (Login mã 7); xong bấm **Mở lại tất cả**.

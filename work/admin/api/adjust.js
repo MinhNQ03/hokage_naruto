@@ -19,6 +19,15 @@ const SKILL = require("../../server/skill_points");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
 
+// T31 (#176): buff HÀNG LOẠT chạy NHIỀU lần trên CÙNG một nhân vật (adjust + grantBag) và yêu cầu mỗi
+// nhân vật đúng MỘT transaction. `ctx.bulkClient` do admin/api/bulk.js đưa vào ⇒ dùng lại transaction đó;
+// không có ⇒ tự mở transaction như mọi route cũ. Nhờ vậy bulk đi ĐÚNG đường adjust/grantBag hiện có,
+// không chép lại luật online/offline, ledger hay audit.
+function withDb(ctx, fn) {
+  if (ctx && ctx.bulkClient) return fn(ctx.bulkClient);
+  return tx(fn);
+}
+
 // column in characters | ledger kind | label used in messages and the audit diff.
 // `misc` = giá trị nằm trong `characters.data` chứ không phải một cột (điểm kỹ năng, #160): khoá
 // `misc.skillPts.left`; luật đọc/ghi ở server/skill_points.js để game và console không lệch.
@@ -78,7 +87,7 @@ async function adjust(ctx) {
   for (const f of FIELDS) deltas[f.key] = bodyInt(ctx.body, f.key, AMOUNT_MAX);
   if (!FIELDS.some((f) => deltas[f.key] !== 0)) throw httpError(400, "Chưa nhập thay đổi nào");
 
-  return tx(async (client) => {
+  return withDb(ctx, async (client) => {
     // Khoá dòng TRƯỚC khi đọc số dư: mọi phép trừ đều kiểm "không được âm" trên giá trị đã khoá,
     // trong cùng transaction với UPDATE + ledger + audit.
     const { rows } = await client.query(
@@ -417,7 +426,7 @@ async function grantBag(ctx) {
     if (Math.abs(it.delta) > BAG_KINDS[it.kind].max) throw httpError(400, "Mục " + it.nos.join("/") + ": tổng số lượng vượt mức " + BAG_KINDS[it.kind].max);
   }
 
-  return tx(async (client) => {
+  return withDb(ctx, async (client) => {
     const { rows } = await client.query(
       "SELECT id, account_id, server_id, name, online_at, last_seen_at FROM characters WHERE id = $1 FOR UPDATE", [id]);
     if (!rows.length) throw httpError(404, "Không tìm thấy nhân vật");

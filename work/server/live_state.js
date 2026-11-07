@@ -12,6 +12,7 @@
 // per-character scratch key (transient flag vs saved progress) so a NEW flag cannot be added without
 // saying which it is and where it is cleared.
 const S = require("./state");
+const TUNE = require("./tunables");
 const FIGHT_SESSION = require("./fight_session");
 const MATCH = require("./arena_match");
 
@@ -52,7 +53,7 @@ function dropFinishedCd(st, at) {
     const start = Number(cd[k]) || 0;
     if (!start) continue;
     const startMs = start * 1000;
-    if (startMs + (FIGHT_CD_SEC[k] || 0) * 1000 <= now || startMs > now + ARENA_CD_TTL) {
+    if (startMs + cdSec(k) * 1000 <= now || startMs > now + ARENA_CD_TTL) {
       cd[k] = 0;
       changed = true;
     }
@@ -240,7 +241,10 @@ const MISC_KINDS = {
 // Thời gian chờ giữa hai trận = PkView.TIME_COLD = 600 s (ShadowView dùng lại cùng hằng số). CD lưu mốc
 // BẮT ĐẦU (giây) trong misc.chargesCd, nên "còn chờ" phải TÍNH, không đọc truthiness: zzz_charges cũ coi
 // mốc đã qua là hết chờ, còn một mốc vừa đặt lại bị coi là "hết" ngay.
+// T31 #176: MẶC ĐỊNH của tunable `arena.cd_seconds` / `dark_arena.cd_seconds`; chỗ dùng gọi `cdSec()`
+// để đổi ở console có tác dụng ngay, không phải restart.
 const FIGHT_CD_SEC = { arena: 600, dark: 600 };
+const cdSec = (kind) => TUNE.get(kind === "dark" ? "dark_arena.cd_seconds" : "arena.cd_seconds");
 
 function cdAt(st, kind) {
   const m = st && st.misc;
@@ -252,7 +256,7 @@ function cdLeft(st, kind, nowSec) {
   const at = cdAt(st, kind);
   if (!at) return 0;
   const now = nowSec === undefined ? Math.floor(NOW() / 1000) : Number(nowSec);
-  return Math.max(0, at + (FIGHT_CD_SEC[kind] || 0) - now);
+  return Math.max(0, at + cdSec(kind) - now);
 }
 
 function setCd(st, kind, nowSec) {
@@ -309,4 +313,4 @@ function catalog() {
   return FLAGS.map((f) => ({ key: f.key, where: f.where, ttlMs: f.ttlMs, hasClear: typeof f.clear === "function", hasExpiry: typeof f.expired === "function" }));
 }
 
-module.exports = { TTL, FLAGS, MISC_KINDS, FIGHT_CD_SEC, catalog, clearFor, sweep, sweepAll, onlineStateOf, cdAt, cdLeft, setCd };
+module.exports = { TTL, FLAGS, MISC_KINDS, FIGHT_CD_SEC, cdSec, catalog, clearFor, sweep, sweepAll, onlineStateOf, cdAt, cdLeft, setCd };

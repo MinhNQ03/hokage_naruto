@@ -36,12 +36,14 @@
 // giả replay, chỉ từ chối bằng câu tiếng Việt (handlers/zzz_dark_arena.js). Hệ quả: hạng và số trận
 // không đổi được trong bản test ⇒ mọi phép đổi hạng (điều 7) chưa kiểm được.
 const S = require("./state");
+const TUNE = require("./tunables");
 const LADDER = require("./arena_ladder");   // qualityAt/levelAt/npcName/teamPower: dùng CHUNG cách sinh NPC
 
 const NPC_BASE = 800000;             // fighter_id NPC = 800000 + hạng (800001 = hạng 1; audits gọi id này)
 const MAX_RANK = 10000;
 const START_MIN = 101;               // xem "KHÔNG CÓ NGUỒN" ở đầu file
 const START_MAX = 200;
+// T31 #176: MẶC ĐỊNH của tunable `dark_arena.daily_fights`; chỗ kiểm lượt đọc qua TUNE.get.
 const DAILY_FIGHTS = 5;              // ShadowView.js:173/280 ("Hôm nay còn 5/5")
 const TEAMS = 3;                     // điều 3
 const TEAM_SIZE = 5;                 // ShadowView.js:73-107 (5 ninja/đội)
@@ -332,7 +334,7 @@ function fightGate() {
   const hour = Math.floor((((S.NOW() + TZ_OFFSET) % 86400) + 86400) % 86400 / 3600);
   if (hour < ALLOW_FROM) return E.darkArenaClosed();
   const b = bag();
-  if ((Number(b.fightCount) || 0) >= DAILY_FIGHTS) return E.darkArenaNoFight();
+  if ((Number(b.fightCount) || 0) >= TUNE.get("dark_arena.daily_fights")) return E.darkArenaNoFight();
   const left = require("./live_state").cdLeft(S.getState(), "dark");
   if (left > 0) return E.darkArenaCd(left);
   return null;

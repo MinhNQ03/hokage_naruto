@@ -24,6 +24,7 @@
 // trường/vật phẩm đến từ thư thưởng hạng 21:00 (side_effects.js, bảng arena_rank_box).
 const S = require("../state");
 const { E } = require("../errors");
+const TUNE = require("../tunables");
 const LIVE = require("../live_state");
 const persist = require("../db/persist");
 // Thư mốc hạng (loại 6/7) phát ở đây nhưng luật + chỗ ghi bảng `mail` nằm ở side_effects.js (một chỗ
@@ -38,6 +39,7 @@ const MATCH = require("../arena_match");
 // Biên bản replay của trận (client chạy trận + ghi) — nguồn cho "xem lại" và "chia sẻ trận".
 const REPLAY = require("../arena_replay");
 
+// T31 #176: MẶC ĐỊNH của tunable `arena.daily_fights`; mọi chỗ kiểm lượt đọc qua TUNE.get.
 const ARENA_DAILY_FIGHTS = 5; // PkView.js:604 DAILY_FIGHTS
 const ownIds = () => Object.keys(S.heroes).map(Number).slice(0, LADDER.TEAM_SIZE);
 // The formation saved with SetArenaLineup (team 1 = attack, 2 = defense; z_seed_social.js), else the
@@ -194,7 +196,7 @@ function settle(receipt, isWin) {
 
 // Một trận chỉ tiêu 1 lượt: kiểm lượt + thời gian chờ tại MỘT chỗ (ArenaFight là lệnh duy nhất tiêu lượt).
 function fightAllowed() {
-  if (Number(S.arena.fight_count) >= ARENA_DAILY_FIGHTS) return E.arenaNoFight();
+  if (Number(S.arena.fight_count) >= TUNE.get("arena.daily_fights")) return E.arenaNoFight();
   const left = LIVE.cdLeft(S.getState(), "arena");
   if (left > 0) return E.arenaCd(left);
   return null;

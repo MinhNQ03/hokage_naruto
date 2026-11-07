@@ -28,9 +28,14 @@ const giftcodes = require("./api/giftcodes");
 const announcements = require("./api/announcements");
 const servers = require("./api/servers");
 const cycle = require("./api/cycle");
+// T31 (#178): bảo trì TOÀN BỘ server (chữ chạy → ngắt socket → chặn Login), chỉ owner.
+const maintenance = require("./api/maintenance");
 const recharge = require("./api/recharge");
 const battlepass = require("./api/battlepass");
 const settings = require("./api/settings");
+// T31 (#176): buff HÀNG LOẠT nhiều nhân vật + bảng thông số server chỉnh được không cần restart.
+const bulk = require("./api/bulk");
+const tunables = require("./api/tunables");
 
 // method, path pattern, handler, minimum role (null = no login needed)
 const ROUTES = [
@@ -53,6 +58,15 @@ const ROUTES = [
   ["GET", /^\/api\/characters\/(\d+)$/, adjust.detail, "viewer"],
   ["POST", /^\/api\/characters\/(\d+)\/adjust$/, adjust.adjust, "gm"],
   ["POST", /^\/api\/characters\/(\d+)\/bag$/, adjust.grantBag, "gm"],
+  // T31: buff hàng loạt (một form cho nhiều nhân vật). Giới hạn gm 200 / owner không giới hạn, chạy lô
+  // 50 có tiến độ — luật nằm ở api/bulk.js.
+  ["GET", /^\/api\/bulk\/limits$/, bulk.limits, "viewer"],
+  ["POST", /^\/api\/bulk\/run$/, bulk.run, "gm"],
+  // T31 (#176B): thông số server (giây hồi thể lực, lượt/ngày, CD, hệ số rơi…) — lưu Postgres, game nạp
+  // lại khi NOTIFY nên không cần restart.
+  ["GET", /^\/api\/tunables$/, tunables.overview, "viewer"],
+  ["POST", /^\/api\/tunables$/, tunables.set, "gm"],
+  ["POST", /^\/api\/tunables\/reset$/, tunables.reset, "gm"],
   ["GET", /^\/api\/catalog$/, adjust.catalog, "viewer"],
   ["GET", /^\/api\/pending$/, adjust.pending, "viewer"],
   ["GET", /^\/api\/ledger$/, history.ledger, "viewer"],
@@ -78,6 +92,14 @@ const ROUTES = [
   ["POST", /^\/api\/servers\/hidden$/, servers.setHidden, "gm"],
   ["GET", /^\/api\/cycle$/, cycle.overview, "viewer"],
   ["POST", /^\/api\/cycle\/events$/, cycle.writeEvents, "gm"],
+  // T31 (#177): tạo NHIỀU mốc một lần + nhân bản 1 sự kiện/cả chuỗi — vẫn đi qua writeEvents.
+  ["POST", /^\/api\/cycle\/chain$/, cycle.chain, "gm"],
+  ["POST", /^\/api\/cycle\/duplicate$/, cycle.duplicate, "gm"],
+  // T31 (#178): bảo trì toàn bộ — chỉ owner được bấm.
+  ["GET", /^\/api\/maintenance$/, maintenance.overview, "viewer"],
+  ["POST", /^\/api\/maintenance\/start$/, maintenance.start, "owner"],
+  ["POST", /^\/api\/maintenance\/cancel$/, maintenance.cancel, "owner"],
+  ["POST", /^\/api\/maintenance\/reopen$/, maintenance.reopen, "owner"],
   ["GET", /^\/api\/recharge$/, recharge.list, "viewer"],
   ["POST", /^\/api\/recharge\/grant$/, recharge.grant, "gm"],
   ["GET", /^\/api\/battlepass$/, battlepass.list, "viewer"],
@@ -96,6 +118,7 @@ const STATIC = {
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/t7b.js": ["t7b.js", "text/javascript; charset=utf-8"],
   "/t12m.js": ["t12m.js", "text/javascript; charset=utf-8"],
+  "/t31.js": ["t31.js", "text/javascript; charset=utf-8"],
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
 };

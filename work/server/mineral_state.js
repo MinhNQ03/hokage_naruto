@@ -14,16 +14,20 @@
 //     `1 + floor(lv/10)` Xương; mọi loại thêm 3 kim cương + 1 Kẹo (PlunderVo.js:103-127,
 //     lv chặn trên 40) và 1 Thẻ Càn Quét mỗi 2 Kẹo (`ticketsOf`).
 const S = require("./state");
+const TUNE = require("./tunables");
 const NOW = () => Math.floor(Date.now() / 1000);
 
+// T31 #176: 3 hằng số dưới đây là MẶC ĐỊNH của tunable tương ứng; chỗ dùng phải gọi hàm (`digSeconds()`,
+// `holdCap()`…) chứ không chụp hằng số lúc nạp module, nếu không đổi ở console sẽ không có tác dụng.
 const DIG_SECONDS = (Number(S.GV.TREASURE_FULL_HORE) || 4) * 3600;
+const digSeconds = () => TUNE.get("mineral.dig_seconds");
 const FIND_GOLD = 200;
 const PROTECT_SECONDS = (Number(S.GV.TREASURE_PORTECT_HOUR) || 2) * 3600;
 
 const vip = () => Number(S.attr.vip_lv) || 0;
-const holdCap = () => 2 + Math.floor(vip() / 6);
-const digCap = () => 6 + Math.floor(vip() / 3);
-const plunderCap = () => 2 + vip();
+const holdCap = () => TUNE.get("mineral.hold_cap_base") + Math.floor(vip() / 6);
+const digCap = () => TUNE.get("mineral.dig_cap_base") + Math.floor(vip() / 3);
+const plunderCap = () => TUNE.get("mineral.plunder_cap_base") + vip();
 
 // Bộ đếm trong NGÀY của nhân vật. Client đọc `DUG_COUNT` / `PLUNDER_COUNT` ở DailyInfo
 // (MineralView.js:71-77) — trước T11a mock không có 2 khoá này nên màn luôn hiện "chiếm 0/8" và lượt
@@ -98,4 +102,4 @@ function miningIds() {
   return out;
 }
 
-module.exports = { DIG_SECONDS, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, markPlundered, myMines, miningIds, NOW };
+module.exports = { DIG_SECONDS, digSeconds, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, markPlundered, myMines, miningIds, NOW };

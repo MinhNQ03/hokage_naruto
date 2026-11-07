@@ -5,6 +5,7 @@
 // from a `chapterId - 40000` formula, which points at a box that does not exist for the special modes.
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const S = require("../state");
+const TUNE = require("../tunables");
 const { E } = require("../errors");
 // Trại lính cho thuê (#135): trừ vàng người thuê + cộng công cho chủ lính.
 const GUILD = require("../guild_store");
@@ -120,13 +121,20 @@ function reward(chapterId, win, heroIds, items) {
   const ch = chapters[chapterId] || {};
   const pl = global.__player;
   if (!win || !pl) return { gold: 0, exp: 0 };
-  const gold = ch.coin || 0;
-  const exp = ch.team_exp || 0;
+  // T31 #176: hệ số rơi đồ / exp / vàng chỉnh được ở console (mặc định 1 = đúng số trong config).
+  const rateGold = TUNE.get("rate.gold");
+  const rateExp = TUNE.get("rate.exp");
+  const rateDrop = TUNE.get("rate.drop");
+  const gold = Math.round((ch.coin || 0) * rateGold);
+  const exp = Math.round((ch.team_exp || 0) * rateExp);
   pl.gold += gold;
   pl.sp = Math.max(0, (pl.sp || 0) - (ch.cost_sp || 0));
   S.addTeamExp(exp);
-  (heroIds || []).forEach((id) => S.addHeroExp(id, ch.hero_exp || 0));
-  (items || []).forEach((r) => S.grant(r));
+  (heroIds || []).forEach((id) => S.addHeroExp(id, Math.round((ch.hero_exp || 0) * rateExp)));
+  (items || []).forEach((r) => {
+    const amount = Math.round(Number(r && r.amount ? r.amount : 1) * rateDrop);
+    if (amount > 0) S.grant(rateDrop === 1 ? r : Object.assign({}, r, { amount }));
+  });
   return { gold, exp };
 }
 

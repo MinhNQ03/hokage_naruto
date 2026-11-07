@@ -4,11 +4,18 @@
 //   PGDATABASE=ninja_test node work/admin/test/run.js
 //   PGDATABASE=ninja_test node work/admin/test/run.js t7a_adjust      (only files matching a name)
 const path = require("path");
+const os = require("os");
+const fs = require("fs");
 // Mặc định chạy trên DB test, không bao giờ ghi vào DB chính (chỉ khi PGDATABASE trỏ DB khác).
 process.env.PGDATABASE = process.env.PGDATABASE || "ninja_test";
+// T31: test "tạo chuỗi mốc" phải ghi vào lịch sự kiện — luôn trỏ service vào BẢN SAO tạm của
+// work/server/data/events.json, không bao giờ ghi file của game (tên theo PID: job song song không đụng).
+const EVENTS_COPY = process.env.GAME_EVENTS_FILE || path.join(os.tmpdir(), "ninja_admin_events_" + process.pid + ".json");
+const OWN_COPY = !process.env.GAME_EVENTS_FILE;
+if (OWN_COPY) process.env.GAME_EVENTS_FILE = EVENTS_COPY;
 const u = require("./_util");
 
-const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t12l_catalog.js", "t7a_contract.js", "t7a_history.js", "t12m_delete.js"];
+const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t12l_catalog.js", "t7a_contract.js", "t7a_history.js", "t12m_delete.js", "t31_cycle_chain.js"];
 
 (async () => {
   const pick = process.argv.slice(2).filter((a) => !a.startsWith("-"));
@@ -46,6 +53,7 @@ const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accoun
     await u.stopService(svc);
     await u.pool.end();
   }
+  if (OWN_COPY) { try { fs.unlinkSync(EVENTS_COPY); } catch (e) { /* chưa tạo */ } }
   const s = u.summary();
   console.log("\n================ TỔNG HỢP ================");
   for (const r of results) console.log((r.fail ? "FAIL  " : "PASS  ") + r.name.padEnd(19) + r.pass + " PASS / " + r.fail + " FAIL");

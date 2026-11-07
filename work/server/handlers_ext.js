@@ -1,7 +1,9 @@
 // Extra mock handlers (merged into handlers in index.js). Each value: (params = []) => data object.
 // Shapes follow what the client listeners read (see work/tools/scan_report.json).
 const S = require("./state");
+const TUNE = require("./tunables");
 const { E } = require("./errors");
+// T31 #176: MẶC ĐỊNH của tunable `arena.daily_fights` (xem handlers/zz_arena.js).
 const ARENA_DAILY_FIGHTS = 5; // PkView.js:604 DAILY_FIGHTS
 
 // A mode whose fight MUST be replayed by the real server. The player gets a Vietnamese reason (T3q5),
@@ -34,7 +36,7 @@ module.exports = {
   ArenaFight: (params = []) => {
     // PkFoeItemRender.js:50 chặn nút khi fightCount >= PkView.DAILY_FIGHTS (5): server phải từ chối cùng
     // lý do để một client khác không đánh quá lượt, và để lượt được reset hằng ngày (side_effects).
-    if (Number(S.arena.fight_count) >= ARENA_DAILY_FIGHTS) return E.arenaNoFight();
+    if (Number(S.arena.fight_count) >= TUNE.get("arena.daily_fights")) return E.arenaNoFight();
     S.arena.fight_count += 1;
     return { skipReply: 1, isWin: 1, settled: 1, seed: 0, fight_data: "", reward: {}, arena_request_id: params[4] };
   },

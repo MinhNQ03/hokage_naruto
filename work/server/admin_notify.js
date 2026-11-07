@@ -310,6 +310,38 @@ function kick(account, msg) {
   return kicked;
 }
 
+// T31 (#178): ngắt MỌI người chơi đang online (bảo trì toàn bộ — console đã đổi servers.status trước
+// nên Login kế tiếp bị từ chối mã 7). Gói Login lỗi 7 kèm ĐÚNG câu tiếng Việt của GM; client hiện câu
+// đó rồi đóng kết nối — cùng cách `kick` (T12m) đang dùng cho tài khoản bị khoá/xoá.
+function kickAll(msg) {
+  let kicked = 0;
+  for (const set of sockets.values()) {
+    for (const ws of set) {
+      try {
+        ws.send(JSON.stringify({ func_name: "Login", error: { code: 7, msg }, data: {} }));
+        setTimeout(() => { try { ws.close(); } catch (e) { /* đã đóng */ } }, 100);
+        kicked += 1;
+      } catch (e) { /* đã đóng */ }
+    }
+  }
+  return kicked;
+}
+
+// Bảo trì toàn bộ: THỨ TỰ bắt buộc — ghi xong dữ liệu đã trả lời TRƯỚC khi ngắt (người chơi vừa nhận
+// quà/bấm lệnh phải còn sau khi console bảo trì), rồi mới gửi Login lỗi 7 + đóng socket, rồi chờ những
+// lần ghi "Disconnect" (xoá cờ tạm) của chính các socket vừa đóng xong. Không mất tiến trình.
+async function onMaintenanceKick(ev) {
+  const notice = String((ev && ev.notice) || "").slice(0, 300) || "Máy chủ đang bảo trì";
+  const flushed = await persist.flush(15000).catch(() => false);
+  const ids = Array.from(sockets.keys());
+  const kicked = kickAll(notice);
+  const quiet = ids.length ? await waitSocketsClosed(ids, 8000) : true;
+  await persist.flush(15000).catch(() => false);
+  console.log("[admin-notify] bảo trì toàn bộ: ghi xong=" + flushed + ", ngắt " + kicked + " socket" +
+    (quiet ? "" : " (còn socket chưa đóng)"));
+  return kicked;
+}
+
 function onAccountBan(ev) {
   const account = n(ev.account);
   if (!account) return 0;
@@ -463,6 +495,8 @@ function handle(payload) {
   if (!ev || !ev.type) return Promise.resolve();
   if (ev.type === "character_delta") return onCharacterDelta(ev).catch((e) => console.log("[admin-notify] lỗi áp delta: " + e.message));
   if (ev.type === "account_ban") { onAccountBan(ev); return Promise.resolve(); }
+  // T31 (#178): bảo trì toàn bộ — console đã đổi servers.status xong; ghi dữ liệu rồi ngắt mọi socket.
+  if (ev.type === "maintenance_kick") return onMaintenanceKick(ev).catch((e) => console.log("[admin-notify] lỗi ngắt bảo trì: " + e.message));
   // T12m: xoá mềm / xoá vĩnh viễn / khôi phục tài khoản (web admin).
   if (ev.type === "account_delete") return onAccountDelete(ev).catch((e) => console.log("[admin-notify] lỗi xoá tài khoản: " + e.message));
   if (ev.type === "account_purge") return onAccountPurge(ev).catch((e) => console.log("[admin-notify] lỗi xoá vĩnh viễn: " + e.message));
@@ -587,7 +621,7 @@ function stop() {
 
 module.exports = {
   start, stop, track, untrack, onLogin, onLastSocketGone, sweepOrphans, onAccountBan, onCharacterDelta, applyPending,
-  onAccountDelete, onAccountPurge, onAccountRestore, kick,
+  onAccountDelete, onAccountPurge, onAccountRestore, kick, kickAll, onMaintenanceKick,
   onMailNew, onAnnouncement, applyDeltas, sendTo,
   pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, COUNTER_KIND, sockets,
 };

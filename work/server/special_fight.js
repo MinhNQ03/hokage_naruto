@@ -12,6 +12,7 @@
 // Trước T11a mock không có 2 khoá đó ⇒ client luôn tính "0 lượt đã dùng" (đánh vô hạn) và mốc hồi
 // = now (đồng hồ 600 s không bao giờ chạy) — bug #64.
 const S = require("./state");
+const TUNE = require("./tunables");
 const { E } = require("./errors");
 
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -38,8 +39,10 @@ function stateOf(family) {
 
 function perDay(ch) {
   const vip = Number(S.attr.vip_lv) || 0;
+  // T31 #176: lượt gốc từ config; phần cộng thêm khi VIP cao và phần cộng thêm chung là thông số server.
   const base = Number(ch.per_day_count) || 0;
-  return base + (Number(ch.difficult) === 5 && vip >= 4 ? 1 : 0);
+  const vipBonus = Number(ch.difficult) === 5 && vip >= 4 ? TUNE.get("special_fight.vip_bonus") : 0;
+  return base + vipBonus + TUNE.get("special_fight.daily_bonus");
 }
 
 // Lý do không vào được ải (hết lượt / còn hồi), hoặc null khi được phép.

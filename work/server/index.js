@@ -38,6 +38,8 @@ const announceStore = require("./announce_store");
 // T7a: thay đổi do web admin ghi (pg_notify 'ninja_admin') — áp vào state RAM, đẩy PlayerAttr,
 // ngắt socket khi tài khoản bị khoá. Xem admin_notify.js.
 const adminNotify = require("./admin_notify");
+// T31 #176: bảng thông số server (giây hồi thể lực, lượt/ngày, CD, hệ số rơi…) — đổi ở console, không restart.
+const TUNE = require("./tunables");
 // Fight sessions belong to the battle scene the client is showing; a closed socket means that
 // scene is gone, so its sign can never be settled and must not linger.
 const FIGHT_SESSION = require("./fight_session");
@@ -613,6 +615,8 @@ async function shutdown(reason) {
   // The LISTEN connection of admin_notify owns one pool client forever; pool.end() waits for it, so
   // release it first and never let the pool close block the exit.
   await adminNotify.stop().catch(() => {});
+  // T31: kết nối LISTEN của thông số server cũng giữ một client của pool — nhả trước khi đóng pool.
+  TUNE.close();
   await Promise.race([db.pool.end().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
   process.exit(ok ? 0 : 1);
 }
@@ -629,6 +633,10 @@ db.pool.query("SELECT 1").then(async () => {
   adminNotify.start();
   // T7b: mã quà tặng + thông báo do web admin ghi trong Postgres -> nạp snapshot (và làm mới khi
   // admin NOTIFY; vòng làm mới 60 s chỉ là lưới an toàn cho dòng bị sửa trực tiếp trong DB).
+  // T31 #176: nạp thông số server (bảng server_tunables) + LISTEN kênh của schema này để đổi ở console
+  // áp ngay không cần restart. Bảng chưa có (DB cũ chưa migrate) thì giữ mặc định trong tunables.js.
+  await TUNE.init(db.pool).then((t) => console.log("[tunables] nạp " + Object.keys(t).length + " khoá"))
+    .catch((e) => console.log("[tunables] không nạp được, dùng mặc định: " + e.message));
   await Promise.all([
     giftStore.reload().then((n) => console.log("[giftcode] nạp " + n + " mã quà tặng")).catch((e) => console.log("[giftcode] không nạp được mã: " + e.message)),
     announceStore.reload().then((n) => console.log("[announce] nạp " + n + " thông báo")).catch((e) => console.log("[announce] không nạp được thông báo: " + e.message)),
