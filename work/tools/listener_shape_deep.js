@@ -276,8 +276,13 @@ function guarded(info, at, root, firstSeg) {
 // Chỗ đọc / lời gọi nằm trong listener LỒNG khác: tham số `data` của nó che biến ngoài, nên không
 // quy cho lệnh đang đi (nếu không sẽ gán lệnh NGOÀI cho dữ liệu của lệnh TRONG).
 function inNestedListener(abs, at, curScope) {
-  return NESTED.some((sc) => sc.abs === abs && sc.start < at && at < sc.end
-    && !(curScope && curScope.abs === abs && sc.start === curScope.start)); // so theo (file, vị trí) — curScope là bản copy
+  return NESTED.some((sc) => {
+    if (sc.abs !== abs || !(sc.start < at && at < sc.end)) return false;
+    // chính scope đang đi, hoặc scope TỔ TIÊN (listener lồng trong listener nhưng mỗi cái là gốc riêng
+    // của lệnh nó nghe — tham số `data` của nó là của chính nó, không bị ai che)
+    if (curScope && curScope.abs === abs && sc.start <= curScope.start) return false;
+    return true; // listener CON nằm trong scope đang đi ⇒ tham số `data` của nó che biến ngoài
+  });
 }
 
 // ---------- 6. đi chuỗi ----------
