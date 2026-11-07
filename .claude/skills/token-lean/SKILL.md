@@ -18,7 +18,7 @@ Người dùng trả tiền theo token. Mục tiêu: đúng kết quả với í
 |---|---|---|
 | `work/decoded/res_vn/res/ConfigData.json` | `python3 -I -c` / `jq` lọc đúng bảng + id | cat, Read |
 | Client iOS (chuẩn hành vi) `work/client/src`, gốc `work/ipa/.../src` | grep tên hàm/ảnh | đọc cả module |
-| APK cũ `apk_extract/assets/src/**/*.jsc` (bytecode SpiderMonkey, KHÔNG phải xxtea) | `strings -n4 <file>.jsc \| grep -E '<từ>'` so với bản iOS bằng `diff <(strings …\|sort -u) <(grep -oE … \|sort -u)` | cố giải mã/decompile |
+| APK cũ `/home/minhnq03/Downloads/game ninja tự làm/apk_extract/assets/src/**/*.jsc` (tuyệt đối; clone job không có) (bytecode SpiderMonkey, KHÔNG phải xxtea) | `strings -n4 <file>.jsc \| grep -E '<từ>'` so với bản iOS bằng `diff <(strings …\|sort -u) <(grep -oE … \|sort -u)` | cố giải mã/decompile |
 | Ảnh UI `#item_NNNN.jpg` | số là `icon_id`, tra bảng `item` theo `icon_id` | coi là id vật phẩm |
 | Lịch sử việc cũ | `grep -n "<mã việc>" work/tools/STATUS_LOG.md` | đọc cả file |
 | Log/test dài | ghi ra file rồi `tail -20` / `grep FAIL` | in hết ra màn |
