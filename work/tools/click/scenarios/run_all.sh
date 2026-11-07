@@ -28,7 +28,7 @@ total0=$(date +%s%N)
 sum_pass=0
 sum_fail=0
 bad=0
-for name in bp_no_undefined arena_flow shop_refresh_locked mine_harvest; do
+for name in bp_no_undefined arena_flow shop_refresh_locked mine_harvest hire_camp; do   # hire_camp = T33/#180
   t0=$(date +%s%N)
   ( cd "$REPO" && node "$DIR/$name.js" --slot "$SLOT" --fresh --shots "$OUT/shots" ) > "$OUT/$name.log" 2>&1
   rc=$?
