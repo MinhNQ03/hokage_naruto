@@ -491,6 +491,11 @@ async function runSession(tag, s) {
     // JSON.parse(trường) mà trường undefined/null ⇒ SyntaxError ngay cả khi client có guard lỏng `!= ""`.
     for (const jf of JSONFIELDS) {
       if (jf.cmd !== cmd) continue;
+      // Miễn trừ CÓ DẪN CHỨNG: `hire_hero` chỉ được JSON.parse ở nhánh "đã dùng lính thuê"
+      // (`WarEmbattleView.js:437` else của `hire_key == ""`); handler trả `hire_key: ""` = chưa dùng nên
+      // nhánh đó không chạy, và KHÔNG có giá trị rỗng an toàn cho `hire_hero` (`JSON.parse(hire_hero.hero)`
+      // cần object lồng). Xem T37 mục "Chưa làm".
+      if (/^(Cs)?GetGroupFighter fighter\.hire_hero$/.test(cmd + " " + shown(jf.path))) continue;
       checked.paths++;
       const v = jf.path.reduce((o, k) => (o == null ? undefined : o[k]), reply.data);
       if (v === undefined || v === null) {
