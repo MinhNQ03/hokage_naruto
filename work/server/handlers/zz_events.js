@@ -25,9 +25,6 @@ const SPECIAL = require("../special_fight");
 // The ActiveItem -> BoxDrop mapping lives in state.js so gift codes and mail use the same one.
 const grant = (rewards) => S.grantActive(rewards);
 
-const itemIds = CONF.item.filter((r) => r.item_type === 1 || r.item_type === 0).slice(0, 12).map((r) => r.id);
-const someItem = (i) => itemIds[i % itemIds.length] || CONF.item[0].id;
-
 // ---------------- Sign-in ----------------
 // days[] = những NGÀY TRONG THÁNG đã điểm danh (SignInView.js:34-64: "Tích lũy N ngày" = days.length,
 // "hôm nay đã điểm danh" = có phần tử day == getDate()). Tài khoản mới: rỗng (diem_danh.md "Kỳ vọng");
@@ -67,21 +64,56 @@ const luckyName = (id) => {
   const ev = ACT.activityById(id);
   return ev && ev.title ? String(ev.title) : "Vòng quay may mắn";
 };
-const luckyBasic = {
-  id: ACT.LOTTERY_ID, name: luckyName(ACT.LOTTERY_ID), descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng.",
-  gold_enable: 1, stone_enable: 1, item_enable: 0,
-  gold_cost: 50000, stone_cost: 100, item_id: 0, item_amount: 0,
-  gold_limit: 100, stone_limit: 100, item_limit: 0,
+// J110 — 3 vòng quay (Vật phẩm/Medal, Vàng, Kim cương) đọc từ MỘT chỗ: data/lucky_wheels.json
+// (12 ô + số lượng + giá + trọng số mỗi vòng; nguồn + cách suy ra id ghi trong `_doc` của file đó).
+// File là JSON riêng, KHÔNG nhét vào events.json: events_schema giới hạn 10 phần thưởng một sự kiện
+// (events_schema.js:283) và không có trường giá/trọng số ⇒ 36 ô không vừa schema sự kiện.
+const LUCKY = require("../data/lucky_wheels.json");
+const LUCKY_RINGS = (LUCKY.rings || []).filter((r) => Array.isArray(r.cells) && r.cells.length);
+const LUCKY_DISCOUNT = Math.min(100, Math.max(1, Number(LUCKY.discount_x10) || 100)); // 90 = "10%off"
+const luckyRing = (tab) => LUCKY_RINGS.find((r) => Number(r.tab) === Number(tab)) || null;
+const ringCost = (tab, field, dflt) => {
+  const r = luckyRing(tab);
+  return r ? (field === "amount" ? Number(r.cost && r.cost.amount) || 0 : Number(r.cost && r.cost[field]) || 0) : dflt;
 };
+const LUCKY_LIMITS = LUCKY.limits || {};
+// J113 — khung "Quy tắc" (phải, dưới lịch sử): client CHỈ vẽ khi `basic.descble` có dấu "$"
+// (LotteryView.js:194 vẽ khối nếu ruleText khác rỗng, :928-940 lấy phần SAU "$", ";" = xuống dòng).
+// Trước đây descble không có "$" ⇒ khung trống. Nội dung 3 dòng = nguyên văn ảnh gốc, giữ MỘT chỗ
+// trong data/lucky_wheels.json (`rule`).
+const LUCKY_RULE = typeof LUCKY.rule === "string" ? LUCKY.rule.trim() : "";
+const luckyBasic = {
+  id: ACT.LOTTERY_ID, name: luckyName(ACT.LOTTERY_ID),
+  descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng." + (LUCKY_RULE ? "$" + LUCKY_RULE : ""),
+  // Cả 3 tab đều mở: ảnh game gốc có 3 tab trái (Vật phẩm rút thưởng / Vàng rút thưởng / KC rút thưởng).
+  gold_enable: luckyRing(1) ? 1 : 0, stone_enable: luckyRing(2) ? 1 : 0, item_enable: luckyRing(3) ? 1 : 0,
+  gold_cost: ringCost(1, "amount", 0), stone_cost: ringCost(2, "amount", 0),
+  item_id: ringCost(3, "item_id", 0), item_amount: ringCost(3, "amount", 0),
+  gold_limit: Number(LUCKY_LIMITS.gold) || 0, stone_limit: Number(LUCKY_LIMITS.stone) || 0,
+  item_limit: Number(LUCKY_LIMITS.item) || 0,
+};
+// Ô thứ i của mỗi vòng = đúng thứ tự client vẽ (LotteryView.js:521-533: góc 15+30i, ngược chiều kim
+// đồng hồ) nên `seq` phải giữ nguyên thứ tự trong file, client tra ô trúng bằng `seq` (:637,:904).
 const luckyItems = [];
-for (const tab of [1, 2]) {
-  for (let i = 0; i < 12; i++) {
-    const seq = tab * 100 + i;
-    if (i % 3 === 0) luckyItems.push({ seq, lucky_type: tab, item_type: 3, item_id: 0, item_amount: (tab === 1 ? 20000 : 100000) * (1 + (i % 4)) });
-    else if (i % 3 === 1) luckyItems.push({ seq, lucky_type: tab, item_type: 4, item_id: 0, item_amount: (tab === 1 ? 20 : 100) * (1 + (i % 3)) });
-    else luckyItems.push({ seq, lucky_type: tab, item_type: 1, item_id: someItem(i), item_amount: tab === 1 ? 1 : 3 });
-  }
+for (const ring of LUCKY_RINGS) {
+  const tab = Number(ring.tab);
+  ring.cells.forEach((c, i) => {
+    luckyItems.push({
+      seq: tab * 100 + i, lucky_type: tab,
+      item_type: Number(c.item_type) || 1, item_id: Number(c.item_id) || 0,
+      item_amount: Number(c.amount) || 1, weight: Math.max(1, Number(c.weight) || 1),
+    });
+  });
 }
+// Giá một lượt (hoặc một lần bấm x10 = 10 lượt) theo tab: client kiểm `cost * 10 * _disCount / 100`
+// cho x10 (LotteryView.js:675,683,691) và `_disCount` = 90 in ra "10%off" (:43,:243).
+function luckyPrice(ring, count) {
+  const n = Math.max(1, Math.min(10, Number(count) || 1));
+  const base = Number(ring.cost && ring.cost.amount) || 0;
+  return Math.floor((base * n * (n >= 10 ? LUCKY_DISCOUNT : 100)) / 100);
+}
+// Bộ đếm lượt theo tab của client: tab 1 = gold, 2 = stone, 3 = item (LotteryView.js:545,551,563).
+const LUCKY_TAB_FIELD = { 1: "gold", 2: "stone", 3: "item" };
 const luckyLogs = () => S.miscGet("evLuckyLogs", () => []);
 // Lượt đã quay tính RIÊNG cho từng vòng quay (mỗi mục Roulette có giới hạn của nó trong game thật — client
 // hỏi `PlayerLuckyInfo [id sự kiện]` rồi hiện "còn lại = limit - đã quay"). Bộ đếm nằm trong `S.misc` theo
@@ -279,10 +311,9 @@ module.exports = {
 
   // Màn vòng quay: MỌI sự kiện VÒNG QUAY (types 101 = ActiveView.TYPE_ZUAN_PAN) có một vòng quay cùng
   // id, vì client vẽ icon bánh xe rồi mở màn quay theo id sự kiện (`ActivityDataManager.js:30-45`,
-  // hoat_dong.md mục "1. Thẻ và kind" #6). Ảnh game thật có 3 mục Gold/Diamond/Medal Roulette ⇒ cả 3 là
-  // types 101 và dùng chung nội dung vòng quay sẵn có của mock (2 tab: vàng `gold_cost`, kim cương
-  // `stone_cost` — Lucky [id, tab, lượt]); KHÔNG trả map rỗng vì như vậy là tắt tính năng đang chạy.
-  // (Chưa có ảnh bên trong vòng quay nên tab thứ 3 "Huân Chương" của Medal Roulette chưa có dữ liệu.)
+  // hoat_dong.md mục "1. Thẻ và kind" #6). Ảnh game thật là MỘT màn có 3 tab trái (Vật phẩm/Medal, Vàng,
+  // KC) ⇒ mỗi vòng quay trả cả 3 vòng của data/lucky_wheels.json; giá/ô/trọng số nằm ở file đó, không
+  // bịa ở đây. KHÔNG trả map rỗng vì như vậy là tắt tính năng đang chạy.
   LuckyInfo: () => {
     // Tên biến tránh chữ `items` trần: reward_audit quét tĩnh coi `items[...] = ...` là handler tự ghi túi.
     const wheelBasicById = {}, wheelPoolById = {};
@@ -297,21 +328,47 @@ module.exports = {
   // rỗng — vẫn là 3 số như hợp đồng client (ActivityDataManager.js:65-75).
   PlayerLuckyInfo: (params = []) => Object.assign({}, luckyUsed(Number((params || [])[0]))),
   LuckyLogs: () => ({ logs: luckyLogs().slice(-30) }),
+  // Lucky [id sự kiện, tab 1 vàng / 2 KC / 3 vật phẩm (Medal), số lượt 1 hoặc 10].
+  // · Trừ tiền: tab 1 `gold`, tab 2 `stone`, tab 3 trừ ĐÚNG vật phẩm `cost.item_id` (Huân Chương 10050);
+  //   số lượt 10 ⇒ giá = 9 lượt (client in "10%off", LotteryView.js:43,675).
+  // · Thiếu tiền ⇒ lỗi tiếng Việt của errors.js, KHÔNG trừ gì.
+  // · Ô trúng chọn theo `weight` (hiện chia đều — chưa có tỉ lệ gốc, xem `_doc` của file dữ liệu);
+  //   quà về túi qua grantActive (push Item/Equip), log ghi `seq` của ĐÚNG tab để client tra ra tên ô
+  //   trúng (LotteryView.js:637,890-891) và hiện "Chúc mừng <tên> nhận được: Đạo cụ: <tên>".
   Lucky: (params = []) => {
     const wheelId = Number(params[0]);
     const tab = Number(params[1]);
     const count = Math.max(1, Math.min(10, Number(params[2]) || 1));
-    const p = global.__player;
+    const ring = luckyRing(tab);
     const pool = luckyItems.filter((x) => x.lucky_type === tab);
-    if (!pool.length) return E.lotteryMissing();
+    if (!ring || !pool.length) return E.lotteryMissing();
+    const field = LUCKY_TAB_FIELD[tab];
     const used = luckyUsed(wheelId);            // bộ đếm của ĐÚNG vòng quay client đang mở
-    if (p) {
-      if (tab === 1) { if (p.gold < luckyBasic.gold_cost * count) return E.gold(luckyBasic.gold_cost * count); p.gold -= luckyBasic.gold_cost * count; used.gold += count; }
-      else if (tab === 2) { if (p.stone < luckyBasic.stone_cost * count) return E.stone(luckyBasic.stone_cost * count); p.stone -= luckyBasic.stone_cost * count; used.stone += count; }
+    const price = luckyPrice(ring, count);
+    const cost = ring.cost || {};
+    const kind = String(cost.kind || "");
+    if (kind === "gold") {
+      if ((Number(S.attr.gold) || 0) < price) return E.gold(price);
+      S.attr.gold -= price;
+    } else if (kind === "stone") {
+      if ((Number(S.attr.stone) || 0) < price) return E.stone(price);
+      S.attr.stone -= price;
+    } else if (kind === "item") {
+      const itemId = Number(cost.item_id) || 0;
+      if ((Number(S.items[itemId]) || 0) < price) return E.noItem(cost.item_name || "vật phẩm", price);
+      S.addItem(itemId, -price);
     }
+    used[field] = (Number(used[field]) || 0) + count;
+    // Chọn ô trúng theo trọng số: rơi vào khoảng [0,total) rồi trừ dần ⇒ ô nặng ra nhiều hơn.
+    const total = pool.reduce((a, x) => a + (Number(x.weight) || 1), 0);
+    const pick = () => {
+      let r = Math.random() * total;
+      for (const x of pool) { r -= Number(x.weight) || 1; if (r < 0) return x; }
+      return pool[pool.length - 1];
+    };
     const logs = [];
     for (let i = 0; i < count; i++) {
-      const won = pool[Math.floor(Math.random() * pool.length)];
+      const won = pick();
       grant([{ type: won.item_type, item_id: won.item_id, amount: won.item_amount }]);
       const log = { seq: won.seq, player_name: String(S.attr.team_name || ""), item: won.item_id };
       logs.push(log);
