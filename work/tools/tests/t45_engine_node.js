@@ -3,7 +3,7 @@
 // (t45_golden_gen.js). Chạy: node work/tools/tests/t45_engine_node.js [--bench]
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const engine = require('../../server/battle/engine_node.js');
-const { CASES } = require('./t45_cases');
+const CASES = require('./t45_cases').allCases();
 const golden = JSON.parse(fs.readFileSync(path.join(__dirname, '../reports/T45/golden.json'), 'utf8'));
 const sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 let fail = 0;

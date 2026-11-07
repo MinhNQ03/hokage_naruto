@@ -4,7 +4,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const slot = Number(process.argv[2] || 69);
 const port = 30000 + 100 * slot + 2;
-const { CASES } = require('./t45_cases');
+const CASES = require('./t45_cases').allCases();
 function get(js) {
   return new Promise((res, rej) => {
     http.get({ host: '127.0.0.1', port, path: '/eval?js=' + encodeURIComponent(js), timeout: 300000 }, r => {
@@ -15,7 +15,10 @@ function get(js) {
 // Cùng công thức dựng ninja như PkTeamSet.parseFoeHeros; cố định WINSIZE = 1136x640 như engine_node.
 const PRE = `window.__t45 = function(a, d, seed) {
   WINSIZE = { width: 1136, height: 640 }; BATTLE_POSITION = cc.p(-(REC_BATTLE_VIEW.width - WINSIZE.width) / 2, 250);
-  function mk(rec){ var h = new Hero(Config.hero[rec.hero_id]); h.initUpdate(rec); h.status = Hero.HERO_HAD; return h; }
+  function mk(rec){ var h = new Hero(Config.hero[rec.hero_id]); h.initUpdate(rec); h.status = Hero.HERO_HAD;
+    var gems = []; for (var g = 1; g <= 6; g++) if (rec['gem_' + g + '_id'] > 0 && rec['gem_' + g + '_lv'] > 0) gems.push({ cfg: Hero.resolveTacticSkillConfig(rec['gem_' + g + '_id']), level: rec['gem_' + g + '_lv'] });
+    if (gems.length) { var t = h._tacticSkills, at = t.length; for (var j = 0; j < t.length; j++) if (t[j].isNinjaTool) { at = j; break; } Array.prototype.splice.apply(t, [at, 0].concat(gems)); }
+    return h; }
   var bm = new BattleModle(); bm.attackGroup = []; bm.defenceGroup = []; var uid = 0, ag = [], i;
   for (i = 0; i < a.length; i++) { var h = mk(a[i]); var u = new BattleUnit(h, h.maxhp, 0); u.id = ++uid; ag.push(u); }
   bm.attackGroup = ag; bm.attackGroupBackup = ag.slice(0);

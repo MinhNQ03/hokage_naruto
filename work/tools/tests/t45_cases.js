@@ -19,4 +19,36 @@ const CASES = [
   { name: '5v5 hòa lực B', atk: team(5, 6, 31, 1, 1), def: team(5, 9, 31, 1, 1), seed: 70707 },
   { name: '2v2 thua', atk: team(2, 3, 28, 1, 0.9), def: team(2, 6, 36, 2, 1.4), seed: 123456789 },
 ];
-module.exports = { CASES, rec, team };
+
+// ---- GĐ2: ninja dựng từ hero_snapshot THẬT của server (trang bị + bí kíp + ngọc + nhẫn cụ + Bát Môn) ----
+function gearTeam(n, off, lv, q, k, opt) {
+  const S = require('../../server/state');
+  const SNAP = require('../../server/hero_snapshot');
+  const recs = [], secrets = [];
+  let sid = 1;
+  for (let i = 0; i < n; i++) {
+    const id = IDS[(off + i * 2) % IDS.length];
+    const h = S.newHero(id, lv + (i % 3), q);
+    for (let e = 1; e <= 6; e++) h['equip_' + e] = 20000 + e;
+    for (let t = 1; t <= 3; t++) h['ninja_tool_' + t] = [100001, 100002, 100101][(t + i) % 3];
+    h.bagate_level = (opt && opt.bagate) ? (i % 5) + 1 : 0;
+    for (let s2 = 1; s2 <= 5; s2++) if (h['skill_' + s2 + '_lv'] > 0) h['skill_' + s2 + '_lv'] = Math.min(10, 3 + (lv >> 3));
+    S.refreshStats(h);
+    recs.push(h);
+    for (let p = 1; p <= 4; p++) secrets.push({ id: sid++, equip_id: 30100 + ((p + i) % 7) + 1, lv: 1 + ((p + lv) % 5), exp: 0, pos: p, status: 1, hero_id: id });
+    for (let p = 101; p <= 103; p++) secrets.push({ id: sid++, equip_id: 40100 + ((p + i) % 8) + 1, lv: 1 + ((p + i) % 4), exp: 0, pos: p, status: 1, hero_id: id });
+  }
+  return SNAP.snapshotTeam(recs, secrets);
+}
+let _gear = null;
+function gearCases() {
+  if (_gear) return _gear;
+  _gear = [
+    { name: 'GEAR 1v1 trang bị+bí kíp+ngọc+nhẫn cụ', atk: gearTeam(1, 0, 45, 3, 1, {}), def: gearTeam(1, 3, 45, 3, 1, {}), seed: 3141 },
+    { name: 'GEAR 3v3 + Bát Môn', atk: gearTeam(3, 1, 50, 4, 1, { bagate: 1 }), def: gearTeam(3, 6, 48, 4, 1, { bagate: 1 }), seed: 271828 },
+    { name: 'GEAR 5v5 + Bát Môn (khác cấp)', atk: gearTeam(5, 2, 55, 5, 1, { bagate: 1 }), def: gearTeam(5, 5, 40, 3, 1, {}), seed: 1618033 },
+    { name: 'GEAR 5v5 đảo bên', atk: gearTeam(5, 5, 40, 3, 1, {}), def: gearTeam(5, 2, 55, 5, 1, { bagate: 1 }), seed: 1618033 },
+  ];
+  return _gear;
+}
+module.exports = { CASES, gearCases, allCases: () => CASES.concat(gearCases()), rec, team };
