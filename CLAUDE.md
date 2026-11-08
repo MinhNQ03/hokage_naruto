@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: master có LÙI T45 + T52 + T53 — CHỜ deploy. iOS/Android vào server chậm ~20s: server 0,1s, local Chrome 0,9s; đang A/B (tắt 15 dòng Scroll Exchange / lùi hotfix 1.0.5.11).
+- Đang làm: master có T53 fix + T54 trace + T55 (vào game chậm ~20s: đăng nhập mới bị đẩy cả túi) — CHỜ deploy. Kế: hotfix client updatePlayerHeroTactics O(H×T) mỗi gói Secret (lag ghép/đổi bí kíp).
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
