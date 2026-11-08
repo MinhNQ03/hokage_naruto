@@ -357,6 +357,12 @@ module.exports = {
           const r2 = await SIM.simulate(want ? { atk: boost(atkRecs), def: defRecs, seed: sd } : { atk: atkRecs, def: boost(defRecs), seed: sd });
           if (r2.result === want) { seed = sd; return r2; }
         }
+        // Có đội hình mà engine hoà/hết giờ với MỌI hạt giống (vd tướng trùng hai bên, 5 đấu 1) ⇒ thu nhỏ đội
+        // bên cần thua (chỉ để test dựng được kết quả; biên bản vẫn là trận thật của đội đã thu nhỏ).
+        for (let n = 4; n >= 1; n -= 1) {
+          const r3 = await SIM.simulate(want ? { atk: boost(atkRecs), def: defRecs.slice(0, n), seed: seed0 } : { atk: atkRecs.slice(0, n), def: boost(defRecs), seed: seed0 });
+          if (r3.result === want) return r3;
+        }
         return r;
       });
     }
