@@ -251,6 +251,9 @@ const BAG_KINDS = {
   // J78 (#154): Bí kíp Học viện = `equip.type = 2`, game giữ ở `misc.secrets` (mỗi bản một dòng),
   // KHÔNG ở túi `character_equips`. Trần 1000 bản mỗi lần (luật chủ game).
   secret: { label: KIND_LABEL.secret, max: 1000 },
+  // T50: Ngọc (đá) = `equip.type = 3`, cùng kho `misc.secrets` như bí kíp Học viện (màn Ngọc đọc
+  // `gamePlayer.tactics`). Đi TRỌN đường `secret` (pending/ledger/audit đều kind 'secret').
+  gem: { label: KIND_LABEL.gem, max: 1000 },
 };
 
 // Ô chọn của form "Thêm / bớt đồ & ninja" — cùng một luật với ô chọn ở Hộp thư/Giftcode/Chu kỳ
@@ -400,10 +403,12 @@ async function grantBag(ctx) {
   // Bước 1 — kiểm hình dạng từng mục (loại, id trong config, số lượng). Sai ở đâu báo đúng mục đó.
   const list = raw.map((r, i) => {
     const no = "Mục " + (i + 1) + ": ";
-    const kind = String((r && r.kind) || "");
-    const conf = BAG_KINDS[kind];
-    if (!conf) throw httpError(400, no + "loại không hợp lệ (item | equip | tool | hero | secret)");
+    let kind = String((r && r.kind) || "");
+    if (!BAG_KINDS[kind]) throw httpError(400, no + "loại không hợp lệ (item | equip | tool | hero | secret | gem)");
     const refId = Number(r.ref_id);
+    // T50: chọn id NGỌC ở loại "Trang bị" ⇒ tự chuyển sang loại Ngọc (túi trang bị không hiện ở màn Ngọc).
+    if (kind === "equip" && SECRETS.isGem(refId)) kind = "gem";
+    const conf = BAG_KINDS[kind];
     if (!Number.isInteger(refId) || !refId) throw httpError(400, no + "chưa chọn id " + conf.label.toLowerCase());
     const ref = findRef(kind, refId);
     if (!ref) throw httpError(400, no + conf.label + " #" + refId + " không có trong config game");
@@ -412,7 +417,8 @@ async function grantBag(ctx) {
     if (kind === "hero" && delta !== 1) throw httpError(400, no + "Ninja chỉ thêm được 1 (không bớt ninja — làm hỏng đội hình)");
     if (Math.abs(delta) > conf.max) throw httpError(400, no + "số lượng vượt mức " + conf.max);
     delta = delta | 0;
-    return { no: i + 1, kind, refId, delta, ref, label: conf.label };
+    // `gem` chỉ là nhãn nhập liệu: từ đây xử lý y hệt `secret`.
+    return { no: i + 1, kind: kind === "gem" ? "secret" : kind, refId, delta, ref, label: conf.label };
   });
   // Cùng (kind, ref) xuất hiện 2 lần: gộp lại để không ghi 2 dòng ledger cho một món.
   const merged = [];
@@ -425,7 +431,6 @@ async function grantBag(ctx) {
   // `gamePlayer.tactics` (`Tactic.getAllGems`, `Tactic.js:287-305`), kho đó chỉ nạp bằng `Secret`/
   // `GetSecrets`. Vì vậy GM thêm/bớt mục "Trang bị" là NGỌC phải đi đường bản ghi `misc.secrets` như
   // bí kíp (J78), không ghi vào bảng túi.
-  for (const it of merged) if (it.kind === "equip" && SECRETS.isGem(it.refId)) it.kind = "secret";
   for (const it of merged) {
     if (!it.delta) throw httpError(400, "Mục " + it.nos.join("/") + ": tổng thay đổi bằng 0");
     if (Math.abs(it.delta) > BAG_KINDS[it.kind].max) throw httpError(400, "Mục " + it.nos.join("/") + ": tổng số lượng vượt mức " + BAG_KINDS[it.kind].max);

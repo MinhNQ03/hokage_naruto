@@ -71,7 +71,7 @@ function itemTypeLabel(t) {
 // KHÔNG giữ chúng trong túi `character_equips` mà ở `misc.secrets`, mỗi bản MỘT dòng (`state.js`
 // addSecret) — client Học viện → Ghép Bí Kíp đọc `GetSecrets`. Vì vậy bảng equip của ô chọn "Trang bị"
 // phải BỎ các dòng type 2 (chọn nhầm ở đó chỉ thêm một dòng túi mà Học viện không thấy).
-const KIND_LABEL = { item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Ninja", secret: "Bí kíp Học viện" };
+const KIND_LABEL = { item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Ninja", secret: "Bí kíp Học viện", gem: "Ngọc (đá)" };
 
 // Bảng config thật + nhãn loại cho từng dòng. `label` = nghĩa item_type (bảng item) hoặc tên bảng.
 const itemRows = CONFIG.item.map((r) => ({
@@ -83,7 +83,11 @@ const itemRows = CONFIG.item.map((r) => ({
 const equipAllRows = CONFIG.equip.map((r) => ({
   id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality), label: KIND_LABEL.equip,
 }));
-const equipRows = equipAllRows.filter((r, i) => Number(CONFIG.equip[i].type) !== 2);
+// T50: ngọc (type 3) có ô chọn riêng kind=gem (cùng kho misc.secrets với bí kíp).
+const equipRows = equipAllRows.filter((r, i) => Number(CONFIG.equip[i].type) !== 2 && Number(CONFIG.equip[i].type) !== 3);
+const gemRows = equipAllRows
+  .filter((r, i) => Number(CONFIG.equip[i].type) === 3)
+  .map((r) => Object.assign({}, r, { label: KIND_LABEL.gem }));
 const secretRows = equipAllRows
   .filter((r, i) => Number(CONFIG.equip[i].type) === 2)
   .map((r) => Object.assign({}, r, { label: KIND_LABEL.secret }));
@@ -94,7 +98,7 @@ const toolRows = CONFIG.ninja_tool.map((r) => ({
 const heroRows = CONFIG.hero.map((r) => ({
   id: Number(r.id), name: r.name, item_type: null, quality: Number(r.quality) || 0, label: KIND_LABEL.hero,
 }));
-const ROWS_BY_KIND = { item: itemRows, equip: equipRows, tool: toolRows, hero: heroRows, secret: secretRows };
+const ROWS_BY_KIND = { item: itemRows, equip: equipRows, tool: toolRows, hero: heroRows, secret: secretRows, gem: gemRows };
 
 // Số dòng mỗi trang khi ô chọn tải thêm; trần chỉ để một tham số rác không kéo cả bảng qua mạng nhiều
 // lần — bảng lớn nhất (item) có 588 dòng nên trần này vẫn cho lấy TRỌN danh sách.

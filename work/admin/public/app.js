@@ -538,7 +538,7 @@ function openBag(acc, c, preset) {
     okLabel: "Áp dụng",
     body: '<div class="field-row">' +
         '<div class="field"><label for="bgKind">Loại</label><select id="bgKind">' +
-          [["item", "Vật phẩm (túi)"], ["equip", "Trang bị"], ["tool", "Bí kíp"], ["secret", "Bí kíp Học viện"], ["hero", "Ninja (chỉ thêm)"]]
+          [["item", "Vật phẩm (túi)"], ["equip", "Trang bị"], ["tool", "Bí kíp"], ["secret", "Bí kíp Học viện"], ["gem", "Ngọc (đá)"], ["hero", "Ninja (chỉ thêm)"]]
             .map(([k, l]) => '<option value="' + k + '"' + ((p.kind || "item") === k ? " selected" : "") + ">" + l + "</option>").join("") +
         "</select></div>" +
         '<div class="field" id="bgTypeWrap"><label for="bgType">Loại vật phẩm</label>' +
