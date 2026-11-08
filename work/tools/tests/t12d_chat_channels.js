@@ -299,9 +299,16 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
     const foeId = Number(foe.fighter_id);
     const fight = await rpc(A.ws, "ArenaFight", [foeId, "FIGHT_SCENE", "", 2, 1]);
     const report = { error: null }; // T45: server mô phỏng + chốt ngay ở ArenaFight, không còn ArenaFightReport
-    const hist = (await rpc(A.ws, "ArenaFightHistory", [])).data.history || [];
+    // T58b: hybrid (T45d, như VPS) — ArenaFight trả local_fight/server_settle, server chốt NỀN; dòng lịch sử
+    // (id biên bản) xuất hiện sau ít giây ⇒ chờ ArenaFightHistory (chế độ BATTLE_SYNC_REPLY=1 vẫn đúng).
+    let hist = [];
+    for (let i = 0; i < 50 && !hist.length; i += 1) {
+      hist = (await rpc(A.ws, "ArenaFightHistory", [])).data.history || [];
+      if (!hist.length) await sleep(200);
+    }
     const recId = Number((hist[0] || {}).id);
-    check("A đánh một trận đấu trường thật, có dòng lịch sử để chia sẻ", !fight.error && (fight.data || {}).settled === true && recId > 0,
+    const fd = fight.data || {};
+    check("A đánh một trận đấu trường thật, có dòng lịch sử để chia sẻ", !fight.error && (fd.settled === true || fd.server_settle === 1) && recId > 0,
       "foe=" + foeId + " rec=" + recId + " err=" + JSON.stringify(fight.error || report.error || {}).slice(0, 80));
 
     // LsvChatSend ["", id] — đúng dạng pk/PkSharePopup.js:76 (nội dung rỗng + id biên bản).
