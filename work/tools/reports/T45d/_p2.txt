@@ -1,0 +1,2 @@
+t45b_arena_server rc=0 fails=0
+t45c_dark_server rc=1 fails=1

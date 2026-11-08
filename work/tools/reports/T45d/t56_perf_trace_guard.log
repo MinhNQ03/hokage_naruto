@@ -1,0 +1,10 @@
+PASS index.js: log [login] sid=
+PASS index.js: log [trace] pid=
+PASS index.js: log [slow] 
+PASS index.js: log [ws] mở
+PASS index.js: TRACE_LOGIN_MS
+PASS index.js: sendFullState chỉ khi nối lại (params[2] > 0)
+PASS LoginLogic.js: gamePlayer.setAllTactics(
+PASS Player.js: setAllTactics:
+PASS Player.js: _tacticMap
+TỔNG: 9 PASS / 0 FAIL

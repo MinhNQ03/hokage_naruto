@@ -1,0 +1,6 @@
+t15d_loi_dai_fight rc=0 fails=0
+t45b_arena_server rc=1 fails=1
+t45c_dark_server rc=1 fails=1
+t45f_fallback rc=1 fails=2
+t28a_arena rc=0 fails=0
+t45d_cross_server rc=1 fails=1

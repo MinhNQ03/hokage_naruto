@@ -1,0 +1,33 @@
+== t45f_fallback[off]: mock 9066 · schema t8899_t45fof ==
+PASS  ArenaFight KHÔNG báo lỗi (người chơi không thấy 'server gặp sự cố') — "ok"
+PASS  reply = luồng CŨ: local_fight:1, settled:false, có seed + def_heros — {"lf":1,"st":false,"seed":1176169275}
+PASS  reply mang đúng arena_request_id
+PASS  tiêu đúng 1 lượt (không hoàn, không tiêu đôi)
+PASS  ArenaFightReport sau local_fight được nhận — "ok"
+PASS  lịch sử có dòng mới sau báo kết quả
+PASS  thắng người hạng cao hơn: hạng đổi (2933 → 1657)
+PASS  sau thoát/vào lại: lượt đã tiêu + lịch sử + hạng được LƯU DB
+
+TỔNG: 8 PASS / 0 FAIL
+== t45f_fallback[timeout]: mock 9067 · schema t8899_t45fti ==
+PASS  ArenaFight KHÔNG báo lỗi (người chơi không thấy 'server gặp sự cố') — "ok"
+PASS  reply = luồng CŨ: local_fight:1, settled:false, có seed + def_heros — {"lf":1,"st":false,"seed":144642474}
+PASS  reply mang đúng arena_request_id
+PASS  tiêu đúng 1 lượt (không hoàn, không tiêu đôi)
+PASS  ArenaFightReport sau local_fight được nhận — "ok"
+PASS  lịch sử có dòng mới sau báo kết quả
+PASS  thắng người hạng cao hơn: hạng đổi (2861 → 1639)
+PASS  sau thoát/vào lại: lượt đã tiêu + lịch sử + hạng được LƯU DB
+
+TỔNG: 8 PASS / 0 FAIL
+== t45f_fallback[broken]: mock 9068 · schema t8899_t45fbr ==
+PASS  ArenaFight KHÔNG báo lỗi (người chơi không thấy 'server gặp sự cố') — "ok"
+PASS  reply = luồng CŨ: local_fight:1, settled:false, có seed + def_heros — {"lf":1,"st":false,"seed":791792178}
+PASS  reply mang đúng arena_request_id
+PASS  tiêu đúng 1 lượt (không hoàn, không tiêu đôi)
+PASS  ArenaFightReport sau local_fight được nhận — "ok"
+PASS  lịch sử có dòng mới sau báo kết quả
+PASS  thắng người hạng cao hơn: hạng đổi (3836 → 3266)
+PASS  sau thoát/vào lại: lượt đã tiêu + lịch sử + hạng được LƯU DB
+
+TỔNG: 8 PASS / 0 FAIL

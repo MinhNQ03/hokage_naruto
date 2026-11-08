@@ -1,0 +1,26 @@
+== t15d_loi_dai_fight: mock 9063 · schema t8899_t15d_fight · DB ninja_test ==
+PASS  đăng ký tài khoản test — [1,"364b01db7c76d84f0cd2e657205355359c6acfbed748c81d"]
+PASS  lấy được id nhân vật — id=1
+PASS  nhân vật offline trước khi dựng hồ sơ (online_at = NULL)
+PASS  hồ sơ Lv52 + ≥15 ninja (mở Lôi Đài, đủ 3 đội 5 người) — lv=52 ninja=15
+PASS  lưu đội hình THỦ 3 đội (điều 3) — {}
+PASS  lưu đội hình CÔNG 3 đội (điều 3) — {}
+PASS  màn Lôi Đài có hạng + 3 đối thủ hạng CAO HƠN (điều 7 mới đổi hạng) — rank=130 foe=800086/rank 86
+PASS  DarkArenaFight: server chốt trận ngay, trả 3 biên bản fightData1..3 (không local_fight) — {"s":true,"seeds":3}
+PASS  trận TIÊU đúng 1 lượt (fightCount 0→1) + đặt CD 600 s — lastFightTime=1794132011
+PASS  THUA cả trận ⇒ có dòng lịch sử đúng note_id — {"w":0,"n":32011879,"row":32011879}
+PASS  THUA KHÔNG đổi hạng (điều 7 chỉ đổi khi thắng) — rank 130→130 rank_change=0
+PASS  Lịch sử: 3 cột is_atk_win_1..3 khớp từng ván + xem lại được ĐÚNG biên bản ván 2 (ShadowNotesItemRender/NotesView) — row=32011879 replay={"16":{"p":{"1":[1,1,891,0,145
+PASS  client báo lặp sau khi server đã chốt: KHÔNG áp lại (hoặc 18006) — {"isWin":0,"reward":{}}
+PASS  xoá CD Lôi Đài bằng DARK_ARENA_CD_COST_STONE (điều 10) để đánh trận 2 — {}
+PASS  THẮNG ⇒ server chốt (mở trận 2, đối thủ hạng 65) — {"w":1}
+PASS  THẮNG + đối thủ hạng cao hơn ⇒ ĐỔI HẠNG (điều 7) — rank 130→65 (đối thủ 65)
+PASS  Lịch sử có dòng thứ 2 (mới nhất trước) đúng 3 cột theo từng ván — rows=2
+PASS  lượt: mỗi TRẬN tiêu đúng 1 lượt (không phải mỗi ván) — fightCount=2
+PASS  báo lặp ĐÚNG trận vừa chốt ⇒ không ghi thêm dòng lịch sử — rows=2
+PASS  báo kết quả cho đối thủ KHÔNG có trận mở ⇒ 18006 — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+PASS  hạng mới được T5b ghi vào characters.data (không mất khi offline) — {"rank":65,"fightCount":2,"lastAccrue":1794132012}
+PASS  sau restart: xin phiên mới bằng signin — [1,"db70a0b6b3ebc5b32fe9dc88efbc3470fc0aa2c4efee8485"]
+PASS  offline + restart mock: hạng đã đổi, Lịch sử và biên bản xem lại vẫn còn — rank=65 rows=2
+
+TỔNG: 23 PASS / 0 FAIL

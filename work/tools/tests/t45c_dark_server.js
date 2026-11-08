@@ -136,7 +136,8 @@ const replayOf = (seed, isWin, tag) => JSON.stringify({ bm: "t15d_" + tag, resul
     const again = await w.ask("ArenaFightReport", [foeId, 1, d.wins.join(","), d.seeds.join(",")]);
     check(!errOf(again) && (await hist()).length === 1 && (await rankNow()) === rank1, "ArenaFightReport sau trận: KHÔNG áp lại", JSON.stringify(errOf(again) || D(again)));
     const lie = await w.ask("ArenaFightReport", [foeId, 0, "2,2,2", d.seeds.join(",")]);
-    check(errOf(lie) && (await hist()).length === 1 && (await rankNow()) === rank1, "báo kết quả KHÁC bị từ chối", JSON.stringify(errOf(lie) || D(lie)).slice(0, 80));
+    // T45d: kết quả SERVER là chuẩn — báo khác không đổi gì và nhận lại kết quả server (thay vì lỗi).
+    check(!errOf(lie) && D(lie).isWin === 1 && (await hist()).length === 1 && (await rankNow()) === rank1, "báo kết quả KHÁC: trả kết quả SERVER, không đổi gì", JSON.stringify(errOf(lie) || D(lie)).slice(0, 80));
 
     // ---- (4) THUA: giữ hạng, vẫn có lịch sử ----
     const foes2 = D(await w.ask("MatcDarkhFighters", []));

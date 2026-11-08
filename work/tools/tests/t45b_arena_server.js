@@ -100,7 +100,8 @@ const hist = (s) => s.ask("ArenaFightHistory", []).then((r) => D(r).history || [
     const again = await s.ask("ArenaFightReport", [foe.fighter_id, 1, d.seed]);
     check(!errOf(again) && (await hist(s)).length === h0 + 1 && (await rankOf(s)) === my1, "ArenaFightReport sau trận: trả kết quả đã chốt, KHÔNG áp lại", JSON.stringify(errOf(again) || D(again)));
     const lie = await s.ask("ArenaFightReport", [foe.fighter_id, 0, d.seed]);
-    check(errOf(lie) && (await hist(s)).length === h0 + 1 && (await rankOf(s)) === my1, "báo kết quả KHÁC đã chốt bị từ chối, không đổi gì", JSON.stringify(errOf(lie) || D(lie)));
+    // T45d: kết quả do SERVER chốt là chuẩn — client báo khác (kể cả ngược) KHÔNG đổi gì và nhận lại kết quả server (đề T45d mục 3), thay vì lỗi.
+    check(!errOf(lie) && D(lie).isWin === 1 && (await hist(s)).length === h0 + 1 && (await rankOf(s)) === my1, "báo kết quả KHÁC đã chốt: trả kết quả SERVER, không đổi gì", JSON.stringify(errOf(lie) || D(lie)));
 
     // ---- (3) biên bản nén vẫn xem lại được ----
     const noteId = Number(d.note_id);

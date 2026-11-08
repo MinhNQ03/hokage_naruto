@@ -1,0 +1,25 @@
+== t45d_cross_server: mock 9067 · schema t8899_t45d ==
+PASS  1v1 THẮNG: settled, fightData1 đúng định dạng, không local_fight — {"s":true,"w":1}
+PASS  1v1 thắng người hạng cao hơn: đổi hạng NGAY (3820 → 2648)
+PASS  1v1: lịch sử bên công có 1 dòng thắng đúng note_id
+PASS  1v1: xem lại từ lịch sử trả đúng biên bản
+PASS  1v1: người bị đánh (offline, server khác) nhận dòng + bị đổi xuống hạng cũ của bên công
+INFO  CrossArenaFight 1v1: 413 ms (gồm nạp worker nếu trận đầu)
+PASS  1v1 THUA: isWin=0, biên bản result=false — {"w":0}
+PASS  1v1 thua: giữ hạng, lịch sử +1
+INFO  CrossArenaFight 1v1 (thua): 129 ms
+PASS  1v1 ledger: lệnh chen vào lúc chờ worker không ghi trùng — CrossClearArenaFightCD|stone|109900|109850
+PASS  1v1 quá lượt/ngày bị chặn (luật cũ) — {"code":20006,"msg":"Bạn đã dùng hết lượt khiêu chiến Đấu Trường hôm nay"}
+PASS  7v7 THẮNG ép 4-0: dừng ngay khi đủ 4 thắng (4 biên bản), settled — {"n":4,"w":[1,1,1,1]}
+PASS  7v7: ván sau khi đã quyết không mô phỏng (fightData5 rỗng)
+PASS  7v7 thắng: đổi hạng NGAY (3098 → 2230)
+PASS  7v7: lịch sử có 1 dòng thắng đúng note_id
+PASS  7v7: xem lại từng ván 1..4 từ lịch sử trả đúng biên bản ván đó
+INFO  CrossDarkArenaFight 7v7 (4 ván): 389 ms
+PASS  7v7 THUA ép 0-4: dừng khi đối thủ đủ 4 thắng, isWin=0 — {"n":4}
+PASS  7v7 thua: giữ hạng
+INFO  CrossDarkArenaFight 7v7 (thua 0-4): 376 ms
+PASS  7v7 tự nhiên: 6 ván, bên thắng đúng 4 ván, isWin khớp — {"n":6,"aw":4}
+INFO  CrossDarkArenaFight 7v7 (tự nhiên, 6 ván): 665 ms
+
+TỔNG: 17 PASS / 0 FAIL
