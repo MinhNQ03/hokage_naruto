@@ -24,6 +24,10 @@ for f in "$W"/*/work/tools/reports/regress_*.log "$W"/hotfix_test/e2e_all.txt; d
 done
 
 # Luật token là MẶC ĐỊNH, không đợi ai gọi skill: in nguyên SKILL.md vào ngữ cảnh mỗi phiên/sau compact.
+# Tự dọn mỗi phiên (người dùng phải nhắc "dọn mock" nhiều lần, máy đơ 2026-11-08): clone đã gộp, mock mồ côi,
+# mock/Chrome bỏ quên > 90 phút. Chạy nền, giới hạn 60 s, không chặn phiên.
+cl="$CLAUDE_PROJECT_DIR/work/tools/dsh/cleanup.sh"
+[ -f "$cl" ] && (timeout 60 bash "$cl" --yes > /tmp/ninja_cleanup_last.log 2>&1 &)
 sk="$CLAUDE_PROJECT_DIR/.claude/skills/token-lean/SKILL.md"
 [ -f "$sk" ] && { echo "=== LUẬT CỨNG token-lean (tự nạp, áp dụng ngay) ==="; sed '1,/^---$/{/^---$/!d};1,/^---$/d' "$sk" | sed '/^---$/d'; echo; }
 [ -n "$out" ] && printf 'VIỆC NỀN (phiên trước có thể đã mất thông báo, ĐỌC KẾT QUẢ NÀY TRƯỚC, báo người dùng ngay nếu đã xong):\n%s' "$out"

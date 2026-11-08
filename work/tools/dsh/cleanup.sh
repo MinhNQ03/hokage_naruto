@@ -25,6 +25,17 @@ done
 # Node: CHỈ tắt khi thư mục làm việc đã bị xoá (" (deleted)") — không đụng mock của job đang chạy.
 for p in $(ps -eo pid=,comm= | awk '$2=="node"||$2=="MainThread"{print $1}'); do c=$(readlink /proc/$p/cwd 2>/dev/null); case "$c" in *" (deleted)")
   if [ $yes = 1 ]; then kill "$p" 2>/dev/null; sleep 1; kill -0 "$p" 2>/dev/null && kill -9 "$p"; say "tắt mock mồ côi $p ($c)"; else say "sẽ tắt mock mồ côi $p ($c)"; fi;; esac; done
+# Mock/Chrome test BỎ QUÊN: chạy > 90 phút trong một clone KHÔNG có job DeepSeek đang chạy ⇒ tắt (máy đơ 2026-11-08).
+# Regress/click dài nhất ~40 phút nên 90 phút là chắc chắn đã bỏ quên. CLEANUP_IDLE_MIN đổi được.
+idle=$(( ${CLEANUP_IDLE_MIN:-90} * 60 ))
+for p in $(ps -eo pid=,comm= | awk '$2=="node"||$2=="MainThread"||$2=="chrome"{print $1}'); do
+  c=$(readlink /proc/$p/cwd 2>/dev/null); e=$(ps -o etimes= -p "$p" 2>/dev/null | tr -d ' ')
+  case "$c" in "$W"/*) ;; *) continue;; esac
+  [ -n "$e" ] && [ "$e" -gt "$idle" ] || continue
+  clone=$(printf '%s' "$c" | sed -E "s#^($W/[^/]+).*#\1#")
+  printf '%s\n' "$running" | grep -qx "$clone" && continue
+  if [ $yes = 1 ]; then kill "$p" 2>/dev/null; sleep 1; kill -0 "$p" 2>/dev/null && kill -9 "$p"; say "tắt tiến trình bỏ quên $p ($((e/60)) phút, $c)"; else say "sẽ tắt tiến trình bỏ quên $p ($((e/60)) phút, $c)"; fi
+done
 for p in $(pgrep -f "chrome.*--remote-debugging-port=3[0-9]{4}"); do c=$(readlink /proc/$p/cwd 2>/dev/null); case "$c" in "$W"/*)
   if [ $yes = 1 ]; then kill "$p" 2>/dev/null; sleep 3; kill -0 "$p" 2>/dev/null && kill -9 "$p"; say "tắt tiến trình $p ($c)"; else say "sẽ tắt $p ($c)"; fi;; esac; done
 find "$HOME/.dsh-worker/jobs" -mindepth 1 -maxdepth 1 -type d -mtime +2 2>/dev/null | while read j; do
