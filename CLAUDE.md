@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: DỪNG ĐÊM 2026-11-08 01:50 — xem cuối STATUS_LOG (T45 ở j122 chưa xanh; master 62057ff6 chưa deploy; khôi phục events.json VPS; Bí đỏ chờ thông tin).
+- Đang làm: (trống). 2026-11-08 ĐÃ DEPLOY VPS a1b06bb3 (tag deployed-server-20261108c: T45 server tính trận PK như game gốc + T48 admin + deploy giữ events.json).
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
