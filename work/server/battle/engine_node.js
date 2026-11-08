@@ -1,13 +1,19 @@
 'use strict';
-// T45 spike: engine trận của client chạy headless trong Node (vm.Context). KHÔNG copy code client:
-// đọc trực tiếp work/client/src để luôn khớp. Chỉ có shim tối thiểu cho cc.* / DOM.
+// T45 spike: engine trận của client chạy headless trong Node (vm.Context). Chỉ có shim tối thiểu cho cc.* / DOM.
+// T45b: VPS KHÔNG có work/client (update.sh chỉ đẩy work/server, admin, deploy, ConfigData) ⇒ file engine được
+// CHÉP vào work/server/battle/vendor/ bằng `node work/tools/battle/vendor_sync.js` (test t45v canh md5 trùng bản client).
+// Đọc từ vendor/ (đi cùng server); ConfigData đọc bản decoded/ (cũng được deploy, trùng md5 với client/res_vn).
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const CLIENT = path.resolve(__dirname, '../../client');
-const SRC = path.join(CLIENT, 'src');
-const CC = path.join(CLIENT, 'frameworks/cocos2d-html5/cocos2d/core');
+const CLIENT = path.resolve(__dirname, '../../client');     // CHỈ để vendor_sync/test so sánh; runtime không đọc
+const VENDOR = path.join(__dirname, 'vendor');
+const SRC = path.join(VENDOR, 'src');
+const CC = path.join(VENDOR, 'cc');
+// Nơi bản gốc nằm trong work/client (cho vendor_sync + test): vendor/src/X ⇐ client/src/X ; vendor/cc/X ⇐ frameworks/.../core/X
+const ORIGIN = { [SRC]: path.join(CLIENT, 'src'), [CC]: path.join(CLIENT, 'frameworks/cocos2d-html5/cocos2d/core') };
+const CONFIG_PATH = path.resolve(__dirname, '../../decoded/res_vn/res/ConfigData.json');
 
 // Thứ tự nạp (theo Files.js). Chỉ phần mô phỏng; không FightScene/Avatar/BaseCharacter/MovieClip/Hud.
 const FILES = [
@@ -109,7 +115,7 @@ function load(opts) {
   }
   // Macro.js đặt BATTLE_POSITION = null ⇒ gán SAU khi nạp (như Game.start).
   vm.runInContext('BATTLE_POSITION = cc.p(-(REC_BATTLE_VIEW.width - WINSIZE.width) / 2, 250);', ctx);
-  const cfgPath = opts.configPath || path.join(CLIENT, 'res_vn/ConfigData.json');
+  const cfgPath = opts.configPath || CONFIG_PATH;
   const txt = fs.readFileSync(cfgPath, 'utf8');
   ctx.__txt = txt;
   vm.runInContext('Config.initData(__txt); delete __txt;', ctx);
@@ -181,4 +187,8 @@ function simulate(input) {
   return { result: !!(replay && replay.result), replayJson: json, fightData, replay };
 }
 
-module.exports = { load, simulate, buildBm, FILES, CLIENT, DESIGN_WIDTH: 1136 };
+// Danh sách file vendor: [đường tương đối trong vendor/, đường tuyệt đối bản gốc trong client].
+const VENDOR_FILES = FILES.concat([[SRC, 'modules/battle/FightScene.js']]).map(([base, rel]) => [
+  path.relative(VENDOR, path.join(base, rel)), path.join(ORIGIN[base], rel)]);
+
+module.exports = { load, simulate, buildBm, FILES, CLIENT, VENDOR, VENDOR_FILES, CONFIG_PATH, DESIGN_WIDTH: 1136 };

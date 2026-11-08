@@ -1,0 +1,160 @@
+/**
+ * Created with JetBrains WebStorm.
+ * User: A2XM
+ * Date: 14-5-14
+ * Time: 下午1:55
+ */
+
+
+var PackageReader = cc.Class.extend({
+    _index:0,
+    _package:null,
+
+    ctor:function(data){
+        this._package = data;
+    },
+
+
+    /**
+     * 读取一个无符号字节
+     * @returns {number}
+     */
+    readByte:function(){
+        cc.assert(this._index < this._package.length, "Buffer index Overflowed.");
+        var rtn = this._package[this._index];
+        this._index += 1;
+        return Math.floor(rtn);
+    },
+
+    /**
+     * 读取一个带符号的字节
+     * @returns {number}
+     */
+    readSignByte:function(){
+        var rtn = this.readByte();
+        if(rtn >= UBYTE_MAX/2){
+            rtn -= UBYTE_MAX/2;
+        }
+        return rtn;
+    },
+
+    /**
+     * 读取两个无符号字节
+     * @returns {number}
+     */
+    readShort:function(){
+        var n1 = this.readByte();
+        var n2 = this.readByte();
+        return (n1 << 8) + n2;
+    },
+
+    /**
+     * 读取两个带符号字节
+     * @returns {number}
+     */
+    readSignShort:function(){
+        var rtn = this.readShort();
+        if(rtn >= USHORT_MAX/2){
+            rtn -= USHORT_MAX/2;
+        }
+        return rtn;
+    },
+
+    /**
+     * 读取四个无符号字节
+     * @returns {number}
+     */
+    readInt:function(){
+        var n1 = this.readShort();
+        var n2 = this.readShort();
+        return (n1 << 16) + n2;
+    },
+
+    /**
+     * 读取四个带符号字节
+     * @returns {number}
+     */
+    readSignInt:function(){
+        var rtn = this.readInt();
+        if(rtn >= UINT_MAX/2){
+            rtn -= UINT_MAX/2;
+        }
+        return rtn;
+    },
+
+    /**
+     * 读取八个无符号字节
+     * @returns {number}
+     */
+    readLong:function(){
+        var n1 = this.readInt();
+        var n2 = this.readInt();
+        return (n1 << 32) + n2;
+    },
+
+    /**
+     * 读取八个带符号字节
+     * @returns {number}
+     */
+    readSignLong:function(){
+        var rtn = this.readLong();
+        if(rtn >= ULONG_MAX/2){
+           rtn -= ULONG_MAX/2;
+        }
+        return rtn;
+    },
+
+
+    /**
+     * 读取一个默认格式的字符串（2字节长度+字符串）
+     * @returns {string}
+     */
+    readString:function(){
+        return this.readUTF8String(this.readShort());
+    },
+
+    /**
+     * 读取一个UTF8字符串
+     * @param byteLen 字符串长度
+     * @returns {string}
+     */
+    readUTF8String:function(byteLen){
+        cc.assert(byteLen>=0,"Reade string size must great than 0");
+        if(byteLen==0){
+            return "";
+        }
+        var rtn = [];
+
+        while(byteLen>0){
+            var c = this.readByte();
+            var strc = c.toString(2);
+            while(strc.length<8){
+                strc = "0"+strc;
+            }
+            if(strc.substring(0,3)=="111"){
+                //3字节UTF8编码
+                c = (((c << 4) & (UBYTE_MAX-1)) >> 4) << 12;
+                var c2 = this.readByte();
+                c2 = (((c2 << 2) & (UBYTE_MAX-1)) >> 2) << 6;
+                var c3 = this.readByte();
+                c3 = (((c3 << 2) & (UBYTE_MAX-1)) >> 2);
+                rtn.push(String.fromCharCode(c+c2+c3));
+                byteLen -= 3;
+            }else if(strc.substring(0,2)=="11"){
+                //2字节UTF8编码
+                c = (((c << 4) & (UBYTE_MAX-1)) >> 4) << 6;
+                var c2 = this.readByte();
+                c2 = (((c2 << 2) & (UBYTE_MAX-1)) >> 2);
+                rtn.push(String.fromCharCode(c+c2));
+                byteLen -= 2;
+            }else if(strc.substring(0,1)=="1" || strc.substring(0,1)=="0"){
+                //1字节UTF8编码
+                rtn.push(String.fromCharCode(c));
+                byteLen --;
+            }
+
+        }
+
+        return rtn.join("");
+    }
+});
