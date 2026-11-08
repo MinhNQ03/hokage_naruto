@@ -128,7 +128,7 @@ function rowsToExchangeGroup(rows) {
   const lines = order.map((i) => {
     const e = rows[i];
     const ex = exchangeParse(e.conditions);
-    return { id: Number(e.id) || 0, times: ex.times, vip: ex.vip, need: ex.items, get: (e.rewards || []).map((r) => Object.assign({}, r)), why: String(e.why || ""), content: String(e.content || "") };
+    return Object.assign({ id: Number(e.id) || 0, times: ex.times, vip: ex.vip, need: ex.items, get: (e.rewards || []).map((r) => Object.assign({}, r)), why: String(e.why || ""), content: String(e.content || "") }, e.off === true ? { off: true } : {});
   });
   return { header, lines };
 }
@@ -140,12 +140,12 @@ function exchangeGroupToRows(header, lines, baseId) {
   let next = Number(baseId) || 0;
   return lines.map((ln, i) => {
     const id = Number(ln.id) > 0 ? Number(ln.id) : ++next;
-    return {
+    return Object.assign({
       id, title: exchangeTitle(header), content: String(ln.content != null ? ln.content : (header.content || "")), kind: Number(header.kind), types: 15,
       conditions: exchangeBuild({ times: ln.times, vip: ln.vip, items: ln.need }), cycle: String(header.cycle || "forever"),
       why: String(ln.why || ""), from: Number(header.from) || 0, to: Number(header.to) || 0, sort: top - i,
       rewards: (ln.get || []).map((r) => Object.assign({}, r)),
-    };
+    }, ln.off === true ? { off: true } : {});
   });
 }
 
@@ -1057,13 +1057,16 @@ async function pageCycle(meta) {
     // (Activity.js:49-53). Thời gian: ActiveView.js:786-834. sort lớn đứng trước (ActiveView.js:175), cùng kind id tăng (:160).
     // Mốc conditions: ActivityItemRender.js:62-70. Quà: ActiveView.js:1032 + nút Nhận ActivityItemRender.js:80-110.
     const parts = (e) => contentSplit(e.content);
+    // T53: tạm tắt / bật lại (trường off; game coi sự kiện off như không tồn tại, tiến độ người chơi vẫn giữ).
+    const offBtn = (i, e) => '<button type="button" class="btn btn-sm" data-off="' + i + '"' + (canWrite() ? "" : " disabled") + ">" + (e.off === true ? "Bật lại" : "Tạm tắt") + "</button>";
+    const offTag = (e) => (e.off === true ? '<span class="off-tag">ĐANG TẮT</span>' : "");
     const rowHtml = (e, i) =>
-      '<div class="card" data-ev="' + i + '" style="background:#101a25">' +
+      '<div class="card' + (e.off === true ? " is-off" : "") + '" data-ev="' + i + '" style="background:#101a25">' + offTag(e) +
         '<div class="toolbar"><div class="field"><label title="Cùng kind, id nhỏ đứng trước (ActiveView.js:160)">ID</label>' +
           '<input class="cyc-id" type="number" min="1" step="1" value="' + e.id + '" style="width:100px"></div>' +
           '<div class="field grow"><label title="Phần trước dấu ; = tên ở menu trái (ActiveView.js:444). Cả hai phần hiện ở tiêu đề khung phải (ActiveView.js:774).">Tên ở menu trái ; Dòng phụ (tiêu đề khung phải)</label>' +
           '<input class="cyc-title" maxlength="200" value="' + esc(e.title) + '"></div>' +
-          '<button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá sự kiện</button></div>' +
+          offBtn(i, e) + '<button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá sự kiện</button></div>' +
         '<div class="toolbar"><div class="field grow"><label>kind (thẻ của sự kiện)</label>' +
           '<select class="cyc-kind">' + kindOptions(e.kind) + "</select></div>" +
           '<div class="field grow"><label>types (cách cộng tiến độ)</label><select class="cyc-types">' +
@@ -1107,14 +1110,14 @@ async function pageCycle(meta) {
         ? '<div class="xl-warn">Dòng này có món CẦN trùng: ' + dups.map((d) => esc(itemName(d)) + " " + d.amounts.join(" + ") + " = cần " + d.amounts.reduce((a, b) => a + b, 0)).join("; ") +
           ' (game cộng dồn, Activity.js:62-76). Nếu định là các cách đổi riêng, hãy tách. ' +
           '<button type="button" class="btn btn-sm" data-xl-split="' + i + '">Tách thành dòng riêng</button></div>' : "";
-      return '<div class="xl" data-ev="' + i + '" data-xl="1"><div class="xl-id"><input class="cyc-id" type="number" min="1" step="1" value="' + ln.id + '" aria-label="ID dòng"></div>' +
+      return '<div class="xl' + (CYC.rows[i].off === true ? " is-off" : "") + '" data-ev="' + i + '" data-xl="1">' + offTag(CYC.rows[i]) + '<div class="xl-id"><input class="cyc-id" type="number" min="1" step="1" value="' + ln.id + '" aria-label="ID dòng"></div>' +
         '<div class="xl-need"><div id="cycExch' + i + '"></div></div><div class="xl-arrow">→</div>' +
         '<div class="xl-get"><div id="cycRewards' + i + '"></div></div>' +
         '<div class="xl-n"><input class="cyc-ex-times" type="number" min="0" step="1" value="' + ln.times + '" aria-label="Lượt tối đa"></div>' +
         '<div class="xl-n"><input class="cyc-ex-vip" type="number" min="0" step="1" value="' + ln.vip + '" aria-label="VIP tối thiểu"></div>' +
         '<div class="xl-act"><button type="button" class="btn btn-sm" data-xl-up="' + i + '" title="Đẩy dòng lên (đổi sort)">⇅▲</button>' +
         '<button type="button" class="btn btn-sm" data-xl-down="' + i + '" title="Đẩy dòng xuống (đổi sort)">⇅▼</button>' +
-        '<button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá dòng</button></div>' +
+        offBtn(i, CYC.rows[i]) + '<button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá dòng</button></div>' +
         '<div class="xl-desc"><input class="xl-c1" maxlength="1000" value="' + esc(cl[0]) + '" placeholder="Mô tả khung trên (vd 100 Golden Key)" title="Phần trước &lt;&gt; (ActivityItemRender.js:25, ActiveView.js:918)" aria-label="Mô tả khung trên">' +
         '<input class="xl-c2" maxlength="1000" value="' + esc(cl[1]) + '" placeholder="Mô tả phụ (sau &lt;&gt;)" title="ActiveView.js:930/961" aria-label="Mô tả phụ"></div>' + warn + "</div>";
     };
@@ -1159,13 +1162,16 @@ async function pageCycle(meta) {
           const gKey = keyGrp(c.card, g.name);
           const ex = isExchangeGroup(CYC.rows, g.idx);
           const nEx = g.idx.filter((i) => Number(CYC.rows[i].types) === 15).length;
+          const nOff = g.idx.filter((i) => CYC.rows[i].off === true).length;
+          const allOff = nOff === g.idx.length;
+          const grpOffBtn = '<button type="button" class="btn btn-sm cyc-sum-btn" data-off-grp="' + (allOff ? "0" : "1") + '"' + (canWrite() ? "" : ' disabled="disabled"') + ">" + (allOff ? "Bật cả nhóm" : "Tắt cả nhóm") + "</button>";
           const bulkBtn = '<button type="button" class="btn btn-sm" data-to-exch="1"' + (canWrite() ? "" : " disabled") + ">Chuyển cả nhóm sang đổi thưởng</button>";
           const warn = !ex && (nEx > 0 || c.card === 2)
             ? '<div class="cyc-exwarn" style="background:rgba(240,165,60,.12);border:1px solid #5b4525;color:#f7c877;border-radius:6px;padding:6px 10px;margin:8px 0">' +
               (nEx ? "Nhóm đang lẫn kiểu (" + nEx + " đổi thưởng / " + (g.idx.length - nEx) + " khác) — " : "Nhóm thuộc thẻ Đổi Thưởng nhưng chưa ở dạng bảng — ") + bulkBtn + "</div>"
             : "";
           return '<details class="cyc-grp cyc-l2" data-key="' + esc(gKey) + '"' + (CYC.open.has(gKey) ? " open" : "") + ">" +
-            '<summary class="cyc-sum2"><b>' + esc(g.name || "(không tên)") + "</b> (" + g.idx.length + (ex ? " dòng đổi" : " sự kiện") + ")" + delBtn("grp", "Xoá nhóm") + "</summary>" +
+            '<summary class="cyc-sum2"><b>' + esc(g.name || "(không tên)") + "</b> (" + g.idx.length + (ex ? " dòng đổi" : " sự kiện") + (nOff ? " · " + nOff + " đang tắt" : "") + ")" + grpOffBtn + delBtn("grp", "Xoá nhóm") + "</summary>" +
             '<div class="cyc-body2">' + warn + previewHtml(g) + (ex ? xGroupHtml(c, g)
               : '<div class="toolbar" style="margin:8px 0"><button type="button" class="btn btn-sm" data-add-grp="1"' + (canWrite() ? "" : " disabled") + ">+ Thêm vào nhóm này</button></div>" +
                 g.idx.map((i) => rowHtml(CYC.rows[i], i)).join("")) + "</div></details>";
@@ -1191,6 +1197,17 @@ async function pageCycle(meta) {
       box.querySelector(".cyc-exch").style.display = ex ? "" : "none";
       const cond = box.querySelector(".cyc-cond");
       if (!ex && cond.value.includes(";")) cond.value = "1";
+    }));
+    const setOff = (idx, on) => {
+      syncEdits();
+      idx.forEach((i) => { if (CYC.rows[i]) CYC.rows[i].off = on ? true : undefined; });
+      paint();
+      setDirty(true);
+    };
+    $$("#cycRows [data-off]").forEach((b) => b.addEventListener("click", () => setOff([Number(b.dataset.off)], CYC.rows[Number(b.dataset.off)].off !== true)));
+    $$("#cycRows [data-off-grp]").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      setOff(idxOf(b.closest(".cyc-grp")), b.dataset.offGrp === "1");
     }));
     $$("#cycRows [data-del]").forEach((b) => b.addEventListener("click", () => {
       syncEdits();

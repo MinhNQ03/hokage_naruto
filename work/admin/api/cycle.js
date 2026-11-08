@@ -114,7 +114,7 @@ async function overview() {
 }
 
 // Trường thay đổi giữa hai sự kiện (để nhật ký GM đọc được "sửa gì", không chỉ "đổi danh sách").
-const FIELDS = ["title", "kind", "types", "conditions", "cycle", "from", "to", "sort", "rewards", "content", "why"];
+const FIELDS = ["title", "kind", "types", "conditions", "cycle", "from", "to", "sort", "rewards", "content", "why", "off"];
 function diffEvents(before, after) {
   const byId = {};
   for (const e of before) if (e && e.id !== undefined) byId[Number(e.id)] = e;

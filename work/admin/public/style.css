@@ -320,3 +320,7 @@ td.reason { min-width: 150px; max-width: 300px; }
 .xl-desc { grid-column: 1 / -1; display: flex; gap: 8px; }
 .xl-desc input { flex: 1 1 0; min-width: 0; font-size: 12px; padding: 6px; }
 .xl-warn { grid-column: 1 / -1; padding: 6px 10px; border: 1px solid #b8860b; background: #2a2208; border-radius: 6px; font-size: 12px; }
+
+/* T53: sự kiện đang tạm tắt */
+.is-off { opacity: .5; position: relative; }
+.off-tag { color: #ff6b6b; font-weight: 700; font-size: 12px; display: inline-block; margin: 2px 8px 2px 0; grid-column: 1 / -1; }

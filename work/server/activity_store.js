@@ -72,6 +72,7 @@ function build(doc) {
   if (check.errors.length) throw new Error("events.json: " + check.errors.join("; "));
   const next = { 1: [], 2: [], 3: [], 4: [], 99: [] };
   for (const ev of doc.events) {
+    if (ev.off === true) continue; // T53: sự kiện tạm tắt = không tồn tại với người chơi (tiến độ vẫn giữ bên dưới)
     const card = kindOf(ev.kind);
     next[card].push({
       id: Number(ev.id), types: Number(ev.types), kind: Number(ev.kind),
@@ -95,7 +96,7 @@ function build(doc) {
   LOTTERY_IDS = ALL.filter((e) => Number(e.types) === 101).map((e) => e.id);
   LOTTERY_ID = LOTTERY_IDS[0] || 0;
   // Tiến độ của sự kiện đã bị xoá khỏi file thì bỏ (không để rác trong S.misc và không đếm sai).
-  const live = new Set(ALL.map((e) => e.id));
+  const live = new Set(doc.events.map((e) => Number(e.id))); // gồm cả sự kiện đang tắt: giữ tiến độ
   for (const bag of [progress(), received()]) for (const k of Object.keys(bag)) if (!live.has(Number(k))) delete bag[k];
   return ALL.length;
 }

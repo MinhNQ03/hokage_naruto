@@ -233,6 +233,7 @@ function validate(doc) {
         errors.push(at + "cycle \"week\" nhưng độ dài chu kỳ là " + Math.round(len / 3600) + " giờ (phải ~168 giờ = 7 ngày)");
       }
     }
+    if (e.off !== undefined && typeof e.off !== "boolean") errors.push(at + "off phải là true hoặc false (tạm tắt sự kiện)");
     if (e.sort !== undefined && (!isInt(e.sort) || Number(e.sort) < 0)) {
       errors.push(at + "sort phải là số nguyên >= 0 (thứ tự mục trong menu nhóm)");
     }

@@ -186,5 +186,38 @@ check("T48 rows kind 9001 + mergeEdited giữ kind ⇒ groupEvents vẫn ở th�
   return !!c99 && c99.groups.length === 1 && c99.groups[0].idx.join() === "0" && merged[0].kind === 9001 || J(cards);
 });
 
+
+// T53: trường off (tạm tắt sự kiện)
+check("T53 mergeEdited + vòng nhóm<->rows giữ off", () => {
+  const r2 = [Object.assign({}, rows[0], { off: true }), rows[1]];
+  const m = F.mergeEdited(r2, [{ id: 120001 }, { id: 120002 }]);
+  const g = F.rowsToExchangeGroup(r2);
+  const back = F.exchangeGroupToRows(g.header, g.lines, 120002);
+  const b1 = back.find((e) => e.id === 120001), b2 = back.find((e) => e.id === 120002);
+  return (m[0].off === true && m[1].off === undefined && b1.off === true && !("off" in b2)) || J([m, back]);
+});
+{
+  const SCH = require("../../server/events_schema.js");
+  const GOLD = [{ type: 3, item_id: 0, amount: 1 }];
+  const base = () => ({ reset_hour: 0, events: [Object.assign({}, rows[0], { rewards: GOLD, conditions: "5;0;3,0,100" })] });
+  const errOf = (off) => { const d = base(); if (off !== undefined) d.events[0].off = off; return SCH.validate(d).errors.filter((x) => /\boff\b/.test(x)); };
+  check("T53 schema nhận off true/false/không có", () => (errOf(true).length === 0 && errOf(false).length === 0 && errOf().length === 0) || J([errOf(true), errOf(false), errOf()]));
+  check("T53 schema từ chối off \"x\"/1", () => (errOf("x").some((e) => /off/.test(e)) && errOf(1).some((e) => /off/.test(e))) || J(errOf("x")));
+  const os = require("os"), f = path.join(os.tmpdir(), "t53_events_" + process.pid + ".json");
+  const ev = (id, off) => Object.assign(mk(id, 1, "5;0;3,0,100", [{ type: 3, item_id: 0, amount: 1 }]), { kind: 120 }, off ? { off: true } : {});
+  const filler = [1, 3, 4].map((c, k) => ({ id: 130001 + k, title: "Khác " + c, content: "", kind: Number(Object.keys(SCH.KIND_CARD).find((x) => SCH.KIND_CARD[x] === c)), types: 7, conditions: "3", cycle: "week", why: "", from: 1000, to: 1000 + 7 * 86400, sort: 0, rewards: [{ type: 3, item_id: 0, amount: 1 }] }));
+  fs.writeFileSync(f, JSON.stringify({ reset_hour: 0, events: [ev(120001, true), ev(120002, false)].concat(filler) }));
+  process.env.GAME_EVENTS_FILE = f;
+  const AS = require("../../server/activity_store.js");
+  const r = AS.reload();
+  check("T53 activity_store: sự kiện off biến mất, bên cạnh còn", () => {
+    const ids = (a) => (a || []).map((e) => Number(e.id));
+    const ok = r.ok && AS.activityById(120001) == null && !!AS.activityById(120002) && !AS.ALL.some((e) => e.id === 120001) && AS.ALL.some((e) => e.id === 120002);
+    const pl = JSON.stringify(AS.eventsForClient(1500)); // processList/bumpType/activityById đều đọc ALL (đã lọc ở build)
+    return (ok && !pl.includes("120001")) || J([r, ids(AS.ALL), AS.activityById(120001)]);
+  });
+  try { fs.unlinkSync(f); } catch (_) { /* tạm */ }
+}
+
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
 process.exit(fail ? 1 : 0);
