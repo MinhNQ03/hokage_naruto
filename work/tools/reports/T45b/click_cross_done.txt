@@ -1,0 +1,3 @@
+cross_7v7_server_exit rc=1
+cross_1v1_server_exit rc=0
+cross_7v7_server_exit rc=0

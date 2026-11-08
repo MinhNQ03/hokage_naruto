@@ -1,0 +1,16 @@
+PASS  2 tài khoản KHÁC server, đủ 15 ninja (điều kiện mở 7v7) — A=S3 B=S2
+PASS  mở được màn Liên server 7v7 — gọi hàm mở màn của client
+PASS  bấm 'Khiêu chiến' mở danh sách đối thủ — cmd
+PASS  3 ô đối thủ có ĐỘI BẠN B — LienSV1 / LienSV2
+PASS  bấm 'Khiêu chiến' ở THẺ của B — x=322 y=404
+PASS  màn đội hình 7v7 = 7 đội, NẠP SẴN đủ quân từ server (atk_heros_1..7) — {"ok":true,"teams":7,"lens":[2,2,2,2,2,2,2]}
+PASS  bấm nút qua đủ 7 đội rồi vào trận — 7 lần: cmd,ui,ui,ui,ui,cmd,cmd
+PASS  CrossDarkArenaFight: server chốt (settled, fightData1, không local_fight) — {"settled":true,"isWin":1,"rounds":4,"wins":[1,1,1,1],"ms_to_replay":513}
+PASS  vào cảnh PHÁT LẠI — kids1 :: 01:28
+PASS  bấm 'Thoát chiến đấu' giữa trận ⇒ về MainScene — ms từ bấm Thoát tới MainScene: 1334
+EXIT_MS_7v7 1334
+PASS  thoát KHÔNG sinh ArenaFightReport — 23 gói
+PASS  server đã chốt: Lịch sử có dòng, hạng đúng kết quả (thắng 4 → 1, thua giữ 4) — {"rank":1,"win":1,"n":1}
+PASS  không lỗi JS/listener
+
+PASS  kịch bản cross_7v7_server_exit: 13 kiểm tra đạt, 0 lỗi, 37.5 s

@@ -1,0 +1,21 @@
+PASS  mở được màn Lôi Đài Kage — gọi hàm mở màn của client
+PASS  tài khoản có hạng Lôi Đài > 0 trước trận — rank=179
+PASS  màn có 3 đội thủ/đội công + nút Khiêu chiến + Lịch sử — Quy tắc / Bảng XH / Lịch sử / Khiêu chiến
+PASS  bấm 'Khiêu chiến' mở danh sách đối thủ — cmd
+PASS  danh sách có thẻ đối thủ bấm được — x=322 y=404
+PASS  chọn được đối thủ (vào màn đội hình Lôi Đài) — cmd
+PASS  màn đội hình có đủ 3 đội 5/5 + chiến lực — Đội 1
+(5/5) / Đội 2
+(5/5) / Đội 3
+(5/5) · Chiến lực: 19382
+PASS  bấm đủ 'Bước tiếp theo' ×2 rồi 'Đồng ý' để vào trận — ui / ui / cmd
+PASS  DarkArenaFight: server chốt 3 ván (settled, fightData1..3, không local_fight) — {"settled":true,"isWin":1,"wins":[1,1,1],"ms_to_replay":2121}
+PASS  vào cảnh PHÁT LẠI ván 1 — kids1 :: 01:29
+PASS  bấm 'Thoát chiến đấu' giữa ván ⇒ về MainScene — ms từ bấm Thoát tới MainScene: 1609
+EXIT_MS 1609
+PASS  thoát KHÔNG sinh ArenaFightReport — GetFaceBookUrl,GetAllEvents,GetAllEvents,ChatMessage,SignInInfo,ServerInfo,GotReachargeGift,redMarkBox,DailyInfo,redMarkBox,SpInfo,LanternInfo,Time,Set,DarkArenaInfo,LuckyInfo,GetAllEventsProcess,GetLvRewardInfo,DailyGet,PlayerLuckyInfo,MessageInfo,PlayerLuckyInfo,DailyGet,PlayerLuckyInfo
+PASS  server đã chốt: lượt +1, Lịch sử có dòng 3 cột ván, hạng đúng kết quả — {"fc":[0,1],"rank":[179,89],"isWin":1}
+PASS  mở Lịch sử thấy dòng trận vừa đánh — 14s trước
+PASS  không lỗi JS/listener
+
+PASS  kịch bản dark_server_exit: 15 kiểm tra đạt, 0 lỗi, 30.8 s

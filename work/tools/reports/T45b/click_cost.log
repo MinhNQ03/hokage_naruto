@@ -1,0 +1,6 @@
+PASS  mở được màn Đấu trường — click nhãn 'Đấu Trường' → 'VÀO ĐẤU TRƯỜNG'
+PASS  bấm được 'Khiêu chiến' — cmd
+PASS  vào cảnh phát lại
+COST {"parse":[],"disp":[{"cmd":"PlayerArenaInfo","ms":6,"at":32927}],"longtasks":[{"ms":50,"at":37193}],"t":{"start":32599,"press":36020,"reply":36747,"replay":37308}}
+
+PASS  kịch bản arena_client_cost: 3 kiểm tra đạt, 0 lỗi, 22.4 s

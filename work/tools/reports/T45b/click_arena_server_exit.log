@@ -1,0 +1,13 @@
+PASS  mở được màn Đấu trường — click nhãn 'Đấu Trường' → 'VÀO ĐẤU TRƯỜNG'
+PASS  bấm được 'Khiêu chiến' — cmd
+PASS  ArenaFight trả biên bản do server chốt (settled, isWin, fight_data) — {"settled":true,"isWin":0,"len":209536,"ms_to_replay":1904}
+PASS  vào cảnh PHÁT LẠI biên bản server — kids1 :: 01:29
+PASS  bấm 'Thoát chiến đấu' ⇒ về MainScene — ms từ bấm Thoát tới MainScene: 1402 (gồm ≤1 vòng poll 50 ms)
+EXIT_MS 1402
+PASS  thoát KHÔNG sinh ArenaFightReport (không mô phỏng nốt) — GetFaceBookUrl,GetAllEvents,GetAllEvents,ChatMessage,SignInInfo,ServerInfo,GotReachargeGift,redMarkBox,DailyInfo,redMarkBox,SpInfo,LanternInfo,Time,Set,LuckyInfo,GetAllEventsProcess,GetLvRewardInfo,PlayerLuckyInfo,MessageInfo,PlayerLuckyInfo,DailyGet,PlayerLuckyInfo
+PASS  mở lại Đấu trường được — click nhãn 'Đấu Trường' → 'VÀO ĐẤU TRƯỜNG'
+PASS  Lịch sử có dòng trận vừa đánh — 15s trước
+PASS  hạng đúng kết quả: thắng ⇒ lên hạng đối thủ, thua ⇒ giữ 2613 — rank 2613 → 2613 (isWin=0)
+PASS  không lỗi JS/listener
+
+PASS  kịch bản arena_server_exit: 10 kiểm tra đạt, 0 lỗi, 39.3 s
