@@ -89,7 +89,8 @@ class Harness {
 
   async startMock(extraEnv) {
     const logs = [];
-    const child = spawn(process.execPath, [path.join(SERVER, "index.js")], {
+    const child = spawn(process.execPath, [path.join(this.serverDir || SERVER, "index.js")], {
+      cwd: this.serverDir || undefined,
       env: this.env(Object.assign({ MOCK_PORT: String(this.mockPort), MOCK_TEST: "1", MOCK_RESET: "0" }, extraEnv || {})),
       stdio: ["ignore", "pipe", "pipe"],
     });

@@ -755,7 +755,7 @@ db.pool.query("SELECT 1").then(async () => {
     console.log("Mock backend on http://" + HOST + ":" + PORT);
     // T45: worker mô phỏng trận Đấu trường — nạp sẵn lúc mở cổng (VPS). Chạy thử/regress (MOCK_TEST=1) nạp
     // lười ở trận đầu để nhiều slot song song không tốn ~60 MB mỗi slot khi không ai đánh.
-    if (process.env.MOCK_TEST !== "1") require("./battle/pool").start();
+    if (process.env.MOCK_TEST !== "1" || process.env.BATTLE_PRESTART === "1") require("./battle/pool").start();
     HOTFIX.logStatus();
   });
 }).catch((e) => {
