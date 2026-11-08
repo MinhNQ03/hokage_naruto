@@ -104,3 +104,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - T45+T48 ĐÃ DEPLOY VPS a1b06bb3 (tag deployed-server-20261108c, 2026-11-08 trưa): server mô phỏng + chốt trận Đấu trường/Lôi Đài/Liên server 1v1-7v7 (worker battle/pool.js, golden 14/14, regress 180/2 đỏ sẵn t22+t4b); update.sh giữ events.json VPS; admin T48. Bỏ qua theo người dùng: khôi phục Scroll Exchange, lỗi Bí đỏ.
 - 2026-11-08 T49: admin đổi thưởng — mô tả khung trên riêng từng dòng đổi (32bed89c; t47 27/0, t41, t42 xanh).
 - 2026-11-08 T50: admin Tài khoản → Thêm/bớt đồ có loại "Ngọc (đá)" (equip type 3 → misc.secrets, màn Ngọc); t50 18/0, t21 34/0, t34 36/0 (9128eb18). Chưa deploy.
+- 2026-11-08 T51: bí kíp/ngọc khảm vào ô đã có ⇒ thay thẳng (server) + nút "Chuyển bí kíp" InlayView → SelectHeadTails chọn ninja → SwapSecrets (client cần cập nhật nóng: Command.js, InlayView.js, SelectHeadTails.js). 2d99d43b; t51/t34/t15b xanh; chưa click.
