@@ -14,7 +14,11 @@ const queue = [];
 const stats = { done: 0, timeouts: 0, errors: 0, msTotal: 0 };
 
 function spawn() {
-  const w = new Worker(path.join(__dirname, 'worker.js'), { resourceLimits: { maxOldGenerationSizeMb: 384 } });
+  const w = new Worker(path.join(__dirname, 'worker.js'), {
+    // Trần thế hệ trẻ: mặc định V8 để vùng "young" của worker phình theo rác mỗi trận (RSS 147 → 263 MB sau
+    // 120 trận, load_smoke báo "RAM tăng 75%"); 16 MB giữ RSS ~165 MB phẳng, thời gian trận không đổi.
+    resourceLimits: { maxOldGenerationSizeMb: 384, maxYoungGenerationSizeMb: 16 },
+  });
   worker = w;
   let ok;
   ready = new Promise((res) => { ok = res; });
