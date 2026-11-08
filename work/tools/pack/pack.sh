@@ -168,7 +168,8 @@ PY
   unzip -q -o "$APK_IN" resources.arsc -d "$a"
   python3 -I "$HERE/arsc_strings.py" "$a/AndroidManifest.xml" "ShinobiSaga=$APP_NAME"
   python3 -I "$HERE/arsc_strings.py" "$a/resources.arsc" "Shinobi Saga=$APP_NAME"
-  (cd "$a" && zip -q -9 -r "$tmp" assets AndroidManifest.xml && zip -q -0 "$tmp" resources.arsc)   # arsc phải KHÔNG nén (targetSdk ≥ 30)
+  zip -q -d "$tmp" 'res/mipmap-*/ic_launcher.png' >/dev/null; python3 -I "$HERE/icons.py" apk "$a"   # icon mới (icons/)
+  (cd "$a" && zip -q -0 -r "$tmp" res && zip -q -9 -r "$tmp" assets AndroidManifest.xml && zip -q -0 "$tmp" resources.arsc)   # arsc phải KHÔNG nén (targetSdk ≥ 30)
   "$BT/zipalign" -p -f 4 "$tmp" "$WORK/apk.aligned.apk"
   "$BT/apksigner" sign --ks "$ks" --ks-pass "file:$pwf" --ks-key-alias hokage \
     --out "$OUT/hokage-naruto-$VER.apk" "$WORK/apk.aligned.apk"
@@ -209,6 +210,7 @@ with open(p, "wb") as f: plistlib.dump(d, f, fmt=plistlib.FMT_BINARY if fmt_bin 
 print("Info.plist:", d["CFBundleDisplayName"], d["CFBundleShortVersionString"], d.get("CFBundleVersion"))
 PY
   python3 -I "$HERE/app_id.py" plist "$d/$APP" "$APP_ID" "$ORIG_ID"
+  python3 -I "$HERE/icons.py" ipa "$d/$APP"   # icon mới: màn hình chính = home, danh sách = list
   rm -f "$OUT/hokage-naruto-$VER-unsigned.ipa"
   (cd "$d" && zip -q -9 -r -y "$OUT/hokage-naruto-$VER-unsigned.ipa" Payload)
   rm -rf "$d"
