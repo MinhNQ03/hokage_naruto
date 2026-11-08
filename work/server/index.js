@@ -49,6 +49,11 @@ const FIGHT_SESSION = require("./fight_session");
 // không thể tồn tại mãi để chặn việc vào chế độ khác — xem live_state.js.
 const LIVE = require("./live_state");
 const LOG_CMDS = process.env.MOCK_LOG_CMDS !== "0";
+// T54: dấu giờ lệnh sau Login ([trace]) để tìm chỗ app chậm. TRACE_LOGIN_MS=0 tắt hẳn; mặc định 60s đầu.
+const TRACE_MS = (process.env.TRACE_LOGIN_MS === undefined || process.env.TRACE_LOGIN_MS === "" || isNaN(Number(process.env.TRACE_LOGIN_MS)))
+  ? 60000 : Number(process.env.TRACE_LOGIN_MS);
+// Lệnh được ghi [trace] kèm số gói push kể cả sau 60s đầu (bí kíp, đổi thưởng sự kiện).
+const TRACE_CMDS = new Set(["UpgradeSecret", "WearSecret", "SwapSecrets", "ExchangeItem", "ActiveExchange"]);
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
 const METRICS = require("./metrics");
 // T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
@@ -385,6 +390,7 @@ wss.on("connection", (ws, req) => {
     let result;
     // T52: đo lệnh chậm (đồng bộ) quanh lời gọi handler; chỉ đọc đồng hồ.
     const tCmd = Date.now();
+    const traceOn = TRACE_MS > 0 && !!ws._traceT0 && (tCmd - ws._traceT0 <= TRACE_MS || TRACE_CMDS.has(name));
     try {
       result = fn ? fn(params) : {};
       METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
@@ -400,6 +406,7 @@ wss.on("connection", (ws, req) => {
     }
     const tSlow = Date.now() - tCmd;
     if (tSlow > 300) console.log("[slow] " + name + " " + tSlow + "ms pid=" + (connState.player && connState.player.id));
+    let nPush = 0;
     // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
     // a command that failed must not advance anything, so this runs only for a successful reply.
     const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
@@ -439,7 +446,7 @@ wss.on("connection", (ws, req) => {
     }
     // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
     // reads Hero2Soul before showing its popup), PlayerAttr after it.
-    for (const p of connState.takePushes()) ws.send(JSON.stringify(fuzzShape(p, p.func_name)));
+    for (const p of connState.takePushes()) { nPush++; ws.send(JSON.stringify(fuzzShape(p, p.func_name))); }
     ws.send(JSON.stringify(fuzzShape(out, name)));
     if (name === "PlayerInfo") ws._ready = true;
     const attrNow = JSON.stringify(connState.attr);
@@ -450,8 +457,11 @@ wss.on("connection", (ws, req) => {
     // Lần đăng nhập đầu vẫn im lặng vì _lastAttr === null (client lấy số từ PlayerInfo).
     if (ws._lastAttr !== null && attrNow !== ws._lastAttr) {
       ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
+      nPush++;
     }
     ws._lastAttr = attrNow;
+    if (traceOn) console.log("[trace] pid=" + (connState.player && connState.player.id) + " +" + (tCmd - ws._traceT0) + "ms " + name +
+      " (" + tSlow + "ms)" + (TRACE_CMDS.has(name) ? " push=" + nPush : ""));
     // Persist after the reply is on the wire: a failing write must not fail a command the player
     // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
     // with an error writes nothing (the handler is not supposed to have changed state either).
@@ -611,6 +621,7 @@ async function handleLogin(ws, params) {
     // state y như lần đầu: PlayerAttr + toàn bộ túi/trang bị/nhẫn thuật + hero. Không có bước này thì
     // HUD (vàng/kim cương) và túi đứng ở số cũ tới khi đăng nhập lại từ đầu.
     if (returning) sendFullState(ws, ws._state);
+    ws._traceT0 = Date.now(); // T54: mốc để [trace] đo "+ms từ Login"
     loginLog(id);
   } catch (e) {
     console.log("[WS] login error: " + e.message);
