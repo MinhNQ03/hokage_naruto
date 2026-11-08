@@ -25,6 +25,7 @@ Chọn đường theo nơi đã sửa, đường nhẹ nhất đủ dùng:
 Thay đổi lớn / đổi cấu trúc DB: báo bảo trì trước (admin Thông báo + Đóng/mở server). Mọi đường đều qua regress + click kiểm như cũ, vì lỗi lọt qua tới mọi máy ngay; luôn có cách quay lại bản trước.
 
 ## Quy trình
+- ★ LAG/CHẬM chỉ trên điện thoại: KHÔNG đoán, KHÔNG tin Chrome — đọc `[trace]`/`[slow]` server từ máy thật trước (khoảng trống giữa 2 lệnh = client bận reply lệnh trước), rồi tìm vòng O(N²) theo dữ liệu người chơi. Quy trình đủ: `work/tools/dsh/LESSONS.md` mục ★ LAG.
 - KHÔNG tự chế luật game (kể cả khi viết prompt cho DeepSeek): mỗi luật phải dẫn nguồn client/ConfigData/`docs/game_spec`; không có nguồn ⇒ ghi "chưa xác định" và hỏi người dùng. Ví dụ sai đã gặp: "thoát giữa trận = thua" — thật ra thoát chỉ bỏ qua phần xem, trận vẫn tính và được lưu để xem lại.
 - Chạy song song (regress_par, nhiều job): KHÔNG có tài nguyên dùng chung theo tên cố định — cổng, schema, kênh NOTIFY (theo DATABASE, không theo schema!), file ghi được (`server/data/events.json`), lock. Lỗi "chỉ đỏ khi song song" = tìm tài nguyên chung trước, không tăng timeout. Chi tiết: `work/tools/dsh/LESSONS.md`.
 - Bug kiểu "thất bại"/danh sách trống: skill `ninja-bug-scan`. Chơi thử như người dùng: skill `ninja-playtest`.
