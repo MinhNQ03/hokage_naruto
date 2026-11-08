@@ -102,3 +102,5 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
   4. Lỗi Bí đỏ không vào túi: KHÔNG tái hiện trên web (server gửi đúng, t43 6/6) — chờ người dùng: app hay web, phiên bản, đang ở màn nào lúc buff.
   5. 01:55 đã dừng agent T45 theo hẹn. j122 có thêm commit 534c02d2 (t12d/t3q4 theo hợp đồng mới) SAU regress lần 2 ⇒ sáng: chạy lại regress trên j122 (BASE=38961) để biết còn gì đỏ (t45c_dark_server, t11h_arena, các test nghi chập chờn).
 - T45+T48 ĐÃ DEPLOY VPS a1b06bb3 (tag deployed-server-20261108c, 2026-11-08 trưa): server mô phỏng + chốt trận Đấu trường/Lôi Đài/Liên server 1v1-7v7 (worker battle/pool.js, golden 14/14, regress 180/2 đỏ sẵn t22+t4b); update.sh giữ events.json VPS; admin T48. Bỏ qua theo người dùng: khôi phục Scroll Exchange, lỗi Bí đỏ.
+- 2026-11-08 T49: admin đổi thưởng — mô tả khung trên riêng từng dòng đổi (32bed89c; t47 27/0, t41, t42 xanh).
+- 2026-11-08 T50: admin Tài khoản → Thêm/bớt đồ có loại "Ngọc (đá)" (equip type 3 → misc.secrets, màn Ngọc); t50 18/0, t21 34/0, t34 36/0 (9128eb18). Chưa deploy.
