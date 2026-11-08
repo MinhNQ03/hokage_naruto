@@ -324,7 +324,8 @@ module.exports = {
     const prevCd = LIVE.cdAt(S.getState(), "arena");
     S.arena.fight_count = (Number(S.arena.fight_count) || 0) + 1;
     LIVE.setCd(S.getState(), "arena");
-    const seed = 1 + Math.floor(Math.random() * 2147483646);
+    let seed = 1 + Math.floor(Math.random() * 2147483646);
+    const seed0 = seed;
     const me = adminRow();
     const receipt = MATCH.arm(S.getState(), {
       foeId, foeRank: Number(foe.rank) || 0, myRank: Number(me.rank) || 0, seed,
@@ -347,7 +348,17 @@ module.exports = {
     if (force === "WIN" || force === "LOSE") {
       const want = force === "WIN";
       const boost = (recs) => recs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
-      sim = sim.then((r) => (r.result === want ? r : SIM.simulate(want ? { atk: boost(atkRecs), def: defRecs, seed } : { atk: atkRecs, def: boost(defRecs), seed })));
+      // Có hạt giống mà engine đánh hoà/hết giờ dù đã nhân x1000 (xác định với seed đó, ~5%) ⇒ thử hạt giống kế
+      // tiếp (seed+1…): biên bản vẫn đúng với seed cuối cùng, biên nhận (pend.seed) được cập nhật theo.
+      sim = sim.then(async (r) => {
+        if (r.result === want) return r;
+        for (let k = 0; k < 12; k += 1) {
+          const sd = ((seed0 + k - 1) % 2147483646) + 1;
+          const r2 = await SIM.simulate(want ? { atk: boost(atkRecs), def: defRecs, seed: sd } : { atk: atkRecs, def: boost(defRecs), seed: sd });
+          if (r2.result === want) { seed = sd; return r2; }
+        }
+        return r;
+      });
     }
     sim.catch(() => {}); // gọi trực tiếp (audit) không có ai chờ ⇒ không để "unhandled rejection"
     const refund = () => {
@@ -364,11 +375,12 @@ module.exports = {
           return E.server();
         }
         const pend = MATCH.pending(S.getState(), "arena");
-        if (!pend || Number(pend.foeId) !== foeId || Number(pend.seed) !== seed) {
+        if (!pend || Number(pend.foeId) !== foeId || Number(pend.seed) !== seed0) {
           // Biên nhận bị thay trong lúc chờ (lệnh ArenaFight khác tới trước) — không chốt hai lần.
           return E.fightExpired();
         }
         if (!foeRow(foeId)) { refund(); return E.arenaFoe(); }
+        pend.seed = seed; // seed cuối (khác seed0 chỉ khi ép WIN/LOSE phải đổi hạt giống)
         const isWin = !!r.result;
         const rec = replayRecord(r.fightData, seed, isWin);
         if (!rec) { console.log("[arena] biên bản engine sai dạng"); refund(); return E.server(); }
