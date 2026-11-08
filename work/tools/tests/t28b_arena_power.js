@@ -323,14 +323,13 @@ async function sectionC(mock) {
     "/" + h.secret_1_lv + ", has_awake " + h.has_awake);
   check(Number(h.fight_value) === expect, "C9 mỗi bản ghi trong def_heros có fight_value = " + h.fight_value + " (kỳ vọng " + expect + ")");
 
+  // C10 (T45): trận do SERVER mô phỏng ⇒ không còn def_heros/local_fight trong reply; kiểm ở bước dưới (trong
+  // tiến trình, sau khi dựng state) rằng ĐẦU VÀO engine của ArenaFight là đúng snapshot đội thủ.
   const myIds = Object.keys(D(await A.s.ask("GetHeros", [])).heros || {}).slice(0, 1).join(",");
   const fight = await A.s.ask("ArenaFight", [B.charId, "FIGHT_SCENE", myIds, 2, 991]);
   const fd = D(fight);
-  const fdef = JSON.parse(fd.def_heros || "[]");
-  check(!ERR(fight) && Number(fd.local_fight) === 1 && fdef.length === 1 && Number(fdef[0].hp) === Number(recB.hp) &&
-    Number(fdef[0].mp_def) === Number(recB.mp_def) && clientPower(fdef[0], wornSecrets(fdef[0])) === expect,
-    "C10 trận ArenaFight (local_fight) dùng ĐÚNG snapshot: def_heros hp " + (fdef[0] && fdef[0].hp) +
-    ", chiến lực tính lại " + (fdef[0] ? clientPower(fdef[0], wornSecrets(fdef[0])) : "?") + " " + errText(fight));
+  check(!ERR(fight) && fd.settled === true && Number(fd.seed) > 0 && !fd.local_fight && typeof fd.fight_data === "string",
+    "C10a ArenaFight do server mô phỏng + chốt (settled:true, có biên bản, không local_fight) " + errText(fight));
 
   // B offline: thẻ đội thủ (Postgres) phải vẫn đủ trường + đúng chiến lực.
   B.s.close();
@@ -368,6 +367,24 @@ async function sectionC(mock) {
   const oldRowHeros = JSON.parse((pend.foe && pend.foe.heros) || "[]");
   check(oldRowHeros[0] && oldRowHeros[0].hp === undefined,
     "C13 đối chứng âm: dòng đội thủ cũ chỉ có " + JSON.stringify(oldRowHeros[0]) + " ⇒ client dựng ninja 0 chỉ số (C7 đỏ)");
+  // C10b (T45): đầu vào engine của ArenaFight = ĐÚNG snapshot đội thủ (hp/mp_def + chiến lực tính lại = expect).
+  {
+    const POOL = require(path.join(SERVER, "battle/pool"));
+    const realSim = POOL.simulate;
+    let cap = null;
+    POOL.simulate = (args) => { cap = args; return Promise.resolve({ result: true, fightData: null }); };
+    try {
+      require(path.join(SERVER, "live_state")).setCd(S.getState(), "arena", 0); // OLD.ArenaFight vừa đặt CD
+      NEW.PlayerArenaInfo([910002]); // đặt đối thủ "đang hiện" như màn thẻ đội thủ
+      const rr = NEW.ArenaFight([910002, "FIGHT_SCENE", String(10010), 2, 991]); if (!rr || !rr.__async) cap = { err: "ArenaFight: " + JSON.stringify(rr) };
+    } catch (e) { cap = { err: String(e) }; }
+    POOL.simulate = realSim;
+    const fdef = (cap && cap.def) || [];
+    check(fdef.length === 1 && Number(fdef[0].hp) === Number(recB.hp) && Number(fdef[0].mp_def) === Number(recB.mp_def) &&
+      clientPower(fdef[0], wornSecrets(fdef[0])) === expect,
+      "C10b ArenaFight đưa vào engine ĐÚNG snapshot đội thủ: hp " + (fdef[0] && fdef[0].hp) + ", chiến lực tính lại " +
+      (fdef[0] ? clientPower(fdef[0], wornSecrets(fdef[0])) : "?") + (cap && cap.err ? " " + cap.err : ""));
+  }
   const dNew = NEW.PlayerArenaInfo([910002]) || {};
   const newDef = JSON.parse(dNew.def_heros || "[]");
   check(newDef[0] && Number(newDef[0].hp) === Number(recB.hp) && Number(dNew.fight_value) === expect,

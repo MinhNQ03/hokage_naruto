@@ -238,18 +238,12 @@ function showList(rows) {
   return rows;
 }
 
-// Trận client TỰ CHẠY (#117): server cấp hạt giống + ĐỘI THỦ (bản ghi ninja đầy đủ) để client dựng
-// FightScene như PvE; kết quả trận do engine của client quyết định rồi báo lại ở ArenaFightReport.
-function localFight(foe, seed, requestId) {
-  return {
-    skipReply: 0, local_fight: 1, fight_data: "", seed, settled: false, reward: {},
-    arena_request_id: requestId,
-    foe_id: Number(foe.fighter_id),
-    def_heros: JSON.stringify(defRecsOf(foe.def_recs)),
-    def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
-    def_icon: Number(foe.icon) || 10010,
-  };
-}
+// T45: SERVER mô phỏng cả trận (battle/engine_node.js = chính engine client, chạy trong worker_threads) rồi
+// trả biên bản `fight_data` + isWin + settled:true; client chỉ PHÁT LẠI (PkTeamSet.js:506-562 → ReplayScene).
+// Hạng/lịch sử/thưởng chốt NGAY ở đây bằng đúng `settle` cũ (ArenaFightReport trước kia). Khác bản #117:
+// KHÔNG còn `local_fight` (client tự đánh) cho Đấu trường.
+const SIM = require("../battle/pool");
+const MAX_TEAM = 5; // client chỉ cho đội tối đa 5 (PkTeamSet.js:174), engine chỉ có 5 vị trí mỗi bên
 
 // Biên bản replay client gửi kèm kết quả: kiểm ĐÚNG dạng mà chính client đòi khi phát lại
 // (PkTeamSet.js:605 — `bm` chuỗi, `result` boolean, `seed` khớp trận, `arena_protocol === 2`,
@@ -303,8 +297,9 @@ module.exports = {
     return { def_heros: JSON.stringify(defRecsOf(f.def_recs)), fight_value: f.fight_value, win_count: f.win_count };
   },
 
-  // Vào trận: kiểm lượt + chờ + đối thủ, TIÊU 1 lượt, đặt mốc chờ 600 s, rồi giao trận cho client chạy
-  // (local_fight). Kết quả + hạng/lịch sử chỉ được áp khi client báo ở ArenaFightReport (#117).
+  // Vào trận: kiểm lượt + chờ + đối thủ, TIÊU 1 lượt, đặt mốc chờ 600 s, rồi để SERVER mô phỏng trận (worker)
+  // và CHỐT kết quả ngay (T45). Handler trả `{__async, done}` — index.js chờ worker rồi gọi `done` trong đúng
+  // state của người chơi. Mô phỏng lỗi/quá hạn ⇒ hoàn lại lượt + CD (người chơi không mất lượt oan).
   ArenaFight: (params = []) => {
     const p = params || [];
     const foeId = Number(p[0]);
@@ -318,38 +313,105 @@ module.exports = {
     if (!bag.ids.includes(foeId) && !bag.board.includes(foeId) && Number(bag.pick) !== foeId) return E.arenaFoe();
     const fail = fightAllowed();
     if (fail) return fail;
-    // Trận trước mở mà chưa có kết quả (client biến mất trước khi báo — đóng tab, rớt mạng): KHÔNG bịa
-    // kết quả cho nó, bỏ biên nhận rồi mở trận mới; lượt của trận cũ vẫn đã tiêu. Thoát giữa trận KHÔNG
-    // phải thua: client mô phỏng nốt bằng chính engine với cùng seed rồi báo kết quả thật
-    // (FightScene.finishArenaFight ⇒ ArenaFightReport).
-    MATCH.take(S.getState(), "arena");
     // Đội ra trận: danh sách id client gửi (params[2]); bỏ id không sở hữu.
     const sent = String(p[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
-    const atk = sent.length ? sent : lineupOf(1);
+    const atkIds = (sent.length ? sent : lineupOf(1)).slice(0, MAX_TEAM);
+    const atkRecs = SNAP.snapshotTeam(atkIds.map((id) => S.heroes[id]), S.misc.secrets || []);
+    const defRecs = defRecsOf(foe.def_recs).slice(0, MAX_TEAM);
+    if (!atkRecs.length || !defRecs.length) return E.arenaFoe();
+    // Biên nhận cũ chưa có kết quả (không còn xảy ra với đường server, nhưng còn từ phiên cũ): bỏ.
+    MATCH.take(S.getState(), "arena");
+    const prevCd = LIVE.cdAt(S.getState(), "arena");
     S.arena.fight_count = (Number(S.arena.fight_count) || 0) + 1;
     LIVE.setCd(S.getState(), "arena");
-    const seed = 1 + Math.floor(Math.random() * 2147483646);
+    let seed = 1 + Math.floor(Math.random() * 2147483646);
+    const seed0 = seed;
     const me = adminRow();
-    MATCH.arm(S.getState(), {
+    const receipt = MATCH.arm(S.getState(), {
       foeId, foeRank: Number(foe.rank) || 0, myRank: Number(me.rank) || 0, seed,
       atk: {
         fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon,
-        heros: JSON.stringify(atk.map((hero_id) => ({ hero_id }))),
+        heros: JSON.stringify(atkRecs),
       },
       foe: {
         fighter_id: foe.fighter_id, player_name: foe.player_name, player_lv: foe.player_lv,
-        icon: foe.icon, win_count: foe.win_count, heros: foe.def_heros || "[]",
+        icon: foe.icon, win_count: foe.win_count, heros: JSON.stringify(defRecs),
       },
     });
-    return localFight(foe, seed, p[4]);
+    receipt.server = true; // biên nhận do SERVER chốt: ArenaFightReport của client KHÔNG được áp thay
+    const requestId = p[4];
+    let sim = SIM.simulate({ atk: atkRecs, def: defRecs, seed });
+    // CHỈ khi chạy thử/regress (MOCK_TEST=1; VPS không đặt): tham số thứ 6 "WIN"/"LOSE" ép KẾT QUẢ để test dựng
+    // được hạng/lịch sử xác định. Vẫn là một trận THẬT của engine: nếu kết quả tự nhiên khác, đánh lại với
+    // chỉ số bên cần thắng nhân 1000 (biên bản vẫn đúng với trận đó).
+    const force = process.env.MOCK_TEST === "1" ? String(p[5] || "") : "";
+    if (force === "WIN" || force === "LOSE") {
+      const want = force === "WIN";
+      const boost = (recs) => recs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
+      // Có hạt giống mà engine đánh hoà/hết giờ dù đã nhân x1000 (xác định với seed đó, ~5%) ⇒ thử hạt giống kế
+      // tiếp (seed+1…): biên bản vẫn đúng với seed cuối cùng, biên nhận (pend.seed) được cập nhật theo.
+      sim = sim.then(async (r) => {
+        if (r.result === want) return r;
+        for (let k = 0; k < 12; k += 1) {
+          const sd = ((seed0 + k - 1) % 2147483646) + 1;
+          const r2 = await SIM.simulate(want ? { atk: boost(atkRecs), def: defRecs, seed: sd } : { atk: atkRecs, def: boost(defRecs), seed: sd });
+          if (r2.result === want) { seed = sd; return r2; }
+        }
+        // Có đội hình mà engine hoà/hết giờ với MỌI hạt giống (vd tướng trùng hai bên, 5 đấu 1) ⇒ thu nhỏ đội
+        // bên cần thua (chỉ để test dựng được kết quả; biên bản vẫn là trận thật của đội đã thu nhỏ).
+        for (let n = 4; n >= 1; n -= 1) {
+          const r3 = await SIM.simulate(want ? { atk: boost(atkRecs), def: defRecs.slice(0, n), seed: seed0 } : { atk: atkRecs.slice(0, n), def: boost(defRecs), seed: seed0 });
+          if (r3.result === want) return r3;
+        }
+        return r;
+      });
+    }
+    sim.catch(() => {}); // gọi trực tiếp (audit) không có ai chờ ⇒ không để "unhandled rejection"
+    const refund = () => {
+      MATCH.take(S.getState(), "arena");
+      S.arena.fight_count = Math.max(0, (Number(S.arena.fight_count) || 1) - 1);
+      LIVE.setCd(S.getState(), "arena", prevCd);
+    };
+    return {
+      __async: sim,
+      done: (r, err) => {
+        if (err || !r) {
+          console.log("[arena] mô phỏng trận lỗi: " + (err && err.message));
+          refund();
+          return E.server();
+        }
+        const pend = MATCH.pending(S.getState(), "arena");
+        if (!pend || Number(pend.foeId) !== foeId || Number(pend.seed) !== seed0) {
+          // Biên nhận bị thay trong lúc chờ (lệnh ArenaFight khác tới trước) — không chốt hai lần.
+          return E.fightExpired();
+        }
+        if (!foeRow(foeId)) { refund(); return E.arenaFoe(); }
+        pend.seed = seed; // seed cuối (khác seed0 chỉ khi ép WIN/LOSE phải đổi hạt giống)
+        const isWin = !!r.result;
+        const rec = replayRecord(r.fightData, seed, isWin);
+        if (!rec) { console.log("[arena] biên bản engine sai dạng"); refund(); return E.server(); }
+        MATCH.take(S.getState(), "arena");
+        const row = settle(pend, isWin);
+        if (row) REPLAY.put(row.id, row, rec);
+        // #169: người bị đánh xem lại ĐÚNG trận đó từ dòng lịch sử của họ (cùng biên bản, khoá riêng).
+        if (pend.defRow) REPLAY.put(pend.defRow.id, pend.defRow, rec);
+        return {
+          skipReply: 0, fight_data: rec, seed, isWin: isWin ? 1 : 0, settled: true, reward: {},
+          arena_request_id: requestId, note_id: row ? row.id : 0,
+        };
+      },
+    };
   },
 
-  // Kết quả THẬT của trận client vừa chạy — NƠI DUY NHẤT áp hạng/lịch sử (#117).
+  // Kết quả báo từ client. T45: Đấu trường đã được server chốt ở ArenaFight ⇒ lệnh này chỉ còn trả kết quả
+  // ĐÃ CHỐT (nhánh `arenaLast` dưới), KHÔNG áp lại. Nhánh `pend` dành cho biên nhận cũ còn sót từ phiên chạy
+  // trước khi nâng cấp (client tự chạy, #117).
   ArenaFightReport: (params = []) => {
     const p = params || [];
     const foeId = Number(p[0]);
     const isWin = Number(p[1]) === 1;
     const pend = MATCH.pending(S.getState(), "arena");
+    if (pend && pend.server) return E.fightExpired();
     if (pend && Number(pend.foeId) === foeId) {
       const foe = foeRow(foeId);
       if (!foe) return E.arenaFoe();

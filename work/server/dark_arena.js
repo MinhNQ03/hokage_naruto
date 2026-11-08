@@ -333,7 +333,9 @@ function fightGate() {
   const owned = Object.keys(S.heroes).length;
   if (owned < MIN_HEROES) return E.invalid("Lôi Đài cần ít nhất " + MIN_HEROES + " ninja (bạn có " + owned + ")");
   if (allTeamsEmpty()) return E.invalid("Hãy xếp ít nhất 1 ninja vào đội thủ Lôi Đài trước khi khiêu chiến");
-  const hour = Math.floor((((S.NOW() + TZ_OFFSET) % 86400) + 86400) % 86400 / 3600);
+  let hour = Math.floor((((S.NOW() + TZ_OFFSET) % 86400) + 86400) % 86400 / 3600);
+  // CHỈ chạy thử/regress (MOCK_TEST=1): ép giờ hiển thị để test WS không phụ thuộc giờ thật của máy.
+  if (process.env.MOCK_TEST === "1" && process.env.MOCK_DARK_HOUR !== undefined && process.env.MOCK_DARK_HOUR !== "") hour = Number(process.env.MOCK_DARK_HOUR);
   if (hour < ALLOW_FROM) return E.darkArenaClosed();
   const b = bag();
   if ((Number(b.fightCount) || 0) >= TUNE.get("dark_arena.daily_fights")) return E.darkArenaNoFight();
@@ -362,9 +364,12 @@ function atkDisplay(i) {
     return { hero_id: Number(id), lv: Number(h.lv) || 1, quality: Number(h.quality) || 1, beast: Number(h.beast) || 0, bagate_level: Number(h.bagate_level) || 0 };
   }));
 }
-// Mở trận: kiểm đủ điều kiện, TIÊU 1 lượt, đặt CD, giao 3 ván cho client chạy (`local_fight`).
-// Trả kèm 3 seed + 3 đội thủ ĐẦY ĐỦ chỉ số (`def_heros_*`, bản ghi `newHero` như arena_ladder.npcRow)
-// để client dựng FightScene y như PvE.
+// T45: SERVER mô phỏng cả 3 ván (đội công i vs đội thủ i, seed riêng từng ván) trong worker, rồi CHỐT cả trận
+// ngay bằng đúng `settle` (hạng/lịch sử) — client chỉ phát lại (`fightData1..3`, ShadowEmbattleView.js).
+// Lượt + CD tiêu ngay lúc mở trận (phần đồng bộ); mô phỏng lỗi/quá trần ⇒ HOÀN lượt + CD, không đổi gì.
+// Kiểm đủ điều kiện (cấp, ≥15 ninja, giờ 0h–8h, lượt, CD, đối thủ) giữ NGUYÊN trong fightGate/dưới đây.
+const SNAP = require("./hero_snapshot");
+const SIM = require("./battle/pool");
 function fight(params) {
   const { E } = require("./errors");
   const p = params || [];
@@ -380,6 +385,12 @@ function fight(params) {
   const recs = roster(rank);
   const seeds = [];
   for (let i = 0; i < TEAMS; i++) seeds.push(1 + Math.floor(Math.random() * 2147483646));
+  const atkRecs = [], defRecs = [];
+  for (let i = 0; i < TEAMS; i++) {
+    atkRecs.push(SNAP.snapshotTeam(atkIds(i).map((id) => S.heroes[id]).filter(Boolean), S.misc.secrets || []));
+    defRecs.push(SNAP.snapshotTeam(recs.slice(i * TEAM_SIZE, (i + 1) * TEAM_SIZE), null));
+    if (!atkRecs[i].length || !defRecs[i].length) return E.darkArenaFoe();
+  }
   const atkHeros = [];
   for (let i = 0; i < TEAMS; i++) atkHeros.push(atkDisplay(i));
   const defHeros = [foe.def_heros_1 || "[]", foe.def_heros_2 || "[]", foe.def_heros_3 || "[]"];
@@ -389,12 +400,13 @@ function fight(params) {
     fighter_id: Number(S.currentPlayerId()) || 0, player_name: String(S.attr.team_name || ""),
     player_lv: Number(S.attr.team_lv) || 1, icon: Number(S.attr.icon) || 10020, heros: atkHeros,
   };
-  // Trận trước mở mà chưa có kết quả (client biến mất trước khi báo): KHÔNG bịa kết quả cho nó, bỏ biên
-  // nhận rồi mở trận mới; lượt của trận cũ vẫn đã tiêu (cùng luật ArenaFight #117).
+  // Trận trước mở mà chưa có kết quả (không còn xảy ra với đường server, còn từ phiên cũ): bỏ biên nhận
+  // rồi mở trận mới; lượt của trận cũ vẫn đã tiêu.
   MATCH.take(S.getState(), "dark");
+  const prevCd = LIVE.cdAt(S.getState(), "dark");
   b.fightCount = (Number(b.fightCount) || 0) + 1;
   LIVE.setCd(S.getState(), "dark");
-  MATCH.arm(S.getState(), {
+  const receipt = MATCH.arm(S.getState(), {
     foeId: fid, foeRank: rank, myRank: myRank0, seeds,
     atk: me,
     foe: {
@@ -402,15 +414,53 @@ function fight(params) {
       icon: Number(foe.icon) || 10020, heros: defHeros,
     },
   }, "dark");
+  receipt.server = true;
+  // CHỈ MOCK_TEST=1: tham số 2 "WIN"/"LOSE" ép kết quả CẢ 3 VÁN (đánh lại ván đó với chỉ số bên cần thắng x1000).
+  const force = process.env.MOCK_TEST === "1" ? String(p[1] || "") : "";
+  const boost = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
+  const sims = [];
+  for (let i = 0; i < TEAMS; i++) {
+    let sim = SIM.simulate({ atk: atkRecs[i], def: defRecs[i], seed: seeds[i] });
+    if (force === "WIN" || force === "LOSE") {
+      const want = force === "WIN";
+      const k = i;
+      sim = sim.then((r) => (r.result === want ? r : SIM.simulate(want ? { atk: boost(atkRecs[k]), def: defRecs[k], seed: seeds[k] } : { atk: atkRecs[k], def: boost(defRecs[k]), seed: seeds[k] })));
+    }
+    sims.push(sim);
+  }
+  const all = Promise.all(sims);
+  all.catch(() => {});
+  const refund = () => {
+    MATCH.take(S.getState(), "dark");
+    b.fightCount = Math.max(0, (Number(b.fightCount) || 1) - 1);
+    LIVE.setCd(S.getState(), "dark", prevCd);
+  };
   return {
-    skipReply: 0, local_fight: 1, fight_data: "", settled: false, reward: {},
-    arena_request_id: p[1],
-    foe_id: fid, def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
-    def_icon: Number(foe.icon) || 10020,
-    seeds,
-    def_heros_1: JSON.stringify(recs.slice(0, TEAM_SIZE)),
-    def_heros_2: JSON.stringify(recs.slice(TEAM_SIZE, TEAM_SIZE * 2)),
-    def_heros_3: JSON.stringify(recs.slice(TEAM_SIZE * 2, TEAM_SIZE * 3)),
+    __async: all,
+    done: (rs, err) => {
+      if (err || !rs || rs.length !== TEAMS) {
+        console.log("[dark-arena] mô phỏng trận lỗi: " + (err && err.message));
+        refund();
+        return E.server();
+      }
+      const pend = MATCH.pending(S.getState(), "dark");
+      if (!pend || Number(pend.foeId) !== fid || !Array.isArray(pend.seeds) || pend.seeds.some((x, i) => Number(x) !== seeds[i])) {
+        return E.fightExpired(); // biên nhận bị thay trong lúc chờ — không chốt hai lần
+      }
+      const wins = rs.map((r) => (r.result ? 1 : 2));
+      const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
+      if (reps.some((x) => !x)) { console.log("[dark-arena] biên bản engine sai dạng"); refund(); return E.server(); }
+      const isWin = wins.filter((x) => x === 1).length >= 2;
+      MATCH.take(S.getState(), "dark");
+      const row = settle(pend, wins, isWin);
+      if (row) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(row.id, i + 1, row, reps[i]);
+      if (row && pend.defRow) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(pend.defRow.id, i + 1, pend.defRow, reps[i]);
+      return {
+        skipReply: 0, useZip: 0, fightData1: reps[0], fightData2: reps[1], fightData3: reps[2],
+        isWin: isWin ? 1 : 0, settled: true, reward: {}, seeds, wins, note_id: row ? row.id : 0,
+        arena_request_id: p[2], foe_id: fid,
+      };
+    },
   };
 }
 
@@ -445,6 +495,7 @@ function report(params) {
   const st = S.getState();
   const foeId = Number(p[0]);
   const pend = MATCH.pending(st, "dark");
+  if (pend && pend.server) return E.fightExpired(); // T45: trận do SERVER chốt — client không áp thay
   if (pend && Number(pend.foeId) === foeId) {
     const wins = String(p[2] || "").split(",").map(Number).filter((x) => x === 1 || x === 2);
     if (wins.length !== TEAMS) return E.invalid("kết quả trận Lôi Đài phải có đúng 3 ván");

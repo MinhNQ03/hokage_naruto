@@ -63,7 +63,7 @@ const paramsOf = (m) => { try { return JSON.parse(m.params || "{}"); } catch (e)
 
   // ---------- 0. Hạng Đấu trường ≤ 200 (mới có dòng `arena_rank_box`) + vào Lôi Đài lấy hạng --------
   // Tài khoản mới: hạng Đấu trường ngẫu nhiên 2000–4000 (arena_ladder.js) ⇒ phải leo vào top 200 bằng
-  // một trận THẮNG THẬT (ArenaFight + ArenaFightReport như client báo kết quả).
+  // một trận THẮNG THẬT (ArenaFight do server chốt).
   const ownRank = async () => Number((((await s.ask("ArenaInfo", [])).data || {}).rank || {}).rank) || 0;
   let arenaRankVal = await ownRank();
   if (!(arenaRankVal > 0 && arenaRankVal <= 200)) {
@@ -72,10 +72,9 @@ const paramsOf = (m) => { try { return JSON.parse(m.params || "{}"); } catch (e)
       .find((x) => Number(x.rank) > 0 && Number(x.rank) < arenaRankVal);
     if (!row) throw new Error("bảng xếp hạng không có hàng nào để khiêu chiến");
     const foe = Number(row.fighter_id);
-    const f = await s.ask("ArenaFight", [foe, 1, "", "", 1]);
+    // T45: server mô phỏng + chốt ngay ở ArenaFight (MOCK_TEST=1: "WIN" ép thắng); không còn ArenaFightReport.
+    const f = await s.ask("ArenaFight", [foe, "FIGHT_SCENE", "", 2, 1, "WIN"]);
     if (f.error) throw new Error("ArenaFight: " + JSON.stringify(f.error));
-    const rep = await s.ask("ArenaFightReport", [foe, 1, 0]);
-    if (rep.error) throw new Error("ArenaFightReport: " + JSON.stringify(rep.error));
     arenaRankVal = await ownRank();
   }
   check(arenaRankVal > 0 && arenaRankVal <= 200, "hạng Đấu trường " + arenaRankVal + " (trong bảng arena_rank_box)");

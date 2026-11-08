@@ -480,12 +480,23 @@ const CASES = [
     }, params: (sign) => [sign, 1], anyGain: true, note: "cướp kho báu thắng: +vàng, +đồ (mỏ địch vừa tìm)" },
   { cmd: "ArenaFight", setup: () => { S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 }; return arenaFoe(0); }, params: (foe) => [foe], expect: { "_arena_fights": 1 }, anyGain: true, note: "đánh đấu trường: fightCount +1 (đã dùng 1 lượt), đặt CD 600 s, ghi lịch sử (đối thủ từ MatchFighters)" },
   // #47: kết quả client BÁO (ArenaFightReport) là chuẩn — hạng và lịch sử phải đổi theo nó.
+  // T45: ArenaFight nay do SERVER chốt (receipt.server = true) ⇒ báo cáo của client KHÔNG áp lại (18006, không
+  // đổi gì). Nhánh áp kết quả client báo còn cho biên nhận CŨ (phiên trước nâng cấp, không cờ server): giả lập
+  // bằng cách bỏ cờ `server` khỏi biên nhận vừa dựng.
+  { cmd: "ArenaFightReport", setup: () => {
+      S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 };
+      const foe = arenaFoe(0);
+      handlers.ArenaFight([foe, 1, "", "", 1]);
+      const pend = require(path.join(SERVER, "arena_match")).pending(S.getState(), "arena");
+      if (pend) delete pend.server;
+      return foe;
+    }, params: (foe) => [foe, 1, 0], anyGain: true, note: "biên nhận cũ (client tự chạy): báo thắng đổi hạng + ghi lịch sử (#47), đối thủ từ MatchFighters" },
   { cmd: "ArenaFightReport", setup: () => {
       S.arena.fight_count = 0; S.misc.chargesCd = { arena: 0, dark: 0 };
       const foe = arenaFoe(0);
       handlers.ArenaFight([foe, 1, "", "", 1]);
       return foe;
-    }, params: (foe) => [foe, 1, 0], anyGain: true, note: "báo thắng: đổi hạng + ghi lịch sử (#47), đối thủ từ MatchFighters" },
+    }, params: (foe) => [foe, 1, 0], errorOnly: true, note: "T45: biên nhận do server chốt -> báo cáo client bị từ chối 18006, không đổi hạng/lịch sử" },
   // #46: CD 600 s là mốc bắt đầu; chưa có CD thì từ chối (không trừ KC), đang chờ thì xoá bằng 50 KC.
   { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: 0, dark: 0 }; }, params: [], errorOnly: true, note: "chưa có thời gian chờ -> lỗi, không trừ KC" },
   { cmd: "ClearArenaFightCD", setup: () => { S.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; }, params: [], expect: { "attr.stone": -Number(GV.ARENA_CD_COST_STONE) }, negativeGain: ["_arena_cd"], note: "đang chờ -> xoá bằng ARENA_CD_COST_STONE (50 KC)" },

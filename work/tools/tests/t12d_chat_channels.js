@@ -298,10 +298,10 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
     const foe = mf[Object.keys(mf)[0]] || {};
     const foeId = Number(foe.fighter_id);
     const fight = await rpc(A.ws, "ArenaFight", [foeId, "FIGHT_SCENE", "", 2, 1]);
-    const report = await rpc(A.ws, "ArenaFightReport", [foeId, 1, 0]);
+    const report = { error: null }; // T45: server mô phỏng + chốt ngay ở ArenaFight, không còn ArenaFightReport
     const hist = (await rpc(A.ws, "ArenaFightHistory", [])).data.history || [];
     const recId = Number((hist[0] || {}).id);
-    check("A đánh một trận đấu trường thật, có dòng lịch sử để chia sẻ", !fight.error && !report.error && recId > 0,
+    check("A đánh một trận đấu trường thật, có dòng lịch sử để chia sẻ", !fight.error && (fight.data || {}).settled === true && recId > 0,
       "foe=" + foeId + " rec=" + recId + " err=" + JSON.stringify(fight.error || report.error || {}).slice(0, 80));
 
     // LsvChatSend ["", id] — đúng dạng pk/PkSharePopup.js:76 (nội dung rỗng + id biên bản).
