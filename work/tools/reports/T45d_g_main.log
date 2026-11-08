@@ -1,0 +1,20 @@
+== t45g_hybrid[main]: mock 9071 · schema t8899_t45gmai ==
+PASS  (1) ArenaFight trả local_fight:1 + server_settle:1, không biên bản — {"lf":1,"ss":1,"st":false}
+PASS  (1) reply nhỏ < 20 KB — 3251 byte
+PASS  (1) lượt trừ đúng 1 ngay lúc vào trận
+PASS  (2) KHÔNG gửi report: server tự chốt, lịch sử +1 sau 1821 ms (hoãn job 1500 ms)
+PASS  (2) hạng đổi 2098 → 1049 — now=1049
+PASS  (2) lượt vẫn đúng c0+1 (không trừ đôi) — 1
+PASS  (2) sau thoát/vào lại (nạp từ DB): lịch sử +1, hạng, lượt đều ĐÃ LƯU — hist=1 rank=1049
+PASS  (8) báo muộn (client nói THUA) ⇒ trả kết quả SERVER (thắng), không lỗi — {"isWin":1,"reward":{},"note_id":30931324,"replay":1}
+PASS  (8) báo lặp: vẫn đúng 1 dòng lịch sử (không chốt 2 lần) — 1
+PASS  (8) hạng không đổi thêm
+PASS  (3) report tới TRƯỚC job: reply bị giữ 1554 ms rồi trả kết quả SERVER (thắng) dù client báo thua — {"isWin":1,"reward":{},"note_id":30933046,"replay":1}
+PASS  (3) đúng 1 dòng lịch sử — 1
+PASS  (3) log '[battle] lệch client=0 server=1'
+PASS  (5) ngắt kết nối trước khi job xong ⇒ lịch sử +1 + hạng 481 đã vào DB — hist+1
+PASS  (6) đăng nhập lại KHI job đang chạy (lịch sử chưa có) rồi kết quả vẫn được chốt (+1 sau 1420 ms) — lúc vào lại hist+0
+PASS  (6) sau nạp lại từ DB: kết quả CÒN và thay đổi của phiên mới KHÔNG bị đè (KC 0 = 0) — hist+1 stone 0→0
+PASS  log '[battle] nền arena sim=… chờ=… hàng=…'
+
+TỔNG: 17 PASS / 0 FAIL

@@ -1,0 +1,10 @@
+== t45g_hybrid[nohold]: mock 9075 · schema t8899_t45gnoh ==
+PASS  (1) reply nhỏ < 20 KB — 3255 byte
+PASS  (1) lượt trừ đúng 1 ngay lúc vào trận
+PASS  (2) lượt vẫn đúng c0+1 (không trừ đôi) — 1
+PASS  (8) báo muộn (client nói THUA) ⇒ trả kết quả SERVER (thắng), không lỗi — {"isWin":1,"reward":{},"note_id":31060128,"replay":1}
+PASS  (8) báo lặp: vẫn đúng 1 dòng lịch sử (không chốt 2 lần) — 1
+PASS  (8) hạng không đổi thêm
+NEG-ĐỎ: (6) sau nạp lại từ DB: kết quả CÒN và thay đổi phiên mới KHÔNG bị đè — hist+1 stone 14900→14950
+
+TỔNG: 6 PASS / 0 FAIL

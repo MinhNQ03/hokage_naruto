@@ -556,6 +556,8 @@ function swapWin(st, kind, foeRank) {
 // Lượt + CD tiêu ngay lúc mở trận; mô phỏng lỗi/quá trần ⇒ hoàn lượt + CD, không đổi gì.
 const SIM = require("./battle/pool");
 const REPLAY = require("./arena_replay");
+const BG = require("./battle/bg_settle");
+const SYNC_REPLY = process.env.MOCK_TEST === "1" && process.env.BATTLE_SYNC_REPLY === "1";
 const parseRecs = (raw) => { try { const l = JSON.parse(raw); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 const boostRecs = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
 
@@ -610,7 +612,61 @@ function fight(st, kind, params) {
     out.def_heros = out["def_heros_1"];
     return out;
   };
+  receipt.charged = 1; // lượt + CD ĐÃ tính lúc mở trận ⇒ report() của client KHÔNG tính lần nữa (lỗi nhân đôi ở T45b)
   if (!SIM.usable()) return localReply();
+  // CHỈ MOCK_TEST=1: tham số 6 "WIN"/"LOSE" ép kết quả MỖI ván (đánh lại ván đó với chỉ số bên cần thắng x1000).
+  const force = process.env.MOCK_TEST === "1" ? String(p[5] || "") : "";
+  // 1v1 = 1 ván; 7v7 = tối đa 7 ván TUẦN TỰ (dừng khi một bên đủ 4) — mỗi ván một job, ván của người khác xen giữa được.
+  const runAll = async (opts) => {
+    const out = [];
+    let aw = 0, dw = 0;
+    for (let i = 0; i < rounds && aw < needed && dw < needed; i += 1) {
+      let r = await SIM.simulate({ atk: atkRecs[i], def: defRecs[i], seed: seeds[i] }, opts);
+      if ((force === "WIN" || force === "LOSE") && r.result !== (force === "WIN")) {
+        const want = force === "WIN";
+        r = await SIM.simulate(want ? { atk: boostRecs(atkRecs[i]), def: defRecs[i], seed: seeds[i] } : { atk: atkRecs[i], def: boostRecs(defRecs[i]), seed: seeds[i] }, opts);
+      }
+      out.push(r);
+      if (r.result) aw += 1; else dw += 1;
+    }
+    return out;
+  };
+  const refund = () => {
+    MATCH.take(st, key);
+    const m = S.miscGet("dayCounts", () => ({}));
+    m[k.dayKey] = Math.max(0, (Number(m[k.dayKey]) || 1) - 1);
+    LIVE.setCd(st, k.liveKind, prevCd);
+  };
+  // Chốt (chạy TRONG state người chơi). null = không áp được (biên bản sai dạng).
+  const apply = (rs) => {
+    if (!Array.isArray(rs) || !rs.length) return null;
+    const wins = rs.map((r) => (r.result ? 1 : 2));
+    const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
+    if (reps.some((x) => !x)) return null;
+    const isWin = wins.filter((x) => x === 1).length >= needed;
+    MATCH.take(st, key);
+    const row = settleResult(st, k, receipt, isWin, wins);
+    if (row) {
+      if (k.id === "1v1") REPLAY.put(row.id, row, reps[0]);
+      else reps.forEach((rec, i) => REPLAY.putRound(row.id, i + 1, row, rec));
+    }
+    if (receipt.defRow) {
+      if (k.id === "1v1") REPLAY.put(receipt.defRow.id, receipt.defRow, reps[0]);
+      else reps.forEach((rec, i) => REPLAY.putRound(receipt.defRow.id, i + 1, receipt.defRow, rec));
+    }
+    saveMyCard(st, k.id);
+    const lastKey = k.id === "1v1" ? "crossArenaLast" : "crossDarkArenaLast";
+    if (st.misc && st.misc[lastKey]) st.misc[lastKey].server = 1;
+    return { isWin: isWin ? 1 : 0, note_id: row ? row.id : 0, wins, reps };
+  };
+  // HYBRID (T45d): trả NGAY `local_fight` + `server_settle:1`; server mô phỏng NỀN rồi tự chốt (battle/bg_settle.js).
+  if (!SYNC_REPLY) {
+    const job = BG.start({ state: st, kind: key, foeId, receipt, run: runAll, refund,
+      apply: (rs) => { const x = apply(rs); return x && { isWin: x.isWin, note_id: x.note_id }; } });
+    if (!job) return localReply();
+    return Object.assign(localReply(), { server_settle: 1 });
+  }
+  // Chế độ TEST cũ (BATTLE_SYNC_REPLY=1 + MOCK_TEST): reply đồng bộ có biên bản — xem zz_arena.js.
   receipt.server = true; // biên nhận do SERVER chốt: ArenaFightReport của client KHÔNG được áp thay
   const toLocal = (why) => {
     console.log("[cross-arena] " + why + " — chuyển luồng client tự đánh");
@@ -619,56 +675,21 @@ function fight(st, kind, params) {
     pend.server = false;
     return localReply();
   };
-  // CHỈ MOCK_TEST=1: tham số 6 "WIN"/"LOSE" ép kết quả MỖI ván (đánh lại ván đó với chỉ số bên cần thắng x1000).
-  const force = process.env.MOCK_TEST === "1" ? String(p[5] || "") : "";
-  const runAll = async () => {
-    const out = [];
-    let aw = 0, dw = 0;
-    for (let i = 0; i < rounds && aw < needed && dw < needed; i += 1) {
-      let r = await SIM.simulate({ atk: atkRecs[i], def: defRecs[i], seed: seeds[i] });
-      if ((force === "WIN" || force === "LOSE") && r.result !== (force === "WIN")) {
-        const want = force === "WIN";
-        r = await SIM.simulate(want ? { atk: boostRecs(atkRecs[i]), def: defRecs[i], seed: seeds[i] } : { atk: atkRecs[i], def: boostRecs(defRecs[i]), seed: seeds[i] });
-      }
-      out.push(r);
-      if (r.result) aw += 1; else dw += 1;
-    }
-    return out;
-  };
-  const all = runAll();
+  const all = runAll({});
   all.catch(() => {});
-  const refund = () => {
-    MATCH.take(st, key);
-    const m = S.miscGet("dayCounts", () => ({}));
-    m[k.dayKey] = Math.max(0, (Number(m[k.dayKey]) || 1) - 1);
-    LIVE.setCd(st, k.liveKind, prevCd);
-  };
   return {
     __async: all,
     done: (rs, err) => {
       if (err || !Array.isArray(rs) || !rs.length) return toLocal("mô phỏng trận lỗi: " + (err && err.message));
       const pend = MATCH.pending(st, key);
       if (!pend || Number(pend.foeId) !== foeId || !Array.isArray(pend.seeds) || pend.seeds[0] !== seeds[0]) return E.fightExpired();
-      const wins = rs.map((r) => (r.result ? 1 : 2));
-      const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
-      if (reps.some((x) => !x)) return toLocal("biên bản engine sai dạng");
-      const isWin = wins.filter((x) => x === 1).length >= needed;
-      MATCH.take(st, key);
-      const row = settleResult(st, k, pend, isWin, wins);
-      if (row) {
-        if (k.id === "1v1") REPLAY.put(row.id, row, reps[0]);
-        else reps.forEach((rec, i) => REPLAY.putRound(row.id, i + 1, row, rec));
-      }
-      if (pend.defRow) {
-        if (k.id === "1v1") REPLAY.put(pend.defRow.id, pend.defRow, reps[0]);
-        else reps.forEach((rec, i) => REPLAY.putRound(pend.defRow.id, i + 1, pend.defRow, rec));
-      }
-      saveMyCard(st, k.id);
+      const x = apply(rs);
+      if (!x) return toLocal("biên bản engine sai dạng");
       const out = {
-        skipReply: 0, useZip: 0, isWin: isWin ? 1 : 0, settled: true, reward: {}, seed: seeds[0],
-        arena_request_id: p[4], foe_id: foeId, note_id: row ? row.id : 0, wins, rounds: rs.length,
+        skipReply: 0, useZip: 0, isWin: x.isWin, settled: true, reward: {}, seed: seeds[0],
+        arena_request_id: p[4], foe_id: foeId, note_id: x.note_id, wins: x.wins, rounds: rs.length,
       };
-      for (let i = 1; i <= k.teams; i += 1) out["fightData" + i] = i <= reps.length ? reps[i - 1] : "";
+      for (let i = 1; i <= k.teams; i += 1) out["fightData" + i] = i <= x.reps.length ? x.reps[i - 1] : "";
       return out;
     },
   };
@@ -759,10 +780,12 @@ function report(st, kind, params) {
   if (pend && pend.server) return E.fightExpired(); // T45: trận do SERVER chốt — client không áp thay
   if (pend && Number(pend.foeId) === foeId) {
     MATCH.take(st, key);
-    // Lượt + mốc chờ tính ở đây (kết quả THẬT), không phải lúc mở trận: bản client CHƯA có nhánh
-    // local_fight không chạy được trận nên không được mất lượt oan (xem đầu khối TRẬN).
-    S.bumpDayCount(k.dayKey);
-    LIVE.setCd(st, k.liveKind);
+    // Lượt + mốc chờ tính ở đây (kết quả THẬT) chỉ cho biên nhận KHÔNG phải do fight() mở (`charged` = đã tính lúc mở trận;
+    // T45b tính lần 2 ở đây là lỗi nhân đôi lượt).
+    if (!pend.charged) {
+      S.bumpDayCount(k.dayKey);
+      LIVE.setCd(st, k.liveKind);
+    }
     const row = settleResult(st, k, pend, isWin, null);
     const rec = REPLAY.validRecord ? REPLAY.validRecord(p[3], pend.seed, isWin) : null;
     if (row && rec) REPLAY.put(row.id, row, rec);
@@ -771,6 +794,7 @@ function report(st, kind, params) {
     return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: rec ? 1 : 0 };
   }
   const last = (st.misc || {})[k.id === "1v1" ? "crossArenaLast" : "crossDarkArenaLast"];
+  if (last && Number(last.foeId) === foeId && last.server) return { isWin: Number(last.isWin), reward: {} };
   if (last && Number(last.foeId) === foeId && Number(last.isWin) === (isWin ? 1 : 0)) return { isWin: isWin ? 1 : 0, reward: {} };
   return E.fightExpired();
 }

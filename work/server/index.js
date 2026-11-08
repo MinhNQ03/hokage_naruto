@@ -54,6 +54,7 @@ const TRACE_MS = (process.env.TRACE_LOGIN_MS === undefined || process.env.TRACE_
   ? 60000 : Number(process.env.TRACE_LOGIN_MS);
 // Lệnh được ghi [trace] kèm số gói push kể cả sau 60s đầu (bí kíp, đổi thưởng sự kiện).
 // T45b: lệnh trận PK do server mô phỏng — luôn có [trace] kèm sim=<ms chờ mô phỏng> bytes=<cỡ gói trả lời> để đo trên VPS.
+const BG = require("./battle/bg_settle");
 const SIM_CMDS = new Set(["ArenaFight", "DarkArenaFight", "CrossArenaFight", "CrossDarkArenaFight"]);
 const TRACE_CMDS = new Set(["UpgradeSecret", "WearSecret", "SwapSecrets", "ExchangeItem", "ActiveExchange", ...SIM_CMDS]);
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
@@ -315,6 +316,36 @@ const wss = new WebSocketServer({
     zlibDeflateOptions: { level: 3 },
   } : false,
 });
+// Kết thúc phiên của một nhân vật khi socket CUỐI rời đi (hoặc job nền cuối cùng của nó xong — T45d, bg_settle.js,
+// `rel` = S.releaseHold). Giữ nguyên thứ tự cũ: lưu thẻ đội thủ, dọn cờ tạm, ghi lần cuối, rồi nhả sổ online + persist.
+function sessionEnd(st, rel) {
+    // J98 (#168 phần offline): người chơi nâng ninja (trang bị/đá/bí kíp/nhẫn cụ/cấp/sao…) rồi THOÁT mà
+    // không mở lại Đấu trường thì thẻ đội thủ trong bảng xếp hạng vẫn là bản CŨ ⇒ người khác khiêu chiến
+    // lúc mình offline gặp chiến lực cũ (hero_snapshot.team đọc thẻ LADDER.cardOf khi offline). Ghi lại
+    // thẻ từ state CUỐI, TRƯỚC khi state rời S.onlineState. Lỗi ở đây KHÔNG được chặn đường thoát.
+    try { require("./handlers/zz_arena").saveMyCard(st); }
+    catch (e) { console.log("[arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
+    // J100: thẻ đội thủ Liên server (1v1 + 7v7) cũng phải là ảnh chụp MỚI nhất lúc thoát.
+    try { CROSS.saveAllCards(st); }
+    catch (e) { console.log("[cross-arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
+    // Bảng hạng tháp vô hạn/mở rộng: giữ tầng mới nhất của người vừa thoát (tower_rank.js).
+    try { TOWER_RANK.note(st); }
+    catch (e) { console.log("[tower_rank] không ghi được khi thoát: " + e.message); }
+    // Rớt mạng / đóng tab = cả cảnh chiến đấu, phòng raid và mỏ dở của nhân vật này đều mất. Phải GHI
+    // lại ngay: cờ nằm trong characters.data, không ghi thì lần đăng nhập sau nó "mọc" lại và khoá
+    // phòng raid/màn khác (đúng lỗi T3q3 mà script state_probe tìm ra).
+    const capBefore = persist.capture(st);
+    LIVE.clearFor(st);
+    persist.after(st, "Disconnect", [], capBefore);
+    // the last socket of a character drops it from the online registry (and its persist snapshot)
+    if (rel(st)) {
+      // T12u: chỉ xoá `online_at` SAU khi lần ghi cuối của phiên đã xuống DB. Trong lúc còn lần ghi
+      // đang chờ, admin phải tiếp tục thấy "đang online" để xếp hàng — nếu không nó ghi thẳng và lần
+      // ghi đang chờ của game sẽ ghi đè mất thay đổi của admin (#128).
+      persist.untrackAfter(st).then(() => adminNotify.onLastSocketGone(st));
+    }
+}
+BG.setEnd((st) => sessionEnd(st, S.releaseHold));
 wss.on("connection", (ws, req) => {
   // Server người chơi chọn: client gắn vào URL WebSocket (ServerInfo.js: "/rpc?sid=<id>") vì Login chỉ
   // gửi [userId, sessionKey, playerId]. Không có sid (tool/test cũ) thì Login dùng params[2] như trước.
@@ -335,31 +366,7 @@ wss.on("connection", (ws, req) => {
   ws.on("close", () => {
     adminNotify.untrack(ws);
     if (!ws._state) return LIVE.clearFor(null);
-    // J98 (#168 phần offline): người chơi nâng ninja (trang bị/đá/bí kíp/nhẫn cụ/cấp/sao…) rồi THOÁT mà
-    // không mở lại Đấu trường thì thẻ đội thủ trong bảng xếp hạng vẫn là bản CŨ ⇒ người khác khiêu chiến
-    // lúc mình offline gặp chiến lực cũ (hero_snapshot.team đọc thẻ LADDER.cardOf khi offline). Ghi lại
-    // thẻ từ state CUỐI, TRƯỚC khi state rời S.onlineState. Lỗi ở đây KHÔNG được chặn đường thoát.
-    try { require("./handlers/zz_arena").saveMyCard(ws._state); }
-    catch (e) { console.log("[arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
-    // J100: thẻ đội thủ Liên server (1v1 + 7v7) cũng phải là ảnh chụp MỚI nhất lúc thoát.
-    try { CROSS.saveAllCards(ws._state); }
-    catch (e) { console.log("[cross-arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
-    // Bảng hạng tháp vô hạn/mở rộng: giữ tầng mới nhất của người vừa thoát (tower_rank.js).
-    try { TOWER_RANK.note(ws._state); }
-    catch (e) { console.log("[tower_rank] không ghi được khi thoát: " + e.message); }
-    // Rớt mạng / đóng tab = cả cảnh chiến đấu, phòng raid và mỏ dở của nhân vật này đều mất. Phải GHI
-    // lại ngay: cờ nằm trong characters.data, không ghi thì lần đăng nhập sau nó "mọc" lại và khoá
-    // phòng raid/màn khác (đúng lỗi T3q3 mà script state_probe tìm ra).
-    const capBefore = persist.capture(ws._state);
-    LIVE.clearFor(ws._state);
-    persist.after(ws._state, "Disconnect", [], capBefore);
-    // the last socket of a character drops it from the online registry (and its persist snapshot)
-    if (S.releaseOnline(ws._state)) {
-      // T12u: chỉ xoá `online_at` SAU khi lần ghi cuối của phiên đã xuống DB. Trong lúc còn lần ghi
-      // đang chờ, admin phải tiếp tục thấy "đang online" để xếp hàng — nếu không nó ghi thẳng và lần
-      // ghi đang chờ của game sẽ ghi đè mất thay đổi của admin (#128).
-      persist.untrackAfter(ws._state).then(() => adminNotify.onLastSocketGone(ws._state));
-    }
+    sessionEnd(ws._state, S.releaseOnline);
   });
   ws.on("message", (raw) => {
     let pkg;

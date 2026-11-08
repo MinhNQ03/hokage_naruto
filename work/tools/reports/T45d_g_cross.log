@@ -1,0 +1,18 @@
+== t45gc_cross_server: mock 9077 · schema t8899_t45gc ==
+PASS  (1) 1v1: CrossArenaFight trả local_fight:1 + server_settle:1 — {"lf":1,"ss":1}
+PASS  (1) 1v1: reply nhỏ < 20 KB — 9427 byte
+PASS  (2) 1v1: KHÔNG gửi report, server tự chốt, lịch sử bên công +1 sau 2024 ms
+PASS  (2) 1v1 thắng người hạng cao hơn: hạng đổi (3288 → 3189)
+PASS  (8) 1v1 báo muộn ⇒ trả kết quả SERVER, không chốt lại — {"isWin":1,"reward":{},"note_id":31208339,"replay":1}
+PASS  (2) 1v1: người bị đánh (offline, server khác) nhận dòng 'bị đánh' + bị đổi hạng xuống
+PASS  (3) 1v1: report TRƯỚC job: reply giữ 1653 ms rồi trả kết quả SERVER — {"isWin":1,"reward":{},"note_id":31210188,"replay":1}
+PASS  (3) 1v1: đúng 1 dòng thêm
+FAIL  (1) 7v7: local_fight + server_settle, reply nhỏ — {"lf":1,"ss":1,"bytes":24515}
+PASS  (2) 7v7: server tự chốt (tới 4 ván tuần tự), lịch sử +1 sau 2026 ms
+PASS  (2) 7v7 thắng: đổi hạng (3466 → 2781)
+PASS  log '[battle] nền crossDark sim=… ván=4..7'
+PASS  log '[battle] nền cross sim=…'
+
+TỔNG: 12 PASS / 1 FAIL
+Chi tiết lỗi:
+ - (1) 7v7: local_fight + server_settle, reply nhỏ

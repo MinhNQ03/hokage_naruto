@@ -1,0 +1,18 @@
+== t45g_hybrid[nosettle]: mock 9074 · schema t8899_t45gnos ==
+NEG-ĐỎ: (1) ArenaFight trả local_fight:1 + server_settle:1, không biên bản — {"lf":1,"st":false}
+PASS  (1) reply nhỏ < 20 KB — 3237 byte
+PASS  (1) lượt trừ đúng 1 ngay lúc vào trận
+NEG-ĐỎ: (2) KHÔNG gửi report: server tự chốt, lịch sử +1 sau -1 ms (hoãn job 1500 ms)
+NEG-ĐỎ: (2) hạng đổi 3104 → 1730 — now=3104
+PASS  (2) lượt vẫn đúng c0+1 (không trừ đôi) — 1
+NEG-ĐỎ: (2) sau thoát/vào lại (nạp từ DB): lịch sử +1, hạng, lượt đều ĐÃ LƯU — hist=0 rank=3104
+FAIL  (8) báo muộn (client nói THUA) ⇒ trả kết quả SERVER (thắng), không lỗi — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+FAIL  (8) báo lặp: vẫn đúng 1 dòng lịch sử (không chốt 2 lần) — 0
+FAIL  (8) hạng không đổi thêm
+NEG-ĐỎ: (5) ngắt kết nối trước khi job xong ⇒ lịch sử +1 đã vào DB — hist+0
+
+TỔNG: 3 PASS / 3 FAIL
+Chi tiết lỗi:
+ - (8) báo muộn (client nói THUA) ⇒ trả kết quả SERVER (thắng), không lỗi
+ - (8) báo lặp: vẫn đúng 1 dòng lịch sử (không chốt 2 lần)
+ - (8) hạng không đổi thêm

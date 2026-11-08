@@ -66,6 +66,7 @@ log "================================================================"
 # ---- 0. DB migrations on ninja_test + test-build flags ----
 export PGDATABASE="${PGDATABASE:-ninja_test}"   # regress never touches the real "ninja" DB
 export MOCK_TEST=1                              # /__shutdown exists only in test builds
+export BATTLE_SYNC_REPLY="${BATTLE_SYNC_REPLY:-1}"   # T45d: test cũ dùng reply đồng bộ có biên bản; hybrid thật do t45g + click kiểm
 export MOCK_RESET="${MOCK_RESET:-1}"            # start from an empty test DB (db/reset.js refuses non *_test)
 log "== migrate (PGDATABASE=$PGDATABASE) =="
 MIG_OUT="$(cd "$SERVER" && node db/migrate.js 2>&1)"; MIG_RC=$?

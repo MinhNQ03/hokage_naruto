@@ -64,7 +64,7 @@ function spawn() {
     if (!cur || cur.id !== m.id) return;
     const job = cur; cur = null; clearTimeout(job.timer);
     if (m.error) { stats.errors++; job.reject(Object.assign(new Error('BATTLE_ERROR: ' + m.error), { code: 'BATTLE_ERROR' })); }
-    else { stats.done++; stats.msTotal += m.ms; job.resolve({ result: m.result, fightData: m.fightData, ms: m.ms }); }
+    else { stats.done++; stats.msTotal += m.ms; job.resolve({ result: m.result, fightData: m.fightData, ms: m.ms, waitMs: job.startedAt - job.queuedAt, queueLen: job.qlen }); }
     pump();
   });
   w.on('error', (e) => { if (worker === w) (state === 'loading' ? fail(e) : kill(e)); });
@@ -81,13 +81,19 @@ function kill(err) {
 function pump() {
   if (cur || !queue.length || !worker) return;
   const job = queue.shift();
+  if (job.waitTimer) clearTimeout(job.waitTimer);
+  job.startedAt = Date.now();
   cur = job;
   job.timer = setTimeout(() => {
     stats.timeouts++;
     console.log('[battle] quá trần ' + job.kind + ' ' + job.timeoutMs + 'ms (frame/bytes: chưa biết, worker bị giết giữa trận)');
     kill(Object.assign(new Error('BATTLE_TIMEOUT: trận quá ' + job.timeoutMs + ' ms'), { code: 'BATTLE_TIMEOUT' }));
   }, job.timeoutMs);
-  worker.postMessage({ id: job.id, atk: job.atk, def: job.def, seed: job.seed });
+  // CHỈ MOCK_TEST=1: BATTLE_TEST_SIM_MS làm mỗi trận "chạy" thêm N ms (dựng hàng đợi/job đang dở xác định cho test t45g).
+  const hold = process.env.MOCK_TEST === '1' ? Number(process.env.BATTLE_TEST_SIM_MS) || 0 : 0;
+  const w = worker;
+  const go = () => { if (worker === w && cur === job) w.postMessage({ id: job.id, atk: job.atk, def: job.def, seed: job.seed }); };
+  if (hold > 0) setTimeout(go, hold); else go();
 }
 
 // Khởi động sớm (gọi lúc server mở cổng) để trận đầu tiên không phải chờ nạp engine (~0,6 s).
@@ -98,10 +104,25 @@ function start() { if (!worker) spawn(); return ready; }
 function simulate(job, opts) {
   return new Promise((resolve, reject) => {
     if (state === 'failed' && !usable()) return reject(Object.assign(new Error('BATTLE_ERROR: engine hỏng: ' + lastError), { code: 'BATTLE_ERROR' }));
+    const o = opts || {};
+    // T45d: job NỀN (server chốt sau khi client đã tự đánh) có trần hàng đợi riêng + trần CHỜ: chờ quá `maxWaitMs`
+    // thì BỎ khỏi hàng (BATTLE_DROPPED) để client báo kết quả như luồng cũ, không chặn người khác.
+    if (o.maxQueue && queue.length >= o.maxQueue) return reject(Object.assign(new Error('BATTLE_BUSY: hàng đợi nền đầy (' + queue.length + ')'), { code: 'BATTLE_BUSY' }));
     if (queue.length >= QUEUE_MAX) return reject(Object.assign(new Error('BATTLE_BUSY: hàng đợi đầy'), { code: 'BATTLE_BUSY' }));
-    queue.push({ id: ++seq, kind: (job.atk ? job.atk.length : '?') + 'v' + (job.def ? job.def.length : '?'), atk: job.atk, def: job.def, seed: job.seed, resolve, reject, timeoutMs: (opts && opts.timeoutMs) || TIMEOUT_MS });
+    const item = { id: ++seq, kind: o.kind || ((job.atk ? job.atk.length : '?') + 'v' + (job.def ? job.def.length : '?')), atk: job.atk, def: job.def, seed: job.seed, resolve, reject,
+      timeoutMs: o.timeoutMs || TIMEOUT_MS, queuedAt: Date.now(), qlen: queue.length + (cur ? 1 : 0) };
+    if (o.maxWaitMs) {
+      item.waitTimer = setTimeout(() => {
+        const ix = queue.indexOf(item);
+        if (ix < 0) return;
+        queue.splice(ix, 1);
+        reject(Object.assign(new Error('BATTLE_DROPPED: chờ quá ' + o.maxWaitMs + ' ms'), { code: 'BATTLE_DROPPED' }));
+      }, o.maxWaitMs);
+      item.waitTimer.unref();
+    }
+    queue.push(item);
     if (!worker) spawn(); else pump();
   });
 }
 function shutdown() { const w = worker; worker = null; ready = null; if (w) return w.terminate(); return Promise.resolve(); }
-module.exports = { start, simulate, shutdown, stats, TIMEOUT_MS, usable, status: () => state };
+module.exports = { start, simulate, shutdown, stats, TIMEOUT_MS, usable, status: () => state, queueLength: () => queue.length + (cur ? 1 : 0) };

@@ -82,7 +82,7 @@ function buildTree(dir) {
   H.serverDir = path.join(TMP, "work/server");
   let s = null, s2 = null;
   try {
-    const svc = await H.startMock({ BATTLE_PRESTART: "1" });
+    const svc = await H.startMock({ BATTLE_PRESTART: "1", BATTLE_SYNC_REPLY: "0" }); // T45d: hybrid thật (như VPS)
     await sleep(2500); // engine nạp + trận mẫu
     const log = () => svc.logs.join("");
     check(/\[battle\] engine sẵn sàng: nạp \d+ms, trận mẫu \d+ms/.test(log()), "log khởi động có '[battle] engine sẵn sàng'", (log().match(/\[battle\][^\n]*/) || [""])[0]);
@@ -114,10 +114,12 @@ function buildTree(dir) {
       await c.ask("PlayerArenaInfo", [foe.fighter_id]);
       const r = await c.ask("ArenaFight", [foe.fighter_id, "FIGHT_SCENE", "", 2, "rq" + Date.now(), "WIN"]);
       const d = D(r);
-      check(!errOf(r) && d.settled === true && typeof d.fight_data === "string" && d.fight_data.length > 100 && !d.local_fight,
-        who + ": ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi)", JSON.stringify(errOf(r) || { s: d.settled, lf: d.local_fight, len: (d.fight_data || "").length }));
-      const h1 = (D(await c.ask("ArenaFightHistory", [])).history || []).length;
-      check(h1 === h0 + 1, who + ": lịch sử có dòng mới", h0 + " → " + h1);
+      check(!errOf(r) && d.local_fight === 1 && d.server_settle === 1 && JSON.stringify(r).length < 20000,
+        who + ": ArenaFight trả local_fight + server_settle, gói nhỏ (biên bản KHÔNG đi qua mạng)", JSON.stringify(errOf(r) || { lf: d.local_fight, ss: d.server_settle, bytes: JSON.stringify(r).length }));
+      // Server tự chốt NỀN: chờ lịch sử +1 (engine chạy từ cây giống VPS; bản âm: engine hỏng ⇒ không bao giờ có).
+      let h1 = h0;
+      for (let i = 0; i < 60 && h1 === h0; i += 1) { await sleep(250); h1 = (D(await c.ask("ArenaFightHistory", [])).history || []).length; }
+      check(h1 === h0 + 1, who + ": server tự chốt nền — lịch sử có dòng mới", h0 + " → " + h1);
       const info1 = D(await c.ask("ArenaInfo", []));
       check(Number((info1.rank || {}).rank) === Number(foe.rank) && Number(foe.rank) < my0, who + ": hạng đổi " + my0 + " → " + foe.rank, "now=" + ((info1.rank || {}).rank));
       check(Number(info1.fightCount) === c0 + 1, who + ": tiêu đúng 1 lượt");

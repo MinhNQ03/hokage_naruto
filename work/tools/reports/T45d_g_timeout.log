@@ -1,0 +1,10 @@
+== t45g_hybrid[timeout]: mock 9072 · schema t8899_t45gtim ==
+PASS  (4) job quá trần + client báo thắng ⇒ chốt theo CLIENT (isWin 1) — {"isWin":1,"reward":{},"note_id":30948025,"replay":0}
+PASS  (4) lịch sử +1, hạng đổi theo kết quả client — rank=2059
+PASS  (4) lượt trừ đúng 1
+PASS  (4) log quá trần/lỗi của job nền
+PASS  (4) vừa vào trận: lượt c+1
+PASS  (4) không ai báo trong thời gian chờ ⇒ HOÀN lượt, không lịch sử — count=1
+PASS  (4) ngắt kết nối khi job lỗi ⇒ hoàn lượt và ĐÃ LƯU DB — count=1
+
+TỔNG: 7 PASS / 0 FAIL

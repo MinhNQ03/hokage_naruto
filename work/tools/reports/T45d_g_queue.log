@@ -1,0 +1,9 @@
+== t45g_hybrid[queue]: mock 9073 · schema t8899_t45gque ==
+PASS  (7) 5 trận liền: cả 5 reply đều local_fight + server_settle — 3250,3254,3253,3255,3254
+PASS  (7) cả 5 report được trả lời (không treo) trong 14188 ms — 1,1,1,1,1
+PASS  (7) mỗi người đúng 1 dòng lịch sử (job bị bỏ vẫn chốt theo client) — 1,1,1,1,1
+INFO  [battle] nền arena bỏ: BATTLE_DROPPED: chờ quá 2500 ms pid=1 | [battle] nền arena bỏ: BATTLE_DROPPED: chờ quá 2500 ms pid=5 | [battle] nền arena sim=59ms chờ=2450ms hàng=4 ván=1 tổng=4963ms isWin=1 pid=2 | [battle] nền arena bỏ: BATTLE_DROPPED: chờ quá 2500 ms pid=4 | [battle] nền arena sim=27ms chờ=0ms hàng=0 ván=1 tổng=14166ms isWin=1 pid=3
+PASS  (7) log '[battle] nền arena bỏ' (job chờ quá trần hàng)
+PASS  (7) có job nền được server chốt
+
+TỔNG: 5 PASS / 0 FAIL

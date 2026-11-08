@@ -285,6 +285,26 @@ function registerOnline(state) {
   online.set(id, { state, sockets: 1 });
   return state;
 }
+// T45d: GIỮ nhân vật trong sổ online khi không còn socket nào (một "socket ảo") — trận Đấu trường/Lôi Đài/Liên server
+// do client tự đánh, server mô phỏng NỀN rồi mới chốt; người chơi có thể thoát/rớt mạng trước đó. Giữ nguyên MỘT state
+// sống (và snapshot persist) tới khi job xong ⇒ kết quả áp vào ĐÚNG state hiện hành, Login lại giữa chừng dùng chung state
+// này (như 2 tab), không bao giờ có bản nạp lại từ DB bị bản cũ ghi đè. Nhả bằng releaseOnline như socket thường.
+function holdOnline(state) {
+  const entry = online.get(Number(state && state.player && state.player.id) || 0);
+  if (!entry || entry.state !== state) return false;
+  entry.sockets += 1; entry.holds = (entry.holds || 0) + 1;
+  return true;
+}
+function releaseHold(state) {
+  const entry = online.get(Number(state && state.player && state.player.id) || 0);
+  if (entry && entry.holds) entry.holds -= 1;
+  return releaseOnline(state);
+}
+// Số socket THẬT (không tính "socket ảo" của job nền).
+function liveSockets(state) {
+  const entry = online.get(Number(state && state.player && state.player.id) || 0);
+  return entry ? entry.sockets - (entry.holds || 0) : 0;
+}
 // Returns true when the last socket of that character left (the caller then drops its persist state).
 function releaseOnline(state) {
   const id = Number(state && state.player.id) || 0;
@@ -638,7 +658,7 @@ module.exports = {
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
-  registerOnline, releaseOnline, onlineState, onlineView, onlineStates, onlineCount, markPlayed, hasPlayed,
+  registerOnline, releaseOnline, holdOnline, releaseHold, liveSockets, onlineState, onlineView, onlineStates, onlineCount, markPlayed, hasPlayed,
   get player() { return current.player; },
   get attr() { return current.attr; },
   get items() { return current.items; },

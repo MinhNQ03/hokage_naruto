@@ -43,6 +43,17 @@ module.exports = {
   // Kết quả THẬT. Lôi Đài (foe id 800001..810000) do dark_arena.report áp; đấu trường thường giữ nguyên.
   ArenaFightReport: (params = []) => {
     const foeId = Number(((params || [])[0]));
+    // T45d: có job NỀN của trận này (đang chạy / mới xong) ⇒ chốt theo kết quả SERVER (giữ reply tới khi job xong);
+    // job lỗi/bỏ/quá hạn ⇒ về đúng đường chốt-theo-client cũ của loại trận đó. Không chốt hai lần.
+    const BG = require("../battle/bg_settle");
+    const job = BG.find(S.currentPlayerId(), foeId);
+    if (job) {
+      const CROSS0 = require("../cross_arena");
+      const legacy = (pp) => (job.kind === "arena" ? ARENA.ArenaFightReport(pp) : job.kind === "dark" ? DA.report(pp)
+        : CROSS0.report(S.getState(), job.kind === "cross" ? "1v1" : "7v7", pp));
+      return BG.report(job, params, legacy, (pp) => (Number((pp || [])[1]) === 1 ? 1 : 0),
+        (j) => ({ isWin: j.result.isWin, reward: {}, note_id: j.result.note_id, replay: 1 }));
+    }
     // J100: biên nhận Liên server (1v1/7v7) đang mở cho đúng đối thủ này ⇒ áp hạng/lịch sử Liên server.
     const CROSS = require("../cross_arena");
     const pendKind = CROSS.pendingKind(S.getState(), foeId);

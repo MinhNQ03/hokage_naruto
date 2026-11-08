@@ -370,6 +370,8 @@ function atkDisplay(i) {
 // Kiểm đủ điều kiện (cấp, ≥15 ninja, giờ 0h–8h, lượt, CD, đối thủ) giữ NGUYÊN trong fightGate/dưới đây.
 const SNAP = require("./hero_snapshot");
 const SIM = require("./battle/pool");
+const BG = require("./battle/bg_settle");
+const SYNC_REPLY = process.env.MOCK_TEST === "1" && process.env.BATTLE_SYNC_REPLY === "1";
 function fight(params) {
   const { E } = require("./errors");
   const p = params || [];
@@ -426,6 +428,52 @@ function fight(params) {
     def_heros_3: JSON.stringify(recs.slice(TEAM_SIZE * 2, TEAM_SIZE * 3)),
   });
   if (!SIM.usable()) return localReply();
+  // CHỈ MOCK_TEST=1: tham số 2 "WIN"/"LOSE" ép kết quả CẢ 3 VÁN (đánh lại ván đó với chỉ số bên cần thắng x1000).
+  const force = process.env.MOCK_TEST === "1" ? String(p[1] || "") : "";
+  const boost = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
+  // MỖI ván một job trong hàng đợi (không chặn người khác lâu: ván của người khác xen giữa).
+  const runSims = (opts) => {
+    const sims = [];
+    for (let i = 0; i < TEAMS; i++) {
+      let sim = SIM.simulate({ atk: atkRecs[i], def: defRecs[i], seed: seeds[i] }, opts);
+      if (force === "WIN" || force === "LOSE") {
+        const want = force === "WIN";
+        const k = i;
+        sim = sim.then((r) => (r.result === want ? r : SIM.simulate(want ? { atk: boost(atkRecs[k]), def: defRecs[k], seed: seeds[k] } : { atk: atkRecs[k], def: boost(defRecs[k]), seed: seeds[k] }, opts)));
+      }
+      sims.push(sim);
+    }
+    const all = Promise.all(sims);
+    all.catch(() => {});
+    return all;
+  };
+  const refund = () => {
+    MATCH.take(S.getState(), "dark");
+    b.fightCount = Math.max(0, (Number(b.fightCount) || 1) - 1);
+    LIVE.setCd(S.getState(), "dark", prevCd);
+  };
+  // Chốt 3 ván (chạy TRONG state người chơi). null = không áp được (biên bản sai dạng).
+  const apply = (rs) => {
+    if (!rs || rs.length !== TEAMS) return null;
+    const wins = rs.map((r) => (r.result ? 1 : 2));
+    const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
+    if (reps.some((x) => !x)) return null;
+    const isWin = wins.filter((x) => x === 1).length >= 2;
+    MATCH.take(S.getState(), "dark");
+    const row = settle(receipt, wins, isWin);
+    if (row) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(row.id, i + 1, row, reps[i]);
+    if (row && receipt.defRow) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(receipt.defRow.id, i + 1, receipt.defRow, reps[i]);
+    if (S.misc.darkArenaLast) S.misc.darkArenaLast.server = 1;
+    return { isWin: isWin ? 1 : 0, note_id: row ? row.id : 0, wins, reps };
+  };
+  // HYBRID (T45d): trả NGAY `local_fight` + `server_settle:1`, server mô phỏng NỀN rồi tự chốt (battle/bg_settle.js).
+  if (!SYNC_REPLY) {
+    const job = BG.start({ state: S.getState(), kind: "dark", foeId: fid, receipt, run: runSims, refund,
+      apply: (rs) => { const x = apply(rs); return x && { isWin: x.isWin, note_id: x.note_id }; } });
+    if (!job) return localReply();
+    return Object.assign(localReply(), { server_settle: 1 });
+  }
+  // Chế độ TEST cũ (BATTLE_SYNC_REPLY=1 + MOCK_TEST): reply đồng bộ có biên bản — xem zz_arena.js.
   receipt.server = true;
   const toLocal = (why) => {
     console.log("[dark-arena] " + why + " — chuyển luồng client tự đánh");
@@ -434,45 +482,19 @@ function fight(params) {
     pend.server = false;
     return localReply();
   };
-  // CHỈ MOCK_TEST=1: tham số 2 "WIN"/"LOSE" ép kết quả CẢ 3 VÁN (đánh lại ván đó với chỉ số bên cần thắng x1000).
-  const force = process.env.MOCK_TEST === "1" ? String(p[1] || "") : "";
-  const boost = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
-  const sims = [];
-  for (let i = 0; i < TEAMS; i++) {
-    let sim = SIM.simulate({ atk: atkRecs[i], def: defRecs[i], seed: seeds[i] });
-    if (force === "WIN" || force === "LOSE") {
-      const want = force === "WIN";
-      const k = i;
-      sim = sim.then((r) => (r.result === want ? r : SIM.simulate(want ? { atk: boost(atkRecs[k]), def: defRecs[k], seed: seeds[k] } : { atk: atkRecs[k], def: boost(defRecs[k]), seed: seeds[k] })));
-    }
-    sims.push(sim);
-  }
-  const all = Promise.all(sims);
-  all.catch(() => {});
-  const refund = () => {
-    MATCH.take(S.getState(), "dark");
-    b.fightCount = Math.max(0, (Number(b.fightCount) || 1) - 1);
-    LIVE.setCd(S.getState(), "dark", prevCd);
-  };
   return {
-    __async: all,
+    __async: runSims({}),
     done: (rs, err) => {
       if (err || !rs || rs.length !== TEAMS) return toLocal("mô phỏng trận lỗi: " + (err && err.message));
       const pend = MATCH.pending(S.getState(), "dark");
       if (!pend || Number(pend.foeId) !== fid || !Array.isArray(pend.seeds) || pend.seeds.some((x, i) => Number(x) !== seeds[i])) {
         return E.fightExpired(); // biên nhận bị thay trong lúc chờ — không chốt hai lần
       }
-      const wins = rs.map((r) => (r.result ? 1 : 2));
-      const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
-      if (reps.some((x) => !x)) return toLocal("biên bản engine sai dạng");
-      const isWin = wins.filter((x) => x === 1).length >= 2;
-      MATCH.take(S.getState(), "dark");
-      const row = settle(pend, wins, isWin);
-      if (row) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(row.id, i + 1, row, reps[i]);
-      if (row && pend.defRow) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(pend.defRow.id, i + 1, pend.defRow, reps[i]);
+      const x = apply(rs);
+      if (!x) return toLocal("biên bản engine sai dạng");
       return {
-        skipReply: 0, useZip: 0, fightData1: reps[0], fightData2: reps[1], fightData3: reps[2],
-        isWin: isWin ? 1 : 0, settled: true, reward: {}, seeds, wins, note_id: row ? row.id : 0,
+        skipReply: 0, useZip: 0, fightData1: x.reps[0], fightData2: x.reps[1], fightData3: x.reps[2],
+        isWin: x.isWin, settled: true, reward: {}, seeds, wins: x.wins, note_id: x.note_id,
         arena_request_id: p[2], foe_id: fid,
       };
     },
@@ -535,7 +557,8 @@ function report(params) {
   }
   // Báo lặp cho ĐÚNG trận vừa áp: trả kết quả đã áp, không ghi thêm lần nữa.
   const last = st && st.misc ? st.misc.darkArenaLast : null;
-  if (last && Number(last.foeId) === foeId && Number(last.isWin) === (Number(p[1]) === 1 ? 1 : 0)) {
+  if (last && Number(last.foeId) === foeId && (last.server || Number(last.isWin) === (Number(p[1]) === 1 ? 1 : 0))) {
+    if (last.server) return { isWin: Number(last.isWin), reward: {} };
     return { isWin: Number(p[1]) === 1 ? 1 : 0, reward: {} };
   }
   return E.fightExpired();

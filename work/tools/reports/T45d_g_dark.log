@@ -1,0 +1,16 @@
+== t45gd_dark_server: mock 9076 · schema t8899_t45gd ==
+PASS  nhân vật offline trước khi dựng hồ sơ
+PASS  (1) DarkArenaFight trả local_fight:1 + server_settle:1 + 3 seed + đội thủ — {"lf":1,"ss":1}
+PASS  (1) reply nhỏ < 20 KB — 8998 byte
+PASS  (1) lượt trừ đúng 1 ngay lúc vào trận
+PASS  (2) KHÔNG gửi report: server tự chốt 3 ván, lịch sử +1 sau 2018 ms
+PASS  (2) hạng đổi 197 → 140 — now=140
+PASS  (2) lịch sử 3 cột thắng (ép WIN) — [1,1,1]
+PASS  (2) lượt vẫn đúng c0+1
+PASS  (8) báo muộn (client thua) ⇒ trả thắng của SERVER, vẫn 1 dòng lịch sử, hạng không đổi — {"isWin":1,"reward":{},"note_id":31163347,"replay":1}
+PASS  (3) report TRƯỚC job: reply bị giữ 1668 ms rồi trả kết quả SERVER (thắng) — {"isWin":1,"reward":{},"note_id":31165193,"replay":1}
+PASS  (3) đúng 1 dòng thêm + hạng 86 — hist=2 rank=86
+PASS  (5) ngắt kết nối trước khi job xong ⇒ lịch sử 3 dòng + hạng 57 ĐÃ vào DB — hist=3 rank=57
+PASS  log '[battle] nền dark sim=… ván=3'
+
+TỔNG: 13 PASS / 0 FAIL

@@ -61,7 +61,8 @@ class Harness {
   }
 
   env(extra) {
-    return Object.assign({}, process.env, {
+    // T45d: test cũ kiểm ngữ nghĩa chốt bằng reply đồng bộ có biên bản (BATTLE_SYNC_REPLY=1, chỉ MOCK_TEST); t45g/click dùng hybrid thật.
+    return Object.assign({ BATTLE_SYNC_REPLY: "1" }, process.env, {
       PGDATABASE: PORTS.testDatabase(), PGOPTIONS: this.pgoptions,
     }, extra);
   }
