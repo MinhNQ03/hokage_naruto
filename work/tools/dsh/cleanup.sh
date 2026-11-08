@@ -21,7 +21,11 @@ for d in "$W"/*/; do d=${d%/}; n=$(basename "$d"); [ -d "$d/.git" ] || continue;
     if [ $yes = 1 ]; then rm -rf -- "$d"; say "xoá $n"; else say "sẽ xoá $n"; fi
   else say "giữ $n (chưa gộp hoặc còn $dirty thay đổi)"; fi
 done
-for p in $(pgrep -x node; pgrep -f "chrome.*--remote-debugging-port=3[0-9]{4}"); do c=$(readlink /proc/$p/cwd 2>/dev/null); case "$c" in "$W"/*)
+# Node 24 đặt tên tiến trình "MainThread" ⇒ pgrep -x node bỏ sót (mock mồ côi sống mãi, 2026-11-08 ×3).
+# Node: CHỈ tắt khi thư mục làm việc đã bị xoá (" (deleted)") — không đụng mock của job đang chạy.
+for p in $(ps -eo pid=,comm= | awk '$2=="node"||$2=="MainThread"{print $1}'); do c=$(readlink /proc/$p/cwd 2>/dev/null); case "$c" in *" (deleted)")
+  if [ $yes = 1 ]; then kill "$p" 2>/dev/null; sleep 1; kill -0 "$p" 2>/dev/null && kill -9 "$p"; say "tắt mock mồ côi $p ($c)"; else say "sẽ tắt mock mồ côi $p ($c)"; fi;; esac; done
+for p in $(pgrep -f "chrome.*--remote-debugging-port=3[0-9]{4}"); do c=$(readlink /proc/$p/cwd 2>/dev/null); case "$c" in "$W"/*)
   if [ $yes = 1 ]; then kill "$p" 2>/dev/null; sleep 3; kill -0 "$p" 2>/dev/null && kill -9 "$p"; say "tắt tiến trình $p ($c)"; else say "sẽ tắt $p ($c)"; fi;; esac; done
 find "$HOME/.dsh-worker/jobs" -mindepth 1 -maxdepth 1 -type d -mtime +2 2>/dev/null | while read j; do
   if [ $yes = 1 ]; then rm -rf -- "$j"; say "xoá $j"; else say "sẽ xoá $j"; fi; done
