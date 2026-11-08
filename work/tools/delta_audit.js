@@ -530,7 +530,7 @@ const CASES = [
     params: (heroId) => [heroId, 1, 1], anyGain: true, note: "khảm bí kíp vào ô 1 của ninja (status/hero_id/pos)" },
   { cmd: "UnWearSecret", setup: () => { const l = secretRecs(); l[0].status = 1; l[0].hero_id = firstHero(); l[0].pos = 1; S.misc.secrets = l; },
     params: [1], anyGain: true, note: "tháo bí kíp khỏi ninja" },
-  { cmd: "SwapSecrets", setup: () => { const hs = Object.keys(S.heroes).map(Number); const l = secretRecs(); l[0].status = 1; l[0].hero_id = hs[0]; l[0].pos = 1; S.misc.secrets = l; return [hs[0], hs[1]]; },
+  { cmd: "SwapSecrets", setup: () => { const hs = Object.keys(S.heroes).map(Number); if (hs.length < 2) { const nid = hs.includes(10020) ? 10030 : 10020; S.heroes[nid] = S.newHero(nid, 10, 1); hs.push(nid); } const l = secretRecs(); l[0].status = 1; l[0].hero_id = hs[0]; l[0].pos = 1; S.misc.secrets = l; return [hs[0], hs[1]]; },
     params: (ids) => ids, anyGain: true, note: "T51: đổi bí kíp đang khảm giữa 2 ninja (chỉ đổi hero_id, như Wear/UnWearSecret — không tiền/đồ)" },
   { cmd: "UpgradeBaMen", params: [1], errorOnly: true, note: "chưa có dữ liệu bát môn -> lỗi" },
 
