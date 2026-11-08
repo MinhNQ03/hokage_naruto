@@ -363,10 +363,9 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
   };
   const fidA = await foeAt(2);
   check(fidA > 0, "E2 có đối thủ hạng 2 (fighter_id " + fidA + ")");
-  // T45: SERVER mô phỏng + chốt trận ngay ở ArenaFight (MOCK_TEST=1: tham số 6 "WIN" ép kết quả thắng).
-  const repA = await s.ask("ArenaFight", [fidA, "FIGHT_SCENE", "", 2, 1, "WIN"]);
-  check(!repA.error && (repA.data || {}).settled === true && Number((repA.data || {}).isWin) === 1,
-    "E3 thắng hạng 2 do server chốt ngay ở ArenaFight: " + JSON.stringify(repA.error || "ok"));
+  await s.ask("ArenaFight", [fidA, 1, "", "", 1]);
+  const repA = await s.ask("ArenaFightReport", [fidA, 1, 0]);
+  check(!repA.error, "E3 thắng hạng 2 bằng kết quả client báo: " + JSON.stringify(repA.error || "ok"));
   const w7 = await waitMail(s, (m) => typeOf(m) === 7 && kcOfMail(m) > 0);
   const climb = w7.hit[0] || {};
   check(w7.hit.length === 1 && kcOfMail(climb) === r0 - 2 && Number(climb.box_id) === 0,
@@ -390,7 +389,8 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
   await s.ask("ClearArenaFightCD", []);
   const nSeven0 = (await mails(s)).filter((m) => typeOf(m) === 7).length;
   const fidC = await foeAt(3);
-  await s.ask("ArenaFight", [fidC, "FIGHT_SCENE", "", 2, 1, "WIN"]);
+  await s.ask("ArenaFight", [fidC, 1, "", "", 1]);
+  await s.ask("ArenaFightReport", [fidC, 1, 0]);
   await sleep(700);
   const nSeven1 = (await mails(s)).filter((m) => typeOf(m) === 7).length;
   check(nSeven1 === nSeven0, "E6 đánh lại trong vùng đã từng đạt (hạng 2, đánh hạng 3): không có KC, không thư mới (" +
@@ -399,7 +399,8 @@ const OLD_MAIL_SIDE = oldMailSource("side_effects.js");
   // Hạng 2 → 1: leo ĐÚNG 1 bậc ⇒ 1 KC.
   await s.ask("ClearArenaFightCD", []);
   const fidB = await foeAt(1);
-  await s.ask("ArenaFight", [fidB, "FIGHT_SCENE", "", 2, 1, "WIN"]);
+  await s.ask("ArenaFight", [fidB, 1, "", "", 1]);
+  await s.ask("ArenaFightReport", [fidB, 1, 0]);
   const w1b = await waitMail(s, (m) => typeOf(m) === 7 && kcOfMail(m) === 1);
   check(w1b.hit.length === 1 && (await arenaMails()).filter((m) => kindOfMail(m).indexOf("arena_first_") === 0).length === 2 + want2k,
     "E7 hạng 2 → 1 = 1 KC (1 thư loại 7), mốc KHÔNG phát lại (" + w1b.hit.length + " thư, mốc " +

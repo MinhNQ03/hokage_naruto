@@ -85,15 +85,16 @@ async function login(name, pw) {
   check(foes1.length === 5 && foes1.every((f) => Number(f.rank) < rkNum),
     "MatchFighters: 5 đối thủ, đều hạng cao hơn mình (" + foes1.map((f) => f.rank).join(",") + " < " + rkNum + ")");
   const foe1 = foes1[0] || {};
-  const f1 = await A.ask("ArenaFight", [Number(foe1.fighter_id), 1, "", "", 1, "WIN"]);
+  const f1 = await A.ask("ArenaFight", [Number(foe1.fighter_id), 1, "", "", 1]);
   const d1 = D(f1);
-  // T45: SERVER mô phỏng trận (engine client trong worker) và chốt ngay: reply có biên bản `fight_data` + isWin +
-  // settled:true; không còn `local_fight`.
-  let d1Rep = null;
-  try { d1Rep = JSON.parse(d1.fight_data); } catch (e) { d1Rep = null; }
-  check(!errOf(f1) && !d1.local_fight && !d1.skipReply && d1.settled === true && d1.isWin === 1
-    && Number(d1.seed) > 0 && d1Rep && d1Rep.result === true && d1Rep.seed === d1.seed,
-    "ArenaFight trả biên bản do SERVER mô phỏng: settled:true, isWin=1, seed=" + d1.seed + ", fight_data khớp, KHÔNG local_fight");
+  // #117: server không có engine mô phỏng ⇒ cấp đội thủ + hạt giống để client chạy trận thật; KHÔNG
+  // được trả `isWin` (kết quả do chính trận đấu quyết định) và không trả bảng kết quả thẳng (skipReply).
+  let d1Heros = [];
+  try { d1Heros = JSON.parse(d1.def_heros || "[]"); } catch (e) { d1Heros = []; }
+  check(!errOf(f1) && d1.local_fight === 1 && !d1.skipReply && d1.isWin === undefined
+    && Number(d1.seed) > 0 && d1Heros.length > 0,
+    "ArenaFight trả trận cho client tự chạy: local_fight=1, seed=" + d1.seed + ", đội thủ " + d1Heros.length +
+    " ninja, KHÔNG có isWin do server đoán");
   const ai2 = await info(A);
   check(Number(ai2.fightCount) === 1 && Number(ai2.lastFightTime) > 0,
     "sau trận: fightCount=1, lastFightTime=" + ai2.lastFightTime + " (mốc bắt đầu chờ " + TIME_COLD + " s)");
@@ -117,7 +118,7 @@ async function login(name, pw) {
 
   // ---------- #47. kết quả client báo là CHUẨN: báo thắng ⇒ đổi hạng + ghi lịch sử ----------
   const before = await info(A);
-  const rankBefore = rkNum; // T45: hạng TRƯỚC trận (server đã chốt đổi hạng ngay ở ArenaFight)
+  const rankBefore = Number(before.rank.rank);
   const foeRank = Number(foe1.rank); // hạng của đối thủ vừa đánh (ô đầu MatchFighters)
   const rep = await A.ask("ArenaFightReport", [Number(foe1.fighter_id), 1, 0]);
   const after = await info(A);
@@ -141,7 +142,7 @@ async function login(name, pw) {
   for (let i = 0; i < DAILY_FIGHTS; i++) {
     await A.ask("ClearArenaFightCD", []);
     const fs = await foesOf(A);
-    await A.ask("ArenaFight", [Number((fs[0] || {}).fighter_id || 0), 1, "", "", i + 3, "WIN"]);
+    await A.ask("ArenaFight", [Number((fs[0] || {}).fighter_id || 0), 1, "", "", i + 3]);
   }
   await A.ask("ClearArenaFightCD", []);
   const overFoes = await foesOf(A); // đối thủ phải còn tồn tại: hạng vừa thắng giờ do chính A giữ
@@ -185,7 +186,7 @@ async function login(name, pw) {
     vsShown = Object.keys(mf).map((k) => mf[k]).find((x) => x && Number(x.fighter_id) === defId) || null;
   }
   check(!!vsShown, "đối thủ là NGƯỜI THẬT (id " + defId + ") xuất hiện trong danh sách đang hiện sau vài lần \"Đổi\"");
-  const vs = await atk.s.ask("ArenaFight", [defId, 1, "", "", 777, "WIN"]);
+  const vs = await atk.s.ask("ArenaFight", [defId, 1, "", "", 777]);
   const repDef = await atk.s.ask("ArenaFightReport", [defId, 1, 0]);
   const atkRankAfter = Number((await info(atk.s)).rank.rank);
   const defRankAfter = Number((await info(def.s)).rank.rank);

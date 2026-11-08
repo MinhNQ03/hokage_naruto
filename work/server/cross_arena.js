@@ -481,12 +481,7 @@ function historyInfo(st, kind, params) {
   // KHÔNG trả lỗi cho một lệnh chỉ-đọc.
   if (!row) return { history: { fight_data: "" } };
   let fightData = "";
-  try {
-    // T45: 7v7 có tối đa 7 biên bản / dòng (khoá theo ván, client gửi [id, ván]); 1v1 một biên bản ở đúng id.
-    const round = Number((Array.isArray(params) ? params : [])[1]) || 0;
-    const rd = k.id === "7v7" && round ? require("./arena_replay").roundData(id, round) : "";
-    fightData = rd || (require("./arena_replay").ownHistory(id) || {}).fight_data || "";
-  } catch (e) { fightData = ""; }
+  try { fightData = require("./arena_replay").ownHistory(id) || ""; } catch (e) { fightData = ""; }
   return { history: { fight_data: fightData, atk_name: row.atk_name, def_name: row.def_name } };
 }
 function clearCd(st, kind) {
@@ -550,15 +545,6 @@ function swapWin(st, kind, foeRank) {
   return { pid, myRank0: myRank, foeRank0: fr, foePid };
 }
 
-// T45: SERVER mô phỏng trận (1v1 = 1 ván; 7v7 = tối đa 7 ván, dừng khi một bên đủ 4 — CS_ShadowExplain_rule
-// điều 4, đúng cách client CrossArenaLive.decided) trong worker, chốt kết quả NGAY bằng settleResult, rồi trả
-// `fightData1..N` cho client PHÁT LẠI (nhánh replay có sẵn của CrossPKEmbattleView/CrossShadowEmbattleView).
-// Lượt + CD tiêu ngay lúc mở trận; mô phỏng lỗi/quá trần ⇒ hoàn lượt + CD, không đổi gì.
-const SIM = require("./battle/pool");
-const REPLAY = require("./arena_replay");
-const parseRecs = (raw) => { try { const l = JSON.parse(raw); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
-const boostRecs = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
-
 function fight(st, kind, params) {
   const k = kindOf(kind);
   const fail = open(st, k.id);
@@ -571,107 +557,24 @@ function fight(st, kind, params) {
   const allowed = fightAllowed(st, k.id);
   if (allowed) return allowed;
   const key = k.id === "1v1" ? "cross" : "crossDark";
-  const rounds = k.id === "1v1" ? 1 : k.teams;
-  const needed = Math.floor(rounds / 2) + 1;
-  // Đội CÔNG = cột 1..N của `lineupBag[1]` (client gửi CrossSetArenaLineup [1, đội1..N] ngay trước trận).
-  const atkCols = ((k.lineupBag(st) || {})[1] || []).map((c) => (Array.isArray(c) ? c : []));
-  const atkRecs = [], defRecs = [];
-  for (let i = 0; i < rounds; i += 1) {
-    // Chưa đặt đội công (lệnh gọi thẳng/audit): dùng ninja của mình theo thứ tự, như đội thủ mặc định (lineupsOf).
-    const own = Object.keys(st.heroes).map(Number);
-    const ids = (atkCols[i] || []).filter((id) => st.heroes[id]);
-    atkRecs.push(recsOf(st, ids.length ? ids : (atkCols.some((c) => c.length) ? [] : own.slice(i * k.teamSize, (i + 1) * k.teamSize))));
-    defRecs.push(SNAP.snapshotTeam(parseRecs(foe["def_heros_" + (i + 1)]), null));
-    if (!atkRecs[i].length) return E.invalid("Đội " + (i + 1) + " chưa có người");
-    if (!defRecs[i].length) return E.arenaFoe();
-  }
   MATCH.take(st, key);
   const board = boardFor(k.id, myLevel(st));
-  const seeds = [];
-  for (let i = 0; i < rounds; i += 1) seeds.push(1 + Math.floor(Math.random() * 2147483646));
+  const seed = 1 + Math.floor(Math.random() * 2147483646);
   const me = selfRow(st, k.id);
-  const prevCd = LIVE.cdAt(st, k.liveKind);
-  S.bumpDayCount(k.dayKey);
-  LIVE.setCd(st, k.liveKind);
-  const receipt = MATCH.arm(st, {
-    foeId, foeRank: Number(foe.rank) || 0, myRank: rankIn(board, S.currentPlayerId()), seed: seeds[0], seeds,
+  MATCH.arm(st, {
+    foeId, foeRank: Number(foe.rank) || 0, myRank: rankIn(board, S.currentPlayerId()), seed,
     atk: { fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon, heros: me["def_heros_1"] },
     foe: { fighter_id: foe.fighter_id, player_name: foe.player_name, player_lv: foe.player_lv, icon: foe.icon, win_count: foe.win_count, heros: foe["def_heros_1"] },
   }, key);
-  receipt.server = true; // biên nhận do SERVER chốt: ArenaFightReport của client KHÔNG được áp thay
-  // CHỈ MOCK_TEST=1: tham số 6 "WIN"/"LOSE" ép kết quả MỖI ván (đánh lại ván đó với chỉ số bên cần thắng x1000).
-  const force = process.env.MOCK_TEST === "1" ? String(p[5] || "") : "";
-  const runAll = async () => {
-    const out = [];
-    let aw = 0, dw = 0;
-    for (let i = 0; i < rounds && aw < needed && dw < needed; i += 1) {
-      let r = await SIM.simulate({ atk: atkRecs[i], def: defRecs[i], seed: seeds[i] });
-      if ((force === "WIN" || force === "LOSE") && r.result !== (force === "WIN")) {
-        const want = force === "WIN";
-        r = await SIM.simulate(want ? { atk: boostRecs(atkRecs[i]), def: defRecs[i], seed: seeds[i] } : { atk: atkRecs[i], def: boostRecs(defRecs[i]), seed: seeds[i] });
-      }
-      out.push(r);
-      if (r.result) aw += 1; else dw += 1;
-    }
-    return out;
+  const out = {
+    skipReply: 0, local_fight: 1, fight_data: "", seed, settled: false, reward: {},
+    arena_request_id: p[4], foe_id: foeId,
+    def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1, def_icon: Number(foe.icon) || 10010,
+    team_num: k.teams,
   };
-  const all = runAll();
-  all.catch(() => {});
-  const refund = () => {
-    MATCH.take(st, key);
-    const m = S.miscGet("dayCounts", () => ({}));
-    m[k.dayKey] = Math.max(0, (Number(m[k.dayKey]) || 1) - 1);
-    LIVE.setCd(st, k.liveKind, prevCd);
-  };
-  return {
-    __async: all,
-    done: (rs, err) => {
-      if (err || !Array.isArray(rs) || !rs.length) {
-        console.log("[cross-arena] mô phỏng trận lỗi: " + (err && err.message));
-        refund();
-        return E.server();
-      }
-      const pend = MATCH.pending(st, key);
-      if (!pend || Number(pend.foeId) !== foeId || !Array.isArray(pend.seeds) || pend.seeds[0] !== seeds[0]) return E.fightExpired();
-      const wins = rs.map((r) => (r.result ? 1 : 2));
-      const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
-      if (reps.some((x) => !x)) { console.log("[cross-arena] biên bản engine sai dạng"); refund(); return E.server(); }
-      const isWin = wins.filter((x) => x === 1).length >= needed;
-      MATCH.take(st, key);
-      const row = settleResult(st, k, pend, isWin, wins);
-      if (row) {
-        if (k.id === "1v1") REPLAY.put(row.id, row, reps[0]);
-        else reps.forEach((rec, i) => REPLAY.putRound(row.id, i + 1, row, rec));
-      }
-      if (pend.defRow) {
-        if (k.id === "1v1") REPLAY.put(pend.defRow.id, pend.defRow, reps[0]);
-        else reps.forEach((rec, i) => REPLAY.putRound(pend.defRow.id, i + 1, pend.defRow, rec));
-      }
-      saveMyCard(st, k.id);
-      const out = {
-        skipReply: 0, useZip: 0, isWin: isWin ? 1 : 0, settled: true, reward: {}, seed: seeds[0],
-        arena_request_id: p[4], foe_id: foeId, note_id: row ? row.id : 0, wins, rounds: rs.length,
-      };
-      for (let i = 1; i <= k.teams; i += 1) out["fightData" + i] = i <= reps.length ? reps[i - 1] : "";
-      return out;
-    },
-  };
-}
-
-// Áp kết quả MỘT trận (hạng đổi khi thắng người hạng cao hơn, số trận thắng, lịch sử hai bên) — dùng chung
-// cho đường server chốt (fight) và biên nhận cũ do client báo (report). Không tiêu lượt/CD ở đây.
-function settleResult(st, k, pend, isWin, wins) {
-  const board = boardFor(k.id, myLevel(st));
-  const myRank0 = rankIn(board, S.currentPlayerId());
-  let rankChange = 0;
-  if (isWin && Number(pend.foeRank) > 0 && myRank0 > Number(pend.foeRank)) {
-    const swap = swapWin(st, k.id, pend.foeRank);
-    if (swap) rankChange = myRank0 - Number(pend.foeRank);
-  }
-  if (isWin) miscOf(st, k.id).win_count = (Number(miscOf(st, k.id).win_count) || 0) + 1;
-  const w3 = k.id === "7v7" && Array.isArray(wins) ? [0, 1, 2].map((i) => wins[i] || 2) : null;
-  pend.defRow = defNote(pend, isWin, -rankChange, w3, Number(miscOf(st, k.id).win_count) || 0);
-  return MATCH.note(st, pend, isWin, rankChange, Number(miscOf(st, k.id).win_count) || 0, true, w3);
+  for (let i = 1; i <= k.teams; i += 1) { out["def_heros_" + i] = foe["def_heros_" + i] || "[]"; out["seed_" + i] = seed; }
+  out.def_heros = out["def_heros_1"];
+  return out;
 }
 
 // Dòng lịch sử "BỊ ĐÁNH" cho người bị đánh (có thể ở SERVER KHÁC): online → state sống của họ
@@ -740,14 +643,23 @@ function report(st, kind, params) {
   const isWin = Number(p[1]) === 1;
   const key = k.id === "1v1" ? "cross" : "crossDark";
   const pend = MATCH.pending(st, key);
-  if (pend && pend.server) return E.fightExpired(); // T45: trận do SERVER chốt — client không áp thay
   if (pend && Number(pend.foeId) === foeId) {
     MATCH.take(st, key);
     // Lượt + mốc chờ tính ở đây (kết quả THẬT), không phải lúc mở trận: bản client CHƯA có nhánh
     // local_fight không chạy được trận nên không được mất lượt oan (xem đầu khối TRẬN).
     S.bumpDayCount(k.dayKey);
     LIVE.setCd(st, k.liveKind);
-    const row = settleResult(st, k, pend, isWin, null);
+    const board = boardFor(k.id, myLevel(st));
+    const myRank0 = rankIn(board, S.currentPlayerId());
+    let rankChange = 0;
+    if (isWin && Number(pend.foeRank) > 0 && myRank0 > Number(pend.foeRank)) {
+      const swap = swapWin(st, k.id, pend.foeRank);
+      if (swap) rankChange = myRank0 - Number(pend.foeRank);
+    }
+    if (isWin) miscOf(st, k.id).win_count = (Number(miscOf(st, k.id).win_count) || 0) + 1;
+    pend.defRow = defNote(pend, isWin, -rankChange, null, Number(miscOf(st, k.id).win_count) || 0);
+    const row = MATCH.note(st, pend, isWin, rankChange, Number(miscOf(st, k.id).win_count) || 0, true);
+    const REPLAY = require("./arena_replay");
     const rec = REPLAY.validRecord ? REPLAY.validRecord(p[3], pend.seed, isWin) : null;
     if (row && rec) REPLAY.put(row.id, row, rec);
     if (pend.defRow && rec) REPLAY.put(pend.defRow.id, pend.defRow, rec);

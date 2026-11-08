@@ -203,14 +203,12 @@ async function main() {
 
   // ---- B2. MỘT trận như người chơi: mở trận (client tự chạy) rồi báo kết quả ----
   const foe = await ARENA.foeId((cmd, params) => A.ask(cmd, params));
-  // T45: server mô phỏng + chốt ở ArenaFight (settled:true, có seed + biên bản); ArenaFightReport chỉ trả kết quả đã chốt.
-  const f1 = await A.ask("ArenaFight", [foe, "FIGHT_SCENE", "", 2, 1]);
+  const f1 = await A.ask("ArenaFight", [foe, 1, "", "", 1]);
   const d1 = D(f1);
-  check(!errOf(f1) && d1.settled === true && Number(d1.seed) > 0 && typeof d1.fight_data === "string" && d1.fight_data.length > 0,
-    "[B2] ArenaFight do server mô phỏng + chốt (settled:true, seed=" + d1.seed + ", có biên bản)", JSON.stringify(errOf(f1) || {}));
+  check(!errOf(f1) && Number(d1.local_fight) === 1 && Number(d1.seed) > 0,
+    "[B2] ArenaFight mở trận (local_fight=1, seed=" + d1.seed + ") — luật #117 giữ nguyên", JSON.stringify(errOf(f1) || {}));
   const rep = await A.ask("ArenaFightReport", [foe, 1, 0]);
-  check(!errOf(rep) || (errOf(rep) && JSON.stringify(errOf(rep)).includes("18006")),
-    "[B2] ArenaFightReport sau trận đã chốt: trả kết quả đã chốt hoặc 18006, KHÔNG áp lần hai", JSON.stringify(errOf(rep) || {}));
+  check(!errOf(rep), "[B2] ArenaFightReport áp kết quả trận client vừa chạy", JSON.stringify(errOf(rep) || {}));
 
   // ---- B3. PkView ngay sau trận: 4/5 lượt + đếm ngược ----
   const ai1 = D(await A.ask("ArenaInfo", []));

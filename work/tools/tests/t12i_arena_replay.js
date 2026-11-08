@@ -147,55 +147,48 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map(
   const shown = await rowsOf(A);
   if (!shown.length) { console.log("FAIL  MatchFighters không trả đối thủ nào"); process.exit(1); }
   const foe = shown[0];
-  // T45: SERVER mô phỏng cả trận ở ArenaFight, chốt kết quả + lưu biên bản ngay (client không còn tự báo kết
-  // quả/biên bản; người chơi bấm "Thoát" giữa trận chỉ bỏ qua phần XEM — trận đã chốt, vẫn xem lại được).
   const f0 = await A.ask("ArenaFight", [Number(foe.fighter_id), "FIGHT_SCENE", "", 2, "t12i_skip"]);
   const d0 = D(f0);
-  check(!errOf(f0) && Number(d0.seed) > 0 && d0.settled === true,
-    "mở trận Đấu trường (server mô phỏng + chốt ngay), seed=" + d0.seed);
-  const rec = String(d0.fight_data || "");
-  let recObj = null;
-  try { recObj = JSON.parse(rec); } catch (e) { /* */ }
-  check(recObj && recObj.arena_protocol === 2 && recObj.maxframetime > 0 && recObj.result === (Number(d0.isWin) === 1) &&
-    recObj.seed === d0.seed,
-    "reply mang biên bản của engine, nhất quán: result=" + (recObj && recObj.result) + " = isWin " + d0.isWin +
-    ", maxframetime " + (recObj && recObj.maxframetime));
+  check(!errOf(f0) && Number(d0.seed) > 0, "mở trận Đấu trường (client tự chạy), seed=" + d0.seed);
+  const rec = withHeader(fix, d0.seed, false);
+  check(rec.length > 50000 && Number(JSON.parse(rec).maxframetime) === fix.f.maxframetime,
+    "biên bản gửi kèm báo cáo giữ nguyên phần engine ghi (" + rec.length + " ký tự, maxframetime " +
+    JSON.parse(rec).maxframetime + ")");
+  const rep = await A.ask("ArenaFightReport", [Number(foe.fighter_id), 0, Number(d0.seed), rec]);
+  check(!errOf(rep) && Number(D(rep).isWin) === 0 && Number(D(rep).replay) === 1,
+    "trận BỎ QUA giữa trận vẫn báo được kết quả + biên bản: " + JSON.stringify(errOf(rep) || D(rep)).slice(0, 90));
   const h = await hist(A);
-  check(h.length === 1 && Number(h[0].is_atk_win) === Number(d0.isWin),
-    "lịch sử có dòng của trận vừa đánh NGAY sau reply (is_atk_win=" + (h[0] && h[0].is_atk_win) + " = isWin) — n=" + h.length);
-  const noteId = Number(d0.note_id) || Number(h[0].id);
+  check(h.length === 1 && Number(h[0].is_atk_win) === 0,
+    "lịch sử có dòng của trận vừa bỏ (is_atk_win=0) — n=" + h.length);
+  const noteId = Number(D(rep).note_id) || Number(h[0].id);
   const got = D(await A.ask("GetChatFightData", [noteId])).history;
   check(got && typeof got === "object" && typeof got.fight_data === "string" && got.fight_data === rec,
-    "Lịch sử → xem lại trả ĐÚNG biên bản trận đã chốt (history.fight_data == reply.fight_data, " +
+    "Lịch sử → xem lại trả ĐÚNG biên bản của trận bỏ qua (history.fight_data == biên bản đã gửi, " +
     (got && got.fight_data ? String(got.fight_data).length : 0) + " ký tự)");
   check(Number(got.def_id) === Number(foe.fighter_id) && Number(got.atk_id) > 0,
     "biên bản xem lại gắn đúng hai bên (atk_id=" + got.atk_id + ", def_id=" + got.def_id + ")");
+  // Kết quả phát lại = kết quả đã báo (xem lại ra đúng trận, cùng kết quả)
   const replayObj = JSON.parse(got.fight_data);
-  check(replayObj.result === (Number(d0.isWin) === 1) && replayObj.arena_protocol === 2 && replayObj.maxframetime === recObj.maxframetime,
-    "biên bản phát lại mang ĐÚNG kết quả/độ dài trận (result=" + replayObj.result + ", protocol=2, maxframetime=" + replayObj.maxframetime + ")");
-  // Client cố báo kết quả/biên bản GIẢ (fixture bỏ qua) cho trận đã chốt: KHÔNG được ghi đè kết quả hay biên bản.
-  const forged = withHeader(fix, d0.seed, Number(d0.isWin) !== 1);
-  const repF = await A.ask("ArenaFightReport", [Number(foe.fighter_id), Number(d0.isWin) === 1 ? 0 : 1, Number(d0.seed), forged]);
-  check(errOf(repF) ? Number(errOf(repF).code) === E_EXPIRED : Number(D(repF).isWin) === Number(d0.isWin),
-    "báo kết quả GIẢ cho trận đã chốt: bị 18006 hoặc chỉ trả kết quả đã chốt (không áp lại): " +
-    JSON.stringify(errOf(repF) || D(repF)).slice(0, 90));
-  const gotF = D(await A.ask("GetChatFightData", [noteId])).history;
-  check((await hist(A)).length === 1 && gotF && gotF.fight_data === rec,
-    "sau báo cáo giả: lịch sử vẫn 1 dòng, biên bản lưu không bị đổi");
+  check(replayObj.result === false && replayObj.arena_protocol === 2 && replayObj.maxframetime === fix.f.maxframetime,
+    "biên bản phát lại mang ĐÚNG kết quả/độ dài trận (result=false, protocol=2, maxframetime=" + replayObj.maxframetime + ")");
 
-  // ---------------------------------------------------------------- 3. #119: `history` luôn là OBJECT
-  // `history` phải là OBJECT với `fight_data` (KHÔNG phải chuỗi như trước: chuỗi làm client ném TypeError).
+  // ---------------------------------------------------------------- 3. #119: trận KHÔNG có biên bản
+  // (bản cũ: bỏ qua giữa trận ⇒ server không lưu được gì). `history` phải là OBJECT với `fight_data` rỗng
+  // — KHÔNG phải chuỗi rỗng như trước (chuỗi làm client ném TypeError).
   await A.ask("ClearArenaFightCD", []);
   const shown2 = await rowsOf(A);
   const foe2 = shown2[0];
-  const f1 = await A.ask("ArenaFight", [Number(foe2.fighter_id), "FIGHT_SCENE", "", 2, "t12i_second"]);
-  check(!errOf(f1) && D(f1).settled === true && String(D(f1).fight_data || "").length > 0,
-    "trận thứ hai cũng do server chốt kèm biên bản");
+  const f1 = await A.ask("ArenaFight", [Number(foe2.fighter_id), "FIGHT_SCENE", "", 2, "t12i_norep"]);
+  check(!errOf(f1), "mở trận thứ hai (sẽ báo kết quả KHÔNG kèm biên bản)");
+  const rep2 = await A.ask("ArenaFightReport", [Number(foe2.fighter_id), 0, Number(D(f1).seed)]);
+  check(!errOf(rep2) && Number(D(rep2).replay) === 0,
+    "báo kết quả KHÔNG có biên bản: kết quả vẫn áp, replay=0 (server không bịa replay)");
   const h2 = await hist(A);
-  const note2 = Number(D(f1).note_id) || Number(h2[0].id);
+  const note2 = Number(D(rep2).note_id) || Number(h2[0].id);
   const got2 = D(await A.ask("GetChatFightData", [note2])).history;
-  check(got2 && typeof got2 === "object" && got2.fight_data === D(f1).fight_data,
-    "`history` là OBJECT với fight_data = biên bản trận hai — typeof=" + (typeof got2));
+  check(got2 && typeof got2 === "object" && got2.fight_data === "",
+    "trận KHÔNG có biên bản: `history` là OBJECT với fight_data rỗng (không phải chuỗi rỗng) — " +
+    "typeof=" + (typeof got2) + ", fight_data=" + JSON.stringify(got2 && got2.fight_data));
   check(typeof got2 !== "string",
     "#119 ĐỐI CHỨNG ÂM: reply kiểu CŨ (`history: \"\"`) sẽ làm client đọc `history.fight_data` = undefined ⇒ " +
     "getVideoBattleRecData(undefined) ném TypeError ⇒ toast \"Có lỗi khi hiển thị dữ liệu, vui lòng thử lại\"");

@@ -86,9 +86,10 @@ function boxReward(conf, boxId) {
     const row = rows.slice().sort((a, b) => Number(a.rank) - Number(b.rank)).find((x) => Number(x.rank) > 0 && Number(x.rank) < mine);
     if (!row) throw new Error("bảng xếp hạng không có hàng nào để khiêu chiến");
     const foe = Number(row.fighter_id);
-    // T45: server mô phỏng + chốt ngay ở ArenaFight (MOCK_TEST=1: "WIN" ép thắng); không còn ArenaFightReport.
-    const f = await s.ask("ArenaFight", [foe, "FIGHT_SCENE", "", 2, 1, "WIN"]);
+    const f = await s.ask("ArenaFight", [foe, 1, "", "", 1]);
     if (f.error) throw new Error("ArenaFight: " + JSON.stringify(f.error));
+    const rep = await s.ask("ArenaFightReport", [foe, 1, 0]);
+    if (rep.error) throw new Error("ArenaFightReport: " + JSON.stringify(rep.error));
     mine = Number(((await s.ask("ArenaInfo", [])).data || {}).rank.rank) || 0;
     return mine;
   };
