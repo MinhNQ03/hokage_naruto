@@ -9,6 +9,7 @@
 // PlayerArenaInfo); hạng/lịch sử chỉ được áp khi client báo kết quả THẬT ở ArenaFightReport
 // [fighter_id, isWin, seed, biên bản] ⇒ test phải đánh RỒI báo, không còn đọc kết quả ngay từ ArenaFight.
 // Chạy trong tiến trình (không cần mock / DB): node work/tools/tests/t12e_arena_foe_fightable.js
+process.env.MOCK_TEST = "1"; // T45: tham số thứ 6 "WIN" ép kết quả (chỉ MOCK_TEST)
 const path = require("path");
 const SERVER = path.join(__dirname, "../../server");
 const S = require(path.join(SERVER, "state"));
@@ -93,20 +94,22 @@ LADDER.setRank(A, ghostRank);                // A giữ đúng hạng vừa hi�
 check(LADDER.holder(ghostRank) === A && !LADDER.cardOf(A) && !S.onlineState(A),
   "A giữ hạng " + ghostRank + " + offline + chưa có thẻ ⇒ danh sách người khác vẫn vẽ NPC " + ghostId);
 
+(async () => {
 const inv0 = invariants();
 const ranks0 = Object.keys(LADDER.bag().byRank).sort().join(",");
-const open = call("ArenaFight", [ghostId, 1, "", "", 1]);
-check(!isErr(open) && Number(open.local_fight) === 1 && Number(open.settled) === 0,
-  "B vào trận với NPC " + ghostId + " (hạng " + ghostRank + " của A): server giao trận cho client chạy, CHƯA áp kết quả",
-  JSON.stringify(open.error || { seed: open.seed, foe_id: open.foe_id }));
+// T45: ArenaFight trả {__async, done}: server mô phỏng (worker) rồi `done` chốt kết quả — đúng như index.js làm.
+const resolveAsync = async (r) => (r && r.__async ? r.done(await r.__async.then((v) => v, () => null), null) : r);
 // Kế toán cho người bị đổi chỗ đi qua persist.editOther ⇒ bắt đích của lời gọi đó.
 const writes = [];
 const origEditOther = persist.editOther;
 persist.editOther = function (id) { writes.push(Number(id)); return origEditOther.apply(persist, arguments); };
-let won;
-try { won = call("ArenaFightReport", [ghostId, 1, Number(open.seed) || 0]); }
-finally { persist.editOther = origEditOther; }
-check(!isErr(won), "B báo THẮNG ở ArenaFightReport cho đúng trận vừa mở", JSON.stringify(won.error || { isWin: won.isWin }));
+const open = await resolveAsync(call("ArenaFight", [ghostId, 1, "", "", 1, "WIN"]));
+check(!isErr(open) && open.settled === true && Number(open.isWin) === 1 && !open.local_fight,
+  "B vào trận với NPC " + ghostId + " (hạng " + ghostRank + " của A): server mô phỏng + CHỐT THẮNG ngay",
+  JSON.stringify(open.error || { seed: open.seed, isWin: open.isWin }));
+persist.editOther = origEditOther;
+const won = call("ArenaFightReport", [ghostId, 1, Number(open.seed) || 0]);
+check(!isErr(won), "client báo lại THẮNG đã chốt: trả kết quả đã chốt, không áp lại", JSON.stringify(won.error || { isWin: won.isWin }));
 check(LADDER.rankOf(B) === ghostRank && LADDER.holder(ghostRank) === B,
   "thắng ⇒ B lên hạng " + ghostRank + " (hạng cũ của chính mình " + B_RANK + " để trống cho A)", JSON.stringify({ b: LADDER.rankOf(B) }));
 check(LADDER.rankOf(A) === B_RANK && LADDER.holder(B_RANK) === A,
@@ -141,3 +144,4 @@ check(errCode(npcOfC) === 20003, "hạng " + cRank + " do C (có thẻ) giữ �
 
 console.log("\n== t12e_arena_foe_fightable: " + pass + " PASS, " + fail + " FAIL ==");
 process.exit(fail ? 1 : 0);
+})();

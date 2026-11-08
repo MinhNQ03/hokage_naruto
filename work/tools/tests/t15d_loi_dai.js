@@ -269,15 +269,17 @@ let clock = at(15, 0);
     const foeId = Number(Object.values(HANDLERS.MatcDarkhFighters([]))[0].player_id);
     // J64 (#139): trận Lôi Đài do CHÍNH CLIENT chạy như Đấu trường thường (#117) — server trả
     // `local_fight` + 3 seed + 3 đội thủ đầy đủ chỉ số, tiêu 1 lượt và đặt CD, KHÔNG sinh replay giả.
+    // T45: server mô phỏng 3 ván trong worker (handler trả {__async, done}) — ở đây chỉ kiểm phần ĐỒNG BỘ
+    // (đủ điều kiện, tiêu 1 lượt + đặt CD, biên nhận do server chốt); kết quả/biên bản: t45c_dark_server.js.
     const fight = HANDLERS.DarkArenaFight([foeId]);
     const df = fight && !errOf(fight) ? fight : {};
-    const seeds = Array.isArray(df.seeds) ? df.seeds : [];
-    const defs = [df.def_heros_1, df.def_heros_2, df.def_heros_3].map((x) => parse(x) || []);
-    H.check("C2 đánh trận: giao trận cho client tự chạy (local_fight, 3 seed, 3 đội thủ đủ chỉ số), KHÔNG giả replay",
-      !errOf(fight) && Number(df.local_fight) === 1 && Number(df.skipReply) === 0 && seeds.length === 3
-      && seeds.every((x) => Number(x) > 0) && defs.every((x) => x.length > 0)
-      && Number(good.misc.darkArena.fightCount) === 1 && Number((good.misc.chargesCd || {}).dark) > 0,
-      JSON.stringify(errOf(fight) || { seeds, defs: defs.map((x) => x.length) }));
+    const pend = (good.misc.darkArenaPending) || {};
+    H.check("C2 đánh trận: handler giao cho worker mô phỏng 3 ván (__async), đã tiêu 1 lượt + đặt CD, biên nhận 3 seed do server chốt",
+      !errOf(fight) && !!df.__async && typeof df.done === "function"
+      && Number(good.misc.darkArena.fightCount) === 1 && Number((good.misc.chargesCd || {}).dark) > 0
+      && pend.server === true && Array.isArray(pend.seeds) && pend.seeds.length === 3,
+      JSON.stringify(errOf(fight) || { async: !!df.__async, seeds: pend.seeds }));
+    if (df.__async) df.__async.catch(() => {});
     clock = at(3);
     const closed = HANDLERS.DarkArenaFight([foeId]);
     H.check("C3 0h–8h không khiêu chiến được (điều 12) ⇒ mã 20008 (error_20008 của client)",

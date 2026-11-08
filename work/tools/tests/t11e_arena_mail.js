@@ -92,8 +92,8 @@ const ARENA_BOX = (rank) => {
   const row2 = await rowAt(2);
   const fid2 = Number(row2.fighter_id);
   check(fid2 > 0, "ArenaRank có hàng hạng 2 để khiêu chiến (fighter_id " + fid2 + ")");
-  const f1 = await s.ask("ArenaFight", [fid2, 1, "", "", 1]);
-  check(!f1.error, "ArenaFight hạng 2 chạy được (trận đầu tiên)");
+  const f1 = await s.ask("ArenaFight", [fid2, 1, "", "", 1, "WIN"]);
+  check(!f1.error, "ArenaFight hạng 2 chạy được (trận đầu tiên)", JSON.stringify(Object.assign({}, f1.data, { fight_data: String((f1.data || {}).fight_data).length })));
   const rep = await s.ask("ArenaFightReport", [fid2, 1, 0]);
   check(!rep.error, "ArenaFightReport [" + fid2 + ", 1] = thắng theo kết quả client báo: " + JSON.stringify(rep.error || "ok"));
 
@@ -127,7 +127,7 @@ const ARENA_BOX = (rank) => {
   const row3 = await rowAt(3);
   const fid3 = Number(row3.fighter_id);
   const nSev0 = (await mails(s)).filter((m) => typeOf(m) === 7).length;
-  await s.ask("ArenaFight", [fid3, 1, "", "", 1]);
+  await s.ask("ArenaFight", [fid3, 1, "", "", 1, "WIN"]);
   await s.ask("ArenaFightReport", [fid3, 1, 0]);
   await sleep(600);
   const nSev1 = (await mails(s)).filter((m) => typeOf(m) === 7).length;
@@ -136,7 +136,7 @@ const ARENA_BOX = (rank) => {
   await s.ask("ClearArenaFightCD", []);
   const row1 = await rowAt(1);
   const fid1 = Number(row1.fighter_id);
-  await s.ask("ArenaFight", [fid1, 1, "", "", 1]);
+  await s.ask("ArenaFight", [fid1, 1, "", "", 1, "WIN"]);
   const rep2 = await s.ask("ArenaFightReport", [fid1, 1, 0]);
   check(!rep2.error, "thắng người giữ hạng 1: " + JSON.stringify(rep2.error || "ok"));
   const w1b = await waitMail(s, (m) => typeOf(m) === 7 && kcOf(m) === 1);
@@ -178,7 +178,7 @@ const ARENA_BOX = (rank) => {
   const r2s = Number(info2.rank && info2.rank.rank);
   const rowS2 = ranksOf((await s2.ask("ArenaRank", [])).data).find((x) => Number(x.rank) === 2) || {};
   const fidS2 = Number(rowS2.fighter_id);
-  await s2.ask("ArenaFight", [fidS2, 1, "", "", 1]);
+  await s2.ask("ArenaFight", [fidS2, 1, "", "", 1, "WIN"]);
   const repS2 = await s2.ask("ArenaFightReport", [fidS2, 1, 0]);
   check(!repS2.error, "server 2: thắng hạng 2 = " + JSON.stringify(repS2.error || "ok"));
   const wS2 = await waitMail(s2, (m) => typeOf(m) === 7 && kcOf(m) > 0);

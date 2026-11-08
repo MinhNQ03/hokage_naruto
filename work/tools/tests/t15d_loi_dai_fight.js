@@ -77,7 +77,7 @@ const replayOf = (seed, isWin, tag) => JSON.stringify({ bm: "t15d_" + tag, resul
 (async () => {
   console.log("== t15d_loi_dai_fight: mock " + H.mockPort + " · schema " + SCHEMA + " · DB " + DB + " ==");
   await H.prepare();
-  await H.startMock();
+  await H.startMock({ MOCK_DARK_HOUR: "15" });
 
   const stamp = Date.now();
   const user = "t15dfight_" + stamp;
@@ -119,42 +119,32 @@ const replayOf = (seed, isWin, tag) => JSON.stringify({ bm: "t15d_" + tag, resul
   check(rank0 > 0 && foeId1 > 800000 && foeRank1 > 0 && foeRank1 < rank0,
     "màn Lôi Đài có hạng + 3 đối thủ hạng CAO HƠN (điều 7 mới đổi hạng)", "rank=" + rank0 + " foe=" + foeId1 + "/rank " + foeRank1);
 
-  // ĐỐI CHỨNG ÂM 1: báo kết quả khi KHÔNG có trận mở ⇒ 18006, không ghi lịch sử.
-  const noMatch = await w.ask("ArenaFightReport", [foeId1, 1, "1,1,1", "1,2,3"]);
-  check(codeOf(noMatch) === 18006, "báo kết quả khi KHÔNG có trận mở ⇒ 18006 (không áp hạng)", JSON.stringify(errOf(noMatch) || {}));
-
-  // Ván 1: mở trận THUA 0-3 (client khai báo kết quả THẬT của trận nó vừa chạy).
-  const f1 = await w.ask("DarkArenaFight", [foeId1]);
+  // T45: SERVER mô phỏng 3 ván + chốt NGAY ở DarkArenaFight (tham số 2 "WIN"/"LOSE" chỉ MOCK_TEST). Ca đổi so với J64:
+  // bỏ các ca báo-gian-trước-khi-chốt (không còn biên nhận chờ client); thay bằng kiểm reply fightData1..3.
+  const f1 = await w.ask("DarkArenaFight", [foeId1, "LOSE"]);
   const d1 = D(f1);
+  const rp1 = [d1.fightData1, d1.fightData2, d1.fightData3];
   const seeds1 = (Array.isArray(d1.seeds) ? d1.seeds : []).map(Number);
-  const defs1 = [d1.def_heros_1, d1.def_heros_2, d1.def_heros_3].map((x) => { try { return JSON.parse(x); } catch (e) { return []; } });
-  check(!errOf(f1) && Number(d1.local_fight) === 1 && seeds1.length === 3 && defs1.every((x) => x.length > 0),
-    "DarkArenaFight giao trận: local_fight + 3 seed + 3 đội thủ đủ chỉ số (như ArenaFight #117)",
-    JSON.stringify(errOf(f1) || { seeds: seeds1.length, defs: defs1.map((x) => x.length) }));
+  check(!errOf(f1) && !d1.local_fight && d1.settled === true && seeds1.length === 3 && rp1.every((x) => { try { return JSON.parse(x).arena_protocol === 2; } catch (e) { return false; } }),
+    "DarkArenaFight: server chốt trận ngay, trả 3 biên bản fightData1..3 (không local_fight)", JSON.stringify(errOf(f1) || { s: d1.settled, seeds: seeds1.length }));
   const afterOpen = D(await w.ask("DarkArenaInfo", []));
   check(Number(afterOpen.fightCount) === fc0 + 1 && Number(afterOpen.lastFightTime) > 0,
-    "mở trận TIÊU đúng 1 lượt (fightCount " + fc0 + "→" + afterOpen.fightCount + ") + đặt CD 600 s", "lastFightTime=" + afterOpen.lastFightTime);
+    "trận TIÊU đúng 1 lượt (fightCount " + fc0 + "→" + afterOpen.fightCount + ") + đặt CD 600 s", "lastFightTime=" + afterOpen.lastFightTime);
 
-  // ĐỐI CHỨNG ÂM 2: seed SAI ⇒ từ chối, KHÔNG tiêu biên nhận (trận vẫn mở để báo lại đúng).
-  const wrongSeeds = [String(seeds1[0] + 1), String(seeds1[1]), String(seeds1[2])].join(",");
-  const badSeed = await w.ask("ArenaFightReport", [foeId1, 0, "2,2,2", wrongSeeds]);
-  const afterBad = D(await w.ask("DarkArenaInfo", []));
-  check(codeOf(badSeed) === 43003 && Number(afterBad.fightCount) === Number(afterOpen.fightCount) && Number(afterBad.rank.rank) === rank0,
-    "báo GIAN (seed sai) ⇒ 43003, không áp hạng/lịch sử và biên nhận vẫn còn", JSON.stringify(errOf(badSeed) || {}));
-
-  const lossReps = seeds1.map((s, i) => replayOf(s, false, "loss" + i));
-  const loss = await w.ask("ArenaFightReport", [foeId1, 0, "2,2,2", seeds1.join(","), lossReps[0], lossReps[1], lossReps[2]]);
   const lossRow = (D(await w.ask("DarkArenaFightHistory", [])).history || [])[0] || {};
   const afterLoss = D(await w.ask("DarkArenaInfo", []));
-  check(!errOf(loss) && Number(D(loss).isWin) === 0 && Number(D(loss).note_id) > 0,
-    "báo THUA cả trận (0-3) ⇒ nhận kết quả, có dòng lịch sử", JSON.stringify(errOf(loss) || D(loss)));
+  check(Number(d1.isWin) === 0 && Number(d1.note_id) > 0 && Number(lossRow.id) === Number(d1.note_id),
+    "THUA cả trận ⇒ có dòng lịch sử đúng note_id", JSON.stringify({ w: d1.isWin, n: d1.note_id, row: lossRow.id }));
   check(Number(afterLoss.rank.rank) === rank0 && Number(lossRow.rank_change) === 0,
     "THUA KHÔNG đổi hạng (điều 7 chỉ đổi khi thắng)", "rank " + rank0 + "→" + afterLoss.rank.rank + " rank_change=" + lossRow.rank_change);
   const repInfo = D(await w.ask("DarkArenaFightHistoryInfo", [Number(lossRow.id), 2]));
-  check(Number(lossRow.is_atk_win_1) === 2 && Number(lossRow.is_atk_win_2) === 2 && Number(lossRow.is_atk_win_3) === 2
-    && String((repInfo.history || {}).fight_data || "") === lossReps[1],
-    "Lịch sử: 3 cột is_atk_win_1..3 + xem lại được ĐÚNG biên bản ván 2 (ShadowNotesItemRender/NotesView)",
+  check(Number(lossRow.is_atk_win_1) === Number(d1.wins[0]) && Number(lossRow.is_atk_win_2) === Number(d1.wins[1]) && Number(lossRow.is_atk_win_3) === Number(d1.wins[2])
+    && String((repInfo.history || {}).fight_data || "") === rp1[1],
+    "Lịch sử: 3 cột is_atk_win_1..3 khớp từng ván + xem lại được ĐÚNG biên bản ván 2 (ShadowNotesItemRender/NotesView)",
     "row=" + Number(lossRow.id) + " replay=" + String((repInfo.history || {}).fight_data || "").slice(0, 30));
+  const noMatch = await w.ask("ArenaFightReport", [foeId1, 0, "2,2,2", seeds1.join(",")]);
+  check(!errOf(noMatch) ? (await w.ask("DarkArenaFightHistory", [])).data.history.length === 1 : codeOf(noMatch) === 18006,
+    "client báo lặp sau khi server đã chốt: KHÔNG áp lại (hoặc 18006)", JSON.stringify(errOf(noMatch) || D(noMatch)));
 
   // CD 600 s: mở trận kế phải xoá CD bằng DARK_ARENA_CD_COST_STONE (50 KC) — đường có sẵn của màn.
   await adjust.adjust(actx(aid, [myId], { stone: 10000, reason: "T15d fight test: KC để xoá CD" }));
@@ -162,34 +152,28 @@ const replayOf = (seed, isWin, tag) => JSON.stringify({ bm: "t15d_" + tag, resul
   const clear = await w.ask("ClearDarkArenaFightCD", []);
   check(!errOf(clear), "xoá CD Lôi Đài bằng DARK_ARENA_CD_COST_STONE (điều 10) để đánh trận 2", JSON.stringify(errOf(clear) || {}));
 
-  // Trận 2: THẮNG 2-1 ⇒ đổi hạng với đối thủ hạng cao hơn (điều 7).
+  // Trận 2: THẮNG ⇒ đổi hạng với đối thủ hạng cao hơn (điều 7).
   const foes1 = D(await w.ask("MatcDarkhFighters", []));
   const foe2 = foes1["1"] || Object.values(foes1)[0] || {};
   const foeId2 = Number(foe2.player_id);
   const foeRank2 = Number(foe2.rank);
-  const f2 = await w.ask("DarkArenaFight", [foeId2]);
-  const seeds2 = (Array.isArray(D(f2).seeds) ? D(f2).seeds : []).map(Number);
-  check(!errOf(f2) && seeds2.length === 3, "mở trận 2 (đối thủ hạng " + foeRank2 + ")", JSON.stringify(errOf(f2) || {}));
-  const winReps = [replayOf(seeds2[0], true, "win0"), replayOf(seeds2[1], true, "win1"), replayOf(seeds2[2], false, "win2")];
-  // ĐỐI CHỨNG ÂM 3: nói THẮNG nhưng 3 ván đều thua ⇒ từ chối, biên nhận vẫn còn để báo lại đúng.
-  const lie = await w.ask("ArenaFightReport", [foeId2, 1, "2,2,2", seeds2.join(",")]);
-  check(codeOf(lie) === 43003, "báo gian (nói THẮNG nhưng 0 ván thắng) ⇒ 43003", JSON.stringify(errOf(lie) || {}));
-  const win = await w.ask("ArenaFightReport", [foeId2, 1, "1,1,2", seeds2.join(","), winReps[0], winReps[1], winReps[2]]);
+  const win = await w.ask("DarkArenaFight", [foeId2, "WIN"]);
+  const dw = D(win);
+  const winReps = [dw.fightData1, dw.fightData2, dw.fightData3];
   const afterWin = D(await w.ask("DarkArenaInfo", []));
   const hist2 = D(await w.ask("DarkArenaFightHistory", [])).history || [];
   const winRow = hist2[0] || {};
-  check(!errOf(win) && Number(D(win).isWin) === 1 && Number(D(win).replay) === 3,
-    "báo THẮNG 2-1 ⇒ áp kết quả + lưu 3 biên bản", JSON.stringify(errOf(win) || D(win)));
+  check(!errOf(win) && Number(dw.isWin) === 1 && dw.settled === true, "THẮNG ⇒ server chốt (mở trận 2, đối thủ hạng " + foeRank2 + ")", JSON.stringify(errOf(win) || { w: dw.isWin }));
   check(Number(afterWin.rank.rank) === foeRank2 && Number(winRow.rank_change) === rank0 - foeRank2,
     "THẮNG + đối thủ hạng cao hơn ⇒ ĐỔI HẠNG (điều 7)", "rank " + rank0 + "→" + afterWin.rank.rank + " (đối thủ " + foeRank2 + ")");
-  check(hist2.length === 2 && Number(winRow.is_atk_win_1) === 1 && Number(winRow.is_atk_win_2) === 1 && Number(winRow.is_atk_win_3) === 2,
-    "Lịch sử có dòng thứ 2 (mới nhất trước) đúng 3 cột thắng/thắng/thua", "rows=" + hist2.length);
+  check(hist2.length === 2 && [1, 2, 3].every((i, k) => Number(winRow["is_atk_win_" + i]) === Number(dw.wins[k])),
+    "Lịch sử có dòng thứ 2 (mới nhất trước) đúng 3 cột theo từng ván", "rows=" + hist2.length);
   check(Number(afterWin.fightCount) === fc0 + 2, "lượt: mỗi TRẬN tiêu đúng 1 lượt (không phải mỗi ván) — fightCount=" + afterWin.fightCount);
 
-  // ĐỐI CHỨNG ÂM 4: báo lại lần hai KHÔNG ghi trùng; đối thủ khác (không có trận mở) ⇒ 18006.
-  const dup = await w.ask("ArenaFightReport", [foeId2, 1, "1,1,2", seeds2.join(","), winReps[0], winReps[1], winReps[2]]);
+  // Báo lặp từ client KHÔNG ghi trùng; đối thủ khác (không có trận mở) ⇒ 18006.
+  const dup = await w.ask("ArenaFightReport", [foeId2, 1, dw.wins.join(","), dw.seeds.join(","), winReps[0], winReps[1], winReps[2]]);
   const histDup = D(await w.ask("DarkArenaFightHistory", [])).history || [];
-  check(!errOf(dup) && histDup.length === 2, "báo lặp ĐÚNG trận vừa áp ⇒ không ghi thêm dòng lịch sử", "rows=" + histDup.length);
+  check(!errOf(dup) && histDup.length === 2, "báo lặp ĐÚNG trận vừa chốt ⇒ không ghi thêm dòng lịch sử", "rows=" + histDup.length);
   const otherFoe = Number((Object.values(D(await w.ask("MatcDarkhFighters", [])))[1] || {}).player_id);
   const stray = await w.ask("ArenaFightReport", [otherFoe, 1, "1,1,1", "1,1,1"]);
   check(codeOf(stray) === 18006, "báo kết quả cho đối thủ KHÔNG có trận mở ⇒ 18006", JSON.stringify(errOf(stray) || {}));
@@ -207,7 +191,7 @@ const replayOf = (seed, isWin, tag) => JSON.stringify({ bm: "t15d_" + tag, resul
   w.close();
   await waitOffline(myId);
   await H.stopMock();
-  await H.startMock();
+  await H.startMock({ MOCK_DARK_HOUR: "15" });
   // Phiên cũ nằm trong RAM của mock đã chết ⇒ xin phiên mới bằng /auth?api=signin (đúng đường client).
   const re = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify([user, pass]) })).json();
   check(Array.isArray(re) && !!re[0], "sau restart: xin phiên mới bằng signin", JSON.stringify(re).slice(0, 80));

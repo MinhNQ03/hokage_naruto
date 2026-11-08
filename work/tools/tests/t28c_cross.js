@@ -225,12 +225,14 @@ async function tick(whenSec) {
     const atk = rb > ra ? B : A, def = rb > ra ? A : B;
     const atkRank0 = rb > ra ? rb : ra, defRank0 = rb > ra ? ra : rb;
     check(await offline(def.s), "người bị đánh (S" + def.sid + ") offline trước trận");
-    const f = await atk.s.ask("CrossArenaFight", [def.sid, def.id]);
-    check(!errOf(f) && Number(D(f).local_fight) === 1 && Number(D(f).seed) > 0, "CrossArenaFight trả local_fight + seed (cơ chế Đấu trường #117)", JSON.stringify(errOf(f) || { seed: D(f).seed, foe: D(f).foe_id }));
-    check(fullRecords(D(f).def_heros_1 || D(f).def_heros), "CrossArenaFight trả đội thủ ĐẦY ĐỦ để client dựng trận");
-    check(Number(D(f).seed_1) === Number(D(f).seed), "1v1: reply có seed_1 (client nhánh local_fight dựng đúng 1 ván)", JSON.stringify({ seed: D(f).seed, seed_1: D(f).seed_1 }));
+    // T45: server mô phỏng + chốt ngay (tham số 6 "WIN" chỉ MOCK_TEST ép kết quả); reply mang fightData1 cho client phát lại.
+    const f = await atk.s.ask("CrossArenaFight", [def.sid, def.id, 0, 0, "rq1", "WIN"]);
+    let rec1 = null; try { rec1 = JSON.parse(D(f).fightData1); } catch (e) { /* */ }
+    check(!errOf(f) && D(f).settled === true && !D(f).local_fight && rec1 && rec1.arena_protocol === 2 && rec1.result === true && Number(D(f).seed) === rec1.seed,
+      "CrossArenaFight: server chốt, trả fightData1 đúng định dạng client phát lại (không local_fight)", JSON.stringify(errOf(f) || { s: D(f).settled, lf: D(f).local_fight }));
     const rep = await atk.s.ask("ArenaFightReport", [def.id, 1, 0, 0]);
-    check(!errOf(rep) && Number(D(rep).note_id) > 0 && Number(D(rep).isWin) === 1, "báo THẮNG: áp kết quả + có dòng lịch sử", JSON.stringify(errOf(rep) || D(rep)));
+    check(Number(D(f).note_id) > 0 && Number((errOf(rep) || {}).code) === 18006 && (await hist(atk.s, "CrossArenaFightHistory")).length === 1,
+      "đã chốt: ArenaFightReport từ client bị từ chối (18006), không áp lại; reply có note_id", JSON.stringify(errOf(rep) || D(rep)));
     const atkRank1 = await rankIn(atk.s, "CrossArenaInfo");
     check(atkRank1 === defRank0, "bên công hạng thấp hơn thắng ⇒ lên ĐÚNG hạng người bị đánh (" + defRank0 + ")", "rank=" + atkRank1);
     const ha = await hist(atk.s, "CrossArenaFightHistory");
@@ -250,10 +252,9 @@ async function tick(whenSec) {
     const hiRank0 = Math.min(atkRank1, defRank1), loRank0 = Math.max(atkRank1, defRank1);
     const cl = await hi.s.ask("CrossClearArenaFightCD", []);
     check(!errOf(cl), "xoá được thời gian chờ trước trận thứ hai (nút xoá CD)", JSON.stringify(errOf(cl) || {}));
-    const f2 = await hi.s.ask("CrossArenaFight", [lo.sid, lo.id]);
-    check(!errOf(f2) && Number(D(f2).local_fight) === 1, "mở được trận thứ hai (đánh xuống hạng)", JSON.stringify(errOf(f2) || { seed: D(f2).seed }));
-    const rep2 = await hi.s.ask("ArenaFightReport", [lo.id, 1, 0, 0]);
-    check(!errOf(rep2) && Number(D(rep2).isWin) === 1, "trận thứ hai (đánh xuống hạng) vẫn ghi nhận thắng", JSON.stringify(errOf(rep2) || D(rep2)));
+    const f2 = await hi.s.ask("CrossArenaFight", [lo.sid, lo.id, 0, 0, "rq2", "WIN"]);
+    check(!errOf(f2) && D(f2).settled === true, "mở được trận thứ hai (đánh xuống hạng)", JSON.stringify(errOf(f2) || { seed: D(f2).seed }));
+    check(Number(D(f2).isWin) === 1, "trận thứ hai (đánh xuống hạng) vẫn ghi nhận thắng", JSON.stringify(D(f2).isWin));
     check((await rankIn(hi.s, "CrossArenaInfo")) === hiRank0 && (await rankIn(lo.s, "CrossArenaInfo")) === loRank0,
       "đánh XUỐNG hạng (bên công hạng cao hơn) thắng ⇒ KHÔNG đổi hạng ai", hiRank0 + "/" + loRank0);
 
@@ -294,15 +295,16 @@ async function tick(whenSec) {
     const atk7 = b7 > r7 ? B : A, def7 = b7 > r7 ? A : B;
     const def7Rank = b7 > r7 ? r7 : b7;
     check(await offline(def7.s), "7v7: người bị đánh offline");
-    const f7 = await atk7.s.ask("CrossDarkArenaFight", [def7.sid, def7.id]);
-    check(!errOf(f7) && Number(D(f7).local_fight) === 1, "CrossDarkArenaFight trả local_fight + seed", JSON.stringify(errOf(f7) || { seed: D(f7).seed }));
+    const tm7 = Date.now();
+    const f7 = await atk7.s.ask("CrossDarkArenaFight", [def7.sid, def7.id, 0, 0, "rq7", "WIN"]);
     const d7 = D(f7);
-    const defs7 = [1, 2, 3, 4, 5, 6, 7].map((i) => d7["def_heros_" + i]);
-    const seeds7 = [1, 2, 3, 4, 5, 6, 7].map((i) => Number(d7["seed_" + i]));
-    check(defs7.every((x) => !!fullRecords(x)) && seeds7.every((x) => x > 0), "7v7: reply đủ def_heros_1..7 + seed_1..7 để client dựng 7 ván", JSON.stringify({ seeds: seeds7 }));
-    check(Number(d7.team_num) === 7, "7v7: reply team_num = 7 (client biết số ván)", "team_num=" + d7.team_num);
+    const recs7 = [1, 2, 3, 4, 5, 6, 7].map((i) => { try { return JSON.parse(d7["fightData" + i]); } catch (e) { return null; } }).filter(Boolean);
+    check(!errOf(f7) && d7.settled === true && !d7.local_fight && d7.isWin === 1, "CrossDarkArenaFight: server chốt 7v7, isWin=1, không local_fight", JSON.stringify(errOf(f7) || { s: d7.settled }));
+    check(recs7.length >= 4 && recs7.length <= 7 && recs7.every((r, i) => r.arena_protocol === 2 && r.bm) && recs7.filter((r) => r.result).length === 4 && d7.rounds === recs7.length,
+      "7v7: fightData1..N (N≤7, dừng khi đủ 4 thắng — điều 4) đúng định dạng client", JSON.stringify({ n: recs7.length, w: d7.wins }));
+    console.log("INFO  CrossDarkArenaFight 7v7: " + (Date.now() - tm7) + " ms, " + recs7.length + " ván");
     const rep7 = await atk7.s.ask("ArenaFightReport", [def7.id, 1, 0, 0]);
-    check(!errOf(rep7) && Number(D(rep7).note_id) > 0, "7v7: báo thắng áp hạng + ghi lịch sử", JSON.stringify(errOf(rep7) || D(rep7)));
+    check(Number(d7.note_id) > 0 && Number((errOf(rep7) || {}).code) === 18006, "7v7: ArenaFightReport từ client bị từ chối (18006), reply có note_id", JSON.stringify(errOf(rep7) || D(rep7)));
     check((await rankIn(atk7.s, "CrossDarkArenaInfo")) === def7Rank, "7v7: đổi hạng đúng người bị đánh", "rank=" + def7Rank);
     const ha7 = await hist(atk7.s, "CrossDarkArenaFightHistory");
     check(ha7.length === 1 && Number(ha7[0].is_atk_win) === 1, "7v7: lịch sử bên công có 1 dòng thắng", JSON.stringify(ha7[0] || {}).slice(0, 120));
@@ -311,9 +313,14 @@ async function tick(whenSec) {
     check(hd7.length === 1 && Number(hd7[0].viewer_is_attacker) === 0, "7v7: người bị đánh (server khác) nhận dòng của mình", JSON.stringify(hd7[0] || {}).slice(0, 120));
 
     // ---------- (8) lịch sử → xem lại: đúng dạng client đọc (history.fight_data) ----------
-    const hid = Number((await hist(A.s, "CrossArenaFightHistory"))[0].id);
-    const hi1 = await A.s.ask("CrossArenaFightHistoryInfo", [hid, 1]);
-    check(!errOf(hi1) && typeof (D(hi1).history || {}).fight_data === "string", "CrossArenaFightHistoryInfo trả history.fight_data (chưa có biên bản ⇒ chuỗi rỗng, không bịa replay)", JSON.stringify(D(hi1)));
+    // Biên bản nằm trong kho của SERVER bên công ⇒ xem lại bằng dòng của BÊN CÔNG (người bị đánh ở server khác
+    // chưa xem lại được dòng "bị đánh" — giới hạn đã có từ #169, ghi ở báo cáo T45).
+    const hid = Number((await hist(atk.s, "CrossArenaFightHistory"))[0].id);
+    const hi1 = await atk.s.ask("CrossArenaFightHistoryInfo", [hid, 1]);
+    check(!errOf(hi1) && typeof (D(hi1).history || {}).fight_data === "string" && D(hi1).history.fight_data.charAt(0) === "{", "CrossArenaFightHistoryInfo trả history.fight_data = biên bản server đã lưu", JSON.stringify(D(hi1)).slice(0, 100));
+    const hid7 = Number((await hist(atk7.s, "CrossDarkArenaFightHistory"))[0].id);
+    const hi7 = await atk7.s.ask("CrossDarkArenaFightHistoryInfo", [hid7, 3]);
+    check(!errOf(hi7) && ((D(hi7).history || {}).fight_data || "").charAt(0) === "{", "7v7: CrossDarkArenaFightHistoryInfo [id, ván 3] trả biên bản đúng ván", JSON.stringify(D(hi7)).slice(0, 100));
 
     // ---------- (9) thư thưởng hạng 20:00 đúng box (cs_arena_rank_box theo level + dải hạng) ----------
     // Dựng fixture: đặt A vào hạng 5 của bảng 1v1 dải cấp 70 (dải thưởng 4–5 ⇒ box 81954) rồi restart
