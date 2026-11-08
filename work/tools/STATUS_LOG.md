@@ -110,3 +110,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 2026-11-08 T52: log [ws]/[login] từng bước/[slow] >300ms (index.js) + characters.js bỏ Promise.all cùng client (6bc1595f). Chờ deploy để đo iOS vào server 20s.
 - 2026-11-08 T53: admin Tạm tắt/Bật lại sự kiện + cả nhóm (trường off; game ẩn, giữ tiến độ) 429f6169; t47 31/0, t30 86/0, t7b_cycle 26/0. Chờ deploy.
 - 2026-11-08 T53 fix (b3a56ed7 Lưu giữ off; 8ef522de cycNormalize giữ off). Kiểm trọn vòng bằng events VPS: tắt 15 → lưu → tải lại còn 15 ĐANG TẮT → game ẩn 15, 120001 còn.
+- 2026-11-08 T55: Login đăng nhập mới (params[2]=0) không còn đẩy lại túi/hero (chỉ nối lại params[2]>0) — test t55 5/5, đối chứng âm FAIL; t4b 15/15, t39 6/6, t15e xanh.

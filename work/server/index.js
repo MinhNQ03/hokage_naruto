@@ -620,7 +620,11 @@ async function handleLogin(ws, params) {
     // PlayerInfo → BagInfo → ... Lần đầu client tự lấy state, nên một Login THỨ HAI phải nhận đủ
     // state y như lần đầu: PlayerAttr + toàn bộ túi/trang bị/nhẫn thuật + hero. Không có bước này thì
     // HUD (vàng/kim cương) và túi đứng ở số cũ tới khi đăng nhập lại từ đầu.
-    if (returning) sendFullState(ws, ws._state);
+    // T55: CHỈ đường NỐI LẠI mới đẩy. Client gửi Login [userId, sessionKey, id nhân vật > 0] khi nối lại
+    // (mainCtrl/Game.js, LoginLogic.js:34); ĐĂNG NHẬP MỚI (mở app, vào lại game) gửi 0 (LoginLogic.js:238)
+    // và tự gọi PlayerInfo/BagInfo/GetHeros. Trước đây đăng nhập mới cũng bị đẩy cả túi (~700 gói, mỗi món
+    // 1 gói) ⇒ điện thoại xử lý chậm ~20s. Lý do giữ `returning`: chỉ nối lại mới cần state sẵn.
+    if (returning && Number(params && params[2]) > 0) sendFullState(ws, ws._state);
     ws._traceT0 = Date.now(); // T54: mốc để [trace] đo "+ms từ Login"
     loginLog(id);
   } catch (e) {
