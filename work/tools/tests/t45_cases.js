@@ -51,4 +51,4 @@ function gearCases() {
   ];
   return _gear;
 }
-module.exports = { CASES, gearCases, allCases: () => CASES.concat(gearCases()), rec, team };
+module.exports = { CASES, gearTeam, gearCases, allCases: () => CASES.concat(gearCases()), rec, team };

@@ -1,0 +1,230 @@
+{
+ "_doc": "Trạng thái khởi đầu của MỌI tài khoản mới (một nguồn). state.js đọc file này khi tạo nhân vật; oracle.js đọc cùng file để tính kỳ vọng; test kiểm state == file và file == bảng so ảnh.",
+ "_sources": {
+  "image": "work/tools/reference/real_bag_all.png (túi Toàn bộ của tài khoản mới trong game thật)",
+  "image_match": "work/tools/reports/T4a/starter_match.json (sinh bởi work/tools/spec/starter_match.py)",
+  "amounts": "Claude đọc số trên từng ô ở review T4a điểm 3",
+  "currency": "KHÔNG lấy từ tài khoản thật: vàng/kim cương/thể lực/VIP theo global_var INIT_* và level[1].init_sp"
+ },
+ "heroes": [
+  {
+   "id": 10070,
+   "lv": 1,
+   "source": "global_var.INIT_HEROS=10070 (Rock Lee); người dùng xác nhận đầu game chỉ có Lee + Tenten/Naruto từ 2 rương hướng dẫn"
+  }
+ ],
+ "items": [
+  {
+   "id": 10010,
+   "amount": 1,
+   "name": "Thiên Đường",
+   "item_type": 1,
+   "image": {
+    "cell": 1,
+    "row": 1,
+    "col": 1,
+    "score": 23.33,
+    "margin": 35.32
+   },
+   "amount_source": "sách đỏ, không hiện số (số 1 ẩn) — review T4a điểm 3"
+  },
+  {
+   "id": 30601,
+   "amount": 2,
+   "name": "Thể-Senpuu(Mảnh)",
+   "item_type": 3,
+   "image": {
+    "cell": 2,
+    "row": 1,
+    "col": 2,
+    "score": 46.04,
+    "margin": 26.37
+   },
+   "amount_source": "số ×2 trên ô — review T4a điểm 3"
+  },
+  {
+   "id": 10020,
+   "amount": 1,
+   "name": "Động Lực",
+   "item_type": 1,
+   "image": {
+    "cell": 3,
+    "row": 1,
+    "col": 3,
+    "score": 25.69,
+    "margin": 46.14
+   },
+   "amount_source": "sách xanh lá, không hiện số (số 1 ẩn) — review T4a điểm 3"
+  }
+ ],
+ "equips": [
+  {
+   "id": 20001,
+   "amount": 30,
+   "name": "Biến Thân",
+   "image": {
+    "cell": 4,
+    "row": 1,
+    "col": 4
+   },
+   "amount_source": "ảnh túi mở đầu người dùng gửi 1/11 + so tay với equip_20001.jpg"
+  },
+  {
+   "id": 20002,
+   "amount": 30,
+   "name": "Thể Thuật cơ bản",
+   "image": {
+    "cell": 5,
+    "row": 2,
+    "col": 1,
+    "score": 30.11,
+    "margin": 20.07
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20003,
+   "amount": 30,
+   "name": "Thể-Liệt Phong",
+   "image": {
+    "cell": 6,
+    "row": 2,
+    "col": 2,
+    "score": 32.69,
+    "margin": 43.41
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20004,
+   "amount": 30,
+   "name": "Tập hợp Chakra",
+   "image": {
+    "cell": 7,
+    "row": 2,
+    "col": 3,
+    "score": 24.53,
+    "margin": 28.17
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20005,
+   "amount": 30,
+   "name": "Thuật Thế Thân",
+   "image": {
+    "cell": 8,
+    "row": 2,
+    "col": 4,
+    "score": 29.21,
+    "margin": 30.86
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20006,
+   "amount": 30,
+   "name": "Cảm ứng Chakra",
+   "image": {
+    "cell": 9,
+    "row": 3,
+    "col": 1,
+    "score": 29.21,
+    "margin": 39.67
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20007,
+   "amount": 30,
+   "name": "Thể-Băng Chưởng",
+   "image": {
+    "cell": 10,
+    "row": 3,
+    "col": 2,
+    "score": 29.38,
+    "margin": 47.62
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20008,
+   "amount": 30,
+   "name": "Tuyệt-Thiên Sát",
+   "image": {
+    "cell": 11,
+    "row": 3,
+    "col": 3,
+    "score": 27.17,
+    "margin": 50.45
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20101,
+   "amount": 30,
+   "name": "Thể-Hưu Môn",
+   "image": {
+    "cell": 12,
+    "row": 3,
+    "col": 4,
+    "score": 31.52,
+    "margin": 7.22
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20102,
+   "amount": 30,
+   "name": "Thể-Biểu Liên Hoa",
+   "image": {
+    "cell": 13,
+    "row": 4,
+    "col": 1,
+    "score": 30.94,
+    "margin": 52.15
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20103,
+   "amount": 30,
+   "name": "Hỏa-Phụng Tiên Hỏa",
+   "image": {
+    "cell": 14,
+    "row": 4,
+    "col": 2,
+    "score": 27.42,
+    "margin": 30.94
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20104,
+   "amount": 30,
+   "name": "Thủy Thế Thân",
+   "image": {
+    "cell": 15,
+    "row": 4,
+    "col": 3,
+    "score": 26.55,
+    "margin": 24.87
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  },
+  {
+   "id": 20105,
+   "amount": 30,
+   "name": "Thổ Thế Thân",
+   "image": {
+    "cell": 16,
+    "row": 4,
+    "col": 4,
+    "score": 25.71,
+    "margin": 15.44
+   },
+   "amount_source": "số ×30 trên từng ô — review T4a điểm 3"
+  }
+ ],
+ "unverified": []
+}

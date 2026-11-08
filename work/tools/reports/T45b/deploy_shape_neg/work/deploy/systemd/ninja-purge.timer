@@ -1,0 +1,15 @@
+[Unit]
+# T12n: nhịp hằng ngày của ninja-purge.service — 04:00, SAU bản sao lưu 03:30 (ninja-backup.timer).
+# purge.sh còn tự từ chối khi hôm nay chưa có marker sao lưu thành công (.last-ok) nên hai lớp bảo vệ.
+# Persistent=true: VPS tắt/ngủ lúc 04:00 thì lần bật sau chạy bù; ở lần bật đó ninja-backup.timer cũng
+# chạy bù trước (After=ninja-backup.service ở service) rồi purge mới chạy.
+Description=Shinobi Saga — hẹn giờ tự xoá vĩnh viễn tài khoản quá hạn (hằng ngày 04:00, sau sao lưu)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+RandomizedDelaySec=120
+Unit=ninja-purge.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,22 @@
+[Unit]
+# Sao lưu Postgres hằng ngày (work/deploy/backup.sh): pg_dump -Fc vào /var/backups/ninja-game,
+# giữ 14 bản mới nhất, mỗi bản được kiểm đọc lại bằng pg_restore --list.
+Description=Shinobi Saga — sao lưu Postgres (pg_dump, giữ 14 bản)
+Documentation=file:/opt/ninja/work/deploy/README.md
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+# Chạy bằng root: đọc được db.env của user ninja và ghi /var/backups (chỉ root đọc bản sao lưu).
+# Gọi qua bash: bit +x không được git giữ (core.fileMode=false) nên không dựa vào nó.
+ExecStart=/bin/bash /opt/ninja/work/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/backups/ninja-game
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ninja-backup

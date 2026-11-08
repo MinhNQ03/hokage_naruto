@@ -1,0 +1,204 @@
+// Shops (loaded last, so these override the plain stubs). Every command here must move the numbers
+// the player sees: charge the config price AND give the config reward (NGUYÊN TẮC SỐ 1).
+// - BuyGoods2 [goodsId]: diamonds -> gold (2001) / stamina (1001) / skill points (9101) / arena
+//   fights (3001), or a shop refresh. The price tier is the row the client shows
+//   (Config.goods2[id][count+1], count from DailyGet PLAYER_GOODS2_COUNT_ID_<id>), so that counter
+//   is what this handler bumps: price and purchase limit stay in sync with the client.
+// - ShopInfo [shopType] / BuyShopGoods [rowId, shopType, dropId]: a shop row sells one box_drop row
+//   of its box pool. ShopItem builds from the info key "<rowId>_<dropId>"; a plain row id makes the
+//   client read Config.box_drop[box][NaN] -> no reward, so the key carries the drop id.
+// - SellItem / SellEquip / SellManyItems: gold = sell_price / offer_pc (the prices the client shows)
+//   and the bag really loses the items.
+const S = require("../state");
+const CRIT = require("../gold_crit");
+const MINERAL = require("../mineral_state");
+const { E } = require("../errors");
+const GIFTS = require("../recharge_gifts");
+// Bang hội: số lần lễ bái hôm nay (client tự chặn ở 1 — UnionMemberItemRender.js:61-72).
+const GUILD = require("../guild_store");
+const CONF = S.CONFIG;
+
+
+const goodsRows = {};
+for (const r of CONF.goods2) (goodsRows[r.id] = goodsRows[r.id] || []).push(r);
+const shopById = {};
+for (const r of CONF.shop) shopById[r.id] = r;
+const dropById = {};
+for (const r of CONF.box_drop) dropById[r.id] = r;
+const equipById = {};
+for (const r of CONF.equip) equipById[r.id] = r;
+
+// Goods2 rows are ordered by buy_count from 1; the client shows row[count+1], i.e. rows[count].
+const goodsRow = (id) => {
+  const rows = goodsRows[id] || [];
+  return rows[S.goods2Count[id] || 0] || null;
+};
+
+// Type column of goods2: 1 stamina, 2 gold, 3 arena fights, 10 skill points; the shop refresh ids
+// (ConfigGoods2.ID_SHOP_*) reset the entries sold in that shop. `open` = mốc cấp đội trong
+// ConfigGlobalVar mà CLIENT kiểm trước khi cho mở tab đó (ShopNinja.js onTableSelect, 8 nhánh if/else);
+// server phải giữ đúng điều kiện ấy, nếu không một client còn ở tab bị khoá vẫn trả tiền để làm mới
+// shop chưa mở và danh sách đổi sang hàng của shop khác (#121).
+const SHOP_RULE = {
+  1: { refresh: 4001, open: null },
+  2: { refresh: 5001, open: "MYSTERY_SHOP_OPEN_LV" },
+  3: { refresh: 6001, open: "LIUDAO_SHOP_OPEN_LV" },
+  4: { refresh: 7001, open: "ARENA_OPEN_LV" },
+  5: { refresh: 8001, open: "NINJA_FIGHT_OPEN_LV" },
+  6: { refresh: 9001, open: "GROUP_OPEN_LV" },
+  7: { refresh: 13001, open: "DARK_ARENA_OPEN_LV" },
+  9: { refresh: 16001, open: "CS_DARK_ARENA_OPEN_LV" },
+  10: { refresh: 9051, open: "GROUP_OPEN_LV" },
+};
+const REFRESH_SHOP = {}; // goods2 id làm mới -> shop_type
+for (const t of Object.keys(SHOP_RULE)) REFRESH_SHOP[SHOP_RULE[t].refresh] = Number(t);
+const OPEN_LV = {};
+for (const r of CONF.global_var) OPEN_LV[r.k] = Number(r.v_string);
+// Lỗi khi shop_type còn khoá với cấp đội hiện tại; null = mở được.
+function shopLevelFail(shopType) {
+  const rule = SHOP_RULE[shopType];
+  const need = (rule && OPEN_LV[rule.open]) || 0;
+  if (!need || (Number(S.attr.team_lv) || 0) >= need) return null;
+  return E.shopLevel(need);
+}
+const GOODS_TYPE = { 1: "sp", 2: "gold" }; // goods2 type -> currency field
+// type 3 = lượt Đấu trường, 10 = điểm kỹ năng, 14 = lượt Lôi Đài (goods2 12001 "影之竞技场购买N次",
+// value 3 lượt) — J63/#137: thiếu 14 nên nút "Mua" của Lôi Đài chỉ hiện "chưa hỗ trợ".
+const GOODS_SUPPORTED = new Set([1, 2, 3, 10, 14]); // stamina, gold, arena fights, skill points, dark fights
+const sold = () => S.miscGet("shopSold", () => ({}));
+const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
+
+const shopKey = (rowId, dropId) => rowId + "_" + dropId;
+// The drop a shop row offers this refresh (the mock offers one per row, like a refreshed shop).
+function offeredDrop(row) {
+  const pool = CONF.box_drop.filter((d) => d.box_id === row.box_id);
+  if (!pool.length) return null;
+  return pool[((refreshed()[row.shop_type] || 0) + Number(row.id)) % pool.length];
+}
+
+module.exports = {
+  BuyGoods2: (params = []) => {
+    const id = Number(params[0]);
+    const row = goodsRow(id);
+    if (!row) return (goodsRows[id] || []).length ? E.buyLimit() : E.shopItemMissing();
+    if (Number(row.need_vip_lv) > (Number(S.attr.vip_lv) || 0)) return E.noVip("VIP " + row.need_vip_lv);
+    const type = Number(row.type);
+    if (!GOODS_SUPPORTED.has(type) && !REFRESH_SHOP[id]) return E.unsupported("mua mục này");
+    // Làm mới shop: shop đó phải đã mở với cấp đội hiện tại (cùng mốc client kiểm ở tab) — nếu không thì
+    // không trả tiền cho một danh sách mà người chơi không được xem (#121).
+    if (REFRESH_SHOP[id]) {
+      const locked = shopLevelFail(REFRESH_SHOP[id]);
+      if (locked) return locked;
+    }
+    const fail = S.charge(row.price_type, row.price);
+    if (fail) return fail;
+    const n = Number(row.value) || 0;
+    // Mua vàng bằng kim cương (goods2 2001, màn ShopGold): có tỉ lệ BẠO KÍCH ×2 tính theo
+    // `global_var.BUY_GOLD_CRIT` (rule + nguồn ở gold_crit.js, bug #124). Vàng đi qua hàm trao thưởng
+    // chung (`grantActive` type 3 = vàng, như SellItem) chứ không tự ghi `attr.gold`. Push `Goods2Crit`
+    // nằm trong cùng lượt mua và tới TRƯỚC reply — client đọc `_isCrit` ở listener BuyGoods2.
+    if (type === 2) {
+      const mult = CRIT.roll();
+      S.grantActive([{ type: 3, item_id: 0, amount: n * mult }]); // 3 = vàng (ConfigActiveItem)
+      if (mult > 1) S.push("Goods2Crit", { crit: mult });
+    } else if (GOODS_TYPE[type]) S.attr[GOODS_TYPE[type]] += n;
+    // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS
+    // - fightCount), so buying extra fights lowers it instead of raising it.
+    else if (type === 3) S.arena.fight_count = Math.max(0, S.arena.fight_count - n);
+    // Lôi Đài: cùng nghĩa "số lượt ĐÃ dùng" (ShadowView còn lại = 5 - fightCount) nhưng là bộ đếm
+    // RIÊNG (server/dark_arena.js) — trước đây goods2 12001 bị từ chối, và nếu gộp vào arena.fight_count
+    // thì mua lượt Lôi Đài lại làm tăng lượt Đấu trường (J63/#137).
+    else if (type === 14) require("../dark_arena").addFights(n);
+    else if (type === 10) require("./zz_hero").addSkillPoints(n);
+    else { sold()[REFRESH_SHOP[id]] = {}; refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
+    S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
+    return { value: n, count: S.goods2Count[id] };
+  },
+  ShopInfo: (params = []) => {
+    const type = Number(params[0]) || 1;
+    // Một tab shop không có trong config là lỗi thật (client gửi tab của màn đang mở), không phải
+    // "shop rỗng" — nếu không người chơi thấy màn trống mà không biết vì sao.
+    if (!CONF.shop.some((r) => Number(r.shop_type) === type)) return E.shopMissing();
+    const info = {};
+    for (const row of CONF.shop) {
+      if (row.shop_type !== type) continue;
+      const drop = offeredDrop(row);
+      if (!drop) continue;
+      const key = shopKey(row.id, drop.id);
+      info[key] = (sold()[type] || {})[key] ? 0 : 1;
+    }
+    return { playerShop: { info: JSON.stringify(info), discount_info: "" } };
+  },
+  BuyShopGoods: (params = []) => {
+    const row = shopById[Number(params[0])];
+    if (!row) return E.shopItemMissing();
+    const drop = dropById[Number(params[2])];
+    if (!drop || drop.box_id !== row.box_id) return E.shopItemMissing();
+    const key = shopKey(row.id, drop.id);
+    sold()[row.shop_type] = sold()[row.shop_type] || {};
+    if (sold()[row.shop_type][key]) return E.shopSold();
+    const fail = S.charge(row.price_type, row.price);
+    if (fail) return fail;
+    sold()[row.shop_type][key] = 1;
+    S.grant({ type: drop.type, item_id: drop.item_id, amount: drop.amount });
+    return { items: [{ type: drop.type, item_id: drop.item_id, amount: drop.amount }] };
+  },
+
+  SellItem: (params = []) => {
+    const id = Number(params[0]);
+    const n = Math.max(1, Number(params[1]) || 1);
+    const cfg = S.itemCfg[id];
+    if (!cfg) return E.itemMissing();
+    if ((S.items[id] || 0) < n) return E.noItem("vật phẩm", n);
+    S.addItem(id, -n);
+    S.grantActive([{ type: 3, item_id: 0, amount: (Number(cfg.sell_price) || 0) * n }]); // bán: vàng
+    return {};
+  },
+  SellEquip: (params = []) => {
+    const id = Number(params[0]);
+    const n = Math.max(1, Number(params[1]) || 1);
+    const cfg = equipById[id];
+    if (!cfg) return E.itemMissing("Trang bị");
+    if ((S.equips[id] || 0) < n) return E.noEquip(n);
+    S.addEquip(id, -n);
+    S.grantActive([{ type: 3, item_id: 0, amount: (Number(cfg.offer_pc) || 0) * n }]); // bán: vàng
+    return {};
+  },
+  SellManyItems: (params = []) => {
+    // Client báo tiền = Σ amount × sell_price (ShopSellView.js:22-27) rồi chỉ gửi danh sách id
+    // (:57-62) ⇒ bán CẢ stack của từng id, không phải 1 cái mỗi id (#37).
+    const ids = String((params && params[0]) || "").split(",").map(Number).filter(Boolean);
+    let gold = 0;
+    for (const id of ids) {
+      const n = Number(S.items[id] || 0);
+      if (n <= 0) continue;
+      const price = Number(S.itemCfg[id] && S.itemCfg[id].sell_price) || 0;
+      S.addItem(id, -n);
+      gold += price * n;
+    }
+    if (!gold) return E.invalid("bạn không có vật phẩm nào để bán");
+    S.grantActive([{ type: 3, item_id: 0, amount: gold }]); // bán: vàng
+    return { gold };
+  },
+
+  // DailyGet answers the goods2 purchase counters the shop screens read (price tier + limits), the
+  // Cứ Điểm daily counters (mineral_state.js) và các cờ nhận quà `FIRST_RECHARGE`/`VIP_GIFTBAG_<n>`
+  // (GiftView → DropMenu.js:459-478) do recharge_gifts.js giữ — icon quà tắt đúng sau khi nhận.
+  DailyGet: (params = []) => {
+    const key = String((params && params[0]) || "");
+    const gift = GIFTS.dailyValue(key);
+    if (gift !== undefined) return { key, value: gift };
+    const m = /^PLAYER_GOODS2_COUNT_ID_(\d+)$/.exec(key);
+    // Bộ đếm Cứ Điểm (#61): BuyPlunderTimes.js:65,75 hỏi PLUNDER_COUNT; MineralView đọc cùng số qua DailyInfo.
+    const mine = MINERAL.bag();
+    if (key === "DUG_COUNT") return { key, value: Number(mine.dug) || 0 };
+    if (key === "PLUNDER_COUNT") return { key, value: Number(mine.plunder) || 0 };
+    // "Bắt đầu lại" Tranh Bá: client tự tính `_remainCount = 1 - value` (ExpeditionMain.js:149-163).
+    if (key === "NINJA_FIGHT_RESET_COUNT") return { key, value: S.dayCount("ninjaReset") };
+    // Lễ bái bang hội: `UnionMemberItemRender.chooseWay` hỏi WORSHIP_COUNT và chặn khi >= 1 ("Số lần
+    // lễ bái hôm nay đã hết") ⇒ trả số lần ĐÃ lễ bái trong ngày, cùng bộ đếm với GetWorShipGold.count2.
+    // Đọc KHÔNG tạo khoá (DailyGet là lệnh đọc, chạy trong audit với state khác).
+    if (key === "WORSHIP_COUNT") return { key, value: GUILD.worshipCount() };
+    return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
+  },
+};

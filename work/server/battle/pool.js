@@ -8,6 +8,7 @@ const { Worker } = require('worker_threads');
 const TIMEOUT_MS = Number(process.env.BATTLE_TIMEOUT_MS) || 3000;
 const QUEUE_MAX = Number(process.env.BATTLE_QUEUE_MAX) || 200;
 const LOAD_TIMEOUT_MS = 20000;
+const YOUNG_MB = process.env.BATTLE_YOUNG_MB === undefined ? 16 : Number(process.env.BATTLE_YOUNG_MB); // 0 = không giới hạn (chỉ để đo)
 
 // T45b: cờ + trạng thái engine. BATTLE_SERVER=0 ép TẮT (mọi lệnh trận về luồng cũ: client tự đánh, chốt ở
 // *FightReport). state: idle (chưa nạp, nạp lười ở trận đầu) | loading | ready | failed (nạp/trận mẫu hỏng).
@@ -42,7 +43,7 @@ function spawn() {
   const w = new Worker(path.join(__dirname, 'worker.js'), {
     // Trần thế hệ trẻ: mặc định V8 để vùng "young" của worker phình theo rác mỗi trận (RSS 147 → 263 MB sau
     // 120 trận, load_smoke báo "RAM tăng 75%"); 16 MB giữ RSS ~165 MB phẳng, thời gian trận không đổi.
-    resourceLimits: { maxOldGenerationSizeMb: 384, maxYoungGenerationSizeMb: 16 },
+    resourceLimits: Object.assign({ maxOldGenerationSizeMb: 384 }, YOUNG_MB > 0 ? { maxYoungGenerationSizeMb: YOUNG_MB } : {}),
   });
   worker = w;
   setState('loading');

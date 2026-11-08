@@ -1,0 +1,1145 @@
+/**
+ * Created with JetBrains WebStorm.
+ * User: A2xm
+ * Date: 14-5-13
+ * Time: 下午1:48
+ */
+
+var Config = {
+    responseData: null,
+
+    maleFirstname: [],
+    femaleFirstname: [],
+    lastname: [],
+    sensitiveWord: [],
+    level: {},
+    vipLevel: {},
+    lvReward: {},
+    hero: {},
+    heroLevel: {},
+    heroQuality: {},
+    skill: {},
+    skillLevel: {},
+    chapter: {},
+    dialog: {},
+    dialogShop: {},
+    equip: {},
+    item: {},
+    expItem: {},
+    shop: {},
+    box: {},
+    friendship: {},
+    box_drop: {},
+    box_drop_item: {},
+    chapter_box: {},
+    chapter_npc: {},
+    daily_task: {},
+    achievement: {},
+    global_var: {},
+    goods: {},
+    goods2: {},
+    goodsDrop: {},
+    pkReward: {},
+    signIn: {},
+    beast: {},
+    buffEffect: {},
+    activity: {},
+    task: {},
+    school: {},
+    equip_level: {},
+    bamen:{},
+    onLoadConfigCallBack: null, //配置表加载完成回调
+
+    init: function() {
+
+        cc.log("正在初始化游戏配置表");
+
+        if (cc.sys.isNative)
+        {
+            //配置数据读取（手机读取本地配置）
+            cc.loader.loadTxt("res/ConfigData.json", function(err, txt) {
+                cc.log("从本地加载数据：ConfigData.json");
+                Config.initData(txt);
+            });
+        } else
+        {
+            cc.loader.loadTxt("res_" + h5_language + "/ConfigData.json", function(err, txt) {
+                cc.log("从本地加载数据：ConfigData.json");
+                Config.initData(txt);
+            });
+        }
+    },
+
+    initData: function(txt) {
+        var alldata = JSON.parse(txt);
+
+        cc.log("正在读取配置表【配置表版本：" + alldata["config_version"][0].version + "】");
+
+        Config.maleFirstname = alldata["male_firstname"];
+        Config.femaleFirstname = alldata["female_firstname"];
+        Config.sensitiveWord = alldata["sensitive_word"];
+        Config.lastname = alldata["lastname"];
+        cc.log(">> 姓名配置及敏感字配置加载完毕...");
+
+        Config.level = new Object();
+        Config.initLevel(alldata);
+
+        Config.vipLevel = new Object();
+        Config.initVipLevel(alldata);
+
+        Config.lvReward = [];
+        Config.initLvReward(alldata);
+
+        Config.hero = new Object();
+        Config.initHeroData(alldata);
+
+        Config.heroLevel = new Object();
+        Config.initHeroLevelData(alldata);
+
+        Config.heroQuality = new Object();
+        Config.initHeroQuality(alldata);
+
+        Config.skill = new Object();
+        Config.initSkill(alldata);
+
+        Config.skillLevel = new Object();
+        Config.initSkillLevel(alldata);
+
+        if (alldata.hasOwnProperty("skill_effect"))
+        {
+            Config.skillEffect = {};
+            Config.initSkillEffect(alldata["skill_effect"]);
+        }
+
+        if (alldata.hasOwnProperty("buff_effect"))
+        {
+            Config.buffEffect = {};
+            Config.initBuffEffect(alldata["buff_effect"]);
+        }
+
+        Config.chapter = new Object();
+        Config.initChapter(alldata);
+
+        Config.dialog = new Object();
+        Config.initDialog(alldata);
+
+        Config.equip = new Object();
+        Config.initEquip(alldata);
+
+        Config.item = new Object();
+        Config.initItem(alldata);
+
+        Config.shop = new Object();
+        Config.initShop(alldata);
+
+        Config.friendship = new Object();
+        Config.initFriendship(alldata);
+
+        Config.box = new Object();
+        Config.initBox(alldata);
+
+        Config.box_drop = new Object();
+        Config.box_drop_item = new Object();
+        Config.initBox_drop(alldata);
+
+        Config.chapter_box = new Object();
+        Config.initChapter_box(alldata);
+
+        Config.chapter_npc = new Object();
+        Config.initChapter_npc(alldata);
+
+        Config.daily_task = new Object();
+        Config.initDailyTask(alldata);
+
+        Config.achievement = new Object();
+        Config.initAchievement(alldata);
+
+        Config.global_var = new Object();
+        Config.initGlobalVar(alldata);
+
+        Config.goods = new Object();
+        Config.initGoods(alldata);
+
+        Config.goods2 = new Object();
+        Config.initGoods2(alldata);
+
+        Config.goodsDrop = new Object();
+        Config.initGoodsDrop(alldata);
+
+        Config.pkReward = new Object();
+        Config.initPkReward(alldata);
+
+        Config.signIn = new Object();
+        Config.initSignIn(alldata);
+
+        Config.beast = new Object();
+        Config.initBeast(alldata);
+
+        Config.activity = new Object();
+        Config.initActivity(alldata);
+
+        Config.task = new Object();
+        Config.initTask(alldata);
+
+        Config.school = new Object();
+        Config.initSchool(alldata);
+
+        Config.equip_level = new Object();
+        Config.initEquipLevel(alldata);
+
+        Config.player_head = new Object();
+        Config.initPlayerHead(alldata);
+
+        Config.hero_quality_up = new Object()
+        Config.initHeroQualityUp(alldata);
+
+        Config.bamen = new Object()
+        Config.initBaMen(alldata);
+
+        Config.ninja_tool = new Object()
+        Config.initNinjaTool(alldata);
+
+
+        //加载完成
+        if (this.onLoadConfigCallBack)
+        {
+            this.onLoadConfigCallBack();
+        }
+    },
+
+    initLevel: function(data) {
+        for (var i = 0; i < data["level"].length; i++)
+        {
+            var sd = data["level"][i];
+            var nd = new ConfigLevel();
+            nd.level = sd.level;
+            nd.upg_exp = sd.upg_exp;
+            nd.init_sp = sd.init_sp;
+            Config.level[nd.level] = nd;
+        }
+        cc.log(">> 等级配置数据加载完毕...");
+    },
+
+    initVipLevel: function(data) {
+        for (var i = 0; i < data["vip_level"].length; i++)
+        {
+            var sd = data["vip_level"][i];
+            var nd = new ConfigVipLevel();
+            nd.vip = sd.vip;
+            nd.upg_vip_exp = sd.upg_vip_exp;
+            Config.vipLevel[nd.vip] = nd;
+        }
+        cc.log(">> VIP等级配置数据加载完毕...");
+    },
+
+    initLvReward: function(data) {
+        for (var i = 0; i < data["lv_reward"].length; i++)
+        {
+            var sd = data["lv_reward"][i];
+            var nd = new ConfigLvReward();
+            nd.id = sd.id;
+            nd.lv = sd.lv;
+            nd.sp = sd.sp;
+            nd.exp = sd.exp;
+            nd.item_id_1 = sd.item_id_1;
+            nd.item_amount_1 = sd.item_amount_1;
+            nd.item_id_2 = sd.item_id_2;
+            nd.item_amount_2 = sd.item_amount_2;
+            Config.lvReward.push(nd);
+        }
+        cc.log(">> 等级礼包配置数据加载完毕...");
+    },
+
+    initHeroData: function(data) {
+        for (var i = 0; i < data["hero"].length; i++)
+        {
+            var sd = data["hero"][i];
+            var nd = new ConfigHero();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.intro = sd.intro;
+            nd.icon = sd.icon;
+            nd.sum_soul = sd.sum_soul;
+            nd.type = sd.type;
+            nd.hero_type = sd.hero_type;
+            nd.skill_id_1 = sd.skill_id_1;
+            nd.skill_id_2 = sd.skill_id_2;
+            nd.skill_id_3 = sd.skill_id_3;
+            nd.skill_id_4 = sd.skill_id_4;
+            nd.skill_id_5 = sd.skill_id_5;
+            nd.skill_id_6 = sd.skill_id_6;
+            nd.skill_id_7 = sd.skill_id_7;
+            nd.skill_id_8 = sd.skill_id_8;
+            nd.skill_id_9 = sd.skill_id_9;
+            nd.skill_id_10 = sd.skill_id_10;
+            nd.skill_id_11 = sd.skill_id_11;
+            nd.skill_id_12 = sd.skill_id_12;
+            nd.skill = sd.skill;
+            nd.body = sd.body;
+            nd.phantom = sd.phantom;
+            nd.smart = sd.smart;
+            nd.strength = sd.strength;
+            nd.speed = sd.speed;
+            nd.vigour = sd.vigour;
+            nd.seal = sd.seal;
+            nd.dead_sound = sd.dead_sound;
+            nd.can_awake = sd.can_awake;
+            nd.awake_task_ids = sd.awake_task_ids;
+            nd.awake_equip_id = sd.awake_equip_id;
+            nd.awake2_equip_ids = sd.awake2_equip_ids;
+            nd.awake3_equip_ids = sd.awake3_equip_ids;
+            nd.awake4_equip_ids = sd.awake4_equip_ids
+            nd.dead_power = sd.dead_power;
+            var txt = sd.intro.split(";");
+            nd.intro = txt[0];
+            nd.intro2 = txt[1] || "";
+            Config.hero[nd.id] = nd;
+        }
+        cc.log(">> HERO配置数据加载完毕...");
+    },
+
+    initHeroLevelData: function(data) {
+        for (var i = 0; i < data["hero_level"].length; i++)
+        {
+            var sd = data["hero_level"][i];
+            var nd = new ConfigHeroLevel();
+            nd.level = sd.level;
+            nd.upg_exp = sd.upg_exp;
+            Config.heroLevel[nd.level] = nd;
+        }
+        cc.log(">> hero等级配置数据加载完毕...");
+    },
+
+    initHeroQuality: function(data) {
+        for (var i = 0; i < data["hero_quality"].length; i++)
+        {
+            var sd = data["hero_quality"][i];
+            var nd = new ConfigHeroQuality();
+            nd.hero_id = sd.hero_id;
+            nd.quality = sd.quality;
+
+            if (!Config.heroQuality[nd.quality])
+            {
+                Config.heroQuality[nd.quality] = new Object();
+            }
+
+            nd.hp = sd.hp;
+            nd.hp_inc = sd.hp_inc;
+            nd.atk = sd.atk;
+            nd.atk_inc = sd.atk_inc;
+            nd.def = sd.def;
+            nd.def_inc = sd.def_inc;
+            nd.mp = sd.mp;
+            nd.mp_inc = sd.mp_inc;
+            nd.mpdef = sd.mpdef;
+            nd.mpdef_inc = sd.mpdef_inc;
+            nd.equip_1 = sd.equip_1;
+            nd.equip_2 = sd.equip_2;
+            nd.equip_3 = sd.equip_3;
+            nd.equip_4 = sd.equip_4;
+            nd.equip_5 = sd.equip_5;
+            nd.equip_6 = sd.equip_6;
+            nd.cri = sd.cri;
+            nd.mp_cri = sd.mp_cri;
+            Config.heroQuality[nd.quality][nd.hero_id] = nd;
+        }
+        cc.log(">> hero品质配置数据加载完毕...");
+    },
+
+    initSkill: function(data) {
+        for (var i = 0; i < data["skill"].length; i++)
+        {
+            var sd = data["skill"][i];
+            var nd = new ConfigSkill();
+            nd.setValByKey("id", sd.id);
+            nd.setValByKey("name", sd.name);
+            nd.setValByKey("intro", sd.intro);
+            nd.setValByKey("intro2", sd.intro2);
+            nd.setValByKey("intro3", sd.intro3);
+            nd.setValByKey("img_id", sd.img_id);
+            nd.setValByKey("max_level", sd.max_level);
+            nd.setValByKey("quality", sd.quality);
+            nd.setValByKey("type", sd.type);
+            nd.setValByKey("priority", sd.priority);
+            nd.setValByKey("category", sd.category);
+            nd.setValByKey("arng", sd.arng);
+            nd.setValByKey("lauch_num", sd.lauch_num);
+            nd.setValByKey("init_skp", sd.init_skp);
+            nd.setValByKey("var_1_rat", sd.var_1_rat);
+            nd.setValByKey("var_1_rat_inc", sd.var_1_rat_inc);
+            nd.setValByKey("var_1_base", sd.var_1_base);
+            nd.setValByKey("var_1_inc", sd.var_1_inc);
+            nd.setValByKey("var_2_rat", sd.var_2_rat);
+            nd.setValByKey("var_2_rat_inc", sd.var_2_rat_inc);
+            nd.setValByKey("var_2_base", sd.var_2_base);
+            nd.setValByKey("var_2_inc", sd.var_2_inc);
+            nd.setValByKey("var_3_rat", sd.var_3_rat);
+            nd.setValByKey("var_3_rat_inc", sd.var_3_rat_inc);
+            nd.setValByKey("var_3_base", sd.var_3_base);
+            nd.setValByKey("var_3_inc", sd.var_3_inc);
+            nd.setValByKey("time", sd.time);
+            nd.setValByKey("time_inc", sd.time_inc);
+            nd.setValByKey("var_1_effect", sd.var_1_effect);
+            nd.setValByKey("var_1_type", sd.var_1_type);
+            nd.setValByKey("var_1_up", sd.var_1_up);
+            nd.setValByKey("var_2_effect", sd.var_2_effect);
+            nd.setValByKey("var_2_type", sd.var_2_type);
+            nd.setValByKey("var_2_up", sd.var_2_up);
+            nd.setValByKey("var_3_effect", sd.var_3_effect);
+            nd.setValByKey("var_3_type", sd.var_3_type);
+            nd.setValByKey("var_3_up", sd.var_3_up);
+            nd.setValByKey("start_rnd", sd.start_rnd);
+            nd.setValByKey("cd_rnd", sd.cd_rnd);
+            nd.setValByKey("t_img_id1", sd.t_img_id1);
+            nd.setValByKey("Nextid1", sd.Nextid1);
+            nd.setValByKey("t_img_id2", sd.t_img_id2);
+            nd.setValByKey("Nextid2", sd.Nextid2);
+            nd.setValByKey("t_img_id3", sd.t_img_id3);
+            nd.setValByKey("Nextid3", sd.Nextid3);
+            nd.setValByKey("max_time", sd.max_time);
+            nd.setValByKey("dam_time", sd.dam_time);
+            nd.setValByKey("mutidam_time", sd.mutidam_time);
+            nd.setValByKey("target_point", sd.target_point);
+            nd.setValByKey("target_range", sd.target_range);
+            nd.setValByKey("power_type", sd.power_type);
+            nd.setValByKey("power_var", sd.power_var);
+            nd.setValByKey("dam_times", sd.dam_times);
+            nd.setValByKey("hit_recover_time", sd.hit_recover_time);
+            nd.setValByKey("muti_target_time", sd.muti_target_time);
+            Config.skill[nd.id] = nd;
+        }
+        cc.log(">> skill配置数据加载完毕...");
+    },
+
+    initSkillLevel: function(data) {
+        for (var i = 0; i < data["skill_level"].length; i++)
+        {
+            var sd = data["skill_level"][i];
+            var nd = new ConfigSkillLevel();
+            nd.level = sd.level;
+            nd.quality = sd.quality;
+            nd.price = sd.price;
+
+            if (!Config.skillLevel[nd.level])
+            {
+                Config.skillLevel[nd.level] = new Object();
+            }
+            Config.skillLevel[nd.level][nd.quality] = nd;
+        }
+        cc.log(">> skill等级配置数据加载完毕...");
+    },
+
+    initSkillEffect: function(data) {
+
+        for (var i in data)
+        {
+            var item = data[i];
+            var effectInfo = ConfigSkillEffect.create(item);
+            Config.skillEffect[effectInfo.id] = effectInfo;
+        }
+        cc.log(">> skillEffect技能表现配置数据加载完毕...");
+    },
+
+    initBuffEffect: function(data) {
+
+        for (var i in data)
+        {
+            var item = data[i];
+            var effectInfo = ConfigBuffEffect.create(item);
+            Config.buffEffect[effectInfo.id] = effectInfo;
+        }
+        cc.log(">> buffEffect状态表现配置数据加载完毕...");
+    },
+
+    initChapter: function(data) {
+        for (var i = 0; i < data["chapter"].length; i++)
+        {
+            var sd = data["chapter"][i];
+            var nd = new ConfigChapter();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.intro = sd.intro;
+            nd.difficult = sd.difficult;
+            nd.cost_sp = sd.cost_sp;
+            nd.team_exp = sd.team_exp;
+            nd.hero_exp = sd.hero_exp;
+            nd.coin = sd.coin;
+            nd.lv_limit = sd.lv_limit;
+            nd.per_day_count = sd.per_day_count;
+            nd.scene_id = sd.scene_id;
+            nd.icon_id = sd.icon_id;
+            nd.min_box_drop = sd.min_box_drop;
+            nd.max_box_drop = sd.max_box_drop;
+            nd.cd_time = sd.cd_time;
+            nd.open_weekday = sd.open_weekday;
+            nd.hero_limit = sd.hero_limit;
+            Config.chapter[nd.id] = nd;
+        }
+        cc.log(">> 章节配置数据加载完毕...");
+    },
+
+    initDialog: function(data) {
+        for (var i = 0; i < data["dialog"].length; i++)
+        {
+            var sd = data["dialog"][i];
+            var nd = new ConfigDialog();
+            nd.id = sd.id;
+            nd.character_id = sd.character_id;
+            nd.wave = sd.wave;
+            nd.type = sd.type;
+            nd.img_id = sd.img_id;
+            nd.hero_name = sd.hero_name;
+            nd.position = sd.position;
+            nd.text = sd.text;
+
+            if (nd.character_id == 0)
+            {
+                var index = Math.round(nd.id / 100000) % 10 + 1;
+                if (!Config.dialogShop[index])
+                {
+                    Config.dialogShop[index] = [];
+                }
+                Config.dialogShop[index].push(nd);
+            } else
+            {
+                if (!Config.dialog[nd.character_id])
+                {
+                    Config.dialog[nd.character_id] = new Object();
+                }
+                if (!Config.dialog[nd.character_id][nd.wave])
+                {
+                    Config.dialog[nd.character_id][nd.wave] = [];
+                }
+                Config.dialog[nd.character_id][nd.wave].push(nd);
+            }
+        }
+        cc.log(">> 对话配置数据加载完毕...");
+    },
+
+    initEquip: function(data) {
+        for (var i = 0; i < data["equip"].length; i++)
+        {
+            var sd = data["equip"][i];
+            var nd = new ConfigEquip();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.img_id = sd.img_id;
+            nd.intro = sd.intro;
+            nd.type = sd.type;
+            nd.level = sd.level;
+            nd.quality = sd.quality;
+            nd.sell_price = sd.offer_pc;
+            nd.hp = sd.hp;
+            nd.atk = sd.atk;
+            nd.def = sd.def;
+            nd.mp = sd.mp;
+            nd.mp_def = sd.mp_def;
+            nd.forge_id = sd.forge_id;
+            nd.forge_amount = sd.forge_amount;
+            nd.forge_coin = sd.forge_coin;
+            nd.cri = sd.cri;
+            nd.mp_cri = sd.mp_cri;
+            nd.drop_chapters = sd.drop_chapters;
+            nd.skill = sd.skill;
+            nd.skill_pos = sd.skill_pos;
+            nd.forge_item_id = sd.forge_item_id;
+            nd.forge_item_amount = sd.forge_item_amount;
+            Config.equip[nd.id] = nd;
+        }
+        cc.log(">> 装备配置数据加载完毕...");
+    },
+
+    initItem: function(data) {
+        for (var i = 0; i < data["item"].length; i++)
+        {
+            var sd = data["item"][i];
+            var nd = new ConfigItem();
+            nd.id = sd.id;
+            nd.icon_id = sd.icon_id;
+            nd.name = sd.name;
+            nd.func = sd["function"];
+            nd.quality = sd.quality;
+            nd.item_type = sd.item_type;
+            nd.sell_price = sd.sell_price;
+            nd.merge_id = sd.merge_id;
+            nd.add_exp = sd.add_exp;
+            nd.item_com_coin = sd.item_com_coin;
+            nd.add_weishou_exp = sd.add_weishou_exp;
+            nd.drop_chapters = sd.drop_chapters;
+            var txt = sd.desc.split(";");
+            nd.intro = txt[0];
+            nd.intro2 = txt[1] || "";
+
+            Config.item[nd.id] = nd;
+            if (sd.item_type == ITEMTYPE_EXP)
+            {  // 加经验道具
+                Config.expItem[nd.id] = nd;
+            }
+        }
+        cc.log(">> 道具配置数据加载完毕...");
+    },
+
+    initShop: function(data) {
+        for (var i = 0; i < data["shop"].length; i++)
+        {
+            var sd = data["shop"][i];
+            var nd = new ConfigShop();
+            nd.id = sd.id;
+            nd.shop_type = sd.shop_type;
+            nd.name = sd.name;
+            nd.price = sd.price;
+            nd.price_type = sd.price_type;
+            nd.box_id = sd.box_id;
+            Config.shop[nd.id] = nd;
+        }
+        cc.log(">> 商店配置数据加载完毕...");
+    },
+
+    initFriendship: function(data) {
+        for (var i = 0; i < data["friendship"].length; i++)
+        {
+            var sd = data["friendship"][i];
+            var nd = new ConfigFriendship();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.type = sd.type;
+            nd.heros = sd.heros;
+            nd.hp = sd.hp;
+            nd.hp_inc = sd.hp_inc;
+            nd.atk = sd.atk;
+            nd.atk_inc = sd.atk_inc;
+            nd.def = sd.def;
+            nd.def_inc = sd.def_inc;
+            nd.mp = sd.mp;
+            nd.mp_inc = sd.mp_inc;
+            nd.mp_def = sd.mp_def;
+            nd.mp_def_inc = sd.mp_def_inc;
+            nd.cri = sd.cri;
+            nd.cri_inc = sd.cri_inc;
+            nd.mp_cri = sd.mp_cri;
+            nd.mp_cri_inc = sd.mp_cri_inc;
+            Config.friendship[nd.id] = nd;
+        }
+        cc.log(">> 友情配置数据加载完毕...");
+    },
+
+    initBox: function(data) {
+        for (var i = 0; i < data["box"].length; i++)
+        {
+            var sd = data["box"][i];
+            var nd = new ConfigBox();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.price_type = sd.price_type;
+            nd.open_price = sd.open_price;
+            Config.box[nd.id] = nd;
+        }
+        cc.log(">> box 配置数据加载完毕...");
+    },
+
+    initBox_drop: function(data) {
+        for (var i = 0; i < data["box_drop"].length; i++)
+        {
+            var sd = data["box_drop"][i];
+            var nd = new ConfigBoxDrop();
+            nd.id = sd.id;
+            nd.box_id = sd.box_id;
+
+            if (!Config.box_drop[nd.box_id])
+                Config.box_drop[nd.box_id] = new Object();
+
+            nd.type = sd.type;
+            nd.item_id = sd.item_id;
+            nd.amount = sd.amount;
+            nd.weight = sd.weight;
+            Config.box_drop[nd.box_id][nd.id] = nd;
+            Config.box_drop_item[nd.id] = nd;
+        }
+        cc.log(">> 掉落宝箱配置数据加载完毕...");
+    },
+
+    initChapter_box: function(data) {
+        for (var i = 0; i < data["chapter_box"].length; i++)
+        {
+            var sd = data["chapter_box"][i];
+            var nd = new ConfigChapterBox();
+            nd.chapter_id = sd.chapter_id;
+            nd.difficulty = sd.difficulty;
+            nd.box_id = sd.box_id;
+
+            if (!Config.chapter_box[nd.chapter_id])
+                Config.chapter_box[nd.chapter_id] = new Object();
+
+            nd.weight = sd.weight;
+            Config.chapter_box[nd.chapter_id][nd.box_id] = nd;
+        }
+        cc.log(">> 关卡宝箱配置数据加载完毕...");
+    },
+
+    initChapter_npc: function(data) {
+        for (var i = 0; i < data["chapter_npc"].length; i++)
+        {
+            var sd = data["chapter_npc"][i];
+            var nd = new ConfigChapterNpc();
+            nd.chapter_id = sd.chapter_id;
+            nd.difficult = sd.difficult;
+            nd.wave = sd.wave;
+            nd.hero_id = sd.hero_id;
+            nd.hero_quality = sd.hero_quality;
+            nd.hero_level = sd.hero_level;
+            nd.isboss = sd.isboss;
+
+            if (!Config.chapter_npc[nd.chapter_id])
+            {
+                Config.chapter_npc[nd.chapter_id] = new Object();
+            }
+            if (!Config.chapter_npc[nd.chapter_id][nd.difficult])
+            {
+                Config.chapter_npc[nd.chapter_id][nd.difficult] = new Object();
+            }
+            if (!Config.chapter_npc[nd.chapter_id][nd.difficult][nd.wave])
+            {
+                Config.chapter_npc[nd.chapter_id][nd.difficult][nd.wave] = new Array();
+            }
+
+            Config.chapter_npc[nd.chapter_id][nd.difficult][nd.wave].push(nd);
+        }
+        cc.log(">> 关卡NPC配置数据加载完毕...");
+    },
+
+    initDailyTask: function(data) {
+        for (var i = 0; i < data["daily_task"].length; i++)
+        {
+            var sd = data["daily_task"][i];
+            var nd = new ConfigMission();
+            nd.task_type = sd.task_type;
+            nd.icon_id = sd.icon_id;
+            nd.name = sd.name;
+            nd.intro = sd.intro;
+            nd.target_id = sd.target_id;
+            nd.amount = sd.amount;
+            nd.award_type_1 = sd.award_type_1;
+            nd.award_id_1 = sd.award_id_1;
+            nd.award_amount_1 = sd.award_amount_1;
+            nd.award_type_2 = sd.award_type_2;
+            nd.award_id_2 = sd.award_id_2;
+            nd.award_amount_2 = sd.award_amount_2;
+            nd.award_type_3 = sd.award_type_3;
+            nd.award_id_3 = sd.award_id_3;
+            nd.award_amount_3 = sd.award_amount_3;
+            Config.daily_task[nd.task_type] = nd;
+        }
+        cc.log(">> 日常活动配置数据加载完毕...");
+    },
+
+    initAchievement: function(data) {
+        for (var i = 0; i < data["achievement"].length; i++)
+        {
+            var sd = data["achievement"][i];
+            var nd = new ConfigHonor();
+            nd.id = sd.id;
+            nd.icon_id = sd.icon_id;
+            nd.name = sd.name;
+            nd.intro = sd.desc;
+            nd.pre_id = sd.pre_id;
+            nd.target_type = sd.target_type;
+            nd.target_id = sd.target_id;
+            nd.target_count = sd.target_count;
+            nd.item1_type = sd.item1_type;
+            nd.item1_id = sd.item1_id;
+            nd.item1_count = sd.item1_count;
+            nd.item2_type = sd.item2_type;
+            nd.item2_id = sd.item2_id;
+            nd.item2_count = sd.item2_count;
+            nd.item3_type = sd.item3_type;
+            nd.item3_id = sd.item3_id;
+            nd.item_3_count = sd.item_3_count;
+            nd.target_quality = sd.target_quality;
+            Config.achievement[nd.id] = nd;
+        }
+        // J67: bảng "Kêu gọi bạn hữu" (target_type 4, id 40001..40026) chỉ giữ các mốc target_count
+        // 5,10,...,70 (giữ nguyên id của dòng có mốc đó); mỗi mốc 50 kim cương (TaskReward type 5) +
+        // 500 thể lực (type 8, xem server/state.grantTask); pre_id nối lại theo mốc kề trước.
+        // CÙNG LUẬT ở server/achievement_tune.js — KHÔNG sửa ConfigData cho phần này.
+        var achKeep = [];
+        var achIds = Object.keys(Config.achievement);
+        for (var aci0 = 0; aci0 < achIds.length; aci0++) {
+            var acid = achIds[aci0];
+            var acrow = Config.achievement[acid];
+            if (Number(acrow.target_type) !== 4 || Number(acid) < 40001 || Number(acid) > 40026) continue;
+            var accnt = Number(acrow.target_count) || 0;
+            if (accnt < 5 || accnt > 70 || accnt % 5 !== 0) { delete Config.achievement[acid]; continue; }
+            achKeep.push(acid);
+        }
+        achKeep.sort(function(a, b) { return Number(Config.achievement[a].target_count) - Number(Config.achievement[b].target_count); });
+        var achPre = 0;
+        for (var aci = 0; aci < achKeep.length; aci++) {
+            var akrow = Config.achievement[achKeep[aci]];
+            akrow.pre_id = achPre;
+            akrow.item1_type = 5; akrow.item1_id = 0; akrow.item1_count = 50;
+            akrow.item2_type = 8; akrow.item2_id = 0; akrow.item2_count = 500;
+            akrow.item3_type = 0; akrow.item3_id = 0; akrow.item_3_count = 0;
+            achPre = Number(achKeep[aci]);
+        }
+        cc.log(">> 日常活动配置数据加载完毕...");
+    },
+
+    initGlobalVar: function(data) {
+        for (var i = 0; i < data["global_var"].length; i++)
+        {
+            var sd = data["global_var"][i];
+            var nd = new ConfigGlobalVar();
+            nd.name = sd["k"];
+            nd.amounts = sd["v_string"];
+            nd.remark = sd["remark"];
+            Config.global_var[nd.name] = nd;
+
+            ConfigGlobalVar[nd.name] = nd.amounts;
+        }
+
+        // J67: hồi 1 điểm thể lực mỗi 20 giây cho MỌI server. ConfigData.json nằm trong gói client
+        // KHÔNG cập nhật nóng được, nên ghim lại giá trị ở đây ngay sau khi nạp global_var; server đọc
+        // GV.INTERVAL_SP từ ConfigData (state.js:366) cũng là "20". Đồng hồ thể lực
+        // (MainScene.js:1539-1545) đọc ConfigGlobalVar.INTERVAL_SP nên đúng nhờ dòng này.
+        ConfigGlobalVar.INTERVAL_SP = "20";
+
+        // 初值化队伍
+        if(ConfigGlobalVar.HERO_LIMIT_MUYE)
+        {
+            Hero.heroLimit1 = [];
+            var list = ConfigGlobalVar.HERO_LIMIT_MUYE.split(',');
+            for(var i = 0; i < list.length; i++)
+            {
+                Hero.heroLimit1[i] = Number(list[i]);
+            }
+
+            Hero.heroLimit2 = [];
+            list = ConfigGlobalVar.HERO_LIMIT_OTHER.split(',');
+            for(var i = 0; i < list.length; i++)
+            {
+                Hero.heroLimit2[i] = Number(list[i]);
+            }
+
+            Hero.heroLimit3 = [];
+            list = ConfigGlobalVar.HERO_LIMIT_XIAO.split(',');
+            for(var i = 0; i < list.length; i++)
+            {
+                Hero.heroLimit3[i] = Number(list[i]);
+            }
+
+            Hero.heroLimit4 = [];
+            list = ConfigGlobalVar.HERO_LIMIT_4.split(',');
+            for(var i = 0; i < list.length; i++)
+            {
+                Hero.heroLimit4[i] = Number(list[i]);
+            }
+
+            Hero.heroLimit5 = [];
+            list = ConfigGlobalVar.HERO_LIMIT_5.split(',');
+            for(var i = 0; i < list.length; i++)
+            {
+                Hero.heroLimit5[i] = Number(list[i]);
+            }
+
+            Hero.heroLimit6 = [];
+            list = ConfigGlobalVar.HERO_LIMIT_6.split(',');
+            for(var i = 0; i < list.length; i++)
+            {
+                Hero.heroLimit6[i] = Number(list[i]);
+            }
+
+            Hero.heroLimit7 = [];
+            list = ConfigGlobalVar.HERO_LIMIT_7.split(',');
+            for(var i = 0; i < list.length; i++)
+            {
+                Hero.heroLimit7[i] = Number(list[i]);
+            }
+
+        }
+        cc.log(">> global_var配置数据加载完毕...");
+    },
+
+    initGoods: function(data) {
+        for (var i = 0; i < data["goods"].length; i++)
+        {
+            var sd = data["goods"][i];
+            var nd = new ConfigGoods();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.vip = sd.vip;
+            nd.category = sd.category;
+            nd.price = sd.price;
+            nd.price_type = sd.price_type;
+            nd.buy_count = sd.buy_count
+            Config.goods[nd.id] = nd;
+        }
+        cc.log(">> goods配置数据加载完毕...");
+    },
+
+    initGoods2: function(data) {
+        for (var i = 0; i < data["goods2"].length; i++)
+        {
+            var sd = data["goods2"][i];
+            var nd = new ConfigGoods2();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.type = sd.type;
+            nd.value = sd.value;
+            nd.buy_count = sd.buy_count;
+            nd.price = sd.price;
+            nd.price_type = sd.price_type;
+            nd.need_vip_lv = sd.need_vip_lv;
+            if (!Config.goods2[nd.id])
+                Config.goods2[nd.id] = new Array();
+            Config.goods2[nd.id][nd.buy_count] = nd;
+        }
+        cc.log(">> goods2配置数据加载完毕...");
+    },
+
+    initGoodsDrop: function(data) {
+        for (var i = 0; i < data["goods_drop"].length; i++)
+        {
+            var sd = data["goods_drop"][i];
+            var nd = new ConfigGoodsDrop();
+            nd.id = sd.id;
+            nd.amount = sd.amount;
+            nd.goods_id = sd.goods_id;
+            nd.target_id = sd.target_id;
+            nd.type = sd.type;
+            nd.first_buy_extra_stone = sd.first_buy_extra_stone;
+            Config.goodsDrop[nd.goods_id] = nd;
+        }
+        cc.log(">> goods_drop配置数据加载完毕...");
+    },
+
+    initPkReward: function(data) {
+        for (var i = 0; i < data["arena_rank_box"].length; i++)
+        {
+            var sd = data["arena_rank_box"][i];
+            var nd = new ConfigPkReward();
+            nd.rank_start = sd.rank_start;
+            nd.rank_end = sd.rank_end;
+            nd.box_id = sd.box_id;
+            Config.pkReward[i] = nd;
+        }
+        cc.log(">> PVP奖励 配置数据加载完毕...");
+    },
+
+    initSignIn: function(data) {
+        for (var i = 0; i < data["sign_in"].length; i++)
+        {
+            var sd = data["sign_in"][i];
+            var nd = new ConfigSignIn();
+            nd.month = sd.month;
+            nd.day = sd.day;
+            nd.item_type = sd.item_type;
+            nd.item_id = sd.item_id;
+            nd.amount = sd.amount;
+            nd.twice_drop_vip_lv = sd.twice_drop_vip_lv;
+            if (!Config.signIn[nd.month])
+                Config.signIn[nd.month] = new Array();
+            Config.signIn[nd.month][nd.day] = nd;
+        }
+        cc.log(">> 签到 配置数据加载完毕...");
+    },
+
+    initBeast: function(data) {
+        for (var i = 0; i < data["beast"].length; i++)
+        {
+            var sd = data["beast"][i];
+            var nd = new ConfigBeast();
+            nd.id = sd.id;
+            nd.level = sd.level;
+            nd.img_id = sd.img_id;
+            nd.name = sd.name;
+            nd.intro = sd.intro;
+            nd.upg_exp = sd.upg_exp;
+            nd.hp = sd.hp;
+            nd.atk = sd.atk;
+            nd.def = sd.def;
+            nd.mp = sd.mp;
+            nd.mp_def = sd.mp_def;
+            nd.cri = sd.cri;
+            nd.mp_cri = sd.mp_cri;
+            if (!Config.beast[nd.id])
+                Config.beast[nd.id] = new Array();
+            Config.beast[nd.id][nd.level] = nd;
+        }
+        cc.log(">> 尾兽 配置数据加载完毕...");
+    },
+
+    initActivity: function(data) {
+        for (var i = 0; i < data["server_activity"].length; i++)
+        {
+            var sd = data["server_activity"][i];
+            if (sd.name.length < 2)
+                continue;
+            var nd = new ConfigActivity();
+            nd.id = sd.id;
+            nd.activity_id = sd.activity_id;
+            var index = sd.name.indexOf(";");
+            if (index <= 0)
+                index = sd.name.length;
+            nd.title = sd.name.substr(0, index);
+            nd.name = sd.name.replace(/;/ig, "\n");
+            nd.desc = sd.desc;
+            nd.award_desc = sd.award_desc;
+            nd.from_day = sd.from_day;
+            nd.from_hour = sd.from_hour;
+            nd.to_day = sd.to_day;
+            nd.to_hour = sd.to_hour;
+            nd.box_id = sd.box_id;
+
+            nd.intro = nd.desc.replace(/;/ig, "\n");
+            Config.activity[nd.activity_id] = nd;
+        }
+    },
+
+    initTask: function(data) {
+        for (var i = 0; i < data["task"].length; i++)
+        {
+            var sd = data["task"][i];
+            var nd = new ConfigTask();
+            nd.id = sd.id;
+            nd.next_id = sd.next_id;
+            nd.lv = sd.lv;
+            nd.name = sd.name;
+            nd.task_desc = sd.task_desc;
+            nd.cost_sp = sd.cost_sp;
+            nd.team_exp = sd.team_exp;
+            nd.gold = sd.gold;
+            nd.chapter_id = sd.chapter_id;
+            nd.box_id = sd.box_id;
+            nd.limit_heros = sd.limit_heros;
+            nd.weight = sd.weight;
+            Config.task[nd.id] = nd;
+        }
+        cc.log(">> 忍者任务配置数据加载完毕...");
+    },
+
+    initSchool: function(data) {
+        for (var i = 0; i < data["school"].length; i++)
+        {
+            var sd = data["school"][i];
+            var nd = new ConfigSchool();
+            nd.id = sd.id;
+            nd.name = sd.name;
+            nd.icon = sd.icon;
+            nd.training_cost = sd.training_cost;
+            nd.cost_type = sd.cost_type;
+            nd.chapter_id = sd.chapter_id;
+            nd.quick_complete_stone = sd.quick_complete_stone;
+            nd.adv_id = sd.adv_id;
+            nd.adv_weight = sd.adv_weight;
+            nd.need_fight = sd.need_fight;
+            nd.disappear_time = sd.disappear_time;
+            Config.school[nd.id] = nd;
+        }
+        cc.log(">> 忍者学院配置数据加载完毕...");
+    },
+
+    initEquipLevel: function(data) {
+        for (var i = 0; i < data["equip_level"].length; i++)
+        {
+            var sd = data["equip_level"][i];
+            var nd = new ConfigEquipLevel();
+            nd.lv = sd.lv;
+            nd.quality = sd.quality;
+            nd.exp = sd.exp;
+            nd.fight_value = sd.fight_value;
+            if (!Config.equip_level[nd.lv])
+            {
+                Config.equip_level[nd.lv] = new Object();
+            }
+            Config.equip_level[nd.lv][nd.quality] = nd;
+        }
+        cc.log(">> 秘籍升级配置数据加载完毕...");
+    },
+
+    initPlayerHead: function(data)
+    {
+        for (var i = 0; i < data["player_head"].length; i++)
+        {
+            var sd = data["player_head"][i];
+            var nd = new ConfigPlayerHead();
+            nd.icon_id = sd.icon_id;
+            nd.item_id = sd.itme_id;
+            nd.hero_id = sd.hero_id;
+            nd.type1 = sd.type1;
+            nd.type2 = sd.type2;
+            nd.type3 = sd.type3;
+            nd.scale = sd.scale;
+            Config.player_head[sd.icon_id] = nd;
+        }
+        cc.log(">> 头像配置数据加载完毕...");
+    },
+
+    initHeroQualityUp:function(data)
+    {
+        for (var i = 0; i < data["hero_quality_up"].length; i++)
+        {
+            var sd = data["hero_quality_up"][i];
+            var nd = new ConfigHeroQualityUp();
+            nd.quality = sd.quality;
+            nd.is_open = sd.is_open;
+            nd.need_soul = sd.need_soul;
+            nd.need_fruit = sd.need_fruit;
+            nd.fruit_level = sd.fruit_level;
+            nd.need_item = sd.need_item;
+            nd.new_skill = sd.new_skill;
+            nd.del_skill = sd.del_skill;
+            nd.type = sd.type;
+            Config.hero_quality_up[sd.quality] = nd;
+        }
+    },
+
+    initBaMen:function(data)
+    {
+        for (var i = 0; i < data["ba_men"].length; i++)
+        {
+            var sd = data["ba_men"][i];
+            var nd = new ConfigBaMen();
+            nd.level = sd.level;
+            nd.soul = sd.soul;
+            nd.item_id = sd.item_id;
+            nd.item_count = sd.item_count;
+            nd.gold = sd.gold;
+            nd.stone = sd.stone;
+            nd.hp = sd.hp;
+            nd.atk = sd.atk;
+            nd.chak = sd.chak;
+            nd.def = sd.def;
+            nd.chadef = sd.chadef;
+            nd.speed = sd.speed;
+            nd.skill = sd.skill;
+            Config.bamen[sd.level] = nd;
+        }
+    },
+
+    initNinjaTool:function(data)
+    {
+        for (var i = 0; i < data["ninja_tool"].length; i++)
+        {
+            var sd = data["ninja_tool"][i];
+            var nd = new ConfigNinjaTool();
+            nd.id = sd.id;
+            nd.level = sd.level;
+            nd.name = sd.name;
+            nd.img_id = sd.img_id;
+            nd.intro = sd.intro;
+            nd.intro2 = sd.intro2;
+            nd.type = sd.type;
+            nd.skill = sd.skill;
+            nd.quality = sd.quality;
+            nd.forge_id = sd.forge_id;
+            nd.forge_amount = sd.forge_amount;
+            nd.forge_item = sd.forge_item;
+            nd.forge_coin = sd.forge_coin;
+            nd.forge_stone = sd.forge_stone;
+            nd.forge_box = sd.forge_box;
+            nd.fight_value = sd.fight_value;
+            nd.target_item = sd.target_item;
+            Config.ninja_tool[sd.id] = nd;
+        }
+    }
+};

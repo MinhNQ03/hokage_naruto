@@ -1,0 +1,53 @@
+// Màn Lôi Đài Kage (bóng tối) — toàn bộ lệnh của `modules/Shadow/*` (bug #137) + trận 3 ván (J64 #139).
+//
+// Đặt tên file `zzz_` để nạp SAU `g1..g4`, `z_seed_rest` (DarkArenaInfo cũ) và `zzz_record_fixes`
+// (MatcDarkhFighters/PlayerDarkArenaInfo cũ — seed bịa 3 đối thủ cùng avatar Minato). Luật + dữ liệu ở
+// `server/dark_arena.js`; file này chỉ là bảng lệnh.
+//
+// TRẬN 3 VÁN (J64): làm ĐÚNG cách Đấu trường thường (#117) — client Lôi Đài CŨNG chạy trận thật như PvE
+// (FightScene), server chỉ cấp đội thủ + seed (`local_fight`) rồi chờ kết quả THẬT qua ArenaFightReport.
+// Vì vậy lệnh `ArenaFightReport` được ĐỊNH NGHĨA LẠI ở đây: foe id 800001..810000 là Lôi Đài, còn lại
+// chuyển nguyên sang `handlers/zz_arena.js` (Đấu trường thường) — zzz_* nạp sau nên ghi đè, không được
+// làm mất đường của #117/#119.
+const DA = require("../dark_arena");
+const ARENA = require("./zz_arena");
+const { E } = require("../errors");
+const S = require("../state");
+
+module.exports = {
+  // Trạng thái màn: hạng + 3 đội thủ/đội công của MÌNH, lượt, CD, tốc độ tích luỹ Xu Kage, điểm đã tích.
+  DarkArenaInfo: () => DA.info(),
+
+  // 3 đối thủ để khiêu chiến (client lặp khoá 1..3 để vẽ — ChallengeView.js:25-45).
+  MatcDarkhFighters: () => DA.match(),
+
+  // Đội hình 3 đội của MỘT đối thủ; cũng chính là dòng client gửi lại `player_id` khi vào trận.
+  PlayerDarkArenaInfo: (params = []) => DA.foe((params || [])[0]),
+
+  // Bảng xếp hạng Lôi Đài (ShadowRankView + ShadowRankItemRender).
+  DarkArenaRank: () => DA.rankList(),
+
+  // Lịch sử trận: mỗi trận Lôi Đài MỘT dòng, 3 cột is_atk_win_1..3 (ShadowNotesItemRender.js:19-40).
+  DarkArenaFightHistory: () => ({ history: DA.history() }),
+  // Nút camera của một ván: `history.fight_data` = biên bản ván đó (arena_replay.roundData).
+  DarkArenaFightHistoryInfo: (params = []) => DA.historyInfo(params),
+
+  // Nhận Xu Kage đã tích luỹ (nút "Nhận").
+  ReceiceDarkArenaRecordPoint: () => DA.claim(),
+
+  // Trận 3 ván: kiểm đủ điều kiện (cấp 52, ≥15 ninja, 3 đội công + đội thủ, 0h–8h, lượt, CD, đối thủ
+  // thật) rồi TIÊU 1 lượt + đặt CD, giao 3 ván cho client chạy (`local_fight` + 3 seed + 3 đội thủ).
+  // Hạng/lịch sử chỉ áp khi client báo ở ArenaFightReport — server KHÔNG đoán kết quả.
+  DarkArenaFight: (params = []) => DA.fight(params),
+
+  // Kết quả THẬT. Lôi Đài (foe id 800001..810000) do dark_arena.report áp; đấu trường thường giữ nguyên.
+  ArenaFightReport: (params = []) => {
+    const foeId = Number(((params || [])[0]));
+    // J100: biên nhận Liên server (1v1/7v7) đang mở cho đúng đối thủ này ⇒ áp hạng/lịch sử Liên server.
+    const CROSS = require("../cross_arena");
+    const pendKind = CROSS.pendingKind(S.getState(), foeId);
+    if (pendKind) return CROSS.report(S.getState(), pendKind, params);
+    if (DA.isNpcId(foeId)) return DA.report(params);
+    return ARENA.ArenaFightReport(params);
+  },
+};

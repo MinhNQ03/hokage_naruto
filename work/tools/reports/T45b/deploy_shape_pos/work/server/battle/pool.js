@@ -1,0 +1,103 @@
+'use strict';
+// T45: MỘT worker nóng (engine nạp sẵn) + hàng đợi FIFO + trần thời gian mỗi trận.
+// Quá trần ⇒ giết worker (không treo vòng lặp chính), dựng worker mới, trả lỗi BATTLE_TIMEOUT cho trận đó;
+// các trận đang chờ vẫn chạy tiếp trên worker mới. 1 vCPU ⇒ 1 worker là đủ, trận chạy lần lượt.
+const path = require('path');
+const { Worker } = require('worker_threads');
+
+const TIMEOUT_MS = Number(process.env.BATTLE_TIMEOUT_MS) || 3000;
+const QUEUE_MAX = Number(process.env.BATTLE_QUEUE_MAX) || 200;
+const LOAD_TIMEOUT_MS = 20000;
+
+// T45b: cờ + trạng thái engine. BATTLE_SERVER=0 ép TẮT (mọi lệnh trận về luồng cũ: client tự đánh, chốt ở
+// *FightReport). state: idle (chưa nạp, nạp lười ở trận đầu) | loading | ready | failed (nạp/trận mẫu hỏng).
+// usable() = có nên để SERVER tính trận không; false ⇒ handler trả `local_fight` như trước T45.
+const ENABLED = process.env.BATTLE_SERVER !== '0';
+const LOADING_GRACE_MS = 8000;   // đang nạp quá lâu ⇒ coi như chưa dùng được, trận đi luồng client
+const RETRY_FAILED_MS = 60000;   // engine hỏng: thử nạp lại mỗi phút (tự lành), trong lúc đó luồng client
+let state = 'idle', stateAt = Date.now(), lastError = '';
+function setState(s, err) { state = s; stateAt = Date.now(); if (err !== undefined) lastError = err; }
+function usable() {
+  if (!ENABLED) return false;
+  if (state === 'failed') { if (Date.now() - stateAt > RETRY_FAILED_MS && !worker) spawn(); return false; }
+  if (state === 'loading' && Date.now() - stateAt > LOADING_GRACE_MS) return false;
+  return true;
+}
+function fail(err) {
+  const msg = String((err && err.message) || err);
+  console.log('[battle] engine HỎNG: ' + msg + ' — dùng luồng client tự đánh');
+  const w = worker; worker = null; ready = null;
+  if (w) w.terminate().catch(() => {});
+  setState('failed', msg);
+  const e = Object.assign(new Error('BATTLE_ERROR: engine hỏng: ' + msg), { code: 'BATTLE_ERROR' });
+  if (cur) { const j = cur; cur = null; clearTimeout(j.timer); j.reject(e); }
+  while (queue.length) queue.shift().reject(e);
+}
+
+let worker = null, ready = null, cur = null, seq = 0;
+const queue = [];
+const stats = { done: 0, timeouts: 0, errors: 0, msTotal: 0 };
+
+function spawn() {
+  const w = new Worker(path.join(__dirname, 'worker.js'), {
+    // Trần thế hệ trẻ: mặc định V8 để vùng "young" của worker phình theo rác mỗi trận (RSS 147 → 263 MB sau
+    // 120 trận, load_smoke báo "RAM tăng 75%"); 16 MB giữ RSS ~165 MB phẳng, thời gian trận không đổi.
+    resourceLimits: { maxOldGenerationSizeMb: 384, maxYoungGenerationSizeMb: 16 },
+  });
+  worker = w;
+  setState('loading');
+  let ok;
+  ready = new Promise((res) => { ok = res; });
+  const lt = setTimeout(() => { if (worker === w) fail(new Error('worker nạp engine quá hạn')); }, LOAD_TIMEOUT_MS);
+  lt.unref();
+  w.on('message', (m) => {
+    if (worker !== w) return;
+    if (m.fatal) { clearTimeout(lt); fail(new Error(m.fatal)); return; }
+    if (m.ready) {
+      clearTimeout(lt); setState('ready'); ok(true);
+      console.log('[battle] engine sẵn sàng: nạp ' + Math.round(m.loadMs) + 'ms, trận mẫu ' + Math.round(m.sampleMs) + 'ms');
+      pump(); return;
+    }
+    if (!cur || cur.id !== m.id) return;
+    const job = cur; cur = null; clearTimeout(job.timer);
+    if (m.error) { stats.errors++; job.reject(Object.assign(new Error('BATTLE_ERROR: ' + m.error), { code: 'BATTLE_ERROR' })); }
+    else { stats.done++; stats.msTotal += m.ms; job.resolve({ result: m.result, fightData: m.fightData, ms: m.ms }); }
+    pump();
+  });
+  w.on('error', (e) => { if (worker === w) (state === 'loading' ? fail(e) : kill(e)); });
+  w.on('exit', () => { if (worker === w) (state === 'loading' ? fail(new Error('worker thoát lúc nạp engine')) : kill(new Error('worker thoát bất ngờ'))); });
+  return w;
+}
+function kill(err) {
+  const w = worker; worker = null; ready = null;
+  if (state !== 'failed') setState('idle');
+  if (w) w.terminate().catch(() => {});
+  if (cur) { const j = cur; cur = null; clearTimeout(j.timer); j.reject(err.code ? err : Object.assign(err, { code: 'BATTLE_ERROR' })); }
+  if (queue.length) { spawn(); }
+}
+function pump() {
+  if (cur || !queue.length || !worker) return;
+  const job = queue.shift();
+  cur = job;
+  job.timer = setTimeout(() => {
+    stats.timeouts++;
+    kill(Object.assign(new Error('BATTLE_TIMEOUT: trận quá ' + job.timeoutMs + ' ms'), { code: 'BATTLE_TIMEOUT' }));
+  }, job.timeoutMs);
+  worker.postMessage({ id: job.id, atk: job.atk, def: job.def, seed: job.seed });
+}
+
+// Khởi động sớm (gọi lúc server mở cổng) để trận đầu tiên không phải chờ nạp engine (~0,6 s).
+function start() { if (!worker) spawn(); return ready; }
+
+// simulate({atk, def, seed}, {timeoutMs}) → Promise<{result, fightData, ms}>. Trần tính từ lúc BẮT ĐẦU chạy
+// trận (không tính thời gian xếp hàng/nạp engine).
+function simulate(job, opts) {
+  return new Promise((resolve, reject) => {
+    if (state === 'failed' && !usable()) return reject(Object.assign(new Error('BATTLE_ERROR: engine hỏng: ' + lastError), { code: 'BATTLE_ERROR' }));
+    if (queue.length >= QUEUE_MAX) return reject(Object.assign(new Error('BATTLE_BUSY: hàng đợi đầy'), { code: 'BATTLE_BUSY' }));
+    queue.push({ id: ++seq, atk: job.atk, def: job.def, seed: job.seed, resolve, reject, timeoutMs: (opts && opts.timeoutMs) || TIMEOUT_MS });
+    if (!worker) spawn(); else pump();
+  });
+}
+function shutdown() { const w = worker; worker = null; ready = null; if (w) return w.terminate(); return Promise.resolve(); }
+module.exports = { start, simulate, shutdown, stats, TIMEOUT_MS, usable, status: () => state };

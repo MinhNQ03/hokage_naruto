@@ -1,0 +1,37 @@
+[battle] engine sẵn sàng: nạp 585ms, trận mẫu 70ms
+{
+ "cpu": "cpu0",
+ "youngMB": "0",
+ "N": 40,
+ "1v1 (1 người)": {
+  "p50": 111,
+  "p95": 280,
+  "max": 325
+ },
+ "Đấu trường/Liên server 1v1 (1 ván 5v5)": {
+  "p50": 713,
+  "p95": 1285,
+  "max": 1334
+ },
+ "Lôi Đài 3 ván": {
+  "p50": 2250,
+  "p95": 3164,
+  "max": 3213
+ },
+ "7v7 tối thiểu 4 ván": {
+  "p50": 2960,
+  "p95": 3847,
+  "max": 4498
+ },
+ "7v7 tối đa 7 ván": {
+  "p50": 5257,
+  "p95": 6243,
+  "max": 6836
+ },
+ "fightDataBytes5v5": {
+  "p50": 802607,
+  "max": 1312064
+ },
+ "wallS": 36.449,
+ "timeoutPerVanMs": 3000
+}

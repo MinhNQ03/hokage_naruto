@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hokage Naruto — Trang quản lý GM</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="loginView" class="login-wrap hidden">
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="login-brand">
+        <h1>Hokage Naruto</h1>
+        <p>Trang quản lý GM — Hỗ trợ tài khoản</p>
+      </div>
+      <label for="loginUser">Tên đăng nhập quản trị</label>
+      <input id="loginUser" name="username" type="text" autocomplete="username" required>
+      <label for="loginPass">Mật khẩu</label>
+      <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+      <p class="form-error" id="loginError" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-block" id="loginSubmit">Đăng nhập</button>
+      <p class="login-hint">Tài khoản quản trị đầu tiên tạo bằng <code>node work/admin/create_admin.js</code></p>
+    </form>
+  </div>
+
+  <div id="appView" class="shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Hokage Naruto</h1>
+        <p>Trang quản lý GM - Hỗ trợ tài khoản</p>
+      </div>
+      <label class="field-inline" for="serverSelect">
+        <span class="sr-only">Chọn server</span>
+        <select id="serverSelect"></select>
+      </label>
+      <div class="topbar-right">
+        <select id="langSelect" class="lang" aria-label="Ngôn ngữ">
+          <option value="vi">Tiếng Việt</option>
+        </select>
+        <span class="who" id="whoami"></span>
+        <button type="button" class="btn btn-primary" id="logoutBtn">Đăng xuất</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="sidebar" id="nav" aria-label="Menu quản trị"></nav>
+      <main class="content" id="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-overlay hidden" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <p class="form-error" id="modalError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="modalCancel">Huỷ</button>
+        <button type="button" class="btn btn-primary" id="modalOk">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="t7b.js"></script>
+  <script src="t12m.js"></script>
+  <script src="t31.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

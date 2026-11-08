@@ -1,0 +1,842 @@
+// Liên server: Đấu trường 1v1 (client modules/crossPK) + 7v7 (modules/crossShadow) — BẢNG HẠNG CHUNG
+// mọi server (S1/S2/S3), đối thủ là NGƯỜI THẬT ở mọi server, hạng/lịch sử/thư thưởng theo luật Đấu trường.
+//
+// NGUỒN (đọc từ client + ConfigData + vn.json, không đoán):
+//  · CrossArenaInfo (CrossPkView.js:57-200): `data.rank.rank`, `data.fightCount`, `data.lastFightTime`;
+//    `data.rank.def_heros_1` = JSON bản ghi ninja đội thủ 1, `data.rank.def_heros_2` = CSV id đội thủ 2;
+//    1v1 client tự đặt 2 đội (CrossPkView.js:67 `this._teamNum = 2`).
+//  · CrossDarkArenaInfo (CrossShadowView.js:57-130,551-604): như trên + `team_num` = 7
+//    (CrossShadowEmbattleView.js:71,85; CrossShadowView.js:205 gửi 7 cột đội hình).
+//  · CrossMatchArenaFighters (CrossPKChallengeView.js:54-95): reply là MAP hạng→dòng, client vẽ 3 ô
+//    (`for i < 3`) và sắp theo `rank`; mỗi ô có rank/server_id/player_id/def_heros_*.
+//  · CrossPlayerArenaInfo (CrossPKChallengeItemRender.js:66): params [arena_lv, server_id, fighter_id];
+//    reply có `def_heros_N` JSON (CrossPKEmbattleView.js:539-540).
+//  · CrossArenaRank (CrossPkRankView.js:194-206): params [level] → `{ranks:[...]}`; dòng cần
+//    rank/icon/player_name/server_id/player_lv/group_name/fighter_id (CrossPkRankItemRender.js:17-52).
+//  · CrossArenaAllRankInfo (CrossPKMainView.js:63-130): `{my_info:{lv,cur_rank,min_lv,max_lv}, <lv>:{...}}`.
+//  · CrossArenaFightHistory → `{history:[PkNoteVo]}` (CrossPkFightNotes.js:38-51); xem lại trận đọc
+//    `history.fight_data` (Common.js:301-304).
+//  · Luật cấm ninja + tổng kết 20:00: language vn.json `CS_PkExplain_rule` điều 2-5.
+//  · Thư hạng: ConfigData `cs_arena_rank_box` (level + rank_start/rank_end → box_id), thư loại 18
+//    (Mail.js:43 TYPE_CS_ARENA); 7v7 = `cs_arenateam_rank_box` (point/bonus_rate, KHÔNG có box_id).
+//  · TRẬN: CrossPKEmbattleView.js:459-465 gửi CrossSetArenaLineup rồi CrossArenaFight [server_id,
+//    player_id]; listener CrossArenaFight (dòng 420-456) CHỈ phát lại replay server gửi (`fightData1` +
+//    `useZip`), KHÔNG có nhánh `local_fight` và KHÔNG có lệnh báo kết quả ⇒ mock không có engine thì
+//    không được giả replay (work/TASKS_NEXT.md:40) — xem `fightBlocked`.
+//
+// KHO: Postgres `server_state`, MỘT dòng dùng chung mọi server — server_id = 0, name = 'crossArena'
+// (cùng quy ước chat_store.js CROSS_SERVER = 0): bảng hạng không theo server_id của người chơi.
+// Hạng khởi đầu + dải đối thủ dùng CHUNG luật Đấu trường: hằng số START_MIN/START_MAX/MAX_RANK của
+// arena_ladder.js và hàm `arena_ladder.matchRanks` (top 4 + dải ⌊r/2⌋, J97/J99) — CHỈ GỌI, không sửa.
+const db = require("./db/config");
+const S = require("./state");
+const LADDER = require("./arena_ladder");
+const SNAP = require("./hero_snapshot");
+const MAIL = require("./mail_store");
+const MATCH = require("./arena_match");
+const persist = require("./db/persist");
+const LIVE = require("./live_state");
+const { E } = require("./errors");
+
+const NOW = () => Math.floor(Date.now() / 1000);
+const CROSS_SERVER = 0;
+const NAME = "crossArena";
+const MAIL_HOUR = 20;          // CS_PkExplain_rule điều 5: tổng kết lúc 20:00
+const Q_BAN = 11;              // CS_PkExplain_rule điều 4: chất lượng Lục đạo (11) trở lên mới được cấm
+
+const GV = S.GV || {};
+const KINDS = {
+  "1v1": {
+    id: "1v1", teams: 2, teamSize: 5, daily: 5, cdSec: 600,
+    openLv: () => Number(GV.CS_ARENA_OPEN_LV) || 70,
+    cdCost: () => Number(GV.CS_ARENA_CD_COST_STONE) || 50,
+    lineupBag: (st) => st.arena.cross_lineups,
+    miscKey: "crossArena", foesKey: "crossFoes", dayKey: "cross_fight", liveKind: "arena",
+    hist: "cross_history", mailType: 18, boxTable: "cs_arena_rank_box",
+    label: "Đấu Trường liên server",
+  },
+  "7v7": {
+    id: "7v7", teams: 7, teamSize: 5, daily: 5, cdSec: 600,
+    openLv: () => Number(GV.CS_DARK_ARENA_OPEN_LV) || 70,
+    cdCost: () => Number(GV.CS_DARK_ARENA_CD_COST_STONE) || 100,
+    lineupBag: (st) => st.arena.cross_dark_lineups,
+    miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight", liveKind: "dark",
+    hist: "cross_dark_history", mailType: 16, boxTable: "cs_arenateam_rank_box",
+    label: "Bóng Tối liên server",
+  },
+};
+const kindOf = (k) => KINDS[String(k)] || KINDS["1v1"];
+
+// ---------------------------------------------------------------- kho chung mọi server
+function blank() { return { boards: { "1v1": {}, "7v7": {} }, defNotes: {} }; }
+function normalize(d) {
+  const out = blank();
+  if (!d || typeof d !== "object") return out;
+  for (const kind of ["1v1", "7v7"]) {
+    const src = (d.boards && d.boards[kind]) || {};
+    for (const [lv, b] of Object.entries(src)) {
+      if (!b || typeof b !== "object") continue;
+      const board = { byRank: {}, cards: {} };
+      for (const [r, pid] of Object.entries(b.byRank || {})) {
+        const rank = Number(r), id = Number(pid);
+        if (rank >= 1 && rank <= LADDER.MAX_RANK && id > 0) board.byRank[rank] = id;
+      }
+      for (const [pid, card] of Object.entries(b.cards || {})) if (card && typeof card === "object") board.cards[Number(pid)] = card;
+      out.boards[kind][String(Number(lv) || 0)] = board;
+    }
+  }
+  for (const [key, rows] of Object.entries(d.defNotes || {})) if (Array.isArray(rows)) out.defNotes[key] = rows.filter((x) => x && typeof x === "object");
+  return out;
+}
+let store = null;
+let tail = Promise.resolve();
+function ensureLoaded() {
+  if (store) return Promise.resolve(store);
+  return db.pool
+    .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [CROSS_SERVER, NAME])
+    .then((r) => { if (!store) store = normalize(r.rows.length ? r.rows[0].data : null); return store; })
+    .catch((e) => { console.log("[cross-arena] không đọc được bảng hạng: " + e.message); if (!store) store = blank(); return store; });
+}
+function data() { return store || (store = blank()); }
+function dirty() {
+  const payload = JSON.stringify(data());
+  tail = tail.then(() => db.pool.query(
+    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+    [CROSS_SERVER, NAME, payload]
+  )).catch((e) => console.log("[cross-arena] không lưu được bảng hạng: " + e.message));
+  return tail;
+}
+const idle = () => tail;
+
+// ---------------------------------------------------------------- dải cấp + bảng hạng
+// Dải cấp = cột `level` của `cs_arena_rank_box` (70/90/…/230). Client có tab theo cấp
+// (CrossPKMainView.js:100-130, `my_info.lv`) ⇒ chỉ đấu trong cùng dải cấp.
+const LEVELS = (() => {
+  const t = (S.CONFIG || {}).cs_arena_rank_box || [];
+  const set = Array.from(new Set(t.map((r) => Number(r.level)).filter(Boolean))).sort((a, b) => a - b);
+  return set.length ? set : [70, 90, 110, 130, 150, 170, 190, 210, 230];
+})();
+function levelOf(teamLv) {
+  const lv = Number(teamLv) || 1;
+  let out = LEVELS[0];
+  for (const x of LEVELS) if (lv >= x) out = x;
+  return out;
+}
+function maxLvOf(level) {
+  const i = LEVELS.indexOf(Number(level));
+  return i >= 0 && i + 1 < LEVELS.length ? LEVELS[i + 1] - 1 : 999;
+}
+function boardFor(kindId, lv) {
+  const d = data();
+  const boards = (d.boards[kindId] = d.boards[kindId] || {});
+  const key = String(Number(lv) || levelOf(1));
+  const b = (boards[key] = boards[key] || { byRank: {}, cards: {} });
+  if (!b.byRank) b.byRank = {};
+  if (!b.cards) b.cards = {};
+  return b;
+}
+const myLevel = (st) => levelOf(st && st.attr && st.attr.team_lv);
+function rankIn(board, pid) {
+  for (const [r, id] of Object.entries(board.byRank)) if (Number(id) === Number(pid)) return Number(r);
+  return 0;
+}
+function place(board, rank, pid) {
+  const id = Number(pid);
+  for (const [r, v] of Object.entries(board.byRank)) if (Number(v) === id) delete board.byRank[r];
+  if (rank) board.byRank[rank] = id;
+}
+// Hạng đầu tiên: một hạng TRỐNG ngẫu nhiên trong [START_MIN, START_MAX] rồi tới MAX_RANK — đúng thuật
+// toán arena_ladder.ensureRank (nơi duy nhất giữ luật này của Đấu trường), dùng hằng số của nó.
+function pickFreeRank(board) {
+  const span = LADDER.START_MAX - LADDER.START_MIN + 1;
+  for (let i = 0; i < span && i < 256; i += 1) {
+    const r = LADDER.START_MIN + Math.floor(Math.random() * span);
+    if (!board.byRank[r]) return r;
+  }
+  for (let i = 0; i < span; i += 1) {
+    const r = LADDER.START_MIN + ((i + Math.floor(Math.random() * span)) % span);
+    if (!board.byRank[r]) return r;
+  }
+  for (let r = LADDER.START_MAX + 1; r <= LADDER.MAX_RANK; r += 1) if (!board.byRank[r]) return r;
+  return 0;
+}
+function ensureRank(st, kind) {
+  const board = boardFor(kind, myLevel(st));
+  const pid = S.currentPlayerId();
+  const has = rankIn(board, pid);
+  if (has) return has;
+  const rank = pickFreeRank(board);
+  if (!rank) return 0;
+  place(board, rank, pid);
+  dirty();
+  return rank;
+}
+
+// ---------------------------------------------------------------- đội thủ của một nhân vật
+const idsOf = (s) => String(s || "").split(",").map(Number).filter(Boolean);
+// client gửi CrossSetArenaLineup [2, đội 1, đội 2, …] (CrossPKSetView.js:362, CrossShadowView.js:205)
+// ⇒ cột 1..N của `bag[2]` là N đội thủ (N = 2 với 1v1, 7 với 7v7).
+function lineupsOf(st, kind, fallback) {
+  const k = kindOf(kind);
+  const bag = k.lineupBag(st) || {};
+  const cols = (bag[2] || []).map((c) => (Array.isArray(c) ? c : []));
+  const own = Object.keys(st.heroes).map(Number);
+  const out = [];
+  for (let i = 0; i < k.teams; i += 1) {
+    const ids = (cols[i] || []).filter((id) => st.heroes[id]);
+    // fallback = false: KHÔNG bịa đội thủ cho tài khoản chưa đặt đội hình (client tự gửi
+    // CrossSetArenaLineup khi thấy def_heros_1 rỗng — CrossPkView.js:190-215).
+    out.push(ids.length || fallback === false ? ids : own.slice(i * k.teamSize, (i + 1) * k.teamSize));
+  }
+  return out;
+}
+const recsOf = (st, ids) => SNAP.snapshotTeam((ids || []).map((id) => st.heroes[id]).filter(Boolean), (st.misc && st.misc.secrets) || []);
+function teamsSnapshot(st, kind, fallback) { return lineupsOf(st, kind, fallback).map((ids) => recsOf(st, ids)); }
+function cardOfState(st, kind, fallback) {
+  const k = kindOf(kind);
+  const teams = teamsSnapshot(st, k.id, fallback);
+  const p = st.attr || {};
+  const id = Number((st.player && st.player.id) || 0);
+  return {
+    player_id: id, fighter_id: id, player_name: String(p.team_name || ""),
+    player_lv: Number(p.team_lv) || 1, icon: Number(p.icon) || 10010,
+    server_id: Number(st.server_id) || 1, win_count: Number((st.arena && st.arena.win_count) || 0),
+    fight_value: SNAP.totalPower(teams[0] || []), teams, team_num: k.teams,
+    arena_lv: levelOf(p.team_lv),
+  };
+}
+// Thẻ đội thủ vào kho CHUNG để người server KHÁC khiêu chiến được lúc mình offline. Gọi khi mở màn /
+// đổi đội / sau trận / lúc thoát (index.js đường close như J98).
+function saveMyCard(st, kind) {
+  const k = kindOf(kind);
+  const state = st || S.getState();
+  if (!state || !state.heroes || !state.player) return null;
+  const prev = S.getState(), prevPlayer = global.__player, prevServer = global.__server_id;
+  const swap = state !== prev;
+  try {
+    if (swap) { S.setState(state); global.__player = state.attr; global.__server_id = state.server_id || 0; }
+    const card = cardOfState(state, k.id);
+    if (!card.player_id) return null;
+    boardFor(k.id, card.arena_lv).cards[card.player_id] = card;
+    dirty();
+    return card;
+  } finally {
+    if (swap) { S.setState(prev); global.__player = prevPlayer; global.__server_id = prevServer; }
+  }
+}
+function saveAllCards(st) { for (const kind of ["1v1", "7v7"]) { try { saveMyCard(st, kind); } catch (e) { /* không chặn đường thoát */ } } }
+
+// ---------------------------------------------------------------- dòng PkVo
+const publicRow = (row) => { const out = Object.assign({}, row); delete out.teams; return out; };
+function rowFromCard(card, rank, kind) {
+  const k = kindOf(kind);
+  const teams = Array.isArray(card.teams) && card.teams.length ? card.teams : [card.def_recs || []];
+  const out = {
+    fighter_id: Number(card.player_id) || 0, player_id: Number(card.player_id) || 0,
+    player_name: String(card.player_name || ""), player_lv: Number(card.player_lv) || 1,
+    icon: Number(card.icon) || 10010, server_id: Number(card.server_id) || 1,
+    fight_value: Number(card.fight_value) || SNAP.totalPower(teams[0] || []),
+    rank, win_count: Number(card.win_count) || 0, team_num: k.teams,
+    group_name: String(card.group_name || ""), arena_lv: Number(card.arena_lv) || 0,
+  };
+  // Đội CHƯA có ⇒ chuỗi RỖNG (client chỉ JSON.parse khi `.length > 0`: CrossPKEmbattleView.js:539,
+  // CrossPkView.js:108) — "[]" vẫn bị coi là "có đội hình" ở audit tài khoản mới.
+  for (let i = 0; i < k.teams; i += 1) {
+    const recs = SNAP.snapshotTeam(teams[i] || [], null);
+    out["def_heros_" + (i + 1)] = recs.length ? JSON.stringify(recs) : "";
+  }
+  return out;
+}
+// Hạng trống = NPC, sinh bằng CHÍNH hàm của Đấu trường (arena_ladder.npcRow/npcTeam).
+function npcRow(rank, kind) {
+  const k = kindOf(kind);
+  const row = LADDER.npcRow(rank);
+  const recs = SNAP.snapshotTeam(LADDER.npcTeam(rank), null);
+  const json = JSON.stringify(recs);
+  row.team_num = k.teams;
+  for (let i = 0; i < k.teams; i += 1) row["def_heros_" + (i + 1)] = json;
+  row.fight_value = SNAP.totalPower(recs);
+  return row;
+}
+function rowAtLv(st, kind, lv, rank) {
+  const k = kindOf(kind);
+  const board = boardFor(k.id, lv);
+  const pid = Number(board.byRank[Number(rank)]) || 0;
+  if (!pid) return npcRow(rank, k.id);
+  if (pid === S.currentPlayerId()) return selfRow(st, k.id);
+  const other = S.onlineState(pid);
+  if (other) {
+    const prev = S.getState();
+    S.setState(other);
+    try { return rowFromCard(cardOfState(other, k.id), rank, k.id); } finally { S.setState(prev); }
+  }
+  const card = board.cards[pid];
+  return card ? rowFromCard(card, rank, k.id) : npcRow(rank, k.id);
+}
+// Dòng của CHÍNH mình trong CrossArenaInfo: `def_heros_1` = JSON bản ghi, `def_heros_2` = CSV id
+// (CrossPkView.js:108-130 đọc đúng hai dạng đó); 7v7 JSON.parse MỌI cột (CrossShadowView.js:122-135).
+function selfRow(st, kind) {
+  const k = kindOf(kind);
+  const board = boardFor(k.id, myLevel(st));
+  const teams = lineupsOf(st, k.id, false);
+  const row = rowFromCard(cardOfState(st, k.id, false), rankIn(board, S.currentPlayerId()), k.id);
+  // 1v1: cột 2 là CSV id (CrossPkView.js:108-130); cột 3 luôn có mặt (một số màn đọc .length).
+  if (k.id === "1v1") { row["def_heros_2"] = teams[1].join(","); row["def_heros_3"] = ""; }
+  row.team_num = k.teams;
+  row.arena_lv = myLevel(st);
+  // J109: 7v7 `CrossShadowEmbattleView.js:102-123` nạp SẴN 7 đội CÔNG từ `rank.atk_heros_N` (CSV id
+  // của chính mình) — thiếu thì màn đội hình mở ra TRỐNG rồi báo "Đội N chưa có người", không đánh
+  // được. Cùng một bộ đội hình người chơi đã đặt (như Lôi Đài dark_arena.js:244-255), KHÔNG bịa đội mới.
+  for (let i = 0; i < k.teams; i += 1) row["atk_heros_" + (i + 1)] = (teams[i] || []).join(",");
+  return row;
+}
+
+// ---------------------------------------------------------------- lượt / thời gian chờ
+// State ĐƯỢC TRUYỀN VÀO, không phải `current`: due()/dueAll() chạy cho nhân vật KHÁC state của lệnh
+// đang chạy (thư hạng 20:00 phát cho người đang online), đọc nhầm state sẽ ghi mốc sang người khác.
+function miscOf(st, kind) {
+  const k = kindOf(kind);
+  const s = st || S.getState();
+  if (!s.misc) s.misc = {};
+  let m = s.misc[k.miscKey];
+  if (!m || typeof m !== "object" || Array.isArray(m)) m = s.misc[k.miscKey] = { rank: 0, win_count: 0, lastFight: 0, mailDay: "", pointDay: "", pointLeft: 0 };
+  return m;
+}
+function fightCount(st, kind) { return S.dayCount(kindOf(kind).dayKey); }
+// T12j [A3]: mốc chờ của Liên server là CÙNG nguồn với Đấu trường/Lôi Đài — `misc.chargesCd` do
+// live_state.setCd ghi (zz_arena lúc vào trận, zzz_charges lúc xoá chờ). Trước đây cross_arena giữ mốc
+// riêng ở misc.crossArena.lastFight nên CrossClearArenaFightCD trả 43003 "không có thời gian chờ" dù
+// người chơi đang chờ. Luật "còn chờ bao lâu" vẫn MỘT chỗ: live_state.cdLeft (PkView.TIME_COLD = 600 s).
+function cdLeft(st, kind) {
+  return LIVE.cdLeft(st, kindOf(kind).liveKind);
+}
+function fightAllowed(st, kind) {
+  const k = kindOf(kind);
+  if (Number(st.attr && st.attr.team_lv) < k.openLv()) return E.invalid("Cần đạt cấp " + k.openLv() + " mới vào " + k.label);
+  if (fightCount(st, k.id) >= k.daily) return E.arenaNoFight();
+  const left = cdLeft(st, k.id);
+  if (left > 0) return E.arenaCd(left);
+  return null;
+}
+function shownFoes(st, kind) {
+  const k = kindOf(kind);
+  const s = st || S.getState();
+  if (!s.misc) s.misc = {};
+  let bag = s.misc[k.foesKey];
+  if (!bag || typeof bag !== "object" || Array.isArray(bag)) bag = s.misc[k.foesKey] = { ranks: [], ids: [] };
+  if (!Array.isArray(bag.ranks)) bag.ranks = [];
+  if (!Array.isArray(bag.ids)) bag.ids = [];
+  return bag;
+}
+// Mở màn: cấp hạng nếu chưa có + làm mới thẻ đội thủ. Mốc mở cấp 70 là CLIENT chặn
+// (MainScene.js:537 `CS_DARK_ARENA_OPEN_LV`, MainScene.js:336 `ARENA_OPEN_LV`) — server không tự chặn,
+// đúng như Đấu trường (zz_arena.js:203-205: "mốc mở cấp 10 do client chặn").
+// KHÔNG ghi state của nhân vật ở đây: đọc màn hình phải là lệnh chỉ-đọc (delta_audit READ_ONLY).
+function open(st, kind) {
+  const k = kindOf(kind);
+  const rank = ensureRank(st, k.id);
+  if (!rank) return E.arenaFull();
+  saveMyCard(st, k.id);
+  return null;
+}
+
+// Cổng vào Liên server (J116) — lệnh CrossServerStatus. Client gọi nó TRƯỚC khi mở màn và chặn khi
+// `enabled !== true`, hiện `message` (Netty.js:390-404). Điều kiện mở của 2 màn đọc từ client
+// CrossBattleChoose.js:70-112: 1v1 cần team_lv >= CS_ARENA_OPEN_LV; 7v7 cần >= CS_DARK_ARENA_OPEN_LV
+// VÀ sở hữu >= 15 ninja (LANSTR.MainScene_ownbuzu15ming). Boss/Bang chiến liên server chưa model.
+function status(st) {
+  const lv = Number(st && st.attr && st.attr.team_lv) || 1;
+  const owned = Object.keys((st && st.heroes) || {}).length;
+  const closed = (feature, message) => ({ feature, enabled: false, message });
+  return {
+    features: ["arena", "boss", "dark_arena", "guild_war"].map((feature) => {
+      if (feature === "boss") return closed(feature, "Boss liên server chưa mở");
+      if (feature === "guild_war") return closed(feature, "Bang chiến liên server chưa mở");
+      const k = KINDS[feature === "arena" ? "1v1" : "7v7"];
+      if (lv < k.openLv()) return closed(feature, "Cần đạt cấp " + k.openLv() + " mới vào " + k.label);
+      if (k.id === "7v7" && owned < 15) return closed(feature, "Cần sở hữu đủ 15 ninja mới vào " + k.label);
+      return { feature, enabled: true, message: "" };
+    }),
+  };
+}
+
+// ---------------------------------------------------------------- lệnh client
+function info(st, kind) {
+  const k = kindOf(kind);
+  const fail = open(st, k.id);
+  if (fail) return fail;
+  return {
+    rank: selfRow(st, k.id), fightCount: fightCount(st, k.id),
+    lastFightTime: LIVE.cdAt(st, k.liveKind),
+    team_num: k.teams, arena_lv: myLevel(st), min_lv: myLevel(st), max_lv: maxLvOf(myLevel(st)),
+  };
+}
+// Bốc đối thủ bằng CHUNG arena_ladder.matchRanks (top 4 + dải ⌊r/2⌋ J97/J99); client vẽ 3 ô
+// (CrossPKChallengeView.js:74-95) nên count = 3.
+function matchFighters(st, kind) {
+  const k = kindOf(kind);
+  const fail = open(st, k.id);
+  if (fail) return fail;
+  const lv = myLevel(st);
+  const board = boardFor(k.id, lv);
+  const bag = shownFoes(st, k.id);
+  const ranks = LADDER.matchRanks(rankIn(board, S.currentPlayerId()), bag.ranks, Math.random, 3);
+  const rows = ranks.map((r) => rowAtLv(st, k.id, lv, r));
+  bag.ranks = rows.map((row) => Number(row.rank)).filter(Boolean);
+  bag.ids = rows.map((row) => Number(row.fighter_id)).filter(Boolean);
+  const out = {};
+  for (const row of rows) out[String(Number(row.rank))] = publicRow(row);
+  return out;
+}
+function ranks(st, kind, level) {
+  const k = kindOf(kind);
+  const fail = open(st, k.id);
+  if (fail) return fail;
+  const lv = Number(level) || myLevel(st);
+  const rows = [];
+  for (let r = 1; r <= 50; r += 1) rows.push(publicRow(rowAtLv(st, k.id, lv, r)));
+  const mine = rankIn(boardFor(k.id, lv), S.currentPlayerId());
+  if (lv === myLevel(st) && mine > 50) rows.push(publicRow(selfRow(st, k.id)));
+  return { ranks: rows };
+}
+function allRankInfo(st, kind) {
+  const k = kindOf(kind);
+  const fail = open(st, k.id);
+  if (fail) return fail;
+  const lvNow = myLevel(st);
+  const out = {
+    my_info: { lv: lvNow, cur_rank: rankIn(boardFor(k.id, lvNow), S.currentPlayerId()), min_lv: lvNow, max_lv: maxLvOf(lvNow), arena_lv: lvNow, team_num: k.teams },
+  };
+  for (const lv of LEVELS) {
+    const rows = [];
+    for (let r = 1; r <= 10; r += 1) rows.push(publicRow(rowAtLv(st, k.id, lv, r)));
+    // J117: thẻ mốc cấp đọc `data.data.icon/server_id/player_name` (CrossPKMainViewItem.js:30-31,
+    // CrossShadowMainViewItem.js:30) và `data.data.ranks` khi bấm tab (CrossPkRankView.js:202,
+    // CrossShadowRankView.js:202). Thiếu `data` ⇒ `TypeError: … reading 'icon'` ngay khi dựng thẻ,
+    // màn hình TRỐNG + toast "Có lỗi khi hiển thị dữ liệu". `data` = người đang giữ hạng 1 của mốc
+    // (dòng do chính rowAtLv sinh, không bịa), kèm danh sách hạng của mốc.
+    const top = rows[0] || {};
+    out[String(lv)] = {
+      lv, min_lv: lv, max_lv: maxLvOf(lv), ranks: rows,
+      data: Object.assign({}, top, { ranks: rows }),
+    };
+  }
+  return out;
+}
+function playerInfo(st, kind, params) {
+  const k = kindOf(kind);
+  const fail = open(st, k.id);
+  if (fail) return fail;
+  const p = Array.isArray(params) ? params : [];
+  const lv = LEVELS.indexOf(Number(p[0])) >= 0 ? Number(p[0]) : myLevel(st);
+  const fighterId = Number(p[2]) || Number(p[1]);
+  const board = boardFor(k.id, lv);
+  const rank = rankIn(board, fighterId);
+  if (rank) return publicRow(rowAtLv(st, k.id, lv, rank));
+  // fighter_id NPC mà hạng đã có người thật → không tồn tại (cùng luật foeRow của Đấu trường).
+  if (LADDER.isNpcId(fighterId)) {
+    const nr = LADDER.npcRankOf(fighterId);
+    if (!Number(board.byRank[nr])) return publicRow(npcRow(nr, k.id));
+  }
+  return E.arenaFoe();
+}
+// Luật cấm (vn.json CS_PkExplain_rule điều 2-4): client hiện gửi CHUỖI RỖNG ở cột cuối
+// ([type, đội 1, đội 2, cấm] — CrossPKSetView.js:362, CrossPkView.js:223) và KHÔNG có lệnh CrossPKBan*
+// ⇒ danh sách cấm "chưa xác định" từ client. Server chỉ nhận nếu client gửi: chỉ ninja MÌNH sở hữu,
+// chất lượng ≥ 11 (điều 4), và không dùng ninja bị cấm để thủ (điều 3).
+function setLineup(st, kind, params) {
+  const k = kindOf(kind);
+  const p = Array.isArray(params) ? params : [];
+  const type = Number(p[0]) === 2 ? 2 : 1;
+  const bag = k.lineupBag(st);
+  const cols = p.slice(1, 1 + k.teams).map(idsOf);
+  if (k.id === "1v1" && type === 2) {
+    const ban = idsOf(p[1 + k.teams]);
+    if (ban.length) {
+      for (const id of ban) {
+        const h = st.heroes[id];
+        if (!h) return E.invalid("Ninja bị cấm không thuộc quyền sở hữu của bạn");
+        if (Number(h.quality) < Q_BAN) return E.invalid("Chỉ cấm được ninja chất lượng " + Q_BAN + " trở lên");
+      }
+      bag.ban = ban;
+      // Không dùng ninja bị cấm để thủ / để đánh (điều 3)
+      const banned = new Set(ban);
+      for (const team of ["1", "2"]) if (Array.isArray(bag[team])) bag[team] = bag[team].map((col) => col.filter((id) => !banned.has(id)));
+    }
+  }
+  bag[type] = cols;
+  saveMyCard(st, k.id);
+  return {};
+}
+function history(st, kind) {
+  const k = kindOf(kind);
+  return { history: Array.isArray(st.arena[k.hist]) ? st.arena[k.hist] : [] };
+}
+function historyInfo(st, kind, params) {
+  const k = kindOf(kind);
+  const id = Number((Array.isArray(params) ? params : [])[0]) || 0;
+  const row = (st.arena[k.hist] || []).find((r) => Number(r.id) === id);
+  // Không có trận/biên bản ⇒ chuỗi rỗng (client tự hiện "Lỗi dữ liệu video"), KHÔNG bịa replay và
+  // KHÔNG trả lỗi cho một lệnh chỉ-đọc.
+  if (!row) return { history: { fight_data: "" } };
+  let fightData = "";
+  try {
+    // T45: 7v7 có tối đa 7 biên bản / dòng (khoá theo ván, client gửi [id, ván]); 1v1 một biên bản ở đúng id.
+    const round = Number((Array.isArray(params) ? params : [])[1]) || 0;
+    const rd = k.id === "7v7" && round ? require("./arena_replay").roundData(id, round) : "";
+    fightData = rd || (require("./arena_replay").ownHistory(id) || {}).fight_data || "";
+  } catch (e) { fightData = ""; }
+  return { history: { fight_data: fightData, atk_name: row.atk_name, def_name: row.def_name } };
+}
+function clearCd(st, kind) {
+  const k = kindOf(kind);
+  if (cdLeft(st, k.id) <= 0) { LIVE.setCd(st, k.liveKind, 0); return E.invalid("bạn không có thời gian chờ nào để xoá"); }
+  const fail = S.charge(2, k.cdCost());
+  if (fail) return fail;
+  LIVE.setCd(st, k.liveKind, 0);
+  return {};
+}
+// CrossReceiceDarkArenaRecordPoint: điểm của dải hạng trong bảng riêng của 7v7
+// (`cs_arenateam_rank_box`: point/bonus_rate), cộng vào điểm Bóng Tối liên server (currency 14 —
+// errors.js bảng tiền tệ gọi 14 là "điểm Bóng Tối liên server"). Mỗi ngày một lần.
+function receivePoint(st, kind) {
+  const k = kindOf(kind);
+  const m = miscOf(st, k.id);
+  const day = mailDayAt(NOW(), 5);  // cùng mốc reset ngày 05:00 với bộ đếm ngày
+  if (m.pointDay === day) return { point: 0, left_point: 0 };
+  const rank = rankIn(boardFor(k.id, myLevel(st)), S.currentPlayerId());
+  const table = (S.CONFIG || {})[k.boxTable] || [];
+  const row = table.find((b) => rank >= Number(b.rank_start) && rank <= Number(b.rank_end)) || null;
+  const point = row ? Number(row.point) || 0 : 0;
+  if (!point) return { point: 0, left_point: 0 };
+  m.pointDay = day;
+  st.attr.cs_dark_arena_point = (Number(st.attr.cs_dark_arena_point) || 0) + point;
+  return { point, left_point: 0 };
+}
+
+
+// ---------------------------------------------------------------- TRẬN (giống Đấu trường / Lôi Đài)
+// Client Liên server hiện tại CHỈ phát lại replay do server gửi (CrossPKEmbattleView.js:420-456) và
+// KHÔNG có lệnh báo kết quả ⇒ mock không có engine thì không được giả replay (TASKS_NEXT.md:40).
+// Vì vậy đường trận ở đây làm ĐÚNG cơ chế Đấu trường (#117) / Lôi Đài (J64): server cấp hạt giống +
+// đội thủ (`local_fight`) và áp HẠNG/LỊCH SỬ khi client báo kết quả THẬT qua `ArenaFightReport` —
+// bản client có nhánh local_fight (như ShadowEmbattleView đã có) sẽ chạy được ngay, không phải sửa
+// thêm server. Client hiện tại bỏ qua payload này ⇒ hiện lỗi "cần máy chủ thật" như bug #52.
+function rowForFoe(st, kindId, fighterId) {
+  const lv = myLevel(st);
+  const board = boardFor(kindId, lv);
+  const id = Number(fighterId);
+  if (LADDER.isNpcId(id)) {
+    const r = LADDER.npcRankOf(id);
+    return board.byRank[r] ? null : npcRow(r, kindId);
+  }
+  const r = rankIn(board, id);
+  return r ? rowAtLv(st, kindId, lv, r) : null;
+}
+// Đổi hạng CHỈ khi bên công hạng thấp hơn (số hạng lớn hơn) và THẮNG — "đánh xuống hạng không đổi"
+// (dau_truong.md; PkExplain_pkintro3 điều 2; J99). Cùng luật arena_ladder.swapWin, áp trên bảng CHUNG.
+function swapWin(st, kind, foeRank) {
+  const k = kindOf(kind);
+  const board = boardFor(k.id, myLevel(st));
+  const pid = S.currentPlayerId();
+  const myRank = rankIn(board, pid);
+  const fr = Number(foeRank) || 0;
+  if (!myRank || !fr || fr >= myRank) return null;
+  const foePid = Number(board.byRank[fr]) || 0;
+  place(board, fr, pid);
+  if (foePid) place(board, myRank, foePid);
+  dirty();
+  return { pid, myRank0: myRank, foeRank0: fr, foePid };
+}
+
+// T45: SERVER mô phỏng trận (1v1 = 1 ván; 7v7 = tối đa 7 ván, dừng khi một bên đủ 4 — CS_ShadowExplain_rule
+// điều 4, đúng cách client CrossArenaLive.decided) trong worker, chốt kết quả NGAY bằng settleResult, rồi trả
+// `fightData1..N` cho client PHÁT LẠI (nhánh replay có sẵn của CrossPKEmbattleView/CrossShadowEmbattleView).
+// Lượt + CD tiêu ngay lúc mở trận; mô phỏng lỗi/quá trần ⇒ hoàn lượt + CD, không đổi gì.
+const SIM = require("./battle/pool");
+const REPLAY = require("./arena_replay");
+const parseRecs = (raw) => { try { const l = JSON.parse(raw); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const boostRecs = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
+
+function fight(st, kind, params) {
+  const k = kindOf(kind);
+  const fail = open(st, k.id);
+  if (fail) return fail;
+  const p = Array.isArray(params) ? params : [];
+  const foeId = Number(p[1]) || Number(p[0]);
+  if (foeId === S.currentPlayerId()) return E.arenaSelf();
+  const foe = rowForFoe(st, k.id, foeId);
+  if (!foe) return E.arenaFoe();
+  const allowed = fightAllowed(st, k.id);
+  if (allowed) return allowed;
+  const key = k.id === "1v1" ? "cross" : "crossDark";
+  const rounds = k.id === "1v1" ? 1 : k.teams;
+  const needed = Math.floor(rounds / 2) + 1;
+  // Đội CÔNG = cột 1..N của `lineupBag[1]` (client gửi CrossSetArenaLineup [1, đội1..N] ngay trước trận).
+  const atkCols = ((k.lineupBag(st) || {})[1] || []).map((c) => (Array.isArray(c) ? c : []));
+  const atkRecs = [], defRecs = [];
+  for (let i = 0; i < rounds; i += 1) {
+    // Chưa đặt đội công (lệnh gọi thẳng/audit): dùng ninja của mình theo thứ tự, như đội thủ mặc định (lineupsOf).
+    const own = Object.keys(st.heroes).map(Number);
+    const ids = (atkCols[i] || []).filter((id) => st.heroes[id]);
+    atkRecs.push(recsOf(st, ids.length ? ids : (atkCols.some((c) => c.length) ? [] : own.slice(i * k.teamSize, (i + 1) * k.teamSize))));
+    defRecs.push(SNAP.snapshotTeam(parseRecs(foe["def_heros_" + (i + 1)]), null));
+    if (!atkRecs[i].length) return E.invalid("Đội " + (i + 1) + " chưa có người");
+    if (!defRecs[i].length) return E.arenaFoe();
+  }
+  MATCH.take(st, key);
+  const board = boardFor(k.id, myLevel(st));
+  const seeds = [];
+  for (let i = 0; i < rounds; i += 1) seeds.push(1 + Math.floor(Math.random() * 2147483646));
+  const me = selfRow(st, k.id);
+  const prevCd = LIVE.cdAt(st, k.liveKind);
+  S.bumpDayCount(k.dayKey);
+  LIVE.setCd(st, k.liveKind);
+  const receipt = MATCH.arm(st, {
+    foeId, foeRank: Number(foe.rank) || 0, myRank: rankIn(board, S.currentPlayerId()), seed: seeds[0], seeds,
+    atk: { fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon, heros: me["def_heros_1"] },
+    foe: { fighter_id: foe.fighter_id, player_name: foe.player_name, player_lv: foe.player_lv, icon: foe.icon, win_count: foe.win_count, heros: foe["def_heros_1"] },
+  }, key);
+  // T45b: DỰ PHÒNG luồng cũ (client tự đánh, chốt ở ArenaFightReport) khi engine server không dùng được / mô phỏng lỗi.
+  const localReply = () => {
+    const out = {
+      skipReply: 0, local_fight: 1, fight_data: "", seed: seeds[0], settled: false, reward: {},
+      arena_request_id: p[4], foe_id: foeId,
+      def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1, def_icon: Number(foe.icon) || 10010,
+      team_num: k.teams,
+    };
+    for (let i = 1; i <= k.teams; i += 1) { out["def_heros_" + i] = foe["def_heros_" + i] || "[]"; out["seed_" + i] = seeds[0]; }
+    out.def_heros = out["def_heros_1"];
+    return out;
+  };
+  if (!SIM.usable()) return localReply();
+  receipt.server = true; // biên nhận do SERVER chốt: ArenaFightReport của client KHÔNG được áp thay
+  const toLocal = (why) => {
+    console.log("[cross-arena] " + why + " — chuyển luồng client tự đánh");
+    const pend = MATCH.pending(st, key);
+    if (!pend || Number(pend.foeId) !== foeId) { refund(); return E.fightExpired(); }
+    pend.server = false;
+    return localReply();
+  };
+  // CHỈ MOCK_TEST=1: tham số 6 "WIN"/"LOSE" ép kết quả MỖI ván (đánh lại ván đó với chỉ số bên cần thắng x1000).
+  const force = process.env.MOCK_TEST === "1" ? String(p[5] || "") : "";
+  const runAll = async () => {
+    const out = [];
+    let aw = 0, dw = 0;
+    for (let i = 0; i < rounds && aw < needed && dw < needed; i += 1) {
+      let r = await SIM.simulate({ atk: atkRecs[i], def: defRecs[i], seed: seeds[i] });
+      if ((force === "WIN" || force === "LOSE") && r.result !== (force === "WIN")) {
+        const want = force === "WIN";
+        r = await SIM.simulate(want ? { atk: boostRecs(atkRecs[i]), def: defRecs[i], seed: seeds[i] } : { atk: atkRecs[i], def: boostRecs(defRecs[i]), seed: seeds[i] });
+      }
+      out.push(r);
+      if (r.result) aw += 1; else dw += 1;
+    }
+    return out;
+  };
+  const all = runAll();
+  all.catch(() => {});
+  const refund = () => {
+    MATCH.take(st, key);
+    const m = S.miscGet("dayCounts", () => ({}));
+    m[k.dayKey] = Math.max(0, (Number(m[k.dayKey]) || 1) - 1);
+    LIVE.setCd(st, k.liveKind, prevCd);
+  };
+  return {
+    __async: all,
+    done: (rs, err) => {
+      if (err || !Array.isArray(rs) || !rs.length) return toLocal("mô phỏng trận lỗi: " + (err && err.message));
+      const pend = MATCH.pending(st, key);
+      if (!pend || Number(pend.foeId) !== foeId || !Array.isArray(pend.seeds) || pend.seeds[0] !== seeds[0]) return E.fightExpired();
+      const wins = rs.map((r) => (r.result ? 1 : 2));
+      const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
+      if (reps.some((x) => !x)) return toLocal("biên bản engine sai dạng");
+      const isWin = wins.filter((x) => x === 1).length >= needed;
+      MATCH.take(st, key);
+      const row = settleResult(st, k, pend, isWin, wins);
+      if (row) {
+        if (k.id === "1v1") REPLAY.put(row.id, row, reps[0]);
+        else reps.forEach((rec, i) => REPLAY.putRound(row.id, i + 1, row, rec));
+      }
+      if (pend.defRow) {
+        if (k.id === "1v1") REPLAY.put(pend.defRow.id, pend.defRow, reps[0]);
+        else reps.forEach((rec, i) => REPLAY.putRound(pend.defRow.id, i + 1, pend.defRow, rec));
+      }
+      saveMyCard(st, k.id);
+      const out = {
+        skipReply: 0, useZip: 0, isWin: isWin ? 1 : 0, settled: true, reward: {}, seed: seeds[0],
+        arena_request_id: p[4], foe_id: foeId, note_id: row ? row.id : 0, wins, rounds: rs.length,
+      };
+      for (let i = 1; i <= k.teams; i += 1) out["fightData" + i] = i <= reps.length ? reps[i - 1] : "";
+      return out;
+    },
+  };
+}
+
+// Áp kết quả MỘT trận (hạng đổi khi thắng người hạng cao hơn, số trận thắng, lịch sử hai bên) — dùng chung
+// cho đường server chốt (fight) và biên nhận cũ do client báo (report). Không tiêu lượt/CD ở đây.
+function settleResult(st, k, pend, isWin, wins) {
+  const board = boardFor(k.id, myLevel(st));
+  const myRank0 = rankIn(board, S.currentPlayerId());
+  let rankChange = 0;
+  if (isWin && Number(pend.foeRank) > 0 && myRank0 > Number(pend.foeRank)) {
+    const swap = swapWin(st, k.id, pend.foeRank);
+    if (swap) rankChange = myRank0 - Number(pend.foeRank);
+  }
+  if (isWin) miscOf(st, k.id).win_count = (Number(miscOf(st, k.id).win_count) || 0) + 1;
+  const w3 = k.id === "7v7" && Array.isArray(wins) ? [0, 1, 2].map((i) => wins[i] || 2) : null;
+  pend.defRow = defNote(pend, isWin, -rankChange, w3, Number(miscOf(st, k.id).win_count) || 0);
+  return MATCH.note(st, pend, isWin, rankChange, Number(miscOf(st, k.id).win_count) || 0, true, w3);
+}
+
+// Dòng lịch sử "BỊ ĐÁNH" cho người bị đánh (có thể ở SERVER KHÁC): online → state sống của họ
+// (persist.editOther); offline → dòng chờ trong kho CHUNG (server_state 0) giao vào lịch sử của họ ở
+// lần Đăng nhập kế tiếp (mergeDefNotes). NPC không có state ⇒ không ghi.
+let defSeq = 0;
+const NPC_MIN = 800000;
+function nextDefId() { return (Date.now() % 99000000) + (defSeq = (defSeq + 1) % 900000); }
+function defNote(receipt, isWin, foeRankChange, wins, atkWinCount) {
+  const foe = (receipt && receipt.foe) || {};
+  const pid = Number(foe.fighter_id) || 0;
+  if (!pid || pid >= NPC_MIN) return null;
+  const rowId = nextDefId();
+  const row = (st2) => MATCH.note(st2, receipt, isWin, foeRankChange, atkWinCount, false, wins, true, rowId);
+  const other = S.onlineState(pid);
+  if (other) {
+    let out = null;
+    persist.editOther(pid, "CrossArenaFight", [pid], (st2) => { out = row(st2); });
+    return out;
+  }
+  const d = data();
+  const list = (d.defNotes[String(pid)] = d.defNotes[String(pid)] || []);
+  const rec = { kind: receipt.kind, row: row({ arena: {} }) };
+  list.push(rec);
+  if (list.length > 20) list.splice(0, list.length - 20);
+  dirty();
+  return rec.row;
+}
+function mergeDefNotes(st) {
+  if (!st || !st.arena) return 0;
+  const pid = Number(st.player && st.player.id) || 0;
+  if (!pid) return 0;
+  const d = data();
+  const pend = d.defNotes[String(pid)] || [];
+  if (!pend.length) return 0;
+  d.defNotes[String(pid)] = [];
+  dirty();
+  let n = 0;
+  for (const rec of pend) {
+    const row = rec && rec.row;
+    if (!row) continue;
+    const hist = kindOf(String(rec.kind) === "crossDark" ? "7v7" : "1v1").hist;
+    if (!Array.isArray(st.arena[hist])) st.arena[hist] = [];
+    st.arena[hist].unshift(row);
+    if (st.arena[hist].length > 20) st.arena[hist].length = 20;
+    n += 1;
+  }
+  return n;
+}
+
+// Loại biên nhận Liên server đang mở cho `foeId` (null khi không có) — để ArenaFightReport biết
+// chuyển sang đường Liên server. Chỉ ĐỌC, không lấy biên nhận.
+function pendingKind(st, foeId) {
+  for (const kind of ["1v1", "7v7"]) {
+    const key = kind === "1v1" ? "cross" : "crossDark";
+    const pend = MATCH.pending(st, key);
+    if (pend && Number(pend.foeId) === Number(foeId)) return kind;
+  }
+  return null;
+}
+
+function report(st, kind, params) {
+  const k = kindOf(kind);
+  const p = Array.isArray(params) ? params : [];
+  const foeId = Number(p[0]);
+  const isWin = Number(p[1]) === 1;
+  const key = k.id === "1v1" ? "cross" : "crossDark";
+  const pend = MATCH.pending(st, key);
+  if (pend && pend.server) return E.fightExpired(); // T45: trận do SERVER chốt — client không áp thay
+  if (pend && Number(pend.foeId) === foeId) {
+    MATCH.take(st, key);
+    // Lượt + mốc chờ tính ở đây (kết quả THẬT), không phải lúc mở trận: bản client CHƯA có nhánh
+    // local_fight không chạy được trận nên không được mất lượt oan (xem đầu khối TRẬN).
+    S.bumpDayCount(k.dayKey);
+    LIVE.setCd(st, k.liveKind);
+    const row = settleResult(st, k, pend, isWin, null);
+    const rec = REPLAY.validRecord ? REPLAY.validRecord(p[3], pend.seed, isWin) : null;
+    if (row && rec) REPLAY.put(row.id, row, rec);
+    if (pend.defRow && rec) REPLAY.put(pend.defRow.id, pend.defRow, rec);
+    saveMyCard(st, k.id);
+    return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: rec ? 1 : 0 };
+  }
+  const last = (st.misc || {})[k.id === "1v1" ? "crossArenaLast" : "crossDarkArenaLast"];
+  if (last && Number(last.foeId) === foeId && Number(last.isWin) === (isWin ? 1 : 0)) return { isWin: isWin ? 1 : 0, reward: {} };
+  return E.fightExpired();
+}
+
+// ---------------------------------------------------------------- thư thưởng 20:00
+function mailDayAt(nowSec, hour) {
+  const d = new Date((Number(nowSec) || NOW()) * 1000);
+  if (d.getHours() < Number(hour)) d.setDate(d.getDate() - 1);
+  const p = (n) => (n < 10 ? "0" + n : "" + n);
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function rankBox(kind, level, rank) {
+  const table = (S.CONFIG || {})[kindOf(kind).boxTable] || [];
+  const r = Number(rank) || 0;
+  return table.find((b) => Number(b.level) === Number(level) && Number(b.box_id) && r >= Number(b.rank_start) && r <= Number(b.rank_end)) || null;
+}
+function pendingMail(st, kind, nowSec) {
+  const k = kindOf(kind);
+  const day = mailDayAt(nowSec, MAIL_HOUR);
+  const m = miscOf(st, k.id);
+  if (!m.mailDay) { m.mailDay = day; return null; }   // tài khoản mới: kỳ này chưa kết thúc
+  if (day <= m.mailDay) return null;
+  // Người chơi của CHÍNH state truyền vào (due/dueAll chạy cho người đang online, không phải state
+  // của lệnh đang chạy).
+  const pid = Number(st.player && st.player.id) || S.currentPlayerId();
+  const rank = rankIn(boardFor(k.id, myLevel(st)), pid);
+  if (!(rank > 0)) return null;
+  const level = myLevel(st);
+  const row = rankBox(k.id, level, rank);
+  return { day, rank, level, boxId: row ? Number(row.box_id) : 0, team: k.id };
+}
+async function due(st, nowSec) {
+  const state = st || S.getState();
+  if (!state || !state.player) return [];
+  const out = [];
+  for (const kind of ["1v1", "7v7"]) {
+    const job = pendingMail(state, kind, nowSec);
+    if (!job) continue;
+    miscOf(state, kind).mailDay = job.day;   // đánh dấu TRƯỚC await (tick chồng nhau không gửi 2 thư)
+    if (job.boxId) {
+      await MAIL.sendSystem(state.player.id, {
+        message_type: kindOf(kind).mailType, box_id: job.boxId,
+        params: { rank: job.rank, kind: "cross_" + job.team + "_" + job.day },
+        title: "", body: "", send_name: "Hệ thống", source: "cross_" + job.team,
+      });
+      await MAIL.refresh(state);
+    }
+    out.push(job);
+  }
+  return out;
+}
+async function dueAll(nowSec) {
+  const out = [];
+  for (const st of S.onlineStates()) {
+    try {
+      for (const job of await due(st, nowSec)) {
+        out.push({ character_id: Number(st.player.id), rank: job.rank, box_id: job.boxId, day: job.day, team: job.team });
+      }
+    } catch (e) { console.log("[cross-arena] không phát được thư hạng: " + e.message); }
+  }
+  return out;
+}
+
+module.exports = {
+  NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, ensureLoaded, saveAllCards, saveMyCard,
+  open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
+  receivePoint, due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
+  rankOf: (st, kind) => rankIn(boardFor(kindOf(kind).id, myLevel(st)), S.currentPlayerId()),
+};

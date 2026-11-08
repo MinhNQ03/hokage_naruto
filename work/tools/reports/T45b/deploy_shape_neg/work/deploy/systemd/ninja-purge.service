@@ -1,0 +1,26 @@
+[Unit]
+# T12n: tự xoá VĨNH VIỄN tài khoản đã xoá mềm quá 30 ngày (work/deploy/purge.sh → work/admin/purge.js).
+# Owner vẫn có nút "Xoá vĩnh viễn" sớm trên trang Tài khoản; đây chỉ là nhịp TỰ ĐỘNG hằng ngày.
+Description=Shinobi Saga — tự xoá vĩnh viễn tài khoản quá hạn (30 ngày, actor=system)
+Documentation=file:/opt/ninja/work/deploy/README.md
+After=postgresql.service ninja-backup.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+# Root như ninja-backup: đọc được db.env (600) và marker /var/backups/ninja-game/.last-ok (700).
+# purge.sh hạ xuống user ninja khi chạy Node (runuser) — tiến trình Node không chạy bằng root.
+User=root
+Group=root
+Environment=HOME=/opt/ninja
+EnvironmentFile=-/etc/ninja-game/deploy.env
+ExecStart=/bin/bash /opt/ninja/work/deploy/purge.sh
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/backups/ninja-game
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ninja-purge

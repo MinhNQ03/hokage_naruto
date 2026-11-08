@@ -1,0 +1,47 @@
+// Liên server (J100): Đấu trường 1v1 (client modules/crossPK) + 7v7 (modules/crossShadow).
+// Nạp CUỐI CÙNG (zzz_) để ghi đè toàn bộ handler giả cũ (handlers/g1.js, g2.js, z_seed_rest.js,
+// zzz_record_fixes.js, zzz_charges.js, zzz_unmodeled.js, handlers_ext.js). Luật + kho nằm ở
+// server/cross_arena.js (bảng hạng CHUNG mọi server trong server_state, khoá server_id = 0).
+const CROSS = require("../cross_arena");
+const S = require("../state");
+
+// Một chỗ đọc state của lệnh (index.js đặt state theo kết nối trước mỗi handler).
+const st = () => S.getState();
+
+module.exports = {
+  // Cổng vào 2 màn (J116): trước đây z_seed_social.js:105-112 trả enabled:false cho MỌI feature nên
+  // Netty.js:390-404 luôn chặn ở "Liên server không có trong bản test local". Nay trả true khi đủ điều
+  // kiện mở (cấp + 15 ninja của 7v7, xem CROSS.status); boss/guild_war vẫn đóng kèm lý do riêng.
+  CrossServerStatus: () => CROSS.status(st()),
+
+  // ---- 1v1 (modules/crossPK) — trường reply đọc từ CrossPkView.js:57-200, CrossPKChallengeView.js:54-95,
+  // CrossPkRankView.js:194-206, CrossPKMainView.js:63-130, CrossPKChallengeItemRender.js:53-84.
+  CrossArenaInfo: () => CROSS.info(st(), "1v1"),
+  CrossArenaRank: (params = []) => CROSS.ranks(st(), "1v1", (params || [])[0]),
+  CrossArenaAllRankInfo: () => CROSS.allRankInfo(st(), "1v1"),
+  CrossMatchArenaFighters: () => CROSS.matchFighters(st(), "1v1"),
+  CrossPlayerArenaInfo: (params = []) => CROSS.playerInfo(st(), "1v1", params),
+  CrossSetArenaLineup: (params = []) => CROSS.setLineup(st(), "1v1", params),
+  CrossArenaFightHistory: () => CROSS.history(st(), "1v1"),
+  CrossArenaFightHistoryInfo: (params = []) => CROSS.historyInfo(st(), "1v1", params),
+  CrossClearArenaFightCD: () => CROSS.clearCd(st(), "1v1"),
+  // Trận: cơ chế Đấu trường/Lôi Đài (#117/J64) — server cấp seed + đội thủ (`local_fight`), hạng/lịch
+  // sử áp ở ArenaFightReport (handlers/zzz_dark_arena.js chuyển tiếp sang đây). KHÔNG giả replay.
+  CrossArenaFight: (params = []) => CROSS.fight(st(), "1v1", params),
+
+  // ---- 7v7 (modules/crossShadow) — CrossShadowView.js:57-130/551-604/613-627/680-693,
+  // CrossChallengeView.js:54, CrossShadowEmbattleView.js:395-450, CrossShadowRankView.js:194-206.
+  CrossDarkArenaInfo: () => CROSS.info(st(), "7v7"),
+  CrossDarkArenaRank: (params = []) => CROSS.ranks(st(), "7v7", (params || [])[0]),
+  CrossDarkArenaAllRankInfo: () => CROSS.allRankInfo(st(), "7v7"),
+  CrossMatcDarkhFighters: () => CROSS.matchFighters(st(), "7v7"),
+  CrossPlayerDarkArenaInfo: (params = []) => CROSS.playerInfo(st(), "7v7", params),
+  CrossSetDarkArenaLineup: (params = []) => CROSS.setLineup(st(), "7v7", params),
+  CrossDarkArenaFightHistory: () => CROSS.history(st(), "7v7"),
+  CrossDarkArenaFightHistoryInfo: (params = []) => CROSS.historyInfo(st(), "7v7", params),
+  CrossClearDarkArenaFightCD: () => CROSS.clearCd(st(), "7v7"),
+  CrossDarkArenaFight: (params = []) => CROSS.fight(st(), "7v7", params),
+  // Điểm tích luỹ của chế độ 7v7 đến từ trận thắng; chưa có trận nào (không giả replay) ⇒ chưa có điểm
+  // để nhận. Bảng `cs_arenateam_rank_box` chỉ ánh xạ hạng → point, KHÔNG nói điểm tích luỹ thế nào.
+  CrossReceiceDarkArenaRecordPoint: () => ({ point: 0, left_point: 0 }),
+};

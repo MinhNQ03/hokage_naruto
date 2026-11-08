@@ -1,0 +1,40 @@
+== t45e_deploy_shape[đúng]: work/server work/admin work/deploy work/decoded/res_vn/res/ConfigData.json · mock 9069 · schema t8899_t45ep ==
+PASS  cây giống VPS: KHÔNG có work/client
+PASS  log khởi động có '[battle] engine sẵn sàng' — [battle] engine sẵn sàng: nạp 547ms, trận mẫu 46ms
+PASS  TK1: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi) — {"s":true,"len":141061}
+PASS  TK1: lịch sử có dòng mới — 0 → 1
+PASS  TK1: hạng đổi 2474 → 1793 — now=1793
+PASS  TK1: tiêu đúng 1 lượt
+PASS  TK2: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi) — {"s":true,"len":127712}
+PASS  TK2: lịch sử có dòng mới — 0 → 1
+PASS  TK2: hạng đổi 2328 → 1193 — now=1193
+PASS  TK2: tiêu đúng 1 lượt
+PASS  log server không có ENOENT
+
+TỔNG: 11 PASS / 0 FAIL
+== t45e_deploy_shape[ÂM]: work/server work/admin work/deploy work/decoded/res_vn/res/ConfigData.json · mock 9070 · schema t8899_t45en ==
+PASS  cây giống VPS: KHÔNG có work/client
+FAIL  log khởi động có '[battle] engine sẵn sàng' — [battle] engine HỎNG: ENOENT: no such file or directory, open '/home/minhnq03/Downloads/ninja-worktrees/j130/work/tools/reports/T45b/deploy_shape_neg/work/client/frameworks/cocos2d-html5/cocos2d/core/platform/CCClass.js' — dùng luồng client tự đánh
+FAIL  TK1: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi) — {"s":false,"lf":1,"len":0}
+FAIL  TK1: lịch sử có dòng mới — 0 → 0
+FAIL  TK1: hạng đổi 2124 → 1148 — now=2124
+PASS  TK1: tiêu đúng 1 lượt
+FAIL  TK2: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi) — {"s":false,"lf":1,"len":0}
+FAIL  TK2: lịch sử có dòng mới — 0 → 0
+FAIL  TK2: hạng đổi 2166 → 1843 — now=2166
+PASS  TK2: tiêu đúng 1 lượt
+FAIL  log server không có ENOENT — [battle] engine HỎNG: ENOENT: no such file or directory, open '/home/minhnq03/Downloads/ninja-worktrees/j130/work/tools/reports/T45b/deploy_shape_neg/work/client/frameworks/cocos2d-html5/cocos2d/core/
+
+TỔNG: 3 PASS / 8 FAIL
+Chi tiết lỗi:
+ - log khởi động có '[battle] engine sẵn sàng'
+ - TK1: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi)
+ - TK1: lịch sử có dòng mới
+ - TK1: hạng đổi 2124 → 1148
+ - TK2: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi)
+ - TK2: lịch sử có dòng mới
+ - TK2: hạng đổi 2166 → 1843
+ - log server không có ENOENT
+t45e: bản đúng XANH · đối chứng âm (engine đọc ../../client) ĐỎ như mong đợi
+
+TỔNG: 1 PASS / 0 FAIL
