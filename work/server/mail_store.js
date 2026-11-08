@@ -146,4 +146,12 @@ async function sendSystem(characterId, msg) {
   return rows[0] ? Number(rows[0].id) : null;
 }
 
-module.exports = { view, fetchMails, refresh, markRead, markClaimed, sendSystem, sendNewbie };
+// T57: còn thư hệ thống nào có `params.kind` bắt đầu bằng `prefix` mà nhân vật CHƯA nhận quà không.
+async function hasUnclaimedKind(characterId, prefix) {
+  const { rows } = await pool.query(
+    "SELECT 1 FROM mail WHERE character_id = $1 AND params->>'kind' LIKE $2 AND claimed_at IS NULL LIMIT 1",
+    [n(characterId), String(prefix).replace(/[\\%_]/g, "\\$&") + "%"]);
+  return rows.length > 0;
+}
+
+module.exports = { hasUnclaimedKind, view, fetchMails, refresh, markRead, markClaimed, sendSystem, sendNewbie };
