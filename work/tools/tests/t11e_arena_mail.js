@@ -182,8 +182,13 @@ const ARENA_BOX = (rank) => {
   const repS2 = await s2.ask("ArenaFightReport", [fidS2, 1, 0]);
   check(!repS2.error, "server 2: thắng hạng 2 = " + JSON.stringify(repS2.error || "ok"));
   const wS2 = await waitMail(s2, (m) => typeOf(m) === 7 && kcOf(m) > 0);
-  const listS2 = await mails(s2);
   const want2kS2 = r2s > 2000 ? 1 : 0;
+  // Thư mốc được ghi bất đồng bộ sau reply (SIDE.due) — chờ đủ thay vì đọc ngay (T45b: bắt race khi server tính trận).
+  let listS2 = await mails(s2);
+  for (let i = 0; i < 40 && listS2.filter((m) => kindOf(m).indexOf("arena_first_") === 0).length < 2 + want2kS2; i += 1) {
+    await new Promise((r) => setTimeout(r, 150));
+    listS2 = await mails(s2);
+  }
   check(wS2.hit.length === 1 && kcOf(wS2.hit[0]) === r2s - 2 &&
     listS2.filter((m) => kindOf(m).indexOf("arena_first_") === 0).length === 2 + want2kS2,
     "server 2 (nhân vật riêng) đánh lần đầu vẫn nhận theo luật: KC leo " + kcOf(wS2.hit[0]) + " = " + r2s +

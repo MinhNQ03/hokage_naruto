@@ -53,3 +53,10 @@ work/tools/reports/T14c/*.log
 
 # APK gốc giải nén (422 MB, chỉ strings/grep đúng file)
 apk_extract/
+work/tools/reports/T45b/shots/
+work/tools/reports/T45b/cross/
+work/tools/reports/T45b/deploy_shape_*/
+work/tools/reports/T45b/mockx.log
+work/tools/reports/T45b/rr_*.log
+work/tools/reports/T45b/run1_*.log
+work/tools/reports/T45b/_*.txt

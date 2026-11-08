@@ -1,0 +1,2 @@
+t11e_arena_mail rc=0 fails=0
+ALLDONE

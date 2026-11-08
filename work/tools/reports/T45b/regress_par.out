@@ -6,18 +6,25 @@ chạy head (MOCK_PORT 38961, schema j38961_0)
 chạy tests_1of3 (MOCK_PORT 39261, schema j38961_1)
 chạy tests_2of3 (MOCK_PORT 39561, schema j38961_2)
 chạy tests_3of3 (MOCK_PORT 39861, schema j38961_3)
-===== GỘP (7 phút) =====
+===== GỘP (6 phút) =====
 head: PASS 44 FAIL 1
    FAIL   delta_audit        2 case FAIL (charge-only / no-op / sai lượng) — xem log
-tests_1of3: PASS 44 FAIL 4
+tests_1of3: PASS 41 FAIL 7
    FAIL   test:t11e_arena_mail.js exit 1, 1 dòng FAIL (xem log)
    FAIL   test:t12l_admin_picker.js exit 1, 2 dòng FAIL (xem log)
-   FAIL   test:t15a_task_mail.js exit 1, 3 dòng FAIL (xem log)
    FAIL   test:t22_mail_hours.js exit 1, 2 dòng FAIL (xem log)
-tests_2of3: PASS 47 FAIL 1
-   FAIL   test:t23_has_awake.js exit 1, 2 dòng FAIL (xem log)
-tests_3of3: PASS 46 FAIL 2
-   FAIL   test:t45e_deploy_shape.js exit 0, 8 dòng FAIL (xem log)
+   FAIL   test:t29c_mine_busy.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t45c_dark_server.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t7a_online.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t7c_bag.js    exit 1, 0 dòng FAIL (xem log)
+tests_2of3: PASS 45 FAIL 3
+   FAIL   test:t12m_admin_delete.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t17_tz_hire_block.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t55_fresh_login_no_flood.js exit 1, 1 dòng FAIL (xem log)
+tests_3of3: PASS 44 FAIL 4
+   FAIL   test:t33_hire.js   exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t3q2_fight_session.js exit 1, 3 dòng FAIL (xem log)
+   FAIL   test:t3q89_client_units.js exit 2, 1 dòng FAIL (xem log)
    FAIL   test:t4b_reconnect.js exit 1, 1 dòng FAIL (xem log)
-TỔNG: PASS 181  FAIL 8
+TỔNG: PASS 174  FAIL 15
 KẾT QUẢ: FAIL

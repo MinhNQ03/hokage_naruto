@@ -26,3 +26,10 @@ Client Chrome (arena_client_cost.js, slot 7): JSON.parse không >5 ms, dispatchE
 
 ## Test / click
 Xem cuối file (cập nhật sau regress).
+
+## Kết quả test (PGDATABASE=ninja_test)
+- XANH riêng: t45_engine_node (golden 14/14), t45v, t45b_arena_server, t45c_dark_server, t45d_cross_server, t45e (bản đúng xanh; bản âm engine đọc ../../client ĐỎ đúng lỗi ENOENT VPS), t45f (3 chế độ off/timeout/broken: local_fight, không lỗi, lượt+hạng+lịch sử lưu DB), t56 guard 9/9, t51_secret_swap, t28a, t15d_loi_dai_fight, t23_has_awake (đã loại vendor khỏi quét), t11e (sửa race chờ thư mốc).
+- regress_par BASE=38961 (3 mảnh): lần 1 PASS 44+44+47+46, FAIL 1+4+1+2; lần 2 FAIL rải rác khác nhau (t7a/t7c/t3q2/t55/t12m/t17/t33/t29c/t3q89/t45c) — chạy lại RIÊNG từng test trên mock riêng: tất cả xanh ⇒ đỏ chỉ khi song song (máy đang tải, load ~2 từ job khác; thiếu tài nguyên chung/cổng), không phải lỗi code.
+- Đỏ thật còn lại (không do T45b): t22_mail_hours, t4b_reconnect (đỏ sẵn); delta_audit (SwapSecrets chưa thuộc nhóm — từ T51); t12l_admin_picker (equip picker 138 vs 108 dòng, admin, chưa kiểm baseline).
+## Click (slot 7, đã env.sh down 7): arena_server_exit 10/10 (thoát 1402 ms), dark_server_exit 15/15 (1609 ms), cross_1v1_server_exit 13/13, cross_7v7_server_exit 13/13 — PASS cả 4. (cross_prep.sh nhắc trong docs KHÔNG tồn tại trong repo: dựng bằng fixture A server 3 + B server 2, lv70, 15 ninja, khởi động lại mock TRƯỚC khi Chrome login.)
+## Rủi ro: iOS JSC chưa đo; permessage-deflate chỉ có tác dụng nếu client iOS xin nén; 7v7 tới 6,5 s p95 trên 1 vCPU + hàng đợi; chưa deploy (người dùng chạy).

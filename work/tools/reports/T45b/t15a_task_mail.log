@@ -1,0 +1,37 @@
+== T15a #132/#133 — mock=39990 db=ninja_test schema=t45bx ==
+PASS  A1 config `daily_task` type 13 = thẻ càn quét 40010 ×20 (câu giới thiệu: "Người chơi VIP nhận 20 thẻ càn quét mỗi ngày.")
+PASS  A2 client hiện số = amount + (vip_lv - 1) * 10 ở CẢ câu giới thiệu (HonorItemRender.js:71) và nhãn ×N của MỌI icon (:86)
+PASS  A3 client `baseModel/Mail.js`: loại 3 = TYPE_SYS (top 1000/top 100), 6 = TYPE_ARENA_FIRST_IN_2K (top 2000), 7 = TYPE_ARENA_BEST_RANK_CHANGE (leo hạng)
+PASS  A4 client vẽ quà đính kèm `params.items` (MailReward.js:424-428) với ActiveItem 4 = kim cương (:163) ⇒ KC phải đính qua `params.items`, không qua `box_id`
+PASS  A5 ReadMessage trao `params.items` qua giveRewards("active") — MỘT chỗ, KC hiện đúng trong thư và nhận MỘT lần
+PASS  B1 đăng nhập + tạo nhân vật (player_id 3)
+PASS  B2 tài khoản mới có VIP 8 = global_var.INIT_VIP (đúng cảnh người chơi báo: VIP 8)
+PASS  B3 trước khi nhận: chưa có thẻ càn quét nào (túi 40010 = 0)
+PASS  B4 bấm Nhận dòng thẻ càn quét (DailyTaskAward [13]) = "ok"
+PASS  B5 nhận ĐÚNG số màn hình hiện: VIP 8 ⇒ 20 + 7×10 = 90 thẻ (thực tế 90)
+PASS  B6 đối chứng âm: code cũ (9faae921) trao 20 thẻ (không có phần VIP) ⇒ phép kiểm B5 đỏ, đúng lỗi #132
+PASS  B7 nhận lần hai bị từ chối, túi không đổi (90): Bạn đã nhận thưởng nhiệm vụ này rồi
+PASS  C1 mọi cấp VIP 1..15 nhận đúng công thức (15/15)
+PASS  C2 vàng/KC cùng dòng cũng cộng +10 mỗi cấp VIP như client :86 (thẻ 90, KC +77 = 7+70, vàng +81 = 11+70)
+PASS  D1 2000 → 1500 = 500 KC: 1 thư loại 7, KC đính kèm 500, box 0, kind arena_best_rank_1500 (thực tế 1 thư, KC 500)
+PASS  D2 đánh lại trong vùng đã từng đạt (1500→1500, 1500→1600) và lần đầu vào bảng (chưa có best cũ) = KHÔNG có KC leo hạng (0/0/0 thư)
+PASS  D3 lần đầu vào bảng đạt top 2000: chỉ thư mốc loại 6 = 1000 KC, không có KC leo hạng (thực tế 6:1000)
+PASS  D4 1500 → 900 = 600 KC leo hạng + mốc top 1000 = 1000 KC (loại 3, intro "Lần đầu vào top 1000 Đấu Trường."); mốc top 2000 đã có cờ nên không phát lại (2 thư, KC 600/1000)
+PASS  D5 một trận vượt CẢ 3 mốc (3000 → 50): 3 thư mốc ×1000 KC + thư KC leo hạng 2950 = 4 thư (thực tế 4 thư: arena_best_rank_50,arena_first_top100,arena_first_top1000,arena_first_top2000)
+PASS  D6 KHÔNG trao bù mốc cho nhân vật cũ: best 500 (chưa có cờ), trận không đổi hạng ⇒ 0 thư, cờ vẫn trống (0 thư)
+PASS  D7 best 500 → 90: KC leo 410 + ĐÚNG mốc top 100 (không top 2000/top 1000) — trận vượt mốc nào mới có mốc đó (arena_best_rank_90:410,arena_first_top100:1000)
+PASS  D8 due() (Login + mỗi lệnh) KHÔNG gọi arenaMilestoneMails ⇒ không trao bù mốc cho nhân vật cũ
+PASS  D9 đối chứng âm code f449abcd: 2000 → 1500 chỉ phát thư mốc mang rương arena_rank_box (box 0) với KC đính kèm 0, KHÔNG có thư KC leo hạng ⇒ D1/D3/D6 đỏ trên code cũ
+PASS  E1 hạng ban đầu 3136 (2000–4000): trước trận KHÔNG có thư mốc nào (không trao bù), không có KC leo hạng ()
+PASS  E2 có đối thủ hạng 2 (fighter_id 900002)
+PASS  E3 thắng hạng 2 do server chốt ngay ở ArenaFight: "ok"
+PASS  E4 KC leo hạng = hạng cao nhất cũ - hạng mới = 3136 - 2 = 3134 (thực tế 3134 KC, 1 thư, box 0)
+PASS  E5 một trận vào top 100: đủ các thư mốc TRẬN NÀY vượt qua (top 2000 loại 6 + top 1000/top 100 loại 3 + intro tiếng Việt), mỗi mốc 1000 KC (arena_first_top100:1000, arena_first_top1000:1000, arena_first_top2000:1000, arena_best_rank_2:3134)
+PASS  E6 đánh lại trong vùng đã từng đạt (hạng 2, đánh hạng 3): không có KC, không thư mới (1 → 1)
+PASS  E7 hạng 2 → 1 = 1 KC (1 thư loại 7), mốc KHÔNG phát lại (1 thư, mốc 3)
+PASS  E8 đọc thư loại 7: +3134 KC (= 3134)
+PASS  E9 đọc lại cùng thư = lỗi, KC không tăng thêm: Đã nhận quà trong thư này rồi
+PASS  E10 đọc thư mốc top 2000 (loại 6): +1000 KC — thư loại 6 có quà
+PASS  E11 đọc thư mốc top 1000 (loại 3 + intro): +1000 KC, đọc lần hai bị từ chối (KC 15034)
+PASS  E12 restart (đăng nhập lại) không phát lại thư nào, kind không lặp: 3:newbie|7:arena_best_rank_2|6:arena_first_top2000|3:arena_first_top1000|3:arena_first_top100|7:arena_best_rank_1 → 3:newbie|7:arena_best_rank_2|6:arena_first_top2000|3:arena_first_top1000|3:arena_first_top100|7:arena_best_rank_1
+T15a task+mail: 35 PASS, 0 FAIL

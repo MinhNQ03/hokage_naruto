@@ -1,0 +1,32 @@
+PASS  đăng nhập + tạo nhân vật (mock riêng cổng 9071, schema t8899_t22)
+PASS  hạng Đấu trường 1 (trong bảng arena_rank_box)
+PASS  arena_rank_box có dòng hạng 1 (box_id 80001)
+PASS  vào Lôi Đài: có hạng 126 (misc.darkArena.rank)
+PASS  arena_rank_box hạng 126 có cột box_id2 = 81017 (rương Lôi Đài)
+PASS  mốc 20:00 D0: tối đa 1 thư Đấu trường (thực tế 1)
+FAIL  Lôi Đài: kỳ đầu chỉ ghi mốc, CHƯA phát thư (0 thư)
+PASS  D1 19:59: CHƯA có thư Đấu trường mới (vẫn 1)
+PASS  D1 19:59: CHƯA có thư Lôi Đài mới (vẫn 1)
+PASS  D1 20:00: phát ĐÚNG 1 thư Đấu trường (1→2)
+PASS  thư Đấu trường mang box_id 80001 (cột box_id — thực tế 80001)
+PASS  thư Đấu trường mang params.rank = 1
+PASS  params.kind = arena_daily_2026-11-09 (thực tế arena_daily_2026-11-09)
+PASS  tick lại ngay sau 20:00: KHÔNG phát trùng thư Đấu trường
+PASS  D1 20:59: CHƯA có thư Lôi Đài (vẫn 1)
+PASS  D1 21:00: phát ĐÚNG 1 thư Lôi Đài (1→2)
+PASS  thư Lôi Đài mang box_id 81017 (cột box_id2 — thực tế 81017)
+PASS  thư Lôi Đài mang params.rank = 126 (client in 'Xếp hạng … Bóng tối')
+FAIL  params.kind = dark_daily_2026-11-09 (thực tế dark_daily_2026-11-08)
+PASS  tick lại ngay sau 21:00: KHÔNG phát trùng thư Lôi Đài
+PASS  D2 20:00: thư Đấu trường của NGÀY MỚI (2→3)
+PASS  thư Đấu trường D2 có kind arena_daily_2026-11-10
+PASS  D2 21:00: thư Lôi Đài của NGÀY MỚI (2→3)
+PASS  thư Lôi Đài D2 có kind dark_daily_2026-11-10
+PASS  mỗi params.kind chỉ có ĐÚNG 1 dòng trong bảng mail (arena_best_rank_1×1, arena_daily_2026-11-08×1, arena_daily_2026-11-09×1, arena_daily_2026-11-10×1, arena_first_top100×1, arena_first_top1000×1, arena_first_top2000×1, dark_daily_2026-11-08×1, dark_daily_2026-11-09×1, dark_daily_2026-11-10×1, newbie×1)
+PASS  chèn lại ĐÚNG kind của thư đã phát bị unique index mail_kind_uniq chặn (tầng DB, ngoài cờ state)
+PASS  tài khoản thứ hai đăng nhập được
+PASS  tài khoản CHƯA TỪNG vào Lôi Đài: KHÔNG có thư loại 15 (0)
+PASS  tài khoản mới hạng 3691 (> 200): không có thư Đấu trường (hạng ngoài bảng)
+
+TỔNG: 27 PASS / 2 FAIL
+KẾT QUẢ: FAIL

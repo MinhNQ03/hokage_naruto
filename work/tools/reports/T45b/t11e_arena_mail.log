@@ -1,0 +1,24 @@
+PASS  đăng nhập + tạo nhân vật
+PASS  hòm thư tài khoản mới: đúng 1 thư tân thủ (loại 3), chưa có thư mốc hạng (thực tế [3])
+PASS  ArenaInfo.rank là PkVo, hạng trống ban đầu = 3085 (2000–4000, chưa vào top 2000)
+PASS  ArenaRank có hàng hạng 2 để khiêu chiến (fighter_id 900002)
+PASS  ArenaFight hạng 2 chạy được (trận đầu tiên)
+PASS  ArenaFightReport [900002, 1] = thắng theo kết quả client báo: "ok"
+PASS  thư loại 7 = KC leo hạng = 3085 - 2 = 3083 KC (thực tế 3083, 1 thư, box 0 — KHÔNG lấy rương arena_rank_box)
+PASS  thư loại 7 chưa đọc (chấm đỏ bật) và kind chống trùng = arena_best_rank_2
+PASS  một trận vượt mốc nào có mốc đó: top 2000 (loại 6) chỉ khi cự ly thật sự vượt, top 1000/top 100 loại 3 + intro, mỗi mốc 1000 KC (6:1000, 3:1000, 3:1000)
+PASS  đánh lại trong vùng đã từng đạt (hạng 2, đánh hạng 3): không có thư KC (1 → 1)
+PASS  thắng người giữ hạng 1: "ok"
+PASS  hạng 2 → 1 = 1 KC (1 thư loại 7), mốc KHÔNG phát lại, kind không lặp (arena_best_rank_1,arena_first_top100,arena_first_top1000,arena_first_top2000,arena_best_rank_2,newbie)
+PASS  ReadMessage thư loại 7 trao đúng 3083 KC (= 3083)
+PASS  đọc lại thư loại 7 = lỗi, KC không nhân đôi: Đã nhận quà trong thư này rồi
+PASS  đọc thư loại 6 (top 2000) = +1000 KC — thư loại 6 HIỆN quà
+PASS  đọc thư mốc top 100 (loại 3 + intro) = +1000 KC
+PASS  cùng tài khoản sang server 2 = nhân vật KHÁC (player_id 2)
+PASS  server 2: thắng hạng 2 = "ok"
+PASS  server 2 (nhân vật riêng) đánh lần đầu vẫn nhận theo luật: KC leo 2987 = 2989 - 2, mốc arena_first_top100,arena_first_top1000,arena_first_top2000
+PASS  ReadMessage trao CẢ rương box_drop[80017]: vàng +19000, KC +100, điểm +100 (thực tế 19000/100/100)
+PASS  ReadMessage nhận rương qua `params.boxId` khi cột box_id = 0 (vàng +19000)
+PASS  ReadMessage nhân bội `params.multi + 1` = 3: vàng +57000 (thực tế 57000)
+PASS  ReadMessage quà GM (ActiveItem 3 = vàng, 4 = kim cương): +12345 vàng, +678 KC
+T11e arena mail: 23 PASS, 0 FAIL
