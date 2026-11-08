@@ -98,27 +98,56 @@ var WINSIZE = { width: __WINW, height: 640 };
 var gamePlayer = { team_name: '', team_lv: 1 };
 `;
 
+// T45c: tối ưu bằng SHIM (không sửa vendor). BattleSkillEffect.bindExtra của client gắn 14 accessor RIÊNG cho từng
+// hiệu ứng, mỗi lần gán chạy updateCheckPw (clone + getPw + toString) = cơ chế CHỐNG GIAN LẬN bộ nhớ phía client; headless
+// không ai sửa bộ nhớ, checkCheat chỉ so checkPwStr == orgUnit.getPw() nên khi bỏ thì checkPwStr=null ⇒ checkCheat thoát sớm.
+// Thay bằng accessor MỘT LẦN trên prototype, vẫn đọc/ghi đúng các trường `_x` (clone/getPw/ReplayData dùng). Kết quả byte-identical
+// (t45_engine_node golden). BATTLE_SHIM_OPT=0 tắt (để đo trước/sau).
+const OPT_SHIM = `(function(){
+  var P = BattleSkillEffect.prototype;
+  ['physicDmg','magicDmg','heal','dmgpertime','dmgpertimelast','dmgpertimetype','buffStatus','buffEffVal','buffEffVal2','pushDistance','powerGain','feedbackDmg','immunityType','isCritHit'].forEach(function(k){
+    var u = '_' + k;
+    Object.defineProperty(P, k, { configurable: true, get: function(){ return this[u]; }, set: function(v){ this[u] = v; } });
+  });
+  BattleSkillEffect.bindExtra = function(){};
+})();`;
+
 let _ctx = null;
 let _configJson = null;
 
+// T45c: GỐC CHẬM LỚN — vm.createContext + sandbox: mọi tham chiếu biến toàn cục (SKILLEFFECT_*, BattleManager, cc, Math…)
+// đi qua interceptor của context (chậm hàng chục lần so với biến cục bộ). Vòng quét buff/hành động gọi chúng hàng triệu lần
+// mỗi trận. Cách mới: ghép shim + toàn bộ file engine thành thân MỘT hàm (new Function) ⇒ `var`/function top-level thành
+// biến cục bộ của closure (ô context, nhanh), còn Math/JSON/Date là toàn cục thật của worker. `ctx.run(code)` = eval
+// trực tiếp trong closure (thay vm.runInContext), `ctx.set(tên, giá trị)` gán biến trao đổi. BATTLE_ENGINE_VM=1 quay về vm cũ.
+const USE_VM = process.env.BATTLE_ENGINE_VM === '1';
 function load(opts) {
   opts = opts || {};
   if (_ctx) return _ctx;
-  const sandbox = { LANSTR: new Proxy({}, { get: (t, k) => (typeof k === 'string' ? k : undefined) }), console, Math, JSON, Date, Array, Object, String, Number, parseInt, parseFloat, isNaN, Error };
-  const ctx = vm.createContext(sandbox);
-  ctx.__WINW = opts.winWidth || 1136;
-  vm.runInContext(SHIM, ctx, { filename: 'shim.js' });
-  for (const [base, rel] of FILES) {
-    const f = path.join(base, rel);
-    // `var X = ...` ở top-level script của vm.Context đã thành thuộc tính global ⇒ các file thấy nhau.
-    vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: rel });
-  }
-  // Macro.js đặt BATTLE_POSITION = null ⇒ gán SAU khi nạp (như Game.start).
-  vm.runInContext('BATTLE_POSITION = cc.p(-(REC_BATTLE_VIEW.width - WINSIZE.width) / 2, 250);', ctx);
   const cfgPath = opts.configPath || CONFIG_PATH;
   const txt = fs.readFileSync(cfgPath, 'utf8');
-  ctx.__txt = txt;
-  vm.runInContext('Config.initData(__txt); delete __txt;', ctx);
+  let ctx;
+  if (USE_VM) {
+    const sandbox = { LANSTR: new Proxy({}, { get: (t, k) => (typeof k === 'string' ? k : undefined) }), console, Math, JSON, Date, Array, Object, String, Number, parseInt, parseFloat, isNaN, Error };
+    const c = vm.createContext(sandbox);
+    c.__WINW = opts.winWidth || 1136;
+    vm.runInContext(SHIM, c, { filename: 'shim.js' });
+    for (const [base, rel] of FILES) vm.runInContext(fs.readFileSync(path.join(base, rel), 'utf8'), c, { filename: rel });
+    vm.runInContext('BATTLE_POSITION = cc.p(-(REC_BATTLE_VIEW.width - WINSIZE.width) / 2, 250);', c);
+    c.__txt = txt;
+    vm.runInContext('Config.initData(__txt); delete __txt;', c);
+    ctx = { run: (code) => vm.runInContext(code, c) };
+    ctx.set = (k, v) => { c[k] = v; };
+  } else {
+    const parts = ['var LANSTR = new Proxy({}, { get: function(t, k){ return typeof k === "string" ? k : undefined; } }), __WINW = ' + (opts.winWidth || 1136) + ';\n', SHIM];
+    for (const [base, rel] of FILES) parts.push('\n;/* ' + rel + ' */\n' + fs.readFileSync(path.join(base, rel), 'utf8'));
+    parts.push('\n;BATTLE_POSITION = cc.p(-(REC_BATTLE_VIEW.width - WINSIZE.width) / 2, 250);\nvar __a, __d, __bm, __seed, __fid, __txt;\n' +
+      'return { run: function(__c){ return eval(__c); }, set: function(__k, __v){ eval(__k + " = __v"); } };');
+    ctx = new Function(parts.join('')).call({});
+    ctx.set('__txt', txt);
+    ctx.run('Config.initData(__txt); __txt = null;');
+  }
+  if (process.env.BATTLE_SHIM_OPT !== '0') ctx.run(OPT_SHIM);
   _ctx = ctx;
   return ctx;
 }
@@ -130,14 +159,14 @@ function extractArenaReplayJson(ctx) {
   const i = t.indexOf('arenaReplayJson = function');
   if (i < 0) throw new Error('arenaReplayJson không còn trong FightScene.js');
   const j = t.indexOf('\n};', i);
-  vm.runInContext(t.slice(i, j + 3), ctx, { filename: 'FightScene.js#arenaReplayJson' });
+  ctx.run(t.slice(i, j + 3));
 }
 
 // Dựng ninja từ bản ghi giống `parseFoeHeros` (PkTeamSet.js) — Hero + initUpdate(rec) + HERO_HAD.
 function buildBm(atkRecs, defRecs, opts) {
   const ctx = load();
-  ctx.__a = atkRecs; ctx.__d = defRecs;
-  return vm.runInContext(`(function(){
+  ctx.set('__a', atkRecs); ctx.set('__d', defRecs);
+  return ctx.run(`(function(){
     function mk(rec){ var h = new Hero(Config.hero[rec.hero_id || rec.id]); h.initUpdate(rec); h.status = Hero.HERO_HAD; __gems(h, rec); return h; }
     // Ngọc (pos 101..106): client dựng ninja CỦA MÌNH nhét vào _tacticSkills ngay sau bí kíp, trước nhẫn cụ
     // (Player.updatePlayerHeroTactics); bản ghi snapshot mang chúng ở gem_i_id/gem_i_lv.
@@ -156,22 +185,22 @@ function buildBm(atkRecs, defRecs, opts) {
     for (i = 0; i < __d.length; i++) { var h2 = mk(__d[i]); var m = new BattleUnit(h2, h2.maxhp, 0); m.id = ++uid; m.isMonster = false; m.isboss = false; bm.defenceGroup.push(m); }
     bm.isAttackAvatar = true;
     return bm;
-  })()`, ctx);
+  })()`);
 }
 
-const WINW = (ctx) => vm.runInContext('WINSIZE.width', ctx);
+const WINW = (ctx) => ctx.run('WINSIZE.width');
 
 // Mô phỏng một trận như client chạy `FightScene` (record=true, tự đánh) rồi `runOutBattle`.
 // input: { bm } | { bmString } | { atk, def }, seed → { result, replayJson, replay }
 function simulate(input) {
   const ctx = load();
-  if (!ctx.arenaReplayJson) extractArenaReplayJson(ctx);
+  if (ctx.run('typeof arenaReplayJson') !== 'function') extractArenaReplayJson(ctx);
   let bm = input.bm;
-  if (!bm && input.bmString) bm = vm.runInContext('(function(s){return BattleModle.getModleFromString(s.split(","));})', ctx)(input.bmString);
+  if (!bm && input.bmString) bm = ctx.run('(function(s){return BattleModle.getModleFromString(s.split(","));})')(input.bmString);
   if (!bm) bm = buildBm(input.atk, input.def);
   const seed = Number(input.seed) || 0;
-  ctx.__bm = bm; ctx.__seed = seed; ctx.__fid = input.arenaFoeId || 1;
-  const json = vm.runInContext(`(function(){
+  ctx.set('__bm', bm); ctx.set('__seed', seed); ctx.set('__fid', input.arenaFoeId || 1);
+  const json = ctx.run(`(function(){
     var bm = __bm; bm.arenaFoeId = __fid; bm.arenaSeed = __seed; bm.seed = __seed;
     var mgr = BattleManager.shared();
     mgr.init();
@@ -179,7 +208,7 @@ function simulate(input) {
     mgr.ai.autoFight(true);
     mgr.runOutBattle();
     return arenaReplayJson(bm);
-  })()`, ctx);
+  })()`);
   const replay = json ? JSON.parse(json) : null;
   // `fightData` = chuỗi gửi cho client: đúng biên bản client + `winsize` (cỡ màn hình thiết kế đã dùng để mô phỏng).
   let fightData = json;

@@ -5,7 +5,9 @@
 const path = require('path');
 const { Worker } = require('worker_threads');
 
-const TIMEOUT_MS = Number(process.env.BATTLE_TIMEOUT_MS) || 3000;
+// T45c: trần mỗi ván theo số đo ca THẬT cỡ lớn (5 ninja cấp 270, sao/Bát Môn 200/bí kíp+ngọc đầy, hai bên cân sức) trên 1 vCPU
+// sau tối ưu: p99 ≈ 5,7 s (ca cân sức lv270 kéo hết giờ); ×2 ⇒ 11,4 s, kẹp tối đa 10000 (VPS chậm hơn dev ~1,4×). BATTLE_TIMEOUT_MS vẫn đè được.
+const TIMEOUT_MS = Number(process.env.BATTLE_TIMEOUT_MS) || 10000;
 const QUEUE_MAX = Number(process.env.BATTLE_QUEUE_MAX) || 200;
 const LOAD_TIMEOUT_MS = 20000;
 const YOUNG_MB = process.env.BATTLE_YOUNG_MB === undefined ? 16 : Number(process.env.BATTLE_YOUNG_MB); // 0 = không giới hạn (chỉ để đo)
@@ -82,6 +84,7 @@ function pump() {
   cur = job;
   job.timer = setTimeout(() => {
     stats.timeouts++;
+    console.log('[battle] quá trần ' + job.kind + ' ' + job.timeoutMs + 'ms (frame/bytes: chưa biết, worker bị giết giữa trận)');
     kill(Object.assign(new Error('BATTLE_TIMEOUT: trận quá ' + job.timeoutMs + ' ms'), { code: 'BATTLE_TIMEOUT' }));
   }, job.timeoutMs);
   worker.postMessage({ id: job.id, atk: job.atk, def: job.def, seed: job.seed });
@@ -96,7 +99,7 @@ function simulate(job, opts) {
   return new Promise((resolve, reject) => {
     if (state === 'failed' && !usable()) return reject(Object.assign(new Error('BATTLE_ERROR: engine hỏng: ' + lastError), { code: 'BATTLE_ERROR' }));
     if (queue.length >= QUEUE_MAX) return reject(Object.assign(new Error('BATTLE_BUSY: hàng đợi đầy'), { code: 'BATTLE_BUSY' }));
-    queue.push({ id: ++seq, atk: job.atk, def: job.def, seed: job.seed, resolve, reject, timeoutMs: (opts && opts.timeoutMs) || TIMEOUT_MS });
+    queue.push({ id: ++seq, kind: (job.atk ? job.atk.length : '?') + 'v' + (job.def ? job.def.length : '?'), atk: job.atk, def: job.def, seed: job.seed, resolve, reject, timeoutMs: (opts && opts.timeoutMs) || TIMEOUT_MS });
     if (!worker) spawn(); else pump();
   });
 }
