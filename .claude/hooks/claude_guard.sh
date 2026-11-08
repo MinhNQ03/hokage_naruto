@@ -17,7 +17,7 @@ b=$(printf '%s' "$cmd" | grep -oE 'DSH_BUDGET_M=[0-9]+' | head -1 | cut -d= -f2)
 [ -n "$b" ] && [ "$b" -gt 60 ] && ! printf '%s' "$cmd" | grep -q 'DSH_BUDGET_WHY=' && block "DSH_BUDGET_M=$b > 60 cần DSH_BUDGET_WHY=\"lý do\"; việc lớn thì chia nhiều job nhỏ"
 # Tìm code bằng grep -r/rg/find trên cả thư mục code ⇒ chặn, bắt dùng MCP codebase-memory (search_code/search_graph).
 # grep -n trên MỘT file cụ thể vẫn được (đọc đúng đoạn sau khi index đã chỉ ra file).
-if printf '%s' "$cmd" | grep -qE '(^|[;&|(] *)(grep +(-[a-zA-Z]*[rR]|--recursive)|rg |find +[^|]*work/)' \
+if printf '%s' "$cmd" | grep -qE '(^|[;&|(] *)(grep +(-[a-zA-Z]*[rR]|--recursive)|rg |find +[^|]*work/|git +(-C +[^ ]+ +)?grep )' \
    && printf '%s' "$cmd" | grep -qE 'work/(client/src|server|admin)|client/src|modules/|handlers|baseModel|(^|[ /])src( |/|$)|(^|[ /])server( |/|$)|(^|[ /])admin( |/|$)| \. |\.$'; then
   block "tìm code dùng MCP codebase-memory trước (search_code pattern / search_graph / get_code_snippet, project home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m); grep -n chỉ trên 1 file đã biết"
 fi
