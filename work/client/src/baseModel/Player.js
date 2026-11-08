@@ -619,22 +619,52 @@ var Player = cc.Class.extend({
         return this.ninjaTools;
     },
 
-    // 更新秘籍
-    updateTactics: function (data, isDelete) {
-        for(var i in this.tactics) {
-            if(this.tactics[i].id == (isDelete ?data:data.id)){
-                if(isDelete){
-                    this.tactics.splice(i, 1);
-                    this.updatePlayerHeroTactics();
-                    return;
+    // T56: bảng tra id -> Tactic, tự dựng lại khi lệch độ dài với this.tactics (mọi chỗ ghi this.tactics đều an toàn)
+    _tacticMap: function () {
+        var list = this.tactics;
+        if (!this._tacticById || this._tacticByIdSrc !== list || this._tacticByIdLen !== list.length) {
+            var m = {};
+            for (var i = 0; i < list.length; i++) m[String(list[i].id)] = list[i];
+            this._tacticById = m;
+            this._tacticByIdSrc = list;
+            this._tacticByIdLen = list.length;
+        }
+        return this._tacticById;
+    },
+
+    // 更新秘籍 (không gọi updatePlayerHeroTactics khi noRefresh)
+    _upsertTactic: function (data, isDelete) {
+        var m = this._tacticMap(), list = this.tactics;
+        var key = String(isDelete ? data : data.id);
+        var t = m[key];
+        if (t) {
+            if (isDelete) {
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i] === t) { list.splice(i, 1); break; }
                 }
-                this.tactics[i].updatePro(data);
-                this.updatePlayerHeroTactics();
+                delete m[key];
+                this._tacticByIdLen = list.length;
                 return;
             }
+            t.updatePro(data);
+            return;
         }
-        var tactic = new Tactic(data);
-        this.tactics.push(tactic);
+        if (isDelete) return;
+        t = new Tactic(data);
+        list.push(t);
+        m[key] = t;
+        this._tacticByIdLen = list.length;
+    },
+
+    updateTactics: function (data, isDelete) {
+        this._upsertTactic(data, isDelete);
+        this.updatePlayerHeroTactics();
+    },
+
+    // T56: nạp cả danh sách GetSecrets một lượt. Giữ ngữ nghĩa cũ = cập nhật/thêm từng bản (không xoá bản có sẵn
+    // mà list không có, vì reply có thể không phải danh sách đầy đủ), nhưng chỉ tính lại kỹ năng ninja MỘT lần.
+    setAllTactics: function (list) {
+        for (var i in list) this._upsertTactic(list[i], false);
         this.updatePlayerHeroTactics();
     },
 
@@ -642,24 +672,30 @@ var Player = cc.Class.extend({
      * 更新已获取英雄身上秘籍技能
      */
     updatePlayerHeroTactics: function () {
-        for(var i in this.getHeros){
-            var tactics = Tactic.getTacticsByHeroId(this.getHeros[i].config.id);
-            this.getHeros[i]._tacticSkills = [];
-            for(var j in tactics){
-                var skill = {cfg:Config.skill[tactics[j].equipData.skill],level:tactics[j].level};
-                this.getHeros[i]._tacticSkills.push(skill);
-            }
-
-            var gems = Tactic.getGemsByHeroId(this.getHeros[i].config.id); 
-            for(var j in gems){
-                var skill = {cfg:Config.skill[gems[j].equipData.skill],level:gems[j].level};
-                this.getHeros[i]._tacticSkills.push(skill);
-            }
-
-
-            this.getHeros[i].updateNinjaToolTactics();
+        // T56: một vòng gom theo heroId (giữ thứ tự mảng gốc, cùng điều kiện như Tactic.getTacticsByHeroId/getGemsByHeroId)
+        var groups = {}, list = this.tactics;
+        for (var k = 0; k < list.length; k++) {
+            var t = list[k];
+            if (t.equipData == null) continue;
+            var type = t.equipData.type;
+            var isT = (type == Tactic.tacticType), isG = (type == Tactic.gemType);
+            if (!isT && !isG) continue;
+            var key = String(t.heroId);
+            var g = groups[key] || (groups[key] = {tactics: [], gems: []});
+            (isT ? g.tactics : g.gems).push(t);
         }
-
+        for (var i = 0; i < this.getHeros.length; i++) {
+            var hero = this.getHeros[i];
+            var gg = groups[String(hero.config.id)];
+            hero._tacticSkills = [];
+            if (gg) {
+                for (var j = 0; j < gg.tactics.length; j++)
+                    hero._tacticSkills.push({cfg: Config.skill[gg.tactics[j].equipData.skill], level: gg.tactics[j].level});
+                for (var j2 = 0; j2 < gg.gems.length; j2++)
+                    hero._tacticSkills.push({cfg: Config.skill[gg.gems[j2].equipData.skill], level: gg.gems[j2].level});
+            }
+            hero.updateNinjaToolTactics();
+        }
     },
 
     // 更新尾兽

@@ -308,10 +308,7 @@ LoginLogic.initPlayerStart = function() {
             Loading.remove();
             return;
         }
-        for (var j in data.data.secrets)
-        {
-            gamePlayer.updateTactics(data.data.secrets[j]);
-        }
+        gamePlayer.setAllTactics(data.data.secrets);
         Netty.shared().sendPackage(SVRCMD.ChapterInfo, []);
     }, this);
 
