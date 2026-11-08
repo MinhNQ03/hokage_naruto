@@ -189,6 +189,15 @@ var InlayView = cc.Layer.extend({
             menu.setPosition(0, 0);
             this.addChild(menu);
 
+            // T51: nút "Chuyển bí kíp" — đổi toàn bộ bí kíp (không gồm ngọc) giữa ninja này và ninja khác
+            var swap_btn = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onSwapSecrets, this);
+            swap_btn.setPosition(this._img_head.x, this._img_head.y - 150);
+            NumUnit.initLabelYellow(swap_btn.width/2, swap_btn.height/2, swap_btn, 24, "Chuyển bí kíp");
+            swap_btn.setScale(0.8);
+            var swap_menu = cc.Menu.create(swap_btn);
+            swap_menu.setPosition(0, 0);
+            this.addChild(swap_menu);
+
         }else{
             var icon_id = Hero.getHeroAwakenIconId(data);
             this._img_head.setSpriteFrame("head_" + icon_id + ".jpg");
@@ -219,6 +228,31 @@ var InlayView = cc.Layer.extend({
             var property = Tactic.getTacticPropertyByEffectType(this._posArr[k], hero_id);
             this["_label_proTxt_"+ this._posArr[k]].string = property;
         }
+    },
+
+    /**
+     * T51: chọn ninja đích rồi gửi SwapSecrets [ninja đang xem, ninja đích]
+     */
+    onSwapSecrets: function () {
+        if(!this._curSelectedHero) return;
+        var self = this;
+        var curId = this._curSelectedHero.config.id;
+        var pick = new SelectHeadTails(true, function (hero) {
+            var otherId = hero.config.id;
+            EventDispatcher.shared().addListener(SVRCMD.SwapSecrets, function (cmd, data) {
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.SwapSecrets);
+                Loading.remove();
+                if (pkgReader.getPkgError(data)) {
+                    return;
+                }
+                NumUnit.prompts("Đã chuyển bí kíp");
+                this.updateEquipTactics(this._curSelectedHero.config.id);
+                EventDispatcher.shared().dispatchEvent(EventConst.TacticRefresh);
+            }, self);
+            Loading.add();
+            Netty.shared().sendPackage(SVRCMD.SwapSecrets, [curId, otherId]);
+        }, this._curSelectedHero.id);
+        this.addChild(pick);
     },
 
     /**

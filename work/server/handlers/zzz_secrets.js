@@ -9,6 +9,7 @@
 //   DeleteSecret(server → client)        Player.js:149-156     {secret: id}      (chính ID, xoá khỏi kho)
 //   UpgradeSecret [đích, "id1,id2,…"]    CompoundView.js:643   reply chỉ đọc lỗi; dữ liệu mới qua push
 //   WearSecret  [heroId, pos, secretId]  InlayView.js:162      reply chỉ đọc lỗi
+//   SwapSecrets [heroA, heroB]           InlayView.js (T51)   reply chỉ đọc lỗi; bản mới qua push Secret
 //   UnWearSecret[secretId]               InlayView.js:115      reply chỉ đọc lỗi
 const S = require("../state");
 const { E } = require("../errors");
@@ -78,11 +79,36 @@ module.exports = {
       return E.invalidMsg((gem ? "Ngọc này" : "Bí kíp này") + " đang được khảm");
     }
     const busy = list().find((r) => Number(r.status) === 1 && Number(r.hero_id) === heroId && Number(r.pos) === pos);
-    if (busy) return E.invalidMsg((gem ? "Ô ngọc này" : "Ô này") + " đã có " + (gem ? "ngọc" : "bí kíp") + ", hãy tháo trước");
+    // Game gốc (người dùng xác nhận): khảm vào ô đã có ⇒ THAY THẲNG, bản cũ về kho (status 0).
+    if (busy) {
+      busy.status = 0;
+      busy.hero_id = 0;
+      busy.pos = 0;
+      S.pushSecret(busy);
+    }
     rec.status = 1;
     rec.hero_id = heroId;
     rec.pos = pos;
     S.pushSecret(rec);
+    return {};
+  },
+
+  // Chuyển bí kíp giữa 2 ninja (T51): mọi bí kíp ĐANG KHẢM ô 1..6 của A sang B và ngược lại, giữ pos.
+  // Ngọc (pos > 100) đứng yên. Một vòng qua kho, mỗi bản đổi push đúng một lần.
+  SwapSecrets: (params = []) => {
+    const a = Number(params[0]);
+    const b = Number(params[1]);
+    if (!S.heroes[a] || !S.heroes[b]) return E.heroMissing();
+    if (a === b) return E.invalidMsg("Hãy chọn hai ninja khác nhau");
+    for (const r of list()) {
+      if (Number(r.status) !== 1) continue;
+      const pos = Number(r.pos);
+      if (pos < 1 || pos > 6) continue;
+      const h = Number(r.hero_id);
+      if (h !== a && h !== b) continue;
+      r.hero_id = h === a ? b : a;
+      S.pushSecret(r);
+    }
     return {};
   },
 

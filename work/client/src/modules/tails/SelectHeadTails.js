@@ -9,13 +9,17 @@ var SelectHeadTails = BaseLayer.extend({
     gap:10,         // 间距
     scroll_W:0,     // 滚动条宽 高
     scroll_H:0,
+    _excludeId:0,
+    _onPick:null,       // T51: callback(hero) — nếu có thì chọn xong KHÔNG đổi ninja đang xem
     _bshowSoul:null,    // 是否显示魂魄数
 
-    ctor: function (bshowSoul) {
+    ctor: function (bshowSoul, onPick, excludeId) {
         this._super();
 
         this.bgTouch = true;
         this._bshowSoul = bshowSoul;
+        this._onPick = onPick || null;
+        this._excludeId = excludeId || 0;
         var sprite = NumUnit.initScale9Sprite(0,0, 600, 490, null, 2);
         var bg = this._bg = NumUnit.initPopupBg(WINSIZE.width / 2, WINSIZE.height / 2, sprite, this);
 
@@ -29,6 +33,9 @@ var SelectHeadTails = BaseLayer.extend({
 
     initScroll:function() {
         var all_heros = gamePlayer.getHeros;
+        if(this._onPick && this._excludeId) {
+            all_heros = all_heros.filter(function (h) { return h.id != this._excludeId; }, this);
+        }
         var len = all_heros.length;
         if(len <= 0)
             return ;
@@ -46,7 +53,9 @@ var SelectHeadTails = BaseLayer.extend({
             head.tag = all_heros[i].id; // icon 存入 tag
             scrollView.addChild(head);
             NumUnit.initImage(head.x, head.y, "#head_quality_" + all_heros[i].quality.quality + ".png", scrollView, 1);
-            if(!this._bshowSoul)
+            if(this._onPick)
+                NumUnit.initLabel(head.x, head.y - 73, scrollView, 22, all_heros[i].config.name, null, null, 120);
+            else if(!this._bshowSoul)
                 NumUnit.initLabel(head.x, head.y - 73, scrollView, 24, LANSTR.SelectHeadTails_soul + gamePlayer.findSoulNum(all_heros[i].id));
         }
 
@@ -74,6 +83,12 @@ var SelectHeadTails = BaseLayer.extend({
             return ;
         }
 
+        if(this._onPick) {  // T51: chế độ chọn ninja cho "Chuyển bí kíp"
+            var cb = this._onPick;
+            this.onClose();
+            cb(selectHero);
+            return;
+        }
         EventDispatcher.shared().dispatchEvent(EventConst.updateTailsHero, selectHero);
         this.onClose();
     },

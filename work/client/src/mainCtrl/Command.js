@@ -272,6 +272,7 @@ var SVRCMD = {
     DeleteSecret : "DeleteSecret",              // 删除秘籍
     UpgradeSecret : "UpgradeSecret",            // 升级秘籍，使用的秘籍用逗号分开
     WearSecret : "WearSecret",                  // 装备秘籍 pos 1到6
+    SwapSecrets : "SwapSecrets",                // T51 chuyển bí kíp giữa 2 ninja
     UnWearSecret : "UnWearSecret",              // 卸下秘籍
 
     PlayerTowerInfo : "PlayerTowerInfo",        // 失落之塔信息

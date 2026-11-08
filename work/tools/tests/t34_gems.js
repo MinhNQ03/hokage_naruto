@@ -240,7 +240,7 @@ async function sectionC() {
   const lock1 = await asks(B, "WearSecret", [HERO, 101, green.id]);
   const green2 = s3.find((r) => Number(r.equip_id) === G.green1 && Number(r.id) !== Number(green.id) && !Number(r.hero_id));
   const lock2 = await asks(B, "WearSecret", [HERO, 101, green2.id]); // ô đã có ngọc
-  check(!ERR(lock1) && ERR(lock2) && /đã có ngọc/.test(lock2.error.msg), "C13 ô đã có ngọc thì chặn: " + errText(lock2));
+  check(!ERR(lock1) && !ERR(lock2), "C13 ô đã có ngọc thì thay thẳng (T51): " + errText(lock2));
   const gIntoSecret = await asks(B, "WearSecret", [HERO, 1, green.id]);
   check(ERR(gIntoSecret) && /ô bí kíp/.test(gIntoSecret.error.msg), "C14 ngọc không khảm vào ô bí kíp: " + errText(gIntoSecret));
   const secIntoGem = await asks(B, "WearSecret", [HERO, 101, secRec.id]);
@@ -250,6 +250,7 @@ async function sectionC() {
 
   // --- Ghép: 4 Lục ngọc lv1 + 10.000 vàng → 1 Lục ngọc lv2
   await asks(B, "UnWearSecret", [green.id]);
+  await asks(B, "UnWearSecret", [green2.id]); // T51: C13 thay thẳng nên green2 đang khảm ô 101
   const goldBefore = Number((D(await asks(B, "PlayerInfo", [])).player_attr || {}).gold);
   const before = (await secrets(B));
   const n1 = before.filter((r) => Number(r.equip_id) === G.green1 && !Number(r.hero_id)).length;
