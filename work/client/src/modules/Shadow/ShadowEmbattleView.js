@@ -81,6 +81,7 @@ var ShadowArenaLocal = {
             seeds: seeds,
             bms: [], wins: [0, 0, 0], replays: ["", "", ""],
             reported: false, finished: false,
+            serverSettle: Number(d.server_settle) === 1, // T45d: server tự chốt ⇒ thoát giữa trận không mô phỏng nốt/không báo
         };
         var armies = [view.army_arr_one, view.army_arr_two, view.army_arr_three];
         var defs = [d.def_heros_1, d.def_heros_2, d.def_heros_3];
@@ -182,6 +183,7 @@ var ShadowArenaLocal = {
         var m = bm && bm.darkArenaMatch;
         if (!m || m.finished) return;
         m.finished = true;
+        if (m.serverSettle) return; // T45d: server tự chốt kết quả cả trận
         // Mô phỏng nốt KHÔNG VẼ: cảnh trận sắp bị huỷ, nên bỏ listener UI của engine trước khi chạy nốt
         // các ván — nếu để nguyên, BATTLELOGINITEVENT/__b11 sẽ dựng nhân vật trên cảnh đang tháo và ném
         // "Cannot read properties of null (reading 'setPosition')" (toast "Có lỗi khi hiển thị dữ liệu").

@@ -1,0 +1,15 @@
+PASS  mở được màn Đấu trường — click nhãn 'Đấu Trường' → 'VÀO ĐẤU TRƯỜNG'
+PASS  bấm được 'Đổi' — cmd
+PASS  'Đổi' ra danh sách đối thủ KHÁC — Douyama Yasha, Irie Okamoto → Hayashida Teranishi, Jirai Shimizu, Tsushima Hinata
+PASS  bấm được 'Khiêu chiến' — cmd
+PASS  màn đội hình có QUÂN (Chiến lực > 0) — Chiến lực: 746
+PASS  vào được cảnh trận — FightScene
+PASS  trận kết thúc, có màn kết quả — 01:14 / 0 / 0 / Dữ liệu
+PASS  thoát được cảnh trận, về màn Đấu trường — Khiêu chiến / Khiêu chiến / Khiêu chiến / Lịch sử
+PASS  mở được Lịch sử — cmd
+PASS  Lịch sử có dòng trận vừa đánh — 22s trước
+PASS  bấm xem lại ⇒ client hỏi biên bản (GetChatFightData) — GetChatFightData, SetArenaLineup, Set
+PASS  cảnh PHÁT LẠI đang chạy — -13 / -26 / -26 · kids1 :: -13 / -26 / -26 / -29
+PASS  không lỗi JS/listener
+
+PASS  kịch bản arena_flow: 13 kiểm tra đạt, 0 lỗi, 52.7 s

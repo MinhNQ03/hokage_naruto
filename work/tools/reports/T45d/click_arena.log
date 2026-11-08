@@ -1,0 +1,15 @@
+PASS  mở được màn Đấu trường — click nhãn 'Đấu Trường' → 'VÀO ĐẤU TRƯỜNG'
+PASS  bấm được 'Khiêu chiến' — cmd
+PASS  T45d: ArenaFight trả gói NHỎ local_fight + server_settle (không biên bản) — {"lf":1,"ss":1,"bytes":3238,"ms_to_scene":1704}
+PASS  vào cảnh trận (client tự đánh) — FightScene+kids1 :: 01:29 / 0 / 0
+PASS  bấm 'Thoát chiến đấu' ⇒ về MainScene — ms từ bấm Thoát tới MainScene: 1320 (gồm ≤1 vòng poll 50 ms)
+EXIT_MS 1320
+PASS  thoát KHÔNG sinh ArenaFightReport (không mô phỏng nốt) — __BATTLELOGQUIT,__b6,__b6,__b6,__b6,__b6,GetFaceBookUrl,GetAllEvents,GetAllEvents,ChatMessage,SignInInfo,ServerInfo,GotReachargeGift,redMarkBox,DailyInfo,redMarkBox,SpInfo,LanternInfo,Time,Set,LuckyInfo,GetAllEventsProcess,GetLvRewardInfo,PlayerLuckyInfo,MessageInfo,PlayerLuckyInfo,DailyGet,PlayerLuckyInfo
+PASS  mở lại Đấu trường được — click nhãn 'Đấu Trường' → 'VÀO ĐẤU TRƯỜNG'
+PASS  server tự chốt nền: có dòng lịch sử trong DB (không report) — sau 55 ms kể từ lúc Thoát + mở lại
+SETTLE_MS 55
+PASS  Lịch sử có dòng trận vừa đánh — 38s trước
+PASS  hạng đúng kết quả: thắng ⇒ lên hạng đối thủ, thua ⇒ giữ 2633 — rank 2633 → 2633 (server is_atk_win=0)
+PASS  không lỗi JS/listener
+
+PASS  kịch bản arena_server_exit: 11 kiểm tra đạt, 0 lỗi, 62.2 s

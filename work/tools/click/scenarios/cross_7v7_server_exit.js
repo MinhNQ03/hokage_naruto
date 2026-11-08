@@ -138,9 +138,9 @@ async function pressFoeCard(c, nav, name) {
     if (fightReply) replaying = (await common.labels(c)).some((t) => /^\d\d:\d\d$/.test(t)) && !(await nav.atHome());
   }
   const fd = fightReply && fightReply.data;
-  result.check("CrossDarkArenaFight: server chốt (settled, fightData1, không local_fight)", !!fd && fd.settled === true && !fd.local_fight && String(fd.fightData1 || "").length > 100,
-    fd ? JSON.stringify({ settled: fd.settled, isWin: fd.isWin, rounds: fd.rounds, wins: fd.wins, ms_to_replay: Date.now() - tFight }) : "không có reply");
-  result.check("vào cảnh PHÁT LẠI", replaying, String(await nav.where()).slice(0, 40));
+  result.check("T45d: CrossDarkArenaFight trả gói NHỎ local_fight + server_settle (không biên bản)", !!fd && fd.local_fight === 1 && fd.server_settle === 1 && JSON.stringify(fd).length < 40000,
+    fd ? JSON.stringify({ lf: fd.local_fight, ss: fd.server_settle, bytes: JSON.stringify(fd).length, ms_to_scene: Date.now() - tFight }) : "không có reply");
+  result.check("vào cảnh trận (client tự đánh)", replaying, String(await nav.where()).slice(0, 40));
   await lib.sleep(2500);
   await lib.shot(c, path.join(shots, "t45_7v7_replay.png"));
   await nav.press({ x: 62, y: 51 }, { wait: 1200 });
@@ -153,12 +153,20 @@ async function pressFoeCard(c, nav, name) {
   console.log("EXIT_MS_7v7 " + (tHome ? tHome - tExit : -1));
   const after = await lib.repliesTake(c);
   result.check("thoát KHÔNG sinh ArenaFightReport", !after.some((x) => x.cmd === "ArenaFightReport"), after.length + " gói");
-  const sa = await wsLogin(c, acc);
-  const infoA = ((await sa.ask("CrossDarkArenaInfo", [])).data || {});
-  const rankA = Number((infoA.rank || {}).rank) || 0;
-  const histA = ((await sa.ask("CrossDarkArenaFightHistory", [])).data || {}).history || [];
-  sa.close();
-  result.check("server đã chốt: Lịch sử có dòng, hạng đúng kết quả (thắng 4 → 1, thua giữ 4)", histA.length >= 1 && (Number(histA[0].is_atk_win) === 1 ? rankA === 1 : rankA === 4),
+  // Server tự chốt NỀN (không ai gửi ArenaFightReport): chờ lịch sử có dòng (≤ 60 s) rồi kiểm hạng đúng kết quả server.
+  let rankA = 0, histA = [];
+  const tS0 = Date.now();
+  for (let i = 0; i < 60; i += 1) {
+    const sa = await wsLogin(c, acc);
+    const infoA = ((await sa.ask("CrossDarkArenaInfo", [])).data || {});
+    rankA = Number((infoA.rank || {}).rank) || 0;
+    histA = ((await sa.ask("CrossDarkArenaFightHistory", [])).data || {}).history || [];
+    sa.close();
+    if (histA.length >= 1) break;
+    await lib.sleep(1000);
+  }
+  console.log("SETTLE_MS_7v7 " + (Date.now() - tS0));
+  result.check("server tự chốt nền: Lịch sử có dòng, hạng đúng kết quả (thắng 4 → 1, thua giữ 4)", histA.length >= 1 && (Number(histA[0].is_atk_win) === 1 ? rankA === 1 : rankA === 4),
     JSON.stringify({ rank: rankA, win: histA[0] && histA[0].is_atk_win, n: histA.length }));
   const bad = await common.problems(c);
   result.check("không lỗi JS/listener", bad.length === 0, bad.slice(0, 3).join(" | "));

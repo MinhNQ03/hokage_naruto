@@ -590,6 +590,8 @@ var PkTeamSet = BaseLayer.extend({
                     localBm.arenaFoeId = Number(this._foeData.fighter_id);
                     localBm.arenaSeed = Number(data.data.seed) || 0;
                     localBm.arenaSettled = false;
+                    // T45d: server tự chốt kết quả (mô phỏng nền) ⇒ thoát giữa trận KHÔNG mô phỏng nốt/không báo; hết trận tự nhiên vẫn báo như cũ.
+                    localBm.serverSettle = Number(data.data.server_settle) === 1;
                     collectBattleModel(localBm);
                     var bmlist = [localBm];
                     var bg = Cache.pkBg || "res/background/bg_1001.jpg";

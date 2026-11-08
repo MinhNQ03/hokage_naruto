@@ -65,6 +65,7 @@ var CrossArenaLive = {
         bm.def_lv = match.defLv;
         bm.isAttackAvatar = true;
         bm.crossRound = Number(index) || 0;
+        bm.serverSettle = !!(match && match.serverSettle); // 1v1 đi đường Đấu trường: FightScene.finishArenaFight đọc cờ này
         if (match.rounds > 1) {
             // Nhiều ván: FightScene gom kết quả vào bm.crossArenaMatch (hook ở FightScene.onBattleEnd).
             bm.crossArenaMatch = match;
@@ -96,6 +97,7 @@ var CrossArenaLive = {
             rounds: n, needed: Math.floor(n / 2) + 1,
             seeds: [], bms: [], wins: [], replays: [],
             reported: false, finished: false,
+            serverSettle: Number(d.server_settle) === 1, // T45d: server tự chốt ⇒ thoát giữa trận không mô phỏng nốt/không báo
         };
         for (var i = 0; i < n; i++) {
             match.seeds[i] = Number(d["seed_" + (i + 1)]) || Number(d.seed) || 0;
@@ -218,6 +220,7 @@ var CrossArenaLive = {
         var m = bm && bm.crossArenaMatch;
         if (!m || m.finished) return;
         m.finished = true;
+        if (m.serverSettle) return; // T45d: server tự chốt kết quả cả trận
         // Cảnh sắp bị huỷ ⇒ bỏ listener UI của engine trước khi chạy nốt (như ShadowArenaLocal: nếu để
         // nguyên, engine dựng nhân vật trên cảnh đang tháo và ném lỗi hiển thị).
         try {

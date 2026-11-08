@@ -1,0 +1,17 @@
+PASS  2 tài khoản KHÁC server, đúng dải cấp 70 (A=S3, B=S2) — A=4 B=5
+PASS  mở được màn Liên server 1v1 — gọi hàm mở màn của client
+PASS  bấm 'Khiêu chiến' mở danh sách đối thủ — toast
+FAIL  3 ô đối thủ có ĐỘI BẠN B (tên làng B trên thẻ) — LienSV1
+FAIL  bấm 'Khiêu chiến' ở THẺ của B — không thấy thẻ tên 'LienSV2'
+FAIL  màn đội hình nhận đủ 2 đội công (5+5 ninja) — {"ok":false,"why":"no-embattle"}
+FAIL  bấm nút 'Bắt đầu'/'Đồng ý' qua các đội rồi vào trận
+FAIL  T45d: CrossArenaFight trả gói NHỎ local_fight + server_settle (không biên bản) — không có reply
+FAIL  vào cảnh trận (client tự đánh) — MainScene+kids1 :: Tiệm Boruto / LV90 / 
+FAIL  bấm 'Thoát chiến đấu' giữa trận ⇒ về MainScene — ms từ bấm Thoát tới MainScene: 20
+EXIT_MS_1v1 20
+PASS  thoát KHÔNG sinh ArenaFightReport — 0 gói
+SETTLE_MS_1v1 53
+PASS  server tự chốt nền: Lịch sử có dòng, hạng đúng kết quả (thắng 4 → 1, thua giữ 4) — {"rank":1,"win":1,"n":1}
+PASS  không lỗi JS/listener
+
+FAIL  kịch bản cross_1v1_server_exit: 6 kiểm tra đạt, 7 lỗi, 53.6 s

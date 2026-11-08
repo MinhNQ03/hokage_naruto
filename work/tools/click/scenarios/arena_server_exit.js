@@ -38,9 +38,9 @@ const rankOfInfo = (rs) => { const r = rs.filter((x) => x.cmd === "ArenaInfo").p
     if (fightReply) replaying = clock(await common.labels(c)) && !(await nav.atHome());
   }
   const fd = fightReply && fightReply.data;
-  result.check("ArenaFight trả biên bản do server chốt (settled, isWin, fight_data)", !!fd && fd.settled === true && (fd.isWin === 0 || fd.isWin === 1) && String(fd.fight_data || "").length > 100 && !fd.local_fight,
-    fd ? JSON.stringify({ settled: fd.settled, isWin: fd.isWin, len: String(fd.fight_data || "").length, ms_to_replay: Date.now() - t0 }) : "không có reply");
-  result.check("vào cảnh PHÁT LẠI biên bản server", replaying, String(await nav.where()).slice(0, 40));
+  result.check("T45d: ArenaFight trả gói NHỎ local_fight + server_settle (không biên bản)", !!fd && fd.local_fight === 1 && fd.server_settle === 1 && String(fd.fight_data || "") === "" && JSON.stringify(fd).length < 20000,
+    fd ? JSON.stringify({ lf: fd.local_fight, ss: fd.server_settle, bytes: JSON.stringify(fd).length, ms_to_scene: Date.now() - t0 }) : "không có reply");
+  result.check("vào cảnh trận (client tự đánh)", replaying, String(await nav.where()).slice(0, 40));
   await lib.sleep(2500);
   await lib.shot(c, path.join(shots, "t45_replay.png"));
 
@@ -64,12 +64,27 @@ const rankOfInfo = (rs) => { const r = rs.filter((x) => x.cmd === "ArenaInfo").p
   rs = await lib.repliesTake(c);
   const rank1 = rankOfInfo(rs);
   result.check("mở lại Đấu trường được", r.ok, r.how);
+  // Server tự chốt NỀN (không ai gửi ArenaFightReport): chờ dòng lịch sử trong DB (≤ 40 s) rồi đọc kết quả server.
+  let srvWin = -1, tSettle = -1;
+  const tS0 = Date.now();
+  for (let i = 0; i < 80; i += 1) {
+    const rows0 = lib.dbSql(c, "SELECT data->'arena'->'history'->0->>'is_atk_win' AS w FROM characters WHERE id = $1", [S.acc.character_id]);
+    if (rows0 && rows0[0] && rows0[0].w !== null && rows0[0].w !== undefined) { srvWin = Number(rows0[0].w); tSettle = Date.now() - tS0; break; }
+    await lib.sleep(500);
+  }
+  result.check("server tự chốt nền: có dòng lịch sử trong DB (không report)", srvWin >= 0, "sau " + tSettle + " ms kể từ lúc Thoát + mở lại");
+  console.log("SETTLE_MS " + tSettle);
+  await openMod.closeAll(c);
+  await lib.repliesTake(c);
+  r = await openMod.open(c, "arena", {});
+  rs = await lib.repliesTake(c);
+  const rank1b = rankOfInfo(rs) || rank1;
   const hist = await act.click(c, "Lịch sử", { wait: 2800, shot: path.join(shots, "t45_lich_su.png") });
   lb = await common.labels(c);
   const rows = lb.filter((t) => /(trước|giây|phút)$/i.test(t));
   result.check("Lịch sử có dòng trận vừa đánh", hist.ok && rows.length > 0, rows.slice(0, 2).join(" / "));
-  const won = fd && fd.isWin === 1;
-  result.check("hạng đúng kết quả: thắng ⇒ lên hạng đối thủ, thua ⇒ giữ " + rank0, won ? rank1 > 0 && rank1 < rank0 : rank1 === rank0, "rank " + rank0 + " → " + rank1 + " (isWin=" + (fd && fd.isWin) + ")");
+  const won = srvWin === 1;
+  result.check("hạng đúng kết quả: thắng ⇒ lên hạng đối thủ, thua ⇒ giữ " + rank0, won ? rank1b > 0 && rank1b < rank0 : rank1b === rank0, "rank " + rank0 + " → " + rank1b + " (server is_atk_win=" + srvWin + ")");
   await openMod.closeAll(c);
   const bad = await common.problems(c);
   result.check("không lỗi JS/listener", bad.length === 0, bad.slice(0, 3).join(" | "));

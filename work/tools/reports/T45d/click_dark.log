@@ -1,0 +1,21 @@
+PASS  mở được màn Lôi Đài Kage — gọi hàm mở màn của client
+PASS  tài khoản có hạng Lôi Đài > 0 trước trận — rank=185
+PASS  màn có 3 đội thủ/đội công + nút Khiêu chiến + Lịch sử — Quy tắc / Bảng XH / Lịch sử / Khiêu chiến
+PASS  bấm 'Khiêu chiến' mở danh sách đối thủ — cmd
+PASS  danh sách có thẻ đối thủ bấm được — x=322 y=404
+PASS  chọn được đối thủ (vào màn đội hình Lôi Đài) — cmd
+PASS  màn đội hình có đủ 3 đội 5/5 + chiến lực — Đội 1
+(5/5) / Đội 2
+(5/5) / Đội 3
+(5/5) · Chiến lực: 19382
+PASS  bấm đủ 'Bước tiếp theo' ×2 rồi 'Đồng ý' để vào trận — ui / ui / cmd
+PASS  T45d: DarkArenaFight trả gói NHỎ local_fight + server_settle (3 seed + đội thủ, không biên bản) — {"lf":1,"ss":1,"bytes":8916,"ms_to_scene":1791}
+PASS  vào cảnh trận ván 1 (client tự đánh) — FightScene+kids1 :: 01:29 / 0 / 0
+PASS  bấm 'Thoát chiến đấu' giữa ván ⇒ về MainScene — ms từ bấm Thoát tới MainScene: 1423
+EXIT_MS 1423
+PASS  thoát KHÔNG sinh ArenaFightReport — __BATTLELOGQUIT,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,__b6,GetFaceBookUrl,GetAllEvents,GetAllEvents,ChatMessage,SignInInfo,ServerInfo,GotReachargeGift,redMarkBox,DailyInfo,redMarkBox,SpInfo,LanternInfo,Time,Set,DarkArenaInfo,LuckyInfo,GetAllEventsProcess,GetLvRewardInfo,DailyGet,PlayerLuckyInfo,MessageInfo,PlayerLuckyInfo,DailyGet,PlayerLuckyInfo
+PASS  server đã chốt: lượt +1, Lịch sử có dòng 3 cột ván, hạng đúng kết quả — {"fc":[0,1],"rank":[185,119],"isWin":1}
+PASS  mở Lịch sử thấy dòng trận vừa đánh — 13s trước
+PASS  không lỗi JS/listener
+
+PASS  kịch bản dark_server_exit: 15 kiểm tra đạt, 0 lỗi, 30.3 s

@@ -124,9 +124,9 @@ async function runRound(c, nav, result, shots, tag) {
     if (fightReply) replaying = labelsHaveClock(await labelsOf(c)) && !(await nav.atHome());
   }
   const fd = fightReply && fightReply.data;
-  result.check("DarkArenaFight: server chốt 3 ván (settled, fightData1..3, không local_fight)", !!fd && fd.settled === true && !fd.local_fight && [fd.fightData1, fd.fightData2, fd.fightData3].every((x) => String(x || "").length > 100),
-    fd ? JSON.stringify({ settled: fd.settled, isWin: fd.isWin, wins: fd.wins, ms_to_replay: Date.now() - t0 }) : "không có reply");
-  result.check("vào cảnh PHÁT LẠI ván 1", replaying, String(await nav.where()).slice(0, 40));
+  result.check("T45d: DarkArenaFight trả gói NHỎ local_fight + server_settle (3 seed + đội thủ, không biên bản)", !!fd && fd.local_fight === 1 && fd.server_settle === 1 && JSON.stringify(fd).length < 20000,
+    fd ? JSON.stringify({ lf: fd.local_fight, ss: fd.server_settle, bytes: JSON.stringify(fd).length, ms_to_scene: Date.now() - t0 }) : "không có reply");
+  result.check("vào cảnh trận ván 1 (client tự đánh)", replaying, String(await nav.where()).slice(0, 40));
   await lib.sleep(2500);
   await lib.shot(c, path.join(shots, "t45_dark_replay.png"));
   await nav.press({ x: 62, y: 51 }, { wait: 1200 });
@@ -139,12 +139,12 @@ async function runRound(c, nav, result, shots, tag) {
   console.log("EXIT_MS " + (tHome ? tHome - tExit : -1));
   const after = await lib.repliesTake(c);
   result.check("thoát KHÔNG sinh ArenaFightReport", !after.some((x) => x.cmd === "ArenaFightReport"), after.map((x) => x.cmd).join(","));
-  const st = await waitDark(c, acc.character_id, (d) => d.history.length > 0, 15000);
+  const st = await waitDark(c, acc.character_id, (d) => d.history.length > 0, 40000);
   const row = st.history[0] || {};
   result.check("server đã chốt: lượt +1, Lịch sử có dòng 3 cột ván, hạng đúng kết quả",
     st.fightCount === before.fightCount + 1 && st.history.length > 0 && [row.is_atk_win_1, row.is_atk_win_2, row.is_atk_win_3].every((x) => x === 1 || x === 2)
-    && (fd.isWin === 1 ? st.rank < before.rank : st.rank === before.rank),
-    JSON.stringify({ fc: [before.fightCount, st.fightCount], rank: [before.rank, st.rank], isWin: fd && fd.isWin }));
+    && (row.is_atk_win === 1 ? st.rank < before.rank : st.rank === before.rank),
+    JSON.stringify({ fc: [before.fightCount, st.fightCount], rank: [before.rank, st.rank], isWin: row.is_atk_win }));
   const open2 = await openMod.open(c, "shadow", {});
   const hist = await act.click(c, "Lịch sử", { wait: 2800, shot: path.join(shots, "t45_dark_lich_su.png") });
   lb = await labelsOf(c);

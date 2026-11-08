@@ -1,0 +1,17 @@
+PASS  2 tài khoản KHÁC server, đúng dải cấp 70 (A=S3, B=S2) — A=4 B=5
+PASS  mở được màn Liên server 1v1 — gọi hàm mở màn của client
+PASS  bấm 'Khiêu chiến' mở danh sách đối thủ — cmd
+PASS  3 ô đối thủ có ĐỘI BẠN B (tên làng B trên thẻ) — LienSV1 / LienSV2
+PASS  bấm 'Khiêu chiến' ở THẺ của B — x=322 y=404
+PASS  màn đội hình nhận đủ 2 đội công (5+5 ninja) — {"ok":true,"a1":5,"a2":5,"teams":2}
+PASS  bấm nút 'Bắt đầu'/'Đồng ý' qua các đội rồi vào trận — ui / cmd
+PASS  T45d: CrossArenaFight trả gói NHỎ local_fight + server_settle (không biên bản) — {"lf":1,"ss":1,"bytes":2097,"ms_to_scene":514}
+PASS  vào cảnh trận (client tự đánh) — FightScene+kids1 :: -69 / 01:28 / 0 / 0
+PASS  bấm 'Thoát chiến đấu' giữa trận ⇒ về MainScene — ms từ bấm Thoát tới MainScene: 1334
+EXIT_MS_1v1 1334
+PASS  thoát KHÔNG sinh ArenaFightReport — 23 gói
+SETTLE_MS_1v1 56
+PASS  server tự chốt nền: Lịch sử có dòng, hạng đúng kết quả (thắng 4 → 1, thua giữ 4) — {"rank":1,"win":1,"n":1}
+PASS  không lỗi JS/listener
+
+PASS  kịch bản cross_1v1_server_exit: 13 kiểm tra đạt, 0 lỗi, 24.6 s

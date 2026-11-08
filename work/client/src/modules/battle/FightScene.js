@@ -908,6 +908,8 @@ var FightLayer = cc.Layer.extend({
         }
         if (bm && bm.crossArenaMatch) return; // ván đã xong, đang mở ván kế / đã báo server
         if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
+        // T45d: server tự chốt (server_settle) ⇒ thoát về ngay, KHÔNG runOutBattle, KHÔNG gửi ArenaFightReport.
+        if (bm.serverSettle) return;
         var mgr = BattleManager.shared();
         if (mgr && mgr.isBattleInRunning) {
             this._arenaQuit = true;
