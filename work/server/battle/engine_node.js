@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const CLIENT = path.resolve(__dirname, '../../client');     // CHỈ để vendor_sync/test so sánh; runtime không đọc
-const VENDOR = path.join(__dirname, 'vendor');
+const VENDOR = process.env.BATTLE_VENDOR_DIR || path.join(__dirname, 'vendor');   // BATTLE_VENDOR_DIR: chỉ test (giả engine hỏng)
 const SRC = path.join(VENDOR, 'src');
 const CC = path.join(VENDOR, 'cc');
 // Nơi bản gốc nằm trong work/client (cho vendor_sync + test): vendor/src/X ⇐ client/src/X ; vendor/cc/X ⇐ frameworks/.../core/X

@@ -1,0 +1,24 @@
+== t45c_dark_server: mock 9066 · schema t8899_t45c ==
+PASS  nhân vật offline trước khi dựng hồ sơ
+PASS  đối thủ hạng cao hơn — rank=191 foe=119
+PASS  giờ khoá 0h–8h ⇒ 20008 — {"code":20008,"msg":"Từ 0 giờ đến 8 giờ sáng không thể khiêu chiến Lôi Đài"}
+PASS  giờ khoá: không tiêu lượt, không có lịch sử
+PASS  reply: settled, isWin=1, không local_fight, useZip=0 — {"s":true,"w":1}
+PASS  fightData1..3 đúng định dạng client đọc (bm, result, seed từng ván, arena_protocol 2)
+PASS  thắng cả trận = ≥2/3 ván — [1,1,1]
+PASS  thắng: đổi hạng NGAY (191 → 119) — now=119
+PASS  lịch sử có 1 dòng: rank_change + is_atk_win_1..3 khớp từng ván — {"id":25707095,"is_atk_win_1":1,"is_atk_win_2":1,"is_atk_win_3":1,"is_atk_win":1,"viewer_is_win":1,"rank_change":72,"viewer_rank_change":72,"create_time":179412
+PASS  tiêu đúng 1 lượt
+PASS  xem lại ván 2 từ lịch sử trả đúng biên bản — {"16":{"p":{"1":[1,1,891000,0,145,75],"2
+INFO  DarkArenaFight 3 ván: 894 ms; fightData 79003+194014+148835 B
+PASS  ArenaFightReport sau trận: KHÔNG áp lại — {"isWin":1,"reward":{}}
+PASS  báo kết quả KHÁC bị từ chối — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất
+PASS  THUA: isWin=0, ≤1 ván thắng — {"w":0,"wins":[2,2,2]}
+PASS  thua: GIỮ hạng (119)
+PASS  thua: lịch sử có dòng mới, rank_change=0
+INFO  DarkArenaFight (thua): 127 ms
+PASS  không ép: isWin khớp số ván thắng — {"w":0}
+PASS  ledger: không dòng trùng khi lệnh khác chen vào lúc chờ worker — ClearDarkArenaFightCD|stone|9850|9800
+PASS  quá lượt/ngày ⇒ 20006 — {"code":20006,"msg":"Bạn đã dùng hết lượt khiêu chiến Lôi Đài hôm nay"}
+
+TỔNG: 19 PASS / 0 FAIL

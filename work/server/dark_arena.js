@@ -414,7 +414,26 @@ function fight(params) {
       icon: Number(foe.icon) || 10020, heros: defHeros,
     },
   }, "dark");
+  // T45b: DỰ PHÒNG luồng cũ (client tự đánh 3 ván, chốt ở ArenaFightReport) khi engine server không dùng được.
+  const localReply = () => ({
+    skipReply: 0, local_fight: 1, fight_data: "", settled: false, reward: {},
+    arena_request_id: p[2],
+    foe_id: fid, def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
+    def_icon: Number(foe.icon) || 10020,
+    seeds,
+    def_heros_1: JSON.stringify(recs.slice(0, TEAM_SIZE)),
+    def_heros_2: JSON.stringify(recs.slice(TEAM_SIZE, TEAM_SIZE * 2)),
+    def_heros_3: JSON.stringify(recs.slice(TEAM_SIZE * 2, TEAM_SIZE * 3)),
+  });
+  if (!SIM.usable()) return localReply();
   receipt.server = true;
+  const toLocal = (why) => {
+    console.log("[dark-arena] " + why + " — chuyển luồng client tự đánh");
+    const pend = MATCH.pending(S.getState(), "dark");
+    if (!pend || Number(pend.foeId) !== fid) { refund(); return E.fightExpired(); }
+    pend.server = false;
+    return localReply();
+  };
   // CHỈ MOCK_TEST=1: tham số 2 "WIN"/"LOSE" ép kết quả CẢ 3 VÁN (đánh lại ván đó với chỉ số bên cần thắng x1000).
   const force = process.env.MOCK_TEST === "1" ? String(p[1] || "") : "";
   const boost = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
@@ -438,18 +457,14 @@ function fight(params) {
   return {
     __async: all,
     done: (rs, err) => {
-      if (err || !rs || rs.length !== TEAMS) {
-        console.log("[dark-arena] mô phỏng trận lỗi: " + (err && err.message));
-        refund();
-        return E.server();
-      }
+      if (err || !rs || rs.length !== TEAMS) return toLocal("mô phỏng trận lỗi: " + (err && err.message));
       const pend = MATCH.pending(S.getState(), "dark");
       if (!pend || Number(pend.foeId) !== fid || !Array.isArray(pend.seeds) || pend.seeds.some((x, i) => Number(x) !== seeds[i])) {
         return E.fightExpired(); // biên nhận bị thay trong lúc chờ — không chốt hai lần
       }
       const wins = rs.map((r) => (r.result ? 1 : 2));
       const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
-      if (reps.some((x) => !x)) { console.log("[dark-arena] biên bản engine sai dạng"); refund(); return E.server(); }
+      if (reps.some((x) => !x)) return toLocal("biên bản engine sai dạng");
       const isWin = wins.filter((x) => x === 1).length >= 2;
       MATCH.take(S.getState(), "dark");
       const row = settle(pend, wins, isWin);

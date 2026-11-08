@@ -598,7 +598,27 @@ function fight(st, kind, params) {
     atk: { fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon, heros: me["def_heros_1"] },
     foe: { fighter_id: foe.fighter_id, player_name: foe.player_name, player_lv: foe.player_lv, icon: foe.icon, win_count: foe.win_count, heros: foe["def_heros_1"] },
   }, key);
+  // T45b: DỰ PHÒNG luồng cũ (client tự đánh, chốt ở ArenaFightReport) khi engine server không dùng được / mô phỏng lỗi.
+  const localReply = () => {
+    const out = {
+      skipReply: 0, local_fight: 1, fight_data: "", seed: seeds[0], settled: false, reward: {},
+      arena_request_id: p[4], foe_id: foeId,
+      def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1, def_icon: Number(foe.icon) || 10010,
+      team_num: k.teams,
+    };
+    for (let i = 1; i <= k.teams; i += 1) { out["def_heros_" + i] = foe["def_heros_" + i] || "[]"; out["seed_" + i] = seeds[0]; }
+    out.def_heros = out["def_heros_1"];
+    return out;
+  };
+  if (!SIM.usable()) return localReply();
   receipt.server = true; // biên nhận do SERVER chốt: ArenaFightReport của client KHÔNG được áp thay
+  const toLocal = (why) => {
+    console.log("[cross-arena] " + why + " — chuyển luồng client tự đánh");
+    const pend = MATCH.pending(st, key);
+    if (!pend || Number(pend.foeId) !== foeId) { refund(); return E.fightExpired(); }
+    pend.server = false;
+    return localReply();
+  };
   // CHỈ MOCK_TEST=1: tham số 6 "WIN"/"LOSE" ép kết quả MỖI ván (đánh lại ván đó với chỉ số bên cần thắng x1000).
   const force = process.env.MOCK_TEST === "1" ? String(p[5] || "") : "";
   const runAll = async () => {
@@ -626,16 +646,12 @@ function fight(st, kind, params) {
   return {
     __async: all,
     done: (rs, err) => {
-      if (err || !Array.isArray(rs) || !rs.length) {
-        console.log("[cross-arena] mô phỏng trận lỗi: " + (err && err.message));
-        refund();
-        return E.server();
-      }
+      if (err || !Array.isArray(rs) || !rs.length) return toLocal("mô phỏng trận lỗi: " + (err && err.message));
       const pend = MATCH.pending(st, key);
       if (!pend || Number(pend.foeId) !== foeId || !Array.isArray(pend.seeds) || pend.seeds[0] !== seeds[0]) return E.fightExpired();
       const wins = rs.map((r) => (r.result ? 1 : 2));
       const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
-      if (reps.some((x) => !x)) { console.log("[cross-arena] biên bản engine sai dạng"); refund(); return E.server(); }
+      if (reps.some((x) => !x)) return toLocal("biên bản engine sai dạng");
       const isWin = wins.filter((x) => x === 1).length >= needed;
       MATCH.take(st, key);
       const row = settleResult(st, k, pend, isWin, wins);

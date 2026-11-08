@@ -53,7 +53,9 @@ const LOG_CMDS = process.env.MOCK_LOG_CMDS !== "0";
 const TRACE_MS = (process.env.TRACE_LOGIN_MS === undefined || process.env.TRACE_LOGIN_MS === "" || isNaN(Number(process.env.TRACE_LOGIN_MS)))
   ? 60000 : Number(process.env.TRACE_LOGIN_MS);
 // Lệnh được ghi [trace] kèm số gói push kể cả sau 60s đầu (bí kíp, đổi thưởng sự kiện).
-const TRACE_CMDS = new Set(["UpgradeSecret", "WearSecret", "SwapSecrets", "ExchangeItem", "ActiveExchange"]);
+// T45b: lệnh trận PK do server mô phỏng — luôn có [trace] kèm sim=<ms chờ mô phỏng> bytes=<cỡ gói trả lời> để đo trên VPS.
+const SIM_CMDS = new Set(["ArenaFight", "DarkArenaFight", "CrossArenaFight", "CrossDarkArenaFight"]);
+const TRACE_CMDS = new Set(["UpgradeSecret", "WearSecret", "SwapSecrets", "ExchangeItem", "ActiveExchange", ...SIM_CMDS]);
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
 const METRICS = require("./metrics");
 // T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
@@ -408,7 +410,7 @@ wss.on("connection", (ws, req) => {
     // trận). Phần ĐỒNG BỘ của handler đã chạy (đã tiêu lượt…); ở đây trả quyền cho vòng lặp, khi Promise xong
     // thì VÀO LẠI đúng state của người chơi, gọi `done` để chốt kết quả rồi chạy đúng đường hậu xử lý như mọi
     // lệnh khác. Handler khác không bị ảnh hưởng (kết quả không có `__async` đi thẳng `finish` như cũ).
-    const finish = (result, prev, prevPlayer, prevServer, cap) => {
+    const finish = (result, prev, prevPlayer, prevServer, cap, asyncDone, simMs) => {
       const tSlow = Date.now() - tCmd;
       if (tSlow > 300) console.log("[slow] " + name + " " + tSlow + "ms pid=" + (connState.player && connState.player.id));
       let nPush = 0;
@@ -417,7 +419,7 @@ wss.on("connection", (ws, req) => {
       const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
       // Bất biến của T5b, nay được ĐO chứ không chỉ tin: reply lỗi thì state không được đổi (nếu đổi,
       // lệnh đó không được ghi nên ledger/DB lệch âm thầm). Chỉ snapshot trên đường lỗi nên rất hiếm.
-      if (failed && METRICS.enabled && connState.player.id) {
+      if (failed && !asyncDone && METRICS.enabled && connState.player.id) {
         const moved = persist.diff(cap.led, persist.ledgerSnap(connState));
         if (moved.length) METRICS.changedOnError(name, moved);
       }
@@ -452,7 +454,8 @@ wss.on("connection", (ws, req) => {
       // Like the real server, push what changed: Item/Equip/Hero/Hero2Soul before the reply (BuyBox
       // reads Hero2Soul before showing its popup), PlayerAttr after it.
       for (const p of connState.takePushes()) { nPush++; ws.send(JSON.stringify(fuzzShape(p, p.func_name))); }
-      ws.send(JSON.stringify(fuzzShape(out, name)));
+      const outStr = JSON.stringify(fuzzShape(out, name));
+      ws.send(outStr);
       if (name === "PlayerInfo") ws._ready = true;
       const attrNow = JSON.stringify(connState.attr);
       // First snapshot (ws._lastAttr === null) is recorded without a push, matching the old mock:
@@ -466,7 +469,8 @@ wss.on("connection", (ws, req) => {
       }
       ws._lastAttr = attrNow;
       if (traceOn) console.log("[trace] pid=" + (connState.player && connState.player.id) + " +" + (tCmd - ws._traceT0) + "ms " + name +
-        " (" + tSlow + "ms)" + (TRACE_CMDS.has(name) ? " push=" + nPush : ""));
+        " (" + tSlow + "ms)" + (TRACE_CMDS.has(name) ? " push=" + nPush : "") +
+        (SIM_CMDS.has(name) ? " sim=" + (simMs === undefined ? 0 : simMs) + " bytes=" + outStr.length : ""));
       // Persist after the reply is on the wire: a failing write must not fail a command the player
       // already saw succeed, and a slow Postgres must not slow the game down. A command that answered
       // with an error writes nothing (the handler is not supposed to have changed state either).
@@ -475,7 +479,9 @@ wss.on("connection", (ws, req) => {
       // đọc xong xoá ngay để không dính sang lệnh sau.
       const ledgerOpts = connState.ledgerOpts;
       delete connState.ledgerOpts;
-      if (!out.error) persist.after(connState, name, params, cap, ledgerOpts);
+      // T45b: lệnh async (trận server mô phỏng) trả LỖI nhưng đã đổi state (hoàn lượt + CD sau khi phần đồng bộ
+      // đã ghi việc trừ lượt) ⇒ VẪN phải ghi, nếu không DB giữ lượt đã trừ (mất lượt + không lịch sử).
+      if (!out.error || asyncDone) persist.after(connState, name, params, cap, ledgerOpts);
 
 
       S.setState(prev);
@@ -490,6 +496,7 @@ wss.on("connection", (ws, req) => {
       S.setState(prev);
       global.__player = prevPlayer;
       global.__server_id = prevServer;
+      const tAsync = Date.now();
       pend.__async.then((v) => ({ v }), (err) => ({ err })).then((o) => {
         const prev2 = S.getState(), prevPlayer2 = global.__player, prevServer2 = global.__server_id;
         S.setState(connState);
@@ -504,7 +511,7 @@ wss.on("connection", (ws, req) => {
           logError(name, params, e, connState.player.id || null);
           r2 = E.server();
         }
-        finish(r2, prev2, prevPlayer2, prevServer2, cap2);
+        finish(r2, prev2, prevPlayer2, prevServer2, cap2, true, Date.now() - tAsync);
       });
       return;
     }

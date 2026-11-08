@@ -1,0 +1,5 @@
+t15d_loi_dai_fight exit=0
+t45b_arena_server exit=0
+t45d_cross_server exit=0
+t28a_arena exit=0
+t45c_dark_server exit=0

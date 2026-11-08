@@ -243,6 +243,18 @@ function showList(rows) {
 // Hạng/lịch sử/thưởng chốt NGAY ở đây bằng đúng `settle` cũ (ArenaFightReport trước kia). Khác bản #117:
 // KHÔNG còn `local_fight` (client tự đánh) cho Đấu trường.
 const SIM = require("../battle/pool");
+// T45b: luồng CŨ (#117, trước T45) làm DỰ PHÒNG: engine server hỏng/tắt (BATTLE_SERVER=0)/mô phỏng lỗi ⇒ trả
+// `local_fight` để client tự đánh; hạng/lịch sử chốt ở ArenaFightReport. Người chơi không bao giờ thấy lỗi.
+function localFight(foe, seed, requestId) {
+  return {
+    skipReply: 0, local_fight: 1, fight_data: "", seed, settled: false, reward: {},
+    arena_request_id: requestId,
+    foe_id: Number(foe.fighter_id),
+    def_heros: JSON.stringify(defRecsOf(foe.def_recs)),
+    def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
+    def_icon: Number(foe.icon) || 10010,
+  };
+}
 const MAX_TEAM = 5; // client chỉ cho đội tối đa 5 (PkTeamSet.js:174), engine chỉ có 5 vị trí mỗi bên
 
 // Biên bản replay client gửi kèm kết quả: kiểm ĐÚNG dạng mà chính client đòi khi phát lại
@@ -338,8 +350,19 @@ module.exports = {
         icon: foe.icon, win_count: foe.win_count, heros: JSON.stringify(defRecs),
       },
     });
-    receipt.server = true; // biên nhận do SERVER chốt: ArenaFightReport của client KHÔNG được áp thay
     const requestId = p[4];
+    // Engine server không dùng được ⇒ luồng client tự đánh (biên nhận KHÔNG đánh dấu server ⇒ ArenaFightReport áp).
+    if (!SIM.usable()) return localFight(foe, seed, requestId);
+    receipt.server = true; // biên nhận do SERVER chốt: ArenaFightReport của client KHÔNG được áp thay
+    // Mô phỏng lỗi/quá hạn/biên bản sai: KHÔNG hoàn lượt mà chuyển sang luồng client (lượt đã tiêu đúng 1 lần,
+    // đã được ghi DB ở phần đồng bộ); biên nhận trở lại dạng client chốt.
+    const toLocal = (why) => {
+      console.log("[arena] " + why + " — chuyển luồng client tự đánh");
+      const pend = MATCH.pending(S.getState(), "arena");
+      if (!pend || Number(pend.foeId) !== foeId || Number(pend.seed) !== seed) { refund(); return E.fightExpired(); }
+      pend.server = false;
+      return localFight(foe, seed, requestId);
+    };
     let sim = SIM.simulate({ atk: atkRecs, def: defRecs, seed });
     // CHỈ khi chạy thử/regress (MOCK_TEST=1; VPS không đặt): tham số thứ 6 "WIN"/"LOSE" ép KẾT QUẢ để test dựng
     // được hạng/lịch sử xác định. Vẫn là một trận THẬT của engine: nếu kết quả tự nhiên khác, đánh lại với
@@ -375,11 +398,7 @@ module.exports = {
     return {
       __async: sim,
       done: (r, err) => {
-        if (err || !r) {
-          console.log("[arena] mô phỏng trận lỗi: " + (err && err.message));
-          refund();
-          return E.server();
-        }
+        if (err || !r) return toLocal("mô phỏng trận lỗi: " + (err && err.message));
         const pend = MATCH.pending(S.getState(), "arena");
         if (!pend || Number(pend.foeId) !== foeId || Number(pend.seed) !== seed0) {
           // Biên nhận bị thay trong lúc chờ (lệnh ArenaFight khác tới trước) — không chốt hai lần.
@@ -389,7 +408,7 @@ module.exports = {
         pend.seed = seed; // seed cuối (khác seed0 chỉ khi ép WIN/LOSE phải đổi hạt giống)
         const isWin = !!r.result;
         const rec = replayRecord(r.fightData, seed, isWin);
-        if (!rec) { console.log("[arena] biên bản engine sai dạng"); refund(); return E.server(); }
+        if (!rec) { pend.seed = seed0; return toLocal("biên bản engine sai dạng"); }
         MATCH.take(S.getState(), "arena");
         const row = settle(pend, isWin);
         if (row) REPLAY.put(row.id, row, rec);
