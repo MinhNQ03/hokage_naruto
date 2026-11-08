@@ -15,11 +15,27 @@ module.exports = {
     const me = Number(S.currentPlayerId());
     const id = Number(params[0]) || me;
     const st = id === me ? { player: S.player, attr: S.attr } : S.onlineView(id);
-    if (!st) return E.invalidMsg("Người chơi này hiện không trực tuyến");
-    const a = st.attr;
-    return {
-      player: Object.assign({}, st.player, { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name }),
+    const shape = (pl, a) => ({
+      player: Object.assign({}, pl, { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name }),
       player_attr: { team_lv: a.team_lv, vip_lv: a.vip_lv, icon: a.icon, team_name: a.team_name },
+    });
+    if (st) return shape(st.player, st.attr);
+    // T58: người OFFLINE vẫn có hồ sơ (để bấm avatar ở chat thế giới → nhắn riêng; tin riêng đã được
+    // kho chat lưu cho người offline). Một SELECT theo khoá chính (O(1)) qua đường `__async` của index.js
+    // — lệnh chỉ đọc, state không đổi nên ledger/persist không ghi gì. Không cần bộ đệm RAM: hiếm gọi.
+    const { pool } = require("../db/config");
+    const sid = Number(global.__server_id) || 1;
+    return {
+      __async: pool.query("SELECT id, server_id, name, level, data -> 'attr' AS attr FROM characters WHERE id = $1", [id]),
+      done: (res, err) => {
+        const r = res && res.rows && res.rows[0];
+        if (err || !r || Number(r.server_id) !== sid || !String(r.name || "")) return E.invalidMsg("Không tìm thấy người chơi");
+        const a = (r.attr && typeof r.attr === "object") ? r.attr : {};
+        return shape({ id: Number(r.id) }, {
+          team_lv: Number(a.team_lv) || Number(r.level) || 1, vip_lv: Number(a.vip_lv) || 0,
+          icon: Number(a.icon) || 0, team_name: String(a.team_name || r.name),
+        });
+      },
     };
   },
 

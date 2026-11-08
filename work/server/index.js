@@ -331,6 +331,8 @@ function sessionEnd(st, rel) {
     // Bảng hạng tháp vô hạn/mở rộng: giữ tầng mới nhất của người vừa thoát (tower_rank.js).
     try { TOWER_RANK.note(st); }
     catch (e) { console.log("[tower_rank] không ghi được khi thoát: " + e.message); }
+    // T58: bang hội thấy cấp/tên/avatar + giờ hoạt động cuối ngay lúc người chơi thoát.
+    GUILD.touchMember(st, st.server_id);
     // Rớt mạng / đóng tab = cả cảnh chiến đấu, phòng raid và mỏ dở của nhân vật này đều mất. Phải GHI
     // lại ngay: cờ nằm trong characters.data, không ghi thì lần đăng nhập sau nó "mọc" lại và khoá
     // phòng raid/màn khác (đúng lỗi T3q3 mà script state_probe tìm ra).
@@ -637,6 +639,7 @@ async function handleLogin(ws, params) {
     // Second socket of the same character shares the live state object (state.js registry); the
     // first login also records what Postgres currently holds, the "before" of the ledger.
     ws._state = S.registerOnline(state);
+    GUILD.touchMember(ws._state, sid); // T58: bang thấy cấp mới + "vừa online" ngay lúc đăng nhập
     persist.track(ws._state);
     // Đăng nhập lại sau khi rớt mạng / crash: dọn cờ tạm đã quá hạn (phiên trận cũ, phòng raid bỏ đi,
     // mỏ quá hạn) trước khi người chơi kịp bấm vào màn nào — nếu không họ gặp lại "đang ở trong phòng".

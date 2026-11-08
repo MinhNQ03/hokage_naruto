@@ -161,10 +161,16 @@ function idle() { return tail; }
 function guildById(id) {
   return bag().guilds[Number(id) || 0] || null;
 }
+// T58: chỉ mục id nhân vật → id bang, kiểm lại mỗi lần (g.members[id]) nên không bao giờ sai, chỉ nhanh.
+// Trượt chỉ mục mới quét (người không ở bang / vừa đổi bang).
+const guildIdx = new Map(); // `${bag}` không cần: id nhân vật là duy nhất toàn DB
 function guildOf(characterId) {
   const id = Number(characterId) || 0;
   if (!id) return null;
-  for (const g of Object.values(bag().guilds)) if (g.members[id]) return g;
+  const guilds = bag().guilds;
+  const hit = guilds[guildIdx.get(id)];
+  if (hit && hit.members[id]) return hit;
+  for (const g of Object.values(guilds)) if (g.members[id]) { guildIdx.set(id, g.id); return g; }
   return null;
 }
 function entryOf(characterId) {
@@ -221,7 +227,8 @@ function memberViews(g) {
       team_lv: live ? live.level : Number(m.level) || 1,
       team_name: live ? live.name : String(m.name || ""),
       icon: live ? live.icon : Number(m.icon) || 0,
-      last_signin_time: Number(m.last_online) || Number(m.joined_at) || 0,
+      // T58: người đang online ⇒ "bây giờ" (không chờ họ thao tác bang mới đổi).
+      last_signin_time: live ? NOW() : (Number(m.last_online) || Number(m.joined_at) || 0),
       contribution: Number(m.contribution) || 0,
     };
   });
@@ -235,6 +242,30 @@ function refreshMe(g) {
   const snap = snapshot(id);
   if (snap) { m.name = snap.name; m.level = snap.level; m.icon = snap.icon; }
   m.last_online = NOW();
+}
+
+// T58: lúc đăng nhập / thoát, chụp lại tên/cấp/avatar + last_online của CHÍNH người đó trong bang của họ.
+// O(1) theo guildOf; chỉ sửa mục thành viên của người đó; không ở bang ⇒ không làm gì. Gọi sau
+// ensureLoaded (login) hoặc trong sessionEnd (kho đã nạp lúc login), serverId rõ ràng.
+function touchMember(st, serverId) {
+  try {
+    const id = Number(st && st.player && st.player.id) || 0;
+    if (!id) return;
+    const sid = Number(serverId) || Number(st.server_id) || 1;
+    const prev = global.__server_id;
+    global.__server_id = sid;
+    try {
+      const g = guildOf(id);
+      const m = g && g.members[id];
+      if (!m) return;
+      const a = st.attr || {};
+      if (a.team_name) m.name = String(a.team_name);
+      m.level = Number(a.team_lv) || m.level || 1;
+      m.icon = Number(a.icon) || 0;
+      m.last_online = NOW();
+      save(sid);
+    } finally { global.__server_id = prev; }
+  } catch (e) { console.log("[guild] touchMember: " + e.message); }
 }
 
 function addLog(g, msgType, params) {
@@ -643,7 +674,7 @@ function growthView(g) {
 module.exports = {
   KEY, NAME, ROLE, JOIN, LOG, CAPACITY, NAME_MAX, MIN_LV, MAX_LEVEL, START_FUND, DONATIONS, SKILLS, WORSHIP,
   WORSHIP_PER_DAY, OPEN_LV, CREATE_STONE,
-  bag, blank, ensureLoaded, save, idle, queued: () => queued,
+  touchMember, bag, blank, ensureLoaded, save, idle, queued: () => queued,
   list, guildById, guildOf, entryOf, myEntry, size, nameTaken, findByPlayer,
   view, memberViews, refreshMe, snapshot, addLog,
   create, join, leave, dissolve, apply, cancelApply, applyLogs, applicationsOf, appliedGroups,

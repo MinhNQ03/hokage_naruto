@@ -15,9 +15,15 @@ const GUILD = require("../guild_store");
 module.exports = {
   GetPlayerInfo: (params = []) => {
     const out = g3.GetPlayerInfo(params);
-    if (!out || out.error) return out; // lý do (người chơi không trực tuyến...) do g3 quyết
+    if (!out || out.error) return out; // lý do (không tìm thấy người chơi...) do g3 quyết
     const id = Number(params[0]) || Number(S.currentPlayerId()) || 0;
-    const g = id ? GUILD.guildOf(id) : null;
-    return Object.assign({}, out, { group_name: g ? String(g.name || "") : "" });
+    const add = (o) => {
+      if (!o || o.error) return o;
+      const g = id ? GUILD.guildOf(id) : null;
+      return Object.assign({}, o, { group_name: g ? String(g.name || "") : "" });
+    };
+    // T58: người offline trả `{__async, done}` — bọc `done` để vẫn thêm group_name.
+    if (out.__async) return { __async: out.__async, done: (res, err) => add(out.done(res, err)) };
+    return add(out);
   },
 };
