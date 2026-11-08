@@ -218,6 +218,10 @@ check("T53 mergeEdited + vòng nhóm<->rows giữ off", () => {
   });
   try { fs.unlinkSync(f); } catch (_) { /* tạm */ }
 }
+check("T53 nút Lưu events gửi mergeEdited(CYC.rows, collect()) (không rơi off)", () => {
+  const ok = /api\("\/api\/cycle\/events",\s*\{\s*method:\s*"POST",\s*body:\s*\{\s*events:\s*mergeEdited\(CYC\.rows,\s*collect\(\)\)/.test(text);
+  return ok || "thiếu mergeEdited(CYC.rows, collect()) ở POST /api/cycle/events";
+});
 
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
 process.exit(fail ? 1 : 0);

@@ -1405,7 +1405,7 @@ async function pageCycle(meta) {
     if (!reason) return toast("Bắt buộc nhập lý do", true);
     const msg = $("#cycMsg");
     try {
-      const out = await api("/api/cycle/events", { method: "POST", body: { events: collect(), reason, reset_hour: CYC.file.reset_hour } });
+      const out = await api("/api/cycle/events", { method: "POST", body: { events: mergeEdited(CYC.rows, collect()), reason, reset_hour: CYC.file.reset_hour } });
       CYC.rows = out.events.map(cycNormalize);
       paint();
       setDirty(false);
