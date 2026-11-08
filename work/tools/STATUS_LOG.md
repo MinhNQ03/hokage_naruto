@@ -107,3 +107,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 2026-11-08 T51: bí kíp/ngọc khảm vào ô đã có ⇒ thay thẳng (server) + nút "Chuyển bí kíp" InlayView → SelectHeadTails chọn ninja → SwapSecrets (client cần cập nhật nóng: Command.js, InlayView.js, SelectHeadTails.js). 2d99d43b; t51/t34/t15b xanh; chưa click.
 - 2026-11-08 cập nhật nóng 1.0.5.11 lên VPS (21 tệp; T51 Command/InlayView/SelectHeadTails). Server T49-T51 người dùng tự deploy.
 - 2026-11-08 LÙI T45 (server tính trận): trên VPS treo/quá hạn ⇒ mất lượt không lịch sử. Về luồng client đánh như trước; t28a 54/0, t15d_fight 26/0, t28c 67/0. Làm lại T45 sau khi có log VPS.
+- 2026-11-08 T52: log [ws]/[login] từng bước/[slow] >300ms (index.js) + characters.js bỏ Promise.all cùng client (6bc1595f). Chờ deploy để đo iOS vào server 20s.
