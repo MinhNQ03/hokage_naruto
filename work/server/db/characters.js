@@ -148,11 +148,10 @@ async function getOrCreate(accountId, serverId, username) {
       [accountId, serverId]
     );
     if (rows.length) {
-      const [heroes, items, equips] = await Promise.all([
-        client.query("SELECT hero_id, data FROM character_heroes WHERE character_id = $1", [rows[0].id]),
-        client.query("SELECT item_id, amount FROM character_items WHERE character_id = $1", [rows[0].id]),
-        client.query("SELECT equip_id, amount FROM character_equips WHERE character_id = $1", [rows[0].id]),
-      ]);
+      // T52: 3 query tuần tự trên CÙNG một client (Promise.all trên một client gây cảnh báo pg).
+      const heroes = await client.query("SELECT hero_id, data FROM character_heroes WHERE character_id = $1", [rows[0].id]);
+      const items = await client.query("SELECT item_id, amount FROM character_items WHERE character_id = $1", [rows[0].id]);
+      const equips = await client.query("SELECT equip_id, amount FROM character_equips WHERE character_id = $1", [rows[0].id]);
       // T12u: Login là lúc nhân vật CÓ socket ⇒ đặt `online_at` ngay trong transaction đang giữ
       // `FOR UPDATE` trên dòng characters. Web admin đọc cột này để quyết định ghi thẳng hay xếp hàng
       // (admin/lib/online.js); khoá dòng làm hai bên xếp hàng đúng thứ tự, nên admin không ghi thẳng

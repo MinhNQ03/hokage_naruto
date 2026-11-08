@@ -305,6 +305,8 @@ wss.on("connection", (ws, req) => {
     const q = new URL((req && req.url) || "/", "http://x").searchParams.get("sid");
     ws._sid = q !== null && /^\d+$/.test(q) ? Number(q) : 0;
   } catch (e) { ws._sid = 0; }
+  // T52: log mở kết nối (IP thật qua proxy nếu có) để đối chiếu với log [login]/[slow].
+  console.log("[ws] mở sid=" + ws._sid + " ip=" + ((req && req.headers && req.headers["x-forwarded-for"]) || (req && req.socket && req.socket.remoteAddress) || "?"));
   // Per-connection character (T5a): set on Login, used for every command of this socket.
   ws._state = null;
   ws._lastAttr = null;
@@ -381,6 +383,8 @@ wss.on("connection", (ws, req) => {
     // bang (DeclareWarRuleView_03: "tiêu hao 1 thể lực làm tăng 1 tài nguyên Guild") — bug #85.
     const spBefore = Number(connState.attr.sp) || 0;
     let result;
+    // T52: đo lệnh chậm (đồng bộ) quanh lời gọi handler; chỉ đọc đồng hồ.
+    const tCmd = Date.now();
     try {
       result = fn ? fn(params) : {};
       METRICS.command(name, Number(tCapEnd - tCap) / 1e6, Number(process.hrtime.bigint() - tCapEnd) / 1e6);
@@ -394,6 +398,8 @@ wss.on("connection", (ws, req) => {
       // Chi tiết (tên lệnh + stack) đã vào error_log; người chơi không đọc được thuật ngữ đó (T3q5).
       result = E.server();
     }
+    const tSlow = Date.now() - tCmd;
+    if (tSlow > 300) console.log("[slow] " + name + " " + tSlow + "ms pid=" + (connState.player && connState.player.id));
     // ONE place that turns a real action into Hoạt động progress (types 5/6/12/16/17/19/20/21):
     // a command that failed must not advance anything, so this runs only for a successful reply.
     const failed = !!(result && typeof result === "object" && (result.error || result.err_code));
@@ -485,9 +491,24 @@ async function handleLogin(ws, params) {
   // cũ gửi id server ở đó.
   const serverId = ws._sid ? ws._sid : Number(params && params[2]);
   const sid = serverId >= 1 && serverId <= 3 ? serverId : 1;
+  // T52: đo thời gian từng bước của Login (chỉ đọc đồng hồ). Một dòng [login] in ở cuối (hoặc khi lỗi/từ chối).
+  const t0 = Date.now();
+  let tLast = t0;
+  const LT = {};
+  let loginLogged = false;
+  const lap = (k) => { const n = Date.now(); LT[k] = n - tLast; tLast = n; };
+  const loginLog = (pid) => {
+    if (loginLogged) return;
+    loginLogged = true;
+    const g = (k) => (LT[k] === undefined ? "-" : LT[k]);
+    console.log("[login] sid=" + sid + " pid=" + (pid === undefined ? "-" : pid) + " total=" + (Date.now() - t0) + "ms auth=" + g("auth") +
+      " guild=" + g("guild") + " arena=" + g("arena") + " replay=" + g("replay") + " chat=" + g("chat") + " cross=" + g("cross") +
+      " tower=" + g("tower") + " char=" + g("char") + " send=" + g("send"));
+  };
   const session = sessions.get(sessionKey);
   if (!session || session.accountId !== userId) {
     ws.send(JSON.stringify({ func_name: "Login", error: { code: 6, msg: "Phiên đăng nhập không hợp lệ" }, data: {} }));
+    loginLog();
     return;
   }
   try {
@@ -498,6 +519,7 @@ async function handleLogin(ws, params) {
     if (acc.rows[0] && acc.rows[0].deleted_at) {
       const denied = E.accountDeleted();
       ws.send(JSON.stringify({ func_name: "Login", error: denied.error, data: {} }));
+      loginLog();
       return;
     }
     // Người chơi vừa rớt mạng rồi vào lại: lệnh cuối của phiên trước có thể còn đang ghi. Đọc DB
@@ -515,25 +537,34 @@ async function handleLogin(ws, params) {
       const closed = srow.hidden || srow.status === "closed";
       const msg = (closed ? "Máy chủ đã đóng" : "Máy chủ đang bảo trì") + (srow.notice ? " — " + srow.notice : "");
       ws.send(JSON.stringify({ func_name: "Login", error: { code: closed ? 5 : 7, msg }, data: {} }));
+      loginLog();
       return;
     }
+    lap("auth");
     // Bang hội là state CHUNG của server: nạp kho của server này MỘT lần trước khi người chơi gửi
     // lệnh đầu tiên (PlayerGroupInfo trong handleLogin/klient), để handler đồng bộ đọc được dữ liệu
     // đã lưu ở lần chạy trước (restart mock vẫn còn bang).
     await GUILD.ensureLoaded(sid);
+    lap("guild");
     await ARENA.ensureLoaded(sid);
+    lap("arena");
     // Biên bản replay trận Đấu trường (#117, arena_replay.js): cùng kho server_state — nạp MỘT lần trước
     // lệnh đầu tiên để "Lịch sử → xem lại" mở được cả trận đánh từ trước khi restart.
     await REPLAY.ensureLoaded(sid);
+    lap("replay");
     // Chat (T12d): cùng lý do — tab Thế giới/Bang/Riêng của server này và kênh Liên SV (dòng
     // server_id = 0) phải có tin đã lưu từ lần chạy trước ngay từ tin ChatMessage đầu tiên.
     await CHAT.ensureLoaded(sid);
+    lap("chat");
     // Bảng hạng Liên server là MỘT dòng server_state dùng chung mọi server (server_id = 0).
     await CROSS.ensureLoaded();
+    lap("cross");
     // Bảng hạng Tháp vô hạn/mở rộng gồm cả người đã thoát (tower_rank.js): nạp misc.noEnd của server.
     await TOWER_RANK.ensureLoaded(sid);
+    lap("tower");
     const { state } = await characters.getOrCreate(session.accountId, sid, session.username);
     const id = state.player.id;
+    lap("char");
     // Second socket of the same character shares the live state object (state.js registry); the
     // first login also records what Postgres currently holds, the "before" of the ledger.
     ws._state = S.registerOnline(state);
@@ -574,13 +605,16 @@ async function handleLogin(ws, params) {
     const returning = S.hasPlayed(id);
     S.markPlayed(id);
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
+    lap("send");
     // #107: "Thử lại" của client chỉ gửi lại Login (LoginLogic.reLogin), không lặp chuỗi
     // PlayerInfo → BagInfo → ... Lần đầu client tự lấy state, nên một Login THỨ HAI phải nhận đủ
     // state y như lần đầu: PlayerAttr + toàn bộ túi/trang bị/nhẫn thuật + hero. Không có bước này thì
     // HUD (vàng/kim cương) và túi đứng ở số cũ tới khi đăng nhập lại từ đầu.
     if (returning) sendFullState(ws, ws._state);
+    loginLog(id);
   } catch (e) {
     console.log("[WS] login error: " + e.message);
+    if (!loginLogged) { loginLogged = true; console.log("[login] lỗi sau " + (Date.now() - t0) + "ms: " + e.message); }
     logError("Login", params, e, null);
     // T12u: nhân vật đã được nạp (và online_at đã đặt trong transaction) mà Login hỏng giữa đường thì
     // phải trả lại "không có phiên nào" — bỏ qua thì admin coi nhân vật online mãi và mọi thay đổi của
