@@ -79,7 +79,13 @@ const replayOf = (seed, isWin, tag) => JSON.stringify({ bm: "t15d_" + tag, resul
     for (const hid of HEROES) await adjust.grantBag(actx(aid, [myId], { kind: "hero", ref_id: hid, delta: 1, reason: "T45c: ninja cho 3 đội" }));
     await waitPending(myId);
     w = await login(up[0], up[1], 1);
-    const owned = heroesOf(D(await w.ask("GetHeros", [])));
+    // Lệnh admin áp cho nhân vật offline có thể tới sau lần đăng nhập khi máy tải nặng (chạy song song): chờ THEO
+    // TRẠNG THÁI (đủ ninja đã cấp) thay vì đoán thời gian.
+    let owned = heroesOf(D(await w.ask("GetHeros", [])));
+    for (let i = 0; i < 60 && HEROES.some((hid) => !owned.includes(String(hid))); i += 1) {
+      await sleep(250);
+      owned = heroesOf(D(await w.ask("GetHeros", [])));
+    }
     const teams = [owned.slice(0, 5).join(","), owned.slice(5, 10).join(","), owned.slice(10, 15).join(",")];
     for (const type of [2, 1]) await w.ask("SetDarkArenaLineup", [type, teams[0], teams[1], teams[2]]);
     const info = async () => D(await w.ask("DarkArenaInfo", []));

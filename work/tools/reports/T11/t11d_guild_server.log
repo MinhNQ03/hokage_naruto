@@ -1,8 +1,8 @@
 Postgres connected: 127.0.0.1:5432/ninja_test
 [admin-notify] đang nghe kênh ninja_admin@t39861_t11d (thay đổi từ web admin)
 [tunables] nạp 20 khoá
-[announce] nạp 0 thông báo
 [giftcode] nạp 0 mã quà tặng
+[announce] nạp 0 thông báo
 Mock backend on http://127.0.0.1:39967
 [hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j122/work/hotfix-data) — app dùng code trong gói
 [HTTP] api=get_server_list
@@ -16,13 +16,13 @@ Mock backend on http://127.0.0.1:39967
 Postgres connected: 127.0.0.1:5432/ninja_test
 [admin-notify] đang nghe kênh ninja_admin@t39861_t11d (thay đổi từ web admin)
 [tunables] nạp 20 khoá
-[giftcode] nạp 0 mã quà tặng
 [announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
 Mock backend on http://127.0.0.1:39967
 [hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j122/work/hotfix-data) — app dùng code trong gói
 [HTTP] api=get_server_list
 [HTTP] api=signin
-(node:266136) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+(node:13994) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
 [stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát

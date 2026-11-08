@@ -191,13 +191,17 @@ async function attack(s, foeId, isWin) {
       if (foe) {
         const bDark = (await histD(B.s)).length;
         const f = await A.s.ask("DarkArenaFight", [Number(foe.player_id)]);
-        const seeds = (Array.isArray(D(f).seeds) ? D(f).seeds : []).map(String);
-        const rep = await A.s.ask("ArenaFightReport", [Number(foe.player_id), 1, "1,1,2", seeds.join(",")]);
+        // T45: server mô phỏng + chốt cả 3 ván ngay ở DarkArenaFight (settled) — client không báo kết quả nữa
+        // (ArenaFightReport với biên nhận do server chốt bị từ chối 18006). Kiểm: reply đã chốt + đúng 1 dòng
+        // lịch sử, 3 cột ván khớp wins của server, view_is_attacker=1.
+        const fd = D(f);
         const aDark = await histD(A.s);
-        check(!errOf(f) && !errOf(rep) && aDark.length === 1 && Number(aDark[0].viewer_is_attacker) === 1
-          && Number(aDark[0].is_atk_win_1) === 1 && Number(aDark[0].is_atk_win_3) === 2,
-          "Lôi Đài: bên công có 1 dòng, 3 cột ván đúng (1,1,2), view_is_attacker=1",
-          JSON.stringify(errOf(f) || errOf(rep) || "n=" + aDark.length));
+        const w = Array.isArray(fd.wins) ? fd.wins.map(Number) : [];
+        check(!errOf(f) && fd.settled === true && w.length === 3 && aDark.length === 1
+          && Number(aDark[0].viewer_is_attacker) === 1
+          && Number(aDark[0].is_atk_win_1) === w[0] && Number(aDark[0].is_atk_win_2) === w[1] && Number(aDark[0].is_atk_win_3) === w[2],
+          "Lôi Đài: server chốt, bên công có 1 dòng, 3 cột ván khớp wins, view_is_attacker=1",
+          JSON.stringify(errOf(f) || "n=" + aDark.length + " wins=" + w.join()));
         check((await histD(B.s)).length === bDark,
           "Lôi Đài đối thủ là NPC ⇒ KHÔNG ghi dòng 'bị đánh' cho người chơi khác", "B n=" + (await histD(B.s)).length);
       }

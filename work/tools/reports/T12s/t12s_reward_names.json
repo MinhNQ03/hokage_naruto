@@ -1537,6 +1537,18 @@
    "where": ".allItems[0][0]",
    "row": {
     "type": 2,
+    "item_id": 20002,
+    "amount": 1
+   },
+   "numbering": "box",
+   "name": "Thể Thuật cơ bản",
+   "icon": "#equip_20002.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[1][0]",
+   "row": {
+    "type": 2,
     "item_id": 20007,
     "amount": 1
    },
@@ -1546,67 +1558,67 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[1][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 5000
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[2][0]",
    "row": {
-    "type": 4,
+    "type": 8,
     "item_id": 0,
-    "amount": 5000
+    "amount": 50
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[3][0]",
    "row": {
     "type": 7,
-    "item_id": 30304,
+    "item_id": 30303,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Ảo-Kokoniarazu (Mảnh)",
-   "icon": "#equip_20304.jpg"
+   "name": "Thể-Reppuu (Mảnh)",
+   "icon": "#equip_20303.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[4][0]",
    "row": {
     "type": 7,
-    "item_id": 30304,
+    "item_id": 30305,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Ảo-Kokoniarazu (Mảnh)",
-   "icon": "#equip_20304.jpg"
+   "name": "Phân Thân (Mảnh)",
+   "icon": "#equip_20305.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[5][0]",
    "row": {
-    "type": 6,
-    "item_id": 20270,
-    "amount": 1
+    "type": 8,
+    "item_id": 0,
+    "amount": 75
    },
    "numbering": "box",
-   "name": "Kiba (Hồn)",
-   "icon": "#head_10270.jpg"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[6][0]",
+   "row": {
+    "type": 7,
+    "item_id": 30412,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Chuyên Bí Thuật (Mảnh)",
+   "icon": "#equip_20412.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[7][0]",
    "row": {
     "type": 4,
     "item_id": 0,
@@ -1618,27 +1630,15 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[7][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30417,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Luân Nhãn (Mảnh)",
-   "icon": "#equip_20417.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[8][0]",
    "row": {
-    "type": 7,
-    "item_id": 30405,
-    "amount": 3
+    "type": 8,
+    "item_id": 0,
+    "amount": 100
    },
    "numbering": "box",
-   "name": "Chuyên Lôi Độn (Mảnh)",
-   "icon": "#equip_20405.jpg"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "SweepNinja",
@@ -1680,6 +1680,18 @@
    "cmd": "SweepNinja",
    "where": ".allItems[12][0]",
    "row": {
+    "type": 7,
+    "item_id": 30603,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Phong-Rasengan (Mảnh)",
+   "icon": "#equip_20603.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[13][0]",
+   "row": {
     "type": 4,
     "item_id": 0,
     "amount": 15000
@@ -1690,27 +1702,15 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[13][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30602,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Ảo-Narakumi (Mảnh)",
-   "icon": "#equip_20602.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[14][0]",
    "row": {
-    "type": 6,
-    "item_id": 20200,
-    "amount": 1
+    "type": 8,
+    "item_id": 0,
+    "amount": 200
    },
    "numbering": "box",
-   "name": "Shikamaru (Hồn)",
-   "icon": "#head_10200.jpg"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "TaskSweep",

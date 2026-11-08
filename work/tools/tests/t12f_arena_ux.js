@@ -248,7 +248,7 @@ function clientRecord(seed, isWin, over) {
   const fightsBefore = Number((await info(A)).fightCount);
   const rBefore = await rankOf(A);
   const fW = await A.ask("ArenaFight", [Number(foeW.fighter_id), "FIGHT_SCENE", "", 2, "t12f_win", "WIN"]);
-  check(!errOf(fW) && canRunFight(D(fW)) && D(fW).isWin === 1, "trận thứ ba: server mô phỏng + chốt THẮNG, đối thủ hạng " + foeW.rank);
+  check(!errOf(fW) && canRunFight(D(fW)) && D(fW).isWin === 1, "trận thứ ba: server mô phỏng + chốt THẮNG, đối thủ hạng " + foeW.rank, JSON.stringify(errOf(fW) || { isWin: D(fW).isWin, run: canRunFight(D(fW)) }));
   // ArenaInfo/MatchFighters KHÔNG được tự thêm dòng (mỗi trận đúng 1 dòng, đã chốt ở ArenaFight).
   await info(A); await rowsOf(A);
   check((await hist(A)).length === 3, "mở lại ArenaInfo/MatchFighters: lịch sử không tự thêm dòng nào (3 trận = 3 dòng)");
