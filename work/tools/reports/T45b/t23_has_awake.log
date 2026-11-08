@@ -1,0 +1,31 @@
+== J82 #157 has_awake — mock=9032 schema=t8899_t23 DB=ninja_test ==
+
+--- A. Luật thức tỉnh: một chỗ phía server, khớp QUALITY_JUEXING của client ---
+PASS  A1 client Hero.js QUALITY_JUEXING = 12
+PASS  A2 state.js có MỘT hàm awakeFlag + refreshStats dùng nó (AWAKE_QUALITY == QUALITY_JUEXING)
+PASS  A3 không file server nào ghi cứng `has_awake: 0/1` (92 file quét)
+PASS  A4 mock khởi động trên cổng 9032 (schema t8899_t23, DB ninja_test)
+
+--- B. Dữ liệu cũ: quality 12 + has_awake 0 trong DB (không migration) ---
+PASS  B0 tài khoản mới có 3 ninja: 10020,10070,10250
+PASS  B1 chọn ninja 10020 có dòng hero_quality bậc 12
+PASS  B2 DB đang lưu quality 12, has_awake 0 (đúng dữ liệu cũ)
+PASS  B3 Login push ninja 10020 có has_awake 1 (mong 1)
+PASS  B4 GetHeros trả has_awake 1 trong khi DB vẫn lưu 0 ⇒ cờ là DẪN XUẤT, không cần migration
+PASS  B5 bậc giữ nguyên 12 (không hạ bậc ai): quality 12
+PASS  B6 DB KHÔNG bị ghi đè bởi lần đọc (vẫn 0)
+
+--- C. Đối chứng âm: quality 11 + has_awake 1 trong DB phải ra 0 ---
+PASS  C0 đăng nhập lại được
+PASS  C1 ninja 10070 quality 11 (DB lưu has_awake 1) trả has_awake 0 (mong 0)
+
+--- D. Nâng bậc 11 → 12: push Hero có has_awake 1 ngay ---
+PASS  D0 hero_quality_up bậc 11: need_soul 200, need_fruit 9/lv 10, type 1
+PASS  D1 chọn ninja 10020 có đủ bậc 11 + 12 và 6 ô nhẫn
+PASS  D2 trước khi nâng: quality 11, has_awake 0
+PASS  D3 UpgradeQuality trả về không lỗi
+PASS  D4 push Hero NGAY sau khi nâng: quality 12, has_awake 1 (mong 1)
+PASS  D5 GetHeros sau khi nâng: quality 12, has_awake 1
+PASS  D6 cấp ninja không đổi (1 → 1)
+
+PASS (20 kiểm tra)

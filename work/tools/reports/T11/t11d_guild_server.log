@@ -4,13 +4,81 @@ Postgres connected: 127.0.0.1:5432/ninja_test
 [giftcode] nạp 0 mã quà tặng
 [announce] nạp 0 thông báo
 Mock backend on http://127.0.0.1:39967
-[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j122/work/hotfix-data) — app dùng code trong gói
+[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j130/work/hotfix-data) — app dùng code trong gói
 [HTTP] api=get_server_list
 [HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1
+[login] sid=1 pid=1 total=40ms auth=2 guild=1 arena=1 replay=0 chat=1 cross=0 tower=2 char=10 send=23
+[trace] pid=1 +16ms PlayerInfo (1ms)
 [HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1
+[login] sid=1 pid=2 total=11ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=5 send=4
+[trace] pid=2 +50ms PlayerInfo (0ms)
 [HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1
+[login] sid=2 pid=3 total=11ms auth=1 guild=1 arena=0 replay=0 chat=0 cross=0 tower=1 char=5 send=3
+[trace] pid=3 +50ms PlayerInfo (0ms)
+[trace] pid=1 +415ms PlayerGroupInfo (0ms)
+[trace] pid=1 +476ms BestMatchGroups (0ms)
+[trace] pid=1 +536ms PlayerInfo (0ms)
+[trace] pid=1 +596ms CreateGroup (1ms)
+[trace] pid=1 +657ms PlayerInfo (0ms)
 [admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
+[trace] pid=1 +858ms PlayerInfo (0ms)
 [admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 2)
+[trace] pid=2 +846ms PlayerInfo (0ms)
+[trace] pid=1 +1041ms PlayerInfo (0ms)
+[trace] pid=1 +1101ms CreateGroup (1ms)
+[trace] pid=1 +1161ms PlayerInfo (1ms)
+[trace] pid=1 +1222ms PlayerGroupInfo (0ms)
+[trace] pid=2 +1148ms ApplyGroup (0ms)
+[trace] pid=1 +1344ms GroupApplyLogList (0ms)
+[trace] pid=2 +1270ms BestMatchGroups (0ms)
+[trace] pid=2 +1330ms SearchGroup (0ms)
+[trace] pid=1 +1525ms AduitGroupApplyLog (0ms)
+[trace] pid=1 +1585ms GroupMembers (0ms)
+[trace] pid=2 +1510ms PlayerGroupInfo (0ms)
+[trace] pid=2 +1570ms GroupMembers (0ms)
+[trace] pid=3 +1459ms BestMatchGroups (0ms)
+[trace] pid=2 +1691ms GroupSetting (0ms)
+[trace] pid=1 +1887ms GroupSetting (0ms)
+[trace] pid=1 +1948ms PlayerGroupInfo (0ms)
+[trace] pid=1 +2009ms SetGroupNotice (0ms)
+[trace] pid=1 +2069ms PlayerGroupInfo (0ms)
+[trace] pid=1 +2130ms GroupEventLogs (0ms)
+[trace] pid=1 +2191ms PlayerInfo (0ms)
+[trace] pid=2 +2117ms PlayerInfo (0ms)
+[trace] pid=1 +2312ms Worship (1ms)
+[trace] pid=1 +2373ms PlayerInfo (0ms)
+[trace] pid=2 +2298ms GetWorShipGold (0ms)
+[trace] pid=2 +2358ms ReceiveWorship (0ms)
+[trace] pid=2 +2418ms PlayerInfo (0ms)
+[trace] pid=2 +2478ms GetWorShipGold (0ms)
+[trace] pid=1 +2675ms DailyGet (0ms)
+[trace] pid=1 +2736ms Worship (0ms)
+[trace] pid=1 +2797ms GuildGrowthInfo (0ms)
+[trace] pid=1 +2857ms PlayerInfo (0ms)
+[trace] pid=1 +2917ms GuildDonate (0ms)
+[trace] pid=1 +2977ms PlayerInfo (0ms)
+[trace] pid=1 +3037ms GuildGrowthInfo (0ms)
+[trace] pid=1 +3097ms GuildSkillUpgrade (0ms)
+[trace] pid=1 +3157ms GuildGrowthInfo (0ms)
+[trace] pid=1 +3217ms GetGroupResource (0ms)
+[trace] pid=1 +3277ms PlayerInfo (0ms)
+[trace] pid=1 +3337ms BeforeFight (1ms)
+[trace] pid=1 +3397ms AfterFight (0ms)
+[trace] pid=1 +3458ms GetGroupResource (0ms)
+[trace] pid=1 +3518ms PlayerInfo (0ms)
+[trace] pid=1 +3579ms GroupFightStatus (0ms)
+[trace] pid=1 +3640ms GroupStatus (0ms)
+[trace] pid=1 +3700ms Registration (0ms)
+[trace] pid=1 +3760ms GroupRank (0ms)
+[trace] pid=2 +3685ms ExitGroup (1ms)
+[trace] pid=1 +3881ms GroupMembers (0ms)
+[trace] pid=2 +3806ms PlayerGroupInfo (0ms)
+[trace] pid=2 +3866ms ApplyGroup (0ms)
+[trace] pid=2 +3926ms PlayerGroupInfo (0ms)
+[trace] pid=1 +4122ms ExitGroup (0ms)
 [stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát
 Postgres connected: 127.0.0.1:5432/ninja_test
@@ -19,10 +87,14 @@ Postgres connected: 127.0.0.1:5432/ninja_test
 [announce] nạp 0 thông báo
 [giftcode] nạp 0 mã quà tặng
 Mock backend on http://127.0.0.1:39967
-[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j122/work/hotfix-data) — app dùng code trong gói
+[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j130/work/hotfix-data) — app dùng code trong gói
 [HTTP] api=get_server_list
 [HTTP] api=signin
-(node:13994) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
+[ws] mở sid=0 ip=127.0.0.1
+[login] sid=1 pid=1 total=27ms auth=2 guild=0 arena=1 replay=0 chat=1 cross=0 tower=1 char=5 send=17
+[trace] pid=1 +34ms PlayerInfo (0ms)
+[trace] pid=1 +94ms PlayerGroupInfo (0ms)
+[trace] pid=1 +154ms GroupMembers (0ms)
+[trace] pid=1 +215ms GuildGrowthInfo (0ms)
 [stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát

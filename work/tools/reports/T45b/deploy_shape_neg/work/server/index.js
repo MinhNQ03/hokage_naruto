@@ -304,7 +304,15 @@ const httpServer = http.createServer((req, res) => {
   res.end("not found");
 });
 
-const wss = new WebSocketServer({ server: httpServer });
+// T45b: trận PK do server tính trả biên bản ~0,8–1,3 MB/ván 5v5 (Lôi Đài 3 ván, 7v7 tới 7 ván ⇒ 2–6 MB) — JSON lặp nên nén ~30×
+// (1,0 MB → 34 KB, ~2 ms CPU). Bật permessage-deflate (chỉ khi CLIENT xin; ngưỡng 8 KB nên gói nhỏ không tốn CPU).
+const wss = new WebSocketServer({
+  server: httpServer,
+  perMessageDeflate: {
+    threshold: 8192, concurrencyLimit: 2, serverNoContextTakeover: true, clientNoContextTakeover: true,
+    zlibDeflateOptions: { level: 3 },
+  },
+});
 wss.on("connection", (ws, req) => {
   // Server người chơi chọn: client gắn vào URL WebSocket (ServerInfo.js: "/rpc?sid=<id>") vì Login chỉ
   // gửi [userId, sessionKey, playerId]. Không có sid (tool/test cũ) thì Login dùng params[2] như trước.

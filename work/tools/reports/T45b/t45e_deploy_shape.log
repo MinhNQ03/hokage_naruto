@@ -1,0 +1,18 @@
+== t45e_deploy_shape[đúng]: work/server work/admin work/deploy work/decoded/res_vn/res/ConfigData.json · mock 9069 · schema t8899_t45ep ==
+PASS  cây giống VPS: KHÔNG có work/client
+PASS  log khởi động có '[battle] engine sẵn sàng' — [battle] engine sẵn sàng: nạp 571ms, trận mẫu 60ms
+PASS  TK1: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi) — {"s":true,"len":136037}
+PASS  TK1: lịch sử có dòng mới — 0 → 1
+PASS  TK1: hạng đổi 2749 → 1862 — now=1862
+PASS  TK1: tiêu đúng 1 lượt
+PASS  TK2: ArenaFight settled + fight_data từ SERVER (không local_fight/lỗi) — {"s":true,"len":120905}
+PASS  TK2: lịch sử có dòng mới — 0 → 1
+PASS  TK2: hạng đổi 3467 → 2351 — now=2351
+PASS  TK2: tiêu đúng 1 lượt
+PASS  log server không có ENOENT
+
+TỔNG: 11 PASS / 0 FAIL
+(bản âm: TỔNG: 3 PASS / 8 lỗi)
+t45e: bản đúng XANH · đối chứng âm (engine đọc ../../client) ĐỎ như mong đợi
+
+TỔNG: 1 PASS / 0 FAIL

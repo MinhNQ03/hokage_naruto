@@ -9,7 +9,7 @@ try {
   const t0 = hr();
   engine.load();
   const t1 = hr();
-  const rec = (id) => ({ hero_id: id, lv: 30, quality: 1, hp: 7500, atk: 440, def: 150, mp: 440, mp_def: 150, cri: 5, mp_cri: 5, has_awake: 0,
+  const rec = (id) => ({ hero_id: id, lv: 30, quality: 1, hp: 7500, atk: 440, def: 150, mp: 440, mp_def: 150, cri: 5, mp_cri: 5,
     skill_1_lv: 4, skill_2_lv: 4, skill_3_lv: 2, skill_4_lv: 1, skill_5_lv: 0 });
   const r = engine.simulate({ atk: [rec(10010)], def: [rec(10020)], seed: 123 });
   if (!r.replay) throw new Error('trận mẫu không sinh biên bản');

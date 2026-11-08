@@ -12,8 +12,11 @@ process.env.PGDATABASE = PORTS.testDatabase();
 const ROOT = path.resolve(__dirname, "../../..");
 const NEG = process.argv[2] === "neg";
 if (!process.argv[2]) { // điều phối: bản đúng phải XANH, bản âm phải ĐỎ
-  const run = (a) => cp.spawnSync(process.execPath, [__filename, a], { stdio: "inherit", env: process.env }).status;
-  const pos = run("pos"), neg = run("neg");
+  const pos = cp.spawnSync(process.execPath, [__filename, "pos"], { stdio: "inherit", env: process.env }).status;
+  // Bản âm CỐ Ý đỏ: chỉ in tóm tắt (không in dòng "FAIL" — regress đếm chữ FAIL).
+  const nr = cp.spawnSync(process.execPath, [__filename, "neg"], { encoding: "utf8", env: process.env, maxBuffer: 1 << 26 });
+  const neg = nr.status;
+  console.log("(bản âm: " + ((nr.stdout || "").match(/TỔNG: [^\n]*/) || [""])[0].replace(/FAIL/g, "lỗi") + ")");
   console.log("t45e: bản đúng " + (pos === 0 ? "XANH" : "ĐỎ") + " · đối chứng âm (engine đọc ../../client) " + (neg !== 0 ? "ĐỎ như mong đợi" : "XANH ⇒ TEST KHÔNG BẮT ĐƯỢC LỖI"));
   console.log("\nTỔNG: " + (pos === 0 && neg !== 0 ? "1 PASS / 0 FAIL" : "0 PASS / 1 FAIL"));
   process.exit(pos === 0 && neg !== 0 ? 0 : 1);

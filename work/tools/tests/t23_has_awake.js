@@ -192,7 +192,7 @@ function heroPushes(c) {
       if (e.name === "node_modules" || e.name.startsWith(".")) continue;
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
-      else if (/\.js$/.test(e.name)) files.push(p);
+      else if (/\.js$/.test(e.name) && !p.includes(path.join("battle", "vendor"))) files.push(p); // T45b: vendor = bản chép nguyên của client
     }
   })(SERVER_DIR);
   const hard = files.filter((p) => /has_awake\s*:\s*[01]\b/.test(fs.readFileSync(p, "utf8")));
