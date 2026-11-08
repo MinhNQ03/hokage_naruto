@@ -60,3 +60,8 @@ work/tools/reports/T45b/mockx.log
 work/tools/reports/T45b/rr_*.log
 work/tools/reports/T45b/run1_*.log
 work/tools/reports/T45b/_*.txt
+work/tools/reports/T45d/shots/
+work/tools/reports/T45d/cross/
+work/tools/reports/T45d/regress_par.out
+work/tools/reports/T45d/*_ind.txt
+work/tools/reports/T45d/_*.txt

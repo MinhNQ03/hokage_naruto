@@ -268,3 +268,60 @@ Mock backend on http://127.0.0.1:39694
 [trace] pid=2 +302ms GetHeros (0ms)
 [stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin@t42561_t23 (thay đổi từ web admin)
+[tunables] nạp 20 khoá
+[giftcode] nạp 0 mã quà tặng
+[announce] nạp 0 thông báo
+Mock backend on http://127.0.0.1:42694
+[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/j131/work/hotfix-data) — app dùng code trong gói
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [1,"ac262769aedc5ef67592baab982621ccc8ad430526d398ea",1]
+[login] sid=1 pid=1 total=26ms auth=2 guild=0 arena=1 replay=0 chat=1 cross=0 tower=1 char=5 send=16
+[WS] <- GetHeros []
+[trace] pid=1 +1ms GetHeros (0ms)
+[WS] <- BuyBox [1,1]
+[trace] pid=1 +2ms BuyBox (1ms)
+[WS] <- BuyBox [2,1]
+[trace] pid=1 +3ms BuyBox (0ms)
+[WS] <- GetHeros []
+[trace] pid=1 +12ms GetHeros (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [1,"ac262769aedc5ef67592baab982621ccc8ad430526d398ea",1]
+[login] sid=1 pid=1 total=12ms auth=4 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=5 send=2
+[WS] <- GetHeros []
+[trace] pid=1 +250ms GetHeros (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [1,"ac262769aedc5ef67592baab982621ccc8ad430526d398ea",1]
+[login] sid=1 pid=1 total=9ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=5 send=1
+[WS] <- GetHeros []
+[trace] pid=1 +0ms GetHeros (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [1,"ac262769aedc5ef67592baab982621ccc8ad430526d398ea",1]
+[login] sid=1 pid=1 total=6ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=1
+[WS] <- GetHeros []
+[trace] pid=1 +1ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [2,"193fc9e6280420184d49d5ed6e6b230fb3cd28804647a166",1]
+[login] sid=1 pid=2 total=9ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=7 send=2
+[WS] <- GetHeros []
+[trace] pid=2 +1ms GetHeros (0ms)
+[WS] <- BuyBox [1,1]
+[trace] pid=2 +1ms BuyBox (1ms)
+[WS] <- BuyBox [2,1]
+[trace] pid=2 +2ms BuyBox (0ms)
+[WS] <- GetHeros []
+[trace] pid=2 +9ms GetHeros (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [2,"193fc9e6280420184d49d5ed6e6b230fb3cd28804647a166",1]
+[login] sid=1 pid=2 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[WS] <- GetHeros []
+[trace] pid=2 +1ms GetHeros (0ms)
+[WS] <- UpgradeQuality [10020]
+[trace] pid=2 +2ms UpgradeQuality (0ms)
+[WS] <- GetHeros []
+[trace] pid=2 +303ms GetHeros (0ms)
+[stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát

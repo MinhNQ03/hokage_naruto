@@ -1,0 +1,1471 @@
+regress.sh — 2026-11-08 17:04:03
+================================================================
+== migrate (PGDATABASE=ninja_test) ==
+schema: j41961_0 (search_path=j41961_0,public)
+schema j41961_0: tạo shim citext (extension nằm ở public)
+applied 001_init.sql
+applied 002_character_name_not_unique.sql
+applied 003_admin.sql
+applied 004_admin_pending.sql
+applied 005_character_name_unique.sql
+applied 005_t7b.sql
+applied 006_t3q4_mail_box.sql
+applied 007_t11c_newbie_mail.sql
+applied 008_t11d_guild.sql
+applied 009_t12m_account_delete.sql
+applied 010_t12n_audit_actor.sql
+applied 011_t14b_username_trim.sql
+applied 012_j71_hidden_ledger.sql
+applied 013_t31_tunables.sql
+schema check: 20 bảng của migration đều nằm trong j41961_0
+migrations up to date (14 file(s), 14 applied) on ninja_test.j41961_0
+PASS   migrate            schema up to date on ninja_test
+== restart mock ==
+PASS   mock_up            41961 responding
+---- scan_commands ----
+commands: 254 sent: 239 listened: 240 -> /home/minhnq03/Downloads/ninja-worktrees/j131/work/tools/scan_report.json
+PASS   scan_commands      commands: 254 sent: 239 listened: 240 -> /home/minhnq03/Downloads/ninja-worktrees/j131/work/tools/scan_report.json
+---- scan_helpers ----
+listeners using helpers: 2
+?EmbattlePanel.js ['items', 'sign']
+BeforeSchoolFight ['items', 'sign']
+PASS   scan_helpers       listeners using helpers: 2
+---- scan_helpers2 ----
+commands whose data goes through helpers: 17
+PASS   scan_helpers2      commands whose data goes through helpers: 17
+---- scan_guards ----
+listeners with guarded fields: 36
+PASS   scan_guards        listeners with guarded fields: 36
+---- scan_platform ----
+platform scan: 281 mục (0 HIGH, 42 WARN, 239 INFO) — baseline 207, mới 0
+NHÓM           LOẠI                HIGH  WARN  INFO
+asset_case     file_missing           0     0    10
+engine_api     forin_mutate           0    37     0
+               timer                  0     0     5
+native_branch  ios_api_missing        0     4     0
+               isNative               0     0    65
+               jsb_unguarded          0     0     1
+               os_branch              0     0    51
+               os_one_side            0     1     0
+sort_cmp       cmp_no_zero            0     0   107
+WARN engine_api     forin_mutate     src/baseModel/Player.js:201  for-in i đồng thời sửa this.unGetHeros → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/baseModel/Player.js:566  for-in i đồng thời sửa this.equips → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/baseModel/Player.js:584  for-in i đồng thời sửa this.items → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/baseModel/Player.js:603  for-in i đồng thời sửa this.ninjaTools → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/Shadow/ShadowEmbattleView.js:1093  for-in i đồng thời sửa this.army_arr_one → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/Shadow/ShadowEmbattleView.js:1100  for-in i đồng thời sửa this.army_arr_two → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/Shadow/ShadowEmbattleView.js:1107  for-in i đồng thời sửa this.army_arr_three → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/Shadow/ShadowSetView.js:641  for-in i đồng thời sửa this.army_arr_one → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/Shadow/ShadowSetView.js:648  for-in i đồng thời sửa this.army_arr_two → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/Shadow/ShadowSetView.js:655  for-in i đồng thời sửa this.army_arr_three → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/bag/BagMain.js:367  for-in i đồng thời sửa this._all_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/bag/BagMain.js:402  for-in i đồng thời sửa this._all_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/battle/BaseCharacter.js:190  for-in i đồng thời sửa this._buffEffectArr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/battle/SkillHelper.js:916  for-in key đồng thời sửa armaturesTemp → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/battle/SkillHelper.js:994  for-in key đồng thời sửa armaturesTemp → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/crossBoss/CrossBossEmbattleView.js:591  for-in i đồng thời sửa army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/crossPK/CrossPKEmbattleView.js:1038  for-in i đồng thời sửa army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/crossPK/CrossPKSetView.js:628  for-in i đồng thời sửa army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/crossShadow/CrossShadowEmbattleView.js:771  for-in i đồng thời sửa army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/crossShadow/CrossShadowSetView.js:616  for-in i đồng thời sửa army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/expedition/ExpeditionMain.js:82  for-in i đồng thời sửa arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/expedition/ExpeditionMain.js:814  for-in i đồng thời sửa arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/losttower/LostTowerEmbattleView.js:404  for-in i đồng thời sửa this.army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/losttower/NoEndEmbattleView.js:412  for-in i đồng thời sửa this.army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/mailbox/MailView.js:72  for-in i đồng thời sửa this.mails → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/mineral/MineralTeamItem.js:127  for-in i đồng thời sửa MineralData.heros → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/mineral/MineralTeamSet.js:479  for-in i đồng thời sửa this.army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/mineral/MineralView.js:152  for-in j đồng thời sửa treasures → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/mineral/MineralView.js:264  for-in i đồng thời sửa this.allData → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/mission/MissionEmbattleView.js:384  for-in i đồng thời sửa this.army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/ninjas/NinjaMainView.js:127  for-in i đồng thời sửa _this.arr_getHeros → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/pk/PkTeamSet.js:364  for-in i đồng thời sửa this.army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/school/CompoundItemRender.js:94  for-in i đồng thời sửa CompoundView.use_tactics → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/war/CrossWarEmbattleVie.js:734  for-in i đồng thời sửa army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/war/CrossWarSetView.js:617  for-in i đồng thời sửa army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/modules/war/WarEmbattleView.js:616  for-in i đồng thời sửa this.army_arr → số vòng lặp/thứ tự phụ thuộc engine
+WARN engine_api     forin_mutate     src/utils/EventDispatcher.js:121  for-in n đồng thời sửa this.keyMap → số vòng lặp/thứ tự phụ thuộc engine
+WARN native_branch  ios_api_missing  src/MainScene.js:2905  dgb.Cocos2dxFactory.destroyInstance — KHÔNG thấy dgb.Cocos2dxFactory trong runtime iOS đã kiểm (script/*.jsc (59 file)) — cần kiểm thêm binary app iOS
+WARN native_branch  ios_api_missing  src/modules/battle/DragonBonesNode.js:131  dgb.Cocos2dxFactory.getInstance — KHÔNG thấy dgb.Cocos2dxFactory trong runtime iOS đã kiểm (script/*.jsc (59 file)) — cần kiểm thêm binary app iOS
+WARN native_branch  ios_api_missing  src/modules/battle/FightScene.js:1806  dgb.Cocos2dxFactory.destroyInstance — KHÔNG thấy dgb.Cocos2dxFactory trong runtime iOS đã kiểm (script/*.jsc (59 file)) — cần kiểm thêm binary app iOS
+WARN native_branch  ios_api_missing  src/modules/battle/ReplayScene.js:1028  dgb.Cocos2dxFactory.destroyInstance — KHÔNG thấy dgb.Cocos2dxFactory trong runtime iOS đã kiểm (script/*.jsc (59 file)) — cần kiểm thêm binary app iOS
+WARN native_branch  os_one_side      main.js:0  chỉ có nhánh Android, thiếu nhánh nền tảng còn lại
+OK: không có mục mới so với baseline (platform_baseline.json)
+FIXED (đã hết, chạy --update-baseline): engine_api|forin_mutate|src/baseModel/Player.js|this.tactics:i
+JSON: platform_report.json
+PASS   scan_platform      0 mục mới (207 mục đã biết trong baseline)
+---- check_paths ----
+commands checked: 126 with problems: 76
+HireStatus [{"path":"hireStatus","issue":"empty"}]
+HireStatusInfo [{"path":"hireStatus","issue":"empty"}]
+AfterGroupFight [{"path":"fightData","issue":"empty"}]
+GetGroupHires [{"path":"hires","issue":"empty"}]
+SearchGroup [{"path":"groups","issue":"empty"},{"path":"logs","issue":"empty"}]
+ArenaFight [{"path":"reward","issue":"empty"}]
+DailyGet [{"path":"key","issue":"empty"}]
+GetSecrets [{"path":"secrets","issue":"empty"}]
+BagInfo [{"path":"ninja_tools","issue":"empty"}]
+ChapterInfo [{"path":"chapters.16","issue":"empty"},{"path":"chapters.2","issue":"empty"},{"path":"chapters.3","issue":"empty"},{"path":"chapters.4","issue":"empty"},{"path":"chapters.5","issue":"empty"},{"path":"chapters.8","issue":"empty"}]
+BeastInfo [{"path":"Beasts","issue":"empty"}]
+GroupFightHistorys [{"path":"history","issue":"empty"}]
+BlackList [{"path":"blacks","issue":"empty"}]
+ChatMessage [{"path":"chats","issue":"empty"}]
+UnlockBreast [{"path":"Beasts","issue":"missing"}]
+Beast [{"path":"beast","issue":"empty"}]
+Hero [{"path":"hero","issue":"missing"},{"path":"hero.hero_id","issue":"missing"},{"path":"hero.status","issue":"missing"}]
+DugTreasure [{"path":"treasure","issue":"missing"}]
+PlayerTreasure [{"path":"treasures","issue":"empty"}]
+BestMatchGroups [{"path":"groups","issue":"empty"},{"path":"logs","issue":"empty"}]
+PlayerGroupInfo [{"path":"group","issue":"missing"},{"path":"playerGroup","issue":"missing"}]
+SignInInfo [{"path":"days","issue":"empty"}]
+GetAllEventsProcess [{"path":"key","issue":"missing"},{"path":"value","issue":"missing"}]
+GetAllEvents [{"path":"key","issue":"missing"},{"path":"process_list","issue":"missing"},{"path":"value","issue":"missing"}]
+MessageInfo [{"path":"messages","issue":"empty"}]
+CsGroupFightHistorys [{"path":"history","issue":"empty"}]
+BuyBox [{"path":"items","issue":"missing"}]
+CrossArenaInfo [{"path":"rank.def_heros_1","issue":"empty"},{"path":"rank.def_heros_2","issue":"empty"},{"path":"rank.def_heros_3","issue":"empty"}]
+ShopInfo [{"path":"playerShop.discount_info","issue":"empty"}]
+DarkArenaInfo [{"path":"rank.def_heros_1","issue":"empty"},{"path":"rank.def_heros_2","issue":"empty"},{"path":"rank.def_heros_3","issue":"empty"}]
+CrossDarkArenaInfo [{"path":"rank.def_heros_1","issue":"empty"},{"path":"rank.def_heros_2","issue":"empty"},{"path":"rank.def_heros_3","issue":"empty"}]
+BuySoulShopItem [{"path":"extraItems","issue":"missing"}]
+CreateOrder [{"path":"orderId","issue":"missing"}]
+CrossArenaFight [{"path":"fightData1","issue":"missing"},{"path":"useZip","issue":"missing"}]
+CrossArenaFightHistory [{"path":"history","issue":"empty"}]
+CrossArenaFightHistoryInfo [{"path":"history.fight_data","issue":"empty"}]
+CrossBossFight [{"path":"fightData","issue":"missing"},{"path":"useZip","issue":"missing"}]
+CrossBossRank [{"path":"ranks","issue":"empty"}]
+CrossDarkArenaFight [{"path":"useZip","issue":"missing"}]
+CrossDarkArenaFightHistory [{"path":"history","issue":"empty"}]
+CrossDarkArenaFightHistoryInfo [{"path":"history.fight_data","issue":"empty"}]
+CsGroupFightHistoryInfo [{"path":"history.fight_data","issue":"missing"}]
+CsAfterGroupFight [{"path":"fightDatas","issue":"missing"},{"path":"useZip","issue":"missing"}]
+CsGroupRank [{"path":"groups","issue":"empty"}]
+CsGroupSeasonRank [{"path":"groups","issue":"empty"}]
+GetGroupInfo [{"path":"group","issue":"missing"}]
+CsGetGroupLinuUp [{"path":"lineup","issue":"empty"}]
+GetPlayerHireEx [{"path":"hires","issue":"empty"}]
+GroupMembers [{"path":"members","issue":"empty"}]
+GroupEventLogs [{"path":"logs","issue":"empty"}]
+GetPlayerHires [{"path":"hires","issue":"empty"}]
+NinjaFightInfo [{"path":"ninjaFight.hero_info","issue":"empty"},{"path":"ninjaFight.hire_hero","issue":"empty"},{"path":"ninjaFight.hire_info","issue":"empty"},{"path":"ninjaFight.hire_key","issue":"empty"}]
+OpenNinjaFightBox [{"path":"items","issue":"missing"}]
+DarkArenaFight [{"path":"fightData1","issue":"missing"},{"path":"fightData2","issue":"missing"},{"path":"fightData3","issue":"missing"},{"path":"useZip","issue":"missing"}]
+DarkArenaFightHistory [{"path":"history","issue":"empty"}]
+DarkArenaFightHistoryInfo [{"path":"history.fight_data","issue":"missing"}]
+Secret [{"path":"secret","issue":"empty"}]
+DeleteSecret [{"path":"secret","issue":"missing"}]
+GroupApplyLogList [{"path":"logs","issue":"empty"}]
+MidnightGet [{"path":"key","issue":"empty"}]
+Get [{"path":"key","issue":"empty"}]
+ReceivedEventAward [{"path":"process_list","issue":"missing"}]
+GetChatFightData [{"path":"history","issue":"empty"},{"path":"history.fight_data","issue":"missing"}]
+GroupFightHistoryInfo [{"path":"history","issue":"empty"},{"path":"history.fight_data","issue":"missing"}]
+GroupRank [{"path":"groups","issue":"empty"}]
+UseItem [{"path":"items","issue":"missing"},{"path":"use_item_id","issue":"missing"}]
+LuckyLogs [{"path":"logs","issue":"empty"}]
+Lucky [{"path":"logs","issue":"missing"}]
+OpenNoEndTowerBox [{"path":"rewards","issue":"missing"}]
+OpenTowerBox [{"path":"item","issue":"missing"},{"path":"layer","issue":"missing"}]
+UpgradeSkill [{"path":"leftCount","issue":"missing"},{"path":"skillLv","issue":"missing"}]
+UpgradeTfSkill [{"path":"skillLv","issue":"missing"}]
+SelectTfSkill [{"path":"selTfSkill","issue":"missing"}]
+UnWearNinjaTool [{"path":"ninja_tool","issue":"missing"}]
+UpgradeNinjaTool [{"path":"items","issue":"missing"}]
+UseGiftBagCode [{"path":"items","issue":"missing"}]
+check_paths: known=109 new=0 fixed=3
+FIXED: ArenaFight:fight_data:empty
+FIXED: ArenaFight:isWin:missing
+FIXED: ArenaFightHistory:history:empty
+note: vấn đề baseline đã hết — chạy lại regress.sh --update-baseline để cập nhật
+PASS   check_paths        no new issues (109 known)
+---- check_helpers ----
+NinjaTool via updateNinjaTool EMPTY list at ninja_tool
+Hero via update MISSING prefix hero
+Hero via initUpdate MISSING prefix hero
+GetGroupInfo via warResultContent MISSING prefix group
+GetGroupInfo via warResultContent MISSING prefix group
+GetGroupInfo via warResultContent MISSING prefix group
+GetGroupInfo via warResultContent MISSING prefix group
+Beast via updateTails EMPTY list at beast
+UnWearNinjaTool via updateNinjaTool MISSING prefix ninja_tool
+UnWearNinjaTool via updateNinjaTool MISSING prefix ninja_tool
+check_helpers: known=5 new=0 fixed=2
+FIXED: DeleteSecret:secret:prefix_missing
+FIXED: Secret:secret:empty
+note: vấn đề baseline đã hết — chạy lại regress.sh --update-baseline để cập nhật
+PASS   check_helpers      no new issues (5 known)
+---- check_guards ----
+Chat guard fields missing/falsy: chat (error: Yêu cầu không hợp lệ: nội dung tin nhắn không được để trống)
+DailyGet guard fields missing/falsy: key,value 
+PlayerGroupInfo guard fields missing/falsy: playerGroup 
+Hero guard fields missing/falsy: hero (error: Ninja này không có trong tài khoản của bạn)
+ArenaFight guard fields missing/falsy: skipReply 
+CrossArenaFight guard fields missing/falsy: local_fight (error: Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường)
+CrossReceiceDarkArenaRecordPoint guard fields missing/falsy: point 
+CrossArenaInfo guard fields missing/falsy: fightCount 
+CsGroupFightStatus guard fields missing/falsy: status 
+GetAllEvents guard fields missing/falsy: key 
+GetAllEventsProcess guard fields missing/falsy: key 
+Get guard fields missing/falsy: key,value 
+MidnightGet guard fields missing/falsy: key 
+BuyBox guard fields missing/falsy: items (error: Rương này không tồn tại)
+DarkArenaFight guard fields missing/falsy: local_fight (error: Chưa đủ cấp đội để vào Lôi Đài Kage (cần 52))
+DarkArenaInfo guard fields missing/falsy: fightCount,lastFightTime 
+ReceiceDarkArenaRecordPoint guard fields missing/falsy: point 
+?EmbattlePanel.js (dynamic cmd) guards: sign
+Login guard fields missing/falsy: roles (error: Phiên đăng nhập không hợp lệ)
+CrossDarkArenaFight guard fields missing/falsy: local_fight (error: Chưa tìm thấy đối thủ này trong bảng xếp hạng Đấu Trường)
+CrossDarkArenaInfo guard fields missing/falsy: fightCount,lastFightTime 
+commands with failing guards: 20
+check_guards: known=24 new=0 fixed=0
+PASS   check_guards       no new issues (24 known)
+---- starter_data ----
+starter_match --check: 16 ô, lệch 0
+starter_build --check: /home/minhnq03/Downloads/ninja-worktrees/j131/work/server/data/starter.json khớp bảng so ảnh
+PASS   starter_data       starter_build --check: /home/minhnq03/Downloads/ninja-worktrees/j131/work/server/data/starter.json khớp bảng so ảnh
+---- shape_audit ----
+
+shape_audit: 95 lệnh, 176 đường dẫn, 15 luật dạng — mọi dạng khớp client
+PASS   shape_audit        95 lệnh, 176 đường dẫn, 15 luật dạng
+---- listener_shape_audit ----
+note  không tạo được bang: {"code":18003,"msg":"Chưa đủ cấp đội để mở bang hội (cần 30)"}
+
+listener_shape_audit: 242 chỗ đọc sâu không guard / 140 đường dẫn / 41 lệnh nghe; 76 lượt gọi (tài khoản mới + có bang)
+listener_shape_audit: XANH — mọi đường dẫn client đọc thẳng đều có dữ liệu
+PASS   listener_shape_audit 140 đường dẫn / 41 lệnh nghe sạch
+---- listener_shape_deep ----
+listener_shape_deep: 572 chỗ đọc sâu không guard / 68 lệnh / 505 file client/src; 187 file có listener, 251 lệnh nghe; 907 scope đã đi; 136 lần vào ctor, 686 lần vào hàm thành viên
+BattleInfo point.point — client/src/modules/war/JoinWarView.js:165
+BattleInfo targetPoint.point — client/src/modules/war/JoinWarView.js:174
+~BattlePassInfo season.end — client/src/MainScene.js:3110
+~BattlePassInfo season.xpPerLevel — client/src/MainScene.js:3109
+~BattlePassInfo season.xpPerLevel — client/src/MainScene.js:3161
+~BattlePassInfo tiers.[].[] — client/src/MainScene.js:3209
+Beast beast.beast_id — client/src/modules/tails/TailsUpgrade.js:524
+Beast beast.beast_id — client/src/modules/tails/TailsUpgrade.js:525
+Beast beast.beast_id — client/src/modules/tails/TailsUpgrade.js:526
+Beast beast.beast_id — client/src/modules/tails/TailsUpgrade.js:528
+Beast beast.exp — client/src/modules/tails/TailsUpgrade.js:526
+Beast beast.lv — client/src/modules/tails/TailsUpgrade.js:524
+Beast beast.lv — client/src/modules/tails/TailsUpgrade.js:525
+BestMatchGroups groups.[].icon — client/src/modules/union/JoinUnionItemRender.js:26
+BestMatchGroups groups.[].id — client/src/modules/union/JoinUnionItemRender.js:98
+BestMatchGroups groups.[].id — client/src/modules/union/JoinUnionItemRender.js:119
+BestMatchGroups groups.[].min_lv — client/src/modules/union/JoinUnionItemRender.js:32
+BestMatchGroups groups.[].name — client/src/modules/union/JoinUnionItemRender.js:29
+BestMatchGroups groups.[].notice.length — client/src/modules/union/JoinUnionItemRender.js:35
+BestMatchGroups groups.[].notice.substring — client/src/modules/union/JoinUnionItemRender.js:36
+…  còn 552 dòng, chạy lại với --dump để in đủ
+note  3 chỗ đọc luật CŨ coi là guarded (có `?` cùng dòng) nhưng luật MỚI thì KHÔNG (điều kiện ternary không test tới prefix): Secret data.id — client/src/baseModel/Player.js:638 | BattlePassInfo data.season.xpPerLevel — client/src/MainScene.js:3109 | BattlePassInfo data.season.end — client/src/MainScene.js:3110
+verify OK  CrossArenaAllRankInfo [].data.icon — client/src/modules/crossPK/CrossPKMainViewItem.js:31   (chuỗi: client/src/modules/crossPK/CrossPKMainView.js:79 this.initBg() → client/src/modules/crossPK/CrossPKMainView.js:151 this.initScorll() → client/src/modules/crossPK/CrossPKMainView.js:245 new CrossPKMainViewItem() → client/src/modules/crossPK/CrossPKMainViewItem.js:31 info)
+listener_shape_deep: VERIFY OK — bắt được CrossPKMainViewItem đọc `data.data.icon` từ CrossArenaAllRankInfo (J117).
+listener_shape_deep --ws: 490 đường dẫn / 56 lệnh gọi, 0 ĐỎ (11 lệnh bỏ qua: timeout/lỗi) (1 lệnh trả rỗng HỢP LỆ theo client, bỏ qua)
+PASS   listener_shape_deep 490 đường dẫn / 56 lệnh gọi, 0 ĐỎ
+---- delta_audit ----
+PASS  BuyGoods2 [2001]  attr.gold +10000, attr.stone -10, S.goods2Count +1, _g2_2001 +1
+PASS  BuyGoods2 [2001]  attr.gold +20000, attr.stone -10, S.goods2Count +1, _g2_2001 +1
+PASS  BuyGoods2 [1001]  attr.stone -75, attr.sp +75, S.goods2Count +1
+PASS  BuyGoods2 [3001]  attr.stone -50, S.arena +1, S.goods2Count +1, _arena_fights -5
+PASS  BuyGoods2 [9101]  attr.stone -20, S.goods2Count +1, _skill_points +20
+PASS  BuyGoods2 [12001]  attr.stone -100, S.goods2Count +1, _dark_fights -3
+PASS  BuyShopGoods "(auto)"  attr.gold -50000, equip.20102 +20
+PASS  SellItem [10010,1]  attr.gold +300, item.10010 -1
+PASS  SellEquip [20001,1]  attr.gold +100, equip.20001 -1
+PASS  SellManyItems ["10010"]  attr.gold +900, item.10010 -3
+PASS  BuyBox [1,1]  hero.10250.hero_id +10250, hero.10250.lv +1, hero.10250.quality +1, hero.10250.skill_1_lv +1
+PASS  BuyBox [2,1]  hero.10020.hero_id +10020, hero.10020.lv +1, hero.10020.quality +1, hero.10020.skill_1_lv +1
+PASS  SignIn []  attr.stone +100
+PASS  ReadMessage [1]  attr.gold +1000000, attr.stone +1000
+PASS  ReceiveAchievement [10001]  attr.stone +20
+PASS  ReceivedEventAward "(auto)"  item.10490 +10, item.20120 +10
+PASS  ReceivedEventAward "(auto)"  item.10490 +20, item.20120 +20
+PASS  ReceivedEventAward "(auto)"  item.10490 +40, item.20120 +40
+PASS  ReceivedEventAward "(auto)"  item.10490 +60, item.20120 +60
+PASS  ReceivedEventAward "(auto)"  item.10490 +80, item.20120 +80
+PASS  ReceivedEventAward "(auto)"  item.10490 +100, item.20120 +100
+PASS  ReceivedEventAward "(auto)"  item.20 +1, item.10490 +120, item.20120 +120
+PASS  ReceivedEventAward "(auto)"  item.21 +1, item.10140 +500, item.10430 +100
+PASS  ReceivedEventAward "(auto)"  item.22 +1, item.10140 +1000, item.10430 +200
+PASS  ReceivedEventAward "(auto)"  item.23 +1, item.10140 +1500, item.10430 +300
+PASS  ReceivedEventAward "(auto)"  item.24 +1, item.10140 +2000, item.10430 +400
+PASS  ReceivedEventAward "(auto)"  item.25 +1, item.10140 +2500, item.10430 +500
+PASS  ReceivedEventAward "(auto)"  item.10430 -100, item.11010 +10
+PASS  ReceivedEventAward "(auto)"  item.10430 -10, item.11010 +1
+PASS  ReceivedEventAward "(auto)"  attr.stone -10000, item.11020 +10
+PASS  ReceivedEventAward "(auto)"  attr.stone -1000, item.11020 +1
+PASS  ReceivedEventAward "(auto)"  attr.stone -100000, item.10470 +5
+PASS  ReceivedEventAward "(auto)"  attr.stone -20000, item.10470 +1
+PASS  ReceivedEventAward "(auto)"  attr.stone -100000, item.10430 +25
+PASS  ReceivedEventAward "(auto)"  attr.stone -20000, item.10430 +5
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.21050 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.21050 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.21030 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.21030 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.21010 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.21010 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20990 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20990 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20980 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20980 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20950 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20950 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20920 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20920 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20910 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20910 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20890 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20890 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20870 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20870 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20850 -10
+PASS  ReceivedEventAward "(auto)"  item.10430 +25, item.20850 -50
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31604 -5
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31602 -5
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31605 -5
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31603 -5
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31601 -5
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.20850 -100
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31604 -500
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31602 -500
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31605 -500
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31603 -500
+PASS  ReceivedEventAward "(auto)"  item.10430 +5, item.31601 -500
+PASS  ReceivedEventAward "(auto)"  item.10140 -1000, item.10430 +50
+PASS  ReceivedEventAward "(auto)"  item.10050 -10000, item.10140 +20
+PASS  ReceivedEventAward "(auto)"  item.10140 +20, item.10210 -1000
+PASS  ReceivedEventAward "(auto)"  item.10210 +20, item.10220 -1000
+PASS  ReceivedEventAward "(auto)"  item.10210 +20, item.10230 -1000
+PASS  ReceivedEventAward "(auto)"  attr.stone +200, item.20020 +1
+PASS  ReceivedEventAward "(auto)"  attr.gold +200000, item.20020 +1
+PASS  ReceivedEventAward "(auto)"  item.10490 +20, item.20020 +1
+PASS  ReceivedEventAward "(auto)"  item.10220 +20, item.20020 +1
+PASS  ReceivedEventAward "(auto)"  item.10460 +200, item.20020 +1
+PASS  ReceivedEventAward "(auto)"  item.10210 +20, item.20020 +2
+PASS  ReceivedEventAward "(auto)"  item.10140 +20, item.20020 +3
+PASS  ReceivedEventAward "(auto)"  attr.sp +30
+PASS  ReceivedEventAward "(auto)"  item.10020 +2
+PASS  ReceivedEventAward "(auto)"  attr.arena_point +20, item.10010 +2
+PASS  ReceivedEventAward "(auto)"  attr.stone +150
+PASS  ReceivedEventAward "(auto)"  attr.stone +50
+PASS  ReceivedEventAward "(auto)"  attr.gold +50000
+PASS  ReceivedEventAward "(auto)"  attr.stone +100
+PASS  ReceivedEventAward "(auto)"  item.10020 +1
+PASS  ReceivedEventAward "(auto)"  attr.stone +200
+PASS  ReceivedEventAward "(auto)"  attr.gold +50000
+PASS  ReceivedEventAward "(auto)"  attr.gold +1000000, attr.stone +1000, item.180 +1, item.10140 +1
+PASS  ReceivedEventAward "(auto)"  attr.gold +4000000, attr.stone +4000, item.180 +1, item.10140 +4
+PASS  ReceivedEventAward "(auto)"  attr.gold +5000000, attr.stone +5000, item.180 +1, item.10140 +5
+PASS  ReceivedEventAward "(auto)"  attr.gold +10000000, attr.stone +10000, item.10140 +10, item.10210 +10
+PASS  ReceivedEventAward "(auto)"  attr.gold +30000000, attr.stone +30000, item.10140 +30, item.10210 +30
+PASS  ReceivedEventAward "(auto)"  attr.gold +60000000, attr.stone +60000, item.10140 +60, item.10210 +60
+PASS  ReceivedEventAward "(auto)"  attr.gold +100000000, attr.stone +100000, item.10140 +100, item.10210 +100
+PASS  ReceivedEventAward "(auto)"  attr.gold +150000000, attr.stone +150000, item.10140 +150, item.10210 +150
+PASS  ReceivedEventAward "(auto)"  attr.gold +250000000, attr.stone +250000, item.10140 +250, item.10210 +250
+PASS  ReceivedEventAward "(auto)"  attr.gold +400000000, attr.stone +400000, item.10140 +400, item.10210 +400
+PASS  ReceivedEventAward "(auto)"  item.10150 -100, item.10430 +1
+PASS  DailyTaskAward [0]  attr.stone +2000, item.10140 +15, S.goods2Count +1, _g2_2001 -1
+PASS  BattlePassClaim [1,"free"]  attr.gold +10000
+PASS  GuildDonate ["gold"]  attr.gold -100000, S.arena +1
+PASS  GroupSetting [20806,2,40]  _guild_settings +1
+PASS  Lucky [9101,1,1]  attr.gold -999999, item.10230 +50
+PASS  FiveStar []  equip.20001 +2
+PASS  Sweep [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.stone -5, attr.sp -6
+PASS  SweepSpecial [50011,1,1]  attr.team_exp +6, attr.gold +500, attr.stone -100, attr.sp -6
+PASS  SchoolSweep [4]  attr.stone -100, _secrets +1
+PASS  CompleteSchoolWithoutFight [1]  attr.gold -10000, item.50010 +2
+PASS  OpenNoEndTowerBox [10]  attr.gold +75000, attr.stone +125, item.10030 +120
+PASS  ResetChapter [50011,1]  attr.stone -10
+PASS  UpgradeSkill "(auto)"  attr.gold -500, hero.10070.skill_1_lv +1, hero.10070.hp +963, hero.10070.atk +45
+PASS  UseItem "(auto)"  item.10010 -1, hero.10070.lv +3, hero.10070.exp +30, hero.10070.hp +321
+PASS  LearnEquip "(auto)"  equip.20001 -1, hero.10070.equip_1 +20001, hero.10070.hp +2083, hero.10070.atk +100
+PASS  UpgradeQuality [10070]  hero.10070.quality +1, hero.10070.skill_2_lv +1, hero.10070.equip_1 -20001, hero.10070.equip_2 -20001
+PASS  UpgradeTfSkill "(auto)"  attr.gold -10000000, item.20010 -100, hero.10010.skill_11_lv +1
+PASS  WearNinjaTool "(auto)"  tool.100001 -1, hero.10070.ninja_tool_1 +100001
+PASS  UnWearNinjaTool "(auto)"  tool.100001 +1, hero.10070.ninja_tool_1 -100001
+PASS  UpgradeNinjaTool "(auto)"  attr.gold -500000, attr.stone -50, tool.100001 -3, tool.100002 +2
+PASS  UpgradeGem "(auto)"  attr.gold -20, equip.20101 -3, equip.30101 +1
+PASS  SelectTfSkill "(auto)"  hero.10010.sel_tf_skill +40011
+PASS  SpInfo []  attr.sp +3
+PASS  ChangeIcon "(auto)"  attr.icon +10
+PASS  CreateRole ["Ninja Mới"]  _name +1
+PASS  CreateRole ["Ninja Khác"]  attr.stone -100, _name +1
+PASS  UpgradeBeastByStone "(auto)"  attr.stone -500, beast.10070.30001.lv +6, beast.10070.30001.exp +800
+PASS  UpgradeBeastByEquip "(auto)"  attr.gold -2000, equip.20001 -2, beast.10070.30001.exp +20
+PASS  BuySoulShopItem [10010,1,1]  item.10210 +3, item.20010 +20
+PASS  BuyWorldChatCount []  attr.stone -50
+PASS  RefreshTask [1]  attr.gold -50000
+PASS  AfterFight "(auto)"  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +1
+PASS  AfterSpecialFight "(auto)"  attr.team_exp +6, attr.gold +500, attr.sp -6, equip.20001 +1
+PASS  AfterSchoolFight "(auto)"  item.50010 +2
+PASS  AfterPlunderTreasure "(auto)"  attr.gold +17500, attr.stone +5, item.10210 +10, item.40010 +5
+PASS  ArenaFight "(auto)"  S.arena +1, _arena_fights +1, _arena_cd +1794132257, _cross_cd +1794132257
+PASS  ArenaFightReport "(auto)"  S.arena +1
+PASS  ArenaFightReport "(auto)"  
+PASS  ClearArenaFightCD []  
+PASS  ClearArenaFightCD []  attr.stone -50, _arena_cd -1794132257, _cross_cd -1794132257
+PASS  OpenTowerBox [1]  item.10010 +9, item.30901 +9, item.31001 +9, item.31002 +9
+PASS  OpenNinjaFightBox [1]  attr.gold +5000
+PASS  SearchTreasure []  attr.gold -200
+PASS  SweepNinja []  attr.gold +27500, attr.ninja_point +325, item.30401 +3, item.30402 +3
+PASS  TaskSweep []  attr.team_lv +1, attr.gold +10000, attr.stone -50, attr.sp +4
+PASS  ClearDarkArenaFightCD []  
+PASS  CrossClearArenaFightCD []  
+PASS  CrossClearArenaFightCD []  attr.stone -50, _arena_cd -1794132257, _cross_cd -1794132257
+PASS  CrossClearDarkArenaFightCD []  
+PASS  CrossClearDarkArenaFightCD []  attr.stone -100, _cross_dark_cd -1794132257
+PASS  GetLvReward [1]  
+PASS  UseGiftBagCode ["TEST"]  
+PASS  UpgradeSecret [1,"2"]  _secrets +1
+PASS  WearSecret "(auto)"  _secrets +1
+PASS  UnWearSecret [1]  _secrets +1
+PASS  SwapSecrets "(auto)"  _secrets +1
+PASS  UpgradeBaMen [1]  
+PASS  Chat [0,"",0,"xin chào thế giới"]  _chats +1
+PASS  LsvChatSend ["alô"]  _chats +1, _lsv +1
+PASS  AddBlack [12345,10010,30,"Người chơi xấu"]  _blacks +1
+PASS  RemoveFromBlack [12345]  _blacks -1
+PASS  ChangeFrame "(auto)"  attr.icon +1000000
+PASS  SetArenaLineup [1,"10070,10010"]  S.arena +1, _lineups_1 +2
+PASS  SetArenaLineup [2,"10010"]  S.arena +1, _lineups_2 +1
+PASS  SetDarkArenaLineup [1,"10070,10010"]  S.arena +1, _dark_lineups_1 +2
+PASS  ReceiceDarkArenaRecordPoint []  attr.dark_arena_point +500
+PASS  CrossSetArenaLineup [2,"10070","10010",""]  S.arena +1, _cross_lineups_2 +2
+PASS  CrossSetDarkArenaLineup [1,"10070","",""]  S.arena +1, _cross_dark_lineups_1 +1
+PASS  UnlockBreast "(auto)"  item.20070 -20, hero.10070.beast +1, beast.10070.30001.lv +1
+PASS  SetGroupFightLineup "(auto)"  _group_lineup +1
+PASS  SetGroupFightLineupEx "(auto)"  _group_lineup +1
+PASS  CsSetGroupFightLineup "(auto)"  _group_lineup +1
+PASS  ReceiveFirstRecharge []  attr.gold +5000000, attr.stone +5000, attr.sp +500, attr.had_recharge_gift +1
+PASS  ReceiveVipGiftBag [5]  item.20130 +30
+PASS  CreateGroup [1]  
+PASS  ApplyGroup [1]  
+PASS  CancelApplyGroup [1]  
+PASS  ExitGroup [1]  
+PASS  ExtendGroupBoss [1]  
+PASS  SetGroupNotice [1]  
+PASS  SetGroupRole [1]  
+PASS  TransferBoss [1]  
+PASS  Worship [1]  
+PASS  ReceiveWorship [1]  
+PASS  GetWorShipGold [1]  
+PASS  CreateOrder [1]  
+PASS  RechargeSuccess [1]  
+PASS  HeroRecall [1]  
+PASS  ResetTreasureLinneup [1]  
+PASS  NoEndSkipLayer [1]  
+PASS  DeleteSecret [1]  
+PASS  Registration [1]  
+PASS  CsRegistration [1]  
+PASS  GetGroupInfo [1]  
+PASS  GroupFightInfo []  
+PASS  CsGroupFightInfo []  
+PASS  BattleInfo []  
+PASS  CsBattleInfo []  
+PASS  LimitedArenaInfo []  
+PASS  LimitedArenaLineup []  
+PASS  LimitedArenaFight []  
+PASS  LimitedArenaOpponents []  
+PASS  LimitedArenaHistory []  
+PASS  LimitedArenaRank []  
+PASS  LimitedArenaBuyFights []  
+PASS  LimitedArenaClearCD []  
+PASS  AduitGroupApplyLog [1,1]  
+
+===== NHÓM HANDLER (bắt buộc: mỗi handler đúng 1 nhóm) =====
+(a) có case kiểm delta theo config : 111
+(b) READ_ONLY (tự kiểm không đổi)  : 123  (đã kiểm 123/123 đạt)
+(c) EXEMPT kèm lý do              : 43  (đã gọi 43/43 đạt, 17 no-op có lý do trong NOOP_OK)
+tổng handler hiệu lực             : 277  (a+b+c = 277)
+
+delta_audit: 208/208 case PASS, 123/123 READ_ONLY PASS, 43/43 EXEMPT PASS, 277 handler phủ đủ
+KẾT QUẢ: PASS
+PASS   delta_audit        208/208 case PASS, 277 handler phủ đủ: mọi handler hiệu lực đúng 1 nhóm, số đổi đúng config
+---- new_account_audit ----
+ok   BattleInfo — lỗi đúng (dữ liệu trận bang chiến chưa model — trả lỗi tiếng Việt thay vì {})
+ok   CsBattleInfo — lỗi đúng (dữ liệu trận bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {})
+ok   CsGroupFightInfo — lỗi đúng (bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {})
+ok   GetGroupInfo — lỗi đúng (thông tin bang hội chưa model)
+ok   GetLvReward — lỗi đúng (quà cấp chưa model)
+ok   GetPlayerId — từ chối đúng lý do
+ok   GetWorShipGold — lỗi đúng (thờ thần chưa model)
+ok   GroupFightInfo — lỗi đúng (bang chiến chưa model — trả lỗi tiếng Việt thay vì {} gây lỗi listener)
+ok   LimitedArenaInfo — lỗi đúng (Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt thay vì {})
+ok   TreasureInfo — lỗi đúng (chưa có cứ điểm nào để xem — id lạ phải báo lỗi, không bịa mỏ)
+
+đã gọi 135/135 lệnh đọc trạng thái (62 lệnh có kỳ vọng riêng, 68 lệnh dữ liệu NPC/cấu hình)
+đã gọi 33/33 lệnh đọc CẦN THAM SỐ (từng ninja, từng vật phẩm/nhẫn trong túi)
+ok   mở Vĩ thú khi chưa có hồn — "Không đủ hồn Ninja (cần 20)"
+ok   DugTreasure — cứ điểm của mình: tên thật, lv 1, chiến lực 165, đội thủ Lv.1
+ok   LsvChatSend — dòng chat của mình: tên thật, lv 1, VIP 8
+ok   mở Vĩ thú với 20 hồn — mở 1 vĩ thú
+ok   mở Vĩ thú thứ 2 khi chỉ còn 20 hồn (cần 40) — "Không đủ hồn Ninja (cần 40)"
+ok   BeastInfo sau khi mở: đúng 1 vĩ thú 30001
+
+new_account_audit: PASS — tài khoản mới không có seed nào
+PASS   new_account_audit  đã gọi 135/135 lệnh đọc trạng thái: tài khoản mới không có seed
+---- seed_groups_audit ----
+ok   BestMatchGroups → {"groups":[],"logs":[]}
+ok   SearchGroup → {"groups":[],"logs":[]}
+ok   GroupApplyLogList → {"logs":[]}
+ok   GroupRank → {"groups":[]}
+ok   GroupResource → {}
+ok   GroupStatus → {"status":0,"cs_status":0}
+ok   GroupFightStatus → {"status":1,"change_time":1794070800}
+ok   GuildGrowthInfo → {"level":1,"maxLevel":10,"exp":0,"expRequired":1000,"fund":0,"contribution":0,"canUpgrade":false,"donations":{"gold":{"c
+ok   GetTowerLayer [0] → {"layer":{"layer":1,"has_pass":0,"heros":"[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":1005
+ok   GetTowerLayer [1] → {"layer":{"layer":1,"has_pass":0,"heros":"[{\"hero_id\":10040,\"quality\":2,\"lv\":22,\"has_awake\":0},{\"hero_id\":1005
+ok   GetTowerLayer [2] → {"layer":{"layer":2,"has_pass":0,"heros":"[{\"hero_id\":10070,\"quality\":2,\"lv\":24,\"has_awake\":0},{\"hero_id\":1008
+ok   GetNinjaPassData → {"1":0,"2":0}
+ok   TreasureInfo [0] — lỗi đúng: Không tìm thấy mỏ này
+ok   BattleInfo — lỗi đúng: Tính năng Bang chiến cần máy chủ thật — bản test này chưa hỗ trợ
+ok   NoEndTowerRank → {"ranks":[{"player_id":8,"player_name":"","player_lv":1,"icon":10070,"group_name":"","layer":0,"max_layer":0}]}
+ok   GetChapterPerDayCountMulti → {"multi":0}
+ok   GoodsInfo ["1001;2001;3001;3105"] → {"goodsId":"1001;3001;3105","buyCount":"2,0,0","goods":[{"category":1,"name":"$4.95 Siêu giảm giá","price_type":3,"price
+ok   GetSoulShopInfo → {"heroIds":[10010,10020,10030,10040,10050,10060,10070,10080,10090,10100,10110,10120],"buyedHeroIds":[],"boxIds":{"1":420
+KNOWN LuckyInfo.luckys có 3 vòng quay — dữ liệu mock tự chế, đã ghi lucky_wheel.md:34
+ok   LuckyInfo → {"luckys":{"9101":{"id":9101,"name":"Gold Roulette;Quay bằng vàng hoặc kim cương","descble":"Mỗi lượt quay nhận ngẫu nhi
+ok   ChatMessage → {"chats":[]}
+ok   LsvChatHistory → {"chats":[{"id":1,"player_id":7,"player_name":"","player_icon":10070,"player_lv":1,"player_vip":8,"vip_lv":8,"msg":"chào
+KNOWN PlayerDarkArenaInfo trả đội hình NPC (lv 50/quality 17) — dữ liệu đối thủ, đúng đặc tả; id lạ nay trả lỗi
+ok   PlayerDarkArenaInfo [800001] → {"fighter_id":800001,"player_id":800001,"player_name":"Orochi Suzuki","player_lv":52,"icon":10040,"rank":1,"server_id":1
+ok   MatcDarkhFighters → {"1":{"fighter_id":800091,"player_id":800091,"player_name":"Kondou Kiuchi","player_lv":52,"icon":10040,"rank":91,"server
+ok   MatchFighters → {"2146":{"fighter_id":902146,"player_id":902146,"player_name":"Nakagawa Hanada","player_lv":11,"icon":10270,"fight_value
+KNOWN OpponentInfo group.level=5, member_count=20 — bang ĐỐI THỦ NPC, không phải bang của tài khoản mới
+ok   OpponentInfo → {"opponent":[],"group":{"id":9001,"name":"Làng Cát","level":5,"member_count":20,"power":1500000,"leader_name":"Kazekage"
+ok   ServerInfo → {"playerInfo":{"PLAYER_ACHIEVEMENT_0":0,"ARENA_BEAST_RANK":2945},"serverInfo":{"id":1,"name":"S1 Làng Lá"}}
+
+gọi 26 lệnh đọc của 6 nhóm (phần new_account_audit chưa phủ)
+seed_groups_audit: PASS — 24/26 lệnh sạch, 0 KNOWN-BUG (đã ghi đặc tả, chưa sửa)
+PASS   seed_groups_audit  PASS — 24/26 lệnh sạch (6 nhóm còn lại của loại seed)
+---- seed_notown ----
+FIXED: CrossArenaAllRankInfo:110.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:110.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:130.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:150.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:170.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:190.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:210.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:230.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:70.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossArenaAllRankInfo:90.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:110.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:130.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:150.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:170.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:190.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:210.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:230.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:70.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.0.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.0.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.1.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.1.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.2.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.2.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.3.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.3.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.4.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.4.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.5.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.5.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.6.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.6.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.7.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.7.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.8.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.8.team_num (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.9.rank (đã hết — chạy --update-baseline)
+FIXED: CrossDarkArenaAllRankInfo:90.ranks.9.team_num (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.0.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.1.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.10.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.11.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.12.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.13.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.14.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.15.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.16.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.17.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.18.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.19.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.2.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.20.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.21.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.22.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.23.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.3.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.4.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.5.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.6.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.7.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.8.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4003001.9.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.0.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.1.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.10.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.11.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.12.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.13.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.14.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.15.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.16.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.17.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.18.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.19.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.2.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.20.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.21.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.22.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.23.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.3.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.4.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.5.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.6.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.7.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.8.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.4004001.9.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.0.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.1.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.10.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.11.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.12.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.13.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.14.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.15.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.16.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.17.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.18.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.19.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.2.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.20.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.21.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.22.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.23.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.3.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.4.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.5.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.6.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.7.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.8.item_amount (đã hết — chạy --update-baseline)
+FIXED: LuckyInfo:items.9101.9.item_amount (đã hết — chạy --update-baseline)
+seed_notown_scan: PASS — 68 lệnh NOT_OWN, 0 mục mới (known=10939)
+PASS   seed_notown        PASS — 68 lệnh NOT_OWN, 0 mục mới (known=10939
+---- side_effect_audit ----
+PASS  (A2) 22 nhiệm vụ ngày trong ConfigData: 15 type có dòng TABLE tăng, 7 type miễn có lý do, 0 type bị bỏ quên
+PASS  (A) 277 handler hiệu lực: 23 lệnh có hiệu ứng phụ (TABLE, 25 dòng), 255 lệnh không đụng bộ đếm (đã gọi thử), 0 hook lén
+PASS  Login (Login) → nhiệm vụ ngày {}, Hoạt động {"108001":1,"108002":1,"108003":1,"108004":1,"108005":1,"108006":1,"108007":1}
+PASS  BuyBox/open (BuyBox) → nhiệm vụ ngày {"2":1}, Hoạt động {}
+PASS  BuyBox/ten (BuyBox) → nhiệm vụ ngày {"2":1}, Hoạt động {"1000002":1,"1060001":1800}
+PASS  UseItem (UseItem) → nhiệm vụ ngày {}, Hoạt động {"1000003":1}
+PASS  BuyGoods2/gold (BuyGoods2) → nhiệm vụ ngày {"14":1}, Hoạt động {"1020001":1,"1060001":10}
+PASS  BuyGoods2/sp (BuyGoods2) → nhiệm vụ ngày {}, Hoạt động {"1010001":1,"1060001":75}
+PASS  ArenaFight (ArenaFight) → nhiệm vụ ngày {"8":1}, Hoạt động {"1050001":1}
+PASS  Lucky (Lucky) → nhiệm vụ ngày {}, Hoạt động {"1000001":1,"1070001":999999}
+PASS  AfterNinjaFight (AfterNinjaFight) → nhiệm vụ ngày {"11":1}, Hoạt động {}
+PASS  SweepNinja (SweepNinja) → nhiệm vụ ngày {"11":1}, Hoạt động {"1060001":50}
+PASS  DugTreasure (DugTreasure) → nhiệm vụ ngày {"16":1}, Hoạt động {}
+PASS  AfterPlunderTreasure (AfterPlunderTreasure) → nhiệm vụ ngày {}, Hoạt động {"1000004":1}
+PASS  AfterNoEndTowerFight (AfterNoEndTowerFight) → nhiệm vụ ngày {"20":1}, Hoạt động {}
+PASS  AfterSchoolFight (AfterSchoolFight) → nhiệm vụ ngày {}, Hoạt động {"1040001":1}
+PASS  CompleteSchoolWithoutFight (CompleteSchoolWithoutFight) → nhiệm vụ ngày {}, Hoạt động {"1040001":1,"1070001":10000}
+PASS  SchoolSweep (SchoolSweep) → nhiệm vụ ngày {}, Hoạt động {"1040001":1,"1060001":100}
+PASS  AfterFight (AfterFight) → nhiệm vụ ngày {"3":1}, Hoạt động {}
+SKIP  AfterSpecialFight (AfterSpecialFight): ải đặc biệt (difficult 4/5/8) có chapter.lv_limit nhỏ nhất 14 (55041) ⇒ tài khoản mới Lv.1 không vào được (TrainChooseItem.js:54-62); luật 3 sao/10 vé 40010/lượt/CD kiểm ở tests/t11_fight_rules.js
+PASS  Sweep (Sweep) → nhiệm vụ ngày {"3":2}, Hoạt động {"1060001":10}
+SKIP  SweepSpecial (SweepSpecial): ải đặc biệt (difficult 4/5/8) có chapter.lv_limit nhỏ nhất 14 (55041) ⇒ tài khoản mới Lv.1 không vào được (TrainChooseItem.js:54-62); luật 3 sao/10 vé 40010/lượt/CD kiểm ở tests/t11_fight_rules.js
+PASS  UpgradeSkill (UpgradeSkill) → nhiệm vụ ngày {"7":1}, Hoạt động {"1070001":500}
+PASS  UnlockBreast (UnlockBreast) → nhiệm vụ ngày {"10":1}, Hoạt động {}
+PASS  UpgradeBeastByEquip (UpgradeBeastByEquip) → nhiệm vụ ngày {"10":1}, Hoạt động {"1070001":1000}
+PASS  UpgradeBeastByStone (UpgradeBeastByStone) → nhiệm vụ ngày {"10":1}, Hoạt động {"1060001":500}
+SKIP  SetHire (SetHire): cần bang hội (cấp đội 30) — kiểm đầu-cuối ở tests/t29b_daily_tasks.js (ca "thuê ninja ở bang")
+PASS  (C) Hoạt động: 104 sự kiện đang mở — mọi types đều có lệnh tăng (bảng TABLE) hoặc lý do miễn
+PASS  bảng TABLE phủ đủ 22 nhóm hành động đặc tả bắt buộc
+
+(a) lệnh có hiệu ứng phụ (TABLE)  : 25 dòng
+(b) lệnh không đụng bộ đếm        : 255 handler (đã gọi thử, 0 hook lén)
+(c) EXEMPT kèm lý do              : 11 (ghi trong NO_COUNTER_WHY của audit)
+tổng handler hiệu lực             : 277
+
+kiểm qua WebSocket: 22/22 dòng TABLE đạt, 3 SKIP có lý do
+KẾT QUẢ: PASS
+PASS   side_effect_audit  25 dòng trong bảng, kiểm qua WebSocket: 22/22 dòng bảng chạy qua WS đạt, 0 hook lén
+---- isolation_audit ----
+isolation_audit: 5438 lệnh trên A, 596 probe x B/C/D (không ổn định, bỏ qua: CrossMatcDarkhFighters, CrossMatchArenaFighters, MatcDarkhFighters, MatchFighters, PlayerArenaInfo)
+A tự thấy thay đổi ở 243 probe; B thấy dữ liệu chung server: ChatMessage, LsvChatHistory, BestMatchGroups, GroupRank
+KẾT QUẢ: PASS — B/S1, C/S2, D không bị A làm đổi (đối chứng rò rỉ bị bắt)
+PASS   isolation_audit    5438 lệnh trên A, 596 probe: B/S1, C/S2, D độc lập
+---- check_persist ----
+handler đổi state của nhân vật khác: handlers/zz_arena.js (editOther/markDirty)
+handler tự truy cập DB: 0 file
+KẾT QUẢ: PASS — không có handler nào đổi nhân vật khác mà không ghi, không handler nào tự ghi DB
+PASS   check_persist      handler đổi state của nhân vật khác: handlers/zz_arena.js (editOther/markDirty)
+---- persist_bench ----
+nhân vật mới:              0.0161 ms/lệnh   (heroes 1, items 3, equips 13, json 2 KB)
+túi đầy:                   0.9841 ms/lệnh   (heroes 193, items 588, equips 186, json 126 KB)
+
+KẾT LUẬN: PASS — capture() dưới 2 ms/lệnh cho cả nhân vật mới và túi đầy
+PASS   persist_bench      capture() túi đầy:                   0.9841 ms/lệnh
+---- err_test ----
+error at top: {"code":45012,"msg":"Bạn đã dùng hết lượt nhận EXP Battle Pass"} | data keys: 0
+PASS   err_test           handler error reaches pkg.error
+---- buybox_test ----
+{"func_name":"BuyBox","data":{"items":[{"type":3,"item_id":10250,"amount":1}]}}
+PASS   buybox_test        BuyBox reply ok
+---- robustness ----
+handlers: 277 throws: 0
+PASS   robustness         0 handler throws
+---- stuck_audit ----
+client sends 248 lệnh; mock có 277 handler
+SKIP  GMSendCrossGroupFightSeasonRankAward — lệnh GM liên server, đã đóng
+SKIP  Login — index.js xử lý riêng (session -> nhân vật Postgres), không nằm trong bảng handler
+SKIP  LsvChatReplay — phát lại đoạn chat = dữ liệu ghi âm, mock không có; client không chờ
+SKIP  SetCsGroupFightStatus — đấu bang liên server đã đóng (CrossServerStatus guild_war enabled:false, handlers/zzz_cross_arena.js)
+cặp Before*/After* client dùng: NinjaFight, NoEndTowerFight, PlunderTreasure, SchoolFight, TaskFight, TowerFight, Fight, SpecialFight
+HANDOFF modules/guide/NewChapter.js -> modules/login/LoginLogic.js (bỏ qua phim mở đầu -> LoginLogic.initPlayerStart())
+HANDOFF modules/guide/NewbieGuide.js -> modules/login/LoginLogic.js (hết đoạn phim hướng dẫn -> LoginLogic.initPlayerStart())
+HANDOFF modules/treasureBox/TreasurePopup.js -> modules/treasureBox/TreasureBoxView.js (mua lại -> BuyBox, listener TreasureBoxView.js:179 xoá loading)
+file có Loading.add mà không ai xoá loading: 0
+reply đúng 1 lần: 248/248 lệnh
+reply trùng lặp: 0
+
+stuck_audit: PASS
+PASS   stuck_audit        reply đúng 1 lần: 248/248 lệnh
+---- state_audit ----
+cờ trạng thái tạm khai báo trong server/live_state.js: 7
+key S.misc phân loại: 57 (dùng thật 57)
+listener After* trong FightScene.js: 7
+PASS  (trạng thái × đường thoát) = 40 cặp, vào lại được mọi chế độ: 440/440
+PASS  sang ngày mới: lượt Đấu Trường đã đánh về 0 (dùng lại được)
+PASS  sang ngày mới: bộ đếm mua goods2 về 0
+
+state_audit: PASS
+PASS   state_audit        PASS  (trạng thái × đường thoát) = 40 cặp, vào lại được mọi chế độ: 440/440
+---- error_audit ----
+error object ngoài catalogue: 5 (đều có lý do: index.js, admin_notify.js)
+err_code ngoài catalogue: 2 (chỉ /auth: index.js)
+PASS  mã lỗi catalogue: 71 (có dòng tiếng Việt trong client: 69, allowlist: 2)
+PASS  helper lý do: 102 (đều được dùng)
+PASS  câu lỗi đọc được (tiếng Việt, đúng lý do): 202 mẫu
+PASS  kịch bản thiếu tiền: 21/21 (không đủ vàng/kim cương/thể lực nói đúng loại)
+SKIP  nhận thưởng thành tựu hai lần: lần đầu đã lỗi (Chưa đáp ứng đủ điều kiện của thành tựu này)
+PASS  nhận thưởng hai lần bị từ chối đúng lý do: 2/3
+PASS  fuzz 277 lệnh × 5 bộ params: 631 reply lỗi, tất cả mã+câu đúng (0 sai)
+
+error_audit: PASS
+PASS   error_audit        PASS  fuzz 277 lệnh × 5 bộ params: 631 reply lỗi, tất cả mã+câu đúng (0 sai)
+---- fuzz_audit ----
+fuzz 288 lệnh × 17 bộ tham số biên
+kiểm tĩnh bọc lỗi client: 2 chỗ reportListenerError
+fuzz /auth: 7 api × 17 bộ tham số
+quét tĩnh câu lỗi: 0 câu không phải tiếng Việt
+fuzz_audit: 288 lệnh, 4896 ca, FAIL=0 → reports/T3q17/fuzz_audit.json
+PASS   fuzz_audit         288 lệnh, 4896 ca, 0 lỗi
+---- reward_audit ----
+quét tĩnh: 0 chỗ tự ghi túi/tiền ngoài state.js
+bảng thưởng: 34 (cách đánh số, type) từ config + events.json
+reward_audit: 288 lệnh, 4608 ca, 34 loại thưởng, FAIL=0 → reports/T3q17/reward_audit.json
+PASS   reward_audit       288 lệnh, 4608 ca, 34 loại thưởng
+---- listener_guard ----
+PASS  player.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  cdp_run.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep_deep.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep_touch.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  sweep_shapes.js đọc bộ đếm lỗi listener (không mù khi client bọc lỗi)
+PASS  trang không lỗi: bộ đếm không tăng (before 0 -> 0)
+PASS  trang không lỗi: bộ đọc KHÔNG báo lỗi (không false positive)
+PASS  reply thiếu field: bộ đếm tăng đúng 1 (before 0 -> 1)
+PASS  reply thiếu field: bộ đọc trả FAIL (công cụ không PASS giả)
+PASS  dòng tổng kết có delta=1 để ghi vào log/JSON: LISTENER_ERRORS step delta=1 total=1 | FakeReply: Cannot read properties of undefined (reading 'length')
+TỔNG: PASS (0 FAIL)
+PASS   listener_guard     11 kiểm tra (đối chứng âm: reply thiếu field -> FAIL)
+---- scan_chinese ----
+# 3 mục (3 đã có trong baseline, 0 MỚI)
+PASS   scan_chinese       # 3 mục (3 đã có trong baseline, 0 MỚI)
+---- scan_audio_assets ----
+INFO 125 hero NPC trong chapter_npc, 53 file deadSound, THIẾU 72
+INFO   thiếu (client phải bỏ qua, không ném): 10300, 10340, 10540, 10550, 10560, 10570, 10590, 10600, 10610, 10620, 10630, 10640 …
+# PASS
+PASS   scan_audio_assets  INFO 125 hero NPC trong chapter_npc, 53 file deadSound, THIẾU 72
+---- port_audit ----
+quét 363 file trong work/tools + work/admin
+# PASS (không có cổng/schema cố định)
+PASS   port_audit         quét 363 file trong work/tools + work/admin
+---- ws_client_audit (một client WS dùng chung) ----
+đối chứng âm: bắt 2/2 luật, báo oan file sạch: không
+PASS — 214 file test/tool: 1/35 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+PASS   ws_client_audit    PASS — 214 file test/tool: 1/35 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+---- db_audit ----
+db_audit: 262 file trong work/tools (trừ reports/) · đối chứng dương bắt đúng mẫu vi phạm
+db_audit: PASS — mọi tool/test tự kết nối DB đều qua ports.testDatabase() (chỉ DB *_test)
+PASS   db_audit           PASS — mọi tool/test tự kết nối DB đều qua ports.testDatabase() (chỉ DB *_test)
+---- deploy_audit ----
+[update.sh] ref: main/master → eed8fbae docs: T45b đã deploy
+[update.sh] 231 file, tổng 10626022 byte (~10.1 MB), trần 50 MB
+[update.sh] PASS: tổng 10626022 byte < 52428800 (50 MB)
+PASS   deploy_audit       bash -n sạch, bản đẩy < 50 MB (tổng 10626022 byte)
+---- journey ----
+# Hành trình TJ — tài khoản tj2_jr_606976 @ ws://127.0.0.1:41961/rpc
+
+PASS [1] trạng thái tài khoản mới = oracle.newAccountState()
+     nguồn: global_var INIT_*, level[1].init_sp (docs/game_spec/account.md)
+PASS [1] ninja khởi đầu = INIT_HEROS
+     nguồn: global_var.INIT_HEROS — bug #21 (trùng TJ #44 cũ)
+PASS [1] nhẫn thuật khởi đầu = starter.json ×13 ô
+     nguồn: server/data/starter.json (oracle.STARTER_ARTS) — 13 nhẫn ×30
+PASS [1] vật phẩm tiêu hao khởi đầu = INIT_ITEMS (rỗng)
+     nguồn: global_var.INIT_ITEMS (rỗng)
+PASS [1] bước hướng dẫn của tài khoản mới = 0
+     nguồn: account.md mục Tutorial
+PASS [2] rương Thiên Đường đầu tiên miễn phí (mở xong vàng không đổi)
+     nguồn: oracle.boxPrice(1,1,0) → BOX[FIRST_BRONZE_BOX_ID].open_price
+PASS [2] rương Động Lực đầu tiên miễn phí (mở xong kim cương không đổi)
+     nguồn: oracle.boxPrice(2,1,0) → BOX[FIRST_GOLD_BOX_ID].open_price
+PASS [2] sau 2 rương miễn phí có đủ ninja tutorial
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [3] đổi tên đổi team_name trên gói nhân vật
+     trước: "" sau: "TJ_6976"
+PASS [3] lần đặt tên đầu miễn phí (trừ đúng oracle.renameCost)
+     nguồn: global_var.CHANGE_NAME_COST_STONE, CreateRoleView.js:78-84
+PASS [4] dùng 1 sách EXP: cấp/exp ninja theo oracle
+     sách 10010 add_exp=100, ninja 10020, cấp đội 1
+PASS [4] dùng 1 sách EXP: số sách giảm 1
+     nguồn: bag.md mục 3
+PASS [5] mua vàng bằng KC: vàng cộng đúng goods2.value × hệ số bạo kích
+     nguồn: bảng goods2 (ConfigGoods2.ID_GOLD=2001) + oracle.goods2Row, lượt đã mua=0, bạo kích=không (không có push Goods2Crit) (tỉ lệ 20%)
+PASS [5] mua vàng bằng KC: trừ đúng tiền theo price_type/value
+     price_type=2 (1 vàng, 2 kim cương)
+PASS [6] tài khoản mới chưa điểm danh lần nào
+     nguồn: playtest_log #17 (bug #17); SignInInfo (MainScene.js:1262)
+PASS [6] điểm danh không lỗi
+     "ok"
+PASS [6] điểm danh đổi ít nhất một loại tiền
+     vàng 1010000→1010000, KC 9990→10090
+PASS [7.1] ải 50011 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 60 → 54)
+PASS [7.1] ải 50011 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=500, reply gold=500
+PASS [7.1] ải 50011 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 1 exp 0)
+INFO [7.2] ải 50012 thể lực khi lên cấp đội 1→2: sp 54 → 60 (trừ 6 rồi cộng thưởng lên cấp; +10 không có nguồn config — team_level.md)
+PASS [7.2] ải 50012 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=520, reply gold=520
+PASS [7.2] ải 50012 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 1 exp 6)
+PASS [7.3] ải 50013 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 60 → 54)
+PASS [7.3] ải 50013 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=540, reply gold=540
+PASS [7.3] ải 50013 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 2 exp 2)
+PASS [7.4] ải 50014 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 54 → 48)
+PASS [7.4] ải 50014 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=560, reply gold=560
+PASS [7.4] ải 50014 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 2 exp 8)
+PASS [7.5] ải 50015 trừ thể lực đúng cost_sp
+     config chapter.cost_sp=6 (sp 48 → 42)
+PASS [7.5] ải 50015 thưởng vàng = chapter.coin ×3 (3 sao lần đầu)
+     config chapter.coin=580, reply gold=580
+PASS [7.5] ải 50015 thưởng exp đội = chapter.team_exp
+     config chapter.team_exp=6 (trước: cấp 2 exp 14)
+PASS [7] ChapterInfo ghi sao của ải đã thắng
+     nguồn: baseModel đọc `.star` (playtest_log #19); "star":0,"star":3,"star":3
+PASS [7] ải tutorial 50001 không có sao (chưa đánh)
+     T4c: trước đây mock ghi sẵn star 3 = dữ liệu mồi
+PASS [8] đấu trường có đối thủ để đánh
+     ArenaInfo khoá: rank,fightCount,lastFightTime; MatchFighters khoá: 1767,1923,2337,2631,2883
+PASS [8] đánh 1 trận đấu trường không lỗi
+     "ok"
+PASS [9] mở khoá tính năng theo cấp đội đọc từ config
+     cấp 2: BEAST_OPEN_LV,FRIEND_OPEN_LV... (nguồn: global_var *_OPEN_LV)
+
+# 36/36 PASS, 0 FAIL
+PASS   journey            36/36 PASS PASS
+---- multi ----
+# 5 tài khoản mới chạy SONG SONG trên ws://127.0.0.1:41961/rpc
+
+INFO [0] tài khoản: tj2_multi_1_607218, tj2_multi_2_607218, tj2_multi_3_607218, tj2_multi_4_607218, tj2_multi_5_607218
+INFO [P1] việc riêng: mua vàng 0 lần, đánh 0 ải
+INFO [P2] việc riêng: mua vàng 1 lần, đánh 1 ải
+INFO [P3] việc riêng: mua vàng 2 lần, đánh 2 ải
+INFO [P4] việc riêng: mua vàng 0 lần, đánh 3 ải
+INFO [P5] việc riêng: mua vàng 1 lần, đánh 0 ải (đứng yên)
+INFO [P5] người chơi đứng yên: chỉ đăng nhập, không làm gì (dùng để bắt rò state)
+PASS [P1] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P1] trạng thái khởi đầu khớp oracle
+PASS [P2] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P2] trạng thái khởi đầu khớp oracle
+PASS [P3] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P3] trạng thái khởi đầu khớp oracle
+PASS [P4] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P4] trạng thái khởi đầu khớp oracle
+PASS [P5] trạng thái khởi đầu giống người chơi đầu tiên
+     nguồn: oracle.newAccountState() + account.md
+PASS [P5] trạng thái khởi đầu khớp oracle
+PASS [P1] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 0 lần (+0), ải (+0)
+PASS [P1] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P1] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P1] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: không
+PASS [P2] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 1 lần (+10000), ải (+1500)
+PASS [P2] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P2] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P2] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: 50011
+PASS [P3] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 2 lần (+30000), ải (+3060)
+PASS [P3] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P3] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P3] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: 50011,50012
+PASS [P4] sau hành trình: vàng đúng oracle (mua vàng + thắng ải)
+     mua 0 lần (+0), ải (+4680)
+PASS [P4] sau hành trình: kim cương đúng oracle
+     đã trừ đúng theo goods2.price_type=2
+PASS [P4] sau hành trình: ninja = khởi đầu + 2 rương
+     nguồn: oracle.firstBoxHeroes() (box_drop 50013/50023)
+PASS [P4] sau hành trình: cấp đội theo oracle.afterTeamExp
+     ải đã đánh: 50011,50012,50013
+PASS [P5] đứng yên: vàng/KC/túi y nguyên như lúc đăng nhập
+PASS [cách ly] người đứng yên không bị ai đổi state
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 0/1, ải 0/1, vàng 1000000/1011500
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 0/2, ải 0/2, vàng 1000000/1033060
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 0/0, ải 0/3, vàng 1000000/1004680
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 1/2, ải 1/2, vàng 1011500/1033060
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 1/0, ải 1/3, vàng 1011500/1004680
+PASS [cách ly] P: hai người khác việc phải khác số dư (hoặc giống hệt nếu cùng việc)
+     mua 2/0, ải 2/3, vàng 1033060/1004680
+PASS [kết nối] cả N kết nối còn mở sau khi chạy song song
+PASS [DB] mỗi tài khoản có đúng 1 nhân vật
+     tài khoản: tj2_multi_1_607218,tj2_multi_2_607218,tj2_multi_3_607218,tj2_multi_4_607218,tj2_multi_5_607218
+PASS [DB] ledger tj2_multi_4_607218: có dòng cho loại tiền đã đổi
+     vàng đổi: true, KC đổi: false; kind: equip,gold,hero,item,sp,team_exp,team_lv
+PASS [DB] ledger tj2_multi_4_607218: vàng khởi đầu + Σdelta = số dư
+     1000000 + 4680 = 1004680
+PASS [DB] ledger tj2_multi_4_607218: KC khởi đầu + Σdelta = số dư
+     10000 + 0 = 10000
+PASS [DB] ledger tj2_multi_5_607218: có dòng cho loại tiền đã đổi
+     vàng đổi: false, KC đổi: false; kind: 
+PASS [DB] ledger tj2_multi_5_607218: vàng khởi đầu + Σdelta = số dư
+     1000000 + 0 = 1000000
+PASS [DB] ledger tj2_multi_5_607218: KC khởi đầu + Σdelta = số dư
+     10000 + 0 = 10000
+PASS [DB] ledger tj2_multi_2_607218: có dòng cho loại tiền đã đổi
+     vàng đổi: true, KC đổi: true; kind: equip,gold,hero,sp,stone,team_exp
+PASS [DB] ledger tj2_multi_2_607218: vàng khởi đầu + Σdelta = số dư
+     1000000 + 11500 = 1011500
+PASS [DB] ledger tj2_multi_2_607218: KC khởi đầu + Σdelta = số dư
+     10000 + -10 = 9990
+PASS [DB] ledger tj2_multi_1_607218: có dòng cho loại tiền đã đổi
+     vàng đổi: false, KC đổi: false; kind: hero
+PASS [DB] ledger tj2_multi_1_607218: vàng khởi đầu + Σdelta = số dư
+     1000000 + 0 = 1000000
+PASS [DB] ledger tj2_multi_1_607218: KC khởi đầu + Σdelta = số dư
+     10000 + 0 = 10000
+PASS [DB] ledger tj2_multi_3_607218: có dòng cho loại tiền đã đổi
+     vàng đổi: true, KC đổi: true; kind: equip,gold,hero,sp,stone,team_exp,team_lv
+PASS [DB] ledger tj2_multi_3_607218: vàng khởi đầu + Σdelta = số dư
+     1000000 + 33060 = 1033060
+PASS [DB] ledger tj2_multi_3_607218: KC khởi đầu + Σdelta = số dư
+     10000 + -30 = 9970
+
+# 51/51 PASS, 0 FAIL
+PASS   multi              51/51 PASS PASS (N=5 song song + ledger)
+---- scan_ui_patterns (T3q8 nút / T3q9 chữ) ----
+đối chứng âm: 4 vi phạm, 4/4 luật bắt được
+  ../../../../../../tmp/tmpd2bbsw5q/src/bad_sample.js:1 getChildByTag-khong-kiem-null
+  ../../../../../../tmp/tmpd2bbsw5q/src/bad_sample.js:3 Config-level-truc-tiep
+  ../../../../../../tmp/tmpd2bbsw5q/src/bad_sample.js:4 huy-hieu-lock-trong-khung-ten
+  ../../../../../../tmp/tmpd2bbsw5q/src/bad_sample.js:5 lanternSys-push
+0 vi phạm trên 4 luật (client/src)
+PASS   scan_ui_patterns   0 vi phạm, đối chứng âm 4/4 luật bắt được
+---- eol_audit (kiểu xuống dòng) ----
+đối chứng âm: bắt 1 file, ['crlf.js']
+  crlf.js (đổi EOL) -> BẮT
+  lf.js (giữ EOL)  -> bỏ qua (đúng)
+eol_audit: 0 file đổi kiểu xuống dòng (so với deployed-server-20261108d)
+PASS   eol_audit          0 file đổi kiểu xuống dòng (đối chứng âm: bắt 1 file, không báo oan)
+---- assets ----
+asset files checked: 3102 encrypted: 0
+PASS   assets             0 encrypted files
+---- auth_latency ----
+N = 100 lượt /auth × 808 ms (≈ 8.1 ms/lượt)
+RTT lúc rảnh : n=10 p50 1.41 p95 1.92 max 1.92 ms
+RTT trong lúc /auth dồn: n=21 p50 0.69 p95 1.33 max 11.60 ms
+PASS  p95 RTT khi có 100 lượt /auth dồn < 50 ms
+PASS   auth_latency       RTT trong lúc /auth dồn: n=21 p50 0.69 p95 1.33 max 11.60 ms
+---- load_smoke ----
+T5c load: 30 bot/server × 3 server = 90 bot, 45s, mock :41961, có restart giữa tải, ngắt đột ngột 10%
+LOAD_SUMMARY ok=1 cmds=3339 p50=0.9 p95=3 p99=27.8 abnormal=0 legit=76 timeout=0 changed_on_error=0 pool_max=9 pg_stat_activity_max=37 rss_first=304.3 rss_max=431.2 persist_wait_p95=2.464 persist_pool_p95=3.621 persist_tx_p95=8.058 verify_mismatch=0
+# T5c load — smoke (2026-11-08T10:10:12.837Z)
+
+- 30 bot/server × 3 server = 90 bot, 45 s, mock :41961
+- Lệnh hoàn tất: 3339 — p50 0.9 ms, p95 3 ms, p99 27.8 ms
+- Lỗi bất thường: 0 · lỗi hợp lệ (hết thể lực/lượt/tiền): 76 · timeout: 0 · lệnh báo lỗi mà vẫn đổi state: 0
+- Postgres: pool của mock max 9/20 (cuối: total 6, idle 4, waiting 0) · pg_stat_activity (toàn DB test, gồm psql/job khác): max 37 · RAM mock: đầu 304.3 MB → cuối 353 MB (max 431.2 MB)
+- Persist: hàng đợi p95 2.464 ms (max 2 lệnh chờ) · chờ client pool p95 3.621 ms · transaction p95 8.058 ms
+
+## Độ trễ theo lệnh
+| Lệnh | n | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|
+| BeforeFight | 817 | 0.7 | 1.8 | 4.1 | 12.4 |
+| AfterFight | 817 | 1.1 | 2.7 | 3.8 | 13 |
+| BuyBox | 281 | 0.9 | 1.9 | 2.9 | 6.5 |
+| PlayerInfo | 189 | 0.4 | 0.8 | 3.8 | 9.1 |
+| BagInfo | 174 | 0.4 | 1.5 | 4.1 | 4.1 |
+| ChapterInfo | 159 | 0.7 | 2.6 | 3.5 | 6 |
+| MatchFighters | 150 | 1.6 | 3.4 | 7.1 | 12.8 |
+| ArenaFight | 150 | 3.4 | 53.3 | 65.4 | 320.2 |
+| ArenaInfo | 130 | 0.5 | 2.2 | 3.2 | 8.3 |
+| MessageInfo | 124 | 0.8 | 1.6 | 2.8 | 3.6 |
+| UseItem | 117 | 1 | 1.7 | 2.7 | 3.5 |
+| BuyGoods2 | 80 | 0.8 | 1.8 | 3.6 | 3.6 |
+| Chat | 76 | 1.3 | 3.4 | 5.7 | 5.7 |
+| LsvChatSend | 58 | 1.1 | 2.6 | 4.2 | 4.2 |
+| SignIn | 17 | 1 | 2.2 | 2.2 | 2.2 |
+
+## Lỗi hợp lệ (người chơi gặp bình thường)
+| Lệnh | n | msg |
+|---|---|---|
+| ArenaFight | 5 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 591 giây) |
+| ArenaFight | 5 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 595 giây) |
+| ArenaFight | 4 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 597 giây) |
+| ArenaFight | 4 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 599 giây) |
+| ArenaFight | 4 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 590 giây) |
+| ArenaFight | 4 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 576 giây) |
+| ArenaFight | 4 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 579 giây) |
+| ArenaFight | 4 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 577 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 596 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 594 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 598 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 588 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 586 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 578 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 584 giây) |
+| ArenaFight | 3 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 574 giây) |
+| ArenaFight | 2 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 587 giây) |
+| ArenaFight | 2 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 585 giây) |
+| ArenaFight | 2 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 575 giây) |
+| ArenaFight | 2 | Chưa hết thời gian chờ giữa hai trận Đấu Trường (còn 572 giây) |
+
+## Kiểm toàn vẹn
+- 90 nhân vật, 2380 phép so state cuối với starter + ledger; sai: 0 · chuỗi ledger đứt: 0 · ledger không bắt đầu từ starter: 0
+- Ngắt đột ngột 9 bot (10%): đăng nhập lại 9/9, mất dữ liệu 0, thêm (thưởng đăng nhập) 0
+- Restart mock giữa tải: đăng nhập lại 90/90, mất dữ liệu 0, kiểm 99 lần
+
+## Kết luận
+PASS — đạt mục tiêu.
+
+JSON: /home/minhnq03/Downloads/ninja-worktrees/j131/work/tools/reports/T5c/smoke/smoke_2026-11-08T10-11-00-179Z.json
+MD:   /home/minhnq03/Downloads/ninja-worktrees/j131/work/tools/reports/T5c/smoke/smoke_2026-11-08T10-11-00-179Z.md
+PASS   load_smoke         p95 3 ms, 0 lỗi, pool PG 9/20, 0 lệch ledger
+---- bugs_ledger ----
+PASS  mỗi bug một dòng, không trùng số hiệu (162 dòng)
+PASS  số hiệu liên tục 1..162
+PASS  mọi dòng dùng đúng bộ từ vựng trạng thái/mức (fixed 130, cần click 8, chấp nhận 7, trùng #x 3, open 14)
+PASS  bảng đếm khớp tổng 162 dòng
+PASS  mọi bug 'open' (14) đều có khối kiểm (run/skip) trong t10_verify.js
+PASS  mọi dòng 'fixed' có hash là commit thật (143 hash)
+PASS  playtest_log.md mục đầu trỏ bugs.md là nguồn trạng thái
+PASS  CLAUDE.md trỏ bugs.md
+PASS  mọi tên file bằng chứng trong bảng đều tìm thấy (1393 file trong playtest/reports/reference)
+PASS  mọi số bug trong playtest_log.md đều có dòng trong bảng (không bỏ quên khi gộp)
+PASS  work/docs/game_spec/INDEX.md trỏ bugs.md (cột 'Mock' chỉ là ảnh chụp lúc viết đặc tả)
+PASS  mọi trích dẫn file:dòng trong cột bằng chứng đều hợp lệ (25 trích dẫn)
+PASS  mọi file bằng chứng reports/T10/* được trích đều tồn tại
+
+KẾT QUẢ: PASS — bảng bug nhất quán, 162 bug
+PASS   bugs_ledger        162 bug nhất quán, mọi open có phép kiểm, mọi fixed có commit
+
+===== TÓM TẮT =====
+
+PASS   migrate            schema up to date on ninja_test
+PASS   mock_up            41961 responding
+PASS   scan_commands      commands: 254 sent: 239 listened: 240 -> /home/minhnq03/Downloads/ninja-worktrees/j131/work/tools/scan_report.json
+PASS   scan_helpers       listeners using helpers: 2
+PASS   scan_helpers2      commands whose data goes through helpers: 17
+PASS   scan_guards        listeners with guarded fields: 36
+PASS   scan_platform      0 mục mới (207 mục đã biết trong baseline)
+PASS   check_paths        no new issues (109 known)
+PASS   check_helpers      no new issues (5 known)
+PASS   check_guards       no new issues (24 known)
+PASS   starter_data       starter_build --check: /home/minhnq03/Downloads/ninja-worktrees/j131/work/server/data/starter.json khớp bảng so ảnh
+PASS   shape_audit        95 lệnh, 176 đường dẫn, 15 luật dạng
+PASS   listener_shape_audit 140 đường dẫn / 41 lệnh nghe sạch
+PASS   listener_shape_deep 490 đường dẫn / 56 lệnh gọi, 0 ĐỎ
+PASS   delta_audit        208/208 case PASS, 277 handler phủ đủ: mọi handler hiệu lực đúng 1 nhóm, số đổi đúng config
+PASS   new_account_audit  đã gọi 135/135 lệnh đọc trạng thái: tài khoản mới không có seed
+PASS   seed_groups_audit  PASS — 24/26 lệnh sạch (6 nhóm còn lại của loại seed)
+PASS   seed_notown        PASS — 68 lệnh NOT_OWN, 0 mục mới (known=10939
+PASS   side_effect_audit  25 dòng trong bảng, kiểm qua WebSocket: 22/22 dòng bảng chạy qua WS đạt, 0 hook lén
+PASS   isolation_audit    5438 lệnh trên A, 596 probe: B/S1, C/S2, D độc lập
+PASS   check_persist      handler đổi state của nhân vật khác: handlers/zz_arena.js (editOther/markDirty)
+PASS   persist_bench      capture() túi đầy:                   0.9841 ms/lệnh
+PASS   err_test           handler error reaches pkg.error
+PASS   buybox_test        BuyBox reply ok
+PASS   robustness         0 handler throws
+PASS   stuck_audit        reply đúng 1 lần: 248/248 lệnh
+PASS   state_audit        PASS  (trạng thái × đường thoát) = 40 cặp, vào lại được mọi chế độ: 440/440
+PASS   error_audit        PASS  fuzz 277 lệnh × 5 bộ params: 631 reply lỗi, tất cả mã+câu đúng (0 sai)
+PASS   fuzz_audit         288 lệnh, 4896 ca, 0 lỗi
+PASS   reward_audit       288 lệnh, 4608 ca, 34 loại thưởng
+PASS   listener_guard     11 kiểm tra (đối chứng âm: reply thiếu field -> FAIL)
+PASS   scan_chinese       # 3 mục (3 đã có trong baseline, 0 MỚI)
+PASS   scan_audio_assets  INFO 125 hero NPC trong chapter_npc, 53 file deadSound, THIẾU 72
+PASS   port_audit         quét 363 file trong work/tools + work/admin
+PASS   ws_client_audit    PASS — 214 file test/tool: 1/35 file mở WebSocket dùng chung ws_client, 0 file còn mẫu pending-theo-thứ tự
+PASS   db_audit           PASS — mọi tool/test tự kết nối DB đều qua ports.testDatabase() (chỉ DB *_test)
+PASS   deploy_audit       bash -n sạch, bản đẩy < 50 MB (tổng 10626022 byte)
+PASS   journey            36/36 PASS PASS
+PASS   multi              51/51 PASS PASS (N=5 song song + ledger)
+PASS   scan_ui_patterns   0 vi phạm, đối chứng âm 4/4 luật bắt được
+PASS   eol_audit          0 file đổi kiểu xuống dòng (đối chứng âm: bắt 1 file, không báo oan)
+PASS   assets             0 encrypted files
+PASS   auth_latency       RTT trong lúc /auth dồn: n=21 p50 0.69 p95 1.33 max 11.60 ms
+PASS   load_smoke         p95 3 ms, 0 lỗi, pool PG 9/20, 0 lệch ledger
+PASS   bugs_ledger        162 bug nhất quán, mọi open có phép kiểm, mọi fixed có commit
+-----
+PASS: 45   FAIL: 0
+Log lưu tại: /home/minhnq03/Downloads/ninja-worktrees/j131/work/tools/reports/regress_latest_head.txt
+KẾT QUẢ: PASS

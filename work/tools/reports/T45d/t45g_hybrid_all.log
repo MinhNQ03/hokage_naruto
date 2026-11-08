@@ -1,0 +1,44 @@
+== t45g_hybrid[main]: mock 9071 · schema t8899_t45gmai ==
+PASS  (1) ArenaFight trả local_fight:1 + server_settle:1, không biên bản — {"lf":1,"ss":1,"st":false}
+PASS  (1) reply nhỏ < 20 KB — 3256 byte
+PASS  (1) lượt trừ đúng 1 ngay lúc vào trận
+PASS  (2) KHÔNG gửi report: server tự chốt, lịch sử +1 sau 1816 ms (hoãn job 1500 ms)
+PASS  (2) hạng đổi 2293 → 1248 — now=1248
+PASS  (2) lượt vẫn đúng c0+1 (không trừ đôi) — 1
+PASS  (2) sau thoát/vào lại (nạp từ DB): lịch sử +1, hạng, lượt đều ĐÃ LƯU — hist=1 rank=1248
+PASS  (8) báo muộn (client nói THUA) ⇒ trả kết quả SERVER (thắng), không lỗi — {"isWin":1,"reward":{},"note_id":32177640,"replay":1}
+PASS  (8) báo lặp: vẫn đúng 1 dòng lịch sử (không chốt 2 lần) — 1
+PASS  (8) hạng không đổi thêm
+PASS  (3) report tới TRƯỚC job: reply bị giữ 1546 ms rồi trả kết quả SERVER (thắng) dù client báo thua — {"isWin":1,"reward":{},"note_id":32179236,"replay":1}
+PASS  (3) đúng 1 dòng lịch sử — 1
+PASS  (3) log '[battle] lệch client=0 server=1'
+PASS  (5) ngắt kết nối trước khi job xong ⇒ lịch sử +1 + hạng 403 đã vào DB — hist+1
+PASS  (6) đăng nhập lại KHI job đang chạy (lịch sử chưa có) rồi kết quả vẫn được chốt (+1 sau 1419 ms) — lúc vào lại hist+0
+PASS  (6) sau nạp lại từ DB: kết quả CÒN và thay đổi của phiên mới KHÔNG bị đè (KC 14800 = 14800) — hist+1 stone 14800→14800
+PASS  log '[battle] nền arena sim=… chờ=… hàng=…'
+
+TỔNG: 17 PASS / 0 FAIL
+== t45g_hybrid[timeout]: mock 9072 · schema t8899_t45gtim ==
+PASS  (4) job quá trần + client báo thắng ⇒ chốt theo CLIENT (isWin 1) — {"isWin":1,"reward":{},"note_id":32188347,"replay":0}
+PASS  (4) lịch sử +1, hạng đổi theo kết quả client — rank=1454
+PASS  (4) lượt trừ đúng 1
+PASS  (4) log quá trần/lỗi của job nền
+PASS  (4) vừa vào trận: lượt c+1
+PASS  (4) không ai báo trong thời gian chờ ⇒ HOÀN lượt, không lịch sử — count=1
+PASS  (4) ngắt kết nối khi job lỗi ⇒ hoàn lượt và ĐÃ LƯU DB — count=1
+
+TỔNG: 7 PASS / 0 FAIL
+== t45g_hybrid[queue]: mock 9073 · schema t8899_t45gque ==
+PASS  (7) 5 trận liền: cả 5 reply đều local_fight + server_settle — 3257,3253,3255,3253,3252
+PASS  (7) cả 5 report được trả lời (không treo) trong 7470 ms — 1,1,1,1,1
+PASS  (7) mỗi người đúng 1 dòng lịch sử (job bị bỏ vẫn chốt theo client) — 1,1,1,1,1
+INFO  [battle] nền arena bỏ: BATTLE_DROPPED: chờ quá 2500 ms pid=1 | [battle] nền arena bỏ: BATTLE_DROPPED: chờ quá 2500 ms pid=5 | [battle] nền arena sim=44ms chờ=2448ms hàng=4 ván=1 tổng=4953ms isWin=1 pid=2 | [battle] nền arena sim=50ms chờ=2465ms hàng=4 ván=1 tổng=6203ms isWin=1 pid=3 | [battle] nền arena sim=43ms chờ=2496ms hàng=2 ván=1 tổng=7445ms isWin=1 pid=4
+PASS  (7) log '[battle] nền arena bỏ' (job chờ quá trần hàng)
+PASS  (7) có job nền được server chốt
+
+TỔNG: 5 PASS / 0 FAIL
+đối chứng âm nosettle: ĐỎ đúng chỗ (5 kiểm) — NEG-ĐỎ: (1) ArenaFight trả local_fight:1 + server_settle:1, không biên bản — {"lf":1,"st":
+đối chứng âm nohold: ĐỎ đúng chỗ (1 kiểm) — NEG-ĐỎ: (6) sau nạp lại từ DB: kết quả CÒN và thay đổi phiên mới KHÔNG bị đè — hist+1 ston
+
+TỔNG: tất cả PASS
+done

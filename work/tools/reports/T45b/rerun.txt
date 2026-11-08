@@ -1,5 +1,3 @@
-t12l_admin_picker rc=0 fails=0
-t45b_arena_server rc=0 fails=0
-t45f_fallback rc=0 fails=0
-t56_perf_trace_guard rc=0 fails=0
+t12f_arena_ux rc=0 fails=0
+t3q2_fight_session rc=0 fails=0
 ALLDONE

@@ -235,8 +235,10 @@ function clientRecord(seed, isWin, over) {
   const rBad0 = await rankOf(A);
   const repBad = await A.ask("ArenaFightReport",
     [Number(foeBad.fighter_id), 1, Number(dBad.seed) || 0, clientRecord(dBad.seed, true)]);
-  check(codeOf(repBad) === E_EXPIRED && (await hist(A)).length === hBad0.length && (await rankOf(A)) === rBad0,
-    "client báo THẮNG giả cho trận server đã chốt THUA: bị từ chối 18006, KHÔNG đổi hạng/lịch sử — " + JSON.stringify(errOf(repBad) || D(repBad)));
+  // T45d: kết quả SERVER là chuẩn — client báo THẮNG giả cho trận server đã chốt THUA: không đổi hạng/lịch sử và nhận lại kết quả
+  // server (isWin 0) thay vì lỗi 18006 (đề T45d mục 3: report muộn/ngược trả kết quả server).
+  check(!errOf(repBad) && Number(D(repBad).isWin) === 0 && (await hist(A)).length === hBad0.length && (await rankOf(A)) === rBad0,
+    "client báo THẮNG giả cho trận server đã chốt THUA: nhận lại kết quả SERVER (thua), KHÔNG đổi hạng/lịch sử — " + JSON.stringify(errOf(repBad) || D(repBad)));
   const realRep = D(await A.ask("GetChatFightData", [Number(dBad.note_id)])).history;
   check(!!realRep && realRep.fight_data === dBad.fight_data && JSON.parse(realRep.fight_data).result === false,
     "xem lại: vẫn là biên bản THẬT của server (client không ghi đè được bằng biên bản giả)");
