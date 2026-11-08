@@ -128,20 +128,20 @@ function rowsToExchangeGroup(rows) {
   const lines = order.map((i) => {
     const e = rows[i];
     const ex = exchangeParse(e.conditions);
-    return { id: Number(e.id) || 0, times: ex.times, vip: ex.vip, need: ex.items, get: (e.rewards || []).map((r) => Object.assign({}, r)), why: String(e.why || "") };
+    return { id: Number(e.id) || 0, times: ex.times, vip: ex.vip, need: ex.items, get: (e.rewards || []).map((r) => Object.assign({}, r)), why: String(e.why || ""), content: String(e.content || "") };
   });
   return { header, lines };
 }
 
 // { header, lines } -> rows (sự kiện). Dòng chưa có id nhận baseId+1, +2…; sort giảm dần theo thứ tự dòng
-// (đỉnh = max(header.sortTop, n-1) để luôn >= 0). Phần đầu áp cho MỌI dòng.
+// (đỉnh = max(header.sortTop, n-1) để luôn >= 0). Phần đầu áp cho MỌI dòng; mô tả (content) lấy riêng từng dòng.
 function exchangeGroupToRows(header, lines, baseId) {
   const top = Math.max(Number(header.sortTop) || 0, lines.length - 1);
   let next = Number(baseId) || 0;
   return lines.map((ln, i) => {
     const id = Number(ln.id) > 0 ? Number(ln.id) : ++next;
     return {
-      id, title: exchangeTitle(header), content: String(header.content || ""), kind: Number(header.kind), types: 15,
+      id, title: exchangeTitle(header), content: String(ln.content != null ? ln.content : (header.content || "")), kind: Number(header.kind), types: 15,
       conditions: exchangeBuild({ times: ln.times, vip: ln.vip, items: ln.need }), cycle: String(header.cycle || "forever"),
       why: String(ln.why || ""), from: Number(header.from) || 0, to: Number(header.to) || 0, sort: top - i,
       rewards: (ln.get || []).map((r) => Object.assign({}, r)),
@@ -1021,12 +1021,12 @@ async function pageCycle(meta) {
     }));
     saveCycOpen();
   };
-  // Chữ để tìm: id + tên + mô tả của dòng; dòng đổi thì thêm phần đầu nhóm (tên/dòng phụ/mô tả).
+  // Chữ để tìm: id + tên + mô tả của dòng; dòng đổi thì thêm mô tả riêng của dòng + phần đầu nhóm (tên/dòng phụ).
   const evText = (el) => {
     const q = (sel, root) => { const n = (root || el).querySelector(sel); return n ? n.value : ""; };
     const h = el.closest("[data-xgrp]");
-    return [q(".cyc-id"), q(".cyc-title"), q(".cyc-c1"), q(".cyc-c2"),
-      h ? [q(".xh-name", h), q(".xh-sub", h), q(".xh-c1", h), q(".xh-c2", h)].join(" ") : ""].join(" ").toLowerCase();
+    return [q(".cyc-id"), q(".cyc-title"), q(".cyc-c1"), q(".cyc-c2"), q(".xl-c1"), q(".xl-c2"),
+      h ? [q(".xh-name", h), q(".xh-sub", h)].join(" ") : ""].join(" ").toLowerCase();
   };
   // Lọc chỉ ẩn/hiện bằng DOM (không vẽ lại) nên chữ đang gõ chưa lưu không mất.
   const applyFilter = () => {
@@ -1102,6 +1102,7 @@ async function pageCycle(meta) {
     // Bảng dòng đổi: phần đầu chung (áp cho mọi dòng khi lưu) + mỗi dòng = 1 sự kiện.
     const lineHtml = (i, ln) => {
       const dups = exchangeDupNeed(ln);
+      const cl = contentSplit(ln.content);
       const warn = dups.length
         ? '<div class="xl-warn">Dòng này có món CẦN trùng: ' + dups.map((d) => esc(itemName(d)) + " " + d.amounts.join(" + ") + " = cần " + d.amounts.reduce((a, b) => a + b, 0)).join("; ") +
           ' (game cộng dồn, Activity.js:62-76). Nếu định là các cách đổi riêng, hãy tách. ' +
@@ -1113,12 +1114,13 @@ async function pageCycle(meta) {
         '<div class="xl-n"><input class="cyc-ex-vip" type="number" min="0" step="1" value="' + ln.vip + '" aria-label="VIP tối thiểu"></div>' +
         '<div class="xl-act"><button type="button" class="btn btn-sm" data-xl-up="' + i + '" title="Đẩy dòng lên (đổi sort)">⇅▲</button>' +
         '<button type="button" class="btn btn-sm" data-xl-down="' + i + '" title="Đẩy dòng xuống (đổi sort)">⇅▼</button>' +
-        '<button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá dòng</button></div>' + warn + "</div>";
+        '<button type="button" class="btn btn-sm btn-danger" data-del="' + i + '">Xoá dòng</button></div>' +
+        '<div class="xl-desc"><input class="xl-c1" maxlength="1000" value="' + esc(cl[0]) + '" placeholder="Mô tả khung trên (vd 100 Golden Key)" title="Phần trước &lt;&gt; (ActivityItemRender.js:25, ActiveView.js:918)" aria-label="Mô tả khung trên">' +
+        '<input class="xl-c2" maxlength="1000" value="' + esc(cl[1]) + '" placeholder="Mô tả phụ (sau &lt;&gt;)" title="ActiveView.js:930/961" aria-label="Mô tả phụ"></div>' + warn + "</div>";
     };
     const xGroupHtml = (c, g) => {
       const grp = rowsToExchangeGroup(g.idx.map((i) => CYC.rows[i]));
       const h = grp.header;
-      const cp = contentSplit(h.content);
       const cyc = optionsOf(ensureOption(CYC.meta.cycles.map((x) => ({ value: x.cycle, label: esc(x.cycle) + " — " + esc(x.label) })),
         h.cycle, (v) => ({ value: v, label: esc(v) + " — (không có trong danh sách)" })), h.cycle);
       return '<div class="xgrp" data-xgrp="1">' +
@@ -1129,9 +1131,7 @@ async function pageCycle(meta) {
         '<div class="toolbar"><div class="field"><label>Chu kỳ</label><select class="xh-cycle">' + cyc + "</select></div>" +
           '<div class="field"><label title="Dòng Thời gian ở khung phải (ActiveView.js:786-834)">Bắt đầu (giờ VN)</label><input class="xh-from" maxlength="16" value="' + esc(vnText(h.from)) + '" style="width:150px" placeholder="2026-10-25 23:00"></div>' +
           '<div class="field"><label>Kết thúc (giờ VN)</label><input class="xh-to" maxlength="16" value="' + esc(vnText(h.to)) + '" style="width:150px" placeholder="2026-11-01 22:59"></div></div>' +
-        '<div class="toolbar"><div class="field grow"><label title="Phần trước &lt;&gt; (ActivityItemRender.js:25, ActiveView.js:918)">Mô tả khung trên</label><input class="xh-c1" maxlength="1000" value="' + esc(cp[0]) + '"></div>' +
-          '<div class="field grow"><label title="Phần sau &lt;&gt; (ActiveView.js:930/961)">Mô tả phụ (sau &lt;&gt;)</label><input class="xh-c2" maxlength="1000" value="' + esc(cp[1]) + '"></div></div>' +
-        '<p class="card-sub">Phần đầu này sửa MỘT lần, áp cho cả ' + g.idx.length + " dòng đổi khi lưu.</p></div>" +
+        '<p class="card-sub">Phần đầu (tên/kind/chu kỳ/giờ) áp cho cả ' + g.idx.length + " dòng; mô tả khung trên sửa riêng ở từng dòng.</p></div>" +
         '<div class="xl xl-head"><div class="xl-id">ID</div><div class="xl-need">CẦN (trừ đủ các món)</div><div class="xl-arrow"></div><div class="xl-get">NHẬN</div>' +
         '<div class="xl-n">Lượt tối đa</div><div class="xl-n">VIP</div><div class="xl-act"></div></div>' +
         g.idx.map((i, k) => lineHtml(i, grp.lines[k])).join("") +
@@ -1330,13 +1330,13 @@ async function pageCycle(meta) {
     const rewards = collectRewards("cycRewards" + i);
     const ty = Number(selectValue(box.querySelector(".cyc-types"), e.types));
     if (box.dataset.xl) {
-      // Dòng đổi: phần đầu nhóm (tên/dòng phụ/kind/chu kỳ/giờ/mô tả) áp cho MỌI dòng; sort + why giữ từ rows.
+      // Dòng đổi: phần đầu nhóm (tên/dòng phụ/kind/chu kỳ/giờ) áp cho MỌI dòng; mô tả (content) riêng từng dòng; sort + why giữ từ rows.
       const h = box.closest("[data-xgrp]");
       const hv = (sel) => h.querySelector(sel).value;
       return {
         id: num(".cyc-id"),
         title: exchangeTitle({ name: hv(".xh-name"), sub: hv(".xh-sub") }),
-        content: contentJoin(hv(".xh-c1"), hv(".xh-c2")),
+        content: contentJoin(box.querySelector(".xl-c1").value, box.querySelector(".xl-c2").value),
         kind: Number(selectValue(h.querySelector(".xh-kind"), e.kind)), types: 15, cycle: selectValue(h.querySelector(".xh-cycle"), e.cycle),
         conditions: exchangeBuild({ times: box.querySelector(".cyc-ex-times").value, vip: box.querySelector(".cyc-ex-vip").value, items: collectRewards("cycExch" + i) }),
         from: vnParse(hv(".xh-from")), to: vnParse(hv(".xh-to")),

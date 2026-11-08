@@ -317,4 +317,6 @@ td.reason { min-width: 150px; max-width: 300px; }
 .xl .reward-row .rw-pick { min-width: 0; flex: 1 1 130px; }
 .xl .reward-row .rw-amount { width: 90px; }
 .xl .toolbar { margin-top: 6px; }
+.xl-desc { grid-column: 1 / -1; display: flex; gap: 8px; }
+.xl-desc input { flex: 1 1 0; min-width: 0; font-size: 12px; padding: 6px; }
 .xl-warn { grid-column: 1 / -1; padding: 6px 10px; border: 1px solid #b8860b; background: #2a2208; border-radius: 6px; font-size: 12px; }

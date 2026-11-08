@@ -49,11 +49,32 @@ check("sort giảm dần theo thứ tự dòng, >= 0", () => {
   const back = F.exchangeGroupToRows(g.header, g.lines, 0);
   return back[0].sort > back[1].sort && back[1].sort >= 0 || J(back.map((e) => e.sort));
 });
-check("header áp cho mọi dòng", () => {
+check("header áp cho mọi dòng (trừ content: riêng từng dòng)", () => {
   const g = F.rowsToExchangeGroup(rows.slice(0, 2));
   g.header.name = "Tên mới"; g.header.sub = ""; g.header.kind = 130; g.header.cycle = "week"; g.header.from = 5; g.header.to = 9; g.header.content = "a<>b";
+  g.lines[0].content = "100 Golden Key"; g.lines[1].content = "200 Golden Key";
   const back = F.exchangeGroupToRows(g.header, g.lines, 0);
-  return back.every((e) => e.title === "Tên mới" && e.kind === 130 && e.cycle === "week" && e.from === 5 && e.to === 9 && e.content === "a<>b" && e.types === 15) || J(back);
+  return back.every((e) => e.title === "Tên mới" && e.kind === 130 && e.cycle === "week" && e.from === 5 && e.to === 9 && e.types === 15) || J(back);
+});
+check("mỗi row giữ content riêng của dòng (header.content chỉ là mặc định)", () => {
+  const g = F.rowsToExchangeGroup(rows.slice(0, 2));
+  g.header.content = "mặc định<>phụ";
+  g.lines[0].content = "100 Golden Key"; g.lines[1].content = "200 Golden Key";
+  const back = F.exchangeGroupToRows(g.header, g.lines, 0);
+  return J(back.map((e) => e.content)) === J(["100 Golden Key", "200 Golden Key"]) || J(back.map((e) => e.content));
+});
+check("dòng thiếu content (undefined) rơi về header.content", () => {
+  const g = F.rowsToExchangeGroup(rows.slice(0, 1));
+  g.header.content = "mặc định";
+  delete g.lines[0].content;
+  return F.exchangeGroupToRows(g.header, g.lines, 0)[0].content === "mặc định" || J(g.lines[0]);
+});
+check("round-trip rows có content khác nhau giữ nguyên từng dòng", () => {
+  const grp = [Object.assign({}, rows[0], { content: "100 Golden Key" }), Object.assign({}, rows[1], { content: "200 Golden Key<>phụ" })];
+  const g = F.rowsToExchangeGroup(grp);
+  const back = F.exchangeGroupToRows(g.header, g.lines, 120002);
+  const want = { 120001: "100 Golden Key", 120002: "200 Golden Key<>phụ" };
+  return back.length === 2 && back.every((e) => e.content === want[e.id]) || J(back.map((e) => [e.id, e.content]));
 });
 check("dòng chưa có id nhận baseId+1, +2", () => {
   const g = F.rowsToExchangeGroup(rows.slice(0, 1));
