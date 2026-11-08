@@ -223,5 +223,14 @@ check("T53 nút Lưu events gửi mergeEdited(CYC.rows, collect()) (không rơi 
   return ok || "thiếu mergeEdited(CYC.rows, collect()) ở POST /api/cycle/events";
 });
 
+// T53 fix2: trang tải lại (cycNormalize) phải giữ off, nếu không Tạm tắt "bật" lại sau khi tải.
+check("T53 fix2 cycNormalize trích từ nguồn giữ off:true, không thêm off khi không có", () => {
+  const m = text.match(/const cycNormalize = [\s\S]*?\n\}, e\.off === true \? \{ off: true \} : \{\}\);\n/);
+  if (!m) return "không thấy cycNormalize";
+  const fn = vm.runInNewContext(m[0].replace("const cycNormalize", "cycNormalize") + ";cycNormalize", {});
+  const base = { id: 1, title: "t", content: "c", kind: 120, types: 15, conditions: "1", cycle: "week", why: "w", from: 1, to: 2, sort: 3, rewards: [{ type: 3, item_id: 0, amount: 5 }] };
+  const on = fn(Object.assign({}, base, { off: true })), no = fn(base);
+  return (on.off === true && !("off" in no) && on.id === 1 && no.rewards[0].amount === 5) || J([on, no]);
+});
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
 process.exit(fail ? 1 : 0);

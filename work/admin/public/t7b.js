@@ -908,13 +908,13 @@ function openServerModal(id, cur) {
 // TRƯỚC khi ghi file (work/server/events_schema.js) nên file hỏng không bao giờ vào game.
 const CYC = { rows: [], meta: null, file: null };
 // Một sự kiện từ server -> dạng trang giữ trong CYC.rows (dùng cho cả lúc tải lẫn sau khi lưu: sau lưu vẫn đủ from/to/sort).
-const cycNormalize = (e) => ({
+const cycNormalize = (e) => Object.assign({
   id: Number(e.id), title: String(e.title || ""), content: String(e.content || ""),
   kind: Number(e.kind), types: Number(e.types), conditions: String(e.conditions || "0"),
   cycle: String(e.cycle || "forever"), why: String(e.why || ""),
   from: Number(e.from) || 0, to: Number(e.to) || 0, sort: Number(e.sort) || 0,
   rewards: Array.isArray(e.rewards) ? e.rewards.map((r) => ({ type: Number(r.type), item_id: Number(r.item_id) || 0, amount: Number(r.amount) || 1 })) : [],
-});
+}, e.off === true ? { off: true } : {});
 
 async function pageCycle(meta) {
   CYC.pageMeta = meta;
