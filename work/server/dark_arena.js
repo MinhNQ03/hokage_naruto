@@ -76,6 +76,10 @@ function ensureRank(rnd) {
   if (!b.rank) {
     const rand = typeof rnd === "function" ? rnd : Math.random;
     b.rank = START_MIN + Math.floor(rand() * (START_MAX - START_MIN + 1));
+    // T57: ghi MỐC KỲ ngay lúc có hạng lần đầu. Trước đây mốc chỉ ghi ở lần tick đầu thấy hạng > 0 ⇒
+    // người vào Lôi Đài sát 21:00 (tick sau mốc) bị coi là "nhân vật mới" và mất thư kỳ đầu.
+    const sd = S.getState().misc;
+    if (sd && !(sd.sideDark && sd.sideDark.mailDay)) sd.sideDark = { mailDay: require("./side_effects").darkMailDay(S.NOW()) };
   }
   if (!b.lastAccrue) b.lastAccrue = S.NOW();
   return Number(b.rank);

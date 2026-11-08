@@ -380,6 +380,25 @@ function pendingDarkMail(st, nowSec) {
 // Ghi thư vào bảng `mail` + nạp lại hòm thư của nhân vật. Đánh dấu "đã phát" TRƯỚC khi await để hai
 // lần tick chồng nhau không gửi hai thư (mỗi nhân vật chỉ một nơi ghi state của mình).
 // `params.kind` là khoá chống trùng ở TẦNG DB (unique index `mail_kind_uniq`, migration 007).
+// T57: hạng 1 lúc chốt kỳ ⇒ thư riêng trao khung avatar Quán quân (ConfigData item 30 Đấu Trường /
+// 40 Lôi Đài, item_type 10, quality 2 = khung theo hoạt động: ChangeFrame cần có vật phẩm trong túi).
+// Chỉ khi chưa có khung đó (tránh dồn nhiều khung) và chưa có thư khung nào cho kỳ này (`params.kind`
+// theo kỳ + unique index `mail_kind_uniq`). Thư loại 3 (TYPE_SYS) hiện `params.intro` + quà attachments.
+async function sendChampionFrame(st, job, itemId, label) {
+  if (!job || Number(job.rank) !== 1) return null;
+  const s = stateOf(st);
+  if ((Number(s.items && s.items[itemId]) || 0) > 0) return null;
+  const prefix = "champion_frame_" + (itemId === 30 ? "arena_" : "dark_");
+  if (await mailStore.hasUnclaimedKind(st.player.id, prefix)) return null;   // thư khung cũ chưa nhận
+  await mailStore.sendSystem(st.player.id, {
+    message_type: 3, box_id: 0, attachments: [{ type: 1, item_id: itemId, amount: 1 }],
+    params: { kind: prefix + job.day, rank: 1,
+      intro: "Chúc mừng Quán quân " + label + "! Nhận khung avatar." },
+    title: "", body: "", send_name: "Hệ thống", source: "champion_frame",
+  });
+  return job;
+}
+
 async function sendArenaMail(st, job) {
   arenaBag(st).mailDay = job.day;
   await mailStore.sendSystem(st.player.id, {
@@ -387,6 +406,7 @@ async function sendArenaMail(st, job) {
     params: { rank: job.rank, kind: "arena_daily_" + job.day },
     title: "", body: "", send_name: "Hệ thống", source: "arena_rank",
   });
+  await sendChampionFrame(st, job, 30, "Đấu Trường");
   await mailStore.refresh(st);
   return job;
 }
@@ -399,6 +419,7 @@ async function sendDarkMail(st, job) {
     params: { rank: job.rank, kind: "dark_daily_" + job.day },
     title: "", body: "", send_name: "Hệ thống", source: "dark_rank",
   });
+  await sendChampionFrame(st, job, 40, "Lôi Đài");
   await mailStore.refresh(st);
   return job;
 }
