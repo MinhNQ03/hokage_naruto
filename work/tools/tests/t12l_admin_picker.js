@@ -112,12 +112,15 @@ check("lọc loại 10 = 99 khung/danh hiệu (đúng 30 dòng đầu cũ)", eve
 // J78 (#154): bảng equip tách làm hai ô chọn — "Trang bị" = `equip.type ≠ 2`, "Bí kíp Học viện" =
 // `equip.type = 2` (game giữ ở `misc.secrets`, không nằm trong túi `character_equips`). Số dòng đều
 // TÍNH TỪ CONFIG, không viết cứng.
-const equipOther = CONFIG.equip.filter((r) => Number(r.type) !== 2);
+// T50 (nguồn: work/admin/lib/catalog.js equipRows/gemRows): ngọc `equip.type = 3` có ô riêng kind=gem, KHÔNG còn trong ô "Trang bị".
+const equipOther = CONFIG.equip.filter((r) => Number(r.type) !== 2 && Number(r.type) !== 3);
+const equipGem = CONFIG.equip.filter((r) => Number(r.type) === 3);
 const equipSecret = CONFIG.equip.filter((r) => Number(r.type) === 2);
 const kinds = [
   { kind: "equip", rows: equipOther.length, q: "bien than", want: 20001, label: "Trang bị" },
   { kind: "tool", rows: CONFIG.ninja_tool.length, q: "bang do", want: 100001, label: "Bí kíp" },
   { kind: "hero", rows: CONFIG.hero.length, q: "rock lee", want: 10070, label: "Ninja" },
+  { kind: "gem", rows: equipGem.length, q: String(equipGem[0].name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase(), want: Number(equipGem[0].id), label: "Ngọc (đá)" },
   { kind: "secret", rows: equipSecret.length, q: "nhan thuat co ban", want: Number(equipSecret[0].id), label: "Bí kíp Học viện" },
 ];
 for (const k of kinds) {
@@ -129,10 +132,11 @@ for (const k of kinds) {
 }
 const allEquipIds = everyRow("equip").map((r) => r.id);
 const allSecretIds = everyRow("secret").map((r) => r.id);
-check("hai ô equip + secret chia đúng bảng equip " + CONFIG.equip.length + " dòng (không mất, không trùng)",
-  allEquipIds.length + allSecretIds.length === CONFIG.equip.length &&
-  new Set(allEquipIds.concat(allSecretIds)).size === CONFIG.equip.length,
-  allEquipIds.length + " + " + allSecretIds.length);
+const allGemIds = everyRow("gem").map((r) => r.id);
+check("ba ô equip + secret + gem chia đúng bảng equip " + CONFIG.equip.length + " dòng (không mất, không trùng)",
+  allEquipIds.length + allSecretIds.length + allGemIds.length === CONFIG.equip.length &&
+  new Set(allEquipIds.concat(allSecretIds, allGemIds)).size === CONFIG.equip.length,
+  allEquipIds.length + " + " + allSecretIds.length + " + " + allGemIds.length);
 check("secret là ĐÚNG các dòng equip.type 2 và equip không còn dòng type 2 nào",
   equipSecret.every((r) => allSecretIds.indexOf(Number(r.id)) >= 0) &&
   allEquipIds.every((id) => !equipSecret.some((r) => Number(r.id) === id)),

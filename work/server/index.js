@@ -305,13 +305,15 @@ const httpServer = http.createServer((req, res) => {
 });
 
 // T45b: trận PK do server tính trả biên bản ~0,8–1,3 MB/ván 5v5 (Lôi Đài 3 ván, 7v7 tới 7 ván ⇒ 2–6 MB) — JSON lặp nên nén ~30×
-// (1,0 MB → 34 KB, ~2 ms CPU). Bật permessage-deflate (chỉ khi CLIENT xin; ngưỡng 8 KB nên gói nhỏ không tốn CPU).
+// (1,0 MB → 34 KB, ~2 ms CPU). NHƯNG chưa chứng minh client native (cocos libwebsockets iOS/Android) bắt tay đúng với
+// permessage-deflate ⇒ MẶC ĐỊNH TẮT (như trước T45); bật bằng env WS_DEFLATE=1 sau khi log `[ws] mở … ext=` cho thấy
+// client thật có xin nén. Khi bật: chỉ nén khi CLIENT xin, ngưỡng 8 KB.
 const wss = new WebSocketServer({
   server: httpServer,
-  perMessageDeflate: {
+  perMessageDeflate: process.env.WS_DEFLATE === "1" ? {
     threshold: 8192, concurrencyLimit: 2, serverNoContextTakeover: true, clientNoContextTakeover: true,
     zlibDeflateOptions: { level: 3 },
-  },
+  } : false,
 });
 wss.on("connection", (ws, req) => {
   // Server người chơi chọn: client gắn vào URL WebSocket (ServerInfo.js: "/rpc?sid=<id>") vì Login chỉ
@@ -321,7 +323,8 @@ wss.on("connection", (ws, req) => {
     ws._sid = q !== null && /^\d+$/.test(q) ? Number(q) : 0;
   } catch (e) { ws._sid = 0; }
   // T52: log mở kết nối (IP thật qua proxy nếu có) để đối chiếu với log [login]/[slow].
-  console.log("[ws] mở sid=" + ws._sid + " ip=" + ((req && req.headers && req.headers["x-forwarded-for"]) || (req && req.socket && req.socket.remoteAddress) || "?"));
+  console.log("[ws] mở sid=" + ws._sid + " ip=" + ((req && req.headers && req.headers["x-forwarded-for"]) || (req && req.socket && req.socket.remoteAddress) || "?") +
+    " ext=" + (String((req && req.headers && req.headers["sec-websocket-extensions"]) || "-").slice(0, 80)));
   // Per-connection character (T5a): set on Login, used for every command of this socket.
   ws._state = null;
   ws._lastAttr = null;
