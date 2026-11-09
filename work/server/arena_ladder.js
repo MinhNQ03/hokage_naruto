@@ -32,195 +32,212 @@ const BANDS = [
 ];
 const LV_TOP = 45, LV_BOTTOM = 10, LV_BOTTOM_RANK = 3000;
 
-// ---------------------------------------------------------------- kho
-function blank() { return { byRank: {}, cards: {}, defNotes: {} }; }
-function normalize(d) {
-  const out = blank();
-  if (d && typeof d === "object") {
-    for (const [r, pid] of Object.entries(d.byRank || {})) {
-      const rank = Number(r), id = Number(pid);
-      if (rank >= 1 && rank <= MAX_RANK && id > 0) out.byRank[rank] = id;
-    }
-    for (const [pid, c] of Object.entries(d.cards || {})) if (c && typeof c === "object") out.cards[Number(pid)] = c;
-    // #169: dòng lịch sử "BỊ ĐÁNH" chờ giao cho người đang OFFLINE (xem arena_match.giveDefNote).
-    for (const [pid, rows] of Object.entries(d.defNotes || {})) {
-      const id = Number(pid);
-      if (id > 0 && Array.isArray(rows)) out.defNotes[id] = rows.filter((x) => x && typeof x === "object");
-    }
-  }
-  return out;
-}
+// Kho hạng theo LOẠI (Đấu trường 'arena', Lôi Đài 'dark_arena'): CÙNG một bộ hàm, khác tên kho + dải hạng khởi đầu.
 function sidOf(serverId) { return Number(serverId === undefined ? (global.__server_id || S.server_id) : serverId) || 1; }
-function bag(serverId) {
-  const s = forServer(sidOf(serverId));
-  if (!s[KEY]) s[KEY] = blank();
-  if (!s[KEY].defNotes) s[KEY].defNotes = {};
-  if (!s[KEY].rankOf) {
-    // chỉ mục ngược pid -> hạng (không lưu, dựng lại từ byRank)
-    Object.defineProperty(s[KEY], "rankOf", { value: {}, writable: true, enumerable: false });
-    for (const [r, pid] of Object.entries(s[KEY].byRank)) s[KEY].rankOf[pid] = Number(r);
-  }
-  return s[KEY];
-}
-
-const loaded = new Map();
-function ensureLoaded(serverId) {
-  const id = Number(serverId) || 1;
-  if (loaded.has(id)) return loaded.get(id);
-  const p = db.pool
-    .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [id, NAME])
-    .then((r) => { forServer(id)[KEY] = normalize(r.rows.length ? r.rows[0].data : null); return bag(id); });
-  loaded.set(id, p);
-  return p;
-}
 let tail = Promise.resolve();
-function save(serverId) {
-  const id = sidOf(serverId);
-  if (!loaded.has(id)) return; // audit gọi thẳng handler: chỉ RAM
-  tail = tail.then(() => db.pool.query(
-    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
-     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-    [id, NAME, JSON.stringify({ byRank: bag(id).byRank, cards: bag(id).cards, defNotes: bag(id).defNotes })]
-  )).catch((e) => console.log("[arena] không lưu được bảng xếp hạng: " + e.message));
-}
 function idle() { return tail; }
-
-// ---------------------------------------------------------------- lịch sử "BỊ ĐÁNH" (#169)
-// Một trận giữa HAI NGƯỜI THẬT phải có một dòng lịch sử cho CẢ NGƯỜI BỊ ĐÁNH. Người bị đánh đang
-// ONLINE thì ghi thẳng vào state của họ (persist.editOther); đang OFFLINE thì không có state sống để
-// sửa (db/persist.editOther trả null) ⇒ dòng chờ ở kho server_state này rồi được GIAO vào lịch sử của
-// họ ngay lần đăng nhập kế tiếp (arena_match.mergeDefNotes, index.js). Cùng kho/lối ghi với bảng hạng
-// nên không thêm bảng mới, không ghi thẳng `characters.data` của người khác.
-const DEF_NOTE_MAX = 20;                 // cùng trần với lịch sử (arena_match giữ 20 dòng)
-function defNotesOf(pid, serverId) {
-  const id = Number(pid) || 0;
-  if (!id) return null;
-  const all = bag(serverId).defNotes;
-  if (!Array.isArray(all[id])) all[id] = [];
-  return all[id];
-}
-function addDefNote(pid, row, serverId) {
-  const list = defNotesOf(pid, serverId);
-  if (!list || !row) return null;
-  list.push(row);
-  if (list.length > DEF_NOTE_MAX) list.splice(0, list.length - DEF_NOTE_MAX);
-  save(serverId);
-  return row;
-}
-// Lấy HẾT dòng đang chờ của nhân vật (người gọi GIAO vào lịch sử của họ rồi mới xoá kho).
-function takeDefNotes(pid, serverId) {
-  const list = defNotesOf(pid, serverId);
-  if (!list || !list.length) return [];
-  const out = list.slice();
-  bag(serverId).defNotes[Number(pid)] = [];
-  save(serverId);
-  return out;
-}
-
-// ---------------------------------------------------------------- hạng
-function rankOf(pid, serverId) { return Number(bag(serverId).rankOf[Number(pid)]) || 0; }
-function holder(rank, serverId) { return Number(bag(serverId).byRank[Number(rank)]) || 0; }
-function place(b, rank, pid) {
-  const old = b.rankOf[pid];
-  if (old && b.byRank[old] === pid) delete b.byRank[old];
-  if (rank) {
-    // Hạng này đang do NGƯỜI KHÁC giữ (setRank/khôi phục về một hạng đã có chủ): người cũ phải RỜI
-    // hạng, nếu không `rankOf` của họ vẫn trỏ vào hạng đó ⇒ BXH có hai người cùng một hạng và
-    // `myRank()` của người cũ trả hạng không còn do mình giữ (chỉ mục ngược lệch byRank).
-    const prev = Number(b.byRank[rank]) || 0;
-    if (prev && prev !== Number(pid)) delete b.rankOf[prev];
-    b.byRank[rank] = pid;
-    b.rankOf[pid] = rank;
-  } else delete b.rankOf[pid];
-}
-
-// Hạng của nhân vật; chưa có thì cấp một hạng trống ngẫu nhiên trong [START_MIN, START_MAX].
-function ensureRank(pid, serverId, rnd) {
-  const b = bag(serverId);
-  const id = Number(pid);
-  if (b.rankOf[id]) return b.rankOf[id];
-  const rand = rnd || Math.random;
-  const span = START_MAX - START_MIN + 1;
-  let rank = 0;
-  for (let i = 0; i < 64 && !rank; i++) {
-    const r = START_MIN + Math.floor(rand() * span);
-    if (!b.byRank[r]) rank = r;
+function makeStore(NAME, KEY, START_MIN, START_MAX) {
+  // ---------------------------------------------------------------- kho
+  function blank() { return { byRank: {}, cards: {}, defNotes: {}, meta: {} }; }
+  function normalize(d) {
+    const out = blank();
+    if (d && typeof d === "object") {
+      for (const [r, pid] of Object.entries(d.byRank || {})) {
+        const rank = Number(r), id = Number(pid);
+        if (rank >= 1 && rank <= MAX_RANK && id > 0) out.byRank[rank] = id;
+      }
+      if (d.meta && typeof d.meta === "object") out.meta = d.meta;
+      for (const [pid, c] of Object.entries(d.cards || {})) if (c && typeof c === "object") out.cards[Number(pid)] = c;
+      // #169: dòng lịch sử "BỊ ĐÁNH" chờ giao cho người đang OFFLINE (xem arena_match.giveDefNote).
+      for (const [pid, rows] of Object.entries(d.defNotes || {})) {
+        const id = Number(pid);
+        if (id > 0 && Array.isArray(rows)) out.defNotes[id] = rows.filter((x) => x && typeof x === "object");
+      }
+    }
+    return out;
   }
-  // Dải đã gần kín: lấy chỗ trống đầu tiên từ một điểm ngẫu nhiên (vòng lại), rồi tới sau START_MAX.
-  for (let i = 0; i < span && !rank; i++) {
-    const r = START_MIN + ((Math.floor(rand() * span) + i) % span);
-    if (!b.byRank[r]) rank = r;
+  function bag(serverId) {
+    const s = forServer(sidOf(serverId));
+    if (!s[KEY]) s[KEY] = blank();
+    if (!s[KEY].defNotes) s[KEY].defNotes = {};
+    if (!s[KEY].meta) s[KEY].meta = {};
+    if (!s[KEY].rankOf) {
+      // chỉ mục ngược pid -> hạng (không lưu, dựng lại từ byRank)
+      Object.defineProperty(s[KEY], "rankOf", { value: {}, writable: true, enumerable: false });
+      for (const [r, pid] of Object.entries(s[KEY].byRank)) s[KEY].rankOf[pid] = Number(r);
+    }
+    return s[KEY];
   }
-  for (let r = START_MAX + 1; r <= MAX_RANK && !rank; r++) if (!b.byRank[r]) rank = r;
-  if (!rank) return 0;
-  place(b, rank, id);
-  save(serverId);
-  return rank;
-}
 
-// Áp một trận THẮNG của `pid` trước người giữ `foeRank`: đổi chỗ. Trả biên nhận để hoàn lại.
-function swapWin(pid, foeRank, serverId) {
-  const b = bag(serverId);
-  const id = Number(pid);
-  const myRank = b.rankOf[id] || 0;
-  const fr = Number(foeRank) || 0;
-  if (!myRank || !fr || fr >= myRank) return null;
-  const foePid = Number(b.byRank[fr]) || 0;
-  place(b, fr, id);
-  if (foePid) place(b, myRank, foePid);
-  save(serverId);
-  return { pid: id, myRank0: myRank, foeRank0: fr, foePid };
-}
-function unswap(rec, serverId) {
-  if (!rec) return;
-  const b = bag(serverId);
-  place(b, rec.myRank0, rec.pid);
-  if (rec.foePid) place(b, rec.foeRank0, rec.foePid);
-  save(serverId);
-}
-
-// Đặt hạng của MỘT nhân vật về đúng `rank` (0 = bỏ hạng). Dùng khi phải trả state về mốc trước đó
-// (client báo kết quả khác → unswap, audit chụp/hoàn state giữa hai case) — vẫn là một chỗ ghi duy nhất
-// của bảng hạng, không nơi nào khác được sửa byRank/rankOf.
-function setRank(pid, rank, serverId) {
-  const id = Number(pid) || 0;
-  const r = Number(rank) || 0;
-  if (!id) return 0;
-  const b = bag(serverId);
-  const target = r >= 1 && r <= MAX_RANK ? r : 0;
-  // Hạng đích đang do NGƯỜI KHÁC giữ: KHÔNG đè (đổi chỗ là việc của swapWin) — nếu không, hai nhân vật
-  // cùng "nhận" một hạng và byRank/rankOf lệch nhau.
-  const holderId = Number(b.byRank[target]) || 0;
-  if (target && holderId && holderId !== id) return 0;
-  place(b, target, id);
-  save(serverId);
-  return r;
-}
-
-// ---------------------------------------------------------------- T12m: gỡ nhân vật (xoá tài khoản)
-// Gỡ HẲN một nhân vật khỏi bảng hạng: hạng của họ trả về NPC (mất dòng byRank) và thẻ đội thủ bị xoá
-// — người khác không còn thấy họ ở bảng xếp hạng lẫn danh sách đối thủ. Trả {changed} để người gọi chỉ
-// ghi DB khi thật có thay đổi. Hàm THUẦN (chỉ đổi đúng object truyền vào) nên game (bag trong RAM) và
-// web admin (dòng server_state đọc từ DB) chạy CÙNG một luật — không có bản thứ hai của luật này.
-function purge(d, pid) {
-  const id = Number(pid) || 0;
-  if (!id || !d) return { changed: false };
-  let changed = false;
-  for (const rank of Object.keys(d.byRank || {})) {
-    if (Number(d.byRank[rank]) === id) { delete d.byRank[rank]; changed = true; }
+  const loaded = new Map();
+  function ensureLoaded(serverId) {
+    const id = Number(serverId) || 1;
+    if (loaded.has(id)) return loaded.get(id);
+    const p = db.pool
+      .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [id, NAME])
+      .then((r) => { forServer(id)[KEY] = normalize(r.rows.length ? r.rows[0].data : null); return bag(id); });
+    loaded.set(id, p);
+    return p;
   }
-  if (d.rankOf) delete d.rankOf[id];
-  if (d.cards && d.cards[id] !== undefined) { delete d.cards[id]; changed = true; }
-  return { changed };
+  function save(serverId) {
+    const id = sidOf(serverId);
+    if (!loaded.has(id)) return; // audit gọi thẳng handler: chỉ RAM
+    tail = tail.then(() => db.pool.query(
+      `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
+       ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+      [id, NAME, JSON.stringify({ byRank: bag(id).byRank, cards: bag(id).cards, defNotes: bag(id).defNotes, meta: bag(id).meta })]
+    )).catch((e) => console.log("[arena] không lưu được bảng xếp hạng: " + e.message));
+  }
+
+  // ---------------------------------------------------------------- lịch sử "BỊ ĐÁNH" (#169)
+  // Một trận giữa HAI NGƯỜI THẬT phải có một dòng lịch sử cho CẢ NGƯỜI BỊ ĐÁNH. Người bị đánh đang
+  // ONLINE thì ghi thẳng vào state của họ (persist.editOther); đang OFFLINE thì không có state sống để
+  // sửa (db/persist.editOther trả null) ⇒ dòng chờ ở kho server_state này rồi được GIAO vào lịch sử của
+  // họ ngay lần đăng nhập kế tiếp (arena_match.mergeDefNotes, index.js). Cùng kho/lối ghi với bảng hạng
+  // nên không thêm bảng mới, không ghi thẳng `characters.data` của người khác.
+  const DEF_NOTE_MAX = 20;                 // cùng trần với lịch sử (arena_match giữ 20 dòng)
+  function defNotesOf(pid, serverId) {
+    const id = Number(pid) || 0;
+    if (!id) return null;
+    const all = bag(serverId).defNotes;
+    if (!Array.isArray(all[id])) all[id] = [];
+    return all[id];
+  }
+  function addDefNote(pid, row, serverId) {
+    const list = defNotesOf(pid, serverId);
+    if (!list || !row) return null;
+    list.push(row);
+    if (list.length > DEF_NOTE_MAX) list.splice(0, list.length - DEF_NOTE_MAX);
+    save(serverId);
+    return row;
+  }
+  // Lấy HẾT dòng đang chờ của nhân vật (người gọi GIAO vào lịch sử của họ rồi mới xoá kho).
+  function takeDefNotes(pid, serverId) {
+    const list = defNotesOf(pid, serverId);
+    if (!list || !list.length) return [];
+    const out = list.slice();
+    bag(serverId).defNotes[Number(pid)] = [];
+    save(serverId);
+    return out;
+  }
+
+  // ---------------------------------------------------------------- hạng
+  function rankOf(pid, serverId) { return Number(bag(serverId).rankOf[Number(pid)]) || 0; }
+  function holder(rank, serverId) { return Number(bag(serverId).byRank[Number(rank)]) || 0; }
+  function place(b, rank, pid) {
+    const old = b.rankOf[pid];
+    if (old && b.byRank[old] === pid) delete b.byRank[old];
+    if (rank) {
+      // Hạng này đang do NGƯỜI KHÁC giữ (setRank/khôi phục về một hạng đã có chủ): người cũ phải RỜI
+      // hạng, nếu không `rankOf` của họ vẫn trỏ vào hạng đó ⇒ BXH có hai người cùng một hạng và
+      // `myRank()` của người cũ trả hạng không còn do mình giữ (chỉ mục ngược lệch byRank).
+      const prev = Number(b.byRank[rank]) || 0;
+      if (prev && prev !== Number(pid)) delete b.rankOf[prev];
+      b.byRank[rank] = pid;
+      b.rankOf[pid] = rank;
+    } else delete b.rankOf[pid];
+  }
+
+  // Hạng của nhân vật; chưa có thì cấp một hạng trống ngẫu nhiên trong [START_MIN, START_MAX].
+  function ensureRank(pid, serverId, rnd) {
+    const b = bag(serverId);
+    const id = Number(pid);
+    if (b.rankOf[id]) return b.rankOf[id];
+    const rand = rnd || Math.random;
+    const span = START_MAX - START_MIN + 1;
+    let rank = 0;
+    for (let i = 0; i < 64 && !rank; i++) {
+      const r = START_MIN + Math.floor(rand() * span);
+      if (!b.byRank[r]) rank = r;
+    }
+    // Dải đã gần kín: lấy chỗ trống đầu tiên từ một điểm ngẫu nhiên (vòng lại), rồi tới sau START_MAX.
+    for (let i = 0; i < span && !rank; i++) {
+      const r = START_MIN + ((Math.floor(rand() * span) + i) % span);
+      if (!b.byRank[r]) rank = r;
+    }
+    for (let r = START_MAX + 1; r <= MAX_RANK && !rank; r++) if (!b.byRank[r]) rank = r;
+    if (!rank) return 0;
+    place(b, rank, id);
+    save(serverId);
+    return rank;
+  }
+
+  // Áp một trận THẮNG của `pid` trước người giữ `foeRank`: đổi chỗ. Trả biên nhận để hoàn lại.
+  function swapWin(pid, foeRank, serverId) {
+    const b = bag(serverId);
+    const id = Number(pid);
+    const myRank = b.rankOf[id] || 0;
+    const fr = Number(foeRank) || 0;
+    if (!myRank || !fr || fr >= myRank) return null;
+    const foePid = Number(b.byRank[fr]) || 0;
+    place(b, fr, id);
+    if (foePid) place(b, myRank, foePid);
+    save(serverId);
+    return { pid: id, myRank0: myRank, foeRank0: fr, foePid };
+  }
+  function unswap(rec, serverId) {
+    if (!rec) return;
+    const b = bag(serverId);
+    place(b, rec.myRank0, rec.pid);
+    if (rec.foePid) place(b, rec.foeRank0, rec.foePid);
+    save(serverId);
+  }
+
+  // Đặt hạng của MỘT nhân vật về đúng `rank` (0 = bỏ hạng). Dùng khi phải trả state về mốc trước đó
+  // (client báo kết quả khác → unswap, audit chụp/hoàn state giữa hai case) — vẫn là một chỗ ghi duy nhất
+  // của bảng hạng, không nơi nào khác được sửa byRank/rankOf.
+  function setRank(pid, rank, serverId) {
+    const id = Number(pid) || 0;
+    const r = Number(rank) || 0;
+    if (!id) return 0;
+    const b = bag(serverId);
+    const target = r >= 1 && r <= MAX_RANK ? r : 0;
+    // Hạng đích đang do NGƯỜI KHÁC giữ: KHÔNG đè (đổi chỗ là việc của swapWin) — nếu không, hai nhân vật
+    // cùng "nhận" một hạng và byRank/rankOf lệch nhau.
+    const holderId = Number(b.byRank[target]) || 0;
+    if (target && holderId && holderId !== id) return 0;
+    place(b, target, id);
+    save(serverId);
+    return r;
+  }
+
+  // ---------------------------------------------------------------- T12m: gỡ nhân vật (xoá tài khoản)
+  // Gỡ HẲN một nhân vật khỏi bảng hạng: hạng của họ trả về NPC (mất dòng byRank) và thẻ đội thủ bị xoá
+  // — người khác không còn thấy họ ở bảng xếp hạng lẫn danh sách đối thủ. Trả {changed} để người gọi chỉ
+  // ghi DB khi thật có thay đổi. Hàm THUẦN (chỉ đổi đúng object truyền vào) nên game (bag trong RAM) và
+  // web admin (dòng server_state đọc từ DB) chạy CÙNG một luật — không có bản thứ hai của luật này.
+  function purge(d, pid) {
+    const id = Number(pid) || 0;
+    if (!id || !d) return { changed: false };
+    let changed = false;
+    for (const rank of Object.keys(d.byRank || {})) {
+      if (Number(d.byRank[rank]) === id) { delete d.byRank[rank]; changed = true; }
+    }
+    if (d.rankOf) delete d.rankOf[id];
+    if (d.cards && d.cards[id] !== undefined) { delete d.cards[id]; changed = true; }
+    return { changed };
+  }
+  // Đường của GAME: gỡ trong kho RAM của server rồi lưu (game giữ state nên nó là người ghi).
+  function remove(pid, serverId) {
+    const b = bag(serverId);
+    const r = purge(b, pid);
+    // Thẻ đội thủ nằm cùng kho; `byRank`/`rankOf` của bag đã được hàm thuần dọn.
+    if (r.changed) save(serverId);
+    return r;
+  }
+
+  function saveCard(pid, card, serverId) {
+    const b = bag(serverId);
+    b.cards[Number(pid)] = card;
+    save(serverId);
+  }
+  function cardOf(pid, serverId) { return bag(serverId).cards[Number(pid)] || null; }
+  return { bag, ensureLoaded, save, rankOf, holder, ensureRank, swapWin, unswap, setRank, purge, remove, saveCard, cardOf, addDefNote, takeDefNotes, defNotesOf, place, blank, normalize };
 }
-// Đường của GAME: gỡ trong kho RAM của server rồi lưu (game giữ state nên nó là người ghi).
-function remove(pid, serverId) {
-  const b = bag(serverId);
-  const r = purge(b, pid);
-  // Thẻ đội thủ nằm cùng kho; `byRank`/`rankOf` của bag đã được hàm thuần dọn.
-  if (r.changed) save(serverId);
-  return r;
-}
+const MAIN = makeStore(NAME, KEY, START_MIN, START_MAX);
+const { bag, ensureLoaded, save, rankOf, holder, ensureRank, swapWin, unswap, setRank, purge, remove, saveCard, cardOf, addDefNote, takeDefNotes, defNotesOf, place, blank, normalize } = MAIN;
+// T63: bảng hạng Lôi Đài CHUNG — cùng mã, kho riêng (server_state name 'dark_arena'), dải khởi đầu 101–200.
+const DARK = makeStore("dark_arena", "darkLadder", 101, 200);
 
 // ---------------------------------------------------------------- NPC sinh theo hạng
 const isNpcId = (fid) => { const r = Number(fid) - NPC_BASE; return r >= 1 && r <= MAX_RANK; };
@@ -283,12 +300,6 @@ function npcRow(rank) {
 }
 
 // ---------------------------------------------------------------- thẻ nhân vật thật (đánh được khi offline)
-function saveCard(pid, card, serverId) {
-  const b = bag(serverId);
-  b.cards[Number(pid)] = card;
-  save(serverId);
-}
-function cardOf(pid, serverId) { return bag(serverId).cards[Number(pid)] || null; }
 
 // Người giữ hạng `rank`: { real: true, pid, card } hoặc { real: false, row: npcRow }.
 function at(rank, serverId) {
@@ -357,6 +368,7 @@ module.exports = {
   isNpcId, npcRankOf, npcId, npcRow, npcTeam, qualityAt, levelAt, teamPower, saveCard, cardOf, at, matchRanks,
   // J79: dải hạng dùng CHUNG cho Đấu trường + Lôi Đài (dark_arena.rankBand).
   rankBand,
+  dark: DARK, makeStore, idleAll: idle,
   // J63: tên NPC sinh từ bảng config lastname/male_firstname — dùng CHUNG cho Lôi Đài (dark_arena.js)
   // thay vì chép lại luật đặt tên.
   npcName,

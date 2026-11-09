@@ -87,7 +87,8 @@ async function claim(s, m) { return s.ask("ReadMessage", [Number(m.id)]); }
     for (let i = 0; i < 40; i += 1) { const r = await sql("SELECT online_at FROM characters WHERE id=$1", [E.pid], SCHEMA); if (!r[0] || r[0].online_at === null) break; await sleep(200); }
     const row = (await sql("SELECT data->'misc'->'sideDark' AS sd, data->'misc'->'darkArena'->>'rank' AS rk FROM characters WHERE id=$1", [E.pid], SCHEMA))[0] || {};
     check(row.sd && row.sd.mailDay && Number(row.rk) > 0, "(e) mốc kỳ sideDark.mailDay ghi NGAY lúc có hạng", JSON.stringify(row));
-    await sql("UPDATE characters SET data = jsonb_set(data, '{misc,darkArena,rank}', '1') WHERE id=$1", [E.pid], SCHEMA);
+    // T63: hạng Lôi Đài là bảng CHUNG ⇒ đặt qua hook test (không sửa bản sao trong DB).
+    await get("/__dark_rank?pid=" + E.pid + "&rank=1&sid=1");
     const E2 = await WSC.connect(H.mockPort, { defaultTimeoutMs: 10000 });
     await E2.ask("Login", [E.reg[0], E.reg[1], 1]); await E2.ask("PlayerInfo", []);
     await tick(now + 86400);

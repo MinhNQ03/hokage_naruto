@@ -67,22 +67,46 @@ function team(cols, i) {
 const defIds = (i) => team(S.arena.dark_lineups[2], i);
 const atkIds = (i) => team(S.arena.dark_lineups[1], i);
 
-const rankOf = () => Number(bag().rank) || 0;
-// Hạng của MỘT state bất kỳ (J81: side_effects phát thư hạng cho nhân vật ĐANG ONLINE trong vòng
-// tick mà không đổi con trỏ state — cùng một trường `misc.darkArena.rank` ở trên). 0 = chưa từng vào.
-const rankIn = (s) => Number(((s && s.misc && s.misc.darkArena) || {}).rank) || 0;
+// T63: BẢNG HẠNG CHUNG theo server = LADDER.dark (arena_ladder.makeStore, cùng mã với Đấu trường, kho riêng
+// server_state 'dark_arena'). `misc.darkArena.rank` chỉ còn là BẢN SAO để đọc nhanh/đồng bộ khi người khác
+// đổi chỗ; nguồn là bảng chung. Người chưa có trong bảng mà state còn hạng cũ (dữ liệu trước T63, tests) thì
+// nhận lại đúng hạng đó nếu còn TRỐNG, ngược lại bốc hạng trống mới.
+const DL = LADDER.dark;
+const myPid = () => Number(S.currentPlayerId()) || 0;
+function syncRank(alloc, rnd) {
+  const pid = myPid(), b = bag();
+  if (!pid) {   // chạy không có nhân vật (audit gọi thẳng): hành vi cũ, không có bảng chung
+    if (!b.rank && alloc) b.rank = START_MIN + Math.floor((typeof rnd === "function" ? rnd : Math.random)() * (START_MAX - START_MIN + 1));
+    return Number(b.rank) || 0;
+  }
+  let r = DL.rankOf(pid);
+  if (!r) {
+    const legacy = Number(b.rank) || 0;
+    if (legacy >= 1 && legacy <= MAX_RANK && DL.setRank(pid, legacy)) r = legacy;
+    else if (alloc || legacy) r = DL.ensureRank(pid, undefined, rnd);
+  }
+  if (r && Number(b.rank) !== r) b.rank = r;
+  return r || 0;
+}
+const rankOf = () => syncRank(false);
+// Hạng của MỘT state bất kỳ (side_effects phát thư 21:00 cho nhân vật ĐANG ONLINE): đọc bảng chung.
+const rankIn = (s) => {
+  const pid = Number(s && s.player && s.player.id) || 0;
+  const r = pid ? DL.rankOf(pid, s.server_id) : 0;
+  return r || Number(((s && s.misc && s.misc.darkArena) || {}).rank) || 0;
+};
 function ensureRank(rnd) {
   const b = bag();
-  if (!b.rank) {
-    const rand = typeof rnd === "function" ? rnd : Math.random;
-    b.rank = START_MIN + Math.floor(rand() * (START_MAX - START_MIN + 1));
-    // T57: ghi MỐC KỲ ngay lúc có hạng lần đầu. Trước đây mốc chỉ ghi ở lần tick đầu thấy hạng > 0 ⇒
-    // người vào Lôi Đài sát 21:00 (tick sau mốc) bị coi là "nhân vật mới" và mất thư kỳ đầu.
+  const fresh = !Number(b.rank) && !DL.rankOf(myPid());
+  syncRank(true, rnd);
+  if (fresh && b.rank) {
+    // T57: ghi MỐC KỲ ngay lúc có hạng lần đầu (người vào Lôi Đài sát 21:00 vẫn có thư kỳ đầu).
     const sd = S.getState().misc;
     if (sd && !(sd.sideDark && sd.sideDark.mailDay)) sd.sideDark = { mailDay: require("./side_effects").darkMailDay(S.NOW()) };
+    if (myPid()) saveMyCard();
   }
   if (!b.lastAccrue) b.lastAccrue = S.NOW();
-  return Number(b.rank);
+  return Number(b.rank) || 0;
 }
 function addFights(n) {
   const b = bag();
@@ -119,16 +143,40 @@ function windowHours(t0, t1) {
 // Cộng dồn tới `now` (giây). Gọi ở lệnh ĐỌC màn (DarkArenaInfo) và lúc nhận thưởng: client chỉ hiển thị
 // số nên tích luỹ phải "chảy" theo giờ thật, giống server thật; mốc `lastAccrue` giữ cho mỗi giờ chỉ
 // cộng MỘT lần dù mở màn bao nhiêu lần.
+// T63: hạng đổi do NGƯỜI KHÁC (kể cả khi mình offline) ⇒ phần tích luỹ tới lúc đổi phải tính theo hạng CŨ.
+// Kho chung giữ `meta.acc[pid]` (mốc đã tích tới) + `meta.bank[pid]` (điểm đã chốt chờ cộng vào state):
+// bankAt() chốt [mốc, t) theo hạng cũ rồi dời mốc; accrue() của chính người đó lấy max(mốc state, mốc kho)
+// và cộng `bank` ⇒ không tích lại khoảng cũ theo hạng mới, cũng không mất phần cũ.
+const lmeta = () => { const m = DL.bag().meta; if (!m.acc) m.acc = {}; if (!m.bank) m.bank = {}; return m; };
+function bankAt(pid, oldRank, t) {
+  const m = lmeta();
+  const on = S.onlineState(pid);
+  const la = on ? Number(((on.misc || {}).darkArena || {}).lastAccrue) || 0 : 0;
+  const from = Math.max(la, Number(m.acc[pid]) || 0);
+  if (from && t > from) {
+    const g = windowHours(from, t) * hourRate(oldRank);
+    if (g > 0) m.bank[pid] = Math.min(maxPoint(), (Number(m.bank[pid]) || 0) + g);
+  }
+  m.acc[pid] = t;
+  DL.save();
+}
 function accrue(nowSec) {
   const b = bag();
   const now = Number(nowSec) || S.NOW();
-  const last = Number(b.lastAccrue) || 0;
-  if (!last) { b.lastAccrue = now; return Number(b.totalPoint) || 0; }
+  const pid = myPid();
+  const m = pid ? lmeta() : null;
+  let last = Number(b.lastAccrue) || 0;
+  if (m) {
+    last = Math.max(last, Number(m.acc[pid]) || 0);
+    const bk = Number(m.bank[pid]) || 0;
+    if (bk > 0) { b.totalPoint = Math.min(maxPoint(), (Number(b.totalPoint) || 0) + bk); delete m.bank[pid]; DL.save(); }
+  }
+  if (!last) { b.lastAccrue = now; if (m) m.acc[pid] = now; return Number(b.totalPoint) || 0; }
   if (now > last) {
-    const rank = Number(b.rank) || 0;
-    const gain = windowHours(last, now) * hourRate(rank);
+    const gain = windowHours(last, now) * hourRate(syncRank(false));
     if (gain > 0) b.totalPoint = Math.min(maxPoint(), (Number(b.totalPoint) || 0) + gain);
     b.lastAccrue = now;
+    if (m) m.acc[pid] = now;
   }
   return Number(b.totalPoint) || 0;
 }
@@ -190,6 +238,8 @@ function foeBag() {
 }
 // Avatar của một hạng = `hero.icon` của ninja ĐẦU đội thủ (= `npcRow.icon`); xem `roster`.
 const foeAvatar = (rank) => {
+  const h = DL.holder(rank);
+  if (h && h !== myPid()) { const r = realFoeRow(h); if (r) return Number(r.icon); }
   const recs = roster(rank);
   return heroIcon(recs && recs[0] && recs[0].hero_id);
 };
@@ -269,46 +319,126 @@ function info() {
   };
 }
 
+// ------------------------------------------------------------------ thẻ NGƯỜI THẬT trên bảng chung (T63)
+// Cùng cơ chế Đấu trường (zz_arena.saveMyCard/foeRow/rowAt): người thật giữ hạng; hạng trống = NPC.
+// Thẻ đội thủ = 3 đội, mỗi đội là ảnh chụp hero_snapshot (có ngọc). Online lấy state sống; offline lấy thẻ
+// trong kho (LADDER.dark.cardOf). Đội thủ thiếu đội i (điều 3 đòi ≥1 ninja/đội nhưng dữ liệu cũ có thể thiếu)
+// ⇒ ván i dùng đội NPC của hạng đó — CHƯA CÓ NGUỒN luật cho trường hợp này, chỉ để trận không vỡ.
+const defTeamRecs = (st) => {
+  const cols = (st.arena && st.arena.dark_lineups && st.arena.dark_lineups[2]) || [];
+  const out = [];
+  for (let i = 0; i < TEAMS; i++) {
+    const ids = ((cols || [])[i] || []).filter((id) => st.heroes[id]);
+    out.push(SNAP.snapshotTeam(ids.map((id) => st.heroes[id]), (st.misc && st.misc.secrets) || []));
+  }
+  return out;
+};
+const teamsJson = (recs3) => recs3.map((t) => (t.length ? JSON.stringify(heroRows(t)) : ""));
+function cardRow(pid, name, lv, icon, serverId, rank, recs3) {
+  const j = teamsJson(recs3);
+  return {
+    fighter_id: pid, player_id: pid, player_name: name, player_lv: lv, icon, rank, server_id: serverId || 1,
+    fight_value: recs3.reduce((a, t) => a + SNAP.totalPower(t), 0), win_count: 0,
+    def_heros_1: j[0], def_heros_2: j[1], def_heros_3: j[2], atk_heros: "", def_heros: "", def_recs3: recs3,
+  };
+}
+function myRow() {
+  const pid = myPid();
+  return cardRow(pid, String(S.attr.team_name || ""), Number(S.attr.team_lv) || 1, Number(S.attr.icon) || 10020,
+    Number(S.server_id) || 1, rankOf(), defTeamRecs(S.getState()));
+}
+// Lưu thẻ đội thủ của CHÍNH mình (hoặc state `st` khi socket đóng — chạy trên state truyền vào như zz_arena).
+function saveMyCard(st) {
+  const swap = !!(st && st.heroes && st.player);
+  const prev = S.getState(), prevPlayer = global.__player, prevServer = global.__server_id;
+  try {
+    if (swap) { S.setState(st); global.__player = st.attr; global.__server_id = st.server_id || 0; }
+    const pid = myPid();
+    const rank = pid ? DL.rankOf(pid) : 0;
+    if (!rank) return;
+    const row = myRow();
+    if (row.def_recs3.every((t) => !t.length)) return;
+    DL.saveCard(pid, row);
+    const m = lmeta();
+    const la = Number(bag().lastAccrue) || 0;
+    if (la > (Number(m.acc[pid]) || 0)) m.acc[pid] = la;   // mốc tích luỹ của người offline = lần tích cuối
+    DL.save();
+  } finally {
+    if (swap) { S.setState(prev); global.__player = prevPlayer; global.__server_id = prevServer; }
+  }
+}
+function realFoeRow(id) {
+  const rank = DL.rankOf(id);
+  if (!rank) return null;
+  let recs3, name, lv, icon, sid;
+  const on = S.onlineState(id);
+  if (on) {
+    recs3 = defTeamRecs(on);
+    name = String((on.attr || {}).team_name || ""); lv = Number((on.attr || {}).team_lv) || 1;
+    icon = Number((on.attr || {}).icon) || 10010; sid = Number(on.server_id) || 1;
+  } else {
+    const c = DL.cardOf(id);
+    if (!c || !Array.isArray(c.def_recs3)) return null;
+    recs3 = c.def_recs3.map((t) => SNAP.snapshotTeam(t, null));
+    name = String(c.player_name || ""); lv = Number(c.player_lv) || 1; icon = Number(c.icon) || 10010; sid = Number(c.server_id) || 1;
+  }
+  while (recs3.length < TEAMS) recs3.push([]);
+  if (recs3.every((t) => !t.length)) return null;
+  if (recs3.some((t) => !t.length)) {
+    const npc = roster(rank);
+    for (let i = 0; i < TEAMS; i++) if (!recs3[i].length) recs3[i] = SNAP.snapshotTeam(npc.slice(i * TEAM_SIZE, (i + 1) * TEAM_SIZE), null);
+  }
+  return cardRow(id, name, lv, icon, sid, rank, recs3);
+}
+// Đối thủ theo fighter_id: NPC giữ hạng TRỐNG, hoặc nhân vật thật. null khi không có thật / hạng đã có người giữ.
+function foeRow(fid) {
+  const id = Number(fid);
+  if (isNpcId(id)) {
+    const rank = npcRankOf(id);
+    const h = DL.holder(rank);
+    if (h && (h === myPid() || realFoeRow(h))) return null;
+    return npcRow(rank);
+  }
+  if (!id || id === myPid()) return null;
+  return realFoeRow(id);
+}
+const publicRow = (row) => { const out = Object.assign({}, row); delete out.def_recs3; return out; };
+function rowAt(rank) {
+  const h = DL.holder(rank);
+  if (!h) return npcRow(rank);
+  if (h === myPid()) return publicRow(myRow());
+  const f = realFoeRow(h);
+  return f ? publicRow(f) : npcRow(rank);
+}
+
 // `MatcDarkhFighters` — client lặp KEY để vẽ 3 ô (ChallengeView.js:25-45, :84-96).
 function match() {
   ensureRank();
   accrue();
   const out = {};
-  foeRanks().forEach((r, i) => { out[i + 1] = npcRow(r); });
+  foeRanks().forEach((r, i) => { out[i + 1] = rowAt(r); });
   return out;
 }
 
-// `PlayerDarkArenaInfo [fighter_id]` — đội thủ của MỘT đối thủ. Client gửi lại `player_id` của dòng
-// này khi vào trận (`ShadowEmbattleView.js:363`), nên reply phải có `player_id`.
+// `PlayerDarkArenaInfo [fighter_id]` — đội thủ của MỘT đối thủ (NPC hoặc người thật). Client gửi lại
+// `player_id` của dòng này khi vào trận (`ShadowEmbattleView.js:363`), nên reply phải có `player_id`.
 function foe(fid) {
-  const id = Number(fid);
-  if (isNpcId(id)) return npcRow(npcRankOf(id));
-  return require("./errors").E.darkArenaFoe();
+  const row = foeRow(fid);
+  return row ? publicRow(row) : require("./errors").E.darkArenaFoe();
 }
 
 // `DarkArenaRank` — bảng xếp hạng (ShadowRankItemRender.js:17-45: rank, icon, player_name, player_lv).
-// Top 50 hạng + dòng của mình (cùng cách ArenaRank của Đấu trường).
+// Top 50 hạng (người thật + NPC lấp hạng trống) + dòng của mình nếu ngoài top 50.
 function rankList() {
-  const me = Number(S.currentPlayerId()) || 0;
   const myRank = ensureRank();
-  // Bảng hạng chỉ cần dòng PkVo gọn (ShadowRankItemRender.js:17-45: rank/icon/player_name/player_lv) —
-  // KHÔNG kèm 3 danh sách ninja như dòng đối thủ (nếu không mỗi lần mở BXH là 50×15 bản ghi thừa).
-  const publicRow = (row) => ({
+  const brief = (row) => ({
     fighter_id: row.fighter_id, player_id: row.player_id, player_name: row.player_name,
     player_lv: row.player_lv, icon: row.icon, rank: row.rank, server_id: row.server_id,
-    win_count: row.win_count,
+    win_count: row.win_count, fight_value: row.fight_value,
   });
   const rows = [];
-  for (let r = 1; r <= 50; r++) {
-    if (r === myRank) continue;
-    rows.push(publicRow(npcRow(r)));
-  }
-  rows.push({
-    fighter_id: me, player_id: me, player_name: String(S.attr.team_name || ""),
-    player_lv: Number(S.attr.team_lv) || 1, icon: Number(S.attr.icon) || 10020,
-    rank: myRank, server_id: Number(S.server_id) || 1,
-    fight_value: LADDER.teamPower(defIds(0).map((id) => S.heroes[id]).filter(Boolean)), win_count: 0,
-  });
+  for (let r = 1; r <= 50; r++) rows.push(brief(rowAt(r)));
+  if (myRank > 50) rows.push(brief(myRow()));
   rows.sort((a, b) => a.rank - b.rank);
   return { ranks: rows };
 }
@@ -383,19 +513,20 @@ function fight(params) {
   BG.flush(S.currentPlayerId(), "dark", "trận mới cùng loại"); // T61: trận trước chưa có báo cáo ⇒ chốt theo server trước
   const fail = fightGate();
   if (fail) return fail;
-  if (!isNpcId(fid)) return E.darkArenaFoe();
+  const foeR = foeRow(fid);
+  if (!foeR) return E.darkArenaFoe();
   for (let i = 0; i < TEAMS; i++) {
     if (!atkIds(i).length) return E.invalid("Hãy xếp ít nhất 1 ninja vào đội " + (i + 1) + " trước khi khiêu chiến");
   }
-  const rank = npcRankOf(fid);
-  const foe = npcRow(rank);
-  const recs = roster(rank);
+  const rank = Number(foeR.rank);
+  const foe = foeR;
+  const recs = foeR.def_recs3 ? null : roster(rank);   // người thật: đội thủ = thẻ 3 đội (có ngọc)
   const seeds = [];
   for (let i = 0; i < TEAMS; i++) seeds.push(1 + Math.floor(Math.random() * 2147483646));
   const atkRecs = [], defRecs = [];
   for (let i = 0; i < TEAMS; i++) {
     atkRecs.push(SNAP.snapshotTeam(atkIds(i).map((id) => S.heroes[id]).filter(Boolean), S.misc.secrets || []));
-    defRecs.push(SNAP.snapshotTeam(recs.slice(i * TEAM_SIZE, (i + 1) * TEAM_SIZE), null));
+    defRecs.push(foeR.def_recs3 ? foeR.def_recs3[i] : SNAP.snapshotTeam(recs.slice(i * TEAM_SIZE, (i + 1) * TEAM_SIZE), null));
     if (!atkRecs[i].length || !defRecs[i].length) return E.darkArenaFoe();
   }
   const atkHeros = [];
@@ -428,9 +559,9 @@ function fight(params) {
     foe_id: fid, def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1,
     def_icon: Number(foe.icon) || 10020,
     seeds,
-    def_heros_1: JSON.stringify(recs.slice(0, TEAM_SIZE)),
-    def_heros_2: JSON.stringify(recs.slice(TEAM_SIZE, TEAM_SIZE * 2)),
-    def_heros_3: JSON.stringify(recs.slice(TEAM_SIZE * 2, TEAM_SIZE * 3)),
+    def_heros_1: JSON.stringify(recs ? recs.slice(0, TEAM_SIZE) : defRecs[0]),
+    def_heros_2: JSON.stringify(recs ? recs.slice(TEAM_SIZE, TEAM_SIZE * 2) : defRecs[1]),
+    def_heros_3: JSON.stringify(recs ? recs.slice(TEAM_SIZE * 2, TEAM_SIZE * 3) : defRecs[2]),
   });
   if (!SIM.usable()) return localReply();
   // CHỈ MOCK_TEST=1: tham số 2 "WIN"/"LOSE" ép kết quả CẢ 3 VÁN (đánh lại ván đó với chỉ số bên cần thắng x1000).
@@ -526,15 +657,34 @@ function fight(params) {
 // công hạng thấp hơn và thắng).
 function settle(receipt, wins, isWin) {
   const b = bag();
+  const pid = myPid();
   const myRank0 = Number(receipt.myRank) || rankOf();
   const foeRank0 = Number(receipt.foeRank) || 0;
   let rankChange = 0;
   if (isWin && foeRank0 > 0 && myRank0 > foeRank0) {
-    b.rank = foeRank0;
-    rankChange = myRank0 - foeRank0;
+    if (!pid) {
+      b.rank = foeRank0;
+      rankChange = myRank0 - foeRank0;
+    } else if (DL.rankOf(pid) > foeRank0) {   // hạng thật bây giờ (2 trận chốt cùng lúc): chỉ đổi khi vẫn thấp hơn
+      const t = S.NOW();
+      accrue(t);                                // chốt tích luỹ của mình theo hạng CŨ
+      const holderNow = DL.holder(foeRank0);
+      if (holderNow) bankAt(holderNow, foeRank0, t);   // và của người thủ (online/offline) theo hạng cũ của họ
+      const swap = DL.swapWin(pid, foeRank0);   // ĐỔI CHỖ trên bảng chung (đồng bộ ⇒ mỗi hạng 1 người)
+      if (swap) {
+        rankChange = swap.myRank0 - swap.foeRank0;
+        b.rank = swap.foeRank0;
+        if (swap.foePid) {   // bản sao hạng trong state người thủ ĐANG online: chỉ ghi qua editOther
+          require("./db/persist").editOther(swap.foePid, "ArenaFightReport", [swap.foePid], (st) => {
+            if (st.misc && st.misc.darkArena) st.misc.darkArena.rank = swap.myRank0;
+          });
+        }
+      }
+    }
   }
   receipt.defRow = MATCH.defNote(receipt, isWin, -rankChange, wins, 0);
   const row = MATCH.note(S.getState(), receipt, isWin, rankChange, 0, true, wins);
+  if (pid) saveMyCard();
   return row || null;
 }
 
@@ -596,7 +746,85 @@ function historyInfo(params) {
   return { history: Object.assign({}, row, { fight_data: REPLAY.roundData(id, round) || "" }) };
 }
 
+// ------------------------------------------------------------------ chuyển dữ liệu cũ (T63, chạy MỘT lần/server)
+// Trước T63 hạng nằm riêng từng người (`misc.darkArena.rank`). Nạp bảng lúc Login; lần đầu thì xếp tất cả
+// nhân vật CỦA SERVER (kể cả offline, đọc characters.data): GIỮ hạng hiện có; nhiều người cùng hạng ⇒ người
+// có lực chiến 3 đội thủ cao hơn giữ hạng, người kia lùi xuống hạng TRỐNG kế tiếp (thấp hơn; hạng đang có
+// chủ khác trong dữ liệu cũ không tính là trống). Tất định (hạng, lực chiến giảm, id tăng), lưu DB, cờ
+// `meta.migrated` ⇒ không chạy lại. Không thu hồi khung/thư đã phát.
+function planMigration(list) {
+  // list: [{pid, rank, power, la}] ⇒ { pid: rank }
+  const byRank = new Map();
+  for (const x of list) { if (!byRank.has(x.rank)) byRank.set(x.rank, []); byRank.get(x.rank).push(x); }
+  const taken = new Set(byRank.keys());
+  const out = {};
+  const losers = [];
+  for (const [rank, arr] of byRank) {
+    arr.sort((a, c) => (c.power - a.power) || (a.pid - c.pid));
+    out[arr[0].pid] = rank;
+    for (let i = 1; i < arr.length; i++) losers.push(arr[i]);
+  }
+  losers.sort((a, c) => (a.rank - c.rank) || (c.power - a.power) || (a.pid - c.pid));
+  for (const x of losers) {
+    let r = x.rank + 1;
+    while (taken.has(r) && r <= MAX_RANK) r++;
+    if (r > MAX_RANK) continue;
+    taken.add(r);
+    out[x.pid] = r;
+  }
+  return out;
+}
+const loading = new Map();
+function loadLadder(sid) {
+  const id = Number(sid) || 1;
+  if (loading.has(id)) return loading.get(id);
+  const p = (async () => {
+    await DL.ensureLoaded(id);
+    const meta = DL.bag(id).meta;
+    if (meta.migrated) return;
+    const pool = require("./db/config").pool;
+    const chars = (await pool.query(
+      "SELECT id, data->'misc'->'darkArena' AS da, data->'arena'->'dark_lineups'->'2' AS cols, data->'misc'->'secrets' AS secrets " +
+      "FROM characters WHERE server_id = $1 AND (data->'misc'->'darkArena'->>'rank') IS NOT NULL", [id])).rows;
+    const ids = chars.map((c) => Number(c.id));
+    const hrows = ids.length ? (await pool.query(
+      "SELECT character_id, hero_id, data FROM character_heroes WHERE character_id = ANY($1::bigint[])", [ids])).rows : [];
+    const heroesOf = {};
+    for (const h of hrows) (heroesOf[h.character_id] = heroesOf[h.character_id] || {})[h.hero_id] = h.data;
+    const list = [];
+    for (const c of chars) {
+      const rank = Number((c.da || {}).rank) || 0;
+      if (rank < 1 || rank > MAX_RANK) continue;
+      const hs = heroesOf[c.id] || {};
+      let power = 0;
+      for (let i = 0; i < TEAMS; i++) {
+        const recs = ((c.cols || [])[i] || []).map((hid) => hs[hid]).filter(Boolean).map((h) => {
+          const o = Object.assign({}, h);
+          try { return S.refreshStats(o) || o; } catch (e) { return o; }
+        });
+        try { power += SNAP.totalPower(SNAP.snapshotTeam(recs, c.secrets || [])); } catch (e) { power += LADDER.teamPower(recs); }
+      }
+      list.push({ pid: Number(c.id), rank, power, la: Number((c.da || {}).lastAccrue) || 0 });
+    }
+    const plan = planMigration(list);
+    const m = (meta.acc = meta.acc || {});
+    for (const x of list) {
+      const r = plan[x.pid];
+      if (r && !DL.rankOf(x.pid, id) && !DL.holder(r, id)) DL.setRank(x.pid, r, id);
+      if (x.la) m[x.pid] = x.la;
+    }
+    meta.bank = meta.bank || {};
+    meta.migrated = 1;
+    DL.save(id);
+    console.log("[dark-arena] chuyển hạng cũ sang bảng chung: " + list.length + " nhân vật, server " + id);
+  })();
+  loading.set(id, p);
+  p.catch(() => loading.delete(id));
+  return p;
+}
+
 module.exports = {
+  loadLadder, planMigration, saveMyCard, realFoeRow, foeRow, rowAt, defTeamRecs, bankAt,
   NPC_BASE, MAX_RANK, START_MIN, START_MAX, DAILY_FIGHTS, TEAMS, TEAM_SIZE, MIN_HEROES,
   ACCRUE_FROM, ACCRUE_TO, TZ_OFFSET, ALLOW_FROM,
   openLv, maxPoint, bag, rankOf, rankIn, ensureRank, addFights, hourRate, windowHours, accrue,

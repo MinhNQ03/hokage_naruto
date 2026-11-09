@@ -58,7 +58,8 @@ module.exports = {
     const CROSS = require("../cross_arena");
     const pendKind = CROSS.pendingKind(S.getState(), foeId);
     if (pendKind) return CROSS.report(S.getState(), pendKind, params);
-    if (DA.isNpcId(foeId)) return DA.report(params);
+    const pd = require("../arena_match").pending(S.getState(), "dark");
+    if (DA.isNpcId(foeId) || (pd && Number(pd.foeId) === foeId)) return DA.report(params);
     return ARENA.ArenaFightReport(params);
   },
 };

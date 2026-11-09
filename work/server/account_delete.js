@@ -58,6 +58,12 @@ async function purgeOne(q, ch) {
     return { changed: r.changed, data };
   });
   summary.arena = arena.changed;
+  // T63: bảng hạng Lôi Đài chung (cùng luật purge, kho 'dark_arena').
+  const dark = await mutate(q, sid, "dark_arena", (data) => {
+    const r = ARENA.purge(data, id);
+    return { changed: r.changed, data };
+  });
+  summary.arena = summary.arena || dark.changed;
   // Bang hội: cần CỐNG HIẾN của các ứng viên kế vị (chỉ khi người bị xoá là chủ bang) — đọc từ bảng
   // characters trong cùng transaction, một câu cho cả danh sách.
   summary.guild = await mutate(q, sid, GUILD.NAME, async (data) => {
@@ -100,6 +106,7 @@ async function purgeLocal(chars) {
     if (!id) continue;
     const summary = { character_id: id, server_id: sid, arena: false, guild: null, chat: false, name: false };
     summary.arena = ARENA.remove(id, sid).changed;
+    if (ARENA.dark.remove(id, sid).changed) summary.arena = true;   // T63: bảng hạng Lôi Đài chung
     // Bang hội: cần CỐNG HIẾN của các ứng viên kế vị (chỉ khi người bị xoá là chủ bang) — đọc từ DB.
     const gb = GUILD.bag(sid);
     const g = Object.values((gb && gb.guilds) || {}).find((x) => x && x.members && x.members[id]);

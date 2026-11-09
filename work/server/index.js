@@ -269,6 +269,18 @@ const httpServer = http.createServer((req, res) => {
     });
     return;
   }
+  // Test-only (MOCK_TEST=1, loopback): đặt hạng Lôi Đài CHUNG của một nhân vật (hạng đích phải trống) — thay cho
+  // việc sửa `misc.darkArena.rank` trong DB (từ T63 nguồn hạng là bảng chung, bản sao trong state bị ghi đè).
+  if (req.method === "GET" && u.pathname === "/__dark_rank") {
+    if (process.env.MOCK_TEST !== "1") { res.statusCode = 404; return res.end("not found"); }
+    const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+    if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
+    const L = require("./arena_ladder").dark;
+    const sid = Number(u.searchParams.get("sid")) || 1;
+    const r = L.setRank(Number(u.searchParams.get("pid")), Number(u.searchParams.get("rank")), sid);
+    res.setHeader("Content-Type", "application/json");
+    return res.end(JSON.stringify({ rank: r }));
+  }
   // Local-only shutdown hook so regress.sh can restart the mock without walking /proc (readlink is
   // blocked in the sandbox). Only enabled in test builds (MOCK_TEST=1) and only for the loopback.
   if (req.method === "GET" && u.pathname === "/__shutdown") {
@@ -325,6 +337,8 @@ function sessionEnd(st, rel) {
     // thẻ từ state CUỐI, TRƯỚC khi state rời S.onlineState. Lỗi ở đây KHÔNG được chặn đường thoát.
     try { require("./handlers/zz_arena").saveMyCard(st); }
     catch (e) { console.log("[arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
+    try { require("./dark_arena").saveMyCard(st); }
+    catch (e) { console.log("[dark-arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
     // J100: thẻ đội thủ Liên server (1v1 + 7v7) cũng phải là ảnh chụp MỚI nhất lúc thoát.
     try { CROSS.saveAllCards(st); }
     catch (e) { console.log("[cross-arena] không lưu được thẻ đội thủ khi thoát: " + e.message); }
@@ -620,6 +634,7 @@ async function handleLogin(ws, params) {
     await GUILD.ensureLoaded(sid);
     lap("guild");
     await ARENA.ensureLoaded(sid);
+    await require("./dark_arena").loadLadder(sid);   // T63: bảng hạng Lôi Đài chung + chuyển dữ liệu cũ (một lần)
     lap("arena");
     // Biên bản replay trận Đấu trường (#117, arena_replay.js): cùng kho server_state — nạp MỘT lần trước
     // lệnh đầu tiên để "Lịch sử → xem lại" mở được cả trận đánh từ trước khi restart.
