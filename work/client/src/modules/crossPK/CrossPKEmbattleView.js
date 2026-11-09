@@ -28,6 +28,7 @@ var CrossArenaLive = {
             if (!hid || !Config.hero || !Config.hero[hid]) return [];
             var hero = new Hero(Config.hero[hid]);
             hero.initUpdate(rec);
+            Hero.applyFoeGems(hero, rec);
             // HERO_HAD để BattleUnit giải nén chỉ số (hp/atk/def trong `micol`), như PvE/PkTeamSet.
             hero.status = Hero.HERO_HAD;
             out.push(hero);

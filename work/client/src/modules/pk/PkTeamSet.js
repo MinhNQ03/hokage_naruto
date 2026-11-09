@@ -547,6 +547,7 @@ var PkTeamSet = BaseLayer.extend({
                             if (!hid || !Config.hero || !Config.hero[hid]) return [];
                             var hero = new Hero(Config.hero[hid]);
                             hero.initUpdate(rec);
+                            Hero.applyFoeGems(hero, rec);
                             // HERO_HAD để BattleUnit giải nén chỉ số (hp/atk/def nằm trong `micol` nên
                             // bản ghi đã qua initUpdate là chuỗi nén — chính PvE cũng đi qua đường này).
                             hero.status = Hero.HERO_HAD;

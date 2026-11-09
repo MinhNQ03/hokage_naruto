@@ -1090,6 +1090,19 @@ Hero.QUALITY_NAME = ["", LANSTR.ninja_low, LANSTR.ninja_middle, LANSTR.ninja_mid
 Hero.ACTION_NAME = ["win", "attack1", "attack2", "attack3", "attack4"];
 
 Hero.HERO_NONE = 0;         //未获得
+/**
+ * Ngọc (gem_1..6_id/lv) của ninja ĐỊCH: chép đúng __gems trong server/battle/engine_node.js (nguồn chuẩn PvP).
+ * Gọi NGAY SAU hero.initUpdate(rec). Chèn vào _tacticSkills trước phần tử isNinjaTool đầu tiên (không có thì cuối), giữ thứ tự 1..6.
+ */
+Hero.applyFoeGems = function(hero, rec) {
+    var gems = [];
+    for (var i = 1; i <= 6; i++) if (rec['gem_' + i + '_id'] > 0 && rec['gem_' + i + '_lv'] > 0) gems.push({ cfg: Hero.resolveTacticSkillConfig(rec['gem_' + i + '_id']), level: rec['gem_' + i + '_lv'] });
+    if (!gems.length) return;
+    var t = hero._tacticSkills, at = t.length;
+    for (var j = 0; j < t.length; j++) if (t[j].isNinjaTool) { at = j; break; }
+    Array.prototype.splice.apply(t, [at, 0].concat(gems));
+};
+
 Hero.HERO_HAD = 1;          //已获得
 
 Hero.TF_SKILL_INDEX = 6;    // 天赋技能位置
