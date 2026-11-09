@@ -203,4 +203,20 @@ async function findId(accountId, serverId) {
   return r.rows.length ? Number(r.rows[0].id) : 0;
 }
 
-module.exports = { getOrCreate, findId, serialize, applyData, ATTR_EXTRA };
+// T65: nạp ĐỌC-CHỈ nhiều nhân vật theo id (cùng applyData như Login; không khoá, không đặt online_at, không ghi).
+// Dùng để dựng thẻ đội thủ lúc khởi động; trả mảng state (không đăng ký online, caller bỏ đi ngay sau khi dùng).
+async function loadManyReadOnly(ids) {
+  const list = (ids || []).map(Number).filter(Boolean);
+  if (!list.length) return [];
+  const chars = (await pool.query("SELECT * FROM characters WHERE id = ANY($1::bigint[])", [list])).rows;
+  const hrows = (await pool.query("SELECT character_id, hero_id, data FROM character_heroes WHERE character_id = ANY($1::bigint[])", [list])).rows;
+  const by = {};
+  for (const h of hrows) (by[h.character_id] = by[h.character_id] || []).push(h);
+  return chars.map((row) => {
+    const st = applyData(buildState(row.account_id, ""), row, by[row.id] || [], [], []);
+    st.server_id = Number(row.server_id) || 1;
+    return st;
+  });
+}
+
+module.exports = { loadManyReadOnly, getOrCreate, findId, serialize, applyData, ATTR_EXTRA };

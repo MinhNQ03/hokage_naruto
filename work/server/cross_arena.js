@@ -98,13 +98,17 @@ function ensureLoaded() {
     .catch((e) => { console.log("[cross-arena] không đọc được bảng hạng: " + e.message); if (!store) store = blank(); return store; });
 }
 function data() { return store || (store = blank()); }
+let dirtyQueued = false;   // T65: gộp nhiều lần dirty() liền nhau thành một lần ghi (JSON dựng lúc ghi)
 function dirty() {
-  const payload = JSON.stringify(data());
-  tail = tail.then(() => db.pool.query(
+  if (dirtyQueued) return tail;
+  dirtyQueued = true;
+  tail = tail.then(() => {
+    dirtyQueued = false;
+    return db.pool.query(
     `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
      ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-    [CROSS_SERVER, NAME, payload]
-  )).catch((e) => console.log("[cross-arena] không lưu được bảng hạng: " + e.message));
+    [CROSS_SERVER, NAME, JSON.stringify(data())]
+  ); }).catch((e) => console.log("[cross-arena] không lưu được bảng hạng: " + e.message));
   return tail;
 }
 const idle = () => tail;

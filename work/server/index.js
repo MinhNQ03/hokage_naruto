@@ -750,7 +750,7 @@ async function shutdown(reason) {
   // lần ghi của các lệnh ĐÃ TRẢ LỜI xong là đủ (đó mới là thứ người chơi thấy thành công).
   // Kho bang hội theo server (T11d) cũng là thứ người chơi đã thấy thành công: chờ nó ghi xong.
   // Kênh chat (T12d) và biên bản replay Đấu trường (#117) như vậy: thứ người chơi vừa thấy phải còn sau restart.
-  const ok = (await persist.flush(grace)) && (await Promise.all([GUILD.idle(), ARENA.idle(), CHAT.idle(), REPLAY.idle()]).then(() => true, () => false));
+  const ok = (await persist.flush(grace)) && (await Promise.all([GUILD.idle(), ARENA.idle(), CROSS.idle(), CHAT.idle(), REPLAY.idle()]).then(() => true, () => false));
   console.log("[stop] " + (ok ? "đã ghi xong, thoát" : "còn lần ghi chưa xong, thoát"));
   // The LISTEN connection of admin_notify owns one pool client forever; pool.end() waits for it, so
   // release it first and never let the pool close block the exit.
@@ -793,6 +793,8 @@ db.pool.query("SELECT 1").then(async () => {
     LIVE.sweepAll();
   }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
+  // T65: người giữ hạng chưa có thẻ đội thủ (dữ liệu trước T64) ⇒ dựng thẻ từ DB MỘT lần trước khi mở cổng.
+  try { await require("./card_backfill").run(); } catch (e) { console.log("[cards] backfill lỗi: " + e.message); }
   // T9: trên VPS the game port must be reachable from outside (ufw only lets SSH + that port in).
   // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.
   httpServer.listen(PORT, HOST, () => {

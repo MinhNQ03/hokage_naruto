@@ -79,14 +79,19 @@ function makeStore(NAME, KEY, START_MIN, START_MAX) {
     loaded.set(id, p);
     return p;
   }
+  const queuedSave = new Set();   // T65: nhiều lần save() liền nhau gộp thành MỘT lần ghi (JSON dựng lúc ghi, đủ mọi thay đổi tới lúc đó)
   function save(serverId) {
     const id = sidOf(serverId);
     if (!loaded.has(id)) return; // audit gọi thẳng handler: chỉ RAM
-    tail = tail.then(() => db.pool.query(
+    if (queuedSave.has(id)) return;
+    queuedSave.add(id);
+    tail = tail.then(() => {
+      queuedSave.delete(id);
+      return db.pool.query(
       `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
        ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
       [id, NAME, JSON.stringify({ byRank: bag(id).byRank, cards: bag(id).cards, defNotes: bag(id).defNotes, meta: bag(id).meta })]
-    )).catch((e) => console.log("[arena] không lưu được bảng xếp hạng: " + e.message));
+    ); }).catch((e) => console.log("[arena] không lưu được bảng xếp hạng: " + e.message));
   }
 
   // ---------------------------------------------------------------- lịch sử "BỊ ĐÁNH" (#169)
