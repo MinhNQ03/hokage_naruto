@@ -1612,3 +1612,405 @@ Mock backend on http://127.0.0.1:42991
 [HTTP] api=signup
 [stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát
+
+=== start 2026-11-09T13:35:00.100Z {} ===
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] đang nghe kênh ninja_admin@t9861_t15e (thay đổi từ web admin)
+[tunables] nạp 20 khoá
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:9991
+[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/master/work/hotfix-data) — app dùng code trong gói
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [1,"8c15e2416a248d429ed2eb4b68312fc59475a0bce7e66f22",1]
+[login] sid=1 pid=1 total=31ms auth=2 guild=1 arena=0 replay=0 chat=1 cross=0 tower=1 char=6 send=20
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [1,"8c15e2416a248d429ed2eb4b68312fc59475a0bce7e66f22",1]
+[login] sid=1 pid=1 total=12ms auth=1 guild=0 arena=0 replay=0 chat=1 cross=0 tower=0 char=5 send=4
+[WS] <- PlayerInfo []
+[trace] pid=1 +1ms PlayerInfo (1ms)
+[WS] <- BagInfo []
+[trace] pid=1 +4ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=1 +5ms GetHeros (0ms)
+[WS] <- LearnEquip [20001,10070,1]
+[trace] pid=1 +16ms LearnEquip (1ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [1,"8c15e2416a248d429ed2eb4b68312fc59475a0bce7e66f22",1]
+[login] sid=1 pid=1 total=8ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=4 send=1
+[WS] <- PlayerInfo []
+[trace] pid=1 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=1 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=1 +4ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [2,"5850a2e14a9c942479a95662d01b5db6317fb3181b72a6e9",1]
+[login] sid=1 pid=2 total=7ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=5 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [2,"5850a2e14a9c942479a95662d01b5db6317fb3181b72a6e9",1]
+[login] sid=1 pid=2 total=7ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=1
+[WS] <- LearnEquip [20001,10070,1]
+[trace] pid=2 +1ms LearnEquip (0ms)
+[WS] <- LearnEquip [20001,10070,2]
+[trace] pid=2 +3ms LearnEquip (0ms)
+[WS] <- LearnEquip [20002,10070,3]
+[trace] pid=2 +4ms LearnEquip (1ms)
+[WS] <- LearnEquip [20002,10070,4]
+[trace] pid=2 +7ms LearnEquip (0ms)
+[WS] <- LearnEquip [20005,10070,5]
+[trace] pid=2 +9ms LearnEquip (0ms)
+[WS] <- LearnEquip [20006,10070,6]
+[trace] pid=2 +10ms LearnEquip (1ms)
+[WS] <- PlayerInfo []
+[trace] pid=2 +95ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=2 +95ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=2 +95ms GetHeros (0ms)
+[WS] <- UpgradeQuality [10070]
+[trace] pid=2 +102ms UpgradeQuality (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [2,"5850a2e14a9c942479a95662d01b5db6317fb3181b72a6e9",1]
+[login] sid=1 pid=2 total=4ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=1 send=2
+[WS] <- PlayerInfo []
+[trace] pid=2 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=2 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=2 +2ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [3,"2756b6d01baf23ab790888ffba6322565edb5836f64cfed2",1]
+[login] sid=1 pid=3 total=7ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=4 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [3,"2756b6d01baf23ab790888ffba6322565edb5836f64cfed2",1]
+[login] sid=1 pid=3 total=7ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=4 send=2
+[WS] <- PlayerInfo []
+[trace] pid=3 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=3 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=3 +2ms GetHeros (0ms)
+[WS] <- UpgradeSkill [10070,20071]
+[trace] pid=3 +12ms UpgradeSkill (1ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [3,"2756b6d01baf23ab790888ffba6322565edb5836f64cfed2",1]
+[login] sid=1 pid=3 total=6ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=3
+[WS] <- PlayerInfo []
+[trace] pid=3 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=3 +3ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=3 +4ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [4,"d3d8e4e5d8b4527d32eb008c92f37e641203ce94cbbc97e3",1]
+[login] sid=1 pid=4 total=6ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [4,"d3d8e4e5d8b4527d32eb008c92f37e641203ce94cbbc97e3",1]
+[login] sid=1 pid=4 total=4ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=1
+[WS] <- PlayerInfo []
+[trace] pid=4 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=4 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=4 +1ms GetHeros (0ms)
+[WS] <- UpgradeTfSkill [10010,40011]
+[trace] pid=4 +7ms UpgradeTfSkill (1ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [4,"d3d8e4e5d8b4527d32eb008c92f37e641203ce94cbbc97e3",1]
+[login] sid=1 pid=4 total=7ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=6 send=1
+[WS] <- PlayerInfo []
+[trace] pid=4 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=4 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=4 +1ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [5,"f8b07f34c97d5947bbef8b7a0026edfbafea8ec5b8ea2cae",1]
+[login] sid=1 pid=5 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=1
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [5,"f8b07f34c97d5947bbef8b7a0026edfbafea8ec5b8ea2cae",1]
+[login] sid=1 pid=5 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[WS] <- PlayerInfo []
+[trace] pid=5 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=5 +0ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=5 +1ms GetHeros (0ms)
+[WS] <- SelectTfSkill [10010,40012]
+[trace] pid=5 +7ms SelectTfSkill (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [5,"f8b07f34c97d5947bbef8b7a0026edfbafea8ec5b8ea2cae",1]
+[login] sid=1 pid=5 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[WS] <- PlayerInfo []
+[trace] pid=5 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=5 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=5 +2ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [6,"eca849421679f8620794406a551c8b6ee7d78851a7df93f8",1]
+[login] sid=1 pid=6 total=4ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [6,"eca849421679f8620794406a551c8b6ee7d78851a7df93f8",1]
+[login] sid=1 pid=6 total=4ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=1
+[WS] <- PlayerInfo []
+[trace] pid=6 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=6 +0ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=6 +1ms GetHeros (0ms)
+[WS] <- WearNinjaTool [10070,1,100001]
+[trace] pid=6 +7ms WearNinjaTool (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [6,"eca849421679f8620794406a551c8b6ee7d78851a7df93f8",1]
+[login] sid=1 pid=6 total=4ms auth=0 guild=1 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=1
+[WS] <- PlayerInfo []
+[trace] pid=6 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=6 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=6 +1ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [7,"797f4a05c44a552761b92a517c3e13bc3eb6d6a118e215ea",1]
+[login] sid=1 pid=7 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [7,"797f4a05c44a552761b92a517c3e13bc3eb6d6a118e215ea",1]
+[login] sid=1 pid=7 total=8ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=4 send=3
+[WS] <- WearNinjaTool [10070,1,100001]
+[trace] pid=7 +1ms WearNinjaTool (0ms)
+[WS] <- PlayerInfo []
+[trace] pid=7 +86ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=7 +88ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=7 +89ms GetHeros (1ms)
+[WS] <- UnWearNinjaTool [10070,1]
+[trace] pid=7 +111ms UnWearNinjaTool (1ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [7,"797f4a05c44a552761b92a517c3e13bc3eb6d6a118e215ea",1]
+[login] sid=1 pid=7 total=7ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=2
+[WS] <- PlayerInfo []
+[trace] pid=7 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=7 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=7 +2ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [8,"1875524001a77733fe82aef947f0a9704c2275376e830bf2",1]
+[login] sid=1 pid=8 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [8,"1875524001a77733fe82aef947f0a9704c2275376e830bf2",1]
+[login] sid=1 pid=8 total=10ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=5
+[WS] <- PlayerInfo []
+[trace] pid=8 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=8 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=8 +4ms GetHeros (0ms)
+[WS] <- UpgradeNinjaTool [100001,"100001,100001"]
+[trace] pid=8 +13ms UpgradeNinjaTool (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [8,"1875524001a77733fe82aef947f0a9704c2275376e830bf2",1]
+[login] sid=1 pid=8 total=13ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=7 send=3
+[WS] <- PlayerInfo []
+[trace] pid=8 +0ms PlayerInfo (1ms)
+[WS] <- BagInfo []
+[trace] pid=8 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=8 +3ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [9,"dac17b870114aa6eff08b8c405c9b15e19964ee8438565d1",1]
+[login] sid=1 pid=9 total=5ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=2
+[WS] <- PlayerInfo []
+[trace] pid=9 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=9 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=9 +1ms GetHeros (0ms)
+[WS] <- UpgradeGem [20101,1]
+[trace] pid=9 +10ms UpgradeGem (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [9,"dac17b870114aa6eff08b8c405c9b15e19964ee8438565d1",1]
+[login] sid=1 pid=9 total=14ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=8 send=3
+[WS] <- PlayerInfo []
+[trace] pid=9 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=9 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=9 +3ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [10,"ea0f3f05d45f08a603ea6a2bfad6744434bdccf9d3df07ec",1]
+[login] sid=1 pid=10 total=5ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=2
+[WS] <- PlayerInfo []
+[trace] pid=10 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=10 +0ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=10 +1ms GetHeros (0ms)
+[WS] <- UseItem [10010,10070,1]
+[trace] pid=10 +7ms UseItem (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [10,"ea0f3f05d45f08a603ea6a2bfad6744434bdccf9d3df07ec",1]
+[login] sid=1 pid=10 total=14ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=8 send=4
+[WS] <- PlayerInfo []
+[trace] pid=10 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=10 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=10 +2ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [11,"fa23daa2c6962dc6b7a4ec1d6c82d3559e06c4d9900e1774",1]
+[login] sid=1 pid=11 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [11,"fa23daa2c6962dc6b7a4ec1d6c82d3559e06c4d9900e1774",1]
+[login] sid=1 pid=11 total=9ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=3
+[WS] <- PlayerInfo []
+[trace] pid=11 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=11 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=11 +3ms GetHeros (0ms)
+[WS] <- UseItem [20020,0,1]
+[trace] pid=11 +19ms UseItem (1ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [11,"fa23daa2c6962dc6b7a4ec1d6c82d3559e06c4d9900e1774",1]
+[login] sid=1 pid=11 total=6ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[WS] <- PlayerInfo []
+[trace] pid=11 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=11 +2ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=11 +3ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [12,"d063576bffa8aedf87c4a842cbca85230fa80ba552ad78cd",1]
+[login] sid=1 pid=12 total=5ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=2
+[WS] <- BeforeFight [50011,1,"10070"]
+[trace] pid=12 +0ms BeforeFight (1ms)
+[WS] <- PlayerInfo []
+[trace] pid=12 +83ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=12 +83ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=12 +84ms GetHeros (0ms)
+[WS] <- AfterFight ["chapter-1794231303651-1",1,3]
+[trace] pid=12 +90ms AfterFight (1ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [12,"d063576bffa8aedf87c4a842cbca85230fa80ba552ad78cd",1]
+[login] sid=1 pid=12 total=6ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=4 send=1
+[WS] <- PlayerInfo []
+[trace] pid=12 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=12 +0ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=12 +1ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [13,"c0060790b04eaab1bff8f6f27f76bce424d59e3eaddf4b17",1]
+[login] sid=1 pid=13 total=4ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=1
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [13,"c0060790b04eaab1bff8f6f27f76bce424d59e3eaddf4b17",1]
+[login] sid=1 pid=13 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=1
+[WS] <- PlayerInfo []
+[trace] pid=13 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=13 +0ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=13 +1ms GetHeros (0ms)
+[WS] <- UpgradeSkill [10070,20071]
+[trace] pid=13 +1ms UpgradeSkill (0ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [13,"c0060790b04eaab1bff8f6f27f76bce424d59e3eaddf4b17",1]
+[login] sid=1 pid=13 total=3ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=1 send=1
+[WS] <- PlayerInfo []
+[trace] pid=13 +1ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=13 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=13 +1ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [14,"e11fbcadf632164992a128e5e0f8190ab7124bb651baca44",1]
+[login] sid=1 pid=14 total=5ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=2
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [14,"e11fbcadf632164992a128e5e0f8190ab7124bb651baca44",1]
+[login] sid=1 pid=14 total=3ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=1 send=1
+[WS] <- PlayerInfo []
+[trace] pid=14 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=14 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=14 +1ms GetHeros (0ms)
+[WS] <- UpgradeSkill [10070,20071]
+[trace] pid=14 +1ms UpgradeSkill (0ms)
+[stop] SIGTERM — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát
+
+=== start 2026-11-09T13:35:04.074Z {} ===
+Postgres connected: 127.0.0.1:5432/ninja_test
+[admin-notify] dọn 2 dòng online_at mồ côi (tiến trình trước đã chết)
+[admin-notify] đang nghe kênh ninja_admin@t9861_t15e (thay đổi từ web admin)
+[tunables] nạp 20 khoá
+[announce] nạp 0 thông báo
+[giftcode] nạp 0 mã quà tặng
+Mock backend on http://127.0.0.1:9991
+[hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/master/work/hotfix-data) — app dùng code trong gói
+[HTTP] api=signin
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [14,"d41957d3b69c6e6742e47b29e02cb67dee210e4897de8d2f",1]
+[login] sid=1 pid=14 total=23ms auth=1 guild=1 arena=0 replay=1 chat=0 cross=2 tower=0 char=5 send=13
+[WS] <- PlayerInfo []
+[trace] pid=14 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=14 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=14 +2ms GetHeros (0ms)
+[HTTP] api=signup
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [15,"10df4efacfcf9f4c69c2b702ad2152232f30c7cc3c596709",1]
+[login] sid=1 pid=15 total=9ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=5 send=3
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [15,"10df4efacfcf9f4c69c2b702ad2152232f30c7cc3c596709",1]
+[login] sid=1 pid=15 total=12ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=5 send=4
+[HTTP] api=signin
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [15,"3145b96911f83d93016dede7dd9dc339f340fca046cdd95f",1]
+[login] sid=1 pid=15 total=3ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=2 send=1
+[WS] <- PlayerInfo []
+[trace] pid=15 +52ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=15 +52ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=15 +53ms GetHeros (0ms)
+[WS] <- UpgradeSkill [10070,20071]
+[trace] pid=15 +53ms UpgradeSkill (0ms)
+[WS] <- PlayerInfo []
+[trace] pid=15 +91ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=15 +92ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=15 +93ms GetHeros (1ms)
+[ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
+[WS] <- Login [15,"10df4efacfcf9f4c69c2b702ad2152232f30c7cc3c596709",1]
+[login] sid=1 pid=15 total=6ms auth=1 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=3 send=2
+[WS] <- PlayerInfo []
+[trace] pid=15 +0ms PlayerInfo (0ms)
+[WS] <- BagInfo []
+[trace] pid=15 +1ms BagInfo (0ms)
+[WS] <- GetHeros []
+[trace] pid=15 +1ms GetHeros (0ms)
+[HTTP] api=signup
+[stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
+[stop] đã ghi xong, thoát
