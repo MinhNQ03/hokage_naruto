@@ -30,11 +30,9 @@ function isOnline(row) {
 }
 
 // Cách đi cho một thay đổi của GM trên nhân vật `row`: { online, mode: 'queued' | 'direct' }.
-// T64 (luật 9/11): MỘT đường — mọi thay đổi của GM đều qua `admin_pending_changes` (online áp ngay bằng applyPending,
-// offline áp lúc Login bằng CHÍNH hàm đó). `online` chỉ còn để HIỂN THỊ; `mode` luôn "queued".
 function decide(row) {
   const online = isOnline(row);
-  return { online, mode: "queued" };
+  return { online, mode: online ? "queued" : "direct" };
 }
 
 module.exports = { isOnline, decide };

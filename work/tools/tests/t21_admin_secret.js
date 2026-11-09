@@ -165,9 +165,8 @@ const sec = (id, equipId, lv, extra) => Object.assign(
     let before = await dbSecrets();
     const maxId = Math.max(...before.list.map((x) => Number(x.id)), 0);
     out = await bagApi({ reason: "J78 tặng bí kíp lúc offline", items: [{ kind: "secret", ref_id: SCROLL2, delta: 2 }] });
-    H.check("offline: thêm 2 bí kíp ⇒ 200, mode queued (xếp hàng, áp khi Login)", out.status === 200 && out.body.mode === "queued",
+    H.check("offline: thêm 2 bí kíp ⇒ 200, mode on-login", out.status === 200 && out.body.mode === "on-login",
       "status=" + out.status + " mode=" + (out.body && out.body.mode));
-    await relogin();   // hàng đợi admin áp lúc ĐĂNG NHẬP: đăng nhập rồi mới đọc DB (đủ, đúng số, không áp đôi)
     let db = await dbSecrets();
     const added = ofEquip(db.list, SCROLL2);
     H.check("offline: DB `characters.data.misc.secrets` có đúng 2 bản 30105 dạng addSecret (lv1, chưa khảm)",
@@ -183,6 +182,7 @@ const sec = (id, equipId, lv, extra) => Object.assign(
     H.check("offline: ledger kind='secret' source='admin' delta=+2 ref_id=30105 (ghi tường minh)",
       led.length === 1 && Number(led[0].delta) === 2 && led[0].source === "admin" && Number(led[0].ref_id) === SCROLL2,
       JSON.stringify(led[0]));
+    await relogin();
     list = secretsOf(await H.rpc("GetSecrets", [], p.ws));
     H.check("offline → đăng nhập lại: Học viện thấy đủ 2 bản 30105 vừa tặng, id không trùng",
       ofEquip(list, SCROLL2).length === 2 && new Set(list.map((x) => Number(x.id))).size === list.length,

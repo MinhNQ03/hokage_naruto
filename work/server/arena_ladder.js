@@ -372,7 +372,8 @@ function foeTargetRank(foe, foeRank0, rankFn, holderFn) {
   const fid = Number((foe && foe.fighter_id) || 0);
   if (!fid) return Number(foeRank0) || 0;
   if (fid < 800000) return Number(rankFn(fid)) || 0;
-  return holderFn(foeRank0) ? 0 : (Number(foeRank0) || 0);
+  // NPC: foeRow chỉ trả ô NPC khi hạng trống HOẶC người giữ chưa dựng được thẻ (hiện NPC thay họ) ⇒ ô đó chính là người giữ.
+  return Number(foeRank0) || 0;
 }
 
 module.exports = {

@@ -103,11 +103,14 @@ const resolveAsync = async (r) => (r && r.__async ? r.done(await r.__async.then(
 const writes = [];
 const origEditOther = persist.editOther;
 persist.editOther = function (id) { writes.push(Number(id)); return origEditOther.apply(persist, arguments); };
+// T64: biên bản người thủ đi MỘT đường pending_edits.push (offline ⇒ hàng đợi, online ⇒ editOther) — bắt đích ở đó.
+const PEND = require(path.join(SERVER, "pending_edits")); const origPush = PEND.push;
+PEND.push = function (pid) { writes.push(Number(pid)); return origPush.apply(PEND, arguments); };
 const open = await resolveAsync(call("ArenaFight", [ghostId, 1, "", "", 1, "WIN"]));
 check(!isErr(open) && open.settled === true && Number(open.isWin) === 1 && !open.local_fight,
   "B vào trận với NPC " + ghostId + " (hạng " + ghostRank + " của A): server mô phỏng + CHỐT THẮNG ngay",
   JSON.stringify(open.error || { seed: open.seed, isWin: open.isWin }));
-persist.editOther = origEditOther;
+persist.editOther = origEditOther; PEND.push = origPush;
 const won = call("ArenaFightReport", [ghostId, 1, Number(open.seed) || 0]);
 check(!isErr(won), "client báo lại THẮNG đã chốt: trả kết quả đã chốt, không áp lại", JSON.stringify(won.error || { isWin: won.isWin }));
 check(LADDER.rankOf(B) === ghostRank && LADDER.holder(ghostRank) === B,

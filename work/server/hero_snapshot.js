@@ -224,7 +224,12 @@ function team(pid) {
   const LADDER = require("./arena_ladder"); // lazy: arena_ladder dùng power() ở trên (tránh vòng lặp)
   const id = Number(pid);
   // T64: LUÔN đọc thẻ đội thủ đã lưu (online hay offline): thẻ được ghi lại mỗi khi state đổi + lúc thoát (index.js cardsAndMines).
-  const card = LADDER.cardOf(id);
+  let card = LADDER.cardOf(id);
+  if (!card) {
+    // Chưa có thẻ nhưng người đó đang online (state trong bộ nhớ): dựng thẻ từ state bằng CHÍNH hàm lưu thẻ (một đường), rồi đọc lại.
+    const st = S.onlineState(id);
+    if (st) { try { require("./handlers/zz_arena").saveMyCard(st); } catch (e) { /* không dựng được ⇒ null */ } card = LADDER.cardOf(id); }
+  }
   if (!card) return null;
   return {
     name: String(card.player_name || ""), lv: Number(card.player_lv) || 1,

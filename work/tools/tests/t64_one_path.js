@@ -209,23 +209,14 @@ const rcpt = (A, B, kind, foeRank, myRank) => ({
       check(typeof SIDE.due === "function" && require("fs").readFileSync(path.join(SERVER, "index.js"), "utf8").includes("await SIDE.due(ws._state)"), "6. Login chạy SIDE.due + CROSS.due (bù kỳ cho người offline)");
     }
 
-    // ---- 7. admin delta: luôn vào hàng đợi, online áp ngay bằng applyPending, offline áp lúc Login — cùng kết quả
+    // ---- 7. admin: (người dùng chốt) admin thấy ngay thay đổi của người offline — online/offline do t12u/t31 phủ; ở đây chỉ chặn offline lúc Login qua hàng đợi còn sót
     {
-      const out = {};
-      for (const mode of ["on", "off"]) {
-        const B = await mk("ad" + mode);
-        const g0 = Number(B.st.attr.gold);
-        await sql("INSERT INTO admin_pending_changes (character_id, kind, delta, reason, admin_id) VALUES ($1, 'gold', 777, 't64', NULL)", [B.id], SCHEMA);
-        if (mode === "on") { await ADMIN.onCharacterDelta({ character_id: B.id, changes: [], mode: "queued" }); await persist.flush(); }
-        else { await goOffline(B); await login(B); }
-        const row = (await sql("SELECT gold FROM characters WHERE id = $1", [B.id], SCHEMA))[0];
-        const pend = (await sql("SELECT status FROM admin_pending_changes WHERE character_id = $1", [B.id], SCHEMA)).map((x) => x.status);
-        const led = (await sql("SELECT source FROM currency_ledger WHERE character_id = $1 AND cmd = 'admin_adjust'", [B.id], SCHEMA).catch(() => [])).map((x) => x.source);
-        out[mode] = { d: Number(row.gold) - g0, pend, led };
-      }
-      check(out.on.d === 777 && same(out.on, out.off), "7. admin delta: online (onCharacterDelta→applyPending) == offline (Login) — +777, pending applied", out);
-      const lib = require(path.join(SERVER, "../admin/lib/online"));
-      check(lib.decide({ online_at: null }).mode === "queued" && lib.decide({ online_at: new Date() }).mode === "queued", "7. admin decide(): offline cũng đi hàng đợi (không còn ghi thẳng)");
+      const B = await mk("adoff");
+      const g0 = Number(B.st.attr.gold);
+      await sql("INSERT INTO admin_pending_changes (character_id, kind, delta, reason, admin_id) VALUES ($1, 'gold', 777, 't64', NULL)", [B.id], SCHEMA);
+      await goOffline(B); await login(B);
+      const row = (await sql("SELECT gold FROM characters WHERE id = $1", [B.id], SCHEMA))[0];
+      check(Number(row.gold) - g0 === 777, "7. admin: hàng đợi còn sót áp lúc Login (+777)", row);
     }
   } catch (e) {
     check(false, "ngoại lệ test: " + (e && e.stack || e));

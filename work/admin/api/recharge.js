@@ -153,10 +153,9 @@ async function grant(ctx) {
     // do work/server/recharge_gifts.js giữ. Nhân vật đang online: KHÔNG ghi thẳng characters (state RAM
     // sẽ ghi đè) — xếp hàng delta kind 'recharge' để game tự ghi; offline: ghi thẳng trong transaction
     // này (không có state nào để áp).
-    const { online, mode } = decide(char);
-    const queued = mode === "queued";   // T64: luôn xếp hàng (online áp ngay, offline áp lúc Login)
+    const { online } = decide(char);
     let rechargePendingId = null;
-    if (queued) {
+    if (online) {
       const row = await client.query(
         `INSERT INTO admin_pending_changes (character_id, kind, delta, reason, audit_id, admin_id)
          VALUES ($1, 'recharge', 1, $2, $3, $4) RETURNING id`,
@@ -174,8 +173,8 @@ async function grant(ctx) {
       );
     }
 
-    if (online) await notify(client, { type: "mail_new", character_id: characterId, audit_id: audit.id });
-    if (queued) {
+    if (online) {
+      await notify(client, { type: "mail_new", character_id: characterId, audit_id: audit.id });
       await notify(client, {
         type: "character_delta", character_id: characterId, account_id: Number(char.account_id),
         server_id: Number(char.server_id), mode: "queued", audit_id: audit.id, admin_id: ctx.admin.id, reason,
@@ -191,7 +190,7 @@ async function grant(ctx) {
       character: { id: characterId, name: char.name, username: char.username,
         username_display: accountName.display(char.username), online },
       // Bộ đếm nạp: queued = game sẽ ghi vào state RAM (đã xếp hàng), direct = đã ghi thẳng DB.
-      recharge: { mode: queued ? "queued" : "direct", pending_id: rechargePendingId },
+      recharge: { mode: online ? "queued" : "direct", pending_id: rechargePendingId },
       stone, rewards, audit,
     };
   });
