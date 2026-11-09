@@ -1548,29 +1548,41 @@
    "cmd": "SweepNinja",
    "where": ".allItems[1][0]",
    "row": {
-    "type": 2,
-    "item_id": 20004,
-    "amount": 1
+    "type": 4,
+    "item_id": 0,
+    "amount": 5000
    },
    "numbering": "box",
-   "name": "Tập hợp Chakra",
-   "icon": "#equip_20004.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[2][0]",
    "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 50
+    "type": 2,
+    "item_id": 20102,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
+   "name": "Thể-Biểu Liên Hoa",
+   "icon": "#equip_20102.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[3][0]",
+   "row": {
+    "type": 7,
+    "item_id": 30302,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Thổ Phân Thân (Mảnh)",
+   "icon": "#equip_20302.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[4][0]",
    "row": {
     "type": 4,
     "item_id": 0,
@@ -1582,27 +1594,15 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[4][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30301,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Toàn Phong Chưởng (Mảnh)",
-   "icon": "#equip_20301.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[5][0]",
    "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 75
+    "type": 6,
+    "item_id": 20040,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
+   "name": "Sakura (Hồn)",
+   "icon": "#head_10040.jpg"
   },
   {
    "cmd": "SweepNinja",
@@ -1645,36 +1645,36 @@
    "where": ".allItems[9][0]",
    "row": {
     "type": 7,
-    "item_id": 30503,
+    "item_id": 30502,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Hỏa-Goukakyuu (Mảnh)",
-   "icon": "#equip_20503.jpg"
+   "name": "Thể-Lý Liên Hoa (Mảnh)",
+   "icon": "#equip_20502.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[10][0]",
    "row": {
-    "type": 7,
-    "item_id": 30503,
-    "amount": 3
+    "type": 4,
+    "item_id": 0,
+    "amount": 12500
    },
    "numbering": "box",
-   "name": "Hỏa-Goukakyuu (Mảnh)",
-   "icon": "#equip_20503.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[11][0]",
    "row": {
     "type": 7,
-    "item_id": 30501,
+    "item_id": 30502,
     "amount": 3
    },
    "numbering": "box",
-   "name": "Thể-Thương Môn (Mảnh)",
-   "icon": "#equip_20501.jpg"
+   "name": "Thể-Lý Liên Hoa (Mảnh)",
+   "icon": "#equip_20502.jpg"
   },
   {
    "cmd": "SweepNinja",
@@ -1692,25 +1692,25 @@
    "cmd": "SweepNinja",
    "where": ".allItems[13][0]",
    "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 15000
+    "type": 7,
+    "item_id": 30602,
+    "amount": 3
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Ảo-Narakumi (Mảnh)",
+   "icon": "#equip_20602.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[14][0]",
    "row": {
-    "type": 6,
-    "item_id": 20220,
-    "amount": 1
+    "type": 7,
+    "item_id": 30605,
+    "amount": 3
    },
    "numbering": "box",
-   "name": "Neji (Hồn)",
-   "icon": "#head_10220.jpg"
+   "name": "Ảnh Phân Thân (Mảnh)",
+   "icon": "#equip_20605.jpg"
   },
   {
    "cmd": "TaskSweep",
