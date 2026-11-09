@@ -178,7 +178,8 @@ async function waitHist(s, n, ms) {
         const hNow = (await hist(s)).length;
         const ms6 = await waitHist(s, h3 + 1, 12000);
         await sleep(300);
-        check(hNow === h3 && ms6 >= 0, "(6) đăng nhập lại KHI job đang chạy (lịch sử chưa có) rồi kết quả vẫn được chốt (+1 sau " + ms6 + " ms)", "lúc vào lại hist+" + (hNow - h3));
+        const hAfter6 = (await hist(s)).length;
+        check(hNow === h3 + 1 && hAfter6 === h3 + 1 && ms6 >= 0, "(6) đăng nhập lại KHI job đang chạy: lịch sử CÓ ngay (+1, đọc lúc vào lại chốt sẵn), không chốt đôi (+1 sau " + ms6 + " ms)", "lúc vào lại hist+" + (hNow - h3) + ", sau 300ms hist+" + (hAfter6 - h3));
         await offline(s);
         s = A.s = await login(A.acc);
         const stone2 = await stoneOf(s);

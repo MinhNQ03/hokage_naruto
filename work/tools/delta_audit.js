@@ -696,6 +696,8 @@ const EXEMPT = {
   // Chỉ trả cứ điểm CÓ THẬT (mỏ của mình hoặc mỏ địch vừa tìm); id lạ thì báo lỗi thay vì bịa một
   // cứ điểm NPC mới (#57). Client chỉ gọi bằng id đã có trong danh sách (`MineralItemRender.js:391/411`).
   TreasureInfo: "chỉ trả cứ điểm có thật trong danh sách; id lạ báo lỗi (không bịa mỏ)",
+  // Chốt kết quả trận do job nền (T67): thoát giữa trận ⇒ server chốt ngay; cùng nhóm với ArenaFightReport.
+  ArenaFightQuit: "chốt kết quả trận do job nền (T67)",
   // Trận đấu cần replay thật (TASKS_NEXT mục 1: không giả replay) — mọi lệnh này trả lỗi.
   AfterGroupFight: "thưởng đấu nhóm: cần replay trận thật",
   CsAfterGroupFight: "thưởng đấu nhóm liên server: cần replay trận thật",
@@ -754,6 +756,7 @@ const EXEMPT = {
 // failure of work/tools/dsh/LESSONS.md and FAILs the audit (review T1c3 mục 2).
 const NOOP_OK = {
   SendLatern: "chỉ đẩy gói Lantern cho người đang online (tests/t11g_chat.js kiểm người khác nhận được)",
+  ArenaFightQuit: "thoát giữa trận PvP: chỉ chốt job nền (kết quả đã áp ở ArenaFightReport), không đổi số khi gọi không tham số (T67)",
   AfterNinjaFight: "chỉ mở wave kế trong module zz_modes",
   AfterNoEndTowerFight: "chỉ tăng tầng trong module zz_modes",
   AfterTowerFight: "chỉ tăng tầng trong module zz_modes",

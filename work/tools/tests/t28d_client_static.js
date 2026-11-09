@@ -36,7 +36,7 @@ check("7v7 GIỮ nhánh phát lại fightDataN (server có replay)", /\["fightDa
 // ---- 3. Lệnh báo cáo: ArenaFightReport (đúng lệnh server chờ) ----
 const pkgCalls = (pk.match(/sendPackage\("([A-Za-z0-9_]+)"/g) || []).map((s) => s.replace(/.*"([^"]+)"/, "$1"));
 check("CrossArenaLive báo đúng lệnh `ArenaFightReport`", pkgCalls.indexOf("ArenaFightReport") >= 0, "lệnh gửi: " + pkgCalls.join(","));
-check("ĐỐI CHỨNG ÂM: không báo bằng lệnh DarkArena/Cross khác", pkgCalls.every((c) => c === "ArenaFightReport" || c === "CrossSetArenaLineup" || c === "CrossArenaFight" || c === "CrossDarkArenaFight" || c === "CrossSetDarkArenaLineup"), "lệnh gửi: " + pkgCalls.join(","));
+check("ĐỐI CHỨNG ÂM: không báo bằng lệnh DarkArena/Cross khác", pkgCalls.every((c) => c === "ArenaFightReport" || c === "ArenaFightQuit" || c === "CrossSetArenaLineup" || c === "CrossArenaFight" || c === "CrossDarkArenaFight" || c === "CrossSetDarkArenaLineup"), "lệnh gửi: " + pkgCalls.join(","));
 
 // ---- 4. Hook FightScene cho 7v7 nhiều ván ----
 check("FightScene.onBattleEnd có hook CrossArenaLive.roundEnd", /CrossArenaLive\.roundEnd\(bm, crossLayer\)/.test(fight));
