@@ -206,3 +206,19 @@ DeepSeek HẾT TIỀN (QUOTA) → Claude tự làm bằng agent song song (memor
 - Đợt 2: clone j109 task/T28d-cross-client = J109 client tự chạy trận + J116 mở CrossServerStatus + J117 màn trống tài khoản mới; gói hotfix work/hotfix-out/vn/1.0.5.10 (chép sang ../hotfix_out rồi work/deploy/hotfix.sh). J111 thuê lính (clone j111).
 - Công cụ mới: dsh/supervise.sh (treo/xong không dừng/quá giờ/API), dsh/rerun_on_api_error.sh, dsh/cleanup.sh (chạy sau mỗi gộp), JOB_PREFIX luật 9-12 (DDS, ít lượt, không kill PID đoán).
 - 19:45 ĐÃ DEPLOY thêm da7633c1 (thuê lính #180, tag deployed-server-20261107e). Master đã gộp nhánh Liên server client (J109/J116/J117) nhưng CHƯA deploy: regress đỏ t12j [B6] (CD Đấu trường mất sau đăng nhập lại — chỉ có trên master, VPS da7633c1 không bị), check_guards/seed_notown Cross*. J119 (clone j119) đang sửa. Gói hotfix 1.0.5.10 = tập cha của 1.0.5.9 (+2 file crossPK/crossShadow) ở j109/work/hotfix-out; sinh lại từ master trước khi phát (work/deploy/hotfix.sh --dir …). J118 (clone j118) quét loại lỗi handler thiếu trường.
+
+## Cập nhật 2026-11-10 ~00:10 — CHỜ DEPLOY (người dùng chạy sáng 10/11)
+master 552d113c = T59–T65 (đã phát hotfix 1.0.6.1 tháp giật). Regress cuối 195/6: còn đỏ sẵn check_persist, delta_audit (g3.js T58),
+t58/t4b/t3q2 (chập chờn song song, chạy riêng xanh), seed_notown đã cập nhật baseline (T65b). Click kiểm 2 tài khoản: agent đang chạy,
+kết quả xem STATUS_LOG T66 (nếu FAIL thì KHÔNG deploy).
+Gồm: T60/T61 lịch sử PvP chốt theo trận client đã xem + người thủ offline/khác server xem lại được; T62 ngọc thủ (client, hotfix 1.0.6.2);
+T63 Lôi Đài bảng hạng CHUNG (chuyển dữ liệu 1 lần lúc Login đầu: giữ hạng, trùng ⇒ lực chiến đội thủ cao giữ); T64 một đường online/offline
+(admin giữ đường cũ); T65 dựng thẻ đội thủ lúc khởi động. Deploy đổi cấu trúc hạng Lôi Đài ⇒ BẢO TRÌ trước.
+Các bước (máy dev, thư mục /home/minhnq03/Downloads/ninja-worktrees/master):
+ 1. Admin: Thông báo bảo trì ~10 phút + Đóng server.
+ 2. NINJA_VPS=192.206.117.29 bash work/deploy/update.sh            (tự sao lưu DB trước; xem log '[cards] dựng N thẻ')
+ 3. NINJA_VPS=192.206.117.29 bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.6.2
+ 4. Kiểm: ssh ... 'journalctl -u ninja-game --since "5 min ago" | grep -E "cards|dark|ERROR|lỗi" | tail'; vào game xem BXH Lôi Đài.
+ 5. Admin: Mở server. git tag deployed-server-20261110a + deployed-hotfix-1.0.6.2.
+Lùi: hotfix.sh --rollback --to 1.0.6.1; code: tar xzf /var/backups/ninja-game/code-<mới nhất>.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin
+(hạng Lôi Đài chung đã ghi DB — lùi code thì bảng chung bị bỏ qua, hạng riêng cũ trong misc vẫn còn).

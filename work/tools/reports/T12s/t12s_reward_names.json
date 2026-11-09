@@ -1548,73 +1548,73 @@
    "cmd": "SweepNinja",
    "where": ".allItems[1][0]",
    "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 5000
+    "type": 2,
+    "item_id": 20004,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Tập hợp Chakra",
+   "icon": "#equip_20004.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[2][0]",
    "row": {
-    "type": 4,
+    "type": 8,
     "item_id": 0,
-    "amount": 5000
+    "amount": 50
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[3][0]",
    "row": {
-    "type": 7,
-    "item_id": 30305,
-    "amount": 3
+    "type": 4,
+    "item_id": 0,
+    "amount": 7500
    },
    "numbering": "box",
-   "name": "Phân Thân (Mảnh)",
-   "icon": "#equip_20305.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[4][0]",
    "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 7500
+    "type": 7,
+    "item_id": 30301,
+    "amount": 3
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Toàn Phong Chưởng (Mảnh)",
+   "icon": "#equip_20301.jpg"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[5][0]",
    "row": {
-    "type": 4,
+    "type": 8,
     "item_id": 0,
-    "amount": 7500
+    "amount": 75
    },
    "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[6][0]",
    "row": {
-    "type": 7,
-    "item_id": 30416,
-    "amount": 3
+    "type": 4,
+    "item_id": 0,
+    "amount": 10000
    },
    "numbering": "box",
-   "name": "Bát Môn Độn Giáp (Mảnh)",
-   "icon": "#equip_20416.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
@@ -1632,21 +1632,57 @@
    "cmd": "SweepNinja",
    "where": ".allItems[8][0]",
    "row": {
-    "type": 7,
-    "item_id": 30414,
-    "amount": 3
+    "type": 8,
+    "item_id": 0,
+    "amount": 100
    },
    "numbering": "box",
-   "name": "Băng Độn (Mảnh)",
-   "icon": "#equip_20414.jpg"
+   "name": "Điểm Tranh Bá",
+   "icon": "#icon_arena.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[9][0]",
    "row": {
+    "type": 7,
+    "item_id": 30503,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Hỏa-Goukakyuu (Mảnh)",
+   "icon": "#equip_20503.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[10][0]",
+   "row": {
+    "type": 7,
+    "item_id": 30503,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Hỏa-Goukakyuu (Mảnh)",
+   "icon": "#equip_20503.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[11][0]",
+   "row": {
+    "type": 7,
+    "item_id": 30501,
+    "amount": 3
+   },
+   "numbering": "box",
+   "name": "Thể-Thương Môn (Mảnh)",
+   "icon": "#equip_20501.jpg"
+  },
+  {
+   "cmd": "SweepNinja",
+   "where": ".allItems[12][0]",
+   "row": {
     "type": 4,
     "item_id": 0,
-    "amount": 12500
+    "amount": 15000
    },
    "numbering": "box",
    "name": "Vàng",
@@ -1654,63 +1690,27 @@
   },
   {
    "cmd": "SweepNinja",
-   "where": ".allItems[10][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30504,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Thủy Phân Thân (Mảnh)",
-   "icon": "#equip_20504.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[11][0]",
-   "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 150
-   },
-   "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[12][0]",
-   "row": {
-    "type": 7,
-    "item_id": 30601,
-    "amount": 3
-   },
-   "numbering": "box",
-   "name": "Thể-Senpuu(Mảnh)",
-   "icon": "#equip_20601.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
    "where": ".allItems[13][0]",
    "row": {
-    "type": 7,
-    "item_id": 30603,
-    "amount": 3
+    "type": 4,
+    "item_id": 0,
+    "amount": 15000
    },
    "numbering": "box",
-   "name": "Phong-Rasengan (Mảnh)",
-   "icon": "#equip_20603.jpg"
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
   },
   {
    "cmd": "SweepNinja",
    "where": ".allItems[14][0]",
    "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 200
+    "type": 6,
+    "item_id": 20220,
+    "amount": 1
    },
    "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
+   "name": "Neji (Hồn)",
+   "icon": "#head_10220.jpg"
   },
   {
    "cmd": "TaskSweep",

@@ -120,3 +120,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - T59: BattleManager.update chỉ gọi checkBattleModel theo nhịp _checkcd (2 s), bỏ kiểm mỗi khung (điện thoại giật). Client + vendor đồng bộ md5. Test tools/tests/t59_battle_check_cadence.js: cũ 1525 lần/1524 khung ⇒ mới 13 lần/25,4 s.
 - T59 regress_par 190/5: t22,t4b đỏ sẵn; t58 chập chờn (chạy riêng 9/0); check_persist + delta_audit đỏ do g3.js của T58 tự ghi DB (đã deploy, không liên quan T59) — cần sửa riêng. Hotfix 1.0.6.1 (1 file BattleManager.js) đã build ở work/hotfix-out/vn/1.0.6.1, chờ người dùng phát.
 - 2026-11-09: hotfix 1.0.6.1 (T59 tháp giật) ĐÃ PHÁT HÀNH (người dùng chạy hotfix.sh). Máy app 1.0.5 bỏ qua (giữ 1.0.5.13). Đang làm T60: Đấu trường lịch sử lệch kết quả (VPS: lệch client=1 server=0 pid=9) + người thủ không xem lại được.
+- 2026-11-10 00:10: T60–T65 trên master 552d113c chờ deploy sáng 10/11 (các bước ở cuối HANDOFF). Hotfix 1.0.6.2 đã build (5 tệp).
