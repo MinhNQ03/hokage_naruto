@@ -228,6 +228,9 @@ function makeStore(NAME, KEY, START_MIN, START_MAX) {
 
   function saveCard(pid, card, serverId) {
     const b = bag(serverId);
+    // T64: thẻ được ghi lại mỗi khi state đổi ⇒ chỉ ghi DB khi nội dung thật sự khác.
+    const prev = b.cards[Number(pid)];
+    if (prev && JSON.stringify(prev) === JSON.stringify(card)) return;
     b.cards[Number(pid)] = card;
     save(serverId);
   }
@@ -362,7 +365,18 @@ function matchRanks(myRank, prev, rnd, count) {
   return fresh.concat(reused).slice(0, want).sort((a, b) => a - b);
 }
 
+// T64 (bug T63): hạng để đổi chỗ khi chốt trận THẮNG — ĐÚNG người đã đánh (receipt.foe.fighter_id), theo hạng HIỆN TẠI
+// của họ (swapWin tự chặn nếu họ không còn cao hơn người đánh). Đối thủ NPC: chỉ khi hạng đó vẫn chưa có người thật
+// giữ. Không bao giờ đổi với NGƯỜI KHÁC đang giữ hạng cũ của đối thủ. Receipt không có id đối thủ ⇒ hạng ghi sẵn (cũ).
+function foeTargetRank(foe, foeRank0, rankFn, holderFn) {
+  const fid = Number((foe && foe.fighter_id) || 0);
+  if (!fid) return Number(foeRank0) || 0;
+  if (fid < 800000) return Number(rankFn(fid)) || 0;
+  return holderFn(foeRank0) ? 0 : (Number(foeRank0) || 0);
+}
+
 module.exports = {
+  foeTargetRank,
   NAME, MAX_RANK, START_MIN, START_MAX, OPEN_LV, NPC_BASE, TEAM_SIZE, BANDS,
   bag, ensureLoaded, save, idle, rankOf, holder, ensureRank, swapWin, unswap, setRank, purge, remove,
   isNpcId, npcRankOf, npcId, npcRow, npcTeam, qualityAt, levelAt, teamPower, saveCard, cardOf, at, matchRanks,

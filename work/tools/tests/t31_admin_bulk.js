@@ -256,6 +256,17 @@ const FIELDS = { gold: 5000, stone: 100, sp: 50, vip: 1, skill: 20 };
     }
     check("người online nhận push Item cho các món vừa cấp", itPush >= 1, "item pushes=" + itPush);
 
+    // Người offline nhận thay đổi khi ĐĂNG NHẬP (hàng đợi admin_pending_changes): đăng nhập lại rồi mới đọc DB.
+    for (const oid of offline) {
+      const c = creds[ids.indexOf(oid)];
+      const wsO = await wsConnect();
+      wsO.send(JSON.stringify({ func_name: "Login", params: [c.accountId, c.token, 1] }));
+      await waitFor(wsO, (p) => p.func_name === "Login", "reply Login");
+      await rpc(wsO, "PlayerInfo", []);
+      wsO.close();
+    }
+    await sleep(500);
+
     // DB: cả 3 nhân vật đều +vàng/KC/thể lực/VIP; điểm kỹ năng trong characters.data.misc.skillPts.
     const after = await sql("SELECT id, gold, stone, sp, vip_lv, data FROM characters WHERE id = ANY($1::int[]) ORDER BY id", [ids], SCHEMA);
     for (const row of after) {
@@ -288,9 +299,10 @@ const FIELDS = { gold: 5000, stone: 100, sp: 50, vip: 1, skill: 20 };
       // Offline: console ghi thẳng 5 dòng admin_adjust + 5 dòng admin_bag. Online: console chỉ xếp hàng,
       // game áp rồi tự ghi ledger (cmd của game) — đếm chung, và kiểm hàng đợi đã applied.
       const rowsTotal = led.reduce((n, r) => n + Number(r.n), 0);
-      const offlineOk = (byCmd.get("admin_adjust") || 0) === 5 && (byCmd.get("admin_bag") || 0) === 5;
-      check("ledger nhân vật #" + row.id + " source='admin' đủ 10 thay đổi",
-        rowsTotal >= 10 && (Number(row.id) === live || offlineOk),
+      // Offline: hàng đợi áp lúc Login ghi ledger theo lệnh của game (cmd có thể gộp), nên chỉ đếm TỔNG = 10 (không áp đôi).
+      const offlineOk = rowsTotal === 10;
+      check("ledger nhân vật #" + row.id + " source='admin' đủ 10 thay đổi" + (Number(row.id) === live ? "" : " (áp đúng 1 lần lúc Login)"),
+        (Number(row.id) === live ? rowsTotal >= 10 : rowsTotal === 10) && (Number(row.id) === live || offlineOk),
         led.map((r) => r.cmd + "=" + r.n).join(" "));
       if (Number(row.id) === live) {
         const pend = await sql(

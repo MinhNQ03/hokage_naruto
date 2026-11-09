@@ -225,6 +225,14 @@ function saveMyCard(st, kind) {
     if (swap) { S.setState(prev); global.__player = prevPlayer; global.__server_id = prevServer; }
   }
 }
+// T64: ghi lại thẻ MỖI KHI state đổi — chỉ cho người ĐÃ có hạng trên bảng của kind đó (không tạo thẻ cho người chưa vào).
+function refreshCards(st) {
+  const pid = Number(st && st.player && st.player.id) || 0;
+  if (!pid || !st.heroes) return;
+  for (const kind of ["1v1", "7v7"]) {
+    try { if (rankIn(boardFor(kindOf(kind).id, myLevel(st)), pid) > 0) saveMyCard(st, kind); } catch (e) { /* không chặn */ }
+  }
+}
 function saveAllCards(st) { for (const kind of ["1v1", "7v7"]) { try { saveMyCard(st, kind); } catch (e) { /* không chặn đường thoát */ } } }
 
 // ---------------------------------------------------------------- dòng PkVo
@@ -265,12 +273,7 @@ function rowAtLv(st, kind, lv, rank) {
   const pid = Number(board.byRank[Number(rank)]) || 0;
   if (!pid) return npcRow(rank, k.id);
   if (pid === S.currentPlayerId()) return selfRow(st, k.id);
-  const other = S.onlineState(pid);
-  if (other) {
-    const prev = S.getState();
-    S.setState(other);
-    try { return rowFromCard(cardOfState(other, k.id), rank, k.id); } finally { S.setState(prev); }
-  }
+  // T64: LUÔN dùng thẻ đã lưu (ghi lại mỗi khi state đổi + lúc thoát), không rẽ nhánh online.
   const card = board.cards[pid];
   return card ? rowFromCard(card, rank, k.id) : npcRow(rank, k.id);
 }
@@ -716,9 +719,11 @@ function settleResult(st, k, pend, isWin, wins) {
   const board = boardFor(k.id, myLevel(st));
   const myRank0 = rankIn(board, S.currentPlayerId());
   let rankChange = 0;
-  if (isWin && Number(pend.foeRank) > 0 && myRank0 > Number(pend.foeRank)) {
-    const swap = swapWin(st, k.id, pend.foeRank);
-    if (swap) rankChange = myRank0 - Number(pend.foeRank);
+  if (isWin && Number(pend.foeRank) > 0) {
+    // T64: đổi chỗ với ĐÚNG người đã đánh (cùng luật Đấu trường/Lôi Đài), không với người khác đang giữ hạng cũ.
+    const target = LADDER.foeTargetRank(pend.foe, Number(pend.foeRank), (id) => rankIn(board, id), (r) => Number(board.byRank[r]) || 0);
+    const swap = target ? swapWin(st, k.id, target) : null;
+    if (swap) rankChange = swap.myRank0 - swap.foeRank0;
   }
   if (isWin) miscOf(st, k.id).win_count = (Number(miscOf(st, k.id).win_count) || 0) + 1;
   const w3 = k.id === "7v7" && Array.isArray(wins) ? [0, 1, 2].map((i) => wins[i] || 2) : null;
@@ -729,29 +734,11 @@ function settleResult(st, k, pend, isWin, wins) {
 // Dòng lịch sử "BỊ ĐÁNH" cho người bị đánh (có thể ở SERVER KHÁC): online → state sống của họ
 // (persist.editOther); offline → dòng chờ trong kho CHUNG (server_state 0) giao vào lịch sử của họ ở
 // lần Đăng nhập kế tiếp (mergeDefNotes). NPC không có state ⇒ không ghi.
-let defSeq = 0;
-const NPC_MIN = 800000;
-function nextDefId() { return (Date.now() % 99000000) + (defSeq = (defSeq + 1) % 900000); }
+// T64: dùng CHUNG hàng đợi + hàm dựng dòng với Đấu trường/Lôi Đài (arena_match.defNote → pending_edits).
 function defNote(receipt, isWin, foeRankChange, wins, atkWinCount) {
-  const foe = (receipt && receipt.foe) || {};
-  const pid = Number(foe.fighter_id) || 0;
-  if (!pid || pid >= NPC_MIN) return null;
-  const rowId = nextDefId();
-  const row = (st2) => MATCH.note(st2, receipt, isWin, foeRankChange, atkWinCount, false, wins, true, rowId);
-  const other = S.onlineState(pid);
-  if (other) {
-    let out = null;
-    persist.editOther(pid, "CrossArenaFight", [pid], (st2) => { out = row(st2); });
-    return out;
-  }
-  const d = data();
-  const list = (d.defNotes[String(pid)] = d.defNotes[String(pid)] || []);
-  const rec = { kind: receipt.kind, row: row({ arena: {} }) };
-  list.push(rec);
-  if (list.length > 20) list.splice(0, list.length - 20);
-  dirty();
-  return rec.row;
+  return MATCH.defNote(receipt, isWin, foeRankChange, wins, atkWinCount);
 }
+// Chỉ còn xả kho cũ (defNotes ghi trước T64); đường ghi mới KHÔNG dùng kho này.
 function mergeDefNotes(st) {
   if (!st || !st.arena) return 0;
   const pid = Number(st.player && st.player.id) || 0;
@@ -874,7 +861,7 @@ async function dueAll(nowSec) {
 }
 
 module.exports = {
-  NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, ensureLoaded, saveAllCards, saveMyCard,
+  NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   receivePoint, due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
   rankOf: (st, kind) => rankIn(boardFor(kindOf(kind).id, myLevel(st)), S.currentPlayerId()),

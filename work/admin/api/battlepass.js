@@ -75,7 +75,8 @@ async function grant(ctx) {
     if (!cur.rows.length) throw httpError(404, "Không tìm thấy nhân vật");
     const row = cur.rows[0];
     const before = row.bp || BP.defaults();
-    const { online } = decide(row);
+    const { online, mode } = decide(row);
+    const queued = mode === "queued";
     const changes = [];
     if (premium && Number(before.premium) !== 1) {
       changes.push({ kind: "battlepass_premium", delta: 1, before: Number(before.premium) || 0, after: 1 });
@@ -96,7 +97,7 @@ async function grant(ctx) {
       reason,
     });
 
-    if (online) {
+    if (queued) {
       // Hàng đợi: game áp vào state đang chạy rồi tự ghi DB (không ghi đè lẫn nhau).
       for (const ch of changes) {
         const ins = await client.query(
@@ -126,7 +127,7 @@ async function grant(ctx) {
       );
     }
     return {
-      mode: online ? "queued" : "direct",
+      mode: queued ? "queued" : "direct",
       character: { id: characterId, name: row.name, online },
       changes, audit,
       limits: { xp_per_level: BP.XP_PER_LEVEL, max_level: BP.MAX_LEVEL, xp_max: XP_MAX },

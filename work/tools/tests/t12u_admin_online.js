@@ -304,24 +304,24 @@ const mailHas = (push, needle) => mailIntros(push).some((intro) => intro.indexOf
       "online_at=" + b0.online_at + " online=" + detB.body.character.online);
     const goldB0 = Number(b0.gold);
     const adjB = await H.api.post("/api/characters/" + B.characterId + "/adjust", { gold: 7000, reason: "T12u: cộng vàng khi offline" });
-    H.check("B2. offline: Tiền & Thể lực ghi THẲNG trong transaction khoá dòng (mode=direct)",
-      adjB.status === 200 && adjB.body.mode === "direct", "mode=" + (adjB.body && adjB.body.mode));
+    H.check("B2. offline: Tiền & Thể lực xếp hàng, áp khi Login (mode=queued)",
+      adjB.status === 200 && adjB.body.mode === "queued", "mode=" + (adjB.body && adjB.body.mode));
     const bG = await charRow(B.characterId);
-    H.check("B2. DB có +7.000 vàng ngay (không cần Login)", Number(bG.gold) === goldB0 + 7000, goldB0 + " -> " + bG.gold);
+    H.check("B2. offline: DB CHƯA đổi trước Login (chưa áp đôi)", Number(bG.gold) === goldB0, goldB0 + " -> " + bG.gold);
     const bpB = await H.api.post("/api/battlepass/grant", { character_id: B.characterId, xp: 50, reason: "T12u: BP khi offline" });
-    H.check("B3. offline: Battle Pass ghi thẳng jsonb (mode=direct)", bpB.status === 200 && bpB.body.mode === "direct",
+    H.check("B3. offline: Battle Pass xếp hàng, áp khi Login (mode=queued)", bpB.status === 200 && bpB.body.mode === "queued",
       "mode=" + (bpB.body && bpB.body.mode));
     const bagB = await H.api.post("/api/characters/" + B.characterId + "/bag", {
       kind: "item", ref_id: itemId, delta: 2, reason: "T12u: thêm đồ khi offline",
     });
-    H.check("B3. offline: Đồ & ninja xếp hàng 'áp lúc Login' (on-login)", bagB.status === 200 && bagB.body.mode === "on-login",
+    H.check("B3. offline: Đồ & ninja xếp hàng 'áp lúc Login' (mode=queued)", bagB.status === 200 && bagB.body.mode === "queued",
       "mode=" + (bagB.body && bagB.body.mode));
     const grantB = await H.api.post("/api/recharge/grant", { package_id: pkg.id, character_id: B.characterId, reason: "T12u: nạp gói khi offline" });
-    H.check("B4. offline: nạp gói ghi thẳng bộ đếm nạp (mode=direct, không có pending)",
-      grantB.status === 200 && grantB.body.recharge.mode === "direct" && !grantB.body.recharge.pending_id,
+    H.check("B4. offline: nạp gói xếp hàng, áp khi Login (mode=queued, có pending)",
+      grantB.status === 200 && grantB.body.recharge.mode === "queued" && !!grantB.body.recharge.pending_id,
       JSON.stringify(grantB.body && grantB.body.recharge));
     const bAfterDirect = await charRow(B.characterId);
-    H.check("B4. DB misc.recharge.count = 1 ngay khi offline (quà nạp đầu đọc được)", Number(bAfterDirect.recharged) === 1,
+    H.check("B4. offline: DB bộ đếm nạp CHƯA đổi trước Login", Number(bAfterDirect.recharged) !== 1,
       "count=" + bAfterDirect.recharged);
     await relogin(B);
     const infoB = await attrOf(B.ws);

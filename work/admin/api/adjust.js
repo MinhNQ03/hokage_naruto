@@ -99,7 +99,8 @@ async function adjust(ctx) {
     const cur = rows[0];
     // Nhân vật còn phiên chơi thì KHÔNG được ghi thẳng bảng characters: lệnh kế tiếp của người chơi
     // (T5b ghi state RAM xuống DB) sẽ ghi đè. Xem "Hợp đồng với game server" trong báo cáo T7a.
-    const { online } = decide(cur);
+    const { online, mode } = decide(cur);
+    const queued = mode === "queued";
     const before = {};
     const after = {};
     const changes = [];
@@ -123,8 +124,8 @@ async function adjust(ctx) {
       targetId: id, before: pick(before, changes), after: pick(after, changes), reason,
     });
 
-    if (!online) {
-      // Offline: không có phiên nào trong RAM nên ghi thẳng DB + ledger (before/after lấy từ dòng
+    if (!queued) {
+      // (không còn dùng từ T64) Offline: không có phiên nào trong RAM nên ghi thẳng DB + ledger (before/after lấy từ dòng
       // đã khoá ở trên, nên chắc chắn khớp).
       const cols = [];
       const vals = [];
@@ -170,7 +171,7 @@ async function adjust(ctx) {
     await notify(client, {
       type: "character_delta",
       character_id: id, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
-      mode: online ? "queued" : "direct",
+      mode: queued ? "queued" : "direct",
       audit_id: audit.id, admin_id: ctx.admin.id, reason,
       changes: changes.map((c) => ({
         kind: c.kind, ref_id: null, delta: c.delta, pending_id: c.pending_id || null,
@@ -178,7 +179,7 @@ async function adjust(ctx) {
     });
 
     return {
-      mode: online ? "queued" : "direct",
+      mode: queued ? "queued" : "direct",
       character: {
         id, name: cur.name, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
         level: after.level, vip_lv: after.vip, gold: after.gold, stone: after.stone, sp: after.sp,
@@ -441,7 +442,8 @@ async function grantBag(ctx) {
       "SELECT id, account_id, server_id, name, online_at, last_seen_at FROM characters WHERE id = $1 FOR UPDATE", [id]);
     if (!rows.length) throw httpError(404, "Không tìm thấy nhân vật");
     const cur = rows[0];
-    const { online } = decide(cur);
+    const { online, mode } = decide(cur);
+    const queued = mode === "queued";
 
     // Bước 2 — kiểm số lượng đang có (đọc trong CÙNG transaction đã khoá dòng characters). Sai một mục
     // là ném lỗi ⇒ rollback, KHÔNG mục nào được áp (kể cả những mục đã kiểm xong trước đó).
@@ -467,7 +469,7 @@ async function grantBag(ctx) {
     }
 
     // Offline: body.items ghi thẳng DB; gọi MỘT mục (API cũ) vẫn xếp hàng "áp lúc Login" như trước.
-    if (!online && !legacy) await bagWriteOffline(client, id, merged, amount.data);
+    if (!queued && !legacy) await bagWriteOffline(client, id, merged, amount.data);
 
     const changes = [];
     const audits = [];
@@ -483,7 +485,7 @@ async function grantBag(ctx) {
         kind: it.kind, label: it.label, ref_id: it.refId, name: it.ref.name, delta: it.delta,
         before: it.before, after: it.after, audit_id: audit.id,
       };
-      if (online || legacy) {
+      if (queued || legacy) {
         const ins = await client.query(
           `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
            VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
@@ -508,12 +510,12 @@ async function grantBag(ctx) {
 
     await notify(client, {
       type: "character_delta", character_id: id, account_id: Number(cur.account_id), server_id: Number(cur.server_id),
-      mode: online ? "queued" : "on-login", audit_id: audits[0].id, admin_id: ctx.admin.id, reason,
+      mode: queued ? "queued" : "on-login", audit_id: audits[0].id, admin_id: ctx.admin.id, reason,
       changes: changes.map((c) => ({ kind: c.kind, ref_id: c.ref_id, delta: c.delta, pending_id: c.pending_id || null })),
     });
 
     return {
-      mode: online ? "queued" : "on-login",
+      mode: queued ? "queued" : "on-login",
       character: { id, name: cur.name, online },
       changes,
       audits,

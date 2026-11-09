@@ -150,9 +150,9 @@ function windowHours(t0, t1) {
 const lmeta = () => { const m = DL.bag().meta; if (!m.acc) m.acc = {}; if (!m.bank) m.bank = {}; return m; };
 function bankAt(pid, oldRank, t) {
   const m = lmeta();
-  const on = S.onlineState(pid);
-  const la = on ? Number(((on.misc || {}).darkArena || {}).lastAccrue) || 0 : 0;
-  const from = Math.max(la, Number(m.acc[pid]) || 0);
+  // T64: MỘT nguồn mốc — kho chung `meta.acc` (saveMyCard ghi lại mỗi khi state đổi, kể cả khi online), không đọc
+  // state online riêng.
+  const from = Number(m.acc[pid]) || 0;
   if (from && t > from) {
     const g = windowHours(from, t) * hourRate(oldRank);
     if (g > 0) m.bank[pid] = Math.min(maxPoint(), (Number(m.bank[pid]) || 0) + g);
@@ -356,13 +356,13 @@ function saveMyCard(st) {
     const pid = myPid();
     const rank = pid ? DL.rankOf(pid) : 0;
     if (!rank) return;
+    // T64: mốc tích luỹ vào kho chung TRƯỚC (kể cả khi chưa có đội thủ) — bankAt đọc mốc từ đây cho cả online lẫn offline.
+    const m = lmeta();
+    const la = Number(bag().lastAccrue) || 0;
+    if (la > (Number(m.acc[pid]) || 0)) { m.acc[pid] = la; DL.save(); }
     const row = myRow();
     if (row.def_recs3.every((t) => !t.length)) return;
     DL.saveCard(pid, row);
-    const m = lmeta();
-    const la = Number(bag().lastAccrue) || 0;
-    if (la > (Number(m.acc[pid]) || 0)) m.acc[pid] = la;   // mốc tích luỹ của người offline = lần tích cuối
-    DL.save();
   } finally {
     if (swap) { S.setState(prev); global.__player = prevPlayer; global.__server_id = prevServer; }
   }
@@ -370,18 +370,11 @@ function saveMyCard(st) {
 function realFoeRow(id) {
   const rank = DL.rankOf(id);
   if (!rank) return null;
-  let recs3, name, lv, icon, sid;
-  const on = S.onlineState(id);
-  if (on) {
-    recs3 = defTeamRecs(on);
-    name = String((on.attr || {}).team_name || ""); lv = Number((on.attr || {}).team_lv) || 1;
-    icon = Number((on.attr || {}).icon) || 10010; sid = Number(on.server_id) || 1;
-  } else {
-    const c = DL.cardOf(id);
-    if (!c || !Array.isArray(c.def_recs3)) return null;
-    recs3 = c.def_recs3.map((t) => SNAP.snapshotTeam(t, null));
-    name = String(c.player_name || ""); lv = Number(c.player_lv) || 1; icon = Number(c.icon) || 10010; sid = Number(c.server_id) || 1;
-  }
+  // T64: LUÔN dùng thẻ đội thủ đã lưu (ghi lại mỗi khi đội hình/ninja/bí kíp/ngọc/trang bị đổi + lúc thoát).
+  const c = DL.cardOf(id);
+  if (!c || !Array.isArray(c.def_recs3)) return null;
+  const recs3 = c.def_recs3.map((t) => SNAP.snapshotTeam(t, null));
+  const name = String(c.player_name || ""), lv = Number(c.player_lv) || 1, icon = Number(c.icon) || 10010, sid = Number(c.server_id) || 1;
   while (recs3.length < TEAMS) recs3.push([]);
   if (recs3.every((t) => !t.length)) return null;
   if (recs3.some((t) => !t.length)) {
@@ -661,24 +654,22 @@ function settle(receipt, wins, isWin) {
   const myRank0 = Number(receipt.myRank) || rankOf();
   const foeRank0 = Number(receipt.foeRank) || 0;
   let rankChange = 0;
-  if (isWin && foeRank0 > 0 && myRank0 > foeRank0) {
-    if (!pid) {
-      b.rank = foeRank0;
-      rankChange = myRank0 - foeRank0;
-    } else if (DL.rankOf(pid) > foeRank0) {   // hạng thật bây giờ (2 trận chốt cùng lúc): chỉ đổi khi vẫn thấp hơn
+  if (isWin && foeRank0 > 0 && !pid && myRank0 > foeRank0) {
+    b.rank = foeRank0;
+    rankChange = myRank0 - foeRank0;
+  } else if (isWin && foeRank0 > 0 && pid) {
+    // T64 (bug T63): đổi chỗ với ĐÚNG người đã đánh (receipt.foe) nếu họ vẫn hạng cao hơn mình lúc chốt.
+    const target = LADDER.foeTargetRank(receipt.foe, foeRank0, DL.rankOf, DL.holder);
+    if (target && DL.rankOf(pid) > target) {
       const t = S.NOW();
       accrue(t);                                // chốt tích luỹ của mình theo hạng CŨ
-      const holderNow = DL.holder(foeRank0);
-      if (holderNow) bankAt(holderNow, foeRank0, t);   // và của người thủ (online/offline) theo hạng cũ của họ
-      const swap = DL.swapWin(pid, foeRank0);   // ĐỔI CHỖ trên bảng chung (đồng bộ ⇒ mỗi hạng 1 người)
+      const holderNow = DL.holder(target);
+      if (holderNow) bankAt(holderNow, target, t);   // và của người thủ theo hạng cũ của họ
+      const swap = DL.swapWin(pid, target);     // ĐỔI CHỖ trên bảng chung (đồng bộ ⇒ mỗi hạng 1 người)
       if (swap) {
         rankChange = swap.myRank0 - swap.foeRank0;
         b.rank = swap.foeRank0;
-        if (swap.foePid) {   // bản sao hạng trong state người thủ ĐANG online: chỉ ghi qua editOther
-          require("./db/persist").editOther(swap.foePid, "ArenaFightReport", [swap.foePid], (st) => {
-            if (st.misc && st.misc.darkArena) st.misc.darkArena.rank = swap.myRank0;
-          });
-        }
+        if (swap.foePid) require("./pending_edits").push(swap.foePid, { type: "rank", key: "dark", rank: swap.myRank0 }, "ArenaFightReport");
       }
     }
   }

@@ -161,19 +161,16 @@ function settle(receipt, isWin) {
   const foeRank0 = Number(receipt.foeRank) || 0;
   const myRank0 = Number(receipt.myRank) || 0;
   let rankChange = 0;
-  if (isWin && foeRank0 > 0 && myRank0 > foeRank0) {
-    // "Khiêu chiến thắng, nếu hạng bên công thấp hơn (số lớn hơn) sẽ đổi hạng với bên thủ" (dau_truong.md).
-    // J99: đánh người hạng THẤP hơn mình (số hạng lớn hơn ⇒ `myRank0 > foeRank0` sai, và `swapWin` cũng
-    // tự chặn `fr >= myRank`) ⇒ thắng hay thua đều KHÔNG đổi hạng ai, `rankChange` = 0, lịch sử hai bên
-    // vẫn ghi — đúng `PkExplain_pkintro3` điều 2 (chỉ đổi khi bên công hạng thấp hơn và thắng).
-    const swap = LADDER.swapWin(S.currentPlayerId(), foeRank0);
+  if (isWin && foeRank0 > 0) {
+    // T64: đổi chỗ với ĐÚNG người đã đánh nếu họ vẫn hạng cao hơn người đánh lúc chốt (swapWin chặn phần "vẫn cao hơn");
+    // không bao giờ đổi với người khác đang giữ hạng cũ của họ. Thắng người hạng thấp hơn ⇒ không đổi (J99).
+    const target = LADDER.foeTargetRank(receipt.foe, foeRank0, LADDER.rankOf, LADDER.holder);
+    const swap = target ? LADDER.swapWin(S.currentPlayerId(), target) : null;
     if (swap) {
-      rankChange = myRank0 - foeRank0;
-      S.arena.rank = foeRank0;
-      // Bản sao hạng trong state của đối thủ THẬT đang online: chỉ ghi qua editOther (check_persist).
-      if (swap.foePid) {
-        persist.editOther(swap.foePid, "ArenaFight", [swap.foePid], (st) => { if (st.arena) st.arena.rank = myRank0; });
-      }
+      rankChange = swap.myRank0 - swap.foeRank0;
+      S.arena.rank = swap.foeRank0;
+      // Bản sao hạng trong state của đối thủ THẬT: MỘT đường (online áp ngay, offline áp lúc Login).
+      if (swap.foePid) require("../pending_edits").push(swap.foePid, { type: "rank", key: "arena", rank: swap.myRank0 }, "ArenaFight");
     }
   }
   if (isWin) S.arena.win_count = (Number(S.arena.win_count) || 0) + 1;
@@ -486,3 +483,4 @@ module.exports = {
 // J98: index.js gọi `saveMyCard(ws._state)` lúc socket đóng. Để NON-ENUMERABLE để
 // rpc_handlers.loadHandlers (Object.assign) KHÔNG coi đây là lệnh RPC client gọi được.
 Object.defineProperty(module.exports, "saveMyCard", { value: saveMyCard, enumerable: false });
+Object.defineProperty(module.exports, "settle", { value: settle, enumerable: false });   // T64: test

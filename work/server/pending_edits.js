@@ -1,0 +1,136 @@
+// T64: MỘT đường ghi vào nhân vật KHÁC (đối thủ bị đánh, chủ mỏ bị cướp…), người đó online hay offline.
+// Luật chủ game 9/11: logic game một đường duy nhất; online chỉ khác ở chỗ áp NGAY thay vì chờ Login.
+//   push(pid, entry, cmd): online → áp ngay bằng apply() qua persist.editOther (ghi DB + ledger);
+//                          offline → xếp vào hàng đợi bền (server_state 0/"pending_edits"), CHÍNH apply() đó
+//                          chạy ở Login (applyAll, index.js). Dữ liệu lưu của hai trường hợp y hệt nhau.
+// Cũng giữ SỔ MỎ chung (mines[pid]) để Tìm cứ điểm thấy mỏ của MỌI người (online + offline).
+const S = require("./state");
+const NAME = "pending_edits";
+const SERVER = 0;
+const CAP = 40;
+let store = { queue: {}, mines: {}, minesInit: false };
+let loaded = false;
+let tail = Promise.resolve();
+
+function pool() { return require("./db/config").pool; }
+function normalize(d) {
+  const out = { queue: {}, mines: {}, minesInit: !!(d && d.minesInit) };
+  if (d && typeof d === "object") {
+    for (const [k, v] of Object.entries(d.queue || {})) if (Array.isArray(v)) out.queue[k] = v.filter((x) => x && typeof x === "object");
+    for (const [k, v] of Object.entries(d.mines || {})) if (Array.isArray(v)) out.mines[k] = v;
+  }
+  return out;
+}
+async function ensureLoaded() {
+  if (loaded) return store;
+  const r = await pool().query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [SERVER, NAME]);
+  if (loaded) return store;
+  store = normalize(r.rows.length ? r.rows[0].data : null);
+  loaded = true;
+  if (!store.minesInit) {
+    // Một lần: nạp mỏ đang khai thác của nhân vật đã có (chưa từng đi qua hook ghi sổ).
+    try {
+      const m = await pool().query(
+        "SELECT id, data FROM characters WHERE jsonb_typeof(data->'misc'->'treasures') = 'array' AND jsonb_array_length(data->'misc'->'treasures') > 0");
+      for (const row of m.rows) {
+        const list = (row.data.misc.treasures || []).filter((t) => t && !t.has_pick);
+        if (list.length && !store.mines[row.id]) store.mines[row.id] = list;
+      }
+    } catch (e) { console.log("[pending] không nạp được sổ mỏ: " + e.message); }
+    store.minesInit = true;
+    save();
+  }
+  return store;
+}
+function save() {
+  if (!loaded) return tail;   // tool gọi thẳng handler: chỉ RAM
+  const payload = JSON.stringify(store);
+  tail = tail.then(() => pool().query(
+    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+    [SERVER, NAME, payload])).catch((e) => console.log("[pending] không lưu được: " + e.message));
+  return tail;
+}
+const idle = () => tail;
+
+// CHÍNH hàm áp: dùng cho người online (ngay) và cho người offline (lúc Login).
+function apply(st, e) {
+  if (!st || !e) return false;
+  if (e.type === "def") {
+    if (!st.arena) return false;
+    const key = require("./arena_match").histKey(e.kind);
+    if (!Array.isArray(st.arena[key])) st.arena[key] = [];
+    st.arena[key].unshift(e.row);
+    if (st.arena[key].length > 20) st.arena[key].length = 20;
+    return true;
+  }
+  if (e.type === "rank") {
+    if (e.key === "arena") { if (!st.arena) return false; st.arena.rank = Number(e.rank) || 0; return true; }
+    if (e.key === "dark") { if (!(st.misc && st.misc.darkArena)) return false; st.misc.darkArena.rank = Number(e.rank) || 0; return true; }
+    return false;
+  }
+  if (e.type === "plunder") {
+    const list = (st.misc && st.misc.treasures) || [];
+    const t = list.find((x) => Number(x.id) === Number(e.treasureId));
+    if (t) { t.status = 2; t.plundered_at = e.at; }
+    return !!t;
+  }
+  return false;
+}
+
+function push(pid, entry, cmd) {
+  const id = Number(pid) || 0;
+  if (!id || !entry) return null;
+  if (entry.type === "plunder") markMine(id, entry);   // sổ mỏ chung đổi ngay, dù chủ mỏ online hay không
+  if (S.onlineState(id)) {
+    let out = null;
+    require("./db/persist").editOther(id, cmd || "PendingEdit", [id], (st) => { out = apply(st, entry); });
+    return out;
+  }
+  const list = (store.queue[id] = store.queue[id] || []);
+  list.push(entry);
+  if (list.length > CAP) list.splice(0, list.length - CAP);
+  save();
+  return true;
+}
+// Login: áp mọi dòng chờ vào state vừa nạp (gọi SAU persist.capture để nằm trong lần ghi Login).
+function applyAll(st) {
+  const id = Number(st && st.player && st.player.id) || 0;
+  const list = store.queue[id];
+  if (!id || !list || !list.length) return 0;
+  const keep = [];
+  let n = 0;
+  for (const e of list) { if (apply(st, e)) n += 1; else if (e.type === "def" && !st.arena) keep.push(e); }
+  if (keep.length) store.queue[id] = keep; else delete store.queue[id];
+  save();
+  return n;
+}
+const queued = (pid) => (store.queue[Number(pid)] || []).slice();
+
+// ---- sổ mỏ chung ----
+function markMine(pid, e) {
+  const list = store.mines[pid];
+  const t = Array.isArray(list) && list.find((x) => Number(x.id) === Number(e.treasureId));
+  if (t) { t.status = 2; t.plundered_at = e.at; save(); }
+}
+// Hook sau mỗi lần state đổi (persist.enqueue): chép mỏ chưa nhận của nhân vật vào sổ chung.
+function syncMines(st) {
+  const id = Number(st && st.player && st.player.id) || 0;
+  if (!id) return;
+  const list = ((st.misc && st.misc.treasures) || []).filter((t) => t && !t.has_pick).map((t) => Object.assign({}, t));
+  const prev = store.mines[id];
+  if (!list.length && !prev) return;
+  if (JSON.stringify(list) === JSON.stringify(prev || [])) return;
+  if (list.length) store.mines[id] = list; else delete store.mines[id];
+  save();
+}
+function allMines(exceptPid) {
+  const out = [];
+  for (const [pid, list] of Object.entries(store.mines)) {
+    if (Number(pid) === Number(exceptPid)) continue;
+    for (const t of list) if (!t.has_pick) out.push(Object.assign({}, t));
+  }
+  return out;
+}
+
+module.exports = { ensureLoaded, idle, apply, push, applyAll, queued, syncMines, allMines, save };

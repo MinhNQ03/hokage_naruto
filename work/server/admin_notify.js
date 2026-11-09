@@ -268,28 +268,15 @@ function applyDeltas(characterId, deltas, meta) {
 async function onCharacterDelta(ev) {
   const characterId = n(ev.character_id);
   if (!characterId) return;
-  const deltas = (ev.changes || []).map((c) => ({
-    kind: c.kind, ref_id: c.ref_id === undefined ? null : c.ref_id,
-    delta: n(c.delta), pending_id: c.pending_id,
-  }));
-  const res = applyDeltas(characterId, deltas, {
-    adminId: ev.admin_id,
-    params: { reason: ev.reason, audit_id: ev.audit_id, mode: ev.mode, source: "web_admin" },
-  });
-  if (!res) {
-    // Offline: admin đã ghi DB trực tiếp (mode direct) hoặc hàng đợi sẽ được xử lý lúc Login.
-    console.log("[admin-notify] nhân vật " + characterId + " không online — bỏ qua delta (xử lý lúc Login)");
+  // T64: MỘT đường — delta luôn nằm ở hàng đợi admin_pending_changes; người ONLINE áp ngay bằng CHÍNH applyPending
+  // (người offline: lúc Login). Việc đẩy PlayerAttr cho socket đang mở là phần THÊM, dữ liệu lưu y hệt.
+  if (!S.onlineState(characterId)) {
+    console.log("[admin-notify] nhân vật " + characterId + " không online — delta chờ ở hàng đợi, áp lúc Login");
     return;
   }
-  await persist.idle();
-  await markPending(res.pendingIds, "applied");
-  await markPending(res.rejectedIds, "rejected", res.rejectedWhy);
-  if (res.rejected.length) {
-    console.log("[admin-notify] " + res.rejected.length + " delta bị từ chối cho nhân vật " + characterId + ": " + res.rejectedWhy);
-  }
+  const applied = await applyPending(characterId);
   pushAttr(characterId);
-  console.log("[admin-notify] áp " + res.applied + " delta của admin cho nhân vật " + characterId +
-    " (audit " + ev.audit_id + ")" + (res.rejected.length ? ", " + res.rejected.length + " bị từ chối" : ""));
+  console.log("[admin-notify] áp " + applied + " delta của admin cho nhân vật " + characterId + " (audit " + ev.audit_id + ")");
 }
 
 // Khoá tài khoản: gửi Login lỗi 4 rồi đóng mọi socket của tài khoản đó.
@@ -534,7 +521,17 @@ async function sweepOrphans() {
 }
 
 // ---------- hàng đợi admin_pending còn sót (admin ghi lúc tưởng nhân vật online nhưng không phải) ----------
-async function applyPending(characterId) {
+// Hai nơi gọi (NOTIFY của admin + Login) không được chạy chồng nhau trên cùng nhân vật (áp đôi một dòng chờ).
+const pendingRuns = new Map();
+function applyPending(characterId) {
+  const id = n(characterId);
+  const prev = pendingRuns.get(id) || Promise.resolve();
+  const next = prev.catch(() => 0).then(() => applyPendingNow(id));
+  pendingRuns.set(id, next);
+  next.then(() => { if (pendingRuns.get(id) === next) pendingRuns.delete(id); }, () => { if (pendingRuns.get(id) === next) pendingRuns.delete(id); });
+  return next;
+}
+async function applyPendingNow(characterId) {
   const { rows } = await pool.query(
     "SELECT id, kind, ref_id, delta, reason, audit_id, admin_id FROM admin_pending_changes " +
     "WHERE character_id = $1 AND status = 'pending' ORDER BY id",

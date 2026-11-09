@@ -317,12 +317,8 @@ function npcTreasure() {
 }
 // Cứ điểm ĐỊCH mà nhân vật vừa tìm được (client giữ đúng một trang địch: MineralView.js:249-315).
 function searchTarget(seq) {
-  const pool = [];
-  for (const st of S.onlineStates()) {
-    if (!st || Number(st.player.id) === Number(S.currentPlayerId())) continue;
-    const list = (st.misc && st.misc.treasures) || [];
-    list.forEach((t) => { if (!t.has_pick) pool.push(Object.assign({}, t)); });
-  }
+  // T64: sổ mỏ chung (pending_edits) của MỌI nhân vật đang khai thác — online lẫn offline.
+  const pool = require("../pending_edits").allMines(S.currentPlayerId());
   if (pool.length) return pool[seq % pool.length];
   return npcTreasure();
 }

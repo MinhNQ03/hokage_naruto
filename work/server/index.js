@@ -330,6 +330,9 @@ const wss = new WebSocketServer({
 });
 // Kết thúc phiên của một nhân vật khi socket CUỐI rời đi (hoặc job nền cuối cùng của nó xong — T45d, bg_settle.js,
 // `rel` = S.releaseHold). Giữ nguyên thứ tự cũ: lưu thẻ đội thủ, dọn cờ tạm, ghi lần cuối, rồi nhả sổ online + persist.
+const PEND = require("./pending_edits");
+const cardsAndMines = require("./player_sync").cardsAndMines;
+persist.onChange(cardsAndMines);
 function sessionEnd(st, rel) {
     // J98 (#168 phần offline): người chơi nâng ninja (trang bị/đá/bí kíp/nhẫn cụ/cấp/sao…) rồi THOÁT mà
     // không mở lại Đấu trường thì thẻ đội thủ trong bảng xếp hạng vẫn là bản CŨ ⇒ người khác khiêu chiến
@@ -639,6 +642,7 @@ async function handleLogin(ws, params) {
     // Biên bản replay trận Đấu trường (#117, arena_replay.js): cùng kho server_state — nạp MỘT lần trước
     // lệnh đầu tiên để "Lịch sử → xem lại" mở được cả trận đánh từ trước khi restart.
     await REPLAY.ensureLoaded(sid);
+    await PEND.ensureLoaded();   // T64: hàng đợi ghi vào nhân vật khác + sổ mỏ chung (server_state 0)
     lap("replay");
     // Chat (T12d): cùng lý do — tab Thế giới/Bang/Riêng của server này và kênh Liên SV (dòng
     // server_id = 0) phải có tin đã lưu từ lần chạy trước ngay từ tin ChatMessage đầu tiên.
@@ -665,9 +669,11 @@ async function handleLogin(ws, params) {
     const swept = LIVE.sweep(ws._state);
     // #169: dòng lịch sử "BỊ ĐÁNH" của trận xảy ra lúc nhân vật OFFLINE — giao vào lịch sử của họ NGAY
     // lần đăng nhập này. Đặt SAU `persist.capture` để dòng mới nằm trong lần ghi của chính họ (Login).
-    require("./arena_match").mergeDefNotes(ws._state);
+    let merged = require("./arena_match").mergeDefNotes(ws._state);   // chỉ xả kho CŨ (trước T64)
+    merged += PEND.applyAll(ws._state);   // T64: MỘT hàng đợi cho biên bản bị đánh / hạng / mỏ bị cướp
     // J100: dòng lịch sử "BỊ ĐÁNH" của Liên server chờ trong kho CHUNG (người bị đánh có thể ở server khác).
-    CROSS.mergeDefNotes(ws._state);
+    merged += CROSS.mergeDefNotes(ws._state);   // chỉ xả kho CŨ (trước T64)
+    cardsAndMines(ws._state);
     // T7b: hòm thư GM nằm ở bảng `mail` — nạp vào state để MessageInfo/ReadMessage trả lời đồng bộ.
     // #26: thư tân thủ do GAME phát, ghi MỘT lần/1 nhân vật vào bảng `mail` (unique index
     // mail_kind_uniq) nên đăng nhập lại không gửi trùng; phải ghi TRƯỚC refresh để thư có ngay lần đầu.
@@ -681,7 +687,7 @@ async function handleLogin(ws, params) {
       const prevPlayer = global.__player;
       S.setState(ws._state);
       global.__player = ws._state.attr;
-      const loginCap = swept ? flagCap : persist.capture(ws._state);
+      const loginCap = (swept || merged) ? flagCap : persist.capture(ws._state);
       SIDE.advance({ cmd: "Login" });
       // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
       // đã có thư (người chơi offline vẫn nhận được).

@@ -246,11 +246,15 @@ function untrack(st) {
   if (id) { saved.delete(id); pending.delete(id); }
 }
 
+// T64: móc "state đổi" — thẻ đội thủ + sổ mỏ chung luôn theo state mới nhất (online hay không).
+let changeHook = null;
+function onChange(fn) { changeHook = fn; }
 function enqueue(id, cmd, params, before, st, opts) {
   const ser = serialize(st);
   const sn = heroSnapshot(ser);
   const json = sn.json;
   if (json === before.json) return Promise.resolve();   // nothing changed since the last write
+  if (changeHook) { try { changeHook(st); } catch (e) { console.log("[persist] changeHook: " + e.message); } }
   const led = ledgerSnap(st);
   const rows = diff(before.led, led);
   // J78 (#154): thay đổi mà `diff` KHÔNG tự so được (bí kíp Học viện ở `misc.secrets` — ledger chỉ
@@ -370,4 +374,4 @@ async function idleFor(id) {
   }
 }
 
-module.exports = { capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, flush, idleFor, diff, ledgerSnap, heroRows, paramsJson, LEDGER_ATTR, metrics };
+module.exports = { onChange, capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, flush, idleFor, diff, ledgerSnap, heroRows, paramsJson, LEDGER_ATTR, metrics };

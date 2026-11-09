@@ -223,18 +223,7 @@ const totalPower = (recs) => (recs || []).reduce((sum, h) => sum + heroPower(h),
 function team(pid) {
   const LADDER = require("./arena_ladder"); // lazy: arena_ladder dùng power() ở trên (tránh vòng lặp)
   const id = Number(pid);
-  const st = S.onlineState(id);
-  if (st) {
-    const saved = st.arena && st.arena.lineups && st.arena.lineups[2] ? (st.arena.lineups[2][0] || []) : [];
-    const own = Object.keys(st.heroes).map(Number);
-    const ids = (saved.length ? saved.filter((hid) => st.heroes[hid]) : own.slice(0, LADDER.TEAM_SIZE));
-    const recs = snapshotTeam(ids.map((hid) => st.heroes[hid]), (st.misc && st.misc.secrets) || []);
-    return {
-      name: String((st.attr || {}).team_name || ""), lv: Number((st.attr || {}).team_lv) || 1,
-      icon: Number((st.attr || {}).icon) || 10010, server_id: Number(st.server_id) || 1,
-      win_count: Number(st.arena && st.arena.win_count) || 0, recs,
-    };
-  }
+  // T64: LUÔN đọc thẻ đội thủ đã lưu (online hay offline): thẻ được ghi lại mỗi khi state đổi + lúc thoát (index.js cardsAndMines).
   const card = LADDER.cardOf(id);
   if (!card) return null;
   return {

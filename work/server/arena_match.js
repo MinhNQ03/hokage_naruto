@@ -178,22 +178,13 @@ function defNote(receipt, isWin, foeRankChange, wins, atkWinCount) {
   const pid = Number(foe.fighter_id) || 0;
   if (!pid || pid >= NPC_MIN) return null;
   const rowId = nextDefId();
-  const row = (st) => note(st, receipt, isWin, foeRankChange, atkWinCount, false, wins, true, rowId);
-  const other = S.onlineState(pid);
-  if (other) {
-    // Online: ghi thẳng vào state của họ (họ tự lưu phần của mình như mọi lệnh khác).
-    let out = null;
-    require("./db/persist").editOther(pid, "ArenaFightReport", [pid], (st) => { out = row(st); });
-    return out;
-  }
-  // Offline: chưa có state sống để sửa (db/persist.editOther trả null) ⇒ dòng chờ trong kho server,
-  // giao vào lịch sử ngay lần Đăng nhập kế tiếp (mergeDefNotes). Dựng dòng bằng CHÍNH hàm của đường
-  // online trên một state tạm — một chỗ duy nhất quyết định dạng dòng.
-  // T60: addDefNote trả bản ghi CHỜ `{kind,row}`, KHÔNG phải dòng — trả nguyên nó làm `receipt.defRow.id` = undefined
-  // ⇒ REPLAY.put(defRow.id) bỏ qua ⇒ người bị đánh (offline lúc đó) "không có dữ liệu xem lại".
-  const pend = require("./arena_ladder").addDefNote(pid, { kind: receipt.kind || "arena", row: row({ arena: {} }) });
-  return pend ? pend.row : null;
+  // T64: MỘT đường — dựng dòng bằng note() trên state tạm (không phụ thuộc người kia online hay không), rồi
+  // pending_edits.push: online áp ngay, offline xếp hàng áp lúc Login bằng CHÍNH hàm apply đó.
+  const row = note({ arena: {} }, receipt, isWin, foeRankChange, atkWinCount, false, wins, true, rowId);
+  require("./pending_edits").push(pid, { type: "def", kind: receipt.kind || "arena", row }, "ArenaFightReport");
+  return row;
 }
+const histKey = (kind) => conf(kind).hist;
 
 // Giao các dòng "bị đánh" đã chờ vào lịch sử của nhân vật — gọi ở Login (index.js), SAU ảnh chụp
 // persist.capture để dòng mới nằm trong lần ghi của chính nhân vật đó.
@@ -215,4 +206,4 @@ function mergeDefNotes(st) {
   return n;
 }
 
-module.exports = { TTL_MS, pending, arm, take, note, defNote, mergeDefNotes };
+module.exports = { TTL_MS, pending, arm, take, note, defNote, mergeDefNotes, histKey };
