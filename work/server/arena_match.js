@@ -189,7 +189,10 @@ function defNote(receipt, isWin, foeRankChange, wins, atkWinCount) {
   // Offline: chưa có state sống để sửa (db/persist.editOther trả null) ⇒ dòng chờ trong kho server,
   // giao vào lịch sử ngay lần Đăng nhập kế tiếp (mergeDefNotes). Dựng dòng bằng CHÍNH hàm của đường
   // online trên một state tạm — một chỗ duy nhất quyết định dạng dòng.
-  return require("./arena_ladder").addDefNote(pid, { kind: receipt.kind || "arena", row: row({ arena: {} }) });
+  // T60: addDefNote trả bản ghi CHỜ `{kind,row}`, KHÔNG phải dòng — trả nguyên nó làm `receipt.defRow.id` = undefined
+  // ⇒ REPLAY.put(defRow.id) bỏ qua ⇒ người bị đánh (offline lúc đó) "không có dữ liệu xem lại".
+  const pend = require("./arena_ladder").addDefNote(pid, { kind: receipt.kind || "arena", row: row({ arena: {} }) });
+  return pend ? pend.row : null;
 }
 
 // Giao các dòng "bị đánh" đã chờ vào lịch sử của nhân vật — gọi ở Login (index.js), SAU ảnh chụp

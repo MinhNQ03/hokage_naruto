@@ -380,6 +380,7 @@ function fight(params) {
   const { E } = require("./errors");
   const p = params || [];
   const fid = Number(p[0]);
+  BG.flush(S.currentPlayerId(), "dark", "trận mới cùng loại"); // T61: trận trước chưa có báo cáo ⇒ chốt theo server trước
   const fail = fightGate();
   if (fail) return fail;
   if (!isNpcId(fid)) return E.darkArenaFoe();
@@ -463,7 +464,7 @@ function fight(params) {
     const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
     if (reps.some((x) => !x)) return null;
     const isWin = wins.filter((x) => x === 1).length >= 2;
-    MATCH.take(S.getState(), "dark");
+    if (MATCH.pending(S.getState(), "dark") === receipt) MATCH.take(S.getState(), "dark"); // T61: không xoá biên nhận trận MỚI
     const row = settle(receipt, wins, isWin);
     if (row) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(row.id, i + 1, row, reps[i]);
     if (row && receipt.defRow) for (let i = 0; i < TEAMS; i++) REPLAY.putRound(receipt.defRow.id, i + 1, receipt.defRow, reps[i]);
@@ -472,7 +473,17 @@ function fight(params) {
   };
   // HYBRID (T45d): trả NGAY `local_fight` + `server_settle:1`, server mô phỏng NỀN rồi tự chốt (battle/bg_settle.js).
   if (!SYNC_REPLY) {
-    const job = BG.start({ state: S.getState(), kind: "dark", foeId: fid, receipt, run: runSims, refund,
+    // T61: báo cáo client hợp lệ = đúng đối thủ, 3 kết quả khớp kết quả chung, đúng 3 seed, cả 3 biên bản qua validRecord.
+    const validClient = (pp, j) => {
+      const q = pp || [];
+      const w = String(q[2] || "").split(",").map(Number).filter((x) => x === 1 || x === 2);
+      if (Number(q[0]) !== fid || w.length !== TEAMS || (Number(q[1]) === 1) !== (w.filter((x) => x === 1).length >= 2)) return false;
+      const sd = String(q[3] || "").split(",").map(Number);
+      if (sd.length !== TEAMS || !sd.every((x, i) => x === Number(receipt.seeds[i]))) return false;
+      for (let i = 0; i < TEAMS; i++) if (!REPLAY.validRecord(q[4 + i], receipt.seeds[i], w[i] === 1)) return false;
+      return MATCH.pending(j.state, "dark") === receipt;
+    };
+    const job = BG.start({ state: S.getState(), kind: "dark", foeId: fid, receipt, run: runSims, refund, rounds: TEAMS, validClient,
       apply: (rs) => { const x = apply(rs); return x && { isWin: x.isWin, note_id: x.note_id }; } });
     if (!job) return localReply();
     return Object.assign(localReply(), { server_settle: 1 });

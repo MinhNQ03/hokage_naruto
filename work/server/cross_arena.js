@@ -561,6 +561,16 @@ const SYNC_REPLY = process.env.MOCK_TEST === "1" && process.env.BATTLE_SYNC_REPL
 const parseRecs = (raw) => { try { const l = JSON.parse(raw); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 const boostRecs = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
 
+// T61: kho biên bản (arena_replay) là theo SERVER; người bị đánh ở SERVER KHÁC (Liên server) đọc kho server của họ ⇒ biên bản của
+// dòng lịch sử phía bên thủ phải nằm ở kho của server họ (receipt.foeSid), không chỉ ở kho server người đánh.
+function putDefRec(receipt, row, rec, round) {
+  const sid = Number(receipt && receipt.foeSid) || 0;
+  const prev = global.__server_id;
+  try {
+    if (sid) global.__server_id = sid;
+    if (round) REPLAY.putRound(row.id, round, row, rec); else REPLAY.put(row.id, row, rec);
+  } finally { global.__server_id = prev; }
+}
 function fight(st, kind, params) {
   const k = kindOf(kind);
   const fail = open(st, k.id);
@@ -568,6 +578,7 @@ function fight(st, kind, params) {
   const p = Array.isArray(params) ? params : [];
   const foeId = Number(p[1]) || Number(p[0]);
   if (foeId === S.currentPlayerId()) return E.arenaSelf();
+  BG.flush(S.currentPlayerId(), k.id === "1v1" ? "cross" : "crossDark", "trận mới cùng loại"); // T61
   const foe = rowForFoe(st, k.id, foeId);
   if (!foe) return E.arenaFoe();
   const allowed = fightAllowed(st, k.id);
@@ -612,6 +623,7 @@ function fight(st, kind, params) {
     out.def_heros = out["def_heros_1"];
     return out;
   };
+  receipt.foeSid = Number(p[1]) ? Number(p[0]) || 0 : 0; // server của người bị đánh (chỉ khi client gửi sid ở tham số 1)
   receipt.charged = 1; // lượt + CD ĐÃ tính lúc mở trận ⇒ report() của client KHÔNG tính lần nữa (lỗi nhân đôi ở T45b)
   if (!SIM.usable()) return localReply();
   // CHỈ MOCK_TEST=1: tham số 6 "WIN"/"LOSE" ép kết quả MỖI ván (đánh lại ván đó với chỉ số bên cần thắng x1000).
@@ -644,15 +656,15 @@ function fight(st, kind, params) {
     const reps = rs.map((r, i) => REPLAY.validRecord(r.fightData, seeds[i], wins[i] === 1));
     if (reps.some((x) => !x)) return null;
     const isWin = wins.filter((x) => x === 1).length >= needed;
-    MATCH.take(st, key);
+    if (MATCH.pending(st, key) === receipt) MATCH.take(st, key); // T61: không xoá biên nhận trận MỚI
     const row = settleResult(st, k, receipt, isWin, wins);
     if (row) {
       if (k.id === "1v1") REPLAY.put(row.id, row, reps[0]);
       else reps.forEach((rec, i) => REPLAY.putRound(row.id, i + 1, row, rec));
     }
     if (receipt.defRow) {
-      if (k.id === "1v1") REPLAY.put(receipt.defRow.id, receipt.defRow, reps[0]);
-      else reps.forEach((rec, i) => REPLAY.putRound(receipt.defRow.id, i + 1, receipt.defRow, rec));
+      if (k.id === "1v1") putDefRec(receipt, receipt.defRow, reps[0], 0);
+      else reps.forEach((rec, i) => putDefRec(receipt, receipt.defRow, rec, i + 1));
     }
     saveMyCard(st, k.id);
     const lastKey = k.id === "1v1" ? "crossArenaLast" : "crossDarkArenaLast";
@@ -661,7 +673,10 @@ function fight(st, kind, params) {
   };
   // HYBRID (T45d): trả NGAY `local_fight` + `server_settle:1`; server mô phỏng NỀN rồi tự chốt (battle/bg_settle.js).
   if (!SYNC_REPLY) {
-    const job = BG.start({ state: st, kind: key, foeId, receipt, run: runAll, refund,
+    // T61: báo cáo client hợp lệ = đúng đối thủ + biên bản ván 1 qua validRecord (đúng seed) + biên nhận còn nguyên.
+    const validClient = (pp, j) => Number((pp || [])[0]) === foeId && !!REPLAY.validRecord((pp || [])[3], receipt.seed, Number((pp || [])[1]) === 1) &&
+      MATCH.pending(j.state, key) === receipt;
+    const job = BG.start({ state: st, kind: key, foeId, receipt, run: runAll, refund, rounds, validClient,
       apply: (rs) => { const x = apply(rs); return x && { isWin: x.isWin, note_id: x.note_id }; } });
     if (!job) return localReply();
     return Object.assign(localReply(), { server_settle: 1 });
@@ -789,7 +804,7 @@ function report(st, kind, params) {
     const row = settleResult(st, k, pend, isWin, null);
     const rec = REPLAY.validRecord ? REPLAY.validRecord(p[3], pend.seed, isWin) : null;
     if (row && rec) REPLAY.put(row.id, row, rec);
-    if (pend.defRow && rec) REPLAY.put(pend.defRow.id, pend.defRow, rec);
+    if (pend.defRow && rec) putDefRec(pend, pend.defRow, rec, 0);
     saveMyCard(st, k.id);
     return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: rec ? 1 : 0 };
   }

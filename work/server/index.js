@@ -368,7 +368,9 @@ wss.on("connection", (ws, req) => {
   ws.on("close", () => {
     adminNotify.untrack(ws);
     if (!ws._state) return LIVE.clearFor(null);
-    sessionEnd(ws._state, S.releaseOnline);
+    const st = ws._state;
+    sessionEnd(st, S.releaseOnline);
+    BG.socketClosed(st); // T61: job nền chưa có báo cáo client ⇒ chốt theo server (người đánh đã thoát)
   });
   ws.on("message", (raw) => {
     let pkg;

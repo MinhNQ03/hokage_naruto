@@ -319,6 +319,7 @@ module.exports = {
     const p = params || [];
     const foeId = Number(p[0]);
     if (foeId === S.currentPlayerId()) return E.arenaSelf();
+    BG.flush(S.currentPlayerId(), "arena", "trận mới cùng loại"); // T61: trận trước chưa có báo cáo ⇒ chốt theo server TRƯỚC khi mở trận mới
     const locked = enter();
     if (locked) return locked;
     const foe = foeRow(foeId);
@@ -397,7 +398,7 @@ module.exports = {
       const isWin = !!r.result;
       const rec = replayRecord(r.fightData, seed, isWin);
       if (!rec) { receipt.seed = seed0; return null; }
-      MATCH.take(S.getState(), "arena");
+      if (MATCH.pending(S.getState(), "arena") === receipt) MATCH.take(S.getState(), "arena"); // T61: không xoá biên nhận của trận MỚI
       const row = settle(receipt, isWin);
       if (row) REPLAY.put(row.id, row, rec);
       // #169: người bị đánh xem lại ĐÚNG trận đó từ dòng lịch sử của họ (cùng biên bản, khoá riêng).
@@ -408,7 +409,10 @@ module.exports = {
     // HYBRID (T45d, mặc định): trả NGAY gói nhỏ `local_fight` + `server_settle:1` (client tự đánh, thoát là về ngay);
     // server mô phỏng NỀN rồi tự chốt (battle/bg_settle.js). Biên bản 9–12 MB/ván KHÔNG đi qua mạng nữa.
     if (!SYNC_REPLY) {
-      const job = BG.start({ state: S.getState(), kind: "arena", foeId, receipt, run: runSim, refund,
+      // T61: báo cáo client hợp lệ = đúng đối thủ + đúng seed + biên bản qua REPLAY.validRecord + biên nhận còn nguyên.
+      const validClient = (pp, j) => Number((pp || [])[0]) === foeId && Number((pp || [])[2]) === Number(receipt.seed) &&
+        !!replayRecord((pp || [])[3], receipt.seed, Number((pp || [])[1]) === 1) && MATCH.pending(j.state, "arena") === receipt;
+      const job = BG.start({ state: S.getState(), kind: "arena", foeId, receipt, run: runSim, refund, rounds: 1, validClient,
         apply: (r) => { const x = apply(r); return x && { isWin: x.isWin, note_id: x.note_id }; } });
       if (!job) return localFight(foe, seed, requestId);
       return Object.assign(localFight(foe, seed, requestId), { server_settle: 1 });

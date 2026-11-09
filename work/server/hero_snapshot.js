@@ -194,6 +194,9 @@ function snapshot(rec, secrets) {
   if (!rec) return null;
   const out = Object.assign({}, rec);
   out.has_awake = S.awakeFlag(out.quality);
+  // T60: client nhận ninja của MÌNH qua GetHeros/Hero đã đi qua S.tfSelected (thiên phú đang chọn); state lưu có thể chưa có
+  // `sel_tf_skill` ⇒ engine server (initTFSkill) chọn ô 12 còn client chọn ô 11 ⇒ kỹ năng thiên phú KHÁC (a:sk lệch ở probe).
+  S.tfSelected(out);
   for (const s of wornSecrets(secrets, out.hero_id)) {
     out["secret_" + s.pos + "_id"] = s.id;
     out["secret_" + s.pos + "_lv"] = s.lv;
@@ -241,6 +244,17 @@ function team(pid) {
   };
 }
 
+// T60: đội thủ NHƯ CLIENT DỰNG. Client dựng đội thủ bằng `parseFoeHeros` (PkTeamSet.js:536-555: Hero.initUpdate) chỉ đọc
+// 6 ô bí kíp `secret_1..6_*` — KHÔNG đọc ô ngọc (`gem_*`; ngọc chỉ có ở ninja của chính người chơi, Player.updatePlayerHeroTactics).
+// Mô phỏng nền phải dùng ĐÚNG đội client đã đánh, nếu không server thấy thủ mạnh hơn (có ngọc) ⇒ "lệch client=1 server=0".
+function clientFoe(recs) {
+  return (recs || []).map((r) => {
+    const o = Object.assign({}, r);
+    for (let i = 1; i <= 6; i += 1) { delete o["gem_" + i + "_id"]; delete o["gem_" + i + "_lv"]; }
+    return o;
+  });
+}
+
 module.exports = {
-  power, snapshot, snapshotTeam, totalPower, team, skillLevelSum, tacticCfg,
+  clientFoe, power, snapshot, snapshotTeam, totalPower, team, skillLevelSum, tacticCfg,
 };
