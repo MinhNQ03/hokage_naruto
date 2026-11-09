@@ -1,5 +1,5 @@
 {
- "note": "field 'c\u00f3 m\u00f9i ti\u1ebfn \u0111\u1ed9' trong nh\u00f3m NOT_OWN c\u1ee7a new_account_audit \u2014 m\u1ed7i m\u1ee5c \u0111\u00e3 \u0111\u01b0\u1ee3c ng\u01b0\u1eddi ki\u1ec3m \u0111\u1ecdc v\u00e0 k\u1ebft lu\u1eadn l\u00e0 d\u1eef li\u1ec7u NPC/c\u1ea5u h\u00ecnh. J114 (Li\u00ean server J100 c\u00f3 th\u1eadt): 4 l\u1ec7nh Cross* tr\u1ea3 B\u1ea2NG H\u1ea0NG + d\u00f2ng c\u1ee7a NG\u01af\u1edcI KH\u00c1C/NPC (ranks.*/ *.<...>: rank, team_num, def_heros_N.<hero_id>.lv/skill_*_lv) v\u00e0 my_info.* = h\u1ea1ng C\u1ee6A CH\u00cdNH M\u00ccNH c\u1ea5p l\u00fac m\u1edf m\u00e0n (arena_ladder START_MIN..START_MAX, J97/J99) \u2014 kh\u00f4ng ph\u1ea3i seed; hai b\u1ea3n qu\u00e9t \u0111\u1ed9c l\u1eadp (mock ri\u00eang + regress) ra \u0111\u00fang c\u00f9ng 10741 \u0111\u01b0\u1eddng d\u1eabn n\u00ean kh\u00f4ng c\u00f3 m\u1ee5c l\u1ea1. T64: SearchTreasure tr\u1ea3 c\u1ee9 \u0111i\u1ec3m c\u1ee7a ng\u01b0\u1eddi ch\u01a1i kh\u00e1c (s\u1ed5 m\u1ecf chung) \u21d2 heros.N.skill_1_lv l\u00e0 c\u1ea5p k\u1ef9 n\u0103ng ninja C\u1ee6A CH\u1ee6 M\u1ece, kh\u00f4ng ph\u1ea3i ti\u1ebfn \u0111\u1ed9 t\u00e0i kho\u1ea3n m\u1edbi.",
+ "note": "field 'có mùi tiến độ' trong nhóm NOT_OWN của new_account_audit — mỗi mục đã được người kiểm đọc và kết luận là dữ liệu NPC/cấu hình. J114 (Liên server J100 có thật): 4 lệnh Cross* trả BẢNG HẠNG + dòng của NGƯỜI KHÁC/NPC (ranks.*/ *.<...>: rank, team_num, def_heros_N.<hero_id>.lv/skill_*_lv) và my_info.* = hạng CỦA CHÍNH MÌNH cấp lúc mở màn (arena_ladder START_MIN..START_MAX, J97/J99) — không phải seed; hai bản quét độc lập (mock riêng + regress) ra đúng cùng 10741 đường dẫn nên không có mục lạ. T64: SearchTreasure trả cứ điểm của người chơi khác (sổ mỏ chung) ⇒ heros.N.skill_1_lv là cấp kỹ năng ninja CỦA CHỦ MỎ, không phải tiến độ tài khoản mới. | T65 (2026-11-09): MatchFighters atk/def_heros lv/skill_1_lv = ninja của ĐỐI THỦ THẬT (bảng hạng chung, thẻ dựng lúc khởi động), không phải tiến độ người chơi.",
  "fingerprints": [
   "CrossArenaAllRankInfo:110.lv",
   "CrossArenaAllRankInfo:110.min_lv",
@@ -10942,6 +10942,10 @@
   "SearchTreasure:treasure.heros.2.lv",
   "SearchTreasure:treasure.heros.2.skill_1_lv",
   "SearchTreasure:treasure.status",
-  "ServerInfo:playerInfo.ARENA_BEAST_RANK"
+  "ServerInfo:playerInfo.ARENA_BEAST_RANK",
+  "MatchFighters:*.atk_heros.*.lv",
+  "MatchFighters:*.atk_heros.*.skill_1_lv",
+  "MatchFighters:*.def_heros.*.lv",
+  "MatchFighters:*.def_heros.*.skill_1_lv"
  ]
 }
