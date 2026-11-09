@@ -168,6 +168,16 @@ function find(pid, foeId) {
   return best;
 }
 
+// T66: người đánh mở màn/lịch sử của chế độ ⇒ chắc chắn đã rời trận ⇒ chốt theo server TRƯỚC khi trả dữ liệu.
+// job 'ready' ⇒ chốt ngay rồi gọi fn(); job 'running' ⇒ giữ reply tới khi xong (tối đa REPORT_HOLD_MS) rồi chốt + fn().
+function settleThen(pid, kind, why, fn) {
+  const j = active.get(pid + ':' + kind);
+  if (!j || (j.status !== 'running' && j.status !== 'ready')) return fn();
+  if (j.status === 'ready') { serverApply(j, why); return fn(); }
+  const hold = new Promise((res) => { const t = setTimeout(res, REPORT_HOLD_MS); t.unref(); j.readyP.then(() => { clearTimeout(t); res(); }); });
+  return { __async: hold, done: () => { serverApply(j, why); return fn(); } };
+}
+
 // client chốt thay job (job lỗi/bỏ/quá hạn giữ reply): từ đây kết quả mô phỏng (nếu về muộn) bị bỏ.
 function takeOver(job) {
   if (job.status === 'running' || job.status === 'ready' || job.status === 'failed') {
@@ -219,4 +229,4 @@ function report(job, params, legacy, clientWin, mk) {
   };
 }
 
-module.exports = { start, find, report, takeOver, flush, socketClosed, clientWaitMs, setEnd, simOpts, applyTo, withState, MAX_WAIT_MS, REPORT_HOLD_MS };
+module.exports = { start, find, report, takeOver, flush, settleThen, socketClosed, clientWaitMs, setEnd, simOpts, applyTo, withState, MAX_WAIT_MS, REPORT_HOLD_MS };

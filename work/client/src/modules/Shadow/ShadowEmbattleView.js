@@ -184,7 +184,7 @@ var ShadowArenaLocal = {
         var m = bm && bm.darkArenaMatch;
         if (!m || m.finished) return;
         m.finished = true;
-        if (m.serverSettle) return; // T45d: server tự chốt kết quả cả trận
+        if (m.serverSettle) { try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); } return; } // T45d+T66: server tự chốt; báo thoát để chốt lịch sử ngay
         // Mô phỏng nốt KHÔNG VẼ: cảnh trận sắp bị huỷ, nên bỏ listener UI của engine trước khi chạy nốt
         // các ván — nếu để nguyên, BATTLELOGINITEVENT/__b11 sẽ dựng nhân vật trên cảnh đang tháo và ném
         // "Cannot read properties of null (reading 'setPosition')" (toast "Có lỗi khi hiển thị dữ liệu").

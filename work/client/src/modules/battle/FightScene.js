@@ -860,6 +860,14 @@ var FightLayer = cc.Layer.extend({
      * hạng + lịch sử theo đúng kết quả này và lưu biên bản (ArenaFightHistory / GetChatFightData). Mỗi
      * trận chỉ báo MỘT lần (arenaSettled).
      */
+    /** T66: thoát giữa trận server-settle ⇒ báo server chốt lịch sử ngay (1 lần cho mỗi trận). */
+    sendArenaQuit: function(obj, foeId) {
+        var id = Number(foeId) || 0;
+        if (!id || !obj || obj.quitSent) return;
+        obj.quitSent = true;
+        try { Netty.shared().sendPackage("ArenaFightQuit", [id]); } catch (e) { cc.log("ArenaFightQuit error: " + e); }
+    },
+
     reportArenaFight: function(bm) {
         if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
         // #119: KHÔNG báo một trận không có biên bản. Biên bản do chính engine ghi (bm.replaydata, đặt
@@ -893,6 +901,9 @@ var FightLayer = cc.Layer.extend({
      */
     finishArenaFight: function() {
         var bm = this.bmList && this.bmList[0];
+        // T66: server tự chốt ⇒ báo ArenaFightQuit (1 lần) để server chốt NGAY lịch sử cả 2 bên.
+        var sm = bm && (bm.darkArenaMatch || bm.crossArenaMatch);
+        if (sm && sm.serverSettle) this.sendArenaQuit(sm, sm.foeId || (bm && bm.arenaFoeId));
         // J64: thoát giữa một ván Lôi Đài = chỉ bỏ phần XEM; ShadowArenaLocal mô phỏng nốt ván đang chạy
         // và CẢ các ván còn lại bằng chính engine (cùng seed), rồi báo kết quả thật của cả trận.
         if (bm && bm.darkArenaMatch && !bm.darkLeft && typeof ShadowArenaLocal !== "undefined") {
@@ -909,7 +920,7 @@ var FightLayer = cc.Layer.extend({
         if (bm && bm.crossArenaMatch) return; // ván đã xong, đang mở ván kế / đã báo server
         if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
         // T45d: server tự chốt (server_settle) ⇒ thoát về ngay, KHÔNG runOutBattle, KHÔNG gửi ArenaFightReport.
-        if (bm.serverSettle) return;
+        if (bm.serverSettle) { this.sendArenaQuit(bm, bm.arenaFoeId); return; }
         var mgr = BattleManager.shared();
         if (mgr && mgr.isBattleInRunning) {
             this._arenaQuit = true;

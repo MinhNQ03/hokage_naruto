@@ -221,7 +221,7 @@ var CrossArenaLive = {
         var m = bm && bm.crossArenaMatch;
         if (!m || m.finished) return;
         m.finished = true;
-        if (m.serverSettle) return; // T45d: server tự chốt kết quả cả trận
+        if (m.serverSettle) { try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); } return; } // T45d+T66: server tự chốt; báo thoát để chốt lịch sử ngay
         // Cảnh sắp bị huỷ ⇒ bỏ listener UI của engine trước khi chạy nốt (như ShadowArenaLocal: nếu để
         // nguyên, engine dựng nhân vật trên cảnh đang tháo và ném lỗi hiển thị).
         try {

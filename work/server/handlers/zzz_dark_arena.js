@@ -13,10 +13,12 @@ const DA = require("../dark_arena");
 const ARENA = require("./zz_arena");
 const { E } = require("../errors");
 const S = require("../state");
+const BG = require("../battle/bg_settle");
+const settle = (kind, why, fn) => BG.settleThen(S.currentPlayerId(), kind, why, fn); // T66
 
 module.exports = {
   // Trạng thái màn: hạng + 3 đội thủ/đội công của MÌNH, lượt, CD, tốc độ tích luỹ Xu Kage, điểm đã tích.
-  DarkArenaInfo: () => DA.info(),
+  DarkArenaInfo: () => settle("dark", "mở màn", () => DA.info()),
 
   // 3 đối thủ để khiêu chiến (client lặp khoá 1..3 để vẽ — ChallengeView.js:25-45).
   MatcDarkhFighters: () => DA.match(),
@@ -28,9 +30,9 @@ module.exports = {
   DarkArenaRank: () => DA.rankList(),
 
   // Lịch sử trận: mỗi trận Lôi Đài MỘT dòng, 3 cột is_atk_win_1..3 (ShadowNotesItemRender.js:19-40).
-  DarkArenaFightHistory: () => ({ history: DA.history() }),
+  DarkArenaFightHistory: () => settle("dark", "lịch sử", () => ({ history: DA.history() })),
   // Nút camera của một ván: `history.fight_data` = biên bản ván đó (arena_replay.roundData).
-  DarkArenaFightHistoryInfo: (params = []) => DA.historyInfo(params),
+  DarkArenaFightHistoryInfo: (params = []) => settle("dark", "lịch sử", () => DA.historyInfo(params)),
 
   // Nhận Xu Kage đã tích luỹ (nút "Nhận").
   ReceiceDarkArenaRecordPoint: () => DA.claim(),
@@ -41,6 +43,13 @@ module.exports = {
   DarkArenaFight: (params = []) => DA.fight(params),
 
   // Kết quả THẬT. Lôi Đài (foe id 800001..810000) do dark_arena.report áp; đấu trường thường giữ nguyên.
+  // T66: client THOÁT giữa trận server-settle ⇒ chốt NGAY (cả 2 bên thấy lịch sử), trả kết quả đã chốt; không có job ⇒ {}.
+  ArenaFightQuit: (params = []) => {
+    const pid = S.currentPlayerId();
+    const j = BG.find(pid, Number((params || [])[0]));
+    if (!j) return {};
+    return BG.settleThen(pid, j.kind, "client thoát", () => (j.status === "settled" && j.result ? { isWin: j.result.isWin, note_id: j.result.note_id } : {}));
+  },
   ArenaFightReport: (params = []) => {
     const foeId = Number(((params || [])[0]));
     // T45d: có job NỀN của trận này (đang chạy / mới xong) ⇒ chốt theo kết quả SERVER (giữ reply tới khi job xong);

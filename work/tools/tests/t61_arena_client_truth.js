@@ -120,9 +120,9 @@ async function bmOf(s, id, how) {
     n0 = (await hist(A.s)).length;
     const t2 = Date.now();
     d = await fight(A, B, "WIN");
-    await sleep(3000);
-    check((await hist(A.s)).length === n0, "(arena 2) chưa hết hạn chờ ⇒ CHƯA chốt (không chốt ngay theo server)");
-    const w2 = await waitHist(A.s, "ArenaFightHistory", n0 + 1, 15000);
+    // T66: mở lịch sử = đã rời trận ⇒ KHÔNG đọc lịch sử trong lúc chờ (sẽ chốt ngay); chờ hết hạn rồi mới đọc.
+    await sleep(WAIT_MS + 1500);
+    const w2 = (await hist(A.s)).length === n0 + 1 ? 0 : -1;
     ha = await hist(A.s);
     check(w2 >= 0 && Number(ha[0].is_atk_win) === 1 && Date.now() - t2 >= WAIT_MS, "(arena 2) hết hạn chờ ⇒ chốt theo SERVER (thắng)", "sau " + (Date.now() - t2) + " ms");
     check(w2 >= 0 && (await bmOf(A.s, ha[0].id)).indexOf("client_") !== 0 && (await bmOf(A.s, ha[0].id)) !== "", "(arena 2) A xem lại được biên bản server");
@@ -184,6 +184,41 @@ async function bmOf(s, id, how) {
     check(!errOf(dr) && D(dr).isWin === 1 && Number(D(dr).replay) === 3, "(dark) reply báo cáo = kết quả CLIENT (thắng), 3 biên bản", JSON.stringify(errOf(dr) || D(dr)).slice(0, 120));
     const dh = await hist(A.s, "DarkArenaFightHistory");
     check(dh.length === dn0 + 1 && Number(dh[0].is_atk_win) === 1 && (await bmOf(A.s, dh[0].id, "dark")) === "client_d1", "(dark) lịch sử A thắng + xem lại ván 1 = biên bản client");
+    // ===================== T66: mở màn/lịch sử/ArenaFightQuit = đã rời trận ⇒ chốt theo server NGAY =====================
+    {
+      const E6 = await mk("e", 1);                       // người đánh mới: lượt đấu trường của A đã hết (5/ngày)
+      await E6.s.ask("SetArenaLineup", [2, g5(0), g5(1), g5(2)]).catch(() => {});
+      await E6.s.ask("ArenaInfo", []);
+      // (a) mở lịch sử ngay sau trận, không báo cáo ⇒ có dòng mới
+      const t0 = (await hist(E6.s)).length;
+      const f66 = await fight(E6, B, "WIN");
+      check(!errOf(f66) && f66.local_fight && f66.server_settle, "(T66 arena) reply local_fight + server_settle");
+      const h66 = await hist(E6.s);
+      check(h66.length === t0 + 1, "(T66 arena) mở lịch sử ngay sau trận (không báo cáo) đã có dòng mới", "n=" + h66.length + " n0=" + t0);
+      check(h66.length > 0 && !!(await bmOf(E6.s, h66[0].id, "server")), "(T66 arena) dòng mới có biên bản để xem lại");
+      // (b) ArenaFightQuit (client thoát) ⇒ trả kết quả đã chốt; lịch sử A VÀ B (online) có dòng ngay
+      const bn = (await hist(B.s)).length;
+      const f66b = await fight(E6, B, "LOSE");
+      check(!errOf(f66b) && f66b.server_settle, "(T66 quit) trận thứ 2 mở");
+      const q66 = await E6.s.ask("ArenaFightQuit", [B.id]);
+      check(!errOf(q66) && D(q66).isWin === 0 && D(q66).note_id > 0, "(T66 quit) ArenaFightQuit trả kết quả đã chốt (thua)", JSON.stringify(errOf(q66) || D(q66)).slice(0, 120));
+      check((await hist(E6.s)).length === t0 + 2, "(T66 quit) lịch sử người đánh có dòng ngay sau Quit");
+      check((await hist(B.s)).length === bn + 1, "(T66 quit) lịch sử người bị đánh (B online) có dòng ngay sau Quit");
+      const q0 = await E6.s.ask("ArenaFightQuit", [B.id]);
+      check(!errOf(q0) && Object.keys(D(q0)).length === 0 || D(q0).isWin === 0, "(T66 quit) Quit thứ 2 không chốt lần 2 (không lỗi)");
+      // (c) Lôi Đài: đánh rồi Quit ⇒ lịch sử ngay
+      const fo66 = D(await A.s.ask("MatcDarkhFighters", []));
+      const fid66 = Number((fo66["1"] || Object.values(fo66)[0]).player_id);
+      await A.s.ask("ClearDarkArenaFightCD", []);
+      await A.s.ask("PlayerDarkArenaInfo", [fid66]);
+      const dn66 = (await hist(A.s, "DarkArenaFightHistory")).length;
+      const df66 = await A.s.ask("DarkArenaFight", [fid66, "WIN", "rqd66"]);
+      check(!errOf(df66) && D(df66).local_fight, "(T66 dark) trận Lôi Đài mở", JSON.stringify(errOf(df66) || {}).slice(0, 100));
+      const dq66 = await A.s.ask("ArenaFightQuit", [fid66]);
+      check(!errOf(dq66) && D(dq66).isWin === 1, "(T66 dark) ArenaFightQuit trả kết quả Lôi Đài (thắng)", JSON.stringify(errOf(dq66) || D(dq66)).slice(0, 120));
+      const dh66 = await hist(A.s, "DarkArenaFightHistory");
+      check(dh66.length === dn66 + 1, "(T66 dark) lịch sử Lôi Đài có dòng ngay sau Quit", "n=" + dh66.length + " n0=" + dn66);
+    }
   } catch (e) {
     check(false, "test chạy hết (không throw)", e.stack ? e.stack.split("\n").slice(0, 3).join(" | ") : e.message);
   } finally {

@@ -267,7 +267,7 @@ function replayRecord(raw, seed, isWin) {
 }
 
 module.exports = {
-  ArenaInfo: () => {
+  ArenaInfo: () => BG.settleThen(S.currentPlayerId(), "arena", "mở màn", () => {
     const fail = enter();
     if (fail) return fail;
     saveMyCard();
@@ -276,7 +276,7 @@ module.exports = {
       fightCount: Number(S.arena.fight_count) || 0,
       lastFightTime: LIVE.cdAt(S.getState(), "arena"),
     };
-  },
+  }),
   // Nút "Đổi" (#116): mỗi lần gọi bốc 5 hạng KHÁC lần trước, trong dải cao hơn mình.
   MatchFighters: () => {
     const fail = enter();
@@ -470,7 +470,7 @@ module.exports = {
     return E.fightExpired();
   },
 
-  ArenaFightHistory: () => ({ history: history() }),
+  ArenaFightHistory: () => BG.settleThen(S.currentPlayerId(), "arena", "lịch sử", () => ({ history: history() })),
   // Lưu đội hình (z_seed_social.js) rồi cập nhật thẻ đội thủ trong bảng xếp hạng: người khác khiêu chiến
   // lúc mình offline phải gặp đúng đội thủ mới.
   SetArenaLineup: (params = []) => {
