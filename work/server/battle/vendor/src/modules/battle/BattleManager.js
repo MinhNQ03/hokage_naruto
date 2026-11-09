@@ -227,11 +227,6 @@ var BattleManager = cc.Class.extend({
     update: function(dt) {
         if (!this._isRunning) return;
 
-        if (!this.replaydata && ! this.isCheck() && !checkBattleModel([this.orgMode]))
-        {
-            this.battleEnd();
-            return
-        }
         if (!this.replaydata && ! this.isCheck())
         {
             this._checkTime += dt;
@@ -250,8 +245,15 @@ var BattleManager = cc.Class.extend({
             this._lastBeat = this._lastBeat == 0 ? Cache.getServerTime() :  this._lastBeat + _battle_check_time * ntime;
         }
 
+        // Kiểm dữ liệu trận (checkBattleModel) dựng lại cả chuỗi mọi unit: O(unit×skill×keys).
+        // Chạy mỗi khung trên điện thoại (không JIT) gây giật, nên chỉ kiểm theo nhịp _checkcd = 2 s.
         if(!this.replaydata && ! this.isCheck() && this._checkTime > this._checkcd)
         {
+            if (!checkBattleModel([this.orgMode]))
+            {
+                this.battleEnd();
+                return
+            }
             this._checkTime = this._checkTime - this._checkcd
         }
     },

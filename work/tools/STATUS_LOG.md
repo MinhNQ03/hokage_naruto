@@ -117,3 +117,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 2026-11-08 T57: hạng 1 Đấu trường (20:00)/Lôi Đài (21:00) lúc chốt nhận thư khung Quán quân item 30/40 (chưa có + không trùng thư chưa nhận); sửa Lôi Đài mailDay ghi ngay lúc có hạng (vào sát 21h mất kỳ đầu). t57 21/0. Đã deploy f7146e73.
 - 2026-11-08 T58: GetPlayerInfo người offline đọc DB (async) ⇒ bấm avatar chat nhắn riêng được; bang cập nhật cấp/tên/avatar + last_online lúc vào/thoát, online ⇒ now; guildOf có bảng tra. t58 9/0. Chờ deploy.
 - 2026-11-08: T58 deploy (deployed-server-20261108g). Gói 1.0.6: icon mới qua work/tools/pack/icons.py (home=Rasengan AppIcon*/mipmap, iTunesArtwork=Hokage, bỏ CFBundleIconName). Hotfix tiếp theo đánh số ≥1.0.6.1.
+- T59: BattleManager.update chỉ gọi checkBattleModel theo nhịp _checkcd (2 s), bỏ kiểm mỗi khung (điện thoại giật). Client + vendor đồng bộ md5. Test tools/tests/t59_battle_check_cadence.js: cũ 1525 lần/1524 khung ⇒ mới 13 lần/25,4 s.
