@@ -41,6 +41,10 @@ const SHARED = {
   ArenaRank: "*",
   MatchFighters: "*",
   PlayerArenaInfo: "*",
+  // T68: Đấu Trường Giới Hạn = bảng hạng CHUNG của server như Đấu trường (limited_arena.js): A đánh thì
+  // hạng/đối thủ B thấy đổi là đúng luật. Server KHÁC vẫn phải không đổi (không vào CROSS_SHARED).
+  LimitedArenaRank: "*",
+  LimitedArenaOpponents: "*",
 };
 const unshared = (cmd, json) => {
   if (SHARED[cmd] === "*") return "{}";
@@ -123,7 +127,7 @@ probes.push({ cmd: "__LeakRead", params: undefined });
 // đang hiện" ở misc.crossFoes/misc.crossDarkFoes (cross_arena.shownFoes, cùng luật arenaFoes). Thiếu hai
 // khoá này thì chính lần probe của B/C/D bốc lại danh sách và bị báo là A rò rỉ (đo được: mỗi nhân vật
 // đổi sang một giá trị KHÁC nhau ⇒ tự ghi, không phải A ghi cùng một giá trị vào cả ba).
-const PROBE_STATE = ["misc.arenaFoes", "misc.darkArenaFoes", "misc.crossFoes", "misc.crossDarkFoes"];
+const PROBE_STATE = ["misc.arenaFoes", "misc.darkArenaFoes", "misc.crossFoes", "misc.crossDarkFoes", "misc.limitedArena"];
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 function probeSnapshot(st) {
   return PROBE_STATE.map((p) => { const [a, b] = p.split("."); return [a, b, clone(st[a] && st[a][b])]; });

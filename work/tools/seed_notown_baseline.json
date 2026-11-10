@@ -10812,6 +10812,12 @@
   "GuildGrowthInfo:donations.gold.exp",
   "GuildGrowthInfo:donations.gold.left",
   "GuildGrowthInfo:level",
+  "LimitedArenaInfo:rank",
+  "LimitedArenaOpponents:fighters.0.rank",
+  "LimitedArenaOpponents:fighters.1.rank",
+  "LimitedArenaOpponents:fighters.2.rank",
+  "LimitedArenaRank:ranks.0.rank",
+  "LimitedArenaRank:ranks.1.rank",
   "LuckyInfo:items.4003001.0.item_amount",
   "LuckyInfo:items.4003001.1.item_amount",
   "LuckyInfo:items.4003001.10.item_amount",
@@ -10932,6 +10938,10 @@
   "MatcDarkhFighters:3.def_heros_3.3.lv",
   "MatcDarkhFighters:3.def_heros_3.4.lv",
   "MatcDarkhFighters:3.rank",
+  "MatchFighters:*.atk_heros.*.lv",
+  "MatchFighters:*.atk_heros.*.skill_1_lv",
+  "MatchFighters:*.def_heros.*.lv",
+  "MatchFighters:*.def_heros.*.skill_1_lv",
   "MatchFighters:*.rank",
   "OpponentInfo:group.level",
   "OpponentInfo:group.member_count",
@@ -10942,10 +10952,6 @@
   "SearchTreasure:treasure.heros.2.lv",
   "SearchTreasure:treasure.heros.2.skill_1_lv",
   "SearchTreasure:treasure.status",
-  "ServerInfo:playerInfo.ARENA_BEAST_RANK",
-  "MatchFighters:*.atk_heros.*.lv",
-  "MatchFighters:*.atk_heros.*.skill_1_lv",
-  "MatchFighters:*.def_heros.*.lv",
-  "MatchFighters:*.def_heros.*.skill_1_lv"
+  "ServerInfo:playerInfo.ARENA_BEAST_RANK"
  ]
 }
