@@ -51,13 +51,43 @@ var ShopStone = BaseLayer.extend({
         this.initBg();
         this.initTab()
         this.updateSeverInfo();
+        // J136: số dư ví $ lấy từ WalletInfo
+        this.requestWalletInfo();
 
         EventDispatcher.shared().addListener(EventConst.rechargeSuccessUpdate, function() {
             this.updateSeverInfo();
             this.updateVip();
+            this.updateWalletLabel();
 
             EventDispatcher.shared().dispatchEvent(EventConst.redMarkActivity);
         }, this);
+    },
+
+    // J136: WalletInfo [] ⇒ {balance, content, rate_text}. Server chưa có lệnh ⇒ coi như chưa biết số dư.
+    requestWalletInfo: function() {
+        EventDispatcher.shared().addListener(SVRCMD.WalletInfo, function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.WalletInfo);
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode)
+            {
+                return;
+            }
+            var reply = (data && data.data) ? data.data : {};
+            gamePlayer.wallet_balance = Number(reply.balance) || 0;
+            gamePlayer.wallet_content = reply.content || "";
+            gamePlayer.wallet_rate_text = reply.rate_text || "";
+            this.updateWalletLabel();
+        }, this);
+        Netty.shared().sendPackage(SVRCMD.WalletInfo, []);
+    },
+
+    updateWalletLabel: function() {
+        if (!this._txt_wallet)
+        {
+            return;
+        }
+        var balance = Number(gamePlayer.wallet_balance) || 0;
+        this._txt_wallet.setString("Ví: " + balance.toFixed(2) + "$");
     },
 
     updateSeverInfo: function() {
@@ -207,6 +237,10 @@ var ShopStone = BaseLayer.extend({
         var bg = this._bg = NumUnit.initImage(WINSIZE.width / 2, WINSIZE.height / 2 - 30, MapRes.Map_fightgo_bg, this);
         NumUnit.initImage(bg.width / 2, bg.height - 50, MapRes.intro_bg, bg);
         NumUnit.initBtnBack(50, WINSIZE.height - 50, this, this.onClose, 3);
+
+        // J136: "Ví: <balance>$" — cập nhật khi WalletInfo về và sau khi mua thành công.
+        this._txt_wallet = NumUnit.initLabel(bg.x + bg.width / 2 - 120, WINSIZE.height - 50,
+            this, 24, "Ví: 0.00$", gameColor.gold, null, 0, 0, 0.5, 0.5);
 
         // this.scroll_W = bg.width - 50;
         // this.scroll_H = bg.height - 120;
@@ -564,7 +598,7 @@ var ShopStone = BaseLayer.extend({
         // 已得
         for (var i = 0; i < len; i++)
         {
-            var getHero = new ShopStoneItemRender(rmbGoods[i], ids, this._daily_6yuan);
+            var getHero = new ShopStoneItemRender(rmbGoods[i], ids, this._daily_6yuan, this);
             if (i % 2 == 0)
                 getHero.x = this.scroll_W / 4;
             else

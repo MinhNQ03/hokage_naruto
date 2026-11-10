@@ -166,6 +166,7 @@ var SVRCMD = {
 
     GMBuyRMBGoods: "GMBuyRMBGoods",         // 用RMB买
     CreateOrder: "CreateOrder",             // 用RMB买 平台
+    WalletInfo: "WalletInfo",               // J136: số dư ví $ + cú pháp chuyển khoản
 
     GetLastGuide : "GetLastGuide",          // 获取最后一次引导
     SetLastGuide : "SetLastGuide",          // 设置最后一次引导
