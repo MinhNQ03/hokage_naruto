@@ -341,11 +341,26 @@ async function tick(whenSec) {
       for (let r = LADDER.START_MIN; r <= LADDER.START_MAX; r += 1) { if (!board.byRank[r]) { board.byRank[r] = prevHolder5; break; } }
     }
     board.byRank["5"] = A.id;
+    // J137: dựng thêm hạng 7v7 NẰM TRONG bảng `cs_arenateam_rank_box` (dải 41–50 → point 125) để kiểm
+    // hour_point > 0; hạng thật của tài khoản mới (2000–4000) nằm ngoài bảng nên điểm/giờ = 0.
+    const board7 = data.boards["7v7"]["70"] = data.boards["7v7"]["70"] || { byRank: {}, cards: {} };
+    board7.byRank = board7.byRank || {};
+    for (const [r, v] of Object.entries(board7.byRank)) if (Number(v) === A.id) delete board7.byRank[r];
+    board7.byRank["45"] = A.id;
     await sql("UPDATE server_state SET data = $1 WHERE server_id = 0 AND name = 'crossArena'", [JSON.stringify(data)], SCHEMA);
     await H.startMock();
     await reauth(A); await reauth(B); await reauth(C);
     A.s = await login(A, 1); B.s = await login(B, 2); C.s = await login(C, 3);
     check((await rankIn(A.s, "CrossArenaInfo")) === 5, "fixture: A giữ hạng 5 (dải cấp 70)");
+    // J137: CrossShadowView.js:304/310 in `hour_point`/`total_point` — server thiếu 2 trường ⇒ "undefined".
+    const i45 = await info(A.s, "CrossDarkArenaInfo");
+    const dark45 = (require(path.join(SERVER, "state")).CONFIG.cs_arenateam_rank_box || [])
+      .find((b) => 45 >= Number(b.rank_start) && 45 <= Number(b.rank_end)) || {};
+    check(Number(i45.hour_point) === Number(dark45.point) && Number(i45.hour_point) > 0,
+      "J137: 7v7 CrossDarkArenaInfo.hour_point = point của hạng trong cs_arenateam_rank_box (không undefined)",
+      JSON.stringify({ rank: (i45.rank || {}).rank, hour_point: i45.hour_point, point_bang: dark45.point }));
+    check(typeof i45.total_point === "number" && i45.total_point >= 0,
+      "J137: 7v7 CrossDarkArenaInfo.total_point là số (không undefined)", "total_point=" + i45.total_point);
     const day1 = new Date(); day1.setHours(20, 5, 0, 0);
     // J119: `tick(now)` phải ở TƯƠNG LAI — chạy test sau 20:05 thì mốc "hôm nay 20:05" đã ở quá khứ, kỳ
     // hôm nay đã được ghi mốc lúc đăng nhập (due chạy theo giờ thật) ⇒ tick không phát thư, rồi mốc kỳ kế

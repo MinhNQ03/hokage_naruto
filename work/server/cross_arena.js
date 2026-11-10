@@ -369,14 +369,36 @@ function status(st) {
 }
 
 // ---------------------------------------------------------------- lệnh client
+// J137: tỉ lệ điểm/giờ theo HẠNG — y hệt Lôi Đài thường (dark_arena.js:120-129 `rateRows`/`hourRate`
+// trên `arenateam_rank_box`). Liên server lấy đúng bảng cs_* của từng loại: 7v7 =
+// `cs_arenateam_rank_box` (có `point`/`bonus_rate`), 1v1 = `cs_arena_rank_box` (CHỈ box_id/level,
+// KHÔNG có cột point ⇒ hour_point = 0; màn 1v1 cũng không vẽ ô này — CrossPkView.js:322 COMMENT).
+function rateRows(kind) {
+  return ((S.CONFIG || {})[kindOf(kind).boxTable] || [])
+    .map((r) => ({ from: Number(r.rank_start) || 0, to: Number(r.rank_end) || 0, point: Number(r.point) || 0 }))
+    .filter((r) => r.from && r.to);
+}
+function hourRate(kind, rank) {
+  const r = Number(rank) || 0;
+  const row = rateRows(kind).find((x) => r >= x.from && r <= x.to);
+  return row ? row.point : 0;
+}
+
 function info(st, kind) {
   const k = kindOf(kind);
   const fail = open(st, k.id);
   if (fail) return fail;
+  const row = selfRow(st, k.id);
+  // J137: client CrossShadowView.js:304 in `cc.formatStr(LANSTR.ShadowView_xiaoshi, hour_point)`,
+  // dòng 310 in `total_point`; server thiếu 2 trường ⇒ màn 7v7 liên server hiện "undefined".
+  // total_point = điểm Bóng Tối liên server đã nhận (currency 14 = `attr.cs_dark_arena_point`,
+  // state.js:204,632; receivePoint cộng dồn ở dòng 521) — KHÔNG bịa nguồn điểm khác.
   return {
-    rank: selfRow(st, k.id), fightCount: fightCount(st, k.id),
+    rank: row, fightCount: fightCount(st, k.id),
     lastFightTime: LIVE.cdAt(st, k.liveKind),
     team_num: k.teams, arena_lv: myLevel(st), min_lv: myLevel(st), max_lv: maxLvOf(myLevel(st)),
+    hour_point: hourRate(k.id, row.rank),
+    total_point: Number(st && st.attr && st.attr.cs_dark_arena_point) || 0,
   };
 }
 // Bốc đối thủ bằng CHUNG arena_ladder.matchRanks (top 4 + dải ⌊r/2⌋ J97/J99); client vẽ 3 ô
