@@ -15,7 +15,8 @@
 //   (2) nạp một gói THẬT qua console: nhận được ĐÚNG 1 lần, đủ mọi dòng rương box_drop[FIRST_RECHARGE_ID];
 //   (3) nhận lần 2 = lỗi "đã nhận", không trao thêm;
 //   (4) nhân vật OFFLINE: admin ghi thẳng DB (mode direct), Login lại vẫn nhận được (cùng một luật);
-//   (5) quà VIP vẫn đòi hadFirst (không đổi so với trước).
+//   (5) J133: quà VIP KHÔNG còn đòi quà nạp đầu trước — tài khoản mới (vip INIT_VIP=8, quà nạp đầu
+//       CHƯA nhận) nhận được bậc 5; nhận lại bị từ chối.
 //
 // Cách chạy tay (cổng/schema riêng của job):
 //   PGDATABASE=ninja_test T12H_SCHEMA=j98 T12H_MOCK_PORT=13461 T12H_ADMIN_PORT=13462 \
@@ -193,11 +194,16 @@ async function goOffline(p) {
         BOX_ROWS.filter((r) => Number(r.type) === 4).reduce((a, r) => a + Number(r.amount), 0),
       JSON.stringify(offFirst.error || ("vàng " + oa0.gold + "→" + oa1.gold)));
 
-    // ============ (5) QUÀ VIP KHÔNG ĐỔI LUẬT ============
+    // ============ (5) QUÀ VIP KHÔNG CÒN ĐÒI QUÀ NẠP ĐẦU (J133) ============
+    // Người dùng chốt 10/11: lần mở đầu phiên hiện quà VIP dù quà nạp đầu chưa nhận ⇒ server bỏ điều
+    // kiện hadFirst. Tài khoản mới có vip_lv = INIT_VIP (8) nên nhận được bậc 5; nhận lại vẫn bị từ chối.
     const vipOnNew = await H.playAs(1, "t12h_vip");
     const vipNoFirst = await H.rpc("ReceiveVipGiftBag", [5], vipOnNew.ws);
-    H.check("(5) quà VIP vẫn đòi quà nạp đầu trước (claimVip giữ nguyên luật hadFirst)",
-      !!vipNoFirst.error && /nạp đầu/.test(String(vipNoFirst.error.msg || "")), JSON.stringify(vipNoFirst.error || "không có lỗi!"));
+    H.check("(5) J133: nhận bậc 5 KHÔNG còn đòi quà nạp đầu trước (tài khoản mới, first chưa nhận)",
+      !vipNoFirst.error, JSON.stringify(vipNoFirst.error || "không có lỗi"));
+    const vipAgain = await H.rpc("ReceiveVipGiftBag", [5], vipOnNew.ws);
+    H.check("(5) nhận LẠI bậc 5 = BỊ TỪ CHỐI (mỗi bậc một lần)",
+      !!vipAgain.error, JSON.stringify(vipAgain.error || "không có lỗi!"));
 
     await H.finish();
   } catch (e) {

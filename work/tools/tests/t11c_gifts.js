@@ -20,6 +20,9 @@ function pgClient() {
   return new PgClient({
     host: dbcfg.cfg.PGHOST || "127.0.0.1", port: Number(dbcfg.cfg.PGPORT) || 5432,
     database: PORTS.testDatabase(), user: dbcfg.cfg.PGUSER, password: dbcfg.cfg.PGPASSWORD,
+    // node-postgres KHÔNG tự đọc PGOPTIONS (server/db/config.js cũng phải truyền tay) — thiếu dòng này
+    // thì fixture ghi thẳng DB rơi vào search_path mặc định và CRASH "relation characters does not exist".
+    options: process.env.PGOPTIONS || undefined,
   });
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -103,9 +106,22 @@ const daily = async (s, key) => Number(D(await s.ask("DailyGet", [key])).value);
     "chưa nạp: không trao gì (vàng " + n0.gold + "→" + n1.gold + ", KC " + n0.stone + "→" + n1.stone + ", thể lực " + n0.sp + "→" + n1.sp + ", túi không đổi)");
   check((await daily(s, "FIRST_RECHARGE")) === 0, "chưa nạp: DailyGet FIRST_RECHARGE vẫn 0 (icon quà còn sáng)");
 
-  // ---- quà VIP phải sau quà nạp đầu ----
+  // ---- J133 (người dùng chốt 10/11): BỎ điều kiện "phải nhận quà nạp đầu trước" ----
+  // Tài khoản mới (vip_lv = INIT_VIP, bậc 5 chưa nhận) nhận được rương VIP 5 dù quà nạp đầu CHƯA nhận.
+  const box51e = BOX_ROWS[Number(GV.VIP_5_BOX)] || [];
+  const eb0 = await bagOf(s);
   const early = await s.ask("ReceiveVipGiftBag", [5]);
-  check(!!early.error && /nạp đầu/.test(errMsg(early)), "ReceiveVipGiftBag[5] khi chưa nhận quà nạp đầu = lỗi nêu đúng lý do: " + errMsg(early));
+  const eb1 = await bagOf(s);
+  const eGot = [];
+  let eOk = !early.error && box51e.length > 0;
+  for (const r of box51e) {
+    const before = Number(eb0[Number(r.item_id)] || 0), after = Number(eb1[Number(r.item_id)] || 0);
+    if (after - before !== (Number(r.amount) || 1)) eOk = false;
+    eGot.push(Number(r.item_id) + " " + before + "→" + after);
+  }
+  check(eOk, "J133: ReceiveVipGiftBag[5] khi CHƯA nhận quà nạp đầu = OK, trao đúng rương " +
+    GV.VIP_5_BOX + ": " + (early.error ? errMsg(early) : eGot.join(" · ")));
+  check((await daily(s, "VIP_GIFTBAG_5")) === 1, "DailyGet VIP_GIFTBAG_5 = 1 sau khi nhận");
 
   // ---- fixture "đã nạp" (xem markRecharged): đóng socket, ghi DB, Login lại ----
   s.close();
@@ -136,22 +152,14 @@ const daily = async (s, key) => Number(D(await s.ask("DailyGet", [key])).value);
   const again = await s.ask("ReceiveFirstRecharge", []);
   check(!!again.error && /đã nhận/.test(errMsg(again)), "nhận quà nạp đầu lần 2 = lỗi (không nhân đôi phần thưởng): " + errMsg(again));
 
-  // ---- quà VIP 5: rương 50051 ----
+  // ---- quà VIP 5: đã nhận ở trên ⇒ nhận LẠI bị từ chối, không trao thêm (mỗi bậc một lần) ----
   const b2 = await bagOf(s);
-  const vip5 = await s.ask("ReceiveVipGiftBag", [5]);
+  const vip5again = await s.ask("ReceiveVipGiftBag", [5]);
   const b3 = await bagOf(s);
   const box51 = BOX_ROWS[Number(GV.VIP_5_BOX)] || [];
-  let v5ok = !vip5.error && box51.length > 0;
-  const v5 = [];
-  for (const r of box51) {
-    const before = Number(b2[Number(r.item_id)] || 0), after = Number(b3[Number(r.item_id)] || 0);
-    if (after - before !== (Number(r.amount) || 1)) v5ok = false;
-    v5.push(Number(r.item_id) + " " + before + "→" + after);
-  }
-  check(v5ok, "quà VIP 5 trao đúng rương " + GV.VIP_5_BOX + ": " + (vip5.error ? errMsg(vip5) : v5.join(" · ")));
-  check((await daily(s, "VIP_GIFTBAG_5")) === 1, "DailyGet VIP_GIFTBAG_5 = 1 sau khi nhận");
-  const vip5again = await s.ask("ReceiveVipGiftBag", [5]);
-  check(!!vip5again.error, "nhận quà VIP 5 lần 2 = lỗi: " + errMsg(vip5again));
+  check(!!vip5again.error && /đã nhận/.test(errMsg(vip5again)) &&
+    box51.every((r) => Number(b3[Number(r.item_id)] || 0) === Number(b2[Number(r.item_id)] || 0)),
+    "quà VIP 5 nhận lần 2 = lỗi 'đã nhận', không trao thêm: " + errMsg(vip5again));
 
   // ---- VIP 9 khi vip_lv 8: lỗi mã 16001 (mã client hiện) ----
   const vip9 = await s.ask("ReceiveVipGiftBag", [9]);
