@@ -1050,4 +1050,76 @@ $("#logoutBtn").addEventListener("click", async () => {
 
 window.addEventListener("hashchange", () => route());
 
+// ---------- ô chọn có tìm kiếm: mọi <select> > 15 lựa chọn (kể cả select tạo động) ----------
+// Gõ tên hoặc #id ⇒ ẩn option không khớp (không phân biệt hoa thường/dấu); option đang chọn luôn hiện.
+// Enter ⇒ chọn option khớp đầu tiên và bắn 'change'.
+const SEL_SEARCH_MIN = 15;
+function foldVi(s) {
+  return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase();
+}
+function selMatches(opt, q) {
+  if (!q) return true;
+  if (q.charAt(0) === "#") return String(opt.value) === q.slice(1).trim();
+  return foldVi(opt.textContent).indexOf(q) !== -1;
+}
+function filterSelect(sel) {
+  const q = foldVi(sel._searchBox ? sel._searchBox.value : "").trim();
+  for (const opt of sel.options) opt.hidden = !(opt.selected || selMatches(opt, q));
+}
+function enhanceSelect(sel) {
+  if (!sel || sel.tagName !== "SELECT" || sel.dataset.searchable || sel.multiple) return;
+  if (sel.options.length <= SEL_SEARCH_MIN || !sel.parentNode) return;
+  const box = document.createElement("input");
+  box.type = "search";
+  box.className = "sel-search";
+  box.placeholder = "tìm tên hoặc #id";
+  box.autocomplete = "off";
+  box.addEventListener("input", () => filterSelect(sel));
+  box.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const q = foldVi(box.value).trim();
+    if (!q) return;
+    const hit = Array.prototype.find.call(sel.options, (o) => !o.disabled && selMatches(o, q));
+    if (!hit) return;
+    sel.value = hit.value;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  sel.parentNode.insertBefore(box, sel);
+  sel._searchBox = box;
+  sel.dataset.searchable = "1";
+  filterSelect(sel);
+}
+function scanSelects(root) {
+  if (root.tagName === "SELECT") enhanceSelect(root);
+  else if (root.querySelectorAll) root.querySelectorAll("select").forEach(enhanceSelect);
+}
+(function injectSelSearchStyle() {
+  const st = document.createElement("style");
+  st.id = "sel-search-style";
+  st.textContent =
+    ".sel-search{display:inline-block;width:150px;margin:0 6px 0 0;vertical-align:middle;background:#0c1620;" +
+    "color:var(--text);border:1px solid #24344a;border-radius:6px;padding:6px 8px;font:inherit;font-size:12.5px;outline:none}" +
+    ".sel-search:focus{border-color:var(--accent)}" +
+    ".field .sel-search{display:block;width:100%;margin:0 0 4px}";
+  document.head.appendChild(st);
+})();
+new MutationObserver((records) => {
+  const touched = new Set();
+  for (const r of records) {
+    if (r.type !== "childList") continue;
+    if (r.target.tagName === "SELECT") touched.add(r.target);
+    for (const n of r.removedNodes) {
+      if (n.nodeType === 1 && n.tagName === "SELECT" && n._searchBox && !n.isConnected) n._searchBox.remove();
+    }
+    for (const n of r.addedNodes) if (n.nodeType === 1) scanSelects(n);
+  }
+  for (const sel of touched) {
+    if (!sel.isConnected) continue;
+    if (sel._searchBox) filterSelect(sel); else enhanceSelect(sel);
+  }
+}).observe(document.body, { childList: true, subtree: true });
+scanSelects(document.body);
+
 boot();
