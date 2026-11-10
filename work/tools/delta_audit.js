@@ -85,6 +85,14 @@ function snap() {
     out["_la_atk"] = (la.attack || []).length;
     out["_la_def"] = (la.defense || []).length;
   }
+  // J138: Boss liên server — bag riêng trong misc.csBoss (server/cs_boss.js): lệnh Fight trừ 1 lượt,
+  // ghi ninja đã dùng; tổng sát thương chốt ở bước `done` nên cũng phải có khoá ở đây.
+  {
+    const cb = S.misc.csBoss || {};
+    out["_cb_fights"] = Number(cb.fights) || 0;
+    out["_cb_damage"] = Number(cb.damage) || 0;
+    out["_cb_join"] = (cb.joinHeroIds || []).length;
+  }
   // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
   // J100: thời gian chờ Liên server 1v1/7v7 — J114 dùng CÙNG nguồn với Đấu trường/Lôi Đài
@@ -668,6 +676,11 @@ const CASES = [
       S.misc.limitedArena.lastFightTime = Math.floor(Date.now() / 1000);
     }, params: [], expect: { "_la_cd": -1, "attr.stone": -(Number(GV.ARENA_CD_COST_STONE) || 50) },
     negativeGain: ["_la_cd"], note: "xoá cooldown: trừ KC, lastFightTime về 0" },
+  // J138: Boss liên server — 3 lệnh CrossBoss* (handlers/zzz_cs_boss.js). Info/Rank là lệnh đọc (nằm
+  // trong READ_ONLY); Fight là phần ĐỔI STATE: trừ 1 lượt (CS_BOSS_MAX_FIGHT_COUNT) và ghi ninja đã
+  // dùng vào misc.csBoss. Sát thương/hạng chốt ở bước `done` sau khi engine mô phỏng (như LimitedArenaFight).
+  { cmd: "CrossBossFight", params: () => [String(firstHero()), 0], expect: { "_cb_fights": 1, "_cb_join": 1 },
+    note: "vào trận boss: fightCount +1, joinHeroIds +1 ninja; sát thương chốt ở bước done" },
   { cmd: "LimitedArenaFight", setup: () => {
       handlers.LimitedArenaLineup(["attack", String(laHeroId())]);
       handlers.LimitedArenaOpponents();
@@ -739,7 +752,6 @@ const EXEMPT = {
   AfterGroupFight: "thưởng đấu nhóm: cần replay trận thật",
   CsAfterGroupFight: "thưởng đấu nhóm liên server: cần replay trận thật",
   CrossArenaFight: "trận Liên server 1v1 do client chạy (local_fight + seed, như ArenaFight #117); kết quả áp ở ArenaFightReport, params rỗng thì từ chối",
-  CrossBossFight: "boss liên server: cần replay trận thật",
   CrossDarkArenaFight: "trận Liên server 7v7 do client chạy (local_fight + seed); kết quả áp ở ArenaFightReport, params rỗng thì từ chối",
   // J64 (#139): trận 3 ván do CHÍNH CLIENT chạy (local_fight + 3 seed, như ArenaFight #117); kết quả
   // áp ở ArenaFightReport. Gọi với params rỗng (như phép kiểm EXEMPT) thì từ chối — không tiêu lượt.

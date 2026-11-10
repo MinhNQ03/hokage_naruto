@@ -439,6 +439,10 @@ async function due(st, nowSec) {
   // J120: quà ngày của Đấu Trường Giới Hạn (00:00 UTC+7, ≥3 trận, hạng 1). State đã trỏ đúng nhân vật.
   const laJob = await require("./limited_arena").dailyMail(st, nowSec);
   if (laJob) sent.push(laJob);
+  // J138: quà hạng Boss liên server (00:00 UTC+7; rương `cs_world_boss_rank_box` theo dải cấp; ngày
+  // đó không đánh trận nào thì không có thư). State vẫn đang trỏ đúng nhân vật.
+  const cbJob = await require("./cs_boss").dailyMail(st, nowSec);
+  if (cbJob) sent.push(cbJob);
   return sent;
 }
 
