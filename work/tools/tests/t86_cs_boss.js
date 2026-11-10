@@ -124,6 +124,8 @@ function expBox(level, rank) {
     "CrossBossInfo: all_ranks có ĐỦ 9 dải 70…230 (" + tiers0.join(",") + ")");
   check(BOSS_TIERS.every((t) => Number(((info0.all_ranks || {})["ranks_" + t] || {}).min_lv) === t),
     "mỗi dải có min_lv = mốc của dải (client hiện tên dải, CrossBossMainViewItem.js)");
+  check(Number(info0.min_lv) === Number(info0.boss_lv) && Number(info0.max_lv) === Number(info0.boss_lv) + 19,
+    "CrossBossInfo: min_lv = boss_lv, max_lv = boss_lv+19 (màn hiện Lv:min~max, không undefined)");
   check(Number(info0.boss_lv) === 70, "tài khoản mới (team_lv 1) ⇒ boss_lv = 70, mốc mở CS_ARENA_OPEN_LV (thực tế " + info0.boss_lv + ")");
   check(Number(info0.fightCount) === 0 && Number(info0.total_damage) === -1 && Number(info0.rank) === -1,
     "chưa đánh: fightCount 0, total_damage -1, rank -1 (client hiện 9999)");

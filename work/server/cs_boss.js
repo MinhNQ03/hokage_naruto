@@ -227,6 +227,7 @@ function info() {
     maxCount: maxFight(),
     fightJingYingCount: 0,
     boss_lv: tier,
+    min_lv: tier, max_lv: maxLvOf(tier),
     join_hero_ids: (b.joinHeroIds || []).join(","),
   };
 }
