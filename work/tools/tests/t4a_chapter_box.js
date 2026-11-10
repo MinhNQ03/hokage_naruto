@@ -109,7 +109,12 @@ for (const [name, difficult] of [["Săn Bắt", 5], ["Thí Luyện", 4], ["Chinh
   const ch = chapterById[60001];
   const allowed = poolOfChapter(60001);
   check((box.items || []).length >= 1, "Tranh Bá đợt 1: rương mở ra " + (box.items || []).length + " món (trước đây lấy box 60011 sai nội dung, 3 món)");
-  check((box.items || []).length <= Math.max(Number(ch.max_box_drop) || 1, 1) * 1, "Tranh Bá đợt 1: số món ≤ max_box_drop " + ch.max_box_drop + " (1 món/rương)");
+  // J132: mở rương đợt = mở TẤT CẢ dòng chapter_box của ải (ải 60001 = 2 rương), mỗi rương 1 món;
+  // `min/max_box_drop` = số món MỖI rương, KHÔNG phải tổng (game_spec/tranh_ba.md:80-87,
+  // client ExpeditionBoxView.js:43-75 gộp theo box_id). Sửa dòng cũ đòi "≤ max_box_drop 1".
+  const chBoxCount = CONF.chapter_box.filter((r) => Number(r.chapter_id) === 60001).length;
+  check((box.items || []).length === chBoxCount,
+    "Tranh Bá đợt 1: số món = số rương chapter_box " + chBoxCount + " (được " + (box.items || []).length + ")");
   check((box.items || []).every((r) => allowed.has(Number(r.item_id))),
     "Tranh Bá đợt 1: nội dung thuộc chapter_box của ải 60001 (" + box.items.map((r) => r.item_id).join(",") + ")");
   const again = handlers.OpenNinjaFightBox([1]);
