@@ -130,8 +130,38 @@ async function main() {
     "isWin=" + r1.isWin + " newRank=" + r1.newRank + " rec=" + String(r1.fight_data || "").length + "B");
 
   const ranks = D(await s.ask("LimitedArenaRank", [])).ranks || [];
-  check(ranks.length >= 1 && ranks.some((r) => Number(r.rank) >= 1 && r.fighter_id && r.player_name !== undefined),
-    "LimitedArenaRank có dòng BXH sau 1 trận", "rows=" + ranks.length);
+  // BUG người dùng (a)(c): bảng cũ chỉ có người thật, ghép vào CUỐI mảng ⇒ người đầu tiên = hạng 1,
+  // NPC bịa quanh hạng của mình. Luật mới: NPC giữ mọi hạng trống, người mới bốc hạng ngẫu nhiên.
+  const myRank = Number(D(await s.ask("LimitedArenaInfo", [])).rank) || 0;
+  check(myRank > 50 && myRank !== 1,
+    "Người mới vào KHÔNG nằm hạng 1 (đối chứng âm: bảng cũ ghép vào cuối ⇒ hạng 1)", "rank=" + myRank);
+  const rs = ranks.map((r) => Number(r.rank));
+  const uniqRanks = new Set(rs).size === rs.length;
+  const ascRanks = rs.every((r, i) => i === 0 || r > rs[i - 1]);
+  const npcRows = ranks.filter((r) => Number(r.fighter_id) >= 900000).length;
+  check(ranks.length >= 10 && ascRanks && uniqRanks && npcRows === 50,
+    "BXH ≥10 dòng: hạng TĂNG DẦN, KHÔNG TRÙNG, 50 hạng đầu do NPC giữ khi chưa có người thật",
+    "rows=" + ranks.length + " npc=" + npcRows + " asc=" + ascRanks + " uniq=" + uniqRanks);
+  check(ranks.some((r) => Number(r.player_id) === s.playerId && Number(r.rank) === myRank),
+    "BXH có dòng của CHÍNH mình, đúng hạng LimitedArenaInfo trả", "rank=" + myRank);
+  // Luật đổi hạng — hàm THUẦN đúng hàm applyFight dùng (thắng/thua do engine nên không ép được trong WS).
+  const lb = { byRank: {}, seq: 0 };
+  lb.byRank[2300] = { pid: 7 }; lb.byRank[2100] = { pid: 8 };
+  const rose = LA.swapWin(lb, 7, 2300, 2100);
+  check(rose === 2100 && LA.rankOf(lb, 7) === 2100 && LA.rankOf(lb, 8) === 2300,
+    "Thắng người hạng CAO hơn ⇒ lên đúng hạng đó, người kia xuống hạng cũ",
+    "7=" + LA.rankOf(lb, 7) + " 8=" + LA.rankOf(lb, 8));
+  check(LA.swapWin(lb, 7, 2100, 3000) === 2100, "Thắng người hạng THẤP hơn ⇒ hạng không đổi");
+  const seatNew = LA.emptyRank({ byRank: {} }, () => 0);
+  check(seatNew >= 2000 && seatNew <= 4000 && seatNew !== 1,
+    "Hạng của người mới nằm trong 2000..4000 (bảng cũ: 1)", "rank=" + seatNew);
+  // Tài khoản thứ hai: hạng riêng, không đụng hạng tài khoản thứ nhất (bug (c)).
+  const up2 = await signup("j120b_" + STAMP, "Abc123456");
+  const sOther = await login({ accountId: Number(up2[0]), key: up2[1] });
+  const otherRank = Number(D(await sOther.ask("LimitedArenaInfo", [])).rank) || 0;
+  check(otherRank > 50 && otherRank !== myRank,
+    "Tài khoản thứ hai có hạng RIÊNG (>50, khác hạng tài khoản 1) — BXH không chỉ có mình tôi",
+    "acc1=" + myRank + " acc2=" + otherRank);
   const hist = D(await s.ask("LimitedArenaHistory", [])).history || [];
   check(hist.length === 1 && hist[0].result && typeof hist[0].result.fight_data === "string" &&
     typeof hist[0].day === "string",
@@ -214,7 +244,18 @@ async function main() {
   await ADJUST.adjust(actx(1, [s.playerId], { vip: VIPMAX - Number((await attrOf(s)).vip_lv), reason: "T68: nâng VIP thử trần mua" }));
   await waitPending(s.playerId); await sleep(400);
   const vipMaxNow = Number((await attrOf(s)).vip_lv);
+  const rankNow = Number(D(await s.ask("LimitedArenaInfo", [])).rank) || 0;
+  const histNow = D(await s.ask("LimitedArenaHistory", [])).history || [];
   const s2 = await login(acc);
+  // BUG người dùng (b): "đánh xong không có lịch sử" ⇒ lịch sử phải SỐNG qua lần Đăng nhập mới
+  // (state nạp lại, misc đọc từ DB) chứ không chỉ đúng trong phiên vừa đánh.
+  const hist2 = D(await s2.ask("LimitedArenaHistory", [])).history || [];
+  check(histNow.length >= 5 && hist2.length === histNow.length &&
+    hist2[0].id === histNow[0].id && hist2[0].day === histNow[0].day,
+    "Lịch sử trận GIỮ NGUYÊN sau khi Đăng nhập lại (misc lưu DB)", "trước=" + histNow.length + " sau=" + hist2.length);
+  const rank2 = Number(D(await s2.ask("LimitedArenaInfo", [])).rank) || 0;
+  check(rank2 === rankNow && rank2 > 50, "Hạng giữ nguyên sau khi Đăng nhập lại (bảng hạng lưu theo server)",
+    "trước=" + rankNow + " sau=" + rank2);
   let bought = buyOk;
   while (bought < rowsFor(vipMaxNow)) {
     ib = D(await s2.ask("LimitedArenaInfo", []));
@@ -238,6 +279,22 @@ async function main() {
   // Không được có exception nào trong handler (index.js biến nó thành mã -1 chung chung).
   const boom = H.mockSvc.logs.join("").split("\n").filter((l) => l.indexOf("handler error") >= 0);
   check(boom.length === 0, "Mock KHÔNG có lỗi handler nào trong cả bài", boom.slice(0, 2).join(" | "));
+  // J128 — bảng hạng dạng CŨ {rows} (không có byRank) trong DB ⇒ mock khởi động lại phải dựng lại, không ném lỗi, không hạng 1.
+  // Store trong tiến trình test KHÔNG phải store của mock (mock là tiến trình con) ⇒ ghi thẳng dòng server_state.
+  await H.stopMock();
+  await sql("INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()",
+    [1, LA.BOARD_NAME, { revision: LA.revision(), rows: [{ pid: s.playerId, name: "x", lv: 1, icon: 10010, fv: 1, wins: 0, def: [] }] }], SCHEMA);
+  await H.startMock();
+  // Phiên (sessions) nằm trong RAM ⇒ sau khi khởi động lại phải Đăng nhập lại qua /auth (không tạo tài khoản mới).
+  const re = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify(["j120_" + STAMP, "Abc123456"]) })).json();
+  const s3 = await login({ accountId: Number(re[0]), key: re[1] });
+  const infoOld = await s3.ask("LimitedArenaInfo", []);
+  const rankOld = await s3.ask("LimitedArenaRank", []);
+  const ranksOld = D(rankOld).ranks || [];
+  const rankOldNo = Number(D(infoOld).rank) || 0;
+  check(!errOf(infoOld) && !errOf(rankOld) && rankOldNo !== 1 && ranksOld.some((r) => Number(r.fighter_id) >= 900000),
+    "Bảng dạng cũ {rows} ⇒ dựng lại, không lỗi, hạng ≠ 1, BXH có NPC",
+    "err=" + JSON.stringify(errOf(infoOld) || errOf(rankOld) || "").slice(0, 100) + " rank=" + rankOldNo + " rows=" + ranksOld.length);
 }
 
 main()

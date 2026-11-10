@@ -190,6 +190,8 @@ const MISC_KINDS = {
   darkArenaLast: ["transient", "biên nhận trận Lôi Đài vừa áp, chờ client báo lặp", "dark_arena_settle"],
   arenaFoes: ["progress", "5 đối thủ Đấu trường ĐANG hiện ở PkView (nút Đổi vẽ lại) — ArenaFight chỉ nhận đối thủ trong danh sách này"],
   darkArenaFoes: ["progress", "3 đối thủ Lôi Đài ĐANG hiện ở ShadowView (nút Đổi vẽ lại) — #145, cùng luật với arenaFoes"],
+  // J128: Đấu Trường Giới Hạn — đội hình, lượt đấu/ngày, mốc chờ, lịch sử + hạng của kỳ (misc, lưu DB).
+  limitedArena: ["progress", "Đấu Trường Giới Hạn: đội hình, lượt đấu/ngày, cooldown, lịch sử trận, hạng của kỳ — bảng hạng lưu riêng theo server"],
   // J100: Liên server 1v1 (crossPK) + 7v7 (crossShadow) — hạng/lượt/thẻ đội thủ/mốc thư hạng.
   crossArena: ["progress", "Liên server 1v1: bản sao hạng, số trận, mốc chờ, ngày phát thư hạng 20:00"],
   crossDarkArena: ["progress", "Liên server 7v7: bản sao hạng, số trận, mốc chờ, ngày phát thư hạng 20:00"],

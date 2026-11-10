@@ -143,6 +143,19 @@ async function c1() {
   lb = await common.labels(c);
   const rows = cnt(lb, /^Hạng \d+/i);
   result.check("chiến báo có đúng 1 dòng", h.ok && rows === 1, "số dòng: " + rows);
+
+  // BXH (bug người dùng a/c): bảng phải có NPC giữ hạng trống và hạng của mình KHÔNG phải 1.
+  await openLimited(c, nav);
+  const xh = await act.click(c, "Xếp hạng", { wait: 2500 });
+  lb = await common.labels(c);
+  await lib.shot(c, path.join(shots, "t72_c1_bxh.png"));
+  const rk = ((await w.conn.ask("LimitedArenaRank", [])).data || {}).ranks || [];
+  const meInfo = (await w.conn.ask("LimitedArenaInfo", [])).data || {};
+  const npcCount = rk.filter((r) => Number(r.fighter_id) >= 900000).length;
+  const mineRow = rk.some((r) => Number(r.rank) === Number(meInfo.rank));
+  result.check("BXH ARENA LIMITED: có NPC giữ hạng, hạng của mình ≠ 1 và có dòng riêng trong bảng",
+    xh.ok && has(lb, /BXH ARENA LIMITED/i) && npcCount >= 10 && Number(meInfo.rank) > 50 && mineRow,
+    "npc=" + npcCount + " hạng tôi=" + meInfo.rank + " dòng=" + rk.length);
   return result.summary();
 }
 
