@@ -18,7 +18,15 @@ const { Harness, SERVER, sql } = require("../t7b_harness");
 const WSC = require("../ws_client");
 const LAADMIN = require(path.join(SERVER, "../admin/api/limitedarena"));
 const ADJUST = require(path.join(SERVER, "../admin/api/adjust"));
-const CATALOG = (require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json")).hero || []).map((r) => Number(r.id)).sort((a, b) => a - b);
+const CFG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CATALOG = (CFG.hero || []).map((r) => Number(r.id)).sort((a, b) => a - b);
+const LA = require(path.join(__dirname, "../../server/limited_arena"));
+// Kỳ vọng TÍNH TỪ CONFIG của bài (không chép số của server): kim cương hạng r = tổng `box_drop`
+// type 5 (kim cương) của `box_id` trong `arena_rank_box`; k = kim_cương(r)/kim_cương(1).
+const boxOf = (rank) => (CFG.arena_rank_box.find((b) => rank >= Number(b.rank_start) && rank <= Number(b.rank_end)) || {}).box_id;
+const diaOf = (rank) => (CFG.box_drop || []).filter((r) => Number(r.box_id) === Number(boxOf(rank)) && Number(r.type) === 5)
+  .reduce((a, r) => a + (Number(r.amount) || 0), 0);
+const PK_ROWS = (CFG.goods2 || []).filter((r) => Number(r.id) === 3001).sort((a, b) => Number(a.buy_count) - Number(b.buy_count));
 
 const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(68, "T68_MOCK_PORT") });
 const D = (r) => (r && r.data) || {};
@@ -154,6 +162,79 @@ async function main() {
     "Sau 5 trận: fightCount=5/5", info6.fightCount + "/" + info6.dailyFights);
   const hist6 = D(await s.ask("LimitedArenaHistory", [])).history || [];
   check(hist6.length === 5, "Lịch sử có 5 dòng sau 5 trận", "rows=" + hist6.length);
+  // ---- 6) Quà hạng (J125): hạng 2 = round(1000·k) Táo / round(10·k) Rương; Khung CHỈ hạng 1 ------
+  const k2 = diaOf(2) / diaOf(1);
+  const rew1 = LA.rankReward(1) || [];
+  const rew2 = LA.rankReward(2) || [];
+  const amt = (list, id) => Number(((list.find((x) => Number(x.item_id) === id)) || {}).amount) || 0;
+  check(amt(rew2, 10150) === Math.round(1000 * k2) && amt(rew2, 11020) === Math.max(0, Math.round(10 * k2)),
+    "Hạng 2: Táo/Rương = round(1000k)/round(10k) theo kim cương Đấu trường thường (k=" + k2 + ")",
+    "apples=" + amt(rew2, 10150) + " chests=" + amt(rew2, 11020));
+  check(amt(rew1, 10150) === 1000 && amt(rew1, 11020) === 10 && amt(rew1, 808) === 1,
+    "Hạng 1: 1000 Táo + 10 Rương + Khung Discord 8", JSON.stringify(rew1));
+  check(amt(rew1, 808) === 1 && amt(rew2, 808) === 0, "Khung Discord CHỈ có ở hạng 1, hạng 2 KHÔNG có");
+  check(LA.rankReward(0) === null, "Hạng ngoài bảng arena_rank_box ⇒ không quà (đối chứng âm)");
+
+  // ---- 7) Mua lượt (J125): cùng nguồn goods2 3001 với Đấu trường thường -------------------------
+  const price0 = Number(PK_ROWS[0].price), step0 = Number(PK_ROWS[0].value);
+  const VIPMAX = Math.max.apply(null, (CFG.vip_level || []).map((r) => Number(r.vip) || 0));
+  // Trần thật = số dòng goods2 3001 mà VIP hiện tại đủ `need_vip_lv` (đúng luật BuyGoods2/zzz_shop).
+  const rowsFor = (vip) => PK_ROWS.filter((r) => Number(r.need_vip_lv) <= Number(vip)).length;
+  const attrOf = async (sock) => (await sock.ask("PlayerInfo", [])).data.player_attr;
+  let ib = D(await s.ask("LimitedArenaInfo", []));
+  check(Number(ib.buyPrice) === price0 && Number(ib.buyFights) === step0,
+    "Info: giá + số lượt mỗi lần mua = goods2 3001 (Đấu trường thường)",
+    "price=" + ib.buyPrice + " fights=" + ib.buyFights + " / cfg " + price0 + "/" + step0);
+  const vip0 = Number((await attrOf(s)).vip_lv);
+  await ADJUST.adjust(actx(1, [s.playerId], { stone: price0 * (PK_ROWS.length + 2), reason: "T68: kim cương để thử mua lượt" }));
+  await waitPending(s.playerId); await sleep(400);
+  const stone0 = Number((await attrOf(s)).stone);
+  // Mua tới hết số dòng VIP hiện tại cho phép, trừ dần đúng giá mỗi lần.
+  let buyOk = 0, vipErr = null, stoneNow = stone0;
+  while (buyOk < rowsFor(vip0)) {
+    ib = D(await s.ask("LimitedArenaInfo", []));
+    const at = await s.ask("LimitedArenaBuyFights", [ib.day, ib.revision, ib.buyCount]);
+    if (errOf(at)) { vipErr = errOf(at); break; }
+    buyOk += 1;
+    const na = await attrOf(s);
+    if (stoneNow - Number(na.stone) !== price0) { vipErr = { bad: "trừ sai giá" }; break; }
+    stoneNow = Number(na.stone);
+  }
+  check(buyOk === rowsFor(vip0) && !vipErr && Number((await attrOf(s)).stone) === stone0 - price0 * rowsFor(vip0),
+    "Mua đúng " + rowsFor(vip0) + " lượt (trần VIP " + vip0 + "): mỗi lần −" + price0 + " KC, +" + step0 + " lượt",
+    "ok=" + buyOk + " vipErr=" + JSON.stringify(vipErr));
+  // Đối chứng âm 1: dòng kế cần VIP cao hơn ⇒ TỪ CHỐI, không trừ kim cương.
+  ib = D(await s.ask("LimitedArenaInfo", []));
+  const stoneVip = Number((await attrOf(s)).stone);
+  const noVip = await s.ask("LimitedArenaBuyFights", [ib.day, ib.revision, ib.buyCount]);
+  check(!!errOf(noVip) && Number((await attrOf(s)).stone) === stoneVip,
+    "Dòng kế cần need_vip_lv cao hơn VIP hiện tại ⇒ TỪ CHỐI, không trừ KC",
+    JSON.stringify(errOf(noVip) || "").slice(0, 100));
+  // Nâng VIP lên trần game (đường admin, có audit) rồi mua hết số dòng còn lại.
+  await ADJUST.adjust(actx(1, [s.playerId], { vip: VIPMAX - Number((await attrOf(s)).vip_lv), reason: "T68: nâng VIP thử trần mua" }));
+  await waitPending(s.playerId); await sleep(400);
+  const vipMaxNow = Number((await attrOf(s)).vip_lv);
+  const s2 = await login(acc);
+  let bought = buyOk;
+  while (bought < rowsFor(vipMaxNow)) {
+    ib = D(await s2.ask("LimitedArenaInfo", []));
+    const at = await s2.ask("LimitedArenaBuyFights", [ib.day, ib.revision, ib.buyCount]);
+    if (errOf(at)) break;
+    bought += 1;
+  }
+  const ibFull = D(await s2.ask("LimitedArenaInfo", []));
+  // Trần ngày = SỐ DÒNG goods2 3001 (21). Dòng cuối cần VIP 20 trong khi trần VIP game là 19 nên thực
+  // tế chặn ở dòng thứ 20 — đúng y Đấu trường thường (cùng bảng, cùng cổng VIP).
+  check(LA.pkRows().length === PK_ROWS.length && bought === rowsFor(vipMaxNow) &&
+    Number(ibFull.buyCount) === rowsFor(vipMaxNow) && ibFull.buyAvailable === false,
+    "Mua đủ trần: trần ngày = " + PK_ROWS.length + " dòng goods2 3001, chặn ở dòng VIP cho phép (" + rowsFor(vipMaxNow) + ")",
+    "bought=" + bought + " buyCount=" + ibFull.buyCount + " cfgRows=" + LA.pkRows().length);
+  // Đối chứng âm 2: vượt trần ngày ⇒ TỪ CHỐI, không trừ kim cương.
+  const stoneFull = Number((await attrOf(s2)).stone);
+  const overBuy = await s2.ask("LimitedArenaBuyFights", [ibFull.day, ibFull.revision, ibFull.buyCount]);
+  check(!!errOf(overBuy), "Mua LẦN NỮA (vượt trần) ⇒ TỪ CHỐI (đối chứng âm)", JSON.stringify(errOf(overBuy) || "").slice(0, 100));
+  check(Number((await attrOf(s2)).stone) === stoneFull, "Lần mua bị từ chối KHÔNG trừ kim cương", "stone=" + stoneFull);
+
   // Không được có exception nào trong handler (index.js biến nó thành mã -1 chung chung).
   const boom = H.mockSvc.logs.join("").split("\n").filter((l) => l.indexOf("handler error") >= 0);
   check(boom.length === 0, "Mock KHÔNG có lỗi handler nào trong cả bài", boom.slice(0, 2).join(" | "));
