@@ -159,6 +159,7 @@ var SVRCMD = {
     UseGiftBagCode : "UseGiftBagCode",      // 兑换礼包
     ReceiveFirstRecharge : "ReceiveFirstRecharge",  // 获取首充礼包
     ReceiveVipGiftBag : "ReceiveVipGiftBag",        // 获取VIP礼包(参数传0则为变态版本奖励)
+    VipGiftInfo : "VipGiftInfo",                    // 读取当前应显示的VIP礼包档位与状态 (J123)
 
     ResetChapter : "ResetChapter",          // 重置关卡挑战次数
 
