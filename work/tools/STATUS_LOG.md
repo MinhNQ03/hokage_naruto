@@ -131,3 +131,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 2026-11-10 T79–T81: BXH Limited tên/cấp + chi tiết lệnh Limited (J131), Tranh Bá mở đủ rương + VIP ×2/×3 (J132), màn quà VIP trước/nạp đầu lần 2 (J133 + fix _is_first). Click C1/C4/C5 PASS. Hotfix 1.0.6.5. CHỜ deploy.
 - 2026-11-10 T83/T84 (J135 10M, J136 8,3M): nạp qua chuyển khoản — ví $ (1.000 VND = 4$), admin 'Nạp qua ảnh CK', popup QR, thẻ 1 lần/tháng; migration 014. Click t84 PASS. Hotfix 1.0.6.6. CHỜ deploy (bảo trì vì migration).
 - 2026-11-10 T85 (J137) xu 7v7 LSV theo giờ; T86 Boss liên server (J138 a–d ~16,5M + haiku: errors import, test schema/cấp/hạng) t86 46/0 ×3. CHỜ deploy cùng T83/T84 + hotfix 1.0.6.6.
+- T87: ví CK chỉ chặn trùng ảnh (sha256), nạp lại cùng nội dung+số tiền hợp lệ; migration 015; t83 31/0.
