@@ -241,6 +241,7 @@ var jsFiles = [
     "src/modules/shop/ShopSellView.js",
     "src/modules/shop/ShopBoRen.js",
     "src/modules/shop/ShopBoRenReward.js",
+    "src/modules/shop/WalletPayView.js",
 
     "src/modules/treasureBox/TreasureBoxView.js",
     "src/modules/treasureBox/TreasurePopup.js",

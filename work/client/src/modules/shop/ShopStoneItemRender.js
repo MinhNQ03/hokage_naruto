@@ -53,8 +53,10 @@ var ShopStoneItemRender = ccui.Layout.extend({
     more_stone: 0,       // 赠送宝石数
     _daily_6yuan: 0,
 
-    ctor: function(good, ids, daily_6yuan) {
+    // J136: `owner` = màn ShopStone đang hiện — popup ví phải mở trên chính màn đó.
+    ctor: function(good, ids, daily_6yuan, owner) {
         this._super();
+        this._owner = owner || null;
         this.anchorX = this.anchorY = 0.5;
         this._good = good;
         this._daily_6yuan = daily_6yuan;
@@ -106,7 +108,17 @@ var ShopStoneItemRender = ccui.Layout.extend({
                 return;
             }
 
-            var orderId = data.data["orderId"]; // 定单号
+            var reply = data.data || {};
+            // J136: ví $ — reply có `paid` thì KHÔNG còn là đơn SDK. paid 0 (thiếu tiền) là DATA,
+            // không phải lỗi: mở popup chuyển khoản. paid 1: ví đã trừ, quà đã phát.
+            var paid = (reply.paid === undefined || reply.paid === null) ? -1 : Number(reply.paid);
+            if (paid === 1 || paid === 0)
+            {
+                this.onWalletReply(reply, paid);
+                return;
+            }
+
+            var orderId = reply["orderId"]; // 定单号
 
             if (Cache.isUseSdk)
             {
@@ -122,6 +134,43 @@ var ShopStoneItemRender = ccui.Layout.extend({
         {
             Netty.shared().sendPackage(SVRCMD.CreateOrder, [this._good.id, Cache.sdk_channelId ? Cache.sdk_channelId : gameFrom]);
         }
+    },
+
+    // J136: xử lý reply ví $. paid 1 ⇒ cập nhật số dư rồi đi đúng luồng RechargeSuccess sẵn có
+    // (thông báo + làm mới cửa hàng/VIP). paid 0 ⇒ mở popup nạp ví bằng chuyển khoản.
+    onWalletReply: function(reply, paid) {
+        var balance = (reply.balance === undefined || reply.balance === null || reply.balance === "") ? NaN : Number(reply.balance);
+        if (isFinite(balance) && balance >= 0)
+        {
+            gamePlayer.wallet_balance = balance;
+            var layer = this._owner || this.findShopLayer();
+            if (layer && layer.updateWalletLabel) layer.updateWalletLabel();
+        }
+        if (paid === 1)
+        {
+            NumUnit.prompts(LANSTR.rechargesucc);
+            EventDispatcher.shared().dispatchEvent(EventConst.rechargeSuccessUpdate);
+            return;
+        }
+
+        var owner = this._owner || this.findShopLayer();
+        if (!owner)
+        {
+            cc.log("ShopStoneItemRender: không tìm được màn cửa hàng để mở popup ví");
+            return;
+        }
+        owner.addChild(new WalletPayView(reply), 20);
+    },
+
+    // Màn cửa hàng = tổ tiên gần nhất có updateWalletLabel (ShopStone). Không có ⇒ null, không đoán.
+    findShopLayer: function() {
+        var node = this.getParent();
+        while (node)
+        {
+            if (typeof node.updateWalletLabel === "function") return node;
+            node = node.getParent();
+        }
+        return null;
     },
 
     onExit: function() {
