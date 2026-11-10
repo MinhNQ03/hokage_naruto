@@ -134,7 +134,7 @@ async function tick(whenSec) {
     const stList = D(await A.s.ask("CrossServerStatus", [])).features;
     check(feat(stList, "arena").enabled === true, "cổng LSV: arena enabled:true khi đã đạt cấp mở " + CROSS.KINDS["1v1"].openLv() + " (Netty.js:390-404 mới cho vào màn)", JSON.stringify(feat(stList, "arena")));
     check(feat(stList, "dark_arena").enabled === true, "cổng LSV: dark_arena enabled:true khi đủ cấp mở + >= 15 ninja", JSON.stringify(feat(stList, "dark_arena")));
-    check(feat(stList, "boss").enabled === false && feat(stList, "boss").message === "Boss liên server chưa mở", "cổng LSV: boss vẫn đóng, câu lý do riêng", JSON.stringify(feat(stList, "boss")));
+    check(feat(stList, "boss").enabled === true && feat(stList, "boss").message === "", "cổng LSV: boss mở khi đủ cấp team_lv >= CS_ARENA_OPEN_LV (CrossBattleChoose.js:115)", JSON.stringify(feat(stList, "boss")));
     check(feat(stList, "guild_war").enabled === false && feat(stList, "guild_war").message === "Bang chiến liên server chưa mở", "cổng LSV: guild_war vẫn đóng, câu lý do riêng", JSON.stringify(feat(stList, "guild_war")));
     // Đối chứng âm: chưa đủ cấp / chưa đủ 15 ninja thì cổng vẫn đóng (client CrossBattleChoose.js:70-112).
     const fakeHeroes = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, {}]));
@@ -361,6 +361,10 @@ async function tick(whenSec) {
       JSON.stringify({ rank: (i45.rank || {}).rank, hour_point: i45.hour_point, point_bang: dark45.point }));
     check(typeof i45.total_point === "number" && i45.total_point >= 0,
       "J137: 7v7 CrossDarkArenaInfo.total_point là số (không undefined)", "total_point=" + i45.total_point);
+    const allDark = await info(A.s, "CrossDarkArenaAllRankInfo");
+    check(typeof (allDark.my_info || {}).hour_point === "number" && typeof (allDark.my_info || {}).total_point === "number",
+      "J137b: 7v7 CrossDarkArenaAllRankInfo.my_info.hour_point/total_point là số (CrossShadowMainView.js:135,141)",
+      JSON.stringify(allDark.my_info));
     const day1 = new Date(); day1.setHours(20, 5, 0, 0);
     // J119: `tick(now)` phải ở TƯƠNG LAI — chạy test sau 20:05 thì mốc "hôm nay 20:05" đã ở quá khứ, kỳ
     // hôm nay đã được ghi mốc lúc đăng nhập (due chạy theo giờ thật) ⇒ tick không phát thư, rồi mốc kỳ kế

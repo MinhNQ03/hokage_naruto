@@ -351,15 +351,20 @@ function open(st, kind) {
 // Cổng vào Liên server (J116) — lệnh CrossServerStatus. Client gọi nó TRƯỚC khi mở màn và chặn khi
 // `enabled !== true`, hiện `message` (Netty.js:390-404). Điều kiện mở của 2 màn đọc từ client
 // CrossBattleChoose.js:70-112: 1v1 cần team_lv >= CS_ARENA_OPEN_LV; 7v7 cần >= CS_DARK_ARENA_OPEN_LV
-// VÀ sở hữu >= 15 ninja (LANSTR.MainScene_ownbuzu15ming). Boss/Bang chiến liên server chưa model.
+// VÀ sở hữu >= 15 ninja (LANSTR.MainScene_ownbuzu15ming). Boss liên server: CrossBattleChoose.js:115
+// cần team_lv >= CS_ARENA_OPEN_LV (cùng điều kiện 1v1). Bang chiến liên server chưa model.
 function status(st) {
   const lv = Number(st && st.attr && st.attr.team_lv) || 1;
   const owned = Object.keys((st && st.heroes) || {}).length;
   const closed = (feature, message) => ({ feature, enabled: false, message });
   return {
     features: ["arena", "boss", "dark_arena", "guild_war"].map((feature) => {
-      if (feature === "boss") return closed(feature, "Boss liên server chưa mở");
       if (feature === "guild_war") return closed(feature, "Bang chiến liên server chưa mở");
+      if (feature === "boss") {
+        const bk = KINDS["1v1"];
+        if (lv < bk.openLv()) return closed(feature, "Cần đạt cấp " + bk.openLv() + " mới vào Boss liên server");
+        return { feature, enabled: true, message: "" };
+      }
       const k = KINDS[feature === "arena" ? "1v1" : "7v7"];
       if (lv < k.openLv()) return closed(feature, "Cần đạt cấp " + k.openLv() + " mới vào " + k.label);
       if (k.id === "7v7" && owned < 15) return closed(feature, "Cần sở hữu đủ 15 ninja mới vào " + k.label);
@@ -434,8 +439,14 @@ function allRankInfo(st, kind) {
   const fail = open(st, k.id);
   if (fail) return fail;
   const lvNow = myLevel(st);
+  const curRank = rankIn(boardFor(k.id, lvNow), S.currentPlayerId());
   const out = {
-    my_info: { lv: lvNow, cur_rank: rankIn(boardFor(k.id, lvNow), S.currentPlayerId()), min_lv: lvNow, max_lv: maxLvOf(lvNow), arena_lv: lvNow, team_num: k.teams },
+    // J137b: màn chọn dải 7v7 đọc hour_point/total_point (CrossShadowMainView.js:135,141) — cùng nguồn với info().
+    my_info: {
+      lv: lvNow, cur_rank: curRank, min_lv: lvNow, max_lv: maxLvOf(lvNow), arena_lv: lvNow, team_num: k.teams,
+      hour_point: hourRate(k.id, curRank),
+      total_point: Number(st && st.attr && st.attr.cs_dark_arena_point) || 0,
+    },
   };
   for (const lv of LEVELS) {
     const rows = [];
