@@ -42,6 +42,12 @@ Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/
 - Theo dõi/dừng job bằng PID (`$!` của wrapper, `stop_job.sh <clone>`), KHÔNG `pgrep -f`/`pkill -f` theo chuỗi: lệnh shell của chính Claude chứa cùng chuỗi ⇒ tự giết mình (exit 144, 2026-11-07 ×3).
 - Làm tiếp việc dở: chạy job trong CHÍNH clone có thay đổi chưa commit, prompt nêu rõ "đã có diff X, giữ phần đúng".
 
+## 3a. Chọn người làm code (người dùng chốt 2026-11-10) — theo tiêu chí, KHÔNG cảm tính
+- **Agent haiku** khi ĐỦ cả 3: (1) sửa ≤ 10 dòng, ≤ 2 file; (2) Opus đã chỉ sẵn `file:dòng` + nội dung sửa (không phải dò/thiết kế); (3) kiểm được bằng 1–3 lệnh có sẵn (test/click). Lý do: job DeepSeek khởi động ~2–3M token + clone 2,5 GB + 3–5 phút cho dù sửa 1 dòng; haiku ~50k token, 1–2 phút.
+- **DeepSeek flash** cho mọi việc còn lại: phải dò gốc lỗi, logic nhiều file, thiết kế, viết test mới lớn, tái hiện lỗi. Trần token theo mục 0; job click dùng vision trần 8M.
+- **Sonnet**: chỉ khi haiku làm hỏng cùng việc 1 lần. Opus không viết code game (hook chặn).
+- Job DeepSeek chạm trần mà chỉ còn sửa nhỏ ⇒ Opus đọc diff, phần còn lại giao haiku theo mục này (không mở job DeepSeek mới, không nâng trần).
+
 ## 3b. DeepSeek hết tiền ⇒ agent Claude RẺ NHẤT gánh code (người dùng 2026-11-07; hook `opus_code_guard.sh` + `claude_guard.sh` ép)
 - Kiểm: `bash work/tools/dsh/balance.sh` ≤ 0 (hoặc `.err` có `QUOTA`). Không đợi người dùng nạp tiền.
 - Opus (phiên chính) CHỈ: plan, viết prompt, review diff, commit/merge, regress, deploy. Hook chặn Opus sửa `work/server|client/src|admin|tools/tests` (kể cả qua `sed -i`/python).
