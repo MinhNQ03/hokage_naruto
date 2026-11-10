@@ -10,9 +10,13 @@
 //    sách hôm nay; (3) 5 lượt đấu miễn phí/ngày, cách nhau 10 phút; (4) BXH + đội hình reset khi sang
 //    kỳ mới (tuần/tháng theo cấu hình), lượt đấu/cooldown reset 00:00 UTC+7; (5) quà ngày qua Thư lúc
 //    00:00 UTC+7 nếu đấu ≥3 trận.
-//  · CHƯA CÓ NGUỒN (ghi rõ, KHÔNG bịa): giá/số lượt của "Mua lượt" và bảng thưởng cho hạng ≥2. Giá
-//    "Xóa CD" mượn `ARENA_CD_COST_STONE` (ConfigData.global_var, = 50) của Đấu trường thường — một
-//    nguồn thật, dùng tạm tới khi chủ game chốt giá riêng cho chế độ này.
+//  · BA LUẬT CHỐT 10/11 (J125): (a) "Mua lượt" dùng ĐÚNG nguồn của Đấu trường thường = goods2 id 3001
+//    (`ConfigGoods2.ID_PK_BUY`, ConfigGoods.js:98; PkView.js:180-182/551) — dòng thứ `buyCount`, giá
+//    `price` theo `price_type`, số lượt `value`, trần = số dòng + cổng `need_vip_lv` như BuyGoods2
+//    (zzz_shop.js:80-118); (b) quà hạng r ≥ 2 GIẢM THEO TỈ LỆ kim cương của Đấu trường thường cùng
+//    hạng — đọc `arena_rank_box` (hạng → box_id) + `box_drop` type 5 = kim cương (state.js grant());
+//    (c) giá "Xóa CD" = `ARENA_CD_COST_STONE` (ConfigData.global_var, = 50), y như ClearArenaFightCD
+//    (zzz_charges.js:38).
 //  · Đấu trận: dùng lại ĐÚNG đường của Đấu trường thường — engine `battle/pool` mô phỏng, biên bản
 //    kiểm dạng bằng `arena_replay.validRecord` (không tự chế luật replay), đội thủ NPC sinh bằng
 //    `arena_ladder.npcRow/npcTeam`. Không sửa `zz_arena.js`/`arena_ladder.js`/`dark_arena.js`.
@@ -31,8 +35,7 @@ require("./vn_time");   // TZ = Asia/Ho_Chi_Minh ⇒ mọi mốc "00:00 UTC+7" l
 const DAILY_FIGHTS = 5;      // luật 3
 const CD_SEC = 600;          // luật 3: 10 phút giữa hai trận
 const TEAM_SIZE = 5;         // luật 2
-const BUY_FIGHTS = 5;        // chưa xác định — số lượt mỗi lần mua
-const MAX_BUY = 1;           // chưa xác định — số lần mua/ngày
+const BUY_FIGHTS = 5;        // dự phòng khi ConfigData thiếu dòng — nguồn thật là `value` của goods2 3001
 const OPPONENTS = 3;         // ArenaLimitedView.js:1253 vẽ đúng 3 ô đối thủ
 const HIST_MAX = 20;         // như Đấu trường thường (arena_match giữ 20 dòng)
 const MIN_FIGHTS_FOR_MAIL = 3;   // luật 5
@@ -45,7 +48,19 @@ const sidOf = (serverId) => Number(serverId === undefined ? S.server_id : server
 const myPid = () => Number(S.currentPlayerId()) || 0;
 const nowSec = () => Math.floor(Date.now() / 1000);
 const clearCdCost = () => Number(S.GV.ARENA_CD_COST_STONE) || 50;
-const buyPrice = () => Number(S.GV.ARENA_CD_COST_STONE) || 50;   // chưa xác định — mượn giá xoá CD
+// "Mua lượt" = ĐÚNG nguồn Đấu trường thường: goods2 id 3001 (`ConfigGoods2.ID_PK_BUY`,
+// ConfigGoods.js:98), client lấy dòng `Config.goods2[3001][count+1]` (PkView.js:180-182) rồi gửi
+// `BuyGoods2 [3001]` (:551); server `BuyGoods2` (zzz_shop.js:80-118) lấy dòng thứ `goods2Count`, trừ
+// `price` theo `price_type`, cộng `value` lượt, chặn bằng `need_vip_lv`, hết dòng ⇒ mã BUY_LIMIT.
+// Chế độ này giữ bộ đếm RIÊNG (`bag().buyCount`, reset 00:00 UTC+7) nhưng dùng cùng bảng giá/trần.
+const PK_GOODS_ID = 3001;    // ConfigGoods2.ID_PK_BUY
+const pkRows = () => ((S.CONFIG && S.CONFIG.goods2) || [])
+  .filter((r) => Number(r.id) === PK_GOODS_ID)
+  .sort((a, b) => Number(a.buy_count) - Number(b.buy_count));
+const pkRow = () => pkRows()[Number(bag().buyCount) || 0] || null;
+const buyPrice = () => Number((pkRow() || {}).price) || 0;      // giá dòng hiện tại (KC), 0 = không có dòng
+const buyFightsStep = () => Number((pkRow() || {}).value) || BUY_FIGHTS;
+const buyMax = () => pkRows().length;
 
 // ---------------------------------------------------------------- cấu hình ADMIN (server_state)
 const DEF_CFG = { heroes: [], cycle: "week" };
@@ -146,7 +161,14 @@ function bag() {
   if (!Array.isArray(b.foes)) b.foes = [];
   return b;
 }
-const dailyFights = () => DAILY_FIGHTS + (Number(bag().buyCount) || 0) * BUY_FIGHTS;
+// Số lượt đã mua = tổng `value` của các dòng đã mua (mọi dòng 3001 đều value 5, nhưng đọc config).
+const boughtFights = () => {
+  const rows = pkRows();
+  const n = Number(bag().buyCount) || 0;
+  if (!rows.length) return n * BUY_FIGHTS;                    // config thiếu ⇒ giữ như trước
+  return rows.slice(0, n).reduce((a, r) => a + (Number(r.value) || 0), 0);
+};
+const dailyFights = () => DAILY_FIGHTS + boughtFights();
 
 // ---------------------------------------------------------------- bảng xếp hạng (theo server, theo kỳ)
 function ladder(serverId) {
@@ -206,8 +228,8 @@ function info() {
     defensePower: powerOf(defRecs), attackPower: powerOf(atkRecs),
     fightCount: Number(b.fights) || 0, dailyFights: dailyFights(),
     lastFightTime: last, cooldown: CD_SEC,
-    buyCount: Number(b.buyCount) || 0, buyFights: BUY_FIGHTS, buyPrice: buyPrice(),
-    buyAvailable: (Number(b.buyCount) || 0) < MAX_BUY,
+    buyCount: Number(b.buyCount) || 0, buyFights: buyFightsStep(), buyPrice: buyPrice(),
+    buyAvailable: !!pkRow() && Number(pkRow().need_vip_lv) <= (Number(S.attr.vip_lv) || 0),
     clearCooldownCost: clearCdCost(),
   };
 }
@@ -393,22 +415,56 @@ function buyFights(day, rev) {
   const bad = checkStamp(day, rev);
   if (bad) return bad;
   const b = bag();
-  if ((Number(b.buyCount) || 0) >= MAX_BUY) return E.invalid("hết lượt mua hôm nay");
-  const price = buyPrice();
-  if ((Number(S.attr.stone) || 0) < price) return E.stone(price);
-  S.attr.stone -= price;
+  const row = pkRow();                                        // dòng thứ buyCount của goods2 3001
+  if (!row) return E.buyLimit();                              // hết dòng = hết lượt mua hôm nay
+  const needVip = Number(row.need_vip_lv) || 0;
+  if (needVip > (Number(S.attr.vip_lv) || 0)) return E.noVip("VIP " + needVip);
+  const fail = S.charge(Number(row.price_type), Number(row.price));   // cùng hàm trừ tiền của BuyGoods2
+  if (fail) return fail;
   b.buyCount = (Number(b.buyCount) || 0) + 1;
-  b.fights = Math.max(0, (Number(b.fights) || 0) - BUY_FIGHTS);   // +5 lượt = bớt 5 lượt đã dùng
+  b.fights = Math.max(0, (Number(b.fights) || 0) - (Number(row.value) || BUY_FIGHTS)); // +N lượt = bớt N đã dùng
   return info();
 }
 
 // ---------------------------------------------------------------- quà ngày qua Thư (luật 5)
-// Bảng thưởng: CHỈ hạng 1 có nguồn (người dùng chốt 10/11: 1000 Táo + 10 Rương cao cấp + Khung
-// Discord 8 — id lấy từ ConfigData.item: 10150 "Táo", 11020 "Rương Nhẫn cụ cao cấp", 808 "Khung
-// Discord 8"). Hạng ≥2 CHƯA XÁC ĐỊNH ⇒ không phát gì (chờ chủ game chốt bảng), không bịa số.
-const REWARDS = {
-  1: [{ type: 1, item_id: 10150, amount: 1000 }, { type: 1, item_id: 11020, amount: 10 }, { type: 1, item_id: 808, amount: 1 }],
-};
+// Bảng thưởng (người dùng chốt 10/11): hạng 1 = 1000 Táo (10150) + 10 Rương Nhẫn cụ cao cấp (11020)
+// + Khung Discord 8 (808); hạng r ≥ 2 GIẢM THEO ĐÚNG TỈ LỆ kim cương của Đấu trường thường cùng hạng:
+// k = kim_cương(r)/kim_cương(1) ⇒ Táo = round(1000·k), Rương = max(0, round(10·k)). Hạng ngoài bảng
+// `arena_rank_box` ⇒ không quà. Nguồn kim cương = `arena_rank_box` (hạng → box_id) + `box_drop`
+// type 5 = kim cương (state.js grant(), đúng bảng thư thường dùng ở side_effects.js:334/403).
+const REWARD_APPLES = { item_id: 10150, amount: 1000 };        // ConfigData.item 10150 "Táo"
+const REWARD_CHESTS = { item_id: 11020, amount: 10 };          // 11020 "Rương Nhẫn cụ cao cấp"
+const REWARD_FRAME = 808;                                      // 808 "Khung Discord 8" — CHỈ hạng 1
+const STONE_DROP_TYPE = 5;                                     // box_drop type 5 = kim cương
+function arenaBoxId(rank) {
+  const r = Number(rank) || 0;
+  const row = ((S.CONFIG && S.CONFIG.arena_rank_box) || [])
+    .find((b) => r >= Number(b.rank_start) && r <= Number(b.rank_end));
+  return row ? Number(row.box_id) || 0 : 0;
+}
+// Tổng kim cương trong rương thưởng hạng của Đấu trường thường (0 = hạng ngoài bảng).
+function arenaDiamonds(rank) {
+  const box = arenaBoxId(rank);
+  if (!box) return 0;
+  let n = 0;
+  for (const r of ((S.CONFIG && S.CONFIG.box_drop) || [])) {
+    if (Number(r.box_id) === box && Number(r.type) === STONE_DROP_TYPE) n += Number(r.amount) || 0;
+  }
+  return n;
+}
+// Danh sách quà của một hạng; null = hạng ngoài bảng (không phát thư).
+function rankReward(rank) {
+  const base = arenaDiamonds(1);
+  const cur = arenaDiamonds(rank);
+  if (!(base > 0) || !(cur > 0)) return null;
+  const k = cur / base;
+  const items = [
+    { type: 1, item_id: REWARD_APPLES.item_id, amount: Math.round(REWARD_APPLES.amount * k) },
+    { type: 1, item_id: REWARD_CHESTS.item_id, amount: Math.max(0, Math.round(REWARD_CHESTS.amount * k)) },
+  ];
+  if (Number(rank) === 1) items.push({ type: 1, item_id: REWARD_FRAME, amount: 1 });
+  return items;
+}
 // Gọi từ side_effects.due(st, nowSec) — state đã trỏ đúng nhân vật, nên dùng `st.misc` TRỰC TIẾP.
 async function dailyMail(st, whenSec) {
   if (!st || !st.player || !st.player.id) return null;
@@ -423,7 +479,7 @@ async function dailyMail(st, whenSec) {
   if ((Number(b.fights) || 0) < MIN_FIGHTS_FOR_MAIL) return null;
   const l = ladder(st.server_id);
   const rank = rankIn(l, st.player.id);
-  const items = REWARDS[rank] || null;                       // hạng ≥2: chưa xác định ⇒ chưa phát
+  const items = rankReward(rank);                            // hạng ngoài bảng ⇒ null ⇒ không phát
   b.fights = 0;                                              // đã chốt quà ngày cũ
   b.lastFightTime = 0;
   if (!items) return { rank, skipped: "rank_reward_unknown" };
@@ -437,7 +493,8 @@ async function dailyMail(st, whenSec) {
 }
 
 module.exports = {
-  BAG, CFG_NAME, DAILY_FIGHTS, CD_SEC, TEAM_SIZE, BUY_FIGHTS, MAX_BUY, OPPONENTS,
+  BAG, CFG_NAME, DAILY_FIGHTS, CD_SEC, TEAM_SIZE, BUY_FIGHTS, OPPONENTS,
+  PK_GOODS_ID, pkRows, buyMax, buyFightsStep, arenaDiamonds, rankReward,
   cfg, parseCfg, dayKey, revision, allowedIds, heroRows, info, saveLineup, checkStamp,
   opponents, startFight, applyFight, rankInfo, historyInfo, clearCD, buyFights, dailyMail,
 };
