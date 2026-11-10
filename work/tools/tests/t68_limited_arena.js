@@ -456,6 +456,49 @@ async function main() {
     "Bảng dạng cũ {rows} ⇒ dựng lại, không lỗi, hạng ≠ 1, BXH có NPC",
     "err=" + JSON.stringify(errOf(infoOld) || errOf(rankOld) || "").slice(0, 100) + " rank=" + rankOldNo + " rows=" + ranksOld.length);
 
+  // ---- 12) J131: BXH Limited hiện ĐÚNG tên/cấp của ĐỘI + chi tiết lấy đội thủ của LIMITED ----------
+  // (a) Dòng của mình trong BXH phải dùng team_name/team_lv như Đấu trường thường (zz_arena.js adminRow),
+  //     không phải S.player.name/S.player.lv rỗng ⇒ không còn "Đội vô danh" LV1.
+  const myName = "J131" + STAMP.slice(-8);
+  const roleJ = await s3.ask("CreateRole", [myName]);
+  const infoJ = D(await s3.ask("LimitedArenaInfo", []));        // enter() cập nhật cả dòng cũ
+  const attrJ = D(await s3.ask("PlayerInfo", [])).player_attr || {};
+  const ranksJ = D(await s3.ask("LimitedArenaRank", [])).ranks || [];
+  const meJ = ranksJ.find((r) => Number(r.player_id) === Number(s3.playerId));
+  check(!errOf(roleJ) && String(attrJ.team_name) === myName,
+    "J131: đổi tên đội chạy được (team_name = '" + myName + "')", JSON.stringify(errOf(roleJ) || ""));
+  check(!!meJ && String(meJ.player_name) === String(attrJ.team_name) && String(meJ.player_name) === myName,
+    "J131: BXH Limited dòng của mình có player_name = team_name (không còn 'Đội vô danh')",
+    "row='" + (meJ && meJ.player_name) + "' team_name='" + attrJ.team_name + "'");
+  check(!!meJ && Number(meJ.player_lv) === Number(attrJ.team_lv),
+    "J131: BXH Limited dòng của mình có player_lv = team_lv",
+    "row=" + (meJ && meJ.player_lv) + " team_lv=" + attrJ.team_lv);
+  check(!!meJ && String(meJ.info_cmd || "") === "LimitedArenaPlayerInfo" &&
+    ranksJ.some((r) => r.npc && String(r.info_cmd || "") === "LimitedArenaPlayerInfo"),
+    "J131: dòng thật VÀ dòng NPC của BXH Limited mang info_cmd = LimitedArenaPlayerInfo");
+
+  // (b) LimitedArenaPlayerInfo(mình) trả đội thủ LIMITED, không lẫn đội thủ Đấu trường thường.
+  // Khối 9 đã bỏ allowed[0] khỏi danh sách Limited ⇒ dùng tướng CÒN được phép (infoJ.heroIds).
+  const limDef = [Number((infoJ.heroIds || [])[0]) || 0];
+  const normDef = owned.filter((id) => id !== limDef[0]).slice(0, 5);   // 5 tướng KHÁC hẳn đội Limited
+  const setLim = await s3.ask("LimitedArenaLineup", ["defense", limDef.join(","), infoJ.day, infoJ.revision]);
+  const setNorm = await s3.ask("SetArenaLineup", [2, normDef.join(",")]);
+  check(!errOf(setLim) && !errOf(setNorm) && limDef[0] > 0 && normDef.length === 5,
+    "J131: đặt đội thủ Limited 1 tướng + đội thủ Đấu trường thường 5 tướng",
+    JSON.stringify({ limited: limDef, normal: normDef, err: [errOf(setLim), errOf(setNorm)] }).slice(0, 200));
+  const detR = await s3.ask("LimitedArenaPlayerInfo", [meJ && meJ.fighter_id]);
+  const dj = D(detR);
+  const defJ = (JSON.parse(dj.def_heros || "[]") || []).map((h) => Number(h.hero_id));
+  check(!errOf(detR) && defJ.length === 1 && defJ[0] === limDef[0],
+    "J131: LimitedArenaPlayerInfo(mình) trả đội thủ LIMITED (đặt 1 tướng ⇒ 1 tướng)",
+    "def=" + JSON.stringify(defJ) + " err=" + JSON.stringify(errOf(detR) || "").slice(0, 100));
+  check(defJ.length !== normDef.length && defJ.every((id) => normDef.indexOf(id) < 0),
+    "J131: LimitedArenaPlayerInfo(mình) KHÔNG trả đội Đấu trường thường (5 tướng khác)",
+    "def=" + JSON.stringify(defJ) + " normal=" + JSON.stringify(normDef));
+  check(Number(dj.fight_value) > 0 && Number(dj.win_count) >= 0,
+    "J131: chi tiết có fight_value/win_count đúng định dạng PlayerArenaInfo",
+    "fv=" + dj.fight_value + " wins=" + dj.win_count);
+
   // ---- 11) ĐỐI CHỨNG ÂM (J130): nạp NGUYÊN VĂN bản `limited_arena.js` TRƯỚC khi sửa ----------------
   // Chứng minh các phép kiểm ở khối 10 sẽ ĐỎ với code cũ: lệnh đầu tiên đọc bảng RỖNG (không chờ nạp DB)
   // ⇒ `enter()` thấy rankOf == 0 ⇒ `emptyRank()` cấp hạng NGẪU NHIÊN MỚI trong 2000..4000, đè lên hạng

@@ -44,8 +44,11 @@ var PkRankItemRender = ccui.Layout.extend({
     },
 
     onShow:function() {
-        EventDispatcher.shared().addListener(SVRCMD.PlayerArenaInfo, function(cmd, data) {
-            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.PlayerArenaInfo);
+        // J131: dòng BXH Đấu Trường Giới Hạn gửi kèm `info_cmd` (LimitedArenaPlayerInfo) ⇒ mở chi tiết
+        // bằng đúng lệnh của chế độ đó; Đấu trường thường không có `info_cmd` ⇒ giữ nguyên PlayerArenaInfo.
+        var cmd = (this._data && this._data.info_cmd) || SVRCMD.PlayerArenaInfo;
+        EventDispatcher.shared().addListener(cmd, function(c, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, cmd);
             Loading.remove();
             var errorcode = pkgReader.getPkgError(data);
             if (errorcode) {
@@ -61,6 +64,6 @@ var PkRankItemRender = ccui.Layout.extend({
         }, this);
 
         Loading.add();
-        Netty.shared().sendPackage(SVRCMD.PlayerArenaInfo, [this._data.fighter_id]);
+        Netty.shared().sendPackage(cmd, [this._data.fighter_id]);
     }
 });

@@ -74,6 +74,7 @@ var SVRCMD = {
     ArenaInfo:"ArenaInfo",                  // 获取竞技场个人信息
     ArenaRank:"ArenaRank",                  // 获取竞技场排名
     PlayerArenaInfo:"PlayerArenaInfo",      // 获取竞技场某人信息
+    LimitedArenaPlayerInfo:"LimitedArenaPlayerInfo", // 获取界之竞技场某人信息 (J131)
     SetArenaLineup:"SetArenaLineup",        // 设置竞技场阵容, @lineupType 阵容的类型 1 攻击 2防守 @heros 上阵的英雄id，用，分隔
     MatchFighters:"MatchFighters",          // 获取对手
     ClearArenaFightCD:"ClearArenaFightCD",  // 清除竞技场战斗cd

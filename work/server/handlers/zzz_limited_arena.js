@@ -26,6 +26,11 @@ module.exports = {
   LimitedArenaHistory: () => LA.historyInfo(),
   LimitedArenaRank: () => LA.rankInfo(),
 
+  // [ fighter_id ] — J131: bấm 1 dòng BXH Limited mở chi tiết (PkRankItemRender.js:47/64 dùng
+  // `info_cmd` của dòng). Trả ĐÚNG định dạng PlayerArenaInfo (zz_arena.js:302) nhưng đội thủ/chiến
+  // lực/số thắng lấy từ bảng Limited; NPC ⇒ đội NPC của hạng Limited.
+  LimitedArenaPlayerInfo: (params = []) => LA.playerInfo((params || [])[0]),
+
   // [ day, revision, buyCount ]
   LimitedArenaBuyFights: (params = []) => LA.buyFights(params[0], params[1]),
   // [ day, revision, lastFightTime ] — server tự so `lastFightTime` của mình, không tin số client gửi
