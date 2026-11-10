@@ -364,7 +364,9 @@ let clock = at(15, 0);
   const detail = D(await ws.ask("PlayerDarkArenaInfo", [row1.player_id]));
   H.check("E5 PlayerDarkArenaInfo: đủ 3 đội thủ + player_id để vào trận", foeIssues(detail).length === 0 && Number(detail.player_id) === Number(row1.player_id),
     JSON.stringify(foeIssues(detail)));
-  const badFoe = await ws.ask("PlayerDarkArenaInfo", [1]);
+  // J121: id 1 KHÔNG còn là "id lạ" — đó chính là nhân vật của test này (xem chi tiết chính mình nay trả
+  // dữ liệu của mình). Dùng id không phải mình, cũng không phải NPC (NPC = 800000 + hạng).
+  const badFoe = await ws.ask("PlayerDarkArenaInfo", [999999999]);
   H.check("E6 id đối thủ lạ ⇒ lỗi 20003 (không bịa đội hình như code cũ)", Number((errOf(badFoe) || {}).code) === 20003);
   const ranks = D(await ws.ask("DarkArenaRank", []));
   H.check("E7 DarkArenaRank: có dòng của mình đúng hạng/cấp, mọi dòng có rank/tên/lv/avatar",
