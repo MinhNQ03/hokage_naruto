@@ -235,10 +235,16 @@ function expBox(level, rank) {
     "trận bị từ chối KHÔNG ghi ninja vào join_hero_ids");
 
   // ============ 6. Thư quà 00:00 UTC+7: rương theo dải cấp + hạng, không đánh thì không thư =====
+  // Hạng THẬT sau khi cả hai đã đánh: sát thương giảm dần (cs_boss.js sorted: damage desc, bằng nhau ⇒ pid nhỏ hơn đứng trên).
   const beforeTick = D(await A.ask("CrossBossRank", [70])).ranks || [];
-  const rankA = beforeTick.findIndex((r) => Number(r.total_damage) === Number(infoMax.total_damage)) + 1;
-  const rankBo = beforeTick.findIndex((r) => Number(r.total_damage) === Number(dB.damage)) + 1;
-  check(rankA >= 1 && rankBo >= 1, "trước mốc 00:00 xác định được hạng của A (" + rankA + ") và B (" + rankBo + ")");
+  const aDmg = Number(infoMax.total_damage), bDmg = Number(dB.damage);
+  check(aDmg > 0 && bDmg > 0, "cả hai đều có sát thương > 0 (A " + aDmg + ", B " + bDmg + ")");
+  const aFirst = aDmg !== bDmg ? aDmg > bDmg : Number(A.playerId) < Number(B.playerId);
+  const rankA = aFirst ? 1 : 2, rankBo = aFirst ? 2 : 1;
+  check(beforeTick.length >= 2 && Number(beforeTick[0].total_damage) === Math.max(aDmg, bDmg)
+    && Number(beforeTick[1].total_damage) === Math.min(aDmg, bDmg),
+    "BXH server khớp thứ tự: hạng 1 = " + Math.max(aDmg, bDmg) + ", hạng 2 = " + Math.min(aDmg, bDmg)
+    + " ⇒ A hạng " + rankA + ", B hạng " + rankBo);
   const mailDay = vnDay(vnMailTick(0) - 60);            // ngày của trận vừa đánh (hôm nay, giờ VN)
   const when1 = vnMailTick(1);
   const t1 = await tick(when1);
@@ -256,8 +262,6 @@ function expBox(level, rank) {
   check(mailB.length === 1 && Number(mailB[0].box_id) === expBox(70, rankBo),
     "B nhận thư với rương theo hạng " + rankBo + " (" + (mailB[0] || {}).box_id + " / kỳ vọng " + expBox(70, rankBo) + ")");
 
-  check(Number(infoMax.total_damage) > Number(dB.damage) && Number(dB.damage) > 0,
-    "tiền đề: tổng sát thương A (" + infoMax.total_damage + ") > B (" + dB.damage + ") > 0 ⇒ B hạng 2");
 
   // Tick LẶP (cùng mốc và mốc muộn hơn trong cùng ngày) ⇒ KHÔNG phát thêm.
   await tick(when1);
