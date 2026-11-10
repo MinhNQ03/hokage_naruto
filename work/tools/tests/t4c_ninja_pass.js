@@ -69,9 +69,10 @@ function auth(api, body) {
   check(Number(pass["1"]) === 1, "thắng 15 đợt độ khó 1 → data[\"1\"] = " + pass["1"] + " (kỳ vọng 1)");
   check(Number(pass["2"]) === 0, "chưa qua độ khó 2 → data[\"2\"] = " + pass["2"] + " (kỳ vọng 0)");
 
-  // 3. Sang độ khó 2 (client gửi chỉ số 1) → data["2"] vẫn 0 cho tới khi thông quan độ khó 2.
-  info = await data("SetNinjaFightDifficult", [1]);
-  check(Number(info.ninjaFight.difficult) === 2, "SetNinjaFightDifficult [1] → độ khó 2 (" + info.ninjaFight.difficult + ")");
+  // 3. Sang độ khó 2. Client gửi độ khó ĐÍCH 1..3 (Command.js:131 "传难度1-3"; ExpeditionMain.js:683
+  // toLowerDifficulty gửi _diff_index-1 = độ khó hiện tại 1..3 trừ 1 bậc) ⇒ server nhận thẳng, không +1.
+  info = await data("SetNinjaFightDifficult", [2]);
+  check(Number(info.ninjaFight.difficult) === 2, "SetNinjaFightDifficult [2] → độ khó 2 (" + info.ninjaFight.difficult + ")");
   pass = await data("GetNinjaPassData", []);
   check(Number(pass["1"]) === 1 && Number(pass["2"]) === 0,
     "đang ở độ khó 2: " + JSON.stringify(pass) + " (kỳ vọng {\"1\":1,\"2\":0})");

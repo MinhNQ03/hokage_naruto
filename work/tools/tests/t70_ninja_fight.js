@@ -67,8 +67,12 @@ const chapterOf = (d, w) => Number(CONF.chapter.filter((c) => Number(c.difficult
   .sort((a, b) => Number(a.id) - Number(b.id))[(d - 1) * 15 + (w - 1)].id);
 const boxesOf = (cid) => CONF.chapter_box.filter((r) => Number(r.chapter_id) === cid);
 const itemsOf = (cid) => new Set(boxesOf(cid).flatMap((b) => (boxPool[b.box_id] || []).map((r) => r.type + ":" + r.item_id)));
-const bagCount = () => Object.entries(S.items || {}).reduce((a, e) => a + (Number(e[1]) || 0), 0)
-  + (Array.isArray(S.attr.equips) ? S.attr.equips.length : Object.keys(S.attr.equips || {}).length);
+// Delta "túi" phải đo ĐÚNG kho mà grant() ghi: vật phẩm → S.items, trang bị → S.equips (state.js
+// addEquip), ninja tool → S.tools (addTool), bí kíp/ngọc → danh sách secret (grantEquip). Bản cũ đọc
+// S.attr.equips — kho này KHÔNG tồn tại (state.js:259 chỉ có items/equips/tools/heroes) nên mọi món
+// type 2 (trang bị) bị đếm 0 ⇒ test đỏ ngẫu nhiên dù game đã cộng đúng (J126b).
+const sumVals = (o) => Object.values(o || {}).reduce((a, v) => a + (Number(v) || 0), 0);
+const bagCount = () => sumVals(S.items) + sumVals(S.equips) + sumVals(S.tools) + (S.secretsList() || []).length;
 
 const openWave = (d, w) => {
   setNinja(d, w, 1, 0);
@@ -91,7 +95,10 @@ check(offEasy.length === 0, "Dễ đợt 1: mọi món thuộc chapter_box của
 // delta túi phải khớp đúng danh sách quà server trả (client in danh sách này)
 const wantGold = (easy.items || []).filter((r) => Number(r.type) === 4).reduce((a, r) => a + (Number(r.amount) || 1), 0);
 const wantPoint = (easy.items || []).filter((r) => Number(r.type) === 8).reduce((a, r) => a + (Number(r.amount) || 1), 0);
-const wantBag = (easy.items || []).filter((r) => ![4, 8].includes(Number(r.type))).length;
+// Chỉ các type thật sự vào túi/kho mới làm tăng bagCount: 1/6/7 vật phẩm, 2 trang bị, 13 ninja tool.
+// Type 3 (ninja), 5 (kim cương), 9/10/11/12 (điểm/exp VIP) cộng vào field khác, không phải túi.
+const BAG_TYPES = [1, 2, 6, 7, 13];
+const wantBag = (easy.items || []).filter((r) => BAG_TYPES.includes(Number(r.type))).length;
 check(easy.gold === wantGold && easy.point === wantPoint,
   "Dễ đợt 1: vàng +" + easy.gold + " (quà " + wantGold + "), điểm Tranh Bá +" + easy.point + " (quà " + wantPoint + ")");
 check(easy.bag === wantBag, "Dễ đợt 1: túi +" + easy.bag + " món, khớp " + wantBag + " món quà không phải tiền tệ");
@@ -109,6 +116,14 @@ const offHard = (hard.items || []).filter((r) => !itemsOf(hardCh).has(r.type + "
 check(!hard.error && offHard.length === 0,
   "Khó đợt 15: món thuộc chapter_box của ải " + hardCh + " (ngoài: " + JSON.stringify(offHard) + ")");
 check(hardCh === 60215 && easyCh === 60001, "ải của (Dễ, đợt 1) = 60001, (Khó, đợt 15) = 60215 (được " + easyCh + "/" + hardCh + ")");
+
+// ---- 6. J126: "Giảm độ khó" phải HẠ được. Client gửi độ khó ĐÍCH (Command.js:131 "传难度1-3",
+// ExpeditionMain.js toLowerDifficulty gửi _diff_index-1) nên server KHÔNG được cộng +1.
+setNinja(3, 1, 0, 0);
+const down2 = handlers.SetNinjaFightDifficult([2]);
+check(down2.ninjaFight.difficult === 2, "J126: đang Khó (3), gửi [2] hạ xuống Trung bình: nhận " + down2.ninjaFight.difficult);
+const down1 = handlers.SetNinjaFightDifficult([1]);
+check(down1.ninjaFight.difficult === 1, "J126: đang Trung bình (2), gửi [1] hạ xuống Dễ: nhận " + down1.ninjaFight.difficult);
 
 console.log(fails === 0 ? "OK    t70_ninja_fight: tất cả phép kiểm qua" : "FAIL  t70_ninja_fight: " + fails + " phép kiểm đỏ");
 process.exit(fails === 0 ? 0 : 1);
