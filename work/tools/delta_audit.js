@@ -29,6 +29,8 @@ const guild = require(path.join(SERVER, "guild_store"));
 // mình đổi Ở BẢNG, nên phải trả hạng về mốc BASE cùng lúc với S.arena (nếu không mọi case sau thấy
 // "S.arena đổi" vì myRank() đồng bộ lại từ bảng).
 const LADDER = require(path.join(SERVER, "arena_ladder"));
+// J127: Đấu Trường Giới Hạn — trạng thái nằm trong misc.limitedArena (server/limited_arena.js).
+const LA = require(path.join(SERVER, "limited_arena"));
 // Đối thủ Đấu trường lấy từ MatchFighters như client (PkView.js:97-100) — T12: NPC = 900000+hạng nên
 // `900001` chỉ tồn tại khi hạng 1 trống; viết cứng id sẽ đỏ ngay khi có nhân vật thật giữ hạng đó.
 const ARENA_FOE = require(path.join(__dirname, "arena_foe"));
@@ -73,6 +75,16 @@ function snap() {
   out["_arena_fights"] = handlers.ArenaInfo().fightCount;
   // J63 (#137): lượt Lôi Đài là bộ đếm RIÊNG (server/dark_arena.js) — goods2 12001 phải trừ số này.
   out["_dark_fights"] = Number((S.misc.darkArena || {}).fightCount) || 0;
+  // J127: Đấu Trường Giới Hạn — bag riêng trong misc.limitedArena, nên 4 lệnh đổi state của nó phải
+  // thấy số đổi ở đây (lượt đấu / lượt mua / cooldown / đội hình).
+  {
+    const la = S.misc.limitedArena || {};
+    out["_la_fights"] = Number(la.fights) || 0;
+    out["_la_buy"] = Number(la.buyCount) || 0;
+    out["_la_cd"] = Number(la.lastFightTime) > 0 ? 1 : 0;
+    out["_la_atk"] = (la.attack || []).length;
+    out["_la_def"] = (la.defense || []).length;
+  }
   // Mốc bắt đầu thời gian chờ Đấu trường (#46): case xoá CD phải thấy nó về 0.
   out["_arena_cd"] = Number((S.misc.chargesCd || {}).arena) || 0;
   // J100: thời gian chờ Liên server 1v1/7v7 — J114 dùng CÙNG nguồn với Đấu trường/Lôi Đài
@@ -100,6 +112,9 @@ CHAT.clear();
 // phép chụp (đọc ArenaInfo) không bị tính là "đổi state" ở case đầu tiên.
 handlers.ArenaInfo();
 const BASE = snap();
+// Bag Đấu Trường Giới Hạn lưu riêng (chuỗi) — không đưa vào snap(): lần đọc ĐẦU tự tạo bag, đó không
+// phải "đổi state", còn restore() vẫn phải trả bag về đúng ảnh chụp BASE.
+const BASE_LA = JSON.stringify(S.misc.limitedArena || null);
 function restore() {
   for (const k of ATTR_NUM) if ("attr." + k in BASE) S.attr[k] = BASE["attr." + k];
   const fill = (bag, prefix) => {
@@ -136,6 +151,8 @@ function restore() {
   // Bang hội là state chung của server: mỗi case bắt đầu từ "chưa có bang nào" (setup tự tạo bang khi
   // cần), nếu không bang của case trước sẽ làm lệnh của case sau đổi nghĩa.
   guild.bag().guilds = {};
+  // J127: trả bag Đấu Trường Giới Hạn về ảnh chụp (4 case dưới tự dựng lại state chúng cần).
+  if (BASE_LA === "null") delete S.misc.limitedArena; else S.misc.limitedArena = JSON.parse(BASE_LA);
   S.takePushes();
 }
 
@@ -169,6 +186,13 @@ function guildSetup() {
   return guild.create("AuditBang", 20806);
 }
 const firstHero = () => Number(Object.keys(S.heroes)[0]);
+// Tướng ĐẦU TIÊN vừa sở hữu vừa nằm trong danh sách được phép của kỳ (server/limited_arena.js
+// allowedIds): cấu hình ADMIN có thể giới hạn tướng, chọn bừa sẽ bị từ chối.
+const laHeroId = () => {
+  const own = Object.keys(S.heroes).map(Number);
+  const ok = LA.allowedIds().find((id) => own.indexOf(Number(id)) >= 0);
+  return Number(ok) || firstHero();
+};
 const firstItem = (pred) => Number((CONF.item.find(pred) || {}).id) || 0;
 
 const heroWithExp = () => {
@@ -632,19 +656,32 @@ const CASES = [
   ...["GroupFightInfo", "CsGroupFightInfo", "BattleInfo", "CsBattleInfo"].map((cmd) => (
     { cmd, params: [], errorOnly: true, note: "bang chiến chưa model -> lỗi rõ ràng, không {} gây lỗi listener" }
   )),
-  // #182 (J118): Đấu Trường Giới Hạn — màn pk/ArenaLimitedView.js gửi 8 lệnh bằng TÊN CHUỖI, trước đây
-  // không có handler nên mock trả `{}` không kèm error ⇒ listener đọc `data.data.*` và văng. Nay trả lỗi
-  // tiếng Việt rõ (chưa model) ⇒ xếp nhóm "chưa model phải lỗi", không phải READ_ONLY.
-  ...["LimitedArenaInfo", "LimitedArenaLineup", "LimitedArenaFight", "LimitedArenaOpponents",
-    "LimitedArenaHistory", "LimitedArenaRank", "LimitedArenaBuyFights", "LimitedArenaClearCD"].map((cmd) => (
-    { cmd, params: [], errorOnly: true, note: "Đấu Trường Giới Hạn chưa model -> lỗi rõ ràng" }
-  )),
+  // J127: Đấu Trường Giới Hạn ĐÃ model (server/limited_arena.js) — 4 lệnh dưới là phần ĐỔI STATE, kiểm
+  // bằng số thật trong misc.limitedArena; 4 lệnh đọc (Info/Opponents/History/Rank) nằm trong READ_ONLY.
+  { cmd: "LimitedArenaLineup", params: () => ["attack", String(laHeroId())],
+    expect: { "_la_atk": 1 }, note: "lưu đội hình tấn công ⇒ misc.limitedArena.attack có tướng" },
+  { cmd: "LimitedArenaBuyFights", setup: () => { handlers.LimitedArenaInfo(); S.attr.vip_lv = 2; },
+    params: [], expect: { "_la_buy": 1, "attr.stone": -50 },
+    note: "mua lượt đấu: trừ 50 KC (goods2 3001 dòng 1) và tăng buyCount" },
+  { cmd: "LimitedArenaClearCD", setup: () => {
+      handlers.LimitedArenaInfo();
+      S.misc.limitedArena.lastFightTime = Math.floor(Date.now() / 1000);
+    }, params: [], expect: { "_la_cd": -1, "attr.stone": -(Number(GV.ARENA_CD_COST_STONE) || 50) },
+    negativeGain: ["_la_cd"], note: "xoá cooldown: trừ KC, lastFightTime về 0" },
+  { cmd: "LimitedArenaFight", setup: () => {
+      handlers.LimitedArenaLineup(["attack", String(laHeroId())]);
+      handlers.LimitedArenaOpponents();
+      return Number(((S.misc.limitedArena || {}).foes || [])[0]) || 0;
+    }, params: (fid) => [fid], expect: { "_la_fights": 1, "_la_cd": 1 },
+    note: "vào trận: trừ 1 lượt đấu (fightCount +1) và đặt cooldown; hạng/lịch sử chốt ở bước done" },
   // T11d: lệnh bang hội cần "đang ở trong bang" — chưa có bang thì phải trả lỗi rõ, không giả thành công.
   { cmd: "AduitGroupApplyLog", params: [1, 1], errorOnly: true, note: "duyệt đơn khi chưa ở trong bang nào -> lỗi rõ ràng" },
 ];
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
+  // J127: Đấu Trường Giới Hạn — 4 lệnh đọc (ArenaLimitedView.js) + bậc quà VIP đang hiển thị.
+  "LimitedArenaInfo", "LimitedArenaOpponents", "LimitedArenaHistory", "LimitedArenaRank", "VipGiftInfo",
   "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo",
   "BattlePassInfo", "Beast", "BeastInfo", "BestMatchGroups", "BlackList", "ChapterCountInfo",
   "ChapterInfo", "ChatMessage", "CheckTowerTime", "Connected", "CrossArenaAllRankInfo",
