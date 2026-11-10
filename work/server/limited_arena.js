@@ -126,6 +126,9 @@ function allowedIds() {
   return list.filter((id) => !!heroCfg(id));
 }
 function isAllowed(id) { return allowedIds().indexOf(Number(id)) >= 0; }
+// J129 (B): admin đổi danh sách giữa kỳ ⇒ bỏ tướng KHÔNG còn được phép khỏi đội đã lưu.
+function allowedTeam(ids) { return (ids || []).map(Number).filter((id) => isAllowed(id)); }
+function allowedRecs(recs) { return (recs || []).filter((h) => h && isAllowed(Number(h.hero_id))); }
 function qualityOf(id) {
   const own = S.heroes[Number(id)] || {};
   const c = heroCfg(id) || {};
@@ -287,7 +290,7 @@ function enter(serverId) {
   const sid = sidOf(serverId);
   const l = ladder(sid);
   const pid = myPid();
-  const ids = bag().defense || [];
+  const ids = allowedTeam(bag().defense);   // J129 (B): bỏ tướng admin đã cấm khỏi đội thủ đang lưu
   const def = teamRecs(ids);
   let rank = rankOf(l, pid);
   if (!rank) {
@@ -301,7 +304,8 @@ function enter(serverId) {
   if (row) {
     row.name = String(S.player.name || row.name || "");
     row.lv = Number(S.player.lv) || Number(row.lv) || 1;
-    if (!Array.isArray(row.def) || !row.def.length) { row.def = def; row.fv = powerOf(def); row.icon = iconOf(ids); }
+    const keep = allowedRecs(row.def);   // J129 (B): thẻ đội thủ cũ còn tướng admin đã cấm ⇒ thay bằng đội đã lọc
+    if (!Array.isArray(row.def) || keep.length !== row.def.length || !keep.length) { row.def = def; row.fv = powerOf(def); row.icon = iconOf(ids); }
     row.rank = rank;
   }
   return { rank, row };
@@ -310,7 +314,7 @@ function rowCard(r, rank) {
   return {
     fighter_id: r.pid, player_id: r.pid, player_name: r.name, player_lv: r.lv, icon: r.icon,
     fight_value: Number(r.fv) || 0, rank, win_count: Number(r.wins) || 0,
-    atk_heros: "[]", def_heros: JSON.stringify((r.def || []).map((h) => ({ hero_id: h.hero_id }))),
+    atk_heros: "[]", def_heros: JSON.stringify(allowedRecs(r.def).map((h) => ({ hero_id: h.hero_id }))),
     server_id: sidOf(),
   };
 }
@@ -321,14 +325,15 @@ function info() {
   const seat = enter();
   const rank = seat.rank, me = seat.row || {};
   b.rank = rank;
-  const defRecs = (b.defense || []).length ? teamRecs(b.defense) : (me.def || []);
-  if ((b.defense || []).length) { me.def = defRecs; me.fv = powerOf(defRecs); me.icon = iconOf(b.defense); }
-  const atkRecs = (b.attack || []).length ? teamRecs(b.attack) : [];
+  const defIds = allowedTeam(b.defense), atkIds = allowedTeam(b.attack);   // J129 (B): bỏ tướng admin đã cấm
+  const defRecs = defIds.length ? teamRecs(defIds) : allowedRecs(me.def);  // đội thủ rỗng ⇒ như chưa đặt đội
+  if (defIds.length) { me.def = defRecs; me.fv = powerOf(defRecs); me.icon = iconOf(defIds); }
+  const atkRecs = atkIds.length ? teamRecs(atkIds) : [];
   const last = Number(b.lastFightTime) || 0;
   return {
     day: b.day, revision: revision(), rank, heroIds: allowedIds(), heroes: heroRows(),
-    attack: (b.attack || []).map((id) => ({ hero_id: id, quality: qualityOf(id) })),
-    defense: (b.defense || []).map((id) => ({ hero_id: id, quality: qualityOf(id) })),
+    attack: atkIds.map((id) => ({ hero_id: id, quality: qualityOf(id) })),
+    defense: defIds.map((id) => ({ hero_id: id, quality: qualityOf(id) })),
     defensePower: powerOf(defRecs), attackPower: powerOf(atkRecs),
     fightCount: Number(b.fights) || 0, dailyFights: dailyFights(),
     lastFightTime: last, cooldown: CD_SEC,
@@ -423,7 +428,10 @@ function foeById(fid) {
   const l = ladder();
   const rank = rankOf(l, fid) || listed;
   const row = rank && l.byRank[rank] && Number(l.byRank[rank].pid) === Number(fid) ? l.byRank[rank] : null;
-  if (row) return { fid: Number(fid), rank, row, recs: row.def || [] };
+  if (row) {
+    const recs = allowedRecs(row.def);   // J129 (B): người khác đánh mình cũng không gặp tướng đã bị cấm
+    if (recs.length) return { fid: Number(fid), rank, row, recs };
+  }                                      // đội thủ rỗng ⇒ rơi xuống nhánh NPC như chưa đặt đội
   if (rank && (Number(fid) === Number(LADDER.npcId(rank)) || !row)) {
     return { fid: Number(fid), rank, npc: rank, recs: LADDER.npcTeam(rank) };
   }
@@ -543,8 +551,7 @@ function buyFights(day, rev) {
   if (needVip > (Number(S.attr.vip_lv) || 0)) return E.noVip("VIP " + needVip);
   const fail = S.charge(Number(row.price_type), Number(row.price));   // cùng hàm trừ tiền của BuyGoods2
   if (fail) return fail;
-  b.buyCount = (Number(b.buyCount) || 0) + 1;
-  b.fights = Math.max(0, (Number(b.fights) || 0) - (Number(row.value) || BUY_FIGHTS)); // +N lượt = bớt N đã dùng
+  b.buyCount = (Number(b.buyCount) || 0) + 1;   // J129 (A): dailyFights() đã cộng boughtFights ⇒ KHÔNG trừ b.fights nữa
   return info();
 }
 
