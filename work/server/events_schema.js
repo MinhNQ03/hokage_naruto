@@ -24,7 +24,7 @@ const TEXT = { 1: "activity_tab_1", 2: "activity_tab_2", 3: "activity_tab_3", 4:
 
 // TYPES: số = nhãn người chơi hiểu (dịch từ comment của client), `advance` = mock có đường cộng tiến độ.
 const TYPES = {
-  1: { label: "Tổng nạp đạt mốc", advance: false },
+  1: { label: "Tổng nạp đạt mốc", advance: false, derived: true }, // T82: tiến độ = tổng $ nạp trong khung (recharge_gifts.rechargeUsdOf), mốc = conditions[1]
   2: { label: "Nạp đủ 3 ngày liên tiếp", advance: false },
   3: { label: "Nạp 3 lần liên tiếp trên mức tối thiểu", advance: false },
   4: { label: "Tổng số ngày nạp", advance: false },

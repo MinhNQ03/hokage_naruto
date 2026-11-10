@@ -153,13 +153,19 @@ async function grant(ctx) {
     // do work/server/recharge_gifts.js giữ. Nhân vật đang online: KHÔNG ghi thẳng characters (state RAM
     // sẽ ghi đè) — xếp hàng delta kind 'recharge' để game tự ghi; offline: ghi thẳng trong transaction
     // này (không có state nào để áp).
+    // T82: kèm SỐ $ NGUYÊN của gói (`usd`) + thời điểm đơn (`at`) vào sổ `misc.recharge.log` — nguồn
+    // tiến độ sự kiện types 1 "Tổng nạp đạt mốc" (recharge_gifts.rechargeUsdOf). usd =
+    // floor(price_cents/100): price_cents là cent USD (cùng đơn vị câu thư in "x.xx USD" ở trên).
+    const usd = Math.max(0, Math.floor((Number(pkg.price_cents) || 0) / 100));
+    const paidAt = Math.floor(new Date(order.rows[0].paid_at).getTime() / 1000) || Math.floor(Date.now() / 1000);
     const { online } = decide(char);
     let rechargePendingId = null;
     if (online) {
+      // ref_id = usd: hàng đợi replay lúc Login cần số $ để ghi sổ (admin_notify.applyPending).
       const row = await client.query(
-        `INSERT INTO admin_pending_changes (character_id, kind, delta, reason, audit_id, admin_id)
-         VALUES ($1, 'recharge', 1, $2, $3, $4) RETURNING id`,
-        [characterId, reason, audit.id, ctx.admin.id]
+        `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
+         VALUES ($1, 'recharge', $2, 1, $3, $4, $5) RETURNING id`,
+        [characterId, usd, reason, audit.id, ctx.admin.id]
       );
       rechargePendingId = Number(row.rows[0].id);
     } else {
@@ -167,9 +173,12 @@ async function grant(ctx) {
         `UPDATE characters
             SET data = jsonb_set(jsonb_set(COALESCE(data, '{}'::jsonb), '{misc}', COALESCE(data->'misc', '{}'::jsonb), true),
                                  '{misc,recharge}',
-                                 jsonb_build_object('count', COALESCE((data#>>'{misc,recharge,count}')::int, 0) + 1), true)
+                                 jsonb_build_object(
+                                   'count', COALESCE((data#>>'{misc,recharge,count}')::int, 0) + 1,
+                                   'log', COALESCE(data#>'{misc,recharge,log}', '[]'::jsonb) ||
+                                          jsonb_build_array(jsonb_build_object('t', $2::bigint, 'usd', $3::int))), true)
           WHERE id = $1`,
-        [characterId]
+        [characterId, paidAt, usd]
       );
     }
 
@@ -178,7 +187,7 @@ async function grant(ctx) {
       await notify(client, {
         type: "character_delta", character_id: characterId, account_id: Number(char.account_id),
         server_id: Number(char.server_id), mode: "queued", audit_id: audit.id, admin_id: ctx.admin.id, reason,
-        changes: [{ kind: "recharge", ref_id: null, delta: 1, pending_id: rechargePendingId }],
+        changes: [{ kind: "recharge", ref_id: null, delta: 1, usd, at: paidAt, pending_id: rechargePendingId }],
       });
     }
     return {

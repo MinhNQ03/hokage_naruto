@@ -21,6 +21,7 @@ require("./vn_time");
 const fs = require("fs");
 const path = require("path");
 const S = require("./state");
+const RECHARGE = require("./recharge_gifts");
 const SCHEMA = require("./events_schema");
 
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -196,10 +197,17 @@ function activityById(id) {
 }
 // Tiến độ của MỘT sự kiện (client chỉ hiểu đúng nghĩa này):
 //  · types 13 (mốc VIP): cấp VIP hiện tại — ảnh VIP Pack hiện thanh "13/1" = <VIP>/<mốc 1>;
+//  · types 1 (tổng nạp đạt mốc): TỔNG $ đã nạp TRONG khoảng [from,to] của sự kiện — đọc sổ nạp theo
+//    thời điểm đơn `misc.recharge.log` (recharge_gifts.rechargeUsdOf), không phải bộ đếm trong chu kỳ:
+//    resetIfNewCycle không xoá được tiền đã nạp ngoài khung, và đơn cũ vẫn phải nằm ngoài tiến độ mới;
 //  · types 15 (đổi thưởng): SỐ LẦN đã đổi trong chu kỳ (zz_events.ReceivedEventAward cộng 1 mỗi lượt);
 //  · còn lại: bộ đếm trong S.misc.evProgress (side_effects.bumpType cộng).
 function processOf(a, p, st) {
   if (Number(a.types) === 13) return Number((st || S.getState()).attr.vip_lv) || 0;
+  if (Number(a.types) === 1) {
+    const w = windowOf(a, NOW());
+    return RECHARGE.rechargeUsdOf(st || S.getState(), w.from, w.to);
+  }
   return Number(p[a.id]) || 0;
 }
 

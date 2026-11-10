@@ -150,6 +150,8 @@ function applyDeltas(characterId, deltas, meta) {
       continue;
     }
     // T12h (#118): bộ đếm nạp thành công (chỉ cộng, không trừ) — quà nạp đầu đọc nó.
+    // T82: delta của đơn nạp còn mang `usd` (số $ nguyên) + `at` (thời điểm đơn) để sổ
+    // `misc.recharge.log` tính tiến độ sự kiện types 1 theo đúng khung thời gian.
     const counterKey = COUNTER_KIND[d.kind];
     if (counterKey) {
       const before = GIFTS.rechargeCountOf(st);
@@ -244,7 +246,11 @@ function applyDeltas(characterId, deltas, meta) {
         x.afterLast = n(SKILL.pts().last);
         extraRows.push({ kind: SKILL_KIND, ref_id: null, before: x.before, after: x.afterLeft, delta: x.afterLeft - x.before });
       }
-      else if (x.counterKey) GIFTS.setRechargeCount(other, x.after);
+      else if (x.counterKey) {
+        GIFTS.setRechargeCount(other, x.after);
+        // T82: chỉ đơn nạp có `usd` mới vào sổ thời điểm; delta counter khác/thiếu usd thì giữ y như cũ.
+        if (x.d && x.d.usd !== undefined) GIFTS.appendRechargeLog(other, x.d.usd, x.d.at);
+      }
       else BP.stateOf(other)[x.bpField] = x.after;
     }
     return ok.length;
@@ -268,10 +274,17 @@ function applyDeltas(characterId, deltas, meta) {
 async function onCharacterDelta(ev) {
   const characterId = n(ev.character_id);
   if (!characterId) return;
-  const deltas = (ev.changes || []).map((c) => ({
-    kind: c.kind, ref_id: c.ref_id === undefined ? null : c.ref_id,
-    delta: n(c.delta), pending_id: c.pending_id,
-  }));
+  // T82: đơn nạp còn mang `usd` + `at` (admin/api/recharge.js) — PHẢI chuyển tiếp xuống applyDeltas;
+  // chỉ giữ kind/ref_id/delta thì sổ `misc.recharge.log` mất tiền của đơn nạp lúc nhân vật ONLINE.
+  const deltas = (ev.changes || []).map((c) => {
+    const d = {
+      kind: c.kind, ref_id: c.ref_id === undefined ? null : c.ref_id,
+      delta: n(c.delta), pending_id: c.pending_id,
+    };
+    if (c.usd !== undefined) d.usd = n(c.usd);
+    if (c.at !== undefined) d.at = n(c.at);
+    return d;
+  });
   const res = applyDeltas(characterId, deltas, {
     adminId: ev.admin_id,
     params: { reason: ev.reason, audit_id: ev.audit_id, mode: ev.mode, source: "web_admin" },
@@ -536,14 +549,23 @@ async function sweepOrphans() {
 // ---------- hàng đợi admin_pending còn sót (admin ghi lúc tưởng nhân vật online nhưng không phải) ----------
 async function applyPending(characterId) {
   const { rows } = await pool.query(
-    "SELECT id, kind, ref_id, delta, reason, audit_id, admin_id FROM admin_pending_changes " +
+    "SELECT id, kind, ref_id, delta, reason, audit_id, admin_id, created_at FROM admin_pending_changes " +
     "WHERE character_id = $1 AND status = 'pending' ORDER BY id",
     [characterId]
   ).catch(() => ({ rows: [] }));
   if (!rows.length) return 0;
   const st = S.onlineState(characterId);
   if (!st) return 0;
-  const deltas = rows.map((r) => ({ kind: r.kind, ref_id: r.ref_id === null ? null : n(r.ref_id), delta: n(r.delta), pending_id: Number(r.id) }));
+  // T82: hàng đợi nạp mang số $ nguyên ở `ref_id` (admin/api/recharge.js) và thời điểm đơn ở
+  // `created_at` — cần cho sổ `misc.recharge.log` của sự kiện types 1 khi nhân vật Online muộn.
+  const deltas = rows.map((r) => {
+    const d = { kind: r.kind, ref_id: r.ref_id === null ? null : n(r.ref_id), delta: n(r.delta), pending_id: Number(r.id) };
+    if (String(r.kind) === "recharge" && r.ref_id !== null) {
+      d.usd = n(r.ref_id);
+      d.at = Math.floor(new Date(r.created_at).getTime() / 1000);
+    }
+    return d;
+  });
   const first = rows[0];
   const res = applyDeltas(characterId, deltas, {
     adminId: n(first.admin_id),
