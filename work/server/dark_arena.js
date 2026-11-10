@@ -416,6 +416,10 @@ function match() {
 // `PlayerDarkArenaInfo [fighter_id]` — đội thủ của MỘT đối thủ (NPC hoặc người thật). Client gửi lại
 // `player_id` của dòng này khi vào trận (`ShadowEmbattleView.js:363`), nên reply phải có `player_id`.
 function foe(fid) {
+  // J121: bấm vào CHÍNH MÌNH trong BXH Lôi Đài phải xem được chi tiết như người khác (3 đội thủ,
+  // lực chiến, hạng) — client gửi lại `player_id` của dòng vừa bấm (`ShadowEmbattleView.js:363`).
+  // `foeRow` vẫn trả null cho chính mình để khiêu chiến chính mình (:510/:523) tiếp tục bị từ chối.
+  if (myPid() && Number(fid) === myPid()) return publicRow(myRow());
   const row = foeRow(fid);
   return row ? publicRow(row) : require("./errors").E.darkArenaFoe();
 }

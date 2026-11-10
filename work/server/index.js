@@ -687,6 +687,9 @@ async function handleLogin(ws, params) {
       const prevPlayer = global.__player;
       S.setState(ws._state);
       global.__player = ws._state.attr;
+      // J121: tài khoản đã kẹt cấp VIP (exp đủ mốc nhưng lên cấp theo quy ước cũ lệch 1 hàng) tự lên
+      // cấp ngay lúc Login, không cần nạp thêm — dùng CHUNG hàm kiểm với addVipExp (state.js).
+      S.checkVipLevelUp();
       const loginCap = (swept || merged) ? flagCap : persist.capture(ws._state);
       SIDE.advance({ cmd: "Login" });
       // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
