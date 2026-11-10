@@ -436,6 +436,9 @@ async function due(st, nowSec) {
   if (arenaJob) sent.push(await sendArenaMail(st, arenaJob));
   const darkJob = pendingDarkMail(st, nowSec);
   if (darkJob) sent.push(await sendDarkMail(st, darkJob));
+  // J120: quà ngày của Đấu Trường Giới Hạn (00:00 UTC+7, ≥3 trận, hạng 1). State đã trỏ đúng nhân vật.
+  const laJob = await require("./limited_arena").dailyMail(st, nowSec);
+  if (laJob) sent.push(laJob);
   return sent;
 }
 
