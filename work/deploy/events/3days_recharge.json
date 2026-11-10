@@ -1,0 +1,378 @@
+{
+ "_doc": "3 Days Recharge (người dùng 10/11): Bí đỏ 10140 = Kẹo 10210 = dãy 1; Huân Chương 10050 = bí×10; Ramen 270 = dãy 2 (bí×20); Mảnh Huy Hiệu Kage Hỏa/Thủy/Lôi/Thổ/Phong 31401-31405 = dãy 3 (bí/5).",
+ "kind": 1820,
+ "base_id": 1820001,
+ "menu": "3 Days Recharge",
+ "content_note": "Nạp tích luỹ trong thời gian sự kiện. Mỗi mốc nhận được một lần.",
+ "tiers": [
+  {
+   "usd": 20,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    },
+    {
+     "item_id": 10210,
+     "amount": 10
+    },
+    {
+     "item_id": 10050,
+     "amount": 100
+    },
+    {
+     "item_id": 270,
+     "amount": 200
+    },
+    {
+     "item_id": 31401,
+     "amount": 2
+    },
+    {
+     "item_id": 31402,
+     "amount": 2
+    },
+    {
+     "item_id": 31403,
+     "amount": 2
+    },
+    {
+     "item_id": 31404,
+     "amount": 2
+    },
+    {
+     "item_id": 31405,
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "usd": 60,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 30
+    },
+    {
+     "item_id": 10210,
+     "amount": 30
+    },
+    {
+     "item_id": 10050,
+     "amount": 300
+    },
+    {
+     "item_id": 270,
+     "amount": 600
+    },
+    {
+     "item_id": 31401,
+     "amount": 6
+    },
+    {
+     "item_id": 31402,
+     "amount": 6
+    },
+    {
+     "item_id": 31403,
+     "amount": 6
+    },
+    {
+     "item_id": 31404,
+     "amount": 6
+    },
+    {
+     "item_id": 31405,
+     "amount": 6
+    }
+   ]
+  },
+  {
+   "usd": 120,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 60
+    },
+    {
+     "item_id": 10210,
+     "amount": 60
+    },
+    {
+     "item_id": 10050,
+     "amount": 600
+    },
+    {
+     "item_id": 270,
+     "amount": 1200
+    },
+    {
+     "item_id": 31401,
+     "amount": 12
+    },
+    {
+     "item_id": 31402,
+     "amount": 12
+    },
+    {
+     "item_id": 31403,
+     "amount": 12
+    },
+    {
+     "item_id": 31404,
+     "amount": 12
+    },
+    {
+     "item_id": 31405,
+     "amount": 12
+    }
+   ]
+  },
+  {
+   "usd": 200,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 100
+    },
+    {
+     "item_id": 10210,
+     "amount": 100
+    },
+    {
+     "item_id": 10050,
+     "amount": 1000
+    },
+    {
+     "item_id": 270,
+     "amount": 2000
+    },
+    {
+     "item_id": 31401,
+     "amount": 20
+    },
+    {
+     "item_id": 31402,
+     "amount": 20
+    },
+    {
+     "item_id": 31403,
+     "amount": 20
+    },
+    {
+     "item_id": 31404,
+     "amount": 20
+    },
+    {
+     "item_id": 31405,
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "usd": 300,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 150
+    },
+    {
+     "item_id": 10210,
+     "amount": 150
+    },
+    {
+     "item_id": 10050,
+     "amount": 1500
+    },
+    {
+     "item_id": 270,
+     "amount": 3000
+    },
+    {
+     "item_id": 31401,
+     "amount": 30
+    },
+    {
+     "item_id": 31402,
+     "amount": 30
+    },
+    {
+     "item_id": 31403,
+     "amount": 30
+    },
+    {
+     "item_id": 31404,
+     "amount": 30
+    },
+    {
+     "item_id": 31405,
+     "amount": 30
+    }
+   ]
+  },
+  {
+   "usd": 500,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 250
+    },
+    {
+     "item_id": 10210,
+     "amount": 250
+    },
+    {
+     "item_id": 10050,
+     "amount": 2500
+    },
+    {
+     "item_id": 270,
+     "amount": 5000
+    },
+    {
+     "item_id": 31401,
+     "amount": 50
+    },
+    {
+     "item_id": 31402,
+     "amount": 50
+    },
+    {
+     "item_id": 31403,
+     "amount": 50
+    },
+    {
+     "item_id": 31404,
+     "amount": 50
+    },
+    {
+     "item_id": 31405,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "usd": 800,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 400
+    },
+    {
+     "item_id": 10210,
+     "amount": 400
+    },
+    {
+     "item_id": 10050,
+     "amount": 4000
+    },
+    {
+     "item_id": 270,
+     "amount": 8000
+    },
+    {
+     "item_id": 31401,
+     "amount": 80
+    },
+    {
+     "item_id": 31402,
+     "amount": 80
+    },
+    {
+     "item_id": 31403,
+     "amount": 80
+    },
+    {
+     "item_id": 31404,
+     "amount": 80
+    },
+    {
+     "item_id": 31405,
+     "amount": 80
+    }
+   ]
+  },
+  {
+   "usd": 1200,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 600
+    },
+    {
+     "item_id": 10210,
+     "amount": 600
+    },
+    {
+     "item_id": 10050,
+     "amount": 6000
+    },
+    {
+     "item_id": 270,
+     "amount": 12000
+    },
+    {
+     "item_id": 31401,
+     "amount": 120
+    },
+    {
+     "item_id": 31402,
+     "amount": 120
+    },
+    {
+     "item_id": 31403,
+     "amount": 120
+    },
+    {
+     "item_id": 31404,
+     "amount": 120
+    },
+    {
+     "item_id": 31405,
+     "amount": 120
+    }
+   ]
+  },
+  {
+   "usd": 1800,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 900
+    },
+    {
+     "item_id": 10210,
+     "amount": 900
+    },
+    {
+     "item_id": 10050,
+     "amount": 9000
+    },
+    {
+     "item_id": 270,
+     "amount": 18000
+    },
+    {
+     "item_id": 31401,
+     "amount": 180
+    },
+    {
+     "item_id": 31402,
+     "amount": 180
+    },
+    {
+     "item_id": 31403,
+     "amount": 180
+    },
+    {
+     "item_id": 31404,
+     "amount": 180
+    },
+    {
+     "item_id": 31405,
+     "amount": 180
+    }
+   ]
+  }
+ ]
+}
