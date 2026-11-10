@@ -144,6 +144,7 @@ var GiftView = BaseLayer.extend({
     // bậc lớn nhất trong [5,9,11,13] ≤ vip hiện tại mà CHƯA nhận (state 1); đã nhận hết bậc ≤ vip ⇒
     // hiện bậc hiện tại state 2 ("Đã nhận"); vip < 5 ⇒ bậc 5 khoá (state 0, nút Nhận báo 16001 như cũ).
     updateGift:function(info) {
+        this._is_first = false; // J133b: màn đang hiện quà VIP ⇒ nút Nhận gửi ReceiveVipGiftBag
         info = info || {};
         var tier = Number(info.tier) || 5;
         var state = Number(info.state);
