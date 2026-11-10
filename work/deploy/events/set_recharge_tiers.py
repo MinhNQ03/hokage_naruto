@@ -48,5 +48,10 @@ shutil.copy2(path, bak)
 tmp = path + ".tmp"
 with open(tmp, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=1)
+st = os.stat(bak)                      # giữ chủ sở hữu/quyền cũ (game + admin chạy user ninja, script chạy root)
+try:
+    os.chown(tmp, st.st_uid, st.st_gid); os.chmod(tmp, st.st_mode & 0o777)
+except PermissionError:
+    pass
 os.replace(tmp, path)
 print("ĐÃ GHI %s (sao lưu: %s). Lùi: cp %s %s" % (path, bak, bak, path))
