@@ -48,6 +48,11 @@ const CFG_TTL_MS = 1000;
 const pad = (n) => (n < 10 ? "0" + n : "" + n);
 const sidOf = (serverId) => Number(serverId === undefined ? S.server_id : serverId) || 1;
 const myPid = () => Number(S.currentPlayerId()) || 0;
+// J131: tên/cấp hiển thị trong BXH = ĐÚNG nguồn của Đấu trường thường (zz_arena.js adminRow:
+// `p.team_name` / `p.team_lv`), KHÔNG phải S.player.name / S.player.lv (rỗng ⇒ "Đội vô danh" LV1).
+const meAttr = () => global.__player || {};
+const teamName = () => String(meAttr().team_name || "");
+const teamLv = () => Number(meAttr().team_lv) || 1;
 const nowSec = () => Math.floor(Date.now() / 1000);
 const clearCdCost = () => Number(S.GV.ARENA_CD_COST_STONE) || 50;
 // "Mua lượt" = ĐÚNG nguồn Đấu trường thường: goods2 id 3001 (`ConfigGoods2.ID_PK_BUY`,
@@ -234,7 +239,10 @@ function swapWin(l, pid, myRank, foeRank) {
 function cardAt(l, rank) {
   const r = Number(rank);
   const row = l.byRank[r];
-  return row ? rowCard(row, r) : LADDER.npcRow(r);
+  if (row) return rowCard(row, r);
+  const npc = LADDER.npcRow(r);
+  npc.info_cmd = INFO_CMD;   // dòng NPC Limited cũng mở chi tiết bằng lệnh của Limited
+  return npc;
 }
 // Nạp bảng đã lưu (một lần/tiến trình/kỳ). Người chơi ĐANG có trong kỳ (vừa xếp hạng) được giữ nguyên,
 // người trong bảng cũ được xếp lại theo luật người mới — không hai người cùng hạng, không ai hạng 1 trùng NPC.
@@ -331,25 +339,28 @@ function enter(serverId) {
   let rank = rankOf(l, pid);
   if (!rank) {
     rank = seatAt(l, emptyRank(l), {
-      pid, name: String(S.player.name || ""), lv: Number(S.player.lv) || 1,
+      pid, name: teamName(), lv: teamLv(),
       icon: iconOf(ids), fv: powerOf(def), wins: 0, def,
     });
     saveBoard(sid, l);
   }
   const row = l.byRank[rank];
   if (row) {
-    row.name = String(S.player.name || row.name || "");
-    row.lv = Number(S.player.lv) || Number(row.lv) || 1;
+    row.name = String(teamName() || row.name || "");
+    row.lv = Number(meAttr().team_lv) || Number(row.lv) || 1;
     const keep = allowedRecs(row.def);   // J129 (B): thẻ đội thủ cũ còn tướng admin đã cấm ⇒ thay bằng đội đã lọc
     if (!Array.isArray(row.def) || keep.length !== row.def.length || !keep.length) { row.def = def; row.fv = powerOf(def); row.icon = iconOf(ids); }
     row.rank = rank;
   }
   return { rank, row };
 }
+// J131 (B): dòng BXH Limited mang `info_cmd` để PkRankItemRender (PkRankItemRender.js:47/64) mở chi
+// tiết bằng lệnh của Limited; Đấu trường thường không có `info_cmd` ⇒ vẫn dùng PlayerArenaInfo.
+const INFO_CMD = "LimitedArenaPlayerInfo";
 function rowCard(r, rank) {
   return {
     fighter_id: r.pid, player_id: r.pid, player_name: r.name, player_lv: r.lv, icon: r.icon,
-    fight_value: Number(r.fv) || 0, rank, win_count: Number(r.wins) || 0,
+    fight_value: Number(r.fv) || 0, rank, win_count: Number(r.wins) || 0, info_cmd: INFO_CMD,
     atk_heros: "[]", def_heros: JSON.stringify(allowedRecs(r.def).map((h) => ({ hero_id: h.hero_id }))),
     server_id: sidOf(),
   };
@@ -574,6 +585,32 @@ function rankInfo() {
   if (Number(seat.rank) > TOP_ROWS) ranks.push(rowCard(seat.row || {}, seat.rank));
   return { ranks };
 }
+// J131 (B): chi tiết một dòng BXH Limited — ĐÚNG định dạng PlayerArenaInfo của Đấu trường thường
+// (`{def_heros, fight_value, win_count}`, zz_arena.js:302-310) nhưng lấy đội THỦ / chiến lực / số thắng
+// từ bảng Limited; NPC ⇒ LADDER.npcTeam(hạng Limited). Hạng dùng để tra, không trả về (client lấy từ dòng).
+function playerInfo(fighterId) {
+  const fid = Number(fighterId) || 0;
+  // Lệnh đọc hiển thị: không có fighter_id (audit gọi []) ⇒ trả rỗng, KHÔNG lỗi (delta_audit
+  // READ_ONLY yêu cầu "không đổi state, không lỗi"); id khác vẫn báo 20003 như PlayerArenaInfo.
+  if (!fid) return { def_heros: "[]", fight_value: 0, win_count: 0, rank: 0 };
+  const l = ladder();
+  const r = fid > 0 ? rankOf(l, fid) : 0;
+  const row = r ? l.byRank[r] : null;
+  if (row) {
+    return {
+      def_heros: JSON.stringify(allowedRecs(row.def)), fight_value: Number(row.fv) || 0,
+      win_count: Number(row.wins) || 0, rank: r,
+    };
+  }
+  if (LADDER.isNpcId(fid)) {
+    const rank = LADDER.npcRankOf(fid);
+    if (rank >= 1 && rank <= TOP_ROWS) {
+      const team = LADDER.npcTeam(rank);
+      return { def_heros: JSON.stringify(team), fight_value: LADDER.teamPower(team), win_count: 0, rank };
+    }
+  }
+  return E.arenaFoe();
+}
 function historyInfo() {
   const b = bag();
   return {
@@ -683,6 +720,7 @@ module.exports = {
   // J130: lệnh đọc/ghi bảng hạng phải CHỜ nạp bảng từ DB trước khi cấp hạng (xem whenBoard).
   info: whenBoard(info), saveLineup: whenBoard(saveLineup), opponents: whenBoard(opponents),
   rankInfo: whenBoard(rankInfo), clearCD: whenBoard(clearCD), buyFights: whenBoard(buyFights),
+  playerInfo: whenBoard(playerInfo),
   // Bảng hạng (luật dùng chung với Đấu trường thường): test t68 kiểm trực tiếp các hàm thuần này.
   BOARD_NAME, TOP_ROWS, ladder, rankOf, emptyRank, swapWin, cardAt, enter, dedupe, adoptBoard,
 };

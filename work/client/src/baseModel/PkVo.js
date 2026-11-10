@@ -14,6 +14,7 @@ var PkVo = cc.Class.extend({
     server_id:1,
     atk_heros:[],
     def_heros:[],
+    info_cmd:"",        // J131: lệnh mở chi tiết của chế độ (BXH Limited gửi LimitedArenaPlayerInfo)
 
     lastFightTime:0,    // 上次PK时间
     fightCount:0,       // 剩余次数
@@ -32,6 +33,7 @@ var PkVo = cc.Class.extend({
         data["fighter_id"]?this.fighter_id = data["fighter_id"]:0;
         data["fight_value"]?this.fight_value = data["fight_value"]:0;
         data["server_id"] ? this.server_id = data["server_id"]:1;
+        data["info_cmd"] ? this.info_cmd = data["info_cmd"] : "";
         if(this.icon <= 0)
             this.icon = 10010;
 
