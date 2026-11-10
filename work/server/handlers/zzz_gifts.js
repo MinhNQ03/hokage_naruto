@@ -16,4 +16,7 @@ module.exports = {
     if (r && r.error) return r;
     return {};
   },
+  // J123: bậc quà VIP đang hiển thị + trạng thái từng bậc (recharge_gifts.vipGiftState). Client mới
+  // (GiftView.loadVipGift) đọc lệnh này thay vì cứng VIP_5; client/máy cũ không gửi lệnh nên không đổi.
+  VipGiftInfo: () => GIFTS.vipGiftState(),
 };

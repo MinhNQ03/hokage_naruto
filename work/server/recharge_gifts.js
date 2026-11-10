@@ -30,6 +30,26 @@ const vipFlags = () => S.miscGet("giftFlags", () => ({ vip: {} })).vip;
 const hadFirst = () => Number(S.attr.had_recharge_gift) === 1;
 const hadVip = (n) => Boolean(vipFlags()[Number(n)]);
 
+// Bậc quà VIP đang hiển thị — NGUỒN DUY NHẤT cho client (lệnh `VipGiftInfo`). Luật người dùng chốt
+// 2026-11-10 (J123): bậc = bậc LỚN NHẤT trong VIP_ORDER ≤ vip_lv mà CHƯA nhận; đã nhận hết các bậc
+// ≤ vip_lv ⇒ hiện bậc hiện tại (lớn nhất ≤ vip_lv) ở trạng thái đã nhận; vip_lv < 5 ⇒ bậc 5 đang khoá.
+// `state`: 0 = chưa đủ VIP (nút Nhận báo mã 16001 như cũ), 1 = nhận được, 2 = đã nhận.
+// Client cũ (GiftView.js:95-99 trước J123) cứng VIP_5/had_vip5_gift, không so vip_lv.
+function vipGiftState() {
+  const lv = Number(S.attr.vip_lv) || 0;
+  const tiers = VIP_ORDER.map((n) => ({ tier: n, box: VIP_BOX[n], claimed: Boolean(hadVip(n)) }));
+  const eligible = VIP_ORDER.filter((n) => n <= lv);
+  const unclaimed = eligible.filter((n) => !hadVip(n));
+  let tier = eligible.length ? Math.max.apply(null, eligible) : VIP_ORDER[0];
+  let state = eligible.length ? 2 : 0;
+  if (unclaimed.length) { tier = Math.max.apply(null, unclaimed); state = 1; }
+  return {
+    vip_lv: lv,
+    first: { claimed: hadFirst(), box: FIRST_RECHARGE_ID },
+    tier, state, box: VIP_BOX[tier] || 0, tiers,
+  };
+}
+
 // Bộ đếm NẠP THẬT của nhân vật (`misc.recharge.count`, khai báo MISC_KINDS). Chỉ MỘT chỗ ghi: chỗ ghi
 // nhận một đơn nạp đã THANH TOÁN — admin/api/recharge.js (nhân vật offline ghi thẳng
 // `characters.data.misc.recharge`, online đi qua delta `recharge` của admin_notify.applyDeltas).
@@ -78,9 +98,9 @@ function claimVip(vip) {
   if (!hadFirst()) return E.invalid("hãy nhận quà nạp đầu trước khi nhận quà VIP " + n);
   if (!VIP_BOX[n]) return E.unsupported("quà VIP " + n + " (chưa có VIP_" + n + "_BOX)");
   if (hadVip(n)) return E.claimed("quà VIP " + n);
-  // Mỗi quà một lần, theo thứ tự: chưa nhận quà thấp hơn thì chưa tới lượt quà này.
-  const before = VIP_ORDER.filter((x) => x < n && !hadVip(x));
-  if (before.length) return E.invalid("hãy nhận quà VIP " + before[0] + " trước");
+  // J123: BỎ luật "phải nhận bậc thấp trước". Bậc hiển thị là bậc LỚN NHẤT ≤ vip_lv chưa nhận
+  // (vipGiftState), nên vip 9/11 nhận thẳng rương 9/11 dù bậc 5 chưa nhận — nếu còn luật cũ thì
+  // đúng bậc client đang mời sẽ bị từ chối. Mỗi bậc vẫn chỉ một lần (hadVip ở trên).
   const rows = grantBox(VIP_BOX[n]);
   vipFlags()[n] = 1;
   return { reward: rows };
@@ -95,5 +115,5 @@ function dailyValue(key) {
 
 module.exports = {
   FIRST_RECHARGE_ID, VIP_ORDER, VIP_BOX, hadFirst, hadVip, hadRecharge, rechargeCount, rechargeCountOf, setRechargeCount,
-  claimFirst, claimVip, dailyValue, grantBox,
+  claimFirst, claimVip, vipGiftState, dailyValue, grantBox,
 };

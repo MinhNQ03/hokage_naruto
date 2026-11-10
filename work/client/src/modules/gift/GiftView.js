@@ -12,6 +12,8 @@ var GiftView = BaseLayer.extend({
     _txt_num:null,          // 钱数
     _txt_get:null,          // 领取礼包
     item_bg:null,           // 所有奖励
+    _tier:5,                // bậc quà VIP đang hiện (server trả, không tự suy)
+    _tier_state:0,          // 0 = chưa đủ VIP, 1 = nhận được, 2 = đã nhận
 
     ctor: function () {
         this._super();
@@ -64,10 +66,12 @@ var GiftView = BaseLayer.extend({
         bg.addChild(this.item_bg, 3);
 
         // 礼包内容
+        // J123: quà nạp đầu giữ nguyên (chưa nhận ⇒ mở rương FIRST_RECHARGE_ID). Quà VIP KHÔNG tự
+        // suy bậc nữa — hỏi server bằng `VipGiftInfo` (recharge_gifts.vipGiftState).
         if(gamePlayer.had_recharge_gift == 0) {
             this.initGift(ConfigGlobalVar.FIRST_RECHARGE_ID);
         } else {
-            this.updateGift();
+            this.loadVipGift();
         }
     },
 
@@ -88,31 +92,47 @@ var GiftView = BaseLayer.extend({
         }
     },
 
-    // 更新礼包
-    updateGift:function() {
-        this._txt_recharge.setString(LANSTR.GiftView_reachargeto);
+    // Hỏi server bậc quà VIP đang hiện + trạng thái từng bậc. Máy cũ (client cũ) không gửi lệnh này.
+    loadVipGift:function() {
+        EventDispatcher.shared().addListener(SVRCMD.VipGiftInfo, function(cmd, data) {
+            Loading.remove();
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.VipGiftInfo);
+            if (pkgReader.getPkgError(data)) {
+                // Server cũ chưa có lệnh: hiện bậc 5 khoá như bản trước, không đoán bậc khác.
+                this.updateGift({tier:5, state:0});
+                return;
+            }
+            this.updateGift(data.data);
+        }, this);
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.VipGiftInfo, []);
+    },
 
-        if(gamePlayer.had_vip5_gift == 0) {
-            this._title.setSpriteFrame("libao_panel_title_v5.png");
-            this._txt_anyMoney.setSpriteFrame("VIP_5.png");
-            this._txt_num.setString(Cache.languageConfig.GiftView_vip5Num);
-            this.initGift(ConfigGlobalVar.VIP_5_BOX);
-        } else if(gamePlayer.had_vip9_gift == 0) {
-            this._title.setSpriteFrame("libao_panel_title_v9.png");
-            this._txt_anyMoney.setSpriteFrame("VIP_9.png");
-            this._txt_num.setString(Cache.languageConfig.GiftView_vip9Num);
-            this.initGift(ConfigGlobalVar.VIP_9_BOX);
-        } else if(gamePlayer.had_vip11_gift == 0) {
-            this._title.setSpriteFrame("libao_panel_title_v11.png");
-            this._txt_anyMoney.setSpriteFrame("VIP_11.png");
-            this._txt_num.setString(Cache.languageConfig.GiftView_vip11Num);
-            this.initGift(ConfigGlobalVar.VIP_11_BOX);
-        } else {
-            this._title.setSpriteFrame("libao_panel_title_v13.png");
-            this._txt_anyMoney.setSpriteFrame("VIP_13.png");
-            this._txt_num.setString(Cache.languageConfig.GiftView_vip13Num);
-            this.initGift(ConfigGlobalVar.VIP_13_BOX);
-        }
+    // 更新礼包 — bậc + trạng thái do server quyết (recharge_gifts.js vipGiftState):
+    // bậc lớn nhất trong [5,9,11,13] ≤ vip hiện tại mà CHƯA nhận (state 1); đã nhận hết bậc ≤ vip ⇒
+    // hiện bậc hiện tại state 2 ("Đã nhận"); vip < 5 ⇒ bậc 5 khoá (state 0, nút Nhận báo 16001 như cũ).
+    updateGift:function(info) {
+        info = info || {};
+        var tier = Number(info.tier) || 5;
+        var state = Number(info.state);
+        this._tier = tier;
+        this._tier_state = state;
+
+        this._txt_recharge.setString(LANSTR.GiftView_reachargeto);
+        this._title.setSpriteFrame("libao_panel_title_v" + tier + ".png");
+        this._txt_anyMoney.setSpriteFrame("VIP_" + tier + ".png");
+        this._txt_num.setString(Cache.languageConfig["GiftView_vip" + tier + "Num"]);
+        // state 1 = nhận được ⇒ bật nút. state 0 (chưa đủ VIP) vẫn bấm được để server/client báo mã
+        // 16001 như bản cũ; state 2 = đã nhận ⇒ tắt nút, nhãn "Đã nhận".
+        this.setGetState(state === 1 || state === 0, state === 2);
+        this.initGift(info.box || ConfigGlobalVar["VIP_" + tier + "_BOX"]);
+    },
+
+    // Nút "Nhận quà": bật theo trạng thái server; đã nhận ⇒ tắt + nhãn "Đã nhận" (LANSTR không có chuỗi riêng cho nút, dùng error_40004 "Đã nhận thưởng").
+    setGetState:function(enabled, claimed) {
+        this.btn_get.setEnabled(enabled);
+        this._txt_get.setString(claimed ? LANSTR.error_40004 : LANSTR.GiftView_get.replace(/\[f\d*\]([\s\S]*?)\[\/f\]/g, "$1"));
+        this._txt_get.setColor(claimed ? cc.color.GRAY : gameColor.btn_yellow);
     },
 
     toget:function() {
@@ -135,49 +155,25 @@ var GiftView = BaseLayer.extend({
         }
         else
         {
-            var vip = 5;
-            if(gamePlayer.had_vip5_gift == 0)
-                vip = 5;
-            else if(gamePlayer.had_vip9_gift == 0)
-                vip = 9;
-            else if(gamePlayer.had_vip11_gift == 0)
-                vip = 11;
-            else
-                vip = 13;
-
-            if(gamePlayer.vip_lv < vip) {
-                NumUnit.prompts(LANSTR.error_16001);
+            // J123: bậc lấy từ server (this._tier), không tự chọn VIP_5 như trước.
+            var vip = Number(this._tier) || 0;
+            if(this._tier_state !== 1) {
+                NumUnit.prompts(this._tier_state === 2 ? LANSTR.error_14003 : LANSTR.error_16001);
                 return ;
             }
 
             // 领VIP礼包
             EventDispatcher.shared().addListener(SVRCMD.ReceiveVipGiftBag, function(cmd, data) {
                 Loading.remove();
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.ReceiveVipGiftBag);
                 var errorcode = pkgReader.getPkgError(data);
                 if (errorcode) {
                     return;
                 }
                 NumUnit.prompts(LANSTR.GiftView_receive);
-
-                if(vip == 5) {
-                    gamePlayer.had_vip5_gift = 1;
-                    this.updateGift();
-                } else if(vip == 9) {
-                    gamePlayer.had_vip9_gift = 1;
-                    this.updateGift();
-                } else if(vip == 11) {
-                    gamePlayer.had_vip11_gift = 1;
-                    this.updateGift();
-                } else {
-                    this.btn_get.setEnabled(false);
-                    if(cc.sys.isNative) {
-                        var s = cc.shaderCache.getProgram('gray_shader');
-                        this._txt_get.setShaderProgram(s);
-                    } else {
-                        this._txt_get.color = cc.color.GRAY;
-                    }
-                }
-
+                // Cờ chỉ để icon quà ở MainScene/DropMenu đọc như cũ; bậc kế tiếp HỎI LẠI server.
+                gamePlayer["had_vip" + vip + "_gift"] = 1;
+                this.loadVipGift();
             }, this);
             Loading.add();
             Netty.shared().sendPackage(SVRCMD.ReceiveVipGiftBag, [vip]);
