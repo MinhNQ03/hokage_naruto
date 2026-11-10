@@ -42,7 +42,7 @@ $*" \
   > "$out/$label.out" 2> "$out/$label.err" &
 npid=$!; over=0
 while kill -0 $npid 2>/dev/null; do
-  sleep 30
+  sleep 10   # 2026-11-10: 30 s ⇒ J135 vượt 8M thành 10M, J136 6M thành 8,3M; 10 s cho trần sát hơn
   read -r used calls mx < <(bash "$repo/work/tools/dsh/tokens.sh" "$label")
   if [ "$used" -ge "$budget" ]; then
     over=1; echo "VƯỢT NGÂN SÁCH: $used/$budget token, $calls lần gọi, ngữ cảnh max $mx ⇒ dừng job" >> "$out/$label.err"
