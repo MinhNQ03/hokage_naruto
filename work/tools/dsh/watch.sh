@@ -14,6 +14,9 @@ start=$(date +%s)
 sig() { { git rev-parse HEAD; git status --porcelain; git diff --stat; } 2>/dev/null | md5sum | cut -c1-12; }
 sig0=$(sig); sigt=$(date +%s)
 head0=$(git rev-parse HEAD); blocked0=$(grep -c "BLOCKED by dsh_guard" "$err" 2>/dev/null; true)
+# 2026-11-10 J135/J136: watcher chạy 5 s sau job, harness chưa lên ⇒ báo DONE nhầm, Claude stop_job giết 2 job đang chạy.
+# ⇒ chờ tối đa 90 s cho tiến trình job xuất hiện; chỉ sau khi đã thấy job mới được báo DONE.
+for _i in $(seq 1 45); do pgrep -f "$(pwd)/work/tools/dsh/headless.patch.yml" > /dev/null && break; sleep 2; done
 while true; do
   grep -qE "QUOTA|Insufficient Balance" "$err" 2>/dev/null && { echo "QUOTA $label: DeepSeek hết tiền — Claude làm thay"; tail -c 300 "$err"; exit 5; }
   pgrep -f "$(pwd)/work/tools/dsh/headless.patch.yml" > /dev/null || { echo "DONE $label"; exit 0; }
