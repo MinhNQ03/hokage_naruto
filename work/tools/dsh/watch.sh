@@ -34,6 +34,7 @@ while true; do
   if [ "$s1" != "$sig0" ]; then sig0=$s1; sigt=$now; fi
   # 2026-11-10 J124: Claude coi SPIN là báo nhầm, job lan man thêm ~4M token ⇒ SPIN TỰ GIẾT job, không chỉ báo.
   if [ $(( (now - sigt) / 60 )) -ge "$spin" ]; then echo "SPINNING $label: ${spin} phút log vẫn chạy mà code không đổi — có thể đã xong việc nhưng nói tiếp"; git log --oneline -3; tail -c 600 "$err"; bash "$(dirname "$0")/stop_job.sh" "$(basename "$(pwd)")" || true; echo "ĐÃ TỰ DỪNG $label (spin) — giữ nguyên diff/log để review"; exit 6; fi
-  if [ $(( (now - start) / 60 )) -ge "$maxmin" ]; then echo "OVERTIME $label: quá ${maxmin} phút"; git log --oneline -3; exit 7; fi
+  # 2026-11-10: người dùng đặt trần thời gian cứng ⇒ quá MAX_MIN là TỰ DỪNG job (như SPIN), không chỉ báo.
+  if [ $(( (now - start) / 60 )) -ge "$maxmin" ]; then echo "OVERTIME $label: quá ${maxmin} phút"; git log --oneline -3; bash "$(dirname "$0")/stop_job.sh" "$(basename "$(pwd)")" || true; echo "ĐÃ TỰ DỪNG $label (quá giờ) — giữ diff để review"; exit 7; fi
   sleep 30
 done
