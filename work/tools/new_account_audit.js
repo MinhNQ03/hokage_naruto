@@ -154,6 +154,23 @@ const RULES = {
     ctx.heroes = heroes;
     return bad;
   },
+  // J138: Boss liên server (server/cs_boss.js) — tài khoản mới CHƯA đánh trận nào: 0 lượt đã dùng,
+  // chưa có sát thương, chưa dùng ninja nào, chưa có hạng; dải cấp kẹp lên mốc mở (CS_ARENA_OPEN_LV
+  // = 70) và server luôn trả ĐỦ 9 dải (CrossBossMainView.js:113). Nội dung từng dải phụ thuộc người
+  // chơi khác nên KHÔNG kiểm ở đây (CrossBossRank nằm trong NOT_OWN).
+  CrossBossInfo: (d) => {
+    const bad = [];
+    if (Number(d.fightCount)) bad.push("fightCount=" + d.fightCount + " (kỳ vọng 0)");
+    if (Number(d.total_damage) !== -1) bad.push("total_damage=" + d.total_damage + " (kỳ vọng -1)");
+    if (String(d.join_hero_ids === undefined || d.join_hero_ids === null ? "" : d.join_hero_ids) !== "") {
+      bad.push("join_hero_ids=" + JSON.stringify(d.join_hero_ids) + " (kỳ vọng rỗng)");
+    }
+    if (Number(d.rank) !== -1) bad.push("rank=" + d.rank + " (kỳ vọng -1)");
+    if (Number(d.boss_lv) !== 70) bad.push("boss_lv=" + d.boss_lv + " (kỳ vọng 70)");
+    const n = Object.keys(d.all_ranks || {}).length;
+    if (n !== 9) bad.push("all_ranks có " + n + " dải (kỳ vọng 9)");
+    return bad;
+  },
   // Vĩ thú: tài khoản mới KHÔNG có con nào (beast.md: mở bằng 20/40/…/180 hồn của chính ninja).
   BeastInfo: (d) => (emptyObj(d.Beasts) ? [] : ["Beasts=" + JSON.stringify(d.Beasts).slice(0, 300) + " (kỳ vọng rỗng)"]),
   Beast: (d) => (emptyArr(d.beast) ? [] : ["beast=" + JSON.stringify(d.beast).slice(0, 300) + " (kỳ vọng rỗng)"]),
@@ -406,7 +423,7 @@ const NOT_OWN = {
     "LimitedArenaOpponents", "LimitedArenaRank", "LimitedArenaHistory", "LimitedArenaPlayerInfo",
     "ArenaFightHistory", "ArenaFightHistoryInfo", "MatchFighters",
     "CrossArenaAllRankInfo", "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaRank",
-    "CrossBossInfo", "CrossBossRank", "CrossDarkArenaAllRankInfo", "CrossDarkArenaFightHistory",
+    "CrossBossRank", "CrossDarkArenaAllRankInfo", "CrossDarkArenaFightHistory",
     "CrossDarkArenaFightHistoryInfo", "CrossDarkArenaRank", "CrossMatcDarkhFighters", "CrossMatchArenaFighters",
     "CrossPlayerArenaInfo", "CrossPlayerDarkArenaInfo", "CrossReceiceDarkArenaRecordPoint", "CsGroupRank", "CsGroupSeasonRank", "DarkArenaFightHistory",
     "DarkArenaFightHistoryInfo", "DarkArenaRank", "GroupRank", "LuckyInfo", "MatcDarkhFighters",
