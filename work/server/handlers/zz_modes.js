@@ -196,7 +196,17 @@ function dropFromBox(boxId) {
   const total = pool.reduce((a, r) => a + (r.weight || 1), 0);
   let roll = Math.random() * total;
   const r = pool.find((x) => (roll -= (x.weight || 1)) < 0) || pool[0];
-  return { type: r.type, item_id: r.item_id, amount: r.amount || 1 };
+  // `box_id` đi kèm món: client ExpeditionBoxView.js:43-75 gộp `items[]` theo box_id và vẽ MỖI box_id
+  // một ô ⇒ thiếu box_id thì các món của rương khác bị gộp chung thành 1 ô.
+  return { type: r.type, item_id: r.item_id, amount: r.amount || 1, box_id: Number(boxId) };
+}
+// Bội số VIP cho thưởng Tranh Bá. Nguồn: client ShopStone.js:867 (khối VIP9, chữ " 100%") và :907
+// (khối VIP11, chữ " 200%") với nhãn LANSTR.ShopStone_zhengbareward = "忍界争霸宝箱奖励增加" (tăng
+// thưởng RƯƠNG Tranh Bá) ⇒ VIP ≥ 9 ×2, VIP ≥ 11 ×3, áp cho MỌI món rương (vàng, mảnh, hồn, điểm,
+// trang bị = số lượng).
+function ninjaBoxMulti() {
+  const vip = Number(S.attr && S.attr.vip_lv) || 0;
+  return vip >= 11 ? 3 : vip >= 9 ? 2 : 1;
 }
 function ninjaWaveDrops(waveNo) {
   const ch = ninjaChapterOf(waveNo, ninja().difficult);
@@ -206,17 +216,23 @@ function ninjaWaveDrops(waveNo) {
   const boxes = S.chapterBoxes(chapterId).filter((r) => Number(r.difficulty) === Number(ch.difficult)
     && (dropsByBox[Number(r.box_id)] || []).length);
   if (!boxes.length) return [];
+  // Mở rương đợt = mở TẤT CẢ dòng chapter_box của ải: ải 1 Dễ = 2 rương (vàng 5.000 + 1 trang bị);
+  // ải chia hết 3 = 4 rương (thêm hồn ninja + điểm Tranh Bá) — game_spec/tranh_ba.md:80-87.
+  // Client ExpeditionBoxView.js:43-75 nhận items[] NHIỀU món, gộp theo box_id, vẽ MỖI RƯƠNG một ô
+  // (vàng xếp đầu) ⇒ mỗi rương bốc ≥ 1 món theo weight trong `box_drop` của CHÍNH rương đó.
+  // `min_box_drop`/`max_box_drop` = SỐ MÓN MỖI RƯƠNG (mọi ải Tranh Bá = 1/1), KHÔNG phải số rương.
   const min = Math.max(1, Number(ch.min_box_drop) || 1);
   const max = Math.max(min, Number(ch.max_box_drop) || min);
-  // Số rương nằm trong [min_box_drop, max_box_drop] (mọi ải Tranh Bá = 1/1), chọn rương theo weight.
-  const total = boxes.reduce((a, r) => a + (Number(r.weight) || 0), 0);
-  const n = min + Math.floor(Math.random() * (max - min + 1));
+  const multi = ninjaBoxMulti();
   const out = [];
-  for (let i = 0; i < n; i++) {
-    let roll = Math.random() * total;
-    const box = boxes.find((r) => (roll -= Number(r.weight) || 0) < 0) || boxes[boxes.length - 1];
-    const one = dropFromBox(Number(box.box_id));
-    if (one) out.push(one);
+  for (const box of boxes) {
+    const n = min + Math.floor(Math.random() * (max - min + 1));
+    for (let i = 0; i < n; i++) {
+      const one = dropFromBox(Number(box.box_id));
+      if (!one) continue;
+      one.amount = (Number(one.amount) || 1) * multi;
+      out.push(one);
+    }
   }
   return out;
 }

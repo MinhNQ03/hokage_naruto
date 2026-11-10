@@ -87,8 +87,19 @@ const openWave = (d, w) => {
 const easy = openWave(1, 1);
 const easyCh = chapterOf(1, 1);
 const easyItems = itemsOf(easyCh);
-check(!easy.error && easy.items.length === 1,
-  "Dễ đợt 1: mở rương ra đúng [min_box_drop,max_box_drop] = 1 món (được " + ((easy.items || []).length) + ")");
+// Luật (game_spec/tranh_ba.md:80-87 + client ExpeditionBoxView.js:43-75): mở rương đợt = mở TẤT CẢ
+// dòng chapter_box của ải, MỖI rương 1 món (min/max_box_drop 1/1 = số món mỗi rương), mỗi món có
+// box_id để client vẽ mỗi rương một ô.
+const easyBoxes = boxesOf(easyCh).map((r) => Number(r.box_id));
+const easyOutBoxes = new Set((easy.items || []).map((r) => Number(r.box_id)));
+check(!easy.error && (easy.items || []).length === easyBoxes.length,
+  "Dễ đợt 1: mở rương ra đủ " + easyBoxes.length + " món = số rương chapter_box của ải (được " + ((easy.items || []).length) + ")");
+// Đối chứng âm: code cũ bốc 1 rương ngẫu nhiên ⇒ chỉ 1 món (thiếu rương thứ 2), phép kiểm trên đỏ.
+check(easyBoxes.length === 2 && (easy.items || []).length !== 1,
+  "đối chứng âm: code cũ chỉ trả 1 món (1 rương ngẫu nhiên) — nay phải khác 1 (được " + ((easy.items || []).length) + ")");
+check(easyOutBoxes.size === (easy.items || []).length && easyBoxes.every((b) => easyOutBoxes.has(b)),
+  "Dễ đợt 1: mỗi món kèm box_id khác nhau, đúng các rương " + JSON.stringify(easyBoxes)
+  + " (nhận " + JSON.stringify([...easyOutBoxes]) + ")");
 const offEasy = (easy.items || []).filter((r) => !easyItems.has(r.type + ":" + r.item_id));
 check(offEasy.length === 0, "Dễ đợt 1: mọi món thuộc chapter_box của ải " + easyCh + " (ngoài: " + JSON.stringify(offEasy) + ")");
 
@@ -102,6 +113,40 @@ const wantBag = (easy.items || []).filter((r) => BAG_TYPES.includes(Number(r.typ
 check(easy.gold === wantGold && easy.point === wantPoint,
   "Dễ đợt 1: vàng +" + easy.gold + " (quà " + wantGold + "), điểm Tranh Bá +" + easy.point + " (quà " + wantPoint + ")");
 check(easy.bag === wantBag, "Dễ đợt 1: túi +" + easy.bag + " món, khớp " + wantBag + " món quà không phải tiền tệ");
+
+// ---- 4b. Đợt 3 (ải chia hết 3) = 4 rương: vàng + trang bị + hồn ninja + 50 điểm Tranh Bá
+// (game_spec/tranh_ba.md:83-85; `chapter_box` 60031/60032/60033/60034).
+const w3 = openWave(1, 3);
+const w3Ch = chapterOf(1, 3);
+const w3Boxes = boxesOf(w3Ch).map((r) => Number(r.box_id));
+const w3OutBoxes = new Set((w3.items || []).map((r) => Number(r.box_id)));
+check(!w3.error && (w3.items || []).length === w3Boxes.length && w3Boxes.length === 4,
+  "Dễ đợt 3: mở đủ 4 món = 4 rương " + JSON.stringify(w3Boxes) + " (được " + ((w3.items || []).length) + ")");
+check(w3OutBoxes.size === w3Boxes.length && w3Boxes.every((b) => w3OutBoxes.has(b)),
+  "Dễ đợt 3: box_id mỗi món khác nhau, đúng 4 rương (nhận " + JSON.stringify([...w3OutBoxes]) + ")");
+const w3PointRows = (w3.items || []).filter((r) => Number(r.type) === 8);
+const w3PointSum = w3PointRows.reduce((a, r) => a + (Number(r.amount) || 1), 0);
+check(w3PointRows.length === 1 && w3.point === w3PointSum && w3PointSum === 50,
+  "Dễ đợt 3: có món type 8 (điểm Tranh Bá) và player_attr.ninja_point +" + w3.point + " = tổng quà " + w3PointSum);
+
+// ---- 4c. Bội số VIP: client ShopStone.js:867 (VIP9 " 100%") / :907 (VIP11 " 200%"), nhãn
+// LANSTR.ShopStone_zhengbareward = tăng thưởng RƯƠNG Tranh Bá ⇒ VIP ≥9 ×2, VIP ≥11 ×3 cho MỌI món.
+const cfgAmount = (boxId, type, itemId) => {
+  const row = (boxPool[boxId] || []).find((r) => Number(r.type) === Number(type) && Number(r.item_id) === Number(itemId));
+  return row ? Number(row.amount) || 1 : 1;
+};
+S.attr.vip_lv = 0;
+const vip0 = openWave(1, 1);
+S.attr.vip_lv = 10;
+const vip10 = openWave(1, 1);
+S.attr.vip_lv = 0;
+const bad10 = (vip10.items || []).filter((r) => Number(r.amount) !== cfgAmount(Number(r.box_id), r.type, r.item_id) * 2);
+check((vip10.items || []).length === 2 && bad10.length === 0,
+  "VIP10 đợt 1: mỗi món ×2 so config (sai: " + JSON.stringify(bad10) + ")");
+check(vip0.gold === 5000 && vip10.gold === 10000,
+  "VIP10: vàng rương đợt 1 +" + vip10.gold + " = 2× VIP0 +" + vip0.gold);
+check(vip10.bag === vip0.bag * 2 && vip0.bag > 0,
+  "VIP10: túi +" + vip10.bag + " món = 2× VIP0 +" + vip0.bag + " (từng món cũng ×2)");
 
 // ---- 5. Đối chứng âm: độ khó Dễ KHÔNG được ra rương/món của độ khó Khó
 const hardItems = itemsOf(chapterOf(3, 1));
