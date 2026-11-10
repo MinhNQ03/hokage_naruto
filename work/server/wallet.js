@@ -1,0 +1,261 @@
+// J135 — VÍ $ ẢO của người chơi (nạp qua chuyển khoản ngân hàng + mua gói bằng ví).
+//
+// NGUỒN (người dùng chốt 10/11): 1.000 VND = 4$ ví. Thẻ giá VND cố định; gói lẻ giữ giá $
+// ConfigData goods.price (cent) / 100. need_vnd = ceil(usd × 1000 / 4).
+//   · thẻ (3101-3105): giá VND cố định bên dưới, usd = VND × 4 / 1000;
+//   · gói lẻ (1001-1007, 3001-3007): usd = goods.price / 100.
+//
+// Ví nằm trong `characters.data.misc.wallet` = {balance, log[]} — balance là $ (2 chữ số thập phân),
+// log = [{t, usd, vnd, goods_id, kind, balance}] (một dòng/1 lần cộng hoặc trừ).
+//
+// Cùng MỘT chủ ghi với admin: nhân vật offline ghi thẳng `characters.data` (admin/api/rechargephoto.js),
+// online đi qua delta kind 'wallet' của admin_notify.applyDeltas — cả hai gọi hàm ở file này.
+const { pool } = require("./db/config");
+const S = require("./state");
+const GIFTS = require("./recharge_gifts");
+const E = require("./errors").E;
+
+const RATE_VND = 1000;
+const RATE_USD = 4;
+
+// Giá VND cố định của thẻ (người dùng chốt 10/11). Không suy từ goods.price: client bán thẻ bằng
+// VND, còn goods.price là giá cent USD của kênh SDK cũ.
+const CARD_VND = { 3101: 30000, 3102: 100000, 3103: 50000, 3104: 30000, 3105: 50000 };
+const CARD_IDS = Object.keys(CARD_VND).map(Number);
+
+// Cấu hình nhận chuyển khoản của admin (server_state server_id 0). Không ghi cứng trong code.
+const STATE_SERVER = 0;
+const STATE_NAME = "walletCfg";
+const DEFAULT_BANK = "TPB"; // ngân hàng mặc định của form admin khi chưa cấu hình
+
+const round2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+const usdCents = (usd) => Math.round((Number(usd) || 0) * 100);
+const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+// ---------- ví trong state ----------
+function walletOf(st, create) {
+  if (!st) return null;
+  const misc = st.misc || (st.misc = {});
+  let w = misc.wallet;
+  if ((!w || typeof w !== "object") && create) w = misc.wallet = { balance: 0, log: [] };
+  return w && typeof w === "object" ? w : null;
+}
+
+function balanceOf(st) {
+  const w = walletOf(st, false);
+  return round2(n(w && w.balance));
+}
+
+const centsOf = (st) => Math.round(balanceOf(st) * 100);
+
+function setCents(st, cents, entry) {
+  const w = walletOf(st, true);
+  w.balance = Math.max(0, Math.round(n(cents))) / 100;
+  if (!Array.isArray(w.log)) w.log = [];
+  if (entry) {
+    const row = { t: Math.floor(n(entry.t) || Date.now() / 1000), usd: round2(entry.usd), balance: w.balance };
+    if (entry.vnd !== undefined) row.vnd = Math.round(n(entry.vnd));
+    if (entry.goods_id) row.goods_id = Number(entry.goods_id);
+    row.kind = String(entry.kind || "other");
+    w.log.push(row);
+    // Giữ sổ gọn: 200 dòng gần nhất là quá đủ cho màn ví + đối chiếu.
+    if (w.log.length > 200) w.log.splice(0, w.log.length - 200);
+  }
+  return w.balance;
+}
+
+// Tháng DƯƠNG LỊCH giờ VN (UTC+7, không DST) của một thời điểm giây.
+const VN_OFFSET = 7 * 3600;
+function monthVN(ts) {
+  const s = Math.floor(n(ts) || Date.now() / 1000);
+  return new Date((s + VN_OFFSET) * 1000).toISOString().slice(0, 7);
+}
+
+// Đã mua thẻ `goodsId` trong tháng này chưa (mỗi tài khoản mỗi THẺ 1 lần/tháng dương lịch).
+function cardBoughtThisMonth(st, goodsId, now) {
+  const w = walletOf(st, false);
+  const log = Array.isArray(w && w.log) ? w.log : [];
+  const month = monthVN(now);
+  const id = Number(goodsId);
+  return log.some((e) => n(e && e.goods_id) === id && monthVN(e.t) === month);
+}
+
+// ---------- giá ----------
+function goodsRow(goodsId) {
+  const id = Number(goodsId);
+  return (S.CONFIG.goods || []).find((g) => Number(g.id) === id) || null;
+}
+
+function dropRows(goodsId) {
+  const id = Number(goodsId);
+  return (S.CONFIG.goods_drop || [])
+    .filter((r) => Number(r.goods_id) === id)
+    .map((r) => ({ type: Number(r.type), item_id: Number(r.target_id) || 0, amount: Number(r.amount) || 0 }));
+}
+
+const needVndOf = (usd) => Math.ceil((usdCents(usd) * RATE_VND) / (RATE_USD * 100));
+
+// Giá một gói: {kind:'card'|'goods', usd, need_vnd, vnd} hoặc null nếu id không bán được.
+function priceOf(goodsId) {
+  const id = Number(goodsId);
+  if (!id) return null;
+  if (CARD_VND[id]) {
+    const vnd = CARD_VND[id];
+    const usd = round2((vnd * RATE_USD) / RATE_VND);
+    return { kind: "card", goods_id: id, usd, vnd, need_vnd: needVndOf(usd) };
+  }
+  const g = goodsRow(id);
+  if (!g) return null;
+  const usd = round2(n(g.price) / 100);
+  if (!usd) return null;
+  return { kind: "goods", goods_id: id, usd, vnd: needVndOf(usd), need_vnd: needVndOf(usd) };
+}
+
+// ---------- cấu hình nhận chuyển khoản (server_state) ----------
+const cfgOf = (data) => ({
+  bank: String((data && data.bank) || "").trim().toUpperCase(),
+  account: String((data && data.account) || "").trim(),
+  account_name: String((data && (data.account_name || data.accountName)) || "").trim(),
+});
+
+let cfgCache = null;
+let cfgAt = 0;
+let cfgPromise = null;
+
+async function readCfg() {
+  const { rows } = await pool.query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2",
+    [STATE_SERVER, STATE_NAME]);
+  return Object.assign({ present: !!rows[0] }, cfgOf(rows[0] && rows[0].data));
+}
+
+// Cấu hình dùng được ngay trong handler: cache 5 s (admin sửa xong thì lệnh sau đã thấy).
+function loadCfg(force) {
+  const now = Date.now();
+  if (!force && cfgCache && now - cfgAt < 5000) return Promise.resolve(cfgCache);
+  if (cfgPromise) return cfgPromise;
+  cfgPromise = readCfg()
+    .then((c) => { cfgCache = c; cfgAt = Date.now(); cfgPromise = null; return c; })
+    .catch((e) => { cfgPromise = null; throw e; });
+  return cfgPromise;
+}
+function cfgNow() { return cfgCache || cfgOf({}); }
+
+// Cú pháp chuyển khoản: "NR<character_id> <tên đăng nhập> S<server_id>".
+function contentOf(st) {
+  const p = (st && st.player) || {};
+  return "NR" + n(p.id) + " " + String(p.user_name || "") + " S" + n(st && st.server_id);
+}
+
+function qrUrl(cfg, needVnd, content) {
+  const c = cfg || {};
+  if (!c.bank || !c.account) return ""; // chưa cấu hình ⇒ client tự nhập tay
+  const base = "https://img.vietqr.io/image/" + c.bank + "-" + c.account + "-compact2.png";
+  let url = base + "?amount=" + Math.round(n(needVnd)) + "&addInfo=" + encodeURIComponent(String(content || ""));
+  if (c.account_name) url += "&accountName=" + encodeURIComponent(c.account_name);
+  return url;
+}
+
+// ---------- trao quà gói (dùng chung bảng goods_drop, không chép số) ----------
+function rewardsOf(goodsId) {
+  return dropRows(goodsId).filter((r) => r.amount || r.type === 14)
+    .map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount }));
+}
+
+// Trao quà vào state: kim cương cộng thẳng; thẻ (11/12/16/17 = số NGÀY, 14 = trọn đời) cộng vào
+// card_time/is_card_forever — đúng hai trường client đọc (baseModel/Player.js:37-38); vật phẩm thì
+// vào túi. Trả lại danh sách quà đã trao cho reply CreateOrder.
+function grantToState(st, goodsId) {
+  const rewards = rewardsOf(goodsId);
+  const p = [];
+  for (const r of rewards) {
+    if (r.type === 5) { st.attr.stone = n(st.attr.stone) + r.amount; p.push("stone"); }
+    else if (r.type === 11 || r.type === 12 || r.type === 16 || r.type === 17) {
+      st.attr.card_time = n(st.attr.card_time) + r.amount * 86400; p.push("card_time");
+    } else if (r.type === 14) { st.attr.is_card_forever = 1; p.push("is_card_forever"); }
+    else if ((r.type === 1 || r.type === 15) && r.item_id) { S.addItem(r.item_id, r.amount); p.push("item"); }
+  }
+  if (p.length) st.push("PlayerAttr", st.attr); // client cập nhật ngay không cần mở lại màn
+  return rewards;
+}
+
+// ---------- ghi đơn nạp bằng ví (DB) ----------
+// Dùng đúng bảng recharge_orders như admin cấp tay; `raw` giữ đường thanh toán của đơn.
+async function recordOrder(opts) {
+  const o = opts || {};
+  const raw = {
+    source: "wallet", goods_id: n(o.goods_id), usd: round2(o.usd), vnd: n(o.vnd),
+    balance_after: round2(o.balance), rewards_of: "goods_drop",
+  };
+  const { rows } = await pool.query(
+    `INSERT INTO recharge_orders (account_id, package_id, status, paid_at, raw)
+     VALUES ($1, $2, 'paid', now(), $3::jsonb) RETURNING id, paid_at`,
+    [o.account_id, n(o.goods_id), JSON.stringify(raw)]
+  );
+  return { order_id: Number(rows[0].id), paid_at: rows[0].paid_at };
+}
+
+// Ghi nhận một lần vừa trừ ví mua gói vào sổ nạp (quà nạp đầu + sự kiện Tổng nạp đọc chúng).
+function notePaid(st, usd, at) {
+  GIFTS.setRechargeCount(st, GIFTS.rechargeCountOf(st) + 1);
+  GIFTS.appendRechargeLog(st, Math.max(0, Math.floor(n(usd))), at);
+}
+
+// Đơn mua bằng ví đã quyết định xong (đủ tiền): trả context để handler trao quà + trả data.
+async function prepare(st, goodsId) {
+  const price = priceOf(goodsId);
+  const cfg = await loadCfg().catch(() => cfgNow());
+  return { price, cfg, drops: price ? dropRows(goodsId) : [] };
+}
+
+// Tạo đơn: đủ tiền ⇒ trừ ví + trao quà + ghi đơn/sổ nạp; thiếu ⇒ trả cú pháp CK + QR, KHÔNG lỗi.
+// HÀM ĐỒNG BỘ (state RAM) — handler phải gọi nó trong `done`, sau khi index.js đã chụp `cap2`; nếu
+// sửa state trước `done` thì snapshot cuối trùng state hiện tại và index.js coi như "không đổi" ⇒
+// mất lần ghi DB (T5b: state đổi sau reply).
+function createOrder(st, goodsId, opts) {
+  const o = opts || {};
+  const price = priceOf(goodsId);
+  if (!price) return E.invalidMsg("Gói này không bán bằng ví");
+  if (price.kind === "card" && cardBoughtThisMonth(st, goodsId, o.now)) {
+    return E.invalidMsg("Gói này mỗi tháng chỉ mua được 1 lần");
+  }
+  const content = contentOf(st);
+  const balance = balanceOf(st);
+  const cents = centsOf(st);
+  const need = usdCents(price.usd);
+  if (cents < need) {
+    return {
+      paid: 0, balance, price_usd: price.usd, need_vnd: price.need_vnd,
+      content, qr_url: qrUrl(o.cfg || cfgNow(), price.need_vnd, content),
+    };
+  }
+  const at = Math.floor(n(o.now) || Date.now() / 1000);
+  const after = setCents(st, cents - need, {
+    t: at, usd: -price.usd, vnd: -price.vnd, goods_id: goodsId, kind: "buy",
+  });
+  const rewards = grantToState(st, goodsId);
+  notePaid(st, price.usd, at);
+  // Client chờ push này để hiện thông báo nạp thành công (Command.js:336 → MainScene toast).
+  st.push("RechargeSuccess", { balance: after, goods_id: Number(goodsId), usd: price.usd });
+  // Ghi đơn nạp là việc của DB, không được làm hỏng lệnh người chơi đã thấy thành công.
+  recordOrder({
+    account_id: n(st.player && st.player.user_id), goods_id: goodsId,
+    usd: price.usd, vnd: price.vnd, balance: after,
+  }).catch(() => null);
+  return {
+    paid: 1, balance: after, price_usd: price.usd, goods_id: Number(goodsId),
+    rewards, content, qr_url: "", rate_text: rateText(),
+  };
+}
+
+const rateText = () => "1.000 VND = 4$";
+
+function walletInfo(st) {
+  return { balance: balanceOf(st), content: contentOf(st), rate_text: rateText() };
+}
+
+module.exports = {
+  RATE_VND, RATE_USD, CARD_VND, CARD_IDS, STATE_SERVER, STATE_NAME, DEFAULT_BANK,
+  round2, usdCents, monthVN, walletOf, balanceOf, centsOf, setCents, cardBoughtThisMonth,
+  priceOf, needVndOf, readCfg, loadCfg, cfgNow, cfgOf, contentOf, qrUrl, rateText,
+  rewardsOf, grantToState, recordOrder, notePaid, prepare, createOrder, walletInfo,
+};

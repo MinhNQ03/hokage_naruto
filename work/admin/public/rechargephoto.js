@@ -1,0 +1,176 @@
+// J135 — trang "Nạp qua ảnh CK": cấu hình tài khoản nhận chuyển khoản + xác nhận ảnh CK để cộng $ vào ví.
+//
+// Luật/đơn vị nằm ở server (`server/wallet.js`, `admin/api/rechargephoto.js`): 1.000 VND = 4$,
+// nội dung CK "NR<character_id> <tên đăng nhập> S<server_id>", trùng ảnh/nội dung ⇒ từ chối.
+// Trang này chỉ gửi dữ liệu; ảnh được thu nhỏ trong trình duyệt để vừa giới hạn 256 KB của console.
+"use strict";
+
+const RP = { cfg: null, file: null, items: [], total: 0 };
+
+async function pageRechargePhoto(meta) {
+  $("#content").innerHTML = head(meta) +
+    '<div class="card" id="rp-cfg">Đang tải cấu hình…</div>' +
+    '<div class="card" id="rp-form" style="margin-top:14px">Đang tải…</div>' +
+    '<div class="card" id="rp-list" style="margin-top:14px">Đang tải lịch sử…</div>';
+  await Promise.all([rpLoadCfg(), rpLoadList()]);
+}
+
+function rpCanWrite() { return !!(state.admin && state.admin.role !== "viewer"); }
+
+async function rpLoadCfg() {
+  try {
+    const d = await api("/api/rechargephoto/cfg");
+    RP.cfg = d;
+    rpRenderCfg();
+    rpRenderForm();
+  } catch (e) {
+    $("#rp-cfg").innerHTML = '<p class="muted">Lỗi đọc cấu hình: ' + esc(e.message) + "</p>";
+  }
+}
+
+function rpRenderCfg() {
+  const c = RP.cfg || {};
+  const can = rpCanWrite();
+  const dis = can ? "" : " disabled";
+  $("#rp-cfg").innerHTML =
+    "<h3>Tài khoản nhận chuyển khoản</h3>" +
+    '<p class="muted">Ngân hàng/tài khoản ở đây dựng mã QR cho người chơi (VietQR). Chưa cấu hình ⇒ máy chủ trả ' +
+    "mã QR rỗng, người chơi chỉ thấy nội dung CK để chuyển tay.</p>" +
+    '<div class="row"><label>Ngân hàng (mã VietQR)</label> <input id="rp-bank" value="' + esc(c.bank || c.default_bank || "TPB") + '"' + dis + '></div>' +
+    '<div class="row"><label>Số tài khoản</label> <input id="rp-account" value="' + esc(c.account || "") + '"' + dis + '></div>' +
+    '<div class="row"><label>Tên chủ tài khoản</label> <input id="rp-name" value="' + esc(c.account_name || "") + '"' + dis + ' style="min-width:280px"></div>' +
+    '<div class="row"><label>Lý do sửa (bắt buộc)</label> <input id="rp-cfg-reason" placeholder="vd: đổi sang TK công ty"' + dis + ' style="min-width:320px"></div>' +
+    (can ? '<button class="btn btn-primary" id="rp-save-cfg">Lưu cấu hình</button>' : '<p class="muted">Tài khoản chỉ xem.</p>') +
+    '<p class="muted">' + (c.configured ? "Đang dùng: " + esc(c.bank) + " · " + esc(c.account) : "Chưa cấu hình tài khoản nhận tiền.") + "</p>";
+  if (!can) return;
+  $("#rp-save-cfg").addEventListener("click", async () => {
+    try {
+      const d = await api("/api/rechargephoto/cfg", {
+        method: "POST",
+        body: {
+          bank: $("#rp-bank").value, account: $("#rp-account").value,
+          account_name: $("#rp-name").value, reason: $("#rp-cfg-reason").value,
+        },
+      });
+      RP.cfg = d;
+      toast("Đã lưu cấu hình nhận chuyển khoản");
+      rpRenderCfg();
+      rpRenderForm();
+    } catch (e) { toast(e.message, true); }
+  });
+}
+
+function rpRenderForm() {
+  const can = rpCanWrite();
+  const rate = "1.000 VND = 4$";
+  $("#rp-form").innerHTML =
+    "<h3>Xác nhận ảnh chuyển khoản</h3>" +
+    '<p class="muted">Tỉ lệ: <b>' + rate + "</b>. Nội dung CK phải đúng cú pháp " +
+    '<span class="mono">NR&lt;id&gt; &lt;tên đăng nhập&gt; S&lt;server&gt;</span> và khớp ĐÚNG MỘT nhân vật.</p>' +
+    "<div class='row'><label>Ảnh chụp CK</label> <input type='file' id='rp-file' accept='image/png,image/jpeg,image/webp'" + (can ? "" : " disabled") + "></div>" +
+    '<div class="row"><label>Nội dung CK</label> <input id="rp-content" placeholder="NR12345 ten_dang_nhap S1" style="min-width:340px"' + (can ? "" : " disabled") + "></div>" +
+    '<div class="row"><label>Số tiền (VND)</label> <input id="rp-amount" type="number" min="1000" step="1000" placeholder="30000"' + (can ? "" : " disabled") + "></div>" +
+    '<div class="row"><label>Lý do (bắt buộc)</label> <input id="rp-reason" placeholder="vd: khách CK 30.000đ lúc 21:05"' + (can ? "" : " disabled") + ' style="min-width:320px"></div>' +
+    (can ? '<button class="btn btn-primary" id="rp-go">Cộng $ vào ví</button>' : '<p class="muted">Tài khoản chỉ xem.</p>') +
+    '<div id="rp-result"></div>';
+  if (!can) return;
+  $("#rp-file").addEventListener("change", (ev) => { RP.file = (ev.target.files || [])[0] || null; });
+  $("#rp-go").addEventListener("click", rpSubmit);
+}
+
+// Ảnh chụp điện thoại thường > 256 KB (giới hạn body của console): thu nhỏ bằng canvas trước khi gửi.
+function rpShrink(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error("Không đọc được file ảnh"));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("File không phải ảnh"));
+      img.onload = () => {
+        const max = 1400;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(img.width * scale));
+        cv.height = Math.max(1, Math.round(img.height * scale));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        let q = 0.82;
+        let url = cv.toDataURL("image/jpeg", q);
+        while (url.length > 170 * 1024 && q > 0.35) {
+          q -= 0.12;
+          url = cv.toDataURL("image/jpeg", q);
+        }
+        resolve(url);
+      };
+      img.src = String(fr.result || "");
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+async function rpSubmit() {
+  const btn = $("#rp-go");
+  const reason = $("#rp-reason").value.trim();
+  if (!RP.file) return toast("Chưa chọn ảnh chuyển khoản", true);
+  if (!reason) return toast("Bắt buộc nhập lý do", true);
+  btn.disabled = true;
+  $("#rp-result").innerHTML = '<p class="muted">Đang gửi…</p>';
+  try {
+    const image = await rpShrink(RP.file);
+    const d = await api("/api/rechargephoto", {
+      method: "POST",
+      body: {
+        image_base64: image, content: $("#rp-content").value,
+        amount_vnd: Number($("#rp-amount").value), reason,
+      },
+    });
+    const it = d.item;
+    $("#rp-result").innerHTML = '<p class="ok">Đã cộng <b>' + esc(it.usd) + "$</b> cho " + esc(it.character.name) +
+      " (#" + it.character.id + " · " + esc(it.character.username) + " S" + it.character.server_id + ") — ví còn <b>" +
+      esc(it.balance) + "$</b>. " + (it.mode === "queued" ? "Nhân vật đang online: game sẽ áp ngay." : "Nhân vật offline: đã ghi thẳng DB.") + "</p>";
+    toast("Đã nạp " + it.amount_vnd + " VND = " + it.usd + "$");
+    $("#rp-content").value = "";
+    $("#rp-amount").value = "";
+    $("#rp-reason").value = "";
+    $("#rp-file").value = "";
+    RP.file = null;
+    await rpLoadList();
+  } catch (e) {
+    $("#rp-result").innerHTML = '<p class="bad">' + esc(e.message) + "</p>";
+    toast(e.message, true);
+  } finally { btn.disabled = false; }
+}
+
+async function rpLoadList() {
+  try {
+    const d = await api("/api/rechargephoto?limit=50");
+    RP.items = d.items || [];
+    RP.total = d.total || 0;
+    rpRenderList();
+  } catch (e) {
+    $("#rp-list").innerHTML = '<p class="muted">Lỗi đọc lịch sử: ' + esc(e.message) + "</p>";
+  }
+}
+
+function rpRenderList() {
+  const rows = RP.items.map((r) =>
+    "<tr><td class='mono'>#" + r.id + "</td><td>" + esc(dt(r.created_at)) + "</td>" +
+    "<td>" + esc(r.character_name || "?") + " <small class='mono'>#" + r.character_id + "</small><br><small class='muted'>" +
+    esc(r.username || "") + " S" + r.server_id + "</small></td>" +
+    "<td class='mono'>" + esc(r.content) + "</td>" +
+    "<td class='mono'>" + fmt(r.amount_vnd) + " VND</td>" +
+    "<td class='mono'>+" + esc(r.usd) + "$</td>" +
+    "<td>" + (r.mode === "queued" ? "chờ online" : "offline") + "</td>" +
+    "<td><small class='mono'>" + esc(String(r.sha256).slice(0, 12)) + "</small><br><small class='muted'>" + esc(r.reason || "") +
+    (r.admin_username ? " · GM " + esc(r.admin_username) : "") + "</small></td></tr>").join("");
+  $("#rp-list").innerHTML =
+    "<h3>Lịch sử nạp qua ảnh <small class='muted'>(" + RP.total + ")</small></h3>" +
+    (RP.items.length
+      ? "<table><thead><tr><th>Đơn</th><th>Lúc</th><th>Nhân vật</th><th>Nội dung CK</th><th>Số tiền</th><th>Ví +</th><th>Kiểu</th><th>Ảnh / lý do</th></tr></thead><tbody>" + rows + "</tbody></table>"
+      : "<p class='muted'>Chưa có đơn nạp qua ảnh nào.</p>");
+}
+
+if (typeof window !== "undefined") {
+  window.T7B_PAGES = window.T7B_PAGES || {};
+  window.T7B_PAGES.rechargephoto = pageRechargePhoto;
+}
+if (typeof module !== "undefined") module.exports = { RP, rpShrink };

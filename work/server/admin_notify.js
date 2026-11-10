@@ -28,6 +28,9 @@ const BP = require("./battlepass_state");
 const ACTIVITY = require("./activity_store");
 // T12h: bộ đếm nạp thành công (misc.recharge) — hình dạng + cách đọc/ghi do recharge_gifts.js giữ.
 const GIFTS = require("./recharge_gifts");
+// J135: ví $ ảo (misc.wallet) — admin nạp qua ảnh CK cho nhân vật ONLINE đi qua delta kind 'wallet'
+// (đơn vị delta = CENT, để không mất số lẻ khi cộng/trừ); offline admin ghi thẳng characters.data.
+const WALLET = require("./wallet");
 // #160: điểm kỹ năng (misc.skillPts) — cùng hàm với handler game (handlers/zz_hero.js), GM sửa điểm
 // trên nhân vật đang online áp qua đây.
 const SKILL = require("./skill_points");
@@ -160,6 +163,16 @@ function applyDeltas(characterId, deltas, meta) {
       ok.push({ d, counterKey, before, after });
       continue;
     }
+    // J135: ví $ ảo. `delta` là CENT (số nguyên) của số $ cần cộng/trừ.
+    if (d.kind === "wallet") {
+      const delta = n(d.delta);
+      if (!delta) { rejected.push({ d, why: "thiếu số tiền ví" }); continue; }
+      const before = WALLET.centsOf(st);
+      const after = before + delta;
+      if (after < 0) { rejected.push({ d, why: "ví chỉ còn " + (before / 100) + "$, không trừ được " + (-delta / 100) + "$" }); continue; }
+      ok.push({ d, walletDelta: delta, before, after });
+      continue;
+    }
     // J78 (#154): bí kíp Học viện — thêm bằng addSecret (push Secret ngay), bớt bằng chọn đúng bản ghi
     // chưa khảm rồi xoá + push DeleteSecret. Bản đang khảm không bao giờ bị xoá; thiếu thì TỪ CHỐI
     // nguyên mục và báo còn bao nhiêu bản bớt được.
@@ -226,6 +239,12 @@ function applyDeltas(characterId, deltas, meta) {
   persist.editOther(characterId, "admin_adjust", meta.params, (other) => {
     for (const x of ok) {
       if (x.field) other.attr[x.field] = x.after;
+      else if (x.walletDelta !== undefined) {
+        WALLET.setCents(other, x.after, {
+          t: Math.floor(n(x.d.at) || Date.now() / 1000), usd: x.walletDelta / 100,
+          kind: "admin", vnd: n(x.d.vnd), goods_id: n(x.d.goods_id) || undefined,
+        });
+      }
       else if (x.bag) S[x.bag.add](x.ref, x.delta);
       else if (x.secretAdd) S.addSecret(x.secretAdd.ref, x.secretAdd.delta);
       else if (x.secretRemove) {
@@ -517,6 +536,9 @@ function handle(payload) {
   if (ev.type === "server_status") { onServerStatus(ev); return Promise.resolve(); }
   if (ev.type === "mail_new") return onMailNew(ev).catch((e) => console.log("[admin-notify] lỗi nạp thư: " + e.message));
   if (ev.type === "announcement") return onAnnouncement(ev).catch((e) => console.log("[admin-notify] lỗi nạp thông báo: " + e.message));
+  // J135: console vừa đổi tài khoản nhận chuyển khoản ⇒ bỏ cache để lệnh WalletInfo/CreateOrder kế
+  // tiếp dựng QR bằng cấu hình mới (cache 5 s chỉ là lưới an toàn khi lỡ mất NOTIFY).
+  if (ev.type === "wallet_cfg") return WALLET.loadCfg(true).then(() => undefined).catch((e) => console.log("[admin-notify] nạp lại cấu hình ví: " + e.message));
   if (ev.type === "events") {
     const r = ACTIVITY.reload();
     if (r.ok) console.log("[admin-notify] nạp lại lịch sự kiện: " + r.count + " sự kiện");
