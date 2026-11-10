@@ -410,7 +410,7 @@ module.exports = {
     resetNinja(want);
     return ninjaInfo();
   },
-  SetNinjaFightDifficult: (params = []) => { resetNinja((Number(params[0]) || 0) + 1); return ninjaInfo(); },
+  SetNinjaFightDifficult: (params = []) => { resetNinja(Math.max(1, Math.min(3, Number(params[0]) || 1))); return ninjaInfo(); },
   AfterNinjaFight: (params = []) => {
     if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;

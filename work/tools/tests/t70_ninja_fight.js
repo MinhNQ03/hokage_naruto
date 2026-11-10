@@ -110,5 +110,13 @@ check(!hard.error && offHard.length === 0,
   "Khó đợt 15: món thuộc chapter_box của ải " + hardCh + " (ngoài: " + JSON.stringify(offHard) + ")");
 check(hardCh === 60215 && easyCh === 60001, "ải của (Dễ, đợt 1) = 60001, (Khó, đợt 15) = 60215 (được " + easyCh + "/" + hardCh + ")");
 
+// ---- 6. J126: "Giảm độ khó" phải HẠ được. Client gửi độ khó ĐÍCH (Command.js:131 "传难度1-3",
+// ExpeditionMain.js toLowerDifficulty gửi _diff_index-1) nên server KHÔNG được cộng +1.
+setNinja(3, 1, 0, 0);
+const down2 = handlers.SetNinjaFightDifficult([2]);
+check(down2.ninjaFight.difficult === 2, "J126: đang Khó (3), gửi [2] hạ xuống Trung bình: nhận " + down2.ninjaFight.difficult);
+const down1 = handlers.SetNinjaFightDifficult([1]);
+check(down1.ninjaFight.difficult === 1, "J126: đang Trung bình (2), gửi [1] hạ xuống Dễ: nhận " + down1.ninjaFight.difficult);
+
 console.log(fails === 0 ? "OK    t70_ninja_fight: tất cả phép kiểm qua" : "FAIL  t70_ninja_fight: " + fails + " phép kiểm đỏ");
 process.exit(fails === 0 ? 0 : 1);
