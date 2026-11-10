@@ -4,7 +4,7 @@
   python3 -I set_recharge_tiers.py <spec.json> [--file /opt/ninja/work/server/data/events.json] [--dry-run]
 
 spec.json (xem 3days_recharge.json): kind, base_id (id mốc 1; mốc i = base_id + i - 1), menu (chữ menu ngoài),
-tiers: [{usd, rewards:[{item_id, amount}]}], tuỳ chọn content_note. Các trường khác của sự kiện (cycle, from, to,
+tiers: [{usd, rewards:[{type?, item_id?, amount}]}] — type theo events_schema.REWARD_TYPES (1 vật phẩm mặc định, 3 vàng, 4 kim cương, 5 thể lực không cần item_id), tuỳ chọn content_note. Các trường khác của sự kiện (cycle, from, to,
 sort) lấy từ dòng sẵn có cùng kind (khung tạm admin đã tạo); không có dòng nào ⇒ dừng, không tự bịa thời gian.
 Luật (người dùng chốt 2026-11-10): mỗi mốc = 1 dòng, title "<menu>;Accumulated $<usd>", conditions "1,<usd>"
 (tiến độ = tổng $ nguyên đã nạp trong [from,to], job J134), quà type 1 (vật phẩm). Ghi file mới bằng rename nguyên tử
@@ -30,7 +30,7 @@ base = int(spec["base_id"])
 rows = []
 for i, t in enumerate(spec["tiers"], 1):
     usd = int(t["usd"])
-    rw = [{"type": 1, "item_id": int(r["item_id"]), "amount": int(r["amount"])} for r in t["rewards"]]
+    rw = [{"type": int(r.get("type", 1)), "item_id": int(r.get("item_id", 0)), "amount": int(r["amount"])} for r in t["rewards"]]
     rows.append(dict(keep, id=base + i - 1, types=1, conditions="1,%d" % usd,
                      title="%s;Accumulated $%d" % (spec["menu"], usd),
                      content="Accumulated $%d<>%s" % (usd, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
@@ -40,7 +40,7 @@ data["events"] = rest + rows
 print("kind %d: thay %d dòng cũ bằng %d mốc (id %d..%d), giữ cycle/from/to của dòng %d" %
       (kind, len(same), len(rows), base, base + len(rows) - 1, tpl["id"]))
 for r in rows:
-    print("  %s  %s" % (r["conditions"], ", ".join("%d×%d" % (x["item_id"], x["amount"]) for x in r["rewards"])))
+    print("  %s  %s" % (r["conditions"], ", ".join(({3: "vàng", 4: "kim cương", 5: "thể lực"}.get(x["type"]) or str(x["item_id"])) + "×%d" % x["amount"] for x in r["rewards"])))
 if opt.get("--dry-run"):
     sys.exit(0)
 bak = path + ".bak-" + time.strftime("%Y%m%d-%H%M%S")

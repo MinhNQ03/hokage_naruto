@@ -1,5 +1,5 @@
 {
- "_doc": "3 Days Recharge (người dùng 10/11): Bí đỏ 10140 = Kẹo 10210 = dãy 1; Huân Chương 10050 = bí×10; Ramen 270 = dãy 2 (bí×20); Mảnh Huy Hiệu Kage Hỏa/Thủy/Lôi/Thổ/Phong 31401-31405 = dãy 3 (bí/5).",
+ "_doc": "3 Days Recharge (người dùng 10/11): Bí đỏ 10140 = Kẹo 10210 = dãy 1; Huân Chương 10050 = bí×10; Ramen = THỂ LỰC (reward type 5, events_schema.js:69; KHÔNG phải item 270 — đó là khung avatar 'Ramen') = dãy 2 (bí×20); Mảnh Huy Hiệu Kage Hỏa/Thủy/Lôi/Thổ/Phong 31401-31405 = dãy 3 (bí/5).",
  "kind": 1820,
  "base_id": 1820001,
  "menu": "3 Days Recharge",
@@ -21,8 +21,8 @@
      "amount": 100
     },
     {
-     "item_id": 270,
-     "amount": 200
+     "amount": 200,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -62,8 +62,8 @@
      "amount": 300
     },
     {
-     "item_id": 270,
-     "amount": 600
+     "amount": 600,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -103,8 +103,8 @@
      "amount": 600
     },
     {
-     "item_id": 270,
-     "amount": 1200
+     "amount": 1200,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -144,8 +144,8 @@
      "amount": 1000
     },
     {
-     "item_id": 270,
-     "amount": 2000
+     "amount": 2000,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -185,8 +185,8 @@
      "amount": 1500
     },
     {
-     "item_id": 270,
-     "amount": 3000
+     "amount": 3000,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -226,8 +226,8 @@
      "amount": 2500
     },
     {
-     "item_id": 270,
-     "amount": 5000
+     "amount": 5000,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -267,8 +267,8 @@
      "amount": 4000
     },
     {
-     "item_id": 270,
-     "amount": 8000
+     "amount": 8000,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -308,8 +308,8 @@
      "amount": 6000
     },
     {
-     "item_id": 270,
-     "amount": 12000
+     "amount": 12000,
+     "type": 5
     },
     {
      "item_id": 31401,
@@ -349,8 +349,8 @@
      "amount": 9000
     },
     {
-     "item_id": 270,
-     "amount": 18000
+     "amount": 18000,
+     "type": 5
     },
     {
      "item_id": 31401,
