@@ -69,6 +69,39 @@ function setRechargeCount(st, value) {
   return r.count;
 }
 
+// T82 — sổ nạp theo THỜI ĐIỂM ĐƠN: `misc.recharge.log` = [{ t: <giây>, usd: <số $ nguyên> }].
+// Sự kiện types 1 "Tổng nạp đạt mốc" cần tổng $ TRONG khoảng [from,to] của sự kiện, không phải tổng
+// đời — nên phải giữ từng đơn chứ không chỉ một tổng. Cùng MỘT chủ ghi với `count`: chỗ ghi nhận một
+// đơn nạp đã THANH TOÁN (admin/api/recharge.js: offline ghi thẳng characters.data, online đi qua
+// delta `recharge` của admin_notify.applyDeltas).
+// `usd` = số $ NGUYÊN của gói = floor(recharge_packages.price_cents / 100). Nguồn đơn vị: cột
+// `price_cents` là cent USD (cùng đơn vị admin/api/recharge.js in trong thư "x.xx USD"); repo không có
+// bảng quy đổi sang tiền khác.
+function rechargeLogOf(st) {
+  const r = st && st.misc ? st.misc.recharge : null;
+  return r && Array.isArray(r.log) ? r.log : [];
+}
+
+// Tổng $ đã nạp trong [from,to] — nguồn tiến độ của MỌI sự kiện types 1 (activity_store.processOf).
+function rechargeUsdOf(st, from, to) {
+  const f = Number(from) || 0, t = Number(to) || 0;
+  let sum = 0;
+  for (const e of rechargeLogOf(st)) {
+    const at = Number(e && e.t) || 0;
+    if (at >= f && at <= t) sum += Math.max(0, Math.floor(Number(e && e.usd) || 0));
+  }
+  return sum;
+}
+
+// Ghi thêm một đơn đã thanh toán vào sổ (KHÔNG đụng `count` — count do caller đặt như cũ).
+function appendRechargeLog(st, usd, at) {
+  const misc = st.misc || (st.misc = {});
+  const r = misc.recharge || (misc.recharge = {});
+  if (!Array.isArray(r.log)) r.log = [];
+  r.log.push({ t: Math.floor(Number(at) || Date.now() / 1000), usd: Math.max(0, Math.floor(Number(usd) || 0)) });
+  return r.log;
+}
+
 // Trao CẢ rương `box_drop` (mọi dòng), trả lại danh sách đã trao để test/UI đối chiếu.
 function grantBox(boxId) {
   const rows = boxId ? S.boxDropRows(boxId) : [];
@@ -117,5 +150,6 @@ function dailyValue(key) {
 
 module.exports = {
   FIRST_RECHARGE_ID, VIP_ORDER, VIP_BOX, hadFirst, hadVip, hadRecharge, rechargeCount, rechargeCountOf, setRechargeCount,
+  rechargeLogOf, rechargeUsdOf, appendRechargeLog,
   claimFirst, claimVip, vipGiftState, dailyValue, grantBox,
 };

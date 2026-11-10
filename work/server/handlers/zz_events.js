@@ -295,7 +295,10 @@ module.exports = {
     if (types === 15) return exchangeClaim(a);
     if (ACT.received()[id]) return E.claimed("phần thưởng hoạt động");
     const cond = String(a.conditions).split(",");
-    const target = Number(cond[0]) || 0;
+    // types 1 "Tổng nạp đạt mốc": mốc là SỐ $ ở conditions[1] khi có 2 phần ("1,20" = nạp đủ $20),
+    // còn "20" (lịch cũ) thì mốc ở conditions[0]. Tiến độ = tổng $ trong khung sự kiện
+    // (activity_store.processOf đọc misc.recharge.log).
+    const target = types === 1 && cond.length > 1 ? (Number(cond[1]) || 0) : (Number(cond[0]) || 0);
     // types 13 = mốc VIP: tiến độ là cấp VIP hiện tại, mốc chặn ở conditions[1] (client
     // ActivityItemRender.js:97-106 tô xám nút khi `gamePlayer.vip_lv < conditions[1]`).
     const process = ACT.processOf(a, ACT.progress(), null);

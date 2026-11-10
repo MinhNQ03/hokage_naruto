@@ -436,7 +436,7 @@ function diffPromised(before, after, want) {
     }
 
     // ===========================================================================================
-    // E. types 100 (chỉ hiển thị) / 101 (vòng quay) / 1 (nạp tiền — mock không có)
+    // E. types 100 (chỉ hiển thị) / 101 (vòng quay) / 1 (nạp tiền — tiến độ thật từ sổ nạp)
     // ===========================================================================================
     {
       const ids100 = idsOfType(100);
@@ -451,20 +451,28 @@ function diffPromised(before, after, want) {
       const ids101 = idsOfType(101);
       check(ids101.length > 0 && ids101.every((id) => !String(byId[id].conditions).match(/^[1-9]/) && !(byId[id].rewards || []).length),
         "types 101 (vòng quay): " + ids101.length + " sự kiện chỉ mở màn quay, không có thanh tiến độ/quà để nhận (ActivityItemRender.js:71-73)");
+      // T82: types 1 "Tổng nạp đạt mốc" giờ lấy tiến độ THẬT = tổng $ nạp trong [from,to] của sự kiện
+      // (activity_store.processOf → recharge_gifts.rechargeUsdOf). Tài khoản mới CHƯA nạp ⇒ 0, nên
+      // mốc >= $1 vẫn bị từ chối, KHÔNG còn là "đứng 0 vĩnh viễn" — t82_recharge_total kiểm cấp gói $.
       const ids1 = idsOfType(1);
-      let rej1 = 0;
-      for (const id of ids1) if ((await award(p, id)).error) rej1 += 1;
-      check(rej1 === ids1.length, "types 1 (Tổng nạp): " + ids1.length + " sự kiện đứng ở 0 và nhận bị từ chối — mock KHÔNG có nạp tiền (handlers/zzz_unmodeled.js RechargeSuccess = chuaCo)");
+      let rej1 = 0, zero1 = 0;
+      for (const id of ids1) {
+        const m = await procMap(p);
+        const r = await award(p, id);
+        if (Number(progOf(m, id)) === 0) zero1 += 1;
+        if (r.error && progOf(await procMap(p), id) === 0) rej1 += 1;
+      }
+      check(rej1 === ids1.length && zero1 === ids1.length, "types 1 (Tổng nạp): " + ids1.length +
+        " sự kiện tiến độ = tổng $ đã nạp trong khung (chưa nạp ⇒ 0) và nhận bị từ chối — nguồn: misc.recharge.log (recharge_gifts.rechargeUsdOf)");
     }
 
     // ===========================================================================================
     // F. Canh loại lỗi "types đang mở mà KHÔNG lệnh nào tăng": đọc chính bảng TABLE của server.
     // ===========================================================================================
     {
-      const covered = new Set([5, 6]); // đọc chênh lệch attr trước/sau (side_effects.resolve, cuối hàm)
+      const covered = new Set([1, 5, 6]); // 5/6: chênh lệch attr; 1: tổng $ nạp trong khung (activity_store.processOf)
       for (const r of SIDE.TABLE) for (const t of Object.keys(r.activity || {})) covered.add(Number(t));
       const EXEMPT = {
-        1: "tổng nạp: mock không có nạp tiền (RechargeSuccess = chuaCo) — chủ game cấu hình/kiểm ở VPS thật",
         13: "mốc VIP: tiến độ = cấp VIP hiện tại, chỉ nhận (activity_store.processOf)",
         15: "đổi thưởng: tiến độ = số lượt đã đổi, do chính ReceivedEventAward cộng",
         100: "chỉ hiển thị: client ẩn mọi nút (ActiveView.TYPE_ONLY_SHOW)",
