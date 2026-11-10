@@ -158,10 +158,11 @@ fetch_states() {  # fetch_states <thư mục đích>: history + releases list + 
   ssh_run "readlink '$rel/current' 2>/dev/null || true" > "$dst/current" || true
   ssh_run "ls -1 '$rel/releases' 2>/dev/null || true" > "$dst/releases.list" || true
   [ -s "$dst/releases.list" ] || die "trên VPS chưa có bản nào trong $rel/releases — không có gì để lùi"
+  # 2026-11-10: ssh trong `while read` ăn stdin (phần còn lại releases.list) ⇒ chỉ bản ĐẦU được tải, --to bản khác báo "không có". Mọi ssh trong vòng: < /dev/null.
   while IFS= read -r v; do
     case "$v" in ''|.|..|*[!0-9.]*) continue ;; esac
     mkdir -p "$dst/releases/$v"
-    ssh_run "cat '$rel/releases/$v/project.manifest'" > "$dst/releases/$v/project.manifest" \
+    ssh_run "cat '$rel/releases/$v/project.manifest'" > "$dst/releases/$v/project.manifest" < /dev/null \
       || die "không đọc được project.manifest của bản $v trên VPS"
     [ -s "$dst/releases/$v/project.manifest" ] || die "project.manifest của bản $v rỗng/hỏng trên VPS"
   done < "$dst/releases.list"
