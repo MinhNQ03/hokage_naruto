@@ -1,14 +1,52 @@
 {
   "hooks": {
     "PreToolUse": [
-      { "hooks": [ { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/dsh_guard.sh", "timeout": 10 },
-        { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/token_guard.sh", "timeout": 10 } ] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/dsh_guard.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/token_guard.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/cbm_guard.sh check",
+            "timeout": 10
+          }
+        ]
+      }
     ],
     "Stop": [
-      { "hooks": [
-        { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/dsh_stop.sh", "timeout": 10 },
-        { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/parallel_guard.sh", "timeout": 10 }
-      ] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/dsh_stop.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/parallel_guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/cbm_guard.sh mark",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
