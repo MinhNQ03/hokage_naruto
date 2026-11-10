@@ -149,29 +149,76 @@ function resetNinja(difficult) {
 }
 // Đội hình địch từng đợt (#69): EnemyInforView.js:27 gọi `obj["npc"].split(",")`, EnemyInforItem.js:18
 // dựng MonsterUnitGenerater.gen(hero_id, npc_quality, npc_lv) — thiếu 4 field này là TypeError ngay cú
-// bấm đầu. Config không có chapter_npc cho 60001-60215, nên đội hình lấy từ bảng hero (S.NPC_IDS),
-// cấp/bậc tăng theo đợt và độ khó như một trận PvE bình thường.
+// bấm đầu. Config KHÔNG có dòng chapter_npc nào cho 60001-60215, nên ID địch lấy từ bảng hero
+// (S.NPC_IDS); cấp/phẩm lấy từ bảng `ninja_npc` (45 dòng = 3 độ khó × 15 đợt). J122: bảng này chỉ cho
+// `lv_change`/`quality_change` = BIẾN THIÊN, nên phải cộng vào một mốc:
+//  - cấp nền = CẤP ĐỘI (`team_lv`, Player.js:21 ghi "// 小队等级"); ải Tranh Bá lập đội theo chính mốc
+//    này (ExpeditionEmbattleView.js:250 so cấp ninja với `team_lv + 10`), và client KHÔNG tự tính
+//    `npc_lv` — nó in đúng số server gửi (EnemyInforView.js:42, EnemyInforItem.js:24).
+//  - phẩm nền = phẩm CAO NHẤT ninja đó có trong bảng `hero_quality` (S.heroQualities); `npc_quality`
+//    là MỘT số dùng cho cả 3 ninja (EnemyInforItem.js:18/27) nên lấy phẩm chung thấp nhất của đội hình.
+const NINJA_DIFF_MAX = 3;
+const ninjaNpcRow = (wave, difficult) => {
+  const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
+  const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
+  return CONF.ninja_npc.find((r) => Number(r.wave) === w && Number(r.difficult) === d) || null;
+};
 const npcLineup = (wave, difficult) => {
   const ids = S.NPC_IDS.slice(((wave - 1) * 3) % S.NPC_IDS.length, (((wave - 1) * 3) % S.NPC_IDS.length) + 3);
   const heroes = ids.length ? ids : S.NPC_IDS.slice(0, 3);
+  const row = ninjaNpcRow(wave, difficult);
+  const quals = heroes.map((id) => S.heroQualities[id] || [1]);
+  const topQ = Math.min(...quals.map((qs) => Math.max(...qs)));
+  const lowQ = Math.max(1, ...quals.map((qs) => Math.min(...qs)));
+  const changedQ = topQ + (row ? Number(row.quality_change) || 0 : 0);
+  const teamLv = Number((S.attr || {}).team_lv) || 1;
   return {
     npc: heroes.join(","),
-    npc_lv: 20 + Number(wave) * 3 + Number(difficult) * 5,
+    npc_lv: Math.max(1, teamLv + (row ? Number(row.lv_change) || 0 : 0)),
     npc_name: (CONF.hero.find((h) => Number(h.id) === heroes[0]) || {}).name || "Địch",
-    npc_quality: Math.min(3, 1 + Math.floor(Number(wave) / 5) + (Number(difficult) - 1)),
+    npc_quality: Math.max(lowQ, Math.min(topQ, changedQ)),
   };
 };
-// Rương của một đợt Tranh Bá: ải = 60000 + (độ khó - 1) * 100 + đợt (60001.., 60101.., 60201..),
-// rương lấy từ bảng chapter_box, số món theo chapter.min_box_drop/max_box_drop của ải đó (#70).
+// Rương của một đợt Tranh Bá (#70): ải lấy từ bảng `chapter`, KHÔNG suy bằng số học. Các ải Tranh Bá
+// là những dòng `chapter.difficult = 6` sắp theo id (60001-60015 Dễ, 60101-60115 Trung Đẳng,
+// 60201-60215 Cao Cấp), nên ải của (độ khó d, đợt w) = phần tử (d-1)*15 + (w-1) của danh sách đó.
+const ninjaChapters = CONF.chapter.filter((c) => Number(c.difficult) === 6).sort((a, b) => Number(a.id) - Number(b.id));
+const ninjaChapterOf = (waveNo, difficult) => {
+  const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
+  const w = Math.min(MAX_WAVE, Math.max(1, Number(waveNo) || 1));
+  return ninjaChapters[(d - 1) * MAX_WAVE + (w - 1)] || null;
+};
+// Một món trong pool box_drop của ĐÚNG rương đó (null khi config thiếu pool; KHÔNG thay bằng pool ải
+// 1-1 như drops() — thay thế thì quà hứa trên UI khác món thật vào túi).
+function dropFromBox(boxId) {
+  const pool = dropsByBox[boxId] || [];
+  if (!pool.length) return null;
+  const total = pool.reduce((a, r) => a + (r.weight || 1), 0);
+  let roll = Math.random() * total;
+  const r = pool.find((x) => (roll -= (x.weight || 1)) < 0) || pool[0];
+  return { type: r.type, item_id: r.item_id, amount: r.amount || 1 };
+}
 function ninjaWaveDrops(waveNo) {
-  const difficult = Math.max(1, Number(ninja().difficult) || 1);
-  const chapterId = 60000 + (difficult - 1) * 100 + Number(waveNo);
-  const ch = CONF.chapter.find((c) => Number(c.id) === chapterId);
-  const box = S.drawChapterBox(chapterId);
-  if (!ch || box === null) return [];
+  const ch = ninjaChapterOf(waveNo, ninja().difficult);
+  if (!ch) return [];
+  const chapterId = Number(ch.id);
+  // Rương khai báo ĐÚNG chapter + ĐÚNG `difficulty` của ải (chapter_box của Tranh Bá đều difficulty 6).
+  const boxes = S.chapterBoxes(chapterId).filter((r) => Number(r.difficulty) === Number(ch.difficult)
+    && (dropsByBox[Number(r.box_id)] || []).length);
+  if (!boxes.length) return [];
   const min = Math.max(1, Number(ch.min_box_drop) || 1);
   const max = Math.max(min, Number(ch.max_box_drop) || min);
-  return drops([box], min + Math.floor(Math.random() * (max - min + 1)));
+  // Số rương nằm trong [min_box_drop, max_box_drop] (mọi ải Tranh Bá = 1/1), chọn rương theo weight.
+  const total = boxes.reduce((a, r) => a + (Number(r.weight) || 0), 0);
+  const n = min + Math.floor(Math.random() * (max - min + 1));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let roll = Math.random() * total;
+    const box = boxes.find((r) => (roll -= Number(r.weight) || 0) < 0) || boxes[boxes.length - 1];
+    const one = dropFromBox(Number(box.box_id));
+    if (one) out.push(one);
+  }
+  return out;
 }
 const ninjaInfo = () => ({
   ninjaFight: {
