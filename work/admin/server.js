@@ -38,6 +38,8 @@ const bulk = require("./api/bulk");
 const tunables = require("./api/tunables");
 // J120: Đấu Trường Giới Hạn — danh sách tướng được phép theo kỳ + độ dài kỳ (server_state 0).
 const limitedarena = require("./api/limitedarena");
+// J135: nạp qua ẢNH chuyển khoản — cấu hình TK nhận tiền + cộng $ vào ví người chơi.
+const rechargephoto = require("./api/rechargephoto");
 
 // method, path pattern, handler, minimum role (null = no login needed)
 const ROUTES = [
@@ -107,6 +109,11 @@ const ROUTES = [
   ["POST", /^\/api\/maintenance\/reopen$/, maintenance.reopen, "owner"],
   ["GET", /^\/api\/recharge$/, recharge.list, "viewer"],
   ["POST", /^\/api\/recharge\/grant$/, recharge.grant, "gm"],
+  // J135: nạp qua ảnh CK.
+  ["GET", /^\/api\/rechargephoto$/, rechargephoto.list, "viewer"],
+  ["POST", /^\/api\/rechargephoto$/, rechargephoto.upload, "gm"],
+  ["GET", /^\/api\/rechargephoto\/cfg$/, rechargephoto.getConfig, "viewer"],
+  ["POST", /^\/api\/rechargephoto\/cfg$/, rechargephoto.saveConfig, "gm"],
   ["GET", /^\/api\/battlepass$/, battlepass.list, "viewer"],
   ["POST", /^\/api\/battlepass\/grant$/, battlepass.grant, "gm"],
   ["GET", /^\/api\/settings$/, settings.overview, "viewer"],
@@ -123,6 +130,7 @@ const STATIC = {
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/t7b.js": ["t7b.js", "text/javascript; charset=utf-8"],
   "/t12m.js": ["t12m.js", "text/javascript; charset=utf-8"],
+  "/rechargephoto.js": ["rechargephoto.js", "text/javascript; charset=utf-8"],
   "/t31.js": ["t31.js", "text/javascript; charset=utf-8"],
   "/j120.js": ["j120.js", "text/javascript; charset=utf-8"],   // J120: Đấu Trường Giới Hạn
   "/style.css": ["style.css", "text/css; charset=utf-8"],

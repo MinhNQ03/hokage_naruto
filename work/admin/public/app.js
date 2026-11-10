@@ -50,6 +50,8 @@ const NAV = [
       { id: "mail", label: "Hộp thư & Vật phẩm", icon: "mail" },
       { id: "wallet", label: "Tiền & Thể lực", icon: "wallet" },
       { id: "recharge", label: "Nạp & các gói", icon: "recharge" },
+      // J135: nạp qua ảnh chuyển khoản (cộng $ vào ví người chơi).
+      { id: "rechargephoto", label: "Nạp qua ảnh CK", icon: "wallet" },
     ],
   },
   {
@@ -95,6 +97,8 @@ const PAGE_TITLE = {
   // J120
   limitedarena: ["Đấu Trường Giới Hạn", "Tướng được phép trong kỳ và độ dài kỳ (tuần / tháng)"],
   recharge: ["Nạp & các gói", "Xem gói nạp, đơn nạp và cấp gói thủ công có lý do"],
+  // J135
+  rechargephoto: ["Nạp qua ảnh CK", "Xác nhận ảnh chuyển khoản và cộng $ vào ví người chơi"],
   battlepass: ["Quà Battle Pass", "Xem trạng thái Battle Pass và cấp tay có lý do"],
   setting: ["Thiết lập GM", "Tài khoản quản trị, mật khẩu và thông tin môi trường"],
   // T31 (#176)
