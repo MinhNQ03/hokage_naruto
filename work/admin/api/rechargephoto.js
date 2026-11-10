@@ -106,10 +106,10 @@ async function upload(ctx) {
   if (usdCents <= 0) throw httpError(400, "Số tiền quá nhỏ để quy đổi ra $");
 
   const dup = await pool.query(
-    "SELECT id FROM recharge_photos WHERE sha256 = $1 OR (content = $2 AND amount_vnd = $3) LIMIT 1",
-    [img.sha256, content, amountVnd]
+    "SELECT id FROM recharge_photos WHERE sha256 = $1 LIMIT 1",
+    [img.sha256]
   );
-  if (dup.rowCount) throw httpError(409, "Ảnh/nội dung này đã được nạp rồi (đơn #" + dup.rows[0].id + ")");
+  if (dup.rowCount) throw httpError(409, "Ảnh này đã được nạp rồi (đơn #" + dup.rows[0].id + ")");
 
   const out = await tx(async (client) => {
     const { rows } = await client.query(
@@ -173,7 +173,7 @@ async function upload(ctx) {
           usdCents, img.sha256, file, img.buf.length, img.mime, reason, online ? "queued" : "direct", pendingId]
       );
     } catch (e) {
-      if (e && e.code === "23505") throw httpError(409, "Ảnh/nội dung này đã được nạp rồi");
+      if (e && e.code === "23505") throw httpError(409, "Ảnh này đã được nạp rồi");
       throw e;
     }
 

@@ -13,7 +13,7 @@
 //   (3) cấu hình TK nhận tiền ⇒ qr_url VietQR đúng tham số;
 //   (4) nạp ảnh 30.000 VND nội dung ĐÚNG ⇒ ví +120$;
 //   (5) nội dung SAI TÊN / SAI SERVER ⇒ 400, ví KHÔNG đổi;
-//   (6) nạp lại CÙNG ẢNH / cùng nội dung+số tiền ⇒ 409;
+//   (6) nạp lại CÙNG ẢNH ⇒ 409; cùng nội dung+số tiền nhưng ẢNH KHÁC ⇒ 200, cộng thêm 120$ (balance 240);
 //   (7) mua thẻ 3101 bằng ví: paid 1, quà thẻ ĐÚNG goods_drop (30 ngày), sổ nạp +120;
 //   (8) mua lại 3101 trong tháng ⇒ lỗi "mỗi tháng chỉ mua được 1 lần", ví KHÔNG trừ thêm;
 //   (9) nhân vật OFFLINE: nạp ảnh vẫn cộng (ghi thẳng DB), đăng nhập lại thấy đúng số dư.
@@ -160,19 +160,20 @@ const contentOf = (p) => "NR" + p.characterId + " " + p.username + " S1";
       image_base64: b64(PNG), content: contentOf(p), amount_vnd: 40000, reason: "T83: nạp lại cùng ảnh",
     });
     H.check("(6) cùng ẢNH (khác số tiền) ⇒ 409", dupImage.status === 409, dupImage.status + " " + JSON.stringify(dupImage.body));
-    const dupBoth = await H.api.post("/api/rechargephoto", {
+    const sameContentAmount = await H.api.post("/api/rechargephoto", {
       image_base64: b64(Buffer.concat([PNG, Buffer.from("dup2")])),
-      content: contentOf(p), amount_vnd: 30000, reason: "T83: trùng nội dung + số tiền",
+      content: contentOf(p), amount_vnd: 30000, reason: "T83: cùng nội dung + số tiền, ảnh khác",
     });
-    H.check("(6) cùng (nội dung + số tiền) ⇒ 409", dupBoth.status === 409, dupBoth.status + " " + JSON.stringify(dupBoth.body));
+    H.check("(6) cùng nội dung + số tiền nhưng ẢNH KHÁC ⇒ 200", sameContentAmount.status === 200,
+      sameContentAmount.status + " " + JSON.stringify(sameContentAmount.body));
     const still2 = await H.rpc("WalletInfo", [], p.ws);
-    H.check("(6) hai lần trùng KHÔNG cộng thêm $", still2.data && Number(still2.data.balance) === 120,
+    H.check("(6) ảnh khác được cộng thêm 120$ (balance 240)", still2.data && Number(still2.data.balance) === 240,
       "balance=" + (still2.data && still2.data.balance));
 
     // ============ (7) MUA THẺ BẰNG VÍ ============
     const buy = await H.rpc("CreateOrder", [3101], p.ws);
-    H.check("(7) đủ tiền mua thẻ 3101: paid 1, ví còn 0$",
-      !buy.error && buy.data && Number(buy.data.paid) === 1 && Number(buy.data.balance) === 0,
+    H.check("(7) đủ tiền mua thẻ 3101: paid 1, ví còn 120$ (240 - 120)",
+      !buy.error && buy.data && Number(buy.data.paid) === 1 && Number(buy.data.balance) === 120,
       JSON.stringify(buy.error || buy.data));
     H.check("(7) quà thẻ = đúng goods_drop của 3101 (type 11, 30 ngày)",
       buy.data && Array.isArray(buy.data.rewards) && buy.data.rewards.length === 1 &&
@@ -205,7 +206,7 @@ const contentOf = (p) => "NR" + p.characterId + " " + p.username + " S1";
       !!again.error && /mỗi tháng chỉ mua được 1 lần/i.test(String(again.error.msg || "")),
       JSON.stringify(again.error || again.data));
     const still3 = await H.rpc("WalletInfo", [], p.ws);
-    H.check("(8) bị chặn thì ví KHÔNG bị trừ thêm", still3.data && Number(still3.data.balance) === 0,
+    H.check("(8) bị chặn thì ví KHÔNG bị trừ thêm", still3.data && Number(still3.data.balance) === 120,
       "balance=" + (still3.data && still3.data.balance));
 
     // ============ (9) NHÂN VẬT OFFLINE ============
@@ -226,8 +227,8 @@ const contentOf = (p) => "NR" + p.characterId + " " + p.username + " S1";
 
     // ============ (10) LỊCH SỬ + TRANG CONSOLE ============
     const hist = await H.api.get("/api/rechargephoto?limit=50");
-    H.check("(10) lịch sử nạp ảnh: đủ 2 đơn, có số $ đã cộng",
-      hist.status === 200 && Number(hist.body.total) === 2 && hist.body.items.length === 2 &&
+    H.check("(10) lịch sử nạp ảnh: đủ 3 đơn (ảnh 1, ảnh khác cùng nội dung, offline), có số $ đã cộng",
+      hist.status === 200 && Number(hist.body.total) === 3 && hist.body.items.length === 3 &&
       Number(hist.body.items[0].usd) === 120,
       hist.status + " " + JSON.stringify(hist.body && { total: hist.body.total }));
     H.check("(10) cấu hình TK nhận tiền đọc lại đúng ngân hàng đã lưu",
