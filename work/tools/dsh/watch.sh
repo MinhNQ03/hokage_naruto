@@ -14,6 +14,9 @@ start=$(date +%s)
 sig() { { git rev-parse HEAD; git status --porcelain; git diff --stat; } 2>/dev/null | md5sum | cut -c1-12; }
 sig0=$(sig); sigt=$(date +%s)
 head0=$(git rev-parse HEAD); blocked0=$(grep -c "BLOCKED by dsh_guard" "$err" 2>/dev/null; true)
+# 2026-11-10 J135/J136: watcher chạy 5 s sau job, harness chưa lên ⇒ báo DONE nhầm, Claude stop_job giết 2 job đang chạy.
+# ⇒ chờ tối đa 90 s cho tiến trình job xuất hiện; chỉ sau khi đã thấy job mới được báo DONE.
+for _i in $(seq 1 45); do pgrep -f "$(pwd)/work/tools/dsh/headless.patch.yml" > /dev/null && break; sleep 2; done
 while true; do
   grep -qE "QUOTA|Insufficient Balance" "$err" 2>/dev/null && { echo "QUOTA $label: DeepSeek hết tiền — Claude làm thay"; tail -c 300 "$err"; exit 5; }
   pgrep -f "$(pwd)/work/tools/dsh/headless.patch.yml" > /dev/null || { echo "DONE $label"; exit 0; }
@@ -31,6 +34,7 @@ while true; do
   if [ "$s1" != "$sig0" ]; then sig0=$s1; sigt=$now; fi
   # 2026-11-10 J124: Claude coi SPIN là báo nhầm, job lan man thêm ~4M token ⇒ SPIN TỰ GIẾT job, không chỉ báo.
   if [ $(( (now - sigt) / 60 )) -ge "$spin" ]; then echo "SPINNING $label: ${spin} phút log vẫn chạy mà code không đổi — có thể đã xong việc nhưng nói tiếp"; git log --oneline -3; tail -c 600 "$err"; bash "$(dirname "$0")/stop_job.sh" "$(basename "$(pwd)")" || true; echo "ĐÃ TỰ DỪNG $label (spin) — giữ nguyên diff/log để review"; exit 6; fi
-  if [ $(( (now - start) / 60 )) -ge "$maxmin" ]; then echo "OVERTIME $label: quá ${maxmin} phút"; git log --oneline -3; exit 7; fi
+  # 2026-11-10: người dùng đặt trần thời gian cứng ⇒ quá MAX_MIN là TỰ DỪNG job (như SPIN), không chỉ báo.
+  if [ $(( (now - start) / 60 )) -ge "$maxmin" ]; then echo "OVERTIME $label: quá ${maxmin} phút"; git log --oneline -3; bash "$(dirname "$0")/stop_job.sh" "$(basename "$(pwd)")" || true; echo "ĐÃ TỰ DỪNG $label (quá giờ) — giữ diff để review"; exit 7; fi
   sleep 30
 done
