@@ -27,7 +27,8 @@ while true; do
   if [ "$age" -ge "$stall" ]; then echo "STALLED $label: no output for ${age} min"; tail -c 800 "$err"; exit 2; fi
   now=$(date +%s); s1=$(sig)
   if [ "$s1" != "$sig0" ]; then sig0=$s1; sigt=$now; fi
-  if [ $(( (now - sigt) / 60 )) -ge "$spin" ]; then echo "SPINNING $label: ${spin} phút log vẫn chạy mà code không đổi — có thể đã xong việc nhưng nói tiếp"; git log --oneline -3; tail -c 600 "$err"; exit 6; fi
+  # 2026-11-10 J124: Claude coi SPIN là báo nhầm, job lan man thêm ~4M token ⇒ SPIN TỰ GIẾT job, không chỉ báo.
+  if [ $(( (now - sigt) / 60 )) -ge "$spin" ]; then echo "SPINNING $label: ${spin} phút log vẫn chạy mà code không đổi — có thể đã xong việc nhưng nói tiếp"; git log --oneline -3; tail -c 600 "$err"; bash "$(dirname "$0")/stop_job.sh" "$(basename "$(pwd)")" || true; echo "ĐÃ TỰ DỪNG $label (spin) — giữ nguyên diff/log để review"; exit 6; fi
   if [ $(( (now - start) / 60 )) -ge "$maxmin" ]; then echo "OVERTIME $label: quá ${maxmin} phút"; git log --oneline -3; exit 7; fi
   sleep 30
 done

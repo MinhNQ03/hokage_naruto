@@ -29,6 +29,8 @@ project=$("$cbm" cli --quiet index_repository "{\"repo_path\":\"$repo\"}" 2>/dev
 rules=$(sed "s/@PROJECT@/${project:-(chưa index, dùng grep)}/" "$repo/work/tools/dsh/JOB_PREFIX.txt")
 # NGÂN SÁCH TOKEN (cứng, mọi job): DSH_BUDGET_M triệu token cộng dồn theo label (cả các lần chạy lại).
 # Vượt ⇒ giết job, ghi "VƯỢT NGÂN SÁCH" vào .err, exit 9. Muốn nhiều hơn: Claude phải ghi lý do vào prompt.
+# 2026-11-10 J124: job click (vision) tiêu 9,5M cho 5 ca ⇒ trần cứng 8M, muốn hơn phải có DSH_BUDGET_WHY.
+case "${DSH_MODEL:-}" in *vision*) [ -z "${DSH_BUDGET_WHY:-}" ] && [ "${DSH_BUDGET_M:-8}" -gt 8 ] && { echo "[run] job vision: DSH_BUDGET_M ép về 8"; DSH_BUDGET_M=8; } ; DSH_BUDGET_M=${DSH_BUDGET_M:-8} ;; esac
 budget=$(( ${DSH_BUDGET_M:-40} * 1000000 ))
 read -r used _ _ < <(bash "$repo/work/tools/dsh/tokens.sh" "$label")
 [ "$used" -ge "$budget" ] && { echo "VƯỢT NGÂN SÁCH trước khi chạy: $used/$budget token" >> "$out/$label.err"; exit 9; }
