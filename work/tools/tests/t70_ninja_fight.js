@@ -1,0 +1,114 @@
+// T70 (J122) — Tranh Bá: đối thủ + quà theo độ khó phải đúng ConfigData.
+//
+// Người chơi thấy: độ khó Dễ / Trung bình / Khó cho cùng một đợt ra đối thủ giống nhau (cấp/phẩm
+// không theo bảng `ninja_npc`, server tự chế `20 + wave*3 + diff*5`), và rương mở ra có thể là món
+// ngoài `chapter_box` của ải (drops() thay pool bằng ải 1-1 khi rương thiếu box_drop).
+// Nguồn luật: ConfigData `ninja_npc` (difficult, wave, lv_change, quality_change — 45 dòng),
+// `chapter` (difficult = 6, 60001-60215), `chapter_box` (chapter_id + difficulty + weight + box_id),
+// `box_drop`; client chỉ in đúng số server gửi (EnemyInforView.js:42, EnemyInforItem.js:18/27).
+const path = require("path");
+const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const S = require(path.join(__dirname, "../../server/state"));
+
+let fails = 0;
+const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
+
+const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
+global.__player = S.attr;
+const TEAM_LV = 60;
+S.attr.team_lv = TEAM_LV;
+
+const nn = (d, w) => CONF.ninja_npc.find((r) => Number(r.difficult) === d && Number(r.wave) === w);
+const setNinja = (difficult, wave, isWin, hasPick) => {
+  S.misc.ninja = { difficult, cleared: {}, waves: [{ wave, is_win: isWin ? 1 : 0, has_pick: hasPick ? 1 : 0, npc_info: "" }] };
+};
+const lineupAt = (difficult, wave) => { setNinja(difficult, wave, 0, 0); return handlers.NinjaFightInfo([]).fightWaves[0]; };
+
+// Phẩm mà CẢ BA ninja trong đội hình đều có (npc_quality là một số dùng chung — EnemyInforItem.js:27).
+const heroQuals = {};
+for (const r of CONF.hero_quality) (heroQuals[r.hero_id] = heroQuals[r.hero_id] || []).push(Number(r.quality));
+
+// ---- 1. Bảng ninja_npc đủ 45 dòng cho 3 độ khó × 15 đợt
+let missing = 0;
+for (let d = 1; d <= 3; d++) for (let w = 1; w <= 15; w++) if (!nn(d, w)) missing++;
+check(CONF.ninja_npc.length === 45 && missing === 0,
+  "ninja_npc có 45 dòng, đủ mọi cặp (difficult 1..3, wave 1..15): thiếu " + missing);
+
+// ---- 2. Cấp đối thủ = cấp đội + lv_change của ĐÚNG (difficult, wave); phẩm = phẩm nền + quality_change
+let lvBad = [], qBad = [], qShared = [];
+for (let d = 1; d <= 3; d++) {
+  for (let w = 1; w <= 15; w++) {
+    const row = nn(d, w);
+    const lw = lineupAt(d, w);
+    if (Number(lw.npc_lv) !== TEAM_LV + Number(row.lv_change)) lvBad.push(d + "/" + w + ":" + lw.npc_lv);
+    const ids = String(lw.npc).split(",").map(Number);
+    const shared = (ax) => ids.every((id) => (heroQuals[id] || []).includes(ax));
+    if (!shared(Number(lw.npc_quality))) qShared.push(d + "/" + w + ":" + lw.npc_quality);
+    const q0 = Number(lineupAt(2, w).npc_quality); // difficult 2: quality_change = 0 ở mọi đợt
+    const want = Math.max(1, q0 + Number(row.quality_change));
+    if (Number(lw.npc_quality) !== want) qBad.push(d + "/" + w + ":" + lw.npc_quality + "≠" + want);
+  }
+}
+check(lvBad.length === 0, "npc_lv = team_lv(" + TEAM_LV + ") + ninja_npc.lv_change cho cả 45 cặp (sai " + lvBad.length + " " + lvBad.slice(0, 3).join(",") + ")");
+check(qBad.length === 0, "npc_quality = (phẩm nền của đội hình) + ninja_npc.quality_change cho cả 45 cặp (sai " + qBad.length + " " + qBad.slice(0, 3).join(",") + ")");
+check(qShared.length === 0, "npc_quality là phẩm mà CẢ BA ninja trong đội hình đều có (sai " + qShared.length + " " + qShared.slice(0, 3).join(",") + ")");
+
+// ---- 3. Cùng một đợt: độ khó cao hơn ⇒ đối thủ mạnh hơn
+const at5 = [1, 2, 3].map((d) => lineupAt(d, 5));
+check(at5[0].npc_lv < at5[1].npc_lv && at5[1].npc_lv < at5[2].npc_lv,
+  "đợt 5: cấp địch Dễ < Trung bình < Khó (" + at5.map((f) => f.npc_lv).join(" < ") + ")");
+check(at5[0].npc_quality < at5[2].npc_quality,
+  "đợt 5: phẩm địch Khó > Dễ (" + at5[0].npc_quality + " < " + at5[2].npc_quality + ")");
+
+// ---- 4. Rương: chương của (độ khó, đợt) lấy từ bảng chapter; món thuộc chapter_box của ải đó
+const boxPool = {};
+for (const r of CONF.box_drop) (boxPool[r.box_id] = boxPool[r.box_id] || []).push(r);
+const chapterOf = (d, w) => Number(CONF.chapter.filter((c) => Number(c.difficult) === 6)
+  .sort((a, b) => Number(a.id) - Number(b.id))[(d - 1) * 15 + (w - 1)].id);
+const boxesOf = (cid) => CONF.chapter_box.filter((r) => Number(r.chapter_id) === cid);
+const itemsOf = (cid) => new Set(boxesOf(cid).flatMap((b) => (boxPool[b.box_id] || []).map((r) => r.type + ":" + r.item_id)));
+const bagCount = () => Object.entries(S.items || {}).reduce((a, e) => a + (Number(e[1]) || 0), 0)
+  + (Array.isArray(S.attr.equips) ? S.attr.equips.length : Object.keys(S.attr.equips || {}).length);
+
+const openWave = (d, w) => {
+  setNinja(d, w, 1, 0);
+  const gold0 = Number(S.attr.gold) || 0, point0 = Number(S.attr.ninja_point) || 0, bag0 = bagCount();
+  const r = handlers.OpenNinjaFightBox([w]);
+  if (r && r.error) return { error: r.error };
+  const items = r.items || [];
+  const gold = (Number(S.attr.gold) || 0) - gold0, point = (Number(S.attr.ninja_point) || 0) - point0;
+  return { items, gold, point, bag: bagCount() - bag0 };
+};
+
+const easy = openWave(1, 1);
+const easyCh = chapterOf(1, 1);
+const easyItems = itemsOf(easyCh);
+check(!easy.error && easy.items.length === 1,
+  "Dễ đợt 1: mở rương ra đúng [min_box_drop,max_box_drop] = 1 món (được " + ((easy.items || []).length) + ")");
+const offEasy = (easy.items || []).filter((r) => !easyItems.has(r.type + ":" + r.item_id));
+check(offEasy.length === 0, "Dễ đợt 1: mọi món thuộc chapter_box của ải " + easyCh + " (ngoài: " + JSON.stringify(offEasy) + ")");
+
+// delta túi phải khớp đúng danh sách quà server trả (client in danh sách này)
+const wantGold = (easy.items || []).filter((r) => Number(r.type) === 4).reduce((a, r) => a + (Number(r.amount) || 1), 0);
+const wantPoint = (easy.items || []).filter((r) => Number(r.type) === 8).reduce((a, r) => a + (Number(r.amount) || 1), 0);
+const wantBag = (easy.items || []).filter((r) => ![4, 8].includes(Number(r.type))).length;
+check(easy.gold === wantGold && easy.point === wantPoint,
+  "Dễ đợt 1: vàng +" + easy.gold + " (quà " + wantGold + "), điểm Tranh Bá +" + easy.point + " (quà " + wantPoint + ")");
+check(easy.bag === wantBag, "Dễ đợt 1: túi +" + easy.bag + " món, khớp " + wantBag + " món quà không phải tiền tệ");
+
+// ---- 5. Đối chứng âm: độ khó Dễ KHÔNG được ra rương/món của độ khó Khó
+const hardItems = itemsOf(chapterOf(3, 1));
+const onlyHard = new Set([...hardItems].filter((k) => !easyItems.has(k)));
+const leaked = (easy.items || []).filter((r) => onlyHard.has(r.type + ":" + r.item_id));
+check(onlyHard.size > 0, "đối chứng âm có cơ sở: " + onlyHard.size + " món chỉ có ở các ải độ khó Khó");
+check(leaked.length === 0, "đối chứng âm: Dễ đợt 1 không ra món chỉ có ở độ khó Khó (leak: " + JSON.stringify(leaked) + ")");
+
+const hard = openWave(3, 15);
+const hardCh = chapterOf(3, 15);
+const offHard = (hard.items || []).filter((r) => !itemsOf(hardCh).has(r.type + ":" + r.item_id));
+check(!hard.error && offHard.length === 0,
+  "Khó đợt 15: món thuộc chapter_box của ải " + hardCh + " (ngoài: " + JSON.stringify(offHard) + ")");
+check(hardCh === 60215 && easyCh === 60001, "ải của (Dễ, đợt 1) = 60001, (Khó, đợt 15) = 60215 (được " + easyCh + "/" + hardCh + ")");
+
+console.log(fails === 0 ? "OK    t70_ninja_fight: tất cả phép kiểm qua" : "FAIL  t70_ninja_fight: " + fails + " phép kiểm đỏ");
+process.exit(fails === 0 ? 0 : 1);
