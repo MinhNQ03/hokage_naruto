@@ -37,6 +37,7 @@ const MATCH = require("./arena_match");
 const persist = require("./db/persist");
 const LIVE = require("./live_state");
 const { E } = require("./errors");
+const { CROSS_NIGHT_END_MIN, crossMinuteVN } = require("./vn_time");
 
 const NOW = () => Math.floor(Date.now() / 1000);
 const CROSS_SERVER = 0;
@@ -320,6 +321,7 @@ function cdLeft(st, kind) {
 }
 function fightAllowed(st, kind) {
   const k = kindOf(kind);
+  if (crossMinuteVN(S.NOW()) < CROSS_NIGHT_END_MIN) return E.invalidMsg("Liên server không khả dụng từ 00:00 đến 08:00");
   if (Number(st.attr && st.attr.team_lv) < k.openLv()) return E.invalid("Cần đạt cấp " + k.openLv() + " mới vào " + k.label);
   if (fightCount(st, k.id) >= k.daily) return E.arenaNoFight();
   const left = cdLeft(st, k.id);

@@ -80,7 +80,7 @@ async function tick(whenSec) {
 (async () => {
   console.log("== t28c_cross: mock " + H.mockPort + " · schema " + SCHEMA + " · DB " + DB + " ==");
   await H.prepare();
-  await H.startMock();
+  await H.startMock({ MOCK_CROSS_MIN: "900" });
   const stamp = Date.now();
   const accounts = [];
   let A = null, B = null, C = null;
@@ -266,7 +266,7 @@ async function tick(whenSec) {
     for (const acc of accounts) if (acc.s) { try { acc.s.close(); } catch (e) { /* đã đóng */ } }
     await sleep(300);
     await H.stopMock();
-    await H.startMock();
+    await H.startMock({ MOCK_CROSS_MIN: "900" });
     await reauth(A); await reauth(B); await reauth(C);
     A.s = await login(A, 1); B.s = await login(B, 2); C.s = await login(C, 3);
     const aRankAfter = await rankIn(A.s, "CrossArenaInfo"), bRankAfter = await rankIn(B.s, "CrossArenaInfo");
@@ -348,7 +348,7 @@ async function tick(whenSec) {
     for (const [r, v] of Object.entries(board7.byRank)) if (Number(v) === A.id) delete board7.byRank[r];
     board7.byRank["45"] = A.id;
     await sql("UPDATE server_state SET data = $1 WHERE server_id = 0 AND name = 'crossArena'", [JSON.stringify(data)], SCHEMA);
-    await H.startMock();
+    await H.startMock({ MOCK_CROSS_MIN: "900" });
     await reauth(A); await reauth(B); await reauth(C);
     A.s = await login(A, 1); B.s = await login(B, 2); C.s = await login(C, 3);
     check((await rankIn(A.s, "CrossArenaInfo")) === 5, "fixture: A giữ hạng 5 (dải cấp 70)");

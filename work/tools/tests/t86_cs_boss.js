@@ -113,7 +113,7 @@ function expBox(level, rank) {
 
 (async () => {
   await H.prepare();
-  await H.startMock();
+  await H.startMock({ MOCK_CROSS_MIN: "900" });
 
   // ================= 1. Tài khoản mới: 9 dải, chưa đánh gì =====================================
   let A = await newPlayer("a");
@@ -279,6 +279,21 @@ function expBox(level, rank) {
 
   A.close(); B.close(); C.close();
   await H.stopMock();
+
+  // ================= 5. Giờ LSV: 0h–8h và từ 21:30 KHÔNG đánh boss (khởi lại mock với giờ ép) =====
+  // Mốc 120 phút = 02:00 VN ⇒ bị từ chối "00:00"; 1300 phút = 21:40 VN ⇒ bị từ chối "21:30".
+  const hourCase = async (min, want, label) => {
+    await H.startMock({ MOCK_CROSS_MIN: String(min) });
+    const P = await newPlayer("h" + min);
+    const r = await P.ask("CrossBossFight", ["1", 0]);
+    const msg = JSON.stringify(errOf(r) || r);
+    check(!!errOf(r) && msg.indexOf(want) >= 0, label + " (" + msg.slice(0, 140) + ")");
+    P.close();
+    await H.stopMock();
+  };
+  await hourCase(120, "00:00", "02:00 VN: CrossBossFight bị từ chối có chữ 00:00");
+  await hourCase(1300, "21:30", "21:40 VN: CrossBossFight bị từ chối có chữ 21:30");
+
   console.log("\nTỔNG: " + passes + " PASS / " + fails + " FAIL");
   console.log(fails ? "KẾT QUẢ: FAIL" : "KẾT QUẢ: PASS");
   process.exit(fails ? 1 : 0);

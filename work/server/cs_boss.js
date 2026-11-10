@@ -19,7 +19,7 @@
 //    (`ReplayData.recDmgTotal`, id unit tấn công = 1..atk.length, `engine_node.js` buildBm) — số liệu
 //    lấy từ chính biên bản, không tự chế.
 "use strict";
-require("./vn_time");
+const { CROSS_NIGHT_END_MIN, CROSS_BOSS_LOCK_MIN, crossMinuteVN } = require("./vn_time");
 const S = require("./state");
 const SNAP = require("./hero_snapshot");
 const SIM = require("./battle/pool");
@@ -266,6 +266,9 @@ function startFight(params) {
   const p = Array.isArray(params) ? params : [];
   const st = S.getState();
   const b = bagOf(st);
+  const crossMin = crossMinuteVN(S.NOW());
+  if (crossMin < CROSS_NIGHT_END_MIN) return { fail: E.invalidMsg("Liên server không khả dụng từ 00:00 đến 08:00") };
+  if (crossMin >= CROSS_BOSS_LOCK_MIN) return { fail: E.invalidMsg("Boss liên server đã chốt bảng xếp hạng lúc 21:30, quay lại ngày mai") };
   if ((Number(b.fights) || 0) >= maxFight()) return { fail: E.arenaNoFight() };
   const tier = tierOf(teamLvOf(st));
   const type = Number(p[1]) === 1 ? 1 : 0;
