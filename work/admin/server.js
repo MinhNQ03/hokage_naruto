@@ -36,6 +36,8 @@ const settings = require("./api/settings");
 // T31 (#176): buff HÀNG LOẠT nhiều nhân vật + bảng thông số server chỉnh được không cần restart.
 const bulk = require("./api/bulk");
 const tunables = require("./api/tunables");
+// J120: Đấu Trường Giới Hạn — danh sách tướng được phép theo kỳ + độ dài kỳ (server_state 0).
+const limitedarena = require("./api/limitedarena");
 
 // method, path pattern, handler, minimum role (null = no login needed)
 const ROUTES = [
@@ -95,6 +97,9 @@ const ROUTES = [
   // T31 (#177): tạo NHIỀU mốc một lần + nhân bản 1 sự kiện/cả chuỗi — vẫn đi qua writeEvents.
   ["POST", /^\/api\/cycle\/chain$/, cycle.chain, "gm"],
   ["POST", /^\/api\/cycle\/duplicate$/, cycle.duplicate, "gm"],
+  // J120 (#182): cấu hình Đấu Trường Giới Hạn — game đọc lại trong 1 s, không cần restart.
+  ["GET", /^\/api\/limitedarena$/, limitedarena.overview, "viewer"],
+  ["POST", /^\/api\/limitedarena$/, limitedarena.save, "gm"],
   // T31 (#178): bảo trì toàn bộ — chỉ owner được bấm.
   ["GET", /^\/api\/maintenance$/, maintenance.overview, "viewer"],
   ["POST", /^\/api\/maintenance\/start$/, maintenance.start, "owner"],
@@ -119,6 +124,7 @@ const STATIC = {
   "/t7b.js": ["t7b.js", "text/javascript; charset=utf-8"],
   "/t12m.js": ["t12m.js", "text/javascript; charset=utf-8"],
   "/t31.js": ["t31.js", "text/javascript; charset=utf-8"],
+  "/j120.js": ["j120.js", "text/javascript; charset=utf-8"],   // J120: Đấu Trường Giới Hạn
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
 };

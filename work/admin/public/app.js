@@ -37,6 +37,8 @@ const NAV = [
     group: "Vận hành", items: [
       { id: "servers", label: "Đóng / mở server", icon: "power" },
       { id: "cycle", label: "Chu kỳ", icon: "clock" },
+      // J120 (#182): Đấu Trường Giới Hạn — tướng được phép theo kỳ.
+      { id: "limitedarena", label: "Đấu Trường Giới Hạn", icon: "clock" },
       // T31 (#176): thông số server đổi được không cần restart.
       { id: "tunables", label: "Thông số server", icon: "gear" },
       { id: "announce", label: "Thông báo", icon: "megaphone" },
@@ -90,6 +92,8 @@ const PAGE_TITLE = {
   announce: ["Thông báo", "Chữ chạy trong làng và bảng thông báo ở màn đăng nhập"],
   servers: ["Đóng / mở server", "Bảo trì, đóng hoặc mở lại server và thông báo cho người chơi"],
   cycle: ["Chu kỳ", "Lịch sự kiện của game và các mốc reset ngày / tuần / tháng"],
+  // J120
+  limitedarena: ["Đấu Trường Giới Hạn", "Tướng được phép trong kỳ và độ dài kỳ (tuần / tháng)"],
   recharge: ["Nạp & các gói", "Xem gói nạp, đơn nạp và cấp gói thủ công có lý do"],
   battlepass: ["Quà Battle Pass", "Xem trạng thái Battle Pass và cấp tay có lý do"],
   setting: ["Thiết lập GM", "Tài khoản quản trị, mật khẩu và thông tin môi trường"],
