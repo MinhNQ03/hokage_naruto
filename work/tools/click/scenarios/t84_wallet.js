@@ -26,8 +26,13 @@ const common = require("./common");
   const lab = await lib.labels(c);
   const has = (s) => lab.some((t) => String(t).indexOf(s) >= 0);
   const nr = "NR" + acc.account_id;
-  const nrOk = lab.some((t) => { const k = String(t).indexOf(nr); return k >= 0 && !/\d/.test(String(t).charAt(k + nr.length)); });
-  result.check("có nội dung CK NR + id tài khoản thật", nrOk, nr + " | " + lab.join(" | ").slice(0, 200));
+  // Nội dung CK nằm trong cc.EditBox (không phải Label): duyệt cây node lấy getString() của EditBox.
+  const jsEb = `(function(){var r=[];(function w(n){if(!n||typeof n.getChildren!=='function')return;if(n instanceof cc.EditBox)r.push(n.getString());var ch=n.getChildren();for(var i=0;i<ch.length;i++)w(ch[i]);})(cc.director.getRunningScene());return r;})()`;
+  const eb = await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(jsEb));
+  const ebs = (eb && Array.isArray(eb.value)) ? eb.value.map(String) : [];
+  const all = lab.concat(ebs);
+  const nrOk = all.some((t) => { const k = String(t).indexOf(nr); return k >= 0 && !/\d/.test(String(t).charAt(k + nr.length)); });
+  result.check("có nội dung CK NR + id tài khoản thật", nrOk, nr + " | editbox=" + JSON.stringify(ebs) + " | " + lab.join(" | ").slice(0, 200));
   result.check("có số tiền cần CK", has("30.000"), "");
   result.check("có câu hướng dẫn", has("chụp ảnh gửi admin"), "");
 

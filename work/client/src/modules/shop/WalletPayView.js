@@ -75,16 +75,27 @@ var WalletPayView = BaseLayer.extend({
         NumUnit.initLabel(W / 2, textTop - 60, bg, 22, "Cần chuyển khoản: " + this.vndText(data.need_vnd) + " VND", gameColor.orange);
 
         NumUnit.initLabel(W / 2, textTop - 96, bg, 18, "Nội dung chuyển khoản:", cc.color.WHITE);
-        // Chữ TO để chép tay khi máy không có clipboard.
-        NumUnit.initLabel(W / 2, textTop - 136, bg, 28, data.content ? String(data.content) : "", gameColor.gold, null, W - 30, 44);
+        // Ô nhập native có sẵn nội dung (LUÔN hiện): chạm ⇒ iOS mở ô chỉnh, giữ tay → Chọn tất cả → Sao chép.
+        // Không cho sửa: mọi thay đổi bị trả về nội dung gốc.
+        var content = data.content ? String(data.content) : "";
+        var edit = new cc.EditBox(cc.size(W - 40, 50), new cc.Scale9Sprite(UiRes.button_blue_up));
+        edit.setPosition(W / 2, textTop - 136);
+        edit.setFont("Arial", 26);
+        edit.setFontColor(gameColor.gold);
+        edit.setMaxLength(64);
+        edit.setString(content);
+        var lockContent = function(box) { box.setString(content); };
+        edit.setDelegate({editBoxTextChanged: lockContent, editBoxEditingDidEnd: lockContent});
+        bg.addChild(edit, 3);
 
-        if (WalletClipboard.supported()) {
-            var content = data.content ? String(data.content) : "";
+        if (!WalletClipboard.supported()) {
+            NumUnit.initLabel(W / 2, textTop - 180, bg, 16, "Chạm vào ô, giữ tay → Sao chép", cc.color.WHITE);
+        } else {
             var copyBtn = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, function() {
                 if (WalletClipboard.copy(content)) NumUnit.prompts("Đã sao chép nội dung chuyển khoản");
                 else NumUnit.prompts("Không sao chép được, hãy chép tay nội dung");
             }, this);
-            copyBtn.setPosition(W / 2, textTop - 180);
+            copyBtn.setPosition(W / 2, textTop - 200);
             copyBtn.setScale(0.8);
             NumUnit.initLabel(copyBtn.width / 2, copyBtn.height / 2, copyBtn, 26, "Sao chép nội dung");
             var copyMenu = cc.Menu.create(copyBtn);
