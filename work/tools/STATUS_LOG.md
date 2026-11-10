@@ -123,3 +123,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 2026-11-10 00:10: T60–T65 trên master 552d113c chờ deploy sáng 10/11 (các bước ở cuối HANDOFF). Hotfix 1.0.6.2 đã build (5 tệp).
 - 2026-11-10 00:35 T66: click kiểm 2 tài khoản (slot 7, như VPS) 5/5 PASS: Đấu trường B offline/online lịch sử khớp + B xem lại được, thoát giữa trận chốt sau hạn chờ, Lôi Đài BXH người thật + đổi hạng, ngọc thủ. Nhỏ: mốc 'n giây trước' lệch giữa 2 bên (chưa sửa). ⇒ ĐƯỢC deploy.
 - 2026-11-10 T67: kết quả PvP hiện NGAY (ArenaFightQuit + mở màn/lịch sử chốt job nền). Hotfix 1.0.6.3 ĐÃ phát; server a9ef472a: người dùng chạy update.sh (lần 1 lỡ huỷ). Regress 194/7 = đỏ sẵn + 3 kỳ vọng cũ đã sửa (T67b). delta_audit còn 2 đỏ sẵn (ArenaFightReport auto, GetPlayerInfo).
+- 2026-11-10 J120/T68: Đấu Trường Giới Hạn chạy được (8 lệnh LimitedArena* thay stub). t68 25/25 PASS, t28a 54/54, t11c đỏ 3 dòng ĐÚNG như master (không do T68). Commit e738f994, chưa click kiểm/deploy.
