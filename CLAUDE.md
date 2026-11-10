@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: T68–T75 trên master 7c222bde CHỜ deploy (update.sh + hotfix 1.0.6.4). Lỗi mạng buổi tối chờ log VPS. Tháp Kunoichi 115 đơ (id 9): chờ pid9.json.
+- Đang làm: T68–T75 ĐÃ deploy 10/11 (81ee28ac + hotfix 1.0.6.4); hotfix.sh --rollback --to lỗi so bản (chưa sửa). Lỗi mạng buổi tối chờ log VPS. Tháp Kunoichi 115 đơ (id 9): chờ pid9.json.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
