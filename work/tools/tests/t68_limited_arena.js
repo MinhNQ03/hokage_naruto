@@ -9,6 +9,8 @@
 //  5. Rank + History có dữ liệu sau 1 trận (biên bản trả về là chuỗi cho getVideoBattleRecData).
 // Chạy: MOCK_PORT=53720 PGDATABASE=ninja_test node work/tools/tests/t68_limited_arena.js
 const path = require("path");
+const Module = require("module");
+const { execFileSync } = require("child_process");
 const PORTS = require("../ports");
 const DB = PORTS.testDatabase();
 const SCHEMA = process.env.T68_SCHEMA || PORTS.schema("j120");
@@ -21,6 +23,10 @@ const ADJUST = require(path.join(SERVER, "../admin/api/adjust"));
 const CFG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 const CATALOG = (CFG.hero || []).map((r) => Number(r.id)).sort((a, b) => a - b);
 const LA = require(path.join(__dirname, "../../server/limited_arena"));
+// J130 — commit TRƯỚC khi sửa `work/server/limited_arena.js`, dùng cho ĐỐI CHỨNG ÂM (nạp nguyên văn
+// bằng `git show <hash>:...` trong tiến trình test, không ghi ra đĩa), giống t20/t14c.
+const REPO = path.join(SERVER, "..", "..");
+const BASE_COMMIT = "36d410b570fc1576cc884a5ae6e0c150f2421f9e";
 // Kỳ vọng TÍNH TỪ CONFIG của bài (không chép số của server): kim cương hạng r = tổng `box_drop`
 // type 5 (kim cương) của `box_id` trong `arena_rank_box`; k = kim_cương(r)/kim_cương(1).
 const boxOf = (rank) => (CFG.arena_rank_box.find((b) => rank >= Number(b.rank_start) && rank <= Number(b.rank_end)) || {}).box_id;
@@ -330,6 +336,109 @@ async function main() {
   // Không được có exception nào trong handler (index.js biến nó thành mã -1 chung chung).
   const boom = H.mockSvc.logs.join("").split("\n").filter((l) => l.indexOf("handler error") >= 0);
   check(boom.length === 0, "Mock KHÔNG có lỗi handler nào trong cả bài", boom.slice(0, 2).join(" | "));
+
+  // ---- 10) J130: hạng MÀN HÌNH = hạng dùng ở Opponents/Fight, restart KHÔNG mất hạng ----------------
+  // Người dùng: màn hình hiện hạng 175 nhưng "Đổi" ra toàn hạng SỐ LỚN hơn (894); thắng hạng 894 thì
+  // hạng mình thành 894 (tụt hạng). Gốc: `ladder()` dựng bảng RỖNG rồi đọc DB ở NỀN (fire-and-forget),
+  // nên lệnh ĐẦU TIÊN sau restart/đổi kỳ thấy `rankOf == 0` ⇒ `enter()` cấp hạng NGẪU NHIÊN MỚI
+  // (2000..4000) và `saveBoard()` ghi đè hạng thật ⇒ hạng màn hình và hạng dùng để ghép đối thủ là hai
+  // số khác nhau. Khối này dựng đúng bảng đó trong DB rồi đi Info → Opponents → Fight qua WS như client
+  // (ArenaLimitedView.js:1246 và :632).
+  const MY_RANK = 175, DUP_RANK = 894, STRANGER_RANK = 1200, STRANGER_PID = 424242;
+  const boardRow = (pid, name) => ({ pid, name, lv: 60, icon: 10010, fv: 1000, wins: 3, def: [] });
+  const boardWrite = (data) => sql(
+    "INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()",
+    [1, LA.BOARD_NAME, data], SCHEMA);
+  const boardRead = async () => (((await sql("SELECT data FROM server_state WHERE server_id = $1 AND name = $2",
+    [1, LA.BOARD_NAME], SCHEMA))[0] || {}).data) || null;
+  const myRanksIn = (d) => Object.keys((d && d.byRank) || {})
+    .filter((k) => Number(d.byRank[k] && d.byRank[k].pid) === s.playerId).map(Number);
+  // dedupe — phép thử THUẦN: bảng có 2 dòng cùng một người ⇒ giữ hạng NHỎ NHẤT (đúng hạng rankOf/Info đọc).
+  const dupBook = { byRank: { 175: { pid: 9 }, 894: { pid: 9 }, 1200: { pid: 10 } }, seq: 0 };
+  // (code CŨ không có `dedupe` ⇒ vẫn chạy tiếp để các phép kiểm qua WS bên dưới phơi bày lỗi thật)
+  const droppedDup = typeof LA.dedupe === "function" ? LA.dedupe(dupBook) : -1;
+  check(droppedDup === 1 && LA.rankOf(dupBook, 9) === 175 && !dupBook.byRank[894] && !!dupBook.byRank[1200],
+    "Bảng có 2 dòng cùng người ⇒ dọn còn 1 dòng, giữ hạng 175 (không phải 894)",
+    "dropped=" + droppedDup + " rank=" + LA.rankOf(dupBook, 9) + " keys=" + Object.keys(dupBook.byRank).join(","));
+  // Bảng trong DB: mình hạng 175 + MỘT DÒNG CŨ 894 của chính mình + người khác hạng 1200.
+  await H.stopMock();
+  await boardWrite({ revision: LA.revision(), seq: 7, byRank: {
+    [MY_RANK]: boardRow(s.playerId, "Tôi"),
+    [DUP_RANK]: boardRow(s.playerId, "Dòng cũ của tôi"),
+    [STRANGER_RANK]: boardRow(STRANGER_PID, "Người khác"),
+  } });
+  await H.startMock();
+  // Phiên nằm trong RAM của mock ⇒ sau restart phải Đăng nhập lại (/auth), không tạo tài khoản mới.
+  const reAuth = async () => {
+    const r = await (await fetch(H.mock + "/auth?api=signin",
+      { method: "POST", body: JSON.stringify(["j120_" + STAMP, "Abc123456"]) })).json();
+    return login({ accountId: Number(r[0]), key: r[1] });
+  };
+  const s130 = await reAuth();
+  const ib130 = D(await s130.ask("LimitedArenaInfo", []));
+  check(Number(ib130.rank) === MY_RANK,
+    "Restart mock: Info giữ ĐÚNG hạng đã lưu trong DB (175), không cấp hạng ngẫu nhiên mới 2000..4000",
+    "rank=" + ib130.rank);
+  await sleep(300);                                   // chờ chuỗi ghi bảng (CHAIN) chốt xuống DB
+  const b130 = await boardRead();
+  const mine130 = myRanksIn(b130);
+  check(mine130.length === 1 && mine130[0] === MY_RANK &&
+    Number(((b130 || {}).byRank || {})[STRANGER_RANK] && b130.byRank[STRANGER_RANK].pid) === STRANGER_PID,
+    "DB sau lệnh đầu tiên: mình CHỈ 1 dòng và vẫn hạng 175; dòng người khác hạng 1200 còn nguyên",
+    "rows=" + JSON.stringify(mine130) + " stranger=" + JSON.stringify(Object.keys(((b130 || {}).byRank || {}))));
+  const rk130 = D(await s130.ask("LimitedArenaRank", [])).ranks || [];
+  const myRow130 = rk130.filter((r) => Number(r.player_id) === s130.playerId || Number(r.fighter_id) === s130.playerId)[0];
+  check(!!myRow130 && Number(myRow130.rank) === Number(ib130.rank),
+    "BXH hiện ĐÚNG hạng đang hiện ở Info (không lệch bảng)", "bxh=" + JSON.stringify(myRow130 && myRow130.rank) + " info=" + ib130.rank);
+  const foes130 = D(await s130.ask("LimitedArenaOpponents", [])).fighters || [];
+  const ranks130 = foes130.map((f) => Number(f.rank) || 0);
+  // Luật dải hạng dùng chung với Đấu trường thường (arena_ladder.rankBand): hạng TỐT HƠN mình, top 4 là 1..4.
+  const betterRank = (r) => r > 0 && (r < MY_RANK || r <= 4);
+  check(foes130.length === 3 && ranks130.every(betterRank),
+    "Opponents: MỌI hạng đều TỐT HƠN hạng của mình (175) — không còn hạng số lớn hơn (894)",
+    JSON.stringify(ranks130));
+  // Fight: đánh đúng fid client nhận được, đọc newRank như client (ArenaLimitedView.js:632).
+  const askFight = async (fid) => {
+    const ib = D(await s130.ask("LimitedArenaInfo", []));
+    return { ib, r: await s130.ask("LimitedArenaFight", [fid, ib.day, ib.revision]) };
+  };
+  const clearCd130 = async () => {
+    const ib = D(await s130.ask("LimitedArenaInfo", []));
+    return s130.ask("LimitedArenaClearCD", [ib.day, ib.revision, 0]);
+  };
+  // Đội hình đã lưu còn tướng X mà admin vừa bỏ (khối 9) ⇒ lưu lại đội HỢP LỆ trước khi đánh, đúng lệnh
+  // client dùng (ArenaLimitedView gửi "attack"/"defense" + day + revision).
+  const okHeroes = (afterB.heroIds || []).map(Number).filter((id) => owned.indexOf(id) >= 0);
+  await s130.ask("LimitedArenaLineup", ["attack", okHeroes.slice(0, 3).join(","), ib130.day, ib130.revision]);
+  await s130.ask("LimitedArenaLineup", ["defense", okHeroes.slice(0, 5).join(","), ib130.day, ib130.revision]);
+  await clearCd130();                                 // bỏ cooldown 10 phút còn lại từ các khối trước
+  const A130 = await askFight(foes130[0].fighter_id);
+  const ra = D(A130.r);
+  const rankA = Number(ra.newRank) || 0, myA = Number(A130.ib.rank) || 0;
+  check(!errOf(A130.r) && (rankA === myA || (Number(ra.isWin) === 1 && rankA === ranks130[0])),
+    "Fight dùng ĐÚNG hạng của Info: newRank ∈ {hạng mình, hạng đối thủ} — không hạng lớn hơn/ngẫu nhiên",
+    "isWin=" + ra.isWin + " newRank=" + ra.newRank + " my=" + myA + " foe=" + ranks130[0] + " err=" + JSON.stringify(errOf(A130.r) || "").slice(0, 160));
+  // Đối thủ hạng SỐ LỚN HƠN hạng mình, ép qua fid của danh sách VỪA trả về: vừa thắng hạng nhỏ nhất của
+  // dải nên các fid còn lại đều hạng lớn hơn ⇒ thắng cũng KHÔNG đổi hạng (luật swapWin t >= a).
+  if (Number(ra.isWin) === 1) {
+    const worse = foes130.filter((f) => Number(f.rank) > rankA);
+    await clearCd130();
+    const B130 = await askFight((worse[0] || foes130[1]).fighter_id);
+    check(!errOf(B130.r) && Number(D(B130.r).newRank) === Number(B130.ib.rank),
+      "Đánh đối thủ hạng SỐ LỚN HƠN hạng mình ⇒ hạng GIỮ NGUYÊN (gốc cũ: nhảy về hạng đối thủ)",
+      "foe=" + ((worse[0] || foes130[1]) || {}).rank + " my=" + B130.ib.rank + " newRank=" + D(B130.r).newRank);
+  } else {
+    check(rankA === myA, "Thua đối thủ hạng tốt hơn ⇒ hạng mình KHÔNG đổi", "my=" + myA + " newRank=" + rankA);
+  }
+  await sleep(300);
+  const ibEnd = D(await s130.ask("LimitedArenaInfo", []));
+  const mineEnd = myRanksIn(await boardRead());
+  check(mineEnd.length === 1 && mineEnd[0] === Number(ibEnd.rank),
+    "Sau khi đánh: bảng trong DB chỉ 1 dòng cho mình và ĐÚNG hạng màn hình đang hiện",
+    "db=" + JSON.stringify(mineEnd) + " info=" + ibEnd.rank);
+  const boom130 = H.mockSvc.logs.join("").split("\n").filter((l) => l.indexOf("handler error") >= 0);
+  check(boom130.length === 0, "Mock sau restart KHÔNG có lỗi handler nào", boom130.slice(0, 2).join(" | "));
+
   // J128 — bảng hạng dạng CŨ {rows} (không có byRank) trong DB ⇒ mock khởi động lại phải dựng lại, không ném lỗi, không hạng 1.
   // Store trong tiến trình test KHÔNG phải store của mock (mock là tiến trình con) ⇒ ghi thẳng dòng server_state.
   await H.stopMock();
@@ -346,6 +455,28 @@ async function main() {
   check(!errOf(infoOld) && !errOf(rankOld) && rankOldNo !== 1 && ranksOld.some((r) => Number(r.fighter_id) >= 900000),
     "Bảng dạng cũ {rows} ⇒ dựng lại, không lỗi, hạng ≠ 1, BXH có NPC",
     "err=" + JSON.stringify(errOf(infoOld) || errOf(rankOld) || "").slice(0, 100) + " rank=" + rankOldNo + " rows=" + ranksOld.length);
+
+  // ---- 11) ĐỐI CHỨNG ÂM (J130): nạp NGUYÊN VĂN bản `limited_arena.js` TRƯỚC khi sửa ----------------
+  // Chứng minh các phép kiểm ở khối 10 sẽ ĐỎ với code cũ: lệnh đầu tiên đọc bảng RỖNG (không chờ nạp DB)
+  // ⇒ `enter()` thấy rankOf == 0 ⇒ `emptyRank()` cấp hạng NGẪU NHIÊN MỚI trong 2000..4000, đè lên hạng
+  // 175 mà DB đang giữ (đó chính là "hạng màn hình ≠ hạng dùng để ghép đối thủ" của người dùng).
+  let oldSeat = 0, oldRank0 = -1, oldErr = "";
+  try {
+    const oldSrc = execFileSync("git", ["show", BASE_COMMIT + ":work/server/limited_arena.js"],
+      { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 });
+    const file = path.join(SERVER, "limited_arena_T68_old.js");   // chỉ làm TÊN module, không ghi ra đĩa
+    const m = new Module(file, null);
+    m.filename = file;
+    m.paths = Module._nodeModulePaths(path.dirname(file));
+    m._compile(oldSrc, file);
+    const oldLa = m.exports;
+    oldRank0 = oldLa.rankOf(oldLa.ladder(), s.playerId);          // bảng trong tiến trình test: RỖNG
+    oldSeat = oldLa.emptyRank({ byRank: {} });                    // hạng code cũ cấp cho người ĐÃ có hạng 175
+  } catch (e) { oldErr = e.message; }
+  check(!oldErr && oldRank0 === 0 && oldSeat >= 2000 && oldSeat <= 4000 && oldSeat !== MY_RANK,
+    "Đối chứng âm (" + BASE_COMMIT.slice(0, 7) + "): lệnh đầu tiên thấy bảng RỖNG (rankOf=0) ⇒ cấp hạng MỚI " +
+    oldSeat + " ∈ 2000..4000 dù DB đang giữ hạng " + MY_RANK + " ⇒ khối 10 ĐỎ với code cũ",
+    "oldRank0=" + oldRank0 + " oldSeat=" + oldSeat + " err=" + oldErr);
 }
 
 main()
