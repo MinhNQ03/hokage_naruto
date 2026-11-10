@@ -182,7 +182,10 @@ const dailyFights = () => DAILY_FIGHTS + boughtFights();
 //  · người mới vào bốc NGẪU NHIÊN một hạng trống trong [START_MIN, START_MAX], KHÔNG phải hạng cuối
 //    (bản trước ghép vào cuối mảng `rows` ⇒ người đầu tiên = hạng 1, trùng NPC hạng 1)
 //  · bảng lưu Postgres server_state(name 'limitedArenaBoard') theo server ⇒ restart không mất hạng
-const BOARDS = new Map();   // sid -> khoá kỳ đã nạp (cờ nạp, không nằm trong dữ liệu lưu)
+// J130: bảng hạng nằm trong DB nên phải NẠP XONG trước khi cấp hạng. Bản trước nạp ở nền rồi trả lời
+// ngay ⇒ lệnh đầu tiên sau khi restart thấy bảng RỖNG, enter() cấp hạng NGẪU NHIÊN MỚI (2000..4000) và
+// ghi đè DB ⇒ hạng màn hình (175) ≠ hạng dùng ở Opponents/Fight ⇒ thắng hạng số lớn hơn vẫn "đổi hạng".
+const BOARD_READY = new Map();   // boardKey(sid) -> Promise nạp xong (mỗi kỳ nạp MỘT lần)
 const CHAIN = new Map();    // sid -> Promise ghi tuần tự (hai UPSERT không chen nhau)
 const boardKey = (sid) => String(sid) + "|" + revision();
 
@@ -237,17 +240,20 @@ function cardAt(l, rank) {
 // người trong bảng cũ được xếp lại theo luật người mới — không hai người cùng hạng, không ai hạng 1 trùng NPC.
 function loadBoard(sid, l) {
   const key = boardKey(sid);
-  if (BOARDS.get(sid) === key) return;
-  BOARDS.set(sid, key);
-  Promise.resolve()
-    .then(() => dbcfg.pool.query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [sid, BOARD_NAME]))
+  const prev = BOARD_READY.get(key);
+  if (prev) { l.loading = prev; return prev; }   // đã nạp / đang nạp ⇒ dùng lại, không đọc DB lần hai
+  const p = dbcfg.pool
+    .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [sid, BOARD_NAME])
     .then((r) => {
       const d = r.rows[0] && r.rows[0].data;
-      if (!d || l.revision !== revision() || l.revision !== d.revision) return;
-      adoptBoard(l, d);
-      saveBoard(sid, l);
+      if (d && l.revision === revision() && l.revision === d.revision) { adoptBoard(l, d); saveBoard(sid, l); }
+      l.loaded = true;                             // đọc DB xong (kể cả bảng trống) ⇒ lệnh sau khỏi chờ
+      return l;
     })
-    .catch((e) => { console.log("[limited_arena] nạp bảng hạng: " + e.message); BOARDS.delete(sid); });
+    .catch((e) => { console.log("[limited_arena] nạp bảng hạng: " + e.message); l.loaded = true; return l; });
+  l.loading = p;
+  BOARD_READY.set(key, p);
+  return p;
 }
 function adoptBoard(l, d) {
   const book = (d && d.byRank) || {};
@@ -260,7 +266,36 @@ function adoptBoard(l, d) {
     const rank = it.rank && !l.byRank[it.rank] ? it.rank : emptyRank(l);
     if (rank) l.byRank[rank] = Object.assign({}, e);
   }
+  dedupe(l);                                       // J130: DB cũ có thể có 2 dòng cùng pid ⇒ giữ 1 dòng
   l.seq = Math.max(Number(l.seq) || 0, Number(d && d.seq) || 0);
+}
+// J130: mỗi pid CHỈ một dòng trong byRank. rankOf trả dòng ĐẦU theo số hạng tăng dần, nên hai dòng cùng
+// pid làm hạng hiển thị / Opponents / Fight đọc hai dòng khác nhau (hạng màn hình 175, hạng dùng 894).
+// Giữ hạng NHỎ nhất (= hạng cao nhất, cũng là dòng enter()/Info đang hiển thị), bỏ các dòng trùng.
+function dedupe(l) {
+  const book = (l && l.byRank) || {};
+  const seen = new Set();
+  let dropped = 0;
+  for (const k of Object.keys(book).map(Number).sort((a, b) => a - b)) {
+    const pid = Number(book[k] && book[k].pid) || 0;
+    if (!pid) continue;
+    if (seen.has(pid)) { delete book[k]; dropped += 1; continue; }
+    seen.add(pid);
+  }
+  return dropped;
+}
+// Lệnh chạm bảng hạng: bảng CHƯA nạp xong thì trả lời SAU khi nạp (index.js hiểu `{__async, done}` như
+// LimitedArenaFight) — trả lời ngay sẽ cấp hạng ngẫu nhiên mới trước khi biết hạng đã lưu trong DB.
+function boardReady(serverId) {
+  const l = ladder(serverId);
+  return l.loaded ? null : (l.loading || null);
+}
+function whenBoard(fn) {
+  return function (...args) {
+    const wait = boardReady();
+    if (!wait) return fn.apply(null, args);
+    return { __async: wait, done: () => fn.apply(null, args) };
+  };
 }
 function saveBoard(serverId, l) {
   const sid = sidOf(serverId);
@@ -290,6 +325,7 @@ function enter(serverId) {
   const sid = sidOf(serverId);
   const l = ladder(sid);
   const pid = myPid();
+  if (dedupe(l)) saveBoard(sid, l);         // J130: dòng trùng của chính mình (bảng DB cũ) bỏ trước khi đọc hạng
   const ids = allowedTeam(bag().defense);   // J129 (B): bỏ tướng admin đã cấm khỏi đội thủ đang lưu
   const def = teamRecs(ids);
   let rank = rankOf(l, pid);
@@ -449,30 +485,48 @@ function simJob(atkRecs, defRecs, seed) {
 }
 // Trả {fail} (chưa trừ lượt) hoặc {seed, sim: Promise}: phần đồng bộ (trừ lượt + đặt cooldown) làm
 // NGAY như Đấu trường thường, phần chốt hạng/lịch sử làm trong `apply` sau khi engine mô phỏng xong.
+// J130: bảng hạng chưa nạp xong ⇒ CHỜ nạp rồi mới tìm đối thủ. Bản trước tìm ngay trên bảng rỗng ⇒ hạng
+// của mình (và hạng đối thủ) lệch với hạng màn hình. `st.fail` có thể được đặt SAU khi chờ; handler đọc
+// lại nó trong applyFight (done) nên vẫn trả đúng lỗi, không trừ lượt.
 function startFight(foeId, day, rev) {
+  const st = { seed: 0, foe: null, atkRecs: null, defRecs: null, fail: null, sim: null };
+  const wait = boardReady();
+  if (!wait) {
+    startFightNow(st, foeId, day, rev);
+    if (!st.fail) st.sim = simJob(st.atkRecs, st.defRecs, st.seed);
+    return st;
+  }
+  st.sim = wait.then(() => {
+    startFightNow(st, foeId, day, rev);
+    return st.fail ? null : simJob(st.atkRecs, st.defRecs, st.seed);
+  });
+  return st;
+}
+function startFightNow(st, foeId, day, rev) {
   const bad = checkStamp(day, rev);
-  if (bad) return { fail: bad };
+  if (bad) { st.fail = bad; return; }
   const b = bag();
   const fid = Number(foeId) || 0;
-  if (!fid) return { fail: E.arenaFoe() };
-  if (fid === myPid()) return { fail: E.arenaSelf() };
-  if ((Number(b.fights) || 0) >= dailyFights()) return { fail: E.arenaNoFight() };
+  if (!fid) { st.fail = E.arenaFoe(); return; }
+  if (fid === myPid()) { st.fail = E.arenaSelf(); return; }
+  if ((Number(b.fights) || 0) >= dailyFights()) { st.fail = E.arenaNoFight(); return; }
   const t = nowSec();
   if (Number(b.lastFightTime) && CD_SEC - (t - Number(b.lastFightTime)) > 0) {
-    return { fail: E.arenaCd(CD_SEC - (t - Number(b.lastFightTime))) };
+    st.fail = E.arenaCd(CD_SEC - (t - Number(b.lastFightTime)));
+    return;
   }
-  if (!(b.attack || []).length) return { fail: E.invalid("chưa lưu đội hình tấn công") };
+  if (!(b.attack || []).length) { st.fail = E.invalid("chưa lưu đội hình tấn công"); return; }
   for (const id of b.attack) {
-    if (!isAllowed(id) || !S.heroes[id]) return { fail: E.invalid("đội hình tấn công có tướng không hợp lệ (#" + id + ")") };
+    if (!isAllowed(id) || !S.heroes[id]) { st.fail = E.invalid("đội hình tấn công có tướng không hợp lệ (#" + id + ")"); return; }
   }
   const foe = foeById(fid);
-  if (!foe) return { fail: E.arenaFoe() };
+  if (!foe) { st.fail = E.arenaFoe(); return; }
   const atkRecs = teamRecs(b.attack, (S.misc && S.misc.secrets) || null);
   const defRecs = (foe.recs || []).length ? foe.recs : LADDER.npcTeam(foe.rank || 1);
   const seed = (Math.floor(Math.random() * 1e9) || 1) + 1;
   b.fights = (Number(b.fights) || 0) + 1;
   b.lastFightTime = t;
-  return { seed, foe, atkRecs, defRecs, sim: simJob(atkRecs, defRecs, seed) };
+  st.seed = seed; st.foe = foe; st.atkRecs = atkRecs; st.defRecs = defRecs;
 }
 
 // Chốt trận: LỊCH SỬ ghi TRƯỚC mọi thay đổi hạng (một lỗi bảng hạng không được làm mất dòng lịch sử
@@ -480,6 +534,7 @@ function startFight(foeId, day, rev) {
 function applyFight(st, sim) {
   const b = bag();
   const stt = st || {};
+  if (stt.fail) return stt.fail;                    // J130: startFight từ chối SAU khi chờ nạp bảng hạng
   let isWin = false;
   try { isWin = Number(sim && sim.result) === 1 || (sim && sim.result) === true; } catch (e) { isWin = false; }
   let rec = "";
@@ -624,8 +679,10 @@ async function dailyMail(st, whenSec) {
 module.exports = {
   BAG, CFG_NAME, DAILY_FIGHTS, CD_SEC, TEAM_SIZE, BUY_FIGHTS, OPPONENTS,
   PK_GOODS_ID, pkRows, buyMax, buyFightsStep, arenaDiamonds, rankReward,
-  cfg, parseCfg, dayKey, revision, allowedIds, heroRows, info, saveLineup, checkStamp,
-  opponents, startFight, applyFight, rankInfo, historyInfo, clearCD, buyFights, dailyMail,
+  cfg, parseCfg, dayKey, revision, allowedIds, heroRows, checkStamp, historyInfo, startFight, applyFight, dailyMail,
+  // J130: lệnh đọc/ghi bảng hạng phải CHỜ nạp bảng từ DB trước khi cấp hạng (xem whenBoard).
+  info: whenBoard(info), saveLineup: whenBoard(saveLineup), opponents: whenBoard(opponents),
+  rankInfo: whenBoard(rankInfo), clearCD: whenBoard(clearCD), buyFights: whenBoard(buyFights),
   // Bảng hạng (luật dùng chung với Đấu trường thường): test t68 kiểm trực tiếp các hàm thuần này.
-  BOARD_NAME, TOP_ROWS, ladder, rankOf, emptyRank, swapWin, cardAt, enter,
+  BOARD_NAME, TOP_ROWS, ladder, rankOf, emptyRank, swapWin, cardAt, enter, dedupe, adoptBoard,
 };
