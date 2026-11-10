@@ -204,6 +204,14 @@ const SCENARIOS = [
     note: "xoá chờ Liên server 1v1 (50 KC) khi hết kim cương", setup: (st) => { st.misc.chargesCd = { arena: Math.floor(Date.now() / 1000), dark: 0 }; } },
   { file: "cross_arena.js", cmd: "CrossClearDarkArenaFightCD", params: [], drain: "stone", want: CODE.NO_STONE,
     note: "xoá chờ Liên server 7v7 (100 KC) khi hết kim cương", setup: (st) => { st.misc.chargesCd = { arena: 0, dark: Math.floor(Date.now() / 1000) }; } },
+  // J127: Đấu Trường Giới Hạn — "Xóa CD" (ARENA_CD_COST_STONE, 50 KC) và "Mua lượt" (goods2 3001 dòng 1 = price_type 2 = kim cương, cần VIP 2).
+  { file: "limited_arena.js", cmd: "LimitedArenaClearCD", params: [], drain: "stone", want: CODE.NO_STONE,
+    note: "xoá chờ Đấu Trường Giới Hạn (50 KC) khi hết kim cương", setup: (st) => {
+      const d = new Date(), pad = (n) => String(n).padStart(2, "0");
+      st.misc.limitedArena = { day: d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()), lastFightTime: Date.now() };
+    } },
+  { file: "limited_arena.js", cmd: "LimitedArenaBuyFights", params: [], drain: "stone", want: CODE.NO_STONE,
+    note: "mua lượt Đấu Trường Giới Hạn (goods2 3001) khi hết kim cương", setup: (st) => { st.attr.vip_lv = Math.max(Number(st.attr.vip_lv) || 0, 2); } },
   { file: "handlers/zzz_secrets.js", cmd: "UpgradeGem", params: () => [GEM_SRC.id], drain: "gold", want: CODE.NO_GOLD,
     note: "ghép ngọc (equip type 3) bằng vàng khi hết vàng", setup: (st) => {
       const list = st.misc.secrets = [];
