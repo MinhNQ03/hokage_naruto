@@ -6,6 +6,8 @@
 #     job xong việc mà vẫn "nói tiếp"/hỏi đáp lan man (người dùng 1/11: watch log không nhận ra, cho chạy mãi);
 # 7 = OVERTIME: job chạy quá MAX_MIN phút (mặc định 150). WATCH_REPO = worktree the job runs in.
 label=$1; stall=${2:-15}; spin=${SPIN:-20}; maxmin=${MAX_MIN:-150}
+# 2026-11-10 J127b: SPIN=4 giết job khi còn đang đọc code (chưa kịp sửa) ⇒ sàn 8 phút.
+[ "$spin" -lt 8 ] && spin=8
 cd "${WATCH_REPO:-$(dirname "$0")/../../..}" || exit 1
 err="work/tools/reports/dsh/$label.err"
 start=$(date +%s)
