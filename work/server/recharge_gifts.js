@@ -95,7 +95,9 @@ function claimVip(vip) {
   if (Number(S.attr.vip_lv) < n) return E.noVip(n);
   // Phải nhận quà nạp đầu trước: client luôn mở gói quà nạp đầu trước khi tới quà VIP
   // (GiftView.initLayer:62-66 `had_recharge_gift == 0` ⇒ chỉ có gói nạp đầu).
-  if (!hadFirst()) return E.invalid("hãy nhận quà nạp đầu trước khi nhận quà VIP " + n);
+  // J133 (người dùng chốt 10/11): BỎ luật "phải nhận quà nạp đầu trước mới nhận quà VIP". Trong một
+  // phiên chơi, lần mở ĐẦU mục quà hiện quà VIP theo cấp hiện tại dù quà nạp đầu còn chưa nhận
+  // (GiftView.js _giftOpenCount). Vẫn giữ: vip đủ bậc + mỗi bậc một lần.
   if (!VIP_BOX[n]) return E.unsupported("quà VIP " + n + " (chưa có VIP_" + n + "_BOX)");
   if (hadVip(n)) return E.claimed("quà VIP " + n);
   // J123: BỎ luật "phải nhận bậc thấp trước". Bậc hiển thị là bậc LỚN NHẤT ≤ vip_lv chưa nhận

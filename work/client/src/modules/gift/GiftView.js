@@ -2,6 +2,11 @@
  * Created by Administrator on 2014/9/22.
  */
 
+// J133 (người dùng chốt 10/11): đếm số lần mở mục quà trong MỘT phiên chơi. Khai báo cấp module nên
+// app khởi động lại là về 0 — KHÔNG lưu localStorage. Lần mở ĐẦU ⇒ quà VIP theo cấp hiện tại; lần
+// thứ 2 trở đi ⇒ quà nạp đầu (FIRST_RECHARGE_ID). Đã nhận quà nạp đầu ⇒ luôn quà VIP.
+var _giftOpenCount = 0;
+
 var GiftView = BaseLayer.extend({
 
     _bg:null,
@@ -14,6 +19,7 @@ var GiftView = BaseLayer.extend({
     item_bg:null,           // 所有奖励
     _tier:5,                // bậc quà VIP đang hiện (server trả, không tự suy)
     _tier_state:0,          // 0 = chưa đủ VIP, 1 = nhận được, 2 = đã nhận
+    _is_first:true,         // màn đang hiện là quà nạp đầu (nút Nhận gửi ReceiveFirstRecharge)
 
     ctor: function () {
         this._super();
@@ -66,13 +72,30 @@ var GiftView = BaseLayer.extend({
         bg.addChild(this.item_bg, 3);
 
         // 礼包内容
-        // J123: quà nạp đầu giữ nguyên (chưa nhận ⇒ mở rương FIRST_RECHARGE_ID). Quà VIP KHÔNG tự
-        // suy bậc nữa — hỏi server bằng `VipGiftInfo` (recharge_gifts.vipGiftState).
-        if(gamePlayer.had_recharge_gift == 0) {
-            this.initGift(ConfigGlobalVar.FIRST_RECHARGE_ID);
-        } else {
+        // J123: quà VIP KHÔNG tự suy bậc — hỏi server bằng `VipGiftInfo` (recharge_gifts.vipGiftState).
+        // J133 (người dùng chốt 10/11), trong MỘT phiên chơi:
+        //  · đã nhận quà nạp đầu ⇒ LUÔN quà VIP (hết bậc ⇒ server trả state 2 "Đã nhận");
+        //  · lần mở ĐẦU ⇒ quà VIP, nhưng server báo không bậc nào nhận được (vip < 5 / đã nhận hết)
+        //    ⇒ rơi về quà nạp đầu (xem loadVipGift);
+        //  · lần mở thứ 2 trở đi ⇒ quà nạp đầu (rương FIRST_RECHARGE_ID).
+        var firstOpen = _giftOpenCount === 0;
+        _giftOpenCount++;
+        if(gamePlayer.had_recharge_gift != 0) {
             this.loadVipGift();
+        } else if(firstOpen) {
+            // Không tự đoán bậc: hỏi server, không nhận được bậc nào thì hiện quà nạp đầu.
+            this._fallbackFirst = true;
+            this.loadVipGift();
+        } else {
+            this.showFirstGift();
         }
+    },
+
+    // Quà nạp đầu (rương ConfigGlobalVar.FIRST_RECHARGE_ID): lần mở thứ 2 trong phiên + lần mở đầu
+    // khi không có bậc VIP nào nhận được.
+    showFirstGift:function() {
+        this._is_first = true;
+        this.initGift(ConfigGlobalVar.FIRST_RECHARGE_ID);
     },
 
     initGift:function(ids) {
@@ -94,6 +117,8 @@ var GiftView = BaseLayer.extend({
 
     // Hỏi server bậc quà VIP đang hiện + trạng thái từng bậc. Máy cũ (client cũ) không gửi lệnh này.
     loadVipGift:function() {
+        var fallbackFirst = this._fallbackFirst === true;
+        this._fallbackFirst = false;
         EventDispatcher.shared().addListener(SVRCMD.VipGiftInfo, function(cmd, data) {
             Loading.remove();
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.VipGiftInfo);
@@ -102,7 +127,14 @@ var GiftView = BaseLayer.extend({
                 this.updateGift({tier:5, state:0});
                 return;
             }
-            this.updateGift(data.data);
+            var info = data.data || {};
+            // J133: lần mở ĐẦU trong phiên mà không có bậc VIP nào nhận được (vip < 5 hoặc đã nhận
+            // hết bậc) ⇒ hiện quà nạp đầu, đúng như lần mở thứ 2.
+            if (fallbackFirst && Number(info.state) !== 1) {
+                this.showFirstGift();
+                return;
+            }
+            this.updateGift(info);
         }, this);
         Loading.add();
         Netty.shared().sendPackage(SVRCMD.VipGiftInfo, []);
@@ -136,7 +168,9 @@ var GiftView = BaseLayer.extend({
     },
 
     toget:function() {
-        if(gamePlayer.had_recharge_gift == 0)
+        // J133: theo MÀN ĐANG HIỆN, không theo cờ had_recharge_gift — lần mở đầu trong phiên có thể
+        // hiện quà VIP dù quà nạp đầu chưa nhận.
+        if(this._is_first)
         {
             // 领首充礼包
             EventDispatcher.shared().addListener(SVRCMD.ReceiveFirstRecharge, function(cmd, data) {

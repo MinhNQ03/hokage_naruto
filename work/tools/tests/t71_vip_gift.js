@@ -191,6 +191,35 @@ const stateText = (s) => "tier " + s.tier + " state " + s.state + " (vip " + s.v
   check(allClaimed && Number(sAll.tier) === 13 && Number(sAll.state) === 2,
     "(5) đã nhận HẾT bậc ≤ vip ⇒ hiện bậc hiện tại 13 trạng thái 'Đã nhận' (state 2): " + stateText(sAll));
 
+  // ================= D (J133): vip 10 CHƯA nhận quà nạp đầu ⇒ nhận được quà VIP bậc 9 =================
+  const D = await H.playAs(1, "t71d");
+  let wd = await relogin(D, { cols: { vip_lv: 10 } });
+  const s10 = await infoOf(wd);
+  check(Number(s10.first.claimed) === 0 && Number(s10.tier) === 9 && Number(s10.state) === 1,
+    "(6) vip 10 + CHƯA nhận quà nạp đầu: bậc hiện 9 state 1 (nhận được), first.claimed=0: " + stateText(s10));
+  const b10 = await snap(wd);
+  const r10 = await H.rpc("ReceiveVipGiftBag", [9], wd);
+  const a10 = await snap(wd);
+  check(!r10.error, "(6) nhận bậc 9 dù CHƯA nhận quà nạp đầu = OK (bỏ điều kiện cũ): " +
+    JSON.stringify(r10.error || {}));
+  const i10 = grantIssues(b10, a10, BOX[9]);
+  check(i10.length === 0 && Number(BOX[9]) === 50061,
+    "(6) túi tăng đúng nội dung rương " + BOX[9] + " (mốc 9 = box 50061): " + (i10.join("; ") || "khớp"));
+  const again10 = await H.rpc("ReceiveVipGiftBag", [9], wd);
+  check(!!again10.error, "(6) nhận LẠI bậc 9 = BỊ TỪ CHỐI: " + (((again10.error || {}).msg) || ""));
+  check(Number((await attrOf(wd)).had_recharge_gift) === 0,
+    "(6) nhận quà VIP không đụng cờ quà nạp đầu (had_recharge_gift vẫn 0)");
+
+  // ================= E (đối chứng âm J133): vip 4 + chưa nhận quà nạp đầu ⇒ vẫn TỪ CHỐI =================
+  const Ev = await H.playAs(1, "t71e");
+  const we = await relogin(Ev, { cols: { vip_lv: 4 } });
+  const bE = await snap(we);
+  const rE = await H.rpc("ReceiveVipGiftBag", [5], we);
+  const aE = await snap(we);
+  check((rE.error || {}).code === 16001 && unchanged(bE, aE, BOX[5]),
+    "(7) vip 4 + chưa nhận quà nạp đầu: nhận bậc 5 vẫn BỊ TỪ CHỐI mã 16001, không trao gì: " +
+    (((rE.error || {}).msg) || ""));
+
   await H.finish();
 })().catch(async (e) => {
   console.log("CRASH " + (e && e.stack || e));
