@@ -256,6 +256,15 @@ const RULES = {
   // "Đã nạp lần đầu": tài khoản mới chưa nạp ⇒ cả 2 mốc nạp đều 0 (không phải "hôm qua").
   Get: (d) => rechargeBad(d),
   MidnightGet: (d) => rechargeBad(d),
+  // Qua nap/VIP (recharge_gifts.vipGiftState): tai khoan moi chua nap => chua nhan qua lan dau,
+  // khong bac VIP nao da nhan (claimed), du van du dong bac de client ve.
+  VipGiftInfo: (d) => {
+    const bad = [];
+    if ((d.first || {}).claimed) bad.push(`first.claimed=${d.first.claimed} (ky vong false)`);
+    const claimed = (Array.isArray(d.tiers) ? d.tiers : []).filter((t) => t && t.claimed).map((t) => t.tier);
+    if (claimed.length) bad.push(`tiers da nhan=${claimed.join(",")} (ky vong khong bac nao)`);
+    return bad;
+  },
   PlayerLuckyInfo: (d) => Object.entries(d).filter(([, v]) => Number(v)).map(([k, v]) => `lượt quay ${k}=${v} (chưa quay)`),
   SignInInfo: (d) => (emptyArr(d.days) ? [] : ["điểm danh days=" + JSON.stringify(d.days) + " (chưa điểm danh)"]),
   GetLvRewardInfo: (d) => {
@@ -392,7 +401,9 @@ function receivedBad(d) {
 // Mỗi nhóm kèm lý do; lệnh nằm trong các nhóm này KHÔNG bị kiểm "phải trống" vì reply mô tả NPC, cấu
 // hình, hay trạng thái chung của server chứ không phải thứ tài khoản mới được cho.
 const NOT_OWN = {
+  "trạng thái Đấu Trường Giới Hạn của chính người chơi (tài khoản mới chưa đấu, mua lượt, xoá CD)": ["LimitedArenaInfo"],
   "dữ liệu NPC/đối thủ hoặc bảng xếp hạng (không phải state của tài khoản mới)": [
+    "LimitedArenaOpponents", "LimitedArenaRank", "LimitedArenaHistory",
     "ArenaFightHistory", "ArenaFightHistoryInfo", "MatchFighters",
     "CrossArenaAllRankInfo", "CrossArenaFightHistory", "CrossArenaFightHistoryInfo", "CrossArenaRank",
     "CrossBossInfo", "CrossBossRank", "CrossDarkArenaAllRankInfo", "CrossDarkArenaFightHistory",
@@ -432,16 +443,6 @@ const UNMODELED = {
   CsGroupFightInfo: "bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {}",
   BattleInfo: "dữ liệu trận bang chiến chưa model — trả lỗi tiếng Việt thay vì {}",
   CsBattleInfo: "dữ liệu trận bang chiến liên server chưa model — trả lỗi tiếng Việt thay vì {}",
-  // #182 (J118): Đấu Trường Giới Hạn — 8 lệnh gửi bằng tên chuỗi (`sendPackage("LimitedArenaX")`); trước
-  // đây không có handler nên nhận `{}` không kèm error ⇒ listener đọc `data.data.*` văng. Nay trả lỗi rõ.
-  LimitedArenaInfo: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt thay vì {}",
-  LimitedArenaLineup: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
-  LimitedArenaFight: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
-  LimitedArenaOpponents: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
-  LimitedArenaHistory: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
-  LimitedArenaRank: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
-  LimitedArenaBuyFights: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
-  LimitedArenaClearCD: "Đấu Trường Giới Hạn chưa model — trả lỗi tiếng Việt",
 };
 
 // Lệnh đọc mà tài khoản MỚI phải bị TỪ CHỐI kèm đúng lý do (không phải lỗi của mock).

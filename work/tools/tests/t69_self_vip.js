@@ -17,7 +17,7 @@ const PORTS = require("../ports");
 const { Harness, SERVER, sql } = require("../t7b_harness");
 
 const SCHEMA = process.env.T69_SCHEMA || PORTS.schema("t69");
-const H = new Harness({ schema: SCHEMA, mockPort: Number(process.env.MOCK_PORT) || PORTS.mockPort(121, "T69_MOCK_PORT") });
+const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(121, "T69_MOCK_PORT") });
 const S = require(path.join(SERVER, "state"));
 const DA = require(path.join(SERVER, "dark_arena"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

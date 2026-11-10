@@ -16,7 +16,7 @@ const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.j
 
 const H = new Harness({
   schema: process.env.T71_SCHEMA || PORTS.schema("t71"),
-  mockPort: Number(process.env.MOCK_PORT || 0) || PORTS.mockPort(71, "T71_MOCK_PORT"),
+  mockPort: PORTS.mockPort(71, "T71_MOCK_PORT"),
 });
 
 const GV = {};
