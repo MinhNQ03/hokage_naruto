@@ -192,6 +192,40 @@ async function main() {
     "Sau 5 trận: fightCount=5/5", info6.fightCount + "/" + info6.dailyFights);
   const hist6 = D(await s.ask("LimitedArenaHistory", [])).history || [];
   check(hist6.length === 5, "Lịch sử có 5 dòng sau 5 trận", "rows=" + hist6.length);
+
+  // ---- 5b) J129 (A): MUA LƯỢT KHÔNG ĐƯỢC CỘNG 2 LẦN -------------------------------------------
+  // Gốc work/server/limited_arena.js:550 (cũ): dailyFights() đã cộng boughtFights mà buyFights() còn
+  // trừ b.fights ⇒ mua 5 thành 10 lượt (UI 10/10) VÀ fightCount về 0 ⇒ client ArenaLimitedView.js:1166
+  // (info.fightCount > 0 && diff < cooldown) ẩn đồng hồ + nút "Xóa CD" trong khi server vẫn chặn 10 phút.
+  const stoneNow2 = async () => Number((await s.ask("PlayerInfo", [])).data.player_attr.stone);
+  const preBuy = 1;                                    // số lần mua ở khối này (để khối 7 không lệch trần)
+  const stepBuy = Number(PK_ROWS[0].value), priceBuy = Number(PK_ROWS[0].price);
+  let ib0 = D(await s.ask("LimitedArenaInfo", []));
+  const leftBefore = Number(ib0.dailyFights) - Number(ib0.fightCount);
+  const stoneB = await stoneNow2();
+  const bought1 = D(await s.ask("LimitedArenaBuyFights", [ib0.day, ib0.revision, ib0.buyCount]));
+  check(!bought1.error, "Mua 1 lần lượt đấu sau 5 trận thành công", JSON.stringify(bought1.error || "").slice(0, 100));
+  check(leftBefore === 0 && Number(bought1.dailyFights) === 5 + stepBuy && Number(bought1.fightCount) === 5,
+    "Mua " + stepBuy + " lượt ⇒ dailyFights=" + (5 + stepBuy) + ", fightCount GIỮ 5 " +
+    "(đối chứng âm: code cũ trừ b.fights ⇒ fightCount=0, UI 10/10)",
+    "daily=" + bought1.dailyFights + " fightCount=" + bought1.fightCount + " trước còn=" + leftBefore);
+  check(await stoneNow2() === stoneB - priceBuy, "Mua lượt trừ đúng " + priceBuy + " kim cương",
+    "stone=" + stoneB + "→" + await stoneNow2());
+  // Vừa đánh xong ⇒ server vẫn chặn vì cooldown, và info phải cho client thấy đang chờ.
+  const cdFight = await s.ask("LimitedArenaFight", [foe.fighter_id, ib0.day, ib0.revision]);
+  const afterCd = D(await s.ask("LimitedArenaInfo", []));
+  const waited = Math.floor(Date.now() / 1000) - Number(afterCd.lastFightTime);
+  check(!!errOf(cdFight) && Number(afterCd.fightCount) > 0 && waited >= 0 && waited < Number(afterCd.cooldown),
+    "Vừa đánh xong: Fight bị CHẶN cooldown VÀ info cho client thấy đang chờ (fightCount>0, lastFightTime gần)",
+    "err=" + JSON.stringify(errOf(cdFight) || "").slice(0, 80) + " waited=" + waited + "s cd=" + afterCd.cooldown);
+  const stoneCd = await stoneNow2();
+  const cdDone = D(await s.ask("LimitedArenaClearCD", [ib0.day, ib0.revision, 0]));
+  check(!cdDone.error && stoneCd - await stoneNow2() === Number(afterCd.clearCooldownCost),
+    "Xóa CD trừ ĐÚNG " + afterCd.clearCooldownCost + " kim cương", "stone=" + stoneCd + "→" + await stoneNow2());
+  const flAfter = D(await s.ask("LimitedArenaOpponents", [])).fighters || [];
+  const fAfter = await s.ask("LimitedArenaFight", [(flAfter[0] || foe).fighter_id, ib0.day, ib0.revision]);
+  check(!errOf(fAfter), "Xóa CD xong đánh được ngay (còn " + stepBuy + " lượt vừa mua)",
+    JSON.stringify(errOf(fAfter) || "").slice(0, 100));
   // ---- 6) Quà hạng (J125): hạng 2 = round(1000·k) Táo / round(10·k) Rương; Khung CHỈ hạng 1 ------
   const k2 = diaOf(2) / diaOf(1);
   const rew1 = LA.rankReward(1) || [];
@@ -221,7 +255,7 @@ async function main() {
   const stone0 = Number((await attrOf(s)).stone);
   // Mua tới hết số dòng VIP hiện tại cho phép, trừ dần đúng giá mỗi lần.
   let buyOk = 0, vipErr = null, stoneNow = stone0;
-  while (buyOk < rowsFor(vip0)) {
+  while (buyOk + preBuy < rowsFor(vip0)) {
     ib = D(await s.ask("LimitedArenaInfo", []));
     const at = await s.ask("LimitedArenaBuyFights", [ib.day, ib.revision, ib.buyCount]);
     if (errOf(at)) { vipErr = errOf(at); break; }
@@ -230,7 +264,7 @@ async function main() {
     if (stoneNow - Number(na.stone) !== price0) { vipErr = { bad: "trừ sai giá" }; break; }
     stoneNow = Number(na.stone);
   }
-  check(buyOk === rowsFor(vip0) && !vipErr && Number((await attrOf(s)).stone) === stone0 - price0 * rowsFor(vip0),
+  check(buyOk + preBuy === rowsFor(vip0) && !vipErr && Number((await attrOf(s)).stone) === stone0 - price0 * (rowsFor(vip0) - preBuy),
     "Mua đúng " + rowsFor(vip0) + " lượt (trần VIP " + vip0 + "): mỗi lần −" + price0 + " KC, +" + step0 + " lượt",
     "ok=" + buyOk + " vipErr=" + JSON.stringify(vipErr));
   // Đối chứng âm 1: dòng kế cần VIP cao hơn ⇒ TỪ CHỐI, không trừ kim cương.
@@ -256,7 +290,7 @@ async function main() {
   const rank2 = Number(D(await s2.ask("LimitedArenaInfo", [])).rank) || 0;
   check(rank2 === rankNow && rank2 > 50, "Hạng giữ nguyên sau khi Đăng nhập lại (bảng hạng lưu theo server)",
     "trước=" + rankNow + " sau=" + rank2);
-  let bought = buyOk;
+  let bought = buyOk + preBuy;
   while (bought < rowsFor(vipMaxNow)) {
     ib = D(await s2.ask("LimitedArenaInfo", []));
     const at = await s2.ask("LimitedArenaBuyFights", [ib.day, ib.revision, ib.buyCount]);
@@ -275,6 +309,23 @@ async function main() {
   const overBuy = await s2.ask("LimitedArenaBuyFights", [ibFull.day, ibFull.revision, ibFull.buyCount]);
   check(!!errOf(overBuy), "Mua LẦN NỮA (vượt trần) ⇒ TỪ CHỐI (đối chứng âm)", JSON.stringify(errOf(overBuy) || "").slice(0, 100));
   check(Number((await attrOf(s2)).stone) === stoneFull, "Lần mua bị từ chối KHÔNG trừ kim cương", "stone=" + stoneFull);
+
+  // ---- 8) J129 (B): Admin đổi danh sách tướng giữa kỳ ⇒ đội đã lưu không còn tướng bị cấm ------
+  // Gốc info() cũ: attack/defense trả NGUYÊN b.attack/b.defense đã lưu, kể cả tướng admin vừa bỏ.
+  const X = allowed[0];                        // có trong cả đội tấn công (allowed[0..2]) và thủ (allowed[0..3])
+  const beforeB = D(await s.ask("LimitedArenaInfo", []));
+  const heroesB = [].concat(beforeB.attack || [], beforeB.defense || []).map((h) => Number(h.hero_id));
+  check(heroesB.indexOf(X) >= 0, "Trước khi admin đổi: đội đã lưu CÓ tướng X #" + X, JSON.stringify(heroesB));
+  await LAADMIN.save(actx(1, {}, { heroes: allowed.filter((id) => id !== X), cycle: "week", reason: "J129: bỏ tướng X giữa kỳ" }));
+  await sleep(1200);                           // hết hạn cache cấu hình 1 s
+  await s.ask("LimitedArenaInfo", []);         // chính lần gọi này KÍCH HOẠT nạp lại ở nền (còn trả giá trị cũ)
+  await sleep(400);
+  const afterB = D(await s.ask("LimitedArenaInfo", []));
+  const seenB = [].concat(afterB.attack || [], afterB.defense || []).map((h) => Number(h.hero_id));
+  check((afterB.heroIds || []).indexOf(X) < 0 && seenB.indexOf(X) < 0,
+    "Admin bỏ X khỏi danh sách ⇒ info KHÔNG còn X trong attack/defense (đối chứng âm: trước đó có X)",
+    "heroIds=" + JSON.stringify(afterB.heroIds) + " attack=" + JSON.stringify((afterB.attack || []).map((h) => h.hero_id)) +
+    " defense=" + JSON.stringify((afterB.defense || []).map((h) => h.hero_id)));
 
   // Không được có exception nào trong handler (index.js biến nó thành mã -1 chung chung).
   const boom = H.mockSvc.logs.join("").split("\n").filter((l) => l.indexOf("handler error") >= 0);
