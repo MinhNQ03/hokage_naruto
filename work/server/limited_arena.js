@@ -40,6 +40,8 @@ const OPPONENTS = 3;         // ArenaLimitedView.js:1253 vẽ đúng 3 ô đối
 const HIST_MAX = 20;         // như Đấu trường thường (arena_match giữ 20 dòng)
 const MIN_FIGHTS_FOR_MAIL = 3;   // luật 5
 const BAG = "limitedArena";
+const BOARD_NAME = "limitedArenaBoard";   // server_state(name), MỖI server một bảng (như 'arena')
+const TOP_ROWS = 50;                      // ArenaRank: hạng 1..50, hạng của mình ngoài top thì thêm 1 dòng
 const CFG_NAME = "limitedArenaCfg";   // server_state(name) của server_id 0 (dùng chung mọi server)
 const CFG_TTL_MS = 1000;
 
@@ -146,7 +148,8 @@ function heroIds(ids) {
 
 // ---------------------------------------------------------------- trạng thái người chơi
 function bag() {
-  const b = S.miscGet(BAG, () => ({}));
+  if (!S.misc.limitedArena) S.miscGet(BAG, () => ({}));   // đọc thẳng khoá để state_audit phân loại được
+  const b = S.misc.limitedArena;
   const rev = revision(), day = dayKey();
   if (b.revision !== rev) {          // luật 4: sang kỳ mới ⇒ đội hình + lịch sử + hạng của kỳ cũ bỏ
     b.revision = rev; b.attack = []; b.defense = []; b.history = []; b.seq = 0; b.foes = []; b.rank = 0;
@@ -171,36 +174,137 @@ const boughtFights = () => {
 const dailyFights = () => DAILY_FIGHTS + boughtFights();
 
 // ---------------------------------------------------------------- bảng xếp hạng (theo server, theo kỳ)
+// COPY LUẬT Đấu trường thường (arena_ladder) trên bảng RIÊNG của Đấu Trường Giới Hạn:
+//  · mỗi người giữ ĐÚNG MỘT hạng; hạng nào không có người thật thì NPC giữ (dùng chung npcRow/npcTeam)
+//  · người mới vào bốc NGẪU NHIÊN một hạng trống trong [START_MIN, START_MAX], KHÔNG phải hạng cuối
+//    (bản trước ghép vào cuối mảng `rows` ⇒ người đầu tiên = hạng 1, trùng NPC hạng 1)
+//  · bảng lưu Postgres server_state(name 'limitedArenaBoard') theo server ⇒ restart không mất hạng
+const BOARDS = new Map();   // sid -> khoá kỳ đã nạp (cờ nạp, không nằm trong dữ liệu lưu)
+const CHAIN = new Map();    // sid -> Promise ghi tuần tự (hai UPSERT không chen nhau)
+const boardKey = (sid) => String(sid) + "|" + revision();
+
 function ladder(serverId) {
-  const store = STORE.forServer(sidOf(serverId));
+  const sid = sidOf(serverId);
+  const store = STORE.forServer(sid);
   const rev = revision();
   let l = store[BAG];
-  if (!l || l.revision !== rev) { l = { revision: rev, rows: [] }; store[BAG] = l; }
+  if (!l || l.revision !== rev || !l.byRank) {   // luật 4: sang kỳ mới ⇒ bảng kỳ cũ bỏ; bảng dạng cũ {rows} (trước J128, không có byRank) ⇒ dựng lại
+    l = store[BAG] = { revision: rev, byRank: {}, seq: 0 };
+    loadBoard(sid, l);
+  }
   return l;
 }
-function rankIn(l, pid) {
-  const i = l.rows.findIndex((r) => Number(r.pid) === Number(pid));
-  return i < 0 ? 0 : i + 1;
+function rankOf(l, pid) {
+  const id = Number(pid) || 0;
+  const book = (l && l.byRank) || {};
+  for (const k of Object.keys(book)) if (Number(book[k] && book[k].pid) === id) return Number(k);
+  return 0;
+}
+// Hạng trống: ngẫu nhiên trong [START_MIN, START_MAX] như Đấu trường thường; hết chỗ mới quét rộng.
+function emptyRank(l, rnd) {
+  const rand = typeof rnd === "function" ? rnd : Math.random;
+  const book = (l && l.byRank) || {};
+  const min = Number(LADDER.START_MIN) || 2000, max = Number(LADDER.START_MAX) || 4000;
+  for (let i = 0; i < 128; i += 1) {
+    const r = min + Math.floor(rand() * (max - min + 1));
+    if (!book[r]) return r;
+  }
+  for (let r = min; r <= max; r += 1) if (!book[r]) return r;
+  for (let r = 1; r <= Number(LADDER.MAX_RANK); r += 1) if (!book[r]) return r;
+  return 0;
+}
+// THẮNG người hạng cao hơn ⇒ đổi chỗ; thắng người hạng thấp hơn (hoặc hoà/thua) ⇒ giữ nguyên hạng.
+// Người bị lấy hạng tụt xuống đúng hạng của mình; nếu hạng kia là NPC thì hạng cũ trở lại tay NPC.
+function swapWin(l, pid, myRank, foeRank) {
+  const a = Number(myRank) || rankOf(l, pid), t = Number(foeRank) || 0;
+  if (!a || !t || t >= a) return a;
+  const me = l.byRank[a], other = l.byRank[t];
+  if (!me || Number(me.pid) !== Number(pid)) return a;
+  delete l.byRank[a];
+  l.byRank[t] = me;
+  if (other) l.byRank[a] = other;
+  return t;
+}
+function cardAt(l, rank) {
+  const r = Number(rank);
+  const row = l.byRank[r];
+  return row ? rowCard(row, r) : LADDER.npcRow(r);
+}
+// Nạp bảng đã lưu (một lần/tiến trình/kỳ). Người chơi ĐANG có trong kỳ (vừa xếp hạng) được giữ nguyên,
+// người trong bảng cũ được xếp lại theo luật người mới — không hai người cùng hạng, không ai hạng 1 trùng NPC.
+function loadBoard(sid, l) {
+  const key = boardKey(sid);
+  if (BOARDS.get(sid) === key) return;
+  BOARDS.set(sid, key);
+  Promise.resolve()
+    .then(() => dbcfg.pool.query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [sid, BOARD_NAME]))
+    .then((r) => {
+      const d = r.rows[0] && r.rows[0].data;
+      if (!d || l.revision !== revision() || l.revision !== d.revision) return;
+      adoptBoard(l, d);
+      saveBoard(sid, l);
+    })
+    .catch((e) => { console.log("[limited_arena] nạp bảng hạng: " + e.message); BOARDS.delete(sid); });
+}
+function adoptBoard(l, d) {
+  const book = (d && d.byRank) || {};
+  const legacy = Array.isArray(d && d.rows) ? d.rows : [];
+  const list = Object.keys(book).map((k) => ({ rank: Number(k), entry: book[k] }))
+    .concat(legacy.map((entry) => ({ rank: 0, entry })));
+  for (const it of list) {
+    const e = it.entry;
+    if (!e || !Number(e.pid) || rankOf(l, e.pid)) continue;
+    const rank = it.rank && !l.byRank[it.rank] ? it.rank : emptyRank(l);
+    if (rank) l.byRank[rank] = Object.assign({}, e);
+  }
+  l.seq = Math.max(Number(l.seq) || 0, Number(d && d.seq) || 0);
+}
+function saveBoard(serverId, l) {
+  const sid = sidOf(serverId);
+  const data = { revision: l.revision, byRank: l.byRank, seq: Number(l.seq) || 0 };
+  const prev = CHAIN.get(sid) || Promise.resolve();
+  const next = prev.then(() => dbcfg.pool.query(
+    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+    [sid, BOARD_NAME, data],
+  )).catch((e) => console.log("[limited_arena] lưu bảng hạng: " + e.message));
+  CHAIN.set(sid, next);
+  return next;
 }
 function teamRecs(ids, secrets) {
   return SNAP.snapshotTeam(ids.map((id) => S.heroes[id]).filter(Boolean), secrets || null);
 }
 const powerOf = (recs) => (recs || []).reduce((sum, h) => sum + SNAP.power(h), 0);
 function iconOf(ids) { return Number((ids || [])[0]) || 10010; }
-// Đưa người chơi vào BXH kỳ này (hạng cuối) — lần đầu mở màn hình đã có hạng như client mong đợi.
-function enter(serverId) {
-  const l = ladder(serverId);
-  const pid = myPid();
-  let r = l.rows.find((x) => Number(x.pid) === pid);
-  if (!r) {
-    const def = teamRecs(bag().defense || []);
-    r = {
-      pid, name: String(S.player.name || ""), lv: Number(S.player.lv) || 1, icon: iconOf((bag().defense || [])),
-      fv: powerOf(def), wins: 0, def,
-    };
-    l.rows.push(r);
-  }
+function seatAt(l, rank, entry) {
+  const r = Number(rank) || 0;
+  if (!r) return 0;
+  l.byRank[r] = entry;
   return r;
+}
+// Đưa người chơi vào bảng kỳ này: hạng ngẫu nhiên còn trống (KHÔNG phải hạng cuối), cập nhật thẻ đội thủ.
+function enter(serverId) {
+  const sid = sidOf(serverId);
+  const l = ladder(sid);
+  const pid = myPid();
+  const ids = bag().defense || [];
+  const def = teamRecs(ids);
+  let rank = rankOf(l, pid);
+  if (!rank) {
+    rank = seatAt(l, emptyRank(l), {
+      pid, name: String(S.player.name || ""), lv: Number(S.player.lv) || 1,
+      icon: iconOf(ids), fv: powerOf(def), wins: 0, def,
+    });
+    saveBoard(sid, l);
+  }
+  const row = l.byRank[rank];
+  if (row) {
+    row.name = String(S.player.name || row.name || "");
+    row.lv = Number(S.player.lv) || Number(row.lv) || 1;
+    if (!Array.isArray(row.def) || !row.def.length) { row.def = def; row.fv = powerOf(def); row.icon = iconOf(ids); }
+    row.rank = rank;
+  }
+  return { rank, row };
 }
 function rowCard(r, rank) {
   return {
@@ -214,10 +318,10 @@ function rowCard(r, rank) {
 // ---------------------------------------------------------------- thông tin cho client
 function info() {
   const b = bag();
-  const me = enter();
-  const rank = rankIn(ladder(), myPid());
-  me.rank = rank; b.rank = rank;
-  const defRecs = (b.defense || []).length ? teamRecs(b.defense) : me.def;
+  const seat = enter();
+  const rank = seat.rank, me = seat.row || {};
+  b.rank = rank;
+  const defRecs = (b.defense || []).length ? teamRecs(b.defense) : (me.def || []);
   if ((b.defense || []).length) { me.def = defRecs; me.fv = powerOf(defRecs); me.icon = iconOf(b.defense); }
   const atkRecs = (b.attack || []).length ? teamRecs(b.attack) : [];
   const last = Number(b.lastFightTime) || 0;
@@ -250,10 +354,14 @@ function saveLineup(side, rawIds, day, rev) {
   const key = String(side || "").toLowerCase() === "defense" ? "defense" : "attack";
   b[key] = ids;
   if (key === "defense") {
-    const me = enter();
-    me.def = teamRecs(ids);
-    me.fv = powerOf(me.def);
-    me.icon = iconOf(ids);
+    const seat = enter();
+    const me = seat.row;
+    if (me) {
+      me.def = teamRecs(ids);
+      me.fv = powerOf(me.def);
+      me.icon = iconOf(ids);
+      saveBoard(sidOf(), ladder());
+    }
   }
   return info();
 }
@@ -271,24 +379,29 @@ function checkStamp(day, rev) {
 }
 
 // ---------------------------------------------------------------- đối thủ
+// Danh sách đối thủ = 3 HẠNG trong dải quanh hạng của mình (dùng chung `arena_ladder.matchRanks` như
+// Đấu trường thường). Hạng nào không có người thật thì chính NPC giữ hạng đó ra trận — không bịa
+// thêm đối thủ ngoài bảng (bản trước bù NPC quanh hạng của mình ⇒ trùng hạng 1).
 function foeEntries() {
+  const b = bag();
   const l = ladder();
   const pid = myPid();
-  const myRank = rankIn(l, pid) || 1;
+  const myRank = rankOf(l, pid) || enter().rank;
+  const want = LADDER.matchRanks(myRank, b.foeRanks || [], Math.random, OPPONENTS) || [];
   const out = [];
-  const others = l.rows.map((r, i) => ({ r, rank: i + 1 })).filter((x) => Number(x.r.pid) !== pid);
-  others.sort((a, c) => Math.abs(a.rank - myRank) - Math.abs(c.rank - myRank) || a.rank - c.rank);
-  for (const o of others) {
-    if (out.length >= OPPONENTS) break;
-    out.push({ fid: Number(o.r.pid), rank: o.rank, row: o.r });
+  for (const r of want) {
+    const rank = Number(r);
+    if (!rank || rank === myRank || out.some((x) => x.rank === rank)) continue;
+    const row = l.byRank[rank];
+    out.push(row ? { fid: Number(row.pid), rank, row } : { fid: LADDER.npcId(rank), rank, npc: rank });
   }
-  // Thiếu người thật ⇒ bù NPC quanh hạng của mình (cùng cách sinh NPC của Đấu trường thường).
-  let step = 1;
-  while (out.length < OPPONENTS) {
-    const rank = Math.max(1, myRank + step * (step % 2 ? 1 : -1));
+  let step = 1;                                  // dải hạng quá hẹp (sát top) ⇒ bù hạng kề bên
+  while (out.length < OPPONENTS && step < 200) {
+    const rank = myRank + step * (step % 2 ? 1 : -1);
     step += 1;
-    if (out.some((x) => x.rank === rank)) continue;
-    out.push({ fid: LADDER.npcId(rank), rank, npc: rank });
+    if (rank < 1 || rank === myRank || out.some((x) => x.rank === rank)) continue;
+    const row = l.byRank[rank];
+    out.push(row ? { fid: Number(row.pid), rank, row } : { fid: LADDER.npcId(rank), rank, npc: rank });
   }
   return out;
 }
@@ -298,10 +411,7 @@ function opponents() {
   const foes = foeEntries();
   b.foes = foes.map((f) => Number(f.fid));
   b.foeRanks = foes.map((f) => Number(f.rank));
-  return {
-    fighters: foes.map((f) => (f.row ? rowCard(f.row, f.rank)
-      : Object.assign(LADDER.npcRow(f.rank), { rank: f.rank }))),
-  };
+  return { fighters: foes.map((f) => cardAt(ladder(), f.rank)) };
 }
 function foeById(fid) {
   const b = bag();
@@ -309,11 +419,15 @@ function foeById(fid) {
   const ranks = (b.foeRanks || []).map(Number);
   const at = ids.indexOf(Number(fid));
   if (at < 0) return null;
-  const rank = ranks[at] || 1;
+  const listed = Number(ranks[at]) || 0;
   const l = ladder();
-  const row = l.rows.find((r) => Number(r.pid) === Number(fid));
-  if (row) return { fid: Number(fid), rank: rankIn(l, fid) || rank, row, recs: row.def || [] };
-  return { fid: Number(fid), rank, npc: rank, recs: LADDER.npcTeam(rank) };
+  const rank = rankOf(l, fid) || listed;
+  const row = rank && l.byRank[rank] && Number(l.byRank[rank].pid) === Number(fid) ? l.byRank[rank] : null;
+  if (row) return { fid: Number(fid), rank, row, recs: row.def || [] };
+  if (rank && (Number(fid) === Number(LADDER.npcId(rank)) || !row)) {
+    return { fid: Number(fid), rank, npc: rank, recs: LADDER.npcTeam(rank) };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- đánh
@@ -346,48 +460,56 @@ function startFight(foeId, day, rev) {
   const foe = foeById(fid);
   if (!foe) return { fail: E.arenaFoe() };
   const atkRecs = teamRecs(b.attack, (S.misc && S.misc.secrets) || null);
-  const defRecs = (foe.row && foe.recs.length ? foe.recs : (foe.row ? LADDER.npcTeam(1) : foe.recs));
+  const defRecs = (foe.recs || []).length ? foe.recs : LADDER.npcTeam(foe.rank || 1);
   const seed = (Math.floor(Math.random() * 1e9) || 1) + 1;
   b.fights = (Number(b.fights) || 0) + 1;
   b.lastFightTime = t;
   return { seed, foe, atkRecs, defRecs, sim: simJob(atkRecs, defRecs, seed) };
 }
 
+// Chốt trận: LỊCH SỬ ghi TRƯỚC mọi thay đổi hạng (một lỗi bảng hạng không được làm mất dòng lịch sử
+// — đây là bug "đánh xong không có lịch sử"), rồi mới đổi hạng theo luật Đấu trường thường.
 function applyFight(st, sim) {
   const b = bag();
+  const stt = st || {};
   let isWin = false;
-  const raw = sim && sim.fightData;
   try { isWin = Number(sim && sim.result) === 1 || (sim && sim.result) === true; } catch (e) { isWin = false; }
-  const rec = REPLAY.validRecord(raw, st.seed, isWin) || "";
+  let rec = "";
+  try { rec = REPLAY.validRecord(sim && sim.fightData, stt.seed, isWin) || ""; } catch (e) { rec = ""; }
   const l = ladder();
   const pid = myPid();
-  const myRank0 = rankIn(l, pid) || 1;
-  let newRank = myRank0;
-  if (isWin && myRank0 > 1) {                       // thắng ⇒ đổi chỗ với người ngay trên
-    const rows = l.rows;
-    const me = rows[myRank0 - 1], up = rows[myRank0 - 2];
-    rows[myRank0 - 2] = me; rows[myRank0 - 1] = up;
-    newRank = myRank0 - 1;
-  }
-  const me = l.rows[newRank - 1];
-  if (me) me.wins = (Number(me.wins) || 0) + (isWin ? 1 : 0);
-  me.rank = newRank; b.rank = newRank;
+  let myRank = rankOf(l, pid) || enter().rank;      // bảng bị dựng lại giữa chừng ⇒ cấp lại hạng, vẫn ghi lịch sử
+  const foe = stt.foe || {};
+  const foeRank = Number(foe.rank) || 0;
+  const newRank = isWin && foeRank > 0 && foeRank < myRank ? foeRank : myRank;
   // Id dòng lịch sử = số nguyên (arena_replay.put/own chỉ nhận Number) và DUY NHẤT trong server:
   // đếm trên bảng hạng của kỳ (`l.seq`) thay vì counter riêng từng người.
   l.seq = (Number(l.seq) || 0) + 1;
   const id = l.seq;
-  const row = { id, day: b.day, isWin: isWin ? 1 : 0, newRank, atk_id: pid, def_id: Number(st.foe.fid) };
-  if (rec) REPLAY.put(id, { atk_id: pid, def_id: Number(st.foe.fid) }, rec);
+  const row = { id, day: b.day, isWin: isWin ? 1 : 0, newRank, atk_id: pid, def_id: Number(foe.fid) || 0 };
   b.history.unshift(row);
   if (b.history.length > HIST_MAX) b.history.length = HIST_MAX;
-  return { isWin: isWin ? 1 : 0, newRank, fight_data: rec, seed: st.seed, note_id: id };
+  b.rank = newRank;
+  if (rec) { try { REPLAY.put(id, { atk_id: pid, def_id: row.def_id }, rec); } catch (e) { /* biên bản lỗi không mất trận */ } }
+  try {
+    if (newRank !== myRank) swapWin(l, pid, myRank, foeRank);
+    const me = l.byRank[newRank];
+    if (me) me.wins = (Number(me.wins) || 0) + (isWin ? 1 : 0);
+  } catch (e) { /* hạng lỗi không được làm mất lượt/lịch sử */ }
+  saveBoard(sidOf(), l);
+  return { isWin: isWin ? 1 : 0, newRank, fight_data: rec, seed: stt.seed, note_id: id };
 }
 
 // ---------------------------------------------------------------- hạng / lịch sử
+// Như ArenaRank (zz_arena.js): hạng 1..50 — hạng trống là NPC — rồi thêm dòng của CHÍNH MÌNH nếu
+// hạng của mình ngoài top (client tô đậm dòng cuối theo player_id).
 function rankInfo() {
+  const seat = enter();
   const l = ladder();
-  enter();
-  return { ranks: l.rows.map((r, i) => rowCard(r, i + 1)) };
+  const ranks = [];
+  for (let r = 1; r <= TOP_ROWS; r += 1) ranks.push(cardAt(l, r));
+  if (Number(seat.rank) > TOP_ROWS) ranks.push(rowCard(seat.row || {}, seat.rank));
+  return { ranks };
 }
 function historyInfo() {
   const b = bag();
@@ -478,7 +600,7 @@ async function dailyMail(st, whenSec) {
   if (prevDay !== b.day) return null;                        // không mở màn hình ngày đó ⇒ không có trận
   if ((Number(b.fights) || 0) < MIN_FIGHTS_FOR_MAIL) return null;
   const l = ladder(st.server_id);
-  const rank = rankIn(l, st.player.id);
+  const rank = rankOf(l, st.player.id);
   const items = rankReward(rank);                            // hạng ngoài bảng ⇒ null ⇒ không phát
   b.fights = 0;                                              // đã chốt quà ngày cũ
   b.lastFightTime = 0;
@@ -497,4 +619,6 @@ module.exports = {
   PK_GOODS_ID, pkRows, buyMax, buyFightsStep, arenaDiamonds, rankReward,
   cfg, parseCfg, dayKey, revision, allowedIds, heroRows, info, saveLineup, checkStamp,
   opponents, startFight, applyFight, rankInfo, historyInfo, clearCD, buyFights, dailyMail,
+  // Bảng hạng (luật dùng chung với Đấu trường thường): test t68 kiểm trực tiếp các hàm thuần này.
+  BOARD_NAME, TOP_ROWS, ladder, rankOf, emptyRank, swapWin, cardAt, enter,
 };
