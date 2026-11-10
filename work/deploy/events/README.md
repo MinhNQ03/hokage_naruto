@@ -4,6 +4,8 @@ Mọi sự kiện "nạp tích luỹ $X" (3 Days Recharge, các sự kiện nạ
 1. Admin → Chu kỳ: tạo khung sự kiện (kind, thời gian from/to, chu kỳ). Script giữ nguyên các trường này.
 2. Viết `<tên>.json` theo mẫu `3days_recharge.json`: `kind`, `base_id` (id mốc 1), `menu`, `tiers[{usd, rewards[{item_id, amount}]}]`.
    Id vật phẩm tra ConfigData bảng `item` theo TÊN (python -I), không đoán; tên mơ hồ ⇒ hỏi người dùng.
+   TIỀN TỆ không phải vật phẩm: vàng = type 3, kim cương = type 4, THỂ LỰC (ramen) = type 5, không item_id (events_schema.js REWARD_TYPES).
+   Bài học 10/11: item 270 "Ramen" là KHUNG AVATAR, không phải thể lực — khung trùng tên đồ thật (id 10–300).
 3. Chạy thử rồi ghi trên VPS (người dùng chạy): `python3 -I set_recharge_tiers.py <tên>.json --dry-run`, rồi bỏ `--dry-run`.
    Game tự nạp lại events.json khi file đổi; script sao lưu `events.json.bak-<giờ>` trước khi ghi.
 Quy ước: mỗi mốc = 1 dòng `types 1`, `conditions "1,<usd>"`, tiêu đề `<menu>;Accumulated $<usd>`.
