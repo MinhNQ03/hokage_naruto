@@ -135,3 +135,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - T88: CrossServerStatus mở boss theo CS_ARENA_OPEN_LV; CrossDarkArenaAllRankInfo.my_info có hour_point/total_point (t28c 68/0, t86 46/0).
 - T89: popup ví nội dung CK trong EditBox chạm-giữ sao chép (iOS không clipboard); t84 6/6; hotfix 1.0.6.7.
 - T91: LSV 1v1/7v7/boss khoá 0h–8h VN, boss khoá 21:30–24:00; vn_time.crossMinuteVN (MOCK_TEST mặc định 900); t28c 68/0, t86 49/0, t45g 13/0.
+- T92: UseItem rương item_type 12 `draws = count` (10 rương ra 10 món, không còn x10); mail_store.view bù `params.box_id` cho thư liên server 14/16/18/19/22 (hết đính kèm trống, thư cũ trong DB cũng đúng). Thư khung item 30 (T57) kiểm lại: xanh trên code gốc, không sửa. t92 19/0 (đối chứng HEAD 15 PASS/4 FAIL đúng (a)(b)), t57 21/0.

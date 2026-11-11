@@ -77,7 +77,9 @@ function useItem(params = []) {
   if (cfg.item_type === 12) {
     const box = Number(cfg.add_exp) || 0;
     if (!box) return E.boxMissing();
-    const draws = S.boxItemUseCount(id) * count;
+    // T92: "dùng 10" của client đã gửi count = 10 = SỐ RƯƠNG (BagItemPopup.js:244 UseItem [id,0,10]),
+    // mỗi rương mở ĐÚNG 1 lượt ⇒ draws = count. Nhân thêm boxItemUseCount (10) là mở 10 rương ra 100 món.
+    const draws = count;
     S.addItem(id, -count);
     const out = [];
     for (let i = 0; i < draws; i++) {

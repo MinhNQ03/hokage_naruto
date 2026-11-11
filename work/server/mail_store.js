@@ -15,6 +15,9 @@ const S = require("./state");
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const epoch = (d) => (d ? Math.floor(new Date(d).getTime() / 1000) : 0);
 
+// Loại thư client đọc rương ở `params.box_id` (baseModel/Mail.js:39-47 + MailReward.js:222).
+const CS_BOX_MAIL_TYPES = new Set([14, 16, 18, 19, 22]);
+
 // One `mail` row -> the shape client Mail/MailView/MailReward read (TSb "thư" contract):
 // {id, box_id, has_read, message_type, send_name, create_time, params:"<json>"}.
 function view(row) {
@@ -30,6 +33,12 @@ function view(row) {
   // `items` only when there is something to claim: an empty [] is truthy for the client and would
   // hide a read system mail (MailView.js:59 `mail.params.items`).
   if (items.length) params.items = items;
+  // T92: thư LIÊN SERVER (14/16/18/19/22) có rương ở CỘT `mail.box_id`, nhưng màn thư chỉ vẽ đính kèm
+  // khi `data.params.box_id > 0` (MailReward.js:245 → Config.box_drop) ⇒ thư hiện "đính kèm TRỐNG".
+  // Đặt lại lúc ĐỌC để thư đã ghi trong DB từ trước cũng đúng, không phải sửa từng chỗ gửi thư.
+  if (CS_BOX_MAIL_TYPES.has(n(row.message_type) || 3) && !(Number(params.box_id) > 0) && n(row.box_id) > 0) {
+    params.box_id = n(row.box_id);
+  }
   return {
     id: n(row.id),
     // Rương thưởng của thư (thư loại 2 = thưởng hạng đấu trường): client vẽ quà từ `box_drop[box_id]`
