@@ -110,8 +110,12 @@ module.exports = {
       // Client dựng ô del_skill bằng cấp `skill_<new>_lv` (`Hero.js:446-469` initReplaceSkill, sau khi
       // `Hero.js:210-230` initMaxSkills gộp max cặp ô i/i+5) ⇒ server để 1 thì lần nâng đầu tiên ghi
       // vào ô mới đang Lv.1 và màn hình nhảy về Lv.2 (bug #171).
+      // #T140: cấp kế thừa cũng bị kẹp theo max_level của CHÍNH kỹ năng mới (cùng skill_rules.cap như UpgradeSkill):
+      // ô del_skill vượt trần (dữ liệu cũ, ví dụ 83) không được chuyển nguyên sang kỹ năng có trần 80.
       const inherit = Number(up.del_skill) > 0 ? (Number(h["skill_" + up.del_skill + "_lv"]) || 0) : 0;
-      h["skill_" + up.new_skill + "_lv"] = Math.max(1, inherit);
+      const newSk = skillCfg[Number((S.heroCfg[h.hero_id] || {})["skill_id_" + up.new_skill]) || 0];
+      const kept = newSk ? Math.min(inherit, skillRules.cap(h, newSk)) : inherit;
+      h["skill_" + up.new_skill + "_lv"] = Math.max(1, kept);
     }
     h.quality += 1;
     for (let e = 1; e <= 6; e++) h["equip_" + e] = 0;
