@@ -367,15 +367,15 @@ var FightEmbattleView = EmbattlePanel.extend({
         this.enterArmyEffect(data);
     },
 
-    // Vào trận ngay với đội đã chọn (Ải tiếp / Auto ải). Không hỏi "đội chưa đủ 5" — đội là thứ người chơi đã chọn ở ải trước.
+    // Vào trận ngay với đội đã chọn (Ải tiếp / Auto ải): đi ĐÚNG hàm của nút "Chiến" (onBattleBtnClick,
+    // EmbattlePanel.js:231 — tự Loading.add + kiểm đội) để một đường duy nhất vào trận.
     autoStart: function() {
         if (this.army_arr.length <= 0)
         {
             NextStage.fail(LANSTR.FightEmbattleView_chooseHero);
             return;
         }
-        Loading.add();
-        this.requestBattle();
+        this.onBattleBtnClick();
     },
 
     onStart: function() {

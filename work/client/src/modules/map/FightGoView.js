@@ -682,12 +682,38 @@ var FightGoView = BaseLayer.extend({
             dropItem.anchorY = 0;
             this._panel.addChild(dropItem, 4);
         }
+    },
 
-        if (NextStage.run) {        // từ màn thắng: "Ải tiếp"/"Auto ải" — qua đúng onNext (kiểm thể lực + lượt ngày)
+    // "Ải tiếp"/"Auto ải": KHÔNG chạy ngay trong ctor. Ctor chạy trong callback Netty của MapMainLayer khi
+    // cc.director.getRunningScene() vẫn là Loading.loadscene (utils/Loading.js) ⇒ Loading.add()/runScene(
+    // FightScene) chồng lên cảnh sắp cleanup ⇒ native iOS văng ở màn chọn ninja ải kế. Chờ layer vào cảnh
+    // (onEnter) + cảnh onEnterTransitionDidFinish + 1 khung; chỉ chạy 1 lần; rời màn thì huỷ.
+    onEnter: function() {
+        this._super();
+        if (this._autoNextHooked) return;
+        this._autoNextHooked = true;
+        if (NextStage.run) {       // từ màn thắng: "Ải tiếp"/"Auto ải" — qua đúng onNext (kiểm thể lực + lượt ngày)
             NextStage.run = false;
             NextStage.start = true;
-            this.onNext();
+            this._autoNextArmed = true;
+            this._autoNextWait = 0;
+            this.schedule(this._autoNextTick, 0);
         }
+    },
+
+    _autoNextTick: function() {
+        if (!this._autoNextArmed) { this.unschedule(this._autoNextTick); return; }
+        var p = this.getParent(), sc = cc.director.getRunningScene();
+        var entered = this._isTransitionFinished || (p && p._isTransitionFinished) || (sc && sc._isTransitionFinished);
+        this._autoNextWait = this._autoNextWait + 1;
+        // _lastCount chỉ có sau khi server trả ChapterCountInfo (sendPackage ở initView) — chưa có thì
+        // onNext thấy null <= 0 ⇒ NextStage.fail() ⇒ mất BeforeFight. Chờ dữ liệu, chặn trên ~5s.
+        if (!entered && this._autoNextWait < 3) return;                    // cảnh chưa vào xong
+        if (this._lastCount === null && this._autoNextWait < 300) return;  // chưa có số lượt còn lại
+        this._autoNextArmed = false;
+        this.unschedule(this._autoNextTick);
+        if (!this.isRunning() || !p) { NextStage.fail(); return; }     // người chơi đã rời màn
+        this.onNext();
     },
 
     // 更新界面上相关信息（如：挑战剩余次数、扫荡劵数量等）
@@ -815,6 +841,7 @@ var FightGoView = BaseLayer.extend({
     },
 
     onExit: function() {
+        this._autoNextArmed = false;    // rời màn trước khung hoãn ⇒ huỷ "vào ải kế"
         EventDispatcher.shared().removeListenerByDelgate(Delgate.delgate_FightGoView);
         this._super();
     }
