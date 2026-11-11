@@ -641,6 +641,13 @@ function boxItemUseCount(itemId) {
 // Weighted draw from a box_drop pool.
 const pools = {};
 for (const r of CONFIG.box_drop) (pools[r.box_id] = pools[r.box_id] || []).push(r);
+// T94/J129: bể 52003 (传说忍具宝箱 — merge_id của rương Nhẫn cụ huyền thoại 11030) thiếu 2 dòng trong
+// ConfigData; người dùng xác nhận 11/11: type 13 item 130201 "Giày truyền thuyết" weight 100,
+// type 13 item 160201 "Dây chuyền truyền thuyết" weight 100. Chỉ thêm 52003, KHÔNG sửa ConfigData.
+pools[52003] = (pools[52003] || []).concat([
+  { box_id: 52003, type: 13, item_id: 130201, amount: 1, weight: 100 },
+  { box_id: 52003, type: 13, item_id: 160201, amount: 1, weight: 100 },
+]);
 function drawFrom(boxId) {
   const pool = pools[boxId] || [];
   if (!pool.length) return null;

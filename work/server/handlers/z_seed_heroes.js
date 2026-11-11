@@ -75,15 +75,22 @@ function useItem(params = []) {
     };
   }
   if (cfg.item_type === 12) {
-    const box = Number(cfg.add_exp) || 0;
-    if (!box) return E.boxMissing();
+    // T94/J129: mỗi rương có 2 bể — `merge_id` = bể CHÍNH (11010→52001, 11020→52002, 11030→52003),
+    // `add_exp` = bể BẢO ĐẢM phẩm chất cao (11010→52004, 11020→52005; 11030 = 0 ⇒ không có). Trước đây
+    // lấy `add_exp` cho MỌI lượt nên 11020 ra toàn tím còn 11030 (add_exp 0) báo boxMissing.
+    const mainBox = Number(cfg.merge_id) || 0;
+    const bonusBox = Number(cfg.add_exp) || 0;
+    if (!mainBox) return E.boxMissing();
     // T92: "dùng 10" của client đã gửi count = 10 = SỐ RƯƠNG (BagItemPopup.js:244 UseItem [id,0,10]),
     // mỗi rương mở ĐÚNG 1 lượt ⇒ draws = count. Nhân thêm boxItemUseCount (10) là mở 10 rương ra 100 món.
     const draws = count;
     S.addItem(id, -count);
     const out = [];
     for (let i = 0; i < draws; i++) {
-      const r = S.drawFrom(box);
+      // Như z_box.js:33 (10 lượt = 9 bể chính + 1 bể bảo đảm ở lượt thứ 10). Phần lẻ < 10 và rương
+      // không có bể bảo đảm ⇒ toàn bể chính.
+      const boxId = bonusBox && i % 10 === 9 ? bonusBox : mainBox;
+      const r = S.drawFrom(boxId);
       if (!r) break;
       S.grant(r);
       out.push(r);
