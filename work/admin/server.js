@@ -94,6 +94,9 @@ const ROUTES = [
   ["POST", /^\/api\/servers\/(\d+)\/status$/, servers.setStatus, "gm"],
   // J71 #146: ẩn/hiện HÀNG LOẠT server (`hidden`), vai trò như nút đóng/mở server.
   ["POST", /^\/api\/servers\/hidden$/, servers.setHidden, "gm"],
+  // J146: đổi tên server (gm) và "Reset như mới mở" (chỉ owner — xoá toàn bộ dữ liệu người chơi).
+  ["POST", /^\/api\/servers\/(\d+)\/name$/, servers.rename, "gm"],
+  ["POST", /^\/api\/servers\/(\d+)\/reset$/, servers.reset, "owner"],
   ["GET", /^\/api\/cycle$/, cycle.overview, "viewer"],
   ["POST", /^\/api\/cycle\/events$/, cycle.writeEvents, "gm"],
   // T31 (#177): tạo NHIỀU mốc một lần + nhân bản 1 sự kiện/cả chuỗi — vẫn đi qua writeEvents.
