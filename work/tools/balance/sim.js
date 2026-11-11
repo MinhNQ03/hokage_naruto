@@ -13,8 +13,16 @@
 //   node work/tools/balance/sim.js --a 10460:17 --b 10010:11 --scale "10010:atk=3" --n 40
 //
 // Tham số:
-//   --a / --b  đội (tối đa 5 ninja) "heroId:quality[:level]" cách nhau dấu phẩy; level mặc định 270;
-//              kỹ năng = max_level của config `skill` (chỉ ô đã mở, theo đúng newHero/openSkills).
+//   --a / --b  đội (tối đa 5 ninja) "heroId:quality[:level[:s1/s2/s3/s4/s5/s6]]" cách nhau dấu phẩy.
+//              Ô kỹ năng ĐÃ MỞ (theo newHero/openSkills) được cấp lv = s_i (chặn ở max_level config `skill`);
+//              ô không liệt kê, hoặc ninja không ghi kỹ năng, lấy theo --profile. Ô s_i > 0 mà ô chưa mở
+//              ⇒ báo lỗi. Ví dụ: "10460:17:151:12/3/1/1/1/1".
+//   --profile max|top|mid  mặc định max (= hành vi cũ). Áp cho ninja KHÔNG ghi level/kỹ năng riêng:
+//              max: lv 270, mọi ô = max_level (cũ);
+//              top: lv 151, skill_1 = max, các ô khác = 40% max (làm tròn, tối thiểu 1);
+//              mid: lv 90,  skill_1 = max, các ô khác = 15% max (tối thiểu 1).
+//              Nguồn: 11/11 thẻ arena thật (người chơi top lv 151/92/83): skill_1 phần lớn max, các ô
+//              kỹ năng khác lệch rất nhiều — nên hai hồ sơ top/mid dùng tỉ lệ thô, KHÔNG phải đo từng ô.
 //   --n        số trận (mặc định 200), mỗi trận một seed khác nhau lấy từ PRNG có seed.
 //   --seed     seed gốc của PRNG (mặc định 1) ⇒ cùng seed + cùng tham số cho kết quả y hệt.
 //   --scale    "heroId:atk=1.2,hp=1.1;heroId2:cri=0.3" NHÂN chỉ số trên bản sao trước trận (áp cho cả
@@ -71,9 +79,13 @@ function parseTeam(spec, label) {
     const p = s.split(':');
     const id = Number(p[0]);
     const quality = Number(p[1] || 1);
-    const level = Number(p[2] || 270);
-    if (!(id > 0) || !(quality > 0) || !(level > 0)) throw new Error('đội ' + label + ' sai: ' + s);
-    return { id, quality, level };
+    const level = p[2] ? Number(p[2]) : null;   // null = theo --profile
+    const skills = p[3] ? p[3].split('/').map(Number) : null;
+    if (!(id > 0) || !(quality > 0) || (level !== null && !(level > 0))) throw new Error('đội ' + label + ' sai: ' + s);
+    if (skills && (skills.length > 6 || skills.some((v) => !(v >= 1) || !Number.isInteger(v)))) {
+      throw new Error('đội ' + label + ' sai kỹ năng (s1/../s6, số nguyên ≥1, tối đa 6): ' + s);
+    }
+    return { id, quality, level, skills };
   });
   if (!list.length) throw new Error('đội ' + label + ' rỗng');
   if (list.length > 5) throw new Error('đội ' + label + ' quá 5 ninja: ' + list.length);
@@ -114,20 +126,35 @@ for (const r of S.CONFIG.hero || []) heroCfg[Number(r.id)] = r;
 const skillCfg = {};
 for (const r of S.CONFIG.skill || []) skillCfg[Number(r.id)] = r;
 
-function buildHero(hid, quality, level) {
-  const h = S.newHero(hid, level, quality);
-  // Kỹ năng = max_level của config (ô đã mở: newHero đặt lv>0 cho ô mở ⇒ nâng ô đó lên trần).
+// Hồ sơ người chơi (xem header): lv mặc định + tỉ lệ kỹ năng ô không-1 (null = max_level).
+const PROFILE = {
+  max: { lv: 270, other: null },
+  top: { lv: 151, other: 0.4 },
+  mid: { lv: 90, other: 0.15 },
+};
+
+function buildHero(hid, quality, level, profile, explicit) {
+  const P = PROFILE[profile];
+  const h = S.newHero(hid, level || P.lv, quality);
   const cfg = heroCfg[hid] || {};
   for (let s = 1; s <= 12; s += 1) {
     const sid = Number(cfg['skill_id_' + s]) || 0;
     const max = sid && skillCfg[sid] ? Number(skillCfg[sid].max_level) || 0 : 0;
-    if (max > 0 && Number(h['skill_' + s + '_lv']) > 0) h['skill_' + s + '_lv'] = max;
+    const open = Number(h['skill_' + s + '_lv']) > 0;   // ô đã mở theo phẩm chất (newHero)
+    if (explicit && s <= explicit.length && explicit[s - 1]) {
+      if (!(max > 0 && open)) throw new Error('hero ' + hid + ': ô kỹ năng ' + s + ' chưa mở/không có kỹ năng (phẩm ' + quality + ')');
+      h['skill_' + s + '_lv'] = Math.min(explicit[s - 1], max);
+      continue;
+    }
+    if (!(max > 0 && open)) continue;
+    if (P.other === null || s === 1) h['skill_' + s + '_lv'] = max;
+    else h['skill_' + s + '_lv'] = Math.max(1, Math.round(max * P.other));
   }
   return S.refreshStats(h);
 }
 
-function buildTeam(list) {
-  return SNAP.snapshotTeam(list.map((x) => buildHero(x.id, x.quality, x.level)), []);
+function buildTeam(list, profile) {
+  return SNAP.snapshotTeam(list.map((x) => buildHero(x.id, x.quality, x.level, profile, x.skills)), []);
 }
 
 // ---------------------------------------------------------------- chạy MỘT trận bằng engine
@@ -206,8 +233,10 @@ function main(argv) {
   const bonusA = a['bonus-a'] ? parseStats(a['bonus-a'], '--bonus-a') : null;
   const bonusB = a['bonus-b'] ? parseStats(a['bonus-b'], '--bonus-b') : null;
 
-  const recsA = buildTeam(teamA);
-  const recsB = buildTeam(teamB);
+  const profile = a.profile || 'max';
+  if (!PROFILE[profile]) throw new Error('--profile phải là max|top|mid');
+  const recsA = buildTeam(teamA, profile);
+  const recsB = buildTeam(teamB, profile);
   for (const s of scale) for (const r of recsA.concat(recsB)) if (Number(r.hero_id) === s.id) applyStats(r, s.stats, 'mul');
   // --scale-a/--scale-b: nhân riêng cho ĐỘI A/B (gán theo đội, không theo bên khi --swap).
   for (const s of (a['scale-a'] ? parseScale(a['scale-a']) : [])) for (const r of recsA) if (Number(r.hero_id) === s.id) applyStats(r, s.stats, 'mul');
