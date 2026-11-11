@@ -104,14 +104,16 @@ for (let k = 1; k <= 4; k++) {
   const before = snapshot();
   const r = handlers.OpenTowerBox([floor]);
   const d = delta(before, snapshot());
-  const want = expectOf(boxRows(boxes[k - 1]));
+  const got = r.item || {};
+  const pick = boxRows(boxes[k - 1]).find((x) => Number(x.item_id) === Number(got.item_id) && Number(x.type) === Number(got.type) && (Number(x.amount) || 1) === (Number(got.amount) || 1));
+  const want = expectOf(pick ? [pick] : []);
   const okStone = d.stone === want.stone - price(k);
   const okReward = ["gold", "sp", "arena_point", "dark_arena_point", "ninja_point", "itemSum", "toolSum"]
     .every((key) => d[key] === want[key]);
-  check(!(r && r.error) && okStone && okReward,
+  check(!(r && r.error) && okStone && okReward && !!pick,
     "#92 rương " + k + "/4 tầng 1: trừ " + price(k) + " KC (TOWER_BOX_" + k + "_STONE, thực tế " +
-    (want.stone - d.stone) + "), trao đủ " + boxRows(boxes[k - 1]).length + " dòng box_drop[" + boxes[k - 1] +
-    "] (vật phẩm +" + d.itemSum + "/" + want.itemSum + ", vàng +" + d.gold + "/" + want.gold + ")");
+    (want.stone - d.stone) + "), trao ĐÚNG 1 món của box_drop[" + boxes[k - 1] + "] (type " + got.type +
+    " item " + got.item_id + (pick ? "" : " — KHÔNG thuộc box_drop") + ") d=" + JSON.stringify(d) + " want=" + JSON.stringify(want));
   check(!!r.item && Number(r.item.type) > 0, "#92 rương " + k + ": reply có `item` để client vẽ (LostTowerRewardView)");
   const lay = (r.layer || {});
   check(Number(lay.layer) === floor && Number(lay.box_1_id) === boxes[0],
@@ -123,6 +125,18 @@ const r5 = handlers.OpenTowerBox([floor]);
 const d5 = delta(b5, snapshot());
 check(!!r5.error && Number(r5.error.code) === 45004 && d5.stone === 0 && d5.itemSum === 0,
   "#92 mở rương thứ 5 của cùng tầng = lỗi " + (r5.error && r5.error.code) + " (không mở lặp, không trừ tiền)");
+// Đa dạng: rương 1 (miễn phí) của 5 tầng 3..7 ⇒ không phải lúc nào cũng cùng 1 món (trừ khi pool chỉ có 1 món).
+const savedLayer = S.misc.tower.cur_layer;
+S.misc.tower.cur_layer = 50;
+const drawn = [];
+for (let f = 3; f <= 7; f++) {
+  const rr = handlers.OpenTowerBox([f]);
+  if (rr && rr.item) drawn.push(Number(rr.item.type) + ":" + Number(rr.item.item_id));
+}
+S.misc.tower.cur_layer = savedLayer;
+const poolDistinct = new Set(boxRows(towerRow(3).box_id_1).map((x) => Number(x.type) + ":" + Number(x.item_id))).size;
+check(drawn.length === 5 && (poolDistinct < 2 || new Set(drawn).size > 1),
+  "#92 mở rương 1 của 5 tầng: " + drawn.length + " lần, " + new Set(drawn).size + " món khác nhau (pool " + poolDistinct + " món)");
 
 // Tầng CHƯA qua: không mở được và không trừ KC.
 const b6 = snapshot();

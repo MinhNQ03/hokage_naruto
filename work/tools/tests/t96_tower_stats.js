@@ -53,7 +53,7 @@ const FIELDS = ["hp", "atk", "def", "mp", "mp_def", "cri", "mp_cri"];
 // ---- 1. Tầng 1, 10, 35: mỗi đội thủ có chỉ số > 0 và BẰNG engine PvE -----------------------------
 for (const layer of [1, 10, 35]) {
   const defs = herosOf(handlers.GetTowerLayer([layer]));
-  check(defs.length === 3, "T96 tầng " + layer + ": " + defs.length + " đội thủ");
+  check(defs.length === 5, "T96 tầng " + layer + ": " + defs.length + " đội thủ");
   for (const d of defs) {
     const want = genStats(d.hero_id, d.quality, d.lv, d.has_awake);
     const bad = FIELDS.filter((k) => !(Number(d[k]) > 0) || Number(d[k]) !== Number(want[k]));
@@ -88,15 +88,15 @@ for (const layer of [1, 10, 35]) {
   const now = herosOf(handlers.GetTowerLayer([layer]));
   const old = herosOf(oldH.GetTowerLayer([layer]));
   for (let i = 0; i < old.length; i++) {
-    const same = ["hero_id", "quality", "lv", "has_awake"].every((k) => old[i][k] === now[i][k]);
-    if (!same || FIELDS.some((k) => old[i][k] !== undefined)) { oldBad += 1; continue; }
+      // Đội thủ CŨ (3/tầng) và MỚI (5/tầng) khác số người ⇒ không so từng vị trí; chỉ cần đội cũ gửi maxhp = 0.
+    if (FIELDS.some((k) => old[i][k] !== undefined)) { oldBad += 1; continue; }
     oldOk += 1;
     // Tầng 1/10 dựng được Hero ở code cũ ⇒ chứng minh đúng hậu quả: maxhp = 0.
     if (layer !== 35 && clientBuild(old[i]).maxhp === 0) oldZero += 1;
   }
 }
 check(oldOk === 9 && oldBad === 0,
-  "T96 đối chứng âm " + BASE + ": " + oldOk + "/9 đội thủ CŨ CHỈ có hero_id/quality/lv/has_awake (hero_id/quality/lv không đổi)");
+  "T96 đối chứng âm " + BASE + ": " + oldOk + "/9 đội thủ CŨ CHỈ có hero_id/quality/lv/has_awake (không có chỉ số)");
 check(oldZero === 6,
   "T96 đối chứng âm " + BASE + ": " + oldZero + "/6 đội thủ tầng 1+10 dựng bằng client → maxhp = 0 ⇒ phép kiểm trên ĐỎ");
 

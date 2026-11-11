@@ -254,6 +254,23 @@ const ninjaInfo = () => ({
 const MAX_TOWER = 35;
 const skillIds = new Set(CONF.skill.map((s) => s.id));
 const towerHeroIds = heroIds.filter((id) => skillIds.has(id));
+// Đội thủ tra `Config.heroQuality[quality][hero_id]` (MonsterUnitGenerater.js:27) và `Config.skill`: hero
+// thiếu dòng/skill làm engine ném lỗi (vd 15010..15140) ⇒ pool theo bậc chỉ giữ hero dựng được qua engine.
+const heroQualityKeys = new Set((CONF.hero_quality || []).map((r) => Number(r.quality) + ":" + Number(r.hero_id)));
+const _towerPools = {};
+function towerPool(quality) {
+  if (!_towerPools[quality]) {
+    _towerPools[quality] = towerHeroIds.filter((id) => {
+      if (!heroQualityKeys.has(quality + ":" + id)) return false;
+      // thử đủ biên: lv thấp/cao × chưa/đã thức tỉnh (đúng các tổ hợp tháp có thể dựng)
+      for (const lv of [20, 20 + MAX_TOWER * 2]) for (const aw of [false, true]) {
+        try { towerNpcStats(id, quality, lv, aw); } catch (e) { return false; }
+      }
+      return true;
+    });
+  }
+  return _towerPools[quality];
+}
 // Tuần của tháp: mốc làm mới là CHỦ NHẬT 05:00 (thap.md §1 "làm mới 7 ngày (chu kỳ tuần)"; client hiện
 // "reset chủ nhật" khi refreshTime >= 24h, LostTowerView.js:187-196). Ngày đổi 05:00 dùng chung cả game
 // (side_effects.RESET_HOUR) nên trước 5 giờ sáng vẫn tính là "hôm qua".
@@ -333,9 +350,10 @@ function towerLayer(n) {
   const row = towerRow(layer);
   // Đội thủ của tháp: `has_awake` tính từ `quality` bằng ĐÚNG một luật của server (state.js awakeFlag),
   // không ghi cứng 0 — bậc >= 12 là ninja đã thức tỉnh (client NoEndEmbattleView.js:62-65).
-  const defenders = [0, 1, 2].map((i) => {
+  const defenders = [0, 1, 2, 3, 4].map((i) => {
     const quality = Math.min(7, 2 + Math.floor(layer / 6));
-    const hero_id = towerHeroIds[(layer * 3 + i) % towerHeroIds.length];
+    const pool = towerPool(quality);
+    const hero_id = pool[(layer * 5 + i) % pool.length];
     const has_awake = S.awakeFlag(quality);
     return Object.assign({ hero_id, quality, lv: 20 + layer * 2, has_awake },
       towerNpcStats(hero_id, quality, 20 + layer * 2, has_awake));
@@ -538,12 +556,13 @@ module.exports = {
     const price = Number(S.GV["TOWER_BOX_" + index + "_STONE"]) || 0;
     const payErr = S.charge(2, price);                      // 2 = kim cương (ConfigGoods2.PRICE_STONE)
     if (payErr) return payErr;
-    // Nội dung rương = MỌI dòng `box_drop` của rương đó (client vẽ đúng danh sách này trong thư/rương,
-    // MailReward.js:321-345) — trước T11e chỉ rút 1 món từ rương 1/2.
-    const rows = S.boxDropRows(boxId);
-    S.giveRewards(rows, "box");
+    // Mỗi rương = MỘT món bốc theo weight trong `box_drop` của CHÍNH rương đó (client chỉ đọc
+    // `data.data.item`: LostTowerRewardBoxItem.js:152).
+    const r = S.drawFrom(boxId);
+    if (!r) return E.invalid("rương " + boxId + " trống");
+    S.giveRewards([r], "box");
     t.opened[n] = opened.concat([index]);
-    return { layer: towerLayer(n), item: rows[0] || null };
+    return { layer: towerLayer(n), item: r };
   },
   ResetTower: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; return towerInfo(); },
   ResetTowerEx: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; return towerInfo(); },
