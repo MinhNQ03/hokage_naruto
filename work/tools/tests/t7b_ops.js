@@ -114,8 +114,10 @@ const EVENTS_REAL = path.join(__dirname, "../../server/data/events.json");
     const cardPack = await H.api.post("/api/recharge/grant", {
       package_id: 3101, character_id: player.characterId, reason: "thử gói thẻ tháng",
     });
-    H.check("Nạp: gói thẻ tháng (chưa model) -> 400, không trao sai quà", cardPack.status === 400,
-      JSON.stringify(cardPack.body && cardPack.body.error));
+    // J147: gói THẺ đã cấp tay được (trước đây chặn "chưa model") — quà thẻ trao qua `params.goods`
+    // của thư, đúng quy tắc trao của game (goods_override.applyDrops).
+    H.check("Nạp: gói thẻ tháng cấp tay được -> 200 (đơn paid + thư quà)", cardPack.status === 200 &&
+      Number(cardPack.body.mail_id) > 0, cardPack.status + " " + JSON.stringify(cardPack.body && cardPack.body.error));
     const noPkg = await H.api.post("/api/recharge/grant", { package_id: 999999, character_id: player.characterId, reason: "thử gói lạ" });
     H.check("Nạp: gói không tồn tại -> 404", noPkg.status === 404, JSON.stringify(noPkg.body && noPkg.body.error));
 

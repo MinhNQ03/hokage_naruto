@@ -8,9 +8,11 @@
 // T12h (#118): đây cũng là chỗ DUY NHẤT ghi nhận NẠP THÀNH CÔNG (bộ đếm `misc.recharge.count` của
 // nhân vật, xem grant()) — quà nạp đầu chỉ mở khi bộ đếm này > 0.
 //
-// Chỉ gói "kim cương" (goods_drop type 5) được cấp tay: các gói còn lại trao thẻ tháng / box đặc biệt
-// chưa model trong mock (xem work/docs/game_spec/vip_recharge.md), nên server trả lỗi rõ ràng thay vì
-// trao sai — không giả thưởng.
+// J147: gói THẺ cũng cấp tay được. Trước đây chặn vì "chưa model"; nay quà của gói/thẻ lấy từ bảng
+// `goods_override` (admin sửa tên + quà ngay trên trang này, migration 016) và được trao bằng ĐÚNG quy
+// tắc của game (server/goods_override.applyDrops, dùng chung với mua bằng ví + quà ngày của thẻ), nên
+// không còn đường nào "đoán" quà. Dòng quà không có trong bảng số hiệu ActiveItem (thẻ) được gắn nhãn
+// `goods:1`: mail_store tách sang `params.goods`, ReadMessage trao bằng quy tắc gói.
 const crypto = require("crypto");
 const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
@@ -19,6 +21,19 @@ const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 const { decide } = require("../lib/online");
 // T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
 const accountName = require("../lib/account-name");
+// J147: kiểm id vật phẩm/trang bị/bí kíp/tướng của phần quà theo ĐÚNG ConfigData (không bịa id).
+const CONFIG = require("../../decoded/res_vn/res/ConfigData.json");
+const ID_SETS = {
+  item: new Set((CONFIG.item || []).map((r) => Number(r.id))),
+  equip: new Set((CONFIG.equip || []).map((r) => Number(r.id))),
+  ninja_tool: new Set((CONFIG.ninja_tool || []).map((r) => Number(r.id))),
+  hero: new Set((CONFIG.hero || []).map((r) => Number(r.id))),
+};
+// Bảng số hiệu goods_drop (quà gói/thẻ): loại nào cần id và id thuộc bảng nào.
+const DROP_ITEM_TABLE = { 1: "item", 2: "equip", 3: "hero", 13: "ninja_tool", 15: "item" };
+// Bảng số hiệu TaskReward (quà NGÀY của thẻ, state.giveRewards numbering "task").
+const TASK_TYPES = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+const TASK_ITEM_TABLE = { 1: "item", 2: "equip", 6: "item", 7: "item" };
 
 const DAY = 86400;
 const MAIL_DAYS = 30;
@@ -29,17 +44,55 @@ const DROP_LABEL = {
   14: "thẻ trọn đời", 15: "hộp quà nạp", 16: "thẻ tuần vàng", 17: "thẻ tuần bạch kim",
 };
 
-function rewardsOf(pkg) {
+// Quà hiệu lực của gói: ghi đè của admin (bảng goods_override) nếu có, không thì seed của
+// `recharge_packages.rewards` (migration 005 chép từ ConfigData goods_drop).
+function rewardsOf(pkg, ov) {
+  if (ov && Array.isArray(ov.drops) && ov.drops.length) {
+    return ov.drops.map((d, i) => ({
+      type: Number(d.type), item_id: Number(d.item_id) || 0, amount: Number(d.amount) || 0,
+      first_buy_extra_stone: i === 0 ? Number(ov.first_buy_stone) || 0 : 0,
+    }));
+  }
   const drops = (pkg.rewards && pkg.rewards.drops) || [];
-  return drops.map((d) => ({ type: Number(d.type), amount: Number(d.amount) || 0, first_buy_extra_stone: Number(d.first_buy_extra_stone) || 0 }));
+  return drops.map((d) => ({
+    type: Number(d.type), item_id: Number(d.item_id || d.target_id) || 0, amount: Number(d.amount) || 0,
+    first_buy_extra_stone: Number(d.first_buy_extra_stone) || 0,
+  }));
 }
 
-// Gói cấp tay được: chỉ dòng trao kim cương trực tiếp (type 5) và không kèm loại khác.
-function grantable(pkg) {
-  const drops = rewardsOf(pkg);
+// Gói cấp tay được khi có quà để trao (mọi loại — thẻ đi qua dòng nhãn `goods:1`).
+function grantable(pkg, ov) {
+  const drops = rewardsOf(pkg, ov);
   if (!drops.length) return { ok: false, why: "Gói không có dữ liệu quà trong goods_drop" };
-  if (drops.some((d) => d.type !== 5)) return { ok: false, why: "Gói trao thẻ/box đặc biệt chưa model trong mock (chỉ gói kim cương cấp tay được)" };
-  return { ok: true, stone: drops.reduce((a, d) => a + d.amount, 0) };
+  return { ok: true, stone: drops.reduce((a, d) => a + (d.type === 5 ? d.amount : 0), 0) };
+}
+
+// goods_drop type -> ActiveItem type khi HAI bảng cùng nghĩa (client vẽ thư GM bằng ActiveItem).
+// Loại không có trong ActiveItem (thẻ 11/12/14/16/17, tướng 3, …) đi dòng nhãn `goods:1`.
+const MAIL_MAP = { 1: 1, 15: 1, 2: 2, 4: 3, 5: 4, 8: 8, 9: 9, 12: 12 };
+function mailRows(drops) {
+  return drops.map((d) => {
+    const t = MAIL_MAP[d.type];
+    if (t) return { type: t, item_id: d.item_id, amount: d.amount };
+    return { type: d.type, item_id: d.item_id, amount: d.amount, goods: 1 };
+  });
+}
+
+const normDrops = (list) => (Array.isArray(list) ? list : []).map((d) => ({
+  type: Number(d && d.type) || 0, item_id: Number(d && (d.item_id || d.target_id || d.id)) || 0,
+  amount: Number(d && d.amount) || 0,
+}));
+const normOv = (row) => row ? {
+  goods_id: Number(row.goods_id), name: String(row.name || ""),
+  drops: normDrops(row.drops), first_buy_stone: Number(row.first_buy_stone) || 0,
+  daily: normDrops(row.daily),
+} : null;
+
+async function overridesMap(q) {
+  const { rows } = await q("SELECT goods_id, name, drops, first_buy_stone, daily FROM goods_override");
+  const m = new Map();
+  for (const r of rows) m.set(Number(r.goods_id), normOv(r));
+  return m;
 }
 
 async function list(ctx) {
@@ -65,14 +118,17 @@ async function list(ctx) {
     ),
   ]);
   const q = qText(ctx.query, "q").toLowerCase();
+  const ovs = await overridesMap((sql, args) => pool.query(sql, args));
   const packages = pk.rows.map((r) => {
-    const g = grantable(r);
+    const ov = ovs.get(Number(r.id)) || null;
+    const g = grantable(r, ov);
     return {
-      id: Number(r.id), name: r.name, price_cents: Number(r.price_cents),
+      id: Number(r.id), name: (ov && ov.name) || r.name, price_cents: Number(r.price_cents),
       price: (Number(r.price_cents) / 100).toFixed(2),
-      rewards: rewardsOf(r).map((d) => Object.assign({}, d, { label: DROP_LABEL[d.type] || "loại " + d.type })),
+      rewards: rewardsOf(r, ov).map((d) => Object.assign({}, d, { label: DROP_LABEL[d.type] || "loại " + d.type })),
       enabled: r.enabled, note: r.note,
       grantable: g.ok, grant_note: g.ok ? null : g.why, stone: g.ok ? g.stone : 0,
+      edited: !!ov, override: ov,
     };
   });
   return {
@@ -101,7 +157,10 @@ async function grant(ctx) {
     if (!pk.rows.length) throw httpError(404, "Không tìm thấy gói nạp");
     const pkg = pk.rows[0];
     if (!pkg.enabled) throw httpError(400, "Gói này đang tắt");
-    const g = grantable(pkg);
+    const ovRow = await client.query(
+      "SELECT goods_id, name, drops, first_buy_stone, daily FROM goods_override WHERE goods_id = $1", [packageId]);
+    const ov = normOv(ovRow.rows[0]);
+    const g = grantable(pkg, ov);
     if (!g.ok) throw httpError(400, g.why);
 
     // T12u: khoá dòng characters ngay từ câu đọc để `decide()` và đường ghi thẳng nằm trong cùng
@@ -116,12 +175,19 @@ async function grant(ctx) {
 
     // Lần nạp đầu của tài khoản: goods_drop.first_buy_extra_stone (chỉ cộng khi GM đánh dấu, vì mock
     // không có lịch sử thanh toán thật để tự biết).
-    const extra = firstBuy ? rewardsOf(pkg).reduce((a, d) => a + d.first_buy_extra_stone, 0) : 0;
+    // J147: quà trao = quà ĐANG HIỆN trong shop (ghi đè của admin nếu có). Dòng cùng nghĩa ActiveItem
+    // giữ nguyên; dòng thẻ/loại khác mang nhãn `goods:1` để game trao bằng quy tắc gói.
+    const drops = rewardsOf(pkg, ov);
+    const extra = firstBuy ? drops.reduce((a, d) => a + d.first_buy_extra_stone, 0) : 0;
     const stone = g.stone + extra;
-    const rewards = [{ type: 4, item_id: 0, amount: stone }];       // ActiveItem 4 = kim cương
-    const title = "Quà nạp: " + pkg.name;
-    const body = "Gói nạp " + pkg.name + " (" + (Number(pkg.price_cents) / 100).toFixed(2) + " USD) được cấp thủ công." +
+    const rewards = mailRows(drops);
+    if (extra) rewards.push({ type: 4, item_id: 0, amount: extra }); // ActiveItem 4 = kim cương
+    const pkgName = (ov && ov.name) || pkg.name;
+    const title = "Quà nạp: " + pkgName;
+    const giftText = drops.map((d) => (DROP_LABEL[d.type] || "loại " + d.type) + (d.item_id ? " #" + d.item_id : "") + " ×" + d.amount).join(", ");
+    const body = "Gói nạp " + pkgName + " (" + (Number(pkg.price_cents) / 100).toFixed(2) + " USD) được cấp thủ công." +
       (extra ? " Kèm " + extra + " kim cương nạp lần đầu." : "") +
+      (giftText ? " Quà: " + giftText + "." : "") +
       " Lý do: " + reason;
 
     const order = await client.query(
@@ -141,7 +207,7 @@ async function grant(ctx) {
       targetId: Number(char.account_id),
       before: null,
       after: {
-        package_id: packageId, package_name: pkg.name, price_cents: Number(pkg.price_cents),
+        package_id: packageId, package_name: pkgName, price_cents: Number(pkg.price_cents),
         order_id: Number(order.rows[0].id), character_id: characterId, character_name: char.name,
         stone, first_buy: firstBuy, mail_id: Number(mailIns.rows[0].id),
       },
@@ -192,7 +258,7 @@ async function grant(ctx) {
     }
     return {
       order: {
-        id: Number(order.rows[0].id), package_id: packageId, package_name: pkg.name,
+        id: Number(order.rows[0].id), package_id: packageId, package_name: pkgName,
         status: order.rows[0].status, paid_at: order.rows[0].paid_at,
       },
       mail_id: Number(mailIns.rows[0].id),
@@ -205,4 +271,99 @@ async function grant(ctx) {
   });
 }
 
-module.exports = { list, grant, grantable, rewardsOf, MAIL_DAYS, DAY };
+// ---------- J147: SỬA TÊN + QUÀ của gói/thẻ (bảng goods_override) ----------
+const MAX_OV_DROPS = 10;
+const MAX_OV_AMOUNT = 1e9;
+
+function needId(table, id, where) {
+  if (!id) throw httpError(400, where + ": chưa chọn id");
+  if (!ID_SETS[table].has(id)) throw httpError(400, where + ": id " + id + " không có trong ConfigData");
+}
+
+// Quà gói/thẻ — CÙNG định dạng `goods_drop` của ConfigData: [{type, item_id, amount}].
+function validateDrops(list) {
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) throw httpError(400, "quà phải là mảng [{type,item_id,amount}]");
+  if (list.length > MAX_OV_DROPS) throw httpError(400, "tối đa " + MAX_OV_DROPS + " dòng quà");
+  return list.map((d, i) => {
+    const where = "quà #" + (i + 1);
+    const type = Math.trunc(Number(d && d.type));
+    if (!DROP_LABEL[type]) throw httpError(400, where + ": loại " + d.type + " không có trong goods_drop (" + Object.keys(DROP_LABEL).join(",") + ")");
+    const amount = Math.trunc(Number(d && d.amount));
+    if (!Number.isFinite(amount) || amount < 0) throw httpError(400, where + ": số lượng không hợp lệ");
+    if (amount > MAX_OV_AMOUNT) throw httpError(400, where + ": số lượng quá lớn");
+    const itemId = Math.trunc(Number(d && (d.item_id || d.id || d.target_id))) || 0;
+    const table = DROP_ITEM_TABLE[type];
+    if (table) needId(table, itemId, where);
+    return { type, item_id: table ? itemId : 0, amount };
+  });
+}
+
+// Quà NGÀY của thẻ — CÙNG định dạng `award_type_*/award_id_*/award_amount_*` của ConfigData
+// `daily_task` (numbering TaskReward), tối đa 3 dòng như config.
+function validateDaily(list) {
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) throw httpError(400, "quà ngày phải là mảng [{type,item_id,amount}]");
+  if (list.length > 3) throw httpError(400, "quà ngày tối đa 3 dòng (đúng config daily_task)");
+  return list.map((d, i) => {
+    const where = "quà ngày #" + (i + 1);
+    const type = Math.trunc(Number(d && d.type));
+    if (!TASK_TYPES.has(type)) throw httpError(400, where + ": loại " + d.type + " không có trong bảng thưởng nhiệm vụ (1..10)");
+    const amount = Math.trunc(Number(d && d.amount));
+    if (!Number.isFinite(amount) || amount <= 0) throw httpError(400, where + ": số lượng phải lớn hơn 0");
+    if (amount > MAX_OV_AMOUNT) throw httpError(400, where + ": số lượng quá lớn");
+    const itemId = Math.trunc(Number(d && (d.item_id || d.id))) || 0;
+    const table = TASK_ITEM_TABLE[type];
+    if (table) needId(table, itemId, where);
+    return { type, item_id: table ? itemId : 0, amount };
+  });
+}
+
+async function saveOverride(ctx) {
+  const goodsId = bodyInt(ctx.body, "goods_id", 1e9);
+  if (!goodsId) throw httpError(400, "Chưa chọn gói cần sửa");
+  const name = bodyText(ctx.body, "name", 60);
+  if (!name) throw httpError(400, "Tên gói không được để trống");
+  const drops = validateDrops(ctx.body.drops);
+  const daily = validateDaily(ctx.body.daily);
+  const firstBuy = Math.min(Math.max(Math.trunc(Number(ctx.body.first_buy_stone) || 0), 0), MAX_OV_AMOUNT);
+
+  return tx(async (client) => {
+    const pk = await client.query("SELECT id, name FROM recharge_packages WHERE id = $1", [goodsId]);
+    if (!pk.rows.length) throw httpError(404, "Không thấy gói nạp " + goodsId);
+    await client.query(
+      `INSERT INTO goods_override (goods_id, name, drops, first_buy_stone, daily, updated_at, updated_by)
+       VALUES ($1, $2, $3::jsonb, $4, $5::jsonb, now(), $6)
+       ON CONFLICT (goods_id) DO UPDATE SET name = EXCLUDED.name, drops = EXCLUDED.drops,
+         first_buy_stone = EXCLUDED.first_buy_stone, daily = EXCLUDED.daily,
+         updated_at = now(), updated_by = EXCLUDED.updated_by`,
+      [goodsId, name, JSON.stringify(drops), firstBuy, JSON.stringify(daily), ctx.admin.id]
+    );
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "recharge_override_save", targetType: "package",
+      targetId: goodsId, before: null,
+      after: { goods_id: goodsId, name, drops, first_buy_stone: firstBuy, daily, old_name: pk.rows[0].name },
+      reason: "Sửa tên + quà gói " + goodsId + " ở trang Nạp & các gói",
+    });
+    return { goods_id: goodsId, name, drops, first_buy_stone: firstBuy, daily, audit };
+  });
+}
+
+async function resetOverride(ctx) {
+  const goodsId = bodyInt(ctx.body, "goods_id", 1e9);
+  if (!goodsId) throw httpError(400, "Chưa chọn gói cần trả về mặc định");
+  const asked = bodyText(ctx.body, "reason", 300);
+  if (asked && asked.length < 3) throw httpError(400, "Lý do phải có ít nhất 3 ký tự");
+  return tx(async (client) => {
+    const del = await client.query("DELETE FROM goods_override WHERE goods_id = $1 RETURNING goods_id, name", [goodsId]);
+    if (!del.rows.length) throw httpError(404, "Gói " + goodsId + " đang dùng cấu hình gốc, không có gì để trả lại");
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "recharge_override_reset", targetType: "package",
+      targetId: goodsId, before: { goods_id: goodsId, name: del.rows[0].name }, after: null,
+      reason: asked || ("Trả gói " + goodsId + " về cấu hình gốc (ConfigData) ở trang Nạp & các gói"),
+    });
+    return { goods_id: goodsId, reset: true, audit };
+  });
+}
+
+module.exports = { list, grant, grantable, rewardsOf, saveOverride, resetOverride, MAIL_DAYS, DAY };

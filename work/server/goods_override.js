@@ -1,0 +1,108 @@
+// J147 — GHI ĐÈ tên + quà của GÓI/THẺ (bảng `goods_override`, migration 016).
+//
+// MỘT nguồn cho cả ba nơi dùng:
+//   · shop/thanh toán: client thấy tên + quà nào thì server trao đúng quà đó (quà nhận = quà hiển thị);
+//   · mua bằng ví (wallet.dropRows / wallet.grantToState) — dùng dropsOf + applyDrops;
+//   · admin Cấp tay (thư GM) và quà NGÀY của thẻ (DailyTaskAward) — dùng dropsOf + dailyOf.
+//
+// Quy tắc trao quà của `goods_drop` (type 5 = kim cương, 11/12/16/17 = số NGÀY thẻ, 14 = thẻ trọn đời,
+// 1/15 = vật phẩm) KHÔNG phải luật mới: nó chép nguyên từ wallet.grantToState (J135) — chuyển sang đây
+// để mọi đường trao dùng chung một bản, không có bản thứ hai lệch nhau.
+const { pool } = require("./db/config");
+const S = require("./state");
+
+const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const day = 86400;
+
+// Thẻ → task_type quà ngày trong ConfigData `daily_task` (đúng bảng client đọc:
+// client/src/modules/shop/ShopStoneItemRender.js:5 `cards`). Giữ ở đây để server trao quà ngày của
+// thẻ đúng dòng mà màn hình hiện (client nhận cùng dữ liệu qua gói GoodsOverride).
+const CARD_TASK = { 3101: 0, 3102: 19, 3103: 1, 3104: 21, 3105: 23 };
+
+let MAP = new Map();
+let loadedAt = 0;
+
+function normDrops(list) {
+  return (Array.isArray(list) ? list : []).map((d) => ({
+    type: n(d && d.type), item_id: n(d && (d.item_id !== undefined ? d.item_id : d.id)), amount: n(d && d.amount),
+  }));
+}
+
+// Nạp lại toàn bộ bảng. Gọi ở Login (force=true) nên admin sửa là người chơi đăng nhập lại thấy ngay.
+async function load(force) {
+  if (!force && loadedAt) return MAP;
+  const { rows } = await pool.query(
+    "SELECT goods_id, name, drops, first_buy_stone, daily FROM goods_override");
+  const next = new Map();
+  for (const r of rows) {
+    next.set(n(r.goods_id), {
+      id: n(r.goods_id), name: String(r.name || ""),
+      drops: normDrops(r.drops), first_buy_stone: n(r.first_buy_stone), daily: normDrops(r.daily),
+    });
+  }
+  MAP = next;
+  loadedAt = Date.now();
+  return MAP;
+}
+
+const get = (goodsId) => MAP.get(n(goodsId)) || null;
+const clear = () => { MAP = new Map(); loadedAt = 0; };
+
+// Quà của gói/thẻ, cùng hình dạng `wallet.dropRows` cũ: {type, item_id, amount, first_buy_extra_stone}.
+// null = gói này không có ghi đè (dùng ConfigData như trước).
+function dropsOf(goodsId) {
+  const ov = get(goodsId);
+  if (!ov) return null;
+  return ov.drops.map((d, i) => ({
+    type: d.type, item_id: d.item_id, amount: d.amount,
+    first_buy_extra_stone: i === 0 ? ov.first_buy_stone : 0,
+  }));
+}
+
+const nameOf = (goodsId) => { const ov = get(goodsId); return ov ? ov.name : null; };
+
+// Quà NGÀY của thẻ theo task_type (bảng CARD_TASK) — null = không ghi đè.
+function dailyOfTask(taskType) {
+  const tt = n(taskType);
+  for (const id of Object.keys(CARD_TASK)) {
+    if (CARD_TASK[id] !== tt) continue;
+    const ov = get(id);
+    if (ov && ov.daily.length) return ov.daily.map((d) => ({ type: d.type, item_id: d.item_id, amount: d.amount }));
+  }
+  return null;
+}
+
+// Gói cho client (chỉ gói CÓ ghi đè): client thay Config.goods[id].name, Config.goodsDrop[id],
+// Config.daily_task[CARD_TASK[id]] trước khi mở shop.
+function forClient() {
+  const goods = [];
+  for (const [id, ov] of MAP) {
+    goods.push({
+      id, name: ov.name,
+      drops: ov.drops.map((d, i) => ({
+        type: d.type, target_id: d.item_id, amount: d.amount,
+        first_buy_extra_stone: i === 0 ? ov.first_buy_stone : 0,
+      })),
+      daily: ov.daily,
+      task_type: CARD_TASK[id] === undefined ? null : CARD_TASK[id],
+    });
+  }
+  return { goods };
+}
+
+// Trao quà của gói vào state — QUY TẮC DUY NHẤT (trước đây là thân hàm wallet.grantToState).
+function applyDrops(st, rewards) {
+  const p = [];
+  for (const r of rewards || []) {
+    const amount = n(r.amount);
+    if (r.type === 5) { st.attr.stone = n(st.attr.stone) + amount; p.push("stone"); }
+    else if (r.type === 11 || r.type === 12 || r.type === 16 || r.type === 17) {
+      st.attr.card_time = n(st.attr.card_time) + amount * day; p.push("card_time");
+    } else if (r.type === 14) { st.attr.is_card_forever = 1; p.push("is_card_forever"); }
+    else if ((r.type === 1 || r.type === 15) && n(r.item_id)) { S.addItem(n(r.item_id), amount); p.push("item"); }
+  }
+  if (p.length && st.push) st.push("PlayerAttr", st.attr); // client cập nhật ngay
+  return rewards || [];
+}
+
+module.exports = { load, clear, get, dropsOf, nameOf, dailyOfTask, forClient, applyDrops, CARD_TASK };

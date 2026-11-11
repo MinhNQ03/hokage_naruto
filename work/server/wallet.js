@@ -13,6 +13,7 @@
 const { pool } = require("./db/config");
 const S = require("./state");
 const GIFTS = require("./recharge_gifts");
+const OV = require("./goods_override"); // J147: ghi đè tên/quà gói (bảng goods_override)
 const E = require("./errors").E;
 
 const RATE_VND = 1000;
@@ -88,9 +89,16 @@ function goodsRow(goodsId) {
 
 function dropRows(goodsId) {
   const id = Number(goodsId);
+  // J147: gói/thẻ có ghi đè của admin (bảng goods_override) thì quà là bản đã sửa — cùng dữ liệu
+  // client đang hiện trong shop, nên "quà nhận = quà hiển thị".
+  const ov = OV.dropsOf(id);
+  if (ov) return ov;
   return (S.CONFIG.goods_drop || [])
     .filter((r) => Number(r.goods_id) === id)
-    .map((r) => ({ type: Number(r.type), item_id: Number(r.target_id) || 0, amount: Number(r.amount) || 0 }));
+    .map((r) => ({
+      type: Number(r.type), item_id: Number(r.target_id) || 0, amount: Number(r.amount) || 0,
+      first_buy_extra_stone: Number(r.first_buy_extra_stone) || 0,
+    }));
 }
 
 const needVndOf = (usd) => Math.ceil((usdCents(usd) * RATE_VND) / (RATE_USD * 100));
@@ -166,15 +174,9 @@ function rewardsOf(goodsId) {
 // vào túi. Trả lại danh sách quà đã trao cho reply CreateOrder.
 function grantToState(st, goodsId) {
   const rewards = rewardsOf(goodsId);
-  const p = [];
-  for (const r of rewards) {
-    if (r.type === 5) { st.attr.stone = n(st.attr.stone) + r.amount; p.push("stone"); }
-    else if (r.type === 11 || r.type === 12 || r.type === 16 || r.type === 17) {
-      st.attr.card_time = n(st.attr.card_time) + r.amount * 86400; p.push("card_time");
-    } else if (r.type === 14) { st.attr.is_card_forever = 1; p.push("is_card_forever"); }
-    else if ((r.type === 1 || r.type === 15) && r.item_id) { S.addItem(r.item_id, r.amount); p.push("item"); }
-  }
-  if (p.length) st.push("PlayerAttr", st.attr); // client cập nhật ngay không cần mở lại màn
+  // J147: quy tắc trao (kim cương / số ngày thẻ / thẻ trọn đời / vật phẩm) chuyển sang
+  // goods_override.applyDrops để admin Cấp tay + quà ngày của thẻ dùng CHUNG một bản, không chép lại.
+  OV.applyDrops(st, rewards);
   return rewards;
 }
 

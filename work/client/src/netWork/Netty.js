@@ -249,6 +249,12 @@ var Netty = cc.Class.extend({
             // T3q1: một gói hỏng/thiếu field không được làm dừng cả hàng đợi gói tin (gói sau bị bỏ,
             // Loading còn treo). Listener đã được bọc lỗi trong EventDispatcher; ở đây bọc phần còn
             // lại của vòng xử lý để gói kế tiếp vẫn chạy.
+            // J147: gói ghi đè tên/quà gói + thẻ (server gửi ngay sau Login) — áp NGAY tại đây, không qua
+            // listener, để không phụ thuộc thứ tự khởi tạo model. Client cũ không có nhánh này thì
+            // dispatchEvent bỏ qua func_name lạ (utils/EventDispatcher.js:171 `if(!list){ return; }`).
+            if (nettycommand === "GoodsOverride" && Config && Config.applyGoodsOverride) {
+                try { Config.applyGoodsOverride(pkg.data); } catch (e) { cc.log("GoodsOverride: " + e); }
+            }
             try {
                 EventDispatcher.shared().dispatchEvent(nettycommand, pkg);
             } catch (e) {
