@@ -34,7 +34,7 @@ Thay đổi lớn / đổi cấu trúc DB: báo bảo trì trước (admin Thôn
 - Test qua WebSocket script trước, trình duyệt sau.
 
 ## Tìm code: MCP `codebase-memory` (ưu tiên trước grep/Read)
-Project: `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m`. Index server + `client/src` + tools (phạm vi trong `.cbmignore`), tự cập nhật khi file đổi.
+Project: `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m` (repo chính, có thể cũ); code master MỚI NHẤT: `home-minhnq03-Downloads-ninja-worktrees-master`. Index server + `client/src` + tools (phạm vi trong `.cbmignore`), tự cập nhật khi file đổi.
 - Tìm lệnh/handler/listener: `search_code` (pattern = tên lệnh, vd `BuyBox`) → ra file + dòng.
 - Ai gọi ai / luồng: `trace_path`; xem khung file: `get_file_outline`; đọc đúng hàm: `get_code_snippet`.
 - Nếu kết quả lạ hoặc thiếu file mới: `index_repository` với `repo_path` = thư mục gốc dự án (mất ~3 giây).

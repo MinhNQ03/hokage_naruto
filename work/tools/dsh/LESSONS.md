@@ -223,3 +223,12 @@ Không được: lùi tính năng không liên quan vì đoán; kết luận "se
 - J135/J136 (10/11): watcher báo DONE khi harness chưa lên (chạy 5 s sau job) ⇒ Claude stop_job giết 2 job sống. Đã sửa watch.sh (chờ ≤90 s). Luật: DONE mà không có commit ⇒ xem tokens.sh + .err tail TRƯỚC khi stop_job.
 - 2026-11-11 J127: prompt đường dẫn tương đối ⇒ job chạy không đề (rerun giờ chặn). Nhãn job: kiểm `newjob.sh` rc (đuôi pipe che lỗi "exists"). watch.sh chạy từ repo chính báo DONE nhầm ⇒ chờ theo PID.
 - 2026-11-11 J131/J133: stop_job lọc theo tên tiến trình bỏ sót harness ⇒ chỉ giết bộ đếm token, job chạy tiếp không trần (J131 +31M). Nay giết theo cwd mọi tiến trình + dấu .dsh_stop chặn wrapper chạy lại. Sau stop_job LUÔN kiểm lại tiến trình.
+
+## 11/11 — đợt duyên/kho offline/cân bằng
+- Chỉ số "theo chủ" (duyên…) cộng vào BẢN SAO ở đầu ra, không trong refreshStats: bản đầu #163 cho NPC ăn duyên người đánh + ghi duyên vào DB. Bản đồ đầu ra: work/docs/design/stat_pipeline.md; chặn lệnh gọi mới: t_stat_paths.
+- Index codebase-memory của repo chính đứng ở HEAD cũ ⇒ tra hàm mới ra 0. Tra code master dùng project `home-minhnq03-Downloads-ninja-worktrees-master`.
+- Lực chiến (công thức client) ≠ sức mạnh thật: Baryon 11060 không top lực chiến nhưng đội có nó thắng ~97%. Cân bằng phải đo bằng sim.js, không bằng bảng chỉ số; thí nghiệm "thay 1 slot" phải giữ tướng mạnh nhất, có ô đối chứng.
+- Kết luận từ 1 trường (atk_inc) sai: Kakashi/Naruto Hokage hoá ra ở trung vị. Luôn tính chỉ số tổng bằng hàm server.
+- Opus tự làm việc tay chân (sửa docs/test/script, đọc log) = đắt nhất. Opus: quyết định + đề bài + duyệt; haiku: tra dữ kiện, chạy thử nghiệm, sửa ≤10 dòng; DeepSeek: logic nhiều file.
+- Test chạy riêng hỏng ≠ lỗi: regress đặt MOCK_TEST=1 BATTLE_SYNC_REPLY=1 và tự bật mock (regress.sh:68-89). Tái hiện lỗi regress phải dùng đúng môi trường đó.
+- stop_job lọc theo tên tiến trình bỏ sót harness ⇒ đốt 44M token. Dừng job = giết theo cwd + kiểm lại + .dsh_stop.
