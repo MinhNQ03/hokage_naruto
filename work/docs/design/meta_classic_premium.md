@@ -320,8 +320,8 @@ Nhận định: cơ chế tích tầng → bộc phát rất hay nhưng chỉ kh
 ## 10. Đợt 3 — 6 đề xuất của Claude, phân tích sâu (11/11)
 Dữ kiện: haiku tra code master + ConfigData (nguồn ghi trong ngoặc). Điều kiện gốc: 10–20 người/ngày hiện tại, phải chạy đúng ở 100–300 (mục tiêu VPS) và 1000+ (liên server). Mỗi mục: cách chạy · đụng hệ cũ · ảnh hưởng nặng nhất · hạn chế → khắc phục · lợi dụng · lạm phát · co giãn/hiệu năng · UI/asset.
 
-### 10.0 Điều kiện tiên quyết: sửa Baryon 11060 + Rock Lee 10070 TRƯỚC mọi cơ chế chiều sâu
-Sim: đội có Baryon thắng ~97–100% đội không có; giảm 30% atk/hp/def Baryon chỉ đổi 4–9 điểm ⇒ không do chỉ số; nghi skill 41062 giảm tốc độ đánh tới −190% (âm). Đội có Lee thua 100% (cả đội, không riêng Lee) — Lee là tướng khởi đầu của MỌI người mới. J138 đang chẩn đoán. Chừng nào 1 tướng quyết định thắng thua, mọi cơ chế "dùng nhiều tướng" đều vô nghĩa.
+### 10.0 Điều kiện tiên quyết: kiểm Rock Lee 10070 (Baryon 11060 GIỮ NGUYÊN — người dùng chốt 11/11)
+Sim: đội có Baryon thắng ~97–100% đội không có; giảm 30% atk/hp/def Baryon chỉ đổi 4–9 điểm ⇒ không do chỉ số; nghi skill 41062 giảm tốc độ đánh tới −190% (âm). Đội có Lee thua 100% (cả đội, không riêng Lee) — Lee là tướng khởi đầu của MỌI người mới. J138 đang chẩn đoán. Baryon giữ nguyên theo quyết định người dùng ⇒ mọi đo sim của cơ chế mới dùng đội gốc CÓ Baryon; cơ chế chiều sâu đánh giá ở 4 slot còn lại + PvE (boss, tháp) nơi Baryon không quyết định.
 
 ### 10.1 Cộng hưởng cấp
 **Cách chạy:** cấp hiệu lực của ninja ngoài top 5 = cấp ninja thứ 5 (theo cấp đã lưu). Top 5 vẫn nuôi bằng sách kinh nghiệm như cũ.
@@ -377,5 +377,5 @@ Sim: đội có Baryon thắng ~97–100% đội không có; giảm 30% atk/hp/d
 Cộng hưởng (đổi tướng miễn phí) → Boss điểm yếu + Cấm Chọn + chủ đề tuần (thưởng kho tướng rộng) → Búp bê/Tem từ các chế độ đó → shop mảnh ninja → kho tướng rộng hơn. Mùa giải cho mục tiêu dài hạn bằng thẩm mỹ. Không cơ chế nào thay thế thưởng cũ (thưởng ngày Đấu trường, thưởng boss giữ nguyên) ⇒ không làm lu mờ hệ cũ.
 
 ### 10.8 Thứ tự + cổng kiểm
-0. Sửa Baryon/Lee (sau J138) → 1. Gói 15 phút (sửa 2 quét lỗi) → 2. Cộng hưởng → 3. Boss điểm yếu → 4. Shop Búp bê/Tem (sau khi đo tồn kho) → 5. Mùa giải (bản 1.0.6) → 6. Thẻ mùa (hoãn).
+0. Kiểm Rock Lee (sau J138; Baryon giữ nguyên) → 1. Gói 15 phút (sửa 2 quét lỗi) → 2. Cộng hưởng → 3. Boss điểm yếu → 4. Shop Búp bê/Tem (sau khi đo tồn kho) → 5. Mùa giải (bản 1.0.6) → 6. Thẻ mùa (hoãn).
 Mỗi bước: sim cân bằng trước/sau · t_stat_paths · regress · click kiểm như điện thoại · bảng ngân sách tiền tệ · cách tắt bằng TUNE.
