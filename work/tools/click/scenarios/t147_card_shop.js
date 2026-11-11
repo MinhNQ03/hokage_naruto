@@ -1,12 +1,11 @@
 // J147 — GÓI/THẺ: admin sửa tên + quà thì NGƯỜI CHƠI thấy ngay trong shop, không build lại.
 //
-// Kịch bản (slot riêng $CLICK_SLOT, mặc định 23):
 //   1. GM lưu ghi đè cho thẻ tháng 3101 (tên "Thẻ tháng J147" + 5 ngày + quà ngày KC 12.345)
 //      QUA ĐÚNG API của console (đăng nhập bằng form /api/login như trình duyệt);
 //   2. dựng nhân vật mới rồi đăng nhập → server gửi gói GoodsOverride ngay sau Login;
 //   3. mở màn cửa hàng kim cương: ô thẻ 3101 hiện TÊN MỚI, Config.goodsDrop/Config.daily_task
 //      trong client đã là quà mới (đúng thứ client vẽ + server trao);
-//   4. "Về mặc định" → đăng nhập lại → tên trong Config về như ConfigData;
+//   4. "Về mặc định" → nạp lại trang (lần đăng nhập mới) → tên trong Config về như ConfigData;
 //   5. không có lỗi JS/listener nào.
 //   bash work/tools/click/env.sh up 23 && node work/tools/click/scenarios/t147_card_shop.js --slot 23 --fresh
 //   bash work/tools/click/env.sh down 23
@@ -21,13 +20,15 @@ const NAME_NEW = "Thẻ tháng J147";
 const DROPS = [{ type: 11, item_id: 0, amount: 5 }, { type: 1, item_id: 10, amount: 7 }];
 const DAILY = [{ type: 5, item_id: 0, amount: 12345 }, { type: 1, item_id: 10, amount: 9 }];
 
-async function adminCall(base, owner, url, body) {
+async function adminLogin(base, owner) {
   const login = await fetch(base + "/api/login", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: owner.user, password: owner.pass }),
   });
   if (login.status !== 200) throw new Error("đăng nhập console lỗi " + login.status + " " + (await login.text()).slice(0, 120));
-  const cookie = String(login.headers.get("set-cookie") || "").split(";")[0];
+  return String(login.headers.get("set-cookie") || "").split(";")[0];
+}
+async function adminPost(base, cookie, url, body) {
   const res = await fetch(base + url, {
     method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body),
   });
@@ -35,9 +36,15 @@ async function adminCall(base, owner, url, body) {
   if (res.status !== 200) throw new Error(url + " lỗi " + res.status + " " + text.slice(0, 200));
   return JSON.parse(text);
 }
+async function adminGet(base, cookie, url) {
+  const res = await fetch(base + url, { headers: { cookie } });
+  if (res.status !== 200) throw new Error(url + " lỗi " + res.status + " " + (await res.text()).slice(0, 120));
+  return res.json();
+}
+const val = async (c, js) => ((await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(js))) || {}).value;
 
 (async () => {
-  const { opt, flag } = common.args();
+  const { opt } = common.args();
   const c = lib.cfg(opt("slot", process.env.CLICK_SLOT || 23));
   const st = lib.loadState(c.slot);
   const owner = st.owner || { user: "click_owner", pass: "click-owner-pass" };
@@ -45,30 +52,30 @@ async function adminCall(base, owner, url, body) {
   fs.mkdirSync(OUT, { recursive: true });
 
   // ---------- 1. GM sửa tên + quà của thẻ 3101 trên trang "Nạp & các gói" ----------
-  const saved = await adminCall(base, owner, "/api/recharge/override", {
+  const cookie = await adminLogin(base, owner);
+  const saved = await adminPost(base, cookie, "/api/recharge/override", {
     goods_id: 3101, name: NAME_NEW, first_buy_stone: 111, drops: DROPS, daily: DAILY,
     reason: "J147: click kiểm tên + quà thẻ tháng",
   });
   if (!saved || Number(saved.goods_id) !== 3101) throw new Error("lưu ghi đè thất bại: " + JSON.stringify(saved).slice(0, 160));
-  const listed = await fetch(base + "/api/recharge").then((r) => r.json());
+  const listed = await adminGet(base, cookie, "/api/recharge");
   const pkg = (listed.packages || []).find((x) => Number(x.id) === 3101) || {};
 
   // ---------- 2. nhân vật mới + đăng nhập (nhận GoodsOverride) ----------
   const { acc, shots, result } = await common.prepare({ name: "j147_card_shop", fixture: {} });
   result.check("trang Nạp: gói 3101 hiện tên đã sửa + CẤP TAY ĐƯỢC (hết 'chưa model')",
     pkg.name === NAME_NEW && pkg.edited === true && pkg.grantable === true,
-    "name=" + pkg.name + " grantable=" + pkg.grantable);
+    "name=" + pkg.name + " edited=" + pkg.edited + " grantable=" + pkg.grantable);
 
   // ---------- 3. mở màn cửa hàng kim cương ----------
   const shop = await openMod.open(c, "shop:stone", {});
   result.check("mở màn cửa hàng kim cương", shop.ok, shop.why || shop.how);
   if (!shop.ok) { result.summary(); process.exit(1); }
 
-  const js = `(function(){var g=Config.goods[3101]||{},d=Config.goodsDrop[3101]||{},t=Config.daily_task[0]||{};
+  const cfg = await val(c, `(function(){var g=Config.goods[3101]||{},d=Config.goodsDrop[3101]||{},t=Config.daily_task[0]||{};
     return {name:String(g.name),drop_amount:Number(d.amount),drop_type:Number(d.type),
-      fb:Number(d.first_buy_extra_stone),daily_type:Number(t.award_type_1),daily_amount:Number(t.award_amount_1)};})()`;
-  const cfg = await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(js));
-  const v = (cfg && cfg.value) || {};
+      fb:Number(d.first_buy_extra_stone),daily_type:Number(t.award_type_1),daily_amount:Number(t.award_amount_1)};})()`);
+  const v = cfg || {};
   result.check("client đã nhận ghi đè TRƯỚC khi mở shop: Config.goods[3101].name = tên mới",
     v.name === NAME_NEW, "name=" + v.name);
   result.check("quà client vẽ = quà server trao: thẻ 5 ngày + KC nạp lần đầu 111 + quà ngày KC 12.345",
@@ -78,21 +85,24 @@ async function adminCall(base, owner, url, body) {
   const lab = await common.labels(c);
   result.check("ô thẻ trong shop hiện TÊN MỚI người chơi thấy", lab.some((t) => t.indexOf(NAME_NEW) >= 0),
     lab.filter((t) => t.indexOf("Thẻ") >= 0).join(" | ").slice(0, 200));
-  result.check("không còn hiện tên cũ một mình ('Thẻ tháng' đúng nguyên văn)",
-    !lab.some((t) => t === "Thẻ tháng"), lab.join(" | ").slice(0, 200));
+  result.check("không còn hiện tên cũ đúng nguyên văn 'Thẻ tháng'",
+    !lab.some((t) => t === "Thẻ tháng"), lab.join(" | ").slice(0, 160));
   await lib.shot(c, path.join(OUT, "card_shop_edited.png"));
 
-  // ---------- 4. "Về mặc định" rồi đăng nhập lại ----------
-  const reset = await adminCall(base, owner, "/api/recharge/override/reset", {
+  // ---------- 4. "Về mặc định" rồi vào lại game ----------
+  const reset = await adminPost(base, cookie, "/api/recharge/override/reset", {
     goods_id: 3101, reason: "J147: click trả thẻ tháng về mặc định",
   });
   result.check("nút 'Về mặc định' xoá ghi đè", reset && reset.reset === true, JSON.stringify(reset).slice(0, 120));
-  await lib.loginBrowser(c, acc, {});
-  await new Promise((r) => setTimeout(r, 1500));
-  const back = await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(
-    "(function(){return String((Config.goods[3101]||{}).name);})()"));
-  result.check("đăng nhập lại: tên trong client về đúng ConfigData ('Thẻ tháng')",
-    (back && back.value) === "Thẻ tháng", "name=" + (back && back.value));
+  // Ghi đè chỉ gửi cho client lúc ĐĂNG NHẬP ⇒ nạp lại trang = lần đăng nhập mới, đúng đường người
+  // chơi thật (mở lại game). Không có chuyện client tự sửa dữ liệu khi đang chơi.
+  await val(c, "location.reload();'ok'");
+  await new Promise((r) => setTimeout(r, 6000));
+  try { await lib.loginBrowser(c, acc, {}); } catch (e) { /* trang tự vào bằng phiên cũ */ }
+  await new Promise((r) => setTimeout(r, 3000));
+  const back = await val(c, "(function(){return String((Config.goods[3101]||{}).name);})()");
+  result.check("vào lại game: tên trong client về đúng ConfigData ('Thẻ tháng')",
+    String(back) === "Thẻ tháng", "name=" + back);
 
   result.check("không lỗi JS/listener", (await common.problems(c)).length === 0);
   await lib.shot(c, path.join(shots, "t147_card_shop.png"));
