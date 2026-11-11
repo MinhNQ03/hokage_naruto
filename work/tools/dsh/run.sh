@@ -31,7 +31,17 @@ rules=$(sed "s/@PROJECT@/${project:-(chưa index, dùng grep)}/" "$repo/work/too
 # Vượt ⇒ giết job, ghi "VƯỢT NGÂN SÁCH" vào .err, exit 9. Muốn nhiều hơn: Claude phải ghi lý do vào prompt.
 # 2026-11-10 J124: job click (vision) tiêu 9,5M cho 5 ca ⇒ trần cứng 8M, muốn hơn phải có DSH_BUDGET_WHY.
 case "${DSH_MODEL:-}" in *vision*) [ -z "${DSH_BUDGET_WHY:-}" ] && [ "${DSH_BUDGET_M:-8}" -gt 8 ] && { echo "[run] job vision: DSH_BUDGET_M ép về 8"; DSH_BUDGET_M=8; } ; DSH_BUDGET_M=${DSH_BUDGET_M:-8} ;; esac
-budget=$(( ${DSH_BUDGET_M:-40} * 1000000 ))
+# 2026-11-11 người dùng: còn $5,8 tới cuối tháng 11 ⇒ trần mặc định 15M (hook chặn > 15 thiếu DSH_BUDGET_WHY).
+budget=$(( ${DSH_BUDGET_M:-15} * 1000000 ))
+head0=$(git -C "$repo" rev-parse HEAD)
+# Tiến triển = có thay đổi code/test (không tính báo cáo). Quá NỬA trần mà chưa có ⇒ coi như không tái
+# hiện được ⇒ dừng sớm, hỏi người dùng (J130: 25M không tái hiện; J131: lan man).
+progress() { { git -C "$repo" diff --name-only "$head0" HEAD; git -C "$repo" status --porcelain | cut -c4-; } 2>/dev/null \
+  | grep -E '^work/(server|client|admin|tools)/' | grep -vqE '^work/tools/(reports|click/logs)/' ; }
+# Giết theo cwd MỌI tiến trình của clone (harness đổi tên tiến trình, pkill -P bỏ sót cháu — J131 +31M).
+killall_cwd() { for sig in TERM KILL; do for p in $(ps -eo pid=); do { [ "$p" = "$$" ] || [ "$p" = "$PPID" ]; } && continue
+    c=$(readlink "/proc/$p/cwd" 2>/dev/null) || continue; case "$c" in "$repo"|"$repo"/*) kill -$sig "$p" 2>/dev/null ;; esac
+  done; sleep 3; done; }
 read -r used _ _ < <(bash "$repo/work/tools/dsh/tokens.sh" "$label")
 [ "$used" -ge "$budget" ] && { echo "VƯỢT NGÂN SÁCH trước khi chạy: $used/$budget token" >> "$out/$label.err"; exit 9; }
 DSH_REPO="$repo" DSH_PERMISSION_MODE=workspace-write \
@@ -46,7 +56,11 @@ while kill -0 $npid 2>/dev/null; do
   read -r used calls mx < <(bash "$repo/work/tools/dsh/tokens.sh" "$label")
   if [ "$used" -ge "$budget" ]; then
     over=1; echo "VƯỢT NGÂN SÁCH: $used/$budget token, $calls lần gọi, ngữ cảnh max $mx ⇒ dừng job" >> "$out/$label.err"
-    pkill -TERM -P $npid 2>/dev/null; kill -TERM $npid 2>/dev/null; sleep 5; kill -9 $npid 2>/dev/null; break
+    killall_cwd; break
+  fi
+  if [ "$used" -ge $((budget / 2)) ] && ! progress; then
+    over=1; echo "KHÔNG TIẾN TRIỂN: $used/$budget token (quá nửa trần) mà chưa đổi code/test ⇒ dừng, hỏi người dùng" >> "$out/$label.err"
+    killall_cwd; break
   fi
 done
 wait $npid; code=$?; [ $over = 1 ] && code=9
