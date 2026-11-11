@@ -70,7 +70,11 @@ dùng theo `Config.expItem` (`UpgradeView.js:478-497`).
   `data.items[]` để popup vẽ phần thưởng (`BagItemPopup.js:269-289`). Type 9 phân biệt nguồn rương theo id
   trong client: `10090` → BRONZE, `10100` → MYSTER, còn lại → GOLD (`BagItemPopup.js:277-283`).
   **Chưa xác định** box id tương ứng cho từng item type 9 (không có cột box id trong bảng `item`).
-  Type 12 dùng cột `add_exp` làm **box id**: 11010 → `add_exp=52004`, 11020 → `52005`.
+  Type 12 (rương Nhẫn cụ, T94 — người dùng xác nhận 11/11): mỗi rương = **1 lượt bốc**. Bể CHÍNH = cột
+  `merge_id` (11010 → 52001, 11020 → 52002 xanh nhiều/tím ít, 11030 → 52003 toàn tím); bể BẢO ĐẢM = cột
+  `add_exp` (11010 → 52004, 11020 → 52005; 11030 = 0 ⇒ không có), chỉ dùng cho lượt thứ 10 của mỗi 10 rương
+  (mô tả item: "chiêu mộ 10 lần liên tiếp chắc chắn nhận ít nhất một vật phẩm phẩm chất cao"). Bể 52003
+  thêm 130201 Giày + 160201 Dây chuyền truyền thuyết weight 100 (ConfigData thiếu, thêm ở server state.js).
 - **Khung/avatar (type 10/11)**: không “dùng” trong túi; đổi qua `ChangeIcon` (`SelectHeadView.js:143`)
   và `ChangeFrame` (`SelectFrameView.js:143`).
 
