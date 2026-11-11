@@ -38,6 +38,30 @@ const DEFS = {
     src: "work/server/state.js:413 (cap = teamLevels[team_lv].init_sp)",
     warn: "Client hiển thị theo trần cũ (SpInfo % / max), có thể thấy vượt trần.",
   },
+  "stamina.bank_rate": {
+    def: 0.5, min: 0, max: 10, step: 0.01, unit: "lần tốc độ hồi",
+    desc: "Tỉ lệ tích KHO DỰ TRỮ thể lực cho phần thời gian thể lực ĐÃ ĐẦY (cả online lẫn offline). 0 = tắt kho, y như code cũ.",
+    src: "work/docs/design/meta_classic_premium.md §7.3 (luật chốt 11/11) → work/server/state.js staminaBankTick",
+    warn: "Client không biết kho: thể lực cộng dồn lúc đăng nhập (có thư báo), có thể vượt trần.",
+  },
+  "stamina.bank_hours": {
+    def: 48, min: 0, max: 8760, unit: "giờ tích",
+    desc: "Trần kho thể lực, tính bằng số giờ tích (trần điểm = bank_hours × bank_rate / regen_seconds). 48 h × 0,5 ⇒ 4.320 điểm.",
+    src: "work/docs/design/meta_classic_premium.md §7.3 → work/server/state.js staminaBankCfg",
+    warn: "Đổi số này đổi trần kho, không đổi tốc độ hồi.",
+  },
+  "skill_points.bank_rate": {
+    def: 0.5, min: 0, max: 10, step: 0.01, unit: "lần tốc độ hồi",
+    desc: "Tỉ lệ tích KHO DỰ TRỮ điểm kỹ năng cho phần thời gian điểm ĐÃ ĐẠT TRẦN. 0 = tắt kho, y như code cũ.",
+    src: "work/docs/design/meta_classic_premium.md §7.3 → work/server/skill_points.js bankTick",
+    warn: "Client không biết kho: điểm cộng dồn lúc đăng nhập (có thư báo), có thể vượt trần.",
+  },
+  "skill_points.bank_hours": {
+    def: 48, min: 0, max: 8760, unit: "giờ tích",
+    desc: "Trần kho điểm kỹ năng, tính bằng số giờ tích (48 h × 0,5 ⇒ 1.440 điểm).",
+    src: "work/docs/design/meta_classic_premium.md §7.3 → work/server/skill_points.js bankCfg",
+    warn: "Đổi số này đổi trần kho, không đổi tốc độ hồi.",
+  },
   "skill_points.regen_seconds": {
     def: 60, min: 1, max: 86400, unit: "giây",
     desc: "Số giây hồi 1 điểm kỹ năng (client SkillView.MAX_TIME_REMAIN = 60).",
