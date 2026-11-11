@@ -3,85 +3,85 @@ Postgres connected: 127.0.0.1:5432/ninja_test
 [tunables] nạp 24 khoá
 [giftcode] nạp 0 mã quà tặng
 [announce] nạp 0 thông báo
-[cards] dựng 0 thẻ trong 3 ms
+[cards] dựng 0 thẻ trong 4 ms
 Mock backend on http://127.0.0.1:9967
 [hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/master/work/hotfix-data) — app dùng code trong gói
 [HTTP] api=get_server_list
 [HTTP] api=signup
 [ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
 [dark-arena] chuyển hạng cũ sang bảng chung: 0 nhân vật, server 1
-[login] sid=1 pid=1 total=57ms auth=2 guild=1 arena=2 replay=4 chat=1 cross=0 tower=1 char=16 send=30
-[trace] pid=1 +2ms PlayerInfo (1ms)
+[login] sid=1 pid=1 total=41ms auth=2 guild=0 arena=2 replay=2 chat=1 cross=0 tower=1 char=6 send=27
+[trace] pid=1 +19ms PlayerInfo (0ms)
 [HTTP] api=signup
 [ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
-[login] sid=1 pid=2 total=17ms auth=2 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=8 send=7
-[trace] pid=2 +44ms PlayerInfo (1ms)
+[login] sid=1 pid=2 total=10ms auth=0 guild=0 arena=0 replay=0 chat=0 cross=0 tower=0 char=5 send=5
+[trace] pid=2 +51ms PlayerInfo (0ms)
 [HTTP] api=signup
 [ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
 [dark-arena] chuyển hạng cũ sang bảng chung: 0 nhân vật, server 2
-[login] sid=2 pid=3 total=12ms auth=1 guild=1 arena=0 replay=1 chat=0 cross=0 tower=0 char=4 send=5
-[trace] pid=3 +48ms PlayerInfo (0ms)
-[trace] pid=1 +419ms PlayerGroupInfo (0ms)
-[trace] pid=1 +478ms BestMatchGroups (0ms)
-[trace] pid=1 +539ms PlayerInfo (0ms)
-[trace] pid=1 +598ms CreateGroup (0ms)
-[trace] pid=1 +659ms PlayerInfo (0ms)
+[login] sid=2 pid=3 total=11ms auth=1 guild=0 arena=1 replay=0 chat=0 cross=0 tower=1 char=4 send=4
+[trace] pid=3 +49ms PlayerInfo (0ms)
+[trace] pid=1 +424ms PlayerGroupInfo (0ms)
+[trace] pid=1 +485ms BestMatchGroups (0ms)
+[trace] pid=1 +545ms PlayerInfo (1ms)
+[trace] pid=1 +605ms CreateGroup (0ms)
+[trace] pid=1 +665ms PlayerInfo (0ms)
 [admin-notify] áp 1 delta của admin cho nhân vật 1 (audit 1)
-[trace] pid=1 +874ms PlayerInfo (0ms)
+[trace] pid=1 +879ms PlayerInfo (0ms)
 [admin-notify] áp 1 delta của admin cho nhân vật 2 (audit 2)
-[trace] pid=2 +854ms PlayerInfo (0ms)
-[trace] pid=1 +1059ms PlayerInfo (0ms)
-[trace] pid=1 +1119ms CreateGroup (0ms)
-[trace] pid=1 +1178ms PlayerInfo (0ms)
-[trace] pid=1 +1238ms PlayerGroupInfo (0ms)
-[trace] pid=2 +1155ms ApplyGroup (0ms)
-[trace] pid=1 +1359ms GroupApplyLogList (0ms)
-[trace] pid=2 +1276ms BestMatchGroups (0ms)
-[trace] pid=2 +1336ms SearchGroup (0ms)
-[trace] pid=1 +1541ms AduitGroupApplyLog (0ms)
-[trace] pid=1 +1601ms GroupMembers (0ms)
-[trace] pid=2 +1517ms PlayerGroupInfo (0ms)
-[trace] pid=2 +1577ms GroupMembers (0ms)
-[trace] pid=3 +1471ms BestMatchGroups (0ms)
-[trace] pid=2 +1697ms GroupSetting (0ms)
-[trace] pid=1 +1901ms GroupSetting (0ms)
-[trace] pid=1 +1961ms PlayerGroupInfo (0ms)
-[trace] pid=1 +2022ms SetGroupNotice (0ms)
-[trace] pid=1 +2083ms PlayerGroupInfo (0ms)
-[trace] pid=1 +2143ms GroupEventLogs (1ms)
-[trace] pid=1 +2204ms PlayerInfo (0ms)
-[trace] pid=2 +2120ms PlayerInfo (0ms)
-[trace] pid=1 +2323ms Worship (1ms)
-[trace] pid=1 +2384ms PlayerInfo (0ms)
-[trace] pid=2 +2301ms GetWorShipGold (0ms)
-[trace] pid=2 +2361ms ReceiveWorship (0ms)
-[trace] pid=2 +2421ms PlayerInfo (0ms)
-[trace] pid=2 +2481ms GetWorShipGold (0ms)
-[trace] pid=1 +2686ms DailyGet (0ms)
-[trace] pid=1 +2746ms Worship (0ms)
-[trace] pid=1 +2807ms GuildGrowthInfo (0ms)
-[trace] pid=1 +2867ms PlayerInfo (0ms)
-[trace] pid=1 +2927ms GuildDonate (0ms)
-[trace] pid=1 +2988ms PlayerInfo (0ms)
-[trace] pid=1 +3049ms GuildGrowthInfo (0ms)
-[trace] pid=1 +3110ms GuildSkillUpgrade (1ms)
-[trace] pid=1 +3171ms GuildGrowthInfo (0ms)
-[trace] pid=1 +3232ms GetGroupResource (1ms)
-[trace] pid=1 +3292ms PlayerInfo (0ms)
-[trace] pid=1 +3352ms BeforeFight (1ms)
-[trace] pid=1 +3413ms AfterFight (0ms)
-[trace] pid=1 +3474ms GetGroupResource (0ms)
-[trace] pid=1 +3534ms PlayerInfo (0ms)
-[trace] pid=1 +3595ms GroupFightStatus (0ms)
-[trace] pid=1 +3656ms GroupStatus (0ms)
-[trace] pid=1 +3717ms Registration (0ms)
-[trace] pid=1 +3778ms GroupRank (0ms)
-[trace] pid=2 +3694ms ExitGroup (0ms)
-[trace] pid=1 +3898ms GroupMembers (0ms)
-[trace] pid=2 +3814ms PlayerGroupInfo (0ms)
-[trace] pid=2 +3874ms ApplyGroup (0ms)
-[trace] pid=2 +3934ms PlayerGroupInfo (0ms)
-[trace] pid=1 +4139ms ExitGroup (0ms)
+[trace] pid=2 +859ms PlayerInfo (0ms)
+[trace] pid=1 +1064ms PlayerInfo (0ms)
+[trace] pid=1 +1124ms CreateGroup (0ms)
+[trace] pid=1 +1183ms PlayerInfo (0ms)
+[trace] pid=1 +1243ms PlayerGroupInfo (0ms)
+[trace] pid=2 +1158ms ApplyGroup (1ms)
+[trace] pid=1 +1364ms GroupApplyLogList (0ms)
+[trace] pid=2 +1279ms BestMatchGroups (0ms)
+[trace] pid=2 +1340ms SearchGroup (0ms)
+[trace] pid=1 +1546ms AduitGroupApplyLog (0ms)
+[trace] pid=1 +1606ms GroupMembers (1ms)
+[trace] pid=2 +1522ms PlayerGroupInfo (0ms)
+[trace] pid=2 +1583ms GroupMembers (0ms)
+[trace] pid=3 +1473ms BestMatchGroups (0ms)
+[trace] pid=2 +1703ms GroupSetting (0ms)
+[trace] pid=1 +1909ms GroupSetting (0ms)
+[trace] pid=1 +1970ms PlayerGroupInfo (0ms)
+[trace] pid=1 +2031ms SetGroupNotice (0ms)
+[trace] pid=1 +2092ms PlayerGroupInfo (0ms)
+[trace] pid=1 +2153ms GroupEventLogs (1ms)
+[trace] pid=1 +2215ms PlayerInfo (0ms)
+[trace] pid=2 +2130ms PlayerInfo (0ms)
+[trace] pid=1 +2336ms Worship (1ms)
+[trace] pid=1 +2397ms PlayerInfo (0ms)
+[trace] pid=2 +2311ms GetWorShipGold (0ms)
+[trace] pid=2 +2372ms ReceiveWorship (0ms)
+[trace] pid=2 +2433ms PlayerInfo (0ms)
+[trace] pid=2 +2494ms GetWorShipGold (0ms)
+[trace] pid=1 +2699ms DailyGet (0ms)
+[trace] pid=1 +2759ms Worship (1ms)
+[trace] pid=1 +2819ms GuildGrowthInfo (1ms)
+[trace] pid=1 +2880ms PlayerInfo (0ms)
+[trace] pid=1 +2940ms GuildDonate (0ms)
+[trace] pid=1 +3000ms PlayerInfo (0ms)
+[trace] pid=1 +3060ms GuildGrowthInfo (0ms)
+[trace] pid=1 +3120ms GuildSkillUpgrade (0ms)
+[trace] pid=1 +3180ms GuildGrowthInfo (1ms)
+[trace] pid=1 +3241ms GetGroupResource (0ms)
+[trace] pid=1 +3302ms PlayerInfo (0ms)
+[trace] pid=1 +3362ms BeforeFight (1ms)
+[trace] pid=1 +3423ms AfterFight (0ms)
+[trace] pid=1 +3483ms GetGroupResource (0ms)
+[trace] pid=1 +3543ms PlayerInfo (0ms)
+[trace] pid=1 +3604ms GroupFightStatus (0ms)
+[trace] pid=1 +3664ms GroupStatus (0ms)
+[trace] pid=1 +3724ms Registration (0ms)
+[trace] pid=1 +3784ms GroupRank (1ms)
+[trace] pid=2 +3700ms ExitGroup (0ms)
+[trace] pid=1 +3905ms GroupMembers (0ms)
+[trace] pid=2 +3820ms PlayerGroupInfo (0ms)
+[trace] pid=2 +3880ms ApplyGroup (0ms)
+[trace] pid=2 +3941ms PlayerGroupInfo (0ms)
+[trace] pid=1 +4148ms ExitGroup (0ms)
 [stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát
 Postgres connected: 127.0.0.1:5432/ninja_test
@@ -89,16 +89,16 @@ Postgres connected: 127.0.0.1:5432/ninja_test
 [tunables] nạp 24 khoá
 [announce] nạp 0 thông báo
 [giftcode] nạp 0 mã quà tặng
-[cards] dựng 0 thẻ trong 7 ms
+[cards] dựng 0 thẻ trong 4 ms
 Mock backend on http://127.0.0.1:9967
 [hotfix] chưa phát hành bản cập nhật nóng nào (thư mục /home/minhnq03/Downloads/ninja-worktrees/master/work/hotfix-data) — app dùng code trong gói
 [HTTP] api=get_server_list
 [HTTP] api=signin
 [ws] mở sid=0 ip=127.0.0.1 ext=permessage-deflate; client_max_window_bits
-[login] sid=1 pid=1 total=34ms auth=2 guild=0 arena=0 replay=1 chat=1 cross=0 tower=1 char=5 send=24
-[trace] pid=1 +25ms PlayerInfo (1ms)
-[trace] pid=1 +86ms PlayerGroupInfo (0ms)
-[trace] pid=1 +145ms GroupMembers (0ms)
-[trace] pid=1 +205ms GuildGrowthInfo (1ms)
+[login] sid=1 pid=1 total=36ms auth=1 guild=1 arena=0 replay=1 chat=0 cross=1 tower=1 char=5 send=26
+[trace] pid=1 +23ms PlayerInfo (0ms)
+[trace] pid=1 +83ms PlayerGroupInfo (1ms)
+[trace] pid=1 +144ms GroupMembers (0ms)
+[trace] pid=1 +205ms GuildGrowthInfo (0ms)
 [stop] HTTP /__shutdown — ngừng nhận kết nối, chờ ghi xong (tối đa 15000ms)
 [stop] đã ghi xong, thoát
