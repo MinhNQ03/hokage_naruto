@@ -822,7 +822,8 @@ async function loadServers() {
     "và <b>không vào được</b>; nếu họ đang chơi, thông báo của bạn hiện ngay dưới dạng chữ chạy. " +
     'Server <b>ẨN</b> không còn trong danh sách chọn server (kể cả người đã có nhân vật ở đó) và Login vào thẳng bị từ chối như server đóng — dữ liệu giữ nguyên, người đang online không bị ngắt.</p>' +
     '<div class="toolbar"><button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" id="srvHideBtn">Ẩn đã chọn</button>' +
-    '<button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" id="srvShowBtn">Hiện đã chọn</button></div>' +
+    '<button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" id="srvShowBtn">Hiện đã chọn</button>' +
+    '<button type="button" class="btn btn-sm btn-primary' + (canWrite() ? "" : '" disabled="disabled') + '" id="srvAddBtn">+ Thêm server</button></div>' +
     '<div class="table-wrap"><table><thead><tr><th><input type="checkbox" id="srvAll" aria-label="Chọn tất cả"></th>' +
     '<th>#</th><th>Server</th><th>Trạng thái</th><th>Hiển thị</th><th class="num">Nhân vật</th>' +
     '<th class="num">Đang online</th><th>Thông báo cho người chơi</th><th>Lần đổi cuối</th><th></th></tr></thead><tbody>' +
@@ -850,6 +851,8 @@ async function loadServers() {
   if (all) all.addEventListener("change", () => {
     $$("#srvList .srv-pick").forEach((cb) => { cb.checked = all.checked; });
   });
+  const addBtn = $("#srvAddBtn");
+  if (addBtn) addBtn.onclick = () => openAddServerModal();
   const hide = $("#srvHideBtn");
   if (hide) hide.addEventListener("click", () => openHideModal(true));
   const show = $("#srvShowBtn");
@@ -906,6 +909,26 @@ function openServerModal(id, cur) {
     },
   });
   $("#srvStatus").value = cur === "open" ? "maintenance" : "open";
+}
+
+// Thêm server: tạo ĐÓNG + ẨN; chuẩn bị xong thì "Hiện đã chọn" + "Đổi trạng thái" → Mở.
+function openAddServerModal() {
+  if (!guardWrite()) return;
+  openModal({
+    title: "Thêm server mới",
+    body: '<div class="field"><label for="srvNewName">Tên server (1–30 ký tự, không trùng)</label>' +
+      '<input id="srvNewName" maxlength="30" placeholder="vd S4 Làng Mây"></div>' +
+      '<p class="card-sub" style="margin-top:10px">Server mới tạo ở trạng thái <b>Đóng + Ẩn</b> — người chơi chưa thấy. ' +
+      "Chuẩn bị xong thì bấm <b>Hiện đã chọn</b> rồi <b>Đổi trạng thái → Mở</b>. Không cần khởi động lại server game.</p>",
+    okLabel: "Tạo server",
+    onOk: async () => {
+      const name = $("#srvNewName").value.trim();
+      if (!name) throw new Error("Tên server không được để trống");
+      const r = await api("/api/servers", { method: "POST", body: { name } });
+      toast("Đã tạo server #" + r.server.id + " " + r.server.name + " (Đóng + Ẩn)");
+      await loadServers();
+    },
+  });
 }
 
 // J146 — Đổi tên server. Không cần khởi động lại tiến trình game: danh sách chọn server trong game đọc

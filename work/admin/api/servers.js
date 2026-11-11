@@ -149,6 +149,31 @@ async function rename(ctx) {
   });
 }
 
+// Thêm server mới: id = id lớn nhất + 1, tạo ở trạng thái ĐÓNG + ẨN (GM chuẩn bị xong rồi Hiện + Mở).
+// Game đọc thẳng bảng servers (work/server/index.js serverList), dữ liệu người chơi tách theo server_id
+// ⇒ không cần khởi động lại server game.
+async function create(ctx) {
+  const name = String(bodyText(ctx.body, "name", 60)).replace(/\s+/g, " ").trim();
+  if (name.length < 1) throw httpError(400, "Tên server không được để trống");
+  if (name.length > 30) throw httpError(400, "Tên server tối đa 30 ký tự");
+  return tx(async (client) => {
+    await client.query("LOCK TABLE servers IN SHARE ROW EXCLUSIVE MODE");
+    const dup = await client.query("SELECT id FROM servers WHERE lower(name) = lower($1)", [name]);
+    if (dup.rows.length) throw httpError(409, "Đã có server tên \"" + name + "\"");
+    const next = await client.query("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM servers");
+    const id = Number(next.rows[0].id);
+    if (id > 32000) throw httpError(400, "Đã quá số server tối đa");
+    const { rows } = await client.query(
+      "INSERT INTO servers (id, name, status, hidden, open_at) VALUES ($1, $2, 'closed', true, now()) RETURNING id, name, status, hidden",
+      [id, name]);
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "server_create",
+      targetType: "server", targetId: id, before: null, after: rows[0],
+    });
+    return { server: { id, name: rows[0].name, status: rows[0].status, hidden: rows[0].hidden }, audit };
+  });
+}
+
 // J146 — "Reset như mới mở" (chỉ owner): xoá TOÀN BỘ dữ liệu người chơi của MỘT server.
 //
 // Danh sách bảng lấy từ work/server/db/migrations — MỌI bảng có cột `server_id` hoặc `character_id`:
@@ -244,4 +269,4 @@ async function reset(ctx) {
   });
 }
 
-module.exports = { list, setStatus, setHidden, rename, reset, STATUS, CLIENT_CODE, RESET_TABLES };
+module.exports = { list, create, setStatus, setHidden, rename, reset, STATUS, CLIENT_CODE, RESET_TABLES };

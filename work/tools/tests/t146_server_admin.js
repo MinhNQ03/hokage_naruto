@@ -111,6 +111,33 @@ async function seed(characterId, sid, tag) {
     const tooLong = await H.api.post("/api/servers/1/name", { name: "x".repeat(31) });
     H.check("tên > 30 ký tự -> 400", tooLong.status === 400, JSON.stringify(tooLong.body));
 
+    // ---------- 1b. THÊM SERVER ----------
+    const maxId = Math.max.apply(null, before.body.rows.map((r) => Number(r.id)));
+    const add = await H.api.post("/api/servers", { name: "  S9  Thử Mới " });
+    H.check("thêm server -> 200, id = id lớn nhất + 1, Đóng + Ẩn, tên đã cắt khoảng trắng",
+      add.status === 200 && add.body.server.id === maxId + 1 && add.body.server.status === "closed" &&
+      add.body.server.hidden === true && add.body.server.name === "S9 Thử Mới", JSON.stringify(add.body));
+    const addDup = await H.api.post("/api/servers", { name: "s9 thử mới" });
+    H.check("thêm server trùng tên (không phân biệt hoa thường) -> 409", addDup.status === 409, JSON.stringify(addDup.body));
+    const addEmpty = await H.api.post("/api/servers", { name: "   " });
+    H.check("thêm server tên rỗng -> 400", addEmpty.status === 400, JSON.stringify(addEmpty.body));
+    const newId = add.body.server && add.body.server.id;
+    const listHidden = await serverList();
+    H.check("server mới (Ẩn) KHÔNG hiện trong danh sách game",
+      !(listHidden.servers || []).some((s) => Number(s.id) === newId), JSON.stringify(listHidden).slice(0, 200));
+    const show = await H.api.post("/api/servers/hidden", { ids: [newId], hidden: false, reason: "t146 thêm server" });
+    const listShown = await serverList();
+    H.check("bấm Hiện -> server mới có trong danh sách game với đúng tên",
+      show.status === 200 && (listShown.servers || []).some((s) => Number(s.id) === newId && s.name === "S9 Thử Mới"),
+      JSON.stringify(show.body).slice(0, 120) + " · " + JSON.stringify(listShown).slice(0, 200));
+
+    const openNew = await H.api.post("/api/servers/" + newId + "/status", { status: "open", notice: "", reason: "t146 mở server mới" });
+    let pn = null, pnErr = "";
+    try { pn = await H.playAs(newId, "t146n"); } catch (e) { pnErr = String(e && e.message || e); }
+    H.check("mở server mới -> người chơi vào tạo nhân vật được (không giới hạn server 1–3)",
+      openNew.status === 200 && !!pn && !pnErr, JSON.stringify(openNew.body).slice(0, 100) + " " + pnErr.slice(0, 120));
+    if (pn && pn.ws && pn.ws.close) { try { pn.ws.close(); } catch (e) {} }
+
     // ---------- 2. DỰNG DỮ LIỆU HAI SERVER ----------
     const p1 = await H.playAs(1, "t146a");
     const p2 = await H.playAs(2, "t146b");
