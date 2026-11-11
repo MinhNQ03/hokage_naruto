@@ -102,10 +102,46 @@ function dbRow(c, id) {
   await lib.shot(c, path.join(shots, "2_mail.png"));
   // Client chỉ HIỆN nội dung "Thể lực và điểm kỹ năng … kho dự trữ …" (không có số); số +N nằm ở params.intro
   // của thư trong DB (server ghi) ⇒ kiểm: thư hiện trên màn + params.intro khớp HUD−trần.
-  const mailRow = (lib.dbSql(c, "SELECT params->>'intro' AS intro FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'sp_bank_%'", [id]) || [])[0] || {};
-  const mailSp = ((mailRow.intro || "").match(/\+\s*(\d+)\s*thể lực/) || [])[1];
-  result.check("(b) thư 'Kho dự trữ' hiện trên màn + intro khớp HUD", /kho dự trữ/i.test(labs.join(" | ")) && !!mailSp && Number(mailSp) === sp.sp - TEAM_CAP,
-    "màn: " + (/kho dự trữ/i.test(labs.join(" | ")) ? "có" : "KHÔNG") + " · intro DB +" + mailSp + " · HUD−trần " + (sp && sp.sp - TEAM_CAP));
+  const bankText = labs.join(" | ");
+  const mScr = bankText.match(/\+\s*(\d+)\s*thể lực,\s*\+\s*(\d+)\s*điểm kỹ năng/);
+  result.check("(b) popup thư 'Kho dự trữ' hiện số (+X thể lực, +Y điểm kỹ năng), X = HUD−trần", !!mScr && Number(mScr[1]) === sp.sp - TEAM_CAP,
+    "màn: " + (mScr ? mScr[0] : "KHÔNG có số") + " · HUD−trần " + (sp && sp.sp - TEAM_CAP));
+  const bankCount = () => Number(((lib.dbSql(c, "SELECT count(*)::int AS n FROM mail WHERE character_id = $1 AND params::text LIKE '%sp_bank%'", [id]) || [])[0] || {}).n);
+  const bankUnread = () => Number(((lib.dbSql(c, "SELECT count(*)::int AS n FROM mail WHERE character_id = $1 AND params::text LIKE '%sp_bank%' AND read_at IS NULL", [id]) || [])[0] || {}).n);
+  const bankOnScreen = async () => {   // mở Hòm thư, bấm từng dòng, true nếu có thư Kho dự trữ (đóng popup bằng OK nếu không phải)
+    await openMod.open(c, "mail", {}); await sleep(1500);
+    const rs = (await lib.findNodes(c, "Thông tin hệ thống")).filter((n) => n.type === "label").sort((x, y) => y.y - x.y);
+    for (let i = 0; i < rs.length; i += 1) {
+      await act.click(c, "", { at: [rs[i].x, rs[i].y], label: "thư#" + (i + 1), wait: 1200 });
+      if (/kho dự trữ/i.test((await lib.labels(c)).join(" | "))) return { found: true, rows: rs.length };
+      await act.click(c, "OK", { wait: 800 });
+    }
+    return { found: false, rows: rs.length };
+  };
+  // (b2) Đăng nhập lại (tải lại trang) khi CHƯA bấm OK ⇒ vẫn đúng MỘT thư kho.
+  await lib.shot(c, path.join(shots, "2_mail.png"));
+  await openMod.open(c, "home", {});
+  await lib.getJson("http://127.0.0.1:" + c.player + "/reload"); await sleep(4000);
+  const home2 = await openMod.ensureHome(c, acc, {});
+  result.check("(b2) đăng nhập lại", home2.ok, home2.why || "");
+  await sleep(2500);
+  console.log("INFO mails: " + JSON.stringify(lib.dbSql(c, "SELECT id, read_at, params FROM mail WHERE character_id = $1", [id])).slice(0, 700));
+  result.check("(b2) vẫn chỉ MỘT thư kho (DB)", bankCount() === 1, "số thư sp_bank trong DB = " + bankCount());
+  const s2 = await bankOnScreen();
+  result.check("(b2) thư kho vẫn hiện, popup còn số", s2.found && /\+\s*\d+\s*thể lực/.test((await lib.labels(c)).join(" | ")), "dòng thư " + s2.rows);
+  await lib.shot(c, path.join(shots, "2b_mail_relogin.png"));
+  // (b3) Bấm OK ⇒ thư biến mất khỏi danh sách (và DB).
+  await act.click(c, "OK", { wait: 1500 });
+  const after = await bankOnScreen();
+  result.check("(b3) bấm OK ⇒ thư kho biến khỏi danh sách", !after.found, "dòng thư còn " + after.rows + " · DB tổng " + bankCount() + " chưa đọc " + bankUnread());
+  await lib.shot(c, path.join(shots, "2c_mail_after_ok.png"));
+  await openMod.open(c, "home", {});
+  await lib.getJson("http://127.0.0.1:" + c.player + "/reload"); await sleep(4000);
+  const home3 = await openMod.ensureHome(c, acc, {});
+  await sleep(2500);
+  const s3 = await bankOnScreen();
+  result.check("(b3) đăng nhập lại ⇒ thư kho không quay lại", home3.ok && !s3.found && bankUnread() === 0, "trên màn: " + (s3.found ? "CÓ" : "không") + " · DB chưa đọc " + bankUnread() + " tổng " + bankCount());
+  await lib.shot(c, path.join(shots, "2d_mail_relogin2.png"));
   await openMod.open(c, "home", {});
 
   // (c) Kỹ năng ninja 10020: điểm hiển thị > trần.
@@ -130,8 +166,8 @@ function dbRow(c, id) {
   result.check("(d) đọc được Máu tổng (hp_total) trên Duyên", !!(duyen && duyen.ok), JSON.stringify(duyen));
   const hpAfter = await ev(c, HP_JS(10020));
   const ok = duyen && duyen.ok && hpAfter && hpBefore !== undefined;
-  result.check("(d) hp ninja 10020 = hp cũ + hp_total", !!ok && hpAfter.hp === hpBefore + duyen.hp,
-    "hp cũ " + hpBefore + " + Máu " + (duyen && duyen.hp) + " = " + (hpBefore + ((duyen && duyen.hp) || 0)) + " · gamePlayer " + (hpAfter && hpAfter.hp));
+  result.check("(d) hp ninja 10020 không đổi sau khi mở Duyên (đã gồm hp_total từ T163)", !!ok && hpAfter.hp === hpBefore,
+    "hp (đã gồm Duyên, T163) " + hpBefore + " · Máu Duyên " + (duyen && duyen.hp) + " · gamePlayer " + (hpAfter && hpAfter.hp));
   await lib.shot(c, path.join(shots, "4_duyen.png"));
   await openMod.open(c, "home", {});
 

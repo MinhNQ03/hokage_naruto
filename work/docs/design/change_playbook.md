@@ -26,3 +26,8 @@ Mỗi dòng = một lỗi đã xảy ra. Đọc TRƯỚC khi lên kế hoạch; 
 ## D. Phân vai (tiết kiệm token)
 17. Opus: quyết định, viết đề, duyệt diff, trả lời. Haiku: tra dữ kiện, chạy thí nghiệm, sửa ≤10 dòng có file:dòng. Sonnet: khi haiku hỏng 1 lần (vd kịch bản click mới). DeepSeek: dò gốc / logic nhiều file, trần token cứng.
 18. Agent chạy quá ~100 lượt cho việc đơn giản ⇒ dừng, lấy kết quả đã ghi file.
+
+## E. Thêm sau regress 11/11
+19. Gói push bổ sung chỉ chứa ĐÚNG trường cần sửa (T141 gửi cả attr ⇒ vàng client bị ghi đè số cũ, t1c đỏ).
+20. Dữ liệu có khoá chống trùng (thư hệ thống unique theo kind) thì ẨN (expires_at) chứ không DELETE — xoá cứng làm mất khoá, server gửi lại bản mới (J142, t11c đỏ).
+21. Test chạy riêng phải dùng đúng môi trường regress (MOCK_TEST=1 BATTLE_SYNC_REPLY=1 MOCK_RESET=1 + tự bật mock), không thì đỏ giả.

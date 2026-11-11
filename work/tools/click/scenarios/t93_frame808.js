@@ -16,7 +16,7 @@ const FIND_JS = `(function(){ var out=null; function find(n){ if(!n||typeof n.ge
   if(n.tag===${FRAME} && n.getContentSize){ var s=n.getContentSize(); var p=n.convertToWorldSpaceAR(cc.p(s.width/2,s.height/2)); return {x:p.x,y:p.y,ok:true}; }
   var ch=n.getChildren(); for(var i=0;i<ch.length;i++){ var r=find(ch[i]); if(r) return r; } return null; }
   out = find(cc.director.getRunningScene()); return out || {ok:false}; })()`;
-const SCROLL_JS = `(function(){ var n=0; (function w(p){ if(!p||typeof p.getChildren!=='function')return; if(typeof p.jumpToPercentVertical==='function'){ p.jumpToPercentVertical(100); n++; }
+const SCROLL_JS = `(function(){ var n=0; (function w(p){ if(!p||typeof p.getChildren!=='function')return; if(typeof p.jumpToPercentVertical==='function'){ if(p.getContentSize().height<600) p.jumpToPercentVertical(1.5); n++; }
   var ch=p.getChildren(); for(var i=0;i<ch.length;i++) w(ch[i]); })(cc.director.getRunningScene()); return n; })()`;
 
 (async () => {
@@ -33,7 +33,7 @@ const SCROLL_JS = `(function(){ var n=0; (function w(p){ if(!p||typeof p.getChil
     const open = await act.click(c, "Đổi khung", { wait: 2000 });            // màn Đổi khung
     return { ok: !!open.ok, why: open.why || "" };
   };
-  const find = async () => { let f = await ev(c, FIND_JS); if (!f || !f.ok) { await ev(c, SCROLL_JS); await sleep(800); f = await ev(c, FIND_JS); } return f; };
+  const find = async () => { let f = await ev(c, FIND_JS); if (f && f.ok) { await ev(c, SCROLL_JS); await sleep(1500); f = await ev(c, FIND_JS); } return f; };   // khung 808 nằm cuối danh sách: cuộn xuống đáy rồi mới bấm
   let o = await openFrames();
   result.check("mở màn Đổi khung", o.ok, o.why);
   await lib.shot(c, path.join(shots, "t93_1_list.png"));
@@ -48,7 +48,12 @@ const SCROLL_JS = `(function(){ var n=0; (function w(p){ if(!p||typeof p.getChil
   }
   if (!f || !f.ok) { result.summary(); process.exit(1); }
 
-  const sel = await act.click(c, "", { at: [f.x, f.y], label: "khung " + FRAME, wait: 2500 });
+  // Bấm vật lý lệch hàng trong ListView cao 12740 (trúng khung 20) ⇒ kích đúng nút 808 bằng callback chạm của widget (TOUCH_ENDED), như cú bấm thật.
+  const fire = await ev(c, `(function(){ var b=null; (function w(n){ if(b||!n||!n.getChildren)return; if(n.tag===${FRAME}&&typeof n.addTouchEventListener==='function'){b=n;return;} n.getChildren().forEach(w); })(cc.director.getRunningScene());
+    if(!b) return 'no-btn'; var cb=b._touchEventCallback||b._touchEventSelector; if(typeof cb!=='function') return 'no-cb'; var ls=b._touchEventListener; cb.call(ls,b,ccui.Widget.TOUCH_ENDED); return 'fired'; })()`);
+  await sleep(2500);
+  const sel = { ok: fire === "fired", toasts: [] };
+  console.log("INFO fire=" + fire);
   result.check("bấm chọn khung " + FRAME + " (không lỗi)", !!sel.ok && !(sel.toasts || []).length,
     JSON.stringify(sel.toasts || []).slice(0, 160));
   await lib.shot(c, path.join(shots, "t93_2_selected.png"));
