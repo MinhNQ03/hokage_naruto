@@ -712,18 +712,15 @@ async function handleLogin(ws, params) {
       // KHÔNG đính kèm (không tích trữ vô hạn qua thư) — nguồn: docs/design/meta_classic_premium.md §7.3.
       const bankSp = S.staminaBankClaim();
       const bankSkill = SKILL.bankClaim();
+      // T142: dọn hộp thư tồn đọng — xoá thư KHÔNG quà ĐÃ đọc (ReadMessage cũ chỉ đặt read_at).
+      await mailStore.purgeReadNoReward(id)
+        .catch((e) => console.log("[mail] không dọn được thư đã đọc: " + e.message));
+      // T142: CHỈ MỘT thư kho dự trữ — thư kho cũ CHƯA đọc thì cộng dồn số vào thư đó, không tạo thư mới
+      // (bản cũ dùng kind "sp_bank_"+Date.now() nên mỗi lần đăng nhập thêm một thư trùng).
       // Claude review 11/11: tránh spam thư khi đăng nhập lại ngắn
-      if (bankSp >= 45 || bankSkill >= 15) {
-        await mailStore.sendSystem(id, {
-          title: "Kho dự trữ",
-          body: "Thể lực và điểm kỹ năng tích trong kho dự trữ đã được cộng vào nhân vật.",
-          attachments: [],
-          message_type: 3, send_name: "Hệ thống",
-          params: { kind: "sp_bank_" + Date.now(), intro: "Kho dự trữ: +" + bankSp + " thể lực, +" + bankSkill + " điểm kỹ năng" },
-          source: "system",
-        }).catch((e) => console.log("[bank] không gửi được thư kho dự trữ: " + e.message));
-        await mailStore.refresh(ws._state).catch((e) => console.log("[bank] không nạp lại thư: " + e.message));
-      }
+      await mailStore.bankMailAdd(id, bankSp >= 45 ? bankSp : 0, bankSkill >= 15 ? bankSkill : 0)
+        .catch((e) => console.log("[bank] không ghi được thư kho dự trữ: " + e.message));
+      await mailStore.refresh(ws._state).catch((e) => console.log("[bank] không nạp lại thư: " + e.message));
       SIDE.advance({ cmd: "Login" });
       // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
       // đã có thư (người chơi offline vẫn nhận được).

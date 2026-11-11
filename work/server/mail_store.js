@@ -25,10 +25,14 @@ function view(row) {
   // Client MailItemRender vẽ TIÊU ĐỀ CỐ ĐỊNH theo message_type và chỉ hiện `params.intro` trong popup
   // (modules/mailbox/MailItemRender.js:124, MailReward.js:47), nên tiêu đề GM phải nằm trong intro:
   // "Tiêu đề\nNội dung" — người chơi đọc được đúng chủ đề thư.
-  const intro = [row.title, row.body].filter((x) => x && String(x).trim()).join("\n");
   // Thư của GAME (không phải GM) mang thêm dữ liệu riêng của loại thư, vd thư hạng đấu trường loại 2
   // cần `params.rank` (MailReward.js:44). Cột `params` jsonb giữ nguyên các khoá đó.
   const params = Object.assign({}, (row.params && typeof row.params === "object") ? row.params : {});
+  // T142: `params.intro` do NƠI GỬI đặt (vd thư kho dự trữ "+X thể lực, +Y điểm kỹ năng") phải được GIỮ —
+  // client message_type 3 chỉ vẽ `params.intro` (MailReward.js:47), ghi đè bằng title/body làm popup ra
+  // chữ cố định không có số (ảnh người dùng 11/11). Chỉ dựng intro từ title/body khi thư KHÔNG có intro.
+  const storedIntro = params.intro === undefined || params.intro === null ? "" : String(params.intro).trim();
+  const intro = storedIntro || [row.title, row.body].filter((x) => x && String(x).trim()).join("\n");
   if (intro) params.intro = intro;
   // `items` only when there is something to claim: an empty [] is truthy for the client and would
   // hide a read system mail (MailView.js:59 `mail.params.items`).
@@ -103,6 +107,93 @@ async function markClaimed(characterId, mailId) {
   return rowCount;
 }
 
+// T142: thư KHÔNG có gì để nhận = không `attachments`, không `box_id`, không `params.items`/`boxId`
+// (ReadMessage trao quà đúng hai nguồn đó — zz_events.js ReadMessage). Thư như vậy đọc xong là hết.
+const NO_REWARD = "((attachments IS NULL OR attachments = '[]'::jsonb) AND coalesce(box_id, 0) = 0"
+  + " AND (params IS NULL OR (NOT params ? 'items' AND NOT params ? 'boxId')))";
+
+// Xoá HẲN một dòng thư (T142: thư không quà đã đọc). Trả số dòng đã xoá.
+async function deleteMail(characterId, mailId) {
+  const id = n(characterId);
+  if (!id) return 0;
+  const { rowCount } = await pool.query(
+    `DELETE FROM mail WHERE id = $1 AND character_id = $2 AND ${NO_REWARD}`,
+    [n(mailId), id]
+  );
+  return rowCount;
+}
+
+// T142: dọn tồn đọng lúc Login — xoá các thư KHÔNG quà ĐÃ đọc (ReadMessage cũ chỉ đặt read_at nên
+// hộp thư phình mãi). Thư có quà chưa nhận / thư chưa đọc KHÔNG bị đụng.
+async function purgeReadNoReward(characterId) {
+  const id = n(characterId);
+  if (!id) return 0;
+  const { rowCount } = await pool.query(
+    `DELETE FROM mail WHERE character_id = $1 AND read_at IS NOT NULL AND claimed_at IS NULL AND ${NO_REWARD}`,
+    [id]
+  );
+  return rowCount;
+}
+
+// Số thể lực / điểm kỹ năng ghi trong một thư kho: ưu tiên `params.bankSp`/`bankSkill`, không có thì
+// đọc lại câu intro (thư cũ chỉ có intro dạng "Kho dự trữ: +X thể lực, +Y điểm kỹ năng").
+function bankNums(params) {
+  const sp = n(params.bankSp), skill = n(params.bankSkill);
+  if (sp || skill) return { sp, skill };
+  const m = /\+(\d+)[^+]*\+(\d+)/.exec(String(params.intro || ""));
+  return m ? { sp: n(m[1]), skill: n(m[2]) } : { sp: 0, skill: 0 };
+}
+
+// T142: CHỈ MỘT thư "Kho dự trữ" chưa đọc cho mỗi nhân vật. Gộp mọi thư kho CHƯA ĐỌC (bản cũ đặt
+// `kind: "sp_bank_"+Date.now()` nên mỗi lần đăng nhập lại thêm một thư trùng) thành thư CŨ NHẤT, cộng
+// dồn số vào `params`; thêm `addSp`/`addSkill` của lần đăng nhập này nếu có. Thư chưa có thì tạo mới
+// (chỉ khi có số để báo). Trả id thư giữ lại, 0 = không có thư nào.
+async function bankMailAdd(characterId, addSp, addSkill) {
+  const id = n(characterId);
+  if (!id) return 0;
+  const extraSp = n(addSp), extraSkill = n(addSkill);
+  const { rows } = await pool.query(
+    `SELECT id, params FROM mail
+      WHERE character_id = $1 AND params->>'kind' LIKE 'sp_bank%' AND read_at IS NULL
+      ORDER BY id ASC`,
+    [id]
+  );
+  let sumSp = extraSp, sumSkill = extraSkill;
+  for (const r of rows) {
+    const b = bankNums(r.params && typeof r.params === "object" ? r.params : {});
+    sumSp += b.sp; sumSkill += b.skill;
+  }
+  if (!rows.length) {
+    if (!(extraSp > 0 || extraSkill > 0)) return 0;
+    return sendSystem(id, {
+      title: "Kho dự trữ",
+      body: "Thể lực và điểm kỹ năng tích trong kho dự trữ đã được cộng vào nhân vật.",
+      attachments: [], message_type: 3, send_name: "Hệ thống", box_id: 0,
+      params: {
+        kind: "sp_bank", bankSp: extraSp, bankSkill: extraSkill,
+        intro: "Kho dự trữ: +" + extraSp + " thể lực, +" + extraSkill + " điểm kỹ năng",
+      },
+      source: "system",
+    });
+  }
+  // Giữ thư cũ nhất, xoá các bản trùng; cập nhật số đã cộng dồn để popup hiện đúng tổng.
+  const keepId = n(rows[0].id);
+  const keep = Object.assign({}, rows[0].params || {});
+  keep.kind = "sp_bank";
+  keep.bankSp = sumSp;
+  keep.bankSkill = sumSkill;
+  keep.intro = "Kho dự trữ: +" + sumSp + " thể lực, +" + sumSkill + " điểm kỹ năng";
+  await pool.query("UPDATE mail SET params = $2 WHERE id = $1", [keepId, JSON.stringify(keep)]);
+  if (rows.length > 1) {
+    await pool.query("DELETE FROM mail WHERE character_id = $1 AND id = ANY($2::bigint[])",
+      [id, rows.slice(1).map((r) => n(r.id))]);
+  }
+  return keepId;
+}
+
+// T142: định kỳ lúc Login — gộp các thư kho chưa đọc trùng nhau (không thêm số mới).
+const mergeBankMails = (characterId) => bankMailAdd(characterId, 0, 0);
+
 // Thư tân thủ (bug #26): MỘT thư cho mỗi nhân vật, ghi vào bảng `mail` nên đăng nhập lại không gửi
 // trùng (unique index `mail_kind_uniq` trên (character_id, params->>'kind')) và nhân vật offline vẫn
 // nhận được ở lần vào sau. Quà khởi đầu KHÔNG nằm trong thư: `ConfigData.json` không có bảng thư nào
@@ -163,4 +254,7 @@ async function hasUnclaimedKind(characterId, prefix) {
   return rows.length > 0;
 }
 
-module.exports = { hasUnclaimedKind, view, fetchMails, refresh, markRead, markClaimed, sendSystem, sendNewbie };
+module.exports = {
+  hasUnclaimedKind, view, fetchMails, refresh, markRead, markClaimed, sendSystem, sendNewbie,
+  deleteMail, purgeReadNoReward, bankMailAdd, mergeBankMails,
+};

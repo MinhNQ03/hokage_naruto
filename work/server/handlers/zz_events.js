@@ -424,7 +424,21 @@ module.exports = {
     // Ghi dấu vào DB (game là chủ ghi của hai cột này). Lỗi ghi không làm hỏng lượt nhận đã trả lời:
     // state RAM đã chặn nhận hai lần trong phiên này.
     const charId = S.currentPlayerId();
-    const save = hasReward ? mailStore.markClaimed(charId, id) : mailStore.markRead(charId, id);
+    if (!hasReward) {
+      // T142: thư KHÔNG có quà — bấm OK (ReadMessage) là đọc xong ⇒ XOÁ hẳn khỏi DB + khỏi danh sách,
+      // không giữ dòng "đã đọc" làm hộp thư tồn đọng. Client khớp sẵn: sau ReadMessage nó bỏ dòng
+      // (MailView.js updateMail → `mails.splice` khi Mail.READ_NONE) và lần mở hộp thư sau cũng lọc bỏ
+      // "đã đọc + thư hệ thống + không items" (MailView.js:59-60) ⇒ không cần đổi client.
+      const list = S.mails;
+      if (Array.isArray(list)) {
+        const at = list.indexOf(m);
+        if (at >= 0) list.splice(at, 1);
+      }
+      mailStore.deleteMail(charId, id)
+        .catch((e) => console.log("[mail] không xoá được thư không quà " + id + ": " + e.message));
+      return {};
+    }
+    const save = mailStore.markClaimed(charId, id);
     save.catch((e) => console.log("[mail] không ghi được trạng thái thư " + id + ": " + e.message));
     return {};
   },
