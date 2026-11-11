@@ -16,6 +16,9 @@ case "$tool" in *ash*|*shell*|*pwsh*|*exec*|"") shell=1 ;; *) shell=0 ;; esac
 [ $shell = 1 ] && has 'git[^"]*[[:space:]]add[[:space:]]+(-A|--all|\.)([[:space:]"]|$)' && block "chỉ git add đúng file đã sửa"
 [ $shell = 1 ] && has 'git[^"]*[[:space:]]config[[:space:]]+(--(global|local|system|unset|add|replace-all)|[a-z]+\.[a-zA-Z]+[[:space:]]+[^-])' && block "không đổi git config"
 [ $shell = 1 ] && has 'ls[[:space:]]+-[a-zA-Z]*R' && block "không ls -R"
+# 2026-11-11 J134/J135: 0 lần gọi codebase-memory, toàn grep -r ⇒ ép bằng code: quét cả thư mục code phải dùng
+# MCP search_code/search_graph (đã index clone). grep -n trên MỘT file cụ thể vẫn được.
+[ $shell = 1 ] && has '(grep[[:space:]][^|"]*-[a-zA-Z]*[rR]|[[:space:]]rg[[:space:]]|^rg[[:space:]]|"rg[[:space:]])' && has 'work/(server|client|admin)|[[:space:]]\.([[:space:]"]|$)' && block "không grep -r/rg quét thư mục code — dùng MCP codebase-memory search_code (pattern) / search_graph (hàm) / get_code_snippet; grep -n chỉ trên 1 file cụ thể"
 [ $shell = 1 ] && has '(cat|less|more)[[:space:]][^|"]*ConfigData\.json' && block "ConfigData.json chỉ truy vấn bằng jq/python"
 has '180\.93\.102\.45' && block "không đưa IP production vào client"
 
