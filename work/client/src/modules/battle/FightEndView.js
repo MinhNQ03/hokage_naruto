@@ -16,7 +16,7 @@ var NextStage = {
     start : false,
     fail : function (msg) {
         var was = this.auto || this.run || this.start;
-        this.auto = false; this.run = false; this.start = false;
+        this.auto = false; this.run = false; this.start = false; this.keepAutoSkill = false;
         if (was && msg) NumUnit.prompts(msg);
     },
     // Trả {id, why}: id = ải kế tiếp có thể vào, hoặc null + lý do ("none" | "locked" | "level" | "mode").
@@ -368,6 +368,8 @@ var FightEndView = BaseLayer.extend({
 
     // Vào ải kế bằng đúng đường của "Chơi lại": MainScene → FightGoView(ải kế) → onNext → FightEmbattleView (đội đã chọn trong gameArmy.common_str) → BeforeFight.
     goNextStage : function () {
+        // Giữ "Auto tung skill" của trận này sang trận kế (BattleAI bị huỷ khi rời FightScene, FightScene.js:1874).
+        try { NextStage.keepAutoSkill = !!BattleManager.shared().ai.isAutoFightOpen(); } catch (e) { NextStage.keepAutoSkill = false; }
         NextStage.run = true;
         mapMainChapterId = this._nextId;
         mapMainIsAgain = true;

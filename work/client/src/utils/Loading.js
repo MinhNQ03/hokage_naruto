@@ -1,3 +1,45 @@
+// J149 lưới an toàn (native): KHÔNG BAO GIỜ đưa frame ảnh rỗng/đã giải phóng xuống C++.
+// Waydroid 11/11: SIGSEGV trong cocos2d::Sprite::setSpriteFrame (frame native null) lúc Ải tiếp/Auto
+// sang ải 2. Web bỏ qua được, native thì văng. Gặp frame hỏng: ghi log 1 lần, giữ ảnh cũ, KHÔNG văng.
+(function () {
+    if (typeof cc === "undefined" || !cc.Sprite || cc.Sprite.__frameGuard) return;
+    cc.Sprite.__frameGuard = true;
+    var seen = {};
+    function badFrame(a) {
+        if (a === null || a === undefined) return "null";
+        if (typeof a === "string") {
+            try { return cc.spriteFrameCache.getSpriteFrame(a.replace(/^#/, "")) ? null : "notfound"; } catch (e) { return null; }
+        }
+        try { if (cc.sys.isNative && cc.sys.isObjectValid && !cc.sys.isObjectValid(a)) return "freed"; } catch (e) { return "freed"; }
+        return null;
+    }
+    function note(where, why, a) {
+        var k = where + why + String(a);
+        if (seen[k]) return;
+        seen[k] = 1;
+        cc.log("[FRAMEGUARD] " + where + " " + why + " " + String(a));
+    }
+    function guardProto(key) {
+        var orig = cc.Sprite.prototype[key];
+        if (typeof orig !== "function") return;
+        cc.Sprite.prototype[key] = function (a) {
+            var why = badFrame(a);
+            if (why) { note(key, why, a); return key.indexOf("init") === 0 ? false : undefined; }
+            return orig.apply(this, arguments);
+        };
+    }
+    function guardStatic(key) {
+        var orig = cc.Sprite[key];
+        if (typeof orig !== "function") return;
+        cc.Sprite[key] = function (a) {
+            var why = badFrame(a);
+            if (why) { note(key, why, a); return new cc.Sprite(); }
+            return orig.apply(this, arguments);
+        };
+    }
+    ["setSpriteFrame", "setDisplayFrame", "initWithSpriteFrame", "initWithSpriteFrameName"].forEach(guardProto);
+    ["createWithSpriteFrameName", "createWithSpriteFrame"].forEach(guardStatic);
+})();
 /**
  * Created by Administrator on 2014/6/14.
  */

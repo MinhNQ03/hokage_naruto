@@ -348,6 +348,11 @@ var FightLayer = cc.Layer.extend({
             || MAINSCENE.currentViewStatus == MAINSCENE.NINJA_VIEW)
         {
             // 自动战斗按钮
+            // Ải tiếp / Auto ải: bật lại Auto tung skill nếu trận trước đang bật (chỉ đường chuỗi ải).
+            if (typeof NextStage !== "undefined" && NextStage.keepAutoSkill && !this.lock) {
+                NextStage.keepAutoSkill = false;
+                BattleManager.shared().ai.autoFight(true);
+            }
             var res = UiFightRes.button_autocombat_up;
             if (BattleManager.shared().ai.isAutoFightOpen())
             {
