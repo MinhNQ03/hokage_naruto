@@ -254,3 +254,65 @@ lượng người cày nhận/tuần; còn lại thẩm mỹ, thể lực, vàng
 5. Duyên ra trận (engine: cập nhật nóng + deploy), thử ở Cấm Chọn trước.
 6. Khắc chế hệ: chỉ Cấm Chọn, sau cùng, nếu số liệu ủng hộ.
 Không sửa bảng chỉ số giữa mùa.
+
+## 9. Đợt 2 — khởi đầu, chiều sâu đội hình, cân bằng, hậu kỳ (11/11, dữ kiện do haiku tra, Opus phân tích)
+
+### 9.0 Ràng buộc kỹ thuật quyết định mọi đề xuất
+- Chỉ số tướng (`hero_quality`), skill (`skill.var_*`), nhóm duyên (`friendship`) nằm trong ConfigData / `Config*.js` ⇒ **KHÔNG đi qua cập nhật nóng**. Sửa thẳng = build gói mới.
+- Đòn bẩy KHÔNG cần build: (1) chỉ số server push trong `Hero` (đã chứng minh qua #163 `withFriendship`); (2) phần thưởng/bể rương/sự kiện (server); (3) client JS qua cập nhật nóng (chỉ máy ≥1.0.5).
+- Công thức trận (chí mạng, độc) chạy ở CẢ client `BattleActionGenerater.js` lẫn bản sao server `server/battle/vendor` ⇒ đổi công thức phải đổi cả 2, máy 1.0.1–1.0.4 không nhận ⇒ lệch kết quả trận. **Không đổi công thức trận** cho tới khi bỏ hỗ trợ máy cũ.
+
+### 9.1 Khởi đầu game
+Dữ kiện: người mới chỉ có Rock Lee 10070 (`starter.json`), 2 rương hướng dẫn ra Tenten/Naruto; mở tính năng dày ở cấp 30 (đấu nhóm, Lục Đạo, Ninja Fight, kho báu) rồi 52, 60, 70 (`global_var *_OPEN_LV`).
+Vấn đề: 3 tướng đầu không tạo thành nhóm duyên nào ⇒ người mới không biết duyên tồn tại; cấp 30 mở 4 tính năng một lúc (ngợp).
+Đề xuất (server, không build):
+1. **Lộ trình 7 ngày "Đội 7"**: ngày 1–3 tặng Sasuke, Sakura qua thư đăng nhập ⇒ đủ Đội 7 (Naruto/Sasuke/Sakura, id duyên 1001) trong tuần đầu ⇒ người mới thấy ngay "có duyên = mạnh hơn", dạy cơ chế bằng trải nghiệm. Tướng phổ thông, không phải tướng meta ⇒ không lệch cân bằng.
+2. **Không tặng tướng key** ở khởi đầu (tránh lạm phát, giữ giá trị chiêu mộ).
+3. Không đổi cấp mở tính năng (nằm trong ConfigData); thay vào đó thư hướng dẫn 1 dòng khi lên cấp 30/52/60 chỉ "việc nên làm đầu tiên".
+Hệ luỵ: tài khoản phụ farm quà tân thủ — quà chỉ là tướng phổ thông, không giao dịch được ⇒ chấp nhận được.
+
+### 9.2 Tránh "chỉ săn tướng key" — chiều sâu đội hình
+Dữ kiện: 193 tướng, **113 tướng (59%) không có nhóm duyên nào**; 47 nhóm duyên tướng, thưởng nhỏ (hp ≤150, atk ≤15 ở bậc 1; bậc >10 ×2). Đội trận tối đa 5.
+Gốc vấn đề: sức mạnh = 5 tướng ra trận; tướng thứ 6 trở đi gần như vô giá trị ⇒ dồn hết tài nguyên vào 5 tướng key là tối ưu.
+Các cơ chế, xếp theo hiệu quả / rủi ro:
+1. **Duyên ra trận** (đã nằm trong thứ tự làm mục 8): nhóm duyên có đủ thành viên CÙNG ra trận ⇒ thưởng ×2. Khiến chọn đội theo nhóm, không chỉ theo tướng mạnh nhất. Server push được, hiển thị cần hotfix màn đội hình.
+2. **Cấm Chọn** (đã có): tướng key bị cấm ⇒ ai có kho tướng sâu thắng. Đây là chế độ thưởng chiều sâu tự nhiên nhất, nên tăng phần thưởng của nó thay vì thêm hệ mới.
+3. **Chế độ chủ đề luân phiên tuần** (dùng lại khung Đấu trường giới hạn): tuần chỉ hệ X / chỉ tướng chưa thức tỉnh / chỉ tướng thuộc nhóm duyên Y. Server, không build.
+4. **Nhóm duyên mới cho 113 tướng lẻ**: hiệu quả nhất nhưng đắt nhất — bảng `friendship` trong ConfigData ⇒ phải đặt bảng bổ sung ở server + hotfix `FriendshipView.js` gộp 2 nguồn. Làm SAU khi 1–3 chạy ổn.
+Không khuyến nghị: "đổi mảnh tướng key thành mảnh vạn năng" (làm tướng key còn đáng săn hơn), thưởng % chỉ số theo số tướng sở hữu (thành P2W theo kho).
+
+### 9.3 Cân bằng tướng (Hokage lỗi thời, medal/doll/stamp)
+Dữ kiện: 6 tướng Hokage. Hokage II 10460 tăng mạnh nhất game (atk_inc 17, hp_inc 215 ở bậc 17) — KHÔNG yếu. Yếu là **Hokage IV 10010 (atk_inc 14, hp_inc 97)**, **Kakashi Hokage 10750 (atk_inc 5, hp_inc 140)**, **Naruto Hokage 10960 (13/139)**. Yếu do con số tăng trưởng, không do cơ chế.
+Đề xuất: **bảng hệ số chỉ số theo tướng ở server** (`tunables`, ví dụ `hero_scale.10750 = {atk:1.6}`), áp ở cùng chỗ `withFriendship` (bản sao, không ghi DB), PvE + PvP như nhau. Điều chỉnh từng đợt ≤ +30%/lần, đo tỉ lệ thắng Đấu trường 2 tuần rồi mới chỉnh tiếp. Không build, quay lại = đặt 1.0.
+Giới hạn: màn thông tin tướng của client tự tính chỉ số từ ConfigData ⇒ sẽ lệch con số hiển thị so với chỉ số thật, trừ khi hotfix màn đó đọc chỉ số push. **Phải làm cùng hotfix**, không thì người chơi thấy "chỉ số ảo".
+Skill (sát thương, hiệu ứng): nằm trong `skill.var_*` ⇒ chỉ đổi được khi build gói mới. Gom vào đợt build kế tiếp, không làm lẻ.
+**Medal / doll / stamp: KHÔNG có trong dữ liệu bản này** (không bảng nào trong ConfigData, `Config*.js`, client modules). Chưa xác định — cần bạn mô tả 3 hệ này ở bản gốc (cho chỉ số gì, nguồn ở đâu) trước khi phân tích.
+
+### 9.4 Hậu kỳ — thay "vượt giới hạn 4"
+Dữ kiện: cấp tối đa 270 (`level`, `hero_level`); thức tỉnh = bậc 11 (type 1) và 12 (type 2, cần `awake2_equip_ids`); bậc 17–20 có dòng nhưng `is_open=0`. "Gate lv 200→500" không có trong dữ liệu.
+Đồng ý với bạn: thêm bậc chỉ số (VQ4, nâng trần 500) = lạm phát sức mạnh, nội dung cũ thành vô nghĩa, cách biệt người cũ/người mới tăng — đúng thứ Classic Premium muốn tránh.
+Đề xuất **"Bí truyền" (bậc ngang, không thêm chỉ số thô)**: mỗi tướng đã max bậc mở 1 ô bí truyền, chọn 1 trong 2–3 nét đặc trưng thay đổi CÁCH chơi, ví dụ Hanzo "độc tích tối đa +2 tầng", tướng chí mạng "chí mạng hồi 5% chakra". Giá trị nằm ở lựa chọn, không ở con số ⇒ tướng max bậc vẫn ngang sức, khác lối đánh.
+Giới hạn: nét đặc trưng chạm công thức trận ⇒ vướng 9.0 (cả client + server vendor, máy cũ lệch). ⇒ Làm SAU KHI quyết định bỏ hỗ trợ 1.0.1–1.0.4 (cần bạn chốt). Trước đó chỉ làm được dạng chỉ số % nhỏ qua server (kém hay hơn).
+
+### 9.5 Chí mạng
+Dữ kiện: ĐÃ CÓ. Tỉ lệ = `cri` (vật lý) / `mp_cri` (chakra) từ `hero_quality` (vd Hokage IV 0.07/0.10), trúng ⇒ sát thương ×2 cố định (`BattleActionGenerater.js:1130,1180-1183,1815,1870`). Không có kháng chí mạng, không có hệ số sát thương chí mạng riêng. Duyên không cộng cri (client không tính).
+Đề xuất: giữ ×2 cố định (đơn giản, dễ đọc). Nếu cần làm chí mạng thành lối build: cộng `cri` qua bảng hệ số 9.3 cho đúng nhóm tướng sát thủ — không đổi công thức. Không thêm kháng chí mạng (phải đổi công thức, vướng 9.0).
+
+### 9.6 Độc của Hanzo
+Dữ kiện (sửa hiểu lầm): "độc" trong code là buff **LETHAL (effect 61)**, mỗi đòn 20482/20483 cộng 1 tầng (`BattleActionGenerater.js:3964-3967`); 20481 "bộc phát" nhân sát thương chakra ×(1 + tầng/2) rồi xoá độc (`:1782-1786`). **Không có sát thương theo giây**; "10 giây" chỉ có trong mô tả skill. 22 skill nhắc "độc" ở 6 tướng (Hanzo, Karin, Kashin Koji, Mu, Sasori…); 59 skill giải trừ/miễn ở 19 tướng.
+Nhận định: cơ chế tích tầng → bộc phát rất hay nhưng chỉ khép kín trong Hanzo; tướng độc khác không cộng tầng cho Hanzo.
+Đề xuất theo 2 nấc:
+- **Nấc 1 (server, không build): nhóm "Độc sư"** Hanzo + Sasori + Kashin Koji (+ Mu) với thưởng duyên ra trận ⇒ khuyến khích đội độc. Cần bảng duyên bổ sung (9.2 mục 4).
+- **Nấc 2 (đổi công thức, sau khi bỏ máy cũ):** skill độc của tướng khác cũng cộng tầng LETHAL ⇒ Hanzo thành "người kích nổ" cho cả đội độc; khắc chế tự nhiên = 19 tướng giải trừ (đã có sẵn, không cần thêm). Kiểm tầng tối đa để không thành 1 đòn chết ngay.
+
+### 9.7 Thứ tự đề xuất đợt 2 (rủi ro thấp → cao)
+1. Lộ trình 7 ngày Đội 7 (server, 1 job nhỏ).
+2. Chế độ chủ đề tuần trên khung Đấu trường giới hạn (server).
+3. Bảng hệ số chỉ số theo tướng + hotfix màn thông tin tướng (Hokage IV, Kakashi, Naruto Hokage trước).
+4. Duyên ra trận (đã có trong mục 8) → bảng duyên bổ sung (Độc sư, nhóm cho tướng lẻ).
+5. Chờ bạn chốt bỏ hỗ trợ 1.0.1–1.0.4 ⇒ mới mở: Bí truyền, độc liên tướng, gom skill vào lần build sau.
+
+### 9.8 Cần bạn chốt
+- (a) Medal / doll / stamp ở bản gốc là gì? (bản này không có).
+- (b) Có bỏ hỗ trợ máy 1.0.1–1.0.4 không (điều kiện cho 9.4, 9.6 nấc 2)?
+- (c) Đồng ý thứ tự 9.7? Mặc định làm mục 1 trước.
