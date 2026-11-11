@@ -16,9 +16,28 @@ case "$tool" in *ash*|*shell*|*pwsh*|*exec*|"") shell=1 ;; *) shell=0 ;; esac
 [ $shell = 1 ] && has 'git[^"]*[[:space:]]add[[:space:]]+(-A|--all|\.)([[:space:]"]|$)' && block "chỉ git add đúng file đã sửa"
 [ $shell = 1 ] && has 'git[^"]*[[:space:]]config[[:space:]]+(--(global|local|system|unset|add|replace-all)|[a-z]+\.[a-zA-Z]+[[:space:]]+[^-])' && block "không đổi git config"
 [ $shell = 1 ] && has 'ls[[:space:]]+-[a-zA-Z]*R' && block "không ls -R"
-# 2026-11-11 J134/J135: 0 lần gọi codebase-memory, toàn grep -r ⇒ ép bằng code: quét cả thư mục code phải dùng
-# MCP search_code/search_graph (đã index clone). grep -n trên MỘT file cụ thể vẫn được.
-[ $shell = 1 ] && has '(grep[[:space:]][^|"]*-[a-zA-Z]*[rR]|[[:space:]]rg[[:space:]]|^rg[[:space:]]|"rg[[:space:]])' && has 'work/(server|client|admin)|[[:space:]]\.([[:space:]"]|$)' && block "không grep -r/rg quét thư mục code — dùng MCP codebase-memory search_code (pattern) / search_graph (hàm) / get_code_snippet; grep -n chỉ trên 1 file cụ thể"
+# 2026-11-11 người dùng: "cấm tất tần tật, lách được thì luật vô nghĩa". Đọc/tìm CODE (work/server|client|admin)
+# bằng shell CHỈ được: `grep -n <mẫu> <MỘT file>` và `sed -n 'a,bp' <MỘT file>` (≤ 150 dòng). Mọi cách quét khác bị
+# chặn — dùng MCP codebase-memory: search_code (chuỗi) / search_graph (hàm) / get_code_snippet / get_file_outline.
+code='work/(server|client|admin)|\.js([[:space:]"]|$)'
+cmsg="dùng MCP codebase-memory (search_code / search_graph / get_code_snippet / get_file_outline); shell chỉ được grep -n <mẫu> <1 file> hoặc sed -n 'a,bp' <1 file> ≤150 dòng"
+[ $shell = 1 ] && has '(^|[[:space:]";|&(])(rg|ag|ack|fd|tree|locate)[[:space:]]' && block "rg/ag/ack/fd/tree/locate bị cấm — $cmsg"
+if [ $shell = 1 ] && has "$code"; then
+  has 'grep[[:space:]][^|;&"]*-[a-zA-Z]*[rRlLc]' && block "grep -r/-R/-l/-L/-c bị cấm — $cmsg"
+  has 'grep[[:space:]][^|;&"]*\*' && block "grep với ký tự đại diện (*) bị cấm — $cmsg"
+  gseg=$(printf '%s' "$input" | grep -oE 'grep[[:space:]][^|;&"]*' | head -1)
+  [ "$(printf '%s' "$gseg" | grep -oE '[^[:space:]]+\.(js|json|sql|sh|md|py|txt)' | wc -l)" -gt 1 ] && block "grep nhiều file một lúc bị cấm — $cmsg"
+  has 'grep[[:space:]][^|;&"]*[[:space:]](\.|work/(server|client|admin)/?[a-zA-Z_/]*)/?([[:space:]"]|$)' && ! has 'grep[[:space:]][^|;&"]*\.(js|json|sql|sh|md)([[:space:]"]|$)' && block "grep trên THƯ MỤC bị cấm — $cmsg"
+  has '(xargs|-exec)[^|;&"]*(grep|cat|sed|awk|head|tail)' && block "find/xargs + grep/cat bị cấm — $cmsg"
+  has '(^|[[:space:]";|&(])find[[:space:]][^|;&"]*work/(server|client|admin)' && block "find trong thư mục code bị cấm — $cmsg"
+  has '(^|[[:space:]";|&(])(cat|less|more|bat|nl|strings)[[:space:]][^|;&"]*\.js' && block "cat/less/nl file code bị cấm — $cmsg"
+  has '(^|[[:space:]";|&(])awk[[:space:]][^|;&"]*\.js' && block "awk trên file code bị cấm — $cmsg"
+  has '(os\.walk|glob\.glob|rglob|readdirSync|readdir\(|globSync|walkSync|open\([^)]*\.js)' && block "script đọc/duyệt file code bị cấm — $cmsg"
+  # head/tail: tối đa 60 dòng; sed -n: một khoảng ≤ 150 dòng, không dùng $ hay nhiều khoảng
+  for n in $(printf '%s' "$input" | grep -oE '(head|tail)[[:space:]]+(-n[[:space:]]*|-)[0-9]+' | grep -oE '[0-9]+$'); do [ "$n" -gt 60 ] && block "head/tail > 60 dòng trên code — $cmsg"; done
+  has "sed[[:space:]]+-n[[:space:]]+['\"]?[0-9]+,[$]" && block "sed -n tới cuối file bị cấm — $cmsg"
+  for r in $(printf '%s' "$input" | grep -oE "sed[[:space:]]+-n[[:space:]]+['\"]?[0-9]+,[0-9]+p" | grep -oE '[0-9]+,[0-9]+'); do a=${r%,*}; b=${r#*,}; [ $((b - a)) -gt 150 ] && block "sed -n quá 150 dòng ($r) — $cmsg"; done
+fi
 [ $shell = 1 ] && has '(cat|less|more)[[:space:]][^|"]*ConfigData\.json' && block "ConfigData.json chỉ truy vấn bằng jq/python"
 has '180\.93\.102\.45' && block "không đưa IP production vào client"
 
