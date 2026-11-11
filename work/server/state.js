@@ -188,6 +188,10 @@ function starterLoadout() {
 // cấp một hạng trống ngẫu nhiên 2000–4000 trong bảng xếp hạng CHUNG của server (arena_ladder.js).
 const ARENA_START_RANK = 0;
 
+// Dải id vật phẩm khung avatar (801..811). Khai báo TRƯỚC makeState vì `let current = makeState()`
+// chạy lúc nạp module, khi khối khai báo phía dưới còn ở vùng TDZ.
+const FRAME_ID_MIN = 801, FRAME_ID_MAX = 811;
+
 function makeState() {
   const player = {
     id: 0, user_id: 0, user_name: "", platform: "local", create_time: NOW(), last_signin_time: NOW(), last_signin_ip: "127.0.0.1",
@@ -255,11 +259,13 @@ function makeState() {
   const mails = [];
   let pushes = [];
 
-  return {
+  const state = {
     player, attr, items, equips, tools, heroes, arena, goods2Count, guide, boxDraws, misc, mails, server_id: 0,
     push: (func_name, data) => pushes.push({ func_name, data }),
     takePushes: () => { const p = pushes; pushes = []; return p; },
   };
+  syncFrameIds(state);
+  return state;
 }
 
 let current = makeState();
@@ -355,6 +361,25 @@ function bumpDayCount(key) {
   return m[key];
 }
 
+// Khung avatar 801..811: client `SelectFrameView.js:26` BỎ QUA mọi khung trong dải này nếu id không
+// nằm trong `gamePlayer.avatar_frame_ids` (chỉ giữ khung đã sở hữu). Server cũ chưa bao giờ gửi trường
+// đó ⇒ nhận khung qua thư (Đấu trường Giới Hạn hạng 1 = item 808) vào túi mà màn đổi khung không hiện.
+// Giá trị là DẪN XUẤT từ túi (`S.items`), không phải cột DB: tính lại lúc nạp nhân vật và mỗi lần túi đổi.
+function frameIdsOf(st) {
+  const out = [];
+  for (let id = FRAME_ID_MIN; id <= FRAME_ID_MAX; id++) if ((st.items[id] || 0) > 0) out.push(id);
+  return out;
+}
+// Đồng bộ `attr.avatar_frame_ids` với túi; trả true nếu vừa đổi (index.js tự push PlayerAttr khi attr đổi).
+function syncFrameIds(st) {
+  const next = frameIdsOf(st);
+  const old = st.attr.avatar_frame_ids;
+  const same = Array.isArray(old) && old.length === next.length && old.every((v, i) => v === next[i]);
+  if (same) return false;
+  st.attr.avatar_frame_ids = next;
+  return true;
+}
+
 // ----- state-mutating helpers (all operate on `current`) -----
 // J77: n = 0 là "không đổi gì" — trước đây vẫn push một dòng amount 0, và món CHƯA có trong túi
 // thì thành dòng mới số lượng 0 (client cũ tạo luôn dòng đó ⇒ shop bán hiện món 0 đồng).
@@ -362,6 +387,7 @@ function addItem(id, n) {
   if (!Number(n)) return;
   current.items[id] = Math.max(0, (current.items[id] || 0) + n);
   current.push("Item", { item: { item_id: Number(id), amount: current.items[id] } });
+  syncFrameIds(current);
 }
 function addEquip(id, n) {
   if (!Number(n)) return;
@@ -685,7 +711,7 @@ module.exports = {
   set server_id(v) { current.server_id = v; },
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
-  pushHero, addItem, addEquip, addTool, addHero, newHero,
+  pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds,
   secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge, checkVipLevelUp,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
 };

@@ -125,6 +125,9 @@ function applyData(st, row, heroes, items, equips) {
   for (const id of Object.keys(st.heroes)) { const n = (beastsBy[id] || []).length; if (n) st.heroes[id].beast = n; }
   for (const it of items) st.items[Number(it.item_id)] = Number(it.amount);
   for (const eq of equips) st.equips[Number(eq.equip_id)] = Number(eq.amount);
+  // J128: `attr.avatar_frame_ids` là DẪN XUẤT của túi (khung 801..811 có amount > 0) — tính lại
+  // sau khi nạp items từ DB, không lưu thành cột/trường riêng.
+  S.syncFrameIds(st);
   st.player.id = Number(row.id);
   st.player.create_time = Math.floor(new Date(row.created_at).getTime() / 1000);
   st.player.last_signin_time = Math.floor(new Date(row.last_seen_at || row.created_at).getTime() / 1000);
