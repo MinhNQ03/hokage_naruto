@@ -4,6 +4,7 @@
 // work/server/battle/vendor, cùng engine mà zz_arena.js dùng qua SIM = battle/pool → battle/worker →
 // battle/engine_node.js `simulate`). Công cụ này KHÔNG tự viết công thức trận: chỉ dựng ninja bằng
 // state.js (newHero + refreshStats), đóng gói bản ghi bằng hero_snapshot.snapshot, rồi chạy đúng chuỗi
+// ⚠ 11/11: tướng cận chiến phải di chuyển (vd Rock Lee 10070) có thể kẹt không tới tầm trong sim dù máy thật đánh bình thường — đối chiếu máy thật trước khi tin số của 1 tướng.
 // lệnh engine mà engine_node.simulate chạy (BattleManager.init → beginWithModle(record=true, seed) →
 // autoFight → runOutBattle).
 //
