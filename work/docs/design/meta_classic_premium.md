@@ -124,3 +124,109 @@ Code đầu game: chỉ thể lực / vàng / vật phẩm thường, không bí
 3. ❓ Kho offline 50% / 12 h; điểm danh bù 3 ngày/tuần bằng vàng.
 4. ❓ Cấm Chọn chuẩn hoá về cấp/bậc nào; pool bao nhiêu ninja, xoay vòng tuần hay mùa.
 5. ❓ Chấp nhận máy 1.0.1–1.0.4 phải cài gói mới để có cân bằng kỹ năng (hoặc cân bằng chỉ cho ≥ 1.0.5).
+
+## 7. Phân tích chi tiết từng đề xuất (11/11 — thay thế các con số ⚙ ở mục 3 nếu khác)
+
+### 7.1 Duyên ra trận
+**Hiện trạng (nguồn):** bảng `friendship` 58 nhóm (type 1 = 47 nhóm ninja, type 2 = 11 nhóm khung avatar);
+cỡ nhóm 1:6 · 2:20 · 3:24 · 4:8. Chỉ số: hp, mp_def, def, mp, atk (+_inc theo cấp), không có % hay hiệu ứng.
+Cấp duyên = **bậc thấp nhất** trong các thành viên đã sở hữu đủ; cấp > 10 thưởng ×2 (`FriendshipView.js:107-158`).
+25/105 ninja người chơi có được KHÔNG thuộc nhóm nào. Naruto 5 nhóm; Gaara, 6P-Obito 4; Sasuke, Madara, Tsunade… 3.
+**⚠ LỖI HIỆN CÓ:** thưởng "Sưu tập" chỉ VẼ trên màn Duyên — không chỗ nào cộng vào chỉ số (grep client
+Hero/Player/battle + toàn bộ server: 0 chỗ dùng). Game gốc: server tính chỉ số ninja rồi gửi xuống
+(`Hero.updateQuality` đọc atk/hp từ server) ⇒ server gốc cộng duyên; mock chưa làm. Màn hứa +2880 Máu, nhận 0.
+
+| Lợi | Hại / hệ luỵ |
+|---|---|
+| Ninja cũ/rẻ có lý do ra sân (mảnh ghép) | Ninja thuộc nhiều nhóm (Naruto 5) lợi gấp bội ⇒ meta mới xoay quanh vài "ninja nối duyên" |
+| Đội hình đa dạng, có chiều sâu xếp đội | 25 ninja không có nhóm nào ⇒ thành vô dụng hơn hiện nay (cần thêm nhóm) |
+| Thưởng rõ ràng, dễ hiểu, dễ hiện trên UI | % theo chỉ số cộng dồn với bậc cao ⇒ người nạp bậc 16 được +18% của số lớn ⇒ khoảng cách TĂNG |
+| | Kỹ thuật: phải cộng trong engine trận (client + server PvP) ⇒ cập nhật nóng + deploy cùng lúc; máy < 1.0.5 tính lệch |
+
+**Khuyến nghị (giảm rủi ro):**
+1. **Bước 0 bắt buộc:** sửa lỗi "Sưu tập không cộng" ở SERVER (cộng vào chỉ số ninja server gửi xuống) — chỉ deploy,
+   mọi máy nhận, không đụng engine. Đây là lỗi hứa ≠ nhận, làm trước mọi thứ.
+2. Ra trận: thưởng **phẳng theo cấp duyên** (không %) để không phóng đại chênh lệch bậc; mỗi ninja chỉ tính
+   **tối đa 2 nhóm** ra trận (chặn Naruto ×5); trần tổng ⚙ +20%.
+3. Bổ sung nhóm cho 25 ninja lẻ trước khi bật ra trận.
+4. Thử trước ở Cấm Chọn (server mô phỏng ⇒ chỉ server), rồi mới bật toàn game.
+❓ Chốt: thưởng ra trận phẳng hay %; trần 2 nhóm/ninja; ai thiết kế nhóm mới cho 25 ninja lẻ.
+
+### 7.2 Trần mềm
+**Hiện trạng (nguồn):** Naruto `hero_quality`: máu bậc 8 = 8.295 → 12 = 18.002 → 16 = 30.801 (12→16 ×1,71,
+mỗi bậc +12–15%, KHÔNG giảm dần). Lên bậc 1–9: 0 hồn; 10–12: 100/200/300 hồn; 13–16: 400–800 hồn **+ Huy Hiệu
+Kage 21401–21405**. Huy Hiệu chỉ có trong box 82020 = thưởng hạng 6–10 Tháp vô hạn (bảng `tower`), không có
+trong shop/sự kiện config ⇒ thực tế chỉ đến từ **sự kiện nạp** (`set_recharge_tiers.py`) hoặc GM.
+**Kết luận:** "key" của bản gốc = Huy Hiệu Kage + hồn ⇒ bậc 13+ gần như CHỈ người nạp có. Đây là đòn bẩy P2W chính.
+
+| Lợi của trần mềm | Hại / hệ luỵ |
+|---|---|
+| Khoảng cách nạp/cày thu hẹp (bậc 16 hơn 12 ~20% thay vì 71%) | Đổi `hero_quality` = ConfigData ⇒ không cập nhật nóng được; cần file vá JS (≥1.0.5) + server; máy cũ lệch |
+| Người cày đuổi kịp, giữ chân | Người ĐÃ nạp lên bậc 16 thấy bị "nerf" ⇒ phản ứng, cần bù (quà/hoàn) |
+| | Đổi chỉ số giữa mùa làm lệch BXH, replay cũ |
+
+**Khuyến nghị (rủi ro thấp nhất trước):**
+1. KHÔNG sửa bảng chỉ số. Thay vào đó **mở nguồn Huy Hiệu cho người cày** (tháp, Cấm Chọn, điểm danh tuần) với
+   giới hạn tuần — server only, chỉ deploy, không nerf ai. Người nạp vẫn nhanh hơn nhưng có trần thời gian.
+2. Sự kiện nạp: không thưởng Huy Hiệu/hồn vượt mức tuần của người cày quá ⚙ 2×.
+3. Chỉ nghĩ tới sửa đường cong chỉ số khi ra **server mới / mùa mới** (không nerf giữa chừng).
+❓ Chốt: nguồn Huy Hiệu cho người cày ở đâu, bao nhiêu/tuần; trần thưởng sự kiện nạp.
+
+### 7.3 Kho offline (thể lực)
+**Hiện trạng (nguồn):** 20 s/điểm (`INTERVAL_SP`; server `TUNE stamina.regen_seconds/regen_per/cap_bonus`, chỉnh
+được KHÔNG cần deploy code). Offline đã hồi đủ tốc độ nhưng **dừng ở trần** = `level.init_sp` (cấp 1: 60 …
+cấp 81: 220 … cấp 261: 580) + cap_bonus. Ải tốn 8 thể lực (337/337 ải). Cấp 81: đầy sau ~73 phút.
+⇒ Người onl liên tục: ~4.320 thể lực/ngày (540 trận); người onl 2 lần/ngày: ~2×220 + phần hồi lúc chơi
+≈ 600–800 (75–100 trận) ⇒ chỉ ~15–20%. **Vấn đề là TRẦN, không phải tốc độ hồi.**
+
+| Lợi kho offline | Hại / hệ luỵ |
+|---|---|
+| Người bận đuổi kịp (mục tiêu 70–80%) | Tổng thể lực/ngày của MỌI người tăng ⇒ tiến độ cả server nhanh hơn ⇒ hết nội dung sớm |
+| Không cần đổi client nếu nhận tự động | 4.320/ngày của người cày cũng quá cao nếu nội dung ít — cân cả hai đầu |
+| | Bán thể lực bằng kim cương mất giá |
+
+**Khuyến nghị:**
+1. Kho tràn: thể lực vượt trần khi offline chảy vào "kho dự trữ" ⚙ 50% tốc độ, tối đa ⚙ 400, rút ra khi vào game
+   (server; hiển thị bằng popup/thư — dùng Thư có sẵn ⇒ KHÔNG cần client mới).
+2. Kèm giảm nhẹ trần trên của người cày (vd ải ngày có lượt) nếu thấy tiến độ quá nhanh — theo dõi số liệu 1 tuần.
+3. Điểm danh bù: dùng bảng `sign_in` có sẵn, bù 3 ngày/tuần bằng vàng (server + màn điểm danh — kiểm client có nút bù chưa).
+4. Điểm skill hồi theo thời gian: ❓ client hiện có khái niệm điểm skill hồi không — CHƯA kiểm, phải kiểm trước khi hứa.
+Toàn bộ là server + Thư ⇒ rủi ro thấp nhất trong 5 mục, làm ĐẦU TIÊN được.
+
+### 7.4 Cấm Chọn chuẩn hoá
+**Hiện trạng (nguồn):** `limited_arena.js` (J120–J131): danh sách tướng theo kỳ do admin cấu hình, mỗi đội tối đa 5
+tướng **sở hữu**, giữ nguyên cấp/bậc/bí kíp của người chơi ⇒ người nạp vẫn mạnh hơn. Trận do engine server mô
+phỏng (`battle/pool`), quà ngày qua Thư theo tỉ lệ kim cương Đấu trường.
+
+| Lợi chuẩn hoá | Hại / hệ luỵ |
+|---|---|
+| Thắng bằng đội hình/duyên → "chế độ não" thật sự, đúng tinh thần Classic | Người nạp mất lợi thế ở chế độ này ⇒ chấp nhận (đó là mục tiêu) |
+| Server mô phỏng ⇒ chuẩn hoá CHỈ cần server (đưa bản ghi tướng đã chuẩn hoá vào engine) | Màn đội hình client vẫn hiện chỉ số THẬT của người chơi ⇒ lệch hiển thị (cần ghi chú "chỉ số chuẩn hoá") |
+| Không đụng chế độ khác | Phải cấm cả bí kíp/ngọc/đồ ⇒ đội chuẩn = skill + duyên; cần quyết cấp kỹ năng chuẩn |
+
+**Khuyến nghị:** chuẩn hoá ở server: cấp ⚙ 80, bậc ⚙ 10, kỹ năng theo bậc đó, bỏ bí kíp/ngọc/nhẫn cụ; vẫn cần
+SỞ HỮU tướng (giữ động lực sưu tập) hoặc ❓ cho dùng mọi tướng trong pool (công bằng tuyệt đối). Ghi chú trên màn
+bằng Thông báo admin, không cần client. Thử 1 kỳ, xem tỉ lệ thắng theo tướng rồi chỉnh pool.
+❓ Chốt: cần sở hữu tướng hay không; cấp/bậc chuẩn.
+
+### 7.5 Nạp không P2W
+**Hiện trạng (nguồn):** shop kim cương (price_type 2) chỉ bán rương 70014–70036 (Ninja/Thần bí/Lục Đạo, 100–1.000 KC);
+không bán trực tiếp hồn. Đòn bẩy P2W thật = **sự kiện nạp tích luỹ** (memory recharge-tier events, admin cấu
+hình) + Huy Hiệu Kage chỉ có qua đó (mục 7.2).
+
+| Lợi | Hại |
+|---|---|
+| Bán thẩm mỹ/tiện lợi không làm hỏng cân bằng | Doanh thu thấp hơn bán sức mạnh — cần battle pass + gói tháng hấp dẫn bù |
+| Người cày ở lại ⇒ server đông ⇒ người nạp có người để thắng | Phải kỷ luật khi cấu hình sự kiện nạp (dễ nới tay) |
+
+**Khuyến nghị:** quy tắc cứng cho sự kiện nạp (kiểm trong `set_recharge_tiers.py`): vật phẩm sức mạnh mỗi mốc ≤ ⚙ 2×
+lượng người cày nhận/tuần; còn lại thẩm mỹ, thể lực, vàng. Đây là thay đổi QUY TRÌNH + script, không đụng game.
+
+## 8. Thứ tự làm đề xuất (rủi ro thấp → cao)
+1. **Sửa lỗi "Sưu tập duyên không cộng"** (server, deploy) — lỗi hứa ≠ nhận.
+2. Kho offline + điểm danh bù (server + Thư).
+3. Nguồn Huy Hiệu cho người cày + trần sự kiện nạp (server + script).
+4. Cấm Chọn chuẩn hoá (server, thử 1 kỳ).
+5. Duyên ra trận (engine: cập nhật nóng + deploy), thử ở Cấm Chọn trước.
+6. Khắc chế hệ: chỉ Cấm Chọn, sau cùng, nếu số liệu ủng hộ.
+Không sửa bảng chỉ số giữa mùa.
