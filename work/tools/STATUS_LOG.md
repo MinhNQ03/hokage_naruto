@@ -139,3 +139,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 2026-11-11 T93: player_attr.avatar_frame_ids dẫn xuất từ túi 801..811 (SelectFrameView.js:26 ẩn khung Discord nếu thiếu) ⇒ khung 808 top 1 Đấu Trường Giới Hạn hiện. t93 10/0.
 - 2026-11-11 T94: rương Nhẫn cụ bể chính = merge_id, bể bảo đảm add_exp ở lượt thứ 10; 11030 mở được + thêm 130201/160201 w100 vào 52003 (người dùng xác nhận 11/11). t94 13/0. T92–T94 CHƯA deploy.
 - 2026-11-11 T96: Tháp thường đơ (đội thủ 0, ninja đứng im) — server towerLayer gửi đội thủ thiếu hp/atk ⇒ maxhp 0; nay tính bằng engine MonsterUnitGenerater.gen (J133 4,8M). t96 24/0, click: vào trận + có kết quả. Không phải lỗi gói nóng (J130 25M + J131 13,5M lan man).
+- 2026-11-11 T98: OpenTowerBox phát cả 45 dòng box_drop + hiện rows[0] (luôn Cấm-Đa Phân Thân) ⇒ bốc 1 món theo weight; đội thủ tháp 5 người (người dùng xác nhận). Haiku ~87k token. t11e 38/0, t96 36/0. Chưa deploy.
