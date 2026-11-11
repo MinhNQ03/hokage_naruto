@@ -38,10 +38,33 @@ Như ảnh mẫu: ngoài "Sưu tập" (cộng vĩnh viễn) thêm **"Ra trận"*
 - **Trần cộng dồn ⚙ 30%** cho mỗi loại chỉ số ⇒ không có đội "xếp 3 duyên là vô địch"; buộc chọn duyên phù hợp lối chơi.
 - Hệ quả: ninja cũ/rẻ (Đội 7, Làng Mưa, Konan…) có chỗ đứng vì là mảnh ghép duyên, không phải vì chỉ số.
 
-### 3.2 Khắc chế hệ ❓
-Client có 5 icon `hero_type_1..5` nhưng chưa có luật khắc chế. Đề xuất vòng 5 hệ ⚙ +15% ST lên hệ bị khắc, −10%
-khi bị khắc. ❓ hero_type 1..5 là gì trong thiết kế của bạn (Phong/Hoả/Lôi/Thổ/Thuỷ? hay vai trò)? Cần chốt
-trước khi gán. Lưu ý phân bố lệch (hệ 1 có 98 ninja, hệ 5 chỉ 13) ⇒ nếu là nguyên tố thì phải chia lại.
+### 3.2 Khắc chế hệ — PHÂN TÍCH (chưa làm; khuyến nghị: KHÔNG bật toàn game)
+**Hệ = `hero_type`** (suy từ tên ninja, người dùng xác nhận hướng 11/11): 1 Thổ (Gaara, Oonoki, Kurotsuchi, Mu,
+Deidara…), 2 Phong (Naruto, Temari, Asuma, Danzo…), 3 Hỏa (Sasuke, Itachi, Madara, Jiraiya…), 4 Thủy (Kisame,
+Zabuza, Mei, Suigetsu + nhóm hồi máu Sakura/Tsunade/Ino/Chiyo), 5 Thể (Gai, Lee, Neji, Hinata, Raikage).
+Code trận gốc KHÔNG có khắc chế (hero_type chỉ vẽ icon) ⇒ đây là cơ chế MỚI trong engine.
+
+Ninja người chơi có được (có hồn) = 105: Thổ 24 · Phong 19 · **Hỏa 33** · Thủy 16 · Thể 13.
+Hỏa chứa gần hết ninja đỉnh (6P Naruto/Madara/Obito, Kaguya, Hagoromo, Indra, Ashura, Hashirama, Minato…).
+
+Vòng đề xuất (ảnh mẫu): Hỏa → Phong → Thổ → Thủy → Hỏa, +10% ST gây ra / −8% ST nhận; Thể trung lập.
+Chênh lệch thực khi khắc: 1,10 / 0,92 ≈ **+20% lợi thế** — bằng ~2 bậc tăng trưởng ⇒ ảnh hưởng LỚN.
+
+| Lợi | Hại / hệ luỵ |
+|---|---|
+| Thủy (16, yếu) khắc Hỏa (mạnh nhất) ⇒ ninja Thủy có giá trị | **Đấu trường thủ bất đồng bộ**: người đánh thấy đội thủ rồi chọn đội khắc, người thủ không phản ứng được ⇒ ai sở hữu NHIỀU hệ (người nạp) lợi nhất ⇒ **khuếch đại P2W**, trái mục tiêu |
+| Thêm lớp chiến thuật khi xếp đội | Đội 5 người trộn hệ ⇒ hiệu ứng bị pha loãng; muốn có lợi phải xếp đội 1 hệ ⇒ **xung đột duyên** (Đội 7 = Phong + Hỏa + Thủy) và GIẢM đa dạng |
+| Boss Raid/Vĩ thú trung lập: không ảnh hưởng PvE boss | Thể trung lập: không bao giờ bị khắc ⇒ thành lựa chọn "an toàn" mặc định, hoặc vô dụng — phải cân riêng |
+| | PvE (ải, tháp): NPC hệ cố định ⇒ ép nuôi nhiều đội ⇒ cày nặng hơn |
+| | Kỹ thuật: sửa công thức ST ở client + engine server (PvP kiểm kết quả). Máy 1.0.1–1.0.4 tính khác ⇒ PvP lệch/bị báo gian lận ⇒ phải BẮT cập nhật. **Replay cũ** tính lại theo công thức mới ⇒ ra kết quả khác (cần cờ phiên bản) |
+| | Phải định nghĩa: áp cho hồi máu? khiên? sát thương theo % máu? DOT? phản đòn? — mỗi chỗ là một nguồn lỗi |
+
+**Khuyến nghị:**
+1. KHÔNG bật khắc chế toàn game (Đấu trường thường, ải, tháp) — hại > lợi, và làm P2W nặng hơn.
+2. Nếu muốn lớp chiến thuật hệ: CHỈ ở **Cấm Chọn** (hai bên chọn từ CÙNG pool, cấm/chọn công khai, chỉ số chuẩn hoá
+   ⇒ thông tin đối xứng, không phụ thuộc kho ninja), mức nhẹ ⚙ +6% / −5%, chỉ áp cho ST kỹ năng trực tiếp
+   (không hồi máu/khiên/DOT/% máu), Thể trung lập nhưng +3% máu để không vô dụng.
+3. Làm SAU duyên ra trận + trần mềm, khi đã có số liệu trận thật; bật thử 1 mùa Cấm Chọn rồi quyết.
 
 ### 3.3 Cân bằng kỹ năng theo vai trò (mẫu sheet PAIN)
 Gán mỗi ninja 1 vai: **Công chính / Công diện rộng / Đỡ đòn / Hỗ trợ-hồi / Khống chế**. Mỗi vai có
