@@ -80,7 +80,7 @@ function parseArgs(argv) {
 
 // Tệp thương hiệu nằm trong repo, pack.sh chép vào res/ của gói (BRAND_FILES trong pack.sh).
 // KHÔNG chép cả work/client/res: đó là cây tài nguyên của bản web, không phải thứ đóng trong gói.
-const BRAND_FILES = ["hokage_naruto_logo.png"];
+const BRAND_FILES = ["hokage_naruto_logo.png", "login2_btn_blue_plain.png", "login2_btn_blue.png", "login2_btn_orange.png", "login2_divider.png", "login2_emblem.png", "login2_eye_off.png", "login2_eye_on.png", "login2_icon_lock.png", "login2_icon_user.png", "login2_input.png", "login2_panel.png"];
 
 // Gói gốc theo tag deployed-x.y.z: gói nằm ở dist (PACK_OUT) — không có thì báo cách tạo.
 function resolveBaseTag(tag, distDir) {

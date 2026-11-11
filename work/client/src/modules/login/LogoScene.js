@@ -51,11 +51,6 @@ var LogoLayer = cc.Layer.extend({
         Cache.isUseSdk = false;
         Cache.currentSdkName = null;
         this._login_sprite.setVisible(true);
-
-        var qstart = NumUnit.initButtonUI(UiRes.button_big_up, UiRes.button_big_down, this.quickStart, this);
-        this.addChild(qstart);
-        qstart.setPosition(WINSIZE.width * (1 / 2), 80);
-        NumUnit.initLabelYellow(qstart.x, qstart.y, this, 30, LANSTR.quickstart || "Quick Start");
     },
 
     /**
@@ -141,153 +136,152 @@ var LogoLayer = cc.Layer.extend({
         this.addChild(this._logup_sprite);
         this._logup_sprite.setVisible(false);
 
-        NumUnit.initImage(bg.x, bg.y, LandingRes.kuang_landing, this._login_sprite);
-        NumUnit.initImage(bg.x, bg.y + 190, "res/hokage_naruto_logo.png", this._login_sprite);
-        //        NumUnit.initImage(bg.x - 320, bg.y - 40, LandingRes.landing_naruto, this);
-        //        NumUnit.initImage(bg.x + 330, bg.y - 60, LandingRes.landing_zuozu, this);
+        // UI mới (asset người dùng gửi 11/11): chỉ đổi giao diện, giữ nguyên EditBox/handler/khoá localStorage.
+        this._buildLoginV2(bg);
+    },
 
-        // 注册
-        var btn_signup = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onSignup, this);
-        btn_signup.setPosition(this.size.width / 2 - 100, this.size.height / 2 - 110);
-        NumUnit.initLabelWithStrParser(btn_signup.width / 2, btn_signup.height / 2, btn_signup, LANSTR.reg, null, null, null, 0, 0, null, null, gameColor.btn_yellow, 3);
+    /** Ảnh login2_* đặt theo bề rộng thiết kế (px, thiết kế cao 640). */
+    // Bề rộng gốc của từng ảnh (px): texture nạp bất đồng bộ nên không đọc được contentSize lúc dựng.
+    _V2W: { "login2_btn_blue.png": 540, "login2_btn_blue_plain.png": 540, "login2_btn_orange.png": 540, "login2_divider.png": 700, "login2_emblem.png": 640, "login2_eye_off.png": 72, "login2_eye_on.png": 72, "login2_icon_lock.png": 96, "login2_icon_user.png": 96, "login2_input.png": 460, "login2_panel.png": 700 },
+    _V2H: { "login2_btn_blue.png": 137, "login2_btn_blue_plain.png": 137, "login2_btn_orange.png": 122, "login2_divider.png": 52, "login2_emblem.png": 233, "login2_eye_off.png": 72, "login2_eye_on.png": 72, "login2_icon_lock.png": 94, "login2_icon_user.png": 96, "login2_input.png": 96, "login2_panel.png": 330 },
 
-        // 立即登录
-        var btn_signin = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onSignin, this);
-        btn_signin.setPosition(this.size.width / 2 + 100, btn_signup.y);
-        NumUnit.initLabelWithStrParser(btn_signin.width / 2, btn_signin.height / 2, btn_signin, LANSTR.login, null, null, null, 0, 0, null, null, gameColor.btn_yellow, 3);
+    _v2Btn: function(file, w, cb) {
+        cb = cb || function() {};
+        var r = cc.rect(0, 0, this._V2W[file], this._V2H[file]);
+        var it = new cc.MenuItemSprite(cc.Sprite.create("res/" + file, r), cc.Sprite.create("res/" + file, r), cb, this);
+        it.setScale(w / this._V2W[file]);
+        return it;
+    },
 
-        // 账号
-        var name_bg = NumUnit.initImage(this.size.width / 2 + 25, this.size.height / 2 + 67, LandingRes.kuang_landing_text, this._login_sprite);
-        //        var id_txt = NumUnit.initLabel(this.size.width/2 - 100, name_bg.y, this, 30, "账号：", cc.color.WHITE);
-        this._nameTxt = cc.EditBox.create(cc.size(150, 50), cc.Scale9Sprite.create(res.Touming_png));
-        this._nameTxt.setPlaceholderFont(font.font_name, 24);
+    _v2Img: function(parent, file, x, y, w) {
+        var s = cc.Sprite.create("res/" + file, cc.rect(0, 0, this._V2W[file], this._V2H[file]));
+        s.setPosition(x, y);
+        s.setScale(w / this._V2W[file]);
+        parent.addChild(s);
+        return s;
+    },
+
+    _v2Label: function(parent, str, x, y, size, anchorX, color) {
+        var l = cc.LabelTTF.create(str, font.font_name, size);
+        l.setAnchorPoint(anchorX === undefined ? 0.5 : anchorX, 0.5);
+        l.setFontFillColor(color || cc.color(255, 240, 205));
+        l.enableStroke(cc.color(35, 18, 0), 2);
+        l.setPosition(x, y);
+        parent.addChild(l);
+        return l;
+    },
+
+    /** Một hàng [icon tròn + nhãn + khung nhập]; trả về {x, y} của khung nhập để đặt EditBox. */
+    _v2Row: function(parent, icon, label, y, inW) {
+        var cx = this.size.width / 2;
+        this._v2Img(parent, icon, cx - 190, y, 46);
+        this._v2Label(parent, label, cx - 156, y, 20, 0);
+        var ix = cx + 78;
+        this._v2Img(parent, "login2_input.png", ix, y, inW);
+        return { x: ix, y: y };
+    },
+
+    _v2Edit: function(parent, row, w) {
+        var eb = cc.EditBox.create(cc.size(w, 46), cc.Scale9Sprite.create(res.Touming_png));
+        eb.setPlaceholderFont(font.font_name, 22);
+        eb.setFont(font.font_name, 26);
+        eb.x = row.x - 6;
+        eb.y = row.y;
+        eb.setDelegate(this);
+        parent.addChild(eb);
+        return eb;
+    },
+
+    _buildLoginV2: function(bg) {
+        var W = this.size.width, cx = W / 2, cy = this.size.height / 2;
+        var L = this._login_sprite, G = this._logup_sprite;
+
+        // Logo: chữ HOKAGE NARUTO (ảnh cũ) đè lên huy hiệu mới.
+        [L, G].forEach(function(p) {
+            this._v2Img(p, "login2_emblem.png", cx, cy + 198, 440);
+            NumUnit.initImage(cx, cy + 198, "res/hokage_naruto_logo.png", p);
+        }, this);
+
+        // ===== MÀN ĐĂNG NHẬP =====
+        this._v2Img(L, "login2_panel.png", cx, cy + 10, 500);
+        var r1 = this._v2Row(L, "login2_icon_user.png", "Tài khoản", cy + 52, 275);
+        var r2 = this._v2Row(L, "login2_icon_lock.png", "Mật khẩu", cy - 14, 275);
+
+        this._nameTxt = this._v2Edit(L, r1, 235);
         this._nameTxt.setPlaceHolder(LANSTR.charlim4);
-        this._nameTxt.x = this.size.width / 2 + 20;
-        this._nameTxt.y = name_bg.y;
-        this._nameTxt.setDelegate(this);
-        //        this._nameTxt.setMaxLength(12);
-        this._login_sprite.addChild(this._nameTxt);
-        //        this._nameTxt = ccui.TextField.create();
-        //        this._nameTxt.setMaxLengthEnabled(true);
-        //        this._nameTxt.setMaxLength(12);
-        //        this._nameTxt.setTouchEnabled(true);
-        //        this._nameTxt.fontName = "Arial";
-        //        this._nameTxt.fontSize = 30;
-        //        this._nameTxt.placeHolder = "4-12位字符";
-        //        this._nameTxt.x = this.size.width/2 + 10;
-        //        this._nameTxt.y = name_bg.y;
-        //        this._nameTxt.addEventListenerTextField(this.nameTextFieldEvent, this);
-        //        this.addChild(this._nameTxt);
-
-        // 密码
-        var num_bg = NumUnit.initImage(name_bg.x, name_bg.y - 70, LandingRes.kuang_landing_text, this._login_sprite);
-        //        var num_txt = NumUnit.initLabel(id_txt.x, num_bg.y, this, 30, "密码：", cc.color.WHITE);
-        this._numberTxt = cc.EditBox.create(cc.size(230, 50), cc.Scale9Sprite.create(res.Touming_png));
-        this._numberTxt.setPlaceholderFont(font.font_name, 24);
+        this._numberTxt = this._v2Edit(L, r2, 195);
         this._numberTxt.setPlaceHolder(LANSTR.charlim6);
         this._numberTxt.setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
-        this._numberTxt.x = this.size.width / 2 + 60;
-        this._numberTxt.y = num_bg.y;
-        this._numberTxt.setDelegate(this);
         this._numberTxt.setMaxLength(-1);
-        //        this._numberTxt.setMaxLength(30);
-        this._login_sprite.addChild(this._numberTxt);
-        //        this._numberTxt = ccui.TextField.create();
-        //        this._numberTxt.setMaxLengthEnabled(true);
-        //        this._numberTxt.setMaxLength(16);
-        //        this._numberTxt.setTouchEnabled(true);
-        //        this._numberTxt.fontName = "Arial";
-        //        this._numberTxt.fontSize = 30;
-        //        this._numberTxt.placeHolder = "6-16位字符";
-        //        this._numberTxt.x = this.size.width/2 + 50;
-        //        this._numberTxt.y = num_bg.y;
-        //        this._numberTxt.addEventListenerTextField(this.numTextFieldEvent, this);
-        //        this.addChild(this._numberTxt);
+        this._numberTxt.x -= 20;
 
-        // 获取本地帐号密码
-        if (cc.sys.localStorage.getItem("text"))
-        {
-            this._nameTxt.setString(cc.sys.localStorage.getItem("text"));
-        }
+        // Con mắt: ẩn/hiện mật khẩu
+        var eyeOff = this._v2Btn("login2_eye_off.png", 40);
+        var eyeOn = this._v2Btn("login2_eye_on.png", 40);
+        var self = this;
+        this._pwdShown = false;
+        this._eyeToggle = new cc.MenuItemToggle(eyeOff, eyeOn, function() {
+            self._pwdShown = !self._pwdShown;
+            self._numberTxt.setInputFlag(self._pwdShown ? cc.EDITBOX_INPUT_FLAG_SENSITIVE : cc.EDITBOX_INPUT_FLAG_PASSWORD);
+        });
+        this._eyeToggle.setContentSize(40, 40);
+        this._eyeToggle.setPosition(r2.x + 275 / 2 - 26, r2.y);
 
-        if (cc.sys.localStorage.getItem("password"))
-        {
-            this._numberTxt.setString(cc.sys.localStorage.getItem("password"));
-        }
+        // Lấy tài khoản/mật khẩu đã lưu
+        if (cc.sys.localStorage.getItem("text")) this._nameTxt.setString(cc.sys.localStorage.getItem("text"));
+        if (cc.sys.localStorage.getItem("password")) this._numberTxt.setString(cc.sys.localStorage.getItem("password"));
 
+        this._v2Img(L, "login2_divider.png", cx, cy - 66, 340);
 
+        var btn_signin = this._v2Btn("login2_btn_orange.png", 340, this.onSignin);
+        btn_signin.setPosition(cx, cy - 152);
+        this._v2Label(btn_signin, "Đăng nhập", this._V2W["login2_btn_orange.png"] * 0.58, this._V2H["login2_btn_orange.png"] / 2, 52);
+        var btn_signup = this._v2Btn("login2_btn_blue.png", 290, this.onSignup);
+        btn_signup.setPosition(cx, cy - 226);
+        this._v2Label(btn_signup, "Đăng ký", this._V2W["login2_btn_blue.png"] * 0.58, this._V2H["login2_btn_blue.png"] / 2, 52);
 
-        this._nameTxt.setFont(font.font_name, 30);
-        this._numberTxt.setFont(font.font_name, 30);
+        // "Bắt đầu ngay" giữa hai nửa đường kẻ (hành vi cũ: quickStart)
+        var half = function(left, x) {
+            var s = cc.Sprite.create("res/login2_divider.png", left ? cc.rect(0, 0, 270, 52) : cc.rect(430, 0, 270, 52));
+            s.setScale(0.5);
+            s.setPosition(x, cy - 292);
+            L.addChild(s);
+        };
+        half(true, cx - 135 - 58);
+        half(false, cx + 135 + 58);
+        var ql = cc.LabelTTF.create(LANSTR.quickstart || "Quick Start", font.font_name, 26);
+        ql.setFontFillColor(cc.color(255, 240, 205));
+        ql.enableStroke(cc.color(35, 18, 0), 2);
+        var qitem = new cc.MenuItemLabel(ql, this.quickStart, this);
+        qitem.setPosition(cx, cy - 292);
 
-        // 账号下拉
-        //        var btn_down = new cc.MenuItemImage(LandingRes.button_xiaola_up, LandingRes.button_xiaola_down, this.onShowId, this);
-        //        btn_down.setPosition(name_bg.x + 105, name_bg.y);
-
-        var menu = cc.Menu.create(btn_signup, btn_signin);
+        var menu = cc.Menu.create(this._eyeToggle, btn_signin, btn_signup, qitem);
         menu.setPosition(0, 0);
-        this._login_sprite.addChild(menu);
+        L.addChild(menu);
 
-        ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        // ===== POPUP ĐĂNG KÝ =====
+        this._v2Img(G, "login2_panel.png", cx, cy + 10, 500);
+        var g1 = this._v2Row(G, "login2_icon_user.png", "Tài khoản", cy + 68, 275);
+        var g2 = this._v2Row(G, "login2_icon_lock.png", "Mật khẩu", cy + 6, 275);
+        var g3 = this._v2Row(G, "login2_icon_lock.png", "Xác nhận", cy - 56, 275);
+        this._nameTxt_logup = this._v2Edit(G, g1, 235);
+        this._numberTxt_logup = this._v2Edit(G, g2, 235);
+        this._numberTxt_sure = this._v2Edit(G, g3, 235);
+        [[this._nameTxt_logup, 0], [this._numberTxt_logup, 1], [this._numberTxt_sure, 1]].forEach(function(a) {
+            a[0].setPlaceHolder(a[1] ? LANSTR.charlim6 : LANSTR.charlim4);
+            if (a[1]) a[0].setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
+            a[0].setMaxLength(30);
+        });
 
-        NumUnit.initImage(this.size.width / 2, this.size.height / 2, LandingRes.kuang_login, this._logup_sprite);
-        // 账号
-        var name_bg_logup = NumUnit.initImage(this.size.width / 2 + 25, this.size.height / 2 + 120, LandingRes.kuang_landing_text, this._logup_sprite);
-        //        var id_txt = NumUnit.initLabel(this.size.width/2 - 100, name_bg_logup.y, this, 30, "账号：", cc.color.WHITE);
-        //this._nameTxt_logup = cc.EditBox.create(cc.size(150, 50), cc.Scale9Sprite.createWithSpriteFrameName(LandingRes.kuang_landing_text, cc.rect(15, 15, 10, 10)));
-        this._nameTxt_logup = cc.EditBox.create(cc.size(150, 50), cc.Scale9Sprite.create(res.Touming_png));
-        this._nameTxt_logup.setPlaceholderFont(font.font_name, 24);
-        this._nameTxt_logup.setPlaceHolder(LANSTR.charlim4);
-        this._nameTxt_logup.x = this.size.width / 2 + 20;
-        this._nameTxt_logup.y = name_bg_logup.y;
-        this._nameTxt_logup.setDelegate(this);
-        this._nameTxt_logup.setMaxLength(30);
-        this._logup_sprite.addChild(this._nameTxt_logup);
-
-        // 密码
-        var num_bg = NumUnit.initImage(name_bg_logup.x, name_bg_logup.y - 65, LandingRes.kuang_landing_text, this._logup_sprite);
-        //        var num_txt = NumUnit.initLabel(id_txt.x, num_bg.y, this, 30, "密码：", cc.color.WHITE);
-        this._numberTxt_logup = cc.EditBox.create(cc.size(230, 50), cc.Scale9Sprite.create(res.Touming_png));
-        this._numberTxt_logup.setPlaceholderFont(font.font_name, 24);
-        this._numberTxt_logup.setPlaceHolder(LANSTR.charlim6);
-        this._numberTxt_logup.setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
-        this._numberTxt_logup.x = this.size.width / 2 + 60;
-        this._numberTxt_logup.y = num_bg.y;
-        this._numberTxt_logup.setDelegate(this);
-        this._numberTxt_logup.setMaxLength(30);
-        this._logup_sprite.addChild(this._numberTxt_logup);
-
-        // 确认 — nhãn vẽ bằng chữ, KHÔNG dùng ảnh `sure_txt` trong atlas (ảnh đó là chữ Trung
-        // "确认密码" đóng cứng, không sửa được atlas ở work/decoded): #110.
-        NumUnit.initLabel(name_bg_logup.x - 165, name_bg_logup.y - 130, this._logup_sprite, 30, "Xác nhận:", cc.color.WHITE);
-        var sure_bg = NumUnit.initImage(name_bg_logup.x, name_bg_logup.y - 130, LandingRes.kuang_landing_text, this._logup_sprite);
-        this._numberTxt_sure = cc.EditBox.create(cc.size(230, 50), cc.Scale9Sprite.create(res.Touming_png));
-        this._numberTxt_sure.setPlaceholderFont(font.font_name, 24);
-        this._numberTxt_sure.setPlaceHolder(LANSTR.charlim6);
-        this._numberTxt_sure.setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
-        this._numberTxt_sure.x = this.size.width / 2 + 60;
-        this._numberTxt_sure.y = sure_bg.y;
-        this._numberTxt_sure.setDelegate(this);
-        this._numberTxt_sure.setMaxLength(30);
-        this._logup_sprite.addChild(this._numberTxt_sure);
-
-        this._nameTxt_logup.setFont(font.font_name, 30);
-        this._numberTxt_logup.setFont(font.font_name, 30);
-        this._numberTxt_sure.setFont(font.font_name, 30);
-
-        // 确认
-        var btn_sure = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onSure, this);
-        btn_sure.setPosition(this.size.width / 2 + 100, this.size.height / 2 - 110);
-        NumUnit.initLabelYellow(btn_sure.width / 2, btn_sure.height / 2, btn_sure, 30, LANSTR.confirm);
-
-        // 取消
-        var btn_cancel = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onCancel, this);
-        btn_cancel.setPosition(this.size.width / 2 - 100, btn_sure.y);
-        NumUnit.initLabelYellow(btn_cancel.width / 2, btn_cancel.height / 2, btn_cancel, 30, LANSTR.cancel);
-
+        var btn_sure = this._v2Btn("login2_btn_orange.png", 250, this.onSure);
+        btn_sure.setPosition(cx + 135, cy - 168);
+        this._v2Label(btn_sure, LANSTR.confirm, this._V2W["login2_btn_orange.png"] * 0.58, this._V2H["login2_btn_orange.png"] / 2, 52);
+        var btn_cancel = this._v2Btn("login2_btn_blue_plain.png", 250, this.onCancel);
+        btn_cancel.setPosition(cx - 135, cy - 168);
+        this._v2Label(btn_cancel, LANSTR.cancel, this._V2W["login2_btn_blue_plain.png"] * 0.5, this._V2H["login2_btn_blue_plain.png"] / 2, 52);
         var menu_logup = cc.Menu.create(btn_sure, btn_cancel);
         menu_logup.setPosition(0, 0);
-        this._logup_sprite.addChild(menu_logup);
+        G.addChild(menu_logup);
     },
 
 
