@@ -501,6 +501,14 @@ wss.on("connection", (ws, req) => {
       const outStr = JSON.stringify(fuzzShape(out, name));
       ws.send(outStr);
       if (name === "PlayerInfo") ws._ready = true;
+      // T141: client Player.rander (bản cũ) không chép avatar_frame_ids từ PlayerInfo ⇒ màn Đổi khung ẩn 801..811
+      // ở lần mở ĐẦU (J139). Sau PlayerInfo ĐẦU của mỗi lần đăng nhập, đẩy một PlayerAttr đủ trường (kể cả
+      // avatar_frame_ids) để mọi bản client đều khớp. Đẩy SAU reply nên không ghi đè PlayerInfo; một lần/đăng nhập.
+      if (name === "PlayerInfo" && !ws._infoAttrSent && connState.attr) {
+        ws._infoAttrSent = true;
+        ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
+        nPush++;
+      }
       const attrNow = JSON.stringify(connState.attr);
       // First snapshot (ws._lastAttr === null) is recorded without a push, matching the old mock:
       // the client reads its starting values from PlayerInfo itself, so nothing is pushed yet.
@@ -728,6 +736,7 @@ async function handleLogin(ws, params) {
     const returning = S.hasPlayed(id);
     S.markPlayed(id);
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
+    ws._infoAttrSent = false; // T141: mỗi lần đăng nhập được đẩy PlayerAttr sau PlayerInfo đầu tiên một lần
     lap("send");
     // #107: "Thử lại" của client chỉ gửi lại Login (LoginLogic.reLogin), không lặp chuỗi
     // PlayerInfo → BagInfo → ... Lần đầu client tự lấy state, nên một Login THỨ HAI phải nhận đủ
