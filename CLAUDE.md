@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: T92–T94 (thư liên server trống quà, rương x10, khung 808, bể rương Nhẫn cụ) đã gộp master 9be21343, CHƯA deploy (chỉ server). T96 Tháp thường trên điện thoại: vào trận đứng im, không có đội thủ (Chrome không bị) — nghi gói nóng 1.0.6.7 thiếu file phụ thuộc; job J131 đang dựng bản 1.0.5+nóng để tái hiện. Lỗi mạng buổi tối chờ log VPS.
+- Đang làm: T92–T94 + T96 (thư liên server, rương, khung 808, bể rương, tháp thường đơ) gộp master 9030af69, CHỜ người dùng deploy VPS (chỉ server). Tiếp: J132 công cụ bản giống điện thoại. Lỗi mạng buổi tối chờ log VPS.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
