@@ -58,6 +58,13 @@ while kill -0 $npid 2>/dev/null; do
     over=1; echo "VƯỢT NGÂN SÁCH: $used/$budget token, $calls lần gọi, ngữ cảnh max $mx ⇒ dừng job" >> "$out/$label.err"
     killall_cwd; break
   fi
+  # 2026-11-11 người dùng: job phải dùng codebase-memory (J134/J135 gọi MCP 0 lần, toàn grep). Quá 15 lần gọi mà
+  # chưa có lần MCP nào ⇒ dừng "KHÔNG DÙNG MCP" (wrapper không chạy lại).
+  mcp=$(grep -cE 'search_code|search_graph|get_code_snippet|get_file_outline|trace_path|query_graph' "$out/$label.err" 2>/dev/null); mcp=${mcp:-0}
+  if [ "${calls:-0}" -ge 15 ] && [ "$mcp" -eq 0 ]; then
+    over=1; echo "KHÔNG DÙNG MCP: $calls lần gọi, 0 lần codebase-memory ⇒ dừng job" >> "$out/$label.err"
+    killall_cwd; break
+  fi
   if [ "$used" -ge $((budget / 2)) ] && ! progress; then
     over=1; echo "KHÔNG TIẾN TRIỂN: $used/$budget token (quá nửa trần) mà chưa đổi code/test ⇒ dừng, hỏi người dùng" >> "$out/$label.err"
     killall_cwd; break
