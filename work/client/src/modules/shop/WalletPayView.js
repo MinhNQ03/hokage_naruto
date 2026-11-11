@@ -16,10 +16,33 @@ function walletBalanceText() {
 // Bàn phím/Sao chép: chỉ bật nút khi engine THẬT SỰ có clipboard.
 // • Trình duyệt: execCommand trên textarea ẩn (cocos2d-html5 không có API clipboard riêng).
 // • Android native (J143): app có lớp org.cocos2dx.javascript.ClipHelper (dex kèm gói) — gọi qua
-//   jsb.reflection. Gói CŨ chưa có lớp này nhận cùng file JS qua cập nhật nóng: callStaticMethod ném
-//   lỗi ⇒ try/catch trả false, giữ nguyên cách cũ (ẩn nút, chép tay). iOS: engine không có clipboard ⇒ chép tay.
+//   jsb.reflection, CHỈ KHI gói đã cài ≥ 1.0.7 (gói cũ không có lớp này; JSB có thể để lại lỗi JNI
+//   treo dù try/catch ⇒ không gọi). Gói cũ nhận cùng file JS qua cập nhật nóng ⇒ chép tay như cũ.
+//   iOS: engine không có clipboard ⇒ chép tay.
 var WalletClipboard = {
     _androidOk: null,
+    CLIPHELPER_MIN_PKG: [1, 0, 7],
+
+    // Phiên bản GÓI (versionName = res/project.manifest trong APK, pack.sh ghi = PACK_VERSION),
+    // KHÔNG phải bản cập nhật nóng (hf_<lang>/project.manifest). Không đọc được ⇒ null.
+    packageVersion: function() {
+        try {
+            var pkg = (typeof HotfixFS !== "undefined") ? HotfixFS.readJson("res/project.manifest") : null;
+            return pkg && typeof pkg.version === "string" ? pkg.version : null;
+        } catch (e) { return null; }
+    },
+
+    // So số theo từng phần (1.0.10 > 1.0.7). Chuỗi lạ/không đọc được ⇒ false (không probe).
+    packageHasHelper: function() {
+        var v = this.packageVersion();
+        if (!v || !/^\d+(\.\d+)*$/.test(v)) return false;
+        var a = v.split("."), b = this.CLIPHELPER_MIN_PKG;
+        for (var i = 0; i < b.length; i++) {
+            var x = parseInt(a[i] || "0", 10);
+            if (x !== b[i]) return x > b[i];
+        }
+        return true;
+    },
 
     androidHelper: function() {
         try {
@@ -33,7 +56,7 @@ var WalletClipboard = {
     androidOk: function() {
         if (this._androidOk === null) {
             this._androidOk = false;
-            if (this.androidHelper()) {
+            if (this.androidHelper() && this.packageHasHelper()) {
                 try {
                     this._androidOk = !!jsb.reflection.callStaticMethod(
                         "org/cocos2dx/javascript/ClipHelper", "ok", "()Z");

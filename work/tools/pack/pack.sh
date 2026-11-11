@@ -3,7 +3,7 @@
 #
 #   NINJA_SERVER=<ip-hoặc-tên-miền>:8899 bash work/tools/pack/pack.sh [apk|ipa|all]
 #
-# Biến môi trường: PACK_VERSION (mặc định 1.0.1), PACK_APP_NAME (tên dưới icon), PACK_SRC_ROOT (nơi có 2 gói mẫu),
+# Biến môi trường: PACK_VERSION (mặc định 1.0.7), PACK_APP_NAME (tên dưới icon), PACK_SRC_ROOT (nơi có 2 gói mẫu),
 #   PACK_OUT (thư mục ra, mặc định <PACK_SRC_ROOT>/dist), PACK_APP_ID (mã định danh app, mặc định vn.hokagenaruto.game).
 #
 # Đầu vào (KHÔNG sửa): ban_test_anbdroid.apk, ban_test_ios.ipa ở thư mục gốc dự án.
@@ -30,7 +30,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 SRC_ROOT=${PACK_SRC_ROOT:-$ROOT}                # nơi có 2 gói mẫu (worktree không có → trỏ về repo chính)
 WHAT=${1:-all}
-VER=${PACK_VERSION:-1.0.1}
+VER=${PACK_VERSION:-1.0.7}
 APP_NAME=${PACK_APP_NAME:-Hokage Naruto}   # tên hiện dưới icon
 APP_ID=${PACK_APP_ID:-vn.hokagenaruto.game} # mã định danh app (iOS bundle id / Android package name)
 ORIG_ID="com.shinobisaga.game"             # mã của game GỐC trong 2 gói mẫu — gói ra KHÔNG được còn mã này
