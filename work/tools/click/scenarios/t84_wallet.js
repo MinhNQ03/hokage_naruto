@@ -3,6 +3,7 @@
 //   node work/tools/click/scenarios/t84_wallet.js --slot 7 --fresh
 const path = require("path");
 const lib = require("../lib");
+const act = require("../act");
 const openMod = require("../open");
 const common = require("./common");
 
@@ -35,6 +36,13 @@ const common = require("./common");
   result.check("có nội dung CK NR + id tài khoản thật", nrOk, nr + " | editbox=" + JSON.stringify(ebs) + " | " + lab.join(" | ").slice(0, 200));
   result.check("có số tiền cần CK", has("30.000"), "");
   result.check("có câu hướng dẫn", has("chụp ảnh gửi admin"), "");
+
+  // J143: web PHẢI giữ nút Sao chép (đường execCommand) — nhánh native Android không được làm mất.
+  const copy = await act.click(c, "Sao chép nội dung", { wait: 800, shot: path.join(shots, "copy_web.png") });
+  result.check("web còn nút Sao chép + bấm được", copy.ok && copy.reaction !== "dead", copy.reaction || copy.why);
+  const after = await lib.labels(c);
+  result.check("web báo Đã sao chép (execCommand)",
+    after.some((t) => String(t).indexOf("Đã sao chép") >= 0), after.join(" | ").slice(0, 160));
 
   await lib.shot(c, path.join(lib.DIR, "logs", String(c.slot), "t84_wallet.png"));
   result.check("không lỗi JS/listener", (await common.problems(c)).length === 0);
