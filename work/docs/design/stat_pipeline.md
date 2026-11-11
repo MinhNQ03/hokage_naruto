@@ -14,6 +14,8 @@ Luật: bản ghi DB = chỉ số gốc; phần theo chủ (duyên, VIP, hệ s�
 | Đầu ra | Chỗ | Chủ |
 |---|---|---|
 | Push Hero của mình | state.js:158 pushHero, state.js:515 syncFriendship | current |
+| Lệnh GetHeros/Hero (z_seed_heroes.js heroView) | z_seed_heroes.js heroView | current |
+| Push Hero khi bận/rảnh đổi (zz_modes.js pushHeroBusy) | zz_modes.js:404 | current |
 | Toàn bộ state lúc đăng nhập | index.js:574 sendFullState | current |
 | Đội PvP người chơi (đấu trường, Lôi Đài, liên server, boss LSV, đấu trường giới hạn) | `snapshotTeam(recs, secrets, owner)` hero_snapshot.js:239 ← zz_arena.js:64,141,334 · dark_arena.js:332,376,382,525,526,808 · cross_arena.js:200,260,269,640 · cs_boss.js:281 · limited_arena.js:322 | chủ đội (DB) |
 | Lính thuê bang | zzz_guild_hires.js:31-32,111 | người phái |

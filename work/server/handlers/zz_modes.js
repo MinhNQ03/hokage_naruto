@@ -401,7 +401,9 @@ function pushHeroBusy(heroIds) {
     const id = Number(raw);
     const h = S.heroes[id];
     if (!h) continue;
-    S.push("Hero", { hero: Object.assign({}, h, { status: BUSY.statusOf(id, sets) }) });
+    // #163b: đúng cách state.js pushHero (refreshStats + duyên của chủ) — push này ghi đè Hero ở client
+    const view = S.tfSelected(S.withFriendship(S.refreshStats(Object.assign({}, h)), S.getState()));
+    S.push("Hero", { hero: Object.assign(view, { status: BUSY.statusOf(id, sets) }) });
   }
 }
 // Cứ điểm của NPC (server thật: người chơi khác đang offline). Ba loại Làng/Cảng/Rừng và cấp đội lấy

@@ -252,6 +252,31 @@ function verify(heroes, heroesWant, items, vip, label) {
     Number(foeH.hp) === baseOf(10020, 30, 12).hp + bWant.hp && bWant.hp !== aWant.hp,
     "hp=" + foeH.hp + " cần " + (baseOf(10020, 30, 12).hp + bWant.hp));
 
+  // (j) #163b: GetHeros / Hero (màn thông tin ninja) trả CÙNG hp có duyên như login push; ninja ngoài nhóm giữ gốc.
+  const inGroup = new Set(CONF.friendship.flatMap((f) => String(f.heros || "").split("/").filter(Boolean).map(Number)));
+  const loner = Object.keys(QROW).map((k) => Number(k.split(":")[0])).find((id) => !inGroup.has(id));
+  const jTeam = Object.assign({}, team, { [loner]: heroRec(loner, 3) });
+  await setData(cid, Object.keys(jTeam).map((k) => jTeam[k]), {}, 0);
+  const jc = await openAs(A);
+  const gh = await jc.ask("GetHeros", []);
+  const hv = await jc.ask("Hero", [10020]);
+  const lv = await jc.ask("Hero", [loner]);
+  jc.close();
+  await H.sleep(200);
+  const jWant = baseOf(10020, 30, 3).hp + wantBonus(jTeam, {}, 0).hp;
+  const ghHeros = (gh && gh.data && gh.data.heros) || {};
+  check("(j) GetHeros: hp ninja nhóm = gốc + duyên (" + jWant + ")", Number((ghHeros[10020] || {}).hp) === jWant,
+    "hp=" + (ghHeros[10020] || {}).hp);
+  check("(j) Hero: hp ninja nhóm = gốc + duyên (" + jWant + ")", Number(((hv && hv.data && hv.data.hero) || {}).hp) === jWant,
+    "hp=" + ((hv && hv.data && hv.data.hero) || {}).hp);
+  // Ninja ngoài nhóm: GetHeros/Hero phải bằng đúng bản login push (cùng một đường tính, không cộng thêm).
+  const lp = (await relogin(A)).heroes[loner] || {};
+  const lvHero = (lv && lv.data && lv.data.hero) || {};
+  check("(j) ninja ngoài nhóm (" + loner + "): Hero = login push", Number(lvHero.hp) === Number(lp.hp) && Number(lp.hp) > 0,
+    "Hero=" + lvHero.hp + " login=" + lp.hp);
+  check("(j) ninja ngoài nhóm (" + loner + "): GetHeros = login push", Number((ghHeros[loner] || {}).hp) === Number(lp.hp),
+    "GetHeros=" + (ghHeros[loner] || {}).hp + " login=" + lp.hp);
+
   await H.stopMock();
   await H.finish();
 })().catch((e) => { console.error(e && e.stack || e); process.exit(1); });

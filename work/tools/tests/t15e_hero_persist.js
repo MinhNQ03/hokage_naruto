@@ -65,6 +65,15 @@ function stable(v) {
   return JSON.stringify(v);
 }
 
+// #163b: GetHeros trả chỉ số CÓ duyên của chủ (khác DB giữ chỉ số gốc) ⇒ so khớp bản ghi bỏ 5 chỉ số này.
+const STAT_KEYS = ["hp", "atk", "mp", "def", "mp_def"];
+function dropStats(v) {
+  if (!v || typeof v !== "object") return v;
+  const o = Object.assign({}, v);
+  for (const k of STAT_KEYS) delete o[k];
+  return o;
+}
+
 // ---------- điều khiển mock ----------
 function httpCall(method, urlPath) {
   return new Promise((res) => {
@@ -538,7 +547,7 @@ async function runCase(c, spec) {
   const heroBefore = before.heroes[spec.hero];
   if (!spec.needNewHero) {
     check(!!heroBefore, label + " — có bản ghi ninja " + spec.hero + " trước lệnh");
-    const ramDbOk = dbBefore[spec.hero] && stable(dbBefore[spec.hero]) === stable(heroBefore);
+    const ramDbOk = dbBefore[spec.hero] && stable(dropStats(dbBefore[spec.hero])) === stable(dropStats(heroBefore));
     check(ramDbOk, label + " — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)");
   }
 
@@ -569,7 +578,7 @@ async function runCase(c, spec) {
     check(spec.expect(heroBefore, heroAfter), label + " — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)");
   }
   // 3. DB == RAM
-  const dbSame = heroAfter && dbAfter[spec.hero] && stable(dbAfter[spec.hero]) === stable(heroAfter);
+  const dbSame = heroAfter && dbAfter[spec.hero] && stable(dropStats(dbAfter[spec.hero])) === stable(dropStats(heroAfter));
   check(!!dbSame, label + " — dòng character_heroes trong DB khớp RAM sau khi Login lại"
     + (dbSame || !heroAfter ? "" : " (DB: " + stable(dbAfter[spec.hero]).slice(0, 120) + " · RAM: " + stable(heroAfter).slice(0, 120) + ")"));
   // 4. vật liệu đã trừ, không hoàn lại
