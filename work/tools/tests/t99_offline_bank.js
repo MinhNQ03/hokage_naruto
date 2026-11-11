@@ -61,6 +61,17 @@ const H = new Harness({
 const pg = (text, params) => sql(text, params, H.schema);
 const bankMails = async () => Number((await pg("SELECT count(*)::int AS n FROM mail WHERE character_id = $1 " +
   "AND params->>'intro' LIKE 'Kho dự trữ%'", [cid]))[0].n);
+// J142: intro mà CLIENT thật nhận (MessageInfo → `params.intro` của thư kho) — đúng cái popup vẽ.
+const clientBankIntro = async () => {
+  const r = await conn.ask("MessageInfo", [], 8000);
+  for (const m of ((r.data && r.data.messages) || [])) {
+    try {
+      const p = JSON.parse(m.params || "{}");
+      if (String(p.kind || "").startsWith("sp_bank") && p.intro) return String(p.intro);
+    } catch (e) { /* params hỏng: bỏ qua */ }
+  }
+  return "";
+};
 const mailIntro = async () => {
   const r = await pg("SELECT params->>'intro' AS intro FROM mail WHERE character_id = $1 " +
     "AND params->>'intro' LIKE 'Kho dự trữ%' ORDER BY id DESC LIMIT 1", [cid]);
@@ -167,6 +178,10 @@ const restart = async (seconds) => {
     const introA = await mailIntro();
     check(introA === "Kho dự trữ: +" + (wantSpA - 220) + " thể lực, +" + (wantLeftA - maxSkill) + " điểm kỹ năng",
       "(a) nội dung thư: " + introA);
+    // J142: popup thư KHÔNG có quà dùng đúng `params.intro` client nhận được (MailReward.js:47) — phải
+    // là câu CÓ SỐ, không bị server ghi đè bằng title/body (ảnh người dùng 11/11: chữ cố định không số).
+    const clientIntroA = await clientBankIntro();
+    check(clientIntroA === introA, "(a) client nhận intro có số: " + clientIntroA);
 
     // (b) offline 3 ngày ⇒ kho thể lực kẹp 4320, điểm kỹ năng kẹp 1440.
     await relogin(259200);
@@ -174,7 +189,12 @@ const restart = async (seconds) => {
     check(!!rowB && rowB.sp === 220 + 4320, "(b) kho thể lực kẹp trần 4320 ⇒ sp " + (rowB && rowB.sp));
     const rowB2 = await waitRow((r) => r.left === maxSkill + 1440);
     check(!!rowB2 && rowB2.left === maxSkill + 1440, "(b) kho điểm kỹ năng kẹp trần 1440 ⇒ left " + (rowB2 && rowB2.left));
-    check(await bankMails() === 2, "(b) thư thứ 2 (mỗi lần đăng nhập có kho > 0 đúng 1 thư)");
+    // J142: thư kho cũ CHƯA đọc ⇒ cộng dồn số vào thư đó, KHÔNG tạo thư thứ 2.
+    const introB = await mailIntro();
+    const wantIntroB = "Kho dự trữ: +" + (wantSpA - 220 + 4320) + " thể lực, +" + (wantLeftA - maxSkill + 1440) + " điểm kỹ năng";
+    check(introB === wantIntroB, "(b) thư kho cũ chưa đọc: cộng dồn số ⇒ " + introB);
+    check(await bankMails() === 1, "(b) CHỈ 1 thư kho dự trữ (không thêm thư trùng)");
+    check(await clientBankIntro() === wantIntroB, "(b) client nhận intro cộng dồn: " + (await clientBankIntro()));
 
     // (d) đăng nhập lại 2 lần liền: KHÔNG cộng lần 2, KHÔNG thư thứ 2.
     await relogin(0);
@@ -182,14 +202,14 @@ const restart = async (seconds) => {
     const rowD = await waitRow(() => true);
     check(rowD && rowD.sp === 220 + 4320 && rowD.left === maxSkill + 1440,
       "(d) đăng nhập lại: không cộng hai lần (sp " + (rowD && rowD.sp) + ")");
-    check(await bankMails() === 2, "(d) đăng nhập lại: không thư thứ 2");
+    check(await bankMails() === 1, "(d) đăng nhập lại: vẫn 1 thư kho");
 
     // (d) khởi động lại mock: mốc đã lưu trong DB nên vẫn không cộng lại.
     await restart(0);
     const rowD2 = await waitRow(() => true);
     check(rowD2 && rowD2.sp === 220 + 4320 && rowD2.left === maxSkill + 1440,
       "(d) restart mock: không cộng lại (sp " + (rowD2 && rowD2.sp) + ")");
-    check(await bankMails() === 2, "(d) restart mock: không thư thứ 2");
+    check(await bankMails() === 1, "(d) restart mock: vẫn 1 thư kho");
 
     // (d') đầy thể lực rồi offline 2 phút: vẫn cộng phần kho nhỏ (>0) nhưng KHÔNG tạo thư kho mới (chống spam).
     await drop();
@@ -197,7 +217,7 @@ const restart = async (seconds) => {
     await doLogin();
     const rowF = await waitRow((r) => r.sp > 220);
     check(!!rowF && rowF.sp > 220, "(d') đầy thể lực offline 2 phút: vẫn cộng kho nhỏ ⇒ sp " + (rowF && rowF.sp));
-    check(await bankMails() === 2, "(d') kho nhỏ (2 phút): KHÔNG thư kho dự trữ mới");
+    check(await bankMails() === 1, "(d') kho nhỏ (2 phút): KHÔNG thư kho dự trữ mới");
 
     // (e) bank_rate = 0 ⇒ hành vi y như cũ (không kho, không thư; hồi thường vẫn đúng như trước).
     await pg("INSERT INTO server_tunables (server_id, key, value) VALUES (0, 'stamina.bank_rate', 0), " +
@@ -207,7 +227,7 @@ const restart = async (seconds) => {
     const skInfo = await conn.ask("SkillUpgradeInfo", [], 8000);
     check(Number(spInfo.data && spInfo.data.sp) === 220, "(e) bank_rate 0: SpInfo như cũ ⇒ " + (spInfo.data && spInfo.data.sp) + " (trần 220)");
     check(Number(skInfo.data && skInfo.data.leftCount) === maxSkill, "(e) bank_rate 0: điểm kỹ năng như cũ ⇒ " + (skInfo.data && skInfo.data.leftCount));
-    check(await bankMails() === 2, "(e) bank_rate 0: không thư kho dự trữ");
+    check(await bankMails() === 1, "(e) bank_rate 0: không thư kho dự trữ mới (thư cũ chưa đọc còn nguyên)");
 
     await drop();
   } catch (e) {
