@@ -234,6 +234,7 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 160 | Admin → Tiền & Thể lực | Chủ game: thêm/bớt điểm nâng kỹ năng ninja; client không kẹp điểm GM cấp vượt trần | minor | 3 | fixed dc927533 | `tests/t25_admin_skillpoint.js` |
 | 161 | Admin → Tài khoản | Hai loại ID (game = nhân vật, admin = tài khoản) làm tìm nhầm người; chốt một loại ID nhân vật | minor | 3 | fixed f4b0c766 | `tests/t26_one_id.js` |
 | 162 | Hồ sơ → Thiết lập | Nhãn ghi cứng (GMT+8) trong khi giờ theo offset 25200; nhãn lấy từ Cache.timezoneOffset | minor | 3 | fixed f4b0c766 | `tests/t26_one_id.js` |
+| 163 | Duyên (Sưu tập) | Màn Duyên hiện thưởng "Sưu tập" (vd Đội 7 LV12: Máu +2880) nhưng KHÔNG chỗ nào cộng vào chỉ số ninja (client chỉ vẽ ở FriendshipView.js:80-170; server 0 chỗ dùng bảng friendship). Game gốc: server gửi chỉ số đã cộng ⇒ sửa ở server | major | 3 | open — phân tích work/docs/design/meta_classic_premium.md §7.1 | — |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
