@@ -112,6 +112,12 @@ const ROUTES = [
   ["POST", /^\/api\/maintenance\/reopen$/, maintenance.reopen, "owner"],
   ["GET", /^\/api\/recharge$/, recharge.list, "viewer"],
   ["POST", /^\/api\/recharge\/grant$/, recharge.grant, "gm"],
+  // J147: sửa tên + quà của gói/thẻ (bảng goods_override; server gửi client bằng gói GoodsOverride lúc
+  // Login) + bật/tắt SỰ KIỆN NẠP bằng đúng field `off` của lịch sự kiện (đi qua cycle.writeEvents).
+  ["GET", /^\/api\/recharge\/events$/, cycle.rechargeEvents, "viewer"],
+  ["POST", /^\/api\/recharge\/events\/off$/, cycle.setEventOff, "gm"],
+  ["POST", /^\/api\/recharge\/override$/, recharge.saveOverride, "gm"],
+  ["POST", /^\/api\/recharge\/override\/reset$/, recharge.resetOverride, "gm"],
   // J135: nạp qua ảnh CK.
   ["GET", /^\/api\/rechargephoto$/, rechargephoto.list, "viewer"],
   ["POST", /^\/api\/rechargephoto$/, rechargephoto.upload, "gm"],

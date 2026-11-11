@@ -27,6 +27,7 @@ const dbReset = require("./db/reset");
 // T7b: hòm thư đọc từ bảng `mail` (admin gửi), giftcode đọc từ `gift_codes`, marquee/thông báo đọc
 // từ `announcements` — nạp vào state lúc Login, làm mới khi web admin NOTIFY.
 const mailStore = require("./mail_store");
+const GOODS = require("./goods_override"); // J147: ghi đè tên/quà gói + thẻ (bảng goods_override)
 // J135: kho dự trữ điểm kỹ năng (cùng luật với thể lực) — cộng vào pts().left lúc Login.
 const SKILL = require("./skill_points");
 // T11d: kho bang hội là state CHUNG của server (server_store) + lưu Postgres (guild_store.js).
@@ -734,6 +735,14 @@ async function handleLogin(ws, params) {
     const returning = S.hasPlayed(id);
     S.markPlayed(id);
     ws.send(JSON.stringify({ func_name: "Login", data: { player_id: id } }));
+    // J147: ghi đè tên + quà của gói/thẻ do admin sửa (bảng `goods_override`) — nạp lại MỖI lần Login nên
+    // người chơi đăng nhập lại là thấy ngay, không cần gói cập nhật mới. Chỉ gửi gói CÓ ghi đè; client cũ
+    // không có listener "GoodsOverride" thì EventDispatcher bỏ qua (client/src/utils/EventDispatcher.js:171).
+    await GOODS.load(true).catch((e) => console.log("[goods_override] nạp lỗi: " + e.message));
+    {
+      const ov = GOODS.forClient();
+      if (ov.goods.length) ws.send(JSON.stringify({ func_name: "GoodsOverride", data: ov }));
+    }
     ws._infoAttrSent = false; // T141: mỗi lần đăng nhập được đẩy PlayerAttr sau PlayerInfo đầu tiên một lần
     lap("send");
     // #107: "Thử lại" của client chỉ gửi lại Login (LoginLogic.reLogin), không lặp chuỗi

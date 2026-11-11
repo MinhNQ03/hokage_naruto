@@ -1906,12 +1906,21 @@ async function loadRecharge() {
       "Cấp tay = ghi một đơn nạp <b>paid</b> + gửi thư quà cho nhân vật (quà vào túi qua đường ghi của game).</p>" +
       '<div class="table-wrap"><table><thead><tr><th>Mã gói</th><th>Tên</th><th class="num">Giá</th><th>Quà cấu hình</th>' +
       "<th>Cấp tay</th><th></th></tr></thead><tbody>" +
-      d.packages.map((p) => '<tr><td class="num">' + p.id + "</td><td><b>" + esc(p.name) + "</b></td>" +
+      d.packages.map((p) => '<tr><td class="num">' + p.id + "</td><td><b>" + esc(p.name) + "</b>" +
+        (p.edited ? ' <span class="card-sub">(đã sửa)</span>' : "") + "</td>" +
         '<td class="num">$' + p.price + "</td><td>" + (p.rewards.map((r) => esc(r.label) + " ×" + fmt(r.amount)).join(" · ") || "—") +
-        "</td><td>" + (p.grantable ? badge("kim cương " + fmt(p.stone), "ok") : badge("chưa model", "")) +
+        "</td><td>" + (p.grantable ? badge("kim cương " + fmt(p.stone), "ok") + (p.rewards.some((r) => r.type !== 5) ? " " + badge("kèm thẻ/quà", "") : "") : badge("chưa có quà", "")) +
         '</td><td><button type="button" class="btn btn-sm' + (p.grantable && canWrite() ? "" : '" disabled="disabled') +
-        '" data-pkg="' + p.id + '" data-name="' + esc(p.name) + '">Cấp tay</button></td></tr>').join("") +
+        '" data-pkg="' + p.id + '" data-name="' + esc(p.name) + '">Cấp tay</button>' +
+        (canWrite() ? ' <button type="button" class="btn btn-sm" data-ov="' + p.id + '">Sửa</button>' +
+          (p.edited ? ' <button type="button" class="btn btn-sm" data-ovreset="' + p.id + '">Về mặc định</button>' : "") : "") +
+        "</td></tr>").join("") +
       "</tbody></table></div></div>" +
+    '<div class="card"><h3>Sự kiện nạp — bật/tắt</h3>' +
+      '<p class="card-sub">Dùng đúng cơ chế tắt sự kiện của game: ghi <code>off</code> vào ' +
+      "<code>events.json</code> — sự kiện đang tắt thì người chơi KHÔNG thấy ở lần mở danh sách sau, " +
+      "bật lại thì tiến độ cũ vẫn còn nguyên.</p>" +
+      '<div id="rcEvents"><div class="empty">Đang tải…</div></div></div>' +
     '<div class="card"><h3>Đơn nạp gần đây</h3>' +
       (d.orders.length
         ? '<div class="table-wrap"><table><thead><tr><th>#</th><th>Tài khoản</th><th>Gói</th><th>Trạng thái</th>' +
@@ -1922,6 +1931,124 @@ async function loadRecharge() {
             dt(o.paid_at || o.created_at) + "</td></tr>").join("") + "</tbody></table></div>"
         : '<div class="empty">Chưa có đơn nạp nào.</div>') + "</div>";
   $$("#rcBox [data-pkg]").forEach((b) => b.addEventListener("click", () => openRechargeModal(Number(b.dataset.pkg), b.dataset.name)));
+  $$("#rcBox [data-ov]").forEach((b) => b.addEventListener("click", () => {
+    const p = d.packages.find((x) => Number(x.id) === Number(b.dataset.ov));
+    if (p) openOverrideModal(p);
+  }));
+  $$("#rcBox [data-ovreset]").forEach((b) => b.addEventListener("click", async () => {
+    const id = Number(b.dataset.ovreset);
+    const reason = prompt("Lý do trả gói " + id + " về cấu hình gốc? (ít nhất 3 ký tự)");
+    if (reason === null) return;
+    try {
+      await api("/api/recharge/override/reset", { method: "POST", body: { goods_id: id, reason } });
+      toast("Gói " + id + " đã về cấu hình gốc");
+      await loadRecharge();
+    } catch (e) { toast(e.message || String(e), "err"); }
+  }));
+  await loadRechargeEvents();
+}
+
+// Sự kiện NẠP: danh sách + công tắc dùng field `off` của lịch sự kiện (xem api/cycle.setEventOff).
+async function loadRechargeEvents() {
+  const box = $("#rcEvents");
+  if (!box) return;
+  let d;
+  try {
+    d = await api("/api/recharge/events");
+  } catch (e) {
+    box.innerHTML = '<div class="empty">Không đọc được lịch sự kiện: ' + esc(e.message || String(e)) + "</div>";
+    return;
+  }
+  if (!d.events.length) {
+    box.innerHTML = '<div class="empty">Lịch sự kiện chưa có sự kiện NẠP nào.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>#</th><th>Tên</th><th>Loại</th><th>Thời gian</th>' +
+    "<th>Trạng thái</th><th></th></tr></thead><tbody>" +
+    d.events.map((e) => '<tr><td class="num">' + e.id + "</td><td>" + esc(e.title || "") + "</td><td>" +
+      esc((e.types || []).map((t) => (d.types.find((x) => x.type === Number(t)) || {}).label || ("loại " + t)).join(" · ")) +
+      '</td><td class="nowrap">' + esc(String(e.from || "")) + " → " + esc(String(e.to || "")) + "</td><td>" +
+      (e.off ? badge("đang tắt", "") : badge("đang bật", "ok")) + '</td><td><button type="button" class="btn btn-sm' +
+      (canWrite() ? "" : '" disabled="disabled') + '" data-evoff="' + e.id + '" data-off="' + (e.off ? "1" : "0") + '">' +
+      (e.off ? "Bật" : "Tắt") + "</button></td></tr>").join("") + "</tbody></table></div>";
+  $$("#rcEvents [data-evoff]").forEach((b) => b.addEventListener("click", async () => {
+    const id = Number(b.dataset.evoff);
+    const off = b.dataset.off !== "1";
+    try {
+      await api("/api/recharge/events/off", { method: "POST", body: { id, off } });
+      toast((off ? "Đã tắt" : "Đã bật") + " sự kiện #" + id);
+      await loadRechargeEvents();
+    } catch (e) { toast(e.message || String(e), "err"); }
+  }));
+}
+
+// Nhãn loại quà: hai bảng số hiệu khác nhau (quà GÓI = goods_drop, quà NGÀY của thẻ = TaskReward).
+const RC_DROP_TYPES = [[1, "vật phẩm"], [2, "trang bị"], [3, "tướng"], [4, "vàng"], [5, "kim cương"],
+  [8, "điểm ninja"], [9, "điểm đấu trường"], [10, "thể lực"], [11, "thẻ tháng"], [12, "thẻ tháng vàng"],
+  [13, "bí kíp"], [14, "thẻ trọn đời"], [15, "hộp quà nạp"], [16, "thẻ tuần vàng"], [17, "thẻ tuần bạch kim"]];
+const RC_TASK_TYPES = [[1, "vật phẩm"], [2, "trang bị"], [3, "exp đội"], [4, "vàng"], [5, "kim cương"],
+  [6, "hồn"], [7, "mảnh"], [8, "thể lực"], [9, "điểm nhóm"], [10, "exp VIP"]];
+const rcOptions = (types, value) => types.map((t) => '<option value="' + t[0] + '"' +
+  (Number(value) === Number(t[0]) ? " selected" : "") + ">" + esc(t[1]) + "</option>").join("");
+const rcRow = (types, r) => '<div class="rc-ov-row"><select class="rc-ov-type">' + rcOptions(types, r && r.type) +
+  '</select> <input class="rc-ov-id" placeholder="id (nếu cần)" value="' + esc(r && r.item_id ? String(r.item_id) : "") +
+  '" style="width:120px"> <input class="rc-ov-amount" type="number" min="0" placeholder="số lượng" value="' +
+  esc(r && r.amount !== undefined ? String(r.amount) : "") + '" style="width:120px"></div>';
+
+function openOverrideModal(p) {
+  if (!guardWrite()) return;
+  const ov = p.override || {};
+  const drops = (ov.drops && ov.drops.length ? ov.drops : (p.rewards || []).map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount })));
+  const daily = ov.daily || [];
+  openModal({
+    title: "Sửa tên + quà gói " + p.id,
+    body: '<p class="card-sub">Tên và quà dưới đây là thứ NGƯỜI CHƠI THẤY trong shop và là thứ server trao ' +
+      "(mua bằng ví, quà ngày của thẻ, cấp tay). Lưu ở bảng <code>goods_override</code>, không sửa ConfigData. " +
+      "Id phải có trong ConfigData.</p>" +
+      '<div class="field"><label for="rcOvName">Tên gói</label><input id="rcOvName" maxlength="60" value="' +
+      esc(ov.name || p.name) + '"></div>' +
+      '<div class="field"><label for="rcOvFirst">Kim cương nạp lần đầu</label><input id="rcOvFirst" type="number" min="0" value="' +
+      esc(String(ov.first_buy_stone !== undefined ? ov.first_buy_stone : (p.rewards.reduce((a, r) => a + (r.first_buy_extra_stone || 0), 0)))) +
+      '"></div>' +
+      "<h4>Quà của gói</h4>" +
+      '<div id="rcOvDrops">' + drops.map((r) => rcRow(RC_DROP_TYPES, r)).join("") + "</div>" +
+      '<button type="button" class="btn btn-sm" id="rcOvAddDrop">Thêm dòng quà</button>' +
+      "<h4 style=\"margin-top:14px\">Quà NGÀY (thẻ có quà ngày; tối đa 3 dòng)</h4>" +
+      '<div id="rcOvDaily">' + daily.map((r) => rcRow(RC_TASK_TYPES, r)).join("") + "</div>" +
+      '<button type="button" class="btn btn-sm" id="rcOvAddDaily">Thêm dòng quà ngày</button>',
+    okLabel: "Lưu",
+    onOk: async () => {
+      const readRows = (sel, max) => {
+        const out = [];
+        $$(sel + " .rc-ov-row").forEach((row) => {
+          const amount = Number(row.querySelector(".rc-ov-amount").value);
+          const idTxt = row.querySelector(".rc-ov-id").value.trim();
+          if (!amount && !idTxt) return;
+          out.push({ type: Number(row.querySelector(".rc-ov-type").value), item_id: Number(idTxt) || 0, amount: amount || 0 });
+        });
+        if (out.length > max) throw new Error("tối đa " + max + " dòng");
+        return out;
+      };
+      const out = await api("/api/recharge/override", {
+        method: "POST",
+        body: {
+          goods_id: p.id, name: $("#rcOvName").value.trim(),
+          first_buy_stone: Number($("#rcOvFirst").value) || 0,
+          drops: readRows("#rcOvDrops", 10), daily: readRows("#rcOvDaily", 3),
+          reason: "sửa từ trang Nạp & các gói",
+        },
+      });
+      toast("Đã lưu gói " + out.goods_id);
+      await loadRecharge();
+    },
+  });
+  const addRow = (sel, types, max) => {
+    const box = $(sel);
+    if ($$(sel + " .rc-ov-row").length >= max) return;
+    box.insertAdjacentHTML("beforeend", rcRow(types, null));
+  };
+  $("#rcOvAddDrop").addEventListener("click", () => addRow("#rcOvDrops", RC_DROP_TYPES, 10));
+  $("#rcOvAddDaily").addEventListener("click", () => addRow("#rcOvDaily", RC_TASK_TYPES, 3));
 }
 
 function openRechargeModal(packageId, packageName) {

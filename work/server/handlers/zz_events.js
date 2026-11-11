@@ -16,6 +16,7 @@ const DAY = 86400;
 const { E } = require("../errors");
 
 const S = require("../state");
+const GOODS = require("../goods_override"); // J147: quà gói/thẻ đã ghi đè (admin sửa)
 // Bộ đếm Cứ Điểm trong ngày (DUG_COUNT / PLUNDER_COUNT) — một chỗ giữ luật ở mineral_state.js.
 const MINERAL = require("../mineral_state");
 // Lượt/ngày + mốc hồi của ải Săn Bắt / Thí Luyện (một chỗ: server/special_fight.js).
@@ -406,7 +407,7 @@ module.exports = {
     // Rương của thư: client đọc `data.box_id` TRƯỚC, không có thì mới dùng `data.params.boxId`
     // (MailReward.js:321-345) ⇒ server phải nhận đúng cả hai, không chỉ cột `mail.box_id`.
     const boxId = Number(m.box_id) > 0 ? Number(m.box_id) : Number(data.boxId) || 0;
-    const hasReward = items.length > 0 || boxId > 0;
+    const hasReward = items.length > 0 || (Array.isArray(data.goods) && data.goods.length > 0) || boxId > 0;
     if (m.has_read && hasReward) return E.mailRead();
     if (m.has_read) return E.claimed("đọc thư");
     m.has_read = 1;
@@ -414,6 +415,11 @@ module.exports = {
     // ActiveItem (work/admin/lib/rewards.js), còn dòng `box_drop` dùng BOXDROPTYPE — trao qua CÙNG một
     // hàm (state.giveRewards) với đúng cách đánh số, để món nào cũng vào túi và có push.
     S.giveRewards(items, "active");
+    // J147: quà của GÓI/THẺ (admin Cấp tay) nằm ở `params.goods` — mail_store.view tách ra khỏi `items`
+    // vì bảng số hiệu ActiveItem đã dùng 11/12/14 cho thứ khác; trao bằng ĐÚNG quy tắc trao gói
+    // (goods_override.applyDrops: kim cương / số ngày thẻ / trọn đời / vật phẩm).
+    const goodsRows = Array.isArray(data.goods) ? data.goods : [];
+    if (goodsRows.length) GOODS.applyDrops(S.getState(), goodsRows);
     // Thư có rương thưởng (loại 2 = thưởng hạng Đấu trường, 17 = tháp vô hạn…): trao CẢ rương theo bảng
     // `box_drop`, đúng danh sách client vẽ trong thư (MailReward.js:321-345), bội `params.multi + 1`.
     const multi = Math.max(1, Number(data.multi || 0) + 1);
@@ -476,8 +482,15 @@ module.exports = {
     // `amount + max(vip_lv - 1, 0) * 10`, nên số server trao phải bằng số màn hình hiện. Config
     // `daily_task` type 13 = thẻ càn quét 40010 ×20 ⇒ VIP 8 = 20 + 7×10 = 90 thẻ (đúng số người chơi báo).
     const vipBonus = type === 13 ? Math.max((Number(S.attr.vip_lv) || 0) - 1, 0) * 10 : 0;
+    // J147: thẻ có GHI ĐÈ quà ngày (bảng goods_override) thì trao đúng dòng admin đã sửa — client nhận
+    // cùng danh sách qua gói GoodsOverride lúc Login nên "quà nhận = quà hiển thị".
+    const ovDaily = GOODS.dailyOfTask(type);
+    if (ovDaily) {
+      for (const r of ovDaily) rewards.push({ type: r.type, item_id: r.item_id, amount: r.amount + vipBonus });
+    } else {
     for (let i = 1; i <= 3; i++) {
       if (t["award_type_" + i]) rewards.push({ type: t["award_type_" + i], item_id: t["award_id_" + i], amount: (Number(t["award_amount_" + i]) || 0) + vipBonus });
+    }
     }
     S.grantTask(rewards);
     return {};

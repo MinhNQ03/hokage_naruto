@@ -15,7 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const { pool } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
-const { httpError, bodyText } = require("../lib/http");
+const { httpError, bodyText, bodyInt } = require("../lib/http");
 const CONS = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 const SCHEMA = require(path.join(__dirname, "../../server/events_schema"));
 
@@ -326,4 +326,53 @@ async function duplicate(ctx) {
   return Object.assign(out, { created, mode, kind: newKind });
 }
 
-module.exports = { overview, writeEvents, readEvents, resets, chain, duplicate, nextIds, EVENTS_FILE };
+// ---------- J147: bật/tắt SỰ KIỆN NẠP ngay trên trang "Nạp & các gói" ----------
+// KHÔNG phải cơ chế thứ hai: đúng field `off` mà activity_store.build() đã bỏ qua (sự kiện tạm tắt =
+// không tồn tại với người chơi, tiến độ vẫn giữ bên dưới — T53), và vẫn đi qua writeEvents nên có kiểm
+// luật + nhật ký GM + notify game nạp lại.
+// Types NẠP của events_schema: 1 tổng nạp đạt mốc, 2 nạp đủ 3 ngày liên tiếp, 3 nạp 3 lần liên tiếp
+// trên mức tối thiểu, 4 tổng số ngày nạp, 14 nạp n lần.
+const RECHARGE_TYPES = [1, 2, 3, 4, 14];
+
+async function rechargeEvents() {
+  const file = readEvents();
+  // `types` trong events.json có thể là mảng hoặc chuỗi "1,2" (SCHEMA cho phép cả hai) — chuẩn hoá.
+  const typesOf = (e) => (Array.isArray(e.types) ? e.types
+    : String(e.types === undefined || e.types === null ? "" : e.types).split(","))
+    .map(Number).filter((n) => n > 0);
+  const events = (file.events || []).filter((e) => typesOf(e).some((t) => RECHARGE_TYPES.includes(t)));
+  return {
+    events_file: { path: file.path, present: file.present, errors: file.errors },
+    types: (SCHEMA.meta().types || []).filter((t) => RECHARGE_TYPES.includes(Number(t.types)))
+      .map((t) => ({ type: Number(t.types), label: t.label })),
+    events: events.map((e) => ({
+      id: Number(e.id), title: e.title, kind: Number(e.kind), types: typesOf(e),
+      from: e.from, to: e.to, off: e.off === true, rewards: e.rewards,
+    })),
+  };
+}
+
+async function setEventOff(ctx) {
+  const id = bodyInt(ctx.body, "id", 1e9);
+  const off = ctx.body.off === undefined ? null : !!ctx.body.off;
+  if (!id) throw httpError(400, "Chưa chọn sự kiện");
+  const cur = readEvents();
+  if (!Array.isArray(cur.events) || !cur.events.length) {
+    throw httpError(409, "Không đọc được lịch sự kiện: " + (cur.errors || []).join("; "));
+  }
+  const one = cur.events.find((e) => Number(e.id) === id);
+  if (!one) throw httpError(404, "Không có sự kiện id " + id + " trong lịch hiện tại");
+  const next = off === null ? !(one.off === true) : off;
+  // Chỉ đổi field `off` của ĐÚNG một sự kiện; mọi dữ liệu tiến độ/quà/mốc giữ nguyên.
+  const list = cur.events.map((e) => (Number(e.id) === id ? Object.assign({}, e, { off: next }) : e));
+  const out = await writeEvents(Object.assign({}, ctx, {
+    body: {
+      events: list,
+      reset_hour: cur.reset_hour === undefined ? undefined : cur.reset_hour,
+      reason: "Bật/tắt sự kiện nạp #" + id + " (" + String(one.title || "") + ") từ trang Nạp & các gói",
+    },
+  }));
+  return Object.assign(out, { id, off: next, title: one.title });
+}
+
+module.exports = { overview, writeEvents, readEvents, resets, chain, duplicate, nextIds, EVENTS_FILE, rechargeEvents, setEventOff, RECHARGE_TYPES };

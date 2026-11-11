@@ -36,7 +36,12 @@ function view(row) {
   if (intro) params.intro = intro;
   // `items` only when there is something to claim: an empty [] is truthy for the client and would
   // hide a read system mail (MailView.js:59 `mail.params.items`).
-  if (items.length) params.items = items;
+  // J147: quà của GÓI/THẺ (admin Cấp tay) gắn nhãn `goods:1` — tách sang `params.goods` để client
+  // không vẽ chúng bằng bảng số hiệu ActiveItem (sai món) và để ReadMessage trao bằng quy tắc gói.
+  const goodsRows = items.filter((r) => r && Number(r.goods) === 1);
+  const activeRows = goodsRows.length ? items.filter((r) => !(r && Number(r.goods) === 1)) : items;
+  if (activeRows.length) params.items = activeRows;
+  if (goodsRows.length) params.goods = goodsRows;
   // T92: thư LIÊN SERVER (14/16/18/19/22) có rương ở CỘT `mail.box_id`, nhưng màn thư chỉ vẽ đính kèm
   // khi `data.params.box_id > 0` (MailReward.js:245 → Config.box_drop) ⇒ thư hiện "đính kèm TRỐNG".
   // Đặt lại lúc ĐỌC để thư đã ghi trong DB từ trước cũng đúng, không phải sửa từng chỗ gửi thư.

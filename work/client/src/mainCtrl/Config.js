@@ -912,6 +912,45 @@ var Config = {
         cc.log(">> goods_drop配置数据加载完毕...");
     },
 
+    // J147: GHI ĐÈ tên + quà của GÓI/THẺ do admin sửa (server gửi gói `GoodsOverride` ngay sau Login,
+    // chỉ gói có ghi đè). Sửa THẲNG ba bảng mà màn hình shop đọc — Config.goods[id].name,
+    // Config.goodsDrop[id] (ShopStoneItemRender.js:68 truyền chính `Config`; ShopStone.js:464) và
+    // Config.daily_task[task_type] (quà ngày của thẻ) — nên không phải sửa màn hình nào khác và người
+    // chơi không cần tải gói mới. Gọi từ Netty.executeCommand ngay khi nhận gói.
+    applyGoodsOverride: function(data) {
+        var list = (data && data.goods) || [];
+        for (var i = 0; i < list.length; i++) {
+            var ov = list[i];
+            var good = Config.goods[ov.id];
+            if (good && ov.name) good.name = ov.name;
+            var drops = ov.drops || [];
+            if (drops.length) {
+                // Config.goodsDrop là MỘT dòng / goods_id (initGoodsDrop gán theo goods_id) nên màn
+                // hình chỉ vẽ được dòng đầu; quà trao thì server trao đủ danh sách (goods_override).
+                var d0 = drops[0];
+                Config.goodsDrop[ov.id] = {
+                    id: (good && good.id) || ov.id, goods_id: ov.id,
+                    amount: Number(d0.amount) || 0,
+                    target_id: Number(d0.target_id) || 0,
+                    type: Number(d0.type) || 0,
+                    first_buy_extra_stone: Number(d0.first_buy_extra_stone) || 0
+                };
+            }
+            var daily = ov.daily || [];
+            if (ov.task_type !== null && ov.task_type !== undefined && daily.length) {
+                var dt = Config.daily_task[ov.task_type];
+                if (dt) {
+                    for (var k = 1; k <= 3; k++) {
+                        var r = daily[k - 1];
+                        dt["award_type_" + k] = r ? Number(r.type) || 0 : 0;
+                        dt["award_id_" + k] = r ? Number(r.item_id) || 0 : 0;
+                        dt["award_amount_" + k] = r ? Number(r.amount) || 0 : 0;
+                    }
+                }
+            }
+        }
+    },
+
     initPkReward: function(data) {
         for (var i = 0; i < data["arena_rank_box"].length; i++)
         {
