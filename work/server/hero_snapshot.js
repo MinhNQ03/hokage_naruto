@@ -209,7 +209,9 @@ function snapshot(rec, secrets) {
   return out;
 }
 
-const snapshotTeam = (recs, secrets) => (recs || []).map((h) => snapshot(h, secrets)).filter(Boolean);
+// `owner` = state của CHỦ ninja (chỉ truyền khi `recs` lấy từ state sống). Bản ghi đã là ảnh chụp lưu
+// sẵn (thẻ đội thủ) KHÔNG truyền owner — duyên đã cộng lúc lưu thẻ, cộng lại là hai lần. NPC: không owner.
+const snapshotTeam = (recs, secrets, owner) => (recs || []).map((h) => snapshot(owner ? S.withFriendship(h, owner) : h, secrets)).filter(Boolean);
 // Bản ghi đã là snapshot thì dùng `fight_value` sẵn có; bản ghi cũ (thẻ lưu trước bản sửa) thì tính lại.
 const heroPower = (h) => (h ? (h.fight_value !== undefined ? num(h.fight_value) : power(h)) : 0);
 const totalPower = (recs) => (recs || []).reduce((sum, h) => sum + heroPower(h), 0);

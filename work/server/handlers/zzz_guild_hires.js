@@ -26,8 +26,10 @@ function needEntry() {
 
 // Bản chụp ninja lúc phái đi: client JSON.parse rồi đưa vào Hero.createMercenaryHero
 // (FightEmbattleView.js:262-278), nên phải có đủ chỉ số chiến đấu của `state.refreshStats` + lv/quality.
-function heroSnapshot(h) {
-  const view = Object.assign({}, S.refreshStats(h));
+// `owner` = state (hoặc {heroes, items, attr.vip_lv}) của CHỦ ninja — người PHÁI lính, không phải người
+// thuê sau này. Thiếu `owner` ⇒ coi như NPC: KHÔNG cộng duyên.
+function heroSnapshot(h, owner) {
+  const view = S.withFriendship(Object.assign({}, S.refreshStats(h)), owner);
   view.beast = Number(h.beast_star) || Number(view.beast) || 0;
   return JSON.stringify(view);
 }
@@ -106,7 +108,7 @@ module.exports = {
     const lv = Number(h.lv) || 1;
     const snap = G.snapshot(S.currentPlayerId()) || { name: "", level: 1, icon: 0 };
     g.hires[G.hireKey(S.currentPlayerId(), heroId)] = {
-      player_id: S.currentPlayerId(), hero_id: heroId, hero: heroSnapshot(h), hero_lv: lv,
+      player_id: S.currentPlayerId(), hero_id: heroId, hero: heroSnapshot(h, S.getState()), hero_lv: lv,
       player_name: snap.name, player_lv: snap.level, player_icon: snap.icon,
       hire_time: NOW(), last_accrue: NOW(), camp_gold: 0, hire_gold: 0,
       max_gold: G.HIRE.maxGold(lv), cost_gold: G.HIRE.costGold(lv), hired_by: {},

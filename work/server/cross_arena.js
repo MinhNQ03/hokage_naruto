@@ -196,7 +196,8 @@ function lineupsOf(st, kind, fallback) {
   }
   return out;
 }
-const recsOf = (st, ids) => SNAP.snapshotTeam((ids || []).map((id) => st.heroes[id]).filter(Boolean), (st.misc && st.misc.secrets) || []);
+// #163: `st` là state của CHỦ đội (người đang đăng nhập hoặc nhân vật được dựng thẻ) ⇒ duyên của họ.
+const recsOf = (st, ids) => SNAP.snapshotTeam((ids || []).map((id) => st.heroes[id]).filter(Boolean), (st.misc && st.misc.secrets) || [], st);
 function teamsSnapshot(st, kind, fallback) { return lineupsOf(st, kind, fallback).map((ids) => recsOf(st, ids)); }
 function cardOfState(st, kind, fallback) {
   const k = kindOf(kind);

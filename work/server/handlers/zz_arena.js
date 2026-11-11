@@ -59,7 +59,9 @@ function myRank() {
 
 // Ảnh chụp đội hình của một bên: đủ trường (client dựng Hero bằng `initUpdate`) + chiến lực client.
 function snapLineup(team) {
-  return SNAP.snapshotTeam(lineupOf(team).map((id) => S.heroes[id]).filter(Boolean), S.misc.secrets || []);
+  // #163: chỉ số gốc + duyên của CHÍNH chủ đội này. `saveMyCard` đã đổi `current` sang state của người
+  // cần lưu trước khi gọi, nên `S.getState()` ở đây LÀ chủ đội.
+  return SNAP.snapshotTeam(lineupOf(team).map((id) => S.heroes[id]).filter(Boolean), S.misc.secrets || [], S.getState());
 }
 function adminRow() {
   const p = global.__player || {};
@@ -329,7 +331,7 @@ module.exports = {
     // Đội ra trận: danh sách id client gửi (params[2]); bỏ id không sở hữu.
     const sent = String(p[2] || "").split(",").map(Number).filter((id) => S.heroes[id]);
     const atkIds = (sent.length ? sent : lineupOf(1)).slice(0, MAX_TEAM);
-    const atkRecs = SNAP.snapshotTeam(atkIds.map((id) => S.heroes[id]), S.misc.secrets || []);
+    const atkRecs = SNAP.snapshotTeam(atkIds.map((id) => S.heroes[id]), S.misc.secrets || [], S.getState());
     const defRecs = defRecsOf(foe.def_recs).slice(0, MAX_TEAM);
     if (!atkRecs.length || !defRecs.length) return E.arenaFoe();
     // Biên nhận cũ chưa có kết quả (không còn xảy ra với đường server, nhưng còn từ phiên cũ): bỏ.

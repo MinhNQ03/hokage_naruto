@@ -278,7 +278,7 @@ function startFight(params) {
   const joined = (b.joinHeroIds || []).map(Number);
   const ids = wanted.filter((id) => joined.indexOf(id) < 0).slice(0, 5);
   if (!ids.length) return { fail: E.invalid("chọn ninja chưa đánh boss hôm nay") };
-  const atk = SNAP.snapshotTeam(ids.map((id) => heroes[id]), (st.misc && st.misc.secrets) || []);
+  const atk = SNAP.snapshotTeam(ids.map((id) => heroes[id]), (st.misc && st.misc.secrets) || [], st);
   if (!atk.length) return { fail: E.heroMissing() };
   const def = bossTeam(tier, type);
   if (!def.length) return { fail: E.arenaFoe() };

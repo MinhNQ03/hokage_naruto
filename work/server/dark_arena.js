@@ -329,7 +329,7 @@ const defTeamRecs = (st) => {
   const out = [];
   for (let i = 0; i < TEAMS; i++) {
     const ids = ((cols || [])[i] || []).filter((id) => st.heroes[id]);
-    out.push(SNAP.snapshotTeam(ids.map((id) => st.heroes[id]), (st.misc && st.misc.secrets) || []));
+    out.push(SNAP.snapshotTeam(ids.map((id) => st.heroes[id]), (st.misc && st.misc.secrets) || [], st));
   }
   return out;
 };
@@ -522,7 +522,7 @@ function fight(params) {
   for (let i = 0; i < TEAMS; i++) seeds.push(1 + Math.floor(Math.random() * 2147483646));
   const atkRecs = [], defRecs = [];
   for (let i = 0; i < TEAMS; i++) {
-    atkRecs.push(SNAP.snapshotTeam(atkIds(i).map((id) => S.heroes[id]).filter(Boolean), S.misc.secrets || []));
+    atkRecs.push(SNAP.snapshotTeam(atkIds(i).map((id) => S.heroes[id]).filter(Boolean), S.misc.secrets || [], S.getState()));
     defRecs.push(foeR.def_recs3 ? foeR.def_recs3[i] : SNAP.snapshotTeam(recs.slice(i * TEAM_SIZE, (i + 1) * TEAM_SIZE), null));
     if (!atkRecs[i].length || !defRecs[i].length) return E.darkArenaFoe();
   }
@@ -779,25 +779,33 @@ function loadLadder(sid) {
     if (meta.migrated) return;
     const pool = require("./db/config").pool;
     const chars = (await pool.query(
-      "SELECT id, data->'misc'->'darkArena' AS da, data->'arena'->'dark_lineups'->'2' AS cols, data->'misc'->'secrets' AS secrets " +
+      "SELECT id, vip_lv, data->'misc'->'darkArena' AS da, data->'arena'->'dark_lineups'->'2' AS cols, data->'misc'->'secrets' AS secrets " +
       "FROM characters WHERE server_id = $1 AND (data->'misc'->'darkArena'->>'rank') IS NOT NULL", [id])).rows;
     const ids = chars.map((c) => Number(c.id));
     const hrows = ids.length ? (await pool.query(
       "SELECT character_id, hero_id, data FROM character_heroes WHERE character_id = ANY($1::bigint[])", [ids])).rows : [];
+    // #163: duyên "Sưu tập" của CHỦ ninja cần túi (khung) + VIP của CHÍNH nhân vật đó — nạp kèm để xếp
+    // hạng tính bằng duyên của họ, không phải của nhân vật đang đăng nhập.
+    const irows = ids.length ? (await pool.query(
+      "SELECT character_id, item_id, amount FROM character_items WHERE character_id = ANY($1::bigint[])", [ids])).rows : [];
     const heroesOf = {};
     for (const h of hrows) (heroesOf[h.character_id] = heroesOf[h.character_id] || {})[h.hero_id] = h.data;
+    const itemsOf = {};
+    for (const it of irows) (itemsOf[it.character_id] = itemsOf[it.character_id] || {})[Number(it.item_id)] = Number(it.amount);
     const list = [];
     for (const c of chars) {
       const rank = Number((c.da || {}).rank) || 0;
       if (rank < 1 || rank > MAX_RANK) continue;
       const hs = heroesOf[c.id] || {};
+      // #163: chủ đội này = nhân vật `c` (dữ liệu DB của chính họ) ⇒ duyên của họ, không của `current`.
+      const owner = { heroes: hs, items: itemsOf[c.id] || {}, attr: { vip_lv: Number(c.vip_lv) || 0 } };
       let power = 0;
       for (let i = 0; i < TEAMS; i++) {
         const recs = ((c.cols || [])[i] || []).map((hid) => hs[hid]).filter(Boolean).map((h) => {
           const o = Object.assign({}, h);
           try { return S.refreshStats(o) || o; } catch (e) { return o; }
         });
-        try { power += SNAP.totalPower(SNAP.snapshotTeam(recs, c.secrets || [])); } catch (e) { power += LADDER.teamPower(recs); }
+        try { power += SNAP.totalPower(SNAP.snapshotTeam(recs, c.secrets || [], owner)); } catch (e) { power += LADDER.teamPower(recs); }
       }
       list.push({ pid: Number(c.id), rank, power, la: Number((c.da || {}).lastAccrue) || 0 });
     }

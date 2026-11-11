@@ -318,7 +318,8 @@ function saveBoard(serverId, l) {
   return next;
 }
 function teamRecs(ids, secrets) {
-  return SNAP.snapshotTeam(ids.map((id) => S.heroes[id]).filter(Boolean), secrets || null);
+  // #163: đội này dựng từ `S.heroes` = state đang chạy ⇒ duyên của CHÍNH chủ state đó.
+  return SNAP.snapshotTeam(ids.map((id) => S.heroes[id]).filter(Boolean), secrets || null, S.getState());
 }
 const powerOf = (recs) => (recs || []).reduce((sum, h) => sum + SNAP.power(h), 0);
 function iconOf(ids) { return Number((ids || [])[0]) || 10010; }

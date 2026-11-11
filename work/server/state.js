@@ -87,6 +87,78 @@ for (const r of (CONFIG.ba_men || []).slice().sort((a, b) => a.level - b.level))
   BAMEN_SUM[Number(r.level)] = { hp: p.hp + (Number(r.hp) || 0), atk: p.atk + (Number(r.atk) || 0),
     def: p.def + (Number(r.def) || 0), mp: p.mp + (Number(r.chak) || 0), mp_def: p.mp_def + (Number(r.chadef) || 0) };
 }
+// ---------- Duyên "Sưu tập" (bảng `friendship`, bug #163) ----------
+// Nguồn client: modules/friendship/FriendshipView.js:76-200 (đã kiểm). Thưởng cộng vào MỌI ninja của
+// CHỦ nhân vật (FriendshipView_wuxushangzhen: không cần ra trận) ⇒ chỉ số của NGƯỜI KHÁC phải tính bằng
+// dữ liệu của CHÍNH người đó, KHÔNG BAO GIỜ của `current`.
+//   · type 1 (bộ ninja): đủ MỌI hero trong `heros` ⇒ level = phẩm bậc THẤP NHẤT trong bộ;
+//   · type 2 (khung): mỗi item: quality == 1 (khung VIP) ⇒ đạt khi vip_lv >= sell_price, ngược lại đạt
+//     khi số lượng trong túi > 0; đủ hết ⇒ level 1;
+//   · cột hp/atk/mp/def/mp_def (+ *_inc) khác 0: v = base + (level-1)*inc; level > 10 ⇒ v*2.
+//     cri/mp_cri KHÔNG cộng (client không cộng/không hiện).
+// `owner` là state (hoặc {heroes, items, attr.vip_lv}) của CHỦ ninja; thiếu ⇒ 0 (NPC không bao giờ có).
+function friendshipBonus(owner) {
+  const out = { hp: 0, atk: 0, mp: 0, def: 0, mp_def: 0 };
+  if (!owner) return out;
+  const heroes = owner.heroes || {};
+  const items = owner.items || {};
+  const vip = Number((owner.attr || {}).vip_lv) || 0;
+  for (const f of CONFIG.friendship || []) {
+    const need = String(f.heros || "").split("/").filter(Boolean);
+    if (!need.length) continue;
+    let level = 0;
+    if (Number(f.type) === 1) {
+      // Thiếu ninja nào ⇒ quality 0 ⇒ nhóm không đủ (client đòi len_getHeros == len_id).
+      const qs = need.map((id) => Number((heroes[id] || heroes[Number(id)] || {}).quality) || 0);
+      if (qs.every((q) => q > 0)) level = Math.min(...qs);
+    } else {
+      let got = true;
+      for (const id of need) {
+        const cfg = itemCfg[Number(id)] || {};
+        if (Number(cfg.quality) === 1) {
+          if (vip < (Number(cfg.sell_price) || 0)) { got = false; break; }
+        } else if (!((Number(items[id] || items[Number(id)]) || 0) > 0)) { got = false; break; }
+      }
+      if (got) level = 1;
+    }
+    if (level < 1) continue;
+    for (const k of Object.keys(out)) {
+      const base = Number(f[k]) || 0;
+      if (!base) continue;
+      let v = base + (level - 1) * (Number(f[k + "_inc"]) || 0);
+      if (level > 10) v *= 2;
+      out[k] += v;
+    }
+  }
+  return out;
+}
+const friendshipSignature = (owner) => {
+  const b = friendshipBonus(owner);
+  return [b.hp, b.atk, b.mp, b.def, b.mp_def].join("/");
+};
+// Duyên cộng vào BẢN SAO của một ninja ĐÃ refreshStats — KHÔNG ghi vào bản ghi (bản ghi ninja trong RAM
+// và trong DB phải giữ chỉ số gốc: t15e_hero_persist, t45 golden). Dùng ở ĐẦU RA tới người chơi.
+function withFriendship(view, owner) {
+  if (!view) return view;
+  const b = friendshipBonus(owner);
+  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def)) return view;
+  const out = Object.assign({}, view);
+  for (const k of Object.keys(b)) out[k] = (Number(out[k]) || 0) + b[k];
+  return out;
+}
+// MỘT chỗ chung cho "bộ duyên đổi" (thêm ninja, lên bậc, có/mất khung, đổi VIP): đẩy lại Hero của MỌI
+// ninja của chủ. Gọi sau mỗi lệnh (index.js `finish`) — chỉ đẩy khi chữ ký 5 chỉ số THẬT SỰ đổi.
+function syncFriendship(st) {
+  const s = st || current;
+  if (!s || !s.heroes || typeof s.push !== "function") return false;
+  const sig = friendshipSignature(s);
+  if (s._friendSig === sig) return false;
+  s._friendSig = sig;
+  for (const id of Object.keys(s.heroes)) {
+    s.push("Hero", { hero: withFriendship(Object.assign({}, refreshStats(s.heroes[id])), s) });
+  }
+  return true;
+}
 function refreshStats(h) {
   // Cờ thức tỉnh LUÔN tính lại từ `quality`: bản ghi cũ lưu has_awake 0 với quality >= 12 vẫn đúng
   // ngay sau đăng nhập (không cần migration).
@@ -439,7 +511,8 @@ function grantEquip(id, n) {
   if (cfg && (Number(cfg.type) === 2 || Number(cfg.type) === 3)) return addSecret(id, n);
   return addEquip(id, n);
 }
-const pushHero = (id) => current.push("Hero", { hero: tfSelected(Object.assign({}, refreshStats(current.heroes[id]))) });
+// #163: chỉ số gốc + duyên của CHÍNH chủ (`current`) trên BẢN SAO gửi client.
+const pushHero = (id) => current.push("Hero", { hero: tfSelected(withFriendship(Object.assign({}, refreshStats(current.heroes[id])), current)) });
 
 // A duplicate hero becomes its soul stones (soul item id = hero id + 10000), like the real server.
 function addHero(id) {
@@ -772,6 +845,7 @@ function heroPower(h) {
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, tfSelected,
+  friendshipBonus, friendshipSignature, withFriendship, syncFriendship,
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
