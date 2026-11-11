@@ -779,23 +779,30 @@ function loadLadder(sid) {
     if (meta.migrated) return;
     const pool = require("./db/config").pool;
     const chars = (await pool.query(
-      "SELECT id, data->'misc'->'darkArena' AS da, data->'arena'->'dark_lineups'->'2' AS cols, data->'misc'->'secrets' AS secrets " +
+      "SELECT id, vip_lv, data->'misc'->'darkArena' AS da, data->'arena'->'dark_lineups'->'2' AS cols, data->'misc'->'secrets' AS secrets " +
       "FROM characters WHERE server_id = $1 AND (data->'misc'->'darkArena'->>'rank') IS NOT NULL", [id])).rows;
     const ids = chars.map((c) => Number(c.id));
     const hrows = ids.length ? (await pool.query(
       "SELECT character_id, hero_id, data FROM character_heroes WHERE character_id = ANY($1::bigint[])", [ids])).rows : [];
+    // #163: duyên "Sưu tập" của CHỦ ninja cần túi (khung) + VIP của chính nhân vật đó — nạp kèm để
+    // refreshStats cộng đúng duyên của họ, không phải của nhân vật đang đăng nhập.
+    const irows = ids.length ? (await pool.query(
+      "SELECT character_id, item_id, amount FROM character_items WHERE character_id = ANY($1::bigint[])", [ids])).rows : [];
     const heroesOf = {};
     for (const h of hrows) (heroesOf[h.character_id] = heroesOf[h.character_id] || {})[h.hero_id] = h.data;
+    const itemsOf = {};
+    for (const it of irows) (itemsOf[it.character_id] = itemsOf[it.character_id] || {})[Number(it.item_id)] = Number(it.amount);
     const list = [];
     for (const c of chars) {
       const rank = Number((c.da || {}).rank) || 0;
       if (rank < 1 || rank > MAX_RANK) continue;
       const hs = heroesOf[c.id] || {};
+      const owner = { heroes: hs, items: itemsOf[c.id] || {}, attr: { vip_lv: Number(c.vip_lv) || 0 } };
       let power = 0;
       for (let i = 0; i < TEAMS; i++) {
         const recs = ((c.cols || [])[i] || []).map((hid) => hs[hid]).filter(Boolean).map((h) => {
           const o = Object.assign({}, h);
-          try { return S.refreshStats(o) || o; } catch (e) { return o; }
+          try { return S.refreshStats(o, owner) || o; } catch (e) { return o; }
         });
         try { power += SNAP.totalPower(SNAP.snapshotTeam(recs, c.secrets || [])); } catch (e) { power += LADDER.teamPower(recs); }
       }
