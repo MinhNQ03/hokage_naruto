@@ -1,3 +1,45 @@
+// J149 lưới an toàn (native): KHÔNG BAO GIỜ đưa frame ảnh rỗng/đã giải phóng xuống C++.
+// Waydroid 11/11: SIGSEGV trong cocos2d::Sprite::setSpriteFrame (frame native null) lúc Ải tiếp/Auto
+// sang ải 2. Web bỏ qua được, native thì văng. Gặp frame hỏng: ghi log 1 lần, giữ ảnh cũ, KHÔNG văng.
+(function () {
+    if (typeof cc === "undefined" || !cc.Sprite || cc.Sprite.__frameGuard) return;
+    cc.Sprite.__frameGuard = true;
+    var seen = {};
+    function badFrame(a) {
+        if (a === null || a === undefined) return "null";
+        if (typeof a === "string") {
+            try { return cc.spriteFrameCache.getSpriteFrame(a.replace(/^#/, "")) ? null : "notfound"; } catch (e) { return null; }
+        }
+        try { if (cc.sys.isNative && cc.sys.isObjectValid && !cc.sys.isObjectValid(a)) return "freed"; } catch (e) { return "freed"; }
+        return null;
+    }
+    function note(where, why, a) {
+        var k = where + why + String(a);
+        if (seen[k]) return;
+        seen[k] = 1;
+        cc.log("[FRAMEGUARD] " + where + " " + why + " " + String(a));
+    }
+    function guardProto(key) {
+        var orig = cc.Sprite.prototype[key];
+        if (typeof orig !== "function") return;
+        cc.Sprite.prototype[key] = function (a) {
+            var why = badFrame(a);
+            if (why) { note(key, why, a); return key.indexOf("init") === 0 ? false : undefined; }
+            return orig.apply(this, arguments);
+        };
+    }
+    function guardStatic(key) {
+        var orig = cc.Sprite[key];
+        if (typeof orig !== "function") return;
+        cc.Sprite[key] = function (a) {
+            var why = badFrame(a);
+            if (why) { note(key, why, a); return new cc.Sprite(); }
+            return orig.apply(this, arguments);
+        };
+    }
+    ["setSpriteFrame", "setDisplayFrame", "initWithSpriteFrame", "initWithSpriteFrameName"].forEach(guardProto);
+    ["createWithSpriteFrameName", "createWithSpriteFrame"].forEach(guardStatic);
+})();
 /**
  * Created by Administrator on 2014/6/14.
  */
@@ -12,8 +54,18 @@ Loading.add = function(str, dt) {
 
     if (Loading.bg)
     {
-        cc.log("重复Loading");
-        return;
+        // J149: Loading.bg có thể là node của CẢNH CŨ (runScene đã huỷ cảnh đó) mà con trỏ chưa dọn.
+        // Node đã giải phóng vẫn truthy ⇒ bản cũ bỏ qua Loading.add() (mất lớp phủ) rồi
+        // Loading.remove() gọi vào node đã giải phóng (native iOS văng / kẹt màn). Chỉ coi là
+        // "đang có Loading" khi node CÒN nằm trong cảnh.
+        var alive = false;
+        try { alive = !!(Loading.bg.getParent && Loading.bg.getParent()); } catch (e) { alive = false; }  // node native đã giải phóng ⇒ JSB ném "Invalid Native Object"
+        if (alive)
+        {
+            cc.log("重复Loading");
+            return;
+        }
+        Loading.bg = null;
     }
     Loading.bg = new cc.LayerColor(cc.color(0, 0, 0, 1));
 
@@ -60,16 +112,23 @@ Loading.add = function(str, dt) {
 };
 
 Loading.remove = function() {
-    if (!Loading.bg)
+    var bg = Loading.bg;
+    Loading.bg = null;      // J149: dọn cờ TRƯỚC khi đụng node — node đã giải phóng thì cờ không bị kẹt
+    if (!bg)
     {
         cc.log("没有Loading");
         return;
     }
 
-    Loading.bg.stopAllActions();
-    cc.eventManager.removeListeners(Loading.bg);
-    Loading.bg.removeFromParent(true);
-    Loading.bg = null;
+    try
+    {
+        bg.stopAllActions();
+        cc.eventManager.removeListeners(bg);
+        bg.removeFromParent(true);
+    } catch (e)
+    {
+        cc.log("[Loading.remove] " + (e && e.message || e));
+    }
 };
 
 

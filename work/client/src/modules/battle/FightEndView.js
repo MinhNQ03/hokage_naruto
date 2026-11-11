@@ -16,7 +16,7 @@ var NextStage = {
     start : false,
     fail : function (msg) {
         var was = this.auto || this.run || this.start;
-        this.auto = false; this.run = false; this.start = false;
+        this.auto = false; this.run = false; this.start = false; this.keepAutoSkill = false;
         if (was && msg) NumUnit.prompts(msg);
     },
     // Trả {id, why}: id = ải kế tiếp có thể vào, hoặc null + lý do ("none" | "locked" | "level" | "mode").
@@ -337,14 +337,43 @@ var FightEndView = BaseLayer.extend({
         this.goNextStage();
     },
 
+    // Dọn y như onExit (juggler + schedule) và TRẢ TỐC ĐỘ ĐỒNG HỒ VỀ 1 trước khi rời cảnh trận.
+    // LỖI 2 (J149): cc.director.getScheduler() là đồng hồ CHUNG của director; BattleManager.setSpeed(3)
+    // (BattleManager.js:107-115) chỉ được đặt lại ở nút tốc độ trong FightScene (FightScene.js:440-448),
+    // nên rời trận bằng "Ải tiếp"/"Auto ải" để nguyên timeScale=3 ⇒ Loading/MainScene/cảnh kế chạy x3
+    // (hẹn giờ + animation chồng nhau) ⇒ native iOS văng ở lần chuyển cảnh thứ 2.
+    // KHÔNG dùng setSpeed(1): setSpeed ghi đè cả BATTLE_SPEED (BattleManager.js:108-109) là lựa chọn
+    // người chơi; resetActionSpeed(1) chỉ đụng timeScale. FightScene.js:405-407 tự áp lại BATTLE_SPEED
+    // khi trận mới bắt đầu ⇒ lựa chọn x3 vẫn được nhớ đúng như game vốn làm.
+    _cleanupFight : function () {
+        if (this._effect_light) { juggler.remove(this._effect_light); this._effect_light = null; }
+        if (this._effect_star) { juggler.remove(this._effect_star); this._effect_star = null; }
+        this.unschedule(this.onCountdown);
+        this.unschedule(this.onAutoTick);
+        if (typeof BattleManager !== "undefined" && BattleManager.shared)
+            BattleManager.shared().resetActionSpeed(1);
+    },
+
+    // Chuyển cảnh HOÃN sang khung kế: goNextStage được gọi từ schedule của CHÍNH node sắp bị huỷ
+    // (onAutoTick) — runScene/Loading.loadRes trong callback schedule của node thuộc cảnh sắp huỷ làm
+    // native iOS văng. setTimeout không gắn node nào nên an toàn (chỉ dùng biến toàn cục).
+    _leaveTo : function (res, mkScene) {
+        this._cleanupFight();
+        setTimeout(function () {
+            Loading.loadRes(res, function () {
+                cc.director.runScene(mkScene());
+            });
+        }, 0);
+    },
+
     // Vào ải kế bằng đúng đường của "Chơi lại": MainScene → FightGoView(ải kế) → onNext → FightEmbattleView (đội đã chọn trong gameArmy.common_str) → BeforeFight.
     goNextStage : function () {
+        // Giữ "Auto tung skill" của trận này sang trận kế (BattleAI bị huỷ khi rời FightScene, FightScene.js:1874).
+        try { NextStage.keepAutoSkill = !!BattleManager.shared().ai.isAutoFightOpen(); } catch (e) { NextStage.keepAutoSkill = false; }
         NextStage.run = true;
         mapMainChapterId = this._nextId;
         mapMainIsAgain = true;
-        Loading.loadRes(res_main, function () {
-            cc.director.runScene(new MainScene());
-        });
+        this._leaveTo(res_main, function () { return new MainScene(); });
     },
 
     onCountdown : function () {
@@ -414,9 +443,7 @@ var FightEndView = BaseLayer.extend({
     onAgain : function () {
         NextStage.fail();
         mapMainIsAgain = true;
-        Loading.loadRes(res_main, function () {
-            cc.director.runScene(new MainScene());
-        });
+        this._leaveTo(res_main, function () { return new MainScene(); });
     },
 
     onClose:function() {
@@ -428,23 +455,17 @@ var FightEndView = BaseLayer.extend({
         }
 
         if(MAINSCENE.currentViewStatus == MAINSCENE.WAR_VIEW) {
-            Loading.loadRes(res_war, function () {
-                cc.director.runScene(new UnionWarScene());
-            });
+            this._leaveTo(res_war, function () { return new UnionWarScene(); });
             return;
         }
 
         if(MAINSCENE.currentViewStatus == MAINSCENE.CROSS_WAR_VIEW) {
-            Loading.loadRes(res_war, function () {
-                cc.director.runScene(new CrossUnionWarScene());
-            });
+            this._leaveTo(res_war, function () { return new CrossUnionWarScene(); });
             return;
         }
 
 
-        Loading.loadRes(res_main, function () {
-            cc.director.runScene(new MainScene());
-        });
+        this._leaveTo(res_main, function () { return new MainScene(); });
     },
 
     onExit : function () {
@@ -457,13 +478,7 @@ var FightEndView = BaseLayer.extend({
             gameGuide.setGuideStep(11);
         }
 
-        if(this._effect_light)
-            juggler.remove(this._effect_light);
-        if(this._effect_star)
-            juggler.remove(this._effect_star);
-
-        this.unschedule(this.onCountdown);
-        this.unschedule(this.onAutoTick);
+        this._cleanupFight();
         this._super();
     }
 });
