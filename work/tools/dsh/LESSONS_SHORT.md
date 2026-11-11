@@ -18,3 +18,4 @@
 - APK gốc: .js/.json bắt đầu 'DDS' là mã hoá ⇒ giải bằng work/decoder/dds.py trước khi kết luận 'không có' (J105 2026-11-07 bỏ sót). Sự kiện Hoạt động của game gốc do server nhà phát hành gửi (GetAllEvents), KHÔNG nằm trong gói.
 - J124 (click, vision): 5 ca chạy xong ~5M nhưng job lan man viết báo cáo/xem ảnh tới 9,5M — click job: trần 8M, kịch bản tự in PASS/FAIL, KHÔNG xem ảnh khi kịch bản đã PASS; Claude dừng job ngay khi đủ log ca.
 - J135/J136 (10/11): watcher báo DONE khi harness chưa lên (chạy 5 s sau job) ⇒ Claude stop_job giết 2 job sống. Đã sửa watch.sh (chờ ≤90 s). Luật: DONE mà không có commit ⇒ xem tokens.sh + .err tail TRƯỚC khi stop_job.
+- 2026-11-11 J127: prompt đường dẫn tương đối ⇒ job chạy không đề (rerun giờ chặn). Nhãn job: kiểm `newjob.sh` rc (đuôi pipe che lỗi "exists"). watch.sh chạy từ repo chính báo DONE nhầm ⇒ chờ theo PID.
