@@ -306,7 +306,9 @@ async function loginToHome(nav, opts) {
     await nav.key("ctrl+a,Backspace");
     await nav.get("/type?text=" + encodeURIComponent(pass));
     await sleep(400);
-    const btn = (await nav.ui("Lập tức đăng nhập"))[0];
+    // UI đăng nhập mới (11/11): nút nhãn "Đăng nhập" (cam, thấp nhất); UI cũ: "Lập tức đăng nhập".
+    const btn = (await nav.ui("Lập tức đăng nhập"))[0] ||
+      (await nav.ui("Đăng nhập")).filter((n) => n.type === "label" && (n.text || "").trim() === "Đăng nhập").sort((a, b) => b.y - a.y)[0];
     if (!btn) return { ok: false, why: "không thấy nút Đăng nhập" };
     await nav.click(btn.x, btn.y);
     await sleep(6000);

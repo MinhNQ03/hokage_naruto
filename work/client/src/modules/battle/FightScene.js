@@ -479,6 +479,7 @@ var FightLayer = cc.Layer.extend({
      * 游戏暂停
      */
     onPause: function() {
+        NextStage.fail();   // tạm dừng/thoát = dừng Auto ải
         BattleManager.shared().pauseProcess();
         this.pause();
         this.unschedule(this.render);
@@ -768,6 +769,7 @@ var FightLayer = cc.Layer.extend({
                     var str = LANSTR["error_" + errorcode];
                     if (errorcode == -1)
                         str = LANSTR.errorServer;
+                    NextStage.fail();
                     NumUnit.confirm(str, function() {
                         Loading.loadRes(res_main, function() {
                             cc.director.runScene(new MainScene());

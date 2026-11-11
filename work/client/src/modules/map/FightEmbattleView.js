@@ -367,6 +367,17 @@ var FightEmbattleView = EmbattlePanel.extend({
         this.enterArmyEffect(data);
     },
 
+    // Vào trận ngay với đội đã chọn (Ải tiếp / Auto ải). Không hỏi "đội chưa đủ 5" — đội là thứ người chơi đã chọn ở ải trước.
+    autoStart: function() {
+        if (this.army_arr.length <= 0)
+        {
+            NextStage.fail(LANSTR.FightEmbattleView_chooseHero);
+            return;
+        }
+        Loading.add();
+        this.requestBattle();
+    },
+
     onStart: function() {
         // 设置新手引导 ：此时第五步已引导完
         if (this._chapterId == 50011 && GameGuideStep == 5)

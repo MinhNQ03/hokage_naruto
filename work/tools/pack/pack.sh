@@ -71,7 +71,7 @@ log "main.js + src: $(find "$STAGE/src" -name '*.js' | wc -l) file JS, $N file t
 # (505 file + 32 Config*.js riêng của vn): phải chép đè code mới vào đó, nếu không engine nạp code cũ.
 OVERLAY="res_vn res_common res_en"
 # Ảnh thương hiệu mới nằm trong repo (work/client/res/<file>, code gọi "res/<file>") — chép vào res/ gốc của gói.
-BRAND_FILES="hokage_naruto_logo.png login2_btn_blue_plain.png login2_btn_blue.png login2_btn_orange.png login2_divider.png login2_emblem.png login2_eye_off.png login2_eye_on.png login2_icon_lock.png login2_icon_user.png login2_input.png login2_panel.png"
+BRAND_FILES="hokage_naruto_logo.png login2_btn_blue_plain.png login2_btn_blue.png login2_btn_orange.png login2_divider.png login2_emblem.png login2_icon_lock.png login2_icon_user.png login2_input.png login2_panel.png"
 # Ảnh đã Việt hoá TAY trên bản giải mã (có bản *.orig.* bên cạnh, vd res_vn/res/landing.png "Tài khoản/Mật
 # khẩu"): bản web dùng ảnh này, còn gói gốc vẫn là ảnh mã hoá chữ Trung → đưa bản PNG đã sửa vào gói.
 DECODED=${PACK_DECODED:-$SRC_ROOT/work/decoded}

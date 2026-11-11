@@ -142,8 +142,8 @@ var LogoLayer = cc.Layer.extend({
 
     /** Ảnh login2_* đặt theo bề rộng thiết kế (px, thiết kế cao 640). */
     // Bề rộng gốc của từng ảnh (px): texture nạp bất đồng bộ nên không đọc được contentSize lúc dựng.
-    _V2W: { "login2_btn_blue.png": 540, "login2_btn_blue_plain.png": 540, "login2_btn_orange.png": 540, "login2_divider.png": 700, "login2_emblem.png": 640, "login2_eye_off.png": 72, "login2_eye_on.png": 72, "login2_icon_lock.png": 96, "login2_icon_user.png": 96, "login2_input.png": 460, "login2_panel.png": 700 },
-    _V2H: { "login2_btn_blue.png": 137, "login2_btn_blue_plain.png": 137, "login2_btn_orange.png": 122, "login2_divider.png": 52, "login2_emblem.png": 214, "login2_eye_off.png": 72, "login2_eye_on.png": 72, "login2_icon_lock.png": 94, "login2_icon_user.png": 96, "login2_input.png": 96, "login2_panel.png": 330 },
+    _V2W: { "login2_btn_blue.png": 540, "login2_btn_blue_plain.png": 540, "login2_btn_orange.png": 540, "login2_divider.png": 700, "login2_emblem.png": 640, "login2_icon_lock.png": 96, "login2_icon_user.png": 96, "login2_input.png": 460, "login2_panel.png": 700 },
+    _V2H: { "login2_btn_blue.png": 137, "login2_btn_blue_plain.png": 137, "login2_btn_orange.png": 122, "login2_divider.png": 52, "login2_emblem.png": 214, "login2_icon_lock.png": 94, "login2_icon_user.png": 96, "login2_input.png": 96, "login2_panel.png": 330 },
 
     _v2Btn: function(file, w, cb) {
         cb = cb || function() {};
@@ -234,25 +234,10 @@ var LogoLayer = cc.Layer.extend({
 
         this._nameTxt = this._v2Edit(L, r1, 225);
         this._nameTxt.setPlaceHolder(LANSTR.charlim4);
-        this._numberTxt = this._v2Edit(L, r2, 180);
+        this._numberTxt = this._v2Edit(L, r2, 225);
         this._numberTxt.setPlaceHolder(LANSTR.charlim6);
         this._numberTxt.setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
         this._numberTxt.setMaxLength(-1);
-        this._numberTxt.x -= 22;
-
-        // Con mắt: ẩn/hiện mật khẩu
-        var eyeOff = this._v2Btn("login2_eye_off.png", 34);
-        var eyeOn = this._v2Btn("login2_eye_on.png", 34);
-        var self = this;
-        this._pwdShown = false;
-        this._eyeToggle = new cc.MenuItemToggle(eyeOff, eyeOn, function() {
-            self._pwdShown = !self._pwdShown;
-            self._numberTxt.setInputFlag(self._pwdShown ? cc.EDITBOX_INPUT_FLAG_SENSITIVE : cc.EDITBOX_INPUT_FLAG_PASSWORD);
-        });
-        this._eyeToggle.setContentSize(34, 34);
-        this._pwdField = r2.field;
-        // Menu item toggle: ảnh con neo (0,0) nên tâm mắt = vị trí - (17,17); đặt tâm mắt cách mép phải khung 70px, giữa chiều cao khung.
-        this._eyeToggle.setPosition(r2.x + 262 / 2 - 70 + 17, r2.y + 17);
 
         // Lấy tài khoản/mật khẩu đã lưu
         if (cc.sys.localStorage.getItem("text")) this._nameTxt.setString(cc.sys.localStorage.getItem("text"));
@@ -282,7 +267,7 @@ var LogoLayer = cc.Layer.extend({
         var qitem = new cc.MenuItemLabel(ql, this.quickStart, this);
         qitem.setPosition(cx, cy - 292);
 
-        var menu = cc.Menu.create(this._eyeToggle, btn_signin, btn_signup, qitem);
+        var menu = cc.Menu.create(btn_signin, btn_signup, qitem);
         menu.setPosition(0, 0);
         L.addChild(menu);
 
