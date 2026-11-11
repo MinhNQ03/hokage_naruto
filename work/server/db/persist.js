@@ -360,6 +360,19 @@ async function flush(timeoutMs) {
   }
 }
 
+// J146b: server reset vừa NGẮT và XOÁ nhân vật của các phiên dưới đây. Bỏ ảnh chụp còn xếp hàng của chúng
+// để state RAM cũ không được ghi lại sau khi DB đã sạch (lần ghi đang chạy vẫn tự bỏ qua nhờ UPDATE
+// characters ... rowCount = 0 trong write()). Không được để lỗi ở đây làm chết tiến trình game.
+function dropCharacters(ids) {
+  for (const raw of ids || []) {
+    const id = num(raw);
+    if (!id) continue;
+    pending.delete(id);
+    saved.delete(id);
+    queues.delete(id);
+  }
+}
+
 // Resolves when THAT character has no queued write left. Login must wait for it: the character state
 // is loaded from Postgres, and a socket that just closed can still have its last write in flight —
 // reading the row first would hand the returning player a state that is about to be overwritten
@@ -374,4 +387,4 @@ async function idleFor(id) {
   }
 }
 
-module.exports = { onChange, capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, flush, idleFor, diff, ledgerSnap, heroRows, paramsJson, LEDGER_ATTR, metrics };
+module.exports = { onChange, capture, track, untrack, untrackAfter, after, markDirty, editOther, idle, flush, idleFor, dropCharacters, diff, ledgerSnap, heroRows, paramsJson, LEDGER_ATTR, metrics };

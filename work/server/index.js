@@ -71,6 +71,16 @@ const { E } = require("./errors");
 // T14: phát cập nhật nóng (Manifest + tệp đã đổi) từ HOTFIX_DIR — xem hotfix_store.js.
 const HOTFIX = require("./hotfix_store");
 
+// J146b: tiến trình game KHÔNG được chết vì một promise lỗi. Đường đổi tên/ngắt/reset server có thể để lại
+// một lần ghi cuối của phiên vừa bị ngắt (nhân vật đã bị xoá ⇒ khoá ngoại) hoặc một socket đã đóng; trước
+// đây lỗi đó làm cả mock thoát và MỌI test/người chơi sau đó mất kết nối. Ghi log rồi tiếp tục phục vụ.
+process.on("unhandledRejection", (e) => {
+  console.log("[fatal-guard] promise lỗi (vẫn chạy): " + (e && e.stack ? e.stack : String(e)));
+});
+process.on("uncaughtException", (e) => {
+  console.log("[fatal-guard] lỗi không bắt (vẫn chạy): " + (e && e.stack ? e.stack : String(e)));
+});
+
 // Shared currency view for handler modules (ShopPriceType ids from the client config).
 global.__currency = S.currency;
 // __player must point at the character of the command currently running; set per connection below.

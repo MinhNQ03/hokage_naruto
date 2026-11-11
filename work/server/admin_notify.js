@@ -552,15 +552,29 @@ async function onServerKick(ev, dropMemory) {
     const st = S.onlineState(charId);
     if (st && n(st.server_id) === serverId) ids.push(charId);
   }
-  const flushed = await persist.flush(15000).catch(() => false);
-  const kicked = kickServer(serverId, msg);
-  const quiet = ids.length ? await waitSocketsClosed(ids, 8000) : true;
-  await persist.flush(15000).catch(() => false);
+  // J146b: KHÔNG để một lỗi ở đường ngắt/reset (khoá ngoại khi nhân vật đã bị xoá, socket đã đóng, danh bạ
+  // tên đang tải) làm chết tiến trình game. Từng bước đều có lỗi riêng, cuối cùng vẫn trả số socket đã ngắt.
+  let flushed = false;
+  let kicked = 0;
+  let quiet = true;
   let dropped = false;
-  if (dropMemory) {
-    dropped = require("./server_store").forget(serverId);
-    // Danh bạ tên (name_index) cache theo server: sau reset tên của nhân vật đã xoá phải dùng lại được.
-    require("./name_index").reset();
+  try {
+    flushed = await persist.flush(15000).catch(() => false);
+    kicked = kickServer(serverId, msg);
+    quiet = ids.length ? await waitSocketsClosed(ids, 8000) : true;
+    if (dropMemory) {
+      // Reset đã XOÁ nhân vật của server trong DB: bỏ mọi lần ghi còn xếp hàng của các phiên vừa ngắt để
+      // state RAM cũ không được ghi lại (khoá ngoại / nhân vật "mọc lại"), rồi mới ghi nốt phần còn lại.
+      try { persist.dropCharacters(ids); } catch (e) { console.log("[admin-notify] bỏ lần ghi cũ: " + e.message); }
+      await persist.flush(15000).catch(() => false);
+      try { dropped = require("./server_store").forget(serverId); } catch (e) { console.log("[admin-notify] bỏ kho RAM: " + e.message); }
+      // Danh bạ tên (name_index) cache theo server: sau reset tên của nhân vật đã xoá phải dùng lại được.
+      try { require("./name_index").reset(); } catch (e) { console.log("[admin-notify] xoá danh bạ tên: " + e.message); }
+    } else {
+      await persist.flush(15000).catch(() => false);
+    }
+  } catch (e) {
+    console.log("[admin-notify] ngắt server " + serverId + " lỗi (bỏ qua, tiến trình vẫn chạy): " + e.message);
   }
   console.log("[admin-notify] server " + serverId + (dropMemory ? " reset" : " ngắt") + ": ghi xong=" + flushed +
     ", ngắt " + kicked + " socket" + (quiet ? "" : " (còn socket chưa đóng)") +
