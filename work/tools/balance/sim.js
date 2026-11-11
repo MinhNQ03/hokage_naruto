@@ -53,6 +53,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const k = argv[i];
     if (k === '--swap') { out.swap = true; continue; }
+    if (k === '--trace') { out.trace = true; continue; }
     const m = /^--([a-z-]+)$/.exec(k);
     if (!m) throw new Error('tham số lạ: ' + k);
     const v = argv[i + 1];
@@ -132,12 +133,52 @@ function buildTeam(list) {
 // ---------------------------------------------------------------- chạy MỘT trận bằng engine
 // Đúng chuỗi lệnh của engine_node.simulate (engine_node.js:195-215). Không thêm luật nào.
 const ctx = ENG.load();
-function runBattle(recsA, recsB, seed) {
+function runBattle(recsA, recsB, seed, opts) {
+  opts = opts || {};
   const bm = ENG.buildBm(recsA, recsB);
   ctx.set('__bm', bm);
   ctx.set('__seed', seed);
+  ctx.set('__trace', opts.trace ? [] : null);
+  ctx.set('__fix', opts.fix || '');
   return ctx.run(`(function(){
     var bm = __bm; bm.arenaSeed = __seed; bm.seed = __seed;
+    // J138 — chỉ ĐO: bọc hàm engine trong tiến trình này, KHÔNG sửa file engine.
+    var T = __trace, FIX = __fix || '';
+    var P = BattleActionGenerater.prototype;
+    if (!P.__j138) {
+      P.__j138 = true;
+      P.__j138orig = P.countSkillEffectByAction;
+      P.countSkillEffectByAction = function(act, effindex, bm2, tp) {
+        var t = act.target, sk = act.skill, cfg = sk.config, a = act.actor;
+        if (FIX === 'no-41062' && cfg.id == 41062) return;
+        if (FIX === 'no-absorb' && eff === 12) return;
+        if (FIX === 'no-stun' && eff === 65) return;
+        if (FIX === 'no-push' && eff === 6) return;
+        if (FIX === 'no-defbuff' && eff === 8) return;
+        if (FIX === 'lee-self' && cfg.id == 20074) act.target = a;
+        t = act.target;
+        var eff = cfg.getValByKey('var_' + effindex + '_effect');
+        if (FIX === 'no-absorb' && eff === 12) return;
+        if (FIX === 'no-stun' && eff === 65) return;
+        if (FIX === 'no-push' && eff === 6) return;
+        if (FIX === 'no-defbuff' && eff === 8) return;
+        var b0 = t ? { spd: t.attackSpeed, def: t.physicDef, mdef: t.magicDef, hp: t.getHp(), mhp: t.getMaxHp() } : null;
+        var sd = null, sm = null;
+        if (FIX === 'def-cap' && t) {
+          if (t.physicDef > a.physicDmg * 0.5) { sd = t.physicDef; t.physicDef = a.physicDmg * 0.5; }
+          if (t.magicDef > a.magicDmg * 0.5) { sm = t.magicDef; t.magicDef = a.magicDmg * 0.5; }
+        }
+        var r = this.__j138orig(act, effindex, bm2, tp);
+        if (sd !== null) t.physicDef = sd;
+        if (sm !== null) t.magicDef = sm;
+        if (FIX === 'clamp-spd' && t && t.attackSpeed < 1) t.attackSpeed = 1;
+        function side(u) { return bm2.attackGroup.indexOf(u) >= 0 ? 'A' : (bm2.defenceGroup.indexOf(u) >= 0 ? 'B' : '?'); }
+        if (T && T.length < 20000) T.push({ as: side(a), ts: t ? side(t) : '?', tp: tp, a: a.hero.config.id, sk: cfg.id, eff: eff, t: t.hero ? t.hero.config.id : -1,
+          spd0: b0 && b0.spd, spd1: t.attackSpeed, def0: b0 && b0.def, def1: t.physicDef,
+          hp0: b0 && b0.hp, hp1: t.getHp(), mhp0: b0 && b0.mhp, mhp1: t.getMaxHp(), lv: sk.getLevel() });
+        return r;
+      };
+    }
     var mgr = BattleManager.shared();
     mgr.init();
     mgr.beginWithModle(bm, true, __seed);
@@ -148,7 +189,7 @@ function runBattle(recsA, recsB, seed) {
     function left(g){ var cur = 0, mx = 0;
       for (var i = 0; i < g.length; i++) { cur += g[i].getHp(); mx += g[i].getMaxHp(); }
       return mx > 0 ? (cur / mx) * 100 : 0; }
-    return { win: !!bm.result, rounds: rounds, hpA: left(bm.attackGroup), hpB: left(bm.defenceGroup) };
+    return { win: !!bm.result, rounds: rounds, hpA: left(bm.attackGroup), hpB: left(bm.defenceGroup), trace: T };
   })()`);
 }
 
@@ -177,17 +218,20 @@ function main(argv) {
   // Engine dùng SCRandom(seed) cho luồng ngẫu nhiên chính (BattleManager.beginWithModle seed != null).
   // Vẫn thay tạm Math.random bằng PRNG có seed trong tiến trình này để kết quả KHÔNG phụ thuộc thời điểm
   // chạy (không sửa file engine).
+  const opts = { trace: false, fix: a.fix || '' };
   const rnd = prng(seed0);
   const realRandom = Math.random;
   Math.random = rnd;
-  let winA = 0, winB = 0, draw = 0, rounds = 0, hpA = 0, hpB = 0;
+  let winA = 0, winB = 0, draw = 0, rounds = 0, hpA = 0, hpB = 0, traceLog = null;
   const t0 = Date.now();
   let ms = 0;
   try {
     for (let i = 0; i < n; i += 1) {
       const seed = 1 + Math.floor(rnd() * 2147483645);
       const flip = swap && i % 2 === 1;
-      const r = flip ? runBattle(recsB, recsA, seed) : runBattle(recsA, recsB, seed);
+      const o = i === 0 && a.trace ? { trace: true, fix: opts.fix } : opts;
+      const r = flip ? runBattle(recsB, recsA, seed, o) : runBattle(recsA, recsB, seed, o);
+      if (o.trace && r.trace) traceLog = r.trace;
       const aWon = flip ? !r.win : r.win;
       if (r.win === null || r.win === undefined) draw += 1;
       else if (aWon) winA += 1;
@@ -201,6 +245,7 @@ function main(argv) {
     ms = Date.now() - t0;
   }
   return {
+    trace: traceLog,
     winA, winB, draw, n,
     avgRounds: Math.round((rounds / n) * 100) / 100,
     avgHpLeftA: Math.round((hpA / n) * 100) / 100,
@@ -211,7 +256,16 @@ function main(argv) {
 
 if (require.main === module) {
   try {
-    process.stdout.write(JSON.stringify(main(process.argv.slice(2))) + '\n');
+    const out = main(process.argv.slice(2));
+    const tr = out.trace;
+    delete out.trace;
+    if (tr) for (const e of tr) {
+      process.stdout.write('[trace] t=' + e.tp + ' ' + e.as + ':' + e.a + '/' + e.sk + '(lv' + e.lv + ') eff=' + e.eff +
+        ' -> ' + e.ts + ':' + e.t + ' spd ' + (e.spd0 === undefined ? '-' : e.spd0) + '=>' + e.spd1 +
+        ' def ' + e.def0 + '=>' + e.def1 + ' hp ' + e.hp0 + '=>' + e.hp1 +
+        ' mhp ' + e.mhp0 + '=>' + e.mhp1 + '\n');
+    }
+    process.stdout.write(JSON.stringify(out) + '\n');
   } catch (e) {
     process.stderr.write('sim.js: ' + (e && e.message) + '\n');
     process.exit(1);
