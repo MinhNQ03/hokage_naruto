@@ -143,7 +143,7 @@ var LogoLayer = cc.Layer.extend({
     /** Ảnh login2_* đặt theo bề rộng thiết kế (px, thiết kế cao 640). */
     // Bề rộng gốc của từng ảnh (px): texture nạp bất đồng bộ nên không đọc được contentSize lúc dựng.
     _V2W: { "login2_btn_blue.png": 540, "login2_btn_blue_plain.png": 540, "login2_btn_orange.png": 540, "login2_divider.png": 700, "login2_emblem.png": 640, "login2_eye_off.png": 72, "login2_eye_on.png": 72, "login2_icon_lock.png": 96, "login2_icon_user.png": 96, "login2_input.png": 460, "login2_panel.png": 700 },
-    _V2H: { "login2_btn_blue.png": 137, "login2_btn_blue_plain.png": 137, "login2_btn_orange.png": 122, "login2_divider.png": 52, "login2_emblem.png": 233, "login2_eye_off.png": 72, "login2_eye_on.png": 72, "login2_icon_lock.png": 94, "login2_icon_user.png": 96, "login2_input.png": 96, "login2_panel.png": 330 },
+    _V2H: { "login2_btn_blue.png": 137, "login2_btn_blue_plain.png": 137, "login2_btn_orange.png": 122, "login2_divider.png": 52, "login2_emblem.png": 214, "login2_eye_off.png": 72, "login2_eye_on.png": 72, "login2_icon_lock.png": 94, "login2_icon_user.png": 96, "login2_input.png": 96, "login2_panel.png": 330 },
 
     _v2Btn: function(file, w, cb) {
         cb = cb || function() {};
@@ -172,14 +172,33 @@ var LogoLayer = cc.Layer.extend({
         return l;
     },
 
+    /** Chữ "đậm giả" (không có font đậm): quầng viền tối 8 hướng + 5 lớp chữ lệch ±1px cùng màu kem-vàng. */
+    _v2Bold: function(parent, str, x, y, size, anchorX) {
+        var cream = cc.color(255, 226, 150), dark = cc.color(35, 18, 0), i, d;
+        var halo = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]];
+        for (i = 0; i < halo.length; i++) {
+            d = halo[i];
+            this._v2Label(parent, str, x + d[0], y + d[1], size, anchorX, dark, 3);
+        }
+        var fill = [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]];
+        for (i = 0; i < fill.length; i++) {
+            d = fill[i];
+            var l = cc.LabelTTF.create(str, font.font_name, size);
+            l.setAnchorPoint(anchorX === undefined ? 0.5 : anchorX, 0.5);
+            l.setFontFillColor(cream);
+            l.setPosition(x + d[0] * 0.8, y + d[1] * 0.8);
+            parent.addChild(l);
+        }
+    },
+
     /** Một hàng [icon tròn + nhãn + khung nhập]; trả về {x, y} của khung nhập để đặt EditBox. */
     _v2Row: function(parent, icon, label, y, inW) {
         var cx = this.size.width / 2;
         this._v2Img(parent, icon, cx - 200, y, 46);
-        this._v2Label(parent, label, cx - 164, y, 22, 0, cc.color(255, 226, 150), 3);
+        this._v2Bold(parent, label, cx - 164, y, 23, 0);
         var ix = cx + 88;
-        this._v2Img(parent, "login2_input.png", ix, y, inW);
-        return { x: ix, y: y };
+        var fld = this._v2Img(parent, "login2_input.png", ix, y, inW);
+        return { x: ix, y: y, field: fld };
     },
 
     _v2Edit: function(parent, row, w) {
@@ -199,7 +218,7 @@ var LogoLayer = cc.Layer.extend({
 
         // Logo: chữ HOKAGE NARUTO (ảnh cũ) đè lên huy hiệu mới.
         [L, G].forEach(function(p) {
-            this._v2Img(p, "login2_emblem.png", cx, cy + 222, 480);
+            this._v2Img(p, "login2_emblem.png", cx, cy + 229, 480);
             // Ảnh logo cũ có dòng phụ đóng cứng ở đáy: chỉ lấy 150 dòng trên (chữ HOKAGE NARUTO), dòng phụ vẽ lại bên dưới huy hiệu.
             var lg = cc.Sprite.create("res/hokage_naruto_logo.png", cc.rect(0, 0, 500, 150));
             lg.setPosition(cx, cy + 228);
@@ -231,7 +250,9 @@ var LogoLayer = cc.Layer.extend({
             self._numberTxt.setInputFlag(self._pwdShown ? cc.EDITBOX_INPUT_FLAG_SENSITIVE : cc.EDITBOX_INPUT_FLAG_PASSWORD);
         });
         this._eyeToggle.setContentSize(34, 34);
-        this._eyeToggle.setPosition(r2.x + 262 / 2 - 66, r2.y);
+        this._pwdField = r2.field;
+        // Menu item toggle: ảnh con neo (0,0) nên tâm mắt = vị trí - (17,17); đặt tâm mắt cách mép phải khung 70px, giữa chiều cao khung.
+        this._eyeToggle.setPosition(r2.x + 262 / 2 - 70 + 17, r2.y + 17);
 
         // Lấy tài khoản/mật khẩu đã lưu
         if (cc.sys.localStorage.getItem("text")) this._nameTxt.setString(cc.sys.localStorage.getItem("text"));
@@ -239,10 +260,10 @@ var LogoLayer = cc.Layer.extend({
 
         this._v2Img(L, "login2_divider.png", cx, cy - 80, 340);
 
-        var btn_signin = this._v2Btn("login2_btn_orange.png", 340, this.onSignin);
+        var btn_signin = this._btnSignin = this._v2Btn("login2_btn_orange.png", 340, this.onSignin);
         btn_signin.setPosition(cx, cy - 158);
         this._v2Label(btn_signin, "Đăng nhập", this._V2W["login2_btn_orange.png"] * 0.58, this._V2H["login2_btn_orange.png"] / 2, 52);
-        var btn_signup = this._v2Btn("login2_btn_blue.png", 290, this.onSignup);
+        var btn_signup = this._btnSignup = this._v2Btn("login2_btn_blue.png", 290, this.onSignup);
         btn_signup.setPosition(cx, cy - 232);
         this._v2Label(btn_signup, "Đăng ký", this._V2W["login2_btn_blue.png"] * 0.58, this._V2H["login2_btn_blue.png"] / 2, 52);
 
@@ -279,7 +300,7 @@ var LogoLayer = cc.Layer.extend({
             a[0].setMaxLength(30);
         });
 
-        var btn_sure = this._v2Btn("login2_btn_orange.png", 250, this.onSure);
+        var btn_sure = this._btnSure = this._v2Btn("login2_btn_orange.png", 250, this.onSure);
         btn_sure.setPosition(cx + 135, cy - 192);
         this._v2Label(btn_sure, LANSTR.confirm, this._V2W["login2_btn_orange.png"] * 0.58, this._V2H["login2_btn_orange.png"] / 2, 52);
         var btn_cancel = this._v2Btn("login2_btn_blue_plain.png", 250, this.onCancel);
