@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+'use strict';
+// J137 — ĐO CÂN BẰNG bằng CHÍNH ENGINE TRẬN của server (bản sao client trong
+// work/server/battle/vendor, cùng engine mà zz_arena.js dùng qua SIM = battle/pool → battle/worker →
+// battle/engine_node.js `simulate`). Công cụ này KHÔNG tự viết công thức trận: chỉ dựng ninja bằng
+// state.js (newHero + refreshStats), đóng gói bản ghi bằng hero_snapshot.snapshot, rồi chạy đúng chuỗi
+// lệnh engine mà engine_node.simulate chạy (BattleManager.init → beginWithModle(record=true, seed) →
+// autoFight → runOutBattle).
+//
+// Ví dụ:
+//   node work/tools/balance/sim.js --a 10460:17 --b 10010:17 --n 50
+//   node work/tools/balance/sim.js --a 10460:17 --b 10010:11 --n 100 --swap
+//   node work/tools/balance/sim.js --a 10460:17 --b 10010:11 --scale "10010:atk=3" --n 40
+//
+// Tham số:
+//   --a / --b  đội (tối đa 5 ninja) "heroId:quality[:level]" cách nhau dấu phẩy; level mặc định 270;
+//              kỹ năng = max_level của config `skill` (chỉ ô đã mở, theo đúng newHero/openSkills).
+//   --n        số trận (mặc định 200), mỗi trận một seed khác nhau lấy từ PRNG có seed.
+//   --seed     seed gốc của PRNG (mặc định 1) ⇒ cùng seed + cùng tham số cho kết quả y hệt.
+//   --scale    "heroId:atk=1.2,hp=1.1;heroId2:cri=0.3" NHÂN chỉ số trên bản sao trước trận (áp cho cả
+//              hai đội nếu trùng heroId — dùng khi muốn đo một ninja ở cả hai phía).
+//   --bonus-a  "atk=0.15,hp=0.1" cộng % chỉ số cho CẢ đội A (giả lập duyên ra trận); --bonus-b tương tự.
+//   --swap     đổi bên A/B mỗi trận một lần (khử lợi thế đi trước); winA/winB vẫn tính theo ĐỘI A/B.
+//
+// In MỘT dòng JSON: {winA, winB, draw, n, avgRounds, avgHpLeftA, avgHpLeftB, ms}
+//   avgRounds   = trung bình số khung hành động engine ghi trong biên bản (ReplayData.data);
+//   avgHpLeftA/B= trung bình % máu còn lại của đội (0..100).
+//   ms          = tổng thời gian chạy (ms). Trung bình mỗi trận = ms / n.
+const path = require('path');
+
+const ROOT = path.join(__dirname, '../..');          // work/
+const SERVER = path.join(ROOT, 'server');
+const S = require(path.join(SERVER, 'state'));
+const SNAP = require(path.join(SERVER, 'hero_snapshot'));
+const ENG = require(path.join(SERVER, 'battle/engine_node'));
+
+// ---------------------------------------------------------------- PRNG (mulberry32)
+function prng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------------------------------------------------------------- tham số dòng lệnh
+function parseArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const k = argv[i];
+    if (k === '--swap') { out.swap = true; continue; }
+    const m = /^--([a-z-]+)$/.exec(k);
+    if (!m) throw new Error('tham số lạ: ' + k);
+    const v = argv[i + 1];
+    if (v === undefined) throw new Error('thiếu giá trị cho ' + k);
+    out[m[1]] = v;
+    i += 1;
+  }
+  return out;
+}
+
+// "10460:17,10010:11:270" → [{id, quality, level}]
+function parseTeam(spec, label) {
+  if (!spec) throw new Error('thiếu --' + label);
+  const list = String(spec).split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
+    const p = s.split(':');
+    const id = Number(p[0]);
+    const quality = Number(p[1] || 1);
+    const level = Number(p[2] || 270);
+    if (!(id > 0) || !(quality > 0) || !(level > 0)) throw new Error('đội ' + label + ' sai: ' + s);
+    return { id, quality, level };
+  });
+  if (!list.length) throw new Error('đội ' + label + ' rỗng');
+  if (list.length > 5) throw new Error('đội ' + label + ' quá 5 ninja: ' + list.length);
+  return list;
+}
+
+// "atk=1.2,hp=1.1" → {atk:1.2, hp:1.1}
+function parseStats(spec, label) {
+  const out = {};
+  for (const part of String(spec).split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = /^([a-z_]+)=(-?[0-9.]+)$/.exec(part);
+    if (!m) throw new Error(label + ' sai: ' + part);
+    out[m[1]] = Number(m[2]);
+  }
+  return out;
+}
+
+// "10010:atk=3,hp=1.1;10460:def=1.2" → [{id, stats}]
+function parseScale(spec) {
+  return String(spec).split(';').map((s) => s.trim()).filter(Boolean).map((s) => {
+    const p = s.split(':');
+    return { id: Number(p[0]), stats: parseStats(p[1] || '', '--scale') };
+  });
+}
+
+const STAT_KEYS = ['hp', 'atk', 'def', 'mp', 'mp_def', 'cri', 'mp_cri'];
+function applyStats(rec, stats, mode) {
+  for (const k of Object.keys(stats)) {
+    if (!STAT_KEYS.includes(k)) throw new Error('chỉ số lạ: ' + k + ' (dùng ' + STAT_KEYS.join('/') + ')');
+    const cur = Number(rec[k]) || 0;
+    rec[k] = mode === 'add' ? cur * (1 + stats[k]) : cur * stats[k];
+  }
+}
+
+// ---------------------------------------------------------------- dựng ninja
+const heroCfg = {};
+for (const r of S.CONFIG.hero || []) heroCfg[Number(r.id)] = r;
+const skillCfg = {};
+for (const r of S.CONFIG.skill || []) skillCfg[Number(r.id)] = r;
+
+function buildHero(hid, quality, level) {
+  const h = S.newHero(hid, level, quality);
+  // Kỹ năng = max_level của config (ô đã mở: newHero đặt lv>0 cho ô mở ⇒ nâng ô đó lên trần).
+  const cfg = heroCfg[hid] || {};
+  for (let s = 1; s <= 12; s += 1) {
+    const sid = Number(cfg['skill_id_' + s]) || 0;
+    const max = sid && skillCfg[sid] ? Number(skillCfg[sid].max_level) || 0 : 0;
+    if (max > 0 && Number(h['skill_' + s + '_lv']) > 0) h['skill_' + s + '_lv'] = max;
+  }
+  return S.refreshStats(h);
+}
+
+function buildTeam(list) {
+  return SNAP.snapshotTeam(list.map((x) => buildHero(x.id, x.quality, x.level)), []);
+}
+
+// ---------------------------------------------------------------- chạy MỘT trận bằng engine
+// Đúng chuỗi lệnh của engine_node.simulate (engine_node.js:195-215). Không thêm luật nào.
+const ctx = ENG.load();
+function runBattle(recsA, recsB, seed) {
+  const bm = ENG.buildBm(recsA, recsB);
+  ctx.set('__bm', bm);
+  ctx.set('__seed', seed);
+  return ctx.run(`(function(){
+    var bm = __bm; bm.arenaSeed = __seed; bm.seed = __seed;
+    var mgr = BattleManager.shared();
+    mgr.init();
+    mgr.beginWithModle(bm, true, __seed);
+    mgr.ai.autoFight(true);
+    mgr.runOutBattle();
+    var d = bm.replaydata && bm.replaydata.data, rounds = 0;
+    if (d) for (var k in d) if (k !== 'maxframetime' && k !== 'd' && isFinite(Number(k))) rounds++;
+    function left(g){ var cur = 0, mx = 0;
+      for (var i = 0; i < g.length; i++) { cur += g[i].getHp(); mx += g[i].getMaxHp(); }
+      return mx > 0 ? (cur / mx) * 100 : 0; }
+    return { win: !!bm.result, rounds: rounds, hpA: left(bm.attackGroup), hpB: left(bm.defenceGroup) };
+  })()`);
+}
+
+// ---------------------------------------------------------------- chương trình chính
+function main(argv) {
+  const a = parseArgs(argv);
+  const teamA = parseTeam(a.a, 'a');
+  const teamB = parseTeam(a.b, 'b');
+  const n = Number(a.n || 200);
+  if (!(n > 0)) throw new Error('--n phải > 0');
+  const swap = !!a.swap;
+  const seed0 = Number(a.seed || 1) >>> 0;
+  const scale = a.scale ? parseScale(a.scale) : [];
+  const bonusA = a['bonus-a'] ? parseStats(a['bonus-a'], '--bonus-a') : null;
+  const bonusB = a['bonus-b'] ? parseStats(a['bonus-b'], '--bonus-b') : null;
+
+  const recsA = buildTeam(teamA);
+  const recsB = buildTeam(teamB);
+  for (const s of scale) for (const r of recsA.concat(recsB)) if (Number(r.hero_id) === s.id) applyStats(r, s.stats, 'mul');
+  for (const r of recsA) if (bonusA) applyStats(r, bonusA, 'add');
+  for (const r of recsB) if (bonusB) applyStats(r, bonusB, 'add');
+
+  // Engine dùng SCRandom(seed) cho luồng ngẫu nhiên chính (BattleManager.beginWithModle seed != null).
+  // Vẫn thay tạm Math.random bằng PRNG có seed trong tiến trình này để kết quả KHÔNG phụ thuộc thời điểm
+  // chạy (không sửa file engine).
+  const rnd = prng(seed0);
+  const realRandom = Math.random;
+  Math.random = rnd;
+  let winA = 0, winB = 0, draw = 0, rounds = 0, hpA = 0, hpB = 0;
+  const t0 = Date.now();
+  let ms = 0;
+  try {
+    for (let i = 0; i < n; i += 1) {
+      const seed = 1 + Math.floor(rnd() * 2147483645);
+      const flip = swap && i % 2 === 1;
+      const r = flip ? runBattle(recsB, recsA, seed) : runBattle(recsA, recsB, seed);
+      const aWon = flip ? !r.win : r.win;
+      if (r.win === null || r.win === undefined) draw += 1;
+      else if (aWon) winA += 1;
+      else winB += 1;
+      rounds += r.rounds;
+      hpA += flip ? r.hpB : r.hpA;
+      hpB += flip ? r.hpA : r.hpB;
+    }
+  } finally {
+    Math.random = realRandom;
+    ms = Date.now() - t0;
+  }
+  return {
+    winA, winB, draw, n,
+    avgRounds: Math.round((rounds / n) * 100) / 100,
+    avgHpLeftA: Math.round((hpA / n) * 100) / 100,
+    avgHpLeftB: Math.round((hpB / n) * 100) / 100,
+    ms,
+  };
+}
+
+if (require.main === module) {
+  try {
+    process.stdout.write(JSON.stringify(main(process.argv.slice(2))) + '\n');
+  } catch (e) {
+    process.stderr.write('sim.js: ' + (e && e.message) + '\n');
+    process.exit(1);
+  }
+}
+
+module.exports = { main, buildTeam, runBattle };
