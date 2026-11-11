@@ -19,6 +19,7 @@
 //   --seed     seed gốc của PRNG (mặc định 1) ⇒ cùng seed + cùng tham số cho kết quả y hệt.
 //   --scale    "heroId:atk=1.2,hp=1.1;heroId2:cri=0.3" NHÂN chỉ số trên bản sao trước trận (áp cho cả
 //              hai đội nếu trùng heroId — dùng khi muốn đo một ninja ở cả hai phía).
+//   --scale-a / --scale-b  như --scale nhưng chỉ áp cho ĐỘI A / ĐỘI B (theo đội, kể cả khi --swap).
 //   --bonus-a  "atk=0.15,hp=0.1" cộng % chỉ số cho CẢ đội A (giả lập duyên ra trận); --bonus-b tương tự.
 //   --swap     đổi bên A/B mỗi trận một lần (khử lợi thế đi trước); winA/winB vẫn tính theo ĐỘI A/B.
 //
@@ -167,6 +168,9 @@ function main(argv) {
   const recsA = buildTeam(teamA);
   const recsB = buildTeam(teamB);
   for (const s of scale) for (const r of recsA.concat(recsB)) if (Number(r.hero_id) === s.id) applyStats(r, s.stats, 'mul');
+  // --scale-a/--scale-b: nhân riêng cho ĐỘI A/B (gán theo đội, không theo bên khi --swap).
+  for (const s of (a['scale-a'] ? parseScale(a['scale-a']) : [])) for (const r of recsA) if (Number(r.hero_id) === s.id) applyStats(r, s.stats, 'mul');
+  for (const s of (a['scale-b'] ? parseScale(a['scale-b']) : [])) for (const r of recsB) if (Number(r.hero_id) === s.id) applyStats(r, s.stats, 'mul');
   for (const r of recsA) if (bonusA) applyStats(r, bonusA, 'add');
   for (const r of recsB) if (bonusB) applyStats(r, bonusB, 'add');
 
