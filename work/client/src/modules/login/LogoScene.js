@@ -153,19 +153,20 @@ var LogoLayer = cc.Layer.extend({
         return it;
     },
 
-    _v2Img: function(parent, file, x, y, w) {
+    _v2Img: function(parent, file, x, y, w, h) {
         var s = cc.Sprite.create("res/" + file, cc.rect(0, 0, this._V2W[file], this._V2H[file]));
         s.setPosition(x, y);
         s.setScale(w / this._V2W[file]);
+        if (h) s.setScaleY(h / this._V2H[file]);
         parent.addChild(s);
         return s;
     },
 
-    _v2Label: function(parent, str, x, y, size, anchorX, color) {
+    _v2Label: function(parent, str, x, y, size, anchorX, color, stroke) {
         var l = cc.LabelTTF.create(str, font.font_name, size);
         l.setAnchorPoint(anchorX === undefined ? 0.5 : anchorX, 0.5);
         l.setFontFillColor(color || cc.color(255, 240, 205));
-        l.enableStroke(cc.color(35, 18, 0), 2);
+        l.enableStroke(cc.color(35, 18, 0), stroke || 2);
         l.setPosition(x, y);
         parent.addChild(l);
         return l;
@@ -174,9 +175,9 @@ var LogoLayer = cc.Layer.extend({
     /** Một hàng [icon tròn + nhãn + khung nhập]; trả về {x, y} của khung nhập để đặt EditBox. */
     _v2Row: function(parent, icon, label, y, inW) {
         var cx = this.size.width / 2;
-        this._v2Img(parent, icon, cx - 190, y, 46);
-        this._v2Label(parent, label, cx - 156, y, 20, 0);
-        var ix = cx + 78;
+        this._v2Img(parent, icon, cx - 200, y, 46);
+        this._v2Label(parent, label, cx - 164, y, 22, 0, cc.color(255, 226, 150), 3);
+        var ix = cx + 88;
         this._v2Img(parent, "login2_input.png", ix, y, inW);
         return { x: ix, y: y };
     },
@@ -186,7 +187,7 @@ var LogoLayer = cc.Layer.extend({
         eb.setPlaceholderFont(font.font_name, 22);
         eb.setFont(font.font_name, 26);
         eb.x = row.x - 6;
-        eb.y = row.y;
+        eb.y = row.y - 1;
         eb.setDelegate(this);
         parent.addChild(eb);
         return eb;
@@ -198,46 +199,51 @@ var LogoLayer = cc.Layer.extend({
 
         // Logo: chữ HOKAGE NARUTO (ảnh cũ) đè lên huy hiệu mới.
         [L, G].forEach(function(p) {
-            this._v2Img(p, "login2_emblem.png", cx, cy + 198, 440);
-            NumUnit.initImage(cx, cy + 198, "res/hokage_naruto_logo.png", p);
+            this._v2Img(p, "login2_emblem.png", cx, cy + 222, 480);
+            // Ảnh logo cũ có dòng phụ đóng cứng ở đáy: chỉ lấy 150 dòng trên (chữ HOKAGE NARUTO), dòng phụ vẽ lại bên dưới huy hiệu.
+            var lg = cc.Sprite.create("res/hokage_naruto_logo.png", cc.rect(0, 0, 500, 150));
+            lg.setPosition(cx, cy + 228);
+            lg.setScale(1.05);
+            p.addChild(lg);
+            this._v2Label(p, "• HUYỀN THOẠI NHẪN GIẢ •", cx, cy + 128, 17);
         }, this);
 
         // ===== MÀN ĐĂNG NHẬP =====
-        this._v2Img(L, "login2_panel.png", cx, cy + 10, 500);
-        var r1 = this._v2Row(L, "login2_icon_user.png", "Tài khoản", cy + 52, 275);
-        var r2 = this._v2Row(L, "login2_icon_lock.png", "Mật khẩu", cy - 14, 275);
+        this._v2Img(L, "login2_panel.png", cx, cy - 2, 500);
+        var r1 = this._v2Row(L, "login2_icon_user.png", "Tài khoản", cy + 28, 262);
+        var r2 = this._v2Row(L, "login2_icon_lock.png", "Mật khẩu", cy - 38, 262);
 
-        this._nameTxt = this._v2Edit(L, r1, 235);
+        this._nameTxt = this._v2Edit(L, r1, 225);
         this._nameTxt.setPlaceHolder(LANSTR.charlim4);
-        this._numberTxt = this._v2Edit(L, r2, 195);
+        this._numberTxt = this._v2Edit(L, r2, 180);
         this._numberTxt.setPlaceHolder(LANSTR.charlim6);
         this._numberTxt.setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
         this._numberTxt.setMaxLength(-1);
-        this._numberTxt.x -= 20;
+        this._numberTxt.x -= 22;
 
         // Con mắt: ẩn/hiện mật khẩu
-        var eyeOff = this._v2Btn("login2_eye_off.png", 40);
-        var eyeOn = this._v2Btn("login2_eye_on.png", 40);
+        var eyeOff = this._v2Btn("login2_eye_off.png", 34);
+        var eyeOn = this._v2Btn("login2_eye_on.png", 34);
         var self = this;
         this._pwdShown = false;
         this._eyeToggle = new cc.MenuItemToggle(eyeOff, eyeOn, function() {
             self._pwdShown = !self._pwdShown;
             self._numberTxt.setInputFlag(self._pwdShown ? cc.EDITBOX_INPUT_FLAG_SENSITIVE : cc.EDITBOX_INPUT_FLAG_PASSWORD);
         });
-        this._eyeToggle.setContentSize(40, 40);
-        this._eyeToggle.setPosition(r2.x + 275 / 2 - 26, r2.y);
+        this._eyeToggle.setContentSize(34, 34);
+        this._eyeToggle.setPosition(r2.x + 262 / 2 - 66, r2.y);
 
         // Lấy tài khoản/mật khẩu đã lưu
         if (cc.sys.localStorage.getItem("text")) this._nameTxt.setString(cc.sys.localStorage.getItem("text"));
         if (cc.sys.localStorage.getItem("password")) this._numberTxt.setString(cc.sys.localStorage.getItem("password"));
 
-        this._v2Img(L, "login2_divider.png", cx, cy - 66, 340);
+        this._v2Img(L, "login2_divider.png", cx, cy - 80, 340);
 
         var btn_signin = this._v2Btn("login2_btn_orange.png", 340, this.onSignin);
-        btn_signin.setPosition(cx, cy - 152);
+        btn_signin.setPosition(cx, cy - 158);
         this._v2Label(btn_signin, "Đăng nhập", this._V2W["login2_btn_orange.png"] * 0.58, this._V2H["login2_btn_orange.png"] / 2, 52);
         var btn_signup = this._v2Btn("login2_btn_blue.png", 290, this.onSignup);
-        btn_signup.setPosition(cx, cy - 226);
+        btn_signup.setPosition(cx, cy - 232);
         this._v2Label(btn_signup, "Đăng ký", this._V2W["login2_btn_blue.png"] * 0.58, this._V2H["login2_btn_blue.png"] / 2, 52);
 
         // "Bắt đầu ngay" giữa hai nửa đường kẻ (hành vi cũ: quickStart)
@@ -260,13 +266,13 @@ var LogoLayer = cc.Layer.extend({
         L.addChild(menu);
 
         // ===== POPUP ĐĂNG KÝ =====
-        this._v2Img(G, "login2_panel.png", cx, cy + 10, 500);
-        var g1 = this._v2Row(G, "login2_icon_user.png", "Tài khoản", cy + 68, 275);
-        var g2 = this._v2Row(G, "login2_icon_lock.png", "Mật khẩu", cy + 6, 275);
-        var g3 = this._v2Row(G, "login2_icon_lock.png", "Xác nhận", cy - 56, 275);
-        this._nameTxt_logup = this._v2Edit(G, g1, 235);
-        this._numberTxt_logup = this._v2Edit(G, g2, 235);
-        this._numberTxt_sure = this._v2Edit(G, g3, 235);
+        this._v2Img(G, "login2_panel.png", cx, cy - 17, 500, 262);
+        var g1 = this._v2Row(G, "login2_icon_user.png", "Tài khoản", cy + 32, 262);
+        var g2 = this._v2Row(G, "login2_icon_lock.png", "Mật khẩu", cy - 27, 262);
+        var g3 = this._v2Row(G, "login2_icon_lock.png", "Xác nhận", cy - 86, 262);
+        this._nameTxt_logup = this._v2Edit(G, g1, 225);
+        this._numberTxt_logup = this._v2Edit(G, g2, 225);
+        this._numberTxt_sure = this._v2Edit(G, g3, 225);
         [[this._nameTxt_logup, 0], [this._numberTxt_logup, 1], [this._numberTxt_sure, 1]].forEach(function(a) {
             a[0].setPlaceHolder(a[1] ? LANSTR.charlim6 : LANSTR.charlim4);
             if (a[1]) a[0].setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
@@ -274,10 +280,10 @@ var LogoLayer = cc.Layer.extend({
         });
 
         var btn_sure = this._v2Btn("login2_btn_orange.png", 250, this.onSure);
-        btn_sure.setPosition(cx + 135, cy - 168);
+        btn_sure.setPosition(cx + 135, cy - 192);
         this._v2Label(btn_sure, LANSTR.confirm, this._V2W["login2_btn_orange.png"] * 0.58, this._V2H["login2_btn_orange.png"] / 2, 52);
         var btn_cancel = this._v2Btn("login2_btn_blue_plain.png", 250, this.onCancel);
-        btn_cancel.setPosition(cx - 135, cy - 168);
+        btn_cancel.setPosition(cx - 135, cy - 192);
         this._v2Label(btn_cancel, LANSTR.cancel, this._V2W["login2_btn_blue_plain.png"] * 0.5, this._V2H["login2_btn_blue_plain.png"] / 2, 52);
         var menu_logup = cc.Menu.create(btn_sure, btn_cancel);
         menu_logup.setPosition(0, 0);
