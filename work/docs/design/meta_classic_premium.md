@@ -348,12 +348,12 @@ Sim: đội có Baryon thắng ~97–100% đội không có; giảm 30% atk/hp/d
 
 ### 10.3 Huân Chương / Búp bê / Tem thành tiền của người cày
 **Hiện trạng:** cả 3 là item_type 5. Nguồn: Huân Chương rương 101001–101007 (50–7500), Búp bê/Tem rương 70082–70086 (2–8) + điểm danh 36 dòng mỗi loại. Chỗ tiêu: CHỈ vòng quay ô 3 tiêu Huân Chương (zz_events.js:335). **Búp bê và Tem hiện không có chỗ tiêu nào** ⇒ người chơi đang tích mà không dùng được (lỗi trải nghiệm có sẵn).
-**Cách chạy:** shop đổi xoay vòng tuần: 4–6 ô (mảnh ninja, trong đó 1 ô ninja mạnh), giá tính để người chơi không nạp cày 4–6 tuần ra 1 ninja mạnh; giới hạn mua mỗi ô/mùa.
+**Cách chạy (sửa 11/11 theo người dùng):** KHÔNG mở shop mới — dùng sự kiện **Đổi thưởng type 15** đã có (events_schema.js:45 `exchange: true`, lượt; VIP; vật phẩm cần; cấu hình qua admin, mẫu events.json:350 "Equip Exchange") với Búp bê/Tem làm vật phẩm cần. Nội dung đổi xoay vòng tuần: 4–6 ô (mảnh ninja, trong đó 1 ô ninja mạnh), giá tính để người chơi không nạp cày 4–6 tuần ra 1 ninja mạnh; giới hạn mua mỗi ô/mùa.
 **Ảnh hưởng nặng nhất:** người chơi đang giữ sẵn Búp bê/Tem từ điểm danh ⇒ ngày mở shop có thể mua ngay hàng loạt ⇒ cần đo tồn kho thật trước khi đặt giá (SQL chỉ đọc trên VPS, Claude viết).
-**Hạn chế → khắc phục:** cần kiểm client shop hỗ trợ giá bằng vật phẩm loại nào (shop price_type 1,2,10–15; goods 3; goods2 2,14) — chưa xác định; nếu không có ⇒ phải hotfix màn shop. Ninja mạnh vào shop làm giảm giá trị chiêu mộ ⇒ shop chỉ có MẢNH, đủ ninja cần nhiều tuần; bảo hiểm chiêu mộ công khai giữ giá trị chiêu mộ.
+**Hạn chế → khắc phục:** không cần màn mới, không hotfix (màn Đổi thưởng có sẵn). Ninja mạnh vào shop làm giảm giá trị chiêu mộ ⇒ shop chỉ có MẢNH, đủ ninja cần nhiều tuần; bảo hiểm chiêu mộ công khai giữ giá trị chiêu mộ.
 **Lợi dụng:** tài khoản phụ cày tiền rồi… không chuyển được (không giao dịch) ⇒ an toàn. Vòng quay ô 3 + shop cùng tiêu Huân Chương ⇒ tách: vòng quay giữ Huân Chương, shop dùng Búp bê + Tem.
 **Lạm phát:** đặt NGÂN SÁCH tuần: thu nhập tối đa mỗi loại / người / tuần (điểm danh + boss + mùa) ⇒ giá = ngân sách × số tuần mục tiêu. Mọi nguồn mới phải cộng vào bảng ngân sách trước khi thêm.
-**Co giãn:** không phụ thuộc số người. **UI/asset:** dùng lại màn shop có sẵn nếu hỗ trợ price_type; icon 3 vật phẩm đã có.
+**Co giãn:** không phụ thuộc số người. **UI/asset:** màn Đổi thưởng của sự kiện có sẵn; icon 3 vật phẩm đã có ⇒ 0 asset mới, chỉ cấu hình admin.
 
 ### 10.4 Mùa giải theo bậc
 **Hiện trạng:** Đấu trường 10000 hạng, hạng trống là NPC cố định, vào lần đầu ngẫu nhiên hạng 2000–4000, thưởng ngày theo hạng 1–200 (arena_rank_box, thư 20:00), không reset. Đấu trường giới hạn ĐÃ có mùa (tuần/tháng, reset hạng — limited_arena.js:101-102).
