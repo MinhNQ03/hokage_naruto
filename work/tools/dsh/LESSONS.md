@@ -222,3 +222,4 @@ Không được: lùi tính năng không liên quan vì đoán; kết luận "se
 - J124 (click, vision): 5 ca chạy xong ~5M nhưng job lan man viết báo cáo/xem ảnh tới 9,5M — click job: trần 8M, kịch bản tự in PASS/FAIL, KHÔNG xem ảnh khi kịch bản đã PASS; Claude dừng job ngay khi đủ log ca.
 - J135/J136 (10/11): watcher báo DONE khi harness chưa lên (chạy 5 s sau job) ⇒ Claude stop_job giết 2 job sống. Đã sửa watch.sh (chờ ≤90 s). Luật: DONE mà không có commit ⇒ xem tokens.sh + .err tail TRƯỚC khi stop_job.
 - 2026-11-11 J127: prompt đường dẫn tương đối ⇒ job chạy không đề (rerun giờ chặn). Nhãn job: kiểm `newjob.sh` rc (đuôi pipe che lỗi "exists"). watch.sh chạy từ repo chính báo DONE nhầm ⇒ chờ theo PID.
+- 2026-11-11 J131/J133: stop_job lọc theo tên tiến trình bỏ sót harness ⇒ chỉ giết bộ đếm token, job chạy tiếp không trần (J131 +31M). Nay giết theo cwd mọi tiến trình + dấu .dsh_stop chặn wrapper chạy lại. Sau stop_job LUÔN kiểm lại tiến trình.
