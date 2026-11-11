@@ -9,15 +9,17 @@
 //     dòng server_reset kèm số dòng đã xoá theo bảng.
 //
 // Cách chạy: PGDATABASE=ninja_test MOCK_PORT=53746 node work/tools/tests/t146_server_admin.js
-// Cô lập: schema riêng (mặc định t146), mock 53746, console suy ra từ MOCK_PORT. Script tự DROP schema.
+// Cô lập: schema riêng (mặc định t146), mock RIÊNG ở MOCK_PORT+100, console ở MOCK_PORT+200. Script tự DROP
+// schema. J146b: mock PHẢI riêng — dùng chung mock của regress thì /__shutdown ở H.finish() tắt mock của cả
+// nhóm (11 test sau đó ECONNREFUSED), và tên server vừa đổi ghi vào schema của test trong khi mock dùng chung
+// đọc schema của regress nên danh sách vẫn trả tên cũ.
 const path = require("path");
 const PORTS = require(path.join(__dirname, "../ports"));
 const { Harness, sql } = require(path.join(__dirname, "../t7b_harness"));
 
-const MOCK_PORT = Number(process.env.MOCK_PORT || 53746);
 const H = new Harness({
   schema: PORTS.schema("t146", process.env.T146_SCHEMA),
-  mockPort: MOCK_PORT,
+  mockPort: PORTS.mockPort(0, "T146_MOCK_PORT"),
   adminPort: PORTS.adminPort(0, "T146_ADMIN_PORT"),
 });
 const pg = (text, params) => sql(text, params, H.schema);
