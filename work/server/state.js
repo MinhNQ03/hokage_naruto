@@ -155,7 +155,7 @@ function syncFriendship(st) {
   if (s._friendSig === sig) return false;
   s._friendSig = sig;
   for (const id of Object.keys(s.heroes)) {
-    s.push("Hero", { hero: withFriendship(Object.assign({}, refreshStats(s.heroes[id])), s) });
+    s.push("Hero", { hero: tfSelected(withFriendship(Object.assign({}, refreshStats(s.heroes[id])), s)) });
   }
   return true;
 }
