@@ -66,13 +66,13 @@ function serverBase(data) {
 
   for (const hid of [10020, 10030, 10040, 10070]) {
     const base = serverBase(rows[hid]);
-    const exp = base + (hid === 10070 ? 0 : bonus);
+    const exp = base + bonus;
     const o = await ev(c, INFO_JS(hid));
     await sleep(1500);
     const hp = await ev(c, READ_HP);
     await lib.shot(c, path.join(shots, "2_info_" + hid + ".png"));
-    result.check("ninja " + hid + ": Máu trên màn thông tin = gốc server" + (hid === 10070 ? " (không nhóm đủ)" : " + Duyên"),
-      !!(o && o.ok) && !!(hp && hp.ok) && hp.hp === exp, "màn " + (hp && (hp.hp || hp.why)) + " · gốc " + base + " + " + (hid === 10070 ? 0 : bonus) + " = " + exp);
+    result.check("ninja " + hid + ": Máu trên màn thông tin = gốc server" + " + Duyên (cộng cho MỌI ninja của chủ)",
+      !!(o && o.ok) && !!(hp && hp.ok) && hp.hp === exp, "màn " + (hp && (hp.hp || hp.why)) + " · gốc " + base + " + " + bonus + " = " + exp);
     await ev(c, CLOSE_JS); await openMod.open(c, "home", {});
   }
   const probs = await common.problems(c);

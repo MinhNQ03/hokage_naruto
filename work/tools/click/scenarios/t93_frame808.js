@@ -27,6 +27,7 @@ const SCROLL_JS = `(function(){ var n=0; (function w(p){ if(!p||typeof p.getChil
 
   // Lần mở đầu sau đăng nhập, rồi (nếu chưa thấy) đóng màn và mở lại đúng 2 cú bấm như người chơi.
   const openFrames = async () => {
+    await act.click(c, "", { at: [940, 65], label: "đóng popup điểm danh", wait: 800 });   // popup điểm danh đầu ngày chắn màn
     const head = await act.click(c, acc.name, { wait: 1500 });               // bấm tên ⇒ thông tin nhân vật
     if (!head.ok) return { ok: false, why: "không bấm được tên: " + (head.why || "") };
     const open = await act.click(c, "Đổi khung", { wait: 2000 });            // màn Đổi khung

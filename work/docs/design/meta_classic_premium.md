@@ -379,3 +379,35 @@ Cộng hưởng (đổi tướng miễn phí) → Boss điểm yếu + Cấm Ch�
 ### 10.8 Thứ tự + cổng kiểm
 0. Kiểm Rock Lee (sau J138; Baryon giữ nguyên) → 1. Gói 15 phút (sửa 2 quét lỗi) → 2. Cộng hưởng → 3. Boss điểm yếu → 4. Shop Búp bê/Tem (sau khi đo tồn kho) → 5. Mùa giải (bản 1.0.6) → 6. Thẻ mùa (hoãn).
 Mỗi bước: sim cân bằng trước/sau · t_stat_paths · regress · click kiểm như điện thoại · bảng ngân sách tiền tệ · cách tắt bằng TUNE.
+
+## 11. Chơi chung (góp ý nhóm người chơi 11/11: "guild bị bỏ quên", "chơi chung chỉ có săn boss")
+Dữ kiện (haiku tra code master):
+- **Raid Boss: có màn client, server là stub.** RaidStart luôn trả "cần máy chủ thật" (z_seed_raid.js:77-81); RaidJoin không thêm thành viên (:66-70) ⇒ phòng mãi 1 người; boss cứng 4 mức Dễ→Ác Mộng, heroId 17001 Kaguya (:10-15 — giải thích Kaguya 5 triệu máu trong bảng chỉ số: là boss raid); thưởng Kẹo 10210; 10 chìa không bao giờ trừ. Client: phòng tối đa 5 (MainScene.js:3634), cần ≥ 2 người + mỗi người có chìa (:3649), chờ RaidStart 125 s, phát lại `fightData` (RaidTeam.play :3447).
+- **Boss bang máu chung: không có.** Chiến bang: chỉ đăng ký được, trận "unsupported" (g2.js:11,19; g3.js:70).
+- **Điểm bang (currency 12 group_point):** nguồn chỉ là thưởng loại 9 (ít); shop bang (shop_type 6) bán mảnh hồn 8 ninja cũ (Kakashi, Zabuza, Kimimaro, Haku, Kabuto, Deidara, Gai, Hanzo) ×5/×10, giá 500/1000 ⇒ đúng là "thưởng không ai để ý".
+- **Engine server đánh được N đấu N** (engine_node buildBm, cs_boss dùng) ⇒ mô phỏng trận nhiều người là khả thi; boss liên server hiện mỗi người đánh bản sao riêng, không máu chung.
+
+### 11.1 Đề xuất: làm Raid chạy thật (không trùng, vì Raid hiện HỎNG) + "Duyên liên kết"
+**Cách chạy:** dùng nguyên màn Raid client. 2–5 người vào phòng bằng mã, mỗi người chọn 1 ninja (RaidSelect), chủ phòng bấm bắt đầu ⇒ server ghép 5 ninja của nhiều người thành 1 đội, mô phỏng bằng engine_node với đội Kaguya theo mức, trả `fightData` cho mọi người cùng xem.
+**Điểm mới — Duyên liên kết:** ninja của NHIỀU người trong cùng phòng ghép đủ một nhóm duyên (vd A mang Naruto, B Sasuke, C Sakura ⇒ Đội 7) ⇒ cả đội raid nhận thưởng duyên đó trong trận. Khuyến khích rủ nhau, phối hợp chọn ninja, và cho ninja cũ có đất diễn (nhóm duyên phần lớn là ninja cũ). Cộng vào BẢN SAO đầu vào trận (stat_pipeline), không ghi DB.
+**Đụng hệ cũ:** RaidSelect/RaidStart/RaidInfo/RaidReplay (đổi stub ⇒ thật), chìa raid (trừ khi bắt đầu), Kẹo + điểm bang (thưởng), shop bang (chỗ tiêu), engine_node (worker như Đấu trường).
+**Ảnh hưởng nặng nhất:** 10–20 người/ngày ⇒ khó đủ người cùng lúc. ⇒ tối thiểu 2 (client đã cho), Dễ/Thường đánh được 2 người; mức khó cần đông hơn; mã phòng dán vào chat bang/thế giới (chat có sẵn).
+**Hạn chế → khắc phục:**
+- Client chờ tối đa 125 s ⇒ mô phỏng phải chạy worker, trả nhanh (Đấu trường đã ~vài trăm ms).
+- Người rời phòng giữa chừng ⇒ khoá đội lúc bắt đầu; ai thoát vẫn nhận kết quả (giống luật "thoát chỉ bỏ phần xem").
+- Phân quà nhiều người ⇒ mỗi người tiêu chìa của mình, nhận quà của mình; không chia nhỏ.
+**Lợi dụng:** 2 tài khoản của 1 người cày Kẹo ⇒ chìa/ngày giới hạn, thưởng lần đầu hạ mỗi mức chỉ 1 lần/tuần; quà theo mức, không theo số trận.
+**Lạm phát:** Kẹo/điểm bang vào bảng ngân sách tuần (10.3); shop bang mở rộng xoay vòng mảnh ninja cũ + 1 ô hiếm.
+**Co giãn/hiệu năng:** 1 mô phỏng/trận raid, worker thread; phòng lưu live_state (đã có), quét TTL. Đông người không đổi gì.
+**UI/asset:** 0 màn mới (màn Raid có sẵn). Thông báo Duyên liên kết qua chữ trong trận/thư — không cần ảnh mới.
+
+### 11.2 Boss bang máu chung tuần (sau 11.1)
+Mỗi bang 1 boss/tuần, máu lưu theo bang, mỗi người vài lượt/ngày, hạ boss ⇒ mọi người có góp nhận quà. Cần màn mới (chưa có) ⇒ gom vào bản 1.0.6; engine cần đặt máu boss hiện tại vào trận (chưa kiểm được).
+
+### 11.3 Chiến bang
+Đã có đăng ký, chưa có trận. Lớn nhất, cần đông người ⇒ hoãn tới ≥ 100 người/ngày.
+
+### 11.4 Cần người dùng chốt (không tự chế luật)
+- (a) Bản gốc: chìa raid mỗi ngày bao nhiêu, hồi lúc nào? Phòng raid chỉ trong bang hay ai có mã cũng vào?
+- (b) Quà raid bản gốc ngoài Kẹo còn gì? Kẹo dùng để làm gì?
+- (c) Đồng ý thứ tự: Raid chạy thật + Duyên liên kết → shop bang xoay vòng → boss bang tuần (1.0.6) → chiến bang (hoãn)?
