@@ -83,6 +83,13 @@ function dbRow(c, id) {
   const hp0 = await ev(c, HP_JS(10020));
   result.check("đọc được ninja 10020 trong gamePlayer", !!(hp0 && hp0.hp), JSON.stringify(hp0));
 
+  // (b0) Đăng nhập lại khi CHƯA mở thư (mở = ReadMessage ⇒ T142 dọn ở lần đăng nhập sau): vẫn đúng MỘT thư kho chưa đọc.
+  const cnt = (extra) => Number(((lib.dbSql(c, "SELECT count(*)::int AS n FROM mail WHERE character_id = $1 AND params::text LIKE '%sp_bank%'" + (extra || ""), [id]) || [])[0] || {}).n);
+  const n1 = cnt();
+  await lib.getJson("http://127.0.0.1:" + c.player + "/reload"); await sleep(4000);
+  const homeB = await openMod.ensureHome(c, acc, {});
+  await sleep(2500);
+  result.check("(b0) đăng nhập lại: vẫn đúng MỘT thư kho (trước " + n1 + ", sau " + cnt() + ")", homeB.ok && n1 === 1 && cnt() === 1, "DB sp_bank = " + cnt() + " chưa đọc " + cnt(" AND read_at IS NULL"));
   // (b) Hòm thư: thư "Kho dự trữ".
   const mail = await openMod.open(c, "mail", {});
   result.check("mở Hòm thư", mail.ok, mail.why || mail.how || "");
@@ -118,20 +125,9 @@ function dbRow(c, id) {
     }
     return { found: false, rows: rs.length };
   };
-  // (b2) Đăng nhập lại (tải lại trang) khi CHƯA bấm OK ⇒ vẫn đúng MỘT thư kho.
   await lib.shot(c, path.join(shots, "2_mail.png"));
-  await openMod.open(c, "home", {});
-  await lib.getJson("http://127.0.0.1:" + c.player + "/reload"); await sleep(4000);
-  const home2 = await openMod.ensureHome(c, acc, {});
-  result.check("(b2) đăng nhập lại", home2.ok, home2.why || "");
-  await sleep(2500);
-  console.log("INFO mails: " + JSON.stringify(lib.dbSql(c, "SELECT id, read_at, params FROM mail WHERE character_id = $1", [id])).slice(0, 700));
-  result.check("(b2) vẫn chỉ MỘT thư kho (DB)", bankCount() === 1, "số thư sp_bank trong DB = " + bankCount());
-  const s2 = await bankOnScreen();
-  result.check("(b2) thư kho vẫn hiện, popup còn số", s2.found && /\+\s*\d+\s*thể lực/.test((await lib.labels(c)).join(" | ")), "dòng thư " + s2.rows);
-  await lib.shot(c, path.join(shots, "2b_mail_relogin.png"));
   // (b3) Bấm OK ⇒ thư biến mất khỏi danh sách (và DB).
-  await act.click(c, "OK", { wait: 1500 });
+  await act.click(c, "OK", { wait: 1500 });   // popup thư kho đang mở từ bước (b)
   const after = await bankOnScreen();
   result.check("(b3) bấm OK ⇒ thư kho biến khỏi danh sách", !after.found, "dòng thư còn " + after.rows + " · DB tổng " + bankCount() + " chưa đọc " + bankUnread());
   await lib.shot(c, path.join(shots, "2c_mail_after_ok.png"));
