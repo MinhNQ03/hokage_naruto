@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 93 | 32 | **131** |
+| `fixed` | 6 | 94 | 32 | **132** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **96** | **61** | **163** |
+| **Tổng** | **6** | **97** | **61** | **164** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -235,6 +235,7 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 161 | Admin → Tài khoản | Hai loại ID (game = nhân vật, admin = tài khoản) làm tìm nhầm người; chốt một loại ID nhân vật | minor | 3 | fixed f4b0c766 | `tests/t26_one_id.js` |
 | 162 | Hồ sơ → Thiết lập | Nhãn ghi cứng (GMT+8) trong khi giờ theo offset 25200; nhãn lấy từ Cache.timezoneOffset | minor | 3 | fixed f4b0c766 | `tests/t26_one_id.js` |
 | 163 | Duyên (Sưu tập) | Màn Duyên hiện thưởng "Sưu tập" (vd Đội 7 LV12: Máu +2880) nhưng KHÔNG chỗ nào cộng vào chỉ số ninja (client chỉ vẽ ở FriendshipView.js:80-170; server 0 chỗ dùng bảng friendship). Game gốc: server gửi chỉ số đã cộng ⇒ sửa ở server | major | 3 | fixed 3e093170 — duyên cộng vào BẢN SAO theo đúng chủ (withFriendship), NPC không cộng | `tests/t163_friendship.js` |
+| 164 | Ninja → thức tỉnh (kế thừa kỹ năng) | Ô kỹ năng thức tỉnh nhận nguyên cấp ô cũ (dữ liệu 83) dù trần config 80; nay kẹp theo max_level | major | 3 | fixed 9785001e | `tests/t140_skill_cap.js` |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
