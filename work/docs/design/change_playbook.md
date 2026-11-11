@@ -31,3 +31,4 @@ Mỗi dòng = một lỗi đã xảy ra. Đọc TRƯỚC khi lên kế hoạch; 
 19. Gói push bổ sung chỉ chứa ĐÚNG trường cần sửa (T141 gửi cả attr ⇒ vàng client bị ghi đè số cũ, t1c đỏ).
 20. Dữ liệu có khoá chống trùng (thư hệ thống unique theo kind) thì ẨN (expires_at) chứ không DELETE — xoá cứng làm mất khoá, server gửi lại bản mới (J142, t11c đỏ).
 21. Test chạy riêng phải dùng đúng môi trường regress (MOCK_TEST=1 BATTLE_SYNC_REPLY=1 MOCK_RESET=1 + tự bật mock), không thì đỏ giả.
+22. Báo người dùng bằng điều NGƯỜI CHƠI THẤY, không bằng tên kỹ thuật ("chặn kế thừa cấp skill" bị hiểu thành ninja nhận skill của ninja khác — thật ra là ô skill mới giữ cấp ô cũ khi thức tỉnh). Tính năng mới phải có mục "người chơi thấy / kiểm tra ở đâu".
