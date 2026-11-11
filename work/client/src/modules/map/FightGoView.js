@@ -682,6 +682,12 @@ var FightGoView = BaseLayer.extend({
             dropItem.anchorY = 0;
             this._panel.addChild(dropItem, 4);
         }
+
+        if (NextStage.run) {        // từ màn thắng: "Ải tiếp"/"Auto ải" — qua đúng onNext (kiểm thể lực + lượt ngày)
+            NextStage.run = false;
+            NextStage.start = true;
+            this.onNext();
+        }
     },
 
     // 更新界面上相关信息（如：挑战剩余次数、扫荡劵数量等）
@@ -756,12 +762,13 @@ var FightGoView = BaseLayer.extend({
 
     onNext: function() {
         var chapterData = Config.chapter[this._id];
-        if (!chapterData) return;
+        if (!chapterData) { NextStage.fail(); return; }
         if (this._id > 50001 && this._id < 54000)
         {
             // 剩余次数判断
             if (this._lastCount <= 0)
             {
+                NextStage.fail();
                 NumUnit.prompts(LANSTR.FightGoView_tiaozhancishuyiman);
                 return;
             }
@@ -769,6 +776,7 @@ var FightGoView = BaseLayer.extend({
         // 体力判断
         if (gamePlayer.sp < chapterData.cost_sp)
         {
+            NextStage.fail();
             var targe = cc.director.getRunningScene();
             NumUnit.confirm(LANSTR.FightGoView_buysp, function() {
                 var shop = new ShopSp();
@@ -782,6 +790,10 @@ var FightGoView = BaseLayer.extend({
         {
             var layer = new FightEmbattleView(this._id, this._difficult);
             this._targe.addChild(layer, 26); // 加至主场景 res_main
+            if (NextStage.start) {      // "Ải tiếp"/"Auto ải": vào trận luôn với đội đang chọn
+                NextStage.start = false;
+                layer.autoStart();
+            }
         }
         else if (chapterData.difficult == Chapter.DIFFICULT_TRAIN || chapterData.difficult == Chapter.DIFFICULT_TAILS)   //55030-60000以内为活动战斗狩猎森林、讨伐尾兽
         {

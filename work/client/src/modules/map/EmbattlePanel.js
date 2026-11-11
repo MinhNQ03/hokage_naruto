@@ -436,6 +436,7 @@ var EmbattlePanel = BaseLayer.extend({
         } catch (error) {
             Loading.remove();
             cc.log("[PVE PREPARE ERROR] " + (error.stack || error.message || error));
+            NextStage.fail();
             NumUnit.prompts("Không thể chuẩn bị trận đấu. Vui lòng thử lại.");
         }
     },
@@ -452,6 +453,7 @@ var EmbattlePanel = BaseLayer.extend({
         if (gamePlayer.sp < this._chapterData.cost_sp)
         {
             Loading.remove();
+            NextStage.fail();
             NumUnit.prompts(LANSTR.FightEmbattleView_tilibuzu);
             return;
         }
@@ -546,6 +548,7 @@ var EmbattlePanel = BaseLayer.extend({
             var errorcode = pkgReader.getPkgError(response);
             if (errorcode)
             {
+                NextStage.fail();
                 return;
             }
 
