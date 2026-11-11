@@ -536,6 +536,68 @@ function addTeamExp(n) {
 // và khi `now - spTime >= INTERVAL_SP` thì gọi lại SpInfo. Server cũ trả `spTime = now` mỗi lần gọi nên
 // đồng hồ hồi bị reset liên tục và thể lực không bao giờ tăng (#40). Công thức/nguồn: oracle.staminaAt
 // (global_var INTERVAL_SP, PER_SP_ADD; trần = level[team_lv].init_sp — team_level.md mục 3).
+// J135: KHO DỰ TRỮ thể lực (work/docs/design/meta_classic_premium.md §7.3, luật người dùng chốt 11/11).
+// Mọi khoảng thời gian thể lực ĐANG Ở ĐÚNG TRẦN (đầy tự nhiên) — cả lúc online lẫn offline — tích vào kho với tốc độ
+// `stamina.bank_rate` × tốc độ hồi; trần kho = `stamina.bank_hours` giờ tích. Kho lưu bằng GIÂY chu kỳ
+// đã tích (không mất phần lẻ) trong `misc.spBank = {t, sec}`: `t` là mốc đã tính tới, chỉ dùng giờ
+// server, tính từ mốc ĐÃ LƯU rồi dời mốc nên đăng nhập lại / restart KHÔNG cộng hai lần.
+// Tốc độ hồi và trần thể lực KHÔNG đổi (client tự đếm theo INTERVAL_SP 20 s).
+function staminaBankCfg() {
+  const rate = Math.max(0, Number(TUNE.get("stamina.bank_rate")) || 0);
+  const hours = Math.max(0, Number(TUNE.get("stamina.bank_hours")) || 0);
+  return { rate, maxSec: hours * 3600 * rate };
+}
+
+// Hồi thể lực tới trần + tích kho tới `now`. Trả {sec, spTime} (sec = giây chu kỳ trong kho) hoặc
+// null khi tắt kho (`bank_rate` = 0 ⇒ staminaNow đi đúng đường cũ).
+function staminaBankTick(now, interval, per, cap) {
+  const m = current.misc;
+  const cfg = staminaBankCfg();
+  if (!(cfg.rate > 0)) { delete m.spBank; return null; }
+  const m0 = Number(m.spTime) || now;
+  let sp = Number(current.attr.sp) || 0;
+  // Chỉ khoảng thời gian thể lực ĐÚNG BẰNG trần mới tích (trạng thái đầy tự nhiên). Vượt trần (nhận
+  // kho, GM cấp) không tích thêm: tránh cộng dồn vô hạn mà vẫn đúng "thời gian đã đầy thì không mất".
+  const wasFull = sp === cap;
+  let fillAt = null;
+  let spTime = now;
+  if (!wasFull) {
+    const need = Math.ceil((cap - sp) / per);
+    const use = Math.min(need, Math.max(0, Math.floor((now - m0) / interval)));
+    if (use > 0) sp = Math.min(cap, sp + use * per);
+    if (use >= need) fillAt = m0 + need * interval;
+    else spTime = m0 + use * interval;
+  }
+  const b = (m.spBank && Number.isFinite(Number(m.spBank.t))) ? m.spBank : { t: m0, sec: 0 };
+  let sec = Number(b.sec) || 0;
+  const bFrom = Number(b.t) || 0;
+  if (wasFull) sec += cfg.rate * Math.max(0, now - bFrom);
+  else if (fillAt !== null) sec += cfg.rate * Math.max(0, now - Math.max(bFrom, fillAt));
+  sec = Math.min(cfg.maxSec, Math.max(0, sec));
+  current.attr.sp = sp;
+  m.spBank = { t: now, sec };
+  return { sec, spTime: sp >= cap ? now : spTime };
+}
+
+// Cộng TOÀN BỘ kho vào thể lực (được vượt trần) — gọi MỘT lần lúc Login, sau khi nạp state. Trả số
+// điểm đã cộng (0 = không có gì); dời mốc nên lần Login sau không cộng lại.
+function staminaBankClaim() {
+  const now = Math.floor(Date.now() / 1000);
+  const interval = TUNE.get("stamina.regen_seconds");
+  const per = TUNE.get("stamina.regen_per");
+  const cap = ((teamLevels[current.attr.team_lv] || {}).init_sp || 0) + TUNE.get("stamina.cap_bonus");
+  if (!interval || !cap) return 0;
+  const r = staminaBankTick(now, interval, per, cap);
+  if (!r) return 0;
+  const steps = Math.floor(r.sec / interval);
+  if (steps <= 0) return 0;
+  const pts = steps * per;
+  current.attr.sp = (Number(current.attr.sp) || 0) + pts;
+  current.misc.spBank = { t: now, sec: r.sec - steps * interval };
+  current.misc.spTime = now; // vừa cộng vượt trần ⇒ đồng hồ hồi đứng (client hiện "đã đầy")
+  return pts;
+}
+
 function staminaNow() {
   const now = Math.floor(Date.now() / 1000);
   const interval = TUNE.get("stamina.regen_seconds");
@@ -544,6 +606,19 @@ function staminaNow() {
   const m = current.misc;
   if (!m.spTime) m.spTime = now;
   const sp = Number(current.attr.sp) || 0;
+  if (interval && cap && (Number(TUNE.get("stamina.bank_rate")) || 0) > 0) {
+    const r = staminaBankTick(now, interval, per, cap);
+    let spNow = Number(current.attr.sp) || 0;
+    // ONLINE: dưới trần mà kho có điểm ⇒ chuyển kho vào thể lực (PlayerAttr đi đường diff sẵn có).
+    if (r && spNow < cap && r.sec >= interval) {
+      const steps = Math.floor(r.sec / interval);
+      spNow += steps * per;
+      current.attr.sp = spNow;
+      m.spBank = { t: now, sec: r.sec - steps * interval };
+    }
+    m.spTime = spNow >= cap ? now : r.spTime;
+    return { sp: spNow, spTime: m.spTime };
+  }
   if (!interval || !cap || sp >= cap) {
     // Đầy (hoặc không cấu hình): đồng hồ đứng ở hiện tại, client hiện "đã đầy".
     if (cap && sp >= cap) m.spTime = now;
@@ -789,4 +864,5 @@ module.exports = {
   pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds,
   secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge, checkVipLevelUp,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
+  staminaBankClaim, staminaBankCfg,
 };

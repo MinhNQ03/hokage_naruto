@@ -27,6 +27,8 @@ const dbReset = require("./db/reset");
 // T7b: hòm thư đọc từ bảng `mail` (admin gửi), giftcode đọc từ `gift_codes`, marquee/thông báo đọc
 // từ `announcements` — nạp vào state lúc Login, làm mới khi web admin NOTIFY.
 const mailStore = require("./mail_store");
+// J135: kho dự trữ điểm kỹ năng (cùng luật với thể lực) — cộng vào pts().left lúc Login.
+const SKILL = require("./skill_points");
 // T11d: kho bang hội là state CHUNG của server (server_store) + lưu Postgres (guild_store.js).
 const GUILD = require("./guild_store");
 const ARENA = require("./arena_ladder");
@@ -698,6 +700,23 @@ async function handleLogin(ws, params) {
       // cấp ngay lúc Login, không cần nạp thêm — dùng CHUNG hàm kiểm với addVipExp (state.js).
       S.checkVipLevelUp();
       const loginCap = (swept || merged) ? flagCap : persist.capture(ws._state);
+      // J135: KHO DỰ TRỮ (thể lực + điểm kỹ năng) — cộng TOÀN BỘ kho đã tích (kể cả lúc offline) ngay
+      // khi đăng nhập, được vượt trần. Đặt SAU `loginCap` để phần vừa cộng nằm trong lần ghi của Login,
+      // và mốc thời gian đã dời nên đăng nhập lại / restart không cộng hai lần. Thư chỉ báo số đã cộng,
+      // KHÔNG đính kèm (không tích trữ vô hạn qua thư) — nguồn: docs/design/meta_classic_premium.md §7.3.
+      const bankSp = S.staminaBankClaim();
+      const bankSkill = SKILL.bankClaim();
+      if (bankSp > 0 || bankSkill > 0) {
+        await mailStore.sendSystem(id, {
+          title: "Kho dự trữ",
+          body: "Thể lực và điểm kỹ năng tích trong kho dự trữ đã được cộng vào nhân vật.",
+          attachments: [],
+          message_type: 3, send_name: "Hệ thống",
+          params: { kind: "sp_bank_" + Date.now(), intro: "Kho dự trữ: +" + bankSp + " thể lực, +" + bankSkill + " điểm kỹ năng" },
+          source: "system",
+        }).catch((e) => console.log("[bank] không gửi được thư kho dự trữ: " + e.message));
+        await mailStore.refresh(ws._state).catch((e) => console.log("[bank] không nạp lại thư: " + e.message));
+      }
       SIDE.advance({ cmd: "Login" });
       // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
       // đã có thư (người chơi offline vẫn nhận được).
