@@ -833,10 +833,19 @@ async function loadServers() {
       (r.hidden ? badge("Ẩn", "bad") : badge("Hiện", "ok")) + "</td>" +
       '<td class="num">' + fmt(r.characters) + '</td><td class="num">' + fmt(r.online) + "</td><td>" +
       esc(r.notice || "—") + '</td><td class="nowrap">' + (r.status_at ? dt(r.status_at) + (r.status_by ? " · " + esc(r.status_by) : "") : "—") +
-      '</td><td><button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" data-srv="' + r.id +
-      '" data-cur="' + r.status + '">Đổi trạng thái</button></td></tr>').join("") +
+      '</td><td class="nowrap"><button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" data-srv="' + r.id +
+      '" data-cur="' + r.status + '">Đổi trạng thái</button> ' +
+      // J146: đổi tên server (gm) — danh sách chọn server trong game đọc thẳng bảng servers nên hiện ngay.
+      '<button type="button" class="btn btn-sm' + (canWrite() ? "" : '" disabled="disabled') + '" data-rename="' + r.id +
+      '" data-name="' + esc(r.name) + '">Đổi tên</button> ' +
+      // J146: "Reset như mới mở" — CHỈ owner, và chỉ bấm được khi server đang Đóng/Bảo trì.
+      '<button type="button" class="btn btn-sm' + (isOwner() && r.status !== "open" ? "" : '" disabled="disabled') +
+      '" data-reset="' + r.id + '" data-curname="' + esc(r.name) + '" data-cstatus="' + r.status +
+      '" title="Xoá toàn bộ dữ liệu người chơi của server này">Reset như mới mở</button></td></tr>').join("") +
     "</tbody></table></div></div>";
   $$("#srvList [data-srv]").forEach((b) => b.addEventListener("click", () => openServerModal(Number(b.dataset.srv), b.dataset.cur)));
+  $$("#srvList [data-rename]").forEach((b) => b.addEventListener("click", () => openRenameModal(Number(b.dataset.rename), b.dataset.name)));
+  $$("#srvList [data-reset]").forEach((b) => b.addEventListener("click", () => openResetModal(Number(b.dataset.reset), b.dataset.curname, b.dataset.cstatus)));
   const all = $("#srvAll");
   if (all) all.addEventListener("change", () => {
     $$("#srvList .srv-pick").forEach((cb) => { cb.checked = all.checked; });
@@ -897,6 +906,63 @@ function openServerModal(id, cur) {
     },
   });
   $("#srvStatus").value = cur === "open" ? "maintenance" : "open";
+}
+
+// J146 — Đổi tên server. Không cần khởi động lại tiến trình game: danh sách chọn server trong game đọc
+// thẳng bảng `servers` ở mỗi lần mở (work/server/index.js serverList), nên tên mới hiện ngay lần sau.
+function openRenameModal(id, curName) {
+  if (!guardWrite()) return;
+  openModal({
+    title: "Đổi tên server #" + id,
+    body: '<div class="field"><label for="srvName">Tên mới (1–30 ký tự, không trùng server khác)</label>' +
+      '<input id="srvName" maxlength="30" value="' + esc(curName) + '"></div>' +
+      '<p class="card-sub" style="margin-top:10px">Tên mới hiện trong danh sách chọn server của game ở lần mở ' +
+      "kế tiếp — không phải khởi động lại server game.</p>",
+    okLabel: "Lưu tên",
+    onOk: async () => {
+      const name = $("#srvName").value.trim();
+      if (!name) throw new Error("Tên server không được để trống");
+      await api("/api/servers/" + id + "/name", { method: "POST", body: { name } });
+      toast("Đã đổi tên server #" + id);
+      await loadServers();
+    },
+  });
+}
+
+// J146 — "Reset như mới mở": xoá TOÀN BỘ dữ liệu người chơi của server (nhân vật + con, bang hội, xếp
+// hạng, đấu trường, thư, đơn nạp theo nhân vật, trạng thái sự kiện…), GIỮ tài khoản đăng nhập + tài
+// khoản GM + cấu hình server. Bắt buộc gõ ĐÚNG tên server (như GitHub) để tránh bấm nhầm.
+function openResetModal(id, curName, curStatus) {
+  if (!isOwner()) { toast("Chỉ vai owner được reset dữ liệu server", true); return; }
+  if (curStatus === "open") { toast("Server đang Mở — đóng server trước rồi mới reset", true); return; }
+  openModal({
+    title: "Reset như mới mở — server #" + id,
+    body: '<p class="card-sub" style="color:#c0392b"><b>XOÁ VĨNH VIỄN</b> toàn bộ dữ liệu người chơi của ' +
+      "server <b>" + esc(curName) + "</b>: nhân vật và mọi thứ thuộc nhân vật (anh hùng, vật phẩm, trang bị, " +
+      "sổ cái, thư, mã quà đã dùng, yêu cầu chờ, ảnh ví, log lỗi), thế giới của server (bang hội, kênh chat, " +
+      "xếp hạng đấu trường thường/giới hạn/hắc ám, biên bản trận, trạng thái sự kiện).</p>" +
+      '<p class="card-sub">GIỮ LẠI: tài khoản đăng nhập, tài khoản GM + nhật ký, tên/trạng thái server, ' +
+      "thông số GM đặt, mã quà + thông báo (chưa phát), đơn nạp gắn TÀI KHOẢN, và dữ liệu của server khác " +
+      "(kể cả kho Liên server). Không khôi phục được.</p>" +
+      '<p class="card-sub">Mọi kết nối đang ở server này bị ngắt; dữ liệu trong bộ nhớ của server bị xoá ' +
+      "nên không cần khởi động lại server game. Nếu tiến trình game không chạy, hãy khởi động lại nó.</p>" +
+      '<div class="field" style="margin-top:10px"><label for="srvResetName">Gõ đúng tên server để xác nhận</label>' +
+      '<input id="srvResetName" maxlength="30" autocomplete="off" placeholder="' + esc(curName) + '"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="srvResetReason">Lý do (bắt buộc)</label>' +
+      '<input id="srvResetReason" maxlength="300" placeholder="vd: mở server mùa mới, xoá dữ liệu thử"></div>',
+    okLabel: "Reset server",
+    onOk: async () => {
+      const confirm = $("#srvResetName").value.trim();
+      const reason = $("#srvResetReason").value.trim();
+      if (confirm !== curName) throw new Error('Phải gõ đúng tên server ("' + curName + '")');
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      const r = await api("/api/servers/" + id + "/reset", { method: "POST", body: { confirm, reason } });
+      const total = Object.keys(r.deleted || {}).reduce((a, k) => a + (r.deleted[k] || 0), 0);
+      toast("Đã reset server #" + id + ": xoá " + total + " dòng" +
+        (r.restart_required ? " — cần khởi động lại server game (còn kết nối chưa ngắt)" : ""));
+      await loadServers();
+    },
+  });
 }
 
 // ============================================================================

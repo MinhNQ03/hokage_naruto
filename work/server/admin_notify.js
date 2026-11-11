@@ -521,6 +521,53 @@ function onServerStatus(ev) {
   return sent;
 }
 
+// J146: "Reset như mới mở" một server. Ngắt mọi kết nối ĐANG Ở đúng server đó (Login lỗi 5 kèm câu của
+// GM) rồi xoá kho RAM của server, để lần vào sau là thế giới mới — KHÔNG cần khởi động lại tiến trình.
+// Thứ tự bắt buộc (giống onMaintenanceKick): ghi xong dữ liệu đã trả lời -> gửi lỗi + đóng socket -> chờ
+// socket cuối đóng & persist ghi xong -> mới bỏ kho RAM. Kho của server khác và kho chung (server_id = 0
+// — Liên server) không đụng tới.
+function kickServer(serverId, msg) {
+  const sid = n(serverId);
+  let kicked = 0;
+  for (const [charId, set] of sockets) {
+    const st = S.onlineState(charId);
+    if (!st || n(st.server_id) !== sid) continue;
+    for (const ws of set) {
+      try {
+        ws.send(JSON.stringify({ func_name: "Login", error: { code: 5, msg }, data: {} }));
+        setTimeout(() => { try { ws.close(); } catch (e) { /* đã đóng */ } }, 100);
+        kicked += 1;
+      } catch (e) { /* đã đóng */ }
+    }
+  }
+  return kicked;
+}
+
+async function onServerKick(ev, dropMemory) {
+  const serverId = n(ev && ev.server_id);
+  if (!serverId) return 0;
+  const msg = String((ev && ev.notice) || "").slice(0, 300) || "Máy chủ đã đóng — dữ liệu được đặt lại";
+  const ids = [];
+  for (const [charId] of sockets) {
+    const st = S.onlineState(charId);
+    if (st && n(st.server_id) === serverId) ids.push(charId);
+  }
+  const flushed = await persist.flush(15000).catch(() => false);
+  const kicked = kickServer(serverId, msg);
+  const quiet = ids.length ? await waitSocketsClosed(ids, 8000) : true;
+  await persist.flush(15000).catch(() => false);
+  let dropped = false;
+  if (dropMemory) {
+    dropped = require("./server_store").forget(serverId);
+    // Danh bạ tên (name_index) cache theo server: sau reset tên của nhân vật đã xoá phải dùng lại được.
+    require("./name_index").reset();
+  }
+  console.log("[admin-notify] server " + serverId + (dropMemory ? " reset" : " ngắt") + ": ghi xong=" + flushed +
+    ", ngắt " + kicked + " socket" + (quiet ? "" : " (còn socket chưa đóng)") +
+    (dropMemory ? ", bỏ kho RAM=" + dropped + ", xoá danh bạ tên" : ""));
+  return kicked;
+}
+
 function handle(payload) {
   let ev;
   try { ev = JSON.parse(payload); } catch (e) { return Promise.resolve(); }
@@ -534,6 +581,10 @@ function handle(payload) {
   if (ev.type === "account_purge") return onAccountPurge(ev).catch((e) => console.log("[admin-notify] lỗi xoá vĩnh viễn: " + e.message));
   if (ev.type === "account_restore") { onAccountRestore(ev); return Promise.resolve(); }
   if (ev.type === "server_status") { onServerStatus(ev); return Promise.resolve(); }
+  // J146: console reset dữ liệu một server — ngắt kết nối của server đó (server_kick: trước khi xoá DB,
+  // server_reset: sau khi xoá, kèm bỏ kho RAM + danh bạ tên của server).
+  if (ev.type === "server_kick") return onServerKick(ev, false).catch((e) => console.log("[admin-notify] lỗi ngắt server: " + e.message));
+  if (ev.type === "server_reset") return onServerKick(ev, true).catch((e) => console.log("[admin-notify] lỗi reset server: " + e.message));
   if (ev.type === "mail_new") return onMailNew(ev).catch((e) => console.log("[admin-notify] lỗi nạp thư: " + e.message));
   if (ev.type === "announcement") return onAnnouncement(ev).catch((e) => console.log("[admin-notify] lỗi nạp thông báo: " + e.message));
   // J135: console vừa đổi tài khoản nhận chuyển khoản ⇒ bỏ cache để lệnh WalletInfo/CreateOrder kế

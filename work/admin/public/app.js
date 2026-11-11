@@ -154,6 +154,8 @@ function toIso(v) {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
 function canWrite() { return !!state.canWrite; }
+// J146: "Reset như mới mở" chỉ vai owner (xoá toàn bộ dữ liệu người chơi của một server).
+function isOwner() { return !!(state.admin && state.admin.role === "owner"); }
 function guardWrite() {
   if (canWrite()) return true;
   toast("Vai trò " + (state.admin ? state.admin.role : "") + " chỉ được xem, không được sửa dữ liệu", true);
