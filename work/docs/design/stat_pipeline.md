@@ -7,6 +7,7 @@ Kiểm bằng code: `work/tools/tests/t_stat_paths.js` (lệnh gọi mới khôn
 `newHero` → `refreshStats(h)` (state.js ~231: hero_quality + equip + ba_men; GHI vào bản ghi, KHÔNG có nguồn theo chủ)
 → `withFriendship(view, owner)` (state.js:141, cộng vào BẢN SAO theo đúng chủ — mọi nguồn "theo chủ" mới đặt CẠNH hàm này)
 → `tfSelected(...)` (hero_snapshot.js:199 / state.js:66: chọn trường gửi client).
+Luật: `snapshotTeam(recs, x, null)` CHỈ cho thẻ đội thủ ĐÃ LƯU (đã cộng duyên lúc lưu bằng owner — cộng lại = 2 lần) hoặc NPC; dựng từ state sống PHẢI truyền owner (t_stat_paths SHORT_OK đếm các chỗ null).
 Luật: bản ghi DB = chỉ số gốc; phần theo chủ (duyên, VIP, hệ số) chỉ ở bản sao đầu ra. NPC không bao giờ có phần theo chủ.
 
 ## 2. Đầu ra (mỗi chỗ là một đường người chơi thấy/đánh)
