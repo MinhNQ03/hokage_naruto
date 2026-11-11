@@ -63,18 +63,18 @@ for (const it of CONF.item.filter((r) => Number(r.item_type) === 9)) {
     "reply items[] khai đúng sách được tặng (popup dùng danh sách này)");
 }
 
-// ---- 3. item_type 12: mở rương ra món trong box_drop[add_exp]
-for (const it of CONF.item.filter((r) => Number(r.item_type) === 12 && Number(r.add_exp))) {
-  const box = Number(it.add_exp);
-  const pool = boxDrop[box] || [];
-  const allowed = new Set(pool.map((r) => Number(r.item_id)));
-  const useCount = ORACLE.boxItemUseCount(it.id);
+// ---- 3. item_type 12 (T94): mỗi rương = 1 lượt bốc; bể chính = cột merge_id (11010→52001, 11020→52002, 11030→52003);
+// bể add_exp chỉ dùng cho lượt thứ 10 khi mở 10. Bể 52003 có thêm 130201 và 160201 (state.js ~644-652).
+for (const it of CONF.item.filter((r) => Number(r.item_type) === 12 && Number(r.merge_id) > 0)) {
+  const box = Number(it.merge_id);
+  const allowed = new Set((boxDrop[box] || []).map((r) => Number(r.item_id)));
+  if (box === 52003) { allowed.add(130201); allowed.add(160201); }
   S.items[it.id] = 2;
   const r = handlers.UseItem([it.id, 0, 1]);
   check(!(r && r.error), "mở " + it.id + " (" + it.name + ", box " + box + "): thành công");
-  check((r.items || []).length === useCount, "mở 1 rương = " + useCount + " món (" + (r.items || []).length + ")");
+  check((r.items || []).length === 1, "mở 1 rương = 1 món (" + (r.items || []).length + ")");
   check((r.items || []).every((x) => allowed.has(Number(x.item_id))),
-    "mọi món thuộc box_drop[" + box + "] — không còn items: [] (đồ mất)");
+    "mọi món thuộc bể chính box_drop[" + box + "] — không còn items: [] (đồ mất)");
   check(S.items[it.id] === 1, "rương bị trừ 1 (còn " + S.items[it.id] + ")");
 }
 
