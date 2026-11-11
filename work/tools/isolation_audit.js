@@ -127,7 +127,10 @@ probes.push({ cmd: "__LeakRead", params: undefined });
 // đang hiện" ở misc.crossFoes/misc.crossDarkFoes (cross_arena.shownFoes, cùng luật arenaFoes). Thiếu hai
 // khoá này thì chính lần probe của B/C/D bốc lại danh sách và bị báo là A rò rỉ (đo được: mỗi nhân vật
 // đổi sang một giá trị KHÁC nhau ⇒ tự ghi, không phải A ghi cùng một giá trị vào cả ba).
-const PROBE_STATE = ["misc.arenaFoes", "misc.darkArenaFoes", "misc.crossFoes", "misc.crossDarkFoes", "misc.limitedArena"];
+// T99 (11/11): kho dự trữ thể lực/điểm kỹ năng tích THEO THỜI GIAN khi đầy — chính lần probe SkillUpgradeInfo/
+// PlayerInfo trên B/C/D dời mốc misc.skillBank/misc.spBank của CHÍNH người đó (giây trôi giữa 2 probe), không
+// phải A ghi. Trả về giá trị trước probe như arenaFoes; A ghi thật vào đây vẫn bị bắt.
+const PROBE_STATE = ["misc.arenaFoes", "misc.darkArenaFoes", "misc.crossFoes", "misc.crossDarkFoes", "misc.limitedArena", "misc.skillBank", "misc.spBank"];
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 function probeSnapshot(st) {
   return PROBE_STATE.map((p) => { const [a, b] = p.split("."); return [a, b, clone(st[a] && st[a][b])]; });
