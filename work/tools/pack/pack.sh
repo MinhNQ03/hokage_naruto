@@ -57,6 +57,13 @@ unzip -q -o "$IPA_IN" "$APP/main.js" -d "$WORK/ipa_main"
 sed "s/$OLD_SERVER/$SERVER/g" "$WORK/ipa_main/$APP/main.js" > "$STAGE/main.js"
 # T14 (J49): gói mẫu loại writable khỏi search path ⇒ bản cập nhật nóng không bao giờ được nạp.
 node "$HERE/native_paths.js" "$STAGE/main.js"
+# J145: bộ nạp code lúc khởi động trong main.js NATIVE vẫn là bản cũ (nạp TỪNG file + một khung hình
+# mỗi file ⇒ 500 khung hình, màn chờ đen kèm tên file). Thay bằng bản chuẩn work/tools/pack/ios_boot.js:
+# nạp theo lô 50 file, giữ đúng thứ tự jsFiles, màn chờ = nền màn đăng nhập + thanh tiến trình.
+node "$HERE/boot_patch.js" "$STAGE/main.js"
+node "$HERE/boot_patch.js" --check "$STAGE/main.js"
+if grep -q 'Dang nap game' "$STAGE/main.js"; then echo "FAIL: main.js trong gói còn nạp từng file (Dang nap game)" >&2; exit 1; fi
+grep -q 'BATCH: 50' "$STAGE/main.js" || { echo "FAIL: main.js trong gói chưa có bộ nạp theo lô" >&2; exit 1; }
 grep -q 'writableRoot + "hf_vn/"' "$STAGE/main.js" || { echo "FAIL: main.js trong gói chưa tìm writable/hf_vn/ trước khi tìm code trong gói" >&2; exit 1; }
 if grep -q 'writableRoot + "res_' "$STAGE/main.js"; then echo "FAIL: main.js trong gói còn tìm writable/res_* (JS native trong .so xoá mỗi lần mở app)" >&2; exit 1; fi
 cp -r "$CLIENT_SRC" "$STAGE/src"
