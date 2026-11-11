@@ -185,13 +185,37 @@ cấp 81: 220 … cấp 261: 580) + cap_bonus. Ải tốn 8 thể lực (337/337
 | Không cần đổi client nếu nhận tự động | 4.320/ngày của người cày cũng quá cao nếu nội dung ít — cân cả hai đầu |
 | | Bán thể lực bằng kim cương mất giá |
 
-**Khuyến nghị:**
-1. Kho tràn: thể lực vượt trần khi offline chảy vào "kho dự trữ" ⚙ 50% tốc độ, tối đa ⚙ 400, rút ra khi vào game
-   (server; hiển thị bằng popup/thư — dùng Thư có sẵn ⇒ KHÔNG cần client mới).
-2. Kèm giảm nhẹ trần trên của người cày (vd ải ngày có lượt) nếu thấy tiến độ quá nhanh — theo dõi số liệu 1 tuần.
-3. Điểm danh bù: dùng bảng `sign_in` có sẵn, bù 3 ngày/tuần bằng vàng (server + màn điểm danh — kiểm client có nút bù chưa).
-4. Điểm skill hồi theo thời gian: ❓ client hiện có khái niệm điểm skill hồi không — CHƯA kiểm, phải kiểm trước khi hứa.
-Toàn bộ là server + Thư ⇒ rủi ro thấp nhất trong 5 mục, làm ĐẦU TIÊN được.
+**Ràng buộc client (nguồn):** client tự đếm ngược + tự cộng thể lực theo `ConfigGlobalVar.INTERVAL_SP` = 20 s
+(MainScene.js:1538-1545, ConfigData ⇒ KHÔNG cập nhật nóng được) ⇒ **không được đổi tốc độ hồi** (màn sẽ nhảy số).
+Thể lực vượt trần hiển thị bình thường (màu xanh, ẩn đồng hồ — MainScene.js:1321-1342). Điểm skill: 1 điểm/60 s,
+trần = 45 + VIP (SkillView.js:9,38), điểm vượt trần hợp lệ (#160).
+
+**Mô phỏng** (cấp 81 trần 220, 180 điểm/giờ, tiêu hết khi onl, đo khi ổn định; % so với người cày 16 h):
+
+| Kiểu người chơi | Hiện tại | kho 50%·400 | **kho 50%·48 h (4.320)** | kho 35%·48 h | kho 40%·40 h |
+|---|---|---|---|---|---|
+| Cày 16 h/ngày | 3.097 (100%) | 3.497 | **3.706 (100%)** | 3.523 | 3.584 |
+| Onl 8 h | 54% | 59% | **81%** | 73% | 76% |
+| 2 lần × 30 phút | 20% | 40% | **66%** | 54% | 58% |
+| Chỉ tối 3 h / chỉ đêm 3 h | 24% | 33% | **68%** | 57% | 61% |
+| Cách 1 ngày, 3 lần × 30 phút | 15% | 30% | **64%** | 51% | 56% |
+| Cách 2 ngày, 2 lần × 30 phút | 7% | 13% | **51%** | 47% | 45% |
+
+Kết luận: kho 400 (đề xuất cũ) QUÁ NHỎ — người bận vẫn chỉ 30–40%. Kho theo THỜI GIAN 48 h ở 50% tốc độ:
+onl nhiều luôn hơn (đơn điệu), người bận đạt ~2/3, vắng 2 ngày vẫn ~1/2 ⇒ "không ai bị bỏ xa, cày nhiều vẫn lợi".
+
+**Luật đề xuất (chống thiệt cho người onl nhiều):**
+1. Kho tích **mỗi khi thể lực ≥ trần — cả lúc ONLINE lẫn offline** (người treo máy đầy thể lực không thiệt hơn người thoát).
+2. Tốc độ kho = 50% tốc độ hồi; trần kho = 48 h × 50% (= 4.320 thể lực, không phụ thuộc cấp).
+3. Khi đăng nhập: cộng TOÀN BỘ kho vào thể lực (được vượt trần như dùng bình) + 1 thư báo "Kho dự trữ: +X" (không
+   đính kèm ⇒ không tích trữ vô hạn qua thư). Không cần client mới.
+4. Điểm skill: cùng luật — kho 50% (30 điểm/giờ), trần 48 h (1.440 điểm), cộng vào leftCount khi đăng nhập.
+5. Hai núm `TUNE` (server, chỉnh không cần deploy): tỉ lệ kho và số giờ trần kho ⇒ đặt tỉ lệ = 0 là tắt ngay.
+
+**Rủi ro & cách chặn:** cộng hai lần khi mất kết nối/khởi động lại server ⇒ tính từ mốc thời gian đã lưu, cộng xong
+dời mốc (idempotent, có test); tổng thể lực người bận tăng ~4× ⇒ tiến độ nhanh hơn, xem số liệu 1 tuần rồi chỉnh
+TUNE; doanh thu bán thể lực bằng KC giảm ⇒ chấp nhận (đúng định hướng không P2W); đồng hồ máy khách không ảnh hưởng (chỉ giờ server).
+❓ Chốt: tỉ lệ 50% + trần 48 h (khuyến nghị) hay 40%·40 h (người cày lợi hơn chút).
 
 ### 7.4 Cấm Chọn chuẩn hoá
 **Hiện trạng (nguồn):** `limited_arena.js` (J120–J131): danh sách tướng theo kỳ do admin cấu hình, mỗi đội tối đa 5
