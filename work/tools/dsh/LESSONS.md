@@ -214,3 +214,11 @@ Quy trình BẮT BUỘC:
 5. Sửa bằng ĐỘ PHỨC TẠP (nạp một lượt, bảng tra id, gom một vòng), chứng minh kết quả giống hệt, phát hành client qua cập nhật nóng.
 6. "Trước nhanh, giờ chậm" mà không ai deploy client ⇒ nghi DỮ LIỆU người chơi phình (buff admin) trước.
 Không được: lùi tính năng không liên quan vì đoán; kết luận "server nhanh nên không phải mình" trước khi đọc khoảng trống giữa các lệnh.
+
+## Chuyển từ LESSONS_SHORT (2026-11-11, giữ SHORT ≤ 15 dòng)
+- Job DeepSeek PHẢI chạy trong clone tạo bằng newjob.sh, KHÔNG dùng worktree integ/master: sandbox không ghi được git index ngoài clone, job không commit được và bị hook dừng lặp (J66, 2/11).
+- Không commit được vì sandbox chặn `.git`: báo 1 dòng rồi kết thúc ngay, không lặp lại câu trả lời khi hook chặn dừng.
+- APK gốc: .js/.json bắt đầu 'DDS' là mã hoá ⇒ giải bằng work/decoder/dds.py trước khi kết luận 'không có' (J105 2026-11-07 bỏ sót). Sự kiện Hoạt động của game gốc do server nhà phát hành gửi (GetAllEvents), KHÔNG nằm trong gói.
+- J124 (click, vision): 5 ca chạy xong ~5M nhưng job lan man viết báo cáo/xem ảnh tới 9,5M — click job: trần 8M, kịch bản tự in PASS/FAIL, KHÔNG xem ảnh khi kịch bản đã PASS; Claude dừng job ngay khi đủ log ca.
+- J135/J136 (10/11): watcher báo DONE khi harness chưa lên (chạy 5 s sau job) ⇒ Claude stop_job giết 2 job sống. Đã sửa watch.sh (chờ ≤90 s). Luật: DONE mà không có commit ⇒ xem tokens.sh + .err tail TRƯỚC khi stop_job.
+- 2026-11-11 J127: prompt đường dẫn tương đối ⇒ job chạy không đề (rerun giờ chặn). Nhãn job: kiểm `newjob.sh` rc (đuôi pipe che lỗi "exists"). watch.sh chạy từ repo chính báo DONE nhầm ⇒ chờ theo PID.
