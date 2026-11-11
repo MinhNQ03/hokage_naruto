@@ -246,6 +246,16 @@ async function writeFixture(acc) {
   }
 }
 
+// Dữ liệu CHỦ ninja (heroes/items/vip) đọc từ DB — đầu vào của duyên (state.js friendshipBonus).
+async function ownerOf(acc) {
+  const owner = { heroes: {}, items: {}, attr: {} };
+  for (const r of await sql("SELECT hero_id, data FROM character_heroes WHERE character_id = $1", [acc.charId])) owner.heroes[r.hero_id] = r.data;
+  for (const r of await sql("SELECT item_id, amount FROM character_items WHERE character_id = $1", [acc.charId])) owner.items[r.item_id] = r.amount;
+  const c = (await sql("SELECT data FROM characters WHERE id = $1", [acc.charId]))[0] || {};
+  owner.attr = (c.data || {}).attr || {};
+  return owner;
+}
+
 // ============================================================ A. HỢP ĐỒNG CLIENT (kiểm tĩnh)
 function sectionA() {
   const read = (p) => fs.readFileSync(path.join(CLIENT, p), "utf8");
@@ -293,7 +303,15 @@ async function sectionC(mock) {
     " ninja_tool_1=" + (recB && recB.ninja_tool_1) + " skill_7_lv=" + (recB && recB.skill_7_lv));
   check(secB.filter((r) => Number(r.status) === 1 && Number(r.hero_id) === FIX.hero_id).length === 2,
     "C2 fixture B: 2 bí kíp đang khảm trên ninja (GetSecrets)");
-  const expect = clientPower(recB, wornSecrets(recB));
+  // Chiến lực + hp thẻ đội thủ = bản ghi + DUYÊN CỦA CHÍNH B (server cộng qua S.withFriendship(h, owner B),
+  // zz_arena.js:64). Tính từ state.js + dữ liệu DB của B, không gõ số. Duyên của A (người xem) KHÔNG được cộng.
+  const SB = require(path.join(SERVER, "state"));
+  const ownerB = await ownerOf(B);
+  const bonusB = SB.friendshipBonus(ownerB);
+  const expect = clientPower(SB.withFriendship(recB, ownerB), wornSecrets(recB));
+  const expectHp = Number(recB.hp) + bonusB.hp;
+  check(bonusB.hp > 0 && expect > clientPower(recB, wornSecrets(recB)),
+    "C2b duyên của chính B > 0 (hp +" + bonusB.hp + ") ⇒ kỳ vọng " + expect + " khác công thức trần " + clientPower(recB, wornSecrets(recB)));
   const oldP = oldHeroPower(execFileSync("git", ["show", BASE_COMMIT + ":work/server/state.js"], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 26 }));
   check(!!oldP && oldP(recB) < expect && oldP(recB) > 0,
     "C3 đối chứng âm: công thức CŨ (" + BASE_COMMIT + " `heroPower`) = " + (oldP && oldP(recB)) +
@@ -317,7 +335,7 @@ async function sectionC(mock) {
   const miss = need.filter((k) => h[k] === undefined);
   check(def.length === 1 && miss.length === 0, "C7 PlayerArenaInfo.def_heros đủ trường client cần" +
     (miss.length ? " — THIẾU " + miss.join(",") : " (" + need.length + " trường)"));
-  check(Number(h.hp) === Number(recB.hp) && Number(h.skill_7_lv) === FIX.skill_7_lv && Number(h.secret_1_id) === 30104 &&
+  check(Number(h.hp) === expectHp && Number(h.skill_7_lv) === FIX.skill_7_lv && Number(h.secret_1_id) === 30104 &&
     Number(h.secret_1_lv) === 5 && Number(h.has_awake) === 1,
     "C8 def_heros mang ĐÚNG dữ liệu: hp " + h.hp + ", skill_7_lv " + h.skill_7_lv + ", secret_1 " + h.secret_1_id +
     "/" + h.secret_1_lv + ", has_awake " + h.has_awake);
@@ -336,7 +354,7 @@ async function sectionC(mock) {
   await sleep(1200);
   const det2 = await A.s.ask("PlayerArenaInfo", [B.charId]);
   const def2 = JSON.parse(D(det2).def_heros || "[]");
-  check(!ERR(det2) && Number(D(det2).fight_value) === expect && def2.length === 1 && Number(def2[0].hp) === Number(recB.hp),
+  check(!ERR(det2) && Number(D(det2).fight_value) === expect && def2.length === 1 && Number(def2[0].hp) === expectHp,
     "C11 B offline: thẻ đội thủ vẫn đủ trường, chiến lực " + D(det2).fight_value + " = " + expect + " " + errText(det2));
 
   // ĐỐI CHỨNG ÂM (handler cũ, cùng state trong tiến trình test): def_heros chỉ còn {hero_id}.
@@ -380,14 +398,14 @@ async function sectionC(mock) {
     } catch (e) { cap = { err: String(e) }; }
     POOL.simulate = realSim;
     const fdef = (cap && cap.def) || [];
-    check(fdef.length === 1 && Number(fdef[0].hp) === Number(recB.hp) && Number(fdef[0].mp_def) === Number(recB.mp_def) &&
+    check(fdef.length === 1 && Number(fdef[0].hp) === expectHp && Number(fdef[0].mp_def) === Number(recB.mp_def) &&
       clientPower(fdef[0], wornSecrets(fdef[0])) === expect,
       "C10b ArenaFight đưa vào engine ĐÚNG snapshot đội thủ: hp " + (fdef[0] && fdef[0].hp) + ", chiến lực tính lại " +
       (fdef[0] ? clientPower(fdef[0], wornSecrets(fdef[0])) : "?") + (cap && cap.err ? " " + cap.err : ""));
   }
   const dNew = NEW.PlayerArenaInfo([910002]) || {};
   const newDef = JSON.parse(dNew.def_heros || "[]");
-  check(newDef[0] && Number(newDef[0].hp) === Number(recB.hp) && Number(dNew.fight_value) === expect,
+  check(newDef[0] && Number(newDef[0].hp) === expectHp && Number(dNew.fight_value) === expect,
     "C14 handler MỚI (cùng state) trả def_heros đủ trường (hp " + (newDef[0] && newDef[0].hp) +
     ") + chiến lực " + dNew.fight_value + " = kỳ vọng " + expect);
   S.releaseOnline(foe);
@@ -409,7 +427,8 @@ async function sectionD(mockIn) {
   await writeFixture(B);
   await login(B);
   const recB = (D(await B.s.ask("GetHeros", [])).heros || {})[String(FIX.hero_id)];
-  const oldExpect = clientPower(recB, wornSecrets(recB));
+  const SBd = require(path.join(SERVER, "state"));
+  const oldExpect = clientPower(SBd.withFriendship(recB, await ownerOf(B)), wornSecrets(recB)); // + duyên của chính B
   const set = await B.s.ask("SetArenaLineup", [2, String(FIX.hero_id), "", ""]);
   const infoB = await B.s.ask("ArenaInfo", []);
   const rankB = Number((D(infoB).rank || {}).rank);
@@ -421,7 +440,7 @@ async function sectionD(mockIn) {
   const skillId = Number((heroCfg[FIX.hero_id] || {}).skill_id_1);
   const upg = await B.s.ask("UpgradeSkill", [FIX.hero_id, skillId]);
   const recB2 = (D(await B.s.ask("GetHeros", [])).heros || {})[String(FIX.hero_id)];
-  const newExpect = clientPower(recB2, wornSecrets(recB2));
+  const newExpect = clientPower(SBd.withFriendship(recB2, await ownerOf(B)), wornSecrets(recB2)); // + duyên của chính B
   check(!ERR(upg) && Number(recB2.skill_1_lv) > Number(recB.skill_1_lv) && newExpect > oldExpect,
     "D2 B nâng kỹ năng " + skillId + " qua UpgradeSkill: skill_1_lv " + recB.skill_1_lv + " → " +
     recB2.skill_1_lv + ", chiến lực MỚI = " + newExpect + " (" + errText(upg) + ")");
@@ -471,7 +490,7 @@ async function sectionD(mockIn) {
   NEW.saveMyCard(st); // thẻ chụp lúc "mở Đấu trường"
   const cardOld = Number((LADDER.cardOf(920001) || {}).fight_value);
   st.heroes[FIX.hero_id].skill_1_lv = Number(recB2.skill_1_lv); // nâng ninja, không mở lại Đấu trường
-  const cardNewExpect = clientPower(st.heroes[FIX.hero_id], wornSecrets(st.heroes[FIX.hero_id]));
+  const cardNewExpect = clientPower(SBd.withFriendship(st.heroes[FIX.hero_id], st), wornSecrets(st.heroes[FIX.hero_id])); // + duyên theo chủ state (như saveMyCard)
   S.releaseOnline(st); // đường thoát TRƯỚC J98: không lưu lại
   const seenOld = SNAP.team(920001);
   check(Number(seenOld.card.fight_value) === cardOld && cardOld !== cardNewExpect,
