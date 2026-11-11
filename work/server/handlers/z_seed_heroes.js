@@ -112,9 +112,11 @@ function useItem(params = []) {
 // thức tỉnh vẫn phải trả 1 ngay sau đăng nhập, không cần migration.
 // `sel_tf_skill` đi qua CÙNG một chỗ dẫn xuất `S.tfSelected` (state.js): thiếu trường này client hụt
 // 1 dòng danh sách kỹ năng và ô kỹ năng thức tỉnh (quality 5) bị vẽ ngoài khung (bug #172).
-const heroView = (h, sets) => S.tfSelected(Object.assign({}, h, {
+// #163b: cùng cách state.js pushHero (refreshStats + duyên của CHÍNH chủ) — thiếu thì GetHeros ghi đè
+// Hero đã có duyên (login push) bằng chỉ số gốc.
+const heroView = (h, sets) => S.tfSelected(S.withFriendship(Object.assign({}, S.refreshStats(Object.assign({}, h)), {
   status: BUSY.statusOf(h.hero_id, sets), has_awake: S.awakeFlag(h.quality),
-}));
+}), S.getState()));
 
 module.exports = {
   GetHeros: () => {

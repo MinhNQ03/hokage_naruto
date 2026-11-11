@@ -65,6 +65,22 @@ function stable(v) {
   return JSON.stringify(v);
 }
 
+// #163b: GetHeros trả chỉ số CÓ duyên của chủ, DB giữ chỉ số gốc. Đáp án = GetHeros TRỪ đúng duyên
+// do chính server tính (S.friendshipBonus trên state nạp từ DB) — không hardcode, và vẫn bắt được lỗi
+// lưu/nạp hp/atk/mp/def/mp_def.
+const STAT_KEYS = ["hp", "atk", "mp", "def", "mp_def"];
+function minusBonus(view, b) {
+  if (!view || typeof view !== "object") return view;
+  const o = Object.assign({}, view);
+  for (const k of STAT_KEYS) o[k] = (Number(o[k]) || 0) - (Number(b[k]) || 0);
+  return o;
+}
+async function bonusOf(c) {
+  const [row] = await Q("SELECT name FROM characters WHERE id = $1", [c.cid]);
+  const owner = (await characters.getOrCreate(c.acc[0], 1, row.name)).state;
+  return S.friendshipBonus(owner);
+}
+
 // ---------- điều khiển mock ----------
 function httpCall(method, urlPath) {
   return new Promise((res) => {
@@ -538,7 +554,8 @@ async function runCase(c, spec) {
   const heroBefore = before.heroes[spec.hero];
   if (!spec.needNewHero) {
     check(!!heroBefore, label + " — có bản ghi ninja " + spec.hero + " trước lệnh");
-    const ramDbOk = dbBefore[spec.hero] && stable(dbBefore[spec.hero]) === stable(heroBefore);
+    const bonusB = await bonusOf(c);
+    const ramDbOk = dbBefore[spec.hero] && heroBefore && stable(minusBonus(heroBefore, bonusB)) === stable(dbBefore[spec.hero]);
     check(ramDbOk, label + " — bản ghi ninja trong DB khớp RAM trước lệnh (baseline sạch)");
   }
 
@@ -569,7 +586,8 @@ async function runCase(c, spec) {
     check(spec.expect(heroBefore, heroAfter), label + " — đúng thay đổi của lệnh (bậc/kỹ năng/ô trang bị)");
   }
   // 3. DB == RAM
-  const dbSame = heroAfter && dbAfter[spec.hero] && stable(dbAfter[spec.hero]) === stable(heroAfter);
+  const bonusA = await bonusOf(c);
+  const dbSame = heroAfter && dbAfter[spec.hero] && stable(minusBonus(heroAfter, bonusA)) === stable(dbAfter[spec.hero]);
   check(!!dbSame, label + " — dòng character_heroes trong DB khớp RAM sau khi Login lại"
     + (dbSame || !heroAfter ? "" : " (DB: " + stable(dbAfter[spec.hero]).slice(0, 120) + " · RAM: " + stable(heroAfter).slice(0, 120) + ")"));
   // 4. vật liệu đã trừ, không hoàn lại
