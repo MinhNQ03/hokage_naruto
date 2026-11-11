@@ -316,3 +316,66 @@ Nhận định: cơ chế tích tầng → bộc phát rất hay nhưng chỉ kh
 - (a) Medal / doll / stamp ở bản gốc là gì? (bản này không có).
 - (b) Có bỏ hỗ trợ máy 1.0.1–1.0.4 không (điều kiện cho 9.4, 9.6 nấc 2)?
 - (c) Đồng ý thứ tự 9.7? Mặc định làm mục 1 trước.
+
+## 10. Đợt 3 — 6 đề xuất của Claude, phân tích sâu (11/11)
+Dữ kiện: haiku tra code master + ConfigData (nguồn ghi trong ngoặc). Điều kiện gốc: 10–20 người/ngày hiện tại, phải chạy đúng ở 100–300 (mục tiêu VPS) và 1000+ (liên server). Mỗi mục: cách chạy · đụng hệ cũ · ảnh hưởng nặng nhất · hạn chế → khắc phục · lợi dụng · lạm phát · co giãn/hiệu năng · UI/asset.
+
+### 10.0 Điều kiện tiên quyết: sửa Baryon 11060 + Rock Lee 10070 TRƯỚC mọi cơ chế chiều sâu
+Sim: đội có Baryon thắng ~97–100% đội không có; giảm 30% atk/hp/def Baryon chỉ đổi 4–9 điểm ⇒ không do chỉ số; nghi skill 41062 giảm tốc độ đánh tới −190% (âm). Đội có Lee thua 100% (cả đội, không riêng Lee) — Lee là tướng khởi đầu của MỌI người mới. J138 đang chẩn đoán. Chừng nào 1 tướng quyết định thắng thua, mọi cơ chế "dùng nhiều tướng" đều vô nghĩa.
+
+### 10.1 Cộng hưởng cấp
+**Cách chạy:** cấp hiệu lực của ninja ngoài top 5 = cấp ninja thứ 5 (theo cấp đã lưu). Top 5 vẫn nuôi bằng sách kinh nghiệm như cũ.
+**Đụng hệ cũ (đọc `h.lv`):** chặn cấp ninja ≤ cấp đội (state.js:644-657); nâng thiên phú cần lv 30–70 (zzz_hero_growth.js:62-70); mặc trang bị cần `cfgE.level <= h.lv` (zz_hero.js:63-64); trần cấp skill = lv−20 / lv−40 (skill_rules.js:19); lính thuê (zzz_guild_hires.js:108); chỉ số qua refreshStats. Thành tựu/nhiệm vụ KHÔNG đọc cấp ninja (achievement_rules.js) ⇒ không có thưởng tự nhảy.
+**Ảnh hưởng nặng nhất:** nếu chỉ sửa chỉ số mà quên 4 luật trên ⇒ ninja hiện lv 200 nhưng không nâng được skill / mặc đồ / thiên phú ⇒ người chơi thấy "bug". ⇒ BẮT BUỘC một hàm `effLv(h, owner)` duy nhất, thay MỌI chỗ đọc `h.lv` (t_stat_paths mở rộng chặn chỗ đọc `h.lv` mới), và push `lv` hiệu lực xuống client để nút nâng cấp phía client cũng mở đúng.
+**Hạn chế → khắc phục:**
+- Mất cảm giác "nuôi tướng mới" ⇒ bậc (quality), skill, thiên phú, bí kíp vẫn nuôi riêng từng tướng; cộng hưởng chỉ bỏ phần cày cấp.
+- Sách kinh nghiệm + hero_exp sau trận (z_seed_fight.js:126-133) mất chỗ tiêu ⇒ tiêu vẫn còn ở top 5 (cấp 270 cần 160000 exp/cấp); dùng sách cho ninja cộng hưởng ⇒ server từ chối + báo "đang cộng hưởng".
+- Ninja đang có cấp lưu CAO hơn ninja thứ 5 thì chính nó nằm trong top 5 ⇒ không ai bị tụt cấp. Rời top 5 (bị ninja khác vượt) ⇒ cấp hiệu lực = max(cấp lưu, cấp thứ 5), không bao giờ tụt.
+**Lợi dụng:** đổi top 5 liên tục để "mượn cấp" ⇒ vô hại (công thức theo cấp lưu, không theo đội ra trận). Người mới có 6 ninja hưởng ngay ⇒ đúng mục đích.
+**Lạm phát:** không thêm sức mạnh tối đa (trần vẫn là top 5), chỉ đưa sức mạnh trung bình kho tướng lên ⇒ PvP: người có kho rộng mạnh hơn trong Cấm Chọn — đó chính là mục tiêu.
+**Co giãn/hiệu năng:** tính cấp thứ 5 O(số ninja) mỗi khi cấp đổi, cache trong state ⇒ không phụ thuộc số người chơi.
+**UI/asset:** không cần màn mới. Thêm biểu tượng nhỏ "cộng hưởng" trên ô ninja (hotfix JS + 1 icon — dùng lại icon liên kết có sẵn trong res, duyệt ảnh trước).
+
+### 10.2 Boss tuần có điểm yếu
+**Cách chạy:** Boss liên server (cs_boss.js: hạng theo tổng sát thương ngày, 5 trận/ngày, server mô phỏng bằng engine) mỗi tuần công bố danh sách 20–25 ninja "điểm yếu": ninja trong danh sách +30–50% công khi đánh boss.
+**Đụng hệ cũ:** thưởng hạng cs_world_boss_rank_box giữ nguyên; chỉ đổi thứ tự hạng. Hệ số đặt vào ảnh chụp đội gửi engine ⇒ server và client phát lại cùng số liệu (đường chỉ số mục 2 stat_pipeline).
+**Ảnh hưởng nặng nhất:** người không có ninja nào trong danh sách ⇒ tụt hạng, thấy bị phạt. ⇒ danh sách luôn gồm ≥ 8 ninja phổ thông (chiêu mộ dễ / tân thủ), không bao giờ gồm tướng meta (Baryon), luân phiên để mỗi ninja xuất hiện ít nhất 1 lần / 8 tuần.
+**Hạn chế → khắc phục:** chia theo hero_type thì lệch (type 1 có 98 tướng, type 5 chỉ 13) ⇒ dùng danh sách tay, không theo hệ. Hệ số quá cao ⇒ boss chỉ còn là "ai có danh sách"; đo bằng sim: chọn hệ số để đội có 2 ninja điểm yếu ngang đội meta không điểm yếu.
+**Lợi dụng:** không (server mô phỏng, client không tự báo sát thương).
+**Lạm phát:** 0 — tổng thưởng không đổi.
+**Co giãn:** hạng theo dải cấp 9 nhóm; đông người không thay đổi gì. Hiệu năng: 1 phép nhân trên ảnh chụp.
+**UI/asset:** danh sách tuần hiện qua thư hệ thống + chữ trong màn boss (hotfix). Không cần ảnh mới.
+
+### 10.3 Huân Chương / Búp bê / Tem thành tiền của người cày
+**Hiện trạng:** cả 3 là item_type 5. Nguồn: Huân Chương rương 101001–101007 (50–7500), Búp bê/Tem rương 70082–70086 (2–8) + điểm danh 36 dòng mỗi loại. Chỗ tiêu: CHỈ vòng quay ô 3 tiêu Huân Chương (zz_events.js:335). **Búp bê và Tem hiện không có chỗ tiêu nào** ⇒ người chơi đang tích mà không dùng được (lỗi trải nghiệm có sẵn).
+**Cách chạy:** shop đổi xoay vòng tuần: 4–6 ô (mảnh ninja, trong đó 1 ô ninja mạnh), giá tính để người chơi không nạp cày 4–6 tuần ra 1 ninja mạnh; giới hạn mua mỗi ô/mùa.
+**Ảnh hưởng nặng nhất:** người chơi đang giữ sẵn Búp bê/Tem từ điểm danh ⇒ ngày mở shop có thể mua ngay hàng loạt ⇒ cần đo tồn kho thật trước khi đặt giá (SQL chỉ đọc trên VPS, Claude viết).
+**Hạn chế → khắc phục:** cần kiểm client shop hỗ trợ giá bằng vật phẩm loại nào (shop price_type 1,2,10–15; goods 3; goods2 2,14) — chưa xác định; nếu không có ⇒ phải hotfix màn shop. Ninja mạnh vào shop làm giảm giá trị chiêu mộ ⇒ shop chỉ có MẢNH, đủ ninja cần nhiều tuần; bảo hiểm chiêu mộ công khai giữ giá trị chiêu mộ.
+**Lợi dụng:** tài khoản phụ cày tiền rồi… không chuyển được (không giao dịch) ⇒ an toàn. Vòng quay ô 3 + shop cùng tiêu Huân Chương ⇒ tách: vòng quay giữ Huân Chương, shop dùng Búp bê + Tem.
+**Lạm phát:** đặt NGÂN SÁCH tuần: thu nhập tối đa mỗi loại / người / tuần (điểm danh + boss + mùa) ⇒ giá = ngân sách × số tuần mục tiêu. Mọi nguồn mới phải cộng vào bảng ngân sách trước khi thêm.
+**Co giãn:** không phụ thuộc số người. **UI/asset:** dùng lại màn shop có sẵn nếu hỗ trợ price_type; icon 3 vật phẩm đã có.
+
+### 10.4 Mùa giải theo bậc
+**Hiện trạng:** Đấu trường 10000 hạng, hạng trống là NPC cố định, vào lần đầu ngẫu nhiên hạng 2000–4000, thưởng ngày theo hạng 1–200 (arena_rank_box, thư 20:00), không reset. Đấu trường giới hạn ĐÃ có mùa (tuần/tháng, reset hạng — limited_arena.js:101-102).
+**Cách chạy:** KHÔNG reset Đấu trường (giữ thưởng ngày người chơi quen). Thêm điểm mùa song song: thắng người thật +điểm, thắng NPC ít điểm hơn; bậc Đồng→Kage theo ngưỡng điểm; hết mùa nhận khung/danh hiệu (khung 801–811 có sẵn) + tụt 1 bậc. Dùng lại khung mùa của Đấu trường giới hạn.
+**Ảnh hưởng nặng nhất:** ít người ⇒ chỉ đánh NPC ⇒ bậc vô nghĩa, hoặc 2 người quen nhau đánh qua lại để cày điểm.
+**Khắc phục:** điểm từ cùng 1 đối thủ giảm dần (tối đa 2 lần/ngày/đối thủ), NPC trần điểm/ngày; ngưỡng bậc cố định khi < 100 người, chuyển sang phân vị (top 1% Kage, 10% Vàng…) khi ≥ 100.
+**Lạm phát:** thưởng mùa chỉ là thẩm mỹ + lượng nhỏ tiền ở 10.3 (nằm trong ngân sách tuần).
+**Co giãn:** ≥ 1000 người ⇒ chuyển điểm mùa sang Đấu trường liên server (cross_arena.js đã có thật + NPC lấp). Hiệu năng: cộng điểm O(1)/trận; tính phân vị 1 lần/ngày.
+**UI/asset:** cần màn bậc mùa + 5 huy hiệu bậc ⇒ ASSET MỚI phải đẹp: dùng lại khung 801–811 làm thưởng; huy hiệu bậc vẽ theo phong cách gốc, duyệt ảnh trước. Gom vào bản 1.0.6.
+
+### 10.5 Gói 15 phút mỗi ngày
+**Hiện trạng:** quét ải CÓ (z_seed_fight.js:65-88, vé 40010, VIP 5; INIT_VIP = 8 ⇒ ai cũng quét được). SchoolSweep là stub, TaskSweep trả "thiếu nhiệm vụ" (g4.js:23,42-44) ⇒ 2 lỗi có sẵn. 22 nhiệm vụ ngày.
+**Cách chạy:** sửa 2 quét còn thiếu; nút "nhận tất cả" thưởng nhiệm vụ ngày; lịch sự kiện cố định theo thứ trong tuần.
+**Ảnh hưởng nặng nhất:** nhận tất cả gửi nhiều lệnh ⇒ nhận 2 lần nếu không chặn. ⇒ server một lệnh duy nhất, đánh dấu từng nhiệm vụ đã nhận trong cùng giao dịch.
+**Lạm phát:** 0 (không thêm thưởng, chỉ bớt thao tác). **UI:** 1 nút (hotfix, dùng lại nút có sẵn).
+
+### 10.6 Thẻ mùa (battle pass)
+**Đánh giá lại:** VIP khởi đầu 8 đã cho phần lớn tiện lợi (quét ×10…) ⇒ bản trả tiền chỉ còn thẩm mỹ; cần màn mới + asset nhiều; 10–20 người ⇒ doanh thu nhỏ. **Hoãn tới khi ≥ 100 người/ngày.**
+
+### 10.7 Các cơ chế bổ trợ nhau (vòng khép kín)
+Cộng hưởng (đổi tướng miễn phí) → Boss điểm yếu + Cấm Chọn + chủ đề tuần (thưởng kho tướng rộng) → Búp bê/Tem từ các chế độ đó → shop mảnh ninja → kho tướng rộng hơn. Mùa giải cho mục tiêu dài hạn bằng thẩm mỹ. Không cơ chế nào thay thế thưởng cũ (thưởng ngày Đấu trường, thưởng boss giữ nguyên) ⇒ không làm lu mờ hệ cũ.
+
+### 10.8 Thứ tự + cổng kiểm
+0. Sửa Baryon/Lee (sau J138) → 1. Gói 15 phút (sửa 2 quét lỗi) → 2. Cộng hưởng → 3. Boss điểm yếu → 4. Shop Búp bê/Tem (sau khi đo tồn kho) → 5. Mùa giải (bản 1.0.6) → 6. Thẻ mùa (hoãn).
+Mỗi bước: sim cân bằng trước/sau · t_stat_paths · regress · click kiểm như điện thoại · bảng ngân sách tiền tệ · cách tắt bằng TUNE.
