@@ -506,7 +506,8 @@ wss.on("connection", (ws, req) => {
       // avatar_frame_ids) để mọi bản client đều khớp. Đẩy SAU reply nên không ghi đè PlayerInfo; một lần/đăng nhập.
       if (name === "PlayerInfo" && !ws._infoAttrSent && connState.attr) {
         ws._infoAttrSent = true;
-        ws.send(JSON.stringify({ func_name: "PlayerAttr", data: connState.attr }));
+        // Chỉ avatar_frame_ids: gửi cả attr sẽ ghi đè vàng/sp bằng số cũ (t1c_player_attr FAIL).
+        ws.send(JSON.stringify({ func_name: "PlayerAttr", data: { avatar_frame_ids: connState.attr.avatar_frame_ids || [] } }));
         nPush++;
       }
       const attrNow = JSON.stringify(connState.attr);

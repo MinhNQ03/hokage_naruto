@@ -112,24 +112,29 @@ async function markClaimed(characterId, mailId) {
 const NO_REWARD = "((attachments IS NULL OR attachments = '[]'::jsonb) AND coalesce(box_id, 0) = 0"
   + " AND (params IS NULL OR (NOT params ? 'items' AND NOT params ? 'boxId')))";
 
-// Xoá HẲN một dòng thư (T142: thư không quà đã đọc). Trả số dòng đã xoá.
+// Ẩn một thư không quà đã đọc (T142/J142). KHÔNG xoá dòng: thư hệ thống có unique (character_id,
+// params->>'kind') nên xoá hẳn sẽ làm login gửi lại đúng thư đó với id mới. Đặt expires_at = now() để
+// list/refresh (đã lọc hết hạn) không trả nữa, nhưng dòng còn ⇒ guard unique vẫn chặn gửi lại.
+// Trả số dòng đã ẩn.
 async function deleteMail(characterId, mailId) {
   const id = n(characterId);
   if (!id) return 0;
   const { rowCount } = await pool.query(
-    `DELETE FROM mail WHERE id = $1 AND character_id = $2 AND ${NO_REWARD}`,
+    `UPDATE mail SET expires_at = now() WHERE id = $1 AND character_id = $2 AND ${NO_REWARD}
+      AND (expires_at IS NULL OR expires_at > now())`,
     [n(mailId), id]
   );
   return rowCount;
 }
 
-// T142: dọn tồn đọng lúc Login — xoá các thư KHÔNG quà ĐÃ đọc (ReadMessage cũ chỉ đặt read_at nên
-// hộp thư phình mãi). Thư có quà chưa nhận / thư chưa đọc KHÔNG bị đụng.
+// T142/J142: dọn tồn đọng lúc Login — ẩn (không xoá, xem deleteMail) các thư KHÔNG quà ĐÃ đọc.
+// Thư có quà chưa nhận / thư chưa đọc KHÔNG bị đụng.
 async function purgeReadNoReward(characterId) {
   const id = n(characterId);
   if (!id) return 0;
   const { rowCount } = await pool.query(
-    `DELETE FROM mail WHERE character_id = $1 AND read_at IS NOT NULL AND claimed_at IS NULL AND ${NO_REWARD}`,
+    `UPDATE mail SET expires_at = now() WHERE character_id = $1 AND read_at IS NOT NULL AND claimed_at IS NULL
+      AND ${NO_REWARD} AND (expires_at IS NULL OR expires_at > now())`,
     [id]
   );
   return rowCount;

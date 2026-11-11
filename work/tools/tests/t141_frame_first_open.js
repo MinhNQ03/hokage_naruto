@@ -63,7 +63,7 @@ function sendSystemMail(cid, msg) {
       "seq=" + JSON.stringify(seq.slice(0, 14)) + " attrs=" + JSON.stringify(attrPkts.map((x) => frames(D(x.p)).length)));
     check("PlayerAttr kèm khung đẩy đúng 1 lần cho đăng nhập này", after.length === 1, "n=" + after.length);
     const dAttr = after[0] ? D(after[0].p) : {};
-    check("gói PlayerAttr đủ trường (gold/sp như PlayerInfo)", !!after[0] && dAttr.gold !== undefined && dAttr.sp !== undefined,
+    check("gói PlayerAttr chỉ có avatar_frame_ids (không ghi đè vàng/sp bằng số cũ)", !!after[0] && Array.isArray(dAttr.avatar_frame_ids) && dAttr.gold === undefined && dAttr.sp === undefined,
       "keys=" + JSON.stringify(Object.keys(dAttr).slice(0, 8)));
   } catch (e) {
     check("test chạy không ném lỗi", false, e && e.message);

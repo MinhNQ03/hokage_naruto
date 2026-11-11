@@ -58,7 +58,9 @@ const mailRow = async (id) => {
   return r.length ? r[0] : null;
 };
 const mailCount = async () => Number((await pg("SELECT count(*)::int AS n FROM mail WHERE character_id = $1", [cid]))[0].n);
-const bankRows = async () => pg("SELECT id, params FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'sp_bank%' ORDER BY id", [cid]);
+// J142: thư không quà đã đọc bị ẨN (expires_at đã qua) chứ không xoá dòng — dòng còn để chặn gửi lại.
+const mailHidden = async (id) => (await pg("SELECT 1 FROM mail WHERE id = $1 AND expires_at IS NOT NULL AND expires_at <= now()", [id])).length === 1;
+const bankRows = async () => pg("SELECT id, params FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'sp_bank%' AND (expires_at IS NULL OR expires_at > now()) ORDER BY id", [cid]);
 // Danh sách thư server TRẢ CHO CLIENT (MessageInfo) — dạng mà màn thư vẽ.
 const clientMails = async () => {
   const r = await conn.ask("MessageInfo", [], 8000);
@@ -83,7 +85,7 @@ const clientMails = async () => {
     const rRead = await conn.ask("ReadMessage", [noReward], 8000);
     check(!rRead.error, "ReadMessage thư không quà: không lỗi (" + JSON.stringify(rRead.error || {}) + ")");
     await sleep(600); // chờ UPDATE/DELETE ở DB xong
-    check((await mailRow(noReward)) === null, "ReadMessage thư không quà: dòng trong DB đã XOÁ");
+    check(await mailHidden(noReward), "ReadMessage thư không quà: dòng được ẨN (expires_at), không xoá");
     list = await clientMails();
     check(!list.some((m) => Number(m.id) === noReward), "ReadMessage thư không quà: không còn trong danh sách trả client");
 
@@ -113,7 +115,7 @@ const clientMails = async () => {
     const bankRead = await addMail({ params: { kind: "sp_bank_1700000001111", intro: "Kho dự trữ: +9 thể lực, +3 điểm kỹ năng" }, read: true });
     await doLogin();
 
-    check((await mailRow(readNoReward)) === null, "Login: thư KHÔNG quà ĐÃ đọc bị xoá khỏi DB");
+    check(await mailHidden(readNoReward), "Login: thư KHÔNG quà ĐÃ đọc bị ẩn (dòng còn, không gửi lại)");
     check((await mailRow(unreadNoReward)) !== null, "Login: thư không quà CHƯA đọc được giữ");
     check((await mailRow(rewardUnread)) !== null, "Login: thư CÓ quà chưa nhận KHÔNG bị đụng");
     check((await mailRow(rewardClaimed)) !== null, "Login: thư có quà đã nhận KHÔNG bị đụng");
@@ -125,7 +127,7 @@ const clientMails = async () => {
     check(keep.intro === "Kho dự trữ: +135 thể lực, +45 điểm kỹ năng", "Login: câu intro của thư gộp: " + keep.intro);
     check(Number(keep.id || banks[0].id) === Math.min(bankOld, bankNew),
       "Login: giữ thư CŨ NHẤT (id " + (banks[0] && banks[0].id) + ")");
-    check((await mailRow(bankRead)) === null, "Login: thư kho đã đọc (không quà) bị dọn");
+    check(await mailHidden(bankRead), "Login: thư kho đã đọc (không quà) bị ẩn");
     // Popup client đọc `params.intro` — phải là câu có số, không phải chữ cố định.
     list = await clientMails();
     const clientBank = list.find((m) => { try { return String(JSON.parse(m.params || "{}").kind || "").startsWith("sp_bank"); } catch (e) { return false; } });

@@ -34,6 +34,8 @@ ws.on("message", (m) => {
     buyboxReply = pkg;
     return;
   }
+  // T141: push ngay sau PlayerInfo chỉ mang avatar_frame_ids (không có gold) — bỏ qua, chờ push vàng.
+  if (pkg.func_name === "PlayerAttr" && !(pkg.data && pkg.data.gold !== undefined)) return;
   if (pkg.func_name === "PlayerAttr") {
     clearTimeout(timeout);
     const data = pkg.data || {};

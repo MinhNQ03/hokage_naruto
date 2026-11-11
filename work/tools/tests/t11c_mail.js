@@ -59,11 +59,10 @@ async function login(user, pass, playerId) {
   // ---- 2. đọc thư: không lỗi, thư biến mất khỏi danh sách ----
   const r = await s.ask("ReadMessage", [m.id]);
   check(!r.error, "ReadMessage[" + m.id + "] = " + (r.error ? r.error.msg : "ok"));
-  // Thư hệ thống đọc rồi mà không có quà vẫn hiện "đã đọc" (MailView.js:59 — chỉ ẩn thư KHÔNG phải
-  // TYPE_SYS hoặc thư đã có params.items), nên vẫn là 1 thư nhưng has_read = 1.
+  // Luật người dùng: thư KHÔNG quà bấm OK là biến mất khỏi hộp thư (server ẩn bằng expires_at, dòng vẫn
+  // còn trong DB để chặn gửi lại — xem mail_store.deleteMail).
   const after = await mailList(s);
-  check(after.length === 1 && Number(after[0].has_read) === 1,
-    "sau khi nhận: " + after.length + " thư, has_read = " + (after[0] || {}).has_read + " (đúng luật ẩn thư của MailView.js:59)");
+  check(after.length === 0, "sau khi nhận thư không quà: " + after.length + " thư còn hiện (kỳ vọng 0)");
   const r2 = await s.ask("ReadMessage", [m.id]);
   check(!!r2.error, "đọc lại thư đã nhận = lỗi (không nhân đôi quà): " + ((r2.error || {}).msg || ""));
 
@@ -71,10 +70,11 @@ async function login(user, pass, playerId) {
   const ids = (list) => list.map((x) => Number(x.id)).sort((a, b) => a - b).join(",");
   const s2 = await login(up[0], up[1]);
   const list2 = await mailList(s2);
-  check(ids(list2) === String(m.id), "đăng nhập lại: id thư = [" + ids(list2) + "] (kỳ vọng [" + m.id + "] — không sinh thư trùng)");
+  // Thư đã ẩn không được gửi lại: danh sách vẫn rỗng (không thư mới với id khác).
+  check(list2.length === 0, "đăng nhập lại: id thư = [" + ids(list2) + "] (kỳ vọng rỗng — thư đã ẩn không được gửi lại)");
   const s3 = await login(up[0], up[1]);
   const list3 = await mailList(s3);
-  check(ids(list3) === String(m.id), "đăng nhập lần 3: id thư = [" + ids(list3) + "] (kỳ vọng [" + m.id + "])");
+  check(list3.length === 0, "đăng nhập lần 3: id thư = [" + ids(list3) + "] (kỳ vọng rỗng)");
 
   // ---- 4. nhân vật khác: thư của chính mình, không lẫn ----
   const up2 = await auth("signup", ["t11c_mail_b_" + stamp, "pw" + stamp]);
