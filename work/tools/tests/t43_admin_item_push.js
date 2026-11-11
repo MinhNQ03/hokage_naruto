@@ -16,7 +16,7 @@ process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 const { Harness, sql, SERVER } = require("../t7b_harness");
 const WSC = require("../ws_client");
 
-const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(88, "T43_MOCK_PORT") });
+const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(143, "T43_MOCK_PORT") });
 const D = (r) => (r && r.data) || {};
 const errOf = (r) => (r && r.error) || null;
 const check = (ok, msg, detail) => H.check(msg, !!ok, detail);
