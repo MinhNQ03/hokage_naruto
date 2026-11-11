@@ -303,6 +303,31 @@ const openedChests = (t, floor) => {
   if (Array.isArray(v)) return v;
   return v ? [1, 2, 3, 4] : [];
 };
+// T96: đội thủ tháp là NPC. Client dựng `new Hero(Config.hero[id])` + `hero.initUpdate(rec)` rồi
+// `new BattleUnit(hero, hero.maxhp, 0)` (LostTowerEmbattleView.js:487-500); `Hero.updateQuality`
+// (Hero.js:794-871) chỉ lấy chỉ số từ rec.atk/def/hp/mp/mp_def/cri/mp_cri ⇒ thiếu thì maxhp = 0 và
+// BattleManager xoá cả defenceGroup ngay khung hình đầu (ninja đứng im). Tính chỉ số bằng ĐÚNG đường
+// PvE của client (`MonsterUnitGenerater.gen`, modules/battle/MonsterUnitGenerater.js:12) chạy headless
+// bằng engine vendor (work/server/battle/engine_node.js) — không chép lại công thức.
+let _towerNpcEngine = null;
+function towerNpcStats(hero_id, quality, lv, has_awake) {
+  if (!_towerNpcEngine) _towerNpcEngine = require("../battle/engine_node").load();
+  _towerNpcEngine.set("__tn", [hero_id, quality, lv, has_awake]);
+  return _towerNpcEngine.run(`(function(){
+    var hid = __tn[0], u = MonsterUnitGenerater.gen(hid, __tn[1], __tn[2], 0, __tn[3]), h = u.hero;
+    var r = { hp: h.maxhp, atk: h.physicDmg, def: h.physicDef, mp: h.magicDmg, mp_def: h.magicDef,
+      cri: h.physicCirt, mp_cri: h.magicCirt };
+    for (var i = 1; i <= 4; i++) {
+      var sid = Config.hero[hid]["skill_id_" + i], lvl = 0;
+      for (var j = 0; sid && j < h._skills.length; j++) {
+        var s = h._skills[j];
+        if (s && s.config.id === sid) { lvl = s.getLevel(); break; }
+      }
+      r["skill_" + i + "_lv"] = lvl;
+    }
+    return r;
+  })()`);
+}
 function towerLayer(n) {
   const layer = Math.min(MAX_TOWER, Math.max(1, Number(n) || 1));
   const row = towerRow(layer);
@@ -310,10 +335,10 @@ function towerLayer(n) {
   // không ghi cứng 0 — bậc >= 12 là ninja đã thức tỉnh (client NoEndEmbattleView.js:62-65).
   const defenders = [0, 1, 2].map((i) => {
     const quality = Math.min(7, 2 + Math.floor(layer / 6));
-    return {
-      hero_id: towerHeroIds[(layer * 3 + i) % towerHeroIds.length], quality,
-      lv: 20 + layer * 2, has_awake: S.awakeFlag(quality),
-    };
+    const hero_id = towerHeroIds[(layer * 3 + i) % towerHeroIds.length];
+    const has_awake = S.awakeFlag(quality);
+    return Object.assign({ hero_id, quality, lv: 20 + layer * 2, has_awake },
+      towerNpcStats(hero_id, quality, 20 + layer * 2, has_awake));
   });
   return {
     layer, has_pass: layer < tower().cur_layer ? 1 : 0, heros: JSON.stringify(defenders),
