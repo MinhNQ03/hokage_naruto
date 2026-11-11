@@ -1,6 +1,7 @@
 // T144 — màn thắng cốt truyện: nút "Ải tiếp" + "Auto ải"; màn đăng nhập không còn con mắt.
 // Luồng (click thật): bản đồ → ải 1 → chọn đội → đánh → THẮNG (ảnh) → "Ải tiếp" → ải 2 chạy luôn với ĐÚNG đội đó
-// (BeforeFight.heroids khớp) → thắng → bật "Auto ải" → tự vào ≥ 2 ải kế → GM hạ thể lực < cost_sp → Auto tự TẮT (xám).
+// (BeforeFight.heroids khớp) → "Ải tiếp" ×3 LIỀN (ải 2→3→4) → bật "Auto ải" → tự vào ≥ 3 ải kế (50015→50017)
+// → GM hạ thể lực < cost_sp → Auto tự TẮT (xám).
 //   node work/tools/click/scenarios/t144_next_stage.js --slot 21 --shots <dir> [--wide]
 // Cỡ ảnh: mặc định 1136x657 (cửa sổ Chrome của kit). Khung 1884x867: `PLAYER_CHROME_FLAGS="--window-size=1884,970" bash env.sh up <slot>` rồi chạy với --wide (chỉ đổi tên ảnh).
 const path = require("path");
@@ -113,7 +114,12 @@ async function waitBF(c, n, ms) {
   const heroXY = await ev(c, `(function(){ var e=null; (function w(n,d){ if(e||!n||d>8) return; if(n instanceof FightEmbattleView){ e=n; return; } var ch=n.getChildren?n.getChildren():[]; for(var i=0;i<ch.length;i++) w(ch[i],d+1); })(cc.director.getRunningScene(),0);
     var cv=document.getElementById('gameCanvas'), r=cv.getBoundingClientRect(); var vp=cc.view.getViewPortRect(), sx=cc.view.getScaleX(), sy=cc.view.getScaleY();
     return (e.hero_arr||[]).slice(0,5).map(function(h){ var bb=h.getBoundingBoxToWorld(); var px=(bb.x+bb.width/2)*sx+vp.x, py=cv.height-((bb.y+bb.height/2)*sy+vp.y); return {x:Math.round(r.left+px*r.width/cv.width),y:Math.round(r.top+py*r.height/cv.height)}; }); })()`);
-  for (const p of heroXY) await act.click(c, "", { at: [p.x, p.y], label: "ninja", wait: 500 });
+  const ARMY_N = `(function(){ var e=null; (function w(n,d){ if(e||!n||d>8) return; if(n instanceof FightEmbattleView){ e=n; return; } var ch=n.getChildren?n.getChildren():[]; for(var i=0;i<ch.length;i++) w(ch[i],d+1); })(cc.director.getRunningScene(),0); return e?e.army_arr.length:-1; })()`;
+  const armyN = async () => Number(await ev(c, ARMY_N));
+  // Đội có thể ĐÃ có sẵn (bấm lại ninja đang chọn = BỎ chọn) ⇒ chỉ bấm tới khi đủ 5.
+  for (const p of heroXY) { if ((await armyN()) >= 5) break; await act.click(c, "", { at: [p.x, p.y], label: "ninja", wait: 500 }); }
+  const army0 = await armyN();
+  result.check("đội hình đủ 5 ninja trước khi Chiến", army0 >= 5, "army=" + army0);
   await ev(c, "window.__bf=[]; 1");
   await act.click(c, "", { at: [embPos.start.x, embPos.start.y], label: "Chiến", wait: 2500 });
   const bf1 = await waitBF(c, 1);
@@ -142,7 +148,25 @@ async function waitBF(c, n, ms) {
   st = await waitEndState(c);
   result.check("ải 2: màn thắng, ải tiếp = 50013", !!st && st.nextId === 50013, JSON.stringify(st));
 
-  // --- Auto ải: bật, chờ chuyền ≥ 2 ải ---
+  // --- Ải tiếp ×3 LIỀN (ải 2→3→4): mỗi lần vào ĐÚNG ải kế với ĐÚNG đội, không văng/không kẹt ---
+  for (const id of [50013, 50014]) {
+    await ev(c, "window.__bf=[]; 1");
+    const nbk = await act.click(c, "Ải tiếp", { byLabel: true, wait: 500 });
+    const bfk = await waitBF(c, 1, 30000);
+    const gotk = bfk.length ? Number(bfk[0].p[0]) : 0;
+    result.check("Ải tiếp (liền): vào ải " + id + " cùng đội", !!nbk.ok && gotk === id && String(bfk[0].p[2]) === team1,
+      "đội 1=" + team1 + " · gói=" + JSON.stringify(bfk[0] && bfk[0].p));
+    if (gotk !== id) break;
+    await act.setTimeScale(c, 4);
+    const rk = await playToEnd(c);
+    await act.setTimeScale(c, 1);
+    if (rk !== "win") { result.check("ải " + id + ": thắng", false, rk); break; }
+    await waitEndState(c);
+  }
+  st = await waitEndState(c);
+  result.check("sau 3 lần 'Ải tiếp': màn thắng ải 50014, ải tiếp = 50015", !!st && st.chapter === 50014 && st.nextId === 50015, JSON.stringify(st));
+
+  // --- Auto ải: bật, chờ chuyền ≥ 3 ải ---
   await ev(c, "window.__bf=[]; 1");
   const au = await act.click(c, "Auto ải: TẮT", { byLabel: true, wait: 400 });
   result.check("bấm bật 'Auto ải'", !!au.ok, au.why || "");
@@ -150,7 +174,7 @@ async function waitBF(c, n, ms) {
   result.check("Auto ải: nhãn BẬT + có đếm ngược", !!st && st.auto && /BẬT/.test(st.autoLabel) && !st.autoGrey && /Vào ải sau/.test(st.tip), JSON.stringify(st));
   await lib.shot(c, path.join(shots, "auto_on_" + tag + ".png"));
   const chained = [];
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < 3; k++) {
     const bf = await waitBF(c, chained.length + 1, 30000);
     const got = bf[chained.length];
     if (!got) break;
@@ -161,11 +185,16 @@ async function waitBF(c, n, ms) {
     if (r !== "win") { result.check("ải " + got.p[0] + " (auto): thắng", false, r); break; }
     await waitEndState(c);
   }
-  result.check("Auto ải tự vào ≥ 2 ải liên tiếp", chained.length >= 2 && chained[0] === 50013 && chained[1] === 50014, JSON.stringify(chained));
+  result.check("Auto ải tự vào ≥ 3 ải liên tiếp (50015→50017)", chained.length >= 3 && chained[0] === 50015 && chained[1] === 50016 && chained[2] === 50017, JSON.stringify(chained));
 
   // --- Điều kiện dừng: hạ thể lực < cost_sp bằng console GM (đường thật), rồi để Auto tự chạy tới hết thể lực ---
   st = await waitEndState(c);
   result.check("đang ở màn thắng với Auto BẬT trước khi hạ thể lực", !!st && st.auto, JSON.stringify(st));
+  // Ghim thể lực phía client NGAY khi màn thắng hiện ra: mock tự tính lại thể lực từ misc.spTime
+  // (work/server/state.js staminaNow) nên giá trị admin/hạ xuống bị trả về sau vài giây, còn đồng hồ
+  // "Vào ải sau 1.2s" thì hết trước — không ghim thì Auto kịp vào ải và test đo sai. Cổng chặn thật
+  // vẫn là gamePlayer.sp < cost_sp trong FightGoView.onNext, giữ nguyên luật thể lực.
+  await ev(c, "window.__pinSp = setInterval(function(){ gamePlayer.sp = 0; }, 30); 1");
   process.env.PGDATABASE = c.db || "ninja_test";
   process.env.PGOPTIONS = "-c search_path=" + c.schema + ",public";
   process.env.PGAPPNAME = process.env.PGAPPNAME || "click-kit-t144";
@@ -181,6 +210,7 @@ async function waitBF(c, n, ms) {
   // Chờ Auto đếm xong và bị chặn bởi kiểm thể lực của chính client (FightGoView.onNext).
   const stopEnd = Date.now() + 20000; let off = false;
   while (Date.now() < stopEnd) { if (!(await ev(c, "NextStage.auto"))) { off = true; break; } await sleep(500); }
+  await ev(c, "clearInterval(window.__pinSp); window.__pinSp = null; 1");
   result.check("hết thể lực ⇒ Auto ải tự TẮT", off, "");
   await sleep(1500);
   await lib.shot(c, path.join(shots, "auto_stopped_" + tag + ".png"));
