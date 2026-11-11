@@ -227,8 +227,10 @@ var EmbattlePanel = BaseLayer.extend({
 
     /**
      * 战斗按钮点击
+     * skipConfirm: true khi đi từ "Ải tiếp"/"Auto ải" — đội là đội người chơi ĐÃ CHỌN ở ải trước
+     * (đúng thiết kế e699ae86: không hỏi lại). Bấm tay nút Chiến vẫn hỏi như cũ.
      */
-    onBattleBtnClick: function() {
+    onBattleBtnClick: function(skipConfirm) {
         var _this = this;
         var len = this.army_arr.length;
         if (len <= 0)
@@ -238,7 +240,7 @@ var EmbattlePanel = BaseLayer.extend({
         }
         if (gamePlayer.getHeros.length >= 5)
         {
-            if (len < 5 && len > 0)
+            if (len < 5 && len > 0 && skipConfirm !== true)
             {
                 NumUnit.confirm(LANSTR.FightEmbattleView_isgoon, function() {
                     Loading.add();
