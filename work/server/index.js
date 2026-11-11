@@ -706,7 +706,8 @@ async function handleLogin(ws, params) {
       // KHÔNG đính kèm (không tích trữ vô hạn qua thư) — nguồn: docs/design/meta_classic_premium.md §7.3.
       const bankSp = S.staminaBankClaim();
       const bankSkill = SKILL.bankClaim();
-      if (bankSp > 0 || bankSkill > 0) {
+      // Claude review 11/11: tránh spam thư khi đăng nhập lại ngắn
+      if (bankSp >= 45 || bankSkill >= 15) {
         await mailStore.sendSystem(id, {
           title: "Kho dự trữ",
           body: "Thể lực và điểm kỹ năng tích trong kho dự trữ đã được cộng vào nhân vật.",

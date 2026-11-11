@@ -66,6 +66,16 @@ const mailIntro = async () => {
     "AND params->>'intro' LIKE 'Kho dự trữ%' ORDER BY id DESC LIMIT 1", [cid]);
   return r.length ? r[0].intro : "";
 };
+// Dựng state đầy thể lực (220 = trần cấp 81) lúc thoát, mốc lùi `seconds` giây; điểm kỹ năng đầy.
+const seedFull = async (seconds, maxSkill) => {
+  const t = now() - seconds;
+  await pg(`UPDATE characters SET level = 81, sp = 220,
+      data = jsonb_set(data, '{misc,spTime}', to_jsonb($2::bigint), true) WHERE id = $1`, [cid, t]);
+  await pg(`UPDATE characters SET data = jsonb_set(jsonb_set(jsonb_set(data, '{misc,spBank}',
+      jsonb_build_object('t', $2::bigint, 'sec', 0), true), '{misc,skillPts}',
+      jsonb_build_object('left', $3::int, 'last', $2::bigint), true), '{misc,skillBank}',
+      jsonb_build_object('t', $2::bigint, 'sec', 0), true) WHERE id = $1`, [cid, t, maxSkill]);
+};
 const rowOf = async () => {
   const r = await pg("SELECT sp, level AS lv, data->'misc'->'skillPts'->>'left' AS left " +
     "FROM characters WHERE id = $1", [cid]);
@@ -180,6 +190,14 @@ const restart = async (seconds) => {
     check(rowD2 && rowD2.sp === 220 + 4320 && rowD2.left === maxSkill + 1440,
       "(d) restart mock: không cộng lại (sp " + (rowD2 && rowD2.sp) + ")");
     check(await bankMails() === 2, "(d) restart mock: không thư thứ 2");
+
+    // (d') đầy thể lực rồi offline 2 phút: vẫn cộng phần kho nhỏ (>0) nhưng KHÔNG tạo thư kho mới (chống spam).
+    await drop();
+    await seedFull(120, maxSkill);
+    await doLogin();
+    const rowF = await waitRow((r) => r.sp > 220);
+    check(!!rowF && rowF.sp > 220, "(d') đầy thể lực offline 2 phút: vẫn cộng kho nhỏ ⇒ sp " + (rowF && rowF.sp));
+    check(await bankMails() === 2, "(d') kho nhỏ (2 phút): KHÔNG thư kho dự trữ mới");
 
     // (e) bank_rate = 0 ⇒ hành vi y như cũ (không kho, không thư; hồi thường vẫn đúng như trước).
     await pg("INSERT INTO server_tunables (server_id, key, value) VALUES (0, 'stamina.bank_rate', 0), " +
