@@ -21,6 +21,8 @@
 #   • main.js = main.js NATIVE gốc của bundle iOS (không dùng work/client/main.js: các shim ở đó chỉ cho web)
 #     với địa chỉ server production cũ thay bằng $NINJA_SERVER; Android xoá main.jsc để engine nạp main.js;
 #   • Android: project.json jsList [] (giống iOS, main.js tự nạp src/Files.js), versionName = VER;
+#   • Android (J143): chèn classesN.dex chứa org.cocos2dx.javascript.ClipHelper (nút Sao chép) — dex dựng
+#     bằng work/tools/pack/android/build_dex.sh, KHÔNG kèm dex build sẵn trong git;
 #   • iOS: CFBundleShortVersionString = VER, bỏ _CodeSignature/embedded.mobileprovision.
 # Chặn: gói ra mà còn 127.0.0.1 / 180.93.102.45 trong main.js hoặc src → FAIL.
 set -euo pipefail
@@ -133,6 +135,24 @@ print("PASS: không còn IP cũ/loopback; src gốc + res_vn + res_common là co
 PY
 }
 
+# J143 — nút "Sao chép" trên Android native: JSB chỉ gọi được lớp Java CÓ TRONG APK, nên chèn dex
+# ClipHelper (dựng bằng work/tools/pack/android/build_dex.sh) vào APK với tên classesN.dex KẾ TIẾP
+# (gói mẫu có classes.dex ⇒ classes2.dex), TRƯỚC bước zipalign/ký. iOS/ipa không cần.
+add_clip_dex() {  # $1 = apk chưa ký
+  local apk="$1" dex f n next=1 name d
+  dex=$(bash "$HERE/android/build_dex.sh" | tail -n 1)
+  [ -s "$dex" ] || { echo "FAIL: không dựng được dex ClipHelper ($dex)" >&2; exit 1; }
+  for f in $(unzip -Z1 "$apk" 'classes*.dex'); do
+    n=$(printf '%s' "$f" | sed -n 's/^classes\([0-9][0-9]*\)\.dex$/\1/p')
+    if [ -n "$n" ] && [ "$n" -ge "$next" ]; then next=$((n + 1)); fi
+  done
+  [ "$next" -lt 2 ] && next=2          # classes.dex (không số) = 1 ⇒ tên kế tiếp là classes2.dex
+  name="classes$next.dex"
+  d="$WORK/clipdex"; rm -rf "$d"; mkdir -p "$d"; cp "$dex" "$d/$name"
+  (cd "$d" && zip -q -9 "$apk" "$name")
+  log "APK: chèn $name (ClipHelper — nút Sao chép Android)"
+}
+
 build_apk() {
   local ks="$HOME/.config/ninja-game/release.jks" pwf="$HOME/.config/ninja-game/release.pass"
   if [ ! -f "$ks" ]; then
@@ -170,6 +190,7 @@ PY
   python3 -I "$HERE/arsc_strings.py" "$a/resources.arsc" "Shinobi Saga=$APP_NAME"
   zip -q -d "$tmp" 'res/mipmap-*/ic_launcher.png' >/dev/null; python3 -I "$HERE/icons.py" apk "$a"   # icon mới (icons/)
   (cd "$a" && zip -q -0 -r "$tmp" res && zip -q -9 -r "$tmp" assets AndroidManifest.xml && zip -q -0 "$tmp" resources.arsc)   # arsc phải KHÔNG nén (targetSdk ≥ 30)
+  add_clip_dex "$tmp"   # J143: lớp ClipHelper (clipboard) — phải có trước khi ký
   "$BT/zipalign" -p -f 4 "$tmp" "$WORK/apk.aligned.apk"
   "$BT/apksigner" sign --ks "$ks" --ks-pass "file:$pwf" --ks-key-alias hokage \
     --out "$OUT/hokage-naruto-$VER.apk" "$WORK/apk.aligned.apk"

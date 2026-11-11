@@ -13,11 +13,41 @@ function walletBalanceText() {
     return (isFinite(n) && n >= 0) ? "Ví hiện có: " + n.toFixed(2) + "$" : "Ví hiện có: --$";
 }
 
-// Bàn phím/Sao chép: chỉ bật nút khi engine THẬT SỰ có clipboard. Trình duyệt: execCommand trên
-// textarea ẩn (cocos2d-html5 không có API clipboard riêng). Máy thật: không có API nào đã kiểm trong
-// client (không nơi nào gọi jsb clipboard) ⇒ ẩn nút, nội dung CK hiện chữ to để người chơi chép tay.
+// Bàn phím/Sao chép: chỉ bật nút khi engine THẬT SỰ có clipboard.
+// • Trình duyệt: execCommand trên textarea ẩn (cocos2d-html5 không có API clipboard riêng).
+// • Android native (J143): app có lớp org.cocos2dx.javascript.ClipHelper (dex kèm gói) — gọi qua
+//   jsb.reflection. Gói CŨ chưa có lớp này nhận cùng file JS qua cập nhật nóng: callStaticMethod ném
+//   lỗi ⇒ try/catch trả false, giữ nguyên cách cũ (ẩn nút, chép tay). iOS: engine không có clipboard ⇒ chép tay.
 var WalletClipboard = {
+    _androidOk: null,
+
+    androidHelper: function() {
+        try {
+            return !!(cc && cc.sys && cc.sys.isNative && cc.sys.os === cc.sys.OS_ANDROID &&
+                typeof jsb !== "undefined" && jsb && jsb.reflection &&
+                typeof jsb.reflection.callStaticMethod === "function");
+        } catch (e) { return false; }
+    },
+
+    // Chỉ gọi MỘT lần: lớp thiếu thì JSB báo lỗi, không cần thử lại mỗi lần đóng/mở popup.
+    androidOk: function() {
+        if (this._androidOk === null) {
+            this._androidOk = false;
+            if (this.androidHelper()) {
+                try {
+                    this._androidOk = !!jsb.reflection.callStaticMethod(
+                        "org/cocos2dx/javascript/ClipHelper", "ok", "()Z");
+                } catch (e) { this._androidOk = false; }
+            }
+        }
+        return this._androidOk;
+    },
+
     supported: function() {
+        return this.androidOk() || this.webSupported();
+    },
+
+    webSupported: function() {
         try {
             return typeof document !== "undefined" && document && document.body &&
                 typeof document.createElement === "function" &&
@@ -26,7 +56,18 @@ var WalletClipboard = {
     },
 
     copy: function(text) {
-        if (!this.supported()) return false;
+        if (this.androidOk()) {
+            try {
+                jsb.reflection.callStaticMethod("org/cocos2dx/javascript/ClipHelper", "copy",
+                    "(Ljava/lang/String;)V", String(text === undefined || text === null ? "" : text));
+                return true;
+            } catch (e) { return false; }
+        }
+        return this.webCopy(text);
+    },
+
+    webCopy: function(text) {
+        if (!this.webSupported()) return false;
         try {
             var area = document.createElement("textarea");
             area.value = String(text === undefined || text === null ? "" : text);
@@ -76,11 +117,11 @@ var WalletPayView = BaseLayer.extend({
 
         NumUnit.initLabel(W / 2, textTop - 96, bg, 18, "Nội dung chuyển khoản:", cc.color.WHITE);
         // Ô nhập native có sẵn nội dung (LUÔN hiện): chạm ⇒ iOS mở ô chỉnh, giữ tay → Chọn tất cả → Sao chép.
-        // Không cho sửa: mọi thay đổi bị trả về nội dung gốc.
+        // Không cho sửa: mọi thay đổi bị trả về nội dung gốc. J143: ô TO + chữ to hơn để chạm-giữ dễ trúng.
         var content = data.content ? String(data.content) : "";
-        var edit = new cc.EditBox(cc.size(W - 40, 50), new cc.Scale9Sprite(UiRes.button_blue_up));
+        var edit = new cc.EditBox(cc.size(W - 24, 64), new cc.Scale9Sprite(UiRes.button_blue_up));
         edit.setPosition(W / 2, textTop - 136);
-        edit.setFont("Arial", 26);
+        edit.setFont("Arial", 28);
         edit.setFontColor(gameColor.gold);
         edit.setMaxLength(64);
         edit.setString(content);
@@ -89,11 +130,16 @@ var WalletPayView = BaseLayer.extend({
         bg.addChild(edit, 3);
 
         if (!WalletClipboard.supported()) {
-            NumUnit.initLabel(W / 2, textTop - 180, bg, 16, "Chạm vào ô, giữ tay → Sao chép", cc.color.WHITE);
+            // iOS (và Android native không có ClipHelper): không có clipboard ⇒ chỉ đường chạm-giữ.
+            NumUnit.initLabel(W / 2, textTop - 180, bg, 18, "Chạm giữ vào ô → chọn Sao chép", cc.color.WHITE);
         } else {
+            var nativeCopy = WalletClipboard.androidOk();
             var copyBtn = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, function() {
-                if (WalletClipboard.copy(content)) NumUnit.prompts("Đã sao chép nội dung chuyển khoản");
-                else NumUnit.prompts("Không sao chép được, hãy chép tay nội dung");
+                if (WalletClipboard.copy(content)) {
+                    NumUnit.prompts(nativeCopy ? "Đã sao chép" : "Đã sao chép nội dung chuyển khoản");
+                } else {
+                    NumUnit.prompts("Không sao chép được, hãy chép tay nội dung");
+                }
             }, this);
             copyBtn.setPosition(W / 2, textTop - 200);
             copyBtn.setScale(0.8);
