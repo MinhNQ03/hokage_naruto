@@ -232,3 +232,4 @@ Không được: lùi tính năng không liên quan vì đoán; kết luận "se
 - Opus tự làm việc tay chân (sửa docs/test/script, đọc log) = đắt nhất. Opus: quyết định + đề bài + duyệt; haiku: tra dữ kiện, chạy thử nghiệm, sửa ≤10 dòng; DeepSeek: logic nhiều file.
 - Test chạy riêng hỏng ≠ lỗi: regress đặt MOCK_TEST=1 BATTLE_SYNC_REPLY=1 và tự bật mock (regress.sh:68-89). Tái hiện lỗi regress phải dùng đúng môi trường đó.
 - stop_job lọc theo tên tiến trình bỏ sót harness ⇒ đốt 44M token. Dừng job = giết theo cwd + kiểm lại + .dsh_stop.
+- Tra "chỗ tiêu/nguồn" của vật phẩm phải gồm cả sự kiện admin (work/server/data/events.json, events_schema.js — vd type 15 Đổi thưởng), không chỉ bảng shop/goods của ConfigData: 11/11 suýt đề xuất mở shop mới trong khi màn Đổi thưởng đã có.
