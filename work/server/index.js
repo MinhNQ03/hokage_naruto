@@ -483,11 +483,6 @@ wss.on("connection", (ws, req) => {
         SIDE.due(connState).catch((e) => console.log("[side_effects] thư hệ thống: " + e.message));
         CROSS.due(connState).catch((e) => console.log("[cross-arena] thư hạng: " + e.message));
       }
-      // #163: bộ duyên (Sưu tập) đổi ⇒ cộng lại chỉ số + đẩy Hero của MỌI ninja. MỘT chỗ chung cho
-      // mọi lệnh (thêm ninja, lên bậc, có/mất khung, đổi VIP), không rải vào từng handler.
-      if (!failed) {
-        try { S.syncFriendship(connState); } catch (e) { console.log("[friendship] sync: " + e.message); }
-      }
       const out = { func_name: name, data: result };
       // The client reads failures from pkg.error.{code,msg} (Macro.js getPkgError), not from data.
       if (result && typeof result === "object" && (result.error || result.err_code)) {
@@ -573,9 +568,7 @@ function sendFullState(ws, st) {
   for (const id of Object.keys(st.items)) ws.send(JSON.stringify({ func_name: "Item", data: { item: { item_id: Number(id), amount: st.items[id] } } }));
   for (const id of Object.keys(st.equips)) ws.send(JSON.stringify({ func_name: "Equip", data: { equip: { equip_id: Number(id), amount: st.equips[id] } } }));
   for (const id of Object.keys(st.tools)) ws.send(JSON.stringify({ func_name: "NinjaTool", data: { ninja_tool: { ninja_tool_id: Number(id), amount: st.tools[id] } } }));
-  for (const id of Object.keys(st.heroes)) ws.send(JSON.stringify({ func_name: "Hero", data: { hero: S.refreshStats(st.heroes[id], st) } }));
-  // #163: chữ ký duyên của bộ đang có để lệnh kế tiếp chỉ đẩy lại khi bộ duyên THẬT SỰ đổi.
-  st._friendSig = S.friendshipSignature(st);
+  for (const id of Object.keys(st.heroes)) ws.send(JSON.stringify({ func_name: "Hero", data: { hero: S.refreshStats(st.heroes[id]) } }));
   // Snapshot sau khi đẩy: từ đây chỉ đẩy phần THAY ĐỔI (như lúc đang chơi bình thường).
   ws._lastAttr = JSON.stringify(st.attr);
   ws._ready = true;

@@ -87,69 +87,7 @@ for (const r of (CONFIG.ba_men || []).slice().sort((a, b) => a.level - b.level))
   BAMEN_SUM[Number(r.level)] = { hp: p.hp + (Number(r.hp) || 0), atk: p.atk + (Number(r.atk) || 0),
     def: p.def + (Number(r.def) || 0), mp: p.mp + (Number(r.chak) || 0), mp_def: p.mp_def + (Number(r.chadef) || 0) };
 }
-// ---------- Duyên "Sưu tập" (bảng `friendship`, bug #163) ----------
-// Nguồn client: modules/friendship/FriendshipView.js:76-200. Thưởng cộng vào MỌI ninja của CHỦ nhân
-// vật (chuỗi FriendshipView_wuxushangzhen: không cần ra trận), nên chỉ số ninja của NGƯỜI KHÁC phải
-// tính bằng dữ liệu của CHÍNH người đó — không dùng `current`.
-//   · type 1 (bộ ninja): đủ MỌI hero trong `heros` ⇒ level = phẩm bậc THẤP NHẤT trong các ninja đó;
-//   · type 2 (khung): mỗi item: quality == 1 (khung VIP) ⇒ có khi vip_lv >= sell_price, ngược lại có
-//     khi số lượng trong túi > 0; đủ hết ⇒ level 1;
-//   · cột hp/atk/mp/def/mp_def (+ *_inc) khác 0: v = base + (level-1)*inc; level > 10 ⇒ v*2.
-//     cri/mp_cri KHÔNG cộng (client không cộng/không hiện).
-function friendshipBonus(st) {
-  const out = { hp: 0, atk: 0, mp: 0, def: 0, mp_def: 0 };
-  if (!st) return out;
-  const heroes = st.heroes || {};
-  const items = st.items || {};
-  const vip = Number((st.attr || {}).vip_lv) || 0;
-  for (const f of CONFIG.friendship || []) {
-    const need = String(f.heros || "").split("/").filter(Boolean);
-    if (!need.length) continue;
-    let level = 0;
-    if (Number(f.type) === 1) {
-      // Thiếu ninja nào ⇒ quality 0 ⇒ nhóm không đủ (client đòi len_getHeros == len_id).
-      const qs = need.map((id) => Number((heroes[id] || heroes[Number(id)] || {}).quality) || 0);
-      if (qs.every((q) => q > 0)) level = Math.min(...qs);
-    } else {
-      let got = true;
-      for (const id of need) {
-        const cfg = itemCfg[Number(id)] || {};
-        if (Number(cfg.quality) === 1) {
-          if (vip < (Number(cfg.sell_price) || 0)) { got = false; break; }
-        } else if (!((Number(items[id] || items[Number(id)]) || 0) > 0)) { got = false; break; }
-      }
-      if (got) level = 1;
-    }
-    if (level < 1) continue;
-    for (const k of Object.keys(out)) {
-      const base = Number(f[k]) || 0;
-      if (!base) continue;
-      let v = base + (level - 1) * (Number(f[k + "_inc"]) || 0);
-      if (level > 10) v *= 2;
-      out[k] += v;
-    }
-  }
-  return out;
-}
-const friendshipSignature = (st) => {
-  const b = friendshipBonus(st);
-  return [b.hp, b.atk, b.mp, b.def, b.mp_def].join("/");
-};
-// MỘT chỗ chung cho "bộ duyên đổi" (thêm ninja, lên bậc, có/mất khung, đổi VIP): cộng lại chỉ số rồi
-// đẩy lại Hero của MỌI ninja của chủ. Gọi sau mỗi lệnh (index.js `finish`) và lúc Login.
-function syncFriendship(st) {
-  const s = st || current;
-  if (!s || !s.heroes) return false;
-  const sig = friendshipSignature(s);
-  if (s._friendSig === sig) return false;
-  s._friendSig = sig;
-  for (const id of Object.keys(s.heroes)) {
-    const h = refreshStats(s.heroes[id], s);
-    if (s === current && s.push) s.push("Hero", { hero: tfSelected(Object.assign({}, h)) });
-  }
-  return true;
-}
-function refreshStats(h, owner) {
+function refreshStats(h) {
   // Cờ thức tỉnh LUÔN tính lại từ `quality`: bản ghi cũ lưu has_awake 0 với quality >= 12 vẫn đúng
   // ngay sau đăng nhập (không cần migration).
   h.has_awake = awakeFlag(h.quality);
@@ -166,10 +104,6 @@ function refreshStats(h, owner) {
   }
   const bm = BAMEN_SUM[Math.min(Number(h.bagate_level) || 0, BAMEN_SUM.length - 1)];
   if (bm) for (const k of Object.keys(bm)) st[k] += bm[k];
-  // Duyên của ĐÚNG chủ ninja: `owner` là state của nhân vật sở hữu (mặc định nhân vật đang chạy lệnh).
-  // Truyền `null` cho ninja KHÔNG có chủ (NPC) và cho bản ghi vừa tạo trước khi có state.
-  const fb = friendshipBonus(owner === undefined ? current : owner);
-  for (const k of Object.keys(fb)) st[k] += fb[k];
   return Object.assign(h, st);
 }
 
@@ -222,8 +156,7 @@ function newHero(id, lv, quality) {
     if (sid && !h["skill_" + s + "_lv"]) h["skill_" + s + "_lv"] = 1;
   }
   for (let e = 1; e <= 6; e++) h["equip_" + e] = 0;
-  // Ninja vừa tạo chưa có state chủ ⇒ chỉ số gốc; duyên được cộng khi push/đăng nhập (refreshStats).
-  return refreshStats(h, null);
+  return refreshStats(h);
 }
 
 // ---------- Trạng thái khởi đầu: MỘT nguồn dữ liệu ----------
@@ -839,7 +772,6 @@ function heroPower(h) {
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, tfSelected,
-  friendshipBonus, friendshipSignature, syncFriendship,
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
