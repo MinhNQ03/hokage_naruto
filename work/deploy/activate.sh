@@ -70,8 +70,10 @@ fi
 # Chạy SAU npm ci: lần cài đầu chưa có node_modules nên require('pg') hỏng nếu kiểm trước.
 if [ "$DRY" = 0 ]; then
   HCOUNT=$(as_app env HOME="$APP_DIR" NINJA_DB_ENV="$DB_ENV" NODE_ENV=production \
-    node -e "const h=require('$SERVER_DIR/rpc_handlers').loadHandlers(); console.log(Object.keys(h).length)" \
-    | tail -1 | tr -dc '0-9')
+    node -e "const h=require('$SERVER_DIR/rpc_handlers').loadHandlers(); console.log('HCOUNT=' + Object.keys(h).length); process.exit(0)" \
+    | sed -n 's/^HCOUNT=\([0-9][0-9]*\)$/\1/p' | tail -1)
+  # T165: trước đây lấy DÒNG CUỐI rồi lọc chữ số ⇒ log nền của module (vd "power_top5 does not exist")
+  # in sau dòng đếm thành "5 handler" và chặn deploy. Nay đọc đúng dòng có nhãn HCOUNT= và exit ngay.
   log "  nạp được ${HCOUNT} handler"
   [ "${HCOUNT:-0}" -ge 100 ] || die "chỉ nạp được ${HCOUNT} handler — bản deploy thiếu file, KHÔNG restart"
 fi

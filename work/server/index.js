@@ -902,6 +902,7 @@ db.pool.query("SELECT 1").then(async () => {
   // T9: trên VPS the game port must be reachable from outside (ufw only lets SSH + that port in).
   // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.
   httpServer.listen(PORT, HOST, () => {
+    require("./leaderboard").startBackfill(); // J165: tính bù power_top5 cho nhân vật cũ (sau khi đã migrate + mở cổng)
     console.log("Mock backend on http://" + HOST + ":" + PORT);
     // T45: worker mô phỏng trận Đấu trường — nạp sẵn lúc mở cổng (VPS). Chạy thử/regress (MOCK_TEST=1) nạp
     // lười ở trận đầu để nhiều slot song song không tốn ~60 MB mỗi slot khi không ai đánh.

@@ -307,19 +307,21 @@ async function view(st, tabName) {
   return out;
 }
 
+// Tính bù lúc khởi động (không chặn Login): index.js gọi sau listen — require để kiểm/test không chạy nền.
+function startBackfill(delayMs) {
+  const t = setTimeout(() => {
+    backfillAll().catch((e) => console.log("[leaderboard] tính bù lỗi: " + e.message));
+  }, delayMs === undefined ? 5000 : delayMs);
+  if (t.unref) t.unref();
+}
+
 module.exports = {
   TABS, TOP_N, TEAM_SIZE, CACHE_MS, EXPLAIN,
   top5Power, rechargeTotal, valueOf,
   view, boardOf, refresh, backfill, backfillAll, backfillServer, rankOf, invalidate,
-  cache, cacheKey, stats,
+  cache, cacheKey, stats, startBackfill,
 };
 
-// Tính bù lúc khởi động (không chặn Login): hoãn 5 s cho server mở cổng xong rồi chạy theo lô.
 if (require.main === module) {
   backfillAll().then((n) => console.log("[leaderboard] tính bù xong")).catch((e) => console.log("[leaderboard] tính bù lỗi: " + e.message));
-} else {
-  const t = setTimeout(() => {
-    backfillAll().catch((e) => console.log("[leaderboard] tính bù lỗi: " + e.message));
-  }, 5000);
-  if (t.unref) t.unref();
 }
