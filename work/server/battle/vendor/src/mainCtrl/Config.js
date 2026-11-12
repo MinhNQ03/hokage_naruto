@@ -10,9 +10,33 @@
    ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng sau chỉ sửa tệp vá rồi chạy sync. */
 /* BALANCE_PATCH_BEGIN */
 var BALANCE_PATCH = {
-    "version": 1,
+    "version": 2,
     "note": "T158 vá cân bằng tướng dùng chung: client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js.",
     "skill": {
+        "20023": {
+            "var_1_base": 0.855,
+            "start_rnd": 1
+        },
+        "20024": {
+            "var_1_base": 4,
+            "var_2_base": 300,
+            "var_2_inc": 7,
+            "var_3_base": 300,
+            "var_3_inc": 7
+        },
+        "20202": {
+            "start_rnd": 1
+        },
+        "30024": {
+            "var_1_base": 5.5
+        },
+        "30027": {
+            "var_1_base": 480,
+            "var_1_inc": 18
+        },
+        "30202": {
+            "start_rnd": 1
+        },
         "30822": {
             "var_2_effect": 65,
             "start_rnd": 0,
@@ -42,6 +66,14 @@ var BALANCE_PATCH = {
         }
     },
     "hero_quality_mul": {
+        "10020": {
+            "hp": 1.2,
+            "hp_inc": 1.2,
+            "def": 1.1,
+            "def_inc": 1.1,
+            "mpdef": 1.1,
+            "mpdef_inc": 1.1
+        },
         "10820": {
             "hp": 1.1,
             "hp_inc": 1.1,

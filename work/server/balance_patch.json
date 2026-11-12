@@ -1,11 +1,22 @@
 {
-  "version": 1,
+  "version": 2,
   "note": "T158 vá cân bằng tướng dùng chung: client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js.",
   "skill": {
-    "30822": { "var_2_effect": 65, "start_rnd": 0, "cd_rnd": 4 },
-    "30823": { "var_3_effect": 65 },
-    "30832": { "start_rnd": 0, "cd_rnd": 3 },
-    "30833": { "var_2_effect": 65 },
+    "30822": {
+      "var_2_effect": 65,
+      "start_rnd": 0,
+      "cd_rnd": 4
+    },
+    "30823": {
+      "var_3_effect": 65
+    },
+    "30832": {
+      "start_rnd": 0,
+      "cd_rnd": 3
+    },
+    "30833": {
+      "var_2_effect": 65
+    },
     "30834": {
       "var_1_effect": 24,
       "var_1_base": 0.115,
@@ -15,7 +26,33 @@
       "var_2_inc": 0.01,
       "var_2_rat": 1
     },
-    "30835": { "var_1_effect": 2 }
+    "30835": {
+      "var_1_effect": 2
+    },
+    "20023": {
+      "var_1_base": 0.855,
+      "start_rnd": 1
+    },
+    "20024": {
+      "var_1_base": 4.0,
+      "var_2_base": 300,
+      "var_2_inc": 7,
+      "var_3_base": 300,
+      "var_3_inc": 7
+    },
+    "30024": {
+      "var_1_base": 5.5
+    },
+    "30027": {
+      "var_1_base": 480,
+      "var_1_inc": 18
+    },
+    "20202": {
+      "start_rnd": 1
+    },
+    "30202": {
+      "start_rnd": 1
+    }
   },
   "hero_quality_mul": {
     "10820": {
@@ -33,6 +70,14 @@
       "def_inc": 1.4,
       "mpdef": 1.4,
       "mpdef_inc": 1.4
+    },
+    "10020": {
+      "hp": 1.2,
+      "hp_inc": 1.2,
+      "def": 1.1,
+      "def_inc": 1.1,
+      "mpdef": 1.1,
+      "mpdef_inc": 1.1
     }
   }
 }

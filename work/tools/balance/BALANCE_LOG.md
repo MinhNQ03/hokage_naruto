@@ -36,6 +36,19 @@ Sau (n=40): Kashin 94, Hokage Naruto 91, Ashura 73, Hagoromo 72, Sage Hashirama 
 **Minato 48**, **Rinnegan Sasuke 40**, Momoshiki 26, Indra 19, 6P Naruto 12.5, Kaguya 2.7.
 Khắc chế mới: Minato thắng Sage Hashirama 40 %; Sasuke thắng Lone Wolf Sasuke 68 %.
 
+### Bản vá 2 — 12/11/2026 (T163) — Naruto thường (mốc nạp hồn) leo tháp + Shikamaru
+Yêu cầu: Naruto 10020 ở ld1 (q12) / tt1 (q13) đi Tháp thường ngang dàn tháp (Kisame, Oro, Iruka, Sui, Zabuza, Itachi).
+Cách đo (PvE chưa có sim ⇒ thế chỗ): đội gốc Kisame+Oro+Iruka+Sui+Itachi; thay 1 người bằng Naruto (đối chứng: Zabuza)
+rồi đấu đội gốc, n=60, --swap, profile top. Gốc: q13 TB 29 %, q12 34 % (Zabuza ~55 %).
+Gốc yếu: bị động Cửu Vĩ chỉ +0,6 tốc độ (Zabuza +10) ⇒ ra đòn chậm; máu 29,6k vs dàn tanker 38k.
+- 20024 Cửu Vĩ: tốc độ 0,6→4,0, công vật lý/chakra 200+5→300+7/cấp; 30024 Cửu Vĩ+ (q16) tốc độ 2,6→5,5 (giữ bậc tăng).
+- 20023 Ảnh Phân Thân: 0,755→0,855 (= mốc bản + 30023), ra lượt 1 (cũ 2); 30027 Phong Rasengan+ 380+14→480+18/cấp.
+- Naruto máu ×1,2, thủ/thủ chakra ×1,1.
+- Shikamaru 20202/30202 Bình Tĩnh Suy Nghĩ: ra lượt 1 (= hành động thứ 2; cũ 3) theo người dùng.
+Sau: q13 TB 41 % (thay Kisame 60, Oro 63, Sui 60 ≈ Zabuza-Sui 63), q12 40 %; q17 26→28 % (không vọt ở PvP cuối).
+Ô Iruka/Itachi (hồi máu / khống chế) không ai thay được, kể cả Zabuza (20 %).
+Công cụ đo: scratchpad nar.py (đội thế chỗ) — nên đưa vào tools/balance nếu dùng lại.
+
 ## CẦN LÀM (người dùng 12/11: "note lại tinh chỉnh cân bằng sau")
 - Buff **Momoshiki (26 %), Indra (19 %), 6P Naruto (12.5 %), Kaguya (2.7 %)** — tụt thêm sau bản vá 1 vì
   Minato/Sasuke giờ thắng họ gần 100 %. Cùng cách: kiểm STUN thường vs STUN_EXT, start_rnd, đòn lệch chỉ số.

@@ -165,3 +165,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 12/11 T159 (J159 15M + haiku): admin Quà xếp hạng 6 chế độ (Guild chiến/Guild chiến LSV khoá: server chưa kết toán); RankRewardOverride client; hotfix 1.0.7.7. Bản web https://hokage-naruto.duckdns.org (Caddy, WebGL).
 - 12/11 T160 sự kiện nạp '400/1' (server gửi conditions '<usd>'); T161 (J161 3M) OCR ảnh CK trong trình duyệt tự điền nội dung + tiền, tự sửa tên theo NR<id>; admin chọn vật phẩm theo tên.
 - 12/11 T162 (J162 5.6M): admin sửa GIÁ gói/thẻ (goods_override.price_cents, migration 018) — một giá cho màn nạp + ví trừ; hotfix 1.0.7.8.
+- 12/11 T163: cân bằng 2 — Naruto 10020 (Cửu Vĩ tốc 0,6→4, công 300+7; Phân Thân 0,855 ra lượt 1; Rasengan+ 480+18; máu ×1,2 thủ ×1,1) leo tháp ld1/tt1 ngang dàn tháp; Shikamaru Bình Tĩnh Suy Nghĩ ra lượt 1. BALANCE_LOG bản vá 2; hotfix 1.0.7.9.
