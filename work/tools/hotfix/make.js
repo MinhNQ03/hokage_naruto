@@ -80,6 +80,8 @@ function parseArgs(argv) {
 
 // Tệp thương hiệu nằm trong repo, pack.sh chép vào res/ của gói (BRAND_FILES trong pack.sh).
 // KHÔNG chép cả work/client/res: đó là cây tài nguyên của bản web, không phải thứ đóng trong gói.
+// Thư mục ảnh giao diện mới trong work/client/res/ (mỗi màn mới có ảnh riêng ⇒ thêm tên vào đây).
+const UI_RES_DIRS = ["leaderboard", "battlepass_dev"];
 const BRAND_FILES = ["hokage_naruto_logo.png", "login2_btn_blue_plain.png", "login2_btn_blue.png", "login2_btn_orange.png", "login2_divider.png", "login2_emblem.png", "login2_icon_lock.png", "login2_icon_user.png", "login2_input.png", "login2_panel.png"];
 
 // Gói gốc theo tag deployed-x.y.z: gói nằm ở dist (PACK_OUT) — không có thì báo cách tạo.
@@ -168,6 +170,14 @@ function main() {
     for (const name of BRAND_FILES) {
       const abs = path.join(o.brand, name);
       if (fs.existsSync(abs)) addSource(abs, "res/" + name, "brand");
+    }
+
+    // (d) T165: thư mục ẢNH GIAO DIỆN mới do code thêm (không qua decoded/.orig) — thiếu bước này thì
+    // màn mới (BXH) lên máy thật KHÔNG có ảnh. Tệp trùng gói gốc tự bị bỏ (so nội dung bên dưới).
+    for (const dir of UI_RES_DIRS) {
+      const root = path.join(o.client, "..", "res", dir);
+      if (!fs.existsSync(root)) continue;
+      for (const f of M.walkFiles(root)) addSource(f.abs, "res/" + dir + "/" + f.rel, "brand");
     }
 
     // Nội dung phát đi của một khoá: LUÔN là tệp trong client nguồn (client/ảnh/thương hiệu), không bao
