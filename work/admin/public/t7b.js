@@ -244,7 +244,8 @@ function newGroupRow(rows, card, name, nowSec) {
   return {
     id: nextEventId(rows, kind), title: String(name).trim() + ";Mô tả ngắn", content: "", kind, types: ex ? 15 : 5,
     conditions: ex ? exchangeBuild({ times: 1, vip: 0, items: [{ type: 3, item_id: 0, amount: 1000 }] }) : "1",
-    cycle: ex ? "forever" : "week", why: "", from, to: from + 7 * 86400, sort: 0,
+    // J164: `to` là phút CUỐI của chu kỳ ⇒ 7 ngày đúng = from + 7*86400 - 60 (validate đòi "week" là bội số 7 ngày).
+    cycle: ex ? "forever" : "week", why: "", from, to: from + 7 * 86400 - 60, sort: 0,
     rewards: [{ type: 3, item_id: 0, amount: 1000 }],
   };
 }
@@ -1060,6 +1061,8 @@ async function pageCycle(meta) {
   CYC.meta = d.schema;
   CYC.file = d.events_file;
   CYC.rows = d.events.map(cycNormalize);
+  // Ảnh chụp lịch ĐANG CÓ trên file: so cửa sổ đang chạy của từng kind để cảnh báo "sang chu kỳ mới".
+  CYC.base = d.events.map(cycNormalize);
   CYC.configEvents = d.config_events || [];
   const f = d.events_file;
   const bad = (f.errors || []).length;
@@ -1074,6 +1077,14 @@ async function pageCycle(meta) {
         (bad ? '<div class="empty">' + f.errors.map((e) => esc(e)).join("<br>") + "</div>" : "") +
         '<input id="cycSearch" maxlength="80" placeholder="Tìm theo id, tên hoặc nội dung…" style="width:100%;margin-bottom:8px">' +
         '<div id="cycRows"></div>' +
+        // J164: cảnh báo đỏ khi dời `from` của cửa sổ ĐANG CHẠY sang sau (activity_store.resetIfNewCycle
+        // xoá tiến độ + "Đã nhận" của người chơi) — bắt tích xác nhận trước khi lưu.
+        '<div id="cycNewCycleWarn" style="display:none;margin-top:10px;padding:8px 10px;border:1px solid #7a2a2a;' +
+        'background:rgba(200,45,45,.14);color:#ffb3b3;border-radius:6px">' +
+        '<b>Đổi giờ bắt đầu ⇒ người chơi sang chu kỳ mới: tiến độ và \'Đã nhận\' về 0, nhận lại quà được</b>' +
+        '<div id="cycNewCycleKinds" class="muted" style="margin-top:4px"></div>' +
+        '<label style="display:block;margin-top:6px"><input type="checkbox" id="cycNewCycle"> Tôi hiểu và đồng ý ' +
+        "reset chu kỳ của (các) kind trên</label></div>" +
         '<div class="toolbar" style="margin-top:10px"><button type="button" class="btn btn-primary" id="cycSave" style="display:none"' +
         (canWrite() ? "" : " disabled") + ">Lưu lịch sự kiện</button>" +
         '<button type="button" class="btn btn-sm" id="cycAdd">+ Thêm sự kiện</button>' +
@@ -1184,6 +1195,34 @@ async function pageCycle(meta) {
   };
 
   const setDirty = (on) => { const b = $("#cycDirty"); if (b) b.style.display = on ? "" : "none"; };
+  // J164 — CHỐNG NHẬN 2 LẦN: kind nào có cửa sổ ĐANG CHẠY (windowOf, cùng hàm game dùng) dời sang SAU
+  // thì người chơi sang chu kỳ mới (activity_store.resetIfNewCycle xoá tiến độ + "Đã nhận").
+  // Chỉ kéo dài/rút ngắn `to` (from giữ nguyên) ⇒ không cảnh báo.
+  const newCycleKinds = (list) => {
+    const now = Math.floor(Date.now() / 1000);
+    const oldBy = new Map();
+    (CYC.base || []).forEach((e) => { const k = Number(e.kind); if (!oldBy.has(k)) oldBy.set(k, e); });
+    const hit = [], seen = new Set();
+    (list || []).forEach((e) => {
+      const k = Number(e.kind);
+      if (!Number.isFinite(k) || seen.has(k)) return;
+      seen.add(k);
+      const o = oldBy.get(k);
+      if (!o || Number(o.from) === Number(e.from)) return;
+      if ((Number(cycWindow(e, now).from) || 0) > (Number(cycWindow(o, now).from) || 0)) hit.push(k);
+    });
+    return hit;
+  };
+  const refreshNewCycle = (list) => {
+    const hit = newCycleKinds(list);
+    const box = $("#cycNewCycleWarn");
+    if (box) box.style.display = hit.length ? "" : "none";
+    const kt = $("#cycNewCycleKinds");
+    if (kt) kt.textContent = hit.length ? "Kind bị ảnh hưởng: " + hit.map((k) => "kind " + k).join(", ") : "";
+    const cb = $("#cycNewCycle");
+    if (!hit.length && cb) cb.checked = false;
+    return hit;
+  };
   const paint = () => {
     const EXS = CYC.rows.map((e) => exchangeParse(e.conditions));
     // Nhãn theo cách GAME hiển thị (work/client/src): title tách ";" — phần trước = tên ở MENU TRÁI
@@ -1196,6 +1235,33 @@ async function pageCycle(meta) {
     // T53: tạm tắt / bật lại (trường off; game coi sự kiện off như không tồn tại, tiến độ người chơi vẫn giữ).
     const offBtn = (i, e) => '<button type="button" class="btn btn-sm" data-off="' + i + '"' + (canWrite() ? "" : " disabled") + ">" + (e.off === true ? "Bật lại" : "Tạm tắt") + "</button>";
     const offTag = (e) => (e.off === true ? '<span class="off-tag">ĐANG TẮT</span>' : "");
+    // J164: MỘT khối "Thời gian sự kiện" cho MỖI kind trong nhóm — lưu là áp cycle/from/to của khối cho
+    // MỌI dòng cùng kind (events_schema.groupTimeErrors chặn lệch). Dòng mới/nhân bản trong kind lấy giờ
+    // của khối này; chuỗi/nhân bản/xh vẫn tự ghi đủ cycle/from/to từng dòng như trước.
+    const ktHtml = (kind, e) => {
+      const w = cycWindow(e, Math.floor(Date.now() / 1000));
+      const cyc = optionsOf(ensureOption(CYC.meta.cycles.map((c) => ({ value: c.cycle, label: esc(c.cycle) + " — " + esc(c.label) })),
+        e.cycle, (v) => ({ value: v, label: esc(v) + " — (không có trong danh sách)" })), e.cycle);
+      return '<div class="kt" data-kt="' + Number(kind) + '" style="border:1px solid #1d3040;border-radius:8px;padding:8px 10px;margin:8px 0;background:#0b141d">' +
+        '<div class="toolbar"><div class="field grow"><label><b>Thời gian sự kiện</b> — kind ' + Number(kind) +
+        " (áp cho MỌI mốc cùng kind khi lưu)</label>" +
+        '<span class="muted kt-prev">Đang chạy: ' + esc(vnText(w.from)) + " – " + esc(vnText(w.to)) + "</span></div>" +
+        '<div class="field"><label>Chu kỳ</label><select class="kt-cycle">' + cyc + "</select></div>" +
+        '<div class="field"><label title="from/to lặp lại đúng độ dài này; cửa sổ đang chạy tính bằng events_schema.windowOf (ActiveView.js:786-834)">Bắt đầu (giờ VN)</label>' +
+        '<input class="kt-from" maxlength="16" value="' + esc(vnText(e.from)) + '" style="width:150px" placeholder="2026-10-25 23:00"></div>' +
+        '<div class="field"><label>Kết thúc (giờ VN)</label>' +
+        '<input class="kt-to" maxlength="16" value="' + esc(vnText(e.to)) + '" style="width:150px" placeholder="2026-11-01 22:59"></div></div></div>';
+    };
+    const ktBlocks = (idxList) => {
+      const seen = [], out = [];
+      idxList.forEach((i) => {
+        const e = CYC.rows[i], k = Number(e.kind);
+        if (!e || seen.indexOf(k) >= 0) return;
+        seen.push(k);
+        out.push(ktHtml(k, e));
+      });
+      return out.join("");
+    };
     const rowHtml = (e, i) =>
       '<div class="card' + (e.off === true ? " is-off" : "") + '" data-ev="' + i + '" style="background:#101a25">' + offTag(e) +
         '<div class="toolbar"><div class="field"><label title="Cùng kind, id nhỏ đứng trước (ActiveView.js:160)">ID</label>' +
@@ -1208,9 +1274,6 @@ async function pageCycle(meta) {
           '<div class="field grow"><label>types (cách cộng tiến độ)</label><select class="cyc-types">' +
           optionsOf(ensureOption(CYC.meta.types.map((t) => ({ value: t.types, label: t.types + " — " + esc(t.label) + (t.advance ? "" : " (chưa có đường tăng)") })),
             e.types, (v) => ({ value: v, label: v + " — (không có trong danh sách)" })), e.types) + "</select></div>" +
-          '<div class="field"><label>Chu kỳ</label><select class="cyc-cycle">' +
-          optionsOf(ensureOption(CYC.meta.cycles.map((c) => ({ value: c.cycle, label: esc(c.cycle) + " — " + esc(c.label) })),
-            e.cycle, (v) => ({ value: v, label: esc(v) + " — (không có trong danh sách)" })), e.cycle) + "</select></div>" +
           '<div class="field cyc-cond-wrap"' + (e.types === 15 ? ' style="display:none"' : "") + '><label title="Số cần đạt: thanh tiến độ hiện x/mốc (ActivityItemRender.js:62-70)">Mốc nhận (thanh tiến độ x/mốc)</label>' +
           '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div></div>' +
         '<div class="cyc-exch"' + (e.types === 15 ? "" : ' style="display:none"') + ">" +
@@ -1220,11 +1283,9 @@ async function pageCycle(meta) {
           '<input class="cyc-ex-vip" type="number" min="0" step="1" value="' + EXS[i].vip + '" style="width:120px"></div></div>' +
           '<div class="field" style="margin-top:8px"><label>Vật phẩm cần DÙNG để đổi (mỗi lượt trừ đủ các dòng này)</label>' +
           '<div id="cycExch' + i + '"></div></div></div>' +
-        '<div class="toolbar"><div class="field"><label title="Dòng Thời gian ở khung phải (ActiveView.js:786-834)">Bắt đầu (giờ VN)</label>' +
-          '<input class="cyc-from" maxlength="16" value="' + esc(vnText(e.from)) + '" style="width:150px" placeholder="2026-10-25 23:00"></div>' +
-          '<div class="field"><label>Kết thúc (giờ VN)</label>' +
-          '<input class="cyc-to" maxlength="16" value="' + esc(vnText(e.to)) + '" style="width:150px" placeholder="2026-11-01 22:59"></div>' +
-          '<div class="field"><label title="Số lớn đứng trước trong menu (ActiveView.js:175)">Thứ tự menu (sort, lớn = trước)</label>' +
+        // J164: dòng KHÔNG còn ô chu kỳ/bắt đầu/kết thúc riêng — thời gian lấy từ khối "Thời gian sự kiện"
+        // của kind trong nhóm (mọi mốc cùng kind dùng chung một khung).
+        '<div class="toolbar"><div class="field"><label title="Số lớn đứng trước trong menu (ActiveView.js:175)">Thứ tự menu (sort, lớn = trước)</label>' +
           '<input class="cyc-sort" type="number" min="0" step="1" value="' + (Number(e.sort) || 0) + '" style="width:120px"></div></div>' +
         '<div class="toolbar"><div class="field grow"><label title="Phần trước &lt;&gt; (ActivityItemRender.js:25, ActiveView.js:918). ; = xuống dòng.">Mô tả trong dòng sự kiện + khung chi tiết</label>' +
           '<input class="cyc-c1" maxlength="1000" value="' + esc(parts(e)[0]) + '"></div>' +
@@ -1310,6 +1371,7 @@ async function pageCycle(meta) {
             '<summary class="cyc-sum2"><b>' + esc(g.name || "(không tên)") + "</b> (" + g.idx.length + (ex ? " dòng đổi" : " sự kiện") + (nOff ? " · " + nOff + " đang tắt" : "") + ")" + grpOffBtn + delBtn("grp", "Xoá nhóm") + "</summary>" +
             '<div class="cyc-body2">' + warn + previewHtml(g) + (ex ? xGroupHtml(c, g)
               : '<div class="toolbar" style="margin:8px 0"><button type="button" class="btn btn-sm" data-add-grp="1"' + (canWrite() ? "" : " disabled") + ">+ Thêm vào nhóm này</button></div>" +
+                ktBlocks(g.idx) +
                 g.idx.map((i) => rowHtml(CYC.rows[i], i)).join("")) + "</div></details>";
         }).join("");
         const cKey = keyCard(c.card);
@@ -1452,12 +1514,24 @@ async function pageCycle(meta) {
     }));
     renderCycGroups();
     applyFilter();
+    // Xem trước "Đang chạy: …" của từng khối thời gian theo đúng windowOf (ghi trước khi lưu).
+    $$("#cycRows .kt").forEach((b) => {
+      const upd = () => {
+        const e = { cycle: selectValue(b.querySelector(".kt-cycle"), "forever"),
+          from: vnParse(b.querySelector(".kt-from").value), to: vnParse(b.querySelector(".kt-to").value) };
+        const w = cycWindow(e, Math.floor(Date.now() / 1000));
+        b.querySelector(".kt-prev").textContent = "Đang chạy: " + vnText(w.from) + " – " + vnText(w.to);
+      };
+      b.addEventListener("input", upd);
+      b.addEventListener("change", upd);
+    });
+    refreshNewCycle(CYC.rows);
   };
   paint();
   mountCycleTools();
-  // Mọi thay đổi trong danh sách (gõ, chọn, bấm thêm/xoá dòng) ⇒ đánh dấu chưa lưu.
-  $("#cycRows").addEventListener("input", () => setDirty(true));
-  $("#cycRows").addEventListener("change", () => setDirty(true));
+  // Mọi thay đổi trong danh sách (gõ, chọn, bấm thêm/xoá dòng) ⇒ đánh dấu chưa lưu + kiểm cảnh báo chu kỳ mới.
+  $("#cycRows").addEventListener("input", () => { setDirty(true); refreshNewCycle(collect()); });
+  $("#cycRows").addEventListener("change", () => { setDirty(true); refreshNewCycle(collect()); });
   $("#cycRows").addEventListener("click", (ev) => { if (!ev.target.closest("summary")) setDirty(true); });
   $("#cycRows").addEventListener("toggle", (ev) => {
     const d = ev.target;
@@ -1496,18 +1570,23 @@ async function pageCycle(meta) {
         sort: Number(e.sort) || 0, rewards, why: String(e.why || ""),
       };
     }
+    // J164: chu kỳ/from/to lấy từ KHỐI "Thời gian sự kiện" của kind trong nhóm (mọi mốc cùng kind dùng
+    // chung một khung — groupTimeErrors ở server chặn nếu lệch). Không có khối ⇒ giữ giá trị của dòng.
+    const kk = Number(selectValue(box.querySelector(".cyc-kind"), e.kind));
+    const grp = box.closest(".cyc-grp");
+    const kt = (grp && grp.querySelector('.kt[data-kt="' + kk + '"]')) || (grp && grp.querySelector(".kt"));
     return {
       id: num(".cyc-id"),
       title: box.querySelector(".cyc-title").value.trim(),
       content: contentJoin(box.querySelector(".cyc-c1").value, box.querySelector(".cyc-c2").value),
-      kind: Number(selectValue(box.querySelector(".cyc-kind"), e.kind)),
+      kind: kk,
       types: ty,
-      cycle: selectValue(box.querySelector(".cyc-cycle"), e.cycle),
+      cycle: kt ? selectValue(kt.querySelector(".kt-cycle"), e.cycle) : e.cycle,
       conditions: ty === 15
         ? exchangeBuild({ times: box.querySelector(".cyc-ex-times").value, vip: box.querySelector(".cyc-ex-vip").value, items: collectRewards("cycExch" + i) })
         : box.querySelector(".cyc-cond").value.trim(),
-      from: vnParse(box.querySelector(".cyc-from").value),
-      to: vnParse(box.querySelector(".cyc-to").value),
+      from: kt ? vnParse(kt.querySelector(".kt-from").value) : e.from,
+      to: kt ? vnParse(kt.querySelector(".kt-to").value) : e.to,
       sort: num(".cyc-sort"),
       rewards,
       why: box.querySelector(".cyc-why").value.trim(),
@@ -1524,7 +1603,7 @@ async function pageCycle(meta) {
       id: nextEventId(CYC.rows, k0), title: "Sự kiện mới;Mô tả ngắn", content: "", kind: CYC.meta.cards[0].kinds[0],
       types: 5, conditions: "1", cycle: "week", why: "",
       from: vnParse(vnText(Math.floor(Date.now() / 1000) - 86400)),
-      to: vnParse(vnText(Math.floor(Date.now() / 1000) + 6 * 86400)), sort: 0,
+      to: vnParse(vnText(Math.floor(Date.now() / 1000) + 6 * 86400 - 60)), sort: 0,
       rewards: [{ type: 3, item_id: 0, amount: 1000 }],
     });
     openRowGroup(CYC.rows.length - 1);
@@ -1540,9 +1619,18 @@ async function pageCycle(meta) {
     const reason = $("#cycReason").value.trim();
     if (!reason) return toast("Bắt buộc nhập lý do", true);
     const msg = $("#cycMsg");
+    const body = { events: mergeEdited(CYC.rows, collect()), reason, reset_hour: CYC.file.reset_hour };
+    // J164: dời `from` của cửa sổ đang chạy ⇒ người chơi sang chu kỳ mới (mất tiến độ + "đã nhận"): bắt
+    // tích ô xác nhận; server cũng từ chối 409 nếu thiếu confirm_new_cycle.
+    if (refreshNewCycle(body.events).length) {
+      const cb = $("#cycNewCycle");
+      if (!cb || !cb.checked) return toast("Đổi giờ bắt đầu ⇒ người chơi sang chu kỳ mới: tích ô xác nhận trước khi lưu", true);
+      body.confirm_new_cycle = true;
+    }
     try {
-      const out = await api("/api/cycle/events", { method: "POST", body: { events: mergeEdited(CYC.rows, collect()), reason, reset_hour: CYC.file.reset_hour } });
+      const out = await api("/api/cycle/events", { method: "POST", body });
       CYC.rows = out.events.map(cycNormalize);
+      CYC.base = out.events.map(cycNormalize);
       paint();
       setDirty(false);
       const changed = out.changes.map((c) => "#" + c.id + " " + c.action + (c.fields ? " (" + c.fields.join(", ") + ")" : "")).join("; ");

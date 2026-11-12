@@ -174,6 +174,33 @@ function meta() {
 
 const isInt = (v) => Number.isInteger(Number(v)) && String(v).trim() !== "";
 
+// LUẬT 1 (J164): MỘT SỰ KIỆN = MỘT KIND — client gom menu theo kind nên mọi dòng cùng kind phải dùng
+// CHUNG cycle/from/to; lệch thì mỗi mốc hiện một khung giờ khác nhau (ảnh 12/11: "3 Days Recharge" hiện
+// 1 ngày vì từng mốc chép from/to 24 giờ của vỏ). CHỈ admin writeEvents gọi hàm này (từ chối 400) —
+// KHÔNG đưa vào validate: game server build() dùng validate, file lệch trên VPS không được làm sập lịch.
+function groupTimeErrors(doc) {
+  const list = Array.isArray(doc) ? doc : (doc && Array.isArray(doc.events) ? doc.events : []);
+  const byKind = new Map();
+  list.forEach((e) => {
+    if (!e || typeof e !== "object" || Array.isArray(e)) return;
+    const kind = Number(e.kind);
+    if (!Number.isFinite(kind)) return;
+    if (!byKind.has(kind)) byKind.set(kind, []);
+    byKind.get(kind).push({ id: Number(e.id) || 0, cycle: str(e.cycle) || "forever",
+      from: Number(e.from) || 0, to: Number(e.to) || 0 });
+  });
+  const errors = [];
+  Array.from(byKind.keys()).sort((a, b) => a - b).forEach((kind) => {
+    const rows = byKind.get(kind);
+    if (rows.length < 2) return;                       // một dòng thì không thể lệch
+    const ref = rows[0];
+    const bad = rows.slice(1).filter((r) => r.cycle !== ref.cycle || r.from !== ref.from || r.to !== ref.to);
+    if (!bad.length) return;
+    errors.push("kind " + kind + ": các dòng khác thời gian/chu kỳ (id " + bad.map((r) => r.id).join(", ") + ")");
+  });
+  return errors;
+}
+
 // Kiểm một tài liệu lịch sự kiện. Trả {errors, warnings}: errors = KHÔNG được ghi (game sẽ lỗi),
 // warnings = ghi được nhưng người chơi khó nhận (vd types chưa có đường cộng tiến độ trong mock).
 function validate(doc) {
@@ -228,13 +255,14 @@ function validate(doc) {
       const len = periodOf(e);
       if (len < 60 || len > 400 * DAY) errors.push(at + "độ dài chu kỳ phải trong 1 phút .. 400 ngày");
       else if (len % 60 !== 0) errors.push(at + "độ dài chu kỳ phải tròn phút (from/to cách nhau chẵn phút)");
-      // Nhãn chu kỳ phải khớp ĐỘ DÀI thật: "day" = 24 giờ, "week" = 7 ngày (ảnh: 23:00 → 22:59). Nếu lệch,
-      // cửa sổ lặp lại sẽ trôi dần (windowOf dời theo đúng độ dài đã ghi) và người chơi thấy giờ sai.
-      // Dung sai 10 phút: form "thêm sự kiện" của web admin đặt from = hôm qua, to = +6 ngày (7 ngày + 1 phút).
-      else if (String(e.cycle) === "day" && Math.abs(len - DAY) > 600) {
-        errors.push(at + "cycle \"day\" nhưng độ dài chu kỳ là " + Math.round(len / 60) + " phút (phải ~1440 phút = 24 giờ)");
-      } else if (String(e.cycle) === "week" && Math.abs(len - 7 * DAY) > 600) {
-        errors.push(at + "cycle \"week\" nhưng độ dài chu kỳ là " + Math.round(len / 3600) + " giờ (phải ~168 giờ = 7 ngày)");
+      // Nhãn chu kỳ phải khớp ĐỘ DÀI thật: "day" = BỘI SỐ của 24 giờ, "week" = bội số của 7 ngày (ảnh:
+      // 23:00 → 22:59). Nếu lệch, cửa sổ lặp lại sẽ trôi dần (windowOf dời theo đúng độ dài đã ghi) và
+      // người chơi thấy giờ sai. J164: bội số được phép vì "3 Days Recharge" (3 ngày) / "Weekly Recharge"
+      // (7 ngày) là chu kỳ dài hơn 1 ngày nhưng vẫn lặp đúng mốc 23:00 (không trôi) — xem data/events.json.
+      else if (String(e.cycle) === "day" && len % DAY !== 0) {
+        errors.push(at + "cycle \"day\" nhưng độ dài chu kỳ là " + Math.round(len / 60) + " phút (phải là bội số của 1440 phút = 24 giờ)");
+      } else if (String(e.cycle) === "week" && len % (7 * DAY) !== 0) {
+        errors.push(at + "cycle \"week\" nhưng độ dài chu kỳ là " + Math.round(len / 3600) + " giờ (phải là bội số của 168 giờ = 7 ngày)");
       }
     }
     if (e.off !== undefined && typeof e.off !== "boolean") errors.push(at + "off phải là true hoặc false (tạm tắt sự kiện)");
@@ -313,4 +341,4 @@ function validate(doc) {
 }
 
 module.exports = { MAX_EVENTS, CARD_TITLES, GROUPS, KIND_CARD, TYPES, REWARD_TYPES, CYCLES, IDS, cardOf, meta, validate,
-  windowOf, periodOf, vnText, vnParse };
+  groupTimeErrors, windowOf, periodOf, vnText, vnParse };

@@ -162,6 +162,38 @@ async function writeEvents(ctx) {
       check.errors.slice(0, 5).join("; ") + (check.errors.length > 5 ? " …" : ""));
   }
 
+  // LUẬT 1 (J164): mọi dòng cùng kind phải CHUNG cycle/from/to (client gom menu theo kind). Chỉ admin
+  // kiểm ở đây — KHÔNG đưa vào SCHEMA.validate để file lệch trên VPS không làm sập lịch sự kiện.
+  const timeErrs = SCHEMA.groupTimeErrors(doc);
+  if (timeErrs.length) {
+    throw httpError(400, "Mỗi sự kiện (kind) phải có MỘT khung thời gian (" + timeErrs.length + " lỗi): " +
+      timeErrs.slice(0, 5).join("; ") + (timeErrs.length > 5 ? " …" : ""));
+  }
+
+  // CHỐNG NHẬN 2 LẦN: activity_store.resetIfNewCycle xoá tiến độ + "đã nhận" khi cửa sổ ĐANG CHẠY của
+  // một kind có from TĂNG (dời giờ bắt đầu sang sau). Kéo dài/rút ngắn `to` mà giữ `from` thì không cảnh báo.
+  const nowSec = Math.floor(Date.now() / 1000);
+  const oldWinFrom = new Map();
+  (before.events || []).forEach((e) => {
+    const k = Number(e && e.kind);
+    if (!Number.isFinite(k) || oldWinFrom.has(k)) return;
+    oldWinFrom.set(k, { from: Number(e.from) || 0, win: Number(SCHEMA.windowOf(e, nowSec).from) || 0 });
+  });
+  const shiftedKinds = [], seenKind = new Set();
+  list.forEach((e) => {
+    const k = Number(e && e.kind);
+    if (!Number.isFinite(k) || seenKind.has(k)) return;
+    seenKind.add(k);
+    const old = oldWinFrom.get(k);
+    if (!old) return;
+    if (Number(e.from) === old.from) return;                 // chỉ đổi `to` ⇒ không reset chu kỳ
+    if ((Number(SCHEMA.windowOf(e, nowSec).from) || 0) > old.win) shiftedKinds.push(k);
+  });
+  if (shiftedKinds.length && ctx.body.confirm_new_cycle !== true) {
+    throw httpError(409, "Đổi giờ bắt đầu ⇒ người chơi sang chu kỳ mới: tiến độ và 'Đã nhận' về 0, " +
+      "nhận lại quà được (kind " + shiftedKinds.join(", ") + "). Gửi kèm confirm_new_cycle:true nếu đã xác nhận.");
+  }
+
   // Ghi nguyên tử: file tạm cùng thư mục rồi rename, để game không bao giờ đọc phải file dở.
   const tmp = EVENTS_FILE + ".tmp-" + process.pid + "-" + Date.now();
   try {
