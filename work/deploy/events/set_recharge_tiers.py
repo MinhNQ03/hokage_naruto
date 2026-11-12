@@ -56,6 +56,22 @@ for r in rows:
     print("  %s  %s" % (r["conditions"], ", ".join(({3: "vàng", 4: "kim cương", 5: "thể lực"}.get(x["type"]) or str(x["item_id"])) + "×%d" % x["amount"] for x in r["rewards"])))
 if opt.get("--dry-run"):
     sys.exit(0)
+# 12/11 (VPS 244 sự kiện > trần 200): game TỪ CHỐI cả file sai luật mà script vẫn báo "ĐÃ GHI". Kiểm bằng
+# CHÍNH events_schema.js của server cạnh file đích TRƯỚC khi ghi; lỗi ⇒ không ghi. --no-validate để bỏ qua.
+import subprocess, tempfile
+schema = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(path))), "events_schema.js")
+if not opt.get("--no-validate"):
+    if not os.path.exists(schema):
+        sys.exit("LỖI: không thấy %s để kiểm luật (thêm --no-validate nếu chắc chắn)" % schema)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tf:
+        json.dump(data, tf, ensure_ascii=False)
+    js = "const r=require(process.argv[1]).validate(JSON.parse(require('fs').readFileSync(process.argv[2],'utf8')));" \
+         "r.errors.forEach(e=>console.log(e));process.exit(r.errors.length?3:0)"
+    res = subprocess.run(["node", "-e", js, schema, tf.name], capture_output=True, text=True)
+    os.unlink(tf.name)
+    if res.returncode != 0:
+        sys.exit("LỖI: game sẽ TỪ CHỐI file này (events_schema.js) — KHÔNG ghi:\n" + (res.stdout or res.stderr)[:2000])
+    print("kiểm luật events_schema.js: OK (%d sự kiện)" % len(data["events"]))
 # 12/11: 7 lần ghi trong CÙNG một giây ⇒ cùng tên sao lưu ⇒ lần sau ghi đè bản gốc. Tên mang kind + số thứ tự,
 # và KHÔNG bao giờ ghi đè file sao lưu đã có.
 stamp = path + ".bak-" + time.strftime("%Y%m%d-%H%M%S") + "-k%d" % kind
