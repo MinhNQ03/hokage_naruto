@@ -11,6 +11,10 @@
 //   · quà: numbering ActiveItem (work/client/src/modules/active/ActiveItem.js:184-195) — CÙNG numbering
 //     mà client vẽ quà (Activity.js:92-106) và handler trao quà dùng (state.grantActive).
 const path = require("path");
+
+// Trần số sự kiện trong events.json: trần an toàn do server đặt, KHÔNG có giới hạn từ client.
+// 12/11 VPS đã có 244 sự kiện (sau Đổi Thưởng Stamp/Doll/Medal Exchange) — trần cũ 200 làm game từ chối cả file.
+const MAX_EVENTS = 500;
 const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
 
 // Tên 5 nhóm ĐÚNG như ảnh game thật (work/docs/game_spec/events_screens_20261101.md mục "Menu trái").
@@ -186,7 +190,7 @@ function validate(doc) {
   const list = doc.events;
   if (!Array.isArray(list)) return { errors: errors.concat("events phải là mảng sự kiện"), warnings };
   if (!list.length) errors.push("events rỗng — màn Hoạt động sẽ không có gì");
-  if (list.length > 200) errors.push("tối đa 200 sự kiện (đang có " + list.length + ")");
+  if (list.length > MAX_EVENTS) errors.push("tối đa " + MAX_EVENTS + " sự kiện (đang có " + list.length + ")");
 
   const seen = new Set();
   const perCard = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -308,5 +312,5 @@ function validate(doc) {
   return { errors, warnings };
 }
 
-module.exports = { CARD_TITLES, GROUPS, KIND_CARD, TYPES, REWARD_TYPES, CYCLES, IDS, cardOf, meta, validate,
+module.exports = { MAX_EVENTS, CARD_TITLES, GROUPS, KIND_CARD, TYPES, REWARD_TYPES, CYCLES, IDS, cardOf, meta, validate,
   windowOf, periodOf, vnText, vnParse };
