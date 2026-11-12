@@ -265,6 +265,8 @@ var FightEndView = BaseLayer.extend({
         // Auto nhảy ải làm lệch bước ⇒ iOS toast "Có lỗi khi hiển thị dữ liệu" ở màn Ninja (người dùng 12/11).
         if (typeof GameGuideStep === "undefined" || GameGuideStep < 12) {
             NextStage.auto = false; NextStage.run = false;
+            // Báo người chơi vì sao chưa có nút (người dùng 12/11) — cùng chỗ/kiểu chữ với _autoTip bên dưới.
+            NumUnit.initLabel(this._size.width - 60, this._size.height - 120, this, 22, "Hoàn thành hướng dẫn tân thủ để mở Ải tiếp / Auto ải", cc.color.YELLOW, null, 0, 0, 1);
             return;
         }
         var nx = NextStage.find(this.chapter_id);
