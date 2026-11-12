@@ -3567,7 +3567,7 @@ var LeaderboardView = BaseLayer.extend({
         // Khung bảng: vàng + hoa anh đào hai bên, cột khung trống bên phải, dải tiêu đề trên cùng.
         this.sprite(root, res + "panel.png", -95, -85, 893, 385);
         this.sprite(root, res + "frame_right.png", 384, -85, 66, 385);
-        this.sprite(root, res + "title.png", -19, 248, 890, 174);
+        this.sprite(root, res + "title.png", -19, 238, 600, 200); // ảnh tiêu đề người dùng gửi (ref/title_lucdao.png) — Claude xem bằng ui_live 13/11
         this.sprite(root, res + "footer.png", -107, -287, 684, 49);
 
         // Hai tab (chữ in sẵn): tab đang chọn giữ nguyên màu, tab kia xám đi.

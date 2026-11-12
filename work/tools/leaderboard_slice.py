@@ -201,13 +201,9 @@ def main():
     # --- tiêu đề: Naruto + Sasuke + chữ "BẢNG XẾP HẠNG"
     # T165e: người dùng chọn tiêu đề "lục đạo" = phần trên mock_c.png (Naruto lửa + Sasuke sét), nền đen
     # không trong suốt ⇒ mờ dần 2 mép trái/phải 90 px + mép dưới 30 px để hoà vào lớp phủ đen.
-    mc = Image.open(os.path.join(REF, "mock_c.png")).convert("RGBA")
-    t = mc.crop((0, 0, 1340, 262))
-    a = t.split()[3].load(); W, H = t.size
-    for x in range(W):
-        for y in range(H):
-            f = min(1.0, x / 90.0, (W - 1 - x) / 90.0, (H - 1 - y) / 30.0)
-            a[x, y] = int(255 * max(0.0, f))
+    # T165f: người dùng gửi dải tiêu đề RIÊNG (Naruto Lục Đạo + Sasuke, nền trong suốt) = ref/title_lucdao.png.
+    t = Image.open(os.path.join(REF, "title_lucdao.png")).convert("RGBA")
+    t = t.resize((int(round(600 / K)), int(round(200 / K))), Image.LANCZOS)
     save(t, "title.png")
 
     # --- 2 tab (chữ đã in sẵn): nạp = xanh, lực chiến = đỏ
