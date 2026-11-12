@@ -8,6 +8,10 @@
 // tools (regress robustness, delta_audit) that require this module directly keep working.
 const path = require("path");
 const CONFIG = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
+// T158: vá cân bằng dùng chung (work/server/balance_patch.json) áp ĐÚNG 1 LẦN ngay sau khi nạp config,
+// trước mọi bảng tra của handler ⇒ lực chiến hero_snapshot/đấu trường dùng CONFIG đã vá. Engine trận tự
+// có vá qua bản vendor của client Config.js (engine_node gọi Config.initData) — KHÔNG áp thêm lần 2.
+require("./balance_patch").apply(CONFIG, require("./balance_patch.json"));
 // J67: luật bảng "Kêu gọi bạn hữu" (achievement target_type 4) áp lên config NGAY khi nạp, trước khi
 // bất kỳ handler nào dựng bảng tra (handlers/zzz_achievements.js `achById`).
 require("./achievement_tune").tune(CONFIG);
