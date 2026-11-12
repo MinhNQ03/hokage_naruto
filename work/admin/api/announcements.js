@@ -11,7 +11,7 @@ const { writeAudit, notify } = require("../lib/audit");
 const { httpError, qText, qInt, bodyInt, bodyText } = require("../lib/http");
 
 const KINDS = { marquee: "Chữ chạy trong làng", notice: "Bảng thông báo màn đăng nhập" };
-const TEXT_MAX = 500;
+const TEXT_MAX = 2000;   // bảng thông báo đăng nhập có ScrollView (ServerListView.js initNotice); cột DB là text
 const TITLE_MAX = 120;
 
 async function list(ctx) {

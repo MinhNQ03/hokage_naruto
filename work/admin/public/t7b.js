@@ -726,7 +726,7 @@ async function pageAnnounce(meta) {
       '<div class="field" style="margin-top:10px"><label for="anTitle">Tiêu đề (chỉ bảng thông báo)</label>' +
         '<input id="anTitle" maxlength="120" placeholder="vd: Bảo trì khẩn cấp"></div>' +
       '<div class="field" style="margin-top:10px"><label for="anText">Nội dung</label>' +
-        '<textarea id="anText" maxlength="500" placeholder="vd: Máy chủ bảo trì lúc 22:00 hôm nay"></textarea></div>' +
+        '<textarea id="anText" maxlength="2000" placeholder="vd: Máy chủ bảo trì lúc 22:00 hôm nay"></textarea></div>' +
       '<div class="field-row" style="margin-top:10px">' +
         '<div class="field"><label for="anStart">Bắt đầu (bỏ trống = ngay)</label><input id="anStart" type="datetime-local"></div>' +
         '<div class="field"><label for="anEnd">Kết thúc (bỏ trống = không hạn)</label><input id="anEnd" type="datetime-local"></div>' +
