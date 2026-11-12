@@ -8,7 +8,7 @@ Mọi sự kiện "nạp tích luỹ $X" (3 Days Recharge, các sự kiện nạ
    Bài học 10/11: item 270 "Ramen" là KHUNG AVATAR, không phải thể lực — khung trùng tên đồ thật (id 10–300).
 3. Chạy thử rồi ghi trên VPS (người dùng chạy): `python3 -I set_recharge_tiers.py <tên>.json --dry-run`, rồi bỏ `--dry-run`.
    Game tự nạp lại events.json khi file đổi; script sao lưu `events.json.bak-<giờ>` trước khi ghi.
-Quy ước: mỗi mốc = 1 dòng `types 1`, `conditions "1,<usd>"`, tiêu đề `<menu>;Accumulated $<usd>`.
+Quy ước: mỗi mốc = 1 dòng `types 1`, `conditions "<usd>" (12/11: trước là "1,<usd>" ⇒ client hiện "400/1"; server activity_store.eventsForClient tự chuẩn hoá dữ liệu cũ)`, tiêu đề `<menu>;Accumulated $<usd>`.
 Tiến độ = tổng $ nguyên đã nạp (admin cấp gói) trong [from,to] — job J134 (T82). Trước khi J134 lên VPS, mốc hiện nhưng chưa nhận được.
 
 ## Sự kiện đếm số lần khác (12/11) — cùng script

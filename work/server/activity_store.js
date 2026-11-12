@@ -150,6 +150,9 @@ function windowOf(activity, nowSec) {
   return SCHEMA.windowOf(activity, nowSec === undefined ? NOW() : nowSec);
 }
 
+// types 1 "1,<usd>" ⇒ gửi client "<usd>": client (ActivityItemRender.js:76) đọc mốc ở conditions[0]; server nhận cả 2 dạng (zz_events.js:303).
+function clientConditions(e) { const s = String(e.conditions == null ? "" : e.conditions); if (Number(e.types) !== 1) return e.conditions; const p = s.split(","); return p.length === 2 ? p[1] : e.conditions; }
+
 // Bản gửi client: thêm from_time/to_time của chu kỳ hiện tại (không gửi `why`, chỉ để người đọc file).
 function eventsForClient(nowSec) {
   reloadIfChanged();
@@ -166,7 +169,7 @@ function eventsForClient(nowSec) {
         // có sẵn (cùng ý nghĩa mô tả), intro2 = "" (client tự nối chuỗi, không cần nội dung).
         intro: e.intro !== undefined ? e.intro : e.content,
         intro2: e.intro2 !== undefined ? e.intro2 : "",
-        conditions: e.conditions, items: e.items,
+        conditions: clientConditions(e), items: e.items,
       };
     });
   }

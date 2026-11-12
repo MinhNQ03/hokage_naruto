@@ -6,7 +6,7 @@
 spec.json (xem 3days_recharge.json): kind, base_id (id mốc 1; mốc i = base_id + i - 1), menu (chữ menu ngoài),
 tiers: [{usd, rewards:[{type?, item_id?, amount}]}] — type theo events_schema.REWARD_TYPES (1 vật phẩm mặc định, 3 vàng, 4 kim cương, 5 thể lực không cần item_id), tuỳ chọn content_note. Các trường khác của sự kiện (cycle, from, to,
 sort) lấy từ dòng sẵn có cùng kind (khung tạm admin đã tạo); không có dòng nào ⇒ dừng, không tự bịa thời gian.
-Luật (người dùng chốt 2026-11-10): mỗi mốc = 1 dòng, title "<menu>;Accumulated $<usd>", conditions "1,<usd>"
+Luật (người dùng chốt 2026-11-10): mỗi mốc = 1 dòng, title "<menu>;Accumulated $<usd>", conditions "<usd>" (12/11: trước là "1,<usd>" ⇒ client hiện "400/1"; server activity_store.eventsForClient tự chuẩn hoá dữ liệu cũ)
 (tiến độ = tổng $ nguyên đã nạp trong [from,to], job J134), quà type 1 (vật phẩm). Ghi file mới bằng rename nguyên tử
 và sao lưu bản cũ cạnh file (events.json.bak-<giờ>). Game tự nạp lại khi file đổi (activity_store.reloadIfChanged).
 """
@@ -31,12 +31,12 @@ tpl = sorted(same, key=lambda e: int(e["id"]))[0]
 keep = {k: tpl[k] for k in ("kind", "sort", "cycle", "from", "to") if k in tpl}
 base = int(spec["base_id"])
 rows = []
-# Mặc định = sự kiện NẠP (types 1, "1,<usd>", "Accumulated $<usd>"). Sự kiện ĐẾM SỐ LẦN khác (vd mua thể lực
+# Mặc định = sự kiện NẠP (types 1, "<usd>", "Accumulated $<usd>"). Sự kiện ĐẾM SỐ LẦN khác (vd mua thể lực
 # types 16, điều kiện "<số lần>") khai trong spec: "types", "cond_fmt", "label_fmt"; mốc dùng "value" thay "usd".
 # {v} = giá trị mốc, {s} = "s" khi v > 1 (time/times). Mốc có "cond"/"label" riêng thì dùng thẳng
 # (đổi thưởng mỗi mục trả MỘT món khác nhau, vd Spin Exchange).
 types = int(spec.get("types", 1))
-cond_fmt = spec.get("cond_fmt", "1,{v}")
+cond_fmt = spec.get("cond_fmt", "{v}")  # 12/11: KHÔNG "1,{v}" — client (ActivityItemRender.js:76) đọc mốc ở conditions[0] ⇒ hiện "400/1"
 label_fmt = spec.get("label_fmt", "Accumulated ${v}")
 for i, t in enumerate(spec["tiers"], 1):
     v = int(t.get("value", t.get("usd", 0)))
