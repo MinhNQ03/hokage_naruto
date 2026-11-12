@@ -40,6 +40,8 @@ const tunables = require("./api/tunables");
 const limitedarena = require("./api/limitedarena");
 // J135: nạp qua ẢNH chuyển khoản — cấu hình TK nhận tiền + cộng $ vào ví người chơi.
 const rechargephoto = require("./api/rechargephoto");
+// J154: cấu hình giao diện màn chính (ẩn icon) + quà nạp đầu.
+const uiconfig = require("./api/uiconfig");
 
 // method, path pattern, handler, minimum role (null = no login needed)
 const ROUTES = [
@@ -126,6 +128,11 @@ const ROUTES = [
   ["POST", /^\/api\/rechargephoto$/, rechargephoto.upload, "gm"],
   ["GET", /^\/api\/rechargephoto\/cfg$/, rechargephoto.getConfig, "viewer"],
   ["POST", /^\/api\/rechargephoto\/cfg$/, rechargephoto.saveConfig, "gm"],
+  // J154: xem = viewer (đọc cấu hình), ghi = gm (bắt buộc lý do ≥ 3 ký tự, có nhật ký admin).
+  ["GET", /^\/api\/uiconfig$/, uiconfig.overview, "viewer"],
+  ["POST", /^\/api\/uiconfig$/, uiconfig.save, "gm"],
+  ["POST", /^\/api\/uiconfig\/reset$/, uiconfig.reset, "gm"],
+  ["GET", /^\/api\/uiconfig\/item$/, uiconfig.item, "viewer"],
   ["GET", /^\/api\/battlepass$/, battlepass.list, "viewer"],
   ["POST", /^\/api\/battlepass\/grant$/, battlepass.grant, "gm"],
   ["GET", /^\/api\/settings$/, settings.overview, "viewer"],
@@ -145,6 +152,7 @@ const STATIC = {
   "/rechargephoto.js": ["rechargephoto.js", "text/javascript; charset=utf-8"],
   "/t31.js": ["t31.js", "text/javascript; charset=utf-8"],
   "/j120.js": ["j120.js", "text/javascript; charset=utf-8"],   // J120: Đấu Trường Giới Hạn
+  "/uiconfig.js": ["uiconfig.js", "text/javascript; charset=utf-8"], // J154: giao diện & quà nạp đầu
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
 };

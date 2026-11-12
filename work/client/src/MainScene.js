@@ -1064,6 +1064,10 @@ var MainSceneLayer = cc.Layer.extend({
         var menu_player = cc.Menu.create(icon_team, btn_shop, btn_sign_in, btn_active, this.btn_gift, this.btn_lvup);
         menu_player.setPosition(0, 0);
         this.addChild(menu_player, tagMain.PLAYER_ICON);
+        // J154: giữ tham chiếu các icon màn chính để cấu hình giao diện (lệnh `UiConfig`) ẩn/hiện và xếp
+        // lại sát nhau — xem UiConfigView ở cuối file.
+        this._uiBar = {recharge: btn_shop, sign: btn_sign_in, activity: btn_active,
+            first_recharge: this.btn_gift, lvup: this.btn_lvup};
 
         // 活动红点
         this.mark_active = NumUnit.initImage(btn_active.x + btn_active.width / 2 - 15, btn_active.y + btn_active.height / 2 - 15, UiRes.icon_red, this, tagMain.PLAYER_ICON);
@@ -2815,6 +2819,7 @@ var MainSceneLayer = cc.Layer.extend({
             ActivityDataManager.instance().getGoldZhuan())
         {
             var btn = new cc.MenuItemImage(resPlist.itemZhuan, resPlist.itemZhuan, this.goItemZhuan, this);
+            btn._uiKey = "medal"; // J154: khoá 'medal' của cấu hình giao diện (UiConfigView cuối file)
             btn.setPosition(x, 0);
             menu_player.addChild(btn)
             x = x + 105
@@ -3690,3 +3695,119 @@ var RaidHeroPicker=BaseLayer.extend({
     closePicker:function(){this.owner._picker=null;this.removeFromParent(true);},
     onExit:function(){if(this.owner&&this.owner._picker===this)this.owner._picker=null;EventDispatcher.shared().removeListenerByDelgate(this);this._super();}
 });
+
+/* J154 — CẤU HÌNH GIAO DIỆN màn chính do admin đặt (server_state 'uiConfig', server/handlers/zzz_ui_config.js).
+   7 khoá: recharge=btn_shop (:1026), sign=btn_sign_in (:1037), activity=btn_active (:1042),
+   first_recharge=btn_gift (:1053), medal=nút vòng quay (:2821), battlepass=huy hiệu (installBadge :3341),
+   raid=nút RAID (RaidTeam.installEventEntry :3549). Server đẩy lệnh `UiConfig` lúc Login và mỗi lần admin
+   đổi; KHÔNG có lệnh/dữ liệu lỗi (server cũ) ⇒ giữ nguyên giao diện như trước, không ẩn gì. */
+var UiConfigView = (function () {
+    var CMD = "UiConfig";
+    function hiddenMap(cfg) {
+        var out = {}, list = cfg && cfg.hidden;
+        if (!list || !list.length) return out;
+        for (var i = 0; i < list.length; i++) out[String(list[i])] = true;
+        return out;
+    }
+    // Ẩn/hiện node theo cấu hình, NHỚ trạng thái game đang đặt (btn_gift :1092-1112, btn_lvup) để bỏ
+    // cấu hình không bật lại thứ game đang ẩn.
+    function keep(node, hide) {
+        if (!node) return;
+        if (hide) {
+            if (node._uiCfgHidden !== true) { node._uiCfgVisible = node.isVisible(); node._uiCfgHidden = true; }
+            node.setVisible(false);
+        } else if (node._uiCfgHidden === true) {
+            node._uiCfgHidden = false;
+            node.setVisible(node._uiCfgVisible !== false);
+        }
+    }
+    // Hàng icon chính: xếp lại sát nhau từ x=230, cách 105 như vị trí gốc (:1028/:1038/:1043/:1054/:1060).
+    // Trả x của khe kế tiếp để đặt hàng icon sự kiện.
+    function layoutBar(layer, hidden) {
+        var bar = layer._uiBar;
+        if (!bar) return 230;
+        var y = WINSIZE.height - 115, x = 230, keys = ["recharge", "sign", "activity", "first_recharge"];
+        for (var i = 0; i < keys.length; i++) {
+            var node = bar[keys[i]], hide = !!hidden[keys[i]];
+            keep(node, hide);
+            if (!node || hide) continue;
+            node.setPosition(x, y);
+            x += 105;
+        }
+        // Nút lên cấp không nằm trong 7 khoá nhưng phải dồn theo icon cuối (gốc: btn_gift.x + 105, :1060).
+        if (bar.lvup) bar.lvup.setPosition(x, y + 1);
+        // Hiệu ứng + chấm đỏ vẽ theo toạ độ icon lúc tạo (:1032/:1048/:1069/:1154) ⇒ dời theo.
+        var eff = [[layer._effect_recharge, "recharge"], [layer._effect_activity, "activity"]];
+        for (var e = 0; e < eff.length; e++) {
+            var ef = eff[e][0], src = bar[eff[e][1]];
+            if (!ef || !src) continue;
+            keep(ef, !!hidden[eff[e][1]]);
+            if (!hidden[eff[e][1]]) ef.setPosition(src.x, src.y);
+        }
+        var marks = [[layer.mark_sign_in, bar.sign], [layer.mark_active, bar.activity]];
+        for (var m = 0; m < marks.length; m++) {
+            var mk = marks[m][0], ic = marks[m][1];
+            if (!mk || !ic) continue;
+            mk.setPosition(ic.x + ic.width / 2 - 15, ic.y + ic.height / 2 - 15);
+        }
+        // Hàng sự kiện đứng ở btn_gift (gốc :2804-2812): btn_gift đang hiện ⇒ +105, bị ẩn ⇒ đúng chỗ đó.
+        var gift = bar.first_recharge;
+        if (!!hidden.first_recharge || !gift) return x;
+        return gift.isVisible() ? x : x - 105;
+    }
+    // Hàng icon sự kiện (this.zhuangPanMenu, dựng lại mỗi lần updateZhuanPanPos): ẩn 3 khoá rồi xếp các
+    // nút còn hiện sát nhau, cách 105 (giữ nguyên y; RaidTeam xếp cột riêng, cấu hình thắng sau cùng).
+    function layoutEvents(layer, hidden) {
+        var host = layer.zhuangPanMenu;
+        if (!host || !host.getChildren) return;
+        var ch = host.getChildren(), shown = [];
+        for (var i = 0; i < ch.length; i++) {
+            var node = ch[i];
+            var key = node._uiKey || (node === host._battlePassBadge ? "battlepass" : (node === host._raidEventEntry ? "raid" : ""));
+            var hide = !!(key && hidden[key]);
+            keep(node, hide);
+            if (!hide) shown.push(node);
+        }
+        shown.sort(function (a, b) { return a.getPositionX() - b.getPositionX(); });
+        for (var j = 0; j < shown.length; j++) shown[j].setPosition(j * 105, shown[j].getPositionY());
+    }
+    function apply(layer, cfg) {
+        if (!layer) return;
+        var hidden = hiddenMap(cfg);
+        var next = layoutBar(layer, hidden);
+        if (layer.zhuangPanMenu) layer.zhuangPanMenu.setPosition(next, WINSIZE.height - 115);
+        layoutEvents(layer, hidden);
+    }
+    function install(layer) {
+        if (!layer || !layer._uiBar) return;
+        if (!layer._uiCfgListening) {
+            layer._uiCfgListening = true;
+            // delegate=layer ⇒ onExit gọi removeListenerByDelgate tự bỏ (không rò listener).
+            EventDispatcher.shared().addListener(CMD, function (cmd, data) {
+                var err = pkgReader.getPkgError ? pkgReader.getPkgError(data) : null;
+                if (err || !data || !data.data) return; // lỗi/server cũ: giữ nguyên
+                layer._uiCfg = data.data;
+                Cache.uiConfig = data.data; // GiftView đọc first_gift (GiftView.js initGift)
+                apply(layer, layer._uiCfg);
+            }, layer);
+            // Quà nạp đầu vừa hiện lại do game ⇒ áp lại ngay (không để icon bị cấu hình ẩn lọt ra).
+            EventDispatcher.shared().addListener(EventConst.GotReachargeGift, function () {
+                apply(layer, layer._uiCfg || null);
+            }, layer);
+        }
+        Netty.shared().sendPackage(CMD, []); // hỏi cấu hình mỗi lần vào màn chính
+        if (layer._uiCfg) apply(layer, layer._uiCfg);
+    }
+    var upd = MainSceneLayer.prototype.updateZhuanPanPos;
+    MainSceneLayer.prototype.updateZhuanPanPos = function () {
+        if (upd) upd.apply(this, arguments);
+        apply(this, this._uiCfg || null); // đứng SAU installBadge/RaidTeam: vị trí cuối là của cấu hình
+    };
+    var ent = MainSceneLayer.prototype.onEnter;
+    MainSceneLayer.prototype.onEnter = function () {
+        if (ent) ent.apply(this, arguments);
+        install(this);
+    };
+    return {apply: apply, install: install};
+})();
+

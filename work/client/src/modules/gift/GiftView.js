@@ -103,6 +103,11 @@ var GiftView = BaseLayer.extend({
         this.item_bg.removeAllChildren();
 
         var reward = Config.box_drop[ids];
+        // J154: admin đặt bảng quà nạp đầu riêng (server_state 'uiConfig'.first_gift) ⇒ vẽ ĐÚNG các dòng
+        // đó thay cho rương config. Mảng cũng chạy được vòng for-in bên dưới; server cũ/chưa nạp cấu
+        // hình (Cache.uiConfig trống) ⇒ giữ nguyên đường cũ.
+        var custom = Cache.uiConfig && Cache.uiConfig.first_gift;
+        if (ids == ConfigGlobalVar.FIRST_RECHARGE_ID && custom && custom.length) reward = custom;
         var len = Object.keys(reward).length;
         var xx = bg.width/2 - 60*(len-1);
         var yy = bg.height/2 - 55;

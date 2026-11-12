@@ -28,6 +28,8 @@ const BP = require("./battlepass_state");
 const ACTIVITY = require("./activity_store");
 // T12h: bộ đếm nạp thành công (misc.recharge) — hình dạng + cách đọc/ghi do recharge_gifts.js giữ.
 const GIFTS = require("./recharge_gifts");
+// J154: cấu hình giao diện màn chính + quà nạp đầu (server_state 'uiConfig').
+const UICFG = require("./handlers/zzz_ui_config");
 // J135: ví $ ảo (misc.wallet) — admin nạp qua ảnh CK cho nhân vật ONLINE đi qua delta kind 'wallet'
 // (đơn vị delta = CENT, để không mất số lẻ khi cộng/trừ); offline admin ghi thẳng characters.data.
 const WALLET = require("./wallet");
@@ -493,6 +495,22 @@ async function onMailNew(ev) {
 // server đó (server_id null = mọi server). Thông báo màn đăng nhập tự có ở lần gọi `get_notifications`.
 // T3q7: tên gói push phải là tên client NGHE (`SVRCMD.LanternInfo`, MainScene.js:1566 đọc
 // `data.data.lanterns`); gói `Lantern` trước đây không ai nhận nên chữ chạy mới không hiện ngay.
+// J154: console vừa đổi cấu hình giao diện màn chính (`server_state` 'uiConfig', admin/api/uiconfig.js).
+// Nạp lại cache của tiến trình RỒI đẩy `UiConfig` cho mọi socket đang mở, để người chơi thấy icon
+// ẩn/hiện và quà nạp đầu mới ngay — không phải thoát vào lại màn chính. Cùng đường push với
+// onAnnouncement (client nghe bằng tên lệnh `UiConfig`, MainScene.js đăng ký listener đó).
+async function onUiConfig() {
+  const data = UICFG.publicCfg(await UICFG.loadCfg(true));
+  let sent = 0;
+  for (const [, set] of sockets) {
+    for (const ws of set) {
+      try { if (ws._ready) { ws.send(JSON.stringify({ func_name: "UiConfig", data })); sent += 1; } } catch (e) { /* socket đã đóng */ }
+    }
+  }
+  console.log("[admin-notify] nạp lại cấu hình giao diện — đẩy " + sent + " socket");
+  return sent;
+}
+
 async function onAnnouncement(ev) {
   await announceStore.reload().catch(() => 0);
   const serverId = ev && ev.server_id ? n(ev.server_id) : 0;
@@ -624,6 +642,8 @@ function handle(payload) {
   // J135: console vừa đổi tài khoản nhận chuyển khoản ⇒ bỏ cache để lệnh WalletInfo/CreateOrder kế
   // tiếp dựng QR bằng cấu hình mới (cache 5 s chỉ là lưới an toàn khi lỡ mất NOTIFY).
   if (ev.type === "wallet_cfg") return WALLET.loadCfg(true).then(() => undefined).catch((e) => console.log("[admin-notify] nạp lại cấu hình ví: " + e.message));
+  // J154: đổi cấu hình giao diện màn chính / quà nạp đầu ⇒ nạp lại + đẩy `UiConfig` cho người online.
+  if (ev.type === "ui_config") return onUiConfig().catch((e) => console.log("[admin-notify] nạp lại cấu hình giao diện: " + e.message));
   if (ev.type === "events") {
     const r = ACTIVITY.reload();
     if (r.ok) console.log("[admin-notify] nạp lại lịch sự kiện: " + r.count + " sự kiện");

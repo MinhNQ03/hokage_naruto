@@ -18,6 +18,8 @@
 // còn type 3 của ActiveItem là VÀNG, chính là lỗi "ninja id 0 ×1.000.000" của thư tân thủ cũ (#26).
 const S = require("./state");
 const { E } = require("./errors");
+// J154: quà nạp đầu do admin đặt (bảng server_state 'uiConfig'), xem handlers/zzz_ui_config.js.
+const UICFG = require("./handlers/zzz_ui_config");
 
 const GV = S.GV;
 const FIRST_RECHARGE_ID = Number(GV.FIRST_RECHARGE_ID) || 0;
@@ -116,7 +118,12 @@ function claimFirst() {
   if (hadFirst()) return E.claimed("quà nạp đầu");
   if (!FIRST_RECHARGE_ID) return E.unsupported("quà nạp đầu (chưa có FIRST_RECHARGE_ID)");
   if (!hadRecharge()) return E.firstRechargeNeeded();
-  const rows = grantBox(FIRST_RECHARGE_ID);
+  // J154: admin đặt quà nạp đầu riêng (server_state 'uiConfig'.first_gift) ⇒ trao ĐÚNG các dòng đó,
+  // cùng bảng số hiệu BOXDROPTYPE như box_drop nên vẫn đi qua S.grant; chưa đặt ⇒ cả rương như cũ.
+  const custom = UICFG.firstGiftRows();
+  let rows;
+  if (custom) { custom.forEach((r) => S.grant(r)); rows = custom; }
+  else rows = grantBox(FIRST_RECHARGE_ID);
   S.attr.had_recharge_gift = 1;
   return { reward: rows };
 }
