@@ -260,6 +260,13 @@ var FightEndView = BaseLayer.extend({
 
     // ---- Ải tiếp / Auto ải ----
     initNextStage : function () {
+        // Đang hướng dẫn tân thủ (GameGuide.js:164: GameGuideStep >= 12 = xong) ⇒ KHÔNG có "Ải tiếp"/"Auto ải":
+        // hướng dẫn cần người chơi về làng sau ải 50011/50013/50022 (onExit đặt bước 7/9/11: trang bị, kỹ năng);
+        // Auto nhảy ải làm lệch bước ⇒ iOS toast "Có lỗi khi hiển thị dữ liệu" ở màn Ninja (người dùng 12/11).
+        if (typeof GameGuideStep === "undefined" || GameGuideStep < 12) {
+            NextStage.auto = false; NextStage.run = false;
+            return;
+        }
         var nx = NextStage.find(this.chapter_id);
         this._nextId = nx.id;
         var W = this._size.width, y = this._size.height - 120;     // dải trống phía trên nút chơi lại, dưới thanh tiền tệ
