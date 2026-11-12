@@ -1063,6 +1063,64 @@ var Config = {
         }
     },
 
+    // J159: GHI ĐÈ QUÀ XẾP HẠNG do admin sửa (server gửi gói `RankRewardOverride` ngay sau Login và
+    // đẩy lại khi admin lưu, chỉ chế độ có ghi đè). Không sửa bảng `box_drop` thật vì một hộp dùng
+    // chung cho nhiều chế độ (80001 = Đấu trường hạng 1 VÀ Guild chiến hạng 1): mỗi mốc hạng được cấp
+    // một `box_id` ẢO (990000+) chỉ chứa đúng quà admin đặt. Màn thưởng hạng đọc Config.pkReward
+    // (modules/pk/PkExplain.js:23-26) nên chỉ cần thay dòng hạng ở đây là màn hình vẽ đúng quà.
+    // Không có gói (server cũ) ⇒ không gọi hàm này ⇒ giữ nguyên ConfigData như trước.
+    applyRankRewardOverride: function(data) {
+        var modes = (data && data.modes) || {};
+        var arena = modes["arena"];
+        if (!arena || !arena.length) return;
+        if (!Config.box_drop) Config.box_drop = {};
+        if (!Config.box_drop_item) Config.box_drop_item = {};
+        if (!Config.pkReward) Config.pkReward = {};
+        // Giữ các dòng gốc KHÔNG bị ghi đè (admin chỉ sửa một số mốc hạng) — nếu không, màn thưởng
+        // hạng sẽ mất quà của các hạng còn lại.
+        var keep = [];
+        for (var key in Config.pkReward) {
+            var old = Config.pkReward[key];
+            if (!old || !(Number(old.rank_end) >= 1)) continue;
+            var covered = false;
+            for (var c = 0; c < arena.length; c++) {
+                if (Number(old.rank_start) <= Number(arena[c].rank_end) &&
+                    Number(old.rank_end) >= Number(arena[c].rank_start)) { covered = true; break; }
+            }
+            if (!covered) keep.push(old);
+        }
+        var rows = keep;
+        for (var i = 0; i < arena.length; i++) {
+            var r = arena[i];
+            var boxId = 0;
+            var items = r.items || [];
+            if (items.length) {
+                boxId = 990000 + i;
+                Config.box_drop[boxId] = {};
+                for (var k = 0; k < items.length; k++) {
+                    var it = items[k];
+                    var nd = new ConfigBoxDrop();
+                    nd.id = boxId * 100 + k + 1;
+                    nd.box_id = boxId;
+                    nd.type = Number(it.type) || 0;
+                    nd.item_id = Number(it.item_id) || 0;
+                    nd.amount = Number(it.amount) || 0;
+                    nd.weight = 0;
+                    Config.box_drop[boxId][nd.id] = nd;
+                    Config.box_drop_item[nd.id] = nd;
+                }
+            }
+            var row = new ConfigPkReward();
+            row.rank_start = Number(r.rank_start);
+            row.rank_end = Number(r.rank_end);
+            row.box_id = boxId;
+            rows.push(row);
+        }
+        rows.sort(function(a, b) { return Number(a.rank_start) - Number(b.rank_start); });
+        for (var k2 in Config.pkReward) delete Config.pkReward[k2];
+        for (var j = 0; j < rows.length; j++) Config.pkReward[j] = rows[j];
+    },
+
     initPkReward: function(data) {
         for (var i = 0; i < data["arena_rank_box"].length; i++)
         {

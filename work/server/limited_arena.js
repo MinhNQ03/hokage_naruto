@@ -701,7 +701,10 @@ async function dailyMail(st, whenSec) {
   if ((Number(b.fights) || 0) < MIN_FIGHTS_FOR_MAIL) return null;
   const l = ladder(st.server_id);
   const rank = rankOf(l, st.player.id);
-  const items = rankReward(rank);                            // hạng ngoài bảng ⇒ null ⇒ không phát
+  // J159: admin đặt quà hạng cho chế độ này (server_state 'rankRewards') ⇒ dùng ĐÚNG danh sách đó
+  // (đổi sang số hiệu ActiveItem như mọi quà đi bằng `attachments` của thư); không có ⇒ luật cũ.
+  const ov = require("./rank_rewards").rewardFor("limited_arena", rank);
+  const items = Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : rankReward(rank);
   b.fights = 0;                                              // đã chốt quà ngày cũ
   b.lastFightTime = 0;
   if (!items) return { rank, skipped: "rank_reward_unknown" };

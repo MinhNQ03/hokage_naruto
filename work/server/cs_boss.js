@@ -358,16 +358,20 @@ async function dailyMail(state, whenSecArg) {
   const pid = pidOf(state);
   const hạng = rankOf(tiers[String(prev.level)] || [], pid);
   if (!hạng) return null;                                  // không có dòng của mình trong bảng ngày đó
-  const box = rankBox(prev.level, hạng);                   // hạng ngoài bảng ⇒ không có rương ⇒ không thư
-  if (!box) return null;
+  // J159: admin đặt quà hạng Boss liên server (server_state 'rankRewards') ⇒ thư mang ĐÚNG danh sách
+  // quà đó thay cho rương `cs_world_boss_rank_box.box_id` (81951 dùng CHUNG với LSV 1vs1).
+  const ov = require("./rank_rewards").rewardFor("cs_boss", hạng, { level: Number(prev.level) });
+  const box = Array.isArray(ov) ? null : rankBox(prev.level, hạng);   // hạng ngoài bảng ⇒ không rương ⇒ không thư
+  if (!Array.isArray(ov) && !box) return null;
   const kind = "cs_boss_daily_" + prevDay;
   const mailId = await MAIL.sendSystem(Number(state.player.id), {
-    message_type: MAIL_TYPE, box_id: Number(box.box_id),
+    message_type: MAIL_TYPE, box_id: box ? Number(box.box_id) : 0,
+    attachments: Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : [],
     params: { rank: hạng, kind, level: Number(prev.level) },
     title: "", body: "", send_name: "Hệ thống", source: "cs_boss_rank",
   });
   if (mailId) await MAIL.refresh(state);
-  return { message_type: MAIL_TYPE, rank: hạng, level: Number(prev.level), box_id: Number(box.box_id), kind, mail_id: mailId };
+  return { message_type: MAIL_TYPE, rank: hạng, level: Number(prev.level), box_id: box ? Number(box.box_id) : 0, kind, mail_id: mailId };
 }
 
 // Lệnh chạm bảng: bảng CHƯA nạp xong thì trả lời SAU khi nạp (index.js hiểu `{__async, done}` như

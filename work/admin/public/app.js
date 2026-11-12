@@ -54,6 +54,8 @@ const NAV = [
       { id: "rechargephoto", label: "Nạp qua ảnh CK", icon: "wallet" },
       // J154: bật/tắt icon màn chính + sửa quà nạp đầu.
       { id: "uiconfig", label: "Giao diện & quà nạp đầu", icon: "gear" },
+      // J159: quà xếp hạng 8 chế độ (theo mốc hạng, không đụng box_drop dùng chung).
+      { id: "rankrewards", label: "Quà xếp hạng", icon: "gift" },
     ],
   },
   {
@@ -103,6 +105,8 @@ const PAGE_TITLE = {
   rechargephoto: ["Nạp qua ảnh CK", "Xác nhận ảnh chuyển khoản và cộng $ vào ví người chơi"],
   // J154
   uiconfig: ["Giao diện & quà nạp đầu", "Ẩn/hiện icon màn chính và sửa bảng quà nạp đầu (đẩy ngay cho người đang online)"],
+  // J159
+  rankrewards: ["Quà xếp hạng", "Sửa quà theo mốc hạng của 8 chế độ (đẩy ngay cho người đang online)"],
   battlepass: ["Quà Battle Pass", "Xem trạng thái Battle Pass và cấp tay có lý do"],
   setting: ["Thiết lập GM", "Tài khoản quản trị, mật khẩu và thông tin môi trường"],
   // T31 (#176)

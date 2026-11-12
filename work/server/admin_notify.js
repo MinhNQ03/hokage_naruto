@@ -30,6 +30,8 @@ const ACTIVITY = require("./activity_store");
 const GIFTS = require("./recharge_gifts");
 // J154: cấu hình giao diện màn chính + quà nạp đầu (server_state 'uiConfig').
 const UICFG = require("./handlers/zzz_ui_config");
+// J159: quà xếp hạng 8 chế độ (server_state 'rankRewards').
+const RANKR = require("./rank_rewards");
 // J135: ví $ ảo (misc.wallet) — admin nạp qua ảnh CK cho nhân vật ONLINE đi qua delta kind 'wallet'
 // (đơn vị delta = CENT, để không mất số lẻ khi cộng/trừ); offline admin ghi thẳng characters.data.
 const WALLET = require("./wallet");
@@ -511,6 +513,21 @@ async function onUiConfig() {
   return sent;
 }
 
+// J159: console vừa sửa quà xếp hạng (`server_state` 'rankRewards', admin/api/rankrewards.js). Nạp
+// lại cache của tiến trình RỒI đẩy `RankRewardOverride` cho mọi socket đang mở, để màn thưởng hạng vẽ
+// quà mới ngay; người chơi đăng nhập lại cũng nhận gói này ở Login (index.js).
+async function onRankRewards() {
+  const data = RANKR.forClient(await RANKR.load(true));
+  let sent = 0;
+  for (const [, set] of sockets) {
+    for (const ws of set) {
+      try { if (ws._ready) { ws.send(JSON.stringify({ func_name: "RankRewardOverride", data })); sent += 1; } } catch (e) { /* socket đã đóng */ }
+    }
+  }
+  console.log("[admin-notify] nạp lại quà xếp hạng — đẩy " + sent + " socket");
+  return sent;
+}
+
 async function onAnnouncement(ev) {
   await announceStore.reload().catch(() => 0);
   const serverId = ev && ev.server_id ? n(ev.server_id) : 0;
@@ -644,6 +661,8 @@ function handle(payload) {
   if (ev.type === "wallet_cfg") return WALLET.loadCfg(true).then(() => undefined).catch((e) => console.log("[admin-notify] nạp lại cấu hình ví: " + e.message));
   // J154: đổi cấu hình giao diện màn chính / quà nạp đầu ⇒ nạp lại + đẩy `UiConfig` cho người online.
   if (ev.type === "ui_config") return onUiConfig().catch((e) => console.log("[admin-notify] nạp lại cấu hình giao diện: " + e.message));
+  // J159: đổi quà xếp hạng ⇒ nạp lại + đẩy `RankRewardOverride` cho người online.
+  if (ev.type === "rank_rewards") return onRankRewards().catch((e) => console.log("[admin-notify] nạp lại quà xếp hạng: " + e.message));
   if (ev.type === "events") {
     const r = ACTIVITY.reload();
     if (r.ok) console.log("[admin-notify] nạp lại lịch sự kiện: " + r.count + " sự kiện");

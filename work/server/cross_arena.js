@@ -388,6 +388,12 @@ function rateRows(kind) {
 }
 function hourRate(kind, rank) {
   const r = Number(rank) || 0;
+  // J159: điểm/giờ theo hạng do admin sửa (server_state 'rankRewards', chế độ LSV 7vs7) ⇒ dùng điểm
+  // mới; chưa có khoá ⇒ đọc `cs_arenateam_rank_box` như cũ.
+  if (kindOf(kind).id === "7v7") {
+    const ov = require("./rank_rewards").rewardFor("cross_7v7", r);
+    if (typeof ov === "number") return ov;
+  }
   const row = rateRows(kind).find((x) => r >= x.from && r <= x.to);
   return row ? row.point : 0;
 }
@@ -549,9 +555,12 @@ function receivePoint(st, kind) {
   const day = mailDayAt(NOW(), 5);  // cùng mốc reset ngày 05:00 với bộ đếm ngày
   if (m.pointDay === day) return { point: 0, left_point: 0 };
   const rank = rankIn(boardFor(k.id, myLevel(st)), S.currentPlayerId());
+  // J159: điểm hạng của 7vs7 do admin sửa (server_state 'rankRewards') ⇒ cộng ĐIỂM MỚI; không có
+  // khoá ⇒ đọc `cs_arenateam_rank_box.point` như cũ.
+  const ov = k.id === "7v7" ? require("./rank_rewards").rewardFor("cross_7v7", rank) : null;
   const table = (S.CONFIG || {})[k.boxTable] || [];
   const row = table.find((b) => rank >= Number(b.rank_start) && rank <= Number(b.rank_end)) || null;
-  const point = row ? Number(row.point) || 0 : 0;
+  const point = typeof ov === "number" ? ov : (row ? Number(row.point) || 0 : 0);
   if (!point) return { point: 0, left_point: 0 };
   m.pointDay = day;
   st.attr.cs_dark_arena_point = (Number(st.attr.cs_dark_arena_point) || 0) + point;
@@ -865,6 +874,12 @@ function pendingMail(st, kind, nowSec) {
   const rank = rankIn(boardFor(k.id, myLevel(st)), pid);
   if (!(rank > 0)) return null;
   const level = myLevel(st);
+  // J159: admin đặt quà hạng LSV 1vs1 (server_state 'rankRewards') ⇒ thư mang danh sách quà admin đặt
+  // thay cho rương `cs_arena_rank_box.box_id` (81951 dùng CHUNG với Boss LSV nên không sửa rương).
+  if (k.id === "1v1") {
+    const ov = require("./rank_rewards").rewardFor("cross_1v1", rank, { level });
+    if (Array.isArray(ov)) return { day, rank, level, boxId: 0, items: require("./rank_rewards").mailItems(ov), team: k.id };
+  }
   const row = rankBox(k.id, level, rank);
   return { day, rank, level, boxId: row ? Number(row.box_id) : 0, team: k.id };
 }
@@ -876,9 +891,9 @@ async function due(st, nowSec) {
     const job = pendingMail(state, kind, nowSec);
     if (!job) continue;
     miscOf(state, kind).mailDay = job.day;   // đánh dấu TRƯỚC await (tick chồng nhau không gửi 2 thư)
-    if (job.boxId) {
+    if (job.boxId || (job.items && job.items.length)) {
       await MAIL.sendSystem(state.player.id, {
-        message_type: kindOf(kind).mailType, box_id: job.boxId,
+        message_type: kindOf(kind).mailType, box_id: job.boxId, attachments: job.items || [],
         params: { rank: job.rank, kind: "cross_" + job.team + "_" + job.day },
         title: "", body: "", send_name: "Hệ thống", source: "cross_" + job.team,
       });

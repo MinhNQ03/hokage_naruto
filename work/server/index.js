@@ -28,6 +28,8 @@ const dbReset = require("./db/reset");
 // từ `announcements` — nạp vào state lúc Login, làm mới khi web admin NOTIFY.
 const mailStore = require("./mail_store");
 const GOODS = require("./goods_override"); // J147: ghi đè tên/quà gói + thẻ (bảng goods_override)
+// J159: quà xếp hạng (server_state 'rankRewards') + các trường của 8 chế độ.
+const RANKR = require("./rank_rewards");
 // J135: kho dự trữ điểm kỹ năng (cùng luật với thể lực) — cộng vào pts().left lúc Login.
 const SKILL = require("./skill_points");
 // T11d: kho bang hội là state CHUNG của server (server_store) + lưu Postgres (guild_store.js).
@@ -792,6 +794,14 @@ async function handleLogin(ws, params) {
     {
       const ov = GOODS.forClient();
       if (ov.goods.length) ws.send(JSON.stringify({ func_name: "GoodsOverride", data: ov }));
+    }
+    // J159: quà xếp hạng 8 chế độ do admin sửa (bảng `server_state` name 'rankRewards') — nạp lại mỗi
+    // lần Login và đẩy cho client, để màn thưởng hạng vẽ ĐÚNG quà sẽ nhận. Không có ghi đè thì KHÔNG
+    // gửi gói, client giữ nguyên ConfigData như cũ.
+    await RANKR.load(true).catch((e) => console.log("[rank_rewards] nạp lỗi: " + e.message));
+    {
+      const ov = RANKR.forClient();
+      if (Object.keys(ov.modes).length) ws.send(JSON.stringify({ func_name: "RankRewardOverride", data: ov }));
     }
     ws._infoAttrSent = false; // T141: mỗi lần đăng nhập được đẩy PlayerAttr sau PlayerInfo đầu tiên một lần
     lap("send");

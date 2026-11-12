@@ -255,6 +255,11 @@ var Netty = cc.Class.extend({
             if (nettycommand === "GoodsOverride" && Config && Config.applyGoodsOverride) {
                 try { Config.applyGoodsOverride(pkg.data); } catch (e) { cc.log("GoodsOverride: " + e); }
             }
+            // J159: gói ghi đè QUÀ XẾP HẠNG do admin sửa (gửi ngay sau Login + đẩy lại khi admin lưu).
+            // Áp ngay tại đây để màn thưởng hạng vẽ đúng quà mà không phải chờ mở lại màn hình.
+            if (nettycommand === "RankRewardOverride" && Config && Config.applyRankRewardOverride) {
+                try { Config.applyRankRewardOverride(pkg.data); } catch (e) { cc.log("RankRewardOverride: " + e); }
+            }
             try {
                 EventDispatcher.shared().dispatchEvent(nettycommand, pkg);
             } catch (e) {

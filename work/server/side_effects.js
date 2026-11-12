@@ -25,6 +25,8 @@ const mailStore = require("./mail_store");
 const GUILD = require("./guild_store");
 // Lôi Đài: hạng của nhân vật (server/dark_arena.js) — nguồn duy nhất của thư hạng Lôi Đài.
 const DARK = require("./dark_arena");
+// J159: quà xếp hạng do admin sửa (server_state 'rankRewards') — hỏi TRƯỚC khi đọc rương ConfigData.
+const RANKR = require("./rank_rewards");
 
 const CONF = S.CONFIG;
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -377,6 +379,11 @@ function pendingArenaMail(st, nowSec) {
   // cũ thì không gửi lại kỳ đã gửi.
   if (day <= bag.mailDay) return null;
   const rank = arenaRank(st);
+  // J159: admin đặt quà cho mốc hạng (server_state 'rankRewards') ⇒ thư mang ĐÚNG danh sách quà đó,
+  // KHÔNG đụng rương `box_drop` dùng chung (80001 = Đấu trường hạng 1 VÀ Guild chiến hạng 1).
+  // Không có khoá cho hạng này ⇒ `null` ⇒ đường cũ y nguyên.
+  const ov = RANKR.rewardFor("arena", rank);
+  if (Array.isArray(ov)) return { day, rank, boxId: 0, items: RANKR.mailItems(ov) };
   const row = arenaRankBox(rank);
   if (!row) return null;
   return { day, rank, boxId: Number(row.box_id) };
@@ -395,6 +402,9 @@ function pendingDarkMail(st, nowSec) {
   if (day <= bag.mailDay) return null;
   // Rương của Lôi Đài là cột `box_id2` của ĐÚNG dải hạng trong `arena_rank_box` (81001…81017 = xu bóng
   // tối + KC); dải không có `box_id2` (hạng ngoài bảng) ⇒ không phát.
+  // J159: admin đặt quà hạng Lôi Đài ⇒ thư mang danh sách quà đó thay cho rương `box_id2`.
+  const ov = RANKR.rewardFor("dark_arena", rank);
+  if (Array.isArray(ov)) return { day, rank, boxId: 0, items: RANKR.mailItems(ov) };
   const row = arenaRankBox(rank);
   if (!row || !Number(row.box_id2)) return null;
   return { day, rank, boxId: Number(row.box_id2) };
@@ -425,7 +435,7 @@ async function sendChampionFrame(st, job, itemId, label) {
 async function sendArenaMail(st, job) {
   arenaBag(st).mailDay = job.day;
   await mailStore.sendSystem(st.player.id, {
-    message_type: 2, box_id: job.boxId,
+    message_type: 2, box_id: job.boxId, attachments: job.items || [],
     params: { rank: job.rank, kind: "arena_daily_" + job.day },
     title: "", body: "", send_name: "Hệ thống", source: "arena_rank",
   });
@@ -438,7 +448,7 @@ async function sendDarkMail(st, job) {
   darkBag(st).mailDay = job.day;
   await mailStore.sendSystem(st.player.id, {
     // 15 = Mail.TYPE_SHADOW: client MailReward.js đọc `params.rank` cho câu "Xếp hạng Đấu trường Bóng tối".
-    message_type: 15, box_id: job.boxId,
+    message_type: 15, box_id: job.boxId, attachments: job.items || [],
     params: { rank: job.rank, kind: "dark_daily_" + job.day },
     title: "", body: "", send_name: "Hệ thống", source: "dark_rank",
   });
