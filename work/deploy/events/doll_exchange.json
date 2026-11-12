@@ -1,0 +1,211 @@
+{
+ "_doc": "Doll Exchange (người dùng 12/11) — trả Búp bê 10220. Id tra ConfigData + language/vn.json 12/11: mảnh ninja = vật phẩm '(Hồn)' bản GỐC (vd Gaara 20090, không phải Shukaku Gaara); Tayuya 20590 'tayuya (mãnh)', Asuma 20550 'asuma(shard)'; Thẻ Càn Quét 40010, Xương Thần 60040, Chiến Thuật 10030; TRANG BỊ type 2: Viễn Cổ Bí Tịch 30106, Lục/Huyết/Lam lv5 40105/40205/40305.",
+ "kind": 150,
+ "base_id": 150101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,10220,{v}",
+ "label_fmt": "{v} Doll Exchange",
+ "menu": "Doll Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 40010,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 100,
+   "rewards": [
+    {
+     "type": 2,
+     "item_id": 30106,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20530,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20510,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20500,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20340,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20350,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20520,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20170,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20480,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20140,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20280,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20190,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20060,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20470,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20420,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20180,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20400,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20050,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20110,
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20130,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20100,
+     "amount": 50
+    }
+   ]
+  }
+ ]
+}

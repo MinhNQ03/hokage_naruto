@@ -1,0 +1,255 @@
+{
+ "_doc": "Stamp Exchange (người dùng 12/11; Hidan chỉ 1 dòng theo người dùng chốt) — trả Tem 10230. Id tra ConfigData + language/vn.json 12/11: mảnh ninja = vật phẩm '(Hồn)' bản GỐC (vd Gaara 20090, không phải Shukaku Gaara); Tayuya 20590 'tayuya (mãnh)', Asuma 20550 'asuma(shard)'; Thẻ Càn Quét 40010, Xương Thần 60040, Chiến Thuật 10030; TRANG BỊ type 2: Viễn Cổ Bí Tịch 30106, Lục/Huyết/Lam lv5 40105/40205/40305.",
+ "kind": 140,
+ "base_id": 140101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,10230,{v}",
+ "label_fmt": "{v} Stamp Exchange",
+ "menu": "Stamp Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 40010,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 100,
+   "rewards": [
+    {
+     "item_id": 60040,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20330,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20320,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20150,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20310,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20290,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20360,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20160,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20240,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20260,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20090,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20270,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20080,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20230,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20070,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20250,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20220,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20210,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20390,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20200,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20300,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20030,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20040,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 20020,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 100,
+   "rewards": [
+    {
+     "item_id": 20490,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 100,
+   "rewards": [
+    {
+     "item_id": 20010,
+     "amount": 50
+    }
+   ]
+  }
+ ]
+}

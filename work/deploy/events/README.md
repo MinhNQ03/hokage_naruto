@@ -16,3 +16,4 @@ Spec thêm `types`, `cond_fmt`, `label_fmt`; mốc dùng `"value"` thay `"usd"` 
 Mẫu: `free_stamina.json` — mua thể lực (types 16, điều kiện `"<số lần>"`, server đọc mốc ở conditions[0], `zz_events.js:307`; đếm bằng `BuyGoods2 1001`, `side_effects.js:75`).
 - `only_types`: chỉ thay dòng cùng types trong kind (Daily 1000 có nhiều loại). `{vf}` = số có dấu chấm. Script từ chối khi id mốc trùng dòng khác.
 - Phúc Lợi Ngày (12/11): `daily_spin` (types 19, cả 3 vòng quay Medal/Vàng/KC = sự kiện types 101 — T156b; thay TOÀN BỘ Daily kind 1000), `gold_spent` (6), `diamond_spent` (5), `arena_battle` (12), `ninjutsu_training` (21), `shadow_arena` (18 — đếm DarkArenaFight, T156), `free_stamina` (16). base_id = kind×1000+101 (id MỚI: không dính cờ "đã nhận" của mốc cũ cùng tuần).
+- Đổi Thưởng (12/11): `stamp_exchange` (kind 140, trả Tem), `doll_exchange` (150, Búp bê), `medal_exchange` (170, Huân Chương) — types 15, `cond_fmt` "99999;0;1,<id>,{v}" = 99999 lượt, giá {v}.

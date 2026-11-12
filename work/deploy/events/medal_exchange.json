@@ -1,0 +1,178 @@
+{
+ "_doc": "Medal Exchange (người dùng 12/11) — trả Huân Chương 10050. Id tra ConfigData + language/vn.json 12/11: mảnh ninja = vật phẩm '(Hồn)' bản GỐC (vd Gaara 20090, không phải Shukaku Gaara); Tayuya 20590 'tayuya (mãnh)', Asuma 20550 'asuma(shard)'; Thẻ Càn Quét 40010, Xương Thần 60040, Chiến Thuật 10030; TRANG BỊ type 2: Viễn Cổ Bí Tịch 30106, Lục/Huyết/Lam lv5 40105/40205/40305.",
+ "kind": 170,
+ "base_id": 170101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,10050,{v}",
+ "label_fmt": "{v} Medal Exchange",
+ "menu": "Medal Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 2500,
+   "rewards": [
+    {
+     "type": 2,
+     "item_id": 40305,
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "value": 2500,
+   "rewards": [
+    {
+     "type": 2,
+     "item_id": 40105,
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "value": 2500,
+   "rewards": [
+    {
+     "type": 2,
+     "item_id": 40205,
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20590,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20550,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 10220,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 10230,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20450,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20410,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20440,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20370,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20380,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20120,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 20460,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 10030,
+     "amount": 25
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "item_id": 60040,
+     "amount": 25
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "rewards": [
+    {
+     "type": 2,
+     "item_id": 30106,
+     "amount": 5
+    }
+   ]
+  }
+ ]
+}
