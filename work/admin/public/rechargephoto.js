@@ -68,13 +68,24 @@ function rpRenderForm() {
     '<p class="muted">Tỉ lệ: <b>' + rate + "</b>. Nội dung CK phải đúng cú pháp " +
     '<span class="mono">NR&lt;id&gt; &lt;tên đăng nhập&gt; S&lt;server&gt;</span> và khớp ĐÚNG MỘT nhân vật.</p>' +
     "<div class='row'><label>Ảnh chụp CK</label> <input type='file' id='rp-file' accept='image/png,image/jpeg,image/webp'" + (can ? "" : " disabled") + "></div>" +
+    '<div class="row"><label></label> <span id="rp-ocr-msg" class="muted"></span> <button class="btn" id="rp-retry" style="display:none">Đọc lại từ ảnh</button></div>' +
     '<div class="row"><label>Nội dung CK</label> <input id="rp-content" placeholder="NR12345 ten_dang_nhap S1" style="min-width:340px"' + (can ? "" : " disabled") + "></div>" +
     '<div class="row"><label>Số tiền (VND)</label> <input id="rp-amount" type="number" min="1000" step="1000" placeholder="30000"' + (can ? "" : " disabled") + "></div>" +
     '<div class="row"><label>Lý do (bắt buộc)</label> <input id="rp-reason" placeholder="vd: khách CK 30.000đ lúc 21:05"' + (can ? "" : " disabled") + ' style="min-width:320px"></div>' +
+    '<div class="muted" id="rp-autofill-hint" style="display:none;margin:-4px 0 8px 0">Đã tự điền từ ảnh — kiểm lại trước khi cộng</div>' +
     (can ? '<button class="btn btn-primary" id="rp-go">Cộng $ vào ví</button>' : '<p class="muted">Tài khoản chỉ xem.</p>') +
     '<div id="rp-result"></div>';
   if (!can) return;
-  $("#rp-file").addEventListener("change", (ev) => { RP.file = (ev.target.files || [])[0] || null; });
+  $("#rp-file").addEventListener("change", (ev) => {
+    RP.file = (ev.target.files || [])[0] || null;
+    const retry = $("#rp-retry");
+    if (retry) retry.style.display = RP.file ? "" : "none";
+    if (RP.file) rpOcrStart();
+  });
+  $("#rp-retry").addEventListener("click", rpOcrStart);
+  for (const id of ["#rp-content", "#rp-amount", "#rp-reason"]) {
+    $(id).addEventListener("input", () => rpUnmark($(id)));
+  }
   $("#rp-go").addEventListener("click", rpSubmit);
 }
 
@@ -107,6 +118,103 @@ function rpShrink(file) {
   });
 }
 
+// T161: OCR ảnh CK ngay trong trình duyệt bằng tesseract.js v5 — tệp local ở vendor/tesseract/.
+const RP_OCR_BASE = "vendor/tesseract/";
+
+function rpOcrMsg(msg, bad) {
+  const el = $("#rp-ocr-msg");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.style.color = bad ? "#c00" : "";
+}
+
+function rpMark(el) {
+  el.style.boxShadow = "0 0 0 2px #f0c000";
+  el.style.background = "#fffbe6";
+}
+
+function rpUnmark(el) {
+  el.style.boxShadow = "";
+  el.style.background = "";
+}
+
+function rpOcrTime(text) {
+  const m = /(\d{1,2}:\d{2})/.exec(String(text || ""));
+  return m ? m[1] : "";
+}
+
+function rpOcrWorker() {
+  if (RP.ocrWorker) return RP.ocrWorker;
+  if (!window.Tesseract) return Promise.reject(new Error("Chưa tải được thư viện OCR"));
+  RP.ocrWorker = Tesseract.createWorker("eng", 1, {
+    workerPath: RP_OCR_BASE + "worker.min.js",
+    corePath: RP_OCR_BASE + "tesseract-core-lstm.wasm.js",
+    langPath: RP_OCR_BASE,
+    cacheMethod: "none",
+    logger: (m) => {
+      if (!m || !m.status || RP.ocrBusy !== true) return;
+      const pct = m.progress ? " " + Math.round(m.progress * 100) + "%" : "";
+      rpOcrMsg("Đang đọc ảnh…" + pct);
+    },
+  });
+  return RP.ocrWorker;
+}
+
+async function rpOcrStart() {
+  if (!RP.file || RP.ocrBusy) return;
+  RP.ocrBusy = true;
+  const retry = $("#rp-retry");
+  if (retry) retry.disabled = true;
+  rpOcrMsg("Đang đọc ảnh…");
+  try {
+    const w = await rpOcrWorker();
+    const { data } = await w.recognize(RP.file);
+    const text = String((data && data.text) || "");
+    const r = (window.parseCk || (() => ({ content: null, amount: null })))(text);
+    rpOcrFill(r, text);
+  } catch (e) {
+    rpOcrMsg("Không đọc được, nhập tay", true);
+  } finally {
+    RP.ocrBusy = false;
+    if (retry) retry.disabled = false;
+  }
+}
+
+// Chỉ điền ô đang trống hoặc đang đúng giá trị OCR lần trước — không ghi đè chữ admin đã gõ.
+function rpOcrFill(r, text) {
+  const content = r && r.content ? r.content : null;
+  const amount = r && r.amount ? String(r.amount) : null;
+  if (!content && !amount) { rpOcrMsg("Không đọc được, nhập tay", true); return; }
+  const c = $("#rp-content"), a = $("#rp-amount"), reason = $("#rp-reason");
+  let filled = 0;
+  if (content && (!c.value.trim() || c.value === RP.ocrContent)) {
+    c.value = content;
+    RP.ocrContent = content;
+    rpMark(c);
+    filled += 1;
+  }
+  if (amount && (!a.value || a.value === RP.ocrAmount)) {
+    a.value = amount;
+    RP.ocrAmount = amount;
+    rpMark(a);
+    filled += 1;
+  }
+  if (amount) {
+    const time = rpOcrTime(text);
+    const suggestion = "CK " + Number(amount).toLocaleString("vi-VN") + "đ" + (time ? " " + time : "");
+    if (!reason.value.trim() || reason.value === RP.ocrReason) {
+      reason.value = suggestion;
+      RP.ocrReason = suggestion;
+      rpMark(reason);
+      filled += 1;
+    }
+  }
+  if (!filled) { rpOcrMsg("Ô đã có chữ admin gõ — giữ nguyên", true); return; }
+  rpOcrMsg("Đã tự điền từ ảnh — kiểm lại trước khi cộng");
+  const hint = $("#rp-autofill-hint");
+  if (hint) hint.style.display = "";
+}
+
 async function rpSubmit() {
   const btn = $("#rp-go");
   const reason = $("#rp-reason").value.trim();
@@ -133,6 +241,15 @@ async function rpSubmit() {
     $("#rp-reason").value = "";
     $("#rp-file").value = "";
     RP.file = null;
+    RP.ocrContent = null;
+    RP.ocrAmount = null;
+    RP.ocrReason = null;
+    for (const id of ["#rp-content", "#rp-amount", "#rp-reason"]) rpUnmark($(id));
+    const hint = $("#rp-autofill-hint");
+    if (hint) hint.style.display = "none";
+    const retry = $("#rp-retry");
+    if (retry) retry.style.display = "none";
+    rpOcrMsg("");
     await rpLoadList();
   } catch (e) {
     $("#rp-result").innerHTML = '<p class="bad">' + esc(e.message) + "</p>";

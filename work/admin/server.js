@@ -163,6 +163,13 @@ const STATIC = {
   "/rankrewards.js": ["rankrewards.js", "text/javascript; charset=utf-8"], // J159: quà xếp hạng
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],
+  // T161: tách nội dung/số tiền CK từ ảnh (hàm thuần, dùng cả Node lẫn trình duyệt).
+  "/ck_parse.js": ["ck_parse.js", "text/javascript; charset=utf-8"],
+  // T161: tesseract.js v5 để LOCAL — OCR ảnh CK chạy trong trình duyệt, không dùng CDN.
+  "/vendor/tesseract/tesseract.min.js": ["vendor/tesseract/tesseract.min.js", "text/javascript; charset=utf-8"],
+  "/vendor/tesseract/worker.min.js": ["vendor/tesseract/worker.min.js", "text/javascript; charset=utf-8"],
+  "/vendor/tesseract/tesseract-core-lstm.wasm.js": ["vendor/tesseract/tesseract-core-lstm.wasm.js", "text/javascript; charset=utf-8"],
+  "/vendor/tesseract/eng.traineddata.gz": ["vendor/tesseract/eng.traineddata.gz", "application/gzip"],
 };
 
 const SECURITY_HEADERS = {
@@ -170,7 +177,7 @@ const SECURITY_HEADERS = {
   "Referrer-Policy": "no-referrer",
   "X-Frame-Options": "DENY",
   "Content-Security-Policy":
-    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function clientIp(req) {
