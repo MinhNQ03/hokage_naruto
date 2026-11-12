@@ -96,7 +96,8 @@ function applyBalancePatch(alldata, patch) {
             if (!mul || typeof mul !== "object") continue;
             seen[id] = true;
             for (k in mul) {
-                if (Object.prototype.hasOwnProperty.call(mul, k)) row[k] = Number(row[k]) * mul[k];
+                // Làm tròn: UI (UpgradeView.js:341) hiện thẳng số; client và server tròn giống nhau.
+                if (Object.prototype.hasOwnProperty.call(mul, k)) row[k] = Math.round(Number(row[k]) * mul[k]);
             }
         }
         for (id in patch.hero_quality_mul) {

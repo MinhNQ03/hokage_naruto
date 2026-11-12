@@ -51,7 +51,7 @@ const skB = (BASE.skill || []).find((r) => num(r.id) === 30822) || {};
 check(num(skP.var_2_effect) === 65, 'b1) state CONFIG skill 30822.var_2_effect = 65', 'gốc ' + skB.var_2_effect + ' → ' + skP.var_2_effect);
 const hqP = (C.hero_quality || []).find((r) => num(r.hero_id) === 10830 && num(r.quality) === 17) || {};
 const hqB = (BASE.hero_quality || []).find((r) => num(r.hero_id) === 10830 && num(r.quality) === 17) || {};
-check(num(hqP.hp) === num(hqB.hp) * 1.2, 'b2) state CONFIG hero_quality(10830,q17).hp = gốc×1.2',
+check(num(hqP.hp) === Math.round(num(hqB.hp) * 1.2), 'b2) state CONFIG hero_quality(10830,q17).hp = gốc×1.2',
   hqB.hp + ' × 1.2 → ' + hqP.hp);
 
 // ---------------------------------------------------------------- (c) engine trận tự có vá
