@@ -263,6 +263,11 @@ const REWARD_TYPES = [
   { type: 2, label: "Trang bị", picker: true },
   { type: 12, label: "Bí kíp", picker: true },
 ];
+// J166: loại quà THẺ của bảng `goods_drop` (11/12/16/17 = thẻ NGÀY, 14 = thẻ trọn đời) — dùng cho
+// form "Sửa" gói/thẻ (`#rcOvDrops`, nhãn lấy từ RC_DROP_TYPES bên dưới). Thẻ trọn đời có amount 0
+// trong ConfigData goods_drop 3102 nên dòng đó KHÔNG được coi là dòng rỗng khi đọc form (bỏ đi ⇒
+// server lưu drops [] ⇒ người chơi mất thẻ + KC "Nhận ngay").
+const CARD_DROP_TYPES = new Set([11, 12, 14, 16, 17]);
 
 let rewardRowSeq = 0;
 // type -> danh sách ĐẦY ĐỦ của bảng config (một lần cho cả trang). Ô chọn chỉ dựng option của món đang
@@ -2193,10 +2198,15 @@ function openOverrideModal(p) {
       const readRows = (sel, max) => {
         const out = [];
         $$(sel + " .rc-ov-row").forEach((row) => {
+          const type = Number(row.querySelector(".rc-ov-type").value);
           const amount = Number(row.querySelector(".rc-ov-amount").value);
           const idTxt = row.querySelector(".rc-ov-id").value.trim();
-          if (!amount && !idTxt) return;
-          out.push({ type: Number(row.querySelector(".rc-ov-type").value), item_id: Number(idTxt) || 0, amount: amount || 0 });
+          // J166: form "Sửa" gói — dòng quà THẺ phải GIỮ kể cả khi số lượng 0 (thẻ trọn đời 14 có
+          // amount 0 trong ConfigData goods_drop 3102). Trước đây câu này bỏ dòng ⇒ admin chỉ đặt
+          // giá cũng lưu drops [] ⇒ người chơi mất thẻ + KC. Thẻ NGÀY vẫn cần số lượng > 0.
+          const card = CARD_DROP_TYPES.has(type) && (amount > 0 || type === 14);
+          if (!amount && !idTxt && !card) return;
+          out.push({ type, item_id: Number(idTxt) || 0, amount: amount || 0 });
         });
         if (out.length > max) throw new Error("tối đa " + max + " dòng");
         return out;

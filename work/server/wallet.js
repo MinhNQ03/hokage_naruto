@@ -193,7 +193,10 @@ function rewardsOf(goodsId, st, firstTime) {
   // J151 "số hiện = số nhận" (client là chuẩn, ShopStoneItemRender.js:19-20):
   //   · THẺ hiện first_buy_extra_stone là KC "Nhận ngay" — LUÔN trao (không phụ thuộc lần đầu);
   //   · gói thường hiện amount (đã có trong goods_drop) + first_buy_extra_stone khi CHƯA mua lần nào.
-  const first = rows.reduce((a, r) => a + n(r.first_buy_extra_stone), 0);
+  // J166: KC "Nhận ngay" = first_buy_stone của dòng GHI ĐÈ — KHÔNG phụ thuộc còn dòng drop nào (dữ
+  // liệu cũ: admin chỉ đặt giá ⇒ drops []); không có ghi đè thì cộng first_buy_extra_stone của ConfigData.
+  const ovFirst = OV.firstBuyOf(goodsId);
+  const first = ovFirst !== null ? n(ovFirst) : rows.reduce((a, r) => a + n(r.first_buy_extra_stone), 0);
   // firstTime: đã tính TRƯỚC khi ghi sổ ví (createOrder); thiếu thì tự tính (đường khác gọi).
   const isFirst = firstTime !== undefined ? firstTime : !boughtEver(st, goodsId);
   if (first && (CARD.typeOfGoods(goodsId) || isFirst)) {
@@ -250,6 +253,13 @@ function createOrder(st, goodsId, opts) {
   const o = opts || {};
   const price = priceOf(goodsId);
   if (!price) return E.invalidMsg("Gói này không bán bằng ví");
+  // J166: thẻ TRỌN ĐỜI (14) đã kích hoạt ⇒ từ chối, KHÔNG trừ ví (khác luật 1 lần/tháng của thẻ
+  // NGÀY bên dưới). Nguồn: cards.TYPES[14].forever + cards.active (cùng bảng với client).
+  const cardType = CARD.typeOfGoods(goodsId);
+  if (cardType && CARD.TYPES[cardType] && CARD.TYPES[cardType].forever &&
+      CARD.active(st, cardType, o.now)) {
+    return E.invalidMsg("Thẻ trọn đời đã kích hoạt, không cần mua lại");
+  }
   if (price.kind === "card" && cardBoughtThisMonth(st, goodsId, o.now)) {
     return E.invalidMsg("Gói này mỗi tháng chỉ mua được 1 lần");
   }

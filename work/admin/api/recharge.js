@@ -28,6 +28,8 @@ const CONFIG = require("../../decoded/res_vn/res/ConfigData.json");
 // module game chạy trong tiến trình console vẫn nối đúng DB và đọc chung bảng goods_override.
 const WALLET = require("../../server/wallet");
 const GOODS = require("../../server/goods_override");
+// J166: bảng goods→loại thẻ (3101→11, 3102→14, …) — MỘT nguồn ở server/cards.js TYPES:24-30.
+const CARD = require("../../server/cards");
 const ID_SETS = {
   item: new Set((CONFIG.item || []).map((r) => Number(r.id))),
   equip: new Set((CONFIG.equip || []).map((r) => Number(r.id))),
@@ -344,6 +346,16 @@ function validateDrops(list) {
   });
 }
 
+// J166: gói THẺ (3101-3105, map goods→type = cards.TYPES) mà drops KHÔNG có đúng dòng loại thẻ của
+// nó ⇒ 400. Nguồn: ConfigData goods_drop 3102 = {type 14, amount 0} + cards.js TYPES:24-30. Dòng thẻ
+// trọn đời (14) có amount 0 nên không được coi là dòng rỗng (t7b.js form "Sửa" đã giữ dòng đó).
+function needCardDrop(goodsId, drops) {
+  const type = CARD.typeOfGoods(goodsId);
+  if (!type) return;
+  if ((drops || []).some((d) => Number(d && d.type) === type)) return;
+  throw httpError(400, "Gói thẻ phải có quà " + (DROP_LABEL[type] || ("loại " + type)));
+}
+
 // Quà NGÀY của thẻ — CÙNG định dạng `award_type_*/award_id_*/award_amount_*` của ConfigData
 // `daily_task` (numbering TaskReward), tối đa 3 dòng như config.
 function validateDaily(list) {
@@ -380,6 +392,8 @@ async function saveOverride(ctx) {
     throw httpError(400, "Chưa có gì để sửa");
   }
   const drops = priceOnly ? null : validateDrops(ctx.body.drops);
+  // J166: chỉ-giá (priceOnly) giữ drops cũ như hiện có; còn LƯU QUÀ thì gói thẻ phải có dòng thẻ.
+  if (drops) needCardDrop(goodsId, drops);
   const daily = priceOnly ? null : validateDaily(ctx.body.daily);
   const firstBuy = priceOnly ? null
     : Math.min(Math.max(Math.trunc(Number(ctx.body.first_buy_stone) || 0), 0), MAX_OV_AMOUNT);
