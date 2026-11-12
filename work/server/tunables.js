@@ -164,6 +164,42 @@ const DEFS = {
     src: "work/server/handlers/z_seed_fight.js:130 reward() — items.forEach(grant)",
     warn: null,
   },
+  "mine.candy_per_period": {
+    def: 5, min: 0, max: 100000, unit: "Kẹo / kỳ 20 đơn vị",
+    desc: "Hệ số Kẹo của Cứ Điểm: mỗi KỲ (20 đơn vị, 1 đơn vị = 3 phút) khai thác được bấy nhiêu Kẹo; công thức giữ nguyên `hệ số × floor(đơn vị / 20)`.",
+    src: "work/server/mineral_state.js:39-48 yieldOf() — cards = 5 * Math.floor(units / 20)",
+    warn: "Client TỰ TÍNH số Kẹo dự kiến = 5 * Math.floor(times * getSaoDaoQuan() / 20) (MineralItemRender.js:469, PlunderVo.js:124-126 getSaoDaoQuan() = 1) nên màn Cứ Điểm vẫn hiện số CŨ; chỉ số server trao là đổi.",
+  },
+  "mine.candy_plunder_pct": {
+    def: 100, min: 0, max: 1000, step: 1, unit: "%",
+    desc: "Phần trăm Kẹo CƯỚP được so với số Kẹo của NỬA kỳ khai thác mỏ địch (100 = đúng code cũ: cướp = nửa kỳ). Thẻ Càn Quét vẫn = floor(Kẹo / 2).",
+    src: "work/server/handlers/zz_modes.js:783 tg_num = yieldOf(t.types, t.player_lv, full, true).cards",
+    warn: null,
+  },
+  "guild.donate_gold_cost": {
+    def: 100000, min: 0, max: 100000000, unit: "vàng / lượt",
+    desc: "Vàng phải trả cho MỘT lượt quyên góp Phát triển bang loại Vàng (mặc định 100.000 = DONATIONS.gold.cost).",
+    src: "work/server/guild_store.js:60-63 DONATIONS.gold.cost = 100000",
+    warn: null,
+  },
+  "guild.donate_stone_cost": {
+    def: 100, min: 0, max: 10000000, unit: "kim cương / lượt",
+    desc: "Kim cương phải trả cho MỘT lượt quyên góp Phát triển bang loại KC (mặc định 100 = DONATIONS.diamond.cost; `stone` là tên field KC trong code).",
+    src: "work/server/guild_store.js:60-63 DONATIONS.diamond.cost = 100",
+    warn: null,
+  },
+  "guild.donate_gold_limit": {
+    def: 5, min: 0, max: 1000, unit: "lượt / ngày",
+    desc: "Số lượt quyên góp Vàng mỗi ngày (mặc định 5 = DONATIONS.gold.limit).",
+    src: "work/server/guild_store.js:60-63 DONATIONS.gold.limit = 5",
+    warn: null,
+  },
+  "guild.donate_stone_limit": {
+    def: 3, min: 0, max: 1000, unit: "lượt / ngày",
+    desc: "Số lượt quyên góp Kim cương mỗi ngày (mặc định 3 = DONATIONS.diamond.limit).",
+    src: "work/server/guild_store.js:60-63 DONATIONS.diamond.limit = 3",
+    warn: null,
+  },
 };
 
 const KEYS = Object.keys(DEFS);

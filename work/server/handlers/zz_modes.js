@@ -780,7 +780,7 @@ module.exports = {
     if (got.stone) { S.grantActive([{ type: 4, item_id: 0, amount: got.stone }]); items.push({ type: 5, item_id: 0, amount: got.stone }); }
     // tg_num = số Kẹo lấy được của mỏ đích; client hiện đúng số này ở trang "đã cướp được"
     // (MineralItemRender.js:472-482). Giữ theo cả kỳ khai thác, chia đôi (10 Kẹo).
-    const tg_num = Number(MINERAL.yieldOf(t.types, t.player_lv, full, true).cards) || 0;
+    const tg_num = Number(MINERAL.plunderCandy(t.types, t.player_lv, full)) || 0;
     if (tg_num) { S.grantActive([{ type: 1, item_id: MINERAL.CANDY_ITEM, amount: tg_num }]); items.push({ type: 1, item_id: MINERAL.CANDY_ITEM, amount: tg_num }); }
     // Thẻ Càn Quét người đi cướp nhận = floor(tg_num/2) (10 Kẹo ⇒ 5 thẻ; chủ game xác nhận 2026-11-07).
     const tickets = MINERAL.ticketsOf(tg_num);
