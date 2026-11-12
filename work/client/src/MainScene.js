@@ -3534,7 +3534,8 @@ var RaidTeamView=BaseLayer.extend({
             sprite.addChild(portrait);
         }else{
             var stencil=cc.DrawNode.create();stencil.drawDot(cc.p(50,54),39,cc.color(255,255,255));
-            var clip=cc.ClippingNode.create();clip.setStencil(stencil);clip.setAlphaThreshold(0.5);
+            // Bản web WebGL: ngưỡng alpha < 1 bắt stencil qua phép thử alpha, DrawNode không có texture ⇒ mặt nạ rỗng, mất chân dung. Web cắt theo hình học (không ngưỡng); native giữ nguyên.
+            var clip=cc.ClippingNode.create();clip.setStencil(stencil);if(cc.sys.isNative)clip.setAlphaThreshold(0.5);
             portrait.setScale(80/Math.min(portrait.width,portrait.height));
             clip.addChild(portrait);sprite.addChild(clip);
         }

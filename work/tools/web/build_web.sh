@@ -54,6 +54,10 @@ for d,_,fs in os.walk(vn):
             saved+=os.path.getsize(p); os.remove(p); os.symlink(os.path.relpath(q,d),p); n+=1
 print("build_web: khử trùng res_vn %d tệp, bớt %d MB"%(n,saved>>20))
 PY
+# Hiệu năng web (12/11): index.html gốc renderMode 1 = Canvas 2D (CPU, chậm trên điện thoại) + COCOS2D_DEBUG 2 (log/
+# kiểm tra mỗi khung). Bản web: renderMode 0 = TỰ CHỌN (WebGL khi trình duyệt có, không thì Canvas), debug 0.
+perl -pi -e 's/COCOS2D_DEBUG:\s*\d+/COCOS2D_DEBUG: 0/; s/renderMode:\s*\d+/renderMode: 0/' "$OUT/index.html"
+grep -q "renderMode: 0" "$OUT/index.html" && grep -q "COCOS2D_DEBUG: 0" "$OUT/index.html" || { echo "THIẾU: index.html hiệu năng"; exit 1; }
 # Kiểm: mọi chỗ phải đổi đã đổi; không còn 127.0.0.1:8899.
 fail=0
 grep -q 'location.protocol === "https:" ? "wss://"' "$N" || { echo "THIẾU: Netty ws"; fail=1; }
