@@ -20,3 +20,4 @@ Mẫu: `free_stamina.json` — mua thể lực (types 16, điều kiện `"<số
 - `spin_exchange` (kind 220, 54 mục): mỗi mốc khai `cond`/`label` riêng vì mỗi mục trả một món khác (hồn ↔ hồn Shukaku Gaara, di vật nguyên = trang bị type 2, mảnh, Bí đỏ/Medal/Kẹo/Búp bê/Tem).
 - `candy_exchange` (kind 180, 26 mục, trả Kẹo): mỗi ninja 15→10 + 75→50, Tayuya/Asuma 10→10 + 50→50, 50→500 HC, 10→100 HC.
 - `pumpkin_exchange` (kind 190, 31 mục, trả Bí đỏ; 2 mục Rose = Hoa hồng 10120).
+- `key_exchange` (kind 200, 52 mục): 12 hồn ↔ Chìa vàng 10↔10/50↔50 hai chiều, chìa vàng → Bí đỏ, Chìa bạc → chìa vàng.

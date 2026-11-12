@@ -1,0 +1,584 @@
+{
+ "_doc": "Key Exchange (người dùng 12/11): mỗi hồn ↔ Chìa khóa vàng 10430, mốc 10↔10 + 50↔50 cả 2 chiều; 10/50 chìa vàng → 15/75 Bí đỏ 10140 (một chiều); 10/100 Chìa bạc 10420 → 1/10 chìa vàng. Hồn: Hagoromo 21020, Kashin Koji 20970, Hokage Naruto 20960, Lone Wolf Sasuke 20940, Otsutsuki Momoshiki 20930, Kaguya 20900, Sage Hashirama 20880, Indra 20860, Ashura 20840, Rinnegan Sasuke 20830, Sage Minato 20820, 6P Naruto 20810.",
+ "kind": 200,
+ "base_id": 200101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,0,{v}",
+ "label_fmt": "{v}",
+ "menu": "Key Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 21020,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 21020,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,21020,10",
+   "label": "10 Hagoromo (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,21020,50",
+   "label": "50 Hagoromo (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20970,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20970,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20970,10",
+   "label": "10 Kashin Koji (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20970,50",
+   "label": "50 Kashin Koji (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20960,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20960,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20960,10",
+   "label": "10 Hokage Naruto (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20960,50",
+   "label": "50 Hokage Naruto (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20940,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20940,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20940,10",
+   "label": "10 Lone Wolf Sasuke (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20940,50",
+   "label": "50 Lone Wolf Sasuke (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20930,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20930,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20930,10",
+   "label": "10 Otsutsuki Momoshiki (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20930,50",
+   "label": "50 Otsutsuki Momoshiki (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20900,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20900,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20900,10",
+   "label": "10 Kaguya (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20900,50",
+   "label": "50 Kaguya (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20880,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20880,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20880,10",
+   "label": "10 Sage Hashirama (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20880,50",
+   "label": "50 Sage Hashirama (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20860,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20860,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20860,10",
+   "label": "10 Indra (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20860,50",
+   "label": "50 Indra (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20840,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20840,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20840,10",
+   "label": "10 Ashura (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20840,50",
+   "label": "50 Ashura (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20830,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20830,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20830,10",
+   "label": "10 Rinnegan Sasuke (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20830,50",
+   "label": "50 Rinnegan Sasuke (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20820,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20820,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20820,10",
+   "label": "10 Sage Minato (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20820,50",
+   "label": "50 Sage Minato (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20810,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 20810,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20810,10",
+   "label": "10 6P Naruto (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20810,50",
+   "label": "50 6P Naruto (Souls)",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10430,10",
+   "label": "10 Golden Key",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 15
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,10430,50",
+   "label": "50 Golden Key",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 75
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,10420,10",
+   "label": "10 Silver Key",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 100,
+   "cond": "99999;0;1,10420,100",
+   "label": "100 Silver Key",
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    }
+   ]
+  }
+ ]
+}
