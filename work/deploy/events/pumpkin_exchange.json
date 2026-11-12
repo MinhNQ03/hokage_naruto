@@ -1,0 +1,324 @@
+{
+ "_doc": "Pumpkin Exchange (người dùng 12/11): trả Bí đỏ 10140; mỗi ninja 75→50 + 15→10, 6P-Obito/Senju Hashirama/Darui 50→50 + 10→10; 10→20 Kẹo 10210; 2 mục cuối trả Hoa hồng 10120 ('Rose') → Bí đỏ. Hồn: Young Orochimaru 20800, Shimon Gai 20760, Kinkaku 20770, Young Tsunade 20790, Susanoo Itachi 20780, Hokage Kakashi 20750, Sage Jiraiya 20740, Toneri 20710 (người dùng ghi 'toreni'), 6P-Madara 20700, Nagato 20660, Shisui 20610, 6P-Obito 20570, Senju Hashirama 20540, Darui 20630.",
+ "kind": 190,
+ "base_id": 190101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,10140,{v}",
+ "label_fmt": "{v} Pumpkin Exchange",
+ "menu": "Pumpkin Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20800,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20800,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20760,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20760,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20770,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20770,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20790,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20790,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20780,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20780,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20750,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20750,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20740,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20740,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20710,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20710,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20700,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20700,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20660,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20660,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20610,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20610,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20570,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "label": "10 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20570,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20540,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "label": "10 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20540,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20630,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "label": "10 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 20630,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "label": "10 Pumpkin Exchange",
+   "rewards": [
+    {
+     "item_id": 10210,
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Rose Exchange",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ],
+   "cond": "99999;0;1,10120,50"
+  },
+  {
+   "value": 10,
+   "label": "10 Rose Exchange",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 2
+    }
+   ],
+   "cond": "99999;0;1,10120,10"
+  }
+ ]
+}
