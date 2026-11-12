@@ -1,0 +1,660 @@
+{
+ "_doc": "Spin Exchange (người dùng 12/11). Hồn ninja = vật phẩm 'hồn X' (Shukaku Gaara 20850, Jigen 21050, Urashiki 21030, Adult Kankuro 21010, Delta 20990, Mitsuki 20980, Hanabi 20950, Uchiha Shin 20920, Adult Konohamaru 20910, Uzumaki Menma 20890, Byakugo Sakura 20870). '5 <di vật>' = TRANG BỊ nguyên (equip 21601-21605, giá type 2); '(Shard)' = mảnh 31601-31605. Chìa khóa vàng 10430, Bí đỏ 10140, Kẹo 10210, Huân Chương 10050, Búp bê 10220, Tem 10230. Jigen chỉ đổi một chiều (người dùng chỉ ghi Jigen → Shukaku Gaara).",
+ "kind": 220,
+ "base_id": 220101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,0,{v}",
+ "label_fmt": "{v}",
+ "menu": "Spin Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 10,
+   "cond": "99999;0;1,21050,10",
+   "label": "10 Jigen (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,21050,50",
+   "label": "50 Jigen (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,21030,10",
+   "label": "10 Urashiki (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,21030,50",
+   "label": "50 Urashiki (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 21030,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 21030,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,21010,10",
+   "label": "10 Adult Kankuro (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,21010,50",
+   "label": "50 Adult Kankuro (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 21010,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 21010,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20990,10",
+   "label": "10 Delta (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20990,50",
+   "label": "50 Delta (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20990,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20990,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20980,10",
+   "label": "10 Mitsuki (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20980,50",
+   "label": "50 Mitsuki (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20980,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20980,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20950,10",
+   "label": "10 Hanabi (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20950,50",
+   "label": "50 Hanabi (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20950,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20950,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20920,10",
+   "label": "10 Uchiha Shin (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20920,50",
+   "label": "50 Uchiha Shin (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20920,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20920,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20910,10",
+   "label": "10 Adult Konohamaru (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20910,50",
+   "label": "50 Adult Konohamaru (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20910,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20910,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20890,10",
+   "label": "10 Uzumaki Menma (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20890,50",
+   "label": "50 Uzumaki Menma (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20890,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20890,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20870,10",
+   "label": "10 Byakugo Sakura (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20870,50",
+   "label": "50 Byakugo Sakura (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20850,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20870,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 20870,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 5,
+   "cond": "99999;0;2,21604,5",
+   "label": "5 Choodama Rasengan",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 5,
+   "cond": "99999;0;2,21602,5",
+   "label": "5 Uzumaki Crest",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 5,
+   "cond": "99999;0;2,21605,5",
+   "label": "5 Mugen Tsukuyomi",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 5,
+   "cond": "99999;0;2,21603,5",
+   "label": "5 Akatsuki Crest",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 5,
+   "cond": "99999;0;2,21601,5",
+   "label": "5 Chojo Kebutsu",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "cond": "99999;0;1,31604,500",
+   "label": "500 Choodama Rasengan (Shard)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "cond": "99999;0;1,31602,500",
+   "label": "500 Uzumaki Crest (Shard)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "cond": "99999;0;1,31605,500",
+   "label": "500 Mugen Tsukuyomi (Shard)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "cond": "99999;0;1,31603,500",
+   "label": "500 Akatsuki Crest (Shard)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 500,
+   "cond": "99999;0;1,31601,500",
+   "label": "500 Chojo Kebutsu (Shard)",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 5
+    }
+   ]
+  },
+  {
+   "value": 1000,
+   "cond": "99999;0;1,10140,1000",
+   "label": "1000 Pumpkin",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10430,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10000,
+   "cond": "99999;0;1,10050,10000",
+   "label": "10000 Medal",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "value": 1000,
+   "cond": "99999;0;1,10210,1000",
+   "label": "1000 Candy",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10140,
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "value": 1000,
+   "cond": "99999;0;1,10220,1000",
+   "label": "1000 Doll",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "value": 1000,
+   "cond": "99999;0;1,10230,1000",
+   "label": "1000 Stamp",
+   "rewards": [
+    {
+     "type": 1,
+     "item_id": 10210,
+     "amount": 20
+    }
+   ]
+  }
+ ]
+}

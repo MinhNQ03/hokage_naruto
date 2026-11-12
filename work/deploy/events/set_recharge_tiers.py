@@ -33,15 +33,16 @@ base = int(spec["base_id"])
 rows = []
 # Mặc định = sự kiện NẠP (types 1, "1,<usd>", "Accumulated $<usd>"). Sự kiện ĐẾM SỐ LẦN khác (vd mua thể lực
 # types 16, điều kiện "<số lần>") khai trong spec: "types", "cond_fmt", "label_fmt"; mốc dùng "value" thay "usd".
-# {v} = giá trị mốc, {s} = "s" khi v > 1 (time/times).
+# {v} = giá trị mốc, {s} = "s" khi v > 1 (time/times). Mốc có "cond"/"label" riêng thì dùng thẳng
+# (đổi thưởng mỗi mục trả MỘT món khác nhau, vd Spin Exchange).
 types = int(spec.get("types", 1))
 cond_fmt = spec.get("cond_fmt", "1,{v}")
 label_fmt = spec.get("label_fmt", "Accumulated ${v}")
 for i, t in enumerate(spec["tiers"], 1):
     v = int(t.get("value", t.get("usd", 0)))
-    label = label_fmt.format(v=v, s="s" if v > 1 else "", vf="{:,}".format(v).replace(",", "."))
+    label = t.get("label") or label_fmt.format(v=v, s="s" if v > 1 else "", vf="{:,}".format(v).replace(",", "."))
     rw = [{"type": int(r.get("type", 1)), "item_id": int(r.get("item_id", 0)), "amount": int(r["amount"])} for r in t["rewards"]]
-    rows.append(dict(keep, id=base + i - 1, types=types, conditions=cond_fmt.format(v=v),
+    rows.append(dict(keep, id=base + i - 1, types=types, conditions=t.get("cond") or cond_fmt.format(v=v),
                      title="%s;%s" % (spec["menu"], label),
                      content="%s<>%s" % (label, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
                      rewards=rw, why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
