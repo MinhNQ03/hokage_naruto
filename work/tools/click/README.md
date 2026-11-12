@@ -96,3 +96,6 @@ Xem `work/tools/reports/T12v.md` để biết kết quả lần chạy thật.
    NHÃN đó, đừng chờ scene đổi (scene vẫn là FightScene).
 8. **Đừng chờ màn hình bằng `atHome()`**: làng vẫn "ở đó" khi có màn phủ; dùng `overlayCount()` /
    `waitDrawn(markers)`.
+
+## Kích thước màn
+Mặc định 1136x800 — ĐỦ cho mọi kiểm logic nút/lệnh/reply. Chỉ khi lỗi là BỐ CỤC theo tỉ lệ điện thoại mới cần: `PLAYER_CHROME_FLAGS='--window-size=1884,970' bash work/tools/click/env.sh up <slot>` (Chrome trừ ~143px khung ⇒ vùng vẽ 1884x827). KHÔNG ghi "chạy ở 1884x827" vào đề job click nếu không phải lỗi bố cục (J152 12/11 mất ~6M token mò cách chỉnh cửa sổ).

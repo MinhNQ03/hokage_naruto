@@ -13,3 +13,4 @@
 - Tự bật mock nền thì chuyển stdout/stderr vào file và tắt nó (`/__shutdown`), không để lệnh shell treo vì mock giữ pipe.
 - Đối chứng âm đọc code cũ phải ghim commit cố định trước sửa (`git show <hash>:...`), không dùng HEAD: sau commit HEAD là code mới, test đỏ ở regress. Ảnh bằng chứng phải mở lại xem đúng màn trước khi báo.
 - Test tự restart mock PHẢI đặt MOCK_RESET "" trong env con: regress.sh export MOCK_RESET=1 ⇒ restart xoá DB test (t28b 2026-11-07).
+- J152 (12/11): đề click đòi 1884x827 không cần ⇒ 6M token chỉnh Chrome. Kiểm logic dùng kích thước mặc định; tỉ lệ điện thoại chỉ cho lỗi bố cục (click/README.md mục Kích thước màn).
