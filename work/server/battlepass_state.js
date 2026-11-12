@@ -40,14 +40,18 @@ function xpLeft(bp, day) {
 }
 
 // Hết mùa ⇒ xoá tiến độ + mở mùa mới 30 ngày. Trả true khi vừa reset.
-function normalize(bp, nowSec) {
+function normalize(bp, nowSec, goldEnd) {
   const now = Number(nowSec) || NOW();
   const d = defaults();
   for (const k of Object.keys(d)) if (bp[k] === undefined) bp[k] = d[k];
   if (!Array.isArray(bp.claims)) bp.claims = [];
   if (!Array.isArray(bp.mission_done)) bp.mission_done = [];
   const end = Number(bp.season_end) || 0;
-  if (!end) { bp.season_end = now + SEASON_SECONDS; return false; }   // mở mùa đầu tiên
+  if (!end) {   // mở mùa đầu tiên / hồ sơ cũ: thu hồi Cao cấp miễn phí của bản cũ nếu không có Thẻ tháng vàng
+    if (Number(bp.premium) && !(Number(goldEnd) > now)) bp.premium = 0;
+    bp.season_end = now + SEASON_SECONDS;
+    return false;
+  }
   if (now < end) return false;
   bp.xp = 0;
   bp.premium = 0;

@@ -72,7 +72,7 @@ function sync() {
   const st = S.getState();
   const bp = BP.stateOf(st);
   const now = BP.NOW();
-  BP.normalize(bp, now);
+  BP.normalize(bp, now, BP.goldCardEnd(st));
   SIDE.resetIfDue(st, now);
   const day = BP.dayKeyOf(now);
   if (bp.mission_day !== day) { bp.mission_day = day; bp.mission_done = []; }

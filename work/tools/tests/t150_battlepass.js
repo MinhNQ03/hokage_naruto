@@ -226,6 +226,22 @@ check(Math.abs(Number(dF.season.end) - (NOW() + 30 * DAY) * 1000) < 120000, "F3:
 check(bpOf().mission_done.length === 1 && bpOf().mission_done[0] === 1,
   "F4: nhiệm vụ ngày của mùa mới làm lại từ đầu", JSON.stringify(bpOf().mission_done));
 
+// ============================================================ H. Hồ sơ cũ (premium miễn phí của bản cũ, chưa có season_end)
+fresh();
+bpOf().xp = 600; bpOf().premium = 1; bpOf().claims = [{ tier: 1, track: "premium" }];
+delete bpOf().season_end;
+const dLegacy = info();
+check(Number(dLegacy.premium) === 0 && Number(dLegacy.xp) >= 600 && (dLegacy.claims || []).length === 1,
+  "H1: hồ sơ cũ premium=1 không thẻ -> thu hồi premium 0, giữ xp (>=600) và claims",
+  "premium=" + dLegacy.premium + " xp=" + dLegacy.xp + " claims=" + (dLegacy.claims || []).length);
+fresh();
+S.getState().misc.cards = { "12": NOW() + DAY };
+bpOf().xp = 600; bpOf().premium = 1; bpOf().claims = [{ tier: 1, track: "premium" }];
+delete bpOf().season_end;
+const dLegacyCard = info();
+check(Number(dLegacyCard.premium) === 1 && Number(dLegacyCard.xp) >= 600,
+  "H2: hồ sơ cũ premium=1 có thẻ còn hạn -> giữ premium 1", "premium=" + dLegacyCard.premium);
+
 // ============================================================ G. Hành động chơi KHÔNG ghi thẳng vào BP
 fresh();
 const xpG = Number(bpOf().xp);
