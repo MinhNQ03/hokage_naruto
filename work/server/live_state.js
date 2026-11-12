@@ -228,6 +228,8 @@ const MISC_KINDS = {
   shopRefreshed: ["progress", "số lần làm mới shop"],
   task: ["progress", "nhiệm vụ ngày đang làm + chuỗi đã xong (done) + SỐ LƯỢT ĐÁNH hôm nay (today, reset 05:00 — bug #150)"],
   battlepass: ["progress", "battle pass: xp, premium, lượt, đã nhận"],
+  cards: ["progress", "thẻ tháng/vàng/tuần/trọn đời: hạn hết (giây) theo goods_drop type — server/cards.js"],
+  cardsMigrated: ["progress", "cờ đã di trú card_time cũ sang misc.cards (cards.js ensure)"],
   sideDaily: ["progress", "bộ đếm nhiệm vụ ngày / khung thể lực (side_effects.js)"],
   sideArena: ["progress", "mốc phát thư thưởng hạng đấu trường"],
   sideDark: ["progress", "mốc phát thư thưởng hạng Lôi Đài"],

@@ -361,7 +361,7 @@ const CASES = [
       };
     });
   })(),
-  { cmd: "DailyTaskAward", params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
+  { cmd: "DailyTaskAward", setup: () => { const st = S.getState(); const c = (st.misc.cards = st.misc.cards || {}); c["11"] = Math.floor(Date.now() / 1000) + 86400; st.misc.cardsMigrated = 1; }, params: [0], anyGain: true, note: "thưởng nhiệm vụ ngày (task_type 0, daily_task[0])" },
   { cmd: "BattlePassClaim", params: [1, "free"], anyGain: true, note: "nhận thưởng battle pass mốc 1 (vàng/thể lực)" },
   { cmd: "GuildDonate", setup: () => guildSetup(), params: ["gold"], chargeOnly: true, expect: { "attr.gold": -100000 },
     note: "quyên góp bang bằng vàng (DONATIONS.gold); quỹ bang nằm trong state chung của server (guild_store)" },

@@ -293,7 +293,7 @@ const RULES = {
   BattlePassInfo: (d) => {
     const bad = [];
     if (Number(d.level) !== 1) bad.push("level=" + d.level + " (kỳ vọng 1)");
-    if (Number(d.xp)) bad.push("xp=" + d.xp + " (kỳ vọng 0)");
+    if (Number(d.xp) !== 40) bad.push("xp=" + d.xp + " (kỳ vọng 40 = nhiệm vụ Dấu chân nhẫn giả)");
     if (Number(d.premium)) bad.push("premium=" + d.premium + " (chưa mua)");
     return bad;
   },

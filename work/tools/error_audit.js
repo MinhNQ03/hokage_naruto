@@ -177,6 +177,7 @@ const SCENARIOS = [
   { file: "handlers/zzz_tasks.js", cmd: "TaskSweep", params: [], drain: "sp", want: CODE.NO_SP, note: "quét nhiệm vụ khi hết thể lực" },
   { file: "handlers/z_seed_shop.js", cmd: "BuyGoods2", params: [2001], drain: "stone", want: CODE.NO_STONE, note: "đổi vàng khi hết kim cương" },
   { file: "handlers/zzz_shop.js", cmd: "BuyGoods2", params: [2001], drain: "stone", want: CODE.NO_STONE, note: "đổi vàng khi hết kim cương (handler nạp sau)" },
+  { file: "handlers/z_seed_battlepass.js", cmd: "BattlePassRedeem", params: ["xp"], drain: "stone", want: CODE.NO_STONE, note: "+500 EXP Battle Pass khi hết kim cương" },
   { file: "handlers/z_box.js", cmd: "BuyBox", params: [2, 1], drain: "stone", want: CODE.NO_STONE, note: "mua rương Động lực khi hết kim cương", setup: (st) => { st.boxDraws[2] = 2; } },
   { file: "handlers/zz_events.js", cmd: "Lucky", params: [1, 1, 1], drain: "gold", want: CODE.NO_GOLD, note: "quay vòng bằng vàng khi hết vàng" },
   { file: "handlers/zzz_charges.js", cmd: "RefreshTask", params: [1], drain: "gold", want: CODE.NO_GOLD, note: "làm mới nhiệm vụ bằng vàng khi hết vàng" },
