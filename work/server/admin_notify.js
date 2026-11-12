@@ -270,7 +270,11 @@ function applyDeltas(characterId, deltas, meta) {
         // T82: chỉ đơn nạp có `usd` mới vào sổ thời điểm; delta counter khác/thiếu usd thì giữ y như cũ.
         if (x.d && x.d.usd !== undefined) GIFTS.appendRechargeLog(other, x.d.usd, x.d.at);
       }
-      else BP.stateOf(other)[x.bpField] = x.after;
+      else {
+        BP.stateOf(other)[x.bpField] = x.after;
+        // Cấp Cao cấp tay khi nhân vật online: mở mùa 30 ngày như nhánh offline (admin/api/battlepass.js).
+        if (x.bpField === "premium" && x.after) BP.stateOf(other).season_end = Math.floor(Date.now() / 1000) + BP.SEASON_SECONDS;
+      }
     }
     return ok.length;
   }, { source: "admin", adminId: meta.adminId, extraRows });

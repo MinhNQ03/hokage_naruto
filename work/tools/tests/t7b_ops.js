@@ -134,12 +134,15 @@ const EVENTS_REAL = path.join(__dirname, "../../server/data/events.json");
     let bp1 = null;
     for (let i = 0; i < 60; i += 1) {
       bp1 = await H.rpc("BattlePassInfo", [], player.ws);
-      if (Number(bp1.data.premium) === 1 && Number(bp1.data.xp) === 600) break;
+      if (Number(bp1.data.premium) === 1 && Number(bp1.data.xp) === Number(bp0.data.xp) + 600) break;
       await H.sleep(100);
     }
-    H.check("Battle Pass: game áp vào state đang chạy -> premium=1, XP=600 (cấp 3)",
-      Number(bp1.data.premium) === 1 && Number(bp1.data.xp) === 600 && Number(bp1.data.level) === 3,
-      JSON.stringify({ premium: bp1.data.premium, xp: bp1.data.xp, level: bp1.data.level }));
+    // T150: XP Battle Pass có thêm XP NHIỆM VỤ NGÀY (cộng lười, xem battle_pass.md) nên quà GM là
+    // DELTA cộng lên XP đang có, không phải con số tuyệt đối: kỳ vọng = XP lúc mở màn (bp0) + 600.
+    H.check("Battle Pass: game áp vào state đang chạy -> premium=1, XP = lúc đầu + 600 (cấp 3)",
+      Number(bp1.data.premium) === 1 && Number(bp1.data.xp) === Number(bp0.data.xp) + 600 &&
+      Number(bp1.data.level) === 3,
+      JSON.stringify({ premium: bp1.data.premium, xp: bp1.data.xp, level: bp1.data.level, truoc: bp0.data.xp }));
     let pend = null;
     for (let i = 0; i < 60; i += 1) {
       // Chỉ xét 2 thay đổi Battle Pass: cùng nhân vật còn dòng 'recharge' của phần "Nạp & các gói" ở
@@ -153,7 +156,8 @@ const EVENTS_REAL = path.join(__dirname, "../../server/data/events.json");
       !!pend && pend.length === 2 && pend.every((r) => r.status === "applied"), JSON.stringify(pend));
     const bpRow = await pg("SELECT data #> '{misc,battlepass}' AS bp FROM characters WHERE id = $1", [player.characterId]);
     H.check("Battle Pass: DB giữ premium + XP sau khi game ghi",
-      !!bpRow[0].bp && Number(bpRow[0].bp.premium) === 1 && Number(bpRow[0].bp.xp) === 600, JSON.stringify(bpRow[0].bp));
+      !!bpRow[0].bp && Number(bpRow[0].bp.premium) === 1 && Number(bpRow[0].bp.xp) === Number(bp0.data.xp) + 600,
+      JSON.stringify(bpRow[0].bp));
 
     // 8. nhân vật offline -> ghi thẳng DB
     // Đóng socket chỉ xoá `characters.online_at`; trong 60 s đầu T7a vẫn coi là online vì
@@ -169,7 +173,11 @@ const EVENTS_REAL = path.join(__dirname, "../../server/data/events.json");
     H.check("Quà Battle Pass: nhân vật offline -> mode=direct (ghi thẳng DB)", offGrant.status === 200 && offGrant.body.mode === "direct",
       JSON.stringify(offGrant.body && (offGrant.body.error || offGrant.body.mode)));
     const offRow = await pg("SELECT data #> '{misc,battlepass}' AS bp FROM characters WHERE id = $1", [other.characterId]);
-    H.check("Battle Pass: DB của nhân vật offline có premium=1", !!offRow[0].bp && Number(offRow[0].bp.premium) === 1,
+    // T150: cấp cao cấp tay cũng phải mở mùa 30 ngày, nếu không lần mở màn kế tiếp thấy mùa hết hạn và
+    // xoá luôn premium vừa cấp (battlepass_state.normalize).
+    H.check("Battle Pass: DB của nhân vật offline có premium=1 + mùa mới 30 ngày",
+      !!offRow[0].bp && Number(offRow[0].bp.premium) === 1 &&
+      Number(offRow[0].bp.season_end) > Math.floor(Date.now() / 1000),
       JSON.stringify(offRow[0].bp));
     const bpList = await H.api.get("/api/battlepass?limit=10");
     H.check("Quà Battle Pass: trang danh sách hiện cấp/XP/premium của nhân vật",

@@ -1,7 +1,7 @@
 // "Quà Battle Pass" (T7b): xem trạng thái Battle Pass của từng nhân vật và CẤP TAY (premium / XP) có lý do.
 //
 // Trạng thái Battle Pass của một nhân vật nằm trong `characters.data.misc.battlepass`
-// (work/server/battlepass_state.js: {xp, premium, claims, xp_uses, premium_uses}) — màn Battle Pass của
+// (work/server/battlepass_state.js: {xp, premium, claims, season_end, xp_uses, xp_day, mission_day, mission_done}) — màn Battle Pass của
 // client đọc nó qua lệnh `BattlePassInfo`. Hợp đồng một chủ ghi (T7a):
 //   * nhân vật OFFLINE -> console ghi thẳng jsonb (jsonb_set) trong transaction + audit;
 //   * nhân vật ĐANG ONLINE -> console chỉ ghi `admin_pending_changes` (kind battlepass_premium /
@@ -47,8 +47,9 @@ async function list(ctx) {
         online: decide(r).online,
         xp: Number(bp.xp) || 0, premium: Number(bp.premium) || 0,
         bp_level: BP.levelOf(bp), claims: Array.isArray(bp.claims) ? bp.claims.length : 0,
-        xp_uses: bp.xp_uses === undefined ? null : Number(bp.xp_uses),
-        premium_uses: bp.premium_uses === undefined ? null : Number(bp.premium_uses),
+        // T150: lượt +500 EXP là 3/ngày (battlepass_state.js), mùa 30 ngày theo nhân vật.
+        xp_uses: BP.xpLeft(bp, BP.dayKeyOf()),
+        season_end: Number(bp.season_end) || 0,
         has_state: !!r.bp,
       };
     }),
@@ -116,8 +117,12 @@ async function grant(ctx) {
       // Offline: ghi thẳng jsonb trong cùng transaction với audit.
       const bp = Object.assign({}, before);
       for (const ch of changes) {
-        if (ch.kind === "battlepass_premium") bp.premium = 1;
-        else bp.xp = ch.after;
+        if (ch.kind === "battlepass_premium") {
+          bp.premium = 1;
+          // T150: cấp cao cấp tay cũng phải mở mùa 30 ngày, nếu không lần mở màn kế tiếp thấy mùa đã
+          // hết hạn và xoá luôn premium vừa cấp (battlepass_state.normalize).
+          bp.season_end = BP.NOW() + BP.SEASON_SECONDS;
+        } else bp.xp = ch.after;
       }
       await client.query(
         `UPDATE characters SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{misc,battlepass}', $2::jsonb, true)

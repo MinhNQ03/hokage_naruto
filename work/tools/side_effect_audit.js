@@ -177,7 +177,12 @@ async function counters(c) {
   }
   const bp = ((await c.ask("BattlePassInfo", [])).data) || {};
   const si = ((await c.ask("SignInInfo", [])).data || {}).days || [];
-  return { daily, activity, typeIds, bpXp: Number(bp.xp) || 0, bpClaims: (bp.claims || []).length, signDays: si.length };
+  // T150: XP Battle Pass đến từ NHIỆM VỤ NGÀY, cộng lười trong handler Battle Pass (battle_pass.md) ⇒
+  // kỳ vọng XP không còn là "không đổi" mà là "chỉ tăng ĐÚNG bằng XP các nhiệm vụ vừa xong"; giữ thêm
+  // tổng XP nhiệm vụ đã xong để tính phần tăng đó. Claim vẫn tuyệt đối không được đổi.
+  const bpDoneXp = (bp.missions || []).filter((m) => m.completed).reduce((a, m) => a + (Number(m.xp) || 0), 0);
+  return { daily, activity, typeIds, bpXp: Number(bp.xp) || 0, bpClaims: (bp.claims || []).length,
+    bpDoneXp, signDays: si.length };
 }
 const diffMap = (before, after) => {
   const out = {};
@@ -187,7 +192,7 @@ const diffMap = (before, after) => {
   }
   return out;
 };
-const zeroCounters = () => ({ daily: {}, activity: {}, bpXp: 0, bpClaims: 0, signDays: 0 });
+const zeroCounters = () => ({ daily: {}, activity: {}, bpXp: 0, bpClaims: 0, bpDoneXp: 0, signDays: 0 });
 
 // ---- kịch bản cho từng dòng: setup (điều kiện như người chơi thật làm) rồi chạy lệnh đích ----
 const firstChapter = (difficult) => CONF.chapter.find((ch) => Number(ch.difficult) === Number(difficult));
@@ -415,7 +420,14 @@ let wsPass = 0, wsFail = 0, wsSkip = 0;
     if (!same(gotDaily, expectDaily)) bad.push("nhiệm vụ ngày: kỳ vọng " + JSON.stringify(expectDaily) + ", thực tế " + JSON.stringify(gotDaily));
     if (!same(gotAct, expectAct)) bad.push("Hoạt động: kỳ vọng " + JSON.stringify(expectAct) + ", thực tế " + JSON.stringify(gotAct));
     // Battle pass + điểm danh: không hành động nào trong bảng được đụng (battle_pass.md, diem_danh.md).
-    if (r.after.bpXp !== r.before.bpXp || r.after.bpClaims !== r.before.bpClaims) bad.push("battle pass bị đổi (XP/claim)");
+    // T150: hành động chơi KHÔNG được tự ghi XP — XP chỉ được tăng bằng XP nhiệm vụ ngày vừa xong khi
+    // handler Battle Pass cộng lười (nên `after` mới thấy), và không được đổi claim.
+    const expectBpXp = r.before.bpXp + (r.after.bpDoneXp - r.before.bpDoneXp);
+    if (r.after.bpXp !== expectBpXp || r.after.bpClaims !== r.before.bpClaims) {
+      bad.push("battle pass bị đổi (XP/claim): xp " + r.before.bpXp + " -> " + r.after.bpXp +
+        " (kỳ vọng " + expectBpXp + " = XP trước + XP nhiệm vụ vừa xong), claim " +
+        r.before.bpClaims + " -> " + r.after.bpClaims);
+    }
     if (r.after.signDays !== r.before.signDays) bad.push("điểm danh bị đổi (days)");
     if (bad.length) {
       fail(row.key + " (" + row.cmd + "): " + bad.join("; "));
