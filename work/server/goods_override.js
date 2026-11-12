@@ -33,12 +33,14 @@ function normDrops(list) {
 async function load(force) {
   if (!force && loadedAt) return MAP;
   const { rows } = await pool.query(
-    "SELECT goods_id, name, drops, first_buy_stone, daily FROM goods_override");
+    "SELECT goods_id, name, drops, first_buy_stone, daily, price_cents FROM goods_override");
   const next = new Map();
   for (const r of rows) {
     next.set(n(r.goods_id), {
       id: n(r.goods_id), name: String(r.name || ""),
       drops: normDrops(r.drops), first_buy_stone: n(r.first_buy_stone), daily: normDrops(r.daily),
+      // J162: giá admin đặt (cent USD). null = KHÔNG sửa giá ⇒ giữ giá mặc định như trước.
+      price_cents: r.price_cents === null || r.price_cents === undefined ? null : n(r.price_cents),
     });
   }
   MAP = next;
@@ -62,6 +64,13 @@ function dropsOf(goodsId) {
 
 const nameOf = (goodsId) => { const ov = get(goodsId); return ov ? ov.name : null; };
 
+// J162: giá admin đặt cho gói/thẻ (CENT USD — 5990 = $59.90) hoặc null = không sửa giá.
+// MỘT nguồn cho cả giá THU (wallet.priceOf) lẫn giá client HIỆN (Config.applyGoodsOverride).
+function priceCentsOf(goodsId) {
+  const ov = get(goodsId);
+  return ov && ov.price_cents !== null ? ov.price_cents : null;
+}
+
 // Quà NGÀY của thẻ theo task_type (bảng CARD_TASK) — null = không ghi đè.
 function dailyOfTask(taskType) {
   const tt = n(taskType);
@@ -78,7 +87,7 @@ function dailyOfTask(taskType) {
 function forClient() {
   const goods = [];
   for (const [id, ov] of MAP) {
-    goods.push({
+    const g = {
       id, name: ov.name,
       drops: ov.drops.map((d, i) => ({
         type: d.type, target_id: d.item_id, amount: d.amount,
@@ -86,7 +95,10 @@ function forClient() {
       })),
       daily: ov.daily,
       task_type: CARD_TASK[id] === undefined ? null : CARD_TASK[id],
-    });
+    };
+    // J162: chỉ gửi giá khi admin ĐẶT giá; thiếu trường ⇒ client giữ giá ConfigData như trước.
+    if (ov.price_cents !== null) g.price_cents = ov.price_cents;
+    goods.push(g);
   }
   return { goods };
 }
@@ -109,4 +121,4 @@ function applyDrops(st, rewards) {
   return rewards || [];
 }
 
-module.exports = { load, clear, get, dropsOf, nameOf, dailyOfTask, forClient, applyDrops, CARD_TASK };
+module.exports = { load, clear, get, dropsOf, nameOf, priceCentsOf, dailyOfTask, forClient, applyDrops, CARD_TASK };

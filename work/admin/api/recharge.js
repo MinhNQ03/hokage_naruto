@@ -23,6 +23,11 @@ const { decide } = require("../lib/online");
 const accountName = require("../lib/account-name");
 // J147: kiểm id vật phẩm/trang bị/bí kíp/tướng của phần quà theo ĐÚNG ConfigData (không bịa id).
 const CONFIG = require("../../decoded/res_vn/res/ConfigData.json");
+// J162: GIÁ — dùng ĐÚNG module của game (server/wallet.priceOf) làm một nguồn: giá hiệu lực = giá ví
+// thu = giá client hiện sau GoodsOverride. admin/lib/db.js đã dùng chung work/server/db/config.js nên
+// module game chạy trong tiến trình console vẫn nối đúng DB và đọc chung bảng goods_override.
+const WALLET = require("../../server/wallet");
+const GOODS = require("../../server/goods_override");
 const ID_SETS = {
   item: new Set((CONFIG.item || []).map((r) => Number(r.id))),
   equip: new Set((CONFIG.equip || []).map((r) => Number(r.id))),
@@ -86,13 +91,39 @@ const normOv = (row) => row ? {
   goods_id: Number(row.goods_id), name: String(row.name || ""),
   drops: normDrops(row.drops), first_buy_stone: Number(row.first_buy_stone) || 0,
   daily: normDrops(row.daily),
+  // J162: null = không sửa giá (dùng giá mặc định).
+  price_cents: row.price_cents === null || row.price_cents === undefined ? null : Number(row.price_cents),
 } : null;
 
 async function overridesMap(q) {
-  const { rows } = await q("SELECT goods_id, name, drops, first_buy_stone, daily FROM goods_override");
+  const { rows } = await q("SELECT goods_id, name, drops, first_buy_stone, daily, price_cents FROM goods_override");
   const m = new Map();
   for (const r of rows) m.set(Number(r.goods_id), normOv(r));
   return m;
+}
+
+// ---------- J162: GIÁ (hiển thị + giá thu) ----------
+// MỘT nguồn: server/wallet.priceOf (cùng module với game, cùng DB — admin/lib/db.js cũng đọc
+// work/server/db/config.js). Ghi đè nằm ở `goods_override.price_cents` do chính admin ghi, nên nạp lại
+// cache trước khi tính. Giá MẶC ĐỊNH (chưa sửa): thẻ quy từ CARD_VND, gói lẻ từ goods.price ConfigData.
+function goodsCentsOf(id) {
+  const g = (CONFIG.goods || []).find((x) => Number(x.id) === Number(id));
+  return g ? Number(g.price) || 0 : 0;
+}
+function defaultPriceOf(id) {
+  const vnd = WALLET.CARD_VND[Number(id)];
+  const usd = vnd ? WALLET.round2((vnd * WALLET.RATE_USD) / WALLET.RATE_VND) : WALLET.round2(goodsCentsOf(id) / 100);
+  return { usd, cents: WALLET.usdCents(usd), need_vnd: WALLET.needVndOf(usd) };
+}
+// Đọc body "Giá ($)" ⇒ cent USD. undefined = client cũ không gửi (giữ nguyên), "" = xoá ghi đè giá.
+function bodyPriceCents(body) {
+  if (body.price_usd === undefined) return undefined;
+  const raw = String(body.price_usd === null ? "" : body.price_usd).trim().replace(",", ".");
+  if (raw === "") return null;
+  const usd = Number(raw);
+  if (!Number.isFinite(usd) || usd <= 0) throw httpError(400, "Giá phải là số $ lớn hơn 0");
+  if (Math.round(usd * 100) < 1) throw httpError(400, "Giá thấp nhất là $0.01");
+  return Math.round(usd * 100);
 }
 
 async function list(ctx) {
@@ -119,12 +150,26 @@ async function list(ctx) {
   ]);
   const q = qText(ctx.query, "q").toLowerCase();
   const ovs = await overridesMap((sql, args) => pool.query(sql, args));
+  // J162: cache ghi đè của module game phải là bản MỚI NHẤT thì priceOf mới đúng.
+  await GOODS.load(true).catch(() => null);
   const packages = pk.rows.map((r) => {
     const ov = ovs.get(Number(r.id)) || null;
     const g = grantable(r, ov);
+    const eff = WALLET.priceOf(r.id);
+    const def = defaultPriceOf(r.id);
+    const clientPrice = (goodsCentsOf(r.id) / 100).toFixed(2);
+    const priceOverridden = !!(ov && ov.price_cents !== null);
     return {
       id: Number(r.id), name: (ov && ov.name) || r.name, price_cents: Number(r.price_cents),
-      price: (Number(r.price_cents) / 100).toFixed(2),
+      // Giá HIỆU LỰC (đúng giá thu của ví): wallet.priceOf.
+      price: (eff ? eff.usd : Number(r.price_cents) / 100).toFixed(2),
+      price_overridden: priceOverridden,
+      price_default: def.usd.toFixed(2),
+      price_default_need_vnd: def.need_vnd,
+      // Giá ConfigData client cũ đang hiện — khác giá hiệu lực thì trang hiện cảnh báo nhỏ.
+      price_client: clientPrice,
+      price_client_differs: clientPrice !== (eff ? eff.usd : Number(r.price_cents) / 100).toFixed(2),
+      need_vnd: eff ? eff.need_vnd : def.need_vnd,
       rewards: rewardsOf(r, ov).map((d) => Object.assign({}, d, { label: DROP_LABEL[d.type] || "loại " + d.type })),
       enabled: r.enabled, note: r.note,
       grantable: g.ok, grant_note: g.ok ? null : g.why, stone: g.ok ? g.stone : 0,
@@ -323,29 +368,66 @@ async function saveOverride(ctx) {
   const goodsId = bodyInt(ctx.body, "goods_id", 1e9);
   if (!goodsId) throw httpError(400, "Chưa chọn gói cần sửa");
   const name = bodyText(ctx.body, "name", 60);
-  if (!name) throw httpError(400, "Tên gói không được để trống");
-  const drops = validateDrops(ctx.body.drops);
-  const daily = validateDaily(ctx.body.daily);
-  const firstBuy = Math.min(Math.max(Math.trunc(Number(ctx.body.first_buy_stone) || 0), 0), MAX_OV_AMOUNT);
+  const priceCents = bodyPriceCents(ctx.body);
+  const asked = bodyText(ctx.body, "reason", 300);
+  if (asked && asked.length < 3) throw httpError(400, "Lý do phải có ít nhất 3 ký tự");
+  // J162: CHỈ SỬA GIÁ — không gửi name/drops ⇒ giữ NGUYÊN tên + quà đang có của dòng đó (không ghi đè
+  // bằng rỗng). Dòng chưa có thì phải nhập tên (bảng 016: name NOT NULL), nên báo lỗi rõ.
+  const priceOnly = !name && ctx.body.drops === undefined;
+  if (!priceOnly) {
+    if (!name) throw httpError(400, "Tên gói không được để trống");
+  } else if (priceCents === undefined) {
+    throw httpError(400, "Chưa có gì để sửa");
+  }
+  const drops = priceOnly ? null : validateDrops(ctx.body.drops);
+  const daily = priceOnly ? null : validateDaily(ctx.body.daily);
+  const firstBuy = priceOnly ? null
+    : Math.min(Math.max(Math.trunc(Number(ctx.body.first_buy_stone) || 0), 0), MAX_OV_AMOUNT);
 
   return tx(async (client) => {
     const pk = await client.query("SELECT id, name FROM recharge_packages WHERE id = $1", [goodsId]);
     if (!pk.rows.length) throw httpError(404, "Không thấy gói nạp " + goodsId);
+    let row;
+    if (priceOnly) {
+      // priceCents === null (ô "Giá ($)" để trống) = trả giá về mặc định; name/drops/daily KHÔNG đụng.
+      const cur = await client.query(
+        "SELECT goods_id, name, price_cents FROM goods_override WHERE goods_id = $1", [goodsId]);
+      if (!cur.rows.length) {
+        throw httpError(400, "Gói " + goodsId + " chưa có ghi đè: nhập tên gói (và quà) trước khi đặt giá");
+      }
+      row = (await client.query(
+        "UPDATE goods_override SET price_cents = $2, updated_at = now(), updated_by = $3 WHERE goods_id = $1 RETURNING goods_id, name, price_cents",
+        [goodsId, priceCents, ctx.admin.id])).rows[0];
+      const audit = await writeAudit(client, {
+        adminId: ctx.admin.id, ip: ctx.ip, action: "recharge_override_save", targetType: "package",
+        targetId: goodsId, before: { goods_id: goodsId, price_cents: cur.rows[0].price_cents },
+        after: { goods_id: goodsId, name: row.name, price_cents: row.price_cents, old_name: pk.rows[0].name },
+        reason: asked || ("Sửa giá gói " + goodsId + " ở trang Nạp & các gói"),
+      });
+      return { goods_id: goodsId, name: row.name, price_cents: row.price_cents, audit };
+    }
+    // Gửi price_usd ⇒ đặt/xoá giá; KHÔNG gửi (client cũ, test cũ) ⇒ GIỮ NGUYÊN giá đang có.
+    const setPrice = priceCents !== undefined;
     await client.query(
-      `INSERT INTO goods_override (goods_id, name, drops, first_buy_stone, daily, updated_at, updated_by)
-       VALUES ($1, $2, $3::jsonb, $4, $5::jsonb, now(), $6)
+      `INSERT INTO goods_override (goods_id, name, drops, first_buy_stone, daily, price_cents, updated_at, updated_by)
+       VALUES ($1, $2, $3::jsonb, $4, $5::jsonb, $6, now(), $7)
        ON CONFLICT (goods_id) DO UPDATE SET name = EXCLUDED.name, drops = EXCLUDED.drops,
          first_buy_stone = EXCLUDED.first_buy_stone, daily = EXCLUDED.daily,
+         price_cents = ` + (setPrice ? "EXCLUDED.price_cents" : "goods_override.price_cents") + `,
          updated_at = now(), updated_by = EXCLUDED.updated_by`,
-      [goodsId, name, JSON.stringify(drops), firstBuy, JSON.stringify(daily), ctx.admin.id]
+      [goodsId, name, JSON.stringify(drops), firstBuy, JSON.stringify(daily),
+        setPrice ? priceCents : null, ctx.admin.id]
     );
     const audit = await writeAudit(client, {
       adminId: ctx.admin.id, ip: ctx.ip, action: "recharge_override_save", targetType: "package",
       targetId: goodsId, before: null,
-      after: { goods_id: goodsId, name, drops, first_buy_stone: firstBuy, daily, old_name: pk.rows[0].name },
-      reason: "Sửa tên + quà gói " + goodsId + " ở trang Nạp & các gói",
+      after: { goods_id: goodsId, name, drops, first_buy_stone: firstBuy, daily,
+        price_cents: setPrice ? priceCents : undefined, old_name: pk.rows[0].name },
+      reason: asked || ("Sửa tên + quà gói " + goodsId + " ở trang Nạp & các gói"),
     });
-    return { goods_id: goodsId, name, drops, first_buy_stone: firstBuy, daily, audit };
+    const saved = await client.query("SELECT price_cents FROM goods_override WHERE goods_id = $1", [goodsId]);
+    return { goods_id: goodsId, name, drops, first_buy_stone: firstBuy, daily,
+      price_cents: saved.rows[0] ? saved.rows[0].price_cents : null, audit };
   });
 }
 

@@ -1978,7 +1978,11 @@ async function loadRecharge() {
       "<th>Cấp tay</th><th></th></tr></thead><tbody>" +
       d.packages.map((p) => '<tr><td class="num">' + p.id + "</td><td><b>" + esc(p.name) + "</b>" +
         (p.edited ? ' <span class="card-sub">(đã sửa)</span>' : "") + "</td>" +
-        '<td class="num">$' + p.price + "</td><td>" + (p.rewards.map((r) => esc(r.label) + " ×" + fmt(r.amount)).join(" · ") || "—") +
+        '<td class="num">$' + p.price +
+          (p.price_overridden ? ' <span class="card-sub">(đã sửa)</span>' : "") +
+          // J162: giá ConfigData client cũ đang hiện ≠ giá hiệu lực (như thẻ 3101) ⇒ cảnh báo nhỏ.
+          (p.price_client_differs ? '<div class="card-sub">client cũ hiện $' + esc(p.price_client) + "</div>" : "") +
+        "</td><td>" + (p.rewards.map((r) => esc(r.label) + " ×" + fmt(r.amount)).join(" · ") || "—") +
         "</td><td>" + (p.grantable ? badge("kim cương " + fmt(p.stone), "ok") + (p.rewards.some((r) => r.type !== 5) ? " " + badge("kèm thẻ/quà", "") : "") : badge("chưa có quà", "")) +
         '</td><td><button type="button" class="btn btn-sm' + (p.grantable && canWrite() ? "" : '" disabled="disabled') +
         '" data-pkg="' + p.id + '" data-name="' + esc(p.name) + '">Cấp tay</button>' +
@@ -2070,6 +2074,11 @@ function openOverrideModal(p) {
   const ov = p.override || {};
   const drops = (ov.drops && ov.drops.length ? ov.drops : (p.rewards || []).map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount })));
   const daily = ov.daily || [];
+  // J162: giá — ô "Giá ($)" để TRỐNG = về giá mặc định. Hiện giá mặc định gốc ở gợi ý (thẻ: quy từ
+  // CARD_VND; gói lẻ: goods.price) và số tiền người chơi cần chuyển (need_vnd) ngay dưới ô.
+  const ovPrice = ov.price_cents !== undefined && ov.price_cents !== null ? (Number(ov.price_cents) / 100).toFixed(2) : "";
+  const defPrice = p.price_default !== undefined ? String(p.price_default) : String(p.price);
+  const needOf = (usd) => Math.ceil((Math.round((Number(usd) || 0) * 100) * 1000) / 400);
   openModal({
     title: "Sửa tên + quà gói " + p.id,
     body: '<p class="card-sub">Tên và quà dưới đây là thứ NGƯỜI CHƠI THẤY trong shop và là thứ server trao ' +
@@ -2077,6 +2086,11 @@ function openOverrideModal(p) {
       "Id phải có trong ConfigData.</p>" +
       '<div class="field"><label for="rcOvName">Tên gói</label><input id="rcOvName" maxlength="60" value="' +
       esc(ov.name || p.name) + '"></div>' +
+      '<div class="field"><label for="rcOvPrice">Giá ($)</label><input id="rcOvPrice" type="number" min="0.01" step="0.01" value="' +
+      esc(ovPrice) + '" placeholder="' + esc(defPrice) + '">' +
+      '<div class="card-sub">Giá mặc định: $' + esc(defPrice) + '. Để trống = về giá mặc định. ' +
+      'Lưu ý: giá này là giá THU của ví VÀ giá người chơi thấy ở màn nạp.</div>' +
+      '<div class="card-sub" id="rcOvPriceNeed"></div></div>' +
       '<div class="field"><label for="rcOvFirst">Kim cương nạp lần đầu</label><input id="rcOvFirst" type="number" min="0" value="' +
       esc(String(ov.first_buy_stone !== undefined ? ov.first_buy_stone : (p.rewards.reduce((a, r) => a + (r.first_buy_extra_stone || 0), 0)))) +
       '"></div>' +
@@ -2103,6 +2117,7 @@ function openOverrideModal(p) {
         method: "POST",
         body: {
           goods_id: p.id, name: $("#rcOvName").value.trim(),
+          price_usd: $("#rcOvPrice").value.trim(),
           first_buy_stone: Number($("#rcOvFirst").value) || 0,
           drops: readRows("#rcOvDrops", 10), daily: readRows("#rcOvDaily", 3),
           reason: "sửa từ trang Nạp & các gói",
@@ -2112,6 +2127,18 @@ function openOverrideModal(p) {
       await loadRecharge();
     },
   });
+  // Dòng xem trước "Người chơi cần chuyển: … VND" — cập nhật ngay khi gõ giá.
+  const priceEl = $("#rcOvPrice");
+  const needEl = $("#rcOvPriceNeed");
+  const updNeed = () => {
+    const raw = String(priceEl.value).trim().replace(",", ".");
+    const usd = raw === "" ? Number(defPrice) : Number(raw);
+    const need = Number.isFinite(usd) && usd > 0 ? needOf(usd) : 0;
+    needEl.textContent = (raw === "" ? "Không sửa giá ⇒ " : "") +
+      "Người chơi cần chuyển: " + fmt(need) + " VND (1.000đ = 4$)";
+  };
+  priceEl.addEventListener("input", updNeed);
+  updNeed();
   const addRow = (sel, types, max) => {
     const box = $(sel);
     if ($$(sel + " .rc-ov-row").length >= max) return;

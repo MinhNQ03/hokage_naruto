@@ -117,6 +117,18 @@ const needVndOf = (usd) => Math.ceil((usdCents(usd) * RATE_VND) / (RATE_USD * 10
 function priceOf(goodsId) {
   const id = Number(goodsId);
   if (!id) return null;
+  // J162: admin ĐẶT GIÁ (goods_override.price_cents, cent USD) thì giá đó là giá THU — cho CẢ thẻ lẫn
+  // gói lẻ — và cũng là đúng con số client đang hiện (Config.applyGoodsOverride ← cùng bảng). Không có
+  // ghi đè thì giữ nguyên luật cũ: thẻ theo CARD_VND, gói lẻ theo goods.price.
+  const ovCents = OV.priceCentsOf(id);
+  if (ovCents !== null && ovCents > 0) {
+    const usd = round2(ovCents / 100);
+    const need = needVndOf(usd);
+    return {
+      kind: CARD_VND[id] ? "card" : "goods", goods_id: id, usd,
+      vnd: need, need_vnd: need, price_cents: ovCents, overridden: true,
+    };
+  }
   if (CARD_VND[id]) {
     const vnd = CARD_VND[id];
     const usd = round2((vnd * RATE_USD) / RATE_VND);

@@ -1035,6 +1035,12 @@ var Config = {
             var ov = list[i];
             var good = Config.goods[ov.id];
             if (good && ov.name) good.name = ov.name;
+            // J162: GIÁ admin đặt (cent USD) — màn nạp đọc goods.price/100 (ShopStoneItemRender.js:36,76)
+            // nên hiện đúng giá; cửa sổ thanh toán lấy price_usd từ server (cùng price_cents). Thiếu
+            // trường (hoặc null) ⇒ giữ giá ConfigData như trước.
+            if (good && ov.price_cents !== undefined && ov.price_cents !== null) {
+                good.price = Number(ov.price_cents) || 0;
+            }
             var drops = ov.drops || [];
             if (drops.length) {
                 // Config.goodsDrop là MỘT dòng / goods_id (initGoodsDrop gán theo goods_id) nên màn
