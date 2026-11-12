@@ -80,7 +80,7 @@ function rrItemLine(it, k) {
     '<select data-rr-type' + dis + ">" +
     RR.types.map((t) => '<option value="' + t.type + '"' + (type === t.type ? " selected" : "") + ">" + esc(t.label) + "</option>").join("") +
     "</select> " +
-    '<input data-rr-id value="' + esc(type === 1 ? (it.item_id || "") : "") + '"' + (type === 1 && can ? "" : " disabled") + ' placeholder="id vật phẩm" style="width:110px"> ' +
+    '<input data-rr-id value="' + esc(type === 1 ? (it.item_id || "") : "") + '"' + (type === 1 && can ? "" : " disabled") + ' placeholder="Gõ tên hoặc id…" style="width:110px"> ' +
     '<span class="muted" data-rr-name style="min-width:120px;display:inline-block">' + esc(it.item_id && type === 1 ? (RR.names[it.item_id] || "—") : "") + "</span>" +
     '<input data-rr-amount value="' + esc(it.amount || "") + '"' + dis + ' placeholder="số lượng" style="width:100px"> ' +
     (can ? '<button class="btn" data-rr-delitem>Xoá quà</button>' : "") +
@@ -134,6 +134,7 @@ function rrRenderBody() {
     html += '<p class="muted">Tài khoản chỉ xem.</p>';
   }
   $("#rr-body").innerHTML = html;
+  document.querySelectorAll("[data-rr-id]:not([disabled])").forEach((el) => attachItemSearch(el, el.parentNode.querySelector("[data-rr-name]")));
   if (!can) return;
   const lvSel = $("#rr-level");
   if (lvSel) lvSel.addEventListener("change", () => { RR.level = Number(lvSel.value) || 0; rrRenderBody(); });

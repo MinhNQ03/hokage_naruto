@@ -314,6 +314,53 @@ function searchCatalog(type, q) {
   return api("/api/mail/catalog?type=" + type + "&limit=100&q=" + encodeURIComponent(q || "")).then((d) => d.rows);
 }
 
+// Ô id vật phẩm gõ được TÊN: gợi ý tìm không dấu (searchCatalog) ngay dưới ô; chọn ⇒ điền id + tên.
+function attachItemSearch(input, nameEl) {
+  if (!input || input._itemSearch) return;
+  input._itemSearch = true;
+  input.placeholder = "Gõ tên hoặc id…";
+  input.style.width = "200px";
+  input.autocomplete = "off";
+  const box = document.createElement("div");
+  box.style.cssText = "position:absolute;z-index:50;display:none;min-width:260px;max-height:260px;overflow:auto;" +
+    "background:var(--panel,#1e2430);border:1px solid var(--line,#444);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.35)";
+  document.body.appendChild(box);
+  const hide = () => { box.style.display = "none"; };
+  const show = (html) => {
+    const r = input.getBoundingClientRect();
+    box.style.left = (r.left + window.scrollX) + "px";
+    box.style.top = (r.bottom + window.scrollY + 2) + "px";
+    box.innerHTML = html;
+    box.style.display = "block";
+  };
+  box.addEventListener("mousedown", (e) => {
+    const row = e.target.closest("[data-pick]");
+    if (!row) return;
+    e.preventDefault(); // giữ focus, không để blur ẩn trước khi chọn
+    input.value = row.dataset.pick;
+    if (nameEl) nameEl.textContent = row.dataset.name;
+    hide();
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  let timer = null;
+  let seq = 0;
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (!q || /^\d+$/.test(q)) { hide(); return; } // rỗng hoặc toàn số: giữ id, trang tự tra như cũ
+    timer = setTimeout(() => {
+      const my = ++seq;
+      searchCatalog(1, q).then((rows) => {
+        if (my !== seq || !input.isConnected) return;
+        if (!rows.length) { show('<div class="muted" style="padding:6px 10px">Không thấy vật phẩm</div>'); return; }
+        show(rows.slice(0, 30).map((r) => '<div data-pick="' + esc(String(r.id)) + '" data-name="' + esc(r.name) +
+          '" style="padding:5px 10px;cursor:pointer;white-space:nowrap">' + esc(r.name + " · #" + r.id) + "</div>").join(""));
+      }).catch(() => { if (my === seq) hide(); });
+    }, 250);
+  });
+  input.addEventListener("blur", () => setTimeout(hide, 150));
+}
+
 // Vẽ ô chọn vật phẩm/trang bị/bí kíp cho một dòng (tiền tệ thì không cần chọn gì).
 function paintRewardRow(id, wantItemId) {
   const box = $('.rw-pick[data-row="' + id + '"]');

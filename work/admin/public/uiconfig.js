@@ -111,6 +111,7 @@ function ucRenderGift() {
   }));
   document.querySelectorAll("[data-uc-type]").forEach((s) => s.addEventListener("change", refresh));
   document.querySelectorAll("[data-uc-id]").forEach((i) => i.addEventListener("change", ucNameOf));
+  document.querySelectorAll("[data-uc-id]:not([disabled])").forEach((el) => attachItemSearch(el, el.closest("tr").querySelector("td.muted")));
 }
 
 function ucCheckedAll() {
