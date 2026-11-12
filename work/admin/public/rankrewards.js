@@ -59,8 +59,7 @@ function rrOtherRows() { return (RR.rows[RR.mode] || []).filter((r) => (Number(r
 function rrRenderTabs() {
   $("#rr-tabs").innerHTML =
     "<h3>Quà xếp hạng theo chế độ</h3>" +
-    '<p class="muted">Chọn chế độ để xem/sửa quà theo mốc hạng. Bảng nguồn của game vẫn là ConfigData; ' +
-    "chỗ nào admin sửa thì ghi đè theo (chế độ, mốc hạng), không đụng rương dùng chung.</p>" +
+    '<p class="muted">Chọn chế độ để xem/sửa quà theo mốc hạng. Chế độ nào chưa sửa sẽ dùng quà mặc định của game.</p>' +
     RR.modes.map((m) => '<button class="btn' + (m.key === RR.mode ? " btn-primary" : "") + '" data-rr-mode="' + esc(m.key) + '"' +
       (m.active === false ? ' style="opacity:.5"' : "") + ">" +
       esc(m.label) + (RR.custom[m.key] ? " •" : "") + (m.active === false ? " (chưa hoạt động)" : "") + "</button>").join(" ");
@@ -107,11 +106,8 @@ function rrRenderBody() {
   const can = rrEditable();
   const rows = rrLevelRows().slice().sort((a, b) => a.rank_start - b.rank_start);
   let html = "<h3>" + esc(m.label || m.key) + "</h3>" +
-    '<p class="muted">Bảng nguồn: <code>' + esc(m.table) + "</code>" +
-    (m.point_table ? " · bảng điểm: <code>" + esc(m.point_table) + "</code>" : "") +
-    " · " + (m.kind === "point" ? "thưởng ĐIỂM" : "thưởng quà") + "</p>" +
-    '<p class="muted">Đường trao: ' + esc(m.grant || "chưa xác định") + "<br>Màn hình người chơi: " + esc(m.screen || "chưa xác định") + "</p>" +
-    '<p class="muted">Trạng thái: <b>' + (RR.custom[m.key] ? "đã sửa" : "mặc định (ConfigData)") + "</b>" +
+    '<p class="muted">' + (m.kind === "point" ? "Thưởng điểm theo hạng khi kết toán." : "Quà gửi qua thư theo hạng khi kết toán.") + "</p>" +
+    '<p class="muted">Trạng thái: <b>' + (RR.custom[m.key] ? "đã sửa" : "mặc định") + "</b>" +
     (m.note && m.active !== false ? " — " + esc(m.note) : "") + "</p>" +
     (m.active === false ? '<p style="color:#d97706"><b>' + esc(m.note || "Chế độ này chưa hoạt động") + "</b></p>" : "");
   if (m.levels) {
@@ -129,7 +125,7 @@ function rrRenderBody() {
   html += "</tbody></table>";
   if (can) {
     html += '<button class="btn" id="rr-addrow">+ Thêm mốc hạng</button> ' +
-      '<button class="btn" id="rr-reset">Về mặc định ConfigData</button> ' +
+      '<button class="btn" id="rr-reset">Về mặc định của game</button> ' +
       '<button class="btn btn-primary" id="rr-save">Lưu quà xếp hạng</button>' +
       '<div class="row"><label>Lý do sửa (bắt buộc)</label> <input id="rr-reason" placeholder="vd: tăng quà hạng 1 Đấu trường dịp lễ" style="min-width:340px"></div>';
   } else if (m.active === false) {
@@ -246,7 +242,7 @@ async function rrReset() {
     const d = await api("/api/rankrewards/reset", { method: "POST", body: { mode: RR.mode, reason: ($("#rr-reason") || {}).value || "" } });
     RR.rows[RR.mode] = d.rows || RR.defaults[RR.mode] || [];
     RR.custom[RR.mode] = false;
-    toast("Đã về mặc định ConfigData");
+    toast("Đã về mặc định của game");
     rrLevelInit();
     rrRenderTabs();
     rrRenderBody();

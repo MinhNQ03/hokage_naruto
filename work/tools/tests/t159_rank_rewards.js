@@ -319,6 +319,12 @@ const DAY = 86400;
       gwSave.status === 400 && gwReset.status === 400 && gwMode.active === false && !!gwMode.note,
       "save=" + gwSave.status + " reset=" + gwReset.status + " active=" + gwMode.active);
 
+    // (9) tra tên vật phẩm qua query string (ctx.query là URLSearchParams)
+    const itm = await H.api.get("/api/rankrewards/item?id=10120");
+    H.check("(9) GET /api/rankrewards/item?id=10120 → name === \"Hoa Hồng\"",
+      itm.status === 200 && (itm.body || {}).name === "Hoa Hồng",
+      "status=" + itm.status + " name=" + ((itm.body || {}).name));
+
     await H.finish();
   } catch (e) {
     console.error("LỖI TEST: " + (e && e.stack || e));

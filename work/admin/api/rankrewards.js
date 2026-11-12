@@ -11,7 +11,7 @@
 const path = require("path");
 const { tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
-const { httpError, bodyText } = require("../lib/http");
+const { httpError, bodyText, qText } = require("../lib/http");
 const RANKR = require("../../server/rank_rewards");
 
 // Tên vật phẩm để admin đọc được bảng quà (ConfigData là nguồn tên duy nhất của game).
@@ -167,7 +167,7 @@ async function reset(ctx) {
 
 // GET /api/rankrewards/item?id=101 (hoặc ?q=táo) — tra tên vật phẩm theo ConfigData.
 async function item(ctx) {
-  const q = String((ctx.query && (ctx.query.id || ctx.query.q)) || "").trim();
+  const q = qText(ctx.query, "id") || qText(ctx.query, "q");
   if (!q) throw httpError(400, "Thiếu id hoặc tên vật phẩm");
   const id = Number(q);
   if (id > 0) {
