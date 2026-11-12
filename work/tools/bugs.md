@@ -236,6 +236,8 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 162 | Hồ sơ → Thiết lập | Nhãn ghi cứng (GMT+8) trong khi giờ theo offset 25200; nhãn lấy từ Cache.timezoneOffset | minor | 3 | fixed f4b0c766 | `tests/t26_one_id.js` |
 | 163 | Duyên (Sưu tập) | Màn Duyên hiện thưởng "Sưu tập" (vd Đội 7 LV12: Máu +2880) nhưng KHÔNG chỗ nào cộng vào chỉ số ninja (client chỉ vẽ ở FriendshipView.js:80-170; server 0 chỗ dùng bảng friendship). Game gốc: server gửi chỉ số đã cộng ⇒ sửa ở server | major | 3 | fixed 3e093170 — duyên cộng vào BẢN SAO theo đúng chủ (withFriendship), NPC không cộng | `tests/t163_friendship.js` |
 | 164 | Ninja → thức tỉnh (kế thừa kỹ năng) | Ô kỹ năng thức tỉnh nhận nguyên cấp ô cũ (dữ liệu 83) dù trần config 80; nay kẹp theo max_level | major | 3 | fixed 9785001e | `tests/t140_skill_cap.js` |
+| 165 | Thẻ tháng (ví $ ảo) | Mua thẻ xong Shop hiện "Đã hết hạn" (hạn 1970, mọi thẻ chung card_time); người chơi thường không thấy dòng thẻ ở Nhiệm vụ ngày; ai cũng nhận free quà 5 dòng thẻ (47.000 KC + 10tr vàng/ngày); mua thẻ được 0 KC dù Shop hiện 15.000; gói KC thường không có bonus lần đầu | blocker | 3 | fixed (T151, 80ca0f16) | t151_wallet_cards 27/0 (đỏ 9bac1d01); click t150_bp_cards B4–B5 |
+| 166 | Battle Pass | Nhiệm vụ tĩnh 2 dòng; Cao cấp mở không cần thẻ; +500 EXP miễn phí theo lượt cũ; màn hiện "CÒN 1 NGÀY" (server gửi giây, client tính mili-giây) | major | 3 | fixed (T150, 80ca0f16) | t150_battlepass 45/0; click t150_bp_cards 32/6 (6 FAIL do kịch bản: nhãn NHẬN hàng Cao cấp, cuộn dòng 9-10 — màn đúng theo ảnh logs/31/t150_6_tab_thuong.png) |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
