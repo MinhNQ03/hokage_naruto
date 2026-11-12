@@ -3682,7 +3682,8 @@ var LeaderboardView = BaseLayer.extend({
 
         // Ô giá trị: in sẵn ở đuôi ảnh dòng (đã xoá số) + biểu tượng (kiếm / kim cương) + số căn phải.
         var pw = this._tab === "power";
-        this.sprite(node, res + (pw ? "icon_sword.png" : "icon_diamond.png"), 630, cy, pw ? 63 : 58, pw ? 53 : 58).setScale(0.6);
+        // Tâm ô biểu tượng in sẵn trong ảnh dòng = (629, cy+2) — Claude đo trên row_*.png 13/11. Kim cương 30x26 (bộ ảnh người dùng) vẽ 1:1; kiếm 37x24 rời (bộ ảnh người dùng).
+        this.sprite(node, res + (pw ? "icon_sword.png" : "icon_diamond.png"), 629, cy + 2, pw ? 37 : 30, pw ? 24 : 26);
         var v = this.text(node, this.fmt(this._tab, data.value), 838, cy, 20, [255, 226, 132],
             cc.TEXT_ALIGNMENT_RIGHT, 1.8);
         v.setAnchorPoint(1, 0.5); // gán anchorX trực tiếp làm viền chữ (web) vẽ lệch thành bóng mờ bên trái

@@ -229,7 +229,7 @@ def main():
         px = row.load()
         for yy in range(16, 76):
             cs = sorted(px[x, yy] for x in range(984, 1025)); med = cs[len(cs) // 2]
-            for xx in range(986, 1280): px[xx, yy] = med
+            for xx in range(912, 1282): px[xx, yy] = med  # T165h: từ mép trong ô (hết vệt kiếm cũ)
         save(dekey(row)[0], name)
 
     # --- dải đáy: nền đỏ, bỏ chữ "SV2 - Đội hình ... Bạn: #... "
@@ -242,20 +242,25 @@ def main():
     save(dekey(mb.crop((1465, 50, 1600, 190)))[0], "close.png")
 
     # --- icon trong ô giá trị: kiếm chéo (mock_b) và kim cương (mock_a, tab nạp)
-    save(dekey(mb.crop((990, 385, 1085, 465)))[0], "icon_sword.png")
-    # T165e: mock_a cũng là tab LỰC CHIẾN (kiếm) ⇒ kim cương lấy ĐÚNG icon KC của game:
-    # res/ui.plist khung "icon_stone_big.png" (UiRes.js:37 icon_stone_big).
-    import plistlib
-    pl = plistlib.load(open(os.path.join("work", "client", "res", "ui.plist"), "rb"))
-    fr = pl["frames"]["icon_stone_big.png"]
-    nums = [int(n) for n in re.findall(r"-?\d+", fr.get("frame") or fr.get("textureRect"))]
-    x, y, w, h = nums[:4]
-    rot = fr.get("rotated") or fr.get("textureRotated")
-    sheet = Image.open(os.path.join("work", "client", "res", "ui.png")).convert("RGBA")
-    d = sheet.crop((x, y, x + (h if rot else w), y + (w if rot else h)))
-    if rot: d = d.rotate(90, expand=True)
-    d.thumbnail((int(95 / K), int(80 / K)))
-    save(d, "icon_diamond.png")
+    # (T165h: icon_sword cắt từ mock_b dính góc khung ô — thay bằng bản rời ở trên)
+    # T165h: kim cương RỜI (không ô vuông) từ bộ ảnh người dùng (reports/T165/assets/icons) — icon KC của game
+    # có ô vuông tối riêng ⇒ lồng trong ô in sẵn thành lệch khung. Cắt sát + phóng 1.25 (30x26), lưu không qua K.
+    d = Image.open(os.path.join(REF, "..", "assets", "icons", "icon_diamond_blue.png")).convert("RGBA").crop((5, 6, 29, 27))
+    d = d.resize((30, 26), Image.LANCZOS)
+    d.save(os.path.join(OUT, "icon_diamond.png"), optimize=True)
+    print("icon_diamond.png   30x26 (bộ ảnh người dùng)")
+    # T165h: kiếm chéo RỜI từ bộ ảnh người dùng — ảnh gốc còn nền ô tối + 2 sọc xám ⇒ bỏ 4 dòng trên / 7 dòng
+    # dưới, điểm tối ít màu (max<95, độ lệch kênh<60) thành trong suốt, cắt sát, thu 0.85 (≈50x26) vẽ 1:1.
+    a = Image.open(os.path.join(REF, "..", "assets", "icons", "icon_crossed_swords.png")).convert("RGBA")
+    W, H = a.size; pa = a.load()
+    for yy in range(H):
+        for xx in range(W):
+            r_, g_, b_, _ = pa[xx, yy]; mx, mn = max(r_, g_, b_), min(r_, g_, b_)
+            if yy < 4 or yy >= H - 7 or (mx < 95 and mx - mn < 60): pa[xx, yy] = (r_, g_, b_, 0)
+    a = a.crop(a.split()[3].getbbox())
+    a = a.resize((int(round(a.width * 0.85)), int(round(a.height * 0.85))), Image.LANCZOS)
+    a.save(os.path.join(OUT, "icon_sword.png"), optimize=True)
+    print("icon_sword.png     %dx%d (bộ ảnh người dùng)" % a.size)
 
     # --- 3 huy hiệu: sheet_parts "hàng thứ 3" (1ST 2ND 3RD) trên nền đen
     # T165e (Claude xem ảnh): 3 huy hiệu rộng ~160 px, tâm x ≈ 217 / 390 / 550.
