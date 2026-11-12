@@ -255,12 +255,17 @@ const CASES = {
   // #46/#47: đấu trường cần fighter_id có thật trong bảng xếp hạng và chờ 600 s giữa hai trận, nên xoá
   // chờ trước khi đánh (50 KC — người chơi cũng làm vậy khi bấm nút xoá CD). Đối thủ lấy từ MatchFighters
   // (PkView.js:97-100): T12 dùng NPC = 900000+hạng nên 900001 chỉ còn khi hạng 1 trống.
+  // T156 (types 18): Lôi Đài cần Lv.52, ≥15 ninja, đội thủ, giờ 0–8h (dark_arena.js fightGate) — tài
+  // khoản mới không qua được nên không chạy được ở đây. Đường lỗi (lệnh lỗi không cộng) kiểm ở
+  // tools/tests/t156_activity_counters.js; thắng/thua ở t15d_loi_dai_fight.js.
+  DarkArenaFight: async () => ({ skip: "Lôi Đài cần Lv.52, ≥15 ninja, đội thủ, giờ 0–8h (dark_arena.js fightGate); kiểm ở t156 + t15d_loi_dai_fight" }),
   ArenaFight: async (c) => {
     await c.ask("ClearArenaFightCD", []);
     const foe = await ARENA.foeId((cmd, params) => c.ask(cmd, params));
     return run(c, "ArenaFight", [foe, 1, "", "", 1]);
   },
-  Lucky: async (c) => run(c, "Lucky", [1, 1, 1]),
+  // T156: id 9101 = vòng VÀNG (kind 4002) ⇒ types 19 KHÔNG đổi; vòng Medal (kind 4004) mới cộng types 19.
+  Lucky: async (c) => run(c, "Lucky", [9101, 1, 1]),
 
   AfterNinjaFight: async (c) => {
     const bf = await c.ask("BeforeNinjaFight", []);
@@ -477,11 +482,6 @@ let wsPass = 0, wsFail = 0, wsSkip = 0;
     // Danh sách miễn không được phình thành lối tắt: mỗi dòng phải có lý do >= 20 ký tự.
     const thin = Object.keys(ACTIVITY_WHY).filter((t) => String(ACTIVITY_WHY[t]).length < 20);
     if (thin.length) fail("miễn types Hoạt động thiếu lý do: " + thin.join(","));
-    // Đối chứng âm: types 18 (Đấu trường bóng tối) chưa có dòng TABLE nào ⇒ phép kiểm phải coi là
-    // THIẾU, nếu không thì luật này là "luôn PASS". (Mở một sự kiện types 18 là audit đỏ ngay.)
-    if (covered.has(18) || ACTIVITY_WHY[18] || (ESCH.TYPES[18] || {}).derived) {
-      fail("đối chứng âm hỏng: types 18 đang được coi là có đường cộng tiến độ nhưng bảng TABLE không có dòng DarkArenaFight");
-    }
   }
 
   // Bảng phải phủ đúng những gì đặc tả yêu cầu: các loại hành động chính không được thiếu.
