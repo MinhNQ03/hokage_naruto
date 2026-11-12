@@ -56,7 +56,12 @@ for r in rows:
     print("  %s  %s" % (r["conditions"], ", ".join(({3: "vàng", 4: "kim cương", 5: "thể lực"}.get(x["type"]) or str(x["item_id"])) + "×%d" % x["amount"] for x in r["rewards"])))
 if opt.get("--dry-run"):
     sys.exit(0)
-bak = path + ".bak-" + time.strftime("%Y%m%d-%H%M%S")
+# 12/11: 7 lần ghi trong CÙNG một giây ⇒ cùng tên sao lưu ⇒ lần sau ghi đè bản gốc. Tên mang kind + số thứ tự,
+# và KHÔNG bao giờ ghi đè file sao lưu đã có.
+stamp = path + ".bak-" + time.strftime("%Y%m%d-%H%M%S") + "-k%d" % kind
+bak, n = stamp, 1
+while os.path.exists(bak):
+    n += 1; bak = "%s-%d" % (stamp, n)
 shutil.copy2(path, bak)
 tmp = path + ".tmp"
 with open(tmp, "w", encoding="utf-8") as f:
