@@ -120,6 +120,7 @@ async function save(ctx) {
   const mode = String(body.mode || "");
   const m = RANKR.MODES.find((x) => x.key === mode);
   if (!m) throw httpError(400, "Chế độ không hợp lệ");
+  if (m.active === false) throw httpError(400, m.note || "Chế độ này chưa hoạt động");
   const reason = bodyText(body, "reason", 500);
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (≥ 3 ký tự)");
   const rows = readRows(body.rows);
@@ -142,6 +143,7 @@ async function reset(ctx) {
   const mode = String(body.mode || "");
   const m = RANKR.MODES.find((x) => x.key === mode);
   if (!m) throw httpError(400, "Chế độ không hợp lệ");
+  if (m.active === false) throw httpError(400, m.note || "Chế độ này chưa hoạt động");
   const reason = bodyText(body, "reason", 500);
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (≥ 3 ký tự)");
   const before = await RANKR.readCfg();

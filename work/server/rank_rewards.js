@@ -70,13 +70,13 @@ const MODES = [
     screen: "work/server/cs_boss.js:339 (CrossBossExplain.js chỉ có chữ luật)",
   },
   {
-    key: "guild_war", label: "Guild chiến", table: "war_rank_box", kind: "box",
+    key: "guild_war", label: "Guild chiến", table: "war_rank_box", kind: "box", active: false, note: "Server chưa kết toán quà hạng chế độ này — chưa sửa được",
     cols: ["box_id"],
     grant: "chưa xác định — server mock không có đường trao quà hạng Guild chiến",
     screen: "chưa xác định",
   },
   {
-    key: "cs_guild_war", label: "Guild chiến liên server", table: "cs_group_fight_season_rank_box", kind: "box",
+    key: "cs_guild_war", label: "Guild chiến liên server", table: "cs_group_fight_season_rank_box", kind: "box", active: false, note: "Server chưa kết toán quà hạng chế độ này — chưa sửa được",
     cols: ["box_id"],
     grant: "chưa xác định — cross_arena.js:359-377 còn trả 'Bang chiến liên server chưa mở'",
     screen: "chưa xác định",
@@ -180,7 +180,7 @@ function mailItems(list) {
 function modes() {
   return MODES.map((m) => ({
     key: m.key, label: m.label, table: m.table, kind: m.kind, cols: m.cols.slice(),
-    levels: !!m.levels, point_table: m.pointTable || null, note: m.note || "",
+    levels: !!m.levels, point_table: m.pointTable || null, note: m.note || "", active: m.active !== false,
     grant: m.grant, screen: m.screen,
   }));
 }

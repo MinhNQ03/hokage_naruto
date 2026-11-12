@@ -310,6 +310,15 @@ const DAY = 86400;
       (CONF.box_drop.filter((d) => Number(d.box_id) === 80001).length > 0),
       "arena1=" + ARENA_BOX1 + " war1=" + WAR_BOX1);
 
+    // (8) chế độ chưa hoạt động (guild_war): server chặn lưu/về mặc định, GET báo active=false
+    const gwSave = await H.api.post("/api/rankrewards", { mode: "guild_war", rows: [{ rank_start: 1, rank_end: 1, items: [{ type: 4, amount: 5 }], point: null }], reason: "T159: thử lưu guild_war" });
+    const gwReset = await H.api.post("/api/rankrewards/reset", { mode: "guild_war", reason: "T159: thử reset guild_war" });
+    const ovGw = await H.api.get("/api/rankrewards");
+    const gwMode = ((ovGw.body || {}).modes || []).filter((m) => m.key === "guild_war")[0] || {};
+    H.check("(8) lưu/về mặc định guild_war bị 400 (chưa kết toán quà), GET modes có guild_war.active === false",
+      gwSave.status === 400 && gwReset.status === 400 && gwMode.active === false && !!gwMode.note,
+      "save=" + gwSave.status + " reset=" + gwReset.status + " active=" + gwMode.active);
+
     await H.finish();
   } catch (e) {
     console.error("LỖI TEST: " + (e && e.stack || e));

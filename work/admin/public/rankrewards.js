@@ -18,6 +18,8 @@ async function pageRankRewards(meta) {
 }
 
 function rrCanWrite() { return !!(state.admin && state.admin.role !== "viewer"); }
+// Chế độ chưa hoạt động (server chưa kết toán quà): chỉ xem, không sửa/lưu/về mặc định.
+function rrEditable() { return rrCanWrite() && (RR.modes.filter((m) => m.key === RR.mode)[0] || {}).active !== false; }
 
 async function rrLoad() {
   try {
@@ -59,8 +61,9 @@ function rrRenderTabs() {
     "<h3>Quà xếp hạng theo chế độ</h3>" +
     '<p class="muted">Chọn chế độ để xem/sửa quà theo mốc hạng. Bảng nguồn của game vẫn là ConfigData; ' +
     "chỗ nào admin sửa thì ghi đè theo (chế độ, mốc hạng), không đụng rương dùng chung.</p>" +
-    RR.modes.map((m) => '<button class="btn' + (m.key === RR.mode ? " btn-primary" : "") + '" data-rr-mode="' + esc(m.key) + '">' +
-      esc(m.label) + (RR.custom[m.key] ? " •" : "") + "</button>").join(" ");
+    RR.modes.map((m) => '<button class="btn' + (m.key === RR.mode ? " btn-primary" : "") + '" data-rr-mode="' + esc(m.key) + '"' +
+      (m.active === false ? ' style="opacity:.5"' : "") + ">" +
+      esc(m.label) + (RR.custom[m.key] ? " •" : "") + (m.active === false ? " (chưa hoạt động)" : "") + "</button>").join(" ");
   document.querySelectorAll("[data-rr-mode]").forEach((b) => b.addEventListener("click", () => {
     RR.mode = b.dataset.rrMode;
     RR.level = 0;
@@ -71,7 +74,7 @@ function rrRenderTabs() {
 }
 
 function rrItemLine(it, k) {
-  const can = rrCanWrite();
+  const can = rrEditable();
   const dis = can ? "" : " disabled";
   const type = Number(it.type) || 4;
   return '<div data-rr-item="' + k + '" style="margin:2px 0">' +
@@ -86,7 +89,7 @@ function rrItemLine(it, k) {
 }
 
 function rrRowHtml(r, i, start) {
-  const can = rrCanWrite();
+  const can = rrEditable();
   const dis = can ? "" : " disabled";
   const items = rrIsPoint()
     ? '<input data-rr-point value="' + esc(r.point === null || r.point === undefined ? "" : r.point) + '"' + dis + ' placeholder="điểm" style="width:110px"> <span class="muted">điểm / giờ</span>'
@@ -101,7 +104,7 @@ function rrRowHtml(r, i, start) {
 
 function rrRenderBody() {
   const m = rrMode();
-  const can = rrCanWrite();
+  const can = rrEditable();
   const rows = rrLevelRows().slice().sort((a, b) => a.rank_start - b.rank_start);
   let html = "<h3>" + esc(m.label || m.key) + "</h3>" +
     '<p class="muted">Bảng nguồn: <code>' + esc(m.table) + "</code>" +
@@ -109,7 +112,8 @@ function rrRenderBody() {
     " · " + (m.kind === "point" ? "thưởng ĐIỂM" : "thưởng quà") + "</p>" +
     '<p class="muted">Đường trao: ' + esc(m.grant || "chưa xác định") + "<br>Màn hình người chơi: " + esc(m.screen || "chưa xác định") + "</p>" +
     '<p class="muted">Trạng thái: <b>' + (RR.custom[m.key] ? "đã sửa" : "mặc định (ConfigData)") + "</b>" +
-    (m.note ? " — " + esc(m.note) : "") + "</p>";
+    (m.note && m.active !== false ? " — " + esc(m.note) : "") + "</p>" +
+    (m.active === false ? '<p style="color:#d97706"><b>' + esc(m.note || "Chế độ này chưa hoạt động") + "</b></p>" : "");
   if (m.levels) {
     html += '<div class="row"><label>Cấp đang sửa</label> <select id="rr-level">' +
       rrLevels().map((lv) => '<option value="' + lv + '"' + (lv === RR.level ? " selected" : "") + ">" + (lv ? "cấp " + lv : "mọi cấp") + "</option>").join("") +
@@ -128,6 +132,8 @@ function rrRenderBody() {
       '<button class="btn" id="rr-reset">Về mặc định ConfigData</button> ' +
       '<button class="btn btn-primary" id="rr-save">Lưu quà xếp hạng</button>' +
       '<div class="row"><label>Lý do sửa (bắt buộc)</label> <input id="rr-reason" placeholder="vd: tăng quà hạng 1 Đấu trường dịp lễ" style="min-width:340px"></div>';
+  } else if (m.active === false) {
+    html += '<p class="muted">Chế độ chưa hoạt động — chỉ xem.</p>';
   } else {
     html += '<p class="muted">Tài khoản chỉ xem.</p>';
   }
@@ -217,6 +223,7 @@ async function rrNameOf(id) {
 }
 
 async function rrSave() {
+  if (!rrEditable()) return;
   const list = rrReadLevel();
   RR.rows[RR.mode] = rrOtherRows().concat(list);
   try {
@@ -234,6 +241,7 @@ async function rrSave() {
 }
 
 async function rrReset() {
+  if (!rrEditable()) return;
   try {
     const d = await api("/api/rankrewards/reset", { method: "POST", body: { mode: RR.mode, reason: ($("#rr-reason") || {}).value || "" } });
     RR.rows[RR.mode] = d.rows || RR.defaults[RR.mode] || [];
