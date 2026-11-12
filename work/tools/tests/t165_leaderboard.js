@@ -185,11 +185,11 @@ const gitShow = (p) => {
       cols.length === 2, JSON.stringify(cols.map((c) => c.column_name)));
 
     const filesJs = fs.readFileSync(path.join(WORK, "client/src/Files.js"), "utf8");
-    const viewPath = "src/modules/rank/LeaderboardView.js";
-    const iView = filesJs.indexOf('"' + viewPath + '"');
-    const iMain = filesJs.indexOf('"src/MainScene.js"');
-    H.check("(0) LeaderboardView.js nằm trong jsFiles của Files.js (nạp trước MainScene)",
-      iView > 0 && iMain > 0 && iView < iMain, "jsFiles index " + iView + " < MainScene " + iMain);
+    H.check("(0) J165: Files.js KHÔNG chứa LeaderboardView (tệp khởi động, không sửa)",
+      filesJs.indexOf("LeaderboardView") < 0);
+    const mainJs = fs.readFileSync(path.join(WORK, "client/src/MainScene.js"), "utf8");
+    H.check("(0) J165: MainScene.js chứa var LeaderboardView (màn BXH nằm trong MainScene)",
+      mainJs.indexOf("var LeaderboardView") > 0);
     const mainSrc = fs.readFileSync(path.join(WORK, "client/src/MainScene.js"), "utf8");
     H.check("(0) MainScene (installBadge) có icon BXH: res/leaderboard/icon.png + new LeaderboardView()",
       mainSrc.indexOf("res/leaderboard/icon.png") > 0 && mainSrc.indexOf("new LeaderboardView()") > 0);

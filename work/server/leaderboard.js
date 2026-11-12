@@ -264,10 +264,13 @@ async function refresh(client, characterId, st, heroSet) {
       invalidate(num(st.server_id)); // bảng đang đệm của server này đã cũ
     }
     if (power === null) {
+      if (total === st._lbTotal) return; // không đổi gì → bỏ UPDATE
       await q(client, `UPDATE characters SET recharge_total = $2 WHERE id = $1`, [characterId, total]);
+      st._lbTotal = total;
     } else {
       await q(client, `UPDATE characters SET power_top5 = $2, recharge_total = $3 WHERE id = $1`,
         [characterId, power, total]);
+      st._lbTotal = total;
     }
   } catch (e) {
     // Lỗi ở đây KHÔNG được làm hỏng lần lưu nhân vật (persist là đường sống của game).
