@@ -164,3 +164,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 12/11 T158 (J158 3,8M token): bản vá cân bằng dùng chung balance_patch.json → Config.js (hotfix) + vendor + state.js; Minato 31→48%, Rinnegan Sasuke 16→44%. Hotfix 1.0.7.6 + deploy server. Sổ: work/tools/balance/BALANCE_LOG.md (còn Momoshiki/Indra/6P/Kaguya). T158 tân thủ: ẩn Ải tiếp/Auto khi GameGuideStep<12 + chữ báo.
 - 12/11 T159 (J159 15M + haiku): admin Quà xếp hạng 6 chế độ (Guild chiến/Guild chiến LSV khoá: server chưa kết toán); RankRewardOverride client; hotfix 1.0.7.7. Bản web https://hokage-naruto.duckdns.org (Caddy, WebGL).
 - 12/11 T160 sự kiện nạp '400/1' (server gửi conditions '<usd>'); T161 (J161 3M) OCR ảnh CK trong trình duyệt tự điền nội dung + tiền, tự sửa tên theo NR<id>; admin chọn vật phẩm theo tên.
+- 12/11 T162 (J162 5.6M): admin sửa GIÁ gói/thẻ (goods_override.price_cents, migration 018) — một giá cho màn nạp + ví trừ; hotfix 1.0.7.8.
