@@ -1,0 +1,97 @@
+{
+ "_doc": "Arena Battle (người dùng 12/11). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306.",
+ "kind": 1050,
+ "base_id": 1050101,
+ "types": 12,
+ "cond_fmt": "{v}",
+ "label_fmt": "Challenge {v} times",
+ "menu": "Arena Battle",
+ "content_note": "Khiêu chiến Đấu Trường. Mỗi mốc nhận một lần.",
+ "tiers": [
+  {
+   "value": 2,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 7
+    },
+    {
+     "item_id": 10020,
+     "amount": 20
+    },
+    {
+     "type": 3,
+     "amount": 400000
+    }
+   ]
+  },
+  {
+   "value": 4,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 14
+    },
+    {
+     "item_id": 10020,
+     "amount": 40
+    },
+    {
+     "type": 3,
+     "amount": 800000
+    }
+   ]
+  },
+  {
+   "value": 8,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 28
+    },
+    {
+     "item_id": 10020,
+     "amount": 80
+    },
+    {
+     "type": 3,
+     "amount": 1600000
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 35
+    },
+    {
+     "item_id": 10020,
+     "amount": 100
+    },
+    {
+     "type": 3,
+     "amount": 2000000
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 53
+    },
+    {
+     "item_id": 10020,
+     "amount": 150
+    },
+    {
+     "type": 3,
+     "amount": 3000000
+    }
+   ]
+  }
+ ]
+}

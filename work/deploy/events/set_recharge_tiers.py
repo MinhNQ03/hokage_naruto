@@ -21,7 +21,10 @@ path = opt.get("--file") or "/opt/ninja/work/server/data/events.json"
 data = json.load(open(path, encoding="utf-8"))
 events = data["events"]
 kind = int(spec["kind"])
-same = [e for e in events if int(e.get("kind", 0)) == kind]
+# "only_types": chỉ thay dòng cùng kind VÀ cùng types (kind có nhiều loại, vd Daily 1000: quay vòng 19 + cướp mỏ 20).
+only = spec.get("only_types")
+match = lambda e: int(e.get("kind", 0)) == kind and (only is None or int(e.get("types", 0)) == int(only))
+same = [e for e in events if match(e)]
 if not same:
     sys.exit("LỖI: chưa có dòng nào kind %d — tạo khung sự kiện trong admin (Chu kỳ) trước" % kind)
 tpl = sorted(same, key=lambda e: int(e["id"]))[0]
@@ -36,13 +39,16 @@ cond_fmt = spec.get("cond_fmt", "1,{v}")
 label_fmt = spec.get("label_fmt", "Accumulated ${v}")
 for i, t in enumerate(spec["tiers"], 1):
     v = int(t.get("value", t.get("usd", 0)))
-    label = label_fmt.format(v=v, s="s" if v > 1 else "")
+    label = label_fmt.format(v=v, s="s" if v > 1 else "", vf="{:,}".format(v).replace(",", "."))
     rw = [{"type": int(r.get("type", 1)), "item_id": int(r.get("item_id", 0)), "amount": int(r["amount"])} for r in t["rewards"]]
     rows.append(dict(keep, id=base + i - 1, types=types, conditions=cond_fmt.format(v=v),
                      title="%s;%s" % (spec["menu"], label),
                      content="%s<>%s" % (label, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
                      rewards=rw, why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
-rest = [e for e in events if int(e.get("kind", 0)) != kind]
+rest = [e for e in events if not match(e)]
+clash = {int(e["id"]) for e in rest} & {r["id"] for r in rows}
+if clash:
+    sys.exit("LỖI: id mốc trùng dòng khác: %s — đổi base_id" % sorted(clash))
 data["events"] = rest + rows
 print("kind %d: thay %d dòng cũ bằng %d mốc (id %d..%d), giữ cycle/from/to của dòng %d" %
       (kind, len(same), len(rows), base, base + len(rows) - 1, tpl["id"]))

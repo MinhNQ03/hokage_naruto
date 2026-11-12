@@ -1,0 +1,180 @@
+{
+ "_doc": "Diamond Spent (người dùng 12/11). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306.",
+ "kind": 1060,
+ "base_id": 1060101,
+ "types": 5,
+ "cond_fmt": "{v}",
+ "label_fmt": "Tích lũy tiêu {vf} KC",
+ "menu": "Diamond Spent",
+ "content_note": "Tiêu kim cương tích luỹ trong thời gian sự kiện. Mỗi mốc nhận một lần.",
+ "tiers": [
+  {
+   "value": 2000,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 1
+    },
+    {
+     "item_id": 10220,
+     "amount": 5
+    },
+    {
+     "type": 2,
+     "item_id": 30105,
+     "amount": 1
+    },
+    {
+     "item_id": 10050,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 6000,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 3
+    },
+    {
+     "item_id": 10220,
+     "amount": 15
+    },
+    {
+     "type": 2,
+     "item_id": 30105,
+     "amount": 3
+    },
+    {
+     "item_id": 10050,
+     "amount": 30
+    }
+   ]
+  },
+  {
+   "value": 12000,
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 6
+    },
+    {
+     "item_id": 10220,
+     "amount": 30
+    },
+    {
+     "type": 2,
+     "item_id": 30105,
+     "amount": 6
+    },
+    {
+     "item_id": 10050,
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "value": 20000,
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 1
+    },
+    {
+     "item_id": 10140,
+     "amount": 10
+    },
+    {
+     "item_id": 10220,
+     "amount": 50
+    },
+    {
+     "type": 2,
+     "item_id": 30105,
+     "amount": 10
+    },
+    {
+     "item_id": 10050,
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "value": 30000,
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 1
+    },
+    {
+     "item_id": 10140,
+     "amount": 15
+    },
+    {
+     "item_id": 10220,
+     "amount": 75
+    },
+    {
+     "type": 2,
+     "item_id": 30105,
+     "amount": 15
+    },
+    {
+     "item_id": 10050,
+     "amount": 150
+    }
+   ]
+  },
+  {
+   "value": 50000,
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 3
+    },
+    {
+     "item_id": 10140,
+     "amount": 25
+    },
+    {
+     "item_id": 10220,
+     "amount": 125
+    },
+    {
+     "type": 2,
+     "item_id": 30105,
+     "amount": 25
+    },
+    {
+     "item_id": 10050,
+     "amount": 250
+    }
+   ]
+  },
+  {
+   "value": 100000,
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 10
+    },
+    {
+     "type": 2,
+     "item_id": 40106,
+     "amount": 1
+    },
+    {
+     "type": 2,
+     "item_id": 40206,
+     "amount": 1
+    },
+    {
+     "type": 2,
+     "item_id": 40306,
+     "amount": 1
+    }
+   ]
+  }
+ ]
+}

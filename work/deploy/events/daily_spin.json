@@ -1,0 +1,58 @@
+{
+ "_doc": "Daily (người dùng 12/11). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306.",
+ "kind": 1000,
+ "base_id": 1000101,
+ "types": 19,
+ "cond_fmt": "{v}",
+ "label_fmt": "Spin {v} Roulette",
+ "menu": "Daily",
+ "content_note": "Quay ở vòng quay Medal (huân chương, vàng hay KC đều tính). Mỗi mốc nhận một lần.",
+ "tiers": [
+  {
+   "value": 2,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "value": 5,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 100
+    }
+   ]
+  },
+  {
+   "value": 20,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 200
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 500
+    }
+   ]
+  }
+ ],
+ "only_types": 19
+}

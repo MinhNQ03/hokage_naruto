@@ -1,0 +1,120 @@
+{
+ "_doc": "Ninjutsu Training (người dùng 12/11). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306.",
+ "kind": 1040,
+ "base_id": 1040101,
+ "types": 21,
+ "cond_fmt": "{v}",
+ "label_fmt": "Ninjutsu Training {v} times",
+ "menu": "Ninjutsu Training",
+ "content_note": "Hoàn thành khoá Học viện. Mỗi mốc nhận một lần.",
+ "tiers": [
+  {
+   "value": 10,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 2
+    },
+    {
+     "type": 2,
+     "item_id": 30104,
+     "amount": 2
+    },
+    {
+     "type": 3,
+     "amount": 20000
+    }
+   ]
+  },
+  {
+   "value": 20,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 4
+    },
+    {
+     "type": 2,
+     "item_id": 30104,
+     "amount": 4
+    },
+    {
+     "type": 3,
+     "amount": 40000
+    }
+   ]
+  },
+  {
+   "value": 30,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 6
+    },
+    {
+     "type": 2,
+     "item_id": 30104,
+     "amount": 6
+    },
+    {
+     "type": 3,
+     "amount": 60000
+    }
+   ]
+  },
+  {
+   "value": 40,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 8
+    },
+    {
+     "type": 2,
+     "item_id": 30104,
+     "amount": 8
+    },
+    {
+     "type": 3,
+     "amount": 80000
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 10
+    },
+    {
+     "type": 2,
+     "item_id": 30104,
+     "amount": 10
+    },
+    {
+     "type": 3,
+     "amount": 100000
+    }
+   ]
+  },
+  {
+   "value": 60,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 12
+    },
+    {
+     "type": 2,
+     "item_id": 30104,
+     "amount": 12
+    },
+    {
+     "type": 3,
+     "amount": 120000
+    }
+   ]
+  }
+ ]
+}

@@ -1,17 +1,77 @@
 {
  "_doc": "Free Stamina (người dùng 12/11): 5 mốc mua thể lực 1–5 lần. Huân Chương = item 10050 (lucky_wheels.json 'Huân Chương'); THỂ LỰC = reward type 5 (README, không phải item 270). Loại 16 = TYPE_BUY_SP, đếm bằng BuyGoods2 1001 (side_effects.js:75).",
  "kind": 1010,
- "base_id": 1010001,
+ "base_id": 1010101,
  "types": 16,
  "cond_fmt": "{v}",
  "label_fmt": "Purchased {v} time{s} Stamina",
  "menu": "Free Stamina",
  "content_note": "Mua thể lực trong thời gian sự kiện. Mỗi mốc nhận được một lần.",
  "tiers": [
-  {"value": 1, "rewards": [{"item_id": 10050, "amount": 2},  {"type": 5, "amount": 10}]},
-  {"value": 2, "rewards": [{"item_id": 10050, "amount": 4},  {"type": 5, "amount": 20}]},
-  {"value": 3, "rewards": [{"item_id": 10050, "amount": 6},  {"type": 5, "amount": 30}]},
-  {"value": 4, "rewards": [{"item_id": 10050, "amount": 8},  {"type": 5, "amount": 40}]},
-  {"value": 5, "rewards": [{"item_id": 10050, "amount": 10}, {"type": 5, "amount": 50}]}
+  {
+   "value": 1,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 2
+    },
+    {
+     "type": 5,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 2,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 4
+    },
+    {
+     "type": 5,
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "value": 3,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 6
+    },
+    {
+     "type": 5,
+     "amount": 30
+    }
+   ]
+  },
+  {
+   "value": 4,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 8
+    },
+    {
+     "type": 5,
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "value": 5,
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 10
+    },
+    {
+     "type": 5,
+     "amount": 50
+    }
+   ]
+  }
  ]
 }
