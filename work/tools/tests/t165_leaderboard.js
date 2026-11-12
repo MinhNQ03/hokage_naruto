@@ -180,7 +180,7 @@ const gitShow = (p) => {
 
     // ============ (0) MIGRATION + TĨNH: client có màn + icon, đối chứng âm trên master ============
     const cols = await pg(
-      "SELECT column_name FROM information_schema.columns WHERE table_name='characters' AND column_name IN ('power_top5','recharge_total')");
+      "SELECT column_name FROM information_schema.columns WHERE table_name='characters' AND table_schema = current_schema() AND column_name IN ('power_top5','recharge_total')");
     H.check("(0) migration 019: characters có cột đệm power_top5 + recharge_total",
       cols.length === 2, JSON.stringify(cols.map((c) => c.column_name)));
 
@@ -201,7 +201,7 @@ const gitShow = (p) => {
     const imgBytes = fs.existsSync(imgDir)
       ? fs.readdirSync(imgDir).filter((f) => /\.png$/.test(f)).reduce((a, f) => a + fs.statSync(path.join(imgDir, f)).size, 0)
       : 0;
-    H.check("(0) ảnh tự dựng res/leaderboard/*.png ≤ 300 KB", imgBytes > 0 && imgBytes <= 300 * 1024, imgBytes + " bytes");
+    H.check("(0) ảnh res/leaderboard/*.png (cắt từ bộ ảnh người dùng) ≤ 1,2 MB", imgBytes > 0 && imgBytes <= 1258291, imgBytes + " bytes");
 
     // ============ (1) NẠP THẬT qua console admin: A $10, B $50, D(server 2) $30, C $0 ============
     const A = await H.playAs(1, "t165a");
