@@ -155,7 +155,11 @@ async function keySeq(seq) {
     const reply = (obj) => { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(obj)); };
     try {
       if (u.pathname === "/shot") {
-        const s = await send("Page.captureScreenshot", { format: "png" });
+        // ?fmt=jpeg&quality=60&scale=0.6 ⇒ ảnh nhỏ cho vòng sửa UI (ít token khi model đọc ảnh).
+        const jpg = q("fmt") === "jpeg", sc = Number(q("scale")) || 1;
+        const s = await send("Page.captureScreenshot", Object.assign({ format: jpg ? "jpeg" : "png" },
+          jpg ? { quality: Number(q("quality")) || 60 } : {},
+          sc !== 1 ? { clip: { x: 0, y: 0, width: 1136, height: 661, scale: sc } } : {}));
         fs.writeFileSync(q("path"), Buffer.from(s.result.data, "base64"));
         return reply({ ok: true, path: q("path") });
       }
