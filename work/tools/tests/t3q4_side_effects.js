@@ -134,7 +134,8 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   let actL = await activityByType(s);
   const g19 = actL[19] || 0, g6 = actL[6] || 0;
   const goldBefore = Number((await attr(s)).gold) || 0;
-  let rL = await s.ask("Lucky", [1, 1, 1]);
+  // T156: types 19 chỉ tính vòng MEDAL (kind 4004); ở đây quay vòng VÀNG (id 9101, kind 4002) ⇒ không đổi.
+  let rL = await s.ask("Lucky", [9101, 1, 1]);
   const goldAfter = Number((await attr(s)).gold) || 0;
   check(!rL.error, "Lucky quay 1 lượt");
   actL = await activityByType(s);
@@ -143,7 +144,7 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
   const spent = Math.max(0, goldBefore - goldAfter);
   const LUCKY_GOLD = Number((((require(path.join(__dirname, "../../server/data/lucky_wheels.json")).rings || [])
     .find((r) => Number(r.tab) === 1) || {}).cost || {}).amount) || 0;
-  check((actL[19] || 0) === g19 + 1, "Lucky: Hoạt động types 19 +1 (" + g19 + "→" + (actL[19] || 0) + ")");
+  check((actL[19] || 0) === g19, "Lucky vòng Vàng: Hoạt động types 19 KHÔNG đổi (T156: chỉ vòng Medal tính) (" + g19 + "→" + (actL[19] || 0) + ")");
   check((actL[6] || 0) === g6 + spent, "Lucky: Hoạt động types 6 +" + spent + " (đúng số vàng đã tiêu: " + g6 + "→" + (actL[6] || 0) + ")");
   check(LUCKY_GOLD > 0 && spent === LUCKY_GOLD, "Lucky tab Vàng: trừ đúng giá trong lucky_wheels.json = " + LUCKY_GOLD + " vàng (thực tế " + spent + ")");
   // Nạp lại ví tới mức khởi đầu bằng "mua vàng" (kim cương → vàng), đúng lệnh client dùng.
