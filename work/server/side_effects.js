@@ -61,6 +61,14 @@ const ARENA_LIMITED_MAIL_HOUR = 20;
 // không có dòng daily_task tương ứng ⇒ không tính.
 const DIFFICULT_DAILY = { 1: 3, 2: 4, 3: 5, 4: 6, 5: 9, 8: 18 };
 
+// Vòng quay MEDAL = sự kiện kind 4004 (types 101) trong events.json. Kind lấy từ dữ liệu đã nạp
+// (activity_store.activityById), KHÔNG hardcode id sự kiện: thêm/đổi id vòng quay trong file vẫn đúng.
+const LUCKY_MEDAL_KIND = 4004;
+function isMedalWheel(params) {
+  const a = ACTIVITY.activityById((params || [])[0]);
+  return !!a && Number(a.types) === 101 && Number(a.kind) === LUCKY_MEDAL_KIND;
+}
+
 const TABLE = [
   // --- đăng nhập / điểm danh / nhiệm vụ ngày tự nhận ---
   { cmd: "Login", key: "Login", activity: { 7: 1 }, why: "đăng nhập tích luỹ (types 7) đếm mỗi ngày một lần", src: "hoat_dong.md mục 3 types 7" },
@@ -75,8 +83,14 @@ const TABLE = [
   { cmd: "BuyGoods2", when: (p) => Number((p || [])[0]) === 1001, key: "BuyGoods2/sp", activity: { 16: 1 }, why: "mua thể lực (goods2 1001)", src: "hoat_dong.md types 16" },
 
   // --- chế độ chiến đấu ---
+  // Types 18 "Đấu Trường Bóng Tối" (Lôi Đài): khiêu chiến một trận, thắng hay thua. Chỉ cộng khi lệnh
+  // THÀNH CÔNG (index.js gọi advance() sau reply không lỗi; DarkArenaFight lỗi hết lượt/CD ⇒ không cộng).
+  { cmd: "DarkArenaFight", key: "DarkArenaFight", activity: { 18: 1 }, why: "khiêu chiến Lôi Đài (thắng hay thua)", src: "hoat_dong.md types 18; zzz_dark_arena.js:43" },
   { cmd: "ArenaFight", key: "ArenaFight", daily: { 8: 1 }, activity: { 12: 1 }, why: "khiêu chiến đấu trường", src: "nhiem_vu_ngay.md type 8; hoat_dong.md types 12; dau_truong.md" },
-  { cmd: "Lucky", key: "Lucky", activity: { 19: (p) => Math.max(1, Number((p || [])[2]) || 1) }, why: "quay vòng quay (tính cả quay 10)", src: "hoat_dong.md types 19" },
+  // Types 19 "Spin N Roulette" chỉ tính lượt quay ở VÒNG QUAY MEDAL (chốt 12/11, sự kiện Phúc Lợi Ngày).
+  // Lucky params[0] = id vòng quay = id sự kiện (zz_events.js Lucky); vòng Medal là sự kiện kind 4004
+  // (types 101). Vòng Vàng (kind 4002) / Kim cương (kind 4003) không tính. Tra theo dữ liệu events đã nạp.
+  { cmd: "Lucky", key: "Lucky", when: isMedalWheel, activity: { 19: (p) => Math.max(1, Number((p || [])[2]) || 1) }, why: "quay vòng quay MEDAL (tính cả quay 10)", src: "hoat_dong.md types 19; chốt 12/11 (vòng Medal = kind 4004)" },
   // Type 11 "Tranh bá": mô tả config là "Tham gia Tranh bá 1 lần" (`daily_task` task_type 11 `intro`,
   // vn.json) — chữ "tham gia", KHÔNG phải "thắng" ⇒ đánh THUA cũng tính; dòng cũ đặt `win: true` nên
   // người chơi đánh thua lượt đầu ngày không được tính (cùng loại lỗi "làm đúng hành động mà bộ đếm
