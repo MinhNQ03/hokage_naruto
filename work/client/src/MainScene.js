@@ -2970,7 +2970,7 @@ var BattlePassDevView = BaseLayer.extend({
             EventDispatcher.shared().removeListenerByDelgate(self,cmd);
             self._pending=false;
             if(pkgReader.getPkgError(pkg)){
-                self._message='Không thực hiện được. Vui lòng thử lại sau.';
+                self._message=(pkg.error && pkg.error.msg) || 'Không thực hiện được. Vui lòng thử lại sau.';
             }else{
                 self._data=pkg.data;
                 self._message='';
@@ -3029,11 +3029,17 @@ var BattlePassDevView = BaseLayer.extend({
             this.render();
             return;
         }
-        if(e&&(kind==='xp'?e.xp_uses:e.premium_uses)>0){
-            this.request('BattlePassRedeem',[kind]);
+        if(kind==='premium'){
+            this.request('BattlePassRedeem',['premium']);
             return;
         }
-        var popup=NumUnit.confirm('Chưa mua hoặc đã hết lượt sử dụng.\nVui lòng mua '+(kind==='xp'?'+500 EXP':'gói cao cấp')+' trên Discord.\nFull cấp 30 cần 8.700 EXP.',null,false);
+        if(e&&e.xp_uses<=0){
+            this._message='Hết lượt +500 EXP hôm nay ('+(e.xp_daily||3)+'/'+(e.xp_daily||3)+'). Quay lại sau 05:00.';
+            this.render();
+            return;
+        }
+        var self=this;
+        var popup=NumUnit.confirm('Tốn '+((e&&e.xp_cost)||300)+' Kim cương để nhận +500 EXP?\nCòn '+(e?e.xp_uses:0)+' lượt hôm nay.',function(){self.request('BattlePassRedeem',['xp']);},true);
         popup.setLocalZOrder(10000);
     },
     btn:function(parent,kind,label,x,y,w,h,fn,opts){
@@ -3142,9 +3148,9 @@ var BattlePassDevView = BaseLayer.extend({
         this.text(root,level>=30?'CẤP TỐI ĐA':(xp%xpPerLevel)+' / '+xpPerLevel+' EXP',lx,250,11,muted);
 
         // Left Action Buttons: Authentic Cyan Chakra & Gold Bezel Buttons
-        this.btn(root,'blue','+500 EXP'+(data&&data.entitlements?' ('+data.entitlements.xp_uses+' lượt)':''),lx,208,145,46,function(){this.purchase('xp');},{fontSize:13,stroke:[10,45,80]});
+        this.btn(root,'blue',data&&data.entitlements?'+500 EXP · '+((data.entitlements&&data.entitlements.xp_cost)||300)+' KC ('+data.entitlements.xp_uses+'/'+(data.entitlements.xp_daily||3)+')':'+500 EXP',lx,208,145,46,function(){this.purchase('xp');},{fontSize:(data&&data.entitlements?11:13),stroke:[10,45,80]});
         this.btn(root,'gold',data&&data.premium?'ĐÃ MỞ CAO CẤP':'Mở Gói Cao Cấp',lx,158,165,50,function(){this.purchase('premium');},{fontSize:15,stroke:[70,20,10]});
-        this.text(root,'FULL CẤP 30: 8.700 EXP',lx,124,10,muted);
+        this.text(root,(data&&data.premium)?'FULL CẤP 30: 8.700 EXP':'Cần Thẻ tháng vàng để mở Cao cấp',lx,124,10,muted);
 
         // ==========================================
         // RIGHT CONTAINER: Rewards Track or Missions
@@ -3310,7 +3316,7 @@ var BattlePassDevView = BaseLayer.extend({
         }
 
         // Bottom Action Bar: Info + Refresh Button
-        this.text(root,'Reset 00:00 hàng ngày (giờ VN)  ·  Cuộn để xem toàn bộ nhiệm vụ',335,86,12,[210,185,155],'left');
+        this.text(root,'Reset 05:00 hàng ngày (giờ VN)  ·  Cuộn để xem toàn bộ nhiệm vụ',335,86,12,[210,185,155],'left');
         this.btn(root,'blue','Làm mới',1010,86,115,42,function(){this.request('BattlePassInfo',[]);},{fontSize:14,stroke:[10,45,80]});
     },
     onExit:function(){
