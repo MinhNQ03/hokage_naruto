@@ -124,7 +124,9 @@ const overridesOf = (ws) => (ws.messages || []).filter((m) => m.func_name === "G
     H.check("(4) nhận thư quà của gói thẻ -> không lỗi", !read.error, JSON.stringify(read.error || "").slice(0, 160));
     const a1 = await attrOf(p.ws);
     const b1 = await bagOf(p.ws);
-    H.check("(4) thẻ +5 ngày theo quà ĐÃ SỬA (config cũ 30 ngày)", Number(a1.card_time) - Number(before.card_time) === 5 * 86400,
+    // J151: card_time giờ là HẠN TUYỆT ĐỐI (= max(now, hạn cũ) + số ngày), không còn là số ngày cộng dồn.
+    H.check("(4) thẻ +5 ngày theo quà ĐÃ SỬA (config cũ 30 ngày)",
+      Math.abs(Number(a1.card_time) - (Math.floor(Date.now() / 1000) + 5 * 86400)) <= 120,
       before.card_time + " -> " + a1.card_time);
     H.check("(4) vật phẩm 10 ×7 vào túi", itemAmount(b1, 10) - itemAmount(bagBefore, 10) === 7,
       itemAmount(bagBefore, 10) + " -> " + itemAmount(b1, 10));

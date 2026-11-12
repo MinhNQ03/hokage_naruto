@@ -17,6 +17,7 @@ const { E } = require("../errors");
 
 const S = require("../state");
 const GOODS = require("../goods_override"); // J147: quà gói/thẻ đã ghi đè (admin sửa)
+const CARD = require("../cards"); // J151: thẻ (hạn + khoá playerInfo) — một nguồn
 // Bộ đếm Cứ Điểm trong ngày (DUG_COUNT / PLUNDER_COUNT) — một chỗ giữ luật ở mineral_state.js.
 const MINERAL = require("../mineral_state");
 // Lượt/ngày + mốc hồi của ải Săn Bắt / Thí Luyện (một chỗ: server/special_fight.js).
@@ -167,6 +168,10 @@ function dailyCount() {
   // như mock cũ — nhờ vậy tài khoản mới vào 0/mục tiêu và mỗi hành động đúng làm tiến độ +1.
   const st = S.getState();
   SIDE.resetIfDue(st, NOW());
+  // J151: thẻ THẬT của người chơi. Trước đây chỉ hồ sơ ADMIN mới có khoá thẻ, nên người mua thẻ xong
+  // không thấy dòng thẻ trong Nhiệm vụ ngày (MissionMain.js:52-53,61-95) và Shop không có hạn
+  // (ShopStoneItemRender.js:5-10). ADMIN vẫn giữ nhánh giả lập phía trên, không đổi.
+  if (!S.ADMIN) Object.assign(out, CARD.dailyKeys(st, NOW()));
   const prog = SIDE.dailyProgress(st);
   const done = SIDE.dailyDone(st);
   const windows = SIDE.dailyWindows(st);
@@ -470,6 +475,13 @@ module.exports = {
       return {};
     }
     if (done[type]) return E.taskClaimed();
+    // J151: dòng quà của THẺ (task_type 0/1/19/21/23) chỉ nhận được khi ĐANG có thẻ. Trước đây
+    // `amount` của các dòng này = 0 nên kiểm tiến độ bên dưới luôn đạt ⇒ ai cũng nhận 6.000 KC +
+    // 10tr vàng/ngày dù chưa từng mua thẻ (ConfigData daily_task + docs/game_spec/nhiem_vu_ngay.md).
+    const cardType = CARD.typeOfTask(type);
+    if (cardType && !CARD.active(st, cardType, NOW())) {
+      return E.invalidMsg("Bạn chưa có " + (t.name || "thẻ") + " hoặc thẻ đã hết hạn");
+    }
     // Type 13 (thẻ càn quét) chỉ mở cho tài khoản VIP (MissionMain.js:96-101, Mission.getReach:13).
     if (type === 13 && !(Number(S.attr.vip_lv) > 0)) return E.noVip(1);
     if (type !== 13 && (Number(SIDE.dailyProgress(st)[type]) || 0) < (Number(t.amount) || 0)) {

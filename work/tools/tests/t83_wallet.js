@@ -175,9 +175,12 @@ const contentOf = (p) => "NR" + p.characterId + " " + p.username + " S1";
     H.check("(7) đủ tiền mua thẻ 3101: paid 1, ví còn 120$ (240 - 120)",
       !buy.error && buy.data && Number(buy.data.paid) === 1 && Number(buy.data.balance) === 120,
       JSON.stringify(buy.error || buy.data));
-    H.check("(7) quà thẻ = đúng goods_drop của 3101 (type 11, 30 ngày)",
-      buy.data && Array.isArray(buy.data.rewards) && buy.data.rewards.length === 1 &&
-      Number(buy.data.rewards[0].type) === 11 && Number(buy.data.rewards[0].amount) === 30,
+    // J151: thẻ trao thêm KC = first_buy_extra_stone — ĐÚNG số client hiện "Nhận ngay"
+    // (ShopStoneItemRender.js:19-20), nên 3101 = 30 ngày + 6.000 KC.
+    H.check("(7) quà thẻ = đúng goods_drop của 3101 (30 ngày) + 6.000 KC client hiện",
+      buy.data && Array.isArray(buy.data.rewards) && buy.data.rewards.length === 2 &&
+      Number(buy.data.rewards[0].type) === 11 && Number(buy.data.rewards[0].amount) === 30 &&
+      Number(buy.data.rewards[1].type) === 5 && Number(buy.data.rewards[1].amount) === 6000,
       JSON.stringify(buy.data && buy.data.rewards));
     const push = await H.waitFor((x) => x.func_name === "PlayerAttr" && x.data && Number(x.data.card_time) >= 30 * 86400,
       "push PlayerAttr card_time", 5000, p.ws);

@@ -14,6 +14,7 @@ const { pool } = require("./db/config");
 const S = require("./state");
 const GIFTS = require("./recharge_gifts");
 const OV = require("./goods_override"); // J147: ghi đè tên/quà gói (bảng goods_override)
+const CARD = require("./cards"); // J151: thẻ — hạn + khoá playerInfo (một nguồn)
 const E = require("./errors").E;
 
 const RATE_VND = 1000;
@@ -79,6 +80,15 @@ function cardBoughtThisMonth(st, goodsId, now) {
   const month = monthVN(now);
   const id = Number(goodsId);
   return log.some((e) => n(e && e.goods_id) === id && monthVN(e.t) === month);
+}
+
+// Đã mua goods `goodsId` lần nào chưa (mọi thời gian) — client dùng để tắt bonus lần đầu
+// (ShopStone.js:107-113 `PLAYER_GOODS_COUNT_ID_<id>`; ShopStoneItemRender.js:17-20 `bought`).
+function boughtEver(st, goodsId) {
+  const w = walletOf(st, false);
+  const log = Array.isArray(w && w.log) ? w.log : [];
+  const id = Number(goodsId);
+  return log.some((e) => n(e && e.goods_id) === id && String(e.kind) === "buy");
 }
 
 // ---------- giá ----------
@@ -164,16 +174,25 @@ function qrUrl(cfg, needVnd, content) {
 }
 
 // ---------- trao quà gói (dùng chung bảng goods_drop, không chép số) ----------
-function rewardsOf(goodsId) {
-  return dropRows(goodsId).filter((r) => r.amount || r.type === 14)
+function rewardsOf(goodsId, st) {
+  const rows = dropRows(goodsId);
+  const out = rows.filter((r) => r.amount || r.type === 14)
     .map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount }));
+  // J151 "số hiện = số nhận" (client là chuẩn, ShopStoneItemRender.js:19-20):
+  //   · THẺ hiện first_buy_extra_stone là KC "Nhận ngay" — LUÔN trao (không phụ thuộc lần đầu);
+  //   · gói thường hiện amount (đã có trong goods_drop) + first_buy_extra_stone khi CHƯA mua lần nào.
+  const first = rows.reduce((a, r) => a + n(r.first_buy_extra_stone), 0);
+  if (first && (CARD.typeOfGoods(goodsId) || !boughtEver(st, goodsId))) {
+    out.push({ type: 5, item_id: 0, amount: first }); // 5 = kim cương (KC) theo ActiveItem
+  }
+  return out;
 }
 
 // Trao quà vào state: kim cương cộng thẳng; thẻ (11/12/16/17 = số NGÀY, 14 = trọn đời) cộng vào
 // card_time/is_card_forever — đúng hai trường client đọc (baseModel/Player.js:37-38); vật phẩm thì
 // vào túi. Trả lại danh sách quà đã trao cho reply CreateOrder.
 function grantToState(st, goodsId) {
-  const rewards = rewardsOf(goodsId);
+  const rewards = rewardsOf(goodsId, st);
   // J147: quy tắc trao (kim cương / số ngày thẻ / thẻ trọn đời / vật phẩm) chuyển sang
   // goods_override.applyDrops để admin Cấp tay + quà ngày của thẻ dùng CHUNG một bản, không chép lại.
   OV.applyDrops(st, rewards);
@@ -259,5 +278,5 @@ module.exports = {
   RATE_VND, RATE_USD, CARD_VND, CARD_IDS, STATE_SERVER, STATE_NAME, DEFAULT_BANK,
   round2, usdCents, monthVN, walletOf, balanceOf, centsOf, setCents, cardBoughtThisMonth,
   priceOf, needVndOf, readCfg, loadCfg, cfgNow, cfgOf, contentOf, qrUrl, rateText,
-  rewardsOf, grantToState, recordOrder, notePaid, prepare, createOrder, walletInfo,
+  rewardsOf, boughtEver, grantToState, recordOrder, notePaid, prepare, createOrder, walletInfo,
 };

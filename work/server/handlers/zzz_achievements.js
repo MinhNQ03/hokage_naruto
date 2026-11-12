@@ -64,6 +64,9 @@ module.exports = {
     const playerInfo = { PLAYER_ACHIEVEMENT_0: 0 };
     for (const id of Object.keys(claimed())) playerInfo["PLAYER_ACHIEVEMENT_" + id] = 1;
     playerInfo.ARENA_BEAST_RANK = Number(S.arena.best_rank) || 0;
+    // J151: file này nạp SAU z_seed_shop.js nên ServerInfo ở đây là bản CHẠY THẬT (loader last-wins) —
+    // phải trả cùng khoá thẻ, nếu không Shop/Nhiệm vụ ngày không thấy hạn thẻ của người chơi.
+    Object.assign(playerInfo, require("../cards").serverInfoKeys(S.getState()));
     return { playerInfo, serverInfo: { id: Number(S.server_id) || 1, name: "S1 Làng Lá" } };
   },
 };

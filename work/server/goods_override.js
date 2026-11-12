@@ -10,6 +10,7 @@
 // để mọi đường trao dùng chung một bản, không có bản thứ hai lệch nhau.
 const { pool } = require("./db/config");
 const S = require("./state");
+const CARD = require("./cards"); // J151: hạn thẻ tính ở MỘT chỗ (cards.grant)
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const day = 86400;
@@ -97,8 +98,11 @@ function applyDrops(st, rewards) {
     const amount = n(r.amount);
     if (r.type === 5) { st.attr.stone = n(st.attr.stone) + amount; p.push("stone"); }
     else if (r.type === 11 || r.type === 12 || r.type === 16 || r.type === 17) {
-      st.attr.card_time = n(st.attr.card_time) + amount * day; p.push("card_time");
-    } else if (r.type === 14) { st.attr.is_card_forever = 1; p.push("is_card_forever"); }
+      // J151: hạn = max(now, end) + ngày×86400. Trước đây cộng dồn từ 0 nên hạn ra năm 1970 và CẢ
+      // 5 thẻ dùng CHUNG card_time. Luật + bảng goods→type nằm ở server/cards.js (một nguồn).
+      if (amount > 0) CARD.grant(st, r.type, amount);
+      p.push("card_time");
+    } else if (r.type === 14) { CARD.grant(st, 14, 0); p.push("is_card_forever"); }
     else if ((r.type === 1 || r.type === 15) && n(r.item_id)) { S.addItem(n(r.item_id), amount); p.push("item"); }
   }
   if (p.length && st.push) st.push("PlayerAttr", st.attr); // client cập nhật ngay

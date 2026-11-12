@@ -16,6 +16,7 @@ function charge(priceType, price) {
 }
 const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const S = require("../state"); // staminaNow(): hồi thể lực thật theo INTERVAL_SP (#40)
+const CARD = require("../cards"); // J151: khoá thẻ cho ServerInfo.playerInfo
 const { E } = require("../errors");
 
 module.exports = {
@@ -50,7 +51,16 @@ module.exports = {
   GetAllEvents: () => ({ events: [], key: "", process_list: [], value: "" }),
   GetAllEventsProcess: () => ({ key: "", process_list: [], value: "" }),
 
-  ServerInfo: () => ({ playerInfo: {}, serverInfo: { id: 1, name: "S1 Làng Lá" } }),
+  // J151: `playerInfo` phải có khoá THẺ + PLAYER_GOODS_COUNT_ID_<id> — Shop/DropMenu đọc thẳng
+  // (ShopStone.js:107-163, DropMenu.js:419-446), trước đây rỗng nên thẻ đã mua không có hạn và gói
+  // đã mua vẫn hiện bonus lần đầu.
+  ServerInfo: () => {
+    const st = S.getState();
+    return {
+      playerInfo: CARD.serverInfoKeys(st, Math.floor(Date.now() / 1000)),
+      serverInfo: { id: 1, name: "S1 Làng Lá" },
+    };
+  },
 
   BeastInfo: () => ({
     Beasts: CONFIG.beast.filter((b) => b.level === 1).reduce((acc, b) => {
