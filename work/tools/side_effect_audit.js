@@ -264,7 +264,7 @@ const CASES = {
     const foe = await ARENA.foeId((cmd, params) => c.ask(cmd, params));
     return run(c, "ArenaFight", [foe, 1, "", "", 1]);
   },
-  // T156: id 9101 = vòng VÀNG (kind 4002) ⇒ types 19 KHÔNG đổi; vòng Medal (kind 4004) mới cộng types 19.
+  // T156b: id 9101 = vòng VÀNG (kind 4002, types 101) ⇒ types 19 +1 (mọi vòng quay tính).
   Lucky: async (c) => run(c, "Lucky", [9101, 1, 1]),
 
   AfterNinjaFight: async (c) => {

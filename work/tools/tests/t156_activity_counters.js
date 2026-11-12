@@ -28,17 +28,18 @@ const actOf = (cmd, params) => SIDE.resolve({ cmd, params }).activity || {};
 const wheelsOf = (kind) => ACT.ALL.filter((a) => Number(a.kind) === kind && Number(a.types) === 101).map((a) => a.id);
 const medal = wheelsOf(4004), gold = wheelsOf(4002), diamond = wheelsOf(4003);
 
-// ---------- (1) types 19: chỉ vòng Medal ----------
+// ---------- (1) types 19: CẢ 3 vòng quay (Medal/Vàng/KC), quay 10 = +10 ----------
 check(medal.length > 0, "events.json có vòng quay Medal (kind 4004, types 101): " + medal.join(","));
 check(gold.length > 0, "events.json có vòng quay Vàng (kind 4002, types 101): " + gold.join(","));
+check(diamond.length > 0, "events.json có vòng quay Kim cương (kind 4003, types 101): " + diamond.join(","));
+for (const id of gold.concat(diamond)) {
+  check((actOf("Lucky", [id, 1, 1])[19] || 0) === 1, "Lucky vòng Vàng/KC " + id + " quay 1 ⇒ types 19 +1");
+}
 for (const id of medal) {
-  check((actOf("Lucky", [id, 3, 1])[19] || 0) === 1, "Lucky vòng Medal " + id + " quay 1 ⇒ types 19 +1");
   check((actOf("Lucky", [id, 3, 10])[19] || 0) === 10, "Lucky vòng Medal " + id + " quay 10 ⇒ types 19 +10");
 }
-for (const id of gold.concat(diamond)) {
-  check(actOf("Lucky", [id, 1, 1])[19] === undefined, "Lucky vòng Vàng/KC " + id + " ⇒ types 19 KHÔNG đổi");
-}
-check(actOf("Lucky", [1, 1, 1])[19] === undefined, "Lucky id không phải sự kiện nào ⇒ types 19 KHÔNG đổi");
+check(actOf("Lucky", [1, 1, 1])[19] === undefined, "Lucky id không phải vòng quay ⇒ types 19 KHÔNG đổi");
+check(actOf("Lucky", [999999, 1, 1])[19] === undefined, "Lucky id lạ 999999 ⇒ types 19 KHÔNG đổi");
 
 // ---------- (2) types 18: DarkArenaFight ----------
 const dark = actOf("DarkArenaFight", [800001, 1]);
