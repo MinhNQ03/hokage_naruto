@@ -6,7 +6,7 @@
  "cond_fmt": "{v}",
  "label_fmt": "Spin {v} Roulette",
  "menu": "Daily",
- "content_note": "Quay ở vòng quay Medal (huân chương, vàng hay KC đều tính). Mỗi mốc nhận một lần.",
+ "content_note": "Quay ở vòng quay Medal, Vàng hoặc Kim cương (tab nào cũng tính). Mỗi mốc nhận một lần.",
  "tiers": [
   {
    "value": 2,
