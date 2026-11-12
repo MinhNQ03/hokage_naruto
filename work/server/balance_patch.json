@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "note": "T158 vá cân bằng tướng dùng chung: client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js.",
+  "skill": {
+    "30822": { "var_2_effect": 65, "start_rnd": 0, "cd_rnd": 4 },
+    "30823": { "var_3_effect": 65 },
+    "30832": { "start_rnd": 0, "cd_rnd": 3 },
+    "30833": { "var_2_effect": 65 },
+    "30834": {
+      "var_1_effect": 24,
+      "var_1_base": 0.115,
+      "var_1_inc": 0.015,
+      "var_2_effect": 63,
+      "var_2_base": 0.41,
+      "var_2_inc": 0.01,
+      "var_2_rat": 1
+    },
+    "30835": { "var_1_effect": 2 }
+  },
+  "hero_quality_mul": {
+    "10820": {
+      "hp": 1.1,
+      "hp_inc": 1.1,
+      "def": 1.1,
+      "def_inc": 1.1,
+      "mpdef": 1.1,
+      "mpdef_inc": 1.1
+    },
+    "10830": {
+      "hp": 1.2,
+      "hp_inc": 1.2,
+      "def": 1.4,
+      "def_inc": 1.4,
+      "mpdef": 1.4,
+      "mpdef_inc": 1.4
+    }
+  }
+}

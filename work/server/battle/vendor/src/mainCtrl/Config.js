@@ -5,6 +5,110 @@
  * Time: 下午1:48
  */
 
+/* T158 — VÁ CÂN BẰNG DÙNG CHUNG. Khối JSON giữa 2 dấu dưới đây do
+   `node work/tools/balance/sync_patch.js` ghi từ work/server/balance_patch.json (ĐỪNG sửa tay).
+   ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng sau chỉ sửa tệp vá rồi chạy sync. */
+/* BALANCE_PATCH_BEGIN */
+var BALANCE_PATCH = {
+    "version": 1,
+    "note": "T158 vá cân bằng tướng dùng chung: client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js.",
+    "skill": {
+        "30822": {
+            "var_2_effect": 65,
+            "start_rnd": 0,
+            "cd_rnd": 4
+        },
+        "30823": {
+            "var_3_effect": 65
+        },
+        "30832": {
+            "start_rnd": 0,
+            "cd_rnd": 3
+        },
+        "30833": {
+            "var_2_effect": 65
+        },
+        "30834": {
+            "var_1_effect": 24,
+            "var_1_base": 0.115,
+            "var_1_inc": 0.015,
+            "var_2_effect": 63,
+            "var_2_base": 0.41,
+            "var_2_inc": 0.01,
+            "var_2_rat": 1
+        },
+        "30835": {
+            "var_1_effect": 2
+        }
+    },
+    "hero_quality_mul": {
+        "10820": {
+            "hp": 1.1,
+            "hp_inc": 1.1,
+            "def": 1.1,
+            "def_inc": 1.1,
+            "mpdef": 1.1,
+            "mpdef_inc": 1.1
+        },
+        "10830": {
+            "hp": 1.2,
+            "hp_inc": 1.2,
+            "def": 1.4,
+            "def_inc": 1.4,
+            "mpdef": 1.4,
+            "mpdef_inc": 1.4
+        }
+    }
+};
+/* BALANCE_PATCH_END */
+
+// T158 — hàm thuần áp bản vá lên alldata vừa JSON.parse, GIỐNG HỆT work/server/balance_patch.js (ES5).
+// patch.skill[id] = ghi đè trường hàng bảng `skill`; patch.hero_quality_mul[hero_id] = nhân trường của MỌI
+// hàng `hero_quality` cùng hero_id. Id không tồn tại ⇒ bỏ qua + cảnh báo 1 dòng, không ném lỗi.
+function applyBalancePatch(alldata, patch) {
+    if (!alldata || !patch || typeof patch !== "object") return alldata;
+    var skipped = [];
+    var i, k, id, row, rows, byId, over, mul, seen;
+    // skill: ghi đè trường của hàng có id tương ứng.
+    if (patch.skill) {
+        rows = alldata.skill || [];
+        byId = {};
+        for (i = 0; i < rows.length; i++) byId[String(rows[i].id)] = rows[i];
+        for (id in patch.skill) {
+            if (!Object.prototype.hasOwnProperty.call(patch.skill, id)) continue;
+            row = byId[String(id)];
+            if (!row) { skipped.push("skill " + id); continue; }
+            over = patch.skill[id];
+            if (!over || typeof over !== "object") continue;
+            for (k in over) {
+                if (Object.prototype.hasOwnProperty.call(over, k)) row[k] = over[k];
+            }
+        }
+    }
+    // hero_quality: nhân trường của MỌI hàng cùng hero_id (mọi bậc phẩm).
+    if (patch.hero_quality_mul) {
+        rows = alldata.hero_quality || [];
+        seen = {};
+        for (i = 0; i < rows.length; i++) {
+            row = rows[i];
+            id = String(row.hero_id);
+            mul = patch.hero_quality_mul[id];
+            if (!mul || typeof mul !== "object") continue;
+            seen[id] = true;
+            for (k in mul) {
+                if (Object.prototype.hasOwnProperty.call(mul, k)) row[k] = Number(row[k]) * mul[k];
+            }
+        }
+        for (id in patch.hero_quality_mul) {
+            if (Object.prototype.hasOwnProperty.call(patch.hero_quality_mul, id) && !seen[id]) skipped.push("hero_quality " + id);
+        }
+    }
+    if (skipped.length && typeof console !== "undefined" && console.log) {
+        console.log("[balance_patch] bỏ qua id không có trong config: " + skipped.join(", "));
+    }
+    return alldata;
+}
+
 var Config = {
     responseData: null,
 
@@ -72,6 +176,13 @@ var Config = {
 
     initData: function(txt) {
         var alldata = JSON.parse(txt);
+
+        // T158: áp bản vá cân bằng dùng chung TRƯỚC khi dựng bảng tra. Thiếu/lỗi ⇒ bỏ qua, game chạy như cũ.
+        try {
+            if (typeof BALANCE_PATCH !== "undefined" && BALANCE_PATCH) applyBalancePatch(alldata, BALANCE_PATCH);
+        } catch (e) {
+            cc.log("BALANCE_PATCH lỗi, bỏ qua: " + e);
+        }
 
         cc.log("正在读取配置表【配置表版本：" + alldata["config_version"][0].version + "】");
 
