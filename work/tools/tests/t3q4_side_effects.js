@@ -117,7 +117,12 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
     "Hoạt động types 7 (đăng nhập tích luỹ): MỖI dòng = 1 ngày sau lần đăng nhập đầu (7D Login có " +
     ids7.length + " dòng: " + p7.join(",") + ")");
   const info0 = ((await s.ask("BattlePassInfo", [])).data) || {};
-  check(Number(info0.xp) === 0 && (info0.claims || []).length === 0, "battle pass: XP 0, chưa nhận cấp nào");
+  // T150: XP Battle Pass chỉ đến từ NHIỆM VỤ NGÀY, cộng lười trong chính handler Battle Pass
+  // (battle_pass.md "Nhiệm vụ ngày") — nên XP phải bằng đúng tổng XP các nhiệm vụ đã xong trong gói
+  // tin này, và chưa nhận cấp nào. Hành động chơi không tự cộng XP.
+  const missionXp0 = (info0.missions || []).filter((m) => m.completed).reduce((a, m) => a + Number(m.xp), 0);
+  check(Number(info0.xp) === missionXp0 && (info0.claims || []).length === 0,
+    "battle pass: XP = tổng XP nhiệm vụ ngày đã xong (" + missionXp0 + "), chưa nhận cấp nào");
 
   // ---------- 0b. Vòng quay: Hoạt động types 19 (+ tiêu vàng = types 6) ---------------------------
   // Giá một lượt tab VÀNG đọc từ server/data/lucky_wheels.json (J110: ảnh game gốc "Rút thưởng tốn:
@@ -413,8 +418,10 @@ const REWARD_ATTR = { 4: "gold", 5: "stone", 8: "sp" };
 
   // ---------- 17. Battle pass: không hành động nào ở trên đụng XP/claim (battle_pass.md) ------------
   const info1 = ((await s.ask("BattlePassInfo", [])).data) || {};
-  check(Number(info1.xp) === 0 && (info1.claims || []).length === 0,
-    "battle pass: 17 hành động trên KHÔNG đổi XP/claim (xp=" + info1.xp + ")");
+  const missionXp1 = (info1.missions || []).filter((m) => m.completed).reduce((a, m) => a + Number(m.xp), 0);
+  check(Number(info1.xp) === missionXp1 && (info1.claims || []).length === 0,
+    "battle pass: 17 hành động trên KHÔNG tự cộng XP (xp=" + info1.xp + " = tổng nhiệm vụ " + missionXp1 +
+    "), chưa nhận cấp nào");
 
   // ---------- 18. Bảng TABLE phủ đúng các lệnh đã kiểm (không có dòng chết) ----------------------
   const cmds = new Set(SIDE.TABLE.map((r) => r.cmd));

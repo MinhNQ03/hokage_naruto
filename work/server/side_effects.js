@@ -100,9 +100,9 @@ const TABLE = [
   // trường 2 lần" mà `ArenaFight` vốn tính MỌI lượt. Dòng cũ đặt `win: true` nên lượt thua (rất hay
   // gặp ở tầng cao) không được tính — cùng loại lỗi "làm đúng hành động mà bộ đếm đứng im".
   { cmd: "AfterNoEndTowerFight", key: "AfterNoEndTowerFight", daily: { 20: 1 }, why: "khiêu chiến một lượt Tháp vô tận (thắng hay thua)", src: "nhiem_vu_ngay.md type 20; daily_task type 20 intro \"Khiêu chiến Tháp vô tận 1 lần mỗi ngày\"" },
-  { cmd: "AfterSchoolFight", key: "AfterSchoolFight", win: true, activity: { 21: 1 }, why: "xong một khoá Học viện (đánh)", src: "hoat_dong.md types 21" },
-  { cmd: "CompleteSchoolWithoutFight", key: "CompleteSchoolWithoutFight", activity: { 21: 1 }, why: "xong một khoá Học viện (không đánh)", src: "hoat_dong.md types 21" },
-  { cmd: "SchoolSweep", key: "SchoolSweep", activity: { 21: 1 }, why: "xong một khoá Học viện (càn quét)", src: "hoat_dong.md types 21" },
+  { cmd: "AfterSchoolFight", key: "AfterSchoolFight", win: true, activity: { 21: 1 }, extraDaily: { school: 1 }, why: "xong một khoá Học viện (đánh)", src: "hoat_dong.md types 21; nhiệm vụ ngày Battle Pass \"Thí luyện Học viện\" (battle_pass.md)" },
+  { cmd: "CompleteSchoolWithoutFight", key: "CompleteSchoolWithoutFight", activity: { 21: 1 }, extraDaily: { school: 1 }, why: "xong một khoá Học viện (không đánh)", src: "hoat_dong.md types 21; nhiệm vụ ngày Battle Pass \"Thí luyện Học viện\" (battle_pass.md)" },
+  { cmd: "SchoolSweep", key: "SchoolSweep", activity: { 21: 1 }, extraDaily: { school: 1 }, why: "xong một khoá Học viện (càn quét)", src: "hoat_dong.md types 21; nhiệm vụ ngày Battle Pass \"Thí luyện Học viện\" (battle_pass.md)" },
 
   // --- ải / chế độ theo ải: task_type theo độ khó ---
   // Ải: mô tả trong config là "Vượt/Hoàn thành/Chinh phục …" ⇒ phải THẮNG mới tính. Hai dòng này
@@ -128,9 +128,15 @@ const TABLE = [
   { cmd: "SetHire", key: "SetHire", daily: { 15: 1 }, why: "cử một ninja tới trại lính đánh thuê của bang", src: "nhiem_vu_ngay.md type 15; Mission.js:86; zzz_guild_hires.js SetHire" },
 ];
 
-// Battle pass KHÔNG nằm trong bảng trên: tính năng dev-only, không có bảng config nào (battle_pass.md)
-// và đặc tả chốt "XP chỉ tăng bằng BattlePassRedeem", không liên kết nhiệm vụ/thành tựu/thư. Hành động
-// nào cũng KHÔNG được đụng tới XP/claim của battle pass — side_effect_audit kiểm đúng điều đó.
+// Battle pass vẫn KHÔNG có dòng nào trong bảng trên và mọi lệnh (kể cả BattlePassInfo/Claim/Redeem) KHÔNG
+// được ghi vào bp.xp/bp.claims: handler Battle Pass tự đọc bộ đếm ngày ở đây rồi cộng XP LƯỜI một
+// lần/ngày (battle_pass.md mục "Nhiệm vụ ngày"; battlepass_state.js). Ngoại lệ duy nhất nằm ở BA dòng
+// Học viện phía trên: `extraDaily: { school: 1 }` là bộ đếm ngày RIÊNG (ConfigData không có dòng
+// `daily_task` nào cho Học viện nên không dùng được task_type số) cho nhiệm vụ "Thí luyện Học viện".
+// Vì vậy nó được cộng vào `extra` chứ không vào `daily`: mọi khoá của `daily` phải là task_type số của
+// ConfigData và được đối chiếu với `PLAYER_DIALY_TASK_<type>` ở DailyInfo (side_effect_audit bung kỳ
+// vọng theo đúng các type đó). `advance()` vẫn cộng `extra` vào CÙNG bảng bộ đếm ngày, nên
+// `dailyProgress(st).school` là con số thật mà nhiệm vụ Battle Pass đọc.
 
 // ---------------------------------------------------------------------------------------------
 // Trạng thái theo nhân vật (nằm trong S.misc nên T5b lưu vào characters.data).
@@ -233,7 +239,7 @@ function staminaWindow(nowSec) {
 // ctx = {cmd, params, fight: {kind, chapterId, difficult} | null, goldSpent, stoneSpent}
 // ---------------------------------------------------------------------------------------------
 function resolve(ctx = {}) {
-  const bumped = { daily: {}, activity: {} };
+  const bumped = { daily: {}, activity: {}, extra: {} };
   const params = ctx.params;
   const win = Number((params || [])[1]) === 1 || (params || [])[1] === true;
 
@@ -253,6 +259,8 @@ function resolve(ctx = {}) {
     if (row.when && !row.when(params)) continue;
     if (row.win && !win) continue;
     if (row.daily) for (const [t, n] of Object.entries(row.daily)) add(bumped.daily, t, n);
+    // Bộ đếm ngày KHÔNG phải task_type (Thí luyện Học viện — `school`), xem chú thích cuối TABLE.
+    if (row.extraDaily) for (const [t, n] of Object.entries(row.extraDaily)) add(bumped.extra, t, n);
     if (row.activity) {
       for (const [t, n] of Object.entries(row.activity)) add(bumped.activity, t, typeof n === "function" ? n(params) : n);
     }
@@ -290,8 +298,9 @@ function advance(ctx = {}) {
   // Đăng nhập chỉ đếm một lần mỗi ngày (mở hai tab / đăng nhập lại không cộng thêm ngày): kiểm TRƯỚC
   // khi cộng, vì noteLoginDay có ghi trạng thái.
   const skipLogin = ctx.cmd === "Login" && !ACTIVITY.noteLoginDay(now, st);
-  const bumped = skipLogin ? { daily: {}, activity: {} } : resolve(ctx);
+  const bumped = skipLogin ? { daily: {}, activity: {}, extra: {} } : resolve(ctx);
   for (const [t, n] of Object.entries(bumped.daily)) addDaily(st, t, n);
+  for (const [t, n] of Object.entries(bumped.extra || {})) addDaily(st, t, n);
   for (const [t, n] of Object.entries(bumped.activity)) ACTIVITY.bumpType(t, n, st);
   return bumped;
 }
