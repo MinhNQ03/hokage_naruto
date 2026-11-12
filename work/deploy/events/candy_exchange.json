@@ -1,0 +1,272 @@
+{
+ "_doc": "Candy Exchange (người dùng 12/11: mỗi ninja CẢ 2 mốc 15→10 + 75→50; Tayuya/Asuma 10→10 + 50→50). Trả Kẹo 10210. Mảnh = hồn: Guren 20730, Kurotsuchi 20720, Chojuro 20690, Yagura 20680, Chiyo 20670, Nohara Rin 20650, Yamato 20620, Kurenai 20640, Black Zetsu 20560, Mu 20600, Tayuya 20590, Asuma 20550; Huân Chương 10050.",
+ "kind": 180,
+ "base_id": 180101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,10210,{v}",
+ "label_fmt": "{v} Candy Exchange",
+ "menu": "Candy Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 50,
+   "label": "50 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 500
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20730,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20730,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20720,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20720,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20690,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20690,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20680,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20680,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20670,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20670,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20650,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20650,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20620,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20620,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20640,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20640,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20560,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20560,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 15,
+   "label": "15 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20600,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 75,
+   "label": "75 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20600,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "label": "10 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20590,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20590,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "label": "10 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20550,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 20550,
+     "amount": 50
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "label": "10 Candy Exchange",
+   "rewards": [
+    {
+     "item_id": 10050,
+     "amount": 100
+    }
+   ]
+  }
+ ]
+}

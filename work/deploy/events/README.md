@@ -18,3 +18,4 @@ Mẫu: `free_stamina.json` — mua thể lực (types 16, điều kiện `"<số
 - Phúc Lợi Ngày (12/11): `daily_spin` (types 19, cả 3 vòng quay Medal/Vàng/KC = sự kiện types 101 — T156b; thay TOÀN BỘ Daily kind 1000), `gold_spent` (6), `diamond_spent` (5), `arena_battle` (12), `ninjutsu_training` (21), `shadow_arena` (18 — đếm DarkArenaFight, T156), `free_stamina` (16). base_id = kind×1000+101 (id MỚI: không dính cờ "đã nhận" của mốc cũ cùng tuần).
 - Đổi Thưởng (12/11): `stamp_exchange` (kind 140, trả Tem), `doll_exchange` (150, Búp bê), `medal_exchange` (170, Huân Chương) — types 15, `cond_fmt` "99999;0;1,<id>,{v}" = 99999 lượt, giá {v}.
 - `spin_exchange` (kind 220, 54 mục): mỗi mốc khai `cond`/`label` riêng vì mỗi mục trả một món khác (hồn ↔ hồn Shukaku Gaara, di vật nguyên = trang bị type 2, mảnh, Bí đỏ/Medal/Kẹo/Búp bê/Tem).
+- `candy_exchange` (kind 180, 26 mục, trả Kẹo): mỗi ninja 15→10 + 75→50, Tayuya/Asuma 10→10 + 50→50, 50→500 HC, 10→100 HC.
