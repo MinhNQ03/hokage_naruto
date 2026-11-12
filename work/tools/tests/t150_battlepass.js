@@ -78,8 +78,8 @@ check(Number(d0.entitlements.xp_uses) === 3 && Number(d0.entitlements.xp_daily) 
   Number(d0.entitlements.xp_cost) === 300 && Number(d0.entitlements.premium_uses) === 0,
   "A8: entitlements: 3 lượt/ngày, 300 KC/lượt, chưa có thẻ tháng vàng thì premium_uses=0",
   JSON.stringify(d0.entitlements));
-check(Math.abs(Number(d0.season.end) - (NOW() + 30 * DAY)) < 120,
-  "A9: mùa 30 ngày tính từ lần mở đầu tiên", "end-now=" + (Number(d0.season.end) - NOW()));
+check(Math.abs(Number(d0.season.end) - (NOW() + 30 * DAY) * 1000) < 120000,
+  "A9: mùa 30 ngày tính từ lần mở đầu tiên", "end-now(ms)=" + (Number(d0.season.end) - NOW() * 1000));
 
 // ============================================================ B. Nhận thưởng: số trong túi == số hiện ra
 bpOf().xp = BP.XP_MAX; // đủ 30 cấp để nhận được mọi dòng
@@ -141,8 +141,10 @@ check(Number(dCard.entitlements.premium_uses) === 1 && Number(dCard.entitlements
   "C4: có thẻ còn hạn -> entitlements.premium_uses=1 + gold_card_end", JSON.stringify(dCard.entitlements));
 r = redeem("premium");
 check(!r.error && Number(r.premium) === 1, "C5: có thẻ còn hạn -> mở được Cao cấp", JSON.stringify(r.error || {}));
-check(Math.abs(Number(r.season.end) - (NOW() + 30 * DAY)) < 120,
-  "C6: mở cao cấp đặt mùa mới 30 ngày (giữ tiến độ)", "end-now=" + (Number(r.season.end) - NOW()));
+check(Math.abs(Number(r.season.end) - (NOW() + 30 * DAY) * 1000) < 120000,
+  "C6: mở cao cấp đặt mùa mới 30 ngày (giữ tiến độ)", "end-now(ms)=" + (Number(r.season.end) - NOW() * 1000));
+check(Math.ceil((Number(r.season.end) - Number(r.now)) / 86400000) === 30,
+  "C6b: client đọc ms -> hạn mùa CÒN 30 NGÀY (T150)", "còn=" + Math.ceil((Number(r.season.end) - Number(r.now)) / 86400000) + " ngày");
 check(Number(r.xp) === 40 && Number(r.level) === 1, "C7: mở cao cấp KHÔNG reset XP", "xp=" + r.xp + " (mùa trước end=" + seasonBefore + ")");
 r = redeem("premium");
 check(!!r.error, "C8: đã cao cấp rồi -> từ chối, không trừ gì thêm", JSON.stringify(r.error || {}));
@@ -219,8 +221,8 @@ const dF = info();
 check(Number(dF.xp) === 40 && Number(dF.level) === 1, "F1: hết mùa -> xoá XP (chỉ còn nhiệm vụ mở BP)", "xp=" + dF.xp);
 check(Number(dF.premium) === 0 && (dF.claims || []).length === 0, "F2: hết mùa -> xoá premium + claim",
   "premium=" + dF.premium + " claims=" + (dF.claims || []).length);
-check(Math.abs(Number(dF.season.end) - (NOW() + 30 * DAY)) < 120, "F3: mở mùa mới 30 ngày",
-  "end-now=" + (Number(dF.season.end) - NOW()));
+check(Math.abs(Number(dF.season.end) - (NOW() + 30 * DAY) * 1000) < 120000, "F3: mở mùa mới 30 ngày",
+  "end-now(ms)=" + (Number(dF.season.end) - NOW() * 1000));
 check(bpOf().mission_done.length === 1 && bpOf().mission_done[0] === 1,
   "F4: nhiệm vụ ngày của mùa mới làm lại từ đầu", JSON.stringify(bpOf().mission_done));
 

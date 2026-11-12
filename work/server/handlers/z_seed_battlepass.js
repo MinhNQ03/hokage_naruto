@@ -91,8 +91,8 @@ function view(c) {
     level: BP.levelOf(c.bp),
     xp: Number(c.bp.xp) || 0,
     premium: Number(c.bp.premium) || 0,
-    now: c.now,
-    season: { xpPerLevel: BP.XP_PER_LEVEL, end: Number(c.bp.season_end) || 0 },
+    now: c.now * 1000,   // client MainScene tính ngày còn lại theo MILI-GIÂY (T150)
+    season: { xpPerLevel: BP.XP_PER_LEVEL, end: (Number(c.bp.season_end) || 0) * 1000 },
     entitlements: {
       xp_uses: BP.xpLeft(c.bp, c.day), xp_daily: BP.XP_DAILY, xp_cost: BP.XP_COST, xp_gain: BP.XP_GAIN,
       premium_uses: gold > c.now ? 1 : 0, gold_card_end: gold,
