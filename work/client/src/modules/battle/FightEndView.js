@@ -266,7 +266,8 @@ var FightEndView = BaseLayer.extend({
         if (typeof GameGuideStep === "undefined" || GameGuideStep < 12) {
             NextStage.auto = false; NextStage.run = false;
             // Báo người chơi vì sao chưa có nút (người dùng 12/11) — cùng chỗ/kiểu chữ với _autoTip bên dưới.
-            NumUnit.initLabel(this._size.width - 60, this._size.height - 120, this, 22, "Hoàn thành hướng dẫn tân thủ để mở Ải tiếp / Auto ải", cc.color.YELLOW, null, 0, 0, 1);
+            var tip = NumUnit.initLabel(this._size.width - 245, this._size.height - 120, this, 22, "Hoàn thành hướng dẫn tân thủ\nđể mở Ải tiếp / Auto ải", cc.color.YELLOW, null, 0, 0);
+            tip.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
             return;
         }
         var nx = NextStage.find(this.chapter_id);
