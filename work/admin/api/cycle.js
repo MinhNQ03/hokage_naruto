@@ -186,7 +186,6 @@ async function writeEvents(ctx) {
     seenKind.add(k);
     const old = oldWinFrom.get(k);
     if (!old) return;
-    if (Number(e.from) === old.from) return;                 // chỉ đổi `to` ⇒ không reset chu kỳ
     if ((Number(SCHEMA.windowOf(e, nowSec).from) || 0) > old.win) shiftedKinds.push(k);
   });
   if (shiftedKinds.length && ctx.body.confirm_new_cycle !== true) {

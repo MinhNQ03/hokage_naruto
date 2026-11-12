@@ -1208,7 +1208,7 @@ async function pageCycle(meta) {
       if (!Number.isFinite(k) || seen.has(k)) return;
       seen.add(k);
       const o = oldBy.get(k);
-      if (!o || Number(o.from) === Number(e.from)) return;
+      if (!o) return;
       if ((Number(cycWindow(e, now).from) || 0) > (Number(cycWindow(o, now).from) || 0)) hit.push(k);
     });
     return hit;

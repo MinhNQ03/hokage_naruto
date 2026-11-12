@@ -208,6 +208,25 @@ async function grant20(characterId) {
       !claim3.error && (await stoneOf(player.ws)) - s3 === 300,
       JSON.stringify(claim3.error || ("KC " + s3 + "→" + (await stoneOf(player.ws)))));
 
+    // ================= (g) cùng from, chỉ đổi `to` làm độ dài chu kỳ đổi ⇒ cửa sổ đang chạy có thể nhảy sang sau =================
+    // Số: F = bây giờ − 10 ngày. Cũ: chu kỳ 7 ngày ⇒ cửa sổ đang chạy bắt đầu F+7d. Mới: chu kỳ 3 ngày ⇒ F+9d (> F+7d) ⇒ 409.
+    const nowG = Math.floor(Date.now() / 1000);
+    const F = nowG - 10 * DAY;
+    const body6 = clone(body5);
+    for (const e of body6) if (Number(e.kind) === K3) { e.from = F; e.to = F + 7 * DAY - 60; }
+    const rg0 = await postEvents(body6, { confirm_new_cycle: true });
+    H.check("(g) chuẩn bị: K3 đặt from = bây giờ − 10 ngày, chu kỳ 7 ngày ⇒ 200", rg0.status === 200, "HTTP " + rg0.status + " " + rsOf(rg0));
+    const body7 = clone(body6);
+    for (const e of body7) if (Number(e.kind) === K3) e.to = Number(e.from) + 3 * DAY - 60;   // from giữ nguyên, chỉ đổi to
+    const wOld = SCHEMA.windowOf(body6.find((e) => Number(e.kind) === K3), nowG).from;
+    const wNew = SCHEMA.windowOf(body7.find((e) => Number(e.kind) === K3), nowG).from;
+    console.log("(g) windowOf.from cũ = F+" + (wOld - F) / DAY + "d, mới = F+" + (wNew - F) / DAY + "d");
+    const rg1 = await postEvents(body7);
+    H.check("(g) cùng from, đổi to 7→3 ngày làm windowOf.from tăng (F+7d → F+9d) ⇒ 409 thiếu confirm_new_cycle",
+      wNew > wOld && rg1.status === 409 && /confirm_new_cycle/.test(rsOf(rg1)), "HTTP " + rg1.status + " " + rsOf(rg1));
+    const rg2 = await postEvents(body7, { confirm_new_cycle: true });
+    H.check("(g) có confirm_new_cycle: true ⇒ 200", rg2.status === 200, "HTTP " + rg2.status + " " + rsOf(rg2));
+
     // ================= (f) tĩnh: trang Chu kỳ sửa thời gian ở MỘT chỗ / kind =================
     const src = fs.readFileSync(T7B, "utf8");
     H.check("(f) t7b.js có khối \"Thời gian sự kiện\" riêng cho từng kind (data-kt + kt-cycle/kt-from/kt-to)",
