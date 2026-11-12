@@ -33,6 +33,8 @@ function accountRow(r) {
     // "apk01test" và "apk01test\n" không được trông y hệt nhau trong danh sách.
     username_display: accountName.display(r.username),
     username_odd: accountName.isOdd(r.username),
+    // T153: tài khoản TESTER được vào server đóng/bảo trì/ẩn; trang tài khoản hiện nút bật/tắt.
+    is_tester: !!r.is_tester,
     created_at: r.created_at,
     last_login_at: r.last_login_at,
     last_ip: r.last_ip,
@@ -68,7 +70,7 @@ async function search(ctx) {
                       AND (c.name ILIKE $1 OR c.id::text = $3)))`;
   const { rows } = await pool.query(
     `SELECT a.id, a.username, a.created_at, a.last_login_at, a.last_ip, a.banned_until, a.ban_reason,
-            a.deleted_at, a.deleted_by, a.delete_reason
+            a.deleted_at, a.deleted_by, a.delete_reason, a.is_tester
        FROM accounts a
       WHERE ${where}
       ORDER BY a.id DESC
@@ -85,7 +87,7 @@ async function detail(ctx) {
   const id = Number(ctx.params[0]);
   const { rows } = await pool.query(
     `SELECT id, username, created_at, last_login_at, last_ip, banned_until, ban_reason,
-            deleted_at, deleted_by, delete_reason
+            deleted_at, deleted_by, delete_reason, is_tester
        FROM accounts WHERE id = $1`,
     [id]
   );
@@ -151,6 +153,30 @@ async function unban(ctx) {
     });
     await notify(client, { type: "account_unban", account: id });
     return { audit, account: { id, username: rows[0].username, banned_until: null, ban_reason: null } };
+  });
+}
+
+// T153: bật/tắt cờ TESTER (vai trò gm). value phải là boolean thật, lý do ≥ 3 ký tự, ghi nhật ký GM.
+// Chỉ đổi cờ trong DB: phiên đang online nhận cờ ở lần Login kế tiếp (index.js) — không ngắt ai.
+async function tester(ctx) {
+  const id = Number(ctx.params[0]);
+  const value = ctx.body && ctx.body.value;
+  if (typeof value !== "boolean") throw httpError(400, "value phải là true hoặc false");
+  const reason = bodyText(ctx.body, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Phải nhập lý do bật/tắt tester (ít nhất 3 ký tự)");
+  return tx(async (client) => {
+    const { rows } = await client.query(
+      "SELECT id, username, is_tester FROM accounts WHERE id = $1 FOR UPDATE", [id]);
+    if (!rows.length) throw httpError(404, "Không tìm thấy tài khoản");
+    const before = { is_tester: !!rows[0].is_tester };
+    const upd = await client.query(
+      "UPDATE accounts SET is_tester = $2 WHERE id = $1 RETURNING is_tester", [id, value]);
+    const after = { is_tester: !!upd.rows[0].is_tester };
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "account_tester", targetType: "account", targetId: id,
+      before, after, reason,
+    });
+    return { audit, account: { id, username: rows[0].username, is_tester: after.is_tester } };
   });
 }
 
@@ -406,6 +432,6 @@ async function hardDelete(ctx) {
 }
 
 module.exports = {
-  search, detail, ban, unban, resetPassword, softDelete, restore, hardDelete, hardDeleteAccount,
+  search, detail, ban, unban, tester, resetPassword, softDelete, restore, hardDelete, hardDeleteAccount,
   accountRow, MAX_BAN_DAYS, RESTORE_DAYS,
 };

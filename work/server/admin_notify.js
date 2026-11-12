@@ -353,6 +353,8 @@ function kickAll(msg) {
   let kicked = 0;
   for (const set of sockets.values()) {
     for (const ws of set) {
+      // T153: tài khoản TESTER phải CÒN kết nối sau bảo trì toàn bộ để kiểm server trước khi mở.
+      if (ws._isTester) continue;
       try {
         ws.send(JSON.stringify({ func_name: "Login", error: { code: 7, msg }, data: {} }));
         setTimeout(() => { try { ws.close(); } catch (e) { /* đã đóng */ } }, 100);
@@ -363,13 +365,25 @@ function kickAll(msg) {
   return kicked;
 }
 
+// Nhân vật có ít nhất MỘT socket KHÔNG phải tester — chỉ những nhân vật này mới bị ngắt (và mới cần chờ
+// đóng) khi bảo trì toàn bộ. Tester sống ở nhân vật nào thì nhân vật đó không nằm trong danh sách chờ.
+function kickableCharacterIds() {
+  const ids = [];
+  for (const [charId, set] of sockets) {
+    for (const ws of set) {
+      if (!ws._isTester) { ids.push(charId); break; }
+    }
+  }
+  return ids;
+}
+
 // Bảo trì toàn bộ: THỨ TỰ bắt buộc — ghi xong dữ liệu đã trả lời TRƯỚC khi ngắt (người chơi vừa nhận
 // quà/bấm lệnh phải còn sau khi console bảo trì), rồi mới gửi Login lỗi 7 + đóng socket, rồi chờ những
 // lần ghi "Disconnect" (xoá cờ tạm) của chính các socket vừa đóng xong. Không mất tiến trình.
 async function onMaintenanceKick(ev) {
   const notice = String((ev && ev.notice) || "").slice(0, 300) || "Máy chủ đang bảo trì";
   const flushed = await persist.flush(15000).catch(() => false);
-  const ids = Array.from(sockets.keys());
+  const ids = kickableCharacterIds();
   const kicked = kickAll(notice);
   const quiet = ids.length ? await waitSocketsClosed(ids, 8000) : true;
   await persist.flush(15000).catch(() => false);
@@ -514,6 +528,8 @@ function onServerStatus(ev) {
   const pkg = { func_name: "Lantern", data: { lantern: {
     id: 0, type: 1, msg, params: [], from: nowSec, to: nowSec + 3600, interval: 10 } } };
   let sent = 0;
+  // T153: đổi trạng thái server CHỈ đẩy chữ chạy, không ngắt ai — tester cũng nhận thông báo và vẫn
+  // giữ kết nối (chặn vào server kiểm ở index.js handleLogin, có miễn trừ cho is_tester).
   for (const [charId, set] of sockets) {
     const st = S.onlineState(charId);
     if (st && n(st.server_id) !== serverId) continue;

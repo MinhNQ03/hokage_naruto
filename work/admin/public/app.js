@@ -429,9 +429,13 @@ async function loadAccountDetail(id) {
       '<p class="card-sub">Tạo ' + dt(acc.created_at) + " · Đăng nhập cuối " + dt(acc.last_login_at) +
       ' · IP <span class="mono">' + esc(acc.last_ip || "—") + "</span>" +
       (banned ? " · " + badge("Đã khoá", "bad") + " đến " + dt(acc.banned_until) + " — " + esc(acc.ban_reason || "không có lý do") : "") +
+      (acc.is_tester ? " · " + badge("TESTER", "ok") : "") +
       "</p></div><span class=\"spacer\"></span>" +
       '<button type="button" class="btn" id="btnBan"' + (canWrite() ? "" : " disabled") + ">" +
         (banned ? "Mở khoá tài khoản" : "Khoá tài khoản") + "</button>" +
+      // T153: bật/tắt quyền TESTER (vào server đóng/bảo trì/ẩn). Nhãn nói rõ hành động kế tiếp.
+      '<button type="button" class="btn" id="btnTester"' + (canWrite() ? "" : " disabled") + ">Tester: " +
+        (acc.is_tester ? "Tắt" : "Bật") + "</button>" +
       '<button type="button" class="btn" id="btnPwd"' + (canWrite() ? "" : " disabled") + ">Đặt lại mật khẩu</button>" +
     "</div>" +
     (acc.characters.length
@@ -441,6 +445,8 @@ async function loadAccountDetail(id) {
 
   $("#btnBan").addEventListener("click", () => (banned ? openUnban(acc) : openBan(acc)));
   $("#btnPwd").addEventListener("click", () => openResetPassword(acc));
+  // T153: nút "Tester: Bật/Tắt" kèm ô lý do (bắt buộc) — POST /api/accounts/:id/tester.
+  if ($("#btnTester")) $("#btnTester").addEventListener("click", () => openTester(acc));
   bindCharacterActions(acc);
   // T12m: nút xoá mềm / khôi phục / xoá vĩnh viễn (khối riêng ở public/t12m.js, theo vai trò).
   if (window.T12M_DELETE) window.T12M_DELETE.decorate(box, acc);
@@ -694,6 +700,25 @@ function openUnban(acc) {
       const reason = $("#unbanReason").value.trim();
       await api("/api/accounts/" + acc.id + "/unban", { method: "POST", body: { reason } });
       toast("Đã mở khoá " + accPlain(acc));
+      await loadAccountDetail(acc.id);
+      await loadAccountList();
+    },
+  });
+}
+
+// T153: bật/tắt TESTER — lý do bắt buộc (≥ 3 ký tự, server cũng kiểm), ghi nhật ký GM.
+function openTester(acc) {
+  if (!guardWrite()) return;
+  const on = !acc.is_tester;
+  openModal({
+    title: (on ? "Bật" : "Tắt") + " TESTER cho " + accPlain(acc),
+    okLabel: on ? "Bật TESTER" : "Tắt TESTER",
+    body: '<div class="field"><label for="testerReason">Lý do (bắt buộc)</label>' +
+      '<textarea id="testerReason" placeholder="vd: kiểm server đóng trước khi mở cho người chơi"></textarea></div>',
+    onOk: async () => {
+      const reason = $("#testerReason").value.trim();
+      await api("/api/accounts/" + acc.id + "/tester", { method: "POST", body: { value: on, reason } });
+      toast((on ? "Đã bật" : "Đã tắt") + " TESTER cho " + accPlain(acc));
       await loadAccountDetail(acc.id);
       await loadAccountList();
     },

@@ -115,7 +115,42 @@ function publicHost(req) {
   return { host: m[1], port: Number(m[2]) || PORT };
 }
 
-async function serverList(req) {
+// T153: danh sách server chỉ biết NGƯỜI GỌI là ai nếu có sessionKey do /auth cấp. Client hiện gọi
+// get_server_list với body RỖNG (Netty.js:281-284, ServerListView.js:67) nên params[0] thường không có;
+// thiếu/không hợp lệ ⇒ coi như không biết tài khoản, giữ nguyên hành vi cũ. Không chế giao thức mới.
+async function testerOf(params) {
+  const key = String((params && params[0]) || "");
+  if (!key) return null;
+  const session = sessions.get(key);
+  if (!session) return null;
+  const { rows } = await db.pool.query("SELECT is_tester FROM accounts WHERE id = $1", [session.accountId]);
+  return rows[0] && rows[0].is_tester ? session : null;
+}
+
+// Tên hiện cho tester: server đóng/bảo trì/ẩn vẫn status 1 (mở) nhưng tên mang hậu tố để họ biết mình
+// đang kiểm cái gì. Ẩn mạnh hơn đóng/bảo trì nên ưu tiên hậu tố của hidden.
+function testerSuffix(r) {
+  if (r.hidden) return " [Ẩn]";
+  if (r.status === "closed") return " [Đóng]";
+  if (r.status === "maintenance") return " [Bảo trì]";
+  return "";
+}
+
+async function serverList(req, params) {
+  const tester = await testerOf(params).catch(() => null);
+  if (tester) {
+    // T153: tester thấy MỌI server (kể cả hidden) và luôn status 1 để client cho bấm vào.
+    const { rows } = await db.pool.query(
+      "SELECT id, name, status, hidden, open_at FROM servers ORDER BY id");
+    const pub = publicHost(req);
+    return {
+      servers: rows.map((r) => ({
+        id: r.id, name: r.name + testerSuffix(r), status: 1,
+        host: pub.host, port: pub.port, serverip: pub.host + ":" + pub.port,
+        newer: 1, hot: 1, remark: "local",
+      })),
+    };
+  }
   // J71 #146: server `hidden` KHÔNG tồn tại với người chơi — không trả về cho BẤT KỲ ai, kể cả người
   // đã có nhân vật ở đó (client chỉ còn danh sách này để chọn, xem ServerListView.js).
   const { rows } = await db.pool.query(
@@ -230,7 +265,7 @@ const httpServer = http.createServer((req, res) => {
             case "signin": return res.end(JSON.stringify(await authSignin(params)));
             case "signup": return res.end(JSON.stringify(await authSignup(params)));
             case "check_guest_user": return res.end(JSON.stringify(await authGuest(params)));
-            case "get_server_list": return res.end(JSON.stringify(await serverList(req)));
+            case "get_server_list": return res.end(JSON.stringify(await serverList(req, params)));
             case "get_notifications": return res.end(JSON.stringify(await notificationsResponse()));
             case "change_password": return res.end(JSON.stringify(await authChangePassword(params)));
             case "change_username": return res.end(JSON.stringify(await authChangeUsername(params)));
@@ -632,13 +667,16 @@ async function handleLogin(ws, params) {
     // T12m: tài khoản đã bị xoá (web admin xoá mềm) thì KHÔNG cấp phiên chơi, kể cả khi phiên /auth
     // cũ còn hạn và đang nằm trong `sessions` — đây là chốt chặn CUỐI, sớm nhất có thể, trước khi đọc
     // hay tạo nhân vật. Câu lỗi lấy từ server/errors.js (một chỗ giữ câu từ chối tài khoản).
-    const acc = await db.pool.query("SELECT deleted_at FROM accounts WHERE id = $1", [session.accountId]);
+    const acc = await db.pool.query("SELECT deleted_at, is_tester FROM accounts WHERE id = $1", [session.accountId]);
     if (acc.rows[0] && acc.rows[0].deleted_at) {
       const denied = E.accountDeleted();
       ws.send(JSON.stringify({ func_name: "Login", error: denied.error, data: {} }));
       loginLog();
       return;
     }
+    // T153: tài khoản TESTER được vào server đóng/bảo trì/ẩn để kiểm trước khi mở cho người chơi.
+    // Giữ nguyên chặn deleted_at (trên) và banned (bên dưới nếu có) — chỉ miễn chặn trạng thái server.
+    const isTester = !!(acc.rows[0] && acc.rows[0].is_tester);
     // Người chơi vừa rớt mạng rồi vào lại: lệnh cuối của phiên trước có thể còn đang ghi. Đọc DB
     // trước khi ghi xong sẽ trả lại state CŨ (mất đồ vừa dùng) — chờ hàng đợi của đúng nhân vật này.
     const online = await characters.findId(session.accountId, sid);
@@ -650,7 +688,7 @@ async function handleLogin(ws, params) {
     const srow = sv.rows[0];
     // J71 #146: server `hidden` từ chối ĐÚNG mã/câu của server đóng (5) — người chơi đã có nhân vật ở đó
     // cũng không vào được, nhưng người ĐANG online không bị ngắt (chỉ chặn ở đây, lúc Login).
-    if (srow && (srow.status !== "open" || srow.hidden)) {
+    if (srow && !isTester && (srow.status !== "open" || srow.hidden)) {
       const closed = srow.hidden || srow.status === "closed";
       const msg = (closed ? "Máy chủ đã đóng" : "Máy chủ đang bảo trì") + (srow.notice ? " — " + srow.notice : "");
       ws.send(JSON.stringify({ func_name: "Login", error: { code: closed ? 5 : 7, msg }, data: {} }));
@@ -687,6 +725,8 @@ async function handleLogin(ws, params) {
     // Second socket of the same character shares the live state object (state.js registry); the
     // first login also records what Postgres currently holds, the "before" of the ledger.
     ws._state = S.registerOnline(state);
+    // T153: admin_notify đọc cờ này để KHÔNG ngắt socket của tester khi bảo trì toàn bộ.
+    ws._isTester = isTester;
     GUILD.touchMember(ws._state, sid); // T58: bang thấy cấp mới + "vừa online" ngay lúc đăng nhập
     persist.track(ws._state);
     // Đăng nhập lại sau khi rớt mạng / crash: dọn cờ tạm đã quá hạn (phiên trận cũ, phòng raid bỏ đi,

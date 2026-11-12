@@ -58,6 +58,8 @@ const ROUTES = [
   ["POST", /^\/api\/accounts\/(\d+)\/delete$/, accounts.softDelete, "gm"],
   ["POST", /^\/api\/accounts\/(\d+)\/restore$/, accounts.restore, "gm"],
   ["POST", /^\/api\/accounts\/(\d+)\/purge$/, accounts.hardDelete, "owner"],
+  // T153: bật/tắt cờ TESTER (vào được server đóng/bảo trì/ẩn) — vai trò gm, có ghi nhật ký GM.
+  ["POST", /^\/api\/accounts\/(\d+)\/tester$/, accounts.tester, "gm"],
   ["GET", /^\/api\/characters$/, adjust.search, "viewer"],
   ["GET", /^\/api\/characters\/(\d+)$/, adjust.detail, "viewer"],
   ["POST", /^\/api\/characters\/(\d+)\/adjust$/, adjust.adjust, "gm"],
