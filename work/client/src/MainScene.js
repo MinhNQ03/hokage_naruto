@@ -3330,6 +3330,367 @@ var BattlePassDevView = BaseLayer.extend({
     }
 });
 
+// J165: màn BXH đặt trong MainScene.js (không sửa Files.js — tệp khởi động)
+/**
+ * J165 — Màn "BẢNG XẾP HẠNG" (BXH) 2 tab: NẠP (tổng USD đã nạp) và LỰC CHIẾN (5 ninja mạnh nhất).
+ *
+ * Nguồn số + luật + vì sao phải đệm: work/server/leaderboard.js (đọc phần đầu file đó); lệnh server:
+ * work/server/handlers/zzz_leaderboard.js `GetLeaderboard`. Client KHÔNG tính gì, chỉ hiển thị
+ * {rows, me, explain} server trả về.
+ *
+ * Mở từ làng: icon BXH cạnh icon Battle Pass — work/client/src/MainScene.js hàm `installBadge`.
+ * Khung/ nền/ huy hiệu: res/leaderboard/*.png (tự dựng bằng PIL từ ảnh có sẵn — xem chú thích trong
+ * script dựng ảnh; nền lấy res/battlepass_dev/background.png, icon làng lấy bệ res/pvp.png "rank_floor").
+ * Avatar người chơi lấy đúng nguồn màn đấu trường dùng:
+ * work/client/src/modules/crossPK/CrossPkRankItemRender.js:37
+ *   gamePlayer.getIcon(icon) / gamePlayer.getFrame(icon)  (Player.js:721-743).
+ *
+ * ES5, cocos2d-html5 3.12, chạy cả native (chỉ dùng cc.Sprite/LabelTTF/LabelBMFont/DrawNode/ScrollView).
+ */
+var LeaderboardView = BaseLayer.extend({
+
+    ctor: function () {
+        this._super();
+        this._tab = "recharge";
+        this._rows = null;
+        this._me = null;
+        this._explain = "";
+        this._serverId = 0;
+        this._pending = false;
+        this._message = "";
+        this._listener = null;
+        this.listen();
+        this.render();
+        this.request(this._tab);
+    },
+
+    // ------------------------------------------------------------------ mạng
+    listen: function () {
+        var self = this;
+        if (this._listener) return;
+        // Tên lệnh là chuỗi gói tin server trả (Netty.js:262-268 dispatchEvent theo func_name).
+        this._listener = function (cmd, pkg) { self.onReply(pkg); };
+        EventDispatcher.shared().addListener("GetLeaderboard", this._listener, this);
+    },
+
+    unlisten: function () {
+        if (!this._listener) return;
+        EventDispatcher.shared().removeListenerByDelgate(this, "GetLeaderboard");
+        this._listener = null;
+    },
+
+    request: function (tab) {
+        var self = this;
+        this._pending = true;
+        this._message = "";
+        Netty.shared().sendPackage("GetLeaderboard", [tab]);
+        // Không có phản hồi thì báo để người chơi bấm lại, không treo "Đang tải" mãi.
+        this.scheduleOnce(function () {
+            if (self._pending) {
+                self._pending = false;
+                self._message = "Chờ phản hồi quá lâu, bấm lại tab để thử lại.";
+                self.render();
+            }
+        }, 12);
+    },
+
+    onReply: function (pkg) {
+        var code = pkgReader.getPkgError(pkg);
+        if (code) {
+            this._pending = false;
+            this._message = "Không tải được bảng xếp hạng.";
+            this.render();
+            return;
+        }
+        var d = (pkg && pkg.data) || {};
+        this._pending = false;
+        this._rows = d.rows || [];
+        this._me = d.me || null;
+        this._explain = d.explain || "";
+        this._serverId = d.server_id || 0;
+        this._message = "";
+        this.render();
+    },
+
+    onClose: function () {
+        this.unlisten();
+        this.removeFromParent(true);
+    },
+
+    // ------------------------------------------------------------------ tiện ích vẽ
+    // Khung ĐẶC vẽ bằng DrawNode: bỏ ảnh nền bán trong suốt nên làng không lộ phía sau.
+    rect: function (x, y, w, h) {
+        return [cc.p(x, y), cc.p(x + w, y), cc.p(x + w, y + h), cc.p(x, y + h)];
+    },
+
+    box: function (parent, x, y, w, h, fill) {
+        if (!fill) return null;
+        var n = cc.DrawNode.create();
+        var c = cc.color(fill[0], fill[1], fill[2], fill.length > 3 ? fill[3] : 255);
+        n.drawPoly(this.rect(x, y, w, h), c, 0, c);
+        parent.addChild(n);
+        return n;
+    },
+
+    stroke: function (parent, x, y, w, h, color, width) {
+        var n = cc.DrawNode.create();
+        var c = cc.color(color[0], color[1], color[2], color.length > 3 ? color[3] : 255);
+        n.drawPoly(this.rect(x, y, w, h), null, width || 2, c);
+        parent.addChild(n);
+        return n;
+    },
+
+    // Ảnh UI cắt từ mock: luôn tạo sprite bằng cc.rect(0,0,w,h) ĐÚNG cỡ để không bị
+    // scale vô cực khi ảnh chưa nạp xong (bẫy đã ghi ở đầu MainScene.js).
+    sprite: function (parent, path, x, y, w, h) {
+        var sp = cc.Sprite.create(path, cc.rect(0, 0, w, h));
+        sp.setPosition(x, y);
+        parent.addChild(sp);
+        return sp;
+    },
+
+    // Vùng bắt chạm rỗng (chỉ contentSize) đặt đè lên ảnh — ảnh chỉ để nhìn.
+    hit: function (parent, x, y, w, h, fn) {
+        var self = this;
+        var node = cc.Node.create();
+        node.setPosition(x, y);
+        parent.addChild(node);
+        var hole = cc.Node.create();
+        hole.setContentSize(cc.size(w, h));
+        var menu = cc.Menu.create(new cc.MenuItemSprite(hole, null, function () { fn.call(self); }, self));
+        menu.setPosition(0, 0);
+        node.addChild(menu);
+        return node;
+    },
+
+    // Font THƯỜNG của game (font.font_name — cùng font dòng "Chưa có ai…"), đủ dấu tiếng Việt.
+    text: function (parent, str, x, y, size, color, align, strokeWidth) {
+        var l = cc.LabelTTF.create(String(str), font.font_name, size);
+        l.setPosition(x, y);
+        var c = color || [255, 245, 215];
+        l.setColor(cc.color(c[0], c[1], c[2]));
+        l.enableStroke(cc.color(45, 18, 8), strokeWidth === undefined ? 1.6 : strokeWidth, false);
+        if (align !== undefined) l.setHorizontalAlignment(align);
+        parent.addChild(l);
+        return l;
+    },
+
+    button: function (parent, kind, labelText, x, y, w, h, fn, opts) {
+        opts = opts || {};
+        var self = this;
+        var up = UiRes.button_middle_up, down = UiRes.button_middle_down;
+        if (kind === "close") { up = UiRes.button_close_up; down = UiRes.button_close_down; }
+        else if (kind === "active") { up = UiRes.button_middle_choose; down = UiRes.button_middle_choose; }
+        else if (kind === "inactive") { up = UiRes.button_middle_down; down = UiRes.button_middle_down; }
+        else if (kind === "tab") { up = UiRes.button_middle_choose; down = UiRes.button_middle_choose; }
+        var node = cc.Node.create();
+        node.setPosition(x, y);
+        parent.addChild(node);
+        var item;
+        if (opts.bg) {
+            // Vùng bắt chạm RỖNG (chỉ có contentSize): ảnh nút của game (button_middle_choose) là
+            // ảnh trang trí rộng hơn khung canh giữa nên lòi hai đầu cam ra ngoài tab, và còn phải
+            // chờ ảnh nạp xong mới đúng cỡ. Tab tự vẽ nền nên không cần ảnh.
+            var hit = cc.Node.create();
+            hit.setContentSize(cc.size(w, h));
+            item = new cc.MenuItemSprite(hit, null, function () { fn.call(self); }, self);
+        } else {
+            var normal = cc.Sprite.create(up), pressed = cc.Sprite.create(down);
+            var fit = function (sp) {
+                var sz = sp.getContentSize();
+                if (sz.width && sz.height) sp.setScale(w / sz.width, h / sz.height);
+                else { sp.setScale(0); sp.addEventListener("load", function () { fit(sp); }); }
+            };
+            fit(normal); fit(pressed); fit = null;
+            item = new cc.MenuItemSprite(normal, pressed, function () { fn.call(self); }, self);
+        }
+        var menu = cc.Menu.create(item);
+        menu.setPosition(0, 0);
+        node.addChild(menu);
+        if (opts.bg) {
+            this.box(node, -w / 2, -h / 2, w, h, opts.bg);
+            if (opts.border) this.stroke(node, -w / 2, -h / 2, w, h, opts.border, opts.borderWidth || 3);
+        }
+        if (labelText) {
+            var l = cc.LabelTTF.create(String(labelText), font.font_name, opts.fontSize || 16);
+            l.setPosition(0, 0);
+            l.setColor(cc.color.apply(cc, opts.color || [255, 246, 220]));
+            l.enableStroke(cc.color.apply(cc, opts.stroke || [50, 18, 8]), 2, false);
+            node.addChild(l);
+        }
+        return node;
+    },
+
+    // Nạp: "$6,505.00" (usd trong sổ là số $ NGUYÊN); lực chiến: phân nghìn "721.522".
+    fmt: function (tab, v) {
+        var n = Math.floor(Number(v) || 0);
+        if (tab === "power") return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        return "$" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + ".00";
+    },
+
+    // ------------------------------------------------------------------ màn hình
+    // Bố cục lấy đúng theo mock (hệ thiết kế 1136x640, tỉ lệ 640/964 = 0.6639 so với mock).
+    render: function () {
+        if (this._root) { this._root.removeFromParent(); this._root = null; }
+        if (this._shade) { this._shade.removeFromParent(); this._shade = null; }
+        var win = cc.director.getWinSize();
+
+        // Lớp phủ đen 70% toàn màn (vẽ DrawNode: phủ kín, không hở góc như ảnh nền) + một menu
+        // trong suốt phủ toàn màn để nuốt chạm, không bấm xuyên xuống làng phía sau.
+        var shade = cc.DrawNode.create();
+        shade.drawPoly(this.rect(0, 0, win.width, win.height), cc.color(0, 0, 0, 178), 0,
+            cc.color(0, 0, 0, 178));
+        this.addChild(shade, 2);
+        this._shade = shade;
+        var blocker = cc.Sprite.create(UiRes.button_middle_down);
+        blocker.setOpacity(0);
+        var fitBlocker = function () {
+            var bsz = blocker.getContentSize();
+            if (bsz.width && bsz.height) blocker.setScale(win.width / bsz.width, win.height / bsz.height);
+        };
+        fitBlocker();
+        if (!blocker.getContentSize().width) blocker.addEventListener("load", fitBlocker);
+        var bmenu = cc.Menu.create(new cc.MenuItemSprite(blocker, blocker, function () {}, this));
+        bmenu.setPosition(win.width / 2, win.height / 2);
+        this.addChild(bmenu, 2);
+
+        var root = cc.Node.create();
+        root.setPosition(win.width / 2, win.height / 2);
+        var s = Math.min(win.width / 1136, win.height / 640);
+        root.setScale(s);
+        this.addChild(root, 3);
+        this._root = root;
+
+        var self = this, res = "res/leaderboard/";
+        var white = [255, 246, 228], muted = [214, 196, 172];
+
+        // Khung bảng: vàng + hoa anh đào hai bên, cột khung trống bên phải, dải tiêu đề trên cùng.
+        this.sprite(root, res + "panel.png", -95, -85, 893, 385);
+        this.sprite(root, res + "frame_right.png", 384, -85, 66, 385);
+        this.sprite(root, res + "title.png", -19, 248, 890, 174);
+        this.sprite(root, res + "footer.png", -107, -287, 684, 49);
+
+        // Hai tab (chữ in sẵn): tab đang chọn giữ nguyên màu, tab kia xám đi.
+        var tNap = this.sprite(root, res + "tab_nap.png", -231, 141, 383, 64);
+        var tLc = this.sprite(root, res + "tab_lc.png", 195, 141, 385, 64);
+        var gray = cc.color(150, 150, 150);
+        if (this._tab !== "recharge") tNap.setColor(gray);
+        if (this._tab !== "power") tLc.setColor(gray);
+        this.hit(root, -231, 141, 383, 64, function () { self.switchTab("recharge"); });
+        this.hit(root, 195, 141, 385, 64, function () { self.switchTab("power"); });
+
+        // Danh sách cuộn: vùng trống của khung, 4 dòng một trang như mock.
+        var listX = -474.6, listTop = 63.7, listW = 796.6, listH = 333;
+        if (this._pending) {
+            this.text(root, "Đang tải bảng xếp hạng…", listX + listW / 2, listTop - listH / 2, 24, muted);
+        } else if (!this._rows || !this._rows.length) {
+            this.text(root, this._message || "Chưa có ai trong bảng xếp hạng.", listX + listW / 2,
+                listTop - listH / 2, 24, muted);
+        } else {
+            this.renderRows(root, listX, listTop, listW, listH);
+        }
+
+        // Dải đáy: server · cách tính · thứ hạng của bạn.
+        var mine = this._me
+            ? "Bạn: #" + this._me.rank + " | " + this.fmt(this._tab, this._me.value)
+            : "Bạn chưa có thứ hạng";
+        var line = "SV" + (this._serverId || 1) + "   " + (this._explain || "") + "   " + mine;
+        this.text(root, line, -107, -287, 17, white, undefined, 1.4);
+        if (this._message && this._rows && this._rows.length) {
+            this.text(root, this._message, -107, -240, 16, [255, 180, 120]);
+        }
+
+        // Nút đóng X đỏ.
+        this.sprite(root, res + "close.png", 476, 240, 90, 93);
+        this.hit(root, 476, 240, 100, 100, function () { self.onClose(); });
+    },
+
+    switchTab: function (key) {
+        if (this._pending || this._tab === key) return;
+        this._tab = key;
+        this._rows = null;
+        this.render();
+        this.request(key);
+    },
+
+    renderRows: function (root, x, top, w, h) {
+        var rowH = 70, gap = 17.7;                       // nhịp 132 px của mock × 0.6639
+        var all = (rowH + gap) * this._rows.length;
+        var innerH = Math.max(h, all);
+        var scroll = ccui.ScrollView.create();
+        scroll.setAnchorPoint(cc.p(0.5, 0));
+        scroll.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        scroll.setSize(cc.size(w, h));
+        scroll.setInnerContainerSize(cc.size(w, innerH));
+        scroll.setPosition(x + w / 2, top - h);
+        root.addChild(scroll, 2);
+        this._scroll = scroll;
+
+        for (var i = 0; i < this._rows.length; i++) {
+            var row = this.row(this._rows[i], w, rowH);
+            // ccui.ScrollView: x=0 la mep TRAI vung cuon (khong phai tam), nen dong dat x=0.
+            row.setPosition(0, innerH - rowH - (rowH + gap) * i);
+            scroll.addChild(row);
+        }
+    },
+
+    // Một dòng: nền cắt từ mock (hạng 1 vàng, hạng 2 và >=4 xanh, hạng 3 đỏ) — nền đã xoá
+    // sạch chữ/avatar/số in sẵn, mọi thứ hiển thị đều do code vẽ nên luôn đúng dữ liệu.
+    row: function (data, w, h) {
+        var node = cc.Node.create();
+        node.setContentSize(cc.size(w, h));
+        node.setAnchorPoint(cc.p(0, 0));
+        var res = "res/leaderboard/";
+        var isMe = !!(this._me && this._me.id === data.id);
+        var white = [255, 250, 236], cy = h / 2;
+        var rank = Number(data.rank) || 0;
+        var bg = rank === 1 ? "row_gold.png" : (rank === 3 ? "row_red.png" : "row_blue.png");
+        this.sprite(node, res + bg, w / 2, cy, w, h);
+
+        // Huy hiệu 1ST/2ND/3RD; từ hạng 4 là SỐ hạng.
+        if (rank >= 1 && rank <= 3) {
+            this.sprite(node, res + "medal_" + rank + ".png", 80, cy, 110, 98).setScale(0.62);
+        } else {
+            this.text(node, String(rank), 80, cy, 30, [255, 226, 132], cc.TEXT_ALIGNMENT_CENTER, 2);
+        }
+
+        // Avatar 60x60 + khung: đúng nguồn màn đấu trường (CrossPkRankItemRender.js:37)
+        var icon = cc.Sprite.create(gamePlayer.getIcon(data.icon));
+        var sz = icon.getContentSize();
+        icon.setScale(60 / Math.max(sz.width || 60, sz.height || 60));
+        icon.setPosition(194, cy);
+        node.addChild(icon);
+        var frame = null;
+        try { frame = cc.Sprite.create(gamePlayer.getFrame(data.icon)); } catch (e) { frame = null; }
+        if (frame) {
+            var fsz = frame.getContentSize();
+            if (fsz.width && fsz.height) {
+                frame.setScale(66 / Math.max(fsz.width, fsz.height));
+                frame.setPosition(194, cy);
+                node.addChild(frame);
+            }
+        }
+
+        // Ô "LV60" nhỏ dạng pill nền nâu.
+        this.box(node, 246, cy - 20, 80, 40, [70, 40, 22, 255]);
+        this.stroke(node, 246, cy - 20, 80, 40, [214, 170, 92, 255], 1.6);
+        this.text(node, "LV" + (data.lv || 0), 286, cy, 19, [255, 232, 190]);
+
+        // Tên giữa dòng.
+        var name = String(data.name || "").substring(0, 16);
+        this.text(node, name, 439, cy, 22, white, cc.TEXT_ALIGNMENT_CENTER, 1.8);
+
+        // Ô giá trị: khung vàng cắt từ mock + biểu tượng (kiếm / kim cương) + số căn phải.
+        this.sprite(node, res + "value_box.png", 694, cy, 205, 60);
+        var pw = this._tab === "power";
+        this.sprite(node, res + (pw ? "icon_sword.png" : "icon_diamond.png"), 620, cy, pw ? 63 : 58, pw ? 53 : 58).setScale(0.6);
+        var v = this.text(node, this.fmt(this._tab, data.value), 786, cy, 18, [255, 226, 132],
+            cc.TEXT_ALIGNMENT_RIGHT, 1.8);
+        v.anchorX = 1;
+        if (isMe) this.stroke(node, 1, 1, w - 2, h - 2, [255, 226, 120, 255], 2.5);
+        return node;
+    }
+});
 (function(){
 function badgeSprite(pressed){
     // Ignore transparent padding in the supplied 1792x2400 artwork so the
@@ -3340,25 +3701,45 @@ function badgeSprite(pressed){
 }
 function installBadge(layer){
     var host=layer.zhuangPanMenu;
-    if(!host||host._battlePassBadge) return;
-    var children=host.getChildren();
-    for(var i=0;i<children.length;i++){
-        if(children[i].getPositionX()>=100) children[i].setPositionX(children[i].getPositionX()+105);
+    if(host&&!host._battlePassBadge){
+        var children=host.getChildren();
+        // J165: có HAI icon mới (Battle Pass + Bảng Xếp Hạng) nên dãn chuỗi icon thêm một ô 105.
+        for(var i=0;i<children.length;i++){
+            if(children[i].getPositionX()>=100) children[i].setPositionX(children[i].getPositionX()+210);
+        }
+        var item=new cc.MenuItemSprite(badgeSprite(false),badgeSprite(true),function(){
+            cc.director.getRunningScene().addChild(new BattlePassDevView(),9999);
+        },layer);
+        item.setPosition(105,0);
+        // Use the crop rect, not getContentSize(): before icon.png finishes loading the size is 0 and
+        // the scale became Infinity (a giant BATTLE PASS image covered the village).
+        var badgeSize=cc.size(1577,1604);
+        item.setScale(75/Math.max(badgeSize.width,badgeSize.height));
+        try {
+            var effect = NumUnit.onEffectforever(item, badgeSize.width/2, badgeSize.height/2, "skeleton_main_recharge", "texture_main_recharge", "effect_main_recharge");
+            if(effect) effect.setScale(1.05*Math.max(badgeSize.width,badgeSize.height)/500);
+        } catch(ignore){}
+        host.addChild(item);
+        host._battlePassBadge=item;
     }
-    var item=new cc.MenuItemSprite(badgeSprite(false),badgeSprite(true),function(){
-        cc.director.getRunningScene().addChild(new BattlePassDevView(),9999);
-    },layer);
-    item.setPosition(105,0);
-    // Use the crop rect, not getContentSize(): before icon.png finishes loading the size is 0 and
-    // the scale became Infinity (a giant BATTLE PASS image covered the village).
-    var badgeSize=cc.size(1577,1604);
-    item.setScale(75/Math.max(badgeSize.width,badgeSize.height));
-    try {
-        var effect = NumUnit.onEffectforever(item, badgeSize.width/2, badgeSize.height/2, "skeleton_main_recharge", "texture_main_recharge", "effect_main_recharge");
-        if(effect) effect.setScale(1.05*Math.max(badgeSize.width,badgeSize.height)/500);
-    } catch(ignore){}
-    host.addChild(item);
-    host._battlePassBadge=item;
+    // J165: icon BẢNG XẾP HẠNG đứng NGAY CẠNH icon Battle Pass (ô 210), mở màn
+    // var LeaderboardView trong MainScene.js.
+    if(host&&!host._leaderboardBadge){
+        var lbSprite=function(pressed){
+            // Ảnh tự dựng 256x260 (res/leaderboard/icon.png), cùng cỡ/kiểu icon Battle Pass; crop
+            // đúng khung ảnh và KHÔNG dùng getContentSize() để tránh scale Infinity khi ảnh chưa nạp.
+            var sprite=cc.Sprite.create('res/leaderboard/icon.png',cc.rect(0,0,256,260));
+            if(pressed) sprite.setColor(cc.color(210,180,140));
+            return sprite;
+        };
+        var lbItem=new cc.MenuItemSprite(lbSprite(false),lbSprite(true),function(){
+            cc.director.getRunningScene().addChild(new LeaderboardView(),99999);
+        },layer);
+        lbItem.setPosition(210,0);
+        lbItem.setScale(96/260); // vòng tròn chiếm ~75% ảnh (chữ BXH ở chân) ⇒ 96 cho cùng cỡ icon Battle Pass (Claude đo bằng ui_live 12/11)
+        host.addChild(lbItem);
+        host._leaderboardBadge=lbItem;
+    }
 }
 var update=MainSceneLayer.prototype.updateZhuanPanPos;
 MainSceneLayer.prototype.updateZhuanPanPos=function(){
