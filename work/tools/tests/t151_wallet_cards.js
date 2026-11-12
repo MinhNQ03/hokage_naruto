@@ -192,6 +192,27 @@ async function topup(p, usd) {
     H.check("(5) di trú: bỏ hạn 1970 ở card_time (không mua thẻ tháng)",
       Number(aMig.card_time) === 0 && dMig.PLAYER_CARD_EXPIRE_TIME === undefined, "card_time=" + aMig.card_time);
 
+
+    // ================= (6) gói KC THƯỜNG 3001: bonus lần đầu chỉ lần đầu (bug: đã-mua tính sau khi ghi sổ) =================
+    // 3001 = gói kim cương (goods.price 2475 ⇒ $24.75), goods_drop amount 2500 + first_buy_extra_stone 2500.
+    const GOOD = 3001;
+    const amountOf = (id) => Number(((CONF.goods_drop || []).find((r) => Number(r.goods_id) === Number(id)) || {}).amount) || 0;
+    const r6 = await H.playAs(1, "t151c");
+    await topup(r6, 400);
+    const k0 = await attrOf(r6.ws);
+    const k1o = await H.rpc("CreateOrder", [GOOD], r6.ws);
+    const k1 = await attrOf(r6.ws);
+    H.check("(6) mua gói KC 3001 lần 1: paid = 1", !!(k1o.data && Number(k1o.data.paid) === 1),
+      JSON.stringify(k1o.data || k1o.error).slice(0, 160));
+    H.check("(6) lần 1 KC = amount + first_buy_extra_stone (" + amountOf(GOOD) + " + " + firstBuy(GOOD) + ")",
+      Number(k1.stone) - Number(k0.stone) === amountOf(GOOD) + firstBuy(GOOD), k0.stone + " -> " + k1.stone);
+    await topup(r6, 400);
+    const k2o = await H.rpc("CreateOrder", [GOOD], r6.ws);
+    const k2 = await attrOf(r6.ws);
+    H.check("(6) mua gói KC 3001 lần 2: paid = 1", !!(k2o.data && Number(k2o.data.paid) === 1),
+      JSON.stringify(k2o.data || k2o.error).slice(0, 160));
+    H.check("(6) lần 2 KC = amount (bonus lần đầu KHÔNG lặp lại)",
+      Number(k2.stone) - Number(k1.stone) === amountOf(GOOD), k1.stone + " -> " + k2.stone);
     H.finish();
   } catch (e) {
     console.log("EXCEPTION: " + (e && e.stack || e));

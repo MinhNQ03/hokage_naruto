@@ -174,7 +174,7 @@ function qrUrl(cfg, needVnd, content) {
 }
 
 // ---------- trao quà gói (dùng chung bảng goods_drop, không chép số) ----------
-function rewardsOf(goodsId, st) {
+function rewardsOf(goodsId, st, firstTime) {
   const rows = dropRows(goodsId);
   const out = rows.filter((r) => r.amount || r.type === 14)
     .map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount }));
@@ -182,7 +182,9 @@ function rewardsOf(goodsId, st) {
   //   · THẺ hiện first_buy_extra_stone là KC "Nhận ngay" — LUÔN trao (không phụ thuộc lần đầu);
   //   · gói thường hiện amount (đã có trong goods_drop) + first_buy_extra_stone khi CHƯA mua lần nào.
   const first = rows.reduce((a, r) => a + n(r.first_buy_extra_stone), 0);
-  if (first && (CARD.typeOfGoods(goodsId) || !boughtEver(st, goodsId))) {
+  // firstTime: đã tính TRƯỚC khi ghi sổ ví (createOrder); thiếu thì tự tính (đường khác gọi).
+  const isFirst = firstTime !== undefined ? firstTime : !boughtEver(st, goodsId);
+  if (first && (CARD.typeOfGoods(goodsId) || isFirst)) {
     out.push({ type: 5, item_id: 0, amount: first }); // 5 = kim cương (KC) theo ActiveItem
   }
   return out;
@@ -191,8 +193,8 @@ function rewardsOf(goodsId, st) {
 // Trao quà vào state: kim cương cộng thẳng; thẻ (11/12/16/17 = số NGÀY, 14 = trọn đời) cộng vào
 // card_time/is_card_forever — đúng hai trường client đọc (baseModel/Player.js:37-38); vật phẩm thì
 // vào túi. Trả lại danh sách quà đã trao cho reply CreateOrder.
-function grantToState(st, goodsId) {
-  const rewards = rewardsOf(goodsId, st);
+function grantToState(st, goodsId, firstTime) {
+  const rewards = rewardsOf(goodsId, st, firstTime);
   // J147: quy tắc trao (kim cương / số ngày thẻ / thẻ trọn đời / vật phẩm) chuyển sang
   // goods_override.applyDrops để admin Cấp tay + quà ngày của thẻ dùng CHUNG một bản, không chép lại.
   OV.applyDrops(st, rewards);
@@ -250,10 +252,12 @@ function createOrder(st, goodsId, opts) {
     };
   }
   const at = Math.floor(n(o.now) || Date.now() / 1000);
+  // Phải tính TRƯỚC setCents: sổ ví ghi dòng kind:"buy" ngay, khi đó boughtEver luôn đúng (đã mua).
+  const firstTime = !boughtEver(st, goodsId);
   const after = setCents(st, cents - need, {
     t: at, usd: -price.usd, vnd: -price.vnd, goods_id: goodsId, kind: "buy",
   });
-  const rewards = grantToState(st, goodsId);
+  const rewards = grantToState(st, goodsId, firstTime);
   notePaid(st, price.usd, at);
   // Client chờ push này để hiện thông báo nạp thành công (Command.js:336 → MainScene toast).
   st.push("RechargeSuccess", { balance: after, goods_id: Number(goodsId), usd: price.usd });
