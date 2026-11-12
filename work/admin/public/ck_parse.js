@@ -117,6 +117,34 @@
     return { content: parseContent(text), amount: parseAmount(text) };
   }
 
+  // Chuẩn hoá để so tên OCR với tên thật: thường hoá, 1/i/l/| → 1, 0/o → 0, 5/s → 5, 8/b → 8.
+  function normName(s) {
+    return String(s || "").toLowerCase()
+      .replace(/[il|]/g, "1").replace(/o/g, "0").replace(/s/g, "5").replace(/b/g, "8");
+  }
+
+  function levenshtein(a, b) {
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      }
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[b.length];
+  }
+
+  // Trả về tên thật (real) nếu tên OCR (ocr) khớp sau chuẩn hoá (bằng nhau hoặc Levenshtein ≤ 2), không thì null.
+  function fixName(ocr, real) {
+    if (!ocr || !real) return null;
+    var a = normName(ocr), b = normName(real);
+    return a === b || levenshtein(a, b) <= 2 ? String(real) : null;
+  }
+
   root.parseCk = parseCk;
-  if (typeof module !== "undefined" && module.exports) module.exports = { parseCk: parseCk };
+  root.fixName = fixName;
+  if (typeof module !== "undefined" && module.exports) module.exports = { parseCk: parseCk, fixName: fixName };
 })(typeof window !== "undefined" ? window : globalThis);

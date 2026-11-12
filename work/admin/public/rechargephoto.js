@@ -128,14 +128,46 @@ function rpOcrMsg(msg, bad) {
   el.style.color = bad ? "#c00" : "";
 }
 
+// Ô tự điền: chỉ viền vàng, KHÔNG đổi nền/chữ (nền tối + chữ trắng sẽ khó đọc).
 function rpMark(el) {
-  el.style.boxShadow = "0 0 0 2px #f0c000";
-  el.style.background = "#fffbe6";
+  el.style.border = "2px solid #e0b000";
+  el.style.boxShadow = "0 0 2px rgba(224,176,0,.5)";
 }
 
 function rpUnmark(el) {
+  el.style.border = "";
   el.style.boxShadow = "";
-  el.style.background = "";
+}
+
+// Đối chiếu nội dung CK OCR với tài khoản thật (GET /api/rechargephoto/who). Lỗi mạng ⇒ im lặng.
+async function rpCheckWho(content) {
+  const m = /^NR(\d+)\s+(.+?)\s+S(\d+)$/i.exec(content);
+  if (!m) return;
+  const id = m[1], ocrName = m[2], ocrServer = m[3];
+  let who;
+  try {
+    who = await api("/api/rechargephoto/who?id=" + id);
+  } catch (e) {
+    if (e.status === 404) rpOcrMsg("Không có nhân vật NR" + id, true);
+    return;
+  }
+  if (Number(ocrServer) !== Number(who.server_id)) {
+    rpOcrMsg("Nhân vật NR" + id + " ở server " + who.server_id, true);
+    return;
+  }
+  const fixed = window.fixName ? window.fixName(ocrName, who.username) : null;
+  if (fixed === null) {
+    rpOcrMsg("Tên trong ảnh khác tài khoản NR" + id + " (" + who.username + ") — kiểm lại", true);
+    return;
+  }
+  if (fixed === ocrName) return;
+  const c = $("#rp-content");
+  if (!c || c.value !== content) return; // admin đã gõ đè trong lúc chờ — không sửa
+  const newContent = "NR" + id + " " + fixed + " S" + ocrServer;
+  c.value = newContent;
+  RP.ocrContent = newContent;
+  rpMark(c);
+  rpOcrMsg("Tên sửa theo tài khoản NR" + id + ": " + fixed + " (ảnh đọc: " + ocrName + ")");
 }
 
 function rpOcrTime(text) {
@@ -187,11 +219,13 @@ function rpOcrFill(r, text) {
   if (!content && !amount) { rpOcrMsg("Không đọc được, nhập tay", true); return; }
   const c = $("#rp-content"), a = $("#rp-amount"), reason = $("#rp-reason");
   let filled = 0;
+  let ckFilled = null;
   if (content && (!c.value.trim() || c.value === RP.ocrContent)) {
     c.value = content;
     RP.ocrContent = content;
     rpMark(c);
     filled += 1;
+    ckFilled = content;
   }
   if (amount && (!a.value || a.value === RP.ocrAmount)) {
     a.value = amount;
@@ -213,6 +247,7 @@ function rpOcrFill(r, text) {
   rpOcrMsg("Đã tự điền từ ảnh — kiểm lại trước khi cộng");
   const hint = $("#rp-autofill-hint");
   if (hint) hint.style.display = "";
+  if (ckFilled) rpCheckWho(ckFilled);
 }
 
 async function rpSubmit() {

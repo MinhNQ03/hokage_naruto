@@ -217,4 +217,19 @@ async function list(ctx) {
   };
 }
 
-module.exports = { getConfig, saveConfig, upload, list, parseContent, centsOfVnd, IMAGES };
+// Tra nhân vật theo id để trang đối chiếu tên OCR với tài khoản thật (chỉ đọc, không khoá).
+async function who(ctx) {
+  const raw = qText(ctx.query, "id");
+  if (!/^\d+$/.test(raw)) throw httpError(400, "Thiếu id nhân vật");
+  const { rows } = await pool.query(
+    `SELECT c.id, c.name, c.server_id, a.username
+       FROM characters c JOIN accounts a ON a.id = c.account_id
+      WHERE c.id = $1`,
+    [Number(raw)]
+  );
+  if (!rows.length) throw httpError(404, "Không có nhân vật NR" + raw);
+  const r = rows[0];
+  return { id: Number(r.id), username: r.username, server_id: Number(r.server_id), name: r.name };
+}
+
+module.exports = { getConfig, saveConfig, upload, list, who, parseContent, centsOfVnd, IMAGES };

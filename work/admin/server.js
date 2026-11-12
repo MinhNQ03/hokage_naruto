@@ -129,6 +129,7 @@ const ROUTES = [
   ["GET", /^\/api\/rechargephoto$/, rechargephoto.list, "viewer"],
   ["POST", /^\/api\/rechargephoto$/, rechargephoto.upload, "gm"],
   ["GET", /^\/api\/rechargephoto\/cfg$/, rechargephoto.getConfig, "viewer"],
+  ["GET", /^\/api\/rechargephoto\/who$/, rechargephoto.who, "viewer"],
   ["POST", /^\/api\/rechargephoto\/cfg$/, rechargephoto.saveConfig, "gm"],
   // J154: xem = viewer (đọc cấu hình), ghi = gm (bắt buộc lý do ≥ 3 ký tự, có nhật ký admin).
   ["GET", /^\/api\/uiconfig$/, uiconfig.overview, "viewer"],
