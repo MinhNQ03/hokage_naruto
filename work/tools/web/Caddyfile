@@ -1,0 +1,16 @@
+# Caddy trên VPS: https://hokage-naruto.duckdns.org — bản web (work/tools/web/build_web.sh → /var/www/hokage-web)
+# + chuyển /auth, /rpc (WebSocket), /static/* vào server game 127.0.0.1:8899. Caddy tự xin/gia hạn SSL (Let's Encrypt).
+# Các đường /__* (metrics, shutdown…) KHÔNG được chuyển ⇒ ngoài Internet không gọi được.
+hokage-naruto.duckdns.org {
+	encode gzip
+	@game path /auth /auth/* /rpc /rpc/* /static/*
+	handle @game {
+		reverse_proxy 127.0.0.1:8899
+	}
+	handle {
+		root * /var/www/hokage-web
+		header /res/* Cache-Control "public, max-age=86400"
+		header /res_vn/* Cache-Control "public, max-age=86400"
+		file_server
+	}
+}

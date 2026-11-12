@@ -69,3 +69,4 @@ work/tools/reports/T45d/*_ind.txt
 work/tools/reports/T45d/_*.txt
 .dsh_stop
 work/tools/pack/android/build/
+work/web-out/
