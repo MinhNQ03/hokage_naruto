@@ -10,3 +10,7 @@ Mọi sự kiện "nạp tích luỹ $X" (3 Days Recharge, các sự kiện nạ
    Game tự nạp lại events.json khi file đổi; script sao lưu `events.json.bak-<giờ>` trước khi ghi.
 Quy ước: mỗi mốc = 1 dòng `types 1`, `conditions "1,<usd>"`, tiêu đề `<menu>;Accumulated $<usd>`.
 Tiến độ = tổng $ nguyên đã nạp (admin cấp gói) trong [from,to] — job J134 (T82). Trước khi J134 lên VPS, mốc hiện nhưng chưa nhận được.
+
+## Sự kiện đếm số lần khác (12/11) — cùng script
+Spec thêm `types`, `cond_fmt`, `label_fmt`; mốc dùng `"value"` thay `"usd"` (`{v}` = giá trị, `{s}` = "s" khi v>1).
+Mẫu: `free_stamina.json` — mua thể lực (types 16, điều kiện `"<số lần>"`, server đọc mốc ở conditions[0], `zz_events.js:307`; đếm bằng `BuyGoods2 1001`, `side_effects.js:75`).

@@ -28,12 +28,19 @@ tpl = sorted(same, key=lambda e: int(e["id"]))[0]
 keep = {k: tpl[k] for k in ("kind", "sort", "cycle", "from", "to") if k in tpl}
 base = int(spec["base_id"])
 rows = []
+# Mặc định = sự kiện NẠP (types 1, "1,<usd>", "Accumulated $<usd>"). Sự kiện ĐẾM SỐ LẦN khác (vd mua thể lực
+# types 16, điều kiện "<số lần>") khai trong spec: "types", "cond_fmt", "label_fmt"; mốc dùng "value" thay "usd".
+# {v} = giá trị mốc, {s} = "s" khi v > 1 (time/times).
+types = int(spec.get("types", 1))
+cond_fmt = spec.get("cond_fmt", "1,{v}")
+label_fmt = spec.get("label_fmt", "Accumulated ${v}")
 for i, t in enumerate(spec["tiers"], 1):
-    usd = int(t["usd"])
+    v = int(t.get("value", t.get("usd", 0)))
+    label = label_fmt.format(v=v, s="s" if v > 1 else "")
     rw = [{"type": int(r.get("type", 1)), "item_id": int(r.get("item_id", 0)), "amount": int(r["amount"])} for r in t["rewards"]]
-    rows.append(dict(keep, id=base + i - 1, types=1, conditions="1,%d" % usd,
-                     title="%s;Accumulated $%d" % (spec["menu"], usd),
-                     content="Accumulated $%d<>%s" % (usd, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
+    rows.append(dict(keep, id=base + i - 1, types=types, conditions=cond_fmt.format(v=v),
+                     title="%s;%s" % (spec["menu"], label),
+                     content="%s<>%s" % (label, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
                      rewards=rw, why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
 rest = [e for e in events if int(e.get("kind", 0)) != kind]
 data["events"] = rest + rows
