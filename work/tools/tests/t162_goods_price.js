@@ -140,7 +140,7 @@ const ovRow = async (id) => (await pg("SELECT name, drops, price_cents FROM good
     // ================= (1) admin sửa tên+quà, RỒI CHỈ sửa giá =================
     const saveName = await H.api.post("/api/recharge/override", {
       goods_id: CARD, name: NEW_NAME, first_buy_stone: 0,
-      drops: [{ type: 5, item_id: 0, amount: 1000 }], daily: [],
+      drops: [{ type: 11, item_id: 0, amount: 30 }, { type: 5, item_id: 0, amount: 1000 }], daily: [],
       price_usd: "", reason: "t162 đặt tên + quà",
     });
     H.check("(1) admin lưu tên + quà 3101 ⇒ 200 (ô giá trống = chưa đổi giá)", saveName.status === 200,
@@ -151,8 +151,8 @@ const ovRow = async (id) => (await pg("SELECT name, drops, price_cents FROM good
     H.check("(1) CHỈ sửa giá 3101 = 59.90 ⇒ 200", savePrice.status === 200, JSON.stringify(savePrice.body).slice(0, 200));
     const row1 = await ovRow(CARD);
     H.check("(1) tên + quà GHI ĐÈ TRƯỚC ĐÓ không mất khi chỉ sửa giá",
-      row1 && row1.name === NEW_NAME && Array.isArray(row1.drops) && row1.drops.length === 1
-        && Number(row1.drops[0].amount) === 1000 && Number(row1.price_cents) === 5990,
+      row1 && row1.name === NEW_NAME && Array.isArray(row1.drops) && row1.drops.length === 2
+        && Number(row1.drops[1].amount) === 1000 && Number(row1.price_cents) === 5990,
       JSON.stringify(row1));
 
     // ================= (2) danh sách hiện giá hiệu lực mới =================
@@ -166,7 +166,7 @@ const ovRow = async (id) => (await pg("SELECT name, drops, price_cents FROM good
     const ovp = ovOf(p, CARD);
     H.check("(3) GoodsOverride lúc Login có price_cents 5990 + giữ tên/quà đã sửa",
       ovp && Number(ovp.price_cents) === 5990 && ovp.name === NEW_NAME
-        && Array.isArray(ovp.drops) && ovp.drops.length === 1 && Number(ovp.drops[0].amount) === 1000,
+        && Array.isArray(ovp.drops) && ovp.drops.length === 2 && Number(ovp.drops[1].amount) === 1000,
       JSON.stringify(ovp).slice(0, 240));
     const cfgSrc = fs.readFileSync(path.join(WORK, "work/client/src/mainCtrl/Config.js"), "utf8");
     const applySrc = cfgSrc.slice(cfgSrc.indexOf("applyGoodsOverride"), cfgSrc.indexOf("applyGoodsOverride") + 2200);
@@ -213,7 +213,7 @@ const ovRow = async (id) => (await pg("SELECT name, drops, price_cents FROM good
     H.check("(6) xoá giá 3101 ⇒ 200", del.status === 200, JSON.stringify(del.body).slice(0, 160));
     const row6 = await ovRow(CARD);
     H.check("(6) price_cents = NULL nhưng tên + quà vẫn còn",
-      row6 && row6.price_cents === null && row6.name === NEW_NAME && row6.drops.length === 1, JSON.stringify(row6));
+      row6 && row6.price_cents === null && row6.name === NEW_NAME && row6.drops.length === 2, JSON.stringify(row6));
     const r6 = await H.playAs(1, "t162c");
     await relogin(r6);
     const q6 = await quote(r6, CARD);
