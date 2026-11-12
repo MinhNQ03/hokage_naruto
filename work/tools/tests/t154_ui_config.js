@@ -90,6 +90,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
     H.check("(1) mặc định: hidden = [] và first_gift = null (client giữ nguyên giao diện cũ)",
       c0.data && Array.isArray(c0.data.hidden) && c0.data.hidden.length === 0 && c0.data.first_gift === null,
       JSON.stringify(c0.data));
+    H.check("(1) UiConfig kèm candy_per_period = 5 mặc định (client tính Kẹo theo số server)",
+      c0.data && c0.data.candy_per_period === 5, JSON.stringify(c0.data));
     H.check("(1) mặc định: CHƯA có dòng server_state 'uiConfig' (không ghi gì khi chưa ai cấu hình)",
       !(await stateRow()), "row=" + JSON.stringify(await stateRow()));
     const ov0 = await H.api.get("/api/uiconfig");

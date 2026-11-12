@@ -86,7 +86,7 @@ function publicCfg(cfg) {
   const c = cfg || cfgNow();
   const hidden = (c.hidden || []).slice();
   const first = c.first_gift ? c.first_gift.map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount })) : null;
-  return { hidden, first_gift: first };
+  return { hidden, first_gift: first, candy_per_period: require("../tunables").get("mine.candy_per_period") };
 }
 
 // Dòng quà nạp đầu admin đặt (null = dùng rương box_drop[FIRST_RECHARGE_ID] như cũ).

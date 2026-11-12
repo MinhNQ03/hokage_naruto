@@ -466,7 +466,7 @@ var MineralItemRender = ccui.Layout.extend({
 
 
             var saodao_img = NumUnit.initImage(_this._btn_saoDao.x - 30, _this._btn_stone.y, "#icon_money2.png", _this);
-            var saodao_num = 5 * Math.floor(times * (MineralData.getSaoDaoQuan() / 20));
+            var saodao_num = ((Cache.uiConfig && Number(Cache.uiConfig.candy_per_period)) || 5) * Math.floor(times * (MineralData.getSaoDaoQuan() / 20));
             var saodaostr = NumUnit.initLabel(70, saodao_img.height / 2, saodao_img, 30, saodao_num, null, null, 0, 0, 0);
 
             if (_this._data.status == MineralData.REWARD_LITTLE)  // 被抢 减半
