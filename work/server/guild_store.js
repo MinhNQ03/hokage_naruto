@@ -17,6 +17,7 @@ require("./vn_time");
 const S = require("./state");
 const { forServer } = require("./server_store");
 const { E } = require("./errors");
+const TUNE = require("./tunables");
 const db = require("./db/config");
 
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -58,8 +59,18 @@ const MAX_LEVEL = 10;
 const START_FUND = 5000;
 const expRequired = (lv) => (Number(lv) >= MAX_LEVEL ? 0 : 1000 * Number(lv));
 const DONATIONS = {
-  gold: { field: "gold", cost: 100000, exp: 100, fund: 100, contribution: 10, limit: 5 },
-  diamond: { field: "stone", cost: 100, exp: 500, fund: 500, contribution: 50, limit: 3 },
+  // J155: `cost` và `limit` là tunable (mặc định = đúng số cũ 100000/5 và 100/3), đọc MỖI LẦN dùng
+  // để đổi ở console admin áp ngay. exp/fund/contribution giữ nguyên như code cũ.
+  gold: {
+    field: "gold", exp: 100, fund: 100, contribution: 10,
+    get cost() { return TUNE.get("guild.donate_gold_cost"); },
+    get limit() { return TUNE.get("guild.donate_gold_limit"); },
+  },
+  diamond: {
+    field: "stone", exp: 500, fund: 500, contribution: 50,
+    get cost() { return TUNE.get("guild.donate_stone_cost"); },
+    get limit() { return TUNE.get("guild.donate_stone_limit"); },
+  },
 };
 const SKILLS = [
   { key: "hp", name: "Sinh lực" },

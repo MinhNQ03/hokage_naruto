@@ -36,6 +36,8 @@ const bag = () => S.miscGet("minerals", () => ({ dug: 0, plunder: 0 }));
 
 // Sản lượng của một cứ điểm đã khai thác `seconds` giây, đúng công thức client hiển thị
 // (MineralItemRender.js:427-470, MineralView.js:491-509): đơn vị 3 phút, mỗi kỳ nhân 5.
+// J155: hệ số mỗi kỳ của Kẹo là tunable `mine.candy_per_period` (mặc định 5 = đúng code cũ), đọc MỖI
+// LẦN gọi để đổi ở console áp ngay. Vàng/kim cương/EXP vẫn là hằng số 5 như cũ.
 function yieldOf(types, lv, seconds, half) {
   const L = Math.min(40, Math.max(1, Number(lv) || 1));
   const perHour = Number(types) === 1 ? 3000 + L * 100 : 1 + Math.floor(L / 10);
@@ -43,8 +45,15 @@ function yieldOf(types, lv, seconds, half) {
   return {
     primary: 5 * Math.floor(units * perHour / 20),
     stone: 5 * Math.floor(units * 3 / 20),
-    cards: 5 * Math.floor(units / 20),
+    cards: TUNE.get("mine.candy_per_period") * Math.floor(units / 20),
   };
+}
+
+// Kẹo CƯỚP được của mỏ địch = Kẹo của nửa kỳ khai thác × `mine.candy_plunder_pct` / 100 (mặc định
+// 100 % = đúng code cũ). Đọc tunable mỗi lần gọi, không chụp lúc nạp module.
+function plunderCandy(types, lv, seconds) {
+  const half = Number(yieldOf(types, lv, seconds, true).cards) || 0;
+  return Math.floor(half * TUNE.get("mine.candy_plunder_pct") / 100);
 }
 
 // Trả tài nguyên CHÍNH của mỏ (cột thứ nhất client hiển thị). Mọi loại đi qua state.giveRewards để có
@@ -98,4 +107,4 @@ function miningIds() {
   return out;
 }
 
-module.exports = { DIG_SECONDS, digSeconds, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, markPlundered, myMines, miningIds, NOW };
+module.exports = { DIG_SECONDS, digSeconds, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, plunderCandy, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, markPlundered, myMines, miningIds, NOW };
