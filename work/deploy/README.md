@@ -291,3 +291,15 @@ NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status
 - **T31/J107 — bảo trì toàn bộ:** trước khi chạy `update.sh` khi thay đổi lớn (migration, đổi cấu trúc
   DB), vào GM console → **Đóng / mở server** → **Bảo trì tất cả server** (đếm ngược N phút, 0 = ngay):
   người online nhận câu thông báo, dữ liệu vừa đổi ghi xong mới bị ngắt (Login mã 7); xong bấm **Mở lại tất cả**.
+
+## Bản web (https://hokage-naruto.duckdns.org) — 12/11/2026
+Caddy trên VPS (`/etc/caddy/Caddyfile` = `work/tools/web/Caddyfile`) phát `/var/www/hokage-web` + chuyển `/auth`,
+`/rpc` (WebSocket), `/static/*` vào server game 127.0.0.1:8899; `/__*` không mở ra ngoài. SSL Let's Encrypt, Caddy
+tự gia hạn. Chạy hoàn toàn trên VPS (tắt máy dev vẫn chạy). Cập nhật bản web sau khi sửa game:
+```bash
+cd ~/Downloads/ninja-worktrees/master
+WEB_HOST=hokage-naruto.duckdns.org bash work/tools/web/build_web.sh
+rsync -az --delete -e "ssh -i ~/.ssh/ninja_vps_ed25519" work/web-out/ root@192.206.117.29:/var/www/hokage-web/
+```
+Phát hành bình thường vẫn là: `NINJA_VPS=<ip> bash work/deploy/update.sh` (server/admin) + `hotfix.sh --dir
+work/hotfix-out/vn/<bản>` (app) → rồi build + rsync bản web nếu có sửa client.
