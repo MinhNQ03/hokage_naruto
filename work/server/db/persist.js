@@ -10,6 +10,8 @@ const { pool } = require("./config");
 const { serialize } = require("./characters");
 const S = require("../state");
 const METRICS = require("../metrics");
+// J165: bộ đệm Bảng Xếp Hạng (power_top5 + recharge_total) — luật + nguồn số ở work/server/leaderboard.js.
+const LEADERBOARD = require("../leaderboard");
 
 // attr fields the ledger tracks: every currency/point/level the player sees on the HUD, plus the
 // tutorial step (guide) so a restart cannot replay the intro for an account that finished it.
@@ -128,7 +130,7 @@ function heroRows(before, after, rows) {
   return { touched, gone };
 }
 
-async function write(characterId, ser, rows, heroes, cmd, params, opts) {
+async function write(characterId, ser, rows, heroes, cmd, params, opts, st) {
   const tPool = process.hrtime.bigint();
   const client = await pool.connect();
   keep(stats.poolWait, Number(process.hrtime.bigint() - tPool) / 1e6);
@@ -202,6 +204,10 @@ async function write(characterId, ser, rows, heroes, cmd, params, opts) {
         args
       );
     }
+    // J165 — BẢNG XẾP HẠNG: MỘT lời gọi cập nhật bộ đệm (power_top5 + recharge_total) trong CÙNG
+    // transaction với lần lưu nhân vật, để mở bảng xếp hạng không phải tính chiến lực cho mọi người
+    // (★LAG). Hàm tự bọc try/catch ⇒ lỗi bộ đệm không làm hỏng lần lưu này.
+    await LEADERBOARD.refresh(client, characterId, st, heroes);
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK").catch(() => {});
@@ -272,7 +278,7 @@ function enqueue(id, cmd, params, before, st, opts) {
   const next = prev.then(async () => {
     const t1 = process.hrtime.bigint();
     try {
-      await write(id, ser, rows, heroSet, cmd, params, opts);
+      await write(id, ser, rows, heroSet, cmd, params, opts, st);
     } finally {
       keep(stats.wait, Number(t1 - t0) / 1e6);
     }

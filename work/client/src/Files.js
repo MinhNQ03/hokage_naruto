@@ -140,6 +140,7 @@ var jsFiles = [
     "src/modules/login/ChoosePlayerView.js",
     "src/modules/login/ChoosePlayerItemRender.js",
 
+    "src/modules/rank/LeaderboardView.js",
     "src/MainScene.js",
 
     "src/modules/aboard/AboardView.js",

@@ -1,0 +1,322 @@
+// J165 — BẢNG XẾP HẠNG ("BXH") dùng chung cho hai tab: NẠP và LỰC CHIẾN.
+//
+// ★ Vì sao phải có bộ đệm trong DB (luật LAG):
+//   Mở bảng xếp hạng mà tính chiến lực cho MỌI nhân vật của server thì mỗi lần mở là N lần đọc
+//   hero + bí kíp + ngọc ⇒ server đứng (đúng lỗi ★LAG đã gặp). Ở đây chiến lực được tính MỘT LẦN
+//   lúc LƯU nhân vật (db/persist.js `write`, cùng transaction với UPDATE characters) và ghi vào
+//   cột `characters.power_top5`; mở bảng chỉ còn 1 câu ORDER BY trên cột đã đánh index.
+//   Dòng cũ chưa có bộ đệm (migration 019 thêm cột ⇒ mọi dòng cũ là NULL) được tính bù theo lô lúc
+//   tiến trình khởi động + ngay trước lần đọc đầu tiên của server đó, KHÔNG chặn Login.
+//
+// ★ NGUỒN SỐ CỦA TỪNG BẢNG (không tự chế luật):
+//   · BXH NẠP = TỔNG $ đã nạp của nhân vật = tổng sổ `misc.recharge.log` [{t,usd}] — đúng nguồn
+//     `recharge_gifts.rechargeUsdOf` (work/server/recharge_gifts.js:88) mà sự kiện "tổng nạp" dùng;
+//     sổ này do đường nạp thật ghi (work/admin/api/recharge.js:267-296, T82): online thì xếp hàng
+//     delta `recharge`, offline thì UPDATE thẳng characters.data. Vì đường offline ghi thẳng DB mà
+//     KHÔNG đi qua state RAM, câu SQL của bảng nạp lấy `GREATEST(cột đệm, tổng sổ jsonb)` — cột đệm
+//     chỉ để đọc nhanh, sổ mới là nguồn đúng.
+//     Chỉ lấy người có tổng > 0 (người chưa nạp không có hạng), cùng `server_id`.
+//   · BXH LỰC CHIẾN = TỔNG chiến lực 5 ninja MẠNH NHẤT của nhân vật. 5 = số ô đội hình nhiều nhất
+//     (battle slots). Chiến lực 1 ninja = `hero_snapshot.power` (work/server/hero_snapshot.js:148) —
+//     ĐÚNG công thức client `Hero.getPower` (work/client/src/baseModel/Hero.js:666) và là số server đã
+//     dùng cho thẻ đội thủ đấu trường (work/server/arena_ladder.js:297 `teamPower`). Lý do chọn:
+//       (a) ai cũng có (không phụ thuộc mở khoá đấu trường như hạng đấu trường),
+//       (b) không phụ thuộc thẻ đội thủ đã lưu (thẻ cũ có thể lệch),
+//       (c) không thưởng cho việc ôm nhiều ninja yếu ⇒ lấy 5 con mạnh nhất chứ không lấy tổng tất cả.
+//     Ảnh chụp ninja lấy đúng đường của đội thủ: `hero_snapshot.snapshot` + duyên
+//     (`state.withFriendship`, xem `snapshotTeam` hero_snapshot.js:214) + bí kíp/ngọc của chủ
+//     (`misc.secrets`).
+//
+// ★ Bộ đệm KẾT QUẢ trong RAM: 60 s/server/tab. Trúng bộ đệm ⇒ KHÔNG truy vấn DB (0 câu), nên
+//   mở bảng không tạo tải; hạng của chính mình nằm sẵn trong bảng hạng đã tính lúc làm mới.
+const { pool } = require("./db/config");
+const S = require("./state");
+const SNAP = require("./hero_snapshot");
+const RECHARGE = require("./recharge_gifts");
+
+const TOP_N = 50;
+const TEAM_SIZE = 5;                 // số ô đội hình nhiều nhất = 5 ninja mạnh nhất
+const CACHE_MS = 60000;              // 60 s/server/tab
+const BACKFILL_BATCH = 200;          // số nhân vật tính bù mỗi lô
+const TABS = ["recharge", "power"];
+
+// Chữ giải thích in ở thanh đáy màn hình — client hiển thị nguyên văn.
+const EXPLAIN = {
+  recharge: "Tổng USD đã nạp",
+  power: "5 ninja mạnh nhất",
+};
+
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+// ----- chiến lực: 5 ninja mạnh nhất --------------------------------------------------------------
+// `heroes` = { hero_id: bản ghi } (state.heroes hoặc dựng lại từ DB), `secrets` = misc.secrets,
+// `owner` = state của chủ ninja (để cộng duyên như snapshotTeam) — null khi không có duyên.
+function top5Power(heroes, secrets, owner) {
+  const ids = Object.keys(heroes || {});
+  if (!ids.length) return 0;
+  const powers = [];
+  for (const id of ids) {
+    // refreshStats: bản ghi trong DB chỉ có chỉ số gốc, phải dựng lại từ quality như lúc Login.
+    const rec = S.refreshStats(Object.assign({}, heroes[id]));
+    const snap = SNAP.snapshot(S.withFriendship(rec, owner), secrets || []);
+    if (snap) powers.push(num(snap.fight_value));
+  }
+  powers.sort((a, b) => b - a);
+  let sum = 0;
+  for (let i = 0; i < powers.length && i < TEAM_SIZE; i += 1) sum += powers[i];
+  return Math.floor(sum);
+}
+
+// ----- tổng $ đã nạp: tổng sổ misc.recharge.log (mọi thời gian) -----------------------------------
+function rechargeTotal(st) {
+  // rechargeUsdOf lọc [from,to] hai đầu bao gồm ⇒ dùng 0..2e9 (mốc ~ năm 2033) = toàn bộ sổ.
+  return RECHARGE.rechargeUsdOf(st, 0, 2e9);
+}
+
+// ----- giá trị của MỘT nhân vật theo tab (dùng cho chính mình; state RAM là bản mới nhất) --------
+function valueOf(st, tab) {
+  if (!st) return 0;
+  if (tab === "power") return Math.floor(top5Power(st.heroes, st.misc && st.misc.secrets, st));
+  return rechargeTotal(st);
+}
+
+// ----- SQL ---------------------------------------------------------------------------------------
+// Bảng nạp: mọi nhân vật cùng server, giá trị = GREATEST(cột đệm, tổng sổ jsonb) > 0.
+const SQL_RECHARGE = `
+  SELECT c.id, GREATEST(COALESCE(c.recharge_total, 0), COALESCE(l.sum, 0))::bigint AS value
+    FROM characters c
+    LEFT JOIN LATERAL (
+      SELECT sum(GREATEST(0, floor(COALESCE((e->>'usd')::numeric, 0))))::bigint AS sum
+        FROM jsonb_array_elements(COALESCE(c.data#>'{misc,recharge,log}', '[]'::jsonb)) e
+    ) l ON true
+   WHERE c.server_id = $1
+   ORDER BY value DESC, c.id ASC`;
+
+// Bảng lực chiến: chỉ đọc cột đệm (đã tính lúc LƯU nhân vật).
+const SQL_POWER = `
+  SELECT c.id, COALESCE(c.power_top5, 0)::bigint AS value
+    FROM characters c
+   WHERE c.server_id = $1
+   ORDER BY value DESC, c.id ASC`;
+
+const SQL_INFO = `
+  SELECT c.id, c.name, c.level, c.data->'attr'->>'icon' AS icon
+    FROM characters c
+   WHERE c.id = ANY($1::bigint[])`;
+
+// Đếm truy vấn DB (chỉ để TEST kiểm "mở bảng khi có bộ đệm ≤ 1 truy vấn/lần"): mọi câu SQL của file
+// này đều đi qua `q()` nên bộ đếm là số truy vấn THẬT của hai đường đọc/ghi bảng xếp hạng.
+const stats = { queries: 0 };
+function q(executor, text, params) {
+  stats.queries += 1;
+  return executor.query(text, params);
+}
+
+// ----- bộ đệm kết quả 60 s/server/tab -----------------------------------------------------------
+// key "serverId:tab" → { at, rows: [50 dòng], ranks: Map(id → hạng), values: Map(id → value) }
+const cache = new Map();
+const refreshing = new Map();
+
+function cacheKey(serverId, tab) { return serverId + ":" + tab; }
+
+async function buildBoard(serverId, tab) {
+  const sql = tab === "power" ? SQL_POWER : SQL_RECHARGE;
+  const all = (await q(pool, sql, [serverId])).rows;
+  const eligible = [];
+  for (const r of all) {
+    const v = Number(r.value) || 0;
+    if (v > 0) eligible.push({ id: Number(r.id), value: v });
+  }
+  const ranks = new Map();
+  const values = new Map();
+  eligible.forEach((r, i) => { ranks.set(r.id, i + 1); values.set(r.id, r.value); });
+  const head = eligible.slice(0, TOP_N);
+  const info = head.length ? (await q(pool, SQL_INFO, [head.map((r) => r.id)])).rows : [];
+  const byId = new Map(info.map((r) => [Number(r.id), r]));
+  const rows = [];
+  for (const r of head) {
+    const who = byId.get(r.id) || {};
+    rows.push({
+      rank: ranks.get(r.id),
+      id: r.id,
+      name: String(who.name || ""),
+      lv: num(who.level),
+      icon: Number(String(who.icon || "").trim()) || 0,
+      value: r.value,
+    });
+  }
+  return { at: Date.now(), rows, ranks, values };
+}
+
+function boardOf(serverId, tab) {
+  const k = cacheKey(serverId, tab);
+  const hit = cache.get(k);
+  if (hit && Date.now() - hit.at < CACHE_MS) return Promise.resolve(hit);
+  if (refreshing.has(k)) return refreshing.get(k);
+  const p = (async () => {
+    try {
+      if (tab === "power") await backfillServer(serverId);
+      const b = await buildBoard(serverId, tab);
+      cache.set(k, b);
+      return b;
+    } finally {
+      refreshing.delete(k);
+    }
+  })();
+  refreshing.set(k, p);
+  return p;
+}
+
+// ----- tính bù cho dòng cũ (power_top5 IS NULL) --------------------------------------------------
+// Nhân vật chưa có bộ đệm (dữ liệu cũ trước migration 019): dựng lại state tối thiểu từ DB
+// (heroes + items + vip_lv + misc.secrets) rồi tính đúng top5Power. Chạy theo LÔ, không chặn Login.
+function stateFromRows(charRow, heroRows) {
+  const data = (charRow && charRow.data) || {};
+  const heroes = {};
+  for (const h of heroRows) heroes[Number(h.hero_id)] = h.data;
+  const items = {};
+  for (const it of (charRow && charRow.items) || []) items[Number(it.item_id)] = num(it.amount);
+  return {
+    heroes,
+    items,
+    attr: { vip_lv: num(charRow && charRow.vip_lv) },
+    misc: data.misc || {},
+  };
+}
+
+async function backfill(limit, serverId) {
+  const n = Math.max(1, Math.min(BACKFILL_BATCH, limit || BACKFILL_BATCH));
+  const where = serverId === undefined || serverId === null ? "" : " AND server_id = $2";
+  const params = where ? [n, serverId] : [n];
+  const chars = (await q(pool, 
+    `SELECT id, vip_lv, data FROM characters WHERE power_top5 IS NULL${where} ORDER BY id LIMIT $1`, params)).rows;
+  if (!chars.length) return 0;
+  const ids = chars.map((r) => Number(r.id));
+  const heroRows = (await q(pool, 
+    `SELECT character_id, hero_id, data FROM character_heroes WHERE character_id = ANY($1::bigint[])`, [ids])).rows;
+  const itemRows = (await q(pool, 
+    `SELECT character_id, item_id, amount FROM character_items WHERE character_id = ANY($1::bigint[])`, [ids])).rows;
+  const byCharHeroes = new Map();
+  for (const h of heroRows) {
+    const k = Number(h.character_id);
+    if (!byCharHeroes.has(k)) byCharHeroes.set(k, []);
+    byCharHeroes.get(k).push(h);
+  }
+  const byCharItems = new Map();
+  for (const it of itemRows) {
+    const k = Number(it.character_id);
+    if (!byCharItems.has(k)) byCharItems.set(k, []);
+    byCharItems.get(k).push(it);
+  }
+  const out = [];
+  for (const c of chars) {
+    const id = Number(c.id);
+    const st = stateFromRows(Object.assign({ items: byCharItems.get(id) || [] }, c), byCharHeroes.get(id) || []);
+    out.push([id, top5Power(st.heroes, st.misc.secrets, st)]);
+  }
+  await q(pool, 
+    `UPDATE characters c SET power_top5 = v.power
+       FROM (SELECT * FROM unnest($1::bigint[], $2::int[]) AS t(id, power)) v
+      WHERE c.id = v.id`,
+    [out.map((r) => r[0]), out.map((r) => r[1])]);
+  return out.length;
+}
+
+// Tính bù hết các dòng cũ của MỘT server (trước lần đọc đầu tiên của server đó).
+async function backfillServer(serverId) {
+  for (;;) {
+    const { rows } = await q(pool, 
+      `SELECT id FROM characters WHERE server_id = $1 AND power_top5 IS NULL LIMIT 1`, [serverId]);
+    if (!rows.length) return;
+    const done = await backfill(BACKFILL_BATCH, serverId);
+    if (!done) return; // không còn dòng nào (an toàn: tránh lặp vô hạn)
+  }
+}
+
+// Tính bù TOÀN BỘ server lúc khởi động, theo lô, nhường event loop giữa các lô.
+async function backfillAll() {
+  for (;;) {
+    const n = await backfill(BACKFILL_BATCH);
+    if (!n) return;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
+// ----- cập nhật bộ đệm lúc LƯU nhân vật (persist.write gọi ĐÚNG MỘT lần) ------------------------
+// `heroSet` = { touched:Set, gone:Set } do persist tự tính (heroRows) — rỗng nghĩa là không ninja nào
+// đổi. Duyên (friendship) đổi cả khi chỉ đổi vật phẩm bộ sưu tập/VIP nên so thêm chữ ký duyên đã lưu
+// trên state: chỉ khi một trong hai đổi mới tính lại chiến lực (tránh tính lại mỗi lệnh vàng).
+function invalidate(serverId) {
+  const pre = String(serverId) + ":";
+  for (const k of Array.from(cache.keys())) if (k.indexOf(pre) === 0) cache.delete(k);
+}
+
+async function refresh(client, characterId, st, heroSet) {
+  if (!st) return;
+  const total = rechargeTotal(st);
+  let power = null;
+  try {
+    const sig = S.friendshipSignature(st);
+    const heroesChanged = !heroSet || (heroSet.touched && heroSet.touched.size) || (heroSet.gone && heroSet.gone.size);
+    if (heroesChanged || sig !== st._lbFriendSig) {
+      power = Math.floor(top5Power(st.heroes, st.misc && st.misc.secrets, st));
+      st._lbFriendSig = sig;
+      invalidate(num(st.server_id)); // bảng đang đệm của server này đã cũ
+    }
+    if (power === null) {
+      await q(client, `UPDATE characters SET recharge_total = $2 WHERE id = $1`, [characterId, total]);
+    } else {
+      await q(client, `UPDATE characters SET power_top5 = $2, recharge_total = $3 WHERE id = $1`,
+        [characterId, power, total]);
+    }
+  } catch (e) {
+    // Lỗi ở đây KHÔNG được làm hỏng lần lưu nhân vật (persist là đường sống của game).
+    console.log("[leaderboard] bỏ qua cập nhật bộ đệm (" + characterId + "): " + e.message);
+  }
+}
+
+// ----- API cho handler --------------------------------------------------------------------------
+// Hạng của một giá trị: số người CÙNG SERVER có giá trị lớn hơn + 1 (chỉ dùng khi người chơi vừa
+// nạp/ vừa lên lực mà bảng đệm 60 s chưa kịp có họ — 1 câu SQL, đúng giới hạn "≤ 1 truy vấn/lần").
+async function rankOf(serverId, tab, value) {
+  const sql = tab === "power" ? SQL_POWER : SQL_RECHARGE;
+  const { rows } = await q(pool, 
+    `SELECT count(*)::int AS n FROM (${sql}) t WHERE t.value > $2`, [serverId, value]);
+  return (Number(rows[0] && rows[0].n) || 0) + 1;
+}
+
+// Trả: { tab, server_id, explain, rows:[{rank,id,name,lv,icon,value}], me:{rank,value}|null }
+async function view(st, tabName) {
+  const before = stats.queries;
+  const tab = TABS.indexOf(tabName) >= 0 ? tabName : "recharge";
+  const serverId = num(st && st.server_id);
+  const board = await boardOf(serverId, tab);
+  const id = num(st && st.player && st.player.id);
+  const live = valueOf(st, tab);
+  let me = null;
+  if (live > 0) {
+    if (board.ranks.has(id) && board.values.get(id) === live) me = { id: id, rank: board.ranks.get(id), value: live };
+    else me = { id: id, rank: await rankOf(serverId, tab, live), value: live };
+  }
+  const out = { tab, server_id: serverId, explain: EXPLAIN[tab], rows: board.rows, me };
+  // Số truy vấn DB của CHÍNH lần gọi này — test t165 dùng để chứng minh đường có bộ đệm không đọc DB.
+  if (process.env.MOCK_TEST) out.db_queries = stats.queries - before;
+  return out;
+}
+
+module.exports = {
+  TABS, TOP_N, TEAM_SIZE, CACHE_MS, EXPLAIN,
+  top5Power, rechargeTotal, valueOf,
+  view, boardOf, refresh, backfill, backfillAll, backfillServer, rankOf, invalidate,
+  cache, cacheKey, stats,
+};
+
+// Tính bù lúc khởi động (không chặn Login): hoãn 5 s cho server mở cổng xong rồi chạy theo lô.
+if (require.main === module) {
+  backfillAll().then((n) => console.log("[leaderboard] tính bù xong")).catch((e) => console.log("[leaderboard] tính bù lỗi: " + e.message));
+} else {
+  const t = setTimeout(() => {
+    backfillAll().catch((e) => console.log("[leaderboard] tính bù lỗi: " + e.message));
+  }, 5000);
+  if (t.unref) t.unref();
+}

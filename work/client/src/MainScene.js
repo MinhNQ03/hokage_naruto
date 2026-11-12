@@ -3340,25 +3340,45 @@ function badgeSprite(pressed){
 }
 function installBadge(layer){
     var host=layer.zhuangPanMenu;
-    if(!host||host._battlePassBadge) return;
-    var children=host.getChildren();
-    for(var i=0;i<children.length;i++){
-        if(children[i].getPositionX()>=100) children[i].setPositionX(children[i].getPositionX()+105);
+    if(host&&!host._battlePassBadge){
+        var children=host.getChildren();
+        // J165: có HAI icon mới (Battle Pass + Bảng Xếp Hạng) nên dãn chuỗi icon thêm một ô 105.
+        for(var i=0;i<children.length;i++){
+            if(children[i].getPositionX()>=100) children[i].setPositionX(children[i].getPositionX()+210);
+        }
+        var item=new cc.MenuItemSprite(badgeSprite(false),badgeSprite(true),function(){
+            cc.director.getRunningScene().addChild(new BattlePassDevView(),9999);
+        },layer);
+        item.setPosition(105,0);
+        // Use the crop rect, not getContentSize(): before icon.png finishes loading the size is 0 and
+        // the scale became Infinity (a giant BATTLE PASS image covered the village).
+        var badgeSize=cc.size(1577,1604);
+        item.setScale(75/Math.max(badgeSize.width,badgeSize.height));
+        try {
+            var effect = NumUnit.onEffectforever(item, badgeSize.width/2, badgeSize.height/2, "skeleton_main_recharge", "texture_main_recharge", "effect_main_recharge");
+            if(effect) effect.setScale(1.05*Math.max(badgeSize.width,badgeSize.height)/500);
+        } catch(ignore){}
+        host.addChild(item);
+        host._battlePassBadge=item;
     }
-    var item=new cc.MenuItemSprite(badgeSprite(false),badgeSprite(true),function(){
-        cc.director.getRunningScene().addChild(new BattlePassDevView(),9999);
-    },layer);
-    item.setPosition(105,0);
-    // Use the crop rect, not getContentSize(): before icon.png finishes loading the size is 0 and
-    // the scale became Infinity (a giant BATTLE PASS image covered the village).
-    var badgeSize=cc.size(1577,1604);
-    item.setScale(75/Math.max(badgeSize.width,badgeSize.height));
-    try {
-        var effect = NumUnit.onEffectforever(item, badgeSize.width/2, badgeSize.height/2, "skeleton_main_recharge", "texture_main_recharge", "effect_main_recharge");
-        if(effect) effect.setScale(1.05*Math.max(badgeSize.width,badgeSize.height)/500);
-    } catch(ignore){}
-    host.addChild(item);
-    host._battlePassBadge=item;
+    // J165: icon BẢNG XẾP HẠNG đứng NGAY CẠNH icon Battle Pass (ô 210), mở màn
+    // src/modules/rank/LeaderboardView.js.
+    if(host&&!host._leaderboardBadge){
+        var lbSprite=function(pressed){
+            // Ảnh tự dựng 128x128 (res/leaderboard/icon.png); crop đúng khung ảnh và KHÔNG dùng
+            // getContentSize() để tránh scale Infinity khi ảnh chưa nạp xong (bài học icon BP ở trên).
+            var sprite=cc.Sprite.create('res/leaderboard/icon.png',cc.rect(0,0,128,128));
+            if(pressed) sprite.setColor(cc.color(210,180,140));
+            return sprite;
+        };
+        var lbItem=new cc.MenuItemSprite(lbSprite(false),lbSprite(true),function(){
+            cc.director.getRunningScene().addChild(new LeaderboardView(),9999);
+        },layer);
+        lbItem.setPosition(210,0);
+        lbItem.setScale(75/128);
+        host.addChild(lbItem);
+        host._leaderboardBadge=lbItem;
+    }
 }
 var update=MainSceneLayer.prototype.updateZhuanPanPos;
 MainSceneLayer.prototype.updateZhuanPanPos=function(){
