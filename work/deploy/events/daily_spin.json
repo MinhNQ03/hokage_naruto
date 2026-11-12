@@ -1,5 +1,5 @@
 {
- "_doc": "Daily (người dùng 12/11). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306.",
+ "_doc": "Daily (người dùng 12/11): Daily CHỈ có Spin N Roulette — thay TOÀN BỘ kind 1000 (bỏ chiêu mộ ×10 / dùng 10 vật phẩm / cướp mỏ). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306.",
  "kind": 1000,
  "base_id": 1000101,
  "types": 19,
@@ -53,6 +53,5 @@
     }
    ]
   }
- ],
- "only_types": 19
+ ]
 }
