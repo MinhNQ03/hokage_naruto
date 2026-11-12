@@ -11,6 +11,7 @@
 // Chạy: MOCK_PORT=9153 PGDATABASE=ninja_test node work/tools/tests/t153_tester.js > /tmp/j153_t153.log 2>&1
 // Cô lập: schema t<MOCK_PORT>_t153, mock MOCK_PORT+100, console MOCK_PORT+200 (PORTS), tự DROP schema.
 const path = require("path");
+const fs = require("fs");
 const { execFileSync } = require("child_process");
 const PORTS = require(path.join(__dirname, "../ports"));
 const { Harness, Api, sql, ADMIN_DIR } = require(path.join(__dirname, "../t7b_harness"));
@@ -63,6 +64,11 @@ async function waitClosed(ws, ms) {
   try {
     await H.prepare();
     await H.startAdmin();
+    // ---------- kiểm tĩnh: client gửi sessionKey làm params[0] của get_server_list ----------
+    const svSrc = fs.readFileSync(path.join(__dirname, "../../client/src/modules/login/ServerListView.js"), "utf8");
+    H.check("tĩnh: GET_SERVET_LIST truyền Cache.accountInfo.sessionKey (params[0])",
+      /GET_SERVET_LIST,\s*null,\s*function[\s\S]*?\}\s*,\s*\(Cache\.accountInfo\s*&&\s*Cache\.accountInfo\.sessionKey\)\s*\|\|\s*""\s*,/.test(svSrc),
+      "lời gọi GET_SERVET_LIST thiếu sessionKey");
     await H.startMock();
     await H.loginAdmin();
 

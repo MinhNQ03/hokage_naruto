@@ -104,7 +104,7 @@ var ServerListView = cc.Layer.extend({
 
             _this.initServer();
             _this.initNotice();
-        }, Cache.accountInfo.account, show_all);
+        }, (Cache.accountInfo && Cache.accountInfo.sessionKey) || "", Cache.accountInfo.account, show_all);
 
         if (Cache.isUseSdk && SdkManager.instance().isNeedLogoutBtn())
         {
