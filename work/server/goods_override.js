@@ -22,6 +22,8 @@ const CARD_TASK = { 3101: 0, 3102: 19, 3103: 1, 3104: 21, 3105: 23 };
 
 let MAP = new Map();
 let loadedAt = 0;
+// J166: đã cảnh báo gói thẻ nào thiếu dòng thẻ trong goods_override (1 lần/gói, không spam log).
+const warnedCardFallback = new Set();
 
 function normDrops(list) {
   return (Array.isArray(list) ? list : []).map((d) => ({
@@ -56,11 +58,30 @@ const clear = () => { MAP = new Map(); loadedAt = 0; };
 function dropsOf(goodsId) {
   const ov = get(goodsId);
   if (!ov) return null;
-  return ov.drops.map((d, i) => ({
+  const id = n(goodsId);
+  const rows = ov.drops.map((d, i) => ({
     type: d.type, item_id: d.item_id, amount: d.amount,
     first_buy_extra_stone: i === 0 ? ov.first_buy_stone : 0,
   }));
+  // J166: gói THẺ mà drops ghi đè THIẾU dòng loại thẻ (dữ liệu cũ trên VPS: admin chỉ đặt giá mà form
+  // bỏ dòng amount 0 ⇒ drops []) ⇒ vẫn trao thẻ theo dòng ConfigData goods_drop của đúng thẻ đó
+  // (cards.daysOf; 14 = thẻ trọn đời amount 0), thay vì mất thẻ + KC. Cảnh báo 1 lần/gói.
+  const cardType = CARD.typeOfGoods(id);
+  if (cardType && !rows.some((r) => n(r.type) === cardType)) {
+    if (!warnedCardFallback.has(id)) {
+      warnedCardFallback.add(id);
+      console.warn("[J166] gói thẻ " + id + " thiếu dòng thẻ loại " + cardType
+        + " trong goods_override ⇒ trao theo ConfigData goods_drop");
+    }
+    rows.push({ type: cardType, item_id: 0, amount: CARD.daysOf(cardType), first_buy_extra_stone: 0 });
+    // Ghi đè có quà khác thì dòng đầu đã mang first_buy_stone; drops [] thì dòng thẻ vừa thêm là dòng đầu.
+    if (rows.length === 1) rows[0].first_buy_extra_stone = ov.first_buy_stone;
+  }
+  return rows;
 }
+
+// J166: KC "Nhận ngay" của ghi đè (first_buy_stone). null = gói không có ghi đè.
+const firstBuyOf = (goodsId) => { const ov = get(goodsId); return ov ? ov.first_buy_stone : null; };
 
 const nameOf = (goodsId) => { const ov = get(goodsId); return ov ? ov.name : null; };
 
@@ -121,4 +142,4 @@ function applyDrops(st, rewards) {
   return rewards || [];
 }
 
-module.exports = { load, clear, get, dropsOf, nameOf, priceCentsOf, dailyOfTask, forClient, applyDrops, CARD_TASK };
+module.exports = { load, clear, get, dropsOf, firstBuyOf, nameOf, priceCentsOf, dailyOfTask, forClient, applyDrops, CARD_TASK };
