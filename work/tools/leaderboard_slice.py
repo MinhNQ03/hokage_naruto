@@ -214,7 +214,8 @@ def main():
     bands = (("row_gold.png", 386), ("row_blue.png", 518), ("row_red.png", 650))
     for name, y0 in bands:
         # dòng thật: y 386..492, nhịp 132; nội dung nằm trong y 401..481
-        row = mb.crop((101, y0, 1301, y0 + 106)).copy()
+        # T165g: cắt ĐỦ tới đuôi thanh (x≈1415 mock_b) — cắt tới 1301 để lộ lòng khung đen sau đuôi dòng.
+        row = mb.crop((101, y0, 1420, y0 + 106)).copy()
         if name == "row_gold.png":
             vbox = row.crop((891, 10, 1200, 100)).copy()
             clean_cell(vbox, (14, 6, 283, 84), (20, 270))
@@ -222,12 +223,19 @@ def main():
         # toạ độ tính theo ảnh dòng (đã trừ 101 và y0) — x: huy hiệu 49..191,
         # avatar 229..356, ô LV 372..495, tên 523..799; ô giá trị 891..1199
         clean_cell(row, (45, 15, 870, 95))
-        clean_cell(row, (889, 15, 1200, 95), (1080, 1150))
+        # ô giá trị IN SẴN của thanh (mock_b x 1005..1395, lòng 1012..1385): xoá kiếm + số, giữ khung.
+        clean_cell(row, (906, 12, 1290, 82), (984, 1025))
+        # còn vệt mờ của số in sẵn ⇒ lòng ô (911..1284) tô theo TỪNG hàng bằng màu trung vị cột sạch 984..1025
+        px = row.load()
+        for yy in range(16, 76):
+            cs = sorted(px[x, yy] for x in range(984, 1025)); med = cs[len(cs) // 2]
+            for xx in range(986, 1280): px[xx, yy] = med
         save(dekey(row)[0], name)
 
     # --- dải đáy: nền đỏ, bỏ chữ "SV2 - Đội hình ... Bạn: #... "
-    foot = mb.crop((140, 878, 1170, 952)).copy()
-    median_fill(foot, (120, 18, 1000, 60))
+    # T165g: dải đáy rộng bằng khung (x 100..1410) — bản cũ 140..1170 để lộ góc phải.
+    foot = mb.crop((100, 878, 1410, 952)).copy()
+    median_fill(foot, (160, 18, 1150, 60))
     save(dekey(foot)[0], "footer.png")
 
     # --- nút đóng X đỏ

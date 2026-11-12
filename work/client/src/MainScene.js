@@ -3568,7 +3568,7 @@ var LeaderboardView = BaseLayer.extend({
         this.sprite(root, res + "panel.png", -95, -85, 893, 385);
         this.sprite(root, res + "frame_right.png", 384, -85, 66, 385);
         this.sprite(root, res + "title.png", -19, 238, 600, 200); // ảnh tiêu đề người dùng gửi (ref/title_lucdao.png) — Claude xem bằng ui_live 13/11
-        this.sprite(root, res + "footer.png", -107, -287, 684, 49);
+        this.sprite(root, res + "footer.png", -41, -287, 870, 49); // T165g: dải đáy rộng bằng khung
 
         // Hai tab (chữ in sẵn): tab đang chọn giữ nguyên màu, tab kia xám đi.
         var tNap = this.sprite(root, res + "tab_nap.png", -231, 141, 383, 64);
@@ -3580,7 +3580,7 @@ var LeaderboardView = BaseLayer.extend({
         this.hit(root, 195, 141, 385, 64, function () { self.switchTab("power"); });
 
         // Danh sách cuộn: vùng trống của khung, 4 dòng một trang như mock.
-        var listX = -474.6, listTop = 63.7, listW = 796.6, listH = 333;
+        var listX = -474.6, listTop = 63.7, listW = 875.7, listH = 333; // T165g: dòng cắt đủ tới đuôi thanh (1319 px mock × 0.6639)
         if (this._pending) {
             this.text(root, "Đang tải bảng xếp hạng…", listX + listW / 2, listTop - listH / 2, 24, muted);
         } else if (!this._rows || !this._rows.length) {
@@ -3680,13 +3680,12 @@ var LeaderboardView = BaseLayer.extend({
         var name = String(data.name || "").substring(0, 16);
         this.text(node, name, 439, cy, 22, white, cc.TEXT_ALIGNMENT_CENTER, 1.8);
 
-        // Ô giá trị: khung vàng cắt từ mock + biểu tượng (kiếm / kim cương) + số căn phải.
-        this.sprite(node, res + "value_box.png", 694, cy, 205, 60);
+        // Ô giá trị: in sẵn ở đuôi ảnh dòng (đã xoá số) + biểu tượng (kiếm / kim cương) + số căn phải.
         var pw = this._tab === "power";
-        this.sprite(node, res + (pw ? "icon_sword.png" : "icon_diamond.png"), 620, cy, pw ? 63 : 58, pw ? 53 : 58).setScale(0.6);
-        var v = this.text(node, this.fmt(this._tab, data.value), 786, cy, 18, [255, 226, 132],
+        this.sprite(node, res + (pw ? "icon_sword.png" : "icon_diamond.png"), 630, cy, pw ? 63 : 58, pw ? 53 : 58).setScale(0.6);
+        var v = this.text(node, this.fmt(this._tab, data.value), 838, cy, 20, [255, 226, 132],
             cc.TEXT_ALIGNMENT_RIGHT, 1.8);
-        v.anchorX = 1;
+        v.setAnchorPoint(1, 0.5); // gán anchorX trực tiếp làm viền chữ (web) vẽ lệch thành bóng mờ bên trái
         if (isMe) this.stroke(node, 1, 1, w - 2, h - 2, [255, 226, 120, 255], 2.5);
         return node;
     }

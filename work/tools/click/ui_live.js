@@ -33,7 +33,9 @@ const ev = async (js) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const out = { ok: true };
-  if (opt.reimg) await ev('(' + JSON.stringify(String(opt.reimg).split(',')) + ').forEach(function(k){cc.textureCache.removeTextureForKey(k);})');
+  // Khoá cache texture có thể là URL đầy đủ ⇒ xoá mọi khoá KẾT THÚC bằng đường dẫn đã nêu (T165: xoá theo khoá
+  // ngắn không ăn ⇒ màn vẫn vẽ ảnh cũ) — xoá CẢ cc.textureCache lẫn cc.loader.cache (còn 1 lớp là vẫn ảnh cũ). In số khoá đã xoá để biết chắc.
+  if (opt.reimg) { const r = await ev('(function(){var L=' + JSON.stringify(String(opt.reimg).split(',')) + ',tc=cc.textureCache,n=0,hit=function(k){var q=k.split("?")[0];for(var i=0;i<L.length;i++)if(q.slice(-L[i].length)===L[i])return true;return false;};Object.keys(tc._textures||{}).forEach(function(k){if(hit(k)){tc.removeTextureForKey(k);n++;}});Object.keys(cc.loader.cache||{}).forEach(function(k){if(hit(k)){cc.loader.release(k);n++;}});return n;})()'); out.reimg = r.value; }
   if (opt.file) {
     const r = await ev(`(function(){var x=new XMLHttpRequest();x.open('GET',${JSON.stringify(opt.file)}+'?t='+Date.now(),false);x.send();
       var s=x.responseText,f=${JSON.stringify(opt.from || '')},t=${JSON.stringify(opt.to || '')};
