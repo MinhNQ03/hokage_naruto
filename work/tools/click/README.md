@@ -25,6 +25,17 @@ bash work/tools/click/env.sh env 1     # export MOCK_PORT/CLICK_* để dùng ta
 KHÔNG bao giờ dùng 8899/8080/8095/8995/8890 (của người dùng). Log của slot nằm trong clone:
 `work/tools/click/logs/<slot>/` (không ghi bằng chứng vào `/tmp`; chỉ hồ sơ Chrome tạm là ở `/tmp`).
 
+## ★ Vòng sửa GIAO DIỆN nhanh: `ui_live.js` (12/11, T165)
+Sửa UI/icon/ảnh mới KHÔNG reload, KHÔNG đăng nhập lại: dựng slot + vào làng MỘT lần, sau đó mỗi vòng ~2 s:
+```bash
+node work/tools/click/ui_live.js --slot 2 --file src/MainScene.js --from "var LeaderboardView" --to "(function(){" \
+     --open "new LeaderboardView()" --shot /tmp/x.jpg          # nạp lại đoạn code vừa sửa + mở màn + chụp JPG nhỏ
+node work/tools/click/ui_live.js --slot 2 --run "..." --shot /tmp/y.jpg   # bấm/đổi tab bằng JS rồi chụp
+node work/tools/click/ui_live.js --slot 2 --reimg res/x/icon.png --file ... # ảnh vừa dựng lại: xoá cache texture
+```
+Lỗi JS in đủ thông điệp + dòng. Ảnh .jpg = JPEG 60 % thu 0,6 (~40 KB) ⇒ rẻ token khi model đọc ảnh.
+Chỉ chụp/kiểm cuối bằng đường click thật (open.js/act.js) MỘT lần khi đã đẹp.
+
 ## Bốn lệnh dùng hằng ngày
 
 ```bash
