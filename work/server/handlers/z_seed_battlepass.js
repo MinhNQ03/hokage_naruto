@@ -141,6 +141,7 @@ module.exports = {
     if (kind === "xp") {
       const left = BP.xpLeft(c.bp, c.day);
       if (left <= 0) return E.noUses("nhận EXP Battle Pass", false);
+      if ((Number(c.bp.xp) || 0) >= BP.XP_MAX) return E.invalidMsg("Battle Pass đã đạt cấp tối đa");
       const err = S.charge(2, BP.XP_COST);           // 2 = kim cương
       if (err) return err;
       c.bp.xp_day = c.day;

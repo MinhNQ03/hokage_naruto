@@ -170,6 +170,14 @@ check(!!r.error && /kim cương/.test(r.error.msg) && S.attr.stone === 299 &&
   Number(bpOf().xp) === Number(dPoor.xp) && Number(bpOf().xp_uses) === 3,
   "D6: không đủ KC -> từ chối bằng lỗi tiền chung, không đổi EXP/lượt", JSON.stringify(r.error || {}));
 
+// D7: đã full cấp (XP_MAX) -> từ chối, KHÔNG trừ 300 KC, KHÔNG đốt lượt
+fresh(1000);
+bpOf().xp = BP.XP_MAX;
+const usesFull = bpOf().xp_uses;
+r = redeem("xp");
+check(!!r.error && S.attr.stone === 1000 && bpOf().xp_uses === usesFull && Number(bpOf().xp) === BP.XP_MAX,
+  "D7: full cấp -> từ chối, không trừ KC, xp_uses không đổi", JSON.stringify(r.error || {}) + " stone=" + S.attr.stone);
+
 // ============================================================ E. Nhiệm vụ ngày: 3 lượt Đấu trường -> +80 XP đúng 1 lần
 fresh();
 const dE0 = info();
