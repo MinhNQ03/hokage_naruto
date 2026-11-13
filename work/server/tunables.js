@@ -139,12 +139,12 @@ const DEFS = {
   },
   "ninja_hard.d4_apple": {
     def: 1, min: 0, max: 50, unit: "quả/đợt",
-    desc: "Số Táo (item 10150) mỗi đợt Táo của d4 — đợt Táo là 5, 10, 15 (danh sách ở code vì bảng tunables chỉ chứa số).",
+    desc: "Số Quyển Trục (item 10130) mỗi đợt Quyển Trục của d4 — đợt Quyển Trục là 5, 10, 15 (danh sách ở code vì bảng tunables chỉ chứa số).",
     src: "zz_modes.js NINJA_APPLE_WAVES/ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
   },
   "ninja_hard.d5_apple": {
     def: 2, min: 0, max: 50, unit: "quả/đợt",
-    desc: "Số Táo (item 10150) mỗi đợt Táo của d5. Táo cũng nhân bội số VIP và Giờ Vàng như mọi món rương.",
+    desc: "Số Quyển Trục (item 10130) mỗi đợt Quyển Trục của d5. Quyển Trục cũng nhân bội số VIP và Giờ Vàng như mọi món rương.",
     src: "zz_modes.js ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
   },
   "ninja_hard.vip10_extra": {

@@ -187,11 +187,12 @@ const NINJA_BOSS_IDS = [11000, 11040, 11060];
 const ninjaBossOn = (wave, difficult) => Number(wave) === MAX_WAVE && Number(difficult) === 5
   && TUNE.get("ninja_hard.d5_boss") >= 1
   && NINJA_BOSS_IDS.every((id) => (S.heroQualities[id] || []).length > 0);
-// J167 — Táo (item 10150) của d4/d5. `ninja_hard.apple_waves` là DANH SÁCH đợt ("5,10,15"): bảng
+// J167 — Quyển Trục (item 10130) của d4/d5. `ninja_hard.apple_waves` là DANH SÁCH đợt ("5,10,15"): bảng
 // `server_tunables.value` là numeric (013_t31_tunables.sql) nên danh sách này ở CODE, còn số Táo mỗi đợt
 // (ninja_hard.d4_apple / d5_apple) thì chỉnh được. box_id 990001 KHÔNG trùng rương ải nào (62151-62154…)
-// để ExpeditionBoxView.js:43-75 vẽ Táo thành ô riêng.
-const NINJA_APPLE_ITEM = 10150;
+// để ExpeditionBoxView.js:43-75 vẽ Quyển Trục thành ô riêng.
+// 13/11 không dùng Táo 10150 — quà Đấu Trường Giới Hạn limited_arena.js:659
+const NINJA_APPLE_ITEM = 10130;
 const NINJA_APPLE_BOX_ID = 990001;
 const NINJA_APPLE_WAVES = [5, 10, 15];
 const npcLineup = (wave, difficult) => {
@@ -292,7 +293,7 @@ function ninjaWaveDrops(waveNo) {
       out.push(one);
     }
   }
-  // J167: Táo (item 10150, type 1) ở các đợt `ninja_hard.apple_waves` cho d4/d5. box_id riêng để
+  // J167: Quyển Trục (item 10130, type 1) ở các đợt `ninja_hard.apple_waves` cho d4/d5. box_id riêng để
   // ExpeditionBoxView.js:43-75 vẽ nó thành MỘT ô riêng (gộp theo box_id) — KHÔNG trùng box_id rương ải
   // (60201-60215 → 621xx) và cũng nhân VIP như mọi món rương.
   if (Number(ninja().difficult) >= 4 && NINJA_APPLE_WAVES.includes(Number(waveNo))) {
