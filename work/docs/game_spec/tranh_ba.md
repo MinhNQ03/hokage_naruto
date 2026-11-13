@@ -229,26 +229,27 @@ Thêm 2 độ khó sau "Tra tấn" (3): **4 = Địa Ngục**, **5 = Ác Mộng*
 - d4/d5 dùng **chương của d3 cùng đợt** (60201-60215): `chapter` chỉ khai `difficult = 6` cho cả 3 độ
   khó gốc, không có dòng nào cho 4/5.
 - Vàng (type 4) và điểm Tranh Bá (type 8) nhân **1,4** (d4) / **2** (d5), làm tròn xuống, áp **trước**
+- 13/11: tiền rơi = **Quyển Trục 10130** (không dùng Táo 10150 — Táo là quà Đấu Trường Giới Hạn, `limited_arena.js:659`, hạng 1 nhận 1000/ngày ⇒ đổi hồn sẽ lạm phát).
   bội số VIP (VIP ≥ 9 ×2 / VIP ≥ 11 ×3 — `ShopStone.js:867`, `:907`).
-- **Táo** (item 10150, type 1) rơi ở đợt **5/10/15**: 1 quả/đợt ở d4, 2 quả/đợt ở d5
-  (`ninja_hard.d4_apple`/`d5_apple`); Táo cũng nhân bội số VIP và Giờ Vàng như mọi món rương. Mỗi quả
+- **Quyển Trục** (item 10130, type 1) rơi ở đợt **5/10/15**: 1 quả/đợt ở d4, 2 quả/đợt ở d5
+  (`ninja_hard.d4_apple`/`d5_apple`); Quyển Trục cũng nhân bội số VIP và Giờ Vàng như mọi món rương. Mỗi quả
   mang `box_id` riêng **990001** để `ExpeditionBoxView.js:43-75` vẽ thành MỘT ô riêng (view gộp
   `items[]` theo `box_id`).
 
 ### Càn quét
 - `SweepNinja` cho **mọi độ khó** đã thông quan ≥1 lần (`ninja.cleared[difficult]`); chưa thông quan
   độ khó đang chơi ⇒ 43003. Trước J167 chỉ càn quét được ở độ khó 3.
-- Quà càn quét dùng **chung** `ninjaWaveDrops()` với mở rương tay ⇒ có Táo + hệ số độ khó + VIP
+- Quà càn quét dùng **chung** `ninjaWaveDrops()` với mở rương tay ⇒ có Quyển Trục + hệ số độ khó + VIP
   (`MopupView.js:75-79` in đúng `allItems` server trả).
 
-### Đổi Táo
+### Đổi Quyển Trục
 - `work/deploy/events/apple_exchange.json` (kind 130, types 15 — kind 130 là dòng placeholder
-  `Soul Exchange;Đang cập nhật` trong `events.json`): Hồn Boruto 21000 / Hồn Isshiki 21040 = 6 Táo ×1
-  (10 lượt/chu kỳ); Hồn Baryon Naruto 21060 = 9 Táo ×1 (7 lượt); Rương Nhẫn cụ huyền thoại 11030 =
-  15 Táo ×1 (2 lượt). Giá và trần lượt theo quyết định 13/11 của người dùng (config không khai).
+  `Soul Exchange;Đang cập nhật` trong `events.json`): Hồn Boruto 21000 / Hồn Isshiki 21040 = 6 Quyển Trục ×1
+  (10 lượt/chu kỳ); Hồn Baryon Naruto 21060 = 9 Quyển Trục ×1 (7 lượt); Rương Nhẫn cụ huyền thoại 11030 =
+  15 Quyển Trục ×1 (2 lượt). Giá và trần lượt theo quyết định 13/11 của người dùng (config không khai).
 
 ### Tunable mới (`work/server/tunables.js`)
 `ninja_hard.d4_lv=5`, `d4_q=1`, `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
-`d4_apple=1`, `d5_apple=2`, `vip10_extra=1`. Danh sách đợt rơi Táo (5/10/15) là hằng số code
+`d4_apple=1`, `d5_apple=2`, `vip10_extra=1`. Danh sách đợt rơi Quyển Trục (5/10/15) là hằng số code
 `NINJA_APPLE_WAVES`, không phải tunable, vì `server_tunables.value` là `numeric`
 (`work/server/db/migrations/013_t31_tunables.sql`).

@@ -1,17 +1,17 @@
 {
- "_doc": "Đổi Táo 10150 (Tranh Bá 2.0, J167 — người dùng chốt 13/11). Táo rơi ở đợt 5/10/15 của độ khó Địa Ngục (1 quả) / Ác Mộng (2 quả), xem docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Mỗi mốc khai `cond` riêng vì trần lượt/chu kỳ khác nhau: điều kiện '<trần>;0;1,10150,<giá>' = đổi tối đa <trần> lần, mỗi lần 1 Táo × <giá> (cùng dạng candy_exchange.json). Vật phẩm tra ConfigData bảng item: 21000 Hồn Boruto, 21040 Hồn Isshiki, 21060 Hồn Baryon Naruto, 11030 Rương Nhẫn cụ huyền thoại. Chu kỳ TUẦN (23:00 thứ 5 VN theo mốc from) — trần lượt reset mỗi tuần.",
+ "_doc": "Đổi Quyển Trục 10130 (Tranh Bá 2.0, J167 — người dùng chốt 13/11). Quyển Trục rơi ở đợt 5/10/15 của độ khó Địa Ngục (1 quả) / Ác Mộng (2 quả), xem docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Mỗi mốc khai `cond` riêng vì trần lượt/chu kỳ khác nhau: điều kiện '<trần>;0;1,10130,<giá>' = đổi tối đa <trần> lần, mỗi lần 1 Quyển Trục × <giá> (cùng dạng candy_exchange.json). Vật phẩm tra ConfigData bảng item: 21000 Hồn Boruto, 21040 Hồn Isshiki, 21060 Hồn Baryon Naruto, 11030 Rương Nhẫn cụ huyền thoại. Chu kỳ TUẦN (23:00 thứ 5 VN theo mốc from) — trần lượt reset mỗi tuần. 13/11: tiền = Quyển Trục 10130 (KHÔNG dùng Táo 10150: Táo là quà Đấu Trường Giới Hạn limited_arena.js:659 — hạng 1 nhận 1000/ngày).",
  "kind": 130,
  "base_id": 130101,
  "types": 15,
- "cond_fmt": "10;0;1,10150,{v}",
- "label_fmt": "{v} Táo Exchange",
- "menu": "Đổi Táo",
+ "cond_fmt": "10;0;1,10130,{v}",
+ "label_fmt": "{v} Scroll Exchange",
+ "menu": "Scroll Exchange",
  "content_note": "Hồn Boruto/Isshiki: 10 lượt; Hồn Baryon Naruto: 7 lượt; Rương Nhẫn cụ huyền thoại: 2 lượt — mỗi chu kỳ.",
  "tiers": [
   {
    "value": 6,
-   "label": "6 Táo → Hồn Boruto",
-   "cond": "10;0;1,10150,6",
+   "label": "6 Quyển Trục → Hồn Boruto",
+   "cond": "10;0;1,10130,6",
    "rewards": [
     {
      "item_id": 21000,
@@ -21,8 +21,8 @@
   },
   {
    "value": 6,
-   "label": "6 Táo → Hồn Isshiki",
-   "cond": "10;0;1,10150,6",
+   "label": "6 Quyển Trục → Hồn Isshiki",
+   "cond": "10;0;1,10130,6",
    "rewards": [
     {
      "item_id": 21040,
@@ -32,8 +32,8 @@
   },
   {
    "value": 9,
-   "label": "9 Táo → Hồn Baryon Naruto",
-   "cond": "7;0;1,10150,9",
+   "label": "9 Quyển Trục → Hồn Baryon Naruto",
+   "cond": "7;0;1,10130,9",
    "rewards": [
     {
      "item_id": 21060,
@@ -43,8 +43,8 @@
   },
   {
    "value": 15,
-   "label": "15 Táo → Rương Nhẫn cụ huyền thoại",
-   "cond": "2;0;1,10150,15",
+   "label": "15 Quyển Trục → Rương Nhẫn cụ huyền thoại",
+   "cond": "2;0;1,10130,15",
    "rewards": [
     {
      "item_id": 11030,
