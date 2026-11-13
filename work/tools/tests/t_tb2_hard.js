@@ -1,4 +1,4 @@
-// J167 — Tranh Bá 2.0 (SERVER): độ khó 4 "Địa Ngục" / 5 "Ác Mộng", Quyển Trục 10130, càn quét mọi độ khó,
+// J167 — Tranh Bá 2.0 (SERVER): độ khó 4 "Địa Ngục" / 5 "Ác Mộng", Mật Quyển 10040, càn quét mọi độ khó,
 // thêm lượt "Bắt đầu lại" cho VIP10. Luật (người dùng chốt 13/11) ghi ở docs/game_spec/tranh_ba.md
 // §Tranh Bá 2.0; test này kiểm đúng các luật đó ở tầng handler (không cần mock/WS: cùng handler mà
 // index.js gọi, xem t11/t70).
@@ -21,8 +21,8 @@ const GH = require(path.join(__dirname, "../../server/golden_hour"));
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
 const MAX_WAVE = 15;
-const APPLE = 10130;
-// Quyển Trục phải là Ô RIÊNG trên ExpeditionBoxView (client gộp theo box_id — ExpeditionBoxView.js:43-75) nên
+const APPLE = 10040;
+// Mật Quyển phải là Ô RIÊNG trên ExpeditionBoxView (client gộp theo box_id — ExpeditionBoxView.js:43-75) nên
 // server đặt box_id riêng, không đụng 60201-60215 / 62011-62154.
 const APPLE_BOX = 990001;
 
@@ -31,7 +31,7 @@ const APPLE_BOX = 990001;
   await sql("CREATE SCHEMA IF NOT EXISTS " + SCHEMA, [], SCHEMA);
   execFileSync(process.execPath, [path.join(__dirname, "../../server/db/migrate.js")], { env: process.env, stdio: "pipe" });
 
-  // Giờ Vàng: hôm nay có thể là CN/khung giờ ⇒ tắt hẳn để các phép kiểm SỐ TUYỆT ĐỐI (Quyển Trục, điểm) ổn định.
+  // Giờ Vàng: hôm nay có thể là CN/khung giờ ⇒ tắt hẳn để các phép kiểm SỐ TUYỆT ĐỐI (Mật Quyển, điểm) ổn định.
   // (Bội số Giờ Vàng vẫn được kiểm ở t70; ở đây chỉ cần đúng luật J167.)
   GH.bonusDrops = () => [[]];  // [runs] = 1 lượt, không có đồ thêm
 
@@ -153,7 +153,7 @@ const APPLE_BOX = 990001;
   check(isErr(r), "càn quét ở độ khó 4 khi CHƯA thông quan d4 bị từ chối: " + JSON.stringify((r && r.error) || r).slice(0, 90));
 
   // 5. Rương d4 = rương d3 (60201-60215) × hệ số ninja_hard.d4_mul (1.4) cho VÀNG (type 4) + ĐIỂM (type 8),
-  //    làm tròn xuống, áp TRƯỚC bội số VIP; Quyển Trục 10130 rơi ở đợt 5/10/15.
+  //    làm tròn xuống, áp TRƯỚC bội số VIP; Mật Quyển 10040 rơi ở đợt 5/10/15.
   const boxOf = (w) => openBox(w);
   winN(1);
   let o = boxOf(1);
@@ -165,9 +165,9 @@ const APPLE_BOX = 990001;
   o = boxOf(5);
   reconcile("d4 đợt 5", o.items, o.before);
   let apple = sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(apple === 1, "d4 đợt 5 (VIP0): Quyển Trục 10130 = 1 (nhận " + apple + ")");
+  check(apple === 1, "d4 đợt 5 (VIP0): Mật Quyển 10040 = 1 (nhận " + apple + ")");
   check((o.items || []).some((x) => Number(x.type) === 1 && Number(x.item_id) === APPLE && Number(x.box_id) === APPLE_BOX),
-    "Quyển Trục có box_id riêng " + APPLE_BOX + " (client vẽ ô riêng — ExpeditionBoxView.js:43-75)");
+    "Mật Quyển có box_id riêng " + APPLE_BOX + " (client vẽ ô riêng — ExpeditionBoxView.js:43-75)");
   let gold5 = sumOf((o.items || []), (x) => Number(x.type) === 4);
   check(gold5 === 21000, "d4 đợt 5: vàng = floor(15000 × 1,4) = 21000 (nhận " + gold5 + ")");
   winN(10);
@@ -176,11 +176,11 @@ const APPLE_BOX = 990001;
   let point15 = sumOf((o.items || []), (x) => Number(x.type) === 8);
   check(point15 === 420, "d4 đợt 15: điểm Tranh Bá = floor(300 × 1,4) = 420 (nhận " + point15 + ")");
   apple = sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(apple === 1, "d4 đợt 15: Quyển Trục = 1 (nhận " + apple + ")");
+  check(apple === 1, "d4 đợt 15: Mật Quyển = 1 (nhận " + apple + ")");
   check(S.misc.ninja.cleared[4] === 1, "thắng đủ 15 đợt d4 ⇒ cleared[4] = 1");
 
   // 6. Đã thông quan d4 ⇒ càn quét ở d4 ĐƯỢC, và càn quét dùng CHUNG hàm quà với mở rương tay
-  //    (Quyển Trục + hệ số độ khó phải có trong allItems — MopupView.js:75-79 in đúng danh sách này).
+  //    (Mật Quyển + hệ số độ khó phải có trong allItems — MopupView.js:75-79 in đúng danh sách này).
   nextDay();
   r = reset(4);
   check(!isErr(r) && Number(r.ninjaFight.difficult) === 4, "qua d4 rồi ⇒ lượt d4 mới mở được (difficult=" + ((r.ninjaFight || {}).difficult) + ")");
@@ -192,13 +192,13 @@ const APPLE_BOX = 990001;
     "càn quét trả allItems đủ " + MAX_WAVE + " đợt (nhận " + ((swept || {}).allItems || []).length + ")");
   reconcile("càn quét d4", flat, beforeSweep);
   const swApple = sumOf(flat, (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(swApple === 3, "càn quét d4 (VIP0): Quyển Trục 3 quả = đợt 5 + 10 + 15 (nhận " + swApple + ")");
+  check(swApple === 3, "càn quét d4 (VIP0): Mật Quyển 3 quả = đợt 5 + 10 + 15 (nhận " + swApple + ")");
   // Điểm Tranh Bá có ở các đợt 3/6/9/12/15 (100/150/200/250/300) ⇒ cả lượt d4 = floor(mỗi số × 1,4)
   // = 140+210+280+350+420 = 1400 (cùng hàm ninjaWaveDrops với mở rương tay, không công thức riêng).
   const swPoint = sumOf(flat, (x) => Number(x.type) === 8);
   check(swPoint === 1400, "càn quét d4 (VIP0): tổng điểm Tranh Bá cả lượt = 1400 (nhận " + swPoint + ")");
 
-  // 7. Đã qua d4 ⇒ bắt đầu lại độ khó 5 (Ác Mộng). Rương d5 = rương d3 × 2; Quyển Trục = 2 × bội số VIP
+  // 7. Đã qua d4 ⇒ bắt đầu lại độ khó 5 (Ác Mộng). Rương d5 = rương d3 × 2; Mật Quyển = 2 × bội số VIP
   //    (VIP0 ×1, VIP9 ×2, VIP11 ×3 — ShopStone.js:867/907).
   S.attr.vip_lv = 0;
   nextDay();
@@ -209,7 +209,7 @@ const APPLE_BOX = 990001;
   o = boxOf(5);
   reconcile("d5 đợt 5 (VIP0)", o.items, o.before);
   apple = sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(apple === 2, "d5 đợt 5 (VIP0): Quyển Trục = 2 (nhận " + apple + ")");
+  check(apple === 2, "d5 đợt 5 (VIP0): Mật Quyển = 2 (nhận " + apple + ")");
   check(sumOf((o.items || []), (x) => Number(x.type) === 4) === 30000,
     "d5 đợt 5: vàng = floor(15000 × 2) = 30000 (nhận " + sumOf((o.items || []), (x) => Number(x.type) === 4) + ")");
   winN(10);
@@ -218,10 +218,10 @@ const APPLE_BOX = 990001;
   check(sumOf((o.items || []), (x) => Number(x.type) === 8) === 600,
     "d5 đợt 15 (VIP0): điểm = 300 × 2 = 600 (nhận " + sumOf((o.items || []), (x) => Number(x.type) === 8) + ")");
   check(sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE) === 2,
-    "d5 đợt 15 (VIP0): Quyển Trục = 2");
+    "d5 đợt 15 (VIP0): Mật Quyển = 2");
   check(S.misc.ninja.cleared[5] === 1, "thắng đủ 15 đợt d5 ⇒ cleared[5] = 1");
 
-  // 8. Bội số VIP áp SAU hệ số độ khó: VIP9 (×2) ⇒ Quyển Trục đợt 10 = 4; VIP11 (×3) ⇒ Quyển Trục đợt 15 = 6, điểm = 1800.
+  // 8. Bội số VIP áp SAU hệ số độ khó: VIP9 (×2) ⇒ Mật Quyển đợt 10 = 4; VIP11 (×3) ⇒ Mật Quyển đợt 15 = 6, điểm = 1800.
   nextDay();
   r = reset(5);
   check(!isErr(r), "lượt d5 thứ hai (kiểm bội số VIP): " + JSON.stringify((r && r.error) || "ok"));
@@ -230,13 +230,13 @@ const APPLE_BOX = 990001;
   o = boxOf(10);
   reconcile("d5 đợt 10 (VIP9)", o.items, o.before);
   apple = sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(apple === 4, "d5 đợt 10 (VIP9, ×2): Quyển Trục = 2 × 2 = 4 (nhận " + apple + ")");
+  check(apple === 4, "d5 đợt 10 (VIP9, ×2): Mật Quyển = 2 × 2 = 4 (nhận " + apple + ")");
   S.attr.vip_lv = 11;
   winN(5);
   o = boxOf(15);
   reconcile("d5 đợt 15 (VIP11)", o.items, o.before);
   apple = sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(apple === 6, "d5 đợt 15 (VIP11, ×3): Quyển Trục = 2 × 3 = 6 (nhận " + apple + ")");
+  check(apple === 6, "d5 đợt 15 (VIP11, ×3): Mật Quyển = 2 × 3 = 6 (nhận " + apple + ")");
   point15 = sumOf((o.items || []), (x) => Number(x.type) === 8);
   check(point15 === 1800, "d5 đợt 15 (VIP11): điểm = (300 × 2) × 3 = 1800 — hệ số độ khó áp TRƯỚC VIP (nhận " + point15 + ")");
 
@@ -291,6 +291,111 @@ const APPLE_BOX = 990001;
     console.log("SKIP  d5 đợt 15: S.heroQualities THIẾU phẩm cho boss 11000/11040/11060 ⇒ server bỏ boss (báo cáo J167)");
   }
   check(lineupAt(4, 15).ids.length === 5, "d4 đợt 15 vẫn đủ 5 id (không có boss)");
+
+  // =============================================================================================
+  // 11. Ca đối chứng bổ sung (dùng đúng helper ở trên). Mỗi ca mở ngày mới + VIP0 để không lệch lượt.
+  const apples = () => Number(S.items[APPLE]) || 0;
+  const hasApple = (items) => (items || []).some((x) => Number(x.item_id) === APPLE || Number(x.box_id) === APPLE_BOX);
+  const pointsOf = (items) => sumOf(items, (x) => Number(x.type) === 8);
+  const sameSnap = (a, b) => a.item === b.item && a.gold === b.gold && a.point === b.point;
+
+  // A. Đang ở d5 đợt 3 (đã thắng đợt 1-2, rương đợt 1 đã mở) ⇒ đổi độ khó chỉ được GIẢM; [4] ⇒ về đợt 1.
+  S.attr.vip_lv = 0;
+  nextDay();
+  r = reset(5);
+  check(!isErr(r) && Number(r.ninjaFight.difficult) === 5, "A: bắt đầu lại d5 để có tình huống (" + JSON.stringify((r && r.error) || "ok").slice(0, 80) + ")");
+  winN(2);
+  check(S.misc.ninja.waves[S.misc.ninja.waves.length - 1].wave === 3, "A: đang ở d5 đợt 3 (đợt cuối = " + S.misc.ninja.waves[S.misc.ninja.waves.length - 1].wave + ")");
+  o = boxOf(1);
+  check(!o.error, "A: mở rương d5 đợt 1 (đã thắng) trước khi đổi độ khó");
+  check(isErr(handlers.SetNinjaFightDifficult([5])), "A: SetNinjaFightDifficult [5] khi đang d5 ⇒ lỗi");
+  check(isErr(handlers.SetNinjaFightDifficult([6])), "A: SetNinjaFightDifficult [6] ⇒ lỗi");
+  check(isErr(handlers.SetNinjaFightDifficult([0])), "A: SetNinjaFightDifficult [0] ⇒ lỗi");
+  // [0] có thể (lỗi server) đã đổi độ khó xuống 1 ⇒ dựng lại đúng tình huống d5 đợt 3 cho ca [4] (độc lập).
+  nextDay();
+  r = reset(5);
+  winN(2);
+  o = boxOf(1);
+  check(!o.error && S.misc.ninja.waves[S.misc.ninja.waves.length - 1].wave === 3 && Number(S.misc.ninja.difficult) === 5,
+    "A: dựng lại d5 đợt 3 (rương đợt 1 đã mở) cho ca [4]");
+  r = handlers.SetNinjaFightDifficult([4]);
+  check(!isErr(r) && Number(r.ninjaFight.difficult) === 4, "A: SetNinjaFightDifficult [4] (giảm) ⇒ được, difficult 4");
+  check(S.misc.ninja.waves.length === 1 && S.misc.ninja.waves[0].wave === 1 && S.misc.ninja.waves[0].is_win === 0,
+    "A: sau khi giảm về d4 ⇒ waves về đợt 1 chưa thắng (" + JSON.stringify(S.misc.ninja.waves) + ")");
+  const beforeA = snap();
+  o = boxOf(1);
+  check(!!o.error, "A: OpenNinjaFightBox đợt 1 ở lượt mới ⇒ lỗi (chưa thắng ở lượt này)");
+  check(sameSnap(beforeA, snap()), "A: lần mở bị lỗi không cộng túi/vàng/điểm (không nhận quà 2 lần)");
+
+  // B. Mở rương CÙNG đợt 5 hai lần liền (d5 VIP0): lần 1 có Mật Quyển 2; lần 2 lỗi, Mật Quyển không đổi.
+  S.attr.vip_lv = 0;
+  nextDay();
+  r = reset(5);
+  winN(5);
+  const a0 = apples();
+  o = boxOf(5);
+  check(!o.error && sumOf(o.items, (x) => Number(x.item_id) === APPLE) === 2 && apples() - a0 === 2,
+    "B: mở rương d5 đợt 5 lần 1 ⇒ Mật Quyển +2 (đối chứng; nhận " + (apples() - a0) + ")");
+  const a1 = apples(), s1 = snap();
+  o = boxOf(5);
+  check(!!o.error, "B: mở rương d5 đợt 5 lần 2 liền ⇒ lỗi");
+  check(apples() === a1, "B: lần 2 Mật Quyển không đổi (" + a1 + " → " + apples() + ")");
+  check(sameSnap(s1, snap()), "B: lần 2 không cộng túi/vàng/điểm");
+
+  // C. Càn quét khi đã thắng hết 15 đợt ⇒ lỗi, không trừ Thẻ Càn Quét 40010 / kim cương (attr.stone).
+  //    Đối chứng: cùng lượt VỪA reset (chưa thắng đợt nào) thì càn quét ĐƯỢC và TRỪ thẻ.
+  S.attr.vip_lv = 0;
+  nextDay();
+  r = reset(5);
+  S.items[40010] = 5;
+  S.attr.stone = 100;
+  const cardBefore = Number(S.items[40010]) || 0, stoneBefore = Number(S.attr.stone) || 0;
+  const sw1 = handlers.SweepNinja([]);
+  check(!isErr(sw1) && cardBefore - (Number(S.items[40010]) || 0) === 5,
+    "C đối chứng: càn quét lượt mới (chưa thắng) ⇒ được và trừ 5 Thẻ Càn Quét (" + JSON.stringify((sw1 && sw1.error) || "ok").slice(0, 80) + ")");
+  nextDay();
+  r = reset(5);
+  winN(MAX_WAVE);
+  S.items[40010] = 5;
+  S.attr.stone = 100;
+  const card2 = Number(S.items[40010]) || 0, stone2 = Number(S.attr.stone) || 0;
+  const sw2 = handlers.SweepNinja([]);
+  check(isErr(sw2), "C: càn quét khi đã thắng hết 15 đợt ⇒ lỗi (" + JSON.stringify((sw2 && sw2.error) || sw2).slice(0, 80) + ")");
+  check((Number(S.items[40010]) || 0) === card2 && (Number(S.attr.stone) || 0) === stone2,
+    "C: lỗi không trừ Thẻ Càn Quét (" + card2 + " → " + (Number(S.items[40010]) || 0) + ") / kim cương (" + stone2 + " → " + (Number(S.attr.stone) || 0) + ")");
+
+  // D. ResetNinjaFight tham số rác: không crash, độ khó luôn trong [1,5], không mở d4/d5 lậu.
+  //    Trạng thái: CHƯA qua d4 (cleared 1-3 only) ⇒ [99] (=d5) phải bị từ chối; các giá trị rác khác ⇒ về d1.
+  const keepNinja = JSON.parse(JSON.stringify(S.misc.ninja));
+  S.attr.vip_lv = 0;
+  for (const arg of ["abc", null, -1, 99]) {
+    nextDay();
+    S.misc.ninja = { difficult: 1, cleared: { 1: 1, 2: 1, 3: 1 }, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] };
+    let thrown = null, rr = null;
+    try { rr = handlers.ResetNinjaFight([arg]); } catch (e) { thrown = e; }
+    const dd = Number(S.misc.ninja.difficult);
+    const label = JSON.stringify(arg);
+    check(!thrown, "D: ResetNinjaFight [" + label + "] không crash" + (thrown ? " (" + thrown.message + ")" : ""));
+    check(dd >= 1 && dd <= 5 && dd === 1, "D: [" + label + "] độ khó vẫn 1 (trong [1,5], không lậu d4/d5) (nhận " + dd + ")");
+    if (arg === 99) check(isErr(rr), "D: [99] ⇒ d5 chưa mở (chưa qua d4) bị từ chối");
+    else check(!isErr(rr), "D: [" + label + "] ⇒ coi như độ khó 1 (được, không lỗi)");
+  }
+  S.misc.ninja = keepNinja;
+
+  // E. d1-d3: rương KHÔNG có Mật Quyển 10040 (đợt 5/10/15); điểm Tranh Bá đợt 15 = đúng config, không × 1,4.
+  //    Nguồn: ConfigData chapter_box/box_drop — rương đợt 15 của d1/d2/d3 là box 60154 / 61154 / 62154
+  //    (type 8: 200 / 250 / 300). d4 đợt 15 = 300 × 1,4 = 420 (đối chứng: ca 4/5 ở trên).
+  const PT15 = { 1: 200, 2: 250, 3: 300 };
+  for (const d of [1, 2, 3]) {
+    S.attr.vip_lv = 0;
+    nextDay();
+    r = reset(d);
+    check(!isErr(r) && Number(r.ninjaFight.difficult) === d, "E: bắt đầu lại d" + d + " được");
+    winN(MAX_WAVE);
+    const got = [5, 10, 15].map((w) => boxOf(w).items || []);
+    check(!got.some(hasApple), "E d" + d + ": rương đợt 5/10/15 KHÔNG có Mật Quyển 10040 / box 990001");
+    check(pointsOf(got[2]) === PT15[d], "E d" + d + ": điểm Tranh Bá đợt 15 = " + PT15[d] + " (không nhân hệ số) (nhận " + pointsOf(got[2]) + ")");
+  }
 
   console.log(fails === 0 ? "KẾT QUẢ: PASS (0 FAIL)" : "KẾT QUẢ: FAIL " + fails);
   process.exit(fails === 0 ? 0 : 1);

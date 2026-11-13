@@ -551,7 +551,7 @@ module.exports = {
   // qua "Bắt đầu lại" (tốn lượt + đã thông quan). Trước J167 nhận mọi 1..3 ⇒ nhảy cóc độ khó.
   SetNinjaFightDifficult: (params = []) => {
     const cur = Number(ninja().difficult) || 1;
-    const want = Number(params[0]) || 1;
+    const want = Math.floor(Number(params[0]));
     if (!(want >= 1 && want < cur)) {
       return E.invalidMsg("Chỉ được giảm độ khó Tranh Bá (đang ở độ khó " + cur + "), muốn tăng thì dùng Bắt đầu lại");
     }
