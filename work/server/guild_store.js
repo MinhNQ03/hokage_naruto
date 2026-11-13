@@ -310,7 +310,9 @@ function join(g, characterId, role, from) {
     icon: snap ? snap.icon : 0,
     joined_at: NOW(), last_online: NOW(),
   };
-  delete g.applies[id];
+  // T175: vào MỘT bang ⇒ huỷ đơn còn treo ở MỌI bang (trước chỉ xoá đơn của bang này ⇒ bang khác vẫn duyệt
+  // được ⇒ một người ở 2 bang; danh sách đơn của bang kia vẫn hiện người đã có bang).
+  for (const other of list()) delete other.applies[id];
   return g.members[id];
 }
 function leave(g, characterId) {

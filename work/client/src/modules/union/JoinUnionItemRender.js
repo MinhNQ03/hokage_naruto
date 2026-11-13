@@ -53,24 +53,18 @@ var JoinUnionItemRender = ccui.Layout.extend({
         this._join_txt.setVisible(false);
         this._cancel_txt.setVisible(false);
 
-        if(this._logs.length == 0) {
-            this._join_btn.setVisible(true);
-            this._join_txt.setVisible(true);
-            this._join_btn.setTouchEnabled(true);
-        } else {
-            for(var i = 0; i < this._logs.length; i++)
-            {
-                if(this._obj.id == this._logs[i].group_id) {
-                    this._cancel_btn.setVisible(true);
-                    this._cancel_txt.setVisible(true);
-                    this._cancel_btn.setTouchEnabled(true);
-                } else {
-                    this._join_btn.setVisible(true);
-                    this._join_txt.setVisible(true);
-                    this._join_btn.setTouchEnabled(true);
-                }
-            }
+        // T175: chỉ hiện MỘT nút. Code gốc lặp qua MỌI đơn xin của người chơi: đơn ở bang khác bật thêm
+        // "Xin vào" ⇒ có đơn ở 2 bang trở lên thì "Hủy mời" và "Xin vào" chồng lên nhau ở cùng một dòng.
+        var applied = false;
+        for(var i = 0; i < (this._logs || []).length; i++) {
+            if(this._obj.id == this._logs[i].group_id) { applied = true; break; }
         }
+        this._join_btn.setVisible(!applied);
+        this._join_txt.setVisible(!applied);
+        this._join_btn.setTouchEnabled(!applied);
+        this._cancel_btn.setVisible(applied);
+        this._cancel_txt.setVisible(applied);
+        this._cancel_btn.setTouchEnabled(applied);
     },
 
     applyForJoin : function(){

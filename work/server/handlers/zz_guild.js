@@ -146,6 +146,12 @@ module.exports = {
     const approve = Number((params && params[1]) || 0) === 1;
     const application = g.applies[target];
     if (!application) return E.guildApplyMissing();
+    // T175: người xin đã vào bang khác (đơn cũ còn sót trước bản vá) ⇒ huỷ đơn, không cho vào bang thứ hai.
+    if (approve && G.entryOf(target)) {
+      G.cancelApply(g, target);
+      save();
+      return E.invalidMsg("Người chơi này đã vào bang khác — đơn xin đã được huỷ");
+    }
     if (approve) {
       if (G.size(g) >= Number(g.capacity || G.CAPACITY)) return E.guildFull();
       G.join(g, target, G.ROLE.NORMAL, application);
