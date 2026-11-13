@@ -63,7 +63,7 @@ var BagSellPopupLayer = BaseLayer.extend({
         /** 选择出售数量 */
         NumUnit.initLabel(30, sell_bg.y - 50, this._bg, 26, LANSTR.BagSellPopupLayer_choosesellnum, gameColor.sky, null,0,0,0);
 
-        var num_floor = NumUnit.initScale9Sprite(this._bg.width/2, sell_bg.y - 120, this._bg.width - 50, 70, this._bg, 3);
+        var num_floor = NumUnit.initScale9Sprite(this._bg.width/2, sell_bg.y - 110, this._bg.width - 50, 64, this._bg, 3);
         // 减少、增加按钮
         var minus_btn = new cc.MenuItemImage(BagRes.button_minus_up, BagRes.button_minus_down, this.onMinusFrame, this);
         minus_btn.setPosition(60, num_floor.y);
@@ -76,7 +76,7 @@ var BagSellPopupLayer = BaseLayer.extend({
 
         // Thanh kéo chọn số lượng bán (đồng bộ với −/+/Max)
         var selfp = this;
-        this._slider = NumUnit.createQtySlider(this._bg, this._bg.width/2, num_floor.y - 47, this._bg.width - 100, 1, Math.max(1, obj.amount), this._sell_num, function(n) {
+        this._slider = NumUnit.createQtySlider(this._bg, this._bg.width/2, num_floor.y - 64, this._bg.width - 100, 1, Math.max(1, obj.amount), this._sell_num, function(n) {
             selfp._sell_num = n;
             selfp.refreshSell(true);
         });
@@ -85,7 +85,7 @@ var BagSellPopupLayer = BaseLayer.extend({
         this._sell_num_txt = NumUnit.initLabel(142, num_floor.y, this._bg, 26, this._sell_num + "/" + obj.amount);
 
         /**  获得金钱 */
-        var getMoney_bg = NumUnit.initImage(this._bg.width/2, 140, BagRes.bag_sell_frame, this._bg);
+        var getMoney_bg = NumUnit.initImage(this._bg.width/2, 122, BagRes.bag_sell_frame, this._bg);
         NumUnit.initLabel(25, getMoney_bg.height/2, getMoney_bg, 26, LANSTR.BagSellPopupLayer_getgold, gameColor.gold, null, 0,0,0);
         var getGoldImg = NumUnit.initImage(getMoney_bg.width/2, getMoney_bg.height/2, UiRes.icon_gold, getMoney_bg);
         getGoldImg.setScale(0.65);

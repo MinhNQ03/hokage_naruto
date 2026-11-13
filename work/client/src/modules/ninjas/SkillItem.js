@@ -135,10 +135,13 @@ var SkillItem = cc.Layer.extend({
         var self = this;
 
         this._skill_gold = this._skill.getUpGold();
-        var intro_level = NumUnit.initLabel(120, 22, this.skill_bg, 26, "Lv." + this._skill.getLevel(), null, null, 0,0,0);
-        var up_gold = NumUnit.initLabel(this.skill_bg.width - 45, 20, this.skill_bg, 24, this._skill_gold);
-        var img_gold = NumUnit.initImage(up_gold.x - up_gold.width/ 4 - 30, up_gold.y, UiRes.icon_gold, this.skill_bg);
-        img_gold.scaleX = img_gold.scaleY = 0.5;
+        var intro_level = NumUnit.initLabel(120, 22, this.skill_bg, 22, "Lv." + this._skill.getLevel(), null, null, 0,0,0);
+        // Giá vàng nằm giữa chữ Lv và nút "Nhanh" (hàng dưới), căn quanh x = skill_bg.width - 113.
+        var up_gold = NumUnit.initLabel(this.skill_bg.width - 122, 20, this.skill_bg, 20, this._skill_gold);
+        var img_gold = NumUnit.initImage(0, up_gold.y, UiRes.icon_gold, this.skill_bg);
+        img_gold.scaleX = img_gold.scaleY = 0.45;
+        var layoutGold = function () { img_gold.x = up_gold.x - up_gold.width / 2 - 12; };
+        layoutGold();
 
         if(gamePlayer.gold < self._skill_gold)
             up_gold.color = cc.color.RED;
@@ -179,7 +182,7 @@ var SkillItem = cc.Layer.extend({
             else
                 up_gold.color = cc.color.WHITE;
 
-            img_gold.x = up_gold.x - up_gold.width/ 4 - 30;
+            layoutGold();
 
             gamePlayer.skillPoint = data.data["leftCount"];
             self.onEffectUp();
@@ -241,19 +244,23 @@ var SkillItem = cc.Layer.extend({
                 min: 1,
                 max: byGold,
                 value: byGold,
+                format: function (k) { return "+" + k + " cấp"; },
                 preview: function (k) {
                     var g = 0;
                     for (var j = 0; j < k; j++)
                         g += Config.skillLevel[lv0 + j][self._skill.config.quality].price;
-                    return "Lên Lv " + (lv0 + k) + " — tốn " + g + " vàng, " + k + " điểm";
+                    return "Lên Lv " + (lv0 + k) + "\nTốn " + g + " vàng, " + k + " điểm kỹ năng";
                 },
                 onConfirm: function (k) {
                     sendUpgrade(k);
                 }
             });
         }, this);
-        quickBtn.setScale(0.6);
-        NumUnit.initLabel(quickBtn.width / 2, quickBtn.height / 2, quickBtn, 22, "Tăng nhanh", cc.color.WHITE);
+        // Nút xanh ~92x46 cạnh nút "+", chữ "Nhanh" cỡ 20 (bù scale để chữ giữ cỡ thật).
+        var qs = Math.min(80 / quickBtn.width, 42 / quickBtn.height);
+        quickBtn.setScale(qs);
+        var qLbl = NumUnit.initLabel(quickBtn.width / 2, quickBtn.height / 2, quickBtn, 20, "Nhanh", cc.color.WHITE);
+        qLbl.setScale(1 / qs);
 
         // 技能升级按钮
         var upBtn = new cc.MenuItemImage(resPlist.button_skill_add_up, resPlist.button_skill_add_down, function () {
@@ -302,10 +309,11 @@ var SkillItem = cc.Layer.extend({
 
         var menu = cc.Menu.create(upBtn, quickBtn);
         menu.setPosition(this.skill_bg.width - 45, this.skill_bg.height - 40);
-        // Nút Tăng nhanh nằm hàng dưới (giữa chữ Lv và biểu tượng vàng) để không đè tên kỹ năng.
-        quickBtn.setPosition(208 - (this.skill_bg.width - 45), 24 - (this.skill_bg.height - 40));
+        // Nút Nhanh nằm ngay dưới nút "+" (hàng dưới), giá vàng dời sang trái nút.
+        quickBtn.setPosition(-2, 24 - (this.skill_bg.height - 40));
         this.skill_bg.addChild(menu);
         this._upBtn = upBtn;
+        this._quickBtn = quickBtn;
         this.updateUpBtn();
     },
 
@@ -317,6 +325,7 @@ var SkillItem = cc.Layer.extend({
         var maxLv = Number(this._skill.config.max_level) || 0;
         var full = maxLv > 0 && this._skill.getLevel() >= maxLv;
         this._upBtn.setColor(full ? cc.color.GRAY : cc.color.WHITE);
+        if (this._quickBtn) this._quickBtn.setColor(full ? cc.color.GRAY : cc.color.WHITE);
     },
 
     getUpdateSkillId : function()

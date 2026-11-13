@@ -554,10 +554,11 @@ var UpgradeView = BaseLayer.extend({
             max: maxLv,
             value: maxLv,
             emptyMsg: "Không đủ sách EXP để lên cấp tiếp theo",
+            format: function(lv) { return "Lv " + lv; },
             preview: function(lv) {
                 var p = plan(lv), parts = [];
                 for (var i = 0; i < p.length; i++) parts.push(p[i].n + "x " + p[i].name);
-                return "Lên Lv " + lv + " — dùng " + parts.join(", ");
+                return "Dùng " + parts.join(", ");
             },
             onConfirm: function(lv) {
                 var p = plan(lv);
