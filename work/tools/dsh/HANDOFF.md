@@ -228,3 +228,4 @@ Lùi: hotfix.sh --rollback --to 1.0.6.1; code: tar xzf /var/backups/ninja-game/c
 - Tranh Bá 2.0 server (fed52af0, 0384ffba, 4c6bc39c): độ khó 4/5, tiền rơi **Quyển Trục 10130** (KHÔNG Táo 10150 — quà Đấu Trường Giới Hạn), tunables `ninja_hard.*`.
 - Đổi: `deploy/events/apple_exchange.json` kind 130 chu kỳ TUẦN (set_recharge_tiers.py nay nhận cycle/from/to từ spec). Trên VPS dry-run trước, xem kind 130 đang là gì.
 - Còn: gộp J168 (đổi chữ "Táo" → "Quyển Trục" ở RuleView), click kiểm, hotfix client + deploy server (người dùng chạy lệnh).
+- 13/11 SẴN SÀNG PHÁT HÀNH Tranh Bá 2.0 (master ba9e7bf6): tiền = **Mật Quyển 10040** (Quyển Trục 10130 icon trùng Bí Kíp Ninja). Hotfix `work/hotfix-out/vn/1.0.7.17` = 1.0.7.16 + đúng 3 file expedition (md5 29 file còn lại khớp 1.0.7.16). Regress master 208/33 vs gốc 8d5a1ef2 207/33 — cùng tập đỏ có sẵn, không đỏ mới. Waydroid chưa kiểm được (bộ tải native không nhận phản hồi từ mock máy dev; ufw waydroid0 đã mở).
