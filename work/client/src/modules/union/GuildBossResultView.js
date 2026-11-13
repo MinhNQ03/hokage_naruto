@@ -15,7 +15,7 @@ var GuildBossResultView = BaseLayer.extend({
     initLayer: function() {
         this._super();
         var d = this._d, info = this._info, U = GuildBossUtil, rw = d.reward || {}, kill = rw.kill;
-        var W = WINSIZE.width, H = WINSIZE.height, pw = 640, ph = Math.min(H - 10, kill ? 650 : 500);
+        var W = WINSIZE.width, H = WINSIZE.height, pw = 640, ph = Math.min(H - 10, kill ? 560 : 500);
         var bg = NumUnit.initScale9Sprite(W / 2, H / 2, pw, ph, this, 2);
         var top = bg.y + ph / 2, lx = bg.x - pw / 2 + 50, rx = bg.x + pw / 2 - 50;
         var di = NumUnit.initScale9Sprite(bg.x, top - 38, 560, 44, this, 6);
@@ -24,16 +24,16 @@ var GuildBossResultView = BaseLayer.extend({
         NumUnit.initLabel(bg.x, di.y, this, 30, d.killed ? "Hạ Boss!" : "Kết quả trận đánh");
         NumUnit.initBtnClose(bg.x + pw / 2 - 10, top - 10, this, this.onClose);
 
-        var y = top - 92;
+        var y = top - 84;
         if (d.killed) {
             var k = NumUnit.initLabel(bg.x, y, this, 30, "Bạn đã kết liễu " + (kill && kill.name ? kill.name : (info.name || "Boss")) + "!", gameColor.gold, null, 0, 0, 0.5, 0.5);
             k.enableStroke(cc.color(60, 20, 0, 255), 4);
-            y -= 40;
+            y -= 34;
         }
         var row = function(label, value, color) {
-            NumUnit.initLabel(lx, y, bg.parent, 26, label, cc.color(255, 255, 255, 255), null, 0, 0, 0, 0.5);
-            var v = NumUnit.initLabel(rx, y, bg.parent, 26, value, color || cc.color(255, 255, 255, 255), null, 0, 0, 1, 0.5);
-            y -= 38;
+            NumUnit.initLabel(lx, y, bg.parent, 24, label, cc.color(255, 255, 255, 255), null, 0, 0, 0, 0.5);
+            var v = NumUnit.initLabel(rx, y, bg.parent, 24, value, color || cc.color(255, 255, 255, 255), null, 0, 0, 1, 0.5);
+            y -= 34;
             return v;
         };
         // số chạy lên rồi nảy; hệ số bay vào sau
@@ -60,7 +60,7 @@ var GuildBossResultView = BaseLayer.extend({
         var ht = NumUnit.initLabel(bg.x, y, this, 20, "HP còn " + U.compact(d.hp) + " / " + U.compact(hmax), cc.color(255, 255, 255, 255), null, 0, 0, 0.5, 0.5);
         ht.enableStroke(cc.color(0, 0, 0, 255), 3);
         ht.setLocalZOrder(6);
-        y -= 50;
+        y -= 44;
 
         // quà trận
         NumUnit.initLabel(lx, y, this, 26, "Quà trận đánh", gameColor.gold, null, 0, 0, 0, 0.5);
@@ -68,19 +68,23 @@ var GuildBossResultView = BaseLayer.extend({
         if (Number(rw.gold) > 0) cells.push({ type: 3, item_id: 0, amount: rw.gold });
         if (Number(rw.group_point) > 0) cells.push({ type: 9, item_id: 0, amount: rw.group_point });
         if (cells.length == 0) NumUnit.initLabel(rx, y, this, 22, "Hôm nay đã đạt trần quà trận", cc.color(200, 200, 200, 255), null, 0, 0, 1, 0.5);
-        for (var i = 0; i < cells.length; i++) U.rewardCell(this, rx - 40 - (cells.length - 1 - i) * 84, y - 4, cells[i], 64);
-        NumUnit.initLabel(lx, y - 52, this, 20, cells.length ? "Vàng + điểm cống hiến bang" : "", cc.color(210, 210, 210, 255), null, 0, 0, 0, 0.5);
-        y -= 88;
+        for (var i = 0; i < cells.length; i++) U.rewardCell(this, rx - 34 - (cells.length - 1 - i) * 74, y - 2, cells[i], 56);
+        y -= 66;
 
         if (kill) {
-            NumUnit.initLabel(lx, y, this, 26, "Quà hạ Boss", gameColor.gold, null, 0, 0, 0, 0.5);
-            y -= 36;
-            NumUnit.initLabel(lx, y, this, 22, "Kinh nghiệm bang +" + U.dot(kill.exp) + "   Quỹ bang +" + U.dot(kill.fund), cc.color(255, 255, 255, 255), null, 0, 0, 0, 0.5);
-            y -= 34;
-            var jh = (info.rules || {}).join_hours;
-            NumUnit.initLabel(lx, y, this, 20, kill.eligible > 0 ? "Quà hạ Boss đã gửi vào thư của bạn" : "Vào bang chưa đủ " + jh + " giờ nên chưa nhận quà hạ Boss", cc.color(210, 210, 210, 255), null, 0, 0, 0, 0.5);
+            NumUnit.initLabel(lx, y, this, 24, "Quà hạ Boss", gameColor.gold, null, 0, 0, 0, 0.5);
             y -= 30;
-            if (d.next_tier) NumUnit.initLabel(lx, y, this, 20, "Boss bậc " + d.next_tier + " đã xuất hiện", cc.color(210, 210, 210, 255), null, 0, 0, 0, 0.5);
+            NumUnit.initLabel(lx, y, this, 20, "Kinh nghiệm bang +" + U.dot(kill.exp) + "  \u00b7  Quỹ bang +" + U.dot(kill.fund), cc.color(255, 255, 255, 255), null, 0, 0, 0, 0.5);
+            y -= 28;
+            var jh = (info.rules || {}).join_hours, mail = kill.eligible > 0 ? "Quà hạ Boss đã gửi vào thư của bạn" : "Vào bang chưa đủ " + jh + " giờ nên chưa nhận quà hạ Boss";
+            var nxt = d.next_tier ? "Boss bậc " + d.next_tier + " đã xuất hiện" : "";
+            if (kill.eligible > 0) {
+                NumUnit.initLabel(lx, y, this, 19, mail + "  \u00b7  " + nxt, cc.color(210, 210, 210, 255), null, 0, 0, 0, 0.5);
+            } else {
+                NumUnit.initLabel(lx, y, this, 19, mail, cc.color(210, 210, 210, 255), null, 0, 0, 0, 0.5);
+                y -= 26;
+                if (nxt) NumUnit.initLabel(lx, y, this, 19, nxt, cc.color(210, 210, 210, 255), null, 0, 0, 0, 0.5);
+            }
         }
 
         if (d.killed) this.killEffect(bg.x, bg.y);
