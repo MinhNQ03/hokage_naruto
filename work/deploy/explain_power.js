@@ -3,7 +3,7 @@
 // CHỈ ĐỌC — giải thích số BXH LỰC CHIẾN của một nhân vật: tính lại từ DB bằng ĐÚNG đường của leaderboard.js
 // (refreshStats → withFriendship → hero_snapshot.snapshot, lấy 5 ninja mạnh nhất) và so với cột đệm power_top5.
 // Chạy trên VPS (db.env tự nạp bởi server/db/config):
-//   cd /opt/ninja && node work/deploy/explain_power.js --name "Duck"      # hoặc --id 123
+//   cd /opt/ninja && node work/deploy/explain_power.js --name "Duck"      # hoặc --id 123; --hero Naruto chỉ in ninja đó
 // Không ghi gì vào DB.
 const path = require('path');
 const A = process.argv.slice(2);
@@ -29,18 +29,31 @@ const heroName = (id) => ((CONF.hero || []).find((h) => Number(h.id) === Number(
     const st = { heroes: {}, items: {}, attr: { vip_lv: Number(c.vip_lv) || 0 }, misc: (c.data && c.data.misc) || {} };
     for (const h of heroes) st.heroes[Number(h.hero_id)] = h.data;
     for (const it of items) st.items[Number(it.item_id)] = Number(it.amount) || 0;
+    const fv = (s) => Math.floor(Number((s || {}).fight_value) || 0);
+    const noBeast = { heroes: st.heroes, items: st.items, attr: st.attr, misc: Object.assign({}, st.misc, { beasts: {} }) };
     const list = heroes.map((h) => {
       const rec = S.refreshStats(Object.assign({}, h.data));
       const snap = SNAP.snapshot(S.withFriendship(rec, st), st.misc.secrets || []) || {};
+      // Tách phần cộng: gốc → +duyên → +vĩ thú → +bí kíp/ngọc (đúng thứ tự leaderboard.top5Power dùng).
+      const pBase = fv(SNAP.snapshot(rec, []));
+      const pFriend = fv(SNAP.snapshot(S.withFriendship(rec, noBeast), []));
+      const pBeast = fv(SNAP.snapshot(S.withFriendship(rec, st), []));
+      const beasts = ((st.misc.beasts || {})[h.hero_id] || []).map((b) => b.beast_id + '@lv' + b.lv).join(',');
       return { id: Number(h.hero_id), name: heroName(h.hero_id), lv: Number(h.data.lv) || 0, quality: Number(h.data.quality) || 0,
-        star: Number(h.data.star) || 0, power: Math.floor(Number(snap.fight_value) || 0) };
+        star: Number(h.data.star) || 0, power: fv(snap), pBase, pFriend, pBeast, beasts,
+        hp: Math.floor(snap.hp || 0), atk: Math.floor(snap.atk || 0), def: Math.floor(snap.def || 0) };
     }).sort((a, b) => b.power - a.power);
     const fresh = LB.top5Power(st.heroes, st.misc.secrets, st);
     console.log('\n=== ' + c.name + ' (id ' + c.id + ', server ' + c.server_id + ', cấp đội ' + c.level + ', VIP ' + c.vip_lv + ')');
     console.log('BXH đang hiện (cột đệm power_top5): ' + c.power_top5 + ' | tính lại bây giờ: ' + fresh +
       (Number(c.power_top5) === fresh ? '  ⇒ KHỚP' : '  ⇒ LỆCH (đệm cũ — sẽ tự cập nhật ở lần lưu nhân vật tới)'));
     console.log('Số ninja: ' + list.length + ' | 5 mạnh nhất:');
-    list.slice(0, 5).forEach((h, i) => console.log('  ' + (i + 1) + '. ' + h.name + ' lv' + h.lv + ' bậc ' + h.quality + (h.star ? ' sao ' + h.star : '') + ' → ' + h.power));
+    const show = arg('hero') ? list.filter((h) => String(h.id) === arg('hero') || h.name === arg('hero')) : list.slice(0, 5);
+    show.forEach((h, i) => {
+      console.log('  ' + (i + 1) + '. ' + h.name + ' (id ' + h.id + ') lv' + h.lv + ' bậc ' + h.quality + (h.star ? ' sao ' + h.star : '') + ' → ' + h.power +
+        '  [gốc ' + h.pBase + ' | +duyên ' + (h.pFriend - h.pBase) + ' | +vĩ thú ' + (h.pBeast - h.pFriend) + ' | +bí kíp/ngọc ' + (h.power - h.pBeast) + ']' +
+        '  hp ' + h.hp + ' atk ' + h.atk + ' def ' + h.def + (h.beasts ? '  vĩ thú: ' + h.beasts : ''));
+    });
     const over = list.filter((h) => h.lv > Number(c.level));
     if (over.length) console.log('CHÚ Ý: ' + over.length + ' ninja có cấp > cấp đội (' + over.map((h) => h.name + ' lv' + h.lv).join(', ') + ') — thường do admin cấp/sửa.');
   }
