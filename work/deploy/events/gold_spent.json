@@ -139,19 +139,61 @@
    "rewards": [
     {
      "item_id": 10210,
-     "amount": 32
+     "amount": 55
     },
     {
      "item_id": 10230,
-     "amount": 162
+     "amount": 275
     },
     {
      "item_id": 10050,
-     "amount": 325
+     "amount": 550
     },
     {
      "item_id": 60040,
-     "amount": 32
+     "amount": 55
+    }
+   ]
+  },
+  {
+   "value": 200000000,
+   "rewards": [
+    {
+     "item_id": 10210,
+     "amount": 115
+    },
+    {
+     "item_id": 10230,
+     "amount": 575
+    },
+    {
+     "item_id": 10050,
+     "amount": 1150
+    },
+    {
+     "item_id": 60040,
+     "amount": 115
+    }
+   ]
+  },
+  {
+   "value": 300000000,
+   "rewards": [
+    {
+     "item_id": 10210,
+     "amount": 180
+    },
+    {
+     "item_id": 10230,
+     "amount": 900
+    },
+    {
+     "item_id": 10050,
+     "amount": 1800
+    },
+    {
+     "item_id": 60040,
+     "amount": 180
     }
    ]
   }
