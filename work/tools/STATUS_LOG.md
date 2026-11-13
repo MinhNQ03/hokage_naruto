@@ -194,3 +194,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - J170 (13/11): 3 đá mới ô 4/5/6 Hổ Phách 404xx (bạo kích 59+60) / Nguyệt Thạch 405xx (né 58) / Tử Tinh 406xx (hút máu 32), rows_add equip+skill, mở cấp đội 90, gems.new_enabled=0 mặc định (CHƯA bật: chờ icon 404xx-406xx + nguồn rơi). DeepSeek chạm trần 15M, sonnet viết t170 (25/0) + sửa bố cục màn ngọc. Merge 9a4247ca. Hotfix 1.0.7.20 = 1.0.7.19 + 5 file đá.
 - Tranh Bá giữ trạng thái ninja qua đợt 828ebeb8.
 - J170b/J171 (13/11): icon 30 đá (4533e1f9), nguồn đá shop 56/57/58 + rơi Tranh Bá d4/d5 (8409f88f, t171 45/0). Hotfix 1.0.7.21 (thay 1.0.7.20). Bật gems.new_enabled SAU khi máy đã nhận 1.0.7.21. Kịch bản click j169_tb_shop còn đếm 7 ô (nay 8 khi bật đá) — cần sửa.
+- T173 (13/11): QtyPicker (NumUnit.js) — Tăng Cấp Nhanh chọn cấp, tăng nhanh kỹ năng (UpgradeSkill params[2]), thanh kéo bán; sửa chạm ngoài ô sách EXP; shop Kage ô 59 Hokage II. d07afc4e, hotfix 1.0.7.22.
