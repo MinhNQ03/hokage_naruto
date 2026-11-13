@@ -55,6 +55,10 @@ var ExpeditionMainLayer = BaseLayer.extend({
                     this._data = data.data;
                     this._diff_index = data.data.ninjaFight.difficult;
                     this._hasPass3 = data.data.hasPass3;
+                    // 2.0: giữ "đã qua độ khó đang chơi" + tổng lượt bắt đầu lại trong ngày
+                    this._hasPassCur = data.data.hasPassCur;
+                    this._resetTotal = data.data.ninjaFight.resetTotal;
+                    this.updateRemainCount();
 
                     this.updateBtnStatus()
 
@@ -129,9 +133,15 @@ var ExpeditionMainLayer = BaseLayer.extend({
     initLayer:function() {
         this._super();
 
+        // 2.0 có 5 độ khó. Mảng phải là của RIÊNG layer này: trước đây nó khai báo ở prototype
+        // nên mỗi lần mở lại màn là push thêm 3 phần tử, chỉ số lệch dần (bug ẩn).
+        this.difficultName = [];
         this.difficultName.push(LANSTR.ExpeditionMain_nandu01);
         this.difficultName.push(LANSTR.ExpeditionMain_nandu02);
         this.difficultName.push(LANSTR.ExpeditionMain_nandu03);
+        // Độ khó 4/5 viết thẳng trong JS — file ngôn ngữ không đi qua cập nhật nóng.
+        this.difficultName.push("Độ khó: Địa Ngục");
+        this.difficultName.push("Độ khó: Ác Mộng");
 
         this._frame_bg = NumUnit.initImage(WINSIZE.width/2, WINSIZE.height/2 - 30, ExpeditionRes.training_map_frame, this, 5);
         NumUnit.initBtnBack(50, WINSIZE.height-50, this, this.onClose, 5);
@@ -149,18 +159,10 @@ var ExpeditionMainLayer = BaseLayer.extend({
             if(data.data.key != "NINJA_FIGHT_RESET_COUNT") return;
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.DailyGet);
 
-//            var totalCount = gamePlayer.vip_lv - EXPEDITIONCONST.VIP_RESET;
-            var totalCount = 1;
-            //if(gamePlayer.vip_lv < 10)
-            //    totalCount = 1;
-            //else if(gamePlayer.vip_lv >= 10 && gamePlayer.vip_lv < 13)
-            //    totalCount = 2;
-            //else if(gamePlayer.vip_lv >= 13)
-            //    totalCount = 3;
-
-            this._remainCount = totalCount - data.data["value"];
-            if(this._remainCount < 0)
-                this._remainCount = 0;
+            // Tổng số lần "Bắt đầu lại" lấy từ ninjaFight.resetTotal của server (2.0: VIP10+ được 2),
+            // nên chỉ giữ lại số lần ĐÃ dùng ở đây rồi tính lại khi có NinjaFightInfo.
+            this._resetUsed = data.data["value"] || 0;
+            this.updateRemainCount();
             Netty.shared().sendPackage(SVRCMD.NinjaFightInfo, []);
         }, this);
 
@@ -187,7 +189,10 @@ var ExpeditionMainLayer = BaseLayer.extend({
 
             this._diff_index = data.data.ninjaFight.difficult;
             this._hasPass3 = data.data.hasPass3
-
+            // 2.0: server trả "đã qua độ khó đang chơi" và tổng số lần bắt đầu lại trong ngày.
+            this._hasPassCur = data.data.hasPassCur;
+            this._resetTotal = data.data.ninjaFight.resetTotal;
+            this.updateRemainCount();
             gamePlayer.bu_getHeros = [];
             gamePlayer.init_bu_getHeros();
             gamePlayer.updateBattleUnitHeros();
@@ -260,7 +265,10 @@ var ExpeditionMainLayer = BaseLayer.extend({
 
         // 标题
         var title = NumUnit.initImage(this._title_bg.x - 50, this._title_bg.y, ExpeditionRes.crusade_rjzb, this, 5);
-        this._title_difficult = NumUnit.initImage(this._title_bg.x + 80, title.y, "#crusade_difficult_" + this._diff_index + ".png", this, 5);
+        this._title_difficult = NumUnit.initImage(this._title_bg.x + 80, title.y, this.difficultIconRes(this._diff_index), this, 5);
+        this.refreshDifficultIcon(this._title_difficult);
+        // Tên độ khó đang chơi (trước đây _difficultTxt chỉ được setString mà chưa từng được tạo).
+        this._difficultTxt = NumUnit.initLabelBlack(this._title_bg.x - 250, this._title_bg.y, this, 22, this.difficultName[this._diff_index - 1]);
 
         var foot_bg = NumUnit.initScale9Sprite(this._size.width/2, 92, 750, 86, this, 1, 5);
         this._foot_bg = foot_bg;
@@ -313,7 +321,8 @@ var ExpeditionMainLayer = BaseLayer.extend({
         // 监听升级难度事件
         EventDispatcher.shared().addListener(EventConst.updateExpeditionDifficult, function() {
             this._diff_index++;
-            this._difficultTxt.setString(this.difficultName[(this._diff_index-1)]);
+            if (this._difficultTxt)
+                this._difficultTxt.setString(this.difficultName[(this._diff_index-1)]);
             this.updateDifficult();
         }, this);
 
@@ -321,7 +330,9 @@ var ExpeditionMainLayer = BaseLayer.extend({
         EventDispatcher.shared().addListener(EventConst.againExpedition, function(cmd, data) {
             this._diff_index = data[0];
             // 标题
-            this._title_difficult.setSpriteFrame("crusade_difficult_" + this._diff_index + ".png");
+            this.refreshDifficultIcon(this._title_difficult);
+            if (this._difficultTxt)
+                this._difficultTxt.setString(this.difficultName[(this._diff_index-1)]);
 
             // 判断重置次数是否用完
             this._again_btn.setVisible(false);
@@ -331,8 +342,45 @@ var ExpeditionMainLayer = BaseLayer.extend({
         }, this);
     },
 
+    // 2.0: ảnh độ khó chỉ có 1..3; 4 (Địa Ngục) và 5 (Ác Mộng) dùng lại ảnh số 3 + tô màu.
+    difficultIconRes : function (difficult) {
+        if (difficult >= 4) return ExpeditionRes.crusade_difficult_3;
+        return "#crusade_difficult_" + difficult + ".png";
+    },
+
+    // Tô màu cho ảnh độ khó đang hiện: 4 = đỏ đậm, 5 = tím, 1..3 = giữ nguyên.
+    refreshDifficultIcon : function (node) {
+        if (!node) return;
+        var frameName = this.difficultIconRes(this._diff_index);
+        if (frameName.charAt(0) == "#") frameName = frameName.substring(1);
+        node.setSpriteFrame(frameName);
+        if (this._diff_index == 4)
+            node.setColor(cc.color(170, 20, 20));
+        else if (this._diff_index == 5)
+            node.setColor(cc.color(140, 40, 190));
+        else
+            node.setColor(cc.color.WHITE);
+    },
+
+    // Số lượt "Bắt đầu lại" còn lại = resetTotal (server 2.0) - số lượt đã dùng trong ngày.
+    updateRemainCount : function () {
+        var total = this._resetTotal || 1;
+        var used = this._resetUsed || 0;
+        this._remainCount = total - used;
+        if (this._remainCount < 0)
+            this._remainCount = 0;
+    },
+
     updateBtnStatus: function() {
-        if (this._diff_index == 3 && this._hasPass3 == 1) {
+        // 2.0: qua được độ khó đang chơi thì mở Càn quét. Server cũ không trả hasPassCur thì
+        // giữ nguyên điều kiện cũ (độ khó 3 + đã qua độ khó 3).
+        var canSweep;
+        if (this._hasPassCur === undefined || this._hasPassCur === null)
+            canSweep = (this._diff_index == 3 && this._hasPass3 == 1);
+        else
+            canSweep = (this._hasPassCur == 1);
+
+        if (canSweep) {
             // 折磨
             // 重新布局
             this._foot_bg.setScale(1.22, 1)
@@ -590,7 +638,7 @@ var ExpeditionMainLayer = BaseLayer.extend({
                             this.box_arr[parseInt(index)] = EXPEDITIONCONST.BOX_STATUS_OPEN;
 
                             // 标题
-                            this._title_difficult.setSpriteFrame("crusade_difficult_" + this._diff_index + ".png");
+                            this.refreshDifficultIcon(this._title_difficult);
 
                         }, this);
 
@@ -621,11 +669,16 @@ var ExpeditionMainLayer = BaseLayer.extend({
             this._data = data.data;
             this._diff_index = data.data.ninjaFight.difficult;
             this._hasPass3 = data.data.hasPass3;
+            this._hasPassCur = data.data.hasPassCur;
+            this._resetTotal = data.data.ninjaFight.resetTotal;
+            this.updateRemainCount();
 
             this.updateBtnStatus()
 
             // 标题
-            this._title_difficult.setSpriteFrame("crusade_difficult_" + this._diff_index + ".png");
+            this.refreshDifficultIcon(this._title_difficult);
+            if (this._difficultTxt)
+                this._difficultTxt.setString(this.difficultName[this._diff_index - 1]);
 
             this.box_arr = [];
             for(var i in data.data.fightWaves)
@@ -787,8 +840,16 @@ var ExpeditionMainLayer = BaseLayer.extend({
             this._data = data.data;
             this._diff_index = data.data.ninjaFight.difficult;
             this._hasPass3 = data.data.hasPass3;
+            this._hasPassCur = data.data.hasPassCur;
+            this._resetTotal = data.data.ninjaFight.resetTotal;
+            this.updateRemainCount();
 
             this.updateBtnStatus()
+
+            // 标题 + tên độ khó (sau khi bắt đầu lại, độ khó có thể khác lúc mở màn)
+            this.refreshDifficultIcon(this._title_difficult);
+            if (this._difficultTxt)
+                this._difficultTxt.setString(this.difficultName[this._diff_index - 1]);
 
             this.box_arr = [];
             for(var i in data.data.fightWaves)
@@ -864,18 +925,9 @@ var ExpeditionMainLayer = BaseLayer.extend({
                 return;
             }
 
-//            var totalCount = gamePlayer.vip_lv - EXPEDITIONCONST.VIP_RESET;
-            var totalCount = 1;
-            //if(gamePlayer.vip_lv < 10)
-            //    totalCount = 1;
-            //else if(gamePlayer.vip_lv >= 10 && gamePlayer.vip_lv < 13)
-            //    totalCount = 2;
-            //else if(gamePlayer.vip_lv >= 13)
-            //    totalCount = 3;
-
-            this._remainCount = totalCount - data.data["value"];
-            if(this._remainCount < 0)
-                this._remainCount = 0;
+            // Tổng lượt "Bắt đầu lại" lấy từ ninjaFight.resetTotal (server 2.0 quyết định theo VIP).
+            this._resetUsed = data.data["value"] || 0;
+            this.updateRemainCount();
             //this._remainTxt = NumUnit.stringParser(LANSTR.ExpeditionMain_remain, this._remainCount);
         }, this);
     },
