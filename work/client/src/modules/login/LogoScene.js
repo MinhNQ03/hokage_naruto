@@ -32,6 +32,7 @@ var LogoLayer = cc.Layer.extend({
             cc.log("custom_frame load error: " + e);
         }
         cc.spriteFrameCache.addSpriteFrames(res.Equip_plist);
+        cc.spriteFrameCache.addSpriteFrames(res.Gem_new_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Body_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Body_1_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Tactic_plist);
