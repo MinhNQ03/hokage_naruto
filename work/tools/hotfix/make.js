@@ -153,6 +153,13 @@ function main() {
         addSource(f.abs, "src/" + f.rel, "client");
       }
     } else log("CẢNH BÁO: không thấy " + o.client);
+    // 13/11: cổng ES5 — engine native iOS/Android không chạy let/const/=>/template… (Chrome thì chạy) ⇒
+    // chặn ngay khi đóng gói, không để lọt xuống máy thật.
+    {
+      const jsFiles = [...sources.values()].filter((s) => s.from === "client").map((s) => s.abs);
+      const r = require("child_process").spawnSync(process.execPath, [path.join(__dirname, "es5_check.js"), ...jsFiles], { encoding: "utf8" });
+      if (r.status !== 0) { process.stderr.write(r.stdout || ""); throw new Error("ES5: client có cú pháp ES6+, không đóng cập nhật nóng"); }
+    }
     // (b) ảnh/config đã Việt hoá tay trên bản giải mã (chỉ tệp có cặp .orig.* như pack.sh)
     if (fs.existsSync(o.decoded)) {
       for (const f of M.walkFiles(o.decoded)) {
