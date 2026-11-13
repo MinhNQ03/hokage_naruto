@@ -3655,21 +3655,23 @@ var LeaderboardView = BaseLayer.extend({
         }
 
         // Avatar 60x60 + khung: đúng nguồn màn đấu trường (CrossPkRankItemRender.js:37)
+        // T172: KHÔNG scale avatar và khung riêng theo cỡ ảnh (khung có lề trong suốt ⇒ bị co nhỏ, nằm LỌT
+        // TRONG avatar). Ghép như bảng gốc (NumUnit.initImageTwo: 2 ảnh cỡ thật, cùng tâm) rồi thu CẢ CỤM
+        // một hệ số theo cỡ avatar ⇒ khung luôn ôm ngoài avatar đúng tỉ lệ như Đấu Trường.
         var icon = cc.Sprite.create(gamePlayer.getIcon(data.icon));
-        var sz = icon.getContentSize();
-        icon.setScale(60 / Math.max(sz.width || 60, sz.height || 60));
-        icon.setPosition(194, cy);
-        node.addChild(icon);
         var frame = null;
         try { frame = cc.Sprite.create(gamePlayer.getFrame(data.icon)); } catch (e) { frame = null; }
+        var av = cc.Node.create();
+        av.setPosition(186, cy); // 186 (không 194): khung 801–811 rộng 1.8× avatar không chạm ô LV (x 246)
+        icon.setPosition(0, 0);
+        av.addChild(icon);
         if (frame) {
-            var fsz = frame.getContentSize();
-            if (fsz.width && fsz.height) {
-                frame.setScale(66 / Math.max(fsz.width, fsz.height));
-                frame.setPosition(194, cy);
-                node.addChild(frame);
-            }
+            frame.setPosition(0, 0);
+            av.addChild(frame);
         }
+        var isz = icon.getContentSize();
+        av.setScale(62 / (Math.max(isz.width || 0, isz.height || 0) || 62));
+        node.addChild(av);
 
         // Ô "LV60" nhỏ dạng pill nền nâu.
         this.box(node, 246, cy - 20, 80, 40, [70, 40, 22, 255]);
@@ -3725,10 +3727,11 @@ function installBadge(layer){
     // J165: icon BẢNG XẾP HẠNG đứng NGAY CẠNH icon Battle Pass (ô 210), mở màn
     // var LeaderboardView trong MainScene.js.
     if(host&&!host._leaderboardBadge){
+        // T172: ảnh 256x226 — vòng cúp Ø206 tâm (128,106.5 tính từ trên) + chữ BXH ĐÈ lên mép dưới vòng như
+        // MEDAL/BATTLE PASS. Crop đúng khung, KHÔNG dùng getContentSize() (ảnh chưa nạp ⇒ scale Infinity).
+        var LB_W=256,LB_H=226,LB_CX=128,LB_CY=LB_H-106.5,LB_D=206;
         var lbSprite=function(pressed){
-            // Ảnh tự dựng 256x260 (res/leaderboard/icon.png), cùng cỡ/kiểu icon Battle Pass; crop
-            // đúng khung ảnh và KHÔNG dùng getContentSize() để tránh scale Infinity khi ảnh chưa nạp.
-            var sprite=cc.Sprite.create('res/leaderboard/icon.png',cc.rect(0,0,256,260));
+            var sprite=cc.Sprite.create('res/leaderboard/icon.png',cc.rect(0,0,LB_W,LB_H));
             if(pressed) sprite.setColor(cc.color(210,180,140));
             return sprite;
         };
@@ -3736,7 +3739,36 @@ function installBadge(layer){
             cc.director.getRunningScene().addChild(new LeaderboardView(),99999);
         },layer);
         lbItem.setPosition(210,0);
-        lbItem.setScale(96/260); // vòng tròn chiếm ~75% ảnh (chữ BXH ở chân) ⇒ 96 cho cùng cỡ icon Battle Pass (Claude đo bằng ui_live 12/11)
+        // Vòng tròn MEDAL/BATTLE PASS đo trên màn = ~70 (ui_live 13/11) ⇒ vòng BXH cũng 70 (trước 96/260 ⇒ vòng ~78, to hơn hàng).
+        var lbScale=70/LB_D;
+        lbItem.setScale(lbScale);
+        // Vòng sáng vàng chạy quanh như MEDAL (cùng spine effect_main_recharge, cỡ nhìn thấy 0.95×0.9 theo vòng 68→70).
+        try {
+            var lbFx=NumUnit.onEffectforever(lbItem, LB_CX, LB_CY, "skeleton_main_recharge", "texture_main_recharge", "effect_main_recharge");
+            if(lbFx) lbFx.setScale(0.88/lbScale);
+        } catch(ignore){}
+        // Tia lấp lánh vàng: 3 ngôi sao lần lượt loé (to dần + xoay, mờ đi) ở vị trí ngẫu nhiên trên viền vòng.
+        var twinkle=function(star,delay){
+            var place=cc.callFunc(function(){
+                var a=Math.random()*Math.PI*2,r=LB_D*0.5*(0.82+Math.random()*0.18);
+                star.setPosition(LB_CX+Math.cos(a)*r,LB_CY+Math.sin(a)*r);
+                star.setRotation(0);star.setScale(0);star.setOpacity(255);
+            });
+            var peak=(0.9+Math.random()*0.5)/lbScale*0.42;
+            star.runAction(cc.sequence(cc.delayTime(delay),cc.callFunc(function(){
+                star.runAction(cc.repeatForever(cc.sequence(place,
+                    cc.spawn(cc.scaleTo(0.35,peak).easing(cc.easeOut(2)),cc.rotateBy(0.7,90)),
+                    cc.spawn(cc.scaleTo(0.35,0),cc.fadeOut(0.35)),
+                    cc.delayTime(0.6+Math.random()*0.6))));
+            })));
+        };
+        for(var si=0;si<3;si++){
+            var star=cc.Sprite.create('res/leaderboard/sparkle.png',cc.rect(0,0,64,64));
+            star.setScale(0);
+            star.setBlendFunc(cc.SRC_ALPHA,cc.ONE); // cộng sáng ⇒ lấp lánh trên nền tối của vòng
+            lbItem.addChild(star,10);
+            twinkle(star,si*0.55);
+        }
         host.addChild(lbItem);
         host._leaderboardBadge=lbItem;
     }
