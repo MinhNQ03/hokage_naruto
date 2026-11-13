@@ -23,9 +23,11 @@ ok(/Hero\.applyFoeGems\s*=\s*function/.test(heroSrc), 'baseModel/Hero.js định
 
 // (2) hành vi: so với __gems của engine_node
 const eng = fs.readFileSync(path.join(__dirname, '../../server/battle/engine_node.js'), 'utf8');
+const delegating = /function __gems\(h, rec\)\{\s*Hero\.applyFoeGems\(h, rec\);\s*\}/.test(eng);
 const a = eng.indexOf('function __gems(h, rec){');
-const b = eng.indexOf('\n    }\n', a);
-ok(a > 0 && b > a, 'engine_node có __gems (nguồn chuẩn)');
+const b = delegating ? a : eng.indexOf('\n    }\n', a);
+if (delegating) ok(true, 'engine_node __gems uỷ quyền Hero.applyFoeGems (một nguồn)');
+else ok(a > 0 && b > a, 'engine_node có __gems (nguồn chuẩn)');
 const ctx = E.load();
 // Bọc Hero.js của client trong hàm để lấy lớp Hero riêng (không đụng Hero của engine).
 let H = null;
@@ -33,7 +35,8 @@ try { H = ctx.run('(function(){\n' + heroSrc + '\n;return Hero;})()'); } catch (
 ok(H && typeof H.applyFoeGems === 'function', 'Hero.applyFoeGems tồn tại sau khi nạp Hero.js của client');
 if (H && typeof H.applyFoeGems === 'function') {
   ctx.set('__H', H);
-  const refGems = ctx.run('(function(){ var Hero = __H; ' + eng.slice(a, b + 7) + '\n return __gems; })()');
+  const refGems = delegating ? (h, rec) => H.applyFoeGems(h, rec)
+    : ctx.run('(function(){ var Hero = __H; ' + eng.slice(a, b + 7) + '\n return __gems; })()');
   const skillIds = ctx.run('Object.keys(Config.skill)').slice(0, 3);
   const heroId = ctx.run('Object.keys(Config.hero)[0]');
   const mkRec = (extra) => Object.assign({ hero_id: heroId, id: heroId, lv: 10, quality: 1, hp: 100 }, extra);

@@ -24,7 +24,10 @@ OUT = os.path.join("work", "client", "res", "leaderboard")
 K = 640.0 / 964.0
 
 # Nền tối xanh-đậm lấp lòng panel sau khi bỏ các dòng (màu giữa các dòng của mock).
-TEAL = (8, 22, 30)
+RIGHT_CUT = 1266  # sau khi rút 30 ⇒ cắt ở 1236 (đuôi thanh)
+CAP_L, CAP_R = 24, 900      # T180: thân dòng dựng lại
+ORN_L, ORN_R, ORN_T, ORN_B = 610, 710, 14, 14
+TEAL = (9, 18, 38)  # T180: khớp lòng khung mock_b (8,17,39)
 
 
 # ---------------------------------------------------------------- tiện ích ảnh
@@ -169,6 +172,42 @@ def clean_cell(im, box, ref=REFCOL, thr=42, skip=0.97):
                 px[x, y] = med
 
 
+_MB_A = None
+
+
+def src_alpha(im, box):
+    """T180: mock_b.png có kênh alpha thật — áp lại lên mảnh đã cắt (dekey chỉ xoá nền đen nối với viền
+    nên để sót các ô tối ở góc/khe). Alpha cuối = min(alpha dekey, alpha mock_b)."""
+    global _MB_A
+    if _MB_A is None:
+        _MB_A = Image.open(os.path.join(REF, "mock_b.png")).convert("RGBA").split()[3]
+    from PIL import ImageChops
+    a = ImageChops.multiply(im.split()[3], _MB_A.crop(box))
+    im = im.copy()
+    im.putalpha(a)
+    return im
+
+
+def cut_tab(box, seed):
+    """T180: tab cắt thẳng từ alpha mock_b, giữ đúng MỘT mảng liền chứa seed (bỏ mảnh mây tiêu đề dính
+    phía trên), cắt sát viền — không còn nền tối/khe lủng quanh tab."""
+    c = Image.open(os.path.join(REF, "mock_b.png")).convert("RGBA").crop(box)
+    w, h = c.size
+    ap = c.split()[3].load()
+    seen = set([seed]); dq = deque([seed])
+    while dq:
+        x, y = dq.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in seen and ap[nx, ny] > 60:
+                seen.add((nx, ny)); dq.append((nx, ny))
+    px = c.load()
+    for y in range(h):
+        for x in range(w):
+            if (x, y) not in seen:
+                px[x, y] = (0, 0, 0, 0)
+    return c.crop(c.split()[3].point(lambda v: 255 if v > 20 else 0).getbbox())
+
+
 def save(im, name):
     w = max(1, int(round(im.width * K)))
     h = max(1, int(round(im.height * K)))
@@ -187,16 +226,20 @@ def main():
     mb, ma, sp = load("mock_b.png"), load("mock_a.png"), load("sheet_parts.png")
 
     # --- bảng chính: vàng + hoa anh đào + tua đỏ hai bên, lòng rỗng (bỏ 4 dòng in sẵn)
-    panel = mb.crop((0, 320, 1345, 900)).copy()
+    panel = mb.crop((0, 320, 1345, 958)).copy()  # T180: tới 958 để có góc dưới + tua đỏ (900 cũ cụt)
     # T165e: dòng in sẵn của mock kéo tới x≈1400 ⇒ tô lòng tới HẾT ảnh panel (1345) và phần lòng của frame_right.
     panel.paste(Image.new("RGB", (1345 - 101, 888 - 386), TEAL), (101, 386 - 320))
-    save(dekey(panel)[0], "panel.png")
+    save(src_alpha(dekey(panel)[0], (0, 320, 1345, 958)), "panel.png")
 
     # --- cột phải: các khung trống (giữ nguyên như mock_b)
     # T165e: x ≥ 1445 là cột MẢNH RỜI của ảnh mẫu (nút, khung trống) — không lấy.
-    fr = mb.crop((1345, 320, 1445, 900)).copy()
-    fr.paste(Image.new("RGB", (1403 - 1345, 888 - 386), TEAL), (0, 386 - 320))
-    save(dekey(fr)[0], "frame_right.png")
+    fr = mb.crop((1345, 320, 1445, 958)).copy()
+    fr.paste(Image.new("RGB", (1383 - 1345, 888 - 386), TEAL), (0, 386 - 320))
+    # T180: giữ viền vàng dọc mép phải (mock x≥1392) — lặp dải sạch giữa 2 dòng (y 498..512) suốt chiều cao dòng
+    strip = mb.crop((1383, 498, 1416, 512))
+    for yy in range(386 - 320, 888 - 320, 14):
+        fr.paste(strip, (1383 - 1345, yy))
+    save(src_alpha(dekey(fr)[0], (1345, 320, 1445, 958)), "frame_right.png")
 
     # --- tiêu đề: Naruto + Sasuke + chữ "BẢNG XẾP HẠNG"
     # T165e: người dùng chọn tiêu đề "lục đạo" = phần trên mock_c.png (Naruto lửa + Sasuke sét), nền đen
@@ -207,11 +250,11 @@ def main():
     save(t, "title.png")
 
     # --- 2 tab (chữ đã in sẵn): nạp = xanh, lực chiến = đỏ
-    save(dekey(mb.crop((180, 222, 757, 318)), dark_red)[0], "tab_nap.png")
-    save(dekey(mb.crop((820, 222, 1400, 318)), dark_red)[0], "tab_lc.png")
+    save(cut_tab((100, 238, 800, 332), (400, 45)), "tab_nap.png")
+    save(cut_tab((800, 238, 1450, 332), (400, 45)), "tab_lc.png")
 
     # --- 4 dòng: vàng (hạng 1), xanh (2 và >=4), đỏ (3); xoá chữ/avatar/LV/số
-    bands = (("row_gold.png", 386), ("row_blue.png", 518), ("row_red.png", 650))
+    bands = (("row_gold.png", 386), ("row_blue.png", 513), ("row_red.png", 633))  # T180: y0 chỉnh để thân thanh 3 màu cùng tâm dọc (mock không đều nhịp)
     for name, y0 in bands:
         # dòng thật: y 386..492, nhịp 132; nội dung nằm trong y 401..481
         # T165g: cắt ĐỦ tới đuôi thanh (x≈1415 mock_b) — cắt tới 1301 để lộ lòng khung đen sau đuôi dòng.
@@ -230,13 +273,30 @@ def main():
         for yy in range(16, 76):
             cs = sorted(px[x, yy] for x in range(984, 1025)); med = cs[len(cs) // 2]
             for xx in range(912, 1282): px[xx, yy] = med  # T165h: từ mép trong ô (hết vệt kiếm cũ)
-        save(dekey(row)[0], name)
+        # T180: clean_cell để lại vệt kéo + mảnh vụn (ngọn vòng nguyệt quế, mép khung avatar, mép dòng kế) ở viền
+        # trên/dưới ⇒ khung huy hiệu/avatar trông lệch. Dựng lại phần thân bằng CỘT SẠCH x=510 lặp ngang
+        # (thân dòng đồng đều theo chiều ngang), rồi dán lại hoa văn kim cương giữa ở mép trên/dưới.
+        orig = row.copy()
+        colim = orig.crop((510, 0, 511, 106))
+        for xx in range(CAP_L, CAP_R):
+            row.paste(colim, (xx, 0))
+        row.paste(orig.crop((ORN_L, 0, ORN_R, ORN_T)), (ORN_L, 0))
+        row.paste(orig.crop((ORN_L, 106 - ORN_B, ORN_R, 106)), (ORN_L, 106 - ORN_B))
+        rr = src_alpha(dekey(row)[0], (101, y0, 1420, y0 + 106))
+        # T180: rút ngắn thân 30 px (mock) để ô giá trị nằm gọn trong panel, không thò sang frame_right
+        sh = 30
+        right = rr.crop((1130 + sh, 0, rr.width, rr.height))
+        rr.paste((0, 0, 0, 0), (1130, 0, rr.width, rr.height))
+        rr.paste(right, (1130, 0))
+        rr.paste((0, 0, 0, 0), (RIGHT_CUT - sh, 0, rr.width, rr.height))
+        rr.paste((236, 208, 132, 255), (RIGHT_CUT - sh - 4, 21, RIGHT_CUT - sh - 1, 84))  # viền phải ô giá trị  # T180: bỏ vệt viền vàng dọc mép phải (thuộc khung)
+        save(rr, name)
 
     # --- dải đáy: nền đỏ, bỏ chữ "SV2 - Đội hình ... Bạn: #... "
     # T165g: dải đáy rộng bằng khung (x 100..1410) — bản cũ 140..1170 để lộ góc phải.
     foot = mb.crop((100, 878, 1410, 952)).copy()
     median_fill(foot, (160, 18, 1150, 60))
-    save(dekey(foot)[0], "footer.png")
+    save(src_alpha(dekey(foot)[0], (100, 878, 1410, 952)), "footer.png")
 
     # --- nút đóng X đỏ
     save(dekey(mb.crop((1465, 50, 1600, 190)))[0], "close.png")

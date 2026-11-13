@@ -738,7 +738,7 @@ var ArenaLimitedExplain = BaseLayer.extend({
         var scrollBg = NumUnit.initScale9Sprite(0, 0, 720, 500, null, 2);
         var bg = this._bg = NumUnit.initPopupBg(WINSIZE.width / 2, WINSIZE.height / 2, scrollBg, this);
 
-        NumUnit.initLabelYellow(bg.width / 2, bg.height - 40, bg, 28, "THỂ LỆ ARENA LIMITED");
+        NumUnit.initLabelYellow(bg.width / 2, bg.height - 40, bg, 28, "THỂ LỆ ĐẤU TRƯỜNG GIỚI HẠN");
         NumUnit.initBtnClose(bg.width - 25, bg.height - 25, bg, this.onClose, 10, this);
 
         var rules = [
@@ -774,8 +774,8 @@ var ArenaLimitedRankView = BaseLayer.extend({
         scrollBg.y = WINSIZE.height / 2 - 30;
         this.addChild(scrollBg);
 
-        NumUnit.initImage(scrollBg.width / 2, scrollBg.height - 27, resPlist.pvp_rank_title, scrollBg);
-        NumUnit.initLabelYellow(scrollBg.width / 2, scrollBg.height - 27, scrollBg, 22, "BXH ARENA LIMITED");
+        NumUnit.initImage(scrollBg.width / 2 - 185, scrollBg.height - 27, resPlist.pvp_rank_title, scrollBg);
+        NumUnit.initLabelYellow(scrollBg.width / 2 + 40, scrollBg.height - 27, scrollBg, 22, "BXH ĐẤU TRƯỜNG GIỚI HẠN");
 
         this.scroll_W = scrollBg.width - 40;
         this.scroll_H = scrollBg.height - 90;
@@ -845,7 +845,7 @@ var ArenaLimitedFightNotes = BaseLayer.extend({
         this.addChild(scrollBg);
 
         NumUnit.initImage(scrollBg.width / 2, scrollBg.height - 27, resPlist.pvp_note_title, scrollBg);
-        NumUnit.initLabelYellow(scrollBg.width / 2, scrollBg.height - 27, scrollBg, 22, "CHIẾN BÁO LIMITED");
+        // T180: ảnh pvp_note_title đã in sẵn chữ "Lịch sử" ⇒ không chồng label lên.
 
         this.scroll_W = scrollBg.width - 40;
         this.scroll_H = scrollBg.height - 90;
@@ -883,60 +883,23 @@ var ArenaLimitedFightNotes = BaseLayer.extend({
         this.scrollView.setPosition(this.scrollBg.x - this.scrollBg.width / 2 + 20, this.scrollBg.y - this.scrollBg.height / 2 + 20);
         this.addChild(this.scrollView, 2);
     },
+    // T179: dòng chiến báo = ĐÚNG PkNotesItemRender của Đấu trường thường (tên/cấp/avatar đối thủ, thắng/thua,
+    // nút chia sẻ → PkSharePopup/chat, nút xem lại → GetChatFightData [id]) + nhãn vai & hạng mới ở khoảng trống.
     createHistoryItem: function(row) {
-        var self = this;
-        var item = ccui.Layout.create();
-        var bg = NumUnit.initImage(0, 0, resPlist.pvp_panel, item, 0, 0, 0);
-        item.setSize(cc.size(bg.width, bg.height));
-
-        var resObj = row.result || {};
-        var isWin = resObj.isWin === 1 || resObj.isWin === true;
-
-        if (isWin) {
-            NumUnit.initImage(55, bg.height / 2, resPlist.pvp_icon_win, item);
-        } else {
-            NumUnit.initImage(55, bg.height / 2, resPlist.pvp_icon_lose, item);
-        }
-
-        var rankStr = resObj.newRank ? ("Hạng " + resObj.newRank) : "";
-        NumUnit.initLabel(130, bg.height / 2, item, 22, rankStr, cc.color(255, 205, 120));
-
-        var dateStr = row.day || "";
-        NumUnit.initLabel(280, bg.height / 2, item, 20, dateStr, cc.color(200, 220, 240));
-
-        var btn_video = NumUnit.initButtonUI(resPlist.pvp_button_video, resPlist.pvp_button_video, function() {
-            self.playReplay(resObj);
-        }, this);
-        btn_video.setPosition(800, bg.height / 2);
-        item.addChild(btn_video);
-
+        var d = {};
+        for (var k in row) d[k] = row[k];
+        var res = row.result || {};
+        var legacy = !d.atk_name && !d.def_name;           // dòng cũ (trước T179) thiếu tên đối thủ
+        if (legacy) { d.def_name = "?"; d.atk_name = "?"; d.def_lv = d.atk_lv = 0; }
+        if (d.is_atk_win === undefined) d.is_atk_win = (res.isWin === 1 || res.isWin === true) ? 1 : 0;
+        var vo = new PkNoteVo(d);
+        if (legacy) vo.is_win = (res.isWin === 1 || res.isWin === true) ? 1 : -1;
+        var item = new PkNotesItemRender(vo, this);
+        var asAtk = Netty.isHistoryAttacker(vo);
+        var rankStr = res.newRank ? ("Hạng " + res.newRank) : (d.day || "");
+        NumUnit.initLabel(525, 24, item, 22, (asAtk ? "Tấn công" : "Phòng thủ") + "  ·  " + rankStr,
+            asAtk ? cc.color(255, 205, 120) : cc.color(150, 210, 255));
         return item;
-    },
-    playReplay: function(result) {
-        try {
-            var replay = getVideoBattleRecData(result.fight_data);
-            if (!replay || typeof replay.bm !== "string") throw new Error("Replay");
-            var bm = BattleModle.getModleFromString(replay.bm.split(","));
-            bm.replaydata = new ReplayData(bm);
-            bm.replaydata.data = replay;
-            bm.result = replay.result;
-            bm.atk_name = gamePlayer.team_name;
-            bm.atk_lv = gamePlayer.team_lv;
-            bm.def_name = "Arena Limited";
-            bm.def_lv = 1;
-            bm.isAttackAvatar = true;
-            bm.arenaSettled = true;
-            bm.resetForReplay();
-
-            var bg = Cache.pkBg || "res/background/bg_1001.jpg";
-            Loading.loadRes(NumUnit.prepareLoadingRes([bm]).concat(res_fight).concat([bg]), function() {
-                var scene = new ReplayScene();
-                scene.setReplayData(bg, bm, false, []);
-                cc.director.runScene(scene);
-            });
-        } catch (e) {
-            NumUnit.prompts(LANSTR.ERROR_REPLAYDATA || "Không thể xem lại trận đấu!");
-        }
     }
 });
 

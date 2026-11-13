@@ -546,6 +546,35 @@ function startFightNow(st, foeId, day, rev) {
   st.seed = seed; st.foe = foe; st.atkRecs = atkRecs; st.defRecs = defRecs;
 }
 
+// ---------------------------------------------------------------- T179: dòng lịch sử (PkNoteVo + day/result)
+const LIM_ID_BASE = 1500000000;   // Number an toàn; Đấu trường thường < 1e8
+let limIdLast = 0;
+function nextLimId() {
+  limIdLast = Math.max(limIdLast + 1, LIM_ID_BASE + (Date.now() % 400000000));
+  return limIdLast;
+}
+const me0 = (row) => ({ fid: myPid(), name: teamName(), lv: teamLv(), icon: Number(row && row.icon) || 0 });
+function foeInfo(foe) {
+  const f = foe || {};
+  if (f.row) return { fid: Number(f.fid), name: String(f.row.name || ""), lv: Number(f.row.lv) || 1, icon: Number(f.row.icon) || 0 };
+  const n = f.npc ? LADDER.npcRow(f.npc) : {};
+  return { fid: Number(f.fid) || 0, name: String(n.player_name || ""), lv: Number(n.player_lv) || 1, icon: Number(n.icon) || 0 };
+}
+// Dòng đúng dạng PkNoteVo (Đấu trường thường: arena_match.arenaNote) + `day`/`isWin`/`newRank` của dòng cũ.
+function noteRow(o) {
+  const win = o.isWin ? 1 : 0;
+  const viewWin = o.asDef ? 1 - win : win;
+  return {
+    id: o.id, day: bag().day, isWin: viewWin, newRank: o.newRank,
+    is_atk_win: win, viewer_is_win: viewWin,
+    rank_change: o.delta, viewer_rank_change: o.asDef ? -o.delta : o.delta,
+    create_time: nowSec(),
+    atk_id: o.atk.fid, atk_name: o.atk.name, atk_lv: o.atk.lv, atk_icon: o.atk.icon, atk_win_count: 0, atk_heros: "[]",
+    def_id: o.foe.fid, def_name: o.foe.name, def_lv: o.foe.lv, def_icon: o.foe.icon, def_win_count: 0, def_heros: "[]",
+    viewer_is_attacker: o.asDef ? 0 : 1,
+  };
+}
+
 // Chốt trận: LỊCH SỬ ghi TRƯỚC mọi thay đổi hạng (một lỗi bảng hạng không được làm mất dòng lịch sử
 // — đây là bug "đánh xong không có lịch sử"), rồi mới đổi hạng theo luật Đấu trường thường.
 function applyFight(st, sim) {
@@ -562,15 +591,30 @@ function applyFight(st, sim) {
   const foe = stt.foe || {};
   const foeRank = Number(foe.rank) || 0;
   const newRank = isWin && foeRank > 0 && foeRank < myRank ? foeRank : myRank;
-  // Id dòng lịch sử = số nguyên (arena_replay.put/own chỉ nhận Number) và DUY NHẤT trong server:
-  // đếm trên bảng hạng của kỳ (`l.seq`) thay vì counter riêng từng người.
+  // T179: id dòng lịch sử = số nguyên RIÊNG của Limited (≥ LIM_ID_BASE, tăng dần trong tiến trình) — không
+  // đụng không gian id của Đấu trường thường (arena_match: Date.now()%99e6 + seq < 1e8) và không đặt lại khi
+  // sang kỳ mới như l.seq (REPLAY.put ghi đè biên bản kỳ trước nếu trùng id). Mỗi bên một id + một biên bản.
   l.seq = (Number(l.seq) || 0) + 1;
-  const id = l.seq;
-  const row = { id, day: b.day, isWin: isWin ? 1 : 0, newRank, atk_id: pid, def_id: Number(foe.fid) || 0 };
-  b.history.unshift(row);
+  const id = nextLimId();
+  const delta = Math.max(0, myRank - newRank);
+  const atkInfo = me0(l.byRank[myRank]);
+  const atkRow = noteRow({ id, isWin, newRank, delta, atk: atkInfo, foe: foeInfo(foe), asDef: false });
+  b.history.unshift(atkRow);
   if (b.history.length > HIST_MAX) b.history.length = HIST_MAX;
   b.rank = newRank;
-  if (rec) { try { REPLAY.put(id, { atk_id: pid, def_id: row.def_id }, rec); } catch (e) { /* biên bản lỗi không mất trận */ } }
+  // Bên thủ (người thật; NPC không có state): cùng trận, thắng/thua đảo, hạng đổi ngược — MỘT đường qua
+  // pending_edits (online áp ngay, offline áp lúc Login), giống #169/T64 của Đấu trường thường.
+  let defRow = null;
+  if (Number(foe.fid) > 0 && !LADDER.isNpcId(foe.fid) && Number(foe.fid) !== pid) {
+    try {
+      defRow = noteRow({ id: nextLimId(), isWin, newRank: delta ? myRank : foeRank, delta, atk: atkInfo, foe: foeInfo(foe), asDef: true });
+      require("./pending_edits").push(Number(foe.fid), { type: "limdef", revision: revision(), row: defRow }, "LimitedArenaFight");
+    } catch (e) { defRow = null; }
+  }
+  if (rec) {
+    try { REPLAY.put(id, { atk_id: pid, def_id: atkRow.def_id }, rec); } catch (e) { /* biên bản lỗi không mất trận */ }
+    if (defRow) { try { REPLAY.put(defRow.id, { atk_id: pid, def_id: defRow.def_id }, rec); } catch (e) { /* idem */ } }
+  }
   try {
     if (newRank !== myRank) swapWin(l, pid, myRank, foeRank);
     const me = l.byRank[newRank];
@@ -624,7 +668,8 @@ function historyInfo() {
   return {
     history: (b.history || []).map((h) => {
       const rec = REPLAY.own(h.id);
-      return { id: h.id, day: h.day, result: { isWin: h.isWin, newRank: h.newRank, fight_data: rec ? rec.data : "" } };
+      // Dòng cũ thiếu trường (trước T179) vẫn trả được: client hiện "?" cho tên/cấp.
+      return Object.assign({}, h, { result: { isWin: h.isWin, newRank: h.newRank, fight_data: rec ? rec.data : "" } });
     }),
   };
 }

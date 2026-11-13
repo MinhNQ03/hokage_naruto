@@ -197,3 +197,5 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - T173 (13/11): QtyPicker (NumUnit.js) — Tăng Cấp Nhanh chọn cấp, tăng nhanh kỹ năng (UpgradeSkill params[2]), thanh kéo bán; sửa chạm ngoài ô sách EXP; shop Kage ô 59 Hokage II. d07afc4e, hotfix 1.0.7.22.
 - T174/T175 (13/11): UI picker chăm chút 84dc5b88; mốc sự kiện thêm giữa chu kỳ dùng chung tiến độ 6bdcac48 (id25 Gold Spent). Hotfix 1.0.7.23 (bỏ 1.0.7.22).
 - T176/T178 (13/11): tháp mở rộng 298ec897, admin quà Battle Pass. Hotfix 1.0.7.24.
+T180: BXH UI — cắt lại tab/panel/frame_right/footer/row_* từ alpha mock_b (leaderboard_slice.py), căn lại toạ độ MainScene.js LeaderboardView, chữ dài tự thu; ảnh work/tools/reports/T180/
+T179: lịch sử Limited 2 bên + tên/vai + chia sẻ/xem lại qua GetChatFightData (limited_arena.js, pending_edits limdef, ArenaLimitedView, t179_limited_history.js)

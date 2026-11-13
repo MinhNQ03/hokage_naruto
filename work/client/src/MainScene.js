@@ -3521,6 +3521,13 @@ var LeaderboardView = BaseLayer.extend({
         return node;
     },
 
+    // T180: chữ dài tự thu ngang cho vừa ô (không tràn/đè mép).
+    fitWidth: function (label, maxW) {
+        var w = label.getContentSize().width;
+        if (w > maxW) label.setScale(maxW / w);
+        return label;
+    },
+
     // Nạp: "$6,505.00" (usd trong sổ là số $ NGUYÊN); lực chiến: phân nghìn "721.522".
     fmt: function (tab, v) {
         var n = Math.floor(Number(v) || 0);
@@ -3565,22 +3572,23 @@ var LeaderboardView = BaseLayer.extend({
         var white = [255, 246, 228], muted = [214, 196, 172];
 
         // Khung bảng: vàng + hoa anh đào hai bên, cột khung trống bên phải, dải tiêu đề trên cùng.
-        this.sprite(root, res + "panel.png", -95, -85, 893, 385);
-        this.sprite(root, res + "frame_right.png", 384, -85, 66, 385);
+        this.sprite(root, res + "panel.png", -95, -104.5, 893, 424);
+        this.sprite(root, res + "frame_right.png", 384, -104.5, 66, 424);
         this.sprite(root, res + "title.png", -19, 238, 600, 200); // ảnh tiêu đề người dùng gửi (ref/title_lucdao.png) — Claude xem bằng ui_live 13/11
         this.sprite(root, res + "footer.png", -41, -287, 870, 49); // T165g: dải đáy rộng bằng khung
 
         // Hai tab (chữ in sẵn): tab đang chọn giữ nguyên màu, tab kia xám đi.
-        var tNap = this.sprite(root, res + "tab_nap.png", -231, 141, 383, 64);
-        var tLc = this.sprite(root, res + "tab_lc.png", 195, 141, 385, 64);
-        var gray = cc.color(150, 150, 150);
-        if (this._tab !== "recharge") tNap.setColor(gray);
-        if (this._tab !== "power") tLc.setColor(gray);
-        this.hit(root, -231, 141, 383, 64, function () { self.switchTab("recharge"); });
-        this.hit(root, 195, 141, 385, 64, function () { self.switchTab("power"); });
+        // T180: tab cắt sát từ alpha mock_b (không còn nền tối/khe lủng); toạ độ = mock_b quy đổi (gx = -541.5 + 0.6639·mx).
+        var tNap = this.sprite(root, res + "tab_nap.png", -239.4, 130.7, 368, 62);
+        var tLc = this.sprite(root, res + "tab_lc.png", 198.9, 130.7, 379, 62);
+        var gray = cc.color(120, 120, 120);
+        if (this._tab !== "recharge") { tNap.setColor(gray); tNap.setOpacity(200); }
+        if (this._tab !== "power") { tLc.setColor(gray); tLc.setOpacity(200); }
+        this.hit(root, -239.4, 130.7, 368, 62, function () { self.switchTab("recharge"); });
+        this.hit(root, 198.9, 130.7, 379, 62, function () { self.switchTab("power"); });
 
         // Danh sách cuộn: vùng trống của khung, 4 dòng một trang như mock.
-        var listX = -474.6, listTop = 63.7, listW = 875.7, listH = 333; // T165g: dòng cắt đủ tới đuôi thanh (1319 px mock × 0.6639)
+        var listX = -474.6, listTop = 63.7, listW = 846, listH = 326.5; // T165g: dòng cắt đủ tới đuôi thanh (1319 px mock × 0.6639)
         if (this._pending) {
             this.text(root, "Đang tải bảng xếp hạng…", listX + listW / 2, listTop - listH / 2, 24, muted);
         } else if (!this._rows || !this._rows.length) {
@@ -3595,7 +3603,8 @@ var LeaderboardView = BaseLayer.extend({
             ? "Bạn: #" + this._me.rank + " | " + this.fmt(this._tab, this._me.value)
             : "Bạn chưa có thứ hạng";
         var line = "SV" + (this._serverId || 1) + "   " + (this._explain || "") + "   " + mine;
-        this.text(root, line, -107, -287, 17, white, undefined, 1.4);
+        var ft = this.text(root, line, -45, -287, 17, white, undefined, 1.4);
+        this.fitWidth(ft, 560); // T180: dòng đáy dài tự thu trong dải đỏ
         if (this._message && this._rows && this._rows.length) {
             this.text(root, this._message, -107, -240, 16, [255, 180, 120]);
         }
@@ -3614,7 +3623,7 @@ var LeaderboardView = BaseLayer.extend({
     },
 
     renderRows: function (root, x, top, w, h) {
-        var rowH = 70, gap = 17.7;                       // nhịp 132 px của mock × 0.6639
+        var rowH = 70, gap = 15.5;                       // nhịp 132 px của mock × 0.6639
         var all = (rowH + gap) * this._rows.length;
         var innerH = Math.max(h, all);
         var scroll = ccui.ScrollView.create();
@@ -3627,7 +3636,7 @@ var LeaderboardView = BaseLayer.extend({
         this._scroll = scroll;
 
         for (var i = 0; i < this._rows.length; i++) {
-            var row = this.row(this._rows[i], w, rowH);
+            var row = this.row(this._rows[i], 875.7, rowH); // T180: vùng cuộn hẹp hơn dòng để không che viền vàng phải
             // ccui.ScrollView: x=0 la mep TRAI vung cuon (khong phai tam), nen dong dat x=0.
             row.setPosition(0, innerH - rowH - (rowH + gap) * i);
             scroll.addChild(row);
@@ -3680,15 +3689,16 @@ var LeaderboardView = BaseLayer.extend({
 
         // Tên giữa dòng.
         var name = String(data.name || "").substring(0, 16);
-        this.text(node, name, 439, cy, 22, white, cc.TEXT_ALIGNMENT_CENTER, 1.8);
+        this.fitWidth(this.text(node, name, 439, cy, 22, white, cc.TEXT_ALIGNMENT_CENTER, 1.8), 225);
 
         // Ô giá trị: in sẵn ở đuôi ảnh dòng (đã xoá số) + biểu tượng (kiếm / kim cương) + số căn phải.
         var pw = this._tab === "power";
         // Tâm ô biểu tượng in sẵn trong ảnh dòng = (629, cy+2) — Claude đo trên row_*.png 13/11. Kim cương 30x26 (bộ ảnh người dùng) vẽ 1:1; kiếm 37x24 rời (bộ ảnh người dùng).
         this.sprite(node, res + (pw ? "icon_sword.png" : "icon_diamond.png"), 629, cy + 2, pw ? 37 : 30, pw ? 24 : 26);
-        var v = this.text(node, this.fmt(this._tab, data.value), 838, cy, 20, [255, 226, 132],
+        var v = this.text(node, this.fmt(this._tab, data.value), 806, cy, 20, [255, 226, 132],
             cc.TEXT_ALIGNMENT_RIGHT, 1.8);
-        v.setAnchorPoint(1, 0.5); // gán anchorX trực tiếp làm viền chữ (web) vẽ lệch thành bóng mờ bên trái
+        v.setAnchorPoint(1, 0.5);
+        if (v.getContentSize().width > 145) { v.setAnchorPoint(1, 0.5); v.setScale(145 / v.getContentSize().width); } // T180: số tiền dài thu lại, không chạm mép ô // gán anchorX trực tiếp làm viền chữ (web) vẽ lệch thành bóng mờ bên trái
         if (isMe) this.stroke(node, 1, 1, w - 2, h - 2, [255, 226, 120, 255], 2.5);
         return node;
     }

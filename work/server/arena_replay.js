@@ -162,7 +162,7 @@ function ownRow(fightId) {
   if (!id) return null;
   const st = S.getState() || {};
   const arena = st.arena || {};
-  for (const list of [arena.history, arena.dark_history, arena.cross_history]) {
+  for (const list of [arena.history, arena.dark_history, arena.cross_history, ((st.misc || {}).limitedArena || {}).history]) {
     if (!Array.isArray(list)) continue;
     for (const r of list) if (r && Number(r.id) === id) return r;
   }

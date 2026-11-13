@@ -64,6 +64,14 @@ function apply(st, e) {
     if (st.arena[key].length > 20) st.arena[key].length = 20;
     return true;
   }
+  if (e.type === "limdef") {   // T179: dòng "bị đánh" của Đấu Trường Giới Hạn (chỉ nếu cùng kỳ; kỳ khác bag() sẽ bỏ lịch sử)
+    const lb = st.misc && st.misc.limitedArena;
+    if (!lb || lb.revision !== e.revision) return true;
+    if (!Array.isArray(lb.history)) lb.history = [];
+    lb.history.unshift(e.row);
+    if (lb.history.length > 20) lb.history.length = 20;
+    return true;
+  }
   if (e.type === "rank") {
     if (e.key === "arena") { if (!st.arena) return false; st.arena.rank = Number(e.rank) || 0; return true; }
     if (e.key === "dark") { if (!(st.misc && st.misc.darkArena)) return false; st.misc.darkArena.rank = Number(e.rank) || 0; return true; }
