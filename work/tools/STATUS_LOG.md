@@ -173,3 +173,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - 13/11 T168 (haiku): Cấm Chọn lần đầu sau restart trả heroIds = mọi tướng (cfg nạp nền, DEF heroes [] ⇒ allowedIds all; cycle mặc định week) — lệnh chờ ensureReady. t68 70/0.
 - 13/11 T169 (haiku): Tranh Bá địch phẩm = mốc phẩm tối đa ninja ĐỊCH (luôn VQ) ⇒ nay phẩm cao nhất ninja NGƯỜI CHƠI + quality_change ninja_npc; đội NPC 3 ⇒ 5 (ExpeditionEmbattleView.js:506). t70/t11/t4c PASS, t20 46/0 (lần đầu flaky C4).
 - 13/11 T170: admin ô thời gian = chu kỳ đang chạy. CHÚ Ý: t164 (e) đỏ 4 ca trên cả baseline (phụ thuộc ngày — mốc cố định trong dữ liệu mẫu) ⇒ cần sửa test dùng giờ tương đối.
+- 13/11 T171: Chu kỳ Lưu ⇒ dry_run liệt kê từng ô cũ→mới, xác nhận mới ghi (không ghi file/NOTIFY/audit khi xem trước). t7b_cycle 26/0.
