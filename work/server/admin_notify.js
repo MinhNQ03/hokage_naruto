@@ -771,9 +771,35 @@ function listen() {
   });
 }
 
+// T177 Giờ Vàng: client gốc không tự hẹn chữ chạy tương lai đúng (scheduleOnce nhận GIÂY, MainScene truyền ms)
+// ⇒ server ĐẨY LanternInfo khi trạng thái Giờ Vàng đổi (bắt đầu / còn 10 phút / hết / cuối tuần).
+let goldTimer = null, goldPhase = null;
+function pushLanterns(reason) {
+  let sent = 0;
+  for (const [charId, set] of sockets) {
+    const st = S.onlineState(charId);
+    const pkg = JSON.stringify({ func_name: "LanternInfo", data: { lanterns: announceStore.lanterns(st ? n(st.server_id) : 0) } });
+    for (const ws of set) {
+      try { if (ws._ready) { ws.send(pkg); sent += 1; } } catch (e) { /* đã đóng */ }
+    }
+  }
+  console.log("[golden-hour] " + reason + " — đẩy chữ chạy " + sent + " socket");
+  return sent;
+}
+function goldTick() {
+  const p = require("./golden_hour").phase();
+  if (goldPhase !== null && p !== goldPhase) pushLanterns("đổi trạng thái " + (goldPhase || "-") + " → " + (p || "-"));
+  goldPhase = p;
+}
+
 function start() {
   if (started || closed) return;
   listen();
+  if (!goldTimer) {
+    goldTick();
+    goldTimer = setInterval(goldTick, 30000);
+    if (goldTimer.unref) goldTimer.unref();
+  }
 }
 
 // T9: dừng tiến trình. Kết nối LISTEN chiếm một client của pool MÃI MÃI, nên pool.end() sẽ chờ nó
@@ -781,6 +807,7 @@ function start() {
 function stop() {
   closed = true;
   started = false;
+  if (goldTimer) { clearInterval(goldTimer); goldTimer = null; }
   const c = listener;
   listener = null;
   if (!c) return Promise.resolve();
@@ -790,6 +817,6 @@ function stop() {
 module.exports = {
   start, stop, track, untrack, onLogin, onLastSocketGone, sweepOrphans, onAccountBan, onCharacterDelta, applyPending,
   onAccountDelete, onAccountPurge, onAccountRestore, kick, kickAll, onMaintenanceKick,
-  onMailNew, onAnnouncement, applyDeltas, sendTo,
+  onMailNew, onAnnouncement, applyDeltas, sendTo, goldTick, pushLanterns,
   pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, COUNTER_KIND, sockets,
 };

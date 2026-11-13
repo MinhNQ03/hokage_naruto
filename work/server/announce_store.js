@@ -58,13 +58,15 @@ function live(serverId, at) {
 
 // Dạng `LanternInfo` đọc: {lanterns:[{id, from, to, interval, msg}]} với from/to là GIÂY.
 function lanterns(serverId, at) {
-  return live(serverId, at).filter((a) => a.kind === "marquee").map((a) => ({
+  const admin = live(serverId, at).filter((a) => a.kind === "marquee").map((a) => ({
     id: a.id,
     from: epoch(a.starts_at || a.created_at) || 0,
     to: epoch(a.ends_at) || epoch(Date.now() + 3650 * 86400 * 1000),
     interval: a.interval_sec,
     msg: a.text,
   }));
+  // T177: chữ chạy Giờ Vàng đang diễn ra (require trễ: golden_hour → state, tránh vòng nạp module).
+  return require("./golden_hour").lanterns().concat(admin);
 }
 
 // Dạng HTTP `get_notifications` đọc: {common:[{title, create_time, content}], special:[...]}.

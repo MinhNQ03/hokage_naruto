@@ -171,6 +171,7 @@ const FLAGS = [
 // reset at 05:00, consumption, season change).
 const MISC_KINDS = {
   fightProgress: ["progress", "ải đã qua + số sao — tiến độ, T5b lưu DB"],
+  goldHour: ["progress", "T177 Giờ Vàng: số lượt ải đã được x2 hôm nay (trần golden_hour.daily_cap)"],
   raid: ["transient", "phòng raid đang mở (room) + số chìa khoá (keyCount, bền)", "raid_room"],
   // Mỏ đang khai thác là TIẾN ĐỘ, không phải cờ tạm: mỏ chín sau 4 giờ (`TREASURE_FULL_HORE`, kho_bau.md
   // mục 3) nên người chơi thường ĐÓNG GAME chờ; xoá khi rớt mạng/đăng nhập lại thì "thu hoạch khi offline

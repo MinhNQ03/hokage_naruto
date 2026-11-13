@@ -62,6 +62,39 @@ const DEFS = {
     src: "work/docs/design/meta_classic_premium.md §7.3 → work/server/skill_points.js bankCfg",
     warn: "Đổi số này đổi trần kho, không đổi tốc độ hồi.",
   },
+  // T177 GIỜ VÀNG (người dùng giao thiết kế 13/11: nhiều mảnh nhưng không lạm phát). Nhân LƯỢT RƠI (không
+  // nhân vàng/exp) ở ải thường + anh hùng trong 2 khung giờ, anh hùng cả ngày T7/CN, rương Tranh Bá CN.
+  "golden_hour.enabled": {
+    def: 1, min: 0, max: 1, unit: "bật/tắt",
+    desc: "Bật GIỜ VÀNG (x rơi đồ ải thường + anh hùng theo khung giờ, anh hùng cả ngày cuối tuần, rương Tranh Bá Chủ nhật). 0 = tắt hẳn.",
+    src: "work/server/golden_hour.js (T177)",
+    warn: "Chỉ nhân lượt rơi đồ; vàng/exp ải không đổi.",
+  },
+  "golden_hour.mul": {
+    def: 2, min: 1, max: 3, step: 0.5, unit: "lần",
+    desc: "Hệ số rơi đồ trong Giờ Vàng. 2 = mỗi lượt thêm 1 lần rơi; 1,5 = 50% lượt được thêm 1 lần rơi.",
+    src: "work/server/golden_hour.js bonusRolls",
+    warn: "Tăng hệ số = tăng mảnh trên thị trường; nên đổi dần và xem số liệu 1 tuần.",
+  },
+  "golden_hour.w1_start": { def: 12, min: 0, max: 23, unit: "giờ", desc: "Khung Giờ Vàng 1: giờ bắt đầu (giờ VN).", src: "golden_hour.js windows", warn: "w1_start ≥ w1_end ⇒ khung 1 tắt." },
+  "golden_hour.w1_end": { def: 13, min: 0, max: 24, unit: "giờ", desc: "Khung Giờ Vàng 1: giờ kết thúc (không gồm).", src: "golden_hour.js windows", warn: "" },
+  "golden_hour.w2_start": { def: 20, min: 0, max: 23, unit: "giờ", desc: "Khung Giờ Vàng 2: giờ bắt đầu (giờ VN).", src: "golden_hour.js windows", warn: "w2_start ≥ w2_end ⇒ khung 2 tắt." },
+  "golden_hour.w2_end": { def: 22, min: 0, max: 24, unit: "giờ", desc: "Khung Giờ Vàng 2: giờ kết thúc (không gồm).", src: "golden_hour.js windows", warn: "" },
+  "golden_hour.elite_weekend": {
+    def: 1, min: 0, max: 1, unit: "bật/tắt",
+    desc: "Thứ 7 + Chủ nhật: ải ANH HÙNG được Giờ Vàng cả ngày (ải anh hùng vốn giới hạn lượt/ngày).",
+    src: "golden_hour.js activeFor", warn: "",
+  },
+  "golden_hour.ninja_sunday": {
+    def: 1, min: 0, max: 1, unit: "bật/tắt",
+    desc: "Chủ nhật: rương Tranh Bá (mở rương + càn quét) được Giờ Vàng cả ngày.",
+    src: "golden_hour.js activeFor → zz_modes.js OpenNinjaFightBox/SweepNinja", warn: "",
+  },
+  "golden_hour.daily_cap": {
+    def: 60, min: 0, max: 100000, unit: "lượt/ngày",
+    desc: "Trần số LƯỢT ải (thường + anh hùng, đánh hoặc quét) được nhân rơi đồ mỗi ngày/nhân vật — chống lạm phát với người dư thể lực. 0 = không giới hạn.",
+    src: "golden_hour.js bonusRolls (misc.goldHour)", warn: "Tranh Bá không tính vào trần (đã giới hạn theo đợt).",
+  },
   "signin.makeup_per_week": {
     def: 3, min: 0, max: 7, unit: "lần/tuần",
     desc: "Số lần ĐIỂM DANH BÙ tối đa mỗi tuần (tuần bắt đầu thứ Hai 00:00 giờ VN). 0 = tắt điểm danh bù.",

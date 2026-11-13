@@ -24,6 +24,8 @@ const GV = S.GV;
 const SESSION = require("../fight_session");
 // Lượt/ngày + thời gian hồi của ải Săn Bắt / Thí Luyện (một chỗ: server/special_fight.js).
 const SPECIAL = require("../special_fight");
+// T177 Giờ Vàng: bốc THÊM lượt rơi (ải thường/anh hùng) — luật + trần ngày ở golden_hour.js.
+const GOLD = require("../golden_hour");
 // Stars won per difficulty, merged into ChapterInfo so the next stage unlocks after a win.
 const progress = () => S.miscGet("fightProgress", () => ({}));
 function recordWin(difficult, chapterId, star) {
@@ -169,14 +171,18 @@ function afterChapter(kind) {
     if (!p) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     const star = Number(params[2]) || 0;
-    const r = reward(p.chapterId, win, p.heroIds, p.items);
+    // T177: chỉ ải cốt truyện (kind chapter, không phải Săn Bắt/Thí Luyện) và chỉ khi THẮNG mới tính lượt x.
+    const extra = win && kind === "chapter"
+      ? GOLD.bonusDrops(GOLD.kindOfDifficult(p.difficult), 1, () => drawDrops(p.chapterId))[0] : [];
+    const items = extra.length ? (p.items || []).concat(extra) : p.items;
+    const r = reward(p.chapterId, win, p.heroIds, items);
     useAttempt(p.chapterId, p.difficult);
     // First 3-star clear pays the stage gold three times (FightEndView "Vàng x 3").
     const prev = (progress()[p.difficult] || {})[p.chapterId] || 0;
     const first3 = win && star >= 3 && prev < 3;
     if (first3) S.grantActive([{ type: 3, item_id: 0, amount: r.gold * 2 }]); // thưởng 3 sao lần đầu (vàng)
     if (win) recordWin(p.difficult, p.chapterId, star);
-    return { exp: r.exp, gold: r.gold, items: win ? p.items : [], isFirst3Star: first3 ? 1 : 0 };
+    return { exp: r.exp, gold: r.gold, items: win ? items : [], isFirst3Star: first3 ? 1 : 0 };
   };
 }
 
@@ -206,8 +212,10 @@ function sweep(params = [], special) {
   if (paid) return paid;
   const allItems = [];
   let gold = 0, exp = 0;
+  // T177 Giờ Vàng: mỗi lượt quét như một trận thắng ⇒ cùng luật x rơi đồ (trừ trần ngày theo số lượt).
+  const extras = special ? [] : GOLD.bonusDrops(GOLD.kindOfDifficult(difficult), count, () => drawDrops(chapterId));
   for (let i = 0; i < count; i++) {
-    const drops = drawDrops(chapterId);
+    const drops = drawDrops(chapterId).concat(extras[i] || []);
     allItems.push(drops);
     const r = reward(chapterId, true, [], drops);
     gold += r.gold; exp += r.exp;

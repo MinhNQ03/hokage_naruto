@@ -210,6 +210,11 @@ function dropFromBox(boxId) {
 // (khối VIP11, chữ " 200%") với nhãn LANSTR.ShopStone_zhengbareward = "忍界争霸宝箱奖励增加" (tăng
 // thưởng RƯƠNG Tranh Bá) ⇒ VIP ≥ 9 ×2, VIP ≥ 11 ×3, áp cho MỌI món rương (vàng, mảnh, hồn, điểm,
 // trang bị = số lượng).
+// T177 Giờ Vàng Chủ nhật: rương đợt Tranh Bá bốc THÊM một lần độc lập (cùng bảng + nhân VIP) — golden_hour.js.
+function goldWaveDrops(waveNo) {
+  const extra = require("../golden_hour").bonusDrops("ninja", 1, () => ninjaWaveDrops(waveNo))[0];
+  return ninjaWaveDrops(waveNo).concat(extra);
+}
 function ninjaBoxMulti() {
   const vip = Number(S.attr && S.attr.vip_lv) || 0;
   return vip >= 11 ? 3 : vip >= 9 ? 2 : 1;
@@ -503,7 +508,7 @@ module.exports = {
     if (!wave || !wave.is_win) return E.notCleared("đợt này");
     if (wave.has_pick) return E.boxOpened();
     wave.has_pick = 1;
-    return { items: grantAll(ninjaWaveDrops(wave.wave)) };
+    return { items: grantAll(goldWaveDrops(wave.wave)) };
   },
   // Càn quét Tranh Bá (nút chỉ hiện khi đã qua độ khó 3 — hasPass3). Client gửi `SweepNinja []`
   // (MopupView.js:39-44) và đọc `allItems` (mảng theo lượt), `gold`, `exp` (:75-79). Luật: 5 Thẻ Càn
@@ -528,7 +533,7 @@ module.exports = {
     }
     const allItems = [];
     for (let w = startWave; w <= MAX_WAVE; w++) {
-      allItems.push(ninjaWaveDrops(w));
+      allItems.push(goldWaveDrops(w));
       const row = cur.waves.find((x) => x.wave === w);
       if (row) { row.is_win = 1; row.has_pick = 1; }
       else cur.waves.push({ wave: w, is_win: 1, has_pick: 1, npc_info: "" });
