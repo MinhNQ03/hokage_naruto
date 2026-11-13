@@ -82,7 +82,7 @@
   },
   "rows_add": {
     "shop": [
-      { "id": 55, "shop_type": 5, "box_id": 70057, "price_type": 11, "price": 1500, "discount_info": "0", "name": "忍界商人" }
+      { "id": 55, "shop_type": 5, "box_id": 70057, "price_type": 11, "price": 1500, "discount_info": "0", "name": "忍界商人", "sort": 0 }
     ],
     "box_drop": [
       { "id": 75627, "box_id": 70057, "type": 1, "item_id": 11030, "amount": 1, "weight": 1 }

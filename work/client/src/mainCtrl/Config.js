@@ -100,7 +100,8 @@ var BALANCE_PATCH = {
                 "price_type": 11,
                 "price": 1500,
                 "discount_info": "0",
-                "name": "忍界商人"
+                "name": "忍界商人",
+                "sort": 0
             }
         ],
         "box_drop": [
@@ -775,6 +776,7 @@ var Config = {
             nd.price = sd.price;
             nd.price_type = sd.price_type;
             nd.box_id = sd.box_id;
+            nd.sort = sd.sort; // thứ tự hiển thị (ShopNinja sort); hàng gốc không có ⇒ undefined ⇒ theo id
             Config.shop[nd.id] = nd;
         }
         cc.log(">> 商店配置数据加载完毕...");

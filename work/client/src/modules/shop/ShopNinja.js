@@ -94,8 +94,10 @@ var ShopNinja = BaseLayer.extend({
                 this.shopItems.push(shopItem);
             }
 
+            // Thứ tự: trường shop.sort (bản vá cân bằng) trước; không có thì theo id (hàng gốc giữ nguyên).
+            function k(x){ return (x.shop && x.shop.sort !== undefined && x.shop.sort !== null) ? Number(x.shop.sort) : Number(x.id); }
             this.shopItems.sort(function(a, b){
-                return Number(a.id) - Number(b.id)
+                return k(a) - k(b) || (Number(a.id) - Number(b.id));
             })
 
 

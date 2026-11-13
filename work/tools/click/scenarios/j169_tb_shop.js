@@ -48,13 +48,15 @@ const READ_SHOP = "(function(){var out=null;"
   const ev = await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(READ_SHOP));
   const s = JSON.parse(String((ev && ev.value) || "{}")) || {};
   const cells = s.texts || [];
-  const last = cells[cells.length - 1] || "";
+  const first = cells[0] || "";
   result.check("SHOP_WAR dựng đủ 7 ô (6 ô cũ + ô Rương Nhẫn cụ), không đè",
     s.ok === true && s.type === 5 && s.items === 7 && s.cells === 7, "type=" + s.type + " items=" + s.items + " cells=" + s.cells);
-  result.check("ô 7 = giá 1500 + '" + ITEM_NAME + "', 6 ô cũ giữ giá 1000/1000/1000/2000/2000/2000",
-    last === "1500/" + ITEM_NAME && cells.length === 7
-    && [0, 1, 2, 3, 4, 5].every((i) => String(cells[i]).indexOf(["1000", "1000", "1000", "2000", "2000", "2000"][i] + "/") === 0),
+  result.check("ô ĐẦU TIÊN (id 55) = giá 1500 + '" + ITEM_NAME + "'; 6 ô cũ ở ô 2–7 giữ giá 1000/1000/1000/2000/2000/2000",
+    first === "1500/" + ITEM_NAME && cells.length === 7
+    && [1, 2, 3, 4, 5, 6].every((i) => String(cells[i]).indexOf(["1000", "1000", "1000", "2000", "2000", "2000"][i - 1] + "/") === 0),
     JSON.stringify(cells));
+  result.check("ô đầu tiên của danh sách shop là id 55 (sort 0)", Number((s.ids || [])[0]) === 55,
+    "ids=" + JSON.stringify(s.ids));
   result.check("vùng cuộn đủ rộng cho 7 ô (inner 1086 > khung 832 ⇒ cuộn ngang, không chồng)",
     s.inner === 1086 && s.svW === 832, "inner=" + s.inner + " khung=" + s.svW);
   result.check("không lỗi JS/listener/console", (await common.problems(c)).length === 0, JSON.stringify(await common.problems(c)));
