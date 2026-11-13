@@ -97,6 +97,7 @@ var BattleManager = cc.Class.extend({
     // 服务端验证相关数据
     randomNode: null,
     checkPara: null,
+    fightLastTime: 0,   // >0: thời gian trận riêng (Tháp mở rộng, server gửi fight_ms); 0 = BATTLELASTTIME
     skillCastList: null,
     clientSkillCastList: null,
     isSendBattleEndEvent : false,
@@ -256,6 +257,11 @@ var BattleManager = cc.Class.extend({
             }
             this._checkTime = this._checkTime - this._checkcd
         }
+    },
+
+    // Thời gian tối đa của trận hiện tại (ms): mặc định BATTLELASTTIME.
+    lastTime: function() {
+        return this.fightLastTime > 0 ? this.fightLastTime : BATTLELASTTIME;
     },
 
     // 是否是检测流程
@@ -996,7 +1002,7 @@ var BattleManager = cc.Class.extend({
         }
 
         //战斗时间已到，结束
-        var battleTime = BATTLELASTTIME
+        var battleTime = this.lastTime()
         if(this.checkPara != null && this.checkPara.battleTime != null)
             battleTime = this.checkPara.battleTime;
         if (this.battleTime() >= battleTime)

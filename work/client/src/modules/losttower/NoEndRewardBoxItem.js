@@ -16,10 +16,35 @@ var NoEndRewardBoxItem = cc.Layer.extend({
     index : 0,
 
 
-    ctor : function (chapterId, difficult) {
+    // Cùng phép biến đổi với server towerExRows (zz_modes.js): hiển thị == nhận.
+    towerExRows : function (rows, cfg) {
+        var out = [], hasPumpkin = false;
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var x = {type: r.type, item_id: r.item_id, amount: r.amount};
+            var t = Number(r.type), id = Number(r.item_id);
+            if (t == 1 && id == 10140) {
+                hasPumpkin = true;
+                if (!(cfg.pumpkin > 0)) continue;
+                x.amount = cfg.pumpkin;
+            } else if (t == 1 && id == 10420) {
+                if (cfg.silver_key > 0) x.amount = cfg.silver_key;
+            } else if (t == 4) {
+                x.amount = Math.max(0, Math.round((Number(r.amount) || 0) * cfg.gold_mul));
+            } else if (t == 5) {
+                x.amount = Math.max(0, Math.round((Number(r.amount) || 0) * cfg.stone_mul));
+            }
+            out.push(x);
+        }
+        if (!hasPumpkin && cfg.pumpkin > 0) out.push({type: 1, item_id: 10140, amount: cfg.pumpkin});
+        return out;
+    },
+
+    ctor : function (chapterId, difficult, towerEx) {
         this._super();
         this._chapterId = chapterId;
         this._difficult = difficult
+        this._towerEx = towerEx || null;
         this.initBoxClose(1);
     },
 
@@ -64,6 +89,7 @@ var NoEndRewardBoxItem = cc.Layer.extend({
             var boxId = box_id_arr[0]
             // Use server-granted amounts; old servers retain their original display.
             var rewards = (data.data && data.data.rewards) || Config.box_drop[boxId];
+            if (!(data.data && data.data.rewards) && this._towerEx && rewards) rewards = this.towerExRows(rewards, this._towerEx);
             var layer = new NOEndRewardView(rewards);
             target.addChild(layer, 1);
 

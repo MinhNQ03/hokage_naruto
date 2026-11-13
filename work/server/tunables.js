@@ -339,6 +339,36 @@ const DEFS = {
     desc: "Tranh Bá độ khó 4 (Địa Ngục): số viên Hổ Phách lv1 (40401) thêm vào rương ở các đợt `apple_waves` (chỉ khi gems.new_enabled = 1). Nhân bội số VIP như mọi món rương.",
     src: "work/server/handlers/zz_modes.js ninjaWaveDrops (box_id 990002)",
   },
+  "tower_ex.pumpkin": {
+    def: 5, min: 0, max: 100000, unit: "Bí đỏ / ải",
+    desc: "Số Bí đỏ (item 10140) trong rương MỖI ải của Tháp mở rộng (độ khó 11-14); ải chưa có dòng Bí thì thêm. 0 = bỏ Bí đỏ khỏi rương.",
+    src: "work/server/handlers/zz_modes.js towerExRows; luật người dùng 13/11",
+    warn: null,
+  },
+  "tower_ex.silver_key": {
+    def: 10, min: 0, max: 100000, unit: "Chìa bạc / ải",
+    desc: "Số Chìa bạc (item 10420) ở các ải Tháp mở rộng (11-14) vốn đã có Chìa bạc (không thêm vào ải không có). 0 = giữ số gốc trong config.",
+    src: "work/server/handlers/zz_modes.js towerExRows; luật người dùng 13/11",
+    warn: null,
+  },
+  "tower_ex.gold_mul": {
+    def: 1, min: 0, max: 1000, step: 0.1, unit: "lần",
+    desc: "Nhân VÀNG (box_drop type 4) trong rương mỗi ải Tháp mở rộng (11-14). 1 = số gốc.",
+    src: "work/server/state.js grant() case 4 → towerExRows",
+    warn: null,
+  },
+  "tower_ex.stone_mul": {
+    def: 1, min: 0, max: 1000, step: 0.1, unit: "lần",
+    desc: "Nhân KIM CƯƠNG (box_drop type 5) trong rương mỗi ải Tháp mở rộng (11-14). 1 = số gốc.",
+    src: "work/server/state.js grant() case 5 → towerExRows",
+    warn: null,
+  },
+  "tower_ex.fight_sec": {
+    def: 100, min: 10, max: 600, unit: "giây",
+    desc: "Thời gian tối đa mỗi trận Tháp mở rộng (11-14); trận thường/Tháp vô cực vẫn 90 giây (BATTLELASTTIME).",
+    src: "work/client/src/modules/battle/BattleManager.js:9 BATTLELASTTIME=90000",
+    warn: "Client cũ không đọc fight_ms nên vẫn kết thúc trận sau 90 giây.",
+  },
   "gems.tb_d5_drop": {
     def: 2, min: 0, max: 20, step: 1, unit: "viên/đợt",
     desc: "Tranh Bá độ khó 5 (Ác Mộng): số viên Hổ Phách lv1 (40401) thêm vào rương ở các đợt `apple_waves` (chỉ khi gems.new_enabled = 1). Nhân bội số VIP.",

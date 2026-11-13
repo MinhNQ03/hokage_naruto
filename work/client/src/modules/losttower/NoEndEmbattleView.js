@@ -548,6 +548,7 @@ var NoEndEmbattleView = BaseLayer.extend({
                 }
 
                 this.seed = response.data["seed"]
+                this.fightMs = Number(response.data.fight_ms) || 0;   // chỉ Tháp mở rộng (11-14)
 
                 var str = "";
                 for (var i in this.army_arr)
@@ -594,6 +595,7 @@ var NoEndEmbattleView = BaseLayer.extend({
             }
 
             var fs = new FightScene();
+            fs.fightLastTime = _this.fightMs || 0;
             fs.setBattleData(bglist, bmlist, _this.signCode, false, true, false, _this.seed);
             cc.director.runScene(fs);
         });

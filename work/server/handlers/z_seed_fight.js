@@ -305,6 +305,12 @@ module.exports = {
   BeforeTaskFight: beforeTask,
   BeforeSchoolFight: signOnly("school"),
   BeforeTowerFight: signOnly("tower"),
-  BeforeNoEndTowerFight: signOnly("noend"),
+  // Tháp mở rộng (11-14): thêm fight_ms (tunable tower_ex.fight_sec); client cũ bỏ qua trường lạ.
+  BeforeNoEndTowerFight: (params = []) => {
+    const r = signOnly("noend")();
+    const d = Number(params[1]);
+    if (d >= 11 && d <= 14) r.fight_ms = require("../tunables").get("tower_ex.fight_sec") * 1000;
+    return r;
+  },
   BeforeNinjaFight: beforeNinjaFight,
 };

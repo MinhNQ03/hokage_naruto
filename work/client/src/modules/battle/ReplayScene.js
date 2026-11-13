@@ -629,7 +629,8 @@ var ReplayLayer = cc.Layer.extend({
         // 倒计时
         var time_bg = NumUnit.initImage(210, btn.y, UiFightRes.board_time, this._topLayer);
         NumUnit.initImage(time_bg.x + 70, time_bg.y, UiFightRes.icon_time, this._topLayer, 1);
-        this._time = BATTLELASTTIME;
+        BattleManager.shared().fightLastTime = 0;
+        this._time = BattleManager.shared().lastTime();
         this._time_lable = NumUnit.initLabelBMF(time_bg.x, time_bg.y, this._topLayer, 38, "", font.font_white_fnt);
         this._time_lable.setLocalZOrder(2);
         this.onCountdown();

@@ -483,6 +483,34 @@ const noEndState = (d) => (noEnd()[d] = noEnd()[d] || { layer: 0, max_layer: 0, 
 // Chapter.js:37-57 — ải đầu tiên của từng loại tháp vô hạn (10..14).
 const noEndStart = (d) => ({ 10: 85000, 11: 90000, 12: 95000, 13: 100000, 14: 105000 }[Number(d)] || 85000);
 
+// Tháp mở rộng (độ khó 11-14): quà rương theo tunables tower_ex.*. Hàm thuần; client có bản ES5 giống hệt
+// (NoEndRewardBoxItem.towerExRows) ⇒ hiển thị == nhận.
+const isTowerEx = (d) => Number(d) >= 11 && Number(d) <= 14;
+function towerExRows(rows, cfg) {
+  const out = [];
+  let hasPumpkin = false;
+  for (const r of rows || []) {
+    const x = { type: r.type, item_id: r.item_id, amount: r.amount };
+    const t = Number(r.type), id = Number(r.item_id);
+    if (t === 1 && id === 10140) {
+      hasPumpkin = true;
+      if (!(cfg.pumpkin > 0)) continue;
+      x.amount = cfg.pumpkin;
+    } else if (t === 1 && id === 10420) {
+      if (cfg.silver_key > 0) x.amount = cfg.silver_key;
+    } else if (t === 4) x.amount = Math.max(0, Math.round((Number(r.amount) || 0) * cfg.gold_mul));
+    else if (t === 5) x.amount = Math.max(0, Math.round((Number(r.amount) || 0) * cfg.stone_mul));
+    out.push(x);
+  }
+  if (!hasPumpkin && cfg.pumpkin > 0) out.push({ type: 1, item_id: 10140, amount: cfg.pumpkin });
+  return out;
+}
+const towerExCfg = () => ({
+  pumpkin: TUNE.get("tower_ex.pumpkin"), silver_key: TUNE.get("tower_ex.silver_key"),
+  gold_mul: TUNE.get("tower_ex.gold_mul"), stone_mul: TUNE.get("tower_ex.stone_mul"),
+  fight_ms: TUNE.get("tower_ex.fight_sec") * 1000,
+});
+
 // ---------- Treasure mining / plunder (PlunderVo) ----------
 // Luật của chế độ (thời gian khai thác 4 giờ, hạn mức mỏ/lượt, sản lượng) nằm ở MỘT chỗ:
 // server/mineral_state.js. Mining runs from create_time to plunder_time; can_pick becomes 1 when done.
@@ -707,7 +735,9 @@ module.exports = {
   NoEndTowerInfo: (params = []) => {
     lastNoEnd(Number(params[0]) || 10);
     const s = noEndState(lastNoEnd());
-    return { layer: s.layer, max_layer: s.max_layer, status: s.chest ? 1 : 0, playerInfo: {}, tower: { heros: "" } };
+    const info = { layer: s.layer, max_layer: s.max_layer, status: s.chest ? 1 : 0, playerInfo: {}, tower: { heros: "" } };
+    if (isTowerEx(lastNoEnd())) info.tower_ex = towerExCfg();
+    return info;
   },
   AfterNoEndTowerFight: (params = []) => {
     if (!SESSION.take(S.currentPlayerId(), params[0], "noend")) return E.fightExpired();
@@ -726,7 +756,8 @@ module.exports = {
     // (NoEndRewardBoxItem.js:41-62) ⇒ server trao mọi dòng `box_drop` của chính rương ấy.
     const chapter = noEndStart(d) + s.layer;
     const boxId = S.chapterBoxId(chapter) || 0;
-    const rows = boxId ? S.boxDropRows(boxId) : [];
+    let rows = boxId ? S.boxDropRows(boxId) : [];
+    if (isTowerEx(d)) rows = towerExRows(rows, towerExCfg());
     S.giveRewards(rows, "box");
     s.chest = 0;
     return { rewards: rows, layer: s.layer, max_layer: s.max_layer, status: 0 };

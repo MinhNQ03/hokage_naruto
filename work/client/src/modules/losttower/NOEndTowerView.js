@@ -30,6 +30,7 @@ var NOEndTowerView = BaseLayer.extend({
 
     ctor : function (data, difficult) {
         this._data = data;   
+        this._towerEx = data.tower_ex || null;   // quà rương Tháp mở rộng (11-14), server gửi
         this._maxLayer = this._data.max_layer;            
         this._bopen = data.status == 0;
         this._isshow = this._bopen;
@@ -375,7 +376,7 @@ var NOEndTowerView = BaseLayer.extend({
 
     // 显示奖励宝箱
     showRewardBoxes : function () {
-        this._showReward = new NoEndRewardBoxItem(this._data.layer + this._startId, this._difficult);
+        this._showReward = new NoEndRewardBoxItem(this._data.layer + this._startId, this._difficult, this._towerEx);
         this._showReward.setPosition(this._bg.x, this._bg.y - 50);
         this.addChild(this._showReward, 1);
     },

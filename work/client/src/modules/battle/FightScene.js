@@ -313,7 +313,7 @@ var FightLayer = cc.Layer.extend({
         // 倒计时
         var time_bg = NumUnit.initImage(210, btn.y, UiFightRes.board_time, this._topLayer);
         NumUnit.initImage(time_bg.x + 70, time_bg.y, UiFightRes.icon_time, this._topLayer, 1);
-        this._time = BATTLELASTTIME;
+        this._time = BattleManager.shared().lastTime();
         this._time_lable = NumUnit.initLabelBMF(time_bg.x, time_bg.y, this._topLayer, 38, "", font.font_white_fnt);
         this._time_lable.setLocalZOrder(2);
         this.onCountdown();
@@ -473,7 +473,7 @@ var FightLayer = cc.Layer.extend({
             return;
         }
 
-        this._time = BATTLELASTTIME - BattleManager.shared().battleTime();
+        this._time = BattleManager.shared().lastTime() - BattleManager.shared().battleTime();
         this._time = Math.max(this._time, 0);
         var m = Math.floor(this._time / 1000 / 60);
         var s = Math.floor(this._time / 1000) % 60;
@@ -1909,6 +1909,8 @@ var FightScene = cc.Scene.extend({
         this.signcode = signCode;
         this.lock = lock;
         this.seed = seed;
+        // Thời gian trận riêng (chỉ Tháp mở rộng gán fs.fightLastTime); trận khác luôn về mặc định.
+        BattleManager.shared().fightLastTime = this.fightLastTime || 0;
         if (firstplay != undefined)
         {
             this.firstplay = firstplay;
