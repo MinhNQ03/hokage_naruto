@@ -57,8 +57,14 @@ check(qShared.length === 0, "npc_quality là phẩm mà CẢ BA ninja trong đ�
 const at5 = [1, 2, 3].map((d) => lineupAt(d, 5));
 check(at5[0].npc_lv < at5[1].npc_lv && at5[1].npc_lv < at5[2].npc_lv,
   "đợt 5: cấp địch Dễ < Trung bình < Khó (" + at5.map((f) => f.npc_lv).join(" < ") + ")");
-check(at5[0].npc_quality < at5[2].npc_quality,
-  "đợt 5: phẩm địch Khó > Dễ (" + at5[0].npc_quality + " < " + at5[2].npc_quality + ")");
+// Luật 13/11: phẩm địch = phẩm cao nhất ninja NGƯỜI CHƠI + quality_change (tối thiểu 1) ⇒ Dễ = Khó được.
+const myQ = Math.max(1, ...Object.values(S.heroes || {}).map((h) => Number(h && h.quality) || 1));
+check(at5[0].npc_quality <= at5[2].npc_quality,
+  "đợt 5: phẩm địch Khó >= Dễ (" + at5[0].npc_quality + " <= " + at5[2].npc_quality + ")");
+check(at5.every((f) => Number(f.npc_quality) <= myQ),
+  "đợt 5: phẩm địch (cả 3 độ khó) <= phẩm cao nhất ninja người chơi " + myQ + " (" + at5.map((f) => f.npc_quality).join(",") + ")");
+check([1, 2, 3].every((d) => new Set(String(lineupAt(d, 5).npc).split(",")).size === 5 && String(lineupAt(d, 5).npc).split(",").length === 5),
+  "đội địch đợt 5 có đúng 5 id, không trùng (độ khó 1..3)");
 
 // ---- 4. Rương: chương của (độ khó, đợt) lấy từ bảng chapter; món thuộc chapter_box của ải đó
 const boxPool = {};

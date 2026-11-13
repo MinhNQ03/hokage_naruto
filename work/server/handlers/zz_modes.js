@@ -155,8 +155,11 @@ function resetNinja(difficult) {
 //  - cấp nền = CẤP ĐỘI (`team_lv`, Player.js:21 ghi "// 小队等级"); ải Tranh Bá lập đội theo chính mốc
 //    này (ExpeditionEmbattleView.js:250 so cấp ninja với `team_lv + 10`), và client KHÔNG tự tính
 //    `npc_lv` — nó in đúng số server gửi (EnemyInforView.js:42, EnemyInforItem.js:24).
-//  - phẩm nền = phẩm CAO NHẤT ninja đó có trong bảng `hero_quality` (S.heroQualities); `npc_quality`
-//    là MỘT số dùng cho cả 3 ninja (EnemyInforItem.js:18/27) nên lấy phẩm chung thấp nhất của đội hình.
+//  - mốc phẩm = phẩm CAO NHẤT trong các ninja CỦA NGƯỜI CHƠI (người dùng xác nhận 13/11), không theo
+//    bảng hero_quality của địch. `npc_quality` là MỘT số dùng cho cả đội (EnemyInforItem.js:18/27), nên
+//    vẫn kẹp trong khoảng phẩm chung của đội địch (topQ/lowQ: phẩm trần thấp nhất và phẩm sàn cao nhất).
+//  - đội địch = 5 con (ExpeditionEmbattleView.js:506 đội tối đa 5; EnemyInforView.js:27,60 vẽ theo số id
+//    trong `npc`), lấy vòng quanh S.NPC_IDS, không trùng id.
 const NINJA_DIFF_MAX = 3;
 const ninjaNpcRow = (wave, difficult) => {
   const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
@@ -164,19 +167,22 @@ const ninjaNpcRow = (wave, difficult) => {
   return CONF.ninja_npc.find((r) => Number(r.wave) === w && Number(r.difficult) === d) || null;
 };
 const npcLineup = (wave, difficult) => {
-  const ids = S.NPC_IDS.slice(((wave - 1) * 3) % S.NPC_IDS.length, (((wave - 1) * 3) % S.NPC_IDS.length) + 3);
-  const heroes = ids.length ? ids : S.NPC_IDS.slice(0, 3);
+  const N = 5;
+  const start = ((wave - 1) * N) % S.NPC_IDS.length;
+  let heroes = S.NPC_IDS.slice(start, start + N);
+  if (heroes.length < N) heroes = heroes.concat(S.NPC_IDS.slice(0, N - heroes.length));
   const row = ninjaNpcRow(wave, difficult);
   const quals = heroes.map((id) => S.heroQualities[id] || [1]);
   const topQ = Math.min(...quals.map((qs) => Math.max(...qs)));
   const lowQ = Math.max(1, ...quals.map((qs) => Math.min(...qs)));
-  const changedQ = topQ + (row ? Number(row.quality_change) || 0 : 0);
+  const myQ = Math.max(1, ...Object.values(S.heroes || {}).map((h) => Number(h && h.quality) || 1));
+  const baseQ = Math.max(1, myQ + (row ? Number(row.quality_change) || 0 : 0));
   const teamLv = Number((S.attr || {}).team_lv) || 1;
   return {
     npc: heroes.join(","),
     npc_lv: Math.max(1, teamLv + (row ? Number(row.lv_change) || 0 : 0)),
     npc_name: (CONF.hero.find((h) => Number(h.id) === heroes[0]) || {}).name || "Địch",
-    npc_quality: Math.max(lowQ, Math.min(topQ, changedQ)),
+    npc_quality: Math.max(lowQ, Math.min(topQ, baseQ)),
   };
 };
 // Rương của một đợt Tranh Bá (#70): ải lấy từ bảng `chapter`, KHÔNG suy bằng số học. Các ải Tranh Bá
