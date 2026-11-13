@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+'use strict';
+// CHỈ ĐỌC — giải thích số BXH LỰC CHIẾN của một nhân vật: tính lại từ DB bằng ĐÚNG đường của leaderboard.js
+// (refreshStats → withFriendship → hero_snapshot.snapshot, lấy 5 ninja mạnh nhất) và so với cột đệm power_top5.
+// Chạy trên VPS (db.env tự nạp bởi server/db/config):
+//   cd /opt/ninja && node work/deploy/explain_power.js --name "Duck"      # hoặc --id 123
+// Không ghi gì vào DB.
+const path = require('path');
+const A = process.argv.slice(2);
+const arg = (k) => { const i = A.indexOf('--' + k); return i >= 0 ? A[i + 1] : null; };
+const SV = path.join(__dirname, '..', 'server');
+const { pool } = require(path.join(SV, 'db', 'config'));
+const S = require(path.join(SV, 'state'));
+const SNAP = require(path.join(SV, 'hero_snapshot'));
+const LB = require(path.join(SV, 'leaderboard'));
+const CONF = require(path.join(SV, '..', 'decoded', 'res_vn', 'res', 'ConfigData.json'));
+const heroName = (id) => ((CONF.hero || []).find((h) => Number(h.id) === Number(id)) || {}).name || ('#' + id);
+
+(async () => {
+  const id = Number(arg('id')) || 0, name = arg('name');
+  if (!id && !name) { console.error('Cần --id <id nhân vật> hoặc --name "<tên>"'); process.exit(2); }
+  const { rows } = await pool.query(
+    'SELECT id, name, server_id, level, vip_lv, power_top5, data FROM characters WHERE ' + (id ? 'id = $1' : 'name = $1') + ' ORDER BY id',
+    [id || name]);
+  if (!rows.length) { console.log('Không thấy nhân vật'); process.exit(1); }
+  for (const c of rows) {
+    const heroes = (await pool.query('SELECT hero_id, data FROM character_heroes WHERE character_id = $1', [c.id])).rows;
+    const items = (await pool.query('SELECT item_id, amount FROM character_items WHERE character_id = $1', [c.id])).rows;
+    const st = { heroes: {}, items: {}, attr: { vip_lv: Number(c.vip_lv) || 0 }, misc: (c.data && c.data.misc) || {} };
+    for (const h of heroes) st.heroes[Number(h.hero_id)] = h.data;
+    for (const it of items) st.items[Number(it.item_id)] = Number(it.amount) || 0;
+    const list = heroes.map((h) => {
+      const rec = S.refreshStats(Object.assign({}, h.data));
+      const snap = SNAP.snapshot(S.withFriendship(rec, st), st.misc.secrets || []) || {};
+      return { id: Number(h.hero_id), name: heroName(h.hero_id), lv: Number(h.data.lv) || 0, quality: Number(h.data.quality) || 0,
+        star: Number(h.data.star) || 0, power: Math.floor(Number(snap.fight_value) || 0) };
+    }).sort((a, b) => b.power - a.power);
+    const fresh = LB.top5Power(st.heroes, st.misc.secrets, st);
+    console.log('\n=== ' + c.name + ' (id ' + c.id + ', server ' + c.server_id + ', cấp đội ' + c.level + ', VIP ' + c.vip_lv + ')');
+    console.log('BXH đang hiện (cột đệm power_top5): ' + c.power_top5 + ' | tính lại bây giờ: ' + fresh +
+      (Number(c.power_top5) === fresh ? '  ⇒ KHỚP' : '  ⇒ LỆCH (đệm cũ — sẽ tự cập nhật ở lần lưu nhân vật tới)'));
+    console.log('Số ninja: ' + list.length + ' | 5 mạnh nhất:');
+    list.slice(0, 5).forEach((h, i) => console.log('  ' + (i + 1) + '. ' + h.name + ' lv' + h.lv + ' bậc ' + h.quality + (h.star ? ' sao ' + h.star : '') + ' → ' + h.power));
+    const over = list.filter((h) => h.lv > Number(c.level));
+    if (over.length) console.log('CHÚ Ý: ' + over.length + ' ninja có cấp > cấp đội (' + over.map((h) => h.name + ' lv' + h.lv).join(', ') + ') — thường do admin cấp/sửa.');
+  }
+  await pool.end();
+})().catch((e) => { console.error('LỖI', e.message); process.exit(1); });

@@ -77,7 +77,8 @@ function notifications(serverId, at, serverNames) {
     return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   };
   const names = serverNames || {};
-  return live(serverId, at).filter((a) => a.kind === "notice").map((a) => ({
+  // T178: thông báo MỚI NHẤT lên đầu (cache nạp ORDER BY id ⇒ trước đây thông báo mới nằm dưới cùng).
+  return live(serverId, at).filter((a) => a.kind === "notice").sort((x, y) => y.id - x.id).map((a) => ({
     title: (a.server_id && names[a.server_id] ? "[" + names[a.server_id] + "] " : "") + (a.title || "Thông báo"),
     create_time: fmt(a.created_at || Date.now()),
     content: a.text,

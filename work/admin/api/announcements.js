@@ -117,4 +117,24 @@ async function setEnabled(ctx, enabled) {
 const disable = (ctx) => setEnabled(ctx, false);
 const enable = (ctx) => setEnabled(ctx, true);
 
-module.exports = { list, create, disable, enable, KINDS };
+// T178: XOÁ hẳn một thông báo (trước chỉ Tắt được ⇒ danh sách đầy thông báo cũ). Audit giữ bản chụp đầy đủ
+// (before) để vẫn tra lại được nội dung đã xoá; NOTIFY ⇒ game nạp lại ngay, thông báo biến mất khỏi màn đăng nhập/làng.
+async function remove(ctx) {
+  const id = Number(ctx.params[0]);
+  const reason = bodyText(ctx.body, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
+  return tx(async (client) => {
+    const cur = await client.query(
+      "SELECT id, server_id, kind, title, text, enabled, starts_at, ends_at FROM announcements WHERE id = $1 FOR UPDATE", [id]);
+    if (!cur.rows.length) throw httpError(404, "Không tìm thấy thông báo");
+    await client.query("DELETE FROM announcements WHERE id = $1", [id]);
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "announcement_delete",
+      targetType: "announcement", targetId: id, before: cur.rows[0], after: null, reason,
+    });
+    await notify(client, { type: "announcement", audit_id: audit.id });
+    return { id, deleted: true, audit };
+  });
+}
+
+module.exports = { list, create, disable, enable, remove, KINDS };

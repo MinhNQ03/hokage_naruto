@@ -96,6 +96,7 @@ const ROUTES = [
   ["POST", /^\/api\/announcements$/, announcements.create, "gm"],
   ["POST", /^\/api\/announcements\/(\d+)\/disable$/, announcements.disable, "gm"],
   ["POST", /^\/api\/announcements\/(\d+)\/enable$/, announcements.enable, "gm"],
+  ["POST", /^\/api\/announcements\/(\d+)\/delete$/, announcements.remove, "gm"],
   ["GET", /^\/api\/servers$/, servers.list, "viewer"],
   ["POST", /^\/api\/servers$/, servers.create, "gm"],
   ["POST", /^\/api\/servers\/(\d+)\/status$/, servers.setStatus, "gm"],

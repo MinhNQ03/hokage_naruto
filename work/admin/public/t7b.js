@@ -834,10 +834,31 @@ async function loadAnnounceList() {
       "</td><td>" + (!r.enabled ? badge("đã tắt", "bad") : r.live ? badge("đang hiện", "ok") : badge("chờ / hết hạn", "admin")) +
       "</td><td>" + (r.enabled
         ? '<button type="button" class="btn btn-sm btn-danger" data-anoff="' + r.id + '">Tắt</button>'
-        : '<button type="button" class="btn btn-sm" data-anon="' + r.id + '">Bật</button>') + "</td></tr>").join("") +
+        : '<button type="button" class="btn btn-sm" data-anon="' + r.id + '">Bật</button>') +
+      ' <button type="button" class="btn btn-sm btn-danger" data-andel="' + r.id + '">Xoá</button>' + "</td></tr>").join("") +
     "</tbody></table></div>";
   $$("#anList [data-anoff]").forEach((b) => b.addEventListener("click", () => toggleAnnounce(b.dataset.anoff, false)));
   $$("#anList [data-anon]").forEach((b) => b.addEventListener("click", () => toggleAnnounce(b.dataset.anon, true)));
+  $$("#anList [data-andel]").forEach((b) => b.addEventListener("click", () => deleteAnnounce(b.dataset.andel)));
+}
+
+// T178: xoá hẳn thông báo (audit vẫn giữ nội dung đã xoá).
+function deleteAnnounce(id) {
+  if (!guardWrite()) return;
+  openModal({
+    title: "Xoá thông báo #" + id,
+    body: '<p>Xoá hẳn khỏi danh sách và khỏi game (không bật lại được). Nhật ký vẫn lưu nội dung.</p>' +
+      '<div class="field"><label for="anDelReason">Lý do (bắt buộc)</label><input id="anDelReason" maxlength="300"></div>',
+    danger: true,
+    okLabel: "Xoá",
+    onOk: async () => {
+      const reason = $("#anDelReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/announcements/" + id + "/delete", { method: "POST", body: { reason } });
+      toast("Đã xoá thông báo");
+      await loadAnnounceList();
+    },
+  });
 }
 
 function toggleAnnounce(id, enable) {
