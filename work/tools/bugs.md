@@ -238,6 +238,7 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 164 | Ninja → thức tỉnh (kế thừa kỹ năng) | Ô kỹ năng thức tỉnh nhận nguyên cấp ô cũ (dữ liệu 83) dù trần config 80; nay kẹp theo max_level | major | 3 | fixed 9785001e | `tests/t140_skill_cap.js` |
 | 165 | Thẻ tháng (ví $ ảo) | Mua thẻ xong Shop hiện "Đã hết hạn" (hạn 1970, mọi thẻ chung card_time); người chơi thường không thấy dòng thẻ ở Nhiệm vụ ngày; ai cũng nhận free quà 5 dòng thẻ (47.000 KC + 10tr vàng/ngày); mua thẻ được 0 KC dù Shop hiện 15.000; gói KC thường không có bonus lần đầu | blocker | 3 | fixed (T151, 80ca0f16) | t151_wallet_cards 27/0 (đỏ 9bac1d01); click t150_bp_cards B4–B5 |
 | 166 | Battle Pass | Nhiệm vụ tĩnh 2 dòng; Cao cấp mở không cần thẻ; +500 EXP miễn phí theo lượt cũ; màn hiện "CÒN 1 NGÀY" (server gửi giây, client tính mili-giây) | major | 3 | fixed (T150, 80ca0f16) | t150_battlepass 45/0; click t150_bp_cards 32/6 (6 FAIL do kịch bản: nhãn NHẬN hàng Cao cấp, cuộn dòng 9-10 — màn đúng theo ảnh logs/31/t150_6_tab_thuong.png) |
+| 167 | Tranh Bá 2.0 | `SetNinjaFightDifficult [0]` được nhận thành độ khó 1 (zz_modes.js:553 `Number(p)||1`) — vô hại (giảm về Dễ hợp lệ, client không gửi 0) nhưng lệch luật "chỉ giảm, 1 ≤ d < hiện tại"; sửa `Math.floor(Number(p))` | minor | 3 | open (agent bị chặn quyền sửa server 13/11) | t_tb2_hard ca A "[0] ⇒ lỗi" đỏ |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
