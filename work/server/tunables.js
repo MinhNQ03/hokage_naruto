@@ -334,6 +334,16 @@ const DEFS = {
     src: "work/server/secrets_store.js NEW_ENABLED = 0 → zzz_secrets.js, state.js addSecret, hero_snapshot.js wornGems",
     warn: "Chỉ bật sau khi đã phát hành bản client có 3 loại đá; tắt lại thì đá đang khảm nằm im (không mất), không cộng chiến lực.",
   },
+  "gems.tb_d4_drop": {
+    def: 1, min: 0, max: 20, step: 1, unit: "viên/đợt",
+    desc: "Tranh Bá độ khó 4 (Địa Ngục): số viên Hổ Phách lv1 (40401) thêm vào rương ở các đợt `apple_waves` (chỉ khi gems.new_enabled = 1). Nhân bội số VIP như mọi món rương.",
+    src: "work/server/handlers/zz_modes.js ninjaWaveDrops (box_id 990002)",
+  },
+  "gems.tb_d5_drop": {
+    def: 2, min: 0, max: 20, step: 1, unit: "viên/đợt",
+    desc: "Tranh Bá độ khó 5 (Ác Mộng): số viên Hổ Phách lv1 (40401) thêm vào rương ở các đợt `apple_waves` (chỉ khi gems.new_enabled = 1). Nhân bội số VIP.",
+    src: "work/server/handlers/zz_modes.js ninjaWaveDrops (box_id 990002)",
+  },
 };
 
 const KEYS = Object.keys(DEFS);

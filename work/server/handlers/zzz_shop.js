@@ -18,6 +18,9 @@ const GIFTS = require("../recharge_gifts");
 const GUILD = require("../guild_store");
 const CONF = S.CONFIG;
 // Hàng do bản vá rows_add thêm (J169): chỉ gửi cho client có bản vá (params[1] === 1).
+// J171: ô bán đá mới (box_drop là equip skill_pos ≥ 4) bị cổng gems.new_enabled — tắt ⇒ ẩn + chặn mua.
+const TUNE = require("../tunables");
+const SECRETS = require("../secrets_store");
 const PATCH_SHOP_IDS = new Set((((require("../balance_patch.json").rows_add) || {}).shop || []).map((r) => Number(r.id)));
 
 
@@ -70,6 +73,7 @@ const GOODS_SUPPORTED = new Set([1, 2, 3, 10, 14]); // stamina, gold, arena figh
 const sold = () => S.miscGet("shopSold", () => ({}));
 const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
+const isNewGemRow = (row) => CONF.box_drop.some((d) => d.box_id === row.box_id && Number(d.type) === 2 && SECRETS.isNewGem(Number(d.item_id)));
 const shopKey = (rowId, dropId) => rowId + "_" + dropId;
 // The drop a shop row offers this refresh (the mock offers one per row, like a refreshed shop).
 function offeredDrop(row) {
@@ -125,6 +129,7 @@ module.exports = {
     for (const row of CONF.shop) {
       if (row.shop_type !== type) continue;
       if (PATCH_SHOP_IDS.has(Number(row.id)) && Number(params[1]) !== 1) continue;
+      if (isNewGemRow(row) && !TUNE.get("gems.new_enabled")) continue;
       const drop = offeredDrop(row);
       if (!drop) continue;
       const key = shopKey(row.id, drop.id);
@@ -135,6 +140,7 @@ module.exports = {
   BuyShopGoods: (params = []) => {
     const row = shopById[Number(params[0])];
     if (!row) return E.shopItemMissing();
+    if (isNewGemRow(row) && !TUNE.get("gems.new_enabled")) return E.invalidMsg("Đá mới chưa mở");
     const drop = dropById[Number(params[2])];
     if (!drop || drop.box_id !== row.box_id) return E.shopItemMissing();
     const key = shopKey(row.id, drop.id);

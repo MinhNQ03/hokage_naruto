@@ -217,6 +217,8 @@ const ninjaBossOn = (wave, difficult) => Number(wave) === MAX_WAVE && Number(dif
 // 13/11 không dùng Quyển Trục 10130 — icon item_1013 trùng Bí Kíp Ninja (equip_30105)
 const NINJA_APPLE_ITEM = 10040;
 const NINJA_APPLE_BOX_ID = 990001;
+const NINJA_GEM_BOX_ID = 990002; // J171: Hổ Phách lv1 (40401) rơi ở đợt Mật Quyển, ô riêng như Mật Quyển
+const NINJA_GEM_ITEM = 40401;
 const NINJA_APPLE_WAVES = [5, 10, 15];
 const npcLineup = (wave, difficult) => {
   const N = 5;
@@ -322,6 +324,12 @@ function ninjaWaveDrops(waveNo) {
   if (Number(ninja().difficult) >= 4 && NINJA_APPLE_WAVES.includes(Number(waveNo))) {
     const base = TUNE.get(Number(ninja().difficult) === 4 ? "ninja_hard.d4_apple" : "ninja_hard.d5_apple");
     if (base > 0) out.push({ type: 1, item_id: NINJA_APPLE_ITEM, amount: Math.max(1, Math.floor(base)) * multi, box_id: NINJA_APPLE_BOX_ID });
+  }
+  // J171: nguồn đá Hổ Phách lv1 (type 2 = trang bị/bí kíp ⇒ grant → addSecret). Chỉ khi gems.new_enabled = 1
+  // (tắt ⇒ addSecret cũng bỏ qua đá mới). box_id riêng để client vẽ MỘT ô riêng.
+  if (TUNE.get("gems.new_enabled") && Number(ninja().difficult) >= 4 && NINJA_APPLE_WAVES.includes(Number(waveNo))) {
+    const g = TUNE.get(Number(ninja().difficult) === 4 ? "gems.tb_d4_drop" : "gems.tb_d5_drop");
+    if (g > 0) out.push({ type: 2, item_id: NINJA_GEM_ITEM, amount: Math.max(1, Math.floor(g)) * multi, box_id: NINJA_GEM_BOX_ID });
   }
   return out;
 }
