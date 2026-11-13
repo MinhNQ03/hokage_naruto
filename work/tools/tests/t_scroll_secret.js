@@ -52,11 +52,23 @@ const drop = async () => {
   await sleep(1500); // chờ server chốt phiên + ghi DB
 };
 // Số lượng: Quyển Trục (character_items) và Bí Kíp Ninja = số bản ghi bí kíp (misc.secrets, addSecret).
-const bag = async (id) => {
+const bagOnce = async (id) => {
   const s = Number((await pg("SELECT COALESCE(SUM(amount),0)::int AS n FROM character_items WHERE character_id=$1 AND item_id=$2", [id, SCROLL]))[0].n);
   const e = Number((await pg("SELECT COUNT(*)::int AS n FROM characters c, jsonb_array_elements(COALESCE(c.data->'misc'->'secrets', '[]'::jsonb)) x " +
     "WHERE c.id=$1 AND (x->>'equip_id')::int = $2", [id, SECRET]))[0].n);
   return { scroll: s, secret: e };
+};
+// Sau Login server ghi DB bất đồng bộ: đọc lại mỗi 200 ms tới khi 2 lần đọc liên tiếp giống nhau (ổn định), tối đa 6000 ms.
+const bag = async (id, timeoutMs = 6000, stepMs = 200) => {
+  const t0 = Date.now();
+  let prev = await bagOnce(id);
+  while (Date.now() - t0 < timeoutMs) {
+    await sleep(stepMs);
+    const cur = await bagOnce(id);
+    if (cur.scroll === prev.scroll && cur.secret === prev.secret) return cur;
+    prev = cur;
+  }
+  return prev;
 };
 // Cấp Quyển Trục như cấp đồ khi OFFLINE (bảng túi là nguồn Login đọc lại) — 37 để khớp kỳ vọng.
 const grantScroll = async (id, n) => {
