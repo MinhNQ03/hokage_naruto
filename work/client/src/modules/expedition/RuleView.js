@@ -27,7 +27,7 @@ var RuleView = BaseLayer.extend({
 
         // 2.0: luật mới viết thẳng trong JS — file ngôn ngữ không đi qua cập nhật nóng.
         var txt_8 = NumUnit.initLabel(txt_1.x, txt_7.y - txt_7.getContentSize().height - 5, bg, 22, "Độ khó Địa Ngục và Ác Mộng mở theo thứ tự: phải vượt qua độ khó liền trước một lần.", null, null, bg.width - 80, 0,0,1);
-        var txt_9 = NumUnit.initLabel(txt_1.x, txt_8.y - txt_8.getContentSize().height - 5, bg, 22, "Hòm quà ở ải 5/10/15 có Quyển Trục, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng).", null, null, bg.width - 80, 0,0,1);
+        var txt_9 = NumUnit.initLabel(txt_1.x, txt_8.y - txt_8.getContentSize().height - 5, bg, 22, "Hòm quà ở ải 5/10/15 có Mật Quyển, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng).", null, null, bg.width - 80, 0,0,1);
         var txt_10 = NumUnit.initLabel(txt_1.x, txt_9.y - txt_9.getContentSize().height - 5, bg, 22, "Mọi độ khó đều Càn quét được sau khi đã vượt qua một lần.", null, null, bg.width - 80, 0,0,1);
 
     }
