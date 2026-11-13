@@ -211,7 +211,17 @@ function processOf(a, p, st) {
     const w = windowOf(a, NOW());
     return RECHARGE.rechargeUsdOf(st || S.getState(), w.from, w.to);
   }
-  return Number(p[a.id]) || 0;
+  // Mốc cùng kind + types + cửa sổ chu kỳ là MỘT chỉ số: mốc thêm giữa chu kỳ lấy tiến độ của mốc cũ.
+  // types 15 (đổi thưởng) là các MỤC ĐỘC LẬP, mỗi mục đếm lượt riêng ⇒ không gộp.
+  if (Number(a.types) === 15) return Number(p[a.id]) || 0;
+  const w = windowOf(a, NOW());
+  let best = Number(p[a.id]) || 0;
+  for (const x of ALL) {
+    if (x.id === a.id || x.kind !== a.kind || Number(x.types) !== Number(a.types)) continue;
+    const wx = windowOf(x, NOW());
+    if (wx.from === w.from && wx.to === w.to) best = Math.max(best, Number(p[x.id]) || 0);
+  }
+  return best;
 }
 
 function processList() {
