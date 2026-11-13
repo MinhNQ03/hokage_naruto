@@ -459,6 +459,12 @@ const DEFS = {
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
+  "lb_reward.cycle": {
+    def: 7, min: 1, max: 30, unit: "ngày",
+    desc: "Chu kỳ chốt quà top 1 BXH Nạp / Lực chiến (khung + avatar động). 7 = hằng tuần, chốt 00:00 UTC+7 thứ Hai; 1 = hằng ngày 00:00.",
+    src: "work/server/lb_reward.js (T185, yêu cầu chủ game 14/11)",
+    warn: "Chữ trong toast khung khoá của client đọc chu kỳ từ attr.lb_cycle (cập nhật ở lần tick sau).",
+  },
   "guild_boss.hp_base": {
     def: 12000000, min: 1, max: 1000000000000000, unit: "máu",
     desc: "Boss Guild: máu bậc 1 (hiệu chỉnh: 5 ninja lv270 phẩm 17 chưa trang bị gây ~7,5e4/trận; người tích cực có đồ ~3e5/trận, guild 15 người ×3 trận×7 ngày ×1,3 phá giáp ≈ 1,2e8/tuần ⇒ bậc 3-4). Máu bậc k = hp_base × hp_mul^(k-1). Đổi chỉ áp cho bậc bắt đầu SAU đó (bậc đang đánh giữ máu cũ).",
@@ -490,19 +496,19 @@ const DEFS = {
     warn: null,
   },
   "guild_boss.fight_gold": {
-    def: 10000, min: 0, max: 100000000, unit: "vàng/trận",
+    def: 200000, min: 0, max: 100000000, unit: "vàng/trận",
     desc: "Boss Guild: vàng mỗi trận.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
   "guild_boss.fight_gold_day_cap": {
-    def: 30000, min: 0, max: 1000000000, unit: "vàng/ngày",
+    def: 600000, min: 0, max: 1000000000, unit: "vàng/ngày",
     desc: "Boss Guild: trần vàng nhận từ trận mỗi người mỗi ngày.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
   "guild_boss.point_base": {
-    def: 20, min: 0, max: 100000, unit: "điểm",
+    def: 50, min: 0, max: 100000, unit: "điểm",
     desc: "Boss Guild: điểm cống hiến (group_point) cơ bản mỗi trận.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
@@ -514,13 +520,13 @@ const DEFS = {
     warn: null,
   },
   "guild_boss.point_fight_cap": {
-    def: 100, min: 0, max: 100000, unit: "điểm/trận",
+    def: 150, min: 0, max: 100000, unit: "điểm/trận",
     desc: "Boss Guild: trần điểm cống hiến một trận.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
   "guild_boss.point_day_cap": {
-    def: 300, min: 0, max: 1000000, unit: "điểm/ngày",
+    def: 450, min: 0, max: 1000000, unit: "điểm/ngày",
     desc: "Boss Guild: trần điểm cống hiến Boss Guild mỗi người mỗi ngày.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,

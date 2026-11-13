@@ -55,6 +55,10 @@ var SelectFrameView = BaseLayer.extend({
         var config_0 = {id: 0, icon_id: 0, name: LANSTR.AboardView_normalFrame};
         this.addFrame(config_0, false);
 
+        // T185: khung động quà BXH — ô ĐẦU TIÊN (đã có: ngay sau Khung thường; chưa có: đầu phần khoá)
+        var lbFrames = LbReward.list("frame");
+        for(var q = 0; q < lbFrames.length; q++) if(lbFrames[q].owned) this.addFrame(lbFrames[q], false);
+
         var locks = [];
         for(var i  in this._vipFramesData){  // vip头像框
             if(gamePlayer.vip_lv >= this._vipFramesData[i].sell_price){
@@ -80,6 +84,7 @@ var SelectFrameView = BaseLayer.extend({
 
         // 未有的头像框
         this.addTitle(LANSTR.AboardView_lockFrame);
+        for(var q2 = 0; q2 < lbFrames.length; q2++) if(!lbFrames[q2].owned) this.addFrame(lbFrames[q2], true);   // T185
 
         for(var j = 0; j < locks.length; j++) {
             var config = Config.item[locks[j]];
@@ -115,7 +120,7 @@ var SelectFrameView = BaseLayer.extend({
             frame = NumUnit.initButtonUI(texture, texture, this.onSelect, this);
         frame.setPosition(170, bg.height / 2);
         frame.tag = config.id;
-        frame.setScale(0.8);
+        frame.setScale(config.id==901||config.id==902?0.5:0.8);   // T185: khung động 240x255 nhỏ lại cho vừa hàng 140
         bg.addChild(frame);
         NumUnit.initLabel(frame.x + 90, frame.y, bg, Cache.languageConfig.SelectFrame, config.name, gameColor.gold, null,0,0,0);
 
@@ -148,6 +153,7 @@ var SelectFrameView = BaseLayer.extend({
         // J81 — giờ thật của chủ game (giờ Việt Nam): khung top 1 Đấu trường (30) chốt hạng 20:00, khung
         // top 1 Lôi Đài (40) 21:00. Chuỗi `frame_tip_*` nằm trong gói ngôn ngữ nên KHÔNG cập nhật nóng
         // được ⇒ sửa câu chữ ngay chỗ dùng bằng String.replace.
+        if(targe.tag==901||targe.tag==902){ NumUnit.prompts(LbReward.tip("frame", Number(targe.tag))); return; }   // T185
         var tip = LANSTR['frame_tip_'+targe.tag];
         if(targe.tag==30)
             tip = String(tip).replace("21 giờ", "20 giờ").replace("21:00", "20:00");

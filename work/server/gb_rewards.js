@@ -9,9 +9,12 @@
 //
 // MỐC GIÁ TRỊ (spec mục 4): người đánh tích cực ≈ quà Boss liên server hạng TRUNG BÌNH ≈ hạng 11-20
 // (`cs_world_boss_rank_box` → box_drop 81956 = 8 Hoa Hồng 10120 + 80 KC + 80.000 vàng) MỖI NGÀY.
-//   · Mỗi trận (guild_boss.* tunables): 10.000 vàng + 20..100 điểm cống hiến, 3 trận/ngày ⇒ 30.000 vàng/ngày.
-//   · Quà hạ boss bậc k (≈ 1 lần/1-2 ngày/bậc thấp): member = 20.000×k vàng + (20+10k) KC + (2+k) Hoa Hồng.
-//   · Quà tuần theo hạng guild = 2 ngày của rương liên server cùng hạng (hạng 1 = 2×box 81951 …).
+// T186 (14/11) NÂNG QUÀ cho hấp dẫn. Mốc so sánh: tháp EX = 5 Bí đỏ/ải + 10 Chìa bạc; ghép đá lv8→9 cần 30 Mật Quyển,
+// lv9→10 cần 100 Chìa khóa vàng ⇒ guild chăm đánh ~1 tháng lên được 1 bậc đá cao.
+//   · Mỗi trận (guild_boss.* tunables): 200.000 vàng (trần 600.000/ngày) + 50..150 điểm cống hiến (trần 450/ngày).
+//   · Quà hạ boss bậc k: member = 2.000.000×k vàng + (50+20k) KC + Hoa Hồng/Bí đỏ/Mật Quyển/Chìa bạc; top1-3 + killer có Chìa khóa vàng;
+//     killer từ bậc 5 thêm Rương Nhẫn cụ huyền thoại.
+//   · Quà tuần theo hạng guild = thang rương liên server ×2 (vàng ×20 = ×10 so với cũ) + Chìa khóa vàng/Mật Quyển theo hạng.
 const { pool } = require("./db/config");
 const BPR = require("./bp_rewards");
 
@@ -27,25 +30,37 @@ const ROSE = 10120; // Hoa Hồng (item) — vật phẩm của rương Boss li�
 
 const gold = (n) => ({ type: 3, item_id: 0, amount: Math.max(1, Math.round(n)) });
 const kc = (n) => ({ type: 4, item_id: 0, amount: Math.max(1, Math.round(n)) });
+const item = (id) => (n) => ({ type: 1, item_id: id, amount: Math.max(1, Math.round(n)) });
+const pumpkin = item(10140), scroll = item(10040), silver = item(10420), key = item(10430), chest = item(11030);
 const rose = (n) => ({ type: 1, item_id: ROSE, amount: Math.max(1, Math.round(n)) });
 
 function defaults() {
   const tiers = [];
   for (let k = 1; k <= TIER_ROWS; k += 1) {
+    const t1 = [kc(200 + 50 * k), key(3 + k), scroll(10 + 2 * k)];
+    const sc = (f) => [kc(f * (200 + 50 * k)), key(f * (3 + k)), scroll(f * (10 + 2 * k))];
+    const killer = [gold(5000000 * k), kc(100 + 30 * k), key(2 + k)];
+    if (k >= 5) killer.push(chest(1));
     tiers.push({
-      member: [gold(20000 * k), kc(20 + 10 * k), rose(2 + k)],
-      top1: [kc(100 + 30 * k), rose(10 + 3 * k)],
-      top2: [kc(0.6 * (100 + 30 * k)), rose(0.6 * (10 + 3 * k))],
-      top3: [kc(0.4 * (100 + 30 * k)), rose(0.4 * (10 + 3 * k))],
-      killer: [kc(50 + 10 * k), gold(50000 * k)],
+      member: [gold(2000000 * k), kc(50 + 20 * k), rose(3 + k), pumpkin(5 + k), scroll(3 + k), silver(5 + 2 * k)],
+      top1: t1,
+      top2: sc(0.6),
+      top3: sc(0.4),
+      killer,
       guild_exp: 300 * k,
       guild_fund: 30000 * k,
     });
   }
-  // [từ, đến, hoa hồng, KC, vàng] của box 81951.. (cs_world_boss_rank_box) × 2
+  // [từ, đến, hoa hồng, KC, vàng] của box 81951.. (cs_world_boss_rank_box) × 2; vàng ×10; + chìa khóa vàng theo hạng
   const W = [[1, 1, 89, 890, 890000], [2, 2, 55, 550, 550000], [3, 3, 34, 340, 340000], [4, 5, 21, 210, 210000],
     [6, 10, 13, 130, 130000], [11, 20, 8, 80, 80000], [21, 50, 5, 50, 50000], [51, 100, 3, 30, 30000], [101, 200, 2, 20, 20000]];
-  const weekly = W.map((r) => ({ from: r[0], to: r[1], items: [rose(r[2] * 2), kc(r[3] * 2), gold(r[4] * 2)] }));
+  const KEYS = { 1: 20, 2: 15, 3: 10, 4: 8, 6: 5, 11: 3, 21: 2, 51: 1 };
+  const weekly = W.map((r) => {
+    const kk = KEYS[r[0]] || 0;
+    const items = [rose(r[2] * 2), kc(r[3] * 2), gold(r[4] * 20)];
+    if (kk) items.push(key(kk), scroll(kk * 2));
+    return { from: r[0], to: r[1], items };
+  });
   return { tiers, weekly };
 }
 

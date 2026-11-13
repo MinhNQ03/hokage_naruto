@@ -115,7 +115,7 @@ async function newPlayer(tag) {
   for (const p of [B, C]) { r = await rpc(p, "ApplyGroup", [gid]); if (errOf(r)) console.log("apply lỗi", JSON.stringify(errOf(r))); }
   { const e1 = errOf(await rpc(B, "GuildBossInfo")), e2 = errOf(await rpc(C, "GuildBossInfo")); check(!e1 && !e2, "B, C vào guild, Info chạy " + JSON.stringify([e1, e2])); }
   const r0 = D(await rpc(B, "GuildBossRewards"));
-  check(Array.isArray(r0.tiers) && r0.tiers.length === 9 && r0.tiers[0].name === "Shukaku" && r0.weekly.length > 0 && r0.per_fight.gold === 10000,
+  check(Array.isArray(r0.tiers) && r0.tiers.length === 9 && r0.tiers[0].name === "Shukaku" && r0.weekly.length > 0 && r0.per_fight.gold === 200000,
     "GuildBossRewards: 9 bậc có tên + bảng tuần + per_fight");
 
   // ===== 2. Máu chung + phá giáp (3 người khác nhau) =================================================
@@ -127,7 +127,7 @@ async function newPlayer(tag) {
   check(Math.abs(fb.mul - 1.04) < 1e-9 && fb.hp === HPB - fa.damage - fb.damage, "B (người thứ 2): ×1.04, máu = hp − dA − dB");
   const ib = D(await rpc(C, "GuildBossInfo"));
   check(ib.hp === fb.hp && Math.abs(ib.armor - 0.04) < 1e-9 && ib.distinct_today === 2, "C xem Info: cùng máu chung, armor 0.04, 2 người đã đánh");
-  check(fa.reward.gold === 10000 && fa.reward.group_point >= 20 && fa.reward.group_point <= 100, "quà mỗi trận: 10.000 vàng + " + fa.reward.group_point + " điểm cống hiến");
+  check(fa.reward.gold === 200000 && fa.reward.group_point >= 50 && fa.reward.group_point <= 150, "quà mỗi trận: 200.000 vàng + " + fa.reward.group_point + " điểm cống hiến");
 
   // ===== 3. Hiệu triệu ===========================================================================
   r = await rpc(B, "GuildBossRally");

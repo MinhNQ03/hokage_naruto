@@ -557,7 +557,7 @@ wss.on("connection", (ws, req) => {
       if (name === "PlayerInfo" && !ws._infoAttrSent && connState.attr) {
         ws._infoAttrSent = true;
         // Chỉ avatar_frame_ids: gửi cả attr sẽ ghi đè vàng/sp bằng số cũ (t1c_player_attr FAIL).
-        ws.send(JSON.stringify({ func_name: "PlayerAttr", data: { avatar_frame_ids: connState.attr.avatar_frame_ids || [] } }));
+        ws.send(JSON.stringify({ func_name: "PlayerAttr", data: { avatar_frame_ids: connState.attr.avatar_frame_ids || [], lb_owned: connState.attr.lb_owned || { frames: [], heads: [] }, lb_cycle: connState.attr.lb_cycle || 7 } }));
         nPush++;
       }
       const attrNow = JSON.stringify(connState.attr);

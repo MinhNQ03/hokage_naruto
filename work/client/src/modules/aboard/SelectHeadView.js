@@ -78,6 +78,13 @@ var SelectHeadView = BaseLayer.extend({
 
         }
 
+        // T185: avatar động quà top 1 BXH Lực chiến (có thì lên đầu phần đã có, chưa có thì xuống phần khoá)
+        var lbHeads = LbReward.list("head");
+        for(var q = 0; q < lbHeads.length; q++) {
+            var lbd = {icon: lbHeads[q].id, isHave: lbHeads[q].owned};
+            if(lbd.isHave) allIcons.splice(q, 0, lbd); else unHaveicons.unshift(lbd);   // ô đầu tiên
+        }
+
         for(var i = 0; i < unHaveicons.length; i++)
         {
             allIcons.push(unHaveicons[i]);
@@ -128,6 +135,7 @@ var SelectHeadView = BaseLayer.extend({
     onSelect:function(targe) {
         if(!targe.isHave)
         {
+            if(targe.tag==9001||targe.tag==9002||targe.tag==9003){ NumUnit.prompts(LbReward.tip("head", Number(targe.tag))); return; }   // T185
             NumUnit.prompts(LANSTR.FriendshipItemRender_weijihuo);
             return
         }

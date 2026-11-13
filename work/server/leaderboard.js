@@ -148,6 +148,14 @@ async function buildBoard(serverId, tab) {
   return { at: Date.now(), rows, ranks, values };
 }
 
+// T185: id TOP 1 TƯƠI (không qua bộ đệm 60 s) của một bảng — 0 nếu bảng trống. Dùng khi chốt quà tuần.
+async function top1(serverId, tab) {
+  if (tab === "power") await backfillServer(serverId);
+  const all = (await q(pool, tab === "power" ? SQL_POWER : SQL_RECHARGE, [serverId])).rows;
+  for (const r of all) if ((Number(r.value) || 0) > 0) return Number(r.id);
+  return 0;
+}
+
 function boardOf(serverId, tab) {
   const k = cacheKey(serverId, tab);
   const hit = cache.get(k);
@@ -319,7 +327,7 @@ function startBackfill(delayMs) {
 module.exports = {
   TABS, TOP_N, TEAM_SIZE, CACHE_MS, EXPLAIN,
   top5Power, rechargeTotal, valueOf,
-  view, boardOf, refresh, backfill, backfillAll, backfillServer, rankOf, invalidate,
+  view, boardOf, top1, refresh, backfill, backfillAll, backfillServer, rankOf, invalidate,
   cache, cacheKey, stats, startBackfill,
 };
 

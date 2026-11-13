@@ -5,6 +5,170 @@
  * Time: 14:17
  * To change this template use File | Settings | File Templates.
  */
+// T185 — khung/avatar ĐỘNG quà top 1 BXH Nạp (khung 901) / Lực chiến (khung 902, avatar 9001/9002).
+// Ảnh: res/lb_reward/lb_frames|lb_avatars (.plist/.png, nạp ở LogoScene) + lb_glow.png. Mọi chỗ vẽ avatar/khung
+// đều đi qua getIcon/getFrame ⇒ tên "#item_901.png" / "#head_9001.jpg" là KHUNG ẢNH ALIAS (bản sao khung đầu);
+// cc.Sprite.setSpriteFrame được bọc: gặp alias ⇒ chạy cc.Animate lặp, rời màn (onExit) ⇒ dừng + gỡ lớp lửa.
+// Trần 6 sprite động cùng lúc (mỗi màn ≤ 2); lớp lửa (fade/scale) chỉ cho sprite động ĐẦU TIÊN.
+var LbReward = {
+    CFG: {
+        f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
+        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "item_902.png", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
+        h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
+        h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
+        h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
+    },
+    MAX: 6,
+    TAG: 18505,
+    GLOW_TAG: 18506,
+    _active: [],
+    _hooked: false,
+
+    _cfgOf: function (kind, id) { return LbReward.CFG[(kind === "frame" ? "f" : "h") + id] || null; },
+
+    // Tạo (một lần) alias + dãy khung hoạt hình; false nếu bảng ảnh chưa có (bản cũ/chưa nạp) ⇒ chỗ gọi dùng ảnh mặc định.
+    ensure: function (kind, id) {
+        var c = LbReward._cfgOf(kind, id);
+        if (!c) return false;
+        if (c.ready) return true;
+        var cache = cc.spriteFrameCache, frames = [], i;
+        for (i = 0; i < c.n; i++) {
+            var name = c.n === 1 ? c.prefix + ".png" : c.prefix + (i < 10 ? "0" : "") + i + ".png";
+            var f = cache.getSpriteFrame(name);
+            if (!f) return false;
+            f._lbAnim = true;
+            frames.push(f);
+        }
+        if (c.seq) { var q = [], j; for (j = 0; j < c.seq.length; j++) q.push(frames[c.seq[j]]); var seqFrames = q; }
+        var f0 = frames[0];
+        var alias = new cc.SpriteFrame(f0.getTexture(), f0.getRect());
+        alias._lbCfg = c;
+        cache.addSpriteFrame(alias, c.alias);
+        c.anim = c.n > 1 ? new cc.Animation(c.seq ? seqFrames : frames, c.dt) : null;
+        c.ready = true;
+        if (!LbReward._hooked) LbReward._hook();
+        return true;
+    },
+
+    _hook: function () {
+        LbReward._hooked = true;
+        var orig = cc.Sprite.prototype.setSpriteFrame;
+        cc.Sprite.prototype.setSpriteFrame = function (f) {
+            orig.apply(this, arguments);
+            if (typeof f === "string") f = cc.spriteFrameCache.getSpriteFrame(f);
+            if (f && f._lbCfg) LbReward._tag(this, f._lbCfg);
+            else if (this._lbCfg && !(f && f._lbAnim)) LbReward._untag(this);
+        };
+    },
+
+    _tag: function (sp, c) {
+        if (sp._lbCfg === c) return;
+        LbReward._halt(sp);
+        sp._lbCfg = c;
+        if (!sp._lbHooked) {
+            sp._lbHooked = true;
+            var oe = sp.onEnter, ox = sp.onExit;
+            sp.onEnter = function () { oe.call(this); LbReward._begin(this); };
+            sp.onExit = function () { LbReward._halt(this); ox.call(this); };
+        }
+        if (sp.isRunning()) LbReward._begin(sp);
+    },
+    _untag: function (sp) { sp._lbCfg = null; LbReward._halt(sp); },
+
+    _begin: function (sp) {
+        var c = sp._lbCfg;
+        if (!c || sp._lbRun) return;
+        var a = LbReward._active, k;
+        for (k = a.length - 1; k >= 0; k--) if (!a[k]._lbRun || !a[k].isRunning()) { LbReward._halt(a[k]); }
+        if (a.length >= LbReward.MAX) return;           // quá trần ⇒ đứng yên ở khung đầu
+        sp._lbRun = true;
+        a.push(sp);
+        if (c.anim) {                                   // khung 902 là ảnh tĩnh: chỉ có lớp lửa
+            var act = cc.repeatForever(cc.animate(c.anim));
+            act.setTag(LbReward.TAG);
+            sp.runAction(act);
+        }
+        if (!sp._lbFit) { sp._lbFit = true; sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05); }   // sau khi cha đã đặt vị trí/scale
+        if (a.length === 1 && (c.kind === "head" || c.id === 902)) LbReward._glow(sp);   // khung 901 đã là lửa động: không thêm nền
+    },
+
+    // Ô avatar nhỏ sát mép (góc trái màn chính...): thu sprite để khung + lớp lửa không tràn ra ngoài màn.
+    // Chỉ xét sprite có tâm TRONG màn (mục cuộn nằm ngoài màn thì bỏ qua).
+    _fit: function (sp) {
+        try {
+            var p = sp.convertToWorldSpace(cc.p(sp.width / 2, sp.height / 2));
+            var ex = sp.convertToWorldSpace(cc.p(sp.width, sp.height / 2));
+            var ey = sp.convertToWorldSpace(cc.p(sp.width / 2, sp.height));
+            var half = Math.max(Math.abs(ex.x - p.x), Math.abs(ey.y - p.y)) * 1.12;   // 1.12 = lớp lửa bao ngoài
+            var W = cc.winSize.width, H = cc.winSize.height;
+            if (p.x < 0 || p.y < 0 || p.x > W || p.y > H || half <= 0) return;
+            var lim = Math.min(p.x, W - p.x, p.y, H - p.y) - 2;
+            if (half > lim) {
+                var o = sp.getScale(), n = o * Math.max(0.45, lim / half);
+                sp.setScale(n);
+                // MenuItem đặt ảnh ở neo (0,0): giữ nguyên TÂM khi thu nhỏ
+                sp.x += (0.5 - sp.anchorX) * sp.width * (o - n);
+                sp.y += (0.5 - sp.anchorY) * sp.height * (o - n);
+            }
+        } catch (e) { /* bỏ qua */ }
+    },
+
+    _glow: function (sp) {
+        var w = Math.max(sp.width, sp.height);
+        if (w < 80) return;
+        var g = cc.Sprite.create("res/lb_reward/lb_glow.png");
+        if (!g) return;
+        g.setPosition(sp.width / 2, sp.height / 2);
+        var base = w * 1.12 / 256;
+        g.setScale(base);
+        g.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        g.setOpacity(150);
+        var t = 0.7;
+        var act = cc.repeatForever(cc.sequence(
+            cc.spawn(cc.fadeTo(t, 255), cc.scaleTo(t, base * 1.07)),
+            cc.spawn(cc.fadeTo(t, 110), cc.scaleTo(t, base * 0.95))));
+        act.setTag(LbReward.GLOW_TAG);
+        g.runAction(act);
+        sp.addChild(g, -1);
+        sp._lbGlow = g;
+    },
+
+    _halt: function (sp) {
+        if (!sp) return;
+        if (sp._lbRun) {
+            sp._lbRun = false;
+            sp.stopActionByTag(LbReward.TAG);
+            var i = LbReward._active.indexOf(sp);
+            if (i >= 0) LbReward._active.splice(i, 1);
+        }
+        if (sp._lbGlow) { sp._lbGlow.stopAllActions(); sp._lbGlow.removeFromParent(true); sp._lbGlow = null; }
+    },
+
+    // ---- trạng thái sở hữu (server gửi attr.lb_owned = {frames:[], heads:[]}, attr.lb_cycle = số ngày/chu kỳ)
+    owns: function (kind, id) {
+        var o = (typeof gamePlayer !== "undefined" && gamePlayer.lb_owned) || null;
+        var arr = o ? (kind === "frame" ? o.frames : o.heads) : null;
+        return !!arr && arr.indexOf(id) >= 0;
+    },
+    list: function (kind) {
+        var out = [], key;
+        var keys = [];
+        for (key in LbReward.CFG) keys.push(key);
+        keys.sort(function (a, b) { return LbReward.CFG[a].id - LbReward.CFG[b].id; });
+        for (var ki = 0; ki < keys.length; ki++) {
+            var c = LbReward.CFG[keys[ki]];
+            if (c.kind === kind && LbReward.ensure(kind, c.id)) out.push({id: c.id, icon_id: c.id, name: c.name, owned: LbReward.owns(kind, c.id)});
+        }
+        return out;
+    },
+    // Chữ toast khi bấm mục đang khoá — chu kỳ lấy từ server (tunable lb_reward.cycle), không viết cứng.
+    tip: function (kind, id) {
+        var c = LbReward._cfgOf(kind, id);
+        if (!c) return "";
+        return RuleText.fmt("Top 1 BXH " + c.board + " ở mỗi lần chốt {lb_cycle_text}\ngiữ " + c.what + " này tới lần chốt sau.");
+    }
+};
+
 var newbieGuideStep = 0;
 var bGesture = false;
 
@@ -726,7 +890,9 @@ var Player = cc.Class.extend({
     getIcon: function(id, noSymbol) {
         if(!id)
             id = this.icon;
-        var icon = "head_" + Math.round(id % 100000) + ".jpg";
+        var hid = Math.round(id % 100000);
+        if((hid===9001||hid===9002||hid===9003)&&!LbReward.ensure("head",hid)) hid = 10020;   // T185: avatar động; thiếu ảnh ⇒ avatar mặc định
+        var icon = "head_" + hid + ".jpg";
         if(!noSymbol)
             icon = "#" + icon;
 
@@ -738,6 +904,7 @@ var Player = cc.Class.extend({
         if(!id)
             id = this.icon;
         var frameId=Math.floor(id/100000);
+        if(frameId===901||frameId===902){ if(!LbReward.ensure("frame",frameId)) frameId=0; }   // T185: khung động; bảng ảnh chưa có ⇒ khung mặc định
         if(frameId>=801&&frameId<=811){
             var name='item_'+frameId+'.png';
             if(!cc.spriteFrameCache.getSpriteFrame(name))cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame('res/avatar_frames/'+frameId+'.png',cc.rect(0,0,180,180)),name);

@@ -145,6 +145,9 @@ function build() {
     gboss_join_hours: tune["guild_boss.join_hours"],
     gboss_retreat: tune["guild_boss.retreat_tiers"],
     gboss_fight_gold: thousands(tune["guild_boss.fight_gold"]),
+    // T185: chu kỳ chốt quà top 1 BXH Nạp/Lực chiến (tunable lb_reward.cycle) — chữ toast khung/avatar khoá
+    lb_cycle_text: (() => { const d = Math.max(1, Math.floor(Number(tune["lb_reward.cycle"]) || 7));
+      return d === 7 ? "thứ Hai 00:00 (UTC+7) hằng tuần" : (d === 1 ? "00:00 (UTC+7) hằng ngày" : "00:00 (UTC+7) mỗi " + d + " ngày"); })(),
     gboss_gold_day_cap: thousands(tune["guild_boss.fight_gold_day_cap"]),
     gboss_point_base: tune["guild_boss.point_base"],
     gboss_dmg_per_point: thousands(tune["guild_boss.dmg_per_point"]),

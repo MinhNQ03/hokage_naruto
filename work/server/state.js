@@ -468,10 +468,15 @@ function frameIdsOf(st) {
 }
 // Đồng bộ `attr.avatar_frame_ids` với túi; trả true nếu vừa đổi (index.js tự push PlayerAttr khi attr đổi).
 function syncFrameIds(st) {
+  // T185: quà BXH tuần (server/lb_reward.js) — dẫn xuất từ misc.lbReward, gửi qua attr để client biết khung/avatar động nào đã mở.
+  const lbm = (st.misc && st.misc.lbReward) || {};
+  const lbOwned = { frames: (lbm.nap ? [901] : []).concat(lbm.pow ? [902] : []), heads: lbm.pow ? [9001, 9002, 9003] : [] };
+  const lbSame = JSON.stringify(st.attr.lb_owned) === JSON.stringify(lbOwned);
+  if (!lbSame) st.attr.lb_owned = lbOwned;
   const next = frameIdsOf(st);
   const old = st.attr.avatar_frame_ids;
   const same = Array.isArray(old) && old.length === next.length && old.every((v, i) => v === next[i]);
-  if (same) return false;
+  if (same) return !lbSame;
   st.attr.avatar_frame_ids = next;
   return true;
 }

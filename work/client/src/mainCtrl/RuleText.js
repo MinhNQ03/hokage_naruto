@@ -22,7 +22,7 @@ var RuleText = (function () {
     // Số mặc định ĐANG CHẠY, chỉ dùng cho chuỗi viết thẳng trong JS (fmt) khi chưa có vars.
     var DEFAULTS = {
         limited_daily: 5, limited_cd_min: 10, limited_team: 5, limited_min_fights: 3,
-        limited_cycle: "tuần", apples_per_key: 100, keys_per_exchange: 1,
+        limited_cycle: "tuần", lb_cycle_text: "thứ Hai 00:00 (UTC+7) hằng tuần", apples_per_key: 100, keys_per_exchange: 1,
         hire_income_per_power: 0.04, hire_cap_per_power: 10, hire_cost_per_power: 1, hire_min_ratio_pct: 60,
         hire_point_per_hire: 30, hire_point_day_cap: 300, hire_slot_base: 2, hire_slot_vip_step: 5, hire_min_camp: 30
     };

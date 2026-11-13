@@ -33,6 +33,7 @@ var LogoLayer = cc.Layer.extend({
         }
         cc.spriteFrameCache.addSpriteFrames(res.Equip_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Gem_new_plist);
+        try { cc.spriteFrameCache.addSpriteFrames(res.Lb_frames_plist); cc.spriteFrameCache.addSpriteFrames(res.Lb_avatars_plist); cc.spriteFrameCache.addSpriteFrames(res.Lb_srv_plist); } catch (e) { cc.log("lb_reward load error: " + e); }   // T185
         cc.spriteFrameCache.addSpriteFrames(res.Body_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Body_1_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Tactic_plist);
