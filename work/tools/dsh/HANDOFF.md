@@ -222,3 +222,9 @@ Các bước (máy dev, thư mục /home/minhnq03/Downloads/ninja-worktrees/mast
  5. Admin: Mở server. git tag deployed-server-20261110a + deployed-hotfix-1.0.6.2.
 Lùi: hotfix.sh --rollback --to 1.0.6.1; code: tar xzf /var/backups/ninja-game/code-<mới nhất>.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin
 (hạng Lôi Đài chung đã ghi DB — lùi code thì bảng chung bị bỏ qua, hạng riêng cũ trong misc vẫn còn).
+
+## 13/11 — Gold Spent + Tranh Bá 2.0 (J167 server đã gộp, J168 client đang chạy)
+- Gold Spent: `deploy/events/gold_spent.json` (8d5a1ef2) — VPS: `python3 -I set_recharge_tiers.py gold_spent.json --dry-run` rồi chạy thật.
+- Tranh Bá 2.0 server (fed52af0, 0384ffba, 4c6bc39c): độ khó 4/5, tiền rơi **Quyển Trục 10130** (KHÔNG Táo 10150 — quà Đấu Trường Giới Hạn), tunables `ninja_hard.*`.
+- Đổi: `deploy/events/apple_exchange.json` kind 130 chu kỳ TUẦN (set_recharge_tiers.py nay nhận cycle/from/to từ spec). Trên VPS dry-run trước, xem kind 130 đang là gì.
+- Còn: gộp J168 (đổi chữ "Táo" → "Quyển Trục" ở RuleView), click kiểm, hotfix client + deploy server (người dùng chạy lệnh).
