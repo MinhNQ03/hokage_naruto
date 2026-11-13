@@ -512,7 +512,15 @@ function pushSecret(rec) {
 // Push xoá: payload là chính ID (`Player.js:149-156` → `updateTactics(data.secret, true)`).
 const pushSecretDelete = (id) => current.push("DeleteSecret", { secret: Number(id) });
 // Thêm `n` bản bí kíp `equipId` (lv1, chưa khảm) và push từng bản — giống server thật khi rơi bí kíp.
+// J170: `gems.new_enabled = 0` (mặc định) ⇒ KHÔNG trao 3 loại đá mới ô 4/5/6, để máy chưa cập nhật nóng
+// (thiếu `Config.equip[404xx-406xx]`) không nhận bản ghi lạ. Bật bằng tunable sau khi phát hành client.
+function newGemHidden(equipId) {
+  const cfg = equipCfg[equipId] || {};
+  const slot = Number(cfg.skill_pos) || 0;
+  return Number(cfg.type) === 3 && slot >= 4 && slot <= 6 && !TUNE.get("gems.new_enabled");
+}
 function addSecret(equipId, n) {
+  if (newGemHidden(equipId)) return [];
   const seq = miscGet("secretSeq", () => ({ next: 1 }));
   const out = [];
   for (let k = 0; k < Math.max(0, Number(n) || 0); k += 1) {

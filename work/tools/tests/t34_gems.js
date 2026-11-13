@@ -245,8 +245,11 @@ async function sectionC() {
   check(ERR(gIntoSecret) && /ô bí kíp/.test(gIntoSecret.error.msg), "C14 ngọc không khảm vào ô bí kíp: " + errText(gIntoSecret));
   const secIntoGem = await asks(B, "WearSecret", [HERO, 101, secRec.id]);
   check(ERR(secIntoGem) && /không phải ngọc/.test(secIntoGem.error.msg), "C15 bí kíp không khảm vào ô ngọc: " + errText(secIntoGem));
+  // J170: ô 104..106 nay dành cho đá MỚI 404xx-406xx (khi bật); ngọc CŨ 401xx-403xx vẫn không vào 104/105/106.
   const slot4 = await asks(B, "WearSecret", [HERO, 104, green.id]);
-  check(ERR(slot4) && /ô 4/.test(slot4.error.msg), "C16 ô 104 không có ngọc nào khảm được (config chỉ skill_pos 1..3): " + errText(slot4));
+  const slot5 = await asks(B, "WearSecret", [HERO, 105, green.id]);
+  const slot6 = await asks(B, "WearSecret", [HERO, 106, green.id]);
+  check(ERR(slot4) && ERR(slot5) && ERR(slot6), "C16 ngọc CŨ (401xx-403xx) không khảm được ô 104/105/106: " + errText(slot4) + " | " + errText(slot5) + " | " + errText(slot6));
 
   // --- Ghép: 4 Lục ngọc lv1 + 10.000 vàng → 1 Lục ngọc lv2
   await asks(B, "UnWearSecret", [green.id]);

@@ -14,11 +14,15 @@
 const S = require("../state");
 const { E } = require("../errors");
 const store = require("../secrets_store");
+const TUNE = require("../tunables");
 
 const list = () => S.secretsList();
+// J170: `gems.new_enabled = 0` ⇒ 3 loại đá mới KHÔNG tồn tại với client (kho đá, push, đội địch), để
+// máy chưa cập nhật nóng (thiếu `Config.equip[404xx-406xx]`) không TypeError khi mở màn Ngọc.
+const shown = () => (TUNE.get("gems.new_enabled") ? list() : list().filter((r) => !store.isNewGem(r.equip_id)));
 
 module.exports = {
-  GetSecrets: () => ({ secrets: list() }),
+  GetSecrets: () => ({ secrets: shown() }),
 
   // Ghép bí kíp: ăn bí kíp KHÁC làm liệu để lên cấp/exp cho bí kíp đích.
   UpgradeSecret: (params = []) => {
@@ -70,6 +74,13 @@ module.exports = {
     }
     const slot = gem ? pos - store.GEM_POS_START : pos; // ô 1..6
     if (slot < 1 || slot > 6) return E.invalidMsg("Ô khảm " + slot + " không tồn tại");
+    // J170 — đá mới ô 4/5/6: chỉ đá đúng loại mới vào ô 4/5/6 (canWear lo việc này), ô mở theo cấp ĐỘI
+    // và chỉ khi quản trị đã bật `gems.new_enabled` (máy chưa cập nhật nóng không nhận được đá mới).
+    if (gem && slot >= 4) {
+      if (!TUNE.get("gems.new_enabled")) return E.invalidMsg("Đá mới chưa mở");
+      const openLv = Number(TUNE.get("gems.slot456_open_lv")) || store.SLOT456_OPEN_LV;
+      if ((Number(S.attr.team_lv) || 0) < openLv) return E.invalidMsg("Đạt cấp đội " + openLv + " để khảm đá ô này");
+    }
     if (!store.canWear(rec.equip_id, slot)) {
       return E.invalidMsg((gem ? "Ngọc này" : "Bí kíp này") + " không khảm được vào ô " + slot);
     }
@@ -139,6 +150,8 @@ module.exports = {
     if (!cfg) return E.itemMissing("Ngọc");
     // Đường cũ (ghép mảnh trang bị thường, test t15e ghim) giữ nguyên: mọi thứ KHÔNG phải ngọc.
     if (!store.isGem(equipId)) return require("./zzz_hero_growth").UpgradeGem(params);
+    // J170: đá mới ô 4/5/6 chỉ ghép được khi quản trị đã bật; không bật thì từ chối TRƯỚC khi trừ gì.
+    if (store.isNewGem(equipId) && !TUNE.get("gems.new_enabled")) return E.invalidMsg("Đá mới chưa mở");
     const target = Number(cfg.forge_id) || 0;
     const need = Number(cfg.forge_amount) || 0;
     if (!target || !store.equipCfg[target] || need < 1) return E.invalidMsg("Ngọc này đã đạt cấp cao nhất");

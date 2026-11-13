@@ -2143,6 +2143,14 @@ var BattleUnit = cc.Class.extend({
     },
 
     /**
+     * J170: action này có phải kỹ năng của ĐÁ (equip.type 3) không — để chặn trần phần cộng từ đá.
+     * @returns {boolean}
+     */
+    isGemAction: function(act) {
+        return !!(act && act.skill && typeof Hero != "undefined" && Hero.isGemSkillConfig && Hero.isGemSkillConfig(act.skill.config));
+    },
+
+    /**
      * 是否有吸血buff
      * @returns rtn
      */
@@ -2163,6 +2171,8 @@ var BattleUnit = cc.Class.extend({
                 var ske = sk.effects[j];
                 if (ske.isactive && ske.buffStatus == SKILLEFFECT_VAMPIRE)
                 {
+                    // J170: phần hút máu cộng từ ĐÁ bị chặn ở `Hero.GEM_CAP.vampire` (kỹ năng không bị cắt).
+                    if (this.isGemAction(act)) ske.buffEffVal = Math.min(ske.buffEffVal, Hero.GEM_CAP.vampire);
                     if (rtn == null)
                     {
                         rtn = ske;
@@ -2316,6 +2326,8 @@ var BattleUnit = cc.Class.extend({
                 var ske = sk.effects[j];
                 if (ske.isactive && ske.buffStatus == SKILLEFFECT_SHANBI)
                 {
+                    // J170: né tránh cộng từ ĐÁ bị chặn ở `Hero.GEM_CAP.dodge` (đơn vị % như buffEffVal2).
+                    if (this.isGemAction(act)) ske.buffEffVal2 = Math.min(ske.buffEffVal2, Hero.GEM_CAP.dodge * 100);
                     rtn = ske;
                     break;
                 }
@@ -2337,6 +2349,7 @@ var BattleUnit = cc.Class.extend({
      */
     hasPhysicCrit: function() {
         var rtn = 0;
+        var gem = 0;
         var acts = this.actions;
         if (acts.length == 0)
         {
@@ -2352,10 +2365,13 @@ var BattleUnit = cc.Class.extend({
                 var ske = sk.effects[j];
                 if (ske.isactive && ske.buffStatus == SKILLEFFECT_PHYSICCRIT)
                 {
-                    rtn += ske.buffEffVal;
+                    // J170: tách phần cộng từ ĐÁ để chặn trần, phần từ kỹ năng cộng nguyên.
+                    if (this.isGemAction(act)) gem += ske.buffEffVal;
+                    else rtn += ske.buffEffVal;
                 }
             }
         }
+        if (gem > 0) rtn += Math.min(gem, Hero.GEM_CAP.crit);
 
         if (this.hasBuffLimit())
         {
@@ -2367,6 +2383,7 @@ var BattleUnit = cc.Class.extend({
 
     hasMagicCrit: function() {
         var rtn = 0;
+        var gem = 0;
         var acts = this.actions;
         if (acts.length == 0)
         {
@@ -2382,10 +2399,13 @@ var BattleUnit = cc.Class.extend({
                 var ske = sk.effects[j];
                 if (ske.isactive && ske.buffStatus == SKILLEFFECT_MAGICCRIT)
                 {
-                    rtn += ske.buffEffVal;
+                    // J170: tách phần cộng từ ĐÁ để chặn trần, phần từ kỹ năng cộng nguyên.
+                    if (this.isGemAction(act)) gem += ske.buffEffVal;
+                    else rtn += ske.buffEffVal;
                 }
             }
         }
+        if (gem > 0) rtn += Math.min(gem, Hero.GEM_CAP.crit);
 
         if (this.hasBuffLimit())
         {

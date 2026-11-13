@@ -348,6 +348,11 @@ var FightLayer = cc.Layer.extend({
             || MAINSCENE.currentViewStatus == MAINSCENE.NINJA_VIEW)
         {
             // 自动战斗按钮
+            // Ải tiếp / Auto ải: bật lại Auto tung skill nếu trận trước đang bật (chỉ đường chuỗi ải).
+            if (typeof NextStage !== "undefined" && NextStage.keepAutoSkill && !this.lock) {
+                NextStage.keepAutoSkill = false;
+                BattleManager.shared().ai.autoFight(true);
+            }
             var res = UiFightRes.button_autocombat_up;
             if (BattleManager.shared().ai.isAutoFightOpen())
             {
@@ -479,6 +484,7 @@ var FightLayer = cc.Layer.extend({
      * 游戏暂停
      */
     onPause: function() {
+        NextStage.fail();   // tạm dừng/thoát = dừng Auto ải
         BattleManager.shared().pauseProcess();
         this.pause();
         this.unschedule(this.render);
@@ -768,6 +774,7 @@ var FightLayer = cc.Layer.extend({
                     var str = LANSTR["error_" + errorcode];
                     if (errorcode == -1)
                         str = LANSTR.errorServer;
+                    NextStage.fail();
                     NumUnit.confirm(str, function() {
                         Loading.loadRes(res_main, function() {
                             cc.director.runScene(new MainScene());

@@ -156,8 +156,9 @@ var Hero = cc.Class.extend({
             var skill_id = data["secret_" + i + "_id"];
             if (skill_id > 0)
             {
-                var skill = { cfg: Hero.resolveTacticSkillConfig(skill_id), level: data["secret_" + i + "_lv"] };
-                this._tacticSkills.push(skill);
+                // J170: config thiếu ⇒ bỏ qua bí kíp đó thay vì ném lỗi (xem resolveTacticSkillConfig).
+                var cfg = Hero.resolveTacticSkillConfig(skill_id);
+                if (cfg) this._tacticSkills.push({cfg: cfg, level: data["secret_" + i + "_lv"]});
             }
         }
 
@@ -1096,7 +1097,12 @@ Hero.HERO_NONE = 0;         //未获得
  */
 Hero.applyFoeGems = function(hero, rec) {
     var gems = [];
-    for (var i = 1; i <= 6; i++) if (rec['gem_' + i + '_id'] > 0 && rec['gem_' + i + '_lv'] > 0) gems.push({ cfg: Hero.resolveTacticSkillConfig(rec['gem_' + i + '_id']), level: rec['gem_' + i + '_lv'] });
+    for (var i = 1; i <= 6; i++) if (rec['gem_' + i + '_id'] > 0 && rec['gem_' + i + '_lv'] > 0) {
+        // J170: config thiếu (máy chưa cập nhật nóng) ⇒ BỎ QUA viên đó, không chèn `cfg: null`.
+        var cfg = Hero.resolveTacticSkillConfig(rec['gem_' + i + '_id']);
+        if (!cfg) continue;
+        gems.push({cfg: cfg, level: rec['gem_' + i + '_lv']});
+    }
     if (!gems.length) return;
     var t = hero._tacticSkills, at = t.length;
     for (var j = 0; j < t.length; j++) if (t[j].isNinjaTool) { at = j; break; }
@@ -1116,17 +1122,20 @@ Hero.heroLimit1 = [10010,10020,10030,10040,10050,10070,10080,10100,10130,10180,1
 Hero.heroLimit2 = [10060,10090,10170,10190,10240,10260,10430,10440,10450,10480,10490,10500,10510,10530,10600,10630,10670,10680,10690,10770,10820,10830] //仅限其他忍村
 Hero.heroLimit3 = [10110,10120,10140,10150,10160,10280,10290,10310,10320,10330,10340,10350,10360,10370,10380,10520,10560,10570,10590,10660,10700,10710,10720,10730,10780,10800] // 仅限晓和其他组织
 
-/** Resolve database equipment IDs and legacy replay skill IDs to the same secret buff. */
+/** Resolve database equipment IDs and legacy replay skill IDs to the same secret buff.
+ *  J170: config thiếu (máy chưa cập nhật nóng mà server đã bật đá mới) ⇒ trả null để nơi gọi BỎ QUA,
+ *  không ném lỗi làm chết màn Ngọc / trận. */
 Hero.resolveTacticSkillConfig = function(id) {
     var equipment = Config.equip[id];
     // Secret equipment IDs can collide with unrelated combat skill IDs.
     var config = equipment && (equipment.type == 2 || equipment.type == 3) ? Config.skill[equipment.skill] : Config.skill[id];
-    if (!config) throw new Error("Invalid secret skill configuration: " + id);
-    return config;
+    return config || null;
 };
 
-/** Value only the gem bonuses on the unbuffed hero sheet; never mutate combat stats. */
-Hero.getGemStatPower = function(hero) {
+/** J170: trần TỔNG tỉ lệ cộng từ ĐÁ (không cắt kỹ năng) — khớp `work/server/secrets_store.js GEM_CAP`. */
+Hero.GEM_CAP = {crit: 0.4, dodge: 0.4, vampire: 0.3};
+/** id skill của trang bị NGỌC (type 3), dựng lại khi Config.equip đổi (balance patch). */
+Hero.gemSkillIds = function() {
     if (Hero._gemEquipSource !== Config.equip) {
         Hero._gemEquipSource = Config.equip;
         Hero._gemSkillIds = {};
@@ -1135,24 +1144,41 @@ Hero.getGemStatPower = function(hero) {
             if (equip && equip.type == 3) Hero._gemSkillIds[equip.skill] = true;
         }
     }
+    return Hero._gemSkillIds;
+};
+/** cfg này có phải kỹ năng của NGỌC không — BattleUnit dùng để áp trần riêng cho phần cộng từ đá. */
+Hero.isGemSkillConfig = function(cfg) {
+    return !!(cfg && cfg.id !== undefined && Hero.gemSkillIds()[cfg.id]);
+};
+
+/** Value only the gem bonuses on the unbuffed hero sheet; never mutate combat stats. */
+Hero.getGemStatPower = function(hero) {
+    Hero.gemSkillIds();
     var fields = {3: 'maxhp', 4: 'magicDmg', 7: 'physicDmg', 8: 'physicDef', 9: 'magicDef'};
-    var weights = {maxhp: 0.1, magicDmg: 0.6, physicDmg: 0.6, physicDef: 0.3, magicDef: 0.3};
+    // J170: 59/60 = bạo kích — cộng dồn tỉ lệ (không nhân), có trần `Hero.GEM_CAP.crit`; khớp
+    // `hero_snapshot.gemStatPower` phía server để chiến lực 2 bên bằng nhau.
+    var rateFields = {59: 'physicCirt', 60: 'magicCirt'};
+    var weights = {maxhp: 0.1, magicDmg: 0.6, physicDmg: 0.6, physicDef: 0.3, magicDef: 0.3, physicCirt: 25, magicCirt: 25};
     var values = {}, key;
     for (key in weights) values[key] = hero[key];
+    var critGain = {physicCirt: 0, magicCirt: 0};
     var tactics = hero._tacticSkills || [];
     for (var i = 0; i < tactics.length; i++) {
         var tactic = tactics[i], cfg = tactic.cfg;
         if (tactic.isNinjaTool || !cfg || !Hero._gemSkillIds[cfg.id]) continue;
         for (var j = 1; j <= 3; j++) {
             var prefix = 'var_' + j + '_';
-            var field = fields[cfg.getValByKey(prefix + 'effect')];
-            if (!field || (field == 'maxhp' && hero.config && hero.config.id == 15281)) continue;
+            var effect = cfg.getValByKey(prefix + 'effect');
             // Match BattleUnit.addPassiveActionByList, including linear level growth.
             var amount = cfg.getValByKey(prefix + 'base') + (tactic.level - 1) * cfg.getValByKey(prefix + 'inc');
+            if (rateFields[effect]) { critGain[rateFields[effect]] += amount; continue; }
+            var field = fields[effect];
+            if (!field || (field == 'maxhp' && hero.config && hero.config.id == 15281)) continue;
             if (cfg.getValByKey(prefix + 'type') == 0) values[field] += amount;
             else values[field] *= 1 + amount;
         }
     }
+    for (key in critGain) if (critGain[key]) values[key] += Math.min(critGain[key], Hero.GEM_CAP.crit);
     var power = 0;
     for (key in weights) power += (values[key] - hero[key]) * weights[key];
     return power;

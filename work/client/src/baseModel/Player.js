@@ -689,10 +689,15 @@ var Player = cc.Class.extend({
             var gg = groups[String(hero.config.id)];
             hero._tacticSkills = [];
             if (gg) {
-                for (var j = 0; j < gg.tactics.length; j++)
-                    hero._tacticSkills.push({cfg: Config.skill[gg.tactics[j].equipData.skill], level: gg.tactics[j].level});
-                for (var j2 = 0; j2 < gg.gems.length; j2++)
-                    hero._tacticSkills.push({cfg: Config.skill[gg.gems[j2].equipData.skill], level: gg.gems[j2].level});
+                // J170: thiếu `Config.skill[...]` (máy chưa cập nhật nóng) ⇒ BỎ QUA, không đẩy `cfg` undefined.
+                for (var j = 0; j < gg.tactics.length; j++) {
+                    var tcfg = Config.skill[gg.tactics[j].equipData.skill];
+                    if (tcfg) hero._tacticSkills.push({cfg: tcfg, level: gg.tactics[j].level});
+                }
+                for (var j2 = 0; j2 < gg.gems.length; j2++) {
+                    var gcfg = Config.skill[gg.gems[j2].equipData.skill];
+                    if (gcfg) hero._tacticSkills.push({cfg: gcfg, level: gg.gems[j2].level});
+                }
             }
             hero.updateNinjaToolTactics();
         }
