@@ -184,6 +184,10 @@ var UpgradeView = BaseLayer.extend({
                 // img_exp.tag = data.id). Trước đây chỉ ô sách ĐẦU có listener và vùng bấm tính theo
                 // offset (index-1)*120 nên bấm ô sách thứ 2/3 không có gì xảy ra (#106).
                 var target = event.getCurrentTarget();
+                // Kiểm điểm chạm nằm TRONG ô sách (trước đây chạm bất kỳ đâu cũng dùng sách).
+                var lp = target.convertToNodeSpace(touch.getLocation());
+                if (!cc.rectContainsPoint(cc.rect(0, 0, target.width, target.height), lp))
+                    return false;
                 var id = parseInt(target.tag);
                 if (!id || !_this.expBookNum[id])
                     return false;
@@ -473,35 +477,95 @@ var UpgradeView = BaseLayer.extend({
             }
         }
 
-        var exp_need = this._hero.maxExp - this._hero.exp;
-        for(var i = 1; i <= gamePlayer.team_lv - this._hero.level; i++)
-        {
-            var level = this._hero.level + i
-            exp_need += Config.heroLevel[level].upg_exp;
-        }
-
-        for(var id in Config.expItem) {
-            var addExp = Config.expItem[id].add_exp
-            var num = gamePlayer.findItemNum(id)
-            if(num > 0)
-            {
-                var needNum = Math.ceil(exp_need / addExp)
-
-                if(needNum < num)
-                {
-                    exp_need = exp_need - needNum * addExp;
-                    Netty.shared().sendPackage(SVRCMD.UseItem, [Number(id), this._hero.id, needNum]);
-                    break
-                }
-                else
-                {
-                    exp_need = exp_need - num * addExp;
-                    Netty.shared().sendPackage(SVRCMD.UseItem, [Number(id), this._hero.id, num]);
-                }
+        // Chọn CẤP ĐÍCH bằng QtyPicker: từ cấp hiện tại + 1 tới cấp tối đa đạt được bằng tổng sách đang có.
+        var self = this;
+        var hero = this._hero;
+        var cap = Math.max(parseInt(ConfigGlobalVar.HERO_UPGRADE_LIMIT) || 0, gamePlayer.team_lv);
+        var books = [];
+        var totalExp = 0;
+        for (var id in Config.expItem) {
+            var cnt = gamePlayer.findItemNum(id);
+            if (cnt > 0) {
+                books.push({ id: Number(id), add: Config.expItem[id].add_exp, num: cnt, name: Config.expItem[id].name });
+                totalExp += Config.expItem[id].add_exp * cnt;
             }
         }
+        if (books.length <= 0) {
+            NumUnit.prompts(LANSTR.UpgradeView_noexpbook || "Đã hết sách EXP");
+            return;
+        }
+        books.sort(function(a, b) { return b.add - a.add; });   // sách lớn trước
 
-        this.useOneLevelUpdate = true
+        // Exp cần để ninja lên ĐÚNG cấp lv (exp dư về 0 ở cấp đó).
+        function expToLevel(lv) {
+            var need = hero.maxExp - hero.exp;
+            for (var l = hero.level + 1; l < lv; l++)
+                need += Config.heroLevel[l].upg_exp;
+            return need;
+        }
+        var maxLv = hero.level;
+        while (maxLv < cap && Config.heroLevel[maxLv + 1] && expToLevel(maxLv + 1) <= totalExp)
+            maxLv++;
+
+        function addTo(out, b, n) {
+            for (var k = 0; k < out.length; k++) {
+                if (out[k].id == b.id) { out[k].n += n; return; }
+            }
+            out.push({ id: b.id, n: n, name: b.name });
+        }
+        function usedOf(out, b) {
+            for (var k = 0; k < out.length; k++) if (out[k].id == b.id) return out[k].n;
+            return 0;
+        }
+        // Phân bổ sách cho cấp đích: sách lớn trước theo floor, phần dư bù bằng sách NHỎ nhất đủ.
+        function plan(lv) {
+            var need = expToLevel(lv);
+            var out = [];
+            var i, left, take;
+            for (i = 0; i < books.length && need > 0; i++) {
+                var n = Math.min(books[i].num, Math.floor(need / books[i].add));
+                if (n > 0) {
+                    addTo(out, books[i], n);
+                    need -= n * books[i].add;
+                }
+            }
+            // Dư: 1 cuốn của sách nhỏ nhất còn lại mà đủ phủ phần dư.
+            for (i = books.length - 1; i >= 0 && need > 0; i--) {
+                if (books[i].num - usedOf(out, books[i]) > 0 && books[i].add >= need) {
+                    addTo(out, books[i], 1);
+                    need = 0;
+                }
+            }
+            // Không có 1 cuốn đủ: thêm nhiều cuốn từ sách nhỏ nhất còn lại.
+            for (i = books.length - 1; i >= 0 && need > 0; i--) {
+                left = books[i].num - usedOf(out, books[i]);
+                take = Math.min(left, Math.ceil(need / books[i].add));
+                if (take > 0) {
+                    addTo(out, books[i], take);
+                    need -= take * books[i].add;
+                }
+            }
+            return out;
+        }
+
+        QtyPicker.open({
+            title: "Tăng Cấp Nhanh",
+            min: hero.level + 1,
+            max: maxLv,
+            value: maxLv,
+            emptyMsg: "Không đủ sách EXP để lên cấp tiếp theo",
+            preview: function(lv) {
+                var p = plan(lv), parts = [];
+                for (var i = 0; i < p.length; i++) parts.push(p[i].n + "x " + p[i].name);
+                return "Lên Lv " + lv + " — dùng " + parts.join(", ");
+            },
+            onConfirm: function(lv) {
+                var p = plan(lv);
+                for (var i = 0; i < p.length; i++)
+                    Netty.shared().sendPackage(SVRCMD.UseItem, [p[i].id, self._hero.id, p[i].n]);
+                self.useOneLevelUpdate = true;
+            }
+        });
     },
 
     updateUi: function()

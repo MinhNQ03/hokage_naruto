@@ -132,6 +132,16 @@ var BALANCE_PATCH = {
                 "discount_info": "0",
                 "name": "公会商人",
                 "sort": 0
+            },
+            {
+                "id": 59,
+                "shop_type": 7,
+                "box_id": 70077,
+                "price_type": 13,
+                "price": 400,
+                "discount_info": "0",
+                "name": "影之商人",
+                "sort": 0
             }
         ],
         "box_drop": [
@@ -165,6 +175,14 @@ var BALANCE_PATCH = {
                 "type": 2,
                 "item_id": 40603,
                 "amount": 1,
+                "weight": 1
+            },
+            {
+                "id": 75631,
+                "box_id": 70077,
+                "type": 6,
+                "item_id": 20460,
+                "amount": 4,
                 "weight": 1
             }
         ],

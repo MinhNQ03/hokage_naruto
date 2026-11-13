@@ -144,16 +144,25 @@ module.exports = {
     const lv = Math.max(h[key] || 0, pair ? (h[pair] || 0) : 0);
     if (lv <= 0) return E.skillLocked();
     const cap = skillRules.cap(h, sk);
-    if (lv >= cap) return E.skillMax();
-    regen();
-    if (pts().left <= 0) return E.noSkillPoint();
-    const cost = price[lv + ":" + sk.quality] || 0;
-    const fail = S.charge(1, cost);
-    if (fail) return fail;
-    if (pts().left >= maxPoints()) pts().last = S.NOW();
-    pts().left -= 1;
-    h[key] = lv + 1;
+    // params[2] = số cấp muốn nâng (client cũ không gửi ⇒ 1), kẹp 1..200. Lặp TỪNG cấp với đủ kiểm;
+    // dừng ở cấp đầu không đủ điều kiện (cap / điểm / vàng); chưa nâng được cấp nào ⇒ lỗi y như bản cũ.
+    const want = Math.min(200, Math.max(1, Math.floor(Number(params[2])) || 1));
+    let cur = lv, done = 0, failure = null;
+    for (; done < want; ) {
+      if (cur >= cap) { failure = E.skillMax(); break; }
+      regen();
+      if (pts().left <= 0) { failure = E.noSkillPoint(); break; }
+      const cost = price[cur + ":" + sk.quality] || 0;
+      const fail = S.charge(1, cost);
+      if (fail) { failure = fail; break; }
+      if (pts().left >= maxPoints()) pts().last = S.NOW();
+      pts().left -= 1;
+      cur += 1;
+      done += 1;
+    }
+    if (!done) return failure;
+    h[key] = cur;
     S.pushHero(h.hero_id);
-    return { leftCount: pts().left, skillLv: h[key] };
+    return { leftCount: pts().left, skillLv: h[key], upgraded: done };
   },
 };

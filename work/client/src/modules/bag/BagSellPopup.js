@@ -74,6 +74,13 @@ var BagSellPopupLayer = BaseLayer.extend({
         max_btn.setPosition(312, num_floor.y);
         NumUnit.initLabelWithStrParser(max_btn.width/2, max_btn.height/2, max_btn, LANSTR.BagSellPopupLayer_max, null, null, null, 0, 0, null, null, gameColor.btn_blue);
 
+        // Thanh kéo chọn số lượng bán (đồng bộ với −/+/Max)
+        var selfp = this;
+        this._slider = NumUnit.createQtySlider(this._bg, this._bg.width/2, num_floor.y - 47, this._bg.width - 100, 1, Math.max(1, obj.amount), this._sell_num, function(n) {
+            selfp._sell_num = n;
+            selfp.refreshSell(true);
+        });
+
         // 出售数量
         this._sell_num_txt = NumUnit.initLabel(142, num_floor.y, this._bg, 26, this._sell_num + "/" + obj.amount);
 
@@ -136,14 +143,19 @@ var BagSellPopupLayer = BaseLayer.extend({
         }
     },
 
+    refreshSell : function (fromSlider) {
+        this._sell_num_txt.setString(this._sell_num + "/" + this._obj.amount);
+        this._getPrice.setString(this._obj.config.sell_price * this._sell_num);
+        if (!fromSlider && this._slider)
+            this._slider.setValue(this._sell_num);
+    },
+
     onMinusFrame : function () {
         if(this._sell_num <= 1)
             return;
         cc.log("减少");
         this._sell_num--;
-        this._sell_num_txt.setString(this._sell_num + "/" + this._obj.amount);
-
-        this._getPrice.setString(this._obj.config.sell_price * this._sell_num);
+        this.refreshSell();
     },
 
     onAddFrame : function () {
@@ -151,9 +163,7 @@ var BagSellPopupLayer = BaseLayer.extend({
             return;
         cc.log("增加");
         this._sell_num++;
-        this._sell_num_txt.setString(this._sell_num + "/" + this._obj.amount);
-
-        this._getPrice.setString(this._obj.config.sell_price * this._sell_num);
+        this.refreshSell();
     },
 
     onMaxFrame : function () {
@@ -161,9 +171,7 @@ var BagSellPopupLayer = BaseLayer.extend({
             return;
         cc.log("加到最大");
         this._sell_num = this._obj.amount;
-        this._sell_num_txt.setString(this._sell_num + "/" + this._obj.amount);
-
-        this._getPrice.setString(this._obj.config.sell_price * this._sell_num);
+        this.refreshSell();
     },
 
     onCloseFrame : function () {

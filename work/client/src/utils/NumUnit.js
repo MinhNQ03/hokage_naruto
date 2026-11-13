@@ -1695,3 +1695,147 @@ NumUnit.getNumberStr = function(num){
     }
 
 };
+
+
+/**
+ * Thanh kéo chọn số nguyên [min, max] tự dựng bằng scale9 (dự án không có ccui.Slider/ControlSlider).
+ * Chạm/kéo TRONG vùng track (kiểm điểm chạm) đổi giá trị; onChange(n) gọi mỗi khi đổi (kể cả setValue
+ * từ ngoài thì KHÔNG gọi onChange). Trả về {node, getValue, setValue, setRange}.
+ */
+NumUnit.createQtySlider = function(parent, xx, yy, width, min, max, value, onChange) {
+    var H = 16;
+    var track = NumUnit.initScale9Sprite(xx, yy, width, H, parent, 2);
+    var fill = NumUnit.initScale9Sprite(0, H / 2, 24, H - 4, track, 3, 0, 0, 0.5);
+    fill.setPositionX(2);
+    var knob = NumUnit.initScale9Sprite(0, H / 2, 28, 36, track, 1, 2);
+    var st = { min: min, max: max, value: value };
+
+    function clampV(n) {
+        n = Math.round(n);
+        if (n < st.min) n = st.min;
+        if (n > st.max) n = st.max;
+        return n;
+    }
+    function refresh() {
+        var ratio = st.max > st.min ? (st.value - st.min) / (st.max - st.min) : 1;
+        var px = ratio * width;
+        knob.setPosition(px, H / 2);
+        fill.setContentSize(cc.size(Math.max(4, px - 2), H - 4));
+    }
+    function setFromTouch(touch) {
+        var p = track.convertToNodeSpace(touch.getLocation());
+        var ratio = Math.max(0, Math.min(1, p.x / width));
+        var n = clampV(st.min + ratio * (st.max - st.min));
+        if (n != st.value) {
+            st.value = n;
+            refresh();
+            if (onChange) onChange(n);
+        }
+    }
+
+    cc.eventManager.addListener(cc.EventListener.create({
+        event: cc.EventListener.TOUCH_ONE_BY_ONE,
+        swallowTouches: true,
+        onTouchBegan: function(touch, event) {
+            var target = event.getCurrentTarget();
+            var p = target.convertToNodeSpace(touch.getLocation());
+            // Vùng chạm: track + đệm 30px trên/dưới (nút kéo cao 46) + 20px hai đầu.
+            if (!cc.rectContainsPoint(cc.rect(-20, -30, width + 40, H + 60), p))
+                return false;
+            setFromTouch(touch);
+            return true;
+        },
+        onTouchMoved: function(touch) {
+            setFromTouch(touch);
+        }
+    }), track);
+
+    refresh();
+    return {
+        node: track,
+        getValue: function() { return st.value; },
+        setValue: function(n) { st.value = clampV(n); refresh(); },
+        setRange: function(a, b) { st.min = a; st.max = b; st.value = clampV(st.value); refresh(); }
+    };
+};
+
+/**
+ * Popup chọn số lượng: thanh kéo + −/+/Max + Xác nhận.
+ * opts: {title, min, max, value (mặc định max), preview: function(n) -> chuỗi, confirmText,
+ *        emptyMsg (toast khi max < min), onConfirm: function(n)}
+ * Mở bằng QtyPicker.open(opts) — max < min ⇒ không mở, toast emptyMsg.
+ */
+// NumUnit.js nạp TRƯỚC BaseLayer.js ⇒ chỉ dựng lớp khi mở lần đầu.
+NumUnit._makeQtyPickerClass = function() { return BaseLayer.extend({
+    ctor: function(opts) {
+        this._super();
+        this._opts = opts;
+        this._min = opts.min;
+        this._max = opts.max;
+        this._n = (opts.value === undefined) ? opts.max : Math.max(opts.min, Math.min(opts.max, opts.value));
+        this._build();
+    },
+
+    _build: function() {
+        var self = this;
+        var size = cc.director.getWinSize();
+        var bg = this._bg = NumUnit.initImage(size.width / 2, size.height / 2 - 30, resPlist.board_explain, this);
+        var w = bg.width, h = bg.height;
+        var o = this._opts;
+
+        NumUnit.initBtnClose(bg.x + w / 2 - 10, bg.y + h / 2 - 10, this, this.onClose, 1);
+        NumUnit.initLabel(w / 2, h - 55, bg, 30, o.title || "", gameColor.gold);
+        this._preview = NumUnit.initLabel(w / 2, h - 135, bg, 24, "", cc.color.WHITE, null, w - 60);
+        this._preview.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+        this._numTxt = NumUnit.initLabel(w / 2, h - 215, bg, 28, "", gameColor.sky);
+
+        this._slider = NumUnit.createQtySlider(bg, w / 2, h - 275, w - 100, this._min, this._max, this._n, function(n) {
+            self._setN(n);
+        });
+
+        var minus = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, function() { self._setN(self._n - 1, true); }, this);
+        minus.setPosition(w / 2 - 130, h - 345);
+        NumUnit.initLabel(minus.width / 2, minus.height / 2, minus, 34, "-", cc.color.WHITE);
+        var add = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, function() { self._setN(self._n + 1, true); }, this);
+        add.setPosition(w / 2 - 30, h - 345);
+        NumUnit.initLabel(add.width / 2, add.height / 2, add, 34, "+", cc.color.WHITE);
+        var mx = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, function() { self._setN(self._max, true); }, this);
+        mx.setPosition(w / 2 + 90, h - 345);
+        NumUnit.initLabel(mx.width / 2, mx.height / 2, mx, 26, "Max", cc.color.WHITE);
+
+        var ok = new cc.MenuItemImage(UiRes.button_big_up, UiRes.button_big_down, function() {
+            var n = self._n;
+            self.onClose();
+            if (o.onConfirm) o.onConfirm(n);
+        }, this);
+        ok.setPosition(w / 2, 55);
+        NumUnit.initLabelYellow(ok.width / 2, ok.height / 2, ok, 30, o.confirmText || "Xác nhận");
+
+        var menu = cc.Menu.create(minus, add, mx, ok);
+        menu.setPosition(0, 0);
+        bg.addChild(menu);
+        this._setN(this._n, true);
+    },
+
+    _setN: function(n, syncSlider) {
+        n = Math.max(this._min, Math.min(this._max, Math.round(n)));
+        this._n = n;
+        if (syncSlider) this._slider.setValue(n);
+        this._numTxt.setString(n + " / " + this._max);
+        this._preview.setString(this._opts.preview ? this._opts.preview(n) : "");
+    },
+
+    getValue: function() { return this._n; }
+}); };
+
+var QtyPicker = {};
+QtyPicker.open = function(opts) {
+    if (opts.max < opts.min) {
+        NumUnit.prompts(opts.emptyMsg || "Không đủ điều kiện");
+        return null;
+    }
+    if (!NumUnit._qtyPickerCls) NumUnit._qtyPickerCls = NumUnit._makeQtyPickerClass();
+    var layer = new NumUnit._qtyPickerCls(opts);
+    cc.director.getRunningScene().addChild(layer, 20000);
+    return layer;
+};

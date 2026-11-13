@@ -157,6 +157,104 @@ var SkillItem = cc.Layer.extend({
                 up_gold.color = cc.color.WHITE;
         }, this);
 
+        // Gửi nâng kỹ năng n cấp (n = 1 cho nút +) và xử lý phản hồi (server mới nhận tham số 3 = số cấp).
+        var sendUpgrade = function (n) {
+        // 技能升级侦听
+        EventDispatcher.shared().addListener(SVRCMD.UpgradeSkill, function (cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(Delgate.delgate_SkillItem, SVRCMD.UpgradeSkill);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if(errorcode) {
+                return;
+            }
+
+            self._skill.setLevel(data.data["skillLv"]);
+            intro_level.setString("Lv." + self._skill.getLevel());
+            self.updateUpBtn();
+
+            self._skill_gold = self._skill.getUpGold();
+            up_gold.setString(self._skill_gold);
+            if(gamePlayer.gold < self._skill_gold)
+                up_gold.color = cc.color.RED;
+            else
+                up_gold.color = cc.color.WHITE;
+
+            img_gold.x = up_gold.x - up_gold.width/ 4 - 30;
+
+            gamePlayer.skillPoint = data.data["leftCount"];
+            self.onEffectUp();
+            self.moveNum();
+
+            EventDispatcher.shared().dispatchEvent(EventConst.updateSkill);
+            EventDispatcher.shared().dispatchEvent(EventConst.updateHero);
+        }, Delgate.delgate_SkillItem);
+
+        Loading.add();
+        if (n > 1)
+            Netty.shared().sendPackage(SVRCMD.UpgradeSkill, [self._hero.id, self.getUpdateSkillId(), n]);
+        else
+            Netty.shared().sendPackage(SVRCMD.UpgradeSkill, [self._hero.id, self.getUpdateSkillId()]);
+        };
+
+        // Cấp tối đa (đích) theo đúng các luật trần của nút +: max_level + cấp ninja theo phẩm chất.
+        var maxTargetLevel = function () {
+            var q = self._skill.config.quality;
+            var cap = 100000;
+            var mx = Number(self._skill.config.max_level) || 0;
+            if (mx > 0) cap = Math.min(cap, mx);
+            if (q == 1 || q == 2) cap = Math.min(cap, self._hero.level);
+            else if (q == 3) cap = Math.min(cap, self._hero.level - 20);
+            else if (q == 4) cap = Math.min(cap, self._hero.level - 40);
+            return cap;
+        };
+
+        // Nút "Tăng nhanh": chọn số cấp 1..N (N theo điểm kỹ năng, trần cấp, vàng cộng dồn).
+        var quickBtn = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, function () {
+            var lv0 = self._skill.getLevel();
+            var byCap = maxTargetLevel() - lv0;
+            var n = Math.min(gamePlayer.skillPoint, byCap);
+            var gold = 0, byGold = 0, i, row;
+            for (i = 0; i < n; i++) {
+                row = Config.skillLevel[lv0 + i];
+                if (!row || !row[self._skill.config.quality]) break;
+                var pr = row[self._skill.config.quality].price;
+                if (gold + pr > gamePlayer.gold) break;
+                gold += pr;
+                byGold++;
+            }
+            if (gamePlayer.skillPoint <= 0) {
+                NumUnit.prompts(LANSTR.SkillItem_skillpoint);
+                self.buySkill();
+                return;
+            }
+            if (byCap <= 0) {
+                NumUnit.prompts("Kỹ năng đã đạt cấp tối đa hiện tại");
+                return;
+            }
+            if (byGold <= 0) {
+                NumUnit.prompts(LANSTR.SkillItem_goldbuzu);
+                self.buyGold();
+                return;
+            }
+            QtyPicker.open({
+                title: "Tăng nhanh kỹ năng",
+                min: 1,
+                max: byGold,
+                value: byGold,
+                preview: function (k) {
+                    var g = 0;
+                    for (var j = 0; j < k; j++)
+                        g += Config.skillLevel[lv0 + j][self._skill.config.quality].price;
+                    return "Lên Lv " + (lv0 + k) + " — tốn " + g + " vàng, " + k + " điểm";
+                },
+                onConfirm: function (k) {
+                    sendUpgrade(k);
+                }
+            });
+        }, this);
+        quickBtn.setScale(0.6);
+        NumUnit.initLabel(quickBtn.width / 2, quickBtn.height / 2, quickBtn, 22, "Tăng nhanh", cc.color.WHITE);
+
         // 技能升级按钮
         var upBtn = new cc.MenuItemImage(resPlist.button_skill_add_up, resPlist.button_skill_add_down, function () {
 
@@ -199,42 +297,13 @@ var SkillItem = cc.Layer.extend({
             }
 
 
-            // 技能升级侦听
-            EventDispatcher.shared().addListener(SVRCMD.UpgradeSkill, function (cmd, data) {
-                EventDispatcher.shared().removeListenerByDelgate(Delgate.delgate_SkillItem, SVRCMD.UpgradeSkill);
-                Loading.remove();
-                var errorcode = pkgReader.getPkgError(data);
-                if(errorcode) {
-                    return;
-                }
-
-                self._skill.setLevel(data.data["skillLv"]);
-                intro_level.setString("Lv." + self._skill.getLevel());
-                self.updateUpBtn();
-
-                self._skill_gold = self._skill.getUpGold();
-                up_gold.setString(self._skill_gold);
-                if(gamePlayer.gold < self._skill_gold)
-                    up_gold.color = cc.color.RED;
-                else
-                    up_gold.color = cc.color.WHITE;
-
-                img_gold.x = up_gold.x - up_gold.width/ 4 - 30;
-
-                gamePlayer.skillPoint = data.data["leftCount"];
-                self.onEffectUp();
-                self.moveNum();
-
-                EventDispatcher.shared().dispatchEvent(EventConst.updateSkill);
-                EventDispatcher.shared().dispatchEvent(EventConst.updateHero);
-            }, Delgate.delgate_SkillItem);
-
-            Loading.add();
-            Netty.shared().sendPackage(SVRCMD.UpgradeSkill, [self._hero.id, self.getUpdateSkillId()]);
+            sendUpgrade(1);
         }, this);
 
-        var menu = cc.Menu.create(upBtn);
+        var menu = cc.Menu.create(upBtn, quickBtn);
         menu.setPosition(this.skill_bg.width - 45, this.skill_bg.height - 40);
+        // Nút Tăng nhanh nằm hàng dưới (giữa chữ Lv và biểu tượng vàng) để không đè tên kỹ năng.
+        quickBtn.setPosition(208 - (this.skill_bg.width - 45), 24 - (this.skill_bg.height - 40));
         this.skill_bg.addChild(menu);
         this._upBtn = upBtn;
         this.updateUpBtn();
