@@ -37,6 +37,10 @@ var CommissionRewardView = BaseLayer.extend({
         defendImg.setScale(0.8);
         var defendReward = NumUnit.initLabel(hireReward.x, defendTxt.y, this, 30, this._obj.camp_gold, cc.color.WHITE, null, 0,0,0);
 
+        if(this._obj.hire_point > 0) {   // T182: điểm cống hiến guild đã nhận nhờ cho thuê
+            NumUnit.initLabel(bg.x, bg.y - 80, this, 26, "Cống hiến guild: +" + this._obj.hire_point, cc.color.GREEN);
+        }
+
         if((this._obj.hire_gold + this._obj.camp_gold) > this._max_gold) {
             var maxGoldString = cc.formatStr(LANSTR.CommissionRewardView_max, this._max_gold);
             NumUnit.initLabel(bg.x, defendReward.y - 60, this, 26, maxGoldString);

@@ -102,4 +102,4 @@ function load(force) {
 // Bảng đang chạy (đồng bộ): bản admin đã nạp, không có ⇒ mặc định.
 function current() { return cache || defaults(); }
 
-module.exports = { STATE_SERVER, STATE_NAME, TYPES, AMOUNT_MAX, defaults, validate, sanitize, readCfg, load, current };
+module.exports = { checkCell, STATE_SERVER, STATE_NAME, TYPES, AMOUNT_MAX, defaults, validate, sanitize, readCfg, load, current };

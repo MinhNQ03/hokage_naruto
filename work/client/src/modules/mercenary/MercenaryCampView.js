@@ -37,26 +37,18 @@ var MercenaryCampView = BaseLayer.extend({
             this._groupHires.push(playerHiresEx[i]);
         }
 
-        // 佣兵按先品质、后等级、最后id排列
+        // T182: sắp theo LỰC CHIẾN giảm dần (bản ghi cũ thiếu power: phẩm chất, cấp, id như trước)
         this._groupHires.sort(function(a, b) {
+            var pa = Number(a.power) || 0, pb = Number(b.power) || 0;
+            if(pa != pb)
+                return pb - pa;
             var hero1 = JSON.parse(a.hero);
             var hero2 = JSON.parse(b.hero);
-            if(hero1.quality < hero2.quality)
-                return 1;
-            else if(hero1.quality > hero2.quality)
-                return -1;
-            else {
-                if(a.hero_lv < b.hero_lv)
-                    return 1;
-                else if(a.hero_lv > b.hero_lv)
-                    return -1;
-                else {
-                    if(a.hero_id < b.hero_id)
-                        return -1;
-                    else
-                        return 1;
-                }
-            }
+            if(hero1.quality != hero2.quality)
+                return hero2.quality - hero1.quality;
+            if(a.hero_lv != b.hero_lv)
+                return b.hero_lv - a.hero_lv;
+            return a.hero_id - b.hero_id;
         });
 
         var vip_lv = gamePlayer.vip_lv;
@@ -83,6 +75,7 @@ var MercenaryCampView = BaseLayer.extend({
                     return;
                 }
                 _this._playerHires = data.data.hires;
+                window.HIRE_MIN_POWER = Number(data.data.min_power) || 0;   // T182
                 _this._dispatch_txt.setString(LANSTR.MercenaryCampView_yipaichu + _this._playerHires.length + "/" + this._hireLimit);
                 _this.init_myScroll();
             }, _this);

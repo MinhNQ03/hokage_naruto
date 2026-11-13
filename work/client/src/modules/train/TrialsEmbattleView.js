@@ -251,9 +251,11 @@ var TrialsEmbattleView = EmbattlePanel.extend({
             if (!heroData) continue;
             var configData = new FightHeroConfig(heroData);
             configData.costGold = data[i].cost_gold;
+            configData.hirePower = Number(data[i].power) || 0;   // T182
             configData.playerName = data[i].player_name;
             this._mercenaryHeroes.push(configData);
         }
+        this._mercenaryHeroes.sort(function(a, b) { return (b.hirePower || 0) - (a.hirePower || 0); });   // T182: lực chiến giảm dần
     },
 
     // 选择忍者

@@ -58,6 +58,8 @@ const NAV = [
       { id: "rankrewards", label: "Quà xếp hạng", icon: "gift" },
       // T178: bảng quà 30 cấp Battle Pass.
       { id: "bprewards", label: "Bảng quà Battle Pass", icon: "gift" },
+      // T183a: bảng quà Boss Guild.
+      { id: "guildboss", label: "Boss Guild", icon: "gift" },
     ],
   },
   {
@@ -110,6 +112,7 @@ const PAGE_TITLE = {
   // J159
   rankrewards: ["Quà xếp hạng", "Sửa quà theo mốc hạng của 8 chế độ (đẩy ngay cho người đang online)"],
   bprewards: ["Bảng quà Battle Pass", "Sửa quà 30 cấp × Thường/Cao cấp (đổi là game áp dụng ngay, ô đã nhận giữ nguyên)"],
+  guildboss: ["Boss Guild", "Sửa quà hạ boss theo bậc (mọi người / top 3 / kết liễu / exp+quỹ bang) và quà tuần theo hạng bang — số học ở Thông số server (guild_boss.*)"],
   battlepass: ["Quà Battle Pass", "Xem trạng thái Battle Pass và cấp tay có lý do"],
   setting: ["Thiết lập GM", "Tài khoản quản trị, mật khẩu và thông tin môi trường"],
   // T31 (#176)

@@ -83,8 +83,9 @@ var ChatShoutView = cc.Layer.extend({
             return;
         }
 
-        if(gamePlayer.vip_lv < 12) {
-            NumUnit.prompts("Cần đạt VIP 12 để hét loa Thế Giới!");
+        var needVip = Number((Config.goods2[ConfigGoods2.ID_SHOUT_BUY][0] || {}).need_vip_lv) || 12; // T181: cùng nguồn với dòng chữ "VIPn trở lên"
+        if(gamePlayer.vip_lv < needVip) {
+            NumUnit.prompts("Cần đạt VIP " + needVip + " để hét loa Thế Giới!");
             return;
         }
 

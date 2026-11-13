@@ -199,3 +199,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - T176/T178 (13/11): tháp mở rộng 298ec897, admin quà Battle Pass. Hotfix 1.0.7.24.
 T180: BXH UI — cắt lại tab/panel/frame_right/footer/row_* từ alpha mock_b (leaderboard_slice.py), căn lại toạ độ MainScene.js LeaderboardView, chữ dài tự thu; ảnh work/tools/reports/T180/
 T179: lịch sử Limited 2 bên + tên/vai + chia sẻ/xem lại qua GetChatFightData (limited_arena.js, pending_edits limdef, ArenaLimitedView, t179_limited_history.js)
+T181: chữ luật tự khớp server — rule_vars.js + RuleText.js (OVERRIDE qua getter LANSTR), sửa 7 LỆCH + KHỚP*; t181_rule_vars.js 23 PASS; click slot 7 ảnh reports/T181/click_*.jpg. Chờ hotfix client.

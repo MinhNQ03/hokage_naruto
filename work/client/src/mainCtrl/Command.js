@@ -201,6 +201,11 @@ var SVRCMD = {
     ExtendGroupBoss : "ExtendGroupBoss",    // 继承公会
 
     GetGroupHires : "GetGroupHires",        // 获取本公会所有佣兵列表
+    GuildBossInfo : "GuildBossInfo",        // T183b Boss Guild
+    GuildBossFight : "GuildBossFight",
+    GuildBossRally : "GuildBossRally",
+    GuildBossRank : "GuildBossRank",
+    GuildBossRewards : "GuildBossRewards",
     GetPlayerHires : "GetPlayerHires",      // 获取玩家自己的佣兵列表
     GetPlayerHireEx : "GetPlayerHireEx",    // 获取玩家自己佣兵信息列表
     SetHire : "SetHire",                    // 设置佣兵

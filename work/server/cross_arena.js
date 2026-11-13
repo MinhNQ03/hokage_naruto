@@ -916,6 +916,7 @@ async function dueAll(nowSec) {
 }
 
 module.exports = {
+  MAIL_HOUR, Q_BAN, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   receivePoint, due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,

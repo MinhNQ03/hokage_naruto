@@ -72,6 +72,11 @@ function apply(st, e) {
     if (lb.history.length > 20) lb.history.length = 20;
     return true;
   }
+  if (e.type === "hirepoint") {   // T182: điểm cống hiến Trại lính cho CHỦ lính (online áp ngay, offline lúc Login)
+    if (!st.attr) return false;
+    st.attr.group_point = (Number(st.attr.group_point) || 0) + (Number(e.amount) || 0);
+    return true;
+  }
   if (e.type === "rank") {
     if (e.key === "arena") { if (!st.arena) return false; st.arena.rank = Number(e.rank) || 0; return true; }
     if (e.key === "dark") { if (!(st.misc && st.misc.darkArena)) return false; st.misc.darkArena.rank = Number(e.rank) || 0; return true; }

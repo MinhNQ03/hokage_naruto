@@ -476,6 +476,8 @@ async function due(st, nowSec) {
   // đó không đánh trận nào thì không có thư). State vẫn đang trỏ đúng nhân vật.
   const cbJob = await require("./cs_boss").dailyMail(st, nowSec);
   if (cbJob) sent.push(cbJob);
+  // T183a: thư Boss Guild (hạ boss + hạng tuần) — một đường cho online/offline; thư không đổi `sent` của hạng.
+  await require("./guild_boss").dueMail(st, nowSec).catch((e) => console.log("[guild_boss] thư quà: " + e.message));
   return sent;
 }
 

@@ -265,6 +265,20 @@ var UnionView = BaseLayer.extend({
         menu.setPosition(0, 23);
         this._sprite.addChild(menu);
 
+        // T183b: Boss Guild (chỉ khi đã có bang — init_union chỉ chạy khi đã vào bang)
+        var boss_btn = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.toGuildBoss, this);
+        boss_btn.setPosition(this._bg.x - 52, this._bg.y + 125);
+        NumUnit.initLabelWithStrParser(boss_btn.width / 2, boss_btn.height / 2, boss_btn, "Boss Guild", null, null, null, null, null, null, null, gameColor.btn_yellow, 3);
+        var menu_boss = cc.Menu.create(boss_btn);
+        menu_boss.setPosition(0, 0);
+        this._sprite.addChild(menu_boss);
+        if (window.GuildBossAfter)     // vừa đánh xong: mở lại Boss Guild + bảng kết quả
+        {
+            var gbAfter = window.GuildBossAfter;
+            window.GuildBossAfter = null;
+            this.scheduleOnce(function() { GuildBossUtil.open(this, gbAfter); }, 0.1);
+        }
+
         //        // 当从公会战斗中出来直接进入
         //        if(MAINSCENE.currentViewStatus == MAINSCENE.WAR_VIEW) {
         //            this.toWar();
@@ -414,6 +428,11 @@ var UnionView = BaseLayer.extend({
         this._sprite.addChild(manage, 1);
     },
 
+    toGuildBoss: function() {
+        MAINSCENE.currentViewStatus = MAINSCENE.UINION_VIEW;
+        GuildBossUtil.open(this);
+    },
+
     toHireGround: function() {
         cc.log("佣兵营地");
 
@@ -453,6 +472,7 @@ var UnionView = BaseLayer.extend({
                 return;
             }
             playerHires = data.data.hires;
+            window.HIRE_MIN_POWER = Number(data.data.min_power) || 0;   // T182: ngưỡng lực chiến tối thiểu để cho thuê
             var layer = new MercenaryCampView(groupHires, playerHires, playerHiresEx);
             this._sprite.addChild(layer, 1);
         }, this);

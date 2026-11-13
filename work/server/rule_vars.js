@@ -1,0 +1,210 @@
+// T181 — BIẾN CHỮ LUẬT: một map phẳng {key: value} dựng từ đúng nguồn server đang chạy (TUNE, S.GV,
+// hằng module, server_state của admin, events). Client (mainCtrl/RuleText.js) thay {key} trong chữ
+// Quy tắc/Thể lệ ⇒ admin chỉnh tunable thì chữ đổi theo, không còn số chép cứng.
+// Hàm THUẦN: build() không ghi gì; gọi lại bao nhiêu lần cũng được (đọc cache trong RAM).
+// Luật: KHÔNG thêm khoá mà server không có nguồn thật. Mỗi khoá ghi nguồn bên cạnh.
+const S = require("./state");
+const TUNE = require("./tunables");
+
+const GV = () => S.GV || {};
+const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+// Phút từ giây, giữ 1 số lẻ nếu không tròn (600 → 10, 90 → 1.5).
+const minOf = (sec) => { const m = num(sec, 0) / 60; return Math.round(m * 10) / 10; };
+const hourOf = (sec) => { const h = num(sec, 0) / 3600; return Math.round(h * 10) / 10; };
+const thousands = (n) => String(Math.round(num(n, 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+const pct = (x) => Math.round(num(x, 0) * 10000) / 100;   // 0.04 → 4, 0.125 → 12.5
+const HIRE_EXAMPLE_POWER = 200000;                         // lực chiến mẫu trong chữ luật Trại lính
+
+// Bảng điểm Xu Kage/giờ theo hạng LSV 7v7 — đúng hourRate của cross_arena (admin `cross_7v7` ghi đè).
+function cs7PointTable(CA, RR) {
+  const rows = CA.rateRows("7v7");
+  const lines = [];
+  for (const r of rows) {
+    let pt = CA.hourRate("7v7", r.from);
+    if (typeof pt !== "number") pt = 0;
+    const label = r.from === r.to ? "Hạng " + r.from : "Hạng " + r.from + "~" + r.to;
+    lines.push(label + ": " + pt + " Xu Kage/giờ");
+  }
+  return lines.join("\n");
+}
+
+// Táo → Key Vàng: đọc event 400101 (conditions "1,10150,100"), admin sửa được ở lịch sự kiện.
+function appleExchange() {
+  let apples = 100, keys = 1;
+  try {
+    const ev = require("./activity_store").ALL.find((e) => Number(e.id) === 400101);
+    if (ev) {
+      const m = /(\d+),(\d+),(\d+)/.exec(String(ev.conditions || ""));
+      if (m) apples = Number(m[3]);
+      const rw = (ev.rewards || [])[0];
+      if (rw && Number(rw.amount) > 0) keys = Number(rw.amount);
+    }
+  } catch (e) { /* giữ mặc định */ }
+  return { apples, keys };
+}
+
+function build() {
+  const gv = GV();
+  const CA = require("./cross_arena");
+  const LA = require("./limited_arena");
+  const DA = require("./dark_arena");
+  const CB = require("./cs_boss");
+  const MS = require("./mineral_state");
+  const RR = require("./rank_rewards");
+  const ex = appleExchange();
+  const kind = (id) => CA.KINDS[id] || {};
+  const towerRows = Array.isArray(S.CONFIG && S.CONFIG.tower) ? S.CONFIG.tower.length : 35;
+  const tune = TUNE.snapshot();
+  let cycle = "tuần";
+  try { cycle = LA.cfg().cycle === "month" ? "tháng" : "tuần"; } catch (e) { /* mặc định tuần */ }
+  const v = {
+    // Đấu trường thường (tunables arena.*, side_effects RESET_HOUR)
+    reset_hour: num(require("./activity_store").RESET_HOUR, 5),
+    arena_daily: tune["arena.daily_fights"],
+    arena_cd_min: minOf(tune["arena.cd_seconds"]),
+    arena_mail_hour: tune["arena.mail_hour"],
+    // Lôi Đài (tunables dark_arena.* + hằng dark_arena.js)
+    dark_daily: tune["dark_arena.daily_fights"],
+    dark_cd_min: minOf(tune["dark_arena.cd_seconds"]),
+    dark_mail_hour: tune["dark_arena.mail_hour"],
+    dark_teams: DA.TEAMS,
+    dark_allow_from: DA.ALLOW_FROM,
+    dark_accrue_from: DA.ACCRUE_FROM,
+    dark_accrue_to: DA.ACCRUE_TO,
+    // Đấu trường Giới Hạn (hằng limited_arena.js + server_state limitedArenaCfg + event 400101)
+    limited_daily: LA.DAILY_FIGHTS,
+    limited_cd_min: minOf(LA.CD_SEC),
+    limited_team: LA.TEAM_SIZE,
+    limited_min_fights: num(LA.MIN_FIGHTS_FOR_MAIL, 3),
+    limited_cycle: cycle,
+    apples_per_key: ex.apples,
+    keys_per_exchange: ex.keys,
+    // LSV 1v1 / 7v7 (cross_arena.js)
+    cs_mail_hour: CA.MAIL_HOUR,
+    cs_arena_ban_q: num(CA.Q_BAN, 11),
+    cs1_daily: kind("1v1").daily,
+    cs1_cd_min: minOf(kind("1v1").cdSec),
+    cs7_teams: kind("7v7").teams,
+    cs7_daily: kind("7v7").daily,
+    cs7_cd_min: minOf(kind("7v7").cdSec),
+    cs_max_point: thousands(gv.CS_DARK_ARENA_MAX_POINT),
+    cs7_point_table: cs7PointTable(CA, RR),
+    // LSV Boss (global_var CS_BOSS_MAX_FIGHT_COUNT qua cs_boss.maxFight)
+    cs_boss_daily: CB.maxFight(),
+    // Tháp Thất Lạc (bảng tower, global_var TOWER_BOX_k_STONE)
+    tower_layers: towerRows,
+    tower_box1: num(gv.TOWER_BOX_1_STONE, 0),
+    tower_box2: num(gv.TOWER_BOX_2_STONE, 0),
+    tower_box3: num(gv.TOWER_BOX_3_STONE, 0),
+    tower_box4: num(gv.TOWER_BOX_4_STONE, 0),
+    // Tháp mở rộng (tunables tower_ex.*)
+    tower_ex_pumpkin: tune["tower_ex.pumpkin"],
+    tower_ex_silver_key: tune["tower_ex.silver_key"],
+    tower_ex_fight_sec: tune["tower_ex.fight_sec"],
+    // Tranh Bá (global_var NINJA_FIGHT_OPEN_LV, tunable ninja_hard.vip10_extra)
+    ninja_open_lv: num(gv.NINJA_FIGHT_OPEN_LV, 30),
+    ninja_vip10_extra: tune["ninja_hard.vip10_extra"],
+    // Khoáng sản (tunable mineral.dig_seconds, mineral_state.PROTECT_SECONDS; cướp = NỬA kỳ khai thác)
+    mineral_dig_h: hourOf(tune["mineral.dig_seconds"]),
+    mineral_protect_h: hourOf(MS.PROTECT_SECONDS),
+    mineral_plunder_pct: 50,   // yieldOf(..., half=true) ⇒ 1/2 (mineral_state.js yieldOf, zz_modes.js plunder)
+    // Điểm danh bù (tunables signin.*)
+    signin_makeup_week: tune["signin.makeup_per_week"],
+    signin_makeup_gold: thousands(tune["signin.makeup_gold"]),
+    // Ô đá 4-6 (tunable gems.slot456_open_lv)
+    gems_slot456_lv: tune["gems.slot456_open_lv"],
+    // Trại lính (T182: tunables hire.*, guild_store HIRE.perPlayer = 2 + VIP/5, minCampSec = 30 phút)
+    hire_income_per_power: tune["hire.income_per_power"],
+    hire_cap_per_power: tune["hire.cap_per_power"],
+    hire_cost_per_power: tune["hire.cost_per_power"],
+    hire_min_ratio_pct: Math.round(tune["hire.min_power_ratio"] * 100),
+    hire_point_per_hire: tune["hire.point_per_hire"],
+    hire_point_day_cap: tune["hire.point_day_cap"],
+    hire_slot_base: 2,
+    hire_slot_vip_step: 5,
+    hire_min_camp: minOf(require("./guild_store").HIRE.minCampSec),
+    // Trại lính — dạng người chơi đọc: phần trăm + ví dụ tính từ chính các tunable trên (lực chiến mẫu 200.000)
+    hire_income_pct: pct(tune["hire.income_per_power"]),
+    hire_cost_pct: pct(tune["hire.cost_per_power"]),
+    hire_example_power: thousands(HIRE_EXAMPLE_POWER),
+    hire_example_income: thousands(HIRE_EXAMPLE_POWER * tune["hire.income_per_power"]),
+    hire_example_cap: thousands(HIRE_EXAMPLE_POWER * tune["hire.cap_per_power"]),
+    hire_example_cost: thousands(HIRE_EXAMPLE_POWER * tune["hire.cost_per_power"]),
+    // Boss Guild (T183: tunables guild_boss.*) — màn Thể lệ đọc info.rules của GuildBossInfo (cùng nguồn tunable)
+    gboss_open_lv: tune["guild_boss.open_guild_lv"],
+    gboss_daily: tune["guild_boss.daily_fights"],
+    gboss_hires: tune["guild_boss.max_hires"],
+    gboss_armor_pct: pct(tune["guild_boss.armor_step"]),
+    gboss_armor_cap_pct: pct(tune["guild_boss.armor_cap"]),
+    gboss_rally_min: tune["guild_boss.rally_min"],
+    gboss_rally_pct: pct(tune["guild_boss.rally_bonus"]),
+    gboss_hp_base: thousands(tune["guild_boss.hp_base"]),
+    gboss_hp_mul: tune["guild_boss.hp_mul"],
+    gboss_hp_mul_after9: tune["guild_boss.hp_mul_after9"],
+    gboss_join_hours: tune["guild_boss.join_hours"],
+    gboss_retreat: tune["guild_boss.retreat_tiers"],
+    gboss_fight_gold: thousands(tune["guild_boss.fight_gold"]),
+    gboss_gold_day_cap: thousands(tune["guild_boss.fight_gold_day_cap"]),
+    gboss_point_base: tune["guild_boss.point_base"],
+    gboss_dmg_per_point: thousands(tune["guild_boss.dmg_per_point"]),
+    gboss_point_fight_cap: tune["guild_boss.point_fight_cap"],
+    gboss_point_day_cap: tune["guild_boss.point_day_cap"],
+  };
+  return v;
+}
+
+// T184 — tunable KHÔNG xuất hiện trong chữ luật nào (người chơi không đọc số này ở màn Quy tắc/giải thích).
+// Test t181 bắt: key tunables.js phải được build() dùng HOẶC có ở đây (kèm lý do). Thêm tunable mới ⇒ quyết định.
+const NOT_RULE_TEXT = [
+  ["stamina.regen_seconds", "tốc độ hồi hiện ở thanh thể lực, không có chữ luật"],
+  ["stamina.regen_per", "như stamina.regen_seconds"],
+  ["stamina.cap_bonus", "trần thể lực hiện trên thanh, không có chữ luật"],
+  ["stamina.bank_rate", "kho dự trữ thể lực: không có màn giải thích (TODO nối nếu thêm)"],
+  ["stamina.bank_hours", "như stamina.bank_rate"],
+  ["skill_points.bank_rate", "kho điểm kỹ năng: không có chữ luật"],
+  ["skill_points.bank_hours", "như skill_points.bank_rate"],
+  ["skill_points.regen_seconds", "đồng hồ đếm ngược hiện trên màn, không có chữ luật"],
+  ["skill_points.cap_bonus", "trần hiện trên màn kỹ năng, không có chữ luật"],
+  ["golden_hour.enabled", "Giờ Vàng hiện bằng biểu ngữ sự kiện, chưa có chữ luật dùng số này (TODO nối khi có)"],
+  ["golden_hour.mul", "như golden_hour.enabled"],
+  ["golden_hour.w1_start", "như golden_hour.enabled"],
+  ["golden_hour.w1_end", "như golden_hour.enabled"],
+  ["golden_hour.w2_start", "như golden_hour.enabled"],
+  ["golden_hour.w2_end", "như golden_hour.enabled"],
+  ["golden_hour.elite_weekend", "như golden_hour.enabled"],
+  ["golden_hour.ninja_sunday", "như golden_hour.enabled"],
+  ["golden_hour.daily_cap", "như golden_hour.enabled"],
+  ["ninja_hard.d4_lv", "độ khó địch Tranh Bá: người chơi thấy qua chỉ số địch, không có chữ luật"],
+  ["ninja_hard.d4_q", "như ninja_hard.d4_lv"],
+  ["ninja_hard.d5_lv", "như ninja_hard.d4_lv"],
+  ["ninja_hard.d5_q", "như ninja_hard.d4_lv"],
+  ["ninja_hard.d5_boss", "đội boss đợt 15: không có chữ luật"],
+  ["ninja_hard.d4_mul", "hệ số thưởng rương: hiện ở số thưởng thật, không có chữ luật"],
+  ["ninja_hard.d5_mul", "như ninja_hard.d4_mul"],
+  ["ninja_hard.d4_apple", "số Mật Quyển: hiện ở rương, không có chữ luật"],
+  ["ninja_hard.d5_apple", "như ninja_hard.d4_apple"],
+  ["special_fight.vip_bonus", "lượt Săn Bắt/Thí Luyện hiện ở bộ đếm lượt, không có chữ luật"],
+  ["special_fight.daily_bonus", "như special_fight.vip_bonus"],
+  ["mineral.dig_cap_base", "số lượt/cứ điểm hiện ở bộ đếm trên màn Khoáng sản, MineralExplain không nêu số (TODO nếu thêm)"],
+  ["mineral.hold_cap_base", "như mineral.dig_cap_base"],
+  ["mineral.plunder_cap_base", "như mineral.dig_cap_base"],
+  ["rate.gold", "hệ số sự kiện toàn cục, không có chữ luật"],
+  ["rate.exp", "như rate.gold"],
+  ["rate.drop", "như rate.gold"],
+  ["mine.candy_per_period", "Kẹo hiện ở số thu thật, không có chữ luật"],
+  ["mine.candy_plunder_pct", "như mine.candy_per_period (chữ luật cướp dùng mineral_plunder_pct cố định 50)"],
+  ["guild.donate_gold_cost", "giá quyên góp hiện trên nút, không có chữ luật"],
+  ["guild.donate_stone_cost", "như guild.donate_gold_cost"],
+  ["guild.donate_gold_limit", "lượt quyên góp hiện ở bộ đếm, không có chữ luật"],
+  ["guild.donate_stone_limit", "như guild.donate_gold_limit"],
+  ["gems.cap_crit", "trần chỉ số đá hiện ở bảng chỉ số, không có chữ luật"],
+  ["gems.cap_dodge", "như gems.cap_crit"],
+  ["gems.cap_vampire", "như gems.cap_crit"],
+  ["gems.new_enabled", "công tắc tính năng, không phải số trong luật"],
+  ["gems.tb_d4_drop", "số đá trong rương hiện ở rương, không có chữ luật"],
+  ["gems.tb_d5_drop", "như gems.tb_d4_drop"],
+  ["tower_ex.gold_mul", "hệ số thưởng rương hiện ở số thưởng thật"],
+  ["tower_ex.stone_mul", "như tower_ex.gold_mul"],
+];
+module.exports = { build, minOf, thousands, NOT_RULE_TEXT };

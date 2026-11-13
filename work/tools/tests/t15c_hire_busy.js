@@ -412,7 +412,7 @@ async function waitOffline(accId) {
       "C5 đối chứng âm: code cũ GetGroupHires luôn [] ⇒ A7 ĐỎ (thành viên bang không bao giờ thấy lính)");
 
     // =========================================================================== D. Công thức công/thuê (math, không chờ 30 phút)
-    const lv = Number((st.heroes[hireHero] || {}).lv) || 1;
+    const lv = Math.max(1000, Number(GUILD.livePower(st.heroes[hireHero])) || 0);   // T182: công thức nay theo LỰC CHIẾN (tham số tên lv giữ cho gọn)
     check(GUILD.HIRE.incomePerHour(lv) > 0 && GUILD.HIRE.maxGold(lv) >= GUILD.HIRE.incomePerHour(lv) * 2
       && GUILD.HIRE.costGold(lv) > 0 && GUILD.HIRE.perPlayer() === 2 + Math.floor((Number(ST.attr.vip_lv) || 0) / 5),
       "D1 công thức phái/công/thuê đọc được (perPlayer = 2 + floor(vip/5) — MercenaryCampView.js:62-65,"

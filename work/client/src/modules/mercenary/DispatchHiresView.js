@@ -66,24 +66,17 @@ var DispatchHiresView = BaseLayer.extend({
         if(all_heroH < this.scroll_H)
             all_heroH = this.scroll_H;
 
+        // T182: sắp theo LỰC CHIẾN giảm dần; ninja dưới ngưỡng (HIRE_MIN_POWER từ server) vẽ xám "Quá yếu"
+        for(var pi = 0; pi < this._heroArr.length; pi++) {
+            var ph = this._heroArr[pi];
+            ph._hirePower = ph.getPower ? ph.getPower() : 0;
+        }
         this._heroArr.sort(function(a, b) {
-            if(a.quality.quality < b.quality.quality)
-                return 1;
-            else if(a.quality.quality > b.quality.quality)
-                return -1;
-            else {
-                if(a.level < b.level)
-                    return 1;
-                else if(a.level > b.level)
-                    return -1;
-                else {
-                    if(a.config.id < b.config.id)
-                        return 1;
-                    else
-                        return -1;
-                }
-            }
+            if(a._hirePower != b._hirePower)
+                return b._hirePower - a._hirePower;
+            return b.config.id - a.config.id;
         });
+        var minPower = window.HIRE_MIN_POWER || 0;
 
         var scrollView = ccui.ScrollView.create();
         scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
@@ -118,6 +111,21 @@ var DispatchHiresView = BaseLayer.extend({
                 var txt = NumUnit.initLabel(img.x, img.y + img.height/2 - 20, scrollView, 24, LANSTR.MercenaryCampViewItem_kaicaizhong, cc.color.RED);
                 txt.setLocalZOrder(2);
 
+                head.setTouchEnabled(false);
+            }
+
+            var pw = NumUnit.initLabel(img.x, img.y - img.height/2 - 8, scrollView, 18, "LC " + this._heroArr[i]._hirePower, cc.color.YELLOW);
+            pw.setLocalZOrder(3);
+            if(minPower > 0 && this._heroArr[i]._hirePower < minPower && this._heroArr[i].idle != Hero.MINING_STATUS) {   // T182: quá yếu
+                var greyW = cc.Sprite.create();
+                greyW.setTextureRect(cc.rect(0, 0, 100, 100));
+                greyW.setColor(cc.color(0, 0, 0, 0));
+                greyW.setAnchorPoint(cc.p(0.5, 0.5));
+                greyW.setPosition(img.x, img.y);
+                scrollView.addChild(greyW);
+                greyW.setOpacity(100);
+                var txtW = NumUnit.initLabel(img.x, img.y + img.height/2 - 20, scrollView, 24, "Quá yếu", cc.color.RED);
+                txtW.setLocalZOrder(2);
                 head.setTouchEnabled(false);
             }
 

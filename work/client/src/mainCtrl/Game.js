@@ -57,6 +57,7 @@ Game.start = function() {
         if (err == null && txt)
         {
             LANSTR = txt;
+            if (typeof RuleText !== "undefined") RuleText.install(); // T181: chữ luật tự khớp server
             startGame()
             cc.log("语言包已加载完毕：" + LANSTR.language);
         } else {
@@ -64,6 +65,7 @@ Game.start = function() {
             cc.loader.loadJson("res/language/en.json", function(fbErr, fbTxt) {
                 if (fbErr == null && fbTxt) {
                     LANSTR = fbTxt;
+                    if (typeof RuleText !== "undefined") RuleText.install();
                 }
                 startGame();
             });

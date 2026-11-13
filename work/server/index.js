@@ -31,6 +31,7 @@ const GOODS = require("./goods_override"); // J147: ghi đè tên/quà gói + th
 // J159: quà xếp hạng (server_state 'rankRewards') + các trường của 8 chế độ.
 const RANKR = require("./rank_rewards");
 const BPR = require("./bp_rewards"); // T178
+const GBR = require("./gb_rewards"); // T183a
 // J135: kho dự trữ điểm kỹ năng (cùng luật với thể lực) — cộng vào pts().left lúc Login.
 const SKILL = require("./skill_points");
 // T11d: kho bang hội là state CHUNG của server (server_store) + lưu Postgres (guild_store.js).
@@ -804,6 +805,7 @@ async function handleLogin(ws, params) {
     // gửi gói, client giữ nguyên ConfigData như cũ.
     await RANKR.load(true).catch((e) => console.log("[rank_rewards] nạp lỗi: " + e.message));
     await BPR.load(true).catch((e) => console.log("[bp_rewards] nạp lỗi: " + e.message)); // T178: bảng quà Battle Pass
+    await GBR.load(true).catch((e) => console.log("[gb_rewards] nạp lỗi: " + e.message)); // T183a: bảng quà Boss Guild
     {
       const ov = RANKR.forClient();
       if (Object.keys(ov.modes).length) ws.send(JSON.stringify({ func_name: "RankRewardOverride", data: ov }));

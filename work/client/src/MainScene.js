@@ -4241,3 +4241,11 @@ var UiConfigView = (function () {
     return {apply: apply, install: install};
 })();
 
+/* T181 — chữ luật tự khớp server (mainCtrl/RuleText.js): hỏi `RuleVars` mỗi lần vào màn chính; server tự đẩy lại khi số đổi. */
+(function () {
+    var ent = MainSceneLayer.prototype.onEnter;
+    MainSceneLayer.prototype.onEnter = function () {
+        if (ent) ent.apply(this, arguments);
+        if (typeof RuleText !== "undefined") { RuleText.listen(); RuleText.refresh(true); }
+    };
+})();

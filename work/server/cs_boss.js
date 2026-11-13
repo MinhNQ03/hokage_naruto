@@ -170,16 +170,17 @@ function upsertMine(tier, row) {
 // Dòng phẩm bậc CUỐI 17 = `Hero.QUALITY_MAX_QUALITY` (Hero.js:1083) được addEquip bỏ qua
 // (:633) ⇒ chỉ dựng được quái CÓ dòng phẩm bậc 17; giữ đúng `hero_id`/`hero_level` của `chapter_npc`.
 const ENGINE_Q = 17;
+const ENGINE_MAX_LV = 270;
 function engineQuality(heroId) {
   const qs = (S.heroQualities && S.heroQualities[Number(heroId)]) || [];
   return qs.indexOf(ENGINE_Q) >= 0 ? ENGINE_Q : 0;
 }
-function bossTeam(tier, type) {
-  const id = (Number(type) === 1 ? 130000 : 120000) + weekday() * 1000 + Number(tier);
+function bossTeam(tier, type, ww) {   // T183a: `ww` (1..7) tuỳ chọn — Boss Guild chọn thứ cố định theo bậc
+  const id = (Number(type) === 1 ? 130000 : 120000) + (Number(ww) || weekday()) * 1000 + Number(tier);
   const rows = ((S.CONFIG && S.CONFIG.chapter_npc) || []).filter(
     (r) => Number(r.chapter_id) === id && Number(r.difficult) === BOSS_DIFFICULT);
   return rows.map((r) => {
-    const q = engineQuality(r.hero_id);
+    const q = Number(r.hero_level) > ENGINE_MAX_LV ? 0 : engineQuality(r.hero_id);   // T183a: bảng hero_level chỉ tới 270 ⇒ engine ném 'upg_exp' với cấp cao hơn
     return q ? S.npcHeroQ(Number(r.hero_id), Number(r.hero_level), q) : null;
   }).filter(Boolean);
 }

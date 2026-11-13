@@ -523,10 +523,39 @@ const HIRE = {
   perPlayer: () => 2 + Math.floor((Number(S.attr.vip_lv) || 0) / 5),
   cdSec: () => (Number(S.GV.GROUP_HIRE_CD_MINUTE) || 30) * 60,   // #143: tài liệu/đối chiếu, KHÔNG chặn phái
   minCampSec: 30 * 60,
-  incomePerHour: (lv) => 60 + 12 * Math.max(1, Number(lv) || 1),
-  maxGold: (lv) => 2000 + 200 * Math.max(1, Number(lv) || 1),
-  costGold: (lv) => 200 + 20 * Math.max(1, Number(lv) || 1),
+  // T182: giá trị theo LỰC CHIẾN lúc phái (hero_snapshot.power — đúng hàm BXH dùng), hệ số = tunable hire.*
+  incomePerHour: (power) => Math.floor(Math.max(0, Number(power) || 0) * TUNE.get("hire.income_per_power")),
+  maxGold: (power) => Math.floor(Math.max(0, Number(power) || 0) * TUNE.get("hire.cap_per_power")),
+  costGold: (power) => Math.max(1, Math.floor(Math.max(0, Number(power) || 0) * TUNE.get("hire.cost_per_power"))),
+  minPowerRatio: () => TUNE.get("hire.min_power_ratio"),
+  pointPerHire: () => Math.floor(TUNE.get("hire.point_per_hire")),
+  pointDayCap: () => Math.floor(TUNE.get("hire.point_day_cap")),
 };
+// Lực chiến của một ninja (bản ghi sống của người đang chơi) tính ĐÚNG như BXH "5 ninja mạnh nhất"
+// (leaderboard.top5Power): refreshStats + duyên + bí kíp/ngọc đang khảm.
+function livePower(h) {
+  const SNAP = require("./hero_snapshot");
+  const snap = SNAP.snapshot(S.withFriendship(S.refreshStats(Object.assign({}, h)), S.getState()), S.secretsList());
+  return snap ? Number(snap.fight_value) || 0 : 0;
+}
+// Ngưỡng tối thiểu để cho thuê = ratio × trung bình lực chiến 5 ninja mạnh nhất của người đang chơi.
+function hireMinPower() {
+  const ps = Object.values(S.heroes || {}).map(livePower).sort((a, b) => b - a).slice(0, 5);
+  if (!ps.length) return 0;
+  return Math.floor(HIRE.minPowerRatio() * ps.reduce((a, b) => a + b, 0) / ps.length);
+}
+// Lực chiến của một dòng lính: số lưu lúc phái (rec.power); bản ghi cũ thiếu ⇒ tính lại từ hero JSON.
+function hirePower(rec) {
+  if (rec && Number(rec.power) > 0) return Number(rec.power);
+  let h = null;
+  try { h = JSON.parse(rec && rec.hero || "{}"); } catch (e) { h = null; }
+  const p = h ? require("./hero_snapshot").heroPower(h) : 0;
+  if (rec && p > 0) rec.power = p;
+  return p;
+}
+const hireCap = (rec) => HIRE.maxGold(hirePower(rec));
+const hireCost = (rec) => HIRE.costGold(hirePower(rec));
+const vnDay = (sec) => Math.floor(((Number(sec) || NOW()) + 7 * 3600) / 86400);
 const hireKey = (playerId, heroId) => Number(playerId) + "_" + Number(heroId);
 // Cấp ninja theo bản chụp; bản chụp cũ thiếu thì đọc state của chính người đang chơi.
 function hireLevel(rec) {
@@ -539,13 +568,12 @@ function hireLevel(rec) {
 // tối đa"): phần vượt bị bỏ, người chơi phải gọi ninja về đội để nhận.
 function accrueHire(rec, nowSec) {
   const now = Number(nowSec) || NOW();
-  const lv = hireLevel(rec);
   const last = Number(rec.last_accrue) || Number(rec.hire_time) || now;
-  const cap = Number(rec.max_gold) || HIRE.maxGold(lv);
+  const cap = hireCap(rec);
   let camp = Number(rec.camp_gold) || 0;
   const span = Math.max(0, now - last);
   if (span >= 60) {
-    camp += Math.floor(HIRE.incomePerHour(lv) * span / 3600);
+    camp += Math.floor(HIRE.incomePerHour(hirePower(rec)) * span / 3600);
     rec.last_accrue = last + Math.floor(span / 60) * 60;
     rec.camp_gold = camp;
   }
@@ -604,17 +632,32 @@ function payHire(characterId, key) {
   if (!rec) return { error: E.hireMissing() };
   if (Number(rec.player_id) === id) return { error: E.hireOwn() };
   accrueHire(rec, NOW());
-  const cost = Number(rec.cost_gold) || 0;
+  const cost = hireCost(rec);
   if ((Number(S.attr.gold) || 0) < cost) return { error: E.gold(cost) };
   S.attr.gold -= cost;
-  const cap = Number(rec.max_gold) || HIRE.maxGold(hireLevel(rec));
+  const cap = hireCap(rec);
   rec.hire_gold = Math.min(cap, (Number(rec.hire_gold) || 0) + cost);
   rec.hired_by = rec.hired_by && typeof rec.hired_by === "object" ? rec.hired_by : {};
   const row = rec.hired_by[id] = rec.hired_by[id] || { count: 0, at: 0 };
   row.count = (Number(row.count) || 0) + 1;
   row.at = NOW();
+  // T182: điểm cống hiến cho CHỦ lính — mỗi người thuê tính 1 lần/ngày/lính, trần/chủ/ngày; một đường cho
+  // chủ online/offline (pending_edits "hirepoint" như T179 limdef). Sổ trần nằm ở guild (offline cũng đúng).
+  let point = 0;
+  const day = vnDay(NOW());
+  if (Number(row.pt_day) !== day) {
+    row.pt_day = day;
+    g.hirePt = g.hirePt && typeof g.hirePt === "object" ? g.hirePt : {};
+    const led = g.hirePt[rec.player_id] = g.hirePt[rec.player_id] && g.hirePt[rec.player_id].day === day ? g.hirePt[rec.player_id] : { day, n: 0 };
+    point = Math.max(0, Math.min(HIRE.pointPerHire(), HIRE.pointDayCap() - led.n));
+    if (point > 0) {
+      led.n += point;
+      rec.hire_point = (Number(rec.hire_point) || 0) + point;
+      require("./pending_edits").push(Number(rec.player_id), { type: "hirepoint", amount: point }, "HirePoint");
+    }
+  }
   save();
-  return { cost, owner: Number(rec.player_id), hero_id: Number(rec.hero_id), hero_lv: hireLevel(rec) };
+  return { cost, point, owner: Number(rec.player_id), hero_id: Number(rec.hero_id), hero_lv: hireLevel(rec) };
 }
 
 function removeHires(g, characterId) {
@@ -694,7 +737,7 @@ module.exports = {
   purge, removeMember, loadContributions,
   addResource, spendResource, warPhase,
   pendingGold, addPendingGold, takePendingGold,
-  HIRE, hireKey, hireLevel, accrueHire, myHires, hireRowsExcept, findHire, payHire, dispatchedHeroIds, removeHires,
+  HIRE, livePower, hireMinPower, hirePower, hireCap, hireCost, vnDay, hireKey, hireLevel, accrueHire, myHires, hireRowsExcept, findHire, payHire, dispatchedHeroIds, removeHires,
   progress, worshipCount, resetDaily,
   expRequired, skillCap, skillCost, addGuildExp, growthView, blankSkills,
 };

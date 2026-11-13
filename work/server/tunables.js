@@ -374,6 +374,157 @@ const DEFS = {
     desc: "Tranh Bá độ khó 5 (Ác Mộng): số viên Hổ Phách lv1 (40401) thêm vào rương ở các đợt `apple_waves` (chỉ khi gems.new_enabled = 1). Nhân bội số VIP.",
     src: "work/server/handlers/zz_modes.js ninjaWaveDrops (box_id 990002)",
   },
+  // ---- T182: Thuê lính guild (Trại lính) — giá trị theo LỰC CHIẾN ninja lúc phái ----
+  // Hiệu chỉnh (13/11): lực chiến = hero_snapshot.power (cùng hàm BXH). Nguồn vàng/ngày đo từ ConfigData:
+  // thể lực/ngày ≈ init_sp + 4320 (20 s/điểm) ≈ 4.5k; chương khó 1 cao nhất mở ở cấp 50/80/100 tốn 8/10/12 thể lực
+  // và rơi 1600/2080/2650 vàng/trận ⇒ vàng kiếm từ màn chính ≈ 0.90M/0.94M/1.0M mỗi ngày. Ninja top có trang bị
+  // ≈ 60k (cấp 50) … 200k (cấp 100) lực chiến; 0.04 vàng/giờ/lực chiến ⇒ phái 24h ≈ 58k..192k ≈ 6%..19% (TB ~10%)
+  // vàng màn chính/ngày cùng cấp. Trần = 10 × lực chiến (≈ 10 ngày), giá thuê = 1 × lực chiến.
+  "hire.income_per_power": {
+    def: 0.04, min: 0, max: 100, step: 0.005, unit: "vàng/giờ/lực chiến",
+    desc: "Trại lính: thu nhập vàng mỗi giờ của một lính đang phái = lực chiến lúc phái × hệ số này (làm tròn xuống).",
+    src: "work/server/guild_store.js HIRE.incomePerHour; hiệu chỉnh ghi ở chú thích khối hire.*",
+    warn: null,
+  },
+  "hire.cap_per_power": {
+    def: 10, min: 0, max: 10000, step: 0.5, unit: "vàng/lực chiến",
+    desc: "Trại lính: trần vàng tích (khai thác + tiền thuê) của một lính = lực chiến × hệ số này; đầy thì ngừng tích đến khi gọi lính về.",
+    src: "work/server/guild_store.js HIRE.maxGold",
+    warn: null,
+  },
+  "hire.cost_per_power": {
+    def: 1, min: 0, max: 10000, step: 0.05, unit: "vàng/lực chiến",
+    desc: "Trại lính: giá một lượt thuê lính (người thuê trả, vào tiền công chủ lính) = lực chiến × hệ số này, tối thiểu 1 vàng.",
+    src: "work/server/guild_store.js HIRE.costGold",
+    warn: null,
+  },
+  "hire.min_power_ratio": {
+    def: 0.6, min: 0, max: 5, step: 0.05, unit: "lần",
+    desc: "Trại lính: chỉ cho thuê ninja có lực chiến >= hệ số này × trung bình lực chiến 5 ninja mạnh nhất của chủ (chặn lính rác). 0 = không chặn.",
+    src: "work/server/handlers/zzz_guild_hires.js SetHire; guild_store.js hireMinPower",
+    warn: "Client cũ chỉ vẽ xám 'Quá yếu' theo hệ số mặc định; server vẫn từ chối đúng giá trị này.",
+  },
+  "hire.point_per_hire": {
+    def: 30, min: 0, max: 100000, unit: "điểm",
+    desc: "Trại lính: điểm cống hiến (group_point) chủ lính nhận mỗi lần một thành viên KHÁC thuê (mỗi người thuê tính 1 lần/ngày/lính).",
+    src: "work/server/guild_store.js payHire",
+    warn: null,
+  },
+  "hire.point_day_cap": {
+    def: 300, min: 0, max: 1000000, unit: "điểm/ngày",
+    desc: "Trại lính: trần điểm cống hiến một chủ lính nhận từ việc cho thuê mỗi ngày (reset 00:00 giờ VN).",
+    src: "work/server/guild_store.js payHire",
+    warn: null,
+  },
+  // ---------- T183a: Boss Guild ----------
+  "guild_boss.open_guild_lv": {
+    def: 2, min: 1, max: 50, unit: "cấp bang",
+    desc: "Boss Guild: cấp bang tối thiểu để mở Boss Guild.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.daily_fights": {
+    def: 3, min: 0, max: 50, unit: "lượt/ngày",
+    desc: "Boss Guild: số lượt đánh mỗi người mỗi ngày (reset 00:00 giờ VN). Mỗi ninja chỉ đánh 1 lần/ngày.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.max_hires": {
+    def: 1, min: 0, max: 1, unit: "lính/trận",
+    desc: "Boss Guild: số lính thuê của bang được mượn mỗi trận (trả vàng cho chủ lính như thuê thường; 0 = tắt thuê lính).",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.armor_step": {
+    def: 0.02, min: 0, max: 1, step: 0.005, unit: "/người",
+    desc: "Boss Guild: mỗi thành viên KHÁC NHAU đã đánh trong ngày cộng thêm bấy nhiêu sát thương cho cả bang (0.02 = +2%).",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.armor_cap": {
+    def: 0.3, min: 0, max: 5, step: 0.01, unit: "tối đa",
+    desc: "Boss Guild: trần cộng dồn Phá giáp (0.30 = +30%, đạt ở 15 người).",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.rally_min": {
+    def: 60, min: 1, max: 1440, unit: "phút",
+    desc: "Boss Guild: thời gian một lần Hiệu triệu (Chủ/Phó bấm 1 lần/ngày/bang) có hiệu lực.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.rally_bonus": {
+    def: 0.2, min: 0, max: 5, step: 0.01, unit: "cộng thêm",
+    desc: "Boss Guild: sát thương cộng thêm khi Hiệu triệu đang mở (0.20 = +20%).",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.hp_base": {
+    def: 12000000, min: 1, max: 1000000000000000, unit: "máu",
+    desc: "Boss Guild: máu bậc 1 (hiệu chỉnh: 5 ninja lv270 phẩm 17 chưa trang bị gây ~7,5e4/trận; người tích cực có đồ ~3e5/trận, guild 15 người ×3 trận×7 ngày ×1,3 phá giáp ≈ 1,2e8/tuần ⇒ bậc 3-4). Máu bậc k = hp_base × hp_mul^(k-1). Đổi chỉ áp cho bậc bắt đầu SAU đó (bậc đang đánh giữ máu cũ).",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.hp_mul": {
+    def: 1.6, min: 1, max: 10, step: 0.05, unit: "lần/bậc",
+    desc: "Boss Guild: hệ số máu mỗi bậc (bậc 1→9).",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.hp_mul_after9": {
+    def: 1.5, min: 1, max: 10, step: 0.05, unit: "lần/bậc",
+    desc: "Boss Guild: hệ số máu mỗi bậc từ bậc 10 (Kurama +N) trở đi, không trần bậc.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.join_hours": {
+    def: 24, min: 0, max: 720, step: 0.001, unit: "giờ",
+    desc: "Boss Guild: phải ở trong bang ít nhất bấy nhiêu giờ mới nhận quà hạ boss (chống nhảy bang ăn quà); vẫn đánh được.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.retreat_tiers": {
+    def: 2, min: 0, max: 20, unit: "bậc",
+    desc: "Boss Guild: sang tuần mới (thứ Hai 00:00) boss lùi bấy nhiêu bậc so với bậc cao nhất tuần trước (tối thiểu bậc 1).",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.fight_gold": {
+    def: 10000, min: 0, max: 100000000, unit: "vàng/trận",
+    desc: "Boss Guild: vàng mỗi trận.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.fight_gold_day_cap": {
+    def: 30000, min: 0, max: 1000000000, unit: "vàng/ngày",
+    desc: "Boss Guild: trần vàng nhận từ trận mỗi người mỗi ngày.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.point_base": {
+    def: 20, min: 0, max: 100000, unit: "điểm",
+    desc: "Boss Guild: điểm cống hiến (group_point) cơ bản mỗi trận.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.dmg_per_point": {
+    def: 20000, min: 1, max: 1000000000000, unit: "sát thương/điểm",
+    desc: "Boss Guild: mỗi bấy nhiêu sát thương gây ra cộng thêm 1 điểm cống hiến cho trận đó.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.point_fight_cap": {
+    def: 100, min: 0, max: 100000, unit: "điểm/trận",
+    desc: "Boss Guild: trần điểm cống hiến một trận.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.point_day_cap": {
+    def: 300, min: 0, max: 1000000, unit: "điểm/ngày",
+    desc: "Boss Guild: trần điểm cống hiến Boss Guild mỗi người mỗi ngày.",
+    src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
 };
 
 const KEYS = Object.keys(DEFS);

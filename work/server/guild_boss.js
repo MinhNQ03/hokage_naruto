@@ -1,0 +1,437 @@
+// T183a — BOSS GUILD (Vĩ thú): mỗi bang một boss, thanh máu CHUNG, cả bang cùng đánh. Luật = work/docs/game_spec/boss_guild.md.
+// Phần THUẦN (máu theo bậc, trừ tuần tự, kết liễu không tràn, phá giáp) ở `shared_boss.js`; file này nối vào bang
+// (guild_store `g.boss`, lưu Postgres cùng bang), engine trận, lính thuê, thư quà, chat bang.
+//
+// NGUỒN DỮ LIỆU:
+//  · 9 bậc Vĩ thú = bảng `beast` (id 30001..30009: Nhất Vĩ … Cửu Vĩ, ảnh); tên Shukaku … Kurama theo spec.
+//  · ĐỘI BOSS (engine thật, không tự chế chỉ số) = `chapter_npc` ải boss liên server `120000 + thứ×1000 + dải`,
+//    difficult 15 (cs_boss.bossTeam; Chapter.DIFFICULT_Boss): bậc k lấy dải 70,90…230 thứ k (bậc ≥ 9 giữ dải 230),
+//    thứ = ((k-1) mod 7)+1 (thứ 1-4 Kaguya (+ Vĩ thú không dựng được ⇒ bị lọc), thứ 5 Kaguya+6P Naruto+Rinnegan
+//    Sasuke, thứ 6 Kaguya+Ashura+Indra, thứ 7 Kaguya). Máu CHUNG theo bậc là con số của bản test (tunables).
+//  · Quà: bảng admin gb_rewards.js (mốc giá trị = cs_world_boss_rank_box hạng 11-20).
+//
+// ĐỒNG HỒ: vn_time ghim TZ VN. `nowMs()` = Date.now() + lệch ảo; lệch CHỈ đặt được khi MOCK_TEST=1 qua `/__tick?now=`
+// (dueMail nhận nowSec) — chỉ để test sang ngày/tuần. Thời điểm vào bang (joined_at) là giờ THẬT nên so với giờ thật.
+"use strict";
+require("./vn_time");
+const S = require("./state");
+const TUNE = require("./tunables");
+const G = require("./guild_store");
+const SB = require("./shared_boss");
+const CSB = require("./cs_boss");
+const SNAP = require("./hero_snapshot");
+const SIM = require("./battle/pool");
+const MAIL = require("./mail_store");
+const REPLAY = require("./arena_replay");
+const CHAT = require("./chat_store");
+const RW = require("./gb_rewards");
+const { E } = require("./errors");
+
+const BAG = "guildBoss";
+const TIERS_NAMED = 9;
+const NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo", "Saiken", "Chomei", "Gyuki", "Kurama"];
+const BAND = [70, 90, 110, 130, 150, 170, 190, 210, 230];     // dải cấp của chapter_npc ải boss (cs_boss.TIERS)
+const HERO_OF = { 1: 16101, 2: 16201, 3: 16301, 4: 16401 };    // Nhất..Tứ Vĩ có trong `hero`
+const MAIL_TYPE = 3;                                           // TYPE_SYS: client đọc params.intro + attachments
+const PENDING_KEEP = 20;
+
+// ---------------------------------------------------------------------------------------------
+// Thông số (tunables guild_boss.*)
+const T = (k) => TUNE.get("guild_boss." + k);
+const hpParams = () => ({ base: T("hp_base"), mul: T("hp_mul"), mulAfter: T("hp_mul_after9"), capTier: TIERS_NAMED });
+function rules() {
+  return {
+    open_guild_lv: T("open_guild_lv"), daily_fights: T("daily_fights"), max_hires: T("max_hires"),
+    armor_step: T("armor_step"), armor_cap: T("armor_cap"), rally_min: T("rally_min"), rally_bonus: T("rally_bonus"),
+    hp_base: T("hp_base"), hp_mul: T("hp_mul"), hp_mul_after9: T("hp_mul_after9"), join_hours: T("join_hours"),
+    retreat_tiers: T("retreat_tiers"), fight_gold: T("fight_gold"), fight_gold_day_cap: T("fight_gold_day_cap"),
+    point_base: T("point_base"), dmg_per_point: T("dmg_per_point"), point_fight_cap: T("point_fight_cap"),
+    point_day_cap: T("point_day_cap"),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Đồng hồ
+let offsetMs = 0;
+const nowMs = () => Date.now() + offsetMs;
+const nowSec = () => Math.floor(nowMs() / 1000);
+const pad = (n) => (n < 10 ? "0" + n : "" + n);
+const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const dayKey = (ms) => ymd(new Date(ms === undefined ? nowMs() : ms));
+function weekKey(ms) {           // thứ Hai 00:00 (VN) của tuần chứa `ms`
+  const d = new Date(ms === undefined ? nowMs() : ms);
+  return ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
+}
+const weeksBetween = (a, b) => Math.max(1, Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / (7 * 86400 * 1000)));
+
+// ---------------------------------------------------------------------------------------------
+// Tên/đội boss theo bậc
+const nameOf = (tier) => (tier <= TIERS_NAMED ? NAMES[tier - 1] : "Kurama +" + (tier - TIERS_NAMED));
+function teamFor(tier) {
+  const band = BAND[Math.min(tier, TIERS_NAMED) - 1];
+  return CSB.bossTeam(band, 0, ((tier - 1) % 7) + 1);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Boss của bang (g.boss) — tạo lười, đồng bộ ngày/tuần mỗi lần chạm
+function fresh(wk) {
+  const b = {
+    week: wk, day: "", dayMembers: {}, members: {}, kills: 0, dealt: 0, tierAt: 0, lastKill: null,
+    rally: { day: "", until: 0, by: 0 }, pending: [], last: null,
+  };
+  SB.startTier(b, 1, hpParams());
+  return b;
+}
+function bossOf(g) {
+  if (!g.boss || typeof g.boss !== "object" || !g.boss.tierDmg) g.boss = fresh(weekKey());
+  return g.boss;
+}
+function memOf(b, pid, name) {
+  const wk = b.week, dk = b.day;
+  let m = b.members[pid];
+  if (!m) m = b.members[pid] = { name: "", day: dk, dDay: 0, wk, dWeek: 0, fights: 0 };
+  if (m.day !== dk) { m.day = dk; m.dDay = 0; }
+  if (m.wk !== wk) { m.wk = wk; m.dWeek = 0; m.fights = 0; }
+  if (name) m.name = name;
+  return m;
+}
+
+// Sang tuần mới: MỌI bang của server cùng chốt (để xếp hạng guild toàn server trên cùng dữ liệu).
+function rollAll(wk, bagServerId) {
+  const guilds = Object.values(G.bag(bagServerId).guilds);
+  const snaps = [];
+  for (const g of guilds) {
+    const b = g.boss;
+    if (!b || typeof b !== "object" || !b.tierDmg || b.week === wk) continue;
+    const pids = Object.keys(b.members || {}).filter((k) => b.members[k].wk === b.week && b.members[k].fights > 0 && g.members[k]).map(Number);
+    const snap = pids.length ? { week: b.week, tier: b.tier, dealt: b.dealt, at: b.tierAt || 0, pids, rank: 0, items: [], sent: {} } : null;
+    const gap = weeksBetween(b.week, wk);
+    const next = Math.max(1, b.tier - T("retreat_tiers") * gap);
+    b.week = wk;
+    b.dealt = 0;
+    b.tierAt = 0;
+    b.lastKill = null;
+    b.last = snap;
+    for (const k of Object.keys(b.members)) { b.members[k].wk = wk; b.members[k].dWeek = 0; b.members[k].fights = 0; }
+    SB.startTier(b, next, hpParams());
+    if (snap) snaps.push({ g, snap });
+  }
+  snaps.sort((x, y) => y.snap.tier - x.snap.tier || y.snap.dealt - x.snap.dealt || (x.snap.at || 1e15) - (y.snap.at || 1e15) || x.g.id - y.g.id);
+  snaps.forEach((r, i) => { r.snap.rank = i + 1; r.snap.items = RW.weeklyItems(i + 1); });
+  if (snaps.length) G.save(bagServerId);
+}
+function sync(g) {
+  const b = bossOf(g);
+  const wk = weekKey();
+  if (b.week !== wk) rollAll(wk);
+  const dk = dayKey();
+  if (b.day !== dk) { b.day = dk; b.dayMembers = {}; }
+  return b;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bộ đếm của MỘT nhân vật (misc.guildBoss): lượt, ninja đã dùng, lính đã thuê, trần quà/ngày.
+function bagOf(state) {
+  const misc = state && state.misc;
+  if (!misc) return null;
+  if (!misc[BAG]) misc[BAG] = {};
+  const b = misc[BAG];
+  const dk = dayKey();
+  if (b.day !== dk) { b.day = dk; b.fights = 0; b.joinHeroIds = []; b.usedHires = []; b.gold = 0; b.point = 0; }
+  if (!Array.isArray(b.joinHeroIds)) b.joinHeroIds = [];
+  if (!Array.isArray(b.usedHires)) b.usedHires = [];
+  for (const k of ["fights", "gold", "point"]) if (!Number(b[k])) b[k] = 0;
+  return b;
+}
+
+const entryOfMe = () => G.myEntry();
+const meName = () => String((S.getState().attr || {}).team_name || "");
+const isLeader = (m) => Number(m && m.role) === G.ROLE.BOSS || Number(m && m.role) === G.ROLE.ELDER;
+
+// Cổng chung: ở bang + bang đủ cấp. Trả {entry} hoặc {fail}.
+function gate() {
+  const entry = entryOfMe();
+  if (!entry) return { fail: E.guildNotIn() };
+  const need = T("open_guild_lv");
+  if (Number(entry.guild.level) < need) {
+    return { fail: E.invalidMsg("Bang hội phải đạt cấp " + need + " mới mở Boss Guild (bang bạn đang cấp " + entry.guild.level + ")") };
+  }
+  return { entry };
+}
+
+const armorNow = (b) => SB.armorOf(Object.keys(b.dayMembers).length, T("armor_step"), T("armor_cap"));
+const rallyOn = (b) => Number(b.rally.until) > nowSec();
+const mulNow = (b) => 1 + armorNow(b) + (rallyOn(b) ? T("rally_bonus") : 0);
+
+// ---------------------------------------------------------------------------------------------
+// Lệnh
+function info() {
+  const gt = gate();
+  if (gt.fail) return gt.fail;
+  const g = gt.entry.guild;
+  const b = sync(g);
+  const me = S.currentPlayerId();
+  const cb = bagOf(S.getState());
+  const m = memOf(b, me);
+  const killName = b.lastKill ? b.lastKill.name : "";
+  return {
+    tier: b.tier, name: nameOf(b.tier), hero_id: HERO_OF[b.tier] || 0, beast_id: 30000 + Math.min(b.tier, TIERS_NAMED),
+    hp: b.hp, hp_max: b.hpMax,
+    killer: killName, killer_id: b.lastKill ? b.lastKill.pid : 0, killer_tier: b.lastKill ? b.lastKill.tier : 0,
+    fights_left: Math.max(0, T("daily_fights") - cb.fights), join_hero_ids: cb.joinHeroIds.join(","),
+    used_hires: cb.usedHires.slice(), armor: armorNow(b), distinct_today: Object.keys(b.dayMembers).length,
+    mul: mulNow(b), rally_until: rallyOn(b) ? b.rally.until : 0,
+    can_rally: isLeader(gt.entry.member) && b.rally.day !== b.day,
+    my_damage_day: m.dDay, my_damage_week: m.dWeek, week_best_tier: b.tier, week_damage: b.dealt,
+    guild_level: Number(g.level), rules: rules(),
+  };
+}
+
+function rally() {
+  const gt = gate();
+  if (gt.fail) return gt.fail;
+  if (!isLeader(gt.entry.member)) return E.invalidMsg("Chỉ Bang chủ / Phó bang mới được hiệu triệu");
+  const g = gt.entry.guild;
+  const b = sync(g);
+  if (b.rally.day === b.day) return E.invalidMsg("Hôm nay bang đã hiệu triệu đánh Boss rồi, mai hiệu triệu tiếp");
+  b.rally = { day: b.day, until: nowSec() + T("rally_min") * 60, by: S.currentPlayerId() };
+  G.save();
+  const chat = CHAT.say(CHAT.TYPE.GUILD, "Hiệu triệu đánh Boss! Mọi người cùng đánh " + nameOf(b.tier) + " — sát thương +" +
+    Math.round(T("rally_bonus") * 100) + "% trong " + T("rally_min") + " phút.");
+  return { rally_until: b.rally.until, mul: mulNow(b), chat: chat && chat.chat ? chat.chat : null };
+}
+
+// ---- Trận
+const idsOf = (v) => (Array.isArray(v) ? v : String(v === undefined ? "" : v).split(",")).map(Number).filter((x) => x > 0);
+
+function startFight(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const g = gt.entry.guild;
+  const st = S.getState();
+  const b = sync(g);
+  const cb = bagOf(st);
+  if (cb.fights >= T("daily_fights")) return { fail: E.invalidMsg("Bạn đã hết lượt đánh Boss Guild hôm nay (" + T("daily_fights") + " lượt/ngày)") };
+  const heroes = st.heroes || {};
+  const wanted = idsOf(p[0]).filter((id) => heroes[id]);
+  if (!wanted.length) return { fail: E.invalidMsg("Hãy chọn ninja chưa đánh Boss Guild hôm nay") };
+  const done = wanted.filter((id) => cb.joinHeroIds.indexOf(id) >= 0);
+  if (done.length) return { fail: E.invalidMsg("Ninja #" + done[0] + " đã đánh Boss Guild hôm nay, mỗi ninja chỉ đánh 1 lần/ngày") };
+  const hireKey = String(p[1] === undefined || p[1] === null ? "" : p[1]);
+  let hire = null;
+  if (hireKey) {
+    if (T("max_hires") < 1) return { fail: E.invalidMsg("Boss Guild hiện không cho thuê lính") };
+    if (cb.usedHires.indexOf(hireKey) >= 0) return { fail: E.invalidMsg("Bạn đã thuê lính này đánh Boss Guild hôm nay") };
+    hire = g.hires && g.hires[hireKey];
+    if (!hire) return { fail: E.hireMissing() };
+    if (Number(hire.player_id) === S.currentPlayerId()) return { fail: E.hireOwn() };
+  }
+  const ids = wanted.slice(0, 5 - (hire ? 1 : 0));
+  const atk = SNAP.snapshotTeam(ids.map((id) => heroes[id]), (st.misc && st.misc.secrets) || [], st);
+  if (!atk.length) return { fail: E.heroMissing() };
+  const def = teamFor(b.tier);
+  if (!def.length) return { fail: E.arenaFoe() };
+  let hireRec = null;
+  if (hire) {
+    try { hireRec = SNAP.snapshotTeam([JSON.parse(hire.hero)], [], null)[0] || null; } catch (e) { hireRec = null; }
+    if (!hireRec) return { fail: E.hireMissing() };
+    const pay = G.payHire(S.currentPlayerId(), hireKey);     // trừ vàng + trả chủ lính; lỗi (thiếu vàng…) ⇒ chưa đổi gì
+    if (pay.error) return { fail: pay.error };
+    atk.push(hireRec);
+    cb.usedHires.push(hireKey);
+  }
+  cb.fights += 1;
+  cb.joinHeroIds = cb.joinHeroIds.concat(ids);
+  const job = {
+    seed: 1 + Math.floor(Math.random() * 2147483646), tier: b.tier, ids, hireKey, atk, def,
+    pid: S.currentPlayerId(), gid: g.id, name: meName(), sid: Number(st.server_id) || Number(global.__server_id) || 1,
+  };
+  job.sim = (SIM.usable && !SIM.usable()
+    ? Promise.resolve({ result: 0, fightData: "", fallback: true })
+    : SIM.simulate({ atk: job.atk, def: job.def, seed: job.seed }, {}));
+  return job;
+}
+
+// Cộng dồn các ô giống nhau (cùng type + item_id) của nhiều danh sách quà.
+function mergeCells(lists) {
+  const m = new Map();
+  for (const l of lists) for (const c of l || []) {
+    const k = c.type + ":" + c.item_id;
+    if (m.has(k)) m.get(k).amount += c.amount; else m.set(k, { type: c.type, item_id: c.item_id, amount: c.amount });
+  }
+  return Array.from(m.values());
+}
+
+// Hạ bậc: ghi phiếu quà (mỗi người đủ điều kiện) vào g.boss.pending, cộng exp/quỹ bang. Thư gửi ở dueMail.
+function onKill(g, b, kill) {
+  const row = RW.tierRow(kill.tier);
+  const top = SB.top(kill.tierDmg, 3);
+  const joinSec = T("join_hours") * 3600;
+  const real = Math.floor(Date.now() / 1000);
+  b.kills += 1;
+  b.lastKill = { tier: kill.tier, pid: kill.killer.pid, name: kill.killer.name, at: nowSec() };
+  const rewards = {};
+  for (const k of Object.keys(kill.tierDmg)) {
+    const mem = g.members[k];
+    if (!mem || real - (Number(mem.joined_at) || 0) < joinSec) continue;   // vào bang < join_hours ⇒ không nhận quà hạ boss
+    const pid = Number(k);
+    const rank = top.findIndex((t) => t.pid === pid) + 1;
+    const roles = [];
+    const lists = [row.member];
+    if (rank >= 1) { lists.push(row["top" + rank]); roles.push("top " + rank); }
+    if (pid === kill.killer.pid) { lists.push(row.killer); roles.push("kết liễu"); }
+    rewards[k] = { items: mergeCells(lists), role: roles.join(" + "), dmg: kill.tierDmg[k].dmg, rank };
+  }
+  b.pending.push({ seq: b.kills, tier: kill.tier, at: nowSec(), killer: kill.killer, top, rewards, sent: {} });
+  if (b.pending.length > PENDING_KEEP) b.pending.splice(0, b.pending.length - PENDING_KEEP);
+  G.addGuildExp(g, row.guild_exp);
+  g.fund = (Number(g.fund) || 0) + row.guild_fund;
+  return { tier: kill.tier, name: nameOf(kill.tier), exp: row.guild_exp, fund: row.guild_fund, eligible: Object.keys(rewards).length };
+}
+
+function applyFight(job, res, err) {
+  if (err) console.log("[guild_boss] sim loi: " + (err && err.message));
+  const st = S.getState();
+  const g = G.guildById(job.gid);
+  const mem = g && g.members[job.pid];
+  let isWin = false;
+  try { isWin = Number(res && res.result) === 1 || (res && res.result) === true; } catch (e) { isWin = false; }
+  let rec = "";
+  try { rec = REPLAY.validRecord(res && res.fightData, job.seed, isWin) || ""; } catch (e) { rec = ""; }
+  const raw = err || !res ? 0 : CSB.damageOf(rec, job.atk.length);
+  const out = { useZip: 0, fightData: rec, raw_damage: raw, damage: 0, mul: 1, hp: 0, hp_max: 0, killed: false, killer: "", tier: job.tier, reward: { group_point: 0, gold: 0 } };
+  if (!g || !mem) { out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out; }
+  const b = sync(g);
+  const me = memOf(b, job.pid, job.name);
+  b.dayMembers[job.pid] = 1;                          // người KHÁC NHAU đã đánh trong ngày ⇒ phá giáp
+  const mul = mulNow(b);
+  const h = SB.hit(b, { pid: job.pid, name: job.name }, raw, mul, hpParams());
+  me.fights += 1;
+  me.dDay += h.dealt;
+  me.dWeek += h.dealt;
+  b.dealt += h.dealt;
+  if (!b.tierAt) b.tierAt = nowSec();
+  out.damage = h.dealt;
+  out.mul = mul;
+  out.tier = h.tier;
+  // Quà mỗi trận: điểm cống hiến + vàng, có trần/trận và trần/ngày (chống lạm phát).
+  const cb = bagOf(st);
+  const point = Math.max(0, Math.min(T("point_fight_cap"), T("point_base") + Math.floor(h.dealt / Math.max(1, T("dmg_per_point"))), T("point_day_cap") - cb.point));
+  const gold = Math.max(0, Math.min(T("fight_gold"), T("fight_gold_day_cap") - cb.gold));
+  cb.point += point;
+  cb.gold += gold;
+  if (point) st.attr.group_point = (Number(st.attr.group_point) || 0) + point;
+  if (gold) S.grantActive([{ type: 3, item_id: 0, amount: gold }]);
+  out.reward = { group_point: point, gold };
+  if (h.killed) {
+    out.killed = true;
+    out.killer = job.name;
+    out.reward.kill = onKill(g, b, h.kill);
+  }
+  out.hp = b.hp;
+  out.hp_max = b.hpMax;
+  out.next_tier = b.tier;
+  G.save();
+  if (h.killed) wakeMembers(g, b);
+  return out;
+}
+
+// Người đang online nhận thư ngay (người offline nhận lúc Login / nhịp phút — cùng đường dueMail).
+function wakeMembers(g, b) {
+  const last = b.pending[b.pending.length - 1];
+  for (const k of Object.keys(last.rewards)) {
+    const st2 = S.onlineState(Number(k));
+    if (st2) dueMail(st2).catch((e) => console.log("[guild_boss] thư quà: " + e.message));
+  }
+}
+
+// ---- Bảng xếp hạng
+function rank(params) {
+  const scope = Number((params || [])[0]) === 1 ? 1 : 0;
+  const gt = gate();
+  if (gt.fail) return gt.fail;
+  const g = gt.entry.guild;
+  const b = sync(g);
+  const me = S.currentPlayerId();
+  if (scope === 0) {
+    const rows = Object.keys(b.members).map((k) => ({ pid: Number(k), m: memOf(b, Number(k)) })).filter((r) => r.m.dWeek > 0 && g.members[r.pid])
+      .sort((x, y) => y.m.dWeek - x.m.dWeek || x.pid - y.pid);
+    const list = rows.map((r, i) => {
+      const live = G.snapshot(r.pid);
+      return { rank: i + 1, player_id: r.pid, player_name: live ? live.name : r.m.name, icon: live ? live.icon : 0,
+        team_lv: live ? live.level : 0, damage_week: r.m.dWeek, damage_day: r.m.dDay, fights: r.m.fights };
+    });
+    const mine = list.find((r) => r.player_id === me);
+    return { scope: 0, ranks: list, my_rank: mine ? mine.rank : -1, my_damage_week: memOf(b, me).dWeek };
+  }
+  const all = Object.values(G.bag().guilds).filter((x) => x.boss && x.boss.tierDmg && x.boss.week === b.week && x.boss.dealt > 0)
+    .sort((x, y) => y.boss.tier - x.boss.tier || y.boss.dealt - x.boss.dealt || (x.boss.tierAt || 1e15) - (y.boss.tierAt || 1e15) || x.id - y.id);
+  const list = all.map((x, i) => ({ rank: i + 1, group_id: x.id, group_name: x.name, icon: x.icon, level: x.level,
+    tier: x.boss.tier, name: nameOf(x.boss.tier), damage: x.boss.dealt, hp: x.boss.hp, hp_max: x.boss.hpMax }));
+  const mine = list.find((r) => r.group_id === g.id);
+  return { scope: 1, ranks: list.slice(0, 100), my_rank: mine ? mine.rank : -1, my_tier: b.tier };
+}
+
+function rewardsView() {
+  const gt = gate();
+  if (gt.fail) return gt.fail;
+  const cur = RW.current();
+  return {
+    tiers: cur.tiers.map((r, i) => Object.assign({ tier: i + 1, name: nameOf(i + 1) }, r)),
+    weekly: cur.weekly,
+    per_fight: { gold: T("fight_gold"), gold_day_cap: T("fight_gold_day_cap"), point_base: T("point_base"),
+      dmg_per_point: T("dmg_per_point"), point_fight_cap: T("point_fight_cap"), point_day_cap: T("point_day_cap") },
+    rules: rules(),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Thư quà (hạ boss + tuần) — gọi từ side_effects.due(st, nowSecArg): online/offline cùng một đường.
+function guildOfState(state) {
+  const pid = Number(state && state.player && state.player.id) || 0;
+  if (!pid) return null;
+  const sid = Number(state.server_id) || Number(global.__server_id) || 1;
+  for (const g of Object.values(G.bag(sid).guilds)) if (g.members[pid]) return { g, sid, pid };
+  return null;
+}
+async function dueMail(state, nowSecArg) {
+  if (process.env.MOCK_TEST === "1" && Number(nowSecArg)) offsetMs = Number(nowSecArg) * 1000 - Date.now();
+  const f = guildOfState(state);
+  if (!f) return [];
+  const prev = global.__server_id;
+  global.__server_id = f.sid;
+  let b;
+  try { b = sync(f.g); } finally { global.__server_id = prev; }
+  const jobs = [];
+  for (const e of b.pending) {
+    const r = e.rewards[f.pid];
+    if (!r || e.sent[f.pid]) continue;
+    e.sent[f.pid] = 1;
+    jobs.push({ kind: "gboss_kill_" + f.g.id + "_" + e.seq, items: r.items, tier: e.tier,
+      intro: "Boss Guild: bang đã hạ " + nameOf(e.tier) + " (bậc " + e.tier + "). Phần thưởng của bạn" + (r.role ? " (" + r.role + ")" : "") + "." });
+  }
+  const L = b.last;
+  if (L && L.rank > 0 && L.pids.indexOf(f.pid) >= 0 && !L.sent[f.pid] && L.items.length) {
+    L.sent[f.pid] = 1;
+    jobs.push({ kind: "gboss_week_" + f.g.id + "_" + L.week, items: L.items, tier: L.tier,
+      intro: "Boss Guild tuần " + L.week + ": bang xếp hạng " + L.rank + " toàn server (bậc " + L.tier + ")." });
+  }
+  if (!jobs.length) return [];
+  G.save(f.sid);
+  const sent = [];
+  for (const j of jobs) {
+    const mailId = await MAIL.sendSystem(f.pid, {
+      message_type: MAIL_TYPE, box_id: 0, attachments: j.items, params: { kind: j.kind, intro: j.intro, tier: j.tier },
+      title: "", body: "", send_name: "Hệ thống", source: "guild_boss",
+    });
+    sent.push({ kind: j.kind, mail_id: mailId, items: j.items });
+  }
+  await MAIL.refresh(state);
+  return sent;
+}
+
+module.exports = {
+  info, rally, startFight, applyFight, rank, rewardsView, dueMail,
+  nameOf, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED,
+};

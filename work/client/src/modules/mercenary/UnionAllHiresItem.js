@@ -37,6 +37,10 @@ var UnionAllHiresItem = ccui.Layout.extend({
         icon_lv.setScale(0.8);
         var kuangImg = NumUnit.initImage(iconImg.x, iconImg.y, "#head_quality_" + this._hero.quality + ".png", this);
         kuangImg.setScale(0.8);
+
+        // T182: lực chiến + giá thuê (dưới ảnh, chữ nhỏ)
+        NumUnit.initLabel(bg.x, bg.y - bg.height/2 + 40, this, 18, "LC " + (this._obj.power || 0), cc.color.YELLOW);
+        NumUnit.initLabel(bg.x, bg.y - bg.height/2 + 18, this, 18, "Thuê " + (this._obj.cost_gold || 0), cc.color.WHITE);
     },
 
     onClickFrame : function() {

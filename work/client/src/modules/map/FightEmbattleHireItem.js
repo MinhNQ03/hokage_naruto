@@ -69,6 +69,8 @@ var FightEmbattleHireItem = ccui.Layout.extend({
         this._levelTxt.string = this._data.level;
         this._nameTxt.string = this._data.playerName;
         this._costTxt.string = this._data.costGold;
+        if(this._data.hirePower)   // T182: lực chiến lính
+            NumUnit.initLabel(this.width/2, this.height - 52, this, 18, "LC " + this._data.hirePower, cc.color.YELLOW);
         this.updateItemStatus();
     },
 

@@ -20,6 +20,7 @@ var jsFiles = [
     "src/mainCtrl/Macro.js",
     "src/mainCtrl/Game.js",
     "src/mainCtrl/Cache.js",
+    "src/mainCtrl/RuleText.js",
     "src/mainCtrl/Config.js",
     "src/mainCtrl/Sound.js",
     "src/mainCtrl/LanguageConfig.js",
@@ -389,6 +390,10 @@ var jsFiles = [
     "src/modules/crossShadow/CrossRewardView.js",
 
     "src/modules/union/UnionView.js",
+    "src/modules/union/GuildBossMainView.js",
+    "src/modules/union/GuildBossEmbattleView.js",
+    "src/modules/union/GuildBossResultView.js",
+    "src/modules/union/GuildBossPanels.js",
     "src/modules/union/UnionMemberItemRender.js",
     "src/modules/union/WorshipChangeView.js",
     "src/modules/union/WorshipChangeItemRender.js",

@@ -76,7 +76,7 @@ var ArenaModeView = BaseLayer.extend({
             lines: [
                 "• Đội hình theo Tướng Cho Phép hôm nay",
                 "• Cấm tuyệt đối toàn bộ tướng ngoài danh sách",
-                "• Tối thiểu 3 trận nhận Táo đổi Chìa Khóa Vàng"
+                RuleText.fmt("• Tối thiểu {limited_min_fights} trận nhận Táo đổi Chìa Khóa Vàng")
             ],
             btnText: "VÀO THỬ THÁCH",
             isLimited: true
@@ -722,7 +722,7 @@ var ArenaLimitedHeroPopup = BaseLayer.extend({
         }
         bg.addChild(scrollView);
 
-        NumUnit.initLabel(bg.width / 2, 25, bg, 17, "Đấu tối thiểu 3 trận/ngày để nhận Táo qua Thư lúc 00:00 UTC+7 • 100 Táo = 1 Key Vàng", cc.color(255, 205, 100));
+        NumUnit.initLabel(bg.width / 2, 25, bg, 17, RuleText.fmt("Đấu tối thiểu {limited_min_fights} trận/ngày để nhận Táo qua Thư lúc 00:00 UTC+7 • {apples_per_key} Táo = {keys_per_exchange} Key Vàng"), cc.color(255, 205, 100));
     }
 });
 
@@ -743,11 +743,11 @@ var ArenaLimitedExplain = BaseLayer.extend({
 
         var rules = [
             "1. TƯỚNG GIỚI HẠN: Danh sách tướng áp dụng theo chu kỳ do admin cấu hình. Tất cả các tướng ngoài danh sách đều BỊ CẤM.",
-            "2. ĐỘI HÌNH: Người chơi xếp đội công và đội thủ từ các tướng sở hữu nằm trong danh sách hôm nay (tối đa 5 tướng).",
-            "3. LƯỢT ĐẤU: Mỗi ngày có 5 lượt đấu miễn phí. Giãn cách thời gian giữa 2 trận là 10 phút.",
-            "4. RESET: BXH và đội hình chỉ reset khi sang kỳ mới (tuần/tháng theo cấu hình). Lượt đấu, lượt mua và thời gian chờ reset lúc 00:00 UTC+7 mỗi ngày.",
-            "5. PHẦN THƯỞNG TÁO: Đấu ít nhất 3 trận/ngày sẽ được chốt thưởng Táo qua Thư lúc 00:00 UTC+7 (Hạng càng cao nhận càng nhiều).",
-            "6. ĐỔI KEY VÀNG: Thu thập 100 Táo Đỏ để đổi 1 Key Vàng trong mục Sự Kiện Đổi Thưởng!"
+            RuleText.fmt("2. ĐỘI HÌNH: Người chơi xếp đội công và đội thủ từ các tướng sở hữu nằm trong danh sách hôm nay (tối đa {limited_team} tướng)."),
+            RuleText.fmt("3. LƯỢT ĐẤU: Mỗi ngày có {limited_daily} lượt đấu miễn phí. Giãn cách thời gian giữa 2 trận là {limited_cd_min} phút."),
+            RuleText.fmt("4. RESET: BXH và đội hình chỉ reset khi sang kỳ mới (mỗi {limited_cycle}). Lượt đấu, lượt mua và thời gian chờ reset lúc 00:00 UTC+7 mỗi ngày."),
+            RuleText.fmt("5. PHẦN THƯỞNG TÁO: Đấu ít nhất {limited_min_fights} trận/ngày sẽ được chốt thưởng Táo qua Thư lúc 00:00 UTC+7 (Hạng càng cao nhận càng nhiều)."),
+            RuleText.fmt("6. ĐỔI KEY VÀNG: Thu thập {apples_per_key} Táo Đỏ để đổi {keys_per_exchange} Key Vàng trong mục Sự Kiện Đổi Thưởng!")
         ];
 
         var startY = bg.height - 85;
@@ -918,11 +918,11 @@ var ArenaLimitedExchangePopup = BaseLayer.extend({
         NumUnit.initLabelYellow(bg.width / 2, bg.height - 40, bg, 28, "ĐỔI THƯỞNG TÁO ĐỎ");
         NumUnit.initBtnClose(bg.width - 25, bg.height - 25, bg, this.onClose, 10, this);
 
-        NumUnit.initLabel(bg.width / 2, bg.height - 90, bg, 22, "Sự kiện: 100 Táo Đỏ = 1 Key Vàng", cc.color(255, 215, 120));
+        NumUnit.initLabel(bg.width / 2, bg.height - 90, bg, 22, RuleText.fmt("Sự kiện: {apples_per_key} Táo Đỏ = {keys_per_exchange} Key Vàng"), cc.color(255, 215, 120));
 
         NumUnit.initLabel(bg.width / 2, bg.height * 0.52, bg, 20, "Táo Đỏ (#10150)  ➔  Key Vàng (#10430)", cc.color(255, 220, 150));
 
-        var note = NumUnit.initLabel(bg.width / 2, bg.height * 0.32, bg, 18, "Phần thưởng Táo được phát tự động qua THƯ lúc 00:00 UTC+7\n(Yêu cầu đấu ít nhất 3 trận Arena Limited trong ngày).\nVui lòng vào mục SỰ KIỆN để tiến hành đổi Key Vàng!", cc.color(200, 220, 240));
+        var note = NumUnit.initLabel(bg.width / 2, bg.height * 0.32, bg, 18, RuleText.fmt("Phần thưởng Táo được phát tự động qua THƯ lúc 00:00 UTC+7\n(Yêu cầu đấu ít nhất {limited_min_fights} trận Arena Limited trong ngày).\nVui lòng vào mục SỰ KIỆN để tiến hành đổi Key Vàng!"), cc.color(200, 220, 240));
         note.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
         note.setDimensions(cc.size(540, 70));
 
