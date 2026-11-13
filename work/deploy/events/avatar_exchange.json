@@ -1,0 +1,232 @@
+{
+ "_doc": "Avatar Exchange (người dùng 13/11): đổi KHUNG AVATAR bằng Kẹo 10210, mỗi khung ×1, đổi 1 lần/khung (khung trùng vô dụng). Id khung = ConfigData item (item_type 10) tra theo tên. CHỜ người dùng: khung 'Nhị vĩ Matatabi' (100 Kẹo) và 'Shukaku' (100 Kẹo) — không có tên này trong bảng item.",
+ "kind": 160,
+ "base_id": 160101,
+ "types": 15,
+ "cond_fmt": "1;0;1,10210,{v}",
+ "label_fmt": "{v} Candy Exchange",
+ "menu": "Avatar Exchange",
+ "content_note": "Mỗi khung đổi được 1 lần.",
+ "tiers": [
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: 2nd anniversary",
+   "rewards": [
+    {
+     "item_id": 320,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Happy New Year 2023",
+   "rewards": [
+    {
+     "item_id": 310,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Uchiha",
+   "rewards": [
+    {
+     "item_id": 300,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Trung Thu",
+   "rewards": [
+    {
+     "item_id": 290,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Tam Linh Thú",
+   "rewards": [
+    {
+     "item_id": 280,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Ramen",
+   "rewards": [
+    {
+     "item_id": 270,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Kỳ Lân",
+   "rewards": [
+    {
+     "item_id": 260,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Kurama",
+   "rewards": [
+    {
+     "item_id": 250,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Haku",
+   "rewards": [
+    {
+     "item_id": 230,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Cóc",
+   "rewards": [
+    {
+     "item_id": 220,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Akatsuki",
+   "rewards": [
+    {
+     "item_id": 210,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Thư Tình",
+   "rewards": [
+    {
+     "item_id": 200,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Đào Vàng",
+   "rewards": [
+    {
+     "item_id": 190,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Tiên Nữ Hoa Viên",
+   "rewards": [
+    {
+     "item_id": 170,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Hải Tiếu",
+   "rewards": [
+    {
+     "item_id": 160,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Hoả Diễm",
+   "rewards": [
+    {
+     "item_id": 150,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Thẻ Tháng",
+   "rewards": [
+    {
+     "item_id": 140,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Đại Sứ Trò Chơi",
+   "rewards": [
+    {
+     "item_id": 130,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Sakura",
+   "rewards": [
+    {
+     "item_id": 120,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Tuyết Hoa",
+   "rewards": [
+    {
+     "item_id": 100,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Long Cốt",
+   "rewards": [
+    {
+     "item_id": 90,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 50,
+   "label": "50 Candy Exchange: Steampunk",
+   "rewards": [
+    {
+     "item_id": 80,
+     "amount": 1
+    }
+   ]
+  }
+ ]
+}
