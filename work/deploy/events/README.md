@@ -21,5 +21,5 @@ Mẫu: `free_stamina.json` — mua thể lực (types 16, điều kiện `"<số
 - `candy_exchange` (kind 180, 26 mục, trả Kẹo): mỗi ninja 15→10 + 75→50, Tayuya/Asuma 10→10 + 50→50, 50→500 HC, 10→100 HC.
 - `pumpkin_exchange` (kind 190, 31 mục, trả Bí đỏ; 2 mục Rose = Hoa hồng 10120).
 - `key_exchange` (kind 200, 52 mục): 12 hồn ↔ Chìa vàng 10↔10/50↔50 hai chiều, chìa vàng → Bí đỏ, Chìa bạc → chìa vàng.
-- `avatar_exchange` (kind 160, 22 mục 13/11): đổi KHUNG AVATAR (item_type 10, id 80–320 tra theo tên) bằng Kẹo 10210 — 50 Kẹo/khung, **1 lần/khung**. Còn chờ id 2 khung 'Nhị vĩ Matatabi' + 'Shukaku' (100 Kẹo) — không có trong bảng item.
+- `avatar_exchange` (kind 160, 24 mục 13/11): 2 AVATAR (item_type 11: 86201 Nhị Vĩ Matatabi, 86101 Shukaku — 100 Kẹo) + 22 KHUNG avatar (item_type 10, 50 Kẹo), trả Kẹo 10210, **1 lần/món**. 'Avatar' trong lời người dùng = item_type 11 (dải 85xxx–9xxxx), KHÔNG phải khung id 10–811.
 - Tham số file: `--file=<đường dẫn>` (CÓ dấu =). `--file <đường dẫn>` ⇒ script mở nhầm fd 1 (OSError Bad file descriptor).

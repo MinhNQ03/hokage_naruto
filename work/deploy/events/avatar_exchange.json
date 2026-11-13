@@ -1,5 +1,5 @@
 {
- "_doc": "Avatar Exchange (người dùng 13/11): đổi KHUNG AVATAR bằng Kẹo 10210, mỗi khung ×1, đổi 1 lần/khung (khung trùng vô dụng). Id khung = ConfigData item (item_type 10) tra theo tên. CHỜ người dùng: khung 'Nhị vĩ Matatabi' (100 Kẹo) và 'Shukaku' (100 Kẹo) — không có tên này trong bảng item.",
+ "_doc": "Avatar Exchange (người dùng 13/11): đổi AVATAR (86201 Nhị Vĩ Matatabi, 86101 Shukaku — item_type 11, 100 Kẹo) + KHUNG AVATAR (item_type 10, 50 Kẹo) bằng Kẹo 10210, mỗi món ×1, đổi 1 lần/món. Id tra ConfigData item theo tên.",
  "kind": 160,
  "base_id": 160101,
  "types": 15,
@@ -8,6 +8,26 @@
  "menu": "Avatar Exchange",
  "content_note": "Mỗi khung đổi được 1 lần.",
  "tiers": [
+  {
+   "value": 100,
+   "label": "100 Candy Exchange: Avatar Nhị Vĩ Matatabi",
+   "rewards": [
+    {
+     "item_id": 86201,
+     "amount": 1
+    }
+   ]
+  },
+  {
+   "value": 100,
+   "label": "100 Candy Exchange: Avatar Shukaku",
+   "rewards": [
+    {
+     "item_id": 86101,
+     "amount": 1
+    }
+   ]
+  },
   {
    "value": 50,
    "label": "50 Candy Exchange: 2nd anniversary",
