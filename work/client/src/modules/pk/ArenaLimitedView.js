@@ -251,10 +251,31 @@ var ArenaLimitedFoeItemRender = cc.Layer.extend({
         this._targe.addChild(teamSet, 20);
     },
 
+    // T176: thẻ đối thủ (LimitedArenaOpponents → rowCard/npcRow) chỉ mang hero_id ⇒ dựng Hero từ đó ra cấp 1,
+    // bậc thấp nhất. Đi ĐÚNG đường gốc (PkFoeItemRender.onDetial → PlayerArenaInfo; BXH Limited → info_cmd):
+    // hỏi LimitedArenaPlayerInfo lấy đội thủ ĐẦY ĐỦ (cấp/bậc/sao) + chiến lực + số thắng rồi mới mở popup.
     onDetial: function() {
+        var cmd = (this._data && this._data.info_cmd) || "LimitedArenaPlayerInfo";
+        EventDispatcher.shared().addListener(cmd, function(c, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, cmd);
+            Loading.remove();
+            if (pkgReader.getPkgError(data)) { this.showDetial(null); return; } // server cũ: vẫn mở bằng dữ liệu thẻ
+            var d = data.data || {};
+            this.showDetial({
+                def_heros: d.def_heros,
+                fight_value: d.fight_value != null ? d.fight_value : this._data.fight_value,
+                wins: d.win_count != null ? d.win_count : this._data.wins
+            });
+        }, this);
+        Loading.add();
+        Netty.shared().sendPackage(cmd, [this._data.fighter_id]);
+    },
+
+    showDetial: function(full) {
         var foe = this._data;
         var heroArr = [];
-        var raw = typeof foe.def_heros === "string" ? JSON.parse(foe.def_heros || "[]") : (foe.def_heros || []);
+        var src = full && full.def_heros ? full.def_heros : foe.def_heros;
+        var raw = typeof src === "string" ? JSON.parse(src || "[]") : (src || []);
         for (var k in raw) {
             var hData = raw[k];
             var hid = hData.hero_id || hData.id;
@@ -269,8 +290,8 @@ var ArenaLimitedFoeItemRender = cc.Layer.extend({
             player_name: foe.player_name || "Nhẫn giả",
             player_lv: foe.player_lv || 1,
             rank: foe.rank,
-            win_count: foe.wins || 0,
-            fight_value: foe.fight_value,
+            win_count: (full && full.wins) || foe.wins || foe.win_count || 0,
+            fight_value: full && full.fight_value != null ? full.fight_value : foe.fight_value,
             def_heros: heroArr
         };
         var detial = new PkFoeDetial(detialData);

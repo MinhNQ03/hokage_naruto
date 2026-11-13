@@ -610,7 +610,9 @@ function playerInfo(fighterId) {
   }
   if (LADDER.isNpcId(fid)) {
     const rank = LADDER.npcRankOf(fid);
-    if (rank >= 1 && rank <= TOP_ROWS) {
+    // T176: thẻ đối thủ (opponents) có thể là NPC hạng > 50 ⇒ chi tiết phải mở được với MỌI hạng NPC hợp lệ
+    // (trước chỉ ≤ TOP_ROWS vì chỉ BXH gọi lệnh này).
+    if (rank >= 1) {
       const team = LADDER.npcTeam(rank);
       return { def_heros: JSON.stringify(team), fight_value: LADDER.teamPower(team), win_count: 0, rank };
     }
