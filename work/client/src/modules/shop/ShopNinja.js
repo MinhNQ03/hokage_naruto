@@ -66,7 +66,8 @@ var ShopNinja = BaseLayer.extend({
             this._count = data.data["value"];
             this._good = Config.goods2[this.shop_id][this._count + 1];
 
-            Netty.shared().sendPackage(SVRCMD.ShopInfo, [this.shop_type]);
+            // 1 = client có bản vá rows_add (J169) — server mới trả hàng vá
+            Netty.shared().sendPackage(SVRCMD.ShopInfo, [this.shop_type, 1]);
         }, this);
 
         // 获取商店作息

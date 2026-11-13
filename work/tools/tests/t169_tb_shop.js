@@ -137,10 +137,14 @@ async function setPoints(p, points) {
     // ================= (A) 2000 điểm: mua ô 55 =================
     const A = await H.playAs(1, "t169a");
     await setPoints(A, 2000);
-    const keysA = infoKeys(await H.rpc("ShopInfo", [5], A.ws));
+    const keysA = infoKeys(await H.rpc("ShopInfo", [5, 1], A.ws));
     const oldKeys = [25, 26, 27, 28, 29, 30].map((id) => keysA.find((k) => Number(k.split("_")[0]) === id));
-    H.check("A1 ShopInfo [5] có 7 ô: 6 ô cũ 25-30 + ô 55", keysA.length === 7 && keysA.indexOf(SHOP_ID + "_" + DROP_ID) >= 0 && oldKeys.every(Boolean),
+    H.check("A1 ShopInfo [5,1] có 7 ô: 6 ô cũ 25-30 + ô 55", keysA.length === 7 && keysA.indexOf(SHOP_ID + "_" + DROP_ID) >= 0 && oldKeys.every(Boolean),
       keysA.join(","));
+    // Client cũ (không có cờ 1) chỉ nhận 6 ô cũ — không được thấy ô 55 (tránh TypeError ShopItem.js:26-27)
+    const keysOld = infoKeys(await H.rpc("ShopInfo", [5], A.ws));
+    H.check("A2 ShopInfo [5] (client cũ) đúng 6 ô 25-30, KHÔNG có ô 55", keysOld.length === 6 && keysOld.indexOf(SHOP_ID + "_" + DROP_ID) < 0 && [25, 26, 27, 28, 29, 30].every((id) => keysOld.some((k) => Number(k.split("_")[0]) === id)),
+      keysOld.join(","));
 
     const bagA0 = itemAmount(await bagOf(A.ws), ITEM);
     const buyA = await H.rpc("BuyShopGoods", [SHOP_ID, 5, DROP_ID], A.ws);
@@ -159,7 +163,7 @@ async function setPoints(p, points) {
     // ================= (B) ô cũ 25 vẫn mua được + lỗi "đã mua" giống ô mới =================
     const B = await H.playAs(1, "t169b");
     await setPoints(B, 3000);
-    const keysB = infoKeys(await H.rpc("ShopInfo", [5], B.ws));
+    const keysB = infoKeys(await H.rpc("ShopInfo", [5, 1], B.ws));
     const k25 = keysB.find((k) => Number(k.split("_")[0]) === 25);
     const drop25 = Number(String(k25).split("_")[1]);
     const b1 = await H.rpc("BuyShopGoods", [25, 5, drop25], B.ws);
