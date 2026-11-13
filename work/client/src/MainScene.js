@@ -3748,26 +3748,32 @@ function installBadge(layer){
             if(lbFx) lbFx.setScale(0.88/lbScale);
         } catch(ignore){}
         // Tia lấp lánh vàng: 3 ngôi sao lần lượt loé (to dần + xoay, mờ đi) ở vị trí ngẫu nhiên trên viền vòng.
-        var twinkle=function(star,delay){
+        // T172b: bản đầu KHÔNG thấy trên máy — sao 64px cộng sáng (ONE) đặt ĐÚNG viền bạc ⇒ vàng+trắng = trắng,
+        // chìm vào viền; lại chỉ ~30px, loé 0.35 s. Nay: ảnh 96px vàng đậm viền cam (rõ trên viền bạc lẫn trời),
+        // vẽ alpha THƯỜNG, to ~40px màn, đặt chéo ra NGOÀI mép viền ở nửa trên (nửa dưới có chữ BXH), 4 sao dày hơn.
+        var LB_SPOTS=[45,135,90,15,165,60,120]; // độ, 0 = phải, 90 = đỉnh
+        var twinkle=function(star,idx,delay){
+            var spot=idx;
             var place=cc.callFunc(function(){
-                var a=Math.random()*Math.PI*2,r=LB_D*0.5*(0.82+Math.random()*0.18);
+                spot=(spot+1+Math.floor(Math.random()*3))%LB_SPOTS.length;
+                var a=(LB_SPOTS[spot]+Math.random()*16-8)*Math.PI/180,r=LB_D*0.5*(0.95+Math.random()*0.12);
                 star.setPosition(LB_CX+Math.cos(a)*r,LB_CY+Math.sin(a)*r);
-                star.setRotation(0);star.setScale(0);star.setOpacity(255);
+                star.setRotation(Math.random()*45);star.setScale(0);star.setOpacity(255);
             });
-            var peak=(0.9+Math.random()*0.5)/lbScale*0.42;
+            var peak=(34+Math.random()*12)/96/lbScale; // 34–46 px trên màn
             star.runAction(cc.sequence(cc.delayTime(delay),cc.callFunc(function(){
                 star.runAction(cc.repeatForever(cc.sequence(place,
-                    cc.spawn(cc.scaleTo(0.35,peak).easing(cc.easeOut(2)),cc.rotateBy(0.7,90)),
-                    cc.spawn(cc.scaleTo(0.35,0),cc.fadeOut(0.35)),
-                    cc.delayTime(0.6+Math.random()*0.6))));
+                    cc.spawn(cc.scaleTo(0.25,peak),cc.rotateBy(0.7,60)),
+                    cc.delayTime(0.15),
+                    cc.spawn(cc.scaleTo(0.3,0),cc.fadeOut(0.3)),
+                    cc.delayTime(0.25+Math.random()*0.45))));
             })));
         };
-        for(var si=0;si<3;si++){
-            var star=cc.Sprite.create('res/leaderboard/sparkle.png',cc.rect(0,0,64,64));
+        for(var si=0;si<4;si++){
+            var star=cc.Sprite.create('res/leaderboard/sparkle.png',cc.rect(0,0,96,96));
             star.setScale(0);
-            star.setBlendFunc(cc.SRC_ALPHA,cc.ONE); // cộng sáng ⇒ lấp lánh trên nền tối của vòng
             lbItem.addChild(star,10);
-            twinkle(star,si*0.55);
+            twinkle(star,si*2,si*0.4);
         }
         host.addChild(lbItem);
         host._leaderboardBadge=lbItem;
