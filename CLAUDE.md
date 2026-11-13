@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: J147/T147 XONG (task/T147-card-override, ffc5b14c) — sửa tên+quà gói/thẻ qua bảng `goods_override` áp mọi đường trao + client nhận `GoodsOverride` lúc Login + bật/tắt sự kiện nạp; test t147 26/0, click 9/0, regress xanh; CHỜ người dùng chốt deploy. Trước đó: T92–T94 + T96 gộp master 9030af69 CHỜ deploy VPS. Tiếp: J132 công cụ bản giống điện thoại.
+- Đang làm: J167 (server) + J168 (client) Tranh Bá 2.0 — chờ review; T59 tháp giật chờ click + hotfix; lỗi mạng tối chờ log VPS.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
