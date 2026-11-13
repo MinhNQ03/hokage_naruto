@@ -1,9 +1,10 @@
 {
   "code": "DEADGODS1",
-  "note": "Code ngày 2",
+  "note": "Code ngày 2 — chỉ SV1",
   "reason": "Giftcode ngày 2 DEADGODS1",
   "per_account": 1,
   "max_uses": 0,
+  "server_id": 1,
   "rewards": [
     { "type": 5, "item_id": 0, "amount": 1000 },
     { "type": 1, "item_id": 10050, "amount": 500 },
