@@ -766,6 +766,9 @@ async function handleLogin(ws, params) {
       // KHÔNG đính kèm (không tích trữ vô hạn qua thư) — nguồn: docs/design/meta_classic_premium.md §7.3.
       const bankSp = S.staminaBankClaim();
       const bankSkill = SKILL.bankClaim();
+      // 13/11 (người dùng chốt): Quyển Trục 10130 → Bí Kíp Ninja 30105, một lần; sau loginCap như kho dự trữ để lần ghi Login mang thay đổi.
+      const scrollConv = S.convertScrollToSecret();
+      if (scrollConv) console.log("[login] đổi " + scrollConv + " Quyển Trục → Bí Kíp Ninja");
       // T142: dọn hộp thư tồn đọng — xoá thư KHÔNG quà ĐÃ đọc (ReadMessage cũ chỉ đặt read_at).
       await mailStore.purgeReadNoReward(id)
         .catch((e) => console.log("[mail] không dọn được thư đã đọc: " + e.message));

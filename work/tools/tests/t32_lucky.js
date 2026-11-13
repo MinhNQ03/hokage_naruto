@@ -113,6 +113,8 @@ async function main() {
     sock = acc.sock;
     sock.onPush("Item", () => { push.item += 1; });
     sock.onPush("Equip", () => { push.equip += 1; });
+    // 13/11: Bí Kíp Ninja 30105 đi qua addSecret ⇒ gói "Secret" (không phải "Equip"), tính vào push.equip.
+    sock.onPush("Secret", () => { push.equip += 1; });
 
     const events = await sock.ask("GetAllEvents", [], 15000);
     const list = [];

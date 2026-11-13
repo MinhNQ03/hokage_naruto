@@ -628,6 +628,16 @@ function staminaBankClaim() {
   return pts;
 }
 
+// 13/11 (người dùng chốt): Quyển Trục 10130 không còn là phần thưởng vòng quay — người chơi đã có Quyển Trục
+// ⇒ đổi hết thành Bí Kíp Ninja (30105, dùng tăng EXP bí kíp ở Học Viện). Trả số đã đổi (0 = không có gì).
+function convertScrollToSecret() {
+  const n = Number(current.items[10130]) || 0;
+  if (n <= 0) return 0;
+  addItem(10130, -n);
+  grantEquip(30105, n); // cfg type 2 ⇒ addSecret (bí kíp từng bản), đúng đường phần thưởng vòng quay
+  return n;
+}
+
 function staminaNow() {
   const now = Math.floor(Date.now() / 1000);
   const interval = TUNE.get("stamina.regen_seconds");
@@ -894,5 +904,5 @@ module.exports = {
   pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds,
   secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge, checkVipLevelUp,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
-  staminaBankClaim, staminaBankCfg,
+  staminaBankClaim, staminaBankCfg, convertScrollToSecret,
 };

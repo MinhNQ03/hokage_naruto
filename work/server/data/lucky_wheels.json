@@ -1,5 +1,5 @@
 {
-  "_doc": "Vòng quay (Lucky / 转盘) — MỘT màn quay có 3 vòng (tab Vật phẩm/Medal, tab Vàng, tab Kim cương), mỗi vòng 12 ô. Đây là chỗ DUY NHẤT giữ cấu hình vòng quay (ô + số lượng + giá + trọng số); handler chỉ đọc file này.",
+  "_doc": "Vòng quay (Lucky / 转盘) — MỘT màn quay có 3 vòng (tab Vật phẩm/Medal, tab Vàng, tab Kim cương), mỗi vòng 12 ô. Đây là chỗ DUY NHẤT giữ cấu hình vòng quay (ô + số lượng + giá + trọng số); handler chỉ đọc file này. 13/11: ô Cuộn = Bí Kíp Ninja 30105 (không phải Quyển Trục 10130).",
   "_sources": [
     "Thứ tự ô: client LotteryView.js:521-533 đặt ô thứ i ở góc 15+30*i độ (itemRadius 190), i tăng NGƯỢC chiều kim đồng hồ ⇒ index 0 ở 3 giờ, index 3 ở 11 giờ. Ô 'trên-trái' trong ảnh = index 3, rồi đi theo chiều kim đồng hồ = index 3,2,1,0,11,10,9,8,7,6,5,4.",
     "Ô + số lượng: work/tools/reports/T32/goc_1_medal.png (tab Vật phẩm), goc_2_vang.png (tab Vàng), goc_3_kc.png (tab KC) — đọc ảnh + dò icon_id trong work/client/res_vn/{item,hero_head,equip}.plist.",
@@ -26,13 +26,13 @@
         { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 10, "weight": 1 },
         { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 2, "weight": 1 },
         { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 50, "weight": 1 },
-        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 2, "weight": 1 },
+        { "name": "Bí Kíp Ninja", "item_type": 2, "item_id": 30105, "amount": 2, "weight": 1 },
         { "name": "Bí đỏ", "item_type": 1, "item_id": 10140, "amount": 2, "weight": 1 },
         { "name": "Tem", "item_type": 1, "item_id": 10230, "amount": 50, "weight": 1 },
         { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 5, "weight": 1 },
         { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 5, "weight": 1 },
         { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 20, "weight": 1 },
-        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 5, "weight": 1 }
+        { "name": "Bí Kíp Ninja", "item_type": 2, "item_id": 30105, "amount": 5, "weight": 1 }
       ]
     },
     {
@@ -64,13 +64,13 @@
         { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 10, "weight": 1 },
         { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 2, "weight": 1 },
         { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 50, "weight": 1 },
-        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 2, "weight": 1 },
+        { "name": "Bí Kíp Ninja", "item_type": 2, "item_id": 30105, "amount": 2, "weight": 1 },
         { "name": "Bí đỏ", "item_type": 1, "item_id": 10140, "amount": 2, "weight": 1 },
         { "name": "Tem", "item_type": 1, "item_id": 10230, "amount": 50, "weight": 1 },
         { "name": "Kẹo", "item_type": 1, "item_id": 10210, "amount": 5, "weight": 1 },
         { "name": "Xương", "item_type": 1, "item_id": 60040, "amount": 5, "weight": 1 },
         { "name": "Búp bê", "item_type": 1, "item_id": 10220, "amount": 20, "weight": 1 },
-        { "name": "Cuộn", "item_type": 1, "item_id": 10130, "amount": 5, "weight": 1 }
+        { "name": "Bí Kíp Ninja", "item_type": 2, "item_id": 30105, "amount": 5, "weight": 1 }
       ]
     }
   ]
