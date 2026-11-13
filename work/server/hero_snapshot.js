@@ -27,6 +27,7 @@
 //   + Σ nhẫn cụ `ninja_tool.fight_value` (Hero.js:699-707)
 //   + phần chỉ số ngọc cộng thêm `Hero.getGemStatPower` (Hero.js:1116-1141).
 const S = require("./state");
+const TUNE = require("./tunables");
 const C = S.CONFIG;
 
 const skillCfg = {};
@@ -112,32 +113,47 @@ function wornSecrets(secrets, heroId) {
 // (cùng cách `hero_snapshot` đã gửi các trường dẫn xuất khác).
 function wornGems(secrets, heroId) {
   const out = [];
+  // J170: `gems.new_enabled = 0` ⇒ KHÔNG gửi `gem_4..6` (máy chưa cập nhật nóng thiếu config đá mới ⇒
+  // `Hero.resolveTacticSkillConfig` trả null, client bỏ qua; vẫn không gửi để khỏi lệch chiến lực).
+  const showNew = !!TUNE.get("gems.new_enabled");
   for (const r of secrets || []) {
     const pos = Number(r.pos);
     if (Number(r.status) !== 1 || Number(r.hero_id) !== Number(heroId)) continue;
     if (!(pos > 100 && pos <= 106)) continue;
-    out.push({ slot: pos - 100, id: Number(r.equip_id), lv: Number(r.lv) || 1 });
+    const slot = pos - 100;
+    if (slot >= 4 && !showNew) continue;
+    out.push({ slot, id: Number(r.equip_id), lv: Number(r.lv) || 1 });
   }
   return out;
 }
 
 const STAT_FIELD = { 3: "maxhp", 4: "magicDmg", 7: "physicDmg", 8: "physicDef", 9: "magicDef" };
-const STAT_WEIGHT = { maxhp: 0.1, magicDmg: 0.6, physicDmg: 0.6, physicDef: 0.3, magicDef: 0.3 };
+// J170: 59/60 = bạo kích, cộng dồn tỉ lệ (không nhân) và có TRẦN tổng cộng từ ĐÁ. Khớp client
+// `Hero.getGemStatPower`; trần mặc định = `gems.cap_crit`.
+const RATE_FIELD = { 59: "physicCirt", 60: "magicCirt" };
+const STAT_WEIGHT = { maxhp: 0.1, magicDmg: 0.6, physicDmg: 0.6, physicDef: 0.3, magicDef: 0.3, physicCirt: 25, magicCirt: 25 };
 // Hero.getGemStatPower: phần chỉ số ngọc cộng thêm (chỉ tính CHÊNH LỆCH so với sheet gốc).
 function gemStatPower(sheet, tactics, heroId) {
   const values = {};
   for (const k of Object.keys(STAT_WEIGHT)) values[k] = num(sheet[k]);
+  let critGain = { physicCirt: 0, magicCirt: 0 };
   for (const t of tactics) {
     const cfg = t.cfg;
     if (!cfg || !gemSkill[Number(cfg.id)]) continue;
     for (let j = 1; j <= 3; j += 1) {
       const p = "var_" + j + "_";
-      const field = STAT_FIELD[num(cfg[p + "effect"])];
-      if (!field || (field === "maxhp" && heroId === 15281)) continue;
+      const effect = num(cfg[p + "effect"]);
       const amount = num(cfg[p + "base"]) + (t.lv - 1) * num(cfg[p + "inc"]);
+      if (RATE_FIELD[effect]) { critGain[RATE_FIELD[effect]] += amount; continue; }
+      const field = STAT_FIELD[effect];
+      if (!field || (field === "maxhp" && heroId === 15281)) continue;
       if (num(cfg[p + "type"]) === 0) values[field] += amount;
       else values[field] *= 1 + amount;
     }
+  }
+  if (critGain.physicCirt || critGain.magicCirt) {
+    const cap = Number(TUNE.get("gems.cap_crit")) || 0.4;
+    for (const field of Object.keys(critGain)) values[field] += Math.min(critGain[field], cap);
   }
   let power = 0;
   for (const k of Object.keys(STAT_WEIGHT)) power += (values[k] - num(sheet[k])) * STAT_WEIGHT[k];

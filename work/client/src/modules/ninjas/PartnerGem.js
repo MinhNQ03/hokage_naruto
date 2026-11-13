@@ -95,8 +95,22 @@ var PartnerGem = BaseLayer.extend({
 
         for(var j = 0;j < this._posArr.length;j++){
             var posX = 365
-            var image = NumUnit.initImage(posX, this.bg.height - 120 -35*j, "#school_property_"+ this._posArr[j] + ".png", this.bg, 0, 1, 0.5);
-            this["_label_proTxt_"+ this._posArr[j]] = NumUnit.initLabel(380, image.y-2, this.bg, 20, "0", null, null, 0, 0, 0);
+            var image = NumUnit.initImage(posX, this.bg.height - 108 - 24*j, "#school_property_"+ this._posArr[j] + ".png", this.bg, 0, 1, 0.5);
+            image.setScale(0.8);
+            this["_label_proTxt_"+ this._posArr[j]] = NumUnit.initLabel(380, image.y-2, this.bg, 18, "0", null, null, 0, 0, 0);
+        }
+
+        // J170: 3 dòng chỉ số của đá mới ô 4/5/6. Gói KHÔNG có ảnh "#school_property_58/59/32.png" nên
+        // dùng NHÃN CHỮ thay ảnh. "Bạo kích" gộp 59 (vật lý) + 60 (ninjutsu) như bảng chỉ số cũ.
+        this._extraAttrArr = [
+            {label: "Bạo kích", effects: [SKILLEFFECT_PHYSICCRIT]},
+            {label: "Né tránh", effects: [SKILLEFFECT_SHANBI]},
+            {label: "Hút máu", effects: [SKILLEFFECT_VAMPIRE]}
+        ];
+        for(var k = 0;k < this._extraAttrArr.length;k++){
+            var rowY = this.bg.height - 108 - 24*(this._posArr.length + k);
+            NumUnit.initLabel(365, rowY, this.bg, 18, this._extraAttrArr[k].label, null, null, 0, 0, 1);
+            this._extraAttrArr[k].labelNode = NumUnit.initLabel(380, rowY - 2, this.bg, 18, "0", null, null, 0, 0, 0);
         }
         this.refreshAttr()
     },
@@ -107,6 +121,23 @@ var PartnerGem = BaseLayer.extend({
             var property = Tactic.getGemPropertyByEffectType(this._posArr[k], this._hero.id);
             this["_label_proTxt_"+ this._posArr[k]].string = property;
         }
+        // J170: bảng chỉ số 3 dòng đá mới (ô 4/5/6). Bạo kích gộp hiệu ứng 59 + 60.
+        if(this._extraAttrArr){
+            for(var m = 0;m < this._extraAttrArr.length;m++){
+                var row = this._extraAttrArr[m];
+                row.labelNode.string = row.effects.length > 1
+                    ? Tactic.getGemPropertyByEffectTypes(row.effects, this._hero.id)
+                    : Tactic.getGemPropertyByEffectType(row.effects[0], this._hero.id);
+            }
+        }
+    },
+
+    // J170: ô 4/5/6 chỉ mở khi cấp ĐỘI đạt ngưỡng (ghim ở Config.js `GEM_SLOT456_OPEN_LV`, mặc định 90).
+    isSlot456Locked: function(slot)
+    {
+        if(slot < 4) return false;
+        var openLv = Number(ConfigGlobalVar.GEM_SLOT456_OPEN_LV || 90);
+        return (Number(gamePlayer.team_lv) || 0) < openLv;
     },
 
     refreshGems: function()
@@ -116,15 +147,25 @@ var PartnerGem = BaseLayer.extend({
             var btn = this.gemList[i]
             btn.removeAllChildren()
             btn.gem = null
+            // J170: ô 4/5/6 (index 3/4/5) KHOÁ khi cấp đội chưa đủ — hiện chữ, không vẽ đá.
+            btn.locked = this.isSlot456Locked(Number(i) + 1);
+            if(btn.locked){
+                var lockLb = NumUnit.initLabel(btn.width/2, btn.height/2, btn, 18, "Cấp 90 mở", null, null, 0, 0, 0.5);
+                if(lockLb.width > btn.width - 4) lockLb.setScale((btn.width - 4) / lockLb.width);
+                continue;
+            }
             for(var j in gems)
             {
                 var gem = gems[j]
                 if(gem.equipPos == Number(i)+ Tactic.gemPosStart )
                 {
+                    // J170: máy chưa cập nhật nóng có thể thiếu `equipData` ⇒ bỏ qua viên đó.
+                    if(!gem.equipData) continue;
                     var tactic = NumUnit.initImage(btn.width/2, btn.height/2+12, "#equip_" + gem.equipData.id + ".jpg", btn);
                     tactic.scale = 0.85
                     NumUnit.initImage(tactic.width/2, tactic.height/2,  "#item_frame_" + gem.equipData.quality + ".png", tactic);
-                    NumUnit.initLabel(tactic.width/2+3, 12, btn, 18, gem.equipData.name, gameColor.black);
+                    var nameLb = NumUnit.initLabel(btn.width/2, 8, btn, 18, gem.equipData.name, gameColor.black);
+                    if(nameLb.width > btn.width - 4) nameLb.setScale((btn.width - 4) / nameLb.width);
                     btn.gem = gem
                     break
                 }
@@ -443,6 +484,11 @@ var PartnerGem = BaseLayer.extend({
     },
 
     onUnEquipGen: function(btn){
+        // J170: bấm vào ô đá còn khoá ⇒ nhắc điều kiện, không gửi lệnh lên server.
+        if(btn && btn.locked){
+            NumUnit.prompts("Đạt cấp đội 90 để khảm đá ô này");
+            return;
+        }
         if(!btn.gem) return;
         EventDispatcher.shared().addListener(SVRCMD.UnWearSecret, function (cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UnWearSecret);

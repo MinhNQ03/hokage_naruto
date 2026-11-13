@@ -169,15 +169,9 @@ function buildBm(atkRecs, defRecs, opts) {
   return ctx.run(`(function(){
     function mk(rec){ var h = new Hero(Config.hero[rec.hero_id || rec.id]); h.initUpdate(rec); h.status = Hero.HERO_HAD; __gems(h, rec); return h; }
     // Ngọc (pos 101..106): client dựng ninja CỦA MÌNH nhét vào _tacticSkills ngay sau bí kíp, trước nhẫn cụ
-    // (Player.updatePlayerHeroTactics); bản ghi snapshot mang chúng ở gem_i_id/gem_i_lv.
-    function __gems(h, rec){
-      var gems = [];
-      for (var i = 1; i <= 6; i++) if (rec['gem_' + i + '_id'] > 0 && rec['gem_' + i + '_lv'] > 0) gems.push({ cfg: Hero.resolveTacticSkillConfig(rec['gem_' + i + '_id']), level: rec['gem_' + i + '_lv'] });
-      if (!gems.length) return;
-      var t = h._tacticSkills, at = t.length;
-      for (var j = 0; j < t.length; j++) if (t[j].isNinjaTool) { at = j; break; }
-      Array.prototype.splice.apply(t, [at, 0].concat(gems));
-    }
+    // (Player.updatePlayerHeroTactics); bản ghi snapshot mang chúng ở gem_i_id/gem_i_lv. J170: dùng CHUNG
+    // Hero.applyFoeGems với client để trần tỉ lệ cộng từ ĐÁ (Hero.GEM_CAP) chỉ có một chỗ.
+    function __gems(h, rec){ Hero.applyFoeGems(h, rec); }
     var bm = new BattleModle(); bm.attackGroup = []; bm.defenceGroup = []; var uid = 0;
     var ag = [], i;
     for (i = 0; i < __a.length; i++) { var h = mk(__a[i]); var u = new BattleUnit(h, h.maxhp, 0); u.id = ++uid; ag.push(u); }

@@ -66,6 +66,21 @@ const isGem = (equipId) => Number((equipCfg[equipId] || {}).type) === GEM_TYPE;
 // tức pos 101..106 là 6 ô NGỌC của ninja (pos 1..6 là ô bí kíp).
 const GEM_POS_START = 100;
 
+// J170 — 3 loại ĐÁ MỚI ở ô 4/5/6 (Hổ Phách 404xx / Nguyệt Thạch 405xx / Tử Tinh 406xx). Nhận diện
+// bằng `equip.skill_pos >= 4` (không hard-code id): bảng `equip` cũ chỉ có ngọc ô 1/2/3.
+//  · `SLOT456_OPEN_LV` — cấp ĐỘI mở ô, mặc định của tunable `gems.slot456_open_lv`.
+//  · `GEM_CAP` — trần TỔNG tỉ lệ cộng từ ĐÁ (kỹ năng không bị cắt), mặc định của `gems.cap_*`.
+//  · `NEW_ENABLED` — 0: server COI NHƯ CHƯA CÓ 3 loại đá (không trao, không trả trong GetSecrets,
+//    không gửi `gem_4..6`), để máy chưa cập nhật nóng (thiếu `Config.equip[404xx]`) không TypeError.
+const NEW_GEM_SLOTS = [4, 5, 6];
+const SLOT456_OPEN_LV = 90;
+const GEM_CAP = { crit: 0.4, dodge: 0.4, vampire: 0.3 };
+const NEW_ENABLED = 0;
+const gemSlotOf = (equipId) => Number((equipCfg[equipId] || {}).skill_pos) || 0;
+const isNewGem = (equipId) => isGem(equipId) && NEW_GEM_SLOTS.includes(gemSlotOf(equipId));
+// Trần theo hiệu ứng: 59/60 = bạo kích, 58 = né tránh, 32 = hút máu. null = không có trần.
+const CAP_BY_EFFECT = { 59: "crit", 60: "crit", 58: "dodge", 32: "vampire" };
+
 // Ô khảm `pos` có nằm trong `equip.skill_pos` của bí kíp/ngọc này không.
 function canWear(equipId, pos) {
   const cfg = equipCfg[equipId] || {};
@@ -94,4 +109,4 @@ function removable(list, equipId, want) {
   return { ids, available: pool.length, short: ids.length < n };
 }
 
-module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, TARGET_LOCKED, removable, GEM_TYPE, GEM_POS_START, isGem };
+module.exports = { equipCfg, levelExp, maxLevel, materialExp, addExp, canWear, EXP_SCROLL_IDS, TARGET_LOCKED, removable, GEM_TYPE, GEM_POS_START, isGem, NEW_GEM_SLOTS, SLOT456_OPEN_LV, GEM_CAP, NEW_ENABLED, CAP_BY_EFFECT, gemSlotOf, isNewGem };

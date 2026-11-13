@@ -331,6 +331,8 @@ Tactic.getGemPropertyByEffectType = function (effectType, heroId) {
     for(var i in equipTactics){
         var skill_id = equipTactics[i].equipData.skill;
         var skill = Config.skill[skill_id];
+        // J170: máy chưa cập nhật nóng có thể thiếu dòng skill của đá mới ⇒ bỏ qua, không TypeError.
+        if (!skill) continue;
         for(var j = 1;j < 4;j++){
             var effectId = skill.getValByKey("var_"+j+"_effect");
             if(effectId > 0 && effectId == effectType){
@@ -347,6 +349,18 @@ Tactic.getGemPropertyByEffectType = function (effectType, heroId) {
     }
 
     return isPercent?(totalDelta.toFixed(1) + "%"):Math.round(totalDelta);
+};
+
+// J170: GỘP nhiều hiệu ứng thành MỘT dòng (bạo kích = 59 vật lý + 60 ninjutsu). Trả chuỗi như trên.
+Tactic.getGemPropertyByEffectTypes = function (effectTypes, heroId) {
+    var total = 0, isPercent = false;
+    for (var k = 0; k < effectTypes.length; k++) {
+        var txt = Tactic.getGemPropertyByEffectType(effectTypes[k], heroId);
+        var pct = String(txt).indexOf("%") >= 0;
+        if (pct) isPercent = true;
+        total += parseFloat(txt) || 0;
+    }
+    return isPercent ? (total.toFixed(1) + "%") : Math.round(total);
 };
 
 

@@ -303,6 +303,37 @@ const DEFS = {
     src: "work/server/guild_store.js:60-63 DONATIONS.diamond.limit = 3",
     warn: null,
   },
+  // ---------- J170: 3 loại đá mới ô 4/5/6 ----------
+  "gems.slot456_open_lv": {
+    def: 90, min: 0, max: 200, unit: "cấp đội",
+    desc: "Cấp ĐỘI mở ba ô đá 4/5/6 (Hổ Phách / Nguyệt Thạch / Tử Tinh). 90 = đầu bậc 90-109 của Đấu trường LSV (cs_arena_rank_box), không bắt người cày cấp trong bậc 70-89 chịu thiệt.",
+    src: "work/server/secrets_store.js SLOT456_OPEN_LV = 90 → work/server/handlers/zzz_secrets.js WearSecret",
+    warn: "Client hiển thị theo số ghim ở Config.js `GEM_SLOT456_OPEN_LV`; đổi ở đây thì bản client cũ vẫn báo 90.",
+  },
+  "gems.cap_crit": {
+    def: 0.4, min: 0, max: 5, step: 0.01, unit: "tỉ lệ (1 = 100%)",
+    desc: "Trần TỔNG tỉ lệ bạo kích (vật lý + ninjutsu) cộng từ ĐÁ; kỹ năng không bị cắt. Đá cao nhất hiện tại là 15% nên trần chỉ là van an toàn.",
+    src: "work/server/secrets_store.js GEM_CAP.crit = 0.4; work/server/hero_snapshot.js gemStatPower",
+    warn: "Engine trận (client + vendor) dùng hằng `Hero.GEM_CAP`, không đọc DB.",
+  },
+  "gems.cap_dodge": {
+    def: 0.4, min: 0, max: 5, step: 0.01, unit: "tỉ lệ (1 = 100%)",
+    desc: "Trần TỔNG tỉ lệ né tránh cộng từ ĐÁ (SKILLEFFECT_SHANBI); kỹ năng không bị cắt.",
+    src: "work/server/secrets_store.js GEM_CAP.dodge = 0.4",
+    warn: "Engine trận dùng hằng `Hero.GEM_CAP`, không đọc DB.",
+  },
+  "gems.cap_vampire": {
+    def: 0.3, min: 0, max: 5, step: 0.01, unit: "tỉ lệ (1 = 100%)",
+    desc: "Trần TỔNG tỉ lệ hút máu cộng từ ĐÁ (SKILLEFFECT_VAMPIRE); kỹ năng không bị cắt.",
+    src: "work/server/secrets_store.js GEM_CAP.vampire = 0.3",
+    warn: "Engine trận dùng hằng `Hero.GEM_CAP`, không đọc DB.",
+  },
+  "gems.new_enabled": {
+    def: 0, min: 0, max: 1, unit: "0/1",
+    desc: "1 = bật 3 loại đá mới (khảm/ghép/hiện trong kho + gửi `gem_4..6` cho client). 0 = giấu hoàn toàn: máy chưa có bản cập nhật nóng (thiếu `Config.equip[404xx-406xx]`) không bị TypeError khi mở kho đá/xem đội địch.",
+    src: "work/server/secrets_store.js NEW_ENABLED = 0 → zzz_secrets.js, state.js addSecret, hero_snapshot.js wornGems",
+    warn: "Chỉ bật sau khi đã phát hành bản client có 3 loại đá; tắt lại thì đá đang khảm nằm im (không mất), không cộng chiến lực.",
+  },
 };
 
 const KEYS = Object.keys(DEFS);
