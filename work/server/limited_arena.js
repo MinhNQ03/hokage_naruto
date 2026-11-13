@@ -72,7 +72,7 @@ const buyMax = () => pkRows().length;
 // ---------------------------------------------------------------- cấu hình ADMIN (server_state)
 const DEF_CFG = { heroes: [], cycle: "week" };
 let cfgCache = { at: 0, value: DEF_CFG };
-let cfgLoading = false;
+let cfgPromise = null;   // đang nạp ⇒ mọi lời gọi cùng chờ MỘT promise (không trả DS mặc định khi chưa nạp xong)
 function parseCfg(data) {
   const d = data || {};
   const cycle = String(d.cycle || "").toLowerCase() === "month" ? "month" : "week";
@@ -80,13 +80,18 @@ function parseCfg(data) {
   return { heroes, cycle };
 }
 function loadCfg() {
-  if (cfgLoading) return;
-  cfgLoading = true;
-  dbcfg.pool.query("SELECT data FROM server_state WHERE server_id = 0 AND name = $1", [CFG_NAME])
+  if (cfgPromise) return cfgPromise;
+  cfgPromise = dbcfg.pool.query("SELECT data FROM server_state WHERE server_id = 0 AND name = $1", [CFG_NAME])
     .then((r) => { cfgCache = { at: Date.now(), value: parseCfg(r.rows[0] && r.rows[0].data) }; })
     .catch(() => { cfgCache.at = Date.now(); })
-    .then(() => { cfgLoading = false; });
+    .then(() => { cfgPromise = null; });
+  return cfgPromise;
 }
+function cfgReady() { return cfgCache.at > 0; }
+// Handler/listener gọi trước khi cfgReady() ⇒ phải đợi đúng lần nạp này, không đọc DS mặc định.
+function ensureCfg() { return cfgReady() ? Promise.resolve() : (loadCfg() || cfgPromise || Promise.resolve()); }
+// Chờ CẢ cấu hình lẫn bảng hạng (whenBoard không tự chờ trong `done`, nên phải chờ trước khi gọi handler).
+function ensureReady() { return Promise.all([ensureCfg(), boardReady() || null]); }
 // Đọc ĐỒNG BỘ cho handler: trả giá trị đang có, quá CFG_TTL_MS thì nạp lại ở nền (như tunables).
 function cfg() {
   if (!cfgCache.at || Date.now() - cfgCache.at > CFG_TTL_MS) loadCfg();
@@ -720,7 +725,7 @@ async function dailyMail(st, whenSec) {
 module.exports = {
   BAG, CFG_NAME, DAILY_FIGHTS, CD_SEC, TEAM_SIZE, BUY_FIGHTS, OPPONENTS,
   PK_GOODS_ID, pkRows, buyMax, buyFightsStep, arenaDiamonds, rankReward,
-  cfg, parseCfg, dayKey, revision, allowedIds, heroRows, checkStamp, historyInfo, startFight, applyFight, dailyMail,
+  cfg, cfgReady, ensureCfg, ensureReady, parseCfg, dayKey, revision, allowedIds, heroRows, checkStamp, historyInfo, startFight, applyFight, dailyMail,
   // J130: lệnh đọc/ghi bảng hạng phải CHỜ nạp bảng từ DB trước khi cấp hạng (xem whenBoard).
   info: whenBoard(info), saveLineup: whenBoard(saveLineup), opponents: whenBoard(opponents),
   rankInfo: whenBoard(rankInfo), clearCD: whenBoard(clearCD), buyFights: whenBoard(buyFights),
