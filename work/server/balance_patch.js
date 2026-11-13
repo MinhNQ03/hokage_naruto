@@ -19,7 +19,7 @@
 function applyBalancePatch(alldata, patch) {
     if (!alldata || !patch || typeof patch !== "object") return alldata;
     var skipped = [];
-    var i, k, id, row, rows, byId, over, mul, seen;
+    var i, k, id, row, rows, byId, over, mul, seen, add;
     // skill: ghi đè trường của hàng có id tương ứng.
     if (patch.skill) {
         rows = alldata.skill || [];
@@ -53,6 +53,24 @@ function applyBalancePatch(alldata, patch) {
         }
         for (id in patch.hero_quality_mul) {
             if (Object.prototype.hasOwnProperty.call(patch.hero_quality_mul, id) && !seen[id]) skipped.push("hero_quality " + id);
+        }
+    }
+    // rows_add: THÊM hàng vào bảng (ConfigData.json không đi qua cập nhật nóng — J169 shop 55 + box_drop
+    // 75627). Id đã có trong config ⇒ bỏ qua + cảnh báo 1 dòng, KHÔNG ghi đè hàng cũ.
+    if (patch.rows_add) {
+        for (k in patch.rows_add) {
+            if (!Object.prototype.hasOwnProperty.call(patch.rows_add, k)) continue;
+            rows = alldata[k] || (alldata[k] = []);
+            byId = {};
+            for (i = 0; i < rows.length; i++) byId[String(rows[i].id)] = true;
+            add = patch.rows_add[k] || [];
+            for (i = 0; i < add.length; i++) {
+                row = add[i];
+                if (!row || typeof row !== "object" || row.id === undefined) { skipped.push(k + " (thiếu id)"); continue; }
+                if (byId[String(row.id)]) { skipped.push(k + " " + row.id); continue; }
+                byId[String(row.id)] = true;
+                rows.push(row);
+            }
         }
     }
     if (skipped.length && typeof console !== "undefined" && console.log) {

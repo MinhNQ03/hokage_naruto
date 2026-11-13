@@ -38,6 +38,9 @@ const SCHEMA = process.env.T12K_SCHEMA || PORTS.schema("t12k");
 process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 const { Harness, sql } = require("../t7b_harness");
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+// J169: server đọc config ĐÃ VÁ (state.js áp balance_patch.json, từ J169 có rows_add thêm hàng
+// shop/box_drop) ⇒ test cũng áp đúng bản vá đó, nếu không hàng vá bị coi là "row không thuộc shop".
+require(path.join(__dirname, "../../server/balance_patch")).apply(CONF, require(path.join(__dirname, "../../server/balance_patch.json")));
 
 const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(51, "T12K_MOCK_PORT"), adminPort: PORTS.adminPort(51, "T12K_ADMIN_PORT") });
 
