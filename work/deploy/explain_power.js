@@ -41,7 +41,11 @@ const heroName = (id) => ((CONF.hero || []).find((h) => Number(h.id) === Number(
       const beasts = ((st.misc.beasts || {})[h.hero_id] || []).map((b) => b.beast_id + '@lv' + b.lv).join(',');
       return { id: Number(h.hero_id), name: heroName(h.hero_id), lv: Number(h.data.lv) || 0, quality: Number(h.data.quality) || 0,
         star: Number(h.data.star) || 0, power: fv(snap), pBase, pFriend, pBeast, beasts,
-        hp: Math.floor(snap.hp || 0), atk: Math.floor(snap.atk || 0), def: Math.floor(snap.def || 0) };
+        hp: Math.floor(snap.hp || 0), atk: Math.floor(snap.atk || 0), def: Math.floor(snap.def || 0),
+        // Dữ liệu thô quyết định phần "gốc" ngoài chỉ số: cấp từng ô kỹ năng (×4/cấp) + dụng cụ ninja (fight_value).
+        skills: Object.keys(h.data).filter((k) => /^skill_\d+_lv$/.test(k) && Number(h.data[k])).map((k) => k.replace('_lv', '') + '=' + h.data[k]).join(' '),
+        tools: [1, 2, 3, 4, 5, 6].map((i) => h.data['ninja_tool_' + i]).filter((x) => Number(x)).join(','),
+        sel_tf: h.data.sel_tf_skill || 0 };
     }).sort((a, b) => b.power - a.power);
     const fresh = LB.top5Power(st.heroes, st.misc.secrets, st);
     console.log('\n=== ' + c.name + ' (id ' + c.id + ', server ' + c.server_id + ', cấp đội ' + c.level + ', VIP ' + c.vip_lv + ')');
@@ -53,6 +57,7 @@ const heroName = (id) => ((CONF.hero || []).find((h) => Number(h.id) === Number(
       console.log('  ' + (i + 1) + '. ' + h.name + ' (id ' + h.id + ') lv' + h.lv + ' bậc ' + h.quality + (h.star ? ' sao ' + h.star : '') + ' → ' + h.power +
         '  [gốc ' + h.pBase + ' | +duyên ' + (h.pFriend - h.pBase) + ' | +vĩ thú ' + (h.pBeast - h.pFriend) + ' | +bí kíp/ngọc ' + (h.power - h.pBeast) + ']' +
         '  hp ' + h.hp + ' atk ' + h.atk + ' def ' + h.def + (h.beasts ? '  vĩ thú: ' + h.beasts : ''));
+      console.log('     kỹ năng: ' + (h.skills || '-') + ' | thiên phú chọn: ' + h.sel_tf + ' | dụng cụ: ' + (h.tools || '-'));
     });
     const over = list.filter((h) => h.lv > Number(c.level));
     if (over.length) console.log('CHÚ Ý: ' + over.length + ' ninja có cấp > cấp đội (' + over.map((h) => h.name + ' lv' + h.lv).join(', ') + ') — thường do admin cấp/sửa.');
