@@ -1247,15 +1247,16 @@ async function pageCycle(meta) {
       const w = cycWindow(e, Math.floor(Date.now() / 1000));
       const cyc = optionsOf(ensureOption(CYC.meta.cycles.map((c) => ({ value: c.cycle, label: esc(c.cycle) + " — " + esc(c.label) })),
         e.cycle, (v) => ({ value: v, label: esc(v) + " — (không có trong danh sách)" })), e.cycle);
+      // T170: ô = chu kỳ ĐANG CHẠY (người dùng 13/11) — lặp cùng độ dài nên lưu lại không đổi cửa sổ/không reset
       return '<div class="kt" data-kt="' + Number(kind) + '" style="border:1px solid #1d3040;border-radius:8px;padding:8px 10px;margin:8px 0;background:#0b141d">' +
         '<div class="toolbar"><div class="field grow"><label><b>Thời gian sự kiện</b> — kind ' + Number(kind) +
         " (áp cho MỌI mốc cùng kind khi lưu)</label>" +
         '<span class="muted kt-prev">Đang chạy: ' + esc(vnText(w.from)) + " – " + esc(vnText(w.to)) + "</span></div>" +
         '<div class="field"><label>Chu kỳ</label><select class="kt-cycle">' + cyc + "</select></div>" +
         '<div class="field"><label title="from/to lặp lại đúng độ dài này; cửa sổ đang chạy tính bằng events_schema.windowOf (ActiveView.js:786-834)">Bắt đầu (giờ VN)</label>' +
-        '<input class="kt-from" maxlength="16" value="' + esc(vnText(e.from)) + '" style="width:150px" placeholder="2026-10-25 23:00"></div>' +
+        '<input class="kt-from" maxlength="16" value="' + esc(vnText(w.from)) + '" style="width:150px" placeholder="2026-10-25 23:00"></div>' +
         '<div class="field"><label>Kết thúc (giờ VN)</label>' +
-        '<input class="kt-to" maxlength="16" value="' + esc(vnText(e.to)) + '" style="width:150px" placeholder="2026-11-01 22:59"></div></div></div>';
+        '<input class="kt-to" maxlength="16" value="' + esc(vnText(w.to)) + '" style="width:150px" placeholder="2026-11-01 22:59"></div></div></div>';
     };
     const ktBlocks = (idxList) => {
       const seen = [], out = [];
