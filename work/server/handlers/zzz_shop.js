@@ -17,6 +17,8 @@ const GIFTS = require("../recharge_gifts");
 // Bang hội: số lần lễ bái hôm nay (client tự chặn ở 1 — UnionMemberItemRender.js:61-72).
 const GUILD = require("../guild_store");
 const CONF = S.CONFIG;
+// Hàng do bản vá rows_add thêm (J169): chỉ gửi cho client có bản vá (params[1] === 1).
+const PATCH_SHOP_IDS = new Set((((require("../balance_patch.json").rows_add) || {}).shop || []).map((r) => Number(r.id)));
 
 
 const goodsRows = {};
@@ -122,6 +124,7 @@ module.exports = {
     const info = {};
     for (const row of CONF.shop) {
       if (row.shop_type !== type) continue;
+      if (PATCH_SHOP_IDS.has(Number(row.id)) && Number(params[1]) !== 1) continue;
       const drop = offeredDrop(row);
       if (!drop) continue;
       const key = shopKey(row.id, drop.id);

@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "note": "T158 vá cân bằng tướng dùng chung: client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js.",
+  "version": 3,
+  "note": "T158 vá cân bằng tướng dùng chung + J169 thêm hàng bảng qua rows_add (shop/box_drop): client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng/thêm hàng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js.",
   "skill": {
     "30822": {
       "var_2_effect": 65,
@@ -79,5 +79,13 @@
       "mpdef": 1.1,
       "mpdef_inc": 1.1
     }
+  },
+  "rows_add": {
+    "shop": [
+      { "id": 55, "shop_type": 5, "box_id": 70057, "price_type": 11, "price": 1500, "discount_info": "0", "name": "忍界商人" }
+    ],
+    "box_drop": [
+      { "id": 75627, "box_id": 70057, "type": 1, "item_id": 11030, "amount": 1, "weight": 1 }
+    ]
   }
 }

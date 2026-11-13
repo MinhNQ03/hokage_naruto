@@ -128,7 +128,8 @@ var ShopBuyView = BaseLayer.extend({
 
             this.onClose();
             Loading.add();
-            Netty.shared().sendPackage(SVRCMD.ShopInfo, [this.shop_type]);
+            // 1 = client có bản vá rows_add (J169) — server mới trả hàng vá
+            Netty.shared().sendPackage(SVRCMD.ShopInfo, [this.shop_type, 1]);
             NumUnit.prompts(LANSTR.ShopBuyView_buysucceed);
         }, this);
 
