@@ -95,6 +95,64 @@ const DEFS = {
     desc: "Trần số LƯỢT ải (thường + anh hùng, đánh hoặc quét) được nhân rơi đồ mỗi ngày/nhân vật — chống lạm phát với người dư thể lực. 0 = không giới hạn.",
     src: "golden_hour.js bonusRolls (misc.goldHour)", warn: "Tranh Bá không tính vào trần (đã giới hạn theo đợt).",
   },
+  // J167 — Tranh Bá 2.0: độ khó 4 "Địa Ngục" / 5 "Ác Mộng" (docs/game_spec/tranh_ba.md §Tranh Bá 2.0).
+  // ConfigData chỉ có 45 dòng `ninja_npc` (3 độ khó × 15 đợt) nên địch d4/d5 = dòng d3 cùng đợt CỘNG
+  // thêm biến thiên ở đây (lv/q); rương d4/d5 = ĐÚNG ải + rương của d3 (60201-60215).
+  "ninja_hard.d4_lv": {
+    def: 5, min: 0, max: 200, unit: "cấp",
+    desc: "Độ khó 4 (Địa Ngục): cộng thêm CẤP địch so với dòng ninja_npc của độ khó 3 cùng đợt.",
+    src: "work/server/handlers/zz_modes.js ninjaNpcRow; docs/game_spec/tranh_ba.md §Tranh Bá 2.0",
+    warn: "Chỉ là biến thiên cộng vào cấp đội (team_lv); quá cao ⇒ ải không thể thắng.",
+  },
+  "ninja_hard.d4_q": {
+    def: 1, min: 0, max: 17, unit: "bậc phẩm",
+    desc: "Độ khó 4: cộng thêm BẬC PHẨM địch so với dòng ninja_npc của độ khó 3 cùng đợt (vẫn kẹp theo phẩm hợp lệ của đội địch).",
+    src: "zz_modes.js ninjaNpcRow + npcLineup (topQ/lowQ)",
+    warn: "Kẹp trần = phẩm thấp nhất trong các phẩm cao nhất của đội địch.",
+  },
+  "ninja_hard.d5_lv": {
+    def: 10, min: 0, max: 200, unit: "cấp",
+    desc: "Độ khó 5 (Ác Mộng): cộng thêm CẤP địch so với dòng ninja_npc của độ khó 3 cùng đợt.",
+    src: "zz_modes.js ninjaNpcRow; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
+  },
+  "ninja_hard.d5_q": {
+    def: 2, min: 0, max: 17, unit: "bậc phẩm",
+    desc: "Độ khó 5: cộng thêm BẬC PHẨM địch so với dòng ninja_npc của độ khó 3 cùng đợt (kẹp theo phẩm hợp lệ của đội).",
+    src: "zz_modes.js ninjaNpcRow + npcLineup", warn: "",
+  },
+  "ninja_hard.d5_boss": {
+    def: 1, min: 0, max: 1, unit: "bật/tắt",
+    desc: "Đợt 15 của độ khó 5 có đội boss Boruto 11000 / Isshiki 11040 / Baryon Naruto 11060 (chỉ khi S.heroQualities dựng được cả ba id; thiếu thì tự bỏ boss).",
+    src: "zz_modes.js ninjaBossOn + npcLineup; EnemyInforItem.js:18 MonsterUnitGenerater.gen(id,quality,lv)",
+    warn: "0 = đợt 15 d5 dùng đội xoay vòng như d4.",
+  },
+  "ninja_hard.d4_mul": {
+    def: 1.4, min: 1, max: 10, step: 0.05, unit: "lần",
+    desc: "Hệ số VÀNG + ĐIỂM Tranh Bá của rương d4 (làm tròn xuống, áp TRƯỚC bội số VIP ×2/×3).",
+    src: "zz_modes.js ninjaDiffMul/NINJA_MUL_TYPES; docs/game_spec/tranh_ba.md §Tranh Bá 2.0",
+    warn: "Chỉ nhân vàng + điểm, KHÔNG nhân trang bị/hồn.",
+  },
+  "ninja_hard.d5_mul": {
+    def: 2, min: 1, max: 10, step: 0.05, unit: "lần",
+    desc: "Hệ số VÀNG + ĐIỂM Tranh Bá của rương d5 (làm tròn xuống, áp TRƯỚC bội số VIP).",
+    src: "zz_modes.js ninjaDiffMul/NINJA_MUL_TYPES; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
+  },
+  "ninja_hard.d4_apple": {
+    def: 1, min: 0, max: 50, unit: "quả/đợt",
+    desc: "Số Táo (item 10150) mỗi đợt Táo của d4 — đợt Táo là 5, 10, 15 (danh sách ở code vì bảng tunables chỉ chứa số).",
+    src: "zz_modes.js NINJA_APPLE_WAVES/ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
+  },
+  "ninja_hard.d5_apple": {
+    def: 2, min: 0, max: 50, unit: "quả/đợt",
+    desc: "Số Táo (item 10150) mỗi đợt Táo của d5. Táo cũng nhân bội số VIP và Giờ Vàng như mọi món rương.",
+    src: "zz_modes.js ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
+  },
+  "ninja_hard.vip10_extra": {
+    def: 1, min: 0, max: 10, unit: "lượt/ngày",
+    desc: "VIP ≥ 10 được THÊM số lượt \"Bắt đầu lại\" Tranh Bá mỗi ngày (ninjaInfo.ninjaFight.resetTotal).",
+    src: "LANSTR.RuleView_05 'VIP10 trở lên sẽ được thêm lượt'; zz_modes.js ninjaResetTotal",
+    warn: "Tổng lượt = 1 + số này; client đọc resetTotal − DailyGet NINJA_FIGHT_RESET_COUNT.",
+  },
   "signin.makeup_per_week": {
     def: 3, min: 0, max: 7, unit: "lần/tuần",
     desc: "Số lần ĐIỂM DANH BÙ tối đa mỗi tuần (tuần bắt đầu thứ Hai 00:00 giờ VN). 0 = tắt điểm danh bù.",
