@@ -64,26 +64,30 @@ var ExpeditionAgainView = BaseLayer.extend({
 
             var art = NumUnit.initImage(btn.x, btn.y, btn_art[i], this);
             art.setScale(BTN_SCALE);
-            var icon = NumUnit.initImage(btn.x, btn.y - 120 * BTN_SCALE, btn_icon[i], this);
-            icon.setScale(BTN_SCALE);
+            // i >= 3 (Địa Ngục/Ác Mộng): không dùng btn_icon[i] (đó là chữ "Khó" của Tra tấn), thay bằng chữ tên đúng vị trí icon.
+            var icon = null;
+            if (i < 3)
+            {
+                icon = NumUnit.initImage(btn.x, btn.y - 120 * BTN_SCALE, btn_icon[i], this);
+                icon.setScale(BTN_SCALE);
+            }
             if (i == 3)
             {
                 // Địa Ngục: đỏ đậm
                 art.setColor(cc.color(170, 20, 20));
-                icon.setColor(cc.color(170, 20, 20));
             }
             else if (i == 4)
             {
                 // Ác Mộng: tím
                 art.setColor(cc.color(140, 40, 190));
-                icon.setColor(cc.color(140, 40, 190));
             }
 
             if (btn_txt[i])
             {
-                var name_txt = cc.LabelTTF.create(btn_txt[i], font.font_name, 20);
-                name_txt.setPosition(btn.x, btn.y + 52);
-                name_txt.setColor(cc.color.WHITE);
+                var name_color = (i == 3) ? cc.color(230, 60, 60) : cc.color(190, 90, 240);
+                var name_txt = cc.LabelTTF.create(btn_txt[i], font.font_name, 22);
+                name_txt.setPosition(btn.x, btn.y - 120 * BTN_SCALE);
+                name_txt.setColor(name_color);
                 name_txt.enableStroke(cc.color.BLACK, 3);
                 this.addChild(name_txt);
             }

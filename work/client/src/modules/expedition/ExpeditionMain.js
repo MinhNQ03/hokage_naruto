@@ -267,8 +267,6 @@ var ExpeditionMainLayer = BaseLayer.extend({
         var title = NumUnit.initImage(this._title_bg.x - 50, this._title_bg.y, ExpeditionRes.crusade_rjzb, this, 5);
         this._title_difficult = NumUnit.initImage(this._title_bg.x + 80, title.y, this.difficultIconRes(this._diff_index), this, 5);
         this.refreshDifficultIcon(this._title_difficult);
-        // Tên độ khó đang chơi (trước đây _difficultTxt chỉ được setString mà chưa từng được tạo).
-        this._difficultTxt = NumUnit.initLabelBlack(this._title_bg.x - 250, this._title_bg.y, this, 22, this.difficultName[this._diff_index - 1]);
 
         var foot_bg = NumUnit.initScale9Sprite(this._size.width/2, 92, 750, 86, this, 1, 5);
         this._foot_bg = foot_bg;
@@ -348,18 +346,32 @@ var ExpeditionMainLayer = BaseLayer.extend({
         return "#crusade_difficult_" + difficult + ".png";
     },
 
-    // Tô màu cho ảnh độ khó đang hiện: 4 = đỏ đậm, 5 = tím, 1..3 = giữ nguyên.
+    // Độ khó 4 (Địa Ngục) / 5 (Ác Mộng): ẩn ảnh, hiện chữ tên màu đỏ/tím. 1..3: hiện ảnh như cũ.
     refreshDifficultIcon : function (node) {
         if (!node) return;
+        if (this._diff_index >= 4)
+        {
+            var isHell = (this._diff_index == 4);
+            var name = isHell ? "Địa Ngục" : "Ác Mộng";
+            node.setVisible(false);
+            if (!this._diffNameLbl)
+            {
+                this._diffNameLbl = cc.LabelTTF.create(name, font.font_name, 24);
+                this._diffNameLbl.enableStroke(cc.color.BLACK, 3);
+                this.addChild(this._diffNameLbl, 5);
+            }
+            this._diffNameLbl.setString(name);
+            this._diffNameLbl.setColor(isHell ? cc.color(230, 60, 60) : cc.color(190, 90, 240));
+            this._diffNameLbl.setPosition(node.getPosition());
+            this._diffNameLbl.setVisible(true);
+            return;
+        }
+        if (this._diffNameLbl) this._diffNameLbl.setVisible(false);
+        node.setVisible(true);
         var frameName = this.difficultIconRes(this._diff_index);
         if (frameName.charAt(0) == "#") frameName = frameName.substring(1);
         node.setSpriteFrame(frameName);
-        if (this._diff_index == 4)
-            node.setColor(cc.color(170, 20, 20));
-        else if (this._diff_index == 5)
-            node.setColor(cc.color(140, 40, 190));
-        else
-            node.setColor(cc.color.WHITE);
+        node.setColor(cc.color.WHITE);
     },
 
     // Số lượt "Bắt đầu lại" còn lại = resetTotal (server 2.0) - số lượt đã dùng trong ngày.
