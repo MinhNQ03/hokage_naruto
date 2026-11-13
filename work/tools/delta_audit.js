@@ -542,9 +542,13 @@ const CASES = [
   { cmd: "SearchTreasure", params: [], chargeOnly: true, expect: { "attr.gold": -200 }, note: "phí tìm cứ điểm FIND_GOLD = 200 vàng (cứ điểm địch nằm trong misc.minerals)" },
   // Càn quét Tranh Bá (#72): 5 Thẻ Càn Quét 40010 hoặc 50 kim cương, nhận rương từng đợt còn lại.
   { cmd: "SweepNinja", setup: () => {
-      S.misc.ninja = { difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] };
+      S.misc.ninja = { difficult: 1, cleared: {1: 1}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] };
       S.addItem(40010, 10);
     }, params: [], anyGain: true, note: "càn quét Tranh Bá: -5 Thẻ Càn Quét, +rương mỗi đợt" },
+  { cmd: "SweepNinja", setup: () => {
+      S.misc.ninja = { difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] };
+      S.addItem(40010, 10);
+    }, params: [], errorOnly: true, note: "chưa thông quan độ khó đang chơi ⇒ lỗi, không trừ thẻ" },
 
   // --- lệnh chưa có dữ liệu: phải trả lỗi rõ ràng, không trừ tiền ---
   { cmd: "TaskSweep", setup: () => { S.attr.sp = 999; }, params: [], anyGain: true, note: "quét nhiệm vụ: -thể lực, +vàng +exp +đồ theo Config.task" },

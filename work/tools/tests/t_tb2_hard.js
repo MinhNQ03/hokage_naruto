@@ -3,12 +3,12 @@
 // §Tranh Bá 2.0; test này kiểm đúng các luật đó ở tầng handler (không cần mock/WS: cùng handler mà
 // index.js gọi, xem t11/t70).
 //   MOCK_PORT=53720 PGDATABASE=ninja_test node work/tools/tests/t_tb2_hard.js
-// (schema riêng `j167`, tự tạo + migrate; MOCK_PORT chỉ để không đụng schema/cổng job khác.)
+// (schema riêng `PORTS.schema("t_tb2_hard")`, tự tạo + migrate; MOCK_PORT chỉ để không đụng schema/cổng job khác.)
 const path = require("path");
 const { execFileSync } = require("child_process");
 const PORTS = require("../ports");
 
-const SCHEMA = process.env.TB2_SCHEMA || "j167";
+const SCHEMA = process.env.TB2_SCHEMA || PORTS.schema("t_tb2_hard");
 if (!process.env.PGDATABASE) process.env.PGDATABASE = PORTS.testDatabase();
 if (!process.env.PGOPTIONS) process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 

@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 6 | 94 | 32 | **132** |
+| `fixed` | 7 | 95 | 33 | **135** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **6** | **97** | **61** | **164** |
+| **Tổng** | **7** | **98** | **62** | **167** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -238,7 +238,7 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 164 | Ninja → thức tỉnh (kế thừa kỹ năng) | Ô kỹ năng thức tỉnh nhận nguyên cấp ô cũ (dữ liệu 83) dù trần config 80; nay kẹp theo max_level | major | 3 | fixed 9785001e | `tests/t140_skill_cap.js` |
 | 165 | Thẻ tháng (ví $ ảo) | Mua thẻ xong Shop hiện "Đã hết hạn" (hạn 1970, mọi thẻ chung card_time); người chơi thường không thấy dòng thẻ ở Nhiệm vụ ngày; ai cũng nhận free quà 5 dòng thẻ (47.000 KC + 10tr vàng/ngày); mua thẻ được 0 KC dù Shop hiện 15.000; gói KC thường không có bonus lần đầu | blocker | 3 | fixed (T151, 80ca0f16) | t151_wallet_cards 27/0 (đỏ 9bac1d01); click t150_bp_cards B4–B5 |
 | 166 | Battle Pass | Nhiệm vụ tĩnh 2 dòng; Cao cấp mở không cần thẻ; +500 EXP miễn phí theo lượt cũ; màn hiện "CÒN 1 NGÀY" (server gửi giây, client tính mili-giây) | major | 3 | fixed (T150, 80ca0f16) | t150_battlepass 45/0; click t150_bp_cards 32/6 (6 FAIL do kịch bản: nhãn NHẬN hàng Cao cấp, cuộn dòng 9-10 — màn đúng theo ảnh logs/31/t150_6_tab_thuong.png) |
-| 167 | Tranh Bá 2.0 | `SetNinjaFightDifficult [0]` được nhận thành độ khó 1 (zz_modes.js:553 `Number(p)||1`) — vô hại (giảm về Dễ hợp lệ, client không gửi 0) nhưng lệch luật "chỉ giảm, 1 ≤ d < hiện tại"; sửa `Math.floor(Number(p))` | minor | 3 | fixed (13/11, người dùng cho phép) | t_tb2_hard 0 FAIL, t4c, t11 xanh |
+| 167 | Tranh Bá 2.0 | `SetNinjaFightDifficult [0]` được nhận thành độ khó 1 (zz_modes.js `Number(p) hoặc 1` → `Math.floor(Number(p))`); vô hại nhưng lệch luật chỉ giảm | minor | 3 | fixed (27950375, 13/11 người dùng cho phép) | t_tb2_hard 0 FAIL, t4c, t11 xanh |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 

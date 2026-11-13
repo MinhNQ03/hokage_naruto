@@ -272,9 +272,17 @@ const CASES = {
     if (!bf.data || !bf.data.sign) return { broken: "BeforeNinjaFight không trả sign" };
     return run(c, "AfterNinjaFight", [bf.data.sign, 1], { kind: "ninja" });
   },
-  // Càn quét Tranh Bá: tài khoản mới đang ở đợt 1 (chưa thắng) nên càn quét nốt các đợt còn lại; trả
-  // bằng 50 kim cương (chưa có thẻ 40010) — đúng số client ghi trong hộp xác nhận (ExpeditionMain.js:722-750).
-  SweepNinja: async (c) => run(c, "SweepNinja", []),
+  // Càn quét Tranh Bá (luật Tranh Bá 2.0, 13/11): chỉ được khi đã thông quan độ khó đang chơi
+  // (cleared[difficult] = 1), nếu không lỗi 43003. Thắng đủ 15 đợt độ khó 1 để thông quan, rồi về đợt 1
+  // (ResetNinjaFight) và mới càn quét các đợt còn lại.
+  SweepNinja: async (c) => {
+    for (let w = 0; w < 15; w++) {
+      const bf = await c.ask("BeforeNinjaFight", []);
+      await c.ask("AfterNinjaFight", [bf.data.sign, 1]);
+    }
+    await c.ask("ResetNinjaFight", [1]);
+    return run(c, "SweepNinja", []);
+  },
   // "Phái Lính" cần BANG (tạo bang ở cấp đội GROUP_OPEN_LV = 30, `zz_guild.js CreateGroup`) — audit chạy
   // trên tài khoản Lv.1 nên không dựng được; luật "SetHire ⇒ nhiệm vụ ngày type 15 +1" kiểm đầu-cuối
   // (có bang thật, GM nâng cấp đội) ở work/tools/tests/t29b_daily_tasks.js.
