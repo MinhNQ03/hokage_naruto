@@ -1,0 +1,14 @@
+{
+  "code": "DEADGODS1",
+  "note": "Code ngày 2",
+  "reason": "Giftcode ngày 2 DEADGODS1",
+  "per_account": 1,
+  "max_uses": 0,
+  "rewards": [
+    { "type": 5, "item_id": 0, "amount": 1000 },
+    { "type": 1, "item_id": 10050, "amount": 500 },
+    { "type": 1, "item_id": 10210, "amount": 50 },
+    { "type": 1, "item_id": 10140, "amount": 50 },
+    { "type": 1, "item_id": 10430, "amount": 10 }
+  ]
+}
