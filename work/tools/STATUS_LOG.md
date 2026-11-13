@@ -195,3 +195,4 @@ T45 việc1-3 (j122): index.js ghi phần đồng bộ của handler __async nga
 - Tranh Bá giữ trạng thái ninja qua đợt 828ebeb8.
 - J170b/J171 (13/11): icon 30 đá (4533e1f9), nguồn đá shop 56/57/58 + rơi Tranh Bá d4/d5 (8409f88f, t171 45/0). Hotfix 1.0.7.21 (thay 1.0.7.20). Bật gems.new_enabled SAU khi máy đã nhận 1.0.7.21. Kịch bản click j169_tb_shop còn đếm 7 ô (nay 8 khi bật đá) — cần sửa.
 - T173 (13/11): QtyPicker (NumUnit.js) — Tăng Cấp Nhanh chọn cấp, tăng nhanh kỹ năng (UpgradeSkill params[2]), thanh kéo bán; sửa chạm ngoài ô sách EXP; shop Kage ô 59 Hokage II. d07afc4e, hotfix 1.0.7.22.
+- T174/T175 (13/11): UI picker chăm chút 84dc5b88; mốc sự kiện thêm giữa chu kỳ dùng chung tiến độ 6bdcac48 (id25 Gold Spent). Hotfix 1.0.7.23 (bỏ 1.0.7.22).
