@@ -256,7 +256,8 @@ async function refresh(client, characterId, st, heroSet) {
   const total = rechargeTotal(st);
   let power = null;
   try {
-    const sig = S.friendshipSignature(st);
+    // vĩ thú cộng chỉ số (state.beastBonus) ⇒ đổi cấp vĩ thú cũng phải tính lại lực chiến
+    const sig = S.friendshipSignature(st) + "|" + JSON.stringify(Object.keys((st.misc && st.misc.beasts) || {}).sort().map((h) => h + ":" + ((st.misc.beasts[h] || []).map((b) => b.beast_id + "." + b.lv).join(","))));
     const heroesChanged = !heroSet || (heroSet.touched && heroSet.touched.size) || (heroSet.gone && heroSet.gone.size);
     if (heroesChanged || sig !== st._lbFriendSig) {
       power = Math.floor(top5Power(st.heroes, st.misc && st.misc.secrets, st));

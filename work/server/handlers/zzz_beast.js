@@ -47,6 +47,8 @@ module.exports = {
     S.bumpDayCount(STONE_COUNTER);
     store.addExp(b, Number(S.GV.BEAST_PER_STONE_EXP) || 0);
     pushBeast(b);
+    // Vĩ thú cộng chỉ số vào ninja (state.js beastBonus): đẩy lại Hero để client thấy chỉ số + lực chiến mới.
+    if (S.heroes && S.heroes[heroId]) S.pushHero(heroId);
     return {};
   },
 
@@ -89,6 +91,8 @@ module.exports = {
     S.attr.gold -= gold;
     store.addExp(b, exp);
     pushBeast(b);
+    // Vĩ thú cộng chỉ số vào ninja (state.js beastBonus): đẩy lại Hero để client thấy chỉ số + lực chiến mới.
+    if (S.heroes && S.heroes[heroId]) S.pushHero(heroId);
     return {};
   },
 };

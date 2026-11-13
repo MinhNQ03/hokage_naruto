@@ -43,6 +43,24 @@ for (const r of CONFIG.hero_quality) {
 }
 const equipCfg = {};
 for (const e of CONFIG.equip) equipCfg[e.id] = e;
+// Vĩ thú: mỗi dòng ConfigData `beast` (id, level) cộng THẲNG hp/atk/def/mp/mp_def/cri/mp_cri vào ninja
+// (client hiển thị "Máu +x" ở Tails.js:18; client không tự cộng — Hero.js không đọc beasts).
+// Vĩ thú của chủ: owner.misc.beasts[heroId] = [{beast_id, hero_id, lv, exp}] (beast_store.js:22).
+const BEAST_ROW = {};
+for (const r of CONFIG.beast || []) BEAST_ROW[r.id + ":" + r.level] = r;
+const BEAST_KEYS = ["hp", "atk", "def", "mp", "mp_def", "cri", "mp_cri"];
+function beastBonus(heroId, owner) {
+  const out = {};
+  for (const k of BEAST_KEYS) out[k] = 0;
+  const list = owner && owner.misc && owner.misc.beasts && owner.misc.beasts[heroId];
+  if (!Array.isArray(list)) return out;
+  for (const b of list) {
+    const r = BEAST_ROW[b.beast_id + ":" + b.lv];
+    if (!r) continue;
+    for (const k of BEAST_KEYS) out[k] += Number(r[k]) || 0;
+  }
+  return out;
+}
 
 // Every new character starts from exactly the same state (T5b): the old mock gave each account a
 // random team name, which made two brand-new accounts look different on the HUD. The name starts
@@ -145,9 +163,11 @@ const friendshipSignature = (owner) => {
 function withFriendship(view, owner) {
   if (!view) return view;
   const b = friendshipBonus(owner);
-  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def)) return view;
+  const v = beastBonus(view.hero_id, owner);
+  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || BEAST_KEYS.some((k) => v[k]))) return view;
   const out = Object.assign({}, view);
   for (const k of Object.keys(b)) out[k] = (Number(out[k]) || 0) + b[k];
+  for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) + v[k];
   return out;
 }
 // MỘT chỗ chung cho "bộ duyên đổi" (thêm ninja, lên bậc, có/mất khung, đổi VIP): đẩy lại Hero của MỌI
@@ -849,7 +869,7 @@ function heroPower(h) {
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, tfSelected,
-  friendshipBonus, friendshipSignature, withFriendship, syncFriendship,
+  friendshipBonus, friendshipSignature, withFriendship, syncFriendship, beastBonus,
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
