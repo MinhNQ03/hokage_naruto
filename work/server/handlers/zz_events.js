@@ -43,6 +43,38 @@ function signInRow(k) {
   return CONF.sign_in.find((r) => r.month === signIn().month && r.day === k);
 }
 
+// ---------------- Điểm danh bù (T174) ----------------
+// Thiết kế (meta_classic_premium.md §3.5, người dùng giao chốt 13/11, theo kiểu lịch điểm danh tháng của
+// game mobile): chỉ bù ngày ĐÃ LỠ của THÁNG HIỆN TẠI, tính từ max(ngày 1, ngày tạo nhân vật) tới hôm qua;
+// phải điểm danh hôm nay trước; tối đa `signin.makeup_per_week` lần/tuần (thứ Hai 00:00); lần 1 của tuần
+// miễn phí, sau đó vàng gấp đôi dần từ `signin.makeup_gold` (không bao giờ kim cương). Mỗi lần bù = một lần
+// điểm danh: nhận dòng thưởng `count+1`, nhân đôi VIP y như SignIn. Tháng mới: lịch về 0 (signInSync).
+const TUNE = require("../tunables");
+function weekKey(d) {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return m.getFullYear() * 10000 + (m.getMonth() + 1) * 100 + m.getDate();
+}
+function makeupCost(n) { // n = số lần đã bù trong tuần
+  const base = Math.max(0, Number(TUNE.get("signin.makeup_gold")) || 0);
+  return n <= 0 ? 0 : base * Math.pow(2, n - 1);
+}
+function makeupInfo() {
+  signInSync();
+  const st = signIn();
+  const now = new Date();
+  const wk = weekKey(now);
+  if (!st.mk || st.mk.week !== wk) st.mk = { week: wk, used: 0 };
+  const perWeek = Math.max(0, Math.floor(Number(TUNE.get("signin.makeup_per_week")) || 0));
+  const created = new Date((Number((S.getState().player || {}).create_time) || 0) * 1000);
+  const sameMonth = created.getFullYear() === now.getFullYear() && created.getMonth() === now.getMonth();
+  const from = sameMonth ? created.getDate() : 1;
+  const missed = [];
+  for (let d = from; d < now.getDate(); d++) if (!st.days.includes(d)) missed.push(d);
+  const left = Math.max(0, perWeek - st.mk.used);
+  return { missed: missed.length, first: missed[0] || 0, left, per_week: perWeek, used: st.mk.used,
+    cost: makeupCost(st.mk.used), signed_today: st.days.includes(now.getDate()) };
+}
+
 // ---------------- Activities ----------------
 // Danh sách sự kiện + tiến độ nằm ở MỘT chỗ: server/activity_store.js (kind lấy từ
 // global_var.ACTIVITI_TITLE, tiến độ do activity_store.advance() cộng từ index.js).
@@ -264,7 +296,26 @@ function exchangeClaim(a) {
 }
 
 module.exports = {
-  SignInInfo: () => { signInSync(); return { days: signIn().days.map((day) => ({ day })) }; },
+  // `makeup` là trường THÊM (client cũ bỏ qua) cho nút "Bù" của SignInView.
+  SignInInfo: () => { signInSync(); return { days: signIn().days.map((day) => ({ day })), makeup: makeupInfo() }; },
+  // T174 điểm danh bù: ghi ngày lỡ SỚM NHẤT, nhận dòng count+1 (nhân đôi VIP như SignIn), trừ vàng theo lần.
+  SignInMakeup: () => {
+    const info = makeupInfo();
+    if (info.per_week <= 0) return E.invalidMsg("Điểm danh bù đang tạm tắt");
+    if (!info.signed_today) return E.invalidMsg("Hãy điểm danh hôm nay trước rồi mới bù ngày đã lỡ");
+    if (!info.missed) return E.invalidMsg("Tháng này bạn không có ngày nào bị lỡ để bù");
+    if (info.left <= 0) return E.invalidMsg("Tuần này bạn đã bù đủ " + info.per_week + " lần, tuần sau quay lại nhé");
+    const st = signIn();
+    const row = signInRow(st.days.length + 1);
+    if (!row) return E.signInAll();
+    if (info.cost > 0) { const err = S.charge(1, info.cost); if (err) return err; }
+    st.days.push(info.first);
+    st.mk.used += 1;
+    const vipNeed = Number(row.twice_drop_vip_lv) || 0;
+    const twice = vipNeed > 0 && (Number(S.attr.vip_lv) || 0) >= vipNeed;
+    S.grantTask([{ type: row.item_type, item_id: row.item_id, amount: (Number(row.amount) || 0) * (twice ? 2 : 1) }]);
+    return { day: info.first, row: row.day, cost: info.cost, days: st.days.map((day) => ({ day })), makeup: makeupInfo() };
+  },
   // Điểm danh: nhận dòng thưởng của lần thứ count+1 của tháng, nhân đôi khi VIP đủ mức
   // `twice_drop_vip_lv` (diem_danh.md mục Quy tắc + SignInReward.js:16-33).
   SignIn: () => {

@@ -53,6 +53,7 @@ var SignInView = BaseLayer.extend({
             }
 
             this.initScroll();
+            this.applyMakeup(data.data["makeup"]); // T174: server cũ không gửi ⇒ nút Bù ẩn
 
             if(!this.isSignIn) {
                 Loading.add();
@@ -90,7 +91,17 @@ var SignInView = BaseLayer.extend({
         btn_explain.setPosition(bg.x - bg.width/2 + 80, bg.y + bg.height/2 - 85);
         NumUnit.initLabelWithStrParser(btn_explain.width/2, btn_explain.height/2, btn_explain,LANSTR.SignInView_explain,null, null, null, null, null,null,null,gameColor.btn_blue, 3);
 
-        var menu = cc.Menu.create(btn_explain);
+        // T174 ĐIỂM DANH BÙ: nút xanh đối xứng nút "Giải thích" (góc phải), ẩn tới khi SignInInfo có `makeup`.
+        var btn_makeup = this._btnMakeup = new cc.MenuItemImage(UiRes.button_blue_up, UiRes.button_blue_down, this.onMakeup, this);
+        btn_makeup.setPosition(bg.x + bg.width/2 - 80, bg.y + bg.height/2 - 85);
+        btn_makeup.setVisible(false);
+        this._makeupLabel = new cc.LabelTTF("Bù ngày", "Arial", 22);
+        this._makeupLabel.setPosition(btn_makeup.width/2, btn_makeup.height/2);
+        this._makeupLabel.setColor(cc.color(255, 255, 255));
+        this._makeupLabel.enableStroke(gameColor.btn_blue || cc.color(20, 60, 120), 3);
+        btn_makeup.addChild(this._makeupLabel);
+
+        var menu = cc.Menu.create(btn_explain, btn_makeup);
         menu.setPosition(0, 0);
         this.addChild(menu, 1);
 
@@ -102,7 +113,55 @@ var SignInView = BaseLayer.extend({
             this._signInCount += 1;
             var accumulatedDays = NumUnit.stringParser(LANSTR.SignInView_leiji, this._signInCount);
             this._txt_count.setString(accumulatedDays);
+            // Vừa điểm danh hôm nay ⇒ được phép bù.
+            this.isSignIn = true;
+            if (this._makeup) { this._makeup.signed_today = true; this.applyMakeup(this._makeup); }
         }, this);
+    },
+
+    // ---- T174 điểm danh bù ----
+    // m = {missed, first, left, per_week, used, cost, signed_today} do server tính (zz_events.js makeupInfo).
+    applyMakeup:function(m) {
+        this._makeup = m || null;
+        if (!this._btnMakeup) return;
+        var on = !!(m && m.per_week > 0);
+        this._btnMakeup.setVisible(on);
+        if (!on) return;
+        var usable = m.missed > 0 && m.left > 0;
+        this._makeupLabel.setString(m.missed > 0 ? "Bù ngày (" + m.missed + ")" : "Bù ngày");
+        this._btnMakeup.setColor(usable ? cc.color(255, 255, 255) : cc.color(150, 150, 150));
+    },
+
+    onMakeup:function() {
+        var m = this._makeup;
+        if (!m) return;
+        if (!this.isSignIn && !m.signed_today) { NumUnit.prompts("Hãy điểm danh hôm nay trước rồi mới bù ngày đã lỡ"); return; }
+        if (!m.missed) { NumUnit.prompts("Tháng này bạn không có ngày nào bị lỡ để bù"); return; }
+        if (m.left <= 0) { NumUnit.prompts("Tuần này bạn đã bù đủ " + m.per_week + " lần, tuần sau quay lại nhé"); return; }
+        var price = "Miễn phí";
+        if (m.cost > 0) price = String(m.cost).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " vàng";
+        var msg = "Bù điểm danh ngày " + m.first + "?\nGiá: " + price +
+            "\nLượt bù tuần này: " + m.left + "/" + m.per_week;
+        var self = this;
+        cc.director.getRunningScene().addChild(new Confirm(msg, function () { self.sendMakeup(); }, true), 10000);
+    },
+
+    sendMakeup:function() {
+        EventDispatcher.shared().addListener("SignInMakeup", function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, "SignInMakeup");
+            Loading.remove();
+            if (pkgReader.getPkgError(data)) return; // Netty tự hiện câu lỗi của server
+            var d = data.data || {};
+            this._signInCount = d.days ? d.days.length : this._signInCount + 1;
+            this._txt_count.setString(NumUnit.stringParser(LANSTR.SignInView_leiji, this._signInCount));
+            this.applyMakeup(d.makeup);
+            if (this.scrollView) { this.scrollView.removeFromParent(true); this.scrollView = null; }
+            this.initScroll();
+            var row = this._items[(d.row || this._signInCount) - 1];
+            if (row) this.addChild(new SignInReward(row), 3);
+        }, this);
+        Loading.add();
+        Netty.shared().sendPackage("SignInMakeup", []);
     },
 
     initScroll:function() {

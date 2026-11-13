@@ -62,6 +62,18 @@ const DEFS = {
     src: "work/docs/design/meta_classic_premium.md §7.3 → work/server/skill_points.js bankCfg",
     warn: "Đổi số này đổi trần kho, không đổi tốc độ hồi.",
   },
+  "signin.makeup_per_week": {
+    def: 3, min: 0, max: 7, unit: "lần/tuần",
+    desc: "Số lần ĐIỂM DANH BÙ tối đa mỗi tuần (tuần bắt đầu thứ Hai 00:00 giờ VN). 0 = tắt điểm danh bù.",
+    src: "work/docs/design/meta_classic_premium.md §3.5 (điểm danh bù, người dùng giao thiết kế 13/11) → work/server/handlers/zz_events.js SignInMakeup",
+    warn: "Chỉ bù ngày ĐÃ LỠ trong tháng hiện tại, từ ngày tạo nhân vật; tháng mới thì lịch về 0 như điểm danh thường.",
+  },
+  "signin.makeup_gold": {
+    def: 50000, min: 0, max: 100000000, unit: "vàng",
+    desc: "Giá vàng của lần bù thứ 2 trong tuần; lần 1 miễn phí, mỗi lần sau gấp đôi lần trước (50.000 → 100.000 …). 0 = mọi lần miễn phí.",
+    src: "work/docs/design/meta_classic_premium.md §3.5 (giá tăng dần, chỉ vàng, không kim cương) → zz_events.js makeupCost",
+    warn: "Chỉ trừ vàng, không bao giờ trừ kim cương.",
+  },
   "skill_points.regen_seconds": {
     def: 60, min: 1, max: 86400, unit: "giây",
     desc: "Số giây hồi 1 điểm kỹ năng (client SkillView.MAX_TIME_REMAIN = 60).",

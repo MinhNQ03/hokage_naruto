@@ -85,6 +85,9 @@ Thể lực đã là 20 s/điểm. Đề xuất cho điểm skill cùng nhịp v
   Ví dụ onl 2 lần/ngày: nhận ~2 × 12 h × 50% + phần dùng khi onl ⇒ ~70–80% người onl liên tục.
 - Điểm danh bù ⚙: bù tối đa 3 ngày/tuần, giá tăng dần (miễn phí lần 1, sau đó vàng — không kim cương) ⇒ không
   phạt người bận, không bắt nạp.
+  **ĐÃ LÀM T174 (13/11, người dùng giao chốt theo kiểu lịch tháng game mobile):** chỉ bù ngày lỡ của THÁNG NÀY từ
+  ngày tạo nhân vật; phải điểm danh hôm nay trước; 3 lần/tuần (thứ Hai 00:00); lần 1 miễn phí, rồi 50.000 → 100.000 vàng
+  (×2, tunable `signin.makeup_per_week` / `signin.makeup_gold`); mỗi lần bù = 1 lần điểm danh (dòng count+1, nhân đôi VIP).
 - ❓ trần thể lực tối đa theo cấp (bảng `level.init_sp`) giữ nguyên hay nâng để kho offline có chỗ chứa?
 
 ### 3.6 Đấu Trường Cấm Chọn (Giới Hạn)

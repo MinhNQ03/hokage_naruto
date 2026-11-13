@@ -739,6 +739,9 @@ const READ_ONLY = [
 // battle replay, it only signs a session for a fight, or the state it moves lives inside another
 // module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
+  // T174: cần nhân vật tạo TRƯỚC hôm nay trong tháng (created_at từ DB) + đã điểm danh hôm nay; tài khoản mới
+  // của audit luôn 0 ngày lỡ ⇒ từ chối đúng luật. Delta vàng/quà kiểm ở tests/t174_signin_makeup.js (12 ca).
+  SignInMakeup: "điểm danh bù: tài khoản mới không có ngày lỡ — delta kiểm ở tests/t174_signin_makeup.js",
   // Chat (chat_store.js): hô to chỉ đẩy chữ chạy cho người đang online — không ghi state nào.
   SendLatern: "hô to = chữ chạy đẩy cho cả server (Lantern type 8), không lưu lịch sử chat",
   // Nhắn riêng: tra tên người nhận trong danh bạ tên của server; tên trống / không có -> lỗi rõ.
