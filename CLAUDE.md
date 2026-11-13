@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: J147/T147 XONG (task/T147-card-override, ffc5b14c) — sửa tên+quà gói/thẻ qua bảng `goods_override` áp mọi đường trao + client nhận `GoodsOverride` lúc Login + bật/tắt sự kiện nạp; test t147 26/0, click 9/0, regress xanh; CHỜ người dùng chốt deploy. Trước đó: T92–T94 + T96 gộp master 9030af69 CHỜ deploy VPS. Tiếp: J132 công cụ bản giống điện thoại.
+- Đang làm: J167 Tranh Bá 2.0 phần SERVER XONG (task/J167-tb2-server) — độ khó 4 Địa Ngục/5 Ác Mộng (mở dần, SetNinjaFightDifficult chỉ giảm), địch d3+tunable, rương d3 ×1,4/×2 vàng+điểm trước VIP, Táo 10150 đợt 5/10/15 (box_id 990001), càn quét mọi độ khó đã thông quan, VIP10 +1 lượt (resetTotal), hasPassCur, 10 tunable ninja_hard.*, apple_exchange.json (kind 130); t_tb2_hard 60/0 + t4c/t11/t70/t20 xanh; CHỜ deploy VPS. Song song: J168 (client nút độ khó 4/5 + ô Táo). Trước đó: J147/T147 XONG CHỜ deploy.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại

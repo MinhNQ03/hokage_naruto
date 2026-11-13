@@ -138,13 +138,15 @@ const MAX_WAVE = 15;
 // phần VIP bị comment), MIỄN PHÍ nhưng ĐẾM số lần; client đọc số lần đã dùng qua
 // `DailyGet ["NINJA_FIGHT_RESET_COUNT"]` rồi tự tính `_remainCount = 1 - value` (:149-163) và khoá nút
 // khi hết lượt (:301-306, :702-706). Trước T11a mock không đếm nên "Bắt đầu lại" vô hạn lượt (#71).
-const NINJA_RESET_PER_DAY = 1;
+// J167: lượt "Bắt đầu lại" mỗi ngày = 1, VIP ≥ 10 được THÊM `ninja_hard.vip10_extra` lượt. Nguồn:
+// LANSTR.RuleView_05 "VIP10 trở lên sẽ được thêm lượt" (docs/game_spec/tranh_ba.md §Tranh Bá 2.0).
 const ninjaResetCount = () => S.dayCount("ninjaReset");
+const ninjaResetTotal = () => Math.max(1, 1 + ((Number(S.attr && S.attr.vip_lv) || 0) >= 10 ? TUNE.get("ninja_hard.vip10_extra") : 0));
 const ninja = () => S.miscGet("ninja", () => ({ difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] }));
 // Đã thông quan độ khó `d` chưa: thắng đủ MAX_WAVE đợt, hoặc đã đi xa hơn d.
 const ninjaPassed = (d) => (Number((ninja().cleared || {})[d]) || Number(ninja().difficult) > d ? 1 : 0);
 function resetNinja(difficult) {
-  ninja().difficult = Math.max(1, Number(difficult) || 1);
+  ninja().difficult = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
   ninja().waves = [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }];
 }
 // Đội hình địch từng đợt (#69): EnemyInforView.js:27 gọi `obj["npc"].split(",")`, EnemyInforItem.js:18
@@ -160,17 +162,48 @@ function resetNinja(difficult) {
 //    vẫn kẹp trong khoảng phẩm chung của đội địch (topQ/lowQ: phẩm trần thấp nhất và phẩm sàn cao nhất).
 //  - đội địch = 5 con (ExpeditionEmbattleView.js:506 đội tối đa 5; EnemyInforView.js:27,60 vẽ theo số id
 //    trong `npc`), lấy vòng quanh S.NPC_IDS, không trùng id.
-const NINJA_DIFF_MAX = 3;
+// J167 — độ khó 4 "Địa Ngục" / 5 "Ác Mộng" (docs/game_spec/tranh_ba.md §Tranh Bá 2.0): ConfigData chỉ
+// có 45 dòng ninja_npc (3 độ khó × 15 đợt), nên đội địch của d4/d5 lấy ĐÚNG dòng của d3 cùng đợt rồi
+// CỘNG thêm biến thiên trong tunables (ninja_hard.d4_lv/d4_q/d5_lv/d5_q) — không chế bảng mới.
+const NINJA_DIFF_MAX = 5;
+const NINJA_CFG_DIFF = 3;                 // số độ khó CÓ trong ConfigData
 const ninjaNpcRow = (wave, difficult) => {
   const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
   const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
-  return CONF.ninja_npc.find((r) => Number(r.wave) === w && Number(r.difficult) === d) || null;
+  if (d <= NINJA_CFG_DIFF) return CONF.ninja_npc.find((r) => Number(r.wave) === w && Number(r.difficult) === d) || null;
+  const base = CONF.ninja_npc.find((r) => Number(r.wave) === w && Number(r.difficult) === NINJA_CFG_DIFF) || null;
+  const lvAdd = TUNE.get(d === 4 ? "ninja_hard.d4_lv" : "ninja_hard.d5_lv");
+  const qAdd = TUNE.get(d === 4 ? "ninja_hard.d4_q" : "ninja_hard.d5_q");
+  return {
+    lv_change: (base ? Number(base.lv_change) || 0 : 0) + lvAdd,
+    quality_change: (base ? Number(base.quality_change) || 0 : 0) + qAdd,
+  };
 };
+// Đợt 15 của d5: đội boss Boruto 11000 / Isshiki 11040 / Baryon Naruto 11060 — CHỈ khi cả ba có phẩm
+// trong `S.heroQualities` (dựng từ hero_quality). Client dựng địch bằng MonsterUnitGenerater.gen(id,
+// quality, lv) (EnemyInforItem.js:18) nên thiếu phẩm là TypeError ⇒ thiếu thì BỎ boss, giữ đội xoay vòng
+// như d4 (ghi vào báo cáo J167).
+const NINJA_BOSS_IDS = [11000, 11040, 11060];
+const ninjaBossOn = (wave, difficult) => Number(wave) === MAX_WAVE && Number(difficult) === 5
+  && TUNE.get("ninja_hard.d5_boss") >= 1
+  && NINJA_BOSS_IDS.every((id) => (S.heroQualities[id] || []).length > 0);
+// J167 — Táo (item 10150) của d4/d5. `ninja_hard.apple_waves` là DANH SÁCH đợt ("5,10,15"): bảng
+// `server_tunables.value` là numeric (013_t31_tunables.sql) nên danh sách này ở CODE, còn số Táo mỗi đợt
+// (ninja_hard.d4_apple / d5_apple) thì chỉnh được. box_id 990001 KHÔNG trùng rương ải nào (62151-62154…)
+// để ExpeditionBoxView.js:43-75 vẽ Táo thành ô riêng.
+const NINJA_APPLE_ITEM = 10150;
+const NINJA_APPLE_BOX_ID = 990001;
+const NINJA_APPLE_WAVES = [5, 10, 15];
 const npcLineup = (wave, difficult) => {
   const N = 5;
   const start = ((wave - 1) * N) % S.NPC_IDS.length;
   let heroes = S.NPC_IDS.slice(start, start + N);
   if (heroes.length < N) heroes = heroes.concat(S.NPC_IDS.slice(0, N - heroes.length));
+  // J167: đội boss đợt 15 d5 — 3 boss đứng đầu, 2 slot còn lại lấy từ đội xoay vòng (bỏ id trùng), và
+  // mốc phẩm vẫn kẹp theo khoảng phẩm CHUNG của CẢ 5 con để `MonsterUnitGenerater.gen` dựng được mọi id.
+  if (ninjaBossOn(wave, difficult)) {
+    heroes = NINJA_BOSS_IDS.concat(heroes.filter((id) => !NINJA_BOSS_IDS.includes(id))).slice(0, N);
+  }
   const row = ninjaNpcRow(wave, difficult);
   const quals = heroes.map((id) => S.heroQualities[id] || [1]);
   const topQ = Math.min(...quals.map((qs) => Math.max(...qs)));
@@ -192,7 +225,16 @@ const ninjaChapters = CONF.chapter.filter((c) => Number(c.difficult) === 6).sort
 const ninjaChapterOf = (waveNo, difficult) => {
   const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
   const w = Math.min(MAX_WAVE, Math.max(1, Number(waveNo) || 1));
-  return ninjaChapters[(d - 1) * MAX_WAVE + (w - 1)] || null;
+  // J167: d4/d5 dùng ĐÚNG ải + rương của d3 cùng đợt (60201-60215) — spec §Tranh Bá 2.0.
+  const src = Math.min(d, NINJA_CFG_DIFF);
+  return ninjaChapters[(src - 1) * MAX_WAVE + (w - 1)] || null;
+};
+// Hệ số thưởng của d4/d5 (ninja_hard.d4_mul/d5_mul): nhân VÀNG (type 4) + điểm Tranh Bá (type 8), làm
+// TRÒN XUỐNG, TRƯỚC bội số VIP (ninjaBoxMulti) — spec §Tranh Bá 2.0 điểm 3.
+const NINJA_MUL_TYPES = new Set([4, 8]);
+const ninjaDiffMul = (difficult) => {
+  const d = Number(difficult) || 1;
+  return d === 4 ? TUNE.get("ninja_hard.d4_mul") : d === 5 ? TUNE.get("ninja_hard.d5_mul") : 1;
 };
 // Một món trong pool box_drop của ĐÚNG rương đó (null khi config thiếu pool; KHÔNG thay bằng pool ải
 // 1-1 như drops() — thay thế thì quà hứa trên UI khác món thật vào túi).
@@ -235,15 +277,27 @@ function ninjaWaveDrops(waveNo) {
   const min = Math.max(1, Number(ch.min_box_drop) || 1);
   const max = Math.max(min, Number(ch.max_box_drop) || min);
   const multi = ninjaBoxMulti();
+  const diffMul = ninjaDiffMul(ninja().difficult);
   const out = [];
   for (const box of boxes) {
     const n = min + Math.floor(Math.random() * (max - min + 1));
     for (let i = 0; i < n; i++) {
       const one = dropFromBox(Number(box.box_id));
       if (!one) continue;
+      // J167: hệ số độ khó áp TRƯỚC bội số VIP, riêng vàng + điểm Tranh Bá (spec §Tranh Bá 2.0 điểm 3).
+      if (NINJA_MUL_TYPES.has(Number(one.type)) && diffMul !== 1) {
+        one.amount = Math.floor((Number(one.amount) || 1) * diffMul);
+      }
       one.amount = (Number(one.amount) || 1) * multi;
       out.push(one);
     }
+  }
+  // J167: Táo (item 10150, type 1) ở các đợt `ninja_hard.apple_waves` cho d4/d5. box_id riêng để
+  // ExpeditionBoxView.js:43-75 vẽ nó thành MỘT ô riêng (gộp theo box_id) — KHÔNG trùng box_id rương ải
+  // (60201-60215 → 621xx) và cũng nhân VIP như mọi món rương.
+  if (Number(ninja().difficult) >= 4 && NINJA_APPLE_WAVES.includes(Number(waveNo))) {
+    const base = TUNE.get(Number(ninja().difficult) === 4 ? "ninja_hard.d4_apple" : "ninja_hard.d5_apple");
+    if (base > 0) out.push({ type: 1, item_id: NINJA_APPLE_ITEM, amount: Math.max(1, Math.floor(base)) * multi, box_id: NINJA_APPLE_BOX_ID });
   }
   return out;
 }
@@ -252,11 +306,16 @@ const ninjaInfo = () => ({
     difficult: ninja().difficult,
     current_wave: ninja().waves[ninja().waves.length - 1].wave,
     hero_info: "", hire_info: "", hire_hero: "", hire_key: "",
+    // J167: tổng lượt "Bắt đầu lại" của NGƯỜI CHƠI này trong ngày (VIP ≥ 10 được thêm lượt) — client tự
+    // tính `_remainCount = resetTotal - DailyGet NINJA_FIGHT_RESET_COUNT` (ExpeditionAgainView.js:149-163).
+    resetTotal: ninjaResetTotal(),
   },
   fightWaves: ninja().waves.map((w) => Object.assign({}, w, npcLineup(w.wave, ninja().difficult))),
   // hasPass3 = ĐÃ QUA độ khó 3 (client dùng để mở nút "Càn quét" — ExpeditionMain.js:335). Trước T11a
   // mock tính `difficult > 3` nên luôn 0 (độ khó tối đa là 3) ⇒ nút Càn quét không bao giờ hiện (#72).
   hasPass3: ninja().cleared && ninja().cleared[3] ? 1 : 0,
+  // J167: đã qua ĐÚNG độ khó đang chơi chưa (client dùng để mở nút Càn quét ở mọi độ khó).
+  hasPassCur: ninjaPassed(ninja().difficult),
 });
 
 // ---------- Lost tower ----------
@@ -471,18 +530,32 @@ module.exports = {
   // Ninja campaign
   NinjaFightInfo: () => ninjaInfo(),
   // Bắt đầu lại đúng luật client: còn lượt trong ngày + độ khó phải đã mở (Giới hạn độ khó khi bắt
-  // đầu lại: Dễ luôn được, Bình thường cần qua Dễ, Tra tấn cần qua Dễ + Bình thường —
-  // ExpeditionAgainView.js:71-84).
+  // đầu lại: Dễ luôn được, Bình thường cần qua Dễ, Tra tấn cần qua Dễ + Bình thường, J167 bổ sung Địa
+  // Ngục cần qua Tra tấn, Ác Mộng cần qua Địa Ngục — ExpeditionAgainView.js:71-84 +
+  // docs/game_spec/tranh_ba.md §Tranh Bá 2.0).
   ResetNinjaFight: (params = []) => {
-    const want = Math.max(1, Math.min(3, Number(params[0]) || 1));
+    const want = Math.max(1, Math.min(NINJA_DIFF_MAX, Number(params[0]) || 1));
     if (want === 2 && !ninjaPassed(1)) return E.invalidMsg("Bạn chưa thông quan độ khó Dễ nên chưa mở được độ khó Bình thường");
     if (want === 3 && !(ninjaPassed(1) && ninjaPassed(2))) return E.invalidMsg("Bạn chưa thông quan độ khó Dễ và Bình thường nên chưa mở được độ khó Tra tấn");
-    if (ninjaResetCount() >= NINJA_RESET_PER_DAY) return E.noUses("bắt đầu lại Tranh Bá");
+    // J167 (lỗ cũ: nhận thẳng 1..3, không kiểm đã qua độ khó trước ⇒ nhảy cóc lên độ khó cao).
+    if (want === 4 && !ninjaPassed(3)) return E.invalidMsg("Bạn chưa thông quan độ khó Tra tấn nên chưa mở được độ khó Địa Ngục");
+    if (want === 5 && !ninjaPassed(4)) return E.invalidMsg("Bạn chưa thông quan độ khó Địa Ngục nên chưa mở được độ khó Ác Mộng");
+    if (ninjaResetCount() >= ninjaResetTotal()) return E.noUses("bắt đầu lại Tranh Bá");
     S.bumpDayCount("ninjaReset");
     resetNinja(want);
     return ninjaInfo();
   },
-  SetNinjaFightDifficult: (params = []) => { resetNinja(Math.max(1, Math.min(3, Number(params[0]) || 1))); return ninjaInfo(); },
+  // J167: chỉ được GIẢM độ khó (1 ≤ d < difficult hiện tại); tăng ⇒ từ chối, vì mở độ khó cao phải đi
+  // qua "Bắt đầu lại" (tốn lượt + đã thông quan). Trước J167 nhận mọi 1..3 ⇒ nhảy cóc độ khó.
+  SetNinjaFightDifficult: (params = []) => {
+    const cur = Number(ninja().difficult) || 1;
+    const want = Number(params[0]) || 1;
+    if (!(want >= 1 && want < cur)) {
+      return E.invalidMsg("Chỉ được giảm độ khó Tranh Bá (đang ở độ khó " + cur + "), muốn tăng thì dùng Bắt đầu lại");
+    }
+    resetNinja(want);
+    return ninjaInfo();
+  },
   AfterNinjaFight: (params = []) => {
     if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
@@ -502,7 +575,9 @@ module.exports = {
   // (ExpeditionAgainView.js:71-84). Trước T4c `g2.js:55` trả `{}` ⇒ `undefined == 0` là false ⇒ tài khoản
   // MỚI chọn được cả "Tra tấn" dù chưa qua độ khó nào (tranh_ba.md:190). Nay trả đúng 2 khoá số theo tiến
   // trình thật của nhân vật: đã thông quan độ khó k (thắng đủ MAX_WAVE đợt, hoặc đã đi xa hơn k).
-  GetNinjaPassData: () => ({ "1": ninjaPassed(1), "2": ninjaPassed(2) }),
+  // J167: thêm khoá "3"/"4" cho hai độ khó mới (client ExpeditionAgainView.js:71-84 đọc data[k] và chặn
+  // khi == 0; thiếu khoá ⇒ `undefined == 0` false ⇒ mở nhầm).
+  GetNinjaPassData: () => ({ "1": ninjaPassed(1), "2": ninjaPassed(2), "3": ninjaPassed(3), "4": ninjaPassed(4) }),
   OpenNinjaFightBox: (params = []) => {
     const wave = ninja().waves.find((w) => w.wave === Number(params[0]));
     if (!wave || !wave.is_win) return E.notCleared("đợt này");
@@ -517,6 +592,11 @@ module.exports = {
   // T11a lệnh này không có handler nên trả {} ⇒ MopupView đọc data.allItems.length là TypeError (#72).
   SweepNinja: () => {
     const cur = ninja();
+    // J167: càn quét được ở MỌI độ khó, nhưng chỉ khi ĐÃ THÔNG QUAN chính độ khó đang chơi ≥ 1 lần
+    // (`cleared[difficult]` — không tính "đã đi xa hơn" như ninjaPassed). Chưa qua ⇒ từ chối.
+    if (!(Number((cur.cleared || {})[cur.difficult]) || 0)) {
+      return E.invalidMsg("Bạn chưa thông quan độ khó này nên chưa càn quét được");
+    }
     const last = cur.waves[cur.waves.length - 1];
     // Càn quét = đánh nốt các đợt còn lại của lượt này (từ đợt đang chơi tới đợt cuối).
     const startWave = last.is_win ? last.wave + 1 : last.wave;

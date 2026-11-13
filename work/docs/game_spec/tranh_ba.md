@@ -196,3 +196,59 @@ Số liệu: `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/
 | Ghi chú giới hạn chấp nhận | `ERROR_REPLAYDATA` | Không dùng cho Tranh Bá (không có lệnh nào của chế độ này trả `ERROR_REPLAYDATA`) | — |
 
 Chi tiết lỗi: `work/tools/playtest_log.md` #69–#74.
+
+## Tranh Bá 2.0 (J167 — phần server, người dùng chốt 13/11)
+
+Thêm 2 độ khó sau "Tra tấn" (3): **4 = Địa Ngục**, **5 = Ác Mộng**. Tên 2 độ khó theo quyết định
+13/11 của người dùng — client chưa có chữ nào cho chúng: `ExpeditionAgainView.js:55-66` chỉ vẽ 3 nút
+(và 3 ảnh `crusade_difficult_1..3`) ⇒ nút độ khó 4/5 là phần client (J168). Server đã sẵn sàng nhận
+1..5 và trả `GetNinjaPassData["3"]`/`["4"]`.
+
+### Mở khoá, đổi độ khó, lượt
+- `ResetNinjaFight [d]` nhận **1..5**; d4 chỉ khi đã thông quan 3, d5 chỉ khi đã thông quan 4 — cùng
+  luật "mở dần" mà client đang áp cho d2/d3 (`ExpeditionAgainView.js:71-84` đọc `_data["1"]`,
+  `_data["2"]`). Thiếu điều kiện ⇒ 43003, KHÔNG đổi độ khó.
+- `SetNinjaFightDifficult [d]` chỉ được **giảm**: `1 ≤ d < độ khó đang chơi`, tăng ⇒ 43003
+  (nút này là "giảm độ khó": `ExpeditionMain.js:665-688`; tăng độ khó phải đi qua "Bắt đầu lại"
+  để tốn lượt và kiểm điều kiện thông quan).
+- `GetNinjaPassData` trả thêm khoá `"3"`, `"4"`; `ninjaInfo` thêm `hasPassCur` (đã thông quan độ khó
+  ĐANG chơi) bên cạnh `hasPass3` (giữ nguyên cho client hiện tại — `ExpeditionMain.js:334-356`).
+- Lượt "Bắt đầu lại"/ngày: **1** (VIP0-9), **2** (VIP ≥ 10) — nguồn: `LANSTR.RuleView_05`
+  "VIP10 trở lên sẽ được thêm lượt" (`RuleView.js:24`); tunable `ninja_hard.vip10_extra` (mặc định 1).
+  `NinjaFightInfo.ninjaFight.resetTotal` nói cho client biết trần ngày; hết lượt ⇒ 45012.
+
+### Địch
+- d4/d5 dùng **đúng dòng `ninja_npc` của độ khó 3 cùng đợt** rồi cộng biến thiên: cấp +5 / +10
+  (`ninja_hard.d4_lv`/`d5_lv`), phẩm +1 / +2 (`d4_q`/`d5_q`); phẩm bị kẹp vào dải phẩm hợp lệ của đội
+  hình (client in `npc_quality` cho từng ninja — `EnemyInforItem.js:18,27`).
+- Đợt 15 d5 có boss Boruto 11000, Isshiki 11040, Baryon Naruto 11060 (`ninja_hard.d5_boss=1`) **chỉ
+  khi** `hero_quality` của 3 id đó có dữ liệu (client dựng hình bằng `MonsterUnitGenerater.gen(id,
+  quality, lv)`); thiếu dữ liệu ⇒ server bỏ boss thay vì gửi id không vẽ được.
+
+### Rương
+- d4/d5 dùng **chương của d3 cùng đợt** (60201-60215): `chapter` chỉ khai `difficult = 6` cho cả 3 độ
+  khó gốc, không có dòng nào cho 4/5.
+- Vàng (type 4) và điểm Tranh Bá (type 8) nhân **1,4** (d4) / **2** (d5), làm tròn xuống, áp **trước**
+  bội số VIP (VIP ≥ 9 ×2 / VIP ≥ 11 ×3 — `ShopStone.js:867`, `:907`).
+- **Táo** (item 10150, type 1) rơi ở đợt **5/10/15**: 1 quả/đợt ở d4, 2 quả/đợt ở d5
+  (`ninja_hard.d4_apple`/`d5_apple`); Táo cũng nhân bội số VIP và Giờ Vàng như mọi món rương. Mỗi quả
+  mang `box_id` riêng **990001** để `ExpeditionBoxView.js:43-75` vẽ thành MỘT ô riêng (view gộp
+  `items[]` theo `box_id`).
+
+### Càn quét
+- `SweepNinja` cho **mọi độ khó** đã thông quan ≥1 lần (`ninja.cleared[difficult]`); chưa thông quan
+  độ khó đang chơi ⇒ 43003. Trước J167 chỉ càn quét được ở độ khó 3.
+- Quà càn quét dùng **chung** `ninjaWaveDrops()` với mở rương tay ⇒ có Táo + hệ số độ khó + VIP
+  (`MopupView.js:75-79` in đúng `allItems` server trả).
+
+### Đổi Táo
+- `work/deploy/events/apple_exchange.json` (kind 130, types 15 — kind 130 là dòng placeholder
+  `Soul Exchange;Đang cập nhật` trong `events.json`): Hồn Boruto 21000 / Hồn Isshiki 21040 = 6 Táo ×1
+  (10 lượt/chu kỳ); Hồn Baryon Naruto 21060 = 9 Táo ×1 (7 lượt); Rương Nhẫn cụ huyền thoại 11030 =
+  15 Táo ×1 (2 lượt). Giá và trần lượt theo quyết định 13/11 của người dùng (config không khai).
+
+### Tunable mới (`work/server/tunables.js`)
+`ninja_hard.d4_lv=5`, `d4_q=1`, `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
+`d4_apple=1`, `d5_apple=2`, `vip10_extra=1`. Danh sách đợt rơi Táo (5/10/15) là hằng số code
+`NINJA_APPLE_WAVES`, không phải tunable, vì `server_tunables.value` là `numeric`
+(`work/server/db/migrations/013_t31_tunables.sql`).
