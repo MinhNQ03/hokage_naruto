@@ -1,5 +1,5 @@
 {
- "_doc": "Đổi Táo 10150 (Tranh Bá 2.0, J167 — người dùng chốt 13/11). Táo rơi ở đợt 5/10/15 của độ khó Địa Ngục (1 quả) / Ác Mộng (2 quả), xem docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Mỗi mốc khai `cond` riêng vì trần lượt/chu kỳ khác nhau: điều kiện '<trần>;0;1,10150,<giá>' = đổi tối đa <trần> lần, mỗi lần 1 Táo × <giá> (cùng dạng candy_exchange.json). Vật phẩm tra ConfigData bảng item: 21000 Hồn Boruto, 21040 Hồn Isshiki, 21060 Hồn Baryon Naruto, 11030 Rương Nhẫn cụ huyền thoại.",
+ "_doc": "Đổi Táo 10150 (Tranh Bá 2.0, J167 — người dùng chốt 13/11). Táo rơi ở đợt 5/10/15 của độ khó Địa Ngục (1 quả) / Ác Mộng (2 quả), xem docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Mỗi mốc khai `cond` riêng vì trần lượt/chu kỳ khác nhau: điều kiện '<trần>;0;1,10150,<giá>' = đổi tối đa <trần> lần, mỗi lần 1 Táo × <giá> (cùng dạng candy_exchange.json). Vật phẩm tra ConfigData bảng item: 21000 Hồn Boruto, 21040 Hồn Isshiki, 21060 Hồn Baryon Naruto, 11030 Rương Nhẫn cụ huyền thoại. Chu kỳ TUẦN (23:00 thứ 5 VN theo mốc from) — trần lượt reset mỗi tuần.",
  "kind": 130,
  "base_id": 130101,
  "types": 15,
@@ -52,5 +52,8 @@
     }
    ]
   }
- ]
+ ],
+ "cycle": "week",
+ "from": 1794499200,
+ "to": 1795103940
 }

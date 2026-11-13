@@ -29,6 +29,9 @@ if not same:
     sys.exit("LỖI: chưa có dòng nào kind %d — tạo khung sự kiện trong admin (Chu kỳ) trước" % kind)
 tpl = sorted(same, key=lambda e: int(e["id"]))[0]
 keep = {k: tpl[k] for k in ("kind", "sort", "cycle", "from", "to") if k in tpl}
+# Spec được đặt chu kỳ riêng (vd apple_exchange "week": trần lượt đổi reset mỗi tuần — activity_store.resetIfNewCycle).
+for k in ("cycle", "from", "to"):
+    if k in spec: keep[k] = spec[k]
 base = int(spec["base_id"])
 rows = []
 # Mặc định = sự kiện NẠP (types 1, "<usd>", "Accumulated $<usd>"). Sự kiện ĐẾM SỐ LẦN khác (vd mua thể lực
