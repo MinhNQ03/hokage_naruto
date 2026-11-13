@@ -115,7 +115,7 @@ async function overview() {
 
 // Trường thay đổi giữa hai sự kiện (để nhật ký GM đọc được "sửa gì", không chỉ "đổi danh sách").
 const FIELDS = ["title", "kind", "types", "conditions", "cycle", "from", "to", "sort", "rewards", "content", "why", "off"];
-function diffEvents(before, after) {
+function diffAll(before, after) {
   const byId = {};
   for (const e of before) if (e && e.id !== undefined) byId[Number(e.id)] = e;
   const out = [];
@@ -133,7 +133,11 @@ function diffEvents(before, after) {
   }
   const afterIds = new Set(after.map((e) => Number(e && e.id)));
   for (const e of before) if (e && e.id !== undefined && !afterIds.has(Number(e.id))) out.push({ id: Number(e.id), action: "remove" });
-  return out.slice(0, 30);
+  return out;
+}
+// Audit chỉ giữ 30 dòng đầu; xem trước (dry_run) cần đủ tất cả.
+function diffEvents(before, after) {
+  return diffAll(before, after).slice(0, 30);
 }
 
 // Ghi danh sách sự kiện: kiểm luật trước, ghi nguyên tử, NOTIFY cho game, ghi nhật ký — một chiều.
@@ -188,6 +192,10 @@ async function writeEvents(ctx) {
     if (!old) return;
     if ((Number(SCHEMA.windowOf(e, nowSec).from) || 0) > old.win) shiftedKinds.push(k);
   });
+  // XEM TRƯỚC: trả diff đầy đủ, KHÔNG ghi file / NOTIFY / nhật ký; không đòi confirm_new_cycle.
+  if (ctx.body.dry_run === true) {
+    return { dry_run: true, changes: diffAll(before.events, list), shifted_kinds: shiftedKinds };
+  }
   if (shiftedKinds.length && ctx.body.confirm_new_cycle !== true) {
     throw httpError(409, "Đổi giờ bắt đầu ⇒ người chơi sang chu kỳ mới: tiến độ và 'Đã nhận' về 0, " +
       "nhận lại quà được (kind " + shiftedKinds.join(", ") + "). Gửi kèm confirm_new_cycle:true nếu đã xác nhận.");

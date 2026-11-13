@@ -1620,6 +1620,25 @@ async function pageCycle(meta) {
   // Thanh lưu ghim đáy: bấm = đúng nút "Lưu lịch sự kiện" cũ (cùng kiểm quyền, lý do, ghi file).
   $("#cycSaveBar").addEventListener("click", () => $("#cycSave").click());
 
+  // XEM TRƯỚC: server dry_run trả diff đầy đủ (không ghi gì); admin đọc rồi mới bấm đồng ý lưu.
+  const cycShort = (s, n) => { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) + "…" : s; };
+  const cycFmt = (f, v) => {
+    if (f === "from" || f === "to") return vnText(v) || "—";
+    if (v === undefined) return "—";
+    return cycShort(JSON.stringify(v), 60);
+  };
+  const cycPreviewLines = (changes, events) => {
+    const titleOf = {};
+    (events || []).forEach((e) => { titleOf[Number(e.id)] = e.title; });
+    const out = [];
+    changes.forEach((c) => {
+      const title = cycShort(titleOf[c.id] || (c.after && c.after.title) || (c.before && c.before.title) || "", 30);
+      if (c.action === "add") out.push("#" + c.id + " THÊM " + title);
+      else if (c.action === "remove") out.push("#" + c.id + " XOÁ");
+      else (c.fields || []).forEach((f) => out.push("#" + c.id + " " + title + ": " + f + ": " + cycFmt(f, c.before[f]) + " → " + cycFmt(f, c.after[f])));
+    });
+    return out;
+  };
   $("#cycSave").addEventListener("click", async () => {
     if (!guardWrite()) return;
     const reason = $("#cycReason").value.trim();
@@ -1634,6 +1653,12 @@ async function pageCycle(meta) {
       body.confirm_new_cycle = true;
     }
     try {
+      const pre = await api("/api/cycle/events", { method: "POST", body: Object.assign({}, body, { dry_run: true }) });
+      const lines = cycPreviewLines(pre.changes || [], body.events);
+      if (!lines.length) return toast("Không có thay đổi nào để lưu");
+      const n = pre.changes.length;
+      if (!confirm("Sẽ lưu " + n + " thay đổi:\n\n" + lines.slice(0, 40).join("\n") +
+        (lines.length > 40 ? "\n… (+" + (lines.length - 40) + ")" : "") + "\n\nĐồng ý lưu?")) return;
       const out = await api("/api/cycle/events", { method: "POST", body });
       CYC.rows = out.events.map(cycNormalize);
       CYC.base = out.events.map(cycNormalize);
