@@ -32,6 +32,7 @@ const GIFTS = require("./recharge_gifts");
 const UICFG = require("./handlers/zzz_ui_config");
 // J159: quà xếp hạng 8 chế độ (server_state 'rankRewards').
 const RANKR = require("./rank_rewards");
+const BPR = require("./bp_rewards"); // T178: bảng quà Battle Pass
 // J135: ví $ ảo (misc.wallet) — admin nạp qua ảnh CK cho nhân vật ONLINE đi qua delta kind 'wallet'
 // (đơn vị delta = CENT, để không mất số lẻ khi cộng/trừ); offline admin ghi thẳng characters.data.
 const WALLET = require("./wallet");
@@ -663,6 +664,8 @@ function handle(payload) {
   if (ev.type === "ui_config") return onUiConfig().catch((e) => console.log("[admin-notify] nạp lại cấu hình giao diện: " + e.message));
   // J159: đổi quà xếp hạng ⇒ nạp lại + đẩy `RankRewardOverride` cho người online.
   if (ev.type === "rank_rewards") return onRankRewards().catch((e) => console.log("[admin-notify] nạp lại quà xếp hạng: " + e.message));
+  // T178: đổi bảng quà Battle Pass ⇒ nạp lại cache; BattlePassInfo/Claim kế tiếp dùng bảng mới (không đẩy gói).
+  if (ev.type === "bp_rewards") return BPR.load(true).then(() => console.log("[admin-notify] nạp lại bảng quà Battle Pass")).catch((e) => console.log("[admin-notify] nạp lại quà Battle Pass: " + e.message));
   if (ev.type === "events") {
     const r = ACTIVITY.reload();
     if (r.ok) console.log("[admin-notify] nạp lại lịch sự kiện: " + r.count + " sự kiện");

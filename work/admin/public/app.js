@@ -56,6 +56,8 @@ const NAV = [
       { id: "uiconfig", label: "Giao diện & quà nạp đầu", icon: "gear" },
       // J159: quà xếp hạng 8 chế độ (theo mốc hạng, không đụng box_drop dùng chung).
       { id: "rankrewards", label: "Quà xếp hạng", icon: "gift" },
+      // T178: bảng quà 30 cấp Battle Pass.
+      { id: "bprewards", label: "Bảng quà Battle Pass", icon: "gift" },
     ],
   },
   {
@@ -107,6 +109,7 @@ const PAGE_TITLE = {
   uiconfig: ["Giao diện & quà nạp đầu", "Ẩn/hiện icon màn chính và sửa bảng quà nạp đầu (đẩy ngay cho người đang online)"],
   // J159
   rankrewards: ["Quà xếp hạng", "Sửa quà theo mốc hạng của 8 chế độ (đẩy ngay cho người đang online)"],
+  bprewards: ["Bảng quà Battle Pass", "Sửa quà 30 cấp × Thường/Cao cấp (đổi là game áp dụng ngay, ô đã nhận giữ nguyên)"],
   battlepass: ["Quà Battle Pass", "Xem trạng thái Battle Pass và cấp tay có lý do"],
   setting: ["Thiết lập GM", "Tài khoản quản trị, mật khẩu và thông tin môi trường"],
   // T31 (#176)

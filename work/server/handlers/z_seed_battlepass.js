@@ -24,20 +24,10 @@ const SIDE = require("../side_effects");
 const BP = require("../battlepass_state");
 const { E } = require("../errors");
 
-const HC = 10050; // Huân Chương (ConfigData item_type 5) — quà chẵn của cả hai nhánh
 const MSG_GOLD_CARD = "Cần kích hoạt Thẻ tháng vàng để mở Cao cấp Battle Pass";
 
-// 30 cấp × 2 nhánh. Bảng chốt: free cấp %5 = 500 KC, cấp lẻ = 100.000×cấp vàng, cấp chẵn = 3 HC;
-// premium cấp %10 = 2.000 KC, cấp lẻ = 300 KC, cấp chẵn = 10 HC.
-const tiers = Array.from({ length: BP.MAX_LEVEL }, (_, i) => {
-  const lv = i + 1;
-  return {
-    free: lv % 5 === 0 ? { type: 4, item_id: 0, amount: 500 }
-      : (lv % 2 ? { type: 3, item_id: 0, amount: 100000 * lv } : { type: 1, item_id: HC, amount: 3 }),
-    premium: lv % 10 === 0 ? { type: 4, item_id: 0, amount: 2000 }
-      : (lv % 2 ? { type: 4, item_id: 0, amount: 300 } : { type: 1, item_id: HC, amount: 10 }),
-  };
-});
+// 30 cấp × 2 nhánh: bảng quà do bp_rewards.js giữ (mặc định = bảng chốt cũ, admin sửa được — T178).
+const BPR = require("../bp_rewards");
 
 // Nhiệm vụ ngày: 10 dòng, tổng 580 XP. `task` = task_type của bảng daily_task (ConfigData) — trừ dòng
 // "school" là bộ đếm riêng của Học viện; dòng 1 (mở Battle Pass hôm nay) không có bộ đếm, luôn 1/1.
@@ -97,7 +87,7 @@ function view(c) {
       xp_uses: BP.xpLeft(c.bp, c.day), xp_daily: BP.XP_DAILY, xp_cost: BP.XP_COST, xp_gain: BP.XP_GAIN,
       premium_uses: gold > c.now ? 1 : 0, gold_card_end: gold,
     },
-    tiers,
+    tiers: BPR.current(),
     claims: c.bp.claims,
     missions: c.missions,
   };
@@ -111,7 +101,7 @@ function claimOne(bp, tier, track) {
   if (track === "premium" && !Number(bp.premium)) return false;  // chưa mở Cao cấp
   if (bp.claims.some((x) => Number(x.tier) === t && x.track === track)) return false; // đã nhận
   bp.claims.push({ tier: t, track });
-  S.grantActive([tiers[t - 1][track]]);
+  S.grantActive([BPR.current()[t - 1][track]]);
   return true;
 }
 
