@@ -142,12 +142,34 @@ const MAX_WAVE = 15;
 // LANSTR.RuleView_05 "VIP10 trở lên sẽ được thêm lượt" (docs/game_spec/tranh_ba.md §Tranh Bá 2.0).
 const ninjaResetCount = () => S.dayCount("ninjaReset");
 const ninjaResetTotal = () => Math.max(1, 1 + ((Number(S.attr && S.attr.vip_lv) || 0) >= 10 ? TUNE.get("ninja_hard.vip10_extra") : 0));
-const ninja = () => S.miscGet("ninja", () => ({ difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }] }));
+const ninja = () => S.miscGet("ninja", () => ({ difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }], hero_info: {}, hire_info: {} }));
+// Trạng thái ninja GIỮ QUA CÁC ĐỢT của một lượt Tranh Bá (người dùng chốt 13/11): hp/nộ còn lại của ninja
+// nhà mình (hero_info) và của lính cho thuê (hire_info), theo key heroId. Ninja hp 0 = chết luôn trong lượt.
+// Bắt đầu lại / giảm độ khó ⇒ resetNinja xoá sạch. Càn quét không đổi.
+const ninjaHeroState = () => { const n = ninja(); if (!n.hero_info || typeof n.hero_info !== "object") n.hero_info = {}; return n.hero_info; };
+const ninjaHireState = () => { const n = ninja(); if (!n.hire_info || typeof n.hire_info !== "object") n.hire_info = {}; return n.hire_info; };
+// Lọc một object ninja gửi lên: chỉ giữ mục có id > 0 và hp/power là số ≥ 0 (làm tròn xuống), còn lại bỏ.
+const cleanNinjaObj = (obj) => {
+  const out = {};
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    if (!v || typeof v !== "object") continue;
+    const id = Math.floor(Number(v.id));
+    const hp = Math.floor(Number(v.hp));
+    const power = Math.floor(Number(v.power));
+    if (!(Number.isFinite(id) && id > 0 && Number.isFinite(hp) && hp >= 0 && Number.isFinite(power) && power >= 0)) continue;
+    out[String(id)] = { id, hp, power };
+  }
+  return out;
+};
 // Đã thông quan độ khó `d` chưa: thắng đủ MAX_WAVE đợt, hoặc đã đi xa hơn d.
 const ninjaPassed = (d) => (Number((ninja().cleared || {})[d]) || Number(ninja().difficult) > d ? 1 : 0);
 function resetNinja(difficult) {
   ninja().difficult = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
   ninja().waves = [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }];
+  ninja().hero_info = {};
+  ninja().hire_info = {};
 }
 // Đội hình địch từng đợt (#69): EnemyInforView.js:27 gọi `obj["npc"].split(",")`, EnemyInforItem.js:18
 // dựng MonsterUnitGenerater.gen(hero_id, npc_quality, npc_lv) — thiếu 4 field này là TypeError ngay cú
@@ -307,7 +329,11 @@ const ninjaInfo = () => ({
   ninjaFight: {
     difficult: ninja().difficult,
     current_wave: ninja().waves[ninja().waves.length - 1].wave,
-    hero_info: "", hire_info: "", hire_hero: "", hire_key: "",
+    // Trạng thái ninja giữ qua đợt (xem ninjaHeroState). Client JSON.parse(hero_info) khi hire_info khác "",
+    // nên hire có mục mà hero rỗng ⇒ hero_info = "{}" chứ không "".
+    hero_info: Object.keys(ninjaHeroState()).length || Object.keys(ninjaHireState()).length ? JSON.stringify(ninjaHeroState()) : "",
+    hire_info: Object.keys(ninjaHireState()).length ? JSON.stringify(ninjaHireState()) : "",
+    hire_hero: "", hire_key: "",
     // J167: tổng lượt "Bắt đầu lại" của NGƯỜI CHƠI này trong ngày (VIP ≥ 10 được thêm lượt) — client tự
     // tính `_remainCount = resetTotal - DailyGet NINJA_FIGHT_RESET_COUNT` (ExpeditionAgainView.js:149-163).
     resetTotal: ninjaResetTotal(),
@@ -562,6 +588,13 @@ module.exports = {
     if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     const cur = ninja().waves[ninja().waves.length - 1];
+    // Gộp trạng thái ninja của lượt (mục mới đè mục cũ; ninja không ra trận giữ nguyên).
+    Object.assign(ninjaHeroState(), cleanNinjaObj(params[2]));
+    Object.assign(ninjaHireState(), cleanNinjaObj(params[4]));
+    // Thua: đợt hiện tại lưu đội địch còn lại (máu/nộ); thắng: đợt đã xong nên xoá.
+    // Thua mà npc_obj sau lọc không còn mục nào ⇒ "" (client EnemyInforItem.js:31 coi khác "" là có địch).
+    const npcLeft = win ? {} : cleanNinjaObj(params[3]);
+    cur.npc_info = Object.keys(npcLeft).length ? JSON.stringify(npcLeft) : "";
     if (win && !cur.is_win) {
       cur.is_win = 1;
       // Qua ĐỢT CUỐI của độ khó hiện tại = thông quan độ khó đó (mở độ khó kế tiếp, xem GetNinjaPassData).

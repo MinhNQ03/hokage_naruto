@@ -234,6 +234,19 @@ const signOnly = (kind) => () => issue(kind, 0, 1, []);
 // của người khác thì phải TRẢ vàng cho chủ lính ngay lúc mở trận (client hiện giá `cost_gold` ở
 // ExpeditionEmbattleHireItem.js:40-43 và tự chặn khi thiếu vàng — server phải trừ THẬT, cùng luật).
 function beforeNinjaFight(params = []) {
+  // Tranh Bá: ninja đã ngã (hp 0) trong lượt này thì không ra trận nữa (trạng thái giữ qua đợt, zz_modes.js ninja()).
+  const heroOwn = params && params[0];
+  if (heroOwn && typeof heroOwn === "object" && !Array.isArray(heroOwn)) {
+    // Đọc thuần (không tạo state ninja): S.misc.ninja có thể chưa tồn tại.
+    const downed = (S.misc && S.misc.ninja && S.misc.ninja.hero_info) || {};
+    for (const k of Object.keys(heroOwn)) {
+      const v = heroOwn[k];
+      const id = v && typeof v === "object" ? Math.floor(Number(v.id)) : NaN;
+      if (Number.isFinite(id) && downed[String(id)] && downed[String(id)].hp === 0) {
+        return E.invalidMsg("Ninja này đã ngã trong lượt Tranh Bá này");
+      }
+    }
+  }
   const key = String((params && params[1]) || "");
   if (key) {
     const pay = GUILD.payHire(S.currentPlayerId(), key);
