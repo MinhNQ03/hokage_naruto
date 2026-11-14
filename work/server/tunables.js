@@ -137,10 +137,35 @@ const DEFS = {
     desc: "Hệ số VÀNG + ĐIỂM Tranh Bá của rương d5 (làm tròn xuống, áp TRƯỚC bội số VIP).",
     src: "zz_modes.js ninjaDiffMul/NINJA_MUL_TYPES; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
   },
+  // J199 — d4/d5 nhắm địch theo LỰC CHIẾN THẬT của người chơi (P = tổng lực chiến 5 ninja mạnh nhất,
+  // công thức client Hero.getPower ở server/hero_snapshot.js heroPower). Mục tiêu đợt w = P × r(w),
+  // r tăng ĐỀU từ đợt 1 (start) tới đợt 15 (end). d4_lv/d4_q/d5_lv/d5_q ở trên thành MỨC SÀN.
+  "ninja_hard.d4_ratio_start": {
+    def: 0.85, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    desc: "Độ khó 4 (Địa Ngục) đợt 1: lực chiến đội địch nhắm = P × hệ số này (P = tổng lực chiến 5 ninja mạnh nhất của người chơi).",
+    src: "zz_modes.js ninjaRatio/pickNpcLevel + hero_snapshot.heroPower; docs/game_spec/tranh_ba.md §Độ khó theo lực chiến",
+    warn: "Sàn d4_lv/d4_q vẫn áp: hồ sơ yếu thì địch không yếu hơn cách cũ.",
+  },
+  "ninja_hard.d4_ratio_end": {
+    def: 1.25, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    desc: "Độ khó 4 đợt 15: lực chiến đội địch nhắm = P × hệ số này (tăng đều từ d4_ratio_start).",
+    src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
+  },
+  "ninja_hard.d5_ratio_start": {
+    def: 1, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    desc: "Độ khó 5 (Ác Mộng) đợt 1: lực chiến đội địch nhắm = P × hệ số này.",
+    src: "zz_modes.js ninjaRatio/pickNpcLevel; docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
+  },
+  "ninja_hard.d5_ratio_end": {
+    def: 1.5, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    desc: "Độ khó 5 đợt 15: lực chiến đội địch nhắm = P × hệ số này — cần hồ sơ mạnh (đá + trang bị + bí kíp) mới qua.",
+    src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
+  },
   "ninja_hard.d3_apple": {
-    def: 3, min: 0, max: 50, unit: "quả/đợt",
+    def: 1, min: 0, max: 50, unit: "quả/đợt",
     desc: "Số Mật Quyển (item 10040) mỗi đợt Mật Quyển của d3 — đợt Mật Quyển là 5, 10, 15 (danh sách ở code vì bảng tunables chỉ chứa số). 0 = tắt rơi ở d3.",
-    src: "zz_modes.js NINJA_APPLE_WAVES/ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
+    src: "zz_modes.js NINJA_APPLE_WAVES/ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0",
+    warn: "J199: mặc định 1 (chỉ nếm thử) — d4/d5 mới là nguồn Mật Quyển chính, để d3 không lạm phát.",
   },
   "ninja_hard.d4_apple": {
     def: 5, min: 0, max: 50, unit: "quả/đợt",

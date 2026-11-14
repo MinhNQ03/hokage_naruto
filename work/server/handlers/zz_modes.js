@@ -20,6 +20,9 @@ const BUSY = require("../hero_busy");
 // Every Before*/After* fight pair shares one session table (server/fight_session.js), so an
 // After* can only settle the battle it was opened for, exactly once.
 const SESSION = require("../fight_session");
+// J199: lực chiến người chơi/địch tính bằng ĐÚNG công thức client (Hero.getPower) — một chỗ ở
+// server/hero_snapshot.js (heroPower) — để chọn cấp/phẩm địch Tranh Bá d4/d5 theo sức mạnh thật.
+const SNAP = require("../hero_snapshot");
 
 const dropsByBox = {};
 CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || []).push(r); });
@@ -220,6 +223,58 @@ const NINJA_APPLE_BOX_ID = 990001;
 const NINJA_GEM_BOX_ID = 990002; // J171: Hổ Phách lv1 (40401) rơi ở đợt Mật Quyển, ô riêng như Mật Quyển
 const NINJA_GEM_ITEM = 40401;
 const NINJA_APPLE_WAVES = [5, 10, 15];
+// J199 — địch d4/d5 nhắm theo LỰC CHIẾN THẬT của người chơi (người dùng 14/11: "nhiều ải lên độ khó
+// nâng hơn xíu xiu", không đi dễ quá). P = tổng lực chiến 5 ninja mạnh nhất (công thức client
+// Hero.getPower — server/hero_snapshot.js heroPower, tính cả trang bị + bí kíp + ngọc), mục tiêu đợt w:
+// P × r(w) với r tăng đều đợt 1→15 (ninja_hard.d4_ratio_start/end = 0,85→1,25; d5 = 1,0→1,5).
+// Cách cũ (team_lv + lv_change + d4_lv/d5_lv, phẩm + d4_q/d5_q) giữ làm MỨC SÀN: địch không bao giờ
+// yếu hơn cách cũ (người chơi yếu vẫn đánh đúng như trước).
+const NINJA_LV_MAX = 270;   // trần cấp client/engine dựng được (bảng `hero_lv` tới 270)
+const NPC_UNIT_POWER = new Map();  // (id|lv|phẩm) → lực chiến 1 ninja địch (newHero đắt, tính 1 lần)
+const npcUnitPower = (id, lv, q) => {
+  const k = id + "|" + lv + "|" + q;
+  let p = NPC_UNIT_POWER.get(k);
+  if (p === undefined) {
+    p = S.heroPower(S.npcHeroQ(Number(id), lv, q));
+    if (NPC_UNIT_POWER.size > 20000) NPC_UNIT_POWER.clear();
+    NPC_UNIT_POWER.set(k, p);
+  }
+  return p;
+};
+const npcTeamPower = (ids, lv, q) => ids.reduce((sum, id) => sum + npcUnitPower(id, lv, q), 0);
+// Hệ số mục tiêu của đợt (tuyến tính đợt 1 → 15); tunable để chỉnh KHÔNG cần sửa code.
+const ninjaRatio = (wave, d) => {
+  const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
+  const a = TUNE.get(d === 4 ? "ninja_hard.d4_ratio_start" : "ninja_hard.d5_ratio_start");
+  const b = TUNE.get(d === 4 ? "ninja_hard.d4_ratio_end" : "ninja_hard.d5_ratio_end");
+  return Number(a) + (Number(b) - Number(a)) * ((w - 1) / (MAX_WAVE - 1));
+};
+// P tính MỘT lần cho mỗi lần NinjaFightInfo (15 đợt dùng chung) — snapshot cả đội + bí kíp/ngọc là đắt.
+let ninjaPlayerPower = null;
+const playerNinjaPower = () => {
+  if (ninjaPlayerPower === null) {
+    const powers = SNAP.snapshotTeam(Object.values(S.heroes || {}), S.misc.secrets || [], S.getState())
+      .map((h) => SNAP.heroPower(h)).sort((a, b) => b - a);
+    ninjaPlayerPower = powers.slice(0, 5).reduce((sum, p) => sum + p, 0);
+  }
+  return ninjaPlayerPower;
+};
+// Chọn (cấp, phẩm) địch: ưu tiên phương án TỔNG lực chiến ≥ mục tiêu (địch không dễ hơn mốc), trong số
+// đó lấy phương án VƯỢT mốc ít nhất; không phương án nào tới mốc ⇒ lấy mạnh nhất engine cho phép.
+const pickNpcLevel = (ids, target, floorLv, floorQ, topQ) => {
+  const lo = Math.max(1, Math.min(NINJA_LV_MAX, floorLv));
+  let top = { lv: NINJA_LV_MAX, q: topQ, p: npcTeamPower(ids, NINJA_LV_MAX, topQ) };
+  let best = null;
+  for (let q = floorQ; q <= topQ; q += 1) {
+    let a = lo, b = NINJA_LV_MAX;
+    while (a <= b) {                       // lực chiến 1 ninja tăng theo cấp ⇒ tìm nhị phân cấp nhỏ nhất đủ mốc
+      const mid = (a + b) >> 1;
+      const p = npcTeamPower(ids, mid, q);
+      if (p >= target) { if (!best || p < best.p) best = { lv: mid, q, p }; b = mid - 1; } else a = mid + 1;
+    }
+  }
+  return best || top;
+};
 const npcLineup = (wave, difficult) => {
   const N = 5;
   const start = ((wave - 1) * N) % S.NPC_IDS.length;
@@ -237,11 +292,23 @@ const npcLineup = (wave, difficult) => {
   const myQ = Math.max(1, ...Object.values(S.heroes || {}).map((h) => Number(h && h.quality) || 1));
   const baseQ = Math.max(1, myQ + (row ? Number(row.quality_change) || 0 : 0));
   const teamLv = Number((S.attr || {}).team_lv) || 1;
+  // SÀN = cách cũ: cấp đội người chơi + lv_change (đã gồm d4_lv/d5_lv), phẩm cao nhất + quality_change
+  // (đã gồm d4_q/d5_q) kẹp trong dải phẩm hợp lệ của đội. d1-d3 giữ NGUYÊN cách cũ (J199: không đụng d3).
+  const floorLv = Math.max(1, teamLv + (row ? Number(row.lv_change) || 0 : 0));
+  const floorQ = Math.max(lowQ, Math.min(topQ, baseQ));
+  const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
+  let lv = floorLv, quality = floorQ;
+  if (d > NINJA_CFG_DIFF) {
+    const target = playerNinjaPower() * ninjaRatio(wave, d);
+    const picked = pickNpcLevel(heroes, target, floorLv, floorQ, topQ);
+    lv = picked.lv;
+    quality = picked.q;
+  }
   return {
     npc: heroes.join(","),
-    npc_lv: Math.max(1, teamLv + (row ? Number(row.lv_change) || 0 : 0)),
+    npc_lv: lv,
     npc_name: (CONF.hero.find((h) => Number(h.id) === heroes[0]) || {}).name || "Địch",
-    npc_quality: Math.max(lowQ, Math.min(topQ, baseQ)),
+    npc_quality: quality,
   };
 };
 // Rương của một đợt Tranh Bá (#70): ải lấy từ bảng `chapter`, KHÔNG suy bằng số học. Các ải Tranh Bá
@@ -336,7 +403,9 @@ function ninjaWaveDrops(waveNo) {
   }
   return out;
 }
-const ninjaInfo = () => ({
+// J199: `ninjaPlayerPower` chỉ là bộ nhớ đệm cho MỘT lần dựng cả 15 đợt (lực chiến người chơi không
+// đổi giữa các đợt) — xoá đầu mỗi lần để đổi đội/hồ sơ là thấy ngay.
+const ninjaInfo = () => (ninjaPlayerPower = null, {
   ninjaFight: {
     difficult: ninja().difficult,
     current_wave: ninja().waves[ninja().waves.length - 1].wave,

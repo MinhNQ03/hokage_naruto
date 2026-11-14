@@ -1,5 +1,5 @@
 // J198 — Hạ giá đổi hồn bằng Mật Quyển (item 10040) + nhịp rơi Mới (J197 nối tiếp).
-// Luật: docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Tunable: d3_apple=3, d4_apple=5, d5_apple=7 (VIP0 9/15/21
+// Luật: docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Tunable (J199 hạ d3): d3_apple=1, d4_apple=5, d5_apple=7 (VIP0 3/15/21
 // Mật Quyển/ngày vì có 3 đợt 5/10/15). Đổi: 10 MQ → 10 hồn Boruto/Isshiki (trần 15 lượt/tuần), 15 MQ → 10
 // hồn Baryon (trần 10 lượt/tuần); Rương 11030 giữ 15 MQ ×1, trần 4.
 //   MOCK_PORT=62600 PGDATABASE=ninja_test node work/tools/tests/t197_mq_balance.js
@@ -77,8 +77,10 @@ const APPLE = 10040, APPLE_BOX = 990001, SWEEP_CARD = 40010;
   };
 
   // 1. Tunable mặc định + json giá/trần mới (J198).
-  check(TUNE.DEFS["ninja_hard.d3_apple"] && TUNE.DEFS["ninja_hard.d3_apple"].def === 3,
-    "t1 tunable ninja_hard.d3_apple default = 3");
+  // J199: d3 chỉ còn 1 Mật Quyển/đợt (d4/d5 mới là nguồn chính — tránh lạm phát). Các ca dưới vẫn GHIM
+  // d3=3 để kiểm cơ chế rơi, nên không đổi gì thêm.
+  check(TUNE.DEFS["ninja_hard.d3_apple"] && TUNE.DEFS["ninja_hard.d3_apple"].def === 1,
+    "t1 tunable ninja_hard.d3_apple default = 1 (J199)");
   check(TUNE.DEFS["ninja_hard.d4_apple"].def === 5 && TUNE.DEFS["ninja_hard.d5_apple"].def === 7,
     "t2 default d4_apple = 5, d5_apple = 7");
   const caps = EX.tiers.map((t) => Number(String(t.cond).split(";")[0]));

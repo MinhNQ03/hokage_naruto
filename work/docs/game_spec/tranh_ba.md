@@ -221,6 +221,8 @@ Thêm 2 độ khó sau "Tra tấn" (3): **4 = Địa Ngục**, **5 = Ác Mộng*
 - d4/d5 dùng **đúng dòng `ninja_npc` của độ khó 3 cùng đợt** rồi cộng biến thiên: cấp +5 / +10
   (`ninja_hard.d4_lv`/`d5_lv`), phẩm +1 / +2 (`d4_q`/`d5_q`); phẩm bị kẹp vào dải phẩm hợp lệ của đội
   hình (client in `npc_quality` cho từng ninja — `EnemyInforItem.js:18,27`).
+- **J199**: hai dòng trên chỉ còn là **MỨC SÀN** (không bao giờ thấp hơn cách cũ). Từ J199, d4/d5 chọn
+  cấp + phẩm địch theo **lực chiến thật của người chơi** — xem §Độ khó theo lực chiến (J199).
 - Đợt 15 d5 có boss Boruto 11000, Isshiki 11040, Baryon Naruto 11060 (`ninja_hard.d5_boss=1`) **chỉ
   khi** `hero_quality` của 3 id đó có dữ liệu (client dựng hình bằng `MonsterUnitGenerater.gen(id,
   quality, lv)`); thiếu dữ liệu ⇒ server bỏ boss thay vì gửi id không vẽ được.
@@ -232,9 +234,10 @@ Thêm 2 độ khó sau "Tra tấn" (3): **4 = Địa Ngục**, **5 = Ác Mộng*
 - 13/11: tiền rơi = **Mật Quyển 10040** (không dùng Táo 10150 — Táo là quà Đấu Trường Giới Hạn, `limited_arena.js:659`, hạng 1 nhận 1000/ngày ⇒ đổi hồn sẽ lạm phát).
 - 13/11 (2): KHÔNG dùng Quyển Trục 10130 — icon item_1013 trùng hệt Bí Kíp Ninja (equip_30105); Mật Quyển Ngày Lễ 10040 loại 5 (không nút Dùng), icon không trùng.
   bội số VIP (VIP ≥ 9 ×2 / VIP ≥ 11 ×3 — `ShopStone.js:867`, `:907`).
-- **Mật Quyển** (item 10040, type 1) rơi ở đợt **5/10/15**: **3 quả/đợt ở d3**, **5 quả/đợt ở d4**,
-  **7 quả/đợt ở d5** (J198 — tunable `ninja_hard.d3_apple`/`d4_apple`/`d5_apple`, mặc định 3/5/7;
-  `d3_apple = 0` = tắt rơi ở d3). 3 đợt/lượt ⇒ **9/15/21 Mật Quyển/ngày** ở VIP0. Mật Quyển cũng nhân
+- **Mật Quyển** (item 10040, type 1) rơi ở đợt **5/10/15**: **1 quả/đợt ở d3** (J199 hạ 3 → 1: d3 chỉ
+  nếm thử, d4/d5 mới là nguồn chính), **5 quả/đợt ở d4**, **7 quả/đợt ở d5** (tunable
+  `ninja_hard.d3_apple`/`d4_apple`/`d5_apple`, mặc định 1/5/7; `d3_apple = 0` = tắt rơi ở d3).
+  3 đợt/lượt ⇒ **3/15/21 Mật Quyển/ngày** ở VIP0. Mật Quyển cũng nhân
   bội số VIP và Giờ Vàng như mọi món rương.
   Mỗi quả mang `box_id` riêng **990001** để `ExpeditionBoxView.js:43-75` vẽ thành MỘT ô riêng (view gộp
   `items[]` theo `box_id`).
@@ -266,7 +269,7 @@ hồn = 610 MQ) và **915** Baryon Naruto (92 lượt ×10 hồn = 1380 MQ):
 
 | Độ khó | MQ/ngày VIP0 | VIP9 | Boruto/Isshiki 610 hồn VIP0 | VIP9 | Baryon 915 hồn VIP0 | VIP9 |
 |---|---|---|---|---|---|---|
-| d3 Tra tấn | 9 | 18 | 68 ngày | 34 ngày | 154 ngày | 77 ngày |
+| d3 Tra tấn (J199: 1/đợt) | 3 | 6 | 204 ngày | 102 ngày | 460 ngày | 230 ngày |
 | d4 Địa Ngục | 15 | 30 | **41 ngày** | 29 ngày | 92 ngày | 65 ngày |
 | d5 Ác Mộng | 21 | 42 | 30 ngày | 29 ngày | 66 ngày | 65 ngày |
 
@@ -275,6 +278,73 @@ Trần tuần là **sàn**: Boruto/Isshiki 15 lượt = 150 MQ/tuần ⇒ tối 
 
 ### Tunable mới (`work/server/tunables.js`)
 `ninja_hard.d4_lv=5`, `d4_q=1`, `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
-`d3_apple=3` (0 = tắt rơi ở d3), `d4_apple=5`, `d5_apple=7` (J198 23/11), `vip10_extra=1`. Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
+`d3_apple=1` (J199; 0 = tắt rơi ở d3), `d4_apple=5`, `d5_apple=7` (J198 23/11), `vip10_extra=1`,
+`d4_ratio_start=0.85`/`d4_ratio_end=1.25`/`d5_ratio_start=1`/`d5_ratio_end=1.5` (J199 — §Độ khó theo
+lực chiến). Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
 `NINJA_APPLE_WAVES`, không phải tunable, vì `server_tunables.value` là `numeric`
 (`work/server/db/migrations/013_t31_tunables.sql`).
+
+### Độ khó theo lực chiến thật (J199 — người dùng báo d4/d5 quá dễ)
+
+Trước J199 địch d4/d5 chỉ là "cấp người chơi + `d4_lv`/`d5_lv`" và "phẩm người chơi + `d4_q`/`d5_q`", mà
+địch **không có ngọc/trang bị/bí kíp** ⇒ người chơi có đồ đánh d4/d5 dễ như d3, đợt 15 dễ như đợt 1 ⇒ Mật
+Quyển (J197/J198) bị lạm phát.
+
+**Cách chọn địch** (`work/server/handlers/zz_modes.js`, khối J199 ngay trên `npcLineup`):
+- `P` = lực chiến thật = tổng `heroPower` của **5 ninja mạnh nhất** (`work/server/hero_snapshot.js`, cùng
+  công thức client `Hero.getPower`: đã gồm cấp, phẩm, trang bị, ngọc, bí kíp).
+- Đợt `w` (1..15): d4 nhắm `P × r4(w)`, `r4` nội suy TUYẾN TÍNH từ `ninja_hard.d4_ratio_start` (đợt 1) tới
+  `d4_ratio_end` (đợt 15) = **0,85 → 1,25**; d5 = `d5_ratio_start → d5_ratio_end` = **1,0 → 1,5**.
+- Quét phẩm trong dải hợp lệ của đội hình (kẹp `lowQ..topQ` như cũ), tìm **cấp nhỏ nhất** đạt mục tiêu
+  (nhị phân, trần **270** — trần cấp config), chọn cặp (cấp, phẩm) có lực chiến **gần mục tiêu nhất mà
+  không thấp hơn**; không cặp nào đạt ⇒ lấy trần 270 + phẩm cao nhất dựng được.
+- **Sàn**: cấp/phẩm KHÔNG BAO GIỜ thấp hơn công thức cũ ⇒ người chơi yếu/thường không bị địch yếu đi
+  (đúng ca "đừng làm d4/d5 dễ hơn trước").
+- `d1..d3` giữ nguyên công thức cũ. Chỉ đổi **cấp + phẩm**: engine/client chỉ nhận
+  `MonsterUnitGenerater.gen(id, quality, lv)` (`client/src/modules/map/EnemyInforItem.js:18`) và không có
+  hệ số nhân chỉ số địch ⇒ `d4_mul`/`d5_mul` không dùng được cho Tranh Bá.
+- `ninja_hard.d3_apple` mặc định **3 → 1** (d3 chỉ nếm thử, d4/d5 mới là nguồn Mật Quyển chính).
+  Chữ luật: `server/rule_vars.js` thêm `ninja_ratio_d4_start/end`, `ninja_ratio_d5_start/end` (câu luật
+  Tranh Bá không nêu con số nên chưa cần OVERRIDE ở `client/src/mainCtrl/RuleText.js`).
+
+**Bảng đo** — `work/tools/sim/tb_hard_calib.js` (3 hồ sơ × d4/d5 × đợt 1/5/10/15; 8 hạt giống/ô; engine
+`work/server/battle/engine_node.js` — cùng engine đấu trường). Trận Tranh Bá THẬT do client mô phỏng nên
+cột thắng chỉ là **tham chiếu**; cột "CŨ" = đúng đội địch đó nhưng cấp/phẩm theo công thức cũ (chính là
+mức sàn) ⇒ so hai cột thắng là thấy độ khó đã tăng. Hồ sơ dựng tay dùng trang bị cơ bản 20001–20006 +
+ngọc 40101–40103 lv5 + bí kíp 30101–30104; `heroPower` vẫn cộng điểm trang bị nên P của hồ sơ có đồ cao
+hơn sức thật ⇒ tỉ lệ thắng tuyệt đối thấp hơn người chơi thật (đo lại bằng `T199_NOGEAR=1` khi đó P =
+chỉ số thật, và mức sàn chi phối vì địch theo công thức cũ vốn đã 1,1–1,4×P).
+
+| Hồ sơ | Độ khó | Đợt | P người chơi | Địch MỚI (cấp/phẩm) | Địch/P | Thắng MỚI | Địch CŨ (cấp/phẩm) | Thắng CŨ |
+| thường | d4 | 1 | 26537 | 29449 (95/12) | ×1.11 | 0% | 29449 (95/12) | 0% |
+| thường | d4 | 5 | 26537 | 30891 (99/12) | ×1.16 | 13% | 30891 (99/12) | 13% |
+| thường | d4 | 10 | 26537 | 29454 (112/12) | ×1.11 | 0% | 29126 (108/12) | 13% |
+| thường | d4 | 15 | 26537 | 35879 (115/12) | ×1.35 | 0% | 35879 (115/12) | 0% |
+| thường | d5 | 1 | 26537 | 33100 (100/13) | ×1.25 | 0% | 33100 (100/13) | 0% |
+| thường | d5 | 5 | 26537 | 34628 (104/13) | ×1.30 | 0% | 34628 (104/13) | 0% |
+| thường | d5 | 10 | 26537 | 35127 (144/13) | ×1.32 | 0% | 32588 (113/13) | 0% |
+| thường | d5 | 15 | 26537 | 41773 (120/13) | ×1.57 | 0% | 41773 (120/13) | 0% |
+| khá | d4 | 1 | 47193 | 40099 (181/13) | ×0.85 | 75% | 36125 (135/13) | 75% |
+| khá | d4 | 5 | 47193 | 45474 (181/14) | ×0.96 | 75% | 37855 (139/13) | 100% |
+| khá | d4 | 10 | 47193 | 52249 (183/15) | ×1.11 | 0% | 35454 (148/13) | 63% |
+| khá | d4 | 15 | 47193 | 59016 (269/14) | ×1.25 | 0% | 43520 (155/13) | 25% |
+| khá | d5 | 1 | 47193 | 47210 (221/14) | ×1.00 | 38% | 40212 (140/14) | 63% |
+| khá | d5 | 5 | 47193 | 53938 (161/15) | ×1.14 | 0% | 42062 (144/14) | 100% |
+| khá | d5 | 10 | 47193 | 62273 (203/17) | ×1.32 | 0% | 39354 (153/14) | 50% |
+| khá | d5 | 15 | 47193 | 70793 (211/15) | ×1.50 | 0% | 50260 (160/14) | 0% |
+| mạnh | d4 | 1 | 60067 | 56190 (195/15) | ×0.94 | 75% | 56190 (195/15) | 75% |
+| mạnh | d4 | 5 | 60067 | 58867 (199/15) | ×0.98 | 13% | 58867 (199/15) | 13% |
+| mạnh | d4 | 10 | 60067 | 66492 (239/17) | ×1.11 | 0% | 55179 (208/15) | 38% |
+| mạnh | d4 | 15 | 60067 | 75021 (248/16) | ×1.25 | 0% | 66147 (215/15) | 0% |
+| mạnh | d5 | 1 | 60067 | 60588 (200/16) | ×1.01 | 0% | 60588 (200/16) | 0% |
+| mạnh | d5 | 5 | 60067 | 68541 (209/17) | ×1.14 | 0% | 63461 (204/16) | 0% |
+| mạnh | d5 | 10 | 60067 | 70126 (270/17) | ×1.17 | 0% | 59385 (213/16) | 0% |
+| mạnh | d5 | 15 | 60067 | 89396 (270/17) | ×1.49 | 0% | 76721 (220/16) | 0% |
+
+Đọc bảng: người chơi THƯỜNG (không đồ) chạm **sàn** ⇒ địch y như trước (d4 đợt 15: 115/phẩm 12 = 35.879,
+đúng bằng cách cũ). Người chơi KHÁ/MẠNH có đồ: địch tăng theo đợt (d4 0,85→1,25×P; d5 1,0→1,5×P) và
+tuyệt đối mạnh hơn hẳn cách cũ (khá d4 đợt 10: 35.454 → 52.249; mạnh d5 đợt 15: 76.721 → 89.396). Tỉ lệ
+thắng trên engine **không đơn điệu** theo tỉ lệ lực chiến (cùng tỉ lệ nhưng đội hình địch khác nhau cho
+0–100%: quét `d4_ratio_end` cho hồ sơ khá ở d4 đợt 15 được ×0,92 → 25%, ×1,0 → 0%, ×1,25 → 0%), nên chỉ
+số đáng tin là **tỉ lệ lực chiến**; muốn nới/tight thì sửa 4 tunable ratio ở trên (không cần deploy code,
+không cần build client).
