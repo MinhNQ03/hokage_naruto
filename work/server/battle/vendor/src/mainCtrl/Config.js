@@ -44,6 +44,59 @@ var BALANCE_PATCH = {
             "var_1_base": 480,
             "var_1_inc": 18
         },
+        "30141": {
+            "var_1_effect": 1,
+            "var_1_type": 1,
+            "var_1_base": 1.2,
+            "var_1_inc": 0.005,
+            "time": 6000,
+            "intro": "Điệu nhảy xương gây sát thương vật lý cho toàn bộ địch, làm choáng và hất tung.",
+            "intro2": "Gây ${var_1} sát thương vật lý toàn địch; choáng ${time}s và hất tung.",
+            "intro3": "Sát thương +0,5%/cấp. TT1: choáng thêm 2s; thời gian hất tung theo engine."
+        },
+        "30142": {
+            "var_1_effect": 1,
+            "var_1_type": 1,
+            "var_1_base": 1.8,
+            "var_1_inc": 0.01,
+            "intro": "Dùng xương nhọn tấn công một mục tiêu, gây sát thương vật lý và choáng.",
+            "intro2": "Gây ${var_1} sát thương vật lý một mục tiêu; choáng ${time}s.",
+            "intro3": "TT2: sát thương +20%, sau đó +1%/cấp."
+        },
+        "30143": {
+            "var_1_effect": 1,
+            "var_1_type": 1,
+            "var_1_base": 1.6,
+            "var_1_inc": 0.01,
+            "var_2_effect": 5,
+            "var_2_rat": 1,
+            "time": 1000,
+            "intro": "Mọc xương từ cơ thể, tấn công hàng thẳng bằng sát thương vật lý và choáng.",
+            "intro2": "Gây ${var_1} sát thương vật lý hàng thẳng; choáng ${time}s.",
+            "intro3": "VQ1: sát thương +20%, sau đó +1%/cấp; choáng thêm 0,5s."
+        },
+        "30144": {
+            "arng": 13,
+            "var_1_base": 1500,
+            "var_1_inc": 0,
+            "var_2_base": 10000,
+            "var_2_inc": 0,
+            "intro": "Huyết kế giới hạn giúp bản thân Kimimaro cứng cáp hơn.",
+            "intro2": "Bản thân tăng ${var_1} thủ vật lý và ${var_2} HP tối đa.",
+            "intro3": "Chỉ tác dụng lên bản thân; chỉ số không tăng theo cấp."
+        },
+        "30145": {
+            "var_1_base": 1.8,
+            "var_1_inc": 0.01,
+            "var_3_effect": 8,
+            "var_3_type": 1,
+            "var_3_base": -0.2,
+            "var_3_inc": 0,
+            "var_3_rat": 1,
+            "time": 5000,
+            "intro2": "Gây ${var_1} sát thương vật lý khu vực; choáng và giảm ${var_3} thủ vật lý trong ${time}s.",
+            "intro3": "VQ3: sát thương +20%, sau đó +1%/cấp; hiệu ứng thêm 2s."
+        },
         "30171": {
             "var_2_effect": 65,
             "var_2_base": 0,
@@ -51,6 +104,50 @@ var BALANCE_PATCH = {
         },
         "30202": {
             "start_rnd": 1
+        },
+        "30281": {
+            "var_2_base": -1665,
+            "var_2_inc": 0,
+            "time": 8000,
+            "intro2": "Toàn bộ địch ngủ mê và giảm ${var_2} thủ chakra trong ${time}s.",
+            "intro3": "TT1: giảm thêm 165 thủ chakra, thêm 1s."
+        },
+        "30282": {
+            "var_1_up": 1.05,
+            "var_2_up": 0,
+            "var_2_base": 1.05,
+            "var_2_inc": 0,
+            "intro2": "Triệu hồi Zetsu cấp bằng cấp chiêu; cộng thêm chỉ số bằng ${var_2} chỉ số Kabuto.",
+            "intro3": "TT2: kế thừa thêm 15%; hệ số không tăng theo cấp."
+        },
+        "30283": {
+            "var_1_type": 1,
+            "var_1_base": 1.6,
+            "var_1_inc": 0.01,
+            "var_2_effect": 20,
+            "var_2_rat": 1,
+            "var_2_base": -20,
+            "intro2": "Gây ${var_1} sát thương chakra hàng thẳng; giảm ${var_2} chakra mục tiêu.",
+            "intro3": "VQ1: sát thương +20%, sau đó +1%/cấp; giảm thêm 10 chakra."
+        },
+        "30284": {
+            "var_1_rat": 0.42,
+            "var_1_rat_inc": 0,
+            "intro2": "${var_1_rat} xác suất chuyển toàn bộ sát thương nhận vào thành hồi máu.",
+            "intro3": "VQ2: xác suất +6%; không tăng theo cấp."
+        },
+        "30285": {
+            "var_1_base": 1.8,
+            "var_1_inc": 0.01,
+            "var_3_effect": 20,
+            "var_3_type": 0,
+            "var_3_base": -50,
+            "var_3_inc": 0,
+            "var_3_rat": 1,
+            "time": 3500,
+            "time_inc": 0,
+            "intro2": "Gây ${var_1} sát thương chakra khu vực; giảm ${var_3} chakra và ngủ ${time}s.",
+            "intro3": "VQ3: sát thương +20%, sau đó +1%/cấp; giảm thêm 25 chakra."
         },
         "30751": {
             "var_1_type": 1,
@@ -2686,6 +2783,71 @@ var BALANCE_PATCH = {
                 "var_1_type": 0,
                 "var_1_base": 400,
                 "var_1_inc": 19
+            }
+        },
+        "30141": {
+            "min_q": 13,
+            "below": {
+                "time": 4000
+            }
+        },
+        "30142": {
+            "min_q": 14,
+            "below": {
+                "var_1_base": 1.6,
+                "var_1_inc": 0
+            }
+        },
+        "30143": {
+            "min_q": 15,
+            "below": {
+                "var_1_base": 1.4,
+                "var_1_inc": 0,
+                "time": 500
+            }
+        },
+        "30145": {
+            "min_q": 17,
+            "below": {
+                "var_1_base": 1.6,
+                "var_1_inc": 0,
+                "time": 3000
+            }
+        },
+        "30281": {
+            "min_q": 13,
+            "below": {
+                "var_2_base": -1500,
+                "time": 7000
+            }
+        },
+        "30282": {
+            "min_q": 14,
+            "below": {
+                "var_1_up": 0.9,
+                "var_2_base": 0.9
+            }
+        },
+        "30283": {
+            "min_q": 15,
+            "below": {
+                "var_1_base": 1.4,
+                "var_1_inc": 0,
+                "var_2_base": -10
+            }
+        },
+        "30284": {
+            "min_q": 16,
+            "below": {
+                "var_1_rat": 0.36
+            }
+        },
+        "30285": {
+            "min_q": 17,
+            "below": {
+                "var_1_base": 1.6,
+                "var_1_inc": 0,
+                "var_3_base": -25
             }
         },
         "30751": {
