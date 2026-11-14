@@ -153,18 +153,33 @@ var ActivityItemRender = cc.Layer.extend({
                 var scroll_H = 100;
                 var len = this._data.items.length;
 
-                var award_scroll = cc.ScrollView.create();
-                award_scroll.setDirection(cc.SCROLLVIEW_DIRECTION_HORIZONTAL);
-                award_scroll.setViewSize(cc.size(scroll_W / scale, scroll_H));
-                var contentW = Math.max(len * 80 + 20, scroll_W / scale);
-                award_scroll.setContentSize(cc.size(contentW, scroll_H));
-                award_scroll.setPosition(intor.x, details_btn.y - 32);
+                // J204: cc.ScrollView cũ bật/tắt GL_SCISSOR riêng ⇒ phá clip của danh sách cha trên web.
+                // Đủ chỗ (đa số dòng) ⇒ node thường, không cuộn/không clip; dài hơn khung ⇒ ccui.ScrollView ngang.
+                var viewW = scroll_W / scale;
+                var contentW = len * 80 + 20;
+                var award_scroll = null;
+                var award_box = null;
+                if (contentW <= viewW)
+                {
+                    award_scroll = new cc.Node();
+                    award_box = award_scroll;
+                } else
+                {
+                    award_scroll = ccui.ScrollView.create();
+                    award_scroll.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
+                    award_scroll.setDirection(ccui.ScrollView.DIR_HORIZONTAL);
+                    award_scroll.setAnchorPoint(cc.p(0, 0));   // ccui mặc định 0.5,0.5; cc.ScrollView cũ là 0,0
+                    award_scroll.setSize(cc.size(viewW, scroll_H));
+                    award_scroll.setInnerContainerSize(cc.size(contentW, scroll_H));
+                    award_box = award_scroll;
+                }
+                award_scroll.setPosition(intor.x, details_btn.y - 44);
                 this.addChild(award_scroll);
 
                 for(var i = 0; i < len; i++) {
                     var item = new ActiveItem(this._data.items[i]);
                     item.setPosition(i * 80 + 40, 55);
-                    award_scroll.addChild(item);
+                    award_box.addChild(item);
                 }
 
                 award_scroll.scale = scale;
