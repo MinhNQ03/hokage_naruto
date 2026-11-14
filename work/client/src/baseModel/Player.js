@@ -18,10 +18,14 @@ var LbReward = {
         h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
         h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
     },
-    MAX: 6,
+    // T203 — trần số sprite động chạy CÙNG LÚC. Trước là 6, quá thấp: ô BXH/chat/thông tin người chơi
+    // (mỗi ô một khung) + khung của màn trước còn sống ⇒ 6 slot kín trước khi tới ô cần xem, khung ĐỨNG YÊN.
+    // Ảnh khung nằm chung MỘT texture (lb_frames.png) nên thêm sprite gần như không tốn gì; 40 đủ cho cả màn.
+    MAX: 40,
     TAG: 18505,
     GLOW_TAG: 18506,
     _active: [],
+    _pending: [],        // sprite đã tag nhưng chưa có slot (chờ slot trống rồi chạy, KHÔNG đứng yên vĩnh viễn)
     _hooked: false,
 
     _cfgOf: function (kind, id) { return LbReward.CFG[(kind === "frame" ? "f" : "h") + id] || null; },
@@ -101,7 +105,10 @@ var LbReward = {
     },
 
     _tag: function (sp, c) {
-        if (sp._lbCfg === c) return;
+        if (sp._lbCfg === c) {                          // T203: đã tag nhưng bị hạ (hết slot) ⇒ thử chạy lại
+            if (sp.isRunning && sp.isRunning() && !sp._lbRun) LbReward._begin(sp);
+            return;
+        }
         LbReward._halt(sp);
         sp._lbCfg = c;
         if (!sp._lbHooked) {
@@ -121,7 +128,9 @@ var LbReward = {
         for (k = a.length - 1; k >= 0; k--) if (!a[k]._lbRun || !a[k].isRunning()) { LbReward._halt(a[k]); }
         sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05);   // sau khi cha đã đặt vị trí/scale (cả sprite quá trần vẫn phải vừa chỗ)
         sp._lbWantGlow = (a.length === 0 && c.kind === "head");   // chỉ avatar có lớp lửa nền (vẽ trong _fit khi đã có vị trí)
-        if (a.length >= LbReward.MAX) return;           // quá trần ⇒ đứng yên ở khung đầu
+        var w = LbReward._pending, j;
+        for (j = w.length - 1; j >= 0; j--) if (w[j] === sp) w.splice(j, 1);
+        if (a.length >= LbReward.MAX) { LbReward._wait(sp); return; }   // T203: hết trần ⇒ xếp hàng chờ slot, không nằm im
         sp._lbRun = true;
         a.push(sp);
         if (c.anim) {                                   // khung 902 là ảnh tĩnh: chỉ có lớp lửa
@@ -205,6 +214,14 @@ var LbReward = {
         sp._lbGlow = g;
     },
 
+    // T203 — xếp hàng chờ slot (chỉ những sprite còn sống mới được xét lại, tránh giữ node đã chết)
+    _wait: function (sp) {
+        var w = LbReward._pending, i;
+        for (i = w.length - 1; i >= 0; i--) if (w[i] !== sp && (!w[i]._lbCfg || !w[i].isRunning || !w[i].isRunning())) w.splice(i, 1);
+        for (i = 0; i < w.length; i++) if (w[i] === sp) return;
+        w.push(sp);
+    },
+
     _halt: function (sp) {
         if (!sp) return;
         if (sp._lbRun) {
@@ -214,6 +231,19 @@ var LbReward = {
             if (i >= 0) LbReward._active.splice(i, 1);
         }
         if (sp._lbGlow) { sp._lbGlow.stopAllActions(); sp._lbGlow.removeFromParent(true); sp._lbGlow = null; }
+        // T203: vừa trống slot ⇒ cho sprite đang chờ (ô vừa hiện ra) chạy
+        if (LbReward._draining) return;
+        LbReward._draining = true;
+        try {
+            var w = LbReward._pending;
+            for (var j = 0; j < w.length; j++) {
+                var p = w[j];
+                if (p === sp || !p._lbCfg || p._lbRun || !p.isRunning || !p.isRunning()) continue;
+                LbReward._begin(p);
+                break;
+            }
+        } catch (e) { /* bỏ qua */ }
+        LbReward._draining = false;
     },
 
     // ---- trạng thái sở hữu (server gửi attr.lb_owned = {frames:[], heads:[]}, attr.lb_cycle = số ngày/chu kỳ)
