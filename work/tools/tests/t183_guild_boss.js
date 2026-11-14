@@ -29,7 +29,7 @@ const errText = (r) => JSON.stringify(errOf(r) || "").toLowerCase();
 const rpc = (p, name, params) => H.rpc(name, params || [], p.ws);
 let ADMIN_ID = 1;
 const actx = (id, params, body) => ({ params, body, admin: { id: ADMIN_ID }, ip: "127.0.0.1" });
-const HPB = 12000000;   // guild_boss.hp_base mặc định
+const HPB = 50000000;   // guild_boss.hp_base mặc định (J195: đo bằng gboss_calib.js)
 const STAMP = Date.now().toString(36).slice(-5);
 
 async function waitPending(id) {
@@ -184,8 +184,13 @@ async function newPlayer(tag) {
   const rk1 = D(await rpc(A, "GuildBossRank", [1]));
   check(rk1.ranks.length === 1 && rk1.ranks[0].group_id === gid && rk1.my_rank === 1, "Rank guild toàn server: guild của mình hạng 1");
   // ===== 6. Sang tuần mới: bậc về max(1, cũ−2); máu bậc 1 NHỎ HƠN HẲN sát thương 1 trận (không phụ thuộc tải máy) =====
-  // Bậc 2 máu = HP1 × hp_mul = 300 > sát thương 1 trận (~50-90; hp_mul tối đa 10) ⇒ 1 trận không hạ được bậc 2 khi chạy song song.
-  const HP1 = 30;   // T193: Vĩ thú def cao ⇒ 1 trận của ninja test chỉ ~48-90 sát thương
+  // Bậc 2 máu = HP1 × hp_mul (hp_mul tối đa 10) ⇒ 1 trận không hạ được bậc 2 khi chạy song song.
+  // J195: hp_base nhỏ hơn sát thương 1 trận (fa.damage đo ở mục 2) nhưng bậc 2 (= HP1 × hp_mul) thì KHÔNG,
+  // để "hạ bậc 1 trong 1 trận, bậc 2 thì không" đúng bất kể def boss đang để bao nhiêu.
+  // D = sát thương 1 trận của ninja mạnh nhất (fa.damage). Bậc 1 = D/8 (1 trận là hạ); bậc 2 = 10 × D/8 = 1,25 D
+  // ⇒ lớn hơn sát thương người thứ hai trong đợt song song (đo được ~0,5 D) nên KHÔNG bị hạ trong đợt đó,
+  // nhưng vẫn hạ được ngay sau (mục 6 dưới). Tỉ lệ nên không phụ thuộc def boss đang để bao nhiêu.
+  const HP1 = Math.max(10, Math.floor((fa.damage || 60) / 8));
   await setTune("hp_base", HP1);
   await setTune("hp_mul", 10);
   const t1 = Math.floor(Date.now() / 1000) + 8 * 86400;
@@ -270,11 +275,82 @@ async function newPlayer(tag) {
   }
   const peak = D(await rpc(A, "GuildBossInfo")).tier;
   check(peak === tierStart + 5, "hp 1 ⇒ mỗi trận hạ 1 bậc, không tràn sang bậc sau: " + tierStart + " → " + peak);
+  // J195: hạ bậc ⇒ ghi nhật ký hạ bậc; BXH guild (scope 1) trả thời gian hạ + sát thương tuần
+  {
+    const rk2 = D(await rpc(A, "GuildBossRank", [1]));
+    const mine2 = (rk2.ranks || []).find((x) => x.group_id === gid) || {};
+    const wk2 = 7 * 86400 * 1000;
+    check(rk2.ranks.length === 1 && rk2.my_rank === 1 && typeof mine2.kill_ms === "number" && mine2.kill_ms >= 0
+      && mine2.kill_ms < wk2 && Number(mine2.damage_week) > 0 && Number(mine2.hp_max) > 0,
+      "BXH guild sau khi hạ bậc: kill_ms=" + mine2.kill_ms + " (trong tuần) + damage_week=" + mine2.damage_week);
+  }
   await tick(t2 + 8 * 86400);
   const ie = D(await rpc(A, "GuildBossInfo"));
   check(ie.tier === Math.max(1, peak - 2), "sang tuần ⇒ lùi 2 bậc: " + peak + " → " + ie.tier);
   check((await weeks(A.characterId)).length === 3, "thư tuần 3 gửi cho A (3 thư tuần tổng)");
   await tick(Math.floor(Date.now() / 1000));   // trả đồng hồ ảo về giờ thật
+
+  // ===== 8. J195: cân bằng Vĩ thú theo nấc (bảng calib) + thứ tự BXH guild + bản ghi cũ =============
+  {
+    const GBJ = require("../../server/guild_boss"), SBJ = require("../../server/shared_boss");
+    const TU = require("../../server/tunables"), CAL = require("../sim/gboss_calib.json");
+    const DEF = (k) => Number(TU.DEFS["guild_boss." + k].def);
+    const dBase = DEF("boss_def"), dStep = DEF("boss_def_step");
+    const hpOf = (k) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED });
+    const defOf = (k) => Math.round(dBase * Math.pow(1 + dStep, k - 1));
+    const dmgOf = (tier, rung, kind) => (((CAL.dmg[tier] || {})[kind] || {})[rung] || {}).dmg || 0;
+    const fightsOf = (tier, rung, kind) => { const d = dmgOf(tier, rung, kind); return d > 0 ? Math.round(hpOf(tier) / (d * 1.2)) : Infinity; };
+    check(CAL.def === dBase && Math.abs(CAL.def_step - dStep) < 1e-9 && [1, 5, 10].every((k) => CAL.defOf[k] === defOf(k)),
+      "bảng calib đo bằng ĐÚNG boss_def " + dBase + " + step " + dStep + " (def bậc 1/5/10 = " + [1, 5, 10].map(defOf).join("/") + ")");
+    const off = [];
+    for (let k = 1; k <= 5; k += 1) for (const kind of ["phys", "magic"]) {
+      const f = fightsOf(k, k, kind);
+      if (f < 30 || f > 120) off.push("bậc" + k + " " + kind + "=" + f);
+    }
+    check(off.length === 0, "nấc k hạ bậc k trong 30..120 trận (k=1..5, vật lý + phép)" + (off.length ? " — HỎNG: " + off.join(", ") : ""));
+    const r13 = fightsOf(3, 1, "phys"), r33 = fightsOf(3, 3, "phys");
+    check(r13 >= 3 * r33, "nấc 1 lên bậc 3 chậm ≥ 3× nấc 3 cùng bậc (" + r13 + " vs " + r33 + " trận)");
+    const slow = [3, 4, 5].map((k) => k + ":" + (fightsOf(k, k - 2, "phys") / 45).toFixed(1) + "n");
+    check([3, 4, 5].every((k) => fightsOf(k, k - 2, "phys") >= 2 * fightsOf(k, k, "phys") && fightsOf(k, k - 2, "phys") >= 135),
+      "nấc k−2 lên bậc k phải ≥ 2× nấc k và ≥ 3 ngày (ngày: " + slow.join(" ") + ")");
+    const ratio = [1, 2, 3, 4, 5].map((k) => +(dmgOf(k, k, "magic") / dmgOf(k, k, "phys")).toFixed(2));
+    check(ratio.every((x) => x >= 0.5 && x <= 2), "vật lý ≈ phép cho bậc 1..5 (phép/vật lý = " + ratio.join(" ") + ")");
+    check(hpOf(10) > 1e9 && fightsOf(10, 10, "phys") >= 90,
+      "bậc cuối (10): máu " + hpOf(10) + " ⇒ guild top cần " + fightsOf(10, 10, "phys") + " trận vật lý");
+
+    // 1 sim NHẸ (không chạy cả calib): đội nấc 3 đánh boss bậc 3 đúng def của tunable
+    const CALM = require("../sim/gboss_calib"), SIMP = require("../../server/battle/pool"), CSBJ = require("../../server/cs_boss");
+    const bdef = Math.round(Number(TU.get("guild_boss.boss_def")) * Math.pow(1 + Number(TU.get("guild_boss.boss_def_step")), 2));
+    const t3 = CALM.buildTeam("phys", 3), b3 = CALM.bossTeam(3, {});
+    let sd = 0, sok = false;
+    try {
+      const rr = await SIMP.simulate({ atk: t3.atk, def: b3, seed: 313 }, {});
+      sd = CSBJ.damageOf(rr.fightData, t3.atk.length);
+      sok = b3.length === 1 && Number(b3[0].def) === bdef && sd > 0.4 * dmgOf(3, 3, "phys");
+    } catch (e) { sok = false; console.log("  sim lỗi: " + e.message); }
+    check(sok, "sim nhẹ: đội nấc 3 (vật lý) đánh boss bậc 3 def " + bdef + " ⇒ " + sd + " sát thương (bảng " + dmgOf(3, 3, "phys") + ")");
+
+    // kill_ms = thời gian hạ BẬC CAO NHẤT trong tuần; chưa hạ bậc nào ⇒ null
+    check(GBJ.killMsOf({ killLog: [{ tier: 1, ms: 5000 }, { tier: 3, ms: 9000 }, { tier: 2, ms: 100 }] }) === 9000
+      && GBJ.killMsOf({}) === null && GBJ.killMsOf({ killLog: [] }) === null,
+      "kill_ms = thời gian hạ bậc CAO NHẤT trong tuần; chưa hạ ⇒ null");
+    const rows = [
+      { id: 3, boss: { tier: 2, dealt: 999, killLog: [] } },
+      { id: 5, boss: { tier: 3, dealt: 10, killLog: [{ tier: 3, ms: 9000 }] } },
+      { id: 2, boss: { tier: 3, dealt: 10, killLog: [{ tier: 3, ms: 4000 }] } },
+      { id: 7, boss: { tier: 3, dealt: 10 } },                       // bản ghi cũ: KHÔNG có killLog
+      { id: 9, boss: { tier: 3, dealt: 50, killLog: [] } },
+    ];
+    const order = rows.slice().sort(GBJ.cmpRank).map((r) => r.id).join(",");
+    check(order === "9,2,5,7,3", "BXH guild: bậc ↓, sát thương tuần ↓, kill_ms ↑ (chưa có ⇒ cuối), id ↑ ⇒ " + order);
+    const old = { boss: { tier: 3, hp: 2e9, hpMax: 2e9, tierDmg: {}, week: GBJ.weekKey(), day: GBJ.dayKey(), members: {}, dealt: 0 } };
+    let ob = null, oerr = null;
+    try { ob = GBJ.bossOf(old); } catch (e) { oerr = e; }
+    const liveHp3 = SBJ.hpMaxOf(3, { base: Number(TU.get("guild_boss.hp_base")), mul: Number(TU.get("guild_boss.hp_mul")),
+      mulAfter: Number(TU.get("guild_boss.hp_mul_after9")), capTier: GBJ.TIERS_NAMED });
+    check(!oerr && ob && ob.hp === liveHp3 && ob.hpMax === liveHp3 && Array.isArray(ob.killLog) && ob.killLog.length === 0,
+      "bản ghi CŨ (máu 2e9, thiếu killLog) ⇒ kẹp về máu bậc 3 (" + liveHp3 + ") + bù killLog rỗng, không lỗi");
+  }
 
   if (fails && H.mockSvc) console.log(H.mockSvc.logs.join("").split("\n").filter((l) => /handler error|guild_boss|TypeError|at .*guild_boss/.test(l)).slice(0, 12).join("\n"));
   console.log("\nTỔNG: " + passes + " PASS / " + fails + " FAIL");

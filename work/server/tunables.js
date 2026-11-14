@@ -505,21 +505,33 @@ const DEFS = {
     warn: "Chữ trong toast khung khoá của client đọc chu kỳ từ attr.lb_cycle (cập nhật ở lần tick sau).",
   },
   "guild_boss.hp_base": {
-    def: 12000000, min: 1, max: 1000000000000000, unit: "máu",
-    desc: "Boss Guild: máu bậc 1 (hiệu chỉnh: 5 ninja lv270 phẩm 17 chưa trang bị gây ~7,5e4/trận; người tích cực có đồ ~3e5/trận, guild 15 người ×3 trận×7 ngày ×1,3 phá giáp ≈ 1,2e8/tuần ⇒ bậc 3-4). Máu bậc k = hp_base × hp_mul^(k-1). Đổi chỉ áp cho bậc bắt đầu SAU đó (bậc đang đánh giữ máu cũ).",
+    def: 50000000, min: 1, max: 1000000000000000, unit: "máu",
+    desc: "Boss Guild: máu bậc 1. J195 đo bằng engine thật (work/tools/sim/gboss_calib.js, bảng ở docs/game_spec/boss_guild.md §1): guild 15 người đúng nấc hạ bậc k trong 30-120 trận (0,7-2,7 ngày); nấc k-2 mất ~3,5-4,5 ngày; nấc cuối (VQ3) lên bậc 10 mất ~3,4-7,6 ngày. Máu bậc k = hp_base × hp_mul^(k-1). Đổi chỉ áp cho bậc bắt đầu SAU đó (bậc đang đánh giữ máu cũ).",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
   "guild_boss.hp_mul": {
-    def: 1.6, min: 1, max: 10, step: 0.05, unit: "lần/bậc",
+    def: 1.75, min: 1, max: 10, step: 0.05, unit: "lần/bậc",
     desc: "Boss Guild: hệ số máu mỗi bậc (bậc 1→9).",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
   "guild_boss.hp_mul_after9": {
-    def: 1.5, min: 1, max: 10, step: 0.05, unit: "lần/bậc",
+    def: 1.35, min: 1, max: 10, step: 0.05, unit: "lần/bậc",
     desc: "Boss Guild: hệ số máu mỗi bậc từ bậc 6 (Nhất Vĩ +1…) trở đi, không trần bậc.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.boss_def": {
+    def: 1100, min: 0, max: 1000000, unit: "điểm",
+    desc: "Boss Guild: phòng thủ VẬT LÝ và PHÉP của boss bậc 1 (J195 — bằng nhau, để đội vật lý và đội phép mạnh ngang nhau). Chỉ số này THAY cho def/mp_def của Vĩ thú trong engine (def gốc của Vĩ thú ~1e5 làm 1 hệ gần như vô sát thương: bậc 3 chỉ ăn ~337/trận). Các chỉ số khác (máu, công, bạo kích…) vẫn lấy của Vĩ thú.",
+    src: "work/server/guild_boss.js teamFor + work/tools/sim/gboss_calib.js (J195)",
+    warn: "Tăng ⇒ boss trâu hơn với CẢ HAI hệ; giảm ⇒ đội nấc thấp phá bậc cao nhanh hơn.",
+  },
+  "guild_boss.boss_def_step": {
+    def: 0.35, min: 0, max: 2, step: 0.01, unit: "lần/bậc",
+    desc: "Boss Guild: mỗi bậc phòng thủ tăng thêm bấy nhiêu lần (bậc k = boss_def × (1+step)^(k-1)), để đội nấc thấp không phá nhanh bậc cao.",
+    src: "work/server/guild_boss.js teamFor + work/tools/sim/gboss_calib.js (J195)",
     warn: null,
   },
   "guild_boss.join_hours": {
