@@ -15,6 +15,7 @@
 //     lv chặn trên 40) và 1 Thẻ Càn Quét mỗi 2 Kẹo (`ticketsOf`).
 const S = require("./state");
 const TUNE = require("./tunables");
+let PLUNDER_SEQ = 0;
 const NOW = () => Math.floor(Date.now() / 1000);
 
 // T31 #176: 3 hằng số dưới đây là MẶC ĐỊNH của tunable tương ứng; chỗ dùng phải gọi hàm (`digSeconds()`,
@@ -90,7 +91,7 @@ function markPlundered(playerId, treasureId, foe) {
   // màn Lịch sử của người bị cướp không có dòng nào).
   const f = foe || {};
   const entry = {
-    type: "plunder", treasureId: Number(treasureId), at: NOW(),
+    type: "plunder", treasureId: Number(treasureId), at: NOW(), uid: Date.now() + "-" + (++PLUNDER_SEQ),
     foe_name: String(f.name == null ? "" : f.name), foe_lv: Number(f.lv) || 1, foe_icon: Number(f.icon) || 0,
     types: Number(f.types) || 1,
   };
