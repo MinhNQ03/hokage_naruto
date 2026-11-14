@@ -1,0 +1,194 @@
+{
+ "at": "2026-11-14",
+ "seeds": 3,
+ "n": 10,
+ "players": [
+  {
+   "label": "P1",
+   "level": 54,
+   "power": 150969
+  },
+  {
+   "label": "P2",
+   "level": 54,
+   "power": 100720
+  },
+  {
+   "label": "P3",
+   "level": 52,
+   "power": 90853
+  },
+  {
+   "label": "P4",
+   "level": 54,
+   "power": 86948
+  },
+  {
+   "label": "P5",
+   "level": 52,
+   "power": 77841
+  },
+  {
+   "label": "P6",
+   "level": 52,
+   "power": 44925
+  },
+  {
+   "label": "P7",
+   "level": 51,
+   "power": 23733
+  },
+  {
+   "label": "P9",
+   "level": 49,
+   "power": 14830
+  },
+  {
+   "label": "P10",
+   "level": 45,
+   "power": 13319
+  },
+  {
+   "label": "P11",
+   "level": 44,
+   "power": 12722
+  }
+ ],
+ "groups": {
+  "top": [
+   "P1",
+   "P2",
+   "P3",
+   "P4",
+   "P5"
+  ],
+  "mid": [
+   "P6",
+   "P7",
+   "P9",
+   "P10",
+   "P11"
+  ]
+ },
+ "def": 1100,
+ "def_step": 0.35,
+ "armor": {
+  "normal": 0.12,
+  "top": 0.2
+ },
+ "daily_fights": 3,
+ "hp": {
+  "base": 6800000,
+  "mul": 1.15,
+  "mul_after9": 1.05
+ },
+ "tiers": [
+  {
+   "tier": 1,
+   "hp": 6800000,
+   "def": 1100,
+   "dmg_top": 409876,
+   "dmg_mid": 144771,
+   "dmg_max": 616389,
+   "days_normal": 1.51,
+   "days_top": 0.68
+  },
+  {
+   "tier": 2,
+   "hp": 7819999,
+   "def": 1485,
+   "dmg_top": 338470,
+   "dmg_mid": 100839,
+   "dmg_max": 508872,
+   "days_normal": 2.3,
+   "days_top": 0.99
+  },
+  {
+   "tier": 3,
+   "hp": 8992999,
+   "def": 2005,
+   "dmg_top": 202327,
+   "dmg_mid": 70885,
+   "dmg_max": 361580,
+   "days_normal": 3.74,
+   "days_top": 1.83
+  },
+  {
+   "tier": 4,
+   "hp": 10341949,
+   "def": 2706,
+   "dmg_top": 165333,
+   "dmg_mid": 18524,
+   "dmg_max": 273902,
+   "days_normal": 8.4,
+   "days_top": 3.12
+  },
+  {
+   "tier": 5,
+   "hp": 11893242,
+   "def": 3654,
+   "dmg_top": 38027,
+   "dmg_mid": 469,
+   "dmg_max": 136425,
+   "days_normal": 578.75,
+   "days_top": 17.16
+  },
+  {
+   "tier": 6,
+   "hp": 12487904,
+   "def": 4932,
+   "dmg_top": 84558,
+   "dmg_mid": 1831,
+   "dmg_max": 127206,
+   "days_normal": 36.5,
+   "days_top": 8.03
+  },
+  {
+   "tier": 7,
+   "hp": 13112299,
+   "def": 6659,
+   "dmg_top": 63933,
+   "dmg_mid": 2381,
+   "dmg_max": 113011,
+   "days_normal": 31.24,
+   "days_top": 10.99
+  },
+  {
+   "tier": 8,
+   "hp": 13767914,
+   "def": 8989,
+   "dmg_top": 17762,
+   "dmg_mid": 1453,
+   "dmg_max": 44733,
+   "days_normal": 78.8,
+   "days_top": 39.81
+  },
+  {
+   "tier": 9,
+   "hp": 14456310,
+   "def": 12136,
+   "dmg_top": 56262,
+   "dmg_mid": 797,
+   "dmg_max": 96094,
+   "days_normal": 66.1,
+   "days_top": 14.08
+  },
+  {
+   "tier": 10,
+   "hp": 15179126,
+   "def": 16383,
+   "dmg_top": 24151,
+   "dmg_mid": 104,
+   "dmg_max": 90591,
+   "days_normal": 3548.78,
+   "days_top": 34.77
+  }
+ ],
+ "magic_ratio": {
+  "phys": 3.1425,
+  "magic": 2.8532,
+  "dev": 0.101,
+  "teams": 10
+ },
+ "fails": 0
+}

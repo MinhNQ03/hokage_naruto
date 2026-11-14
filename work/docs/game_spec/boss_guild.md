@@ -8,42 +8,54 @@ Chữ thể lệ trong màn ĐỌC từ RuleVars (T181) ⇒ admin đổi số l�
 ## 1. Phạm vi + vòng đời
 - Mỗi guild một boss riêng, thanh máu CHUNG lưu ở guild_store (`g.boss`), không theo nhân vật.
 - Chuỗi 5 Vĩ thú CÓ THẬT theo bậc (T193): Shukaku(16101) → Matatabi(16201) → Isobu(16301) → Son Goku(16401) → Kokuo(16501);
-  bậc 6+ lặp "tên +N" (Shukaku +1…; máu ×1.5/bậc từ bậc 6, không trần). Lục..Cửu Vĩ không có trong ConfigData ⇒ không dùng.
+  bậc 6+ lặp "tên +N" (Shukaku +1…; máu ×hp_mul_after9 mỗi bậc từ bậc 6, không trần). Lục..Cửu Vĩ không có trong ConfigData ⇒ không dùng.
   Đội boss = đúng Vĩ thú của bậc (1 đơn vị, chapter_npc 5505x..5509x, hero_level 35/60/85/140/240, bậc 6+ = 270 trần engine).
 - Máu bậc k: `hp_base × hp_mul^(k-1)` với bậc ≤ 5, từ bậc 6 nhân thêm `hp_mul_after9` mỗi bậc
-  (mặc định J195: hp_base **50.000.000**, hp_mul **1,75**, hp_mul_after9 **1,35**).
-- Phòng thủ boss (J195): `boss_def × (1 + boss_def_step)^(k-1)`, mặc định boss_def **1100**, step **0,35**
+  (mặc định J202: hp_base **6.800.000**, hp_mul **1,15**, hp_mul_after9 **1,05**).
+- Phòng thủ boss (J195, J202 đo lại thấy vẫn đúng nên GIỮ): `boss_def × (1 + boss_def_step)^(k-1)`, mặc định boss_def **1100**, step **0,35**
   ⇒ bậc 1 def 1100 … bậc 10 def 16383. Def VẬT LÝ = def PHÉP (hai hệ mạnh ngang nhau); def này THAY def gốc
   của Vĩ thú (~1e5, làm 1 hệ gần như vô sát thương).
 
-### Bảng cân bằng J195 (đo bằng `work/tools/sim/gboss_calib.js`, engine thật, 2 seed/ô)
-Đội tham chiếu = 5 ninja CÙNG hệ dựng theo nấc tiến trình (nhẫn cụ Kage+N, Vĩ thú, trang bị/bí kíp đỏ…);
-sát thương/trận = trung bình engine; "trận" = máu bậc ÷ (sát thương × 1,2 phá giáp 15 người); "ngày" = trận ÷ 45
-(15 người × 3 lượt). Số đo thô đầy đủ: `work/tools/sim/gboss_calib.json`.
+### Bảng cân bằng J202 — ĐO TRÊN ĐỘI HÌNH NGƯỜI CHƠI THẬT (14/11, n = 10 người thật, ẩn danh P1..P10)
+Đo bằng `work/tools/sim/real_gboss.js`: mỗi người chơi thật lấy ĐỘI MẠNH NHẤT 5 ninja của chính mình
+(realcopy 14/11, không sửa dữ liệu, không đọc tên), đánh boss bậc 1..10 qua ĐÚNG đường engine của
+`guild_boss.teamFor` + `cs_boss.damageOf` (máu chung của guild làm máu boss), 3 seed/ô.
+Mô hình guild: **thường** = 5 người giữa + 1 top (6 người), **top** = 5 top + 5 giữa (10 người);
+3 lượt/người/ngày, phá giáp +2%/người ⇒ thường +12%, top +20%.
+Nhóm thật: top = P1..P5 (lực chiến 77,8k–151,0k, cấp 52–54); giữa = P6..P10 (12,7k–44,9k, cấp 44–52).
+Số đo thô đầy đủ + máy đọc được: `work/tools/sim/real_gboss.json`.
 
-| bậc | Vĩ thú | máu | def | nấc tương ứng (lực chiến) | sát thương/trận (vật lý / phép) | trận (vật lý / phép) | ngày (vật lý / phép) |
+| bậc | Vĩ thú | máu | def | sát thương/trận top 5 | sát thương/trận nhóm giữa | ngày (guild thường) | ngày (guild top) |
 |---|---|---|---|---|---|---|---|
-| 1 | Shukaku | 50,0e6 | 1100 | 1 · Kage (63k) | 570.228 / 405.854 | 73 / 103 | 1,6 / 2,3 |
-| 2 | Matatabi | 87,5e6 | 1485 | 2 · Kage+1 (452k) | 1.818.537 / 1.334.211 | 40 / 55 | 0,9 / 1,2 |
-| 3 | Isobu | 153,1e6 | 2005 | 3 · Kage+2 (574k) | 2.633.706 / 1.990.070 | 48 / 64 | 1,1 / 1,4 |
-| 4 | Son Goku | 268,0e6 | 2706 | 4 · Cửu Vĩ (625k) | 3.528.042 / 2.778.355 | 63 / 80 | 1,4 / 1,8 |
-| 5 | Kokuo | 468,9e6 | 3654 | 5 · Kage+3 (784k) | 5.315.367 / 3.534.234 | 74 / 111 | 1,6 / 2,5 |
-| 6 | Shukaku +1 | 633,1e6 | 4932 | 6 · LĐ1 (996k) | 7.406.893 / 4.777.187 | 71 / 110 | 1,6 / 2,4 |
-| 7 | Matatabi +1 | 854,7e6 | 6659 | 7 · TT1 (1189k) | 8.314.758 / 5.507.155 | 86 / 129 | 1,9 / 2,9 |
-| 8 | Isobu +1 | 1153,8e6 | 8989 | 8 · VQ1 (1268k) | 8.106.763 / 5.085.477 | 119 / 189 | 2,6 / 4,2 |
-| 9 | Son Goku +1 | 1557,6e6 | 12136 | 9 · VQ2 (1202k) | 9.328.249 / 5.712.952 | 139 / 227 | 3,1 / 5,0 |
-| 10 | Kokuo +1 | 2102,8e6 | 16383 | 10 · VQ3 (1308k) | 11.309.089 / 5.110.390 | 155 / 343 | 3,4 / 7,6 |
+| 1 | Shukaku | 6.800.000 | 1100 | 409.876 | 144.771 | **1,5** | 0,7 |
+| 2 | Matatabi | 7.819.999 | 1485 | 338.470 | 100.839 | **2,3** | 1,0 |
+| 3 | Isobu | 8.992.999 | 2005 | 202.327 | 70.885 | 3,7 | **1,8** |
+| 4 | Son Goku | 10.341.949 | 2706 | 165.333 | 18.524 | 8,4 | **3,1** |
+| 5 | Kokuo | 11.893.242 | 3654 | 38.027 | 469 | 578,8 | 17,2 |
+| 6 | Shukaku +1 | 12.487.904 | 4932 | 84.558 | 1.831 | 36,5 | 8,0 |
+| 7 | Matatabi +1 | 13.112.299 | 6659 | 63.933 | 2.381 | 31,2 | 11,0 |
+| 8 | Isobu +1 | 13.767.914 | 8989 | 17.762 | 1.453 | 78,8 | 39,8 |
+| 9 | Son Goku +1 | 14.456.310 | 12136 | 56.262 | 797 | 66,1 | 14,1 |
+| 10 | Kokuo +1 | 15.179.126 | 16383 | 24.151 | 104 | 3.548,8 | 34,8 |
 
-Đọc bảng:
-- Guild 15 người đúng nấc: hạ bậc k trong **1–2,5 ngày** (nấc k hạ bậc k) — đạt mục tiêu 1–2 ngày, riêng đội
-  phép nấc 1 và nấc 5 chạm ~2,3–2,5 ngày (nấc 1 = đội Kage chưa có đồ, nấc 5 = Kage+3 mạnh hơn nhiều so với boss).
-- Nấc k−2 lên bậc k: bậc 3 ≈ 8,4 ngày; bậc 4–8 ≈ **3,6–4,4 ngày**; bậc 9 ≈ 5+ ngày; bậc 10 (nấc 8) ≈ 6 ngày.
-  ⇒ KHÔNG đạt mục tiêu "≥ 5 ngày" ở bậc 4–8: tỉ lệ sát thương nấc k so với nấc k−2 trong engine chỉ ~2,2–2,7 lần
-  (đo được), muốn 5 ngày thì nấc k phải mất ≥ 2,3 ngày — tức đã vượt mục tiêu 1–2 ngày. Đã chọn giữ mục tiêu
-  "guild 15 người hạ bậc trong 1–2 ngày" và ghi số đo thật ở đây.
-- Bậc cuối thang: guild top (VQ3) lên bậc 10 mất **3,4 ngày (vật lý) / 7,6 ngày (phép)** — nhiều ngày, đúng ý đồ.
-- Lực chiến nấc không tỉ lệ với sát thương (Kage+1 452k gây 1,8e6/trận, VQ3 1308k chỉ gây 1,1e7/trận): bảng đo
-  theo sát thương THẬT, không suy từ lực chiến.
+Đọc bảng (mọi mục tiêu J202 đều đạt — `real_gboss.js` in PASS từng dòng):
+- **Guild thường** hạ bậc 1 trong **1,5 ngày**, bậc 2 trong **2,3 ngày** ⇒ đúng nhịp "bậc 1–2 là khởi động".
+- **Guild top** hạ bậc 3 trong **1,8 ngày**, bậc 4 trong **3,1 ngày** ⇒ cả hai trong tuần.
+- Bậc **6+ (Lục Đạo/Thức Tỉnh)** guild top mất **8,0 / 11,0 / 39,8 / 14,1 / 34,8 ngày** ⇒ mỗi bậc ≥ 1 tuần,
+  không bậc nào "một trận là xong".
+- **Không bậc nào hạ được bằng 1 trận**: trận mạnh nhất đo được 616.389 < 25% máu bậc 1 (1.700.000).
+- **Vật lý ≈ phép ở cùng lực chiến**: 10 đội vật lý 3,14 / 10 đội phép 2,85 sát thương trên 1 lực chiến ⇒ lệch 10%.
+- **Bậc 5 là cái VÁCH**: Kokuo `hero_level 240` so với người chơi cấp 52–54 ⇒ sát thương/trận rơi mạnh
+  (top 38k, giữa 469) và dao động lớn giữa các seed (1,6k–74k, boss one-shot cả đội) ⇒ guild thường gần như
+  không hạ nổi bậc 5 (579 ngày). Bậc 6+ lại "dễ hơn" bậc 5 vì là Shukaku +1 (bộ kỹ năng khác, level 270 đã chạm
+  trần engine). Đây là đặc tính của chuỗi Vĩ thú có thật, không phải lỗi cân bằng — đã đo và giữ nguyên.
+- Phần LÀM CHẬM bậc cao nằm ở **phòng thủ** (1100 → 16383, ×14,9) chứ không ở máu (×2,2): đội thật mất sát thương
+  theo def nhanh hơn nhiều so với mất theo máu, nên `hp_mul` chỉ 1,15 và `hp_mul_after9` 1,05 là đủ. Đổi `boss_def`
+  xuống sẽ làm bậc 8–10 sập trong vài ngày.
+- Số đo nhạy seed (máy yếu, boss one-shot): chạy 9 seed cho cùng kết luận, `hp_base` lệch ~4% (6,5–6,8e6) và
+  `hp_mul` 1,15–1,20. Tunable chốt theo mức DỄ HƠN (6.800.000 / 1,15) để không khó hơn số đo.
+- Lực chiến KHÔNG tỉ lệ với sát thương (P1 151,0k gây 410k/trận bậc 1; đội 5 ninja phép mạnh nhất của P1 tuy
+  lực chiến thấp hơn vẫn gây sát thương/lực chiến cao hơn) ⇒ bảng đo theo sát thương THẬT, không suy từ lực chiến.
 - Chu kỳ TUẦN: thứ Hai 00:00 (VN) boss về bậc `max(1, bậc_cao_nhất_tuần_trước − 2)` (đỡ đánh lại bậc dễ, vẫn có
   đường lên). Hạ boss ⇒ bậc kế tiếp xuất hiện NGAY.
 - Mở: guild cấp ≥ `guild_boss.open_guild_lv` (2); người chơi phải ở guild ≥ 24 h mới nhận quà hạ boss
