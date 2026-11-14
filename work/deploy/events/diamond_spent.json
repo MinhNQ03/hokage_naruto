@@ -175,6 +175,54 @@
      "amount": 1
     }
    ]
+  },
+  {
+   "value": 150000,
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 15
+    },
+    {
+     "type": 2,
+     "item_id": 40106,
+     "amount": 2
+    },
+    {
+     "type": 2,
+     "item_id": 40206,
+     "amount": 2
+    },
+    {
+     "type": 2,
+     "item_id": 40306,
+     "amount": 2
+    }
+   ]
+  },
+  {
+   "value": 200000,
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 20
+    },
+    {
+     "type": 2,
+     "item_id": 40106,
+     "amount": 3
+    },
+    {
+     "type": 2,
+     "item_id": 40206,
+     "amount": 3
+    },
+    {
+     "type": 2,
+     "item_id": 40306,
+     "amount": 3
+    }
+   ]
   }
  ]
 }
