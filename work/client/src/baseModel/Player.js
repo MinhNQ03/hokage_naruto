@@ -20,8 +20,8 @@
 // còn là đường nhanh trên web. Mọi lời gọi method trên sprite đều qua _valid/_alive + try/catch từng sprite.
 var LbReward = {
     CFG: {
-        f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [101, 119], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
-        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 4, dt: 0.14, alias: "item_902.png", hole: [114, 102], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
+        f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [97, 115], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
+        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 4, dt: 0.14, alias: "item_902.png", hole: [114, 103], off: [6.5, -4.5], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
         h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
         h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
         h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
@@ -30,6 +30,7 @@ var LbReward = {
     // (mỗi ô một khung) + khung của màn trước còn sống ⇒ 6 slot kín trước khi tới ô cần xem, khung ĐỨNG YÊN.
     // Ảnh khung nằm chung MỘT texture (lb_frames.png) nên thêm sprite gần như không tốn gì; 40 đủ cho cả màn.
     MAX: 40,
+    STATIC_K: 1.8,       // T216 — ô khung tĩnh thường = 180/100 × cạnh avatar (item_8xx.png 180x180, head_*.jpg 100x100)
     TAG: 18505,
     GLOW_TAG: 18506,
     _active: [],
@@ -181,7 +182,7 @@ var LbReward = {
             try {
                 if (!LbReward._valid(sp)) { LbReward._drop(sp); continue; }
                 if (!sp._lbCfg) { t.splice(i, 1); continue; }
-                if (LbReward._alive(sp)) { if (!sp._lbRun) LbReward._begin(sp); }
+                if (LbReward._alive(sp)) { if (!sp._lbRun) LbReward._begin(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
                 else if (sp._lbRun) LbReward._halt(sp);
             } catch (e) { LbReward._err(e); LbReward._drop(sp); }
         }
@@ -318,20 +319,16 @@ var LbReward = {
         var row = LbReward._rowOf(sp);
         return !row || LbReward._inRect(box, LbReward._box(row), 1);
     },
-    // J210 — hoàn tác thu nhỏ (khung + avatar anh em) khi khung rời màn / bị thay: avatar không được kẹt nhỏ.
+    // T215 — luật khung động = khung thường: AVATAR GIỮ CỠ (không bao giờ co/phóng/dịch), KHUNG scale cho LỖ = avatar × 1.03
+    // (lỗ đo theo cạnh NHỎ của lỗ ⇒ avatar không bị viền đè) và được tràn ô/dòng. Chỉ khi khung chạm mép MÀN: dịch KHUNG
+    // (mỗi trục ≤ 12% chiều cao khung). _unshrink trả scale/vị trí/z của khung (avatar chưa hề bị đổi).
     _unshrink: function (sp) {
-        var L = sp._lbSaved, i, r;
-        sp._lbShrunk = false; sp._lbSaved = null; sp._lbAvFit = false;
-        if (sp._lbSpZ !== undefined) { try { sp.setLocalZOrder(sp._lbSpZ); } catch (e) {} sp._lbSpZ = undefined; }
-        if (!L) return;
-        for (i = 0; i < L.length; i++) {
-            r = L[i];
-            try {
-                if (!LbReward._valid(r.n)) continue;
-                r.n.setScale(r.s); r.n.x = r.x; r.n.y = r.y; r.n._lbShrunkAv = false;
-                if (r.z !== undefined) r.n.setLocalZOrder(r.z);
-            } catch (e) { LbReward._err(e); }
-        }
+        var r = sp._lbSaved, g = sp._lbGroup;
+        sp._lbShrunk = false; sp._lbSaved = null; sp._lbAvFit = false; sp._lbAv = null;
+        if (g && g._lbGSaved) { try { g.x = g._lbGSaved.x; g.y = g._lbGSaved.y; } catch (e0) { LbReward._err(e0); } g._lbGSaved = null; g._lbGDelta = null; }
+        sp._lbGroup = null;
+        if (!r) return;
+        try { sp.setScale(r.s); sp.x = r.x; sp.y = r.y; if (r.z !== undefined) sp.setLocalZOrder(r.z); } catch (e) { LbReward._err(e); }
     },
     // Nhân scale của n với f rồi dịch lại để TÂM của n (toạ độ world) giữ nguyên (wx,wy).
     _scaleKeep: function (n, f, wx, wy) {
@@ -343,54 +340,64 @@ var LbReward = {
         p1 = par.convertToNodeSpace(cc.p(nx, ny));
         n.x += p0.x - p1.x; n.y += p0.y - p1.y;
     },
-    // T212 — avatar anh em CÙNG TÂM với khung được co/phóng theo g để KHÍT lỗ khung (lỗ = cfg.hole × tỉ lệ khung × 1.03),
-    // đặt DƯỚI khung. Gọi ở cả nhánh khung vừa sẵn lẫn nhánh thu nhỏ. Khung đã có _lbFull (Đổi khung) thì không làm.
-    _fitAvatar: function (sp, c, box0) {
-        if (sp._lbAvFit || !c.hole) return;
-        var wx0 = box0.x + box0.width / 2, wy0 = box0.y + box0.height / 2, q, o, ob, holeW, g;
-        sp._lbAvFit = true;
-        if (!sp._lbSaved) sp._lbSaved = [];
-        var kids = sp.parent && sp.parent.getChildren ? sp.parent.getChildren().slice() : [];
-        var anc = sp.parent, hop = 0;   // HUD/chat: khung nằm trong MenuItem/ccui.Button, avatar là anh em của nút (lên tối đa 3 cấp)
+    // Tâm LỖ khung (world): tâm hộp + lệch của lỗ trong ảnh (c.off, y hướng lên) × tỉ lệ hiển thị.
+    _holeCenter: function (sp, c, b) {
+        var k = b.width / sp.width, o = c.off || [0, 0];
+        return cc.p(b.x + b.width / 2 + o[0] * k, b.y + b.height / 2 + o[1] * k);
+    },
+    // Avatar của khung: node anh em (kể cả anh em của nút cha: HUD/chat khung nằm trong MenuItem/Button) là Sprite/ImageView,
+    // đang hiện, nhỏ hơn khung, tâm gần tâm LỖ nhất (dung sai 40% cỡ avatar). Không đánh dấu avatar ⇒ khung thường + khung "chọn" dùng chung.
+    _findAv: function (sp, c) {
+        var b0 = LbReward._box(sp), hc = LbReward._holeCenter(sp, c, b0), kids = sp.parent && sp.parent.getChildren ? sp.parent.getChildren().slice() : [], q, o, ob, d, best = null, bd = 1e9;
+        var anc = sp.parent, hop = 0;
         while (anc && hop < 3 && (anc instanceof cc.MenuItem || anc instanceof ccui.Widget || anc instanceof cc.Menu) && anc.parent) {
             anc = anc.parent; hop++;
             if (anc.getChildren) { var ac = anc.getChildren(), ai; for (ai = 0; ai < ac.length; ai++) if (kids.indexOf(ac[ai]) < 0) kids.push(ac[ai]); }
         }
         for (q = 0; q < kids.length; q++) {
             o = kids[q];
-            if (o === sp || o._lbShrunkAv || (o._lbCfg && o._lbCfg.kind !== "head") || !(o instanceof cc.Sprite) || !o.width) continue;
+            if (o === sp || !o.visible || (o._lbCfg && o._lbCfg.kind !== "head") || !(o instanceof cc.Sprite || o instanceof ccui.ImageView) || !o.width) continue;
             ob = LbReward._box(o);
-            if (Math.abs(ob.x + ob.width / 2 - wx0) <= 15 && Math.abs(ob.y + ob.height / 2 - wy0) <= 15) {
-                holeW = Math.max(c.hole[0], c.hole[1]) * (LbReward._box(sp).width / sp.width) * 1.03;
-                g = holeW / Math.max(ob.width, ob.height);
-                g = Math.min(1.35, Math.max(sp._lbShrunk ? 0.2 : 1, g));   // T212 — kẹp g ≤1.35; khung KHÔNG thu nhỏ thì avatar không thu nhỏ; khung đã thu nhỏ thì avatar phải co theo (không kẹp dưới 1)
-                sp._lbSaved.push({n: o, s: o.getScale(), x: o.x, y: o.y, z: o.getLocalZOrder()}); o._lbShrunkAv = true;
-                LbReward._scaleKeep(o, g, wx0, wy0);
-                // T212 — KHÔNG hạ z avatar; cùng cha và avatar vẽ trên khung ⇒ NÂNG khung lên trên avatar (hoàn tác ở _unshrink)
-                if (o.parent === sp.parent && o.getLocalZOrder() >= sp.getLocalZOrder()) { if (sp._lbSpZ === undefined) sp._lbSpZ = sp.getLocalZOrder(); sp.setLocalZOrder(o.getLocalZOrder() + 1); }
-            }
+            if (ob.width < 20 || ob.width >= b0.width || ob.height >= b0.height) continue;
+            d = Math.sqrt(Math.pow(ob.x + ob.width / 2 - hc.x, 2) + Math.pow(ob.y + ob.height / 2 - hc.y, 2));
+            if (d <= 0.4 * Math.max(ob.width, ob.height) && d < bd) { bd = d; best = o; }
         }
+        return best;
+    },
+    _moveWorld: function (n, dx, dy) {   // dịch n theo toạ độ màn (world), không đụng cỡ
+        var par = n.parent, b = LbReward._box(n), cx = b.x + b.width / 2, cy = b.y + b.height / 2, p0, p1;
+        if (!par) return;
+        p0 = par.convertToNodeSpace(cc.p(cx, cy)); p1 = par.convertToNodeSpace(cc.p(cx + dx, cy + dy));
+        n.x += p1.x - p0.x; n.y += p1.y - p0.y;
     },
     _fit: function (sp) {
         try {
             var c = sp._lbCfg;
             if (!c || !LbReward._alive(sp)) return;
             if (c.kind === "head") { if (sp._lbWantGlow && !sp._lbGlow) LbReward._glow(sp); return; }
-            if (sp._lbShrunk) return;
             for (var pn = sp; pn; pn = pn.parent) if (pn._lbFull) return;   // T189: ô Đổi khung/xem khung luôn là bản ĐẦY ĐỦ
-            var box0 = LbReward._box(sp);
-            if (LbReward._fits(sp, box0)) { LbReward._fitAvatar(sp, c, box0); return; }
-            if (sp._lbAvFit) { LbReward._unshrink(sp); box0 = LbReward._box(sp); }   // avatar đã khớp ở khung vừa sẵn ⇒ hoàn tác trước khi thu nhỏ
-            // J210 — KHÔNG dùng bản MINI (cắt mất chữ TOP SERVER). Thu NHỎ đều cả khung (giữ tâm) cho vừa màn/dòng cha;
-            // avatar nằm cùng tâm (anh em trong cùng cha) co cùng tỉ lệ để lỗ khung vẫn ôm vừa avatar.
-            var wx0 = box0.x + box0.width / 2, wy0 = box0.y + box0.height / 2, k;
-            sp._lbSaved = [{n: sp, s: sp.getScale(), x: sp.x, y: sp.y}];
-            for (k = 0; k < 16; k++) {
-                LbReward._scaleKeep(sp, 0.9, wx0, wy0);
-                if (LbReward._fits(sp, LbReward._box(sp))) break;
+            if (!c.hole) return;
+            var W = cc.winSize.width, H = cc.winSize.height, av = sp._lbAv, ab, hb, hc, tgt, now, b2, dx = 0, dy = 0, lim;
+            if (av && !(LbReward._alive(av) && av.parent)) av = null;
+            if (!av) { if (sp._lbAvFit) LbReward._unshrink(sp); av = LbReward._findAv(sp, c); }
+            if (!av) return;   // chưa có avatar (tạo sau): thử lại ở nhịp quét sau
+            if (!sp._lbAvFit) {
+                sp._lbAvFit = true; sp._lbShrunk = true; sp._lbAv = av;
+                sp._lbSaved = {s: sp.getScale(), x: sp.x, y: sp.y, z: sp.getLocalZOrder()};
             }
-            sp._lbShrunk = true;
-            LbReward._fitAvatar(sp, c, box0);
+            ab = LbReward._box(av); hb = LbReward._box(sp);
+            // (1) KHUNG ĐỘNG CHIẾM ĐÚNG Ô KHUNG TĨNH: khung thường là ảnh 180x180 scale cùng avatar 100x100 ⇒ ô = 1.8 × cạnh avatar,
+            //     tâm ô = tâm avatar. Fit ảnh khung (contain, giữ tỉ lệ) vào ô; sai số > 1.5% mới scale lại.
+            tgt = LbReward.STATIC_K * Math.max(ab.width, ab.height);
+            now = Math.max(hb.width, hb.height);
+            var fk = tgt / (Math.max(sp.width, sp.height) * (hb.width / sp.width));
+            if (now > 0 && Math.abs(fk - 1) > 0.015) LbReward._scaleKeep(sp, fk, hb.x + hb.width / 2, hb.y + hb.height / 2);
+            // (2) tâm LỖ khung trùng tâm avatar (khung 902 có lỗ lệch tâm ảnh)
+            hb = LbReward._box(sp); hc = LbReward._holeCenter(sp, c, hb);
+            dx = ab.x + ab.width / 2 - hc.x; dy = ab.y + ab.height / 2 - hc.y;
+            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) LbReward._moveWorld(sp, dx, dy);
+            // (4) khung vẽ TRÊN avatar khi cùng cha (không đè lên z đã có nếu đã cao hơn)
+            if (av.parent === sp.parent && av.getLocalZOrder() >= sp.getLocalZOrder()) sp.setLocalZOrder(av.getLocalZOrder() + 1);
         } catch (e) { if (!LbReward._fitErr) { LbReward._fitErr = true; cc.log("[LbReward] _fit lỗi: " + e); } }
     },
 

@@ -111,7 +111,7 @@ var SelectFrameView = BaseLayer.extend({
     addFrame: function (config, isLock) {
         var bg = new ccui.Layout();
         var dyn = (config.id == 901 || config.id == 902);   // T189: khung động quà BXH — ô cao hơn, khung ĐẦY ĐỦ cỡ ngang khung thường
-        bg.setContentSize(510, dyn ? 190 : 140);
+        bg.setContentSize(510, 140);
 
         var texture = "#item_" + config.icon_id + ".png";
         var frame;
@@ -121,7 +121,7 @@ var SelectFrameView = BaseLayer.extend({
             frame = NumUnit.initButtonUI(texture, texture, this.onSelect, this);
         frame.setPosition(170, bg.height / 2);
         frame.tag = config.id;
-        frame.setScale(config.id==901?0.6:(config.id==902?0.65:0.8));   // T187: khung động đầy đủ (248x296 / 387x196) vừa hàng 140, nhãn ở x+90
+        frame.setScale(dyn ? 144 / Math.max(frame.width || (config.id==901?296:227), frame.height || (config.id==901?296:227)) : 0.8);   // T216: khung động fit đúng ô 144x144 của khung thường (180×0.8)   // T187: khung động đầy đủ (248x296 / 387x196) vừa hàng 140, nhãn ở x+90
         frame._lbFull = true;                                           // ô chọn khung: luôn xem bản đầy đủ
         bg.addChild(frame);
         var nameLb = NumUnit.initLabel(frame.x + 90, frame.y, bg, Cache.languageConfig.SelectFrame, config.name, gameColor.gold, null,0,0,0);
