@@ -20,8 +20,48 @@ base="$HOME/.dsh-worker"; export DSH_HOME="$base/jobs/$label"   # per job: paral
 [ -d "$DSH_HOME/profiles" ] || { mkdir -p "$DSH_HOME"; cp -r "$base/profiles" "$base/llm-deepseek" "$DSH_HOME/" 2>/dev/null; }
 # deepseek-flash chỉ nhận low/high: "medium" làm job chết ngay (UNSUPPORTED_REASONING_EFFORT).
 [ "${DSH_EFFORT:-high}" = medium ] && case "${DSH_MODEL:-deepseek-flash}" in deepseek-flash) DSH_EFFORT=low ;; esac
+# T226 (người dùng 15/11): nhà cung cấp. DSH_PROVIDER=xingchi (GPT qua cổng OpenAI tương thích
+# api.xingchiapi.com, key ~/.dsh/xingchi.env chmod 600) là MẶC ĐỊNH khi có key; hết quota (wrapper kiểm
+# /v1/usage) ⇒ DSH_PROVIDER=deepseek. Model: gpt-6.1-sol (rẻ, code/test thường) | gpt-6-astra (đắt ~8×:
+# thiết kế UI/UX, logic khó nhiều file). Plugin dsh-llm-pi-ai có sẵn trong dsh-base (dormant tới khi có
+# mục `llm-pi-ai:` trong settings).
+prov=${DSH_PROVIDER:-auto}
+if [ "$prov" = auto ]; then prov=deepseek; [ -s "$HOME/.dsh/xingchi.env" ] && prov=xingchi; fi
+if [ "$prov" = xingchi ]; then
+  XINGCHI_API_KEY=$(tr -d ' \r\n' < "$HOME/.dsh/xingchi.env"); export XINGCHI_API_KEY
+  case "${DSH_MODEL:-}" in gpt-*) ;; *) DSH_MODEL=gpt-6.1-sol ;; esac
+  [ "${DSH_EFFORT:-high}" = medium ] && DSH_EFFORT=low
+  cat > "$DSH_HOME/settings.yaml" <<YAML
+llm-pi-ai:
+  providers:
+    xingchi:
+      displayName: Xingchi GPT
+      apiKeyEnv: XINGCHI_API_KEY
+      api: openai-completions
+      baseURL: https://api.xingchiapi.com/v1
+      models:
+        - id: gpt-6.1-sol
+          name: GPT 6.1 Sol
+          contextWindow: 262144
+          reasoningEfforts:
+            low: low
+            high: high
+        - id: gpt-6-astra
+          name: GPT 6 Astra
+          contextWindow: 262144
+          reasoningEfforts:
+            low: low
+            high: high
+agent-default-model:
+  provider: xingchi
+  model: ${DSH_MODEL}
+  reasoningEffort: ${DSH_EFFORT:-high}
+YAML
+else
 printf 'agent-default-model:\n  provider: deepseek-official\n  model: %s\n  reasoningEffort: %s\n' \
   "${DSH_MODEL:-deepseek-flash}" "${DSH_EFFORT:-high}" > "$DSH_HOME/settings.yaml"
+fi
+export DSH_PROVIDER_USED=$prov
 # Tiết kiệm token: MỌI job có index riêng của đúng clone + luật đọc code; index xoá khi job xong.
 cbm="$HOME/.local/bin/codebase-memory-mcp"
 project=$("$cbm" cli --quiet index_repository "{\"repo_path\":\"$repo\"}" 2>/dev/null | sed -nE 's/.*"project":"([^"]+)".*/\1/p' | head -1)
