@@ -74,5 +74,97 @@ const totalWeb = W.anims.reduce((s, a) => s + a.retains, 0);
 check("web (isNative=false) không retain lần nào", totalWeb === 0, "tổng retain=" + totalWeb);
 check("web vẫn tạo anim", W.anims.length >= 3, "số anim=" + W.anims.length);
 
+// J208 — đường chạy trên JSB: onEnter có thể KHÔNG bao giờ được gọi, sprite có thể bị C++ giải phóng.
+// Bộ quét _scan (scheduler) phải tự bắt đầu khung, phải bỏ sprite chết mà KHÔNG ném, và gửi ClientDiag đúng trường.
+function loadScan(isNative) {
+    const sent = [];
+    const sched = { reg: null, schedule(cb, target, interval, repeat, delay, paused) { this.reg = { cb: cb, target: target, interval: interval }; } };
+    const cc = {
+        sys: { isNative: isNative, isObjectValid: (o) => !o.__dead },
+        director: { getScheduler() { return sched; } },
+        REPEAT_FOREVER: -1,
+        Sprite: function () {},
+        Node: function () { this.retain = function () {}; },
+        repeatForever: (a) => ({ setTag(t) { this.tag = t; }, tag: 0 }),
+        animate: (a) => ({ anim: a }),
+        spriteFrameCache: { getSpriteFrame: () => null, addSpriteFrame() {} },
+        SpriteFrame: function () {},
+        Animation: function () { this.retain = function () {}; },
+        log() {}
+    };
+    cc.Sprite.prototype.setSpriteFrame = function () {};
+    const ctx = {
+        cc: cc, console: console,
+        Netty: { shared: () => ({ sendPackage: (cmd, p) => sent.push({ cmd: cmd, p: p }) }) }
+    };
+    vm.createContext(ctx);
+    vm.runInContext(LB_SRC + "\nthis.LbReward = LbReward;", ctx);
+    const LB = ctx.LbReward;
+    LB._hooked = true;              // bỏ qua _hook (đã kiểm ở T207); ở đây kiểm bộ quét
+    LB.CFG.f902.ready = true;
+    LB.CFG.f902.anim = { fake: 1 };
+    return { LB: LB, sched: sched, sent: sent };
+}
+
+function mkSprite(running) {
+    return {
+        __dead: false, _lbRun: false, _lbCfg: null, acts: 0, running: !!running, onEnterCalls: 0,
+        isRunning() { if (this.__dead) throw new Error("Invalid Native Object"); return this.running; },
+        runAction() { if (this.__dead) throw new Error("Invalid Native Object"); this.acts++; },
+        stopActionByTag() { if (this.__dead) throw new Error("Invalid Native Object"); this.acts = 0; },
+        scheduleOnce() {},
+        getActionByTag() { return this.acts ? { tag: 1 } : null; },
+        onEnter() { this.onEnterCalls++; },
+        onExit() {}
+    };
+}
+
+const S = loadScan(true);
+check("J208 _sched đăng ký được với director.getScheduler", (S.LB._sched(), !!S.sched.reg), S.sched.reg ? "interval=" + S.sched.reg.interval : "không đăng ký");
+check("J208 _sched chỉ đăng ký MỘT lần", (() => { const r1 = S.sched.reg; S.LB._sched(); return r1 === S.sched.reg; })());
+
+// (1) sprite tag khi CHƯA lên màn (chưa running) — onEnter không được gọi, chưa chạy
+const spA = mkSprite(false);
+S.LB._tag(spA, S.LB.CFG.f902);
+check("J208 tag lúc chưa running ⇒ CHƯA chạy", spA._lbRun === false && spA.acts === 0);
+check("J208 onEnter KHÔNG bị gọi (JSB không gọi lại)", spA.onEnterCalls === 0);
+
+// (2) sau khi lên màn: _scan tự bắt đầu, không cần onEnter
+spA.running = true;
+S.sched.reg.cb();
+check("J208 _scan bắt đầu khung sau khi running=true", spA._lbRun === true && spA.acts === 1);
+check("J208 _scan vẫn không gọi onEnter", spA.onEnterCalls === 0);
+
+// (3) ClientDiag: đúng trường, chỉ gửi 1 lần/30 s
+check("J208 gửi ClientDiag đúng 1 lần", S.sent.length === 1 && S.sent[0].cmd === "ClientDiag", "số lần=" + S.sent.length);
+const dp = S.sent.length ? S.sent[0].p : {};
+check("J208 payload đủ trường",
+    dp.k === "lb" && dp.native === true && dp.tagged === 1 && dp.active === 1 && dp.pending === 0 &&
+    dp.running_frames === 1 && Array.isArray(dp.errs) && typeof dp.ver === "string",
+    JSON.stringify(dp).slice(0, 120));
+S.sched.reg.cb();
+check("J208 trong 30 s không gửi lại", S.sent.length === 1, "số lần=" + S.sent.length);
+
+// (4) sprite bị huỷ trong _active ⇒ _scan bỏ nó, KHÔNG ném; sprite khác vẫn _begin được
+const spB = mkSprite(false);
+S.LB._tag(spB, S.LB.CFG.f902);
+spB.running = true;
+spA.__dead = true;                       // C++ đã giải phóng: mọi method ném "Invalid Native Object"
+let threw = null;
+try { S.sched.reg.cb(); } catch (e) { threw = e; }
+check("J208 sprite chết không làm _scan ném lỗi", threw === null, threw ? String(threw) : "");
+check("J208 sprite chết bị bỏ khỏi _tagged/_active", S.LB._tagged.indexOf(spA) < 0 && S.LB._active.indexOf(spA) < 0,
+    "tagged=" + S.LB._tagged.length + " active=" + S.LB._active.length);
+check("J208 sprite khác vẫn _begin được sau sprite chết", spB._lbRun === true && spB.acts === 1);
+
+// (5) web: không có isObjectValid/isNative vẫn chạy đúng đường quét
+const W2 = loadScan(false);
+W2.LB._sched();
+const spW = mkSprite(false);
+W2.LB._tag(spW, W2.LB.CFG.f902);
+spW.running = true;
+W2.sched.reg.cb();
+check("J208 web: _scan vẫn bắt đầu khung", spW._lbRun === true && spW.acts === 1);
+
 console.log("TỔNG: " + pass + " PASS / " + fail + " FAIL");
 process.exit(fail ? 1 : 0);
