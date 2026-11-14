@@ -30,11 +30,11 @@ var RuleText = (function () {
     var OVERRIDE = {
         // Trại lính (T182) — MercenaryCampView.js, MercenaryCampViewItem.js, MercenaryExplainView.js
         MercenaryCampView_intro: "Vàng tích lũy nhiều hay ít tùy lực chiến của ninja",
-        MercenaryCampViewItem_str: "Lính tự thu vàng cho bạn.\nGuild thuê lính của bạn sẽ trả vàng, bạn nhận +{hire_point_per_hire} cống hiến.",
+        MercenaryCampViewItem_str: "Lính tự thu vàng cho bạn.\nĐồng đội cùng guild thuê lính của bạn sẽ trả vàng, bạn nhận +{hire_point_per_hire} cống hiến.",
         MercenaryCampViewItem_isSure: "Ninja cần bảo vệ trại {hire_min_camp} phút mới về đội được, xác nhận?",
         MercenaryExplainView_01: "1. Phái tối đa {hire_slot_base} + VIP/{hire_slot_vip_step} ninja. Không phái ninja có lực chiến dưới {hire_min_ratio_pct}% trung bình 5 ninja mạnh nhất.",
         MercenaryExplainView_02: "2. Hàng giờ lính tự thu vàng, tương đương {hire_income_pct}% lực chiến (lực chiến {hire_example_power} = {hire_example_income} vàng/giờ). Vàng tích tối đa gấp {hire_cap_per_power} lần lực chiến. Giá thuê là {hire_cost_pct}% lực chiến lúc phái.",
-        MercenaryExplainView_03: "3. Guild khác thuê lính: bạn nhận +{hire_point_per_hire} cống hiến/lượt, mỗi người thuê 1 lần/ngày/ninja, tối đa {hire_point_day_cap}/ngày, làm mới 00:00.",
+        MercenaryExplainView_03: "3. Chỉ thành viên cùng guild mới thuê được lính. Mỗi lần đồng đội thuê: bạn nhận +{hire_point_per_hire} cống hiến/lượt, mỗi người thuê 1 lần/ngày/ninja, tối đa {hire_point_day_cap}/ngày, làm mới 00:00.",
         MercenaryExplainView_04: "4. Ở trại ít nhất {hire_min_camp} phút mới gọi về. Chỉ số lính giữ như lúc phái.",
         MercenaryExplainView_05: "5. Có thể thuê ninja guild chiến đấu, trừ Đấu Trường. Ninja giống nhau không ra trận cùng lúc.",
         PkExplain_pkintro3:
