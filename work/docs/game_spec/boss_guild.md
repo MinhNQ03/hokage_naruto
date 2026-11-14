@@ -37,6 +37,7 @@ Số đo thô đầy đủ + máy đọc được: `work/tools/sim/real_gboss.js
 | 8 | Isobu +1 | 13.767.914 | 8989 | 17.762 | 1.453 | 78,8 | 39,8 |
 | 9 | Son Goku +1 | 14.456.310 | 12136 | 56.262 | 797 | 66,1 | 14,1 |
 | 10 | Kokuo +1 | 15.179.126 | 16383 | 24.151 | 104 | 3.548,8 | 34,8 |
+J202b: hệ số máu từng bậc HP_TIER_ADJ (guild_boss.js) — ngày guild top sau chỉnh: 0,7 / 1,0 / 1,9 / 3,3 / 5,0 / 7,1 / 9,4 / 12,3 / 15,9 / 19,8 (bậc 1..10, sim real_gboss 3 seed, tăng đều).
 
 Đọc bảng (mọi mục tiêu J202 đều đạt — `real_gboss.js` in PASS từng dòng):
 - **Guild thường** hạ bậc 1 trong **1,5 ngày**, bậc 2 trong **2,3 ngày** ⇒ đúng nhịp "bậc 1–2 là khởi động".

@@ -47,7 +47,7 @@ const MID_MAX_POWER = 50000;
 const MID_MIN_LEVEL = 40;
 
 const hpParams = () => ({ base: TUNE.get('guild_boss.hp_base'), mul: TUNE.get('guild_boss.hp_mul'),
-  mulAfter: TUNE.get('guild_boss.hp_mul_after9'), capTier: GB.TIERS_NAMED });
+  mulAfter: TUNE.get('guild_boss.hp_mul_after9'), capTier: GB.TIERS_NAMED, adj: GB.HP_TIER_ADJ });
 const hpOf = (tier, p) => SB.hpMaxOf(tier, p || hpParams());
 const armorOf = (n) => Math.min(Number(TUNE.get('guild_boss.armor_cap')) || 0,
   (Number(TUNE.get('guild_boss.armor_step')) || 0) * n);
@@ -118,7 +118,7 @@ function solve(meas, groups) {
   const base = snap(dayN(1) * 1.5);
   const hpWith = (mul, mulAfter) => {
     const h = {};
-    for (const tier of TIERS) h[tier] = SB.hpMaxOf(tier, { base, mul, mulAfter, capTier: GB.TIERS_NAMED });
+    for (const tier of TIERS) h[tier] = SB.hpMaxOf(tier, { base, mul, mulAfter, capTier: GB.TIERS_NAMED });  // chốt mul theo công thức gốc; adj áp ở lượt 2 (tuned)
     return h;
   };
   const daysWith = (h) => {
@@ -181,7 +181,7 @@ async function main() {
   const got = solve(meas, { top: topP, mid: midP });
 
   // Lượt 2: đo ĐÚNG đường thật (máu đơn vị = máu CHUNG của bậc) với bộ số vừa chốt.
-  const tuned = { base: got.base, mul: got.mul, mulAfter: got.mulAfter, capTier: GB.TIERS_NAMED };
+  const tuned = { base: got.base, mul: got.mul, mulAfter: got.mulAfter, capTier: GB.TIERS_NAMED, adj: GB.HP_TIER_ADJ };
   const meas2 = await measure(players, o.seeds, (tier) => hpOf(tier, tuned));
 
   const dTop = {}, dMid = {}, dMax = {};

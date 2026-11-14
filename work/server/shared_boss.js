@@ -11,13 +11,15 @@
 
 const finite = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 
-// p = { base, mul, mulAfter, capTier }
+// p = { base, mul, mulAfter, capTier, adj? }  — adj (tuỳ chọn): hệ số máu riêng từng bậc [bậc 1..n], bậc > n dùng hệ số cuối
+// (J202b). Boss không truyền adj ⇒ công thức cũ, không đổi.
 function hpMaxOf(tier, p) {
   const k = Math.max(1, Math.floor(finite(tier, 1)));
   const cap = Math.max(1, Math.floor(finite(p.capTier, 9)));
   const upTo = Math.min(k, cap);
   let hp = finite(p.base, 1) * Math.pow(finite(p.mul, 1), upTo - 1);
   if (k > cap) hp *= Math.pow(finite(p.mulAfter, 1), k - cap);
+  if (Array.isArray(p.adj) && p.adj.length) hp *= finite(p.adj[Math.min(k, p.adj.length) - 1], 1);
   return Math.max(1, Math.floor(hp));
 }
 

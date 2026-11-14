@@ -105,83 +105,83 @@
   },
   {
    "tier": 3,
-   "hp": 8992999,
+   "hp": 9442649,
    "def": 2005,
    "dmg_top": 202327,
    "dmg_mid": 70885,
    "dmg_max": 361580,
-   "days_normal": 3.74,
-   "days_top": 1.83
+   "days_normal": 3.93,
+   "days_top": 1.92
   },
   {
    "tier": 4,
-   "hp": 10341949,
+   "hp": 10859047,
    "def": 2706,
    "dmg_top": 165333,
    "dmg_mid": 18524,
    "dmg_max": 273902,
-   "days_normal": 8.4,
-   "days_top": 3.12
+   "days_normal": 8.82,
+   "days_top": 3.28
   },
   {
    "tier": 5,
-   "hp": 11893242,
+   "hp": 3449040,
    "def": 3654,
    "dmg_top": 38027,
    "dmg_mid": 469,
    "dmg_max": 136425,
-   "days_normal": 578.75,
-   "days_top": 17.16
+   "days_normal": 167.84,
+   "days_top": 4.98
   },
   {
    "tier": 6,
-   "hp": 12487904,
+   "hp": 10989356,
    "def": 4932,
    "dmg_top": 84558,
    "dmg_mid": 1831,
    "dmg_max": 127206,
-   "days_normal": 36.5,
-   "days_top": 8.03
+   "days_normal": 32.12,
+   "days_top": 7.07
   },
   {
    "tier": 7,
-   "hp": 13112299,
+   "hp": 11276577,
    "def": 6659,
    "dmg_top": 63933,
    "dmg_mid": 2381,
    "dmg_max": 113011,
-   "days_normal": 31.24,
-   "days_top": 10.99
+   "days_normal": 26.87,
+   "days_top": 9.45
   },
   {
    "tier": 8,
-   "hp": 13767914,
+   "hp": 4268053,
    "def": 8989,
    "dmg_top": 17762,
    "dmg_mid": 1453,
    "dmg_max": 44733,
-   "days_normal": 78.8,
-   "days_top": 39.81
+   "days_normal": 24.43,
+   "days_top": 12.34
   },
   {
    "tier": 9,
-   "hp": 14456310,
+   "hp": 16335630,
    "def": 12136,
    "dmg_top": 56262,
    "dmg_mid": 797,
    "dmg_max": 96094,
-   "days_normal": 66.1,
-   "days_top": 14.08
+   "days_normal": 74.69,
+   "days_top": 15.91
   },
   {
    "tier": 10,
-   "hp": 15179126,
+   "hp": 8652101,
    "def": 16383,
    "dmg_top": 24151,
    "dmg_mid": 104,
    "dmg_max": 90591,
-   "days_normal": 3548.78,
-   "days_top": 34.77
+   "days_normal": 2022.8,
+   "days_top": 19.82
   }
  ],
  "magic_ratio": {

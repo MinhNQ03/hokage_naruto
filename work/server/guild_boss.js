@@ -40,7 +40,9 @@ const KILL_LOG_KEEP = 20;      // J195: giữ 20 mốc hạ bậc gần nhất (
 // ---------------------------------------------------------------------------------------------
 // Thông số (tunables guild_boss.*)
 const T = (k) => TUNE.get("guild_boss." + k);
-const hpParams = () => ({ base: T("hp_base"), mul: T("hp_mul"), mulAfter: T("hp_mul_after9"), capTier: TIERS_NAMED });
+// J202b (Claude 14/11): hệ số máu riêng bậc 1..10 (bậc > 10 dùng hệ số bậc 10) để số ngày guild top hạ bậc TĂNG ĐỀU (~0,7→1→1,9→3,3→5→7→9,5→12,5→16→20 ngày). Tính = ngày mục tiêu / ngày đo (tools/sim/real_gboss.js, đội hình thật 14/11): Kokuo (bậc 5/10) và Isobu+1 (bậc 8) chịu đòn tốt hơn hẳn các Vĩ thú khác.
+const HP_TIER_ADJ = [1, 1, 1.05, 1.05, 0.29, 0.88, 0.86, 0.31, 1.13, 0.57];
+const hpParams = () => ({ base: T("hp_base"), mul: T("hp_mul"), mulAfter: T("hp_mul_after9"), capTier: TIERS_NAMED, adj: HP_TIER_ADJ });
 function rules() {
   return {
     open_guild_lv: T("open_guild_lv"), daily_fights: T("daily_fights"), max_hires: T("max_hires"),
@@ -485,4 +487,5 @@ async function dueMail(state, nowSecArg) {
 module.exports = {
   info, rally, startFight, applyFight, rank, rewardsView, dueMail,
   nameOf, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
+  hpParams, HP_TIER_ADJ,
 };
