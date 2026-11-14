@@ -147,6 +147,9 @@ function load(opts) {
     ctx.set('__txt', txt);
     ctx.run('Config.initData(__txt); __txt = null;');
   }
+  // T193: dòng phẩm bậc của Vĩ thú (hero 16x01) có equip_1..6 = 0 ở MỌI bậc ⇒ Hero.addEquip → Config.equip[0] undefined ⇒ TypeError.
+  // Ô trang bị 0 = "không trang bị": thêm dòng rỗng chỉ số 0 (không ai dùng id 0 khác).
+  ctx.run('if (!Config.equip[0]) Config.equip[0] = { id: 0, type: 0, name: "", hp: 0, atk: 0, def: 0, mp: 0, mp_def: 0, cri: 0, mp_cri: 0, skill: 0, quality: 1, level: 1 };');
   if (process.env.BATTLE_SHIM_OPT !== '0') ctx.run(OPT_SHIM);
   _ctx = ctx;
   return ctx;

@@ -67,7 +67,10 @@ const closeView = (c, cls) => ev(c, "(function(){var v=cc.director.getRunningSce
   result.check("bấm Bắt đầu", k.ok, k.why || "");
   let got = false;
   for (let i = 0; i < 90 && !got; i++) {
-    await lib.sleep(2000);
+    await lib.sleep(i === 0 ? 1200 : 2000);
+    if (i === 0) await act.setTimeScale(c, 1).catch(() => null);   // T193: ảnh giữa trận (đội boss = đúng Vĩ thú)
+    if (i === 0) await shot("t193_mid_battle.png");
+    if (i === 0) await act.setTimeScale(c, 8).catch(() => null);
     const l = await common.labels(c);
     if (l.indexOf("Kết quả trận đánh") >= 0 || l.indexOf("Hạ Boss!") >= 0) { got = true; break; }
     // bảng Thắng/Thua mặc định của game: mũi tên vàng góc phải dưới = tiếp tục (về làng → màn Bang → bảng kết quả)

@@ -3,11 +3,10 @@
 // (guild_store `g.boss`, lưu Postgres cùng bang), engine trận, lính thuê, thư quà, chat bang.
 //
 // NGUỒN DỮ LIỆU:
-//  · 9 bậc Vĩ thú = bảng `beast` (id 30001..30009: Nhất Vĩ … Cửu Vĩ, ảnh); tên Shukaku … Kurama theo spec.
-//  · ĐỘI BOSS (engine thật, không tự chế chỉ số) = `chapter_npc` ải boss liên server `120000 + thứ×1000 + dải`,
-//    difficult 15 (cs_boss.bossTeam; Chapter.DIFFICULT_Boss): bậc k lấy dải 70,90…230 thứ k (bậc ≥ 9 giữ dải 230),
-//    thứ = ((k-1) mod 7)+1 (thứ 1-4 Kaguya (+ Vĩ thú không dựng được ⇒ bị lọc), thứ 5 Kaguya+6P Naruto+Rinnegan
-//    Sasuke, thứ 6 Kaguya+Ashura+Indra, thứ 7 Kaguya). Máu CHUNG theo bậc là con số của bản test (tunables).
+//  · 5 Vĩ thú CÓ THẬT (hero 16101..16501 = Nhất..Ngũ Vĩ; chapter_npc 5505x..5509x): bậc k = Vĩ thú ((k-1) mod 5)+1,
+//    bậc 6+ lặp "tên +N". Hình = bảng `beast` 30001..30005. Lục..Cửu Vĩ KHÔNG có trong dữ liệu ⇒ không dùng.
+//  · ĐỘI BOSS (T193) = đúng 1 đơn vị Vĩ thú đó, hero_level theo bậc (35,60,85,140,240, từ bậc 6 = 270 trần engine),
+//    dựng bằng S.npcHeroQ. Máu CHUNG theo bậc là con số của bản test (tunables).
 //  · Quà: bảng admin gb_rewards.js (mốc giá trị = cs_world_boss_rank_box hạng 11-20).
 //
 // ĐỒNG HỒ: vn_time ghim TZ VN. `nowMs()` = Date.now() + lệch ảo; lệch CHỈ đặt được khi MOCK_TEST=1 qua `/__tick?now=`
@@ -28,10 +27,12 @@ const RW = require("./gb_rewards");
 const { E } = require("./errors");
 
 const BAG = "guildBoss";
-const TIERS_NAMED = 9;
-const NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo", "Saiken", "Chomei", "Gyuki", "Kurama"];
-const BAND = [70, 90, 110, 130, 150, 170, 190, 210, 230];     // dải cấp của chapter_npc ải boss (cs_boss.TIERS)
-const HERO_OF = { 1: 16101, 2: 16201, 3: 16301, 4: 16401 };    // Nhất..Tứ Vĩ có trong `hero`
+const TIERS_NAMED = 5;          // T193: chỉ 5 Vĩ thú CÓ THẬT trong `hero`/chapter_npc (Nhất..Ngũ Vĩ); bậc 6+ lặp "tên +N"
+const NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo"];
+const HERO_BASE = [16101, 16201, 16301, 16401, 16501];          // Nhất..Ngũ Vĩ trong `hero` (chapter_npc 55051.. 55091..)
+const LV_STEP = [35, 60, 85, 140, 240, 270];                     // hero_level của chapter_npc 5505x (350/500 vượt trần engine 270)
+const beastIdx = (tier) => ((tier - 1) % TIERS_NAMED) + 1;
+const HERO_OF = new Proxy({}, { get: (_, k) => HERO_BASE[beastIdx(Number(k)) - 1] });
 const MAIL_TYPE = 3;                                           // TYPE_SYS: client đọc params.intro + attachments
 const PENDING_KEEP = 20;
 
@@ -66,10 +67,12 @@ const weeksBetween = (a, b) => Math.max(1, Math.round((new Date(b + "T00:00:00")
 
 // ---------------------------------------------------------------------------------------------
 // Tên/đội boss theo bậc
-const nameOf = (tier) => (tier <= TIERS_NAMED ? NAMES[tier - 1] : "Kurama +" + (tier - TIERS_NAMED));
-function teamFor(tier) {
-  const band = BAND[Math.min(tier, TIERS_NAMED) - 1];
-  return CSB.bossTeam(band, 0, ((tier - 1) % 7) + 1);
+const nameOf = (tier) => NAMES[beastIdx(tier) - 1] + (tier > TIERS_NAMED ? " +" + Math.floor((tier - 1) / TIERS_NAMED) : "");
+function teamFor(tier) {   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
+  const lv = LV_STEP[Math.min(tier - 1, LV_STEP.length - 1)];
+  const id = HERO_BASE[beastIdx(tier) - 1];
+  const qs = (S.heroQualities && S.heroQualities[id]) || [];
+  return qs.length ? [S.npcHeroQ(id, lv, Math.max(...qs))] : [];     // phẩm cao nhất của Vĩ thú (11); engine cần Config.equip[0] rỗng (engine_node T193)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -175,7 +178,7 @@ function info() {
   const m = memOf(b, me);
   const killName = b.lastKill ? b.lastKill.name : "";
   return {
-    tier: b.tier, name: nameOf(b.tier), hero_id: HERO_OF[b.tier] || 0, beast_id: 30000 + Math.min(b.tier, TIERS_NAMED),
+    tier: b.tier, name: nameOf(b.tier), hero_id: HERO_OF[b.tier] || 0, beast_id: 30000 + beastIdx(b.tier),
     hp: b.hp, hp_max: b.hpMax,
     killer: killName, killer_id: b.lastKill ? b.lastKill.pid : 0, killer_tier: b.lastKill ? b.lastKill.tier : 0,
     fights_left: Math.max(0, T("daily_fights") - cb.fights), join_hero_ids: cb.joinHeroIds.join(","),

@@ -385,7 +385,7 @@ function whenReady(fn) {
 }
 
 module.exports = {
-  TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, rankBox,
+  TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
   info: whenReady(info), rank: whenReady(rank), startFight, applyFight, dailyMail, ensureLoaded,
   // T191: gỡ dòng theo `pred` khỏi bảng đang nạp (fn = hàm lọc thuần của cross_clean) rồi lưu.
   purgeWith: (pred, fn) => { if (!boardLoaded()) return 0; const r = fn(board(), pred); if (r) save(); return r; },

@@ -488,7 +488,7 @@ const DEFS = {
   },
   "guild_boss.hp_mul_after9": {
     def: 1.5, min: 1, max: 10, step: 0.05, unit: "lần/bậc",
-    desc: "Boss Guild: hệ số máu mỗi bậc từ bậc 10 (Kurama +N) trở đi, không trần bậc.",
+    desc: "Boss Guild: hệ số máu mỗi bậc từ bậc 6 (Nhất Vĩ +1…) trở đi, không trần bậc.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },

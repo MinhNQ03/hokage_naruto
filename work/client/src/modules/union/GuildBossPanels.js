@@ -179,7 +179,7 @@ var GuildBossRulesView = GuildBossPanel.extend({
             "4. Phá giáp: cứ thêm một thành viên khác nhau đã đánh trong ngày thì cả bang gây thêm +" + U.pct(R.armor_step) + " sát thương, cộng dồn tối đa +" + U.pct(R.armor_cap) + ".",
             "5. Hiệu triệu: Bang chủ hoặc Phó bang bấm 1 lần/ngày, trong " + R.rally_min + " phút cả bang gây thêm +" + U.pct(R.rally_bonus) + " sát thương.",
             "6. Sát thương = sát thương gốc x hệ số (1 + phá giáp + hiệu triệu). Trận vượt quá máu còn lại thì chỉ tính phần máu còn lại.",
-            "7. Máu Boss bậc 1 là " + U.dot(R.hp_base) + ", sau từng bậc máu nhân " + String(R.hp_mul).replace(".", ",") + "; từ bậc 10 (Kurama +N) nhân " + String(R.hp_mul_after9).replace(".", ",") + " cho từng bậc. Hạ Boss thì bậc kế xuất hiện ngay.",
+            "7. Máu Boss bậc 1 là " + U.dot(R.hp_base) + ", sau từng bậc máu nhân " + String(R.hp_mul).replace(".", ",") + "; từ bậc 6 (Shukaku +1…) nhân " + String(R.hp_mul_after9).replace(".", ",") + " cho từng bậc. Hạ Boss thì bậc kế xuất hiện ngay.",
             "8. Đầu tuần (thứ Hai 00:00) Boss lùi " + R.retreat_tiers + " bậc so với bậc cao nhất tuần trước.",
             "9. Quà của một trận: " + U.dot(R.fight_gold) + " vàng (tối đa " + U.dot(R.fight_gold_day_cap) + " vàng/ngày) và điểm cống hiến: " + R.point_base + " điểm, cứ " + U.dot(R.dmg_per_point) + " sát thương gây ra được cộng thêm 1 điểm, tối đa " + R.point_fight_cap + " điểm/trận và " + R.point_day_cap + " điểm/ngày.",
             "10. Quà hạ Boss gửi qua thư cho người đã đánh, người kết liễu và top sát thương có quà riêng. Người vào bang chưa đủ " + R.join_hours + " giờ vẫn đánh được nhưng không nhận quà hạ Boss.",

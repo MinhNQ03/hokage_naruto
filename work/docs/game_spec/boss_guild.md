@@ -7,9 +7,9 @@ Chữ thể lệ trong màn ĐỌC từ RuleVars (T181) ⇒ admin đổi số l�
 
 ## 1. Phạm vi + vòng đời
 - Mỗi guild một boss riêng, thanh máu CHUNG lưu ở guild_store (`g.boss`), không theo nhân vật.
-- Chuỗi 9 Vĩ thú theo bậc: bậc 1 Shukaku → … → bậc 9 Kurama, sau bậc 9 lặp "Kurama +N" (máu ×1.5/bậc, không trần
-  ⇒ guild late game luôn có mục tiêu). Đội boss = chapter_npc có sẵn (tái dùng `cs_boss.bossTeam` kiểu
-  chapter id + difficult, hoặc hero vĩ thú nếu ConfigData có) — KHÔNG tự chế chỉ số.
+- Chuỗi 5 Vĩ thú CÓ THẬT theo bậc (T193): Shukaku(16101) → Matatabi(16201) → Isobu(16301) → Son Goku(16401) → Kokuo(16501);
+  bậc 6+ lặp "tên +N" (Shukaku +1…; máu ×1.5/bậc từ bậc 6, không trần). Lục..Cửu Vĩ không có trong ConfigData ⇒ không dùng.
+  Đội boss = đúng Vĩ thú của bậc (1 đơn vị, chapter_npc 5505x..5509x, hero_level 35/60/85/140/240, bậc 6+ = 270 trần engine).
 - Máu bậc k: `hp_base × hp_mul^(k-1)` (mặc định hp_base 2e9, hp_mul 1.6) — hiệu chỉnh để guild 15 người
   tích cực hạ ~bậc 3–4/tuần, guild top ~bậc 7–9.
 - Chu kỳ TUẦN: thứ Hai 00:00 (VN) boss về bậc `max(1, bậc_cao_nhất_tuần_trước − 2)` (đỡ đánh lại bậc dễ, vẫn có

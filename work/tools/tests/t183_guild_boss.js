@@ -118,6 +118,22 @@ async function newPlayer(tag) {
   check(Array.isArray(r0.tiers) && r0.tiers.length === 9 && r0.tiers[0].name === "Shukaku" && r0.weekly.length > 0 && r0.per_fight.gold === 200000,
     "GuildBossRewards: 9 bậc có tên + bảng tuần + per_fight");
 
+  // T193: đội boss bậc k = ĐÚNG Vĩ thú của tên bậc (không Kaguya 17000/17001); sim chạy được bậc 1..10
+  {
+    const GB = require("../../server/guild_boss"), SIMP = require("../../server/battle/pool"), SS = require("../../server/state");
+    const base = [16101, 16201, 16301, 16401, 16501], nm = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo"];
+    const atk = require("../../server/hero_snapshot").snapshotTeam([SS.npcHeroQ(10010, 100, 11)], [], null);
+    let okT = true, okS = true, why = "";
+    for (let t = 1; t <= 10; t++) {
+      const team = GB.teamFor(t), id = base[(t - 1) % 5];
+      const nmOk = GB.nameOf(t) === nm[(t - 1) % 5] + (t > 5 ? " +" + Math.floor((t - 1) / 5) : "");
+      if (!(team.length === 1 && Number(team[0].hero_id || team[0].id) === id && nmOk)) { okT = false; why += " t" + t; }
+      try { const rr = await SIMP.simulate({ atk, def: team, seed: 7 }, {}); if (!rr || !rr.fightData) { okS = false; why += " sim" + t; } } catch (e) { okS = false; why += " sim" + t + ":" + e.message; }
+    }
+    check(okT, "đội boss bậc 1..10 = đúng Vĩ thú theo tên bậc" + why);
+    check(okS, "sim chạy không lỗi mỗi bậc 1..10" + why);
+  }
+
   // ===== 2. Máu chung + phá giáp (3 người khác nhau) =================================================
   const fa = D(await rpc(A, "GuildBossFight", [String(A.heroes[0])]));
   check(fa.damage > 0 && typeof fa.fightData === "string" && fa.fightData.length > 0 && fa.useZip === 0, "A đánh: có biên bản + sát thương " + fa.damage);
@@ -168,8 +184,8 @@ async function newPlayer(tag) {
   const rk1 = D(await rpc(A, "GuildBossRank", [1]));
   check(rk1.ranks.length === 1 && rk1.ranks[0].group_id === gid && rk1.my_rank === 1, "Rank guild toàn server: guild của mình hạng 1");
   // ===== 6. Sang tuần mới: bậc về max(1, cũ−2); máu bậc 1 NHỎ HƠN HẲN sát thương 1 trận (không phụ thuộc tải máy) =====
-  // Bậc 2 máu = HP1 × hp_mul = 10 000 > sát thương 1 trận (~7 000; hp_mul tối đa 10) ⇒ 1 trận không hạ được bậc 2 khi chạy song song.
-  const HP1 = 1000;
+  // Bậc 2 máu = HP1 × hp_mul = 300 > sát thương 1 trận (~50-90; hp_mul tối đa 10) ⇒ 1 trận không hạ được bậc 2 khi chạy song song.
+  const HP1 = 30;   // T193: Vĩ thú def cao ⇒ 1 trận của ninja test chỉ ~48-90 sát thương
   await setTune("hp_base", HP1);
   await setTune("hp_mul", 10);
   const t1 = Math.floor(Date.now() / 1000) + 8 * 86400;
