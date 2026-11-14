@@ -283,7 +283,9 @@ module.exports = {
   MatchFighters: () => {
     const fail = enter();
     if (fail) return fail;
-    const ranks = LADDER.matchRanks(myRank(), shownBag().ranks);
+    // T219: client PkView vẽ đúng 3 ô (updateFoeData i<3) sau khi SẮP hạng tăng dần ⇒ trả 5 (TEAM_SIZE
+    // mặc định) thì 2 hạng cao số nhất (vd 10, 11 khi mình hạng 12) không bao giờ hiện. Bốc đúng 3.
+    const ranks = LADDER.matchRanks(myRank(), shownBag().ranks, undefined, 3);
     const rows = ranks.map((r) => rowAt(r));
     showList(rows);
     const out = {};

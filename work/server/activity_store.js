@@ -206,15 +206,28 @@ function activityById(id) {
 //    resetIfNewCycle không xoá được tiền đã nạp ngoài khung, và đơn cũ vẫn phải nằm ngoài tiến độ mới;
 //  · types 15 (đổi thưởng): SỐ LẦN đã đổi trong chu kỳ (zz_events.ReceivedEventAward cộng 1 mỗi lượt);
 //  · còn lại: bộ đếm trong S.misc.evProgress (side_effects.bumpType cộng).
-// T218 Single Recharge: dòng có `pack_usd` = gói mua bằng ví $. process = ví đủ tiền (1/0); "đã nhận" =
-// đã mua trong `pack_days` ngày gần nhất, TRƯỢT từ lúc mua (S.misc.packBuys {event_id: giây}).
+// T218/T220 Single Recharge (người dùng 14/11): dòng có `pack_usd` = mốc NHẬN MIỄN PHÍ khi có MỘT đơn
+// nạp/mua gói (sổ misc.recharge.log — mỗi dòng = 1 đơn đã thanh toán: mua gói KC/thẻ bằng ví, admin cấp
+// gói; nạp ví KHÔNG ghi sổ) có giá ≥ pack_usd, đơn nằm trong khung sự kiện và SAU lần nhận trước của mốc
+// đó. Một đơn mở MỌI mốc ≤ giá đơn. "Đã nhận" = đã nhận trong `pack_days` ngày gần nhất (trượt từ lúc
+// nhận, S.misc.packBuys {event_id: giây}). Không trừ ví, không tính thêm vào 3 Days/Weekly.
 const packUsdOf = (a) => Number(a && a.pack_usd) || 0;
 function packActive(st, a, now) {
   const t = Number(((st || S.getState()).misc.packBuys || {})[a.id]) || 0;
   return t > 0 && (now === undefined ? NOW() : now) < t + (Number(a.pack_days) || 30) * 86400;
 }
+function packQualified(st, a) {
+  const s = st || S.getState();
+  const last = Number((s.misc.packBuys || {})[a.id]) || 0;
+  const w = windowOf(a, NOW());
+  const need = Math.round(packUsdOf(a) * 100);
+  return RECHARGE.rechargeLogOf(s).some((e) => {
+    const t = Number(e && e.t) || 0;
+    return t >= w.from && t <= w.to && t > last && Math.round((Number(e && e.usd) || 0) * 100) >= need;
+  });
+}
 function processOf(a, p, st) {
-  if (packUsdOf(a) > 0) return require("./wallet").centsOf(st || S.getState()) >= Math.round(packUsdOf(a) * 100) ? 1 : 0;
+  if (packUsdOf(a) > 0) return packQualified(st, a) ? 1 : 0;
   if (Number(a.types) === 13) return Number((st || S.getState()).attr.vip_lv) || 0;
   if (Number(a.types) === 1) {
     const w = windowOf(a, NOW());

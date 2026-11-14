@@ -53,59 +53,49 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   check(LS.MISC_KINDS && LS.MISC_KINDS.packBuys && LS.MISC_KINDS.packBuys[0] === "progress", "t2 packBuys khai báo 'progress' (không bị xoá khi logout)");
 
   // Ví 0
+  // T220: mốc NHẬN MIỄN PHÍ khi có một đơn mua gói ≥ giá mốc (sổ misc.recharge.log); không trừ ví.
   S.misc.wallet = { balance: 0, log: [] };
+  if (S.misc.recharge) S.misc.recharge.log = [];
   const gold0 = Number(S.attr.gold) || 0, stone0 = Number(S.attr.stone) || 0;
-  check(proc(1).process === 0 && proc(1).has_received === 0, "t3 ví 0 ⇒ process 0, chưa nhận");
+  check(proc(1).process === 0 && proc(1).has_received === 0, "t3 chưa có đơn ⇒ process 0, chưa nhận");
   let r = claim(1);
-  check(r && r.error && /Số dư ví không đủ/.test(JSON.stringify(r.error)) && W.balanceOf(S.getState()) === 0 &&
-    Number(S.attr.gold) === gold0, "t4 ví 0 ⇒ Nhận bị từ chối (thiếu ví), ví/vàng không đổi");
-
-  // Nạp ví $5
-  W.setCents(S.getState(), 500, { usd: 5, kind: "topup" });
-  check(proc(1).process === 1 && proc(2).process === 1 && proc(3).process === 0, "t5 ví $5 ⇒ process 1 cho 0.99 & 4.99, 0 cho 19.99");
-
-  // Mua 0.99
-  const before = JSON.stringify([S.items, S.attr]);
-  const usd0 = RG.rechargeUsdOf(S.getState(), 0, 4e9), cnt0 = RG.rechargeCountOf(S.getState());
+  check(r && r.error && Number(S.attr.gold) === gold0, "t4 chưa có đơn ⇒ Nhận bị từ chối, vàng không đổi");
+  // nạp ví $200 rồi mua gói KC $124.75 (3002) + 2 gói $24.75 (3001) như người chơi Eiji
+  W.setCents(S.getState(), 20000, { usd: 200, kind: "topup" });
+  check(proc(1).process === 0, "t5 chỉ nạp ví (chưa mua gói) ⇒ chưa mở mốc");
+  let o = W.createOrder(S.getState(), 3002, {});
+  check(o && o.paid === 1, "t5b mua gói 3002 bằng ví " + JSON.stringify(o).slice(0, 80));
+  W.createOrder(S.getState(), 3001, {}); W.createOrder(S.getState(), 3001, {});
+  const bal = W.balanceOf(S.getState());
+  const open = [1, 2, 3, 4, 5, 6, 7].map((n) => proc(n).process);
+  check(open.join(",") === "1,1,1,1,1,0,0", "t6 đơn $124.75 mở mốc 0.99..99.99, không mở 149.99/299 (" + open + ")");
   r = claim(1);
-  check(r && !r.error && Array.isArray(r.process_list), "t6 mua 0.99 thành công" + (r && r.error ? " " + JSON.stringify(r.error) : ""));
-  check(Math.abs(W.balanceOf(S.getState()) - 4.01) < 1e-9, "t7 ví còn 4.01 (có " + W.balanceOf(S.getState()) + ")");
-  check(Number(S.attr.gold) - gold0 === 100000, "t8 vàng +100.000");
-  check(Number(S.attr.stone) - stone0 === 100, "t9 kim cương +100");
-  check((S.items[10430] || 0) >= 10, "t10 chìa vàng 10430 +10 (túi " + (S.items[10430] || 0) + ")");
-  const after = JSON.stringify([S.items, S.attr]);
+  check(r && !r.error && Array.isArray(r.process_list), "t7 nhận mốc 0.99" + (r && r.error ? " " + JSON.stringify(r.error) : ""));
+  check(W.balanceOf(S.getState()) === bal, "t8 nhận mốc KHÔNG trừ ví (" + W.balanceOf(S.getState()) + ")");
+  check(Number(S.attr.gold) - gold0 === 100000 && Number(S.attr.stone) - stone0 >= 100, "t9 vàng +100.000, KC +100");
+  check((S.items[10430] || 0) >= 10, "t10 chìa vàng 10430 +10");
   const secrets = S.secretsList().map((x) => x.equip_id);
-  for (const g of [40101, 40201, 40301]) check(secrets.includes(g) && after !== before, "t11 trao ngọc " + g + " (secretsList)");
-  check(proc(1).has_received === 1, "t12 has_received 1 sau khi mua");
-  const log = S.misc.recharge.log;
-  check(log.length && log[log.length - 1].usd === 1, "t13 misc.recharge.log có dòng usd 1 (0.99 làm tròn)");
-  check(RG.rechargeUsdOf(S.getState(), 0, 4e9) === usd0 + 1 && RG.rechargeCountOf(S.getState()) === cnt0 + 1,
-    "t14 rechargeUsdOf +1 và count +1 (3 Days types 1 thấy)");
-  const wl = S.misc.wallet.log; const last = wl[wl.length - 1];
-  check(last.kind === "buy" && last.event_id === ID(1) && last.usd === -0.99, "t15 sổ ví ghi buy event_id");
-  // Mua lại
-  const bal1 = W.balanceOf(S.getState());
+  for (const g of [40101, 40201, 40301]) check(secrets.includes(g), "t11 trao ngọc " + g);
+  check(proc(1).has_received === 1, "t12 has_received 1 sau khi nhận");
+  const usd0 = RG.rechargeUsdOf(S.getState(), 0, 4e9);
+  for (const n of [2, 3, 4, 5]) { r = claim(n); check(r && !r.error, "t13 nhận mốc " + n + (r && r.error ? " " + JSON.stringify(r.error) : "")); }
+  check(RG.rechargeUsdOf(S.getState(), 0, 4e9) === usd0, "t14 nhận mốc không cộng thêm 3 Days/Weekly");
+  r = claim(6);
+  check(r && r.error, "t15 mốc 149.99 bị từ chối (đơn lớn nhất 124.75)");
   r = claim(1);
-  check(r && r.error && W.balanceOf(S.getState()) === bal1, "t17 mua lại trong 30 ngày ⇒ từ chối, ví không đổi");
-  // Logout/login: packBuys sống qua JSON
+  check(r && r.error, "t17 nhận lại trong 30 ngày ⇒ từ chối");
   const copy = JSON.parse(JSON.stringify(S.misc));
   check(copy.packBuys && copy.packBuys[ID(1)] > 0, "t18 packBuys còn sau tuần tự hoá misc (lưu DB)");
   ACT.resetIfNewCycle(Math.floor(Date.now() / 1000) + 40 * 86400, S.getState());
   check(S.misc.packBuys && S.misc.packBuys[ID(1)] > 0, "t19 resetIfNewCycle KHÔNG xoá packBuys");
-  // +29 ngày vẫn khoá, +31 ngày mua lại được
-  skew = 29 * 86400;
-  check(proc(1).has_received === 1, "t20 +29 ngày: vẫn đã mua");
   skew = 31 * 86400;
-  check(proc(1).has_received === 0, "t21 +31 ngày: has_received 0 (hết khoá trượt)");
+  check(proc(1).has_received === 0 && proc(1).process === 0, "t20 +31 ngày: hết khoá nhưng cần ĐƠN MỚI (process 0)");
+  W.createOrder(S.getState(), 3001, { now: Math.floor(Date.now() / 1000) });
+  check(proc(1).process === 1 && proc(3).process === 1 && proc(4).process === 0, "t21 đơn mới $24.75 mở lại 0.99/4.99/19.99, không 49.99");
   r = claim(1);
-  check(r && !r.error && Math.abs(W.balanceOf(S.getState()) - 3.02) < 1e-9, "t22 +31 ngày: mua lại được, ví 3.02 (có " + W.balanceOf(S.getState()) + ")");
-  // Làm tròn 4.99 -> 5
+  check(r && !r.error, "t22 +31 ngày + đơn mới: nhận lại được");
   skew = 0;
-  W.setCents(S.getState(), 1999, { usd: 19.99, kind: "topup" });
-  const u1 = RG.rechargeUsdOf(S.getState(), 0, 4e9);
-  claim(3);
-  check(RG.rechargeUsdOf(S.getState(), 0, 4e9) === u1 + 20, "t23 gói 19.99 cộng 20$ (round)");
-  check(RG.rechargeUsdOf(S.getState(), 0, 4e9) >= 0, "t24 sổ hợp lệ");
+  check(RG.rechargeLogOf(S.getState()).some((e) => e.usd === 25), "t23 đơn 24.75 ghi sổ 25$ (round)");
   Date.now = real;
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { /* bỏ */ }
   console.log("\nT218 " + passes + " PASS / " + fails + " FAIL");

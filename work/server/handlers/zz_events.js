@@ -295,26 +295,18 @@ function exchangeClaim(a) {
   return { process_list: ACT.processList() };
 }
 
-// T218 Single Recharge (14/11): dòng có pack_usd = gói mua bằng VÍ $ (wallet.js), mua lại sau pack_days ngày
-// TRƯỢT từ lúc mua (misc.packBuys). Hàm đồng bộ ⇒ state đổi trong lệnh, index.js lưu DB như mọi lệnh khác.
+// T220 Single Recharge (người dùng 14/11): mốc pack_usd NHẬN MIỄN PHÍ khi có một đơn mua gói ≥ giá mốc
+// (activity_store.packQualified); nhận lại sau pack_days ngày TRƯỢT + cần đơn MỚI. Không trừ ví.
+// Hàm đồng bộ ⇒ state đổi trong lệnh, index.js lưu DB như mọi lệnh khác.
 function buyPack(a) {
-  const W = require("../wallet");
   const st = S.getState();
   const now = NOW();
-  if (ACT.packActive(st, a, now)) return E.claimed("gói " + a.pack_usd + "$");
-  const price = Number(a.pack_usd), need = W.usdCents(price), cents = W.centsOf(st);
-  if (cents < need) {
-    return E.invalidMsg("Số dư ví không đủ: gói $" + price + " cần thêm $" + ((need - cents) / 100).toFixed(2) + " — nạp ví ở mục Nạp");
+  if (ACT.packActive(st, a, now)) return E.claimed("mốc " + a.pack_usd + "$");
+  if (!ACT.processOf(a, ACT.progress(), st)) {
+    return E.invalidMsg("Cần mua một gói nạp từ $" + a.pack_usd + " trở lên (trong thời gian sự kiện) để nhận mốc này");
   }
-  const after = W.setCents(st, cents - need, { t: now, usd: -price, kind: "buy", goods_id: 0, event_id: a.id });
-  grant(parseItems(a.items));
-  W.notePaid(st, price, now);
   (st.misc.packBuys || (st.misc.packBuys = {}))[a.id] = now;
-  W.recordOrder({
-    account_id: Number(st.player && st.player.user_id), package_id: 1001, goods_id: 0, event_id: a.id,
-    source: "event_pack", usd: price, vnd: 0, balance: after,
-  }).catch(() => null);
-  st.push("RechargeSuccess", { balance: after, goods_id: 0, usd: price });
+  grant(parseItems(a.items));
   return { process_list: ACT.processList() };
 }
 
