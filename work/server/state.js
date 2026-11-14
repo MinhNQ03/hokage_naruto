@@ -86,6 +86,13 @@ function awakeFlag(quality) {
 // bị vẽ ở y = 125*4 - 62.5 - 500 = -62.5, ngoài khung ⇒ KHÔNG HIỆN (bug #172). Chọn sẵn ô 11 (ô đầu,
 // `_tfSkill` xếp 11 trước 12); nếu ô 12 đã được nâng cao hơn thì giữ ô 12 để không đổi chiến lực đang có.
 function tfSelected(h) {
+  // J230: gửi cùng chính sách đá cho Hero của mình, đội thủ và worker trận.
+  h.gem_caps = {
+    crit: Number(TUNE.get("gems.cap_crit")),
+    dodge: Number(TUNE.get("gems.cap_dodge")),
+    vampire: Number(TUNE.get("gems.cap_vampire")),
+  };
+  h.new_gems_enabled = !!TUNE.get("gems.new_enabled");
   const cfg = heroCfg[Number(h.hero_id)] || {};
   const s11 = Number(cfg.skill_id_11) || 0;
   const s12 = Number(cfg.skill_id_12) || 0;
@@ -509,6 +516,7 @@ function addTool(id, n) {
 const secretsList = () => miscGet("secrets", () => []);
 // Push MỘT bản ghi (`Player.js:139-146` → `updateTactics(data.secret)`).
 function pushSecret(rec) {
+  if (newGemHidden(rec.equip_id)) return;
   current.push("Secret", { secret: {
     id: Number(rec.id), lv: Number(rec.lv), exp: Number(rec.exp), pos: Number(rec.pos),
     status: Number(rec.status), hero_id: Number(rec.hero_id), equip_id: Number(rec.equip_id),

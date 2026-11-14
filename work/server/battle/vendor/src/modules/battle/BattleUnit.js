@@ -1439,6 +1439,7 @@ var BattleUnit = cc.Class.extend({
         var list = []
         for (var i = 0; i < this.hero._tacticSkills.length; i++)
         {
+            if (!Hero.gemSkillEnabled(this.hero, this.hero._tacticSkills[i].cfg)) continue;
             var sk = new Skill(this.hero._tacticSkills[i].cfg);
             sk.setLevel(this.hero._tacticSkills[i].level);
             list.push(sk);
@@ -2155,7 +2156,7 @@ var BattleUnit = cc.Class.extend({
      * @returns rtn
      */
     hasVampire: function() {
-        var rtn = null;
+        var rtn = null, gemEffect = null, gemValue = 0;
         var acts = this.actions;
         if (acts.length == 0)
         {
@@ -2172,7 +2173,11 @@ var BattleUnit = cc.Class.extend({
                 if (ske.isactive && ske.buffStatus == SKILLEFFECT_VAMPIRE)
                 {
                     // J170: phần hút máu cộng từ ĐÁ bị chặn ở `Hero.GEM_CAP.vampire` (kỹ năng không bị cắt).
-                    if (this.isGemAction(act)) ske.buffEffVal = Math.min(ske.buffEffVal, Hero.GEM_CAP.vampire);
+                    if (this.isGemAction(act)) {
+                        gemEffect = ske;
+                        gemValue += ske.buffEffVal;
+                        continue;
+                    }
                     if (rtn == null)
                     {
                         rtn = ske;
@@ -2187,6 +2192,13 @@ var BattleUnit = cc.Class.extend({
             }
         }
 
+        if (gemEffect) {
+            var value = Math.min(gemValue, Hero.gemCap(this.hero, 'vampire'));
+            if (!rtn || value > rtn.buffEffVal) {
+                rtn = gemEffect.clone(true);
+                rtn.buffEffVal = value;
+            }
+        }
         if (rtn && this.hasBuffLimit())
         {
             return null;
@@ -2310,7 +2322,7 @@ var BattleUnit = cc.Class.extend({
      * @returns {null}
      */
     hasShanbi: function() {
-        var rtn = null;
+        var rtn = null, gemEffect = null, gemChance = 0;
         var acts = this.actions;
         if (acts.length == 0)
         {
@@ -2327,13 +2339,22 @@ var BattleUnit = cc.Class.extend({
                 if (ske.isactive && ske.buffStatus == SKILLEFFECT_SHANBI)
                 {
                     // J170: né tránh cộng từ ĐÁ bị chặn ở `Hero.GEM_CAP.dodge` (đơn vị % như buffEffVal2).
-                    if (this.isGemAction(act)) ske.buffEffVal2 = Math.min(ske.buffEffVal2, Hero.GEM_CAP.dodge * 100);
-                    rtn = ske;
+                    if (this.isGemAction(act)) {
+                        gemEffect = ske;
+                        gemChance += ske.buffEffVal2;
+                    } else rtn = ske;
                     break;
                 }
             }
         }
 
+        if (gemEffect) {
+            var chance = Math.min(gemChance, Hero.gemCap(this.hero, 'dodge') * 100);
+            if (!rtn || chance > rtn.buffEffVal2) {
+                rtn = gemEffect.clone(true);
+                rtn.buffEffVal2 = chance;
+            }
+        }
         if (rtn && this.hasBuffLimit())
         {
             return null;
@@ -2371,7 +2392,7 @@ var BattleUnit = cc.Class.extend({
                 }
             }
         }
-        if (gem > 0) rtn += Math.min(gem, Hero.GEM_CAP.crit);
+        if (gem > 0) rtn += Math.min(gem, Hero.gemCap(this.hero, 'crit'));
 
         if (this.hasBuffLimit())
         {
@@ -2405,7 +2426,7 @@ var BattleUnit = cc.Class.extend({
                 }
             }
         }
-        if (gem > 0) rtn += Math.min(gem, Hero.GEM_CAP.crit);
+        if (gem > 0) rtn += Math.min(gem, Hero.gemCap(this.hero, 'crit'));
 
         if (this.hasBuffLimit())
         {

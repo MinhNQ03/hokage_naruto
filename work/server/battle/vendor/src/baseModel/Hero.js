@@ -117,6 +117,8 @@ var Hero = cc.Class.extend({
         rtn.quality = this.quality;
         rtn.has_awake = this.has_awake ? 1 : 0;
         rtn._tacticSkills = this._tacticSkills.slice(0);
+        rtn.gem_caps = this.gem_caps;
+        rtn.new_gems_enabled = this.new_gems_enabled;
 
         return rtn;
     },
@@ -720,7 +722,7 @@ var Hero = cc.Class.extend({
         // 秘籍附加战斗力
         for (var i = 0; i < unzipobj._tacticSkills.length; i++)
         {
-            if(!unzipobj._tacticSkills[i].isNinjaTool)
+            if(!unzipobj._tacticSkills[i].isNinjaTool && Hero.gemSkillEnabled(unzipobj, unzipobj._tacticSkills[i].cfg))
             {
                 var level = unzipobj._tacticSkills[i].level;
                 var quality = unzipobj._tacticSkills[i].cfg.quality;
@@ -793,6 +795,8 @@ var Hero = cc.Class.extend({
     },
 
     updateQuality: function(data) {
+        if (data.hasOwnProperty("gem_caps")) this.gem_caps = data.gem_caps;
+        if (data.hasOwnProperty("new_gems_enabled")) this.new_gems_enabled = data.new_gems_enabled;
         if (data.beast)
         {
             this.beast = data.beast;
@@ -1137,6 +1141,8 @@ Hero.applyFoeGems = function(hero, rec) {
     var gems = [];
     for (var i = 1; i <= 6; i++) if (rec['gem_' + i + '_id'] > 0 && rec['gem_' + i + '_lv'] > 0) {
         // J170: config thiếu (máy chưa cập nhật nóng) ⇒ BỎ QUA viên đó, không chèn `cfg: null`.
+        var equipment = Config.equip[rec['gem_' + i + '_id']];
+        if (hero.new_gems_enabled === false && equipment && Number(equipment.skill_pos) >= 4) continue;
         var cfg = Hero.resolveTacticSkillConfig(rec['gem_' + i + '_id']);
         if (!cfg) continue;
         gems.push({cfg: cfg, level: rec['gem_' + i + '_lv']});
@@ -1172,6 +1178,15 @@ Hero.resolveTacticSkillConfig = function(id) {
 
 /** J170: trần TỔNG tỉ lệ cộng từ ĐÁ (không cắt kỹ năng) — khớp `work/server/secrets_store.js GEM_CAP`. */
 Hero.GEM_CAP = {crit: 0.4, dodge: 0.4, vampire: 0.3};
+Hero.gemCap = function(hero, key) {
+    var value = hero && hero.gem_caps && hero.gem_caps[key];
+    return value !== undefined && value !== null && isFinite(Number(value))
+        ? Math.max(0, Number(value)) : Hero.GEM_CAP[key];
+};
+Hero.gemSkillEnabled = function(hero, cfg) {
+    return !(hero && hero.new_gems_enabled === false && Hero.isGemSkillConfig(cfg)
+        && (cfg.getValByKey('var_1_effect') == 59 || cfg.getValByKey('var_1_effect') == 60 || cfg.getValByKey('var_1_effect') == 58 || cfg.getValByKey('var_1_effect') == 32));
+};
 /** id skill của trang bị NGỌC (type 3), dựng lại khi Config.equip đổi (balance patch). */
 Hero.gemSkillIds = function() {
     if (Hero._gemEquipSource !== Config.equip) {
@@ -1203,7 +1218,7 @@ Hero.getGemStatPower = function(hero) {
     var tactics = hero._tacticSkills || [];
     for (var i = 0; i < tactics.length; i++) {
         var tactic = tactics[i], cfg = tactic.cfg;
-        if (tactic.isNinjaTool || !cfg || !Hero._gemSkillIds[cfg.id]) continue;
+        if (tactic.isNinjaTool || !cfg || !Hero._gemSkillIds[cfg.id] || !Hero.gemSkillEnabled(hero, cfg)) continue;
         for (var j = 1; j <= 3; j++) {
             var prefix = 'var_' + j + '_';
             var effect = cfg.getValByKey(prefix + 'effect');
@@ -1216,7 +1231,7 @@ Hero.getGemStatPower = function(hero) {
             else values[field] *= 1 + amount;
         }
     }
-    for (key in critGain) if (critGain[key]) values[key] += Math.min(critGain[key], Hero.GEM_CAP.crit);
+    for (key in critGain) if (critGain[key]) values[key] += Math.min(critGain[key], Hero.gemCap(hero, 'crit'));
     var power = 0;
     for (key in weights) power += (values[key] - hero[key]) * weights[key];
     return power;

@@ -362,19 +362,19 @@ const DEFS = {
     def: 0.4, min: 0, max: 5, step: 0.01, unit: "tỉ lệ (1 = 100%)",
     desc: "Trần TỔNG tỉ lệ bạo kích (vật lý + ninjutsu) cộng từ ĐÁ; kỹ năng không bị cắt. Đá cao nhất hiện tại là 15% nên trần chỉ là van an toàn.",
     src: "work/server/secrets_store.js GEM_CAP.crit = 0.4; work/server/hero_snapshot.js gemStatPower",
-    warn: "Engine trận (client + vendor) dùng hằng `Hero.GEM_CAP`, không đọc DB.",
+    warn: "Hero/snapshot gửi gem_caps cho client và worker trận; máy cần bản cập nhật nóng J230 để áp trần DB.",
   },
   "gems.cap_dodge": {
     def: 0.4, min: 0, max: 5, step: 0.01, unit: "tỉ lệ (1 = 100%)",
     desc: "Trần TỔNG tỉ lệ né tránh cộng từ ĐÁ (SKILLEFFECT_SHANBI); kỹ năng không bị cắt.",
     src: "work/server/secrets_store.js GEM_CAP.dodge = 0.4",
-    warn: "Engine trận dùng hằng `Hero.GEM_CAP`, không đọc DB.",
+    warn: "Hero/snapshot gửi gem_caps cho client và worker trận; máy cần bản cập nhật nóng J230 để áp trần DB.",
   },
   "gems.cap_vampire": {
     def: 0.3, min: 0, max: 5, step: 0.01, unit: "tỉ lệ (1 = 100%)",
     desc: "Trần TỔNG tỉ lệ hút máu cộng từ ĐÁ (SKILLEFFECT_VAMPIRE); kỹ năng không bị cắt.",
     src: "work/server/secrets_store.js GEM_CAP.vampire = 0.3",
-    warn: "Engine trận dùng hằng `Hero.GEM_CAP`, không đọc DB.",
+    warn: "Hero/snapshot gửi gem_caps cho client và worker trận; máy cần bản cập nhật nóng J230 để áp trần DB.",
   },
   "gems.new_enabled": {
     def: 0, min: 0, max: 1, unit: "0/1",

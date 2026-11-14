@@ -152,7 +152,7 @@ function gemStatPower(sheet, tactics, heroId) {
     }
   }
   if (critGain.physicCirt || critGain.magicCirt) {
-    const cap = Number(TUNE.get("gems.cap_crit")) || 0.4;
+    const cap = Number(TUNE.get("gems.cap_crit"));
     for (const field of Object.keys(critGain)) values[field] += Math.min(critGain[field], cap);
   }
   let power = 0;
@@ -213,6 +213,13 @@ function snapshot(rec, secrets) {
   // T60: client nhận ninja của MÌNH qua GetHeros/Hero đã đi qua S.tfSelected (thiên phú đang chọn); state lưu có thể chưa có
   // `sel_tf_skill` ⇒ engine server (initTFSkill) chọn ô 12 còn client chọn ô 11 ⇒ kỹ năng thiên phú KHÁC (a:sk lệch ở probe).
   S.tfSelected(out);
+  // Thẻ đội thủ cũ đã mang gem_*: khi có kho sống thì dựng lại để không giữ đá vừa gỡ.
+  for (let i = 1; i <= 6; i += 1) {
+    if (secrets != null || (i >= 4 && !out.new_gems_enabled)) {
+      delete out["gem_" + i + "_id"];
+      delete out["gem_" + i + "_lv"];
+    }
+  }
   for (const s of wornSecrets(secrets, out.hero_id)) {
     out["secret_" + s.pos + "_id"] = s.id;
     out["secret_" + s.pos + "_lv"] = s.lv;
