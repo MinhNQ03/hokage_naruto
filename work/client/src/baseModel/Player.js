@@ -11,6 +11,13 @@
 // cc.Sprite.setSpriteFrame được bọc: gặp alias ⇒ chạy cc.Animate lặp, rời màn (onExit) ⇒ dừng + gỡ lớp lửa.
 // Trần 6 sprite động cùng lúc (mỗi màn ≤ 2); lớp lửa (fade/scale) chỉ cho sprite động ĐẦU TIÊN.
 // T207: JSB autorelease cc.Animation ⇒ c.anim/c.miniAnim phải retain (khung MINI đứng im trên iPhone).
+// J208: trên JSB, override `sp.onEnter` gán ĐÈ LÊN INSTANCE không được C++ gọi lại ⇒ khung không bao giờ _begin
+// (và onExit không gọi ⇒ _active giữ sprite đã huỷ, isRunning()/stopActionByTag trên wrapper chết ném
+// "Invalid Native Object"). Nguồn web (frameworks/cocos2d-html5/cocos2d/core/base-nodes/CCNode.js:1518
+// `onEnter: function () { ... _arrayMakeObjectsPerformSelector(children, onEnter) ... }`) chỉ chứng minh web.
+// Mã JSB (scripting/js-bindings) KHÔNG có trong repo ⇒ chưa xác định bằng nguồn engine.
+// Cách chắc chắn cho cả hai: MỘT bộ quét toàn cục bằng scheduler (0,25 s) làm đường CHÍNH; onEnter/onExit chỉ
+// còn là đường nhanh trên web. Mọi lời gọi method trên sprite đều qua _valid/_alive + try/catch từng sprite.
 var LbReward = {
     CFG: {
         f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [101, 119], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
@@ -27,6 +34,10 @@ var LbReward = {
     GLOW_TAG: 18506,
     _active: [],
     _pending: [],        // sprite đã tag nhưng chưa có slot (chờ slot trống rồi chạy, KHÔNG đứng yên vĩnh viễn)
+    _tagged: [],         // J208 — MỌI sprite đã tag (bộ quét toàn cục đọc danh sách này, không cần onEnter)
+    _errs: [],           // J208 — 3 lỗi đầu (chuỗi ≤120 ký tự) gửi kèm chẩn đoán
+    _diagAt: 0,          // J208 — lần gửi ClientDiag gần nhất (giới hạn 1 lần/30 s)
+    _scanned: false,     // J208 — đã đăng ký bộ quét scheduler chưa
     _hooked: false,
 
     _cfgOf: function (kind, id) { return LbReward.CFG[(kind === "frame" ? "f" : "h") + id] || null; },
@@ -97,6 +108,118 @@ var LbReward = {
             cc.Sprite[key] = function (a) { var r = o.apply(this, arguments); if (r && a !== undefined && a !== null) LbReward._auto(r, a); return r; };
         };
         for (i = 0; i < cn.length; i++) wrapC(cn[i]);
+        LbReward._sched();
+    },
+
+    // J208 — đăng ký MỘT bộ quét toàn cục (gọi 1 lần trong _hook). Chữ ký html5 3.12
+    // (frameworks/cocos2d-html5/cocos2d/core/CCScheduler.js:549) = schedule(callback, target, interval, repeat, delay, paused),
+    // trùng chữ ký JSB. Nếu JSB đòi target là cc.Ref thật ⇒ dùng một cc.Node ẩn (retain) làm target, callback là update của nó.
+    _sched: function () {
+        if (LbReward._scanned) return;
+        var s = null;
+        try { s = cc.director && cc.director.getScheduler && cc.director.getScheduler(); } catch (e) { s = null; }
+        if (!s || typeof s.schedule !== "function") return;
+        var rep = typeof cc.REPEAT_FOREVER === "number" ? cc.REPEAT_FOREVER : -1;
+        try {
+            s.schedule(LbReward._scan, LbReward, 0.25, rep, 0, false);
+            LbReward._scanned = true;
+            return;
+        } catch (e) { LbReward._err(e); }
+        try {                                            // JSB: target phải là object native còn sống
+            var n = new cc.Node();
+            n.update = function () { LbReward._scan(); };
+            if (cc.sys && cc.sys.isNative && n.retain) n.retain();
+            LbReward._node = n;
+            s.schedule(n.update, n, 0.25, rep, 0, false);
+            LbReward._scanned = true;
+        } catch (e2) { LbReward._err(e2); }
+    },
+
+    // J208 — ghi 3 lỗi đầu (mỗi lỗi ≤120 ký tự) để gửi kèm chẩn đoán từ máy thật.
+    _err: function (e) {
+        var m = "" + ((e && (e.message || e.msg)) || e || "?");
+        if (m.length > 120) m = m.slice(0, 120);
+        if (!LbReward._errT) LbReward._errT = {};
+        if (LbReward._errT[m]) return;
+        LbReward._errT[m] = 1;
+        if (LbReward._errs.length < 3) LbReward._errs.push(m);
+    },
+
+    // Wrapper native còn sống? (web/không có isObjectValid ⇒ luôn coi là sống, chỉ dựa try/catch)
+    _valid: function (sp) {
+        if (!sp) return false;
+        if (cc.sys && cc.sys.isNative && cc.sys.isObjectValid) {
+            try { return !!cc.sys.isObjectValid(sp); } catch (e) { return false; }
+        }
+        return true;
+    },
+    // Sống VÀ đang chạy trên cây scene. Sprite đã bị C++ giải phóng ⇒ false, không ném.
+    _alive: function (sp) {
+        if (!sp) return false;
+        if (!LbReward._valid(sp)) return false;
+        try { return !!(sp.isRunning && sp.isRunning()); } catch (e) { LbReward._err(e); return false; }
+    },
+
+    // J208 — bỏ sprite khỏi MỌI danh sách mà KHÔNG gọi method native (wrapper có thể đã chết).
+    _drop: function (sp) {
+        var L = [LbReward._tagged, LbReward._active, LbReward._pending], i, j;
+        for (i = 0; i < L.length; i++) {
+            for (j = L[i].length - 1; j >= 0; j--) if (L[i][j] === sp) L[i].splice(j, 1);
+        }
+        sp._lbRun = false;
+        sp._lbCfg = null;
+        sp._lbGlow = null;
+    },
+
+    // J208 — bộ quét 0,25 s: đường CHÍNH để bắt đầu/dừng khung động (không phụ thuộc onEnter/onExit của JSB).
+    // Lỗi của một sprite không được chặn cả vòng.
+    _scan: function () {
+        var t = LbReward._tagged, i, sp;
+        for (i = t.length - 1; i >= 0; i--) {
+            sp = t[i];
+            try {
+                if (!LbReward._valid(sp)) { LbReward._drop(sp); continue; }
+                if (!sp._lbCfg) { t.splice(i, 1); continue; }
+                if (LbReward._alive(sp)) { if (!sp._lbRun) LbReward._begin(sp); }
+                else if (sp._lbRun) LbReward._halt(sp);
+            } catch (e) { LbReward._err(e); LbReward._drop(sp); }
+        }
+        LbReward._diag();
+    },
+
+    // J208 — CHẨN ĐOÁN về server (đọc từ iPhone thật): ≤1 lần/30 s, chỉ khi CÓ khung động được tag. Lỗi gửi bị bỏ qua.
+    _diag: function () {
+        var t = LbReward._tagged.length;
+        if (!t) return;
+        var now = Date.now();
+        if (LbReward._diagAt && now - LbReward._diagAt < 30000) return;
+        LbReward._diagAt = now;
+        var run = 0, i, sp;
+        for (i = 0; i < LbReward._active.length; i++) {
+            sp = LbReward._active[i];
+            try { if (!LbReward._valid(sp) || !sp.getActionByTag || sp.getActionByTag(LbReward.TAG)) run++; } catch (e) { LbReward._err(e); }
+        }
+        LbReward._sendDiag({
+            k: "lb",
+            native: !!(cc.sys && cc.sys.isNative),
+            tagged: t,
+            active: LbReward._active.length,
+            pending: LbReward._pending.length,
+            running_frames: run,
+            errs: LbReward._errs.slice(0, 3),
+            ver: LbReward._ver()
+        });
+    },
+    _sendDiag: function (p) {
+        try {
+            if (typeof Netty !== "undefined" && Netty && Netty.shared) Netty.shared().sendPackage("ClientDiag", p);
+        } catch (e) { /* máy cũ/đang đăng nhập: bỏ qua, không ảnh hưởng game */ }
+    },
+    _ver: function () {
+        try {
+            var c = cc.game && cc.game.config;
+            return (c && (c.version || c.ver)) || "";
+        } catch (e) { return ""; }
     },
 
     // Nhận alias theo tên frame ("#head_9001.jpg" / "head_9001.jpg") hoặc đối tượng frame có _lbCfg ⇒ gắn cfg (không dựa thuộc tính JS native).
@@ -108,28 +231,47 @@ var LbReward = {
     },
 
     _tag: function (sp, c) {
+        if (!LbReward._valid(sp)) return;
+        var t = LbReward._tagged;
         if (sp._lbCfg === c) {                          // T203: đã tag nhưng bị hạ (hết slot) ⇒ thử chạy lại
-            if (sp.isRunning && sp.isRunning() && !sp._lbRun) LbReward._begin(sp);
+            if (!sp._lbRun && LbReward._alive(sp)) LbReward._begin(sp);
             return;
         }
         LbReward._halt(sp);
         sp._lbCfg = c;
         if (!sp._lbHooked) {
             sp._lbHooked = true;
+            // Đường NHANH trên web (CCNode.js:1518 gọi child.onEnter). Trên JSB đường này có thể KHÔNG được gọi
+            // ⇒ vẫn còn bộ quét _scan 0,25 s lo việc bắt đầu/dừng, nên không chặn gì nếu nó im.
             var oe = sp.onEnter, ox = sp.onExit;
-            sp.onEnter = function () { oe.call(this); LbReward._begin(this); };
-            sp.onExit = function () { LbReward._halt(this); ox.call(this); };
+            sp.onEnter = function () {
+                try { if (oe) oe.call(this); } catch (e) { LbReward._err(e); }
+                if (!this._lbRun) LbReward._begin(this);
+            };
+            sp.onExit = function () {
+                try { LbReward._halt(this); } catch (e) { LbReward._err(e); }
+                try { if (ox) ox.call(this); } catch (e2) { LbReward._err(e2); }
+            };
         }
-        if (sp.isRunning()) LbReward._begin(sp);
+        if (t.indexOf(sp) < 0) t.push(sp);              // J208: vào danh sách quét toàn cục (kể cả sprite CHƯA lên màn)
+        if (LbReward._alive(sp)) LbReward._begin(sp);
     },
-    _untag: function (sp) { sp._lbCfg = null; LbReward._halt(sp); },
+    _untag: function (sp) {
+        sp._lbCfg = null;
+        LbReward._halt(sp);
+        var t = LbReward._tagged, i;
+        for (i = t.length - 1; i >= 0; i--) if (t[i] === sp) t.splice(i, 1);
+    },
 
     _begin: function (sp) {
         var c = sp._lbCfg;
-        if (!c || sp._lbRun) return;
+        if (!c || sp._lbRun || !LbReward._valid(sp)) return;
         var a = LbReward._active, k;
-        for (k = a.length - 1; k >= 0; k--) if (!a[k]._lbRun || !a[k].isRunning()) { LbReward._halt(a[k]); }
-        sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05);   // sau khi cha đã đặt vị trí/scale (cả sprite quá trần vẫn phải vừa chỗ)
+        // T203 + J208: dọn slot của sprite đã chết; lỗi của sprite này không được chặn sprite khác.
+        for (k = a.length - 1; k >= 0; k--) {
+            try { if (!a[k]._lbRun || !LbReward._alive(a[k])) LbReward._halt(a[k]); } catch (e) { LbReward._err(e); }
+        }
+        try { sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05); } catch (e2) { LbReward._err(e2); }
         sp._lbWantGlow = (a.length === 0 && c.kind === "head");   // chỉ avatar có lớp lửa nền (vẽ trong _fit khi đã có vị trí)
         var w = LbReward._pending, j;
         for (j = w.length - 1; j >= 0; j--) if (w[j] === sp) w.splice(j, 1);
@@ -137,9 +279,11 @@ var LbReward = {
         sp._lbRun = true;
         a.push(sp);
         if (c.anim) {                                   // khung 902 là ảnh tĩnh: chỉ có lớp lửa
-            var act = cc.repeatForever(cc.animate(sp._lbMini && c.miniAnim ? c.miniAnim : c.anim));
-            act.setTag(LbReward.TAG);
-            sp.runAction(act);
+            try {
+                var act = cc.repeatForever(cc.animate(sp._lbMini && c.miniAnim ? c.miniAnim : c.anim));
+                act.setTag(LbReward.TAG);
+                sp.runAction(act);
+            } catch (e3) { LbReward._err(e3); }
         }
     },
 
@@ -176,7 +320,7 @@ var LbReward = {
     _fit: function (sp) {
         try {
             var c = sp._lbCfg;
-            if (!c || !sp.isRunning()) return;
+            if (!c || !LbReward._alive(sp)) return;
             if (c.kind === "head") { if (sp._lbWantGlow && !sp._lbGlow) LbReward._glow(sp); return; }
             if (!c.miniAnim || sp._lbMini) return;
             for (var pn = sp; pn; pn = pn.parent) if (pn._lbFull) return;   // T189: ô Đổi khung/xem khung luôn là bản ĐẦY ĐỦ, không MINI
@@ -219,8 +363,11 @@ var LbReward = {
 
     // T203 — xếp hàng chờ slot (chỉ những sprite còn sống mới được xét lại, tránh giữ node đã chết)
     _wait: function (sp) {
+        if (!LbReward._valid(sp)) return;
         var w = LbReward._pending, i;
-        for (i = w.length - 1; i >= 0; i--) if (w[i] !== sp && (!w[i]._lbCfg || !w[i].isRunning || !w[i].isRunning())) w.splice(i, 1);
+        for (i = w.length - 1; i >= 0; i--) {
+            try { if (w[i] !== sp && (!w[i]._lbCfg || !LbReward._alive(w[i]))) w.splice(i, 1); } catch (e) { LbReward._err(e); }
+        }
         for (i = 0; i < w.length; i++) if (w[i] === sp) return;
         w.push(sp);
     },
@@ -229,11 +376,16 @@ var LbReward = {
         if (!sp) return;
         if (sp._lbRun) {
             sp._lbRun = false;
-            sp.stopActionByTag(LbReward.TAG);
+            try { if (LbReward._valid(sp)) sp.stopActionByTag(LbReward.TAG); } catch (e) { LbReward._err(e); }
             var i = LbReward._active.indexOf(sp);
             if (i >= 0) LbReward._active.splice(i, 1);
         }
-        if (sp._lbGlow) { sp._lbGlow.stopAllActions(); sp._lbGlow.removeFromParent(true); sp._lbGlow = null; }
+        if (sp._lbGlow) {
+            if (LbReward._valid(sp._lbGlow)) {
+                try { sp._lbGlow.stopAllActions(); sp._lbGlow.removeFromParent(true); } catch (e2) { LbReward._err(e2); }
+            }
+            sp._lbGlow = null;
+        }
         // T203: vừa trống slot ⇒ cho sprite đang chờ (ô vừa hiện ra) chạy
         if (LbReward._draining) return;
         LbReward._draining = true;
@@ -241,11 +393,11 @@ var LbReward = {
             var w = LbReward._pending;
             for (var j = 0; j < w.length; j++) {
                 var p = w[j];
-                if (p === sp || !p._lbCfg || p._lbRun || !p.isRunning || !p.isRunning()) continue;
+                if (p === sp || !p._lbCfg || p._lbRun || !LbReward._alive(p)) continue;
                 LbReward._begin(p);
                 break;
             }
-        } catch (e) { /* bỏ qua */ }
+        } catch (e3) { LbReward._err(e3); }
         LbReward._draining = false;
     },
 

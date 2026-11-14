@@ -1,0 +1,36 @@
+// J208 — CHẨN ĐOÁN từ client thật (iPhone): khung động BXH đứng ⇒ client gửi ClientDiag
+// {k:"lb", native, tagged, active, pending, running_frames, errs:[..3], ver}. Ở đây CHỈ ghi 1 dòng log để đọc
+// trên máy chủ; KHÔNG ghi DB, KHÔNG trả dữ liệu cho client (trả {} để client không thấy lỗi).
+// Giới hạn 20 lần/giờ/người chơi (bộ đếm trong bộ nhớ, restart server là reset); quá hạn mức thì bỏ qua im lặng.
+const S = require("../state");
+
+const LIMIT = 20;                    // số lần / người / giờ
+const WINDOW = 60 * 60 * 1000;
+const MAX_KEYS = 5000;               // chặn phình bộ nhớ khi nhiều người chơi
+const seen = new Map();              // pid -> { t0, n }  (chỉ trong bộ nhớ)
+
+module.exports = {
+  ClientDiag: (params) => {
+    try {
+      const st = S.getState() || {};
+      const pid = (st.player && st.player.id) || 0;
+      const now = Date.now();
+      let b = seen.get(pid);
+      if (!b || now - b.t0 > WINDOW) {
+        if (seen.size > MAX_KEYS) seen.clear();
+        b = { t0: now, n: 0 };
+        seen.set(pid, b);
+      }
+      if (b.n < LIMIT) {
+        b.n++;
+        // index.js chuẩn hoá params KHÔNG phải mảng thành [params] (index.js:452) ⇒ bóc lại đúng object.
+        let p = params;
+        if (Array.isArray(p)) p = (p.length === 1 && p[0] && typeof p[0] === "object") ? p[0] : {};
+        if (!p || typeof p !== "object") p = {};
+        if (Array.isArray(p.errs)) p.errs = p.errs.slice(0, 3).map((s) => String(s).slice(0, 120));
+        console.log("[diag] " + JSON.stringify(Object.assign({ pid: pid }, p)).slice(0, 800));
+      }
+    } catch (e) { /* chẩn đoán không bao giờ được làm hỏng lệnh của người chơi */ }
+    return {};
+  },
+};
