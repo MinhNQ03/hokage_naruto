@@ -110,3 +110,12 @@ Xem `work/tools/reports/T12v.md` để biết kết quả lần chạy thật.
 
 ## Kích thước màn
 Mặc định 1136x800 — ĐỦ cho mọi kiểm logic nút/lệnh/reply. Chỉ khi lỗi là BỐ CỤC theo tỉ lệ điện thoại mới cần: `PLAYER_CHROME_FLAGS='--window-size=1884,970' bash work/tools/click/env.sh up <slot>` (Chrome trừ ~143px khung ⇒ vùng vẽ 1884x827). KHÔNG ghi "chạy ở 1884x827" vào đề job click nếu không phải lỗi bố cục (J152 12/11 mất ~6M token mò cách chỉnh cửa sổ).
+
+## Kiểm native (Waydroid)
+Lỗi CHỈ có trên app (Chrome không tái hiện) thì dùng `work/tools/native/waydroid.sh` (mock + APK + adb):
+1. `bash work/tools/native/waydroid.sh up` — mock nghe `0.0.0.0:32100`, schema `n21` (cần Postgres đang chạy).
+2. `... build` → `... install` — dựng APK từ `work/client` rồi cài lên Waydroid (`PACK_SRC_ROOT` trỏ gói gốc).
+3. `... hotfix` — phát lớp đè cho client đang sửa, KHÔNG phải build lại app.
+4. `... run` — mở app; màn đăng nhập bấm "Bắt đầu ngay" (960,1033) rồi "Vào game" (960,979), đợi ~20s.
+5. `... log` đọc `cc.log` từ logcat, `... shot` chụp màn hình, `... down` tắt mock.
+App phải trỏ `<IP máy dev nhìn từ Waydroid>:32100` (mặc định 192.168.240.1); `adb` ở `~/.local/android/platform-tools/adb`.

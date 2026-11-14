@@ -79,6 +79,10 @@ log "main.js + src: $(find "$STAGE/src" -name '*.js' | wc -l) file JS, $N file t
 OVERLAY="res_vn res_common res_en"
 # Ảnh thương hiệu mới nằm trong repo (work/client/res/<file>, code gọi "res/<file>") — chép vào res/ gốc của gói.
 BRAND_FILES="hokage_naruto_logo.png login2_btn_blue_plain.png login2_btn_blue.png login2_btn_orange.png login2_divider.png login2_emblem.png login2_icon_lock.png login2_icon_user.png login2_input.png login2_panel.png"
+# J209: ảnh của MÀN MỚI (thư mục trong work/client/res/) phải nằm TRONG GÓI, không chỉ trong bản cập nhật
+# nóng — gói cài mới mà tải cập nhật hỏng (mất mạng) thì client nạp plist rỗng ("asset is nullptr") và đứng
+# ở màn khởi động. Danh sách phải khớp UI_RES_DIRS trong work/tools/hotfix/make.js.
+UI_RES_DIRS="leaderboard battlepass_dev gem_new lb_reward"
 # Ảnh đã Việt hoá TAY trên bản giải mã (có bản *.orig.* bên cạnh, vd res_vn/res/landing.png "Tài khoản/Mật
 # khẩu"): bản web dùng ảnh này, còn gói gốc vẫn là ảnh mã hoá chữ Trung → đưa bản PNG đã sửa vào gói.
 DECODED=${PACK_DECODED:-$SRC_ROOT/work/decoded}
@@ -180,6 +184,12 @@ build_apk() {
   fix_manifests "$a/assets"
   # T14 (J52): ảnh thương hiệu phải có TRƯỚC khi ghi manifest (khoá res/<tên> nằm trong gói cuối).
   for f in $BRAND_FILES; do mkdir -p "$a/assets/res"; cp "$ROOT/work/client/res/$f" "$a/assets/res/$f"; done
+  # J209: ảnh màn mới (gem_new, lb_reward, leaderboard, battlepass_dev) vào gói — phải TRƯỚC manifest.js.
+  for d in $UI_RES_DIRS; do
+    [ -d "$ROOT/work/client/res/$d" ] || { echo "FAIL: thiếu thư mục res/$d" >&2; exit 1; }
+    mkdir -p "$a/assets/res/$d"; cp -r "$ROOT/work/client/res/$d/." "$a/assets/res/$d/"
+    log "res/$d: $(find "$a/assets/res/$d" -type f | wc -l) tệp"
+  done
   # T14 (J49/J52): manifest TRONG GÓI phải đúng md5/size thứ engine nạp (local manifest của bộ cập nhật),
   # và tập khoá phải bằng ĐÚNG gói cuối — gói mẫu giữ toàn bộ res/** nên phải đọc cả gói mẫu (--pkg).
   node "$HERE/manifest.js" --pkg "$APK_IN" --root "$a/assets" --version "$VER" --server "$SERVER" || exit 1
@@ -203,6 +213,10 @@ PY
     --out "$OUT/hokage-naruto-$VER.apk" "$WORK/apk.aligned.apk"
   "$BT/apksigner" verify "$OUT/hokage-naruto-$VER.apk" >/dev/null
   check_pkg "$OUT/hokage-naruto-$VER.apk" assets
+  # J209 đối chứng âm: gói 1.0.7 đang cài THIẾU các tệp này ⇒ plist rỗng ⇒ đứng ở màn khởi động.
+  for d in $UI_RES_DIRS; do
+    unzip -Z1 "$OUT/hokage-naruto-$VER.apk" "assets/res/$d/*" | grep -q . || { echo "FAIL: gói thiếu assets/res/$d" >&2; exit 1; }
+  done
   rm -f "$tmp" "$WORK/apk.aligned.apk" "$OUT/hokage-naruto-$VER.apk.idsig"
   local badging; badging=$("$BT/aapt" dump badging "$OUT/hokage-naruto-$VER.apk" 2>/dev/null || true)
   printf '%s\n' "$badging" | grep -E "^package|^application-label:" || true
