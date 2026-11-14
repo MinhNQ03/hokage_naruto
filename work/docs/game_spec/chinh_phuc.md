@@ -152,7 +152,8 @@ Số liệu: `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/
   Không vàng (`coin = 0`), không `hero_exp`.
 - Mảnh nhẫn thuật → mở/nâng nhẫn thuật cho ninja; hồn ninja → triệu hồi / tiến giai ninja; trang bị → nhẫn.
 - Sao ghi vào `ChapterInfo["8"]` → mở càn quét ải đó (10 Thẻ Càn Quét 40010 hoặc 100 kim cương, VIP ≥ 5).
-- Sau mỗi trận: `CHAPTER_DIFFICULT_550x` +1 và `SPECIAL_CHAPTER_TIME_550x` = bây giờ → bắt đầu 10 phút hồi
+- (T229, người dùng 15/11: THUA không mất lượt và không bắt đầu hồi — chỉ trận THẮNG mới tính.)
+- Sau mỗi trận THẮNG: `CHAPTER_DIFFICULT_550x` +1 và `SPECIAL_CHAPTER_TIME_550x` = bây giờ → bắt đầu 10 phút hồi
   của **riêng đảo đó**.
 - Đẩy `SpInfo`, `updateBag`, `updateEquip`, điểm đỏ nhiệm vụ ngày (`MopupView.js:56-60`).
 
