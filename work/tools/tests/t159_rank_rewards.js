@@ -116,7 +116,7 @@ const DAY = 86400;
     ov0.body = ov0.body || {};   // chưa có route (bản cũ) ⇒ body null, vẫn phải in ra FAIL chứ không crash
     H.check("(1) trang admin đọc được 8 chế độ + types quà", ov0.status === 200 &&
       Array.isArray(ov0.body.modes) && ov0.body.modes.length === 8 &&
-      Array.isArray(ov0.body.types) && ov0.body.types.length === 3,
+      Array.isArray(ov0.body.types) && ov0.body.types.length === 5 && ov0.body.types.some((t) => t.type === 9) && ov0.body.types.some((t) => t.type === 11),
       "status=" + ov0.status + " " + JSON.stringify((ov0.body.modes || []).map((m) => m.key)));
     H.check("(1) mặc định: chưa chế độ nào bị sửa (custom rỗng) và CHƯA có dòng server_state 'rankRewards'",
       changed(ov0.body.custom).length === 0 && !(await stateRow()),

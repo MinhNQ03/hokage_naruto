@@ -78,6 +78,8 @@ function rrItemLine(it, k) {
   const type = Number(it.type) || 4;
   return '<div data-rr-item="' + k + '" style="margin:2px 0">' +
     '<select data-rr-type' + dis + ">" +
+    // T221: loại không có trong danh sách vẫn hiện ĐÚNG số của nó (không rơi về Vàng rồi lưu đè).
+    (RR.types.some((t) => t.type === type) ? "" : '<option value="' + type + '" selected>Loại ' + type + "</option>") +
     RR.types.map((t) => '<option value="' + t.type + '"' + (type === t.type ? " selected" : "") + ">" + esc(t.label) + "</option>").join("") +
     "</select> " +
     '<input data-rr-id value="' + esc(type === 1 ? (it.item_id || "") : "") + '"' + (type === 1 && can ? "" : " disabled") + ' placeholder="Gõ tên hoặc id…" style="width:110px"> ' +

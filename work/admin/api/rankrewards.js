@@ -25,12 +25,18 @@ const TYPES = [
   { type: 4, label: "Vàng", currency: true },
   { type: 5, label: "Kim cương", currency: true },
   { type: 1, label: "Vật phẩm", currency: false },
+  // T221: rương gốc Đấu trường/Guild chiến có Xu đấu trường (box 9), Lôi Đài có Xu Kage (box 11). Thiếu
+  // hai loại này ⇒ ô chọn rơi về "Vàng" và lưu đè thành vàng (người chơi nhận vàng thay xu).
+  { type: 9, label: "Xu đấu trường", currency: true },
+  { type: 11, label: "Xu Kage (Lôi Đài)", currency: true },
 ];
 const AMOUNT_MAX = 99999999;
 
 function rowText(r) {
   if (Number(r.type) === 4) return "Vàng +" + r.amount;
   if (Number(r.type) === 5) return "Kim cương +" + r.amount;
+  if (Number(r.type) === 9) return "Xu đấu trường +" + r.amount;
+  if (Number(r.type) === 11) return "Xu Kage +" + r.amount;
   return "Vật phẩm #" + r.item_id + (nameOf(r.item_id) ? " · " + nameOf(r.item_id) : "") + " ×" + r.amount;
 }
 
@@ -73,7 +79,7 @@ function readRows(list) {
     const items = Array.isArray(r && r.items) ? r.items : [];
     for (const it of items) {
       const type = Number(it && it.type), amount = Number(it && it.amount), itemId = Number(it && it.item_id) || 0;
-      if (TYPES.every((t) => t.type !== type)) throw httpError(400, "Loại quà không hợp lệ (Vàng / Kim cương / Vật phẩm)");
+      if (TYPES.every((t) => t.type !== type)) throw httpError(400, "Loại quà không hợp lệ (Vàng / Kim cương / Vật phẩm / Xu đấu trường / Xu Kage)");
       if (!(amount > 0) || amount > AMOUNT_MAX) throw httpError(400, "Số lượng quà phải trong 1…" + AMOUNT_MAX);
       if (type === 1 && !nameOf(itemId)) throw httpError(400, "Vật phẩm #" + itemId + " không có trong ConfigData");
       out.items.push({ type, item_id: type === 1 ? itemId : 0, amount });

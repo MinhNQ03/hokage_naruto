@@ -28,7 +28,9 @@ const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 // được trao bằng ActiveItem (zz_events.js ReadMessage → S.giveRewards(items, "active")). Admin chọn
 // quà theo ĐÚNG bảng của rương (BOXDROPTYPE) nên khi đi đường thư phải đổi số hiệu — chỉ 3 loại quà
 // trang sửa được (Vàng / Kim cương / Vật phẩm) nên bảng đổi rất nhỏ.
-const MAIL_TYPE = { 4: 3, 5: 4, 10: 8, 1: 1, 2: 2 };
+// T221: thêm Xu đấu trường (box 9 → active 6) và Xu Kage (box 11 → active 7), thể lực box 10 → active 5
+// (trước ghi 8 = điểm ninja — sai bảng, state.js:734-741). Thiếu 9 ⇒ thư đi active 9 = điểm BANG.
+const MAIL_TYPE = { 4: 3, 5: 4, 9: 6, 10: 5, 11: 7, 1: 1, 2: 2 };
 
 // 8 chế độ. `col` = cột thật sự được TRAO trong bảng nguồn; `levels` = bảng tách theo cấp
 // (`cs_arena_rank_box` / `cs_world_boss_rank_box` có cột `level`), `pointTable` = bảng thưởng ĐIỂM
