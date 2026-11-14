@@ -173,7 +173,9 @@ var ActivityItemRender = cc.Layer.extend({
                     award_scroll.setInnerContainerSize(cc.size(contentW, scroll_H));
                     award_box = award_scroll;
                 }
-                award_scroll.setPosition(intor.x, details_btn.y - 44);
+                // T222: GIỮ đúng -32 của bản gốc (cc.ScrollView anchor 0,0). T204 đổi -44 ⇒ cả hàng quà mọi
+                // hoạt động lệch xuống 12px, đè tiêu đề dòng dưới, mất số lượng (ảnh người dùng 14/11).
+                award_scroll.setPosition(intor.x, details_btn.y - 32);
                 this.addChild(award_scroll);
 
                 for(var i = 0; i < len; i++) {
