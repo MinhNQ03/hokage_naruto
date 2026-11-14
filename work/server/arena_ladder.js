@@ -363,11 +363,24 @@ function matchRanks(myRank, prev, rnd, count) {
     }
     return out;
   };
-  // Ưu tiên hạng CHƯA dùng ở lần NGAY TRƯỚC ⇒ danh sách mới khác lần trước (nút "Đổi"); dải hẹp
-  // (band ≤ want) thì xếp ít nhất MỘT hạng mới lên trước rồi tới hạng cũ bốc ngẫu nhiên.
-  const fresh = shuffle(band.filter((x) => !avoid.has(x)));
-  const reused = shuffle(band.filter((x) => avoid.has(x)));
-  return fresh.concat(reused).slice(0, want).sort((a, b) => a - b);
+  // Dải ≤ want ⇒ trả cả dải. Còn lại: bốc ngẫu nhiên đều `want` hạng từ CẢ dải (không ưu tiên hạng cũ/mới
+  // ⇒ không bị kẹt 2 bộ cố định). Điều kiện: nếu dải có hạng chưa thuộc `prev` thì kết quả phải có ÍT NHẤT
+  // 1 hạng như vậy ⇒ bấm "Đổi" luôn ra ít nhất một hạng mới. Bốc lại tối đa 30 lần; hết lượt thì thay 1
+  // phần tử bằng một hạng chưa thuộc `prev` ngẫu nhiên.
+  if (band.length <= want) return band.slice().sort((a, b) => a - b);
+  const hasFresh = band.some((x) => !avoid.has(x));
+  let pick = null;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const cand = shuffle(band).slice(0, want);
+    if (!hasFresh || cand.some((x) => !avoid.has(x))) { pick = cand; break; }
+  }
+  if (!pick) {
+    pick = shuffle(band).slice(0, want);
+    const fresh = band.filter((x) => !avoid.has(x));
+    const pos = Math.floor(rand() * pick.length);
+    pick[pos] = fresh[Math.floor(rand() * fresh.length)];
+  }
+  return pick.sort((a, b) => a - b);
 }
 
 // T64 (bug T63): hạng để đổi chỗ khi chốt trận THẮNG — ĐÚNG người đã đánh (receipt.foe.fighter_id), theo hạng HIỆN TẠI

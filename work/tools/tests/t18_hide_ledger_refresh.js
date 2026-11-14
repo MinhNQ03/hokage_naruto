@@ -203,9 +203,9 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
         if (got.some((l) => l.some((x) => !(x >= 1 && x < r)))) bad.push("có hạng KHÔNG cao hơn mình");
         if (identicalPair(got)) bad.push("có lần Đổi ra y nguyên lần trước");
         const avg = changedAvg(got);
-        if (avg < (2 / 3) * count) bad.push("trung bình chỉ đổi " + avg.toFixed(2) + "/" + count);
+        if (avg < 1) bad.push("trung bình chỉ đổi " + avg.toFixed(2) + "/" + count);
         H.check("B9 count " + count + " hạng " + r + ": 20 lần Đổi liên tiếp lần nào cũng KHÁC lần trước, "
-          + "trung bình đổi >= 2/3 số đối thủ, mọi hạng nhỏ hơn " + r,
+          + "mỗi lần Đổi có >= 1 hạng mới (luật J-mới: bốc đều cả dải), mọi hạng nhỏ hơn " + r,
           bad.length === 0, bad.length ? bad.join("; ") + " " + JSON.stringify(got.slice(0, 4)) : "avg đổi " + avg.toFixed(2) + "/" + count);
 
         // Đối chứng âm: phép kiểm B9 PHẢI FAIL với công thức cũ. Ở count 3 công thức cũ vẫn đổi được
@@ -213,7 +213,7 @@ const oldFoeRanks = (r) => [r - 1, r - 2, r - 3].filter((x) => x >= 1);
         // hơn mức tối thiểu `want*4` mà đề bài chốt ⇒ không đủ chỗ bốc.
         const old = runs(oldMatch, r, count, 1000 + r * 7 + count);
         const oldBand = Math.min(r - 1, 5 * Math.max(1, Math.round(r / 25)));
-        const oldBad = identicalPair(old) || changedAvg(old) < (2 / 3) * count
+        const oldBad = identicalPair(old) || changedAvg(old) < 1
           || old.some((l) => l.length !== count) || oldBand < count * 4;
         H.check("B10 ĐỐI CHỨNG ÂM hạng " + r + " count " + count + ": công thức CŨ vi phạm phép kiểm B9",
           oldBad, "avg đổi " + changedAvg(old).toFixed(2) + "/" + count + " · dải cũ " + oldBand + " hạng (tối thiểu "
