@@ -105,7 +105,7 @@ const LV_STEP = [35, 60, 85, 140, 240, 270];
 const beastIdx = (t) => ((t - 1) % 5) + 1;
 function bossDef(tier, opt) {
   const base = Number(opt.def !== undefined ? opt.def : TUNE.get('guild_boss.boss_def')) || 0;
-  const step = Number(TUNE.get('guild_boss.boss_def_step')) || 0;
+  const step = Number(opt.step !== undefined ? opt.step : TUNE.get('guild_boss.boss_def_step')) || 0;
   return Math.round(base * Math.pow(1 + step, Math.max(0, tier - 1)));
 }
 function bossTeam(tier, opt) {
@@ -167,7 +167,7 @@ function table(calib) {
 
 // ---- CLI ------------------------------------------------------------------------------------
 function parseArgs(argv) {
-  const o = { rungs: LADDER.map((r) => r.n), tiers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], seeds: 3, def: undefined };
+  const o = { rungs: LADDER.map((r) => r.n), tiers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], seeds: 3, def: undefined, step: undefined };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--write') o.write = true;
@@ -175,13 +175,15 @@ function parseArgs(argv) {
     else if (a === '--seeds') o.seeds = Number(argv[++i]);
     else if (a === '--rungs') o.rungs = String(argv[++i]).split(',').map(Number);
     else if (a === '--tiers') o.tiers = String(argv[++i]).split(',').map(Number);
+    else if (a === '--step') o.step = Number(argv[++i]);
   }
   return o;
 }
 
 async function main() {
   const opt = parseArgs(process.argv.slice(2));
-  const out = { at: new Date().toISOString().slice(0, 10), def: opt.def, def_step: TUNE.get('guild_boss.boss_def_step'),
+  const out = { at: new Date().toISOString().slice(0, 10), def: opt.def,
+    def_step: Number(opt.step !== undefined ? opt.step : TUNE.get('guild_boss.boss_def_step')) || 0,
     hp: { base: TUNE.get('guild_boss.hp_base'), mul: TUNE.get('guild_boss.hp_mul'), mul_after9: TUNE.get('guild_boss.hp_mul_after9') },
     ladder: LADDER, dmg: {}, defOf: {} };
   for (const tier of opt.tiers) out.defOf[tier] = bossDef(tier, opt);

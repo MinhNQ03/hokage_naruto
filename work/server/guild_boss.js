@@ -390,7 +390,12 @@ function killMsOf(b) {
   const ms = best ? Number(best.ms) : null;
   return Number.isFinite(ms) && ms >= 0 ? Math.floor(ms) : null;
 }
-const msAsc = (a, b) => (a === null ? 1 : (b === null ? -1 : a - b));   // chưa có thời gian ⇒ cuối bảng
+const msAsc = (a, b) => (a === null ? 1 : (b === null ? -1 : a - b));
+
+// J195 — thứ tự xếp hạng guild (scope 1): bậc cao nhất ↓, sát thương TUẦN ↓, thời gian hạ bậc cao nhất ↑
+// (nhanh hơn xếp trên), cuối cùng id ↑. Tách hàm để test gọi thẳng (t183).
+const cmpRank = (x, y) => y.boss.tier - x.boss.tier || y.boss.dealt - x.boss.dealt
+  || msAsc(killMsOf(x.boss), killMsOf(y.boss)) || x.id - y.id;   // chưa có thời gian ⇒ cuối bảng
 function rank(params) {
   const scope = Number((params || [])[0]) === 1 ? 1 : 0;
   const gt = gate();
@@ -411,7 +416,7 @@ function rank(params) {
   }
   const all = Object.values(G.bag().guilds).filter((x) => x.boss && x.boss.tierDmg && x.boss.week === b.week && x.boss.dealt > 0)
     // J195 — thứ tự: bậc cao nhất ↓, sát thương TUẦN ↓, thời gian hạ bậc cao nhất ↑ (nhanh hơn xếp trên), id ↑.
-    .sort((x, y) => y.boss.tier - x.boss.tier || y.boss.dealt - x.boss.dealt || msAsc(killMsOf(x.boss), killMsOf(y.boss)) || x.id - y.id);
+    .sort(cmpRank);
   const list = all.map((x, i) => ({ rank: i + 1, group_id: x.id, group_name: x.name, icon: x.icon, level: x.level,
     tier: x.boss.tier, name: nameOf(x.boss.tier), damage: x.boss.dealt, damage_week: x.boss.dealt,
     kill_ms: killMsOf(x.boss), hp: x.boss.hp, hp_max: x.boss.hpMax }));
@@ -479,5 +484,5 @@ async function dueMail(state, nowSecArg) {
 
 module.exports = {
   info, rally, startFight, applyFight, rank, rewardsView, dueMail,
-  nameOf, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED,
+  nameOf, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
 };
