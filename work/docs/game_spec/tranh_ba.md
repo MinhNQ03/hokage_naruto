@@ -253,32 +253,33 @@ Thêm 2 độ khó sau "Tra tấn" (3): **4 = Địa Ngục**, **5 = Ác Mộng*
 ### Đổi Mật Quyển
 - `work/deploy/events/apple_exchange.json` (kind 130, types 15 — kind 130 là dòng placeholder
   `Soul Exchange;Đang cập nhật` trong `events.json`): Hồn Boruto 21000 / Hồn Isshiki 21040 = **10 Mật Quyển
-  → 10 hồn** (**15 lượt**/chu kỳ); Hồn Baryon Naruto 21060 = **15 Mật Quyển → 10 hồn** (**10 lượt**);
-  Rương Nhẫn cụ huyền thoại 11030 = 15 Mật Quyển ×1 (**4 lượt**). Giá và số hồn J198 (người dùng 14/11):
-  cần **610 hồn** cho 1 nhân vật tới Thức Tỉnh 1 (`hero_quality_up.need_soul`: q10=100, q11 (Lục Đạo)=200,
-  q12 (Thức Tỉnh, type 2)=300, cộng 10 hồn triệu hồi — `docs/game_spec/nhiem_vu.md:24`), trao 1 hồn/lượt thì
-  cần 610 lượt đổi; trao 10 hồn/lượt còn 61 lượt ⇒ d4 VIP0 (15 MQ/ngày) ~41 ngày. Trần tuần khai theo
-  nhịp rơi mới: 15 lượt = 150 MQ/tuần cho Boruto/Isshiki, 10 lượt = 150 MQ/tuần cho Baryon.
+  → 10 hồn** (**25 lượt**/chu kỳ); Hồn Baryon Naruto 21060 = **15 Mật Quyển → 10 hồn** (**20 lượt**);
+  Rương Nhẫn cụ huyền thoại 11030 = 15 Mật Quyển ×1 (**4 lượt**). Giá J198 (người dùng 14/11): mỗi lượt
+  trao 10 hồn. **14/11 (người dùng xác nhận): TT1 = phẩm 13** (client `Hero.js:1078` `QUALITY_AWAKENONE = 13`),
+  tổng **1500 hồn** tới TT1 = 900 tới Kage+3/Cửu Vĩ + 100 Lục Đạo + 200 LĐ1 + 300 TT1 (không phải 610, không phải 1010).
+  Trần tuần: Boruto/Isshiki 25 lượt = 250 hồn/tuần; Baryon 20 lượt = 200 hồn/tuần.
 - Chữ luật: `server/rule_vars.js` `build()` trả `ninja_apple_d3/d4/d5` (đọc đúng tunable) để chữ luật
   thay `{ninja_apple_d3}`… nếu cần. Luật Tranh Bá hiện KHÔNG nêu con số Mật Quyển (chữ `RuleView_09`
   chỉ nói "ải 5/10/15 có Mật Quyển") nên chưa cần OVERRIDE ở `client/src/mainCtrl/RuleText.js`.
 
-**Số ngày tới Thức Tỉnh 1** (đủ hồn để lên q12 = Thức Tỉnh; 1 lượt/ngày, 3 đợt 5/10/15; ĐÃ tính trần
-đổi/tuần; chưa tính Giờ Vàng Chủ nhật và +1 lượt của VIP ≥ 10). Hồn cần: **610** Boruto/Isshiki (61 lượt ×10
-hồn = 610 MQ) và **915** Baryon Naruto (92 lượt ×10 hồn = 1380 MQ):
+**Số ngày tới Thức Tỉnh 1** (14/11, người dùng xác nhận: TT1 = phẩm 13 ⇒ **1500 hồn** tổng; 1 lượt đổi = 10 hồn).
+Mật Quyển/ngày = 3 đợt (5/10/15) × số MQ mỗi đợt (d3 1, d4 11, d5 14 — `ninja_hard.d*_apple`); VIP9 ×2.
+Hồn cần: **1500** Boruto/Isshiki = 150 lượt × 10 MQ = 1500 MQ; **1500** Baryon Naruto = 150 lượt × 15 MQ = 2250 MQ.
+Số ngày = max(theo MQ/ngày, sàn trần tuần). Sàn: Boruto/Isshiki 1500/250 hồn/tuần × 7 ≈ **42 ngày**; Baryon
+1500/200 hồn/tuần × 7 ≈ **53 ngày**. Chưa tính Giờ Vàng Chủ nhật và +1 lượt của VIP ≥ 10:
 
-| Độ khó | MQ/ngày VIP0 | VIP9 | Boruto/Isshiki 610 hồn VIP0 | VIP9 | Baryon 915 hồn VIP0 | VIP9 |
+| Độ khó | MQ/ngày VIP0 | VIP9 | Boruto/Isshiki 1500 hồn VIP0 | VIP9 | Baryon 1500 hồn (2250 MQ) VIP0 | VIP9 |
 |---|---|---|---|---|---|---|
-| d3 Tra tấn (J199: 1/đợt) | 3 | 6 | 204 ngày | 102 ngày | 460 ngày | 230 ngày |
-| d4 Địa Ngục | 15 | 30 | **41 ngày** | 29 ngày | 92 ngày | 65 ngày |
-| d5 Ác Mộng | 21 | 42 | 30 ngày | 29 ngày | 66 ngày | 65 ngày |
+| d3 Tra tấn (J199: 1/đợt) | 3 | 6 | 500 ngày | 250 ngày | 750 ngày | 375 ngày |
+| d4 Địa Ngục (11/đợt) | 33 | 66 | **45 ngày** | 42 ngày (sàn) | 68 ngày | 53 ngày (sàn) |
+| d5 Ác Mộng (14/đợt) | 42 | 84 | 42 ngày (sàn; 36 theo MQ) | 42 ngày (sàn) | 54 ngày | 53 ngày (sàn) |
 
-Trần tuần là **sàn**: Boruto/Isshiki 15 lượt = 150 MQ/tuần ⇒ tối thiểu 610/150 ≈ **29 ngày**; Baryon 10 lượt
-= 150 MQ/tuần ⇒ tối thiểu 1380/150 ≈ **65 ngày** (d4 VIP9, d5 VIP0/VIP9 đã chạm sàn này).
+Trần tuần là **sàn**: Boruto/Isshiki 25 lượt = 250 hồn/tuần ⇒ 1500/250 = 6 tuần = **42 ngày**; Baryon 20 lượt =
+200 hồn/tuần ⇒ 1500/200 = 7,5 tuần ≈ **53 ngày**. d4 VIP0 Boruto ≈ 45 ngày là mốc giữ của người chơi thường (Tranh Bá d4).
 
 ### Tunable mới (`work/server/tunables.js`)
 `ninja_hard.d4_lv=40`, `d4_q=2` (J201; J199 là 5/1), `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
-`d3_apple=1` (J199; 0 = tắt rơi ở d3), `d4_apple=5`, `d5_apple=7` (J198 23/11), `vip10_extra=1`,
+`d3_apple=1` (J199; 0 = tắt rơi ở d3), `d4_apple=11`, `d5_apple=14` (14/11; trước 5/7 J198 23/11, 8/10 cùng ngày), `vip10_extra=1`,
 `d4_ratio_start=0.30`/`d4_ratio_end=0.58` (J200/J201 — §Độ khó theo lực chiến) và
 `d5_power_start=52000`/`d5_power_end=88000` (J201 — mốc CỐ ĐỊNH, `d5_ratio_*` đã XOÁ). Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
 `NINJA_APPLE_WAVES`, không phải tunable, vì `server_tunables.value` là `numeric`
@@ -382,18 +383,18 @@ của đội boss), và P hiển thị chỉ dùng để GIẢI THÍCH vì sao n
 ### Mốc ↔ P: đo bằng đội THẬT rồi nâng bằng hệ thống thật (`work/tools/sim/real_milestones.js`)
 P = `playerNinjaPower` (đúng công thức client `Hero.getPower`, đã gồm trang bị/ngọc/bí kíp); "chỉ số thật"
 = `state.heroPower` (chỉ số engine dùng khi đánh). Đội CHIẾU = đội mạnh nhất thật (34 ninja, phẩm 7) nâng
-lên cấp 270 rồi mở các mốc tiến hoá thật (Lục Đạo 1 = phẩm 11, Thức Tỉnh 1 = phẩm 12) + đá/trang bị
+lên cấp 270 rồi mở các mốc tiến hoá thật (Lục Đạo 1 = phẩm 11, Thức Tỉnh 1 = phẩm 13 — 14/11; bảng đo bên dưới chạy ở phẩm 12, CHƯA đo lại) + đá/trang bị
 21701–21705 + bí kíp đỏ 30601–30606 lv20 + ngọc 40110/40210/40310 lv10:
 
 | Mốc | cấp | phẩm | P (hiển thị) | chỉ số thật |
 |---|---|---|---|---|
 | Đội mạnh nhất THẬT hiện tại (P1) | 150.969 | — | 150.969 | 18.535 |
 | Lục Đạo 1 (phẩm 11) | 270 | 11 | 49.845 | 49.757 |
-| Thức Tỉnh 1 (phẩm 12) | 270 | 12 | 54.295 | 54.207 |
-| Thức Tỉnh 1 + đá + trang bị + bí kíp đỏ | 270 | 12 | 766.325 | 56.647 |
+| Thức Tỉnh 1 (phẩm 12, đo cũ) | 270 | 12 | 54.295 | 54.207 |
+| Thức Tỉnh 1 + đá + trang bị + bí kíp đỏ (phẩm 12, đo cũ) | 270 | 12 | 766.325 | 56.647 |
 
 Đọc bảng: **P hiển thị bị bí kíp/ngọc/trang bị thổi phồng** (766.325 so với 56.647 chỉ số thật). Mốc d5
-đợt 1 = **52.000** tương đương "phẩm 12 (Thức Tỉnh 1) + đồ cơ bản"; đợt 15 = **88.000** nằm TRÊN chỉ số
+đợt 1 = **52.000** tương đương "phẩm 12 (Thức Tỉnh 1 cũ) + đồ cơ bản"; đợt 15 = **88.000** nằm TRÊN chỉ số
 thật của mọi đội CHIẾU ⇒ đợt 15 chỉ thắng được nhờ đúng bộ đá + trang bị + bí kíp đỏ + ngọc (đo thực tế ở
 §Bảng đo J201 bên dưới: đội CHIẾU full thắng d5 đợt 15, đội phẩm 11/12 không đồ thắng 0%).
 
