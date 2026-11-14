@@ -49,7 +49,31 @@ Sau: q13 TB 41 % (thay Kisame 60, Oro 63, Sui 60 ≈ Zabuza-Sui 63), q12 40 %; q
 Ô Iruka/Itachi (hồi máu / khống chế) không ai thay được, kể cả Zabuza (20 %).
 Công cụ đo: scratchpad nar.py (đội thế chỗ) — nên đưa vào tools/balance nếu dùng lại.
 
+### Bản vá 3 — 14/11/2026 (J205) — Naruto thường + Hokage Kakashi + Killer Bee
+Yêu cầu: Naruto 10020 ulti ở Thức Tỉnh 1 thành sát thương theo %; Ảnh Phân Thân kết liễu địch dưới 5 % máu ở VQ1;
+Kakashi 10750 ulti ở Thức Tỉnh 1 theo %; Killer Bee 10170 buff nhẹ để không rơi khỏi meta.
+Mốc phẩm: **Thức Tỉnh 1 = phẩm 12** (`docs/game_spec/tranh_ba.md:385` + `hero_quality_up` q12 `type 2` "觉醒+1", 300 hồn);
+câu "ld1 (q12) / tt1 (q13)" ở bản vá 2 lệch 1 bậc. Ulti là ô `quality` 1 (`category` 1): 10020 dùng 30026 từ q12,
+10750 dùng 30751 từ q12 ⇒ đổi chính hàng đó là đúng mốc, không đụng phẩm thấp.
+Cơ chế %: dùng đúng Madara 6P 30701 (`var_1_type` 1 = hệ số nhân công 1,11 +1 %/cấp), không thêm hiệu ứng mới.
+Kết liễu: SKILLEFFECT **49 KILL** (`ConfigSkill.js:107`), engine `BattleActionGenerater.countSkillEffectByAction`:
+`per = target.hp / hp tối đa` (chia 2 với `TROOP_TAIL`) rồi `per <= effval ⇒ setHp(0)`.
+- 30026 Ulti Naruto+: `var_1_type` 0→1 (400+19/cấp → 1,11+0,01/cấp), giữ `var_1_effect` 2.
+- 30023 Ảnh Phân Thân+: thêm `var_2_effect` 49, ngưỡng `var_2_base` 0,05 (5 % máu).
+- 30751 Kamui+ (Kakashi): `var_1_type` 0→1 (315+15/cấp → 1,11+0,01/cấp).
+- 30171 Heddobatto+ (Bee): `var_2_effect` 65 (STUN_EXT, không bị bị động giải) + `time` 3000.
+**VQ1 chưa xác định**: không có nguồn nào (ConfigData, `hero_quality_up`, `Hero.QUALITY_NAME` dừng ở q12 = "Lục Đạo+1",
+docs, gboss_calib.js) ⇒ kết liễu bám vào Ảnh Phân Thân+ 30023 = mốc phẩm 14; cần người dùng chốt VQ1 là phẩm nào.
+Đo (n=40, profile top): vòng 12 tướng mạnh — Naruto 7,5→7,7 %, Kakashi 13,9→14,1 %, Bee 0→0 %; 5v5 (thay 6P Naruto
+trong đội 10820+10830+11020+10970) — Naruto 37,5 %, Kakashi 57,5 %, Bee 37,5 %, **không đổi** sau vá.
+Giới hạn đo: sim **không kích hoạt ulti** (nhân 5 sát thương ulti 6P Naruto 30811 ⇒ kết quả y hệt: avgRounds 2600,45,
+hp còn lại 1,3/46,48) nên 3 thay đổi trên không đo được bằng sim; 1v1 còn bỏ sót tướng cận chiến (Rock Lee 10070 = 0,4 %).
+Bee: đòn 30173 Raidenken+ chỉ 40+2/cấp (bạn cùng bậc 315+15) — nghi lệch chỉ số, đã đo thử 320/16 trong 5v5: 27,5 %
+(không tăng) nên CHƯA sửa, ghi lại để theo dõi.
+
 ## CẦN LÀM (người dùng 12/11: "note lại tinh chỉnh cân bằng sau")
+- Sim 1v1/5v5 KHÔNG kích hoạt ulti và bỏ sót tướng cận chiến ⇒ không dùng sim để nghiệm thu thay đổi ulti (J205).
+- **VQ1** (mốc phẩm) chưa có nguồn — hỏi người dùng trước khi gắn hiệu ứng theo VQ.
 - Buff **Momoshiki (26 %), Indra (19 %), 6P Naruto (12.5 %), Kaguya (2.7 %)** — tụt thêm sau bản vá 1 vì
   Minato/Sasuke giờ thắng họ gần 100 %. Cùng cách: kiểm STUN thường vs STUN_EXT, start_rnd, đòn lệch chỉ số.
 - Cân nhắc hạ nhẹ **Kashin (94 %)** và **Hokage Naruto (91 %)** — vượt hẳn mọi tướng (hỏi người dùng trước khi nerf).
