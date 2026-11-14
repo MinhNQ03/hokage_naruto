@@ -13,7 +13,7 @@
 var LbReward = {
     CFG: {
         f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [101, 119], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
-        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "item_902.png", hole: [112, 104], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
+        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 4, dt: 0.14, alias: "item_902.png", hole: [114, 102], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
         h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
         h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
         h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
@@ -72,6 +72,32 @@ var LbReward = {
             if (f && f._lbCfg) { if (this._lbMini) { this._lbMini = false; LbReward._halt(this); this._lbCfg = null; } LbReward._tag(this, f._lbCfg); }
             else if (this._lbCfg && !(f && f._lbAnim)) LbReward._untag(this);
         };
+        // T189 — JSB (iPhone/Android): new cc.Sprite("#name") / initWithSpriteFrame* / cc.Sprite.create* đi thẳng C++, KHÔNG qua
+        // setSpriteFrame JS ⇒ không gắn cfg ⇒ đứng im (đã tái hiện trên Waydroid). Bọc thêm các cửa tạo, nhận theo TÊN alias.
+        var by = LbReward._byAlias = {}, k;
+        for (k in LbReward.CFG) by[LbReward.CFG[k].alias] = LbReward.CFG[k];
+        var P = cc.Sprite.prototype, names = ["_ctor", "ctor", "initWithSpriteFrameName", "initWithSpriteFrame", "init"], i;
+        var wrapI = function (key) {
+            var o = P[key];
+            if (typeof o !== "function") return;
+            P[key] = function (a) { var r = o.apply(this, arguments); if (a !== undefined && a !== null && typeof a !== "number") LbReward._auto(this, a); return r; };
+        };
+        for (i = 0; i < names.length; i++) wrapI(names[i]);
+        var cn = ["create", "createWithSpriteFrameName", "createWithSpriteFrame"];
+        var wrapC = function (key) {
+            var o = cc.Sprite[key];
+            if (typeof o !== "function") return;
+            cc.Sprite[key] = function (a) { var r = o.apply(this, arguments); if (r && a !== undefined && a !== null) LbReward._auto(r, a); return r; };
+        };
+        for (i = 0; i < cn.length; i++) wrapC(cn[i]);
+    },
+
+    // Nhận alias theo tên frame ("#head_9001.jpg" / "head_9001.jpg") hoặc đối tượng frame có _lbCfg ⇒ gắn cfg (không dựa thuộc tính JS native).
+    _auto: function (sp, a) {
+        var c = null;
+        if (typeof a === "string") { if (a.charAt(0) === "#") a = a.substr(1); c = LbReward._byAlias[a]; }
+        else if (a._lbCfg) c = a._lbCfg;
+        if (c && c.ready && sp.isRunning) LbReward._tag(sp, c);
     },
 
     _tag: function (sp, c) {
@@ -141,6 +167,7 @@ var LbReward = {
             if (!c || !sp.isRunning()) return;
             if (c.kind === "head") { if (sp._lbWantGlow && !sp._lbGlow) LbReward._glow(sp); return; }
             if (!c.miniAnim || sp._lbMini) return;
+            for (var pn = sp; pn; pn = pn.parent) if (pn._lbFull) return;   // T189: ô Đổi khung/xem khung luôn là bản ĐẦY ĐỦ, không MINI
             if (LbReward._fits(sp, LbReward._box(sp))) return;
             sp._lbMini = true;
             var par = sp.parent, isItem = par instanceof cc.MenuItem && sp.anchorX === 0 && sp.anchorY === 0;

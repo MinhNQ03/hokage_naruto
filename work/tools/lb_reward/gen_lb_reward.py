@@ -106,13 +106,14 @@ for i in range(9):
 def tile(c, k):
     y0 = int(round(k * 1023 / 4.0)); y1 = int(round((k + 1) * 1023 / 4.0))
     return big.crop((c * 512, y0, (c + 1) * 512, y1))
-ring_src = [tile(c, k) for k in (0, 1) for c in range(3)]
+# T189: khung 902 lấy từ top_server_frame_only.gif (410x255, 4 khung 140 ms, đã có alpha sạch) — KHÔNG cắt từ tấm ghép nữa
+ring_src = gif_frames('top_server_frame_only.gif')
 itachi_src = [tile(c, k) for k in (2, 3) for c in range(3)]
 
 def tight(im):
     return im.crop(im.split()[3].point(lambda v: 255 if v > 20 else 0).getbbox())
 
-# Khung TOP SERVER: 6 trạng thái, cùng tỉ lệ, canh theo tâm lỗ rồi đệm cùng cỡ ⇒ không giật
+# Khung TOP SERVER: 4 trạng thái (T189), cùng tỉ lệ, canh theo tâm lỗ rồi đệm cùng cỡ ⇒ không giật
 ring_t = [tight(t) for t in ring_src]
 hws = [hole_wh(t, 120) for t in ring_t]
 rs = max((AV + MARGIN) / float(min(h[0] for h in hws)), (AV + MARGIN) / float(min(h[1] for h in hws)))

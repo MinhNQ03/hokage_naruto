@@ -110,7 +110,8 @@ var SelectFrameView = BaseLayer.extend({
     // 头像框
     addFrame: function (config, isLock) {
         var bg = new ccui.Layout();
-        bg.setContentSize(510, 140);
+        var dyn = (config.id == 901 || config.id == 902);   // T189: khung động quà BXH — ô cao hơn, khung ĐẦY ĐỦ cỡ ngang khung thường
+        bg.setContentSize(510, dyn ? 190 : 140);
 
         var texture = "#item_" + config.icon_id + ".png";
         var frame;
@@ -120,13 +121,15 @@ var SelectFrameView = BaseLayer.extend({
             frame = NumUnit.initButtonUI(texture, texture, this.onSelect, this);
         frame.setPosition(170, bg.height / 2);
         frame.tag = config.id;
-        frame.setScale(config.id==901?0.45:(config.id==902?0.34:0.8));   // T187: khung động đầy đủ (248x296 / 387x196) vừa hàng 140, nhãn ở x+90
+        frame.setScale(config.id==901?0.6:(config.id==902?0.65:0.8));   // T187: khung động đầy đủ (248x296 / 387x196) vừa hàng 140, nhãn ở x+90
         frame._lbFull = true;                                           // ô chọn khung: luôn xem bản đầy đủ
         bg.addChild(frame);
-        NumUnit.initLabel(frame.x + 90, frame.y, bg, Cache.languageConfig.SelectFrame, config.name, gameColor.gold, null,0,0,0);
+        var nameLb = NumUnit.initLabel(frame.x + 90, frame.y, bg, Cache.languageConfig.SelectFrame, config.name, gameColor.gold, null,0,0,0);
+        if(dyn && nameLb && nameLb.width > 240) nameLb.setScale(240 / nameLb.width);   // T189: cùng x/cỡ như khung thường; tên dài quá thì tự thu, không ra mép
 
         if(isLock) {
-            NumUnit.initImage(frame.x + 45, frame.y - 35, resPlist.icon_lock, bg, 1);
+            if(dyn) NumUnit.initImage(frame.x + frame.width * frame.scaleX * 0.5 - 10, frame.y - frame.height * frame.scaleY * 0.5 + 22, resPlist.icon_lock, bg, 1);
+            else NumUnit.initImage(frame.x + 45, frame.y - 35, resPlist.icon_lock, bg, 1);
         }
 
         this._listView.pushBackCustomItem(bg);
