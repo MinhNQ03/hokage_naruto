@@ -281,7 +281,8 @@ for u in ninja-game.service ninja-admin.service ninja-backup.service ninja-backu
   fi
 done
 run systemctl daemon-reload
-run systemctl enable ninja-game.service ninja-admin.service ninja-backup.timer ninja-purge.timer
+run systemctl enable ninja-game.service ninja-admin.service
+run systemctl enable --now ninja-backup.timer ninja-purge.timer   # enable không --now ⇒ timer chỉ chạy sau reboot (14/11)
 
 # ---------------------------------------------------------------- 9. swap
 step "9/12 Swap (nếu chưa có)"

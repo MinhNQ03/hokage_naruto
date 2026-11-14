@@ -96,7 +96,7 @@ for u in ninja-game.service ninja-admin.service ninja-purge.service ninja-purge.
   fi
 done
 run systemctl daemon-reload
-run systemctl enable --now ninja-purge.timer
+run systemctl enable --now ninja-purge.timer ninja-backup.timer   # 14/11: thiếu backup.timer ⇒ không sao lưu từ 02/11
 
 # ---------------------------------------------------------------- 5. restart chờ ghi xong
 step "5/7 Dừng game (chờ ghi xong) rồi khởi động lại"
