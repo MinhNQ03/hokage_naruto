@@ -269,6 +269,43 @@ var Hero = cc.Class.extend({
         this.installAwakenSkill();
         this.initReplaceSkill(data);
         this.initTFSkill(data);
+        this.applyQualityGate();
+    },
+
+    /**
+     * J206: quality_gate trong balance_patch.json — hàng kỹ năng có số vá (% sát thương, kết liễu...)
+     * CHỈ dùng số vá khi tướng ĐẠT phẩm `min_q`; dưới mốc thì dùng lại các trường `below` (số cố định
+     * gốc). Mốc phẩm bám dữ liệu (hero_quality_up: q12 thay ô 1 = ulti 30026/30751, q14 thay ô 3 =
+     * 30023), KHÔNG if theo id tướng. Bản sao config chỉ thuộc tướng này, Config.skill dùng chung
+     * không bị sửa; nâng phẩm giữa phiên thì trả lại hàng đã vá.
+     */
+    applyQualityGate: function() {
+        var gate = (typeof BALANCE_PATCH !== "undefined" && BALANCE_PATCH) ? BALANCE_PATCH.quality_gate : null;
+        if (!gate) return;
+        var q = (this.quality && this.quality.quality) ? this.quality.quality : 0;
+        for (var i = 0; i < this._skills.length; i++) {
+            var sk = this._skills[i];
+            if (!sk || !sk.config) continue;
+            var base = sk.config.gateBase || sk.config;
+            var g = gate[String(base.id)];
+            if (!g || !g.below) continue;
+            if (q >= (g.min_q || 0)) {
+                if (base !== sk.config) sk.config = base;
+                continue;
+            }
+            var cfg = Object.create(base);
+            cfg.discryptObj = null;
+            cfg.ispushtoCache = false;
+            cfg.gateBase = base;
+            for (var k in g.below) {
+                if (!Object.prototype.hasOwnProperty.call(g.below, k)) continue;
+                // Cột trong cfgEncryiptCols lưu giá trị ĐÃ MÃ HOÁ (zip_deflate) — phải ghi qua
+                // setValByKey thì getValByKey mới giải ra đúng số; ghi thẳng sẽ ra -1/null.
+                if (typeof cfg.setValByKey === "function") cfg.setValByKey(k, g.below[k]);
+                else cfg[k] = g.below[k];
+            }
+            sk.config = cfg;
+        }
     },
 
     installAwakenSkill: function() {
@@ -608,6 +645,7 @@ var Hero = cc.Class.extend({
 
         this.initReplaceSkill(data)
         this.initTFSkill(data);
+        this.applyQualityGate();
     },
 
     updateNinjaTool: function(data) {

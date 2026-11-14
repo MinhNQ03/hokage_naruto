@@ -38,6 +38,21 @@ function expectedBlock(patch) {
   return BEGIN + '\nvar BALANCE_PATCH = ' + JSON.stringify(patch, null, 4) + ';\n' + END;
 }
 
+// J206: quality_gate (mốc phẩm cho số vá) — kiểm NGAY tại nguồn để gõ sai id/mốc không âm thầm
+// thành no-op. Gate chỉ có nghĩa khi id đó CÓ trong patch.skill (số vá) và có `below` (số gốc).
+function validatePatch(patch) {
+  const gate = patch.quality_gate;
+  if (!gate) return;
+  for (const id of Object.keys(gate)) {
+    const g = gate[id];
+    if (!patch.skill || !patch.skill[id]) throw new Error('quality_gate ' + id + ': không có trong patch.skill');
+    if (!(Number.isInteger(g.min_q) && g.min_q > 0)) throw new Error('quality_gate ' + id + ': min_q phải là số nguyên > 0');
+    if (!g.below || typeof g.below !== 'object' || !Object.keys(g.below).length) {
+      throw new Error('quality_gate ' + id + ': thiếu below (trường dùng lại dưới mốc)');
+    }
+  }
+}
+
 function currentBlock(txt, file) {
   const i = txt.indexOf(BEGIN), j = txt.indexOf(END);
   if (i < 0 || j < 0 || j < i) throw new Error(file + ': thiếu dấu ' + BEGIN + ' / ' + END);
@@ -47,6 +62,7 @@ function currentBlock(txt, file) {
 function main() {
   const check = process.argv.indexOf('--check') >= 0;
   const patch = JSON.parse(fs.readFileSync(PATCH_FILE, 'utf8'));
+  validatePatch(patch);
   const want = expectedBlock(patch);
   let bad = 0;
   for (const file of TARGETS) {

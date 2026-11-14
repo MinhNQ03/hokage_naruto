@@ -71,6 +71,21 @@ hp còn lại 1,3/46,48) nên 3 thay đổi trên không đo được bằng sim
 Bee: đòn 30173 Raidenken+ chỉ 40+2/cấp (bạn cùng bậc 315+15) — nghi lệch chỉ số, đã đo thử 320/16 trong 5v5: 27,5 %
 (không tăng) nên CHƯA sửa, ghi lại để theo dõi.
 
+### Bản vá 4 — 14/11/2026 (J206) — mốc phẩm cho số vá 3 (KHÔNG đổi con số)
+Yêu cầu: số vá 3 chỉ có hiệu lực đúng mốc phẩm, phẩm thấp giữ nguyên gốc, và cơ chế phải bằng DỮ LIỆU.
+Mốc lấy từ chính dữ liệu đổi ô kỹ năng (`Hero.initReplaceSkill`: `k < this.quality.quality`), không tự đặt:
+hàng `hero_quality_up` q12 "觉醒+1" (Thức Tỉnh) ⇒ 30026/30751 vào ô 1 khi **phẩm ≥ 13**; hàng q14
+"超觉醒+1" (VQ1) ⇒ 30023 vào ô 3 khi **phẩm ≥ 15** (`docs/game_spec/tranh_ba.md:385`: VQ1 = phẩm 15).
+⇒ câu "30026 dùng từ q12" ở bản vá 3 lệch 1 bậc: đường dữ liệu TỰ NHIÊN đã đúng mốc 13/15, rủi ro thật là
+bản ghi MANG SẴN kỹ năng dưới mốc (dữ liệu server/TF/replay, bản ghi cũ).
+Cơ chế: `balance_patch.json` → `quality_gate` {id: {min_q, below}}; `Hero.applyQualityGate()` (client +
+`battle/vendor/src/baseModel/Hero.js`) chạy cuối `initSkill`/`updateSkill`; dưới mốc thì tướng dùng MỘT bản
+sao config riêng với các trường `below` (ghi qua `setValByKey` — cột trong `cfgEncryiptCols` lưu giá trị đã
+mã hoá, ghi thẳng cho ra -1/null), lên mốc thì trả lại hàng gốc. Hàng `Config.skill` dùng chung KHÔNG bị sửa
+và không có `if` theo id tướng. `sync_patch.js` chép khối vá (kèm quality_gate) sang client + vendor, `--check`
+bắt lệch, `validatePatch` chặn gate trỏ id lạ / min_q sai.
+Đo: `work/tools/tests/t206_quality_gate.js` 15/15 (bỏ gate ⇒ đỏ 3: q12 ra %, q14 kết liễu); t158 10/10; es5 OK.
+
 ## CẦN LÀM (người dùng 12/11: "note lại tinh chỉnh cân bằng sau")
 - Sim 1v1/5v5 KHÔNG kích hoạt ulti và bỏ sót tướng cận chiến ⇒ không dùng sim để nghiệm thu thay đổi ulti (J205).
 - **VQ1** (mốc phẩm) chưa có nguồn — hỏi người dùng trước khi gắn hiệu ứng theo VQ.
