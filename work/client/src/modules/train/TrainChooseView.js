@@ -110,6 +110,8 @@ var TrainChooseView = BaseLayer.extend({
             this._prompt.setString(LANSTR.TrainChooseView_countyiyongwan);
         }
 
+        if (!this._chaptersBuilt) {
+        this._chaptersBuilt = true;
         var j = 0;
         var count = this._id > 55050 ? 7 : 9
         if(count > 6)
@@ -177,6 +179,13 @@ var TrainChooseView = BaseLayer.extend({
         }
 
 
+        } // Build chapter buttons once; DailyInfo refresh only changes the counter and timer.
+        this.unschedule(this.onCountdown);
+        this._gap_time = 0;
+        if (this._timeTxt) {
+            this._timeTxt.removeFromParent();
+            this._timeTxt = null;
+        }
         // CD时间
         if(gamePlayer.vip_lv < 11)
         {
@@ -193,17 +202,14 @@ var TrainChooseView = BaseLayer.extend({
     },
 
     onCountdown : function () {
-        if(this._gap_time < 0) {
-            this.unschedule(this.onCountdown);
-            //this._prompt.x = this._size.width/2;
-            this._timeTxt.setVisible(false);
-            return;
-        }
-
-//        var myDate = new Date();
         this._nowTime = Cache.getServerTime()/1000;
         this._time = this._nowTime - this._justTime;
-        this._gap_time = this._cd_time - this._time;
+        this._gap_time = Math.max(0, this._cd_time - this._time);
+        if(this._gap_time <= 0) {
+            this.unschedule(this.onCountdown);
+            if (this._timeTxt) this._timeTxt.setVisible(false);
+            return;
+        }
         var m = parseInt(this._gap_time / 60);
         var s = parseInt(this._gap_time % 60);
         var show_time = (m > 9 ? m : ("0" + m)) + ":" + (s > 9 ? s : ("0" + s));

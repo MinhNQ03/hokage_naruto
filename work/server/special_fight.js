@@ -1,4 +1,4 @@
-// Ải đặc biệt — Săn Bắt (difficult 5) và Thí Luyện Ninja (difficult 4): LƯỢT/NGÀY và THỜI GIAN HỒI.
+// Ải đặc biệt — Săn Bắt (5), Thí Luyện Ninja (4), Chinh Phục Vĩ thú (8): lượt/ngày + hồi.
 // Một chỗ duy nhất cho luật này, dùng bởi handler ải (handlers/z_seed_fight.js: Before/After/Sweep) và
 // bộ đếm ngày (handlers/zz_events.js DailyInfo).
 //
@@ -19,14 +19,15 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const chapterById = {};
 for (const c of S.CONFIG.chapter) chapterById[c.id] = c;
 // Khu nào thuộc nhóm ải đặc biệt: 55001 → 5500, 55011 → 5501, 55021 → 5502 (Thí Luyện),
-// 55031 → 5503, 55041 → 5504 (Săn Bắt). 0 = ải thường, không có lượt/hồi riêng.
-const FAMILIES = [5500, 5501, 5502, 5503, 5504];
+// 55031 → 5503, 55041 → 5504 (Săn Bắt), 55051..55097 → 5505..5509 (5 Vĩ thú).
+// TrainChooseView.ctor đọc DailyInfo theo floor(id/10), không phải riêng từng độ khó trong đảo.
+const FAMILIES = [5500, 5501, 5502, 5503, 5504, 5505, 5506, 5507, 5508, 5509];
 
 function familyOf(chapterId) {
   const ch = chapterById[Number(chapterId)];
   if (!ch) return 0;
   const difficult = Number(ch.difficult);
-  if (difficult !== 4 && difficult !== 5) return 0;
+  if (difficult !== 4 && difficult !== 5 && difficult !== 8) return 0;
   const family = Math.floor(Number(chapterId) / 10);
   return FAMILIES.indexOf(family) >= 0 ? family : 0;
 }
@@ -34,7 +35,26 @@ function familyOf(chapterId) {
 const bag = () => S.miscGet("specialFight", () => ({}));
 function stateOf(family) {
   const b = bag();
-  return (b[family] = b[family] || { count: 0, at: 0 });
+  let st = b[family];
+  if (!st || typeof st !== "object") st = b[family] = {};
+  // J228: old beast saves used chapterCount separately for each stage. Read them once when
+  // the family fields are absent; subsequent DailyInfo reads must never restart the cooldown.
+  if (family >= 5505 && family <= 5509 && (st.count == null || st.at == null)) {
+    const legacy = S.miscGet("chapterCount", () => ({}));
+    const day = require("./side_effects").dayKey();
+    const rows = legacy.day && legacy.day >= day ? (legacy.rows || {}) : {};
+    let count = 0, at = 0;
+    for (let i = 1; i <= 7; i++) {
+      const row = rows[(family * 10 + i) + ":8"] || {};
+      count += Math.max(0, Number(row.today) || 0);
+      at = Math.max(at, Number(row.last) || 0);
+    }
+    if (st.count == null) st.count = count;
+    if (st.at == null) st.at = at;
+  }
+  st.count = Math.max(0, Number(st.count) || 0);
+  st.at = Math.max(0, Number(st.at) || 0);
+  return st;
 }
 
 function perDay(ch) {
@@ -42,7 +62,8 @@ function perDay(ch) {
   // T31 #176: lượt gốc từ config; phần cộng thêm khi VIP cao và phần cộng thêm chung là thông số server.
   const base = Number(ch.per_day_count) || 0;
   const vipBonus = Number(ch.difficult) === 5 && vip >= 4 ? TUNE.get("special_fight.vip_bonus") : 0;
-  return base + vipBonus + TUNE.get("special_fight.daily_bonus");
+  // Vĩ thú retains its configured two attempts; the hunt/trial tunable did not apply to it.
+  return base + vipBonus + (Number(ch.difficult) === 8 ? 0 : TUNE.get("special_fight.daily_bonus"));
 }
 
 // Lý do không vào được ải (hết lượt / còn hồi), hoặc null khi được phép.

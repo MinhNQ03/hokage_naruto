@@ -15,6 +15,7 @@ const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const S = require("../state");
 const { E } = require("../errors");
 const CC = require("../chapter_count");
+const SPECIAL = require("../special_fight");
 
 const RESET_GOODS = 9201; // ConfigGoods2 关卡重置 (FightGoView.js:740)
 const chapters = {};
@@ -31,6 +32,10 @@ module.exports = {
     // Không có id (lệnh dò) thì trả 0 — không tạo bộ đếm rác cho khoá "NaN".
     if (!chapters[chapterId]) return { todayCount: 0, resetCount: 0 };
     const difficult = Number(params[1]) || 1;
+    if (Number(chapters[chapterId].difficult) === 8) {
+      const st = SPECIAL.stateOf(SPECIAL.familyOf(chapterId));
+      return { todayCount: st.count, resetCount: 0 };
+    }
     return { todayCount: CC.today(chapterId, difficult), resetCount: CC.resetCount(chapterId, difficult) };
   },
 
