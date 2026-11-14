@@ -176,7 +176,8 @@ function afterChapter(kind) {
       ? GOLD.bonusDrops(GOLD.kindOfDifficult(p.difficult), 1, () => drawDrops(p.chapterId))[0] : [];
     const items = extra.length ? (p.items || []).concat(extra) : p.items;
     const r = reward(p.chapterId, win, p.heroIds, items);
-    useAttempt(p.chapterId, p.difficult);
+    // T229 (người dùng 15/11): Chinh Phục Vĩ thú (difficult 8) THUA không mất lượt, không bắt đầu hồi.
+    if (win || Number(p.difficult) !== 8) useAttempt(p.chapterId, p.difficult);
     // First 3-star clear pays the stage gold three times (FightEndView "Vàng x 3").
     const prev = (progress()[p.difficult] || {})[p.chapterId] || 0;
     const first3 = win && star >= 3 && prev < 3;

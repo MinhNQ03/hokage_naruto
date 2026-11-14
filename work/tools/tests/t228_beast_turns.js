@@ -233,7 +233,8 @@ async function runSuite(old) {
     for (const f of FAMILIES) check(pair(d, f).every((n) => n === 0), "fresh family keys " + f, JSON.stringify(pair(d, f)));
     await multi(a.c);
     for (const win of [false, true]) {
-      const used = win ? 1 : 0;
+      const used = 0; // T229: thua KHÔNG mất lượt ⇒ trước trận thắng vẫn 0
+      const inc = win ? 1 : 0;
       const d0 = await daily(a.c), m0 = await multi(a.c);
       const b = await before(a.c, 55051);
       check(!b.error && !!D(b).sign, "55051 " + (win ? "win" : "lose") + " BeforeSpecialFight", JSON.stringify(b.error));
@@ -248,14 +249,14 @@ async function runSuite(old) {
       }
       d = await daily(a.c);
       const m1 = await multi(a.c);
-      check(d.CHAPTER_DIFFICULT_5505 === used + 1, "55051 " + (win ? "win" : "lose UNCONFIRMED rule") + " daily count increments",
+      check(d.CHAPTER_DIFFICULT_5505 === used + inc, "55051 " + (win ? "win: daily count +1" : "lose (T229): daily count unchanged"),
         JSON.stringify(pair(d, 5505)));
-      check(d.SPECIAL_CHAPTER_TIME_5505 === now && d.SPECIAL_CHAPTER_TIME_5505 > began,
+      check(win ? (d.SPECIAL_CHAPTER_TIME_5505 === now && d.SPECIAL_CHAPTER_TIME_5505 > began) : d.SPECIAL_CHAPTER_TIME_5505 === d0.SPECIAL_CHAPTER_TIME_5505,
         "55051 timestamp is fight end, not Before", "got=" + d.SPECIAL_CHAPTER_TIME_5505 + " end=" + now);
       const limit = Number(chapter(55051).per_day_count) * (m1 + 1);
-      check(m0 === m1 && limit - d.CHAPTER_DIFFICULT_5505 === limit - used - 1,
-        "55051 remaining client turns " + (limit - used) + " -> " + (limit - used - 1));
-      check(await count(a.c, 55057) === used + 1, "ChapterCountInfo shares 55051 count across levels");
+      check(m0 === m1 && limit - d.CHAPTER_DIFFICULT_5505 === limit - used - inc,
+        "55051 remaining client turns " + (limit - used) + " -> " + (limit - used - inc));
+      check(await count(a.c, 55057) === used + inc, "ChapterCountInfo shares 55051 count across levels");
       const frozen = JSON.stringify(pair(d, 5505));
       await tick(23);
       for (let i = 0; i < 3; i++) {
@@ -264,14 +265,14 @@ async function runSuite(old) {
       }
       if (!win) {
         const blocked = await before(a.c, 55052);
-        check(code(blocked) === 17002, "loss starts shared cooldown (UNCONFIRMED rule)", JSON.stringify(blocked.error));
+        check(!blocked.error && !!D(blocked).sign, "T229: loss does NOT start cooldown (55052 vào được ngay)", JSON.stringify(blocked.error));
         await tick(Number(chapter(55051).cd_time) - 23);
       }
     }
     await offline(a);
     await login(a);
     d = await daily(a.c);
-    check(d.CHAPTER_DIFFICULT_5505 === 2 && await count(a.c, 55051) === 2, "settled turns survive relogin");
+    check(d.CHAPTER_DIFFICULT_5505 === 1 && await count(a.c, 55051) === 1, "settled turns survive relogin (thua không tính ⇒ 1)");
     await offline(a);
 
     // Every level reads one family count and is subject to the same CD and daily limit.
@@ -373,7 +374,7 @@ async function runSuite(old) {
 (async () => {
   const negative = await runSuite(true);
   if (process.argv.includes("--base-only")) { process.exitCode = negative.failures.length ? 1 : 0; return; }
-  assert(negative.failures.includes("55051 lose UNCONFIRMED rule daily count increments"), "pinned base must reproduce missing beast family count");
+  assert(negative.failures.includes("55051 win: daily count +1"), "pinned base must reproduce missing beast family count");
   assert(negative.failures.includes("55051 timestamp is fight end, not Before"), "pinned base must reproduce missing beast timestamp");
   console.log("PASS negative control pinned " + BASE + " reproduces missing beast family counter/timestamp");
   const current = await runSuite(false);
