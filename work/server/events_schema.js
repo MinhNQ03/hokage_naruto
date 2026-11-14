@@ -274,7 +274,7 @@ function validate(doc) {
     else if (!TYPES[Number(e.types)]) errors.push(at + "types " + e.types + " không có trong client (ActiveView.js:1247-1271)");
     else {
       if (TYPES[Number(e.types)].unsupported) errors.push(at + TYPES[Number(e.types)].unsupported);
-      if (!TYPES[Number(e.types)].advance && !TYPES[Number(e.types)].exchange && !TYPES[Number(e.types)].byVip
+      if (!(Number(e.pack_usd) > 0) && !TYPES[Number(e.types)].advance && !TYPES[Number(e.types)].exchange && !TYPES[Number(e.types)].byVip
         && !TYPES[Number(e.types)].derived) {
         warnings.push(at + "types " + e.types + " (" + TYPES[Number(e.types)].label + ") chưa có đường cộng tiến độ trong mock: sự kiện sẽ đứng ở 0");
       }
@@ -330,6 +330,12 @@ function validate(doc) {
           errors.push(atR + REWARD_TYPES[t].label + " là tiền/điểm, item_id phải là 0");
         }
       });
+    }
+    if (e.pack_usd !== undefined || e.pack_days !== undefined) {
+      // T218: gói mua bằng ví $ (types 14); pack_days = số ngày trượt từ lúc mua (mặc định 30).
+      if (Number(e.types) !== 14) errors.push(at + "pack_usd/pack_days chỉ dùng cho types 14");
+      if (typeof e.pack_usd !== "number" || !(e.pack_usd > 0)) errors.push(at + "pack_usd phải là số $ > 0 (vd 0.99)");
+      if (e.pack_days !== undefined && (!isInt(e.pack_days) || Number(e.pack_days) < 1)) errors.push(at + "pack_days phải là số nguyên >= 1");
     }
     if (e.why !== undefined && String(e.why).length > 500) errors.push(at + "why quá dài (tối đa 500 ký tự)");
   });

@@ -48,7 +48,7 @@ for i, t in enumerate(spec["tiers"], 1):
     rows.append(dict(keep, id=base + i - 1, types=types, conditions=t.get("cond") or cond_fmt.format(v=v),
                      title="%s;%s" % (spec["menu"], label),
                      content="%s<>%s" % (label, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
-                     rewards=rw, why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
+                     rewards=rw, **(t.get("extra") or {}), why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
 rest = [e for e in events if not match(e)]
 clash = {int(e["id"]) for e in rest} & {r["id"] for r in rows}
 if clash:

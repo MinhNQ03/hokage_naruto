@@ -90,7 +90,7 @@ function rechargeUsdOf(st, from, to) {
   let sum = 0;
   for (const e of rechargeLogOf(st)) {
     const at = Number(e && e.t) || 0;
-    if (at >= f && at <= t) sum += Math.max(0, Math.floor(Number(e && e.usd) || 0));
+    if (at >= f && at <= t) sum += Math.max(0, Math.round(Number(e && e.usd) || 0));
   }
   return sum;
 }
@@ -100,7 +100,7 @@ function appendRechargeLog(st, usd, at) {
   const misc = st.misc || (st.misc = {});
   const r = misc.recharge || (misc.recharge = {});
   if (!Array.isArray(r.log)) r.log = [];
-  r.log.push({ t: Math.floor(Number(at) || Date.now() / 1000), usd: Math.max(0, Math.floor(Number(usd) || 0)) });
+  r.log.push({ t: Math.floor(Number(at) || Date.now() / 1000), usd: Math.max(0, Math.round(Number(usd) || 0)) }); // T218: làm tròn $/đơn
   return r.log;
 }
 

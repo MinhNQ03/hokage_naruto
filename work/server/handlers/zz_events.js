@@ -295,6 +295,29 @@ function exchangeClaim(a) {
   return { process_list: ACT.processList() };
 }
 
+// T218 Single Recharge (14/11): dòng có pack_usd = gói mua bằng VÍ $ (wallet.js), mua lại sau pack_days ngày
+// TRƯỢT từ lúc mua (misc.packBuys). Hàm đồng bộ ⇒ state đổi trong lệnh, index.js lưu DB như mọi lệnh khác.
+function buyPack(a) {
+  const W = require("../wallet");
+  const st = S.getState();
+  const now = NOW();
+  if (ACT.packActive(st, a, now)) return E.claimed("gói " + a.pack_usd + "$");
+  const price = Number(a.pack_usd), need = W.usdCents(price), cents = W.centsOf(st);
+  if (cents < need) {
+    return E.invalidMsg("Số dư ví không đủ: gói $" + price + " cần thêm $" + ((need - cents) / 100).toFixed(2) + " — nạp ví ở mục Nạp");
+  }
+  const after = W.setCents(st, cents - need, { t: now, usd: -price, kind: "buy", goods_id: 0, event_id: a.id });
+  grant(parseItems(a.items));
+  W.notePaid(st, price, now);
+  (st.misc.packBuys || (st.misc.packBuys = {}))[a.id] = now;
+  W.recordOrder({
+    account_id: Number(st.player && st.player.user_id), package_id: 1001, goods_id: 0, event_id: a.id,
+    source: "event_pack", usd: price, vnd: 0, balance: after,
+  }).catch(() => null);
+  st.push("RechargeSuccess", { balance: after, goods_id: 0, usd: price });
+  return { process_list: ACT.processList() };
+}
+
 module.exports = {
   // `makeup` là trường THÊM (client cũ bỏ qua) cho nút "Bù" của SignInView.
   SignInInfo: () => { signInSync(); return { days: signIn().days.map((day) => ({ day })), makeup: makeupInfo() }; },
@@ -350,6 +373,7 @@ module.exports = {
     // types 100 = dòng "Đang cập nhật" của mục chưa chụp bên trong: client ẩn nút nhận, server cũng chặn.
     if (types === 100) return E.invalid("hoạt động này chỉ để xem, chưa có nội dung để nhận");
     if (types === 15) return exchangeClaim(a);
+    if (ACT.packUsdOf(a) > 0) return buyPack(a);
     if (ACT.received()[id]) return E.claimed("phần thưởng hoạt động");
     const cond = String(a.conditions).split(",");
     // types 1 "Tổng nạp đạt mốc": mốc là SỐ $ ở conditions[1] khi có 2 phần ("1,20" = nạp đủ $20),

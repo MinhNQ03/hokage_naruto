@@ -83,6 +83,7 @@ function build(doc) {
       from: Number(ev.from) || 0, to: Number(ev.to) || 0,
       is_global: 0, title: ev.title, content: ev.content || "", conditions: String(ev.conditions || "0"),
       items: itemsString(ev.rewards), rewards: ev.rewards || [], cycle: ev.cycle || "forever", why: ev.why || "",
+      pack_usd: Number(ev.pack_usd) || 0, pack_days: Number(ev.pack_days) || 0, // T218 gói mua bằng ví
       card,
     });
   }
@@ -205,7 +206,15 @@ function activityById(id) {
 //    resetIfNewCycle không xoá được tiền đã nạp ngoài khung, và đơn cũ vẫn phải nằm ngoài tiến độ mới;
 //  · types 15 (đổi thưởng): SỐ LẦN đã đổi trong chu kỳ (zz_events.ReceivedEventAward cộng 1 mỗi lượt);
 //  · còn lại: bộ đếm trong S.misc.evProgress (side_effects.bumpType cộng).
+// T218 Single Recharge: dòng có `pack_usd` = gói mua bằng ví $. process = ví đủ tiền (1/0); "đã nhận" =
+// đã mua trong `pack_days` ngày gần nhất, TRƯỢT từ lúc mua (S.misc.packBuys {event_id: giây}).
+const packUsdOf = (a) => Number(a && a.pack_usd) || 0;
+function packActive(st, a, now) {
+  const t = Number(((st || S.getState()).misc.packBuys || {})[a.id]) || 0;
+  return t > 0 && (now === undefined ? NOW() : now) < t + (Number(a.pack_days) || 30) * 86400;
+}
 function processOf(a, p, st) {
+  if (packUsdOf(a) > 0) return require("./wallet").centsOf(st || S.getState()) >= Math.round(packUsdOf(a) * 100) ? 1 : 0;
   if (Number(a.types) === 13) return Number((st || S.getState()).attr.vip_lv) || 0;
   if (Number(a.types) === 1) {
     const w = windowOf(a, NOW());
@@ -231,7 +240,7 @@ function processList() {
   const pid = S.currentPlayerId();
   const p = progress(st), r = received(st);
   return ALL.map((a) => ({
-    event_id: a.id, player_id: pid, process: processOf(a, p, st), has_received: r[a.id] ? 1 : 0,
+    event_id: a.id, player_id: pid, process: processOf(a, p, st), has_received: (packUsdOf(a) > 0 ? packActive(st, a) : r[a.id]) ? 1 : 0,
   }));
 }
 
@@ -291,7 +300,7 @@ loadFromDisk();
 
 module.exports = {
   EVENTS, ALL, GROUPS, DATA_FILE, windowOf, eventsForClient, kindOf, progress, received, login,
-  activityById, processList, processOf, bumpType, noteLoginDay, resetIfNewCycle, reload, reloadIfChanged, data,
+  activityById, processList, processOf, packUsdOf, packActive, bumpType, noteLoginDay, resetIfNewCycle, reload, reloadIfChanged, data,
   // Giá trị đọc từ file: dùng getter để nơi đã require thấy số mới sau khi nạp lại.
   get DATA() { return DATA; },
   get RESET_HOUR() { return RESET_HOUR; },

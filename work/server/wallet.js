@@ -58,6 +58,7 @@ function setCents(st, cents, entry) {
     const row = { t: Math.floor(n(entry.t) || Date.now() / 1000), usd: round2(entry.usd), balance: w.balance };
     if (entry.vnd !== undefined) row.vnd = Math.round(n(entry.vnd));
     if (entry.goods_id) row.goods_id = Number(entry.goods_id);
+    if (entry.event_id) row.event_id = Number(entry.event_id); // T218: gói Single Recharge mua bằng ví
     row.kind = String(entry.kind || "other");
     w.log.push(row);
     // Giữ sổ gọn: 200 dòng gần nhất là quá đủ cho màn ví + đối chiếu.
@@ -221,13 +222,13 @@ function grantToState(st, goodsId, firstTime) {
 async function recordOrder(opts) {
   const o = opts || {};
   const raw = {
-    source: "wallet", goods_id: n(o.goods_id), usd: round2(o.usd), vnd: n(o.vnd),
+    source: o.source || "wallet", goods_id: n(o.goods_id), event_id: o.event_id ? n(o.event_id) : undefined, usd: round2(o.usd), vnd: n(o.vnd),
     balance_after: round2(o.balance), rewards_of: "goods_drop",
   };
   const { rows } = await pool.query(
     `INSERT INTO recharge_orders (account_id, package_id, status, paid_at, raw)
      VALUES ($1, $2, 'paid', now(), $3::jsonb) RETURNING id, paid_at`,
-    [o.account_id, n(o.goods_id), JSON.stringify(raw)]
+    [o.account_id, n(o.package_id || o.goods_id), JSON.stringify(raw)]
   );
   return { order_id: Number(rows[0].id), paid_at: rows[0].paid_at };
 }
@@ -235,7 +236,8 @@ async function recordOrder(opts) {
 // Ghi nhận một lần vừa trừ ví mua gói vào sổ nạp (quà nạp đầu + sự kiện Tổng nạp đọc chúng).
 function notePaid(st, usd, at) {
   GIFTS.setRechargeCount(st, GIFTS.rechargeCountOf(st) + 1);
-  GIFTS.appendRechargeLog(st, Math.max(0, Math.floor(n(usd))), at);
+  // T218 (14/11): mỗi đơn tính $ LÀM TRÒN (0.99 -> 1, 4.99 -> 5, 149.99 -> 150), không cắt xuống.
+  GIFTS.appendRechargeLog(st, Math.max(0, Math.round(n(usd))), at);
 }
 
 // Đơn mua bằng ví đã quyết định xong (đủ tiền): trả context để handler trao quà + trả data.

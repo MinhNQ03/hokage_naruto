@@ -268,8 +268,8 @@ async function grant(ctx) {
     // này (không có state nào để áp).
     // T82: kèm SỐ $ NGUYÊN của gói (`usd`) + thời điểm đơn (`at`) vào sổ `misc.recharge.log` — nguồn
     // tiến độ sự kiện types 1 "Tổng nạp đạt mốc" (recharge_gifts.rechargeUsdOf). usd =
-    // floor(price_cents/100): price_cents là cent USD (cùng đơn vị câu thư in "x.xx USD" ở trên).
-    const usd = Math.max(0, Math.floor((Number(pkg.price_cents) || 0) / 100));
+    // round(price_cents/100): price_cents là cent USD (cùng đơn vị câu thư in "x.xx USD" ở trên).
+    const usd = Math.max(0, Math.round((Number(pkg.price_cents) || 0) / 100)); // T218: làm tròn $/đơn
     const paidAt = Math.floor(new Date(order.rows[0].paid_at).getTime() / 1000) || Math.floor(Date.now() / 1000);
     const { online } = decide(char);
     let rechargePendingId = null;
