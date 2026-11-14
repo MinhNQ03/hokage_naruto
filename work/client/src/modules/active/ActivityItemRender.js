@@ -159,7 +159,16 @@ var ActivityItemRender = cc.Layer.extend({
                 var contentW = len * 80 + 20;
                 var award_scroll = null;
                 var award_box = null;
-                if (contentW <= viewW)
+                // T223: iOS/Android dùng Y NGUYÊN code gốc (cc.ScrollView native không có lỗi scissor của web);
+                // nhánh mới chỉ cho web. T204/T222 đổi trên native ⇒ hàng quà lệch xuống (ảnh iPhone 14/11).
+                if (cc.sys.isNative)
+                {
+                    award_scroll = cc.ScrollView.create();
+                    award_scroll.setDirection(cc.SCROLLVIEW_DIRECTION_HORIZONTAL);
+                    award_scroll.setViewSize(cc.size(scroll_W / scale, scroll_H));
+                    award_scroll.setContentSize(cc.size(Math.max(contentW, scroll_W / scale), scroll_H));
+                    award_box = award_scroll;
+                } else if (contentW <= viewW)
                 {
                     award_scroll = new cc.Node();
                     award_box = award_scroll;
