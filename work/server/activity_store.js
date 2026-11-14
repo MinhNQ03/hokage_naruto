@@ -216,14 +216,21 @@ function packActive(st, a, now) {
   const t = Number(((st || S.getState()).misc.packBuys || {})[a.id]) || 0;
   return t > 0 && (now === undefined ? NOW() : now) < t + (Number(a.pack_days) || 30) * 86400;
 }
+// T225 (người dùng 14/11): CHỈ đơn mua GÓI KIM CƯƠNG LẺ mới mở mốc — goods 3001-3007 ("2.500 Kim cương"
+// … "375.000 Kim cương", ConfigData goods); THẺ (3101-3105), gói "Siêu giảm giá" 1001-1007 và admin cấp
+// gói KHÔNG tính. Nguồn đơn = sổ VÍ misc.wallet.log dòng kind "buy" (wallet.createOrder ghi goods_id +
+// usd âm = giá thật, không làm tròn).
+const DIAMOND_PACK_GOODS = new Set([3001, 3002, 3003, 3004, 3005, 3006, 3007]);
 function packQualified(st, a) {
   const s = st || S.getState();
   const last = Number((s.misc.packBuys || {})[a.id]) || 0;
   const w = windowOf(a, NOW());
   const need = Math.round(packUsdOf(a) * 100);
-  return RECHARGE.rechargeLogOf(s).some((e) => {
-    const t = Number(e && e.t) || 0;
-    return t >= w.from && t <= w.to && t > last && Math.round((Number(e && e.usd) || 0) * 100) >= need;
+  const wl = s.misc && s.misc.wallet && Array.isArray(s.misc.wallet.log) ? s.misc.wallet.log : [];
+  return wl.some((e) => {
+    if (!e || String(e.kind) !== "buy" || !DIAMOND_PACK_GOODS.has(Number(e.goods_id))) return false;
+    const t = Number(e.t) || 0;
+    return t >= w.from && t <= w.to && t > last && Math.round(-(Number(e.usd) || 0) * 100) >= need;
   });
 }
 function processOf(a, p, st) {

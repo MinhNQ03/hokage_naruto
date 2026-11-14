@@ -61,8 +61,11 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   let r = claim(1);
   check(r && r.error && Number(S.attr.gold) === gold0, "t4 chưa có đơn ⇒ Nhận bị từ chối, vàng không đổi");
   // nạp ví $200 rồi mua gói KC $124.75 (3002) + 2 gói $24.75 (3001) như người chơi Eiji
-  W.setCents(S.getState(), 20000, { usd: 200, kind: "topup" });
+  W.setCents(S.getState(), 50000, { usd: 500, kind: "topup" });
   check(proc(1).process === 0, "t5 chỉ nạp ví (chưa mua gói) ⇒ chưa mở mốc");
+  // T225: mua THẺ (3104 Thẻ tuần vàng) KHÔNG mở mốc — chỉ gói kim cương lẻ 3001-3007.
+  const oc = W.createOrder(S.getState(), 3104, {});
+  check(oc && oc.paid === 1 && proc(1).process === 0, "t5c mua thẻ 3104 ⇒ KHÔNG mở mốc (" + JSON.stringify(oc).slice(0, 60) + ")");
   let o = W.createOrder(S.getState(), 3002, {});
   check(o && o.paid === 1, "t5b mua gói 3002 bằng ví " + JSON.stringify(o).slice(0, 80));
   W.createOrder(S.getState(), 3001, {}); W.createOrder(S.getState(), 3001, {});
