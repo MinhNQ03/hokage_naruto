@@ -279,7 +279,7 @@ Trần tuần là **sàn**: Boruto/Isshiki 15 lượt = 150 MQ/tuần ⇒ tối 
 ### Tunable mới (`work/server/tunables.js`)
 `ninja_hard.d4_lv=5`, `d4_q=1`, `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
 `d3_apple=1` (J199; 0 = tắt rơi ở d3), `d4_apple=5`, `d5_apple=7` (J198 23/11), `vip10_extra=1`,
-`d4_ratio_start=0.85`/`d4_ratio_end=1.25`/`d5_ratio_start=1`/`d5_ratio_end=1.5` (J199 — §Độ khó theo
+`d4_ratio_start=0.8`/`d4_ratio_end=0.95`/`d5_ratio_start=0.9`/`d5_ratio_end=1.1` (J199 — §Độ khó theo
 lực chiến). Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
 `NINJA_APPLE_WAVES`, không phải tunable, vì `server_tunables.value` là `numeric`
 (`work/server/db/migrations/013_t31_tunables.sql`).
@@ -294,7 +294,7 @@ Quyển (J197/J198) bị lạm phát.
 - `P` = lực chiến thật = tổng `heroPower` của **5 ninja mạnh nhất** (`work/server/hero_snapshot.js`, cùng
   công thức client `Hero.getPower`: đã gồm cấp, phẩm, trang bị, ngọc, bí kíp).
 - Đợt `w` (1..15): d4 nhắm `P × r4(w)`, `r4` nội suy TUYẾN TÍNH từ `ninja_hard.d4_ratio_start` (đợt 1) tới
-  `d4_ratio_end` (đợt 15) = **0,85 → 1,25**; d5 = `d5_ratio_start → d5_ratio_end` = **1,0 → 1,5**.
+  `d4_ratio_end` (đợt 15) = **0,8 → 0,95**; d5 = `d5_ratio_start → d5_ratio_end` = **0,9 → 1,1**.
 - Quét phẩm trong dải hợp lệ của đội hình (kẹp `lowQ..topQ` như cũ), tìm **cấp nhỏ nhất** đạt mục tiêu
   (nhị phân, trần **270** — trần cấp config), chọn cặp (cấp, phẩm) có lực chiến **gần mục tiêu nhất mà
   không thấp hơn**; không cặp nào đạt ⇒ lấy trần 270 + phẩm cao nhất dựng được.
@@ -341,8 +341,10 @@ chỉ số thật, và mức sàn chi phối vì địch theo công thức cũ v
 | mạnh | d5 | 10 | 60067 | 70126 (270/17) | ×1.17 | 0% | 59385 (213/16) | 0% |
 | mạnh | d5 | 15 | 60067 | 89396 (270/17) | ×1.49 | 0% | 76721 (220/16) | 0% |
 
+14/11 (Claude): hạ hệ số vì đo thắng 0% từ đợt 10 kể cả hồ sơ mạnh; người dùng muốn khó hơn cũ 'xíu xiu'.
+
 Đọc bảng: người chơi THƯỜNG (không đồ) chạm **sàn** ⇒ địch y như trước (d4 đợt 15: 115/phẩm 12 = 35.879,
-đúng bằng cách cũ). Người chơi KHÁ/MẠNH có đồ: địch tăng theo đợt (d4 0,85→1,25×P; d5 1,0→1,5×P) và
+đúng bằng cách cũ). Người chơi KHÁ/MẠNH có đồ: địch tăng theo đợt (d4 0,8→0,95×P; d5 0,9→1,1×P) và
 tuyệt đối mạnh hơn hẳn cách cũ (khá d4 đợt 10: 35.454 → 52.249; mạnh d5 đợt 15: 76.721 → 89.396). Tỉ lệ
 thắng trên engine **không đơn điệu** theo tỉ lệ lực chiến (cùng tỉ lệ nhưng đội hình địch khác nhau cho
 0–100%: quét `d4_ratio_end` cho hồ sơ khá ở d4 đợt 15 được ×0,92 → 25%, ×1,0 → 0%, ×1,25 → 0%), nên chỉ

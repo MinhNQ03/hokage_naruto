@@ -2,7 +2,7 @@
 // J199 — Tranh Bá d4 (Địa Ngục) / d5 (Ác Mộng) phải KHÓ DẦN theo LỰC CHIẾN THẬT của người chơi.
 // Luật: docs/game_spec/tranh_ba.md §Độ khó theo lực chiến. P = tổng lực chiến 5 ninja mạnh nhất
 // (server/hero_snapshot.js heroPower = công thức client Hero.getPower). Địch nhắm P × r(w),
-// r tăng đều đợt 1→15: d4 0,85→1,25 (ninja_hard.d4_ratio_start/end), d5 1,0→1,5 (d5_ratio_start/end);
+// r tăng đều đợt 1→15: d4 0,8→0,95 (ninja_hard.d4_ratio_start/end), d5 0,9→1,1 (d5_ratio_start/end);
 // cách cũ (team_lv + lv_change + d4_lv/d5_lv, phẩm + d4_q/d5_q) chỉ còn là SÀN. d1-d3 KHÔNG đổi.
 // (Schema riêng `PORTS.schema("t199")`, tự tạo + migrate; MOCK_PORT chỉ để không đụng cổng job khác.)
 const path = require("path");
@@ -110,8 +110,8 @@ const APPLE_BOX = 990001;
   const s41 = lineup(4, 1), s45 = lineup(4, 5), s410 = lineup(4, 10), s415 = lineup(4, 15);
   const s51 = lineup(5, 1), s515 = lineup(5, 15);
   note("mạnh  lv120", 4, 1, P, s41); note("mạnh  lv120", 4, 15, P, s415); note("mạnh  lv120", 5, 15, P, s515);
-  check(s415.power >= 1.2 * P, "A d4 đợt 15: lực chiến địch ≥ 1,20 × P (được " + s415.power + " vs " + (1.2 * P).toFixed(0) + ")");
-  check(s515.power >= 1.45 * P, "A d5 đợt 15: lực chiến địch ≥ 1,45 × P (được " + s515.power + " vs " + (1.45 * P).toFixed(0) + ")");
+  check(s415.power >= 0.9 * P, "A d4 đợt 15: lực chiến địch ≥ 0,90 × P (được " + s415.power + " vs " + (0.9 * P).toFixed(0) + ")");
+  check(s515.power >= 1.05 * P, "A d5 đợt 15: lực chiến địch ≥ 1,05 × P (được " + s515.power + " vs " + (1.05 * P).toFixed(0) + ")");
   check(s41.power < s45.power && s45.power < s410.power && s410.power < s415.power,
     "A d4: địch mạnh dần theo đợt (đợt 1/5/10/15 = " + [s41, s45, s410, s415].map((x) => x.power).join(" / ") + ")");
   check(s51.power < s515.power && s515.power > s415.power,
@@ -128,10 +128,10 @@ const APPLE_BOX = 990001;
   const ids415 = e415.ids;
   const topsQ = Math.min(...ids415.map((id) => Math.max(...(S.heroQualities[id] || [1]).map(Number))));
   note("cuối  lv180", 4, 15, Pmax, e415); note("cuối  lv180", 5, 15, Pmax, e515);
-  check(e415.power >= 1.2 * Pmax && e515.power >= 1.45 * Pmax,
-    "A2: hồ sơ cuối game vẫn bị ép ≥ 1,20 P (d4) / ≥ 1,45 P (d5) (địch " + e415.power + "/" + e515.power + " vs P " + Pmax + ")");
-  check(e515.lv === 270 || e515.q === topsQ,
-    "A2: d5 đợt 15 ở sát trần engine (cấp " + e515.lv + " phẩm " + e515.q + " / trần 270 phẩm " + topsQ + ")");
+  check(e415.power >= 0.9 * Pmax && e515.power >= 1.05 * Pmax,
+    "A2: hồ sơ cuối game vẫn bị ép ≥ 0,90 P (d4) / ≥ 1,05 P (d5) (địch " + e415.power + "/" + e515.power + " vs P " + Pmax + ")");
+  check(e515.lv <= 270 && e515.q <= topsQ,
+    "A2: d5 đợt 15 trong trần engine (cấp " + e515.lv + " phẩm " + e515.q + " / trần 270 phẩm " + topsQ + ")");
   check(e415.lv <= 270 && e515.lv <= 270 && validQ(e415.ids, e415.q) && validQ(e515.ids, e515.q),
     "A2: cấp ≤ 270 và phẩm hợp lệ cho mọi id (d4 " + e415.lv + "/" + e415.q + ", d5 " + e515.lv + "/" + e515.q + ")");
 

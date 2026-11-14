@@ -141,23 +141,23 @@ const DEFS = {
   // công thức client Hero.getPower ở server/hero_snapshot.js heroPower). Mục tiêu đợt w = P × r(w),
   // r tăng ĐỀU từ đợt 1 (start) tới đợt 15 (end). d4_lv/d4_q/d5_lv/d5_q ở trên thành MỨC SÀN.
   "ninja_hard.d4_ratio_start": {
-    def: 0.85, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    def: 0.8, min: 0.1, max: 5, step: 0.01, unit: "lần P",
     desc: "Độ khó 4 (Địa Ngục) đợt 1: lực chiến đội địch nhắm = P × hệ số này (P = tổng lực chiến 5 ninja mạnh nhất của người chơi).",
     src: "zz_modes.js ninjaRatio/pickNpcLevel + hero_snapshot.heroPower; docs/game_spec/tranh_ba.md §Độ khó theo lực chiến",
     warn: "Sàn d4_lv/d4_q vẫn áp: hồ sơ yếu thì địch không yếu hơn cách cũ.",
   },
   "ninja_hard.d4_ratio_end": {
-    def: 1.25, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    def: 0.95, min: 0.1, max: 5, step: 0.01, unit: "lần P",
     desc: "Độ khó 4 đợt 15: lực chiến đội địch nhắm = P × hệ số này (tăng đều từ d4_ratio_start).",
     src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
   },
   "ninja_hard.d5_ratio_start": {
-    def: 1, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    def: 0.9, min: 0.1, max: 5, step: 0.01, unit: "lần P",
     desc: "Độ khó 5 (Ác Mộng) đợt 1: lực chiến đội địch nhắm = P × hệ số này.",
     src: "zz_modes.js ninjaRatio/pickNpcLevel; docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
   },
   "ninja_hard.d5_ratio_end": {
-    def: 1.5, min: 0.1, max: 5, step: 0.01, unit: "lần P",
+    def: 1.1, min: 0.1, max: 5, step: 0.01, unit: "lần P",
     desc: "Độ khó 5 đợt 15: lực chiến đội địch nhắm = P × hệ số này — cần hồ sơ mạnh (đá + trang bị + bí kíp) mới qua.",
     src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
   },
