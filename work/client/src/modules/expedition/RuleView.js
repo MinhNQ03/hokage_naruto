@@ -28,6 +28,9 @@ var RuleView = BaseLayer.extend({
             "10. Hòm quà ở ải 5/10/15 có Mật Quyển, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng).",
             "11. Mọi độ khó đều Càn quét được sau khi đã vượt qua một lần."
         ];
+        if (RuleText.vars && Number(RuleText.vars.gems_new_enabled)) {
+            lines.push(RuleText.fmt("12. Đá mới: đợt 5/10/15 của d4/d5 có {gems_tb_d4}/{gems_tb_d5} Hổ Phách lv1, nhân theo bội số VIP. Hổ Phách / Nguyệt Thạch / Tử Tinh lv3 bán tại Shop Tranh Bá / Đấu trường / Bang hội. Ô đá 4–6 mở ở cấp đội {gems_slot456_lv}."));
+        }
         var sw = bg.width - 80, top = bg.height - 62, bottom = 20, areaH = top - bottom;
         var sc = ccui.ScrollView.create();
         sc.setDirection(ccui.ScrollView.DIR_VERTICAL);

@@ -148,9 +148,9 @@ var PartnerGem = BaseLayer.extend({
             btn.removeAllChildren()
             btn.gem = null
             // J170: ô 4/5/6 (index 3/4/5) KHOÁ khi cấp đội chưa đủ — hiện chữ, không vẽ đá.
-            btn.locked = this.isSlot456Locked(Number(i) + 1);
+            btn.locked = this.isSlot456Locked(Number(i));
             if(btn.locked){
-                var lockLb = NumUnit.initLabel(btn.width/2, btn.height/2, btn, 18, "Cấp 90 mở", null, null, 0, 0, 0.5);
+                var lockLb = NumUnit.initLabel(btn.width/2, btn.height/2, btn, 18, "Cấp " + Number(ConfigGlobalVar.GEM_SLOT456_OPEN_LV || 90) + " mở", null, null, 0, 0, 0.5);
                 if(lockLb.width > btn.width - 4) lockLb.setScale((btn.width - 4) / lockLb.width);
                 continue;
             }
@@ -486,7 +486,7 @@ var PartnerGem = BaseLayer.extend({
     onUnEquipGen: function(btn){
         // J170: bấm vào ô đá còn khoá ⇒ nhắc điều kiện, không gửi lệnh lên server.
         if(btn && btn.locked){
-            NumUnit.prompts("Đạt cấp đội 90 để khảm đá ô này");
+            NumUnit.prompts("Đạt cấp đội " + Number(ConfigGlobalVar.GEM_SLOT456_OPEN_LV || 90) + " để khảm đá ô này");
             return;
         }
         if(!btn.gem) return;
