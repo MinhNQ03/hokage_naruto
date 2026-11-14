@@ -120,7 +120,8 @@ var SelectFrameView = BaseLayer.extend({
             frame = NumUnit.initButtonUI(texture, texture, this.onSelect, this);
         frame.setPosition(170, bg.height / 2);
         frame.tag = config.id;
-        frame.setScale(config.id==901||config.id==902?0.5:0.8);   // T185: khung động 240x255 nhỏ lại cho vừa hàng 140
+        frame.setScale(config.id==901?0.45:(config.id==902?0.34:0.8));   // T187: khung động đầy đủ (248x296 / 387x196) vừa hàng 140, nhãn ở x+90
+        frame._lbFull = true;                                           // ô chọn khung: luôn xem bản đầy đủ
         bg.addChild(frame);
         NumUnit.initLabel(frame.x + 90, frame.y, bg, Cache.languageConfig.SelectFrame, config.name, gameColor.gold, null,0,0,0);
 

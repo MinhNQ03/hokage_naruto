@@ -33,6 +33,16 @@ def pack(tiles, cols, sheet_name):
         plistlib.dump({'frames': frames, 'metadata': meta}, fh, sort_keys=True)
     print(sheet_name, W, H, len(tiles))
 
+def mini(im, thr, pad=8, ring=5):
+    """T187: bản MINI = chỉ dải viền sát lỗ (cho ô nhỏ: dòng BXH/chat, góc màn chính). Cắt hộp lỗ + pad,
+    thu (kéo giãn nhẹ) sao cho LỖ = đúng 100x100 (cỡ avatar) và dải viền dày `ring` px mỗi cạnh."""
+    x0, y0, x1, y1 = hole_box(im, thr)
+    c = im.crop((x0 - pad, y0 - pad, x1 + 1 + pad, y1 + 1 + pad))
+    hw, hh = x1 - x0 + 1, y1 - y0 + 1
+    k = float(ring) / pad
+    W, H = int(round(AV + 2 * ring)), int(round(AV + 2 * ring))
+    return c.resize((int(round(hw * (AV / float(hw)) + 2 * pad * (AV / float(hw)) * k)), int(round(hh * (AV / float(hh)) + 2 * pad * (AV / float(hh)) * k))), Image.LANCZOS)
+
 def hole_center(im, thr=20):
     return hole_center_thr(im, thr)
 
@@ -63,11 +73,29 @@ nap = gif_frames('frame_top_nap.gif')
 bb = None
 for f in nap:
     b = f.split()[3].getbbox(); bb = b if bb is None else (min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[2]), max(bb[3], b[3]))
-nap = [f.crop(bb) for f in nap]; s = 0.75
+nap = [f.crop(bb) for f in nap]
+# T187: cỡ lỗ khung = cỡ avatar tĩnh (100) + 2 px lề ⇒ lỗ ÔM avatar ở mọi nơi (khung & avatar cùng scale)
+AV, MARGIN = 100, 2
+def hole_wh(im, thr=20):
+    b = hole_box(im, thr); return b[2] - b[0] + 1, b[3] - b[1] + 1
+def hole_box(im, thr=20):
+    a = im.split()[3]; w, h = im.size; px = a.load(); seen = set(); st = [(w // 2, h // 2)]
+    x0 = y0 = 10 ** 9; x1 = y1 = -1
+    while st:
+        x, y = st.pop()
+        if (x, y) in seen or x < 0 or y < 0 or x >= w or y >= h or px[x, y] > thr: continue
+        seen.add((x, y)); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
+        st += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return x0, y0, x1, y1
+hw0, hh0 = hole_wh(nap[0])
+s = max((AV + MARGIN) / float(hw0), (AV + MARGIN) / float(hh0))
 nap = [f.resize((round(f.width * s), round(f.height * s)), Image.LANCZOS) for f in nap]
+HOLES = {}
 hx, hy = hole_center(nap[0])
 nap = [center_hole(f, hx, hy) for f in nap]
 tiles = [('lbf_nap_%02d.png' % i, f) for i, f in enumerate(nap)]
+HOLES['f901'] = list(hole_wh(nap[0])) + list(nap[0].size)
+tiles += [('lbm_nap_%02d.png' % i, mini(f, 20)) for i, f in enumerate(nap)]
 pack(tiles, 4, 'lb_frames')
 # Ảnh nguồn frame_top_server.gif: 9 khung GIF xếp 3x3 (512x341) ghép lại thành 3 CỘT cao 1023, mỗi cột là 4 ô 512x~256
 # chồng dọc: ô 0,1 = khung "TOP SERVER" (lửa lớn dần), ô 2,3 = avatar Itachi. Thứ tự trạng thái = hàng trước cột sau.
@@ -85,10 +113,18 @@ def tight(im):
     return im.crop(im.split()[3].point(lambda v: 255 if v > 20 else 0).getbbox())
 
 # Khung TOP SERVER: 6 trạng thái, cùng tỉ lệ, canh theo tâm lỗ rồi đệm cùng cỡ ⇒ không giật
-rs = 0.5
+ring_t = [tight(t) for t in ring_src]
+hws = [hole_wh(t, 120) for t in ring_t]
+rs = max((AV + MARGIN) / float(min(h[0] for h in hws)), (AV + MARGIN) / float(min(h[1] for h in hws)))
+def _scaled(rs_):
+    return [t.resize((round(t.width * rs_), round(t.height * rs_)), Image.LANCZOS) for t in ring_t]
+for _ in range(4):   # đo lại SAU khi thu (làm mượt viền đổi cỡ lỗ vài px) cho tới khi lỗ nhỏ nhất ≥ avatar + lề
+    mh = [hole_wh(t, 120) for t in _scaled(rs)]
+    m = min(min(a for a, b in mh), min(b for a, b in mh))
+    if m >= AV + MARGIN: break
+    rs *= (AV + MARGIN + 1) / float(m)
 rings = []
-for t in ring_src:
-    t = tight(t); t = t.resize((round(t.width * rs), round(t.height * rs)), Image.LANCZOS)
+for t in _scaled(rs):
     # lỗ: vùng trong ngưỡng alpha<=120 nối với tâm (khung sau có sương trắng mỏng trong lỗ)
     a = t.split()[3].point(lambda v: 0 if v > 120 else 0)   # chỉ để giữ kích thước
     try:
@@ -104,6 +140,8 @@ for i, (t, cx, cy) in enumerate(rings):
     cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
     cv.alpha_composite(t, (int(round(L - cx)), int(round(T - cy))))
     srv_tiles.append(('lbf_srv_%02d.png' % i, cv))
+HOLES['f902'] = [min(hole_wh(t, 120)[0] for _, t in srv_tiles), min(hole_wh(t, 120)[1] for _, t in srv_tiles), cw, ch]
+srv_tiles += [('lbm_srv_%02d.png' % i, mini(t, 120)) for i, (_, t) in enumerate(list(srv_tiles))]
 pack(srv_tiles, 3, 'lb_srv')
 
 def fit120(t):
@@ -119,10 +157,10 @@ def fit120(t):
     x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1
     side = max(x1 - x0, y1 - y0); cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     box = (int(cx - side / 2.0), int(cy - side / 2.0), int(cx + side / 2.0), int(cy + side / 2.0))
-    sq = t.crop(box).resize((120, 120), Image.LANCZOS)
+    sq = t.crop(box).resize((100, 100), Image.LANCZOS)
     from PIL import ImageDraw
     m = Image.new('L', (480, 480), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 479, 479), radius=44, fill=255)
-    sq.putalpha(m.resize((120, 120), Image.LANCZOS))
+    sq.putalpha(m.resize((100, 100), Image.LANCZOS))
     return sq
 itachi = [fit120(t) for t in itachi_src]
 
@@ -130,7 +168,7 @@ itachi = [fit120(t) for t in itachi_src]
 av = []
 for nm in ('naruto', 'sasuke'):
     for i, f in enumerate(gif_frames('avatar_%s.gif' % nm)):
-        av.append(('lba_%s_%02d.png' % (nm, i), f.resize((120, 120), Image.LANCZOS)))
+        av.append(('lba_%s_%02d.png' % (nm, i), f.resize((100, 100), Image.LANCZOS)))
 for i, f in enumerate(itachi):
     av.append(('lba_itachi_%02d.png' % i, f))
 pack(av, 6, 'lb_avatars')
@@ -144,4 +182,4 @@ for y in range(256):
         a = max(0, min(255, int((m - 110) * 255 / 145 * min(1.0, sat * 2.5))))
         out.putpixel((x, y), (r, gg, b, a))
 out.save(os.path.join(OUT, 'lb_glow.png'), optimize=True)
-print('ok', nap[0].size, (cw, ch))
+print('ok', nap[0].size, (cw, ch)); print('HOLES', HOLES)

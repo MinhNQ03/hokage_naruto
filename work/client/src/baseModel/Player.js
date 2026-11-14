@@ -12,8 +12,8 @@
 // Trần 6 sprite động cùng lúc (mỗi màn ≤ 2); lớp lửa (fade/scale) chỉ cho sprite động ĐẦU TIÊN.
 var LbReward = {
     CFG: {
-        f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
-        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "item_902.png", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
+        f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [101, 119], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
+        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "item_902.png", hole: [112, 104], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
         h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
         h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
         h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
@@ -45,6 +45,19 @@ var LbReward = {
         alias._lbCfg = c;
         cache.addSpriteFrame(alias, c.alias);
         c.anim = c.n > 1 ? new cc.Animation(c.seq ? seqFrames : frames, c.dt) : null;
+        if (c.mini) {                                   // T187: bản MINI (chỉ dải viền sát lỗ) cho ô nhỏ — thiếu ảnh ⇒ dùng khung đầy đủ
+            var mf = [], mi;
+            for (mi = 0; mi < c.n; mi++) {
+                var m = cache.getSpriteFrame(c.mini + (mi < 10 ? "0" : "") + mi + ".png");
+                if (!m) { mf = null; break; }
+                m._lbAnim = true; mf.push(m);
+            }
+            if (mf) {
+                var mq = mf;
+                if (c.seq) { mq = []; for (var mj = 0; mj < c.seq.length; mj++) mq.push(mf[c.seq[mj]]); }
+                c.miniFirst = mf[0]; c.miniAnim = new cc.Animation(mq, c.dt);
+            }
+        }
         c.ready = true;
         if (!LbReward._hooked) LbReward._hook();
         return true;
@@ -56,7 +69,7 @@ var LbReward = {
         cc.Sprite.prototype.setSpriteFrame = function (f) {
             orig.apply(this, arguments);
             if (typeof f === "string") f = cc.spriteFrameCache.getSpriteFrame(f);
-            if (f && f._lbCfg) LbReward._tag(this, f._lbCfg);
+            if (f && f._lbCfg) { if (this._lbMini) { this._lbMini = false; LbReward._halt(this); this._lbCfg = null; } LbReward._tag(this, f._lbCfg); }
             else if (this._lbCfg && !(f && f._lbAnim)) LbReward._untag(this);
         };
     },
@@ -80,42 +93,74 @@ var LbReward = {
         if (!c || sp._lbRun) return;
         var a = LbReward._active, k;
         for (k = a.length - 1; k >= 0; k--) if (!a[k]._lbRun || !a[k].isRunning()) { LbReward._halt(a[k]); }
+        sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05);   // sau khi cha đã đặt vị trí/scale (cả sprite quá trần vẫn phải vừa chỗ)
+        sp._lbWantGlow = (a.length === 0 && c.kind === "head");   // chỉ avatar có lớp lửa nền (vẽ trong _fit khi đã có vị trí)
         if (a.length >= LbReward.MAX) return;           // quá trần ⇒ đứng yên ở khung đầu
         sp._lbRun = true;
         a.push(sp);
         if (c.anim) {                                   // khung 902 là ảnh tĩnh: chỉ có lớp lửa
-            var act = cc.repeatForever(cc.animate(c.anim));
+            var act = cc.repeatForever(cc.animate(sp._lbMini && c.miniAnim ? c.miniAnim : c.anim));
             act.setTag(LbReward.TAG);
             sp.runAction(act);
         }
-        if (!sp._lbFit) { sp._lbFit = true; sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05); }   // sau khi cha đã đặt vị trí/scale
-        if (a.length === 1 && (c.kind === "head" || c.id === 902)) LbReward._glow(sp);   // khung 901 đã là lửa động: không thêm nền
     },
 
-    // Ô avatar nhỏ sát mép (góc trái màn chính...): thu sprite để khung + lớp lửa không tràn ra ngoài màn.
-    // Chỉ xét sprite có tâm TRONG màn (mục cuộn nằm ngoài màn thì bỏ qua).
+    // T187 — một chỗ căn chuẩn cho MỌI nơi vẽ avatar/khung động.
+    // Avatar động: ảnh 100x100 = đúng cỡ avatar tĩnh (head_*.jpg) ⇒ mọi nơi (caller scale theo avatar tĩnh) tự khớp.
+    // Khung động: ảnh đầy đủ có LỖ ≥ avatar 100 (cfg.hole). Nơi KHÔNG đủ chỗ (tràn màn / tràn dòng cha) ⇒ đổi sang
+    // bản MINI (dải viền sát lỗ, lỗ đúng 100x100, viền 5 px) — vẫn ôm vừa avatar, không lộ góc, không tràn.
+    // Dòng cha = tổ tiên dạng dòng (rộng ≥ 2.5 lần cao, cao ≤ 300). Cờ _lbFull (SelectFrameView) bỏ qua kiểm dòng.
+    // Hộp world CỦA RIÊNG sprite (getBoundingBoxToWorld của cocos tính cả con ⇒ lớp lửa làm phồng).
+    _box: function (sp) { return cc.rectApplyAffineTransform(cc.rect(0, 0, sp.width, sp.height), sp.getNodeToWorldTransform()); },
+    _rowOf: function (sp) {
+        var n = sp.parent, full = !!sp._lbFull, sb = LbReward._box(sp), cx = sb.x + sb.width / 2, cy = sb.y + sb.height / 2;
+        while (n) {
+            if (n._lbFull) full = true;
+            var cs = n.getContentSize ? n.getContentSize() : null;
+            if (cs && cs.height > 0 && cs.height <= 300 && cs.width >= 2.5 * cs.height && !(n instanceof cc.MenuItem)) {
+                var nb = LbReward._box(n);   // chỉ tính là dòng cha khi tâm sprite nằm trong dòng
+                if (cx >= nb.x && cx <= nb.x + nb.width && cy >= nb.y && cy <= nb.y + nb.height) return full ? null : n;
+            }
+            n = n.parent;
+        }
+        return null;
+    },
+    _inRect: function (box, r, tol) {
+        return box.x >= r.x - tol && box.y >= r.y - tol && box.x + box.width <= r.x + r.width + tol && box.y + box.height <= r.y + r.height + tol;
+    },
+    // true nếu hộp world `box` nằm trong màn + dòng cha của sp
+    _fits: function (sp, box) {
+        var W = cc.winSize.width, H = cc.winSize.height;
+        if (!LbReward._inRect(box, cc.rect(0, 0, W, H), 1)) return false;
+        var row = LbReward._rowOf(sp);
+        return !row || LbReward._inRect(box, LbReward._box(row), 1);
+    },
     _fit: function (sp) {
         try {
-            var p = sp.convertToWorldSpace(cc.p(sp.width / 2, sp.height / 2));
-            var ex = sp.convertToWorldSpace(cc.p(sp.width, sp.height / 2));
-            var ey = sp.convertToWorldSpace(cc.p(sp.width / 2, sp.height));
-            var half = Math.max(Math.abs(ex.x - p.x), Math.abs(ey.y - p.y)) * 1.12;   // 1.12 = lớp lửa bao ngoài
-            var W = cc.winSize.width, H = cc.winSize.height;
-            if (p.x < 0 || p.y < 0 || p.x > W || p.y > H || half <= 0) return;
-            var lim = Math.min(p.x, W - p.x, p.y, H - p.y) - 2;
-            if (half > lim) {
-                var o = sp.getScale(), n = o * Math.max(0.45, lim / half);
-                sp.setScale(n);
-                // MenuItem đặt ảnh ở neo (0,0): giữ nguyên TÂM khi thu nhỏ
-                sp.x += (0.5 - sp.anchorX) * sp.width * (o - n);
-                sp.y += (0.5 - sp.anchorY) * sp.height * (o - n);
+            var c = sp._lbCfg;
+            if (!c || !sp.isRunning()) return;
+            if (c.kind === "head") { if (sp._lbWantGlow && !sp._lbGlow) LbReward._glow(sp); return; }
+            if (!c.miniAnim || sp._lbMini) return;
+            if (LbReward._fits(sp, LbReward._box(sp))) return;
+            sp._lbMini = true;
+            var par = sp.parent, isItem = par instanceof cc.MenuItem && sp.anchorX === 0 && sp.anchorY === 0;
+            sp.stopActionByTag(LbReward.TAG);
+            sp.setSpriteFrame(c.miniFirst);
+            if (isItem) { par.setContentSize(sp.getContentSize()); sp.setPosition(0, 0); }   // MenuItem: ảnh neo (0,0), nút co theo ảnh mini
+            if (sp._lbRun) {
+                var act = cc.repeatForever(cc.animate(c.miniAnim));
+                act.setTag(LbReward.TAG);
+                sp.runAction(act);
             }
         } catch (e) { /* bỏ qua */ }
     },
 
+    // Lớp lửa (nền) quanh avatar động: chỉ khi vòng lửa nằm trọn trong màn + dòng cha (không tràn ra ngoài).
     _glow: function (sp) {
         var w = Math.max(sp.width, sp.height);
         if (w < 80) return;
+        var wb = LbReward._box(sp), k = wb.width / sp.width, d = w * 1.12 * k * 1.07;   // 1.07 = đỉnh nhịp phóng
+        if (!LbReward._fits(sp, cc.rect(wb.x + wb.width / 2 - d / 2, wb.y + wb.height / 2 - d / 2, d, d))) return;
         var g = cc.Sprite.create("res/lb_reward/lb_glow.png");
         if (!g) return;
         g.setPosition(sp.width / 2, sp.height / 2);
