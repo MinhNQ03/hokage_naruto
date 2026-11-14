@@ -109,6 +109,10 @@ function build() {
     mineral_dig_h: hourOf(tune["mineral.dig_seconds"]),
     mineral_protect_h: hourOf(MS.PROTECT_SECONDS),
     mineral_plunder_pct: 50,   // yieldOf(..., half=true) ⇒ 1/2 (mineral_state.js yieldOf, zz_modes.js plunder)
+    // J188: số bóng "Đội vô danh" nhân bản từ mỗi cứ điểm thật khi tìm cứ điểm địch (zz_modes.js
+    // searchTarget). KHÔNG có chữ luật nào của màn Cứ Điểm nêu số này (MineralExplain chỉ nói cướp
+    // được 1/2 + mất lượt) nên chỉ nối build(); không thêm RuleText OVERRIDE.
+    mineral_bot_per_mine: tune["mineral.bot_per_mine"],
     // Điểm danh bù (tunables signin.*)
     signin_makeup_week: tune["signin.makeup_per_week"],
     signin_makeup_gold: thousands(tune["signin.makeup_gold"]),

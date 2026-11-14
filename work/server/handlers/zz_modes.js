@@ -557,12 +557,41 @@ function npcTreasure() {
     hero_ids: ids.join(","), heros: JSON.stringify(ids.map((hero_id) => ({ hero_id, lv, quality: 3, has_awake: S.awakeFlag(3) }))),
   };
 }
+// J188: "Đội vô danh" — bóng của một cứ điểm THẬT (người chơi khác đang khai thác). Máy chủ thật có
+// người chơi offline để cướp; bản test chỉ có mỏ của nhân vật đang chạy nên trước J188 chỗ tìm cứ điểm
+// địch gần như luôn ra mỏ NPC (can_pick 0, cướp không được) ⇒ người chơi bị cướp liên tục mà không cướp
+// lại được ai. Bóng giữ NGUYÊN types/player_lv/create_time/plunder_time/đội thủ của mỏ gốc nên sản
+// lượng cướp được y như cướp mỏ thật; chỉ player_id là SỐ ÂM nên AfterPlunderTreasure không đổi state
+// (markPlundered chỉ chạy với player_id > 0) — cướp bóng KHÔNG làm mỏ thật bị mất.
+function botTreasure(src, k) {
+  const b = Object.assign({}, src);
+  const pid = Number(src.player_id) || 1;
+  b.id = 900000000 + (Math.abs(Number(src.id) || 0) % 100000) * 100 + (k % 100);
+  b.player_id = -(pid * 10 + (k % 10));
+  b.player_name = "Đội vô danh";
+  b.player_icon = 10010;
+  b.status = 1;
+  b.can_pick = 0;
+  b.has_pick = 0;
+  b.create_time = Number(src.create_time) || NOW();
+  b.plunder_time = Number(src.plunder_time) || (b.create_time + DIG_SECONDS());
+  return b;
+}
 // Cứ điểm ĐỊCH mà nhân vật vừa tìm được (client giữ đúng một trang địch: MineralView.js:249-315).
 function searchTarget(seq) {
   // T64: sổ mỏ chung (pending_edits) của MỌI nhân vật đang khai thác — online lẫn offline.
   const pool = require("../pending_edits").allMines(S.currentPlayerId());
-  if (pool.length) return pool[seq % pool.length];
-  return npcTreasure();
+  if (!pool.length) return npcTreasure();
+  // J188: trộn đều mỏ thật + bóng theo tỉ lệ 1 mỏ thật : N bóng (N = mineral.bot_per_mine). Mỗi
+  // "khối" gồm 1 mỏ thật rồi N bóng của CÙNG mỏ đó, nên xác suất ra mỏ thật = 1/(1+N) và không bao
+  // giờ trả mỏ của chính mình (allMines đã loại) lẫn bóng của mỏ mình (bóng sinh từ pool đó).
+  // `step` = bộ đếm mine.seq (1,2,3…). GIỮ NGUYÊN cách chọn mỏ thật của bản cũ (`pool[seq % len]`)
+  // để N = 0 và lần tìm đầu tiên vẫn ra đúng mỏ như trước (t11_plunder ghim "lần đầu ra mỏ của B").
+  const per = Math.max(0, Math.min(10, Math.floor(Number(TUNE.get("mineral.bot_per_mine")) || 0)));
+  const step = Math.max(1, Number(seq) || 1);
+  const k = (step - 1) % (1 + per);                     // 0 = mỏ thật, 1..N = bóng thứ k của mỏ đó
+  const src = pool[(Math.floor((step - 1) / (1 + per)) + 1) % pool.length];
+  return k === 0 ? src : botTreasure(src, k);
 }
 // Mỏ địch đang nhắm tới: chỉ cứ điểm vừa TÌM được (SearchTreasure) mới cướp được — tránh cướp mỏ
 // của chính mình hoặc một id tự bịa.
@@ -954,9 +983,16 @@ module.exports = {
     // của NGƯỜI KHÁC qua persist.editOther (một chủ ghi state, T5b). NPC thì theo config, không có
     // state để đổi.
     const foeId = Number(t.player_id);
-    if (foeId > 0 && foeId !== Number(S.currentPlayerId())) MINERAL.markPlundered(foeId, t.id);
+    const me = player();
+    // J188: hai phía thấy HAI người khác nhau — chủ mỏ thấy KẺ CƯỚP (chính mình), người cướp thấy
+    // CHỦ MỎ (mỏ đích). Trước J188 chỉ ghi dòng cho người cướp nên màn Lịch sử của người bị cướp trống.
+    const robber = { name: me.team_name, lv: me.team_lv, icon: me.icon, types: t.types };
+    const victim = { name: t.player_name, lv: t.player_lv, icon: t.player_icon, types: t.types };
+    if (foeId > 0 && foeId !== Number(S.currentPlayerId())) MINERAL.markPlundered(foeId, t.id, robber);
+    // J188: một dạng dòng cho cả hai phía (mineral_state.historyRow) — client đọc `atk_name/atk_lv/
+    // atk_icon` (MineralNotesVo.js:27-29) nên dòng cũ chỉ có `foe_*` hiện tên/cấp TRỐNG.
     const hist = MINERAL.history();
-    hist.unshift({ is_win: 1, foe_icon: t.player_icon, foe_name: t.player_name, foe_lv: t.player_lv, type: Number(t.types) || 1, time_gap: 0 });
+    hist.unshift(MINERAL.historyRow({ win: true, name: victim.name, lv: victim.lv, icon: victim.icon, types: victim.types, at: NOW(), treasureId: t.id }));
     mine.history = hist.slice(0, 20);
     return { gold: Number(t.types) === 1 ? got.primary : 0, items, tg_num, tickets, stone: got.stone };
   },

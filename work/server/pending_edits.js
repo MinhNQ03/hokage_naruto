@@ -86,6 +86,20 @@ function apply(st, e) {
     const list = (st.misc && st.misc.treasures) || [];
     const t = list.find((x) => Number(x.id) === Number(e.treasureId));
     if (t) { t.status = 2; t.plundered_at = e.at; }
+    // J188: chủ mỏ đọc được AI đã cướp mình (trước chỉ đổi status nên Lịch sử bên bị cướp trống).
+    // `historyRow` giữ đúng dạng client đọc; dòng cũ thiếu tên vẫn nằm nguyên trong danh sách, không
+    // đụng tới, nên dữ liệu lưu từ trước vẫn đọc được.
+    if (!st.misc) st.misc = {};
+    const md = (st.misc.minerals = st.misc.minerals || {});
+    const hist = Array.isArray(md.history) ? md.history : (md.history = []);
+    const at = Number(e.at) || 0;
+    const dup = hist[0] && Number(hist[0].treasure_id) === Number(e.treasureId) && Number(hist[0].create_time) === at;
+    if (!dup) {
+      hist.unshift(require("./mineral_state").historyRow({
+        win: 1, name: e.foe_name, lv: e.foe_lv, icon: e.foe_icon, types: e.types, at: e.at, treasureId: e.treasureId,
+      }));
+      if (hist.length > 20) hist.length = 20;
+    }
     return !!t;
   }
   return false;

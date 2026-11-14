@@ -68,8 +68,10 @@ function shopLevelFail(shopType) {
 }
 const GOODS_TYPE = { 1: "sp", 2: "gold" }; // goods2 type -> currency field
 // type 3 = lượt Đấu trường, 10 = điểm kỹ năng, 14 = lượt Lôi Đài (goods2 12001 "影之竞技场购买N次",
-// value 3 lượt) — J63/#137: thiếu 14 nên nút "Mua" của Lôi Đài chỉ hiện "chưa hỗ trợ".
-const GOODS_SUPPORTED = new Set([1, 2, 3, 10, 14]); // stamina, gold, arena fights, skill points, dark fights
+// value 3 lượt) — J63/#137: thiếu 14 nên nút "Mua" của Lôi Đài chỉ hiện "chưa hỗ trợ". type 12 =
+// "Cướp tiếp N lần" của Cứ Điểm (goods2 10001) — J188: thiếu 12 nên popup "Cướp tiếp 5 lần" báo
+// "Tính năng mua mục này cần máy chủ thật".
+const GOODS_SUPPORTED = new Set([1, 2, 3, 10, 12, 14]); // stamina, gold, arena fights, skill points, plunder turns, dark fights
 const sold = () => S.miscGet("shopSold", () => ({}));
 const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
@@ -115,6 +117,11 @@ module.exports = {
     // RIÊNG (server/dark_arena.js) — trước đây goods2 12001 bị từ chối, và nếu gộp vào arena.fight_count
     // thì mua lượt Lôi Đài lại làm tăng lượt Đấu trường (J63/#137).
     else if (type === 14) require("../dark_arena").addFights(n);
+    // Cứ Điểm "Cướp tiếp N lần" (goods2 type 12, id 10001, value 5): bộ đếm PLUNDER_COUNT là số lượt
+    // ĐÃ dùng hôm nay nên mua = giảm bộ đếm (mineral_state.addPlunderTurns). Hạn mức = số dòng goods2
+    // type 12 mở với VIP hiện tại: hết dòng ⇒ goodsRow() null ⇒ E.buyLimit; dòng cần VIP cao hơn ⇒
+    // E.noVip ở trên (ConfigData goods2: 21 dòng 10001, need_vip_lv 0..18, giá 10..150 KC).
+    else if (type === 12) MINERAL.addPlunderTurns(n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
     else { sold()[REFRESH_SHOP[id]] = {}; refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
     S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
