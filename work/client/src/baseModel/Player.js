@@ -321,13 +321,15 @@ var LbReward = {
     // J210 — hoàn tác thu nhỏ (khung + avatar anh em) khi khung rời màn / bị thay: avatar không được kẹt nhỏ.
     _unshrink: function (sp) {
         var L = sp._lbSaved, i, r;
-        sp._lbShrunk = false; sp._lbSaved = null;
+        sp._lbShrunk = false; sp._lbSaved = null; sp._lbAvFit = false;
+        if (sp._lbSpZ !== undefined) { try { sp.setLocalZOrder(sp._lbSpZ); } catch (e) {} sp._lbSpZ = undefined; }
         if (!L) return;
         for (i = 0; i < L.length; i++) {
             r = L[i];
             try {
                 if (!LbReward._valid(r.n)) continue;
                 r.n.setScale(r.s); r.n.x = r.x; r.n.y = r.y; r.n._lbShrunkAv = false;
+                if (r.z !== undefined) r.n.setLocalZOrder(r.z);
             } catch (e) { LbReward._err(e); }
         }
     },
@@ -341,6 +343,34 @@ var LbReward = {
         p1 = par.convertToNodeSpace(cc.p(nx, ny));
         n.x += p0.x - p1.x; n.y += p0.y - p1.y;
     },
+    // T212 — avatar anh em CÙNG TÂM với khung được co/phóng theo g để KHÍT lỗ khung (lỗ = cfg.hole × tỉ lệ khung × 1.03),
+    // đặt DƯỚI khung. Gọi ở cả nhánh khung vừa sẵn lẫn nhánh thu nhỏ. Khung đã có _lbFull (Đổi khung) thì không làm.
+    _fitAvatar: function (sp, c, box0) {
+        if (sp._lbAvFit || !c.hole) return;
+        var wx0 = box0.x + box0.width / 2, wy0 = box0.y + box0.height / 2, q, o, ob, holeW, g;
+        sp._lbAvFit = true;
+        if (!sp._lbSaved) sp._lbSaved = [];
+        var kids = sp.parent && sp.parent.getChildren ? sp.parent.getChildren().slice() : [];
+        var anc = sp.parent, hop = 0;   // HUD/chat: khung nằm trong MenuItem/ccui.Button, avatar là anh em của nút (lên tối đa 3 cấp)
+        while (anc && hop < 3 && (anc instanceof cc.MenuItem || anc instanceof ccui.Widget || anc instanceof cc.Menu) && anc.parent) {
+            anc = anc.parent; hop++;
+            if (anc.getChildren) { var ac = anc.getChildren(), ai; for (ai = 0; ai < ac.length; ai++) if (kids.indexOf(ac[ai]) < 0) kids.push(ac[ai]); }
+        }
+        for (q = 0; q < kids.length; q++) {
+            o = kids[q];
+            if (o === sp || o._lbShrunkAv || (o._lbCfg && o._lbCfg.kind !== "head") || !(o instanceof cc.Sprite) || !o.width) continue;
+            ob = LbReward._box(o);
+            if (Math.abs(ob.x + ob.width / 2 - wx0) <= 15 && Math.abs(ob.y + ob.height / 2 - wy0) <= 15) {
+                holeW = Math.max(c.hole[0], c.hole[1]) * (LbReward._box(sp).width / sp.width) * 1.03;
+                g = holeW / Math.max(ob.width, ob.height);
+                g = Math.min(1.35, Math.max(sp._lbShrunk ? 0.2 : 1, g));   // T212 — kẹp g ≤1.35; khung KHÔNG thu nhỏ thì avatar không thu nhỏ; khung đã thu nhỏ thì avatar phải co theo (không kẹp dưới 1)
+                sp._lbSaved.push({n: o, s: o.getScale(), x: o.x, y: o.y, z: o.getLocalZOrder()}); o._lbShrunkAv = true;
+                LbReward._scaleKeep(o, g, wx0, wy0);
+                // T212 — KHÔNG hạ z avatar; cùng cha và avatar vẽ trên khung ⇒ NÂNG khung lên trên avatar (hoàn tác ở _unshrink)
+                if (o.parent === sp.parent && o.getLocalZOrder() >= sp.getLocalZOrder()) { if (sp._lbSpZ === undefined) sp._lbSpZ = sp.getLocalZOrder(); sp.setLocalZOrder(o.getLocalZOrder() + 1); }
+            }
+        }
+    },
     _fit: function (sp) {
         try {
             var c = sp._lbCfg;
@@ -349,29 +379,18 @@ var LbReward = {
             if (sp._lbShrunk) return;
             for (var pn = sp; pn; pn = pn.parent) if (pn._lbFull) return;   // T189: ô Đổi khung/xem khung luôn là bản ĐẦY ĐỦ
             var box0 = LbReward._box(sp);
-            if (LbReward._fits(sp, box0)) return;
+            if (LbReward._fits(sp, box0)) { LbReward._fitAvatar(sp, c, box0); return; }
+            if (sp._lbAvFit) { LbReward._unshrink(sp); box0 = LbReward._box(sp); }   // avatar đã khớp ở khung vừa sẵn ⇒ hoàn tác trước khi thu nhỏ
             // J210 — KHÔNG dùng bản MINI (cắt mất chữ TOP SERVER). Thu NHỎ đều cả khung (giữ tâm) cho vừa màn/dòng cha;
             // avatar nằm cùng tâm (anh em trong cùng cha) co cùng tỉ lệ để lỗ khung vẫn ôm vừa avatar.
-            var wx0 = box0.x + box0.width / 2, wy0 = box0.y + box0.height / 2, f = 1, k;
+            var wx0 = box0.x + box0.width / 2, wy0 = box0.y + box0.height / 2, k;
             sp._lbSaved = [{n: sp, s: sp.getScale(), x: sp.x, y: sp.y}];
             for (k = 0; k < 16; k++) {
-                f *= 0.9;
                 LbReward._scaleKeep(sp, 0.9, wx0, wy0);
                 if (LbReward._fits(sp, LbReward._box(sp))) break;
             }
             sp._lbShrunk = true;
-            var kids = sp.parent && sp.parent.getChildren ? sp.parent.getChildren().slice() : [], q, o, ob;
-            var anc = sp.parent, hop = 0;   // HUD/chat: khung nằm trong MenuItem/ccui.Button, avatar là anh em của nút (lên tối đa 3 cấp)
-            while (anc && hop < 3 && (anc instanceof cc.MenuItem || anc instanceof ccui.Widget || anc instanceof cc.Menu) && anc.parent) {
-                anc = anc.parent; hop++;
-                if (anc.getChildren) { var ac = anc.getChildren(), ai; for (ai = 0; ai < ac.length; ai++) if (kids.indexOf(ac[ai]) < 0) kids.push(ac[ai]); }
-            }
-            for (q = 0; q < kids.length; q++) {
-                o = kids[q];
-                if (o === sp || o._lbShrunkAv || (o._lbCfg && o._lbCfg.kind !== "head") || !(o instanceof cc.Sprite) || !o.width) continue;
-                ob = LbReward._box(o);
-                if (Math.abs(ob.x + ob.width / 2 - wx0) <= 15 && Math.abs(ob.y + ob.height / 2 - wy0) <= 15) { sp._lbSaved.push({n: o, s: o.getScale(), x: o.x, y: o.y}); o._lbShrunkAv = true; LbReward._scaleKeep(o, f, wx0, wy0); }
-            }
+            LbReward._fitAvatar(sp, c, box0);
         } catch (e) { if (!LbReward._fitErr) { LbReward._fitErr = true; cc.log("[LbReward] _fit lỗi: " + e); } }
     },
 
@@ -411,7 +430,7 @@ var LbReward = {
 
     _halt: function (sp) {
         if (!sp) return;
-        if (sp._lbShrunk) LbReward._unshrink(sp);
+        if (sp._lbShrunk || sp._lbSaved) LbReward._unshrink(sp);
         if (sp._lbRun) {
             sp._lbRun = false;
             try { if (LbReward._valid(sp)) sp.stopActionByTag(LbReward.TAG); } catch (e) { LbReward._err(e); }

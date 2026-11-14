@@ -40,7 +40,7 @@ window.__lbm=function(root){
   var row=LbReward._rowOf(f);o.row=row?r(own(row).height):null;o.inRow=row?LbReward._inRect(b,own(row),1):true;
   if(best&&bd<=6){var a=own(best);var hw=hole[0]*k,hh=hole[1]*k;
    o.holeW=r(hw);o.holeH=r(hh);o.avW=r(a.width);o.avH=r(a.height);
-   o.holeHasAv=(c.x-hw/2<=a.x+1&&c.x+hw/2>=a.x+a.width-1&&c.y-hh/2<=a.y+1&&c.y+hh/2>=a.y+a.height-1);
+   o.holeHasAv=(Math.max(a.width,a.height)>=0.98*Math.max(hw,hh)&&a.x>=b.x-1&&a.x+a.width<=b.x+b.width+1&&a.y>=b.y-1&&a.y+a.height<=b.y+b.height+1);   // T211: avatar phủ kín lỗ (>=98%) và không vượt khung
    o.slack=r(Math.max(hw-a.width,hh-a.height));}
   out.push(o);
  });
@@ -68,7 +68,7 @@ const mainFind = `(function(){var f=null;(function w(n){if(f)return;if(n.showPla
       else {
         result.check(label + ": khung " + o.id + (o.mini ? " (mini)" : "") + " trong màn", o.inScreen, JSON.stringify(o));
         result.check(label + ": khung " + o.id + " trong dòng cha", o.inRow, JSON.stringify(o));
-        if (o.holeHasAv !== undefined) result.check(label + ": lỗ khung " + o.id + " chứa avatar", o.holeHasAv, JSON.stringify(o));
+        if (o.holeHasAv !== undefined) result.check(label + ": avatar phủ kín lỗ khung " + o.id + " và không vượt khung", o.holeHasAv, JSON.stringify(o));
       }
     });
     if (shotName) await lib.shot(c, path.join(shots, shotName)).catch(() => null);
