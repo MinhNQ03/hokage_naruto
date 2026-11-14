@@ -32,6 +32,13 @@ const R = require("./rollforward");
 
 const HERE = __dirname;
 const REPO = path.join(HERE, "../../..");
+// T192: CHỈ phát code ĐÃ COMMIT — agent/job đang sửa dở trong cùng thư mục (vd code thử T189 vẽ 4 avatar lên
+// màn đăng nhập) không được lọt vào bản cập nhật nóng. Bỏ qua: HOTFIX_ALLOW_DIRTY=1 (có lý do).
+if (process.env.HOTFIX_ALLOW_DIRTY !== "1") {
+  let dirty = "";
+  try { dirty = require("child_process").execSync("git status --porcelain -- work/client/src work/client/res work/client/main.js", { cwd: REPO, encoding: "utf8" }).trim(); } catch (e) { dirty = ""; }
+  if (dirty) { console.error("[hotfix] TỪ CHỐI: work/client còn thay đổi CHƯA COMMIT (agent đang sửa dở?):\n" + dirty.split("\n").slice(0, 15).join("\n") + "\n  ⇒ commit/đợi xong rồi dựng lại (hoặc HOTFIX_ALLOW_DIRTY=1 nếu cố ý)."); process.exit(3); }
+}
 const WORK = path.join(REPO, "work");
 // Địa chỉ cũ nằm trong gói mẫu / code web (không viết liền trong repo — hook phát hành + port_audit chặn).
 const OLD_HOSTS = ["180.93.102." + "45:" + "80" + "80", "127.0.0.1:" + "88" + "99"];

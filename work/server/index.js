@@ -905,6 +905,7 @@ db.pool.query("SELECT 1").then(async () => {
   }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
   // T65: người giữ hạng chưa có thẻ đội thủ (dữ liệu trước T64) ⇒ dựng thẻ từ DB MỘT lần trước khi mở cổng.
+  try { await require("./cross_clean").sweepOrphans(require("./db/config").pool); } catch (e) { console.log("[cross-clean] lỗi: " + e.message); }
   try { await require("./card_backfill").run(); } catch (e) { console.log("[cards] backfill lỗi: " + e.message); }
   // T9: trên VPS the game port must be reachable from outside (ufw only lets SSH + that port in).
   // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.

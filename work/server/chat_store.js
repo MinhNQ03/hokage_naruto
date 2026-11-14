@@ -437,5 +437,5 @@ module.exports = {
   TYPE, KEEP, SHOW, NAME, CROSS_SERVER,
   ensureLoaded, save, saveCross, idle,
   say, history, lsvSay, lsvHistory, fightData, shout, counts, clear,
-  purge, removePlayer,
+  purge, removePlayer, crossBag: cross,
 };

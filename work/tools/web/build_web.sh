@@ -12,6 +12,10 @@
 set -euo pipefail
 : "${WEB_HOST:?đặt WEB_HOST=<tên miền hoặc ip:cổng>}"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)          # work/
+# T192: chỉ dựng từ code ĐÃ COMMIT (agent đang sửa dở trong cùng clone không được lọt lên web). WEB_ALLOW_DIRTY=1 để bỏ qua.
+if [ "${WEB_ALLOW_DIRTY:-0}" != 1 ] && [ -n "$(git -C "$ROOT/.." status --porcelain -- work/client/src work/client/res work/client/main.js work/client/index.html 2>/dev/null)" ]; then
+  echo "build_web: TỪ CHỐI — work/client còn thay đổi CHƯA COMMIT:"; git -C "$ROOT/.." status --porcelain -- work/client | head -15; exit 3
+fi
 SRC=$ROOT/client; OUT=${WEB_OUT:-$ROOT/web-out}
 rm -rf "$OUT"; mkdir -p "$OUT"
 # Chép (theo symlink) — bỏ phần chỉ dành cho bản native.
@@ -58,6 +62,16 @@ PY
 # kiểm tra mỗi khung). Bản web: renderMode 0 = TỰ CHỌN (WebGL khi trình duyệt có, không thì Canvas), debug 0.
 perl -pi -e 's/COCOS2D_DEBUG:\s*\d+/COCOS2D_DEBUG: 0/; s/renderMode:\s*\d+/renderMode: 0/' "$OUT/index.html"
 grep -q "renderMode: 0" "$OUT/index.html" && grep -q "COCOS2D_DEBUG: 0" "$OUT/index.html" || { echo "THIẾU: index.html hiệu năng"; exit 1; }
+# T192: CHỐNG CACHE TRÌNH DUYỆT — web không có Cache-Control cho code nên trình duyệt tự giữ bản JS cũ
+# nhiều ngày (người dùng 14/11 deploy xong vẫn thấy bản cũ). Gắn ?v=<bản dựng> vào main.js (index.html),
+# 3 tệp khởi động trong main.js và MỌI tệp trong jsFiles (src/Files.js) ⇒ mỗi lần dựng = URL mới = tải mới.
+WV="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo x)-$(date +%s)"
+perl -pi -e "s#src=\"main\.js\"#src=\"main.js?v=$WV\"#" "$OUT/index.html"
+perl -pi -e "s#\"(src/(?:Files|InitScene|utils/Loading)\.js)\"#\"\$1?v=$WV\"#g" "$OUT/main.js"
+perl -pi -e "s#^(\s*\"src/[^\"?]+\.js)\"#\$1?v=$WV\"#" "$OUT/src/Files.js"
+grep -q "main.js?v=$WV" "$OUT/index.html" || { echo "THIẾU: index.html ?v"; exit 1; }
+grep -q "Files.js?v=$WV" "$OUT/main.js" || { echo "THIẾU: main.js ?v"; exit 1; }
+[ "$(grep -c "\.js?v=$WV" "$OUT/src/Files.js")" -gt 400 ] || { echo "THIẾU: Files.js ?v"; exit 1; }
 # Kiểm: mọi chỗ phải đổi đã đổi; không còn 127.0.0.1:8899.
 fail=0
 grep -q 'location.protocol === "https:" ? "wss://"' "$N" || { echo "THIẾU: Netty ws"; fail=1; }

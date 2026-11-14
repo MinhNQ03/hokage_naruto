@@ -9,6 +9,10 @@ hokage-naruto.duckdns.org {
 	}
 	handle {
 		root * /var/www/hokage-web
+		# T192: code + cấu hình KHÔNG được giữ bản cũ (deploy xong người chơi phải thấy ngay) — trình duyệt hỏi lại
+		# mỗi lần (ETag ⇒ 304 nếu chưa đổi). build_web.sh còn gắn ?v=<bản dựng> vào mọi tệp JS.
+		@code path / /index.html /main.js /project.json /src/*
+		header @code Cache-Control "no-cache"
 		header /res/* Cache-Control "public, max-age=86400"
 		header /res_vn/* Cache-Control "public, max-age=86400"
 		file_server

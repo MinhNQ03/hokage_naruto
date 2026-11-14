@@ -9,6 +9,7 @@
 const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, bodyText } = require("../lib/http");
+const crossClean = require(require("path").join(__dirname, "../../server/cross_clean"));
 
 const STATUS = {
   open: "Mở",
@@ -245,6 +246,11 @@ async function reset(ctx) {
       throw httpError(409, "Tên server vừa đổi — mở lại hộp xác nhận");
     }
     const deleted = {};
+    // T191: id nhân vật của server TRƯỚC khi xoá — để gỡ chúng khỏi kho chung server_id = 0 (chat Liên SV,
+    // BXH liên server, BXH boss ngày) trong cùng transaction. Cấu hình id 0 giữ nguyên.
+    const dead = new Set((await client.query("SELECT id FROM characters WHERE server_id = $1", [id])).rows.map((r) => Number(r.id)));
+    const cross = await crossClean.purgeInDb(client.query.bind(client), crossClean.makePred({ server: id, ids: dead }));
+    deleted.cross_shared = Object.values(cross).reduce((a, b) => a + b, 0);
     for (const [table, col] of RESET_TABLES) {
       const sql = col === "server_id"
         ? `DELETE FROM ${table} WHERE server_id = $1`
