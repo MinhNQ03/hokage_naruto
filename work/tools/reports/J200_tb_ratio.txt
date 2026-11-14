@@ -1,0 +1,184 @@
+J200 — Tranh Bá d4/d5 trên đội hình THẬT (26 nhân vật, 8 seed/ô, engine server)
+(nhãn P1..Pn theo thứ hạng lực chiến; P = playerNinjaPower của server)
+
+  P1   [TOP ] P 150969 | d4 đợt  1 | MỚI địch  45319 (×0.30, cấp 241 phẩm 13) thắng 100% | CŨ (sàn) địch  15886 (cấp 69 phẩm 8) thắng 100%
+  P1   [TOP ] P 150969 | d4 đợt  5 | MỚI địch  57369 (×0.38, cấp 122 phẩm 17) thắng 100% | CŨ (sàn) địch  16747 (cấp 73 phẩm 8) thắng 100%
+  P1   [TOP ] P 150969 | d4 đợt 10 | MỚI địch  70226 (×0.47, cấp 270 phẩm 17) thắng  75% | CŨ (sàn) địch  16105 (cấp 82 phẩm 8) thắng 100%
+  P1   [TOP ] P 150969 | d4 đợt 15 | MỚI địch  83057 (×0.55, cấp 270 phẩm 17) thắng   0% | CŨ (sàn) địch  19985 (cấp 89 phẩm 8) thắng 100%
+  P1   [TOP ] P 150969 | d5 đợt  1 | MỚI địch  45319 (×0.30, cấp 241 phẩm 13) thắng 100% | CŨ (sàn) địch  18907 (cấp 74 phẩm 9) thắng 100%
+  P1   [TOP ] P 150969 | d5 đợt  5 | MỚI địch  49210 (×0.33, cấp 124 phẩm 15) thắng 100% | CŨ (sàn) địch  19924 (cấp 78 phẩm 9) thắng 100%
+  P1   [TOP ] P 150969 | d5 đợt 10 | MỚI địch  54053 (×0.36, cấp 132 phẩm 17) thắng  88% | CŨ (sàn) địch  19018 (cấp 87 phẩm 9) thắng 100%
+  P1   [TOP ] P 150969 | d5 đợt 15 | MỚI địch  58896 (×0.39, cấp 244 phẩm 14) thắng   0% | CŨ (sàn) địch  23667 (cấp 94 phẩm 9) thắng 100%
+  P2   [TOP ] P 100720 | d4 đợt  1 | MỚI địch  30221 (×0.30, cấp 172 phẩm 10) thắng 100% | CŨ (sàn) địch  15886 (cấp 69 phẩm 8) thắng 100%
+  P2   [TOP ] P 100720 | d4 đợt  5 | MỚI địch  38279 (×0.38, cấp 179 phẩm 12) thắng 100% | CŨ (sàn) địch  16747 (cấp 73 phẩm 8) thắng 100%
+  P2   [TOP ] P 100720 | d4 đợt 10 | MỚI địch  48403 (×0.48, cấp 263 phẩm 14) thắng 100% | CŨ (sàn) địch  16105 (cấp 82 phẩm 8) thắng 100%
+  P2   [TOP ] P 100720 | d4 đợt 15 | MỚI địch  58423 (×0.58, cấp 124 phẩm 16) thắng  25% | CŨ (sàn) địch  19985 (cấp 89 phẩm 8) thắng 100%
+  P2   [TOP ] P 100720 | d5 đợt  1 | MỚI địch  30221 (×0.30, cấp 172 phẩm 10) thắng 100% | CŨ (sàn) địch  18907 (cấp 74 phẩm 9) thắng 100%
+  P2   [TOP ] P 100720 | d5 đợt  5 | MỚI địch  32816 (×0.33, cấp 84 phẩm 13) thắng 100% | CŨ (sàn) địch  19924 (cấp 78 phẩm 9) thắng 100%
+  P2   [TOP ] P 100720 | d5 đợt 10 | MỚI địch  36047 (×0.36, cấp 155 phẩm 13) thắng 100% | CŨ (sàn) địch  19018 (cấp 87 phẩm 9) thắng 100%
+  P2   [TOP ] P 100720 | d5 đợt 15 | MỚI địch  39296 (×0.39, cấp 222 phẩm 10) thắng  38% | CŨ (sàn) địch  23667 (cấp 94 phẩm 9) thắng 100%
+  P3   [TOP ] P  90853 | d4 đợt  1 | MỚI địch  27259 (×0.30, cấp 207 phẩm 8) thắng 100% | CŨ (sàn) địch  15723 (cấp 67 phẩm 8) thắng 100%
+  P3   [TOP ] P  90853 | d4 đợt  5 | MỚI địch  34548 (×0.38, cấp 178 phẩm 11) thắng 100% | CŨ (sàn) địch  16572 (cấp 71 phẩm 8) thắng 100%
+  P3   [TOP ] P  90853 | d4 đợt 10 | MỚI địch  43637 (×0.48, cấp 109 phẩm 15) thắng 100% | CŨ (sàn) địch  15949 (cấp 80 phẩm 8) thắng 100%
+  P3   [TOP ] P  90853 | d4 đợt 15 | MỚI địch  52727 (×0.58, cấp 205 phẩm 14) thắng 100% | CŨ (sàn) địch  19799 (cấp 87 phẩm 8) thắng 100%
+  P3   [TOP ] P  90853 | d5 đợt  1 | MỚI địch  27276 (×0.30, cấp 111 phẩm 11) thắng 100% | CŨ (sàn) địch  18738 (cấp 72 phẩm 9) thắng 100%
+  P3   [TOP ] P  90853 | d5 đợt  5 | MỚI địch  29602 (×0.33, cấp 150 phẩm 10) thắng 100% | CŨ (sàn) địch  19745 (cấp 76 phẩm 9) thắng 100%
+  P3   [TOP ] P  90853 | d5 đợt 10 | MỚI địch  32523 (×0.36, cấp 256 phẩm 9) thắng 100% | CŨ (sàn) địch  18859 (cấp 85 phẩm 9) thắng 100%
+  P3   [TOP ] P  90853 | d5 đợt 15 | MỚI địch  35441 (×0.39, cấp 221 phẩm 9) thắng  38% | CŨ (sàn) địch  23481 (cấp 92 phẩm 9) thắng 100%
+  P4   [TOP ] P  86948 | d4 đợt  1 | MỚI địch  26088 (×0.30, cấp 124 phẩm 10) thắng 100% | CŨ (sàn) địch  15886 (cấp 69 phẩm 8) thắng 100%
+  P4   [TOP ] P  86948 | d4 đợt  5 | MỚI địch  33051 (×0.38, cấp 224 phẩm 9) thắng 100% | CŨ (sàn) địch  16747 (cấp 73 phẩm 8) thắng 100%
+  P4   [TOP ] P  86948 | d4 đợt 10 | MỚI địch  41739 (×0.48, cấp 262 phẩm 12) thắng 100% | CŨ (sàn) địch  16105 (cấp 82 phẩm 8) thắng 100%
+  P4   [TOP ] P  86948 | d4 đợt 15 | MỚI địch  50453 (×0.58, cấp 182 phẩm 14) thắng  88% | CŨ (sàn) địch  19985 (cấp 89 phẩm 8) thắng 100%
+  P4   [TOP ] P  86948 | d5 đợt  1 | MỚI địch  26088 (×0.30, cấp 124 phẩm 10) thắng 100% | CŨ (sàn) địch  18907 (cấp 74 phẩm 9) thắng 100%
+  P4   [TOP ] P  86948 | d5 đợt  5 | MỚI địch  28371 (×0.33, cấp 111 phẩm 11) thắng 100% | CŨ (sàn) địch  19924 (cấp 78 phẩm 9) thắng 100%
+  P4   [TOP ] P  86948 | d5 đợt 10 | MỚI địch  31133 (×0.36, cấp 95 phẩm 13) thắng 100% | CŨ (sàn) địch  19018 (cấp 87 phẩm 9) thắng 100%
+  P4   [TOP ] P  86948 | d5 đợt 15 | MỚI địch  33946 (×0.39, cấp 136 phẩm 11) thắng  38% | CŨ (sàn) địch  23667 (cấp 94 phẩm 9) thắng  88%
+  P5   [TOP ] P  77841 | d4 đợt  1 | MỚI địch  23374 (×0.30, cấp 127 phẩm 9) thắng 100% | CŨ (sàn) địch  15723 (cấp 67 phẩm 8) thắng 100%
+  P5   [TOP ] P  77841 | d4 đợt  5 | MỚI địch  29602 (×0.38, cấp 150 phẩm 10) thắng 100% | CŨ (sàn) địch  16572 (cấp 71 phẩm 8) thắng 100%
+  P5   [TOP ] P  77841 | d4 đợt 10 | MỚI địch  37399 (×0.48, cấp 209 phẩm 12) thắng 100% | CŨ (sàn) địch  15949 (cấp 80 phẩm 8) thắng 100%
+  P5   [TOP ] P  77841 | d4 đợt 15 | MỚI địch  45176 (×0.58, cấp 209 phẩm 12) thắng 100% | CŨ (sàn) địch  19799 (cấp 87 phẩm 8) thắng 100%
+  P5   [TOP ] P  77841 | d5 đợt  1 | MỚI địch  23374 (×0.30, cấp 127 phẩm 9) thắng 100% | CŨ (sàn) địch  18738 (cấp 72 phẩm 9) thắng 100%
+  P5   [TOP ] P  77841 | d5 đợt  5 | MỚI địch  25361 (×0.33, cấp 104 phẩm 10) thắng 100% | CŨ (sàn) địch  19745 (cấp 76 phẩm 9) thắng 100%
+  P5   [TOP ] P  77841 | d5 đợt 10 | MỚI địch  27863 (×0.36, cấp 134 phẩm 11) thắng 100% | CŨ (sàn) địch  18859 (cấp 85 phẩm 9) thắng 100%
+  P5   [TOP ] P  77841 | d5 đợt 15 | MỚI địch  30426 (×0.39, cấp 99 phẩm 11) thắng  38% | CŨ (sàn) địch  23481 (cấp 92 phẩm 9) thắng  88%
+  P6   [GIUA] P  44925 | d4 đợt  1 | MỚI địch  15723 (×0.35, cấp 67 phẩm 8) thắng 100% | CŨ (sàn) địch  15723 (cấp 67 phẩm 8) thắng 100%
+  P6   [GIUA] P  44925 | d4 đợt  5 | MỚI địch  17097 (×0.38, cấp 77 phẩm 8) thắng 100% | CŨ (sàn) địch  16572 (cấp 71 phẩm 8) thắng 100%
+  P6   [GIUA] P  44925 | d4 đợt 10 | MỚI địch  21565 (×0.48, cấp 152 phẩm 8) thắng 100% | CŨ (sàn) địch  15949 (cấp 80 phẩm 8) thắng 100%
+  P6   [GIUA] P  44925 | d4 đợt 15 | MỚI địch  26072 (×0.58, cấp 120 phẩm 9) thắng 100% | CŨ (sàn) địch  19799 (cấp 87 phẩm 8) thắng 100%
+  P6   [GIUA] P  44925 | d5 đợt  1 | MỚI địch  18738 (×0.42, cấp 72 phẩm 9) thắng 100% | CŨ (sàn) địch  18738 (cấp 72 phẩm 9) thắng 100%
+  P6   [GIUA] P  44925 | d5 đợt  5 | MỚI địch  19745 (×0.44, cấp 76 phẩm 9) thắng 100% | CŨ (sàn) địch  19745 (cấp 76 phẩm 9) thắng 100%
+  P6   [GIUA] P  44925 | d5 đợt 10 | MỚI địch  18859 (×0.42, cấp 85 phẩm 9) thắng 100% | CŨ (sàn) địch  18859 (cấp 85 phẩm 9) thắng 100%
+  P6   [GIUA] P  44925 | d5 đợt 15 | MỚI địch  23481 (×0.52, cấp 92 phẩm 9) thắng  25% | CŨ (sàn) địch  23481 (cấp 92 phẩm 9) thắng  25%
+  P7   [GIUA] P  23733 | d4 đợt  1 | MỚI địch  13312 (×0.56, cấp 66 phẩm 7) thắng 100% | CŨ (sàn) địch  13312 (cấp 66 phẩm 7) thắng 100%
+  P7   [GIUA] P  23733 | d4 đợt  5 | MỚI địch  14053 (×0.59, cấp 70 phẩm 7) thắng 100% | CŨ (sàn) địch  14053 (cấp 70 phẩm 7) thắng 100%
+  P7   [GIUA] P  23733 | d4 đợt 10 | MỚI địch  13637 (×0.57, cấp 79 phẩm 7) thắng 100% | CŨ (sàn) địch  13637 (cấp 79 phẩm 7) thắng 100%
+  P7   [GIUA] P  23733 | d4 đợt 15 | MỚI địch  16943 (×0.71, cấp 86 phẩm 7) thắng 100% | CŨ (sàn) địch  16943 (cấp 86 phẩm 7) thắng 100%
+  P7   [GIUA] P  23733 | d5 đợt  1 | MỚI địch  16050 (×0.68, cấp 71 phẩm 8) thắng 100% | CŨ (sàn) địch  16050 (cấp 71 phẩm 8) thắng 100%
+  P7   [GIUA] P  23733 | d5 đợt  5 | MỚI địch  16921 (×0.71, cấp 75 phẩm 8) thắng 100% | CŨ (sàn) địch  16921 (cấp 75 phẩm 8) thắng 100%
+  P7   [GIUA] P  23733 | d5 đợt 10 | MỚI địch  16261 (×0.69, cấp 84 phẩm 8) thắng 100% | CŨ (sàn) địch  16261 (cấp 84 phẩm 8) thắng 100%
+  P7   [GIUA] P  23733 | d5 đợt 15 | MỚI địch  20343 (×0.86, cấp 91 phẩm 8) thắng  88% | CŨ (sàn) địch  20343 (cấp 91 phẩm 8) thắng  88%
+  P8   [GIUA] P  17820 | d4 đợt  1 | MỚI địch   5597 (×0.31, cấp 35 phẩm 4) thắng   0% | CŨ (sàn) địch   5597 (cấp 35 phẩm 4) thắng   0%
+  P8   [GIUA] P  17820 | d4 đợt  5 | MỚI địch   6805 (×0.38, cấp 49 phẩm 4) thắng   0% | CŨ (sàn) địch   6017 (cấp 39 phẩm 4) thắng   0%
+  P8   [GIUA] P  17820 | d4 đợt 10 | MỚI địch   8561 (×0.48, cấp 81 phẩm 4) thắng   0% | CŨ (sàn) địch   6215 (cấp 48 phẩm 4) thắng   0%
+  P8   [GIUA] P  17820 | d4 đợt 15 | MỚI địch  10343 (×0.58, cấp 84 phẩm 4) thắng   0% | CŨ (sàn) địch   7913 (cấp 55 phẩm 4) thắng   0%
+  P8   [GIUA] P  17820 | d5 đợt  1 | MỚI địch   7374 (×0.41, cấp 40 phẩm 5) thắng   0% | CŨ (sàn) địch   7374 (cấp 40 phẩm 5) thắng   0%
+  P8   [GIUA] P  17820 | d5 đợt  5 | MỚI địch   7862 (×0.44, cấp 44 phẩm 5) thắng   0% | CŨ (sàn) địch   7862 (cấp 44 phẩm 5) thắng   0%
+  P8   [GIUA] P  17820 | d5 đợt 10 | MỚI địch   7937 (×0.45, cấp 53 phẩm 5) thắng   0% | CŨ (sàn) địch   7937 (cấp 53 phẩm 5) thắng   0%
+  P8   [GIUA] P  17820 | d5 đợt 15 | MỚI địch  10268 (×0.58, cấp 60 phẩm 5) thắng   0% | CŨ (sàn) địch  10268 (cấp 60 phẩm 5) thắng   0%
+  P9   [GIUA] P  14830 | d4 đợt  1 | MỚI địch  13152 (×0.89, cấp 64 phẩm 7) thắng  88% | CŨ (sàn) địch  13152 (cấp 64 phẩm 7) thắng  88%
+  P9   [GIUA] P  14830 | d4 đợt  5 | MỚI địch  13883 (×0.94, cấp 68 phẩm 7) thắng 100% | CŨ (sàn) địch  13883 (cấp 68 phẩm 7) thắng 100%
+  P9   [GIUA] P  14830 | d4 đợt 10 | MỚI địch  13484 (×0.91, cấp 77 phẩm 7) thắng 100% | CŨ (sàn) địch  13484 (cấp 77 phẩm 7) thắng 100%
+  P9   [GIUA] P  14830 | d4 đợt 15 | MỚI địch  16760 (×1.13, cấp 84 phẩm 7) thắng  75% | CŨ (sàn) địch  16760 (cấp 84 phẩm 7) thắng  75%
+  P9   [GIUA] P  14830 | d5 đợt  1 | MỚI địch  15886 (×1.07, cấp 69 phẩm 8) thắng  50% | CŨ (sàn) địch  15886 (cấp 69 phẩm 8) thắng  50%
+  P9   [GIUA] P  14830 | d5 đợt  5 | MỚI địch  16747 (×1.13, cấp 73 phẩm 8) thắng 100% | CŨ (sàn) địch  16747 (cấp 73 phẩm 8) thắng 100%
+  P9   [GIUA] P  14830 | d5 đợt 10 | MỚI địch  16105 (×1.09, cấp 82 phẩm 8) thắng  50% | CŨ (sàn) địch  16105 (cấp 82 phẩm 8) thắng  50%
+  P9   [GIUA] P  14830 | d5 đợt 15 | MỚI địch  20160 (×1.36, cấp 89 phẩm 8) thắng   0% | CŨ (sàn) địch  20160 (cấp 89 phẩm 8) thắng   0%
+  P10  [GIUA] P  13319 | d4 đợt  1 | MỚI địch  12828 (×0.96, cấp 60 phẩm 7) thắng 100% | CŨ (sàn) địch  12828 (cấp 60 phẩm 7) thắng 100%
+  P10  [GIUA] P  13319 | d4 đợt  5 | MỚI địch  13541 (×1.02, cấp 64 phẩm 7) thắng 100% | CŨ (sàn) địch  13541 (cấp 64 phẩm 7) thắng 100%
+  P10  [GIUA] P  13319 | d4 đợt 10 | MỚI địch  13177 (×0.99, cấp 73 phẩm 7) thắng 100% | CŨ (sàn) địch  13177 (cấp 73 phẩm 7) thắng 100%
+  P10  [GIUA] P  13319 | d4 đợt 15 | MỚI địch  16394 (×1.23, cấp 80 phẩm 7) thắng 100% | CŨ (sàn) địch  16394 (cấp 80 phẩm 7) thắng 100%
+  P10  [GIUA] P  13319 | d5 đợt  1 | MỚI địch  15556 (×1.17, cấp 65 phẩm 8) thắng  75% | CŨ (sàn) địch  15556 (cấp 65 phẩm 8) thắng  75%
+  P10  [GIUA] P  13319 | d5 đợt  5 | MỚI địch  16395 (×1.23, cấp 69 phẩm 8) thắng 100% | CŨ (sàn) địch  16395 (cấp 69 phẩm 8) thắng 100%
+  P10  [GIUA] P  13319 | d5 đợt 10 | MỚI địch  15794 (×1.19, cấp 78 phẩm 8) thắng  88% | CŨ (sàn) địch  15794 (cấp 78 phẩm 8) thắng  88%
+  P10  [GIUA] P  13319 | d5 đợt 15 | MỚI địch  19796 (×1.49, cấp 85 phẩm 8) thắng   0% | CŨ (sàn) địch  19796 (cấp 85 phẩm 8) thắng   0%
+  P11  [GIUA] P  12722 | d4 đợt  1 | MỚI địch  12748 (×1.00, cấp 59 phẩm 7) thắng 100% | CŨ (sàn) địch  12748 (cấp 59 phẩm 7) thắng 100%
+  P11  [GIUA] P  12722 | d4 đợt  5 | MỚI địch  13456 (×1.06, cấp 63 phẩm 7) thắng 100% | CŨ (sàn) địch  13456 (cấp 63 phẩm 7) thắng 100%
+  P11  [GIUA] P  12722 | d4 đợt 10 | MỚI địch  13102 (×1.03, cấp 72 phẩm 7) thắng 100% | CŨ (sàn) địch  13102 (cấp 72 phẩm 7) thắng 100%
+  P11  [GIUA] P  12722 | d4 đợt 15 | MỚI địch  16304 (×1.28, cấp 79 phẩm 7) thắng 100% | CŨ (sàn) địch  16304 (cấp 79 phẩm 7) thắng 100%
+  P11  [GIUA] P  12722 | d5 đợt  1 | MỚI địch  15474 (×1.22, cấp 64 phẩm 8) thắng  75% | CŨ (sàn) địch  15474 (cấp 64 phẩm 8) thắng  75%
+  P11  [GIUA] P  12722 | d5 đợt  5 | MỚI địch  16309 (×1.28, cấp 68 phẩm 8) thắng 100% | CŨ (sàn) địch  16309 (cấp 68 phẩm 8) thắng 100%
+  P11  [GIUA] P  12722 | d5 đợt 10 | MỚI địch  15715 (×1.24, cấp 77 phẩm 8) thắng 100% | CŨ (sàn) địch  15715 (cấp 77 phẩm 8) thắng 100%
+  P11  [GIUA] P  12722 | d5 đợt 15 | MỚI địch  19705 (×1.55, cấp 84 phẩm 8) thắng   0% | CŨ (sàn) địch  19705 (cấp 84 phẩm 8) thắng   0%
+  P12  [MOI ] P   9318 | d4 đợt  1 | MỚI địch  10194 (×1.09, cấp 53 phẩm 6) thắng 100% | CŨ (sàn) địch  10194 (cấp 53 phẩm 6) thắng 100%
+  P12  [MOI ] P   9318 | d4 đợt  5 | MỚI địch  10795 (×1.16, cấp 57 phẩm 6) thắng 100% | CŨ (sàn) địch  10795 (cấp 57 phẩm 6) thắng 100%
+  P12  [MOI ] P   9318 | d4 đợt 10 | MỚI địch  10650 (×1.14, cấp 66 phẩm 6) thắng 100% | CŨ (sàn) địch  10650 (cấp 66 phẩm 6) thắng 100%
+  P12  [MOI ] P   9318 | d4 đợt 15 | MỚI địch  13307 (×1.43, cấp 73 phẩm 6) thắng 100% | CŨ (sàn) địch  13307 (cấp 73 phẩm 6) thắng 100%
+  P12  [MOI ] P   9318 | d5 đợt  1 | MỚI địch  12668 (×1.36, cấp 58 phẩm 7) thắng  75% | CŨ (sàn) địch  12668 (cấp 58 phẩm 7) thắng  75%
+  P12  [MOI ] P   9318 | d5 đợt  5 | MỚI địch  13370 (×1.43, cấp 62 phẩm 7) thắng 100% | CŨ (sàn) địch  13370 (cấp 62 phẩm 7) thắng 100%
+  P12  [MOI ] P   9318 | d5 đợt 10 | MỚI địch  13025 (×1.40, cấp 71 phẩm 7) thắng  75% | CŨ (sàn) địch  13025 (cấp 71 phẩm 7) thắng  75%
+  P12  [MOI ] P   9318 | d5 đợt 15 | MỚI địch  16448 (×1.77, cấp 78 phẩm 7) thắng   0% | CŨ (sàn) địch  16448 (cấp 78 phẩm 7) thắng   0%
+  P13  [MOI ] P   7234 | d4 đợt  1 | MỚI địch   7911 (×1.09, cấp 47 phẩm 5) thắng  13% | CŨ (sàn) địch   7911 (cấp 47 phẩm 5) thắng  13%
+  P13  [MOI ] P   7234 | d4 đợt  5 | MỚI địch   8430 (×1.17, cấp 51 phẩm 5) thắng 100% | CŨ (sàn) địch   8430 (cấp 51 phẩm 5) thắng 100%
+  P13  [MOI ] P   7234 | d4 đợt 10 | MỚI địch   8448 (×1.17, cấp 60 phẩm 5) thắng  50% | CŨ (sàn) địch   8448 (cấp 60 phẩm 5) thắng  50%
+  P13  [MOI ] P   7234 | d4 đợt 15 | MỚI địch  10611 (×1.47, cấp 67 phẩm 5) thắng   0% | CŨ (sàn) địch  10611 (cấp 67 phẩm 5) thắng   0%
+  P13  [MOI ] P   7234 | d5 đợt  1 | MỚI địch  10117 (×1.40, cấp 52 phẩm 6) thắng   0% | CŨ (sàn) địch  10117 (cấp 52 phẩm 6) thắng   0%
+  P13  [MOI ] P   7234 | d5 đợt  5 | MỚI địch  10712 (×1.48, cấp 56 phẩm 6) thắng  38% | CŨ (sàn) địch  10712 (cấp 56 phẩm 6) thắng  38%
+  P13  [MOI ] P   7234 | d5 đợt 10 | MỚI địch  10575 (×1.46, cấp 65 phẩm 6) thắng  13% | CŨ (sàn) địch  10575 (cấp 65 phẩm 6) thắng  13%
+  P13  [MOI ] P   7234 | d5 đợt 15 | MỚI địch  13479 (×1.86, cấp 72 phẩm 6) thắng   0% | CŨ (sàn) địch  13479 (cấp 72 phẩm 6) thắng   0%
+  P14  [MOI ] P   3795 | d4 đợt  1 | MỚI địch   4997 (×1.32, cấp 27 phẩm 4) thắng  50% | CŨ (sàn) địch   4997 (cấp 27 phẩm 4) thắng  50%
+  P14  [MOI ] P   3795 | d4 đợt  5 | MỚI địch   5387 (×1.42, cấp 31 phẩm 4) thắng  50% | CŨ (sàn) địch   5387 (cấp 31 phẩm 4) thắng  50%
+  P14  [MOI ] P   3795 | d4 đợt 10 | MỚI địch   5646 (×1.49, cấp 40 phẩm 4) thắng  25% | CŨ (sàn) địch   5646 (cấp 40 phẩm 4) thắng  25%
+  P14  [MOI ] P   3795 | d4 đợt 15 | MỚI địch   7242 (×1.91, cấp 47 phẩm 4) thắng   0% | CŨ (sàn) địch   7242 (cấp 47 phẩm 4) thắng   0%
+  P14  [MOI ] P   3795 | d5 đợt  1 | MỚI địch   6759 (×1.78, cấp 32 phẩm 5) thắng   0% | CŨ (sàn) địch   6759 (cấp 32 phẩm 5) thắng   0%
+  P14  [MOI ] P   3795 | d5 đợt  5 | MỚI địch   7214 (×1.90, cấp 36 phẩm 5) thắng   0% | CŨ (sàn) địch   7214 (cấp 36 phẩm 5) thắng   0%
+  P14  [MOI ] P   3795 | d5 đợt 10 | MỚI địch   7355 (×1.94, cấp 45 phẩm 5) thắng   0% | CŨ (sàn) địch   7355 (cấp 45 phẩm 5) thắng   0%
+  P14  [MOI ] P   3795 | d5 đợt 15 | MỚI địch   9584 (×2.53, cấp 52 phẩm 5) thắng   0% | CŨ (sàn) địch   9584 (cấp 52 phẩm 5) thắng   0%
+  P15  [MOI ] P   1334 | d4 đợt  1 | MỚI địch   3146 (×2.36, cấp 17 phẩm 3) thắng   0% | CŨ (sàn) địch   3146 (cấp 17 phẩm 3) thắng   0%
+  P15  [MOI ] P   1334 | d4 đợt  5 | MỚI địch   3475 (×2.60, cấp 21 phẩm 3) thắng   0% | CŨ (sàn) địch   3475 (cấp 21 phẩm 3) thắng   0%
+  P15  [MOI ] P   1334 | d4 đợt 10 | MỚI địch   3868 (×2.90, cấp 30 phẩm 3) thắng   0% | CŨ (sàn) địch   3868 (cấp 30 phẩm 3) thắng   0%
+  P15  [MOI ] P   1334 | d4 đợt 15 | MỚI địch   5108 (×3.83, cấp 37 phẩm 3) thắng   0% | CŨ (sàn) địch   5108 (cấp 37 phẩm 3) thắng   0%
+  P15  [MOI ] P   1334 | d5 đợt  1 | MỚI địch   4619 (×3.46, cấp 22 phẩm 4) thắng   0% | CŨ (sàn) địch   4619 (cấp 22 phẩm 4) thắng   0%
+  P15  [MOI ] P   1334 | d5 đợt  5 | MỚI địch   4993 (×3.74, cấp 26 phẩm 4) thắng   0% | CŨ (sàn) địch   4993 (cấp 26 phẩm 4) thắng   0%
+  P15  [MOI ] P   1334 | d5 đợt 10 | MỚI địch   5290 (×3.97, cấp 35 phẩm 4) thắng   0% | CŨ (sàn) địch   5290 (cấp 35 phẩm 4) thắng   0%
+  P15  [MOI ] P   1334 | d5 đợt 15 | MỚI địch   7091 (×5.32, cấp 42 phẩm 4) thắng   0% | CŨ (sàn) địch   7091 (cấp 42 phẩm 4) thắng   0%
+  P16  [MOI ] P    976 | d4 đợt  1 | MỚI địch   2765 (×2.83, cấp 23 phẩm 2) thắng   0% | CŨ (sàn) địch   2765 (cấp 23 phẩm 2) thắng   0%
+  P16  [MOI ] P    976 | d4 đợt  5 | MỚI địch   3092 (×3.17, cấp 27 phẩm 2) thắng   0% | CŨ (sàn) địch   3092 (cấp 27 phẩm 2) thắng   0%
+  P16  [MOI ] P    976 | d4 đợt 10 | MỚI địch   3472 (×3.56, cấp 36 phẩm 2) thắng   0% | CŨ (sàn) địch   3472 (cấp 36 phẩm 2) thắng   0%
+  P16  [MOI ] P    976 | d4 đợt 15 | MỚI địch   4592 (×4.70, cấp 43 phẩm 2) thắng   0% | CŨ (sàn) địch   4592 (cấp 43 phẩm 2) thắng   0%
+  P16  [MOI ] P    976 | d5 đợt  1 | MỚI địch   3953 (×4.05, cấp 28 phẩm 3) thắng   0% | CŨ (sàn) địch   3953 (cấp 28 phẩm 3) thắng   0%
+  P16  [MOI ] P    976 | d5 đợt  5 | MỚI địch   4315 (×4.42, cấp 32 phẩm 3) thắng   0% | CŨ (sàn) địch   4315 (cấp 32 phẩm 3) thắng   0%
+  P16  [MOI ] P    976 | d5 đợt 10 | MỚI địch   4632 (×4.75, cấp 41 phẩm 3) thắng   0% | CŨ (sàn) địch   4632 (cấp 41 phẩm 3) thắng   0%
+  P16  [MOI ] P    976 | d5 đợt 15 | MỚI địch   6266 (×6.42, cấp 48 phẩm 3) thắng   0% | CŨ (sàn) địch   6266 (cấp 48 phẩm 3) thắng   0%
+  P17  [MOI ] P    670 | d4 đợt  1 | MỚI địch   3073 (×4.59, cấp 16 phẩm 3) thắng   0% | CŨ (sàn) địch   3073 (cấp 16 phẩm 3) thắng   0%
+  P17  [MOI ] P    670 | d4 đợt  5 | MỚI địch   3398 (×5.07, cấp 20 phẩm 3) thắng   0% | CŨ (sàn) địch   3398 (cấp 20 phẩm 3) thắng   0%
+  P17  [MOI ] P    670 | d4 đợt 10 | MỚI địch   3799 (×5.67, cấp 29 phẩm 3) thắng   0% | CŨ (sàn) địch   3799 (cấp 29 phẩm 3) thắng   0%
+  P17  [MOI ] P    670 | d4 đợt 15 | MỚI địch   5026 (×7.50, cấp 36 phẩm 3) thắng   0% | CŨ (sàn) địch   5026 (cấp 36 phẩm 3) thắng   0%
+  P17  [MOI ] P    670 | d5 đợt  1 | MỚI địch   4546 (×6.79, cấp 21 phẩm 4) thắng   0% | CŨ (sàn) địch   4546 (cấp 21 phẩm 4) thắng   0%
+  P17  [MOI ] P    670 | d5 đợt  5 | MỚI địch   4916 (×7.34, cấp 25 phẩm 4) thắng   0% | CŨ (sàn) địch   4916 (cấp 25 phẩm 4) thắng   0%
+  P17  [MOI ] P    670 | d5 đợt 10 | MỚI địch   5219 (×7.79, cấp 34 phẩm 4) thắng   0% | CŨ (sàn) địch   5219 (cấp 34 phẩm 4) thắng   0%
+  P17  [MOI ] P    670 | d5 đợt 15 | MỚI địch   7007 (×10.46, cấp 41 phẩm 4) thắng   0% | CŨ (sàn) địch   7007 (cấp 41 phẩm 4) thắng   0%
+  P18  [MOI ] P    600 | d4 đợt  1 | MỚI địch   2406 (×4.01, cấp 18 phẩm 2) thắng   0% | CŨ (sàn) địch   2406 (cấp 18 phẩm 2) thắng   0%
+  P18  [MOI ] P    600 | d4 đợt  5 | MỚI địch   2720 (×4.53, cấp 22 phẩm 2) thắng   0% | CŨ (sàn) địch   2720 (cấp 22 phẩm 2) thắng   0%
+  P18  [MOI ] P    600 | d4 đợt 10 | MỚI địch   3134 (×5.22, cấp 31 phẩm 2) thắng   0% | CŨ (sàn) địch   3134 (cấp 31 phẩm 2) thắng   0%
+  P18  [MOI ] P    600 | d4 đợt 15 | MỚI địch   4198 (×7.00, cấp 38 phẩm 2) thắng   0% | CŨ (sàn) địch   4198 (cấp 38 phẩm 2) thắng   0%
+  P18  [MOI ] P    600 | d5 đợt  1 | MỚI địch   3587 (×5.98, cấp 23 phẩm 3) thắng   0% | CŨ (sàn) địch   3587 (cấp 23 phẩm 3) thắng   0%
+  P18  [MOI ] P    600 | d5 đợt  5 | MỚI địch   3933 (×6.55, cấp 27 phẩm 3) thắng   0% | CŨ (sàn) địch   3933 (cấp 27 phẩm 3) thắng   0%
+  P18  [MOI ] P    600 | d5 đợt 10 | MỚI địch   4286 (×7.14, cấp 36 phẩm 3) thắng   0% | CŨ (sàn) địch   4286 (cấp 36 phẩm 3) thắng   0%
+  P18  [MOI ] P    600 | d5 đợt 15 | MỚI địch   5857 (×9.76, cấp 43 phẩm 3) thắng   0% | CŨ (sàn) địch   5857 (cấp 43 phẩm 3) thắng   0%
+  P19  [MOI ] P    573 | d4 đợt  1 | MỚI địch   2263 (×3.95, cấp 16 phẩm 2) thắng   0% | CŨ (sàn) địch   2263 (cấp 16 phẩm 2) thắng   0%
+  P19  [MOI ] P    573 | d4 đợt  5 | MỚI địch   2573 (×4.49, cấp 20 phẩm 2) thắng   0% | CŨ (sàn) địch   2573 (cấp 20 phẩm 2) thắng   0%
+  P19  [MOI ] P    573 | d4 đợt 10 | MỚI địch   2999 (×5.23, cấp 29 phẩm 2) thắng   0% | CŨ (sàn) địch   2999 (cấp 29 phẩm 2) thắng   0%
+  P19  [MOI ] P    573 | d4 đợt 15 | MỚI địch   4041 (×7.05, cấp 36 phẩm 2) thắng   0% | CŨ (sàn) địch   4041 (cấp 36 phẩm 2) thắng   0%
+  P19  [MOI ] P    573 | d5 đợt  1 | MỚI địch   3441 (×6.01, cấp 21 phẩm 3) thắng   0% | CŨ (sàn) địch   3441 (cấp 21 phẩm 3) thắng   0%
+  P19  [MOI ] P    573 | d5 đợt  5 | MỚI địch   3780 (×6.60, cấp 25 phẩm 3) thắng   0% | CŨ (sàn) địch   3780 (cấp 25 phẩm 3) thắng   0%
+  P19  [MOI ] P    573 | d5 đợt 10 | MỚI địch   4145 (×7.23, cấp 34 phẩm 3) thắng   0% | CŨ (sàn) địch   4145 (cấp 34 phẩm 3) thắng   0%
+  P19  [MOI ] P    573 | d5 đợt 15 | MỚI địch   5692 (×9.93, cấp 41 phẩm 3) thắng   0% | CŨ (sàn) địch   5692 (cấp 41 phẩm 3) thắng   0%
+
+BẢNG NHÓM (thắng% = trung bình các nhân vật trong nhóm; MỚI / CŨ):
+| Nhóm | n | d | đợt | địch/P | thắng MỚI | thắng CŨ |
+|---|---|---|---|---|---|---|
+| TOP | 5 | d4 | 1 | ×0.30 | 100% | 100% |
+| TOP | 5 | d4 | 5 | ×0.38 | 100% | 100% |
+| TOP | 5 | d4 | 10 | ×0.48 | 95% | 100% |
+| TOP | 5 | d4 | 15 | ×0.57 | 63% | 100% |
+| TOP | 5 | d5 | 1 | ×0.30 | 100% | 100% |
+| TOP | 5 | d5 | 5 | ×0.33 | 100% | 100% |
+| TOP | 5 | d5 | 10 | ×0.36 | 98% | 100% |
+| TOP | 5 | d5 | 15 | ×0.39 | 30% | 95% |
+| GIUA | 6 | d4 | 1 | ×0.58 | 81% | 81% |
+| GIUA | 6 | d4 | 5 | ×0.62 | 83% | 83% |
+| GIUA | 6 | d4 | 10 | ×0.66 | 83% | 83% |
+| GIUA | 6 | d4 | 15 | ×0.81 | 79% | 79% |
+| GIUA | 6 | d5 | 1 | ×0.70 | 67% | 67% |
+| GIUA | 6 | d5 | 5 | ×0.74 | 83% | 83% |
+| GIUA | 6 | d5 | 10 | ×0.71 | 73% | 73% |
+| GIUA | 6 | d5 | 15 | ×0.89 | 19% | 19% |
+| MOI | 8 | d4 | 1 | ×1.50 | 20% | 20% |
+| MOI | 8 | d4 | 5 | ×1.63 | 31% | 31% |
+| MOI | 8 | d4 | 10 | ×1.71 | 22% | 22% |
+| MOI | 8 | d4 | 15 | ×2.21 | 13% | 13% |
+| MOI | 8 | d5 | 1 | ×2.03 | 9% | 9% |
+| MOI | 8 | d5 | 5 | ×2.17 | 17% | 17% |
+| MOI | 8 | d5 | 10 | ×2.23 | 11% | 11% |
+| MOI | 8 | d5 | 15 | ×2.92 | 0% | 0% |
+EXIT=0
