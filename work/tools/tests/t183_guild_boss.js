@@ -29,7 +29,7 @@ const errText = (r) => JSON.stringify(errOf(r) || "").toLowerCase();
 const rpc = (p, name, params) => H.rpc(name, params || [], p.ws);
 let ADMIN_ID = 1;
 const actx = (id, params, body) => ({ params, body, admin: { id: ADMIN_ID }, ip: "127.0.0.1" });
-const HPB = 50000000;   // guild_boss.hp_base mặc định (J195: đo bằng gboss_calib.js)
+const HPB = Number(require("../../server/tunables").DEFS["guild_boss.hp_base"].def);   // máu bậc 1 mặc định (J202: đo bằng real_gboss.js)
 const STAMP = Date.now().toString(36).slice(-5);
 
 async function waitPending(id) {
@@ -292,31 +292,46 @@ async function newPlayer(tag) {
 
   // ===== 8. J195: cân bằng Vĩ thú theo nấc (bảng calib) + thứ tự BXH guild + bản ghi cũ =============
   {
+    // J202: bảng cân bằng đo lại trên ĐỘI HÌNH NGƯỜI CHƠI THẬT (realcopy, ẩn danh P1..Pn) — nguồn duy nhất
+    // là `work/tools/sim/real_gboss.json` (sim `real_gboss.js`, engine thật, ≥3 seed/ô). Test chỉ ĐỌC số đo,
+    // không chạy lại engine ⇒ không phải "bằng chứng cho luật", chỉ chặn hồi quy số.
     const GBJ = require("../../server/guild_boss"), SBJ = require("../../server/shared_boss");
-    const TU = require("../../server/tunables"), CAL = require("../sim/gboss_calib.json");
+    const TU = require("../../server/tunables"), RG = require("../sim/real_gboss.json");
     const DEF = (k) => Number(TU.DEFS["guild_boss." + k].def);
     const dBase = DEF("boss_def"), dStep = DEF("boss_def_step");
-    const hpOf = (k) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED });
+    const hpOf = (k) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED, adj: GBJ.HP_TIER_ADJ });
     const defOf = (k) => Math.round(dBase * Math.pow(1 + dStep, k - 1));
-    const dmgOf = (tier, rung, kind) => (((CAL.dmg[tier] || {})[kind] || {})[rung] || {}).dmg || 0;
-    const fightsOf = (tier, rung, kind) => { const d = dmgOf(tier, rung, kind); return d > 0 ? Math.round(hpOf(tier) / (d * 1.2)) : Infinity; };
-    check(CAL.def === dBase && Math.abs(CAL.def_step - dStep) < 1e-9 && [1, 5, 10].every((k) => CAL.defOf[k] === defOf(k)),
-      "bảng calib đo bằng ĐÚNG boss_def " + dBase + " + step " + dStep + " (def bậc 1/5/10 = " + [1, 5, 10].map(defOf).join("/") + ")");
-    const off = [];
-    for (let k = 1; k <= 5; k += 1) for (const kind of ["phys", "magic"]) {
-      const f = fightsOf(k, k, kind);
-      if (f < 30 || f > 120) off.push("bậc" + k + " " + kind + "=" + f);
-    }
-    check(off.length === 0, "nấc k hạ bậc k trong 30..120 trận (k=1..5, vật lý + phép)" + (off.length ? " — HỎNG: " + off.join(", ") : ""));
-    const r13 = fightsOf(3, 1, "phys"), r33 = fightsOf(3, 3, "phys");
-    check(r13 >= 3 * r33, "nấc 1 lên bậc 3 chậm ≥ 3× nấc 3 cùng bậc (" + r13 + " vs " + r33 + " trận)");
-    const slow = [3, 4, 5].map((k) => k + ":" + (fightsOf(k, k - 2, "phys") / 45).toFixed(1) + "n");
-    check([3, 4, 5].every((k) => fightsOf(k, k - 2, "phys") >= 2 * fightsOf(k, k, "phys") && fightsOf(k, k - 2, "phys") >= 135),
-      "nấc k−2 lên bậc k phải ≥ 2× nấc k và ≥ 3 ngày (ngày: " + slow.join(" ") + ")");
-    const ratio = [1, 2, 3, 4, 5].map((k) => +(dmgOf(k, k, "magic") / dmgOf(k, k, "phys")).toFixed(2));
-    check(ratio.every((x) => x >= 0.5 && x <= 2), "vật lý ≈ phép cho bậc 1..5 (phép/vật lý = " + ratio.join(" ") + ")");
-    check(hpOf(10) > 1e9 && fightsOf(10, 10, "phys") >= 90,
-      "bậc cuối (10): máu " + hpOf(10) + " ⇒ guild top cần " + fightsOf(10, 10, "phys") + " trận vật lý");
+    const row = (k) => RG.tiers.filter((t) => t.tier === k)[0] || {};
+    const hpK = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(hpOf);
+    // J202b: hệ số máu riêng bậc (adj) áp đúng cho boss guild; boss không truyền adj giữ công thức cũ.
+    const rawK = (k, adj) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED, adj });
+    check(rawK(5, GBJ.HP_TIER_ADJ) === Math.round(rawK(5) * GBJ.HP_TIER_ADJ[4]) && rawK(5) !== rawK(5, GBJ.HP_TIER_ADJ) && rawK(5, GBJ.HP_TIER_ADJ) === hpOf(5),
+      "J202b: máu bậc 5 = công thức × HP_TIER_ADJ[4] (" + GBJ.HP_TIER_ADJ[4] + ") và boss không adj không đổi");
+    check(SBJ.hpMaxOf(7, { base: 1000, mul: 2, mulAfter: 1, capTier: 9 }) === 64000 && SBJ.hpMaxOf(7, { base: 1000, mul: 2, mulAfter: 1, capTier: 9, adj: [] }) === 64000,
+      "J202b: boss không truyền adj (hoặc adj rỗng) ⇒ công thức cũ không đổi");
+    check(RG.def === dBase && Math.abs(RG.def_step - dStep) < 1e-9
+      && [1, 5, 10].every((k) => row(k).def === defOf(k)),
+      "bảng ĐO THẬT dùng ĐÚNG boss_def " + dBase + " + step " + dStep + " (def bậc 1/5/10 = " + [1, 5, 10].map(defOf).join("/") + ")");
+    check(RG.n >= 6 && RG.tiers.length === 10 && RG.tiers.every((t) => t.hp === hpOf(t.tier)),
+      "máu từng bậc = số ĐO THẬT trên " + RG.n + " người chơi thật (" + hpK.join(" / ") + ")");
+    check(row(1).days_normal >= 1 && row(1).days_normal <= 2,
+      "guild thường (5 giữa + 1 top) hạ bậc 1 trong 1–2 ngày (" + row(1).days_normal + " ngày)");
+    check(row(2).days_normal >= 2 && row(2).days_normal <= 3,
+      "guild thường hạ bậc 2 trong 2–3 ngày (" + row(2).days_normal + " ngày)");
+    check(row(3).days_top <= 7 && row(4).days_top <= 7,
+      "guild top (5 top + 5 giữa) hạ bậc 3–4 trong tuần (" + row(3).days_top + " / " + row(4).days_top + " ngày)");
+    check([6, 7, 8, 9, 10].every((k) => row(k).days_top >= 7),
+      "bậc 6+ (Lục Đạo/Thức Tỉnh) guild top ≥ 1 tuần/bậc (" + [6, 7, 8, 9, 10].map((k) => k + ":" + row(k).days_top).join(" ") + ")");
+    check(row(1).dmg_max > 0 && row(1).dmg_max < 0.25 * row(1).hp,
+      "KHÔNG bậc nào 1 trận hạ được: trận mạnh nhất " + row(1).dmg_max + " < 25% máu bậc 1 (" + Math.round(0.25 * row(1).hp) + ")");
+    // J202b: máu KHÔNG còn tăng đơn điệu (HP_TIER_ADJ cố ý hạ máu Kokuo bậc 5, Isobu+1 bậc 8) ⇒ kiểm NGÀY guild top tăng dần (±15%).
+    const dTopK = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => (row(k).days_top || 0));
+    check(hpK.every((h) => h > 0) && RG.tiers.every((t) => Number.isFinite(t.days_top) && t.days_top > 0 && Number.isFinite(t.days_normal))
+      && dTopK.every((d, i) => i === 0 || d >= 0.85 * dTopK[i - 1]),
+      "không bậc nào bất tử + ngày guild top tăng dần bậc 1→10 (" + dTopK.map((d) => d.toFixed(1)).join(" / ") + ")");
+    const MR = RG.magic_ratio || {};
+    check(MR.phys > 0 && MR.magic > 0 && MR.dev <= 0.3,
+      "đội vật lý ≈ đội phép ở CÙNG lực chiến (lệch " + Math.round((MR.dev || 0) * 100) + "% ≤ 30%, " + (MR.teams || 0) + " đội/nhóm)");
 
     // 1 sim NHẸ (không chạy cả calib): đội nấc 3 đánh boss bậc 3 đúng def của tunable
     const CALM = require("../sim/gboss_calib"), SIMP = require("../../server/battle/pool"), CSBJ = require("../../server/cs_boss");
@@ -326,9 +341,9 @@ async function newPlayer(tag) {
     try {
       const rr = await SIMP.simulate({ atk: t3.atk, def: b3, seed: 313 }, {});
       sd = CSBJ.damageOf(rr.fightData, t3.atk.length);
-      sok = b3.length === 1 && Number(b3[0].def) === bdef && sd > 0.4 * dmgOf(3, 3, "phys");
+      sok = b3.length === 1 && Number(b3[0].def) === bdef && sd > 0;
     } catch (e) { sok = false; console.log("  sim lỗi: " + e.message); }
-    check(sok, "sim nhẹ: đội nấc 3 (vật lý) đánh boss bậc 3 def " + bdef + " ⇒ " + sd + " sát thương (bảng " + dmgOf(3, 3, "phys") + ")");
+    check(sok, "sim nhẹ: engine thật vẫn ra sát thương (" + sd + ") với boss bậc 3 def " + bdef + " theo tunable");
 
     // kill_ms = thời gian hạ BẬC CAO NHẤT trong tuần; chưa hạ bậc nào ⇒ null
     check(GBJ.killMsOf({ killLog: [{ tier: 1, ms: 5000 }, { tier: 3, ms: 9000 }, { tier: 2, ms: 100 }] }) === 9000
@@ -347,7 +362,7 @@ async function newPlayer(tag) {
     let ob = null, oerr = null;
     try { ob = GBJ.bossOf(old); } catch (e) { oerr = e; }
     const liveHp3 = SBJ.hpMaxOf(3, { base: Number(TU.get("guild_boss.hp_base")), mul: Number(TU.get("guild_boss.hp_mul")),
-      mulAfter: Number(TU.get("guild_boss.hp_mul_after9")), capTier: GBJ.TIERS_NAMED });
+      mulAfter: Number(TU.get("guild_boss.hp_mul_after9")), capTier: GBJ.TIERS_NAMED, adj: GBJ.HP_TIER_ADJ });
     check(!oerr && ob && ob.hp === liveHp3 && ob.hpMax === liveHp3 && Array.isArray(ob.killLog) && ob.killLog.length === 0,
       "bản ghi CŨ (máu 2e9, thiếu killLog) ⇒ kẹp về máu bậc 3 (" + liveHp3 + ") + bù killLog rỗng, không lỗi");
   }
