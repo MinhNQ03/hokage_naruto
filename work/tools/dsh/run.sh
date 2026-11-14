@@ -101,6 +101,11 @@ while kill -0 $npid 2>/dev/null; do
   # 2026-11-11 người dùng: job phải dùng codebase-memory (J134/J135 gọi MCP 0 lần, toàn grep). Quá 15 lần gọi mà
   # chưa có lần MCP nào ⇒ dừng "KHÔNG DÙNG MCP" (wrapper không chạy lại).
   mcp=$(grep -cE 'search_code|search_graph|get_code_snippet|get_file_outline|trace_path|query_graph' "$out/$label.err" 2>/dev/null); mcp=${mcp:-0}
+  # T227: provider xingchi (pi-ai) KHÔNG in tên công cụ ra .err ⇒ đếm thêm khối tool-call MCP trong nhật ký phiên.
+  if [ "$mcp" -eq 0 ]; then
+    mcp=$(for z in "$DSH_HOME"/sessions/*/session-*/session.jsonl.zstd; do [ -f "$z" ] && zstd -dc "$z" 2>/dev/null; done \
+      | grep -cE '"type":"tool-call","id":"[^"]*","name":"mcp__codebase-memory__'); mcp=${mcp:-0}
+  fi
   if [ "${calls:-0}" -ge 15 ] && [ "$mcp" -eq 0 ]; then
     over=1; echo "KHÔNG DÙNG MCP: $calls lần gọi, 0 lần codebase-memory ⇒ dừng job" >> "$out/$label.err"
     killall_cwd; break
