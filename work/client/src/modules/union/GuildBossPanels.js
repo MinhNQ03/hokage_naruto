@@ -66,6 +66,20 @@ var GuildBossRankView = GuildBossPanel.extend({
         });
     },
 
+    // Tên dài: thu cỡ chữ theo bề rộng cột (tối thiểu 0.6); chỉ cắt "…" khi vẫn tràn ở cỡ tối thiểu.
+    _fitName: function(sc, x, y, txt, color, maxW) {
+        var lb = NumUnit.initLabel(x, y, sc, 22, txt, color, null, 0, 0, 0, 0.5);
+        var w = lb.getContentSize().width;
+        if (maxW <= 0 || w <= maxW) return lb;
+        var k = maxW / w;
+        if (k >= 0.6) { lb.setScale(k); return lb; }
+        // Vẫn tràn ở cỡ tối thiểu 0.6 mới cắt "…" (chừa chỗ cho cả dấu "…").
+        lb.setScale(0.6);
+        var keep = Math.max(1, Math.floor(txt.length * maxW / (w * 0.6)) - 1);
+        lb.setString(txt.slice(0, keep) + "…");
+        return lb;
+    },
+
     fill: function(t, d) {
         var U = GuildBossUtil, ranks = d.ranks || [], bg = this._bg, top = this._top - 150, bottom = bg.y - bg.height / 2 + 62;
         var rowH = 42, sc = this._scrollArea(top, bottom, ranks.length * rowH + 10), sw = sc.width, ih = sc.getInnerContainerSize().height;
@@ -74,8 +88,9 @@ var GuildBossRankView = GuildBossPanel.extend({
         this.addChild(head, 4);
         this._head = head;
         var cols = t == 0
-            ? [["Hạng", 40, 0.5], ["Tên", 130, 0], ["Sát thương tuần", sw - 250, 1], ["Hôm nay", sw - 110, 1], ["Trận", sw - 20, 1]]
-            : [["Hạng", 40, 0.5], ["Guild", 130, 0], ["Boss", sw - 330, 1], ["Cấp", sw - 250, 1], ["Sát thương", sw - 20, 1]];
+            ? [["Hạng", 40, 0.5], ["Tên", 130, 0], ["Sát thương tuần", sw - 230, 1], ["Hôm nay", sw - 95, 1], ["Trận", sw - 20, 1]]
+            : [["Hạng", 40, 0.5], ["Guild", 130, 0], ["Boss", sw - 300, 1], ["Cấp", sw - 190, 1], ["Sát thương", sw - 20, 1]];
+        var nameW = t == 0 ? sw - 420 : sw - 540;
         var hy = this._top - 128, ox = bg.x - sw / 2, i, c;
         for (i = 0; i < cols.length; i++) NumUnit.initLabel(ox + cols[i][1], hy, head, 20, cols[i][0], gameColor.gold, null, 0, 0, cols[i][2], 0.5);
         if (ranks.length == 0) NumUnit.initLabel(sw / 2, ih - 50, sc, 24, "Chưa có ai gây sát thương", cc.color(200, 200, 200, 255), null, 0, 0, 0.5, 0.5);
@@ -87,8 +102,8 @@ var GuildBossRankView = GuildBossPanel.extend({
                 : [r.rank, r.group_name, r.name + " B" + r.tier, r.level, U.compact(r.damage)];
             for (c = 0; c < cols.length; c++) {
                 var txt = String(vals[c]);
-                if (c == 1 && txt.length > 12) txt = txt.slice(0, 11) + "…";
-                NumUnit.initLabel(cols[c][1], y, sc, 22, txt, col, null, 0, 0, cols[c][2], 0.5);
+                if (c == 1) this._fitName(sc, cols[c][1], y, txt, col, nameW);
+                else NumUnit.initLabel(cols[c][1], y, sc, 22, txt, col, null, 0, 0, cols[c][2], 0.5);
             }
         }
         var mine = d.my_rank > 0 ? "Hạng của bạn: " + d.my_rank : "Bạn chưa có hạng";
@@ -122,8 +137,7 @@ var GuildBossRewardsView = GuildBossPanel.extend({
         if (!this._data) return;
         this._markTab(t);
         this._mode = t;
-        if (this._nav) this._nav.removeFromParent(true);
-        this._nav = null;
+        if (this._nav) this._nav.setVisible(t == 0);
         if (t == 0) this.fillTier(); else this.fillWeekly();
     },
 
@@ -135,17 +149,22 @@ var GuildBossRewardsView = GuildBossPanel.extend({
 
     fillTier: function() {
         var U = GuildBossUtil, d = this._data, bg = this._bg, row = d.tiers[this._tier - 1] || d.tiers[d.tiers.length - 1], self = this;
-        var nav = cc.Node.create();
-        this.addChild(nav, 4);
-        this._nav = nav;
         var ny = this._top - 140;
-        var l = new cc.MenuItemImage(UnionRes.button_left_up, UnionRes.button_left_down, function() { self._tier = self._tier > 1 ? self._tier - 1 : d.tiers.length; self.fillTier(); }, this);
-        var r = new cc.MenuItemImage(UnionRes.button_right_up, UnionRes.button_right_down, function() { self._tier = self._tier < d.tiers.length ? self._tier + 1 : 1; self.fillTier(); }, this);
-        l.setPosition(bg.x - 150, ny); r.setPosition(bg.x + 150, ny);
-        var m = cc.Menu.create(l, r);
-        m.setPosition(0, 0);
-        nav.addChild(m);
-        NumUnit.initLabel(bg.x, ny, nav, 28, row.name + "  -  Bậc " + this._tier, cc.color(255, 255, 255, 255), null, 0, 0, 0.5, 0.5);
+        // Nav (2 mũi tên + tên bậc) dựng MỘT lần; đổi bậc chỉ setString + dựng lại ô quà (scroll tự gỡ bản cũ).
+        if (!this._nav) {
+            var nav = cc.Node.create();
+            this.addChild(nav, 4);
+            this._nav = nav;
+            var l = new cc.MenuItemImage(UnionRes.button_left_up, UnionRes.button_left_down, function() { var n = self._data.tiers.length; self._tier = self._tier > 1 ? self._tier - 1 : n; self.fillTier(); }, this);
+            var r = new cc.MenuItemImage(UnionRes.button_right_up, UnionRes.button_right_down, function() { var n = self._data.tiers.length; self._tier = self._tier < n ? self._tier + 1 : 1; self.fillTier(); }, this);
+            l.setPosition(bg.x - 150, ny); r.setPosition(bg.x + 150, ny);
+            var m = cc.Menu.create(l, r);
+            m.setPosition(0, 0);
+            nav.addChild(m);
+            this._navLabel = NumUnit.initLabel(bg.x, ny, nav, 28, "", cc.color(255, 255, 255, 255), null, 0, 0, 0.5, 0.5);
+        }
+        this._nav.setVisible(true);
+        this._navLabel.setString(row.name + "  -  Bậc " + this._tier);
         var top = ny - 34, bottom = bg.y - bg.height / 2 + 24, sc = this._scrollArea(top, bottom, 5 * 72 + 100), ih = sc.getInnerContainerSize().height, y = ih - 44;
         var names = [["member", "Mọi người đã đánh"], ["top1", "Top 1 sát thương"], ["top2", "Top 2 sát thương"], ["top3", "Top 3 sát thương"], ["killer", "Người kết liễu"]];
         for (var i = 0; i < names.length; i++) y = this._group(sc, y, names[i][1], row[names[i][0]] || []);
