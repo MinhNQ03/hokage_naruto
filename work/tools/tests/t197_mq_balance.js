@@ -1,15 +1,37 @@
-// J197 — Cân bằng Mật Quyển Tranh Bá (item 10040): d3 cũng rơi (tunable MỚI ninja_hard.d3_apple=2),
-// d4 1→3, d5 2→4, trần đổi/tuần nới 20/20/14/4. Luật: docs/game_spec/tranh_ba.md §Tranh Bá 2.0.
-// Tầng handler (cùng handler index.js gọi, xem t_tb2_hard) nên không cần mock/WS.
-//   MOCK_PORT=62500 PGDATABASE=ninja_test node work/tools/tests/t197_mq_balance.js
+// J198 — Hạ giá đổi hồn bằng Mật Quyển (item 10040) + nhịp rơi Mới (J197 nối tiếp).
+// Luật: docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Tunable: d3_apple=3, d4_apple=5, d5_apple=7 (VIP0 9/15/21
+// Mật Quyển/ngày vì có 3 đợt 5/10/15). Đổi: 10 MQ → 10 hồn Boruto/Isshiki (trần 15 lượt/tuần), 15 MQ → 10
+// hồn Baryon (trần 10 lượt/tuần); Rương 11030 giữ 15 MQ ×1, trần 4.
+//   MOCK_PORT=62600 PGDATABASE=ninja_test node work/tools/tests/t197_mq_balance.js
 // (schema riêng PORTS.schema("t197"); MOCK_PORT chỉ để không đụng cổng/schema job khác.)
 const path = require("path");
+const fs = require("fs");
+const os = require("os");
 const { execFileSync } = require("child_process");
 const PORTS = require("../ports");
 
 const SCHEMA = process.env.T197_SCHEMA || PORTS.schema("t197");
 if (!process.env.PGDATABASE) process.env.PGDATABASE = PORTS.testDatabase();
 if (!process.env.PGOPTIONS) process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
+
+// Nạp apple_exchange.json qua ĐÚNG đường nạp event thật: file sự kiện JSON mà activity_store.reload() đọc
+// (GAME_EVENTS_FILE), có events_schema.validate chạy trước. Phải đặt env TRƯỚC khi require handler nào
+// chạm activity_store.
+const EX = require(path.join(__dirname, "../../deploy/events/apple_exchange.json"));
+const EVENTS_FILE = path.join(os.tmpdir(), "t197_events_" + process.pid + ".json");
+const LIVE_DOC = require(path.join(__dirname, "../../server/data/events.json"));
+// Lịch thật + thay dòng placeholder kind 130 bằng đúng 4 mốc của apple_exchange.json (type 1 = vật phẩm).
+const asDoc = (tiers) => Object.assign({}, LIVE_DOC, {
+  events: LIVE_DOC.events.filter((e) => Number(e.kind) !== Number(EX.kind)).concat(tiers.map((t, i) => ({
+    id: Number(EX.base_id) + i, kind: Number(EX.kind), types: Number(EX.types),
+    title: String(t.label), content: String(EX.menu || ""),
+    conditions: String(t.cond),
+    rewards: t.rewards.map((x) => ({ type: 1, item_id: Number(x.item_id), amount: Number(x.amount) })),
+    cycle: String(EX.cycle || "forever"), from: Number(EX.from), to: Number(EX.to),
+  }))),
+});
+fs.writeFileSync(EVENTS_FILE, JSON.stringify(asDoc(EX.tiers), null, 1) + "\n", "utf8");
+process.env.GAME_EVENTS_FILE = EVENTS_FILE;
 
 const { sql } = require("../t7b_harness");
 const SERVER = path.join(__dirname, "../../server");
@@ -34,7 +56,7 @@ const APPLE = 10040, APPLE_BOX = 990001, SWEEP_CARD = 40010;
     { key: "ninja_hard.d4_apple", value: String(d4) },
     { key: "ninja_hard.d5_apple", value: String(d5) },
   ] }) });
-  await pin(2, 3, 4);
+  await pin(3, 5, 7);
 
   const handlers = require(path.join(SERVER, "rpc_handlers")).loadHandlers();
   global.__player = S.attr;
@@ -54,70 +76,115 @@ const APPLE = 10040, APPLE_BOX = 990001, SWEEP_CARD = 40010;
     return { items, got: (Number(S.items[APPLE]) || 0) - before, err: r && r.error };
   };
 
-  // 1. Tunable mặc định + json đổi có trần mới.
-  check(TUNE.DEFS["ninja_hard.d3_apple"] && TUNE.DEFS["ninja_hard.d3_apple"].def === 2,
-    "t1 tunable MỚI ninja_hard.d3_apple default = 2");
-  check(TUNE.DEFS["ninja_hard.d4_apple"].def === 3 && TUNE.DEFS["ninja_hard.d5_apple"].def === 4,
-    "t2 default d4_apple = 3, d5_apple = 4");
-  const ex = require(path.join(__dirname, "../../deploy/events/apple_exchange.json"));
-  const caps = ex.tiers.map((t) => Number(String(t.cond).split(";")[0]));
-  const prices = ex.tiers.map((t) => Number(String(t.cond).split(",")[2]));
-  check(JSON.stringify(caps) === JSON.stringify([20, 20, 14, 4]),
-    "t3 trần lượt/tuần = 20/20/14/4 (nhận " + caps.join("/") + ")");
-  check(JSON.stringify(prices) === JSON.stringify([6, 6, 9, 15]), "t4 giá giữ nguyên 6/6/9/15 (nhận " + prices.join("/") + ")");
-  check(/20 lượt/.test(ex.content_note) && /14 lượt/.test(ex.content_note) && /4 lượt/.test(ex.content_note),
-    "t5 content_note ghi trần mới");
+  // 1. Tunable mặc định + json giá/trần mới (J198).
+  check(TUNE.DEFS["ninja_hard.d3_apple"] && TUNE.DEFS["ninja_hard.d3_apple"].def === 3,
+    "t1 tunable ninja_hard.d3_apple default = 3");
+  check(TUNE.DEFS["ninja_hard.d4_apple"].def === 5 && TUNE.DEFS["ninja_hard.d5_apple"].def === 7,
+    "t2 default d4_apple = 5, d5_apple = 7");
+  const caps = EX.tiers.map((t) => Number(String(t.cond).split(";")[0]));
+  const prices = EX.tiers.map((t) => Number(String(t.cond).split(",")[2]));
+  const amounts = EX.tiers.map((t) => Number(t.rewards[0].amount));
+  check(JSON.stringify(caps) === JSON.stringify([15, 15, 10, 4]),
+    "t3 trần lượt/tuần = 15/15/10/4 (nhận " + caps.join("/") + ")");
+  check(JSON.stringify(prices) === JSON.stringify([10, 10, 15, 15]),
+    "t4 giá Mật Quyển = 10/10/15/15 (nhận " + prices.join("/") + ")");
+  check(JSON.stringify(amounts) === JSON.stringify([10, 10, 10, 1]),
+    "t5 số hồn mỗi lượt = 10/10/10/1 (nhận " + amounts.join("/") + ")");
+  check(/15 lượt/.test(EX.content_note) && /10 lượt/.test(EX.content_note) && /4 lượt/.test(EX.content_note),
+    "t6 content_note ghi trần mới");
 
-  // 2. d3 rơi Mật Quyển: VIP0 = 2/đợt, có box_id riêng, cộng đúng kho.
+  // 2. d3 rơi Mật Quyển: VIP0 = 3/đợt, có box_id riêng, cộng đúng kho.
   S.attr.vip_lv = 0;
   let o = open(3, 5);
-  check(!o.err && mq(o.items) === 2 && o.got === 2, "t6 d3 đợt 5 VIP0 ⇒ +2 Mật Quyển (rương " + mq(o.items) + ", kho +" + o.got + ")");
-  check(mqBox(o.items).length === 1, "t7 Mật Quyển d3 có box_id riêng " + APPLE_BOX);
+  check(!o.err && mq(o.items) === 3 && o.got === 3, "t7 d3 đợt 5 VIP0 ⇒ +3 Mật Quyển (rương " + mq(o.items) + ", kho +" + o.got + ")");
+  check(mqBox(o.items).length === 1, "t8 Mật Quyển d3 có box_id riêng " + APPLE_BOX);
   o = open(3, 10);
-  check(!o.err && mq(o.items) === 2, "t8 d3 đợt 10 ⇒ +2 (nhận " + mq(o.items) + ")");
+  check(!o.err && mq(o.items) === 3, "t9 d3 đợt 10 ⇒ +3 (nhận " + mq(o.items) + ")");
 
-  // 3. Bội số VIP ≥9 ×2 ⇒ d3 = 4.
+  // 3. Bội số VIP ≥9 ×2 ⇒ d3 = 6.
   S.attr.vip_lv = 9;
   o = open(3, 15);
-  check(!o.err && mq(o.items) === 4 && o.got === 4, "t9 d3 đợt 15 VIP9 ⇒ +4 (rương " + mq(o.items) + ", kho +" + o.got + ")");
+  check(!o.err && mq(o.items) === 6 && o.got === 6, "t10 d3 đợt 15 VIP9 ⇒ +6 (rương " + mq(o.items) + ", kho +" + o.got + ")");
 
-  // 4. d4 = 3/đợt, d5 = 4/đợt (VIP0).
+  // 4. d4 = 5/đợt, d5 = 7/đợt (VIP0).
   S.attr.vip_lv = 0;
   o = open(4, 5);
-  check(!o.err && mq(o.items) === 3, "t10 d4 đợt 5 ⇒ 3 (nhận " + mq(o.items) + ")");
+  check(!o.err && mq(o.items) === 5, "t11 d4 đợt 5 ⇒ 5 (nhận " + mq(o.items) + ")");
   o = open(5, 10);
-  check(!o.err && mq(o.items) === 4, "t11 d5 đợt 10 ⇒ 4 (nhận " + mq(o.items) + ")");
+  check(!o.err && mq(o.items) === 7, "t12 d5 đợt 10 ⇒ 7 (nhận " + mq(o.items) + ")");
 
   // 5. Đối chứng âm: d2 không rơi; đợt không thuộc 5/10/15 không rơi.
   o = open(2, 5);
-  check(!o.err && mq(o.items) === 0 && mqBox(o.items).length === 0, "t12 d2 đợt 5 KHÔNG rơi Mật Quyển (nhận " + mq(o.items) + ")");
+  check(!o.err && mq(o.items) === 0 && mqBox(o.items).length === 0, "t13 d2 đợt 5 KHÔNG rơi Mật Quyển (nhận " + mq(o.items) + ")");
   o = open(3, 4);
-  check(!o.err && mq(o.items) === 0, "t13 d3 đợt 4 (ngoài 5/10/15) KHÔNG rơi (nhận " + mq(o.items) + ")");
+  check(!o.err && mq(o.items) === 0, "t14 d3 đợt 4 (ngoài 5/10/15) KHÔNG rơi (nhận " + mq(o.items) + ")");
 
   // 6. d3_apple = 0 ⇒ tắt rơi ở d3 (d4/d5 vẫn theo tunable của chúng).
-  await pin(0, 3, 4);
+  await pin(0, 5, 7);
   o = open(3, 5);
-  check(!o.err && mq(o.items) === 0 && mqBox(o.items).length === 0, "t14 d3_apple=0 ⇒ d3 không rơi Mật Quyển (nhận " + mq(o.items) + ")");
+  check(!o.err && mq(o.items) === 0 && mqBox(o.items).length === 0, "t15 d3_apple=0 ⇒ d3 không rơi Mật Quyển (nhận " + mq(o.items) + ")");
   o = open(4, 5);
-  check(!o.err && mq(o.items) === 3, "t15 d3_apple=0 không ảnh hưởng d4 (nhận " + mq(o.items) + ")");
-  await pin(2, 3, 4);
+  check(!o.err && mq(o.items) === 5, "t16 d3_apple=0 không ảnh hưởng d4 (nhận " + mq(o.items) + ")");
+  await pin(3, 5, 7);
 
-  // 7. Càn quét d3 dùng chung đường ninjaWaveDrops (đợt 5..15 ⇒ 3 đợt × 2 = 6, VIP0).
+  // 7. Càn quét d3 dùng chung đường ninjaWaveDrops (đợt 5..15 ⇒ 3 đợt × 3 = 9, VIP0).
   S.attr.vip_lv = 0;
   S.misc.ninja = { difficult: 3, cleared: { 3: 1 }, waves: [{ wave: 5, is_win: 0, has_pick: 0, npc_info: "" }] };
   S.items[SWEEP_CARD] = 5;
   const sw = handlers.SweepNinja([]);
   const flat = (sw && sw.allItems ? sw.allItems : []).flatMap((x) => x || []);
-  check(!(sw && sw.error), "t16 càn quét d3 chạy được: " + JSON.stringify((sw && sw.error) || "ok").slice(0, 80));
-  check(mq(flat) === 6, "t17 càn quét d3 (VIP0) ⇒ 6 Mật Quyển = 3 đợt × 2 (nhận " + mq(flat) + ")");
-  check(mqBox(flat).length === 3, "t18 càn quét d3: 3 món Mật Quyển đều box " + APPLE_BOX);
+  check(!(sw && sw.error), "t17 càn quét d3 chạy được: " + JSON.stringify((sw && sw.error) || "ok").slice(0, 80));
+  check(mq(flat) === 9, "t18 càn quét d3 (VIP0) ⇒ 9 Mật Quyển = 3 đợt × 3 (nhận " + mq(flat) + ")");
+  check(mqBox(flat).length === 3, "t19 càn quét d3: 3 món Mật Quyển đều box " + APPLE_BOX);
 
-  // 8. Chữ luật: tunable mới nối vào rule_vars.build() để client thay {ninja_apple_d3...}.
+  // 8. Chữ luật: tunable nối vào rule_vars.build() để client thay {ninja_apple_d3...}.
   const RV = require(path.join(SERVER, "rule_vars")).build();
-  check(RV.ninja_apple_d3 === 2 && RV.ninja_apple_d4 === 3 && RV.ninja_apple_d5 === 4,
-    "t19 rule_vars.build() có ninja_apple_d3/d4/d5 = 2/3/4 (nhận " +
+  check(RV.ninja_apple_d3 === 3 && RV.ninja_apple_d4 === 5 && RV.ninja_apple_d5 === 7,
+    "t20 rule_vars.build() có ninja_apple_d3/d4/d5 = 3/5/7 (nhận " +
     [RV.ninja_apple_d3, RV.ninja_apple_d4, RV.ninja_apple_d5].join("/") + ")");
 
+  // 9. Đổi hồn: nạp apple_exchange.json qua đường nạp event thật rồi gọi ReceivedEventAward.
+  const ACT = require(path.join(SERVER, "activity_store"));
+  const rl = ACT.reload();
+  check(rl.ok && rl.count === LIVE_DOC.events.length - 1 + EX.tiers.length, "t21 nạp " + path.basename(EVENTS_FILE) + " qua activity_store.reload(): " +
+    JSON.stringify({ ok: rl.ok, count: rl.count, error: rl.error }));
+  const ID = { boruto: Number(EX.base_id), isshiki: Number(EX.base_id) + 1, baryon: Number(EX.base_id) + 2, chest: Number(EX.base_id) + 3 };
+  S.attr.vip_lv = 0;
+  S.misc.evProgress = {};
+  for (const k of [APPLE, 21000, 21040, 21060, 11030]) S.items[k] = 0;
+  S.items[APPLE] = 500;
+  const soul = (id) => Number(S.items[id]) || 0;
+  const one = (id) => {
+    const mq0 = Number(S.items[APPLE]) || 0;
+    const s0 = [soul(21000), soul(21040), soul(21060), soul(11030)];
+    const r = handlers.ReceivedEventAward([1, id]);
+    return { err: r && r.error, mq: (Number(S.items[APPLE]) || 0) - mq0,
+      d: [soul(21000) - s0[0], soul(21040) - s0[1], soul(21060) - s0[2], soul(11030) - s0[3]] };
+  };
+  let r = one(ID.boruto);
+  check(!r.err && r.mq === -10 && r.d[0] === 10, "t22 đổi Boruto 1 lượt: -10 MQ, +10 hồn Boruto (nhận " +
+    JSON.stringify({ err: r.err || "ok", mq: r.mq, soul: r.d[0] }) + ")");
+  for (let i = 0; i < 14; i++) r = one(ID.boruto);
+  check(!r.err && soul(21000) === 150, "t23 đủ 15 lượt Boruto: 150 hồn, còn " + soul(APPLE) + " MQ");
+  r = one(ID.boruto);
+  check(!!r.err && r.mq === 0 && soul(21000) === 150, "t24 lượt 16 Boruto bị TỪ CHỐI, không trừ MQ (lỗi " +
+    JSON.stringify(r.err && r.err.code) + ")");
+  const r2 = one(ID.isshiki);
+  check(!r2.err && r2.mq === -10 && r2.d[1] === 10, "t25 đổi Isshiki: -10 MQ, +10 hồn Isshiki (nhận " +
+    JSON.stringify({ err: r2.err || "ok", mq: r2.mq, soul: r2.d[1] }) + ")");
+  const first = one(ID.baryon);
+  for (let i = 0; i < 9; i++) r = one(ID.baryon);
+  if (first.err) r = first;
+  check(!first.err && soul(21060) === 100, "t26 đủ 10 lượt Baryon: 100 hồn (15 MQ/lượt ⇒ -150 MQ) — lượt 1 lỗi " +
+    JSON.stringify(first.err || "ok") + ", nhận " + soul(21060));
+  r = one(ID.baryon);
+  check(!!r.err && soul(21060) === 100, "t27 lượt 11 Baryon bị TỪ CHỐI (lỗi " + JSON.stringify(r.err && r.err.code) + ")");
+  const before = soul(21000);
+  S.items[APPLE] = 9;
+  r = one(ID.boruto);
+  check(!!r.err && r.d[0] === 0 && soul(21000) === before, "t28 thiếu MQ (9<10) ⇒ báo lỗi, không trao hồn");
+
   console.log(fails === 0 ? "KẾT QUẢ: PASS (0 FAIL)" : "KẾT QUẢ: FAIL " + fails);
+  try { fs.unlinkSync(EVENTS_FILE); } catch (e) { /* bỏ */ }
   process.exit(fails === 0 ? 0 : 1);
 })().catch((e) => { console.error("t197_mq_balance lỗi: " + ((e && e.stack) || e)); process.exit(1); });

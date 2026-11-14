@@ -138,17 +138,17 @@ const DEFS = {
     src: "zz_modes.js ninjaDiffMul/NINJA_MUL_TYPES; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
   },
   "ninja_hard.d3_apple": {
-    def: 2, min: 0, max: 50, unit: "quả/đợt",
+    def: 3, min: 0, max: 50, unit: "quả/đợt",
     desc: "Số Mật Quyển (item 10040) mỗi đợt Mật Quyển của d3 — đợt Mật Quyển là 5, 10, 15 (danh sách ở code vì bảng tunables chỉ chứa số). 0 = tắt rơi ở d3.",
     src: "zz_modes.js NINJA_APPLE_WAVES/ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
   },
   "ninja_hard.d4_apple": {
-    def: 3, min: 0, max: 50, unit: "quả/đợt",
+    def: 5, min: 0, max: 50, unit: "quả/đợt",
     desc: "Số Mật Quyển (item 10040) mỗi đợt Mật Quyển của d4 — đợt Mật Quyển là 5, 10, 15 (danh sách ở code vì bảng tunables chỉ chứa số).",
     src: "zz_modes.js NINJA_APPLE_WAVES/ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
   },
   "ninja_hard.d5_apple": {
-    def: 4, min: 0, max: 50, unit: "quả/đợt",
+    def: 7, min: 0, max: 50, unit: "quả/đợt",
     desc: "Số Mật Quyển (item 10040) mỗi đợt Mật Quyển của d5. Mật Quyển cũng nhân bội số VIP và Giờ Vàng như mọi món rương.",
     src: "zz_modes.js ninjaWaveDrops; docs/game_spec/tranh_ba.md §Tranh Bá 2.0", warn: "",
   },

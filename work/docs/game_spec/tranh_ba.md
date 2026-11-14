@@ -232,10 +232,10 @@ Thêm 2 độ khó sau "Tra tấn" (3): **4 = Địa Ngục**, **5 = Ác Mộng*
 - 13/11: tiền rơi = **Mật Quyển 10040** (không dùng Táo 10150 — Táo là quà Đấu Trường Giới Hạn, `limited_arena.js:659`, hạng 1 nhận 1000/ngày ⇒ đổi hồn sẽ lạm phát).
 - 13/11 (2): KHÔNG dùng Quyển Trục 10130 — icon item_1013 trùng hệt Bí Kíp Ninja (equip_30105); Mật Quyển Ngày Lễ 10040 loại 5 (không nút Dùng), icon không trùng.
   bội số VIP (VIP ≥ 9 ×2 / VIP ≥ 11 ×3 — `ShopStone.js:867`, `:907`).
-- **Mật Quyển** (item 10040, type 1) rơi ở đợt **5/10/15**: **2 quả/đợt ở d3**, **3 quả/đợt ở d4**,
-  **4 quả/đợt ở d5** (J197 — tunable `ninja_hard.d3_apple`/`d4_apple`/`d5_apple`, mặc định 2/3/4;
-  `d3_apple = 0` = tắt rơi ở d3). Trước J197 chỉ d4/d5 rơi (1/2 quả) nên người chơi d3 hoặc d4 thường
-  phải ~20 ngày mới đủ 1 nhân vật 10 hồn. Mật Quyển cũng nhân bội số VIP và Giờ Vàng như mọi món rương.
+- **Mật Quyển** (item 10040, type 1) rơi ở đợt **5/10/15**: **3 quả/đợt ở d3**, **5 quả/đợt ở d4**,
+  **7 quả/đợt ở d5** (J198 — tunable `ninja_hard.d3_apple`/`d4_apple`/`d5_apple`, mặc định 3/5/7;
+  `d3_apple = 0` = tắt rơi ở d3). 3 đợt/lượt ⇒ **9/15/21 Mật Quyển/ngày** ở VIP0. Mật Quyển cũng nhân
+  bội số VIP và Giờ Vàng như mọi món rương.
   Mỗi quả mang `box_id` riêng **990001** để `ExpeditionBoxView.js:43-75` vẽ thành MỘT ô riêng (view gộp
   `items[]` theo `box_id`).
 - Rơi cùng đường `ninjaWaveDrops()` (VIP + Giờ Vàng + càn quét chung). Điều kiện độ khó: Mật Quyển
@@ -249,25 +249,32 @@ Thêm 2 độ khó sau "Tra tấn" (3): **4 = Địa Ngục**, **5 = Ác Mộng*
 
 ### Đổi Mật Quyển
 - `work/deploy/events/apple_exchange.json` (kind 130, types 15 — kind 130 là dòng placeholder
-  `Soul Exchange;Đang cập nhật` trong `events.json`): Hồn Boruto 21000 / Hồn Isshiki 21040 = 6 Mật Quyển ×1
-  (**20 lượt**/chu kỳ); Hồn Baryon Naruto 21060 = 9 Mật Quyển ×1 (**14 lượt**); Rương Nhẫn cụ huyền thoại
-  11030 = 15 Mật Quyển ×1 (**4 lượt**). Giá giữ nguyên 6/6/9/15 theo quyết định 13/11 của người dùng
-  (config không khai); trần lượt nới gấp đôi ở J197 22/11 vì nhịp rơi Mật Quyển tăng.
+  `Soul Exchange;Đang cập nhật` trong `events.json`): Hồn Boruto 21000 / Hồn Isshiki 21040 = **10 Mật Quyển
+  → 10 hồn** (**15 lượt**/chu kỳ); Hồn Baryon Naruto 21060 = **15 Mật Quyển → 10 hồn** (**10 lượt**);
+  Rương Nhẫn cụ huyền thoại 11030 = 15 Mật Quyển ×1 (**4 lượt**). Giá và số hồn J198 (người dùng 14/11):
+  cần **610 hồn** cho 1 nhân vật tới Thức Tỉnh 1 (`hero_quality_up.need_soul`: q10=100, q11 (Lục Đạo)=200,
+  q12 (Thức Tỉnh, type 2)=300, cộng 10 hồn triệu hồi — `docs/game_spec/nhiem_vu.md:24`), trao 1 hồn/lượt thì
+  cần 610 lượt đổi; trao 10 hồn/lượt còn 61 lượt ⇒ d4 VIP0 (15 MQ/ngày) ~41 ngày. Trần tuần khai theo
+  nhịp rơi mới: 15 lượt = 150 MQ/tuần cho Boruto/Isshiki, 10 lượt = 150 MQ/tuần cho Baryon.
 - Chữ luật: `server/rule_vars.js` `build()` trả `ninja_apple_d3/d4/d5` (đọc đúng tunable) để chữ luật
   thay `{ninja_apple_d3}`… nếu cần. Luật Tranh Bá hiện KHÔNG nêu con số Mật Quyển (chữ `RuleView_09`
   chỉ nói "ải 5/10/15 có Mật Quyển") nên chưa cần OVERRIDE ở `client/src/mainCtrl/RuleText.js`.
 
-**Số ngày để có 1 nhân vật 10 hồn** (10 lượt đổi/tuần nằm trong trần; 1 lượt/ngày, 3 đợt 5/10/15;
-chưa tính Giờ Vàng Chủ nhật và +1 lượt của VIP ≥ 10):
+**Số ngày tới Thức Tỉnh 1** (đủ hồn để lên q12 = Thức Tỉnh; 1 lượt/ngày, 3 đợt 5/10/15; ĐÃ tính trần
+đổi/tuần; chưa tính Giờ Vàng Chủ nhật và +1 lượt của VIP ≥ 10). Hồn cần: **610** Boruto/Isshiki (61 lượt ×10
+hồn = 610 MQ) và **915** Baryon Naruto (92 lượt ×10 hồn = 1380 MQ):
 
-| Độ khó | MQ/ngày VIP0 | MQ/ngày VIP9 | Boruto/Isshiki (60 MQ) VIP0 | VIP9 | Baryon (90 MQ) VIP0 | VIP9 |
+| Độ khó | MQ/ngày VIP0 | VIP9 | Boruto/Isshiki 610 hồn VIP0 | VIP9 | Baryon 915 hồn VIP0 | VIP9 |
 |---|---|---|---|---|---|---|
-| d3 Tra tấn | 6 | 12 | 10 ngày | 5 ngày | 15 ngày | 7,5 ngày |
-| d4 Địa Ngục | 9 | 18 | 6,7 ngày | 3,3 ngày | 10 ngày | 5 ngày |
-| d5 Ác Mộng | 12 | 24 | 5 ngày | 2,5 ngày | 7,5 ngày | 3,75 ngày |
+| d3 Tra tấn | 9 | 18 | 68 ngày | 34 ngày | 154 ngày | 77 ngày |
+| d4 Địa Ngục | 15 | 30 | **41 ngày** | 29 ngày | 92 ngày | 65 ngày |
+| d5 Ác Mộng | 21 | 42 | 30 ngày | 29 ngày | 66 ngày | 65 ngày |
+
+Trần tuần là **sàn**: Boruto/Isshiki 15 lượt = 150 MQ/tuần ⇒ tối thiểu 610/150 ≈ **29 ngày**; Baryon 10 lượt
+= 150 MQ/tuần ⇒ tối thiểu 1380/150 ≈ **65 ngày** (d4 VIP9, d5 VIP0/VIP9 đã chạm sàn này).
 
 ### Tunable mới (`work/server/tunables.js`)
 `ninja_hard.d4_lv=5`, `d4_q=1`, `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
-`d3_apple=2` (J197, mới — 0 = tắt rơi ở d3), `d4_apple=3`, `d5_apple=4`, `vip10_extra=1`. Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
+`d3_apple=3` (0 = tắt rơi ở d3), `d4_apple=5`, `d5_apple=7` (J198 23/11), `vip10_extra=1`. Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
 `NINJA_APPLE_WAVES`, không phải tunable, vì `server_tunables.value` là `numeric`
 (`work/server/db/migrations/013_t31_tunables.sql`).

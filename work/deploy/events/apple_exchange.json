@@ -1,43 +1,43 @@
 {
- "_doc": "Đổi Mật Quyển 10040 (Tranh Bá 2.0, J167 — người dùng chốt 13/11; cân bằng J197 22/11). Mật Quyển rơi ở đợt 5/10/15 của độ khó d3 (2 quả) / Địa Ngục d4 (3 quả) / Ác Mộng d5 (4 quả) — tunable ninja_hard.d3_apple/d4_apple/d5_apple, xem docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Mỗi mốc khai `cond` riêng vì trần lượt/chu kỳ khác nhau: điều kiện '<trần>;0;1,10040,<giá>' = đổi tối đa <trần> lần, mỗi lần 1 Mật Quyển × <giá> (cùng dạng candy_exchange.json). Vật phẩm tra ConfigData bảng item: 21000 Hồn Boruto, 21040 Hồn Isshiki, 21060 Hồn Baryon Naruto, 11030 Rương Nhẫn cụ huyền thoại. Chu kỳ TUẦN (23:00 thứ 5 VN theo mốc from) — trần lượt reset mỗi tuần. 13/11: tiền = Mật Quyển 10040 (KHÔNG dùng Táo 10150: Táo là quà Đấu Trường Giới Hạn limited_arena.js:659 — hạng 1 nhận 1000/ngày). 13/11 (2): đổi Quyển Trục 10130 → Mật Quyển Ngày Lễ 10040 vì icon item_1013 TRÙNG HỆT Bí Kíp Ninja (equip_30105); 10040 loại 5, icon không trùng 1991 icon. 13/11 (3): menu \"Đổi Tranh Bá\" (trước đặt \"Scroll Exchange\" TRÙNG tên kind 120 đổi Chìa khóa vàng trên VPS). 22/11 (J197): trần tuần nới theo nhịp rơi mới — Boruto/Isshiki 10→20, Baryon 7→14, Rương 2→4 (giá giữ nguyên).",
+ "_doc": "Đổi Mật Quyển 10040 (Tranh Bá 2.0, J167 — người dùng chốt 13/11; cân bằng J197 22/11; giá J198 23/11). Mật Quyển rơi ở đợt 5/10/15 của độ khó d3 (3 quả) / Địa Ngục d4 (5 quả) / Ác Mộng d5 (7 quả) — tunable ninja_hard.d3_apple/d4_apple/d5_apple, xem docs/game_spec/tranh_ba.md §Tranh Bá 2.0. Mỗi mốc khai `cond` riêng vì trần lượt/chu kỳ khác nhau: điều kiện '<trần>;0;1,10040,<giá>' = đổi tối đa <trần> lần, mỗi lần 1 Mật Quyển × <giá> (cùng dạng candy_exchange.json). Vật phẩm tra ConfigData bảng item: 21000 Hồn Boruto, 21040 Hồn Isshiki, 21060 Hồn Baryon Naruto, 11030 Rương Nhẫn cụ huyền thoại. Chu kỳ TUẦN (23:00 thứ 5 VN theo mốc from) — trần lượt reset mỗi tuần. 13/11: tiền = Mật Quyển 10040 (KHÔNG dùng Táo 10150: Táo là quà Đấu Trường Giới Hạn limited_arena.js:659 — hạng 1 nhận 1000/ngày). 13/11 (2): đổi Quyển Trục 10130 → Mật Quyển Ngày Lễ 10040 vì icon item_1013 TRÙNG HỆT Bí Kíp Ninja (equip_30105); 10040 loại 5, icon không trùng 1991 icon. 13/11 (3): menu \"Đổi Tranh Bá\" (trước đặt \"Scroll Exchange\" TRÙNG tên kind 120 đổi Chìa khóa vàng trên VPS). 22/11 (J197): trần tuần nới theo nhịp rơi mới — Boruto/Isshiki 10→20, Baryon 7→14, Rương 2→4. 23/11 (J198, người dùng 14/11): mỗi lượt trao 10 hồn thay vì 1 hồn để người thường d4 VIP0 đủ 610 hồn (ConfigData hero_quality_up: q10=100, q11=200, q12=300; 10 triệu hồi + 600) trong ~41 ngày; giá 10 MQ (Boruto/Isshiki) và 15 MQ (Baryon) — trần tuần theo nhịp rơi 9/15/21 MQ/ngày VIP0.",
  "kind": 130,
  "base_id": 130101,
  "types": 15,
- "cond_fmt": "20;0;1,10040,{v}",
+ "cond_fmt": "15;0;1,10040,{v}",
  "label_fmt": "{v} Mật Quyển",
  "menu": "Đổi Tranh Bá",
- "content_note": "Hồn Boruto/Isshiki: 20 lượt; Hồn Baryon Naruto: 14 lượt; Rương Nhẫn cụ huyền thoại: 4 lượt — mỗi chu kỳ.",
+ "content_note": "Hồn Boruto/Isshiki: 15 lượt (10 Mật Quyển → 10 hồn); Hồn Baryon Naruto: 10 lượt (15 Mật Quyển → 10 hồn); Rương Nhẫn cụ huyền thoại: 4 lượt — mỗi chu kỳ.",
  "tiers": [
   {
-   "value": 6,
-   "label": "6 Mật Quyển → Hồn Boruto",
-   "cond": "20;0;1,10040,6",
+   "value": 10,
+   "label": "10 Mật Quyển → 10 Hồn Boruto",
+   "cond": "15;0;1,10040,10",
    "rewards": [
     {
      "item_id": 21000,
-     "amount": 1
+     "amount": 10
     }
    ]
   },
   {
-   "value": 6,
-   "label": "6 Mật Quyển → Hồn Isshiki",
-   "cond": "20;0;1,10040,6",
+   "value": 10,
+   "label": "10 Mật Quyển → 10 Hồn Isshiki",
+   "cond": "15;0;1,10040,10",
    "rewards": [
     {
      "item_id": 21040,
-     "amount": 1
+     "amount": 10
     }
    ]
   },
   {
-   "value": 9,
-   "label": "9 Mật Quyển → Hồn Baryon Naruto",
-   "cond": "14;0;1,10040,9",
+   "value": 15,
+   "label": "15 Mật Quyển → 10 Hồn Baryon Naruto",
+   "cond": "10;0;1,10040,15",
    "rewards": [
     {
      "item_id": 21060,
-     "amount": 1
+     "amount": 10
     }
    ]
   },
