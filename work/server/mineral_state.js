@@ -84,9 +84,51 @@ function payPrimary(types, amount) {
 // Một lệnh của A làm đổi state của B (mỏ của B bị hạ xuống "đã bị cướp" — status 2): phải ghi qua
 // persist.editOther để B được lưu + có dòng ledger (T5b: một chủ ghi state). Hàm ở đây, KHÔNG ở handler,
 // vì handler không được tự chạm db/ (check_persist). Trả null khi B offline.
-function markPlundered(playerId, treasureId) {
+function markPlundered(playerId, treasureId, foe) {
   // T64: MỘT đường — chủ mỏ online thì áp ngay, offline thì xếp hàng áp lúc Login (pending_edits.push).
-  return require("./pending_edits").push(Number(playerId), { type: "plunder", treasureId: Number(treasureId), at: NOW() }, "AfterPlunderTreasure");
+  // J188: mang theo TÊN/CẤP/ICON của kẻ cướp để chủ mỏ đọc được dòng lịch sử (trước chỉ đổi status nên
+  // màn Lịch sử của người bị cướp không có dòng nào).
+  const f = foe || {};
+  const entry = {
+    type: "plunder", treasureId: Number(treasureId), at: NOW(),
+    foe_name: String(f.name == null ? "" : f.name), foe_lv: Number(f.lv) || 1, foe_icon: Number(f.icon) || 0,
+    types: Number(f.types) || 1,
+  };
+  return require("./pending_edits").push(Number(playerId), entry, "AfterPlunderTreasure");
+}
+
+// Một dòng lịch sử cướp, dùng cho CẢ HAI phía (kẻ cướp + chủ mỏ bị cướp). Client đọc:
+//  · MineralNotesVo.ctor — `atk_name/atk_lv/atk_icon` (bên đánh), `types`, `create_time` (time_gap tính
+//    lúc đọc) và ĐẢO `is_win`: dòng giữ kết quả của BÊN CƯỚP (1 = cướp được) nên người xem đọc ra 0 =
+//    "Bại" — đúng câu người bị cướp thấy ("Bại · tập kích Làng của bạn", MineralNotesItem.js:27-56);
+//  · MineralNotesItem.js:30-56 — `foe_name/foe_lv/foe_icon/type/time_gap`.
+// Vì vậy dòng ghi CẢ HAI bộ tên trường (dòng cũ chỉ có foe_*): thiếu bộ nào thì màn Lịch sử hiện tên
+// và cấp TRỐNG dù dữ liệu có.
+function historyRow(o) {
+  const r = o || {};
+  const types = Number(r.types) || 1;
+  const at = Number(r.at) || NOW();
+  const name = String(r.name == null ? "" : r.name);
+  const lv = Number(r.lv) || 1;
+  const icon = Number(r.icon) || 0;
+  return {
+    is_win: r.win ? 1 : 0,
+    foe_name: name, foe_lv: lv, foe_icon: icon,
+    atk_name: name, atk_lv: lv, atk_icon: icon,
+    type: types, types,
+    treasure_id: Number(r.treasureId) || 0,
+    create_time: at,
+    time_gap: 0,
+  };
+}
+
+// Mua thêm lượt cướp bằng kim cương (goods2 type 12 "Cướp tiếp N lần"): bộ đếm `PLUNDER_COUNT` là số
+// lượt ĐÃ DÙNG hôm nay (client: còn lại = 2 + VIP − PLUNDER_COUNT, MineralView.js:71-77), nên mua =
+// TRỪ vào bộ đếm, âm được; reset 00:00 hằng ngày vẫn là một chỗ (side_effects.resetDayCounters).
+function addPlunderTurns(n) {
+  const m = bag();
+  m.plunder = (Number(m.plunder) || 0) - (Number(n) || 0);
+  return m.plunder;
 }
 
 // Lịch sử cướp (client đọc `historys[]` — PlunderHistorys, MineralView.js:587-606).
@@ -107,4 +149,4 @@ function miningIds() {
   return out;
 }
 
-module.exports = { DIG_SECONDS, digSeconds, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, plunderCandy, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, markPlundered, myMines, miningIds, NOW };
+module.exports = { DIG_SECONDS, digSeconds, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, plunderCandy, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, historyRow, markPlundered, addPlunderTurns, myMines, miningIds, NOW };

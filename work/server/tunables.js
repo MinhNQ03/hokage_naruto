@@ -231,6 +231,15 @@ const DEFS = {
     src: "work/server/mineral_state.js:24 holdCap = 2 + VIP/6",
     warn: "Client hiển thị theo số cũ.",
   },
+  // J188: máy chủ thật cho tìm cứ điểm của NGƯỜI CHƠI KHÁC đang offline; bản test này chỉ có mỏ của
+  // những nhân vật đang chạy, nên mỗi mỏ thật được nhân bản thành bóng "Đội vô danh" để chỗ tìm cứ
+  // điểm địch không trống. 0 = tắt bóng (chỉ còn mỏ thật, như trước J188).
+  "mineral.bot_per_mine": {
+    def: 2, min: 0, max: 10, unit: "bóng/mỏ",
+    desc: "Số cứ điểm \"Đội vô danh\" nhân bản từ mỗi cứ điểm thật khi tìm cứ điểm địch (0 = không có bóng).",
+    src: "work/server/handlers/zz_modes.js searchTarget/botTreasure — bóng của mỏ THẬT trong sổ mỏ chung, không đổi state của ai",
+    warn: "Chỉ là bóng thay cho người chơi offline của máy chủ thật; đánh bóng không làm mỏ thật bị cướp.",
+  },
   "mineral.plunder_cap_base": {
     def: 2, min: 0, max: 1000, unit: "lượt",
     desc: "Số lượt cướp Cứ Điểm mỗi ngày ở VIP 0 (cộng thêm VIP trong code).",
