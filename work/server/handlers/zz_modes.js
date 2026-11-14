@@ -923,7 +923,16 @@ module.exports = {
     mine.seq = (Number(mine.seq) || 0) + 1;
     const t = searchTarget(mine.seq);
     mine.searched = t;
-    return { treasure: t, group_name: "" };
+    // Bang của CHỦ MỎ hiện tại (client MineralPlunderTeam.js:9-33 ⇒ "Guild: <tên>"). Bóng/NPC (id âm
+    // hoặc 0) không có chủ ⇒ "". Lỗi tra bang không được làm hỏng lệnh tìm.
+    let groupName = "";
+    try {
+      if (Number(t.player_id) > 0) {
+        const g = require("../guild_store").guildOf(Number(t.player_id));
+        groupName = g ? String(g.name || "") : "";
+      }
+    } catch (e) { groupName = ""; }
+    return { treasure: t, group_name: groupName };
   },
   // Cướp cứ điểm: Before giữ mỏ đích trong phiên trận (client gửi [player_id, treasure_id,
   // "heroIds", hire_key] — MineralTeamSet.js:743), After trả thưởng theo tài nguyên đã khai thác

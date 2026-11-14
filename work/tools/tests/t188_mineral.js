@@ -244,6 +244,29 @@ async function findAndPlunder(p, pred, tries) {
     check(String(histOld[0].foe_name) === "Kẻ Cướp 188" && histOld[histOld.length - 1].foe_name === undefined,
       "(d) dòng MỚI vẫn đủ tên, dòng CŨ giữ nguyên như đã lưu");
 
+    // ================= (e) SearchTreasure báo TÊN BANG của chủ mỏ (MineralPlunderTeam.js:9-33) =================
+    await patch(A, { stone: 5000 });
+    await goOffline(A);
+    await sql("update characters set level=30 where id=$1", [A.characterId]);
+    await login(A);
+    const cg = await H.rpc("CreateGroup", ["BangT188", 20806], A.ws);
+    check(!errOf(cg), "(e) A tạo bang ở Lv30 (làm chủ mỏ có bang): " + errText(cg));
+    const seenE = [];
+    for (let i = 0; i < 60; i += 1) {
+      const r = await H.rpc("SearchTreasure", [], B.ws);
+      if (errOf(r)) { check(false, "(e) SearchTreasure lỗi: " + errText(r)); break; }
+      seenE.push({ t: D(r).treasure || {}, g: D(r).group_name });
+    }
+    const realE = seenE.filter((s) => Number(s.t.player_id) === A.characterId);
+    const botE = seenE.filter((s) => isBot(s.t));
+    const npcE = seenE.filter((s) => isNpc(s.t));
+    check(realE.length > 0 && realE.every((s) => s.g === "BangT188"),
+      "(e) tìm trúng mỏ thật của A (" + realE.length + " lần) ⇒ group_name = tên bang của A: " +
+      JSON.stringify(realE[0] && realE[0].g));
+    check(botE.length > 0 && botE.every((s) => s.g === ""),
+      "(e) tìm trúng bóng 'Đội vô danh' (" + botE.length + " lần) ⇒ group_name = \"\"");
+    check(npcE.every((s) => s.g === ""), "(e) tìm trúng NPC ⇒ group_name = \"\" (" + npcE.length + " lần)");
+
     await H.finish();
   } catch (e) {
     console.log("FAIL  ngoại lệ: " + (e && e.stack ? e.stack : e));
