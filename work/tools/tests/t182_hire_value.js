@@ -260,6 +260,31 @@ async function backdateHires(sec) {
     const after = (await myRows(A))[0].hero;
     check(!up.error && Number(h1.lv) > Number(h0.lv), "T14a ninja đã lên cấp " + h0.lv + " → " + h1.lv + " (" + errText(up.error) + ")");
     check(before === after, "T14 bản chụp lính KHÔNG đổi sau khi nâng cấp ninja");
+
+    // T15: lính CŨ thiếu rec.power (dữ liệu trước T182). Hàm hirePower phải tính lại từ hero JSON (heroPower export),
+    // không được ném TypeError; power/cost/cap theo lực chiến. Bỏ export heroPower ⇒ ca này ĐỎ.
+    const before15 = (await myRows(A)).find((r) => Number(r.hero_id) === X) || {};
+    const costBefore = Number(before15.cost_gold), capBefore = Number(before15.max_gold), pBefore = Number(before15.power);
+    await stopMock(mock); // flush RAM trước, rồi mới ghi DB (mock nạp lại state lúc khởi động)
+    await sql(`update server_state set data = jsonb_set(data, '{guilds}', (
+        select jsonb_object_agg(k, jsonb_set(v, '{hires}', (
+          select coalesce(jsonb_object_agg(hk, hv - 'power'), '{}'::jsonb)
+          from jsonb_each(v->'hires') t(hk, hv))))
+        from jsonb_each(data->'guilds') u(k, v)))
+      where name='guild'`);
+    mock = await startMock();
+    await relogin(A); await relogin(B);
+    const stale = await call(A.c, "GetPlayerHires", []);
+    check(!stale.error && (stale.data.hires || []).length >= 1, "T15a GetPlayerHires không lỗi với lính cũ thiếu power (" + errText(stale.error) + ")");
+    const sr = (stale.data.hires || []).find((r) => Number(r.hero_id) === X) || {};
+    check(Number(sr.power) === pBefore && Number(sr.power) > 0, "T15b power tính lại từ hero JSON = " + sr.power + " (trước " + pBefore + ")");
+    check(Number(sr.cost_gold) === costBefore && Number(sr.max_gold) === capBefore,
+      "T15c cost/cap theo lực chiến: cost " + sr.cost_gold + "/" + costBefore + ", cap " + sr.max_gold + "/" + capBefore);
+    const gStale = await call(B.c, "GetGroupHires", []);
+    check(!gStale.error && ((gStale.data.hires || []).find((r) => Number(r.hero_id) === X) || {}).power == pBefore,
+      "T15d GetGroupHires (người khác) không lỗi, power đúng (" + errText(gStale.error) + ")");
+    const exStale = await call(A.c, "GetPlayerHireEx", []);
+    check(!exStale.error && Array.isArray((exStale.data || {}).hires), "T15e GetPlayerHireEx không lỗi (" + errText(exStale.error) + ")");
   } finally {
     await stopMock(mock);
   }

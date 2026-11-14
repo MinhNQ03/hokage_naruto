@@ -268,5 +268,5 @@ function clientFoe(recs) {
 }
 
 module.exports = {
-  clientFoe, power, snapshot, snapshotTeam, totalPower, team, skillLevelSum, tacticCfg,
+  clientFoe, power, heroPower, snapshot, snapshotTeam, totalPower, team, skillLevelSum, tacticCfg,
 };
