@@ -146,6 +146,10 @@ function build() {
     gboss_hp_base: thousands(tune["guild_boss.hp_base"]),
     gboss_hp_mul: tune["guild_boss.hp_mul"],
     gboss_hp_mul_after9: tune["guild_boss.hp_mul_after9"],
+    // J195 — phòng thủ Vĩ thú (def = mp_def) và hệ số theo bậc + thứ tự xếp hạng bang.
+    gboss_boss_def: thousands(tune["guild_boss.boss_def"]),
+    gboss_boss_def_pct: pct(tune["guild_boss.boss_def_step"]),
+    gboss_rank_rule: "bậc cao nhất → sát thương trong tuần → thời gian hạ bậc (nhanh hơn xếp trên)",
     gboss_join_hours: tune["guild_boss.join_hours"],
     gboss_retreat: tune["guild_boss.retreat_tiers"],
     gboss_fight_gold: thousands(tune["guild_boss.fight_gold"]),

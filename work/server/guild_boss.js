@@ -35,6 +35,7 @@ const beastIdx = (tier) => ((tier - 1) % TIERS_NAMED) + 1;
 const HERO_OF = new Proxy({}, { get: (_, k) => HERO_BASE[beastIdx(Number(k)) - 1] });
 const MAIL_TYPE = 3;                                           // TYPE_SYS: client đọc params.intro + attachments
 const PENDING_KEEP = 20;
+const KILL_LOG_KEEP = 20;      // J195: giữ 20 mốc hạ bậc gần nhất (1 tuần guild top ~vài bậc)
 
 // ---------------------------------------------------------------------------------------------
 // Thông số (tunables guild_boss.*)
@@ -47,7 +48,7 @@ function rules() {
     hp_base: T("hp_base"), hp_mul: T("hp_mul"), hp_mul_after9: T("hp_mul_after9"), join_hours: T("join_hours"),
     retreat_tiers: T("retreat_tiers"), fight_gold: T("fight_gold"), fight_gold_day_cap: T("fight_gold_day_cap"),
     point_base: T("point_base"), dmg_per_point: T("dmg_per_point"), point_fight_cap: T("point_fight_cap"),
-    point_day_cap: T("point_day_cap"),
+    point_day_cap: T("point_day_cap"), boss_def: T("boss_def"), boss_def_step: T("boss_def_step"),
   };
 }
 
@@ -68,11 +69,24 @@ const weeksBetween = (a, b) => Math.max(1, Math.round((new Date(b + "T00:00:00")
 // ---------------------------------------------------------------------------------------------
 // Tên/đội boss theo bậc
 const nameOf = (tier) => NAMES[beastIdx(tier) - 1] + (tier > TIERS_NAMED ? " +" + Math.floor((tier - 1) / TIERS_NAMED) : "");
-function teamFor(tier) {   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
+function teamFor(tier, hpPool) {   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
   const lv = LV_STEP[Math.min(tier - 1, LV_STEP.length - 1)];
   const id = HERO_BASE[beastIdx(tier) - 1];
   const qs = (S.heroQualities && S.heroQualities[id]) || [];
-  return qs.length ? [S.npcHeroQ(id, lv, Math.max(...qs))] : [];     // phẩm cao nhất của Vĩ thú (11); engine cần Config.equip[0] rỗng (engine_node T193)
+  if (!qs.length) return [];
+  const rec = S.npcHeroQ(id, lv, Math.max(...qs));     // phẩm cao nhất của Vĩ thú (11); engine cần Config.equip[0] rỗng (engine_node T193)
+  // J195 — CÂN BẰNG: def/mp_def của Vĩ thú trong engine lệch nhau ~1e5 (bậc lẻ def ~1e5, bậc chẵn mp_def
+  // ~1e5) ⇒ một hệ gần như vô sát thương, bậc 3 chỉ ăn ~337/trận. Thay CẢ HAI bằng một số cân bằng
+  // `guild_boss.boss_def` (× hệ số bậc) để đội vật lý và đội phép mạnh ngang nhau; chỉ số khác giữ nguyên.
+  const d = Math.round(T("boss_def") * Math.pow(1 + T("boss_def_step"), Math.max(0, tier - 1)));
+  rec.def = d;
+  rec.mp_def = d;
+  // Máu ĐƠN VỊ boss trong trận = máu CÒN LẠI của thanh máu chung: máu Vĩ thú trong engine có bậc chỉ 290
+  // ⇒ trận kết thúc sau 1 đòn (đo ra ~337). Để nguyên thanh máu chung trên đơn vị thì sát thương mỗi trận
+  // mới là sức đánh thật và trận cuối vẫn khớp phần máu còn lại.
+  const pool = Math.floor(Number(hpPool));
+  if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
+  return [rec];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -80,6 +94,7 @@ function teamFor(tier) {   // T193: đội = ĐÚNG Vĩ thú của bậc (chapte
 function fresh(wk) {
   const b = {
     week: wk, day: "", dayMembers: {}, members: {}, kills: 0, dealt: 0, tierAt: 0, lastKill: null,
+    tierSeen: nowSec(), killLog: [],     // J195: mốc bậc xuất hiện (giây) + nhật ký hạ bậc [{tier, ms}]
     rally: { day: "", until: 0, by: 0 }, pending: [], last: null,
   };
   SB.startTier(b, 1, hpParams());
@@ -87,7 +102,15 @@ function fresh(wk) {
 }
 function bossOf(g) {
   if (!g.boss || typeof g.boss !== "object" || !g.boss.tierDmg) g.boss = fresh(weekKey());
-  return g.boss;
+  const b = g.boss;
+  // J195: bản ghi CŨ (trước bản sửa) thiếu `killLog`/`tierSeen` ⇒ bù tại chỗ, không lỗi, không mất dữ liệu.
+  if (!Array.isArray(b.killLog)) b.killLog = [];
+  if (!Number(b.tierSeen)) b.tierSeen = Number(b.tierAt) || nowSec();
+  // Máu đã lưu có thể lớn hơn trần mới (bản cũ hp 2e9) ⇒ kẹp về máu bậc hiện tại, tránh thanh máu vô hạn.
+  const hm = SB.hpMaxOf(b.tier, hpParams());
+  if (!Number(b.hpMax)) b.hpMax = hm;
+  if (!Number(b.hp) || Number(b.hp) > hm) { b.hpMax = hm; b.hp = hm; }
+  return b;
 }
 function memOf(b, pid, name) {
   const wk = b.week, dk = b.day;
@@ -115,6 +138,8 @@ function rollAll(wk, bagServerId) {
     b.tierAt = 0;
     b.lastKill = null;
     b.last = snap;
+    b.killLog = [];       // J195: thời gian hạ bậc chỉ tính trong tuần
+    b.tierSeen = nowSec();
     for (const k of Object.keys(b.members)) { b.members[k].wk = wk; b.members[k].dWeek = 0; b.members[k].fights = 0; }
     SB.startTier(b, next, hpParams());
     if (snap) snaps.push({ g, snap });
@@ -233,7 +258,7 @@ function startFight(params) {
   const ids = wanted.slice(0, 5 - (hire ? 1 : 0));
   const atk = SNAP.snapshotTeam(ids.map((id) => heroes[id]), (st.misc && st.misc.secrets) || [], st);
   if (!atk.length) return { fail: E.heroMissing() };
-  const def = teamFor(b.tier);
+  const def = teamFor(b.tier, b.hp);
   if (!def.length) return { fail: E.arenaFoe() };
   let hireRec = null;
   if (hire) {
@@ -328,8 +353,15 @@ function applyFight(job, res, err) {
   if (gold) S.grantActive([{ type: 3, item_id: 0, amount: gold }]);
   out.reward = { group_point: point, gold };
   if (h.killed) {
+    // J195: ghi thời gian hạ bậc = từ lúc bậc xuất hiện tới lúc hạ (xếp hạng toàn server theo mốc này).
+    const at = nowSec();
+    const ms = Math.max(0, (at - (Number(b.tierSeen) || at)) * 1000);
+    b.killLog.push({ tier: h.kill.tier, ms, at });
+    if (b.killLog.length > KILL_LOG_KEEP) b.killLog.splice(0, b.killLog.length - KILL_LOG_KEEP);
+    b.tierSeen = at;
     out.killed = true;
     out.killer = job.name;
+    out.kill_ms = ms;
     out.reward.kill = onKill(g, b, h.kill);
   }
   out.hp = b.hp;
@@ -350,6 +382,15 @@ function wakeMembers(g, b) {
 }
 
 // ---- Bảng xếp hạng
+// J195: thời gian hạ BẬC CAO NHẤT đã hạ trong tuần (ms); chưa hạ bậc nào ⇒ null.
+function killMsOf(b) {
+  const log = Array.isArray(b.killLog) ? b.killLog : [];
+  let best = null;
+  for (const r of log) if (best === null || Number(r.tier) > Number(best.tier)) best = r;
+  const ms = best ? Number(best.ms) : null;
+  return Number.isFinite(ms) && ms >= 0 ? Math.floor(ms) : null;
+}
+const msAsc = (a, b) => (a === null ? 1 : (b === null ? -1 : a - b));   // chưa có thời gian ⇒ cuối bảng
 function rank(params) {
   const scope = Number((params || [])[0]) === 1 ? 1 : 0;
   const gt = gate();
@@ -369,9 +410,11 @@ function rank(params) {
     return { scope: 0, ranks: list, my_rank: mine ? mine.rank : -1, my_damage_week: memOf(b, me).dWeek };
   }
   const all = Object.values(G.bag().guilds).filter((x) => x.boss && x.boss.tierDmg && x.boss.week === b.week && x.boss.dealt > 0)
-    .sort((x, y) => y.boss.tier - x.boss.tier || y.boss.dealt - x.boss.dealt || (x.boss.tierAt || 1e15) - (y.boss.tierAt || 1e15) || x.id - y.id);
+    // J195 — thứ tự: bậc cao nhất ↓, sát thương TUẦN ↓, thời gian hạ bậc cao nhất ↑ (nhanh hơn xếp trên), id ↑.
+    .sort((x, y) => y.boss.tier - x.boss.tier || y.boss.dealt - x.boss.dealt || msAsc(killMsOf(x.boss), killMsOf(y.boss)) || x.id - y.id);
   const list = all.map((x, i) => ({ rank: i + 1, group_id: x.id, group_name: x.name, icon: x.icon, level: x.level,
-    tier: x.boss.tier, name: nameOf(x.boss.tier), damage: x.boss.dealt, hp: x.boss.hp, hp_max: x.boss.hpMax }));
+    tier: x.boss.tier, name: nameOf(x.boss.tier), damage: x.boss.dealt, damage_week: x.boss.dealt,
+    kill_ms: killMsOf(x.boss), hp: x.boss.hp, hp_max: x.boss.hpMax }));
   const mine = list.find((r) => r.group_id === g.id);
   return { scope: 1, ranks: list.slice(0, 100), my_rank: mine ? mine.rank : -1, my_tier: b.tier };
 }

@@ -492,6 +492,18 @@ const DEFS = {
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
+  "guild_boss.boss_def": {
+    def: 3000, min: 0, max: 1000000, unit: "điểm",
+    desc: "Boss Guild: phòng thủ VẬT LÝ và PHÉP của boss bậc 1 (J195 — bằng nhau, để đội vật lý và đội phép mạnh ngang nhau). Chỉ số này THAY cho def/mp_def của Vĩ thú trong engine (def gốc của Vĩ thú ~1e5 làm 1 hệ gần như vô sát thương: bậc 3 chỉ ăn ~337/trận). Các chỉ số khác (máu, công, bạo kích…) vẫn lấy của Vĩ thú.",
+    src: "work/server/guild_boss.js teamFor + work/tools/sim/gboss_calib.js (J195)",
+    warn: "Tăng ⇒ boss trâu hơn với CẢ HAI hệ; giảm ⇒ đội nấc thấp phá bậc cao nhanh hơn.",
+  },
+  "guild_boss.boss_def_step": {
+    def: 0.15, min: 0, max: 2, step: 0.01, unit: "lần/bậc",
+    desc: "Boss Guild: mỗi bậc phòng thủ tăng thêm bấy nhiêu lần (bậc k = boss_def × (1+step)^(k-1)), để đội nấc thấp không phá nhanh bậc cao.",
+    src: "work/server/guild_boss.js teamFor + work/tools/sim/gboss_calib.js (J195)",
+    warn: null,
+  },
   "guild_boss.join_hours": {
     def: 24, min: 0, max: 720, step: 0.001, unit: "giờ",
     desc: "Boss Guild: phải ở trong bang ít nhất bấy nhiêu giờ mới nhận quà hạ boss (chống nhảy bang ăn quà); vẫn đánh được.",
