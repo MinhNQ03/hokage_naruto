@@ -129,6 +129,10 @@ function build() {
     signin_makeup_gold: thousands(tune["signin.makeup_gold"]),
     // Ô đá 4-6 (tunable gems.slot456_open_lv)
     gems_slot456_lv: tune["gems.slot456_open_lv"],
+    // Nguồn đá: ninjaWaveDrops + shop rows 56/57/58 trong balance_patch.json (J171).
+    gems_new_enabled: tune["gems.new_enabled"],
+    gems_tb_d4: tune["gems.tb_d4_drop"],
+    gems_tb_d5: tune["gems.tb_d5_drop"],
     // Trại lính (T182: tunables hire.*, guild_store HIRE.perPlayer = 2 + VIP/5, minCampSec = 30 phút)
     hire_income_per_power: tune["hire.income_per_power"],
     hire_cap_per_power: tune["hire.cap_per_power"],
@@ -221,9 +225,6 @@ const NOT_RULE_TEXT = [
   ["gems.cap_crit", "trần chỉ số đá hiện ở bảng chỉ số, không có chữ luật"],
   ["gems.cap_dodge", "như gems.cap_crit"],
   ["gems.cap_vampire", "như gems.cap_crit"],
-  ["gems.new_enabled", "công tắc tính năng, không phải số trong luật"],
-  ["gems.tb_d4_drop", "số đá trong rương hiện ở rương, không có chữ luật"],
-  ["gems.tb_d5_drop", "như gems.tb_d4_drop"],
   ["tower_ex.gold_mul", "hệ số thưởng rương hiện ở số thưởng thật"],
   ["tower_ex.stone_mul", "như tower_ex.gold_mul"],
 ];

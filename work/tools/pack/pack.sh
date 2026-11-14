@@ -239,6 +239,11 @@ build_ipa() {
   for r in $OVERLAY; do cp -r "$STAGE/src/." "$d/$APP/$r/src/"; done
   patched_assets | while IFS=$'\t' read -r rel f; do cp "$f" "$d/$APP/$rel"; log "ảnh đã sửa: $rel"; done
   for f in $BRAND_FILES; do cp "$ROOT/work/client/res/$f" "$d/$APP/res/$f"; done
+  # J231: IPA cũng cần các atlas mà LogoScene nạp khi khởi động, trước khi tạo manifest.
+  for r in $UI_RES_DIRS; do
+    [ -d "$ROOT/work/client/res/$r" ] || { echo "FAIL: thiếu thư mục res/$r" >&2; exit 1; }
+    mkdir -p "$d/$APP/res/$r"; cp -r "$ROOT/work/client/res/$r/." "$d/$APP/res/$r/"
+  done
   fix_manifests "$d/$APP"
   node "$HERE/manifest.js" --root "$d/$APP" --version "$VER" --server "$SERVER" || exit 1
   python3 -I - "$d/$APP/Info.plist" "$VER" "$APP_NAME" <<'PY'

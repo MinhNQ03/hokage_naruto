@@ -172,6 +172,9 @@ var RuleText = (function () {
             var err = (typeof pkgReader !== "undefined" && pkgReader.getPkgError) ? pkgReader.getPkgError(data) : null;
             if (err || !data || !data.data || typeof data.data !== "object") return; // server cũ/lỗi: giữ chuỗi gốc
             vars = data.data;
+            if (typeof ConfigGlobalVar !== "undefined" && Number(vars.gems_slot456_lv) > 0) {
+                ConfigGlobalVar.GEM_SLOT456_OPEN_LV = Number(vars.gems_slot456_lv);
+            }
         }, RuleText);
     }
 
