@@ -242,12 +242,21 @@ const npcUnitPower = (id, lv, q) => {
   return p;
 };
 const npcTeamPower = (ids, lv, q) => ids.reduce((sum, id) => sum + npcUnitPower(id, lv, q), 0);
-// Hệ số mục tiêu của đợt (tuyến tính đợt 1 → 15); tunable để chỉnh KHÔNG cần sửa code.
-const ninjaRatio = (wave, d) => {
+// Địa Ngục (d4): mục tiêu = P × hệ số, tăng ĐỀU đợt 1 → 15 — địch mạnh dần theo lực chiến người chơi
+// (J199). Tunable để chỉnh KHÔNG cần sửa code.
+const ninjaRatio = (wave) => {
   const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
-  const a = TUNE.get(d === 4 ? "ninja_hard.d4_ratio_start" : "ninja_hard.d5_ratio_start");
-  const b = TUNE.get(d === 4 ? "ninja_hard.d4_ratio_end" : "ninja_hard.d5_ratio_end");
+  const a = TUNE.get("ninja_hard.d4_ratio_start");
+  const b = TUNE.get("ninja_hard.d4_ratio_end");
   return Number(a) + (Number(b) - Number(a)) * ((w - 1) / (MAX_WAVE - 1));
+};
+// Ác Mộng (d5): mốc lực chiến CỐ ĐỊNH, KHÔNG theo P của người chơi — đợt w nhắm địch = nội suy HÌNH HỌC
+// từ d5_power_start (đợt 1) tới d5_power_end (đợt 15): target(w) = start × (end/start)^((w-1)/14).
+const ninjaD5Target = (wave) => {
+  const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
+  const a = Math.max(1, Number(TUNE.get("ninja_hard.d5_power_start")) || 1);
+  const b = Math.max(a, Number(TUNE.get("ninja_hard.d5_power_end")) || a);
+  return a * Math.pow(b / a, (w - 1) / (MAX_WAVE - 1));
 };
 // P tính MỘT lần cho mỗi lần NinjaFightInfo (15 đợt dùng chung) — snapshot cả đội + bí kíp/ngọc là đắt.
 let ninjaPlayerPower = null;
@@ -299,7 +308,8 @@ const npcLineup = (wave, difficult) => {
   const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
   let lv = floorLv, quality = floorQ;
   if (d > NINJA_CFG_DIFF) {
-    const target = playerNinjaPower() * ninjaRatio(wave, d);
+    // J201: d5 = mốc CỐ ĐỊNH (không tính P); d4 = P × hệ số (địch mạnh dần theo lực chiến người chơi).
+    const target = d === 5 ? ninjaD5Target(wave) : playerNinjaPower() * ninjaRatio(wave);
     const picked = pickNpcLevel(heroes, target, floorLv, floorQ, topQ);
     lv = picked.lv;
     quality = picked.q;

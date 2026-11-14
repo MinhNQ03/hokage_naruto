@@ -10,7 +10,8 @@
 // Chạy: MOCK_PORT=62800 PGDATABASE=ninja_test node work/tools/sim/real_tb.js --top 8 --seeds 8
 //   --top N  = tối đa N nhân vật MỖI NHÓM (top/giữa/mới); 0 = tất cả.  --seeds N = số hạt giống/ô.
 //   --waves 1,5,10,15 (mặc định).  --only 1,2,3 = chỉ các rank này (đo nhanh).
-//   --ratio "d4s,d4e,d5s,d5e" = thử hệ số khác mặc định (dùng để DÒ, không cần sửa tunables.js).
+//   --ratio "d4s,d4e" = thử hệ số d4 khác mặc định (DÒ, không sửa tunables.js).
+//   --d5 "start,end" = thử mốc CỐ ĐỊNH d5 khác mặc định (DÒ).  --ref = đo thêm 3 ĐỘI CHIẾU (d5).
 //   --noold = bỏ cột CŨ (đo nhanh).  --quiet = không in từng nhân vật.
 const path = require('path');
 const ROOT = path.join(__dirname, '../..');                       // work/
@@ -19,6 +20,7 @@ const S = P.S;
 const TUNE = require(path.join(ROOT, 'server/tunables'));
 const ENGINE = require(path.join(ROOT, 'server/battle/engine_node'));
 const SNAP = require(path.join(ROOT, 'server/hero_snapshot'));
+const RT = require(path.join(__dirname, 'real_teams'));
 
 const arg = (name, def) => {
   const i = process.argv.indexOf('--' + name);
@@ -30,21 +32,30 @@ const WAVES = String(arg('waves', '1,5,10,15')).split(',').map(Number).filter((x
 const ONLY = String(arg('only', '')).split(',').map(Number).filter((x) => x > 0);
 const QUIET = process.argv.includes('--quiet');
 const NOOLD = process.argv.includes('--noold');
-// --ratio: ghi đè 4 hệ số (để dò), thứ tự d4_start,d4_end,d5_start,d5_end.
-const RATIO = String(arg('ratio', '')).split(',').map(Number).filter((x) => Number.isFinite(x));
-if (RATIO.length && RATIO.length !== 4) { console.error('--ratio phải đủ 4 số: d4_start,d4_end,d5_start,d5_end'); process.exit(2); }
+// --ratio: ghi đè 2 hệ số d4 (để dò). --d5: ghi đè 2 mốc cố định d5 (để dò).
+const nums = (s) => String(s).split(',').filter((x) => x !== '').map(Number).filter((x) => Number.isFinite(x));
+const RATIO = nums(arg('ratio', ''));
+if (RATIO.length && RATIO.length !== 2) { console.error('--ratio phải đủ 2 số: d4_start,d4_end'); process.exit(2); }
+const D5 = nums(arg('d5', ''));
+if (D5.length && D5.length !== 2) { console.error('--d5 phải đủ 2 số: power_start,power_end'); process.exit(2); }
+const REF = process.argv.includes('--ref');
 const DIFFS = String(arg('diff', '4,5')).split(',').map(Number).filter((x) => x === 4 || x === 5);
 
 // Nhóm theo P = playerNinjaPower đo được (server): TOP ≥ 75k; GIỮA 12k–75k; MỚI < 12k.
 const groupOf = (p) => (p >= 75000 ? 'TOP' : p >= 12000 ? 'GIUA' : 'MOI');
-const ORDER = ['TOP', 'GIUA', 'MOI'];
+const ORDER = ['TOP', 'GIUA', 'MOI', 'CHIEU'];
 
-const RATIO_KEYS = ['ninja_hard.d4_ratio_start', 'ninja_hard.d4_ratio_end',
-  'ninja_hard.d5_ratio_start', 'ninja_hard.d5_ratio_end'];
-// "Cách cũ" = ratio tắt: tunable chặn min 0,1 nên đặt 0,1 (target 0,1 P < sàn ⇒ pickNpcLevel trả sàn).
+const RATIO_KEYS = ['ninja_hard.d4_ratio_start', 'ninja_hard.d4_ratio_end'];
+const D5_KEYS = ['ninja_hard.d5_power_start', 'ninja_hard.d5_power_end'];
+
+// "Cách cũ" = KHÔNG có hệ số/mốc: d4 ratio 0,1; d5 mốc 1 ⇒ pickNpcLevel trả đúng SÀN cấp/phẩm.
 const reloadRows = (rows) => TUNE.reload({ query: async () => ({ rows }) });
-const applyBase = () => reloadRows(RATIO.length === 4
-  ? RATIO_KEYS.map((key, i) => ({ key, value: RATIO[i] })) : []);
+const OVER = [];
+if (RATIO.length === 2) OVER.push({ key: RATIO_KEYS[0], value: RATIO[0] }, { key: RATIO_KEYS[1], value: RATIO[1] });
+if (D5.length === 2) OVER.push({ key: D5_KEYS[0], value: D5[0] }, { key: D5_KEYS[1], value: D5[1] });
+const applyBase = () => reloadRows(OVER);
+const OLD = [{ key: RATIO_KEYS[0], value: 0.1 }, { key: RATIO_KEYS[1], value: 0.1 },
+  { key: D5_KEYS[0], value: 1 }, { key: D5_KEYS[1], value: 1 }];
 
 (async () => {
   await applyBase();                          // mặc định tunables.js (hoặc --ratio đang dò)
@@ -96,7 +107,7 @@ const applyBase = () => reloadRows(RATIO.length === 4
         const win = await winRate(atk, e.def);
         let o = null, owin = win;
         if (!NOOLD) {
-          await reloadRows(RATIO_KEYS.map((key) => ({ key, value: 0.1 })));
+          await reloadRows(OLD);
           o = lineup(d, w);
           owin = await winRate(atk, o.def);
         }
@@ -108,6 +119,28 @@ const applyBase = () => reloadRows(RATIO.length === 4
           + ' (×' + (e.power / me.power).toFixed(2) + ', cấp ' + e.lv + ' phẩm ' + e.q + ') thắng ' + String(win).padStart(3) + '%'
           + (o ? ' | CŨ (sàn) địch ' + String(o.power).padStart(6) + ' (cấp ' + o.lv + ' phẩm ' + o.q + ') thắng ' + String(owin).padStart(3) + '%' : '')
           + (e.ok ? '' : '  ⚠ ngoài dải engine'));
+      }
+    }
+  }
+
+  // ĐỘI CHIẾU: 3 mốc nâng từ đội mạnh nhất thật bằng hệ thống game (real_teams.js) — đo d5.
+  const refRows = [];
+  if (REF) {
+    const base = await P.load(1);
+    for (const r of RT.milestones(base)) {
+      S.setState(r.state);
+      const atk = r.byPower.slice(0, 5);
+      for (const w of WAVES) {
+        await applyBase();
+        const e = lineup(5, w);
+        const win = await winRate(atk, e.def);
+        const row = { label: r.key, g: 'CHIEU', P: r.power, eff: r.eff, d: 5, w, eP: e.power,
+          lv: e.lv, q: e.q, ok: e.ok, oP: 0, olv: 0, oq: 0, win, owin: win, noold: true };
+        rows.push(row);
+        refRows.push(row);
+        if (!QUIET) console.log('  ' + r.key.padEnd(4) + ' [CHIEU] P ' + String(r.power).padStart(6)
+          + ' (chỉ số thật ' + r.eff + ') | d5 đợt ' + String(w).padStart(2) + ' | địch ' + String(e.power).padStart(6)
+          + ' (cấp ' + e.lv + ' phẩm ' + e.q + ') thắng ' + String(win).padStart(3) + '%');
       }
     }
   }

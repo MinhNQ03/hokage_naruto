@@ -99,13 +99,13 @@ const DEFS = {
   // ConfigData chỉ có 45 dòng `ninja_npc` (3 độ khó × 15 đợt) nên địch d4/d5 = dòng d3 cùng đợt CỘNG
   // thêm biến thiên ở đây (lv/q); rương d4/d5 = ĐÚNG ải + rương của d3 (60201-60215).
   "ninja_hard.d4_lv": {
-    def: 5, min: 0, max: 200, unit: "cấp",
+    def: 40, min: 0, max: 200, unit: "cấp",
     desc: "Độ khó 4 (Địa Ngục): cộng thêm CẤP địch so với dòng ninja_npc của độ khó 3 cùng đợt.",
     src: "work/server/handlers/zz_modes.js ninjaNpcRow; docs/game_spec/tranh_ba.md §Tranh Bá 2.0",
     warn: "Chỉ là biến thiên cộng vào cấp đội (team_lv); quá cao ⇒ ải không thể thắng.",
   },
   "ninja_hard.d4_q": {
-    def: 1, min: 0, max: 17, unit: "bậc phẩm",
+    def: 2, min: 0, max: 17, unit: "bậc phẩm",
     desc: "Độ khó 4: cộng thêm BẬC PHẨM địch so với dòng ninja_npc của độ khó 3 cùng đợt (vẫn kẹp theo phẩm hợp lệ của đội địch).",
     src: "zz_modes.js ninjaNpcRow + npcLineup (topQ/lowQ)",
     warn: "Kẹp trần = phẩm thấp nhất trong các phẩm cao nhất của đội địch.",
@@ -140,10 +140,14 @@ const DEFS = {
   // J199 — d4/d5 nhắm địch theo LỰC CHIẾN THẬT của người chơi (P = tổng lực chiến 5 ninja mạnh nhất,
   // công thức client Hero.getPower ở server/hero_snapshot.js heroPower). Mục tiêu đợt w = P × r(w),
   // r tăng ĐỀU từ đợt 1 (start) tới đợt 15 (end). d4_lv/d4_q/d5_lv/d5_q ở trên thành MỨC SÀN.
-  // J200 — hạ 4 hệ số sau khi ĐO TRÊN ĐỘI HÌNH THẬT (work/tools/sim/real_tb.js, 14/11): hệ số cao của
-  // J199 (0,8→0,95 / 0,9→1,1) vượt trần (cấp 270 × phẩm top) của người chơi mạnh ⇒ pickNpcLevel rơi vào
-  // "không tới mốc" ⇒ lấy địch MAX (cấp 270/phẩm 17) ⇒ thắng 0% ở MỌI đợt. Hệ số thấp hơn cho địch YẾU
-  // HƠN nhưng ĐÁNH ĐƯỢC: top d4 đợt 15 ≈ 60%, d5 đợt 15 ≈ 30%, nhóm giữa/người mới giữ nguyên sàn cũ.
+  // J200 — hạ hệ số d4 sau khi ĐO TRÊN ĐỘI HÌNH THẬT (work/tools/sim/real_tb.js, 14/11): hệ số cao của
+  // J199 (0,8→0,95) vượt trần (cấp 270 × phẩm top) của người chơi mạnh ⇒ pickNpcLevel rơi vào "không tới
+  // mốc" ⇒ lấy địch MAX (cấp 270/phẩm 17) ⇒ thắng 0% ở MỌI đợt. Hệ số thấp hơn cho địch YẾU HƠN nhưng
+  // ĐÁNH ĐƯỢC: top d4 đợt 15 ≈ 60%, nhóm giữa/người mới giữ nguyên sàn cũ.
+  // J201 — d5 (Ác Mộng) KHÔNG còn theo P: mốc lực chiến CỐ ĐỊNH (d5_power_start/end), nội suy hình học.
+  // J201 — đo lại d4 trên 12 người chơi THẬT (tools/sim/real_d4_cal.js): hệ số 0,30→0,58 giữ nguyên nhưng
+  // nhóm GIỮA thắng 83% đợt 15 (quá dễ — địch của họ đã chạm SÀN nên hệ số không còn tác dụng) ⇒ nâng
+  // sàn d4_lv 5→40, d4_q 1→2: TOP 70% / GIỮA 48% (8 seed/ô, đợt 15).
   "ninja_hard.d4_ratio_start": {
     def: 0.3, min: 0.1, max: 5, step: 0.01, unit: "lần P",
     desc: "Độ khó 4 (Địa Ngục) đợt 1: lực chiến đội địch nhắm = P × hệ số này (P = tổng lực chiến 5 ninja mạnh nhất của người chơi).",
@@ -155,15 +159,16 @@ const DEFS = {
     desc: "Độ khó 4 đợt 15: lực chiến đội địch nhắm = P × hệ số này (tăng đều từ d4_ratio_start).",
     src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
   },
-  "ninja_hard.d5_ratio_start": {
-    def: 0.3, min: 0.1, max: 5, step: 0.01, unit: "lần P",
-    desc: "Độ khó 5 (Ác Mộng) đợt 1: lực chiến đội địch nhắm = P × hệ số này.",
-    src: "zz_modes.js ninjaRatio/pickNpcLevel; docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
+  "ninja_hard.d5_power_start": {
+    def: 52000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
+    desc: "Độ khó 5 (Ác Mộng) đợt 1: MỐC CỐ ĐỊNH lực chiến đội địch (cùng thang với lực chiến địch mà pickNpcLevel dựng được). KHÔNG theo lực chiến người chơi.",
+    src: "zz_modes.js ninjaD5Target/pickNpcLevel; docs/game_spec/tranh_ba.md §J201",
+    warn: "Đây là lực chiến ĐỊCH (cấp ≤270 × phẩm ≤17 ⇒ trần ~91k), không phải P hiển thị của người chơi.",
   },
-  "ninja_hard.d5_ratio_end": {
-    def: 0.39, min: 0.1, max: 5, step: 0.01, unit: "lần P",
-    desc: "Độ khó 5 đợt 15: lực chiến đội địch nhắm = P × hệ số này — J200: địch d5 vẫn khó hơn d4 cùng đợt nhờ SÀN cao hơn (d5_lv/d5_q), nên hệ số nhỏ hơn d4 mà tỉ lệ thắng thấp hơn.",
-    src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
+  "ninja_hard.d5_power_end": {
+    def: 88000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
+    desc: "Độ khó 5 đợt 15: mốc cố định lực chiến đội địch; các đợt ở giữa nội suy HÌNH HỌC từ d5_power_start tới mốc này.",
+    src: "zz_modes.js ninjaD5Target (MAX_WAVE=15); docs/game_spec/tranh_ba.md §J201", warn: "",
   },
   "ninja_hard.d3_apple": {
     def: 1, min: 0, max: 50, unit: "quả/đợt",
