@@ -8,6 +8,8 @@
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to pkg                 # J59: về ĐÚNG NHƯ GÓI
 #   bash work/deploy/hotfix.sh --rollback --to pkg --dry-run                      # (in việc, không gọi mạng)
 #   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --status                            # bản đang phát hành
+#   NINJA_VPS=<ip> bash work/deploy/hotfix.sh --web-only                          # T190: chỉ dựng + đẩy bản web
+#   (mặc định phát hành xong TỰ cập nhật bản web; tắt bằng --no-web)
 #
 # Bản cập nhật do `node work/tools/hotfix/make.js` sinh ra (thư mục <out>/<lang>/<version>).
 # Trên VPS: /var/lib/ninja/hotfix/<lang>/releases/<version>/ + symlink `current` (đổi NGUYÊN TỬ bằng
@@ -61,6 +63,8 @@ while [ $# -gt 0 ]; do
     --status) STATUS=1 ;;
     --force) FORCE=1 ;;
     --dry-run) DRY=1 ;;
+    --no-web) NO_WEB=1 ;;
+    --web-only) WEB_ONLY=1 ;;
     --yes|-y) YES=1 ;;
     --from) FROM=${2:-}; shift ;;
     --out) OUT=${2:-}; shift ;;
@@ -112,6 +116,28 @@ remote_tools() {
 }
 remote() { ssh_run "${SUDO}HOTFIX_FORCE=$FORCE bash '$REMOTE_DIR/.hotfix_remote.sh' '$REMOTE_DIR' $*"; }
 REL_REMOTE="$REMOTE_DIR/$LANG"
+
+# ---------------------------------------------------------------- T190: bản WEB cập nhật SONG SONG
+# Người dùng 14/11: mỗi lần phát cập nhật nóng thì bản web (https://hokage-naruto.duckdns.org) phải lên
+# cùng code. Dựng từ CHÍNH clone này (work/client) rồi rsync vào /var/www/hokage-web (Caddy phục vụ).
+# Tắt bằng --no-web hoặc NO_WEB=1; chỉ cập nhật web: --web-only. Web lỗi KHÔNG làm hỏng bản cập nhật
+# nóng (đã kích hoạt trước bước này).
+web_update() {
+  [ "${NO_WEB:-0}" = 1 ] && return 0
+  local wh="${WEB_HOST:-hokage-naruto.duckdns.org}"
+  log "cập nhật bản web $wh song song…"
+  if WEB_HOST="$wh" bash "$REPO/work/tools/web/build_web.sh" >/tmp/hotfix_web_build.log 2>&1 \
+     && rsync -az --delete -e "$SSH_BIN ${SSH_OPTS[*]}" "$REPO/work/web-out/" "$HOST:/var/www/hokage-web/"; then
+    log "XONG web: https://$wh (tải lại trang để nhận code mới)"
+  else
+    log "CẢNH BÁO: cập nhật web lỗi (log /tmp/hotfix_web_build.log) — chạy lại: NINJA_VPS=<ip> bash work/deploy/hotfix.sh --web-only"
+    return 1
+  fi
+}
+if [ "${WEB_ONLY:-0}" = 1 ]; then
+  [ "$DRY" = 1 ] && { log "[dry-run] sẽ dựng web + rsync /var/www/hokage-web"; exit 0; }
+  ssh_connect; web_update; exit $?
+fi
 
 # ---------------------------------------------------------------- 1. kiểm bản cập nhật TRƯỚC khi đẩy
 if [ "$ROLLBACK" = 0 ] && [ "$STATUS" = 0 ]; then
@@ -255,3 +281,5 @@ log "XONG: $LANG $VER đang phát hành"
 log "  kiểm:   curl -s http://<host>:8899/static/hotfix/$LANG/version.manifest"
 log "  lùi:    NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang $LANG"
 remote "status '$LANG'" || true
+
+web_update || true
