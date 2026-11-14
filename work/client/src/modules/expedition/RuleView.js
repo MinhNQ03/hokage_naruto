@@ -17,18 +17,38 @@ var RuleView = BaseLayer.extend({
         zs_right.scaleX = -1;
         NumUnit.initLabel(title_floor.width/2, title_floor.height/2, title_floor, 30, LANSTR.RuleView_title, cc.color.YELLOW);
 
-        var txt_1 = NumUnit.initLabel(40, bg.height - 80, bg, 26, LANSTR.RuleView_01, null, null, bg.width - 80,0,0,1);
-        var txt_2 = NumUnit.initLabel(txt_1.x, txt_1.y - txt_1.getContentSize().height - 5, bg, 26, LANSTR.RuleView_02, null, null, bg.width - 80, 0,0,1);
-        var txt_3 = NumUnit.initLabel(txt_1.x, txt_2.y - txt_2.getContentSize().height - 5, bg, 26, LANSTR.RuleView_03, null, null, bg.width - 80, 0,0,1);
-        var txt_4 = NumUnit.initLabel(txt_1.x, txt_3.y - txt_3.getContentSize().height - 5, bg, 26, LANSTR.RuleView_04, null, null, bg.width - 80, 0,0,1);
-        var txt_5 = NumUnit.initLabel(txt_1.x, txt_4.y - txt_4.getContentSize().height - 5, bg, 26, LANSTR.RuleView_05, null, null, bg.width - 80, 0,0,1);
-        //var txt_6 = NumUnit.initLabel(txt_1.x, txt_5.y - txt_5.getContentSize().height - 5, bg, 26, LANSTR.RuleView_06, null, null, bg.width - 80, 0,0,1);
-        var txt_7 = NumUnit.initLabel(txt_1.x, txt_5.y - txt_5.getContentSize().height - 5, bg, 26, LANSTR.RuleView_07, null, null, bg.width - 80, 0,0,1);
-
-        // 2.0: luật mới viết thẳng trong JS — file ngôn ngữ không đi qua cập nhật nóng.
-        var txt_8 = NumUnit.initLabel(txt_1.x, txt_7.y - txt_7.getContentSize().height - 5, bg, 22, "Độ khó Địa Ngục và Ác Mộng mở theo thứ tự: phải vượt qua độ khó liền trước một lần.", null, null, bg.width - 80, 0,0,1);
-        var txt_9 = NumUnit.initLabel(txt_1.x, txt_8.y - txt_8.getContentSize().height - 5, bg, 22, "Hòm quà ở ải 5/10/15 có Mật Quyển, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng).", null, null, bg.width - 80, 0,0,1);
-        var txt_10 = NumUnit.initLabel(txt_1.x, txt_9.y - txt_9.getContentSize().height - 5, bg, 22, "Mọi độ khó đều Càn quét được sau khi đã vượt qua một lần.", null, null, bg.width - 80, 0,0,1);
-
+        // Mọi dòng luật nằm trong một ScrollView dọc; đánh số liên tục 1..11.
+        var num = function(str, n) { return n + ". " + String(str).replace(/^\s*\d+\.\s*/, ""); };
+        var lines = [
+            LANSTR.RuleView_01, LANSTR.RuleView_02, LANSTR.RuleView_03, LANSTR.RuleView_04, LANSTR.RuleView_05,
+            RuleText.fmt("6. Địa Ngục (d4): địch mạnh dần theo lực chiến của bạn."),
+            RuleText.fmt("7. Ác Mộng (d5): mốc cố định — đợt 1 cần khoảng {ninja_d5_power_start} lực chiến, đợt 15 cần khoảng {ninja_d5_power_end} lực chiến."),
+            num(LANSTR.RuleView_07, 8),
+            "9. Độ khó Địa Ngục và Ác Mộng mở theo thứ tự: phải vượt qua độ khó liền trước một lần.",
+            "10. Hòm quà ở ải 5/10/15 có Mật Quyển, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng).",
+            "11. Mọi độ khó đều Càn quét được sau khi đã vượt qua một lần."
+        ];
+        var sw = bg.width - 80, top = bg.height - 62, bottom = 20, areaH = top - bottom;
+        var sc = ccui.ScrollView.create();
+        sc.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        sc.setTouchEnabled(true);
+        sc.setSize(cc.size(sw, areaH));
+        sc.setPosition(40, bottom);
+        bg.addChild(sc, 3);
+        var labels = [], total = 0, k;
+        for (k = 0; k < lines.length; k++) {
+            var lb = NumUnit.initLabel(0, 0, sc, 24, lines[k], null, null, sw, 0, 0, 1);
+            labels.push(lb);
+            total += lb.getContentSize().height + (k ? 5 : 0);
+        }
+        var ih = Math.max(areaH, total);
+        sc.setInnerContainerSize(cc.size(sw, ih));
+        var y = ih;
+        for (k = 0; k < labels.length; k++) {
+            labels[k].setPosition(0, y);
+            y -= labels[k].getContentSize().height + 5;
+        }
+        sc.jumpToTop && sc.jumpToTop();
+        this._scroll = sc;
     }
 });

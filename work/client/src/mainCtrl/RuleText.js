@@ -95,10 +95,7 @@ var RuleText = (function () {
             "6. Người khiêu chiến thắng sẽ có 4 rương, mở lần lượt từ rương 1 đến rương 4. Giá mở rương 1/2/3/4 lần lượt là {tower_box1}/{tower_box2}/{tower_box3}/{tower_box4} Kim Cương (0 = miễn phí).",
         // Tranh Bá (expedition/RuleView.js, ExpeditionEmbattleView.js:289)
         RuleView_01: "1. Đội đạt cấp {ninja_open_lv} trở lên mới được tham gia.",
-        // J201: độ khó d4/d5 (RuleView.js vẽ 2 dòng này bằng JS cứng ⇒ ghép vào dòng 5 vẫn đọc được, cùng khung luật).
-        RuleView_05: "5. Hàng ngày tham gia 1 lượt, VIP10 trở lên sẽ được thêm {ninja_vip10_extra} lượt.\n" +
-            "6. Địa Ngục (d4): địch mạnh dần theo lực chiến của bạn.\n" +
-            "7. Ác Mộng (d5): mốc cố định — đợt 1 cần khoảng {ninja_d5_power_start} lực chiến, đợt 15 cần khoảng {ninja_d5_power_end} lực chiến.",
+        RuleView_05: "5. Hàng ngày tham gia 1 lượt, VIP10 trở lên sẽ được thêm {ninja_vip10_extra} lượt.",
         ExpeditionEmbattleView_tixing: "Cấp {ninja_open_lv} trở lên mới có thể tham gia Tranh Bá",
         // Khoáng sản (MineralExplain.js)
         MineralExplain_2: "2. Thời gian khai thác là {mineral_dig_h} giờ, {mineral_protect_h} giờ đầu sẽ không bị cướp.",
