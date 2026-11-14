@@ -1009,6 +1009,19 @@ NumUnit.initButtonUI = function(normal, selected, callback, targe, disabled) {
     }
 
     uiButton.loadTextures(normal, selected, disabled, texType);
+    // J210 — khung/avatar động quà BXH nằm trong ccui.Button: trên JSB ảnh của nút là sprite C++ (không qua cửa tạo cc.Sprite
+    // mà LbReward đã bọc) ⇒ đứng im. Vẽ thêm một cc.Sprite alias làm con của nút (nút vẫn nhận bấm), ẩn ảnh gốc của nút.
+    if (texType === ccui.Widget.PLIST_TEXTURE && typeof LbReward !== "undefined" && LbReward.byAlias && LbReward.byAlias(normal)) {
+        try {
+            var dynSp = cc.Sprite.create("#" + normal);
+            var vr = uiButton.getVirtualRenderer ? uiButton.getVirtualRenderer() : null;
+            if (dynSp && vr) {
+                vr.setOpacity(0);
+                dynSp.setPosition(uiButton.width / 2, uiButton.height / 2);
+                uiButton.addChild(dynSp, 1);
+            }
+        } catch (eLb) { /* thiếu API ⇒ giữ ảnh tĩnh của nút */ }
+    }
 
     var touchEvent = function(sender, type) {
         switch (type)
