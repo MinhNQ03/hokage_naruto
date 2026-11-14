@@ -24,7 +24,8 @@ var RuleText = (function () {
         limited_daily: 5, limited_cd_min: 10, limited_team: 5, limited_min_fights: 3,
         limited_cycle: "tuần", lb_cycle_text: "thứ Hai 00:00 (UTC+7) hằng tuần", apples_per_key: 100, keys_per_exchange: 1,
         hire_income_per_power: 0.04, hire_cap_per_power: 10, hire_cost_per_power: 1, hire_min_ratio_pct: 60,
-        hire_point_per_hire: 30, hire_point_day_cap: 300, hire_slot_base: 2, hire_slot_vip_step: 5, hire_min_camp: 30
+        hire_point_per_hire: 30, hire_point_day_cap: 300, hire_slot_base: 2, hire_slot_vip_step: 5, hire_min_camp: 30,
+        ninja_d5_power_start: "52.000", ninja_d5_power_end: "88.000"
     };
 
     var OVERRIDE = {
@@ -94,7 +95,10 @@ var RuleText = (function () {
             "6. Người khiêu chiến thắng sẽ có 4 rương, mở lần lượt từ rương 1 đến rương 4. Giá mở rương 1/2/3/4 lần lượt là {tower_box1}/{tower_box2}/{tower_box3}/{tower_box4} Kim Cương (0 = miễn phí).",
         // Tranh Bá (expedition/RuleView.js, ExpeditionEmbattleView.js:289)
         RuleView_01: "1. Đội đạt cấp {ninja_open_lv} trở lên mới được tham gia.",
-        RuleView_05: "5. Hàng ngày tham gia 1 lượt, VIP10 trở lên sẽ được thêm {ninja_vip10_extra} lượt.",
+        // J201: độ khó d4/d5 (RuleView.js vẽ 2 dòng này bằng JS cứng ⇒ ghép vào dòng 5 vẫn đọc được, cùng khung luật).
+        RuleView_05: "5. Hàng ngày tham gia 1 lượt, VIP10 trở lên sẽ được thêm {ninja_vip10_extra} lượt.\n" +
+            "6. Địa Ngục (d4): địch mạnh dần theo lực chiến của bạn.\n" +
+            "7. Ác Mộng (d5): mốc cố định — đợt 1 cần khoảng {ninja_d5_power_start} lực chiến, đợt 15 cần khoảng {ninja_d5_power_end} lực chiến.",
         ExpeditionEmbattleView_tixing: "Cấp {ninja_open_lv} trở lên mới có thể tham gia Tranh Bá",
         // Khoáng sản (MineralExplain.js)
         MineralExplain_2: "2. Thời gian khai thác là {mineral_dig_h} giờ, {mineral_protect_h} giờ đầu sẽ không bị cướp.",

@@ -277,10 +277,10 @@ Trần tuần là **sàn**: Boruto/Isshiki 15 lượt = 150 MQ/tuần ⇒ tối 
 = 150 MQ/tuần ⇒ tối thiểu 1380/150 ≈ **65 ngày** (d4 VIP9, d5 VIP0/VIP9 đã chạm sàn này).
 
 ### Tunable mới (`work/server/tunables.js`)
-`ninja_hard.d4_lv=5`, `d4_q=1`, `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
+`ninja_hard.d4_lv=40`, `d4_q=2` (J201; J199 là 5/1), `d5_lv=10`, `d5_q=2`, `d5_boss=1`, `d4_mul=1.4`, `d5_mul=2`,
 `d3_apple=1` (J199; 0 = tắt rơi ở d3), `d4_apple=5`, `d5_apple=7` (J198 23/11), `vip10_extra=1`,
-`d4_ratio_start=0.8`/`d4_ratio_end=0.95`/`d5_ratio_start=0.9`/`d5_ratio_end=1.1` (J199 — §Độ khó theo
-lực chiến). Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
+`d4_ratio_start=0.30`/`d4_ratio_end=0.58` (J200/J201 — §Độ khó theo lực chiến) và
+`d5_power_start=52000`/`d5_power_end=88000` (J201 — mốc CỐ ĐỊNH, `d5_ratio_*` đã XOÁ). Danh sách đợt rơi Mật Quyển (5/10/15) là hằng số code
 `NINJA_APPLE_WAVES`, không phải tunable, vì `server_tunables.value` là `numeric`
 (`work/server/db/migrations/013_t31_tunables.sql`).
 
@@ -294,7 +294,9 @@ Quyển (J197/J198) bị lạm phát.
 - `P` = lực chiến thật = tổng `heroPower` của **5 ninja mạnh nhất** (`work/server/hero_snapshot.js`, cùng
   công thức client `Hero.getPower`: đã gồm cấp, phẩm, trang bị, ngọc, bí kíp).
 - Đợt `w` (1..15): d4 nhắm `P × r4(w)`, `r4` nội suy TUYẾN TÍNH từ `ninja_hard.d4_ratio_start` (đợt 1) tới
-  `d4_ratio_end` (đợt 15) = **0,8 → 0,95**; d5 = `d5_ratio_start → d5_ratio_end` = **0,9 → 1,1**.
+  `d4_ratio_end` (đợt 15) = **0,30 → 0,58** (J200/J201). **J201: d5 KHÔNG còn theo P** — đợt 1 nhắm đúng
+  `d5_power_start` = **52.000**, đợt 15 nhắm `d5_power_end` = **88.000**, các đợt giữa nội suy HÌNH HỌC
+  `a·(b/a)^((w−1)/14)`; xem §J201 ở cuối file.
 - Quét phẩm trong dải hợp lệ của đội hình (kẹp `lowQ..topQ` như cũ), tìm **cấp nhỏ nhất** đạt mục tiêu
   (nhị phân, trần **270** — trần cấp config), chọn cặp (cấp, phẩm) có lực chiến **gần mục tiêu nhất mà
   không thấp hơn**; không cặp nào đạt ⇒ lấy trần 270 + phẩm cao nhất dựng được.
@@ -350,3 +352,53 @@ thắng trên engine **không đơn điệu** theo tỉ lệ lực chiến (cùn
 0–100%: quét `d4_ratio_end` cho hồ sơ khá ở d4 đợt 15 được ×0,92 → 25%, ×1,0 → 0%, ×1,25 → 0%), nên chỉ
 số đáng tin là **tỉ lệ lực chiến**; muốn nới/tight thì sửa 4 tunable ratio ở trên (không cần deploy code,
 không cần build client).
+
+## J201 — Ác Mộng (d5) dùng MỐC CỐ ĐỊNH, Địa Ngục (d4) vẫn theo lực chiến (người dùng 14/11)
+
+Người dùng chốt: **"độ khó cao nhất Tranh Bá phải BẮT BUỘC người chơi đủ lực chiến, đá, trang bị, bậc
+phẩm tới đâu mới đi full được"** và làm rõ **"mốc cứng chỉ áp cho độ khó cao nhất của Tranh Bá thôi"** ⇒
+d5 (Ác Mộng) KHÔNG được co giãn theo P người chơi; d4 (Địa Ngục) giữ nguyên đường J199 "địch mạnh dần
+theo lực chiến của bạn".
+
+### Công thức (`work/server/handlers/zz_modes.js`)
+- d5 đợt `w` (1..15): mốc **cố định** `a = ninja_hard.d5_power_start` (đợt 1), `b = ninja_hard.d5_power_end`
+  (đợt 15), nội suy **hình học** `mốc(w) = a·(b/a)^((w−1)/14)` ⇒ đợt 1 = 52.000, đợt 5 ≈ 60.435,
+  đợt 10 ≈ 70.226, đợt 15 = 88.000. KHÔNG đọc P người chơi (không còn `d5_ratio_start/end` — đã XOÁ khỏi
+  `tunables.js` để không còn tunable chết).
+- Cấp/phẩm địch d5 vẫn do `pickNpcLevel` dựng (cấp nhỏ nhất đạt mốc, trần cấp 270, phẩm hợp lệ của 5 id),
+  **giữ nguyên SÀN** `d5_lv`/`d5_q` như J199 ⇒ người chơi yếu không bị hạ khó.
+- d4: giữ `P × r4(w)` (tuyến tính `d4_ratio_start`→`d4_ratio_end`, J201 = 0,30→0,58) + sàn `d4_lv=40`,
+  `d4_q=2`. Sàn d4 được NÂNG so với J199 (5/1) vì đo trên người chơi thật thấy nhóm GIỮA thắng 83% đợt
+  15 — địch của nhóm này đã chạm sàn nên hệ số không còn tác dụng, phải nâng sàn mới khó lên được.
+
+### Trần engine ⇒ vì sao mốc d5 sống ở thang ~50–90k, không phải thang P hiển thị
+`MonsterUnitGenerater.gen(id, quality, lv)` chỉ nhận cấp/phẩm (client không có hệ số nhân chỉ số địch), nên
+lực chiến địch tối đa = **cấp 270 + phẩm 17** của đúng 5 id địch: đo được **73.531–89.516** tuỳ đội hình
+(d4 đợt 15 = 83.057; d5 đợt 15 có boss 11000/11040/11060 = 89.516). Trong khi đó **P hiển thị** của người
+chơi mạnh nhất thật là 150.969 và của đội CHIẾU full đồ là 766.325 ⇒ **không thể** đặt mốc theo P hiển thị
+(địch sẽ luôn ở trần). Vì vậy mốc d5 nằm ở thang **lực chiến ĐỊCH** 52.000 → 88.000 (88.000 = 98,3% trần
+của đội boss), và P hiển thị chỉ dùng để GIẢI THÍCH vì sao người chơi thấy mình "khỏe" mà vẫn thua.
+
+### Mốc ↔ P: đo bằng đội THẬT rồi nâng bằng hệ thống thật (`work/tools/sim/real_milestones.js`)
+P = `playerNinjaPower` (đúng công thức client `Hero.getPower`, đã gồm trang bị/ngọc/bí kíp); "chỉ số thật"
+= `state.heroPower` (chỉ số engine dùng khi đánh). Đội CHIẾU = đội mạnh nhất thật (34 ninja, phẩm 7) nâng
+lên cấp 270 rồi mở các mốc tiến hoá thật (Lục Đạo 1 = phẩm 11, Thức Tỉnh 1 = phẩm 12) + đá/trang bị
+21701–21705 + bí kíp đỏ 30601–30606 lv20 + ngọc 40110/40210/40310 lv10:
+
+| Mốc | cấp | phẩm | P (hiển thị) | chỉ số thật |
+|---|---|---|---|---|
+| Đội mạnh nhất THẬT hiện tại (P1) | 150.969 | — | 150.969 | 18.535 |
+| Lục Đạo 1 (phẩm 11) | 270 | 11 | 49.845 | 49.757 |
+| Thức Tỉnh 1 (phẩm 12) | 270 | 12 | 54.295 | 54.207 |
+| Thức Tỉnh 1 + đá + trang bị + bí kíp đỏ | 270 | 12 | 766.325 | 56.647 |
+
+Đọc bảng: **P hiển thị bị bí kíp/ngọc/trang bị thổi phồng** (766.325 so với 56.647 chỉ số thật). Mốc d5
+đợt 1 = **52.000** tương đương "phẩm 12 (Thức Tỉnh 1) + đồ cơ bản"; đợt 15 = **88.000** nằm TRÊN chỉ số
+thật của mọi đội CHIẾU ⇒ đợt 15 chỉ thắng được nhờ đúng bộ đá + trang bị + bí kíp đỏ + ngọc (đo thực tế ở
+§Bảng đo J201 bên dưới: đội CHIẾU full thắng d5 đợt 15, đội phẩm 11/12 không đồ thắng 0%).
+
+### Chữ luật
+`server/rule_vars.js` xuất `ninja_d5_power_start/end` (định dạng `thousands()` = "52.000"/"88.000") và
+`ninja_ratio_d4_start/end`; `client/src/mainCtrl/RuleText.js` (OVERRIDE `RuleView_05`) in
+"**Ác Mộng: đợt 1 cần khoảng {ninja_d5_power_start} lực chiến, đợt 15 cần khoảng {ninja_d5_power_end} lực
+chiến**" + "**Địa Ngục: địch mạnh dần theo lực chiến của bạn**" ⇒ admin đổi tunable là chữ luật đổi theo.

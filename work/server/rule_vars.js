@@ -109,13 +109,13 @@ function build() {
     ninja_apple_d4: tune["ninja_hard.d4_apple"],
     ninja_apple_d5: tune["ninja_hard.d5_apple"],
     ninja_vip10_extra: tune["ninja_hard.vip10_extra"],
-    // J199: độ khó d4/d5 theo lực chiến thật — hệ số mục tiêu đợt 1 → đợt 15 (tunable ninja_hard.d*_ratio_*).
-    // Chưa màn nào có câu chữ nêu hệ số (luật Tranh Bá trong client chỉ nói cấp mở, lượt, rương), nên nối
-    // sẵn ở đây để câu chữ sau này (J168 thêm nút d4/d5) đọc được số đang chạy.
+    // J199: độ khó d4 (Địa Ngục) mạnh dần THEO LỰC CHIẾN người chơi — hệ số mục tiêu đợt 1 → đợt 15.
     ninja_ratio_d4_start: tune["ninja_hard.d4_ratio_start"],
     ninja_ratio_d4_end: tune["ninja_hard.d4_ratio_end"],
-    ninja_ratio_d5_start: tune["ninja_hard.d5_ratio_start"],
-    ninja_ratio_d5_end: tune["ninja_hard.d5_ratio_end"],
+    // J201: d5 (Ác Mộng) = MỐC CỐ ĐỊNH, không theo P — luật Tranh Bá nêu "đợt 1 cần khoảng X, đợt 15
+    // cần khoảng Y" bằng hai số này (client RuleText: RuleView_05).
+    ninja_d5_power_start: thousands(tune["ninja_hard.d5_power_start"]),
+    ninja_d5_power_end: thousands(tune["ninja_hard.d5_power_end"]),
     // Khoáng sản (tunable mineral.dig_seconds, mineral_state.PROTECT_SECONDS; cướp = NỬA kỳ khai thác)
     mineral_dig_h: hourOf(tune["mineral.dig_seconds"]),
     mineral_protect_h: hourOf(MS.PROTECT_SECONDS),
