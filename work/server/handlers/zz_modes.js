@@ -318,11 +318,14 @@ function ninjaWaveDrops(waveNo) {
       out.push(one);
     }
   }
-  // J167: Mật Quyển (item 10040, type 1) ở các đợt `ninja_hard.apple_waves` cho d4/d5. box_id riêng để
+  // J167: Mật Quyển (item 10040, type 1) ở các đợt `ninja_hard.apple_waves` cho d3/d4/d5. box_id riêng để
   // ExpeditionBoxView.js:43-75 vẽ nó thành MỘT ô riêng (gộp theo box_id) — KHÔNG trùng box_id rương ải
   // (60201-60215 → 621xx) và cũng nhân VIP như mọi món rương.
-  if (Number(ninja().difficult) >= 4 && NINJA_APPLE_WAVES.includes(Number(waveNo))) {
-    const base = TUNE.get(Number(ninja().difficult) === 4 ? "ninja_hard.d4_apple" : "ninja_hard.d5_apple");
+  // J197: mở cho d3 (độ khó gốc cao nhất) bằng tunable RIÊNG `ninja_hard.d3_apple` (0 = tắt) để người
+  // chơi không buộc phải qua d4 mới có Mật Quyển; d4/d5 vẫn đi đường tunable cũ.
+  if (Number(ninja().difficult) >= 3 && NINJA_APPLE_WAVES.includes(Number(waveNo))) {
+    const hard = Number(ninja().difficult);
+    const base = TUNE.get(hard === 3 ? "ninja_hard.d3_apple" : hard === 4 ? "ninja_hard.d4_apple" : "ninja_hard.d5_apple");
     if (base > 0) out.push({ type: 1, item_id: NINJA_APPLE_ITEM, amount: Math.max(1, Math.floor(base)) * multi, box_id: NINJA_APPLE_BOX_ID });
   }
   // J171: nguồn đá Hổ Phách lv1 (type 2 = trang bị/bí kíp ⇒ grant → addSecret). Chỉ khi gems.new_enabled = 1

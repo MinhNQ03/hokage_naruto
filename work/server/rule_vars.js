@@ -104,6 +104,10 @@ function build() {
     tower_ex_fight_sec: tune["tower_ex.fight_sec"],
     // Tranh Bá (global_var NINJA_FIGHT_OPEN_LV, tunable ninja_hard.vip10_extra)
     ninja_open_lv: num(gv.NINJA_FIGHT_OPEN_LV, 30),
+    // J197: số Mật Quyển mỗi đợt 5/10/15 theo độ khó (tunable ninja_hard.d3_apple/d4_apple/d5_apple)
+    ninja_apple_d3: tune["ninja_hard.d3_apple"],
+    ninja_apple_d4: tune["ninja_hard.d4_apple"],
+    ninja_apple_d5: tune["ninja_hard.d5_apple"],
     ninja_vip10_extra: tune["ninja_hard.vip10_extra"],
     // Khoáng sản (tunable mineral.dig_seconds, mineral_state.PROTECT_SECONDS; cướp = NỬA kỳ khai thác)
     mineral_dig_h: hourOf(tune["mineral.dig_seconds"]),
@@ -189,8 +193,6 @@ const NOT_RULE_TEXT = [
   ["ninja_hard.d5_boss", "đội boss đợt 15: không có chữ luật"],
   ["ninja_hard.d4_mul", "hệ số thưởng rương: hiện ở số thưởng thật, không có chữ luật"],
   ["ninja_hard.d5_mul", "như ninja_hard.d4_mul"],
-  ["ninja_hard.d4_apple", "số Mật Quyển: hiện ở rương, không có chữ luật"],
-  ["ninja_hard.d5_apple", "như ninja_hard.d4_apple"],
   ["special_fight.vip_bonus", "lượt Săn Bắt/Thí Luyện hiện ở bộ đếm lượt, không có chữ luật"],
   ["special_fight.daily_bonus", "như special_fight.vip_bonus"],
   ["mineral.dig_cap_base", "số lượt/cứ điểm hiện ở bộ đếm trên màn Khoáng sản, MineralExplain không nêu số (TODO nếu thêm)"],
