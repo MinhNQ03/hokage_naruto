@@ -10,6 +10,7 @@
 // đều đi qua getIcon/getFrame ⇒ tên "#item_901.png" / "#head_9001.jpg" là KHUNG ẢNH ALIAS (bản sao khung đầu);
 // cc.Sprite.setSpriteFrame được bọc: gặp alias ⇒ chạy cc.Animate lặp, rời màn (onExit) ⇒ dừng + gỡ lớp lửa.
 // Trần 6 sprite động cùng lúc (mỗi màn ≤ 2); lớp lửa (fade/scale) chỉ cho sprite động ĐẦU TIÊN.
+// T207: JSB autorelease cc.Animation ⇒ c.anim/c.miniAnim phải retain (khung MINI đứng im trên iPhone).
 var LbReward = {
     CFG: {
         f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [101, 119], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
@@ -49,6 +50,7 @@ var LbReward = {
         alias._lbCfg = c;
         cache.addSpriteFrame(alias, c.alias);
         c.anim = c.n > 1 ? new cc.Animation(c.seq ? seqFrames : frames, c.dt) : null;
+        if (c.anim && cc.sys.isNative && c.anim.retain) c.anim.retain();   // JSB: autorelease ⇒ phải giữ, dùng lại ở khung hình sau (T207)
         if (c.mini) {                                   // T187: bản MINI (chỉ dải viền sát lỗ) cho ô nhỏ — thiếu ảnh ⇒ dùng khung đầy đủ
             var mf = [], mi;
             for (mi = 0; mi < c.n; mi++) {
@@ -60,6 +62,7 @@ var LbReward = {
                 var mq = mf;
                 if (c.seq) { mq = []; for (var mj = 0; mj < c.seq.length; mj++) mq.push(mf[c.seq[mj]]); }
                 c.miniFirst = mf[0]; c.miniAnim = new cc.Animation(mq, c.dt);
+                if (cc.sys.isNative && c.miniAnim.retain) c.miniAnim.retain();   // T207 như trên
             }
         }
         c.ready = true;
@@ -188,7 +191,7 @@ var LbReward = {
                 act.setTag(LbReward.TAG);
                 sp.runAction(act);
             }
-        } catch (e) { /* bỏ qua */ }
+        } catch (e) { if (!LbReward._fitErr) { LbReward._fitErr = true; cc.log("[LbReward] _fit lỗi: " + e); } }
     },
 
     // Lớp lửa (nền) quanh avatar động: chỉ khi vòng lửa nằm trọn trong màn + dòng cha (không tràn ra ngoài).
