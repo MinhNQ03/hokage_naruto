@@ -28,7 +28,7 @@ var BALANCE_PATCH = {
             "target_range": 2000,
             "var_2_effect": 5,
             "time": 3000,
-            "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Cập nhật: choáng cả 5 tướng địch, không thể bị ngắt chiêu."
+            "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Không thể bị ngắt chiêu."
         },
         "20171": {
             "var_1_effect": 2,
@@ -239,7 +239,7 @@ var BALANCE_PATCH = {
             "target_range": 2000,
             "var_2_effect": 5,
             "time": 4000,
-            "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Cập nhật: choáng cả 5 tướng địch, không thể bị ngắt chiêu."
+            "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Không thể bị ngắt chiêu."
         },
         "30141": {
             "var_1_effect": 1,
