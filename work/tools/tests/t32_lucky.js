@@ -144,9 +144,9 @@ async function main() {
     check(ruleTxt.trim() === String(WHEEL.rule || "").replace(/;/g, "\n").trim(),
       "Quy tắc: chữ client vẽ = nguyên văn `rule` trong lucky_wheels.json", ruleTxt.replace(/\n/g, " / "));
     const kcCells = RING(2).cells;
-    check([1, 3, 6, 8, 10].every((i) => Number(kcCells[i].item_id) === 21050 && Number(kcCells[i].item_type) === 1)
+    check([1, 3, 6, 8, 10].every((i) => Number(kcCells[i].item_id) === 21070 && Number(kcCells[i].item_type) === 1)
       && Number(kcCells[4].item_id) === 31605 && Number(kcCells[4].item_type) === 1,
-      "ô tab KC: 5 ô Hồn = Hồn Jigen 21050, ô mắt đỏ = mảnh 31605 (luật 15/11)",
+      "ô tab KC: 5 ô Hồn = Hồn Kinshiki 21070 (J248), ô mắt đỏ = mảnh 31605 (luật 15/11)",
       kcCells.map((c) => c.item_id).join(","));
 
     const RING_NAMES = { 1: "Vàng", 2: "KC", 3: "Vật phẩm/Medal" };

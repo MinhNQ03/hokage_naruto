@@ -408,7 +408,7 @@ module.exports = {
   // · Trừ tiền: tab 1 `gold`, tab 2 `stone`, tab 3 trừ ĐÚNG vật phẩm `cost.item_id` (Huân Chương 10050);
   //   số lượt 10 ⇒ giá = 9 lượt (client in "10%off", LotteryView.js:43,675).
   // · Thiếu tiền ⇒ lỗi tiếng Việt của errors.js, KHÔNG trừ gì.
-  // · Ô trúng chọn theo `weight` (hiện chia đều — chưa có tỉ lệ gốc, xem `_doc` của file dữ liệu);
+  // · Ô trúng chọn theo `weight` (tab 1,3 chia đều, tab 2 KC chỉnh 15/11 hồn 33,3%·mảnh 50%·chìa 16,7%; chưa có tỉ lệ gốc, xem `_doc` của file dữ liệu);
   //   quà về túi qua grantActive (push Item/Equip), log ghi `seq` của ĐÚNG tab để client tra ra tên ô
   //   trúng (LotteryView.js:637,890-891) và hiện "Chúc mừng <tên> nhận được: Đạo cụ: <tên>".
   Lucky: (params = []) => {
