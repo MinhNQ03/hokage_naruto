@@ -116,10 +116,15 @@
     "30023": {
       "var_2_effect": 49,
       "var_2_base": 0.05,
-      "var_2_type": 0
+      "var_2_type": 0,
+      "intro2": "Tăng ${var_1} sát thương; kết liễu ngay kẻ địch còn dưới 5% máu."
     },
     "30024": {
-      "var_1_base": 5.5
+      "var_1_base": 5.5,
+      "var_2_base": 300,
+      "var_2_inc": 7,
+      "var_3_base": 300,
+      "var_3_inc": 7
     },
     "30026": {
       "var_1_type": 1,
@@ -133,7 +138,8 @@
     "30171": {
       "var_2_effect": 65,
       "var_2_base": 0,
-      "time": 3000
+      "time": 3000,
+      "intro2": "Tăng ${var_1} sát thương; choáng ${time}s (không bị giải)."
     },
     "30751": {
       "var_1_type": 1,
@@ -146,17 +152,20 @@
     "30822": {
       "var_2_effect": 65,
       "start_rnd": 0,
-      "cd_rnd": 4
+      "cd_rnd": 4,
+      "intro2": "Gây ${var_1} sát thương; choáng ${time}s (không bị giải), giảm ${var_3} chakra."
     },
     "30823": {
-      "var_3_effect": 65
+      "var_3_effect": 65,
+      "intro2": "Gây ${var_1} sát thương chakra và ${var_2} sát thương vật lý; choáng (không bị giải)."
     },
     "30832": {
       "start_rnd": 0,
       "cd_rnd": 3
     },
     "30833": {
-      "var_2_effect": 65
+      "var_2_effect": 65,
+      "intro2": "Gây ${var_1} sát thương; choáng ${time}s (không bị giải)."
     },
     "30834": {
       "var_1_effect": 24,
@@ -165,10 +174,12 @@
       "var_2_effect": 63,
       "var_2_base": 0.41,
       "var_2_inc": 0.01,
-      "var_2_rat": 1
+      "var_2_rat": 1,
+      "intro2": "Susanoo: ${var_1} giải hiệu ứng xấu, hấp thụ sát thương chakra nhận vào, tồn tại ${time}s."
     },
     "30835": {
-      "var_1_effect": 2
+      "var_1_effect": 2,
+      "intro2": "Gây ${var_1} sát thương chakra. Gây ${var_2} sát thương chakra liên tục."
     }
   },
   "hero_quality_mul": {
