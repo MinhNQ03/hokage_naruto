@@ -17,7 +17,7 @@ const TUNE = require(path.join(SERVER, "tunables"));
 const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(231, "T231_MOCK_PORT"), adminPort: PORTS.adminPort(231, "T231_ADMIN_PORT") });
 const D = (r) => (r && r.data) || {}, ERR = (r) => r && r.error;
 const check = (ok, name, detail) => H.check(name, ok, detail);
-const SHOPS = { 56: [5, "ninja_point", 2000, 40403, 75628], 57: [4, "arena_point", 800, 40503, 75629], 58: [6, "group_point", 1000, 40603, 75630] };
+const SHOPS = { 156: [5, "ninja_point", 2000, 40403, 75628], 157: [4, "arena_point", 800, 40503, 75629], 158: [6, "group_point", 1000, 40603, 75630] };
 const oldSource = (rel) => execFileSync("git", ["show", "5716f81a:work/" + rel], { cwd: REPO, encoding: "utf8" });
 const localTune = (vals) => TUNE.reload({ query: async () => ({ rows: Object.entries(vals).map(([key, value]) => ({ key, value: String(value) })) }) });
 async function auth(api, args) { return (await fetch(H.mock + "/auth?api=" + api, { method: "POST", body: JSON.stringify(args) })).json(); }
