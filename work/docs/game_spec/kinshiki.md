@@ -15,3 +15,5 @@ Dựng lại: `node work/tools/balance/sync_patch.js --kinshiki /home/minhnq03/D
 Atlas riêng `hero_head_kinshiki.plist/png` chứa head_11070.jpg/head_11071.jpg. Character 11070/11071, effect_30815/effect_31071 là tệp thật, không thay symlink dùng chung. Hotfix lấy đúng 14 tệp qua whitelist. `Hero.getHeroAwakenIconId` chọn icon+1 khi thức tỉnh; `NumUnit` lấy skeleton/texture theo ID.
 
 Âm thanh: FightDataManager.playSoundEffect (đường phát tại FightDataManager.js:743) yêu cầu `res/soundeffect/<id>.mp3`. Skill_effect Kinshiki dùng 31071–31074; chưa tìm thấy ở các đường tài nguyên chuẩn APK nguồn, không tạo âm thay thế.
+
+Kiểm J239: t239 276 PASS/0 FAIL (sau khi giữ nguyên handlers); baseline aff9fba thiếu tướng đỏ 12 kiểm tra. T158/T206/T45v/T181 xanh. Gói thử 1.0.7.99 dựng từ APK 1.0.7 có đủ 14 tệp mới, không deploy. Click slot39 dừng trước mở màn vì fixture GM từ chối ninja11070 (config admin chưa nhận rows_add); chưa kiểm avatar/animation trực tiếp. Không sửa admin ngoài phạm vi. Regress rộng đã dừng sau lỗi môi trường không liên quan (cổng44722 bị chiếm, thiếu click slot5); không kết luận bộ rộng xanh.
