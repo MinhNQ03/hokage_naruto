@@ -203,6 +203,8 @@ function info() {
   const me = S.currentPlayerId();
   const cb = bagOf(S.getState());
   const m = memOf(b, me);
+  const joinedAt = Number((g.members[me] || {}).joined_at) || 0;
+  const rewardWait = Math.max(0, Math.ceil((joinedAt + T("join_hours") * 3600 - Math.floor(Date.now() / 1000)) / 3600)) || 0;
   const killName = b.lastKill ? b.lastKill.name : "";
   return {
     tier: b.tier, name: nameOf(b.tier), hero_id: HERO_OF[b.tier] || 0, beast_id: 30000 + beastIdx(b.tier),
@@ -213,7 +215,7 @@ function info() {
     mul: mulNow(b), rally_until: rallyOn(b) ? b.rally.until : 0,
     can_rally: isLeader(gt.entry.member) && b.rally.day !== b.day,
     my_damage_day: m.dDay, my_damage_week: m.dWeek, week_best_tier: b.tier, week_damage: b.dealt,
-    guild_level: Number(g.level), rules: rules(),
+    guild_level: Number(g.level), rules: rules(), reward_wait_hours: rewardWait,
   };
 }
 
@@ -302,9 +304,11 @@ function onKill(g, b, kill) {
   b.kills += 1;
   b.lastKill = { tier: kill.tier, pid: kill.killer.pid, name: kill.killer.name, at: nowSec() };
   const rewards = {};
+  const skipped = {};
   for (const k of Object.keys(kill.tierDmg)) {
     const mem = g.members[k];
-    if (!mem || real - (Number(mem.joined_at) || 0) < joinSec) continue;   // vào bang < join_hours ⇒ không nhận quà hạ boss
+    if (!mem) continue;
+    if (real - (Number(mem.joined_at) || 0) < joinSec) { skipped[k] = true; continue; }   // vào bang < join_hours ⇒ không nhận quà hạ boss (J255: báo bằng thư không quà)
     const pid = Number(k);
     const rank = top.findIndex((t) => t.pid === pid) + 1;
     const roles = [];
@@ -313,7 +317,7 @@ function onKill(g, b, kill) {
     if (pid === kill.killer.pid) { lists.push(row.killer); roles.push("kết liễu"); }
     rewards[k] = { items: mergeCells(lists), role: roles.join(" + "), dmg: kill.tierDmg[k].dmg, rank };
   }
-  b.pending.push({ seq: b.kills, tier: kill.tier, at: nowSec(), killer: kill.killer, top, rewards, sent: {} });
+  b.pending.push({ seq: b.kills, tier: kill.tier, at: nowSec(), killer: kill.killer, top, rewards, skipped, sent: {} });
   if (b.pending.length > PENDING_KEEP) b.pending.splice(0, b.pending.length - PENDING_KEEP);
   G.addGuildExp(g, row.guild_exp);
   g.fund = (Number(g.fund) || 0) + row.guild_fund;
@@ -458,6 +462,12 @@ async function dueMail(state, nowSecArg) {
   try { b = sync(f.g); } finally { global.__server_id = prev; }
   const jobs = [];
   for (const e of b.pending) {
+    if (e.skipped && e.skipped[f.pid] && !e.sent[f.pid]) {   // J255: đã đánh nhưng vào bang chưa đủ join_hours ⇒ thư báo, không đính kèm
+      e.sent[f.pid] = 1;
+      jobs.push({ kind: "gboss_skip_" + f.g.id + "_" + e.seq, items: [], tier: e.tier,
+        intro: "Boss Guild: bang đã hạ " + nameOf(e.tier) + " (bậc " + e.tier + ") nhưng bạn vào bang chưa đủ " + T("join_hours") + " giờ nên chưa nhận quà hạ Boss. Bạn vẫn nhận điểm cống hiến và vàng theo từng trận như bình thường. Lần sau hạ Boss bạn sẽ nhận quà." });
+      continue;
+    }
     const r = e.rewards[f.pid];
     if (!r || e.sent[f.pid]) continue;
     e.sent[f.pid] = 1;

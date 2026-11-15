@@ -192,6 +192,7 @@ var GuildBossRulesView = GuildBossPanel.extend({
     lines: function() {
         var R = this._info.rules || {}, U = GuildBossUtil;
         return [
+            "LƯU Ý: người vào bang chưa đủ " + R.join_hours + " giờ vẫn đánh Boss được nhưng KHÔNG nhận quà hạ Boss (thư quà chỉ gửi cho thành viên đã ở bang đủ " + R.join_hours + " giờ lúc Boss bị hạ).",
             "1. Bang đạt cấp " + R.open_guild_lv + " thì mở Boss Guild. Bang nào cũng có một Vĩ thú riêng, thanh máu chung cho cả bang cùng đánh.",
             "2. Hàng ngày, người chơi có " + R.daily_fights + " lượt đánh, làm mới lúc 00:00. Một ninja chỉ đánh được 1 lần trong ngày, nên hãy dùng hết đội hình.",
             "3. Đội tối đa 5 ninja, có thể thuê thêm tối đa " + R.max_hires + " lính của bang (Trại Lính) để đánh cùng. Thuê tốn vàng trả cho chủ lính, một lính chỉ thuê 1 lần/ngày.",
@@ -201,7 +202,7 @@ var GuildBossRulesView = GuildBossPanel.extend({
             "7. Mỗi bậc là một Vĩ thú có máu và sức chịu đòn riêng; bậc càng cao càng khó hạ (máu hiện ở thanh máu màn chính). Từ bậc 6 Vĩ thú quay lại với hậu tố +1, +2… mạnh hơn. Hạ Boss thì bậc kế xuất hiện ngay.",
             "8. Đầu tuần (thứ Hai 00:00) Boss lùi " + R.retreat_tiers + " bậc so với bậc cao nhất tuần trước.",
             "9. Quà của một trận: " + U.dot(R.fight_gold) + " vàng (tối đa " + U.dot(R.fight_gold_day_cap) + " vàng/ngày) và điểm cống hiến: " + R.point_base + " điểm, cứ " + U.dot(R.dmg_per_point) + " sát thương gây ra được cộng thêm 1 điểm, tối đa " + R.point_fight_cap + " điểm/trận và " + R.point_day_cap + " điểm/ngày.",
-            "10. Quà hạ Boss gửi qua thư cho người đã đánh, người kết liễu và top sát thương có quà riêng. Người vào bang chưa đủ " + R.join_hours + " giờ vẫn đánh được nhưng không nhận quà hạ Boss.",
+            "10. Quà hạ Boss gửi qua thư cho người đã đánh, người kết liễu và top sát thương có quà riêng.",
             "11. Cuối tuần guild có đánh Boss nhận thư quà theo hạng guild trên bảng xếp hạng toàn server."
         ];
     },
@@ -218,7 +219,7 @@ var GuildBossRulesView = GuildBossPanel.extend({
         }
         var top = this._top - 76, bottom = bg.y - bg.height / 2 + 24, sc = this._scrollArea(top, bottom, total + 20), y = sc.getInnerContainerSize().height - 8;
         for (i = 0; i < wrapped.length; i++) {
-            var t = NumUnit.initLabel(12, y, sc, fs, wrapped[i], cc.color(255, 255, 255, 255), null, 0, 0, 0, 1);
+            var t = NumUnit.initLabel(12, y, sc, fs, wrapped[i], i == 0 ? cc.color(255, 190, 60, 255) : cc.color(255, 255, 255, 255), null, 0, 0, 0, 1);
             y -= t.getContentSize().height + 12;
         }
     }
