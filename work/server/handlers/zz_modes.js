@@ -1233,5 +1233,11 @@ module.exports = {
   GetTreasureDropMulti: () => ({ mulit: 0, heros: [] }),
 
   // FiveStar (rate-the-game reward)
-  FiveStar: () => ({ items: grantAll(drops([10011], 2)) }),
+  // T262: client không bao giờ gửi FiveStar (chỉ nghe) ⇒ nhận lặp = đồ miễn phí vô hạn; chỉ 1 lần/nhân vật.
+  FiveStar: () => {
+    const done = S.miscGet("fiveStar", () => ({ done: false }));
+    if (done.done) return E.claimed("thưởng 5 sao");
+    done.done = true;
+    return { items: grantAll(drops([10011], 2)) };
+  },
 };
