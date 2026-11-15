@@ -124,7 +124,7 @@ var BALANCE_PATCH = {
             "var_2_rat": 1,
             "var_2_base": 0,
             "time": 3000,
-            "intro2": "Gây 180% sát thương chakra lên các mục tiêu trong khu vực, khiến mục tiêu choáng trong 3.00s (không bị giải; giữ thời gian hiện tại mạnh hơn ảnh 1s)."
+            "intro2": "Gây 180% sát thương chakra lên các mục tiêu trong khu vực, khiến mục tiêu choáng trong 3.00s (không bị giải)."
         },
         "30172": {
             "var_1_effect": 20,
@@ -164,7 +164,7 @@ var BALANCE_PATCH = {
             "var_2_effect": 5,
             "var_2_rat": 1,
             "time": 5000,
-            "intro2": "Gây 300% sát thương vật lý lên 2 mục tiêu gần nhất (engine chọn ngẫu nhiên 2 mục tiêu), khiến mục tiêu choáng trong 5.00s."
+            "intro2": "Gây 300% sát thương vật lý lên 2 mục tiêu ngẫu nhiên, khiến mục tiêu choáng trong 5.00s."
         },
         "30175": {
             "var_1_effect": 1,

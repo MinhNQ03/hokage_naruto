@@ -205,5 +205,46 @@ function collector(passiveId) {
   const n = collector(20344);
   check(near(n.crit2, n.crit0), '(e1) đối chứng âm: bản thường 20344 (không phải 30344) hạ địch không cộng chí mạng');
 }
+// (e2) Di Chuyển Chakra+ 30172: mỗi lần dùng +95 chakra & +500 công chakra, cộng dồn đến hết trận. Trận thật chạy từng nhịp.
+function chakraMove(swapId) {
+  const bm = ENG.buildBm([rec(10170)], [rec(10020), rec(10020)]);
+  ectx.set('__bm', bm);
+  return ectx.run(`(function(){
+    var bm = __bm, m = BattleManager.shared(); m.init(); m.beginWithModle(bm, true, 247);
+    var bee = bm.attackGroup[0], base = bee.magicDmg, cfg = Config.skill[30172], id = ${swapId || 30172};
+    cfg.id = id; var sk = new Skill(cfg); sk.setLevel(11); bee.hero._skills[2] = sk; m.ai.autoFight(true);
+    var casts = 0, seen = [], afterTwo = null, ticksAfter = 0, dmgs = [];
+    for (var i = 0; i < 6000 && ticksAfter < 300; i++) {
+      m.onProcess();
+      bee.actions.forEach(function(a){ if (a.skill.config.id == id && seen.indexOf(a) < 0) { seen.push(a); casts++; } });
+      if (casts >= 2) { ticksAfter++; if (ticksAfter == 300) afterTwo = bee.magicDmg - base; }
+      if (m.battleModle.result !== undefined && m.battleModle.result !== null && casts < 2 && bee.getHp() <= 0) break;
+    }
+    cfg.id = 30172;
+    return { casts: casts, afterTwo: afterTwo, ended: bee.getHp() <= 0 };
+  })()`);
+}
+{
+  const r = chakraMove(0);
+  check(r.casts >= 2 && r.afterTwo === 1000, '(e2) dùng 2 lần ⇒ +1000 công chakra, vẫn còn sau ~5s (cộng dồn đến hết trận) ' + J(r));
+  const n = chakraMove(99172);
+  check(n.casts >= 2 && n.afterTwo === 0, '(e2) đối chứng âm: không có cơ chế (id ngoài danh sách) ⇒ buff hết hạn, công chakra về gốc ' + J(n));
+  const pw = engine([10170], [10020], `var sk = mk(30172, 2), p0 = actor.getPower(); eff(sk, 1, actor); var p1 = actor.getPower(); return [p1 - p0];`);
+  check(pw[0] === 95, '(e2) mỗi lần dùng +95 chakra ' + J(pw));
+}
+// (e3) Suika+ 30342 chỉ buff chính Suigetsu; đối chứng âm: Suiton 30345 (arng 10) buff cả đội. Tung chiêu thật qua generate().
+{
+  const r = engine([10340, 10020, 10020], [10020], `
+    var res = {};
+    [[30342, 2], [30345, 5]].forEach(function(p){
+      var sk = mk(p[0], p[1]), t = BattleAI.shared().getTargets(bm, actor, sk);
+      var idea = { skill: sk, target: t.t, appendTargets: t.ta };
+      gen.generate(actor, idea, bm.attackGroup, bm.defenceGroup, 100);
+      res[p[0]] = bm.attackGroup.map(function(u){ return u.actions.filter(function(a){ return a.skill.config.id == p[0]; }).length; });
+    });
+    return res;`);
+  check(r[30342][0] > 0 && r[30342][1] === 0 && r[30342][2] === 0, '(e3) Suika+ chỉ Suigetsu nhận buff, 2 đồng đội không ' + J(r[30342]));
+  check(r[30345][0] > 0 && r[30345][1] > 0 && r[30345][2] > 0, '(e3) đối chứng âm: Suiton 30345 buff cả đội ' + J(r[30345]));
+}
 console.log(`RESULT ${pass} pass, ${fail} fail`);
 process.exitCode = fail ? 1 : 0;

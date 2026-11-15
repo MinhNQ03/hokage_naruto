@@ -2327,7 +2327,14 @@ var BattleActionGenerater = cc.Class.extend({
             //如果尚未为buff增加效果则增加
             if (!ske.doEffStarted)
             {
-                if (ske.buffEffVal2 == 0)
+                if (cfg.id == 30172)
+                {
+                    // J247(e): Di Chuyển Chakra+ — +500 công chakra mỗi lần dùng, CỘNG DỒN đến hết trận (buff vĩnh viễn: không hết hạn, không bị gỡ, không trừ lại khi buff kết thúc)
+                    stat_add(target, "magicDmg", effval);
+                    ske.buffEffVal = 0;
+                    ske.removePoint = _timemax_;
+                }
+                else if (ske.buffEffVal2 == 0)
                 {
                     stat_add(target, "magicDmg", effval);
                 } else

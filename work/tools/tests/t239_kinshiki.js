@@ -116,7 +116,9 @@ for (const table of Object.keys(original)) eq(numbers(selected(C)[table]), numbe
 for (const table of ['hero', 'skill', 'hero_quality']) {
   const key = r => table === 'hero_quality' ? r.hero_id + ':' + r.quality : String(r.id);
   const now = new Map(C[table].map(r => [key(r), r]));
-  const changed = oldConfig[table].filter(r => JSON.stringify(now.get(key(r))) !== JSON.stringify(r)).map(key);
+  // J247 cố ý đổi các skill này sau J239 (bản vá cân bằng 4): loại khỏi so sánh
+  const J247_IDS = new Set(['20072','30072','30171','30172','30173','30174','30175','30341','30342','30343','30344','30345','30481','30482','30483','30484','30485']);
+  const changed = oldConfig[table].filter(r => JSON.stringify(now.get(key(r))) !== JSON.stringify(r)).map(key).filter(k => !(table === 'skill' && J247_IDS.has(k)));
   eq(changed, [], 'old ' + table + ' rows unchanged from ' + BASE);
 }
 const S = require('../../server/state'), SNAP = require('../../server/hero_snapshot'), ENG = require('../../server/battle/engine_node');
