@@ -90,3 +90,6 @@ Cốt truyện: chỗ "(chắc)" là kiến thức Naruto phổ biến; "(?)" = 
 | 12 | Phản bội (1023) | Hanzo, Pain | start: bên địch Hanzo giảm sát thương nhận? — gắn với skill 30484 (b), chỉ liên hệ số; CHƯA nên làm trước (b) | min phẩm | Hanzo bị Pain/Yahiko giết kế hoạch, Nagato phản bội (chắc), chi tiết ? | phụ thuộc (b) |
 **Phối được:** bond 1,2,3,4 chung Orochimaru/Itachi/Sasuke/Naruto/Kabuto — cộng cộng + trần tổng. Tướng trong ≥2 bond: Orochimaru (1,2), Sasuke (3,10), Naruto (4,7), Yagura (7,9), Kabuto (1), Madara (3).
 **Làm ngay (nhỏ, ít rủi ro):** cờ `noPowerGain` + trần Zetsu; (a)(g) bằng `time` dài; (b) hook đầu trận; (f) chí mạng theo lần hạ.
+
+## 5. Đã làm (J261)
+Xem `work/tools/reports/T261.md`: khung `battle_bonds` + `DuyenBattle` (BattleManager.js), 7 duyên (1029, 1013, 1024, 1021, 1005, 1036, 1018) kèm lý do cốt truyện; chưa làm SeiTama (cần hook ulti toàn cục), Kaminari, Mizukage, Taka, Phản bội.

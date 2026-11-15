@@ -72,7 +72,20 @@ var FriendshipLookPopup = BaseLayer.extend({
         var Name = NumUnit.initLabel(this._bg.x - this._bg.width/2 + 50, this._bg.y + this._bg.height/2 - 60, this, 26, this._obj.name, cc.color.WHITE, null, 0, 0, 0);
         var level = NumUnit.initLabel(Name.x, Name.y - all_item_height + 30, this, 24, "LV" + this._level, cc.color.WHITE, null, 0, 0, 0);
         var add = NumUnit.initLabel(Name.x, level.y - 30, this, 24, this._str, cc.color.WHITE, null, 0, 0, 0);
-        var txt = NumUnit.initLabel(Name.x, add.y - 15, this, 24, "", cc.color.WHITE, null, 540, 0, 0, 1);
+        // J261: duyên có hiệu ứng RA TRẬN ⇒ dòng "Sưu tập: …" + dòng XANH LÁ "Ra trận: …" (sinh từ dữ liệu battle_bonds); các dòng sau lùi xuống
+        var battleStr = "";
+        try {
+            var qsum = 0, qn = (this._getHeros_arr || []).length;
+            for (var qi = 0; qi < qn; qi++) qsum += this._getHeros_arr[qi].quality.quality;
+            battleStr = (this._type == 1 && typeof DuyenBattle !== "undefined") ? DuyenBattle.text(this._obj.id, qn == len ? Math.floor(qsum / qn) : 0) : "";
+        } catch (e) { battleStr = ""; }
+        var txtY = add.y - 15;
+        if (battleStr) {
+            if (this._level > 0) add.setString("Sưu tập: " + this._str);
+            var green = NumUnit.initLabel(Name.x, add.y - 15, this, 22, battleStr, cc.color(120, 230, 90), null, 540, 0, 0, 1);
+            txtY = add.y - 15 - green.getContentSize().height - 10;
+        }
+        var txt = NumUnit.initLabel(Name.x, txtY, this, 24, "", cc.color.WHITE, null, 540, 0, 0, 1);
 
         if(this._level == 0) {
             level.setVisible(false);
