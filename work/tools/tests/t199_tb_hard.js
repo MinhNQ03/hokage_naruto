@@ -1,10 +1,10 @@
 'use strict';
-// J201 — Tranh Bá d5 (Ác Mộng — độ khó CAO NHẤT) = MỐC LỰC CHIẾN CỐ ĐỊNH, KHÔNG theo P người chơi
-// (người dùng 14/11: "mốc cứng áp dụng cho độ khó cao nhất của Tranh Bá thôi"): đợt w nhắm địch =
-// ninja_hard.d5_power_start × (d5_power_end/start)^((w-1)/14) (zz_modes.js ninjaD5Target), cấp/phẩm do
-// pickNpcLevel dựng. d4 (Địa Ngục) GIỮ đường J199: địch nhắm P × r(w) (ninja_hard.d4_ratio_start/end)
-// ⇒ mạnh dần theo lực chiến người chơi. d4_lv/d4_q/d5_lv/d5_q + team_lv vẫn là MỨC SÀN. d1-d3 KHÔNG đổi.
-// P = tổng lực chiến 5 ninja mạnh nhất (server/hero_snapshot.js heroPower = công thức client Hero.getPower).
+// J201/J234d/J238 — d5 giữ mốc legacy cố định (52000→88000 mặc định), d4 giữ P×r(w).
+// Cấp/phẩm chọn theo max(legacy, depth target, sàn cũ), trong trần myQ+2/teamLv+10.
+// npc_mul chỉ bù DEPTH target vượt lực chiến trần, không bù legacy (docs/game_spec/tranh_ba.md §J238).
+// Vì vậy mốc legacy/sàn cũ không còn là sàn lực chiến tuyệt đối khi vượt trần; kiểm cả lực chiến
+// hiệu dụng, sàn đã kẹp, giới hạn trên và trần cấp/phẩm. d1-d3 vẫn giữ công thức cũ.
+// P = tổng lực chiến 5 ninja mạnh nhất (hero_snapshot, có trang bị/bí kíp/ngọc).
 // (Schema riêng `PORTS.schema("t199")`, tự tạo + migrate; MOCK_PORT chỉ để không đụng cổng job khác.)
 const path = require("path");
 const { execFileSync } = require("child_process");
@@ -78,7 +78,38 @@ const APPLE_BOX = 990001;
     S.misc.ninja = keep;
     const ids = String(f.npc || "").split(",").filter(Boolean).map(Number);
     const lv = Number(f.npc_lv) || 1, q = Number(f.npc_quality) || 1;
-    return { lv, q, ids, power: enemyPower(ids, lv, q) };
+    const raw = enemyPower(ids, lv, q), mul = f.npc_mul === undefined ? 1 : Number(f.npc_mul);
+    const e = { lv, q, ids, raw, mul, power: raw * mul };
+    if (d >= 4) {
+      const old = oldWay(ids, d, w, S.attr.team_lv, myQ());
+      const old5 = oldWay(ids, 5, w, S.attr.team_lv, myQ());
+      const capLv = Math.min(270, Number(S.attr.team_lv) + 10);
+      const capQ = Math.min(topQOf(ids), myQ() + 2);
+      const floor = enemyPower(ids, Math.min(capLv, d === 4 ? Math.min(old.lv, old5.lv) : old.lv),
+        Math.min(capQ, d === 4 ? Math.min(old.q, old5.q) : old.q));
+      const ceiling = enemyPower(ids, capLv, capQ);
+      const t = (w - 1) / 14, fixed = Number(TUNE.get("ninja_hard.d5_power_start"))
+        * Math.pow(Number(TUNE.get("ninja_hard.d5_power_end")) / Number(TUNE.get("ninja_hard.d5_power_start")), t);
+      const legacy = d === 5 ? fixed : Math.min(fixed, playerPower() * (Number(TUNE.get("ninja_hard.d4_ratio_start"))
+        + (Number(TUNE.get("ninja_hard.d4_ratio_end")) - Number(TUNE.get("ninja_hard.d4_ratio_start"))) * t));
+      const cfg = (key) => Number(TUNE.get("ninja_hard." + key));
+      const powers = cfg("depth_pmode") === 1 ? Object.values(S.heroes).map((h) => S.heroPower(h))
+        : SNAP.snapshotTeam(Object.values(S.heroes), S.misc.secrets || [], S.getState()).map((h) => SNAP.heroPower(h));
+      const depth = powers.sort((a, b) => b - a).slice(0, cfg("depth_n")).reduce((a, b) => a + b, 0);
+      const k = Math.max(cfg("k_min"), Math.min(cfg("k_max"), Number((S.misc.ninjaHard || {})["k" + d]) || 1));
+      const target = depth * (cfg("d" + d + "_depth_ratio_start")
+        + (cfg("d" + d + "_depth_ratio_end") - cfg("d" + d + "_depth_ratio_start")) * t) * k;
+      const expectedMul = target > ceiling ? Math.min(cfg("mul_max"), Math.max(1, Math.round(target / ceiling * 100) / 100)) : 1;
+      const base = Math.max(floor, Math.min(ceiling, Math.max(legacy, target)));
+      Object.assign(e, { capLv, capQ, floor, ceiling, legacy, target, expectedMul,
+        lower: base * expectedMul, upper: Math.min(ceiling, base * 1.15) * expectedMul });
+      check(lv <= capLv && q <= capQ && validQ(ids, q), "J238 d" + d + " w" + w + ": cấp≤" + capLv + ", phẩm≤" + capQ + " (" + lv + "/" + q + ")");
+      check(Number.isFinite(mul) && mul >= 1 && Math.abs(mul - expectedMul) < 1e-9
+        && e.power >= e.lower * 0.995 && e.power <= e.upper * 1.005,
+      "J234d d" + d + " w" + w + ": lực chiến hiệu dụng " + Math.round(e.power) + " trong [" + Math.round(e.lower * 0.995)
+        + "," + Math.round(e.upper * 1.005) + "] (raw " + raw + ", mul " + mul + "/" + expectedMul + ")");
+    }
+    return e;
   };
   const rowOf = (d, w) => CONF.ninja_npc.find((x) => Number(x.difficult) === d && Number(x.wave) === w) || {};
   const dRow = (d, w) => {   // dòng ninja_npc mà npcLineup dùng (d4/d5 = dòng d3 cùng đợt)
@@ -105,16 +136,14 @@ const APPLE_BOX = 990001;
     + " | ×" + (P ? (e.power / P).toFixed(2) : "-") + " | lv " + e.lv + " phẩm " + e.q);
 
   // =============================================================================================
-  // A. d5 = MỐC CỐ ĐỊNH: hai hồ sơ CÙNG cấp/phẩm nhưng P RẤT KHÁC (có / không trang bị + bí kíp + ngọc)
-  //    ⇒ địch d5 phải GIỐNG NHAU (cùng mốc), còn d4 thì VẪN khác nhau (theo P). Đây là yêu cầu 14/11:
-  //    "mốc cứng áp dụng cho độ khó cao nhất của Tranh Bá thôi".
+  // A. Hai hồ sơ cùng cấp/phẩm nhưng P khác: mốc legacy d5 giữ cố định; ở fixture chạm trần này
+  //    raw d5 bằng nhau, còn hiệu dụng có thể khác vì depth/mul (J234d/J238). d4 vẫn theo P.
   const START = Number(TUNE.get("ninja_hard.d5_power_start"));
   const END = Number(TUNE.get("ninja_hard.d5_power_end"));
   const topQOf = (ids) => Math.min(...ids.map((id) => Math.max(...(S.heroQualities[id] || [1]).map(Number))));
-  // "Bám mốc": pickNpcLevel chọn phương án vượt mốc ÍT NHẤT, cấp nguyên nên lệch vài %; nếu mốc vượt trần
-  // engine thì địch = trần (cấp 270 × phẩm cao nhất dựng được).
-  const near = (e, target) => (e.power >= 0.97 * target && e.power <= 1.15 * target)
-    || (e.lv === 270 && e.q === topQOf(e.ids));
+  // Mốc legacy chỉ đạt tới trần raw; mul áp riêng depth. Dải ±0,5% chỉ dành làm tròn mul 2 số.
+  const near = (e, target) => e.raw >= 0.995 * Math.min(e.ceiling, target)
+    && e.power >= e.lower * 0.995 && e.power <= e.upper * 1.005;
 
   buildProfile(120, 12, true);
   const Pbig = playerPower();
@@ -125,73 +154,83 @@ const APPLE_BOX = 990001;
   note("mạnh  lv120", 4, 15, Pbig, b415); note("mạnh  lv120", 5, 1, Pbig, b51); note("mạnh  lv120", 5, 5, Pbig, b55); note("mạnh  lv120", 5, 15, Pbig, b515);
   note("nhẹ   lv120", 4, 15, Psmall, n415); note("nhẹ   lv120", 5, 1, Psmall, n51); note("nhẹ   lv120", 5, 15, Psmall, n515);
   check(Pbig > 1.15 * Psmall, "A: hai hồ sơ cùng cấp/phẩm lệch P rõ (mạnh " + Pbig + " vs nhẹ " + Psmall + ")");
-  check(b51.power === n51.power && b51.lv === n51.lv && b51.q === n51.q,
-    "A d5 đợt 1: địch KHÔNG đổi theo P người chơi (mạnh/nhẹ đều " + b51.power + " cấp " + b51.lv + " phẩm " + b51.q + ")");
-  check(b515.power === n515.power && b515.lv === n515.lv && b515.q === n515.q,
-    "A d5 đợt 15: địch KHÔNG đổi theo P người chơi (mạnh/nhẹ đều " + b515.power + " cấp " + b515.lv + " phẩm " + b515.q + ")");
-  // d4 VẪN theo P, nhưng ở hồ sơ lv120 địch đã chạm SÀN (d4_lv/d4_q + team_lv) nên hai hồ sơ bằng nhau;
-  // kiểm bằng hồ sơ CÙNG phẩm 12 nhưng cấp thấp (sàn thấp) để hệ số 0,58 P còn tác dụng.
+  check(b51.raw === n51.raw && b51.lv === n51.lv && b51.q === n51.q && b51.legacy === n51.legacy,
+    "A d5 đợt 1: cùng mốc legacy/cấp/phẩm ⇒ raw không đổi theo trang bị (" + b51.raw + "); mul theo depth");
+  check(b515.raw === n515.raw && b515.lv === n515.lv && b515.q === n515.q && b515.legacy === n515.legacy,
+    "A d5 đợt 15: cùng mốc legacy/cấp/phẩm ⇒ raw không đổi theo trang bị (" + b515.raw + "); mul theo depth");
+  // d4 vẫn theo P: cùng lv120/phẩm12 tại trần raw, tăng trang bị/bí kíp/ngọc làm depth/mul tăng.
   buildProfile(120, 12, true, true);
   const Pbig2 = playerPower(), b415b = lineup(4, 15);
   buildProfile(120, 12, false);
   const Psmall2 = playerPower(), n415b = lineup(4, 15);
   check(b415b.power > n415b.power,
     "A d4 đợt 15: VẪN mạnh thêm theo P (P " + Pbig2 + " ⇒ địch " + b415b.power + " > P " + Psmall2 + " ⇒ địch " + n415b.power + ")");
-  check(b415.power === n415.power,
-    "A d4 đợt 15 (lv120): hai hồ sơ bằng nhau vì địch đã chạm SÀN (" + b415.lv + "/" + b415.q + ") — sàn không theo P");
-  check(b41.power < b55.power && b55.power < b515.power,
+  check(b415.raw === n415.raw && b415.raw === b415.ceiling,
+    "A d4 đợt 15 (lv120): hai hồ sơ cùng raw tại trần " + b415.capLv + "/" + b415.capQ + "; mul vẫn theo depth");
+  check(b51.power < b55.power && b55.power < b515.power,
     "A d5: địch mạnh dần theo đợt (đợt 1/5/15 = " + [b51, b55, b515].map((x) => x.power).join(" / ") + ")");
   check(near(b51, START) && near(b515, END),
     "A d5: địch bám ĐÚNG mốc tunable (đợt 1 " + b51.power + " ≈ " + START + ", đợt 15 " + b515.power + " ≈ " + END + ")");
-  check(Math.abs(b55.power - START * Math.pow(END / START, 4 / 14)) <= 0.06 * b55.power,
-    "A d5: đợt giữa nội suy HÌNH HỌC (đợt 5 = " + b55.power + " ≈ " + Math.round(START * Math.pow(END / START, 4 / 14)) + ")");
+  check(near(b55, START * Math.pow(END / START, 4 / 14)),
+    "A d5: đợt giữa nội suy HÌNH HỌC trong trần raw (" + b55.raw + " / mốc " + Math.round(START * Math.pow(END / START, 4 / 14)) + ")");
   check(b515.power > b415.power,
     "A: d5 (khó nhất) đợt 15 mạnh hơn d4 đợt 15 cùng hồ sơ (" + b515.power + " > " + b415.power + ")");
   check(b415.lv <= 270 && b515.lv <= 270 && validQ(b415.ids, b415.q) && validQ(b515.ids, b515.q),
     "A: cấp địch ≤ 270 và phẩm hợp lệ cho MỌI id (d4 " + b415.lv + "/" + b415.q + ", d5 " + b515.lv + "/" + b515.q + ")");
 
-  // A2. Hồ sơ CUỐI GAME (lv 180, phẩm 14, đủ trang bị/ngọc): d5 KHÔNG được phình theo P (vẫn đúng mốc),
-  //     d4 vẫn ≥ nửa P hoặc đã chạm trần engine (cấp 270 × phẩm cao nhất dựng được — engine/client chỉ nhận
-  //     cấp + phẩm, `MonsterUnitGenerater.gen`, EnemyInforItem.js:18, không có hệ số nhân chỉ số).
+  // A2. Hồ sơ CUỐI GAME: vẫn kiểm mốc legacy đã kẹp và hiệu dụng trong giới hạn depth/mul.
+  // Client áp npc_mul sau MonsterUnitGenerater.gen (EnemyInforItem.js:27-28).
   buildProfile(180, 14, true);
   const Pmax = playerPower();
   const e415 = lineup(4, 15), e515 = lineup(5, 15);
   note("cuối  lv180", 4, 15, Pmax, e415); note("cuối  lv180", 5, 15, Pmax, e515);
   check(near(e515, END), "A2 d5: hồ sơ cuối game vẫn ĐÚNG mốc cố định (địch " + e515.power + " ≈ " + END + ", P " + Pmax + ")");
-  check(e415.power >= 0.5 * Pmax || (e415.lv === 270 && e415.q === topQOf(e415.ids)),
-    "A2 d4: địch ≥ 0,50 × P hoặc đã chạm trần engine (địch " + e415.power + ", P " + Pmax + ")");
+  check(e415.power >= Math.min(0.5 * Pmax, e415.ceiling),
+    "A2 d4: địch hiệu dụng ≥ min(0,50 × P, trần raw) (địch " + e415.power + ", P " + Pmax + ")");
   check(e515.lv <= 270 && e515.q <= topQOf(e515.ids),
     "A2: d5 đợt 15 trong trần engine (cấp " + e515.lv + " phẩm " + e515.q + " / trần 270 phẩm " + topQOf(e515.ids) + ")");
   check(e415.lv <= 270 && e515.lv <= 270 && validQ(e415.ids, e415.q) && validQ(e515.ids, e515.q),
     "A2: cấp ≤ 270 và phẩm hợp lệ cho mọi id (d4 " + e415.lv + "/" + e415.q + ", d5 " + e515.lv + "/" + e515.q + ")");
 
   // =============================================================================================
-  // B. Hồ sơ YẾU (lv 80, phẩm 11, không trang bị/ngọc): địch KHÔNG được yếu hơn cách cũ (sàn) —
-  //    người chơi cũ vẫn đánh đúng như trước J199.
+  // B. Hồ sơ yếu lv80/phẩm11: giữ sàn cũ sau khi kẹp +10/+2 (§J238).
+  //    Sàn legacy chưa kẹp có thể không đạt; in cả hai để không âm thầm hạ kỳ vọng cũ.
   buildProfile(80, 11, false);
   const Pw = playerPower();
   for (const d of [4, 5]) {
     // J235: sàn d4 bị kẹp theo sàn d5 cùng đợt (Địa Ngục không khó hơn Ác Mộng) ⇒ so với sàn d5 cũ.
     const w = 15, got = lineup(d, w), old = oldWay(got.ids, d === 4 ? 5 : d, w, 80, myQ());
     note("yếu   lv80 ", d, w, Pw, got);
-    check(got.power >= old.power && got.lv >= old.lv && got.q >= old.q,
-      "B d" + d + " đợt 15 (hồ sơ yếu): địch không yếu hơn cách cũ (lv " + got.lv + "≥" + old.lv
-      + ", phẩm " + got.q + "≥" + old.q + ", lực chiến " + got.power + "≥" + old.power + ")");
+    const capped = enemyPower(got.ids, Math.min(old.lv, got.capLv), Math.min(old.q, got.capQ));
+    check(got.power >= capped && got.lv >= Math.min(old.lv, got.capLv) && got.q >= Math.min(old.q, got.capQ),
+      "B d" + d + " đợt 15: giữ sàn cũ SAU trần +10/+2 (hiệu dụng " + got.power + "≥" + capped
+      + "; sàn legacy chưa kẹp " + old.power + " cấp " + old.lv + "/" + old.q + ")");
   }
 
   // =============================================================================================
   // E. Mốc d5 là TUNNABLE: admin đổi ninja_hard.d5_power_start/end là địch đổi theo (không cần sửa code).
   //    Đặt mốc thấp hơn hẳn ⇒ địch đợt 1/15 phải bám mốc mới; trả lại mặc định ⇒ về như cũ.
-  buildProfile(60, 8, false);
+  // Cô lập mốc legacy bằng tunable thật: depth=0, q_add=0 để sàn/cap không che đổi mốc.
+  // Không sửa/giả TB.newTarget hoặc handler; tất cả vẫn đi qua NinjaFightInfo.
+  buildProfile(120, 14, false);
+  const legacyRows = ["d5_depth_ratio_start", "d5_depth_ratio_end", "d5_q", "d5_lv"]
+    .map((key) => ({ key: "ninja_hard." + key, value: 0 }));
+  await TUNE.reload({ query: async () => ({ rows: legacyRows }) });
   const before1 = lineup(5, 1), before15 = lineup(5, 15);
-  await TUNE.reload({ query: async () => ({ rows: [
-    { key: "ninja_hard.d5_power_start", value: 30000 }, { key: "ninja_hard.d5_power_end", value: 45000 }] }) });
-  const low1 = lineup(5, 1), low15 = lineup(5, 15);
-  await TUNE.reload({ query: async () => ({ rows: [] }) });
+  await TUNE.reload({ query: async () => ({ rows: legacyRows.concat([
+    { key: "ninja_hard.d5_power_start", value: 47500 }, { key: "ninja_hard.d5_power_end", value: 56500 }]) }) });
+  const low1 = lineup(5, 1), low5 = lineup(5, 5), low15 = lineup(5, 15);
+  const lowMidTarget = 47500 * Math.pow(56500 / 47500, 4 / 14);
+  check(low5.floor < lowMidTarget && lowMidTarget < low5.ceiling && low5.mul === 1
+    && low5.raw >= lowMidTarget && low5.raw <= 1.06 * lowMidTarget
+    && low5.raw < 47500 + (56500 - 47500) * 4 / 14,
+    "E: đợt 5 nội suy HÌNH HỌC thật giữa sàn/trần (raw " + low5.raw + " ≈ " + Math.round(lowMidTarget) + ", mul=1)");
+  await TUNE.reload({ query: async () => ({ rows: legacyRows }) });
   const back15 = lineup(5, 15);
-  note("tunable 30k/45k", 5, 1, playerPower(), low1); note("tunable 30k/45k", 5, 15, playerPower(), low15);
-  check(near(low1, 30000) && near(low15, 45000),
-    "E: đổi ninja_hard.d5_power_start/end ⇒ địch d5 đổi theo mốc mới (đợt 1 " + low1.power + "≈30000, đợt 15 " + low15.power + "≈45000)");
+  await TUNE.reload({ query: async () => ({ rows: [] }) });
+  note("tunable 47.5k/56.5k", 5, 1, playerPower(), low1); note("tunable 47.5k/56.5k", 5, 15, playerPower(), low15);
+  check(near(low1, 47500) && near(low15, 56500),
+    "E: đổi ninja_hard.d5_power_start/end ⇒ địch d5 đổi theo mốc mới (đợt 1 " + low1.power + "≈47500, đợt 15 " + low15.power + "≈56500)");
   check(low15.power < before15.power && low1.power < before1.power, "E: mốc thấp hơn ⇒ địch yếu hơn thật");
   check(back15.power === before15.power && back15.lv === before15.lv,
     "E: trả mốc mặc định ⇒ địch về đúng như trước (" + back15.power + " cấp " + back15.lv + ")");

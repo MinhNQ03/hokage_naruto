@@ -2,7 +2,7 @@
 'use strict';
 // J234b: depth/adaptive Tranh Ba law authorized by the user, 15/11.
 // MOCK_PORT=9234 node work/tools/tests/t234b_tb_depth.js
-// J234B_BASELINE=220b06fe loads old zz_modes.js in memory: b/c must fail.
+// J234B_BASELINE=aff9fba6 loads task-start zz_modes.js in memory: J238 caps must fail.
 // Real WS Before/After requests exercise handlers; no battle simulator is run here.
 const path = require('path');
 const fs = require('fs');
@@ -76,6 +76,47 @@ function lineups(info) {
   return info.fightWaves.map((w) => ({ wave: w.wave, npc: w.npc, npc_lv: w.npc_lv,
     npc_quality: w.npc_quality, npc_name: w.npc_name, npc_mul: w.npc_mul === undefined ? 1 : w.npc_mul }));
 }
+function legalLineup(w) {
+  const ids = w.npc.split(',').map(Number);
+  return ids.length === 5 && ids.every((id) => (S.heroQualities[id] || []).includes(w.npc_quality)) &&
+    Number.isInteger(w.npc_lv) && w.npc_lv >= 1 && w.npc_lv <= 270 &&
+    Number.isFinite(w.npc_mul) && w.npc_mul >= 1 && w.npc_mul <= 24;
+}
+async function qualityCapChecks(baseline) {
+  // J238: user 15/11 caps d4/d5 at player max quality +2 and team level +10.
+  const ids = S.NPC_IDS.filter((id) => (S.heroQualities[id] || []).includes(7)).slice(0, 12);
+  check(ids.length === 12, 'J238 synthetic roster has12 legal q7 heroes');
+  activeState.heroes = {};
+  for (const id of ids) {
+    const h = S.npcHeroQ(id, 54, 7);
+    for (const stat of ['hp', 'atk', 'mp', 'def', 'mp_def']) h[stat] *= 1000;
+    activeState.heroes[id] = h;
+  }
+  S.attr.team_lv = 54;
+  check(Object.values(S.heroes).every((h) => h.lv === 54 && h.quality === 7),
+    'J238 synthetic high-stat roster keeps myQ7/teamLv54');
+  for (const cfg of [{ label: 'default', values: {}, q: 9, lv: 64 },
+    { label: 'zero overage', values: { q_over_max: 0, lv_over_max: 0 }, q: 7, lv: 54 }]) {
+    await TUNE.reload({ query: async () => ({ rows: Object.entries(cfg.values).map(([key, value]) => ({ key: 'ninja_hard.' + key, value })) }) });
+    for (const d of [4, 5]) {
+      await fresh(d); seed(d, 15);
+      const current = lineups(await ask('NinjaFightInfo'));
+      const label = 'J238 ' + cfg.label + ' high-stat q7/lv54 d' + d;
+      check(current.length === 15 && current.every((w, i) => w.wave === i + 1 && w.npc_quality <= cfg.q && w.npc_lv <= cfg.lv),
+        label + ': all15 quality<=' + cfg.q + ' level<=' + cfg.lv);
+      check(current.length === 15 && current.every(legalLineup), label + ': all15 use common legal quality and valid level/mul');
+      check(current.length === 15 && current.every((w) => w.npc_mul > 1), label + ': beyond-cap depth targets use mul>1 at all15');
+      check(current[14] && current[14].npc_quality <= cfg.q && current[14].npc_lv <= cfg.lv && legalLineup(current[14]),
+        label + ': wave15 including d5 bosses obeys cap and common legal range');
+    }
+    for (const d of [1, 2, 3]) {
+      await fresh(d); seed(d, 15);
+      const old = lineups(baseline.NinjaFightInfo([])), current = lineups(await ask('NinjaFightInfo'));
+      check(JSON.stringify(current) === JSON.stringify(old), 'J238 ' + cfg.label + ' high-stat q7/lv54 d' + d + ': all15 identical pinnedaff9fba6');
+    }
+  }
+  await TUNE.reload({ query: async () => ({ rows: [] }) });
+}
 function pureChecks() {
   const powers = [1, 90, 4, 80, 2, 70, 60, 3, 50, 40, 30, 20, 10, 5];
   const unchanged = JSON.stringify(powers);
@@ -93,7 +134,7 @@ function pureChecks() {
   check(near(TB.targetFor(4, 1, 1000, 0, 1), 1000 * TB.DEFAULTS.d4_depth_ratio_start) && near(TB.targetFor(5, 15, 1000, 0, 1), 1000 * TB.DEFAULTS.d5_depth_ratio_end), 'a unprefixed default ratios built in');
   check(TB.mulFor(1234, 1000) === 1.23 && TB.mulFor(1236, 1000) === 1.24 &&
     TB.mulFor(1000, 1000) === 1 && TB.mulFor(10, 1000) === 1, 'a multiplier round2 and minimum1');
-  check(TB.mulFor(1e9, 1) === 6 && TB.mulFor(1000, 100, { mul_max: 4 }) === 4 &&
+  check(TB.mulFor(1e9, 1) === 24 && TB.mulFor(1000, 100, { mul_max: 4 }) === 4 &&
     TB.mulFor(100, 0) === 1, 'a multiplier default cap6, configured cap, zero ceiling');
   for (const [d, won, losses, expected] of [
     [5, 0, 1, 0.92], [5, 9, 0, 0.92], [5, 10, 1, 1], [5, 11, 0, 1], [5, 12, 1, 1],
@@ -170,7 +211,7 @@ function clientChecks() {
   await sql('CREATE SCHEMA IF NOT EXISTS ' + schema, [], schema); schemaCreated = true;
   execFileSync(process.execPath, [path.join(root, 'server/db/migrate.js')], { env: process.env, stdio: 'pipe' });
   await TUNE.reload({ query: async () => ({ rows: [] }) });
-  const baselineSource = execFileSync('git', ['show', '220b06fe:work/server/handlers/zz_modes.js'], { cwd: root, encoding: 'utf8' });
+  const baselineSource = execFileSync('git', ['show', 'aff9fba6:work/server/handlers/zz_modes.js'], { cwd: root, encoding: 'utf8' });
   const baseline = pinnedModule(baselineSource);
   const compile = Module.prototype._compile;
   if (process.env.J234B_BASELINE) {
@@ -192,6 +233,7 @@ function clientChecks() {
   }));
   client = await WSC.connect(PORT);
 
+  await qualityCapChecks(baseline);
   roster(true);
   const smallCfg = { ...TB.DEFAULTS, d4_depth_ratio_start: 0, d4_depth_ratio_end: 0,
     d5_depth_ratio_start: 0, d5_depth_ratio_end: 0 };
@@ -200,7 +242,7 @@ function clientChecks() {
     await fresh(d); seed(d, 15);
     const old = lineups(baseline.NinjaFightInfo([])), current = lineups(await ask('NinjaFightInfo'));
     check(JSON.stringify(current) === JSON.stringify(old) && current.every(w => w.npc_mul === 1),
-      'e large legacy above ceiling, zero new ratio: all15 equal pinned220b06fe d' + d);
+      'e large legacy above ceiling, zero new ratio: all15 equal pinnedaff9fba6 d' + d);
   }
   check(TB.mulFor(TB.newTarget(4, 1, 2000, 1, { d4_depth_ratio_start: 1 }), 1000) === 2,
     'e only newTarget above ceiling produces newTarget/ceiling');
@@ -210,8 +252,8 @@ function clientChecks() {
     await fresh(d); seed(d, 15);
     const current = await ask('NinjaFightInfo');
     check(current.fightWaves.some((w) => Number(w.npc_mul) > 1) &&
-      current.fightWaves.every((w) => Number.isFinite(w.npc_mul) && w.npc_mul >= 1 && w.npc_mul <= 6),
-      'b strong depth roster d' + d + ': numeric npc_mul >1, all waves within1..6');
+      current.fightWaves.every((w) => Number.isFinite(w.npc_mul) && w.npc_mul >= 1 && w.npc_mul <= 24),
+      'b strong depth roster d' + d + ': numeric npc_mul >1, all waves within1..24');
     if (d === 5) check(current.fightWaves[14].npc_mul > 1, 'b d5 high wave exceeds legal NPC stat ceiling');
   }
   for (const strong of [false, true]) {
@@ -220,7 +262,7 @@ function clientChecks() {
       await fresh(d); seed(d, 15);
       const old = lineups(baseline.NinjaFightInfo([])), current = lineups(await ask('NinjaFightInfo'));
       if (d <= 3) {
-        check(JSON.stringify(current) === JSON.stringify(old), 'b ' + (strong ? 'strong' : 'weak') + ' roster d' + d + ': all15 wave lineups equal pinned220b06fe');
+        check(JSON.stringify(current) === JSON.stringify(old), 'b ' + (strong ? 'strong' : 'weak') + ' roster d' + d + ': all15 wave lineups equal pinnedaff9fba6');
       } else if (d === 4) {
         // J235: sàn d4 (+d4_lv 40) lớn hơn sàn d5 (+d5_lv 10) nên bị kẹp theo d5 ⇒ không còn so với pinned d4 cũ.
         // Luật mới: Địa Ngục không khó hơn Ác Mộng cùng đợt, nên d4 ≤ d5 ở mọi đợt (kể cả dàn yếu).
@@ -228,11 +270,11 @@ function clientChecks() {
         check(current.every((w, i) => w.npc_lv <= d5cur[i].npc_lv && w.npc_quality <= d5cur[i].npc_quality && w.npc_mul <= d5cur[i].npc_mul + 1e-9),
           'J235 weak roster d4: all15 (lv,quality,npc_mul) <= d5 (replaces old +d4_lv floor expectation)');
       } else {
-        // The floor is the actual capped master lineup; only new depth target may add a multiplier.
-        const power = (w) => w.npc.split(',').reduce((sum, id) => sum + S.heroPower(S.npcHeroQ(Number(id), w.npc_lv, w.npc_quality)), 0) * w.npc_mul;
-        check(current.every((w, i) => w.npc === old[i].npc && w.npc_lv >= old[i].npc_lv &&
-          w.npc_quality >= old[i].npc_quality && power(w) >= power(old[i])),
-        'b weak roster d' + d + ': all15 lv/quality and scaled NPC power >= pinned220b06fe baseline');
+        // J238 caps replace the former uncapped legacy floors, including the boss common-quality minimum.
+        const myQ = Math.max(...Object.values(S.heroes).map((h) => h.quality));
+        check(current.every((w, i) => w.npc === old[i].npc && legalLineup(w) && w.npc_lv <= S.attr.team_lv + 10 &&
+          w.npc_quality <= Math.max(myQ + 2, ...w.npc.split(',').map((id) => Math.min(...S.heroQualities[id])))),
+          'J238 weak roster d5: all15 obey level/quality caps within common legal range');
       }
     }
   }

@@ -35,6 +35,12 @@ function lineup(handlers,d,w) {
       const floorQ5=Math.max(lowQ,Math.min(topQ,Math.max(1,myQ+(row?Number(row.quality_change)||0:0)+TUNE.get('ninja_hard.d5_q'))));
       units.floorLv=Math.min(units.floorLv,floorLv5); units.floorQ=Math.min(units.floorQ,floorQ5);
     }
+    if(d===4||d===5){
+      const myQ=Math.max(1,...Object.values(S.heroes).map(h=>Number(h.quality)||1));
+      units.qCap=Math.max(lowQ,Math.min(topQ,myQ+TUNE.get('ninja_hard.q_over_max')));
+      units.lvCap=Math.max(1,Math.min(270,(Number(S.attr.team_lv)||1)+TUNE.get('ninja_hard.lv_over_max')));
+      units.floorQ=Math.min(units.floorQ,units.qCap); units.floorLv=Math.min(units.floorLv,units.lvCap);
+    }
     return units;
   } finally { S.misc.ninja=keep; }
 }
@@ -60,17 +66,17 @@ function endState(ctx) {
 }
 function targetLineup(original,target,tuning,newTarget=target) {
   const ids=original.map(r=>r.hero_id);
-  const topQ=Math.min(...ids.map(id=>Math.max(...S.heroQualities[id])));
-  const lowQ=original.floorQ,floorLv=original.floorLv;
+  const topQ=original.qCap;
+  const lowQ=original.floorQ,floorLv=original.floorLv,lvCap=original.lvCap;
   const power=def=>def.reduce((p,h)=>p+S.heroPower(h),0);
   let best=null;
   for(let q=lowQ;q<=topQ;q++) {
-    let a=Math.min(270,floorLv),b=270;
+    let a=floorLv,b=lvCap;
     while(a<=b){const lv=(a+b)>>1,def=ids.map(id=>S.npcHeroQ(id,lv,q)),p=power(def);
       if(p>=target){if(!best||p<best.p)best={def,p};b=lv-1;}else a=lv+1;}
   }
-  if(!best){const def=ids.map(id=>S.npcHeroQ(id,270,topQ));best={def,p:power(def)};}
-  const ceiling=power(ids.map(id=>S.npcHeroQ(id,270,topQ)));
+  if(!best){const def=ids.map(id=>S.npcHeroQ(id,lvCap,topQ));best={def,p:power(def)};}
+  const ceiling=power(ids.map(id=>S.npcHeroQ(id,lvCap,topQ)));
   return {def:best.def,mul:TB.mulFor(newTarget,ceiling,tuning)};
 }
 function fullrun(ctx,me,enemies,muls,seed,fixed,grow=1) {
@@ -100,7 +106,7 @@ function fullrun(ctx,me,enemies,muls,seed,fixed,grow=1) {
   return {passed,firstSwap,firstRetry:attempts.findIndex(n=>n>1)+1,attempts,capped,...daily};
 }
 async function main(){
-  if(process.argv.includes('--help')){console.log('--top N (per group, 0=all) --only ranks --seeds N (>=3) --pmode display|real --mul "1:1,15:1" --mulfn "1 + (w-1)/14" (w,d,P,base,target) --ratio "start,end" (P-relative target; both d4/d5) --difficult 4|5 --d4ratio s,e --d5ratio s,e --depthn N --depthpmode display|real|0|1 --kup F --kdown F --days N (each phase; default 1) --grow F[,F] (each factor independently starts from baseline final k, N days at scaled player stats/power) --grid --calibrate-grid (54 paired presets: depths 8/12/15, modes display/real, rates .05/.08/.12) --gridlimit N (run only first N presets) --self-check --fixed (diagnostic: initial five only)');return;}
+  if(process.argv.includes('--help')){console.log('--top N (per group, 0=all) --only ranks --seeds N (>=3) --pmode display|real --mul "1:1,15:1" --mulfn "1 + (w-1)/14" (w,d,P,base,target) --ratio "start,end" (P-relative target; both d4/d5) --difficult 4|5 --d4ratio s,e --d5ratio s,e --depthn N --depthpmode display|real|0|1 --mulmax N --kmax N --kup F --kdown F --days N (each phase; default 1) --grow F[,F] (each factor independently starts from baseline final k, N days at scaled player stats/power) --grid --calibrate-grid (54 paired presets: depths 8/12/15, modes display/real, rates .05/.08/.12) --gridlimit N (run only first N presets) --self-check --fixed (diagnostic: initial five only)');return;}
   await TUNE.reload({query:async()=>({rows:[]})});
   const handlers=require(path.join(ROOT,'server/rpc_handlers')).loadHandlers(),ctx=ENGINE.load();
   const seeds=Math.max(3,Number(arg('seeds',3))),top=Number(arg('top',0)),only=String(arg('only','')).split(',').map(Number);
@@ -116,8 +122,12 @@ async function main(){
   if(growths.some(n=>!Number.isFinite(n)||n<=0))throw Error('--grow requires positive factors, optionally comma-separated');
   const depthCfg=Object.fromEntries(Object.keys(TB.DEFAULTS).map(k=>[k,TUNE.get('ninja_hard.'+k)]));
   depthCfg.depth_n=positive('depthn',depthCfg.depth_n,true);
+  depthCfg.mul_max=positive('mulmax',depthCfg.mul_max);
+  depthCfg.k_max=positive('kmax',depthCfg.k_max);
   depthCfg.k_up=positive('kup',depthCfg.k_up);depthCfg.k_down=positive('kdown',depthCfg.k_down);
   if(depthCfg.k_down>=1)throw Error('--kdown must be less than 1');
+  const capOverrides=['mulmax','kmax'].filter(name=>process.argv.includes('--'+name));
+  if(capOverrides.length)await TUNE.reload({query:async()=>({rows:capOverrides.map(name=>({key:'ninja_hard.'+(name==='mulmax'?'mul_max':'k_max'),value:depthCfg[name==='mulmax'?'mul_max':'k_max']}))})});
   const depthMode=arg('depthpmode',null);
   if(depthMode!==null&&!['display','real','0','1'].includes(depthMode))throw Error('--depthpmode requires display|real|0|1');
   const perRatio={};for(const d of [4,5]){const text=arg('d'+d+'ratio',null);if(text!==null){const r=String(text).split(',').map(Number);if(r.length!==2||r.some(x=>!Number.isFinite(x)||x<=0))throw Error('--d'+d+'ratio requires two positive finite endpoints');perRatio[d]=r;}}
@@ -171,15 +181,17 @@ async function main(){
             const cacheKey=[s,phase.grow,k].join(':');
             let r=runCache.get(cacheKey);
             if(!r){
-            const selected=enemies.slice();
+            const selected=enemies.slice(),capShort=[];
             const ms=base.map((b,i)=>{const w=i+1,t=i/14;
               const legacy5=TUNE.get('ninja_hard.d5_power_start')*Math.pow(TUNE.get('ninja_hard.d5_power_end')/TUNE.get('ninja_hard.d5_power_start'),t);const legacy=d===4?Math.min(legacyP*(TUNE.get('ninja_hard.d4_ratio_start')+(TUNE.get('ninja_hard.d4_ratio_end')-TUNE.get('ninja_hard.d4_ratio_start'))*t),legacy5):legacy5; // J235: d4 ≤ d5 cùng đợt
               const newTarget=TB.newTarget(d,w,power,k,tuning),target=Math.max(legacy,newTarget);
               const picked=targetLineup(enemies[i],target,tuning,newTarget);selected[i]=picked.def;
+              const pickedPower=picked.def.reduce((p,h)=>p+S.heroPower(h),0);
+              if(picked.mul>=tuning.mul_max&&pickedPower*picked.mul<target)capShort.push(w);
               const factor=picked.mul*mul(w);
               if(process.argv.includes('--self-check')&&!ratio&&phase.name==='baseline'&&day===1&&s===0&&depthMode===null&&!process.argv.includes('--depthn')){
-                const ids=enemies[i].map(h=>h.hero_id),q=Math.min(...ids.map(id=>Math.max(...S.heroQualities[id])));
-                const ceiling=ids.reduce((p,id)=>p+S.heroPower(S.npcHeroQ(id,270,q)),0);
+                const ids=enemies[i].map(h=>h.hero_id),q=enemies[i].qCap,lv=enemies[i].lvCap;
+                const ceiling=ids.reduce((p,id)=>p+S.heroPower(S.npcHeroQ(id,lv,q)),0);
                 if(TB.mulFor(newTarget,ceiling,tuning)!==(enemies[i].npcMul||1)||picked.def.some((h,j)=>h.lv!==enemies[i][j].lv||h.quality!==enemies[i][j].quality))throw Error('self-check lineup/multiplier differs from live handler d'+d+' wave'+w);
                  if(w===15)console.log('SELF_CHECK PASS live handler lineup/multiplier d'+d+' all15 waves');
               }
@@ -187,6 +199,8 @@ async function main(){
             const combatKey=JSON.stringify([s,phase.grow,selected.map(team=>team.map(h=>[h.hero_id,h.lv,h.quality])),ms]);
             r=combatCache.get(combatKey);
             if(!r){r=fullrun(ctx,me,selected,ms,1000+s*7919,process.argv.includes('--fixed'),phase.grow);combatCache.set(combatKey,r);}
+            r={...r,myQ:Math.max(1,...Object.values(me.state.heroes).map(h=>Number(h.quality)||1)),teamLv:Number(S.attr.team_lv)||1,
+              npcQMax:Math.max(...selected.flat().map(h=>h.quality)),npcLvMax:Math.max(...selected.flat().map(h=>h.lv)),npcMulMax:Math.max(...ms),capShort};
             runCache.set(cacheKey,r);
             }
             ks[s]=TB.nextK(d,k,r,tuning);
@@ -196,7 +210,7 @@ async function main(){
           const passed=median(runs.map(r=>r.passed)),representative=runs.find(r=>r.passed===passed);
           console.log('| '+[cfg.key,mode,me.label,g,me.power*phase.grow,grownRealP,d,passed,median(runs.map(r=>r.firstSwap||16)),representative.attempts.join(','),Math.min(...runs.map(r=>r.passed))+'-'+Math.max(...runs.map(r=>r.passed)),runs.some(r=>r.capped),median(runs.map(r=>r.firstRetry||16)),phase.name,day,median(ks),ks.join(',')].join(' | ')+' |');
           if(day===days&&phase.name==='baseline')baselineKs=ks.slice();
-          if(day===days)console.log('FINAL '+JSON.stringify({cfg:cfg.key,mode,player:me.label,d,phase:phase.name,days,grow:phase.grow,passed,swap:median(runs.map(r=>r.firstSwap||16)),passRange:[Math.min(...runs.map(r=>r.passed)),Math.max(...runs.map(r=>r.passed))],kPerSeed:ks.slice(),kMedian:median(ks)}));
+          if(day===1||day===days)console.log('FINAL '+JSON.stringify({cfg:cfg.key,mode,player:me.label,group:g,d,phase:phase.name,day,days,grow:phase.grow,passed,swap:median(runs.map(r=>r.firstSwap||16)),passRange:[Math.min(...runs.map(r=>r.passed)),Math.max(...runs.map(r=>r.passed))],kPerSeed:ks.slice(),kMedian:median(ks),mulMax:tuning.mul_max,kMax:tuning.k_max,myQ:runs[0].myQ,teamLv:runs[0].teamLv,npcQMax:Math.max(...runs.map(r=>r.npcQMax)),npcLvMax:Math.max(...runs.map(r=>r.npcLvMax)),npcMulMax:Math.max(...runs.map(r=>r.npcMulMax)),capShort:[...new Set(runs.flatMap(r=>r.capShort))]}));
         }
       }
     }

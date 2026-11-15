@@ -510,3 +510,26 @@ Tạm chọn để tiếp tục đo: `depth_n=12`, `depth_pmode=0` (display), d4
 - `node work/tools/tests/t234b_tb_depth.js` và các regression còn lại: chưa chạy.
 
 Chưa làm / nghi ngờ: lưới đủ nhóm, kiểm sàn master toàn bộ nhóm MỚI, regression danh sách yêu cầu, và chọn bộ thỏa mục tiêu. Click UI không áp dụng cho simulator CLI.
+
+## §J238 — trần phẩm và cấp địch d4/d5 (người dùng 15/11)
+
+Địa Ngục và Ác Mộng dùng `qCap = max(lowQ, min(topQ, myQ + ninja_hard.q_over_max))` và `lvCap = max(1, min(270, teamLv + ninja_hard.lv_over_max))`. `myQ` là phẩm cao nhất trong toàn bộ ninja sở hữu; `teamLv` là cấp đội. Hai tunable mới mặc định **2 bậc phẩm / 10 cấp**, miền chỉnh lần lượt **0–10 / 0–300**. Ví dụ phẩm 7, cấp đội 54 ⇒ địch tối đa phẩm 9, cấp 64 (trong dải phẩm hợp lệ).
+
+Sàn cấp/phẩm cũ được kẹp xuống hai trần trước khi tìm phương án vượt mục tiêu ít nhất. Không đạt mục tiêu thì dùng `{lvCap, qCap}`; hệ số `npc_mul = TB.mulFor(newTarget, npcTeamPower(heroes, lvCap, qCap), cfg)` chỉ bù mục tiêu độ sâu mới, không bù legacy (J234d), dùng `mul_max=24` (đo J238, xem bảng cuối §J238). Boss đợt 15 d5 dùng cùng trần và dải phẩm chung của cả năm con (J167). d1–d3 giữ nguyên.
+
+`real_tb_run.js` dùng cùng sàn/trần và đối chiếu toàn bộ 15 đợt với handler qua `--self-check`. Log SEED ghi `myQ/teamLv`, `npcQMax/npcLvMax/npcMulMax` và `capShort` (đợt đã nhân tối đa nhưng lực chiến còn dưới mục tiêu); không tự nâng `mul_max`. Kết quả một lượt đo bộ A và các kỳ vọng test cũ xung đột trần mới được ghi tại `work/tools/reports/T238.md`.
+
+### Đo mul_max 6 / 12 / 24 (J238, 15/11; log /tmp/j244_mm{6,12,24}.log)
+Số đợt qua /15 (ngày1 / ngày7 / grow1.5 ngày1→ngày7). Phẩm/cấp địch lớn nhất so với ta: P1 q9/lv70 so myQ7/teamLv60; P2 q9/lv65 so 7/55; P3 q9/lv64 so 7/54. `npcMulMax` = hệ số nhân lớn nhất. `short` = có đợt hụt mục tiêu (capShort).
+
+| NV | d | mul_max 6 | mul_max 12 | mul_max 24 (npcMulMax) |
+|---|---|---|---|---|
+| P1 | d4 | 15/15/15→15, hụt nhiều đợt | 15/15/15→15, hụt 6–8 đợt ở grow | 15/15/15→15, không hụt (mul 5.7/9.0/14.6) |
+| P1 | d5 | 14/14/15→15, hụt 8–15 đợt | 14/12/14→14, hụt 6–15 | 14/12/10→11, không hụt (mul 8.5/13.5/20.3) |
+| P2 | d4 | 15/15/15→15, hụt từ grow | 15/15/13→15 | 15/15/13→15 (mul 3.7/5.5/8.2) |
+| P2 | d5 | 13/12/14→12, hụt grow | 13/12/12→12, không hụt | 13/12/12→12 (mul 5.6/6.1/9.1) |
+| P3 | d4 | 15/15/15 | 15 (ngày1) | 15/15/15 (mul 2.2/3.4/5.6) |
+| P3 | d5 | chưa có trong 3 log mm; lượt đo trước: 14 ngày7, grow 14–15 | - | - |
+| P6,P7,P8,P11 và còn lại | | chưa đo | chưa đo | chưa đo |
+
+Kết luận: mul_max 6 làm địch hụt mục tiêu (kết quả "qua nhiều" là do địch yếu hơn mục tiêu, không đáng tin); 12 vẫn hụt ở người mạnh nhất; 24 không hụt, người mạnh nhất cần ~9–20×. Chọn `ninja_hard.mul_max = 24` (trần phẩm q_over_max=2, cấp lv_over_max=10, k_max=3 giữ nguyên). P1 d5 grow1.5 còn 10–11 đợt = chênh lực chiến thật, không phải do trần. Việc theo dõi sau deploy: đo ngày 7 cho P6/P7/P8/P11 bằng bản sao VPS mới.

@@ -185,6 +185,9 @@ const DEFS = {
     desc: "Độ khó 5 đợt 15: mốc cố định lực chiến đội địch; các đợt ở giữa nội suy HÌNH HỌC từ d5_power_start tới mốc này.",
     src: "zz_modes.js ninjaD5Target (MAX_WAVE=15); docs/game_spec/tranh_ba.md §J201", warn: "",
   },
+  // J238 — người dùng 15/11: trần phẩm/cấp riêng cho d4/d5.
+  "ninja_hard.q_over_max": { def: 2, min: 0, max: 10, unit: "bậc phẩm", desc: "Phẩm địch d4/d5 tối đa hơn phẩm ninja cao nhất của người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Vẫn kẹp trong dải phẩm chung của đội địch." },
+  "ninja_hard.lv_over_max": { def: 10, min: 0, max: 300, unit: "cấp", desc: "Cấp địch d4/d5 tối đa hơn cấp đội người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Giữ trần cấp ninja toàn cục." },
   // J234b — luật người dùng chốt 15/11: độ sâu dàn + tự cân từng lượt.
   "ninja_hard.depth_n": { def: 12, min: 1, max: 100, unit: "ninja", desc: "Số ninja mạnh nhất tính độ sâu đội hình.", src: "tb_difficulty.depthPower; người dùng 15/11", warn: "" },
   "ninja_hard.depth_pmode": { def: 0, min: 0, max: 1, unit: "chế độ", desc: "0: lực chiến hiển thị; 1: state.heroPower chỉ số thật.", src: "zz_modes.playerNinjaPower; người dùng 15/11", warn: "" },
@@ -192,7 +195,7 @@ const DEFS = {
   "ninja_hard.d4_depth_ratio_end": { def: 0.2, min: 0, max: 10, step: 0.01, unit: "lần độ sâu", desc: "Địa Ngục: hệ số độ sâu đợt 15.", src: "tb_difficulty.targetFor; người dùng 15/11", warn: "" },
   "ninja_hard.d5_depth_ratio_start": { def: 0.15, min: 0, max: 10, step: 0.01, unit: "lần độ sâu", desc: "Ác Mộng: hệ số độ sâu đợt 1.", src: "tb_difficulty.targetFor; người dùng 15/11", warn: "Giữ sàn mục tiêu cũ." },
   "ninja_hard.d5_depth_ratio_end": { def: 0.3, min: 0, max: 10, step: 0.01, unit: "lần độ sâu", desc: "Ác Mộng: hệ số độ sâu đợt 15.", src: "tb_difficulty.targetFor; người dùng 15/11", warn: "" },
-  "ninja_hard.mul_max": { def: 6, min: 1, max: 100, step: 0.01, unit: "lần", desc: "Trần nhân chỉ số địch sau trần cấp/phẩm.", src: "tb_difficulty.mulFor; người dùng 15/11", warn: "" },
+  "ninja_hard.mul_max": { def: 24, min: 1, max: 100, step: 0.01, unit: "lần", desc: "Trần hệ số nhân chỉ số ẩn của địch, bù phần thiếu do trần cấp/phẩm; người mạnh nhất cần ~9–20×.", src: "tb_difficulty.mulFor; J238 đo mul_max 6/12/24", warn: "Quá thấp thì địch hụt mục tiêu độ sâu (capShort); đo J238: 6 hụt hầu hết đợt." },
   "ninja_hard.k_min": { def: 0.7, min: 0.01, max: 1, step: 0.01, unit: "lần", desc: "Sàn k tự cân d4/d5.", src: "tb_difficulty.nextK; người dùng 15/11", warn: "" },
   "ninja_hard.k_max": { def: 3, min: 1, max: 100, step: 0.01, unit: "lần", desc: "Trần k tự cân d4/d5.", src: "tb_difficulty.nextK; người dùng 15/11", warn: "" },
   "ninja_hard.k_up": { def: 0.08, min: 0, max: 1, step: 0.01, unit: "tỷ lệ", desc: "Tỷ lệ tăng k sau lượt thắng đạt mục tiêu.", src: "tb_difficulty.nextK; người dùng 15/11", warn: "" },
