@@ -866,6 +866,21 @@ pools[52003] = (pools[52003] || []).concat([
   { box_id: 52003, type: 13, item_id: 130201, amount: 1, weight: 100 },
   { box_id: 52003, type: 13, item_id: 160201, amount: 1, weight: 100 },
 ]);
+// 11/11+15/11: rương Nhẫn cụ huyền thoại (52003) cũng ra đồ XANH DƯƠNG (quality 3), tỉ lệ xanh : tím
+// GIỐNG rương cao cấp 52002 (người dùng yêu cầu 15/11); các dòng tím cũ của 52003 giữ nguyên (vẫn mở ra
+// tím, mở 10 vẫn có thể được 6 món tím). Dòng xanh = dòng quality 3 của 52002, nhân hệ số để
+// tổng_xanh/tổng_tím(52003) = tổng_xanh/tổng_tím(52002).
+(function addBlueTo52003() {
+  const q = {};
+  for (const r of CONFIG.ninja_tool || []) q[r.id] = Number(r.quality);
+  const src = pools[52002] || [];
+  const blue = src.filter((r) => q[r.item_id] === 3);
+  const purple52002 = src.filter((r) => q[r.item_id] === 4).reduce((a, r) => a + (r.weight || 0), 0);
+  const purple52003 = (pools[52003] || []).reduce((a, r) => a + (r.weight || 0), 0);
+  if (!blue.length || !purple52002) return;
+  const k = purple52003 / purple52002;
+  pools[52003] = pools[52003].concat(blue.map((r) => ({ box_id: 52003, type: r.type, item_id: r.item_id, amount: r.amount || 1, weight: Math.max(1, Math.round((r.weight || 0) * k)) })));
+})();
 function drawFrom(boxId) {
   const pool = pools[boxId] || [];
   if (!pool.length) return null;

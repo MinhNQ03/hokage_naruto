@@ -324,7 +324,9 @@ function saveBoard(serverId, l) {
 }
 function teamRecs(ids, secrets) {
   // #163: đội này dựng từ `S.heroes` = state đang chạy ⇒ duyên của CHÍNH chủ state đó.
-  return SNAP.snapshotTeam(ids.map((id) => S.heroes[id]).filter(Boolean), secrets || null, S.getState());
+  // Bí kíp/ngọc đang khảm nằm ở S.misc.secrets (không phải trên bản ghi ninja): thiếu thì chiến lực thẻ thủ
+  // thiếu phần bí kíp (118k ở client, 96k ở BXH).
+  return SNAP.snapshotTeam(ids.map((id) => S.heroes[id]).filter(Boolean), secrets || (S.misc && S.misc.secrets) || [], S.getState());
 }
 const powerOf = (recs) => (recs || []).reduce((sum, h) => sum + SNAP.power(h), 0);
 function iconOf(ids) { return Number((ids || [])[0]) || 10010; }

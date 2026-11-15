@@ -130,7 +130,7 @@ function sortObj(o) { const r = {}; for (const k of Object.keys(o).sort((a, b) =
     const c10 = await use(A, RUNG5, 10, "(c) 10 rương 11030");
     const qc = c10.items.map((x) => QUAL[Number(x.item_id)] || 0);
     check("(c) 10 rương 11030: 10 món, không lỗi", !c10.error && c10.items.length === 10, c10.error ? JSON.stringify(c10.error) : "=" + c10.items.length);
-    check("(c) 10 rương 11030: toàn q4", qc.length > 0 && qc.every((q) => q === 4), JSON.stringify(qc));
+    check("(c) 10 rương 11030: chỉ q3/q4 (15/11: có xanh dương)", qc.length > 0 && qc.every((q) => q === 3 || q === 4), JSON.stringify(qc));
     out5.push(...c10.items);
     for (let i = 0; i < 30; i++) {
       const r = await A.ask("UseItem", [RUNG5, 0, 10]);
@@ -140,7 +140,7 @@ function sortObj(o) { const r = {}; for (const k of Object.keys(o).sort((a, b) =
     const seen = new Set(out5.map((x) => Number(x.item_id)));
     check("(c) 300 lượt 11030 ra 130201", seen.has(130201), "seen=" + seen.size + " ids");
     check("(c) 300 lượt 11030 ra 160201", seen.has(160201), "seen=" + seen.size + " ids");
-    check("(c) 11030 toàn q4 trên 310 món", out5.every((x) => (QUAL[Number(x.item_id)] || 0) === 4), "q=" + JSON.stringify([...new Set(out5.map((x) => QUAL[Number(x.item_id)] || 0))]));
+    check("(c) 11030 trên 310 món: có cả q3 lẫn q4, không q khác", out5.some((x) => QUAL[Number(x.item_id)] === 3) && out5.some((x) => QUAL[Number(x.item_id)] === 4) && out5.every((x) => [3, 4].includes(QUAL[Number(x.item_id)])), "q=" + JSON.stringify([...new Set(out5.map((x) => QUAL[Number(x.item_id)] || 0))]));
   } catch (e) {
     check("không có ngoại lệ khi chạy", false, String((e && e.message) || e));
   } finally {
