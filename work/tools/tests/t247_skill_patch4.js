@@ -101,5 +101,68 @@ function start(atk, def, forceSkill) {
   const r3 = start([10100, 10130], [10480, 10020], force('defenceGroup'));
   check(r3[0].every((x) => near(x[1], 0.75)) && near(r3[1][1][1], 1), '(b) Hanzo bên địch ⇒ áp lên đội mình (đối xứng)');
 }
+// (c) Konoha Senpuu: choáng đủ 5 địch (thường 3s / + 4s) và không thể bị ngắt chiêu. Chạy trận thật từng nhịp (onProcess).
+function senpuu(skillId, defIds, interrupt) {
+  const bm = ENG.buildBm([rec(10070)], defIds.map((i) => rec(i)));
+  ectx.set('__bm', bm);
+  return ectx.run(`(function(){
+    var bm = __bm, m = BattleManager.shared(); m.init(); m.beginWithModle(bm, true, 247);
+    var lee = bm.attackGroup[0], gen = BattleActionGenerater.instance();
+    var sk = new Skill(Config.skill[${skillId}]); sk.setLevel(11); lee.hero._skills[4] = sk; m.ai.autoFight(true);
+    var launched = false, i, hp0 = bm.defenceGroup.map(function(u){ return u.getHp(); });
+    for (i = 0; i < 3000 && !launched; i++) {
+      m.onProcess();
+      bm.defenceGroup.forEach(function(u){ u.actions.forEach(function(a){ if (a.actor === lee && a.skill.config.id == ${skillId}) launched = true; }); });
+    }
+    var T = m.battleTime(), interrupted = false;
+    if (${interrupt ? 'true' : 'false'}) {
+      // địch tung choáng thật (Hanzo 30481, effect 2 = STUN) lên Lee đúng lúc Lee đang tung chiêu, rồi đẩy/gián đoạn trực tiếp
+      var foe = bm.defenceGroup[0], hz = new Skill(Config.skill[30481]); hz.setLevel(11);
+      var a = new BattleAction(); a.actor = foe; a.target = lee; a.skill = hz; gen.countSkillEffectByAction(a, 2, bm, T);
+      gen.breakCast(bm, lee, T, null); interrupted = true;
+    }
+    // chỉ tính đòn thứ 2 (dam_times 2) còn CHƯA nổ lúc bị ngắt: đó mới là phần có thể bị huỷ
+    var st = bm.defenceGroup.map(function(){ return null; }), pend = 0;
+    bm.defenceGroup.forEach(function(u){ u.actions.forEach(function(x){ if (x.actor === lee && x.skill.config.id == ${skillId} && x.skill.effects[1].startCountPoint > T) pend++; }); });
+    for (var k = 0; k < 120; k++) {
+      m.onProcess();
+      bm.defenceGroup.forEach(function(u, ix){ u.actions.forEach(function(x){ if (x.actor === lee && x.skill.config.id == ${skillId} && x.skill.effects[1].startCountPoint > T) {
+        var e = x.skill.effects[1]; if (e.doEffStarted && e.buffStatus == 5 && st[ix] === null) st[ix] = e.removePoint - e.startCountPoint; } }); });
+    }
+    return { launched: launched, interrupted: interrupted, pend: pend, stun: st, lostHp: bm.defenceGroup.map(function(u, ix){ return u.getHp() < hp0[ix]; }) };
+  })()`);
+}
+{
+  const five = [10020, 10020, 10020, 10020, 10020];
+  for (const [id, sec] of [[20072, 3000], [30072, 4000]]) {
+    const r = senpuu(id, five, true);
+    check(r.launched && r.interrupted && r.pend === 5 && r.stun.every((x) => x === sec) && r.lostHp.every(Boolean),
+      `(c) ${id}: bị choáng+ngắt giữa chiêu vẫn hoàn thành, đủ 5 địch choáng đúng ${sec / 1000}s và trúng đòn ${J(r.stun)}`);
+  }
+  // đối chứng âm: cùng kịch bản nhưng skill KHÔNG thuộc danh sách (Rasengan Naruto 30026 đặt vào ô Lee) ⇒ bị ngắt, không có hiệu ứng
+  const neg = ectx.run(`(function(){ return Config.skill[30026] ? 1 : 0; })()`);
+  if (neg) {
+    const bm = ENG.buildBm([rec(10070)], five.map((i) => rec(i)));
+    ectx.set('__bm', bm);
+    const r = ectx.run(`(function(){
+      var bm = __bm, m = BattleManager.shared(); m.init(); m.beginWithModle(bm, true, 247);
+      var lee = bm.attackGroup[0], gen = BattleActionGenerater.instance();
+      var sk = new Skill(Config.skill[30072]); sk.setLevel(11);
+      var cfgId = sk.config.id; var saved = Config.skill[30072];
+      saved.id = 99072; var sk2 = new Skill(saved); sk2.setLevel(11);
+      lee.hero._skills[4] = sk2; m.ai.autoFight(true);
+      var launched = false, hp0 = bm.defenceGroup.map(function(u){ return u.getHp(); });
+      for (var i = 0; i < 3000 && !launched; i++) { m.onProcess();
+        bm.defenceGroup.forEach(function(u){ u.actions.forEach(function(a){ if (a.actor === lee && a.skill.config.id == 99072) launched = true; }); }); }
+      var T = m.battleTime(), before = 0;
+      bm.defenceGroup.forEach(function(u){ u.actions.forEach(function(a){ if (a.actor === lee && a.skill.config.id == 99072 && a.skill.effects[1].startCountPoint > T) before++; }); });
+      gen.breakCast(bm, lee, T, null);
+      var pending = 0; bm.defenceGroup.forEach(function(u){ u.actions.forEach(function(a){ if (a.actor === lee && a.skill.config.id == 99072 && a.skill.effects[1].startCountPoint > T) pending++; }); });
+      saved.id = 30072;
+      return { launched: launched, before: before, pending: pending };
+    })()`);
+    check(r.launched && r.before === 5 && r.pending === 0, '(c) đối chứng âm: cùng chiêu nhưng id ngoài danh sách bị ngắt ⇒ 5 đòn chờ bị huỷ hết ' + J(r));
+  }
+}
 console.log(`RESULT ${pass} pass, ${fail} fail`);
 process.exitCode = fail ? 1 : 0;

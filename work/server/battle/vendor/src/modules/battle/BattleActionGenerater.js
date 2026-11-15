@@ -4441,6 +4441,12 @@ var BattleActionGenerater = cc.Class.extend({
                         continue;
                     }
 
+                    // J247(c): Konoha Senpuu (Rock Lee) 20072/30072 không thể bị ngắt chiêu — choáng/đẩy/gián đoạn không huỷ đòn đã tung
+                    if (skill.config.id == 20072 || skill.config.id == 30072)
+                    {
+                        continue;
+                    }
+
                     var rmthisact = false;
                     for (var k = 0; k < skill.effects.length; k++)
                     {

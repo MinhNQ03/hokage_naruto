@@ -272,14 +272,16 @@
       "intro2": "Gây 300% sát thương chakra lên toàn bộ địch. Giảm 5% thủ vật lý và 5% thủ chakra của mục tiêu (cộng dồn đến hết trận, tối đa 10 lần)."
     },
     "20072": {
+      "target_range": 2000,
       "var_2_effect": 5,
       "time": 3000,
-      "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Cập nhật: choáng cả 5 tướng địch, không thể bị ngắt chiêu ."
+      "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Cập nhật: choáng cả 5 tướng địch, không thể bị ngắt chiêu."
     },
     "30072": {
+      "target_range": 2000,
       "var_2_effect": 5,
       "time": 4000,
-      "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Cập nhật: choáng cả 5 tướng địch, không thể bị ngắt chiêu ."
+      "intro2": "Tăng ${var_1} sát thương; gây choáng ${time}s cho cả 5 tướng địch. Cập nhật: choáng cả 5 tướng địch, không thể bị ngắt chiêu."
     },
     "30202": {
       "start_rnd": 1
