@@ -1,5 +1,5 @@
 // T172 — (1) UpgradeSkill nhận params[2] = số cấp muốn nâng (thiếu/sai ⇒ 1, kẹp 1..200), lặp từng cấp đủ kiểm
-// (cap, điểm kỹ năng, vàng); dừng ở cấp đầu không đủ. (2) Shop Kage (shop_type 7, 13 = Xu Kage) thêm ô 59:
+// (cap, điểm kỹ năng, vàng); dừng ở cấp đầu không đủ. (2) Shop Kage (shop_type 7, 13 = Xu Kage) thêm ô 159:
 // hồn Hokage II (20460) x4, 400 xu, qua rows_add (box 70077, box_drop 75631), sort 0 ⇒ đứng đầu.
 // Phần (a-f) gọi thẳng handler (như t140_skill_cap), phần (g) qua WebSocket.
 // Chạy: MOCK_PORT=60400 PGDATABASE=ninja_test node work/tools/tests/t172_skill_kage.js
@@ -129,17 +129,17 @@ function skillPart() {
     skillPart();
     await H.prepare();
     await H.startMock();
-    const SHOP_ID = 59, BOX_ID = 70077, DROP_ID = 75631, ITEM = 20460;
+    const SHOP_ID = 159, BOX_ID = 70077, DROP_ID = 75631, ITEM = 20460;
     const shopRow = PATCH.rows_add.shop.find((r) => r.id === SHOP_ID), dropRow = PATCH.rows_add.box_drop.find((r) => r.id === DROP_ID);
-    H.check("g0 bản vá có shop 59 (type 7, 13, 400, sort 0) + box_drop 75631 (20460 x4, type 6)", !!shopRow && !!dropRow && shopRow.shop_type === 7 && shopRow.price_type === 13 && shopRow.price === 400 && shopRow.sort === 0 && dropRow.item_id === ITEM && dropRow.amount === 4 && dropRow.type === 6);
+    H.check("g0 bản vá có shop 159 (type 7, 13, 400, sort 0) + box_drop 75631 (20460 x4, type 6)", !!shopRow && !!dropRow && shopRow.shop_type === 7 && shopRow.price_type === 13 && shopRow.price === 400 && shopRow.sort === 0 && dropRow.item_id === ITEM && dropRow.amount === 4 && dropRow.type === 6);
     const A = await H.playAs(1, "t172a");
     await setXu(A, 500);
     const keys = infoKeys(await H.rpc("ShopInfo", [7, 1], A.ws));
     const sortOf = (k) => { const id = Number(k.split("_")[0]); const row = id === SHOP_ID ? shopRow : { sort: undefined }; return row.sort !== undefined ? row.sort : id; };
     const first = keys.slice().sort((a, b) => sortOf(a) - sortOf(b))[0];
-    H.check("g1 ShopInfo [7,1] có ô 59 và theo khoá sort của client (ShopNinja:98) nó đứng ĐẦU", keys.indexOf(SHOP_ID + "_" + DROP_ID) >= 0 && first === SHOP_ID + "_" + DROP_ID, keys.join(","));
+    H.check("g1 ShopInfo [7,1] có ô 159 và theo khoá sort của client (ShopNinja:98) nó đứng ĐẦU", keys.indexOf(SHOP_ID + "_" + DROP_ID) >= 0 && first === SHOP_ID + "_" + DROP_ID, keys.join(","));
     const old = infoKeys(await H.rpc("ShopInfo", [7], A.ws));
-    H.check("g2 ShopInfo [7] (client cũ) KHÔNG có ô 59, vẫn 6 ô cũ", old.length === 6 && old.indexOf(SHOP_ID + "_" + DROP_ID) < 0, old.join(","));
+    H.check("g2 ShopInfo [7] (client cũ) KHÔNG có ô 159, vẫn 6 ô cũ", old.length === 6 && old.indexOf(SHOP_ID + "_" + DROP_ID) < 0, old.join(","));
     const b0 = itemAmount(await bagOf(A.ws), ITEM);
     const buy = await H.rpc("BuyShopGoods", [SHOP_ID, 7, DROP_ID], A.ws);
     const xu = await xuOf(A.ws), b1 = itemAmount(await bagOf(A.ws), ITEM);

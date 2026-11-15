@@ -29,7 +29,7 @@ const CONF_PATH = path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json
 const PATCH = JSON.parse(fs.readFileSync(path.join(SERVER, "balance_patch.json"), "utf8"));
 const SRV = require(path.join(SERVER, "balance_patch"));
 
-const SHOP_ID = 55, BOX_ID = 70057, DROP_ID = 75627, ITEM = 11030, PRICE = 1500;
+const SHOP_ID = 155, BOX_ID = 70057, DROP_ID = 75627, ITEM = 11030, PRICE = 1500;
 const deep = (o) => JSON.parse(JSON.stringify(o));
 const asList = (v) => (Array.isArray(v) ? v : (v && typeof v === "object" ? Object.values(v).filter((x) => x && typeof x === "object") : []));
 const itemAmount = (bag, id) => bag.filter((x) => Number(x.item_id) === Number(id)).reduce((a, x) => a + (Number(x.amount) || 0), 0);
@@ -100,7 +100,7 @@ async function setPoints(p, points) {
     const addDrop = (PATCH.rows_add || {}).box_drop || [];
     const shopRow = add.find((r) => Number(r.id) === SHOP_ID);
     const dropRow = addDrop.find((r) => Number(r.id) === DROP_ID);
-    H.check("P1 bản vá có shop 55 (type 5, box 70057, price_type 11, giá 1500) + box_drop 75627 (11030 ×1)", !!shopRow && !!dropRow
+    H.check("P1 bản vá có shop 155 (type 5, box 70057, price_type 11, giá 1500) + box_drop 75627 (11030 ×1)", !!shopRow && !!dropRow
       && Number(shopRow.shop_type) === 5 && Number(shopRow.box_id) === BOX_ID && Number(shopRow.price_type) === 11
       && Number(shopRow.price) === PRICE && Number(dropRow.box_id) === BOX_ID && Number(dropRow.type) === 1
       && Number(dropRow.item_id) === ITEM && Number(dropRow.amount) === 1, JSON.stringify(shopRow));
@@ -108,7 +108,7 @@ async function setPoints(p, points) {
     // id CHƯA dùng trong config thô ⇒ thêm hàng không đè hàng cũ (master: shop id tới 54).
     const rawShopIds = new Set(raw.shop.map((r) => Number(r.id)));
     const rawDropIds = new Set(raw.box_drop.map((r) => Number(r.id)));
-    H.check("P2 id 55 / 75627 chưa có trong ConfigData.json (không đè hàng cũ)", !rawShopIds.has(SHOP_ID) && !rawDropIds.has(DROP_ID),
+    H.check("P2 id 155 / 75627 chưa có trong ConfigData.json (không đè hàng cũ)", !rawShopIds.has(SHOP_ID) && !rawDropIds.has(DROP_ID),
       "shop id max " + Math.max(...rawShopIds) + ", box_drop id dùng rồi? " + rawDropIds.has(DROP_ID));
 
     const cl = clientApply();
@@ -134,16 +134,16 @@ async function setPoints(p, points) {
       keep(dClient) && keep(dServer) && pick(dClient) === pick(dServer) && cl2.logs.some((l) => l.includes("shop 25")),
       cl2.logs.join(" | "));
 
-    // ================= (A) 2000 điểm: mua ô 55 =================
+    // ================= (A) 2000 điểm: mua ô 155 =================
     const A = await H.playAs(1, "t169a");
     await setPoints(A, 2000);
     const keysA = infoKeys(await H.rpc("ShopInfo", [5, 1], A.ws));
     const oldKeys = [25, 26, 27, 28, 29, 30].map((id) => keysA.find((k) => Number(k.split("_")[0]) === id));
-    H.check("A1 ShopInfo [5,1] có 7 ô: 6 ô cũ 25-30 + ô 55", keysA.length === 7 && keysA.indexOf(SHOP_ID + "_" + DROP_ID) >= 0 && oldKeys.every(Boolean),
+    H.check("A1 ShopInfo [5,1] có 7 ô: 6 ô cũ 25-30 + ô 155", keysA.length === 7 && keysA.indexOf(SHOP_ID + "_" + DROP_ID) >= 0 && oldKeys.every(Boolean),
       keysA.join(","));
-    // Client cũ (không có cờ 1) chỉ nhận 6 ô cũ — không được thấy ô 55 (tránh TypeError ShopItem.js:26-27)
+    // Client cũ (không có cờ 1) chỉ nhận 6 ô cũ — không được thấy ô 155 (tránh TypeError ShopItem.js:26-27)
     const keysOld = infoKeys(await H.rpc("ShopInfo", [5], A.ws));
-    H.check("A2 ShopInfo [5] (client cũ) đúng 6 ô 25-30, KHÔNG có ô 55", keysOld.length === 6 && keysOld.indexOf(SHOP_ID + "_" + DROP_ID) < 0 && [25, 26, 27, 28, 29, 30].every((id) => keysOld.some((k) => Number(k.split("_")[0]) === id)),
+    H.check("A2 ShopInfo [5] (client cũ) đúng 6 ô 25-30, KHÔNG có ô 155", keysOld.length === 6 && keysOld.indexOf(SHOP_ID + "_" + DROP_ID) < 0 && [25, 26, 27, 28, 29, 30].every((id) => keysOld.some((k) => Number(k.split("_")[0]) === id)),
       keysOld.join(","));
 
     const bagA0 = itemAmount(await bagOf(A.ws), ITEM);
@@ -168,9 +168,9 @@ async function setPoints(p, points) {
     const drop25 = Number(String(k25).split("_")[1]);
     const b1 = await H.rpc("BuyShopGoods", [25, 5, drop25], B.ws);
     const b2 = await H.rpc("BuyShopGoods", [25, 5, drop25], B.ws);
-    H.check("B1 ô cũ 25 vẫn mua được: 1 lần OK trừ 1000, lần 2 lỗi 'đã mua' CÙNG mã lỗi ô 55",
+    H.check("B1 ô cũ 25 vẫn mua được: 1 lần OK trừ 1000, lần 2 lỗi 'đã mua' CÙNG mã lỗi ô 155",
       !b1.error && !!b2.error && b2.error.code === codeNew && (await pointsOf(B.ws)) === 2000,
-      "1: " + JSON.stringify(b1.error || "OK") + " / 2: code " + (b2.error && b2.error.code) + " (ô 55 code " + codeNew + ")");
+      "1: " + JSON.stringify(b1.error || "OK") + " / 2: code " + (b2.error && b2.error.code) + " (ô 155 code " + codeNew + ")");
 
     // ================= (C) 1000 điểm: thiếu điểm ⇒ không trừ, túi không đổi =================
     const C = await H.playAs(1, "t169c");
