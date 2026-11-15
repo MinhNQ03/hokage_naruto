@@ -17,6 +17,7 @@ var NEWUNITIDBEGIN = 100000000000;          //召唤或者复活增加的ID值
 var NEWUNITIHTZS = 20000000000;             //复活敌方需要额外增加的id;
 
 
+var J247_DEF_STACK_MAX = 10;   // J247: trần cộng dồn giảm thủ Hanzo (10 tầng x 5% = 50% thủ gốc)
 var BattleActionGenerater = cc.Class.extend({
 
     /**
@@ -591,6 +592,15 @@ var BattleActionGenerater = cc.Class.extend({
         var dmgpersentup = 1;
 
         var vareffect = cfg.getValByKey("var_" + effindex + "_effect");
+
+        // J247(a): Hanzo 30481/30483/30485 — mỗi lần trúng giảm thêm 5% thủ vật lý + chakra GỐC của mục tiêu, cộng dồn đến hết trận
+        // (không gỡ theo thời gian; theo từng mục tiêu). Trần J247_DEF_STACK_MAX tầng = 50% thủ gốc để thủ không xuống âm.
+        if (effindex == 1 && (cfg.id == 30481 || cfg.id == 30483 || cfg.id == 30485) && target.hero && target.j247DefStacks < J247_DEF_STACK_MAX)
+        {
+            target.j247DefStacks++;
+            target.physicDef = Math.max(0, target.physicDef - target.hero.physicDef * 0.05);
+            target.magicDef = Math.max(0, target.magicDef - target.hero.magicDef * 0.05);
+        }
 
 
         //特殊处理：伤害收集者

@@ -39,5 +39,43 @@ let sync = '', syncOk = true;
 try { sync = execFileSync(process.execPath, [path.join(root, 'tools/balance/sync_patch.js'), '--check'], { encoding: 'utf8' }); }
 catch (e) { sync = String(e.stdout || '') + String(e.stderr || ''); syncOk = false; }
 check(syncOk && sync.split('\n').filter(Boolean).every((line) => line.startsWith('OK ')), 'client and battle vendor sync');
+// ===== J257 engine thật (client vendor chạy headless); mỗi cơ chế có đối chứng âm =====
+const S = require(path.join(root, 'server/state'));
+const SNAP = require(path.join(root, 'server/hero_snapshot'));
+const ENG = require(path.join(root, 'server/battle/engine_node'));
+const ectx = ENG.load();
+const J = JSON.stringify;
+function rec(id, q) { return SNAP.snapshotTeam([S.refreshStats(S.newHero(id, 151, q || 17))], [])[0]; }
+// atk/def: mảng hero id; body chạy trong engine với bm, actor (attackGroup[0]), foes (defenceGroup), eff(skillId, slot, index, target)
+function engine(atk, def, body) {
+  const bm = ENG.buildBm(atk.map((i) => rec(i)), def.map((i) => rec(i)));
+  ectx.set('__bm', bm);
+  return ectx.run(`(function(){
+    var bm = __bm, mgr = BattleManager.shared(); mgr.init(); mgr.beginWithModle(bm, true, 247);
+    var actor = bm.attackGroup[0], foes = bm.defenceGroup, gen = BattleActionGenerater.instance();
+    function mk(id, slot) { var sk = new Skill(Config.skill[id]); sk.setLevel(11); actor.hero._skills[slot] = sk; return sk; }
+    function eff(sk, index, t) { var a = new BattleAction(); a.actor = actor; a.target = t; a.skill = sk; return gen.countSkillEffectByAction(a, index, bm, 100); }
+    ${body}
+  })()`);
+}
+const near = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+// (a) Hanzo giảm thủ cộng dồn
+{
+  const r = engine([10480], [10020, 10010], `
+    var out = {}, f = foes[0], g = foes[1], sk = mk(30481, 1), neg = mk(30482, 2);
+    out.base = [f.hero.physicDef, f.hero.magicDef];
+    eff(neg, 1, f); out.neg = [f.physicDef, f.j247DefStacks];
+    eff(sk, 1, f); out.one = [f.physicDef, f.magicDef];
+    eff(sk, 1, f); out.two = [f.physicDef, f.magicDef, f.j247DefStacks];
+    out.other = g.physicDef === g.hero.physicDef;
+    for (var i = 0; i < 20; i++) eff(mk(30483, 3), 1, f);
+    out.cap = [f.physicDef, f.magicDef, f.j247DefStacks];
+    return out;`);
+  check(r.neg[0] === r.base[0] && r.neg[1] === 0, '(a) đối chứng âm: skill 30482 không giảm thủ cộng dồn');
+  check(near(r.one[0], r.base[0] * 0.95) && near(r.one[1], r.base[1] * 0.95), '(a) 30481 lần 1: thủ vật lý+chakra -5%');
+  check(near(r.two[0], r.base[0] * 0.90) && near(r.two[1], r.base[1] * 0.90) && r.two[2] === 2, '(a) 30481 lần 2: thủ -10% (cộng dồn, không phải 5%)');
+  check(r.other === true, '(a) cộng dồn theo từng mục tiêu (mục tiêu khác không đổi)');
+  check(r.cap[2] === 10 && near(r.cap[0], r.base[0] * 0.5) && near(r.cap[1], r.base[1] * 0.5), '(a) trần 10 tầng = -50% thủ gốc (không âm)');
+}
 console.log(`RESULT ${pass} pass, ${fail} fail`);
 process.exitCode = fail ? 1 : 0;

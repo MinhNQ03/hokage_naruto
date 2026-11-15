@@ -75,6 +75,10 @@ var BattleUnit = cc.Class.extend({
 
     physicDmgAppendOnlyABattle: 0,   //单场战斗附加物伤
     magicDmgAppendOnlyABattle: 0,    //单场战斗附加法伤
+    j247DefStacks: 0,
+    j257KillStacks: 0,
+    j257ChakraStacks: 0,
+    j257CastSkillId: 0,
 
 
     powerSended: false,              //能量是否已发放（多目标时只发放一次）
@@ -1639,6 +1643,10 @@ var BattleUnit = cc.Class.extend({
 
         this.physicDmgAppendOnlyABattle = 0;
         this.magicDmgAppendOnlyABattle = 0;
+        this.j247DefStacks = 0;
+        this.j257KillStacks = 0;
+        this.j257ChakraStacks = 0;
+        this.j257CastSkillId = 0;
 
         this.inSkillGuildStatus = false;
         this.skillguildTo = 0;
@@ -1666,6 +1674,10 @@ var BattleUnit = cc.Class.extend({
         this.magicDef = this.hero.magicDef;
         this.attackSpeed = this.hero.attackSpeed;
         this.physicCirt = this.hero.physicCirt;
+        this.j247DefStacks = 0;
+        this.j257KillStacks = 0;
+        this.j257ChakraStacks = 0;
+        this.j257CastSkillId = 0;
         this.magicCirt = this.hero.magicCirt;
         this.alreadyDead = false;
     },
