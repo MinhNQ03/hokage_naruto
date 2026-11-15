@@ -91,7 +91,7 @@ WarConst, DeclareWarRuleView, IntegralRuleView, Cross*), `modules/pk/PkTeamSet.j
 | Tài nguyên bang để khiêu chiến | `GROUP_FIGHT_RESOURCE` = **5.000** | `DeclareWarRuleView.js:18`, `CrossUnionWarView.js:498` |
 | Cách tăng tài nguyên | mỗi thành viên tiêu **1 thể lực** ⇒ +1 tài nguyên bang | `DeclareWarRuleView_03` |
 | Lịch | khiêu chiến trước **18:00**, chuẩn bị **18–19h**, đánh **19–21h**; sau 18h không tham chiến được | `DeclareWarRuleView_01`, `_02` |
-| Ghép đối thủ | sau khi tuyên chiến **6 giờ** hệ thống ghép; ghép ngẫu nhiên trong nhóm 4 hạng (1–4, 5–8, …); số bang lẻ thì 1 bang không có đối thủ | `DeclareWarRuleView_06`, `CS_DeclareWarRuleView_06` |
+| Ghép đối thủ | bang chiến thường: **18:00**, ghép ngẫu nhiên; số bang lẻ thì 1 bang ngẫu nhiên không có đối thủ. Luật nhóm 4 hạng thuộc bản liên server | `DeclareWarRuleView_06`, `CS_DeclareWarRuleView_06`; §J237 |
 | Điểm lực chiến mỗi người góp | thường **5**, Anbu **10**, Trưởng lão **25**, Chủ Guild **50** (tính = 5 × `GROUP_FIGHT_FIGHT_POWER_LIST` đảo thứ tự: 10,5,2,1) | `IntegralRuleView.js:11`, `:21`, `IntegralRuleView_03` |
 | Số lần tấn công | Chủ Guild / Trưởng lão / Anbu **4**, thành viên thường **2** (`GROUP_FIGHT_ATK_COUNT` = 4,4,4,2) | `IntegralRuleView.js:12`, `:24`, `JoinWarView.js:180-183` |
 | Cướp sao | thắng mới có sao = số ninja còn sống; mỗi sao cướp được giảm 20% lực chiến đối phương; tính sao cao nhất (không cộng dồn) | `IntegralRuleView_01`, `_02`, `_03` |
@@ -233,6 +233,23 @@ Số **không xác định được từ config/client** (ghi lại để không
 - **Bộ số "Phát triển bang"**: xem mục 7 (không có nguồn config).
 - **Giờ bang chiến**: lấy từ luật client `DeclareWarRuleView_01/02` (trước 18h / 18–19h / 19–21h);
   `GroupFightStatus.status` tính theo đồng hồ server, không có bảng lịch trong config.
+
+## J237 — Màn chờ, ghép bang thường và reset ngày VN
+
+- Trước 18h luôn `GroupFightStatus.status=1` (FREE); bang đã đăng ký vẫn `GroupStatus.status=1`.
+  `UnionWarView.onChangeWarStatus` (149–152) gọi `init_without`; dòng 299–305 hiện ảnh đã tham chiến.
+  Các mốc còn lại: 18–19h=3, 19–21h=4, từ 21h=5 (`DeclareWarRuleView_01/02`).
+- Lệnh bang đầu tiên từ 18h xáo ngẫu nhiên các bang đăng ký trong ngày, ghép đôi một lần/server/ngày.
+  Cặp ghép lưu Postgres; `OpponentInfo` trả bang thật và `opponent:[]`, không ghép/không đăng ký trả `null`
+  để client hiện `UnionWarView_meiyoupipeidao` (listener 164–166, 184–187). Không dùng NPC Làng Cát.
+- Bang lẻ: mọi thành viên tại lúc ghép nhận một thư `Mail.TYPE_GROUP_MATCH=12`.
+  Đọc `S.GV.GROUP_FIGHT_NOT_MATCH_GOLD` (500000) và `GROUP_FIGHT_NOT_MATCH_GROUP_POINT` (200);
+  đính kèm ActiveItem type 3/9 nhận qua `ReadMessage` vào `attr.gold`/`attr.group_point`.
+  Đồng thời có `params.gold/group_point` để `MailReward` (171–202) vẽ đúng quà.
+  Snapshot thư chờ được lưu trước khi gửi; `sendSystem` chống trùng bằng khóa ngày/server/bang/nhân vật.
+- Sang ngày VN mới xóa cờ đăng ký/cặp ghép; dữ liệu cũ dùng `war_at` để xác định ngày, thiếu ngày cũng xóa cờ.
+  Giữ nguyên `last_opponent` và kết quả cũ. Bắt đầu đánh/`AfterGroupFight` thuộc phần sau.
+- Kiểm chứng WS: `work/tools/tests/t237_guild_war_match.js`; đối chứng `TEST_GUILD_BASE=5c4581f6`.
 
 ## Hiện trạng mock TRƯỚC T11d (lịch sử, giữ để đối chiếu)
 
