@@ -34,6 +34,10 @@ for k in ("cycle", "from", "to"):
     if k in spec: keep[k] = spec[k]
 base = int(spec["base_id"])
 rows = []
+append = spec.get("mode") == "append"
+# append: ID tường minh không chiếm vị trí base_id của các mốc cũ.
+next_id = base
+# Client (ActiveView.js:160-166) sắp mục TRONG một kind theo ID tăng dần ⇒ muốn đứng đầu thì cho ID nhỏ hơn mọi mục cũ.
 # Mặc định = sự kiện NẠP (types 1, "<usd>", "Accumulated $<usd>"). Sự kiện ĐẾM SỐ LẦN khác (vd mua thể lực
 # types 16, điều kiện "<số lần>") khai trong spec: "types", "cond_fmt", "label_fmt"; mốc dùng "value" thay "usd".
 # {v} = giá trị mốc, {s} = "s" khi v > 1 (time/times). Mốc có "cond"/"label" riêng thì dùng thẳng
@@ -45,17 +49,30 @@ for i, t in enumerate(spec["tiers"], 1):
     v = int(t.get("value", t.get("usd", 0)))
     label = t.get("label") or label_fmt.format(v=v, s="s" if v > 1 else "", vf="{:,}".format(v).replace(",", "."))
     rw = [{"type": int(r.get("type", 1)), "item_id": int(r.get("item_id", 0)), "amount": int(r["amount"])} for r in t["rewards"]]
-    rows.append(dict(keep, id=base + i - 1, types=types, conditions=t.get("cond") or cond_fmt.format(v=v),
+    row_id = int(t["id"]) if "id" in t else next_id
+    if "id" not in t:
+        next_id += 1
+    extra = dict(t.get("extra") or {})
+    rows.append(dict(keep, id=row_id, types=types, conditions=t.get("cond") or cond_fmt.format(v=v),
                      title="%s;%s" % (spec["menu"], label),
                      content="%s<>%s" % (label, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
-                     rewards=rw, **(t.get("extra") or {}), why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
+                     rewards=rw, **extra, why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
 rest = [e for e in events if not match(e)]
 clash = {int(e["id"]) for e in rest} & {r["id"] for r in rows}
 if clash:
     sys.exit("LỖI: id mốc trùng dòng khác: %s — đổi base_id" % sorted(clash))
-data["events"] = rest + rows
-print("kind %d: thay %d dòng cũ bằng %d mốc (id %d..%d), giữ cycle/from/to của dòng %d" %
-      (kind, len(same), len(rows), base, base + len(rows) - 1, tpl["id"]))
+if append:
+    existing = {int(e["id"]) for e in same}
+    rows = [r for r in rows if r["id"] not in existing]
+    if not rows:
+        print("kind %d: không có mục mới; giữ nguyên file" % kind)
+        sys.exit(0)
+    data["events"] = events + rows
+    print("kind %d: giữ nguyên %d dòng cũ, thêm %d mốc" % (kind, len(same), len(rows)))
+else:
+    data["events"] = rest + rows
+    print("kind %d: thay %d dòng cũ bằng %d mốc (id %d..%d), giữ cycle/from/to của dòng %d" %
+          (kind, len(same), len(rows), base, base + len(rows) - 1, tpl["id"]))
 for r in rows:
     print("  %s  %s" % (r["conditions"], ", ".join(({3: "vàng", 4: "kim cương", 5: "thể lực"}.get(x["type"]) or str(x["item_id"])) + "×%d" % x["amount"] for x in r["rewards"])))
 if opt.get("--dry-run"):

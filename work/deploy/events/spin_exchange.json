@@ -1,13 +1,42 @@
 {
- "_doc": "Spin Exchange (người dùng 12/11). Hồn ninja = vật phẩm 'hồn X' (Shukaku Gaara 20850, Jigen 21050, Urashiki 21030, Adult Kankuro 21010, Delta 20990, Mitsuki 20980, Hanabi 20950, Uchiha Shin 20920, Adult Konohamaru 20910, Uzumaki Menma 20890, Byakugo Sakura 20870). '5 <di vật>' = TRANG BỊ nguyên (equip 21601-21605, giá type 2); '(Shard)' = mảnh 31601-31605. Chìa khóa vàng 10430, Bí đỏ 10140, Kẹo 10210, Huân Chương 10050, Búp bê 10220, Tem 10230. Jigen chỉ đổi một chiều (người dùng chỉ ghi Jigen → Shukaku Gaara).",
+ "_doc": "Spin Exchange (người dùng 12/11). Hồn ninja = vật phẩm 'hồn X' (Shukaku Gaara 20850, Jigen 21050, Urashiki 21030, Adult Kankuro 21010, Delta 20990, Mitsuki 20980, Hanabi 20950, Uchiha Shin 20920, Adult Konohamaru 20910, Uzumaki Menma 20890, Byakugo Sakura 20870). '5 <di vật>' = TRANG BỊ nguyên (equip 21601-21605, giá type 2); '(Shard)' = mảnh 31601-31605. Chìa khóa vàng 10430, Bí đỏ 10140, Kẹo 10210, Huân Chương 10050, Búp bê 10220, Tem 10230. J248 (người dùng chốt 15/11): thêm 4 mục đầu theo sort: Kinshiki 21070 → Gaara 20850 ×10/×50 và Gaara → Jigen 21050 ×10/×50; '50 mảnh Jigen' dùng Hồn Jigen 21050. mode append giữ nguyên dữ liệu sống, ID mới 220097–220100 (nhỏ hơn 220101 vì client sắp mục trong kind theo ID tăng ⇒ đứng đầu UI), 54 mục cũ vẫn 220101–220154.",
  "kind": 220,
  "base_id": 220101,
+ "mode": "append",
  "types": 15,
  "cond_fmt": "99999;0;1,0,{v}",
  "label_fmt": "{v}",
  "menu": "Spin Exchange",
  "content_note": "Mỗi mục đổi được 99999 lần.",
  "tiers": [
+  {
+   "id": 220097,
+   "value": 10,
+   "cond": "99999;0;1,21070,10",
+   "label": "10 Kinshiki (Souls)",
+   "rewards": [{"type": 1, "item_id": 20850, "amount": 10}]
+  },
+  {
+   "id": 220098,
+   "value": 50,
+   "cond": "99999;0;1,21070,50",
+   "label": "50 Kinshiki (Souls)",
+   "rewards": [{"type": 1, "item_id": 20850, "amount": 50}]
+  },
+  {
+   "id": 220099,
+   "value": 10,
+   "cond": "99999;0;1,20850,10",
+   "label": "10 Shukaku Gaara (Souls)",
+   "rewards": [{"type": 1, "item_id": 21050, "amount": 10}]
+  },
+  {
+   "id": 220100,
+   "value": 50,
+   "cond": "99999;0;1,20850,50",
+   "label": "50 Shukaku Gaara (Souls)",
+   "rewards": [{"type": 1, "item_id": 21050, "amount": 50}]
+  },
   {
    "value": 10,
    "cond": "99999;0;1,21050,10",
