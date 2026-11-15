@@ -228,7 +228,7 @@ var BALANCE_PATCH = {
                 "price_type": 11,
                 "price": 1500,
                 "discount_info": "0",
-                "name": "忍界商人",
+                "name": "Thương nhân Nhẫn giới",
                 "sort": 0
             },
             {
@@ -238,7 +238,7 @@ var BALANCE_PATCH = {
                 "price_type": 11,
                 "price": 2000,
                 "discount_info": "0",
-                "name": "忍界商人",
+                "name": "Thương nhân Nhẫn giới",
                 "sort": 1
             },
             {
@@ -248,7 +248,7 @@ var BALANCE_PATCH = {
                 "price_type": 10,
                 "price": 800,
                 "discount_info": "0",
-                "name": "竞技商人",
+                "name": "Thương nhân Đấu trường",
                 "sort": 0
             },
             {
@@ -258,7 +258,7 @@ var BALANCE_PATCH = {
                 "price_type": 12,
                 "price": 1000,
                 "discount_info": "0",
-                "name": "公会商人",
+                "name": "Thương nhân Bang hội",
                 "sort": 0
             },
             {
@@ -268,7 +268,7 @@ var BALANCE_PATCH = {
                 "price_type": 13,
                 "price": 400,
                 "discount_info": "0",
-                "name": "影之商人",
+                "name": "Thương nhân Ảnh",
                 "sort": 0
             }
         ],
@@ -4132,9 +4132,9 @@ var BALANCE_PATCH = {
                 "awake2_equip_ids": "0",
                 "awake4_equip_ids": "0",
                 "icon": "10820",
-                "name": "四代分身",
+                "name": "Phân Thân Hokage Đệ Tứ",
                 "awake_task_ids": "0",
-                "intro": "四代分身"
+                "intro": "Phân Thân Hokage Đệ Tứ"
             }
         ],
         "skill_effect": [
@@ -5167,7 +5167,7 @@ var BALANCE_PATCH = {
                 "price_type": 0,
                 "open_price": 0,
                 "id": 81156,
-                "name": "赛季宝箱6"
+                "name": "Rương mùa 6"
             }
         ],
         "goods2": [

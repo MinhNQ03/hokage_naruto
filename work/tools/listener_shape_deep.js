@@ -684,6 +684,11 @@ const ABSENT_OK = {
   // UnionView.js:46 `if (this._data.playerGroup)` — màn quản lý bang chỉ mở khi đã có bang; tài khoản
   // mới chưa có bang ⇒ playerGroup/group = null là dạng rỗng HỢP LỆ (zz_guild.js:44).
   PlayerGroupInfo: (d) => d && d.playerGroup === null && d.group === null,
+  // OpponentInfo (J237, zz_guild.js:345): bang CHƯA ghép đối thủ ⇒ data = null là hành vi ĐÚNG của game gốc.
+  // UnionWarView.js:162-166 và :184-188 kiểm `!data.data` để hiện "Chưa ghép đối thủ" (LANSTR.UnionWarView_meiyoupipeidao)
+  // rồi return, không đọc sâu. JoinWarView (đọc _opponentData.group...) chỉ mở qua toJoinWar (UnionWarView.js:590)
+  // sau nhánh đó, hoặc từ FightEndView/PkVideoEnd/ExitBattlePanel khi vừa đánh với đối thủ ⇒ luôn đã ghép.
+  OpponentInfo: (d) => d === null,
 };
 
 async function runWs() {
