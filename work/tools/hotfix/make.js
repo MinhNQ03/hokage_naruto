@@ -89,6 +89,14 @@ function parseArgs(argv) {
 // KHÔNG chép cả work/client/res: đó là cây tài nguyên của bản web, không phải thứ đóng trong gói.
 // Thư mục ảnh giao diện mới trong work/client/res/ (mỗi màn mới có ảnh riêng ⇒ thêm tên vào đây).
 const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward"];
+// J239: chỉ lấy tệp Kinshiki mới; không duyệt character/ chứa symlink vào decoded dùng chung.
+const KINSHIKI_FILES = [
+  "hero_head_kinshiki.plist", "hero_head_kinshiki.png",
+  "character/skeleton_11070.json", "character/texture_11070.json", "character/texture_11070.png",
+  "character/skeleton_11071.json", "character/texture_11071.json", "character/texture_11071.png",
+  "character/skeleton_effect_30815.json", "character/texture_effect_30815.json", "character/texture_effect_30815.png",
+  "character/skeleton_effect_31071.json", "character/texture_effect_31071.json", "character/texture_effect_31071.png",
+];
 const BRAND_FILES = ["hokage_naruto_logo.png", "login2_btn_blue_plain.png", "login2_btn_blue.png", "login2_btn_orange.png", "login2_divider.png", "login2_emblem.png", "login2_icon_lock.png", "login2_icon_user.png", "login2_input.png", "login2_panel.png"];
 
 // Gói gốc theo tag deployed-x.y.z: gói nằm ở dist (PACK_OUT) — không có thì báo cách tạo.
@@ -184,6 +192,14 @@ function main() {
     for (const name of BRAND_FILES) {
       const abs = path.join(o.brand, name);
       if (fs.existsSync(abs)) addSource(abs, "res/" + name, "brand");
+    }
+
+    // J239: tài nguyên mới phải là tệp thật trong client/res, không đọc qua symlink.
+    for (const name of KINSHIKI_FILES) {
+      const abs = path.join(o.client, "..", "res", name);
+      if (!fs.existsSync(abs)) continue;
+      if (!fs.lstatSync(abs).isFile()) die("tệp Kinshiki phải là tệp thật: " + abs);
+      addSource(abs, "res/" + name, "brand");
     }
 
     // (d) T165: thư mục ẢNH GIAO DIỆN mới do code thêm (không qua decoded/.orig) — thiếu bước này thì

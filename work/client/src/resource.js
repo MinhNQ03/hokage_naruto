@@ -54,6 +54,8 @@ var res = {
 
     Hero_head_plist: "res/hero_head.plist",
     Hero_head_png: "res/hero_head.png",
+    Hero_head_kinshiki_plist: "res/hero_head_kinshiki.plist",
+    Hero_head_kinshiki_png: "res/hero_head_kinshiki.png",
     Skill_plist: "res/skill.plist",
     Skill_png: "res/skill.png",
     Skill_ex_plist: "res/skill_ex.plist",
@@ -663,6 +665,8 @@ var res_logo = [
 
     res.Hero_head_plist,
     res.Hero_head_png,
+    res.Hero_head_kinshiki_plist,
+    res.Hero_head_kinshiki_png,
     res.Item_plist,
     res.Item_png,
     res.Custom_frame_plist,

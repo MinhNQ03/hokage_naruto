@@ -23,6 +23,7 @@ var LogoLayer = cc.Layer.extend({
         // 四个 UI 不删
         cc.spriteFrameCache.addSpriteFrames(res.Ui_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Hero_head_plist);
+        cc.spriteFrameCache.addSpriteFrames(res.Hero_head_kinshiki_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Item_plist);
         try {
             if (res.Custom_frame_plist) {
