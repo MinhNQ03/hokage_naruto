@@ -164,6 +164,11 @@ function bag() {
   if (!S.misc.limitedArena) S.miscGet(BAG, () => ({}));   // đọc thẳng khoá để state_audit phân loại được
   const b = S.misc.limitedArena;
   const rev = revision(), day = dayKey();
+  // T265: quà ngày cũ chưa phát (due chưa chạy) mà người chơi đã mở màn hình sau 00:00 ⇒ lưu lại trước khi reset,
+  // nếu không sang ngày mới b.day đổi + b.fights về 0 ⇒ mất thư (nhất là ngày cuối kỳ).
+  if (b.day && b.day !== day && b.mailDay === b.day && (Number(b.fights) || 0) >= MIN_FIGHTS_FOR_MAIL && !b.pend) {
+    b.pend = { day: b.day, rev: b.revision, rank: Number(b.rank) || 0 };
+  }
   if (b.revision !== rev) {          // luật 4: sang kỳ mới ⇒ đội hình + lịch sử + hạng của kỳ cũ bỏ
     b.revision = rev; b.attack = []; b.defense = []; b.history = []; b.seq = 0; b.foes = []; b.rank = 0;
   }
@@ -205,6 +210,8 @@ function ladder(serverId) {
   const rev = revision();
   let l = store[BAG];
   if (!l || l.revision !== rev || !l.byRank) {   // luật 4: sang kỳ mới ⇒ bảng kỳ cũ bỏ; bảng dạng cũ {rows} (trước J128, không có byRank) ⇒ dựng lại
+    // Giữ bảng kỳ cũ để phát thư quà ngày CUỐI kỳ (00:00 thứ Hai) đúng hạng cuối kỳ (T265).
+    if (l && l.byRank && l.revision && l.revision !== rev) store[BAG + "Prev"] = { revision: l.revision, byRank: l.byRank };
     l = store[BAG] = { revision: rev, byRank: {}, seq: 0 };
     loadBoard(sid, l);
   }
@@ -260,6 +267,7 @@ function loadBoard(sid, l) {
     .then((r) => {
       const d = r.rows[0] && r.rows[0].data;
       if (d && l.revision === revision() && l.revision === d.revision) { adoptBoard(l, d); saveBoard(sid, l); }
+      else if (d && d.revision && d.revision !== l.revision) STORE.forServer(sid)[BAG + "Prev"] = { revision: d.revision, byRank: d.byRank || {} };  // sau restart đầu kỳ mới: bảng cũ còn trong DB
       l.loaded = true;                             // đọc DB xong (kể cả bảng trống) ⇒ lệnh sau khỏi chờ
       return l;
     })
@@ -750,11 +758,23 @@ async function dailyMail(st, whenSec) {
   if (!b.mailDay) { b.mailDay = today; return null; }        // nhân vật mới: kỳ đầu chưa có gì để phát
   if (today <= b.mailDay) return null;                       // đồng hồ lùi về kỳ cũ ⇒ không gửi lại
   const prevDay = b.mailDay;
-  b.mailDay = today;
-  if (prevDay !== b.day) return null;                        // không mở màn hình ngày đó ⇒ không có trận
-  if ((Number(b.fights) || 0) < MIN_FIGHTS_FOR_MAIL) return null;
+  let prevRank = 0, prevRev = b.revision;
+  if (b.pend && b.pend.day === prevDay) { prevRank = Number(b.pend.rank) || 0; prevRev = b.pend.rev; }
+  else if (prevDay !== b.day || (Number(b.fights) || 0) < MIN_FIGHTS_FOR_MAIL) { b.mailDay = today; delete b.pend; return null; }   // không có trận ngày đó
+  else prevRank = Number(b.rank) || 0;
+  // Hạng CHỐT của ngày cũ: kỳ cũ ⇒ bảng giữ lại lúc sang kỳ; cùng kỳ ⇒ bảng hiện tại. Chờ nạp DB xong (restart).
   const l = ladder(st.server_id);
-  const rank = rankOf(l, st.player.id);
+  if (l.loading) { try { await l.loading; } catch (e) { /* dùng bảng hiện có */ } }
+  const pm = prevDay.split("-");
+  const prevRevOfDay = revision(new Date(Number(pm[0]), Number(pm[1]) - 1, Number(pm[2]), 12).getTime());
+  let rank = 0;
+  if (prevRevOfDay === revision()) rank = rankOf(l, st.player.id);
+  else {
+    const pb = STORE.forServer(sidOf(st.server_id))[BAG + "Prev"];
+    if (pb && pb.revision === prevRevOfDay) rank = rankOf(pb, st.player.id);
+  }
+  if (!rank) rank = prevRank;                                // không tra được bảng ⇒ hạng cuối biết của người chơi
+  b.mailDay = today; delete b.pend;
   // J159: admin đặt quà hạng cho chế độ này (server_state 'rankRewards') ⇒ dùng ĐÚNG danh sách đó
   // (đổi sang số hiệu ActiveItem như mọi quà đi bằng `attachments` của thư); không có ⇒ luật cũ.
   const ov = require("./rank_rewards").rewardFor("limited_arena", rank);
