@@ -182,6 +182,7 @@ const MISC_KINDS = {
   guild: ["progress", "cống hiến bang hội trong ngày"],
   evSignIn: ["progress", "ngày đã điểm danh trong tháng"],
   evLuckyLogs: ["progress", "lịch sử quay"],
+  wheelShardsConverted: ["progress", "J235: đã đổi đồ vòng KC tồn túi sang mảnh một lần lúc Login"],
   evLuckyUsed: ["progress", "số lượt quay đã dùng"],
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
   arenaLast: ["transient", "biên nhận trận Đấu Trường vừa áp, chờ ArenaFightReport", "arena_settle"],

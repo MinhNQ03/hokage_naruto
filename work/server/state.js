@@ -659,6 +659,21 @@ function convertScrollToSecret() {
   return n;
 }
 
+// 15/11 (người dùng chốt): chỉ đổi đồ vòng KC tồn trong túi, một lần mỗi nhân vật.
+function convertWheelEquipsToShards() {
+  if (current.misc.wheelShardsConverted) return 0;
+  let total = 0;
+  for (let id = 21601; id <= 21605; id++) {
+    const n = Number(current.equips[id]) || 0;
+    if (n <= 0) continue;
+    addEquip(id, -n);
+    addItem(id + 10000, n);
+    total += n;
+  }
+  current.misc.wheelShardsConverted = true;
+  return total;
+}
+
 function staminaNow() {
   const now = Math.floor(Date.now() / 1000);
   const interval = TUNE.get("stamina.regen_seconds");
@@ -925,5 +940,5 @@ module.exports = {
   pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds,
   secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge, checkVipLevelUp,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
-  staminaBankClaim, staminaBankCfg, convertScrollToSecret,
+  staminaBankClaim, staminaBankCfg, convertScrollToSecret, convertWheelEquipsToShards,
 };
