@@ -23,6 +23,7 @@ const SESSION = require("../fight_session");
 // J199: lực chiến người chơi/địch tính bằng ĐÚNG công thức client (Hero.getPower) — một chỗ ở
 // server/hero_snapshot.js (heroPower) — để chọn cấp/phẩm địch Tranh Bá d4/d5 theo sức mạnh thật.
 const SNAP = require("../hero_snapshot");
+const TB = require("../tb_difficulty");
 
 const dropsByBox = {};
 CONF.box_drop.forEach((r) => { (dropsByBox[r.box_id] = dropsByBox[r.box_id] || []).push(r); });
@@ -262,9 +263,14 @@ const ninjaD5Target = (wave) => {
 let ninjaPlayerPower = null;
 const playerNinjaPower = () => {
   if (ninjaPlayerPower === null) {
-    const powers = SNAP.snapshotTeam(Object.values(S.heroes || {}), S.misc.secrets || [], S.getState())
-      .map((h) => SNAP.heroPower(h)).sort((a, b) => b - a);
-    ninjaPlayerPower = powers.slice(0, 5).reduce((sum, p) => sum + p, 0);
+    const cfg = Object.fromEntries(Object.keys(TB.DEFAULTS).map((key) => [key, TUNE.get("ninja_hard." + key)]));
+    const heroes = Object.values(S.heroes || {});
+    const powers = SNAP.snapshotTeam(heroes, S.misc.secrets || [], S.getState()).map((h) => SNAP.heroPower(h));
+    ninjaPlayerPower = {
+      legacy: TB.depthPower(powers, 5),
+      depth: TB.depthPower(cfg.depth_pmode === 1 ? heroes.map((h) => S.heroPower(h)) : powers, cfg.depth_n),
+      cfg,
+    };
   }
   return ninjaPlayerPower;
 };
@@ -306,19 +312,24 @@ const npcLineup = (wave, difficult) => {
   const floorLv = Math.max(1, teamLv + (row ? Number(row.lv_change) || 0 : 0));
   const floorQ = Math.max(lowQ, Math.min(topQ, baseQ));
   const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
-  let lv = floorLv, quality = floorQ;
+  let lv = floorLv, quality = floorQ, mul = 1;
   if (d > NINJA_CFG_DIFF) {
-    // J201: d5 = mốc CỐ ĐỊNH (không tính P); d4 = P × hệ số (địch mạnh dần theo lực chiến người chơi).
-    const target = d === 5 ? ninjaD5Target(wave) : playerNinjaPower() * ninjaRatio(wave);
+    // J234b: độ sâu dàn × hệ số của lượt trước; mục tiêu và cấp/phẩm cũ vẫn là sàn.
+    const power = playerNinjaPower();
+    const legacy = d === 5 ? ninjaD5Target(wave) : power.legacy * ninjaRatio(wave);
+    const hard = S.miscGet("ninjaHard", () => ({ k4: 1, k5: 1 }));
+    const target = TB.targetFor(d, wave, power.depth, legacy, hard["k" + d], power.cfg);
     const picked = pickNpcLevel(heroes, target, floorLv, floorQ, topQ);
     lv = picked.lv;
     quality = picked.q;
+    mul = TB.mulFor(target, npcTeamPower(heroes, NINJA_LV_MAX, topQ), power.cfg);
   }
   return {
     npc: heroes.join(","),
     npc_lv: lv,
     npc_name: (CONF.hero.find((h) => Number(h.id) === heroes[0]) || {}).name || "Địch",
     npc_quality: quality,
+    npc_mul: mul,
   };
 };
 // Rương của một đợt Tranh Bá (#70): ải lấy từ bảng `chapter`, KHÔNG suy bằng số học. Các ải Tranh Bá
@@ -717,6 +728,16 @@ module.exports = {
     if (want === 5 && !ninjaPassed(4)) return E.invalidMsg("Bạn chưa thông quan độ khó Địa Ngục nên chưa mở được độ khó Ác Mộng");
     if (ninjaResetCount() >= ninjaResetTotal()) return E.noUses("bắt đầu lại Tranh Bá");
     S.bumpDayCount("ninjaReset");
+    // Chốt lượt cũ một lần, sau kiểm quyền/lượt; lượt càn quét không có After thì bỏ qua.
+    const previous = ninja();
+    if (Number(previous.difficult) >= 4 && previous.depth_run && Number(previous.depth_run.fights) > 0) {
+      ninjaPlayerPower = null;
+      const cfg = playerNinjaPower().cfg;
+      const hard = S.miscGet("ninjaHard", () => ({ k4: 1, k5: 1 }));
+      const key = "k" + previous.difficult;
+      hard[key] = TB.nextK(previous.difficult, hard[key], previous.depth_run, cfg);
+    }
+    delete previous.depth_run;
     resetNinja(want);
     return ninjaInfo();
   },
@@ -746,6 +767,12 @@ module.exports = {
     if (!SESSION.take(S.currentPlayerId(), params[0], "ninja")) return E.fightExpired();
     const win = Number(params[1]) === 1 || params[1] === true;
     const cur = ninja().waves[ninja().waves.length - 1];
+    if (Number(ninja().difficult) >= 4) {
+      const run = ninja().depth_run || (ninja().depth_run = { fights: 0, losses: 0, maxWin: 0 });
+      run.fights = (Number(run.fights) || 0) + 1;
+      run.losses = (Number(run.losses) || 0) + (win ? 0 : 1);
+      run.maxWin = Math.max(Number(run.maxWin) || 0, win ? Number(cur.wave) : 0);
+    }
     // Gộp trạng thái ninja của lượt (mục mới đè mục cũ; ninja không ra trận giữ nguyên).
     Object.assign(ninjaHeroState(), cleanNinjaObj(params[2]));
     Object.assign(ninjaHireState(), cleanNinjaObj(params[4]));

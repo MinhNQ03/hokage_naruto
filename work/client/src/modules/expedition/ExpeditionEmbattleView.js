@@ -695,6 +695,7 @@ var ExpeditionEmbattleView = BaseLayer.extend({
         for (var i in this._npc_arr)
         {
             var mu = MonsterUnitGenerater.gen(this._npc_arr[i], this._obj.npc_quality, this._obj.npc_lv, 0);
+            MonsterUnitGenerater.applyMul(mu, this._obj.npc_mul);
             mu.id = ++uid;
             if (gameHegemony.npc_info != "") // 有打过此关卡 且没有打赢
             {
