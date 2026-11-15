@@ -22,7 +22,7 @@ const { decide } = require("../lib/online");
 // T14b/#130: tên đăng nhập còn ký tự vô hình hiển thị dạng đọc được ở MỌI danh sách của console.
 const accountName = require("../lib/account-name");
 // J147: kiểm id vật phẩm/trang bị/bí kíp/tướng của phần quà theo ĐÚNG ConfigData (không bịa id).
-const CONFIG = require("../../decoded/res_vn/res/ConfigData.json");
+const CONFIG = require("../lib/gameconfig");
 // J162: GIÁ — dùng ĐÚNG module của game (server/wallet.priceOf) làm một nguồn: giá hiệu lực = giá ví
 // thu = giá client hiện sau GoodsOverride. admin/lib/db.js đã dùng chung work/server/db/config.js nên
 // module game chạy trong tiến trình console vẫn nối đúng DB và đọc chung bảng goods_override.

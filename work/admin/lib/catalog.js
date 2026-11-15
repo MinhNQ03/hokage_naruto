@@ -2,7 +2,7 @@
 // hard caps used when an admin edits level/VIP. Read once from the game config — the same file the
 // mock backend already uses — so no id or limit is invented here.
 const path = require("path");
-const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONFIG = require(path.join(__dirname, "./gameconfig"));
 
 const itemName = new Map();
 for (const it of CONFIG.item) itemName.set(Number(it.id), it.name);

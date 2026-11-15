@@ -8,7 +8,7 @@ const { writeAudit, notify } = require("../lib/audit");
 const { httpError, bodyText } = require("../lib/http");
 const GBR = require("../../server/gb_rewards");
 
-const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONFIG = require(path.join(__dirname, "../lib/gameconfig"));
 const CATALOG = {};
 for (const t of GBR.TYPES) {
   if (t.table) CATALOG[t.type] = (CONFIG[t.table] || []).map((r) => [Number(r.id), String(r.name || "")]);

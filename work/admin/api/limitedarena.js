@@ -11,7 +11,7 @@ const path = require("path");
 const { pool, tx } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, bodyText } = require("../lib/http");
-const CONS = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONS = require(path.join(__dirname, "../lib/gameconfig"));
 
 const NAME = "limitedArenaCfg";
 const SERVER_ID = 0;                       // 0 = cấu hình chung cho mọi server

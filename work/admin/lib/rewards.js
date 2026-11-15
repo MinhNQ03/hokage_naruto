@@ -6,7 +6,7 @@
 // own grant() (work/server/state.js: grantActive). Nothing here invents ids: item/equip/tool ids are
 // checked against ConfigData.json (work/decoded/res_vn/res/ConfigData.json).
 const path = require("path");
-const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONFIG = require(path.join(__dirname, "./gameconfig"));
 
 const MAX_ENTRIES = 10;
 const MAX_AMOUNT = 1e12;

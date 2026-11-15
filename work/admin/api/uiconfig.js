@@ -15,7 +15,7 @@ const { httpError, bodyText } = require("../lib/http");
 const UICFG = require("../../server/handlers/zzz_ui_config");
 
 // Tên vật phẩm để admin đọc được bảng quà (ConfigData là nguồn tên duy nhất của game).
-const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONFIG = require(path.join(__dirname, "../lib/gameconfig"));
 const ITEM = new Map();
 for (const r of CONFIG.item) ITEM.set(Number(r.id), String(r.name || ""));
 

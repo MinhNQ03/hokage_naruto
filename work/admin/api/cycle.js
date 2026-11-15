@@ -16,7 +16,7 @@ const path = require("path");
 const { pool } = require("../lib/db");
 const { writeAudit, notify } = require("../lib/audit");
 const { httpError, bodyText, bodyInt } = require("../lib/http");
-const CONS = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONS = require(path.join(__dirname, "../lib/gameconfig"));
 const SCHEMA = require(path.join(__dirname, "../../server/events_schema"));
 
 const EVENTS_FILE = process.env.GAME_EVENTS_FILE ||

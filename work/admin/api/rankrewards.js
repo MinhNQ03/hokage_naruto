@@ -15,7 +15,7 @@ const { httpError, bodyText, qText } = require("../lib/http");
 const RANKR = require("../../server/rank_rewards");
 
 // Tên vật phẩm để admin đọc được bảng quà (ConfigData là nguồn tên duy nhất của game).
-const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONFIG = require(path.join(__dirname, "../lib/gameconfig"));
 const ITEM = new Map();
 for (const r of CONFIG.item) ITEM.set(Number(r.id), String(r.name || ""));
 

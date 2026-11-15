@@ -9,7 +9,7 @@ const { writeAudit, notify } = require("../lib/audit");
 const { httpError, bodyText } = require("../lib/http");
 const BPR = require("../../server/bp_rewards");
 
-const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
+const CONFIG = require(path.join(__dirname, "../lib/gameconfig"));
 
 // Danh mục để ô chọn vật phẩm tìm theo tên/id: {type: [[id, name], …]} (≈ 900 dòng, nhỏ).
 const CATALOG = {};
