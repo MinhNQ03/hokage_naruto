@@ -91,6 +91,13 @@ const used = async (id) => { const r = await sock.ask('GetAllEventsProcess', [],
     r = await claim(220099); b = await bag();
     check(!r.error && !r.timeout && !b[20850] && b[21050] === 10, '(c) mục (c): -10 Gaara +10 Jigen (túi: G=' + b[20850] + ' J=' + b[21050] + ')');
     check(b[21030] === 10 && (await used(220102)) === oldBefore, '(c) mục cũ 220102 và đồ khác không bị ảnh hưởng');
+    // (d) tỉ lệ vòng KC tính từ trọng số (15/11): hồn 33,3 / mảnh 50 / chìa 16,7; tab 1,3 đều
+    { const sh = (t) => { const cs = wheel.rings.find((r) => Number(r.tab) === t).cells; const tot = cs.reduce((a, c) => a + c.weight, 0);
+        const g = (f) => 100 * cs.filter(f).reduce((a, c) => a + c.weight, 0) / tot; return { cs, g }; };
+      const k = sh(2);
+      const hon = k.g((c) => c.item_id === 21070), manh = k.g((c) => c.item_id >= 31601 && c.item_id <= 31605), chia = k.g((c) => c.item_id === 10430);
+      check(hon >= 31 && hon <= 36 && manh >= 47 && manh <= 53 && chia >= 14 && chia <= 19, '(d) tỉ lệ KC hồn/mảnh/chìa = ' + hon.toFixed(1) + '/' + manh.toFixed(1) + '/' + chia.toFixed(1));
+      check([1, 3].every((t) => sh(t).cs.every((c) => c.weight === 1)), '(d) tab 1 và 3 vẫn chia đều'); }
   } catch (e) { console.log('FAIL  ngoại lệ: ' + (e && e.stack || e)); fails++; }
   finally {
     try { if (sock) sock.close(); await H.stopMock(); await H.stopAdmin(); await sql('DROP SCHEMA IF EXISTS ' + H.schema + ' CASCADE'); } catch (e) { console.log('dọn lỗi: ' + e.message); }
