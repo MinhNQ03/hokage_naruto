@@ -231,3 +231,5 @@ J208 (14/11): khung động 901/902 đứng trên iPhone — bỏ phụ thuộc 
 - J261 (15/11): duyên ra trận — battle_bonds (balance_patch) + DuyenBattle (engine client=vendor) + Orochimaru's Gang (Kabuto gọi Zetsu mỗi 5s, trần 3, noPowerGain) + 6 duyên (1013/1024/1021/1005/1036/1018) + chữ xanh popup; t261 54 PASS; báo cáo tools/reports/T261.md; CHƯA hotfix/deploy.
 - T262 (15/11): FiveStar nhận vô hạn → 1 lần; Essence Wear/UnWear/Upgrade sạch (t262_tool_consume); consume_audit.js; deploy/ops/check_account_29.sql + revoke_dupes.js; báo cáo tools/reports/T262.md
 T263: Ninja Tool hết số lượng ô còn hiện — lọc amount>0 + giữ chọn + reply Wear kèm ninja_tool + guard BagMain equip; báo cáo tools/reports/T263.md
+
+- 16/11 Quy ước buff skill: chỉ bản "+" (30xxx) trừ khi user chỉ rõ; xem memory feedback-skill-buff-plus-only.
