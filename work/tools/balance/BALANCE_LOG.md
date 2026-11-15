@@ -86,6 +86,9 @@ và không có `if` theo id tướng. `sync_patch.js` chép khối vá (kèm qua
 bắt lệch, `validatePatch` chặn gate trỏ id lạ / min_q sai.
 Đo: `work/tools/tests/t206_quality_gate.js` 15/15 (bỏ gate ⇒ đỏ 3: q12 ra %, q14 kết liễu); t158 10/10; es5 OK.
 
+### Bản vá 4 — 15/11/2026 (J247) — Hanzo, Killer Bee, Suigetsu, Rock Lee
+Cập nhật skill patch và `intro2` qua `balance_patch.json`; giữ 30171 STUN_EXT 3s hiện có vì mạnh hơn ảnh 1s. Các effect đã có nguồn trong `ConfigSkill.js`: STUN_EXT, knock-fly, kill-on-threshold, defense/stat buffs và self/team damage mitigation. Engine chưa có slot/đường xử lý để chứng minh giảm thủ cộng dồn vĩnh viễn, HP vào trận 75%, không ngắt chiêu, hoặc đủ 5 mục tiêu Konoha; các phần này ghi rõ trong T247, không tự thêm cơ chế.
+
 ## CẦN LÀM (người dùng 12/11: "note lại tinh chỉnh cân bằng sau")
 - Sim 1v1/5v5 KHÔNG kích hoạt ulti và bỏ sót tướng cận chiến ⇒ không dùng sim để nghiệm thu thay đổi ulti (J205).
 - **VQ1** (mốc phẩm) chưa có nguồn — hỏi người dùng trước khi gắn hiệu ứng theo VQ.
