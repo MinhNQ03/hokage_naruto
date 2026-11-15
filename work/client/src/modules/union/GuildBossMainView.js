@@ -233,6 +233,8 @@ var GuildBossMainView = BaseLayer.extend({
         this._fightBtn = GuildBossUtil.button(this, px, r1 + 92, "Đánh", this.onFight, this, 1.5);
         this._noTurn = NumUnit.initLabel(px, r1 + 92 + 66, this, 20, "Hết lượt, quay lại ngày mai", cc.color(255, 130, 110, 255), null, 0, 0, 0.5, 0.5);
         this._noTurn.setLocalZOrder(6);
+        this._joinWait = NumUnit.initLabel(px, cardY + cardH / 2 - 298, this, 18, "", cc.color(255, 190, 60, 255), null, 0, 0, 0.5, 0.5);
+        this._joinWait.setLocalZOrder(6);
         this._rallyBtn = GuildBossUtil.button(this, px - gx, r1, "Hiệu triệu", this.onRally, this, 0.95);
         this._rankBtn = GuildBossUtil.button(this, px + gx, r1, "Xếp hạng", this.onRank, this, 0.95);
         GuildBossUtil.button(this, px - gx, r2, "Quà", this.onRewards, this, 0.95);
@@ -300,6 +302,9 @@ var GuildBossMainView = BaseLayer.extend({
         var gray = cc.color(120, 120, 120, 255), white = cc.color(255, 255, 255, 255), noTurn = info.fights_left <= 0;
         this._fightBtn.setColor(noTurn ? gray : white);
         this._noTurn.setVisible(noTurn);
+        var rw = Number(info.reward_wait_hours) || 0;   // J255: người mới vào bang chưa đủ join_hours
+        this._joinWait.setVisible(rw > 0);
+        if (rw > 0) this._joinWait.setString(GuildBossUtil.wrap("Bạn mới vào bang: còn ~" + rw + " giờ nữa mới nhận quà hạ Boss (vẫn đánh được)", 30));
         this._rallyBtn.setColor(info.can_rally ? white : gray);   // chỉ Chủ/Phó, 1 lần/ngày: xám + báo lý do khi bấm
         this._drawTeam();
         this.onTick();
