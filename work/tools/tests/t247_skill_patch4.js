@@ -25,7 +25,7 @@ const expected = {
   30481: { var_1_base: 1.8, var_2_effect: 5, time: 2000 },
   30482: { var_1_base: 1.4, var_3_base: -1500, time: 10000 },
   30483: { var_1_base: 1.6, time: 10000 },
-  30484: { var_1_rat: 0.55, var_2_base: 3 }, 30485: { var_1_base: 3 },
+  30484: { var_1_rat: 0.55, var_2_base: 3 }, 30485: { var_1_base: 3.05, var_1_inc: 0.05 },
   20072: { var_2_effect: 5, time: 3000 }, 30072: { var_2_effect: 5, time: 4000 },
 };
 for (const [id, fields] of Object.entries(expected)) {

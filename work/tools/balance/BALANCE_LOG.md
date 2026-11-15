@@ -95,3 +95,4 @@ Cập nhật skill patch và `intro2` qua `balance_patch.json`; giữ 30171 STUN
 - Buff **Momoshiki (26 %), Indra (19 %), 6P Naruto (12.5 %), Kaguya (2.7 %)** — tụt thêm sau bản vá 1 vì
   Minato/Sasuke giờ thắng họ gần 100 %. Cùng cách: kiểm STUN thường vs STUN_EXT, start_rnd, đòn lệch chỉ số.
 - Cân nhắc hạ nhẹ **Kashin (94 %)** và **Hokage Naruto (91 %)** — vượt hẳn mọi tướng (hỏi người dùng trước khi nerf).
+- 15/11 T247b: so số theo cấp (trần max_level 80/80/60/40/40, không phải 100): vá 30171/30482/30341/30485 sang công thức theo cấp (≥ max(gốc, ảnh)); xem reports/T247b.md

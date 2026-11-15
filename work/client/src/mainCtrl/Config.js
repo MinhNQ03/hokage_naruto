@@ -118,13 +118,13 @@ var BALANCE_PATCH = {
             "var_1_effect": 2,
             "var_1_type": 1,
             "var_1_base": 1.8,
-            "var_1_inc": 0,
+            "var_1_inc": 0.00772,
             "var_1_rat": 1,
             "var_2_effect": 65,
             "var_2_rat": 1,
             "var_2_base": 0,
             "time": 3000,
-            "intro2": "Gây 180% sát thương chakra lên các mục tiêu trong khu vực, khiến mục tiêu choáng trong 3.00s (không bị giải)."
+            "intro2": "Gây ${var_1} sát thương chakra lên các mục tiêu trong khu vực, khiến mục tiêu choáng trong 3.00s (không bị giải)."
         },
         "30172": {
             "var_1_effect": 20,
@@ -236,9 +236,9 @@ var BALANCE_PATCH = {
             "var_1_effect": 1,
             "var_1_type": 1,
             "var_1_base": 1.6,
-            "var_1_inc": 0,
+            "var_1_inc": 0.00193,
             "var_3_effect": 39,
-            "intro2": "Gây 160% sát thương vật lý lên các mục tiêu trên đường thẳng, kèm hất tung."
+            "intro2": "Gây ${var_1} sát thương vật lý lên các mục tiêu trên đường thẳng, kèm hất tung."
         },
         "30342": {
             "var_1_effect": 12,
@@ -302,13 +302,13 @@ var BALANCE_PATCH = {
             "var_1_effect": 1,
             "var_1_type": 1,
             "var_1_base": 1.4,
-            "var_1_inc": 0,
+            "var_1_inc": 0.00257,
             "var_2_effect": 61,
             "var_3_effect": 8,
             "var_3_base": -1500,
             "var_3_inc": 0,
             "time": 10000,
-            "intro2": "Gây 140% sát thương vật lý lên các mục tiêu trên đường thẳng, giảm 1500 thủ vật lý của mục tiêu, kèm trúng độc trong 10.00s."
+            "intro2": "Gây ${var_1} sát thương vật lý lên các mục tiêu trên đường thẳng, giảm 1500 thủ vật lý của mục tiêu, kèm trúng độc trong 10.00s."
         },
         "30483": {
             "var_1_effect": 2,
@@ -333,9 +333,9 @@ var BALANCE_PATCH = {
         "30485": {
             "var_1_effect": 2,
             "var_1_type": 1,
-            "var_1_base": 3,
-            "var_1_inc": 0,
-            "intro2": "Gây 300% sát thương chakra lên toàn bộ địch. Giảm 5% thủ vật lý và 5% thủ chakra của mục tiêu (cộng dồn đến hết trận, tối đa 10 lần)."
+            "var_1_base": 3.05,
+            "var_1_inc": 0.05,
+            "intro2": "Gây ${var_1} sát thương chakra lên toàn bộ địch. Giảm 5% thủ vật lý và 5% thủ chakra của mục tiêu (cộng dồn đến hết trận, tối đa 10 lần)."
         },
         "30751": {
             "var_1_type": 1,
