@@ -9,6 +9,10 @@
 const path = require("path");
 const CONF = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 const S = require(path.join(__dirname, "../../server/state"));
+const GH = require(path.join(__dirname, "../../server/golden_hour"));
+const TUNE = require(path.join(__dirname, "../../server/tunables"));
+// Kiểm quà gốc độc lập lịch Giờ Vàng; bội số Giờ Vàng kiểm ở t177.
+GH.bonusDrops = () => [[]];
 
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
@@ -163,18 +167,28 @@ check(leaked.length === 0, "đối chứng âm: Dễ đợt 1 không ra món ch�
 
 const hard = openWave(3, 15);
 const hardCh = chapterOf(3, 15);
-const offHard = (hard.items || []).filter((r) => !itemsOf(hardCh).has(r.type + ":" + r.item_id));
+const hardMq = (hard.items || []).filter((r) => Number(r.box_id) === 990001);
+const mqAmount = Number(TUNE.get("ninja_hard.d3_apple"));
+check(hardMq.length === (mqAmount > 0 ? 1 : 0) && hardMq.every((r) =>
+  Number(r.type) === 1 && Number(r.item_id) === 10040 && Number(r.amount) === mqAmount),
+  "Khó đợt 15: Mật Quyển box 990001 riêng, đúng tunable d3_apple = " + mqAmount);
+const offHard = (hard.items || []).filter((r) => Number(r.box_id) !== 990001 && !itemsOf(hardCh).has(r.type + ":" + r.item_id));
 check(!hard.error && offHard.length === 0,
   "Khó đợt 15: món thuộc chapter_box của ải " + hardCh + " (ngoài: " + JSON.stringify(offHard) + ")");
 check(hardCh === 60215 && easyCh === 60001, "ải của (Dễ, đợt 1) = 60001, (Khó, đợt 15) = 60215 (được " + easyCh + "/" + hardCh + ")");
 
 // ---- 6. J126: "Giảm độ khó" phải HẠ được. Client gửi độ khó ĐÍCH (Command.js:131 "传难度1-3",
 // ExpeditionMain.js toLowerDifficulty gửi _diff_index-1) nên server KHÔNG được cộng +1.
-setNinja(3, 1, 0, 0);
+setNinja(3, 3, 0, 0);
+S.misc.ninja.waves.unshift({ wave: 1, is_win: 1, has_pick: 1, npc_info: "" },
+  { wave: 2, is_win: 1, has_pick: 0, npc_info: "" });
+const progressBeforeLower = JSON.stringify(S.misc.ninja.waves);
 const down2 = handlers.SetNinjaFightDifficult([2]);
 check(down2.ninjaFight.difficult === 2, "J126: đang Khó (3), gửi [2] hạ xuống Trung bình: nhận " + down2.ninjaFight.difficult);
 const down1 = handlers.SetNinjaFightDifficult([1]);
 check(down1.ninjaFight.difficult === 1, "J126: đang Trung bình (2), gửi [1] hạ xuống Dễ: nhận " + down1.ninjaFight.difficult);
+check(JSON.stringify(S.misc.ninja.waves) === progressBeforeLower,
+  "d3 → d2 → d1 giữ nguyên đợt đã thắng và rương đã mở (luật 15/11)");
 
 console.log(fails === 0 ? "OK    t70_ninja_fight: tất cả phép kiểm qua" : "FAIL  t70_ninja_fight: " + fails + " phép kiểm đỏ");
 process.exit(fails === 0 ? 0 : 1);

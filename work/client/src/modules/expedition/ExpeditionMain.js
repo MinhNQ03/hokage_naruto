@@ -391,6 +391,8 @@ var ExpeditionMainLayer = BaseLayer.extend({
             canSweep = (this._diff_index == 3 && this._hasPass3 == 1);
         else
             canSweep = (this._hasPassCur == 1);
+        if (this._diff_index >= 5)
+            canSweep = false;
 
         if (canSweep) {
             // 折磨

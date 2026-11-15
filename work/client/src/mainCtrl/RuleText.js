@@ -25,7 +25,8 @@ var RuleText = (function () {
         limited_cycle: "tuần", lb_cycle_text: "thứ Hai 00:00 (UTC+7) hằng tuần", apples_per_key: 100, keys_per_exchange: 1,
         hire_income_per_power: 0.04, hire_cap_per_power: 10, hire_cost_per_power: 1, hire_min_ratio_pct: 60,
         hire_point_per_hire: 30, hire_point_day_cap: 300, hire_slot_base: 2, hire_slot_vip_step: 5, hire_min_camp: 30,
-        ninja_d5_power_start: "52.000", ninja_d5_power_end: "88.000"
+        ninja_d5_power_start: "52.000", ninja_d5_power_end: "88.000",
+        ninja_apple_d3: 1, ninja_apple_d4: 11, ninja_apple_d5: 14
     };
 
     var OVERRIDE = {
