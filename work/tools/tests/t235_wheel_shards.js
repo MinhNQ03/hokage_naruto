@@ -13,7 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let sock, fails = 0;
 const check = (ok, msg) => { console.log((ok ? 'PASS  ' : 'FAIL  ') + msg); if (!ok) fails++; };
 const shardIds = [31601, 31602, 31603, 31604, 31605];
-const allowed = [...shardIds, 21050, 10430];
+const allowed = [...shardIds, 21070, 10430];
 const cells = (ring && ring.cells) || [];
 const shards = cells.filter(c => shardIds.includes(Number(c.item_id)));
 check(shards.length === 5 && shardIds.every(id => shards.filter(c => Number(c.item_id) === id).length === 1)
@@ -95,7 +95,7 @@ async function bag() {
     const reward = logs && logs.length === 1 && cells[Number(logs[0].seq) - 200];
     const after = await bag();
     check(!draw.error && !!reward && allowed.includes(Number(reward.item_id)) && Number(reward.item_type) === 1,
-      'actual KC draw returns exactly one allowed shard/Jigen soul/10430 reward');
+      'actual KC draw returns exactly one allowed shard/Kinshiki soul/10430 reward');
     const changed = Object.keys({ ...before, ...after }).filter(k => (after[k] || 0) !== (before[k] || 0));
     check(!!reward && changed.length === 1 && Number(changed[0]) === Number(reward.item_id)
       && (after[reward.item_id] || 0) - (before[reward.item_id] || 0) === Number(reward.amount),

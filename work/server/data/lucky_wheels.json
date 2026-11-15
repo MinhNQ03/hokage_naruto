@@ -1,5 +1,5 @@
 {
-  "_doc": "Vòng quay (Lucky / 转盘) — MỘT màn quay có 3 vòng (tab Vật phẩm/Medal, tab Vàng, tab Kim cương), mỗi vòng 12 ô. Đây là chỗ DUY NHẤT giữ cấu hình vòng quay (ô + số lượng + giá + trọng số); handler chỉ đọc file này. 13/11: ô Cuộn = Bí Kíp Ninja 30105 (không phải Quyển Trục 10130). 15/11 (người dùng chốt): 5 ô Nhẫn thuật tab KC trao item mảnh 31601–31605 ×10; đồ 21601–21605 tồn túi đổi một lần lúc Login, 1 món = 1 mảnh.",
+  "_doc": "Vòng quay (Lucky / 转盘) — MỘT màn quay có 3 vòng (tab Vật phẩm/Medal, tab Vàng, tab Kim cương), mỗi vòng 12 ô. Đây là chỗ DUY NHẤT giữ cấu hình vòng quay (ô + số lượng + giá + trọng số); handler chỉ đọc file này. 13/11: ô Cuộn = Bí Kíp Ninja 30105 (không phải Quyển Trục 10130). 15/11 (người dùng chốt): 5 ô Nhẫn thuật tab KC trao item mảnh 31601–31605 ×10; đồ 21601–21605 tồn túi đổi một lần lúc Login, 1 món = 1 mảnh. J248 (người dùng chốt 15/11): 5 ô Hồn Jigen tab KC thay bằng Hồn Kinshiki 21070 ×10; giữ các ô khác, giá và trọng số.",
   "_sources": [
     "Thứ tự ô: client LotteryView.js:521-533 đặt ô thứ i ở góc 15+30*i độ (itemRadius 190), i tăng NGƯỢC chiều kim đồng hồ ⇒ index 0 ở 3 giờ, index 3 ở 11 giờ. Ô 'trên-trái' trong ảnh = index 3, rồi đi theo chiều kim đồng hồ = index 3,2,1,0,11,10,9,8,7,6,5,4.",
     "Ô + số lượng: work/tools/reports/T32/goc_1_medal.png (tab Vật phẩm), goc_2_vang.png (tab Vàng), goc_3_kc.png (tab KC) — đọc ảnh + dò icon_id trong work/client/res_vn/{item,hero_head,equip}.plist.",
@@ -41,16 +41,16 @@
       "cost": { "kind": "stone", "amount": 999 },
       "cells": [
         { "name": "Tượng vàng (Chojo Kebutsu) (mảnh)", "item_type": 1, "item_id": 31601, "amount": 10, "weight": 1 },
-        { "name": "Hồn Jigen", "item_type": 1, "item_id": 21050, "amount": 10, "weight": 1 },
+        { "name": "Hồn Kinshiki", "item_type": 1, "item_id": 21070, "amount": 10, "weight": 1 },
         { "name": "Akatsuki Crest (mây đỏ) (mảnh)", "item_type": 1, "item_id": 31603, "amount": 10, "weight": 1 },
-        { "name": "Hồn Jigen", "item_type": 1, "item_id": 21050, "amount": 10, "weight": 1 },
+        { "name": "Hồn Kinshiki", "item_type": 1, "item_id": 21070, "amount": 10, "weight": 1 },
         { "name": "Mắt đỏ (Mugen Tsukuyomi) (mảnh)", "item_type": 1, "item_id": 31605, "amount": 10, "weight": 1 },
         { "name": "Chìa khóa vàng", "item_type": 1, "item_id": 10430, "amount": 2, "weight": 1 },
-        { "name": "Hồn Jigen", "item_type": 1, "item_id": 21050, "amount": 10, "weight": 1 },
+        { "name": "Hồn Kinshiki", "item_type": 1, "item_id": 21070, "amount": 10, "weight": 1 },
         { "name": "Xoáy đỏ (Uzumaki Crest) (mảnh)", "item_type": 1, "item_id": 31602, "amount": 10, "weight": 1 },
-        { "name": "Hồn Jigen", "item_type": 1, "item_id": 21050, "amount": 10, "weight": 1 },
+        { "name": "Hồn Kinshiki", "item_type": 1, "item_id": 21070, "amount": 10, "weight": 1 },
         { "name": "Cầu xanh (Choodama Rasengan) (mảnh)", "item_type": 1, "item_id": 31604, "amount": 10, "weight": 1 },
-        { "name": "Hồn Jigen", "item_type": 1, "item_id": 21050, "amount": 10, "weight": 1 },
+        { "name": "Hồn Kinshiki", "item_type": 1, "item_id": 21070, "amount": 10, "weight": 1 },
         { "name": "Chìa khóa", "item_type": 1, "item_id": 10430, "amount": 1, "weight": 1 }
       ]
     },
