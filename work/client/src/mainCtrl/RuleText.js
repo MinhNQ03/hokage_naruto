@@ -28,7 +28,9 @@ var RuleText = (function () {
         ninja_depth_n: 12,
         ninja_tier_mode: 1, ninja_lv_over: 10, ninja_lv_step_d4: 5, ninja_lv_step_d5: 10,
         ninja_vq2_waves_d4: 10, ninja_vq2_waves_d5: 5, ninja_vq2_from_d4: 11, ninja_vq2_from_d5: 6, ninja_stage2_name: "VQ1",
-        ninja_apple_d3: 1, ninja_apple_d4: 11, ninja_apple_d5: 14
+        ninja_apple_d3: 1, ninja_apple_d4: 11, ninja_apple_d5: 14,
+        tower_n_milestone_pumpkin: 2, tower_n_milestone_pumpkin_last: 5,
+        tower_n_milestone_key_last: 1, tower_n_boss_quality_bonus: 1
     };
 
     var OVERRIDE = {
@@ -95,7 +97,9 @@ var RuleText = (function () {
             "3. Khiêu chiến thất bại sẽ hồi phục trạng thái ban đầu trước khi chiến đấu.\n" +
             "4. Tất cả anh hùng bên khiêu chiến sẽ hồi phục lúc {reset_hour}h, và năng lượng là 0.\n" +
             "5. Trong thời gian nhất định không đánh thắng đối thủ sẽ thua.\n" +
-            "6. Người khiêu chiến thắng sẽ có 4 rương, mở lần lượt từ rương 1 đến rương 4. Giá mở rương 1/2/3/4 lần lượt là {tower_box1}/{tower_box2}/{tower_box3}/{tower_box4} Kim Cương (0 = miễn phí).",
+            "6. Người khiêu chiến thắng sẽ có 4 rương, mở lần lượt từ rương 1 đến rương 4. Giá mở rương 1/2/3/4 lần lượt là {tower_box1}/{tower_box2}/{tower_box3}/{tower_box4} Kim Cương (0 = miễn phí).\n" +
+            "7. Mỗi tuần, lần đầu vượt các tầng 5/10/15/20/25/30 tự động nhận {tower_n_milestone_pumpkin} Bí đỏ mỗi mốc; tầng 35 nhận {tower_n_milestone_pumpkin_last} Bí đỏ và {tower_n_milestone_key_last} Chìa khóa vàng.\n" +
+            "8. Tầng 5/10/15/20/25/30/35 có Thủ Lĩnh: đội gồm 5 ninja cùng loại, tăng {tower_n_boss_quality_bonus} phẩm (tối đa phẩm 7). Xem đội thủ trước trận để sắp đội hình.",
         // Tranh Bá (expedition/RuleView.js, ExpeditionEmbattleView.js:289)
         RuleView_01: "1. Đội đạt cấp {ninja_open_lv} trở lên mới được tham gia.",
         RuleView_05: "5. Hàng ngày tham gia 1 lượt, VIP10 trở lên sẽ được thêm {ninja_vip10_extra} lượt.",

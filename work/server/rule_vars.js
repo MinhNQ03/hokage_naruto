@@ -98,6 +98,11 @@ function build() {
     tower_box2: num(gv.TOWER_BOX_2_STONE, 0),
     tower_box3: num(gv.TOWER_BOX_3_STONE, 0),
     tower_box4: num(gv.TOWER_BOX_4_STONE, 0),
+    // J248 (15/11): thưởng mốc tuần + phẩm boss (tunables tower_n.*)
+    tower_n_milestone_pumpkin: tune["tower_n.milestone_pumpkin"],
+    tower_n_milestone_pumpkin_last: tune["tower_n.milestone_pumpkin_last"],
+    tower_n_milestone_key_last: tune["tower_n.milestone_key_last"],
+    tower_n_boss_quality_bonus: tune["tower_n.boss_quality_bonus"],
     // Tháp mở rộng (tunables tower_ex.*)
     tower_ex_pumpkin: tune["tower_ex.pumpkin"],
     tower_ex_silver_key: tune["tower_ex.silver_key"],

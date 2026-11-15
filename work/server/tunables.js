@@ -423,6 +423,27 @@ const DEFS = {
     desc: "Tranh Bá độ khó 4 (Địa Ngục): số viên Hổ Phách lv1 (40401) thêm vào rương ở các đợt `apple_waves` (chỉ khi gems.new_enabled = 1). Nhân bội số VIP như mọi món rương.",
     src: "work/server/handlers/zz_modes.js ninjaWaveDrops (box_id 990002)",
   },
+  // J248 — tháp thường; luật người dùng 15/11. Trần nhỏ hơn rõ rệt tháp mở rộng.
+  "tower_n.milestone_pumpkin": {
+    def: 2, min: 0, max: 4, step: 1, unit: "Bí đỏ / mốc",
+    desc: "Lần đầu qua tầng 5/10/15/20/25/30 mỗi tuần: tự nhận Bí đỏ (10140), không cần mở rương.",
+    src: "work/server/handlers/zz_modes.js towerMilestoneRewards; người dùng J248 15/11",
+  },
+  "tower_n.milestone_pumpkin_last": {
+    def: 5, min: 0, max: 10, step: 1, unit: "Bí đỏ / tuần",
+    desc: "Lần đầu qua tầng 35 mỗi tuần: số Bí đỏ (10140) tự nhận.",
+    src: "work/server/handlers/zz_modes.js towerMilestoneRewards; người dùng J248 15/11",
+  },
+  "tower_n.milestone_key_last": {
+    def: 1, min: 0, max: 2, step: 1, unit: "Chìa khóa vàng / tuần",
+    desc: "Lần đầu qua tầng 35 mỗi tuần: số item 10430 tự nhận (tên thật trong config: Chìa khóa vàng).",
+    src: "work/server/handlers/zz_modes.js towerMilestoneRewards; người dùng J248 15/11",
+  },
+  "tower_n.boss_quality_bonus": {
+    def: 1, min: 0, max: 1, step: 1, unit: "phẩm",
+    desc: "Tầng Thủ Lĩnh 5/10/15/20/25/30/35: phẩm cộng thêm, tối đa 7; đội cùng hero.type hợp lệ qua engine.",
+    src: "work/server/handlers/zz_modes.js towerLayer; người dùng J248 15/11",
+  },
   "tower_ex.pumpkin": {
     def: 5, min: 0, max: 100000, unit: "Bí đỏ / ải",
     desc: "Số Bí đỏ (item 10140) trong rương MỖI ải của Tháp mở rộng (độ khó 11-14); ải chưa có dòng Bí thì thêm. 0 = bỏ Bí đỏ khỏi rương.",
