@@ -175,13 +175,13 @@ const DEFS = {
     src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
   },
   "ninja_hard.d5_power_start": {
-    def: 52000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
+    def: 100000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
     desc: "Độ khó 5 (Ác Mộng) đợt 1: MỐC CỐ ĐỊNH lực chiến đội địch (cùng thang với lực chiến địch mà pickNpcLevel dựng được). KHÔNG theo lực chiến người chơi.",
     src: "zz_modes.js ninjaD5Target/pickNpcLevel; docs/game_spec/tranh_ba.md §J201",
     warn: "Đây là lực chiến ĐỊCH (cấp ≤270 × phẩm ≤17 ⇒ trần ~91k), không phải P hiển thị của người chơi.",
   },
   "ninja_hard.d5_power_end": {
-    def: 88000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
+    def: 700000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
     desc: "Độ khó 5 đợt 15: mốc cố định lực chiến đội địch; các đợt ở giữa nội suy HÌNH HỌC từ d5_power_start tới mốc này.",
     src: "zz_modes.js ninjaD5Target (MAX_WAVE=15); docs/game_spec/tranh_ba.md §J201", warn: "",
   },
