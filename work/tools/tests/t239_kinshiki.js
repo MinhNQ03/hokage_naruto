@@ -58,6 +58,16 @@ if (process.argv.includes('--baseline')) {
   console.log('T239 BASELINE ' + BASE + ': ' + pass + ' PASS / ' + fail + ' FAIL (missing hero must fail)');
   process.exit(fail ? 1 : 0);
 }
+// J245: hotfix pack list = 18 real Kinshiki files (14 art + 4 skill sounds).
+{
+  const mk = fs.readFileSync(path.join(ROOT, 'tools/hotfix/make.js'), 'utf8');
+  const list = /const KINSHIKI_FILES = \[([\s\S]*?)\];/.exec(mk)[1].match(/"[^"]+"/g).map(x => x.slice(1, -1));
+  eq(list.length, 18, 'KINSHIKI_FILES count');
+  for (const n of [31071, 31072, 31073, 31074]) {
+    const f = path.join(ROOT, 'client/res/soundeffect', n + '.mp3');
+    check(list.includes('soundeffect/' + n + '.mp3') && fs.existsSync(f) && fs.lstatSync(f).isFile() && fs.statSync(f).size > 0, 'sound ' + n + ' listed and real file');
+  }
+}
 const sourcePath = process.env.T239_ORIGINAL_CONFIG || '/home/minhnq03/Downloads/kinshiki_assets/ConfigData_en_1.0.3.74.json';
 // Only targeted rows leave Python. The pinned hashes keep this check useful if the source changes.
 const original = JSON.parse(execFileSync('python3', ['-I', '-c',

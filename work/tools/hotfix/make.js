@@ -96,6 +96,7 @@ const KINSHIKI_FILES = [
   "character/skeleton_11071.json", "character/texture_11071.json", "character/texture_11071.png",
   "character/skeleton_effect_30815.json", "character/texture_effect_30815.json", "character/texture_effect_30815.png",
   "character/skeleton_effect_31071.json", "character/texture_effect_31071.json", "character/texture_effect_31071.png",
+  "soundeffect/31071.mp3", "soundeffect/31072.mp3", "soundeffect/31073.mp3", "soundeffect/31074.mp3",
 ];
 const BRAND_FILES = ["hokage_naruto_logo.png", "login2_btn_blue_plain.png", "login2_btn_blue.png", "login2_btn_orange.png", "login2_divider.png", "login2_emblem.png", "login2_icon_lock.png", "login2_icon_user.png", "login2_input.png", "login2_panel.png"];
 
