@@ -510,3 +510,11 @@ Tạm chọn để tiếp tục đo: `depth_n=12`, `depth_pmode=0` (display), d4
 - `node work/tools/tests/t234b_tb_depth.js` và các regression còn lại: chưa chạy.
 
 Chưa làm / nghi ngờ: lưới đủ nhóm, kiểm sàn master toàn bộ nhóm MỚI, regression danh sách yêu cầu, và chọn bộ thỏa mục tiêu. Click UI không áp dụng cho simulator CLI.
+
+## §J238 — trần phẩm và cấp địch d4/d5 (người dùng 15/11)
+
+Địa Ngục và Ác Mộng dùng `qCap = max(lowQ, min(topQ, myQ + ninja_hard.q_over_max))` và `lvCap = max(1, min(270, teamLv + ninja_hard.lv_over_max))`. `myQ` là phẩm cao nhất trong toàn bộ ninja sở hữu; `teamLv` là cấp đội. Hai tunable mới mặc định **2 bậc phẩm / 10 cấp**, miền chỉnh lần lượt **0–10 / 0–300**. Ví dụ phẩm 7, cấp đội 54 ⇒ địch tối đa phẩm 9, cấp 64 (trong dải phẩm hợp lệ).
+
+Sàn cấp/phẩm cũ được kẹp xuống hai trần trước khi tìm phương án vượt mục tiêu ít nhất. Không đạt mục tiêu thì dùng `{lvCap, qCap}`; hệ số `npc_mul = TB.mulFor(newTarget, npcTeamPower(heroes, lvCap, qCap), cfg)` chỉ bù mục tiêu độ sâu mới, không bù legacy (J234d), giữ `mul_max=6`. Boss đợt 15 d5 dùng cùng trần và dải phẩm chung của cả năm con (J167). d1–d3 giữ nguyên.
+
+`real_tb_run.js` dùng cùng sàn/trần và đối chiếu toàn bộ 15 đợt với handler qua `--self-check`. Log SEED ghi `myQ/teamLv`, `npcQMax/npcLvMax/npcMulMax` và `capShort` (đợt đã nhân tối đa nhưng lực chiến còn dưới mục tiêu); không tự nâng `mul_max`. Kết quả một lượt đo bộ A và các kỳ vọng test cũ xung đột trần mới được ghi tại `work/tools/reports/T238.md`.

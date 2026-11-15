@@ -208,6 +208,8 @@ const NOT_RULE_TEXT = [
   ["ninja_hard.d4_q", "như ninja_hard.d4_lv"],
   ["ninja_hard.d5_lv", "như ninja_hard.d4_lv"],
   ["ninja_hard.d5_q", "như ninja_hard.d4_lv"],
+  ["ninja_hard.q_over_max", "trần phẩm địch d4/d5: hiện qua phẩm đội địch, không có chữ luật (J238)"],
+  ["ninja_hard.lv_over_max", "trần cấp địch d4/d5: hiện qua cấp đội địch, không có chữ luật (J238)"],
   ["ninja_hard.depth_pmode", "thang lực chiến nội bộ, luật chỉ nêu độ sâu đội hình"],
   ["ninja_hard.d4_depth_ratio_start", "hệ số cân bằng nội bộ; luật không công bố hệ số mục tiêu"],
   ["ninja_hard.d4_depth_ratio_end", "như ninja_hard.d4_depth_ratio_start"],

@@ -35,6 +35,12 @@ function lineup(handlers,d,w) {
       const floorQ5=Math.max(lowQ,Math.min(topQ,Math.max(1,myQ+(row?Number(row.quality_change)||0:0)+TUNE.get('ninja_hard.d5_q'))));
       units.floorLv=Math.min(units.floorLv,floorLv5); units.floorQ=Math.min(units.floorQ,floorQ5);
     }
+    if(d===4||d===5){
+      const myQ=Math.max(1,...Object.values(S.heroes).map(h=>Number(h.quality)||1));
+      units.qCap=Math.max(lowQ,Math.min(topQ,myQ+TUNE.get('ninja_hard.q_over_max')));
+      units.lvCap=Math.max(1,Math.min(270,(Number(S.attr.team_lv)||1)+TUNE.get('ninja_hard.lv_over_max')));
+      units.floorQ=Math.min(units.floorQ,units.qCap); units.floorLv=Math.min(units.floorLv,units.lvCap);
+    }
     return units;
   } finally { S.misc.ninja=keep; }
 }
@@ -60,17 +66,17 @@ function endState(ctx) {
 }
 function targetLineup(original,target,tuning,newTarget=target) {
   const ids=original.map(r=>r.hero_id);
-  const topQ=Math.min(...ids.map(id=>Math.max(...S.heroQualities[id])));
-  const lowQ=original.floorQ,floorLv=original.floorLv;
+  const topQ=original.qCap;
+  const lowQ=original.floorQ,floorLv=original.floorLv,lvCap=original.lvCap;
   const power=def=>def.reduce((p,h)=>p+S.heroPower(h),0);
   let best=null;
   for(let q=lowQ;q<=topQ;q++) {
-    let a=Math.min(270,floorLv),b=270;
+    let a=floorLv,b=lvCap;
     while(a<=b){const lv=(a+b)>>1,def=ids.map(id=>S.npcHeroQ(id,lv,q)),p=power(def);
       if(p>=target){if(!best||p<best.p)best={def,p};b=lv-1;}else a=lv+1;}
   }
-  if(!best){const def=ids.map(id=>S.npcHeroQ(id,270,topQ));best={def,p:power(def)};}
-  const ceiling=power(ids.map(id=>S.npcHeroQ(id,270,topQ)));
+  if(!best){const def=ids.map(id=>S.npcHeroQ(id,lvCap,topQ));best={def,p:power(def)};}
+  const ceiling=power(ids.map(id=>S.npcHeroQ(id,lvCap,topQ)));
   return {def:best.def,mul:TB.mulFor(newTarget,ceiling,tuning)};
 }
 function fullrun(ctx,me,enemies,muls,seed,fixed,grow=1) {
@@ -171,15 +177,17 @@ async function main(){
             const cacheKey=[s,phase.grow,k].join(':');
             let r=runCache.get(cacheKey);
             if(!r){
-            const selected=enemies.slice();
+            const selected=enemies.slice(),capShort=[];
             const ms=base.map((b,i)=>{const w=i+1,t=i/14;
               const legacy5=TUNE.get('ninja_hard.d5_power_start')*Math.pow(TUNE.get('ninja_hard.d5_power_end')/TUNE.get('ninja_hard.d5_power_start'),t);const legacy=d===4?Math.min(legacyP*(TUNE.get('ninja_hard.d4_ratio_start')+(TUNE.get('ninja_hard.d4_ratio_end')-TUNE.get('ninja_hard.d4_ratio_start'))*t),legacy5):legacy5; // J235: d4 ≤ d5 cùng đợt
               const newTarget=TB.newTarget(d,w,power,k,tuning),target=Math.max(legacy,newTarget);
               const picked=targetLineup(enemies[i],target,tuning,newTarget);selected[i]=picked.def;
+              const pickedPower=picked.def.reduce((p,h)=>p+S.heroPower(h),0);
+              if(picked.mul>=tuning.mul_max&&pickedPower*picked.mul<target)capShort.push(w);
               const factor=picked.mul*mul(w);
               if(process.argv.includes('--self-check')&&!ratio&&phase.name==='baseline'&&day===1&&s===0&&depthMode===null&&!process.argv.includes('--depthn')){
-                const ids=enemies[i].map(h=>h.hero_id),q=Math.min(...ids.map(id=>Math.max(...S.heroQualities[id])));
-                const ceiling=ids.reduce((p,id)=>p+S.heroPower(S.npcHeroQ(id,270,q)),0);
+                const ids=enemies[i].map(h=>h.hero_id),q=enemies[i].qCap,lv=enemies[i].lvCap;
+                const ceiling=ids.reduce((p,id)=>p+S.heroPower(S.npcHeroQ(id,lv,q)),0);
                 if(TB.mulFor(newTarget,ceiling,tuning)!==(enemies[i].npcMul||1)||picked.def.some((h,j)=>h.lv!==enemies[i][j].lv||h.quality!==enemies[i][j].quality))throw Error('self-check lineup/multiplier differs from live handler d'+d+' wave'+w);
                  if(w===15)console.log('SELF_CHECK PASS live handler lineup/multiplier d'+d+' all15 waves');
               }
@@ -187,6 +195,8 @@ async function main(){
             const combatKey=JSON.stringify([s,phase.grow,selected.map(team=>team.map(h=>[h.hero_id,h.lv,h.quality])),ms]);
             r=combatCache.get(combatKey);
             if(!r){r=fullrun(ctx,me,selected,ms,1000+s*7919,process.argv.includes('--fixed'),phase.grow);combatCache.set(combatKey,r);}
+            r={...r,myQ:Math.max(1,...Object.values(me.state.heroes).map(h=>Number(h.quality)||1)),teamLv:Number(S.attr.team_lv)||1,
+              npcQMax:Math.max(...selected.flat().map(h=>h.quality)),npcLvMax:Math.max(...selected.flat().map(h=>h.lv)),npcMulMax:Math.max(...ms),capShort};
             runCache.set(cacheKey,r);
             }
             ks[s]=TB.nextK(d,k,r,tuning);

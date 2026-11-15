@@ -276,12 +276,12 @@ const playerNinjaPower = () => {
 };
 // Chọn (cấp, phẩm) địch: ưu tiên phương án TỔNG lực chiến ≥ mục tiêu (địch không dễ hơn mốc), trong số
 // đó lấy phương án VƯỢT mốc ít nhất; không phương án nào tới mốc ⇒ lấy mạnh nhất engine cho phép.
-const pickNpcLevel = (ids, target, floorLv, floorQ, topQ) => {
-  const lo = Math.max(1, Math.min(NINJA_LV_MAX, floorLv));
-  let top = { lv: NINJA_LV_MAX, q: topQ, p: npcTeamPower(ids, NINJA_LV_MAX, topQ) };
+const pickNpcLevel = (ids, target, floorLv, floorQ, topQ, lvCap) => {
+  const lo = Math.max(1, Math.min(lvCap, floorLv));
+  let top = { lv: lvCap, q: topQ, p: npcTeamPower(ids, lvCap, topQ) };
   let best = null;
   for (let q = floorQ; q <= topQ; q += 1) {
-    let a = lo, b = NINJA_LV_MAX;
+    let a = lo, b = lvCap;
     while (a <= b) {                       // lực chiến 1 ninja tăng theo cấp ⇒ tìm nhị phân cấp nhỏ nhất đủ mốc
       const mid = (a + b) >> 1;
       const p = npcTeamPower(ids, mid, q);
@@ -327,10 +327,15 @@ const npcLineup = (wave, difficult) => {
     const legacy = d === 5 ? ninjaD5Target(wave) : Math.min(power.legacy * ninjaRatio(wave), ninjaD5Target(wave));
     const hard = S.miscGet("ninjaHard", () => ({ k4: 1, k5: 1 }));
     const target = TB.newTarget(d, wave, power.depth, hard["k" + d], power.cfg);
-    const picked = pickNpcLevel(heroes, Math.max(legacy, target), floorLv, floorQ, topQ);
+    // J238: cả sàn và tìm kiếm đều nằm trong trần phẩm/cấp; boss vẫn dùng dải phẩm chung của 5 con.
+    const qCap = Math.max(lowQ, Math.min(topQ, myQ + power.cfg.q_over_max));
+    const lvCap = Math.max(1, Math.min(NINJA_LV_MAX, teamLv + power.cfg.lv_over_max));
+    floorQ = Math.min(floorQ, qCap);
+    floorLv = Math.min(floorLv, lvCap);
+    const picked = pickNpcLevel(heroes, Math.max(legacy, target), floorLv, floorQ, qCap, lvCap);
     lv = picked.lv;
     quality = picked.q;
-    mul = TB.mulFor(target, npcTeamPower(heroes, NINJA_LV_MAX, topQ), power.cfg);
+    mul = TB.mulFor(target, npcTeamPower(heroes, lvCap, qCap), power.cfg);
   }
   return {
     npc: heroes.join(","),

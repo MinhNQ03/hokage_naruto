@@ -170,6 +170,9 @@ const DEFS = {
     desc: "Độ khó 5 đợt 15: mốc cố định lực chiến đội địch; các đợt ở giữa nội suy HÌNH HỌC từ d5_power_start tới mốc này.",
     src: "zz_modes.js ninjaD5Target (MAX_WAVE=15); docs/game_spec/tranh_ba.md §J201", warn: "",
   },
+  // J238 — người dùng 15/11: trần phẩm/cấp riêng cho d4/d5.
+  "ninja_hard.q_over_max": { def: 2, min: 0, max: 10, unit: "bậc phẩm", desc: "Phẩm địch d4/d5 tối đa hơn phẩm ninja cao nhất của người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Vẫn kẹp trong dải phẩm chung của đội địch." },
+  "ninja_hard.lv_over_max": { def: 10, min: 0, max: 300, unit: "cấp", desc: "Cấp địch d4/d5 tối đa hơn cấp đội người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Giữ trần cấp ninja toàn cục." },
   // J234b — luật người dùng chốt 15/11: độ sâu dàn + tự cân từng lượt.
   "ninja_hard.depth_n": { def: 12, min: 1, max: 100, unit: "ninja", desc: "Số ninja mạnh nhất tính độ sâu đội hình.", src: "tb_difficulty.depthPower; người dùng 15/11", warn: "" },
   "ninja_hard.depth_pmode": { def: 0, min: 0, max: 1, unit: "chế độ", desc: "0: lực chiến hiển thị; 1: state.heroPower chỉ số thật.", src: "zz_modes.playerNinjaPower; người dùng 15/11", warn: "" },
