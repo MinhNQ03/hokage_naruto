@@ -590,7 +590,7 @@ var BattleManager = cc.Class.extend({
                 var skills = allies[i].hero.getSkills();
                 for (var j = 0; j < skills.length; j++)
                 {
-                    if (skills[j].config.id == 30484) { hasHanzo = true; break; }
+                    if ((skills[j].config.id == 30484 || skills[j].config.id == 20484)) { hasHanzo = true; break; }
                 }
                 if (hasHanzo) break;
             }

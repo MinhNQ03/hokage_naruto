@@ -639,7 +639,7 @@ var BattleActionGenerater = cc.Class.extend({
         var vareffect = cfg.getValByKey("var_" + effindex + "_effect");
 
         // J247(d): Bijudama+ (30175) kết liễu mục tiêu dưới 15% máu — skill chỉ có 3 ô hiệu ứng (đã dùng hết) nên KILL xử lý ở đây, ngưỡng hằng J247_KILL_HP_RATIO, trước khi tính sát thương
-        if (effindex == 1 && cfg.id == 30175 && target.hero && target.getHp() > 0 && target.id != -1)
+        if (effindex == 1 && (cfg.id == 30175 || cfg.id == 20175) && target.hero && target.getHp() > 0 && target.id != -1)
         {
             var kthr = J247_KILL_HP_RATIO;
             if (target.hero.config.type == Hero.TROOP_TAIL)
@@ -665,7 +665,7 @@ var BattleActionGenerater = cc.Class.extend({
 
         // J247(a): Hanzo 30481/30483/30485 — mỗi lần trúng giảm thêm 5% thủ vật lý + chakra GỐC của mục tiêu, cộng dồn đến hết trận
         // (không gỡ theo thời gian; theo từng mục tiêu). Trần J247_DEF_STACK_MAX tầng = 50% thủ gốc để thủ không xuống âm.
-        if (effindex == 1 && (cfg.id == 30481 || cfg.id == 30483 || cfg.id == 30485) && target.hero && target.j247DefStacks < J247_DEF_STACK_MAX)
+        if (effindex == 1 && (cfg.id == 30481 || cfg.id == 30483 || cfg.id == 30485 || cfg.id == 20481 || cfg.id == 20483 || cfg.id == 20485) && target.hero && target.j247DefStacks < J247_DEF_STACK_MAX)
         {
             target.j247DefStacks++;
             target.physicDef = Math.max(0, target.physicDef - target.hero.physicDef * 0.05);
@@ -1631,7 +1631,7 @@ var BattleActionGenerater = cc.Class.extend({
                             {
                                 ele.physicDmgAppendOnlyABattle += dmk.buffEffVal;
                                 // J247(e): Kẻ Sưu Tập Nhẫn Đao+ (30344) — mỗi lần hạ 1 địch thêm 1 tầng: +5% chí mạng vật lý (công +1500 do hiệu ứng 48 ở trên), cộng dồn đến hết trận
-                                if (ele.hasBuffById(30344))
+                                if ((ele.hasBuffById(30344) || ele.hasBuffById(20344)))
                                 {
                                     ele.j247KillStacks++;
                                 }
@@ -2330,7 +2330,7 @@ var BattleActionGenerater = cc.Class.extend({
                             {
                                 ele.physicDmgAppendOnlyABattle += dmk.buffEffVal;
                                 // J247(e): Kẻ Sưu Tập Nhẫn Đao+ (30344) — mỗi lần hạ 1 địch thêm 1 tầng: +5% chí mạng vật lý (công +1500 do hiệu ứng 48 ở trên), cộng dồn đến hết trận
-                                if (ele.hasBuffById(30344))
+                                if ((ele.hasBuffById(30344) || ele.hasBuffById(20344)))
                                 {
                                     ele.j247KillStacks++;
                                 }
@@ -2371,7 +2371,7 @@ var BattleActionGenerater = cc.Class.extend({
             //如果尚未为buff增加效果则增加
             if (!ske.doEffStarted)
             {
-                if (cfg.id == 30172)
+                if (cfg.id == 30172 || cfg.id == 20172)
                 {
                     // J247(e): Di Chuyển Chakra+ — +500 công chakra mỗi lần dùng, CỘNG DỒN đến hết trận (buff vĩnh viễn: không hết hạn, không bị gỡ, không trừ lại khi buff kết thúc)
                     stat_add(target, "magicDmg", effval);
