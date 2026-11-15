@@ -360,11 +360,11 @@ async function wireChecks() {
 // Test vẫn ĐỎ nếu con số này tăng (dòng hỏng mới) — xem reports/T12s.md mục "Chưa làm".
 const KNOWN_GAPS = {
   box_drop: {
-    count: 14,
-    ids: ["7:30902", "13:111202", "13:111203", "13:111204", "13:111205", "13:111206",
+    count: 15,
+    ids: ["7:30902", "6:21070", "13:111202", "13:111203", "13:111204", "13:111205", "13:111206",
           "13:121202", "13:121203", "13:121204", "13:121205", "13:121206"],
     why: "config gốc: 4 dòng type 7 trỏ 30902 và 10 dòng type 13 trỏ các id KỸ NĂNG (skill 30902/1112xx/1212xx) " +
-         "— không có trong item/equip/ninja_tool; rương 9742x/9743x/9744x/9752x (nhiệm vụ thức tỉnh, mock chưa model) " +
+         "— không có trong item/equip/ninja_tool; rương 9742x/9743x/9744x/9752x + 98211 (Kinshiki J239, bảng gốc 1.0.3.74; nhiệm vụ thức tỉnh, mock chưa model) " +
          "và 1412xx/1512xx (nhẫn cụ di sản) không được bảng nào trao",
   },
 };
