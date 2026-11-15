@@ -1,0 +1,19 @@
+NOTICE:  schema "j8961_0" already exists, skipping
+NOTICE:  schema "j8961_1" already exists, skipping
+NOTICE:  schema "j8961_2" already exists, skipping
+chạy head (MOCK_PORT 8961, schema j8961_0)
+chạy tests_1of2 (MOCK_PORT 9261, schema j8961_1)
+chạy tests_2of2 (MOCK_PORT 9561, schema j8961_2)
+===== GỘP (6 phút) =====
+head: PASS 40 FAIL 3
+   FAIL   eol_audit          1 file đổi kiểu xuống dòng (hoặc đối chứng âm hỏng) — xem log
+   FAIL   error_audit        1 vấn đề — xem log
+   FAIL   seed_notown        39 field 'có mùi tiến độ' MỚI trong nhóm miễn kiểm — xem log
+tests_1of2: PASS 59 FAIL 2
+   FAIL   test:t21_admin_secret.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t4b_reconnect.js exit 1, 1 dòng FAIL (xem log)
+tests_2of2: PASS 59 FAIL 2
+   FAIL   test:t22_mail_hours.js exit 1, 2 dòng FAIL (xem log)
+   FAIL   test:t3q4_side_effects.js exit 1, 7 dòng FAIL (xem log)
+TỔNG: PASS 158  FAIL 7
+KẾT QUẢ: FAIL

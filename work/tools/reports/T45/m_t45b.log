@@ -1,0 +1,30 @@
+== t45b_arena_server: mock 9065 · schema t8899_t45b ==
+PASS  có đối thủ hạng cao hơn để đánh lên — my=2264 foe=1159
+PASS  ArenaFight không lỗi — "ok"
+PASS  fight_data đúng định dạng client đọc (bm string, result boolean, seed khớp, arena_protocol 2, maxframetime>0) — {"r":true,"seed":1827848230,"dseed":1827848230,"p":2,"mf":14224}
+PASS  reply: settled:true, isWin=1 khớp replay.result, không còn local_fight/skipReply — {"s":true,"w":1}
+PASS  reply mang đúng arena_request_id — rq1794114434208
+PASS  biên bản ghi cỡ màn hình thiết kế đã dùng (winsize) — [1136,640]
+PASS  thắng người hạng cao hơn: hạng đổi NGAY sau reply (2264 → 1159) — now=1159
+PASS  lịch sử có dòng mới NGAY (is_atk_win=1, rank_change đúng) — {"id":14434903,"is_atk_win":1,"viewer_is_win":1,"rank_change":1105,"viewer_rank_change":1105,"create
+PASS  tiêu đúng 1 lượt
+INFO  ArenaFight 1v1 (gồm hàng đợi + nạp lười + đánh lại boost nếu cần): 698 ms; fight_data 154162 B
+PASS  ArenaFightReport sau trận: trả kết quả đã chốt, KHÔNG áp lại — {"isWin":1,"reward":{}}
+PASS  báo kết quả KHÁC đã chốt bị từ chối, không đổi gì — {"code":18006,"msg":"Kết quả trận này đã hết hiệu lực (trận đã kết thúc hoặc mất kết nối) — hãy vào lại ải"}
+PASS  Lịch sử → xem lại: GetChatFightData trả JSON biên bản gốc (kho lưu nén) — len=154162
+PASS  kho lưu biên bản dạng nén (Z1:…) nhỏ hơn bản gốc — stored=13605 gốc=154162
+PASS  trận THUA: isWin=0, settled:true — {"w":0,"s":true}
+PASS  thua: GIỮ hạng (1159)
+PASS  thua: lịch sử có dòng (is_atk_win=0, rank_change=0)
+PASS  biên bản trận thua có result=false
+PASS  không ép kết quả: isWin khớp biên bản — {"w":0}
+PASS  ledger: ArenaFight + ClearArenaFightCD gửi liền đều thành công — [null,null]
+PASS  ledger: không có dòng trùng (cmd/kind/before/after) — ClearArenaFightCD|stone|9850|9800
+PASS  ledger: đúng 1 dòng kim cương, thuộc ClearArenaFightCD — [{"cmd":"ClearArenaFightCD","kind":"stone","before":"9850","after":"9800","delta":"-50"}]
+PASS  ledger: tổng delta kim cương = số dư đổi (9850 → 9800) — [{"cmd":"ClearArenaFightCD","kind":"stone","before":"9850","after":"9800","delta":"-50"}]
+PASS  quá số lượt/ngày: ArenaFight bị chặn (luật cũ) — {"code":20006,"msg":"Bạn đã dùng hết lượt khiêu chiến Đấu Trường hôm nay"}
+PASS  lượt không vượt trần — count=5
+PASS  pool: trận quá trần ⇒ lỗi BATTLE_TIMEOUT rõ ràng, không treo — BATTLE_TIMEOUT 670ms
+PASS  pool: sau timeout dựng worker mới, trận kế chạy bình thường
+
+TỔNG: 26 PASS / 0 FAIL

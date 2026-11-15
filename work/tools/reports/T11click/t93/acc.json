@@ -1,0 +1,27 @@
+{
+  "slot": 11,
+  "server": 3,
+  "user": "click11_1794384348122",
+  "pass": "pw1794384348122",
+  "account_id": 8,
+  "session": "4a410cb67ba330dc2dd8db708c58ac98d38773bc42f4839c",
+  "character_id": 8,
+  "name": "Thử 11 8",
+  "guide": 999,
+  "level": 30,
+  "gold": 1000000,
+  "stone": 10000,
+  "sp": 60,
+  "vip": 8,
+  "items": [
+    {
+      "kind": "item",
+      "id": 808,
+      "count": 1
+    }
+  ],
+  "arena": null,
+  "mines": null,
+  "mineCap": null,
+  "admin_id": 1
+}

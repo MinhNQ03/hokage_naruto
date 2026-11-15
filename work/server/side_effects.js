@@ -190,7 +190,7 @@ function resetDayCounters(st) {
   // Hạng + Xu Kage đã tích là TIẾN ĐỘ nên KHÔNG reset.
   if (st.misc && st.misc.darkArena) st.misc.darkArena.fightCount = 0;
   if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) st.goods2Count[k] = 0;
-  if (st.misc) st.misc.shopSold = {};
+  // shopSold KHÔNG reset ở mốc 05:00: shop tự làm mới theo giờ riêng (zzz_shop.js ensureFresh) và xoá "đã bán" lúc đó.
   // Cứ Điểm: lượt chiếm / lượt cướp trong ngày (MineralExplain_5 "làm mới mỗi ngày").
   if (st.misc && st.misc.minerals) { st.misc.minerals.dug = 0; st.misc.minerals.plunder = 0; }
   // Ải Săn Bắt / Thí Luyện: lượt/ngày + mốc hồi reset mỗi ngày (TrainChooseView.js:54-59).

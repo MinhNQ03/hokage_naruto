@@ -1,0 +1,28 @@
+NOTICE:  schema "j8961_0" already exists, skipping
+NOTICE:  schema "j8961_1" already exists, skipping
+NOTICE:  schema "j8961_2" already exists, skipping
+NOTICE:  schema "j8961_3" already exists, skipping
+chạy head (MOCK_PORT 8961, schema j8961_0)
+chạy tests_1of3 (MOCK_PORT 9261, schema j8961_1)
+chạy tests_2of3 (MOCK_PORT 9561, schema j8961_2)
+chạy tests_3of3 (MOCK_PORT 9861, schema j8961_3)
+===== GỘP (7 phút) =====
+head: PASS 44 FAIL 1
+   FAIL   mock_up            no response on 8961
+tests_1of3: PASS 38 FAIL 6
+   FAIL   mock_up            no response on 9261
+   FAIL   test:t11c_arena.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t11c_minors.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t11e_arena_mail.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t15d_loi_dai_fight.js exit 1, 16 dòng FAIL (xem log)
+   FAIL   test:t22_mail_hours.js exit 1, 2 dòng FAIL (xem log)
+tests_2of3: PASS 39 FAIL 4
+   FAIL   mock_up            no response on 9561
+   FAIL   test:t11c_gifts.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t11c_tasks.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t4b_reconnect.js exit 1, 1 dòng FAIL (xem log)
+tests_3of3: PASS 41 FAIL 2
+   FAIL   mock_up            no response on 9861
+   FAIL   test:t11c_mail.js  exit 1, 0 dòng FAIL (xem log)
+TỔNG: PASS 162  FAIL 13
+KẾT QUẢ: FAIL

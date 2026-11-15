@@ -77,11 +77,53 @@ const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
 const isNewGemRow = (row) => CONF.box_drop.some((d) => d.box_id === row.box_id && Number(d.type) === 2 && SECRETS.isNewGem(Number(d.item_id)));
 const shopKey = (rowId, dropId) => rowId + "_" + dropId;
-// The drop a shop row offers this refresh (the mock offers one per row, like a refreshed shop).
+// Random thật theo trọng số box_drop.weight, mỗi ô một lần bốc (lưu theo người chơi: misc.shopRoll[type][rowId] = dropId).
+// Làm mới khi: (1) người chơi mua lượt làm mới; (2) tự động theo giờ VN — luật gốc ở client ShopNinja.js:167-258:
+// shop 1 (Mộc Diệp) 9h/12h/18h/21h, các shop còn lại 21h. Mốc đã qua kể từ lần bốc cuối ⇒ bốc lại + xoá "đã bán".
+const rolls = () => S.miscGet("shopRoll", () => ({}));
+const slots = () => S.miscGet("shopSlot", () => ({}));
+const REFRESH_HOURS = (type) => (Number(type) === 1 ? [9, 12, 18, 21] : [21]);
+// Mốc làm mới gần nhất <= now (giây epoch). process.env.TZ đã ghim giờ VN (vn_time.js).
+function lastBoundary(type, nowSec) {
+  const now = new Date(nowSec * 1000);
+  let best = 0;
+  for (let back = 0; back <= 1; back++) {
+    for (const h of REFRESH_HOURS(type)) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, h, 0, 0, 0);
+      const s = Math.floor(d.getTime() / 1000);
+      if (s <= nowSec && s > best) best = s;
+    }
+  }
+  return best;
+}
+function weightedPick(pool) {
+  const w = pool.map((d) => Math.max(0, Number(d.weight) || 0));
+  const sum = w.reduce((a, b) => a + b, 0);
+  if (sum <= 0) return pool[Math.floor(Math.random() * pool.length)];
+  let r = Math.random() * sum;
+  for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r < 0) return pool[i]; }
+  return pool[pool.length - 1];
+}
+function rerollShop(type) {
+  const r = (rolls()[type] = {});
+  for (const row of CONF.shop) {
+    if (Number(row.shop_type) !== Number(type)) continue;
+    const pool = CONF.box_drop.filter((d) => d.box_id === row.box_id);
+    if (pool.length) r[row.id] = weightedPick(pool).id;
+  }
+  sold()[type] = {};
+}
+function ensureFresh(type) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const b = lastBoundary(type, nowSec);
+  if (!rolls()[type] || (slots()[type] || 0) < b) { rerollShop(type); slots()[type] = Math.max(b, slots()[type] || 0); }
+}
+// The drop a shop row offers now.
 function offeredDrop(row) {
-  const pool = CONF.box_drop.filter((d) => d.box_id === row.box_id);
-  if (!pool.length) return null;
-  return pool[((refreshed()[row.shop_type] || 0) + Number(row.id)) % pool.length];
+  ensureFresh(row.shop_type);
+  const id = (rolls()[row.shop_type] || {})[row.id];
+  if (id === undefined) { rerollShop(row.shop_type); }
+  return dropById[(rolls()[row.shop_type] || {})[row.id]] || null;
 }
 
 module.exports = {
@@ -123,7 +165,7 @@ module.exports = {
     // E.noVip ở trên (ConfigData goods2: 21 dòng 10001, need_vip_lv 0..18, giá 10..150 KC).
     else if (type === 12) MINERAL.addPlunderTurns(n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
-    else { sold()[REFRESH_SHOP[id]] = {}; refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
+    else { rerollShop(REFRESH_SHOP[id]); refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
     S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
     return { value: n, count: S.goods2Count[id] };
   },
@@ -150,6 +192,9 @@ module.exports = {
     if (isNewGemRow(row) && !TUNE.get("gems.new_enabled")) return E.invalidMsg("Đá mới chưa mở");
     const drop = dropById[Number(params[2])];
     if (!drop || drop.box_id !== row.box_id) return E.shopItemMissing();
+    // Chỉ bán đúng món đang được bốc cho ô này (shop có thể vừa tự làm mới lúc 9h/12h/18h/21h).
+    const cur = offeredDrop(row);
+    if (!cur || cur.id !== drop.id) return E.shopItemMissing();
     const key = shopKey(row.id, drop.id);
     sold()[row.shop_type] = sold()[row.shop_type] || {};
     if (sold()[row.shop_type][key]) return E.shopSold();

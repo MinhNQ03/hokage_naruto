@@ -1,0 +1,15 @@
+OK   1v1 hòa lực A result=true hash=6afddb2172270e2e cpu=708ms
+OK   1v1 yếu vs mạnh (thua) result=false hash=521db300f2154b18 cpu=20ms
+OK   1v1 mạnh vs yếu (thắng) result=true hash=3dba1db52688dd9c cpu=54ms
+OK   1v1 Pain/Karin result=false hash=e6ebbe4ac7220fc4 cpu=98ms
+OK   3v3 hòa lực result=true hash=a98a74880c754e65 cpu=140ms
+OK   3v3 thua result=false hash=494c52ad70d755d2 cpu=107ms
+OK   5v5 hòa lực result=false hash=a75731b55a5fe0a3 cpu=356ms
+OK   5v5 thắng result=true hash=fd78e852f1c0ab0b cpu=219ms
+OK   5v5 hòa lực B result=false hash=268d03e617e052be cpu=276ms
+OK   2v2 thua result=false hash=db4fa7ad285426e1 cpu=101ms
+OK   GEAR 1v1 trang bị+bí kíp+ngọc+nhẫn cụ result=true hash=79bb2840aa954016 cpu=107ms
+OK   GEAR 3v3 + Bát Môn result=false hash=ae48df0c8ae254b5 cpu=487ms
+OK   GEAR 5v5 + Bát Môn (khác cấp) result=true hash=f54d22edaca14d6b cpu=430ms
+OK   GEAR 5v5 đảo bên result=false hash=1c529e2fd3ecaf4c cpu=392ms
+TẤT CẢ KHỚP (14 trận, thắng+thua)

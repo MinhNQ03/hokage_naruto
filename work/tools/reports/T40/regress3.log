@@ -1,0 +1,15 @@
+NOTICE:  schema "j8961_0" already exists, skipping
+NOTICE:  schema "j8961_1" already exists, skipping
+NOTICE:  schema "j8961_2" already exists, skipping
+NOTICE:  schema "j8961_3" already exists, skipping
+chạy head (MOCK_PORT 8961, schema j8961_0)
+chạy tests_1of3 (MOCK_PORT 9261, schema j8961_1)
+chạy tests_2of3 (MOCK_PORT 9561, schema j8961_2)
+chạy tests_3of3 (MOCK_PORT 9861, schema j8961_3)
+===== GỘP (6 phút) =====
+head: PASS 45 FAIL 0
+tests_1of3: PASS 43 FAIL 0
+tests_2of3: PASS 43 FAIL 0
+tests_3of3: PASS 43 FAIL 0
+TỔNG: PASS 174  FAIL 0
+KẾT QUẢ: PASS

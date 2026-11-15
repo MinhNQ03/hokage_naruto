@@ -1,0 +1,50 @@
+--------- beginning of main
+11-14 09:35:49.063  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1061 tagged=4 active=4
+11-14 09:35:52.285  6529  6529 I ServiceManager: Waydroid: host-AIDL whitelisted: android.hardware.camera.provider.ICameraProvider
+11-14 09:35:52.285  6529  6529 I ServiceManager: Waydroid: host-AIDL whitelisted: android.hardware.graphics.allocator.IAllocator
+11-14 09:35:52.285  6529  6529 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-14 09:35:52.291    88   168 V [minigbm:gbm_mesa_internals.cpp(380)]: Allocated: 1854x1048, stride: 7424, map_stride: 7424
+11-14 09:35:52.294  6529  6530 I [minigbm:gbm_mesa_internals.cpp(214)]: Using device /dev/dri/renderD128 as requested by gralloc.gbm.device
+11-14 09:35:54.064  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1081 tagged=4 active=4
+11-14 09:35:57.366  5405  5431 D cocos2d-x debug info: 发送数据:
+11-14 09:35:57.366  5405  5431 D cocos2d-x debug info: {"func_name":"Time","params":[]}
+11-14 09:35:57.382  5405  5431 D cocos2d-x debug info: 接收到服务器消息：
+11-14 09:35:57.382  5405  5431 D cocos2d-x debug info: {"func_name":"Time","data":{"time":1794648957,"offset":25200}}
+11-14 09:35:59.064  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1101 tagged=4 active=4
+11-14 09:36:04.063  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1121 tagged=4 active=4
+11-14 09:36:05.363  5405  5431 D cocos2d-x debug info: 发送数据:
+11-14 09:36:05.363  5405  5431 D cocos2d-x debug info: {"func_name":"SpInfo","params":[]}
+11-14 09:36:05.383  5405  5431 D cocos2d-x debug info: 接收到服务器消息：
+11-14 09:36:05.383  5405  5431 D cocos2d-x debug info: {"func_name":"SpInfo","data":{"sp":73,"spTime":1794648965}}
+11-14 09:36:05.384  5405  5431 D cocos2d-x debug info: 接收到服务器消息：
+11-14 09:36:05.384  5405  5431 D cocos2d-x debug info: {"func_name":"PlayerAttr","data":{"team_name":"Tester2","team_lv":30,"team_exp":0,"vip_lv":8,"vip_exp":0,"gold":1000000,"stone":10000,"sp":73,"arena_point":0,"group_point":0,"cs_group_point":0,"ninja_point":0,"dark_arena_point":0,"cs_dark_arena_point":0,"icon":90210070,"had_recharge_gift":0,"card_time":0,"is_card_forever":0,"lb_owned":{"frames":[901,902],"heads":[9001,9002,9003]},"avatar_frame_ids":[],"lb_cycle":7}}
+11-14 09:36:05.384  5405  5431 D cocos2d-x debug info: [LBDBG] getFrame id=null
+11-14 09:36:05.384  5405  5431 D cocos2d-x debug info: [LBDBG] _tag item_902.png valid=true alive=true
+11-14 09:36:06.082   137  5539 D AudioTrack: stop(43): called with 3833856 frames delivered
+11-14 09:36:06.512   137  5539 W AudioTrack: pauseAndWait: timeout expired state:7 still pausing:7 after 40 ms
+11-14 09:36:06.559   137  5540 D MediaCodec: keep callback message for reclaim
+11-14 09:36:08.346  5405  5431 D cocos2d-x debug info: released6;key code:6
+11-14 09:36:09.062  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1141 tagged=4 active=4
+11-14 09:36:14.063  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1161 tagged=4 active=4
+11-14 09:36:15.482  5405  5431 E         : scaleX = 1.637500
+11-14 09:36:16.564  5405  5431 D cocos2d-x debug info: 发送数据:
+11-14 09:36:16.564  5405  5431 D cocos2d-x debug info: {"func_name":"ClientDiag","params":{"k":"lb","native":true,"tagged":4,"active":4,"pending":0,"running_frames":4,"errs":[],"ver":""}}
+11-14 09:36:16.583  5405  5431 D cocos2d-x debug info: 接收到服务器消息：
+11-14 09:36:16.583  5405  5431 D cocos2d-x debug info: {"func_name":"ClientDiag","data":{}}
+11-14 09:36:19.064  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1181 tagged=4 active=4
+11-14 09:36:19.549  6561  6561 I ServiceManager: Waydroid: host-AIDL whitelisted: android.hardware.camera.provider.ICameraProvider
+11-14 09:36:19.549  6561  6561 I ServiceManager: Waydroid: host-AIDL whitelisted: android.hardware.graphics.allocator.IAllocator
+11-14 09:36:19.549  6561  6561 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+11-14 09:36:19.557    88   168 V [minigbm:gbm_mesa_internals.cpp(380)]: Allocated: 1854x1048, stride: 7424, map_stride: 7424
+11-14 09:36:19.562  6561  6562 I [minigbm:gbm_mesa_internals.cpp(214)]: Using device /dev/dri/renderD128 as requested by gralloc.gbm.device
+--------- beginning of system
+11-14 09:36:23.212   288   327 I UsageStatsService: User[0] Flushing usage stats to disk
+11-14 09:36:24.064  5405  5431 D cocos2d-x debug info: [LBDBG] scan#1201 tagged=4 active=4
+11-14 09:36:25.364  5405  5431 D cocos2d-x debug info: 发送数据:
+11-14 09:36:25.364  5405  5431 D cocos2d-x debug info: {"func_name":"SpInfo","params":[]}
+11-14 09:36:25.382  5405  5431 D cocos2d-x debug info: 接收到服务器消息：
+11-14 09:36:25.382  5405  5431 D cocos2d-x debug info: {"func_name":"SpInfo","data":{"sp":74,"spTime":1794648985}}
+11-14 09:36:25.383  5405  5431 D cocos2d-x debug info: 接收到服务器消息：
+11-14 09:36:25.383  5405  5431 D cocos2d-x debug info: {"func_name":"PlayerAttr","data":{"team_name":"Tester2","team_lv":30,"team_exp":0,"vip_lv":8,"vip_exp":0,"gold":1000000,"stone":10000,"sp":74,"arena_point":0,"group_point":0,"cs_group_point":0,"ninja_point":0,"dark_arena_point":0,"cs_dark_arena_point":0,"icon":90210070,"had_recharge_gift":0,"card_time":0,"is_card_forever":0,"lb_owned":{"frames":[901,902],"heads":[9001,9002,9003]},"avatar_frame_ids":[],"lb_cycle":7}}
+11-14 09:36:25.383  5405  5431 D cocos2d-x debug info: [LBDBG] getFrame id=null
+11-14 09:36:25.383  5405  5431 D cocos2d-x debug info: [LBDBG] _tag item_902.png valid=true alive=true

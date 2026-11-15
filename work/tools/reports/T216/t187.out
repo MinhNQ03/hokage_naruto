@@ -1,0 +1,294 @@
+PASS  client biết sở hữu + icon — [90109003,{"frames":[901,902],"heads":[9001,9002,9003]}]
+PASS  main (góc trái) 90109003 [tĩnh]: có avatar/khung động để đo — n=1
+PASS  main (góc trái) 90109003 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":144,"h":144,"aw":80,"ratio":1.8,"ovX":17,"ovY":12}
+PASS  main (góc trái) 90109003: có avatar/khung động để đo — n=2
+PASS  main (góc trái) 90109003: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":80,"h":80}
+PASS  main (góc trái) 90109003: khung 901 có avatar — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90109003: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90109003: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90109003: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90109003: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90109003: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90209001 [tĩnh]: có avatar/khung động để đo — n=1
+PASS  main (góc trái) 90209001 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":144,"h":144,"aw":80,"ratio":1.8,"ovX":17,"ovY":12}
+PASS  main (góc trái) 90209001: có avatar/khung động để đo — n=2
+PASS  main (góc trái) 90209001: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":80,"h":80}
+PASS  main (góc trái) 90209001: khung 902 có avatar — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90209001: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90209001: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90209001: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90209001: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  main (góc trái) 90209001: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90109003 [tĩnh]: có avatar/khung động để đo — n=2
+PASS  thông tin (Aboard) 90109003 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":144,"h":144,"aw":80,"ratio":1.8,"ovX":17,"ovY":12}
+PASS  thông tin (Aboard) 90109003 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":135,"h":135,"aw":75,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  thông tin (Aboard) 90109003: có avatar/khung động để đo — n=6
+PASS  thông tin (Aboard) 90109003: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":80,"h":80}
+PASS  thông tin (Aboard) 90109003: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  thông tin (Aboard) 90109003: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  thông tin (Aboard) 90109003: khung 901 có avatar — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":47.2,"holeH":55.9,"ovX":5.3,"ovY":12,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 có avatar — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 có avatar — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90109003: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":113.1,"h":135,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":44.2,"holeH":52.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001 [tĩnh]: có avatar/khung động để đo — n=4
+PASS  thông tin (Aboard) 90209001 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":144,"h":144,"aw":80,"ratio":1.8,"ovX":17,"ovY":12}
+PASS  thông tin (Aboard) 90209001 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":135,"h":135,"aw":75,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  thông tin (Aboard) 90209001 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":135,"h":135,"aw":75,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  thông tin (Aboard) 90209001 [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":135,"h":135,"aw":75,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  thông tin (Aboard) 90209001: có avatar/khung động để đo — n=10
+PASS  thông tin (Aboard) 90209001: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":80,"h":80}
+PASS  thông tin (Aboard) 90209001: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  thông tin (Aboard) 90209001: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  thông tin (Aboard) 90209001: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  thông tin (Aboard) 90209001: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  thông tin (Aboard) 90209001: khung 902 có avatar — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"avW":80,"avH":80,"cell":144,"inCell":true,"fill":1,"dctr":0,"holeW":72.3,"holeH":65.3,"ovX":21.1,"ovY":0,"cellOvX":17,"cellOvY":12,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 có avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 có avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 có avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 có avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thông tin (Aboard) 90209001: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":135,"h":101.1,"ratio":1.8,"avW":75,"avH":75,"cell":135,"inCell":true,"fill":1,"dctr":0,"holeW":67.8,"holeH":61.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  Chọn avatar: có avatar/khung động để đo — n=3
+PASS  Chọn avatar: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Chọn avatar: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Chọn avatar: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Đổi khung: có avatar/khung động để đo — n=4
+PASS  Đổi khung: khung 901 đúng ô khung tĩnh 144 (±3%, chạm ≥95%) — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"noAv":true}
+PASS  Đổi khung: khung 901 đúng ô khung tĩnh 144 (±3%, chạm ≥95%) — {"t":"frame","id":901,"w":120.6,"h":144,"ratio":1.8,"noAv":true}
+PASS  Đổi khung: khung 902 đúng ô khung tĩnh 144 (±3%, chạm ≥95%) — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"noAv":true}
+PASS  Đổi khung: khung 902 đúng ô khung tĩnh 144 (±3%, chạm ≥95%) — {"t":"frame","id":902,"w":144,"h":107.8,"ratio":1.8,"noAv":true}
+PASS  BXH Nạp: có avatar/khung động để đo — n=7
+PASS  BXH Nạp: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":108.7,"h":108.7,"aw":60.4,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  BXH Nạp: khung 901 có avatar — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 có avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 có avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Nạp: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: có avatar/khung động để đo — n=7
+PASS  BXH Lực chiến: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":108.7,"h":108.7,"aw":60.4,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  BXH Lực chiến: khung 901 có avatar — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":91.1,"h":108.7,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":35.6,"holeH":42.2,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 có avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 có avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  BXH Lực chiến: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":108.7,"h":81.4,"ratio":1.8,"avW":60.4,"avH":60.4,"cell":108.7,"inCell":true,"fill":1,"dctr":0,"holeW":54.6,"holeH":49.3,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: có avatar/khung động để đo — n=10
+PASS  chat thế giới/bang: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":52,"h":52}
+PASS  chat thế giới/bang: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":52,"h":52}
+PASS  chat thế giới/bang: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":52,"h":52}
+PASS  chat thế giới/bang: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":93.6,"h":93.6,"aw":52,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  chat thế giới/bang: khung 901 có avatar — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 có avatar — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":78.4,"h":93.6,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":30.7,"holeH":36.4,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 có avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 có avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 có avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 có avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  chat thế giới/bang: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":93.6,"h":70.1,"ratio":1.8,"avW":52,"avH":52,"cell":93.6,"inCell":true,"fill":1,"dctr":0,"holeW":47,"holeH":42.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: có avatar/khung động để đo — n=8
+PASS  thành viên bang: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":45,"h":45}
+PASS  thành viên bang: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":45,"h":45}
+PASS  thành viên bang: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":45,"h":45}
+PASS  thành viên bang: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":81,"h":81,"aw":45,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  thành viên bang: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":81,"h":81,"aw":45,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  thành viên bang: khung 901 có avatar — {"t":"frame","id":901,"w":67.9,"h":81,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":26.5,"holeH":31.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":67.9,"h":81,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":26.5,"holeH":31.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":67.9,"h":81,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":26.5,"holeH":31.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":67.9,"h":81,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":26.5,"holeH":31.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":67.9,"h":81,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":26.5,"holeH":31.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":67.9,"h":81,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":26.5,"holeH":31.5,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 có avatar — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 có avatar — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 không tràn màn hơn ô tĩnh — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  thành viên bang: khung 902 vẽ trên avatar — {"t":"frame","id":902,"w":81,"h":60.7,"ratio":1.8,"avW":45,"avH":45,"cell":81,"inCell":true,"fill":1,"dctr":0,"holeW":40.7,"holeH":36.8,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  xem người khác (PkFoeDetial) [tĩnh]: có avatar/khung động để đo — n=2
+PASS  xem người khác (PkFoeDetial) [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":108,"h":108,"aw":60,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  xem người khác (PkFoeDetial) [tĩnh]: khung tĩnh 180x180 = 1.8× avatar — {"t":"sframe","w":108,"h":108,"aw":60,"ratio":1.8,"ovX":0,"ovY":0}
+PASS  xem người khác (PkFoeDetial): có avatar/khung động để đo — n=2
+PASS  xem người khác (PkFoeDetial): avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60,"h":60}
+PASS  xem người khác (PkFoeDetial): khung 901 có avatar — {"t":"frame","id":901,"w":90.5,"h":108,"ratio":1.8,"avW":60,"avH":60,"cell":108,"inCell":true,"fill":1,"dctr":0,"holeW":35.4,"holeH":42,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  xem người khác (PkFoeDetial): khung 901 nằm trong ô khung tĩnh (±3%) — {"t":"frame","id":901,"w":90.5,"h":108,"ratio":1.8,"avW":60,"avH":60,"cell":108,"inCell":true,"fill":1,"dctr":0,"holeW":35.4,"holeH":42,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  xem người khác (PkFoeDetial): khung 901 chạm ≥95% ô ở ≥1 chiều — {"t":"frame","id":901,"w":90.5,"h":108,"ratio":1.8,"avW":60,"avH":60,"cell":108,"inCell":true,"fill":1,"dctr":0,"holeW":35.4,"holeH":42,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  xem người khác (PkFoeDetial): khung 901 tâm lỗ = tâm avatar ≤2px — {"t":"frame","id":901,"w":90.5,"h":108,"ratio":1.8,"avW":60,"avH":60,"cell":108,"inCell":true,"fill":1,"dctr":0,"holeW":35.4,"holeH":42,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  xem người khác (PkFoeDetial): khung 901 không tràn màn hơn ô tĩnh — {"t":"frame","id":901,"w":90.5,"h":108,"ratio":1.8,"avW":60,"avH":60,"cell":108,"inCell":true,"fill":1,"dctr":0,"holeW":35.4,"holeH":42,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+PASS  xem người khác (PkFoeDetial): khung 901 vẽ trên avatar — {"t":"frame","id":901,"w":90.5,"h":108,"ratio":1.8,"avW":60,"avH":60,"cell":108,"inCell":true,"fill":1,"dctr":0,"holeW":35.4,"holeH":42,"ovX":0,"ovY":0,"cellOvX":0,"cellOvY":0,"above":true}
+
+BẢNG ĐO (px world)
+main (góc trái) 90109003 [tĩnh]    khung TĨNH 144x144 avatar 80 tỉ lệ 1.8
+main (góc trái) 90109003           avatar 9003 cỡ 80x80 lệch-tĩnh dx0 dy0
+main (góc trái) 90109003           khung  901 120.6x144 ô 144 lấp 1 lỗ 47.2x55.9 av 80x80 tâm-lệch 0
+main (góc trái) 90209001 [tĩnh]    khung TĨNH 144x144 avatar 80 tỉ lệ 1.8
+main (góc trái) 90209001           avatar 9001 cỡ 80x80 lệch-tĩnh dx0 dy0
+main (góc trái) 90209001           khung  902 144x107.8 ô 144 lấp 1 lỗ 72.3x65.3 av 80x80 tâm-lệch 0
+thông tin (Aboard) 90109003 [tĩnh] khung TĨNH 144x144 avatar 80 tỉ lệ 1.8
+thông tin (Aboard) 90109003 [tĩnh] khung TĨNH 135x135 avatar 75 tỉ lệ 1.8
+thông tin (Aboard) 90109003        avatar 9003 cỡ 80x80 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90109003        avatar 9003 cỡ 75x75 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90109003        avatar 9003 cỡ 75x75 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90109003        khung  901 120.6x144 ô 144 lấp 1 lỗ 47.2x55.9 av 80x80 tâm-lệch 0
+thông tin (Aboard) 90109003        khung  901 113.1x135 ô 135 lấp 1 lỗ 44.2x52.4 av 75x75 tâm-lệch 0
+thông tin (Aboard) 90109003        khung  901 113.1x135 ô 135 lấp 1 lỗ 44.2x52.4 av 75x75 tâm-lệch 0
+thông tin (Aboard) 90209001 [tĩnh] khung TĨNH 144x144 avatar 80 tỉ lệ 1.8
+thông tin (Aboard) 90209001 [tĩnh] khung TĨNH 135x135 avatar 75 tỉ lệ 1.8
+thông tin (Aboard) 90209001 [tĩnh] khung TĨNH 135x135 avatar 75 tỉ lệ 1.8
+thông tin (Aboard) 90209001 [tĩnh] khung TĨNH 135x135 avatar 75 tỉ lệ 1.8
+thông tin (Aboard) 90209001        avatar 9001 cỡ 80x80 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90209001        avatar 9001 cỡ 75x75 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90209001        avatar 9001 cỡ 75x75 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90209001        avatar 9001 cỡ 75x75 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90209001        avatar 9001 cỡ 75x75 lệch-tĩnh dx0 dy0
+thông tin (Aboard) 90209001        khung  902 144x107.8 ô 144 lấp 1 lỗ 72.3x65.3 av 80x80 tâm-lệch 0
+thông tin (Aboard) 90209001        khung  902 135x101.1 ô 135 lấp 1 lỗ 67.8x61.3 av 75x75 tâm-lệch 0
+thông tin (Aboard) 90209001        khung  902 135x101.1 ô 135 lấp 1 lỗ 67.8x61.3 av 75x75 tâm-lệch 0
+thông tin (Aboard) 90209001        khung  902 135x101.1 ô 135 lấp 1 lỗ 67.8x61.3 av 75x75 tâm-lệch 0
+thông tin (Aboard) 90209001        khung  902 135x101.1 ô 135 lấp 1 lỗ 67.8x61.3 av 75x75 tâm-lệch 0
+Chọn avatar                        avatar 9003 cỡ 75x75 lệch-tĩnh dx0 dy0
+Chọn avatar                        avatar 9002 cỡ 75x75 lệch-tĩnh dx0 dy0
+Chọn avatar                        avatar 9001 cỡ 75x75 lệch-tĩnh dx0 dy0
+Đổi khung                          khung  901 120.6x144 ô undefined lấp undefined lỗ undefinedxundefined av undefinedxundefined tâm-lệch undefined
+Đổi khung                          khung  901 120.6x144 ô undefined lấp undefined lỗ undefinedxundefined av undefinedxundefined tâm-lệch undefined
+Đổi khung                          khung  902 144x107.8 ô undefined lấp undefined lỗ undefinedxundefined av undefinedxundefined tâm-lệch undefined
+Đổi khung                          khung  902 144x107.8 ô undefined lấp undefined lỗ undefinedxundefined av undefinedxundefined tâm-lệch undefined
+BXH Nạp                            avatar 9003 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0
+BXH Nạp                            avatar 9001 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0
+BXH Nạp                            avatar 9002 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0
+BXH Nạp                            khung TĨNH 108.7x108.7 avatar 60.4 tỉ lệ 1.8
+BXH Nạp                            khung  901 91.1x108.7 ô 108.7 lấp 1 lỗ 35.6x42.2 av 60.4x60.4 tâm-lệch 0
+BXH Nạp                            khung  902 108.7x81.4 ô 108.7 lấp 1 lỗ 54.6x49.3 av 60.4x60.4 tâm-lệch 0
+BXH Nạp                            khung  902 108.7x81.4 ô 108.7 lấp 1 lỗ 54.6x49.3 av 60.4x60.4 tâm-lệch 0
+BXH Lực chiến                      avatar 9003 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0
+BXH Lực chiến                      avatar 9001 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0
+BXH Lực chiến                      avatar 9002 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0
+BXH Lực chiến                      khung TĨNH 108.7x108.7 avatar 60.4 tỉ lệ 1.8
+BXH Lực chiến                      khung  901 91.1x108.7 ô 108.7 lấp 1 lỗ 35.6x42.2 av 60.4x60.4 tâm-lệch 0
+BXH Lực chiến                      khung  902 108.7x81.4 ô 108.7 lấp 1 lỗ 54.6x49.3 av 60.4x60.4 tâm-lệch 0
+BXH Lực chiến                      khung  902 108.7x81.4 ô 108.7 lấp 1 lỗ 54.6x49.3 av 60.4x60.4 tâm-lệch 0
+chat thế giới/bang                 avatar 9003 cỡ 52x52 lệch-tĩnh dx0 dy0
+chat thế giới/bang                 avatar 9001 cỡ 52x52 lệch-tĩnh dx0 dy0
+chat thế giới/bang                 avatar 9002 cỡ 52x52 lệch-tĩnh dx0 dy0
+chat thế giới/bang                 khung TĨNH 93.6x93.6 avatar 52 tỉ lệ 1.8
+chat thế giới/bang                 khung  901 78.4x93.6 ô 93.6 lấp 1 lỗ 30.7x36.4 av 52x52 tâm-lệch 0
+chat thế giới/bang                 khung  901 78.4x93.6 ô 93.6 lấp 1 lỗ 30.7x36.4 av 52x52 tâm-lệch 0
+chat thế giới/bang                 khung  902 93.6x70.1 ô 93.6 lấp 1 lỗ 47x42.5 av 52x52 tâm-lệch 0
+chat thế giới/bang                 khung  902 93.6x70.1 ô 93.6 lấp 1 lỗ 47x42.5 av 52x52 tâm-lệch 0
+chat thế giới/bang                 khung  902 93.6x70.1 ô 93.6 lấp 1 lỗ 47x42.5 av 52x52 tâm-lệch 0
+chat thế giới/bang                 khung  902 93.6x70.1 ô 93.6 lấp 1 lỗ 47x42.5 av 52x52 tâm-lệch 0
+thành viên bang                    avatar 9003 cỡ 45x45 lệch-tĩnh dx0 dy0
+thành viên bang                    avatar 9001 cỡ 45x45 lệch-tĩnh dx0 dy0
+thành viên bang                    avatar 9002 cỡ 45x45 lệch-tĩnh dx0 dy0
+thành viên bang                    khung TĨNH 81x81 avatar 45 tỉ lệ 1.8
+thành viên bang                    khung TĨNH 81x81 avatar 45 tỉ lệ 1.8
+thành viên bang                    khung  901 67.9x81 ô 81 lấp 1 lỗ 26.5x31.5 av 45x45 tâm-lệch 0
+thành viên bang                    khung  902 81x60.7 ô 81 lấp 1 lỗ 40.7x36.8 av 45x45 tâm-lệch 0
+thành viên bang                    khung  902 81x60.7 ô 81 lấp 1 lỗ 40.7x36.8 av 45x45 tâm-lệch 0
+xem người khác (PkFoeDetial) [tĩnh] khung TĨNH 108x108 avatar 60 tỉ lệ 1.8
+xem người khác (PkFoeDetial) [tĩnh] khung TĨNH 108x108 avatar 60 tỉ lệ 1.8
+xem người khác (PkFoeDetial)       avatar 9003 cỡ 60x60 lệch-tĩnh dx0 dy0
+xem người khác (PkFoeDetial)       khung  901 90.5x108 ô 108 lấp 1 lỗ 35.4x42 av 60x60 tâm-lệch 0
+PASS  không lỗi JS/listener
+
+PASS  kịch bản t187_lb_align: 219 kiểm tra đạt, 0 lỗi, 24.8 s

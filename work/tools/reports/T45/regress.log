@@ -1,0 +1,27 @@
+NOTICE:  schema "j8961_0" already exists, skipping
+NOTICE:  schema "j8961_1" already exists, skipping
+NOTICE:  schema "j8961_2" already exists, skipping
+NOTICE:  schema "j8961_3" already exists, skipping
+chạy head (MOCK_PORT 8961, schema j8961_0)
+chạy tests_1of3 (MOCK_PORT 9261, schema j8961_1)
+chạy tests_2of3 (MOCK_PORT 9561, schema j8961_2)
+chạy tests_3of3 (MOCK_PORT 9861, schema j8961_3)
+===== GỘP (6 phút) =====
+head: PASS 43 FAIL 2
+   FAIL   check_guards       1 new issue(s) — see NEW: lines above
+   FAIL   delta_audit        2 case FAIL (charge-only / no-op / sai lượng) — xem log
+tests_1of3: PASS 43 FAIL 4
+   FAIL   test:t12i_arena_replay.js exit 1, 6 dòng FAIL (xem log)
+   FAIL   test:t15a_task_mail.js exit 1, 7 dòng FAIL (xem log)
+   FAIL   test:t22_mail_hours.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t7b_giftcode.js exit 1, 2 dòng FAIL (xem log)
+tests_2of3: PASS 42 FAIL 4
+   FAIL   test:t12j_arena_clear_cd.js exit 1, 3 dòng FAIL (xem log)
+   FAIL   test:t28b_arena_power.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t45_golden_gen.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t4b_reconnect.js exit 1, 1 dòng FAIL (xem log)
+tests_3of3: PASS 44 FAIL 2
+   FAIL   test:t12d_chat_channels.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t3q4_arena_mail.js exit 1, 1 dòng FAIL (xem log)
+TỔNG: PASS 172  FAIL 12
+KẾT QUẢ: FAIL

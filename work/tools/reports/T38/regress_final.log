@@ -1,0 +1,17 @@
+NOTICE:  schema "j38961_0" already exists, skipping
+NOTICE:  schema "j38961_1" already exists, skipping
+NOTICE:  schema "j38961_2" already exists, skipping
+chạy head (MOCK_PORT 38961, schema j38961_0)
+chạy tests_1of2 (MOCK_PORT 39261, schema j38961_1)
+chạy tests_2of2 (MOCK_PORT 39561, schema j38961_2)
+===== GỘP (6 phút) =====
+head: PASS 45 FAIL 0
+tests_1of2: PASS 60 FAIL 2
+   FAIL   test:t12d_chat_persist.js exit 1, 0 dòng FAIL (xem log)
+   FAIL   test:t4b_reconnect.js exit 1, 1 dòng FAIL (xem log)
+tests_2of2: PASS 59 FAIL 3
+   FAIL   test:t15d_loi_dai.js exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t16_final.js  exit 1, 1 dòng FAIL (xem log)
+   FAIL   test:t22_mail_hours.js exit 1, 2 dòng FAIL (xem log)
+TỔNG: PASS 164  FAIL 5
+KẾT QUẢ: FAIL

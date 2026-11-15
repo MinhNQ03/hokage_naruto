@@ -1,0 +1,160 @@
+PASS  client biết sở hữu + icon — [90109003,{"frames":[901,902],"heads":[9001,9002,9003]}]
+PASS  main (góc trái): có avatar/khung động để đo — n=2
+PASS  main (góc trái): avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":80,"h":80}
+PASS  main (góc trái): khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":168.5,"h":201.2,"inScreen":false,"shift":[30.17369072164947,-30.17369072164947],"ovX":5.1,"ovY":16.4,"cap":24.1,"row":null,"inRow":true}
+PASS  thông tin (Aboard): có avatar/khung động để đo — n=4
+PASS  thông tin (Aboard): avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":80,"h":80}
+PASS  thông tin (Aboard): avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  thông tin (Aboard): khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":168.5,"h":201.2,"inScreen":false,"shift":[30.17369072164948,-30.17369072164948],"ovX":5.1,"ovY":16.4,"cap":24.1,"row":null,"inRow":true}
+PASS  thông tin (Aboard): khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":197.5,"h":235.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":28.3,"row":null,"inRow":true,"holeW":77.3,"holeH":91.6,"avW":75,"avH":75,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":2.3}
+PASS  thông tin (Aboard): lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":197.5,"h":235.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":28.3,"row":null,"inRow":true,"holeW":77.3,"holeH":91.6,"avW":75,"avH":75,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":2.3}
+PASS  Chọn avatar: có avatar/khung động để đo — n=6
+PASS  Chọn avatar: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Chọn avatar: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Chọn avatar: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Chọn avatar: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Chọn avatar: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Chọn avatar: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":75,"h":75}
+PASS  Đổi khung: có avatar/khung động để đo — n=8
+PASS  Đổi khung: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":148.8,"h":177.6,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":21.3,"row":null,"inRow":true}
+PASS  Đổi khung: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":148.8,"h":177.6,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":21.3,"row":null,"inRow":true}
+PASS  Đổi khung: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":147.5,"h":110.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":13.3,"row":null,"inRow":true}
+PASS  Đổi khung: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":147.5,"h":110.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":13.3,"row":null,"inRow":true}
+PASS  Đổi khung: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":148.8,"h":177.6,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":21.3,"row":null,"inRow":true}
+PASS  Đổi khung: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":148.8,"h":177.6,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":21.3,"row":null,"inRow":true}
+PASS  Đổi khung: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":147.5,"h":110.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":13.3,"row":null,"inRow":true}
+PASS  Đổi khung: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":147.5,"h":110.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":13.3,"row":null,"inRow":true}
+PASS  BXH Nạp: có avatar/khung động để đo — n=12
+PASS  BXH Nạp: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Nạp: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Nạp: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: có avatar/khung động để đo — n=12
+PASS  BXH Lực chiến: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":60.4,"h":60.4}
+PASS  BXH Lực chiến: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":159,"h":189.8,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.8,"row":68.2,"inRow":false,"holeW":62.2,"holeH":73.8,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  BXH Lực chiến: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":137.1,"h":102.7,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":12.3,"row":68.2,"inRow":false,"holeW":68.9,"holeH":62.2,"avW":60.4,"avH":60.4,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  chat thế giới/bang: có avatar/khung động để đo — n=9
+PASS  chat thế giới/bang: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":52,"h":52}
+PASS  chat thế giới/bang: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":52,"h":52}
+PASS  chat thế giới/bang: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":52,"h":52}
+PASS  chat thế giới/bang: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":136.9,"h":163.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":19.6,"row":260,"inRow":false,"holeW":53.6,"holeH":63.5,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":136.9,"h":163.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":19.6,"row":260,"inRow":false,"holeW":53.6,"holeH":63.5,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":136.9,"h":163.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":19.6,"row":260,"inRow":false,"holeW":53.6,"holeH":63.5,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":136.9,"h":163.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":19.6,"row":260,"inRow":false,"holeW":53.6,"holeH":63.5,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  chat thế giới/bang: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":118,"h":88.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":10.6,"row":260,"inRow":false,"holeW":59.3,"holeH":53.6,"avW":52,"avH":52,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.6}
+PASS  thành viên bang: có avatar/khung động để đo — n=6
+PASS  thành viên bang: avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":45,"h":45}
+PASS  thành viên bang: avatar 9001 lệch tĩnh ≤2px — {"t":"head","id":9001,"dx":0,"dy":0,"dw":0,"dh":0,"w":45,"h":45}
+PASS  thành viên bang: avatar 9002 lệch tĩnh ≤2px — {"t":"head","id":9002,"dx":0,"dy":0,"dw":0,"dh":0,"w":45,"h":45}
+PASS  thành viên bang: khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":118.5,"h":141.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":17,"row":260,"inRow":false,"holeW":46.4,"holeH":55,"avW":45,"avH":45,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.4}
+PASS  thành viên bang: lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":118.5,"h":141.4,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":17,"row":260,"inRow":false,"holeW":46.4,"holeH":55,"avW":45,"avH":45,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.4}
+PASS  thành viên bang: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":102.1,"h":76.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":9.2,"row":260,"inRow":true,"holeW":51.3,"holeH":46.3,"avW":45,"avH":45,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.3}
+PASS  thành viên bang: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":102.1,"h":76.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":9.2,"row":260,"inRow":true,"holeW":51.3,"holeH":46.3,"avW":45,"avH":45,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.3}
+PASS  thành viên bang: khung 902 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":902,"mini":false,"w":102.1,"h":76.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":9.2,"row":260,"inRow":false,"holeW":51.3,"holeH":46.3,"avW":45,"avH":45,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.3}
+PASS  thành viên bang: lỗ khung 902 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":902,"mini":false,"w":102.1,"h":76.5,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":9.2,"row":260,"inRow":false,"holeW":51.3,"holeH":46.3,"avW":45,"avH":45,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.3}
+PASS  xem người khác (PkFoeDetial): có avatar/khung động để đo — n=2
+PASS  xem người khác (PkFoeDetial): avatar 9003 lệch tĩnh ≤2px — {"t":"head","id":9003,"dx":0,"dy":0,"dw":0,"dh":0,"w":60,"h":60}
+PASS  xem người khác (PkFoeDetial): khung 901 trong màn (hoặc đã dịch tối đa 12%) — {"t":"frame","id":901,"mini":false,"w":158,"h":188.6,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.6,"row":null,"inRow":true,"holeW":61.8,"holeH":73.3,"avW":60,"avH":60,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+PASS  xem người khác (PkFoeDetial): lỗ khung 901 ôm avatar (≥ avatar, ≤ 1.08×) — {"t":"frame","id":901,"mini":false,"w":158,"h":188.6,"inScreen":true,"shift":[0,0],"ovX":0,"ovY":0,"cap":22.6,"row":null,"inRow":true,"holeW":61.8,"holeH":73.3,"avW":60,"avH":60,"ratio":1.03,"dctr":0,"holeHasAv":true,"slack":1.8}
+
+BẢNG ĐO (px world)
+main (góc trái)                avatar 9003 cỡ 80x80 lệch-tĩnh dx0 dy0 dw0 dh0
+main (góc trái)                khung  901 full 168.5x201.2 lỗ undefinedxundefined av undefinedxundefined dư undefined
+thông tin (Aboard)             avatar 9003 cỡ 80x80 lệch-tĩnh dx0 dy0 dw0 dh0
+thông tin (Aboard)             avatar 9003 cỡ 75x75 lệch-tĩnh dx0 dy0 dw0 dh0
+thông tin (Aboard)             khung  901 full 168.5x201.2 lỗ undefinedxundefined av undefinedxundefined dư undefined
+thông tin (Aboard)             khung  901 full 197.5x235.7 lỗ 77.3x91.6 av 75x75 dư 2.3
+Chọn avatar                    avatar 9001 cỡ 75x75 lệch-tĩnh dx0 dy0 dw0 dh0
+Chọn avatar                    avatar 9002 cỡ 75x75 lệch-tĩnh dx0 dy0 dw0 dh0
+Chọn avatar                    avatar 9003 cỡ 75x75 lệch-tĩnh dx0 dy0 dw0 dh0
+Chọn avatar                    avatar 9001 cỡ 75x75 lệch-tĩnh dx0 dy0 dw0 dh0
+Chọn avatar                    avatar 9002 cỡ 75x75 lệch-tĩnh dx0 dy0 dw0 dh0
+Chọn avatar                    avatar 9003 cỡ 75x75 lệch-tĩnh dx0 dy0 dw0 dh0
+Đổi khung                      khung  901 full 148.8x177.6 lỗ undefinedxundefined av undefinedxundefined dư undefined
+Đổi khung                      khung  901 full 148.8x177.6 lỗ undefinedxundefined av undefinedxundefined dư undefined
+Đổi khung                      khung  902 full 147.5x110.5 lỗ undefinedxundefined av undefinedxundefined dư undefined
+Đổi khung                      khung  902 full 147.5x110.5 lỗ undefinedxundefined av undefinedxundefined dư undefined
+Đổi khung                      khung  901 full 148.8x177.6 lỗ undefinedxundefined av undefinedxundefined dư undefined
+Đổi khung                      khung  901 full 148.8x177.6 lỗ undefinedxundefined av undefinedxundefined dư undefined
+Đổi khung                      khung  902 full 147.5x110.5 lỗ undefinedxundefined av undefinedxundefined dư undefined
+Đổi khung                      khung  902 full 147.5x110.5 lỗ undefinedxundefined av undefinedxundefined dư undefined
+BXH Nạp                        avatar 9003 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Nạp                        avatar 9001 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Nạp                        avatar 9002 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Nạp                        avatar 9003 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Nạp                        avatar 9001 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Nạp                        avatar 9002 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Nạp                        khung  901 full 159x189.8 lỗ 62.2x73.8 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Nạp                        khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Nạp                        khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Nạp                        khung  901 full 159x189.8 lỗ 62.2x73.8 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Nạp                        khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Nạp                        khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Lực chiến                  avatar 9003 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Lực chiến                  avatar 9001 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Lực chiến                  avatar 9002 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Lực chiến                  avatar 9003 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Lực chiến                  avatar 9001 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Lực chiến                  avatar 9002 cỡ 60.4x60.4 lệch-tĩnh dx0 dy0 dw0 dh0
+BXH Lực chiến                  khung  901 full 159x189.8 lỗ 62.2x73.8 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Lực chiến                  khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Lực chiến                  khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Lực chiến                  khung  901 full 159x189.8 lỗ 62.2x73.8 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Lực chiến                  khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+BXH Lực chiến                  khung  902 full 137.1x102.7 lỗ 68.9x62.2 av 60.4x60.4 dư 1.8 dòng 68.2
+chat thế giới/bang             avatar 9003 cỡ 52x52 lệch-tĩnh dx0 dy0 dw0 dh0
+chat thế giới/bang             avatar 9001 cỡ 52x52 lệch-tĩnh dx0 dy0 dw0 dh0
+chat thế giới/bang             avatar 9002 cỡ 52x52 lệch-tĩnh dx0 dy0 dw0 dh0
+chat thế giới/bang             khung  901 full 136.9x163.4 lỗ 53.6x63.5 av 52x52 dư 1.6 dòng 260
+chat thế giới/bang             khung  901 full 136.9x163.4 lỗ 53.6x63.5 av 52x52 dư 1.6 dòng 260
+chat thế giới/bang             khung  902 full 118x88.4 lỗ 59.3x53.6 av 52x52 dư 1.6 dòng 260
+chat thế giới/bang             khung  902 full 118x88.4 lỗ 59.3x53.6 av 52x52 dư 1.6 dòng 260
+chat thế giới/bang             khung  902 full 118x88.4 lỗ 59.3x53.6 av 52x52 dư 1.6 dòng 260
+chat thế giới/bang             khung  902 full 118x88.4 lỗ 59.3x53.6 av 52x52 dư 1.6 dòng 260
+thành viên bang                avatar 9003 cỡ 45x45 lệch-tĩnh dx0 dy0 dw0 dh0
+thành viên bang                avatar 9001 cỡ 45x45 lệch-tĩnh dx0 dy0 dw0 dh0
+thành viên bang                avatar 9002 cỡ 45x45 lệch-tĩnh dx0 dy0 dw0 dh0
+thành viên bang                khung  901 full 118.5x141.4 lỗ 46.4x55 av 45x45 dư 1.4 dòng 260
+thành viên bang                khung  902 full 102.1x76.5 lỗ 51.3x46.3 av 45x45 dư 1.3 dòng 260
+thành viên bang                khung  902 full 102.1x76.5 lỗ 51.3x46.3 av 45x45 dư 1.3 dòng 260
+xem người khác (PkFoeDetial)   avatar 9003 cỡ 60x60 lệch-tĩnh dx0 dy0 dw0 dh0
+xem người khác (PkFoeDetial)   khung  901 full 158x188.6 lỗ 61.8x73.3 av 60x60 dư 1.8
+PASS  không lỗi JS/listener
+
+PASS  kịch bản t187_lb_align: 95 kiểm tra đạt, 0 lỗi, 12.9 s

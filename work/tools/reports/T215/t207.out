@@ -1,0 +1,23 @@
+PASS native ensure(frame,902) trả true
+PASS native ensure(head,9001) trả true
+PASS native f902 có đúng 1 anim khung — có 1
+PASS native f902 có đúng 1 miniAnim — có 1
+PASS native f902.anim retain đúng 1 lần — retain=1
+PASS native f902.miniAnim retain đúng 1 lần — retain=1
+PASS native head 9001 anim retain đúng 1 lần — retain=1
+PASS web (isNative=false) không retain lần nào — tổng retain=0
+PASS web vẫn tạo anim — số anim=3
+PASS J208 _sched đăng ký được với director.getScheduler — interval=0.25
+PASS J208 _sched chỉ đăng ký MỘT lần
+PASS J208 tag lúc chưa running ⇒ CHƯA chạy
+PASS J208 onEnter KHÔNG bị gọi (JSB không gọi lại)
+PASS J208 _scan bắt đầu khung sau khi running=true
+PASS J208 _scan vẫn không gọi onEnter
+PASS J208 gửi ClientDiag đúng 1 lần — số lần=1
+PASS J208 payload đủ trường — {"k":"lb","native":true,"tagged":1,"active":1,"pending":0,"running_frames":1,"errs":[],"ver":""}
+PASS J208 trong 30 s không gửi lại — số lần=1
+PASS J208 sprite chết không làm _scan ném lỗi
+PASS J208 sprite chết bị bỏ khỏi _tagged/_active — tagged=1 active=1
+PASS J208 sprite khác vẫn _begin được sau sprite chết
+PASS J208 web: _scan vẫn bắt đầu khung
+TỔNG: 22 PASS / 0 FAIL

@@ -233,3 +233,5 @@ J208 (14/11): khung động 901/902 đứng trên iPhone — bỏ phụ thuộc 
 T263: Ninja Tool hết số lượng ô còn hiện — lọc amount>0 + giữ chọn + reply Wear kèm ninja_tool + guard BagMain equip; báo cáo tools/reports/T263.md
 
 - 16/11 Quy ước buff skill: chỉ bản "+" (30xxx) trừ khi user chỉ rõ; xem memory feedback-skill-buff-plus-only.
+
+- 16/11 T264: shop random thật theo box_drop.weight + tự làm mới theo giờ VN (shop 1: 9/12/18/21h, còn lại 21h — luật client ShopNinja.js:167); bỏ reset shopSold 05:00; BuyShopGoods chỉ bán đúng món đang bốc. Test t264 (script). t12k/t3q17 đỏ sẵn trên gốc (cấp vượt 270).

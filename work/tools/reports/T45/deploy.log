@@ -1,0 +1,53 @@
+[update.sh] ref: master → a1b06bb3 Merge branch 'task/T45-server-battle' of ../j122
+[update.sh] 169 file, tổng 9686332 byte (~9.2 MB), trần 50 MB
+[update.sh] không ghi user@ → dùng root@192.206.117.29
+[update.sh] SSH tới root@192.206.117.29 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
+[update.sh] VPS đã cài trước đó → chỉ cập nhật code (activate.sh)
+[update.sh] đẩy code…
+[update.sh] giữ nguyên dữ liệu admin đã có trên VPS: work/server/data/events.json
+[update.sh] đã đẩy 169 file vào /opt/ninja
+[update.sh] chạy activate.sh trên VPS (npm ci, migrate, restart có chờ ghi xong)…
+
+== 0/7 Quyền file + kiểm cú pháp code mới (trước khi restart) ==
+
+== 1/7 Bản code cũ (lùi được nếu bản mới hỏng) ==
+[activate.sh]   /var/backups/ninja-game/code-20261108-050738.tar.gz (488K)
+[activate.sh]   xoá bản cũ /var/backups/ninja-game/code-20261107-174521.tar.gz
+[activate.sh]   lùi code: tar xzf /var/backups/ninja-game/code-20261108-050738.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin
+
+== 2/7 Thư viện Node (npm ci --omit=dev) ==
+
+added 15 packages in 546ms
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+npm notice To update run: npm install -g npm@12.2.2
+npm notice
+[activate.sh]   nạp được 276 handler
+
+== 3/7 Migration Postgres (thêm bảng/cột mới, KHÔNG xoá dữ liệu) ==
+schema: public (search_path="$user", public)
+migrations up to date (14 file(s), 0 applied) on ninja.public
+
+== 4/7 Cài lại unit systemd (game, admin, timer tự xoá tài khoản quá 30 ngày) ==
+
+== 5/7 Dừng game (chờ ghi xong) rồi khởi động lại ==
+[activate.sh]   log xác nhận: tầng lưu đã ghi xong trước khi tiến trình thoát (không mất lệnh cuối)
+
+== 6/7 Kiểm tra dịch vụ sống và trả lời ==
+[activate.sh]   OK   game: http://127.0.0.1:8899/static/clientConfigData.json
+[activate.sh]   OK   admin: http://127.0.0.1:8890/ (chỉ loopback — vào bằng ssh -L)
+[activate.sh]   game đã chạy lại sau restart (trước đó đang chạy)
+
+== 7/7 Xong ==
+[activate.sh] code: không phải git — cổng game 8899, admin 127.0.0.1:8890
+[activate.sh] theo dõi: journalctl -u ninja-game -f    |    systemctl status ninja-game ninja-admin
+[activate.sh] hẹn giờ: ninja-backup.timer (03:30) → ninja-purge.timer (04:00, tự xoá tài khoản quá 30 ngày)
+
+XONG: a1b06bb3 Merge branch 'task/T45-server-battle' of ../j122
+  VPS       : root@192.206.117.29   (code ở /opt/ninja)
+  dịch vụ   : systemctl status ninja-game ninja-admin
+  nhật ký   : ssh -p 22 root@192.206.117.29 'journalctl -u ninja-game -n 50'
+  GM console: ssh -L 8890:127.0.0.1:8890 -p 22 root@192.206.117.29   rồi mở http://127.0.0.1:8890
+
+Kiểm sau khi lên sóng: xem work/deploy/README.md mục "Kiểm sau khi cài".
