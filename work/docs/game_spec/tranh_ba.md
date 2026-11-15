@@ -403,3 +403,101 @@ thật của mọi đội CHIẾU ⇒ đợt 15 chỉ thắng được nhờ đ�
 `ninja_ratio_d4_start/end`; `client/src/mainCtrl/RuleText.js` (OVERRIDE `RuleView_05`) in
 "**Ác Mộng: đợt 1 cần khoảng {ninja_d5_power_start} lực chiến, đợt 15 cần khoảng {ninja_d5_power_end} lực
 chiến**" + "**Địa Ngục: địch mạnh dần theo lực chiến của bạn**" ⇒ admin đổi tunable là chữ luật đổi theo.
+
+## §J234a — đo CẢ LƯỢT trên realcopy
+
+`work/tools/sim/real_tb_run.js`: 26 nhân vật có power_top5>0, nhãn theo thứ hạng cột DB (không xếp lại theo snapshot), 3 seed 1000+s×7919; mỗi trận cộng (wave−1)×104729+(attempt−1)×15485863. Trung vị số đợt qua, không thuê lính. Mỗi trận chọn tối đa 5 ninja sống theo snapshot heroPower×hp/maxhp. Giữ HP/nộ nhà cả lượt và HP/nộ địch sau thua; tối đa 40 trận/đợt. Không có ca chạm giới hạn 40 trong các bảng toàn dân dưới đây.
+
+Nguồn giữ trạng thái: `AfterNinjaFight`, `work/server/handlers/zz_modes.js:745-766`; `FightLayer.expeditionEndHandler` (khối gửi kết quả), `FightScene.js:1280-1307`. Khối dựng địch trong `ExpeditionEmbattleView.js:697-707` dùng:
+```js
+if (gameHegemony.npc_data[this._npc_arr[i]])
+{
+    mu.setHp(gameHegemony.npc_data[this._npc_arr[i]].hp);
+    mu.setPower(gameHegemony.npc_data[this._npc_arr[i]].power);
+}
+```
+Đoạn này áp cho địch đã đánh nhưng chưa thắng. Đây là luật có sẵn, không thêm điều kiện từ chối.
+
+### Hiện trạng và ba ứng viên — đủ toàn bộ nhân vật
+
+Mỗi ô = trung vị số đợt **qua được d4/d5**. D=display ratio 0,15→0,30; R=real 2→4; R+=real 3→6. P=hiển thị/chỉ số thật của top5; P thật cộng state.heroPower của ninja gốc, P hiển thị cộng hero_snapshot.heroPower. Cả d4 và d5 ứng viên dùng P từng người. `fixed fail` = trung vị số đợt qua của lượt chỉ 5 ninja ban đầu +1 (ứng viên D), không phải cùng seed trạng thái với lượt tự đổi đội; dấu — là qua hết. `swap` trong log chỉ là lần đội chọn khác top5 ban đầu, không chứng minh bắt buộc đổi.
+
+| Nhân vật | Nhóm | P display/real | Hiện trạng | D | R | R+ | fixed fail d4/d5 |
+|---|---|---|---|---|---|---|---|
+| P1 | TOP | 374115/20982 | 15/14 | 15/14 | 15/14 | 15/14 | 10/14 |
+| P2 | TOP | 305939/19004 | 1/8 | 13/14 | 15/14 | 7/7 | 10/11 |
+| P3 | TOP | 163055/20590 | 13/14 | 15/14 | 15/14 | 5/5 | —/15 |
+| P4 | TOP | 146155/18649 | 8/10 | 15/14 | 13/13 | 7/7 | —/15 |
+| P5 | TOP | 150594/19227 | 8/3 | 15/14 | 12/12 | 6/6 | —/15 |
+| P6 | GIUA | 66678/16544 | 15/2 | 15/15 | 11/11 | 4/4 | —/— |
+| P7 | GIUA | 47935/18072 | 15/0 | 15/14 | 2/2 | 0/0 | —/15 |
+| P8 | GIUA | 35087/13423 | 15/0 | 15/15 | 5/6 | 0/0 | —/— |
+| P9 | GIUA | 21454/11257 | 1/0 | 1/10 | 0/0 | 0/0 | 1/6 |
+| P10 | GIUA | 18075/3325 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P11 | GIUA | 16832/16602 | 15/0 | 15/14 | 2/2 | 0/0 | 6/8 |
+| P12 | GIUA | 13319/13239 | 0/0 | 0/1 | 0/0 | 0/0 | 1/2 |
+| P13 | GIUA | 12722/12614 | 0/0 | 0/1 | 0/0 | 0/0 | 1/2 |
+| P14 | MOI | 9318/9049 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P15 | MOI | 1334/1250 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P16 | MOI | 976/884 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P17 | MOI | 670/610 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P18 | MOI | 600/540 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P19 | MOI | 573/513 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P20 | MOI | 589/529 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P21 | MOI | 516/456 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P22 | MOI | 516/456 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P23 | MOI | 185/165 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P24 | MOI | 185/165 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P25 | MOI | 185/165 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+| P26 | MOI | 185/165 | 0/0 | 0/0 | 0/0 | 0/0 | 1/1 |
+
+Hiện trạng P1 d4 mỗi đợt 1 trận; d5 đợt 1–14 mỗi đợt 1 trận, đợt 15 thua sau 8 trận. P2 d4: `1,6`; d5: `1,1,1,1,1,1,1,4,6`. P3 d4: `1,1,1,1,2,2,1,2,2,1,2,7,2,20`. Log lưu số trận từng đợt của seed đại diện có số đợt qua bằng trung vị; đây không phải trung vị độc lập số trận từng đợt.
+
+### Công thức thử và đánh giá
+
+`--mul "1:1,15:2"` nội suy tuyến tính; `--mulfn "..."` là biểu thức JS nhận w,d,P,base,target. Áp sau dựng lên Hero và các trường BattleUnit đã sao chép: maxhp/hp, physicDmg, magicDmg, physicDef, magicDef. HP còn giữ bằng giá trị tuyệt đối sau trận, không nhân lại mỗi lần tái chiến. Nộ giữ nguyên.
+
+Với `--ratio start,end`: target=P×[start+(end−start)×(w−1)/14]. Chọn cấp/phẩm thấp nhất đủ target như pickNpcLevel, giữ sàn hiện tại lấy từ NinjaFightInfo khi tắt tỷ lệ; không đủ thì lấy cấp270/phẩm tối đa chung đội. Gọi B là tổng state.heroPower đội vừa dựng: **mul=max(1,target/B)**. Trần B phụ thuộc đội từng đợt, không cố định 89k. Nội suy target rồi chia B, không nội suy mul ở hai đầu.
+
+Lưới mẫu P1/P6/P14: display 0,025→0,05; 0,05→0,10; 0,075→0,15; 0,10→0,20; 0,15→0,30; 0,20→0,40; 0,30→0,60; real 0,5→1; 0,75→1,5; 1→2; 1,5→3; 2→4; 3→6; 4→8. Bảng toàn dân phía trên đo thêm 3 ứng viên (mỗi ứng viên 52 ô, 3 seed).
+
+| ratio start→end | pmode | P1 d4/d5 | P6 d4/d5 | P14 d4/d5 |
+|---|---|---|---|---|
+| 0.025→0.05 | display | 15/15 | 15/15 | 0/0 |
+| 0.05→0.10 | display | 15/15 | 15/15 | 0/0 |
+| 0.075→0.15 | display | 15/15 | 15/15 | 0/0 |
+| 0.10→0.20 | display | 15/14 | 15/15 | 0/0 |
+| 0.15→0.30 | display | 15/14 | 15/15 | 0/0 |
+| 0.20→0.40 | display | 13/13 | 15/15 | 0/0 |
+| 0.30→0.60 | display | 2/2 | 15/14 | 0/0 |
+| 0.5→1 | real | 15/15 | 15/15 | 0/0 |
+| 0.75→1.5 | real | 15/15 | 15/15 | 0/0 |
+| 1→2 | real | 15/15 | 15/15 | 0/0 |
+| 1.5→3 | real | 15/14 | 14/14 | 0/0 |
+| 2→4 | real | 15/14 | 11/11 | 0/0 |
+| 3→6 | real | 15/14 | 4/4 | 0/0 |
+| 4→8 | real | 8/8 | 0/0 | 0/0 |
+
+| Ứng viên | TOP d4 / d5 min–max | GIỮA d4 / d5 min–max | Đánh giá |
+|---|---|---|---|
+| Hiện trạng | 1–15 / 3–14 | 0–15 / 0–2 | khác lớn so với chỉ đo một trận |
+| D | 13–15 / 14–14 | 0–15 / 0–15 | TOP d5 đều, GIỮA chưa đều |
+| R | 12–15 / 12–14 | 0–11 / 0–11 | TOP đều hơn về d4, GIỮA quá khó |
+| R+ | 5–15 / 5–14 | 0–4 / 0–4 | quá khó |
+
+**Chưa tìm được bộ đạt đồng thời mục tiêu d4 hết15 + đổi đội khoảng10, d5 thường dừng10–12 cho cả TOP/GIỮA.** Không có bằng chứng chọn real tốt hơn display trên toàn dân; display giữ tiến độ GIỮA tốt hơn, real thu hẹp một số dải TOP. Dàn ninja, kỹ năng và sàn cấp/phẩm vẫn gây chênh lệch. Đề xuất tunable để J234b tiếp tục dò: `pmode=display`, `d4_ratio_start=0.15`, `d4_ratio_end=0.30` là mốc thử chưa đạt; d5 `ratio_start/end=chưa xác định`, công thức mul như trên. Không khuyến nghị phát hành các hệ số này. Nhóm MỚI không dễ hơn theo trung vị số đợt; chưa chứng minh theo toàn bộ phân phối seed.
+
+### Bằng chứng chạy
+
+Tiền tố mọi lệnh: `MOCK_PORT=<62800..62808> PGDATABASE=ninja_test node work/tools/sim/real_tb_run.js`, stdout/stderr ghi `/tmp/j234a_<tên>.log`.
+- `--self-check` → `/tmp/j234a_baseline.log`: SELF_CHECK PASS replay đợt1 giống real_tb; DONE, đủ52 ô.
+- `--top 1 --grid` → `/tmp/j234a_grid_final.log`: DONE, đủ90 ô gồm baseline mẫu.
+- `--ratio 0.15,0.3 --pmode display` → `/tmp/j234a_display_all.log`: DONE, đủ52 ô.
+- `--ratio 2,4 --pmode real` → `/tmp/j234a_real_all.log`: DONE, đủ52 ô.
+- `--ratio 3,6 --pmode real` → `/tmp/j234a_real36_all.log`: DONE, đủ52 ô.
+- `--ratio 0.15,0.3 --pmode display --fixed` → `/tmp/j234a_fixed_all.log`: DONE, đủ52 ô.
+- `--only 14 --mul '1:1,15:1' --self-check` → `/tmp/j234a_mul_check.log`: PASS; DONE.
+
+Đối chứng sàn `--only 9,10,12,13 --ratio 0.001,0.001 --pmode display` → `/tmp/j234a_floor.log`: DONE; d4 lần lượt 1,0,0,0; d5 10,0,1,1. Với công thức giữ sàn đang thử, hạ ratio tới mức này vẫn chưa giúp cả GIỮA qua đủ d4. Chưa kết luận bất khả thi với công thức cho phép giảm chỉ số dưới sàn.
+
+Hạn chế: chưa đối chứng cùng trạng thái/seed tại đợt đầu buộc đổi đội; --fixed chỉ là lượt đối chứng riêng. Chưa tối ưu thêm lưới hoặc bỏ sàn (ngoài phép chọn hiện tại); chưa đo thuê lính. Không sửa game/tunables, không cần click UI cho công cụ CLI.
