@@ -17,7 +17,7 @@ var RuleView = BaseLayer.extend({
         zs_right.scaleX = -1;
         NumUnit.initLabel(title_floor.width/2, title_floor.height/2, title_floor, 30, LANSTR.RuleView_title, cc.color.YELLOW);
 
-        // Mọi dòng luật nằm trong một ScrollView dọc; đánh số liên tục 1..11.
+        // Mọi dòng luật nằm trong một ScrollView dọc; đánh số liên tục.
         var num = function(str, n) { return n + ". " + String(str).replace(/^\s*\d+\.\s*/, ""); };
         var lines = [
             LANSTR.RuleView_01, LANSTR.RuleView_02, LANSTR.RuleView_03, LANSTR.RuleView_04, LANSTR.RuleView_05,
@@ -25,11 +25,12 @@ var RuleView = BaseLayer.extend({
             RuleText.fmt("7. Ác Mộng (d5): mốc cố định — đợt 1 cần khoảng {ninja_d5_power_start} lực chiến, đợt 15 cần khoảng {ninja_d5_power_end} lực chiến."),
             num(LANSTR.RuleView_07, 8),
             "9. Độ khó Địa Ngục và Ác Mộng mở theo thứ tự: phải vượt qua độ khó liền trước một lần.",
-            "10. Hòm quà ở ải 5/10/15 có Mật Quyển, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng).",
-            "11. Mọi độ khó đều Càn quét được sau khi đã vượt qua một lần."
+            RuleText.fmt("10. Hòm quà ở ải 5/10/15 có Mật Quyển, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng). Mật Quyển cố định mỗi hòm: Tra tấn {ninja_apple_d3}, Địa Ngục {ninja_apple_d4}, Ác Mộng {ninja_apple_d5} — không nhân VIP hay Giờ Vàng."),
+            "11. Càn quét được từ Dễ tới Địa Ngục sau khi đã vượt qua một lần; Ác Mộng phải tự đánh.",
+            "12. Giảm độ khó giữ nguyên đợt đang đánh; Địa Ngục và Ác Mộng chỉ giảm được khi chưa đánh đợt nào trong lượt."
         ];
         if (RuleText.vars && Number(RuleText.vars.gems_new_enabled)) {
-            lines.push(RuleText.fmt("12. Đá mới: đợt 5/10/15 của d4/d5 có {gems_tb_d4}/{gems_tb_d5} Hổ Phách lv1, nhân theo bội số VIP. Hổ Phách / Nguyệt Thạch / Tử Tinh lv3 bán tại Shop Tranh Bá / Đấu trường / Bang hội. Ô đá 4–6 mở ở cấp đội {gems_slot456_lv}."));
+            lines.push(RuleText.fmt("13. Đá mới: đợt 5/10/15 của d4/d5 có {gems_tb_d4}/{gems_tb_d5} Hổ Phách lv1, nhân theo bội số VIP. Hổ Phách / Nguyệt Thạch / Tử Tinh lv3 bán tại Shop Tranh Bá / Đấu trường / Bang hội. Ô đá 4–6 mở ở cấp đội {gems_slot456_lv}."));
         }
         var sw = bg.width - 80, top = bg.height - 62, bottom = 20, areaH = top - bottom;
         var sc = ccui.ScrollView.create();

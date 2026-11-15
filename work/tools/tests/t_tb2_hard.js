@@ -207,8 +207,8 @@ const APPLE_BOX = 990001;
   const swPoint = sumOf(flat, (x) => Number(x.type) === 8);
   check(swPoint === 1400, "càn quét d4 (VIP0): tổng điểm Tranh Bá cả lượt = 1400 (nhận " + swPoint + ")");
 
-  // 7. Đã qua d4 ⇒ bắt đầu lại độ khó 5 (Ác Mộng). Rương d5 = rương d3 × 2; Mật Quyển = 2 × bội số VIP
-  //    (VIP0 ×1, VIP9 ×2, VIP11 ×3 — ShopStone.js:867/907).
+  // 7. Đã qua d4 ⇒ bắt đầu lại độ khó 5 (Ác Mộng). Vàng/điểm rương d5 = d3 × 2;
+  //    Mật Quyển cố định theo tunable d5_apple, không nhân VIP/Giờ Vàng (luật 15/11).
   S.attr.vip_lv = 0;
   nextDay();
   r = reset(5);
@@ -230,7 +230,7 @@ const APPLE_BOX = 990001;
     "d5 đợt 15 (VIP0): Mật Quyển = 4");
   check(S.misc.ninja.cleared[5] === 1, "thắng đủ 15 đợt d5 ⇒ cleared[5] = 1");
 
-  // 8. Bội số VIP áp SAU hệ số độ khó: VIP9 (×2) ⇒ Mật Quyển đợt 10 = 4; VIP11 (×3) ⇒ Mật Quyển đợt 15 = 6, điểm = 1800.
+  // 8. Luật 15/11: Mật Quyển cố định theo tunable, không nhân VIP; điểm vẫn nhân VIP (VIP11 = 1800).
   nextDay();
   r = reset(5);
   check(!isErr(r), "lượt d5 thứ hai (kiểm bội số VIP): " + JSON.stringify((r && r.error) || "ok"));
@@ -239,13 +239,13 @@ const APPLE_BOX = 990001;
   o = boxOf(10);
   reconcile("d5 đợt 10 (VIP9)", o.items, o.before);
   apple = sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(apple === 8, "d5 đợt 10 (VIP9, ×2): Mật Quyển = 4 × 2 = 8 (nhận " + apple + ")");
+  check(apple === 4, "d5 đợt 10 VIP9: Mật Quyển cố định = 4 (nhận " + apple + ")");
   S.attr.vip_lv = 11;
   winN(5);
   o = boxOf(15);
   reconcile("d5 đợt 15 (VIP11)", o.items, o.before);
   apple = sumOf((o.items || []), (x) => Number(x.type) === 1 && Number(x.item_id) === APPLE);
-  check(apple === 12, "d5 đợt 15 (VIP11, ×3): Mật Quyển = 4 × 3 = 12 (nhận " + apple + ")");
+  check(apple === 4, "d5 đợt 15 VIP11: Mật Quyển cố định = 4 (nhận " + apple + ")");
   point15 = sumOf((o.items || []), (x) => Number(x.type) === 8);
   check(point15 === 1800, "d5 đợt 15 (VIP11): điểm = (300 × 2) × 3 = 1800 — hệ số độ khó áp TRƯỚC VIP (nhận " + point15 + ")");
 
@@ -313,7 +313,7 @@ const APPLE_BOX = 990001;
   const pointsOf = (items) => sumOf(items, (x) => Number(x.type) === 8);
   const sameSnap = (a, b) => a.item === b.item && a.gold === b.gold && a.point === b.point;
 
-  // A. Đang ở d5 đợt 3 (đã thắng đợt 1-2, rương đợt 1 đã mở) ⇒ đổi độ khó chỉ được GIẢM; [4] ⇒ về đợt 1.
+  // A. d5 đã đánh đợt 1-2, mở rương 1 ⇒ không được giảm độ khó; trạng thái giữ nguyên (15/11).
   S.attr.vip_lv = 0;
   nextDay();
   r = reset(5);
@@ -332,10 +332,12 @@ const APPLE_BOX = 990001;
   o = boxOf(1);
   check(!o.error && S.misc.ninja.waves[S.misc.ninja.waves.length - 1].wave === 3 && Number(S.misc.ninja.difficult) === 5,
     "A: dựng lại d5 đợt 3 (rương đợt 1 đã mở) cho ca [4]");
+  const ninjaBeforeLower = JSON.stringify(S.misc.ninja);
+  const bagBeforeLower = snap();
   r = handlers.SetNinjaFightDifficult([4]);
-  check(!isErr(r) && Number(r.ninjaFight.difficult) === 4, "A: SetNinjaFightDifficult [4] (giảm) ⇒ được, difficult 4");
-  check(S.misc.ninja.waves.length === 1 && S.misc.ninja.waves[0].wave === 1 && S.misc.ninja.waves[0].is_win === 0,
-    "A: sau khi giảm về d4 ⇒ waves về đợt 1 chưa thắng (" + JSON.stringify(S.misc.ninja.waves) + ")");
+  check(isErr(r), "A: d5 đã đánh ⇒ không được giảm xuống d4 (luật 15/11)");
+  check(JSON.stringify(S.misc.ninja) === ninjaBeforeLower && sameSnap(bagBeforeLower, snap()),
+    "A: giảm d5 bị từ chối giữ nguyên độ khó, tiến độ, rương và túi");
   const beforeA = snap();
   o = boxOf(1);
   check(!!o.error, "A: OpenNinjaFightBox đợt 1 ở lượt mới ⇒ lỗi (chưa thắng ở lượt này)");
@@ -356,17 +358,20 @@ const APPLE_BOX = 990001;
   check(apples() === a1, "B: lần 2 Mật Quyển không đổi (" + a1 + " → " + apples() + ")");
   check(sameSnap(s1, snap()), "B: lần 2 không cộng túi/vàng/điểm");
 
-  // C. Càn quét khi đã thắng hết 15 đợt ⇒ lỗi, không trừ Thẻ Càn Quét 40010 / kim cương (attr.stone).
-  //    Đối chứng: cùng lượt VỪA reset (chưa thắng đợt nào) thì càn quét ĐƯỢC và TRỪ thẻ.
+  // C. d5 KHÔNG càn quét: lượt mới hoặc đã thắng hết đều lỗi, không trừ thẻ/kim cương (15/11).
   S.attr.vip_lv = 0;
   nextDay();
   r = reset(5);
   S.items[40010] = 5;
   S.attr.stone = 100;
   const cardBefore = Number(S.items[40010]) || 0, stoneBefore = Number(S.attr.stone) || 0;
+  const ninjaBeforeSweep = JSON.stringify(S.misc.ninja), bagBeforeSweep = snap();
   const sw1 = handlers.SweepNinja([]);
-  check(!isErr(sw1) && cardBefore - (Number(S.items[40010]) || 0) === 5,
-    "C đối chứng: càn quét lượt mới (chưa thắng) ⇒ được và trừ 5 Thẻ Càn Quét (" + JSON.stringify((sw1 && sw1.error) || "ok").slice(0, 80) + ")");
+  check(isErr(sw1) && Number(sw1.error.code) === 43003,
+    "C: d5 không càn quét kể cả đã thông quan và vừa bắt đầu lượt mới");
+  check((Number(S.items[40010]) || 0) === cardBefore && (Number(S.attr.stone) || 0) === stoneBefore &&
+    JSON.stringify(S.misc.ninja) === ninjaBeforeSweep && sameSnap(bagBeforeSweep, snap()),
+    "C: càn quét d5 bị từ chối không trừ thẻ/kim cương, không đổi tiến độ hay quà");
   nextDay();
   r = reset(5);
   winN(MAX_WAVE);

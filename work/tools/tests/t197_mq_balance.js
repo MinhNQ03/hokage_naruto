@@ -103,10 +103,10 @@ const APPLE = 10040, APPLE_BOX = 990001, SWEEP_CARD = 40010;
   o = open(3, 10);
   check(!o.err && mq(o.items) === 3, "t9 d3 đợt 10 ⇒ +3 (nhận " + mq(o.items) + ")");
 
-  // 3. Bội số VIP ≥9 ×2 ⇒ d3 = 6.
+  // 3. Luật 15/11: Mật Quyển cố định theo tunable, không nhân VIP.
   S.attr.vip_lv = 9;
   o = open(3, 15);
-  check(!o.err && mq(o.items) === 6 && o.got === 6, "t10 d3 đợt 15 VIP9 ⇒ +6 (rương " + mq(o.items) + ", kho +" + o.got + ")");
+  check(!o.err && mq(o.items) === 3 && o.got === 3 && mqBox(o.items).length === 1, "t10 d3 đợt 15 VIP9 ⇒ +3 cố định, box riêng (rương " + mq(o.items) + ", kho +" + o.got + ")");
 
   // 4. d4 = 11/đợt, d5 = 14/đợt (VIP0).
   S.attr.vip_lv = 0;

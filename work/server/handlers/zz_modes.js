@@ -358,7 +358,7 @@ function dropFromBox(boxId) {
 // T177 Giờ Vàng Chủ nhật: rương đợt Tranh Bá bốc THÊM một lần độc lập (cùng bảng + nhân VIP) — golden_hour.js.
 function goldWaveDrops(waveNo) {
   const extra = require("../golden_hour").bonusDrops("ninja", 1, () => ninjaWaveDrops(waveNo))[0];
-  return ninjaWaveDrops(waveNo).concat(extra);
+  return ninjaWaveDrops(waveNo).concat(extra.filter((r) => Number(r.box_id) !== NINJA_APPLE_BOX_ID));
 }
 function ninjaBoxMulti() {
   const vip = Number(S.attr && S.attr.vip_lv) || 0;
@@ -397,13 +397,13 @@ function ninjaWaveDrops(waveNo) {
   }
   // J167: Mật Quyển (item 10040, type 1) ở các đợt `ninja_hard.apple_waves` cho d3/d4/d5. box_id riêng để
   // ExpeditionBoxView.js:43-75 vẽ nó thành MỘT ô riêng (gộp theo box_id) — KHÔNG trùng box_id rương ải
-  // (60201-60215 → 621xx) và cũng nhân VIP như mọi món rương.
+  // (60201-60215 → 621xx). J233: người dùng chốt 15/11, Mật Quyển cố định, không nhân VIP/Giờ Vàng.
   // J197: mở cho d3 (độ khó gốc cao nhất) bằng tunable RIÊNG `ninja_hard.d3_apple` (0 = tắt) để người
   // chơi không buộc phải qua d4 mới có Mật Quyển; d4/d5 vẫn đi đường tunable cũ.
   if (Number(ninja().difficult) >= 3 && NINJA_APPLE_WAVES.includes(Number(waveNo))) {
     const hard = Number(ninja().difficult);
     const base = TUNE.get(hard === 3 ? "ninja_hard.d3_apple" : hard === 4 ? "ninja_hard.d4_apple" : "ninja_hard.d5_apple");
-    if (base > 0) out.push({ type: 1, item_id: NINJA_APPLE_ITEM, amount: Math.max(1, Math.floor(base)) * multi, box_id: NINJA_APPLE_BOX_ID });
+    if (base > 0) out.push({ type: 1, item_id: NINJA_APPLE_ITEM, amount: Math.max(1, Math.floor(base)), box_id: NINJA_APPLE_BOX_ID });
   }
   // J171: nguồn đá Hổ Phách lv1 (type 2 = trang bị/bí kíp ⇒ grant → addSecret). Chỉ khi gems.new_enabled = 1
   // (tắt ⇒ addSecret cũng bỏ qua đá mới). box_id riêng để client vẽ MỘT ô riêng.
@@ -728,7 +728,18 @@ module.exports = {
     if (!(want >= 1 && want < cur)) {
       return E.invalidMsg("Chỉ được giảm độ khó Tranh Bá (đang ở độ khó " + cur + "), muốn tăng thì dùng Bắt đầu lại");
     }
-    resetNinja(want);
+    const curNinja = ninja();
+    // J233: luật người dùng chốt 15/11; d4/d5 chỉ giảm khi lượt này chưa đánh.
+    if (cur >= 4) {
+      const fought = (curNinja.waves || []).some((w) => Number(w.is_win) === 1
+        || (w.npc_info != null && w.npc_info !== ""))
+        || Object.keys(curNinja.hero_info || {}).length > 0;
+      if (fought) return E.invalidMsg("Bạn đã đánh ở độ khó này nên không giảm độ khó được nữa");
+      resetNinja(want);
+    } else {
+      curNinja.difficult = want;
+      (curNinja.waves || []).forEach((w) => { if (!Number(w.is_win)) w.npc_info = ""; });
+    }
     return ninjaInfo();
   },
   AfterNinjaFight: (params = []) => {
@@ -774,7 +785,9 @@ module.exports = {
   // T11a lệnh này không có handler nên trả {} ⇒ MopupView đọc data.allItems.length là TypeError (#72).
   SweepNinja: () => {
     const cur = ninja();
-    // J167: càn quét được ở MỌI độ khó, nhưng chỉ khi ĐÃ THÔNG QUAN chính độ khó đang chơi ≥ 1 lần
+    // J233: người dùng chốt 15/11, Ác Mộng phải tự đánh; chặn trước mọi khoản phí.
+    if (Number(cur.difficult) >= 5) return E.invalidMsg("Ác Mộng phải tự đánh, không càn quét được");
+    // d1–d4 chỉ càn quét khi ĐÃ THÔNG QUAN chính độ khó đang chơi ≥ 1 lần
     // (`cleared[difficult]` — không tính "đã đi xa hơn" như ninjaPassed). Chưa qua ⇒ từ chối.
     if (!(Number((cur.cleared || {})[cur.difficult]) || 0)) {
       return E.invalidMsg("Bạn chưa thông quan độ khó này nên chưa càn quét được");
