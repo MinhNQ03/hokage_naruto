@@ -1,0 +1,141 @@
+{
+  "hero": {
+    "11070": {
+      "name": "Kinshiki",
+      "intro": "Người hộ vệ trung thành của gia tộc Otsutsuki. Một chiến binh hàng trước đáng tin cậy, có thể hóa thành quả để hỗ trợ đồng đội."
+    }
+  },
+  "skill": {
+    "11070": {
+      "name": "0",
+      "intro": "0",
+      "intro2": "0",
+      "intro3": "0"
+    },
+    "15319": {
+      "name": "Ném Kunai - Đệ Tứ Tiên Nhân",
+      "intro": "Ném Kunai.",
+      "intro2": "0",
+      "intro3": "0"
+    },
+    "21071": {
+      "name": "Shinzui",
+      "intro": "Hóa thành một tia chớp tím lao vào đối thủ với tốc độ cực nhanh, gây sát thương hỗn hợp vật lý và Chakra lên toàn bộ kẻ địch, đồng thời đẩy lùi chúng. Sau khi thức tỉnh +1: Sát thương chuyển sang tính theo phần trăm.",
+      "intro2": "Gây ${var_1} sát thương vật lý.",
+      "intro3": "10"
+    },
+    "21072": {
+      "name": "Lốc xoáy",
+      "intro": "Hóa thành lốc xoáy, phá rối đội hình địch và gây 8 đòn sát thương vật lý lên các kẻ địch ngẫu nhiên, hất tung và đẩy lùi chúng. Sau khi thức tỉnh +2: Số đòn đánh +4.",
+      "intro2": "Gây ${var_1} sát thương vật lý.",
+      "intro3": "15"
+    },
+    "21073": {
+      "name": "Quả Chakra",
+      "intro": "Hóa thành Quả Chakra cho 1 đồng đội ngẫu nhiên ăn, tăng mạnh năng lực của đồng đội đó. Sau khi siêu việt +1: Số mục tiêu +1.",
+      "intro2": "Hồi ${var_1} năng lượng, công Chakra +${var_2}, tốc độ +${var_3}, kéo dài ${time}s.",
+      "intro3": "0.5"
+    },
+    "21074": {
+      "name": "Byakugan",
+      "intro": "Nhìn thấu chuyển động và dòng chảy Chakra của kẻ địch, giảm công vật lý và công Chakra của toàn bộ kẻ địch. Sau khi siêu việt +2: Hiệu quả +5% và giảm 1 tốc độ của kẻ địch.",
+      "intro2": "Giảm công ${var_1}.",
+      "intro3": "0.005"
+    },
+    "21075": {
+      "name": "Ame no Habakiri",
+      "intro": "Phóng ra nhiều vũ khí, gây 5 đòn sát thương Chakra lên toàn bộ kẻ địch. Sau khi siêu việt +3: Số đòn đánh +2 và kết liễu kẻ địch dưới 30% HP.",
+      "intro2": "Gây ${var_1} sát thương Chakra.",
+      "intro3": "0.02"
+    },
+    "31071": {
+      "name": "Shinzui+",
+      "intro": "Hóa thành một tia chớp tím lao vào đối thủ với tốc độ cực nhanh, gây sát thương hỗn hợp vật lý và Chakra lên toàn bộ kẻ địch, đồng thời đẩy lùi chúng. Sau khi thức tỉnh +1: Sát thương chuyển sang tính theo phần trăm.",
+      "intro2": "Gây ${var_1} sát thương vật lý.",
+      "intro3": "10"
+    },
+    "31072": {
+      "name": "Lốc xoáy+",
+      "intro": "Hóa thành lốc xoáy, phá rối đội hình địch và gây 8 đòn sát thương vật lý lên các kẻ địch ngẫu nhiên, hất tung và đẩy lùi chúng. Sau khi thức tỉnh +2: Số đòn đánh +4.",
+      "intro2": "Gây ${var_1} sát thương vật lý.",
+      "intro3": "15"
+    },
+    "31073": {
+      "name": "Quả Chakra+",
+      "intro": "Hóa thành Quả Chakra cho 1 đồng đội ngẫu nhiên ăn, tăng mạnh năng lực của đồng đội đó. Sau khi siêu việt +1: Số mục tiêu +1.",
+      "intro2": "Hồi ${var_1} năng lượng, công Chakra +${var_2}, tốc độ +${var_3}, kéo dài ${time}s.",
+      "intro3": "0.5"
+    },
+    "31074": {
+      "name": "Byakugan+",
+      "intro": "Nhìn thấu chuyển động và dòng chảy Chakra của kẻ địch, giảm công vật lý và công Chakra của toàn bộ kẻ địch. Sau khi siêu việt +2: Hiệu quả +5% và giảm 1 tốc độ của kẻ địch.",
+      "intro2": "Giảm công ${var_1}.",
+      "intro3": "0.005"
+    },
+    "31075": {
+      "name": "Ame no Habakiri+",
+      "intro": "Phóng ra nhiều vũ khí, gây 5 đòn sát thương Chakra lên toàn bộ kẻ địch. Sau khi siêu việt +3: Số đòn đánh +2 và kết liễu kẻ địch dưới 30% HP.",
+      "intro2": "Gây ${var_1} sát thương Chakra.",
+      "intro3": "0.02"
+    },
+    "40811": {
+      "name": "Rikudo Kekkai",
+      "intro": "Chia sẻ Chakra của Lục Đạo Tiên Nhân với đồng đội, tạo kết giới bất tử bảo vệ họ. Ưu tiên thi triển ngay đầu trận. Chỉ dùng được một lần mỗi trận.",
+      "intro2": "Kéo dài ${time}s.",
+      "intro3": "0.6s"
+    },
+    "40812": {
+      "name": "Sự bảo hộ của cha",
+      "intro": "Minato Tiên Nhân sát cánh cùng Naruto trong trận chiến. Minato kế thừa chỉ số của Naruto và có thể thi triển Shisho Fuin.",
+      "intro2": "Kế thừa ${var_1} chỉ số.",
+      "intro3": "0.12"
+    },
+    "40941": {
+      "name": "Chidori no Keisho",
+      "intro": "Sasuke kế thừa Chidori của Kakashi. Ưu tiên thi triển ngay đầu trận, gây sát thương Chakra lên 3 kẻ địch ngẫu nhiên và khiến chúng bị choáng không thể giải trừ.",
+      "intro2": "Gây ${var_1} sát thương Chakra, kéo dài ${time}s.",
+      "intro3": "0.15"
+    },
+    "40942": {
+      "name": "Amenotejikara",
+      "intro": "Sasuke sử dụng Rinnegan để thao túng không gian và thời gian, giảm công vật lý, công Chakra và tốc độ của toàn bộ kẻ địch.",
+      "intro2": "Giảm công ${var_1}, giảm tốc độ ${var_3}.",
+      "intro3": "0.05"
+    },
+    "41071": {
+      "name": "Thể thuật",
+      "intro": "Sử dụng thể thuật để đánh thường. Tuy gây ít sát thương hơn, những đòn đánh này giúp tăng mạnh phòng thủ của bản thân.",
+      "intro2": "Giảm ${var_1} sát thương, HP +${var_3}.",
+      "intro3": "0.06"
+    },
+    "41072": {
+      "name": "Sóng Kamui",
+      "intro": "Sử dụng vũ khí Chakra để đánh thường. Đòn đánh uy lực này gây sát thương vật lý lớn lên kẻ địch hàng trước và khiến chúng bị choáng trong chốc lát.",
+      "intro2": "Gây ${var_1} sát thương vật lý, kéo dài ${time}s.",
+      "intro3": "0.15"
+    },
+    "60991": {
+      "name": "Shisekiyojin+",
+      "intro": "Triệu hồi các đời Hokage, cùng nhau thi triển kết giới. Gây sát thương Chakra lên toàn bộ kẻ địch, trói buộc chúng và giảm 25 điểm năng lượng. Sau khi thức tỉnh +2: Thời gian hiệu lực +1 giây, lượng năng lượng bị giảm +35, đồng thời có thêm hiệu ứng phong ấn năng lượng.",
+      "intro2": "0",
+      "intro3": "0"
+    }
+  },
+  "item": {
+    "21070": {
+      "name": "Hồn Kinshiki",
+      "desc": "Người hộ vệ trung thành của gia tộc Otsutsuki. Một chiến binh hàng trước đáng tin cậy, có thể hóa thành quả để hỗ trợ đồng đội.",
+      "function": "Thu thập 10 hồn để triệu hồi Kinshiki."
+    },
+    "91070": {
+      "name": "p",
+      "desc": "0",
+      "function": "0"
+    },
+    "91071": {
+      "name": "p",
+      "desc": "0",
+      "function": "0"
+    }
+  }
+}
