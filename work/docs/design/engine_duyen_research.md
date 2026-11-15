@@ -17,7 +17,7 @@ Nguồn thêm: `BG`=`BAG`, `CFG` = `work/decoded/res_vn/res/ConfigData.json` (đ
 | # | Điều kiện | Kết quả | Nguồn |
 |---|---|---|---|
 | 1 | Thời gian | Khung 16 ms (`_battle_check_time`), `battleTime()=_runningprocess*16`; xác định, cùng đường cho replay | BM:10, BM:157-176 |
-| 2 | Vòng lặp trận | `onProcess` gọi `unit.onProcess` từng unit rồi `checkBattleEnd` — chỗ duy nhất để thêm timer cấp trận ("mỗi N giây") | BM:820-905 (bản đọc: dòng 76-88 của hàm) |
+| 2 | Vòng lặp trận | `onProcess` gọi `unit.onProcess` từng unit rồi `checkBattleEnd` — chỗ duy nhất để thêm timer cấp trận ("mỗi N giây") | BM:820-940 (vòng unit.onProcess ở BM:895-907) |
 | 3 | Lúc ulti | Có người đang tung ulti (`castingBigSkill`) ⇒ unit khác return sớm, KHÔNG chạy logic/đếm hồi | BU:4308-4311 |
 | 4 | Thắng/thua | Chỉ xét `attackGroupBackup/defenceGroupBackup` (đội gốc); unit triệu hồi KHÔNG tính; hết giờ = timeup | BM:968-1022 |
 | 5 | Đầu trận | `beginWithModle`: lọc `calledUnit`/chết (BM:372-390) → `placeUnit` → `addPassiveAction` (BM:466-486) → mỗi unit `addPassiveActionByList` dựng BattleAction vô hạn cho skill type 1 (BU:1454-1500). Đây là hook "vào trận" cho duyên | BM:294-407 |
@@ -41,7 +41,7 @@ Nguồn thêm: `BG`=`BAG`, `CFG` = `work/decoded/res_vn/res/ConfigData.json` (đ
 Ký hiệu: ✔ có sẵn | S cần thêm nhỏ (ước dòng, ĐỀ XUẤT) | L cần thêm lớn | ? chưa mở đủ dòng để chắc.
 | Yêu cầu | Trạng thái | Hook / ghi chú |
 |---|---|---|
-| (a) giảm thủ VL+chakra cộng dồn tới hết trận (30481/30483/30485) | S (config) / ✔ cộng số | Cộng dồn số học đã có (Mục 1: resumeBuff BAG:4958-5029, 5126). Thời hạn: effect thường có `time` (30483: 10000 ms). Giữ đến hết trận = đặt `time` rất lớn trong ConfigData/patch (tiền lệ `removePoint=_timemax_` BAG:2893). Cần test: 5 lần ra ngoài? Kiểm bằng engine thật. 30483 effect 9 base -20 đã âm (CFG) |
+| (a) giảm thủ VL+chakra cộng dồn tới hết trận (30481/30483/30485) | S (config) / ✔ cộng số | Cộng dồn số học đã có (Mục 1: resumeBuff BAG:4958-5029, 5126). Thời hạn: effect thường có `time` (30483: 10000 ms). Giữ đến hết trận = đặt `time` rất lớn trong ConfigData/patch (tiền lệ `removePoint=_timemax_` BAG:2893). Cần test engine thật (cộng dồn nhiều lần + đòn bị miễn nhiễm). 30483 effect 9 base -20 đã âm (CFG) |
 | (b) vào trận phía ĐỐI THỦ của Hanzo chỉ còn 75% máu nếu có Jiraiya/Orochimaru/Tsunade | S ~15 dòng | Sau `placeUnit`, trước `addPassiveAction` (BM:~400-404): nếu có Hanzo(10480) bên mình, `unit.setHp(max*0.75)` cho địch id 10100/10110/10130. Skill 30484 hiện là effect 58 (SHANBI) – không liên quan (CFG). Có tiền lệ code theo id (BU:226) |
 | (c) Konoha Senpuu choáng 5 tướng 3 s + không thể ngắt | ✔ cờ / ? số mục tiêu | Choáng ✔ (effect 5 ở 20072/30072, BG:2347). Không thể ngắt ✔ qua `dam_time>=20000` (BG:4413-4418) nhưng KHÔNG chắc nó còn chặn được choáng lên chính Lee trước khi ra đòn (đoạn trước 4413 vẫn `removeIdea`, `resetSkillGrow`); cần test engine thật. 5 mục tiêu phụ thuộc `target_range` (CFG 150/230), ? chưa mở `BattleAI.getTargets` |
 | (d) Bijudama kết liễu <15% | S (config) | Effect 49 ✔ (BAG:3665-3703) nhưng ngưỡng ≤ và các Bijudama (20175/20571/20651/20685/20962) đều dùng đủ 3 ô effect (CFG) ⇒ cần chọn skill cụ thể; sửa ConfigData/patch không đi hot-update (CLAUDE.md) ⇒ dùng đường balance_patch nếu có hàng skill |
@@ -56,7 +56,37 @@ Ký hiệu: ✔ có sẵn | S cần thêm nhỏ (ước dòng, ĐỀ XUẤT) | L
 | Duyên cần thành viên CÙNG ĐỘI trận | **THIẾU** | Friendship hiện = sở hữu, cộng vào MỌI ninja (state.js:129-170); engine không biết duyên ⇒ phải thêm |
 
 ## 3. Khung Duyên Ra Trận — ĐỀ XUẤT
-Đang viết.
+**Quyết định gốc (cần người dùng chốt):** friendship hiện là SƯU TẬP theo sở hữu, cộng chỉ số cho mọi ninja (state.js:129-170, chú thích 117-127) và bảng không có trường hiệu ứng (hp/atk/def/mp/mp_def/cri/mp_cri). Ra trận phải là lớp MỚI: kích hoạt khi các thành viên CÙNG ĐỘI HÌNH trong trận (engine thấy `attackGroup/defenceGroup`, BM:372-390) — đề xuất giữ nguyên duyên sưu tập, thêm duyên ra trận cạnh nó, cộng chỉ số tách biệt để không lệch hero_snapshot/BXH.
+**(i) Dữ liệu** — `balance_patch.json` khoá mới `battle_bonds` (có tiền lệ `quality_gate`, J206): mỗi mục `{id, friendship_id, members[], need:"all"|n, trigger:"start"|"every_ms"|"on_death"|"on_ult", every_ms, effect:{kind, ...}, tier:{stat:"min_quality", from:1, to:17, v0, v1}, cap}`. Hệ số = nội suy theo min phẩm thành viên (tối đa 17, CFG hero_quality); đồng bộ qua sync_patch (chỉ khối patch trong Config.js, sync_patch.js:129-148 ⇒ mục mới phải nằm TRONG khối đó).
+**(ii) Hook engine** (mỗi dòng phải sửa y hệt ở client và vendor):
+| Trigger | Chỗ gắn | Ước lượng |
+|---|---|---|
+| start | sau `placeUnit`, trước `addPassiveAction` (BM:~400-404): quét đội, đủ thành viên ⇒ gắn skill passive tổng hợp (BU:1461-1500) hoặc nhân chỉ số | ~30 dòng |
+| every_ms | BM `onProcess` trước vòng unit (BM:~895): `if (timepoint>=nextAt) {…}`; xác định (16 ms/khung). QUYẾT ĐỊNH: có dừng khi ulti (BU:4308) không — nên dùng `timepoint` tuyệt đối, dừng khi `castingBigSkill.length>0` cho giống cooldown unit | ~25 dòng |
+| on_death | cạnh BG:4014 (đã biết `target.getHp()<=0`): duyệt đồng minh cùng đội | ~20 dòng |
+| spawn | tái dùng `MonsterUnitGenerater.gen` + code BG:2858-2903 (tách thành hàm `spawnFor(actor, heroid, pct)`) | ~40 dòng (tách, không đổi hành vi) |
+| không tăng nộ | cờ `noPowerGain` trên unit tạo ra; BG:4202 và BG:4014 kiểm tra | ~6 dòng |
+| trần số lượng | đếm `calledUnit` sống cùng chủ trước khi spawn | ~8 dòng |
+(iii) **Chữ tự sinh**: ghi vào `intro2` kiểu `${Var_n}` / RuleVars như luật hiện có (feedback "Rule text follows config"): chữ duyên sinh từ chính `battle_bonds` (v0, v1, every_ms, cap).
+(iv) **Test**: engine thật 5v5 có ulti (không dùng sim 1v1/5v5 không ulti, J205); kiểm replay khớp client–server bằng cmp vendor + chạy cùng seed 2 lần; test bản ghi cũ (không có duyên) vẫn ra kết quả cũ; test thành viên thiếu 1 ⇒ không kích hoạt; test 2 duyên cùng lúc không phá nhau (mỗi bond ghi tên nguồn riêng).
+(v) **Rủi ro cân bằng + chặn**: (1) duyên tướng cũ rẻ (exchange Kẹo/Búp bê/Tem/Huân Chương) vượt VQ ⇒ trần cộng tổng ≤ X% chỉ số gốc/đội, tính trên min phẩm; (2) Zetsu vô hạn ⇒ trần sống; (3) nhiều bond cộng dồn ⇒ cộng cộng (không nhân) + trần tổng; (4) Zetsu cũng tính vào "địch còn sống"? KHÔNG (BM:968-994 chỉ đội gốc) nhưng vẫn nhận/đánh sát thương ⇒ hút đòn; (5) cần số liệu thực: hiệu chỉnh trên đội thật (feedback balance-real-data).
 
 ## 4. Mười hai duyên — ĐỀ XUẤT
-Đang viết.
+Tướng đổi được (từ `work/deploy/events/*_exchange.json`, đã đối chiếu CFG): Kẹo=Asuma,Black Zetsu,Tayuya,Mu,Yamato,Kurenai,Rin,Chiyo,Yagura,Chojuro,Kurotsuchi,Guren; Búp bê=Kakashi,Zabuza,Gaara,Jiraiya,Orochimaru,Tsunade,Kimimaro,Bee,Iruka,Haku,Kabuto,Suigetsu,Karin,Gai,Konohamaru,Danzo,Hanzo,Raikage III,Rasa,Jugo,Gengetsu,Asuma,Tayuya; Tem=Hokage IV,Naruto,Sasuke,Sakura,Lee,Hinata,Gaara,Sasori,Obito,Shikamaru…Kushina,Hidan,Kakuzu,Konan,Asuma,Tayuya; Huân Chương=Gaara,Itachi,Madara,Pain,Sarutobi,Oonoki,Raikage IV,Mei,Hokage II,Asuma,Tayuya.
+Cốt truyện: chỗ "(chắc)" là kiến thức Naruto phổ biến; "(?)" = không chắc, cần người dùng xác nhận. Cột "Engine" tham chiếu Phần 2.
+| # | Duyên (friendship id) | Thành viên | Trigger → hiệu ứng ĐỀ XUẤT | Hệ số theo phẩm | Cốt truyện | Engine |
+|---|---|---|---|---|---|---|
+| 1 | Orochimaru's Gang (1029) | Tayuya, Kabuto, Orochimaru | start: Kabuto + mỗi 5 s gọi Zetsu (chỉ số = pct × TB chỉ số 3 thành viên — cần xác nhận "của 3 con" hay "của Kabuto"); Zetsu không tăng nộ địch; trần 3 sống | pct 25%→50% theo min phẩm 1→17 | Tay chân Orochimaru; Kabuto dùng Edo Tensei/clone Zetsu trắng (skill 20282 trong CFG mô tả "triệu hồi Zetsu trắng", chi tiết cốt truyện ?) | cần S: timer BM, cờ nộ, trần |
+| 2 | Người Kế Nhiệm (1013) | Orochimaru, Kimimaro | on_death Kimimaro: Orochimaru +công & hồi nộ 1 lần; Orochimaru sống ⇒ Kimimaro +thủ | min phẩm | Kimimaro là vật chủ dự định của Orochimaru, chết vì bệnh (chắc) | on_death S; ✔ buff công |
+| 3 | Gia tộc Uchiha (1024) | Madara, Itachi, Sasuke | on_death Itachi: Sasuke +chí mạng chakra & công cộng dồn | min phẩm | Itachi chết, mắt/ý chí truyền Sasuke (chắc) | on_death S + trường chí mạng (như f) |
+| 4 | Người Nhà (1021) | Kushina, Hokage IV, Naruto | start: Naruto +% máu; khi Kushina/Minato chết, Naruto +nộ | min phẩm | Cha mẹ Naruto, chakra Kyuubi (chắc) | S |
+| 5 | SanHoku (1005) | Hidan, Kakuzu | start: Hidan/Kakuzu chia sát thương (effect 30 DAMAGECOPY "共生" có sẵn, CS:59-126) | min phẩm | Cặp đôi bất tử Akatsuki; lời nguyền Jashin (chắc, chi tiết ?). Lưu ý Hidan id 10320 đang có logic hồi sinh riêng BM:977 | S, ✔ effect 30 |
+| 6 | SeiTama (1007) | Obito, Sasori, Deidara | on_ult: tướng này tung ulti ⇒ cả đội +công 3 s (kiểu "nghệ thuật nổ") | min phẩm | Nhóm nghệ thuật Akatsuki; Obito dẫn nhóm (?) | on_ult L (chưa có hook ulti toàn cục) |
+| 7 | Jinchuuriki hoàn hảo (1036) | Yagura, Killer Bee, Naruto | start: +hồi nộ mỗi 5 s theo số Jinchuuriki sống; cờ không bị ngắt khi ulti (cờ `dam_time` BG:4413) | min phẩm | Jinchuuriki điều khiển được vĩ thú (chắc: Bee, Naruto; Yagura bị ảo thuật điều khiển ?) | S timer + dữ liệu |
+| 8 | Kaminari no Kuni (1042) | Kinkaku, Darui, Raikage III, Raikage IV | start: tốc độ tấn công nhóm Lôi | Raikage III/Kinkaku? | Nước Sấm, Kumo (chắc) | ✔ effect 11 |
+| 9 | Mizukage tiền nhiệm (1038) | Gengetsu, Yagura, Mei, Chojuro | khi Mizukage đời trước chết, đời sau +thủ chakra (kế thừa) | min phẩm | Thứ tự Mizukage: Gengetsu(2) → Yagura(4) → Mei(5) → Chojuro(6) — thứ tự đời chắc nhờ canon, chi tiết ? | on_death S |
+| 10 | Đội Taka (1014) | Suigetsu, Karin, Sasuke | start: Suigetsu +thủ vật lý (nước) khi Karin sống (hồi máu nhỏ); Suika (e) chỉ buff Suigetsu | min phẩm | Đội Hebi/Taka của Sasuke (chắc) | S, liên (e) |
+| 11 | Ông Cháu (1018) | Sarutobi, Konohamaru | on_death Sarutobi: Konohamaru +công, hồi nộ | min phẩm | Konohamaru là cháu Hokage III, chứng kiến ông chết (chắc) | on_death S |
+| 12 | Phản bội (1023) | Hanzo, Pain | start: bên địch Hanzo giảm sát thương nhận? — gắn với skill 30484 (b), chỉ liên hệ số; CHƯA nên làm trước (b) | min phẩm | Hanzo bị Pain/Yahiko giết kế hoạch, Nagato phản bội (chắc), chi tiết ? | phụ thuộc (b) |
+**Phối được:** bond 1,2,3,4 chung Orochimaru/Itachi/Sasuke/Naruto/Kabuto — cộng cộng + trần tổng. Tướng trong ≥2 bond: Orochimaru (1,2), Sasuke (3,10), Naruto (4,7), Yagura (7,9), Kabuto (1), Madara (3).
+**Làm ngay (nhỏ, ít rủi ro):** cờ `noPowerGain` + trần Zetsu; (a)(g) bằng `time` dài; (b) hook đầu trận; (f) chí mạng theo lần hạ.
