@@ -584,6 +584,50 @@ var BattleActionGenerater = cc.Class.extend({
      * @param bm
      * @param timepoint
      */
+    // J261: duyên ra trận triệu hồi — chỉ số = pct × chỉ số chủ; không tính thắng/thua (calledUnit); cờ noPowerGain.
+    spawnDuyenUnit: function(bm, owner, e, pct, fid, timepoint) {
+        var etar = owner.nearlyEnemy(bm, false, false);
+        if (etar == null) etar = owner.getEnemies(bm, false, false)[0];
+        if (!etar) return null;
+        var monster = MonsterUnitGenerater.gen(e.hero, e.quality || 1, owner.hero.level || 1, false);
+        monster._maxhp = owner._maxhp * pct;
+        monster.setHp(monster._maxhp);
+        monster.physicDmg = owner.physicDmg * pct;
+        monster.physicDef = owner.physicDef * pct;
+        monster.magicDmg = owner.magicDmg * pct;
+        monster.magicDef = owner.magicDef * pct;
+        monster.id = owner.id + NEWUNITIDBEGIN + (bm.addedId);
+        bm.addedId += 20;
+        monster.physicCirt = 0;
+        monster.magicCirt = 0;
+        monster.calledUnit = true;
+        monster.duyenBond = fid;
+        monster.noPowerGain = !!e.no_power_gain;
+        owner.getFriends(bm).push(monster);
+        monster.setCurPosition(cc.p(owner.getCurPosition().x + (owner.getCurPosition().x < etar.getCurPosition().x ? 60 : -60), owner.getCurPosition().y));
+        monster.stiffpoint = timepoint + 1000;
+        if (Config.skill[25002] && monster.hero.config.id == 15261)
+        {
+            var ba = new BattleAction();
+            ba.actor = monster;
+            ba.target = monster;
+            ba.skill = new Skill(Config.skill[25002]);
+            ba.skill.setLevel(1);
+            ba.skill.effects[0].buffStatus = Config.skill[25002].getValByKey("var_1_effect");
+            ba.skill.effects[0].isactive = true;
+            ba.skill.effects[0].startCountPoint = timepoint;
+            ba.skill.effects[0].removePoint = _timemax_;
+            ba.skill.effects[0].doEffStarted = false;
+            monster.addBattleAction(ba);
+        }
+        var sk = new Skill(Config.skill[20282] || Config.skill[Config.hero[e.hero].id]);
+        sk.setLevel(1);
+        EventDispatcher.shared().dispatchEvent(BattleEvent.onNewUnitJoin, timepoint, owner, sk, monster);
+        var bmg = BattleManager.shared();
+        if (bmg.replaydata) bmg.replaydata.pushAction(timepoint, BattleEvent.onNewUnitJoin, [timepoint, owner, sk, monster]);
+        return monster;
+    },
+
     countSkillEffectByAction: function(act, effindex, bm, timepoint) {
         var actor = act.actor;
         var sk = act.skill;
@@ -4252,7 +4296,8 @@ var BattleActionGenerater = cc.Class.extend({
         }
 
         //增加被打击者能量,仅第一层effect,及不益action产生能量
-        if (effindex == 1 && !act.isCopyAction && cfg.getValByKey("type") != SKILLTYPE_PASSIVE && ske.immunityType == 0
+        // J261: unit duyên (noPowerGain, vd Zetsu của Orochimaru's Gang) đánh KHÔNG làm tăng nộ địch
+        if (effindex == 1 && !actor.noPowerGain && !act.isCopyAction && cfg.getValByKey("type") != SKILLTYPE_PASSIVE && ske.immunityType == 0
             && (
                 vareffect == SKILLEFFECT_PHYSICDAMAGE ||
                 vareffect == SKILLEFFECT_MAGICDAMAGE ||

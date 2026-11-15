@@ -41,6 +41,25 @@ function expectedBlock(patch) {
 // J206: quality_gate (mốc phẩm cho số vá) — kiểm NGAY tại nguồn để gõ sai id/mốc không âm thầm
 // thành no-op. Gate chỉ có nghĩa khi id đó CÓ trong patch.skill (số vá) và có `below` (số gốc).
 function validatePatch(patch) {
+  // J261: battle_bonds — kiểm tại nguồn để gõ sai id/kind không âm thầm thành no-op.
+  const bb = patch.battle_bonds;
+  if (bb) {
+    const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'decoded/res_vn/res/ConfigData.json'), 'utf8'));
+    const fr = {}; for (const r of CFG.friendship) fr[r.id] = String(r.heros).split('/').map(Number);
+    const KINDS = ['summon', 'buff', 'heal', 'power'], ONS = ['start', 'every', 'death'];
+    for (const id of Object.keys(bb.bonds || {})) {
+      if (!fr[id]) throw new Error('battle_bonds ' + id + ': không có trong bảng friendship');
+      for (const e of bb.bonds[id].effects || []) {
+        if (!KINDS.includes(e.kind) || !ONS.includes(e.on)) throw new Error('battle_bonds ' + id + ': kind/on sai');
+        if (e.on === 'every' && !(e.every_ms >= 1000)) throw new Error('battle_bonds ' + id + ': every_ms >= 1000');
+        if (e.on === 'death' && !(e.of || []).length) throw new Error('battle_bonds ' + id + ': death thiếu of');
+        if (e.kind === 'summon' && !(e.cap >= 1)) throw new Error('battle_bonds ' + id + ': summon cần cap >= 1');
+        for (const h of [].concat(e.who || [], e.of || [], e.owner || [], e.src || []))
+          if (!fr[id].includes(h)) throw new Error('battle_bonds ' + id + ': hero ' + h + ' không thuộc nhóm');
+        if (e.tier) for (let i = 1; i < e.tier.length; i++) if (!(e.tier[i][0] > e.tier[i - 1][0])) throw new Error('battle_bonds ' + id + ': tier phải tăng dần');
+      }
+    }
+  }
   const gate = patch.quality_gate;
   if (!gate) return;
   for (const id of Object.keys(gate)) {

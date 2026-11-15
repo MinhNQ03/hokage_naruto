@@ -78,6 +78,10 @@ var BattleUnit = cc.Class.extend({
     j247DefStacks: 0,
     j247KillStacks: 0,
     j247ChakraStacks: 0,
+    noPowerGain: false,   // J261: đòn của unit này không tăng nộ địch
+    duyenBond: 0,         // J261: id duyên đã triệu hồi unit này
+    duyenBase: null,
+    duyenGain: null,
 
 
     powerSended: false,              //能量是否已发放（多目标时只发放一次）
