@@ -108,7 +108,8 @@ const hist = (s) => s.ask("ArenaFightHistory", []).then((r) => D(r).history || [
     const gc = await s.ask("GetChatFightData", [noteId]);
     const fd = ((D(gc).history || {}).fight_data) || "";
     check(fd.charAt(0) === "{" && JSON.parse(fd).seed === d.seed, "Lịch sử → xem lại: GetChatFightData trả JSON biên bản gốc (kho lưu nén)", "len=" + fd.length);
-    const stored = await sql("SELECT data FROM server_state WHERE name = 'arenaReplay'", [], SCHEMA);
+    // J242: mỗi biên bản một dòng name='arenaReplay:<fightId>' (arena_replay.js putRecord/UPSERT)
+    const stored = await sql("SELECT data FROM server_state WHERE name = 'arenaReplay:' || $1", [String(noteId)], SCHEMA);
     const raw = JSON.stringify(stored[0] ? stored[0].data : {});
     check(raw.includes("Z1:") && raw.length < d.fight_data.length, "kho lưu biên bản dạng nén (Z1:…) nhỏ hơn bản gốc", "stored=" + raw.length + " gốc=" + d.fight_data.length);
 
