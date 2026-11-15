@@ -511,8 +511,8 @@ function syncWar(nowSec) {
         other.opponent_id = a.id;
       } else {
         b.war_mail.push({ day, guild_id: a.id, members: Object.keys(a.members).map(Number),
-          gold: Number(S.GV.GROUP_FIGHT_NOT_MATCH_GOLD),
-          group_point: Number(S.GV.GROUP_FIGHT_NOT_MATCH_GROUP_POINT) });
+          gold: Number(require("./tunables").get("guild_war.not_match_gold")),
+          group_point: Number(require("./tunables").get("guild_war.not_match_point")) });
       }
     }
     b.war_match_day = day;

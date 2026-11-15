@@ -114,9 +114,9 @@ function verifyMail(rows, odd, groups, label) {
   for (const row of rows) {
     const items = row.attachments || [], params = row.params || {};
     const amounts = items.reduce((out, r) => { out[Number(r.type)] = (out[Number(r.type)] || 0) + Number(r.amount); return out; }, {});
-    check(items.length === 2 && amounts[3] === 500000 && amounts[9] === 200,
+    check(items.length === 2 && amounts[3] === 500000 && amounts[9] === 300,
       label + ": ActiveItem gold/group_point " + row.character_id, JSON.stringify(items));
-    check(Number(params.gold) === 500000 && Number(params.group_point) === 200,
+    check(Number(params.gold) === 500000 && Number(params.group_point) === 300,
       label + ": client mail reward params " + row.character_id, JSON.stringify(params));
     check(typeof params.kind === "string" && params.kind.length > 0, label + ": durable mail kind " + row.character_id);
   }
@@ -232,7 +232,7 @@ Module._extensions[".js"]=function(mod,file){return Object.prototype.hasOwnPrope
       const before = (await ask(p, "PlayerInfo")).player_attr;
       await ask(p, "ReadMessage", [mail.id]);
       const after = (await ask(p, "PlayerInfo")).player_attr;
-      check(after.gold - before.gold === 500000 && after.group_point - before.group_point === 200, "ReadMessage gives exactly gold +500000 and group_point +200");
+      check(after.gold - before.gold === 500000 && after.group_point - before.group_point === 300, "ReadMessage gives exactly gold +500000 and group_point +300");
       const duplicate = await p.c.ask("ReadMessage", [mail.id]);
       check(!duplicate.timeout && !!duplicate.error, "duplicate mail claim rejected");
       const twice = (await ask(p, "PlayerInfo")).player_attr;
