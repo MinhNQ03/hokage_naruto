@@ -849,10 +849,11 @@ const NOOP_OK = {
 const MUTATOR = /(^|[^.\w])(addItem|addEquip|addTool|addHero|addTeamExp|addHeroExp|grant|grantAll|charge|pushHero)\s*\(|S\.push\(/;
 
 // isolation_audit.js reuses the case list and the display commands (same params, same handler table).
-if (require.main !== module) { module.exports = { CASES, READ_ONLY }; return; }
+if (require.main !== module) { module.exports = process.env.DELTA_AUDIT_EXPORT ? { CASES, READ_ONLY, snap, restore, diff, handlers, S } : { CASES, READ_ONLY }; return; } // T262: DELTA_AUDIT_EXPORT cho consume_audit.js
 
 // ---------- run ----------
 const fails = [];
+// T262: consume_audit.js dùng lại CASES/snap/restore (không chạy phần kiểm của file này).
 const fail = (msg) => { fails.push(msg); console.log("FAIL  " + msg); };
 
 // coverage: exactly one group per effective handler
