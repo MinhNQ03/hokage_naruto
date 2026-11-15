@@ -179,5 +179,31 @@ function senpuu(skillId, defIds, interrupt) {
   check(r.mid && r.full, '(d) 30175: mục tiêu 16% và 100% máu không bị kết liễu (ngưỡng 15%)');
   check(r.ctl, '(d) đối chứng âm: skill 30174 cùng mục tiêu 14% máu không bị kết liễu');
 }
+// (e1) Kẻ Sưu Tập Nhẫn Đao+ 30344: có sẵn 1 tầng, mỗi lần hạ 1 địch +1500 công vật lý & +5% chí mạng, cộng dồn
+function collector(passiveId) {
+  const bm = ENG.buildBm([rec(10340), rec(10020)], [rec(10020), rec(10020), rec(10020)]);
+  ectx.set('__bm', bm);
+  return ectx.run(`(function(){
+    var bm = __bm, su = bm.attackGroup[0];
+    var ps = new Skill(Config.skill[${passiveId}]); ps.setLevel(11); su.hero._skills[4] = ps;
+    var m = BattleManager.shared(); m.init(); m.beginWithModle(bm, true, 247);
+    var gen = BattleActionGenerater.instance(), atk = new Skill(Config.skill[30343]); atk.setLevel(11);
+    function kill(f) { f.setHp(1); var a = new BattleAction(); a.actor = su; a.target = f; a.skill = atk; gen.countSkillEffectByAction(a, 1, bm, 100); return f.getHp() <= 0; }
+    var o = { crit0: su.hasPhysicCrit(), atk0: su.physicDmgAppendOnlyABattle }, ally = bm.attackGroup[1];
+    o.k1 = kill(bm.defenceGroup[0]); o.crit1 = su.hasPhysicCrit(); o.atk1 = su.physicDmgAppendOnlyABattle;
+    o.k2 = kill(bm.defenceGroup[1]); o.crit2 = su.hasPhysicCrit(); o.atk2 = su.physicDmgAppendOnlyABattle;
+    o.allyCrit = ally.hasPhysicCrit();
+    return o;
+  })()`);
+}
+{
+  const r = collector(30344);
+  check(r.k1 && r.k2, '(e1) mô phỏng hạ địch thật (hp về 0 qua sát thương engine)');
+  check(near(r.crit1 - r.crit0, 0.05) && near(r.crit2 - r.crit1, 0.05), '(e1) mỗi lần hạ địch +5% chí mạng, cộng dồn ' + J([r.crit0, r.crit1, r.crit2]));
+  check(near(r.atk1 - r.atk0, 1500) && near(r.atk2 - r.atk1, 1500), '(e1) mỗi lần hạ địch +1500 công vật lý, cộng dồn ' + J([r.atk0, r.atk1, r.atk2]));
+  check(r.crit0 > 0 && r.atk0 === 0, '(e1) ban đầu có sẵn 1 tầng chí mạng từ nội tại ' + r.crit0);
+  const n = collector(20344);
+  check(near(n.crit2, n.crit0), '(e1) đối chứng âm: bản thường 20344 (không phải 30344) hạ địch không cộng chí mạng');
+}
 console.log(`RESULT ${pass} pass, ${fail} fail`);
 process.exitCode = fail ? 1 : 0;

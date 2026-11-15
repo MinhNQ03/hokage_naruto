@@ -1586,6 +1586,11 @@ var BattleActionGenerater = cc.Class.extend({
                             if (dmk != null)
                             {
                                 ele.physicDmgAppendOnlyABattle += dmk.buffEffVal;
+                                // J247(e): Kẻ Sưu Tập Nhẫn Đao+ (30344) — mỗi lần hạ 1 địch thêm 1 tầng: +5% chí mạng vật lý (công +1500 do hiệu ứng 48 ở trên), cộng dồn đến hết trận
+                                if (ele.hasBuffById(30344))
+                                {
+                                    ele.j247KillStacks++;
+                                }
                             }
                         }
                     }
@@ -2280,6 +2285,11 @@ var BattleActionGenerater = cc.Class.extend({
                             if (dmk != null)
                             {
                                 ele.physicDmgAppendOnlyABattle += dmk.buffEffVal;
+                                // J247(e): Kẻ Sưu Tập Nhẫn Đao+ (30344) — mỗi lần hạ 1 địch thêm 1 tầng: +5% chí mạng vật lý (công +1500 do hiệu ứng 48 ở trên), cộng dồn đến hết trận
+                                if (ele.hasBuffById(30344))
+                                {
+                                    ele.j247KillStacks++;
+                                }
                             }
                         }
                     }
