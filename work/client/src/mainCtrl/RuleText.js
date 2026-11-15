@@ -26,6 +26,8 @@ var RuleText = (function () {
         hire_income_per_power: 0.04, hire_cap_per_power: 10, hire_cost_per_power: 1, hire_min_ratio_pct: 60,
         hire_point_per_hire: 30, hire_point_day_cap: 300, hire_slot_base: 2, hire_slot_vip_step: 5, hire_min_camp: 30,
         ninja_depth_n: 12,
+        ninja_tier_mode: 1, ninja_lv_over: 10, ninja_lv_step_d4: 5, ninja_lv_step_d5: 10,
+        ninja_vq2_waves_d4: 10, ninja_vq2_waves_d5: 5, ninja_vq2_from_d4: 11, ninja_vq2_from_d5: 6, ninja_stage2_name: "VQ1",
         ninja_apple_d3: 1, ninja_apple_d4: 11, ninja_apple_d5: 14
     };
 
