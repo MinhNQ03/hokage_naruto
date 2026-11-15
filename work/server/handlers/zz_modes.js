@@ -318,8 +318,8 @@ const npcLineup = (wave, difficult) => {
     const power = playerNinjaPower();
     const legacy = d === 5 ? ninjaD5Target(wave) : power.legacy * ninjaRatio(wave);
     const hard = S.miscGet("ninjaHard", () => ({ k4: 1, k5: 1 }));
-    const target = TB.targetFor(d, wave, power.depth, legacy, hard["k" + d], power.cfg);
-    const picked = pickNpcLevel(heroes, target, floorLv, floorQ, topQ);
+    const target = TB.newTarget(d, wave, power.depth, hard["k" + d], power.cfg);
+    const picked = pickNpcLevel(heroes, Math.max(legacy, target), floorLv, floorQ, topQ);
     lv = picked.lv;
     quality = picked.q;
     mul = TB.mulFor(target, npcTeamPower(heroes, NINJA_LV_MAX, topQ), power.cfg);

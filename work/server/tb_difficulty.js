@@ -13,12 +13,16 @@ function depthPower(powers, n = DEFAULTS.depth_n) {
     .sort((a, b) => b - a).slice(0, Math.max(1, Math.floor(Number(n) || DEFAULTS.depth_n)))
     .reduce((sum, p) => sum + p, 0);
 }
-function targetFor(d, wave, depth, legacy, k = 1, cfg = {}) {
-  if (Number(d) !== 4 && Number(d) !== 5) return legacy;
+function newTarget(d, wave, depth, k = 1, cfg = {}) {
+  if (Number(d) !== 4 && Number(d) !== 5) return 0;
   const t = (clamp(Number(wave) || 1, 1, 15) - 1) / 14;
   const a = value(cfg, 'd' + d + '_depth_ratio_start');
   const b = value(cfg, 'd' + d + '_depth_ratio_end');
-  return Math.max(legacy, depth * (a + (b - a) * t) * clamp(Number(k) || 1, value(cfg, 'k_min'), value(cfg, 'k_max')));
+  return depth * (a + (b - a) * t) * clamp(Number(k) || 1, value(cfg, 'k_min'), value(cfg, 'k_max'));
+}
+function targetFor(d, wave, depth, legacy, k = 1, cfg = {}) {
+  if (Number(d) !== 4 && Number(d) !== 5) return legacy;
+  return Math.max(legacy, newTarget(d, wave, depth, k, cfg));
 }
 function mulFor(target, ceiling, cfg = {}) {
   if (!(ceiling > 0 && target > ceiling)) return 1;
@@ -34,4 +38,4 @@ function nextK(d, k, run, cfg = {}) {
   if (Number(d) === 4) change = won < 15 ? -1 : !(Number(run.losses) > 0) ? 1 : 0;
   return clamp(k * (change > 0 ? 1 + value(cfg, 'k_up') : change < 0 ? 1 - value(cfg, 'k_down') : 1), lo, hi);
 }
-module.exports = { DEFAULTS, depthPower, targetFor, mulFor, nextK };
+module.exports = { DEFAULTS, depthPower, newTarget, targetFor, mulFor, nextK };

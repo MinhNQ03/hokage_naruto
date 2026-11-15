@@ -90,7 +90,7 @@ function pureChecks() {
     near(TB.targetFor(5, 15, 1000, 50, 1, cfg), 900) &&
     TB.targetFor(5, 8, 1, 999, 1, cfg) === 999, 'a d5 target uses depth and preserves legacy floor');
   check([1, 2, 3].every((d) => TB.targetFor(d, 15, 1e12, 123, 3, cfg) === 123), 'a d1-d3 target stays legacy');
-  check(near(TB.targetFor(4, 1, 1000, 0, 1), 100) && near(TB.targetFor(5, 15, 1000, 0, 1), 300), 'a unprefixed default ratios built in');
+  check(near(TB.targetFor(4, 1, 1000, 0, 1), 1000 * TB.DEFAULTS.d4_depth_ratio_start) && near(TB.targetFor(5, 15, 1000, 0, 1), 1000 * TB.DEFAULTS.d5_depth_ratio_end), 'a unprefixed default ratios built in');
   check(TB.mulFor(1234, 1000) === 1.23 && TB.mulFor(1236, 1000) === 1.24 &&
     TB.mulFor(1000, 1000) === 1 && TB.mulFor(10, 1000) === 1, 'a multiplier round2 and minimum1');
   check(TB.mulFor(1e9, 1) === 6 && TB.mulFor(1000, 100, { mul_max: 4 }) === 4 &&
@@ -193,6 +193,19 @@ function clientChecks() {
   client = await WSC.connect(Number(process.env.MOCK_PORT));
 
   roster(true);
+  const smallCfg = { ...TB.DEFAULTS, d4_depth_ratio_start: 0, d4_depth_ratio_end: 0,
+    d5_depth_ratio_start: 0, d5_depth_ratio_end: 0 };
+  await TUNE.reload({ query: async () => ({ rows: Object.entries(smallCfg).map(([key, value]) => ({ key: 'ninja_hard.' + key, value })) }) });
+  for (const d of [4, 5]) {
+    await fresh(d); seed(d, 15);
+    const old = lineups(baseline.NinjaFightInfo([])), current = lineups(await ask('NinjaFightInfo'));
+    check(JSON.stringify(current) === JSON.stringify(old) && current.every(w => w.npc_mul === 1),
+      'e large legacy above ceiling, zero new ratio: all15 equal pinned220b06fe d' + d);
+  }
+  check(TB.mulFor(TB.newTarget(4, 1, 2000, 1, { d4_depth_ratio_start: 1 }), 1000) === 2,
+    'e only newTarget above ceiling produces newTarget/ceiling');
+  await TUNE.reload({ query: async () => ({ rows: [] }) });
+  roster(true);
   for (const d of [4, 5]) {
     await fresh(d); seed(d, 15);
     const current = await ask('NinjaFightInfo');
@@ -209,8 +222,7 @@ function clientChecks() {
       if (d <= 3) {
         check(JSON.stringify(current) === JSON.stringify(old), 'b ' + (strong ? 'strong' : 'weak') + ' roster d' + d + ': all15 wave lineups equal pinned220b06fe');
       } else {
-        // The authorized floor is >= master. Legacy d5 target can itself exceed the NPC ceiling,
-        // so a weak roster can correctly receive mul>1 even with unchanged level/quality.
+        // The floor is the actual capped master lineup; only new depth target may add a multiplier.
         const power = (w) => w.npc.split(',').reduce((sum, id) => sum + S.heroPower(S.npcHeroQ(Number(id), w.npc_lv, w.npc_quality)), 0) * w.npc_mul;
         check(current.every((w, i) => w.npc === old[i].npc && w.npc_lv >= old[i].npc_lv &&
           w.npc_quality >= old[i].npc_quality && power(w) >= power(old[i])),

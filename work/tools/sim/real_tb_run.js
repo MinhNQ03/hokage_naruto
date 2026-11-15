@@ -52,7 +52,7 @@ function prepare(ctx,atk,def,mul,home,enemy,grow=1) {
 function endState(ctx) {
   return JSON.parse(ctx.run(`JSON.stringify((function(){function take(a){var o={};for(var i=0;i<a.length;i++){var u=a[i];o[u.hero.config.id]={hp:u.getHp(),power:u.getPower(),maxhp:u.hero.maxhp};}return o;}return [take(__bm.attackGroupBackup),take(__bm.defenceGroupBackup)];})())`));
 }
-function targetLineup(original,target,tuning) {
+function targetLineup(original,target,tuning,newTarget=target) {
   const ids=original.map(r=>r.hero_id);
   const topQ=Math.min(...ids.map(id=>Math.max(...S.heroQualities[id])));
   const lowQ=original.floorQ,floorLv=original.floorLv;
@@ -65,7 +65,7 @@ function targetLineup(original,target,tuning) {
   }
   if(!best){const def=ids.map(id=>S.npcHeroQ(id,270,topQ));best={def,p:power(def)};}
   const ceiling=power(ids.map(id=>S.npcHeroQ(id,270,topQ)));
-  return {def:best.def,mul:TB.mulFor(target,ceiling,tuning)};
+  return {def:best.def,mul:TB.mulFor(newTarget,ceiling,tuning)};
 }
 function fullrun(ctx,me,enemies,muls,seed,fixed,grow=1) {
   const home={}, initial=me.byPower.slice(0,5).map(r=>r.hero_id).sort().join(',');
@@ -168,13 +168,14 @@ async function main(){
             const selected=enemies.slice();
             const ms=base.map((b,i)=>{const w=i+1,t=i/14;
               const legacy=d===4?legacyP*(TUNE.get('ninja_hard.d4_ratio_start')+(TUNE.get('ninja_hard.d4_ratio_end')-TUNE.get('ninja_hard.d4_ratio_start'))*t):TUNE.get('ninja_hard.d5_power_start')*Math.pow(TUNE.get('ninja_hard.d5_power_end')/TUNE.get('ninja_hard.d5_power_start'),t);
-              const target=TB.targetFor(d,w,power,legacy,k,tuning);
-              const picked=targetLineup(enemies[i],target,tuning);selected[i]=picked.def;
+              const newTarget=TB.newTarget(d,w,power,k,tuning),target=Math.max(legacy,newTarget);
+              const picked=targetLineup(enemies[i],target,tuning,newTarget);selected[i]=picked.def;
               const factor=picked.mul*mul(w);
               if(process.argv.includes('--self-check')&&!ratio&&phase.name==='baseline'&&day===1&&s===0&&depthMode===null&&!process.argv.includes('--depthn')){
                 const ids=enemies[i].map(h=>h.hero_id),q=Math.min(...ids.map(id=>Math.max(...S.heroQualities[id])));
                 const ceiling=ids.reduce((p,id)=>p+S.heroPower(S.npcHeroQ(id,270,q)),0);
-                if(TB.mulFor(target,ceiling,tuning)!==(enemies[i].npcMul||1))throw Error('self-check depth multiplier differs from live handler d'+d+' wave'+w);
+                if(TB.mulFor(newTarget,ceiling,tuning)!==(enemies[i].npcMul||1)||picked.def.some((h,j)=>h.lv!==enemies[i][j].lv||h.quality!==enemies[i][j].quality))throw Error('self-check lineup/multiplier differs from live handler d'+d+' wave'+w);
+                 if(w===15)console.log('SELF_CHECK PASS live handler lineup/multiplier d'+d+' all15 waves');
               }
               const m=mulfn?mulfn(w,d,power,b,target):factor;if(!Number.isFinite(m)||m<=0)throw Error('Invalid multiplier');return m;});
             const combatKey=JSON.stringify([s,phase.grow,selected.map(team=>team.map(h=>[h.hero_id,h.lv,h.quality])),ms]);
@@ -189,7 +190,7 @@ async function main(){
           const passed=median(runs.map(r=>r.passed)),representative=runs.find(r=>r.passed===passed);
           console.log('| '+[cfg.key,mode,me.label,g,me.power*phase.grow,grownRealP,d,passed,median(runs.map(r=>r.firstSwap||16)),representative.attempts.join(','),Math.min(...runs.map(r=>r.passed))+'-'+Math.max(...runs.map(r=>r.passed)),runs.some(r=>r.capped),median(runs.map(r=>r.firstRetry||16)),phase.name,day,median(ks),ks.join(',')].join(' | ')+' |');
           if(day===days&&phase.name==='baseline')baselineKs=ks.slice();
-          if(day===days)console.log('FINAL '+JSON.stringify({cfg:cfg.key,mode,player:me.label,d,phase:phase.name,days,grow:phase.grow,kPerSeed:ks.slice(),kMedian:median(ks)}));
+          if(day===days)console.log('FINAL '+JSON.stringify({cfg:cfg.key,mode,player:me.label,d,phase:phase.name,days,grow:phase.grow,passed,swap:median(runs.map(r=>r.firstSwap||16)),passRange:[Math.min(...runs.map(r=>r.passed)),Math.max(...runs.map(r=>r.passed))],kPerSeed:ks.slice(),kMedian:median(ks)}));
         }
       }
     }
