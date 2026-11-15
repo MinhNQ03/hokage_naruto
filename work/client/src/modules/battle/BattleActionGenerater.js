@@ -17,6 +17,7 @@ var NEWUNITIDBEGIN = 100000000000;          //召唤或者复活增加的ID值
 var NEWUNITIHTZS = 20000000000;             //复活敌方需要额外增加的id;
 
 
+var J247_KILL_HP_RATIO = 0.15;  // J247: Bijudama+ kết liễu dưới 15% máu
 var J247_DEF_STACK_MAX = 10;   // J247: trần cộng dồn giảm thủ Hanzo (10 tầng x 5% = 50% thủ gốc)
 var BattleActionGenerater = cc.Class.extend({
 
@@ -592,6 +593,31 @@ var BattleActionGenerater = cc.Class.extend({
         var dmgpersentup = 1;
 
         var vareffect = cfg.getValByKey("var_" + effindex + "_effect");
+
+        // J247(d): Bijudama+ (30175) kết liễu mục tiêu dưới 15% máu — skill chỉ có 3 ô hiệu ứng (đã dùng hết) nên KILL xử lý ở đây, ngưỡng hằng J247_KILL_HP_RATIO, trước khi tính sát thương
+        if (effindex == 1 && cfg.id == 30175 && target.hero && target.getHp() > 0 && target.id != -1)
+        {
+            var kthr = J247_KILL_HP_RATIO;
+            if (target.hero.config.type == Hero.TROOP_TAIL)
+            {
+                kthr = kthr / 2;
+            }
+            if (target.getHp() / target.getMaxHp() < kthr && (this.magicBuffCounter(actor, target, bm, timepoint, 0)).v != -2)
+            {
+                target.setHp(0);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onHeal, timepoint, target, 99999);
+                if (BattleManager.shared().replaydata)
+                {
+                    BattleManager.shared().replaydata.pushAction(timepoint, BattleEvent.onHeal, [timepoint, target, 99999]);
+                }
+                var kr = target.hasRevie();
+                if (kr && kr.buffStatus == SKILLEFFECT_REVIVE)
+                {
+                    kr.buffStatus = 0;
+                    kr.removePoint = timepoint;
+                }
+            }
+        }
 
         // J247(a): Hanzo 30481/30483/30485 — mỗi lần trúng giảm thêm 5% thủ vật lý + chakra GỐC của mục tiêu, cộng dồn đến hết trận
         // (không gỡ theo thời gian; theo từng mục tiêu). Trần J247_DEF_STACK_MAX tầng = 50% thủ gốc để thủ không xuống âm.

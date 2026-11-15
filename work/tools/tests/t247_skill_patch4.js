@@ -164,5 +164,20 @@ function senpuu(skillId, defIds, interrupt) {
     check(r.launched && r.before === 5 && r.pending === 0, '(c) đối chứng âm: cùng chiêu nhưng id ngoài danh sách bị ngắt ⇒ 5 đòn chờ bị huỷ hết ' + J(r));
   }
 }
+// (d) Bijudama+ 30175: kết liễu dưới 15% máu (thủ địch đặt rất cao để sát thương thường không thể tự giết)
+{
+  const r = engine([10170], [10020, 10020, 10020, 10020], `
+    var out = {}, sk = mk(30175, 5), ctl = mk(30174, 4);
+    foes.forEach(function(f){ f.physicDef = 1e7; f.magicDef = 1e7; });
+    function at(f, ratio) { f.setHp(Math.floor(f.getMaxHp() * ratio)); }
+    at(foes[0], 0.14); eff(sk, 1, foes[0]); out.low = foes[0].getHp();
+    at(foes[1], 0.16); eff(sk, 1, foes[1]); out.mid = foes[1].getHp() > 0;
+    at(foes[2], 0.14); eff(ctl, 1, foes[2]); out.ctl = foes[2].getHp() > 0;
+    at(foes[3], 1); eff(sk, 1, foes[3]); out.full = foes[3].getHp() > 0;
+    return out;`);
+  check(r.low === 0, '(d) 30175: mục tiêu 14% máu bị kết liễu');
+  check(r.mid && r.full, '(d) 30175: mục tiêu 16% và 100% máu không bị kết liễu (ngưỡng 15%)');
+  check(r.ctl, '(d) đối chứng âm: skill 30174 cùng mục tiêu 14% máu không bị kết liễu');
+}
 console.log(`RESULT ${pass} pass, ${fail} fail`);
 process.exitCode = fail ? 1 : 0;
