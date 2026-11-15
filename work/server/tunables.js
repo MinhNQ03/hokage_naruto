@@ -20,6 +20,21 @@ const GLOBAL_SERVER = 0;
 // key: {def, min, max, unit, desc, src}
 // `warn` khác null ⇒ client cũng tự tính theo số cũ, đổi server thì client vẫn hiện số cũ.
 const DEFS = {
+  "replay.keep_days": {
+    def: 14, min: 1, max: 365, unit: "ngày",
+    desc: "Tuổi lưu replay; Lôi Đài tính theo biên bản mới nhất của cả trận.",
+    src: "J242 người dùng 15/11: hạn lưu kỹ thuật 14 ngày → work/server/arena_replay.js prune",
+  },
+  "replay.keep_mb": {
+    def: 150, min: 1, max: 4096, unit: "MiB",
+    desc: "Tổng byte replay nén mỗi server; vượt thì bỏ cả trận cũ nhất.",
+    src: "J242 người dùng 15/11: trần kỹ thuật 150 MiB → work/server/arena_replay.js prune",
+  },
+  "replay.keep_max": {
+    def: 6000, min: 6, max: 100000, unit: "biên bản",
+    desc: "Số biên bản mỗi server; vượt thì bỏ cả trận cũ nhất.",
+    src: "J242 người dùng 15/11: trần kỹ thuật 6000 → work/server/arena_replay.js prune",
+  },
   "stamina.regen_seconds": {
     def: 20, min: 1, max: 86400, unit: "giây",
     desc: "Số giây hồi 1 điểm thể lực (global_var INTERVAL_SP trong config).",

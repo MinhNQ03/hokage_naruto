@@ -215,6 +215,11 @@ Luật do người dùng quan sát game gốc 2026-11-07, nguyên văn: "hạng 
   ván client chạy một `FightScene` thật (auto), ván 3 xong báo `ArenaFightReport` — server áp hạng và
   lưu biên bản từng ván (`arena_replay.round*`) cho Lịch sử. Thoát giữa trận = chỉ bỏ phần XEM: client
   mô phỏng nốt ván đang chạy + các ván còn lại bằng chính engine với cùng seed rồi báo kết quả THẬT.
+- Lưu replay (J242, hạn kỹ thuật do người dùng chốt 15/11): `replay.keep_days=14`,
+  `replay.keep_mb=150` MiB dữ liệu nén, `replay.keep_max=6000` biên bản mỗi server, chỉnh qua tunables.
+  Mỗi biên bản một dòng `server_state` (`arenaReplay:<fightId>`); nạp được khối cũ `arenaReplay`.
+  Bỏ theo tuổi rồi dung lượng/số lượng, cũ nhất trước; Lôi Đài bỏ nguyên trận (3 ván × 2 phía),
+  tuổi tính theo biên bản mới nhất của trận. Đây là hạn vận hành, không thêm câu từ chối hay luật game.
 
 Số liệu: các lệnh đã dùng (python3 vì `ConfigData.json` rất lớn):
 `python3 -c "import json;d=json.load(open('work/decoded/res_vn/res/ConfigData.json'));print([ (r['k'],r['v_string']) for r in d['global_var'] if 'ARENA' in r['k']])"`;

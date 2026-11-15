@@ -15,18 +15,19 @@
 // nhét vào đó là mọi lệnh của người chơi đều phải đẩy cả biên bản. Kho riêng này chỉ ghi MỘT lần cho
 // mỗi trận, cùng kiểu arena_ladder.js (server_state, ghi sau khi trả lời, /__shutdown chờ idle()).
 //
-// Giới hạn KEEP_MAX/KEEP_BYTES là lựa chọn kỹ thuật của mock (luật game không nói gì về dung lượng):
-// biên bản cũ nhất bị bỏ khi vượt, dòng lịch sử vẫn còn (client hiện "Không tìm thấy dữ liệu trận đấu"
-// — đúng nhánh xử lý sẵn có, không giả replay).
+// J242: hạn lưu là lựa chọn vận hành (tunables replay.*), không phải luật game.
+// Mỗi replay một dòng DB; chỉ mục được suy từ metadata lúc nạp, không ghi lại toàn kho.
 const zlib = require("zlib");
+const crypto = require("crypto");
+const TUNE = require("./tunables");
 const db = require("./db/config");
 const S = require("./state");
 const forServer = require("./server_store").forServer;
 
 const NAME = "arenaReplay";
 const KEY = "arenaReplay";
-const KEEP_MAX = 30;                    // số biên bản giữ mỗi server
-const KEEP_BYTES = 8 * 1024 * 1024;     // tổng dung lượng biên bản giữ mỗi server
+const KEEP_MAX = TUNE.DEFS["replay.keep_max"].def;
+const KEEP_BYTES = TUNE.DEFS["replay.keep_mb"].def * 1024 * 1024;
 const MAX_RECORD = 4 * 1024 * 1024;     // một biên bản lớn hơn mức này là bất thường ⇒ không nhận
 
 function blank() { return { order: [], rows: {} }; }
@@ -51,25 +52,65 @@ function bag(serverId) {
 }
 
 const loaded = new Map();
+const pending = new Map();
+const migrating = new Set();
+const UPSERT = `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
+  ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`;
+let tail = Promise.resolve();
+function enqueue(fn) {
+  tail = tail.then(fn).catch((e) => console.log("[arena] không lưu được biên bản trận: " + e.message));
+}
 function ensureLoaded(serverId) {
   const id = Number(serverId) || 1;
   if (loaded.has(id)) return loaded.get(id);
-  const p = db.pool
-    .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [id, NAME])
-    .then((r) => { forServer(id)[KEY] = normalize(r.rows.length ? r.rows[0].data : null); return bag(id); });
+  const p = db.pool.query(
+    "SELECT name, data FROM server_state WHERE server_id = $1 AND (name = $2 OR name LIKE $3)",
+    [id, NAME, NAME + ":%"]
+  ).then((r) => {
+    const legacy = r.rows.find((x) => x.name === NAME);
+    const b = normalize(legacy && legacy.data);
+    const oldIds = new Set(b.order);
+    for (const x of r.rows) {
+      if (!x.name.startsWith(NAME + ":")) continue;
+      const key = Number(x.name.slice(NAME.length + 1));
+      if (!key || !x.data || typeof x.data.data !== "string" || !x.data.data) continue;
+      b.rows[key] = x.data;
+      oldIds.delete(key);
+    }
+    b.order = Object.keys(b.rows).map(Number).sort((a, c) => b.rows[c].at - b.rows[a].at || c - a);
+    forServer(id)[KEY] = b;
+    pending.set(id, new Set());
+    // Chụp khối cũ trước prune; transaction giữ dữ liệu nhất quán nếu dừng giữa chừng.
+    const migration = [...oldIds].map((key) => [NAME + ":" + key, JSON.stringify(b.rows[key])]);
+    if (legacy && legacy.data && legacy.data.rows) {
+      migrating.add(id);
+      enqueue(async () => {
+        const client = await db.pool.connect();
+        try {
+          await client.query("BEGIN");
+          for (const [name, data] of migration) await client.query(UPSERT, [id, name, data]);
+          await client.query(UPSERT, [id, NAME, JSON.stringify({ version: 2 })]);
+          await client.query("COMMIT");
+          migrating.delete(id);
+        } catch (e) { await client.query("ROLLBACK"); throw e; }
+        finally { client.release(); }
+      });
+    }
+    prune(b, Math.floor(Date.now() / 1000), id);
+    save(id);
+    return b;
+  }).catch((e) => { loaded.delete(id); throw e; });
   loaded.set(id, p);
   return p;
 }
-let tail = Promise.resolve();
 function save(serverId) {
   const id = sidOf(serverId);
   if (!loaded.has(id)) return; // audit gọi thẳng handler: chỉ RAM
-  const b = bag(id);
-  tail = tail.then(() => db.pool.query(
-    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
-     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-    [id, NAME, JSON.stringify({ order: b.order, rows: b.rows })]
-  )).catch((e) => console.log("[arena] không lưu được biên bản trận: " + e.message));
+  const removed = pending.get(id);
+  if (!removed || !removed.size) return;
+  const names = [...removed].map((key) => NAME + ":" + key);
+  removed.clear();
+  enqueue(() => db.pool.query("DELETE FROM server_state WHERE server_id = $1 AND name = ANY($2::text[])", [id, names]));
 }
 function idle() { return tail; }
 
@@ -88,14 +129,49 @@ function validRecord(raw, seed, isWin) {
   return raw;
 }
 
-function totalBytes(b) {
-  let n = 0;
-  for (const id of b.order) n += String((b.rows[id] || {}).data || "").length;
-  return n;
+function roundGroup(b, fightId, data) {
+  for (let n = 1; n <= 9; n++) {
+    const rec = b.rows[roundKey(fightId, n)];
+    if (rec) return rec.group || "round:" + crypto.createHash("sha256").update(unpack(rec.data)).digest("hex");
+  }
+  return "round:" + crypto.createHash("sha256").update(data).digest("hex");
 }
-function dropOldest(b) {
-  const id = b.order.pop();
-  delete b.rows[id];
+function prune(b, now, serverId) {
+  const groups = new Map();
+  let bytes = 0;
+  for (const id of b.order) {
+    const rec = b.rows[id];
+    // Bản cũ Lôi Đài: hai dòng lịch sử có cùng replay ván 1, dùng nó làm khoá chung.
+    const row = rec.row || {};
+    if (!rec.group && row.id && Number(id) !== Number(row.id) &&
+        Number(id) >= roundKey(row.id, 1) && Number(id) <= roundKey(row.id, 9)) {
+      rec.group = roundGroup(b, row.id, unpack(rec.data));
+    }
+    const key = rec.group || String(id);
+    if (!groups.has(key)) groups.set(key, { ids: [], at: 0, bytes: 0 });
+    const g = groups.get(key);
+    g.ids.push(id);
+    g.at = Math.max(g.at, Number(rec.at) || 0);
+    g.bytes += Buffer.byteLength(rec.data, "utf8");
+    bytes += Buffer.byteLength(rec.data, "utf8");
+  }
+  let count = b.order.length;
+  const dropped = new Set();
+  const cutoff = now - TUNE.get("replay.keep_days") * 86400;
+  const maxBytes = TUNE.get("replay.keep_mb") * 1024 * 1024;
+  const maxCount = TUNE.get("replay.keep_max");
+  // order đi từ mới đến cũ; đảo trước để các trận cùng giây vẫn bỏ cũ nhất.
+  for (const g of [...groups.values()].reverse().sort((a, c) => a.at - c.at)) {
+    if (g.at >= cutoff && bytes <= maxBytes && count <= maxCount) break;
+    for (const id of g.ids) { dropped.add(id); delete b.rows[id]; }
+    count -= g.ids.length;
+    bytes -= g.bytes;
+  }
+  if (dropped.size) {
+    b.order = b.order.filter((id) => !dropped.has(id));
+    const changes = pending.get(serverId);
+    if (changes) for (const id of dropped) changes.add(id);
+  }
 }
 
 // Lưu biên bản của MỘT trận. `row` = dòng lịch sử vừa ghi (giữ tên/hai bên để biên bản tự đứng được
@@ -110,22 +186,33 @@ function unpack(d) {
 }
 const inflated = (rec) => (rec && typeof rec.data === "string" && rec.data.startsWith(ZP) ? Object.assign({}, rec, { data: unpack(rec.data) }) : rec);
 
-function put(fightId, row, data) {
+function put(fightId, row, data) { return putRecord(fightId, row, data, null); }
+function putRecord(fightId, row, data, group) {
   const id = Number(fightId) || 0;
   if (!id || typeof data !== "string" || !data || data.length > MAX_RECORD) return false;
-  const b = bag();
-  b.rows[id] = {
+  const serverId = sidOf();
+  const b = bag(serverId);
+  const rec = {
     at: Math.floor(Date.now() / 1000),
     atk_id: Number(row && row.atk_id) || 0,
     def_id: Number(row && row.def_id) || 0,
     row: row || null,
     data: pack(data),
   };
+  if (group) rec.group = group;
+  b.rows[id] = rec;
   b.order = b.order.filter((x) => Number(x) !== id);
   b.order.unshift(id);
-  while (b.order.length > KEEP_MAX) dropOldest(b);
-  while (b.order.length > 1 && totalBytes(b) > KEEP_BYTES) dropOldest(b);
-  save();
+  prune(b, rec.at, serverId);
+  if (loaded.has(serverId) && b.rows[id]) {
+    const encoded = JSON.stringify(rec);
+    enqueue(async () => {
+      await db.pool.query(UPSERT, [serverId, NAME + ":" + id, encoded]);
+      // Nếu migration lỗi, giữ nguyên khối cũ cho lần khởi động sau thử lại.
+      if (!migrating.has(serverId)) await db.pool.query(UPSERT, [serverId, NAME, JSON.stringify({ version: 2 })]);
+    });
+  }
+  save(serverId);
   return true;
 }
 
@@ -192,7 +279,8 @@ function putRound(fightId, round, row, data) {
   const id = Number(fightId) || 0;
   const n = Number(round) || 0;
   if (!id || n < 1 || n > 9) return false;
-  return put(roundKey(id, n), row, data);
+  if (typeof data !== "string" || !data || data.length > MAX_RECORD) return false;
+  return putRecord(roundKey(id, n), row, data, roundGroup(bag(), id, data));
 }
 function roundData(fightId, round) {
   const rec = roundRecord(fightId, round);
