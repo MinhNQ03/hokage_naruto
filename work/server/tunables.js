@@ -175,18 +175,23 @@ const DEFS = {
     src: "zz_modes.js ninjaRatio (MAX_WAVE=15); docs/game_spec/tranh_ba.md §Độ khó theo lực chiến", warn: "",
   },
   "ninja_hard.d5_power_start": {
-    def: 100000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
+    def: 52000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
     desc: "Độ khó 5 (Ác Mộng) đợt 1: MỐC CỐ ĐỊNH lực chiến đội địch (cùng thang với lực chiến địch mà pickNpcLevel dựng được). KHÔNG theo lực chiến người chơi.",
     src: "zz_modes.js ninjaD5Target/pickNpcLevel; docs/game_spec/tranh_ba.md §J201",
     warn: "Đây là lực chiến ĐỊCH (cấp ≤270 × phẩm ≤17 ⇒ trần ~91k), không phải P hiển thị của người chơi.",
   },
   "ninja_hard.d5_power_end": {
-    def: 700000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
+    def: 88000, min: 1000, max: 2000000, step: 500, unit: "lực chiến",
     desc: "Độ khó 5 đợt 15: mốc cố định lực chiến đội địch; các đợt ở giữa nội suy HÌNH HỌC từ d5_power_start tới mốc này.",
     src: "zz_modes.js ninjaD5Target (MAX_WAVE=15); docs/game_spec/tranh_ba.md §J201", warn: "",
   },
   // J238 — người dùng 15/11: trần phẩm/cấp riêng cho d4/d5.
-  "ninja_hard.d5_lv_step": { def: 5, min: 0, max: 30, unit: "cấp/đợt", desc: "Ác Mộng: cấp địch tăng thêm mỗi đợt (đợt w = cấp đội + lv_over_max + bước×(w-1), tối đa 270). 0 = tắt, cấp đứng yên như cũ.", src: "zz_modes.npcLineup; người dùng 15/11 (cấp tịnh tiến như tháp)", warn: "" },
+  "ninja_hard.tier_mode": { def: 1, min: 0, max: 1, unit: "chế độ", desc: "1: phẩm/cấp địch d4/d5 leo theo đợt (phẩm người chơi +1/+2/+3 hoặc VQ2/VQ3; cấp tăng mỗi đợt). 0: cách cũ (trần phẩm/cấp cố định).", src: "zz_modes.npcLineup; người dùng 15/11", warn: "Công tắc quay lại nếu quá khó." },
+  "ninja_hard.d4_lv_step": { def: 5, min: 0, max: 30, unit: "cấp/đợt", desc: "Địa Ngục: cấp địch tăng thêm mỗi đợt (đợt w = cấp đội + lv_over_max + bước×(w-1), tối đa 270). 0 = đứng yên ở cấp đội + lv_over_max.", src: "zz_modes.ninjaLevelCap; người dùng 15/11", warn: "" },
+  "ninja_hard.d5_lv_step": { def: 10, min: 0, max: 30, unit: "cấp/đợt", desc: "Ác Mộng: cấp địch tăng thêm mỗi đợt (như d4_lv_step, nên đặt lớn hơn Địa Ngục).", src: "zz_modes.ninjaLevelCap; người dùng 15/11", warn: "" },
+  "ninja_hard.q_stage2_from": { def: 15, min: 1, max: 17, unit: "phẩm", desc: "Phẩm cao nhất của người chơi ≥ mốc này (15 = VQ1) ⇒ địch d4/d5 dùng phẩm CỐ ĐỊNH VQ2/VQ3; thấp hơn ⇒ phẩm người chơi +1/+2/+3 theo nhóm 5 đợt.", src: "zz_modes.ninjaQualityTarget; người dùng 15/11", warn: "17 = VQ3 là phẩm cao nhất game" },
+  "ninja_hard.d4_vq2_waves": { def: 10, min: 0, max: 15, unit: "đợt", desc: "Địa Ngục giai đoạn 2: số đợt đầu dùng VQ2 (q16); các đợt sau dùng VQ3 (q17).", src: "zz_modes.ninjaQualityTarget; người dùng 15/11", warn: "" },
+  "ninja_hard.d5_vq2_waves": { def: 5, min: 0, max: 15, unit: "đợt", desc: "Ác Mộng giai đoạn 2: số đợt đầu dùng VQ2 (q16); các đợt sau dùng VQ3 (q17).", src: "zz_modes.ninjaQualityTarget; người dùng 15/11", warn: "" },
   "ninja_hard.q_over_max": { def: 2, min: 0, max: 10, unit: "bậc phẩm", desc: "Phẩm địch d4/d5 tối đa hơn phẩm ninja cao nhất của người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Vẫn kẹp trong dải phẩm chung của đội địch." },
   "ninja_hard.lv_over_max": { def: 10, min: 0, max: 300, unit: "cấp", desc: "Cấp địch d4/d5 tối đa hơn cấp đội người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Giữ trần cấp ninja toàn cục." },
   // J234b — luật người dùng chốt 15/11: độ sâu dàn + tự cân từng lượt.

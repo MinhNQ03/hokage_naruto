@@ -533,3 +533,10 @@ Số đợt qua /15 (ngày1 / ngày7 / grow1.5 ngày1→ngày7). Phẩm/cấp đ
 | P6,P7,P8,P11 và còn lại | | chưa đo | chưa đo | chưa đo |
 
 Kết luận: mul_max 6 làm địch hụt mục tiêu (kết quả "qua nhiều" là do địch yếu hơn mục tiêu, không đáng tin); 12 vẫn hụt ở người mạnh nhất; 24 không hụt, người mạnh nhất cần ~9–20×. Chọn `ninja_hard.mul_max = 24` (trần phẩm q_over_max=2, cấp lv_over_max=10, k_max=3 giữ nguyên). P1 d5 grow1.5 còn 10–11 đợt = chênh lực chiến thật, không phải do trần. Việc theo dõi sau deploy: đo ngày 7 cho P6/P7/P8/P11 bằng bản sao VPS mới.
+
+## 15/11 — Phẩm + cấp địch d4/d5 leo theo đợt (người dùng giao, `ninja_hard.tier_mode`=1)
+Lực chiến mục tiêu GIỮ như cũ (d4 P×r(w), d5 mốc 52k→88k; hệ số ẩn `mul` bù khi cấp/phẩm chưa đủ mốc). Đổi phần phẩm/cấp:
+- Phẩm cao nhất của người chơi < `q_stage2_from` (15 = VQ1): phẩm địch = phẩm đó +1 (đợt 1–5), +2 (6–10), +3 (11–15), cả d4 và d5.
+- ≥ VQ1: phẩm CỐ ĐỊNH — d4 đợt 1–`d4_vq2_waves`(10) VQ2 (q16), còn lại VQ3 (q17); d5 đợt 1–`d5_vq2_waves`(5) VQ2, còn lại VQ3. 17 = trần game.
+- Cấp địch = cấp đội + `lv_over_max` + bước×(w−1), bước d4 `d4_lv_step`=5, d5 `d5_lv_step`=10, tối đa 270.
+- Phẩm luôn kẹp trong dải phẩm hợp lệ của 5 ninja địch (boss d5 đợt 15 như cũ). `tier_mode`=0 quay về cách J238 (trần cố định). Test: t199 mục F.

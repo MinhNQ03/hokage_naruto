@@ -34,7 +34,7 @@ const APPLE_BOX = 990001;
   GH.bonusDrops = () => [[]];
 
   const TUNE = require("../../server/tunables");
-  TUNE.DEFS["ninja_hard.d5_lv_step"].def = 0;   // 15/11: test này kiểm mô hình mốc-lực-chiến CŨ; cấp tịnh tiến có test riêng (t_d5_lv_step)
+  TUNE.DEFS["ninja_hard.tier_mode"].def = 0;   // 15/11: các phép kiểm dưới là mô hình trần cấp/phẩm CŨ (J238); mô hình leo theo đợt = mục F cuối file
   // reload() với bảng rỗng ⇒ mọi khoá về ĐÚNG default trong code (schema này có thể còn dòng cũ).
   await TUNE.reload({ query: async () => ({ rows: [] }) });
 
@@ -268,19 +268,40 @@ const APPLE_BOX = 990001;
   check(!box.error && n === 1, "D: d3 đợt 5 rơi đúng 1 Mật Quyển 10040 (nhận " + n + ")");
   check(got.every((x) => Number(x.box_id) === APPLE_BOX), "D: Mật Quyển d3 vẫn ở ô riêng box 990001");
 
-  // F (15/11, người dùng: "ác mộng cấp phải tăng tịnh tiến như tháp"): d5_lv_step > 0 ⇒ cấp địch đợt w = team_lv + 10 + bước×(w-1).
+  // F (15/11, người dùng): tier_mode=1 — phẩm/cấp địch d4/d5 leo theo đợt.
   {
-    TUNE.DEFS["ninja_hard.d5_lv_step"].def = 5;
+    TUNE.DEFS["ninja_hard.tier_mode"].def = 1;
     await TUNE.reload({ query: async () => ({ rows: [] }) });
+    MUTE = true;   // lineup() tự chạy các phép kiểm mô hình cũ — không áp cho mô hình mới
+    const W = [1, 5, 6, 10, 11, 15];
+    // Giai đoạn 1: đội lv53 phẩm cao nhất 14 (< VQ1) ⇒ phẩm = 14+1/+2/+3 (kẹp ≤ phẩm tối đa của đội địch), cấp theo bước.
     buildProfile(53, 14, false);
-    MUTE = true;   // lineup() tự chạy các phép kiểm mô hình cũ (trần cấp 63) — không áp cho mô hình mới
-    const lvs = [1, 2, 5, 10, 15].map((w) => lineup(5, w).lv);
-    const want = [1, 2, 5, 10, 15].map((w) => Math.min(270, 53 + 10 + 5 * (w - 1)));
+    const my = myQ();
+    const g1 = {};
+    for (const d of [4, 5]) g1[d] = W.map((w) => lineup(d, w));
     MUTE = false;
-    check(JSON.stringify(lvs) === JSON.stringify(want), "F d5 cấp địch tăng tịnh tiến theo đợt " + JSON.stringify(lvs) + " == " + JSON.stringify(want));
-    const d4 = [1, 15].map((w) => lineup(4, w).lv);
+    const cap = (w) => (w <= 5 ? 1 : w <= 10 ? 2 : 3);
+    for (const d of [4, 5]) {
+      const step = d === 4 ? 5 : 10;
+      check(W.every((w, i) => g1[d][i].lv === Math.min(270, 53 + 10 + step * (w - 1))), "F d" + d + " giai đoạn 1: cấp tịnh tiến " + JSON.stringify(g1[d].map((e) => e.lv)));
+      check(W.every((w, i) => g1[d][i].q <= my + cap(w) && validQ(g1[d][i].ids, g1[d][i].q)) && g1[d][0].q === my + 1,
+        "F d" + d + " giai đoạn 1: phẩm ≤ phẩm người chơi(" + my + ") +1/+2/+3 và hợp lệ " + JSON.stringify(g1[d].map((e) => e.q)));
+      check(g1[d].every((e, i) => i === 0 || e.q >= g1[d][i - 1].q), "F d" + d + " giai đoạn 1: phẩm không giảm theo đợt");
+    }
+    check(W.every((w, i) => g1[5][i].lv >= g1[4][i].lv && g1[5][i].q >= g1[4][i].q), "F d5 không dễ hơn d4 cùng đợt");
+    // Giai đoạn 2: phẩm cao nhất ≥ 15 (VQ1) ⇒ VQ2(16)/VQ3(17) cố định theo nhóm đợt (d4 10+5, d5 5+10), kẹp theo đội địch.
+    MUTE = true;
+    buildProfile(53, 15, false);
+    const g2 = {};
+    for (const d of [4, 5]) g2[d] = W.map((w) => lineup(d, w));
     MUTE = false;
-    check(d4[0] <= 63 && d4[1] <= 63, "F d4 vẫn kẹp ≤ team_lv+10 (" + JSON.stringify(d4) + ")");
+    const want = (d, w) => (w <= (d === 4 ? 10 : 5) ? 16 : 17);
+    for (const d of [4, 5]) {
+      check(W.every((w, i) => g2[d][i].q === Math.min(want(d, w), g2[d][i].q) && g2[d][i].q <= want(d, w) && validQ(g2[d][i].ids, g2[d][i].q)),
+        "F d" + d + " giai đoạn 2: phẩm ≤ VQ2/VQ3 theo đợt " + JSON.stringify(g2[d].map((e) => e.q)));
+    }
+    check(g2[5][3].q >= g2[4][3].q && g2[4][4].q >= g2[4][3].q, "F giai đoạn 2: d5 đợt 10 ≥ d4 đợt 10, d4 đợt 11 ≥ đợt 10");
+    TUNE.DEFS["ninja_hard.tier_mode"].def = 0;
   }
 
   console.log("\nBẢNG ĐO (P = lực chiến 5 ninja mạnh nhất):");

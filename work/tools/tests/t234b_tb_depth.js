@@ -18,6 +18,7 @@ const { sql } = require('../t7b_harness');
 const root = path.join(__dirname, '../..');
 const S = require(path.join(root, 'server/state'));
 const TUNE = require(path.join(root, 'server/tunables'));
+TUNE.DEFS['ninja_hard.tier_mode'].def = 0;   // 15/11: test kiểm trần cấp/phẩm J238 cũ
 const TB = require(path.join(root, 'server/tb_difficulty'));
 const WS = require(path.join(root, 'server/node_modules/ws'));
 const WSC = require('../ws_client');

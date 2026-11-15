@@ -36,6 +36,7 @@ const APPLE_BOX = 990001;
   GH.bonusDrops = () => [[]];  // [runs] = 1 lượt, không có đồ thêm
 
   const TUNE = require(path.join(__dirname, "../../server/tunables"));
+  TUNE.DEFS["ninja_hard.tier_mode"].def = 0;   // 15/11: test kiểm trần cấp/phẩm J238 cũ
   // J197: ghim đúng mốc luật mới (d3=2, d4=3, d5=4 Mật Quyển/đợt) — DB của schema này có thể còn dòng
   // tunables cũ từ lần chạy trước, đọc DB sẽ ra số cũ. reload() tự điền default cho mọi khoá khác.
   await TUNE.reload({ query: async () => ({ rows: [

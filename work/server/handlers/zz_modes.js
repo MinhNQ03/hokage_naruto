@@ -290,6 +290,26 @@ const pickNpcLevel = (ids, target, floorLv, floorQ, topQ, lvCap) => {
   }
   return best || top;
 };
+// 15/11 (người dùng) — PHẨM + CẤP địch d4/d5 leo theo ĐỢT (lực chiến vẫn tính như cũ):
+//  · Giai đoạn 1 (phẩm cao nhất của người chơi < q_stage2_from = 15 = VQ1): phẩm địch = phẩm cao nhất của
+//    người chơi +1 (đợt 1–5), +2 (đợt 6–10), +3 (đợt 11–15), cả Địa Ngục lẫn Ác Mộng.
+//  · Giai đoạn 2 (người chơi đã ≥ VQ1, "vượt qua"; VQ1..VQ3 = q15..q17, 17 là phẩm cao nhất game): phẩm địch
+//    CỐ ĐỊNH — Địa Ngục đợt 1–10 VQ2 (q16) rồi VQ3 (q17); Ác Mộng đợt 1–5 VQ2 rồi VQ3.
+//  · Cấp: cấp đội + lv_over_max + bước×(w−1), bước d4 = d4_lv_step (5), d5 = d5_lv_step (10), tối đa 270.
+const NINJA_VQ2 = 16, NINJA_VQ3 = 17;
+const ninjaQualityTarget = (difficult, wave, myQ) => {
+  const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
+  if (myQ >= TUNE.get("ninja_hard.q_stage2_from")) {
+    const vq2Waves = TUNE.get(difficult === 4 ? "ninja_hard.d4_vq2_waves" : "ninja_hard.d5_vq2_waves");
+    return w <= vq2Waves ? NINJA_VQ2 : NINJA_VQ3;
+  }
+  return myQ + (w <= 5 ? 1 : w <= 10 ? 2 : 3);
+};
+const ninjaLevelCap = (difficult, wave, teamLv, base) => {
+  const w = Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1));
+  const step = Math.max(0, Number(TUNE.get(difficult === 4 ? "ninja_hard.d4_lv_step" : "ninja_hard.d5_lv_step")) || 0);
+  return Math.max(1, Math.min(NINJA_LV_MAX, teamLv + base + step * (w - 1)));
+};
 const npcLineup = (wave, difficult) => {
   const N = 5;
   const start = ((wave - 1) * N) % S.NPC_IDS.length;
@@ -327,19 +347,25 @@ const npcLineup = (wave, difficult) => {
     const legacy = d === 5 ? ninjaD5Target(wave) : Math.min(power.legacy * ninjaRatio(wave), ninjaD5Target(wave));
     const hard = S.miscGet("ninjaHard", () => ({ k4: 1, k5: 1 }));
     const target = TB.newTarget(d, wave, power.depth, hard["k" + d], power.cfg);
-    // J238: cả sàn và tìm kiếm đều nằm trong trần phẩm/cấp; boss vẫn dùng dải phẩm chung của 5 con.
-    const qCap = Math.max(lowQ, Math.min(topQ, myQ + power.cfg.q_over_max));
-    // 15/11 (người dùng): Ác Mộng tăng CẤP tịnh tiến từng đợt như tháp — trước đây mọi đợt kẹp ở team_lv+10
-    // (63) nên chỉ hệ số ẩn tăng, cấp hiển thị đứng yên và đánh vẫn dễ. d5: trần cấp đợt w = team_lv +
-    // lv_over_max + d5_lv_step×(w-1) và sàn cấp = chính trần đó (cấp luôn leo đều); d4 giữ nguyên.
-    const lvStep = d === 5 ? Math.max(0, Number(TUNE.get("ninja_hard.d5_lv_step")) || 0) : 0;
-    const lvCap = Math.max(1, Math.min(NINJA_LV_MAX, teamLv + power.cfg.lv_over_max + lvStep * (Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1)) - 1)));
-    floorQ = Math.min(floorQ, qCap);
-    floorLv = lvStep > 0 ? lvCap : Math.min(floorLv, lvCap);
+    // 15/11: phẩm + cấp địch d4/d5 CỐ ĐỊNH theo đợt (xem ninjaQualityTarget/ninjaLevelCap); boss vẫn dùng dải phẩm
+    // chung của 5 con (kẹp trong [lowQ, topQ]) để MonsterUnitGenerater.gen dựng được mọi id.
+    // `ninja_hard.tier_mode` = 0 ⇒ cách J238 cũ (trần phẩm myQ+q_over_max, trần cấp team_lv+lv_over_max) — công tắc quay lại.
+    let qCap, lvCap;
+    if (TUNE.get("ninja_hard.tier_mode") >= 1) {
+      qCap = Math.max(lowQ, Math.min(topQ, ninjaQualityTarget(d, wave, myQ)));
+      lvCap = ninjaLevelCap(d, wave, teamLv, power.cfg.lv_over_max);
+      floorQ = qCap;
+      floorLv = lvCap;
+    } else {
+      qCap = Math.max(lowQ, Math.min(topQ, myQ + power.cfg.q_over_max));
+      lvCap = Math.max(1, Math.min(NINJA_LV_MAX, teamLv + power.cfg.lv_over_max));
+      floorQ = Math.min(floorQ, qCap);
+      floorLv = Math.min(floorLv, lvCap);
+    }
     const picked = pickNpcLevel(heroes, Math.max(legacy, target), floorLv, floorQ, qCap, lvCap);
     lv = picked.lv;
     quality = picked.q;
-    mul = TB.mulFor(target, npcTeamPower(heroes, lvCap, qCap), power.cfg);
+    mul = TB.mulFor(TUNE.get("ninja_hard.tier_mode") >= 1 ? Math.max(legacy, target) : target, npcTeamPower(heroes, lvCap, qCap), power.cfg);   // lực chiến "như cũ": địch không yếu hơn mốc cũ
   }
   return {
     npc: heroes.join(","),
