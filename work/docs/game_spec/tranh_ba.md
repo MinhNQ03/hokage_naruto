@@ -487,17 +487,26 @@ Lưới mẫu P1/P6/P14: display 0,025→0,05; 0,05→0,10; 0,075→0,15; 0,10�
 
 **Chưa tìm được bộ đạt đồng thời mục tiêu d4 hết15 + đổi đội khoảng10, d5 thường dừng10–12 cho cả TOP/GIỮA.** Không có bằng chứng chọn real tốt hơn display trên toàn dân; display giữ tiến độ GIỮA tốt hơn, real thu hẹp một số dải TOP. Dàn ninja, kỹ năng và sàn cấp/phẩm vẫn gây chênh lệch. Đề xuất tunable để J234b tiếp tục dò: `pmode=display`, `d4_ratio_start=0.15`, `d4_ratio_end=0.30` là mốc thử chưa đạt; d5 `ratio_start/end=chưa xác định`, công thức mul như trên. Không khuyến nghị phát hành các hệ số này. Nhóm MỚI không dễ hơn theo trung vị số đợt; chưa chứng minh theo toàn bộ phân phối seed.
 
+## §J234c — hiệu chỉnh cả lượt (15/11)
+
+Tạm chọn để tiếp tục đo: `depth_n=12`, `depth_pmode=0` (display), d4 `0.075→0.15`, d5 `0.15→0.30`, `k_up=0.08`, `k_down=0.08`, `mul_max=6`. Chưa đạt mục tiêu cân bằng và không phát hành cấu hình này như kết quả tối ưu. Sàn legacy vẫn áp dụng qua `max(legacy, depth target)`.
+
+| Nhóm/đại diện | Ngày 1 d4/d5 | Ngày 7 d4/d5 | Grow 1.5 | Grow 2 |
+|---|---:|---:|---:|---:|
+| TOP P1 | 1/2 | 1/2 | 4/7 | chưa đo xong |
+| TOP P2 | chưa đo | chưa đo | chưa đo | chưa đo |
+| GIỮA P6 | chưa đo | chưa đo | chưa đo | chưa đo |
+| GIỮA P7 | chưa đo | chưa đo | chưa đo | chưa đo |
+
+Đo thăm dò bộ cũ `d4=0.10→0.20`, `depth_n=15` cho P6: d4 ngày 7 và grow 1.5 vẫn qua 15 liên tục, chưa có lần đổi đội; không đạt d4. P1 tại `d4=0.05→0.10` và `0.075→0.15`, n=12, đã hội tụ k=0.7 nhưng chỉ qua 1–7 đợt. Chưa có lưới đầy đủ để kết luận bộ điểm tốt nhất hoặc xác nhận d5/growth trên toàn nhóm.
+
+`SweepNinja` d4/d5 đánh dấu `depth_run.swept`; `nextK` bỏ qua lượt đã sweep. Kiểm regression có ca đánh tay rồi sweep giữ k và đối chứng âm lượt đánh dở không sweep vẫn giảm k.
+
 ### Bằng chứng chạy
 
-Tiền tố mọi lệnh: `MOCK_PORT=<62800..62808> PGDATABASE=ninja_test node work/tools/sim/real_tb_run.js`, stdout/stderr ghi `/tmp/j234a_<tên>.log`.
-- `--self-check` → `/tmp/j234a_baseline.log`: SELF_CHECK PASS replay đợt1 giống real_tb; DONE, đủ52 ô.
-- `--top 1 --grid` → `/tmp/j234a_grid_final.log`: DONE, đủ90 ô gồm baseline mẫu.
-- `--ratio 0.15,0.3 --pmode display` → `/tmp/j234a_display_all.log`: DONE, đủ52 ô.
-- `--ratio 2,4 --pmode real` → `/tmp/j234a_real_all.log`: DONE, đủ52 ô.
-- `--ratio 3,6 --pmode real` → `/tmp/j234a_real36_all.log`: DONE, đủ52 ô.
-- `--ratio 0.15,0.3 --pmode display --fixed` → `/tmp/j234a_fixed_all.log`: DONE, đủ52 ô.
-- `--only 14 --mul '1:1,15:1' --self-check` → `/tmp/j234a_mul_check.log`: PASS; DONE.
+- `MOCK_PORT=62830 PGDATABASE=ninja_test node work/tools/sim/real_tb_run.js --calibrate-grid --top 1 --days 7 --seeds 3 --grow 1.5,2` → `/tmp/j234c_gridtop.log`; dừng sớm sau cấu hình đầu do chi phí, không dùng kết quả làm lưới.
+- `MOCK_PORT=62833 PGDATABASE=ninja_test node work/tools/sim/real_tb_run.js --only 6,7 --depthn 15 --d4ratio 0.1,0.2 --d5ratio 0.15,0.3 --kup 0.08 --kdown 0.08 --days 7 --seeds 3 --grow 1.5,2` → `/tmp/j234c_validation.log`; P6 d4 ngày 7=15, grow 1.5 ngày 7 median 15, không phù hợp mục tiêu.
+- `MOCK_PORT=62835 PGDATABASE=ninja_test node work/tools/sim/real_tb_run.js --only 1,6,7 --depthn 12 --d4ratio 0.075,0.15 --d5ratio 0.15,0.3 --kup 0.08 --kdown 0.08 --days 7 --seeds 3 --grow 1.5,2` → `/tmp/j234c_ratio075.log`; P1 d4 ngày 7 median=1, k=0.7.
+- `node work/tools/tests/t234b_tb_depth.js` và các regression còn lại: chưa chạy.
 
-Đối chứng sàn `--only 9,10,12,13 --ratio 0.001,0.001 --pmode display` → `/tmp/j234a_floor.log`: DONE; d4 lần lượt 1,0,0,0; d5 10,0,1,1. Với công thức giữ sàn đang thử, hạ ratio tới mức này vẫn chưa giúp cả GIỮA qua đủ d4. Chưa kết luận bất khả thi với công thức cho phép giảm chỉ số dưới sàn.
-
-Hạn chế: chưa đối chứng cùng trạng thái/seed tại đợt đầu buộc đổi đội; --fixed chỉ là lượt đối chứng riêng. Chưa tối ưu thêm lưới hoặc bỏ sàn (ngoài phép chọn hiện tại); chưa đo thuê lính. Không sửa game/tunables, không cần click UI cho công cụ CLI.
+Chưa làm / nghi ngờ: lưới đủ nhóm, kiểm sàn master toàn bộ nhóm MỚI, regression danh sách yêu cầu, và chọn bộ thỏa mục tiêu. Click UI không áp dụng cho simulator CLI.
