@@ -184,6 +184,9 @@ function build() {
 // T184 — tunable KHÔNG xuất hiện trong chữ luật nào (người chơi không đọc số này ở màn Quy tắc/giải thích).
 // Test t181 bắt: key tunables.js phải được build() dùng HOẶC có ở đây (kèm lý do). Thêm tunable mới ⇒ quyết định.
 const NOT_RULE_TEXT = [
+  ["replay.keep_days", "J242: hạn lưu kỹ thuật của kho replay, không phải chữ luật game"],
+  ["replay.keep_mb", "J242: trần byte kho replay trên server, không có chữ luật game"],
+  ["replay.keep_max", "J242: trần biên bản kho replay trên server, không có chữ luật game"],
   ["guild_war.not_match_gold", "Guild chiến: số bồi thường hiện trong thư type 12, chữ luật DeclareWarRuleView/UnionWarView_meiyoupipeidao không có số (J237)"],
   ["guild_war.not_match_point", "như guild_war.not_match_gold"],
   ["stamina.regen_seconds", "tốc độ hồi hiện ở thanh thể lực, không có chữ luật"],
