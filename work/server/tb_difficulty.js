@@ -5,7 +5,7 @@ const DEFAULTS = Object.freeze({
   q_over_max: 2, lv_over_max: 10,
   d4_depth_ratio_start: 0.1, d4_depth_ratio_end: 0.2,
   d5_depth_ratio_start: 0.15, d5_depth_ratio_end: 0.3,
-  mul_max: 6, k_min: 0.7, k_max: 3, k_up: 0.08, k_down: 0.08,
+  mul_max: 24, k_min: 0.7, k_max: 3, k_up: 0.08, k_down: 0.08,
 });
 const value = (cfg, key) => cfg && Number.isFinite(Number(cfg[key])) ? Number(cfg[key]) : DEFAULTS[key];
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));

@@ -278,21 +278,57 @@ const APPLE_BOX = 990001;
   const lineupAt = (d, w) => {
     S.misc.ninja = { difficult: d, cleared: {}, waves: [{ wave: w, is_win: 0, has_pick: 0, npc_info: "" }] };
     const f = (handlers.NinjaFightInfo([]).fightWaves || [])[0] || {};
-    const out = { lv: Number(f.npc_lv), q: Number(f.npc_quality), ids: String(f.npc || "").split(",").filter(Boolean) };
+    const out = { lv: Number(f.npc_lv), q: Number(f.npc_quality), ids: String(f.npc || "").split(",").filter(Boolean),
+      mul: f.npc_mul === undefined ? 1 : Number(f.npc_mul) };
     S.misc.ninja = JSON.parse(JSON.stringify(saved));
     return out;
   };
   const nn = (d, w) => CONF.ninja_npc.find((x) => Number(x.difficult) === d && Number(x.wave) === w) || {};
-  const npcP = (x) => x.ids.reduce((s, id) => s + S.heroPower(S.npcHeroQ(id, x.lv, x.q)), 0);
-  const w1 = lineupAt(1, 1), h4 = lineupAt(4, 1), h5 = lineupAt(5, 1);
-  // J201: d4 = hệ số theo P + SÀN d4_lv/d4_q (tunable, không còn hằng 5); d5 = MỐC CỐ ĐỊNH lực chiến
-  // (ninja_hard.d5_power_start) nên cấp/phẩm do pickNpcLevel dựng, KHÔNG còn = d4 + 5.
-  // J235: sàn d4 = min(d4_lv, d5_lv) (không vượt sàn d5 cùng đợt).
-  check(h4.lv === w1.lv + Number(nn(3, 1).lv_change) - Number(nn(1, 1).lv_change) + Math.min(Number(TUNE.get("ninja_hard.d4_lv")), Number(TUNE.get("ninja_hard.d5_lv"))),
-    "d4 đợt 1: cấp địch = độ khó 3 cùng đợt + min(d4_lv, d5_lv) (được " + h4.lv + ", d1 " + w1.lv + ")");
-  check(npcP(h5) >= Number(TUNE.get("ninja_hard.d5_power_start")),
-    "d5 đợt 1: lực chiến địch ≥ mốc cố định d5_power_start (được " + npcP(h5) + " ≥ " + TUNE.get("ninja_hard.d5_power_start") + ")");
-  check(npcP(h5) > npcP(h4), "d5 đợt 1 mạnh hơn d4 đợt 1 (lực chiến " + npcP(h5) + " > " + npcP(h4) + ")");
+  const rawP = (x) => x.ids.reduce((s, id) => s + S.heroPower(S.npcHeroQ(id, x.lv, x.q)), 0);
+  const npcP = (x) => rawP(x) * x.mul;
+  const w1 = lineupAt(1, 1), low4 = lineupAt(4, 1), low5 = lineupAt(5, 1);
+  const legacyLv = w1.lv + Number(nn(3, 1).lv_change) - Number(nn(1, 1).lv_change)
+    + Math.min(Number(TUNE.get("ninja_hard.d4_lv")), Number(TUNE.get("ninja_hard.d5_lv")));
+  check(low4.lv === Math.min(S.attr.team_lv + 10, legacyLv),
+    "d4 đợt 1: sàn cấp cũ kẹp team_lv+10 (được " + low4.lv + ", legacy " + legacyLv + ")");
+  // J234d: mul chỉ bù depth, không bù 52000 legacy. Giữ riêng ca đội thấp để lộ giới hạn thật.
+  const lowQ = Math.max(1, ...Object.values(S.heroes).map((h) => Number(h.quality) || 1));
+  const lowCeiling = rawP({ ...low5, lv: Math.min(270, S.attr.team_lv + 10),
+    q: Math.min(lowQ + 2, ...low5.ids.map((id) => Math.max(...S.heroQualities[id]))) });
+  check(low5.lv <= S.attr.team_lv + 10 && low5.q <= lowQ + 2 && rawP(low5) === lowCeiling && low5.mul === 1,
+    "J238 đội depth thấp: legacy52000 chạm trần raw " + lowCeiling + ", cấp≤team+10/phẩm≤myQ+2, mul=1 không bù legacy");
+  // Fixture thật gồm 12 ninja sở hữu + trang bị: đẩy depth target trên 52000, không giả target/handler.
+  const savedHeroes = { ...S.heroes };
+  const SNAP = require("../../server/hero_snapshot");
+  for (const id of Object.keys(S.heroes)) delete S.heroes[id];
+  const owned = S.NPC_IDS.filter((id) => (S.heroQualities[id] || []).includes(12)).slice(0, 12);
+  for (const id of owned) {
+    const h = S.newHero(id, 60, 12);
+    for (let e = 1; e <= 6; e++) h["equip_" + e] = 20000 + e;
+    S.refreshStats(h);
+    S.heroes[id] = h;
+  }
+  S.misc.ninjaHard = { ...(S.misc.ninjaHard || {}), k4: 1, k5: 1 };
+  const cfg = (key) => Number(TUNE.get("ninja_hard." + key));
+  const powers = cfg("depth_pmode") === 1 ? Object.values(S.heroes).map((h) => S.heroPower(h))
+    : SNAP.snapshotTeam(Object.values(S.heroes), S.misc.secrets || [], S.getState()).map((h) => SNAP.heroPower(h));
+  const depth = powers.sort((a, b) => b - a).slice(0, cfg("depth_n")).reduce((a, b) => a + b, 0);
+  // Hệ số hợp lệ là dữ liệu fixture, đủ vượt 52000 nhưng dưới mul_max thực tế.
+  const depthRatio = 60000 / depth;
+  const rewardRows = [3, 4, 5].map((d) => ({ key: "ninja_hard.d" + d + "_apple", value: String(d - 1) }));
+  await TUNE.reload({ query: async () => ({ rows: rewardRows.concat([
+    { key: "ninja_hard.d4_depth_ratio_start", value: depthRatio / 2 },
+    { key: "ninja_hard.d5_depth_ratio_start", value: depthRatio }]) }) });
+  const target = depth * Number(TUNE.get("ninja_hard.d5_depth_ratio_start"));
+  const h4 = lineupAt(4, 1), h5 = lineupAt(5, 1);
+  check(owned.length === 12 && target >= 52000 && npcP(h5) >= 52000,
+    "d5 đợt 1: 12 ninja thật, depth target " + Math.round(target) + "≥52000 và lực chiến hiệu dụng " + npcP(h5) + "≥52000");
+  const ceiling = rawP({ ...h5, lv: 70, q: Math.min(14, ...h5.ids.map((id) => Math.max(...S.heroQualities[id]))) });
+  const mul = Math.min(Number(TUNE.get("ninja_hard.mul_max")), Math.max(1, Math.round(target / ceiling * 100) / 100));
+  check(h5.lv <= 70 && h5.q <= 14 && h5.mul > 1 && Math.abs(h5.mul - mul) < 1e-9
+    && npcP(h5) >= 0.995 * Math.min(target, ceiling * mul) && npcP(h5) <= 1.005 * Math.max(target, ceiling * mul),
+    "J238 d5: capped raw " + rawP(h5) + " × mul " + h5.mul + " = " + npcP(h5) + "; depth hiệu dụng trong ±0,5%, cấp≤70/phẩm≤14");
+  check(npcP(h5) > npcP(h4), "d5 đợt 1 mạnh hơn d4 đợt 1 theo hiệu dụng (" + npcP(h5) + " > " + npcP(h4) + ")");
   check(h4.ids.length === 5 && h5.ids.length === 5 && new Set(h5.ids).size === 5,
     "d4/d5 đợt 1 có đúng 5 id địch không trùng (d4 " + h4.ids.length + ", d5 " + h5.ids.length + ")");
   check([h4, h5].every((x) => Number.isFinite(x.q) && x.q >= 1),
@@ -305,7 +341,14 @@ const APPLE_BOX = 990001;
   } else {
     console.log("SKIP  d5 đợt 15: S.heroQualities THIẾU phẩm cho boss 11000/11040/11060 ⇒ server bỏ boss (báo cáo J167)");
   }
-  check(lineupAt(4, 15).ids.length === 5, "d4 đợt 15 vẫn đủ 5 id (không có boss)");
+  const d415 = lineupAt(4, 15);
+  check(d415.ids.length === 5, "d4 đợt 15 vẫn đủ 5 id (không có boss)");
+  check([h4, h5, d415, b15].every((x) => x.lv <= 70 && x.q <= 14
+    && x.ids.every((id) => (S.heroQualities[id] || []).includes(x.q))),
+    "J238 d4/d5 đợt1/15 kể cả boss: cấp≤70/phẩm≤14 và phẩm hợp lệ cả đội");
+  for (const id of Object.keys(S.heroes)) delete S.heroes[id];
+  Object.assign(S.heroes, savedHeroes);
+  await TUNE.reload({ query: async () => ({ rows: rewardRows }) });
 
   // =============================================================================================
   // 11. Ca đối chứng bổ sung (dùng đúng helper ở trên). Mỗi ca mở ngày mới + VIP0 để không lệch lượt.

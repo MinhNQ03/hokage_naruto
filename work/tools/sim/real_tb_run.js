@@ -106,7 +106,7 @@ function fullrun(ctx,me,enemies,muls,seed,fixed,grow=1) {
   return {passed,firstSwap,firstRetry:attempts.findIndex(n=>n>1)+1,attempts,capped,...daily};
 }
 async function main(){
-  if(process.argv.includes('--help')){console.log('--top N (per group, 0=all) --only ranks --seeds N (>=3) --pmode display|real --mul "1:1,15:1" --mulfn "1 + (w-1)/14" (w,d,P,base,target) --ratio "start,end" (P-relative target; both d4/d5) --difficult 4|5 --d4ratio s,e --d5ratio s,e --depthn N --depthpmode display|real|0|1 --kup F --kdown F --days N (each phase; default 1) --grow F[,F] (each factor independently starts from baseline final k, N days at scaled player stats/power) --grid --calibrate-grid (54 paired presets: depths 8/12/15, modes display/real, rates .05/.08/.12) --gridlimit N (run only first N presets) --self-check --fixed (diagnostic: initial five only)');return;}
+  if(process.argv.includes('--help')){console.log('--top N (per group, 0=all) --only ranks --seeds N (>=3) --pmode display|real --mul "1:1,15:1" --mulfn "1 + (w-1)/14" (w,d,P,base,target) --ratio "start,end" (P-relative target; both d4/d5) --difficult 4|5 --d4ratio s,e --d5ratio s,e --depthn N --depthpmode display|real|0|1 --mulmax N --kmax N --kup F --kdown F --days N (each phase; default 1) --grow F[,F] (each factor independently starts from baseline final k, N days at scaled player stats/power) --grid --calibrate-grid (54 paired presets: depths 8/12/15, modes display/real, rates .05/.08/.12) --gridlimit N (run only first N presets) --self-check --fixed (diagnostic: initial five only)');return;}
   await TUNE.reload({query:async()=>({rows:[]})});
   const handlers=require(path.join(ROOT,'server/rpc_handlers')).loadHandlers(),ctx=ENGINE.load();
   const seeds=Math.max(3,Number(arg('seeds',3))),top=Number(arg('top',0)),only=String(arg('only','')).split(',').map(Number);
@@ -122,8 +122,12 @@ async function main(){
   if(growths.some(n=>!Number.isFinite(n)||n<=0))throw Error('--grow requires positive factors, optionally comma-separated');
   const depthCfg=Object.fromEntries(Object.keys(TB.DEFAULTS).map(k=>[k,TUNE.get('ninja_hard.'+k)]));
   depthCfg.depth_n=positive('depthn',depthCfg.depth_n,true);
+  depthCfg.mul_max=positive('mulmax',depthCfg.mul_max);
+  depthCfg.k_max=positive('kmax',depthCfg.k_max);
   depthCfg.k_up=positive('kup',depthCfg.k_up);depthCfg.k_down=positive('kdown',depthCfg.k_down);
   if(depthCfg.k_down>=1)throw Error('--kdown must be less than 1');
+  const capOverrides=['mulmax','kmax'].filter(name=>process.argv.includes('--'+name));
+  if(capOverrides.length)await TUNE.reload({query:async()=>({rows:capOverrides.map(name=>({key:'ninja_hard.'+(name==='mulmax'?'mul_max':'k_max'),value:depthCfg[name==='mulmax'?'mul_max':'k_max']}))})});
   const depthMode=arg('depthpmode',null);
   if(depthMode!==null&&!['display','real','0','1'].includes(depthMode))throw Error('--depthpmode requires display|real|0|1');
   const perRatio={};for(const d of [4,5]){const text=arg('d'+d+'ratio',null);if(text!==null){const r=String(text).split(',').map(Number);if(r.length!==2||r.some(x=>!Number.isFinite(x)||x<=0))throw Error('--d'+d+'ratio requires two positive finite endpoints');perRatio[d]=r;}}
@@ -206,7 +210,7 @@ async function main(){
           const passed=median(runs.map(r=>r.passed)),representative=runs.find(r=>r.passed===passed);
           console.log('| '+[cfg.key,mode,me.label,g,me.power*phase.grow,grownRealP,d,passed,median(runs.map(r=>r.firstSwap||16)),representative.attempts.join(','),Math.min(...runs.map(r=>r.passed))+'-'+Math.max(...runs.map(r=>r.passed)),runs.some(r=>r.capped),median(runs.map(r=>r.firstRetry||16)),phase.name,day,median(ks),ks.join(',')].join(' | ')+' |');
           if(day===days&&phase.name==='baseline')baselineKs=ks.slice();
-          if(day===days)console.log('FINAL '+JSON.stringify({cfg:cfg.key,mode,player:me.label,d,phase:phase.name,days,grow:phase.grow,passed,swap:median(runs.map(r=>r.firstSwap||16)),passRange:[Math.min(...runs.map(r=>r.passed)),Math.max(...runs.map(r=>r.passed))],kPerSeed:ks.slice(),kMedian:median(ks)}));
+          if(day===1||day===days)console.log('FINAL '+JSON.stringify({cfg:cfg.key,mode,player:me.label,group:g,d,phase:phase.name,day,days,grow:phase.grow,passed,swap:median(runs.map(r=>r.firstSwap||16)),passRange:[Math.min(...runs.map(r=>r.passed)),Math.max(...runs.map(r=>r.passed))],kPerSeed:ks.slice(),kMedian:median(ks),mulMax:tuning.mul_max,kMax:tuning.k_max,myQ:runs[0].myQ,teamLv:runs[0].teamLv,npcQMax:Math.max(...runs.map(r=>r.npcQMax)),npcLvMax:Math.max(...runs.map(r=>r.npcLvMax)),npcMulMax:Math.max(...runs.map(r=>r.npcMulMax)),capShort:[...new Set(runs.flatMap(r=>r.capShort))]}));
         }
       }
     }

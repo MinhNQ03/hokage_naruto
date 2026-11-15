@@ -80,7 +80,7 @@ function legalLineup(w) {
   const ids = w.npc.split(',').map(Number);
   return ids.length === 5 && ids.every((id) => (S.heroQualities[id] || []).includes(w.npc_quality)) &&
     Number.isInteger(w.npc_lv) && w.npc_lv >= 1 && w.npc_lv <= 270 &&
-    Number.isFinite(w.npc_mul) && w.npc_mul >= 1 && w.npc_mul <= 6;
+    Number.isFinite(w.npc_mul) && w.npc_mul >= 1 && w.npc_mul <= 24;
 }
 async function qualityCapChecks(baseline) {
   // J238: user 15/11 caps d4/d5 at player max quality +2 and team level +10.
@@ -134,7 +134,7 @@ function pureChecks() {
   check(near(TB.targetFor(4, 1, 1000, 0, 1), 1000 * TB.DEFAULTS.d4_depth_ratio_start) && near(TB.targetFor(5, 15, 1000, 0, 1), 1000 * TB.DEFAULTS.d5_depth_ratio_end), 'a unprefixed default ratios built in');
   check(TB.mulFor(1234, 1000) === 1.23 && TB.mulFor(1236, 1000) === 1.24 &&
     TB.mulFor(1000, 1000) === 1 && TB.mulFor(10, 1000) === 1, 'a multiplier round2 and minimum1');
-  check(TB.mulFor(1e9, 1) === 6 && TB.mulFor(1000, 100, { mul_max: 4 }) === 4 &&
+  check(TB.mulFor(1e9, 1) === 24 && TB.mulFor(1000, 100, { mul_max: 4 }) === 4 &&
     TB.mulFor(100, 0) === 1, 'a multiplier default cap6, configured cap, zero ceiling');
   for (const [d, won, losses, expected] of [
     [5, 0, 1, 0.92], [5, 9, 0, 0.92], [5, 10, 1, 1], [5, 11, 0, 1], [5, 12, 1, 1],
@@ -252,8 +252,8 @@ function clientChecks() {
     await fresh(d); seed(d, 15);
     const current = await ask('NinjaFightInfo');
     check(current.fightWaves.some((w) => Number(w.npc_mul) > 1) &&
-      current.fightWaves.every((w) => Number.isFinite(w.npc_mul) && w.npc_mul >= 1 && w.npc_mul <= 6),
-      'b strong depth roster d' + d + ': numeric npc_mul >1, all waves within1..6');
+      current.fightWaves.every((w) => Number.isFinite(w.npc_mul) && w.npc_mul >= 1 && w.npc_mul <= 24),
+      'b strong depth roster d' + d + ': numeric npc_mul >1, all waves within1..24');
     if (d === 5) check(current.fightWaves[14].npc_mul > 1, 'b d5 high wave exceeds legal NPC stat ceiling');
   }
   for (const strong of [false, true]) {
