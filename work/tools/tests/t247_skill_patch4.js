@@ -203,7 +203,7 @@ function collector(passiveId) {
   check(near(r.atk1 - r.atk0, 1500) && near(r.atk2 - r.atk1, 1500), '(e1) mỗi lần hạ địch +1500 công vật lý, cộng dồn ' + J([r.atk0, r.atk1, r.atk2]));
   check(r.crit0 > 0 && r.atk0 === 0, '(e1) ban đầu có sẵn 1 tầng chí mạng từ nội tại ' + r.crit0);
   const n = collector(20344);
-  check(!near(n.crit2, n.crit0), '(e1) bản thường 20344 cũng cộng chí mạng như 30344 (mọi bậc thức tỉnh)');
+  check(near(n.crit2, n.crit0), '(e1) đối chứng âm: bản thường 20344 (không phải 30344) hạ địch không cộng chí mạng');
 }
 // (e2) Di Chuyển Chakra+ 30172: mỗi lần dùng +95 chakra & +500 công chakra, cộng dồn đến hết trận. Trận thật chạy từng nhịp.
 function chakraMove(swapId) {
