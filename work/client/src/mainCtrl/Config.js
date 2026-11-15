@@ -222,7 +222,7 @@ var BALANCE_PATCH = {
     "rows_add": {
         "shop": [
             {
-                "id": 55,
+                "id": 155,
                 "shop_type": 5,
                 "box_id": 70057,
                 "price_type": 11,
@@ -232,7 +232,7 @@ var BALANCE_PATCH = {
                 "sort": 0
             },
             {
-                "id": 56,
+                "id": 156,
                 "shop_type": 5,
                 "box_id": 70058,
                 "price_type": 11,
@@ -242,7 +242,7 @@ var BALANCE_PATCH = {
                 "sort": 1
             },
             {
-                "id": 57,
+                "id": 157,
                 "shop_type": 4,
                 "box_id": 70059,
                 "price_type": 10,
@@ -252,7 +252,7 @@ var BALANCE_PATCH = {
                 "sort": 0
             },
             {
-                "id": 58,
+                "id": 158,
                 "shop_type": 6,
                 "box_id": 70060,
                 "price_type": 12,
@@ -262,7 +262,7 @@ var BALANCE_PATCH = {
                 "sort": 0
             },
             {
-                "id": 59,
+                "id": 159,
                 "shop_type": 7,
                 "box_id": 70077,
                 "price_type": 13,

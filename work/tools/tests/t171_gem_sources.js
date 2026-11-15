@@ -1,4 +1,4 @@
-// J171 — nguồn 3 đá mới: (A) shop id 56/57/58 (rows_add), (B) cổng gems.new_enabled, (C) rương Tranh Bá d4/d5.
+// J171 — nguồn 3 đá mới: (A) shop id 156/157/158 (rows_add), (B) cổng gems.new_enabled, (C) rương Tranh Bá d4/d5.
 // Chạy: MOCK_PORT=60200 PGDATABASE=ninja_test node work/tools/tests/t171_gem_sources.js
 const path = require("path");
 const PORTS = require(path.join(__dirname, "../ports"));
@@ -20,9 +20,9 @@ const ERR = (p) => (p && p.error) || null;
 const errText = (p) => (p && p.error ? "lỗi " + p.error.code + ": " + p.error.msg : "ok");
 const PATCH = require(path.join(SERVER, "balance_patch.json")).rows_add;
 const SHOPS = {
-  56: { type: 5, cur: "ninja_point", price: 2000, equip: 40403, drop: 75628 },
-  57: { type: 4, cur: "arena_point", price: 800, equip: 40503, drop: 75629 },
-  58: { type: 6, cur: "group_point", price: 1000, equip: 40603, drop: 75630 },
+  156: { type: 5, cur: "ninja_point", price: 2000, equip: 40403, drop: 75628 },
+  157: { type: 4, cur: "arena_point", price: 800, equip: 40503, drop: 75629 },
+  158: { type: 6, cur: "group_point", price: 1000, equip: 40603, drop: 75630 },
 };
 
 async function auth(api, args) {
@@ -76,8 +76,8 @@ async function sectionShop() {
     check(row && row.shop_type === s.type && row.price === s.price && row.box_id === dr.box_id && dr.type === 2 && dr.item_id === s.equip,
       "d" + id + " rows_add đúng loại/giá/rương/đá " + s.equip);
   }
-  check(PATCH.shop.find((r) => r.id === 55).sort === 0 && PATCH.shop.find((r) => r.id === 56).sort === 1
-    && PATCH.shop.find((r) => r.id === 57).sort === 0 && PATCH.shop.find((r) => r.id === 58).sort === 0, "d0 sort: 55=0,56=1,57=0,58=0 (55 vẫn đầu shop 5)");
+  check(PATCH.shop.find((r) => r.id === 155).sort === 0 && PATCH.shop.find((r) => r.id === 156).sort === 1
+    && PATCH.shop.find((r) => r.id === 157).sort === 0 && PATCH.shop.find((r) => r.id === 158).sort === 0, "d0 sort: 155=0,156=1,157=0,158=0 (155 vẫn đầu shop 5)");
 
   // ---- TẮT
   for (const [id, s] of Object.entries(SHOPS)) {
@@ -89,14 +89,14 @@ async function sectionShop() {
     check((await attrOf(A, s.cur)) === before, "off" + id + " tắt: điểm " + s.cur + " không đổi");
     check((await gemCount(A, s.equip)) === 0, "off" + id + " tắt: kho không có " + s.equip);
   }
-  // đối chứng âm: ô 25 (shop 5), 55 vẫn mua được
+  // đối chứng âm: ô 25 (shop 5), 155 vẫn mua được
   const k5 = await infoKeys(A, 5);
-  check(k5.includes(25) && k5.includes(55), "neg: tắt ⇒ ShopInfo [5,1] vẫn có ô 25 và 55 (" + k5 + ")");
+  check(k5.includes(25) && k5.includes(155), "neg: tắt ⇒ ShopInfo [5,1] vẫn có ô 25 và 155 (" + k5 + ")");
   const b0 = await attrOf(A, "ninja_point");
   const r25 = await asks(A, "BuyShopGoods", [25, 5, Number(Object.keys(JSON.parse(D(await asks(A, "ShopInfo", [5, 1])).playerShop.info)).find((k) => k.startsWith("25_")).split("_")[1])]);
   check(!ERR(r25) && (await attrOf(A, "ninja_point")) === b0 - 1000, "neg: mua ô 25 như cũ, trừ 1000 (" + errText(r25) + ")");
-  const r55 = await asks(A, "BuyShopGoods", [55, 5, 75627]);
-  check(!ERR(r55), "neg: mua ô 55 như cũ (" + errText(r55) + ")");
+  const r55 = await asks(A, "BuyShopGoods", [155, 5, 75627]);
+  check(!ERR(r55), "neg: mua ô 155 như cũ (" + errText(r55) + ")");
 
   // ---- BẬT
   await setTune("gems.new_enabled", 1);
@@ -107,9 +107,9 @@ async function sectionShop() {
   };
   const rowsSorted = (t) => PATCH.shop.filter((r) => r.shop_type === t).sort((a, b) => a.sort - b.sort || a.id - b.id).map((r) => r.id);
   const o5 = await order(5), o4 = await order(4), o6 = await order(6);
-  check(o5.includes(56) && o4.includes(57) && o6.includes(58), "on: ShopInfo có ô 56/57/58 (" + [o5, o4, o6].map((a) => a.length) + " ô)");
-  check(rowsSorted(5).slice(0, 2).join() === "55,56" && rowsSorted(4)[0] === 57 && rowsSorted(6)[0] === 58,
-    "on: thứ tự ô đầu theo sort — shop5: 55 rồi 56; shop4: 57 đầu; shop6: 58 đầu (" + rowsSorted(5) + " | " + rowsSorted(4) + " | " + rowsSorted(6) + ")");
+  check(o5.includes(156) && o4.includes(157) && o6.includes(158), "on: ShopInfo có ô 156/157/158 (" + [o5, o4, o6].map((a) => a.length) + " ô)");
+  check(rowsSorted(5).slice(0, 2).join() === "155,156" && rowsSorted(4)[0] === 157 && rowsSorted(6)[0] === 158,
+    "on: thứ tự ô đầu theo sort — shop5: 155 rồi 156; shop4: 157 đầu; shop6: 158 đầu (" + rowsSorted(5) + " | " + rowsSorted(4) + " | " + rowsSorted(6) + ")");
   for (const [id, s] of Object.entries(SHOPS)) {
     const before = await attrOf(B, s.cur);
     const r = await asks(B, "BuyShopGoods", [Number(id), s.type, s.drop]);
