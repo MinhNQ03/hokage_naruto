@@ -96,7 +96,9 @@ const used = async (id) => { const r = await sock.ask('GetAllEventsProcess', [],
         const g = (f) => 100 * cs.filter(f).reduce((a, c) => a + c.weight, 0) / tot; return { cs, g }; };
       const k = sh(2);
       const hon = k.g((c) => c.item_id === 21070), manh = k.g((c) => c.item_id >= 31601 && c.item_id <= 31605), chia = k.g((c) => c.item_id === 10430);
-      check(hon >= 27 && hon <= 32 && manh >= 56 && manh <= 62 && chia >= 10 && chia <= 14, '(d) tỉ lệ KC hồn/mảnh/chìa = ' + hon.toFixed(1) + '/' + manh.toFixed(1) + '/' + chia.toFixed(1));
+      check(hon >= 24 && hon <= 28 && manh >= 60 && manh <= 65 && chia >= 10 && chia <= 14, '(d) tỉ lệ KC hồn/mảnh/chìa = ' + hon.toFixed(1) + '/' + manh.toFixed(1) + '/' + chia.toFixed(1));
+      { const k1 = k.cs.find((c) => c.item_id === 10430 && c.amount === 1), k2 = k.cs.find((c) => c.item_id === 10430 && c.amount === 2), tot = k.cs.reduce((x, c) => x + c.weight, 0);
+        check(k1 && k2 && k2.weight / tot < k1.weight / tot && (k1.weight + k2.weight) / tot === 8 / 68 && tot === 68, '(d) chìa x2 (' + (k2 && k2.weight) + '/' + tot + ') < chìa x1 (' + (k1 && k1.weight) + '/' + tot + '), tổng 8/68'); }
       check([1, 3].every((t) => sh(t).cs.every((c) => c.weight === 1)), '(d) tab 1 và 3 vẫn chia đều'); }
   } catch (e) { console.log('FAIL  ngoại lệ: ' + (e && e.stack || e)); fails++; }
   finally {
