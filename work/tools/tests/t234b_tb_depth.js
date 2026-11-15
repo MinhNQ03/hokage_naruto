@@ -229,6 +229,22 @@ function clientChecks() {
   await reset(4);
   check(k(4) === 1.4 && k(5) === 1.7 && !S.misc.ninja.depth_run, 'c sweep with no fights leaves both k unchanged on reset');
 
+  for (const wins of [0, 3]) {
+    await fresh(4, { k4: 1.4, k5: 1.7 });
+    await fight(false);
+    for (let i = 0; i < wins; i++) await fight(true);
+    S.items[40010] = 5;
+    await ask('SweepNinja');
+    check(S.misc.ninja.depth_run.swept === true, 'c manual then sweep marks swept, wins=' + wins);
+    await reset(4);
+    check(k(4) === 1.4 && k(5) === 1.7, 'c manual then sweep preserves k, wins=' + wins);
+  }
+  // Negative control: same manual partial run without sweep must still lower k.
+  await fresh(4, { k4: 1.4, k5: 1.7 });
+  await fight(true);
+  await reset(4);
+  check(near(k(4), 1.4 * (1 - TB.DEFAULTS.k_down)), 'c unswept partial run still settles k');
+
   await fresh(5, { k4: 1.4, k5: 1.7 }); seed(5, 15);
   S.misc.ninja.waves.forEach((w) => { w.is_win = 1; });
   delete S.misc.ninja.depth_run;

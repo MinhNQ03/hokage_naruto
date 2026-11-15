@@ -730,7 +730,7 @@ module.exports = {
     S.bumpDayCount("ninjaReset");
     // Chốt lượt cũ một lần, sau kiểm quyền/lượt; lượt càn quét không có After thì bỏ qua.
     const previous = ninja();
-    if (Number(previous.difficult) >= 4 && previous.depth_run && Number(previous.depth_run.fights) > 0) {
+    if (Number(previous.difficult) >= 4 && previous.depth_run && !previous.depth_run.swept && Number(previous.depth_run.fights) > 0) {
       ninjaPlayerPower = null;
       const cfg = playerNinjaPower().cfg;
       const hard = S.miscGet("ninjaHard", () => ({ k4: 1, k5: 1 }));
@@ -832,6 +832,10 @@ module.exports = {
     else {
       const fail = S.charge(2, stoneNum);
       if (fail) return fail;
+    }
+    if (Number(cur.difficult) >= 4) {
+      const run = cur.depth_run || (cur.depth_run = { fights: 0, losses: 0, maxWin: 0 });
+      run.swept = true;
     }
     const allItems = [];
     for (let w = startWave; w <= MAX_WAVE; w++) {
