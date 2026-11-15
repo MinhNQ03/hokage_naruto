@@ -391,6 +391,7 @@ var BattleManager = cc.Class.extend({
         }
         this.cheat = ischeat;
 
+        // J247(b): Thuật Thuấn Thân+ (30484) của Hanzo — Jiraiya/Orochimaru/Tsunade (mọi phiên bản, theo TÊN hero) PHÍA ĐỐI THỦ vào trận chỉ còn 75% máu hiện tại
         var groups = [this.battleModle.attackGroup, this.battleModle.defenceGroup];
         for (var g = 0; g < groups.length; g++)
         {
@@ -409,7 +410,7 @@ var BattleManager = cc.Class.extend({
                 for (var i = 0; i < enemies.length; i++)
                 {
                     var name = String(enemies[i].hero.config.name || "");
-                    if (/Jiraiya|Orochimaru|Tsunade/i.test(name)) enemies[i].setHp(enemies[i].getMaxHp() * 0.75);
+                    if (/Jiraiya|Orochimaru|Tsunade/i.test(name)) enemies[i].setHp(Math.min(enemies[i].getHp(), enemies[i].getMaxHp() * 0.75));
                 }
             }
         }

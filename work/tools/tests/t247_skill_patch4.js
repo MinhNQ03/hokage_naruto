@@ -77,5 +77,29 @@ const near = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
   check(r.other === true, '(a) cộng dồn theo từng mục tiêu (mục tiêu khác không đổi)');
   check(r.cap[2] === 10 && near(r.cap[0], r.base[0] * 0.5) && near(r.cap[1], r.base[1] * 0.5), '(a) trần 10 tầng = -50% thủ gốc (không âm)');
 }
+// (b) Thuật Thuấn Thân+ 30484: địch tên Jiraiya/Orochimaru/Tsunade vào trận còn 75% máu
+function start(atk, def, forceSkill) {
+  const bm = ENG.buildBm(atk.map((i) => rec(i)), def.map((i) => rec(i)));
+  ectx.set('__bm', bm);
+  return ectx.run(`(function(){ var bm = __bm;
+    ${forceSkill || ''}
+    var m = BattleManager.shared(); m.init(); m.beginWithModle(bm, true, 247);
+    return [bm.attackGroup, bm.defenceGroup].map(function(g){ return g.map(function(u){ return [u.hero.config.name, u.getHp() / u.getMaxHp()]; }); });
+  })()`);
+}
+{
+  const force = (side) => `var sk = new Skill(Config.skill[30484]); sk.setLevel(11); bm.${side}[0].hero._skills[4] = sk;`;
+  const ratios = (g) => g.map((x) => x[0] + ':' + x[1].toFixed(4)).join(',');
+  const r1a = start([10480, 10020], [10100, 10110, 10130, 10740, 10020], force('attackGroup'));
+  const r1b = start([10480, 10020], [10790, 10800, 10020], force('attackGroup'));
+  const r1 = [r1a[0], r1a[1].concat(r1b[1])];
+  check(r1[1].filter((x) => x[0] !== 'Naruto').every((x) => near(x[1], 0.75)) && r1[1].filter((x) => x[0] !== 'Naruto').length === 6,
+    '(b) có Hanzo: cả 6 bản Jiraiya/Orochimaru/Tsunade địch còn 75% máu ' + ratios(r1[1]));
+  check(near(r1[1].find((x) => x[0] === 'Naruto')[1], 1) && r1[0].every((x) => near(x[1], 1)), '(b) tướng khác và đội mình giữ 100%');
+  const r2 = start([10020], [10100, 10110, 10130]);
+  check(r2[1].every((x) => near(x[1], 1)), '(b) đối chứng âm: không có Hanzo ⇒ không đổi');
+  const r3 = start([10100, 10130], [10480, 10020], force('defenceGroup'));
+  check(r3[0].every((x) => near(x[1], 0.75)) && near(r3[1][1][1], 1), '(b) Hanzo bên địch ⇒ áp lên đội mình (đối xứng)');
+}
 console.log(`RESULT ${pass} pass, ${fail} fail`);
 process.exitCode = fail ? 1 : 0;
