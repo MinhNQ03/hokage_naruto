@@ -14,6 +14,8 @@ const results = [];
   for (const [cmd, uses] of Object.entries(spec)) {
     const reply = await ask(cmd);
     if (reply.timeout) { console.log(cmd, "NO REPLY"); results.push({ cmd, issue: "no_reply" }); continue; }
+    // OpponentInfo: data=null khi bang chưa ghép đối thủ là ĐÚNG (UnionWarView.js:162-166,184-188 kiểm `!data.data`; xem ABSENT_OK ở listener_shape_audit.js).
+    if (cmd === "OpponentInfo" && reply.data === null) continue;
     for (const u of uses) {
       let base = get(reply.data, u.prefix);
       const prefix = u.prefix.join(".") || "(data)";

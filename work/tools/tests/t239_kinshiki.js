@@ -102,8 +102,8 @@ for (const [table, matches] of Object.entries(importedSource)) {
   const keys = (PATCH.row_keys || {})[table] || ['id'];
   const key = r => keys.map(k => r[k]).join(':');
   const oldKeys = new Set((priorRows[table] || []).map(key));
-  // J241 đổi id shop 55-59 -> 155-159: hàng cũ có từ trước J239, so theo nội dung bỏ id (chỉ bảng shop).
-  const noId = r => JSON.stringify(Object.keys(r).filter(k => k !== 'id').sort().map(k => [k, r[k]]));
+  // J241 đổi id shop 55-59 -> 155-159: hàng cũ có từ trước J239, so theo nội dung bỏ id (chỉ bảng shop); bỏ cả `name` vì J249 đổi tên hàng sang tiếng Việt (nội dung khác còn so đủ).
+  const noId = r => JSON.stringify(Object.keys(r).filter(k => k !== 'id' && k !== 'name').sort().map(k => [k, r[k]]));
   const oldNoId = new Set(table === 'shop' ? (priorRows[table] || []).map(noId) : []);
   PATCH.rows_add[table].forEach((row, i) => {
     if (oldKeys.has(key(row)) || oldNoId.has(noId(row))) return;
