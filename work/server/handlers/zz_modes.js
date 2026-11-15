@@ -494,6 +494,8 @@ const ninjaInfo = () => (ninjaPlayerPower = null, {
 // layer.heros is a JSON string of defenders [{hero_id, quality, lv, has_awake}] (LostTowerView);
 // Config.skill is keyed by hero id there, so defenders use ids present in both tables.
 const MAX_TOWER = 35;
+const TOWER_MILESTONES = [5, 10, 15, 20, 25, 30, 35]; // J248: luật người dùng 15/11
+const towerHeroTypes = new Map(CONF.hero.map((h) => [h.id, h.type]));
 const skillIds = new Set(CONF.skill.map((s) => s.id));
 const towerHeroIds = heroIds.filter((id) => skillIds.has(id));
 // Đội thủ tra `Config.heroQuality[quality][hero_id]` (MonsterUnitGenerater.js:27) và `Config.skill`: hero
@@ -543,8 +545,29 @@ function tower() {
   if (!(Number(t.cur_layer) > 0)) t.cur_layer = 1;
   const week = towerWeek();
   if (!t.week) t.week = week;
-  else if (t.week !== week) { t.cur_layer = 1; t.opened = {}; t.week = week; }
+  else if (t.week !== week) { t.cur_layer = 1; t.opened = {}; t.milestones = {}; t.week = week; }
+  if (!t.milestones) t.milestones = {};
   return t;
+}
+// J248: tự trao qua giveRewards; FightScene.AfterTowerFight gọi setDrop(null), nên thư hệ thống
+// (MailReward ctor: TYPE_SYS đọc params.intro) thông báo quà ĐÃ vào túi, không có đính kèm nhận lại.
+function towerMilestoneRewards(t, layer) {
+  if (!TOWER_MILESTONES.includes(layer) || t.milestones[layer]) return [];
+  const rows = [
+    { type: 1, item_id: 10140, amount: Math.floor(TUNE.get(layer === MAX_TOWER ? "tower_n.milestone_pumpkin_last" : "tower_n.milestone_pumpkin")) },
+    { type: 1, item_id: 10430, amount: layer === MAX_TOWER ? Math.floor(TUNE.get("tower_n.milestone_key_last")) : 0 },
+  ].filter((r) => r.amount > 0);
+  S.giveRewards(rows, "active");
+  t.milestones[layer] = 1;
+  if (rows.length) {
+    const mail = require("../mail_store"), st = S.getState();
+    const names = rows.map((r) => (CONF.item.find((i) => i.id === r.item_id) || {}).name + " ×" + r.amount).join(", ");
+    mail.sendSystem(S.currentPlayerId(), {
+      message_type: 3, source: "tower_n_milestone", title: "Mốc Tháp Thất Lạc tầng " + layer,
+      params: { kind: "tower_n_" + t.week + "_" + layer, intro: "Vượt mốc tầng " + layer + ": đã tự nhận vào túi " + names + ". Mỗi mốc nhận một lần mỗi tuần." },
+    }).then(() => mail.refresh(st)).catch((e) => console.log("[tower-mail] " + e.message));
+  }
+  return rows;
 }
 // Rương của một TẦNG Tháp Thất Lạc. Bảng `tower` có 35 dòng = 35 tầng, gộp 5 dòng một nhóm có CÙNG
 // `box_id_1..4`; tên rương trong bảng `box` đúng là nhóm 5 tầng ("失落之塔1-5忍术" = 82001, …,
@@ -590,19 +613,34 @@ function towerNpcStats(hero_id, quality, lv, has_awake) {
 function towerLayer(n) {
   const layer = Math.min(MAX_TOWER, Math.max(1, Number(n) || 1));
   const row = towerRow(layer);
+  const boss = TOWER_MILESTONES.includes(layer);
+  const quality = Math.min(7, 2 + Math.floor(layer / 6) + (boss ? Math.floor(TUNE.get("tower_n.boss_quality_bonus")) : 0));
+  const pool = towerPool(quality);
+  // Config.hero.type là nhóm có thật; chỉ dùng ninja có hero_quality hợp lệ + dựng được qua engine.
+  // Chọn một nhóm đủ 5 ninja khác nhau; thứ tự quyết định theo tầng để đội thủ ổn định giữa các lần xem.
+  let bossPool = pool;
+  if (boss) {
+    const groups = new Map();
+    for (const id of pool) {
+      const type = towerHeroTypes.get(id);
+      if (!groups.has(type)) groups.set(type, []);
+      groups.get(type).push(id);
+    }
+    const candidates = [...groups.values()].filter((g) => g.length >= 5);
+    if (candidates.length) bossPool = candidates[(layer / 5 - 1) % candidates.length];
+  }
   // Đội thủ của tháp: `has_awake` tính từ `quality` bằng ĐÚNG một luật của server (state.js awakeFlag),
   // không ghi cứng 0 — bậc >= 12 là ninja đã thức tỉnh (client NoEndEmbattleView.js:62-65).
   const defenders = [0, 1, 2, 3, 4].map((i) => {
-    const quality = Math.min(7, 2 + Math.floor(layer / 6));
-    const pool = towerPool(quality);
-    const hero_id = pool[(layer * 5 + i) % pool.length];
+    const choices = boss ? bossPool : pool;
+    const hero_id = choices[(layer * 5 + i) % choices.length];
     const has_awake = S.awakeFlag(quality);
     return Object.assign({ hero_id, quality, lv: 20 + layer * 2, has_awake },
       towerNpcStats(hero_id, quality, 20 + layer * 2, has_awake));
   });
   return {
     layer, has_pass: layer < tower().cur_layer ? 1 : 0, heros: JSON.stringify(defenders),
-    player_name: "Thủ Tháp " + layer, player_lv: 20 + layer * 2, player_icon: 10010,
+    player_name: (boss ? "Thủ Lĩnh Tầng " : "Thủ Tháp ") + layer, player_lv: 20 + layer * 2, player_icon: 10010,
     box_1_id: row.box_id_1, box_2_id: row.box_id_2, box_3_id: row.box_id_3, box_4_id: row.box_id_4,
   };
 }
@@ -914,8 +952,10 @@ module.exports = {
     // A layer only advances for the battle that BeforeTowerFight opened: without this an After
     // with no fight behind it (a retry, a stale scene) used to climb the tower for free.
     if (!SESSION.take(S.currentPlayerId(), params[0], "tower")) return E.fightExpired();
-    if (tower().cur_layer <= MAX_TOWER) tower().cur_layer += 1;
-    return towerInfo();
+    const t = tower(), layer = t.cur_layer;
+    const items = layer <= MAX_TOWER ? towerMilestoneRewards(t, layer) : [];
+    if (layer <= MAX_TOWER) t.cur_layer += 1;
+    return Object.assign(towerInfo(), { items });
   },
   OpenTowerBox: (params = []) => {
     const n = Math.min(MAX_TOWER, Math.max(1, Number(params[0]) || 1));
