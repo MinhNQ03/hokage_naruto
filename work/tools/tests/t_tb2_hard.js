@@ -287,8 +287,9 @@ const APPLE_BOX = 990001;
   const w1 = lineupAt(1, 1), h4 = lineupAt(4, 1), h5 = lineupAt(5, 1);
   // J201: d4 = hệ số theo P + SÀN d4_lv/d4_q (tunable, không còn hằng 5); d5 = MỐC CỐ ĐỊNH lực chiến
   // (ninja_hard.d5_power_start) nên cấp/phẩm do pickNpcLevel dựng, KHÔNG còn = d4 + 5.
-  check(h4.lv === w1.lv + Number(nn(3, 1).lv_change) - Number(nn(1, 1).lv_change) + Number(TUNE.get("ninja_hard.d4_lv")),
-    "d4 đợt 1: cấp địch = độ khó 3 cùng đợt + ninja_hard.d4_lv (được " + h4.lv + ", d1 " + w1.lv + ")");
+  // J235: sàn d4 = min(d4_lv, d5_lv) (không vượt sàn d5 cùng đợt).
+  check(h4.lv === w1.lv + Number(nn(3, 1).lv_change) - Number(nn(1, 1).lv_change) + Math.min(Number(TUNE.get("ninja_hard.d4_lv")), Number(TUNE.get("ninja_hard.d5_lv"))),
+    "d4 đợt 1: cấp địch = độ khó 3 cùng đợt + min(d4_lv, d5_lv) (được " + h4.lv + ", d1 " + w1.lv + ")");
   check(npcP(h5) >= Number(TUNE.get("ninja_hard.d5_power_start")),
     "d5 đợt 1: lực chiến địch ≥ mốc cố định d5_power_start (được " + npcP(h5) + " ≥ " + TUNE.get("ninja_hard.d5_power_start") + ")");
   check(npcP(h5) > npcP(h4), "d5 đợt 1 mạnh hơn d4 đợt 1 (lực chiến " + npcP(h5) + " > " + npcP(h4) + ")");

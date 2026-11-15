@@ -171,7 +171,8 @@ const APPLE_BOX = 990001;
   buildProfile(80, 11, false);
   const Pw = playerPower();
   for (const d of [4, 5]) {
-    const w = 15, got = lineup(d, w), old = oldWay(got.ids, d, w, 80, myQ());
+    // J235: sàn d4 bị kẹp theo sàn d5 cùng đợt (Địa Ngục không khó hơn Ác Mộng) ⇒ so với sàn d5 cũ.
+    const w = 15, got = lineup(d, w), old = oldWay(got.ids, d === 4 ? 5 : d, w, 80, myQ());
     note("yếu   lv80 ", d, w, Pw, got);
     check(got.power >= old.power && got.lv >= old.lv && got.q >= old.q,
       "B d" + d + " đợt 15 (hồ sơ yếu): địch không yếu hơn cách cũ (lv " + got.lv + "≥" + old.lv

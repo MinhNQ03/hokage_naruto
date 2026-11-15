@@ -90,7 +90,7 @@ function pureChecks() {
     near(TB.targetFor(5, 15, 1000, 50, 1, cfg), 900) &&
     TB.targetFor(5, 8, 1, 999, 1, cfg) === 999, 'a d5 target uses depth and preserves legacy floor');
   check([1, 2, 3].every((d) => TB.targetFor(d, 15, 1e12, 123, 3, cfg) === 123), 'a d1-d3 target stays legacy');
-  check(near(TB.targetFor(4, 1, 1000, 0, 1), 100) && near(TB.targetFor(5, 15, 1000, 0, 1), 300), 'a unprefixed default ratios built in');
+  check(near(TB.targetFor(4, 1, 1000, 0, 1), 1000 * TB.DEFAULTS.d4_depth_ratio_start) && near(TB.targetFor(5, 15, 1000, 0, 1), 1000 * TB.DEFAULTS.d5_depth_ratio_end), 'a unprefixed default ratios built in');
   check(TB.mulFor(1234, 1000) === 1.23 && TB.mulFor(1236, 1000) === 1.24 &&
     TB.mulFor(1000, 1000) === 1 && TB.mulFor(10, 1000) === 1, 'a multiplier round2 and minimum1');
   check(TB.mulFor(1e9, 1) === 6 && TB.mulFor(1000, 100, { mul_max: 4 }) === 4 &&
@@ -193,6 +193,19 @@ function clientChecks() {
   client = await WSC.connect(Number(process.env.MOCK_PORT));
 
   roster(true);
+  const smallCfg = { ...TB.DEFAULTS, d4_depth_ratio_start: 0, d4_depth_ratio_end: 0,
+    d5_depth_ratio_start: 0, d5_depth_ratio_end: 0 };
+  await TUNE.reload({ query: async () => ({ rows: Object.entries(smallCfg).map(([key, value]) => ({ key: 'ninja_hard.' + key, value })) }) });
+  for (const d of [4, 5]) {
+    await fresh(d); seed(d, 15);
+    const old = lineups(baseline.NinjaFightInfo([])), current = lineups(await ask('NinjaFightInfo'));
+    check(JSON.stringify(current) === JSON.stringify(old) && current.every(w => w.npc_mul === 1),
+      'e large legacy above ceiling, zero new ratio: all15 equal pinned220b06fe d' + d);
+  }
+  check(TB.mulFor(TB.newTarget(4, 1, 2000, 1, { d4_depth_ratio_start: 1 }), 1000) === 2,
+    'e only newTarget above ceiling produces newTarget/ceiling');
+  await TUNE.reload({ query: async () => ({ rows: [] }) });
+  roster(true);
   for (const d of [4, 5]) {
     await fresh(d); seed(d, 15);
     const current = await ask('NinjaFightInfo');
@@ -208,9 +221,14 @@ function clientChecks() {
       const old = lineups(baseline.NinjaFightInfo([])), current = lineups(await ask('NinjaFightInfo'));
       if (d <= 3) {
         check(JSON.stringify(current) === JSON.stringify(old), 'b ' + (strong ? 'strong' : 'weak') + ' roster d' + d + ': all15 wave lineups equal pinned220b06fe');
+      } else if (d === 4) {
+        // J235: sàn d4 (+d4_lv 40) lớn hơn sàn d5 (+d5_lv 10) nên bị kẹp theo d5 ⇒ không còn so với pinned d4 cũ.
+        // Luật mới: Địa Ngục không khó hơn Ác Mộng cùng đợt, nên d4 ≤ d5 ở mọi đợt (kể cả dàn yếu).
+        await fresh(5); seed(5, 15); const d5cur = lineups(await ask('NinjaFightInfo'));
+        check(current.every((w, i) => w.npc_lv <= d5cur[i].npc_lv && w.npc_quality <= d5cur[i].npc_quality && w.npc_mul <= d5cur[i].npc_mul + 1e-9),
+          'J235 weak roster d4: all15 (lv,quality,npc_mul) <= d5 (replaces old +d4_lv floor expectation)');
       } else {
-        // The authorized floor is >= master. Legacy d5 target can itself exceed the NPC ceiling,
-        // so a weak roster can correctly receive mul>1 even with unchanged level/quality.
+        // The floor is the actual capped master lineup; only new depth target may add a multiplier.
         const power = (w) => w.npc.split(',').reduce((sum, id) => sum + S.heroPower(S.npcHeroQ(Number(id), w.npc_lv, w.npc_quality)), 0) * w.npc_mul;
         check(current.every((w, i) => w.npc === old[i].npc && w.npc_lv >= old[i].npc_lv &&
           w.npc_quality >= old[i].npc_quality && power(w) >= power(old[i])),
@@ -218,6 +236,14 @@ function clientChecks() {
       }
     }
   }
+  // J235: Địa Ngục (d4) không bao giờ khó hơn Ác Mộng (d5) cùng đợt — dàn rất mạnh (legacy d4 > trần d5).
+  roster(true);
+  await fresh(4); seed(4, 15); const j235d4 = lineups(await ask('NinjaFightInfo'));
+  await fresh(5); seed(5, 15); const j235d5 = lineups(await ask('NinjaFightInfo'));
+  check(j235d4.every((w, i) => w.npc_lv <= j235d5[i].npc_lv && w.npc_quality <= j235d5[i].npc_quality && w.npc_mul <= j235d5[i].npc_mul + 1e-9),
+    'J235 strong roster: d4 (lv,quality,npc_mul) <= d5 at every wave 1..15');
+  const j235Pow = (w) => w.npc.split(',').reduce((sum, id) => sum + S.heroPower(S.npcHeroQ(Number(id), w.npc_lv, w.npc_quality)), 0) * w.npc_mul;
+  check(j235d4.every((w, i) => j235Pow(w) <= j235Pow(j235d5[i]) * (1 + 1e-9)), 'J235 strong roster: d4 scaled team power <= d5 at every wave');
   roster(false);
   for (const args of [[5, 14, 0, 1.08], [5, 7, 0, 0.92], [5, 11, 0, 1],
     [4, 15, 0, 1.08], [4, 15, 1, 1], [4, 10, 0, 0.92]]) await runCase(...args);
@@ -228,6 +254,22 @@ function clientChecks() {
     !(S.misc.ninja.depth_run && S.misc.ninja.depth_run.fights), 'c sweep reaches15 without recording real fights');
   await reset(4);
   check(k(4) === 1.4 && k(5) === 1.7 && !S.misc.ninja.depth_run, 'c sweep with no fights leaves both k unchanged on reset');
+
+  for (const wins of [0, 3]) {
+    await fresh(4, { k4: 1.4, k5: 1.7 });
+    await fight(false);
+    for (let i = 0; i < wins; i++) await fight(true);
+    S.items[40010] = 5;
+    await ask('SweepNinja');
+    check(S.misc.ninja.depth_run.swept === true, 'c manual then sweep marks swept, wins=' + wins);
+    await reset(4);
+    check(k(4) === 1.4 && k(5) === 1.7, 'c manual then sweep preserves k, wins=' + wins);
+  }
+  // Negative control: same manual partial run without sweep must still lower k.
+  await fresh(4, { k4: 1.4, k5: 1.7 });
+  await fight(true);
+  await reset(4);
+  check(near(k(4), 1.4 * (1 - TB.DEFAULTS.k_down)), 'c unswept partial run still settles k');
 
   await fresh(5, { k4: 1.4, k5: 1.7 }); seed(5, 15);
   S.misc.ninja.waves.forEach((w) => { w.is_win = 1; });
