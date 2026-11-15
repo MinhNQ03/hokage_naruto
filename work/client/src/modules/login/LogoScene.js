@@ -24,6 +24,7 @@ var LogoLayer = cc.Layer.extend({
         cc.spriteFrameCache.addSpriteFrames(res.Ui_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Hero_head_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Hero_head_kinshiki_plist);
+        cc.spriteFrameCache.addSpriteFrames(res.Skill_ex_kinshiki_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Item_plist);
         try {
             if (res.Custom_frame_plist) {
