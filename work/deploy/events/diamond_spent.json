@@ -1,7 +1,8 @@
 {
- "_doc": "Diamond Spent (người dùng 12/11). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306.",
+ "_doc": "Diamond Spent (người dùng 12/11). id tra decoded/res_vn/res/ConfigData.json + language/vn.json (12/11): Huân Chương 10050, Kẹo 10210, Tem 10230, Xương Thần 60040, Bí đỏ 10140, Búp bê 10220, Động Lực 10020, Xương Thú Lớn 60030, Chìa khóa vàng 10430 (người dùng chọn); TRANG BỊ type 2 (bảng equip): Bí Kíp Ninja 30105, Thâm Ý Nhẫn Thuật 30104, Lục Ngọc lv6 40106, Huyết Thạch lv6 40206, Lam Ngọc lv6 40306. J252 (15/11): thêm mốc 300.000 KC (30 Chìa khóa vàng + 5 bộ ngọc lv6); mode append, id tường minh 1060101..1060110 (không lệch mốc cũ trên VPS; chìa = KC/10.000, bộ ngọc = KC/50.000-1 từ 100k).",
  "kind": 1060,
  "base_id": 1060101,
+ "mode": "append",
  "types": 5,
  "cond_fmt": "{v}",
  "label_fmt": "Tích lũy tiêu {vf} KC",
@@ -9,6 +10,7 @@
  "content_note": "Tiêu kim cương tích luỹ trong thời gian sự kiện. Mỗi mốc nhận một lần.",
  "tiers": [
   {
+   "id": 1060101,
    "value": 2000,
    "rewards": [
     {
@@ -31,6 +33,7 @@
    ]
   },
   {
+   "id": 1060102,
    "value": 6000,
    "rewards": [
     {
@@ -53,6 +56,7 @@
    ]
   },
   {
+   "id": 1060103,
    "value": 12000,
    "rewards": [
     {
@@ -75,6 +79,7 @@
    ]
   },
   {
+   "id": 1060104,
    "value": 20000,
    "rewards": [
     {
@@ -101,6 +106,7 @@
    ]
   },
   {
+   "id": 1060105,
    "value": 30000,
    "rewards": [
     {
@@ -127,6 +133,7 @@
    ]
   },
   {
+   "id": 1060106,
    "value": 50000,
    "rewards": [
     {
@@ -153,6 +160,7 @@
    ]
   },
   {
+   "id": 1060107,
    "value": 100000,
    "rewards": [
     {
@@ -177,6 +185,7 @@
    ]
   },
   {
+   "id": 1060108,
    "value": 150000,
    "rewards": [
     {
@@ -201,6 +210,7 @@
    ]
   },
   {
+   "id": 1060109,
    "value": 200000,
    "rewards": [
     {
@@ -221,6 +231,31 @@
      "type": 2,
      "item_id": 40306,
      "amount": 3
+    }
+   ]
+  },
+  {
+   "id": 1060110,
+   "value": 300000,
+   "rewards": [
+    {
+     "item_id": 10430,
+     "amount": 30
+    },
+    {
+     "type": 2,
+     "item_id": 40106,
+     "amount": 5
+    },
+    {
+     "type": 2,
+     "item_id": 40206,
+     "amount": 5
+    },
+    {
+     "type": 2,
+     "item_id": 40306,
+     "amount": 5
     }
    ]
   }
