@@ -46,7 +46,7 @@ for try in 1 2 3 4; do
   [ -e "$clone/.dsh_stop" ] && { echo "$label: stop_job đã dừng — không chạy lại"; exit 8; }
   err=$(tail -c 400 "$clone/work/tools/reports/dsh/$label.err" 2>/dev/null)
   grep -qE "VƯỢT NGÂN SÁCH|KHÔNG TIẾN TRIỂN|KHÔNG DÙNG MCP" "$clone/work/tools/reports/dsh/$label.err" 2>/dev/null && { echo "$label DỪNG: vượt ngân sách token (không chạy lại)"; exit 9; }
-  echo "$err" | grep -qE "Internal Server Error|STREAM_CLOSED|ETIMEDOUT|ECONNRESET|503|502" || { echo "$label xong (lần $try)"; exit 0; }
+  echo "$err" | grep -qE "Internal Server Error|STREAM_CLOSED|ETIMEDOUT|ECONNRESET|503|502|stream disconnected|PI_AI_ERROR|stream error" || { echo "$label xong (lần $try)"; exit 0; }
   echo "$(date +%T) $label chết vì lỗi API, chạy lại"
 done
 echo "$label: API lỗi quá 4 lần"; exit 1

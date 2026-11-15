@@ -30,6 +30,8 @@ if [ "$prov" = auto ]; then prov=deepseek; [ -s "$HOME/.dsh/xingchi.env" ] && pr
 if [ "$prov" = xingchi ]; then
   XINGCHI_API_KEY=$(tr -d ' \r\n' < "$HOME/.dsh/xingchi.env"); export XINGCHI_API_KEY
   case "${DSH_MODEL:-}" in gpt-*) ;; *) DSH_MODEL=gpt-6.1-sol ;; esac
+  # 15/11 (người dùng: GPT chậm): mặc định effort THẤP cho GPT — "high" làm mỗi bước ~45 s. Việc khó đặt DSH_EFFORT=high rõ ràng.
+  [ -z "${DSH_EFFORT:-}" ] && DSH_EFFORT=low
   [ "${DSH_EFFORT:-high}" = medium ] && DSH_EFFORT=low
   cat > "$DSH_HOME/settings.yaml" <<YAML
 llm-pi-ai:
