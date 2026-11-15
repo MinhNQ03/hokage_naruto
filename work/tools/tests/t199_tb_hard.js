@@ -21,7 +21,8 @@ const CONF = require("../../decoded/res_vn/res/ConfigData.json");
 const GH = require("../../server/golden_hour");
 
 let fails = 0;
-const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
+let MUTE = false;
+const check = (ok, msg) => { if (MUTE) return; console.log((ok ? "PASS  " : "FAIL  ") + msg); if (!ok) fails++; };
 const APPLE = 10040;
 const APPLE_BOX = 990001;
 
@@ -33,6 +34,7 @@ const APPLE_BOX = 990001;
   GH.bonusDrops = () => [[]];
 
   const TUNE = require("../../server/tunables");
+  TUNE.DEFS["ninja_hard.d5_lv_step"].def = 0;   // 15/11: test này kiểm mô hình mốc-lực-chiến CŨ; cấp tịnh tiến có test riêng (t_d5_lv_step)
   // reload() với bảng rỗng ⇒ mọi khoá về ĐÚNG default trong code (schema này có thể còn dòng cũ).
   await TUNE.reload({ query: async () => ({ rows: [] }) });
 
@@ -265,6 +267,21 @@ const APPLE_BOX = 990001;
   const n = got.reduce((s, x) => s + (Number(x.amount) || 1), 0);
   check(!box.error && n === 1, "D: d3 đợt 5 rơi đúng 1 Mật Quyển 10040 (nhận " + n + ")");
   check(got.every((x) => Number(x.box_id) === APPLE_BOX), "D: Mật Quyển d3 vẫn ở ô riêng box 990001");
+
+  // F (15/11, người dùng: "ác mộng cấp phải tăng tịnh tiến như tháp"): d5_lv_step > 0 ⇒ cấp địch đợt w = team_lv + 10 + bước×(w-1).
+  {
+    TUNE.DEFS["ninja_hard.d5_lv_step"].def = 5;
+    await TUNE.reload({ query: async () => ({ rows: [] }) });
+    buildProfile(53, 14, false);
+    MUTE = true;   // lineup() tự chạy các phép kiểm mô hình cũ (trần cấp 63) — không áp cho mô hình mới
+    const lvs = [1, 2, 5, 10, 15].map((w) => lineup(5, w).lv);
+    const want = [1, 2, 5, 10, 15].map((w) => Math.min(270, 53 + 10 + 5 * (w - 1)));
+    MUTE = false;
+    check(JSON.stringify(lvs) === JSON.stringify(want), "F d5 cấp địch tăng tịnh tiến theo đợt " + JSON.stringify(lvs) + " == " + JSON.stringify(want));
+    const d4 = [1, 15].map((w) => lineup(4, w).lv);
+    MUTE = false;
+    check(d4[0] <= 63 && d4[1] <= 63, "F d4 vẫn kẹp ≤ team_lv+10 (" + JSON.stringify(d4) + ")");
+  }
 
   console.log("\nBẢNG ĐO (P = lực chiến 5 ninja mạnh nhất):");
   for (const line of TBL) console.log("  " + line);

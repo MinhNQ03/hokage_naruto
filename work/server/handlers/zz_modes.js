@@ -329,9 +329,13 @@ const npcLineup = (wave, difficult) => {
     const target = TB.newTarget(d, wave, power.depth, hard["k" + d], power.cfg);
     // J238: cả sàn và tìm kiếm đều nằm trong trần phẩm/cấp; boss vẫn dùng dải phẩm chung của 5 con.
     const qCap = Math.max(lowQ, Math.min(topQ, myQ + power.cfg.q_over_max));
-    const lvCap = Math.max(1, Math.min(NINJA_LV_MAX, teamLv + power.cfg.lv_over_max));
+    // 15/11 (người dùng): Ác Mộng tăng CẤP tịnh tiến từng đợt như tháp — trước đây mọi đợt kẹp ở team_lv+10
+    // (63) nên chỉ hệ số ẩn tăng, cấp hiển thị đứng yên và đánh vẫn dễ. d5: trần cấp đợt w = team_lv +
+    // lv_over_max + d5_lv_step×(w-1) và sàn cấp = chính trần đó (cấp luôn leo đều); d4 giữ nguyên.
+    const lvStep = d === 5 ? Math.max(0, Number(TUNE.get("ninja_hard.d5_lv_step")) || 0) : 0;
+    const lvCap = Math.max(1, Math.min(NINJA_LV_MAX, teamLv + power.cfg.lv_over_max + lvStep * (Math.min(MAX_WAVE, Math.max(1, Number(wave) || 1)) - 1)));
     floorQ = Math.min(floorQ, qCap);
-    floorLv = Math.min(floorLv, lvCap);
+    floorLv = lvStep > 0 ? lvCap : Math.min(floorLv, lvCap);
     const picked = pickNpcLevel(heroes, Math.max(legacy, target), floorLv, floorQ, qCap, lvCap);
     lv = picked.lv;
     quality = picked.q;

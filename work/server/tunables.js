@@ -186,6 +186,7 @@ const DEFS = {
     src: "zz_modes.js ninjaD5Target (MAX_WAVE=15); docs/game_spec/tranh_ba.md §J201", warn: "",
   },
   // J238 — người dùng 15/11: trần phẩm/cấp riêng cho d4/d5.
+  "ninja_hard.d5_lv_step": { def: 5, min: 0, max: 30, unit: "cấp/đợt", desc: "Ác Mộng: cấp địch tăng thêm mỗi đợt (đợt w = cấp đội + lv_over_max + bước×(w-1), tối đa 270). 0 = tắt, cấp đứng yên như cũ.", src: "zz_modes.npcLineup; người dùng 15/11 (cấp tịnh tiến như tháp)", warn: "" },
   "ninja_hard.q_over_max": { def: 2, min: 0, max: 10, unit: "bậc phẩm", desc: "Phẩm địch d4/d5 tối đa hơn phẩm ninja cao nhất của người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Vẫn kẹp trong dải phẩm chung của đội địch." },
   "ninja_hard.lv_over_max": { def: 10, min: 0, max: 300, unit: "cấp", desc: "Cấp địch d4/d5 tối đa hơn cấp đội người chơi.", src: "zz_modes.npcLineup; người dùng 15/11; docs/game_spec/tranh_ba.md §J238", warn: "Giữ trần cấp ninja toàn cục." },
   // J234b — luật người dùng chốt 15/11: độ sâu dàn + tự cân từng lượt.
