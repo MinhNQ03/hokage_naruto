@@ -16,7 +16,7 @@ const expected = {
   30171: { var_1_type: 1, var_1_base: 1.8, var_2_effect: 65, time: 3000 },
   30172: { var_1_base: 95, var_2_base: 500 },
   30173: { var_1_base: 1.6, var_2_base: -0.15, lauch_num: 5 },
-  30174: { var_1_base: 3, lauch_num: 2, var_2_effect: 5, time: 5000 },
+  30174: { var_1_base: 3.1, var_3_effect: 0, lauch_num: 2, var_2_effect: 5, time: 5000 },
   30175: { var_1_base: 1.8, var_2_base: 1.8, var_3_base: -0.6 },
   30341: { var_1_base: 1.6, var_3_effect: 39 },
   30342: { var_1_effect: 12, var_2_base: 500, time: 15000 },
@@ -25,7 +25,7 @@ const expected = {
   30481: { var_1_base: 1.8, var_2_effect: 5, time: 2000 },
   30482: { var_1_base: 1.4, var_3_base: -1500, time: 10000 },
   30483: { var_1_base: 1.6, time: 10000 },
-  30484: { var_1_rat: 0.55, var_2_base: 3 }, 30485: { var_1_base: 3 },
+  30484: { var_1_rat: 0.55, var_2_base: 3 }, 30485: { var_1_base: 3.05, var_1_inc: 0.05 },
   20072: { var_2_effect: 5, time: 3000 }, 30072: { var_2_effect: 5, time: 4000 },
 };
 for (const [id, fields] of Object.entries(expected)) {
