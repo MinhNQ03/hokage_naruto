@@ -1091,14 +1091,19 @@ var Player = cc.Class.extend({
 
     // 更新忍者道具
     updateNinjaTool:function(data) {
-        for(var i in this.ninjaTools) {
+        var found = false;
+        // Duyệt ngược theo chỉ số số: xoá tool hết số lượng (và bản trùng id) an toàn.
+        for(var i = this.ninjaTools.length - 1; i >= 0; i--) {
             if(this.ninjaTools[i].id == data.ninja_tool_id) {
-                this.ninjaTools[i].amount = data.amount;
-                if(data.amount <= 0)
+                if(data.amount <= 0 || found) {
                     this.ninjaTools.splice(i, 1);
-                return ;
+                } else {
+                    this.ninjaTools[i].amount = data.amount;
+                }
+                found = true;
             }
         }
+        if(found) return;
         if(!Config.ninja_tool[data.ninja_tool_id] || data.amount <= 0) {return}
         var ninjaTool = new NinjaTool(Config.ninja_tool[data.ninja_tool_id]);
         ninjaTool.amount = data.amount;

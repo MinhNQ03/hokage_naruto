@@ -168,11 +168,32 @@ var PartnerNinjaTool = BaseLayer.extend({
         this.refreshScollView()
     },
 
+    // Danh sách còn số lượng (>0): ô hết số lượng không được hiện (T263).
+    _toolList: function()
+    {
+        var all = gamePlayer.getNinjiaTools(), out = [];
+        for(var i = 0; i < all.length; i++)
+        {
+            if(all[i] && all[i].amount > 0 && all[i].equipData) out.push(all[i]);
+        }
+        return out;
+    },
+
     refreshScollView: function()
     {
-        var data = gamePlayer.getNinjiaTools();
+        var data = this._toolList();
         var count = data.length; 
+        // Giữ lựa chọn cũ nếu tool đó còn số lượng; hết thì chọn lại tool đầu danh sách.
+        var selIdx = 0;
+        if(this._selcetGem)
+        {
+            for(var k = 0; k < count; k++)
+            {
+                if(data[k].id == this._selcetGem.id) { selIdx = k; break; }
+            }
+        }
         this._scrollView.removeAllChildren();
+        this.select_img = null;
         var clum = 5
         var all_itemH = (this._itemH + this._gap) * Math.ceil(count/clum) + 20;
         if(all_itemH < this._scroll_H)
@@ -194,9 +215,9 @@ var PartnerNinjaTool = BaseLayer.extend({
 
             NumUnit.initLabelBlack(tactic.width - 10, 5, tactic, 22, gem.amount, null, null, null, null, 1, 0);
 
-            if(i == 0)
+            if(i == selIdx)
             {
-                this.select_img = NumUnit.initImage(55, tactic.y -16,  resPlist.gem_choose, this._scrollView, 1);
+                this.select_img = NumUnit.initImage((i%clum) * 72 + 55, tactic.y -16,  resPlist.gem_choose, this._scrollView, 1);
                 this.select_img.scale = 0.8
                 this.refreshLeftBorad(gem)
             }
@@ -241,9 +262,12 @@ var PartnerNinjaTool = BaseLayer.extend({
         tactic.scale = 0.6
 
         NumUnit.initLabel(140, 480, this.ninjaInfoLayer, 26, data.equipData.name,  cc.color(255, 255, 255, 255), null, 0, 0, 0);
-        var txt_intro = NumUnit.initLabel(30, 435, this.ninjaInfoLayer, 22, data.equipData.intro,  gameColor.gold, null, 330, 0, 0, 1);
+        // intro/intro2 = "0" (Tinh hoa không có mô tả) thì để trống, không hiện "0 0".
+        var introStr = (String(data.equipData.intro) == "0") ? "" : data.equipData.intro;
+        var intro2Str = (String(data.equipData.intro2) == "0") ? "" : data.equipData.intro2;
+        var txt_intro = NumUnit.initLabel(30, 435, this.ninjaInfoLayer, 22, introStr,  gameColor.gold, null, 330, 0, 0, 1);
 
-        var txt_intro2 = NumUnit.initLabel(30, txt_intro.y - txt_intro.getContentSize().height, this.ninjaInfoLayer, 24, data.equipData.intro2, cc.color(255, 255, 255, 255), null, 315, 0, 0, 1);
+        var txt_intro2 = NumUnit.initLabel(30, txt_intro.y - txt_intro.getContentSize().height, this.ninjaInfoLayer, 24, intro2Str, cc.color(255, 255, 255, 255), null, 315, 0, 0, 1);
 
         var upgrde = NumUnit.initButtonUI(resPlist.btn_yijian_2, resPlist.btn_yijian_1, this.onUpdateGrade, this);
         upgrde.setPosition(280, 300);
@@ -455,6 +479,18 @@ var PartnerNinjaTool = BaseLayer.extend({
             var errorCode = pkgReader.getPkgError(data);
             if (errorCode) {
                 return;
+            }
+            // Reply kèm số lượng mới (mới + cái được tháo về túi): áp chắc chắn, không phụ thuộc thứ tự gói.
+            if (data.data && data.data.ninja_tool) {
+                var nt = data.data.ninja_tool;
+                if (nt.length === undefined) nt = [nt];
+                for (var n = 0; n < nt.length; n++) gamePlayer.updateNinjaTool(nt[n]);
+            }
+            for (var i = 0; i < gamePlayer.getHeros.length; i++) {
+                if (gamePlayer.getHeros[i].id == this._hero.config.id) {
+                    this._hero = gamePlayer.getHeros[i].getUnzipObj();
+                    break;
+                }
             }
             if (this._hero.link)
                 this._hero = this._hero.link.getUnzipObj();

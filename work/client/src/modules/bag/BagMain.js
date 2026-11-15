@@ -385,7 +385,7 @@ var BagMainLayer = BaseLayer.extend({
             }
         }
         // 碎片合成装备（当前背包没有该装备时）
-        if (isNewEquip)
+        if (isNewEquip && Config.equip[data.equip.equip_id] && data.equip.amount > 0)
         {
             var equip = new Equip(Config.equip[data.equip.equip_id]);
             equip.bag_type = ITEMTYPE_EQUIP;

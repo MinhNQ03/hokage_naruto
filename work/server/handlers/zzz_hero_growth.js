@@ -93,7 +93,10 @@ module.exports = {
     S.pushHero(h.hero_id); // gói Hero TRƯỚC NinjaTool: client dựng hiệu ứng cuộn từ ô mới
     S.addTool(toolId, -1);
     if (old) S.addTool(old, 1); // tháo cái đang mặc về túi
-    return {};
+    // Reply kèm số lượng cuối (như UnWear): client áp chắc chắn dù gói NinjaTool đến sớm/muộn (T263).
+    const nt = [{ ninja_tool_id: toolId, amount: S.tools[toolId] || 0 }];
+    if (old && old !== toolId) nt.push({ ninja_tool_id: old, amount: S.tools[old] || 0 });
+    return { ninja_tool: nt };
   },
 
   UnWearNinjaTool: (params = []) => {

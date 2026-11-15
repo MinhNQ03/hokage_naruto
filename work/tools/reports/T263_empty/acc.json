@@ -1,0 +1,27 @@
+{
+  "slot": 63,
+  "server": 3,
+  "user": "click63_1794762707473",
+  "pass": "pw1794762707473",
+  "account_id": 2,
+  "session": "f06eac78df56f759649c5fc1ad95536cc54484ab065b58eb",
+  "character_id": 2,
+  "name": "Thử 63 2",
+  "guide": 999,
+  "level": 60,
+  "gold": 1000000,
+  "stone": 10000,
+  "sp": 60,
+  "vip": 3,
+  "items": [
+    {
+      "kind": "tool",
+      "id": 150008,
+      "count": 1
+    }
+  ],
+  "arena": null,
+  "mines": null,
+  "mineCap": null,
+  "admin_id": 1
+}

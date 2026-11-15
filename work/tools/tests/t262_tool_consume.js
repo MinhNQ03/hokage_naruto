@@ -43,6 +43,8 @@ const total = (m) => Object.values(m).reduce((a, b) => a + b, 0);
     await A.ask("WearNinjaTool", [hid, 1, ESS]);
     const wp = A.packets.slice(n0).map((x) => x.func_name + (x.func_name === "NinjaTool" ? ":" + x.data.ninja_tool.ninja_tool_id + "=" + x.data.ninja_tool.amount : ""));
     check("Wear đẩy NinjaTool amount mới (Hero trước, NinjaTool sau, reply cuối)", wp.indexOf("NinjaTool:150007=4") > wp.indexOf("Hero") && wp.indexOf("Hero") >= 0 && wp[wp.length - 1] === "WearNinjaTool", JSON.stringify(wp));
+    const wr = A.packets[A.packets.length - 1];
+    check("Wear reply kèm ninja_tool amount cuối (T263)", wr && wr.func_name === "WearNinjaTool" && wr.data && wr.data.ninja_tool && wr.data.ninja_tool[0] && wr.data.ninja_tool[0].ninja_tool_id === ESS && wr.data.ninja_tool[0].amount === 4, JSON.stringify(wr && wr.data));
     let b1 = await bagTools(A); let e1 = await eq();
     check("Wear: túi -1, ô1=ESS", b1[ESS] === 4 && e1[0] === ESS, JSON.stringify([b1[ESS], e1]));
     // thay bằng ESS4 → trả ESS về
