@@ -159,7 +159,8 @@ function allMines(exceptPid) {
   const out = [];
   for (const [pid, list] of Object.entries(store.mines)) {
     if (Number(pid) === Number(exceptPid)) continue;
-    for (const t of list) if (!t.has_pick) out.push(Object.assign({}, t));
+    // 15/11: cứ điểm GHI player_id = chính mình (bản sao/khoá sổ lệch) cũng bị loại — không bao giờ tìm ra mỏ chính của mình.
+    for (const t of list) if (!t.has_pick && !(exceptPid && Number(t.player_id) === Number(exceptPid))) out.push(Object.assign({}, t));
   }
   return out;
 }

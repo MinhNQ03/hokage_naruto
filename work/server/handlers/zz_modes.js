@@ -714,7 +714,22 @@ function botTreasure(src, k) {
   return b;
 }
 // Cứ điểm ĐỊCH mà nhân vật vừa tìm được (client giữ đúng một trang địch: MineralView.js:249-315).
+// 15/11 (người dùng): tìm cứ điểm KHÔNG BAO GIỜ ra cứ điểm chính của chính mình (client coi player_id == id mình
+// là mỏ của mình: hiện nút "Chỉnh" thay vì "Cướp"). Được ra: bóng (player_id âm), NPC, mỏ chính + bóng của người khác.
+const isOwnTreasure = (t) => {
+  if (!t) return false;
+  const me = Number(S.currentPlayerId()) || 0;
+  if (me && Number(t.player_id) === me) return true;
+  return treasures().some((x) => Number(x.id) === Number(t.id));
+};
 function searchTarget(seq) {
+  for (let i = 0; i < 12; i += 1) {
+    const t = searchTargetRaw(Number(seq) + i * 997);
+    if (!isOwnTreasure(t)) return t;
+  }
+  return npcTreasure();
+}
+function searchTargetRaw(seq) {
   // T64: sổ mỏ chung (pending_edits) của MỌI nhân vật đang khai thác — online lẫn offline.
   const pool = require("../pending_edits").allMines(S.currentPlayerId());
   if (!pool.length) return npcTreasure();
@@ -1051,7 +1066,7 @@ module.exports = {
     const t = treasures().find((x) => x.id === id);
     if (t) return { treasure: treasureView(t) };
     const found = MINERAL.bag().searched;
-    if (found && Number(found.id) === id) return { treasure: found };
+    if (found && Number(found.id) === id && !isOwnTreasure(found)) return { treasure: found };
     return E.mineralMissing();
   },
   // Thu hoạch: trả ĐÚNG số client đang hiển thị trên trang cứ điểm (MineralItemRender.js:427-470,
@@ -1111,7 +1126,7 @@ module.exports = {
     const mine = MINERAL.bag();
     const target = mine.searched;
     const wanted = Number(params[1]);
-    if (!target || (wanted && Number(target.id) !== wanted)) return E.mineralMissing();
+    if (!target || (wanted && Number(target.id) !== wanted) || isOwnTreasure(target)) return E.mineralMissing();
     // Lính của bang thuê cho lượt cướp này (#135): `[player_id, treasure_id, "heroIds", hire_key]`
     // (MineralTeamSet.js:743). Cùng luật với BeforeNinjaFight: trả vàng cho chủ lính (cost_gold) —
     // MineralMercenaryItemRender.js:106 chặn khi thiếu vàng nên server phải trừ thật.
