@@ -59,16 +59,82 @@ function currentBlock(txt, file) {
   return txt.slice(i, j + END.length);
 }
 
+// J239: dựng hàng từ config gốc đã giải mã; chỉ đọc ConfigData qua python3 -I.
+function importKinshiki(patch, sourceDir) {
+  const result = require('child_process').execFileSync('python3', ['-I', '-c', String.raw`
+import json,sys
+from pathlib import Path
+src=json.load(open(Path(sys.argv[1])/'ConfigData_en_1.0.3.74.json'))
+old=json.load(open(Path(sys.argv[2])/'decoded/res_vn/res/ConfigData.json'))
+skills={11070,15319,*range(21071,21076),*range(31071,31076),40811,40812,40941,40942,41071,41072,60991}
+select={
+ 'hero':lambda r:r['id'] in {11070,15319},
+ 'skill':lambda r:r['id'] in skills,
+ 'skill_effect':lambda r:r['id'] in skills,
+ 'buff_effect':lambda r:r['skill_id'] in skills,
+ 'hero_quality':lambda r:r['hero_id'] in {11070,15319},
+ 'item':lambda r:r['id'] in {21070,91070,91071},
+ 'player_head':lambda r:r['hero_id']==11070,
+ 'task':lambda r:r['id']==17191,
+ 'chapter_npc':lambda r:r['chapter_id']==77211,
+ 'box_drop':lambda r:126099<=r['id']<=126116,
+ 'box':lambda r:r['id']==81156,
+ 'goods2':lambda r:r['id']==21001,
+}
+keys={'hero_quality':['hero_id','quality'],'player_head':['itme_id'],'skill_effect':['id','index'],'goods2':['id','buy_count'],'global_var':['k'],'chapter_npc':['chapter_id','difficult','wave','hero_id']}
+add={}
+for table,pred in select.items():
+ ks=keys.get(table,['id'])
+ known={tuple(r[k] for k in ks) for r in old.get(table,[])}
+ add[table]=[r for r in src[table] if pred(r) and tuple(r[k] for k in ks) not in known]
+updates={'global_var':[{'key':{'k':r['k']},'values':{'v_string':r['v_string']}} for r in src['global_var'] if r['k'] in {'HERO_LIMIT_6','HERO_LIMIT_OTHER'}]}
+print(json.dumps({'add':add,'keys':keys,'updates':updates},ensure_ascii=False))
+`, sourceDir, ROOT], { encoding: 'utf8' });
+  const data = JSON.parse(result);
+  const viArg = process.argv.indexOf('--kinshiki-vi');
+  const viPath = viArg >= 0 ? process.argv[viArg + 1] : path.join(ROOT, 'server/data/kinshiki_vi.json');
+  const vi = fs.existsSync(viPath) ? JSON.parse(fs.readFileSync(viPath, 'utf8')) : {};
+  // Bản dịch J240 chỉ ghi đè ba trường văn bản tại MỘT nơi, không thay số liệu gốc.
+  function translated(table, row) {
+    const entry = (vi[table] || {})[row.id];
+    if (entry) for (const field of ['name', 'intro', 'intro2']) {
+      if (typeof entry[field] === 'string') row[field] = entry[field];
+    }
+    return row;
+  }
+  patch.row_keys = Object.assign(patch.row_keys || {}, data.keys);
+  patch.rows_add = patch.rows_add || {};
+  for (const table of Object.keys(data.add)) {
+    const ks = data.keys[table] || ['id'];
+    const key = row => ks.map(k => String(row[k])).join(':');
+    const incoming = data.add[table].map(row => translated(table, row));
+    const ids = new Set(incoming.map(key));
+    patch.rows_add[table] = (patch.rows_add[table] || []).filter(row => !ids.has(key(row))).concat(incoming);
+  }
+  patch.rows_update = Object.assign(patch.rows_update || {}, data.updates);
+  fs.writeFileSync(PATCH_FILE, JSON.stringify(patch, null, 2) + '\n');
+  console.log('J239 rows: ' + Object.keys(data.add).map(t => t + '=' + data.add[t].length).join(', ') + '; vi=' + fs.existsSync(viPath));
+}
+
 function main() {
   const check = process.argv.indexOf('--check') >= 0;
   const patch = JSON.parse(fs.readFileSync(PATCH_FILE, 'utf8'));
+  const kinshiki = process.argv.indexOf('--kinshiki');
+  if (kinshiki >= 0) {
+    if (check || !process.argv[kinshiki + 1]) throw new Error('--kinshiki cần thư mục nguồn, không cùng --check');
+    importKinshiki(patch, process.argv[kinshiki + 1]);
+  }
   validatePatch(patch);
   const want = expectedBlock(patch);
+  const clientSource = fs.readFileSync(TARGETS[0], 'utf8');
+  const applySource = clientSource.slice(clientSource.indexOf('function applyBalancePatch'), clientSource.indexOf('var Config = {'));
   let bad = 0;
   for (const file of TARGETS) {
-    const txt = fs.readFileSync(file, 'utf8');
+    let txt = fs.readFileSync(file, 'utf8');
     const have = currentBlock(txt, file);
-    if (have === want) {
+    const start = txt.indexOf('function applyBalancePatch'), end = txt.indexOf('var Config = {');
+    const sameApply = start >= 0 && end > start && txt.slice(start, end) === applySource;
+    if (have === want && sameApply) {
       console.log('OK   ' + path.relative(ROOT, file));
       continue;
     }
@@ -77,6 +143,8 @@ function main() {
       bad++;
       continue;
     }
+    if (start < 0 || end <= start) throw new Error(file + ': thiếu hàm applyBalancePatch');
+    txt = txt.slice(0, start) + applySource + txt.slice(end);
     fs.writeFileSync(file, txt.slice(0, txt.indexOf(BEGIN)) + want + txt.slice(txt.indexOf(END) + END.length));
     console.log('GHI  ' + path.relative(ROOT, file));
   }

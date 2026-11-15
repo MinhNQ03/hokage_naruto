@@ -55,21 +55,52 @@ function applyBalancePatch(alldata, patch) {
             if (Object.prototype.hasOwnProperty.call(patch.hero_quality_mul, id) && !seen[id]) skipped.push("hero_quality " + id);
         }
     }
-    // rows_add: THÊM hàng vào bảng (ConfigData.json không đi qua cập nhật nóng — J169 shop 55 + box_drop
-    // 75627). Id đã có trong config ⇒ bỏ qua + cảnh báo 1 dòng, KHÔNG ghi đè hàng cũ.
+    // J239: khóa thật theo bảng; hero_quality/skill_effect có nhiều hàng cùng hero/skill.
+    var keyFields, j, parts;
+    function rowKey(value) {
+        if (!value || typeof value !== "object") return null;
+        parts = [];
+        for (j = 0; j < keyFields.length; j++) {
+            if (value[keyFields[j]] === undefined) return null;
+            parts.push(String(value[keyFields[j]]));
+        }
+        return parts.join(":");
+    }
     if (patch.rows_add) {
         for (k in patch.rows_add) {
             if (!Object.prototype.hasOwnProperty.call(patch.rows_add, k)) continue;
+            keyFields = (patch.row_keys && patch.row_keys[k]) || ["id"];
             rows = alldata[k] || (alldata[k] = []);
             byId = {};
-            for (i = 0; i < rows.length; i++) byId[String(rows[i].id)] = true;
+            for (i = 0; i < rows.length; i++) byId[rowKey(rows[i])] = true;
             add = patch.rows_add[k] || [];
             for (i = 0; i < add.length; i++) {
                 row = add[i];
-                if (!row || typeof row !== "object" || row.id === undefined) { skipped.push(k + " (thiếu id)"); continue; }
-                if (byId[String(row.id)]) { skipped.push(k + " " + row.id); continue; }
-                byId[String(row.id)] = true;
+                id = rowKey(row);
+                if (id === null) { skipped.push(k + " (thiếu khóa)"); continue; }
+                if (byId[id]) { skipped.push(k + " " + id); continue; }
+                byId[id] = true;
                 rows.push(row);
+            }
+        }
+    }
+    // Ghi đè có khóa tường minh, chỉ các trường được nêu (J239: thêm vào danh sách tháp gốc).
+    if (patch.rows_update) {
+        for (k in patch.rows_update) {
+            if (!Object.prototype.hasOwnProperty.call(patch.rows_update, k)) continue;
+            keyFields = (patch.row_keys && patch.row_keys[k]) || ["id"];
+            rows = alldata[k] || [];
+            byId = {};
+            for (i = 0; i < rows.length; i++) byId[rowKey(rows[i])] = rows[i];
+            add = patch.rows_update[k] || [];
+            for (i = 0; i < add.length; i++) {
+                id = rowKey(add[i].key);
+                row = byId[id];
+                if (!row) { skipped.push(k + " " + id); continue; }
+                over = add[i].values;
+                for (var field in over) {
+                    if (Object.prototype.hasOwnProperty.call(over, field)) row[field] = over[field];
+                }
             }
         }
     }
