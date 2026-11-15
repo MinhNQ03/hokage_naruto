@@ -52,7 +52,7 @@ const ARENA_LIMITED_MAIL_HOUR = 20;
 
 // ---------------------------------------------------------------------------------------------
 // BẢNG: lệnh -> bộ đếm phải tăng.
-//   daily    : task_type của ConfigData.daily_task (nhiệm vụ ngày — "Nhiệm vụ" ở menu thả xuống)
+//   daily    : task_type của ConfigData.daily_task (nhiệm vụ ngày — "Nhiệm vụ" ở menu thả xuống); số, hoặc hàm (params)=>số như activity
 //   activity : types của bảng sự kiện (hoạt động, hoat_dong.md mục 3; tiến độ do activity_store giữ)
 //   win      : chỉ tính khi params[1] = thắng
 //   fight    : độ khó lấy từ phiên trận vừa kết thúc (After*Fight không gửi kèm ải)
@@ -76,7 +76,8 @@ const TABLE = [
   { cmd: "Login", key: "Login", activity: { 7: 1 }, why: "đăng nhập tích luỹ (types 7) đếm mỗi ngày một lần", src: "hoat_dong.md mục 3 types 7" },
 
   // --- shop / rương ---
-  { cmd: "BuyBox", daily: { 2: 1 }, key: "BuyBox/open", why: "mở rương ở Shop Bí Kíp (type 2 = 宝箱)", src: "nhiem_vu_ngay.md bảng type 2" },
+  // Type 2 "Mua 5 bí kíp tại cửa hàng bí kíp": mỗi lượt quay tính 1, quay 10 tính 10 (cả Thiên Đường 1 và Động Lực 2).
+  { cmd: "BuyBox", daily: { 2: (p) => (Number((p || [])[1]) === 10 ? 10 : 1) }, key: "BuyBox/open", why: "mở rương ở Shop Bí Kíp (type 2 = 宝箱), quay 10 tính 10", src: "daily_task type 2 intro \"Mua 5 bí kíp\"; nhiem_vu_ngay.md bảng type 2" },
   // Rương 10 lần bằng kim cương = chiêu mộ ×10 (types 8); đánh 1 lượt thì không tính.
   { cmd: "BuyBox", when: (p) => Number((p || [])[0]) === 2 && Number((p || [])[1]) === 10, key: "BuyBox/ten", activity: { 8: 1 }, why: "chiêu mộ ×10 bằng kim cương", src: "hoat_dong.md mục 3 types 8" },
   // Dùng vật phẩm = tiêu hao vật phẩm (types 10), cộng theo SỐ LƯỢNG đã dùng.
@@ -274,7 +275,7 @@ function resolve(ctx = {}) {
     if (row.cmd !== ctx.cmd) continue;
     if (row.when && !row.when(params)) continue;
     if (row.win && !win) continue;
-    if (row.daily) for (const [t, n] of Object.entries(row.daily)) add(bumped.daily, t, n);
+    if (row.daily) for (const [t, n] of Object.entries(row.daily)) add(bumped.daily, t, typeof n === "function" ? n(params) : n);
     // Bộ đếm ngày KHÔNG phải task_type (Thí luyện Học viện — `school`), xem chú thích cuối TABLE.
     if (row.extraDaily) for (const [t, n] of Object.entries(row.extraDaily)) add(bumped.extra, t, n);
     if (row.activity) {

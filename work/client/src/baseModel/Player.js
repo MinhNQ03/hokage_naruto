@@ -674,7 +674,13 @@ var Player = cc.Class.extend({
             // 已有
             for(var i in this.getHeros) {
                 if(data.data["hero"].hero_id == this.getHeros[i].id) {
+                    // Chữ ký 6 ô cuộn trước/sau update: chỉ dựng lại hiệu ứng khi ô thực sự đổi
+                    var oldTools = this.getHeros[i].getNinjaTool(), oldSig = "", newSig = "", t;
+                    for (t = 1; t <= 6; t++) oldSig += (oldTools[t] ? oldTools[t].id : 0) + ",";
                     this.getHeros[i].update(data.data["hero"]);
+                    var newTools = this.getHeros[i].getNinjaTool();
+                    for (t = 1; t <= 6; t++) newSig += (newTools[t] ? newTools[t].id : 0) + ",";
+                    if (oldSig !== newSig) this.updatePlayerHeroTactics();
                     isMyHero = true;
                     if(data.data.hero.status >= 0)
                         this.getHeros[i].idle = data.data.hero.status;

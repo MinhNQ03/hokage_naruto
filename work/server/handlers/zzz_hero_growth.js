@@ -88,11 +88,11 @@ module.exports = {
     if (!toolCfg[toolId]) return E.itemMissing("Ninja tool");
     if (h["ninja_tool_" + slot] === toolId) return E.invalid("ninja tool này đã ở ô " + slot);
     if ((S.tools[toolId] || 0) <= 0) return E.noItem("ninja tool", 1);
-    S.addTool(toolId, -1);
     const old = h["ninja_tool_" + slot] || 0;
-    if (old) S.addTool(old, 1); // tháo cái đang mặc về túi
     h["ninja_tool_" + slot] = toolId;
-    S.pushHero(h.hero_id);
+    S.pushHero(h.hero_id); // gói Hero TRƯỚC NinjaTool: client dựng hiệu ứng cuộn từ ô mới
+    S.addTool(toolId, -1);
+    if (old) S.addTool(old, 1); // tháo cái đang mặc về túi
     return {};
   },
 
@@ -104,8 +104,8 @@ module.exports = {
     const toolId = h["ninja_tool_" + slot] || 0;
     if (!toolId) return E.invalid("ô " + slot + " không có ninja tool");
     h["ninja_tool_" + slot] = 0;
+    S.pushHero(h.hero_id); // gói Hero TRƯỚC NinjaTool (xem WearNinjaTool)
     S.addTool(toolId, 1);
-    S.pushHero(h.hero_id);
     return { ninja_tool: { ninja_tool_id: toolId, amount: S.tools[toolId] } };
   },
 
