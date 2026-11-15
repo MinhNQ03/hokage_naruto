@@ -17,6 +17,8 @@ var NEWUNITIDBEGIN = 100000000000;          //召唤或者复活增加的ID值
 var NEWUNITIHTZS = 20000000000;             //复活敌方需要额外增加的id;
 
 
+var J247_KILL_HP_RATIO = 0.15;  // J247: Bijudama+ kết liễu dưới 15% máu
+var J247_DEF_STACK_MAX = 10;   // J247: trần cộng dồn giảm thủ Hanzo (10 tầng x 5% = 50% thủ gốc)
 var BattleActionGenerater = cc.Class.extend({
 
     /**
@@ -591,6 +593,40 @@ var BattleActionGenerater = cc.Class.extend({
         var dmgpersentup = 1;
 
         var vareffect = cfg.getValByKey("var_" + effindex + "_effect");
+
+        // J247(d): Bijudama+ (30175) kết liễu mục tiêu dưới 15% máu — skill chỉ có 3 ô hiệu ứng (đã dùng hết) nên KILL xử lý ở đây, ngưỡng hằng J247_KILL_HP_RATIO, trước khi tính sát thương
+        if (effindex == 1 && cfg.id == 30175 && target.hero && target.getHp() > 0 && target.id != -1)
+        {
+            var kthr = J247_KILL_HP_RATIO;
+            if (target.hero.config.type == Hero.TROOP_TAIL)
+            {
+                kthr = kthr / 2;
+            }
+            if (target.getHp() / target.getMaxHp() < kthr && (this.magicBuffCounter(actor, target, bm, timepoint, 0)).v != -2)
+            {
+                target.setHp(0);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onHeal, timepoint, target, 99999);
+                if (BattleManager.shared().replaydata)
+                {
+                    BattleManager.shared().replaydata.pushAction(timepoint, BattleEvent.onHeal, [timepoint, target, 99999]);
+                }
+                var kr = target.hasRevie();
+                if (kr && kr.buffStatus == SKILLEFFECT_REVIVE)
+                {
+                    kr.buffStatus = 0;
+                    kr.removePoint = timepoint;
+                }
+            }
+        }
+
+        // J247(a): Hanzo 30481/30483/30485 — mỗi lần trúng giảm thêm 5% thủ vật lý + chakra GỐC của mục tiêu, cộng dồn đến hết trận
+        // (không gỡ theo thời gian; theo từng mục tiêu). Trần J247_DEF_STACK_MAX tầng = 50% thủ gốc để thủ không xuống âm.
+        if (effindex == 1 && (cfg.id == 30481 || cfg.id == 30483 || cfg.id == 30485) && target.hero && target.j247DefStacks < J247_DEF_STACK_MAX)
+        {
+            target.j247DefStacks++;
+            target.physicDef = Math.max(0, target.physicDef - target.hero.physicDef * 0.05);
+            target.magicDef = Math.max(0, target.magicDef - target.hero.magicDef * 0.05);
+        }
 
 
         //特殊处理：伤害收集者
@@ -1550,6 +1586,11 @@ var BattleActionGenerater = cc.Class.extend({
                             if (dmk != null)
                             {
                                 ele.physicDmgAppendOnlyABattle += dmk.buffEffVal;
+                                // J247(e): Kẻ Sưu Tập Nhẫn Đao+ (30344) — mỗi lần hạ 1 địch thêm 1 tầng: +5% chí mạng vật lý (công +1500 do hiệu ứng 48 ở trên), cộng dồn đến hết trận
+                                if (ele.hasBuffById(30344))
+                                {
+                                    ele.j247KillStacks++;
+                                }
                             }
                         }
                     }
@@ -2244,6 +2285,11 @@ var BattleActionGenerater = cc.Class.extend({
                             if (dmk != null)
                             {
                                 ele.physicDmgAppendOnlyABattle += dmk.buffEffVal;
+                                // J247(e): Kẻ Sưu Tập Nhẫn Đao+ (30344) — mỗi lần hạ 1 địch thêm 1 tầng: +5% chí mạng vật lý (công +1500 do hiệu ứng 48 ở trên), cộng dồn đến hết trận
+                                if (ele.hasBuffById(30344))
+                                {
+                                    ele.j247KillStacks++;
+                                }
                             }
                         }
                     }
@@ -2281,7 +2327,14 @@ var BattleActionGenerater = cc.Class.extend({
             //如果尚未为buff增加效果则增加
             if (!ske.doEffStarted)
             {
-                if (ske.buffEffVal2 == 0)
+                if (cfg.id == 30172)
+                {
+                    // J247(e): Di Chuyển Chakra+ — +500 công chakra mỗi lần dùng, CỘNG DỒN đến hết trận (buff vĩnh viễn: không hết hạn, không bị gỡ, không trừ lại khi buff kết thúc)
+                    stat_add(target, "magicDmg", effval);
+                    ske.buffEffVal = 0;
+                    ske.removePoint = _timemax_;
+                }
+                else if (ske.buffEffVal2 == 0)
                 {
                     stat_add(target, "magicDmg", effval);
                 } else
@@ -4427,6 +4480,12 @@ var BattleActionGenerater = cc.Class.extend({
 
                     //特殊：飞段复活技能无法打断
                     if (skill.config.id == 20326)
+                    {
+                        continue;
+                    }
+
+                    // J247(c): Konoha Senpuu (Rock Lee) 20072/30072 không thể bị ngắt chiêu — choáng/đẩy/gián đoạn không huỷ đòn đã tung
+                    if (skill.config.id == 20072 || skill.config.id == 30072)
                     {
                         continue;
                     }

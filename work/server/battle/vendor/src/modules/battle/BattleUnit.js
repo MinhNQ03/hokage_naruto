@@ -75,6 +75,9 @@ var BattleUnit = cc.Class.extend({
 
     physicDmgAppendOnlyABattle: 0,   //单场战斗附加物伤
     magicDmgAppendOnlyABattle: 0,    //单场战斗附加法伤
+    j247DefStacks: 0,
+    j247KillStacks: 0,
+    j247ChakraStacks: 0,
 
 
     powerSended: false,              //能量是否已发放（多目标时只发放一次）
@@ -1639,6 +1642,9 @@ var BattleUnit = cc.Class.extend({
 
         this.physicDmgAppendOnlyABattle = 0;
         this.magicDmgAppendOnlyABattle = 0;
+        this.j247DefStacks = 0;
+        this.j247KillStacks = 0;
+        this.j247ChakraStacks = 0;
 
         this.inSkillGuildStatus = false;
         this.skillguildTo = 0;
@@ -1666,6 +1672,9 @@ var BattleUnit = cc.Class.extend({
         this.magicDef = this.hero.magicDef;
         this.attackSpeed = this.hero.attackSpeed;
         this.physicCirt = this.hero.physicCirt;
+        this.j247DefStacks = 0;
+        this.j247KillStacks = 0;
+        this.j247ChakraStacks = 0;
         this.magicCirt = this.hero.magicCirt;
         this.alreadyDead = false;
     },
@@ -2393,6 +2402,8 @@ var BattleUnit = cc.Class.extend({
             }
         }
         if (gem > 0) rtn += Math.min(gem, Hero.gemCap(this.hero, 'crit'));
+
+        rtn += this.j247KillStacks * 0.05;   // J247(e): tầng chí mạng của Kẻ Sưu Tập Nhẫn Đao+ (30344)
 
         if (this.hasBuffLimit())
         {
