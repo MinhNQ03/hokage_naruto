@@ -92,6 +92,7 @@ const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward"];
 // J239: chỉ lấy tệp Kinshiki mới; không duyệt character/ chứa symlink vào decoded dùng chung.
 const KINSHIKI_FILES = [
   "hero_head_kinshiki.plist", "hero_head_kinshiki.png",
+  "skill_ex_kinshiki.plist", "skill_ex_kinshiki.png",
   "character/skeleton_11070.json", "character/texture_11070.json", "character/texture_11070.png",
   "character/skeleton_11071.json", "character/texture_11071.json", "character/texture_11071.png",
   "character/skeleton_effect_30815.json", "character/texture_effect_30815.json", "character/texture_effect_30815.png",

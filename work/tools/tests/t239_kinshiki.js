@@ -62,7 +62,17 @@ if (process.argv.includes('--baseline')) {
 {
   const mk = fs.readFileSync(path.join(ROOT, 'tools/hotfix/make.js'), 'utf8');
   const list = /const KINSHIKI_FILES = \[([\s\S]*?)\];/.exec(mk)[1].match(/"[^"]+"/g).map(x => x.slice(1, -1));
-  eq(list.length, 18, 'KINSHIKI_FILES count');
+  eq(list.length, 20, 'KINSHIKI_FILES count');
+  // J246: skill icon atlas holds exactly the 11 frames missing from skill_ex.
+  const sp = fs.readFileSync(path.join(ROOT, 'client/res/skill_ex_kinshiki.plist'), 'utf8');
+  const pngBuf = fs.readFileSync(path.join(ROOT, 'client/res/skill_ex_kinshiki.png'));
+  const [iw, ih] = [pngBuf.readUInt32BE(16), pngBuf.readUInt32BE(20)];
+  const msz = /<key>size<\/key><string>\{(\d+),(\d+)\}/.exec(sp);
+  check(msz && +msz[1] === iw && +msz[2] === ih, 'skill atlas PNG size matches plist');
+  for (const n of [21071, 21072, 21073, 21074, 21075, 41071, 41072, 40811, 40812, 40941, 40942]) {
+    const m = new RegExp('<key>skill_' + n + '\\.jpg</key>[\\s\\S]*?<key>textureRect</key><string>\\{\\{(\\d+),(\\d+)\\},\\{(\\d+),(\\d+)\\}\\}').exec(sp);
+    check(m && +m[1] + +m[3] <= iw && +m[2] + +m[4] <= ih, 'skill_' + n + ' frame inside atlas');
+  }
   for (const n of [31071, 31072, 31073, 31074]) {
     const f = path.join(ROOT, 'client/res/soundeffect', n + '.mp3');
     check(list.includes('soundeffect/' + n + '.mp3') && fs.existsSync(f) && fs.lstatSync(f).isFile() && fs.statSync(f).size > 0, 'sound ' + n + ' listed and real file');
