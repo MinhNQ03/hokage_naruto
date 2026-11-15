@@ -16,7 +16,7 @@ const expected = {
   30171: { var_1_type: 1, var_1_base: 1.8, var_2_effect: 65, time: 3000 },
   30172: { var_1_base: 95, var_2_base: 500 },
   30173: { var_1_base: 1.6, var_2_base: -0.15, lauch_num: 5 },
-  30174: { var_1_base: 3, lauch_num: 2, var_2_effect: 5, time: 5000 },
+  30174: { var_1_base: 3.1, var_3_effect: 0, lauch_num: 2, var_2_effect: 5, time: 5000 },
   30175: { var_1_base: 1.8, var_2_base: 1.8, var_3_base: -0.6 },
   30341: { var_1_base: 1.6, var_3_effect: 39 },
   30342: { var_1_effect: 12, var_2_base: 500, time: 15000 },
