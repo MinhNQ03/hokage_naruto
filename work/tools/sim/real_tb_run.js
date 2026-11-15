@@ -7,6 +7,7 @@ const S = P.S;
 const SNAP = require(path.join(ROOT, 'server/hero_snapshot'));
 const ENGINE = require(path.join(ROOT, 'server/battle/engine_node'));
 const TUNE = require(path.join(ROOT, 'server/tunables'));
+const TB = require(path.join(ROOT, 'server/tb_difficulty'));
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const median = a => a.slice().sort((x,y)=>x-y)[Math.floor(a.length / 2)];
 const group = p => p >= 75000 ? 'TOP' : p >= 12000 ? 'GIUA' : 'MOI';
@@ -21,7 +22,9 @@ function lineup(handlers,d,w) {
   try {
     S.misc.ninja = {difficult:d,cleared:{},waves:[{wave:w,is_win:0,has_pick:0,npc_info:''}],hero_info:{},hire_info:{}};
     const f=handlers.NinjaFightInfo([]).fightWaves[0];
-    return String(f.npc).split(',').map(Number).map(id=>S.npcHeroQ(id,Number(f.npc_lv),Number(f.npc_quality)));
+    const units = String(f.npc).split(',').map(Number).map(id=>S.npcHeroQ(id,Number(f.npc_lv),Number(f.npc_quality)));
+    units.npcMul = Number(f.npc_mul) || 1;
+    return units;
   } finally { S.misc.ninja=keep; }
 }
 // buildBm uses the same Hero/snapshot path as real_tb. Mutate constructed units,
@@ -55,7 +58,8 @@ function targetLineup(original,target) {
       if(p>=target){if(!best||p<best.p)best={def,p};b=lv-1;}else a=lv+1;}
   }
   if(!best){const def=ids.map(id=>S.npcHeroQ(id,270,topQ));best={def,p:power(def)};}
-  return {def:best.def,mul:Math.max(1,target/best.p)};
+  const ceiling=power(ids.map(id=>S.npcHeroQ(id,270,topQ)));
+  return {def:best.def,mul:TB.mulFor(target,ceiling,Object.fromEntries(Object.keys(TB.DEFAULTS).map(k=>[k,TUNE.get('ninja_hard.'+k)])))};
 }
 function fullrun(ctx,me,enemies,muls,seed,fixed) {
   const home={}, initial=me.byPower.slice(0,5).map(r=>r.hero_id).sort().join(',');
@@ -108,14 +112,24 @@ async function main(){
         console.log('SELF_CHECK PASS real_tb wave1 replay identical seed=1000');checked=true;
       }
       const base=enemies.map(e=>e.reduce((a,h)=>a+S.heroPower(h),0));
-      await TUNE.reload({query:async()=>({rows:[{key:'ninja_hard.d4_ratio_start',value:0.1},{key:'ninja_hard.d4_ratio_end',value:0.1},{key:'ninja_hard.d5_power_start',value:1},{key:'ninja_hard.d5_power_end',value:1}]})});
-      const floors=Array.from({length:15},(_,i)=>lineup(handlers,d,i+1));
-      await TUNE.reload({query:async()=>({rows:[]})});
+      const depthCfg=Object.fromEntries(Object.keys(TB.DEFAULTS).map(k=>[k,TUNE.get('ninja_hard.'+k)]));
+      const displayPowers=SNAP.snapshotTeam(Object.values(me.state.heroes),S.misc.secrets||[],S.getState()).map(h=>SNAP.heroPower(h));
+      const realPowers=Object.values(me.state.heroes).map(h=>S.heroPower(h));
+      const legacyP=TB.depthPower(displayPowers,5);
       for(const cfg of configs){
-        const power=cfg.mode==='real'?eff:me.power;
+        const power=TB.depthPower(cfg.mode==='real'?realPowers:displayPowers,depthCfg.depth_n);
         const selected=enemies.slice();
-        const ms=base.map((b,i)=>{const w=i+1,target=cfg.r?power*(cfg.r[0]+(cfg.r[1]-cfg.r[0])*i/14):b;
-          let factor=mul(w);if(cfg.r){const picked=targetLineup(floors[i],target);selected[i]=picked.def;factor=picked.mul;}
+        const ms=base.map((b,i)=>{const w=i+1,t=i/14;
+          const legacy=d===4?legacyP*(TUNE.get('ninja_hard.d4_ratio_start')+(TUNE.get('ninja_hard.d4_ratio_end')-TUNE.get('ninja_hard.d4_ratio_start'))*t):TUNE.get('ninja_hard.d5_power_start')*Math.pow(TUNE.get('ninja_hard.d5_power_end')/TUNE.get('ninja_hard.d5_power_start'),t);
+          const tuning=cfg.r?Object.assign({},depthCfg,{['d'+d+'_depth_ratio_start']:cfg.r[0],['d'+d+'_depth_ratio_end']:cfg.r[1]}):depthCfg;
+          const target=TB.targetFor(d,w,power,legacy,Number((S.misc.ninjaHard||{})['k'+d])||1,tuning);
+          let factor=(enemies[i].npcMul||1)*mul(w);
+          if(process.argv.includes('--self-check')&&!cfg.r){
+            const ids=enemies[i].map(h=>h.hero_id),q=Math.min(...ids.map(id=>Math.max(...S.heroQualities[id])));
+            const ceiling=ids.reduce((p,id)=>p+S.heroPower(S.npcHeroQ(id,270,q)),0);
+            if(TB.mulFor(target,ceiling,depthCfg)!==(enemies[i].npcMul||1))throw Error('self-check depth multiplier differs from live handler d'+d+' wave'+w);
+          }
+          if(cfg.r){const picked=targetLineup(enemies[i],target);selected[i]=picked.def;factor=picked.mul*mul(w);}
           const m=mulfn?mulfn(w,d,power,b,target):factor;if(!Number.isFinite(m)||m<=0)throw Error('Invalid multiplier');return m;});
         const runs=Array.from({length:seeds},(_,s)=>fullrun(ctx,me,selected,ms,1000+s*7919,process.argv.includes('--fixed')));
         const passed=median(runs.map(r=>r.passed));

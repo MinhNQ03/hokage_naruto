@@ -25,6 +25,7 @@ var EnemyInforItem = ccui.Layout.extend({
         icon_lv.scale = 0.8;
 
         var monster = MonsterUnitGenerater.gen(hero_id, obj.npc_quality, obj.npc_lv, 0);
+        MonsterUnitGenerater.applyMul(monster, obj.npc_mul);
         var maxhp = monster.getMaxHp();
         monster = null;
 

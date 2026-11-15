@@ -21,8 +21,8 @@ var RuleView = BaseLayer.extend({
         var num = function(str, n) { return n + ". " + String(str).replace(/^\s*\d+\.\s*/, ""); };
         var lines = [
             LANSTR.RuleView_01, LANSTR.RuleView_02, LANSTR.RuleView_03, LANSTR.RuleView_04, LANSTR.RuleView_05,
-            RuleText.fmt("6. Địa Ngục (d4): địch mạnh dần theo lực chiến của bạn."),
-            RuleText.fmt("7. Ác Mộng (d5): mốc cố định — đợt 1 cần khoảng {ninja_d5_power_start} lực chiến, đợt 15 cần khoảng {ninja_d5_power_end} lực chiến."),
+            RuleText.fmt("6. Địa Ngục và Ác Mộng: địch mạnh theo độ sâu đội hình của bạn ({ninja_depth_n} ninja mạnh nhất) và tự điều chỉnh theo kết quả các lượt trước."),
+            RuleText.fmt("7. Ác Mộng: mục tiêu là thử thách — đợt 13–15 cần mạnh lên hoặc thuê lính."),
             num(LANSTR.RuleView_07, 8),
             "9. Độ khó Địa Ngục và Ác Mộng mở theo thứ tự: phải vượt qua độ khó liền trước một lần.",
             RuleText.fmt("10. Hòm quà ở ải 5/10/15 có Mật Quyển, dùng để đổi hồn Boruto / Isshiki / Baryon Naruto và rương Nhẫn truyền thuyết trong mục Scroll Exchange (Đổi Thưởng). Mật Quyển cố định mỗi hòm: Tra tấn {ninja_apple_d3}, Địa Ngục {ninja_apple_d4}, Ác Mộng {ninja_apple_d5} — không nhân VIP hay Giờ Vàng."),
