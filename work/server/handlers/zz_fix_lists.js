@@ -91,6 +91,5 @@ module.exports = {
   // Trùng tên với push `Beast` (Player.updateTails): chỉ ĐỌC vĩ thú của ninja, không mở khoá.
   Beast: (params = []) => ({ beast: store.beastsByHero[Number(params[0])] || [] }),
 
-  OpponentInfo: () => opponentGroup(false),
   CsOpponentInfo: () => opponentGroup(true),
 };

@@ -85,7 +85,7 @@ const blankSkills = () => SKILLS.map((s) => ({ key: s.key, name: s.name, level: 
 // Khung dữ liệu + nạp/lưu Postgres
 // ---------------------------------------------------------------------------------------------
 function blank() {
-  return { seq: 1, guilds: {} };
+  return { seq: 1, guilds: {}, war_match_day: "", war_mail: [] };
 }
 function blankGuild(id) {
   return {
@@ -103,6 +103,8 @@ function normalize(data) {
   const out = blank();
   if (!data || typeof data !== "object") return out;
   out.seq = Math.max(1, Number(data.seq) || 1);
+  out.war_match_day = Number(data.war_match_day) || 0;
+  out.war_mail = Array.isArray(data.war_mail) ? data.war_mail : [];
   const guilds = data.guilds && typeof data.guilds === "object" ? data.guilds : {};
   for (const [key, g] of Object.entries(guilds)) {
     const id = Number(key) || Number(g && g.id) || 0;
@@ -273,6 +275,7 @@ function touchMember(st, serverId) {
       if (a.team_name) m.name = String(a.team_name);
       m.level = Number(a.team_lv) || m.level || 1;
       m.icon = Number(a.icon) || 0;
+      m.power = warMemberPower(id, m, st);
       m.last_online = NOW();
       save(sid);
     } finally { global.__server_id = prev; }
@@ -454,15 +457,95 @@ const hourAt = (now, h) => {
 function warPhase(g, nowSec) {
   const now = Number(nowSec) || NOW();
   const hour = new Date(now * 1000).getHours();
-  if (hour < 18) {
-    // Trước 18h: chưa khiêu chiến = rảnh (1); đã khiêu chiến = đang chờ ghép đối thủ (2).
-    return g && Number(g.war_status) === 1
-      ? { status: 2, change_time: Number(g.war_at) || hourAt(now, 0) }
-      : { status: 1, change_time: hourAt(now, 0) };
-  }
+  // UnionWarView.onChangeWarStatus chỉ dựng màn chờ đã tham chiến ở FREE + GroupStatus=1.
+  if (hour < 18) return { status: 1, change_time: hourAt(now, 0) };
   if (hour < 19) return { status: 3, change_time: hourAt(now, 18) };
   if (hour < 21) return { status: 4, change_time: hourAt(now, 19) };
   return { status: 5, change_time: hourAt(now, 21) };
+}
+
+function warMemberPower(pid, member, state) {
+  const st = state || S.onlineState(pid);
+  if (!st) return Number(member.power) || 0;
+  const SNAP = require("./hero_snapshot");
+  const saved = st.arena && st.arena.lineups && st.arena.lineups[2];
+  const ids = saved ? saved[0] || [] : Object.keys(st.heroes || {}).slice(0, 5);
+  const heroes = ids.map((id) => st.heroes[id]).filter(Boolean);
+  return SNAP.totalPower(SNAP.snapshotTeam(heroes, (st.misc || {}).secrets || [], st));
+}
+
+// J237: ghép đúng một lần/ngày VN; kho thư chờ được lưu cùng cặp ghép trước khi gửi.
+// sendSystem dùng unique (character_id, params.kind), nên retry sau restart không nhân quà.
+function syncWar(nowSec) {
+  const sid = Number(global.__server_id) || 1;
+  const store = forServer(sid);
+  if (store.guildWarSync) return store.guildWarSync;
+  const b = bag(sid), now = Number(nowSec) || NOW(), day = vnDay(now);
+  let changed = false;
+  for (const g of Object.values(b.guilds)) {
+    const declaredDay = g.war_day || (Number(g.war_at) > 0 ? vnDay(g.war_at) : "");
+    if ((Number(g.war_status) === 1 || g.war_day || g.opponent_id) && declaredDay !== day) {
+      g.war_status = 0;
+      g.war_at = 0;
+      g.war_day = "";
+      g.opponent_id = 0;
+      changed = true;
+    }
+  }
+  if (b.war_match_day && b.war_match_day !== day) {
+    b.war_match_day = "";
+    changed = true;
+  }
+  if (new Date(now * 1000).getHours() >= 18 && b.war_match_day !== day) {
+    const guilds = Object.values(b.guilds).filter((g) => Number(g.war_status) === 1);
+    for (let i = guilds.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [guilds[i], guilds[j]] = [guilds[j], guilds[i]];
+    }
+    for (let i = 0; i < guilds.length; i += 2) {
+      const a = guilds[i], other = guilds[i + 1];
+      a.war_day = day;
+      a.opponent_id = other ? other.id : 0;
+      if (other) {
+        other.war_day = day;
+        other.opponent_id = a.id;
+      } else {
+        b.war_mail.push({ day, guild_id: a.id, members: Object.keys(a.members).map(Number),
+          gold: Number(require("./tunables").get("guild_war.not_match_gold")),
+          group_point: Number(require("./tunables").get("guild_war.not_match_point")) });
+      }
+    }
+    b.war_match_day = day;
+    changed = true;
+  }
+  if (!changed && !b.war_mail.length) return null;
+  if (changed) save(sid);
+  const pending = b.war_mail.slice();
+  if (!pending.length) return null;
+  const mail = require("./mail_store");
+  const task = (async () => {
+    // Ghi cặp + snapshot người nhận bền vững trước lần gửi đầu tiên; lỗi ghi phải chặn gửi.
+    await idle();
+    if (loaded.has(sid)) await write(sid);
+    for (const job of pending) {
+      for (const pid of job.members) {
+        await mail.sendSystem(pid, {
+          message_type: 12, source: "guild_war", attachments: [
+            { type: 3, amount: job.gold }, { type: 9, amount: job.group_point },
+          ],
+          params: { kind: "guild_match_" + sid + "_" + job.day + "_" + job.guild_id,
+            gold: job.gold, group_point: job.group_point },
+        });
+        const online = S.onlineState(pid);
+        if (online) await mail.refresh(online);
+      }
+      b.war_mail = b.war_mail.filter((j) => j !== job);
+      save(sid);
+    }
+    await idle();
+  })();
+  store.guildWarSync = task.finally(() => { delete store.guildWarSync; });
+  return store.guildWarSync;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -735,7 +818,7 @@ module.exports = {
   view, memberViews, refreshMe, snapshot, addLog,
   create, join, leave, dissolve, apply, cancelApply, applyLogs, applicationsOf, appliedGroups,
   purge, removeMember, loadContributions,
-  addResource, spendResource, warPhase,
+  addResource, spendResource, warPhase, syncWar, warMemberPower,
   pendingGold, addPendingGold, takePendingGold,
   HIRE, livePower, hireMinPower, hirePower, hireCap, hireCost, vnDay, hireKey, hireLevel, accrueHire, myHires, hireRowsExcept, findHire, payHire, dispatchedHeroIds, removeHires,
   progress, worshipCount, resetDaily,

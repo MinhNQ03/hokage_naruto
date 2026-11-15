@@ -342,6 +342,23 @@ module.exports = {
     return G.warPhase(entry ? entry.guild : null, NOW());
   },
 
+  // Không ghép được phải trả null: UnionWarView kiểm !data.data để hiện thư bồi thường.
+  OpponentInfo: () => {
+    const entry = G.myEntry();
+    const g = entry && entry.guild;
+    if (!g || Number(g.war_status) !== 1 || G.warPhase(g, NOW()).status < 3) return null;
+    const other = G.guildById(g.opponent_id);
+    if (!other) return null;
+    const members = Object.entries(other.members);
+    const leader = members.find(([, m]) => isBoss(m));
+    const leaderInfo = leader && G.snapshot(Number(leader[0]));
+    return { group: { id: other.id, name: other.name, level: other.level,
+      member_count: G.size(other),
+      power: members.reduce((sum, [pid, m]) => sum + G.warMemberPower(Number(pid), m), 0),
+      leader_name: leader ? (leaderInfo ? leaderInfo.name : String(leader[1].name || "")) : "",
+      server_id: Number(S.server_id) || 1 }, opponent: [] };
+  },
+
   // Khiêu chiến (UnionWarView.js:374-404 → Registration): Chủ Bang/Trưởng Lão, trước 18h, bang có
   // >= GROUP_FIGHT_MIN_NIUM = 10 người, tài nguyên >= GROUP_FIGHT_RESOURCE = 5000
   // (DeclareWarRuleView_01..05, CrossUnionWarView.js:498-503). Trừ tài nguyên khi thành công.
@@ -361,6 +378,7 @@ module.exports = {
     if (!G.spendResource(g, cost)) return E.guildWarResource(cost);
     g.war_status = 1;
     g.war_at = NOW();
+    g.war_day = G.vnDay(g.war_at);
     save();
     return {};
   },
@@ -471,3 +489,15 @@ module.exports = {
     return G.growthView(g);
   },
 };
+
+// Lazy reset/ghép ở lệnh bang đầu tiên; dùng giao thức async sẵn có của index.js.
+for (const [name, handler] of Object.entries(module.exports)) {
+  module.exports[name] = (params) => {
+    const pending = G.syncWar(NOW());
+    if (!pending) return handler(params);
+    return { __async: pending, done: (_value, err) => {
+      if (err) throw err;
+      return handler(params);
+    } };
+  };
+}

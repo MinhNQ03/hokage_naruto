@@ -585,6 +585,18 @@ const DEFS = {
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
+  "guild_war.not_match_gold": {
+    def: 500000, min: 0, max: 100000000, unit: "vàng",
+    desc: "Guild chiến: vàng bồi thường mỗi thành viên khi bang không ghép được đối thủ (thư type 12).",
+    src: "work/server/guild_store.js syncWar (J237)",
+    warn: null,
+  },
+  "guild_war.not_match_point": {
+    def: 300, min: 0, max: 100000, unit: "điểm",
+    desc: "Guild chiến: điểm cống hiến (group_point) bồi thường mỗi thành viên khi bang không ghép được đối thủ.",
+    src: "work/server/guild_store.js syncWar (J237)",
+    warn: null,
+  },
   "guild_boss.dmg_per_point": {
     def: 20000, min: 1, max: 1000000000000, unit: "sát thương/điểm",
     desc: "Boss Guild: mỗi bấy nhiêu sát thương gây ra cộng thêm 1 điểm cống hiến cho trận đó.",
