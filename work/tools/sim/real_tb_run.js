@@ -29,6 +29,12 @@ function lineup(handlers,d,w) {
     units.floorLv=Math.max(1,(Number(S.attr.team_lv)||1)+(row?Number(row.lv_change)||0:0)+TUNE.get('ninja_hard.d'+d+'_lv'));
     const lowQ=Math.max(1,...units.map(h=>Math.min(...S.heroQualities[h.hero_id]))),topQ=Math.min(...units.map(h=>Math.max(...S.heroQualities[h.hero_id])));
     units.floorQ=Math.max(lowQ,Math.min(topQ,Math.max(1,...Object.values(S.heroes).map(h=>Number(h.quality)||1))+(row?Number(row.quality_change)||0:0)+TUNE.get('ninja_hard.d'+d+'_q')));
+    if(d===4){ // J235: d4 kẹp ≤ sàn d5 cùng đợt (như zz_modes npcLineup)
+      const myQ=Math.max(1,...Object.values(S.heroes).map(h=>Number(h.quality)||1));
+      const floorLv5=Math.max(1,(Number(S.attr.team_lv)||1)+(row?Number(row.lv_change)||0:0)+TUNE.get('ninja_hard.d5_lv'));
+      const floorQ5=Math.max(lowQ,Math.min(topQ,Math.max(1,myQ+(row?Number(row.quality_change)||0:0)+TUNE.get('ninja_hard.d5_q'))));
+      units.floorLv=Math.min(units.floorLv,floorLv5); units.floorQ=Math.min(units.floorQ,floorQ5);
+    }
     return units;
   } finally { S.misc.ninja=keep; }
 }
@@ -167,7 +173,7 @@ async function main(){
             if(!r){
             const selected=enemies.slice();
             const ms=base.map((b,i)=>{const w=i+1,t=i/14;
-              const legacy=d===4?legacyP*(TUNE.get('ninja_hard.d4_ratio_start')+(TUNE.get('ninja_hard.d4_ratio_end')-TUNE.get('ninja_hard.d4_ratio_start'))*t):TUNE.get('ninja_hard.d5_power_start')*Math.pow(TUNE.get('ninja_hard.d5_power_end')/TUNE.get('ninja_hard.d5_power_start'),t);
+              const legacy5=TUNE.get('ninja_hard.d5_power_start')*Math.pow(TUNE.get('ninja_hard.d5_power_end')/TUNE.get('ninja_hard.d5_power_start'),t);const legacy=d===4?Math.min(legacyP*(TUNE.get('ninja_hard.d4_ratio_start')+(TUNE.get('ninja_hard.d4_ratio_end')-TUNE.get('ninja_hard.d4_ratio_start'))*t),legacy5):legacy5; // J235: d4 ≤ d5 cùng đợt
               const newTarget=TB.newTarget(d,w,power,k,tuning),target=Math.max(legacy,newTarget);
               const picked=targetLineup(enemies[i],target,tuning,newTarget);selected[i]=picked.def;
               const factor=picked.mul*mul(w);

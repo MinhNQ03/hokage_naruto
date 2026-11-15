@@ -309,14 +309,22 @@ const npcLineup = (wave, difficult) => {
   const teamLv = Number((S.attr || {}).team_lv) || 1;
   // SÀN = cách cũ: cấp đội người chơi + lv_change (đã gồm d4_lv/d5_lv), phẩm cao nhất + quality_change
   // (đã gồm d4_q/d5_q) kẹp trong dải phẩm hợp lệ của đội. d1-d3 giữ NGUYÊN cách cũ (J199: không đụng d3).
-  const floorLv = Math.max(1, teamLv + (row ? Number(row.lv_change) || 0 : 0));
-  const floorQ = Math.max(lowQ, Math.min(topQ, baseQ));
+  let floorLv = Math.max(1, teamLv + (row ? Number(row.lv_change) || 0 : 0));
+  let floorQ = Math.max(lowQ, Math.min(topQ, baseQ));
   const d = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
+  if (d === 4) {
+    // J235: Địa Ngục (d4) không khó hơn Ác Mộng (d5) cùng đợt ⇒ sàn cấp/phẩm d4 kẹp ≤ sàn d5.
+    const row5 = ninjaNpcRow(wave, 5);
+    floorLv = Math.min(floorLv, Math.max(1, teamLv + (row5 ? Number(row5.lv_change) || 0 : 0)));
+    const baseQ5 = Math.max(1, myQ + (row5 ? Number(row5.quality_change) || 0 : 0));
+    floorQ = Math.min(floorQ, Math.max(lowQ, Math.min(topQ, baseQ5)));
+  }
   let lv = floorLv, quality = floorQ, mul = 1;
   if (d > NINJA_CFG_DIFF) {
     // J234b: độ sâu dàn × hệ số của lượt trước; mục tiêu và cấp/phẩm cũ vẫn là sàn.
     const power = playerNinjaPower();
-    const legacy = d === 5 ? ninjaD5Target(wave) : power.legacy * ninjaRatio(wave);
+    // J235: d4 legacy kẹp ≤ mốc d5 cùng đợt.
+    const legacy = d === 5 ? ninjaD5Target(wave) : Math.min(power.legacy * ninjaRatio(wave), ninjaD5Target(wave));
     const hard = S.miscGet("ninjaHard", () => ({ k4: 1, k5: 1 }));
     const target = TB.newTarget(d, wave, power.depth, hard["k" + d], power.cfg);
     const picked = pickNpcLevel(heroes, Math.max(legacy, target), floorLv, floorQ, topQ);

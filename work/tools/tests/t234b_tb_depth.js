@@ -221,6 +221,12 @@ function clientChecks() {
       const old = lineups(baseline.NinjaFightInfo([])), current = lineups(await ask('NinjaFightInfo'));
       if (d <= 3) {
         check(JSON.stringify(current) === JSON.stringify(old), 'b ' + (strong ? 'strong' : 'weak') + ' roster d' + d + ': all15 wave lineups equal pinned220b06fe');
+      } else if (d === 4) {
+        // J235: sàn d4 (+d4_lv 40) lớn hơn sàn d5 (+d5_lv 10) nên bị kẹp theo d5 ⇒ không còn so với pinned d4 cũ.
+        // Luật mới: Địa Ngục không khó hơn Ác Mộng cùng đợt, nên d4 ≤ d5 ở mọi đợt (kể cả dàn yếu).
+        await fresh(5); seed(5, 15); const d5cur = lineups(await ask('NinjaFightInfo'));
+        check(current.every((w, i) => w.npc_lv <= d5cur[i].npc_lv && w.npc_quality <= d5cur[i].npc_quality && w.npc_mul <= d5cur[i].npc_mul + 1e-9),
+          'J235 weak roster d4: all15 (lv,quality,npc_mul) <= d5 (replaces old +d4_lv floor expectation)');
       } else {
         // The floor is the actual capped master lineup; only new depth target may add a multiplier.
         const power = (w) => w.npc.split(',').reduce((sum, id) => sum + S.heroPower(S.npcHeroQ(Number(id), w.npc_lv, w.npc_quality)), 0) * w.npc_mul;
@@ -230,6 +236,14 @@ function clientChecks() {
       }
     }
   }
+  // J235: Địa Ngục (d4) không bao giờ khó hơn Ác Mộng (d5) cùng đợt — dàn rất mạnh (legacy d4 > trần d5).
+  roster(true);
+  await fresh(4); seed(4, 15); const j235d4 = lineups(await ask('NinjaFightInfo'));
+  await fresh(5); seed(5, 15); const j235d5 = lineups(await ask('NinjaFightInfo'));
+  check(j235d4.every((w, i) => w.npc_lv <= j235d5[i].npc_lv && w.npc_quality <= j235d5[i].npc_quality && w.npc_mul <= j235d5[i].npc_mul + 1e-9),
+    'J235 strong roster: d4 (lv,quality,npc_mul) <= d5 at every wave 1..15');
+  const j235Pow = (w) => w.npc.split(',').reduce((sum, id) => sum + S.heroPower(S.npcHeroQ(Number(id), w.npc_lv, w.npc_quality)), 0) * w.npc_mul;
+  check(j235d4.every((w, i) => j235Pow(w) <= j235Pow(j235d5[i]) * (1 + 1e-9)), 'J235 strong roster: d4 scaled team power <= d5 at every wave');
   roster(false);
   for (const args of [[5, 14, 0, 1.08], [5, 7, 0, 0.92], [5, 11, 0, 1],
     [4, 15, 0, 1.08], [4, 15, 1, 1], [4, 10, 0, 0.92]]) await runCase(...args);
