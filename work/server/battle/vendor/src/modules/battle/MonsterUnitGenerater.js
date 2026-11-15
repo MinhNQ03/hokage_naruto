@@ -96,6 +96,23 @@ MonsterUnitGenerater.gen = function(heroid,quality,level,isboss,hasawake){
     return rtn;
 };
 
+MonsterUnitGenerater.applyMul = function(unit, mul) {
+    mul = Number(mul);
+    if (!unit || !(mul > 1) || !isFinite(mul)) return unit;
+
+    var hp = unit.getHp();
+    unit.hero.maxhp *= mul;
+    unit.setMaxHp(unit.getMaxHp() * mul);
+    unit.setHp(hp * mul);
+
+    var stats = ["physicDmg", "magicDmg", "physicDef", "magicDef"];
+    for (var i = 0; i < stats.length; i++) {
+        unit.hero[stats[i]] *= mul;
+        unit[stats[i]] *= mul;
+    }
+    return unit;
+};
+
 /**
  * 创建一个玩家BattleUnit
  * @param obj

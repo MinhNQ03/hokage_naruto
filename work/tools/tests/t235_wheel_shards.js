@@ -7,7 +7,7 @@ const { Harness, sql } = require('../t7b_harness');
 const wheel = require('../../server/data/lucky_wheels.json');
 const ring = wheel.rings.find(r => Number(r.tab) === 2);
 PORTS.testDatabase();
-const H = new Harness({ schema: PORTS.schema('t235_wheel_shards'), mockPort: Number(process.env.MOCK_PORT || 9235) });
+const H = new Harness({ schema: PORTS.schema('t235_wheel_shards'), mockPort: PORTS.mockPort(35) });
 const pg = (q, p) => sql(q, p, H.schema);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let sock, fails = 0;

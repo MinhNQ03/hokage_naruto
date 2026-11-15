@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: chờ người dùng deploy update.sh + hotfix 1.0.7.29 + apple_exchange (14/11); rồi bật gems.new_enabled. Cân bằng = đo trên đội hình thật (memory feedback-balance-real-data).
+- Đang làm: Tranh Bá J233/J234a–c + vòng quay KC J235 đã gộp master (15/11) ⇒ regress, hotfix 1.0.7.30 (client: applyMul/canSweep/RuleView/RuleText) + update.sh (server TRƯỚC). Cân Tranh Bá: luôn backup VPS mới + sim cả lượt (memory project-tb-calibration-traps).
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại

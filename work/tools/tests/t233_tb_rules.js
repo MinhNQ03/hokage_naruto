@@ -7,8 +7,8 @@
 const path = require('path');
 const fs = require('fs');
 const { execFileSync } = require('child_process');
-process.env.MOCK_PORT = process.env.MOCK_PORT || '9233';
 const PORTS = require('../ports');
+const PORT = PORTS.mockPort(33);
 const schema = PORTS.schema('t233_tb_rules');
 process.env.PGDATABASE = PORTS.testDatabase();
 process.env.PGOPTIONS = '-c search_path=' + schema + ',public';
@@ -65,7 +65,7 @@ async function open(d, vip, w = 5) {
   const handlers = require(path.join(root, 'server/rpc_handlers')).loadHandlers();
   global.__player = S.attr; S.attr.team_lv = 60;
   handlers.DailyInfo([]); S.misc.dayCounts = {};
-  server = new WS.Server({ host: '127.0.0.1', port: Number(process.env.MOCK_PORT) });
+  server = new WS.Server({ host: '127.0.0.1', port: PORT });
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   server.on('connection', (conn) => conn.on('message', async (raw) => {
     const p = JSON.parse(raw);
@@ -74,7 +74,7 @@ async function open(d, vip, w = 5) {
       conn.send(json(data && data.error ? { func_name: p.func_name, error: data.error } : { func_name: p.func_name, data }));
     } catch (e) { conn.send(json({ func_name: p.func_name, error: { message: e.message } })); }
   }));
-  socket = new WS('ws://127.0.0.1:' + process.env.MOCK_PORT);
+  socket = new WS('ws://127.0.0.1:' + PORT);
   await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
 
   // a: progress cannot be erased by lowering d4/d5, including failed combat.

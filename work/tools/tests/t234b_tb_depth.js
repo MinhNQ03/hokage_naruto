@@ -9,8 +9,8 @@ const fs = require('fs');
 const vm = require('vm');
 const Module = require('module');
 const { execFileSync } = require('child_process');
-process.env.MOCK_PORT = process.env.MOCK_PORT || '9234';
 const PORTS = require('../ports');
+const PORT = PORTS.mockPort(34);
 const schema = PORTS.schema('t234b_tb_depth');
 process.env.PGDATABASE = PORTS.testDatabase();
 process.env.PGOPTIONS = '-c search_path=' + schema + ',public';
@@ -180,7 +180,7 @@ function clientChecks() {
   try { handlers = require(path.join(root, 'server/rpc_handlers')).loadHandlers(); }
   finally { Module.prototype._compile = compile; }
   select(S.makeState()); S.setPlayerId(23401);
-  server = new WS.Server({ host: '127.0.0.1', port: Number(process.env.MOCK_PORT) });
+  server = new WS.Server({ host: '127.0.0.1', port: PORT });
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   server.on('connection', (conn) => conn.on('message', async (raw) => {
     const p = JSON.parse(raw.toString());
@@ -190,7 +190,7 @@ function clientChecks() {
       conn.send(JSON.stringify(data && data.error ? { func_name: p.func_name, error: data.error } : { func_name: p.func_name, data }));
     } catch (e) { conn.send(JSON.stringify({ func_name: p.func_name, error: { message: e.message } })); }
   }));
-  client = await WSC.connect(Number(process.env.MOCK_PORT));
+  client = await WSC.connect(PORT);
 
   roster(true);
   const smallCfg = { ...TB.DEFAULTS, d4_depth_ratio_start: 0, d4_depth_ratio_end: 0,
