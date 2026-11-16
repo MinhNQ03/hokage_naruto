@@ -1,5 +1,6 @@
 J269b — làm NỐT J269 (clone j269, nhánh task/J269-skin-client; đã merge server J268 bằng git — KHÔNG chép tay file server). Đặc tả gốc: work/tools/dsh/prompts/J269_skin_client.txt + work/tools/reports/T268_skin_design.md (đọc). KHÔNG làm lại phần đã commit (git log 4264fb05..HEAD).
 TÁI HIỆN: node work/tools/click/scenarios/j269_skin.js (slot 6) chưa xanh; ảnh work/tools/reports/T269/clean_compare.png hàng dưới cho thấy asset sạch bị VỆT NGANG.
+BƯỚC ĐẦU BẮT BUỘC (wrapper giết job nếu 15 lần gọi chưa dùng MCP): dùng codebase-memory search_code / get_code_snippet tìm chỗ dựng nút trong PartnerMain.js + EquipView.js và cách màn chi tiết ninja dựng skeleton idle (dùng lại cho hình động) TRƯỚC khi xử lý ảnh. Tra code luôn bằng MCP, không grep.
 VIỆC CÒN LẠI (theo thứ tự, commit sau từng mục):
 1. Sửa asset sạch (Claude review: vệt ngang = tô theo từng hàng là SAI):
    - Thẻ mặc định: KHÔNG tự xoá Itachi khỏi 12; dùng bản ô khoá đã sạch (13, đã đạt) làm khung cho MỌI thẻ, kể cả ô 1; chữ "Skin mặc định" vẽ bằng label; nhãn Đang dùng = 24.
