@@ -92,7 +92,7 @@ function sortObj(o) { const r = {}; for (const k of Object.keys(o).sort((a, b) =
   try {
     A = await newPlayer("a");
     const cid = A.pid;
-    await addMail(cid, { attachments: [{ type: 1, item_id: RUNG4, amount: 420 }, { type: 1, item_id: RUNG5, amount: 320 }], params: { kind: "t94_boxes" } });
+    await addMail(cid, { attachments: [{ type: 1, item_id: RUNG4, amount: 420 }, { type: 1, item_id: RUNG5, amount: 520 }], params: { kind: "t94_boxes" } });
     A = await relogin(A);
     const boxMail = (await mails(A)).find((m) => { try { return JSON.parse(m.params).kind === "t94_boxes"; } catch (e) { return false; } });
     if (boxMail) await A.ask("ReadMessage", [Number(boxMail.id)]);
@@ -131,6 +131,14 @@ function sortObj(o) { const r = {}; for (const k of Object.keys(o).sort((a, b) =
     const qc = c10.items.map((x) => QUAL[Number(x.item_id)] || 0);
     check("(c) 10 rương 11030: 10 món, không lỗi", !c10.error && c10.items.length === 10, c10.error ? JSON.stringify(c10.error) : "=" + c10.items.length);
     check("(c) 10 rương 11030: chỉ q3/q4 (15/11: có xanh dương)", qc.length > 0 && qc.every((q) => q === 3 || q === 4), JSON.stringify(qc));
+    // 16/11: bảo hiểm như rương cao cấp (add_exp 52005) — lượt thứ 10 của "Mở 10" rút bể chỉ tím (g52003).
+    check("(c) 10 rương 11030: lượt thứ 10 là TÍM (bảo hiểm như rương cao cấp)", qc.length === 10 && qc[9] === 4, JSON.stringify(qc));
+    let noPurple = 0;
+    for (let i = 0; i < 20; i++) {
+      const r = await use(A, RUNG5, 10, "(c) Mở 10 lần " + i);
+      if (!r.error && !(r.items || []).some((x) => QUAL[Number(x.item_id)] === 4)) noPurple++;
+    }
+    check("(c) 20 lần Mở 10 rương 11030: lần nào cũng có ≥1 tím", noPurple === 0, "không tím=" + noPurple);
     out5.push(...c10.items);
     for (let i = 0; i < 30; i++) {
       const r = await A.ask("UseItem", [RUNG5, 0, 10]);

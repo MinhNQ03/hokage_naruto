@@ -905,6 +905,11 @@ pools[52003] = (pools[52003] || []).concat([
 // GIỐNG rương cao cấp 52002 (người dùng yêu cầu 15/11); các dòng tím cũ của 52003 giữ nguyên (vẫn mở ra
 // tím, mở 10 vẫn có thể được 6 món tím). Dòng xanh = dòng quality 3 của 52002, nhân hệ số để
 // tổng_xanh/tổng_tím(52003) = tổng_xanh/tổng_tím(52002).
+// 16/11: BỂ BẢO ĐẢM của rương huyền thoại = các dòng TÍM gốc của 52003 (chụp TRƯỚC khi thêm xanh), giống
+// rương cao cấp 11020 có add_exp 52005 (toàn tím) cho lượt thứ 10 của "Mở 10". Item 11030 có add_exp 0 trong
+// ConfigData (trước 15/11 rương toàn tím nên không cần) ⇒ thêm xanh mà quên bảo đảm = mở 10 có ~30% không tím.
+const GUARANTEE_BOX = { 52003: "g52003" };
+pools.g52003 = (pools[52003] || []).map((r) => Object.assign({}, r, { box_id: "g52003" }));
 (function addBlueTo52003() {
   const q = {};
   for (const r of CONFIG.ninja_tool || []) q[r.id] = Number(r.quality);
@@ -988,7 +993,7 @@ module.exports = {
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds,
-  secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, charge, checkVipLevelUp,
+  secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, GUARANTEE_BOX, charge, checkVipLevelUp,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
   staminaBankClaim, staminaBankCfg, convertScrollToSecret, convertWheelEquipsToShards,
 };

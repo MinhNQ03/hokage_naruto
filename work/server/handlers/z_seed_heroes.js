@@ -79,7 +79,8 @@ function useItem(params = []) {
     // `add_exp` = bể BẢO ĐẢM phẩm chất cao (11010→52004, 11020→52005; 11030 = 0 ⇒ không có). Trước đây
     // lấy `add_exp` cho MỌI lượt nên 11020 ra toàn tím còn 11030 (add_exp 0) báo boxMissing.
     const mainBox = Number(cfg.merge_id) || 0;
-    const bonusBox = Number(cfg.add_exp) || 0;
+    // 16/11: rương không có add_exp nhưng server có bể bảo đảm riêng (11030 huyền thoại ⇒ toàn tím).
+    const bonusBox = Number(cfg.add_exp) || (S.GUARANTEE_BOX && S.GUARANTEE_BOX[mainBox]) || 0;
     if (!mainBox) return E.boxMissing();
     // T92: "dùng 10" của client đã gửi count = 10 = SỐ RƯƠNG (BagItemPopup.js:244 UseItem [id,0,10]),
     // mỗi rương mở ĐÚNG 1 lượt ⇒ draws = count. Nhân thêm boxItemUseCount (10) là mở 10 rương ra 100 món.
