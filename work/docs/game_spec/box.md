@@ -49,6 +49,6 @@ client `modules/treasureBox/{TreasureBoxView,TreasurePopup,BoxShowHero}.js`, `ba
 |---|---|---|---|
 | `BuyBox` | `handlers/z_box.js:17-40` | đúng phần giá/pool | lượt 1 miễn phí, lượt 2 `firstPaid`, 10x theo `discount`; mỗi phần thưởng `S.grant` vào túi/ninja |
 | lượt miễn phí/ngày | `z_box.js` + `zz_events.js:114-118` | **thiếu** | `BRONZE_BOX_TODAY_BUT_COUNT`/`BRONZE_BOX_LAST_BUT_TIME` không bao giờ gửi; mock luôn trừ 10.000 vàng (không có 5 lượt miễn phí/ngày, không CD 600 s / 2 ngày) |
-| Chiến Thuật (boxType 3) | `z_box.js:12-16` (`KINDS` chỉ có 1, 2) | **thiếu** | `BuyBox [3,…]` trả "Rương không tồn tại"; không kiểm VIP 11 |
+| Chiến Thuật (boxType 3) | `z_box.js` buyMyster (T281) | **đã có** | VIP ≥ 11, rương theo thứ MYSTER_BOX_IDS[getDay()], 3.000 KC, tỉ lệ box_drop gốc |
 | `Hero2Soul` push | `state.js:135-141` | chưa xác định | xem `hero_growth.md` |
 | `drop_limit/day_limit/next_id` | `state.js` `drawFrom` | chưa kiểm | mock bốc theo weight đơn thuần |

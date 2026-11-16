@@ -13,9 +13,29 @@ const KINDS = {
   1: { normal: gv("NORMAL_BRONZE_ID"), high: gv("ADNV_BRONZE_ID"), free: gv("FIRST_BRONZE_BOX_ID"), firstPaid: gv("FIRST_NONE_FREE_BRONZE_BOX_ID"), discount: Number(S.GV.BRONZE_TEN_DISCOUNT) },
   2: { normal: gv("NORMAL_GOLD_ID"), high: gv("ADNV_GOLD_ID"), free: gv("FIRST_GOLD_BOX_ID"), firstPaid: gv("FIRST_NONE_FREE_GOLD_BOX_ID"), firstTen: [FIRST_TEN_9, FIRST_TEN_1], discount: Number(S.GV.GOLD_TEN_DISCOUNT) },
 };
+// Chiến Thuật (BoxType.MYSTER_BOX = 3, ConfigBox.js:15): client chỉ có nút "Mua 1 lần", chỉ nhận khi vip_lv >= 11
+// (TreasureBoxView.js:559-563), hiện "Hot hôm nay" = 4 món đầu của box_drop[MYSTER_BOX_IDS[thứ hôm nay]] với
+// thứ = new Date(serverTime).getDay() (CN = 0, :486-490). Giá = box[đó].open_price (3.000 kim cương, price_type 2).
+// Tỉ lệ = đúng box_drop gốc (giống hệt config ShinobiV2/Odyssey): vàng 1,1% · bạc 36% · bí đỏ 45% · kẹo ×5 18%.
+const MYSTER_IDS = String(S.GV.MYSTER_BOX_IDS || "").split(",").map(Number).filter(Boolean);
+const MYSTER_VIP = 11;
+function buyMyster() {
+  const vip = Number((S.attr || {}).vip_lv) || 0;
+  if (vip < MYSTER_VIP) return E.noVip(MYSTER_VIP);
+  const id = MYSTER_IDS[new Date().getDay()];
+  const b = box[id];
+  if (!b) return E.boxMissing();
+  const fail = S.charge(b.price_type, Number(b.open_price) || 0);
+  if (fail) return fail;
+  const r = S.drawFrom(id);
+  if (r) S.grant(r);
+  return { items: r ? [r] : [] };
+}
+
 function BuyBox(params = []) {
   const type = Number(params[0]);
   const count = Number(params[1]) === 10 ? 10 : 1;
+  if (type === 3) return buyMyster();
   const k = KINDS[type];
   const draws = S.boxDraws;
   if (!k) return E.boxMissing();
