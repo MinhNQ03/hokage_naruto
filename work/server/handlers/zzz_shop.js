@@ -76,7 +76,9 @@ const sold = () => S.miscGet("shopSold", () => ({}));
 const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
 const isNewGemRow = (row) => CONF.box_drop.some((d) => d.box_id === row.box_id && Number(d.type) === 2 && SECRETS.isNewGem(Number(d.item_id)));
-const isSkinRow = row => Number(row.id) === 160;
+// J268: nhan o ban Da Skin theo vat pham trong box_drop (cung loi voi isNewGemRow), khong ghim id o.
+const SKIN_STONE_ID = 10180;
+const isSkinRow = row => CONF.box_drop.some(d => d.box_id === row.box_id && Number(d.item_id) === SKIN_STONE_ID);
 const skinPrice = () => TUNE.get('skin.shop_price');
 const skinOpen = () => TUNE.get('skin.enabled') && skinPrice() > 0;
 const shopKey = (rowId, dropId) => rowId + "_" + dropId;

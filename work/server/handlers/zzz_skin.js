@@ -8,6 +8,13 @@ function args(p) {
   if (a.length === 1 && a[0] && typeof a[0] === 'object') return a[0];
   return { hero_id: a[0], skin_id: a[1] };
 }
+// Chỉ số ô Mặc định ở đúng một cấp (design §2.1: +0,3% HP và tấn công chính mỗi cấp).
+function defaultSlotBonus(r, main) {
+  const b = {}, n = r.lv * K.value('default_step_pct');
+  for (const k of K.KEYS) b[k] = 0;
+  b.hp = b[main] = n;
+  return b;
+}
 function info(id) {
   const owner = S.getState(), r = K.record(owner, id), h = owner.heroes[id];
   const q = S.CONFIG.hero_quality.find(q => q.hero_id === id && q.quality === h.quality) || {};
@@ -15,9 +22,12 @@ function info(id) {
   return { enabled: !!K.value('enabled'), hero_id:id, wear:r.wear, default_lv:r.lv,
     default_max:Math.floor(K.value('default_max')), next_cost:r.lv < K.value('default_max') ? K.value('default_cost.' + (r.lv + 1)) : null,
     stone:Number(S.items[K.STONE_ID]) || 0, owned:r.owned,
-    slots:K.rows.filter(s => s.enabled && s.hero_id === id).map(s => ({ skin_id:s.skin_id, name:s.name,
+    // Ô 1 = Skin Mặc định của MỌI ninja (design §2.1/§3), không nằm trong hero_skins.json.
+    slots:[{ skin_id:0, name:'Mặc định', rarity:0, theme:'', bonus:defaultSlotBonus(r, main), owned:true,
+      source_text:'', card:'', preview:'' }].concat(
+      K.rows.filter(s => s.enabled && s.hero_id === id).map(s => ({ skin_id:s.skin_id, name:s.name,
       rarity:s.rarity, theme:s.theme, bonus:K.themeBonus(s, main), owned:r.owned.includes(s.skin_id),
-      source_text:s.source_text, card:s.card, preview:s.preview })),
+      source_text:s.source_text, card:s.card, preview:s.preview }))),
     bonus:S.skinBonus(id, owner), collect:K.collection(owner) };
 }
 function validate(p, mutation) {

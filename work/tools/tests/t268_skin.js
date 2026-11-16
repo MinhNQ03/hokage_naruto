@@ -33,6 +33,11 @@ async function units() {
       const r=info(); for(const k of ['hero_id','wear','default_lv','default_max','next_cost','stone','owned','slots','bonus','collect','enabled'])assert(k in r,k);
       assert.equal(r.default_lv,0);assert.equal(r.wear,0);assert.deepEqual(r.owned,[]);assert(!a.misc.skins);
     });
+    test('slot 1 is the default skin of every ninja; next_cost comes from tunables',()=>{
+      const r=info();assert.equal(r.slots.length,1,'no unlocked skin row for this ninja');assert.equal(r.slots[0].skin_id,0);
+      assert.equal(r.slots[0].name,'Mặc định');assert.equal(r.next_cost,T.get('skin.default_cost.1'));
+      assert.equal(r.slots[0].bonus.hp,0);
+    });
     test('disabled info and mutations preserve state',()=>{
       overrides['skin.enabled']=0;const before=JSON.stringify(a);
       assert.strictEqual(info().enabled,false);
@@ -44,6 +49,7 @@ async function units() {
       a.items[store.STONE_ID]=10000000;
       for(let lv=1;lv<=10;lv++) {const before=a.items[store.STONE_ID];a.takePushes(); const r=H.SkinUpgrade({hero_id:id});assert(!r.error,JSON.stringify(r));assert.equal(r.default_lv,lv);assert.equal(before-a.items[store.STONE_ID],T.get('skin.default_cost.'+lv));const p=a.takePushes();assert(p.some(x=>x.func_name==='Hero'));assert(p.some(x=>x.func_name==='Item'));}
       const before=JSON.stringify(a);assert(H.SkinUpgrade({hero_id:id}).error);assert.equal(JSON.stringify(a),before);
+      assert.equal(info().next_cost,null);assert.equal(info().slots[0].bonus.hp,3);
     });
     const q=S.CONFIG.hero_quality.find(x=>x.hero_id===id&&x.quality===1), main=q.mp>q.atk?'mp':'atk';
     test('default lv10 hand computed 3% on base, no stored mutation',()=>{
@@ -84,7 +90,7 @@ async function ws() {
     const login=await c.ask('Login',[Number(sign[0]),sign[1],0]);assert(!login.error&&!login.timeout,JSON.stringify(login));
     const r=await c.ask('SkinInfo',{hero_id:10070});assert(!r.error&&!r.timeout,JSON.stringify(r));
     for(const k of ['enabled','default_lv','owned','collect','bonus','stone'])assert(k in r.data,k);
-    assert.equal(r.data.default_lv,0);assert.deepEqual(r.data.owned,[]);
+    assert.equal(r.data.default_lv,0);assert.deepEqual(r.data.owned,[]);assert.equal(r.data.slots[0].skin_id,0);
     if(!r.data.enabled)for(const cmd of ['SkinUpgrade','SkinUnlock','SkinWear']){const x=await c.ask(cmd,{hero_id:10070,skin_id:0});assert(x.error,cmd+' disabled must use pkg.error');}
     console.log('PASS WebSocket authenticated old account SkinInfo + disabled mutation errors');passes++;
   } finally {c.close();}
