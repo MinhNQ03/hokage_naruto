@@ -58,9 +58,9 @@ const HOOK = `(function(){ try {
   S.resetInit = function(){ S.init = []; return true; };
   S.counts = function(){
     var L = S.layer; if (!L || !L._scrollView) return null;
-    var ic = L._scrollView.getInnerContainer(), n = 0;
-    (function w(x){ n++; var ch = x.getChildren(); for (var i = 0; i < ch.length; i++) w(ch[i]); })(ic);
-    return {cells: ic.getChildren().length, nodes: n, items: L._now_all.length};
+    var ic = L._scrollView.getInnerContainer(), n = 0, btns = 0;
+    (function w(x){ n++; var ch = x.getChildren(); for (var i = 0; i < ch.length; i++) { if (ch[i] instanceof ccui.Button) btns++; w(ch[i]); } })(ic);
+    return {cells: btns, nodes: n, items: L._now_all.length};
   };
   // Ô đang THẤY (bấm được): mọi ccui.Button trong innerContainer, đổi sang toạ độ CSS.
   S.cells = function(){
@@ -110,7 +110,7 @@ const HOOK = `(function(){ try {
             x2: Math.round(Math.max(a.x, b.x)), y2: Math.round(Math.max(a.y, b.y))};
   };
   S.scrollTo = function(percent){ S.layer._scrollView.jumpToPercentVertical(percent);
-    if (S.layer._renderVisible) S.layer._renderVisible(); return true; };
+    if (S.layer.refreshCells) S.layer.refreshCells(true); return true; };
   S.tabNames = function(){ var o = []; for (var i = 1; i <= 6; i++) o.push(String(LANSTR['BagMainLayer_tabName0' + i])); return o; };
   S.menuState = function(){
     var m = S.main();
@@ -288,12 +288,14 @@ async function drag(c, x1, y1, x2, y2) {
   if (useCell) {
     await act.click(c, null, { at: [useCell.x, useCell.y], wait: 800 });
     const useLabels = await peval(c, "window.__j280.tabNames ? LANSTR.BagItemPopup_shiyong : ''");
-    const ur = await act.click(c, useLabels, { byLabel: true, wait: 1600 });
+    // bỏ markup màu [f20]…[/f] để khớp nhãn nút trên màn
+    const useLabel = String(useLabels).replace(/\[[^\]]*\]/g, "").trim();
+    const ur = await act.click(c, useLabel, { wait: 1600 });
     const after = (await peval(c, "window.__j280.cells()")).filter((x) => x.tag === useCell.tag)[0];
     const lab = after ? await peval(c, "window.__j280.labelNear(" + useCell.tag + ")") : null;
     result.check("dùng 1 vật phẩm → số trên ô giảm đúng",
       !!(ur.ok && after && after.amount === useCell.amount - 1),
-      JSON.stringify({before: useCell.amount, after: after && after.amount, label: lab && lab.text}));
+      JSON.stringify({before: useCell.amount, after: after && after.amount, label: lab && lab.text, ok: ur.ok, r: ur}));
   }
 
   const s = result.summary();

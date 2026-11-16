@@ -1,0 +1,2122 @@
+{
+  "slot": 9,
+  "server": 3,
+  "user": "click9_1794840594766",
+  "pass": "pw1794840594766",
+  "account_id": 4,
+  "session": "2886e39010ff5501034a276182e0586a79306ec0f526abce",
+  "character_id": 4,
+  "name": "Thử 9 4",
+  "guide": 999,
+  "level": 60,
+  "gold": 1000000,
+  "stone": 10000,
+  "sp": 60,
+  "vip": 8,
+  "items": [
+    {
+      "kind": "item",
+      "id": 10010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10020,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10030,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10040,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10050,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10060,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10070,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10090,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10100,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10110,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10120,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10130,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10140,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10150,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10160,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10190,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10200,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10210,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10220,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10230,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10240,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10250,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10260,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10270,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10410,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10420,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10430,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10440,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10450,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10460,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10470,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10480,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10490,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10500,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10510,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10600,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10610,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10620,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10630,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10640,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10650,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10660,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10670,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10680,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10690,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10700,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 10710,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 11010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 11020,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 11030,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20020,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20030,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20040,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20050,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20060,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20070,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20080,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20090,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20100,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20110,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20120,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20130,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20140,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20150,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20160,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20170,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20180,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20190,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20200,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20210,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20220,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20230,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20240,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20250,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20260,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20270,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20280,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20290,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20300,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20310,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20320,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20330,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20340,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20350,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20360,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20370,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20380,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20390,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20400,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20410,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20420,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20430,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20440,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20450,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20460,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20470,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20480,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20490,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20500,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20510,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20520,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20530,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20540,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20550,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20560,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20570,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20590,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20600,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20610,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20620,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20630,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20640,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20650,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20660,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20670,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20680,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20690,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20700,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20710,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20720,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20730,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20740,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20750,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20760,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20770,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20780,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20790,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20800,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20810,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20820,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20830,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20840,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20850,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20860,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20870,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20880,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20890,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20900,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20910,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20920,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20930,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20940,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20950,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20960,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20970,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20980,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 20990,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 21000,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 21010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 21020,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 21030,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 21040,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 21050,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 21060,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30101,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30102,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30103,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30104,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30105,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30301,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30302,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30303,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30304,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30305,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30401,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30402,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30403,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30404,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30405,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30406,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30407,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30408,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30409,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30410,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30411,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30412,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30413,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30414,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30415,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30416,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30417,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30501,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30502,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30503,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30504,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30505,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30506,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30507,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30601,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30602,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30603,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30604,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30605,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30701,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30702,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30703,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30704,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30705,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30801,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30802,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30803,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30804,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30805,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30806,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30807,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30808,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30809,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30810,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30811,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30812,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30813,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30814,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30815,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30816,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30817,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 30901,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31001,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31002,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31003,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31004,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31101,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31102,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31103,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31104,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31105,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31201,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31301,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31302,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31303,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31304,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31305,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31306,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31307,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31308,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31401,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31402,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31403,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31404,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31405,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31501,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31502,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31503,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31504,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31505,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31601,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31602,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31603,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31604,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31605,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31701,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31702,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31703,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31704,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 31705,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 40010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 50010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 50020,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 50030,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 50040,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 50050,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 50060,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 60010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 60020,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 60030,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 60040,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85201,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85211,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85221,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85231,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85241,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85251,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85261,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85271,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 85281,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 86101,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 86201,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 86301,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 86401,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90010,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90011,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90020,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90021,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90030,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90031,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90040,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90041,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90050,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90051,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90060,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90061,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90070,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90071,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90080,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90081,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90090,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90091,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90100,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90101,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90110,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90111,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90120,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90121,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90130,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90131,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90140,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90141,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90150,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90151,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90160,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90161,
+      "count": 3
+    },
+    {
+      "kind": "item",
+      "id": 90170,
+      "count": 3
+    },
+    {
+      "kind": "equip",
+      "id": 20001,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20002,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20003,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20004,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20005,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20006,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20007,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20008,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20101,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20102,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20103,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20104,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20105,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20301,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20302,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20303,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20304,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20305,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20401,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20402,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20403,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20404,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20405,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20406,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20407,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20408,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20409,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20410,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20411,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20412,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20413,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20414,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20415,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20416,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20417,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20501,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20502,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20503,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20504,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20505,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20506,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20507,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20601,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20602,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20603,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20604,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20605,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20701,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20702,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20703,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20704,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20705,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20801,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20802,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20803,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20804,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20805,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20806,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20807,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20808,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20809,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20810,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20811,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20812,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20813,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20814,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20815,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20816,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20817,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 20901,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21001,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21002,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21003,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21004,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21101,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21102,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21103,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21104,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21105,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21201,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21301,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21302,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21303,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21304,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21305,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21306,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21307,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21308,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21401,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21402,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21403,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21404,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21405,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21501,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21502,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21503,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21504,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21505,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21601,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21602,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21603,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21604,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21605,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21701,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21702,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21703,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21704,
+      "count": 1
+    },
+    {
+      "kind": "equip",
+      "id": 21705,
+      "count": 1
+    }
+  ],
+  "arena": null,
+  "mines": null,
+  "mineCap": null,
+  "admin_id": 1
+}

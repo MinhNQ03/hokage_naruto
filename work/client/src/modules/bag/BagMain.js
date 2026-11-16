@@ -246,6 +246,17 @@ var BagMainLayer = BaseLayer.extend({
             this._cells = [];
             this._cellUsed = 0;
             this._renderKey = "";
+            this._bakedHeads = {};
+            // 3 lớp con: nút (dưới) → ảnh đầu/mảnh (giữa) → khung/huy hiệu/số (trên)
+            // Bản cũ: mỗi ô một ClippingNode ⇒ mỗi frame phải vẽ stencil cho từng ô (~1,4 ms/ô trên WebGL).
+            // Nay ảnh đầu được "nướng" sẵn (cắt theo mask) một lần cho mỗi icon ⇒ chỉ còn sprite thường.
+            var inner = this._scrollView.getInnerContainer();
+            this._btnLayer = cc.Node.create();
+            inner.addChild(this._btnLayer);
+            this._headLayer = cc.Node.create();
+            inner.addChild(this._headLayer);
+            this._topLayer = cc.Node.create();
+            inner.addChild(this._topLayer);
             // 每帧 kiểm tra vùng nhìn — chỉ vẽ lại khi vùng thấy / dữ liệu đổi
             this.schedule(this.onCellTick, 0);
         }
@@ -309,8 +320,19 @@ var BagMainLayer = BaseLayer.extend({
             }
         }
         for (var i = used; i < this._cellUsed; i++)
-            this._cells[i].root.setVisible(false);
+            this.hideCell(this._cells[i]);
         this._cellUsed = used;
+    },
+
+    // Ẩn ô (giữ lại node để dùng lại)
+    hideCell: function(cell) {
+        cell.btn.setVisible(false);
+        cell.head.setVisible(false);
+        cell.top.setVisible(false);
+        cell.frame.setVisible(false);
+        cell.badge.setVisible(false);
+        cell.green.setVisible(false);
+        cell.label.setVisible(false);
     },
 
     // Lấy ô thứ i, chưa có thì tạo mới
@@ -321,58 +343,149 @@ var BagMainLayer = BaseLayer.extend({
             cell = this.createCell();
             this._cells[i] = cell;
         }
-        cell.root.setVisible(true);
         return cell;
     },
 
-    // Tạo 1 ô dùng lại: node gốc + nút + ảnh cắt + khung + huy hiệu + nhãn số lượng
-    // Thứ tự thêm node giữ ĐÚNG như bản cũ để hình không đổi
+    // Tạo 1 ô dùng lại. Thứ tự/hình giữ ĐÚNG bản cũ (nút → ảnh đầu → khung → huy hiệu → dấu tích → nhãn số)
+    // nhưng ảnh đầu là sprite thường đã cắt sẵn theo mask, không cần ClippingNode mỗi ô.
     createCell: function() {
-        var root = cc.Node.create();
-        this._scrollView.addChild(root);
+        var cell = {headTex: "", topTex: "", frameTex: "#item_frame_1.png", badgeTex: "", amount: null};
 
         var btn = ccui.Button.create();
         btn.anchorX = btn.anchorY = 0.5;
-        btn.x = 0;
-        btn.y = 0;
         btn.addTouchEventListener(this.touchEvent, this);
-        root.addChild(btn);
+        this._btnLayer.addChild(btn);
+        cell.btn = btn;
 
-        var clip = NumUnit.initClippingImage(0, 0, "#head_1001.jpg", "#bag_hun_iconlevel_1.png", UiRes.hun_mask, root, 0);
-        var clipper = clip.children[0];
-        var frame = NumUnit.initImage(0, 0, "#item_frame_1.png", root);
-        var badge = NumUnit.initImage(0, 0, UiRes.bag_icon_hun, root);
-        var green = NumUnit.initImage(0, 0, BagRes.bag_icon_greenconfirm, root);
-        var num = NumUnit.initLabel(0, 0, root, 26, 0, cc.color.WHITE, null, 0, 0, 1);
+        cell.head = NumUnit.initImage(0, 0, UiRes.hun_mask, this._headLayer);
+        cell.head.setVisible(false);
 
-        return {
-            root: root, btn: btn, clip: clip, clipper: clipper,
-            clipBottom: clipper.children[0], clipTop: clip.children[1] || null,
-            frame: frame, badge: badge, green: green, label: num,
-            badgeTex: UiRes.bag_icon_hun, frameTex: "#item_frame_1.png", amount: null
-        };
+        // Lớp trên: khung chất lượng (img_top) / khung vật phẩm / huy hiệu / dấu tích / số lượng
+        cell.top = NumUnit.initImage(0, 0, UiRes.hun_mask, this._topLayer);
+        cell.top.setVisible(false);
+        cell.frame = NumUnit.initImage(0, 0, "#item_frame_1.png", this._topLayer);
+        cell.frame.setVisible(false);
+        cell.badge = NumUnit.initImage(0, 0, UiRes.bag_icon_hun, this._topLayer);
+        cell.badge.setVisible(false);
+        cell.green = NumUnit.initImage(0, 0, BagRes.bag_icon_greenconfirm, this._topLayer);
+        cell.green.setVisible(false);
+        cell.label = NumUnit.initLabel(0, 0, this._topLayer, 26, 0, cc.color.WHITE, null, 0, 0, 1);
+        cell.label.setVisible(false);
+
+        return cell;
     },
 
-    // Đổi ảnh cắt + khung, tính lại vị trí y như NumUnit.initClippingImage
-    setCellClip: function(cell, textureBottom, textureTop) {
-        cell.clipBottom.setTexture(textureBottom);
-        var wid = cell.clipBottom.width;
-        var hei = cell.clipBottom.height;
-        if (textureTop && cell.clipTop)
+    // Lấy sprite frame ĐỒNG BỘ từ cache (setTexture/create bằng chuỗi nạp bất đồng bộ ⇒ size 0 lúc dựng ô)
+    spFrame: function(name) {
+        if (!name)
+            return null;
+        var n = name.charAt(0) == "#" ? name.substring(1) : name;
+        return cc.spriteFrameCache.getSpriteFrame(n);
+    },
+
+    // Ảnh HTML gốc của texture (để vẽ vào canvas)
+    texImage: function(tex) {
+        if (!tex)
+            return null;
+        if (tex.getHtmlElementObj && tex.getHtmlElementObj())
+            return tex.getHtmlElementObj();
+        return tex.image || tex._htmlTexture || null;
+    },
+
+    // Đổi ảnh sprite, chỉ khi ảnh khác lần trước
+    setImg: function(cell, key, sp, name) {
+        if (cell[key] === name)
+            return;
+        var sf = this.spFrame(name);
+        if (sf)
+            sp.setSpriteFrame(sf);
+        else
+            sp.setTexture(name);
+        cell[key] = name;
+    },
+
+    // "Nướng" ảnh đầu đã cắt theo mask, MỘT lần cho mỗi icon rồi dùng sprite thường.
+    // Bản cũ dùng ClippingNode cho từng ô; stencil này là chi phí lớn nhất mỗi frame trên WebGL.
+    // Kết quả giống hệt: ảnh đầu nằm ở tâm ô, cửa sổ cắt = mask 84x86 cũng ở tâm ô (mask lệch lên 1px
+    // vì bản gốc đặt ảnh ở (clipper.width/2, clipper.width/2) cho cả x lẫn y).
+    bakedHead: function(bottomName) {
+        if (this._bakedHeads[bottomName] !== undefined)
+            return this._bakedHeads[bottomName];
+        this._bakedHeads[bottomName] = null;
+
+        var psf = this.spFrame(bottomName);
+        var msf = this.spFrame(UiRes.hun_mask);
+        if (!psf || !msf)
+            return null;
+        var pr = psf.getRect(), mr = msf.getRect();
+        var pw = pr.width, ph = pr.height, mw = mr.width, mh = mr.height;
+        if (!pw || !ph || !mw || !mh)
+            return null;
+
+        // cửa sổ cắt trong ảnh đầu (toạ độ ảnh, y hướng xuống)
+        var srcX = Math.round(pw / 2 - mw / 2);
+        var srcY = Math.round(ph / 2 - mh / 2 - (mh / 2 - mw / 2));
+        var dstX = 0, dstY = 0, dw = mw, dh = mh;
+        if (srcX < 0) { dstX = -srcX; dw += srcX; srcX = 0; }
+        if (srcY < 0) { dstY = -srcY; dh += srcY; srcY = 0; }
+        if (srcX + dw > pw) dw = pw - srcX;
+        if (srcY + dh > ph) dh = ph - srcY;
+        if (dw <= 0 || dh <= 0)
+            return null;
+
+        var himg = this.texImage(psf.getTexture());
+        var mimg = this.texImage(msf.getTexture());
+        if (!himg || !mimg)
+            return null;
+
+        var cv = document.createElement("canvas");
+        cv.width = mw;
+        cv.height = mh;
+        var ctx = cv.getContext("2d");
+        ctx.drawImage(himg, pr.x + srcX, pr.y + srcY, dw, dh, dstX, dstY, dw, dh);
+
+        // mask: giữ đúng phần mask có alpha > 0 (stencil cũ bỏ hẳn pixel alpha = 0)
+        var mcv = document.createElement("canvas");
+        mcv.width = mw;
+        mcv.height = mh;
+        var mctx = mcv.getContext("2d");
+        mctx.drawImage(mimg, mr.x, mr.y, mw, mh, 0, 0, mw, mh);
+        var md = mctx.getImageData(0, 0, mw, mh).data;
+        var hd = ctx.getImageData(0, 0, mw, mh);
+        var hpx = hd.data;
+        for (var i = 3; i < hpx.length; i += 4)
+            if (md[i] < 1)
+                hpx[i] = 0;
+        ctx.putImageData(hd, 0, 0);
+
+        var tex = new cc.Texture2D();
+        tex.initWithElement(cv);
+        tex.handleLoadedTexture();
+        var sf = cc.SpriteFrame.create(tex, cc.rect(0, 0, mw, mh));
+        this._bakedHeads[bottomName] = sf;
+        return sf;
+    },
+
+    // Dựng ảnh đầu/mảnh cho ô hồn/mảnh: ảnh đã cắt đặt đúng tâm ô như bản cũ, khung chất lượng đè lên trên
+    layoutClip: function(cell, px, py, bottomName, topName) {
+        var baked = this.bakedHead(bottomName);
+        if (baked)
         {
-            cell.clipTop.setTexture(textureTop);
-            if (cell.clipTop.width > wid)
-                wid = cell.clipTop.width;
-            if (cell.clipTop.height > hei)
-                hei = cell.clipTop.height;
+            if (cell.headTex != bottomName)
+            {
+                cell.head.setSpriteFrame(baked);
+                cell.headTex = bottomName;
+            }
+            cell.head.setPosition(px, py);
         }
-        cell.clip.width = wid;
-        cell.clip.height = hei;
-        cell.clipper.x = wid / 2;
-        cell.clipper.y = hei / 2;
-        if (textureTop && cell.clipTop)
-            cell.clipTop.setPosition(wid / 2, hei / 2);
-        cell.clipBottom.setPosition(cell.clipper.width / 2, cell.clipper.width / 2);
+        cell.head.setVisible(!!baked);
+        var ts = this.spFrame(topName);
+        if (ts)
+        {
+            this.setImg(cell, "topTex", cell.top, topName);
+            cell.top.setPosition(px, py);
+        }
+        cell.top.setVisible(!!ts);
     },
 
     // Vẽ vật phẩm thứ idx vào 1 ô (dùng lại node)
@@ -393,9 +506,7 @@ var BagMainLayer = BaseLayer.extend({
         else
             px = this._scroll_W / 8 * 7;
         var py = this._bag_height - this._itemH / 2 - (this._itemH + this._gap) * parseInt(idx / 4) + this._gap / 2 - 10;
-        cell.root.setPosition(px, py);
-        btn.x = 0;
-        btn.y = 0;
+        btn.setPosition(px, py);
 
         var type = it.bag_type;
         var known = true;
@@ -407,7 +518,7 @@ var BagMainLayer = BaseLayer.extend({
             || type == ITEMTYPE_TREASURE || type == ITEMTYPE_BOX_ALl || type == ITEMTYPE_BOX_SINGLE)   // 尾兽 / 消耗品
             btn.loadTextures("item_" + it.config.icon_id + ".jpg", "item_" + it.config.icon_id + ".jpg", "", ccui.Widget.PLIST_TEXTURE);
         else
-            known = false;   // loại lạ: bản cũ không nạp ảnh cho nút (nút rỗng, không bấm được)
+            known = false;   // loại lạ: bản cũ không nạp ảnh cho nút (nút rỗng)
 
         btn.setVisible(known);
         var bw = known ? btn.width : 0;
@@ -415,51 +526,38 @@ var BagMainLayer = BaseLayer.extend({
 
         if (type == ITEMTYPE_SOUL)  // 魂魄
         {
-            cell.clip.setVisible(true);
+            this.layoutClip(cell, px, py, "#head_" + it.config.icon_id + ".jpg", "#bag_hun_iconlevel_" + it.config.quality + ".png");
             cell.frame.setVisible(false);
-            cell.green.setVisible(false);
             cell.badge.setVisible(true);
-            this.setCellClip(cell, "#head_" + it.config.icon_id + ".jpg", "#bag_hun_iconlevel_" + it.config.quality + ".png");
-            if (cell.badgeTex != UiRes.bag_icon_hun)
-            {
-                cell.badge.setTexture(UiRes.bag_icon_hun);
-                cell.badgeTex = UiRes.bag_icon_hun;
-            }
-            cell.badge.setPosition(-bw / 2 + 25, bh / 2 - 20);
+            this.setImg(cell, "badgeTex", cell.badge, UiRes.bag_icon_hun);
+            cell.badge.setPosition(px - bw / 2 + 25, py + bh / 2 - 20);
+            cell.green.setVisible(false);
         }
         else if (type == ITEMTYPE_CHIP)   // 碎片
         {
-            cell.clip.setVisible(true);
+            this.layoutClip(cell, px, py, "#equip_" + it.config.icon_id + ".jpg", "#bag_hun_iconlevel_" + it.config.quality + ".png");
             cell.frame.setVisible(false);
             cell.badge.setVisible(true);
-            this.setCellClip(cell, "#equip_" + it.config.icon_id + ".jpg", "#bag_hun_iconlevel_" + it.config.quality + ".png");
-            if (cell.badgeTex != UiRes.bag_icon_piece)
-            {
-                cell.badge.setTexture(UiRes.bag_icon_piece);
-                cell.badgeTex = UiRes.bag_icon_piece;
-            }
-            cell.badge.setPosition(-bw / 2 + 20, bh / 2 - 20);
+            this.setImg(cell, "badgeTex", cell.badge, UiRes.bag_icon_piece);
+            cell.badge.setPosition(px - bw / 2 + 20, py + bh / 2 - 20);
             var piece = Config.equip[it.config.merge_id];
             if (piece && it.amount >= piece.forge_amount)
             {
                 cell.green.setVisible(true);
-                cell.green.setPosition(-bw / 2 + 15, -bh / 2 + 15);
+                cell.green.setPosition(px - bw / 2 + 15, py - bh / 2 + 15);
             }
             else
                 cell.green.setVisible(false);
         }
         else
         {
-            cell.clip.setVisible(false);
+            cell.head.setVisible(false);
+            cell.top.setVisible(false);
             cell.badge.setVisible(false);
             cell.green.setVisible(false);
             cell.frame.setVisible(true);
-            var ftex = "#item_frame_" + it.config.quality + ".png";
-            if (cell.frameTex != ftex)
-            {
-                cell.frame.setTexture(ftex);
-                cell.frameTex = ftex;
-            }
+            cell.frame.setPosition(px, py);
+            this.setImg(cell, "frameTex", cell.frame, "#item_frame_" + it.config.quality + ".png");
         }
 
         var num = cell.label;
@@ -468,7 +566,7 @@ var BagMainLayer = BaseLayer.extend({
             num.setString("" + it.amount);
             cell.amount = it.amount;
         }
-        num.setPosition(bw / 2 - 10, -bh / 2 + 15);
+        num.setPosition(px + bw / 2 - 10, py - bh / 2 + 15);
         num.visible = it.amount > 1;
     },
     // 选择页签
