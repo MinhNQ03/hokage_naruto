@@ -377,6 +377,58 @@ var BALANCE_PATCH = {
         "30835": {
             "var_1_effect": 2,
             "intro2": "Gây ${var_1} sát thương chakra. Gây ${var_2} sát thương chakra liên tục."
+        },
+        "55001": {
+            "name": "SR.H.M Hyosho",
+            "intro2": "Tăng công vật lý ${var_2}, tăng thủ chakra ${var_1}."
+        },
+        "55002": {
+            "name": "SR.F.Komu",
+            "intro2": "Tăng công chakra ${var_2}, tăng thủ chakra ${var_1}."
+        },
+        "55003": {
+            "name": "SR.M.J Kotan",
+            "intro2": "Tăng thủ vật lý ${var_2}, tăng thủ chakra ${var_1}."
+        },
+        "55004": {
+            "name": "SR.R.L Halo",
+            "intro2": "Tăng chí mạng chakra ${var_2}, tăng công chakra ${var_1}, tăng thủ chakra ${var_3}."
+        },
+        "55005": {
+            "name": "SR.Y.Lava River",
+            "intro2": "Tăng thủ vật lý ${var_2}, tăng công chakra ${var_1}."
+        },
+        "55006": {
+            "name": "SR.B.L Fist",
+            "intro2": "Tăng chí mạng vật lý ${var_2}, tăng công vật lý ${var_1}, tăng thủ vật lý ${var_3}."
+        },
+        "55007": {
+            "name": "SR.J.E Peeler",
+            "intro2": "Tăng công vật lý ${var_2}, tăng thủ vật lý ${var_1}."
+        },
+        "55008": {
+            "name": "SR.S.Joki Boi",
+            "intro2": "Tăng công vật lý ${var_2}, tăng công chakra ${var_1}."
+        },
+        "55009": {
+            "name": "SR.Y.Revive",
+            "intro2": "Tăng HP ${var_2}."
+        },
+        "55010": {
+            "name": "SR.G.Ko matsukami",
+            "intro2": "Giảm sát thương vật lý nhận vào ${var_2}, giảm sát thương chakra nhận vào ${var_1}."
+        },
+        "55011": {
+            "name": "SR.Âm Dương Độn",
+            "intro2": "Tăng năng lượng khởi đầu ${var_2}."
+        },
+        "55012": {
+            "name": "SR.Thuật Trị Liệu",
+            "intro2": "Tăng năng lượng khởi đầu ${var_2}, tăng HP ${var_1}."
+        },
+        "55013": {
+            "name": "SR.Kasumi Jusha",
+            "intro2": "Tăng năng lượng khởi đầu ${var_2}, tăng công chakra ${var_1}, tăng công vật lý ${var_3}."
         }
     },
     "hero_quality_mul": {

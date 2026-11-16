@@ -1,0 +1,13 @@
+{
+ "_doc": "Scroll Exchange (kind 120) — THÊM 2 bí kíp đỏ mới (người dùng chốt 16/11), GIỮ NGUYÊN các dòng đang có trên VPS (mode append). Tiền = Chìa khóa vàng 10430 như các dòng cũ; đổi không giới hạn (99999) như các dòng cũ. Giá theo phân tích máu hiệu dụng của chính con đeo (cấp 20): Thuật Trị Liệu 30612 ×1,4 + năng lượng = 200 chìa VIP 8 (dòng có sẵn) → SR.Y.Revive 30609 (+110% HP, ×2,1) = 300 chìa VIP 8; SR.G.Ko matsukami 30610 (giảm 65% sát thương vật lý + chakra, ×2,9) = 400 chìa VIP 8. ID 119998/119999 NHỎ HƠN 120001 ⇒ đứng ĐẦU danh sách (client sắp theo ID tăng dần — ActiveView.js:160-166). Phần thưởng type 2 = trang bị (bí kíp). Chạy trên VPS: python3 -I set_recharge_tiers.py scroll_exchange_add.json --dry-run rồi bỏ --dry-run.",
+ "kind": 120,
+ "base_id": 119998,
+ "mode": "append",
+ "types": 15,
+ "menu": "Scroll Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {"id": 119998, "value": 400, "cond": "99999;8;1,10430,400", "label": "400 Golden Key", "rewards": [{"type": 2, "item_id": 30610, "amount": 1}]},
+  {"id": 119999, "value": 300, "cond": "99999;8;1,10430,300", "label": "300 Golden Key", "rewards": [{"type": 2, "item_id": 30609, "amount": 1}]}
+ ]
+}
