@@ -26,7 +26,7 @@ base="$HOME/.dsh-worker"; export DSH_HOME="$base/jobs/$label"   # per job: paral
 # thiết kế UI/UX, logic khó nhiều file). Plugin dsh-llm-pi-ai có sẵn trong dsh-base (dormant tới khi có
 # mục `llm-pi-ai:` trong settings).
 prov=${DSH_PROVIDER:-auto}
-if [ "$prov" = auto ]; then prov=deepseek; [ -s "$HOME/.dsh/xingchi.env" ] && prov=xingchi; fi
+if [ "$prov" = auto ]; then prov=deepseek; fi   # 16/11 người dùng: bỏ GPT mặc định (lỗi nhiều, tốn); GPT chỉ khi DSH_PROVIDER=xingchi
 if [ "$prov" = xingchi ]; then
   XINGCHI_API_KEY=$(tr -d ' \r\n' < "$HOME/.dsh/xingchi.env"); export XINGCHI_API_KEY
   case "${DSH_MODEL:-}" in gpt-*) ;; *) DSH_MODEL=gpt-6.1-sol ;; esac
