@@ -76,8 +76,10 @@ async function sectionShop() {
     check(row && row.shop_type === s.type && row.price === s.price && row.box_id === dr.box_id && dr.type === 2 && dr.item_id === s.equip,
       "d" + id + " rows_add đúng loại/giá/rương/đá " + s.equip);
   }
-  check(PATCH.shop.find((r) => r.id === 155).sort === 0 && PATCH.shop.find((r) => r.id === 156).sort === 1
-    && PATCH.shop.find((r) => r.id === 157).sort === 0 && PATCH.shop.find((r) => r.id === 158).sort === 0, "d0 sort: 155=0,156=1,157=0,158=0 (155 vẫn đầu shop 5)");
+  // T268: ô 160 (Đá Skin) cố ý đặt ô ĐẦU shop 5 (sort -1) nên 155/156 lùi 1 bậc; 157/158 vẫn đầu shop 4/6.
+  check(PATCH.shop.find((r) => r.id === 160).sort === -1 && PATCH.shop.find((r) => r.id === 155).sort === 0
+    && PATCH.shop.find((r) => r.id === 156).sort === 1 && PATCH.shop.find((r) => r.id === 157).sort === 0
+    && PATCH.shop.find((r) => r.id === 158).sort === 0, "d0 sort: 160=-1,155=0,156=1,157=0,158=0 (160 đầu shop 5)");
 
   // ---- TẮT
   for (const [id, s] of Object.entries(SHOPS)) {
@@ -108,8 +110,8 @@ async function sectionShop() {
   const rowsSorted = (t) => PATCH.shop.filter((r) => r.shop_type === t).sort((a, b) => a.sort - b.sort || a.id - b.id).map((r) => r.id);
   const o5 = await order(5), o4 = await order(4), o6 = await order(6);
   check(o5.includes(156) && o4.includes(157) && o6.includes(158), "on: ShopInfo có ô 156/157/158 (" + [o5, o4, o6].map((a) => a.length) + " ô)");
-  check(rowsSorted(5).slice(0, 2).join() === "155,156" && rowsSorted(4)[0] === 157 && rowsSorted(6)[0] === 158,
-    "on: thứ tự ô đầu theo sort — shop5: 155 rồi 156; shop4: 157 đầu; shop6: 158 đầu (" + rowsSorted(5) + " | " + rowsSorted(4) + " | " + rowsSorted(6) + ")");
+  check(rowsSorted(5).slice(0, 3).join() === "160,155,156" && rowsSorted(4)[0] === 157 && rowsSorted(6)[0] === 158,
+    "on: thứ tự ô đầu theo sort — shop5: 160 (Đá Skin) rồi 155,156; shop4: 157 đầu; shop6: 158 đầu (" + rowsSorted(5) + " | " + rowsSorted(4) + " | " + rowsSorted(6) + ")");
   for (const [id, s] of Object.entries(SHOPS)) {
     const before = await attrOf(B, s.cur);
     const r = await asks(B, "BuyShopGoods", [Number(id), s.type, s.drop]);
@@ -176,7 +178,11 @@ async function sectionTB() {
   TUNE.resetCache();
   await H.finish();
 })().catch(async (e) => {
-  console.error("LỖI test: " + (e && e.stack || e));
+  // Lỗi sớm (chưa chạy được case nào) từng bị H.finish() chấm "0 PASS / 0 FAIL" rồi exit 0 ⇒ regress
+  // coi là PASS. Ghi 1 FAIL thật trước khi finish để không bao giờ "xanh giả".
+  console.error("FAIL t171 không chạy được: " + (e && e.message || e));
+  console.error(e && e.stack || e);
+  H.fail += 1; H.failures.push("t171 không chạy được: " + (e && e.message || e));
   try { await H.finish(); } catch (e2) { process.exit(1); }
   process.exit(1);
 });
