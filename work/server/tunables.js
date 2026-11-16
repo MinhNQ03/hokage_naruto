@@ -740,6 +740,268 @@ const DEFS = {
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
     warn: null,
   },
+
+  // ===== T279a — Hợp Kích "Huyết Nguyệt Thảo Phạt" (work/server/coboss.js) ======================
+  // Nguồn số: work/tools/reports/T279_coboss_design.md §3. Bảng dưới đây CHỈ nhận số (xem `clamp()`):
+  //   · `coboss.rank_close` của thiết kế là chuỗi "CN 22:00" ⇒ tách thành rank_close_dow (7 = CN, theo
+  //     `Date.getDay()` với 0 = CN nên 7 được quy về 0) + rank_close_hour.
+  //   · `coboss.diff_hp` / `coboss.diff_atk` là MẢNG 4 độ khó ⇒ tách thành diff_hp_1..4 / diff_atk_1..4.
+  //   · `coboss.week_heroes` (6-9 ninja) và `coboss.boss_rotation` (dãy boss) là danh sách id cấu hình
+  //     ⇒ là HẰNG SỐ trong coboss.js (kèm nguồn ConfigData), xoay theo tuần; không đổi được từ console.
+  "coboss.open_lv": {
+    def: 40, min: 1, max: 999, unit: "cấp",
+    desc: "Hợp Kích: cấp nhân vật tối thiểu để mở tính năng.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (open_lv)",
+    warn: null,
+  },
+  "coboss.room_size": {
+    def: 3, min: 1, max: 3, unit: "người/phòng",
+    desc: "Hợp Kích: số người tối đa một phòng.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (room_size)",
+    warn: null,
+  },
+  "coboss.slots": {
+    def: 5, min: 1, max: 5, unit: "ninja/người",
+    desc: "Hợp Kích: tổng số ô ninja của cả phòng; chia 5 / 3+2 / 2+2+1 (chủ lấy phần lớn nhất).",
+    // Trần 5 = giới hạn THẬT của engine: BattleManager.js:706-716 chỉ có 5 toạ độ mỗi bên (xem đầu coboss.js).
+    src: "work/tools/reports/T279_coboss_design.md §3 + work/server/battle/vendor/src/modules/battle/BattleManager.js:706-716",
+    warn: "quá 5 ô/bên: engine không có toạ độ thứ 6, trận sẽ lỗi",
+  },
+  "coboss.daily_reward": {
+    def: 3, min: 0, max: 50, unit: "lượt/ngày",
+    desc: "Hợp Kích: số lượt ĐƯỢC THƯỞNG mỗi ngày (reset 05:00).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (daily_reward)",
+    warn: null,
+  },
+  "coboss.help_daily": {
+    def: 10, min: 0, max: 200, unit: "lượt/ngày",
+    desc: "Hợp Kích: số lượt TRỢ GIÚP mỗi ngày (đánh khi hết lượt thưởng, thưởng nhỏ cố định).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (help_daily)",
+    warn: null,
+  },
+  "coboss.help_reward_gold": {
+    def: 50000, min: 0, max: 100000000, unit: "vàng/lượt",
+    desc: "Hợp Kích: vàng mỗi lượt trợ giúp.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (help_reward_*)",
+    warn: null,
+  },
+  "coboss.help_reward_stone": {
+    def: 5, min: 0, max: 100000, unit: "kim cương/lượt",
+    desc: "Hợp Kích: kim cương mỗi lượt trợ giúp.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (help_reward_*)",
+    warn: null,
+  },
+  "coboss.diff_hp_1": {
+    def: 1, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 1.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
+    warn: null,
+  },
+  "coboss.diff_hp_2": {
+    def: 2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 2.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
+    warn: null,
+  },
+  "coboss.diff_hp_3": {
+    def: 3.5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 3.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
+    warn: null,
+  },
+  "coboss.diff_hp_4": {
+    def: 6, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 4.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
+    warn: null,
+  },
+  "coboss.diff_atk_1": {
+    def: 1, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 1.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
+    warn: null,
+  },
+  "coboss.diff_atk_2": {
+    def: 1.2, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 2.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
+    warn: null,
+  },
+  "coboss.diff_atk_3": {
+    def: 1.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 3.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
+    warn: null,
+  },
+  "coboss.diff_atk_4": {
+    def: 2, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 4.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
+    warn: null,
+  },
+  "coboss.boss_hp_base": {
+    def: 50000, min: 1, max: 1000000000000, unit: "máu",
+    desc: "Hợp Kích: máu boss độ khó 1 (các độ khó sau nhân diff_hp_*).",
+    // Thay máu gốc của Vĩ thú trong ConfigData (bậc 1 chỉ vài nghìn) để trận dài đúng nhịp đội 5 ninja.
+    src: "work/tools/reports/T279_coboss_design.md §3 + work/server/guild_boss.js teamFor (Vĩ thú chapter_npc)",
+    warn: "quá thấp: trận kết thúc 1 đòn, mất ý nghĩa bảng sát thương",
+  },
+  "coboss.week_bonus_pct": {
+    def: 20, min: 0, max: 500, unit: "%",
+    desc: "Hợp Kích: % chỉ số cộng thêm cho ninja nằm trong danh sách cường hoá của tuần.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (week_bonus_pct)",
+    warn: null,
+  },
+  "coboss.play_delay_sec": {
+    def: 3, min: 0, max: 60, unit: "giây",
+    desc: "Hợp Kích: thời gian đếm ngược từ lúc chốt trận đến lúc diễn ra (playAt = now + số này).",
+    src: "work/tools/reports/T279_coboss_design.md §2 (đếm ngược 3 s)",
+    warn: null,
+  },
+  "coboss.reward_gold_base": {
+    def: 300000, min: 0, max: 100000000, unit: "vàng",
+    desc: "Hợp Kích: vàng cơ bản độ khó 1 (nhân với số độ khó và hệ số cống hiến).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
+    warn: null,
+  },
+  "coboss.reward_stone_base": {
+    def: 30, min: 0, max: 100000, unit: "kim cương",
+    desc: "Hợp Kích: kim cương cơ bản độ khó 1 (nhân với số độ khó và hệ số cống hiến).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
+    warn: null,
+  },
+  "coboss.reward_rose_base": {
+    def: 2, min: 0, max: 10000, unit: "Hoa Hồng",
+    desc: "Hợp Kích: số Hoa Hồng (vật phẩm 10120) cơ bản độ khó 1.",
+    src: "work/server/gb_rewards.js (rose = 10120) + work/tools/reports/T279_coboss_design.md §3",
+    warn: null,
+  },
+  "coboss.reward_key_base": {
+    def: 1, min: 0, max: 100, unit: "Chìa khoá",
+    desc: "Hợp Kích: số Chìa khoá Bí Mật (vật phẩm 10430) mỗi trận thắng từ độ khó 3.",
+    src: "work/server/gb_rewards.js (key = 10430) + work/tools/reports/T279_coboss_design.md §3",
+    warn: null,
+  },
+  "coboss.reward_key_min_diff": {
+    def: 3, min: 1, max: 4, unit: "độ khó",
+    desc: "Hợp Kích: từ độ khó này trở lên mới có Chìa khoá Bí Mật trong thưởng.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (tỉ lệ thưởng theo độ khó)",
+    warn: null,
+  },
+  "coboss.reward_first_pct": {
+    def: 50, min: 0, max: 1000, unit: "%",
+    desc: "Hợp Kích: % thưởng thêm cho lần THẮNG ĐẦU TIÊN ở mỗi độ khó.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (first win per difficulty bonus)",
+    warn: null,
+  },
+  "coboss.reward_mvp_pct": {
+    def: 10, min: 0, max: 1000, unit: "%",
+    desc: "Hợp Kích: % thưởng thêm cho người sát thương cao nhất trận (MVP).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (MVP +10%)",
+    warn: null,
+  },
+  "coboss.reward_contrib_min": {
+    def: 0.6, min: 0, max: 10, unit: "×", step: 0.05,
+    desc: "Hợp Kích: sàn hệ số cống hiến (clamp).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (0.6 + 0.4 × share × n, clamp [0.6, 1.4])",
+    warn: null,
+  },
+  "coboss.reward_contrib_max": {
+    def: 1.4, min: 0, max: 10, unit: "×", step: 0.05,
+    desc: "Hợp Kích: trần hệ số cống hiến (clamp).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (0.6 + 0.4 × share × n, clamp [0.6, 1.4])",
+    warn: null,
+  },
+  "coboss.reward_min_hp_pct": {
+    def: 10, min: 0, max: 100, unit: "%",
+    desc: "Hợp Kích: THUA chỉ được thưởng khi đã phá ≥ mức này % máu boss.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (loss reward only if ≥ 10% boss HP)",
+    warn: null,
+  },
+  "coboss.invite_ttl_sec": {
+    def: 60, min: 1, max: 86400, unit: "giây",
+    desc: "Hợp Kích: hạn của một lời mời vào phòng.",
+    src: "work/tools/reports/T279_coboss_design.md §3 + §2 (popup 60 s)",
+    warn: null,
+  },
+  "coboss.invite_cd_sec": {
+    def: 30, min: 0, max: 86400, unit: "giây",
+    desc: "Hợp Kích: giãn cách giữa 2 lần mời của một người (chống spam).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (1 lời mời/người/30 s)",
+    warn: null,
+  },
+  "coboss.room_idle_sec": {
+    def: 600, min: 1, max: 86400, unit: "giây",
+    desc: "Hợp Kích: phòng không ai thao tác quá lâu thì tự giải tán.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (idle room disband 10 min)",
+    warn: null,
+  },
+  "coboss.autostart_sec": {
+    def: 5, min: 0, max: 600, unit: "giây",
+    desc: "Hợp Kích: phòng đủ người + tất cả sẵn sàng thì tự bắt đầu sau bao lâu.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (full + all ready ⇒ auto sau 5 s)",
+    warn: null,
+  },
+  "coboss.rank_close_dow": {
+    def: 7, min: 1, max: 7, unit: "thứ (7 = CN)",
+    desc: "Hợp Kích: ngày chốt BXH tuần (7 = Chủ nhật, quy về 0 của Date.getDay()).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (rank_close \"CN 22:00\")",
+    warn: null,
+  },
+  "coboss.rank_close_hour": {
+    def: 22, min: 0, max: 23, unit: "giờ (UTC+7)",
+    desc: "Hợp Kích: giờ chốt BXH tuần.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (rank_close \"CN 22:00\")",
+    warn: null,
+  },
+  "coboss.rank_band1_to": {
+    def: 3, min: 1, max: 5000, unit: "hạng",
+    desc: "Hợp Kích: hạng cuối của nhóm quà 1 (top 1-3) khi chốt tuần.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (mail top 1-3 / 4-10 / 11-50)",
+    warn: null,
+  },
+  "coboss.rank_band2_to": {
+    def: 10, min: 1, max: 5000, unit: "hạng",
+    desc: "Hợp Kích: hạng cuối của nhóm quà 2 (4-10).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (mail top 1-3 / 4-10 / 11-50)",
+    warn: null,
+  },
+  "coboss.rank_band3_to": {
+    def: 50, min: 1, max: 5000, unit: "hạng",
+    desc: "Hợp Kích: hạng cuối của nhóm quà 3 (11-50), quá hạng này không có thư.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (mail top 1-3 / 4-10 / 11-50)",
+    warn: null,
+  },
+  "coboss.rank_reward_gold": {
+    def: 500000, min: 0, max: 100000000, unit: "vàng",
+    desc: "Hợp Kích: vàng nhóm quà 1 khi chốt BXH tuần (nhóm 2/3 nhân theo rank_band2_pct / rank_band3_pct).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
+    warn: null,
+  },
+  "coboss.rank_reward_stone": {
+    def: 50, min: 0, max: 100000, unit: "kim cương",
+    desc: "Hợp Kích: kim cương nhóm quà 1 khi chốt BXH tuần.",
+    src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
+    warn: null,
+  },
+  "coboss.rank_band2_pct": {
+    def: 50, min: 0, max: 1000, unit: "%",
+    desc: "Hợp Kích: % quà nhóm 1 dành cho nhóm 2 (hạng 4-10).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (top 1-3 / 4-10 / 11-50)",
+    warn: null,
+  },
+  "coboss.rank_band3_pct": {
+    def: 20, min: 0, max: 1000, unit: "%",
+    desc: "Hợp Kích: % quà nhóm 1 dành cho nhóm 3 (hạng 11-50).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (top 1-3 / 4-10 / 11-50)",
+    warn: null,
+  },
+  "coboss.rank_point_per_diff": {
+    def: 1, min: 0, max: 100, unit: "điểm/độ khó",
+    desc: "Hợp Kích: điểm BXH tuần = sát thương tốt nhất mỗi độ khó × (độ khó × số này).",
+    src: "work/tools/reports/T279_coboss_design.md §3 (BXH tuần theo sát thương)",
+    warn: null,
+  },
 };
 
 const KEYS = Object.keys(DEFS);

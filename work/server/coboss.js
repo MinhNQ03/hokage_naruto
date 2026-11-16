@@ -1,0 +1,1084 @@
+// T279a — Hợp Kích "Huyết Nguyệt Thảo Phạt" (boss nhóm theo phòng, tiền tố lệnh CoBoss*).
+// Luật: work/tools/reports/T279_coboss_design.md §3 · Giao thức: §4 · Bộ kiểm: §6.
+//
+// ── BẰNG CHỨNG TRẦN ENGINE = 5 ninja MỖI BÊN (đo trên máy này bằng tools/tests/probe_j279_units.js)
+// `work/server/battle/vendor/src/modules/battle/BattleManager.js:706-716`: `placeUnit` chỉ có ĐÚNG 5 ô
+// `cc.p(...)`; đội 6 unit ⇒ `aplace[5]` undefined ⇒ `TypeError: Cannot read properties of undefined
+// (reading 'x')` NGAY khi dựng trận (chưa kịp đánh). Đo thật: 4 unit 433 ms · 5 unit 223 ms ·
+// 6 unit 2 ms (lỗi) · 7 unit 4 ms (lỗi). Vì vậy `coboss.slots` mặc định 5 và bị kẹp ≤ 5 khi chia ô
+// (1 người: 5 · 2 người: 3+2 · 3 người: 2+2+1) ⇒ tổng quân số một phòng không bao giờ vượt trần.
+// Cùng giới hạn này đã ghi ở work/server/cs_boss.js (ENGINE_MAX_LV) và guild_boss (tối đa 5 ninja/trận).
+//
+// Boss TÁI DÙNG NPC Vĩ thú CÓ SẴN trong ConfigData — `hero` 16101/16201/16301/16401/16501
+// (Shukaku/Matatabi/Isobu/Son Goku/Kokuo; chapter_npc 55051.., xem `work/server/guild_boss.js`
+// HERO_BASE + NAMES + teamFor). Mượn `GB.teamFor` để lấy bản ghi ĐÃ CÂN BẰNG def/mp_def (J195: def Vĩ
+// thú trong engine lệch ~1e5 giữa bậc lẻ/chẵn ⇒ một hệ gần như vô sát thương), rồi nhân máu/thế công
+// theo `coboss.boss_hp_base` + `coboss.diff_hp_*` + `coboss.diff_atk_*`. Không bịa id vật phẩm/ninja mới.
+//
+// Điểm khác T278 (bài học work/tools/reports/T278/study.md §1.2, §4.2, §9 — KHÔNG lặp lại):
+//  · KHÔNG tin client khai thắng/thua: máu boss + sát thương từng ninja đọc từ BIÊN BẢN THẬT do engine
+//    trả về (`fightData.d`), không nhận tham số "win"/"damage" từ client.
+//  · KHÔNG polling: mọi thay đổi phòng đẩy push `CoBossRoom` (kèm `roomVersion`), kết quả trận đẩy
+//    `CoBossBattle` + `CoBossRoom`; chỉ mốc thời gian (autostart/idle/hết hạn lời mời) mới do sweep 1 s.
+//  · KHÔNG số cứng trong code: mọi con số nằm ở tunables `coboss.*` (xem work/server/tunables.js).
+//
+// Kho dữ liệu: phòng/lời mời/bảng tuần là RAM theo server (`server_store.forServer`, mất khi khởi động
+// lại — đúng tính chất "phòng tạm"), còn TIẾN ĐỘ người chơi (lượt đã dùng, đã thắng độ khó nào, kỷ lục
+// sát thương, trận gần nhất) nằm trong `misc` của nhân vật nên bền qua restart; nhân vật cũ chưa có
+// `misc.coboss` vẫn chạy (tạo lười).
+"use strict";
+const S = require("./state");
+const SNAP = require("./hero_snapshot");
+const GB = require("./guild_boss");
+const G = require("./guild_store");
+const CHAT = require("./chat_store");
+const MAIL = require("./mail_store");
+const NOTIFY = require("./admin_notify");
+const STORE = require("./server_store");
+const SIM = require("./battle/pool");
+const HB = require("./hero_busy");
+const PERSIST = require("./db/persist");
+const RANK = require("./rank_rewards");
+const TUNE = require("./tunables");
+const { pool } = require("./db/config");
+const { E } = require("./errors");
+
+const T = (k) => Number(TUNE.get("coboss." + k));
+const nowSec = () => Math.floor(Date.now() / 1000);
+const serverId = () => Number(S.getState().server_id) || Number(global.__server_id) || 1;
+
+// Boss tuần: 5 Vĩ thú CÓ SẴN trong ConfigData (guild_boss.js HERO_BASE), xoay theo tuần.
+const BOSS_NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo"];
+const BOSS_IDS = [16101, 16201, 16301, 16401, 16501];
+const DIFFS = [1, 2, 3, 4];
+// Ninja được buff tuần: id CÓ trong ConfigData.hero (7 id mở đầu — trong khoảng 6..9 theo thiết kế §3).
+const WEEK_HEROES = [10020, 10030, 10040, 10050, 10060, 10070, 10080];
+const ROSE = 10120;          // Hoa Hồng — work/server/gb_rewards.js rose()
+const KEY_ITEM = 10430;      // Chìa khoá — work/server/gb_rewards.js key()
+const MAIL_TYPE = 19;        // thư hệ thống — work/server/cs_boss.js MAIL_TYPE
+const BATTLE_KEEP = 40;      // số biên bản giữ lại trong RAM (mỗi server)
+
+// ---------------------------------------------------------------------------------------------
+// Tuần / độ khó
+function weekIdx(t) { return Math.floor((Number(t) || nowSec()) / (7 * 86400)); }
+// Mốc chốt tuần gần nhất ≤ t: `rank_close_dow` (1=Thứ Hai … 7=Chủ nhật) + `rank_close_hour` giờ VN.
+// TZ của tiến trình đã ghim UTC+7 (work/server/vn_time.js qua index.js:9) nên `getDay/getHours` là giờ VN.
+function closeAt(t) {
+  const now = Number(t) || nowSec();
+  const dow = Math.min(7, Math.max(1, Math.round(T("rank_close_dow")))) % 7;   // 7 → 0 (Chủ nhật)
+  const hour = Math.min(23, Math.max(0, Math.round(T("rank_close_hour"))));
+  const d = new Date(now * 1000);
+  d.setHours(hour, 0, 0, 0);
+  let x = Math.floor(d.getTime() / 1000);
+  if (x > now) x -= 7 * 86400;
+  x -= ((d.getDay() - dow + 7) % 7) * 86400;
+  return x;
+}
+const periodKey = (t) => "p" + closeAt(t);
+
+function weekInfo(t) {
+  const now = Number(t) || nowSec();
+  const wi = weekIdx(now);
+  const bi = wi % BOSS_NAMES.length;
+  // 6 ninja buff mỗi tuần: cửa sổ trượt 6 trong danh sách 7 id có thật, xoay theo tuần.
+  const heroes = [];
+  for (let i = 0; i < 6; i += 1) heroes.push(WEEK_HEROES[(wi + i) % WEEK_HEROES.length]);
+  return {
+    boss: { id: BOSS_IDS[bi], name: BOSS_NAMES[bi] },
+    heroes, bonus_pct: T("week_bonus_pct"), startsAt: closeAt(now), endsAt: closeAt(now) + 7 * 86400, key: periodKey(now),
+  };
+}
+const diffHp = (d) => T("diff_hp_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
+const diffAtk = (d) => T("diff_atk_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
+
+// Đội boss của trận: 1 đơn vị Vĩ thú (đúng đội hình boss nhóm), máu = boss_hp_base × diff_hp.
+function bossTeam(diff, t) {
+  const wi = weekIdx(t);
+  const tier = (wi % BOSS_NAMES.length) + 1;
+  const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));
+  const base = GB.teamFor(tier, pool)[0];
+  if (!base) return [];
+  const rec = Object.assign({}, base);
+  const a = diffAtk(diff);
+  rec.hp = pool;
+  rec.maxhp = pool;
+  rec.atk = Math.round((Number(rec.atk) || 0) * a);
+  rec.mp = Math.round((Number(rec.mp) || 0) * a);
+  return [rec];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kho RAM theo server
+const SIDS = new Set();
+let sweepTimer = null;
+function bag(sid) {
+  const s = STORE.forServer(sid);
+  if (!s.coboss) {
+    s.coboss = { seq: 0, rooms: {}, byPid: {}, battles: {}, last: {}, invites: {}, inviteAt: {}, board: null, prev: null };
+  }
+  SIDS.add(Number(sid) || 1);
+  ensureTimer();
+  return s.coboss;
+}
+function nextId(sid) { const b = bag(sid); b.seq += 1; return b.seq; }
+
+// Tiến độ bền của một nhân vật (tạo lười ⇒ nhân vật cũ chưa có coboss vẫn chạy bình thường).
+function myMisc(st) {
+  const s = st || S.getState();
+  if (!s.misc) s.misc = {};
+  if (!s.misc.coboss) s.misc.coboss = { win: {}, best: {}, last: null, played: 0 };
+  const c = s.misc.coboss;
+  if (!c.win) c.win = {};
+  if (!c.best) c.best = {};
+  return c;
+}
+const unlockedOf = (st, diff) => {
+  const d = Math.floor(Number(diff) || 1);
+  if (d <= 1) return true;
+  const w = myMisc(st).win || {};
+  for (let i = 1; i < d; i += 1) if (!w[i]) return false;
+  return true;
+}
+function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), stone: Math.round(T("reward_stone_base") * d), rose: Math.round(T("reward_rose_base") * d), key: d >= Math.round(T("reward_key_min_diff")) ? Math.round(T("reward_key_base")) : 0 }; }
+
+// ---------------------------------------------------------------------------------------------
+// Phòng
+const quotasOf = (n) => {
+  const s = Math.min(5, Math.max(1, Math.floor(T("slots")) || 5));   // trần engine = 5 (xem đầu file)
+  const c = Math.max(1, Math.min(3, Math.floor(n) || 1));
+  if (c === 1) return [s];
+  if (c === 2) return [Math.ceil(s / 2), Math.floor(s / 2)];
+  const big = Math.ceil(s / 3), rest = s - big, b2 = Math.ceil(rest / 2);
+  return [big, b2, rest - b2];
+};
+
+function roomByCode(sid, code) { return bag(sid).rooms[String(code)] || null; }
+function roomOf(sid, pid) {
+  const b = bag(sid);
+  const code = b.byPid[Number(pid)];
+  return code ? b.rooms[code] || null : null;
+}
+function snap(room) {
+  const q = quotasOf(room.members.length);
+  return {
+    code: room.code, version: room.version, diff: room.diff, open: !!room.open, host: room.host,
+    state: room.state, slots: q, autoAt: room.autoAt || 0, battleId: room.battleId || 0,
+    members: room.members.map((m, i) => ({
+      pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
+      online: !!S.onlineState(m.pid), heroes: (m.heroInfo || []).slice(),
+    })),
+  };
+}
+function pushRoom(room) {
+  if (!room) return 0;
+  const data = { room: snap(room) };
+  let n = 0;
+  for (const m of room.members) n += Number(NOTIFY.sendTo(m.pid, { func_name: "CoBossRoom", data })) || 0;
+  return n;
+}
+function pushAll(room, func, data) {
+  let n = 0;
+  for (const m of room.members) n += Number(NOTIFY.sendTo(m.pid, { func_name: func, data })) || 0;
+  return n;
+}
+// Mọi thay đổi phòng: version +1 (client bỏ qua gói cũ) rồi đẩy push.
+function bump(room, t) {
+  room.version = (Number(room.version) || 0) + 1;
+  room.touchedAt = Number(t) || nowSec();
+  pushRoom(room);
+  return room;
+}
+function reschedule(room) {
+  const t = nowSec();
+  const full = room.members.length >= Math.max(1, Math.min(3, Math.round(T("room_size"))));
+  const allReady = room.members.length > 0 && room.members.every((m) => m.ready) && room.members.every((m) => (m.heroes || []).length > 0);
+  room.autoAt = full && allReady ? t + Math.max(1, Math.round(T("autostart_sec"))) : 0;
+}
+
+function bindRoom(sid, room) {
+  const b = bag(sid);
+  b.rooms[room.code] = room;
+  for (const m of room.members) b.byPid[m.pid] = room.code;
+}
+function unbindRoom(sid, room) {
+  const b = bag(sid);
+  if (b.rooms[room.code] === room) delete b.rooms[room.code];
+  for (const m of room.members) if (b.byPid[m.pid] === room.code) delete b.byPid[m.pid];
+}
+function newCode(sid) {
+  const b = bag(sid);
+  for (let i = 0; i < 500; i += 1) {
+    const c = String(100000 + Math.floor(Math.random() * 900000));
+    if (!b.rooms[c]) return c;
+  }
+  return String(100000 + (b.seq % 900000));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lượt: trừ NGAY khi bắt đầu trận (state §3: "bắt đầu = trừ lượt", chống đánh 2 lần khi double-click)
+function turnsOfState(st) {
+  const used = Number(((st.misc || {}).dayCounts || {}).coboss_reward) || 0;
+  const usedH = Number(((st.misc || {}).dayCounts || {}).coboss_help) || 0;
+  return { left: Math.max(0, Math.round(T("daily_reward")) - used), help: Math.max(0, Math.round(T("help_daily")) - usedH) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cấp + tên hiển thị: ĐÚNG nguồn của Đấu trường thường (`attr.team_lv` / `attr.team_name`) — state.js:334
+// cho thấy object `player` KHÔNG có `lv`/`name` (đọc sai ⇒ mọi người cấp 1, tên rỗng).
+const lvOf = (st) => Number((st.attr || {}).team_lv) || 1;
+const nameOf = (st) => String((st.attr || {}).team_name || (st.player || {}).user_name || "");
+
+// ---------------------------------------------------------------------------------------------
+// Lệnh: CoBossInfo — cổng cấp mở khoá áp cho CẢ Info (client mở màn từ đây)
+function info() {
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st;
+  const sid = serverId();
+  const t = nowSec();
+  const lv = lvOf(st);
+  const turns = turnsOfState(st);
+  const wk = weekInfo(t);
+  const b = bag(sid);
+  const c = myMisc(st);
+  const room = roomOf(sid, st.player.id);
+  const invites = (b.invites[st.player.id] || []).filter((x) => Number(x.expireAt) > t && roomByCode(sid, x.code));
+  b.invites[st.player.id] = invites;
+  const lb = c.last ? b.battles[Number(c.last)] || null : null;
+  return {
+    now: t, lv, open_lv: Math.round(T("open_lv")), turns,
+    week: { boss: wk.boss, heroes: wk.heroes, bonus_pct: wk.bonus_pct, endsAt: wk.endsAt, key: wk.key },
+    diffs: DIFFS.map((d) => ({ id: d, unlocked: unlockedOf(st, d), hp_mul: diffHp(d), atk_mul: diffAtk(d), reward: rewardView(d) })),
+    room: room ? snap(room) : null,
+    invites: invites.map((x) => ({ code: x.code, from: x.from, boss: (roomByCode(sid, x.code) || {}).boss || wk.boss.name, diff: x.diff, expireAt: x.expireAt })),
+    lastBattle: lb ? { battleId: lb.id, at: lb.at, diff: lb.diff, win: !!lb.win, bossHpPct: lb.bossHpPct, received: !!(lb.claimed || {})[st.player.id], rewards: (lb.rewards || {})[st.player.id] || [] } : null,
+    rules: { slots: Math.round(T("slots")), room_size: Math.round(T("room_size")), play_delay_sec: Math.round(T("play_delay_sec")) },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lệnh: CoBossList [diff] — phòng đang mở của server
+function list(params) {
+  const p = Array.isArray(params) ? params : [];
+  const sid = serverId();
+  const want = Number(p[0]) || 0;
+  const b = bag(sid);
+  const t = nowSec();
+  const rooms = [];
+  for (const code of Object.keys(b.rooms)) {
+    const r = b.rooms[code];
+    if (!r || r.state !== "wait") continue;
+    if (want && Number(r.diff) !== want) continue;
+    if (t - (r.touchedAt || 0) > idleSec()) continue;
+    rooms.push({
+      code: r.code, diff: r.diff, open: !!r.open, state: r.state, host: r.host,
+      host_name: (r.members.find((m) => m.pid === r.host) || {}).name || "",
+      members: r.members.length, quota: Math.max(1, Math.min(3, Math.round(T("room_size")))),
+      slots: quotasOf(r.members.length), version: r.version,
+    });
+  }
+  rooms.sort((a, c) => Number(c.members) - Number(a.members) || a.code.localeCompare(c.code));
+  return { rooms, now: t };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tạo / vào / chọn ninja / sẵn sàng
+const gate = () => {
+  const st = S.getState();
+  const lv = lvOf(st);
+  if (lv < Math.round(T("open_lv"))) return { fail: E.invalidMsg("Huyết Nguyệt Thảo Phạt mở từ cấp " + Math.round(T("open_lv")) + " (bạn đang cấp " + lv + ")") };
+  return { st };
+};
+const memberOf = (room, pid) => (room ? room.members.find((m) => m.pid === Number(pid)) || null : null);
+
+function addMember(room, st) {
+  const m = { pid: Number(st.player.id), name: nameOf(st), lv: lvOf(st), heroes: [], heroInfo: [], ready: false };
+  room.members.push(m);
+  return m;
+}
+
+function create(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const diff = Math.floor(Number(p[0]) || 1);
+  const open = p[1] === undefined || p[1] === null ? true : !!Number(p[1]);
+  if (DIFFS.indexOf(diff) < 0) return { fail: E.invalidMsg("Độ khó không hợp lệ (chỉ 1..4)") };
+  if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải thắng độ khó " + (diff - 1) + " trước") };
+  const turns = turnsOfState(st);
+  if (turns.left + turns.help <= 0) return { fail: E.invalidMsg("Bạn đã hết lượt Huyết Nguyệt Thảo Phạt hôm nay (" + Math.round(T("daily_reward")) + " lượt thưởng + " + Math.round(T("help_daily")) + " lượt trợ giúp)") };
+  const old = roomOf(sid, st.player.id);
+  if (old) return { fail: E.invalidMsg("Bạn đang ở phòng " + old.code + " — rời phòng trước khi lập phòng mới") };
+  const room = {
+    code: newCode(sid), sid, diff, open, host: Number(st.player.id), state: "wait", version: 0,
+    members: [], battleId: 0, autoAt: 0, createdAt: nowSec(), touchedAt: nowSec(), lastReq: 0,
+    boss: weekInfo(nowSec()).boss.name,
+  };
+  addMember(room, st);
+  bindRoom(sid, room);
+  bump(room);
+  return { room: snap(room) };
+}
+
+function join(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const code = String(p[0] || "").trim();
+  const room = roomByCode(sid, code);
+  if (!room) return { fail: E.invalidMsg("Không tìm thấy phòng " + code + " (có thể đã giải tán)") };
+  const mine = roomOf(sid, st.player.id);
+  if (mine) {
+    if (mine === room) return { room: snap(room) };
+    return { fail: E.invalidMsg("Bạn đang ở phòng " + mine.code + " — mỗi người chỉ ở MỘT phòng") };
+  }
+  if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả rồi hãy vào") };
+  if (room.members.length >= Math.max(1, Math.min(3, Math.round(T("room_size"))))) return { fail: E.invalidMsg("Phòng đã đủ " + room.members.length + " người") };
+  if (!room.open) return { fail: E.invalidMsg("Phòng đang đóng (chỉ mời mới vào được)") };
+  addMember(room, st);
+  const b = bag(sid);
+  b.invites[st.player.id] = [];
+  bindRoom(sid, room);   // T279a: PHẢI buộc lại chỉ mục người→phòng, thiếu là `roomOf` của người vừa vào = null
+  reschedule(room);
+  bump(room);
+  return { room: snap(room) };
+}
+
+function quick(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const want = Math.floor(Number(p[0]) || 0);
+  const mine = roomOf(sid, st.player.id);
+  if (mine) return { room: snap(mine) };
+  const b = bag(sid);
+  const cap = Math.max(1, Math.min(3, Math.round(T("room_size"))));
+  const cands = Object.keys(b.rooms).map((k) => b.rooms[k])
+    .filter((r) => r && r.state === "wait" && r.open && r.members.length < cap && (!want || Number(r.diff) === want))
+    .sort((x, y) => y.members.length - x.members.length || Number(x.createdAt) - Number(y.createdAt));
+  if (!cands.length) return create([want || 1, 1]);
+  return join([cands[0].code]);
+}
+
+function select(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const room = roomOf(sid, st.player.id);
+  if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào — hãy lập hoặc vào phòng") };
+  const busy = room.state === "result" ? "Xem kết quả trận trước rồi đổi đội hình" : "Phòng đang mô phỏng trận, chờ kết quả";
+  if (room.state !== "wait") return { fail: E.invalidMsg(busy) };
+  const m = memberOf(room, st.player.id);
+  const q = quotasOf(room.members.length)[room.members.indexOf(m)] || 1;
+  const raw = Array.isArray(p[0]) ? p[0] : p;
+  const ids = [];
+  for (const v of raw) {
+    const id = Number(v);
+    if (!id) continue;
+    if (ids.indexOf(id) >= 0) return { fail: E.invalidMsg("Ninja #" + id + " bị chọn 2 lần — mỗi ninja chỉ đánh 1 lần trong trận") };
+    ids.push(id);
+  }
+  if (!ids.length) return { fail: E.invalidMsg("Hãy chọn ninja cho ô của bạn") };
+  if (ids.length > q) return { fail: E.invalidMsg("Ô của bạn chỉ có " + q + " ninja (phòng " + room.members.length + " người chia " + quotasOf(room.members.length).join("+") + ")") };
+  const heroes = st.heroes || {};
+  const infos = [];
+  // Ninja đang bận (trại lính / cứ điểm) không vào trận — dùng đúng nguồn của hero_busy.js.
+  const sets = HB.busySets();
+  for (const id of ids) {
+    const rec = heroes[id];
+    if (!rec) return { fail: E.invalidMsg("Bạn không sở hữu ninja #" + id) };
+    if (HB.statusOf(id, sets) !== HB.IDLE) return { fail: E.invalidMsg("Ninja " + HB.label(id, sets) + " đang bận — chọn ninja khác") };
+    for (const other of room.members) {
+      if (other === m) continue;
+      if ((other.heroes || []).indexOf(id) >= 0) return { fail: E.invalidMsg("Ninja #" + id + " trùng với ninja " + (other.name || "người khác") + " đã chọn — mỗi ninja chỉ đánh 1 lần trong trận") };
+    }
+    const s = SNAP.snapshot(rec, (st.misc && st.misc.secrets) || [], st);
+    infos.push({ id, power: Math.round(SNAP.power(s) || 0), lv: Number(rec.lv) || 0 });
+  }
+  m.heroes = ids;
+  m.heroInfo = infos;
+  m.ready = false;
+  reschedule(room);
+  bump(room);
+  return { room: snap(room) };
+}
+
+function ready(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const room = roomOf(sid, st.player.id);
+  if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào") };
+  if (room.state !== "wait") return { fail: E.invalidMsg(room.state === "result" ? "Xem kết quả trận trước rồi sẵn sàng lại" : "Phòng đang mô phỏng trận, chờ kết quả") };
+  const wantVer = p[1] === undefined || p[1] === null ? 0 : Number(p[1]);
+  if (wantVer && wantVer !== Number(room.version)) {
+    return { fail: E.invalidMsg("Phòng vừa thay đổi (phiên bản " + room.version + " ≠ " + wantVer + ") — xem lại đội hình rồi sẵn sàng lại") };
+  }
+  const m = memberOf(room, st.player.id);
+  const flag = p[0] === undefined || p[0] === null ? true : !!Number(p[0]);
+  if (flag && !(m.heroes || []).length) return { fail: E.invalidMsg("Hãy chọn ninja trước khi sẵn sàng") };
+  m.ready = flag;
+  reschedule(room);
+  bump(room);
+  return { room: snap(room) };
+}
+
+// Lệnh: CoBossSetDiff [diff] — chủ phòng đổi độ khó (chỉ độ khó đã mở theo NGƯỜI)
+function setDiff(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const room = roomOf(sid, st.player.id);
+  if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào") };
+  if (Number(room.host) !== Number(st.player.id)) return { fail: E.invalidMsg("Chỉ chủ phòng mới đổi được độ khó") };
+  if (room.state !== "wait") return { fail: E.invalidMsg(room.state === "result" ? "Xem kết quả trận trước rồi đổi độ khó" : "Phòng đang mô phỏng trận, chờ kết quả") };
+  const diff = Math.floor(Number(p[0]) || 0);
+  if (DIFFS.indexOf(diff) < 0) return { fail: E.invalidMsg("Độ khó chỉ nhận 1.." + DIFFS.length) };
+  if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải THẮNG độ khó " + (diff - 1) + " trước") };
+  if (Number(room.diff) === diff) return { room: snap(room) };
+  room.diff = diff;
+  for (const m of room.members) m.ready = false;
+  reschedule(room);
+  bump(room);
+  return { room: snap(room) };
+}
+
+function leave() {
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const room = roomOf(sid, st.player.id);
+  if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào") };
+  if (room.state === "sim") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả rồi hãy rời") };
+  const m = memberOf(room, st.player.id);
+  removeMember(room, m, "leave");
+  return { room: room.members.length ? snap(room) : null };
+}
+
+function kick(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const room = roomOf(sid, st.player.id);
+  if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào") };
+  const target = Number(p[0]) || 0;
+  if (!target) return { fail: E.invalidMsg("Chưa chọn người cần mời ra") };
+  if (target === Number(st.player.id)) return { fail: E.invalidMsg("Bạn là chủ phòng — dùng \"Rời phòng\" nếu muốn giải tán") };
+  if (Number(room.host) !== Number(st.player.id)) return { fail: E.invalidMsg("Chỉ chủ phòng mới được mời người khác ra") };
+  if (room.state === "sim") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả") };
+  const m = memberOf(room, target);
+  if (!m) return { fail: E.invalidMsg("Người này không ở trong phòng") };
+  removeMember(room, m, "kick");
+  NOTIFY.sendTo(target, { func_name: "CoBossRoom", data: { room: null, reason: "kick" } });
+  return { room: snap(room) };
+}
+
+// Rời/đá: chủ phòng rời ⇒ chuyển chủ (người còn lại lâu nhất); hết người ⇒ giải tán + push room:null.
+function removeMember(room, m, why) {
+  const sid = room.sid;
+  const i = room.members.indexOf(m);
+  if (i < 0) return;
+  room.members.splice(i, 1);
+  const b = bag(sid);
+  if (b.byPid[m.pid] === room.code) delete b.byPid[m.pid];
+  if (!room.members.length) {
+    unbindRoom(sid, room);
+    mailUnclaimed(sid, room);
+    NOTIFY.sendTo(m.pid, { func_name: "CoBossRoom", data: { room: null, reason: why } });
+    return;
+  }
+  if (Number(room.host) === Number(m.pid)) room.host = room.members[0].pid;
+  for (const o of room.members) o.ready = false;      // đổi người ⇒ ai cũng phải sẵn sàng lại
+  trimQuotas(room);
+  reschedule(room);
+  bump(room);
+  NOTIFY.sendTo(m.pid, { func_name: "CoBossRoom", data: { room: null, reason: why } });
+}
+// Chủ phòng đổi ⇒ ô của chủ (ô to nhất) đổi người: cắt bớt ninja vượt ô.
+function trimQuotas(room) {
+  const q = quotasOf(room.members.length);
+  room.members.forEach((m, i) => {
+    if ((m.heroes || []).length > q[i]) {
+      m.heroes = m.heroes.slice(0, q[i]);
+      m.heroInfo = (m.heroInfo || []).slice(0, q[i]);
+    }
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lời mời (bang hội). KHÔNG có danh sách bạn bè trong game này (work/docs/game_spec/ban_be.md:
+// "bạn bè theo người chơi KHÔNG tồn tại"; social_store.js chỉ có danh sách chặn) ⇒ kênh `friend` bị
+// từ chối bằng lỗi rõ ràng thay vì im lặng, kênh `guild` chạy đầy đủ.
+function invite(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const kind = String(p[0] || "guild").toLowerCase();
+  if (kind === "friend" || kind === "friends") {
+    return { fail: E.invalidMsg("Bạn bè theo người chơi không tồn tại trong game — hãy mời cả bang hội hoặc gửi mã phòng") };
+  }
+  if (kind !== "guild") return { fail: E.invalidMsg("Kênh mời không hợp lệ (chỉ \"guild\")") };
+  const room = roomOf(sid, st.player.id);
+  if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào — lập phòng rồi mời bang hội") };
+  const cd = Math.max(0, Math.round(T("invite_cd_sec")));
+  const b = bag(sid);
+  const last = Number(b.inviteAt[st.player.id]) || 0;
+  const t = nowSec();
+  if (cd && t - last < cd) return { fail: E.invalidMsg("Vừa gửi lời mời — chờ " + (cd - (t - last)) + " giây rồi mời lại") };
+  const ent = G.entryOf(st.player.id);
+  if (!ent) return { fail: E.invalidMsg("Bạn chưa vào bang hội — lập nhóm bằng mã phòng hoặc mời qua kênh chat thế giới") };
+  const cap = Math.max(1, Math.min(3, Math.round(T("room_size"))));
+  const ttl = Math.max(1, Math.round(T("invite_ttl_sec")));   // sàn 1 s: biên tunable đã chặn (min 1)
+  const g = ent.guild;
+  let sent = 0;
+  for (const k of Object.keys(g.members)) {
+    const pid = Number(k);
+    if (pid === Number(st.player.id)) continue;
+    if (!S.onlineState(pid)) continue;                     // chỉ người đang online (offline xem ở CoBossInfo khi vào lại)
+    if (room.members.length >= cap) break;
+    if (roomOf(sid, pid)) continue;                        // đang ở phòng khác
+    const list = b.invites[pid] || (b.invites[pid] = []);
+    const filtered = list.filter((x) => x.code !== room.code);
+    filtered.push({ code: room.code, from: { pid: Number(st.player.id), name: nameOf(st) }, diff: room.diff, expireAt: t + ttl, at: t });
+    b.invites[pid] = filtered.slice(-5);
+    NOTIFY.sendTo(pid, {
+      func_name: "CoBossInvited",
+      data: { code: room.code, from: { pid: Number(st.player.id), name: nameOf(st) }, diff: room.diff, expireAt: t + ttl, boss: room.boss || "" },
+    });
+    sent += 1;
+  }
+  if (!sent) return { fail: E.invalidMsg("Không có thành viên bang nào đang online để mời") };
+  b.inviteAt[st.player.id] = t;
+  // Một dòng chat bang kèm mã phòng — người vào sau vẫn thấy (yêu cầu §5 của thiết kế).
+  try { CHAT.say(CHAT.TYPE.GUILD, "[Huyết Nguyệt Thảo Phạt] Phòng " + room.code + " (độ khó " + room.diff + ") cần thêm người — vào mục Hợp Kích để tham gia!"); } catch (e) { /* chat lỗi không chặn lời mời */ }
+  return { sent, code: room.code, expireAt: t + ttl };
+}
+
+function decline(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const code = String(p[0] || "").trim();
+  const b = bag(sid);
+  const list = b.invites[st.player.id] || [];
+  const left = list.filter((x) => (code ? x.code !== code : false));
+  if (code && left.length === list.length) return { fail: E.invalidMsg("Không có lời mời nào từ phòng " + code) };
+  b.invites[st.player.id] = left;
+  const room = roomByCode(sid, code);
+  const owner = room && room.members.find((m) => m.pid === Number(room.host));
+  if (owner && S.onlineState(owner.pid)) NOTIFY.sendTo(owner.pid, { func_name: "CoBossRoom", data: { room: snap(room), declined: Number(st.player.id) } });
+  return { ok: 1, code };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bắt đầu trận
+function start(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const room = roomOf(sid, st.player.id);
+  if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào") };
+  if (Number(room.host) !== Number(st.player.id)) return { fail: E.invalidMsg("Chỉ chủ phòng mới bấm bắt đầu") };
+  // Double-click: cùng `requestId` trả ĐÚNG trận đã tạo, không trừ thêm lượt, không mô phỏng lại.
+  const reqId = String(p[0] === undefined || p[0] === null ? "" : p[0]);
+  const b = bag(sid);
+  if (reqId && room.lastReq === reqId && room.battleId && b.battles[room.battleId]) {
+    const old = b.battles[room.battleId];
+    return { battle: { battleId: old.id, playAt: old.playAt, fightData: old.fightData, diff: old.diff, dup: 1 } };
+  }
+  if (room.state === "sim") return { fail: E.invalidMsg("Phòng đang mô phỏng trận trước đó, chờ kết quả") };
+  if (!room.members.length) return { fail: E.invalidMsg("Phòng chưa có ai") };
+  const noReady = room.members.filter((m) => !m.ready || !(m.heroes || []).length);
+  if (noReady.length) return { fail: E.invalidMsg("Chưa sẵn sàng: " + noReady.map((m) => m.name || ("#" + m.pid)).join(", ")) };
+  const job = prepare(room, reqId);
+  if (job.fail) return job;
+  job.sim = (SIM.usable && !SIM.usable()
+    ? Promise.resolve({ result: 0, fightData: "", fallback: true })
+    : SIM.simulate({ atk: job.atk, def: job.def, seed: job.seed }, {}));
+  return {
+    __async: job.sim,
+    done: (res, err) => {
+      const out = finish(job, res, err);
+      return out.fail ? out.fail : { battle: { battleId: job.id, playAt: job.playAt, fightData: job.fightData, diff: job.diff } };
+    },
+  };
+}
+
+// Chuẩn bị trận: dựng đội (đọc state từng người), TRỪ LƯỢT, ghi biên bản RAM, đặt phòng sang "sim".
+function prepare(room, reqId) {
+  const sid = room.sid;
+  const t = nowSec();
+  const diff = Math.floor(Number(room.diff) || 1);
+  const def = bossTeam(diff, t);
+  if (!def.length) return { fail: E.invalidMsg("Chưa dựng được boss tuần này, thử lại sau") };
+  const plan = [];
+  const flat = [];
+  const spans = [];
+  for (const m of room.members) {
+    if (!S.onlineState(m.pid)) return { fail: E.invalidMsg((m.name || ("#" + m.pid)) + " đã rời mạng — cả phòng phải online mới bắt đầu được") };
+    const tt = turnsOfState(S.onlineState(m.pid));
+    const mode = tt.left > 0 ? "reward" : (tt.help > 0 ? "help" : "");
+    if (!mode) return { fail: E.invalidMsg("Hết lượt: " + m.name + " đã dùng hết lượt thưởng và lượt trợ giúp hôm nay") };
+    let winBefore = null;
+    const recs = PERSIST.editOther(m.pid, "coboss_start", [room.code], (o) => {
+      const hs = o.heroes || {};
+      const list = (m.heroes || []).map((id) => hs[id]).filter(Boolean);
+      winBefore = Object.assign({}, myMisc(o).win);          // để biết "thắng lần đầu độ khó này"
+      return SNAP.snapshotTeam(list, (o.misc && o.misc.secrets) || [], o);
+    }) || [];
+    if (!recs.length) return { fail: E.invalidMsg("Ninja của " + m.name + " không còn hợp lệ — chọn lại đội hình") };
+    // Buff ninja tuần: cộng thẳng chỉ số vào bản ghi gửi engine (không sửa dữ liệu nhân vật).
+    const wk = weekInfo(t);
+    const k = 1 + Math.max(0, T("week_bonus_pct")) / 100;
+    for (const r of recs) {
+      if (wk.heroes.indexOf(Number(r.id)) < 0) continue;
+      for (const f of ["hp", "atk", "def", "mp", "mp_def"]) if (Number(r[f])) r[f] = Math.round(Number(r[f]) * k);
+    }
+    spans.push({ pid: m.pid, name: m.name, mode, from: flat.length, n: recs.length, winBefore: winBefore || {} });
+    for (const r of recs) flat.push(r);
+    plan.push({ m, mode });
+  }
+  if (flat.length > 5) return { fail: E.invalidMsg("Tổng ninja một trận vượt trần engine (5) — bớt ninja rồi thử lại") };
+  // TRỪ LƯỢT: đồng bộ, ngay trước khi tạo trận ⇒ double-click/2 tab không thể đánh 2 lần.
+  for (const pl of plan) {
+    PERSIST.editOther(pl.m.pid, "coboss_start", [room.code], () => {
+      S.bumpDayCount(pl.mode === "reward" ? "coboss_reward" : "coboss_help");
+    });
+  }
+  const job = {
+    id: nextId(sid), sid, code: room.code, diff, at: t, playAt: t + Math.max(1, Math.round(T("play_delay_sec"))),
+    room, atk: flat, def, spans, plan, mode: {}, reqId, seed: (t * 7919) % 2147483647, bossHp: Number(def[0].hp) || 1,
+    bossName: weekInfo(t).boss.name, fightData: "", win: false, bossHpPct: 0,
+  };
+  for (const pl of plan) job.mode[pl.m.pid] = pl.mode;
+  room.state = "sim";
+  room.battleId = job.id;
+  room.lastReq = reqId || "";
+  room.autoAt = 0;
+  bump(room);
+  const b = bag(sid);
+  b.battles[job.id] = job;
+  const keep = Object.keys(b.battles).map(Number).sort((x, y) => x - y);
+  while (keep.length > BATTLE_KEEP) delete b.battles[keep.shift()];
+  return job;
+}
+
+// Sát thương theo TỪNG ĐƠN VỊ đọc từ biên bản engine (`fightData.d`) — không nhận số từ client.
+function unitsOf(job, res) {
+  const fd = job.fightData || (res && res.fightData) || "";
+  let rec = null;
+  try { rec = typeof fd === "string" && fd ? JSON.parse(fd) : null; } catch (e) { rec = null; }
+  const d = (rec && rec.d) || {};
+  const n = job.atk.length;
+  const out = [];
+  for (let i = 0; i < n; i += 1) out.push(Math.max(0, Math.round(Number(d[String(i + 1)]) || 0)));
+  let boss = 0;
+  for (let i = n + 1; i <= n + job.def.length; i += 1) boss += Math.max(0, Number(d[String(i)]) || 0);
+  return { units: out, boss: Math.round(boss) };
+}
+
+function baseCells(diff, win) {
+  const d = Math.max(1, Math.min(4, Math.floor(Number(diff) || 1)));
+  const cells = [
+    { type: 3, item_id: 0, amount: Math.round(T("reward_gold_base") * d) },
+    { type: 4, item_id: 0, amount: Math.round(T("reward_stone_base") * d) },
+    { type: 1, item_id: ROSE, amount: Math.round(T("reward_rose_base") * d) },
+  ];
+  if (win && d >= Math.round(T("reward_key_min_diff"))) cells.push({ type: 1, item_id: KEY_ITEM, amount: Math.round(T("reward_key_base")) });
+  return cells;
+}
+function mulCells(cells, k) {
+  return cells.map((c) => ({ type: c.type, item_id: c.item_id, amount: Math.max(0, Math.round(c.amount * k)) })).filter((c) => c.amount > 0);
+}
+const helpCells = () => [
+  { type: 3, item_id: 0, amount: Math.round(T("help_reward_gold")) },
+  { type: 4, item_id: 0, amount: Math.round(T("help_reward_stone")) },
+];
+
+// Chốt trận (chạy sau khi engine trả biên bản): bảng sát thương, MVP, quà từng người, mở độ khó, BXH tuần.
+function finish(job, res, err) {
+  const sid = job.sid;
+  const room = job.room;
+  const b = bag(sid);
+  if (err || !res || !res.fightData) {
+    if (err) console.log("[coboss] sim loi: " + (err && err.message));
+    // Lỗi mô phỏng: HOÀN LƯỢT (đã trừ ở prepare) rồi trả phòng về trạng thái chờ.
+    for (const pl of job.plan) {
+      PERSIST.editOther(pl.m.pid, "coboss_refund", [job.code], () => {
+        const dc = ((S.getState().misc || {}).dayCounts) || {};
+        const key = pl.mode === "reward" ? "coboss_reward" : "coboss_help";
+        dc[key] = Math.max(0, (Number(dc[key]) || 0) - 1);
+      });
+    }
+    backToWait(job);
+    return { fail: E.invalidMsg("Máy chủ lỗi khi mô phỏng trận — đã hoàn lại lượt, thử lại") };
+  }
+  job.fightData = String(res.fightData || "");
+  job.win = Number(res.result) === 1 || res.result === true;
+  job.ms = Number(res.ms) || 0;
+  const u = unitsOf(job, res);
+  job.bossHpPct = job.win ? 100 : Math.min(99, Math.round((u.boss / job.bossHp) * 1000) / 10);
+  const total = u.units.reduce((a, c) => a + c, 0);
+  const rows = [];
+  let best = -1;
+  for (const sp of job.spans) {
+    const mine = u.units.slice(sp.from, sp.from + sp.n);
+    const dmg = mine.reduce((a, c) => a + c, 0);
+    rows.push({ pid: sp.pid, name: sp.name, dmg, pct: total ? Math.round((dmg / total) * 1000) / 10 : 0, mode: sp.mode, heroes: mine.map((d, i) => ({ id: Number(job.atk[sp.from + i] && job.atk[sp.from + i].id) || 0, dmg: d })) });
+    if (dmg > best) best = dmg;
+  }
+  const contributors = rows.filter((r) => r.dmg > 0).length || 1;
+  const mvp = rows.length ? rows.find((r) => r.dmg === best) : null;
+  if (mvp && rows.length > 1 && best > 0) mvp.mvp = true;
+  if (rows.length === 1 && best > 0) rows[0].mvp = true;
+  const minHp = Math.max(0, T("reward_min_hp_pct"));
+  const rewards = {};
+  for (const r of rows) {
+    if (r.mode === "help") { rewards[r.pid] = helpCells(); continue; }
+    if (!job.win && job.bossHpPct < minHp) { rewards[r.pid] = []; continue; }   // thua mà chưa phá đủ máu ⇒ không thưởng
+    const share = total ? r.dmg / total : 0;
+    const contrib = Math.min(Math.max(0, T("reward_contrib_max")), Math.max(T("reward_contrib_min"), T("reward_contrib_min") + (1 - T("reward_contrib_min")) * share * contributors));
+    let k = contrib;
+    if (r.mvp) k *= 1 + Math.max(0, T("reward_mvp_pct")) / 100;
+    const before = (job.spans.find((x) => x.pid === r.pid) || {}).winBefore || {};
+    const firstWin = !!job.win && !before[job.diff];
+    if (firstWin) k *= 1 + Math.max(0, T("reward_first_pct")) / 100;
+    rewards[r.pid] = mulCells(baseCells(job.diff, job.win), k);
+    r.first_win = !!firstWin;
+    r.contrib = Math.round(contrib * 100) / 100;
+  }
+  job.rows = rows;
+  job.rewards = rewards;
+  job.claimed = {};
+  job.mailed = {};
+  // Mở độ khó + kỷ lục sát thương + trận gần nhất (bền trong misc của từng người).
+  for (const r of rows) saveProgress(r.pid, job, r);
+  // BXH tuần (RAM theo server): điểm = sát thương/1000 + thưởng độ khó.
+  const board = boardOf(sid, job.at);
+  for (const r of rows) {
+    const cur = board.scores[r.pid] || (board.scores[r.pid] = { pid: r.pid, name: r.name, score: 0, diff: 0, wins: 0 });
+    cur.name = r.name;
+    cur.score = Math.round((Number(cur.score) || 0) + r.dmg / 1000 + (job.win ? Math.round(T("rank_point_per_diff")) * job.diff : 0));
+    cur.diff = Math.max(Number(cur.diff) || 0, job.diff);
+    cur.wins = (Number(cur.wins) || 0) + (job.win ? 1 : 0);
+  }
+  // Người KHÔNG online lúc chốt: quà vào THƯ ngay (họ có thể không mở lại game).
+  for (const r of rows) {
+    bag(sid).last[r.pid] = job.id;          // CoBossResult không tham số ⇒ trận gần nhất
+    if (!S.onlineState(r.pid)) mailReward(sid, job, r.pid, job.rewards[r.pid] || []);
+  }
+  pushAll(room, "CoBossBattle", { battleId: job.id, playAt: job.playAt, fightData: job.fightData, diff: job.diff, win: !!job.win, bossHpPct: job.bossHpPct });
+  pushAll(room, "CoBossResult", { battle: resultOf(job, null) });
+  backToWait(job);
+  return { battle: { battleId: job.id, playAt: job.playAt, fightData: job.fightData, diff: job.diff, win: job.win, bossHpPct: job.bossHpPct } };
+}
+
+// Tiến độ bền (đã thắng độ khó nào / kỷ lục sát thương / trận gần nhất): online thì qua
+// persist.editOther, đã RỚT MẠNG thì sửa JSON characters.data trong transaction như lb_reward.js —
+// nếu không, người rớt mạng sẽ không được mở độ khó dù đã thắng.
+function saveProgress(pid, job, row) {
+  const apply = (misc) => {
+    const c = myMisc({ misc });
+    if (job.win) c.win[job.diff] = 1;
+    c.best[job.diff] = Math.max(Number(c.best[job.diff]) || 0, row.dmg);
+    c.last = job.id;
+    c.played = (Number(c.played) || 0) + 1;
+  };
+  if (S.onlineState(pid)) {
+    PERSIST.editOther(pid, "coboss_result", [job.id], (o) => { apply(o.misc || (o.misc = {})); });
+    return;
+  }
+  (async () => {
+    const c = await pool.connect();
+    try {
+      await c.query("BEGIN");
+      const r = await c.query("SELECT data FROM characters WHERE id = $1 FOR UPDATE", [pid]);
+      if (r.rows[0]) {
+        const data = r.rows[0].data || {};
+        apply(data.misc || (data.misc = {}));
+        await c.query("UPDATE characters SET data = $2 WHERE id = $1", [pid, JSON.stringify(data)]);
+      }
+      await c.query("COMMIT");
+    } catch (e) {
+      await c.query("ROLLBACK").catch(() => {});
+      console.log("[coboss] luu tien do loi: " + (e && e.message));
+    } finally { c.release(); }
+  })();
+}
+
+function backToWait(job) {
+  const room = job.room;
+  if (!room) return;
+  if (room.state === "sim") {
+    // Chốt xong ⇒ "result" (không phải "wait"): đổi đội hình/bắt đầu lại bị chặn tới khi có người
+    // xem kết quả (CoBossResult) hoặc rời phòng ⇒ tránh bấm nhầm đổi tướng khi đang xem bảng sát thương.
+    room.state = "result";
+    room.battleId = job.id;
+    for (const m of room.members) m.ready = false;
+    room.autoAt = 0;
+    room.touchedAt = nowSec();
+    bump(room);
+  }
+}
+
+// Bỏ trạng thái "result" của phòng (một người xem kết quả / rời phòng là đủ)
+function clearResult(room) {
+  if (!room || room.state !== "result") return;
+  room.state = "wait";
+  room.battleId = 0;
+  room.touchedAt = nowSec();
+  bump(room);
+}
+
+function resultOf(job, pid) {
+  const rows = (job.rows || []).map((r) => ({
+    pid: r.pid, name: r.name, dmg: r.dmg, pct: r.pct, mvp: !!r.mvp, first_win: !!r.first_win,
+    heroes: (r.heroes || []).map((h) => ({ id: h.id, dmg: h.dmg, pct: r.dmg ? Math.round((h.dmg / r.dmg) * 1000) / 10 : 0 })),
+  }));
+  const out = {
+    battleId: job.id, diff: job.diff, at: job.at, win: !!job.win, ms: job.ms || 0,
+    bossHpPct: job.bossHpPct, bossName: job.bossName, rows, rewards: job.rewards || {},
+  };
+  if (pid) {
+    const mine = Number(pid);
+    out.self = { pid: mine, claimed: !!(job.claimed || {})[mine], rewards: (job.rewards || {})[mine] || [], dmg: (job.rows || []).filter((r) => r.pid === mine).reduce((a, r) => a + r.dmg, 0) };
+  }
+  return out;
+}
+
+// Quà vào thư (người offline / phòng giải tán khi còn quà chưa nhận) — chống gửi trùng bằng `kind`.
+function mailReward(sid, job, pid, cells) {
+  if (!cells || !cells.length) { job.claimed[pid] = true; return; }
+  if (job.mailed[pid]) return;
+  job.mailed[pid] = true;
+  job.claimed[pid] = true;
+  MAIL.sendSystem(Number(pid), {
+    message_type: MAIL_TYPE, box_id: 0, attachments: RANK.mailItems(cells),
+    params: { kind: "coboss_reward_" + job.id + "_" + pid, battle: job.id, diff: job.diff, win: !!job.win },
+    title: "", body: "", send_name: "Hệ thống", source: "coboss",
+  }).then((id) => {
+    const st = S.onlineState(pid);
+    if (id && st) MAIL.refresh(st).catch(() => {});
+  }).catch((e) => console.log("[coboss] gui thu loi: " + (e && e.message)));
+}
+function mailUnclaimed(sid, room) {
+  const b = bag(sid);
+  for (const pid of Object.keys(b.last)) {
+    const job = b.battles[Number(b.last[pid])];
+    if (!job || job.code !== room.code) continue;
+    if ((job.claimed || {})[pid]) continue;
+    mailReward(sid, job, Number(pid), (job.rewards || {})[pid] || []);
+  }
+}
+// Rớt mạng/thoát game khi quà của trận ĐÃ chốt nhưng chưa bấm nhận: quà vào THƯ ngay, không mất.
+// Trận do server chốt NGAY trong lệnh CoBossStart (Start chờ mô phỏng xong) nên lúc `finish` người chơi
+// vẫn còn online ⇒ nhánh "offline lúc chốt" trong `finish` không bắt được trường hợp này. Gọi từ
+// index.js sessionEnd, cùng chỗ với battle/bg_settle.socketClosed (T61) — chỉ khi KHÔNG còn socket thật.
+function socketClosed(st) {
+  if (!st || S.liveSockets(st) > 0) return;
+  const pid = Number(st.player && st.player.id) || 0;
+  if (!pid) return;
+  const sid = Number(st.server_id) || serverId();
+  const b = bag(sid);
+  for (const id of Object.keys(b.battles)) {
+    const job = b.battles[Number(id)];
+    if (!job || !(job.rows || []).some((r) => r.pid === pid)) continue;
+    if ((job.claimed || {})[pid]) continue;
+    mailReward(sid, job, pid, (job.rewards || {})[pid] || []);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lệnh: CoBossResult — nhận thưởng (một lần) + xem bảng sát thương
+function result(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const pid = Number(st.player.id);
+  const bid = Number(p[0]) || 0;
+  const b = bag(sid);
+  const id = bid || Number((myMisc(st).last || 0));
+  const job = id ? b.battles[id] : null;
+  if (!job) return { fail: E.invalidMsg("Không tìm thấy trận " + (id || "") + " (biên bản chỉ giữ trong phiên máy chủ)") };
+  if (!(job.rows || []).some((r) => r.pid === pid)) return { fail: E.invalidMsg("Bạn không ở trong trận này") };
+  job.claimed = job.claimed || {};
+  let granted = false;
+  if (!job.claimed[pid]) {
+    const cells = (job.rewards || {})[pid] || [];
+    if (cells.length) S.grantActive(cells);
+    job.claimed[pid] = true;
+    granted = true;
+    if (!(b.last[pid] === job.id)) b.last[pid] = job.id;
+  }
+  const room = roomOf(sid, pid);
+  if (room && Number(room.battleId) === Number(job.id)) clearResult(room);
+  const out = resultOf(job, pid);
+  out.self.claimed = granted;              // nhận trong LẦN GỌI NÀY (gọi lại ⇒ false, không cộng thêm)
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// BXH tuần: bảng RAM, chốt 1 lần/kỳ (thư chống trùng theo `kind`), xem tuần này / tuần trước
+// Kỳ = số tuần tuyệt đối của mốc chốt (`closeAt`). Số này TĂNG MỘT CHIỀU ⇒ đồng hồ bị đẩy tới/lùi
+// (test `__tick`, đổi giờ máy chủ) không sinh kỳ lặp, không chốt lại, không xoá bảng đang chạy.
+function periodIdx(t) { return Math.floor(closeAt(t) / 604800); }
+
+function boardOf(sid, t) {
+  const b = bag(sid);
+  const idx = periodIdx(t);
+  if (b.board && idx > Number(b.board.idx)) settle(sid, t);   // sang kỳ mới ⇒ chốt kỳ cũ TRƯỚC khi ghi đè
+  if (!b.board) b.board = { idx, key: periodKey(t), scores: {} };
+  if (idx > Number(b.board.idx)) b.board = { idx, key: periodKey(t), scores: {} };
+  return b.board;                                            // idx nhỏ hơn ⇒ đồng hồ lùi, giữ nguyên bảng
+}
+const sortedRows = (board) => Object.keys((board && board.scores) || {}).map((k) => board.scores[k])
+  .sort((a, c) => Number(c.score) - Number(a.score) || String(a.name).localeCompare(String(c.name)))
+  .map((r, i) => ({ rank: i + 1, pid: r.pid, name: r.name, score: Number(r.score) || 0, diff: Number(r.diff) || 0, wins: Number(r.wins) || 0 }));
+
+function rankView(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const t = nowSec();
+  const which = Number(p[0]) || 0;
+  const b = bag(sid);
+  const board = which < 0 ? (b.prev || { key: "", scores: {} }) : boardOf(sid, t);
+  const rows = sortedRows(board);
+  const pid = Number(st.player.id);
+  const meRow = rows.find((r) => r.pid === pid) || null;
+  return {
+    week: which < 0 ? -1 : 0, key: board.key || "", closesAt: which < 0 ? 0 : closeAt(t) + 7 * 86400,
+    rows: rows.slice(0, Math.max(10, Math.round(T("rank_band3_to")))),
+    total: rows.length,
+    self: meRow || { rank: 0, pid, name: nameOf(st), score: 0, diff: 0, wins: 0 },
+    bands: { b1: Math.round(T("rank_band1_to")), b2: Math.round(T("rank_band2_to")), b3: Math.round(T("rank_band3_to")) },
+  };
+}
+
+// Quà BXH tuần: 1..band1 100%, band1+1..band2 `rank_band2_pct`, band2+1..band3 `rank_band3_pct`.
+function rankCells(rank) {
+  const b1 = Math.round(T("rank_band1_to")), b2 = Math.round(T("rank_band2_to")), b3 = Math.round(T("rank_band3_to"));
+  let pct = 0;
+  if (rank <= b1) pct = 100; else if (rank <= b2) pct = Math.max(0, T("rank_band2_pct")); else if (rank <= b3) pct = Math.max(0, T("rank_band3_pct"));
+  if (!pct) return [];
+  return mulCells([
+    { type: 3, item_id: 0, amount: Math.round(T("rank_reward_gold")) },
+    { type: 4, item_id: 0, amount: Math.round(T("rank_reward_stone")) },
+  ], pct / 100);
+}
+
+// Chốt BXH của kỳ vừa xong (gọi từ sweep/dueAll). Chống chốt 2 lần: bảng được đẩy sang `prev` + thư
+// chống trùng theo `kind` trong mail_store (`coboss_rank_<kỳ>`).
+function settle(sid, t) {
+  const b = bag(sid);
+  const idx = periodIdx(t);
+  if (!b.board || idx <= Number(b.board.idx)) return 0;       // đã chốt kỳ này rồi (hoặc đồng hồ lùi)
+  const old = b.board;
+  const rows = sortedRows(old);
+  b.prev = old;
+  b.board = { idx, key: periodKey(t), scores: {} };
+  let n = 0;
+  for (const r of rows) {
+    const cells = rankCells(r.rank);
+    if (!cells.length) continue;
+    n += 1;
+    MAIL.sendSystem(Number(r.pid), {
+      message_type: MAIL_TYPE, box_id: 0, attachments: RANK.mailItems(cells),
+      params: { kind: "coboss_rank_" + old.key + "_" + r.rank, rank: r.rank, period: old.key },
+      title: "", body: "", send_name: "Hệ thống", source: "coboss_rank",
+    }).then((id) => {
+      const st = S.onlineState(r.pid);
+      if (id && st) MAIL.refresh(st).catch(() => {});
+    }).catch((e) => console.log("[coboss] thu BXH loi: " + (e && e.message)));
+  }
+  return n;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mốc thời gian: autostart, phòng rảnh, lời mời hết hạn, chốt BXH tuần. Một sweep 1 s cho mọi server
+// đang có dữ liệu — KHÔNG dùng polling từ client (push CoBossRoom/CoBossBattle thay thế).
+// Ngưỡng "phòng rảnh" theo đúng `coboss.room_idle_sec` (admin đặt được từ 1 s để test/ops).
+const idleSec = () => Math.max(1, Math.round(T("room_idle_sec")));
+
+function sweep(sid, t) {
+  const now = Number(t) || nowSec();
+  const b = bag(sid);
+  for (const code of Object.keys(b.rooms)) {
+    const room = b.rooms[code];
+    if (!room) continue;
+    if (room.state !== "wait") continue;
+    const idle = idleSec();
+    if (now - (Number(room.touchedAt) || 0) >= idle) {
+      const members = room.members.slice();
+      unbindRoom(sid, room);
+      mailUnclaimed(sid, room);
+      for (const m of members) NOTIFY.sendTo(m.pid, { func_name: "CoBossRoom", data: { room: null, reason: "idle" } });
+      continue;
+    }
+    if (room.autoAt && now >= Number(room.autoAt) && room.members.length && room.members.every((m) => m.ready)) {
+      const job = prepare(room, "auto:" + room.version);
+      if (!job.fail) {
+        job.sim = (SIM.usable && !SIM.usable()
+          ? Promise.resolve({ result: 0, fightData: "", fallback: true })
+          : SIM.simulate({ atk: job.atk, def: job.def, seed: job.seed }, {}));
+        // Không đẩy gói rỗng trước: cả phòng chỉ nhận ĐÚNG MỘT `CoBossBattle` (kèm biên bản) khi có kết quả.
+        job.sim.then((res) => { finish(job, res, null); }, (err) => { finish(job, null, err); });
+      } else {
+        room.autoAt = 0;
+        bump(room);
+      }
+    }
+  }
+  // Lời mời hết hạn: rơi khỏi RAM (CoBossInfo cũng lọc lại theo `expireAt`).
+  for (const k of Object.keys(b.invites)) {
+    const list = b.invites[k] || [];
+    const keep = list.filter((x) => Number(x.expireAt) > now);
+    if (keep.length) b.invites[k] = keep; else delete b.invites[k];
+  }
+  settle(sid, now);
+}
+function ensureTimer() {
+  if (sweepTimer) return;
+  sweepTimer = setInterval(() => {
+    for (const sid of SIDS) {
+      try { sweep(sid, nowSec()); } catch (e) { console.log("[coboss] sweep loi: " + (e && e.message)); }
+    }
+  }, 1000);
+  if (sweepTimer.unref) sweepTimer.unref();
+}
+// Hook test/admin: `GET /__tick?now=<epochSec>` gọi hàm này để chốt BXH theo mốc thời gian giả.
+function dueAll(t) {
+  const now = Number(t) || nowSec();
+  const out = [];
+  for (const sid of Array.from(SIDS)) out.push({ sid, mailed: settle(sid, now) });
+  return out;
+}
+
+// Lệnh trả về runtime: hàm trong file dùng `{fail: <lỗi>}` cho gọn, còn giao thức mock nhận THẲNG
+// đối tượng lỗi (pkg.error) — xem handlers/zzz_guild_boss.js ("if (job.fail) return job.fail").
+const cmd = (fn) => (params) => {
+  const o = fn(params);
+  return o && o.fail ? o.fail : o;
+};
+
+module.exports = {
+  info: cmd(info), list: cmd(list), create: cmd(create), join: cmd(join), quick: cmd(quick),
+  select: cmd(select), ready: cmd(ready), setDiff: cmd(setDiff), leave: cmd(leave), kick: cmd(kick),
+  invite: cmd(invite), decline: cmd(decline), start: cmd(start), result: cmd(result), rank: cmd(rankView),
+  dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
+  TURN_KEYS: { reward: "coboss_reward", help: "coboss_help" },
+  BOSS_NAMES, WEEK_HEROES, DIFFS,
+  _bag: bag,
+};

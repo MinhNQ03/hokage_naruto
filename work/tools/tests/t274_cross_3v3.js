@@ -103,7 +103,7 @@ const hasFile = (rel) => { try { return fs.statSync(path.join(CLIENT, rel)).isFi
     const chooseBody = (choose.split("choose3v3")[1] || "").split("\n").slice(0, 12).join("\n");
     check(/choose3v3/.test(choose) && /Cross(3v3|ServerStatus)/.test(chooseBody) && chooseBody.replace(/\s/g, "").length > 40,
       "client: CrossBattleChoose.choose3v3 có thân hàm thật (bản gốc rỗng ở dòng 72)", chooseBody.slice(0, 120));
-    check(/choose_3v3\.png/.test(choose), "client: nút thứ 4 trong CrossBattleChoose dùng ảnh #choose_3v3.png");
+    check(/choose_3v3\.png|cc_07_the_3v3\.png/.test(choose), "client: thẻ 3v3 trong CrossBattleChoose dùng ảnh 3v3 (choose_3v3 cũ hoặc cc_07_the_3v3 bộ Chương T276)");
     let files = "";
     try { files = readSrc("Files.js"); } catch (e) { /* báo ở check dưới */ }
     check(/modules\/cross3v3\/Cross3v3MainView\.js/.test(files) && /modules\/cross3v3\/Cross3v3View\.js/.test(files),

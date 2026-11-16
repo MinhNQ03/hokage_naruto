@@ -249,6 +249,52 @@ function build() {
     gboss_dmg_per_point: thousands(tune["guild_boss.dmg_per_point"]),
     gboss_point_fight_cap: tune["guild_boss.point_fight_cap"],
     gboss_point_day_cap: tune["guild_boss.point_day_cap"],
+    // T279a — Hợp Kích "Huyết Nguyệt Thảo Phạt" (tunables coboss.*). Màn Thể lệ của tính năng đọc các
+    // trường `cb_*` này; mọi khoá coboss.* đều xuất hiện ở đây (test t181 bắt buộc).
+    cb_open_lv: tune["coboss.open_lv"],
+    cb_room_size: tune["coboss.room_size"],
+    cb_slots: tune["coboss.slots"],
+    cb_slots_text: (() => {
+      const n = Math.max(1, Math.floor(Number(tune["coboss.room_size"]) || 3));
+      const s = Math.max(1, Math.floor(Number(tune["coboss.slots"]) || 5));
+      if (n === 1) return String(s);
+      if (n === 2) return Math.ceil(s / 2) + "+" + Math.floor(s / 2);
+      const big = Math.ceil(s / 3), rest = s - big, b2 = Math.ceil(rest / 2);
+      return big + "+" + b2 + "+" + (rest - b2);
+    })(),
+    cb_daily_reward: tune["coboss.daily_reward"],
+    cb_help_daily: tune["coboss.help_daily"],
+    cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương mỗi lượt trợ giúp",
+    cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"],
+    cb_diff_atk_text: tune["coboss.diff_atk_1"] + " / " + tune["coboss.diff_atk_2"] + " / " + tune["coboss.diff_atk_3"] + " / " + tune["coboss.diff_atk_4"],
+    cb_boss_hp: thousands(tune["coboss.boss_hp_base"]),
+    cb_week_bonus_pct: pct(tune["coboss.week_bonus_pct"]),
+    cb_play_delay_sec: tune["coboss.play_delay_sec"],
+    cb_reward_gold: thousands(tune["coboss.reward_gold_base"]),
+    cb_reward_stone: tune["coboss.reward_stone_base"],
+    cb_reward_rose: tune["coboss.reward_rose_base"],
+    cb_reward_key: tune["coboss.reward_key_base"],
+    cb_reward_key_min_diff: tune["coboss.reward_key_min_diff"],
+    cb_reward_first_pct: pct(tune["coboss.reward_first_pct"]),
+    cb_reward_mvp_pct: pct(tune["coboss.reward_mvp_pct"]),
+    cb_reward_contrib: tune["coboss.reward_contrib_min"] + " – " + tune["coboss.reward_contrib_max"],
+    cb_reward_min_hp_pct: pct(tune["coboss.reward_min_hp_pct"]),
+    cb_invite_ttl_sec: tune["coboss.invite_ttl_sec"],
+    cb_invite_cd_sec: tune["coboss.invite_cd_sec"],
+    cb_room_idle_sec: tune["coboss.room_idle_sec"],
+    cb_autostart_sec: tune["coboss.autostart_sec"],
+    cb_rank_close_text: (() => {
+      const names = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
+      const d = ((Math.round(Number(tune["coboss.rank_close_dow"]) || 7) % 7) + 7) % 7;
+      const h = Math.round(Number(tune["coboss.rank_close_hour"]) || 0);
+      return names[d] + " " + (h < 10 ? "0" + h : h) + ":00 (UTC+7)";
+    })(),
+    cb_rank_bands: "1–" + tune["coboss.rank_band1_to"] + ", " + (tune["coboss.rank_band1_to"] + 1) + "–" + tune["coboss.rank_band2_to"] + ", " + (tune["coboss.rank_band2_to"] + 1) + "–" + tune["coboss.rank_band3_to"],
+    cb_rank_reward_gold: thousands(tune["coboss.rank_reward_gold"]),
+    cb_rank_reward_stone: tune["coboss.rank_reward_stone"],
+    cb_rank_band2_pct: pct(tune["coboss.rank_band2_pct"]),
+    cb_rank_band3_pct: pct(tune["coboss.rank_band3_pct"]),
+    cb_rank_point_per_diff: tune["coboss.rank_point_per_diff"],
   };
   return v;
 }
