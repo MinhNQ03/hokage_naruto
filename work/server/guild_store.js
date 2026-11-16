@@ -58,6 +58,16 @@ const MIN_LV = { MIN: 30, MAX: 99, DEFAULT: 30 };
 const MAX_LEVEL = 10;
 const START_FUND = 5000;
 const expRequired = (lv) => (Number(lv) >= MAX_LEVEL ? 0 : 1000 * Number(lv));
+// 16/11: phí theo cấp bang — cấp ≥ 7 dùng tunable guild.donate_<field>_cost_lv<cấp>, dưới 7 dùng phí gốc.
+function donateCost(kind, g) {
+  const d = DONATIONS[kind];
+  const lv = Math.min(MAX_LEVEL, Number(g && g.level) || 1);
+  if (d && lv >= 7) {
+    const v = TUNE.get("guild.donate_" + (kind === "gold" ? "gold" : "stone") + "_cost_lv" + lv);
+    if (Number(v) >= 0) return Number(v);
+  }
+  return d ? d.cost : 0;
+}
 const DONATIONS = {
   // J155: `cost` và `limit` là tunable (mặc định = đúng số cũ 100000/5 và 100/3), đọc MỖI LẦN dùng
   // để đổi ở console admin áp ngay. exp/fund/contribution giữ nguyên như code cũ.
@@ -800,18 +810,18 @@ function growthView(g) {
     donations: {},
     skills: (g ? g.skills : blankSkills()).map((s) => ({
       key: s.key, name: s.name, level: Number(s.level) || 0, cap: g ? skillCap(g) : 0,
-      percent: Number(s.level) || 0, cost: skillCost(s.level),
+      percent: (Number(s.level) || 0) * TUNE.get("guild.skill_pct_per_level"), cost: skillCost(s.level),
     })),
   };
   for (const kind of Object.keys(DONATIONS)) {
     const d = DONATIONS[kind];
-    out.donations[kind] = { cost: d.cost, exp: d.exp, fund: d.fund, contribution: d.contribution, left: d.limit - (Number(p.used[kind]) || 0), limit: d.limit };
+    out.donations[kind] = { cost: donateCost(kind, g), exp: d.exp, fund: d.fund, contribution: d.contribution, left: d.limit - (Number(p.used[kind]) || 0), limit: d.limit };
   }
   return out;
 }
 
 module.exports = {
-  KEY, NAME, ROLE, JOIN, LOG, CAPACITY, NAME_MAX, MIN_LV, MAX_LEVEL, START_FUND, DONATIONS, SKILLS, WORSHIP,
+  KEY, NAME, ROLE, JOIN, LOG, CAPACITY, NAME_MAX, MIN_LV, MAX_LEVEL, START_FUND, DONATIONS, donateCost, SKILLS, WORSHIP,
   WORSHIP_PER_DAY, OPEN_LV, CREATE_STONE,
   touchMember, bag, blank, ensureLoaded, save, idle, queued: () => queued,
   list, guildById, guildOf, entryOf, myEntry, size, nameTaken, findByPlayer,

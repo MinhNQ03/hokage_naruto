@@ -168,9 +168,30 @@ function friendshipBonus(owner) {
   }
   return out;
 }
+// 16/11: kỹ năng bang (Sinh lực/Công/Thủ — guild_store SKILLS) cộng % THẬT vào ninja của thành viên. Trước đây
+// màn Phát triển bang hiện "+X%" (UnionView.js:744) nhưng không chỗ nào cộng ⇒ PvE/PvP đều không ăn.
+// % tính trên chỉ số SAU refreshStats của chính ninja (như skin); bang của CHỦ ninja (owner), không phải current.
+function guildBonus(owner) {
+  const out = { hp: 0, atk: 0, mp: 0, def: 0, mp_def: 0 };
+  const id = Number(owner && owner.player && owner.player.id) || 0;
+  if (!id) return out;
+  let g = null;
+  try { g = require("./guild_store").guildOf(id); } catch (e) { g = null; }
+  if (!g || !Array.isArray(g.skills)) return out;
+  const per = Number(TUNE.get("guild.skill_pct_per_level")) || 0;
+  for (const s of g.skills) {
+    const pct = (Number(s && s.level) || 0) * per;
+    if (!pct) continue;
+    if (s.key === "hp") out.hp += pct;
+    else if (s.key === "attack") { out.atk += pct; out.mp += pct; }
+    else if (s.key === "defense") { out.def += pct; out.mp_def += pct; }
+  }
+  return out;
+}
 const friendshipSignature = (owner) => {
   const b = friendshipBonus(owner);
-  return [b.hp, b.atk, b.mp, b.def, b.mp_def, TUNE.get('skin.enabled'),
+  const gb = guildBonus(owner);
+  return [b.hp, b.atk, b.mp, b.def, b.mp_def, gb.hp, gb.atk, gb.def, TUNE.get('skin.enabled'),
     JSON.stringify(owner && owner.misc && owner.misc.skins || {}),
     JSON.stringify(Object.keys(owner && owner.heroes || {}).map(id => [id, skinBonus(id, owner)]))].join("/");
 };
@@ -181,12 +202,14 @@ function withFriendship(view, owner) {
   const b = friendshipBonus(owner);
   const v = beastBonus(view.hero_id, owner);
   const skin = skinBonus(view.hero_id, owner);
-  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || BEAST_KEYS.some((k) => v[k] || skin[k]))) return view;
+  const gb = guildBonus(owner);
+  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || gb.hp || gb.atk || gb.def || BEAST_KEYS.some((k) => v[k] || skin[k]))) return view;
   const out = Object.assign({}, view);
   for (const k of Object.keys(b)) out[k] = (Number(out[k]) || 0) + b[k];
   for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) + v[k];
   for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) +
     (k === 'cri' || k === 'mp_cri' ? skin[k] : (Number(view[k]) || 0) * skin[k] / 100);
+  for (const k of Object.keys(gb)) if (gb[k]) out[k] = (Number(out[k]) || 0) + Math.floor((Number(view[k]) || 0) * gb[k] / 100);
   return out;
 }
 // MỘT chỗ chung cho "bộ duyên đổi" (thêm ninja, lên bậc, có/mất khung, đổi VIP): đẩy lại Hero của MỌI
@@ -942,7 +965,7 @@ function heroPower(h) {
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, tfSelected,
-  friendshipBonus, friendshipSignature, withFriendship, syncFriendship, beastBonus, skinBonus,
+  friendshipBonus, friendshipSignature, withFriendship, syncFriendship, beastBonus, guildBonus, skinBonus,
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,

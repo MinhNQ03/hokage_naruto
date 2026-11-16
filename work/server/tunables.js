@@ -428,6 +428,18 @@ const DEFS = {
     src: "work/server/guild_store.js:60-63 DONATIONS.diamond.cost = 100",
     warn: null,
   },
+  // 16/11 (người dùng): phí quyên góp tăng theo CẤP BANG. Cấp < 7 dùng guild.donate_*_cost ở trên; cấp 7/8/9/10
+  // dùng 4 mốc dưới (cấp 10 = x2 cấp 9). Đọc mỗi lần quyên góp ⇒ đổi ở console áp ngay.
+  "guild.donate_gold_cost_lv7": { def: 10000000, min: 0, max: 1000000000, unit: "vàng / lượt", desc: "Phí quyên góp Vàng khi bang cấp 7.", src: "work/server/guild_store.js donateCost", warn: null },
+  "guild.donate_gold_cost_lv8": { def: 15000000, min: 0, max: 1000000000, unit: "vàng / lượt", desc: "Phí quyên góp Vàng khi bang cấp 8.", src: "work/server/guild_store.js donateCost", warn: null },
+  "guild.donate_gold_cost_lv9": { def: 25000000, min: 0, max: 1000000000, unit: "vàng / lượt", desc: "Phí quyên góp Vàng khi bang cấp 9.", src: "work/server/guild_store.js donateCost", warn: null },
+  "guild.donate_gold_cost_lv10": { def: 50000000, min: 0, max: 1000000000, unit: "vàng / lượt", desc: "Phí quyên góp Vàng khi bang cấp 10 (x2 cấp 9).", src: "work/server/guild_store.js donateCost", warn: null },
+  "guild.donate_stone_cost_lv7": { def: 10000, min: 0, max: 10000000, unit: "kim cương / lượt", desc: "Phí quyên góp KC khi bang cấp 7.", src: "work/server/guild_store.js donateCost", warn: null },
+  "guild.donate_stone_cost_lv8": { def: 15000, min: 0, max: 10000000, unit: "kim cương / lượt", desc: "Phí quyên góp KC khi bang cấp 8.", src: "work/server/guild_store.js donateCost", warn: null },
+  "guild.donate_stone_cost_lv9": { def: 25000, min: 0, max: 10000000, unit: "kim cương / lượt", desc: "Phí quyên góp KC khi bang cấp 9.", src: "work/server/guild_store.js donateCost", warn: null },
+  "guild.donate_stone_cost_lv10": { def: 50000, min: 0, max: 10000000, unit: "kim cương / lượt", desc: "Phí quyên góp KC khi bang cấp 10 (x2 cấp 9).", src: "work/server/guild_store.js donateCost", warn: null },
+  // 16/11: kỹ năng bang (Sinh lực/Công/Thủ) cộng THẬT vào chỉ số ninja của thành viên (trước chỉ hiện chữ "+X%").
+  "guild.skill_pct_per_level": { def: 1, min: 0, max: 10, unit: "% / cấp", desc: "Mỗi cấp kỹ năng bang cộng bao nhiêu %: Sinh lực → HP, Công → công vật lý + chakra, Thủ → thủ vật lý + chakra.", src: "work/server/state.js guildBonus (withFriendship)", warn: "Cộng cho mọi ninja của thành viên, cả PvE lẫn PvP (đối thủ dùng bang của chính họ)." },
   "guild.donate_gold_limit": {
     def: 5, min: 0, max: 1000, unit: "lượt / ngày",
     desc: "Số lượt quyên góp Vàng mỗi ngày (mặc định 5 = DONATIONS.gold.limit).",

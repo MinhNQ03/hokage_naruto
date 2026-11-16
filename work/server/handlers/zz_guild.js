@@ -461,7 +461,7 @@ module.exports = {
     if (!d) return growthError(g, E.invalid("Kiểu quyên góp phải là vàng hoặc kim cương"));
     const p = G.progress();
     if (Number(p.used[kind]) >= d.limit) return growthError(g, E.noUses("quyên góp bang hội"));
-    const paid = S.charge(d.field === "gold" ? 1 : 2, d.cost);
+    const paid = S.charge(d.field === "gold" ? 1 : 2, G.donateCost(kind, g));   // 16/11: phí theo cấp bang
     if (paid) return growthError(g, paid);
     p.used[kind] = Number(p.used[kind]) + 1;
     p.contribution = Number(p.contribution) + d.contribution;
