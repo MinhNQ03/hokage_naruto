@@ -1,0 +1,525 @@
+{
+ "_doc": "T274 — dữ liệu GỐC 3v3 Liên server trích từ bản Play 1.0.3.74 (~/Downloads/ninja_gp_1.0.3.74_decoded, giải DDS bằng work/decoder/dds.py). src của bản Play là bytecode SpiderMonkey: chỉ trích được chuỗi (strings).",
+ "global_var": [
+  {
+   "k": "CS_3V3_ARENA_CD_COST_STONE",
+   "remark": "",
+   "v_string": "100"
+  },
+  {
+   "k": "CS_3V3_ARENA_OPEN_LV",
+   "remark": "",
+   "v_string": "70"
+  }
+ ],
+ "cs_3v3arena_rank_box": [
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 70
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 70
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 70
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 70
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 70
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 70
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 70
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 70
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 70
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 90
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 90
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 90
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 90
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 90
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 90
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 90
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 90
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 90
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 110
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 110
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 110
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 110
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 110
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 110
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 110
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 110
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 110
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 130
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 130
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 130
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 130
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 130
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 130
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 130
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 130
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 130
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 150
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 150
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 150
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 150
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 150
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 150
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 150
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 150
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 150
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 170
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 170
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 170
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 170
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 170
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 170
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 170
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 170
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 170
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 190
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 190
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 190
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 190
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 190
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 190
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 190
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 190
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 190
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 210
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 210
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 210
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 210
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 210
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 210
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 210
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 210
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 210
+  },
+  {
+   "rank_end": 1,
+   "rank_start": 1,
+   "box_id": 81951,
+   "level": 230
+  },
+  {
+   "rank_end": 2,
+   "rank_start": 2,
+   "box_id": 81952,
+   "level": 230
+  },
+  {
+   "rank_end": 3,
+   "rank_start": 3,
+   "box_id": 81953,
+   "level": 230
+  },
+  {
+   "rank_end": 5,
+   "rank_start": 4,
+   "box_id": 81954,
+   "level": 230
+  },
+  {
+   "rank_end": 10,
+   "rank_start": 6,
+   "box_id": 81955,
+   "level": 230
+  },
+  {
+   "rank_end": 20,
+   "rank_start": 11,
+   "box_id": 81956,
+   "level": 230
+  },
+  {
+   "rank_end": 50,
+   "rank_start": 21,
+   "box_id": 81957,
+   "level": 230
+  },
+  {
+   "rank_end": 100,
+   "rank_start": 51,
+   "box_id": 81958,
+   "level": 230
+  },
+  {
+   "rank_end": 200,
+   "rank_start": 101,
+   "box_id": 81959,
+   "level": 230
+  }
+ ],
+ "lang_vn": {
+  "CS_3v3Explain_title": "Cross-Server 3v3 Rules",
+  "CS_3v3Explain_rule": "1. Cross-Server 3v3 ranking is settled once every day at 22:00, and rank rewards are sent via in-game mail.\n2. Battles are automatic, players cannot manually cast skills.\n3. Players can adjust their defense lineup anytime, fixed to 3 teams, up to 5 ninjas per team, and only awakened ninjas can be selected.\n4. Defeating all enemy ninjas within the time limit is a win, otherwise the defender wins.\n5. If the attacker wins and the defender has a higher rank, their ranks are swapped.\n6. Each player has 5 free challenges per day, reset at 05:00, with a 10-minute cooldown after each battle.\n7. Players can only see the defender's 1st team.\n8. Cross-Server 3v3 is unavailable from 00:00 to 08:00 every day.",
+  "CS_3v3Arena_notenoughawaken": "Not enough awakened ninjas (need 15)."
+ },
+ "lang_en": {
+  "CS_3v3Explain_title": "Cross-Server 3v3 Rules",
+  "CS_3v3Explain_rule": "1. Cross-Server 3v3 ranking is settled once every day at 22:00, and rank rewards are sent via in-game mail.\n2. Battles are automatic, players cannot manually cast skills.\n3. Players can adjust their defense lineup anytime, fixed to 3 teams, up to 5 ninjas per team, and only awakened ninjas can be selected.\n4. Defeating all enemy ninjas within the time limit is a win, otherwise the defender wins.\n5. If the attacker wins and the defender has a higher rank, their ranks are swapped.\n6. Each player has 5 free challenges per day, reset at 05:00, with a 10-minute cooldown after each battle.\n7. Players can only see the defender's 1st team.\n8. Cross-Server 3v3 is unavailable from 00:00 to 08:00 every day.",
+  "CS_3v3Arena_notenoughawaken": "Not enough awakened ninjas (need 15)."
+ },
+ "commands": [
+  "Cross3v3ArenaAllRankInfo",
+  "Cross3v3ArenaFight",
+  "Cross3v3ArenaFightHistory",
+  "Cross3v3ArenaFightHistoryInfo",
+  "Cross3v3ArenaInfo",
+  "Cross3v3ArenaRank",
+  "CrossClear3v3ArenaFightCD",
+  "CrossMatch3v3ArenaFighters",
+  "CrossPlayer3v3ArenaInfo",
+  "CrossSet3v3ArenaLineup"
+ ]
+}
