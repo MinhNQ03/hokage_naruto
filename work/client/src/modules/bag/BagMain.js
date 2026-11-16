@@ -246,10 +246,9 @@ var BagMainLayer = BaseLayer.extend({
             this._cells = [];
             this._cellUsed = 0;
             this._renderKey = "";
-            this._bakedHeads = {};
             // 3 lớp con: nút (dưới) → ảnh đầu/mảnh (giữa) → khung/huy hiệu/số (trên)
             // Bản cũ: mỗi ô một ClippingNode ⇒ mỗi frame phải vẽ stencil cho từng ô (~1,4 ms/ô trên WebGL).
-            // Nay ảnh đầu được "nướng" sẵn (cắt theo mask) một lần cho mỗi icon ⇒ chỉ còn sprite thường.
+            // Nay chỉ các ô ĐANG THẤY (~28) có ClippingNode, dựng lại khi ô đổi icon (layoutClip).
             var inner = this._scrollView.getInnerContainer();
             this._btnLayer = cc.Node.create();
             inner.addChild(this._btnLayer);
@@ -327,6 +326,8 @@ var BagMainLayer = BaseLayer.extend({
     // Ẩn ô (giữ lại node để dùng lại)
     hideCell: function(cell) {
         cell.btn.setVisible(false);
+        if (cell.clip)
+            cell.clip.setVisible(false);
         cell.head.setVisible(false);
         cell.top.setVisible(false);
         cell.frame.setVisible(false);
@@ -383,15 +384,6 @@ var BagMainLayer = BaseLayer.extend({
         return cc.spriteFrameCache.getSpriteFrame(n);
     },
 
-    // Ảnh HTML gốc của texture (để vẽ vào canvas)
-    texImage: function(tex) {
-        if (!tex)
-            return null;
-        if (tex.getHtmlElementObj && tex.getHtmlElementObj())
-            return tex.getHtmlElementObj();
-        return tex.image || tex._htmlTexture || null;
-    },
-
     // Đổi ảnh sprite, chỉ khi ảnh khác lần trước
     setImg: function(cell, key, sp, name) {
         if (cell[key] === name)
@@ -404,88 +396,21 @@ var BagMainLayer = BaseLayer.extend({
         cell[key] = name;
     },
 
-    // "Nướng" ảnh đầu đã cắt theo mask, MỘT lần cho mỗi icon rồi dùng sprite thường.
-    // Bản cũ dùng ClippingNode cho từng ô; stencil này là chi phí lớn nhất mỗi frame trên WebGL.
-    // Kết quả giống hệt: ảnh đầu nằm ở tâm ô, cửa sổ cắt = mask 84x86 cũng ở tâm ô (mask lệch lên 1px
-    // vì bản gốc đặt ảnh ở (clipper.width/2, clipper.width/2) cho cả x lẫn y).
-    bakedHead: function(bottomName) {
-        if (this._bakedHeads[bottomName] !== undefined)
-            return this._bakedHeads[bottomName];
-        this._bakedHeads[bottomName] = null;
-
-        var psf = this.spFrame(bottomName);
-        var msf = this.spFrame(UiRes.hun_mask);
-        if (!psf || !msf)
-            return null;
-        var pr = psf.getRect(), mr = msf.getRect();
-        var pw = pr.width, ph = pr.height, mw = mr.width, mh = mr.height;
-        if (!pw || !ph || !mw || !mh)
-            return null;
-
-        // cửa sổ cắt trong ảnh đầu (toạ độ ảnh, y hướng xuống)
-        var srcX = Math.round(pw / 2 - mw / 2);
-        var srcY = Math.round(ph / 2 - mh / 2 - (mh / 2 - mw / 2));
-        var dstX = 0, dstY = 0, dw = mw, dh = mh;
-        if (srcX < 0) { dstX = -srcX; dw += srcX; srcX = 0; }
-        if (srcY < 0) { dstY = -srcY; dh += srcY; srcY = 0; }
-        if (srcX + dw > pw) dw = pw - srcX;
-        if (srcY + dh > ph) dh = ph - srcY;
-        if (dw <= 0 || dh <= 0)
-            return null;
-
-        var himg = this.texImage(psf.getTexture());
-        var mimg = this.texImage(msf.getTexture());
-        if (!himg || !mimg)
-            return null;
-
-        var cv = document.createElement("canvas");
-        cv.width = mw;
-        cv.height = mh;
-        var ctx = cv.getContext("2d");
-        ctx.drawImage(himg, pr.x + srcX, pr.y + srcY, dw, dh, dstX, dstY, dw, dh);
-
-        // mask: giữ đúng phần mask có alpha > 0 (stencil cũ bỏ hẳn pixel alpha = 0)
-        var mcv = document.createElement("canvas");
-        mcv.width = mw;
-        mcv.height = mh;
-        var mctx = mcv.getContext("2d");
-        mctx.drawImage(mimg, mr.x, mr.y, mw, mh, 0, 0, mw, mh);
-        var md = mctx.getImageData(0, 0, mw, mh).data;
-        var hd = ctx.getImageData(0, 0, mw, mh);
-        var hpx = hd.data;
-        for (var i = 3; i < hpx.length; i += 4)
-            if (md[i] < 1)
-                hpx[i] = 0;
-        ctx.putImageData(hd, 0, 0);
-
-        var tex = new cc.Texture2D();
-        tex.initWithElement(cv);
-        tex.handleLoadedTexture();
-        var sf = cc.SpriteFrame.create(tex, cc.rect(0, 0, mw, mh));
-        this._bakedHeads[bottomName] = sf;
-        return sf;
-    },
-
-    // Dựng ảnh đầu/mảnh cho ô hồn/mảnh: ảnh đã cắt đặt đúng tâm ô như bản cũ, khung chất lượng đè lên trên
+    // Ô hồn/mảnh: dùng ĐÚNG NumUnit.initClippingImage như bản gốc (hình giống hệt, chạy cả web lẫn app),
+    // nhưng chỉ cho các ô ĐANG THẤY (vài chục ô) và chỉ dựng lại khi ô đổi sang icon khác.
     layoutClip: function(cell, px, py, bottomName, topName) {
-        var baked = this.bakedHead(bottomName);
-        if (baked)
+        var key = bottomName + "|" + topName;
+        if (cell.clipKey !== key || !cell.clip)
         {
-            if (cell.headTex != bottomName)
-            {
-                cell.head.setSpriteFrame(baked);
-                cell.headTex = bottomName;
-            }
-            cell.head.setPosition(px, py);
+            if (cell.clip)
+                cell.clip.removeFromParent(true);
+            cell.clip = NumUnit.initClippingImage(px, py, bottomName, topName, UiRes.hun_mask, this._headLayer);
+            cell.clipKey = key;
         }
-        cell.head.setVisible(!!baked);
-        var ts = this.spFrame(topName);
-        if (ts)
-        {
-            this.setImg(cell, "topTex", cell.top, topName);
-            cell.top.setPosition(px, py);
-        }
-        cell.top.setVisible(!!ts);
+        cell.clip.setPosition(px, py);
+        cell.clip.setVisible(true);
+        cell.head.setVisible(false);
+        cell.top.setVisible(false);
     },
 
     // Vẽ vật phẩm thứ idx vào 1 ô (dùng lại node)
@@ -551,6 +476,8 @@ var BagMainLayer = BaseLayer.extend({
         }
         else
         {
+            if (cell.clip)
+                cell.clip.setVisible(false);
             cell.head.setVisible(false);
             cell.top.setVisible(false);
             cell.badge.setVisible(false);

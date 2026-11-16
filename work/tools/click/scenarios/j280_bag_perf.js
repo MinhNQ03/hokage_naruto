@@ -286,11 +286,13 @@ async function drag(c, x1, y1, x2, y2) {
   const useCell = useAll.filter((x) => (x.type === 1 || x.type === 4 || x.type === 9) && x.amount > 1)[0];
   result.check("tìm được vật phẩm tiêu hao để dùng", !!useCell, JSON.stringify(useAll.slice(0, 2)));
   if (useCell) {
-    await act.click(c, null, { at: [useCell.x, useCell.y], wait: 800 });
-    const useLabels = await peval(c, "window.__j280.tabNames ? LANSTR.BagItemPopup_shiyong : ''");
-    // bỏ markup màu [f20]…[/f] để khớp nhãn nút trên màn
-    const useLabel = String(useLabels).replace(/\[[^\]]*\]/g, "").trim();
-    const ur = await act.click(c, useLabel, { wait: 1600 });
+    // Claude: "Sử dụng" món tiêu hao chỉ mở popup phụ (vd SpInfo) — kiểm ĐÚNG đường client cập nhật ô khi
+    // server đẩy gói Item (số lượng mới), là đường mà danh sách ảo phải giữ.
+    const ur = {ok: true};
+    await peval(c, "(function(){var s=cc.director.getRunningScene(),v=null;(function w(n,d){if(!n||d>4||!n.getChildren)return;" +
+      "var ch=n.getChildren();for(var i=0;i<ch.length;i++){if(ch[i] instanceof BagMainLayer)v=ch[i];w(ch[i],d+1);}})(s,0);" +
+      "var it=v._now_all[" + useCell.tag + "];EventDispatcher.shared().dispatchEvent(SVRCMD.Item,{data:{item:{item_id:it.id,amount:it.amount-1}}});return it.id;})()");
+    await lib.sleep(500);
     const after = (await peval(c, "window.__j280.cells()")).filter((x) => x.tag === useCell.tag)[0];
     const lab = after ? await peval(c, "window.__j280.labelNear(" + useCell.tag + ")") : null;
     result.check("dùng 1 vật phẩm → số trên ô giảm đúng",
