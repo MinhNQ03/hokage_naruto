@@ -30,8 +30,8 @@ function buyMyster() {
   const fail = S.charge(b.price_type, Number(b.open_price) || 0);
   if (fail) return fail;
   // 1 món từ rương theo thứ (đúng 4 món "Hot hôm nay") + N món từ rương phụ MYSTER_ID 50038 ("亲热战术-杂物",
-  // kẹo nhiều nhất → bí đỏ → chìa bạc → chìa vàng ít nhất). Mặc định N = 9 ⇒ 10 món, đúng khuôn "9 + 1" của mua 10
-  // (TreasurePopup hiện được 10 món). N chỉnh bằng tunable box.myster_extra_draws.
+  // kẹo nhiều nhất → bí đỏ → chìa bạc → chìa vàng ít nhất). Mặc định N = 5 ⇒ 6 món (người dùng chốt 17/11)
+  // N chỉnh bằng tunable box.myster_extra_draws.
   const extra = Math.max(0, Math.min(20, Math.round(Number(TUNE.get("box.myster_extra_draws")))));
   const ids = [id].concat(Array(extra).fill(MYSTER_EXTRA));
   const items = ids.map((x) => S.drawFrom(x)).filter(Boolean);

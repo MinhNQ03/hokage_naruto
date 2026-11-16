@@ -29,8 +29,8 @@ let r = box.BuyBox([3, 1]);
 check(!errOf(r), "BuyBox [3,1] VIP 11 không còn báo 'Rương này không tồn tại'", JSON.stringify(errOf(r)));
 const extraPool = S.CONFIG.box_drop.filter((x) => x.box_id === Number(S.GV.MYSTER_ID));
 const inExtra = (it) => extraPool.some((x) => Number(x.item_id) === Number(it.item_id) && Number(x.amount) === Number(it.amount));
-check(Array.isArray(r.items) && r.items.length === 10, "1 lượt ra 10 món (1 rương hôm nay + 9 rương phụ 50038)", r.items && r.items.length);
-check(inPool(r.items[0]) && r.items.slice(1).every(inExtra), "món 1 thuộc rương hôm nay " + today + ", 9 món sau thuộc rương phụ", JSON.stringify(r.items.map((x) => x.item_id + "x" + x.amount)));
+check(Array.isArray(r.items) && r.items.length === 6, "1 lượt ra 6 món (1 rương hôm nay + 5 rương phụ 50038)", r.items && r.items.length);
+check(inPool(r.items[0]) && r.items.slice(1).every(inExtra), "món 1 thuộc rương hôm nay " + today + ", 5 món sau thuộc rương phụ", JSON.stringify(r.items.map((x) => x.item_id + "x" + x.amount)));
 check(S.attr.stone === 10000 - price && price === 3000, "trừ đúng " + price + " KC", S.attr.stone);
 
 // 2. Đối chứng âm: VIP 10 bị chặn, không trừ KC
@@ -46,7 +46,7 @@ check(!!errOf(r) && S.attr.stone === 2999, "thiếu KC ⇒ lỗi, không trừ",
 // 4. Count 10 vẫn chỉ 1 lượt (client chỉ có nút Mua 1 lần) — không trừ 10 lần
 fresh(11, 100000);
 r = box.BuyBox([3, 10]);
-check(!errOf(r) && r.items.length === 10 && S.attr.stone === 100000 - price, "gửi count 10 vẫn tính 1 lượt (1 lần phí)", S.attr.stone);
+check(!errOf(r) && r.items.length === 6 && S.attr.stone === 100000 - price, "gửi count 10 vẫn tính 1 lượt (1 lần phí)", S.attr.stone);
 
 // 5. Tỉ lệ thực tế ≈ box_drop (20.000 lượt): vàng ~1,1%, bạc ~36%, bí ~45%, kẹo ~18%
 const tot = pool.reduce((s, x) => s + Number(x.weight), 0);
@@ -66,7 +66,7 @@ for (const x of extraPool.concat(pool)) itemsBefore[x.item_id] = Number((S.items
 r = box.BuyBox([3, 1]);
 const gotSum = {};
 for (const x of r.items) gotSum[x.item_id] = (gotSum[x.item_id] || 0) + Number(x.amount);
-check(Object.keys(gotSum).every((k) => Number((S.items || {})[k] || 0) - itemsBefore[k] === gotSum[k]), "túi tăng đúng bằng tổng 10 món hiện ra", JSON.stringify(gotSum));
+check(Object.keys(gotSum).every((k) => Number((S.items || {})[k] || 0) - itemsBefore[k] === gotSum[k]), "túi tăng đúng bằng tổng 6 món hiện ra", JSON.stringify(gotSum));
 
 // 6. Rương loại 1/2 vẫn chạy như cũ (không hỏng đường cũ)
 fresh(0, 100000);
