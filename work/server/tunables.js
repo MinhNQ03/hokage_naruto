@@ -840,7 +840,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.boss_hp_base": {
-    def: 800000, min: 1, max: 1000000000000, unit: "máu",
+    def: 50000, min: 1, max: 1000000000000, unit: "máu",
     desc: "Hợp Kích: máu boss độ khó 1 (các độ khó sau nhân diff_hp_*).",
     // Thay máu gốc của Vĩ thú trong ConfigData (bậc 1 chỉ vài nghìn) để trận dài đúng nhịp đội 5 ninja.
     src: "work/tools/reports/T279_coboss_design.md §3 + work/server/guild_boss.js teamFor (Vĩ thú chapter_npc)",

@@ -223,12 +223,20 @@ function turnsOfState(st) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Lệnh: CoBossInfo
+// Cấp + tên hiển thị: ĐÚNG nguồn của Đấu trường thường (`attr.team_lv` / `attr.team_name`) — state.js:334
+// cho thấy object `player` KHÔNG có `lv`/`name` (đọc sai ⇒ mọi người cấp 1, tên rỗng).
+const lvOf = (st) => Number((st.attr || {}).team_lv) || 1;
+const nameOf = (st) => String((st.attr || {}).team_name || (st.player || {}).user_name || "");
+
+// ---------------------------------------------------------------------------------------------
+// Lệnh: CoBossInfo — cổng cấp mở khoá áp cho CẢ Info (client mở màn từ đây)
 function info() {
-  const st = S.getState();
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st;
   const sid = serverId();
   const t = nowSec();
-  const lv = Number(st.player.lv) || 1;
+  const lv = lvOf(st);
   const turns = turnsOfState(st);
   const wk = weekInfo(t);
   const b = bag(sid);
@@ -277,14 +285,14 @@ function list(params) {
 // Tạo / vào / chọn ninja / sẵn sàng
 const gate = () => {
   const st = S.getState();
-  const lv = Number(st.player.lv) || 1;
+  const lv = lvOf(st);
   if (lv < Math.round(T("open_lv"))) return { fail: E.invalidMsg("Huyết Nguyệt Thảo Phạt mở từ cấp " + Math.round(T("open_lv")) + " (bạn đang cấp " + lv + ")") };
   return { st };
 };
 const memberOf = (room, pid) => (room ? room.members.find((m) => m.pid === Number(pid)) || null : null);
 
 function addMember(room, st) {
-  const m = { pid: Number(st.player.id), name: String(st.player.name || ""), lv: Number(st.player.lv) || 1, heroes: [], heroInfo: [], ready: false };
+  const m = { pid: Number(st.player.id), name: nameOf(st), lv: lvOf(st), heroes: [], heroInfo: [], ready: false };
   room.members.push(m);
   return m;
 }
@@ -332,6 +340,7 @@ function join(params) {
   addMember(room, st);
   const b = bag(sid);
   b.invites[st.player.id] = [];
+  bindRoom(sid, room);   // T279a: PHẢI buộc lại chỉ mục người→phòng, thiếu là `roomOf` của người vừa vào = null
   reschedule(room);
   bump(room);
   return { room: snap(room) };
@@ -385,7 +394,7 @@ function select(params) {
     if (HB.statusOf(id, sets) !== HB.IDLE) return { fail: E.invalidMsg("Ninja " + HB.label(id, sets) + " đang bận — chọn ninja khác") };
     for (const other of room.members) {
       if (other === m) continue;
-      if ((other.heroes || []).indexOf(id) >= 0) return { fail: E.invalidMsg("Ninja #" + id + " đã được " + other.name + " chọn — mỗi ninja chỉ đánh 1 lần trong trận") };
+      if ((other.heroes || []).indexOf(id) >= 0) return { fail: E.invalidMsg("Ninja #" + id + " trùng với ninja " + (other.name || "người khác") + " đã chọn — mỗi ninja chỉ đánh 1 lần trong trận") };
     }
     const s = SNAP.snapshot(rec, (st.misc && st.misc.secrets) || [], st);
     infos.push({ id, power: Math.round(SNAP.power(s) || 0), lv: Number(rec.lv) || 0 });
@@ -527,7 +536,7 @@ function invite(params) {
   const ent = G.entryOf(st.player.id);
   if (!ent) return { fail: E.invalidMsg("Bạn chưa vào bang hội — lập nhóm bằng mã phòng hoặc mời qua kênh chat thế giới") };
   const cap = Math.max(1, Math.min(3, Math.round(T("room_size"))));
-  const ttl = Math.max(5, Math.round(T("invite_ttl_sec")));
+  const ttl = Math.max(1, Math.round(T("invite_ttl_sec")));   // sàn 1 s: biên tunable đã chặn (min 1)
   const g = ent.guild;
   let sent = 0;
   for (const k of Object.keys(g.members)) {
@@ -538,11 +547,11 @@ function invite(params) {
     if (roomOf(sid, pid)) continue;                        // đang ở phòng khác
     const list = b.invites[pid] || (b.invites[pid] = []);
     const filtered = list.filter((x) => x.code !== room.code);
-    filtered.push({ code: room.code, from: { pid: Number(st.player.id), name: String(st.player.name || "") }, diff: room.diff, expireAt: t + ttl, at: t });
+    filtered.push({ code: room.code, from: { pid: Number(st.player.id), name: nameOf(st) }, diff: room.diff, expireAt: t + ttl, at: t });
     b.invites[pid] = filtered.slice(-5);
     NOTIFY.sendTo(pid, {
       func_name: "CoBossInvited",
-      data: { code: room.code, from: { pid: Number(st.player.id), name: String(st.player.name || "") }, diff: room.diff, expireAt: t + ttl, boss: room.boss || "" },
+      data: { code: room.code, from: { pid: Number(st.player.id), name: nameOf(st) }, diff: room.diff, expireAt: t + ttl, boss: room.boss || "" },
     });
     sent += 1;
   }
@@ -936,7 +945,7 @@ function rankView(params) {
     week: which < 0 ? -1 : 0, key: board.key || "", closesAt: which < 0 ? 0 : closeAt(t) + 7 * 86400,
     rows: rows.slice(0, Math.max(10, Math.round(T("rank_band3_to")))),
     total: rows.length,
-    self: meRow || { rank: 0, pid, name: String(st.player.name || ""), score: 0, diff: 0, wins: 0 },
+    self: meRow || { rank: 0, pid, name: nameOf(st), score: 0, diff: 0, wins: 0 },
     bands: { b1: Math.round(T("rank_band1_to")), b2: Math.round(T("rank_band2_to")), b3: Math.round(T("rank_band3_to")) },
   };
 }
