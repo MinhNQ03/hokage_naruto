@@ -408,6 +408,16 @@ var BALANCE_PATCH = {
     "rows_add": {
         "shop": [
             {
+                "id": 160,
+                "shop_type": 5,
+                "box_id": 70078,
+                "price_type": 11,
+                "price": 0,
+                "discount_info": "0",
+                "name": "Thương nhân Nhẫn giới",
+                "sort": -1
+            },
+            {
                 "id": 155,
                 "shop_type": 5,
                 "box_id": 70057,
@@ -459,6 +469,14 @@ var BALANCE_PATCH = {
             }
         ],
         "box_drop": [
+            {
+                "id": 126117,
+                "box_id": 70078,
+                "type": 1,
+                "item_id": 10180,
+                "amount": 1,
+                "weight": 100
+            },
             {
                 "id": 75627,
                 "box_id": 70057,
@@ -5266,6 +5284,21 @@ var BALANCE_PATCH = {
             }
         ],
         "item": [
+            {
+                "id": 10180,
+                "name": "Đá Skin",
+                "desc": "Nguyên liệu nâng cấp skin mặc định và mở khóa skin Hiếm.",
+                "function": "Dùng tại giao diện Skin ninja.",
+                "icon_id": "1061",
+                "item_type": 5,
+                "quality": 4,
+                "merge_id": 0,
+                "sell_price": 0,
+                "item_com_coin": 0,
+                "add_exp": 0,
+                "add_weishou_exp": 0,
+                "drop_chapters": "0"
+            },
             {
                 "function": "Collect 10 souls to summon Kinshiki.",
                 "add_weishou_exp": 0,
