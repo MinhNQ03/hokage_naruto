@@ -308,6 +308,7 @@ const NOT_RULE_TEXT = [
   ["guild.donate_stone_cost_lv8", "phí quyên góp theo cấp bang hiện trên nút (growthView), không có chữ luật"],
   ["guild.donate_stone_cost_lv9", "phí quyên góp theo cấp bang hiện trên nút (growthView), không có chữ luật"],
   ["guild.donate_stone_cost_lv10", "phí quyên góp theo cấp bang hiện trên nút (growthView), không có chữ luật"],
+  ["ninja_hard.d5_specials", "công tắc đội địch Ác Mộng; đội địch hiện thẳng ở màn Đội địch, không có chữ luật"],
   ["guild.skill_pct_per_level", "% kỹ năng bang hiện trên dòng kỹ năng (growthView percent), không có chữ luật"],
   ["guild.donate_gold_limit", "lượt quyên góp hiện ở bộ đếm, không có chữ luật"],
   ["guild.donate_stone_limit", "như guild.donate_gold_limit"],

@@ -34,6 +34,7 @@ const APPLE_BOX = 990001;
   GH.bonusDrops = () => [[]];
 
   const TUNE = require("../../server/tunables");
+  TUNE.DEFS["ninja_hard.d5_specials"].def = 0;   // T272: test này kiểm thuật toán lực chiến/đội CŨ; bí/key Ác Mộng có t272 riêng
   TUNE.DEFS["ninja_hard.tier_mode"].def = 0;   // 15/11: các phép kiểm dưới là mô hình trần cấp/phẩm CŨ (J238); mô hình leo theo đợt = mục F cuối file
   // reload() với bảng rỗng ⇒ mọi khoá về ĐÚNG default trong code (schema này có thể còn dòng cũ).
   await TUNE.reload({ query: async () => ({ rows: [] }) });

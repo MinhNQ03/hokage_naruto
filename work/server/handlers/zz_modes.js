@@ -171,6 +171,8 @@ const cleanNinjaObj = (obj) => {
 const ninjaPassed = (d) => (Number((ninja().cleared || {})[d]) || Number(ninja().difficult) > d ? 1 : 0);
 function resetNinja(difficult) {
   ninja().difficult = Math.min(NINJA_DIFF_MAX, Math.max(1, Number(difficult) || 1));
+  // 16/11: hạt giống xoay tua bí/key của lượt này (ninjaSpecials) — cố định trong lượt, đổi khi Bắt đầu lại.
+  ninja().seed = Math.floor(Math.random() * 2147483646) + 1;
   ninja().waves = [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }];
   ninja().hero_info = {};
   ninja().hire_info = {};
@@ -210,6 +212,33 @@ const ninjaNpcRow = (wave, difficult) => {
 // quality, lv) (EnemyInforItem.js:18) nên thiếu phẩm là TypeError ⇒ thiếu thì BỎ boss, giữ đội xoay vòng
 // như d4 (ghi vào báo cáo J167).
 const NINJA_BOSS_IDS = [11000, 11040, 11060];
+// 16/11 (người dùng): Ác Mộng (d5) ải 1–14 — mỗi ải kẹp 1 "bí" + 1 "key" thay 2 ô cuối của đội địch, xoay tua
+// ngẫu nhiên theo lượt. Bí: Toneri, Shisui, Nagato, Kinkaku, Susanoo Itachi, Darui. Key: Hagoromo, Rinnegan
+// Sasuke, Ashura, Baryon Naruto, Isshiki, Boruto, Kashin Koji, Sage Hashirama, Sage Minato. Ải 15 (boss) giữ nguyên.
+const NINJA_SECRET_IDS = [10710, 10610, 10660, 10770, 10780, 10630];
+const NINJA_KEY_IDS = [11020, 10830, 10840, 11060, 11040, 11000, 10970, 10880, 10820];
+// Hoán vị cố định theo hạt giống (LCG + Fisher–Yates): ải w lấy phần tử (w−1) mod n ⇒ 2 ải liền nhau không trùng
+// con, cùng lượt luôn ra cùng đội (vào lại/tải lại không đổi — trận client và server khớp nhau).
+function seededOrder(list, seed) {
+  const out = list.slice();
+  let x = (Math.abs(Math.floor(Number(seed) || 1)) % 2147483646) + 1;
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    x = (x * 48271) % 2147483647;
+    const j = x % (i + 1);
+    const t = out[i]; out[i] = out[j]; out[j] = t;
+  }
+  return out;
+}
+function ninjaSpecials(wave, difficult) {
+  if (Number(difficult) !== 5 || !(Number(wave) >= 1 && Number(wave) < MAX_WAVE)) return null;
+  if (!(Number(TUNE.get("ninja_hard.d5_specials")) >= 1)) return null;
+  // Lượt cũ (trước bản này) chưa có seed ⇒ lấy theo id nhân vật cho vẫn cố định.
+  const seed = Number(ninja().seed) || (Number(S.currentPlayerId()) * 7919 + 17);
+  const w = Number(wave) - 1;
+  const secret = seededOrder(NINJA_SECRET_IDS, seed)[w % NINJA_SECRET_IDS.length];
+  const key = seededOrder(NINJA_KEY_IDS, seed + 101)[w % NINJA_KEY_IDS.length];
+  return [secret, key];
+}
 const ninjaBossOn = (wave, difficult) => Number(wave) === MAX_WAVE && Number(difficult) === 5
   && TUNE.get("ninja_hard.d5_boss") >= 1
   && NINJA_BOSS_IDS.every((id) => (S.heroQualities[id] || []).length > 0);
@@ -320,6 +349,8 @@ const npcLineup = (wave, difficult) => {
   if (ninjaBossOn(wave, difficult)) {
     heroes = NINJA_BOSS_IDS.concat(heroes.filter((id) => !NINJA_BOSS_IDS.includes(id))).slice(0, N);
   }
+  const special = ninjaSpecials(wave, difficult);
+  if (special) heroes = heroes.filter((id) => !special.includes(id)).slice(0, N - special.length).concat(special);
   const row = ninjaNpcRow(wave, difficult);
   const quals = heroes.map((id) => S.heroQualities[id] || [1]);
   const topQ = Math.min(...quals.map((qs) => Math.max(...qs)));
