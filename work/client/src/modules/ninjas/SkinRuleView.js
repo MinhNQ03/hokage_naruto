@@ -120,19 +120,20 @@ var SkinRuleView = BaseLayer.extend({
         if (line) out.push(line);
         return out;
     },
+    // Chữ gắn THẲNG vào ScrollView (như LostTowerRuleView): node trung gian cỡ 0 bị ScrollView loại khỏi vẽ ⇒ popup trống.
     makeLabel: function (text, size, color, top) {
-        var label = NumUnit.initLabel(0, -top, this._list, size, text, color, null, this.WRAP + 20, 0, 0, 1);
+        var label = NumUnit.initLabel(0, 0, null, size, text, color, null, this.WRAP + 20, 0, 0, 1);
         label.setHorizontalAlignment(cc.TEXT_ALIGNMENT_LEFT);
+        this._scroll.addChild(label);
+        label._top = top;
+        this._labels.push(label);
         return label;
     },
     // Dựng lại toàn bộ chữ theo số mới của RuleVars (mở popup hỏi lại; reply về sau thì dựng lại).
     render: function () {
         if (!this._scroll || this._closed) return;
-        if (!this._list) {
-            this._list = new cc.Node();
-            this._scroll.addChild(this._list);
-        }
-        this._list.removeAllChildren(true);
+        if (this._labels) for (var r = 0; r < this._labels.length; r++) this._labels[r].removeFromParent(true);
+        this._labels = [];
         var top = 0, lines = [], layout = [], maxW = 0;
         var secs = this.sections();
         for (var s = 0; s < secs.length; s++) {
@@ -169,7 +170,7 @@ var SkinRuleView = BaseLayer.extend({
         if (hei < 420) hei = 420;
         this._totalHeight = hei;
         this._scroll.setInnerContainerSize(cc.size(this.WRAP, hei));
-        this._list.y = hei;
+        for (var q = 0; q < this._labels.length; q++) this._labels[q].y = hei - this._labels[q]._top;
         if (this._scroll.jumpToTop) this._scroll.jumpToTop();
     },
     applyVars: function () { this.render(); },

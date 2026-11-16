@@ -131,24 +131,25 @@ var SkinView = BaseLayer.extend({
         // Nút bị thu nhỏ ⇒ bù tỉ lệ cho chữ khỏi méo (như _upgradeLabel ở dưới).
         ruleTxt.setScale(1 / this._ruleBtn.getScaleX(), 1 / this._ruleBtn.getScaleY());
         // Bảng giấy (J269f): tên → độ hiềm/sao → cấp + đá → từng chỉ số (lưới 2 cột) → sao kế tiếp.
-        this._description = this.ctext(815,260,400,19,"",this.BROWN);
-        this._rarityLine = this.ctext(815,281,400,19,"",cc.color(186,88,18));
-        this._info1 = this.ctext(815,302,410,15,"",cc.color(70,40,20));
-        this._info2 = this.ctext(815,317,410,15,"",cc.color(70,40,20));
-        this.addDivider(330);
-        this._effectHeader = this.ctext(815,342,320,21,"Hiệu ứng Skin:",cc.color(186,88,18));
+        this._description = this.ctext(815,262,410,26,"",this.BROWN);
+        this._rarityLine = this.ctext(815,296,410,24,"",cc.color(186,88,18));
+        this._info1 = this.ctext(1295,262,360,26,"",this.CREAM,this.DARK);
+        this._info2 = this.ctext(1295,296,360,26,"",this.CREAM,this.DARK);
+        this._info3 = this.ctext(1295,330,360,22,"",this.CREAM,this.DARK);
+        this.addDivider(332);
+        this._effectHeader = this.ctext(815,342,360,30,"Hiệu ứng Skin:",cc.color(186,88,18));
         // Mỗi chỉ số một ô (2 cột × 4 hàng) thay cho 2 dòng dồn — chữ không còn thành 1 khối dày (T269_17).
         this._statCells = [];
         for (var sc = 0; sc < 8; sc++) {
-            this._statCells.push(this.ctext(sc % 2 ? 915 : 715, 362 + Math.floor(sc / 2) * 16, 195, 17, "", this.BROWN));
+            this._statCells.push(this.ctext(sc % 2 ? 915 : 715, 380 + Math.floor(sc / 2) * 32, 200, 26, "", this.BROWN));
         }
         // "Sao kế tiếp"/"Cách nhận" ngay dưới lưới chỉ số, trên nút Nâng cấp (456) — không đè chữ.
-        this._nextStar = this.ctext(815,430,404,16,"",cc.color(150,60,16));
-        this._reason = this.ctext(815,516,410,15,"",cc.color(156,34,20));
+        this._nextStar = this.ctext(815,470,410,22,"",cc.color(150,60,16));
+        this._reason = this.ctext(1295,432,360,22,"",cc.color(255,150,120),this.DARK);
         // Nút Nâng cấp: nút cam nhỏ, nằm gọn trong bảng giấy, xám + lý do khi không bấm được.
-        this._upgradeBtn = this._btn_skinUpgrade = this.smallButton(730,456,170,56,this.upgradeSkin);
+        this._upgradeBtn = this._btn_skinUpgrade = this.smallButton(1195,364,200,62,this.upgradeSkin);
         this._upgradeLabel = NumUnit.initLabel(this._upgradeBtn.width / 2, this._upgradeBtn.height / 2,
-            this._upgradeBtn, 20, "Nâng cấp", this.CREAM, null, 0, 0, 0.5, 0.5);
+            this._upgradeBtn, 28, "Nâng cấp", this.CREAM, null, 0, 0, 0.5, 0.5);
         this._upgradeLabel.enableStroke(cc.color(120,52,8), 2);
         this._upgradeLabel.setScale(1 / this._upgradeBtn.getScaleX(), 1 / this._upgradeBtn.getScaleY());
         this._upgradeShade = cc.LayerColor.create(cc.color(0,0,0), this._upgradeBtn.width, this._upgradeBtn.height);
@@ -166,11 +167,12 @@ var SkinView = BaseLayer.extend({
         node.setPosition(814, 1024 - 198);
         this._board.addChild(node, 2);
         var offsets = [[-2,0],[2,0],[0,-2],[0,2],[-2,-2],[2,2],[-2,2],[2,-2]];
+        var tsize = this.fitSize(value, 34, 320);   // tên dài ⇒ co chữ, giữ 1 dòng trên dải tiêu đề
         for (var i = 0; i < offsets.length; i++) {
-            var edge = NumUnit.initLabel(offsets[i][0], offsets[i][1], node, 32, value, this.DARK, null, 330, 0, 0.5, 1);
+            var edge = NumUnit.initLabel(offsets[i][0], offsets[i][1], node, tsize, value, this.DARK, null, 330, 0, 0.5, 1);
             edge.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
         }
-        this._title = NumUnit.initLabel(0, 0, node, 32, value, this.CREAM, null, 330, 0, 0.5, 1);
+        this._title = NumUnit.initLabel(0, 0, node, tsize, value, this.CREAM, null, 330, 0, 0.5, 1);
         this._title.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
         this._titleNode = node;
     },
@@ -280,15 +282,14 @@ var SkinView = BaseLayer.extend({
         var pct = 20, vars = (typeof RuleText !== "undefined") ? RuleText.vars : null;
         if (vars && vars.skin_star_pct != null) pct = Number(vars.skin_star_pct) || 0;
         var mul = 1 + Math.max(0, si.stars - 1) * pct / 100;
-        var list = this.statList(slot && slot.bonus), parts = [];
-        for (var i = 0; i < list.length && i < 2; i++) {
+        var list = this.statList(slot && slot.bonus).sort(function(x, y) { return y.value - x.value; }), parts = [];
+        for (var i = 0; i < list.length && i < 1; i++) {   // 1 chỉ số chính cho vừa 1 dòng
             var add = list[i].value / (mul || 1) * (1 + si.stars * pct / 100) - list[i].value;
             if (!(add > 0)) continue;
             parts.push(list[i].name + " +" + this.pct(add) + (list[i].key === "cri" || list[i].key === "mp_cri" ? "" : "%"));
         }
-        var line = "Sao kế tiếp: +" + this.pct(pct) + "% chỉ số";
-        if (parts.length) line += " (" + parts.join(", ") + ")";
-        return line + " · " + si.stars + "/" + si.max + " sao";
+        // Ngắn gọn để đọc được trên giấy (chi tiết từng chỉ số đã có ở lưới phía trên).
+        return "Sao kế tiếp: +" + this.pct(pct) + "% (" + si.stars + "/" + si.max + ")" + (parts.length ? ": " + parts.join(", ") : "");
     },
     // Cách nhận skin khi chưa sở hữu: ưu tiên chữ server gửi (source_text/event), không tự đặt luật.
     // Nguồn: work/server/handlers/zzz_skin.js — SkinUnlock: rarity !== 1 ⇒ "nhận từ phần thưởng chế độ
@@ -300,10 +301,18 @@ var SkinView = BaseLayer.extend({
         return this.rarity(slot.rarity).rank === 1 ? "mở bằng Đá Skin" : "phần thưởng chế độ hoặc sự kiện";
     },
     // Đặt chữ vừa 1 dòng trong bề rộng width (thu nhỏ cỡ chữ, KHÔNG để label tự ngắt giữa từ).
+    // Đo bề rộng chữ thật bằng label dò (không đặt dimensions); chỉ thu cỡ chữ khi dài hơn width.
+    // (NumUnit.fitLabelToParent đo label có dimensions ⇒ thu nhầm mọi chữ xuống tí hon — T269_21.)
+    fitSize: function(str, size, width) {
+        if (!this._probe) this._probe = cc.LabelTTF.create("", font.font_name, size);
+        this._probe.setFontSize(size);
+        this._probe.setString(String(str));
+        var w = this._probe.getContentSize().width;
+        return (w > width && w > 0) ? Math.max(14, Math.floor(size * width / w)) : size;
+    },
     fitText: function(label, size, width) {
         if (!label) return label;
-        label.setFontSize(size);
-        NumUnit.fitLabelToParent(label, null, width);
+        label.setFontSize(this.fitSize(label.getString(), size, width));
         return label;
     },
     // Vẽ 1 ngôi sao 5 cánh (đặc = sao đã có, rỗng = sao chưa có) — không phụ thuộc asset/ảnh.
@@ -339,9 +348,9 @@ var SkinView = BaseLayer.extend({
             }
         }
         // Nhãn độ hiềm (kèm tên sự kiện với skin Giới hạn) ngay dưới tên skin.
-        var label = this.ctext(p[0] + p[2] / 2, top + 32, p[2] - 16, 17,
+        var label = this.ctext(p[0] + p[2] / 2, top + 80, p[2] - 16, 22,
             rf.name + (slot.event ? " · " + slot.event : ""), rf.edge || this.CREAM, this.DARK, this._cardContent);
-        this.fitText(label, 17, p[2] - 16);
+        this.fitText(label, 22, p[2] - 16);
         // Hàng sao (1..3 sao): sao đặc = đã có, sao rỗng = chưa có. Trên dải huy hiệu "Đang dùng" (852).
         if (si.max) {
             var sd = cc.DrawNode.create(), gap = 22;
@@ -395,18 +404,21 @@ var SkinView = BaseLayer.extend({
         for (q = 0; q < this._statCells.length; q++) {
             var cell = this._statCells[q];
             cell.setVisible(q < cells.length);
-            if (q < cells.length) { cell.setString(cells[q]); this.fitText(cell, 18, 190); }
+            if (q < cells.length) { cell.setString(cells[q]); this.fitText(cell, 26, 200); }
         }
         var total = this.bonusText(info.bonus), nextLine = "";
         if (isDefault) nextLine = "Tổng hiện có: " + (total || "chưa cộng chỉ số");
         else if (slot) nextLine = owned ? this.nextStarText(slot) : "Cách nhận: " + this.acquireText(slot);
         this._nextStar.setString(nextLine);
-        this.fitText(this._nextStar, 16, 404);
+        this.fitText(this._nextStar, 22, 400);
         // ---- 2 dòng nhỏ ngay trên nút Nâng cấp ----
-        this._info1.setString("Cấp mặc định: " + info.default_lv + "/" + info.default_max +
-            "     Đá Skin: " + info.stone + " (" + (info.next_cost == null ? "tối đa" : "cần " + info.next_cost) + ")");
-        this._info2.setString("Sưu tầm: " + (collect.score || 0) + "     Hạng: " + (collect.rank || "chưa có") +
+        this._info1.setString("Cấp mặc định: " + info.default_lv + "/" + info.default_max);
+        this.fitText(this._info1, 26, 360);
+        this._info2.setString("Đá Skin: " + info.stone + (info.next_cost == null ? " (tối đa)" : " / cần " + info.next_cost));
+        this.fitText(this._info2, 26, 360);
+        this._info3.setString("Sưu tầm: " + (collect.score || 0) + " điểm · Hạng " + (collect.rank || "chưa có") +
             (collect.next_rank_score ? " (" + (collect.score || 0) + "/" + collect.next_rank_score + ")" : ""));
+        this.fitText(this._info3, 22, 360);
         var canUp = !this._busy && info.enabled === true && lv < maxLv && info.next_cost != null && Number(info.stone) >= Number(info.next_cost);
         var reason = "";
         if (!canUp && !this._busy) {
@@ -440,25 +452,25 @@ var SkinView = BaseLayer.extend({
                 var panel = cc.LayerColor.create(cc.color(46,21,90), p[2] - 34, p[3] - 44);
                 panel.setPosition(p[0] + 17, 1024 - (p[1] + p[3] - 22));
                 this._cardContent.addChild(panel, 0);
-                this.ctext(cx, p[1] + 36, p[2] - 40, 20, "Skin mặc định", this.CREAM, this.DARK, this._cardContent);
+                this.fitText(this.ctext(cx, p[1] + 34, p[2] - 30, 26, "Skin mặc định", this.CREAM, this.DARK, this._cardContent), 26, p[2] - 30);
             } else if (!cardSlot) {
                 // Ô khoá: tự vẽ ổ khoá (art thẻ không có khoá rõ) rồi đặt "Sắp ra mắt" NGAY DƯỚI ổ khoá.
                 this.art("23_lock_icon.png", cx - 26, 688, 52, 64, this._cardContent);
-                this.ctext(cx, 776, p[2] - 20, 20, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
+                this.ctext(cx, 770, p[2] - 20, 26, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
             } else {
-                this.ctext(cx, p[1] + 12, p[2] - 20, 20, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent);
+                this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, (p[2] - 30) * 1.9);   // tối đa 2 dòng
                 var cardFrame = cardSlot.card ? String(cardSlot.card).replace(/^#/,"") : "";
                 if (cardFrame && cc.spriteFrameCache.getSpriteFrame(cardFrame)) {
                     this.art(cardFrame, cx - 72, 675, 144, 145, this._cardContent);
                 }
                 if (!cardOwned) {
                     this.art("23_lock_icon.png", cx - 26, 700, 52, 64, this._cardContent);
-                    this.ctext(cx, 776, p[2] - 20, 20, "Chưa sở hữu", this.CREAM, this.DARK, this._cardContent);
+                    this.ctext(cx, 770, p[2] - 20, 26, "Chưa sở hữu", this.CREAM, this.DARK, this._cardContent);
                 }
                 this.decorateCard(i, cardSlot, p);
             }
             // Thẻ mặc định: không có sao, hiện cấp đang có (cấp là nguồn chỉ số của skin mặc định).
-            if (!i) this.ctext(cx, 838, p[2] - 20, 18, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
+            if (!i) this.ctext(cx, 812, p[2] - 20, 26, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
             var id = i ? cardSlot && cardSlot.skin_id : 0;
             if (id != null && String(info.wear) === String(id)) {
                 this._badge = this.art("24_active_status_badge.png", cx - 81, 852, 163, 44, this._cardContent);
@@ -506,6 +518,7 @@ var SkinView = BaseLayer.extend({
         this._closed = true;
         for (var i=0;i<this._animations.length;i++) juggler.remove(this._animations[i]);
         this._animations = [];
+        this._probe = null;
         this._super();
     }
 });
