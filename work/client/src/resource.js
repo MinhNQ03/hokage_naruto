@@ -23,6 +23,8 @@ var check_h5_resource = function(rrr) {
 
 var res = {
     Skin_ui_plist: "res/skin_ui/skin_ui.plist",
+    // 16/11: nền màn chọn Liên server bản Play 1.0.3.75 (cs_aboard vẽ sẵn 5 ô: 1v1, 3v3, 5v5 coming soon, 7v7, Boss).
+    CrossChoose_bg: "res/cross_choose/cs_choose_v2.png",
     Skin_ui_png: "res/skin_ui/skin_ui.png",
     MainScene_plist: "res/main_scene.plist",
     MainScene_png: "res/main_scene.png",
@@ -1271,7 +1273,8 @@ var res_losttower = [
 // 跨服选择界面
 var res_cross_choose = [
     res.commonRes_plist,
-    res.commonRes_png
+    res.commonRes_png,
+    res.CrossChoose_bg
 ];
 
 // 变态版本资源

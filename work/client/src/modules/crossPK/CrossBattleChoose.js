@@ -15,34 +15,29 @@ var CrossBattleChoose = BaseLayer.extend({
     },
 
     init_bg : function () {
-        var bg = NumUnit.initImage(WINSIZE.width/2, WINSIZE.height/2, "#cs_aboard.png", this);
+        // 16/11: đúng bản Play 1.0.3.75 — tấm nền cs_aboard mới VẼ SẴN 5 ô cuộn giấy (1v1, 3v3, 5v5 coming soon,
+        // 7v7, Boss); game chỉ đặt 4 nút "Chuyển đến" dưới các ô mở được, ô 5v5 không có nút.
+        // Ảnh tách từ common_res.png bản Play (826×421, cùng cỡ cs_aboard cũ) → res/cross_choose/cs_choose_v2.png.
+        var bg = NumUnit.initImage(WINSIZE.width/2, WINSIZE.height/2, res.CrossChoose_bg, this);
         NumUnit.initBtnClose(bg.x + bg.width/2 - 10, bg.y + bg.height/2 - 10, this, this.onClose);
-
-
-        // J274: 4 ô theo bố cục bản Play 1.0.3.74 (CrossBattleChoose.init_bg/scrollInfo: 1v1 → 3v3 → 7v7 → Boss;
-        // `#choose_3v3.png` nằm sẵn trong common_res.plist). Bản Play để 4 ô trong khung cuộn ngang; ở đây
-        // thu mỗi ô còn 0.88 để cả 4 nằm gọn trong tấm nền 826 px, không phải kéo mới thấy ô 3v3.
-        var tiles = [["#choose_1v1.png", "1v1"], ["#choose_3v3.png", "3v3"], ["#choose_7v7.png", "7v7"], ["#choose_boss.png", "boss"]];
-        var step = bg.width / tiles.length;
+        // [tâm x của ô trên tấm nền, chế độ] — thứ tự _index giữ như cũ: 1 = 1v1, 2 = 3v3, 3 = 7v7, 4 = Boss.
+        var tiles = [[100, "1v1"], [255, "3v3"], [564, "7v7"], [719, "boss"]];
         for (var i = 0; i < tiles.length; i++) {
-            this.addModeTile(bg, i, step, tiles[i][0], tiles[i][1]);
+            this.addModeButton(bg, i, tiles[i][0], tiles[i][1]);
         }
     },
 
-    // Một ô chế độ: ảnh + nút "Chuyển đến". Nút giữ tên JS `_btn_<chế độ>` để bộ click kiểm bấm đúng ô.
-    addModeTile : function (bg, index, step, imgRes, mode) {
-        var img = NumUnit.initImage(step * (index + 0.5), bg.height/2+40, imgRes, bg);
-        // Ô phải nằm gọn trong 1/4 tấm nền, không chồng lên ô bên cạnh (chồng ⇒ bấm vào ô này lại trúng ô kia).
-        img.setScale(Math.min(0.88, (step - 10) / img.width));
-
+    // Nút "Chuyển đến" dưới ô của chế độ. Giữ tên JS `_btn_<chế độ>` để bộ click kiểm bấm đúng ô.
+    addModeButton : function (bg, index, x, mode) {
         var btn = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, function() {
             this._index = index + 1;
             this.toChooseResult();
         }, this);
-        // Nút nằm GIỮA, ngay dưới đáy ảnh của chính ô đó (ảnh neo 0.5 nên phải trừ nửa chiều cao).
-        btn.setPosition(0, -img.height * img.getScaleY() / 2 - 26);
-        img.addChild(btn);
-        NumUnit.initLabelWithStrParser(btn.width/2, btn.height/2, btn, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
+        btn.setPosition(x, 129);
+        bg.addChild(btn);
+        var label = NumUnit.initLabelWithStrParser(btn.width/2, btn.height/2, btn, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
+        // "Chuyển đến" dài hơn "Go" của bản gốc ⇒ thu chữ cho vừa trong nút.
+        if (label && label.width > btn.width - 18) label.setScale((btn.width - 18) / label.width);
         this["_btn_" + mode] = btn;
     },
 
