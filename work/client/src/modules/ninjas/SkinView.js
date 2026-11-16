@@ -10,7 +10,7 @@ var SkinView = BaseLayer.extend({
         // Nền tối của BaseLayer chỉ 150/255 (màn ninja vẫn đọc được). setOpacity không ăn ở build này
         // nên phủ thêm 1 lớp tối z -1 (trên lớp chặn touch của BaseLayer, dưới bảng) cho kín màn sau.
         this.bgTouch = false;
-        var dim = cc.LayerColor.create(cc.color(0,0,0,205), this._winsizie.width * 3 / 2, this._winsizie.height * 3 / 2);
+        var dim = cc.LayerColor.create(cc.color(0,0,0,245), this._winsizie.width * 3 / 2, this._winsizie.height * 3 / 2);
         dim.setPosition(-this._winsizie.width / 4, -this._winsizie.height / 4);
         this.addChild(dim, -1);
         this._hero = hero;
@@ -69,6 +69,18 @@ var SkinView = BaseLayer.extend({
         this._menu.addChild(button);
         return button;
     },
+    // Nút luật của game: đúng cặp ảnh các màn khác dùng cho nút Quy tắc (SchoolView.js:44-47,
+    // button_small_blue_up/down) — ở đây đặt nhãn "?" cho gọn chỗ. Thu nhỏ ĐỀU 2 chiều cho ảnh
+    // không méo, vừa hộp width×height.
+    blueButton: function(x, top, width, height, callback) {
+        var button = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, callback, this);
+        var k = Math.min(width / button.width, height / button.height);
+        button.setAnchorPoint(0.5, 0.5);
+        button.setScale(k, k);
+        button.setPosition(x + width / 2, 1024 - (top + height / 2));
+        this._menu.addChild(button);
+        return button;
+    },
     buildSkinUI: function() {
         this._board = new cc.Node();
         this._board.setContentSize(1536, 1024);
@@ -113,6 +125,11 @@ var SkinView = BaseLayer.extend({
             card.skinIndex = i; this._cards.push(card); this["_btn_skin" + i] = card;
         }
         // Bảng giấy: tên skin trên dải tiêu đề, mô tả canh giữa, hoa văn chia dòng, rồi chỉ số.
+        // Nút "?" (J269e) nép góc trên-phải bảng mô tả, ngoài dải tiêu đề + ngoài vùng chữ nên không đè gì.
+        this._ruleBtn = this._btn_skinRule = this.blueButton(990,186,52,40,this.toRule);
+        var ruleTxt = NumUnit.initLabelBlue(this._ruleBtn.width / 2, this._ruleBtn.height / 2, this._ruleBtn, 20, "?");
+        // Nút bị thu nhỏ ⇒ bù tỉ lệ cho chữ khỏi méo (như _upgradeLabel ở dưới).
+        ruleTxt.setScale(1 / this._ruleBtn.getScaleX(), 1 / this._ruleBtn.getScaleY());
         this._description = this.ctext(815,260,380,20,"",this.BROWN);
         this.addDivider(306);
         this._effectHeader = this.ctext(815,314,320,22,"Hiệu ứng Skin:",cc.color(186,88,18));
@@ -210,6 +227,12 @@ var SkinView = BaseLayer.extend({
             text.push(names[key] + " +" + this.pct(v) + (key === "cri" || key === "mp_cri" ? "" : "%"));
         }
         return text.join(", ");
+    },
+    // Nút "?" (J269e): mở popup Quy tắc Skin — chữ luật đọc từ RuleVars (t181).
+    toRule: function() {
+        if (this._ruleView && this._ruleView.getParent()) return;
+        var rule = this._ruleView = new SkinRuleView();
+        this.addChild(rule, 8);
     },
     renderInfo: function() {
         if (!this._board) return;
