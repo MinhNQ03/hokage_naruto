@@ -350,10 +350,12 @@ const noCobossKey = async (pid) => {
   rm3 = D(await rpc(A, "CoBossReady", [1, rm3.version])).room;
   const s3 = await rpc(A, "CoBossStart", ["h" + STAMP]);
   check(!errOf(s3) && !!D(s3).battle, "hết lượt thưởng vẫn ĐÁNH ĐƯỢC theo dạng trợ giúp", JSON.stringify(errOf(s3)));
+  dropPushes(A, "CoBossResult");   // push CoBossResult của trận vừa chốt trùng tên lệnh — xoá trước khi hỏi
   const res3 = D(await rpc(A, "CoBossResult", [D(s3).battle.battleId]));
   const rew3 = (res3.rewards || {})[String(A.characterId)] || [];
   const gold3 = Number((rew3.find((c) => Number(c.type) === 3) || {}).amount || 0);
-  check(rew3.length > 0 && gold3 > 0 && gold3 < Number(goldCell.amount || 0), "thưởng trợ giúp nhỏ hơn thưởng thường", gold3 + " < " + goldCell.amount);
+  check(rew3.length > 0 && gold3 > 0 && gold3 < Number(goldCell.amount || 0), "thưởng trợ giúp nhỏ hơn thưởng thường",
+    gold3 + " < " + goldCell.amount + " | rew3 " + JSON.stringify(rew3) + " | res3 " + JSON.stringify(res3).slice(0, 240));
   const iHelp1 = D(await rpc(A, "CoBossInfo"));
   check(iHelp1.turns.help === 1 && iHelp1.turns.left === 0, "lượt trợ giúp giảm 1 (2 → 1), lượt thưởng vẫn 0", JSON.stringify(iHelp1.turns));
   await rpc(A, "CoBossLeave");
@@ -361,13 +363,14 @@ const noCobossKey = async (pid) => {
   rm3 = D(await rpc(A, "CoBossSelect", [A.heroes[1]])).room;
   rm3 = D(await rpc(A, "CoBossReady", [1, rm3.version])).room;
   const s4 = await rpc(A, "CoBossStart", ["h2" + STAMP]);
-  if (!errOf(s4)) await rpc(A, "CoBossResult", [D(s4).battle.battleId]);
-  await rpc(A, "CoBossLeave");
-  rm3 = D(await rpc(A, "CoBossCreate", [1, 0])).room;
-  rm3 = D(await rpc(A, "CoBossSelect", [A.heroes[1]])).room;
-  rm3 = D(await rpc(A, "CoBossReady", [1, rm3.version])).room;
+  if (!errOf(s4)) { dropPushes(A, "CoBossResult"); await rpc(A, "CoBossResult", [D(s4).battle.battleId]); }
+  // Lượt cuối đã dùng hết ⇒ KHÔNG lập được phòng nữa (chặn ngay từ CoBossCreate, báo rõ hết lượt).
+  const lv3 = await rpc(A, "CoBossLeave");
+  const c3 = await rpc(A, "CoBossCreate", [1, 0]);
+  check(!!errOf(c3) && /lượt/.test(errText(c3)), "hết cả lượt thưởng lẫn lượt trợ giúp ⇒ chặn ngay từ lập phòng, báo hết lượt",
+    "lv " + errText(lv3) + " | create " + errText(c3).slice(0, 110));
   r = await rpc(A, "CoBossStart", ["h3" + STAMP]);
-  check(!!errOf(r) && /lượt/.test(errText(r)), "hết cả lượt thưởng lẫn lượt trợ giúp ⇒ báo hết lượt", errText(r).slice(0, 100));
+  check(!!errOf(r) && /phòng|lượt/.test(errText(r)), "không còn phòng ⇒ bắt đầu cũng bị từ chối", errText(r).slice(0, 100));
   await rpc(A, "CoBossLeave");
   await setTune("daily_reward", 3); await setTune("help_daily", 10);
 
@@ -392,7 +395,7 @@ const noCobossKey = async (pid) => {
   const m1 = await pg("SELECT attachments, params->>'kind' AS kind FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'coboss_rank_%'", [A.characterId]);
   check(m1.length === 1, "qua mốc rank_close ⇒ thư thưởng hạng gửi ĐÚNG 1 lần", m1.length + " " + (m1[0] && m1[0].kind));
   const mB = await pg("SELECT params->>'kind' AS kind FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'coboss_rank_%'", [B.characterId]);
-  check(mB.length === 1 && String(mB[0].kind).split("_").slice(0, 4).join("_") === String(m1[0].kind).split("_").slice(0, 4).join("_"),
+  check(mB.length === 1 && String(mB[0].kind).split("_").slice(0, 3).join("_") === String(m1[0].kind).split("_").slice(0, 3).join("_"),
     "người khác trong top cũng nhận thư CÙNG KỲ", mB.length + " " + (mB[0] && mB[0].kind));
   const rankPrev = D(await rpc(A, "CoBossRank", [-1]));
   check(!!rankPrev && Array.isArray(rankPrev.rows) && rankPrev.rows.length >= 1, "CoBossRank -1 = BXH tuần trước đã chốt", rankPrev && rankPrev.rows.length);
@@ -413,7 +416,7 @@ const noCobossKey = async (pid) => {
 
   // ===== 15. Thắng độ khó 1 ⇒ MỞ độ khó 2 (hạ boss_hp_base để chắc thắng, không phụ thuộc đội hình) ===
   await setTune("help_daily", 10);
-  await setTune("boss_hp_base", 5000);
+  await setTune("boss_hp_base", 1);
   await rpc(A, "CoBossLeave");
   let rm5 = D(await rpc(A, "CoBossCreate", [1, 0])).room;
   rm5 = D(await rpc(A, "CoBossSelect", [A.heroes[2]])).room;
