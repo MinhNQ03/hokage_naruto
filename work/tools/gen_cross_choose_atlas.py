@@ -13,14 +13,19 @@ from PIL import Image
 SRC = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else
                          "~/Downloads/tach_asset_chuong_rieng_le_v2/tach_asset_chuong_rieng_le")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "client", "res", "cross_choose")
-NAMES = ["01_khung_bang_thong_bao", "02_logo_tieu_de_chuong", "03_nut_dong", "04a_hoa_canh_trang_tri",
+NAMES = ["02_logo_tieu_de_chuong", "03_nut_dong", "04a_hoa_canh_trang_tri",
          "04b_may_co_nhanh_la", "04c_canh_hoa_bay_1", "04d_canh_hoa_bay_2", "04e_cum_may_trang_tri", "05_khung_the_trong",
          "06_the_1v1", "07_the_3v3", "08_the_5v5", "09_the_7v7", "10_the_boss",
-         "11_phu_kien_doc_ben_phai", "12_nut_chuyen_den", "17_logo_boss", "18_vien_trang_tri_day"]
+         "12_nut_chuyen_den", "17_logo_boss", "18_vien_trang_tri_day"]
 PAD = 2
 
 imgs = [(n, Image.open(os.path.join(SRC, n + ".png")).convert("RGBA")) for n in NAMES]
-# Xếp theo kệ: ảnh cao trước, rộng tối đa 1024.
+# Khung bảng: trong bố cục, 2 TRỤ hai bên (trái: cuộn giấy + đèn lồng; phải: phi tiêu + tua) chính là trụ của khung 01
+# PHÓNG ĐỀU (không phải 9 lát). Phóng sẵn bằng Lanczos tới cỡ bố cục (985×505) để đỡ mờ hơn phóng trên GPU.
+FRAME_BIG = (985, 505)
+big = Image.open(os.path.join(SRC, "01_khung_bang_thong_bao.png")).convert("RGBA").resize(FRAME_BIG, Image.LANCZOS)
+imgs.append(("01_khung_lon", big))
+# Xếp theo kệ: ảnh cao trước, rộng tối đa 1024 (khung lớn 985 px chiếm riêng 1 kệ).
 order = sorted(imgs, key=lambda t: -t[1].height)
 W = 1024
 x = y = shelf = 0
