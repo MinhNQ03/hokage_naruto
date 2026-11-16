@@ -19,6 +19,8 @@ const KINDS = {
 // Tỉ lệ = đúng box_drop gốc (giống hệt config ShinobiV2/Odyssey): vàng 1,1% · bạc 36% · bí đỏ 45% · kẹo ×5 18%.
 const MYSTER_IDS = String(S.GV.MYSTER_BOX_IDS || "").split(",").map(Number).filter(Boolean);
 const MYSTER_VIP = 11;
+const MYSTER_EXTRA = Number(S.GV.MYSTER_ID) || 50038;
+const TUNE = require("../tunables");
 function buyMyster() {
   const vip = Number((S.attr || {}).vip_lv) || 0;
   if (vip < MYSTER_VIP) return E.noVip(MYSTER_VIP);
@@ -27,9 +29,14 @@ function buyMyster() {
   if (!b) return E.boxMissing();
   const fail = S.charge(b.price_type, Number(b.open_price) || 0);
   if (fail) return fail;
-  const r = S.drawFrom(id);
-  if (r) S.grant(r);
-  return { items: r ? [r] : [] };
+  // 1 món từ rương theo thứ (đúng 4 món "Hot hôm nay") + N món từ rương phụ MYSTER_ID 50038 ("亲热战术-杂物",
+  // kẹo nhiều nhất → bí đỏ → chìa bạc → chìa vàng ít nhất). Mặc định N = 9 ⇒ 10 món, đúng khuôn "9 + 1" của mua 10
+  // (TreasurePopup hiện được 10 món). N chỉnh bằng tunable box.myster_extra_draws.
+  const extra = Math.max(0, Math.min(20, Math.round(Number(TUNE.get("box.myster_extra_draws")))));
+  const ids = [id].concat(Array(extra).fill(MYSTER_EXTRA));
+  const items = ids.map((x) => S.drawFrom(x)).filter(Boolean);
+  items.forEach((r) => S.grant(r));
+  return { items };
 }
 
 function BuyBox(params = []) {

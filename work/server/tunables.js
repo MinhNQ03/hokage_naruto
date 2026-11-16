@@ -22,6 +22,7 @@ const GLOBAL_SERVER = 0;
 const DEFS = {
   // J277 — phí hoán đổi Gem/Equip giữa 2 ninja. Mặc định 0 = MIỄN PHÍ: yêu cầu J277 không nêu phí
   // nào và client chưa có dòng giá, nên mặc định 0 để không tự chế luật.
+  "box.myster_extra_draws": { def: 9, min: 0, max: 20, unit: "món", desc: "Rương Chiến Thuật: số món THÊM từ rương phụ MYSTER_ID 50038 mỗi lượt (ngoài 1 món rương theo thứ). 9 ⇒ 10 món.", src: "config global_var MYSTER_ID + khuôn 9+1 mua 10 (z_box.js)" },
   "gear_swap.cost_stone": { def: 0, min: 0, max: 100000000, unit: "kim cương", desc: "Phí mỗi lần hoán đổi Gem/Equip giữa 2 ninja (0 = miễn phí).", src: "J277_yêu_cầu_người_dùng" },
   // J268 — phần trăm dùng đơn vị % (0.3 = 0,3%), không phải hệ số.
   "skin.enabled": { def: 0, min: 0, max: 1, unit: "bật/tắt", desc: "Bật skin sau khi đo trên dữ liệu thật.", src: "T268_skin_design.md §0" },

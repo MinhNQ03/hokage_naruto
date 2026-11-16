@@ -38,7 +38,8 @@ var TreasurePopup = BaseLayer.extend({
             btn_again.setPosition(WINSIZE.width/2 + 150, 50);
             btn_again.setVisible(false);
             menu.addChild(btn_again);
-            if(items.length == 10)
+            // T281: rương Chiến Thuật 1 lượt ra 10 món nhưng vẫn là "mua 1 lần" (server tính 1 lần phí)
+            if(items.length == 10 && boxTag != BoxType.MYSTER_BOX)
                 NumUnit.initLabelYellow(btn_again.width/2, btn_again.height/2, btn_again, Cache.languageConfig.TreasurePopup_btnagain, LANSTR.TreasurePopup_buyagainten);
             else
                 NumUnit.initLabelYellow(btn_again.width/2, btn_again.height/2, btn_again, Cache.languageConfig.TreasurePopup_btnagain, LANSTR.TreasurePopup_buyagainone);
