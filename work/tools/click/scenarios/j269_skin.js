@@ -15,9 +15,52 @@ function after(text, key) {
 function hasMember(m, name) {
   return (m.found || []).some((x) => x.name === name);
 }
+// Trạng thái SkinView đang mở: hình động (skeleton idle), banner tiêu đề, ninja đang mở.
+const VIEW_STATE = `(function(){
+  var s = cc.director.getRunningScene(), v = null;
+  for (var i = 0; i < s.children.length; i++) {
+    var n = s.children[i];
+    if (n instanceof SkinView) v = n;
+    else for (var j = 0; j < (n.children || []).length; j++) if (n.children[j] instanceof SkinView) v = n.children[j];
+  }
+  if (!v) return null;
+  return {hero: v._hero && v._hero.id, anims: (v._animations || []).length,
+    preview: !!v._previewIdle, banner: !!cc.spriteFrameCache.getSpriteFrame('02_title_banner.png'),
+    heroName: v._hero && v._hero.config && v._hero.config.name,
+    wear: v._info && v._info.wear, lv: v._info && v._info.default_lv, stone: v._info && v._info.stone};
+})()`;
+async function viewState(c) {
+  return lib.nav(c).ev(VIEW_STATE);
+}
+// Bật skin.enabled=1 CHỈ trong schema test của slot (skin.enabled mặc định 0, work/server/tunables.js:24).
+// Nguồn: work/server/handlers/zzz_skin.js:22 (reply enabled = K.value('enabled')),
+// work/server/tunables.js:736-740 (NOTIFY mang tên schema) — cùng cách scenarios/j231_gem_economy.js:49-58.
+async function enableSkin(c) {
+  const schema = c.schema || 'c' + c.slot;
+  if (!/^c[0-9]+$/.test(schema)) throw new Error('slot click phải dùng schema test c<N>: ' + schema);
+  const rows = lib.dbSql(c, `WITH enabled AS (
+    INSERT INTO server_tunables (server_id, key, value, reason, updated_at)
+    VALUES (0, 'skin.enabled', 1, 'J269 click fixture', now())
+    ON CONFLICT (server_id, key) DO UPDATE SET value = EXCLUDED.value,
+      reason = EXCLUDED.reason, updated_at = now()
+    RETURNING value
+  ) SELECT value, pg_notify($1, $2) FROM enabled`,
+  [(process.env.TUNE_CHANNEL_BASE || 'ninja_tunables') + '@' + schema,
+    JSON.stringify({type: 'tunable_change', key: 'skin.enabled', value: 1})]);
+  const ok = Number((rows[0] || {}).value) === 1;
+  if (ok) await lib.sleep(600);
+  return ok;
+}
+// Bỏ PartnerMain của ninja trước để `_btn_skin` không trùng tên khi mở ninja 2.
+async function dropPartnerMain(c) {
+  await lib.nav(c).ev('(function(){var s=cc.director.getRunningScene();for(var i=s.children.length-1;i>=0;i--){var n=s.children[i];if(n instanceof PartnerMain)n.removeFromParent(true);}return true;})()');
+}
 
 (async function () {
-  const ctx = await common.prepare({name: 'j269_skin', fixture: {lv: 81, heroes: '10020,10030', guide: 'done'}});
+  const c6 = lib.cfg(Number(common.args().opt('slot', process.env.CLICK_SLOT || 1)));
+  if (!(await enableSkin(c6))) throw new Error('không bật được skin.enabled=1 trong schema test');
+  const ctx = await common.prepare({name: 'j269_skin', fixture: {lv: 81, heroes: '10020,10030', guide: 'done',
+    items: '10180:5000'}});
   const {c, shots, result} = ctx;
   await lib.hookReplies(c);
   const heroes = await lib.nav(c).ev('(function(){var hs=gamePlayer.getHeros||[];return hs.map(function(h){return String(h.id);});})()');
@@ -26,7 +69,7 @@ function hasMember(m, name) {
 
   // ---- ninja 1: màn chi tiết ninja, nút Skin nằm dưới Trang bị ----
   await lib.nav(c).ev('(function(){var hs=gamePlayer.getHeros||[];cc.director.getRunningScene().addChild(new PartnerMain(hs,0),999);return true;})()');
-  const skinBtn = await lib.waitFor(async () => hasMember(await act.members(c), '_skinBtn'), 'nút Skin', 10000);
+  const skinBtn = await lib.waitFor(async () => hasMember(await act.members(c), '_btn_skin'), 'nút Skin', 10000);
   await lib.shot(c, path.join(shots, 'T269_00_before_skin.png'));
   result.check('nút Skin hiện dưới Trang bị (SkinInfo enabled)', !!skinBtn);
   if (!skinBtn) {
@@ -36,11 +79,13 @@ function hasMember(m, name) {
     return finish(result);
   }
 
-  const click = await act.clickMember(c, '_skinBtn', {wait: 1500});
+  const click = await act.clickMember(c, '_btn_skin', {wait: 1500});
   await lib.shot(c, path.join(shots, 'T269_10_popup_ninja1.png'));
   result.check('bấm nút Skin mở được popup', click.ok, click.why || '');
+  const v1 = await viewState(c);
+  result.check('popup: banner tiêu đề + hình động ninja 1 (khung trái + thẻ 1)',
+    !!v1 && v1.banner === true && v1.anims === 2 && v1.preview === true, JSON.stringify(v1));
   const labels1 = await common.labels(c);
-  result.check('popup có tiêu đề "Trang bị Skin"', !!pick(labels1, 'Trang bị Skin'), labels1.join(' | ').slice(0, 300));
   const desc1 = pick(labels1, 'Cấp mặc định');
   result.check('bảng mô tả đổ dữ liệu ninja 1', !!desc1, desc1);
 
@@ -66,19 +111,23 @@ function hasMember(m, name) {
   await lib.shot(c, path.join(shots, 'T269_13_wear.png'));
   result.check('nút Dùng Skin bấm được (skin mặc định)', clickedDefault.ok && wear.ok, wear.why || '');
   await act.clickMember(c, '_btn_skinClose', {wait: 900});
-  const closed = !(await common.labels(c)).some((t) => t.indexOf('Trang bị Skin') >= 0);
+  const closed = !(await viewState(c));
   await lib.shot(c, path.join(shots, 'T269_14_closed.png'));
   result.check('nút Đóng đóng popup', closed);
 
   // ---- ninja 2: cùng popup, dữ liệu ninja khác ----
+  await dropPartnerMain(c);
   await lib.nav(c).ev('(function(){var hs=gamePlayer.getHeros||[];cc.director.getRunningScene().addChild(new PartnerMain(hs,1),999);return true;})()');
-  const btn2 = await lib.waitFor(async () => hasMember(await act.members(c), '_skinBtn'), 'nút Skin ninja 2', 10000);
+  const btn2 = await lib.waitFor(async () => hasMember(await act.members(c), '_btn_skin'), 'nút Skin ninja 2', 10000);
   result.check('ninja 2 cũng có nút Skin', !!btn2);
   if (btn2) {
-    await act.clickMember(c, '_skinBtn', {wait: 1500});
+    await act.clickMember(c, '_btn_skin', {wait: 1500});
     await lib.shot(c, path.join(shots, 'T269_20_popup_ninja2.png'));
+    const v2 = await viewState(c);
     const labels4 = await common.labels(c);
-    result.check('popup ninja 2 khác dữ liệu ninja 1', !!pick(labels4, 'Trang bị Skin') && labels4.join('|') !== labels1.join('|'));
+    result.check('popup ninja 2 khác dữ liệu ninja 1',
+      !!v2 && v2.hero !== v1.hero && v2.heroName !== v1.heroName && labels4.join('|') !== labels1.join('|'),
+      JSON.stringify(v2));
     await act.clickMember(c, '_btn_skinClose', {wait: 600});
   }
 

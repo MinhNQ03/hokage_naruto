@@ -148,7 +148,8 @@ var SkinView = BaseLayer.extend({
         this._description.setString(lines.join("\n"));
         this._wearBtn.setEnabled(!this._busy && info.enabled === true && owned && String(info.wear) !== String(selectedId));
         this._wearBtn.setOpacity(this._wearBtn.isEnabled() ? 255 : 150);
-        this._upgradeBtn.setVisible(isDefault);
+        // Vùng "Cấp skin mặc định + Nâng cấp" là khu cố định của bảng giấy (đề J269 mục 2), không ẩn theo thẻ.
+        this._upgradeBtn.setVisible(true);
         this._upgradeBtn.setEnabled(!this._busy && info.enabled === true && info.default_lv < info.default_max && info.next_cost != null && Number(info.stone) >= Number(info.next_cost));
         this._cardContent.removeAllChildren(true);
         for (var i=0;i<5;i++) {
@@ -157,7 +158,7 @@ var SkinView = BaseLayer.extend({
             this._cards[i].setColor(i === this._selected ? cc.color.WHITE : cc.color(205,205,205));
             if (i && !cardOwned) this.art("23_lock_icon.png",x-22,735,45,56,this._cardContent);
             if (i && cardSlot && cardSlot.card && cc.spriteFrameCache.getSpriteFrame(String(cardSlot.card).replace(/^#/,""))) this.art(String(cardSlot.card).replace(/^#/,""),x-72,675,144,145,this._cardContent);
-            var label = this.text(x-90, i ? 827 : 615,180,22,i ? cardSlot ? cardSlot.name : "Sắp ra mắt" : "Mặc định",this._cardContent);
+            var label = this.text(x-90, i ? 827 : 615,180,22,i ? cardSlot ? cardSlot.name : "Sắp ra mắt" : "Skin mặc định",this._cardContent);
             label.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
             var id = i ? cardSlot && cardSlot.skin_id : 0;
             if (id != null && String(info.wear) === String(id)) this.art("24_active_status_badge.png",x-81,850,163,44,this._cardContent);
