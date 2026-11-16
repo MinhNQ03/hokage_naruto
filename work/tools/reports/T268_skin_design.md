@@ -1,56 +1,61 @@
-# T268 — Skin ninja (sưu tầm + chỉ số): nghiên cứu & thiết kế
+# T268 — Skin ninja v2 (sưu tầm + chỉ số): nghiên cứu & thiết kế
 
-Trạng thái: THIẾT KẾ, chưa code. Mọi con số = tunable, chốt sau khi đo trên dữ liệu thật (ninja_test.realcopy).
-Tham khảo thể loại (kiến thức chung, chưa tra web): skin/costume của Naruto Mobile, Idle Heroes, AFK Arena, Mobile Legends.
-Điểm chung của các game đó: skin = (a) cộng chỉ số nhỏ để người chơi muốn sưu tầm, (b) thưởng "bộ sưu tập" theo mốc,
-(c) nguồn nhiều tầng (miễn phí → làm bằng vật liệu → thành tích → danh vọng), (d) skin mạnh nhất không bán thẳng.
+Trạng thái: THIẾT KẾ đã chốt hướng (người dùng giao Claude tự quyết 16/11). Số = tunable `skin.*`, cờ `skin.enabled` mặc định 0,
+bật sau khi đo trên dữ liệu thật (ninja_test.realcopy).
 
-## 1. Khớp với code hiện có (đã đọc)
-- Vĩ thú (`beastBonus`, state.js:52) là tiền lệ đúng: dữ liệu ở `owner.misc.beasts[heroId]`, chỉ số cộng vào BẢN SAO ở
-  `withFriendship` (state.js:168). `withFriendship` đã được gọi ở MỌI đầu ra: đẩy `Hero` (index.js:633, zz_modes.js:713),
-  `hero_snapshot.js:237` (đối thủ Đấu trường/Lôi Đài/Liên server) ⇒ skin cắm vào đây là tự đúng cho cả 2 phía + chiến lực.
-- Lưu ở `misc` (JSON) ⇒ KHÔNG đổi cấu trúc DB, không cần bảo trì. Bản ghi cũ không có `misc.skins` ⇒ mọi ninja = skin mặc định.
-- Nút Skin đặt cạnh Trang bị trong `modules/ninjas/` (EquipView/PartnerMain), mở popup mới `SkinView`.
-- Tốc độ (`cfg.speed`) nằm ở cấu hình ninja, không ở bản ghi ⇒ cộng Tốc = sửa engine + đổi thứ tự lượt ⇒ KHÔNG làm ở pha 1.
+## 0. Học từ game khác (tra web 16/11)
+| Game | Cách làm | Bài học cho mình |
+|---|---|---|
+| AFK Arena | Skin từng cộng +2% chỉ số (vd Brutus +2% HP), sau đó BỎ chỉ số vì cộng đồng phản đối | Skin có chỉ số mà phải nạp mới có ⇒ bị ghét. Chỉ số nhỏ, kiếm được bằng chơi |
+| Hero Wars | MỌI hero có skin mặc định cộng chỉ số chính; skin khác cộng chỉ số phụ; MỌI skin đã có đều cộng dồn, KHÔNG phụ thuộc skin đang mặc; nâng cấp bằng Đá Skin (1 loại tiền chung), mở skin = 5000 đá | Chỉ số theo SỞ HỮU ⇒ mặc skin nào là chuyện ngoại hình. Skin mặc định có cấp ⇒ ninja nào cũng có thứ để nuôi ngay |
+| AION 2 | Mỗi skin cho điểm sưu tầm theo độ hiếm (1–5 điểm), mỗi điểm +0,1% chỉ số; bản trùng không tính; có trần | Thưởng sưu tầm tính theo ĐIỂM, có trần. Mình đổi: bản trùng ⇒ quy ra Đá Skin (không phí) |
+| Mobile Legends | "Collection": sưu tầm skin lên hạng, có thưởng khoe; doanh thu +25%/tuần (Liquid & Grit, kèm sự kiện) | Hạng sưu tầm + BXH sưu tầm tạo động lực dài hạn |
 
-## 2. Mô hình
-Mỗi ninja có tối đa 5 ô (khớp UI): ô 1 = Skin mặc định (luôn có, mọi ninja, 0 chỉ số), ô 2–5 = skin mở khoá.
-Dữ liệu skin ở `server/data/hero_skins.json` (hero_id, skin_id, name, rarity, theme, nguồn, ảnh thẻ/ảnh preview) — thêm skin = thêm dòng.
+## 1. Khớp code hiện có (đã đọc)
+- Tiền lệ Vĩ thú: `beastBonus` (state.js:52) lưu `owner.misc.beasts[heroId]`, cộng vào BẢN SAO ở `withFriendship` (state.js:168).
+  `withFriendship` có ở mọi đầu ra: đẩy Hero (index.js:633, zz_modes.js:713), `hero_snapshot.js:237` (đối thủ PvP) ⇒ skin cắm vào đây.
+- Lưu `misc.skins` (JSON) ⇒ không đổi cấu trúc DB, không bảo trì. Bản ghi cũ không có ⇒ skin mặc định cấp 0.
+- `hero_type` = ngũ hành (ConfigHero.js:15: 1 Thổ, 2 Phong, 3 Hỏa, 4 Thủy, 5 Thể). Chỉ số chính = atk hay mp lớn hơn ở hero_quality.
+- Tốc (`cfg.speed`) ở cấu hình ninja ⇒ không cộng ở pha này.
 
-### Chỉ số (4 lớp, đều là % cộng vào hp/atk/def/mp/mp_def; cri/mp_cri là số cộng nhỏ)
-1. Skin ĐANG DÙNG: theo độ hiếm và CHỦ ĐỀ — Công (atk/mp), Thủ (def/mp_def + hp), Cân bằng, Chí mạng (cri/mp_cri + atk).
-   Ví dụ khởi điểm: Hiếm +2%, Sử thi +3.5%, Huyền thoại +5% (chỉ số chủ đề gấp đôi chỉ số phụ).
-2. Sưu tầm theo ninja: mỗi skin ĐÃ CÓ (kể cả không dùng) +0,5% hp/atk — khuyến khích sưu tầm, không ép dùng 1 skin.
-3. Trọn bộ ninja (đủ 4 skin): +2% thêm cho ninja đó + khung nhãn "Trọn bộ" ở thẻ.
-4. Mốc tài khoản (tổng skin sở hữu 5/15/30/60): +1/+2/+3/+4% mọi ninja.
-Trần tổng cộng 12% mỗi chỉ số (tunable `skin.cap_pct`), cri cộng tối đa +3 điểm. Lý do: tránh lấn át Duyên/Vĩ thú/ngọc đã cân.
-Mỗi ninja CHỈ dùng 1 skin; chỉ số lớp 1 chỉ tính cho skin đang dùng.
+## 2. Luật
+### 2.1 Chỉ số đến từ SỞ HỮU, mặc skin chỉ là ngoại hình
+- Skin Mặc định (MỌI ninja, ô 1): cấp 0–10, nâng bằng Đá Skin. Mỗi cấp: +0,3% chỉ số tấn công chính (atk hoặc mp) và +0,3% HP
+  (cấp 10 = +3%/+3%). Chi phí đá tăng dần (tunable `skin.default_cost[1..10]`).
+- Skin mở khoá (ô 2–5), độ hiếm Hiếm / Sử thi / Huyền thoại, mỗi skin một CHỦ ĐỀ:
+  Công (atk/mp) · Thủ (def + mp_def) · Sinh lực (hp) · Chí mạng (cri/mp_cri điểm phẳng nhỏ).
+  Sở hữu = +1% / +2% / +3% chỉ số chủ đề (Chí mạng: +1/+2/+3 điểm). Cộng dồn mọi skin đã có của ninja đó.
+- Trùng skin ⇒ đổi thành Đá Skin (Hiếm 50, Sử thi 150, Huyền thoại 400 — tunable).
+### 2.2 Điểm Sưu Tầm (cả tài khoản)
+- Điểm: mỗi cấp skin mặc định 1, Hiếm 10, Sử thi 25, Huyền thoại 60.
+- Hạng: Đồng 50 / Bạc 200 / Vàng 600 / Bạch Kim 1500 / Kim Cương 3500 ⇒ +0,5/1/1,5/2/3% HP, atk, mp cho MỌI ninja.
+- BXH Sưu Tầm (bảng xếp hạng có sẵn), top tuần nhận Đá Skin (giai đoạn 2: khung riêng).
+### 2.3 Trần
+Tổng % do skin (mọi lớp) ≤ `skin.cap_pct` = 10% mỗi chỉ số; cri ≤ +3 điểm. Áp ở MỘT hàm `skinBonus`.
+### 2.4 Nguồn
+| Thứ | Nguồn | Ghi chú |
+|---|---|---|
+| Đá Skin | Shop Tranh Bá (ô đầu), thưởng Boss Guild, mốc Tháp, Battle Pass, BXH Sưu Tầm, quy đổi bản trùng | Pha 1: shop Tranh Bá + admin phát; các nguồn khác gắn sau đo |
+| Skin Hiếm | Mở bằng Đá Skin | ai chơi đều đủ |
+| Skin Sử thi | Phần thưởng chế độ (Boss Guild, Đấu Trường Giới Hạn, mốc Tháp) | độc quyền chế độ |
+| Skin Huyền thoại | Top BXH tuần, sự kiện giới hạn | danh vọng |
+KHÔNG bán skin có chỉ số trực tiếp bằng KC (bài học AFK Arena).
 
-### Nguồn skin (thang 4 bậc, mỗi ninja có thể đủ cả 4)
-| Ô | Bậc | Nguồn | Vì sao |
-|---|---|---|---|
-| 2 | Tiến trình | Đạt phẩm Lục Đạo (11) hoặc Thức tỉnh (12) của chính ninja đó | miễn phí, gắn hành trình nuôi ninja; ai cũng có |
-| 3 | Chế tác | Mảnh Skin (rơi từ Tranh Bá/Mật Quyển/đổi Quay) gom đủ N | sink tài nguyên, dùng được cho mọi người chơi |
-| 4 | Chiến công | Thưởng mốc: Tháp, Boss Guild, Đấu Trường Giới Hạn, Battle Pass | gắn các chế độ đã có, kéo người chơi vào chế độ |
-| 5 | Danh vọng | Top BXH tuần (Nạp/Lực chiến/Đấu trường) và sự kiện giới hạn | hiếm, khoe được; khớp khung/avatar động top tuần đã có |
-Pha 1 chỉ cần khung cho 4 bậc; gắn nguồn cụ thể từng skin ở bước data. KHÔNG bán skin trực tiếp bằng KC (tránh pay-to-win).
+## 3. Nội dung pha 1
+- Mọi ninja: Skin Mặc định có cấp (không cần ảnh mới: thẻ + preview dùng ảnh/skeleton có sẵn của ninja).
+- Skin mở khoá: bảng `server/data/hero_skins.json` (thêm skin = thêm dòng). Pha 1 chỉ có dòng mẫu, `enabled:false`
+  cho tới khi có ảnh riêng. Ô chưa có skin hiện ổ khoá + "Sắp ra mắt".
+- Ngoại hình trong trận không đổi (cần skeleton/texture riêng mỗi skin ⇒ pha 2).
 
-## 3. UI (28 asset ở ~/Downloads/skin_ui_assets, ghép theo manifest.json source_bbox_xyxy)
-Popup 1536×1024 co theo màn: tiêu đề, khung xem trước (ninja idle dựng từ skeleton CÓ SẴN của chính ninja đó), bảng mô tả
-(tên skin, mô tả, "Hiệu ứng Skin:" chỉ số), hàng 5 thẻ (thẻ mặc định có nhãn Đang dùng; ô trống = ổ khoá), nút Dùng Skin / Đóng.
-"Mở ninja khác ⇒ đổ dữ liệu ninja đó vào đúng ô": popup nhận `hero_id`, đọc `hero_skins` + `misc.skins` ⇒ dựng thẻ; không hardcode Itachi.
-Mọi ninja luôn có thẻ "Skin mặc định" (ảnh = thân ninja đó, không cần asset mới).
-Pha 1: skin chỉ đổi ảnh thẻ/preview + chỉ số; ngoại hình trong trận KHÔNG đổi (cần skeleton/texture riêng cho từng skin ⇒ pha 2).
+## 4. API (hợp đồng giữa server J268 và client J269)
+- `SkinInfo {hero_id}` → `{hero_id, wear, default_lv, default_max, next_cost, stone, owned:[skin_id], slots:[{skin_id, name, rarity, theme,
+  bonus:{k:v}, owned, source_text, card, preview}], bonus:{hp,atk,def,mp,mp_def,cri,mp_cri} (tổng skin của ninja này, %/điểm),
+  collect:{score, rank, next_rank_score, rank_bonus}}`
+- `SkinUpgrade {hero_id}` → nâng skin mặc định 1 cấp (trừ Đá Skin) ⇒ trả SkinInfo + push `Hero` + `Item`.
+- `SkinUnlock {hero_id, skin_id}` → mở skin Hiếm bằng đá ⇒ như trên.
+- `SkinWear {hero_id, skin_id}` (0 = mặc định) → chỉ đổi ngoại hình; trả SkinInfo.
+- Lỗi đi `pkg.error` như mọi lệnh. Mọi chữ luật lấy từ RuleVars (t181).
 
-## 4. Lệnh server (mới)
-`SkinInfo{hero_id}` → danh sách + trạng thái; `SkinWear{hero_id,skin_id}`; push lại `Hero` sau khi đổi (refreshStats có sẵn).
-Điều kiện mở khoá kiểm ở server (khớp luật bậc 1). Mọi thay đổi đi qua `finish` hiện có ⇒ tự lưu.
-
-## 5. Việc phải làm / rủi ro
-1. `skinBonus(owner,heroId)` trong state.js + gọi trong `withFriendship` + chữ ký trong `friendshipSignature` (đổi skin ⇒ đẩy lại Hero).
-2. `hero_snapshot`: kiểm skin vào chiến lực = đúng `Hero.getPower` (cộng vào hp/atk… nên tự khớp — cần test).
-3. Test ninja bản ghi CŨ (không có misc.skins) — bài học T182.
-4. Chữ luật phải theo cấu hình (RuleVars/RuleText) — bài học t181.
-5. Asset: ghép UI từ 28 tệp, atlas riêng, vào gói hotfix; kiểm trên máy thật (bài học T207/T96: ES5, JSB).
-6. Cân bằng: đo trên realcopy trước khi bật (cờ `skin.enabled` mặc định 0 như `gems.new_enabled`).
-7. Phát hành: server trước (lệnh mới) rồi hotfix client.
+## 5. Rủi ro / test bắt buộc
+Bản ghi cũ không có misc.skins (T182) · PvP: đối thủ có skin ⇒ snapshot + chiến lực khớp `Hero.getPower` · đổi skin ⇒ đẩy lại Hero
+(chữ ký) · trần 10% · cờ tắt ⇒ 0 chỉ số và nút ẩn · id item/shop mới không trùng mọi gói (t241) · client ES5 + JSB (T96/T207).
