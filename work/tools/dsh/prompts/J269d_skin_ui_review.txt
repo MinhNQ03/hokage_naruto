@@ -1,0 +1,14 @@
+J269d — SỬA GIAO DIỆN theo review của Claude (clone j269, nhánh task/J269-skin-client). Ảnh hiện tại: work/tools/reports/T269/shots/T269_10_popup_ninja1.png; ảnh mẫu: ~/Downloads/skin_ui_assets/00_original_reference.png. LƯU Ý: ảnh mẫu là TỜ ASSET — chỉ khối khung lớn bên TRÁI (tiêu đề → hàng 5 thẻ → thanh dưới) là bố cục popup; cột phải (Itachi + hào quang tím, nút X, mây, 2 nút) là asset rời.
+TÁI HIỆN: chụp lại popup bằng j269_skin.js — thấy đủ các lỗi dưới.
+BƯỚC ĐẦU: tra code bằng codebase-memory (get_file_outline/get_code_snippet SkinView.js), không grep. KHÔNG xử lý pixel asset (chờ ảnh sạch từ người dùng).
+LỖI PHẢI SỬA (commit sau từng nhóm, chụp lại so sánh):
+1. BỎ hình Itachi tĩnh (05_right_itachi_susanoo_preview) ở bên phải — không được hiện ở bất kỳ ninja nào.
+2. Thêm lớp nền tối toàn màn (che màn ninja phía sau, chặn chạm xuyên); hiện đang lộ chữ "Naruto", "Tăng bậc", "Kỹ năng", chỉ số qua các khe. Chỉ 1 nút X (của popup); nút X của màn ninja bị lớp nền che.
+3. Thẻ ô 1: dùng khung thẻ SẠCH như 4 ô kia (đang dùng nền tím loang vệt — sai), chữ "Skin mặc định" ở đầu thẻ cỡ ~20, màu kem viền tối như ảnh mẫu (đang xám nhỏ khó đọc).
+4. Chữ "Sắp ra mắt" trên ô khoá: màu sáng có viền/bóng, đặt dưới ổ khoá — hiện gần như vô hình.
+5. Bảng giấy: bỏ chữ xám mảnh chồng lên dải tiêu đề, vẽ tên skin bằng chữ kem đậm căn giữa dải (như "Skin mặc định" ảnh mẫu). Thân bảng theo ảnh mẫu: dòng mô tả căn giữa màu nâu đậm ("Ngoại hình mặc định của <tên ninja>."), hoa văn chia dòng, tiêu đề "Hiệu ứng Skin:" màu cam đậm căn giữa, dưới là các dòng chỉ số (vd "+0,3% Công, +0,3% HP mỗi cấp" / tổng hiện có). Thông tin Cấp x/10, Đá Skin có/cần, Sưu tầm: đặt gọn 1–2 dòng cỡ nhỏ trên nút Nâng cấp, không viết kiểu "·" debug. Không chữ nào tràn mép hay đè vân bẩn.
+6. Nút "Nâng cấp": dùng nút cam 17 thu nhỏ (giống phong cách Dùng Skin) đặt TRONG bảng giấy góc dưới, không đè viền; hết đá/đủ cấp ⇒ nút xám + lý do.
+7. Cột phải sau khi bỏ Itachi: nút X trên cùng, 2 nút Dùng Skin/Đóng canh giữa theo chiều dọc phần còn lại, mây/tua trang trí không đè nút. Mây dưới không đè thẻ.
+8. Thẻ đang chọn có viền sáng; bấm thẻ ⇒ bảng mô tả đổi.
+KIỂM: j269_skin.js xanh; chụp popup 2 ninja + ảnh đặt cạnh ảnh mẫu (khối trái) vào work/tools/reports/T269/shots/; es5_check PASS. Báo cáo work/tools/reports/T269.md ≤ 40 dòng (cập nhật) + 1 dòng STATUS_LOG.md.
+Môi trường: click slot 6, MOCK_PORT=53769, PGDATABASE=ninja_test, schema j269.
