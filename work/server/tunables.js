@@ -417,14 +417,14 @@ const DEFS = {
     warn: null,
   },
   "guild.donate_gold_cost": {
-    def: 100000, min: 0, max: 100000000, unit: "vàng / lượt",
-    desc: "Vàng phải trả cho MỘT lượt quyên góp Phát triển bang loại Vàng (mặc định 100.000 = DONATIONS.gold.cost).",
+    def: 5000000, min: 0, max: 100000000, unit: "vàng / lượt",
+    desc: "Vàng phải trả cho MỘT lượt quyên góp Phát triển bang loại Vàng khi bang cấp 1–6 (16/11 người dùng: 5.000.000; trước 100.000).",
     src: "work/server/guild_store.js:60-63 DONATIONS.gold.cost = 100000",
     warn: null,
   },
   "guild.donate_stone_cost": {
-    def: 100, min: 0, max: 10000000, unit: "kim cương / lượt",
-    desc: "Kim cương phải trả cho MỘT lượt quyên góp Phát triển bang loại KC (mặc định 100 = DONATIONS.diamond.cost; `stone` là tên field KC trong code).",
+    def: 5000, min: 0, max: 10000000, unit: "kim cương / lượt",
+    desc: "Kim cương phải trả cho MỘT lượt quyên góp Phát triển bang loại KC khi bang cấp 1–6 (16/11 người dùng: 5.000; trước 100; `stone` là tên field KC trong code).",
     src: "work/server/guild_store.js:60-63 DONATIONS.diamond.cost = 100",
     warn: null,
   },

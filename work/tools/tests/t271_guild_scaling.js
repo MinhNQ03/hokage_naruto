@@ -21,7 +21,7 @@ S.setPlayerId(9271);
 const g = G.create('T271Bang', 20806);
 
 // ---- (1) phí theo cấp bang ----
-const want = { 1: [100000, 100], 6: [100000, 100], 7: [10000000, 10000], 8: [15000000, 15000], 9: [25000000, 25000], 10: [50000000, 50000] };
+const want = { 1: [5000000, 5000], 6: [5000000, 5000], 7: [10000000, 10000], 8: [15000000, 15000], 9: [25000000, 25000], 10: [50000000, 50000] };
 for (const lv of Object.keys(want)) {
   g.level = Number(lv);
   ok(G.donateCost('gold', g) === want[lv][0] && G.donateCost('diamond', g) === want[lv][1],

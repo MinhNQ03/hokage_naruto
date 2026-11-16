@@ -142,7 +142,7 @@ async function plunder(p) {
     const t0 = await tuneValues();
     const DEFAULTS = {
       "mine.candy_per_period": 5, "mine.candy_plunder_pct": 100,
-      "guild.donate_gold_cost": 100000, "guild.donate_stone_cost": 100,
+      "guild.donate_gold_cost": 5000000, "guild.donate_stone_cost": 5000,   // 16/11 người dùng: bang cấp 1–6 = 5tr vàng / 5000 KC
       "guild.donate_gold_limit": 5, "guild.donate_stone_limit": 3,
     };
     for (const k of Object.keys(DEFAULTS)) {
@@ -158,7 +158,7 @@ async function plunder(p) {
     const p = await H.playAs(1, "t155");
     await adjust.adjust({
       params: [p.characterId],
-      body: { level: 29, gold: 500000, stone: 5000, reason: "T155 dựng Lv30 + tiền để kiểm quyên góp bang" },
+      body: { level: 29, gold: 20000000, stone: 5000, reason: "T155 dựng Lv30 + tiền để kiểm quyên góp bang" },
       admin: { id: adminId }, ip: "127.0.0.1",
     });
     let attr = {};
@@ -206,8 +206,8 @@ async function plunder(p) {
     const created = await H.rpc("CreateGroup", ["BangT155", 20806], p.ws);
     check(!errOf(created), "D0 tạo bang (Lv30, 1000 KC) để kiểm quyên góp: " + JSON.stringify(errOf(created) || {}));
     const g0 = D(await H.rpc("GuildGrowthInfo", [], p.ws)).donations || {};
-    check(Number((g0.gold || {}).cost) === 100000 && Number((g0.gold || {}).limit) === 5
-      && Number((g0.diamond || {}).cost) === 100 && Number((g0.diamond || {}).limit) === 3,
+    check(Number((g0.gold || {}).cost) === 5000000 && Number((g0.gold || {}).limit) === 5
+      && Number((g0.diamond || {}).cost) === 5000 && Number((g0.diamond || {}).limit) === 3,
       "D1 GuildGrowthInfo mặc định: vàng cost=" + (g0.gold || {}).cost + " limit=" + (g0.gold || {}).limit
       + ", KC cost=" + (g0.diamond || {}).cost + " limit=" + (g0.diamond || {}).limit);
 
@@ -215,9 +215,9 @@ async function plunder(p) {
     const dg1 = await H.rpc("GuildDonate", ["gold"], p.ws);
     let a1 = await attrOf(p.ws);
     const g1 = D(dg1).donations || {};
-    check(!errOf(dg1) && Number(a0.gold) - Number(a1.gold) === 100000 && Number((g1.gold || {}).cost) === 100000
+    check(!errOf(dg1) && Number(a0.gold) - Number(a1.gold) === 5000000 && Number((g1.gold || {}).cost) === 5000000
       && Number((g1.gold || {}).left) === 4,
-      "D2 GuildDonate vàng mặc định: trừ " + (Number(a0.gold) - Number(a1.gold)) + " (cần 100000), còn "
+      "D2 GuildDonate vàng mặc định: trừ " + (Number(a0.gold) - Number(a1.gold)) + " (cần 5000000), còn "
       + (g1.gold || {}).left + "/" + (g1.gold || {}).limit);
 
     await setTune("guild.donate_gold_cost", 5000);
@@ -242,12 +242,12 @@ async function plunder(p) {
       "D6 GuildDonate KC theo số mới: trừ " + (Number(a0.stone) - Number(a1.stone)) + " KC (cần 40), reply cost="
       + (gd.diamond || {}).cost);
 
-    await setTune("guild.donate_gold_cost", 100000);
+    await setTune("guild.donate_gold_cost", 5000000);
     await setTune("guild.donate_gold_limit", 5);
-    await setTune("guild.donate_stone_cost", 100);
+    await setTune("guild.donate_stone_cost", 5000);
     const g3 = D(await H.rpc("GuildGrowthInfo", [], p.ws)).donations || {};
-    check(Number((g3.gold || {}).cost) === 100000 && Number((g3.gold || {}).limit) === 5
-      && Number((g3.diamond || {}).cost) === 100,
+    check(Number((g3.gold || {}).cost) === 5000000 && Number((g3.gold || {}).limit) === 5
+      && Number((g3.diamond || {}).cost) === 5000,
       "C3 trả mặc định ⇒ GuildGrowthInfo lại 100000/5 và 100 (KC)");
 
     // ---------- N. ĐỐI CHỨNG ÂM: code master trước khi sửa KHÔNG đọc tunable ----------
