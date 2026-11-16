@@ -323,6 +323,12 @@ const DEFS = {
     src: "work/server/live_state.js:232 FIGHT_CD_SEC.dark=600",
     warn: "Client hiển thị theo số cũ (PkView.TIME_COLD = 600).",
   },
+  "cross3v3.cd_seconds": {
+    def: 600, min: 0, max: 86400, unit: "giây",
+    desc: "Thời gian chờ giữa hai trận Liên server 3v3 (CS_3v3Explain_rule điều 6: 10 phút sau mỗi trận).",
+    src: "work/server/cross_arena.js KINDS['3v3'].cdSec=600",
+    warn: "Client hiển thị theo số cũ (PkView.TIME_COLD = 600).",
+  },
   "arena.daily_fights": {
     def: 5, min: 0, max: 1000, unit: "lượt",
     desc: "Số lượt Đấu trường miễn phí mỗi ngày (PkView.DAILY_FIGHTS).",

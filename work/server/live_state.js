@@ -92,7 +92,7 @@ const FLAGS = [
     key: "arena_pending",
     where: "misc.arenaPending (arena_match.js, zz_arena.js ArenaFight -> ArenaFightReport)",
     ttlMs: TTL.ARENA_PENDING,
-    clear: (st) => { MATCH.take(st, "arena"); MATCH.take(st, "cross"); MATCH.take(st, "crossDark"); },
+    clear: (st) => { MATCH.take(st, "arena"); MATCH.take(st, "cross"); MATCH.take(st, "crossDark"); MATCH.take(st, "cross3v3"); },
     expired: (st, at) => {
       const r = MATCH.pending(st, "arena");
       if (!r) return false;
@@ -124,7 +124,7 @@ const FLAGS = [
     key: "arena_settle",
     where: "misc.arenaLast (zz_arena.js ArenaFight -> ArenaFightReport)",
     ttlMs: 10 * MINUTE,
-    clear: (st) => { const m = st && st.misc; if (m) { m.arenaLast = null; m.crossArenaLast = null; m.crossDarkArenaLast = null; } },
+    clear: (st) => { const m = st && st.misc; if (m) { m.arenaLast = null; m.crossArenaLast = null; m.crossDarkArenaLast = null; m.cross3v3ArenaLast = null; } },
     expired: (st, at) => {
       const m = st && st.misc;
       if (!m || !m.arenaLast) return false;
@@ -198,6 +198,11 @@ const MISC_KINDS = {
   crossArena: ["progress", "Liên server 1v1: bản sao hạng, số trận, mốc chờ, ngày phát thư hạng 20:00"],
   crossDarkArena: ["progress", "Liên server 7v7: bản sao hạng, số trận, mốc chờ, ngày phát thư hạng 20:00"],
   crossFoes: ["progress", "3 đối thủ Liên server 1v1 ĐANG hiện (nút Đổi vẽ lại) — cùng luật arenaFoes"],
+  // J274: Liên server 3v3 — cùng khung với 1v1/7v7, sổ hạng/đội hình riêng.
+  cross3v3Arena: ["progress", "Liên server 3v3: bản sao hạng, số trận, mốc chờ, ngày phát thư hạng 22:00"],
+  cross3v3Foes: ["progress", "3 đối thủ Liên server 3v3 ĐANG hiện (nút Đổi vẽ lại) — cùng luật arenaFoes"],
+  cross3v3ArenaPending: ["transient", "trận Liên server 3v3 đang mở: chờ client báo kết quả THẬT (rớt mạng/quá hạn thì BỎ, không bịa kết quả)", "arena_pending"],
+  cross3v3ArenaLast: ["transient", "biên nhận trận Liên server 3v3 vừa áp, chờ client báo lặp", "arena_settle"],
   crossArenaPending: ["transient", "trận Liên server 1v1 đang mở: chờ client báo kết quả THẬT (rớt mạng/quá hạn thì BỎ, không bịa kết quả)", "arena_pending"],
   crossArenaLast: ["transient", "biên nhận trận Liên server 1v1 vừa áp, chờ client báo lặp", "arena_settle"],
   crossDarkArenaPending: ["transient", "trận Liên server 7v7 đang mở: chờ client báo kết quả THẬT (rớt mạng/quá hạn thì BỎ, không bịa kết quả)", "arena_pending"],
@@ -256,8 +261,9 @@ const MISC_KINDS = {
 // mốc đã qua là hết chờ, còn một mốc vừa đặt lại bị coi là "hết" ngay.
 // T31 #176: MẶC ĐỊNH của tunable `arena.cd_seconds` / `dark_arena.cd_seconds`; chỗ dùng gọi `cdSec()`
 // để đổi ở console có tác dụng ngay, không phải restart.
-const FIGHT_CD_SEC = { arena: 600, dark: 600 };
-const cdSec = (kind) => TUNE.get(kind === "dark" ? "dark_arena.cd_seconds" : "arena.cd_seconds");
+const FIGHT_CD_SEC = { arena: 600, dark: 600, cross3v3: 600 };
+// J274: 3v3 liên server có tunable riêng (mặc định 600 s = PkView.TIME_COLD, CS_3v3Explain_rule điều 6).
+const cdSec = (kind) => TUNE.get(kind === "dark" ? "dark_arena.cd_seconds" : kind === "cross3v3" ? "cross3v3.cd_seconds" : "arena.cd_seconds");
 
 function cdAt(st, kind) {
   const m = st && st.misc;
@@ -275,7 +281,7 @@ function cdLeft(st, kind, nowSec) {
 function setCd(st, kind, nowSec) {
   const m = st && st.misc;
   if (!m) return 0;
-  if (!m.chargesCd) m.chargesCd = { arena: 0, dark: 0 };
+  if (!m.chargesCd) m.chargesCd = { arena: 0, dark: 0, cross3v3: 0 };
   m.chargesCd[kind] = Math.floor(nowSec === undefined ? NOW() / 1000 : Number(nowSec));
   return m.chargesCd[kind];
 }

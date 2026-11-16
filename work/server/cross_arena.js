@@ -54,6 +54,7 @@ const KINDS = {
     lineupBag: (st) => st.arena.cross_lineups,
     miscKey: "crossArena", foesKey: "crossFoes", dayKey: "cross_fight", liveKind: "arena",
     hist: "cross_history", mailType: 18, boxTable: "cs_arena_rank_box",
+    matchKey: "cross", lastKey: "crossArenaLast", mailHour: MAIL_HOUR,
     label: "Đấu Trường liên server",
   },
   "7v7": {
@@ -63,17 +64,39 @@ const KINDS = {
     lineupBag: (st) => st.arena.cross_dark_lineups,
     miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight", liveKind: "dark",
     hist: "cross_dark_history", mailType: 16, boxTable: "cs_arenateam_rank_box",
+    matchKey: "crossDark", lastKey: "crossDarkArenaLast", mailHour: MAIL_HOUR,
     label: "Bóng Tối liên server",
   },
+  // J274 — Liên server 3v3: đúng như bản Play 1.0.3.74 (CS_3v3Explain_rule): 3 đội × 5 ninja, chỉ ninja
+  // ĐÃ THỨC TỈNH, luật thư hạng 22:00, KHÔNG có điểm theo giờ như 7v7. Bảng thưởng riêng
+  // `cs_3v3arena_rank_box` (cùng bộ rương 81951-81959 nhưng KHÔNG đọc bảng của chế độ khác).
+  "3v3": {
+    id: "3v3", teams: 3, teamSize: 5, daily: 5, cdSec: 600,
+    openLv: () => Number(GV.CS_3V3_ARENA_OPEN_LV) || 70,
+    cdCost: () => Number(GV.CS_3V3_ARENA_CD_COST_STONE) || 100,
+    needAwake: 15, onlyAwake: true,
+    lineupBag: (st) => st.arena.cross_3v3_lineups,
+    miscKey: "cross3v3Arena", foesKey: "cross3v3Foes", dayKey: "cross_3v3_fight", liveKind: "cross3v3",
+    hist: "cross_3v3_history", mailType: 16, boxTable: "cs_3v3arena_rank_box",
+    matchKey: "cross3v3", lastKey: "cross3v3ArenaLast", mailHour: 22,
+    label: "Đấu trường 3v3 liên server",
+  },
 };
+const KINDS_ALL = Object.keys(KINDS);
 const kindOf = (k) => KINDS[String(k)] || KINDS["1v1"];
+// Loại ứng với khoá biên nhận của arena_match ("cross"/"crossDark"/"cross3v3") — dùng cho kho defNotes cũ.
+const kindByMatchKey = (key) => KINDS_ALL.map((id) => KINDS[id]).find((k) => k.matchKey === String(key)) || KINDS["1v1"];
 
 // ---------------------------------------------------------------- kho chung mọi server
-function blank() { return { boards: { "1v1": {}, "7v7": {} }, defNotes: {} }; }
+function blank() {
+  const boards = {};
+  for (const kind of KINDS_ALL) boards[kind] = {};
+  return { boards: boards, defNotes: {} };
+}
 function normalize(d) {
   const out = blank();
   if (!d || typeof d !== "object") return out;
-  for (const kind of ["1v1", "7v7"]) {
+  for (const kind of KINDS_ALL) {
     const src = (d.boards && d.boards[kind]) || {};
     for (const [lv, b] of Object.entries(src)) {
       if (!b || typeof b !== "object") continue;
@@ -235,11 +258,11 @@ function saveMyCard(st, kind) {
 function refreshCards(st) {
   const pid = Number(st && st.player && st.player.id) || 0;
   if (!pid || !st.heroes) return;
-  for (const kind of ["1v1", "7v7"]) {
+  for (const kind of KINDS_ALL) {
     try { if (rankIn(boardFor(kindOf(kind).id, myLevel(st)), pid) > 0) saveMyCard(st, kind); } catch (e) { /* không chặn */ }
   }
 }
-function saveAllCards(st) { for (const kind of ["1v1", "7v7"]) { try { saveMyCard(st, kind); } catch (e) { /* không chặn đường thoát */ } } }
+function saveAllCards(st) { for (const kind of KINDS_ALL) { try { saveMyCard(st, kind); } catch (e) { /* không chặn đường thoát */ } } }
 
 // ---------------------------------------------------------------- dòng PkVo
 const publicRow = (row) => { const out = Object.assign({}, row); delete out.teams; return out; };
@@ -345,10 +368,23 @@ function shownFoes(st, kind) {
 // KHÔNG ghi state của nhân vật ở đây: đọc màn hình phải là lệnh chỉ-đọc (delta_audit READ_ONLY).
 function open(st, kind) {
   const k = kindOf(kind);
+  // J274: 3v3 chỉ cho ninja ĐÃ THỨC TỈNH (CS_3v3Explain_rule điều 3) và cần đủ 15 ninja thức tỉnh
+  // (`CS_3v3Arena_notenoughawaken`). Chặn ở MỌI lệnh của chế độ, không chỉ ở CrossServerStatus.
+  if (k.needAwake && awakeCount(st) < k.needAwake) {
+    return E.invalid("Cần " + k.needAwake + " ninja đã thức tỉnh mới vào " + k.label + " (hiện có " + awakeCount(st) + ")");
+  }
   const rank = ensureRank(st, k.id);
   if (!rank) return E.arenaFull();
   saveMyCard(st, k.id);
   return null;
+}
+// Ninja đã thức tỉnh = phẩm bậc >= 12, CÙNG nguồn với state.awakeFlag (Hero.QUALITY_JUEXING).
+function awakeCount(st) {
+  const heroes = (st && st.heroes) || {};
+  return Object.keys(heroes).filter((id) => {
+    const h = heroes[id];
+    return S.awakeFlag ? S.awakeFlag(h.quality) : Number(h.quality) >= 12;
+  }).length;
 }
 
 // Cổng vào Liên server (J116) — lệnh CrossServerStatus. Client gọi nó TRƯỚC khi mở màn và chặn khi
@@ -359,18 +395,22 @@ function open(st, kind) {
 function status(st) {
   const lv = Number(st && st.attr && st.attr.team_lv) || 1;
   const owned = Object.keys((st && st.heroes) || {}).length;
+  const awake = awakeCount(st);
   const closed = (feature, message) => ({ feature, enabled: false, message });
   return {
-    features: ["arena", "boss", "dark_arena", "guild_war"].map((feature) => {
+    features: ["arena", "boss", "dark_arena", "3v3", "guild_war"].map((feature) => {
       if (feature === "guild_war") return closed(feature, "Bang chiến liên server chưa mở");
       if (feature === "boss") {
         const bk = KINDS["1v1"];
         if (lv < bk.openLv()) return closed(feature, "Cần đạt cấp " + bk.openLv() + " mới vào Boss liên server");
         return { feature, enabled: true, message: "" };
       }
-      const k = KINDS[feature === "arena" ? "1v1" : "7v7"];
+      const k = KINDS[feature === "arena" ? "1v1" : feature === "dark_arena" ? "7v7" : "3v3"];
       if (lv < k.openLv()) return closed(feature, "Cần đạt cấp " + k.openLv() + " mới vào " + k.label);
       if (k.id === "7v7" && owned < 15) return closed(feature, "Cần sở hữu đủ 15 ninja mới vào " + k.label);
+      if (k.needAwake && awake < k.needAwake) {
+        return closed(feature, "Cần " + k.needAwake + " ninja đã thức tỉnh mới vào " + k.label + " (hiện có " + awake + ")");
+      }
       return { feature, enabled: true, message: "" };
     }),
   };
@@ -411,8 +451,10 @@ function info(st, kind) {
     rank: row, fightCount: fightCount(st, k.id),
     lastFightTime: LIVE.cdAt(st, k.liveKind),
     team_num: k.teams, arena_lv: myLevel(st), min_lv: myLevel(st), max_lv: maxLvOf(myLevel(st)),
-    hour_point: hourRate(k.id, row.rank),
-    total_point: Number(st && st.attr && st.attr.cs_dark_arena_point) || 0,
+    // 3v3 KHÔNG có thưởng điểm theo giờ (CS_3v3Explain_rule chỉ có thư hạng 22:00, bảng thưởng không
+    // có cột point) ⇒ trả 0, không đọc điểm Bóng Tối của chế độ khác.
+    hour_point: k.id === "3v3" ? 0 : hourRate(k.id, row.rank),
+    total_point: k.id === "3v3" ? 0 : Number(st && st.attr && st.attr.cs_dark_arena_point) || 0,
   };
 }
 // Bốc đối thủ bằng CHUNG arena_ladder.matchRanks (top 4 + dải ⌊r/2⌋ J97/J99); client vẽ 3 ô
@@ -499,7 +541,20 @@ function setLineup(st, kind, params) {
   const p = Array.isArray(params) ? params : [];
   const type = Number(p[0]) === 2 ? 2 : 1;
   const bag = k.lineupBag(st);
+  // J274: 3v3 cố định ĐÚNG `teams` đội (CS_3v3Explain_rule điều 3) — client cũ gửi 7 cột thì cột 4-7
+  // KHÔNG được lặng lẽ cắt bỏ (người chơi tưởng đã lưu), phải báo lỗi. Mỗi đội tối đa `teamSize` ninja.
+  if (k.onlyAwake && p.length - 1 > k.teams) return E.invalid("Chế độ " + k.label + " chỉ có " + k.teams + " đội");
   const cols = p.slice(1, 1 + k.teams).map(idsOf);
+  if (k.onlyAwake) {
+    for (const col of cols) {
+      if (col.length > k.teamSize) return E.invalid("Mỗi đội tối đa " + k.teamSize + " ninja");
+      for (const id of col) {
+        const h = st.heroes[id];
+        if (!h) return E.invalid("Ninja không thuộc quyền sở hữu của bạn");
+        if (!(S.awakeFlag ? S.awakeFlag(h.quality) : Number(h.quality) >= 12)) return E.invalid("Chỉ chọn được ninja đã thức tỉnh");
+      }
+    }
+  }
   if (k.id === "1v1" && type === 2) {
     const ban = idsOf(p[1 + k.teams]);
     if (ban.length) {
@@ -533,7 +588,7 @@ function historyInfo(st, kind, params) {
   try {
     // T45: 7v7 có tối đa 7 biên bản / dòng (khoá theo ván, client gửi [id, ván]); 1v1 một biên bản ở đúng id.
     const round = Number((Array.isArray(params) ? params : [])[1]) || 0;
-    const rd = k.id === "7v7" && round ? require("./arena_replay").roundData(id, round) : "";
+    const rd = k.teams > 2 && round ? require("./arena_replay").roundData(id, round) : "";
     fightData = rd || (require("./arena_replay").ownHistory(id) || {}).fight_data || "";
   } catch (e) { fightData = ""; }
   return { history: { fight_data: fightData, atk_name: row.atk_name, def_name: row.def_name } };
@@ -630,20 +685,23 @@ function fight(st, kind, params) {
   const p = Array.isArray(params) ? params : [];
   const foeId = Number(p[1]) || Number(p[0]);
   if (foeId === S.currentPlayerId()) return E.arenaSelf();
-  BG.flush(S.currentPlayerId(), k.id === "1v1" ? "cross" : "crossDark", "trận mới cùng loại"); // T61
+  BG.flush(S.currentPlayerId(), k.matchKey, "trận mới cùng loại"); // T61
   const foe = rowForFoe(st, k.id, foeId);
   if (!foe) return E.arenaFoe();
   const allowed = fightAllowed(st, k.id);
   if (allowed) return allowed;
-  const key = k.id === "1v1" ? "cross" : "crossDark";
-  const rounds = k.id === "1v1" ? 1 : k.teams;
+  const key = k.matchKey;
+  // 1v1 = 1 ván (2 đội: công/thủ); 7v7 và 3v3 = mỗi đội một ván, thắng >= nửa số ván.
+  const rounds = k.teams > 2 ? k.teams : 1;
   const needed = Math.floor(rounds / 2) + 1;
   // Đội CÔNG = cột 1..N của `lineupBag[1]` (client gửi CrossSetArenaLineup [1, đội1..N] ngay trước trận).
   const atkCols = ((k.lineupBag(st) || {})[1] || []).map((c) => (Array.isArray(c) ? c : []));
   const atkRecs = [], defRecs = [];
   for (let i = 0; i < rounds; i += 1) {
     // Chưa đặt đội công (lệnh gọi thẳng/audit): dùng ninja của mình theo thứ tự, như đội thủ mặc định (lineupsOf).
-    const own = Object.keys(st.heroes).map(Number);
+    // J274: chế độ chỉ-ninja-thức-tỉnh thì đội dự phòng cũng CHỈ lấy ninja đã thức tỉnh.
+    const own = Object.keys(st.heroes).map(Number).filter((id) => !k.onlyAwake ||
+      (S.awakeFlag ? S.awakeFlag(st.heroes[id].quality) : Number(st.heroes[id].quality) >= 12));
     const ids = (atkCols[i] || []).filter((id) => st.heroes[id]);
     atkRecs.push(recsOf(st, ids.length ? ids : (atkCols.some((c) => c.length) ? [] : own.slice(i * k.teamSize, (i + 1) * k.teamSize))));
     defRecs.push(SNAP.snapshotTeam(parseRecs(foe["def_heros_" + (i + 1)]), null));
@@ -711,15 +769,15 @@ function fight(st, kind, params) {
     if (MATCH.pending(st, key) === receipt) MATCH.take(st, key); // T61: không xoá biên nhận trận MỚI
     const row = settleResult(st, k, receipt, isWin, wins);
     if (row) {
-      if (k.id === "1v1") REPLAY.put(row.id, row, reps[0]);
+      if (rounds === 1) REPLAY.put(row.id, row, reps[0]);
       else reps.forEach((rec, i) => REPLAY.putRound(row.id, i + 1, row, rec));
     }
     if (receipt.defRow) {
-      if (k.id === "1v1") putDefRec(receipt, receipt.defRow, reps[0], 0);
+      if (rounds === 1) putDefRec(receipt, receipt.defRow, reps[0], 0);
       else reps.forEach((rec, i) => putDefRec(receipt, receipt.defRow, rec, i + 1));
     }
     saveMyCard(st, k.id);
-    const lastKey = k.id === "1v1" ? "crossArenaLast" : "crossDarkArenaLast";
+    const lastKey = k.lastKey;
     if (st.misc && st.misc[lastKey]) st.misc[lastKey].server = 1;
     return { isWin: isWin ? 1 : 0, note_id: row ? row.id : 0, wins, reps };
   };
@@ -775,7 +833,7 @@ function settleResult(st, k, pend, isWin, wins) {
     if (swap) rankChange = swap.myRank0 - swap.foeRank0;
   }
   if (isWin) miscOf(st, k.id).win_count = (Number(miscOf(st, k.id).win_count) || 0) + 1;
-  const w3 = k.id === "7v7" && Array.isArray(wins) ? [0, 1, 2].map((i) => wins[i] || 2) : null;
+  const w3 = k.teams > 2 && Array.isArray(wins) ? [0, 1, 2].map((i) => wins[i] || 2) : null;
   pend.defRow = defNote(pend, isWin, -rankChange, w3, Number(miscOf(st, k.id).win_count) || 0);
   return MATCH.note(st, pend, isWin, rankChange, Number(miscOf(st, k.id).win_count) || 0, true, w3);
 }
@@ -801,7 +859,7 @@ function mergeDefNotes(st) {
   for (const rec of pend) {
     const row = rec && rec.row;
     if (!row) continue;
-    const hist = kindOf(String(rec.kind) === "crossDark" ? "7v7" : "1v1").hist;
+    const hist = kindByMatchKey(rec.kind).hist;
     if (!Array.isArray(st.arena[hist])) st.arena[hist] = [];
     st.arena[hist].unshift(row);
     if (st.arena[hist].length > 20) st.arena[hist].length = 20;
@@ -813,8 +871,8 @@ function mergeDefNotes(st) {
 // Loại biên nhận Liên server đang mở cho `foeId` (null khi không có) — để ArenaFightReport biết
 // chuyển sang đường Liên server. Chỉ ĐỌC, không lấy biên nhận.
 function pendingKind(st, foeId) {
-  for (const kind of ["1v1", "7v7"]) {
-    const key = kind === "1v1" ? "cross" : "crossDark";
+  for (const kind of KINDS_ALL) {
+    const key = kindOf(kind).matchKey;
     const pend = MATCH.pending(st, key);
     if (pend && Number(pend.foeId) === Number(foeId)) return kind;
   }
@@ -826,7 +884,7 @@ function report(st, kind, params) {
   const p = Array.isArray(params) ? params : [];
   const foeId = Number(p[0]);
   const isWin = Number(p[1]) === 1;
-  const key = k.id === "1v1" ? "cross" : "crossDark";
+  const key = k.matchKey;
   const pend = MATCH.pending(st, key);
   if (pend && pend.server) return E.fightExpired(); // T45: trận do SERVER chốt — client không áp thay
   if (pend && Number(pend.foeId) === foeId) {
@@ -844,7 +902,7 @@ function report(st, kind, params) {
     saveMyCard(st, k.id);
     return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: rec ? 1 : 0 };
   }
-  const last = (st.misc || {})[k.id === "1v1" ? "crossArenaLast" : "crossDarkArenaLast"];
+  const last = (st.misc || {})[k.lastKey];
   if (last && Number(last.foeId) === foeId && last.server) return { isWin: Number(last.isWin), reward: {} };
   if (last && Number(last.foeId) === foeId && Number(last.isWin) === (isWin ? 1 : 0)) return { isWin: isWin ? 1 : 0, reward: {} };
   return E.fightExpired();
@@ -864,7 +922,7 @@ function rankBox(kind, level, rank) {
 }
 function pendingMail(st, kind, nowSec) {
   const k = kindOf(kind);
-  const day = mailDayAt(nowSec, MAIL_HOUR);
+  const day = mailDayAt(nowSec, k.mailHour);
   const m = miscOf(st, k.id);
   if (!m.mailDay) { m.mailDay = day; return null; }   // tài khoản mới: kỳ này chưa kết thúc
   if (day <= m.mailDay) return null;
@@ -887,7 +945,7 @@ async function due(st, nowSec) {
   const state = st || S.getState();
   if (!state || !state.player) return [];
   const out = [];
-  for (const kind of ["1v1", "7v7"]) {
+  for (const kind of KINDS_ALL) {
     const job = pendingMail(state, kind, nowSec);
     if (!job) continue;
     miscOf(state, kind).mailDay = job.day;   // đánh dấu TRƯỚC await (tick chồng nhau không gửi 2 thư)

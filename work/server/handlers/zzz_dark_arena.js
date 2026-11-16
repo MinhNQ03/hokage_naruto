@@ -59,7 +59,7 @@ module.exports = {
     if (job) {
       const CROSS0 = require("../cross_arena");
       const legacy = (pp) => (job.kind === "arena" ? ARENA.ArenaFightReport(pp) : job.kind === "dark" ? DA.report(pp)
-        : CROSS0.report(S.getState(), job.kind === "cross" ? "1v1" : "7v7", pp));
+        : CROSS0.report(S.getState(), job.kind === "cross" ? "1v1" : job.kind === "crossDark" ? "7v7" : "3v3", pp));
       return BG.report(job, params, legacy, (pp) => (Number((pp || [])[1]) === 1 ? 1 : 0),
         (j) => ({ isWin: j.result.isWin, reward: {}, note_id: j.result.note_id, replay: 1 }));
     }

@@ -46,4 +46,19 @@ module.exports = {
   // Điểm tích luỹ của chế độ 7v7 đến từ trận thắng; chưa có trận nào (không giả replay) ⇒ chưa có điểm
   // để nhận. Bảng `cs_arenateam_rank_box` chỉ ánh xạ hạng → point, KHÔNG nói điểm tích luỹ thế nào.
   CrossReceiceDarkArenaRecordPoint: () => ({ point: 0, left_point: 0 }),
+
+  // ---- 3v3 (J274, modules/cross3v3 — bản Play 1.0.3.74): 3 đội x 5 ninja ĐÃ THỨC TỈNH, 5 lượt/ngày,
+  // 10 phút chờ, thư hạng 22:00, đóng 00:00-08:00. Tên lệnh đúng như bytecode Play
+  // (work/tools/reports/T274/strings_*.txt: Cross3v3Arena*, CrossSet3v3ArenaLineup,
+  // CrossMatch3v3ArenaFighters, CrossClear3v3ArenaFightCD, CrossPlayer3v3ArenaInfo).
+  Cross3v3ArenaInfo: () => settle("cross3v3", "mở màn", () => CROSS.info(st(), "3v3")),
+  Cross3v3ArenaRank: (params = []) => CROSS.ranks(st(), "3v3", (params || [])[0]),
+  Cross3v3ArenaAllRankInfo: () => CROSS.allRankInfo(st(), "3v3"),
+  CrossMatch3v3ArenaFighters: () => CROSS.matchFighters(st(), "3v3"),
+  CrossPlayer3v3ArenaInfo: (params = []) => CROSS.playerInfo(st(), "3v3", params),
+  CrossSet3v3ArenaLineup: (params = []) => CROSS.setLineup(st(), "3v3", params),
+  Cross3v3ArenaFightHistory: () => settle("cross3v3", "lịch sử", () => CROSS.history(st(), "3v3")),
+  Cross3v3ArenaFightHistoryInfo: (params = []) => settle("cross3v3", "lịch sử", () => CROSS.historyInfo(st(), "3v3", params)),
+  CrossClear3v3ArenaFightCD: () => CROSS.clearCd(st(), "3v3"),
+  Cross3v3ArenaFight: (params = []) => CROSS.fight(st(), "3v3", params),
 };

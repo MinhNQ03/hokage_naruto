@@ -37,6 +37,8 @@ const KINDS = {
   // J100: Liên server — cùng cơ chế (client chạy trận, báo kết quả), chỉ khác lịch sử/biên nhận riêng.
   cross: { key: "crossArenaPending", hist: "cross_history", last: "crossArenaLast" },
   crossDark: { key: "crossDarkArenaPending", hist: "cross_dark_history", last: "crossDarkArenaLast" },
+  // J274: Liên server 3v3 — cùng cơ chế, sổ hạng/lịch sử/biên nhận riêng.
+  cross3v3: { key: "cross3v3ArenaPending", hist: "cross_3v3_history", last: "cross3v3ArenaLast" },
 };
 function conf(kind) { return KINDS[kind] || KINDS.arena; }
 
@@ -44,7 +46,7 @@ function conf(kind) { return KINDS[kind] || KINDS.arena; }
 function pending(st, kind) {
   if (!st || !st.misc) return null;
   if (kind) return st.misc[conf(kind).key] || null;
-  return st.misc.arenaPending || st.misc.darkArenaPending || null;
+  return st.misc.arenaPending || st.misc.darkArenaPending || st.misc.crossArenaPending || st.misc.crossDarkArenaPending || st.misc.cross3v3ArenaPending || null;
 }
 
 // Mở trận: chụp lại hai đội lúc vào trận (dòng lịch sử vẫn đúng khi người chơi đã rời màn).
@@ -79,7 +81,14 @@ function take(st, kind) {
   if (a) st.misc.arenaPending = null;
   const d = st.misc.darkArenaPending || null;
   if (d) st.misc.darkArenaPending = null;
-  return a || d;
+  // J274: dọn cả biên nhận Liên server còn treo (rớt kết nối/đăng nhập lại).
+  const cs = st.misc.crossArenaPending || null;
+  if (cs) st.misc.crossArenaPending = null;
+  const cd = st.misc.crossDarkArenaPending || null;
+  if (cd) st.misc.crossDarkArenaPending = null;
+  const c3 = st.misc.cross3v3ArenaPending || null;
+  if (c3) st.misc.cross3v3ArenaPending = null;
+  return a || d || cs || cd || c3;
 }
 
 // MỘT dòng lịch sử (PkNoteVo: PkFightNotes/PkNotesItemRender đọc) cho trận vừa xong.
@@ -91,7 +100,7 @@ function take(st, kind) {
 function note(st, receipt, isWin, rankChange, winCount, fromReport, wins, asDefender, rowId) {
   if (!st || !receipt || !st.arena) return null;
   const kind = receipt.kind || "arena";
-  return kind === "dark" || kind === "crossDark"
+  return kind === "dark" || kind === "crossDark" || kind === "cross3v3"
     ? darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, rowId)
     : arenaNote(st, receipt, isWin, rankChange, winCount, fromReport, asDefender, rowId);
 }

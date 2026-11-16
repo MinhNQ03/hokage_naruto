@@ -152,7 +152,7 @@ function flush(pid, kind, why) {
 function socketClosed(st) {
   if (!st || S.liveSockets(st) > 0) return;
   const pid = Number(st.player && st.player.id) || 0;
-  for (const kind of ['arena', 'dark', 'cross', 'crossDark']) {
+  for (const kind of ['arena', 'dark', 'cross', 'crossDark', 'cross3v3']) {
     const j = active.get(pid + ':' + kind);
     if (j && j.state === st && (j.status === 'running' || j.status === 'ready')) serverApply(j, 'socket người đánh đóng');
   }
@@ -161,7 +161,7 @@ function socketClosed(st) {
 // Job mới nhất (đang chạy HOẶC mới xong trong KEEP_DONE_MS) của người chơi đánh đúng đối thủ này.
 function find(pid, foeId) {
   let best = null;
-  for (const kind of ['arena', 'dark', 'cross', 'crossDark']) {
+  for (const kind of ['arena', 'dark', 'cross', 'crossDark', 'cross3v3']) {
     const j = active.get(pid + ':' + kind);
     if (j && j.foeId === Number(foeId) && (!best || j.t0 > best.t0)) best = j;
   }

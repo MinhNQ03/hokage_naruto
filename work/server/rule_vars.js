@@ -136,6 +136,15 @@ function build() {
     cs7_teams: kind("7v7").teams,
     cs7_daily: kind("7v7").daily,
     cs7_cd_min: minOf(kind("7v7").cdSec),
+    // J274 — Liên server 3v3 (điều 6 CS_3v3Explain_rule: 5 lượt/ngày, 10 phút chờ; thư hạng 22:00).
+    cs3_teams: kind("3v3").teams,
+    cs3_team_size: kind("3v3").teamSize,
+    cs3_daily: kind("3v3").daily,
+    cs3_cd_min: minOf(tune["cross3v3.cd_seconds"]),
+    cs3_mail_hour: kind("3v3").mailHour,
+    cs3_open_lv: kind("3v3").openLv(),
+    cs3_awake_need: kind("3v3").needAwake,
+    cs3_clear_cd_stone: kind("3v3").cdCost(),
     cs_max_point: thousands(gv.CS_DARK_ARENA_MAX_POINT),
     cs7_point_table: cs7PointTable(CA, RR),
     // LSV Boss (global_var CS_BOSS_MAX_FIGHT_COUNT qua cs_boss.maxFight)

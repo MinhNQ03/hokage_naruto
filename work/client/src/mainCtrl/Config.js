@@ -5474,6 +5474,506 @@ var BALANCE_PATCH = {
                 "difficult": 7,
                 "hero_id": 10940
             }
+        ],
+        "global_var": [
+            {
+                "k": "CS_3V3_ARENA_CD_COST_STONE",
+                "remark": "跨服3v3清除cd的砖石",
+                "v_string": "100"
+            },
+            {
+                "k": "CS_3V3_ARENA_OPEN_LV",
+                "remark": "跨服3v3开放等级",
+                "v_string": "70"
+            }
+        ],
+        "cs_3v3arena_rank_box": [
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 70
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 70
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 70
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 70
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 70
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 70
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 70
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 70
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 70
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 90
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 90
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 90
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 90
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 90
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 90
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 90
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 90
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 90
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 110
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 110
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 110
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 110
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 110
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 110
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 110
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 110
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 110
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 130
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 130
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 130
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 130
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 130
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 130
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 130
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 130
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 130
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 150
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 150
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 150
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 150
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 150
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 150
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 150
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 150
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 150
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 170
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 170
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 170
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 170
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 170
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 170
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 170
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 170
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 170
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 190
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 190
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 190
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 190
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 190
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 190
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 190
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 190
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 190
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 210
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 210
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 210
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 210
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 210
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 210
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 210
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 210
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 210
+            },
+            {
+                "rank_end": 1,
+                "rank_start": 1,
+                "box_id": 81951,
+                "level": 230
+            },
+            {
+                "rank_end": 2,
+                "rank_start": 2,
+                "box_id": 81952,
+                "level": 230
+            },
+            {
+                "rank_end": 3,
+                "rank_start": 3,
+                "box_id": 81953,
+                "level": 230
+            },
+            {
+                "rank_end": 5,
+                "rank_start": 4,
+                "box_id": 81954,
+                "level": 230
+            },
+            {
+                "rank_end": 10,
+                "rank_start": 6,
+                "box_id": 81955,
+                "level": 230
+            },
+            {
+                "rank_end": 20,
+                "rank_start": 11,
+                "box_id": 81956,
+                "level": 230
+            },
+            {
+                "rank_end": 50,
+                "rank_start": 21,
+                "box_id": 81957,
+                "level": 230
+            },
+            {
+                "rank_end": 100,
+                "rank_start": 51,
+                "box_id": 81958,
+                "level": 230
+            },
+            {
+                "rank_end": 200,
+                "rank_start": 101,
+                "box_id": 81959,
+                "level": 230
+            }
         ]
     },
     "quality_gate": {
@@ -5591,6 +6091,10 @@ var BALANCE_PATCH = {
             "difficult",
             "wave",
             "hero_id"
+        ],
+        "cs_3v3arena_rank_box": [
+            "level",
+            "rank_start"
         ]
     },
     "rows_update": {
