@@ -33,6 +33,7 @@ Người dùng trả tiền theo token. Mục tiêu: đúng kết quả với í
 Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/frameworks/`, `work/client/res*`, `apk_extract/` (trừ grep/strings đúng file).
 
 ## 2a. TRƯỚC KHI NÓI "KHÔNG CÓ" (người dùng 16/11 — đã sai 2 lần: Scroll Exchange, ảnh 3v3)
+- Bản mod/APK khác: tính năng mới hay DÁN ĐUÔI file cũ (MainScene.js…) — so tên file là KHÔNG đủ; grep `^var [A-Z]\w* *=` + `sendPackage(` rồi so lớp/lệnh với game mình (lỗi 16/11: bỏ sót XMAS/Raid). Chờ job: lấy PID từ `ps … | grep supervise.sh`, KHÔNG từ pgrep -f (khớp chính shell).
 Cấm kết luận "bản gốc / code gốc không có X" khi mới tìm theo TÊN. Phải đủ 4 bước, ghi rõ đã làm bước nào:
 1. **Đúng bản mới nhất**: đọc `project.manifest` của bản đang xét; người dùng nói đã cập nhật ⇒ copy lại (mọi thư mục: `data/data/<pkg>` + `media/0/Android/data/<pkg>`), lưu `~/Downloads/` (không /tmp), so manifest + `diff -rq` 2 bản.
 2. **Tìm theo NỘI DUNG, không chỉ tên file/frame**: ảnh có thể VẼ CHUNG vào một tấm nền/atlas (3v3: 5 ô 1v1/3v3/5v5/7v7/Boss nằm sẵn TRONG `cs_aboard.png`, không có frame riêng) ⇒ giải CCZ (`work/decoder/ccz2png.py convert()`) rồi MỞ ẢNH atlas nhìn. Code bản Play là bytecode ⇒ `strings`, và nhớ tên ảnh có thể không ở dạng chuỗi.
