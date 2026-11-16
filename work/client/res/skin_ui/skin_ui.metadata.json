@@ -1,0 +1,568 @@
+{
+  "scale": 0.5,
+  "atlas_size": [
+    1024,
+    540
+  ],
+  "png_bytes": 681341,
+  "plist_bytes": 15201,
+  "source_size_px": [
+    1536,
+    1024
+  ],
+  "frames": {
+    "05_right_itachi_susanoo_preview.png": {
+      "original_size": [
+        345,
+        390
+      ],
+      "frame_size": [
+        172,
+        195
+      ],
+      "source_bbox_xyxy": [
+        1015,
+        120,
+        1360,
+        510
+      ],
+      "sprite_scale_xy": [
+        2.005813953488372,
+        2.0
+      ]
+    },
+    "27_description_parchment_panel.png": {
+      "original_size": [
+        460,
+        369
+      ],
+      "frame_size": [
+        230,
+        184
+      ],
+      "source_bbox_xyxy": [
+        585,
+        164,
+        1045,
+        533
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.005434782608696
+      ]
+    },
+    "26_left_blue_preview_scene.png": {
+      "original_size": [
+        537,
+        368
+      ],
+      "frame_size": [
+        268,
+        184
+      ],
+      "source_bbox_xyxy": [
+        78,
+        155,
+        615,
+        523
+      ],
+      "sprite_scale_xy": [
+        2.003731343283582,
+        2.0
+      ]
+    },
+    "12_default_skin_card.png": {
+      "original_size": [
+        235,
+        344
+      ],
+      "frame_size": [
+        118,
+        172
+      ],
+      "source_bbox_xyxy": [
+        15,
+        570,
+        250,
+        915
+      ],
+      "sprite_scale_xy": [
+        1.9915254237288136,
+        2.0
+      ]
+    },
+    "13_locked_skin_slot_01.png": {
+      "original_size": [
+        208,
+        305
+      ],
+      "frame_size": [
+        104,
+        152
+      ],
+      "source_bbox_xyxy": [
+        245,
+        610,
+        453,
+        915
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.0065789473684212
+      ]
+    },
+    "14_locked_skin_slot_02.png": {
+      "original_size": [
+        210,
+        305
+      ],
+      "frame_size": [
+        105,
+        152
+      ],
+      "source_bbox_xyxy": [
+        450,
+        610,
+        660,
+        915
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.0065789473684212
+      ]
+    },
+    "15_locked_skin_slot_03.png": {
+      "original_size": [
+        211,
+        305
+      ],
+      "frame_size": [
+        106,
+        152
+      ],
+      "source_bbox_xyxy": [
+        657,
+        610,
+        868,
+        915
+      ],
+      "sprite_scale_xy": [
+        1.990566037735849,
+        2.0065789473684212
+      ]
+    },
+    "16_locked_skin_slot_04.png": {
+      "original_size": [
+        195,
+        305
+      ],
+      "frame_size": [
+        98,
+        152
+      ],
+      "source_bbox_xyxy": [
+        865,
+        610,
+        1070,
+        915
+      ],
+      "sprite_scale_xy": [
+        1.989795918367347,
+        2.0065789473684212
+      ]
+    },
+    "08_right_hanging_red_tassel.png": {
+      "original_size": [
+        53,
+        229
+      ],
+      "frame_size": [
+        26,
+        114
+      ],
+      "source_bbox_xyxy": [
+        1475,
+        205,
+        1536,
+        450
+      ],
+      "sprite_scale_xy": [
+        2.0384615384615383,
+        2.008771929824561
+      ]
+    },
+    "06_close_x_button.png": {
+      "original_size": [
+        165,
+        192
+      ],
+      "frame_size": [
+        82,
+        96
+      ],
+      "source_bbox_xyxy": [
+        1358,
+        68,
+        1536,
+        260
+      ],
+      "sprite_scale_xy": [
+        2.0121951219512195,
+        2.0
+      ]
+    },
+    "02_title_banner.png": {
+      "original_size": [
+        455,
+        170
+      ],
+      "frame_size": [
+        228,
+        85
+      ],
+      "source_bbox_xyxy": [
+        280,
+        0,
+        735,
+        175
+      ],
+      "sprite_scale_xy": [
+        1.9956140350877194,
+        2.0
+      ]
+    },
+    "21_bottom_center_cloud_petal.png": {
+      "original_size": [
+        275,
+        169
+      ],
+      "frame_size": [
+        138,
+        84
+      ],
+      "source_bbox_xyxy": [
+        1060,
+        842,
+        1335,
+        1015
+      ],
+      "sprite_scale_xy": [
+        1.9927536231884058,
+        2.011904761904762
+      ]
+    },
+    "03_left_fan_cloud_decor.png": {
+      "original_size": [
+        309,
+        164
+      ],
+      "frame_size": [
+        154,
+        82
+      ],
+      "source_bbox_xyxy": [
+        0,
+        0,
+        330,
+        180
+      ],
+      "sprite_scale_xy": [
+        2.0064935064935066,
+        2.0
+      ]
+    },
+    "04_top_right_shuriken_cloud_decor.png": {
+      "original_size": [
+        365,
+        157
+      ],
+      "frame_size": [
+        182,
+        78
+      ],
+      "source_bbox_xyxy": [
+        690,
+        12,
+        1060,
+        180
+      ],
+      "sprite_scale_xy": [
+        2.0054945054945055,
+        2.0128205128205128
+      ]
+    },
+    "25_left_hanging_rope_leaf_decor.png": {
+      "original_size": [
+        92,
+        155
+      ],
+      "frame_size": [
+        46,
+        78
+      ],
+      "source_bbox_xyxy": [
+        0,
+        165,
+        105,
+        320
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        1.9871794871794872
+      ]
+    },
+    "22_bottom_right_cloud.png": {
+      "original_size": [
+        346,
+        153
+      ],
+      "frame_size": [
+        173,
+        76
+      ],
+      "source_bbox_xyxy": [
+        1190,
+        858,
+        1536,
+        1024
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.013157894736842
+      ]
+    },
+    "09_right_cloud_ornament_upper.png": {
+      "original_size": [
+        196,
+        150
+      ],
+      "frame_size": [
+        98,
+        75
+      ],
+      "source_bbox_xyxy": [
+        1330,
+        365,
+        1536,
+        515
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.0
+      ]
+    },
+    "17_use_skin_button.png": {
+      "original_size": [
+        424,
+        132
+      ],
+      "frame_size": [
+        212,
+        66
+      ],
+      "source_bbox_xyxy": [
+        1090,
+        608,
+        1525,
+        740
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.0
+      ]
+    },
+    "07_shuriken_icon.png": {
+      "original_size": [
+        114,
+        122
+      ],
+      "frame_size": [
+        57,
+        61
+      ],
+      "source_bbox_xyxy": [
+        1364,
+        258,
+        1478,
+        380
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.0
+      ]
+    },
+    "18_close_button_blue.png": {
+      "original_size": [
+        401,
+        108
+      ],
+      "frame_size": [
+        200,
+        54
+      ],
+      "source_bbox_xyxy": [
+        1090,
+        742,
+        1500,
+        850
+      ],
+      "sprite_scale_xy": [
+        2.005,
+        2.0
+      ]
+    },
+    "19_bottom_separator_bar.png": {
+      "original_size": [
+        780,
+        100
+      ],
+      "frame_size": [
+        390,
+        50
+      ],
+      "source_bbox_xyxy": [
+        275,
+        908,
+        1055,
+        1008
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        2.0
+      ]
+    },
+    "20_bottom_left_cloud_leaf.png": {
+      "original_size": [
+        295,
+        96
+      ],
+      "frame_size": [
+        148,
+        48
+      ],
+      "source_bbox_xyxy": [
+        0,
+        915,
+        305,
+        1024
+      ],
+      "sprite_scale_xy": [
+        1.9932432432432432,
+        2.0
+      ]
+    },
+    "10_right_cloud_ornament_middle.png": {
+      "original_size": [
+        200,
+        95
+      ],
+      "frame_size": [
+        100,
+        48
+      ],
+      "source_bbox_xyxy": [
+        1325,
+        520,
+        1536,
+        615
+      ],
+      "sprite_scale_xy": [
+        2.0,
+        1.9791666666666667
+      ]
+    },
+    "11_skin_list_header.png": {
+      "original_size": [
+        755,
+        90
+      ],
+      "frame_size": [
+        378,
+        45
+      ],
+      "source_bbox_xyxy": [
+        150,
+        535,
+        905,
+        625
+      ],
+      "sprite_scale_xy": [
+        1.9973544973544974,
+        2.0
+      ]
+    },
+    "28_description_title_strip.png": {
+      "original_size": [
+        349,
+        80
+      ],
+      "frame_size": [
+        174,
+        40
+      ],
+      "source_bbox_xyxy": [
+        625,
+        176,
+        974,
+        256
+      ],
+      "sprite_scale_xy": [
+        2.0057471264367814,
+        2.0
+      ]
+    },
+    "23_lock_icon.png": {
+      "original_size": [
+        45,
+        56
+      ],
+      "frame_size": [
+        22,
+        28
+      ],
+      "source_bbox_xyxy": [
+        320,
+        735,
+        382,
+        805
+      ],
+      "sprite_scale_xy": [
+        2.0454545454545454,
+        2.0
+      ]
+    },
+    "24_active_status_badge.png": {
+      "original_size": [
+        163,
+        44
+      ],
+      "frame_size": [
+        82,
+        22
+      ],
+      "source_bbox_xyxy": [
+        57,
+        850,
+        220,
+        894
+      ],
+      "sprite_scale_xy": [
+        1.9878048780487805,
+        2.0
+      ]
+    }
+  },
+  "cleaned_ids": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    26,
+    27,
+    28
+  ],
+  "visual_review": false,
+  "limitations": "Source image read was blocked by token_guard; no visual inspection. Masks are coordinate estimates. Row interpolation may leave fragments, soften glow, or flatten parchment; verify in game before acceptance.",
+  "png_sha256": "537a76b1e7dc18931c6c7b09cc36b4b551e1fe76963ed8518fb18d4b1e930e9a"
+}

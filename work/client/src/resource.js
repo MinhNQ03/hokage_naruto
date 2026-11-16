@@ -22,6 +22,8 @@ var check_h5_resource = function(rrr) {
 }
 
 var res = {
+    Skin_ui_plist: "res/skin_ui/skin_ui.plist",
+    Skin_ui_png: "res/skin_ui/skin_ui.png",
     MainScene_plist: "res/main_scene.plist",
     MainScene_png: "res/main_scene.png",
     MainScene_pvr_ccz: "res/main_scene.pvr.ccz",
