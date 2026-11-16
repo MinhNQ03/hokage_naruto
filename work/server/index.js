@@ -441,6 +441,8 @@ wss.on("connection", (ws, req) => {
     const st = ws._state;
     sessionEnd(st, S.releaseOnline);
     BG.socketClosed(st); // T61: job nền chưa có báo cáo client ⇒ chốt theo server (người đánh đã thoát)
+    // T279a: quà Hợp Kích đã chốt mà chưa bấm nhận ⇒ gửi vào thư (rớt mạng giữa lúc xem kết quả).
+    try { require("./coboss").socketClosed(st); } catch (e) { console.log("[coboss] gui thu khi thoat loi: " + (e && e.message)); }
   });
   ws.on("message", (raw) => {
     let pkg;

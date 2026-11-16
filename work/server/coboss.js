@@ -269,7 +269,7 @@ function list(params) {
     const r = b.rooms[code];
     if (!r || r.state !== "wait") continue;
     if (want && Number(r.diff) !== want) continue;
-    if (t - (r.touchedAt || 0) > Math.max(30, Math.round(T("room_idle_sec")))) continue;
+    if (t - (r.touchedAt || 0) > idleSec()) continue;
     rooms.push({
       code: r.code, diff: r.diff, open: !!r.open, state: r.state, host: r.host,
       host_name: (r.members.find((m) => m.pid === r.host) || {}).name || "",
@@ -880,6 +880,23 @@ function mailUnclaimed(sid, room) {
     mailReward(sid, job, Number(pid), (job.rewards || {})[pid] || []);
   }
 }
+// Rớt mạng/thoát game khi quà của trận ĐÃ chốt nhưng chưa bấm nhận: quà vào THƯ ngay, không mất.
+// Trận do server chốt NGAY trong lệnh CoBossStart (Start chờ mô phỏng xong) nên lúc `finish` người chơi
+// vẫn còn online ⇒ nhánh "offline lúc chốt" trong `finish` không bắt được trường hợp này. Gọi từ
+// index.js sessionEnd, cùng chỗ với battle/bg_settle.socketClosed (T61) — chỉ khi KHÔNG còn socket thật.
+function socketClosed(st) {
+  if (!st || S.liveSockets(st) > 0) return;
+  const pid = Number(st.player && st.player.id) || 0;
+  if (!pid) return;
+  const sid = Number(st.server_id) || serverId();
+  const b = bag(sid);
+  for (const id of Object.keys(b.battles)) {
+    const job = b.battles[Number(id)];
+    if (!job || !(job.rows || []).some((r) => r.pid === pid)) continue;
+    if ((job.claimed || {})[pid]) continue;
+    mailReward(sid, job, pid, (job.rewards || {})[pid] || []);
+  }
+}
 
 // ---------------------------------------------------------------------------------------------
 // Lệnh: CoBossResult — nhận thưởng (một lần) + xem bảng sát thương
@@ -992,6 +1009,9 @@ function settle(sid, t) {
 // ---------------------------------------------------------------------------------------------
 // Mốc thời gian: autostart, phòng rảnh, lời mời hết hạn, chốt BXH tuần. Một sweep 1 s cho mọi server
 // đang có dữ liệu — KHÔNG dùng polling từ client (push CoBossRoom/CoBossBattle thay thế).
+// Ngưỡng "phòng rảnh" theo đúng `coboss.room_idle_sec` (admin đặt được từ 1 s để test/ops).
+const idleSec = () => Math.max(1, Math.round(T("room_idle_sec")));
+
 function sweep(sid, t) {
   const now = Number(t) || nowSec();
   const b = bag(sid);
@@ -999,7 +1019,7 @@ function sweep(sid, t) {
     const room = b.rooms[code];
     if (!room) continue;
     if (room.state !== "wait") continue;
-    const idle = Math.max(30, Math.round(T("room_idle_sec")));
+    const idle = idleSec();
     if (now - (Number(room.touchedAt) || 0) >= idle) {
       const members = room.members.slice();
       unbindRoom(sid, room);
@@ -1057,7 +1077,7 @@ module.exports = {
   info: cmd(info), list: cmd(list), create: cmd(create), join: cmd(join), quick: cmd(quick),
   select: cmd(select), ready: cmd(ready), setDiff: cmd(setDiff), leave: cmd(leave), kick: cmd(kick),
   invite: cmd(invite), decline: cmd(decline), start: cmd(start), result: cmd(result), rank: cmd(rankView),
-  dueAll, sweep, settle, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
+  dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
   TURN_KEYS: { reward: "coboss_reward", help: "coboss_help" },
   BOSS_NAMES, WEEK_HEROES, DIFFS,
   _bag: bag,
