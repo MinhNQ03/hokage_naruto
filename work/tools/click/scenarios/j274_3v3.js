@@ -65,10 +65,12 @@ const CMD = (list, re) => (list || []).map((x) => String((x && x.cmd) || "")).fi
     return false;
   };
   const opened = await waitCmd(/CrossServerStatus/, 6000);
-  if (opened) await waitCmd(/Cross3v3ArenaInfo/, 12000);
+  // Như 7v7 (CrossShadowMainView): màn chính 3v3 là danh sách DẢI CẤP (Cross3v3ArenaAllRankInfo); bấm "Tham gia"
+  // mới vào màn 3v3 của dải (Cross3v3ArenaInfo).
+  if (opened) await waitCmd(/Cross3v3ArenaAllRankInfo/, 12000);
   result.check("bấm được ô 3v3 trong bảng chọn (gửi CrossServerStatus)", go.ok && opened,
     go.why || (cmds1 || []).map((x) => x.cmd).join(","));
-  result.check("mở màn 3v3 bằng lệnh Cross3v3ArenaInfo", CMD(cmds1, /Cross3v3ArenaInfo/).length > 0,
+  result.check("mở màn chính 3v3 (danh sách dải cấp, lệnh Cross3v3ArenaAllRankInfo)", CMD(cmds1, /Cross3v3ArenaAllRankInfo/).length > 0,
     (cmds1 || []).map((x) => x.cmd).join(","));
   await openMod.closeAll(c);
 
