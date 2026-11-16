@@ -294,7 +294,8 @@ var Cross3v3View = BaseLayer.extend({
         this._bg.addChild(menu, 3);
 
         this._txt_remain = NumUnit.initImage(this._bg.width - 100, this._bg.y + 130, resPlist.txt_last_time, this._bg, 2);
-        this._txt_times = NumUnit.initLabelTwoColor(this._txt_remain.x - 15, this._txt_remain.y - 60, this._bg, 26, (5-this._fightCount), cc.color.WHITE, "/5"   // J274: 5 lượt/ngày, cc.color.WHITE);
+        // J274: 5 lượt/ngày (CS_3v3Explain_rule điều 6).
+        this._txt_times = NumUnit.initLabelTwoColor(this._txt_remain.x - 15, this._txt_remain.y - 60, this._bg, 26, (5-this._fightCount), cc.color.WHITE, "/5", cc.color.WHITE);
         this._txt_time_cold = NumUnit.initLabel(this._txt_remain.x, this._txt_remain.y - 70, this._bg, 22, LANSTR.PkView_10after, cc.color.RED);
         this._txt_pk_again = NumUnit.initLabel(this._txt_remain.x, this._txt_remain.y - 100, this._bg, 22, LANSTR.PkView_pkagain, cc.color.WHITE);
         this._img_stone_clear = NumUnit.initImage(this._txt_remain.x - 60, this._txt_remain.y - 150, UiRes.icon_money, this._bg);
@@ -334,11 +335,16 @@ var Cross3v3View = BaseLayer.extend({
 
         // 挑战
         var challenge_btn = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.toChallenge, this);
-        challenge_btn.setPosition(this._txt_remain.x, get_btn.y - 20);
+        // J274: bản 3v3 KHÔNG có nút nhận thưởng điểm như 7v7 (CrossShadowView `get_btn`) ⇒ không tham
+        // chiếu biến đó nữa (ReferenceError làm chết cả initBg: mất nút Khiêu chiến/Điều chỉnh + updateDef).
+        challenge_btn.setPosition(this._txt_remain.x, -this._bg.height/2 + 50);
         NumUnit.initLabelWithStrParser(challenge_btn.width/2, challenge_btn.height/2, challenge_btn, LANSTR.ShadowView_challenge, null,null,null, 0,0,0.5,0.5, gameColor.btn_yellow, 3);
         var menu_challenge = cc.Menu.create(challenge_btn);
         menu_challenge.setPosition(0, 0);
         this._bg.addChild(menu_challenge, 3);
+        // J274: chữ của 2 nút này vẽ bằng StrParser (không phải label) nên tool click không thấy theo
+        // nhãn; giữ node ở thuộc tính `_btn_*` để clickMember bấm đúng.
+        this._btn_challenge = challenge_btn;
 
         // 防守阵容
         this._defend_bg = NumUnit.initScale9Sprite(this._bg.x + 20, this._bg.y - 40, 540, 420, this, 14, 2);
@@ -350,6 +356,7 @@ var Cross3v3View = BaseLayer.extend({
         var menu_adjust = cc.Menu.create(adjust_btn);
         menu_adjust.setPosition(0, 0);
         this._defend_bg.addChild(menu_adjust);
+        this._btn_adjust = adjust_btn;
 
         // var sprite = cc.Sprite.create();
         // this._defend_bg.addChild(sprite);

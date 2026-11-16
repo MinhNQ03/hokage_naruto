@@ -339,7 +339,8 @@ var Cross3v3SetView = BaseLayer.extend({
             }, this);
 
             Loading.add();
-            Netty.shared().sendPackage(SVRCMD.CrossSet3v3ArenaLineup, [2, heroIdsList[0], heroIdsList[1], heroIdsList[2]]   // J274: 3 đội (server chặn đội thứ 4));
+            // J274: 3 đội (server chặn đội thứ 4).
+            Netty.shared().sendPackage(SVRCMD.CrossSet3v3ArenaLineup, [2, heroIdsList[0], heroIdsList[1], heroIdsList[2]]);
         }
     },
 

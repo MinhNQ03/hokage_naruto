@@ -32,13 +32,15 @@ var CrossBattleChoose = BaseLayer.extend({
     // Một ô chế độ: ảnh + nút "Chuyển đến". Nút giữ tên JS `_btn_<chế độ>` để bộ click kiểm bấm đúng ô.
     addModeTile : function (bg, index, step, imgRes, mode) {
         var img = NumUnit.initImage(step * (index + 0.5), bg.height/2+40, imgRes, bg);
-        img.setScale(0.88);
+        // Ô phải nằm gọn trong 1/4 tấm nền, không chồng lên ô bên cạnh (chồng ⇒ bấm vào ô này lại trúng ô kia).
+        img.setScale(Math.min(0.88, (step - 10) / img.width));
 
         var btn = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, function() {
             this._index = index + 1;
             this.toChooseResult();
         }, this);
-        btn.setPosition(img.width/2, -50);
+        // Nút nằm GIỮA, ngay dưới đáy ảnh của chính ô đó (ảnh neo 0.5 nên phải trừ nửa chiều cao).
+        btn.setPosition(0, -img.height * img.getScaleY() / 2 - 26);
         img.addChild(btn);
         NumUnit.initLabelWithStrParser(btn.width/2, btn.height/2, btn, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
         this["_btn_" + mode] = btn;
@@ -113,11 +115,7 @@ var CrossBattleChoose = BaseLayer.extend({
         });
     },
 
-    // 3v3
-    choose3v3 : function()
-    {
-
-    },
+    // (J274: đã bỏ khai báo `choose3v3` RỖNG ở đây — nó ghi đè bản thật phía trên vì khai báo sau thắng.)
 
     // 7v7
     choose7v7 : function()

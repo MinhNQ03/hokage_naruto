@@ -76,6 +76,12 @@ const SCREENS = {
     markers: ["Quy tắc", "Bảng XH", "Khiêu chiến", "Lịch sử"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; var l = new CrossShadowView(m, []); m.addChild(l, tagMain.NINJA_MAIN_LAYER, m.popupTag);`),
   },
+  // Liên server 3v3 (J274): `modules/cross3v3/Cross3v3View.js` — bố cục như 7v7 nhưng 3 đội × 5 ninja
+  // thức tỉnh, lệnh `Cross3v3Arena*`.
+  cross3v3: {
+    markers: ["Quy tắc", "Bảng XH", "Khiêu chiến", "Lịch sử"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; var l = new Cross3v3View(m, []); m.addChild(l, tagMain.NINJA_MAIN_LAYER, m.popupTag);`),
+  },
   // Bảng CHỌN chế độ Liên server (`modules/crossPK/CrossBattleChoose.js`) — đúng màn mà vùng chạm
   // CROSS_SHADOW ở làng mở ra (MainScene.js:839 → `goCossShadow`). J116 kiểm CỔNG CrossServerStatus
   // (Netty.js:390-404) bằng cách bấm THẬT nút "Chuyển đến" của 1v1/7v7 trong màn này.
