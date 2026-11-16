@@ -105,8 +105,11 @@ for (const [table, matches] of Object.entries(importedSource)) {
   // J241 đổi id shop 55-59 -> 155-159: hàng cũ có từ trước J239, so theo nội dung bỏ id (chỉ bảng shop); bỏ cả `name` vì J249 đổi tên hàng sang tiếng Việt (nội dung khác còn so đủ).
   const noId = r => JSON.stringify(Object.keys(r).filter(k => k !== 'id' && k !== 'name').sort().map(k => [k, r[k]]));
   const oldNoId = new Set(table === 'shop' ? (priorRows[table] || []).map(noId) : []);
+  // T268 CỐ Ý thêm hàng KHÔNG có trong game gốc (skin): ô shop 160 bán Đá Skin, rương box_drop
+  // 126117 mở ra Đá Skin, item 10180 là Đá Skin. Ba hàng này không có nguồn gốc để đối chiếu.
+  const T268_ADDED = new Set(['shop:160', 'box_drop:126117', 'item:10180']);
   PATCH.rows_add[table].forEach((row, i) => {
-    if (oldKeys.has(key(row)) || oldNoId.has(noId(row))) return;
+    if (oldKeys.has(key(row)) || oldNoId.has(noId(row)) || T268_ADDED.has(table + ':' + key(row))) return;
     check(matches[i].length === 1, 'new ' + table + ' ' + key(row) + ' has unique original source');
     if (matches[i].length === 1) eq(numbers([row]), numbers(matches[i]), 'new ' + table + ' ' + key(row) + ' exact original numbers');
   });

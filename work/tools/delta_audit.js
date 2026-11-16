@@ -110,6 +110,14 @@ function snap() {
     const entry = guild.myEntry();
     out["_guild_settings"] = entry ? entry.guild.icon + ":" + entry.guild.join_type + ":" + entry.guild.min_lv : "";
   }
+  // J268: skin theo từng ninja (misc.skins = {lv, owned[], wear}). Nâng/mở/mặc là state của CHÍNH người
+  // chơi nên phải có khoá ở đây, không thì 3 lệnh đó bị chấm oan "no-op"/"chỉ trừ tiền".
+  {
+    const sk = Object.values(S.misc.skins || {});
+    out["_skin_lv"] = sk.reduce((n, r) => n + (Number(r && r.lv) || 0), 0);
+    out["_skin_owned"] = sk.reduce((n, r) => n + ((r && r.owned) || []).length, 0);
+    out["_skin_wear"] = sk.reduce((n, r) => n + ((Number(r && r.wear) || 0) > 0 ? 1 : 0), 0);
+  }
   out["_g2_2001"] = handlers.DailyGet(["PLAYER_GOODS2_COUNT_ID_2001"]).value;
   // The name the HUD shows is a string, so it is snapshotted separately (diff counts a change as 1).
   out["_name"] = String(S.attr.team_name || "");
@@ -123,6 +131,8 @@ const BASE = snap();
 // Bag Đấu Trường Giới Hạn lưu riêng (chuỗi) — không đưa vào snap(): lần đọc ĐẦU tự tạo bag, đó không
 // phải "đổi state", còn restore() vẫn phải trả bag về đúng ảnh chụp BASE.
 const BASE_LA = JSON.stringify(S.misc.limitedArena || null);
+// J268: trạng thái skin nằm trong misc.skins (server/skin_store.js) — cùng lý do với BASE_LA.
+const BASE_SKINS = JSON.stringify(S.misc.skins || null);
 function restore() {
   for (const k of ATTR_NUM) if ("attr." + k in BASE) S.attr[k] = BASE["attr." + k];
   const fill = (bag, prefix) => {
@@ -161,6 +171,11 @@ function restore() {
   guild.bag().guilds = {};
   // J127: trả bag Đấu Trường Giới Hạn về ảnh chụp (4 case dưới tự dựng lại state chúng cần).
   if (BASE_LA === "null") delete S.misc.limitedArena; else S.misc.limitedArena = JSON.parse(BASE_LA);
+  // J268: trả skin về ảnh chụp ĐẦU (audit chạy trên state mới nên thường là "không có misc.skins"), trả
+  // cờ `skin.enabled` đã bật cho case và bỏ các dòng hero_skins.json do case tự dựng.
+  if (BASE_SKINS === "null") delete S.misc.skins; else S.misc.skins = JSON.parse(BASE_SKINS);
+  T.get = T_GET;
+  SKIN.rows.length = SKIN_ROWS;
   S.takePushes();
 }
 
@@ -194,6 +209,21 @@ function guildSetup() {
   return guild.create("AuditBang", 20806);
 }
 const firstHero = () => Number(Object.keys(S.heroes)[0]);
+// J268: `skin.enabled` mặc định TẮT (chờ đo trên dữ liệu thật) và hero_skins.json chưa có dòng rarity 1
+// nào bật, nên case skin phải bật cờ + dựng 1 dòng skin HIẾM như một phần thưởng sự kiện thật. Bật bằng
+// cách vá tunables.get (skin_store đọc T.get ở mỗi lần gọi) và trả lại ở restore().
+const T = require(path.join(SERVER, "tunables"));
+const SKIN = require(path.join(SERVER, "skin_store"));
+const T_GET = T.get;
+const SKIN_ROWS = SKIN.rows.length;
+const AUDIT_SKIN_ID = 91001;
+const skinOn = () => { T.get = (k) => (k === "skin.enabled" ? 1 : T_GET(k)); };
+function auditSkinRow(heroId) {
+  const row = { hero_id: heroId, skin_id: AUDIT_SKIN_ID, name: "Audit", rarity: 1, theme: "công",
+    source_text: "", card: "", preview: "", enabled: true };
+  SKIN.rows.push(row);
+  return row;
+}
 // Tướng ĐẦU TIÊN vừa sở hữu vừa nằm trong danh sách được phép của kỳ (server/limited_arena.js
 // allowedIds): cấu hình ADMIN có thể giới hạn tướng, chọn bừa sẽ bị từ chối.
 const laHeroId = () => {
@@ -442,6 +472,33 @@ const CASES = [
     params: (setup) => [setup.id, setup.used],
     anyGain: true, note: "ghép ninja tool: ăn bản gốc + forge_amount bản sao, ra target_item",
   },
+  // J268: skin (server/handlers/zzz_skin.js) — nâng/mở/mặc đổi state của CHÍNH người chơi và TIÊU Đá
+  // Skin (item 10180) theo bảng giá trong tunable, nên tiền phải trừ đúng giá cấp kế tiếp.
+  { cmd: "SkinUpgrade", setup: () => {
+      skinOn();
+      const id = firstHero(), lv = SKIN.record(S.getState(), id).lv;
+      S.addItem(SKIN.STONE_ID, 5000);
+      return { id, cost: SKIN.value("default_cost." + (lv + 1)) };
+    }, params: (v) => [v.id], expect: (v) => ({ _skin_lv: 1, ["item." + SKIN.STONE_ID]: -v.cost }),
+    note: "nâng skin Mặc định: trừ ĐÁ SKIN đúng giá cấp kế tiếp, bậc +1" },
+  { cmd: "SkinUpgrade", params: ["rác"], errorOnly: true,
+    note: "params rác ⇒ lỗi rõ ràng, không ném exception" },
+  { cmd: "SkinUnlock", setup: () => {
+      skinOn();
+      const id = firstHero();
+      auditSkinRow(id);
+      S.addItem(SKIN.STONE_ID, 5000);
+      return { id, cost: SKIN.value("unlock_cost") };
+    }, params: (v) => [v.id, AUDIT_SKIN_ID], expect: (v) => ({ _skin_owned: 1, ["item." + SKIN.STONE_ID]: -v.cost }),
+    note: "mở skin Hiếm: trừ đúng unlock_cost, danh sách đã mở +1" },
+  { cmd: "SkinWear", setup: () => {
+      skinOn();
+      const id = firstHero();
+      auditSkinRow(id);
+      SKIN.save(S.getState(), id, { lv: 0, owned: [AUDIT_SKIN_ID], wear: 0 });
+      return id;
+    }, params: (id) => [id, AUDIT_SKIN_ID], expect: { _skin_wear: 1 },
+    note: "mặc skin đã mở: chỉ đổi skin đang mặc (không trừ tiền)" },
   // Gem/bí kíp forge: equip row with forge_id (e.g. 20101 -> 30101, forge_amount 3).
   gemRow ? {
     cmd: "UpgradeGem",
@@ -735,7 +792,7 @@ const READ_ONLY = [
   { cmd: "PlayerDarkArenaInfo", params: [800001] },
   "PlayerLuckyInfo", "PlayerSchoolInfo", "PlayerTowerInfo", "PlayerTreasure", "PlunderHistoryInfo",
   "PlunderHistorys", "RaidInfo", "SearchGroup", "Secret", "ServerInfo", "ShopInfo", "SignInInfo",
-  "SkillUpgradeInfo", "TaskInfo", "Time",
+  "SkillUpgradeInfo", { cmd: "SkinInfo", params: [firstHero()] }, "TaskInfo", "Time",
 ];
 
 // ---------- (c) EXEMPT: one line each, printed in the summary ----------

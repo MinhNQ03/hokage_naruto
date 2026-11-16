@@ -338,6 +338,36 @@ var PartnerMain = BaseLayer.extend({
         button.setScale(0.9);
         if(!hasIcon) NumUnit.initLabelYellow(button.width/2, button.height/2, button, 22, LANSTR.ninja_tool_equip || "Equip");
         this.bg.addChild(button, 7);
+        if (!this._skinBtn) {
+            this._skinBtn = this._btn_skin = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.onSkin, this);
+            this._skinBtn.setPosition(10, this.bg.height/2 - 160);
+            this._skinBtn.setScale(0.9);
+            NumUnit.initLabelYellow(this._skinBtn.width/2, this._skinBtn.height/2, this._skinBtn, 22, "Skin");
+            this.bg.addChild(this._skinBtn, 7);
+        }
+        this.refreshSkinInfo();
+    },
+    refreshSkinInfo: function() {
+        this._skinBtn.setVisible(false);
+        this._skinInfo = null;
+        EventDispatcher.shared().removeListenerByDelgate(this, "SkinInfo");
+        EventDispatcher.shared().addListener("SkinInfo", function(cmd, pkg) {
+            if (!pkg.data || String(pkg.data.hero_id) !== String(this._hero.id)) return;
+            EventDispatcher.shared().removeListenerByDelgate(this, "SkinInfo");
+            if (pkgReader.getPkgError(pkg)) return;
+            this._skinInfo = pkg.data;
+            this._skinBtn.setVisible(pkg.data.enabled === true);
+        }, this);
+        Netty.shared().sendPackage("SkinInfo", {hero_id:this._hero.id});
+    },
+    onSkin: function() {
+        if (!this._skinInfo || this._skinInfo.enabled !== true || String(this._skinInfo.hero_id) !== String(this._hero.id)) return;
+        var self = this;
+        this.addChild(new SkinView(this._hero, this._skinInfo, function(info) {
+            if (String(info.hero_id) !== String(self._hero.id)) return;
+            self._skinInfo = info;
+            self._skinBtn.setVisible(info.enabled === true);
+        }), 20);
     },
     updateEquip: function() {
         this.refreshNinjaToolButton();

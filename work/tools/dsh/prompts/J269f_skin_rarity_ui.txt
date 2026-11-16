@@ -1,0 +1,9 @@
+J269f — giao diện skin theo luật MỚI (độ hiếm, chỉ số riêng, sao, Giới hạn/sự kiện) + sửa chữ luật. Clone j269, nhánh task/J269-skin-client. Trước tiên merge server mới: git fetch ../j268 task/J268-skin-server && git merge FETCH_HEAD. Đặc tả: work/tools/reports/T268_skin_design.md mục 2.1 (SkinInfo mỗi ô có bonus, stars, star_max, rarity 1..4, event). Chỉ sửa client. KHÔNG xử lý pixel asset.
+TÁI HIỆN: ảnh work/tools/reports/T269/shots/T269_17_rule.png — chữ luật ghi luật cũ (Hiếm +1%) và NGẮT GIỮA TỪ ("đ á", "Th ủ"), một khối chữ dày; thẻ chưa hiện độ hiếm/sao.
+BƯỚC ĐẦU: tra code bằng codebase-memory (get_file_outline/get_code_snippet SkinView.js + popup luật), không grep.
+1. Thẻ skin: viền/nhãn màu theo độ hiếm (Hiếm xanh lam, Sử thi tím, Huyền thoại cam, Giới hạn đỏ-vàng có hiệu ứng lấp lánh nhẹ + nhãn tên sự kiện), hàng sao 1..3 (sao rỗng cho sao chưa có). Màu dùng tone sẵn của game.
+2. Bảng mô tả khi chọn thẻ: tên skin, độ hiếm, "Hiệu ứng Skin:" liệt kê TỪNG chỉ số của skin đó (đã nhân sao) + dòng "Sao kế tiếp: +x%"; skin chưa có ⇒ cách nhận (source_text/event).
+3. Popup luật: viết lại theo luật mới, chia MỤC có tiêu đề (Skin Mặc định · Skin mở khoá & độ hiếm (bảng ngân sách) · Sao skin · Điểm Sưu Tầm · Trần · Nhận Đá Skin), số từ RuleVars; xuống dòng theo TỪ (không cắt giữa từ — kiểm hàm wrap/label width), cuộn được nếu dài.
+4. Kiểm j269_skin.js thêm: thẻ hiện đúng màu/sao theo reply (bật tạm 1 dòng mẫu enabled trong môi trường test), chọn thẻ ⇒ chỉ số đúng reply; popup luật có đủ mục, không từ nào bị cắt (so chuỗi hiển thị từng dòng: không dòng nào bắt đầu bằng ký tự giữa từ). Chụp ảnh vào work/tools/reports/T269/shots/. es5_check PASS, t181 xanh.
+Không báo cáo dài: 1 dòng STATUS_LOG.md.
+Môi trường: click slot 6, MOCK_PORT=53769, PGDATABASE=ninja_test, schema j269.

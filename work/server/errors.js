@@ -158,6 +158,7 @@ const E = {
   signInAll: () => e(CODE.SIGN_IN_DONE, "Tháng này bạn đã điểm danh đủ cả tháng rồi"),
   activityMissing: () => e(CODE.ACTIVITY_MISSING, "Không tìm thấy hoạt động này"),
   activityOff: () => e(CODE.ACTIVITY_OFF, "Hoạt động này chưa mở"),
+  skinOff: () => e(CODE.ACTIVITY_OFF, "Tính năng Skin chưa mở"),
   activityNotMet: (process, need) => e(CODE.ACTIVITY_NOT_MET,
     "Chưa đủ tiến độ nhận thưởng" + (process !== undefined && need !== undefined ? " (" + process + "/" + need + ")" : "")),
   lotteryMissing: () => e(CODE.LOTTERY_MISSING, "Vòng quay này chưa mở"),

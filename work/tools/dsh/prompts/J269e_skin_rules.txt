@@ -1,0 +1,15 @@
+J269e — nút QUY TẮC cho popup Skin (người dùng 16/11: "có 1 nút quy tắc/hướng dẫn để ae đọc rõ nâng cấp thế nào, đổi sao, thể lệ rõ ràng"). Clone j269, nhánh task/J269-skin-client (đã merge server J268 — lệnh RuleVars có các khoá skin_* ở work/server/rule_vars.js:63+). CHỈ sửa client (+ thêm khoá RuleVars ở server nếu thiếu số). KHÔNG xử lý pixel asset.
+TÁI HIỆN: popup SkinView chưa có nút "?"/Quy tắc — kịch bản j269_skin.js thêm bước bấm nút này phải ĐỎ trước khi làm.
+BƯỚC ĐẦU: codebase-memory search_code tìm cách các màn khác mở luật (RuleView / nút "?" xanh ở màn ninja, RuleText, bài học t181: chữ luật theo cấu hình) — dùng LẠI đúng popup luật có sẵn, không tự dựng khung mới.
+1. Nút "?" (icon có sẵn của game, cùng kiểu nút luật các màn khác) ở góc trên bảng mô tả hoặc cạnh tiêu đề "Trang bị Skin"; không đè thứ khác.
+2. Nội dung luật tiếng Việt, MỌI con số lấy từ RuleVars (skin_*), không viết số cứng; chỉ nói đúng luật trong work/tools/reports/T268_skin_design.md + code server thật (không tự chế). Gợi ý mục:
+   • Skin Mặc định: ninja nào cũng có; nâng cấp 0→{max} bằng Đá Skin; mỗi cấp +{step}% công chính (công vật lý hoặc chakra, cái cao hơn của ninja) và +{step}% HP; bảng giá từng cấp.
+   • Chỉ số skin tính theo SỞ HỮU: có skin là được cộng; "Dùng Skin" chỉ đổi ngoại hình, không đổi chỉ số.
+   • Skin mở khoá (Hiếm/Sử thi/Huyền thoại): chủ đề + % cộng theo độ hiếm; cách nhận theo từng bậc; trùng skin ⇒ đổi ra Đá Skin (số lượng).
+   • Điểm Sưu Tầm + các hạng và % cộng cho mọi ninja.
+   • Trần tổng {cap}% mỗi chỉ số, chí mạng tối đa +{cri}.
+   • Nhận Đá Skin ở đâu (chỉ ghi nguồn ĐANG có thật trong code, vd shop Tranh Bá).
+   Nếu khoá số nào chưa có trong RuleVars ⇒ thêm vào work/server/rule_vars.js (đọc từ tunables) — không gõ số.
+3. Kiểm: j269_skin.js thêm bước bấm "?" ⇒ popup luật mở, có các mục trên, số khớp reply RuleVars, đóng được; chụp ảnh vào work/tools/reports/T269/shots/. es5_check PASS; t181 (chữ luật theo cấu hình) xanh. Đối chứng âm: đổi skin.default_step_pct trong môi trường test ⇒ chữ luật đổi theo.
+Không báo cáo dài: 1 dòng STATUS_LOG.md.
+Môi trường: click slot 6, MOCK_PORT=53769, PGDATABASE=ninja_test, schema j269.

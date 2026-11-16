@@ -162,6 +162,8 @@ var jsFiles = [
     "src/modules/ninjas/HeroItemRender.js",
     "src/modules/ninjas/NinjaMainView.js",
     "src/modules/ninjas/PartnerMain.js",
+    "src/modules/ninjas/SkinView.js",
+    "src/modules/ninjas/SkinRuleView.js",
     "src/modules/ninjas/PartnerConst.js",
     "src/modules/ninjas/PartnerGem.js",
     "src/modules/ninjas/PartnerGemCompound.js",

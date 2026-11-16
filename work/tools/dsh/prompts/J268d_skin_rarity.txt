@@ -1,0 +1,11 @@
+J268d — skin khoá có CHỈ SỐ RIÊNG theo từng skin + độ hiếm, bậc Giới hạn (sự kiện), SAO skin (người dùng 16/11). Clone j268, nhánh task/J268-skin-server. Đặc tả MỚI: work/tools/reports/T268_skin_design.md mục 2.1 + 2.3 (merge master trước: git fetch ../master master && git merge FETCH_HEAD). Chỉ sửa server + test (client do J269 làm).
+TÁI HIỆN: thêm kiểm vào t268_skin.js trước — đỏ: (a) skin Hiếm đang cộng 1% < Skin Mặc định cấp 10 (6%); (b) chưa có trường bonus riêng / sao.
+BƯỚC ĐẦU: tra code bằng codebase-memory (search_code/get_code_snippet skin_store.js, zzz_skin.js, skinBonus), không grep.
+1. hero_skins.json: mỗi dòng có `bonus` {hp,atk,def,mp,mp_def (%), cri,mp_cri (điểm)}, `rarity` 1 Hiếm / 2 Sử thi / 3 Huyền thoại / 4 Giới hạn, `theme`, `event` (chỉ rarity 4: tên sự kiện), `source_text`. "atk" trong bonus = công CHÍNH (cái cao hơn atk/mp ở hero_quality) — giữ quy ước đã có cho skin mặc định. Bỏ cơ chế rarity_pct cũ.
+2. Ngân sách theo độ hiếm ở tunables `skin.budget.{1..4}` = [8,9] [11,12] [14,15] [15,16] (tổng %, điểm chí mạng tính 1 điểm = 1%); test kiểm MỌI dòng nằm trong ngân sách và > tổng mặc định cấp tối đa.
+3. Dòng mẫu (enabled:false vì chưa có ảnh): Susanoo Itachi — 1 Sử thi "Công" + 1 Giới hạn "Halloween" (khác chỉ số nhau). Đặt id không trùng.
+4. Sao: misc.skins[hero].stars[skin_id] 1..3; nhận trùng (hàm cấp skin chung, dùng cho phần thưởng/sự kiện sau này) ⇒ +1 sao; mỗi sao +20% bonus (tunable skin.star_pct, skin.star_max); đã max ⇒ quy Đá Skin theo skin.dup_stone.{1..4} (Giới hạn 600). Rarity 4 KHÔNG mở bằng SkinUnlock (chỉ qua sự kiện) ⇒ lỗi rõ.
+5. Trần: skin.cap_pct 25, skin.cri_cap 5. SkinInfo trả thêm cho từng ô: bonus (đã nhân sao), stars, star_max, rarity, event; tổng bonus ninja.
+6. Hạng/điểm sưu tầm: thêm điểm cho rarity 4 (tunable, gợi ý 80) và mỗi sao thêm điểm (gợi ý 5).
+KIỂM (t268_skin.js, WebSocket + đơn vị): ngân sách; skin khoá > mặc định; 2 skin khác chỉ số khác nhau; sao 1→3 tăng đúng ×1,2/×1,4, trùng lần 4 ⇒ +đá đúng; rarity 4 SkinUnlock bị từ chối; trần 25%; bản ghi cũ (misc.skins thiếu stars) vẫn chạy; đối chứng âm (bỏ nhân sao ⇒ đỏ). Chạy t268 + t267 + t241 + t45v + t239 + audit đã sửa ở J268c: xanh. Không báo cáo dài: 1 dòng STATUS_LOG.md.
+Môi trường: MOCK_PORT=53768, PGDATABASE=ninja_test, schema j268.
