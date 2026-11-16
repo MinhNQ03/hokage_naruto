@@ -338,6 +338,13 @@ var PartnerMain = BaseLayer.extend({
         button.setScale(0.9);
         if(!hasIcon) NumUnit.initLabelYellow(button.width/2, button.height/2, button, 22, LANSTR.ninja_tool_equip || "Equip");
         this.bg.addChild(button, 7);
+        // J277: nút "Hoán đổi" Gem/Equip — xếp THẲNG CỘT bên trái, dưới nút Skin, KHÔNG dời các nút cũ.
+        if (this._swapGearBtn) this._swapGearBtn.removeFromParent(true);
+        var swapBtn = this._swapGearBtn = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.goSwapGearLayer, this);
+        swapBtn.setPosition(10, this.bg.height/2 - 240);
+        swapBtn.setScale(0.9);
+        NumUnit.initLabelYellow(swapBtn.width/2, swapBtn.height/2, swapBtn, 22, "Hoán đổi");
+        this.bg.addChild(swapBtn, 7);
         if (!this._skinBtn) {
             this._skinBtn = this._btn_skin = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.onSkin, this);
             this._skinBtn.setPosition(10, this.bg.height/2 - 160);
@@ -1354,6 +1361,11 @@ var PartnerMain = BaseLayer.extend({
     goGemLayer: function(){
         var gemLayer = new PartnerGem(this._heros, this._index);
         this.addChild(gemLayer, 10);
+    },
+
+    goSwapGearLayer: function(){
+        var swapLayer = new SwapGearView(this._heros, this._index);
+        this.addChild(swapLayer, 10);
     },
 
     goNinjaToolLayer: function(){

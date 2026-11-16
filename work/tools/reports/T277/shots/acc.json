@@ -1,0 +1,32 @@
+{
+  "slot": 8,
+  "server": 3,
+  "user": "click8_1794834820376",
+  "pass": "pw1794834820376",
+  "account_id": 4,
+  "session": "12477620069bd704e10953eeff03c9154e713ff80c8624fa",
+  "character_id": 4,
+  "name": "Thử 8 4",
+  "guide": 999,
+  "level": 120,
+  "gold": 2000000,
+  "stone": 20000,
+  "sp": 60,
+  "vip": 8,
+  "items": [
+    {
+      "kind": "equip",
+      "id": 40101,
+      "count": 2
+    },
+    {
+      "kind": "equip",
+      "id": 40201,
+      "count": 2
+    }
+  ],
+  "arena": null,
+  "mines": null,
+  "mineCap": null,
+  "admin_id": 1
+}

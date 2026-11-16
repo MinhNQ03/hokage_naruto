@@ -170,6 +170,7 @@ var jsFiles = [
     "src/modules/ninjas/PartnerNinjaTool.js",
     "src/modules/ninjas/PartnerNinjaToolUpgrade.js",
     "src/modules/ninjas/PartnerNinjaToolPopup.js",
+    "src/modules/ninjas/SwapGearView.js",
 
     "src/modules/ninjas/PartnerPopup.js",
     "src/modules/ninjas/AttributeView.js",
