@@ -189,13 +189,17 @@ function compare(round) {
   }
 }
 let calls = 0;
+// T269: ca skin của delta_audit bật TẠM cờ toàn server bằng cách vá tunables.get (trả lại ở restore() của
+// delta_audit — hàm này không chạy ở đây) ⇒ cờ còn bật làm SkinInfo của B/C/D đổi ⇒ "rò rỉ" giả. Trả lại sau mỗi ca.
+const TUNE = require(path.join(__dirname, "../server/tunables"));
+const TUNE_GET = TUNE.get;
 for (let round = 1; round <= 2; round++) {
   const order = (a) => (round === 1 ? a : a.slice().reverse());
   for (const c of order(CASES)) {
     on(A, () => {
       rich();
       const ctx = c.setup ? c.setup() : undefined;
-      handlers[c.cmd](typeof c.params === "function" ? c.params(ctx) : c.params);
+      try { handlers[c.cmd](typeof c.params === "function" ? c.params(ctx) : c.params); } finally { TUNE.get = TUNE_GET; }
     });
     calls += 1;
   }
