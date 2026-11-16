@@ -149,13 +149,6 @@ var BagMainLayer = BaseLayer.extend({
     // 背包物品数据
     init_data: function() {
 
-        // 切换页签时先删除之前的
-        if (this._scrollView)
-        {
-            this._scrollView.removeFromParent();
-            this._scrollView = null;
-        }
-
         this._now_all = [];
         if (this._select == BAGCONST.BAG_TAB_ALL)         // 全部
         {
@@ -235,90 +228,249 @@ var BagMainLayer = BaseLayer.extend({
         if (all_bag_height < this._scroll_H)
             all_bag_height = this._scroll_H;
 
-        // 创建滚动条
-        this._scrollView = ccui.ScrollView.create();
-        // 设置滑动方向
-        this._scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
-        // 可视区域大小
-        this._scrollView.setSize(cc.size(this._scroll_W, this._scroll_H));
-        // 总区域大小
-        this._scrollView.setInnerContainerSize(cc.size(this._scroll_W, all_bag_height));
-        this._scrollView.setPosition(cc.p(this._bg.x - this._bg.width / 2 + 30, this._bg.y - this._bg.height / 2 + 30));
-        // 裁切类型(及遮罩)
-        this._scrollView.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
-        // 是否回弹
-        this.addChild(this._scrollView, 2);
-
-        // 显示滚动条上物品
-        for (var i = 0; i < len; i++)
+        // 创建滚动条 + các ô dùng lại: chỉ tạo MỘT lần, các lần sau chỉ đổi dữ liệu và vẽ lại ô đang thấy
+        if (!this._scrollView)
         {
-            var btn = ccui.Button.create();
-            btn.anchorX = btn.anchorY = 0.5;
-            if (this._now_all[i].bag_type == ITEMTYPE_SOUL)  // 魂魄
-            {
-                btn.loadTextures("bag_hun_iconlevel_" + this._now_all[i].config.quality + ".png", "bag_hun_iconlevel_" + this._now_all[i].config.quality + ".png", "", ccui.Widget.PLIST_TEXTURE);
-            }
-            else if (this._now_all[i].bag_type == ITEMTYPE_EQUIP)   // 忍术
-            {
-                btn.loadTextures("equip_" + this._now_all[i].config.img_id + ".jpg", "equip_" + this._now_all[i].config.img_id + ".jpg", "", ccui.Widget.PLIST_TEXTURE);
-            }
-            else if (this._now_all[i].bag_type == ITEMTYPE_ANIMAL)   // 尾兽
-            {
-                btn.loadTextures("item_" + this._now_all[i].config.icon_id + ".jpg", "item_" + this._now_all[i].config.icon_id + ".jpg", "", ccui.Widget.PLIST_TEXTURE);
-            }
-            else if (this._now_all[i].bag_type == ITEMTYPE_EXP || this._now_all[i].bag_type == ITEMTYPE_MOPUP || this._now_all[i].bag_type == ITEMTYPE_SELLMONEY || this._now_all[i].bag_type == ITEMTYPE_TREASURE
-                || this._now_all[i].bag_type == ITEMTYPE_BOX_ALl || this._now_all[i].bag_type == ITEMTYPE_BOX_SINGLE)    // 消耗品
-            {
-                btn.loadTextures("item_" + this._now_all[i].config.icon_id + ".jpg", "item_" + this._now_all[i].config.icon_id + ".jpg", "", ccui.Widget.PLIST_TEXTURE);
-            }
-            else if (this._now_all[i].bag_type == ITEMTYPE_CHIP)   // 碎片
-            {
-                btn.loadTextures("bag_hun_iconlevel_" + this._now_all[i].config.quality + ".png", "bag_hun_iconlevel_" + this._now_all[i].config.quality + ".png", "", ccui.Widget.PLIST_TEXTURE);
-            }
-
-            var index = i % 4;
-            if (index == 0)
-                btn.x = this._scroll_W / 8;
-            else if (index == 1)
-                btn.x = this._scroll_W / 8 * 3;
-            else if (index == 2)
-                btn.x = this._scroll_W / 8 * 5;
-            else
-                btn.x = this._scroll_W / 8 * 7;
-            btn.y = all_bag_height - this._itemH / 2 - (this._itemH + this._gap) * parseInt(i / 4) + this._gap / 2 - 10;
-            btn.tag = i;
-            this._scrollView.addChild(btn);
-
-            if (this._now_all[i].bag_type == ITEMTYPE_SOUL)  // 魂魄
-            {
-                NumUnit.initClippingImage(btn.x, btn.y, "#head_" + this._now_all[i].config.icon_id + ".jpg", "#bag_hun_iconlevel_" + this._now_all[i].config.quality + ".png", UiRes.hun_mask, this._scrollView);
-                NumUnit.initImage(btn.x - btn.width / 2 + 25, btn.y + btn.height / 2 - 20, UiRes.bag_icon_hun, this._scrollView);
-            }
-            else if (this._now_all[i].bag_type == ITEMTYPE_CHIP)   // 碎片
-            {
-                NumUnit.initClippingImage(btn.x, btn.y, "#equip_" + this._now_all[i].config.icon_id + ".jpg", "#bag_hun_iconlevel_" + this._now_all[i].config.quality + ".png", UiRes.hun_mask, this._scrollView);
-                NumUnit.initImage(btn.x - btn.width / 2 + 20, btn.y + btn.height / 2 - 20, UiRes.bag_icon_piece, this._scrollView);
-                var piece = Config.equip[this._now_all[i].config.merge_id];
-                if (this._now_all[i].amount >= piece.forge_amount)
-                {
-                    NumUnit.initImage(btn.x - btn.width / 2 + 15, btn.y - btn.height / 2 + 15, BagRes.bag_icon_greenconfirm, this._scrollView);
-                }
-            }
-            else
-            {
-                NumUnit.initImage(btn.x, btn.y, "#item_frame_" + this._now_all[i].config.quality + ".png", this._scrollView);
-            }
-
-            var num = NumUnit.initLabel(btn.x + btn.width / 2 - 10, btn.y - btn.height / 2 + 15, this._scrollView, 26, this._now_all[i].amount, cc.color.WHITE, null, 0, 0, 1);
-            if (this._now_all[i].amount <= 1)
-            {
-                num.visible = false;
-            }
-
-            btn.addTouchEventListener(this.touchEvent, this);
+            this._scrollView = ccui.ScrollView.create();
+            // 设置滑动方向
+            this._scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+            // 可视区域大小
+            this._scrollView.setSize(cc.size(this._scroll_W, this._scroll_H));
+            // 总区域大小 (giữ đủ chiều cao để thanh cuộn dài ĐÚNG như bản cũ)
+            this._scrollView.setInnerContainerSize(cc.size(this._scroll_W, all_bag_height));
+            this._scrollView.setPosition(cc.p(this._bg.x - this._bg.width / 2 + 30, this._bg.y - this._bg.height / 2 + 30));
+            // 裁切类型(及遮罩)
+            this._scrollView.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
+            // 是否回弹
+            this.addChild(this._scrollView, 2);
+            this._cells = [];
+            this._cellUsed = 0;
+            this._renderKey = "";
+            // 每帧 kiểm tra vùng nhìn — chỉ vẽ lại khi vùng thấy / dữ liệu đổi
+            this.schedule(this.onCellTick, 0);
         }
+        else
+        {
+            this._scrollView.setInnerContainerSize(cc.size(this._scroll_W, all_bag_height));
+            this._scrollView.jumpToTop();
+            this._renderKey = "";
+        }
+
+        this._bag_height = all_bag_height;
+        this.refreshCells(true);
     },
 
+    // 每帧 gọi — refreshCells tự so vùng thấy nên gần như không tốn gì
+    onCellTick: function() {
+        this.refreshCells(false);
+    },
+
+    // Tính dòng đầu/cuối đang thấy (cộng 1 dòng đệm mỗi phía) rồi vẽ lại nếu vùng thấy đổi
+    refreshCells: function(force) {
+        if (!this._scrollView || !this._cells || !this._now_all)
+            return;
+        var len = this._now_all.length;
+        var allH = this._bag_height;
+        if (len <= 0 || !allH)
+            return;
+        var rowH = this._itemH + this._gap;
+        var rows = Math.ceil(len / 4);
+        // đáy khung nhìn quy về toạ độ innerContainer (đúng dù ScrollView nằm ở đâu)
+        var inner = this._scrollView.getInnerContainer();
+        var p = inner.convertToNodeSpace(this._scrollView.convertToWorldSpace(cc.p(0, 0)));
+        var base = allH - this._itemH / 2 + this._gap / 2 - 10;
+        var top = p.y + this._scroll_H;
+        var first = Math.floor((base - this._itemH / 2 - top) / rowH) - 1;
+        var last = Math.ceil((base + this._itemH / 2 - p.y) / rowH) + 1;
+        if (first < 0)
+            first = 0;
+        if (last > rows - 1)
+            last = rows - 1;
+        var key = first + "|" + last + "|" + len + "|" + allH + "|" + this._select;
+        if (!force && key == this._renderKey)
+            return;
+        this._renderKey = key;
+        this.showCells(first, last);
+    },
+
+    // Chỉ dựng các ô trong [firstRow, lastRow]; ô thừa ẩn đi nhưng giữ lại để dùng lại
+    showCells: function(firstRow, lastRow) {
+        var len = this._now_all.length;
+        var used = 0;
+        for (var r = firstRow; r <= lastRow; r++)
+        {
+            for (var c = 0; c < 4; c++)
+            {
+                var idx = r * 4 + c;
+                if (idx >= len)
+                    break;
+                this.fillCell(this.cellAt(used), idx);
+                used++;
+            }
+        }
+        for (var i = used; i < this._cellUsed; i++)
+            this._cells[i].root.setVisible(false);
+        this._cellUsed = used;
+    },
+
+    // Lấy ô thứ i, chưa có thì tạo mới
+    cellAt: function(i) {
+        var cell = this._cells[i];
+        if (!cell)
+        {
+            cell = this.createCell();
+            this._cells[i] = cell;
+        }
+        cell.root.setVisible(true);
+        return cell;
+    },
+
+    // Tạo 1 ô dùng lại: node gốc + nút + ảnh cắt + khung + huy hiệu + nhãn số lượng
+    // Thứ tự thêm node giữ ĐÚNG như bản cũ để hình không đổi
+    createCell: function() {
+        var root = cc.Node.create();
+        this._scrollView.addChild(root);
+
+        var btn = ccui.Button.create();
+        btn.anchorX = btn.anchorY = 0.5;
+        btn.x = 0;
+        btn.y = 0;
+        btn.addTouchEventListener(this.touchEvent, this);
+        root.addChild(btn);
+
+        var clip = NumUnit.initClippingImage(0, 0, "#head_1001.jpg", "#bag_hun_iconlevel_1.png", UiRes.hun_mask, root, 0);
+        var clipper = clip.children[0];
+        var frame = NumUnit.initImage(0, 0, "#item_frame_1.png", root);
+        var badge = NumUnit.initImage(0, 0, UiRes.bag_icon_hun, root);
+        var green = NumUnit.initImage(0, 0, BagRes.bag_icon_greenconfirm, root);
+        var num = NumUnit.initLabel(0, 0, root, 26, 0, cc.color.WHITE, null, 0, 0, 1);
+
+        return {
+            root: root, btn: btn, clip: clip, clipper: clipper,
+            clipBottom: clipper.children[0], clipTop: clip.children[1] || null,
+            frame: frame, badge: badge, green: green, label: num,
+            badgeTex: UiRes.bag_icon_hun, frameTex: "#item_frame_1.png", amount: null
+        };
+    },
+
+    // Đổi ảnh cắt + khung, tính lại vị trí y như NumUnit.initClippingImage
+    setCellClip: function(cell, textureBottom, textureTop) {
+        cell.clipBottom.setTexture(textureBottom);
+        var wid = cell.clipBottom.width;
+        var hei = cell.clipBottom.height;
+        if (textureTop && cell.clipTop)
+        {
+            cell.clipTop.setTexture(textureTop);
+            if (cell.clipTop.width > wid)
+                wid = cell.clipTop.width;
+            if (cell.clipTop.height > hei)
+                hei = cell.clipTop.height;
+        }
+        cell.clip.width = wid;
+        cell.clip.height = hei;
+        cell.clipper.x = wid / 2;
+        cell.clipper.y = hei / 2;
+        if (textureTop && cell.clipTop)
+            cell.clipTop.setPosition(wid / 2, hei / 2);
+        cell.clipBottom.setPosition(cell.clipper.width / 2, cell.clipper.width / 2);
+    },
+
+    // Vẽ vật phẩm thứ idx vào 1 ô (dùng lại node)
+    fillCell: function(cell, idx) {
+        var it = this._now_all[idx];
+        var btn = cell.btn;
+        btn.tag = idx;
+
+        // Vị trí: 4 ô 1 dòng — giữ nguyên công thức bản cũ
+        var index = idx % 4;
+        var px = 0;
+        if (index == 0)
+            px = this._scroll_W / 8;
+        else if (index == 1)
+            px = this._scroll_W / 8 * 3;
+        else if (index == 2)
+            px = this._scroll_W / 8 * 5;
+        else
+            px = this._scroll_W / 8 * 7;
+        var py = this._bag_height - this._itemH / 2 - (this._itemH + this._gap) * parseInt(idx / 4) + this._gap / 2 - 10;
+        cell.root.setPosition(px, py);
+        btn.x = 0;
+        btn.y = 0;
+
+        var type = it.bag_type;
+        var known = true;
+        if (type == ITEMTYPE_SOUL || type == ITEMTYPE_CHIP)  // 魂魄 / 碎片
+            btn.loadTextures("bag_hun_iconlevel_" + it.config.quality + ".png", "bag_hun_iconlevel_" + it.config.quality + ".png", "", ccui.Widget.PLIST_TEXTURE);
+        else if (type == ITEMTYPE_EQUIP)   // 忍术
+            btn.loadTextures("equip_" + it.config.img_id + ".jpg", "equip_" + it.config.img_id + ".jpg", "", ccui.Widget.PLIST_TEXTURE);
+        else if (type == ITEMTYPE_ANIMAL || type == ITEMTYPE_EXP || type == ITEMTYPE_MOPUP || type == ITEMTYPE_SELLMONEY
+            || type == ITEMTYPE_TREASURE || type == ITEMTYPE_BOX_ALl || type == ITEMTYPE_BOX_SINGLE)   // 尾兽 / 消耗品
+            btn.loadTextures("item_" + it.config.icon_id + ".jpg", "item_" + it.config.icon_id + ".jpg", "", ccui.Widget.PLIST_TEXTURE);
+        else
+            known = false;   // loại lạ: bản cũ không nạp ảnh cho nút (nút rỗng, không bấm được)
+
+        btn.setVisible(known);
+        var bw = known ? btn.width : 0;
+        var bh = known ? btn.height : 0;
+
+        if (type == ITEMTYPE_SOUL)  // 魂魄
+        {
+            cell.clip.setVisible(true);
+            cell.frame.setVisible(false);
+            cell.green.setVisible(false);
+            cell.badge.setVisible(true);
+            this.setCellClip(cell, "#head_" + it.config.icon_id + ".jpg", "#bag_hun_iconlevel_" + it.config.quality + ".png");
+            if (cell.badgeTex != UiRes.bag_icon_hun)
+            {
+                cell.badge.setTexture(UiRes.bag_icon_hun);
+                cell.badgeTex = UiRes.bag_icon_hun;
+            }
+            cell.badge.setPosition(-bw / 2 + 25, bh / 2 - 20);
+        }
+        else if (type == ITEMTYPE_CHIP)   // 碎片
+        {
+            cell.clip.setVisible(true);
+            cell.frame.setVisible(false);
+            cell.badge.setVisible(true);
+            this.setCellClip(cell, "#equip_" + it.config.icon_id + ".jpg", "#bag_hun_iconlevel_" + it.config.quality + ".png");
+            if (cell.badgeTex != UiRes.bag_icon_piece)
+            {
+                cell.badge.setTexture(UiRes.bag_icon_piece);
+                cell.badgeTex = UiRes.bag_icon_piece;
+            }
+            cell.badge.setPosition(-bw / 2 + 20, bh / 2 - 20);
+            var piece = Config.equip[it.config.merge_id];
+            if (piece && it.amount >= piece.forge_amount)
+            {
+                cell.green.setVisible(true);
+                cell.green.setPosition(-bw / 2 + 15, -bh / 2 + 15);
+            }
+            else
+                cell.green.setVisible(false);
+        }
+        else
+        {
+            cell.clip.setVisible(false);
+            cell.badge.setVisible(false);
+            cell.green.setVisible(false);
+            cell.frame.setVisible(true);
+            var ftex = "#item_frame_" + it.config.quality + ".png";
+            if (cell.frameTex != ftex)
+            {
+                cell.frame.setTexture(ftex);
+                cell.frameTex = ftex;
+            }
+        }
+
+        var num = cell.label;
+        if (cell.amount !== it.amount)
+        {
+            num.setString("" + it.amount);
+            cell.amount = it.amount;
+        }
+        num.setPosition(bw / 2 - 10, -bh / 2 + 15);
+        num.visible = it.amount > 1;
+    },
     // 选择页签
     onTableSelect: function(btn) {
         if (this._select == btn.tag)
