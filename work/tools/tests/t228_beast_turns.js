@@ -1,7 +1,9 @@
 // J228 — beast chapter turns, through the same WebSocket client as the game tools.
-// Run: MOCK_PORT=62900 PGDATABASE=ninja_test node work/tools/tests/t228_beast_turns.js
+// Run: PGDATABASE=ninja_test MOCK_PORT=53768 node work/tools/tests/t228_beast_turns.js
 // --base-only runs the assertions against pinned 9d6cdf23 and MUST exit 1 (negative control).
-// Only child mocks are started/stopped; each run owns a PORTS.schema and a *_test database.
+// Only child mocks are started/stopped; each run owns a PORTS.schema and a *_test database, and builds
+// its own mock on PORTS.mockPort(228) — MOCK_PORT belongs to the regress mock, so using it here clashed
+// (EADDRINUSE) whenever the whole regress ran.
 // Sources: TrainChooseView.js:54-69,95-99,180,220-227 (family count, multiplier, VIP 11 CD bypass);
 // ConfigData.chapter difficult=8 (5505..5509, seven levels, 2/day and 600s).
 // UNCONFIRMED RULE: losing consumes a turn and starts CD. Preserve current server behavior;
@@ -23,7 +25,7 @@ const CONFIG = require("../../decoded/res_vn/res/ConfigData.json");
 const REPO = path.resolve(__dirname, "../../..");
 const SERVER = path.join(REPO, "work/server");
 const BASE = "9d6cdf23";
-const PORT = Number(process.env.MOCK_PORT || 62900);
+const PORT = PORTS.mockPort(228, "T228_MOCK_PORT");
 const DB = PORTS.testDatabase();
 const FAMILIES = [5505, 5506, 5507, 5508, 5509];
 const START = Math.floor(Date.parse("2030-01-06T05:00:00Z") / 1000); // Sunday noon VN, all families open.

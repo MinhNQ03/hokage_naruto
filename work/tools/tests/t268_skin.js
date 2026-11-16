@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// T268 design §§2,4,5. Run MOCK_PORT=53768 PGDATABASE=ninja_test node ...
+// T268 design §§2,4,5. Run PGDATABASE=ninja_test MOCK_PORT=53768 node work/tools/tests/t268_skin.js
+// Mock riêng của test nằm ở PORTS.mockPort(268), không phải MOCK_PORT (cổng của mock regress).
 const assert = require('assert');
 const path = require('path');
 const fs = require('fs');
@@ -8,10 +9,12 @@ const Module = require('module');
 const http = require('http');
 const {execFileSync, spawn} = require('child_process');
 const ROOT = path.resolve(__dirname, '../../server');
-const PORT = Number(process.env.MOCK_PORT || 53768);
-// Luật port_audit: cổng phải suy ra từ MOCK_PORT của job, không bao giờ chạy trên cổng mặc định.
-if (!process.env.MOCK_PORT) { console.log('FAIL t268: đặt MOCK_PORT riêng của job (cổng mặc định là server người dùng)'); process.exit(1); }
 const PORTS = require('../ports');
+// Luật port_audit: cổng phải suy ra từ MOCK_PORT của job, không bao giờ chạy trên cổng mặc định. Mock
+// riêng của t268 PHẢI khác cổng regress đang dựng (MOCK_PORT) — trước đây dùng thẳng MOCK_PORT nên chạy
+// trong regress là EADDRINUSE.
+if (!process.env.MOCK_PORT) { console.log('FAIL t268: đặt MOCK_PORT riêng của job (cổng mặc định là server người dùng)'); process.exit(1); }
+const PORT = PORTS.mockPort(268, 'T268_MOCK_PORT');
 const WSC = require('../ws_client');
 const S = require(ROOT + '/state');
 const T = require(ROOT + '/tunables');
