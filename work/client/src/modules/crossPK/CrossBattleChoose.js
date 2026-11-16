@@ -31,9 +31,15 @@ var CrossBattleChoose = BaseLayer.extend({
         board.setScale(Math.min(WINSIZE.width / this.BOARD_W, WINSIZE.height / this.BOARD_H) * 0.98);
         this.addChild(board);
 
-        // Khung bảng = khung 01 phóng đều (atlas cc_01_khung_lon 985×505): 2 trụ hai bên (đèn lồng / phi tiêu + tua)
-        // cao suốt khung như bố cục. Đặt ở x 15..1000, y 55..560 (toạ độ bố cục).
-        this.deco("cc_01_khung_lon.png", 507, 307, 1, 0);
+        // Khung bảng 01 kéo 9 lát (giữ góc, nét) nằm GIỮA 2 trụ: x 75..975, y 80..555 (toạ độ bố cục).
+        var panel = cc.Scale9Sprite.createWithSpriteFrameName("cc_01_khung_bang_thong_bao.png", cc.rect(70, 46, 178, 60));
+        panel.setPreferredSize(cc.size(900, 475));
+        panel.setPosition(525, this.BOARD_H - 318);
+        this._board.addChild(panel, 0);
+        // Trụ trái 19 (cuộn giấy + đèn lồng + tua, cao suốt khung) và phụ kiện phải 11 (phi tiêu + tua) như bố cục.
+        this.deco("cc_19_cot_tru_ben_trai.png", 57, 307, 1, 1);
+        this.deco("cc_11_phu_kien_doc_ben_phai.png", 972, 235, 1, 1);
+        this.deco("cc_04e_cum_may_trang_tri.png", 968, 445, -1, 4);
         // Viền sóng dưới thu đúng bề ngang lòng khung ⇒ con sóng cuối không thò ra ngoài.
         this.deco("cc_18_vien_trang_tri_day.png", 510, 528, 1, 3).setScaleX(900 / 974);
         this.deco("cc_04b_may_co_nhanh_la.png", 738, 82, 1, 4);

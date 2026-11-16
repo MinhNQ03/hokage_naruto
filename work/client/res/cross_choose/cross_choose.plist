@@ -4,10 +4,23 @@
 <dict>
 	<key>frames</key>
 	<dict>
+		<key>cc_01_khung_bang_thong_bao.png</key>
+		<dict>
+			<key>frame</key>
+			<string>{{131,517},{318,156}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{318,156}}</string>
+			<key>sourceSize</key>
+			<string>{318,156}</string>
+		</dict>
 		<key>cc_02_logo_tieu_de_chuong.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{0,765},{339,124}}</string>
+			<string>{{451,517},{339,124}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -20,7 +33,7 @@
 		<key>cc_03_nut_dong.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{341,765},{114,116}}</string>
+			<string>{{792,517},{114,116}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -33,7 +46,7 @@
 		<key>cc_04a_hoa_canh_trang_tri.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{128,983},{112,67}}</string>
+			<string>{{128,842},{112,67}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -46,7 +59,7 @@
 		<key>cc_04b_may_co_nhanh_la.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{532,983},{116,52}}</string>
+			<string>{{532,842},{116,52}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -59,7 +72,7 @@
 		<key>cc_04c_canh_hoa_bay_1.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{650,983},{44,30}}</string>
+			<string>{{650,842},{44,30}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -72,7 +85,7 @@
 		<key>cc_04d_canh_hoa_bay_2.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{696,983},{35,28}}</string>
+			<string>{{696,842},{35,28}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -85,7 +98,7 @@
 		<key>cc_04e_cum_may_trang_tri.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{383,983},{147,56}}</string>
+			<string>{{383,842},{147,56}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -98,7 +111,7 @@
 		<key>cc_05_khung_the_trong.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{766,507},{129,231}}</string>
+			<string>{{0,517},{129,231}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -111,7 +124,7 @@
 		<key>cc_06_the_1v1.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{477,507},{143,235}}</string>
+			<string>{{642,0},{143,235}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -124,7 +137,7 @@
 		<key>cc_07_the_3v3.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{622,507},{142,235}}</string>
+			<string>{{787,0},{142,235}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -137,7 +150,7 @@
 		<key>cc_08_the_5v5.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{160,507},{157,254}}</string>
+			<string>{{325,0},{157,254}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -150,7 +163,7 @@
 		<key>cc_09_the_7v7.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{0,507},{158,256}}</string>
+			<string>{{86,0},{158,256}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -163,7 +176,7 @@
 		<key>cc_10_the_boss.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{319,507},{156,252}}</string>
+			<string>{{484,0},{156,252}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -173,10 +186,23 @@
 			<key>sourceSize</key>
 			<string>{156,252}</string>
 		</dict>
+		<key>cc_11_phu_kien_doc_ben_phai.png</key>
+		<dict>
+			<key>frame</key>
+			<string>{{246,0},{77,255}}</string>
+			<key>offset</key>
+			<string>{0,0}</string>
+			<key>rotated</key>
+			<false/>
+			<key>sourceColorRect</key>
+			<string>{{0,0},{77,255}}</string>
+			<key>sourceSize</key>
+			<string>{77,255}</string>
+		</dict>
 		<key>cc_12_nut_chuyen_den.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{242,983},{139,63}}</string>
+			<string>{{242,842},{139,63}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -189,7 +215,7 @@
 		<key>cc_17_logo_boss.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{0,983},{126,71}}</string>
+			<string>{{0,842},{126,71}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -202,7 +228,7 @@
 		<key>cc_18_vien_trang_tri_day.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{0,891},{974,90}}</string>
+			<string>{{0,750},{974,90}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
@@ -212,18 +238,18 @@
 			<key>sourceSize</key>
 			<string>{974,90}</string>
 		</dict>
-		<key>cc_01_khung_lon.png</key>
+		<key>cc_19_cot_tru_ben_trai.png</key>
 		<dict>
 			<key>frame</key>
-			<string>{{0,0},{985,505}}</string>
+			<string>{{0,0},{84,515}}</string>
 			<key>offset</key>
 			<string>{0,0}</string>
 			<key>rotated</key>
 			<false/>
 			<key>sourceColorRect</key>
-			<string>{{0,0},{985,505}}</string>
+			<string>{{0,0},{84,515}}</string>
 			<key>sourceSize</key>
-			<string>{985,505}</string>
+			<string>{84,515}</string>
 		</dict>
 	</dict>
 	<key>metadata</key>
@@ -233,7 +259,7 @@
 		<key>realTextureFileName</key>
 		<string>cross_choose.png</string>
 		<key>size</key>
-		<string>{1024,2048}</string>
+		<string>{1024,1024}</string>
 		<key>textureFileName</key>
 		<string>cross_choose.png</string>
 	</dict>
