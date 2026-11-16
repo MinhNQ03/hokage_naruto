@@ -1,0 +1,9 @@
+J269g — sửa lỗi HIỂN THỊ (Claude review ảnh thật). Clone j269, nhánh task/J269-skin-client (đã merge server J268d). Chỉ sửa client. KHÔNG xử lý pixel asset.
+TÁI HIỆN (ảnh work/tools/reports/T269/shots/): T269_22_rule_sections.png — popup "Quy tắc Skin" phần thân TRỐNG (chỉ có tiêu đề), dù kịch bản báo PASS vì chỉ kiểm chuỗi; T269_21_rarity_event.png — bảng mô tả chữ cỡ ~10px không đọc được, tên skin tràn 2 dòng đè dòng dưới, tên trên thẻ đè viền.
+BƯỚC ĐẦU: codebase-memory get_code_snippet SkinView.js (popup luật + bảng mô tả) và popup luật gốc của game đang dùng.
+1. Popup luật: chữ phải HIỆN (kiểm clipping ScrollView/ClippingNode, màu chữ, zOrder, kích thước container, setInnerContainerSize, anchor). Cỡ chữ ≥ 20, tiêu đề mục màu cam đậm, thân màu kem/sáng trên nền tối, cuộn được tới mục cuối.
+2. Bảng mô tả: tên skin 1 dòng (co chữ/rút gọn nếu dài, không đè); dòng độ hiếm/sao/cấp/đá cỡ ≥ 16; "Hiệu ứng Skin:" ≥ 20; mỗi chỉ số 1 dòng ≥ 18 căn giữa; không chữ nào chồng nhau hay tràn mép giấy.
+3. Thẻ: tên skin trong thẻ không đè viền (co chữ, tối đa 2 dòng trong vùng an toàn), nhãn độ hiếm rõ (≥ 16), viền màu độ hiếm thấy rõ.
+4. KIỂM THẬT SỰ NHÌN THẤY (sửa j269_skin.js): với popup luật và bảng mô tả, ngoài so chuỗi phải kiểm mỗi label hiển thị: visible cả chuỗi cha, opacity > 0, nằm TRONG vùng cắt của ScrollView, bounding box trong màn hình, fontSize ≥ ngưỡng; và chụp ảnh rồi đo vùng thân popup luật có độ lệch điểm ảnh (stddev) > ngưỡng (không phải nền trơn). Đối chứng âm: ẩn container chữ ⇒ kiểm phải ĐỎ. Kiểm 2 label bất kỳ không chồng nhau trong bảng mô tả.
+5. Chụp lại T269_21/22 + tự nhìn bằng mắt trước khi commit. es5_check PASS, t181 xanh. 1 dòng STATUS_LOG.md, không báo cáo dài.
+Môi trường: click slot 6, MOCK_PORT=53769, PGDATABASE=ninja_test, schema j269.
