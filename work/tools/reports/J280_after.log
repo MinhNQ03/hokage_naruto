@@ -1,0 +1,35 @@
+tài khoản: click9_1794838403366 ảnh: /home/minhnq03/Downloads/ninja-worktrees/j280/work/tools/reports/J280/shots/after
+PASS  nạp lại trang lấy JS mới — về màn làng
+PASS  vào làng
+PASS  cài hook đo trong trang — {"ok":true}
+PASS  đọc được toạ độ nút Túi
+PASS  menu phụ đã mở — true
+PASS  mở được túi (có ô) — items=419
+MỞ TÚI: click→init xong 98 ms | click→khung hình 111.4 ms | init_data 8.9 ms | items 419 | node con scrollView 281 (con trực tiếp 28) | wall 1842 ms
+ĐỔI TAB: 1=1.5ms 2=0.9ms 3=0.3ms 4=0.6ms 5=1.2ms | TB 0.9 ms
+PASS  bấm được 6 nhãn tab — [{"tab":"Hồn","ok":true},{"tab":"Thuật","ok":true},{"tab":"Vĩ Thú","ok":true},{"tab":"Tiêu hao","ok":true},{"tab":"Mảnh","ok":true}]
+KÉO: {"frames":46,"ms":2474,"fps":18.6}
+PASS  ô ĐẦU → popup đúng tên (Thể-Hưu Môn (Mảnh)) — ["Tiệm Boruto","LV90","Đấu Trường LSV","LV70","Thư","Học Viện Ninja"]
+PASS  ô GIỮA → popup đúng tên (Mangekyou Sharingan (Mảnh)) — ["Tiệm Boruto","LV90","Đấu Trường LSV","LV70","Thư","Học Viện Ninja"]
+PASS  ô CUỐI → popup đúng tên (SR.Mugen Tsukuyomi (mảnh)) — ["Tiệm Boruto","LV90","Đấu Trường LSV","LV70","Thư","Học Viện Ninja"]
+PASS  amount > 1 → hiện đúng số (3) — {"text":"3","visible":true,"dist":72}
+
+PASS  kịch bản J280 túi đồ after: 11 kiểm tra đạt, 0 lỗi, 41 s
+{
+ "tag": "after",
+ "openMs": 98,
+ "frameMs": 111.4,
+ "initMs": 8.9,
+ "items": 419,
+ "nodes": 281,
+ "cells": 28,
+ "tabAvgMs": 0.9,
+ "tabMs": [
+  1.5,
+  0.9,
+  0.3,
+  0.6,
+  1.2
+ ],
+ "fps": 18.6
+}
