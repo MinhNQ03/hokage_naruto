@@ -111,7 +111,12 @@ var SkinView = BaseLayer.extend({
             self.renderInfo();
         });
     },
-    slot: function(index) { return index ? (this._info.slots || [])[index-1] : null; },
+    // `info.slots` có cả bản ghi skin_id 0 (mặc định) — bỏ ra để thẻ 1 không trùng thẻ mặc định.
+    slot: function(index) { return index ? this.skinSlots()[index-1] : null; },
+    skinSlots: function() {
+        if (!this._skinSlots) this._skinSlots = (this._info.slots || []).filter(function(s) { return Number(s.skin_id) !== 0; });
+        return this._skinSlots;
+    },
     isOwned: function(slot) {
         if (!slot) return false;
         if (slot.owned === true || slot.owned === 1) return true;
@@ -146,12 +151,15 @@ var SkinView = BaseLayer.extend({
         if (collect.rank_bonus) lines.push("Thưởng hạng: " + (typeof collect.rank_bonus === "object" ? this.bonusText(collect.rank_bonus) : "+" + collect.rank_bonus + "%"));
         lines.push("Tổng: " + this.bonusText(info.bonus));
         this._description.setString(lines.join("\n"));
-        this._wearBtn.setEnabled(!this._busy && info.enabled === true && owned && String(info.wear) !== String(selectedId));
+        // Dùng Skin luôn bấm được khi đã sở hữu (mặc định luôn sở hữu) — bấm lại vẫn gọi SkinWear thật;
+        // nhãn "Đang dùng" mới là chỗ báo skin đang mặc.
+        this._wearBtn.setEnabled(!this._busy && info.enabled === true && owned);
         this._wearBtn.setOpacity(this._wearBtn.isEnabled() ? 255 : 150);
         // Vùng "Cấp skin mặc định + Nâng cấp" là khu cố định của bảng giấy (đề J269 mục 2), không ẩn theo thẻ.
         this._upgradeBtn.setVisible(true);
         this._upgradeBtn.setEnabled(!this._busy && info.enabled === true && info.default_lv < info.default_max && info.next_cost != null && Number(info.stone) >= Number(info.next_cost));
         this._cardContent.removeAllChildren(true);
+        this._badge = null; this._badgeSkinId = null;
         for (var i=0;i<5;i++) {
             var cardSlot = this.slot(i), x = i ? [0,349,555,762,962][i] : 132;
             var cardOwned = !i || this.isOwned(cardSlot);
@@ -161,7 +169,7 @@ var SkinView = BaseLayer.extend({
             var label = this.text(x-90, i ? 827 : 615,180,22,i ? cardSlot ? cardSlot.name : "Sắp ra mắt" : "Skin mặc định",this._cardContent);
             label.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
             var id = i ? cardSlot && cardSlot.skin_id : 0;
-            if (id != null && String(info.wear) === String(id)) this.art("24_active_status_badge.png",x-81,850,163,44,this._cardContent);
+            if (id != null && String(info.wear) === String(id)) { this._badge = this.art("24_active_status_badge.png",x-81,850,163,44,this._cardContent); this._badgeSkinId = id; }
         }
         if (this._selectedPreview) { this._selectedPreview.removeFromParent(true); this._selectedPreview = null; }
         var frame = slot && slot.preview ? String(slot.preview).replace(/^#/,"") : "";

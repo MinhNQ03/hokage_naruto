@@ -16,7 +16,7 @@ function hasMember(m, name) {
   return (m.found || []).some((x) => x.name === name);
 }
 // Trạng thái SkinView đang mở: hình động (skeleton idle), banner tiêu đề, ninja đang mở.
-const VIEW_STATE = `(function(){
+const VIEW_STATE = `(function(){ try {
   var s = cc.director.getRunningScene(), v = null;
   for (var i = 0; i < s.children.length; i++) {
     var n = s.children[i];
@@ -24,10 +24,12 @@ const VIEW_STATE = `(function(){
     else for (var j = 0; j < (n.children || []).length; j++) if (n.children[j] instanceof SkinView) v = n.children[j];
   }
   if (!v) return null;
-  return {hero: v._hero && v._hero.id, anims: (v._animations || []).length,
+  var badgeX = v._badge ? Math.round(v._badge.getPositionX()) : null;
+  return {hero: v._hero && v._hero.id, anims: (v._animations || []).length, badge: v._badgeSkinId, badgeX: badgeX,
     preview: !!v._previewIdle, banner: !!cc.spriteFrameCache.getSpriteFrame('02_title_banner.png'),
     heroName: v._hero && v._hero.config && v._hero.config.name,
     wear: v._info && v._info.wear, lv: v._info && v._info.default_lv, stone: v._info && v._info.stone};
+  } catch (e) { return {error: String(e)}; }
 })()`;
 async function viewState(c) {
   return lib.nav(c).ev(VIEW_STATE);
@@ -72,6 +74,22 @@ async function dropPartnerMain(c) {
   const skinBtn = await lib.waitFor(async () => hasMember(await act.members(c), '_btn_skin'), 'nút Skin', 10000);
   await lib.shot(c, path.join(shots, 'T269_00_before_skin.png'));
   result.check('nút Skin hiện dưới Trang bị (SkinInfo enabled)', !!skinBtn);
+  if (skinBtn) {
+    // Hình học: nút phải nằm DƯỚI nút Trang bị/ninja tool, không đè nút nào khác (bài học T204).
+    const geo = await lib.nav(c).ev(`(function(){var s=cc.director.getRunningScene(),pm=null;
+      for(var i=0;i<s.children.length;i++)if(s.children[i] instanceof PartnerMain)pm=s.children[i];
+      if(!pm||!pm._skinBtn||!pm._ninjaToolBtn)return null;
+      function r(n){var z=n.getContentSize(),c=n.convertToWorldSpace(cc.p(z.width/2,z.height/2));
+        return {x:Math.round(c.x),y:Math.round(c.y),w:Math.round(z.width),h:Math.round(z.height)};}
+      return {skin:r(pm._skinBtn),tool:r(pm._ninjaToolBtn)};})()`);
+    result.check('nút Skin nằm dưới nút Trang bị (cùng cột, thấp hơn)',
+      !!geo && geo.skin.y < geo.tool.y && Math.abs(geo.skin.x - geo.tool.x) < 40, JSON.stringify(geo));
+    const listed = (await act.members(c)).found || [];
+    const sk = listed.filter((x) => x.name === '_btn_skin')[0];
+    const clash = sk ? listed.filter((x) => x !== sk && Math.abs(x.x - sk.x) < (x.w + sk.w) / 2 &&
+      Math.abs(x.y - sk.y) < (x.h + sk.h) / 2).map((x) => x.name) : [];
+    result.check('nút Skin không đè nút nào đang hiện', !!sk && clash.length === 0, clash.join(','));
+  }
   if (!skinBtn) {
     const st = await lib.nav(c).ev('(function(){var s=cc.director.getRunningScene(),pm=null;for(var i=0;i<s.children.length;i++)if(s.children[i] instanceof PartnerMain)pm=s.children[i];if(!pm)return "NO_PM";return {hero:pm._hero&&pm._hero.id,btn:!!pm._skinBtn,vis:pm._skinBtn?pm._skinBtn.isVisible():null,info:pm._skinInfo?{e:pm._skinInfo.enabled,slots:(pm._skinInfo.slots||[]).length}:null};})()');
     console.log('DEBUG state=' + JSON.stringify(st));
@@ -107,9 +125,13 @@ async function dropPartnerMain(c) {
 
   // ---- Dùng Skin: nhãn "Đang dùng" phải có trên thẻ đang dùng ----
   const clickedDefault = await act.clickMember(c, '_btn_skin0', {wait: 400});
+  const vBefore = await viewState(c);
   const wear = await act.clickMember(c, '_btn_skinWear', {wait: 1200});
   await lib.shot(c, path.join(shots, 'T269_13_wear.png'));
   result.check('nút Dùng Skin bấm được (skin mặc định)', clickedDefault.ok && wear.ok, wear.why || '');
+  const vw = await viewState(c);
+  result.check('nhãn "Đang dùng" nằm trên đúng thẻ đang dùng (ô 1)',
+    !!vw && String(vw.badge) === '0' && vw.badgeX < 200, 'before=' + JSON.stringify(vBefore) + ' after=' + JSON.stringify(vw));
   await act.clickMember(c, '_btn_skinClose', {wait: 900});
   const closed = !(await viewState(c));
   await lib.shot(c, path.join(shots, 'T269_14_closed.png'));
@@ -131,6 +153,10 @@ async function dropPartnerMain(c) {
     await act.clickMember(c, '_btn_skinClose', {wait: 600});
   }
 
+  const reps = (await lib.repliesTake(c)) || [];
+  const counts = {};
+  for (const r of reps) counts[r.cmd] = (counts[r.cmd] || 0) + 1;
+  console.log('reply counts=' + JSON.stringify(counts));
   const probs = await common.problems(c);
   result.check('không lỗi JS/listener', probs.length === 0, probs.slice(0, 3).join(' | '));
   return finish(result);
