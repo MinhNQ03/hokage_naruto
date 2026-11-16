@@ -1,0 +1,25 @@
+J279d — CÂN BẰNG "Huyết Nguyệt Thảo Phạt" (boss đội, server J279a đã gộp master) trên ĐỘI HÌNH NGƯỜI CHƠI THẬT. Clone j279d, nhánh task/J279d-coboss-balance. KHÔNG deploy, KHÔNG sửa client, KHÔNG sửa logic coboss.js ngoài số mặc định (tunables.js) và hàm chọn boss nếu cần (ghi lý do). Không báo cáo dài: 1 dòng STATUS_LOG.md + bảng số trong work/tools/sim/real_coboss.json.
+MẪU BẮT CHƯỚC (đọc trước, đúng hàm): work/tools/sim/real_gboss.js (J202: đo boss guild bằng 10 người thật của ninja_test.realcopy, ẩn danh P1..P10, KHÔNG SELECT name, KHÔNG ghi DB, engine thật, nhiều seed). Boss đội: work/server/coboss.js bossTeam(diff,t) (dùng guild_boss teamFor(tier) + boss_hp_base × diff_hp_k, công × diff_atk_k), start() dựng đội người chơi bằng SNAP.snapshotTeam + buff ninja tuần.
+NGHIÊN CỨU 2 BẢN KHÁC (Claude đã đọc, dùng làm mốc, KHÔNG chép số mù): Boss XMAS Odyssey = Ngũ Vĩ Kokuo 16501 từ chapter 55096 (lv_limit 100, NPC lv350 q9) / 55097 (lv_limit 105, lv500 q9) × chỉ số 2,5–4,5, phòng 3 người × 2 ninja ⇒ nội dung CUỐI GAME. Raid ShinobiV2 = Kaguya 17001 + Vĩ thú 1–4 theo độ khó, thưởng 20/30/40/60 Kẹo/người, 1 chìa/trận ⇒ nội dung đại trà. Game mình có chuỗi 80 chapter vĩ thú 55001 (lv 25) … 55097 (lv 105) trong ConfigData.
+TÁI HIỆN: tạo work/tools/sim/real_coboss.js; chạy với tunable HIỆN TẠI (boss_hp_base 50000) ⇒ in tỉ lệ thắng từng độ khó (kỳ vọng ~100% mọi mức = quá dễ) — đây là mốc ĐỎ.
+BƯỚC ĐẦU: tra code bằng codebase-memory (search_code/get_code_snippet), không grep code game.
+VIỆC:
+ 1. Phân bố người chơi thật (realcopy): cấp đội, lực chiến top-5 ninja; nhóm theo bậc. Chọn open_lv = cấp mà phần lớn người chơi HOẠT ĐỘNG đã qua (ghi số %), không thấp hơn 30.
+ 2. Mô phỏng PHÒNG THẬT: ghép ngẫu nhiên 1/2/3 người cùng bậc, mỗi người góp ninja mạnh nhất theo ô (5 / 3+2 / 2+2+1), qua ĐÚNG đường coboss (snapshotTeam + buff tuần + bossTeam), ≥ 5 seed/ô, đủ 5 boss tuần (tier xoay). Đo: thắng %, % máu phá, thời gian trận.
+ 3. Chỉnh boss_hp_base, diff_hp_1..4, diff_atk_1..4 cho ĐẠT MỤC TIÊU (Claude đặt):
+    - Mức 1: phòng 3 người bậc TRUNG VỊ thắng ≥ 90%; 1 người trung vị ~ 40–60%.
+    - Mức 2: phòng 3 người trung vị ~ 55–70%.
+    - Mức 3: phòng 3 người top 30% ~ 45–60%; trung vị < 25%.
+    - Mức 4: phòng 3 người mạnh nhất ~ 30–50%; KHÔNG ai đánh 1 mình thắng được.
+    - Mọi mức: thua vẫn phá ≥ 10% máu với phòng đúng bậc (để thua vẫn có thưởng theo %).
+    Nếu boss guild tier dùng chung không đủ dải, đề xuất + làm: mức k dùng tier khác nhau (ghi nguồn).
+ 4. Thưởng: đọc thưởng boss guild/ngày (work/server/gb_rewards.js) cho cùng bậc người chơi. Đặt reward_gold_base/stone_base/rose_base/key_base, reward_key_min_diff, help_reward_* sao cho: 3 lượt thưởng/ngày ở mức 4 ≈ 1,0× giá trị boss guild/ngày; mức 1 ≈ 0,3×; KIM CƯƠNG/ngày tối đa ≤ 50% KC boss guild/ngày; Chìa khóa vàng chỉ khi THẮNG mức ≥ 3 và tổng/tuần ≤ chìa boss guild/tuần; thưởng trợ giúp ≤ 15% một lượt thường. Thưởng BXH tuần ≤ thưởng BXH boss guild tương ứng. Ghi bảng so sánh trong real_coboss.json.
+ 5. Sửa default trong work/server/tunables.js (src ghi "J279d real_coboss.json"), chữ luật RuleVars tự theo (t181).
+KIỂM: chạy lại real_coboss.js với số mới ⇒ bảng đạt mục tiêu (in rõ ĐẠT/LỆCH từng ô); t279 + t181 + t241 không đỏ (t279 có thể cần chỉnh kỳ vọng số cũ — chỉ chỉnh số, không bỏ kiểm). Commit từng bước tiếng Việt, COMMIT NGAY khi có số đo đầu.
+Môi trường: MOCK_PORT=53782, PGDATABASE=ninja_test, schema j279d.
+LÀM TIẾP (đã 15M; WIP 6ed51a4a, real_coboss.json có số). Claude đọc kết quả: mức 2 thắng 75% (cần 55–70), mức 3 top30 37,5% (cần 45–60), mức 4 phòng mạnh nhất 12,5% NHƯNG 1 người mạnh đánh 1 mình thắng 37,5% ⇒ LỖI THIẾT KẾ: đánh lẻ (5 ninja mạnh nhất của 1 người) mạnh hơn đi 3 người (2+2+1 có ninja yếu) ⇒ không ai rủ nhau. Claude quyết (người dùng giao "hợp lý nhất"):
+ (1) Tunable coboss.min_members_diff3 = 2, coboss.min_members_diff4 = 3: CoBossStart từ chối rõ ràng khi phòng ít người hơn ("Mức 4 cần đủ 3 người"); CoBossInfo trả min_members từng mức (client hiện khoá "Cần 3 người").
+ (2) Buff "Hợp Kích": coboss.team_bonus_pct_2 = 10, coboss.team_bonus_pct_3 = 20 — cộng % hp/atk/def/mp/mp_def cho MỌI ninja của phòng theo số người (cùng chỗ buff ninja tuần trong start(), không sửa dữ liệu nhân vật); trả trong result (bonus_pct) để client hiện.
+ Cả 2 nối RuleVars (t181) + kiểm trong t279 (đối chứng âm: mức 4 phòng 2 người ⇒ lỗi; buff đúng % trên bản ghi gửi engine).
+ (3) Chạy lại real_coboss.js với luật mới, giải lại diff_hp/atk tới khi ĐẠT mọi mục tiêu (bỏ mục "1 người mức 4" vì luật đã cấm; thêm "mức 3 phòng 2 người top30 ~30–45%"). Số thưởng (mục 4 đề gốc) nếu chưa làm thì làm nốt.
+COMMIT NGAY mỗi bước. Xong 1 dòng STATUS_LOG rồi DỪNG.
