@@ -82,3 +82,10 @@ Gỡ icon RAID BOSS cũ (để 1 lối vào duy nhất). Chữ tiếng Việt, l
 - J279b CLIENT: 7 view + popup mời + click kiểm 2 trình duyệt (slot A tạo phòng mời, slot B nhận popup bấm Vào) + bot WS người thứ 3,
   đánh 1 trận, xem kết quả; ảnh từng bước; so ảnh trước/sau dải icon làng.
 - Claude: duyệt thiết kế với người dùng → chỉnh số thưởng/hệ số trên dữ liệu thật → review + click → hotfix + update.sh.
+
+## 7. Đại đội (J279e — làm SAU khi Tiểu đội chạy ổn; người dùng đồng ý 16/11 "phối hợp lý nhất, hay nhất")
+- Phòng 4–5 người = Đại đội: 2 ĐỢT liên tiếp, mỗi đợt 5 ô (engine trần 5/phe), mỗi người 2 ninja tự xếp vào đợt 1/2;
+  máu boss GIỮ qua đợt (như Tranh Bá giữ máu, tools/sim/real_tb_run.js), boss máu ≈ ×1,8 Tiểu đội cùng mức, đợt 2 "cuồng nộ"
+  (công tăng khi máu < 50%) — số chốt bằng sim đội thật như J279d.
+- Mở từ mức 2; thưởng +20%/người; BXH riêng "Đại đội"; tem Đại đội. Client: 5 ghế + bảng chia đợt (kéo ninja vào Đợt 1/Đợt 2), phát 2 replay nối nhau, kết quả gộp 2 đợt.
+- Lý do: phòng 5 người góp 10 ninja THẬT ⇒ boss mạnh hơn là công bằng; thêm chiến thuật xếp đợt; hoạt động cho cả guild (nút Mời guild).
