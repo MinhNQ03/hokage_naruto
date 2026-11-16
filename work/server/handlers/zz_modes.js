@@ -1176,7 +1176,8 @@ module.exports = {
       if (pay.error) return pay.error;
     }
     if (Number(mine.plunder) >= MINERAL.plunderCap()) return E.noUses("cướp cứ điểm");
-    const sign = SESSION.issue(S.currentPlayerId(), "plunder", { target: Object.assign({}, target), at: NOW() });
+    // 16/11: giữ đội tấn công (`"heroIds"` = params[2], MineralTeamSet.js:743) để ghi vào lịch sử của chủ mỏ.
+    const sign = SESSION.issue(S.currentPlayerId(), "plunder", { target: Object.assign({}, target), at: NOW(), atk: String((params && params[2]) || "") });
     return { sign, seed: Math.floor(Math.random() * 1e9) };
   },
   AfterPlunderTreasure: (params = []) => {
@@ -1219,17 +1220,17 @@ module.exports = {
     const me = player();
     // J188: hai phía thấy HAI người khác nhau — chủ mỏ thấy KẺ CƯỚP (chính mình), người cướp thấy
     // CHỦ MỎ (mỏ đích). Trước J188 chỉ ghi dòng cho người cướp nên màn Lịch sử của người bị cướp trống.
-    const robber = { name: me.team_name, lv: me.team_lv, icon: me.icon, types: t.types };
-    const victim = { name: t.player_name, lv: t.player_lv, icon: t.player_icon, types: t.types };
-    if (foeId > 0 && foeId !== Number(S.currentPlayerId())) MINERAL.markPlundered(foeId, t.id, robber);
-    // J188: một dạng dòng cho cả hai phía (mineral_state.historyRow) — client đọc `atk_name/atk_lv/
-    // atk_icon` (MineralNotesVo.js:27-29) nên dòng cũ chỉ có `foe_*` hiện tên/cấp TRỐNG.
-    const hist = MINERAL.history();
-    hist.unshift(MINERAL.historyRow({ win: true, name: victim.name, lv: victim.lv, icon: victim.icon, types: victim.types, at: NOW(), treasureId: t.id }));
-    mine.history = hist.slice(0, 20);
+    // Chỉ CHỦ MỎ THẬT (player_id > 0) có dòng "bị tập kích"; mỏ bóng "Đội vô danh"/NPC (id âm/900000+)
+    // không ghi cho ai. 16/11: KHÔNG ghi dòng cho người đi cướp nữa (màn Lịch sử = nhật ký bị tập kích).
+    if (foeId > 0 && foeId < 900000 && foeId !== Number(S.currentPlayerId())) {
+      const ids = String(ses.atk || "").split(",").map(Number).filter((id) => id > 0 && S.heroes[id]);
+      let team = "";
+      try { team = JSON.stringify(require("../hero_snapshot").snapshotTeam(ids.map((id) => S.heroes[id]), (S.misc && S.misc.secrets) || [], S.getState())); } catch (e) { team = ""; }
+      MINERAL.markPlundered(foeId, t.id, { name: me.team_name, lv: me.team_lv, icon: me.icon, types: t.types, team });
+    }
     return { gold: Number(t.types) === 1 ? got.primary : 0, items, tg_num, tickets, stone: got.stone };
   },
-  PlunderHistorys: () => ({ historys: MINERAL.history() }),
+  PlunderHistorys: () => ({ historys: MINERAL.defenseHistory() }),
   GetTreasureDropMulti: () => ({ mulit: 0, heros: [] }),
 
   // FiveStar (rate-the-game reward)

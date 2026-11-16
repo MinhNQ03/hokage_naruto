@@ -94,6 +94,8 @@ function markPlundered(playerId, treasureId, foe) {
     type: "plunder", treasureId: Number(treasureId), at: NOW(), uid: Date.now() + "-" + (++PLUNDER_SEQ),
     foe_name: String(f.name == null ? "" : f.name), foe_lv: Number(f.lv) || 1, foe_icon: Number(f.icon) || 0,
     types: Number(f.types) || 1,
+    // 16/11: đội TẤN CÔNG chụp lúc cướp (ShowPlunderTeam đọc atk_heros — trước trống cả 2 đội).
+    atk_heros: typeof f.team === "string" ? f.team : "",
   };
   return require("./pending_edits").push(Number(playerId), entry, "AfterPlunderTreasure");
 }
@@ -112,10 +114,16 @@ function historyRow(o) {
   const name = String(r.name == null ? "" : r.name);
   const lv = Number(r.lv) || 1;
   const icon = Number(r.icon) || 0;
+  const def = r.def || {};
   return {
     is_win: r.win ? 1 : 0,
     foe_name: name, foe_lv: lv, foe_icon: icon,
     atk_name: name, atk_lv: lv, atk_icon: icon,
+    // 16/11: phía BỊ CƯỚP (chủ mỏ) + đội 2 bên — MineralNotesVo đọc def_name/def_lv/def_icon và
+    // atk_heros/def_heros (chuỗi JSON bản ghi ninja, như Đấu trường); thiếu ⇒ ô "Bại LV" trống, không ninja.
+    def_name: String(def.name == null ? "" : def.name), def_lv: Number(def.lv) || 1, def_icon: Number(def.icon) || 0,
+    atk_heros: typeof r.atkHeros === "string" ? r.atkHeros : "",
+    def_heros: typeof r.defHeros === "string" ? r.defHeros : "",
     type: types, types,
     treasure_id: Number(r.treasureId) || 0,
     create_time: at,
@@ -134,6 +142,11 @@ function addPlunderTurns(n) {
 
 // Lịch sử cướp (client đọc `historys[]` — PlunderHistorys, MineralView.js:587-606).
 const history = () => (bag().history = bag().history || []);
+// 16/11: màn Lịch sử của game gốc là NHẬT KÝ BỊ TẬP KÍCH (client đảo is_win, câu luôn là "X tập kích Làng
+// của bạn"). J188 từng ghi thêm dòng cho NGƯỜI ĐI CƯỚP ⇒ cướp thắng mỏ bóng "Đội vô danh" lại hiện
+// "Bại · Đội vô danh tập kích Làng của bạn". Dòng bị tập kích luôn có `uid` (markPlundered); dòng của
+// người đi cướp thì không ⇒ khi đọc chỉ trả dòng có uid (dữ liệu cũ sai tự ẩn, không cần migration).
+const defenseHistory = () => history().filter((h) => h && h.uid);
 
 // Mỏ đang khai thác của nhân vật đang chơi (state theo nhân vật: S.misc.treasures — sống qua lần đăng
 // nhập lại, T14c/#131). Đọc KHÔNG tạo khoá: hàm này được gọi từ lệnh ĐỌC (GetHeros, GetAllHeroStatus).
@@ -150,4 +163,4 @@ function miningIds() {
   return out;
 }
 
-module.exports = { DIG_SECONDS, digSeconds, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, plunderCandy, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, historyRow, markPlundered, addPlunderTurns, myMines, miningIds, NOW };
+module.exports = { DIG_SECONDS, digSeconds, FIND_GOLD, PROTECT_SECONDS, vip, holdCap, digCap, plunderCap, bag, yieldOf, plunderCandy, payPrimary, CANDY_ITEM, TICKET_ITEM, ticketsOf, history, defenseHistory, historyRow, markPlundered, addPlunderTurns, myMines, miningIds, NOW };

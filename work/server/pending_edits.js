@@ -97,8 +97,17 @@ function apply(st, e) {
     const dup = e.uid ? hist.some((h) => h.uid === e.uid)
       : (hist[0] && Number(hist[0].treasure_id) === Number(e.treasureId) && Number(hist[0].create_time) === at);
     if (!dup) {
+      // 16/11: phía bị cướp = chính chủ mỏ (st), đội thủ = ninja trấn giữ mỏ (t.hero_ids) chụp lúc áp.
+      const a = st.attr || {};
+      let defHeros = "";
+      try {
+        const heroes = st.heroes || {};
+        const ids = String((t && t.hero_ids) || "").split(",").map(Number).filter((id) => id > 0 && heroes[id]);
+        if (ids.length) defHeros = JSON.stringify(require("./hero_snapshot").snapshotTeam(ids.map((id) => heroes[id]), (st.misc && st.misc.secrets) || [], st));
+      } catch (err) { defHeros = ""; }
       const row = require("./mineral_state").historyRow({
         win: 1, name: e.foe_name, lv: e.foe_lv, icon: e.foe_icon, types: e.types, at: e.at, treasureId: e.treasureId,
+        def: { name: a.team_name, lv: a.team_lv, icon: a.icon }, atkHeros: e.atk_heros || "", defHeros,
       });
       if (e.uid) row.uid = e.uid;
       hist.unshift(row);

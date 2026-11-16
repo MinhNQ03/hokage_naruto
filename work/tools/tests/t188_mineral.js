@@ -188,9 +188,11 @@ async function findAndPlunder(p, pred, tries) {
       "(b) cướp bóng KHÔNG đổi cứ điểm THẬT của A (status " + before.status + " ⇒ " + after.status + ")");
     check((await histOf(A.ws)).length === histAbot.length,
       "(b) cướp bóng không ghi lịch sử cho chủ mỏ thật (" + histAbot.length + " ⇒ " + (await histOf(A.ws)).length + ")");
+    // 16/11: màn Lịch sử = NHẬT KÝ BỊ TẬP KÍCH (client đảo is_win, câu "X tập kích Làng của bạn") ⇒ người
+    // ĐI CƯỚP không có dòng nào (trước ghi ⇒ cướp thắng bóng lại hiện "Bại · Đội vô danh tập kích Làng của bạn").
     const histB = await histOf(B.ws);
-    check(histB.length > 0 && String(histB[0].foe_name) === BOT_NAME,
-      "(b) Lịch sử của B có tên đích 'Đội vô danh': " + JSON.stringify(histB[0] || {}).slice(0, 120));
+    check(histB.every((h) => String(h.foe_name) !== BOT_NAME),
+      "(b) B đi cướp bóng KHÔNG có dòng 'Đội vô danh tập kích Làng của bạn' trong lịch sử của B: " + JSON.stringify(histB[0] || {}).slice(0, 120));
 
     // ================= (c) người bị cướp thấy TÊN người cướp =================
     // --- A ĐANG online: dòng mới phải hiện ngay (pending_edits áp vào state sống của A) ---
@@ -226,6 +228,15 @@ async function findAndPlunder(p, pred, tries) {
     check(Number(roff.is_win) === 1 && Number(roff.type) === 1,
       "(c) is_win = 1 = người đi cướp THẮNG, type = 1 = Làng (client đảo is_win nên người bị cướp thấy 'Bại'): " +
       JSON.stringify({ is_win: roff.is_win, type: roff.type }));
+    // 16/11: khung chi tiết (ShowPlunderTeam) đọc phía BỊ CƯỚP def_* + đội 2 bên atk_heros/def_heros (chuỗi JSON).
+    check(String(roff.def_name) === "Sơn Tinh 188" && Number(roff.def_lv) >= 1,
+      "(c) dòng có tên/cấp phía bị cướp (def_name/def_lv): " + JSON.stringify({ def_name: roff.def_name, def_lv: roff.def_lv }));
+    const team = (raw) => { try { const t = JSON.parse(raw || "[]"); return Array.isArray(t) ? t : []; } catch (e) { return []; } };
+    const atkT = team(roff.atk_heros), defT = team(roff.def_heros);
+    check(atkT.length > 0 && atkT.every((h) => Number(h.hero_id) > 0 && Number(h.hp) > 0),
+      "(c) đội TẤN CÔNG của kẻ cướp có trong dòng (" + atkT.length + " ninja, có chỉ số)");
+    check(defT.length > 0 && defT.every((h) => Number(h.hero_id) > 0 && Number(h.hp) > 0),
+      "(c) đội TRẤN GIỮ mỏ của A có trong dòng (" + defT.length + " ninja, có chỉ số)");
 
     // Hợp đồng với client: tên hiển thị đọc từ atk_*, is_win bị ĐẢO (nên dòng của người bị cướp là 1).
     const vo = fs.readFileSync(path.join(ROOT, "client/src/baseModel/MineralNotesVo.js"), "utf8");
@@ -239,10 +250,11 @@ async function findAndPlunder(p, pred, tries) {
     const wsA2 = await relogin(A);
     const old = await H.rpc("PlunderHistorys", [], wsA2);
     const histOld = D(old).historys || [];
-    check(!errOf(old) && histOld.length === histAoff.length + 1,
-      "(d) dòng cũ (không có foe_name/atk_name) vẫn đọc được, không lỗi: " + errText(old) + " (" + histOld.length + " dòng)");
-    check(String(histOld[0].foe_name) === "Kẻ Cướp 188" && histOld[histOld.length - 1].foe_name === undefined,
-      "(d) dòng MỚI vẫn đủ tên, dòng CŨ giữ nguyên như đã lưu");
+    // 16/11: dòng không có uid = dòng của người ĐI CƯỚP (J188 cũ) hoặc dòng hỏng ⇒ ẩn khi đọc, không lỗi.
+    check(!errOf(old) && histOld.length === histAoff.length,
+      "(d) dòng cũ không uid bị ẩn, lệnh không lỗi: " + errText(old) + " (" + histOld.length + " dòng)");
+    check(histOld.length > 0 && String(histOld[0].foe_name) === "Kẻ Cướp 188" && histOld.every((h) => !!h.uid),
+      "(d) chỉ còn dòng bị tập kích (có uid), dòng mới đủ tên");
 
     // ================= (e) SearchTreasure báo TÊN BANG của chủ mỏ (MineralPlunderTeam.js:9-33) =================
     await patch(A, { stone: 5000 });
