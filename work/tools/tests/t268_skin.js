@@ -5,8 +5,12 @@ const assert = require('assert');
 const path = require('path');
 const fs = require('fs');
 const Module = require('module');
+const http = require('http');
 const {execFileSync, spawn} = require('child_process');
 const ROOT = path.resolve(__dirname, '../../server');
+const PORT = Number(process.env.MOCK_PORT || 53768);
+// Luật port_audit: cổng phải suy ra từ MOCK_PORT của job, không bao giờ chạy trên cổng mặc định.
+if (!process.env.MOCK_PORT) { console.log('FAIL t268: đặt MOCK_PORT riêng của job (cổng mặc định là server người dùng)'); process.exit(1); }
 const PORTS = require('../ports');
 const WSC = require('../ws_client');
 const S = require(ROOT + '/state');
@@ -79,13 +83,35 @@ async function units() {
     });
   } finally {store.rows.splice(rows);T.get=original;S.setState(prev);}
 }
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+function probe(){return new Promise(res=>{const r=http.request({host:'127.0.0.1',port:PORT,path:'/auth?api=get_server_list',method:'POST'},x=>{x.resume();res(true);});r.on('error',()=>res(false));r.end('[]');});}
+// Tự dựng mock riêng (như t182/t5b): MOCK_TEST=1 để có /__shutdown, cwd work/server, cổng MOCK_PORT.
+// regress.sh đã dựng mock ở MOCK_PORT trước khi chạy tests/ ⇒ chỉ dựng khi cổng chưa ai nghe.
+async function startMock(){
+  const child=spawn(process.execPath,[path.join(ROOT,'index.js')],{
+    env:Object.assign({},process.env,{MOCK_PORT:String(PORT),MOCK_TEST:'1',MOCK_RESET:'0',MOCK_LOG_CMDS:'0'}),
+    cwd:ROOT,stdio:['ignore','pipe','pipe']});
+  let log='';child.stdout.on('data',b=>{log+=String(b);});child.stderr.on('data',b=>{log+=String(b);});
+  for(let i=0;i<120;i++){
+    await sleep(150);
+    if(child.exitCode!==null)throw new Error('mock thoát sớm: '+log.slice(-400));
+    if(await probe())return child;
+  }
+  child.kill();throw new Error('mock không lên ở cổng '+PORT+': '+log.slice(-400));
+}
+async function stopMock(child){
+  if(!child)return;
+  try{await fetch('http://127.0.0.1:'+PORT+'/__shutdown');}catch(e){/* đã tắt */}
+  await new Promise(res=>{child.once('exit',res);setTimeout(res,5000);});
+}
 async function ws() {
-  // Existing harness owns schema/migrations. Fixtures are unique accounts, never DROP shared schema.
-  const port=Number(process.env.MOCK_PORT||53768);assert.equal(port,53768,'authorized mock port only');
-  const c=await WSC.connect(port);
+  // Fixtures are unique accounts, never DROP shared schema.
+  const own=await probe()?null:await startMock();
+  let c=null;
   const user='t268_'+Date.now().toString(36),pw='t268_password';
-  const auth=async(api,p)=>(await fetch('http://127.0.0.1:'+port+'/auth?api='+api,{method:'POST',body:JSON.stringify(p)})).json();
+  const auth=async(api,p)=>(await fetch('http://127.0.0.1:'+PORT+'/auth?api='+api,{method:'POST',body:JSON.stringify(p)})).json();
   try {
+    c=await WSC.connect(PORT);
     await auth('signup',[user,pw]); const sign=await auth('signin',[user,pw]);
     const login=await c.ask('Login',[Number(sign[0]),sign[1],0]);assert(!login.error&&!login.timeout,JSON.stringify(login));
     const r=await c.ask('SkinInfo',{hero_id:10070});assert(!r.error&&!r.timeout,JSON.stringify(r));
@@ -93,7 +119,7 @@ async function ws() {
     assert.equal(r.data.default_lv,0);assert.deepEqual(r.data.owned,[]);assert.equal(r.data.slots[0].skin_id,0);
     if(!r.data.enabled)for(const cmd of ['SkinUpgrade','SkinUnlock','SkinWear']){const x=await c.ask(cmd,{hero_id:10070,skin_id:0});assert(x.error,cmd+' disabled must use pkg.error');}
     console.log('PASS WebSocket authenticated old account SkinInfo + disabled mutation errors');passes++;
-  } finally {c.close();}
+  } finally {if(c)c.close();await stopMock(own);}
 }
 async function main(){PORTS.testDatabase();await units();if(!process.argv.includes('--unit'))await ws();console.log('T268 '+passes+' PASS');}
 if(require.main===module)main().catch(e=>{console.error('FAIL T268:',e.stack);process.exitCode=1;});

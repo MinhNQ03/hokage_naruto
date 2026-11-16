@@ -223,6 +223,9 @@ const MISC_KINDS = {
   beasts: ["progress", "Vĩ thú đã mở (bậc/exp từng con, beast_store.js)"],
   secrets: ["progress", "kho bí kíp: mỗi bản ghi = MỘT dòng tactics của client (id/lv/exp/pos/status/hero_id/equip_id — secret.md)"],
   secretSeq: ["progress", "bộ đếm id bí kíp (id bản ghi không trùng)"],
+  // J268: skin theo từng ninja — bậc đã nâng (lv), skin đã mở (owned), skin đang mặc (wear).
+  // TIẾN ĐỘ: người chơi tiêu Đá Skin để mở/nâng nên phải sống qua đăng xuất (T5b lưu DB).
+  skins: ["progress", "skin: bậc đã nâng + skin đã mở + skin đang mặc của từng ninja (skin_store.js)"],
   chargesCd: ["transient", "CD đấu trường/bóng tối (mốc BẮT ĐẦU, giây) — hết sau 600 s; KHÔNG xoá khi thoát vì client đếm tiếp (#120)", "arena_cd"],
   chargesCounters: ["progress", "bộ đếm ngày của lệnh trả phí (làm mới nhiệm vụ, loa)"],
   shopSold: ["progress", "mục đã bán trong lượt của shop — reset hằng ngày"],
