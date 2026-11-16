@@ -1,0 +1,221 @@
+
+/**
+ * Created by Administrator on 2014/12/8.
+ *
+ * "影之竞技场" 界面
+ */
+var Cross3v3MainView = BaseLayer.extend({
+
+    _targe : null,
+    // J274: bản Play Cross3v3MainView không có điểm theo giờ / quà điểm (chỉ thư hạng 22:00)
+    // nên bỏ _reward_hourly / _reward_total của bản 7v7.
+
+    _txt_remain:null,       // 剩余次数文字
+    _txt_times:null,        // 挑战次数文本
+    _txt_time_cold:null,    // 冷却时间文本
+    _txt_pk_again:null,     // 可再次挑战
+    _img_stone_clear:null,  // 宝石图－重置
+    _txt_stone_clear:null,  // 宝石花费－重置
+    _btn_clear:null,        // 重置按钮
+
+    _txt_buy:null,          // 花费文字
+    _img_stone_buy:null,    // 宝石图－购买
+    _txt_stone_cost:null,   // 宝石花费－购买
+    _txt_times_buy:null,    // 购买次数
+    _btn_buy:null,          // 购买按钮
+
+    _defend_bg : null,      // 防守阵容底
+
+    _def_id_arr : [],       // 防守阵容id
+
+    _myDataInfo : null,     // 竞技场个人信息
+    _myRank : null,         // 当前排名
+    _fightCount : null,     // 挑战次数
+    rankList :[],
+    gap : 20,
+
+
+    ctor:function(targe) {
+        this._super();
+
+        this._targe = targe;
+        this._def_id_arr = [];
+        this.rankList = [];
+
+        MAINSCENE.currentViewStatus = MAINSCENE.CROSS_SHADOW;
+    },
+
+
+
+    addRes:function() {
+        this._super(res_shadow);
+    },
+
+    initLayer:function() {
+        this._super();
+
+        var bg = this._bg = NumUnit.initImage(WINSIZE.width/2, WINSIZE.height/2 - 20, MapRes.Map_fightgo_bg, this);
+        var di = NumUnit.initImage(bg.width/2, bg.height - 55, MapRes.intro_bg, bg, 1);
+        di.setScaleY(2.1);
+        NumUnit.initBtnBack(50, WINSIZE.height-50, this, this.onClose, 3);
+
+        // 获取个人信息
+        EventDispatcher.shared().addListener(SVRCMD.Cross3v3ArenaAllRankInfo, function (cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.Cross3v3ArenaAllRankInfo);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if(errorcode || !data.data) {
+                return;
+            }
+
+            this._rankData = data.data
+            this._myDataInfo = this._rankData.my_info;
+            this._myRank = this._myDataInfo.cur_rank;
+
+            gamePlayer.crossRankLv = this._myDataInfo.lv
+
+
+            this.doRankData(this._rankData)
+            this.initBg();
+
+        }, this);
+
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.Cross3v3ArenaAllRankInfo, []);
+    },
+
+    doRankData: function(datas)
+    {
+        for(k in datas)
+        {
+            var data = datas[k]
+            if(k!= "my_info")
+            {
+                this.rankList.push(data)
+            }
+        }
+
+        this.rankList.sort(function(a, b) {
+            return a.lv - b.lv;
+        });
+    },
+
+
+    initBg:function() {
+        var level = NumUnit.initLabel(40, this._bg.height - 60, this._bg, 28, "Lv:" + this._myDataInfo.min_lv + "~" + this._myDataInfo.max_lv, null, null, 0,0,0);
+
+        var btn_explain = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onExplain, this);
+        btn_explain.setPosition(460, level.y);
+        NumUnit.initLabelWithStrParser(btn_explain.width/2, btn_explain.height/2, btn_explain,LANSTR.PkView_explain,null,null, null,null, null,null,null, gameColor.btn_yellow,3);
+
+        var btn_rank = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onPkRank, this);
+        btn_rank.setPosition(btn_explain.x + 130, btn_explain.y);
+        NumUnit.initLabelWithStrParser(btn_rank.width/2, btn_rank.height/2, btn_rank,LANSTR.PkView_rank,null,null, null,null, null,null,null, gameColor.btn_yellow,3);
+
+        var btn_fight_notes = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onFightNotes, this);
+        btn_fight_notes.setPosition(btn_rank.x + 130, btn_explain.y);
+        NumUnit.initLabelWithStrParser(btn_fight_notes.width/2, btn_fight_notes.height/2, btn_fight_notes,LANSTR.PkView_notes,null,null, null,null, null,null,null, gameColor.btn_yellow,3);
+
+        // J274: bản Play chỉ có 3 nút Luật / BXH / Lịch sử (không có đổi quà bằng điểm).
+        var menu = cc.Menu.create(btn_explain, btn_rank, btn_fight_notes);
+        menu.setPosition(0,0);
+        this._bg.addChild(menu, 3);
+
+
+        var txt_rank_my = NumUnit.initImage(40, level.y - 60, resPlist.txt_rank_my, this._bg, 2, 0);       // 我的排名
+        this._txt_rank_my = NumUnit.initLabelBMF(txt_rank_my.x + 97, txt_rank_my.y+10, this._bg, 16, this._myRank, font.font_rank_fnt, 0);
+        this._txt_rank_my.setLocalZOrder(2);
+
+        this.initScorll();
+    },
+
+  
+
+    onExplain : function() {
+        var explain = new Cross3v3Explain();
+        this._targe.addChild(explain, 20);
+    },
+
+    onPkRank : function() {
+        EventDispatcher.shared().addListener(SVRCMD.Cross3v3ArenaRank, function (cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.Cross3v3ArenaRank);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if(errorcode) {
+                return;   
+            }
+
+            var rank = new Cross3v3RankView(data.data.ranks, this._myDataInfo, this.rankList);
+            this._targe.addChild(rank, 20);
+        }, this);
+
+        Loading.add();
+        var level = this._myDataInfo.lv
+        Netty.shared().sendPackage(SVRCMD.Cross3v3ArenaRank, [level]);
+    },
+
+    onFightNotes : function() {
+        var note = new Cross3v3FightNotes();
+        this._targe.addChild(note, 20);
+    },
+
+    initScorll:function()
+    {
+        var scroll_W = this._bg.width - 40
+        var itemW = 200
+        var scroll_H = this._bg.height - 158;
+
+        var bg = NumUnit.initScale9Sprite(this._bg.width / 2, scroll_H + 10, scroll_W, scroll_H, this._bg, 1, null, 0.5, 1);
+
+
+        var len = this.rankList.length;
+        var all_itemW = (itemW + this.gap) * this.rankList.length;      // 全部 items 的总高度
+
+        // 创建滚动条
+        var scrollView = ccui.ScrollView.create();
+        scrollView.setAnchorPoint(cc.p(0, 0))
+        scrollView.setDirection(ccui.ScrollView.DIR_HORIZONTAL);
+        scrollView.setSize(cc.size(scroll_W, scroll_H));
+        scrollView.setInnerContainerSize(cc.size(all_itemW, scroll_H));
+        scrollView.setPosition(0, 0);
+        bg.addChild(scrollView, 1);
+
+
+        var offx = 0
+        var level = gamePlayer.team_lv
+        for(var n = 0; n < this.rankList.length; n++)
+        {
+            var data = this.rankList[n]
+            data.isCanJoin = this._myDataInfo.lv == data.lv
+            var item = new Cross3v3MainViewItem(data, this._targe, this, this.rankList);
+            item.setAnchorPoint(0, 0)
+            item.setPosition((itemW+ this.gap) * n, 0);
+            scrollView.addChild(item);
+
+            if(this._myDataInfo.lv == data.lv)
+            {             
+
+                offx = (itemW + this.gap) * n
+                offx = offx > (all_itemW - scroll_W) ? all_itemW - scroll_W : offx
+            }
+
+        }
+
+
+        var onUpdate = function()
+        {
+
+            scrollView.getInnerContainer().setPosition(-offx, 0)
+        }
+
+        this.scheduleOnce(onUpdate, 0.1);
+    },
+
+    onExit : function() {
+        if(this._defend_bg)
+        cc.eventManager.removeListeners(this._defend_bg);
+        EventDispatcher.shared().removeListenerByDelgate(this);
+        this._def_id_arr = [];
+        this._super();
+    }
+});

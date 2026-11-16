@@ -119,6 +119,17 @@ var SVRCMD = {
     CrossReceiceDarkArenaRecordPoint : "CrossReceiceDarkArenaRecordPoint",    // 领取影之竞技场点数奖励
     CrossDarkArenaAllRankInfo : "CrossDarkArenaAllRankInfo",    // 领取影之竞技场点数奖励
 
+    Cross3v3ArenaInfo : "Cross3v3ArenaInfo",    // 3v3 liên server: thông tin cá nhân
+    Cross3v3ArenaRank : "Cross3v3ArenaRank",    // 3v3 liên server: bảng xếp hạng
+    Cross3v3ArenaAllRankInfo : "Cross3v3ArenaAllRankInfo",    // 3v3 liên server: toàn bộ hạng
+    CrossMatch3v3ArenaFighters : "CrossMatch3v3ArenaFighters",    // 3v3 liên server: chọn đối thủ
+    CrossPlayer3v3ArenaInfo : "CrossPlayer3v3ArenaInfo",    // 3v3 liên server: thông tin đối thủ
+    CrossSet3v3ArenaLineup : "CrossSet3v3ArenaLineup",    // 3v3 liên server: đặt đội hình (1 tấn công, 2 phòng thủ)
+    Cross3v3ArenaFight : "Cross3v3ArenaFight",    // 3v3 liên server: vào trận
+    CrossClear3v3ArenaFightCD : "CrossClear3v3ArenaFightCD",    // 3v3 liên server: xoá hồi chiêu
+    Cross3v3ArenaFightHistory : "Cross3v3ArenaFightHistory",    // 3v3 liên server: lịch sử đấu
+    Cross3v3ArenaFightHistoryInfo : "Cross3v3ArenaFightHistoryInfo",    // 3v3 liên server: xem lại trận
+
 
     BeforeFight:"BeforeFight",              // 申请战斗
     BeforeSpecialFight:"BeforeSpecialFight",// 申请战斗(活动)

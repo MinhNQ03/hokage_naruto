@@ -105,6 +105,7 @@ var EventConst = {
 
     updateShadowDef : "updateShadowDef",                // 更新影之竞技场防守阵容
     updateCrossShadowDef : "updateCrossShadowDef",      // 更新跨服争霸赛防守阵容
+    updateCross3v3Def : "updateCross3v3Def",            // J274: cập nhật đội hình phòng thủ 3v3 liên server
 
     updateSchoolLesson : "updateSchoolLesson",          // 更新忍者学院课程列表
     chooseTactic : "chooseTactic",                      // 选择要升级秘籍
