@@ -236,3 +236,4 @@ T263: Ninja Tool hết số lượng ô còn hiện — lọc amount>0 + giữ c
 
 - 16/11 T264: shop random thật theo box_drop.weight + tự làm mới theo giờ VN (shop 1: 9/12/18/21h, còn lại 21h — luật client ShopNinja.js:167); bỏ reset shopSold 05:00; BuyShopGoods chỉ bán đúng món đang bốc. Test t264 (script). t12k/t3q17 đỏ sẵn trên gốc (cấp vượt 270).
 - T267 (16/11): 2 skill thiên phú bản gốc 1.0.3.74 cho 6P Naruto 10810 (40811/40812) + Lone Wolf Sasuke 10940 (40941/40942). 4 skill + skill_effect + icon đã có từ J239; THIẾU liên kết hero ⇒ thêm rows_update.hero (balance_patch) + sync_patch + t267. Dữ liệu Waydroid /tmp = vẫn 1.0.3.74 (không có bản mới hơn). Cần hotfix client + deploy server (server trước).
+- T268 (16/11): thiết kế skin ninja — work/tools/reports/T268_skin_design.md (chưa code; chờ người dùng duyệt pha 1).
