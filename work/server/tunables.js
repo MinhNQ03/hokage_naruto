@@ -20,6 +20,9 @@ const GLOBAL_SERVER = 0;
 // key: {def, min, max, unit, desc, src}
 // `warn` khác null ⇒ client cũng tự tính theo số cũ, đổi server thì client vẫn hiện số cũ.
 const DEFS = {
+  // J277 — phí hoán đổi Gem/Equip giữa 2 ninja. Mặc định 0 = MIỄN PHÍ: yêu cầu J277 không nêu phí
+  // nào và client chưa có dòng giá, nên mặc định 0 để không tự chế luật.
+  "gear_swap.cost_stone": { def: 0, min: 0, max: 100000000, unit: "kim cương", desc: "Phí mỗi lần hoán đổi Gem/Equip giữa 2 ninja (0 = miễn phí).", src: "J277_yêu_cầu_người_dùng" },
   // J268 — phần trăm dùng đơn vị % (0.3 = 0,3%), không phải hệ số.
   "skin.enabled": { def: 0, min: 0, max: 1, unit: "bật/tắt", desc: "Bật skin sau khi đo trên dữ liệu thật.", src: "T268_skin_design.md §0" },
   "skin.cap_pct": { def: 25, min: 0, max: 100, step: 0.1, unit: "%", desc: "Trần tổng phần trăm skin mỗi chỉ số.", src: "T268_skin_design.md §2.3" },
