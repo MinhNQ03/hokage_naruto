@@ -1,5 +1,6 @@
 J269g — sửa lỗi HIỂN THỊ (Claude review ảnh thật). Clone j269, nhánh task/J269-skin-client (đã merge server J268d). Chỉ sửa client. KHÔNG xử lý pixel asset.
 TÁI HIỆN: xem ảnh trong work/tools/reports/T269/shots/ — T269_22_rule_sections.png — popup "Quy tắc Skin" phần thân TRỐNG (chỉ có tiêu đề), dù kịch bản báo PASS vì chỉ kiểm chuỗi; T269_21_rarity_event.png — bảng mô tả chữ cỡ ~10px không đọc được, tên skin tràn 2 dòng đè dòng dưới, tên trên thẻ đè viền.
+COMMIT NGAY sau mỗi mục sửa xong (lần trước chết giữa chừng mất hết).
 BƯỚC ĐẦU: codebase-memory get_code_snippet SkinView.js (popup luật + bảng mô tả) và popup luật gốc của game đang dùng.
 1. Popup luật: chữ phải HIỆN (kiểm clipping ScrollView/ClippingNode, màu chữ, zOrder, kích thước container, setInnerContainerSize, anchor). Cỡ chữ ≥ 20, tiêu đề mục màu cam đậm, thân màu kem/sáng trên nền tối, cuộn được tới mục cuối.
 2. Bảng mô tả: tên skin 1 dòng (co chữ/rút gọn nếu dài, không đè); dòng độ hiếm/sao/cấp/đá cỡ ≥ 16; "Hiệu ứng Skin:" ≥ 20; mỗi chỉ số 1 dòng ≥ 18 căn giữa; không chữ nào chồng nhau hay tràn mép giấy.
