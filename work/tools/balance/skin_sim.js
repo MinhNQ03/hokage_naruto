@@ -44,7 +44,7 @@ async function main(){
       const values=[];
       for(scenario=0;scenario<3;scenario++){
         // withFriendship uses lexical skinBonus, so apply hypothetical C on a view after real default/rank output.
-        let recs=Object.values(a.heroes).map(h=>{const v=S.withFriendship(h,a);if(scenario===2&&h.hero_id===legendaryId){const q=S.CONFIG.hero_quality.find(r=>r.hero_id===h.hero_id&&r.quality===h.quality)||{},k=q.mp>q.atk?'mp':'atk';return {...v,[k]:v[k]+h[k]*Math.min(old('skin.rarity_pct.3'),old('skin.cap_pct')-origBonus(h.hero_id,a)[k])/100};}return v;});
+        let recs=Object.values(a.heroes).map(h=>{const v=S.withFriendship(h,a);if(scenario===2&&h.hero_id===legendaryId){const q=S.CONFIG.hero_quality.find(r=>r.hero_id===h.hero_id&&r.quality===h.quality)||{},k=q.mp>q.atk?'mp':'atk';return {...v,[k]:v[k]+h[k]*Math.min(old('skin.budget.3.max'),old('skin.cap_pct')-origBonus(h.hero_id,a)[k])/100};}return v;});
         const p=SNAP.totalPower(SNAP.snapshotTeam(recs,a.misc.secrets||[]));values.push(((p/base-1)*100).toFixed(3));
       }
       S.skinBonus=origBonus;T.get=old;

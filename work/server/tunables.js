@@ -22,8 +22,8 @@ const GLOBAL_SERVER = 0;
 const DEFS = {
   // J268 — phần trăm dùng đơn vị % (0.3 = 0,3%), không phải hệ số.
   "skin.enabled": { def: 0, min: 0, max: 1, unit: "bật/tắt", desc: "Bật skin sau khi đo trên dữ liệu thật.", src: "T268_skin_design.md §0" },
-  "skin.cap_pct": { def: 10, min: 0, max: 100, step: 0.1, unit: "%", desc: "Trần tổng phần trăm skin mỗi chỉ số.", src: "T268_skin_design.md §2.3" },
-  "skin.cri_cap": { def: 3, min: 0, max: 100, step: 0.1, unit: "điểm", desc: "Trần chí mạng skin (cri và mp_cri).", src: "T268_skin_design.md §2.3" },
+  "skin.cap_pct": { def: 25, min: 0, max: 100, step: 0.1, unit: "%", desc: "Trần tổng phần trăm skin mỗi chỉ số.", src: "T268_skin_design.md §2.3" },
+  "skin.cri_cap": { def: 5, min: 0, max: 100, step: 0.1, unit: "điểm", desc: "Trần chí mạng skin (cri và mp_cri).", src: "T268_skin_design.md §2.3" },
   "skin.default_step_pct": { def: 0.3, min: 0, max: 100, step: 0.1, unit: "%/cấp", desc: "Mỗi cấp mặc định cộng HP và tấn công chính.", src: "T268_skin_design.md §2.1" },
   "skin.default_max": { def: 10, min: 1, max: 10, unit: "cấp", desc: "Cấp tối đa skin mặc định; bảng chi phí có 10 cấp.", src: "T268_skin_design.md §2.1" },
   // ĐỀ XUẤT TẠM: đặc tả chỉ yêu cầu tăng dần; chưa chốt cân bằng chi phí.
@@ -37,16 +37,30 @@ const DEFS = {
   "skin.default_cost.8": { def: 700, min: 1, max: 100000000, unit: "đá", desc: "ĐỀ XUẤT TẠM: chi phí lên cấp 8.", src: "J268 đề xuất theo T268_skin_design.md §2.1" },
   "skin.default_cost.9": { def: 900, min: 1, max: 100000000, unit: "đá", desc: "ĐỀ XUẤT TẠM: chi phí lên cấp 9.", src: "J268 đề xuất theo T268_skin_design.md §2.1" },
   "skin.default_cost.10": { def: 1200, min: 1, max: 100000000, unit: "đá", desc: "ĐỀ XUẤT TẠM: chi phí lên cấp 10.", src: "J268 đề xuất theo T268_skin_design.md §2.1" },
-  "skin.rarity_pct.1": { def: 1, min: 0, max: 100, step: 0.1, unit: "% hoặc điểm cri", desc: "Skin Hiếm: thưởng chủ đề sở hữu.", src: "T268_skin_design.md §2.1" },
-  "skin.rarity_pct.2": { def: 2, min: 0, max: 100, step: 0.1, unit: "% hoặc điểm cri", desc: "Skin Sử thi: thưởng chủ đề sở hữu.", src: "T268_skin_design.md §2.1" },
-  "skin.rarity_pct.3": { def: 3, min: 0, max: 100, step: 0.1, unit: "% hoặc điểm cri", desc: "Skin Huyền thoại: thưởng chủ đề sở hữu.", src: "T268_skin_design.md §2.1" },
+  // J268d: NGÂN SÁCH tổng % của MỘT skin theo độ hiếm (1 Hiếm, 2 Sử thi, 3 Huyền thoại, 4 Giới hạn).
+  // Điểm chí mạng tính 1 điểm = 1%. Test t268 kiểm MỌI dòng hero_skins.json nằm trong [min,max] và luôn
+  // lớn hơn tổng của Skin Mặc định cấp 10 (default_max × default_step_pct × 2 = 6%).
+  "skin.budget.1.min": { def: 8, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối thiểu của skin Hiếm.", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.budget.1.max": { def: 9, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối đa của skin Hiếm.", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.budget.2.min": { def: 11, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối thiểu của skin Sử thi.", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.budget.2.max": { def: 12, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối đa của skin Sử thi.", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.budget.3.min": { def: 14, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối thiểu của skin Huyền thoại.", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.budget.3.max": { def: 15, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối đa của skin Huyền thoại.", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.budget.4.min": { def: 15, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối thiểu của skin Giới hạn (sự kiện).", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.budget.4.max": { def: 16, min: 0, max: 100, step: 0.1, unit: "%", desc: "Tổng % tối đa của skin Giới hạn (sự kiện).", src: "T268_skin_design.md §2.1 + J268d" },
+  // J268d: sao skin — nhận trùng +1 sao, mỗi sao +star_pct% bonus của chính skin đó (3 sao = ×1,4).
+  "skin.star_pct": { def: 20, min: 0, max: 100, step: 0.1, unit: "%/sao", desc: "Mỗi sao cộng thêm % bonus của chính skin đó.", src: "T268_skin_design.md §2.1 + J268d" },
+  "skin.star_max": { def: 3, min: 1, max: 3, unit: "sao", desc: "Số sao tối đa của một skin; trùng khi đã max thì quy Đá Skin.", src: "T268_skin_design.md §2.1 + J268d" },
   "skin.dup_stone.1": { def: 50, min: 0, max: 100000000, unit: "đá", desc: "Đổi skin Hiếm trùng.", src: "T268_skin_design.md §2.1" },
   "skin.dup_stone.2": { def: 150, min: 0, max: 100000000, unit: "đá", desc: "Đổi skin Sử thi trùng.", src: "T268_skin_design.md §2.1" },
   "skin.dup_stone.3": { def: 400, min: 0, max: 100000000, unit: "đá", desc: "Đổi skin Huyền thoại trùng.", src: "T268_skin_design.md §2.1" },
+  "skin.dup_stone.4": { def: 600, min: 0, max: 100000000, unit: "đá", desc: "Đổi skin Giới hạn trùng.", src: "T268_skin_design.md §2.1 + J268d" },
   "skin.collect_points.default": { def: 1, min: 0, max: 1000000, unit: "điểm/cấp", desc: "Điểm sưu tầm mỗi cấp mặc định.", src: "T268_skin_design.md §2.2" },
   "skin.collect_points.1": { def: 10, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Hiếm.", src: "T268_skin_design.md §2.2" },
   "skin.collect_points.2": { def: 25, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Sử thi.", src: "T268_skin_design.md §2.2" },
   "skin.collect_points.3": { def: 60, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Huyền thoại.", src: "T268_skin_design.md §2.2" },
+  "skin.collect_points.4": { def: 80, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Giới hạn (sự kiện).", src: "T268_skin_design.md §2.2 + J268d" },
+  "skin.collect_points.star": { def: 5, min: 0, max: 1000000, unit: "điểm/sao", desc: "Điểm sưu tầm thêm cho mỗi sao skin.", src: "J268d yêu cầu: mỗi sao thêm điểm sưu tầm" },
   "skin.ranks.1.score": { def: 50, min: 1, max: 100000000, unit: "điểm", desc: "Ngưỡng Đồng.", src: "T268_skin_design.md §2.2" },
   "skin.ranks.1.pct": { def: 0.5, min: 0, max: 100, step: 0.1, unit: "%", desc: "Hạng Đồng cộng HP/atk/mp.", src: "T268_skin_design.md §2.2" },
   "skin.ranks.2.score": { def: 200, min: 1, max: 100000000, unit: "điểm", desc: "Ngưỡng Bạc.", src: "T268_skin_design.md §2.2" },
