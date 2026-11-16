@@ -14,30 +14,81 @@ var CrossBattleChoose = BaseLayer.extend({
         this.init_bg();
     },
 
+    // 16/11 (người dùng): bố cục "Chương" — asset riêng lẻ của người dùng gộp thành atlas cross_choose
+    // (work/tools/gen_cross_choose_atlas.py). Toạ độ đo từ ảnh bố cục 1024×576 (gốc trên-trái), dựng trên một
+    // node 1024×576 rồi thu theo màn. Thẻ 5v5 "Coming soon" KHÔNG có nút.
+    BOARD_W: 1024,
+    BOARD_H: 576,
+    CARDS: [[167, "06_the_1v1", "1v1"], [340, "07_the_3v3", "3v3"], [511, "08_the_5v5", null],
+            [683, "09_the_7v7", "7v7"], [856, "10_the_boss", "boss"]],
+
     init_bg : function () {
-        // 16/11: đúng bản Play 1.0.3.75 — tấm nền cs_aboard mới VẼ SẴN 5 ô cuộn giấy (1v1, 3v3, 5v5 coming soon,
-        // 7v7, Boss); game chỉ đặt 4 nút "Chuyển đến" dưới các ô mở được, ô 5v5 không có nút.
-        // Ảnh tách từ common_res.png bản Play (826×421, cùng cỡ cs_aboard cũ) → res/cross_choose/cs_choose_v2.png.
-        var bg = NumUnit.initImage(WINSIZE.width/2, WINSIZE.height/2, res.CrossChoose_bg, this);
-        NumUnit.initBtnClose(bg.x + bg.width/2 - 10, bg.y + bg.height/2 - 10, this, this.onClose);
-        // [tâm x của ô trên tấm nền, chế độ] — thứ tự _index giữ như cũ: 1 = 1v1, 2 = 3v3, 3 = 7v7, 4 = Boss.
-        var tiles = [[100, "1v1"], [255, "3v3"], [564, "7v7"], [719, "boss"]];
-        for (var i = 0; i < tiles.length; i++) {
-            this.addModeButton(bg, i, tiles[i][0], tiles[i][1]);
+        cc.spriteFrameCache.addSpriteFrames(res.CrossChoose_plist, res.CrossChoose_png);
+        var board = this._board = new cc.Node();
+        board.setContentSize(this.BOARD_W, this.BOARD_H);
+        board.setAnchorPoint(0.5, 0.5);
+        board.setPosition(WINSIZE.width / 2, WINSIZE.height / 2);
+        board.setScale(Math.min(WINSIZE.width / this.BOARD_W, WINSIZE.height / this.BOARD_H) * 0.98);
+        this.addChild(board);
+
+        // Khung bảng: 9 lát (giữ trụ/mây ở góc, giãn cạnh + lòng giấy).
+        var panel = cc.Scale9Sprite.createWithSpriteFrameName("cc_01_khung_bang_thong_bao.png", cc.rect(70, 46, 178, 60));
+        panel.setPreferredSize(cc.size(900, 468));
+        panel.setPosition(532, this.BOARD_H - 318);
+        board.addChild(panel, 0);
+
+        this.deco("cc_11_phu_kien_doc_ben_phai.png", 984, 278, 1, 1);   // trụ treo phải: đỉnh nằm dưới nút X như bố cục
+        // Viền sóng dưới thu đúng bề ngang khung (900) ⇒ con sóng cuối không thò ra ngoài khung.
+        this.deco("cc_18_vien_trang_tri_day.png", 532, 528, 1, 3).setScaleX(900 / 974);
+        this.deco("cc_04e_cum_may_trang_tri.png", 58, 432, 1, 4);
+        this.deco("cc_04e_cum_may_trang_tri.png", 968, 440, -1, 4);
+        this.deco("cc_04e_cum_may_trang_tri.png", 958, 512, -1, 4);   // che mép thẳng của con sóng cuối viền dưới
+        this.deco("cc_04b_may_co_nhanh_la.png", 738, 82, 1, 4);
+        this.deco("cc_04c_canh_hoa_bay_1.png", 196, 44, 1, 4);
+        this.deco("cc_04d_canh_hoa_bay_2.png", 846, 70, 1, 4);
+        this.deco("cc_04c_canh_hoa_bay_1.png", 402, 524, 1, 4);
+        this.deco("cc_02_logo_tieu_de_chuong.png", 512, 72, 1, 6);
+        this.deco("cc_04a_hoa_canh_trang_tri.png", 386, 32, 1, 7);
+
+        for (var i = 0; i < this.CARDS.length; i++) {
+            var c = this.CARDS[i];
+            // Ảnh thẻ thu vừa LÒNG khung (khung 05 phóng 160×266) ⇒ 5 thẻ đều nhau như ảnh bố cục.
+            var card = this.deco("cc_" + c[1] + ".png", c[0], 268, 1, 2);
+            card.setScale(Math.min(146 / card.width, 250 / card.height));
+            var frame = this.deco("cc_05_khung_the_trong.png", c[0], 268, 1, 3);
+            frame.setScaleX(160 / frame.width);
+            frame.setScaleY(266 / frame.height);
+            if (c[1] === "10_the_boss") this.deco("cc_17_logo_boss.png", c[0], 350, 1, 4);   // ảnh thẻ Boss không có sẵn chữ
+            if (c[2]) this.addModeButton(i, c[0], c[2]);
         }
+        var close = NumUnit.initButtonUI("#cc_03_nut_dong.png", "#cc_03_nut_dong.png", this.onClose, this);
+        close.setPosition(952, this.BOARD_H - 86);
+        close.setScale(0.86);
+        board.addChild(close, 8);
+        this._btn_close = close;
     },
 
-    // Nút "Chuyển đến" dưới ô của chế độ. Giữ tên JS `_btn_<chế độ>` để bộ click kiểm bấm đúng ô.
-    addModeButton : function (bg, index, x, mode) {
-        var btn = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, function() {
-            this._index = index + 1;
+    // Ảnh trang trí tại (x, top) theo toạ độ bố cục; flip = -1 lật ngang.
+    deco : function (frame, x, top, flip, z) {
+        var sp = cc.Sprite.create("#" + frame);
+        sp.setPosition(x, this.BOARD_H - top);
+        if (flip < 0) sp.setScaleX(-1);
+        this._board.addChild(sp, z || 1);
+        return sp;
+    },
+
+    // Nút "Chuyển đến" (ảnh nút đã có chữ) dưới thẻ. Giữ tên `_btn_<chế độ>` cho bộ click kiểm.
+    // _index giữ như cũ: 1 = 1v1, 2 = 3v3, 3 = 7v7, 4 = Boss.
+    addModeButton : function (cardIndex, x, mode) {
+        var index = { "1v1": 1, "3v3": 2, "7v7": 3, "boss": 4 }[mode];
+        var btn = NumUnit.initButtonUI("#cc_12_nut_chuyen_den.png", "#cc_12_nut_chuyen_den.png", function() {
+            this._index = index;
             this.toChooseResult();
         }, this);
-        btn.setPosition(x, 129);
-        bg.addChild(btn);
-        var label = NumUnit.initLabelWithStrParser(btn.width/2, btn.height/2, btn, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
-        // "Chuyển đến" dài hơn "Go" của bản gốc ⇒ thu chữ cho vừa trong nút.
-        if (label && label.width > btn.width - 18) label.setScale((btn.width - 18) / label.width);
+        btn.setPosition(x, this.BOARD_H - 448);
+        btn.setScale(1.08);
+        if (btn.setPressedActionEnabled) btn.setPressedActionEnabled(true);   // nhún khi bấm (ảnh bấm = ảnh thường)
+        this._board.addChild(btn, 5);
         this["_btn_" + mode] = btn;
     },
 

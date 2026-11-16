@@ -86,7 +86,9 @@ const SCREENS = {
   // CROSS_SHADOW ở làng mở ra (MainScene.js:839 → `goCossShadow`). J116 kiểm CỔNG CrossServerStatus
   // (Netty.js:390-404) bằng cách bấm THẬT nút "Chuyển đến" của 1v1/7v7 trong màn này.
   crossChoose: {
+    // 16/11: bố cục "Chương" — chữ "Chuyển đến" nằm TRONG ảnh nút (không có nhãn) ⇒ chờ bằng readyJs: màn có đủ nút.
     markers: ["Chuyển đến"],
+    readyJs: `(function(){try{var s=cc.director.getRunningScene(),hit=null;(function w(n,d){if(!n||d>3||hit)return;var ch=n.getChildren();for(var i=0;i<ch.length;i++){if(typeof CrossBattleChoose!=="undefined"&&ch[i] instanceof CrossBattleChoose)hit=ch[i];w(ch[i],d+1);}})(s,0);return {ok:!!(hit&&hit._btn_1v1&&hit._btn_3v3&&hit._btn_7v7&&hit._btn_boss)};}catch(e){return {ok:false,why:String(e)};}})()`,
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goCossShadow();`),
   },
   // Hồ sơ nhân vật (AboardView) — J86: bấm avatar ở làng là `MainSceneLayer.showPlayer()`
@@ -383,6 +385,15 @@ async function open(c, name, opts) {
     await lib.sleep(1200);
   }
 
+  if (spec.readyJs) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < (o.timeout || 15000)) {
+      const r = await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(spec.readyJs));
+      if (r && r.value && r.value.ok) return { screen: name, ok: true, how, labels: ["readyJs"] };
+      await lib.sleep(300);
+    }
+    return { screen: name, ok: false, why: "màn không vẽ xong (readyJs chưa đạt)", how };
+  }
   const labels = await lib.waitDrawn(c, spec.markers, o.timeout || 15000);
   if (!labels) return { screen: name, ok: false, why: "màn không vẽ xong (không thấy nhãn " + spec.markers.join("/") + ")", how };
   return { screen: name, ok: true, how, labels };
