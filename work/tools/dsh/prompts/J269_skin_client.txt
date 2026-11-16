@@ -3,6 +3,8 @@ J269 — Skin ninja pha 1: CLIENT UI (người dùng giao 16/11). Clone j269, nh
 
 TÁI HIỆN: kịch bản click work/tools/click/scenarios/j269_skin.js chạy lần đầu ĐỎ (không có nút Skin ở màn ninja). Xanh khi xong.
 
+LÀM RÕ CỦA NGƯỜI DÙNG (16/11, ưu tiên cao nhất): bố cục giữ ĐÚNG ảnh mẫu 00_original_reference.png; asset dùng đúng bộ ~/Downloads/skin_ui_assets. Chỗ nào ảnh mẫu vẽ Itachi Susanoo (khung xem trước trái VÀ thẻ Skin mặc định ở ô 1) ⇒ thay bằng HÌNH ẢNH ĐỘNG (skeleton đứng/idle có sẵn) của ninja đang mở; giữ nguyên nền, vòng sáng, hào quang xung quanh. Bấm sang ninja khác ⇒ chỉ đổi hình động + chữ của ninja đó, bố cục không đổi.
+
 YÊU CẦU:
 1. Nút "Skin" nằm DƯỚI mục Trang bị trong màn chi tiết ninja (tìm trong work/client/src/modules/ninjas/: EquipView/PartnerMain…). Chỉ hiện khi reply SkinInfo có enabled true. Chụp màn đó TRƯỚC/SAU, so từng vị trí: không xê dịch thứ khác (bài học T204).
 2. Popup SkinView mới (modules/ninjas/SkinView.js, thêm vào Files.js/resource.js): bố cục đúng ảnh mẫu — tiêu đề "Trang bị Skin", khung xem trước trái, bảng giấy mô tả phải (tên skin, mô tả, "Hiệu ứng Skin:" liệt kê chỉ số % từ reply), thanh "Danh sách Skin", hàng 5 thẻ, nút "Dùng Skin" (SkinWear) và "Đóng", trang trí mây/quạt/tua. Thêm vùng hiện Cấp skin mặc định + nút Nâng cấp (SkinUpgrade, hiện giá đá + số đá đang có) + dòng Điểm/Hạng Sưu Tầm — đặt gọn trong bảng giấy, cùng phong cách.
