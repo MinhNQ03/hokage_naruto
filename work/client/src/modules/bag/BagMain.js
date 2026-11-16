@@ -250,12 +250,12 @@ var BagMainLayer = BaseLayer.extend({
             // Bản cũ: mỗi ô một ClippingNode ⇒ mỗi frame phải vẽ stencil cho từng ô (~1,4 ms/ô trên WebGL).
             // Nay chỉ các ô ĐANG THẤY (~28) có ClippingNode, dựng lại khi ô đổi icon (layoutClip).
             var inner = this._scrollView.getInnerContainer();
-            this._btnLayer = cc.Node.create();
-            inner.addChild(this._btnLayer);
+            // Nút PHẢI là con trực tiếp của ScrollView (như bản gốc): ccui.ScrollView chỉ bắt được thao tác kéo
+            // bắt đầu trên nút khi cha của nút là Widget (interceptTouchEvent) — để trong cc.Node thì kéo trên ô không cuộn.
             this._headLayer = cc.Node.create();
-            inner.addChild(this._headLayer);
+            inner.addChild(this._headLayer, 1);
             this._topLayer = cc.Node.create();
-            inner.addChild(this._topLayer);
+            inner.addChild(this._topLayer, 2);
             // 每帧 kiểm tra vùng nhìn — chỉ vẽ lại khi vùng thấy / dữ liệu đổi
             this.schedule(this.onCellTick, 0);
         }
@@ -355,7 +355,7 @@ var BagMainLayer = BaseLayer.extend({
         var btn = ccui.Button.create();
         btn.anchorX = btn.anchorY = 0.5;
         btn.addTouchEventListener(this.touchEvent, this);
-        this._btnLayer.addChild(btn);
+        this._scrollView.addChild(btn, 0);
         cell.btn = btn;
 
         cell.head = NumUnit.initImage(0, 0, UiRes.hun_mask, this._headLayer);

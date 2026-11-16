@@ -216,6 +216,20 @@ async function drag(c, x1, y1, x2, y2) {
   console.log("ĐỔI TAB: " + ti.map((x) => x.tab + "=" + x.ms + "ms").join(" ") + " | TB " + tabAvg + " ms");
   result.check("bấm được 6 nhãn tab", tabs.length === 6 && tabMs.every((x) => x.ok), JSON.stringify(tabMs));
 
+  // ---- 2b. Claude 16/11: KÉO BẮT ĐẦU TRÊN 1 Ô phải cuộn được (lỗi web: chỉ kéo được ở nền) ----
+  {
+    const innerY = "(function(){var s=cc.director.getRunningScene(),v=null;(function w(n,d){if(!n||d>4||!n.getChildren)return;" +
+      "var ch=n.getChildren();for(var i=0;i<ch.length;i++){if(ch[i] instanceof BagMainLayer)v=ch[i];w(ch[i],d+1);}})(s,0);" +
+      "return Math.round(v._scrollView.getInnerContainer().y);})()";
+    const cl = (await peval(c, "window.__j280.cells()")).filter((x) => x.tag === 4)[0];
+    const y0 = await peval(c, innerY);
+    if (cl) await drag(c, cl.x, cl.y, cl.x, cl.y - 220);
+    await lib.sleep(600);
+    const y1 = await peval(c, innerY);
+    result.check("kéo bắt đầu TRÊN một ô (không phải nền) ⇒ túi cuộn", !!cl && Math.abs(y1 - y0) > 40,
+      JSON.stringify({cell: cl && [cl.x, cl.y], y0, y1}));
+  }
+
   // ---- 3. FPS khi KÉO (2 s, kéo thật bằng /drag) ----
   const sr = await peval(c, "window.__j280.scrollRect()");
   await peval(c, "window.__j280.resetInit()");
