@@ -788,6 +788,12 @@ async function handleLogin(ws, params) {
       SIDE.advance({ cmd: "Login" });
       // Thư thưởng hạng còn thiếu của kỳ đã qua + reset bộ đếm ngày: chờ xong để hòm thư vừa đăng nhập
       // đã có thư (người chơi offline vẫn nhận được).
+      // T282: nạp quà hạng/Boss Guild/Battle Pass do admin sửa TRƯỚC khi gửi thư đến hạn — trước đây nạp SAU
+      // (đoạn J159 bên dưới) nên người đăng nhập ĐẦU TIÊN sau mỗi lần khởi động nhận quà mặc định ConfigData
+      // (vd ĐT Giới hạn hạng 10 có Rương nhẫn cụ dù admin đặt Táo + Kim cương). load() có cache 5 s.
+      await RANKR.load().catch((e) => console.log("[rank_rewards] nạp lỗi: " + e.message));
+      await BPR.load().catch((e) => console.log("[bp_rewards] nạp lỗi: " + e.message));
+      await GBR.load().catch((e) => console.log("[gb_rewards] nạp lỗi: " + e.message));
       await SIDE.due(ws._state);
       await CROSS.due(ws._state);
       persist.after(ws._state, "Login", params, loginCap);
@@ -912,6 +918,10 @@ db.pool.query("SELECT 1").then(async () => {
   // T65: người giữ hạng chưa có thẻ đội thủ (dữ liệu trước T64) ⇒ dựng thẻ từ DB MỘT lần trước khi mở cổng.
   try { await require("./cross_clean").sweepOrphans(require("./db/config").pool); } catch (e) { console.log("[cross-clean] lỗi: " + e.message); }
   try { await require("./card_backfill").run(); } catch (e) { console.log("[cards] backfill lỗi: " + e.message); }
+  // T282: nạp sẵn quà admin trước khi mở cổng + chạy mốc chốt (thư chốt hạng chạy theo hẹn giờ cũng đọc cache này).
+  await RANKR.load(true).catch((e) => console.log("[rank_rewards] nạp lỗi: " + e.message));
+  await BPR.load(true).catch((e) => console.log("[bp_rewards] nạp lỗi: " + e.message));
+  await GBR.load(true).catch((e) => console.log("[gb_rewards] nạp lỗi: " + e.message));
   // T9: trên VPS the game port must be reachable from outside (ufw only lets SSH + that port in).
   // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.
   httpServer.listen(PORT, HOST, () => {
