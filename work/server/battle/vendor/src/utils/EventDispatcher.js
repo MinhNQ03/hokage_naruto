@@ -302,6 +302,17 @@ EventDispatcher.reportListenerError = function (key, e) {
     EventDispatcher._listenerErrorCount++;
     cc.log("[listener] lỗi khi xử lý '" + key + "': " + ((e && (e.stack || e.message)) || e));
     try { Loading.remove(); } catch (err) {}
+    // Gửi stack lên server (ClientDiag, 1 lần/30 s/khoá) để đọc trên VPS: máy thật lỗi mà log máy không đọc được.
+    try {
+        var dn = Date.now();
+        EventDispatcher._diagAt = EventDispatcher._diagAt || {};
+        if (dn - (EventDispatcher._diagAt[key] || 0) > 30000 && typeof Netty !== "undefined" && Netty && Netty.shared) {
+            EventDispatcher._diagAt[key] = dn;
+            var st = String((e && (e.stack || e.message)) || e).split("\n").slice(0, 3);
+            st.unshift("key=" + key);
+            Netty.shared().sendPackage("ClientDiag", {k: "lerr", errs: st.slice(0, 3), ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.osVersion)});
+        }
+    } catch (err3) {}
     var now = Date.now();
     var last = EventDispatcher._listenerErrorAt[key] || 0;
     if (now - last < 3000) return;
