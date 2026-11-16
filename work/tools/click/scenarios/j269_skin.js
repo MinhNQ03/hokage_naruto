@@ -81,7 +81,14 @@ const RULE_STATE = `(function(){ try {
   return { lines: (v._lines || []).length, body: String(v._body || ''), scroll: !!v._scroll,
     step: R && R.skin_default_step_pct, max: R && R.skin_default_max, cap: R && R.skin_cap_pct,
     cri: R && R.skin_cri_cap, unlock: R && R.skin_unlock_cost, cost1: R && R.skin_default_cost_1,
-    dup1: R && R.skin_dup_stone_1, rank5: R && R.skin_rank_5_pct, cp: R && R.skin_collect_points_default };
+    dup1: R && R.skin_dup_stone_1, rank5: R && R.skin_rank_5_pct, cp: R && R.skin_collect_points_default,
+    // J269f: bố cục chữ luật (mục + dòng đã ngắt theo từ) + bề rộng để kiểm "không ngắt giữa từ".
+    bud: R && R.skin_budget_1_min, starp: R && R.skin_star_pct, starm: R && R.skin_star_max,
+    wrap: v._wrapWidth, maxw: v._maxLineWidth, innerH: v._totalHeight,
+    scrollH: v._scroll ? v._scroll.getContentSize().height : 0,
+    layout: (v._layout || []).map(function (sec) {
+      return { title: sec.title, paras: (sec.paras || []).map(function (p) { return { raw: p.raw, lines: p.lines }; }) };
+    }) };
   } catch (e) { return {error: String(e)}; } })()`;
 // Toạ độ CSS của nút X trong popup luật (nút ảnh không nhãn) để bấm THẬT như act.clickMember.
 const RULE_CLOSE_AT = `(function(){ try {
@@ -125,7 +132,115 @@ const RULE_GEO = `(function(){ try {
       return {x0: Math.min(q0.x, q1.x), y0: Math.min(q0.y, q1.y), x1: Math.max(q0.x, q1.x), y1: Math.max(q0.y, q1.y)};
     })()};
   } catch (e) { return {error: String(e)}; } })()`;
-// Bỏ PartnerMain của ninja trước để `_btn_skin` không trùng tên khi mở ninja 2.
+// Trạng thái thẻ + bảng mô tả của SkinView đang mở (J269f): độ hiềm/sao ĐÃ VẼ so với reply,
+// và các dòng chữ của bảng mô tả để đối chiếu chỉ số.
+const CARD_STATE = `(function(){ try {
+  var s = cc.director.getRunningScene(), v = null;
+  (function walk(n, d){ if (!n || d > 3 || !n.getChildren) return;
+    var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) {
+      if (ch[i] instanceof SkinView) v = ch[i]; walk(ch[i], d + 1); } })(s, 0);
+  if (!v) return null;
+  var slots = (v._info && v._info.slots) || [];
+  return { cardRarity: v._cardRarity || [], cardStars: v._cardStars || [], cardEvent: v._cardEvent || [],
+    selected: v._selected,
+    reply: slots.map(function (x) { return { skin_id: Number(x.skin_id),
+      rarity: (x.rarity === undefined || x.rarity === null) ? null : Number(x.rarity),
+      stars: (x.stars === undefined || x.stars === null) ? null : Number(x.stars),
+      star_max: (x.star_max === undefined || x.star_max === null) ? null : Number(x.star_max),
+      event: x.event || '', bonus: x.bonus || null }; }),
+    panel: { name: v._description ? v._description.getString() : '',
+      rar: v._rarityLine ? v._rarityLine.getString() : '',
+      cells: (v._statCells || []).filter(function (x) { return x.isVisible(); }).map(function (x) { return x.getString(); }),
+      next: v._nextStar ? v._nextStar.getString() : '' } };
+  } catch (e) { return {error: String(e)}; } })()`;
+// Hình học bảng mô tả (J269f): các dòng chữ không chồng nhau và không đè 2 nút trong bảng giấy
+// 585..1045 × 164..533. Vùng chữ thực thụt 20% mỗi phía cho khớp mực chữ của LabelTTF.
+const PANEL_GEO = `(function(){ try {
+  var s = cc.director.getRunningScene(), v = null;
+  (function walk(n, d){ if (!n || d > 3 || !n.getChildren) return;
+    var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) {
+      if (ch[i] instanceof SkinView) v = ch[i]; walk(ch[i], d + 1); } })(s, 0);
+  if (!v) return null;
+  function box(n, inset) {
+    if (!n || (n.isVisible && !n.isVisible())) return null;
+    var bb = n.getBoundingBox(); if (!bb) return null;
+    var a = n.convertToWorldSpace(cc.p(0,0)), b = n.convertToWorldSpace(cc.p(bb.width, bb.height));
+    var x0 = Math.min(a.x,b.x), x1 = Math.max(a.x,b.x), y0 = Math.min(a.y,b.y), y1 = Math.max(a.y,b.y);
+    var dy = (y1 - y0) * inset;
+    return {x0: x0, y0: y0 + dy, x1: x1, y1: y1 - dy};
+  }
+  var items = [];
+  ['_description','_rarityLine','_info1','_info2','_effectHeader','_nextStar','_reason'].forEach(function (k) {
+    var r = box(v[k], 0.2); if (r) items.push({k: k, r: r}); });
+  (v._statCells || []).forEach(function (c, i) { var r = box(c, 0.2); if (r) items.push({k: 'stat' + i, r: r}); });
+  var btns = [];
+  ['_upgradeBtn','_btn_skinRule'].forEach(function (k) { var r = box(v[k], 0); if (r) btns.push({k: k, r: r}); });
+  var hits = [];
+  function hit(a, b) { return !(a.x1 <= b.x0 + 1 || a.x0 >= b.x1 - 1 || a.y1 <= b.y0 + 1 || a.y0 >= b.y1 - 1); }
+  for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) {
+    if (hit(items[i].r, items[j].r)) hits.push(items[i].k + '×' + items[j].k); }
+  var bh = [];
+  items.forEach(function (it) { btns.forEach(function (b) { if (hit(it.r, b.r)) bh.push(it.k + '×' + b.k); }); });
+  return {text: items.length, btn: btns.length, hits: hits, btnHits: bh};
+  } catch (e) { return {error: String(e)}; } })()`;
+// Bơm một reply MẪU đúng hợp đồng J268d (rarity/stars/star_max/event) vào view đang mở, KHÔNG đụng
+// server: nhánh này chưa gộp được J268d (merge bị guard chặn) nên reply thật chưa có các trường đó.
+// Cách làm giống mục "Sửa _info ngay trên view" của bài test nâng cấp ngay bên dưới.
+const FIXTURE = `(function(){ try {
+  var s = cc.director.getRunningScene(), v = null;
+  (function walk(n, d){ if (!n || d > 3 || !n.getChildren) return;
+    var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) {
+      if (ch[i] instanceof SkinView) v = ch[i]; walk(ch[i], d + 1); } })(s, 0);
+  if (!v) return {error: 'NO_VIEW'};
+  if (!v.__j269Info) v.__j269Info = v._info;
+  // Server nhánh này chỉ trả skin ĐANG BẬT (cả 2 skin đều enabled:false) ⇒ reply thật chỉ có ô mặc
+  // định; reply mẫu tự dựng đủ ô như hợp đồng J268d.
+  var old = v.__j269Info, keep = (old.slots || [])[0], target = 9001;
+  var slots = [keep || {skin_id: 0, name: 'Mặc định', rarity: 0, theme: '', bonus: {hp: 3, atk: 3}, owned: true},
+    {skin_id: target, name: 'Susanoo Itachi — Halloween', rarity: 4, stars: 2, star_max: 3,
+      event: 'Halloween', source_text: 'Sắp ra mắt (sự kiện Halloween)',
+      bonus: {atk: 10.8, hp: 7.2}}];
+  v._info = {slots: slots, owned: [String(target)], wear: old.wear, collect: old.collect,
+    default_lv: old.default_lv, default_max: old.default_max, stone: old.stone,
+    next_cost: old.next_cost, bonus: old.bonus, enabled: old.enabled};
+  v._skinSlots = null; v._selected = 1; v.renderInfo();
+  return {rarity: v._cardRarity[1], stars: v._cardStars[1], event: v._cardEvent[1],
+    name: v._description.getString(), rar: v._rarityLine.getString(),
+    cells: (v._statCells || []).filter(function (x) { return x.isVisible(); }).map(function (x) { return x.getString(); }),
+    next: v._nextStar.getString()};
+  } catch (e) { return {error: String(e)}; } })()`;
+// Cùng reply mẫu nhưng CHƯA sở hữu ⇒ bảng mô tả phải chỉ cách nhận (source_text/event của server).
+const FIXTURE_LOCKED = `(function(){ try {
+  var s = cc.director.getRunningScene(), v = null;
+  (function walk(n, d){ if (!n || d > 3 || !n.getChildren) return;
+    var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) {
+      if (ch[i] instanceof SkinView) v = ch[i]; walk(ch[i], d + 1); } })(s, 0);
+  if (!v) return {error: 'NO_VIEW'};
+  v._info.owned = []; v.renderInfo();
+  return {next: v._nextStar.getString(), rar: v._rarityLine.getString()};
+  } catch (e) { return {error: String(e)}; } })()`;
+// Trả _info gốc + vẽ lại (các mục sau vẫn chạy trên dữ liệu thật của server).
+const FIXTURE_RESTORE = `(function(){ try {
+  var s = cc.director.getRunningScene(), v = null;
+  (function walk(n, d){ if (!n || d > 3 || !n.getChildren) return;
+    var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) {
+      if (ch[i] instanceof SkinView) v = ch[i]; walk(ch[i], d + 1); } })(s, 0);
+  if (!v || !v.__j269Info) return false;
+  v._info = v.__j269Info; v._skinSlots = null; v._selected = 1; v.renderInfo();
+  return true;
+  } catch (e) { return String(e); } })()`;
+// Định dạng chỉ số y như SkinView.statList (phần trăm, dấu phẩy thập phân) để đối chiếu reply.
+function statTexts(bonus) {
+  const names = {hp: 'HP', atk: 'Công', mp: 'Thuật', def: 'Thủ', mp_def: 'Kháng thuật', cri: 'Chí mạng', mp_cri: 'Chí mạng thuật'};
+  const out = [];
+  Object.keys(names).forEach((k) => {
+    const v = Number(bonus && bonus[k]) || 0;
+    if (!v) return;
+    const num = String(Math.round(v * 100) / 100).replace('.', ',');
+    out.push(names[k] + ' +' + num + (k === 'cri' || k === 'mp_cri' ? '' : '%'));
+  });
+  return out;
+}
 async function dropPartnerMain(c) {
   await lib.nav(c).ev('(function(){var s=cc.director.getRunningScene();for(var i=s.children.length-1;i>=0;i--){var n=s.children[i];if(n instanceof PartnerMain)n.removeFromParent(true);}return true;})()');
 }
@@ -184,6 +299,59 @@ async function dropPartnerMain(c) {
   await lib.shot(c, path.join(shots, 'T269_11_card2.png'));
   const labels2 = await common.labels(c);
   result.check('chọn thẻ khác thì bảng mô tả đổi', card.ok && labels1.join('|') !== labels2.join('|'));
+
+  // ---- J269f: thẻ vẽ đúng độ hiềm/sao, bảng mô tả đúng chỉ số của reply ----
+  const cs = await lib.nav(c).ev(CARD_STATE);
+  const owned = (cs && cs.reply || []).filter((r) => r.skin_id);
+  if (owned.length) {
+    const want1 = statTexts(owned[cs.selected - 1].bonus);
+    result.check('chọn thẻ ⇒ bảng mô tả liệt kê đúng từng chỉ số của reply',
+      want1.length > 0 && want1.every((t) => (cs.panel.cells || []).indexOf(t) >= 0),
+      JSON.stringify({reply: owned[cs.selected - 1].bonus, want: want1, got: cs && cs.panel.cells}));
+  } else {
+    // Không có skin mở khoá trong reply ⇒ thẻ trống phải KHÔNG bịa chỉ số/độ hiềm.
+    result.check('reply thật chưa có skin mở khoá ⇒ thẻ trống không bịa chỉ số/độ hiềm',
+      (cs.panel.cells || []).join('|') === 'Chưa có chỉ số.' && (cs.cardRarity || []).every((r) => r === 0),
+      JSON.stringify(cs && cs.panel.cells));
+  }
+  const fallbackBad = [];
+  (cs && cs.reply || []).forEach((r, idx) => {
+    if (!r.skin_id) return;
+    const i = idx;                                   // card i = slot thứ i trong skinSlots
+    const cr = (cs.cardRarity || [])[i], st = (cs.cardStars || [])[i] || {};
+    if (r.rarity === null ? cr !== 0 : cr !== r.rarity) fallbackBad.push('card' + i + ' rarity ' + cr + '/' + r.rarity);
+    if (r.stars === null ? (st.stars !== 0 && st.stars !== 1) : st.stars !== r.stars) fallbackBad.push('card' + i + ' stars ' + st.stars + '/' + r.stars);
+    if (st.max !== 3) fallbackBad.push('card' + i + ' max ' + st.max);
+  });
+  result.check('thẻ không bịa độ hiềm/sao khi reply thiếu trường (fallback: sao 1 khi đã có, tối đa 3)',
+    fallbackBad.length === 0, fallbackBad.slice(0, 3).join(' | '));
+
+  // Reply MẪU đúng hợp đồng J268d (server nhánh này chưa gộp J268d vì merge bị guard chặn).
+  const fx = await lib.nav(c).ev(FIXTURE);
+  await lib.sleep(400);
+  await lib.shot(c, path.join(shots, 'T269_21_rarity_event.png'));
+  result.check('thẻ Giới hạn: độ hiềm 4 + tên sự kiện trên thẻ (reply mẫu J268d)',
+    !!fx && fx.rarity === 4 && fx.event === 'Halloween' && /Giới hạn/.test(fx.rar) && /Halloween/.test(fx.rar),
+    JSON.stringify(fx && {rarity: fx.rarity, event: fx.event, rar: fx.rar}));
+  result.check('thẻ hiện hàng sao 2/3 theo reply (sao rỗng = sao chưa có)',
+    !!fx && fx.stars && fx.stars.stars === 2 && fx.stars.max === 3, JSON.stringify(fx && fx.stars));
+  result.check('bảng mô tả: tên + từng chỉ số đã nhân sao (Công +10,8% · HP +7,2%)',
+    !!fx && /Halloween/.test(fx.name) && (fx.cells || []).indexOf('Công +10,8%') >= 0
+      && (fx.cells || []).indexOf('HP +7,2%') >= 0, JSON.stringify(fx && fx.cells));
+  result.check('bảng mô tả: dòng "Sao kế tiếp: +20%" kèm chỉ số tăng của sao kế (Công +1,8%)',
+    !!fx && /^Sao kế tiếp: \+20%/.test(fx.next) && fx.next.indexOf('Công +1,8%') >= 0, fx && fx.next);
+  const fxLocked = await lib.nav(c).ev(FIXTURE_LOCKED);
+  result.check('chưa có skin ⇒ bảng mô tả chỉ cách nhận (source_text/event của server)',
+    !!fxLocked && /^Cách nhận: /.test(fxLocked.next) && /Halloween/.test(fxLocked.next)
+      && /chưa sở hữu/.test(fxLocked.rar), JSON.stringify(fxLocked));
+  const restored = await lib.nav(c).ev(FIXTURE_RESTORE);
+  await act.clickMember(c, '_btn_skin0', {wait: 600});
+  const pgeo = await lib.nav(c).ev(PANEL_GEO);
+  result.check('bảng mô tả: các dòng chữ không chồng nhau',
+    !!pgeo && (pgeo.hits || []).length === 0, JSON.stringify(pgeo && pgeo.hits));
+  result.check('bảng mô tả: chữ không đè nút Nâng cấp / nút "?"',
+    !!pgeo && (pgeo.btnHits || []).length === 0, JSON.stringify(pgeo && pgeo.btnHits));
+  result.check('trả lại dữ liệu thật sau khi kiểm reply mẫu', restored === true, String(restored));
 
   // ---- nâng cấp skin mặc định: cấp +1, đá giảm ----
   const lv1 = after(pick(labels2, 'Cấp mặc định'), 'Cấp mặc định');
@@ -244,6 +412,29 @@ async function dropPartnerMain(c) {
   const lack = need.filter((s) => body.indexOf(s) < 0);
   result.check('đủ các mục luật bắt buộc (mặc định/sở hữu/độ hiếm/sưu tầm/trần/nguồn đá)',
     lack.length === 0, 'thiếu: ' + lack.join(','));
+  // J269f: chữ luật chia MỤC có tiêu đề, xuống dòng theo TỪ, cuộn được.
+  const titles = ((rule && rule.layout) || []).map((s) => s.title);
+  const wantSec = ['Skin Mặc định', 'Skin mở khoá & độ hiềm (bảng ngân sách)', 'Sao skin',
+    'Điểm Sưu Tầm', 'Trần', 'Nhận Đá Skin'];
+  const secLack = wantSec.filter((t) => titles.indexOf(t) < 0);
+  result.check('chữ luật chia 6 MỤC có tiêu đề', secLack.length === 0, 'thiếu: ' + secLack.join(','));
+  const paras = [];
+  ((rule && rule.layout) || []).forEach((sec) => (sec.paras || []).forEach((p) => paras.push(p)));
+  const broken = paras.filter((p) => p.lines.join(' ') !== p.raw);
+  result.check('xuống dòng theo TỪ: ghép lại từng dòng phải ra đúng đoạn gốc (không dòng nào bắt đầu giữa từ)',
+    paras.length >= 10 && broken.length === 0,
+    broken.length ? broken[0].lines.join(' | ') : paras.length + ' đoạn');
+  result.check('mọi dòng luật ngắn hơn bề rộng vùng chữ (label không tự ngắt giữa từ)',
+    !!rule && rule.wrap > 0 && rule.maxw > 0 && rule.maxw <= rule.wrap, rule && (rule.maxw + '/' + rule.wrap));
+  result.check('chữ dài hơn khung ⇒ popup cuộn được',
+    !!rule && rule.innerH > rule.scrollH, rule && (rule.innerH + ' > ' + rule.scrollH));
+  const newKeys = ['bud', 'starp', 'starm'];
+  const keyBad = newKeys.filter((k) => ((rule && rule[k] !== undefined && rule[k] !== null)
+    ? body.indexOf(String(rule[k])) < 0 : body.indexOf('chưa xác định') < 0));
+  result.check('khoá RuleVars mới (ngân sách/sao): có số thì in số, chưa có thì ghi "chưa xác định"',
+    keyBad.length === 0, 'thiếu: ' + keyBad.join(','));
+  result.check('chữ luật không còn "?" của RuleText.fmt', body.indexOf('?') < 0);
+  await lib.shot(c, path.join(shots, 'T269_22_rule_sections.png'));
 
   // Đối chứng âm: đổi skin.default_step_pct trong schema test ⇒ chữ luật đổi theo (không phải số cứng).
   const origStep = rule && rule.step;

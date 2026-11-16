@@ -130,16 +130,23 @@ var SkinView = BaseLayer.extend({
         var ruleTxt = NumUnit.initLabelBlue(this._ruleBtn.width / 2, this._ruleBtn.height / 2, this._ruleBtn, 20, "?");
         // Nút bị thu nhỏ ⇒ bù tỉ lệ cho chữ khỏi méo (như _upgradeLabel ở dưới).
         ruleTxt.setScale(1 / this._ruleBtn.getScaleX(), 1 / this._ruleBtn.getScaleY());
-        this._description = this.ctext(815,260,380,20,"",this.BROWN);
-        this.addDivider(306);
-        this._effectHeader = this.ctext(815,314,320,22,"Hiệu ứng Skin:",cc.color(186,88,18));
-        this._stat1 = this.ctext(815,342,380,19,"",this.BROWN);
-        this._stat2 = this.ctext(815,364,380,19,"",this.BROWN);
-        this._info1 = this.ctext(815,388,410,16,"",cc.color(70,40,20));
-        this._info2 = this.ctext(815,406,410,16,"",cc.color(70,40,20));
-        this._reason = this.ctext(815,424,410,16,"",cc.color(156,34,20));
+        // Bảng giấy (J269f): tên → độ hiềm/sao → cấp + đá → từng chỉ số (lưới 2 cột) → sao kế tiếp.
+        this._description = this.ctext(815,260,400,19,"",this.BROWN);
+        this._rarityLine = this.ctext(815,281,400,19,"",cc.color(186,88,18));
+        this._info1 = this.ctext(815,302,410,15,"",cc.color(70,40,20));
+        this._info2 = this.ctext(815,317,410,15,"",cc.color(70,40,20));
+        this.addDivider(330);
+        this._effectHeader = this.ctext(815,342,320,21,"Hiệu ứng Skin:",cc.color(186,88,18));
+        // Mỗi chỉ số một ô (2 cột × 4 hàng) thay cho 2 dòng dồn — chữ không còn thành 1 khối dày (T269_17).
+        this._statCells = [];
+        for (var sc = 0; sc < 8; sc++) {
+            this._statCells.push(this.ctext(sc % 2 ? 915 : 715, 362 + Math.floor(sc / 2) * 16, 195, 17, "", this.BROWN));
+        }
+        // "Sao kế tiếp"/"Cách nhận" ngay dưới lưới chỉ số, trên nút Nâng cấp (456) — không đè chữ.
+        this._nextStar = this.ctext(815,430,404,16,"",cc.color(150,60,16));
+        this._reason = this.ctext(815,516,410,15,"",cc.color(156,34,20));
         // Nút Nâng cấp: nút cam nhỏ, nằm gọn trong bảng giấy, xám + lý do khi không bấm được.
-        this._upgradeBtn = this._btn_skinUpgrade = this.smallButton(730,442,170,56,this.upgradeSkin);
+        this._upgradeBtn = this._btn_skinUpgrade = this.smallButton(730,456,170,56,this.upgradeSkin);
         this._upgradeLabel = NumUnit.initLabel(this._upgradeBtn.width / 2, this._upgradeBtn.height / 2,
             this._upgradeBtn, 20, "Nâng cấp", this.CREAM, null, 0, 0, 0.5, 0.5);
         this._upgradeLabel.enableStroke(cc.color(120,52,8), 2);
@@ -228,6 +235,124 @@ var SkinView = BaseLayer.extend({
         }
         return text.join(", ");
     },
+    // ---- J269f: độ hiếm + sao skin (hợp đồng SkinInfo J268d §2.1/§2.4) ----
+    // Màu lấy từ bảng màu sẵn có của game (GameColor.js): Hiếm = btn_blue, Sử thi = purple,
+    // Huyền thoại = orange, Giới hạn = say_red + gold (viền đỏ, lấp lánh vàng).
+    rarity: function(r) {
+        r = Number(r) || 0;
+        var g = (typeof gameColor !== "undefined") ? gameColor : null;
+        if (r === 4) return {rank:4, name:"Giới hạn", edge:(g ? g.say_red : cc.color(182,19,15)), sparkle:(g ? g.gold : cc.color(255,203,29))};
+        if (r === 3) return {rank:3, name:"Huyền thoại", edge:(g ? g.orange : cc.color(225,128,0)), sparkle:null};
+        if (r === 2) return {rank:2, name:"Sử thi", edge:(g ? g.purple : cc.color(189,99,197)), sparkle:null};
+        if (r === 1) return {rank:1, name:"Hiếm", edge:(g ? g.btn_blue : cc.color(11,117,139)), sparkle:null};
+        return {rank:0, name:"Mặc định", edge:null, sparkle:null};
+    },
+    // Sao theo reply: {stars, max}. Reply cũ (server chưa gộp J268d) không có stars/star_max
+    // ⇒ đã sở hữu coi như 1 sao, tối đa 3 (đúng mặc định tunable skin.star_max).
+    starInfo: function(slot) {
+        if (!slot || Number(slot.skin_id) === 0) return {stars:0, max:0};
+        var max = Number(slot.star_max);
+        if (!(max > 0)) max = Number(this._info && this._info.star_max);
+        if (!(max > 0)) max = 3;
+        var stars = Number(slot.stars);
+        if (!(stars > 0)) stars = this.isOwned(slot) ? 1 : 0;
+        stars = Math.max(0, Math.min(Math.floor(stars), max));
+        return {stars:stars, max:max};
+    },
+    // Từng chỉ số của skin (giá trị server đã nhân sao), bỏ chỉ số 0.
+    statList: function(bonus) {
+        var names = {hp:"HP", atk:"Công", mp:"Thuật", def:"Thủ", mp_def:"Kháng thuật", cri:"Chí mạng", mp_cri:"Chí mạng thuật"};
+        var out = [];
+        for (var key in names) {
+            var v = Number(bonus && bonus[key]);
+            if (!v) continue;
+            out.push({key:key, name:names[key], value:v,
+                text:names[key] + " +" + this.pct(v) + (key === "cri" || key === "mp_cri" ? "" : "%")});
+        }
+        return out;
+    },
+    // Dòng "Sao kế tiếp: +x%": mỗi sao cộng skin.star_pct% chỉ số của RIÊNG skin đó,
+    // nên chỉ số gốc = bonus / (1 + (sao-1) * star_pct/100) rồi nhân lại với số sao kế tiếp.
+    nextStarText: function(slot) {
+        var si = this.starInfo(slot);
+        if (!si.max) return "";
+        if (si.stars >= si.max) return "Đã đủ " + si.max + " sao.";
+        var pct = 20, vars = (typeof RuleText !== "undefined") ? RuleText.vars : null;
+        if (vars && vars.skin_star_pct != null) pct = Number(vars.skin_star_pct) || 0;
+        var mul = 1 + Math.max(0, si.stars - 1) * pct / 100;
+        var list = this.statList(slot && slot.bonus), parts = [];
+        for (var i = 0; i < list.length && i < 2; i++) {
+            var add = list[i].value / (mul || 1) * (1 + si.stars * pct / 100) - list[i].value;
+            if (!(add > 0)) continue;
+            parts.push(list[i].name + " +" + this.pct(add) + (list[i].key === "cri" || list[i].key === "mp_cri" ? "" : "%"));
+        }
+        var line = "Sao kế tiếp: +" + this.pct(pct) + "% chỉ số";
+        if (parts.length) line += " (" + parts.join(", ") + ")";
+        return line + " · " + si.stars + "/" + si.max + " sao";
+    },
+    // Cách nhận skin khi chưa sở hữu: ưu tiên chữ server gửi (source_text/event), không tự đặt luật.
+    // Nguồn: work/server/handlers/zzz_skin.js — SkinUnlock: rarity !== 1 ⇒ "nhận từ phần thưởng chế độ
+    // hoặc sự kiện", rarity 1 ⇒ mở bằng Đá Skin.
+    acquireText: function(slot) {
+        if (!slot) return "chưa xác định";
+        if (slot.source_text) return String(slot.source_text);
+        if (slot.event) return "sự kiện " + slot.event;
+        return this.rarity(slot.rarity).rank === 1 ? "mở bằng Đá Skin" : "phần thưởng chế độ hoặc sự kiện";
+    },
+    // Đặt chữ vừa 1 dòng trong bề rộng width (thu nhỏ cỡ chữ, KHÔNG để label tự ngắt giữa từ).
+    fitText: function(label, size, width) {
+        if (!label) return label;
+        label.setFontSize(size);
+        NumUnit.fitLabelToParent(label, null, width);
+        return label;
+    },
+    // Vẽ 1 ngôi sao 5 cánh (đặc = sao đã có, rỗng = sao chưa có) — không phụ thuộc asset/ảnh.
+    starShape: function(dn, cx, cy, r, filled, color) {
+        var pts = [];
+        for (var i = 0; i < 10; i++) {
+            var a = Math.PI / 2 + i * Math.PI / 5;
+            var rr = (i % 2 === 0) ? r : r * 0.45;
+            pts.push(cc.p(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr));
+        }
+        if (filled) dn.drawPoly(pts, color, 0, color);
+        else dn.drawPoly(pts, cc.color(0,0,0,0), 1.5, color);
+    },
+    // Viền + nhãn độ hiềm + hàng sao của 1 thẻ (J269f). Màu theo bảng màu sẵn có của game;
+    // Giới hạn (4) thêm lấp lánh vàng nhấp nháy + tên sự kiện; sao rỗng = sao chưa có.
+    decorateCard: function(i, slot, p) {
+        var rf = this.rarity(slot.rarity), si = this.starInfo(slot), top = p[1];
+        if (rf.edge) {
+            var frame = cc.DrawNode.create();
+            frame.drawRect(cc.p(p[0] + 1, 1024 - (top + p[3]) + 1), cc.p(p[0] + p[2] - 1, 1024 - top - 1),
+                cc.color(0,0,0,0), 3, rf.edge);
+            this._cardContent.addChild(frame, 3);
+        }
+        if (rf.sparkle) {
+            // 3 chấm vàng nhấp nháy so le — "lấp lánh nhẹ", không dùng asset ảnh.
+            var dots = [[p[0] + 12, top + 12], [p[0] + p[2] - 12, top + 16], [p[0] + 12, top + p[3] - 96]];
+            for (var d = 0; d < dots.length; d++) {
+                var dot = cc.LayerColor.create(rf.sparkle, 7, 7);
+                dot.setPosition(dots[d][0], 1024 - dots[d][1]);
+                dot.setOpacity(d % 2 ? 130 : 230);
+                this._cardContent.addChild(dot, 5);
+                dot.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.7, 70), cc.fadeTo(0.7, 235))));
+            }
+        }
+        // Nhãn độ hiềm (kèm tên sự kiện với skin Giới hạn) ngay dưới tên skin.
+        var label = this.ctext(p[0] + p[2] / 2, top + 32, p[2] - 16, 17,
+            rf.name + (slot.event ? " · " + slot.event : ""), rf.edge || this.CREAM, this.DARK, this._cardContent);
+        this.fitText(label, 17, p[2] - 16);
+        // Hàng sao (1..3 sao): sao đặc = đã có, sao rỗng = chưa có. Trên dải huy hiệu "Đang dùng" (852).
+        if (si.max) {
+            var sd = cc.DrawNode.create(), gap = 22;
+            var sx = p[0] + p[2] / 2 - (si.max - 1) * gap / 2, sy = 1024 - 838;
+            for (var s = 0; s < si.max; s++) {
+                var has = s < si.stars;
+                this.starShape(sd, sx + s * gap, sy, 9, has, has ? (rf.sparkle || gameColor.gold) : cc.color(126,100,60));
+            }
+            this._cardContent.addChild(sd, 5);
+        }
+    },
     // Nút "?" (J269e): mở popup Quy tắc Skin — chữ luật đọc từ RuleVars (t181).
     toRule: function() {
         if (this._ruleView && this._ruleView.getParent()) return;
@@ -241,23 +366,42 @@ var SkinView = BaseLayer.extend({
         var defSlot = (info.slots || [])[0] || null;
         var heroName = (this._hero.config && this._hero.config.name) || "ninja";
         var lv = Number(info.default_lv) || 0, maxLv = Number(info.default_max) || 0;
-        // ---- bảng giấy ----
+        // ---- bảng giấy: tên, độ hiềm + sao, từng chỉ số (đã nhân sao), sao kế tiếp / cách nhận ----
         this.setTitle(isDefault ? "Skin mặc định" : slot ? slot.name : "Sắp ra mắt");
-        var description = isDefault ? "Ngoại hình mặc định của " + heroName + "."
-            : slot ? (slot.description || slot.source_text || (owned ? "Skin đã sở hữu." : "Skin chưa sở hữu."))
-            : "Skin mới sẽ sớm ra mắt.";
-        this._description.setString(description);
-        var stats = [];
+        var rf = this.rarity(slot ? slot.rarity : 0);
+        var si = this.starInfo(slot);
+        this._description.setString(isDefault ? "Skin mặc định · " + heroName : slot ? String(slot.name || "Skin") : "Sắp ra mắt");
+        this.fitText(this._description, 19, 400);
+        var rarLine;
+        if (isDefault) rarLine = "Mặc định · Cấp " + lv + "/" + maxLv;
+        else if (slot) rarLine = rf.name + (slot.event ? " · " + slot.event : "") + " · " + si.stars + "/" + si.max + " sao" + (owned ? "" : " · chưa sở hữu");
+        else rarLine = "Chưa có thông tin skin";
+        this._rarityLine.setString(rarLine);
+        this._rarityLine.setColor(rf.edge || this.BROWN);
+        this.fitText(this._rarityLine, 19, 400);
+        // Từng chỉ số: mỗi chỉ số 1 ô trong lưới 2 cột (giá trị server đã nhân sao).
+        var cells = [], q;
         if (isDefault) {
-            var per = lv > 0 ? this.bonusText(defSlot && defSlot.bonus, lv) : "";
-            stats.push(per ? per + " mỗi cấp" : "Chưa cộng chỉ số — nâng cấp để tăng.");
-        } else if (slot) stats.push(this.bonusText(slot.bonus) || "Chưa có chỉ số cộng thêm");
-        else stats.push("Chưa có chỉ số.");
-        var total = this.bonusText(info.bonus);
-        stats.push("Tổng hiện có: " + (total || "chưa cộng chỉ số"));
-        this._stat1.setString(stats[0]);
-        this._stat2.setString(stats[1] || "");
-        this._stat2.setVisible(!!stats[1]);
+            var raw = (defSlot && defSlot.bonus) || {}, per = {};
+            if (lv > 0) for (q in raw) per[q] = Number(raw[q]) / lv;
+            var perList = this.statList(lv > 0 ? per : null);
+            for (q = 0; q < perList.length; q++) cells.push(perList[q].text + "/cấp");
+            if (!cells.length) cells.push("Chưa cộng chỉ số — nâng cấp để tăng.");
+        } else if (slot) {
+            var list = this.statList(slot.bonus);
+            for (q = 0; q < list.length; q++) cells.push(list[q].text);
+            if (!cells.length) cells.push("Skin chưa có chỉ số cộng thêm.");
+        } else cells.push("Chưa có chỉ số.");
+        for (q = 0; q < this._statCells.length; q++) {
+            var cell = this._statCells[q];
+            cell.setVisible(q < cells.length);
+            if (q < cells.length) { cell.setString(cells[q]); this.fitText(cell, 18, 190); }
+        }
+        var total = this.bonusText(info.bonus), nextLine = "";
+        if (isDefault) nextLine = "Tổng hiện có: " + (total || "chưa cộng chỉ số");
+        else if (slot) nextLine = owned ? this.nextStarText(slot) : "Cách nhận: " + this.acquireText(slot);
+        this._nextStar.setString(nextLine);
+        this.fitText(this._nextStar, 16, 404);
         // ---- 2 dòng nhỏ ngay trên nút Nâng cấp ----
         this._info1.setString("Cấp mặc định: " + info.default_lv + "/" + info.default_max +
             "     Đá Skin: " + info.stone + " (" + (info.next_cost == null ? "tối đa" : "cần " + info.next_cost) + ")");
@@ -282,9 +426,15 @@ var SkinView = BaseLayer.extend({
         // ---- 5 thẻ ----
         this._cardContent.removeAllChildren(true);
         this._badge = null; this._badgeSkinId = null;
+        // Trạng thái vẽ được của từng thẻ (độ hiềm + sao) — scenario j269_skin.js đọc để đối chiếu reply.
+        this._cardRarity = []; this._cardStars = []; this._cardEvent = [];
         for (var i = 0; i < 5; i++) {
             var p = this.CARDS[i], cx = p[0] + p[2] / 2, cardSlot = this.slot(i), cardOwned = !i || this.isOwned(cardSlot);
             this._cards[i].setColor(i === this._selected ? cc.color.WHITE : cc.color(210,210,210));
+            this._cardRarity[i] = cardSlot ? this.rarity(cardSlot.rarity).rank : 0;
+            var csi = this.starInfo(cardSlot);
+            this._cardStars[i] = csi;
+            this._cardEvent[i] = cardSlot && cardSlot.event ? String(cardSlot.event) : "";
             if (!i) {
                 // Thẻ mặc định: nền phẳng sạch trong khung (không dùng art 12: dính Itachi, vệt tím, chữ chín).
                 var panel = cc.LayerColor.create(cc.color(46,21,90), p[2] - 34, p[3] - 44);
@@ -305,7 +455,10 @@ var SkinView = BaseLayer.extend({
                     this.art("23_lock_icon.png", cx - 26, 700, 52, 64, this._cardContent);
                     this.ctext(cx, 776, p[2] - 20, 20, "Chưa sở hữu", this.CREAM, this.DARK, this._cardContent);
                 }
+                this.decorateCard(i, cardSlot, p);
             }
+            // Thẻ mặc định: không có sao, hiện cấp đang có (cấp là nguồn chỉ số của skin mặc định).
+            if (!i) this.ctext(cx, 838, p[2] - 20, 18, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
             var id = i ? cardSlot && cardSlot.skin_id : 0;
             if (id != null && String(info.wear) === String(id)) {
                 this._badge = this.art("24_active_status_badge.png", cx - 81, 852, 163, 44, this._cardContent);
