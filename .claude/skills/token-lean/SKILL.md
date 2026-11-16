@@ -32,6 +32,13 @@ Người dùng trả tiền theo token. Mục tiêu: đúng kết quả với í
 
 Không bao giờ quét `work/decoded/`, `work/ipa/`, `work/venv/`, `work/client/frameworks/`, `work/client/res*`, `apk_extract/` (trừ grep/strings đúng file).
 
+## 2a. TRƯỚC KHI NÓI "KHÔNG CÓ" (người dùng 16/11 — đã sai 2 lần: Scroll Exchange, ảnh 3v3)
+Cấm kết luận "bản gốc / code gốc không có X" khi mới tìm theo TÊN. Phải đủ 4 bước, ghi rõ đã làm bước nào:
+1. **Đúng bản mới nhất**: đọc `project.manifest` của bản đang xét; người dùng nói đã cập nhật ⇒ copy lại (mọi thư mục: `data/data/<pkg>` + `media/0/Android/data/<pkg>`), lưu `~/Downloads/` (không /tmp), so manifest + `diff -rq` 2 bản.
+2. **Tìm theo NỘI DUNG, không chỉ tên file/frame**: ảnh có thể VẼ CHUNG vào một tấm nền/atlas (3v3: 5 ô 1v1/3v3/5v5/7v7/Boss nằm sẵn TRONG `cs_aboard.png`, không có frame riêng) ⇒ giải CCZ (`work/decoder/ccz2png.py convert()`) rồi MỞ ẢNH atlas nhìn. Code bản Play là bytecode ⇒ `strings`, và nhớ tên ảnh có thể không ở dạng chuỗi.
+3. **Dữ liệu do server gửi** (sự kiện, shop GM chỉnh) không nằm trong client/config ⇒ hỏi dữ liệu thật trên VPS/admin (ảnh admin, lệnh đọc) thay vì nói "không có".
+4. Chưa tìm thấy sau 3 bước ⇒ nói "**chưa tìm thấy ở <nơi đã tìm>**" + hỏi người dùng thấy ở đâu (ảnh chụp) — KHÔNG nói "không có".
+
 ## 3. Phân vai (cứng)
 - **Claude**: lên kế hoạch, hỏi người dùng khi luật không có nguồn, viết prompt, review, git/merge, server, phát hành. KHÔNG viết code game và code test (xem memory `project-deepseek-worker-loop`). Được sửa: tài liệu, prompt, skill, hook.
 - **DeepSeek `deepseek-flash`** (`DSH_MODEL` mặc định): mọi code + test. `DSH_EFFORT=low` cho sửa nhỏ / test; `high` chỉ cho logic khó nhiều file.
