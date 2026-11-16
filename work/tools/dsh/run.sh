@@ -123,5 +123,9 @@ echo "TOKEN $label: $used/$budget, $calls lần gọi, ngữ cảnh max $mx" >> 
 # Dọn môi trường click của job kể cả khi job chết giữa chừng.
 [ -n "${CLICK_SLOT:-}" ] && bash "$repo/work/tools/click/env.sh" down "$CLICK_SLOT" >/dev/null 2>&1
 [ -n "$project" ] && "$cbm" cli --quiet delete_project "{\"project\":\"$project\"}" >/dev/null 2>&1
+# 16/11 J279a/J280: hết ngân sách giữa chừng làm mất 1.500 dòng chưa commit ⇒ tự commit WIP để lần "làm tiếp" giữ được.
+if [ "$code" = 9 ] && [ -n "$(git status --porcelain -- work 2>/dev/null)" ]; then
+  git add -A work >/dev/null 2>&1 && git commit -qm "$label WIP: tự commit khi hết ngân sách token (chưa xong, chưa review)" >/dev/null 2>&1 && echo "WIP đã tự commit" >> "$out/$label.out"
+fi
 echo "exit=$code branch=$(git branch --show-current) head=$(git log --oneline -1)" >> "$out/$label.out"
 exit $code
