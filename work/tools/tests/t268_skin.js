@@ -9,7 +9,8 @@ const http = require('http');
 const {execFileSync, spawn} = require('child_process');
 const ROOT = path.resolve(__dirname, '../../server');
 const PORT = Number(process.env.MOCK_PORT || 53768);
-if (PORT === 8899) { console.log('FAIL t268: cổng 8899 là server người dùng — đặt MOCK_PORT riêng'); process.exit(1); }
+// Luật port_audit: cổng phải suy ra từ MOCK_PORT của job, không bao giờ chạy trên cổng mặc định.
+if (!process.env.MOCK_PORT) { console.log('FAIL t268: đặt MOCK_PORT riêng của job (cổng mặc định là server người dùng)'); process.exit(1); }
 const PORTS = require('../ports');
 const WSC = require('../ws_client');
 const S = require(ROOT + '/state');
