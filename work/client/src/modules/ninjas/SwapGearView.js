@@ -157,109 +157,151 @@ var SwapGearView = BaseLayer.extend({
     },
 
     // ---------- dựng giao diện ----------
+    // Bố cục (khung ninjia_bg): 2 thẻ ninja 2 bên, cột giữa có mũi tên ⇄ cho TỪNG hàng (sáng = hàng đó sẽ đổi),
+    // dưới cùng 2 công tắc (ô tích) + nút Hoán đổi. Chưa chọn B ⇒ thẻ phải là danh sách chọn ninja.
+    CARD_W: 300,
 
     initBg: function() {
-        this.bg = NumUnit.initImage(WINSIZE.width / 2, WINSIZE.height / 2, resPlist.tool_aboard, this, 2);
-        var w = this.bg.width, h = this.bg.height;
+        var dim = cc.LayerColor.create(cc.color(0, 0, 0, 170), WINSIZE.width * 2, WINSIZE.height * 2);
+        dim.setPosition(-WINSIZE.width / 2, -WINSIZE.height / 2);
+        this.addChild(dim, 1);
 
+        this.bg = NumUnit.initImage(WINSIZE.width / 2, WINSIZE.height / 2, resPlist.ninjia_bg, this, 2);
+        var w = this.bg.width, h = this.bg.height, CW = this.CARD_W;
+        this._cy0 = 150;
+        this._cy1 = h - 60;
         NumUnit.initBtnClose(w, h - 10, this.bg, this.onClose, 6, this);
-        NumUnit.initLabelYellow(w / 2, h - 34, this.bg, 30, "Hoán đổi Gem / Equip");
+        NumUnit.initLabelYellow(w / 2, h - 32, this.bg, 30, "Hoán đổi Gem / Equip");
 
-        this.hintLb = NumUnit.initLabel(w / 2, h - 66, this.bg, 20, "Chọn ninja thứ 2 ở cột bên phải", null, null, 0, 0, 0.5);
+        var cardX = [26, w - 26 - CW];
+        var dn = cc.DrawNode.create();
+        for (var c = 0; c < 2; c++) {
+            dn.drawRect(cc.p(cardX[c], this._cy0), cc.p(cardX[c] + CW, this._cy1),
+                cc.color(6, 18, 38, 185), 2, cc.color(110, 190, 255, 210));
+        }
+        this.bg.addChild(dn, 1);
 
-        this.sideA = this.createSide(w * 0.27, h * 0.5);
-        this.sideB = this.createSide(w * 0.73, h * 0.5);
+        this.sideA = this.createSide(cardX[0], "Ninja đang xem");
+        this.sideB = this.createSide(cardX[1], "Ninja tráo cùng");
 
-        // danh sách chọn ninja B
-        this.listLayer = cc.Layer.create();
-        this.listLayer.setContentSize(this.bg.getContentSize());
+        // cột giữa: mũi tên từng hàng
+        this.arrowTool = NumUnit.initLabelBlack(w / 2, this.ROW_TOOL_Y, this.bg, 40, "⇄");
+        this.arrowGem = NumUnit.initLabelBlack(w / 2, this.ROW_GEM_Y, this.bg, 40, "⇄");
+        this.midPower = NumUnit.initLabelBlack(w / 2, 372, this.bg, 30, "VS", gameColor.gold);
+
+        // danh sách chọn ninja B (nằm trong thẻ phải)
+        var lx = cardX[1] + CW / 2;
+        this.listLayer = cc.Node.create();
         this.bg.addChild(this.listLayer, 4);
+        this.listTitle = NumUnit.initLabelYellow(lx, this._cy1 - 18, this.listLayer, 22, "Chọn ninja để tráo");
         this._scrollView = ccui.ScrollView.create();
-        this._scrollView.setAnchorPoint(cc.p(0.5, 0.5));
         this._scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
-        this._scrollView.setSize(cc.size(330, 250));
-        this._scrollView.setPosition(w * 0.73, h * 0.5 + 10);
+        this._scrollView.setBounceEnabled(true);
+        this._scrollView.setSize(cc.size(CW - 16, this._cy1 - this._cy0 - 44));
+        this._scrollView.setPosition(cardX[1] + 8, this._cy0 + 6);
         this.listLayer.addChild(this._scrollView, 1);
-        this.listTitle = NumUnit.initLabelYellow(w * 0.73, h * 0.5 + 158, this.listLayer, 22, "Ninja có đồ để tráo");
 
-        // hai công tắc
-        this.btnGem = this.createToggle(w / 2 - 205, 62, "Đổi Gem", this.onToggleGem);
-        this.btnEquip = this.createToggle(w / 2 - 40, 62, "Đổi Equip", this.onToggleEquip);
-
-        // nút chốt
-        this.btnSwap = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.onAskSwap, this);
-        this.btnSwap.setPosition(w / 2 + 195, 62);
-        this.btnSwap.setScale(0.82);
-        NumUnit.initLabelYellow(this.btnSwap.width / 2, this.btnSwap.height / 2, this.btnSwap, 24, "Xác nhận");
-        this.bg.addChild(this.btnSwap, 6);
-
-        // nút chọn lại ninja B
+        // nút đổi ninja B (góc thẻ phải)
         this.btnRelist = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.onRelist, this);
-        this.btnRelist.setPosition(w * 0.73, h * 0.5 - 172);
-        this.btnRelist.setScale(0.7);
-        NumUnit.initLabelYellow(this.btnRelist.width / 2, this.btnRelist.height / 2, this.btnRelist, 20, "Chọn ninja khác");
+        this.btnRelist.setPosition(cardX[1] + CW - 52, this._cy1 - 18);
+        this.btnRelist.setScale(0.55);
+        NumUnit.initLabelYellow(this.btnRelist.width / 2, this.btnRelist.height / 2, this.btnRelist, 30, "Đổi ninja");
         this.bg.addChild(this.btnRelist, 6);
-        this.btnRelist.setVisible(false);
+
+        // thanh dưới
+        this.hintLb = NumUnit.initLabel(w / 2, 122, this.bg, 20, "", null, null, 0, 0, 0.5);
+        this.btnGem = this.createToggle(w / 2 - 262, 62, "Gem", this.onToggleGem);
+        this.btnEquip = this.createToggle(w / 2 - 92, 62, "Equip", this.onToggleEquip);
+        this.btnSwap = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.onAskSwap, this);
+        this.btnSwap.setPosition(w / 2 + 200, 62);
+        this.btnSwap.setScale(0.95);
+        NumUnit.initLabelYellow(this.btnSwap.width / 2, this.btnSwap.height / 2, this.btnSwap, 26, "Đổi ngay");
+        this.bg.addChild(this.btnSwap, 6);
 
         this.refresh();
     },
 
-    createSide: function(cx, cy) {
-        var root = cc.Layer.create();
-        root.setAnchorPoint(cc.p(0, 0));
-        root.setPosition(cx, cy);
-        this.bg.addChild(root, 3);
+    ROW_TOOL_Y: 280,
+    ROW_GEM_Y: 196,
 
-        var side = { root: root, toolSlots: [], gemSlots: [] };
-        side.head = NumUnit.initImage(0, 150, "#head_10010.jpg", root);
-        side.frame = NumUnit.initImage(0, 150, "#head_quality_1.png", root);
-        side.nameLb = NumUnit.initLabelYellow(0, 96, root, 26, "", null, null, 0, 0, 0.5);
-        side.powerLb = NumUnit.initLabel(0, 68, root, 24, "", gameColor.gold, null, 0, 0, 0.5);
-        side.previewLb = NumUnit.initLabel(0, 40, root, 22, "", null, null, 0, 0, 0.5);
+    createSide: function(x0, tag) {
+        var CW = this.CARD_W, cx = x0 + CW / 2;
+        var side = { root: cc.Node.create(), toolSlots: [], gemSlots: [], x0: x0 };
+        this.bg.addChild(side.root, 3);
+        var root = side.root;
+        side.tagLb = NumUnit.initLabel(x0 + 12, this._cy1 - 18, root, 18, tag, cc.color(150, 190, 230), null, 0, 0, 0);
+        side.head = NumUnit.initImage(x0 + 56, 370, "#head_10010.jpg", root);
+        side.head.setScale(0.8);
+        side.frame = NumUnit.initImage(x0 + 56, 370, "#head_quality_1.png", root);
+        side.frame.setScale(0.8);
+        side.nameLb = NumUnit.initLabelYellow(x0 + 106, 394, root, 24, "", null, null, 0, 0, 0);
+        side.powerLb = NumUnit.initLabel(x0 + 106, 366, root, 20, "", gameColor.gold, null, 0, 0, 0);
+        side.previewLb = NumUnit.initLabelBlack(x0 + 106, 340, root, 20, "", null, null, 0, 0, 0);
 
-        NumUnit.initLabel(-186, 0, root, 20, "Nhẫn cụ", gameColor.gold);
-        NumUnit.initLabel(-186, -56, root, 20, "Ngọc", gameColor.gold);
+        side.toolTitle = NumUnit.initLabel(x0 + 12, this.ROW_TOOL_Y + 36, root, 18, "Equip", gameColor.gold, null, 0, 0, 0);
+        side.gemTitle = NumUnit.initLabel(x0 + 12, this.ROW_GEM_Y + 36, root, 18, "Gem", gameColor.gold, null, 0, 0, 0);
+        side.toolCnt = NumUnit.initLabel(x0 + CW - 12, this.ROW_TOOL_Y + 36, root, 18, "", null, null, 0, 0, 1);
+        side.gemCnt = NumUnit.initLabel(x0 + CW - 12, this.ROW_GEM_Y + 36, root, 18, "", null, null, 0, 0, 1);
         for (var i = 1; i <= 6; i++) {
-            var x = (i - 3.5) * 54;
-            side.toolSlots[i] = this.createSlot(root, x, 0);
-            side.gemSlots[i] = this.createSlot(root, x, -56);
+            var x = cx + (i - 3.5) * 47;
+            side.toolSlots[i] = this.createSlot(root, x, this.ROW_TOOL_Y);
+            side.gemSlots[i] = this.createSlot(root, x, this.ROW_GEM_Y);
         }
         return side;
     },
 
     createSlot: function(parent, x, y) {
         var bg = NumUnit.initImage(x, y, resPlist.tool_item_bg, parent);
-        bg.setScale(0.62);
+        bg.setScale(0.6);
+        bg.setCascadeOpacityEnabled(true);
         return bg;
     },
 
+    // Công tắc kiểu ô tích: bật = nút sáng + dấu tích; tắt = nút xám, ô trống.
     createToggle: function(x, y, text, cb) {
         var btn = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, cb, this);
         btn.setPosition(x, y);
-        btn.setScale(0.78);
-        btn.labelNode = NumUnit.initLabelYellow(btn.width / 2, btn.height / 2, btn, 22, text);
+        btn.setScale(0.85);
+        var bh = btn.height / 2;
+        var box = cc.DrawNode.create();
+        box.drawRect(cc.p(14, bh - 12), cc.p(38, bh + 12), cc.color(0, 0, 0, 140), 2, cc.color(255, 255, 255, 230));
+        btn.addChild(box, 2);
+        btn.tick = cc.DrawNode.create();
+        btn.tick.drawSegment(cc.p(19, bh), cc.p(25, bh - 7), 3, cc.color(110, 255, 120, 255));
+        btn.tick.drawSegment(cc.p(25, bh - 7), cc.p(36, bh + 9), 3, cc.color(110, 255, 120, 255));
+        btn.addChild(btn.tick, 3);
+        btn.labelNode = NumUnit.initLabelYellow(50, bh, btn, 22, text, null, null, 0, 0, 0);
+        this.fitName(btn.labelNode, btn.width - 60);
         this.bg.addChild(btn, 6);
         return btn;
+    },
+
+    setToggle: function(btn, on) {
+        btn.tick.setVisible(!!on);
+        btn.setColor(on ? cc.color(255, 255, 255) : cc.color(130, 130, 130));
+    },
+
+    fitName: function(lb, maxW) {
+        lb.setScale(1);
+        var bw = lb.getContentSize().width;
+        if (bw > maxW) lb.setScale(maxW / bw);
     },
 
     // ---------- vẽ dữ liệu ----------
 
     drawSlots: function(side, hero) {
         var tools = this.toolsOf(hero), gems = this.gemsOf(hero);
-        var locked = false;
         for (var i = 1; i <= 6; i++) {
             var node = side.toolSlots[i];
             node.removeAllChildren();
             node.item = null;
             var tool = tools[i];
             if (tool && tool.equipData) {
-                var icon = NumUnit.initImage(0, 0, "#equip_" + tool.equipData.img_id + ".jpg", node);
-                icon.setScale(0.72);
-                NumUnit.initImage(0, 0, "#item_frame_" + tool.equipData.quality + ".png", node);
+                var icon = NumUnit.initImage(node.width / 2, node.height / 2, "#equip_" + tool.equipData.img_id + ".jpg", node);
+                icon.setScale(0.8);
+                NumUnit.initImage(node.width / 2, node.height / 2, "#item_frame_" + tool.equipData.quality + ".png", node);
                 node.item = tool;
             }
-            // nhẫn cụ luôn tráo được: tráo không đổi túi, không đổi số ô (xem zzz_swap_gear.js)
-            node.setOpacity(node.item ? 255 : 90);
         }
         for (var j = 1; j <= 6; j++) {
             var gnode = side.gemSlots[j];
@@ -267,102 +309,105 @@ var SwapGearView = BaseLayer.extend({
             gnode.item = null;
             gnode.locked = this.isSlot456Locked(j);
             if (gnode.locked) {
-                NumUnit.initImage(0, 0, resPlist.lock, gnode).setScale(0.7);
-                gnode.setOpacity(120);
-                locked = true;
+                NumUnit.initImage(gnode.width / 2, gnode.height / 2, resPlist.lock, gnode).setScale(0.9);
                 continue;
             }
-            gnode.setOpacity(255);
             for (var k = 0; k < gems.length; k++) {
                 var gem = gems[k];
                 if (!gem.equipData) continue;
                 if (Number(gem.equipPos) !== j + Tactic.gemPosStart) continue;
-                var gicon = NumUnit.initImage(0, 0, "#equip_" + gem.equipData.img_id + ".jpg", gnode);
-                gicon.setScale(0.72);
-                NumUnit.initImage(0, 0, "#item_frame_" + gem.equipData.quality + ".png", gnode);
-                NumUnit.initLabelBlack(14, -18, gnode, 18, "Lv" + gem.level);
+                var gicon = NumUnit.initImage(gnode.width / 2, gnode.height / 2, "#equip_" + gem.equipData.img_id + ".jpg", gnode);
+                gicon.setScale(0.8);
+                NumUnit.initImage(gnode.width / 2, gnode.height / 2, "#item_frame_" + gem.equipData.quality + ".png", gnode);
+                NumUnit.initLabelBlack(gnode.width - 6, 12, gnode, 22, "Lv" + gem.level, null, null, 0, 0, 1);
                 gnode.item = gem;
                 break;
             }
         }
-        return locked;
+        side.toolCnt.setString(this.toolNum(hero) + "/6");
+        side.gemCnt.setString(this.gemNum(hero) + " món");
     },
 
-    refreshSide: function(side, hero, previewLb) {
+    showSide: function(side, on) {
+        side.root.setVisible(on);
+    },
+
+    refreshSide: function(side, hero) {
         var id = this.heroIdOf(hero);
-        var iconId = Hero.getIconByHeroIdNQuality(id, hero.quality ? hero.quality.quality : 1) || "10010";
+        var q = (hero.quality && hero.quality.quality) || 1;
+        var iconId = Hero.getIconByHeroIdNQuality(id, q) || "10010";
         side.head.setSpriteFrame("head_" + iconId + ".jpg");
-        side.frame.setSpriteFrame("head_quality_" + ((hero.quality && hero.quality.quality) || 1) + ".png");
+        side.frame.setSpriteFrame("head_quality_" + q + ".png");
         side.nameLb.setString(hero.config && hero.config.name ? hero.config.name : ("Ninja " + id));
+        this.fitName(side.nameLb, this.CARD_W - 120);
         side.powerLb.setString("Lực chiến: " + this.fmt(this.powerOf(hero)));
-        if (!hero) {
-            side.previewLb.setString("");
-        }
         this.drawSlots(side, hero);
     },
 
+    // hàng nào sẽ đổi thì sáng, hàng không đổi mờ đi — người chơi nhìn là biết món nào đi đâu
+    dimRows: function(side) {
+        for (var i = 1; i <= 6; i++) {
+            side.toolSlots[i].setOpacity(this._swapEquip ? 255 : 110);
+            side.gemSlots[i].setOpacity(this._swapGem ? 255 : 110);
+        }
+        side.toolTitle.setOpacity(this._swapEquip ? 255 : 120);
+        side.gemTitle.setOpacity(this._swapGem ? 255 : 120);
+    },
+
     refresh: function() {
-        var self = this;
         // Không có ngọc/nhẫn cụ nào để tráo thì tự tắt công tắc đó (tránh lệnh bị server từ chối cả lượt).
         if (!this.gemNum(this._hero) && !this.gemNum(this._other)) this._swapGem = 0;
         if (!this.toolNum(this._hero) && !this.toolNum(this._other)) this._swapEquip = 0;
-        this.refreshSide(this.sideA, this._hero);
-
         var canB = !!this._other;
-        var powerA = this.previewPower(this._hero, this._other, this._swapGem, this._swapEquip);
-        var powerB = canB ? this.previewPower(this._other, this._hero, this._swapGem, this._swapEquip) : 0;
 
-        this.setPreview(this.sideA, this._hero, powerA);
+        this.refreshSide(this.sideA, this._hero);
+        this.dimRows(this.sideA);
+        this.showSide(this.sideB, canB);
         if (canB) {
             this.refreshSide(this.sideB, this._other);
-            this.setPreview(this.sideB, this._other, powerB);
+            this.dimRows(this.sideB);
+            this.setPreview(this.sideA, this._hero, this.previewPower(this._hero, this._other, this._swapGem, this._swapEquip));
+            this.setPreview(this.sideB, this._other, this.previewPower(this._other, this._hero, this._swapGem, this._swapEquip));
         } else {
-            this.sideB.head.setVisible(false);
-            this.sideB.frame.setVisible(false);
-            this.sideB.nameLb.setString("");
-            this.sideB.powerLb.setString("");
-            this.sideB.previewLb.setString("");
-            for (var i = 1; i <= 6; i++) {
-                this.sideB.toolSlots[i].removeAllChildren();
-                this.sideB.gemSlots[i].removeAllChildren();
-                this.sideB.toolSlots[i].setOpacity(0);
-                this.sideB.gemSlots[i].setOpacity(0);
-            }
+            this.sideA.previewLb.setString("");
         }
 
-        // công tắc: bật = sáng, tắt = mờ
-        this.btnGem.setOpacity(this._swapGem ? 255 : 120);
-        this.btnEquip.setOpacity(this._swapEquip ? 255 : 120);
+        var on = cc.color(120, 255, 140), off = cc.color(110, 110, 110);
+        this.arrowTool.setColor(canB && this._swapEquip ? on : off);
+        this.arrowGem.setColor(canB && this._swapGem ? on : off);
+        this.arrowTool.setVisible(true);
+        this.arrowGem.setVisible(true);
+        this.setToggle(this.btnGem, this._swapGem);
+        this.setToggle(this.btnEquip, this._swapEquip);
 
         var reason = this.blockedReason();
         this._canSwap = reason === "";
-        this.btnSwap.setOpacity(this._canSwap ? 255 : 120);
-        this.hintLb.setString(this._canSwap ? ("Đổi: " + (this._swapGem ? "Gem " : "") + (this._swapEquip ? "Equip" : ""))
-            : reason);
+        this.btnSwap.setColor(this._canSwap ? cc.color(255, 255, 255) : cc.color(130, 130, 130));
+        this.hintLb.setColor(this._canSwap ? cc.color(200, 230, 255) : cc.color(255, 200, 120));
+        this.hintLb.setString(this._canSwap ? ("Sẽ đổi: " + this.kindText()) : reason);
 
         this.listLayer.setVisible(!canB);
         this.btnRelist.setVisible(canB);
         if (!canB) this.refreshList();
-        return self;
+        return this;
+    },
+
+    kindText: function() {
+        return (this._swapGem ? "Gem" : "") + (this._swapGem && this._swapEquip ? " + " : "") + (this._swapEquip ? "Equip" : "");
+    },
+
+    deltaText: function(now, after) {
+        var d = after - now;
+        if (d > 0) return "▲ +" + this.fmt(d);
+        if (d < 0) return "▼ -" + this.fmt(-d);
+        return "= 0";
     },
 
     setPreview: function(side, hero, power) {
-        var now = this.powerOf(hero), d = power - now;
-        var txt = "Sau tráo: " + this.fmt(power);
-        if (!this._other) {
-            side.previewLb.setString("");
-            return;
-        }
-        if (d > 0) {
-            side.previewLb.setColor(cc.color(120, 255, 140, 255));
-            txt += "  ▲ +" + this.fmt(d);
-        } else if (d < 0) {
-            side.previewLb.setColor(cc.color(255, 120, 120, 255));
-            txt += "  ▼ -" + this.fmt(-d);
-        } else {
-            side.previewLb.setColor(cc.color(230, 230, 230, 255));
-        }
-        side.previewLb.setString(txt);
+        var d = power - this.powerOf(hero);
+        side.previewLb.setColor(d > 0 ? cc.color(120, 255, 140) : d < 0 ? cc.color(255, 120, 120) : cc.color(220, 220, 220));
+        side.previewLb.setString("Sau đổi: " + this.fmt(power) + "  " + this.deltaText(this.powerOf(hero), power));
+        this.fitName(side.previewLb, this.CARD_W - 112);
     },
 
     refreshList: function() {
@@ -375,40 +420,70 @@ var SwapGearView = BaseLayer.extend({
         for (var i = 0; i < list.length; i++) {
             var h = list[i];
             if (this.heroIdOf(h) === this.heroIdOf(this._hero)) continue;
-            if (!this.hasGear(h)) continue;
+            if (!this.hasGear(h) && !this.hasGear(this._hero)) continue;
             cand.push(h);
         }
-        cand.sort(function(a, b) { return self.powerOf(b) - self.powerOf(a); });
+        // ninja có đồ lên trước, rồi lực chiến giảm dần
+        cand.sort(function(a, b) {
+            var ga = self.hasGear(a) ? 1 : 0, gb = self.hasGear(b) ? 1 : 0;
+            if (ga !== gb) return gb - ga;
+            return self.powerOf(b) - self.powerOf(a);
+        });
         this._rows = cand;
 
-        var rowH = 60, inner = Math.max(250, cand.length * rowH + 10);
-        this._scrollView.setInnerContainerSize(cc.size(330, inner));
-        this.listTitle.setString(cand.length ? "Ninja có đồ để tráo" : "Không có ninja nào khác đang có đồ");
+        var sv = this._scrollView.getSize();
+        var rowW = sv.width, rowH = 62, gap = 6;
+        var inner = Math.max(sv.height, cand.length * (rowH + gap));
+        this._scrollView.setInnerContainerSize(cc.size(rowW, inner));
+        this.listTitle.setString(cand.length ? "Chọn ninja để tráo" : "Chưa có ninja nào để tráo");
 
         for (var j = 0; j < cand.length; j++) {
             var hero = cand[j];
-            var row = NumUnit.initButtonUI(resPlist.ninjia_kuang_up, resPlist.ninjia_kuang_down, this.onPickRow, this);
+            var row = new ccui.Layout();
+            row.setContentSize(cc.size(rowW, rowH));
+            row.setBackGroundColorType(ccui.Layout.BG_COLOR_SOLID);
+            row.setBackGroundColor(j % 2 ? cc.color(30, 60, 100) : cc.color(22, 48, 84));
+            row.setBackGroundColorOpacity(220);
+            row.setPosition(0, inner - (j + 1) * (rowH + gap) + gap);
+            row.setTouchEnabled(true);
             row.index = j;
-            row.setScale(0.62);
-            row.setPosition(165, inner - 40 - j * rowH);
+            row.addTouchEventListener(this.onRowTouch, this);
             this._scrollView.addChild(row);
 
-            var iconId = Hero.getIconByHeroIdNQuality(this.heroIdOf(hero), hero.quality ? hero.quality.quality : 1) || "10010";
-            var head = NumUnit.initImage(60, row.height / 2, "#head_" + iconId + ".jpg", row);
-            NumUnit.initImage(head.x, head.y, "#head_quality_" + ((hero.quality && hero.quality.quality) || 1) + ".png", row);
-            NumUnit.initLabelYellow(150, row.height / 2 + 14, row, 24, hero.config && hero.config.name ? hero.config.name : "", null, null, 0, 0, 0);
-            NumUnit.initLabel(150, row.height / 2 - 18, row, 22, "Lực chiến " + this.fmt(this.powerOf(hero)), gameColor.gold, null, 0, 0, 0);
+            var q = (hero.quality && hero.quality.quality) || 1;
+            var iconId = Hero.getIconByHeroIdNQuality(this.heroIdOf(hero), q) || "10010";
+            var head = NumUnit.initImage(34, rowH / 2, "#head_" + iconId + ".jpg", row);
+            head.setScale(0.56);
+            NumUnit.initImage(34, rowH / 2, "#head_quality_" + q + ".png", row).setScale(0.56);
+            var nm = NumUnit.initLabelYellow(70, rowH / 2 + 13, row, 20, hero.config && hero.config.name ? hero.config.name : "", null, null, 0, 0, 0);
+            this.fitName(nm, rowW - 80);
+            NumUnit.initLabel(70, rowH / 2 - 13, row, 17, "LC " + this.fmt(this.powerOf(hero)) +
+                "   Equip " + this.toolNum(hero) + "  Gem " + this.gemNum(hero), gameColor.gold, null, 0, 0, 0);
         }
+        this._scrollView.jumpToTop();
     },
 
     // ---------- tương tác ----------
+
+    onRowTouch: function(row, type) {
+        if (type === ccui.Widget.TOUCH_BEGAN) row.setBackGroundColor(cc.color(60, 110, 170));
+        if (type === ccui.Widget.TOUCH_CANCELED) row.setBackGroundColor(row.index % 2 ? cc.color(30, 60, 100) : cc.color(22, 48, 84));
+        if (type !== ccui.Widget.TOUCH_ENDED) return;
+        this.onPickRow(row);
+    },
 
     onPickRow: function(btn) {
         if (!btn || btn.index === undefined) return;
         var hero = this._rows[btn.index];
         if (!hero) return;
         this._other = hero;
+        // chọn xong mặc định đổi CẢ 2 (refresh tự tắt loại không bên nào có)
+        this._swapGem = 1;
+        this._swapEquip = 1;
         this.refresh();
+        this.sideB.root.setOpacity(0);
+        this.sideB.root.setCascadeOpacityEnabled(true);
+        this.sideB.root.runAction(cc.FadeIn.create(0.18));
     },
 
     onRelist: function() {
@@ -418,7 +493,7 @@ var SwapGearView = BaseLayer.extend({
 
     onToggleGem: function() {
         if (!this._swapGem && !this.gemNum(this._hero) && !this.gemNum(this._other)) {
-            NumUnit.prompts("Không có ngọc nào để đổi");
+            NumUnit.prompts("Không có Gem nào để đổi");
             return;
         }
         this._swapGem = this._swapGem ? 0 : 1;
@@ -427,7 +502,7 @@ var SwapGearView = BaseLayer.extend({
 
     onToggleEquip: function() {
         if (!this._swapEquip && !this.toolNum(this._hero) && !this.toolNum(this._other)) {
-            NumUnit.prompts("Không có nhẫn cụ nào để đổi");
+            NumUnit.prompts("Không có Equip nào để đổi");
             return;
         }
         this._swapEquip = this._swapEquip ? 0 : 1;
@@ -435,6 +510,7 @@ var SwapGearView = BaseLayer.extend({
     },
 
     onClose: function() {
+        if (this._busy) return;
         this.removeFromParent(true);
     },
 
@@ -446,40 +522,50 @@ var SwapGearView = BaseLayer.extend({
             return;
         }
         var self = this;
-        var w = this.bg.width, h = this.bg.height;
-        this.dialog = cc.LayerColor.create(cc.color(0, 0, 0, 140), WINSIZE.width, WINSIZE.height);
-        this.dialog.setPosition(0, 0);
-        this.bg.addChild(this.dialog, 12);
+        var W = WINSIZE.width, H = WINSIZE.height, bw = 540, bh = 250;
+        var dialog = this.dialog = cc.LayerColor.create(cc.color(0, 0, 0, 150), W, H);
+        this.addChild(dialog, 20);
+        var swallow = cc.EventListener.create({ event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
+            onTouchBegan: function() { return true; } });
+        cc.eventManager.addListener(swallow, dialog);
+
+        var box = cc.DrawNode.create();
+        box.drawRect(cc.p(W / 2 - bw / 2, H / 2 - bh / 2), cc.p(W / 2 + bw / 2, H / 2 + bh / 2),
+            cc.color(10, 26, 52, 245), 3, cc.color(255, 210, 90, 255));
+        dialog.addChild(box, 1);
 
         var nameA = this._hero.config && this._hero.config.name || "",
             nameB = this._other.config && this._other.config.name || "";
-        var msg = (this._swapGem ? "Ngọc" : "") + (this._swapGem && this._swapEquip ? " + " : "") +
-            (this._swapEquip ? "Nhẫn cụ" : "") + "\n" + nameA + "  ⇄  " + nameB;
+        var pa = this.previewPower(this._hero, this._other, this._swapGem, this._swapEquip),
+            pb = this.previewPower(this._other, this._hero, this._swapGem, this._swapEquip);
+        NumUnit.initLabelYellow(W / 2, H / 2 + 92, dialog, 28, "Xác nhận hoán đổi " + this.kindText()).setLocalZOrder(2);
+        var names = NumUnit.initLabel(W / 2, H / 2 + 50, dialog, 22, nameA + "   ⇄   " + nameB, null, null, 0, 0, 0.5);
+        names.setLocalZOrder(2);
+        this.fitName(names, bw - 40);
+        var l1 = NumUnit.initLabel(W / 2, H / 2 + 14, dialog, 19, nameA + ": " + this.fmt(this.powerOf(this._hero)) + " → " +
+            this.fmt(pa) + "  " + this.deltaText(this.powerOf(this._hero), pa), cc.color(220, 235, 255));
+        var l2 = NumUnit.initLabel(W / 2, H / 2 - 14, dialog, 19, nameB + ": " + this.fmt(this.powerOf(this._other)) + " → " +
+            this.fmt(pb) + "  " + this.deltaText(this.powerOf(this._other), pb), cc.color(220, 235, 255));
+        l1.setLocalZOrder(2); l2.setLocalZOrder(2);
+        this.fitName(l1, bw - 40); this.fitName(l2, bw - 40);
 
-        var plate = NumUnit.initImage(w / 2, h / 2, resPlist.name_frame, this.dialog);
-        plate.setScale(Math.max(1, 620 / plate.width));
-        NumUnit.initLabel(w / 2, h / 2 + 26, this.dialog, 26, "Hoán đổi " + msg, gameColor.gold, null, 640, 0, 0.5, 1);
-        NumUnit.initLabel(w / 2, h / 2 - 30, this.dialog, 20, "Miễn phí. Sau khi đổi, đồ của mỗi ninja đổi chỗ cho nhau.",
-            null, null, 620, 0, 0.5, 1);
-
+        var close = function() { if (self.dialog) { self.dialog.removeFromParent(true); self.dialog = null; } };
         var ok = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, function() {
-            self.dialog.removeFromParent(true);
-            self.dialog = null;
+            close();
             self.doSend();
         }, this);
-        ok.setPosition(w / 2 - 90, h / 2 - 96);
-        ok.setScale(0.8);
+        ok.setPosition(W / 2 - 100, H / 2 - 78);
+        ok.setScale(0.85);
         NumUnit.initLabelYellow(ok.width / 2, ok.height / 2, ok, 24, "Đồng ý");
-        this.dialog.addChild(ok, 2);
-
-        var no = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, function() {
-            self.dialog.removeFromParent(true);
-            self.dialog = null;
-        }, this);
-        no.setPosition(w / 2 + 90, h / 2 - 96);
-        no.setScale(0.8);
+        dialog.addChild(ok, 3);
+        var no = NumUnit.initButtonUI(UiRes.button_small_blue_up, UiRes.button_small_blue_down, close, this);
+        no.setPosition(W / 2 + 100, H / 2 - 78);
+        no.setScale(0.85);
+        no.setColor(cc.color(170, 170, 170));
         NumUnit.initLabelYellow(no.width / 2, no.height / 2, no, 24, "Huỷ");
-        this.dialog.addChild(no, 2);
+        dialog.addChild(no, 3);
+        dialog.setScale(0.85);
+        dialog.runAction(cc.EaseBackOut.create(cc.ScaleTo.create(0.16, 1)));
     },
 
     doSend: function() {
@@ -489,6 +575,7 @@ var SwapGearView = BaseLayer.extend({
             EventDispatcher.shared().removeListenerByDelgate(this, "SwapHeroGear");
             Loading.remove();
             if (pkgReader.getPkgError(data)) {
+                self._busy = false;
                 self.refresh();
                 return;
             }
@@ -496,55 +583,53 @@ var SwapGearView = BaseLayer.extend({
             self._swappedGem = self._swapGem;
             self._swappedEquip = self._swapEquip;
             self.playAnim(function() {
+                self._busy = false;
                 self.refresh();
                 // số thật của server (đã gồm mọi buff) — hiện luôn để người chơi thấy kết quả chốt
-                if (reply.power_a !== undefined) {
-                    self.sideA.previewLb.setColor(cc.color(255, 235, 140, 255));
-                    self.sideA.previewLb.setString("Lực chiến mới: " + self.fmt(reply.power_a));
+                var pairs = [[self.sideA, reply.power_a], [self.sideB, reply.power_b]];
+                for (var i = 0; i < pairs.length; i++) {
+                    if (pairs[i][1] === undefined) continue;
+                    pairs[i][0].previewLb.setColor(cc.color(255, 235, 140));
+                    pairs[i][0].previewLb.setString("Đã đổi ✔  LC " + self.fmt(pairs[i][1]));
+                    pairs[i][0].powerLb.runAction(cc.Sequence.create(cc.ScaleTo.create(0.12, 1.15), cc.ScaleTo.create(0.12, 1)));
                 }
-                if (reply.power_b !== undefined) {
-                    self.sideB.previewLb.setColor(cc.color(255, 235, 140, 255));
-                    self.sideB.previewLb.setString("Lực chiến mới: " + self.fmt(reply.power_b));
-                }
-                NumUnit.prompts("Đã hoán đổi");
+                NumUnit.prompts("Hoán đổi thành công");
             });
         }, this);
+        this._busy = true;
         Loading.add();
         Netty.shared().sendPackage("SwapHeroGear", [idA, idB, this._swapGem, this._swapEquip]);
     },
 
-    // Bay chéo từng món sang ô đối diện (tổng 0.4s), rồi mới vẽ lại số liệu.
+    // Các món bay theo đường cong chéo sang ô đối diện (≤0,5 s), rồi mới vẽ lại số liệu.
     playAnim: function(done) {
-        var movers = [];
-        var dirs = [[this.sideA, this.sideB], [this.sideB, this.sideA]];
-        for (var d = 0; d < dirs.length; d++) {
-            var fromSide = dirs[d][0], toSide = dirs[d][1];
-            var fonts = this.collect(fromSide, toSide);
-            for (var i = 0; i < fonts.length; i++) movers.push(fonts[i]);
-        }
+        var movers = this.collect(this.sideA, this.sideB, 1).concat(this.collect(this.sideB, this.sideA, -1));
         if (!movers.length) {
             done();
             return;
         }
         for (var m = 0; m < movers.length; m++) {
             var mv = movers[m];
-            var sp = cc.Sprite.create(mv.frame);
+            var sp = cc.Sprite.create("#" + mv.frame);
             sp.setPosition(mv.from);
-            sp.setScale(0.8);
+            sp.setScale(0.5);
             this.bg.addChild(sp, 9);
-            sp.runAction(cc.Sequence.create(cc.MoveTo.create(0.38, mv.to), cc.CallFunc.create(function(node) {
-                node.removeFromParent(true);
-            })));
+            var mid = cc.p((mv.from.x + mv.to.x) / 2, mv.from.y + 70 * mv.dir);
+            sp.runAction(cc.Sequence.create(
+                cc.DelayTime.create(mv.delay),
+                cc.Spawn.create(cc.EaseSineInOut.create(cc.BezierTo.create(0.4, [mv.from, mid, mv.to])),
+                    cc.Sequence.create(cc.ScaleTo.create(0.2, 0.65), cc.ScaleTo.create(0.2, 0.5))),
+                cc.RemoveSelf.create(true)));
         }
-        this.bg.scheduleOnce(function() { done(); }, 0.45);
+        this.bg.scheduleOnce(function() { done(); }, 0.55);
     },
 
-    // các icon sẽ bay: [tool, gem] theo cờ đã lưu trước khi gửi
-    collect: function(fromSide, toSide) {
-        var out = [], gemMove = this._swappedGem, equipMove = this._swappedEquip;
+    // các icon sẽ bay: [equip, gem] theo cờ đã lưu trước khi gửi
+    collect: function(fromSide, toSide, dir) {
+        var out = [];
         var rows = [];
-        if (equipMove) rows.push([fromSide.toolSlots, toSide.toolSlots]);
-        if (gemMove) rows.push([fromSide.gemSlots, toSide.gemSlots]);
+        if (this._swappedEquip) rows.push([fromSide.toolSlots, toSide.toolSlots]);
+        if (this._swappedGem) rows.push([fromSide.gemSlots, toSide.gemSlots]);
         for (var r = 0; r < rows.length; r++) {
             var src = rows[r][0], dst = rows[r][1];
             for (var i = 1; i <= 6; i++) {
@@ -552,9 +637,11 @@ var SwapGearView = BaseLayer.extend({
                 if (!item || !item.equipData) continue;
                 var frame = "equip_" + item.equipData.img_id + ".jpg";
                 if (!cc.spriteFrameCache.getSpriteFrame(frame)) continue;
-                var p1 = src[i].convertToWorldSpace(cc.p(0, 0));
-                var p2 = dst[i].convertToWorldSpace(cc.p(0, 0));
-                out.push({ frame: frame, from: this.bg.convertToNodeSpace(p1), to: this.bg.convertToNodeSpace(p2) });
+                var p1 = src[i].convertToWorldSpace(cc.p(src[i].width / 2, src[i].height / 2));
+                var p2 = dst[i].convertToWorldSpace(cc.p(dst[i].width / 2, dst[i].height / 2));
+                out.push({ frame: frame, from: this.bg.convertToNodeSpace(p1), to: this.bg.convertToNodeSpace(p2),
+                    dir: dir, delay: i * 0.015 });
+                src[i].setOpacity(60);
             }
         }
         return out;

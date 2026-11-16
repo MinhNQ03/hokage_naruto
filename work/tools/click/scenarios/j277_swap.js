@@ -133,9 +133,9 @@ function wearGems() {
   const v1 = await ev(c, VIEW);
   result.check("bấm đúng nút 'Hoán đổi' mở popup Hoán đổi (không phải màn khác)",
     !!v1 && v1.heroA === A_ID && !v1.error, JSON.stringify(v1 || clicked).slice(0, 220));
-  result.check("nút mới nằm dưới nút Skin, các nút cũ giữ nguyên vị trí",
-    !!posBefore && !posBefore.err && posBefore.swap[0] === posBefore.skin[0] &&
-    posBefore.swap[1] === posBefore.skin[1] - 80 && posBefore.skin[0] === 10,
+  result.check("nút mới cùng cột, ngay TRÊN tab Gem (không đè Thuộc tính), các nút cũ giữ nguyên vị trí",
+    !!posBefore && !posBefore.err && posBefore.swap[0] === posBefore.tool[0] &&
+    posBefore.swap[1] === posBefore.tool[1] + 160 && posBefore.tool[0] === 10,
     JSON.stringify(posBefore));
   result.check("popup hiện đồ 2 bên: A 2 nhẫn cụ/2 ngọc, danh sách ninja B có đồ để chọn",
     !!v1 && v1.toolsA === 2 && v1.gemsA === 2 && v1.rows >= 1, JSON.stringify(v1).slice(0, 240));
@@ -155,13 +155,13 @@ function wearGems() {
     /Lực chiến/.test(v2.powerA || "") && /Lực chiến/.test(v2.powerB || ""),
     JSON.stringify(v2 || {}).slice(0, 260));
   result.check("xem trước lực chiến SAU khi tráo cho cả 2 bên (có ▲/▼ hoặc bằng nhau)",
-    !!v2 && /Sau tráo/.test(v2.prevA || "") && /Sau tráo/.test(v2.prevB || ""),
+    !!v2 && /Sau đổi/.test(v2.prevA || "") && /Sau đổi/.test(v2.prevB || ""),
     (v2 && (v2.prevA + " | " + v2.prevB)) || "");
   result.check("mặc định bật cả 2 công tắc Đổi Gem + Đổi Equip", !!v2 && v2.gem === 1 && v2.equip === 1 && v2.canSwap === true,
     JSON.stringify({gem: v2 && v2.gem, equip: v2 && v2.equip, can: v2 && v2.canSwap}));
 
   // 4. chốt: hộp xác nhận rồi gửi lệnh
-  await act.click(c, "Xác nhận", {wait: 600});
+  await act.click(c, "Đổi ngay", {wait: 600});
   const v3 = await ev(c, VIEW);
   result.check("bấm chốt hiện hộp xác nhận (Đồng ý / Huỷ)", !!v3 && v3.dialog === true, JSON.stringify(v3 || {}).slice(0, 160));
   await lib.shot(c, path.join(shots, "03_hop_xac_nhan.png"));
@@ -187,7 +187,7 @@ function wearGems() {
     JSON.stringify((await require("./common").problems(c)).slice(0, 2)));
 
   // 5. tráo lại đúng như cũ (đối chứng âm: lần 2 phải quay về trạng thái ban đầu)
-  await act.click(c, "Xác nhận", {wait: 600});
+  await act.click(c, "Đổi ngay", {wait: 600});
   await act.click(c, "Đồng ý", {wait: 2500});
   const gear2 = await ev(c, GEAR);
   const tA2 = ((gear2.tools || {})[A_ID] || []).join(","), tB2 = ((gear2.tools || {})[B_ID] || []).join(",");
