@@ -30,7 +30,10 @@ var RuleText = (function () {
         ninja_vq2_waves_d4: 10, ninja_vq2_waves_d5: 5, ninja_vq2_from_d4: 11, ninja_vq2_from_d5: 6, ninja_stage2_name: "VQ1",
         ninja_apple_d3: 1, ninja_apple_d4: 11, ninja_apple_d5: 14,
         tower_n_milestone_pumpkin: 2, tower_n_milestone_pumpkin_last: 5,
-        tower_n_milestone_key_last: 1, tower_n_boss_quality_bonus: 1
+        tower_n_milestone_key_last: 1, tower_n_boss_quality_bonus: 1,
+        // J274 — Liên server 3v3 (server/rule_vars.js: cs3_*)
+        cs3_teams: 3, cs3_team_size: 5, cs3_awake_need: 15, cs3_daily: 5,
+        cs3_cd_min: 10, cs3_mail_hour: 22, cs3_open_lv: 70, cs3_clear_cd_stone: 100
     };
 
     var OVERRIDE = {
@@ -85,6 +88,20 @@ var RuleText = (function () {
             "8. {dark_accrue_from}:00 - {dark_accrue_to}:00 hàng ngày, 200 người chơi hàng đầu Duel Coin sẽ được tích lũy. Tốc độ tích lũy được xác định bởi thứ hạng của họ.\n" +
             "9. Duel Coin được giới hạn ở mức {cs_max_point}. Tích lũy dừng lại khi đạt đến cấp.\n" +
             "10. Số Duel Coin cơ bản nhận được mỗi giờ theo bảng xếp hạng như sau:\n{cs7_point_table}",
+        // LSV 3v3 (J274) — Cross3v3Explain.js; dịch nguyên văn 8 điều từ lang_en CS_3v3Explain_rule
+        // (work/tools/reports/T274/play_3v3.json), số lấy từ RuleVars cs3_* (server/rule_vars.js).
+        // Gói ngôn ngữ vn.json KHÔNG có 3 khoá này nên install() tự cài bản tiếng Việt.
+        CS_3v3Explain_title: "Luật Đấu Trường 3v3 liên server",
+        CS_3v3Explain_rule:
+            "1. Bảng xếp hạng Đấu Trường 3v3 liên server tổng kết mỗi ngày lúc {cs3_mail_hour}:00, thưởng theo hạng gửi qua thư trong game.\n" +
+            "2. Trận đấu diễn ra tự động, người chơi không thể tự tay dùng kỹ năng.\n" +
+            "3. Người chơi có thể chỉnh trận hình phòng thủ bất cứ lúc nào, cố định {cs3_teams} đội, mỗi đội tối đa {cs3_team_size} ninja, chỉ được chọn ninja đã thức tỉnh.\n" +
+            "4. Tiêu diệt toàn bộ ninja của đối phương trong thời gian quy định là thắng, quá thời gian thì bên thủ thắng.\n" +
+            "5. Bên công thắng mà bên thủ có hạng cao hơn thì hai bên đổi hạng cho nhau.\n" +
+            "6. Mỗi người chơi có {cs3_daily} lượt khiêu chiến miễn phí mỗi ngày, làm mới lúc 05:00, sau mỗi trận phải chờ {cs3_cd_min} phút.\n" +
+            "7. Người chơi chỉ thấy được đội phòng thủ thứ 1 của đối thủ.\n" +
+            "8. Từ 00:00 đến 08:00 mỗi ngày không thể khiêu chiến Đấu Trường 3v3 liên server.",
+        CS_3v3Arena_notenoughawaken: "Không đủ ninja đã thức tỉnh (cần {cs3_awake_need} ninja).",
         // LSV Boss (CrossBossExplain.js:26)
         CS_BossExplain_rule:
             "1 Hàng ngày bạn có thể thách đấu {cs_boss_daily} lần.  \n" +
@@ -192,7 +209,12 @@ var RuleText = (function () {
         installed = true;
         ORIG = {};
         for (var k in OVERRIDE) {
-            if (!has(OVERRIDE, k) || LANSTR[k] === undefined) continue;
+            if (!has(OVERRIDE, k)) continue;
+            // Khoá CHƯA có trong gói ngôn ngữ (CS_3v3Explain_*, CS_3v3Arena_notenoughawaken — bản Play
+            // chỉ có trong lang_en) thì cài luôn bản tiếng Việt + số mặc định, nếu không nhãn sẽ trống.
+            if (LANSTR[k] === undefined) {
+                try { LANSTR[k] = fmt(OVERRIDE[k]); } catch (e0) { continue; }
+            }
             ORIG[k] = LANSTR[k];
             (function (key) {
                 try {

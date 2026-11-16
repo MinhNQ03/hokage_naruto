@@ -76,10 +76,7 @@ var Cross3v3EmbattleView = BaseLayer.extend({
         this.army_arr_1 = [];
         this.army_arr_2 = [];
         this.army_arr_3 = [];
-        this.army_arr_4 = [];
-        this.army_arr_5 = [];
-        this.army_arr_6 = [];
-        this.army_arr_7 = [];
+        // J274: 3v3 chỉ có 3 đội (bản 7v7 khai thêm army_arr_4..7)
 
         // 初始化进攻队伍
 

@@ -21,9 +21,12 @@ var Cross3v3Explain = BaseLayer.extend({
         var zs_left = NumUnit.initImage(title_floor.x - 220, title_floor.y, UiRes.explain_zs, bg, 1);
         var zs_right = NumUnit.initImage(title_floor.x + 220, title_floor.y, UiRes.explain_zs, bg, 1);
         zs_right.scaleX = -1;
-        NumUnit.initLabel(title_floor.width/2, title_floor.height/2, title_floor, 30, LANSTR.CS_ShadowExplain_title, cc.color.YELLOW);
+        NumUnit.initLabel(title_floor.width/2, title_floor.height/2, title_floor, 30, LANSTR.CS_3v3Explain_title, cc.color.YELLOW);
 
-        var intro = NumUnit.initLabel(0, 0, null, 22, LANSTR.CS_ShadowExplain_rule, gameColor.orange, null, 720,0,0,1);
+        // J274: chữ luật lấy từ RuleText (OVERRIDE CS_3v3Explain_rule, số theo RuleVars cs3_*); gói ngôn
+        // ngữ vn.json không có khoá này nên RuleText.install() cài sẵn bản tiếng Việt.
+        if (typeof RuleText !== "undefined") RuleText.refresh();
+        var intro = NumUnit.initLabel(0, 0, null, 22, LANSTR.CS_3v3Explain_rule, gameColor.orange, null, 720,0,0,1);
 
         var hei = intro.getContentSize().height + 50;
         if(hei < 420)

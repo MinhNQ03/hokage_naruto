@@ -19,47 +19,78 @@ var CrossBattleChoose = BaseLayer.extend({
         NumUnit.initBtnClose(bg.x + bg.width/2 - 10, bg.y + bg.height/2 - 10, this, this.onClose);
 
 
-        var bg1v1 = NumUnit.initImage(bg.width/4-40, bg.height/2+40, "#choose_1v1.png", bg);
-        var bg7v7 = NumUnit.initImage(bg.width/2, bg.height/2+40, "#choose_7v7.png", bg);
-        var bgboss = NumUnit.initImage(bg.width *3/4+40, bg.height/2+40, "#choose_boss.png", bg);
+        // J274: 4 ô theo bố cục bản Play 1.0.3.74 (CrossBattleChoose.init_bg/scrollInfo: 1v1 → 3v3 → 7v7 → Boss;
+        // `#choose_3v3.png` nằm sẵn trong common_res.plist). Bản Play để 4 ô trong khung cuộn ngang; ở đây
+        // thu mỗi ô còn 0.88 để cả 4 nằm gọn trong tấm nền 826 px, không phải kéo mới thấy ô 3v3.
+        var tiles = [["#choose_1v1.png", "1v1"], ["#choose_3v3.png", "3v3"], ["#choose_7v7.png", "7v7"], ["#choose_boss.png", "boss"]];
+        var step = bg.width / tiles.length;
+        for (var i = 0; i < tiles.length; i++) {
+            this.addModeTile(bg, i, step, tiles[i][0], tiles[i][1]);
+        }
+    },
 
-        var btn_1v1 = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, function() {
-            this._index = 1;
+    // Một ô chế độ: ảnh + nút "Chuyển đến". Nút giữ tên JS `_btn_<chế độ>` để bộ click kiểm bấm đúng ô.
+    addModeTile : function (bg, index, step, imgRes, mode) {
+        var img = NumUnit.initImage(step * (index + 0.5), bg.height/2+40, imgRes, bg);
+        img.setScale(0.88);
+
+        var btn = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, function() {
+            this._index = index + 1;
             this.toChooseResult();
         }, this);
-        btn_1v1.setPosition(bg1v1.width/2, -50);
-        bg1v1.addChild(btn_1v1);
-        NumUnit.initLabelWithStrParser(btn_1v1.width/2, btn_1v1.height/2, btn_1v1, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
-
-
-        var btn_7v7 = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, function() {
-            this._index = 2;
-            this.toChooseResult();
-        }, this);
-        btn_7v7.setPosition(bg7v7.width/2, -50);
-        bg7v7.addChild(btn_7v7);
-        NumUnit.initLabelWithStrParser(btn_7v7.width/2, btn_7v7.height/2, btn_7v7, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
-
-        var btn_boss = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, function() {
-            this.chooseBoss();
-        }, this);
-        btn_boss.setPosition(bgboss.width/2, -50);
-        bgboss.addChild(btn_boss);
-        NumUnit.initLabelWithStrParser(btn_boss.width/2, btn_boss.height/2, btn_boss, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
-
+        btn.setPosition(img.width/2, -50);
+        img.addChild(btn);
+        NumUnit.initLabelWithStrParser(btn.width/2, btn.height/2, btn, LANSTR.AwakenView_qianwang, null, null, null, 0, 0, null, null, gameColor.btn_yellow);
+        this["_btn_" + mode] = btn;
     },
 
     addRes : function() {
         this._super(res_cross_choose);
     },
 
+    // 3v3 — J274: Liên server 3 đội × 5 ninja ĐÃ THỨC TỈNH (CS_3v3Explain_rule điều 3).
+    // Bản Play CrossBattleChoose<.choose3v3: kiểm cấp CS_3V3_ARENA_OPEN_LV → kiểm đủ 15 ninja
+    // thức tỉnh (LANSTR.CS_3v3Arena_notenoughawaken) → Netty.withCrossAccess("3v3") → Cross3v3MainView.
+    choose3v3 : function()
+    {
+        if (gamePlayer.team_lv < ConfigGlobalVar.CS_3V3_ARENA_OPEN_LV)
+        {
+            NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.CS_3V3_ARENA_OPEN_LV + LANSTR.jiopen);
+            return;
+        }
+
+        var needAwake = 15;   // CROSS.KINDS["3v3"].needAwake = 3 đội × 5 ninja
+        var awakenCount = 0;
+        var heros = gamePlayer.getHeros || [];
+        for (var i = 0; i < heros.length; i++) {
+            if (heros[i] && heros[i].has_awake) awakenCount++;
+        }
+        if (awakenCount < needAwake)
+        {
+            NumUnit.prompts(LANSTR.CS_3v3Arena_notenoughawaken);
+            return;
+        }
+
+        Netty.withCrossAccess("3v3", this, function() {
+            var layer = new Cross3v3MainView(this._target);
+            this._target.addChild(layer, tagMain.NINJA_MAIN_LAYER, this._target.popupTag);
+            this.onClose();
+        });
+    },
+
     toChooseResult : function () {
-        if(this._index == 2) {
+        if(this._index == 1) {
+            this.choose1v1()
+        }
+        else if(this._index == 2) {
+            this.choose3v3()
+        }
+        else if(this._index == 3) {
             this.choose7v7()
-        } 
+        }
         else
         {
-            this.choose1v1()
+            this.chooseBoss()
         }
 
     },
