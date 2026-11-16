@@ -76,6 +76,9 @@ const sold = () => S.miscGet("shopSold", () => ({}));
 const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
 const isNewGemRow = (row) => CONF.box_drop.some((d) => d.box_id === row.box_id && Number(d.type) === 2 && SECRETS.isNewGem(Number(d.item_id)));
+const isSkinRow = row => Number(row.id) === 160;
+const skinPrice = () => TUNE.get('skin.shop_price');
+const skinOpen = () => TUNE.get('skin.enabled') && skinPrice() > 0;
 const shopKey = (rowId, dropId) => rowId + "_" + dropId;
 // Random thật theo trọng số box_drop.weight, mỗi ô một lần bốc (lưu theo người chơi: misc.shopRoll[type][rowId] = dropId).
 // Làm mới khi: (1) người chơi mua lượt làm mới; (2) tự động theo giờ VN — luật gốc ở client ShopNinja.js:167-258:
@@ -179,6 +182,7 @@ module.exports = {
       if (row.shop_type !== type) continue;
       if (PATCH_SHOP_IDS.has(Number(row.id)) && Number(params[1]) !== 1) continue;
       if (isNewGemRow(row) && !TUNE.get("gems.new_enabled")) continue;
+      if (isSkinRow(row) && !skinOpen()) continue;
       const drop = offeredDrop(row);
       if (!drop) continue;
       const key = shopKey(row.id, drop.id);
@@ -190,6 +194,8 @@ module.exports = {
     const row = shopById[Number(params[0])];
     if (!row) return E.shopItemMissing();
     if (isNewGemRow(row) && !TUNE.get("gems.new_enabled")) return E.invalidMsg("Đá mới chưa mở");
+    if (isSkinRow(row) && !TUNE.get('skin.enabled')) return E.skinOff();
+    if (isSkinRow(row) && skinPrice() <= 0) return E.invalidMsg('Giá Đá Skin chờ người dùng chốt');
     const drop = dropById[Number(params[2])];
     if (!drop || drop.box_id !== row.box_id) return E.shopItemMissing();
     // Chỉ bán đúng món đang được bốc cho ô này (shop có thể vừa tự làm mới lúc 9h/12h/18h/21h).
@@ -198,7 +204,7 @@ module.exports = {
     const key = shopKey(row.id, drop.id);
     sold()[row.shop_type] = sold()[row.shop_type] || {};
     if (sold()[row.shop_type][key]) return E.shopSold();
-    const fail = S.charge(row.price_type, row.price);
+    const fail = S.charge(row.price_type, isSkinRow(row) ? skinPrice() : row.price);
     if (fail) return fail;
     sold()[row.shop_type][key] = 1;
     S.grant({ type: drop.type, item_id: drop.item_id, amount: drop.amount });
