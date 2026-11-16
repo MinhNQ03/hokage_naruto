@@ -62,6 +62,13 @@ function beastBonus(heroId, owner) {
   return out;
 }
 
+// J268: percentages/flat crit from ownership; applied only to the outgoing copy below.
+function skinBonus(heroId, owner) {
+  const h = owner && owner.heroes && owner.heroes[heroId];
+  const q = h && (qualityRow[heroId + ':' + h.quality] || qualityRow[heroId + ':1']);
+  return require('./skin_store').bonus(heroId, owner, q);
+}
+
 // Every new character starts from exactly the same state (T5b): the old mock gave each account a
 // random team name, which made two brand-new accounts look different on the HUD. The name starts
 // EMPTY, as in the real game (docs/game_spec/account.md mục 2): the client treats an empty
@@ -163,7 +170,9 @@ function friendshipBonus(owner) {
 }
 const friendshipSignature = (owner) => {
   const b = friendshipBonus(owner);
-  return [b.hp, b.atk, b.mp, b.def, b.mp_def].join("/");
+  return [b.hp, b.atk, b.mp, b.def, b.mp_def, TUNE.get('skin.enabled'),
+    JSON.stringify(owner && owner.misc && owner.misc.skins || {}),
+    JSON.stringify(Object.keys(owner && owner.heroes || {}).map(id => [id, skinBonus(id, owner)]))].join("/");
 };
 // Duyên cộng vào BẢN SAO của một ninja ĐÃ refreshStats — KHÔNG ghi vào bản ghi (bản ghi ninja trong RAM
 // và trong DB phải giữ chỉ số gốc: t15e_hero_persist, t45 golden). Dùng ở ĐẦU RA tới người chơi.
@@ -171,10 +180,13 @@ function withFriendship(view, owner) {
   if (!view) return view;
   const b = friendshipBonus(owner);
   const v = beastBonus(view.hero_id, owner);
-  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || BEAST_KEYS.some((k) => v[k]))) return view;
+  const skin = skinBonus(view.hero_id, owner);
+  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || BEAST_KEYS.some((k) => v[k] || skin[k]))) return view;
   const out = Object.assign({}, view);
   for (const k of Object.keys(b)) out[k] = (Number(out[k]) || 0) + b[k];
   for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) + v[k];
+  for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) +
+    (k === 'cri' || k === 'mp_cri' ? skin[k] : (Number(view[k]) || 0) * skin[k] / 100);
   return out;
 }
 // MỘT chỗ chung cho "bộ duyên đổi" (thêm ninja, lên bậc, có/mất khung, đổi VIP): đẩy lại Hero của MỌI
@@ -930,7 +942,7 @@ function heroPower(h) {
 
 module.exports = {
   ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, tfSelected,
-  friendshipBonus, friendshipSignature, withFriendship, syncFriendship, beastBonus,
+  friendshipBonus, friendshipSignature, withFriendship, syncFriendship, beastBonus, skinBonus,
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
   STARTER, starterLoadout,
   makeState, setState, getState, miscGet, dayCount, bumpDayCount, currentPlayerId, setPlayerId, guideStep, setGuideStep,
