@@ -1,0 +1,12 @@
+J278 — PHÂN TÍCH (không code game) Raid đội + sự kiện XMAS của 2 game cùng gốc (người dùng 16/11: "học hỏi rồi đem về cải tiến hay hơn"). Clone j278, nhánh task/J278-study. KHÔNG deploy, KHÔNG sửa work/client hay work/server.
+NGUỒN (đã tách sẵn, chỉ ĐỌC, KHÔNG commit thư mục src): work/tools/reports/T278/src/odyssey_raid.js (Raid đội, bản Odyssey), shinobi_raid.js (Raid đội, bản ShinobiV2), odyssey_xmas.js (XMAS: chọn → gacha / boss Giáng sinh / kết quả / thư thưởng; cuối file có đoạn gắn nút XMAS vào MainScene). Code của họ dán đuôi MainScene.js, dòng rất dài — đọc theo đoạn (sed -n), đừng cat cả file.
+TÁI HIỆN: chạy `wc -l work/tools/reports/T278/src/*.js` và `grep -oE "sendPackage\([^)]{0,60}" work/tools/reports/T278/src/*.js` — ghi kết quả vào đầu báo cáo làm mốc.
+BƯỚC ĐẦU: tra game MÌNH bằng codebase-memory (search_code/get_code_snippet; không grep code game) xem mình ĐÃ có gì tương tự: boss thế giới / boss guild / RAID (CrossBoss, GuildBoss, "RAID start", ERROR_REPLAYDATA), quay MEDAL, sự kiện theo mùa, skin (SkinView), BXH chung.
+VIỆC: viết work/tools/reports/T278/study.md (≤ 250 dòng, tiếng Việt, gọn) gồm cho TỪNG tính năng (Raid đội; XMAS chọn/gacha/boss/inbox; trang trí sảnh Noel; skin Rin Noel):
+ 1. Luồng người chơi từng bước (màn nào → bấm gì → thấy gì), kèm file:dòng nguồn.
+ 2. Giao thức: TÊN LỆNH (biến command/cmd trong sendPackage — lần ngược ra chuỗi thật), tham số gửi, trường reply client đọc, gói đẩy/lắng nghe (EventDispatcher addListener) — bảng.
+ 3. Luật suy ra từ client (số người/phòng, thời gian chờ, đồng bộ playAt/offset, chia thưởng, lượt/ngày, tỉ lệ gacha XmasGachaRewardPool, máu boss/combat XmasBossCombat) — CHỈ ghi điều code cho thấy; không thấy ⇒ "server quyết, chưa rõ".
+ 4. So với game mình: đã có / thiếu gì (dẫn file của mình qua MCP).
+ 5. Điểm yếu UX/thiết kế của họ thấy trong code (vd chữ cứng, test view, hack replay).
+Cuối file: mục "Đề xuất cho game mình" — 3–5 ý LÀM KHÁC/HAY HƠN (không chép tên/hình của họ), mỗi ý: lợi ích, phần server/client cần, độ khó S/M/L, rủi ro.
+Commit DUY NHẤT study.md + 1 dòng STATUS_LOG (tiếng Việt). Không báo cáo nào khác.
