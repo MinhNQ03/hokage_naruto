@@ -311,8 +311,9 @@ const httpServer = http.createServer((req, res) => {
     const addr = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
     if (addr !== "127.0.0.1" && addr !== "::1") { res.statusCode = 403; return res.end("forbidden"); }
     const when = Number(u.searchParams.get("now")) || Math.floor(Date.now() / 1000);
-    Promise.all([SIDE.dueAll(when), CROSS.dueAll(when)]).then(([side, cross]) => {
-      const sent = (side || []).concat(cross || []);
+    // Thêm Huyết Nguyệt Thảo Phạt (T279a): chốt BXH tuần + mốc autostart/phòng rảnh ở mốc giờ cho trước.
+    Promise.all([SIDE.dueAll(when), CROSS.dueAll(when), require("./coboss").dueAll(when)]).then(([side, cross, cb]) => {
+      const sent = (side || []).concat(cross || []).concat(cb || []);
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify({ now: when, mail: sent }));
     }).catch((e) => {
