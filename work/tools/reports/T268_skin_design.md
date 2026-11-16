@@ -22,16 +22,26 @@ bật sau khi đo trên dữ liệu thật (ninja_test.realcopy).
 ### 2.1 Chỉ số đến từ SỞ HỮU, mặc skin chỉ là ngoại hình
 - Skin Mặc định (MỌI ninja, ô 1): cấp 0–10, nâng bằng Đá Skin. Mỗi cấp: +0,3% chỉ số tấn công chính (atk hoặc mp) và +0,3% HP
   (cấp 10 = +3%/+3%). Chi phí đá tăng dần (tunable `skin.default_cost[1..10]`).
-- Skin mở khoá (ô 2–5), độ hiếm Hiếm / Sử thi / Huyền thoại, mỗi skin một CHỦ ĐỀ:
-  Công (atk/mp) · Thủ (def + mp_def) · Sinh lực (hp) · Chí mạng (cri/mp_cri điểm phẳng nhỏ).
-  Sở hữu = +1% / +2% / +3% chỉ số chủ đề (Chí mạng: +1/+2/+3 điểm). Cộng dồn mọi skin đã có của ninja đó.
-- Trùng skin ⇒ đổi thành Đá Skin (Hiếm 50, Sử thi 150, Huyền thoại 400 — tunable).
+- Skin mở khoá (ô 2–5) — người dùng 16/11: chỉ số KHÁC NHAU theo từng skin + độ hiếm, LUÔN mạnh hơn Skin Mặc định cấp tối đa.
+  Mỗi dòng `hero_skins.json` ghi `bonus` riêng {hp, atk, def, mp, mp_def (%), cri, mp_cri (điểm)}; "atk" = công CHÍNH của ninja
+  (vật lý hoặc chakra, cái cao hơn). Tổng % của skin phải nằm trong NGÂN SÁCH theo độ hiếm (test kiểm):
+  | Độ hiếm | Ngân sách tổng % (1 sao) | Ví dụ chia | Nguồn |
+  |---|---|---|---|
+  | Mặc định cấp 10 (để so) | 6 | 3 công + 3 HP | Đá Skin |
+  | Hiếm | 8–9 | Thủ: 3 thủ VL + 3 thủ chakra + 2 HP | mở bằng Đá Skin |
+  | Sử thi | 11–12 | Công: 6 công + 3 HP + 1 điểm chí mạng | thưởng chế độ (Boss Guild, Đấu Trường Giới Hạn, mốc Tháp) |
+  | Huyền thoại | 14–15 | Sát thủ: 7 công + 4 HP + 2 điểm chí mạng | top BXH tuần |
+  | Giới hạn (Sự kiện) | 15–16 + khung thẻ/hào quang riêng + danh hiệu | theo chủ đề sự kiện (Tết, Halloween, kỷ niệm) | chỉ trong sự kiện, hết sự kiện không mở lại; KHÔNG chế tạo bằng đá |
+  Chủ đề gợi ý: Công · Thủ · Sinh lực · Chí mạng · Cân bằng (chia đều) — mỗi skin một kiểu nên có lý do sưu tầm nhiều skin.
+- SAO skin (học Hero Wars "Skin+"): nhận trùng ⇒ +1 sao (tối đa 3 sao); mỗi sao +20% bonus của skin đó (3 sao = ×1,4). Trùng khi đã 3 sao ⇒
+  đổi ra Đá Skin (Hiếm 50, Sử thi 150, Huyền thoại 400, Giới hạn 600 — tunable).
+- Mọi skin đã có của ninja đều cộng dồn (không phụ thuộc skin đang mặc).
 ### 2.2 Điểm Sưu Tầm (cả tài khoản)
 - Điểm: mỗi cấp skin mặc định 1, Hiếm 10, Sử thi 25, Huyền thoại 60.
 - Hạng: Đồng 50 / Bạc 200 / Vàng 600 / Bạch Kim 1500 / Kim Cương 3500 ⇒ +0,5/1/1,5/2/3% HP, atk, mp cho MỌI ninja.
 - BXH Sưu Tầm (bảng xếp hạng có sẵn), top tuần nhận Đá Skin (giai đoạn 2: khung riêng).
 ### 2.3 Trần
-Tổng % do skin (mọi lớp) ≤ `skin.cap_pct` = 10% mỗi chỉ số; cri ≤ +3 điểm. Áp ở MỘT hàm `skinBonus`.
+Tổng % do skin (mọi lớp) ≤ `skin.cap_pct` = 25% mỗi chỉ số; cri ≤ +5 điểm (chỉnh sau mô phỏng realcopy). Áp ở MỘT hàm `skinBonus`.
 ### 2.4 Nguồn
 | Thứ | Nguồn | Ghi chú |
 |---|---|---|
