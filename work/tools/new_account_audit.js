@@ -362,6 +362,17 @@ const RULES = {
   LuckyLogs: (d) => (emptyArr(d.logs) ? [] : ["logs=" + JSON.stringify(d.logs).slice(0, 200)]),
   GetPlayerId: (d, ctx) => (Number(d.playerId) === Number(ctx.me) ? [] : ["playerId=" + d.playerId + " (id nhân vật " + ctx.me + ")"]),
   GetLastDialog: (d) => (Number(d.lastDialogId) ? ["lastDialogId=" + d.lastDialogId + " (chưa xem hội thoại)"] : []),
+  // J268 skin: tài khoản mới chưa nâng/mở/mặc skin nào — chỉ có ô "Mặc định" (skin_id 0) và 0 Đá Skin.
+  SkinInfo: (d) => {
+    const bad = [];
+    if (Number(d.hero_id) !== Number(oracle.STARTER_HEROES[0])) bad.push("hero_id=" + d.hero_id + " (kỳ vọng " + oracle.STARTER_HEROES[0] + ")");
+    if (Number(d.wear)) bad.push("wear=" + d.wear + " (kỳ vọng 0 = skin Mặc định)");
+    if (Number(d.default_lv) !== 0 || Number(d.stone) !== 0) bad.push("default_lv=" + d.default_lv + " stone=" + d.stone + " (kỳ vọng 0/0)");
+    if (!emptyArr(d.owned)) bad.push("owned=" + JSON.stringify(d.owned) + " (kỳ vọng chưa mở skin nào)");
+    const slots = d.slots || [];
+    if (!slots.length || Number(slots[0].skin_id) !== 0) bad.push("slots=" + JSON.stringify(slots).slice(0, 200) + " (ô 1 phải là skin Mặc định 0)");
+    return bad;
+  },
   // Chiến dịch (ninja fight): chưa đánh, chưa thuê ninja nào.
   NinjaFightInfo: (d) => {
     const f = d.ninjaFight || {};
@@ -502,8 +513,9 @@ const REFUSED = {
     const inRules = !!RULES[name] || !!REFUSED[name];
     const inNotOwn = notOwn.has(name) || !!UNMODELED[name];
     if (inRules === inNotOwn) { fail(`${name} — ${inRules ? "nằm ở cả RULES và NOT_OWN/UNMODELED" : "chưa phân loại (thêm RULES/NOT_OWN)"}`); continue; }
-    const params = paramsOf[name] || (name === "PlayerArenaInfo" || name === "GetPlayerInfo" ? [me]
-      : name === "PlayerDarkArenaInfo" ? [800001] : name === "Hero" ? [oracle.STARTER_HEROES[0]] : []);
+    // J268: SkinInfo cần hero_id của ninja MỚI (delta_audit đặt id của state audit, không dùng được ở đây).
+    const params = name === "SkinInfo" ? [oracle.STARTER_HEROES[0]] : (paramsOf[name] || (name === "PlayerArenaInfo" || name === "GetPlayerInfo" ? [me]
+      : name === "PlayerDarkArenaInfo" ? [800001] : name === "Hero" ? [oracle.STARTER_HEROES[0]] : []));
     const r = await send(name, params);
     if (r.timeout) { fail(`${name} — không trả lời`); continue; }
     if (r.error) {
