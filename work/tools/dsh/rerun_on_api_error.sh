@@ -23,7 +23,7 @@ try: print(json.load(sys.stdin)["quota"]["remaining"])
 except Exception: print("0")'; }
 if [ -z "${DSH_PROVIDER:-}" ]; then
   DSH_PROVIDER=deepseek
-  if [ -s ~/.dsh/xingchi.env ]; then xb=$(xbal); awk -v b="$xb" 'BEGIN{exit !(b+0 >= 1)}' && DSH_PROVIDER=xingchi; echo "rerun: quota xingchi \$$xb"; fi
+  # 16/11 người dùng: BỎ GPT (xingchi lỗi API liên tục, tốn tiền) — mặc định DeepSeek; chỉ dùng GPT khi ép DSH_PROVIDER=xingchi.
 fi
 export DSH_PROVIDER
 if [ "$DSH_PROVIDER" = xingchi ]; then
