@@ -88,7 +88,17 @@ function parseArgs(argv) {
 // Tệp thương hiệu nằm trong repo, pack.sh chép vào res/ của gói (BRAND_FILES trong pack.sh).
 // KHÔNG chép cả work/client/res: đó là cây tài nguyên của bản web, không phải thứ đóng trong gói.
 // Thư mục ảnh giao diện mới trong work/client/res/ (mỗi màn mới có ảnh riêng ⇒ thêm tên vào đây).
-const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward"];
+const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward", "skin_ui"];
+// T269 (16/11): skin_ui suýt phát thiếu (chỉ code, không ảnh) vì quên thêm tên ở trên ⇒ chặn bằng code:
+// thư mục THẬT (không symlink) trong work/client/res mà resource.js dùng "res/<dir>/" phải có trong UI_RES_DIRS.
+(function guardUiResDirs() {
+  const resDir = path.join(__dirname, "../../client/res");
+  const src = fs.readFileSync(path.join(__dirname, "../../client/src/resource.js"), "utf8");
+  const used = new Set((src.match(/res\/([A-Za-z0-9_]+)\//g) || []).map((m) => m.slice(4, -1)));
+  const miss = [...used].filter((d) => { try { const st = fs.lstatSync(path.join(resDir, d)); return st.isDirectory() && !st.isSymbolicLink(); } catch (e) { return false; } })
+    .filter((d) => !UI_RES_DIRS.includes(d) && !["character", "soundeffect", "BGM", "font", "shaders"].includes(d));
+  if (miss.length) { console.error("[hotfix] LỖI: thư mục ảnh mới chưa có trong UI_RES_DIRS (sẽ phát thiếu ảnh): " + miss.join(", ")); process.exit(3); }
+})();
 // J239: chỉ lấy tệp Kinshiki mới; không duyệt character/ chứa symlink vào decoded dùng chung.
 const KINSHIKI_FILES = [
   "hero_head_kinshiki.plist", "hero_head_kinshiki.png",
