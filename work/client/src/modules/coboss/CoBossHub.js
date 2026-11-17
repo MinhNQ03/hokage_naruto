@@ -117,6 +117,7 @@ var CoBossHub = BaseLayer.extend({
         sub.setColor(cc.color(226, 186, 150));
         board.addChild(sub, 5);
 
+        this._helpBtn = this.button('?', this.BOARD_W - 96, this.BOARD_H - 34, 44, 44, function () { CoBoss.openRule(); });
         this._closeBtn = this.button('', this.BOARD_W - 40, this.BOARD_H - 34, 44, 44, function () { this.close(); });
         var x = new cc.LabelTTF('X', 'Arial', 24);
         x.setPosition(0, 0);
@@ -129,7 +130,7 @@ var CoBossHub = BaseLayer.extend({
             var t = this.TABS[i];
             this._tabBtns[t[0]] = this.tabButton(t[0], t[1], 220 + i * 190, this.BOARD_H - 96);
         }
-        this._msgLabel = new cc.LabelTTF('', 'Arial', 16);
+        this._msgLabel = new cc.LabelTTF(' ', 'Arial', 16);
         this._msgLabel.setPosition(this.BOARD_W / 2, 22);
         this._msgLabel.setColor(cc.color(255, 175, 96));
         board.addChild(this._msgLabel, 6);
@@ -235,7 +236,8 @@ var CoBossHub = BaseLayer.extend({
         }, this);
         EventDispatcher.shared().addListener('CoBossInvited', function (cmd, packet) {
             var d = (packet && packet.data) || {};
-            self._msg = (d.from ? d.from + ' mời bạn' : 'Bạn được mời') + ' đánh Huyết Nguyệt — xem tab LỜI MỜI.';
+            var who = (d.from && d.from.name) || (typeof d.from === 'string' ? d.from : 'Bạn bè');
+            self._msg = who + ' mời bạn đánh Huyết Nguyệt — xem tab LỜI MỜI.';
             self.showMsg();
         }, this);
     },
@@ -289,19 +291,8 @@ var CoBossHub = BaseLayer.extend({
     },
 
     showBattle: function (b) {
-        // Đếm ngược tới playAt (giờ server) rồi mở kết quả — trận đã chốt ở server, Bỏ qua không mất gì.
-        var battleId = Number(b && (b.battleId || (b.battle && b.battle.battleId))) || 0;
-        var playAt = Number(b && (b.playAt || (b.battle && b.battle.playAt))) || 0;
-        if (!battleId) return;
-        var wait = playAt ? playAt - (Date.now() + CoBoss.offset) : 3000;
-        if (wait < 0) wait = 0;
-        this._msg = 'Trận bắt đầu sau ' + Math.ceil(wait / 1000) + ' giây…';
-        this.showMsg();
-        var self = this;
-        this.unschedule(this._battleTick);
-        this.scheduleOnce(function () {
-            self.request('CoBossResult', [battleId], function (d) { CoBoss.openResult(d); });
-        }, wait / 1000 + 0.1);
+        // Trận đã chốt ở server: hiện đếm ngược tới playAt rồi phát replay chung; BỎ QUA = xem kết quả ngay.
+        CoBoss.playBattle(b || {});
     },
 
     // Hiện armature nhân vật (boss/ninja) bằng DragonBones có sẵn của game.
@@ -661,4 +652,251 @@ CoBoss.openResult = function (d) {
     btn('VỀ PHÒNG', 330, function () { dim.removeFromParent(true); CoBoss.open(); });
     btn('ĐÓNG', 570, function () { dim.removeFromParent(true); });
     cc.director.getRunningScene().addChild(dim, 10010);
+};
+
+// =====================================================================================
+// POPUP LỜI MỜI TOÀN CỤC + LUẬT + PHÁT TRẬN
+// =====================================================================================
+// Hàng đợi lời mời: server đẩy CoBossInvited (code, from{pid,name}, boss, diff, expireAt). Popup hiện ở
+// MỌI màn (gắn listener toàn cục 1 lần ở MainScene.onEnter), nhiều lời mời xếp hàng, hết hạn tự ẩn.
+CoBoss.invites = [];
+CoBoss.popup = null;
+CoBoss.installInviteWatcher = function (layer) {
+    if (this._watched) return;
+    this._watched = true;
+    var self = this;
+    EventDispatcher.shared().addListener('CoBossInvited', function (cmd, packet) {
+        var d = (packet && packet.data) || {};
+        if (!d || !d.code) return;
+        self.invites.push(d);
+        self.showNextInvite();
+    }, layer);
+};
+CoBoss.showNextInvite = function () {
+    var self = this;
+    if (this.popup) return;
+    // Bỏ lời mời đã hết hạn.
+    var nowSec = Date.now() / 1000 + this.offset / 1000;
+    while (this.invites.length && Number(this.invites[0].expireAt) <= nowSec) this.invites.shift();
+    if (!this.invites.length) return;
+    var inv = this.invites[0];
+    var scene = cc.director.getRunningScene();
+    var node = new cc.Node();
+    node.setPosition(cc.winSize.width / 2, cc.winSize.height + 90);
+    scene.addChild(node, 10020);
+    this.popup = node;
+    var bg = new cc.LayerColor(cc.color(38, 12, 20, 248), 560, 120);
+    bg.setIgnoreAnchorPointForPosition(false);
+    bg.setAnchorPoint(0.5, 0.5);
+    node.addChild(bg);
+    var rim = cc.DrawNode.create();
+    rim.drawRect(cc.p(-280, -60), cc.p(280, 60), cc.color(0, 0, 0, 0), 2, cc.color(242, 196, 106));
+    node.addChild(rim);
+    // Đầu người mời (cùng server, chỉ có tên — dùng đầu ninja mặc định nếu không có id).
+    var title = new cc.LabelTTF((inv.from && inv.from.name ? inv.from.name : 'Bạn bè') + ' mời bạn đánh ' + (inv.boss || 'Huyết Nguyệt'),
+        'Arial', 19);
+    title.setPosition(0, 32);
+    title.setColor(cc.color(255, 230, 190));
+    node.addChild(title);
+    var sub = new cc.LabelTTF('Độ khó mức ' + inv.diff + ' · phòng #' + inv.code, 'Arial', 15);
+    sub.setPosition(0, 8);
+    sub.setColor(cc.color(226, 186, 150));
+    node.addChild(sub);
+    // Thanh đếm thời gian còn lại (server: invite_ttl_sec).
+    var total = Math.max(1, Math.round(Number(inv.expireAt) - nowSec));
+    var bar = new cc.LayerColor(cc.color(120, 30, 36), 460, 8);
+    bar.setIgnoreAnchorPointForPosition(false);
+    bar.setAnchorPoint(0, 0.5);
+    bar.setPosition(-230, -18);
+    node.addChild(bar);
+    var ttl = new cc.LabelTTF('60s', 'Arial', 13);
+    ttl.setPosition(200, -18);
+    ttl.setColor(cc.color(255, 170, 130));
+    node.addChild(ttl);
+    function btn(label, x, cb) {
+        var item = new cc.MenuItemFont(label, cb);
+        item.setFontSize(18);
+        var menu = new cc.Menu(item);
+        menu.setPosition(x, -42);
+        node.addChild(menu);
+    }
+    var close = function () {
+        if (self.popup) self.popup.removeFromParent(true);
+        self.popup = null;
+        self.showNextInvite();
+    };
+    btn('VÀO', -80, function () {
+        var code = inv.code;
+        self.invites.shift();
+        close();
+        CoBoss.open().request('CoBossJoin', [code]);
+    });
+    btn('TỪ CHỐI', 90, function () {
+        var code = inv.code;
+        self.invites.shift();
+        close();
+        Netty.shared().sendPackage('CoBossDecline', [code]);
+    });
+    // Trượt xuống + đếm ngược; hết hạn tự đóng.
+    node.runAction(cc.EaseBackOut.create(cc.moveTo(0.3, cc.p(cc.winSize.width / 2, cc.winSize.height - 90))));
+    self._inviteSec = total;
+    self._inviteTick = function () {
+        self._inviteSec -= 1;
+        if (!self.popup || self.popup !== node) return;
+        if (self._inviteSec <= 0) { close(); return; }
+        ttl.setString(self._inviteSec + 's');
+        bar.setScaleX(Math.max(0, self._inviteSec / total));
+    };
+    node.schedule(function () { self._inviteTick(); }, 1);
+};
+
+// ---------- LUẬT (chữ + số lấy từ RuleVars: cb_*) ----------
+CoBoss.RULE_TEXT =
+    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chia ô ninja {cb_slots_text}.\n" +
+    "2. Mỗi ngày {cb_daily_reward} lượt nhận thưởng + {cb_help_daily} lượt trợ giúp ({cb_help_reward}). Làm mới 05:00.\n" +
+    "3. Bốn độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Thắng mức trước mới mở mức sau.\n" +
+    "4. Mỗi tuần đổi boss và +{cb_week_bonus_pct} sát thương cho nhóm ninja cường hoá. Máu boss gốc {cb_boss_hp}.\n" +
+    "5. Trận do server chốt; cả phòng xem chung sau {cb_play_delay_sec} giây. Bấm BỎ QUA vẫn nhận đủ thưởng.\n" +
+    "6. Thưởng = gốc × tỉ lệ đóng góp ({cb_reward_contrib}); thua vẫn có thưởng nếu phá ≥ {cb_reward_min_hp_pct} máu boss.\n" +
+    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct}. Quà gửi vào thư.\n" +
+    "8. BXH chốt {cb_rank_close_text}; mốc hạng {cb_rank_bands}, thưởng {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương.\n" +
+    "9. Mời bạn/guild tối đa 1 lần/{cb_invite_cd_sec} giây; lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
+    "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.";
+CoBoss.openRule = function () {
+    var scene = cc.director.getRunningScene();
+    var dim = new cc.LayerColor(cc.color(0, 0, 0, 190), cc.winSize.width, cc.winSize.height);
+    dim._cobossRule = true;
+    scene.addChild(dim, 10030);
+    var board = new cc.Node();
+    board.setContentSize(900, 500);
+    board.setAnchorPoint(0.5, 0.5);
+    board.setPosition(cc.winSize.width / 2, cc.winSize.height / 2);
+    board.setScale(Math.min(cc.winSize.width / 940, cc.winSize.height / 560) * 0.98);
+    dim.addChild(board);
+    var bg = new cc.LayerColor(cc.color(26, 10, 16, 252), 900, 500);
+    bg.setIgnoreAnchorPointForPosition(false);
+    bg.setAnchorPoint(0.5, 0.5);
+    bg.setPosition(450, 250);
+    board.addChild(bg);
+    var rim = cc.DrawNode.create();
+    rim.drawRect(cc.p(8, 8), cc.p(892, 492), cc.color(0, 0, 0, 0), 2, cc.color(242, 196, 106));
+    board.addChild(rim);
+    var title = new cc.LabelTTF('THỂ LỆ HUYẾT NGUYỆT THẢO PHẠT', 'Arial', 26);
+    title.setPosition(450, 458);
+    title.setColor(cc.color(255, 150, 120));
+    title.enableStroke(cc.color(40, 6, 10), 3);
+    board.addChild(title);
+    var text = CoBoss.RULE_TEXT;
+    try { if (typeof RuleText !== 'undefined' && RuleText.fmt) text = RuleText.fmt(text); } catch (e) { /* dùng chuỗi gốc */ }
+    var body = new cc.LabelTTF(text, 'Arial', 17, cc.size(800, 380), cc.TEXT_ALIGNMENT_LEFT);
+    body.setAnchorPoint(0.5, 1);
+    body.setPosition(450, 420);
+    body.setColor(cc.color(238, 224, 206));
+    board.addChild(body);
+    var close = new cc.MenuItemFont('ĐÓNG', function () { dim.removeFromParent(true); }, this);
+    close.setFontSize(20);
+    var menu = new cc.Menu(close);
+    menu.setPosition(450, 34);
+    board.addChild(menu);
+};
+
+// ---------- PHÁT TRẬN (ReplayScene có sẵn, chung nhịp playAt của server) ----------
+CoBoss.playBattle = function (data) {
+    try {
+        var replay = JSON.parse(data.fightData);
+        if (!replay.bm || !(replay.maxframetime > 0)) throw Error('replay rỗng');
+        var bm = BattleModle.getModleFromString(replay.bm.split(','));
+        bm.atk_name = 'Đội Huyết Nguyệt';
+        bm.def_name = 'Huyết Nguyệt · Mức ' + (data.diff || 1);
+        bm.atk_lv = bm.def_lv = 1;
+        var rpd = new ReplayData(bm);
+        rpd.data = replay;
+        bm.replaydata = rpd;
+        bm.result = replay.result;
+        bm._coboss = { playAt: Number(data.playAt) || 0, battleId: Number(data.battleId) || 0 };
+        bm.resetForReplay();
+        CoBoss.installReplay();
+        var bg = Cache.pkBg || 'res/background/bg_1001.jpg';
+        Loading.loadRes(NumUnit.prepareLoadingRes([bm]).concat(res_fight).concat([bg]), function () {
+            var scene = new ReplayScene();
+            scene.setReplayData(bg, bm, false);
+            cc.director.runScene(scene);
+        });
+    } catch (e) {
+        NumUnit.prompts('Không mở được trận Huyết Nguyệt — vào lại phòng để xem kết quả.');
+    }
+};
+CoBoss.installReplay = function () {
+    if (ReplayLayer.prototype._cobossInstalled) return;
+    ReplayLayer.prototype._cobossInstalled = true;
+    var ready = ReplayLayer.prototype.onDataReady, render = ReplayLayer.prototype.render, end = ReplayLayer.prototype.onBattleEnd;
+    ReplayLayer.prototype.onDataReady = function () {
+        this.timepoint = 0;
+        this.endViewadded = false;
+        ready.apply(this, arguments);
+        if (this.bm && this.bm._coboss) {
+            if (this._btn_speed) this._btn_speed.setVisible(false);
+            try { BattleManager.shared().setSpeed(1); } catch (e) { /* bản cũ không có */ }
+            this._cobossLabel = new cc.LabelTTF('Đang chờ đồng đội…', 'Arial', 24);
+            this._cobossLabel.setPosition(cc.winSize.width / 2, cc.winSize.height - 100);
+            this.addChild(this._cobossLabel, 999);
+            var self = this;
+            var skip = new cc.MenuItemFont('BỎ QUA', function () {
+                CoBoss.finishBattle(self.bm._coboss.battleId);
+            }, this);
+            skip.setFontSize(20);
+            var menu = new cc.Menu(skip);
+            menu.setPosition(cc.winSize.width - 90, cc.winSize.height - 46);
+            this.addChild(menu, 1000);
+        }
+    };
+    ReplayLayer.prototype.render = function (dt) {
+        var cb = this.bm && this.bm._coboss;
+        if (!cb) return render.apply(this, arguments);
+        this.renderView(dt);
+        this._characterLayer.updateZOrder(dt);
+        var elapsed = Math.max(0, Date.now() + CoBoss.offset - cb.playAt), max = this.bm.replaydata.data.maxframetime;
+        var target = Math.min(max, Math.floor(elapsed / 16) * 16), steps = 0;
+        if (this._cobossLabel) {
+            var wait = cb.playAt - Date.now() - CoBoss.offset;
+            this._cobossLabel.setVisible(wait > 0);
+            if (wait > 0) this._cobossLabel.setString('Bắt đầu sau ' + Math.ceil(wait / 1000) + ' giây');
+        }
+        while (this.timepoint + 16 <= target && steps++ < 240) {
+            this.timepoint += 16;
+            this._time = Math.max(0, max - this.timepoint);
+            this.refreshPosHpMp();
+            this.dispatchAction();
+        }
+        this.onCountdown();
+        if (elapsed >= max && this.timepoint + 16 > max && !this.endViewadded) {
+            this.endViewadded = true;
+            this.onBattleEnd();
+        }
+    };
+    ReplayLayer.prototype.onBattleEnd = function () {
+        if (!this.bm || !this.bm._coboss) return end.apply(this, arguments);
+        this.unschedule(this.render);
+        this.battleEnded = true;
+        CoBoss.finishBattle(this.bm._coboss.battleId);
+    };
+};
+CoBoss.finishBattle = function (battleId) {
+    if (!battleId) return;
+    var id = Number(battleId);
+    var done = false;
+    var listener = function (cmd, packet) {
+        if (done) return;
+        done = true;
+        EventDispatcher.shared().removeListenerByDelgate(CoBoss, 'CoBossResult');
+        if (pkgReader.getPkgError(packet)) { NumUnit.prompts('Chưa lấy được kết quả trận — thử lại.'); return; }
+        CoBoss.openResult((packet && packet.data) || {});
+    };
+    EventDispatcher.shared().addListener('CoBossResult', listener, CoBoss);
+    Netty.shared().sendPackage('CoBossResult', [id]);
+    cc.director.getScheduler().schedule(function () {
+        if (done) return;
+        done = true;
+        EventDispatcher.shared().removeListenerByDelgate(CoBoss, 'CoBossResult');
+    }, CoBoss, 12, 0, 0, false);
 };

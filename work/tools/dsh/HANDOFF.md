@@ -333,3 +333,15 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   màn Luật (RuleVars), replay trận (`CoBossBattle` playAt ⇒ ReplayScene) + bảng sát thương đầy đủ + MVP +
   thưởng từng người, BXH đủ mốc, test 2 người + bot WS như J279b. Brief asset ChatGPT:
   `work/tools/dsh/prompts/J279c_asset_brief_chatgpt.md` — khi có ảnh thì thay frame trong CoBossHub.
+
+## Cập nhật 2026-11-17 17:55 (J279b3 — popup mời + Luật + replay/đếm ngược, click 6/6)
+- `CoBoss.installInviteWatcher` gắn ở MainScene.onEnter: hàng đợi CoBossInvited, popup trượt xuống, đếm
+  ngược theo expireAt, VÀO (mở hub + CoBossJoin) / TỪ CHỐI (CoBossDecline). Màn Luật `?` dùng RuleVars
+  (`cb_*`). Phát trận: `CoBoss.playBattle` (ReplayScene như RaidTeam: countdown playAt, chạy theo frame,
+  nút BỎ QUA, hết trận ⇒ finishBattle ⇒ CoBossResult ⇒ bàn kết quả).
+- BẪY: `new cc.LabelTTF('')` trả undefined ⇒ dùng ' '; `pct()` bọc 4 tunable coboss vốn đã là % ⇒ in
+  2000% (đã sửa rule_vars.js thành 20%/50%/10%/10%). `cc.Menu` chỉ nhận MenuItem.
+- Click slot 12: `scenarios/j279_coboss.js` 6/6 PASS + ảnh `reports/T279/shots/` (hub, phòng, luật, popup).
+- VÒNG SAU: offset armature boss; test 2 người + bot (tạo phòng → chọn ninja 2 bên → ready → start → replay
+  → kết quả khớp CoBossResult + chênh túi); BXH dải thưởng; kết quả đầy đủ (thanh máu chạy, dòng sát thương
+  mọc dần, MVP, thưởng từng người); skin nút khi có ảnh Huyết Nguyệt (brief J279c_asset_brief_chatgpt.md).
