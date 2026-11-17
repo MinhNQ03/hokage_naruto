@@ -681,15 +681,48 @@ var CoBossHub = BaseLayer.extend({
                 // Ghế vẽ sẵn: bản thường / bản phát sáng khi đã sẵn sàng.
                 self.pic(m && m.ready ? 'ghe_sang.png' : 'ghe_trong.png', x, 245, 190, 190, 0);
                 if (!m) { self.label('Trống', x, 262, 18, cc.color(150, 140, 146)); return; }
-                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 13), x, 300, 12,
-                    Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(240, 224, 200));
+                // Avatar + khung + tên người tham gia (dùng đúng icon/frame của hồ sơ: attr.icon).
+                var iid = Number(m.icon) || 0;
+                var headName = null, frameName = null, fid = 0;
+                try {
+                    headName = iid ? gamePlayer.getIcon(iid) : null;
+                    frameName = iid ? gamePlayer.getFrame(iid) : null;
+                    fid = iid ? Math.floor(iid / 100000) : 0;
+                } catch (eA) { headName = null; frameName = null; }
+                if (!headName) { var h0 = (m.heroes || [])[0]; headName = h0 && Config.hero[h0.id] ? '#head_' + Config.hero[h0.id].icon + '.jpg' : '#head_10020.jpg'; }
+                // Khung avatar: khung động (9xx) do LbReward lo; khung tĩnh 801..811 nạp từ res/avatar_frames.
+                if (!fid) fid = 801;                       // người chơi chưa chọn khung ⇒ khung cơ bản, không để trống
+                var fname = 'item_' + fid + '.png';
+                if (fid >= 801 && fid <= 811 && !cc.spriteFrameCache.getSpriteFrame(fname)) {
+                    try { cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame('res/avatar_frames/' + fid + '.png', cc.rect(0, 0, 180, 180)), fname); } catch (eF) { /* thiếu ảnh */ }
+                }
+                if (!frameName) frameName = '#' + fname;
+                var av = cc.Sprite.create(headName);
+                if (av && av.width > 1) {
+                    av.setScale(40 / Math.max(av.width, av.height));
+                    av.setPosition(x, 302);
+                    self._content.addChild(av, 3);
+                }
+                var fr = cc.Sprite.create(frameName);
+                if (fr && fr.width > 1) {
+                    fr.setScale(58 / Math.max(fr.width, fr.height));
+                    fr.setPosition(x, 302);
+                    self._content.addChild(fr, 4);
+                }
+                if (m.online) {
+                    var dot = cc.DrawNode.create();
+                    dot.drawDot(cc.p(x + 24, 316), 4, cc.color(79, 224, 176));
+                    self._content.addChild(dot, 5);
+                }
+                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 12), x, 260, 11,
+                    Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(245, 228, 205));
                 var heroes = m.heroes || [];
-                for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 30 + h * 30, 264, 28);
-                self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 222, 12,
+                for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 26 + h * 26, 238, 24);
+                self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 220, 11,
                     m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
-                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja', x, 202, 11, cc.color(214, 190, 166));
+                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja', x, 204, 10, cc.color(214, 190, 166));
                 if (Number(room.host) === Number(gamePlayer.id) && Number(m.pid) !== Number(gamePlayer.id)) {
-                    self.button('MỜI RA', x + 70, 312, 72, 22, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
+                    self.button('MỜI RA', x + 66, 300, 72, 22, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
                 }
             })(this, room, i);
         }

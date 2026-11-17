@@ -175,7 +175,7 @@ function snap(room) {
     state: room.state, slots: q, autoAt: room.autoAt || 0, battleId: room.battleId || 0,
     members: room.members.map((m, i) => ({
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
-      online: !!S.onlineState(m.pid), heroes: (m.heroInfo || []).slice(),
+      online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0, heroes: (m.heroInfo || []).slice(),
     })),
   };
 }
@@ -308,7 +308,7 @@ const gate = () => {
 const memberOf = (room, pid) => (room ? room.members.find((m) => m.pid === Number(pid)) || null : null);
 
 function addMember(room, st) {
-  const m = { pid: Number(st.player.id), name: nameOf(st), lv: lvOf(st), heroes: [], heroInfo: [], ready: false };
+  const m = { pid: Number(st.player.id), name: nameOf(st), lv: lvOf(st), icon: Number((st.attr || {}).icon) || 0, heroes: [], heroInfo: [], ready: false };
   room.members.push(m);
   return m;
 }
