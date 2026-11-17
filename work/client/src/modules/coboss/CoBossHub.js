@@ -88,7 +88,30 @@ CoBoss.preload = function () {
         'ghe_trong.png', 'ghe_sang.png', 'popup_moi.png', 'huy_chuong_mvp.png', 'key_sat.png'];
     var list = [];
     for (var i = 0; i < files.length; i++) list.push(base + files[i]);
-    try { cc.loader.load(list, function () { /* nạp nền */ }); } catch (e) { /* bản cũ */ }
+    // Đăng ký NGAY frame item_1041 (đồng bộ) để túi/thư hiện icon kể cả khi chưa mở Hub.
+    try {
+        var ktex = cc.textureCache.addImage(base + 'key_sat.png');
+        if (ktex) {
+            var ksf = new cc.SpriteFrame(ktex, cc.rect(0, 0, ktex.width || 96, ktex.height || 96));
+            var kn = ['item_1041.jpg', 'item_1041.png', 'item_1041'];
+            for (var kk = 0; kk < kn.length; kk++) if (!cc.spriteFrameCache.getSpriteFrame(kn[kk])) cc.spriteFrameCache.addSpriteFrame(ksf, kn[kk]);
+        }
+    } catch (eSf) { /* bỏ qua */ }
+    try {
+        cc.loader.load(list, function () {
+            // ConfigData: item 10410 "Chìa sắt" có icon_id=1041 nhưng atlas KHÔNG có frame item_1041.jpg
+            // ⇒ đăng ký frame alias từ ảnh sắt hoá để TÚI/THƯ/GIFTCODE cũng hiện icon (không chỉ Hub).
+            try {
+                var tex = cc.textureCache.getTextureForKey(base + 'key_sat.png');
+                if (!tex) return;
+                var sf = new cc.SpriteFrame(tex, cc.rect(0, 0, tex.width || 96, tex.height || 96));
+                var names = ['item_1041.jpg', 'item_1041.png', 'item_1041'];
+                for (var n = 0; n < names.length; n++) {
+                    if (!cc.spriteFrameCache.getSpriteFrame(names[n])) cc.spriteFrameCache.addSpriteFrame(sf, names[n]);
+                }
+            } catch (e2) { /* engine cũ: bỏ qua, Hub vẫn có icon */ }
+        });
+    } catch (e) { /* bản cũ */ }
 };
 
 var CoBossHub = BaseLayer.extend({
