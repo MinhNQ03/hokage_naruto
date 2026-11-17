@@ -430,3 +430,15 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   Xác nhận ⇒ CHƯA test được UI trên máy. Nghi bản test hf2/AssetsManager trên Waydroid headless.
 - Ảnh: reports/T279/waydroid_0*.png (01 logo, 10 cảnh báo cập nhật, 16 treo).
 - TRƯỚC KHI PHÁT: test Waydroid GUI/máy thật bấm được Xác nhận, rồi mới hotfix.sh 1.0.7.61.
+
+## DỪNG 2026-11-18 00:15 (J279l — chưa xong, mai làm tiếp)
+- Trạng thái: bản test `1.0.7.2265` ĐÃ cài trên Waydroid (log `Hotfix: đã cài 1.0.7.2265`, 107 khoá; ảnh version 2265).
+- Trong code đã có: `CoBoss.open` chặn lv<40 (flash + return), nút/tab Hub dùng LayerColor+listener (bỏ cc.Menu),
+  lỗi server hiện message thay vì "Đang tải…", bỏ icon RAID trùng; Chrome test: openedAtLv1=false, t279 7/7.
+- NHƯNG người dùng vẫn báo: lv1 bấm icon vẫn mở được vào trong và kẹt. CẦN KIỂM ĐẦU TIÊN (mai):
+  1) Log `gamePlayer.level` ngay lúc bấm icon trên máy (có thể level=0/undefined ⇒ guard `gamePlayer.level &&` bị bỏ qua).
+  2) Xác nhận app thực sự chạy 2265 (đọc `files/hf_vn/version.manifest` nếu có quyền) — pm clear/label có thể đánh lừa.
+  3) Nếu vẫn kẹt: kiểm tra `_pending`/`CoBossInfo` error path, và nút X (LayerColor) có nhận touch trong board scale không.
+  4) Đường chắc chắn: build lại app test (không hotfix) từ client hiện tại rồi cài sạch.
+- Môi trường đang chạy: mock 33900 schema n39 (HOTFIX_DIR=/tmp/j209-native/hotfix), Waydroid session RUNNING,
+  tài khoản test character id 1 đã set level 60 (nếu cần test lv1 thì tạo acc mới).
