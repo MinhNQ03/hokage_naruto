@@ -67,20 +67,38 @@ function setCents(st, cents, entry) {
   return w.balance;
 }
 
-// Tháng DƯƠNG LỊCH giờ VN (UTC+7, không DST) của một thời điểm giây.
+// Múi giờ VN (UTC+7, không DST) — chỉ dùng để HIỆN hạn thẻ; ranh giới NGÀY không dùng nó mà lấy đúng
+// hàm ngày của chu kỳ sự kiện "day" (side_effects.dayKey, cùng RESET_HOUR).
 const VN_OFFSET = 7 * 3600;
-function monthVN(ts) {
-  const s = Math.floor(n(ts) || Date.now() / 1000);
-  return new Date((s + VN_OFFSET) * 1000).toISOString().slice(0, 7);
+
+// Hạn thẻ → "dd/mm HH:mm" giờ VN cho lời từ chối (người dùng chốt 17/11).
+function cardEndText(end) {
+  const p = (x) => (x < 10 ? "0" + x : "" + x);
+  const d = new Date((Math.floor(n(end)) + VN_OFFSET) * 1000);
+  return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
 }
 
-// Đã mua thẻ `goodsId` trong tháng này chưa (mỗi tài khoản mỗi THẺ 1 lần/tháng dương lịch).
-function cardBoughtThisMonth(st, goodsId, now) {
+// J282: MỐC NGÀY của một thời điểm = ĐÚNG hàm đang dùng cho chu kỳ sự kiện "day"
+// (activity_store.resetIfNewCycle → side_effects.dayKey, mốc 05:00 giờ server). Không tự chế múi giờ;
+// require lười để tránh vòng nạp module wallet ↔ side_effects.
+function dayKeyOf(ts) {
+  return require("./side_effects").dayKey(ts);
+}
+
+// J282: giờ reset ngày thật (RESET_HOUR, side_effects) — dùng cho lời từ chối gói KC.
+function resetHourOf() {
+  return require("./side_effects").RESET_HOUR;
+}
+
+// J282 (người dùng chốt 17/11) — thay luật "mỗi THÁNG 1 lần" của thẻ NGÀY: mỗi gói kim cương
+// (priceOf kind "goods") mua tối đa 1 lần/NGÀY server, đếm theo sổ ví misc.wallet.log
+// (kind "buy" + goods_id + t). Hồ sơ cũ thiếu goods_id/kind thì bỏ qua, không crash.
+function goodsBoughtToday(st, goodsId, now) {
   const w = walletOf(st, false);
   const log = Array.isArray(w && w.log) ? w.log : [];
-  const month = monthVN(now);
   const id = Number(goodsId);
-  return log.some((e) => n(e && e.goods_id) === id && monthVN(e.t) === month);
+  const day = dayKeyOf(now);
+  return log.some((e) => e && String(e.kind) === "buy" && n(e.goods_id) === id && dayKeyOf(e.t) === day);
 }
 
 // Đã mua goods `goodsId` lần nào chưa (mọi thời gian) — client dùng để tắt bonus lần đầu
@@ -255,15 +273,23 @@ function createOrder(st, goodsId, opts) {
   const o = opts || {};
   const price = priceOf(goodsId);
   if (!price) return E.invalidMsg("Gói này không bán bằng ví");
-  // J166: thẻ TRỌN ĐỜI (14) đã kích hoạt ⇒ từ chối, KHÔNG trừ ví (khác luật 1 lần/tháng của thẻ
-  // NGÀY bên dưới). Nguồn: cards.TYPES[14].forever + cards.active (cùng bảng với client).
+  // J166: thẻ TRỌN ĐỜI (14) đã kích hoạt ⇒ từ chối, KHÔNG trừ ví (khác thẻ NGÀY bên dưới).
+  // Nguồn: cards.TYPES[14].forever + cards.active (cùng bảng với client).
   const cardType = CARD.typeOfGoods(goodsId);
   if (cardType && CARD.TYPES[cardType] && CARD.TYPES[cardType].forever &&
       CARD.active(st, cardType, o.now)) {
     return E.invalidMsg("Thẻ trọn đời đã kích hoạt, không cần mua lại");
   }
-  if (price.kind === "card" && cardBoughtThisMonth(st, goodsId, o.now)) {
-    return E.invalidMsg("Gói này mỗi tháng chỉ mua được 1 lần");
+  const at = Math.floor(n(o.now) || Date.now() / 1000);
+  // J282 (người dùng chốt 17/11): thẻ NGÀY còn hạn ⇒ từ chối, KHÔNG trừ ví; HẾT HẠN mua được NGAY,
+  // không còn luật "mỗi tháng 1 lần". Hạn lấy từ cards.endOf (một nguồn với client/admin).
+  if (cardType && CARD.TYPES[cardType] && !CARD.TYPES[cardType].forever && CARD.active(st, cardType, at)) {
+    return E.invalidMsg("Thẻ còn hạn đến " + cardEndText(CARD.endOf(st, cardType)) + ", hết hạn mua tiếp được");
+  }
+  // J282: gói kim cương (kind "goods") mua tối đa 1 lần/NGÀY server. Gói Nạp Đơn (event pack_usd,
+  // T218) đi đường riêng (handlers/zz_events.js buyPack), không qua đây.
+  if (price.kind === "goods" && goodsBoughtToday(st, goodsId, at)) {
+    return E.invalidMsg("Gói này hôm nay đã mua, " + resetHourOf() + "h sáng mai mua lại được");
   }
   const content = contentOf(st);
   const balance = balanceOf(st);
@@ -275,7 +301,6 @@ function createOrder(st, goodsId, opts) {
       content, qr_url: qrUrl(o.cfg || cfgNow(), price.need_vnd, content),
     };
   }
-  const at = Math.floor(n(o.now) || Date.now() / 1000);
   // Phải tính TRƯỚC setCents: sổ ví ghi dòng kind:"buy" ngay, khi đó boughtEver luôn đúng (đã mua).
   const firstTime = !boughtEver(st, goodsId);
   const after = setCents(st, cents - need, {
@@ -304,7 +329,8 @@ function walletInfo(st) {
 
 module.exports = {
   RATE_VND, RATE_USD, CARD_VND, CARD_IDS, STATE_SERVER, STATE_NAME, DEFAULT_BANK,
-  round2, usdCents, monthVN, walletOf, balanceOf, centsOf, setCents, cardBoughtThisMonth,
+  round2, usdCents, VN_OFFSET, cardEndText, dayKeyOf, goodsBoughtToday,
+  walletOf, balanceOf, centsOf, setCents,
   priceOf, needVndOf, readCfg, loadCfg, cfgNow, cfgOf, contentOf, qrUrl, rateText,
   rewardsOf, boughtEver, grantToState, recordOrder, notePaid, prepare, createOrder, walletInfo,
 };

@@ -15,7 +15,7 @@
 //   (5) nội dung SAI TÊN / SAI SERVER ⇒ 400, ví KHÔNG đổi;
 //   (6) nạp lại CÙNG ẢNH ⇒ 409; cùng nội dung+số tiền nhưng ẢNH KHÁC ⇒ 200, cộng thêm 120$ (balance 240);
 //   (7) mua thẻ 3101 bằng ví: paid 1, quà thẻ ĐÚNG goods_drop (30 ngày), sổ nạp +120;
-//   (8) mua lại 3101 trong tháng ⇒ lỗi "mỗi tháng chỉ mua được 1 lần", ví KHÔNG trừ thêm;
+//   (8) mua lại 3101 khi thẻ CÒN HẠN ⇒ lỗi "Thẻ còn hạn đến …", ví KHÔNG trừ thêm (luật J282);
 //   (9) nhân vật OFFLINE: nạp ảnh vẫn cộng (ghi thẳng DB), đăng nhập lại thấy đúng số dư.
 //
 // Cách chạy tay:
@@ -203,10 +203,10 @@ const contentOf = (p) => "NR" + p.characterId + " " + p.username + " S1";
     }
     H.check("(7) đơn nạp ghi bảng recharge_orders (status paid)", !!order && order.status === "paid", JSON.stringify(order));
 
-    // ============ (8) MỖI THÁNG 1 LẦN ============
+    // ============ (8) THẺ CÒN HẠN (luật J282 17/11: hết hạn mua lại được ngay) ============
     const again = await H.rpc("CreateOrder", [3101], p.ws);
-    H.check("(8) mua lại thẻ 3101 trong cùng tháng ⇒ lỗi 'mỗi tháng chỉ mua được 1 lần'",
-      !!again.error && /mỗi tháng chỉ mua được 1 lần/i.test(String(again.error.msg || "")),
+    H.check("(8) mua lại thẻ 3101 khi còn hạn ⇒ lỗi 'Thẻ còn hạn đến …'",
+      !!again.error && /^Thẻ còn hạn đến \d\d\/\d\d \d\d:\d\d, hết hạn mua tiếp được$/.test(String(again.error.msg || "")),
       JSON.stringify(again.error || again.data));
     const still3 = await H.rpc("WalletInfo", [], p.ws);
     H.check("(8) bị chặn thì ví KHÔNG bị trừ thêm", still3.data && Number(still3.data.balance) === 120,
