@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: nạp 17/11 J282 (thẻ gia hạn ≤3 ngày, gói KC 1 lần/ngày 5h) + J283 (khung 903 mốc $800) + J284 (màn Nạp đồng hồ/Quy tắc nạp) đã gộp master ⇒ regress → hotfix client + update.sh (server TRƯỚC) → người dùng chạy set_recharge_tiers.py daily_recharge.json (dry-run trước).
+- Đang làm: nạp 17/11 J282–J285 (thẻ gia hạn ≤3 ngày, gói KC 1 lần/ngày 5h, khung 903 lỗ vuông mốc $800, avatar 9004 top1 Nạp, màn Nạp đồng hồ/Quy tắc) đã gộp master ⇒ người dùng chạy update.sh → hotfix 1.0.7.59 (J280 loại khỏi app) → set_recharge_tiers daily_recharge.json. Regress 76 đỏ có sẵn (t22/t45/t12l/t30/t164/t169…) cần việc riêng.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
