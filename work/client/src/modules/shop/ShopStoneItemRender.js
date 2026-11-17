@@ -109,7 +109,9 @@ var ShopBillingDisplay = {
                 return vietnamese ? ('Gia hạn được từ ' + this.dayTime(end - n * 86400))
                     : ('Renew from ' + this.dayTime(end - n * 86400));
             }
-            return vietnamese ? ('GIA HẠN NGAY · +' + days + ' ngày nối tiếp · hết mới ' + this.dayShort(end + days * 86400))
+            // J284b: bỏ chữ "mới" — cỡ 15 thì chuỗi đầy đủ rộng 332px, vượt ô 440 (ô chỉ còn 320px
+            // tính từ x=120) ⇒ tràn khỏi thẻ. "hết 26/11" vẫn đủ nghĩa, rộng 302px.
+            return vietnamese ? ('GIA HẠN NGAY · +' + days + ' ngày nối tiếp · hết ' + this.dayShort(end + days * 86400))
                 : ('RENEW NOW · +' + days + ' days');
         }
         return vietnamese ? ('Mua ngay · +' + days + ' ngày') : ('Buy now · +' + days + ' days');
@@ -198,13 +200,15 @@ var ShopStoneItemRender = ccui.Layout.extend({
         if (display) {
             this.txt_more = NumUnit.initLabel(title.x, 59, this, 16, display.immediate, null, null, 335, 24, 0, 0.5);
             if (display.card) {
-                // J284: 3 dòng rõ ràng, không đè nhau (hạn thẻ 14px · cửa sổ gia hạn 13px · quà/ngày 12px).
-                this.txt_card = NumUnit.initLabel(title.x, 41, this, 14, '', gameColor.gold2, null, 335, 18, 0, 0.5);
-                this.txt_renew = NumUnit.initLabel(title.x, 24, this, 13, '', cc.color(160, 160, 160), null, 335, 18, 0, 0.5);
-                this.txt_intro = NumUnit.initLabel(title.x, 9, this, 12, display.daily, null, null, 335, 16, 0, 0.5);
+                // J284b: chữ to hơn cho người dùng đọc được (hạn thẻ 15px · cửa sổ gia hạn 15px ·
+                // quà/ngày 13px). Cao 17px mỗi dòng × 3 dòng = 51px, ô thẻ cao 136px nên dòng "Mỗi ngày"
+                // hạ xuống y=8 (đáy 0,5) để không đè dòng gia hạn y=24 (đỉnh 32,5 = đáy dòng hạn thẻ).
+                this.txt_card = NumUnit.initLabel(title.x, 41, this, 15, '', gameColor.gold2, null, 335, 18, 0, 0.5);
+                this.txt_renew = NumUnit.initLabel(title.x, 24, this, 15, '', cc.color(160, 160, 160), null, 335, 18, 0, 0.5);
+                this.txt_intro = NumUnit.initLabel(title.x, 8, this, 13, display.daily, null, null, 335, 16, 0, 0.5);
             } else {
                 // J284: gói KC — "Mỗi ngày mua 1 lần · reset 5h sáng" hoặc đồng hồ "Mua lại sau HH:MM:SS".
-                this.txt_rule = NumUnit.initLabel(title.x, 41, this, 13, '', cc.color(180, 180, 180), null, 335, 18, 0, 0.5);
+                this.txt_rule = NumUnit.initLabel(title.x, 41, this, 15, '', cc.color(180, 180, 180), null, 335, 18, 0, 0.5);
                 this.txt_intro = NumUnit.initLabel(title.x, 24, this, 13, display.daily, null, null, 335, 18, 0, 0.5);
             }
             this.tickTimers();
