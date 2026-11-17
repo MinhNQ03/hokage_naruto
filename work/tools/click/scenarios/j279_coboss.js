@@ -71,7 +71,23 @@ const ev = async (c, js) => (await lib.getJson("http://127.0.0.1:" + c.player + 
   await lib.shot(c, path.join(shots, "luat.png"));
   await ev(c, "(function(){var s=cc.director.getRunningScene();(function w(x){var ch=(x.getChildren?x.getChildren():[]);for(var i=0;i<ch.length;i++)w(ch[i]); if(x._cobossRule) x.removeFromParent(true);})(s);return 1})()");
 
-  // (6) popup LỜI MỜI toàn cục: giả lập đúng gói server đẩy CoBossInvited
+  // (6) tab BXH: có khung thưởng dải hạng + hạng của tôi
+  await ev(c, "(function(){CoBoss.view._tab='rank';CoBoss.view.render();CoBoss.view.request('CoBossRank',[0]);return 1})()");
+  await lib.sleep(1800);
+  const rank = JSON.parse(await ev(c, `(function(){
+    var out={labels:[],rows:0,self:false};
+    (function w(n){ var txt=''; try{ txt=String(n.getString?n.getString():(n._string||'')); }catch(e){}
+        if(/THƯỞNG THEO HẠNG|TUẦN NÀY|Hạng của bạn|Top 1/.test(txt)) out.labels.push(txt.slice(0,40));
+        if(/^#\d+/.test(txt)) out.rows++;
+        var ch=(n.getChildren?n.getChildren():[]); for(var i=0;i<ch.length;i++)w(ch[i]); })(cc.director.getRunningScene());
+    var r=CoBoss.view._rank||{};
+    return JSON.stringify({labels:out.labels.slice(0,4), rows:(r.rows||[]).length, self:!!r.self, bands:r.bands||null});
+  })()`));
+  result.check("tab BXH: dải thưởng + hạng của tôi + bảng hạng tải được",
+    rank.labels.length > 0 && rank.self === true && !!rank.bands, JSON.stringify(rank));
+  await lib.shot(c, path.join(shots, "bxh.png"));
+
+  // (7) popup LỜI MỜI toàn cục: giả lập đúng gói server đẩy CoBossInvited
   const inv = JSON.parse(await ev(c, `(function(){
     try {
       EventDispatcher.shared().dispatchEvent('CoBossInvited', { func_name:'CoBossInvited', data:{ code:'123456', from:{ pid: 99, name:'NinjaTest' }, boss:'Isobu', diff:2, expireAt: Math.floor(Date.now()/1000)+60 } });
@@ -83,7 +99,7 @@ const ev = async (c, js) => (await lib.getJson("http://127.0.0.1:" + c.player + 
   await lib.shot(c, path.join(shots, "popup_moi.png"));
   await ev(c, "(function(){ if(CoBoss.popup) CoBoss.popup.removeFromParent(true); CoBoss.popup=null; CoBoss.invites=[]; return 1 })()");
 
-  // (7) không lỗi JS (listener/log)
+  // (8) không lỗi JS (listener/log)
   const bad = (await common.problems(c)).filter((t) => /error|undefined|exception|TypeError/i.test(String(t)));
   result.check("không có lỗi JS trong log khi mở hub/tạo phòng", bad.length === 0, bad.slice(0, 3).join(" | "));
 

@@ -300,8 +300,8 @@ function build() {
     cb_rank_bands: "1–" + tune["coboss.rank_band1_to"] + ", " + (tune["coboss.rank_band1_to"] + 1) + "–" + tune["coboss.rank_band2_to"] + ", " + (tune["coboss.rank_band2_to"] + 1) + "–" + tune["coboss.rank_band3_to"],
     cb_rank_reward_gold: thousands(tune["coboss.rank_reward_gold"]),
     cb_rank_reward_stone: tune["coboss.rank_reward_stone"],
-    cb_rank_band2_pct: pct(tune["coboss.rank_band2_pct"]),
-    cb_rank_band3_pct: pct(tune["coboss.rank_band3_pct"]),
+    cb_rank_band2_pct: tune["coboss.rank_band2_pct"] + "%",
+    cb_rank_band3_pct: tune["coboss.rank_band3_pct"] + "%",
     cb_rank_point_per_diff: tune["coboss.rank_point_per_diff"],
   };
   return v;

@@ -506,20 +506,65 @@ var CoBossHub = BaseLayer.extend({
         }
     },
 
+    rankDate: function (sec) {
+        var t = Number(sec) * 1000;
+        if (!t) return '—';
+        var d = new Date(t + (CoBoss.offset || 0));
+        var hh = d.getUTCHours(), mm = d.getUTCMinutes();
+        return d.getUTCDate() + '/' + (d.getUTCMonth() + 1) + ' ' + (hh < 10 ? '0' + hh : hh) + ':' + (mm < 10 ? '0' + mm : mm);
+    },
+    rv: function (k, dflt) {
+        try { var v = (typeof RuleText !== 'undefined' && RuleText.get) ? RuleText.get(k) : null; return (v === undefined || v === null || v === '') ? dflt : v; }
+        catch (e) { return dflt; }
+    },
     renderRank: function () {
         var r = this._rank;
         if (!r) { this.label('Đang tải bảng xếp hạng…', 512, 300, 18); return; }
-        var rows = r.rows || [];
-        this.label('Huyết Nguyệt — tuần này', 512, 392, 20, cc.color(255, 220, 160));
-        for (var i = 0; i < Math.min(8, rows.length); i++) {
-            var row = rows[i], y = 360 - i * 36;
-            this.label('#' + row.rank + '  ' + (row.name || '') + '  ·  ' + (row.point || 0) + ' điểm  ·  Mức ' + (row.diff || 1),
-                512, y, 16, i < 3 ? cc.color(255, 214, 140) : cc.color(236, 220, 200));
+        var rows = r.rows || [], self = r.self || {}, bands = r.bands || { b1: 3, b2: 10, b3: 50 };
+        this.label(r.week < 0 ? 'BXH HUYẾT NGUYỆT — TUẦN TRƯỚC' : 'BXH HUYẾT NGUYỆT — TUẦN NÀY', 300, 400, 19, cc.color(255, 218, 158));
+        this.label('Chốt: ' + this.rankDate(r.closesAt) + ' · ' + (r.total || 0) + ' người', 300, 376, 13, cc.color(214, 186, 160));
+        // Danh sách hạng (trái).
+        for (var i = 0; i < Math.min(10, rows.length); i++) {
+            var row = rows[i], y = 344 - i * 30;
+            var hot = Number(row.pid) === Number(gamePlayer.id);
+            if (hot) {
+                var hl = new cc.LayerColor(cc.color(120, 34, 40, 160), 420, 28);
+                hl.setIgnoreAnchorPointForPosition(false);
+                hl.setAnchorPoint(0.5, 0.5);
+                hl.setPosition(300, y);
+                this._content.addChild(hl, 0);
+            }
+            this.label('#' + row.rank, 110, y, 15, i < bands.b1 ? cc.color(255, 214, 120) : cc.color(226, 210, 190));
+            this.label((row.name || ('#' + row.pid)).slice(0, 16), 210, y, 15, hot ? cc.color(255, 240, 200) : cc.color(238, 226, 210));
+            this.label(CoBoss.num(row.score || row.point || 0) + ' đ', 350, y, 14, cc.color(238, 210, 170));
+            this.label('Mức ' + (row.diff || 1), 452, y, 13, cc.color(206, 184, 160));
         }
-        if (r.self) this.label('Hạng của bạn: #' + r.self.rank + ' · ' + (r.self.point || 0) + ' điểm', 512, 96, 16, cc.color(255, 170, 130));
-        var rw = r.rewards || [];
-        if (rw.length) this.label('Thưởng hạng: ' + rw.length + ' mốc — xem màn Luật', 512, 70, 14, cc.color(220, 190, 160));
+        if (!rows.length) this.label('Chưa ai ghi điểm tuần này — đánh boss để lên bảng.', 300, 300, 15, cc.color(206, 190, 176));
+        // Khung thưởng theo hạng (phải).
+        this.label('THƯỞNG THEO HẠNG', 760, 400, 16, cc.color(255, 218, 158));
+        var gold = this.rv('cb_rank_reward_gold', '500.000');
+        var stone = this.rv('cb_rank_reward_stone', '50');
+        this.label('Top 1–' + bands.b1, 690, 366, 14, cc.color(255, 226, 160));
+        this.label(gold + ' vàng + ' + stone + ' KC', 830, 366, 14, cc.color(255, 240, 200));
+        this.label(bands.b1 + 1 + '–' + bands.b2, 690, 336, 14, cc.color(238, 214, 180));
+        this.label(this.rv('cb_rank_band2_pct', '50%') + ' mức trên', 830, 336, 14, cc.color(238, 214, 180));
+        this.label(bands.b2 + 1 + '–' + bands.b3, 690, 306, 14, cc.color(214, 196, 176));
+        this.label(this.rv('cb_rank_band3_pct', '20%') + ' mức trên', 830, 306, 14, cc.color(214, 196, 176));
+        this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 272, 12, cc.color(200, 180, 166));
+        // Hạng của tôi.
+        this.label('Hạng của bạn: #' + (self.rank || 0) + '  ·  ' + CoBoss.num(self.score || 0) + ' điểm  ·  Mức ' + (self.diff || 1),
+            512, 148, 17, cc.color(255, 180, 140));
+        var self2 = this;
+        this.button('TUẦN NÀY', 400, 108, 150, 36, function () {
+            self2._rank = null; self2.render();
+            self2.request('CoBossRank', [0], function (d) { self2._rank = d; self2.render(); });
+        }, 'phu');
+        this.button('TUẦN TRƯỚC', 580, 108, 150, 36, function () {
+            self2._rank = null; self2.render();
+            self2.request('CoBossRank', [-1], function (d) { self2._rank = d; self2.render(); });
+        }, 'phu');
     },
+
     // ---------- PHÒNG ----------
     meOf: function (room) {
         var list = (room && room.members) || [];
@@ -583,6 +628,11 @@ var CoBossHub = BaseLayer.extend({
         } else {
             this.label('Chờ chủ phòng bắt đầu', 864, 84, 15, cc.color(220, 190, 160));
         }
+        this.button('MỜI BẠN', 620, 82, 130, 40, function () {
+            try { if (navigator && navigator.clipboard) navigator.clipboard.writeText(String(room.code)); } catch (e) { /* không có clipboard */ }
+            self._msg = 'Đã sao chép mã ' + room.code + ' — gửi cho bạn để họ vào tab PHÒNG.';
+            self.showMsg();
+        }, 'phu');
         this.button('MỜI GUILD', 760, 82, 150, 40, function () { self.request('CoBossInvite', ['guild']); }, 'phu');
         if (room.autoAt) {
             var wait = Math.max(0, Number(room.autoAt) - Math.floor(Date.now() / 1000));
@@ -707,18 +757,34 @@ CoBoss.openResult = function (d) {
         hpFill.setPosition(470 - 300 + 12, 418);
         board.addChild(hpFill);
     }
-    var hpTxt = new cc.LabelTTF('Máu boss đã phá: ' + pct + '%', 'Arial', 16);
+    var totalDmg = 0;
+    for (var q = 0; q < (d.rows || []).length; q++) totalDmg += Number(d.rows[q].dmg) || 0;
+    var hpTxt = new cc.LabelTTF('Máu boss đã phá: ' + pct + '%  ·  Tổng sát thương: ' + CoBoss.num(totalDmg), 'Arial', 16);
     hpTxt.setPosition(470, 392);
     hpTxt.setColor(cc.color(244, 220, 176));
     board.addChild(hpTxt);
     var rows = d.rows || [];
     for (var i = 0; i < Math.min(6, rows.length); i++) {
-        var r = rows[i], y = 350 - i * 38;
+        var r = rows[i], y = 352 - i * 46;
         var line = new cc.LabelTTF((r.mvp ? '♛ ' : '#') + (r.mvp ? '' : (i + 1) + '  ') + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%',
             'Arial', 17);
         line.setPosition(470, y);
         line.setColor(r.mvp ? cc.color(255, 214, 140) : cc.color(236, 220, 200));
         board.addChild(line);
+        var per = (d.rewards && (d.rewards[String(r.pid)] || d.rewards[Number(r.pid)])) || [];
+        if (per.length) {
+            var perText = per.map(function (x) {
+                var t = Number(x.type);
+                if (t === 3) return 'Vàng ' + CoBoss.num(x.amount);
+                if (t === 4) return 'KC ' + CoBoss.num(x.amount);
+                if (t === 12) return 'Bí kíp #' + x.item_id + ' ×' + x.amount;
+                return (x.item_id ? '#' + x.item_id : 'Vật phẩm') + ' ×' + x.amount;
+            }).join(' · ');
+            var pl = new cc.LabelTTF('  + ' + perText, 'Arial', 13);
+            pl.setPosition(470, y - 17);
+            pl.setColor(cc.color(186, 206, 190));
+            board.addChild(pl);
+        }
     }
     var rw = (d.rewards && (d.rewards[gamePlayer.id] || d.rewards[String(gamePlayer.id)])) || [];
     var text = rw.map(function (x) {

@@ -358,3 +358,12 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   `attr.team_lv`=70 trong DB rồi Login lại; A chọn ninja KHÁC bot để không trùng). Ảnh result/hub/phòng/luật/
   popup trong `reports/T279/shots/`. t279 83/83.
 - CÒN: BXH dải thưởng đầy đủ + màn popup mời dùng khung ảnh + chỉnh khoảng cách nhỏ; chưa test 3 người.
+
+## Cập nhật 2026-11-17 18:40 (J279b5 — hoàn thiện client Huyết Nguyệt)
+- BXH đủ: danh sách hạng + dòng của mình, khung thưởng dải hạng (đọc cb_rank_*), nút TUẦN NÀY/TRƯỚC.
+- Kết quả: thưởng TỪNG NGƯỜI dưới mỗi dòng + tổng sát thương. ĐỔI MỨC chỉ nhảy giữa mức đã mở.
+- MỜI BẠN = sao chép mã phòng (server J279a từ chối kind 'friend'; chỉ 'guild') — đừng coi là thiếu.
+- Bug server thứ 2 cùng loại pct(): coboss.rank_band2_pct/3_pct đã là % ⇒ sửa 50%/20% (rule_vars.js).
+- CHỐT: j279_coboss 7/7, j279_coboss_flow 8/8 (2 người + bot WS), t181 PASS, t279 83/83, es5 OK; ảnh đủ
+  trong reports/T279/shots/. 3 người: phần chia ô/size do t279 phủ; nếu cần click 3 người thì thêm bot thứ 2
+  (mỗi bot phải có ninja khác nhau — chèn character_heroes).
