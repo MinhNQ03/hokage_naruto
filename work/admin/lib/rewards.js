@@ -7,6 +7,8 @@
 // checked against ConfigData.json (work/decoded/res_vn/res/ConfigData.json).
 const path = require("path");
 const CONFIG = require(path.join(__dirname, "./gameconfig"));
+// J286: bảng id ĐỘNG dùng chung với game server (khung 901..999 / avatar 9001..9004).
+const LB_IDS = require(path.join(__dirname, "../../server/lb_ids"));
 
 const MAX_ENTRIES = 10;
 const MAX_AMOUNT = 1e12;
@@ -50,7 +52,18 @@ function one(entry, i) {
   }
   const itemId = Math.trunc(Number(entry.item_id));
   if (!Number.isFinite(itemId) || itemId <= 0) return { error: where + "chưa chọn " + t.label.toLowerCase() };
-  if (!known[t.table].has(itemId)) return { error: where + t.label + " id " + itemId + " không có trong ConfigData" };
+  if (!known[t.table].has(itemId)) {
+    // J286: id ĐỘNG (khung/avatar động) KHÔNG có trong ConfigData.item ⇒ client không có `item.icon_id`
+    // để vẽ ô quà (MailReward.js:269-270 đọc Config.item[id].icon_id KHÔNG guard) ⇒ đính vào thư/giftcode
+    // là mở hộp quà sẽ lỗi. Chặn tại đây với lời rõ ràng; đường DUY NHẤT hỗ trợ là tặng trực tiếp ở
+    // màn Tài khoản (adjust.grantBag ghi quyền sở hữu vĩnh viễn misc.framesOwned/misc.headsOwned).
+    if (LB_IDS.cfg(itemId)) {
+      return { error: where + LB_IDS.title(itemId) + " (#" + itemId + ") là " + LB_IDS.label(itemId) +
+        " — không đính vào thư/giftcode được (client không có icon vật phẩm cho id này). " +
+        "Tặng ở Tài khoản → \"Thêm / bớt đồ & ninja\" (mở quyền vĩnh viễn cho nhân vật)." };
+    }
+    return { error: where + t.label + " id " + itemId + " không có trong ConfigData" };
+  }
   if (amount < 0 || amount > MAX_ITEM_AMOUNT) return { error: where + "số lượng phải trong 1.." + MAX_ITEM_AMOUNT };
   return { reward: { type: Number(entry.type), item_id: itemId, amount } };
 }

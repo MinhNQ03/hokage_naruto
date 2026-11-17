@@ -3,6 +3,8 @@
 // mock backend already uses — so no id or limit is invented here.
 const path = require("path");
 const CONFIG = require(path.join(__dirname, "./gameconfig"));
+// J286: bảng id + tên của khung/avatar ĐỘNG — dùng CHUNG với game server (nguồn duy nhất, không chép tay).
+const LB_IDS = require(path.join(__dirname, "../../server/lb_ids"));
 
 const itemName = new Map();
 for (const it of CONFIG.item) itemName.set(Number(it.id), it.name);
@@ -73,11 +75,19 @@ function itemTypeLabel(t) {
 // phải BỎ các dòng type 2 (chọn nhầm ở đó chỉ thêm một dòng túi mà Học viện không thấy).
 const KIND_LABEL = { item: "Vật phẩm", equip: "Trang bị", tool: "Bí kíp", hero: "Ninja", secret: "Bí kíp Học viện", gem: "Ngọc (đá)" };
 
+// J286: id ĐỘNG (khung động 901..903, avatar động 9001..9004) KHÔNG có dòng nào trong ConfigData.item —
+// vì vậy ô "chọn 592 món" của console trước đây không thấy, GM không tặng được. Dòng ẢO dưới đây lấy id
+// + tên từ BẢNG CHUNG với game server (work/server/lb_ids.js — cùng nguồn với client LbReward.CFG, không
+// chép tay). item_type 10/11 = nhóm khung avatar / avatar để bộ lọc "Loại" vẫn đúng.
+const dynItemRows = LB_IDS.LIST.map((id) => ({
+  id, name: LB_IDS.title(id), item_type: LB_IDS.cfg(id).kind === "frame" ? 10 : 11, quality: 0,
+  label: LB_IDS.label(id),
+}));
 // Bảng config thật + nhãn loại cho từng dòng. `label` = nghĩa item_type (bảng item) hoặc tên bảng.
 const itemRows = CONFIG.item.map((r) => ({
   id: Number(r.id), name: r.name, item_type: Number(r.item_type), quality: Number(r.quality),
   label: itemTypeLabel(r.item_type),
-}));
+})).concat(dynItemRows);
 // Toàn bộ bảng equip (để hiện lại TÊN của phần thưởng đã lưu — thư/giftcode vẫn trao được bí kíp qua
 // `grantEquip`), rồi tách hai ô chọn: "Trang bị" = type ≠ 2, "Bí kíp Học viện" = type = 2.
 const equipAllRows = CONFIG.equip.map((r) => ({

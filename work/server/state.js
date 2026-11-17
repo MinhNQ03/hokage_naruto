@@ -20,6 +20,8 @@ const { E } = require("./errors");
 // T31 #176: thông số hồi thể lực (giây/điểm, số điểm mỗi chu kỳ, phần cộng thêm trần) đọc từ bảng
 // thông số server — mặc định đúng global_var INTERVAL_SP / PER_SP_ADD và trần level.init_sp như cũ.
 const TUNE = require("./tunables");
+// J286: bảng chung id ĐỘNG (khung 901..999, avatar 9001..9004) — dùng chung với admin console.
+const LB_IDS = require("./lb_ids");
 
 const ADMIN = process.env.MOCK_ADMIN === "1";
 const NOW = () => Math.floor(Date.now() / 1000);
@@ -526,7 +528,17 @@ function syncFrameIds(st) {
     }
   }
   // J285: TOP 1 BXH Nạp (lbm.nap) nhận thêm avatar động 9004 "Avatar Naruto Cửu Vĩ".
-  const lbOwned = { frames, heads: (lbm.pow ? [9001, 9002, 9003] : []).concat(lbm.nap ? [9004] : []) };
+  const heads = (lbm.pow ? [9001, 9002, 9003] : []).concat(lbm.nap ? [9004] : []);
+  // J286: avatar động tặng tay bằng quyền sở hữu VĨNH VIỄN (`misc.headsOwned`, cùng hình dạng với
+  // framesOwned của J283). Hồ sơ cũ chưa có khoá đó ⇒ bỏ qua, không tạo khoá rỗng trong DB.
+  const permHeads = (st.misc && st.misc.headsOwned) || [];
+  if (Array.isArray(permHeads)) {
+    for (const raw of permHeads) {
+      const id = Number(raw);
+      if (id > 0 && heads.indexOf(id) < 0) heads.push(id);
+    }
+  }
+  const lbOwned = { frames, heads };
   const lbSame = JSON.stringify(st.attr.lb_owned) === JSON.stringify(lbOwned);
   if (!lbSame) st.attr.lb_owned = lbOwned;
   const next = frameIdsOf(st);
@@ -537,11 +549,32 @@ function syncFrameIds(st) {
   return true;
 }
 
+// J286: mở quyền sở hữu VĨNH VIỄN cho một id động — khung ⇒ misc.framesOwned, avatar ⇒
+// misc.headsOwned (khoá mới, cùng hình dạng; mỗi id MỘT lần). syncFrameIds hợp chúng vào
+// attr.lb_owned.{frames,heads} mà client đọc ở màn Đổi khung / Đổi avatar.
+function ownDynamic(id) {
+  const key = LB_IDS.ownedKey(id);
+  if (!key) return false;
+  const n = Number(id);
+  let list = miscGet(key, () => []);
+  if (!Array.isArray(list)) { list = []; current.misc[key] = list; }
+  if (list.indexOf(n) < 0) list.push(n);
+  syncFrameIds(current);
+  return true;
+}
+
 // ----- state-mutating helpers (all operate on `current`) -----
 // J77: n = 0 là "không đổi gì" — trước đây vẫn push một dòng amount 0, và món CHƯA có trong túi
 // thì thành dòng mới số lượng 0 (client cũ tạo luôn dòng đó ⇒ shop bán hiện món 0 đồng).
 function addItem(id, n) {
   if (!Number(n)) return;
+  // J286: id ĐỘNG (khung 901..999, avatar 9001..9004) KHÔNG phải vật phẩm ConfigData — client không có
+  // `Config.item[id]` nên không có icon/túi. Tặng nó = MỞ QUYỀN SỞ HỮU VĨNH VIỄN (misc.framesOwned /
+  // misc.headsOwned), KHÔNG ghi vào túi. Số lượng >1 coi như 1; đã có thì tặng lại là no-op.
+  if (LB_IDS.cfg(id)) {
+    if (Number(n) > 0) ownDynamic(id);
+    return;
+  }
   current.items[id] = Math.max(0, (current.items[id] || 0) + n);
   current.push("Item", { item: { item_id: Number(id), amount: current.items[id] } });
   syncFrameIds(current);
@@ -1006,7 +1039,7 @@ module.exports = {
   set server_id(v) { current.server_id = v; },
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
-  pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds,
+  pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds, ownDynamic,
   secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, GUARANTEE_BOX, charge, checkVipLevelUp,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
   staminaBankClaim, staminaBankCfg, convertScrollToSecret, convertWheelEquipsToShards,

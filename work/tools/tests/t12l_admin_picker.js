@@ -27,6 +27,10 @@ const REPO = path.join(ROOT, "..");                  // gốc repo (cho git)
 const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
 const cat = require(path.join(__dirname, "../../admin/lib/catalog"));
 const OLD_REF = "17e118ae"; // commit master lúc mở job T12l — code CŨ của bug #122
+// J286: ô chọn có thêm id ĐỘNG (khung 901..903, avatar 9001..9004) — không nằm trong ConfigData.item,
+// nên tổng số dòng phải cộng thêm chúng; số lấy từ bảng chung server/lb_ids.js (MỘT nguồn).
+const LB_IDS = require(path.join(ROOT, "server/lb_ids"));
+const ITEM_TOTAL = CONFIG.item.length + LB_IDS.LIST.length;
 
 let pass = 0;
 let fail = 0;
@@ -73,14 +77,14 @@ check('tìm tên có dấu vẫn chạy: "Búp bê" ra 10220', ids(q("item", { q
 // ---------- 2. ô trống + "tải thêm" ⇒ ĐỦ toàn bộ bảng (bug: chỉ 30/20 dòng đầu) ----------
 const allItem = everyRow("item");
 const allIds = allItem.map((r) => r.id);
-check("ô trống + tải hết ⇒ đủ " + CONFIG.item.length + " vật phẩm", allIds.length === CONFIG.item.length && new Set(allIds).size === CONFIG.item.length,
+check("ô trống + tải hết ⇒ đủ " + ITEM_TOTAL + " vật phẩm", allIds.length === ITEM_TOTAL && new Set(allIds).size === ITEM_TOTAL,
   "tải được " + allIds.length + " dòng, không trùng " + new Set(allIds).size);
 check("tải hết rồi vẫn thấy đủ 5 món người dùng báo thiếu",
   [10210, 10220, 10140, 10230, 10410].every((id) => allIds.indexOf(id) >= 0),
   allItem.filter((r) => [10210, 10220, 10140, 10230, 10410].indexOf(r.id) >= 0).map((r) => r.name + "#" + r.id).join(", "));
 const oneShot = q("item", { limit: 1000 });
-check("một lượt lấy trọn bảng (limit 1000) — không còn trần cứng 30/100", oneShot.rows.length === CONFIG.item.length, oneShot.rows.length + " dòng");
-check("total của ô trống = " + CONFIG.item.length, q("item", {}).total === CONFIG.item.length, String(q("item", {}).total));
+check("một lượt lấy trọn bảng (limit 1000) — không còn trần cứng 30/100", oneShot.rows.length === ITEM_TOTAL, oneShot.rows.length + " dòng");
+check("total của ô trống = " + ITEM_TOTAL, q("item", {}).total === ITEM_TOTAL, String(q("item", {}).total));
 check("MAX_LIMIT ≥ số dòng bảng item (một request đủ lấy hết)", cat.MAX_LIMIT >= CONFIG.item.length, "MAX_LIMIT " + cat.MAX_LIMIT);
 const p1 = q("item", { offset: 0, limit: 50 });
 const p2 = q("item", { offset: 50, limit: 50 });
@@ -96,8 +100,8 @@ const typesInConfig = [...new Set(CONFIG.item.map((r) => Number(r.item_type)))].
 check("ô lọc loại phủ đủ " + typesInConfig.length + " item_type có trong config",
   JSON.stringify(cat.itemTypes.map((t) => t.type)) === JSON.stringify(typesInConfig),
   cat.itemTypes.map((t) => t.type + "=" + t.label + "(" + t.count + ")").join(", "));
-check("tổng số dòng từng loại = " + CONFIG.item.length,
-  cat.itemTypes.reduce((s, t) => s + t.count, 0) === CONFIG.item.length, String(cat.itemTypes.reduce((s, t) => s + t.count, 0)));
+check("tổng số dòng từng loại = " + ITEM_TOTAL,
+  cat.itemTypes.reduce((s, t) => s + t.count, 0) === ITEM_TOTAL, String(cat.itemTypes.reduce((s, t) => s + t.count, 0)));
 
 // ---------- 4. lọc theo loại ----------
 const type5 = everyRow("item", { type: 5 });
@@ -106,7 +110,7 @@ check("lọc loại 5: đủ 46 dòng và toàn item_type 5", type5.length === 4
 check("lọc loại 5 vẫn thấy Kẹo 10210", type5.some((r) => r.id === 10210));
 check("lọc loại + tìm chữ cùng lúc: type 5 + \"chia\" ra 3 chìa",
   JSON.stringify(ids(q("item", { type: 5, q: "chia" }))) === JSON.stringify([10410, 10420, 10430]));
-check("lọc loại 10 = 99 khung/danh hiệu (đúng 30 dòng đầu cũ)", everyRow("item", { type: 10 }).length === 99);
+check("lọc loại 10 = 99 khung/danh hiệu + 3 khung động", everyRow("item", { type: 10 }).length === 102);
 
 // ---------- 5. mọi ô chọn (trang bị, bí kíp, ninja) cùng một luật ----------
 // J78 (#154): bảng equip tách làm hai ô chọn — "Trang bị" = `equip.type ≠ 2`, "Bí kíp Học viện" =
