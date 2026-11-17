@@ -394,3 +394,13 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 - TEST: `t294_coboss_keys` 11/11 (daily 1 lần, trừ 1 chìa, hết chìa ⇒ help, mốc 3 help +1 chìa, RuleVars);
   `t279` 83/83 (cập nhật ngữ nghĩa lượt→chìa); click 7/7 + flow 8/8 + layout 6/6; t181 PASS.
 - Chưa làm: bán chìa trong shop (cần ConfigData ⇒ build mới) — nếu muốn thì mở job riêng.
+
+## Cập nhật 2026-11-17 21:30 (J279h — 3 người + đóng gói hotfix)
+- `t295_coboss_three` 18/18: phòng 3 người ô 2+2+1, cùng battleId, mỗi người -1 chìa, túi vàng/KC tăng
+  ĐÚNG bằng quà (A 270k/27 · B 346.5k/35 · C 315k/32); chìa không tăng khi thua (không first-win).
+- Hotfix thật `1.0.5.61` (base 1.0.5 APK) build OK: 202 khoá gồm CoBossHub + Files/MainScene + 17 ảnh
+  `res/huyet_nguyet/*`; CẢNH BÁO sửa `src/Files.js` (tệp khởi động) ⇒ bắt buộc test máy thật trước khi phát.
+- Đã thử "bản giống máy" trên web: 1.0.5 src + hotfix + dev res; res trong APK đóng gói cho native nên web
+  không tái hiện được (kẹt load 59/526) ⇒ KHÔNG dùng làm bằng chứng máy thật.
+- Việc còn lại trước golive: cài 1.0.5 lên Waydroid + trỏ hotfix server (hoặc phát nội bộ 1 người), test
+  Hub/Phòng/đánh boss/avatar động/khung động, rồi mới phát.
