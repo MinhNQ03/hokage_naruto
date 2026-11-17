@@ -16,6 +16,8 @@ const accountName = require("../lib/account-name");
 // #160: điểm kỹ năng nằm trong `characters.data.misc.skillPts` (không phải cột) — hình dạng mặc định
 // và luật cộng/bớt dùng CHUNG với game server (`server/skill_points.js`).
 const SKILL = require("../../server/skill_points");
+// J286: bảng chung id ĐỘNG (khung 901..999 / avatar 9001..9004) — cùng nguồn với game server + client.
+const LB_IDS = require("../../server/lb_ids");
 
 const AMOUNT_MAX = 1e12; // sentinel against a typo (a trillion gold), not a game rule
 
@@ -384,6 +386,27 @@ async function bagWriteOffline(client, characterId, list, data) {
   }
 }
 
+// J286: id động đã sở hữu chưa — khung ở `misc.framesOwned` (J283), avatar ở `misc.headsOwned`.
+function dynOwned(data, id) {
+  const key = LB_IDS.ownedKey(id);
+  if (!key) return false;
+  const list = ((data && data.misc) || {})[key];
+  return Array.isArray(list) && list.indexOf(Number(id)) >= 0;
+}
+// J286: ghi quyền sở hữu VĨNH VIỄN khi nhân vật OFFLINE (online thì game tự ghi lúc áp hàng đợi).
+// Đọc lại `data` trong cùng transaction để không đè mất phần `misc` vừa ghi ở trên (bí kíp/ngọc).
+async function writeOwned(client, characterId, id) {
+  const key = LB_IDS.ownedKey(id);
+  const r = await client.query("SELECT data FROM characters WHERE id = $1", [characterId]);
+  const data = (r.rows[0] && r.rows[0].data) || {};
+  const misc = Object.assign({}, data.misc || {});
+  const list = Array.isArray(misc[key]) ? misc[key].slice() : [];
+  if (list.indexOf(Number(id)) < 0) list.push(Number(id));
+  misc[key] = list;
+  await client.query("UPDATE characters SET data = jsonb_set(COALESCE(data, '{}'::jsonb), '{misc}', $2::jsonb, true) WHERE id = $1",
+    [characterId, JSON.stringify(misc)]);
+}
+
 async function grantBag(ctx) {
   const id = Number(ctx.params[0]);
   const reason = bodyText(ctx.body, "reason", 300);
@@ -414,11 +437,18 @@ async function grantBag(ctx) {
     if (!ref) throw httpError(400, no + conf.label + " #" + refId + " không có trong config game");
     let delta = Number(r.delta);
     if (!delta) throw httpError(400, no + "chưa nhập số lượng");
+    // J286: id ĐỘNG (khung 901..999 / avatar 9001..9004) KHÔNG phải vật phẩm ConfigData ⇒ tặng nó = mở
+    // quyền sở hữu VĨNH VIỄN (misc.framesOwned / misc.headsOwned), không có "số lượng" và không bớt được.
+    const dyn = kind === "item" ? LB_IDS.cfg(refId) : null;
+    if (dyn && delta < 0) {
+      throw httpError(400, no + LB_IDS.title(refId) + " (#" + refId + ") là " + LB_IDS.label(refId) + " — chỉ TẶNG được, không bớt");
+    }
+    if (dyn) delta = 1;   // số lượng >1 coi như 1: thứ được mở là QUYỀN dùng, không phải số món
     if (kind === "hero" && delta !== 1) throw httpError(400, no + "Ninja chỉ thêm được 1 (không bớt ninja — làm hỏng đội hình)");
     if (Math.abs(delta) > conf.max) throw httpError(400, no + "số lượng vượt mức " + conf.max);
     delta = delta | 0;
     // `gem` chỉ là nhãn nhập liệu: từ đây xử lý y hệt `secret`.
-    return { no: i + 1, kind: kind === "gem" ? "secret" : kind, refId, delta, ref, label: conf.label };
+    return { no: i + 1, kind: kind === "gem" ? "secret" : kind, refId, delta, ref, dyn, label: conf.label };
   });
   // Cùng (kind, ref) xuất hiện 2 lần: gộp lại để không ghi 2 dòng ledger cho một món.
   const merged = [];
@@ -427,6 +457,10 @@ async function grantBag(ctx) {
     if (same) { same.delta += it.delta; same.nos.push(it.no); }
     else merged.push(Object.assign({}, it, { nos: [it.no] }));
   }
+  // J286: mục ĐỘNG tách riêng ngay từ đây — mọi phép kiểm/ghi túi bên dưới chỉ thấy vật phẩm thật.
+  const bagList = merged.filter((it) => !it.dyn);
+  const dynList = merged.filter((it) => it.dyn);
+  for (const it of dynList) it.delta = 1;   // chọn 2 lần cùng một id vẫn chỉ mở MỘT quyền
   // J112: NGỌC (`equip.type = 3`) KHÔNG nằm trong túi `character_equips` — client đọc ngọc từ
   // `gamePlayer.tactics` (`Tactic.getAllGems`, `Tactic.js:287-305`), kho đó chỉ nạp bằng `Secret`/
   // `GetSecrets`. Vì vậy GM thêm/bớt mục "Trang bị" là NGỌC phải đi đường bản ghi `misc.secrets` như
@@ -447,8 +481,8 @@ async function grantBag(ctx) {
     // là ném lỗi ⇒ rollback, KHÔNG mục nào được áp (kể cả những mục đã kiểm xong trước đó).
     // RIÊNG đường MỘT mục cũ (legacy) KHÔNG kiểm trước: nó xếp hàng rồi để hàm của game từ chối (hàng
     // đợi thành `rejected`, túi không đổi) — đúng như trước #149.
-    const amount = await bagAmounts(client, id, merged);
-    for (const it of merged) {
+    const amount = await bagAmounts(client, id, bagList);
+    for (const it of bagList) {
       const before = amount.now(it);
       it.before = before;
       it.after = before + it.delta;
@@ -467,11 +501,18 @@ async function grantBag(ctx) {
     }
 
     // Offline: body.items ghi thẳng DB; gọi MỘT mục (API cũ) vẫn xếp hàng "áp lúc Login" như trước.
-    if (!online && !legacy) await bagWriteOffline(client, id, merged, amount.data);
+    if (!online && !legacy && bagList.length) await bagWriteOffline(client, id, bagList, amount.data);
+
+    // J286: mục ĐỘNG — "đang có" nghĩa là id đã nằm trong misc.framesOwned/headsOwned (không phải túi).
+    for (const it of dynList) {
+      it.before = dynOwned(amount.data, it.refId) ? 1 : 0;
+      it.after = 1;
+      it.already = it.before === 1;
+    }
 
     const changes = [];
     const audits = [];
-    for (const it of merged) {
+    for (const it of bagList) {
       // Mỗi mục MỘT dòng audit (+ một dòng ledger khi nhân vật offline).
       const audit = await writeAudit(client, {
         adminId: ctx.admin.id, ip: ctx.ip, action: "character_bag", targetType: "character", targetId: id,
@@ -499,6 +540,42 @@ async function grantBag(ctx) {
           characterId: id, cmd: "admin_bag", kind: it.kind, refId: it.refId, delta: it.delta,
           before: it.before, after: it.after, source: "admin", adminId: ctx.admin.id,
           params,
+        });
+        ch.ledger_id = row.id;
+      }
+      audits.push(audit);
+      changes.push(ch);
+    }
+
+    // J286: mục ĐỘNG — KHÔNG ghi bảng túi. Online: xếp hàng `item` như mọi món, game áp bằng
+    // `state.addItem` (đã chuyển id động sang ownDynamic ⇒ misc.framesOwned/misc.headsOwned + đẩy
+    // PlayerAttr). Offline: ghi thẳng `characters.data.misc` để lần đăng nhập kế tiếp đã có quyền.
+    for (const it of dynList) {
+      const audit = await writeAudit(client, {
+        adminId: ctx.admin.id, ip: ctx.ip, action: "character_bag", targetType: "character", targetId: id,
+        before: { kind: it.kind, ref_id: it.refId, name: it.ref.name, amount: it.before },
+        after: { kind: it.kind, ref_id: it.refId, name: it.ref.name, amount: it.after, delta: 1, dyn: true },
+        reason,
+      });
+      const ch = {
+        kind: it.kind, label: it.label, ref_id: it.refId, name: it.ref.name, delta: 1,
+        before: it.before, after: it.after, audit_id: audit.id, dyn: true,
+      };
+      if (it.already) {
+        // Đã sở hữu: tặng lại là no-op (không xếp hàng, không ghi thêm dòng nào) — chỉ còn dòng audit.
+        ch.already = true;
+      } else if (online || legacy) {
+        const ins = await client.query(
+          `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+          [id, it.kind, it.refId, 1, reason, audit.id, ctx.admin.id]);
+        ch.pending_id = Number(ins.rows[0].id);
+      } else {
+        await writeOwned(client, id, it.refId);
+        const row = await writeLedger(client, {
+          characterId: id, cmd: "admin_bag", kind: "item", refId: it.refId, delta: 1,
+          before: 0, after: 1, source: "admin", adminId: ctx.admin.id,
+          params: { reason, audit_id: audit.id, mode: "direct", dyn: true },
         });
         ch.ledger_id = row.id;
       }

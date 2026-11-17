@@ -18,6 +18,8 @@ const MAIL = require("./mail_store");
 const LB = require("./leaderboard");
 
 const NAME = "lb_reward";
+// J286: bảng id + tên dùng CHUNG với admin console (server/lb_ids.js) — nguồn duy nhất cho các id động.
+const IDS = require("./lb_ids");
 // J285: HEAD_KURAMA = avatar động 9004 "Avatar Naruto Cửu Vĩ" của TOP 1 BXH Nạp (lbReward.nap).
 const FRAME_NAP = 901, FRAME_SRV = 902, HEAD_NARUTO = 9001, HEAD_SASUKE = 9002, HEAD_ITACHI = 9003, HEAD_KURAMA = 9004;
 const MAIL_TYPE = 3;            // TYPE_SYS: client hiện `params.intro`
@@ -161,17 +163,20 @@ async function due(st, nowSecArg) {
 // Quyền dùng (handler ChangeFrame/ChangeIcon): đọc misc của nhân vật hiện tại.
 // J283: khung động mở VĨNH VIỄN bằng quà sự kiện (`grant_frame` ⇒ misc.framesOwned) — không phải quà
 // BXH tuần nên không nằm trong misc.lbReward.
+// J286: avatar động tặng tay nằm ở misc.headsOwned (bảng id/ khoá chung: server/lb_ids.js).
 function permOwns(st, id) {
-  const f = (st && st.misc && st.misc.framesOwned) || [];
-  return Array.isArray(f) && f.indexOf(Number(id)) >= 0;
+  const key = IDS.ownedKey(id);
+  if (!key) return false;
+  const list = (st && st.misc && st.misc[key]) || [];
+  return Array.isArray(list) && list.indexOf(Number(id)) >= 0;
 }
 function owns(st, id) {
   const m = (st && st.misc && st.misc.lbReward) || {};
   if (id === FRAME_NAP || id === HEAD_KURAMA) return !!m.nap || permOwns(st, id);
-  if (id === FRAME_SRV || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI) return !!m.pow;
+  if (id === FRAME_SRV || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI) return !!m.pow || permOwns(st, id);
   return permOwns(st, id);
 }
 // Khung động dùng dải 901..999 (client LbReward.CFG: 901/902/903...), avatar động 9001+.
-const isLbId = (id) => (id >= 901 && id <= 999) || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI || id === HEAD_KURAMA;
+const isLbId = (id) => IDS.isLbId(id);
 
 module.exports = { due, owns, isLbId, applyHold, periodIdx, settleServer, FRAME_NAP, FRAME_SRV, HEAD_NARUTO, HEAD_SASUKE, HEAD_ITACHI, HEAD_KURAMA };
