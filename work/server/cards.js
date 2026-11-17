@@ -124,6 +124,55 @@ function grant(st, type, days, at) {
   return c[t];
 }
 
+// J284 (người dùng chốt 17/11) — N ngày còn lại tối đa để MUA GIA HẠN thẻ ngày. MỘT nguồn:
+// tunable `wallet.card_renew_days` (admin chỉnh) ⇒ lời từ chối của wallet.createOrder, dữ liệu màn Nạp
+// và chữ "Quy tắc nạp" của client đổi theo, không chép cứng số 3 ở đâu khác.
+function renewDays() {
+  try { return Math.max(0, Math.floor(n(require("./tunables").get("wallet.card_renew_days")))); }
+  catch (e) { return 3; } // chưa nạp được bảng tunable (test thuần): giữ đúng mặc định DEFS
+}
+
+// Mốc reset ngày KẾ TIẾP (giây tuyệt đối) — CÙNG quy ước với side_effects.dayKey: giờ địa phương,
+// mốc RESET_HOUR (5h sáng). Client đếm ngược tới số này (ShopStoneItemRender "Mua lại sau HH:MM:SS").
+function nextResetAt(nowSec) {
+  const SE = require("./side_effects"); // nạp trễ: side_effects không cần cards
+  const at = atSec(nowSec);
+  const h = n(SE.RESET_HOUR);
+  const d = new Date(at * 1000);
+  let next = Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, 0, 0, 0).getTime() / 1000);
+  if (next <= at) next += DAY;
+  return next;
+}
+
+// J284: dữ liệu màn NẠP cần để hiện luật + đếm ngược: gói KC đã mua HÔM NAY (ranh giới = dayKey, cùng
+// luật wallet.goodsBoughtToday), mốc reset kế tiếp, N ngày gia hạn, giờ reset. Đi CÙNG ĐƯỜNG với thông
+// tin thẻ (serverInfoKeys → ShopStone.js:105-158) và cả trong WalletInfo (wallet.walletInfo).
+function rechargeKeys(st, now) {
+  if (st) ensure(st);
+  const at = atSec(now);
+  const SE = require("./side_effects"); // nạp trễ: side_effects không cần cards
+  const day = SE.dayKey(at);
+  const misc = (st && st.misc) || {};
+  const log = misc.wallet && Array.isArray(misc.wallet.log) ? misc.wallet.log : [];
+  const ids = [];
+  for (const e of log) {
+    if (!e || String(e.kind) !== "buy") continue;
+    const id = n(e.goods_id);
+    if (!id || typeOfGoods(id)) continue;          // thẻ đi đường thẻ, "gói KC" mới đếm ở đây
+    if (ids.indexOf(id) >= 0) continue;
+    if (SE.dayKey(n(e.t)) !== day) continue;        // mua ngày TRƯỚC thì không tính
+    ids.push(id);
+  }
+  const resetAt = nextResetAt(at);
+  return {
+    WALLET_GOODS_TODAY: ids,
+    WALLET_RESET_AT: resetAt,
+    WALLET_RESET_IN: Math.max(0, resetAt - at),
+    WALLET_CARD_RENEW_DAYS: renewDays(),
+    WALLET_RESET_HOUR: n(SE.RESET_HOUR),
+  };
+}
+
 // Các khoá `playerInfo`/`dailyCount` client đọc. Gửi cả hạn ĐÃ QUA để Shop hiện "Đã hết hạn"
 // (ShopStoneItemRender.js:8-10), còn mission thì client tự so với giờ server.
 function dailyKeys(st, now) {
@@ -152,10 +201,14 @@ function serverInfoKeys(st, now) {
     if (id) seen[id] = 1;
   }
   for (const id of Object.keys(seen)) out["PLAYER_GOODS_COUNT_ID_" + id] = seen[id];
+  // J284: dữ liệu màn Nạp (gói KC đã mua hôm nay, mốc reset kế tiếp, N ngày gia hạn, giờ reset).
+  // Khoá WALLET_* — client chỉ đọc đúng tên, vòng lặp PLAYER_GOODS_COUNT_ID_ ở ShopStone bỏ qua.
+  const rk = rechargeKeys(st, now);
+  for (const k of Object.keys(rk)) out[k] = rk[k];
   return out;
 }
 
 module.exports = {
   DAY, LEGACY, TYPES, typeOfGoods, typeOfTask, cardsOf, daysOf, endOf, active, grant, dailyKeys,
-  serverInfoKeys, syncAttr,
+  serverInfoKeys, syncAttr, renewDays, nextResetAt, rechargeKeys,
 };

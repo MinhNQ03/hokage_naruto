@@ -192,12 +192,12 @@ const old = (p) => execFileSync("git", ["show", BASE + ":" + p], { cwd: ROOT, en
         const want = now() + (Number(row.amount) || 0) * 86400;
         H.check("(d) " + id + ": thẻ loại " + type + " có hạn = now + " + (Number(row.amount) || 0) + " ngày",
           Math.abs(end - want) <= 180, CARD_KEY[type] + "=" + end + " want≈" + want);
-        // J282 (người dùng chốt 17/11): thẻ NGÀY còn hạn ⇒ từ chối (KHÔNG còn luật "mỗi tháng 1 lần");
-        // hết hạn mua được ngay — kiểm đầy đủ ở work/tools/tests/t282_recharge_rules.js.
+        // J284 (người dùng chốt 17/11): thẻ NGÀY còn hạn > N ngày ⇒ từ chối kèm mốc gia hạn được;
+        // mua được khi còn ≤ N ngày — kiểm đầy đủ ở work/tools/tests/t284_shop_timers.js.
         const again2 = await H.rpc("CreateOrder", [id], acc.ws);
-        H.check("(d) " + id + ": thẻ NGÀY còn hạn ⇒ 'Thẻ còn hạn đến …' (J282)",
-          /^Thẻ còn hạn đến \d\d\/\d\d \d\d:\d\d, hết hạn mua tiếp được$/.test(errMsg(again2)),
-          errMsg(again2).slice(0, 120));
+        H.check("(d) " + id + ": thẻ NGÀY còn hạn ⇒ 'Thẻ còn X ngày (hết …). Còn ≤ N ngày mới gia hạn được — từ …' (J284)",
+          /^Thẻ còn \d+ ngày \(hết \d\d\/\d\d \d\d:\d\d\)\. Còn ≤ \d+ ngày mới gia hạn được — từ \d\d\/\d\d \d\d:\d\d$/.test(errMsg(again2)),
+          errMsg(again2).slice(0, 160));
       }
       try { acc.ws.close(); } catch (e) { /* đã đóng */ }
     }

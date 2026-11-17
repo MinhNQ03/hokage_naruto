@@ -2,14 +2,136 @@
 var ShopBillingDisplay = {
     cards: {3101: 0, 3102: 19, 3103: 1, 3104: 21, 3105: 23},
     number: function(value) { return String(Number(value) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
-    cardStatus: function(id, player, now, vietnamese) {
-        if(id===3102)return player.is_card_forever===1 ? (vietnamese?'Đã kích hoạt · Trọn đời':'Active · Lifetime') : (vietnamese?'Chưa kích hoạt':'Not activated');
-        var field={3101:'card_time',3103:'card_gold_time',3104:'card_week_time',3105:'card_week_bo_time'}[id];
-        if(!field)return '';
-        var expiry=Number(player[field])||0;
-        if(expiry*1000>now){var days=Math.ceil((expiry*1000-now)/86400000);return vietnamese?'Đang hoạt động · Còn '+days+' ngày':'Active · '+days+' days left';}
-        return expiry>0?(vietnamese?'Đã hết hạn':'Expired'):(vietnamese?'Chưa kích hoạt':'Not activated');
+
+    // ---- J284: giờ mua lại + hạn thẻ (màn NẠP) ------------------------------------------------
+    // N ngày cuối còn lại thì mua GIA HẠN được (server: tunable wallet.card_renew_days, admin chỉnh).
+    // Ba bậc: dữ liệu server vừa gửi (WalletInfo/playerInfo WALLET_CARD_RENEW_DAYS) → RuleVars → 3.
+    renewDays: function(player) {
+        var v = player ? player.card_renew_days : null;
+        if (v !== undefined && v !== null && v !== '' && isFinite(Number(v))) return Number(v);
+        if (typeof RuleText !== 'undefined' && RuleText.vars &&
+            RuleText.vars.wallet_card_renew_days !== undefined)
+            return Number(RuleText.vars.wallet_card_renew_days);
+        return 3;
     },
+    // Số lần mua mỗi NGÀY của gói KC + giờ reset: server gửi kèm (wallet.GOODS_PER_DAY /
+    // side_effects.RESET_HOUR) → RuleVars → 1/5 (đúng DEFS) để không bao giờ hiện số lạ.
+    goodsPerDay: function(player) {
+        var v = player ? player.wallet_goods_per_day : null;
+        if (v !== undefined && v !== null && v !== '' && isFinite(Number(v))) return Number(v);
+        if (typeof RuleText !== 'undefined' && RuleText.vars && RuleText.vars.wallet_goods_per_day !== undefined)
+            return Number(RuleText.vars.wallet_goods_per_day);
+        return 1;
+    },
+    resetHour: function(player) {
+        var v = player ? player.reset_hour : null;
+        if (v !== undefined && v !== null && v !== '' && isFinite(Number(v))) return Number(v);
+        if (typeof RuleText !== 'undefined' && RuleText.vars && RuleText.vars.reset_hour !== undefined)
+            return Number(RuleText.vars.reset_hour);
+        return 5;
+    },
+    // J284: ghi dữ liệu màn Nạp vào gamePlayer — MỘT chỗ, nhận được cả WalletInfo (snake_case) lẫn
+    // ServerInfo.playerInfo (khoá WALLET_*), nhờ vậy ô Nạp đọc đúng một nguồn.
+    applyWallet: function(player, src) {
+        if (!player || !src) return false;
+        var got = false, v;
+        v = (src.goods_today !== undefined) ? src.goods_today : src.WALLET_GOODS_TODAY;
+        if (v !== undefined && v !== null) { player.wallet_goods_today = v; got = true; }
+        v = (src.reset_at !== undefined) ? src.reset_at : src.WALLET_RESET_AT;
+        if (v !== undefined && v !== null) { player.wallet_reset_at = Number(v) || 0; got = true; }
+        v = (src.card_renew_days !== undefined) ? src.card_renew_days : src.WALLET_CARD_RENEW_DAYS;
+        if (v !== undefined && v !== null) { player.card_renew_days = Number(v); got = true; }
+        v = (src.reset_hour !== undefined) ? src.reset_hour : src.WALLET_RESET_HOUR;
+        if (v !== undefined && v !== null) { player.reset_hour = Number(v); got = true; }
+        v = src.goods_per_day;
+        if (v !== undefined && v !== null) { player.wallet_goods_per_day = Number(v); got = true; }
+        return got;
+    },
+    // Mốc reset gói KC kế tiếp (ms). Server gửi giây TUYỆT ĐỐI (WALLET_RESET_AT) ⇒ client chỉ so với
+    // giờ server, không tự đoán 5h. Thiếu dữ liệu ⇒ coi như chưa mua.
+    resetAtMs: function(player) {
+        var at = player ? Number(player.wallet_reset_at) : 0;
+        return at > 0 ? at * 1000 : 0;
+    },
+    pad2: function(v) { return v < 10 ? '0' + v : '' + v; },
+    hms: function(ms) { // "HH:MM:SS"
+        var s = Math.max(0, Math.floor(ms / 1000));
+        return this.pad2(Math.floor(s / 3600)) + ':' + this.pad2(Math.floor(s / 60) % 60) + ':' + this.pad2(s % 60);
+    },
+    dayTime: function(sec) { // "dd/mm HH:mm"
+        var d = new Date((Number(sec) || 0) * 1000);
+        return this.pad2(d.getDate()) + '/' + this.pad2(d.getMonth() + 1) + ' ' +
+            this.pad2(d.getHours()) + ':' + this.pad2(d.getMinutes());
+    },
+    dayShort: function(sec) { // "dd/mm"
+        var d = new Date((Number(sec) || 0) * 1000);
+        return this.pad2(d.getDate()) + '/' + this.pad2(d.getMonth() + 1);
+    },
+    // Số ngày của một lần mua thẻ: đúng goods_drop.amount trong ConfigData (3101=30, 3104=7 …).
+    cardDays: function(id) {
+        var drop = (typeof Config !== 'undefined' && Config && Config.goodsDrop) ? Config.goodsDrop[id] : null;
+        return drop ? (Number(drop.amount) || 0) : 0;
+    },
+    cardField: function(id) {
+        return {3101: 'card_time', 3103: 'card_gold_time', 3104: 'card_week_time', 3105: 'card_week_bo_time'}[id];
+    },
+    // Hạn thẻ (giây) đọc từ đúng field server gửi (cards.dailyKeys).
+    cardEnd: function(id, player) {
+        var field = this.cardField(id);
+        return (field && player) ? (Number(player[field]) || 0) : 0;
+    },
+    // Dòng 1 ô thẻ: "Còn X ngày Y giờ · hết dd/mm HH:mm" / "Đã hết hạn · Mua ngay".
+    cardStatus: function(id, player, now, vietnamese) {
+        if (id === 3102) return player.is_card_forever === 1 ?
+            (vietnamese ? 'Đã kích hoạt · Trọn đời' : 'Active · Lifetime') :
+            (vietnamese ? 'Chưa kích hoạt' : 'Not activated');
+        if (!this.cardField(id)) return '';
+        var end = this.cardEnd(id, player);
+        if (end * 1000 > now) {
+            var left = end * 1000 - now;
+            var days = Math.floor(left / 86400000), hours = Math.floor(left % 86400000 / 3600000);
+            return vietnamese ? ('Còn ' + days + ' ngày ' + hours + ' giờ · hết ' + this.dayTime(end))
+                : ('Active · ' + Math.ceil(left / 86400000) + ' days left');
+        }
+        return end > 0 ? (vietnamese ? 'Đã hết hạn · Mua ngay' : 'Expired') :
+            (vietnamese ? 'Chưa kích hoạt · Mua ngay' : 'Not activated');
+    },
+    // Dòng 2 ô thẻ. Còn > N ngày ⇒ "Gia hạn được từ dd/mm HH:mm" (xám, bấm chưa được);
+    // còn ≤ N ngày (hoặc đã hết hạn) ⇒ mua được, ngày mới NỐI TIẾP hạn cũ (cards.grant).
+    cardRenewLine: function(id, player, now, vietnamese) {
+        if (id === 3102 || !this.cardField(id)) return '';
+        var end = this.cardEnd(id, player);
+        var n = this.renewDays(player);
+        var days = this.cardDays(id);
+        if (end * 1000 > now) {
+            var left = end * 1000 - now;
+            if (left > n * 86400000) {
+                return vietnamese ? ('Gia hạn được từ ' + this.dayTime(end - n * 86400))
+                    : ('Renew from ' + this.dayTime(end - n * 86400));
+            }
+            // J284b: bỏ chữ "mới" — cỡ 15 thì chuỗi đầy đủ rộng 332px, vượt ô 440 (ô chỉ còn 320px
+            // tính từ x=120) ⇒ tràn khỏi thẻ. "hết 26/11" vẫn đủ nghĩa, rộng 302px.
+            return vietnamese ? ('GIA HẠN NGAY · +' + days + ' ngày nối tiếp · hết ' + this.dayShort(end + days * 86400))
+                : ('RENEW NOW · +' + days + ' days');
+        }
+        return vietnamese ? ('Mua ngay · +' + days + ' ngày') : ('Buy now · +' + days + ' days');
+    },
+    // Đang trong cửa sổ gia hạn (bấm mua là mua được, không bị server từ chối)?
+    canRenew: function(id, player, now) {
+        if (id === 3102 || !this.cardField(id)) return true;
+        var end = this.cardEnd(id, player);
+        if (!(end * 1000 > now)) return true;                       // hết hạn/chưa có ⇒ mua được
+        return (end * 1000 - now) <= this.renewDays(player) * 86400000;
+    },
+    // Lời từ chối của client = ĐÚNG câu server trả (wallet.cardLeftMsg) ⇒ bấm sớm chỉ hiện toast.
+    cardDenyText: function(id, player, now, vietnamese) {
+        if (!vietnamese) return 'Too early to renew';
+        var end = this.cardEnd(id, player), n = this.renewDays(player);
+        var left = Math.max(0, end * 1000 - now);
+        return 'Thẻ còn ' + Math.ceil(left / 86400000) + ' ngày (hết ' + this.dayTime(end) + '). Còn ≤ ' + n +
+            ' ngày mới gia hạn được — từ ' + this.dayTime(end - n * 86400);
+    },
+
     describe: function(good, ids, config, vietnamese) {
         var drop = config.goodsDrop[good.id];
         if (!drop) return null;
@@ -74,11 +196,77 @@ var ShopStoneItemRender = ccui.Layout.extend({
         NumUnit.initLabel(itemBg.width - Cache.languageConfig.ShopStoneItemRender_priceDx, title.y,
             this, Cache.languageConfig.ShopStoneItemRender_priceSize,
             display ? display.price : '$' + (Number(good.price) / 100).toFixed(2), gameColor.gold, null, 0, 0, 1);
+        this._vietnamese = vietnamese;
         if (display) {
             this.txt_more = NumUnit.initLabel(title.x, 59, this, 16, display.immediate, null, null, 335, 24, 0, 0.5);
-            this.txt_intro = NumUnit.initLabel(title.x, 28, this, 16, display.daily, null, null, 335, 42, 0, 0.5);
-            if(display.card){this.txt_intro.setFontSize(13);this.txt_intro.setString(ShopBillingDisplay.cardStatus(good.id,gamePlayer,Cache.getServerTime(),vietnamese)+'\n'+display.daily);}
+            if (display.card) {
+                // J284b: chữ to hơn cho người dùng đọc được (hạn thẻ 15px · cửa sổ gia hạn 15px ·
+                // quà/ngày 13px). Cao 17px mỗi dòng × 3 dòng = 51px, ô thẻ cao 136px nên dòng "Mỗi ngày"
+                // hạ xuống y=8 (đáy 0,5) để không đè dòng gia hạn y=24 (đỉnh 32,5 = đáy dòng hạn thẻ).
+                this.txt_card = NumUnit.initLabel(title.x, 41, this, 15, '', gameColor.gold2, null, 335, 18, 0, 0.5);
+                this.txt_renew = NumUnit.initLabel(title.x, 24, this, 15, '', cc.color(160, 160, 160), null, 335, 18, 0, 0.5);
+                this.txt_intro = NumUnit.initLabel(title.x, 8, this, 13, display.daily, null, null, 335, 16, 0, 0.5);
+            } else {
+                // J284: gói KC — "Mỗi ngày mua 1 lần · reset 5h sáng" hoặc đồng hồ "Mua lại sau HH:MM:SS".
+                this.txt_rule = NumUnit.initLabel(title.x, 41, this, 15, '', cc.color(180, 180, 180), null, 335, 18, 0, 0.5);
+                this.txt_intro = NumUnit.initLabel(title.x, 24, this, 13, display.daily, null, null, 335, 18, 0, 0.5);
+            }
+            this.tickTimers();
+            this.schedule(this.tickTimers, 1);
         }
+    },
+
+    // Gói KC này đã mua trong NGÀY hiện tại chưa — server gửi kèm danh sách (cards.rechargeKeys).
+    boughtToday: function() {
+        var id = this._good ? Number(this._good.id) : 0;
+        var list = gamePlayer.wallet_goods_today;
+        if (!list || !list.length) return false;
+        for (var i = 0; i < list.length; i++) if (Number(list[i]) === id) return true;
+        return false;
+    },
+
+    // J284: đồng hồ mỗi giây. CHỈ vẽ lại chuỗi từ dữ liệu server gửi; mốc reset là giây tuyệt đối
+    // (WALLET_RESET_AT) nên đếm ngược luôn khớp server, không tự đoán 5h.
+    tickTimers: function() {
+        var id = this._good ? this._good.id : 0;
+        var now = Cache.getServerTime();
+        if (this.txt_card) {
+            this.txt_card.setString(ShopBillingDisplay.cardStatus(id, gamePlayer, now, this._vietnamese));
+            this.txt_renew.setString(ShopBillingDisplay.cardRenewLine(id, gamePlayer, now, this._vietnamese));
+            this.txt_renew.setColor(ShopBillingDisplay.canRenew(id, gamePlayer, now) ?
+                gameColor.gold2 : cc.color(160, 160, 160));
+            return;
+        }
+        if (!this.txt_rule) return;
+        if (this.boughtToday()) {
+            var left = ShopBillingDisplay.resetAtMs(gamePlayer) - now;
+            if (left > 0) {
+                this.txt_rule.setColor(gameColor.orange);
+                this.txt_rule.setString(this._vietnamese ?
+                    'Đã mua hôm nay · Mua lại sau ' + ShopBillingDisplay.hms(left) :
+                    'Bought today · again in ' + ShopBillingDisplay.hms(left));
+            } else {
+                this.txt_rule.setColor(cc.color(180, 180, 180));
+                this.txt_rule.setString(this._vietnamese ?
+                    'Mỗi ngày mua ' + ShopBillingDisplay.goodsPerDay(gamePlayer) + ' lần · reset ' +
+                    ShopBillingDisplay.resetHour(gamePlayer) + 'h sáng' : 'Once per day');
+                // Vừa qua mốc reset: xin dữ liệu mới đúng 1 lần (không tự cho mua lại).
+                if (!this._askedReset) {
+                    this._askedReset = true;
+                    if (this._owner && this._owner.requestWalletInfo) this._owner.requestWalletInfo();
+                }
+            }
+        } else {
+            this.txt_rule.setColor(cc.color(180, 180, 180));
+            this.txt_rule.setString(this._vietnamese ?
+                'Mỗi ngày mua ' + ShopBillingDisplay.goodsPerDay(gamePlayer) + ' lần · reset ' +
+                ShopBillingDisplay.resetHour(gamePlayer) + 'h sáng' : 'Once per day');
+        }
+    },
+
+    onExit: function() {
+        this.unschedule(this.tickTimers);
+        this._super();
     },
 
     // 用RMB买
@@ -96,6 +284,22 @@ var ShopStoneItemRender = ccui.Layout.extend({
         if (this._good.id == ConfigGoods2.ForeverCard && gamePlayer.is_card_forever == 1)
         {
             NumUnit.prompts(LANSTR.error_16009);
+            return;
+        }
+        // J284: thẻ NGÀY còn > N ngày ⇒ chưa tới cửa sổ gia hạn: hiện ĐÚNG câu server sẽ trả, không gửi lệnh.
+        if (ShopBillingDisplay.cardField(this._good.id) &&
+            !ShopBillingDisplay.canRenew(this._good.id, gamePlayer, Cache.getServerTime()))
+        {
+            NumUnit.prompts(ShopBillingDisplay.cardDenyText(this._good.id, gamePlayer,
+                Cache.getServerTime(), this._vietnamese));
+            return;
+        }
+        // J284: gói KC mua 1 lần/ngày — đã mua hôm nay thì chỉ hiện toast đếm ngược, không gửi lệnh.
+        if (this.txt_rule && this.boughtToday())
+        {
+            var leftMs = ShopBillingDisplay.resetAtMs(gamePlayer) - Cache.getServerTime();
+            NumUnit.prompts(this._vietnamese ?
+                'Đã mua hôm nay · Mua lại sau ' + ShopBillingDisplay.hms(leftMs) : 'Bought today');
             return;
         }
 

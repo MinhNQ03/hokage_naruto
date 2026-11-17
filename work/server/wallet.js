@@ -19,6 +19,9 @@ const E = require("./errors").E;
 
 const RATE_VND = 1000;
 const RATE_USD = 4;
+// J282: mỗi GÓI KIM CƯƠNG (kind "goods") mua tối đa GOODS_PER_DAY lần trong một NGÀY server
+// (goodsBoughtToday ở dưới). Hằng để rule_vars/walletInfo gửi đúng con số cho chữ "Quy tắc nạp".
+const GOODS_PER_DAY = 1;
 
 // Giá VND cố định của thẻ (người dùng chốt 10/11). Không suy từ goods.price: client bán thẻ bằng
 // VND, còn goods.price là giá cent USD của kênh SDK cũ.
@@ -76,6 +79,19 @@ function cardEndText(end) {
   const p = (x) => (x < 10 ? "0" + x : "" + x);
   const d = new Date((Math.floor(n(end)) + VN_OFFSET) * 1000);
   return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+}
+
+// J284 (người dùng chốt 17/11) — THẺ NGÀY chỉ MUA GIA HẠN được khi còn ≤ N ngày (N = tunable
+// wallet.card_renew_days). Còn nhiều hơn N ngày ⇒ lời từ chối dưới đây, KHÔNG trừ ví; còn ≤ N ngày ⇒ ""
+// (mua được, cards.grant cộng NỐI TIẾP max(now,end)+số ngày ⇒ không mất ngày nào).
+// Mốc "từ …" = end − N ngày: đúng lúc thẻ bắt đầu gia hạn được.
+function cardLeftMsg(end, now, renew) {
+  const left = Math.max(0, Math.floor(n(end)) - Math.floor(n(now)));
+  const N = Math.max(0, Math.floor(n(renew)));
+  if (left <= N * 86400) return "";
+  const days = Math.ceil(left / 86400);
+  return "Thẻ còn " + days + " ngày (hết " + cardEndText(end) + "). Còn ≤ " + N +
+    " ngày mới gia hạn được — từ " + cardEndText(Math.floor(n(end)) - N * 86400);
 }
 
 // J282: MỐC NGÀY của một thời điểm = ĐÚNG hàm đang dùng cho chu kỳ sự kiện "day"
@@ -281,10 +297,12 @@ function createOrder(st, goodsId, opts) {
     return E.invalidMsg("Thẻ trọn đời đã kích hoạt, không cần mua lại");
   }
   const at = Math.floor(n(o.now) || Date.now() / 1000);
-  // J282 (người dùng chốt 17/11): thẻ NGÀY còn hạn ⇒ từ chối, KHÔNG trừ ví; HẾT HẠN mua được NGAY,
-  // không còn luật "mỗi tháng 1 lần". Hạn lấy từ cards.endOf (một nguồn với client/admin).
+  // J284 (người dùng chốt 17/11, THAY luật J282 "còn hạn ⇒ từ chối luôn"): thẻ NGÀY còn hạn > N ngày ⇒
+  // từ chối, KHÔNG trừ ví; còn ≤ N ngày ⇒ MUA GIA HẠN được; hết hạn ⇒ mua được ngay. Hạn từ cards.endOf,
+  // N từ cards.renewDays (tunable) — cùng nguồn với dữ liệu màn Nạp và chữ "Quy tắc nạp".
   if (cardType && CARD.TYPES[cardType] && !CARD.TYPES[cardType].forever && CARD.active(st, cardType, at)) {
-    return E.invalidMsg("Thẻ còn hạn đến " + cardEndText(CARD.endOf(st, cardType)) + ", hết hạn mua tiếp được");
+    const deny = cardLeftMsg(CARD.endOf(st, cardType), at, CARD.renewDays());
+    if (deny) return E.invalidMsg(deny);
   }
   // J282: gói kim cương (kind "goods") mua tối đa 1 lần/NGÀY server. Gói Nạp Đơn (event pack_usd,
   // T218) đi đường riêng (handlers/zz_events.js buyPack), không qua đây.
@@ -323,13 +341,21 @@ function createOrder(st, goodsId, opts) {
 
 const rateText = () => "1.000 VND = 4$";
 
-function walletInfo(st) {
-  return { balance: balanceOf(st), content: contentOf(st), rate_text: rateText() };
+function walletInfo(st, now) {
+  // J284: màn Nạp cần thêm "gói KC đã mua hôm nay" + mốc reset kế tiếp + N ngày gia hạn để hiện
+  // đồng hồ đếm ngược và chữ Quy tắc; cùng nguồn với playerInfo (cards.rechargeKeys).
+  const rk = CARD.rechargeKeys(st, now);
+  return {
+    balance: balanceOf(st), content: contentOf(st), rate_text: rateText(),
+    rate_vnd: RATE_VND, rate_usd: RATE_USD, goods_per_day: GOODS_PER_DAY,
+    goods_today: rk.WALLET_GOODS_TODAY, reset_at: rk.WALLET_RESET_AT, reset_in: rk.WALLET_RESET_IN,
+    card_renew_days: rk.WALLET_CARD_RENEW_DAYS, reset_hour: rk.WALLET_RESET_HOUR,
+  };
 }
 
 module.exports = {
-  RATE_VND, RATE_USD, CARD_VND, CARD_IDS, STATE_SERVER, STATE_NAME, DEFAULT_BANK,
-  round2, usdCents, VN_OFFSET, cardEndText, dayKeyOf, goodsBoughtToday,
+  RATE_VND, RATE_USD, GOODS_PER_DAY, CARD_VND, CARD_IDS, STATE_SERVER, STATE_NAME, DEFAULT_BANK,
+  round2, usdCents, VN_OFFSET, cardEndText, cardLeftMsg, dayKeyOf, goodsBoughtToday,
   walletOf, balanceOf, centsOf, setCents,
   priceOf, needVndOf, readCfg, loadCfg, cfgNow, cfgOf, contentOf, qrUrl, rateText,
   rewardsOf, boughtEver, grantToState, recordOrder, notePaid, prepare, createOrder, walletInfo,

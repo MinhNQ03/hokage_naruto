@@ -109,6 +109,12 @@ function build() {
     skin_shop_price: tune["skin.shop_price"],
     // Đấu trường thường (tunables arena.*, side_effects RESET_HOUR)
     reset_hour: num(require("./activity_store").RESET_HOUR, 5),
+    // Nạp / Quy tắc nạp (J284): tỉ giá + số lần mỗi ngày + N ngày gia hạn thẻ. Nguồn: hằng wallet.js
+    // (RATE_VND/RATE_USD/GOODS_PER_DAY) và tunable wallet.card_renew_days — chữ client đổi theo admin.
+    wallet_rate_vnd: num(require("./wallet").RATE_VND, 1000),
+    wallet_rate_usd: num(require("./wallet").RATE_USD, 4),
+    wallet_goods_per_day: num(require("./wallet").GOODS_PER_DAY, 1),
+    wallet_card_renew_days: tune["wallet.card_renew_days"],
     arena_daily: tune["arena.daily_fights"],
     arena_cd_min: minOf(tune["arena.cd_seconds"]),
     arena_mail_hour: tune["arena.mail_hour"],
