@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: J287 (admin sự kiện gắn khung/avatar động = grant_frame/grant_head) đã gộp master de0e333c, CHỜ người dùng chạy `update.sh` (chỉ server+admin). Còn J282–J286 như dòng cũ: hotfix 1.0.7.59 + set_recharge_tiers daily_recharge.json. Regress 76 đỏ có sẵn (t22/t45/t12l/t30/t164/t169…) cần việc riêng.
+- Đang làm: J288 (J287 + hình khung/avatar động trong mục quà sự kiện, master 29755c20) — CHỜ người dùng chạy `update.sh` (server+admin) rồi `hotfix.sh --dir work/hotfix-out/vn/1.0.7.60` (client JS, gói đã dựng sẵn); sau đó mở admin → Chu kỳ → Lưu lại chuỗi 'Nạp Mỗi Ngày' một lần để file có dòng quà 903. Còn J282–J286 như cũ. Regress 76 đỏ có sẵn (t22/t45/t12l/t30/t164/t169…) cần việc riêng.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại

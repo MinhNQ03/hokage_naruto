@@ -256,3 +256,19 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   t283 29 / t286 26 / t7b_cycle 26 xanh; t30 82/3 + t164 28/2 = tập đỏ có sẵn (đã so trên code HEAD). Lưu ý: KHÔNG click
   Chrome cho màn admin (t287 gọi đúng `/api/cycle/events` mà nút Lưu gọi) — nếu người dùng muốn ảnh thì chạy
   `CLICK_SLOT=11 node work/tools/click/scenarios/...` sau khi có kịch bản riêng.
+
+## Cập nhật 2026-11-17 14:05 (J288 — master 29755c20, CHỜ update.sh + hotfix 1.0.7.60)
+- Người dùng 13:47: "add thành công nhưng không add HÌNH cái khung động vào mốc 800$ ở mục quà sự kiện
+  Nạp Mỗi Ngày (mốc 300 có khung Nar bayon thì có hình)". ĐÃ SỬA: id động nằm THẲNG trong `rewards`
+  (server nhận, nhận thưởng ⇒ ownDynamic, không vào túi); `Activity.getImage` (hàm vẽ dải ô quà màn Hoạt
+  động) trước đây `return null` khi thiếu Config.item[id] ⇒ ô khung mất; `ActiveItem` cũng vậy; web dòng
+  >7 quà rơi vào ccui.ScrollView+SCISSOR (J204) ⇒ CẢ DẢI biến mất ⇒ nay thu nhỏ dải cho vừa khung.
+- Chạy: `NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` rồi
+  `bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.60` (đã dựng sẵn, 144 khoá từ gói 1.0.7).
+  Sau đó admin → Chu kỳ → Lưu lại chuỗi "Nạp Mỗi Ngày" MỘT lần (file VPS đang chỉ có grant_frame; admin
+  nay tự thêm dòng quà 903 khi lưu). Web test build: refresh trang là thấy.
+- Kiểm: `t287_event_dyn_reward` 33 PASS; click thật `CLICK_SLOT=12 node work/tools/click/scenarios/j288_event_frame_icon.js`
+  6/6 (ảnh `reports/T288/shots/muc_qua_800_co_khung_903.png` — khung 903 chạy animation trong dải quà $800).
+  CHƯA thử Waydroid/iPhone (máy thật) — hotfix cần người dùng kiểm 1 máy trước khi phát rộng.
+- Còn tồn: icon 10460 (Mật thư xanh) + 60010 (Xương Thú Nhỏ) hiện ô trống trên web build (ảnh res web
+  thiếu/khác gói) — lỗi có sẵn, không liên quan J288.
