@@ -25,5 +25,10 @@ Mẫu: `free_stamina.json` — mua thể lực (types 16, điều kiện `"<số
 - `avatar_exchange` (kind 160, 24 mục 13/11): 2 AVATAR (item_type 11: 86201 Nhị Vĩ Matatabi, 86101 Shukaku — 100 Kẹo) + 22 KHUNG avatar (item_type 10, 50 Kẹo), trả Kẹo 10210, **1 lần/món**. 'Avatar' trong lời người dùng = item_type 11 (dải 85xxx–9xxxx), KHÔNG phải khung id 10–811.
 - Tham số file: `--file=<đường dẫn>` (CÓ dấu =). `--file <đường dẫn>` ⇒ script mở nhầm fd 1 (OSError Bad file descriptor).
 
+## Single Recharge (kind 1830) — J296: mua đơn mới là mốc mở lại ngay
+Mốc `pack_usd` mở khi có ĐƠN mua gói KC lẻ (goods 3001-3007, sổ ví) ≥ giá mốc, trong khung sự kiện.
+Người dùng chốt 17/11: **bỏ khoá 30 ngày** (`pack_days` giữ trong file nhưng không còn tác dụng) — mỗi đơn
+mua cho nhận lại các mốc; gói KC đã bị J282 giới hạn 1 lần/ngày nên không cày được trong ngày.
+
 ## Bẫy 17/11: lưu Chu kỳ xoá khoá phụ của dòng (J294)
 Console cũ (`cycNormalize` trước J294) dựng lại dòng chỉ với các khoá UI biết ⇒ mỗi lần "Lưu lịch sự kiện" là mất `pack_usd`/`pack_days` của Single Recharge (kind 1830) và mốc hiện 0/1 mãi. Đã sửa ở console + `admin/api/cycle.js` (PRESERVED_KEYS). Nếu file trên VPS đã mất khoá (kiểm `grep -c pack_usd events.json` phải = 7): chạy lại `python3 -I set_recharge_tiers.py single_recharge.json` (script tự sao lưu), game tự nạp lại.

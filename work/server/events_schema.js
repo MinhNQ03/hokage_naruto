@@ -351,7 +351,8 @@ function validate(doc) {
       });
     }
     if (e.pack_usd !== undefined || e.pack_days !== undefined) {
-      // T218: gói mua bằng ví $ (types 14); pack_days = số ngày trượt từ lúc mua (mặc định 30).
+      // T218: gói mua bằng ví $ (types 14). J296: pack_days KHÔNG còn tác dụng (mốc mở lại theo ĐƠN MỚI);
+      // giữ cho tương thích file cũ — client không đọc trường này.
       if (Number(e.types) !== 14) errors.push(at + "pack_usd/pack_days chỉ dùng cho types 14");
       if (typeof e.pack_usd !== "number" || !(e.pack_usd > 0)) errors.push(at + "pack_usd phải là số $ > 0 (vd 0.99)");
       if (e.pack_days !== undefined && (!isInt(e.pack_days) || Number(e.pack_days) < 1)) errors.push(at + "pack_days phải là số nguyên >= 1");

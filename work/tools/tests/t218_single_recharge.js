@@ -86,15 +86,34 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   r = claim(6);
   check(r && r.error, "t15 mốc 149.99 bị từ chối (đơn lớn nhất 124.75)");
   r = claim(1);
-  check(r && r.error, "t17 nhận lại trong 30 ngày ⇒ từ chối");
+  check(r && r.error, "t17 nhận lại khi CHƯA có đơn mới ⇒ từ chối");
+  // J296 (người dùng chốt 17/11): mua ĐƠN MỚI ⇒ mốc mở lại NGAY, không chờ 30 ngày (gói KC đã bị
+  // J282 giới hạn 1 lần/ngày nên không cày được trong ngày).
+  W.setCents(S.getState(), 50000, { usd: 500, kind: "topup" });   // nạp thêm ví để mua tiếp
+  // Nhích đồng hồ 2 giây để đơn mới CHẮC CHẮN mới hơn lần nhận vừa rồi (sổ ví ghi theo GIÂY; người
+  // chơi thật mua và nhận không bao giờ cùng một giây, còn test chạy liền nhau).
+  skew = 2;
+  const o3 = W.createOrder(S.getState(), 3003, {});   // 25.000 KC = $252
+  check(o3 && o3.paid === 1, "t17b mua thêm gói 3003 ($252) trong cùng ngày — " + JSON.stringify(o3).slice(0, 160));
+  const reopened = [1, 6, 7].map((n) => proc(n).process);
+  check(reopened.join(",") === "1,1,0", "t17c đơn mới mở lại mốc 0.99 + 149.99 ngay (không chờ ngày), chưa đủ 299 (" + reopened + ")");
+  r = claim(6);
+  check(r && !r.error, "t17d nhận được mốc 149.99 nhờ ĐƠN MỚI" + (r && r.error ? " " + JSON.stringify(r.error) : ""));
+  // Đơn $252 mở lại CẢ 6 mốc ≤ 149.99 (1..5 chưa nhận cho đơn này) ⇒ nhận nốt để trạng thái "đã nhận".
+  const again = [1, 2, 3, 4, 5].map((n) => claim(n)).filter((x) => x && x.error);
+  check(again.length === 0, "t17d2 đơn mới mở lại ĐỦ 6 mốc, nhận được cả 6 (lỗi: " + JSON.stringify(again) + ")");
+  r = claim(6);
+  check(r && r.error, "t17e nhận lại mốc 149.99 khi chưa có đơn mới hơn ⇒ từ chối");
+  skew = 0;
   const copy = JSON.parse(JSON.stringify(S.misc));
   check(copy.packBuys && copy.packBuys[ID(1)] > 0, "t18 packBuys còn sau tuần tự hoá misc (lưu DB)");
   ACT.resetIfNewCycle(Math.floor(Date.now() / 1000) + 40 * 86400, S.getState());
   check(S.misc.packBuys && S.misc.packBuys[ID(1)] > 0, "t19 resetIfNewCycle KHÔNG xoá packBuys");
   skew = 31 * 86400;
-  check(proc(1).has_received === 0 && proc(1).process === 0, "t20 +31 ngày: hết khoá nhưng cần ĐƠN MỚI (process 0)");
+  check(proc(1).has_received === 1 && proc(1).process === 0, "t20 +31 ngày KHÔNG có đơn mới: vẫn 'đã nhận', process 0");
   W.createOrder(S.getState(), 3001, { now: Math.floor(Date.now() / 1000) });
-  check(proc(1).process === 1 && proc(3).process === 1 && proc(4).process === 0, "t21 đơn mới $24.75 mở lại 0.99/4.99/19.99, không 49.99");
+  check(proc(1).has_received === 0 && proc(1).process === 1 && proc(3).process === 1 && proc(4).process === 0,
+    "t21 đơn mới $24.75 mở lại 0.99/4.99/19.99 ngay, không 49.99");
   r = claim(1);
   check(r && !r.error, "t22 +31 ngày + đơn mới: nhận lại được");
   skew = 0;

@@ -1,269 +1,269 @@
 {
- "_doc": "Single Recharge (người dùng chốt 14/11): 7 gói Diamond Pack mua bằng VÍ $ (wallet.js), mỗi gói 1 lần/30 ngày trượt từ lúc mua; tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack).",
- "kind": 1830,
- "base_id": 1830101,
- "menu": "Single Recharge",
- "types": 14,
- "cond_fmt": "1",
- "cycle": "forever",
- "from": 1794668400,
- "to": 1893455940,
- "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi mốc nhận 1 lần mỗi 30 ngày, lần sau cần đơn mới.",
- "tiers": [
-  {
-   "usd": 0.99,
-   "label": "$0.99 Diamond Pack",
-   "rewards": [
+  "_doc": "Single Recharge (người dùng chốt 14/11): 7 gói Diamond Pack mua bằng VÍ $ (wallet.js), mỗi đơn mua mở lại các mốc (J296: KHÔNG còn khoá 30 ngày); tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack).",
+  "kind": 1830,
+  "base_id": 1830101,
+  "menu": "Single Recharge",
+  "types": 14,
+  "cond_fmt": "1",
+  "cycle": "forever",
+  "from": 1794668400,
+  "to": 1893455940,
+  "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.",
+  "tiers": [
     {
-     "type": 4,
-     "item_id": 0,
-     "amount": 100
+      "usd": 0.99,
+      "label": "$0.99 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 100
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 100000
+        },
+        {
+          "type": 2,
+          "item_id": 40101,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40201,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40301,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 10
+        }
+      ],
+      "extra": {
+        "pack_usd": 0.99,
+        "pack_days": 30
+      }
     },
     {
-     "type": 3,
-     "item_id": 0,
-     "amount": 100000
+      "usd": 4.99,
+      "label": "$4.99 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 500
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 1000000
+        },
+        {
+          "type": 2,
+          "item_id": 40103,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40203,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40303,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 10
+        }
+      ],
+      "extra": {
+        "pack_usd": 4.99,
+        "pack_days": 30
+      }
     },
     {
-     "type": 2,
-     "item_id": 40101,
-     "amount": 1
+      "usd": 19.99,
+      "label": "$19.99 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 2000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 2000000
+        },
+        {
+          "type": 2,
+          "item_id": 40104,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40204,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40304,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 11020,
+          "amount": 10
+        }
+      ],
+      "extra": {
+        "pack_usd": 19.99,
+        "pack_days": 30
+      }
     },
     {
-     "type": 2,
-     "item_id": 40201,
-     "amount": 1
+      "usd": 49.99,
+      "label": "$49.99 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 5000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 5000000
+        },
+        {
+          "type": 2,
+          "item_id": 40105,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40205,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40305,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 10
+        }
+      ],
+      "extra": {
+        "pack_usd": 49.99,
+        "pack_days": 30
+      }
     },
     {
-     "type": 2,
-     "item_id": 40301,
-     "amount": 1
+      "usd": 99.99,
+      "label": "$99.99 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 10000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 10000000
+        },
+        {
+          "type": 2,
+          "item_id": 40106,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40206,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40306,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 11030,
+          "amount": 10
+        }
+      ],
+      "extra": {
+        "pack_usd": 99.99,
+        "pack_days": 30
+      }
     },
     {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 10
+      "usd": 149.99,
+      "label": "$149.99 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 15000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 15000000
+        },
+        {
+          "type": 2,
+          "item_id": 40107,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40207,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40307,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 20
+        }
+      ],
+      "extra": {
+        "pack_usd": 149.99,
+        "pack_days": 30
+      }
+    },
+    {
+      "usd": 299,
+      "label": "$299 Diamond Pack",
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 11030,
+          "amount": 10
+        }
+      ],
+      "extra": {
+        "pack_usd": 299,
+        "pack_days": 30
+      }
     }
-   ],
-   "extra": {
-    "pack_usd": 0.99,
-    "pack_days": 30
-   }
-  },
-  {
-   "usd": 4.99,
-   "label": "$4.99 Diamond Pack",
-   "rewards": [
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 500
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 1000000
-    },
-    {
-     "type": 2,
-     "item_id": 40103,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40203,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40303,
-     "amount": 1
-    },
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 10
-    }
-   ],
-   "extra": {
-    "pack_usd": 4.99,
-    "pack_days": 30
-   }
-  },
-  {
-   "usd": 19.99,
-   "label": "$19.99 Diamond Pack",
-   "rewards": [
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 2000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 2000000
-    },
-    {
-     "type": 2,
-     "item_id": 40104,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40204,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40304,
-     "amount": 1
-    },
-    {
-     "type": 1,
-     "item_id": 11020,
-     "amount": 10
-    }
-   ],
-   "extra": {
-    "pack_usd": 19.99,
-    "pack_days": 30
-   }
-  },
-  {
-   "usd": 49.99,
-   "label": "$49.99 Diamond Pack",
-   "rewards": [
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 5000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 5000000
-    },
-    {
-     "type": 2,
-     "item_id": 40105,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40205,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40305,
-     "amount": 1
-    },
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 10
-    }
-   ],
-   "extra": {
-    "pack_usd": 49.99,
-    "pack_days": 30
-   }
-  },
-  {
-   "usd": 99.99,
-   "label": "$99.99 Diamond Pack",
-   "rewards": [
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 10000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 10000000
-    },
-    {
-     "type": 2,
-     "item_id": 40106,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40206,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40306,
-     "amount": 1
-    },
-    {
-     "type": 1,
-     "item_id": 11030,
-     "amount": 10
-    }
-   ],
-   "extra": {
-    "pack_usd": 99.99,
-    "pack_days": 30
-   }
-  },
-  {
-   "usd": 149.99,
-   "label": "$149.99 Diamond Pack",
-   "rewards": [
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 15000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 15000000
-    },
-    {
-     "type": 2,
-     "item_id": 40107,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40207,
-     "amount": 1
-    },
-    {
-     "type": 2,
-     "item_id": 40307,
-     "amount": 1
-    },
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 20
-    }
-   ],
-   "extra": {
-    "pack_usd": 149.99,
-    "pack_days": 30
-   }
-  },
-  {
-   "usd": 299,
-   "label": "$299 Diamond Pack",
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 11030,
-     "amount": 10
-    }
-   ],
-   "extra": {
-    "pack_usd": 299,
-    "pack_days": 30
-   }
-  }
- ]
+  ]
 }

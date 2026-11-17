@@ -211,15 +211,36 @@ function activityById(id) {
 //    resetIfNewCycle không xoá được tiền đã nạp ngoài khung, và đơn cũ vẫn phải nằm ngoài tiến độ mới;
 //  · types 15 (đổi thưởng): SỐ LẦN đã đổi trong chu kỳ (zz_events.ReceivedEventAward cộng 1 mỗi lượt);
 //  · còn lại: bộ đếm trong S.misc.evProgress (side_effects.bumpType cộng).
-// T218/T220 Single Recharge (người dùng 14/11): dòng có `pack_usd` = mốc NHẬN MIỄN PHÍ khi có MỘT đơn
-// nạp/mua gói (sổ misc.recharge.log — mỗi dòng = 1 đơn đã thanh toán: mua gói KC/thẻ bằng ví, admin cấp
-// gói; nạp ví KHÔNG ghi sổ) có giá ≥ pack_usd, đơn nằm trong khung sự kiện và SAU lần nhận trước của mốc
-// đó. Một đơn mở MỌI mốc ≤ giá đơn. "Đã nhận" = đã nhận trong `pack_days` ngày gần nhất (trượt từ lúc
-// nhận, S.misc.packBuys {event_id: giây}). Không trừ ví, không tính thêm vào 3 Days/Weekly.
+// T218/T220/J296 Single Recharge (người dùng chốt 17/11, thay luật 30 ngày của T220): dòng có `pack_usd`
+// = mốc NHẬN MIỄN PHÍ khi có MỘT đơn mua gói KC lẻ (sổ misc.wallet.log, chỉ goods 3001-3007 — T225),
+// đơn nằm trong khung sự kiện và SAU lần nhận trước của mốc đó. Một đơn mở MỌI mốc ≤ giá đơn. "Đã nhận"
+// = đã nhận cho ĐƠN HIỆN TẠI (đơn cuối ≤ lần nhận cuối); mua đơn mới ⇒ mốc mở lại ngay, KHÔNG chờ ngày
+// (gói KC đã bị J282 giới hạn 1 lần/ngày nên không sợ cày trong ngày; `pack_days` giữ trong file nhưng
+// KHÔNG còn tác dụng). S.misc.packBuys {event_id: giây} = lần nhận cuối. Không trừ ví.
 const packUsdOf = (a) => Number(a && a.pack_usd) || 0;
-function packActive(st, a, now) {
-  const t = Number(((st || S.getState()).misc.packBuys || {})[a.id]) || 0;
-  return t > 0 && (now === undefined ? NOW() : now) < t + (Number(a.pack_days) || 30) * 86400;
+
+// Giây của đơn mua gói KC ĐỦ mốc `pack_usd` GẦN NHẤT trong khung sự kiện (0 = chưa có).
+function lastPackOrder(st, a) {
+  const s = st || S.getState();
+  const w = windowOf(a, NOW());
+  const need = Math.round(packUsdOf(a) * 100);
+  const wl = s.misc && s.misc.wallet && Array.isArray(s.misc.wallet.log) ? s.misc.wallet.log : [];
+  let best = 0;
+  for (const e of wl) {
+    if (!e || String(e.kind) !== "buy" || !DIAMOND_PACK_GOODS.has(Number(e.goods_id))) continue;
+    const t = Number(e.t) || 0;
+    if (t < w.from || t > w.to) continue;
+    if (Math.round(-(Number(e.usd) || 0) * 100) < need) continue;
+    if (t > best) best = t;
+  }
+  return best;
+}
+// Đã nhận cho đơn hiện tại: lần nhận cuối KHÔNG CŨ hơn đơn đủ mốc cuối cùng ⇒ không còn gì để nhận.
+function packActive(st, a) {
+  const last = Number(((st || S.getState()).misc.packBuys || {})[a.id]) || 0;
+  if (!last) return false;
+  const o = lastPackOrder(st, a);
+  return o > 0 && last >= o;
 }
 // T225 (người dùng 14/11): CHỈ đơn mua GÓI KIM CƯƠNG LẺ mới mở mốc — goods 3001-3007 ("2.500 Kim cương"
 // … "375.000 Kim cương", ConfigData goods); THẺ (3101-3105), gói "Siêu giảm giá" 1001-1007 và admin cấp
@@ -229,14 +250,8 @@ const DIAMOND_PACK_GOODS = new Set([3001, 3002, 3003, 3004, 3005, 3006, 3007]);
 function packQualified(st, a) {
   const s = st || S.getState();
   const last = Number((s.misc.packBuys || {})[a.id]) || 0;
-  const w = windowOf(a, NOW());
-  const need = Math.round(packUsdOf(a) * 100);
-  const wl = s.misc && s.misc.wallet && Array.isArray(s.misc.wallet.log) ? s.misc.wallet.log : [];
-  return wl.some((e) => {
-    if (!e || String(e.kind) !== "buy" || !DIAMOND_PACK_GOODS.has(Number(e.goods_id))) return false;
-    const t = Number(e.t) || 0;
-    return t >= w.from && t <= w.to && t > last && Math.round(-(Number(e.usd) || 0) * 100) >= need;
-  });
+  const o = lastPackOrder(st, a);
+  return o > 0 && o > last;      // có ĐƠN MỚI sau lần nhận cuối ⇒ mốc mở lại (không phụ thuộc thời gian)
 }
 function processOf(a, p, st) {
   if (packUsdOf(a) > 0) return packQualified(st, a) ? 1 : 0;

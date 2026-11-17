@@ -295,8 +295,9 @@ function exchangeClaim(a) {
   return { process_list: ACT.processList() };
 }
 
-// T220 Single Recharge (người dùng 14/11): mốc pack_usd NHẬN MIỄN PHÍ khi có một đơn mua gói ≥ giá mốc
-// (activity_store.packQualified); nhận lại sau pack_days ngày TRƯỢT + cần đơn MỚI. Không trừ ví.
+// T220/J296 Single Recharge: mốc pack_usd NHẬN MIỄN PHÍ khi có một đơn mua gói ≥ giá mốc
+// (activity_store.packQualified). J296 (người dùng chốt 17/11): KHÔNG còn khoá `pack_days` — mua ĐƠN MỚI
+// là mốc mở lại ngay (gói KC đã bị J282 giới hạn 1 lần/ngày nên không cày được trong ngày). Không trừ ví.
 // Hàm đồng bộ ⇒ state đổi trong lệnh, index.js lưu DB như mọi lệnh khác.
 function buyPack(a) {
   const st = S.getState();
