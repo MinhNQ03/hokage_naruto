@@ -24,6 +24,10 @@ const DEFS = {
   // nào và client chưa có dòng giá, nên mặc định 0 để không tự chế luật.
   "box.myster_extra_draws": { def: 5, min: 0, max: 20, unit: "món", desc: "Rương Chiến Thuật: số món THÊM từ rương phụ MYSTER_ID 50038 mỗi lượt (ngoài 1 món rương theo thứ). 5 ⇒ 6 món (người dùng chốt 17/11).", src: "người dùng 17/11: 3.000 KC ra 6 món" },
   "gear_swap.cost_stone": { def: 0, min: 0, max: 100000000, unit: "kim cương", desc: "Phí mỗi lần hoán đổi Gem/Equip giữa 2 ninja (0 = miễn phí).", src: "J277_yêu_cầu_người_dùng" },
+  // J284 (người dùng chốt 17/11) — THẺ NGÀY (3101/3103/3104/3105): còn NHIỀU hơn N ngày thì TỪ CHỐI mua,
+  // còn ≤ N ngày thì MUA GIA HẠN được (ngày mới NỐI TIẾP: cards.grant cộng max(now,end)+ngày ⇒ không mất ngày).
+  // Đổi N là đổi cả lời từ chối của server (wallet.cardLeftMsg), dữ liệu màn Nạp và chữ "Quy tắc nạp".
+  "wallet.card_renew_days": { def: 3, min: 0, max: 3650, unit: "ngày", desc: "Thẻ ngày chỉ mua GIA HẠN được khi còn hạn ≤ N ngày; còn nhiều hơn N ngày thì từ chối, không trừ ví.", src: "J284_người_dùng_chốt_17/11" },
   // J268 — phần trăm dùng đơn vị % (0.3 = 0,3%), không phải hệ số.
   "skin.enabled": { def: 0, min: 0, max: 1, unit: "bật/tắt", desc: "Bật skin sau khi đo trên dữ liệu thật.", src: "T268_skin_design.md §0" },
   "skin.cap_pct": { def: 25, min: 0, max: 100, step: 0.1, unit: "%", desc: "Trần tổng phần trăm skin mỗi chỉ số.", src: "T268_skin_design.md §2.3" },
