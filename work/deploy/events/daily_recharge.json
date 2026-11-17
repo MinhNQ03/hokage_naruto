@@ -1,0 +1,412 @@
+{
+  "_doc": "Nạp Mỗi Ngày (kind 1840): 10 mốc $1..$800 — mốc $800 mở VĨNH VIỄN khung động 903 \"TOP NẠP\" (grant_frame, J283). Chạy: python3 -I set_recharge_tiers.py daily_recharge.json --file .../server/data/events.json. label_fmt \"${v}\" giữ NGUYÊN title sẵn có \"Nạp Mỗi Ngày;$<usd>\" (script mặc định ra \"Accumulated $..\"); content_note của từng mốc giữ nguyên mô tả quà đang hiện trong game.",
+  "kind": 1840,
+  "base_id": 184001,
+  "menu": "Nạp Mỗi Ngày",
+  "types": 1,
+  "label_fmt": "${v}",
+  "content_note": "Mỗi mốc nhận được một lần.",
+  "tiers": [
+    {
+      "usd": 1,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 1
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 1000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 1000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 180,
+          "amount": 1
+        }
+      ],
+      "content_note": "Nạp $1: Hồn Naruto ×1, KC ×1000, Vàng ×1M, Bí đỏ ×1, Kẹo ×1, Mì Nhất Lạc ×1 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 5,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 2
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 4000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 4000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 4
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 4
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 40
+        },
+        {
+          "type": 1,
+          "item_id": 180,
+          "amount": 1
+        }
+      ],
+      "content_note": "Nạp $5: Hồn Naruto ×2, KC ×4000, Vàng ×4M, Bí đỏ ×4, Kẹo ×4, Mật thư xanh ×40, Mì Nhất Lạc ×1 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 10,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 3
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 5000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 5000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 5
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 5
+        },
+        {
+          "type": 1,
+          "item_id": 180,
+          "amount": 1
+        }
+      ],
+      "content_note": "Nạp $10: Hồn Naruto ×3, KC ×5000, Vàng ×5M, Bí đỏ ×5, Kẹo ×5, Mì Nhất Lạc ×1 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 20,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 7
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 10000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 10000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 10
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 10
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 100
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 10
+        }
+      ],
+      "content_note": "Nạp $20: Hồn Naruto ×7, KC ×10000, Vàng ×10M, Bí đỏ ×10, Kẹo ×10, Mật thư xanh ×100, Xương Thú Nhỏ ×10 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 60,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 20
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 30000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 30000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 30
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 30
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 300
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 30
+        }
+      ],
+      "content_note": "Nạp $60: Hồn Naruto ×20, KC ×30000, Vàng ×30M, Bí đỏ ×30, Kẹo ×30, Mật thư xanh ×300, Xương Thú Nhỏ ×30 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 120,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 40
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 60000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 60000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 60
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 60
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 600
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 60
+        }
+      ],
+      "content_note": "Nạp $120: Hồn Naruto ×40, KC ×60000, Vàng ×60M, Bí đỏ ×60, Kẹo ×60, Mật thư xanh ×600, Xương Thú Nhỏ ×60 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 200,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 67
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 100000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 100000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 100
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 100
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 1000
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 100
+        }
+      ],
+      "content_note": "Nạp $200: Hồn Naruto ×67, KC ×100000, Vàng ×100M, Bí đỏ ×100, Kẹo ×100, Mật thư xanh ×1000, Xương Thú Nhỏ ×100 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 300,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 100
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 150000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 150000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 150
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 150
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 1500
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 150
+        }
+      ],
+      "content_note": "Nạp $300: Hồn Naruto ×100, KC ×150000, Vàng ×150M, Bí đỏ ×150, Kẹo ×150, Mật thư xanh ×1500, Xương Thú Nhỏ ×150 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 500,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 167
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 250000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 250000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 250
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 250
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 2500
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 250
+        }
+      ],
+      "content_note": "Nạp $500: Hồn Naruto ×167, KC ×250000, Vàng ×250M, Bí đỏ ×250, Kẹo ×250, Mật thư xanh ×2500, Xương Thú Nhỏ ×250 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 800,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 20020,
+          "amount": 267
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 400000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 400000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 400
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 400
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 4000
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 400
+        }
+      ],
+      "content_note": "Nạp $800: Hồn Naruto ×267, KC ×400000, Vàng ×400M, Bí đỏ ×400, Kẹo ×400, Mật thư xanh ×4000, Xương Thú Nhỏ ×400 + Khung động TOP NẠP (vĩnh viễn). Mỗi mốc nhận một lần.",
+      "grant_frame": 903
+    }
+  ]
+}

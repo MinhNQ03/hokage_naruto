@@ -110,7 +110,10 @@ var SelectFrameView = BaseLayer.extend({
     // 头像框
     addFrame: function (config, isLock) {
         var bg = new ccui.Layout();
-        var dyn = (config.id == 901 || config.id == 902);   // T189: khung động quà BXH — ô cao hơn, khung ĐẦY ĐỦ cỡ ngang khung thường
+        // T189/J283: khung động = CÓ trong LbReward.CFG (901/902/903…) — thêm khung mới chỉ cần 1 dòng CFG,
+        // không sửa file này nữa. `fit` = cạnh lớn ảnh khung, dùng khi sprite chưa có width/height.
+        var lbCfg = (typeof LbReward !== "undefined" && LbReward._cfgOf) ? LbReward._cfgOf("frame", config.id) : null;
+        var dyn = !!lbCfg;   // T189: khung động quà BXH — ô cao hơn, khung ĐẦY ĐỦ cỡ ngang khung thường
         bg.setContentSize(510, 140);
 
         var texture = "#item_" + config.icon_id + ".png";
@@ -121,7 +124,7 @@ var SelectFrameView = BaseLayer.extend({
             frame = NumUnit.initButtonUI(texture, texture, this.onSelect, this);
         frame.setPosition(170, bg.height / 2);
         frame.tag = config.id;
-        frame.setScale(dyn ? 144 / Math.max(frame.width || (config.id==901?296:227), frame.height || (config.id==901?296:227)) : 0.8);   // T216: khung động fit đúng ô 144x144 của khung thường (180×0.8)   // T187: khung động đầy đủ (248x296 / 387x196) vừa hàng 140, nhãn ở x+90
+        frame.setScale(dyn ? 144 / Math.max(frame.width || lbCfg.fit || 180, frame.height || lbCfg.fit || 180) : 0.8);   // T216: khung động fit đúng ô 144x144 của khung thường (180×0.8)   // T187: khung động đầy đủ vừa hàng 140, nhãn ở x+90
         frame._lbFull = true;                                           // ô chọn khung: luôn xem bản đầy đủ
         bg.addChild(frame);
         var nameLb = NumUnit.initLabel(frame.x + 90, frame.y, bg, Cache.languageConfig.SelectFrame, config.name, gameColor.gold, null,0,0,0);
@@ -157,7 +160,8 @@ var SelectFrameView = BaseLayer.extend({
         // J81 — giờ thật của chủ game (giờ Việt Nam): khung top 1 Đấu trường (30) chốt hạng 20:00, khung
         // top 1 Lôi Đài (40) 21:00. Chuỗi `frame_tip_*` nằm trong gói ngôn ngữ nên KHÔNG cập nhật nóng
         // được ⇒ sửa câu chữ ngay chỗ dùng bằng String.replace.
-        if(targe.tag==901||targe.tag==902){ NumUnit.prompts(LbReward.tip("frame", Number(targe.tag))); return; }   // T185
+        // T185/J283: khung động = CÓ trong LbReward.CFG (901/902/903…), không so cứng id ở đây nữa.
+        if(typeof LbReward !== "undefined" && LbReward._cfgOf && LbReward._cfgOf("frame", Number(targe.tag))){ NumUnit.prompts(LbReward.tip("frame", Number(targe.tag))); return; }
         var tip = LANSTR['frame_tip_'+targe.tag];
         if(targe.tag==30)
             tip = String(tip).replace("21 giờ", "20 giờ").replace("21:00", "20:00");

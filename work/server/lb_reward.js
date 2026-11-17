@@ -141,7 +141,9 @@ async function due(st, nowSecArg) {
   const row = await readRow(sid);
   const w = wantOf(row, pid);
   const cur = (st.misc && st.misc.lbReward) || {};
-  if (!!cur.nap !== w.nap || !!cur.pow !== w.pow || (!w.nap && !w.pow && Number(st.attr.icon) && (Math.floor(st.attr.icon / 100000) >= 901 && Math.floor(st.attr.icon / 100000) <= 902))) {
+  // J283: khung động mở VĨNH VIỄN (`grant_frame` ⇒ misc.framesOwned) KHÔNG bị gỡ khi mất hạng BXH.
+  const iconFrame = Math.floor(Number(st.attr.icon) / 100000);
+  if (!!cur.nap !== w.nap || !!cur.pow !== w.pow || (!w.nap && !w.pow && iconFrame >= 901 && iconFrame <= 999 && !permOwns(st, iconFrame))) {
     applyHold(st, w);
     if (w.nap && !cur.nap) await mailGain(pid, "nap", row.idx, INTRO.nap);
     if (w.pow && !cur.pow) await mailGain(pid, "pow", row.idx, INTRO.pow);
@@ -151,12 +153,19 @@ async function due(st, nowSecArg) {
 }
 
 // Quyền dùng (handler ChangeFrame/ChangeIcon): đọc misc của nhân vật hiện tại.
+// J283: khung động mở VĨNH VIỄN bằng quà sự kiện (`grant_frame` ⇒ misc.framesOwned) — không phải quà
+// BXH tuần nên không nằm trong misc.lbReward.
+function permOwns(st, id) {
+  const f = (st && st.misc && st.misc.framesOwned) || [];
+  return Array.isArray(f) && f.indexOf(Number(id)) >= 0;
+}
 function owns(st, id) {
   const m = (st && st.misc && st.misc.lbReward) || {};
-  if (id === FRAME_NAP) return !!m.nap;
+  if (id === FRAME_NAP) return !!m.nap || permOwns(st, id);
   if (id === FRAME_SRV || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI) return !!m.pow;
-  return false;
+  return permOwns(st, id);
 }
-const isLbId = (id) => id === FRAME_NAP || id === FRAME_SRV || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI;
+// Khung động dùng dải 901..999 (client LbReward.CFG: 901/902/903...), avatar động 9001+.
+const isLbId = (id) => (id >= 901 && id <= 999) || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI;
 
 module.exports = { due, owns, isLbId, applyHold, periodIdx, settleServer, FRAME_NAP, FRAME_SRV, HEAD_NARUTO, HEAD_SASUKE, HEAD_ITACHI };

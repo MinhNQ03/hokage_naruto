@@ -338,6 +338,13 @@ function validate(doc) {
       if (e.pack_days !== undefined && (!isInt(e.pack_days) || Number(e.pack_days) < 1)) errors.push(at + "pack_days phải là số nguyên >= 1");
     }
     if (e.why !== undefined && String(e.why).length > 500) errors.push(at + "why quá dài (tối đa 500 ký tự)");
+    if (e.grant_frame !== undefined) {
+      // J283: dòng quà có `grant_frame` = MỞ VĨNH VIỄN khung động <id> khi nhận (misc.frames_owned).
+      // KHÔNG phải một loại quà: quà hiện trên UI vẫn là `rewards`; đây chỉ là hiệu ứng mở khoá.
+      if (!isInt(e.grant_frame) || Number(e.grant_frame) < 901 || Number(e.grant_frame) > 999) {
+        errors.push(at + "grant_frame phải là id khung động 901..999 (đang có \"" + e.grant_frame + "\")");
+      }
+    }
   });
 
   for (const c of [1, 2, 3, 4]) {
