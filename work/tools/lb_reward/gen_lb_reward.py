@@ -14,6 +14,14 @@ def gif_frames(name):
         im.seek(i); out.append(im.convert('RGBA'))
     return out
 
+# J283: ảnh nguồn mới nằm trong thư mục của chính việc đó, không trộn vào ref của T185.
+REF283 = os.path.join(HERE, '..', 'reports', 'T283', 'ref')
+def gif_frames283(name):
+    im = Image.open(os.path.join(REF283, name)); out = []
+    for i in range(im.n_frames):
+        im.seek(i); out.append(im.convert('RGBA'))
+    return out
+
 def pack(tiles, cols, sheet_name):
     w = max(t[1].width for t in tiles); h = max(t[1].height for t in tiles); pad = 2
     rows = (len(tiles) + cols - 1) // cols
@@ -143,6 +151,28 @@ for i, (t, cx, cy) in enumerate(rings):
     srv_tiles.append(('lbf_srv_%02d.png' % i, cv))
 HOLES['f902'] = [min(hole_wh(t, 120)[0] for _, t in srv_tiles), min(hole_wh(t, 120)[1] for _, t in srv_tiles), cw, ch]
 srv_tiles += [('lbm_srv_%02d.png' % i, mini(t, 120)) for i, (_, t) in enumerate(list(srv_tiles))]
+
+# J283 — khung động 903 "TOP NẠP" (quà mốc $800 của sự kiện Nạp Mỗi Ngày): 9 khung 160 ms, nền trong suốt.
+# Lỗ CĂN GIỮA như 901 ⇒ LbReward.CFG KHÔNG cần `off`. Cùng cách làm 901 (cắt bbox hợp, thu cho cạnh NHỎ của
+# lỗ = avatar + lề, đệm cho tâm lỗ == tâm ô) và đóng gói CHUNG lb_srv để resource.js không phải sửa gì.
+n800 = gif_frames283('frame_top_nap_800.gif')
+nb = None
+for f in n800:
+    b = f.split()[3].getbbox(); nb = b if nb is None else (min(nb[0], b[0]), min(nb[1], b[1]), max(nb[2], b[2]), max(nb[3], b[3]))
+n800 = [f.crop(nb) for f in n800]
+h80 = hole_wh(n800[0])
+n8s = max((AV + MARGIN) / float(h80[0]), (AV + MARGIN) / float(h80[1]))
+for _ in range(4):   # đo lại SAU khi thu: làm mượt viền đổi cỡ lỗ vài px
+    t8 = [f.resize((int(round(f.width * n8s)), int(round(f.height * n8s))), Image.LANCZOS) for f in n800]
+    m8 = min(min(hole_wh(t)) for t in t8)
+    if m8 >= AV + MARGIN: break
+    n8s *= (AV + MARGIN + 1) / float(m8)
+hx8, hy8 = hole_center(t8[0])
+n8t = [center_hole(f, hx8, hy8) for f in t8]
+HOLES['f903'] = [min(hole_wh(t)[0] for t in n8t), min(hole_wh(t)[1] for t in n8t),
+                 max(t.width for t in n8t), max(t.height for t in n8t)]
+srv_tiles += [('lbf_n800_%02d.png' % i, t) for i, t in enumerate(n8t)]
+srv_tiles += [('lbm_n800_%02d.png' % i, mini(t, 20)) for i, t in enumerate(n8t)]
 pack(srv_tiles, 3, 'lb_srv')
 
 def fit120(t):
@@ -183,4 +213,4 @@ for y in range(256):
         a = max(0, min(255, int((m - 110) * 255 / 145 * min(1.0, sat * 2.5))))
         out.putpixel((x, y), (r, gg, b, a))
 out.save(os.path.join(OUT, 'lb_glow.png'), optimize=True)
-print('ok', nap[0].size, (cw, ch)); print('HOLES', HOLES)
+print('ok', nap[0].size, (cw, ch), n8t[0].size); print('HOLES', HOLES)

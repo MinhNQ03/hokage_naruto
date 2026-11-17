@@ -4,7 +4,7 @@
   python3 -I set_recharge_tiers.py <spec.json> [--file /opt/ninja/work/server/data/events.json] [--dry-run]
 
 spec.json (xem 3days_recharge.json): kind, base_id (id mốc 1; mốc i = base_id + i - 1), menu (chữ menu ngoài),
-tiers: [{usd, rewards:[{type?, item_id?, amount}]}] — type theo events_schema.REWARD_TYPES (1 vật phẩm mặc định, 3 vàng, 4 kim cương, 5 thể lực không cần item_id), tuỳ chọn content_note. Các trường khác của sự kiện (cycle, from, to,
+tiers: [{usd, rewards:[{type?, item_id?, amount}], content_note?, grant_frame?}] — type theo events_schema.REWARD_TYPES (1 vật phẩm mặc định, 3 vàng, 4 kim cương, 5 thể lực không cần item_id), tuỳ chọn content_note; J283: mỗi MỐC được tự khai content_note (ghi chú dưới nhãn, vd "+ Khung động TOP NẠP (vĩnh viễn)") + grant_frame (id khung động 901..999 mở VĨNH VIỄN khi nhận mốc). Các trường khác của sự kiện (cycle, from, to,
 sort) lấy từ dòng sẵn có cùng kind (khung tạm admin đã tạo); không có dòng nào ⇒ dừng, không tự bịa thời gian.
 Luật (người dùng chốt 2026-11-10): mỗi mốc = 1 dòng, title "<menu>;Accumulated $<usd>", conditions "<usd>" (12/11: trước là "1,<usd>" ⇒ client hiện "400/1"; server activity_store.eventsForClient tự chuẩn hoá dữ liệu cũ)
 (tiến độ = tổng $ nguyên đã nạp trong [from,to], job J134), quà type 1 (vật phẩm). Ghi file mới bằng rename nguyên tử
@@ -53,9 +53,14 @@ for i, t in enumerate(spec["tiers"], 1):
     if "id" not in t:
         next_id += 1
     extra = dict(t.get("extra") or {})
+    # J283: mỗi mốc được tự khai hiệu ứng mở khoá riêng (khung động vĩnh viễn) + ghi chú nội dung riêng;
+    # `grant_frame` KHÔNG phải một loại quà (rewards vẫn chỉ là vật phẩm) — xem events_schema.validate.
+    if "grant_frame" in t:
+        extra["grant_frame"] = int(t["grant_frame"])
+    content_note = t.get("content_note", spec.get("content_note", "Mỗi mốc nhận được một lần."))
     rows.append(dict(keep, id=row_id, types=types, conditions=t.get("cond") or cond_fmt.format(v=v),
                      title="%s;%s" % (spec["menu"], label),
-                     content="%s<>%s" % (label, spec.get("content_note", "Mỗi mốc nhận được một lần.")),
+                     content="%s<>%s" % (label, content_note),
                      rewards=rw, **extra, why="set_recharge_tiers.py %s" % os.path.basename(args[0])))
 rest = [e for e in events if not match(e)]
 clash = {int(e["id"]) for e in rest} & {r["id"] for r in rows}
@@ -74,7 +79,8 @@ else:
     print("kind %d: thay %d dòng cũ bằng %d mốc (id %d..%d), giữ cycle/from/to của dòng %d" %
           (kind, len(same), len(rows), base, base + len(rows) - 1, tpl["id"]))
 for r in rows:
-    print("  %s  %s" % (r["conditions"], ", ".join(({3: "vàng", 4: "kim cương", 5: "thể lực"}.get(x["type"]) or str(x["item_id"])) + "×%d" % x["amount"] for x in r["rewards"])))
+    print("  %s  %s%s" % (r["conditions"], ", ".join(({3: "vàng", 4: "kim cương", 5: "thể lực"}.get(x["type"]) or str(x["item_id"])) + "×%d" % x["amount"] for x in r["rewards"]),
+                          "  [grant_frame %d]" % r["grant_frame"] if r.get("grant_frame") else ""))
 if opt.get("--dry-run"):
     sys.exit(0)
 # 12/11 (VPS 244 sự kiện > trần 200): game TỪ CHỐI cả file sai luật mà script vẫn báo "ĐÃ GHI". Kiểm bằng

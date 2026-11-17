@@ -20,8 +20,12 @@
 // còn là đường nhanh trên web. Mọi lời gọi method trên sprite đều qua _valid/_alive + try/catch từng sprite.
 var LbReward = {
     CFG: {
-        f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [97, 115], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung"},
-        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 4, dt: 0.14, alias: "item_902.png", hole: [114, 103], off: [6.5, -4.5], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung"},
+        f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [97, 115], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung", fit: 296},
+        f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 4, dt: 0.14, alias: "item_902.png", hole: [114, 103], off: [6.5, -4.5], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung", fit: 227},
+        // J283: quà mốc $800 "Nạp Mỗi Ngày" — MỞ VĨNH VIỄN (server misc.framesOwned), lỗ CĂN GIỮA nên không có `off`.
+        // `fit` = cạnh lớn của ảnh khung (ô Đổi khung dùng khi sprite chưa kịp có kích thước).
+        f903: {kind: "frame", id: 903, prefix: "lbf_n800_", n: 9, dt: 0.16, alias: "item_903.png", hole: [189, 103], mini: "lbm_n800_", name: "TOP NẠP", board: "Nạp", what: "khung", fit: 366,
+            tip: "Nạp đủ $800 trong sự kiện Nạp Mỗi Ngày để mở VĨNH VIỄN khung này."},
         h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
         h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
         h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
@@ -486,6 +490,8 @@ var LbReward = {
     tip: function (kind, id) {
         var c = LbReward._cfgOf(kind, id);
         if (!c) return "";
+        // J283: khung mở bằng MỐC NẠP (vĩnh viễn) — chữ riêng, không dùng câu "giữ tới lần chốt sau" của quà BXH.
+        if (c.tip) return c.tip;
         return RuleText.fmt("Top 1 BXH " + c.board + " ở mỗi lần chốt {lb_cycle_text}\ngiữ " + c.what + " này tới lần chốt sau.");
     }
 };
@@ -1236,7 +1242,7 @@ var Player = cc.Class.extend({
         if(!id)
             id = this.icon;
         var frameId=Math.floor(id/100000);
-        if(frameId===901||frameId===902){ if(!LbReward.ensure("frame",frameId)) frameId=0; }   // T185: khung động; bảng ảnh chưa có ⇒ khung mặc định
+        if(LbReward._cfgOf("frame",frameId)){ if(!LbReward.ensure("frame",frameId)) frameId=0; }   // T185/J283: khung động (LbReward.CFG, thêm khung mới = 1 dòng CFG); bảng ảnh chưa có ⇒ khung mặc định
         if(frameId>=801&&frameId<=811){
             var name='item_'+frameId+'.png';
             if(!cc.spriteFrameCache.getSpriteFrame(name))cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame('res/avatar_frames/'+frameId+'.png',cc.rect(0,0,180,180)),name);

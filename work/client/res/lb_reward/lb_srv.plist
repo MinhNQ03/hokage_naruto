@@ -4,6 +4,141 @@
 <dict>
 	<key>frames</key>
 	<dict>
+		<key>lbf_n800_00.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{738,516},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_01.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{2,773},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_02.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{370,773},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_03.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{738,773},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_04.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{2,1030},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_05.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{370,1030},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_06.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{738,1030},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_07.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{2,1287},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_n800_08.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{366,255}</string>
+			<key>spriteSourceSize</key>
+			<string>{366,255}</string>
+			<key>textureRect</key>
+			<string>{{370,1287},{366,255}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
 		<key>lbf_srv_00.png</key>
 		<dict>
 			<key>aliases</key>
@@ -30,7 +165,7 @@
 			<key>spriteSourceSize</key>
 			<string>{227,170}</string>
 			<key>textureRect</key>
-			<string>{{231,2},{227,170}}</string>
+			<string>{{370,2},{227,170}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -45,7 +180,7 @@
 			<key>spriteSourceSize</key>
 			<string>{227,170}</string>
 			<key>textureRect</key>
-			<string>{{460,2},{227,170}}</string>
+			<string>{{738,2},{227,170}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -60,7 +195,142 @@
 			<key>spriteSourceSize</key>
 			<string>{227,170}</string>
 			<key>textureRect</key>
-			<string>{{2,174},{227,170}}</string>
+			<string>{{2,259},{227,170}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_00.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,109}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,109}</string>
+			<key>textureRect</key>
+			<string>{{738,1287},{105,109}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_01.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,110}</string>
+			<key>textureRect</key>
+			<string>{{2,1544},{105,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_02.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,110}</string>
+			<key>textureRect</key>
+			<string>{{370,1544},{105,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_03.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,109}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,109}</string>
+			<key>textureRect</key>
+			<string>{{738,1544},{105,109}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_04.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,110}</string>
+			<key>textureRect</key>
+			<string>{{2,1801},{105,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_05.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,110}</string>
+			<key>textureRect</key>
+			<string>{{370,1801},{105,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_06.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,110}</string>
+			<key>textureRect</key>
+			<string>{{738,1801},{105,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_07.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,110}</string>
+			<key>textureRect</key>
+			<string>{{2,2058},{105,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_n800_08.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{105,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{105,110}</string>
+			<key>textureRect</key>
+			<string>{{370,2058},{105,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -75,7 +345,7 @@
 			<key>spriteSourceSize</key>
 			<string>{108,110}</string>
 			<key>textureRect</key>
-			<string>{{231,174},{108,110}}</string>
+			<string>{{370,259},{108,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -90,7 +360,7 @@
 			<key>spriteSourceSize</key>
 			<string>{109,109}</string>
 			<key>textureRect</key>
-			<string>{{460,174},{109,109}}</string>
+			<string>{{738,259},{109,109}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -105,7 +375,7 @@
 			<key>spriteSourceSize</key>
 			<string>{109,110}</string>
 			<key>textureRect</key>
-			<string>{{2,346},{109,110}}</string>
+			<string>{{2,516},{109,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -120,7 +390,7 @@
 			<key>spriteSourceSize</key>
 			<string>{109,109}</string>
 			<key>textureRect</key>
-			<string>{{231,346},{109,109}}</string>
+			<string>{{370,516},{109,109}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -136,7 +406,7 @@
 		<key>realTextureFileName</key>
 		<string>lb_srv.png</string>
 		<key>size</key>
-		<string>{689,518}</string>
+		<string>{1106,2315}</string>
 		<key>textureFileName</key>
 		<string>lb_srv.png</string>
 	</dict>

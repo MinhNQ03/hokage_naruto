@@ -1,401 +1,412 @@
 {
- "_doc": "Nạp Mỗi Ngày (người dùng chốt 17/11): hồn Naruto 20020 → Chìa khóa vàng 10430 (1/2/3/6/15/25/35/45/60/80, cộng dồn 272 thay 674 hồn); món khác giữ nguyên; mốc $800 thêm khung động 903 (J283).",
- "kind": 1840,
- "base_id": 184001,
- "menu": "Nạp Mỗi Ngày",
- "content_note": "Nạp tích luỹ trong ngày. Mỗi mốc nhận được một lần.",
- "tiers": [
-  {
-   "usd": 1,
-   "rewards": [
+  "_doc": "Nạp Mỗi Ngày (người dùng chốt 17/11): hồn Naruto 20020 → Chìa khóa vàng 10430 (1/2/3/6/15/25/35/45/60/80, cộng dồn 272 thay 674 hồn); món khác giữ nguyên; mốc $800 mở VĨNH VIỄN khung động 903 \"TOP NẠP\" (grant_frame, J283). label_fmt \"${v}\" giữ title \"Nạp Mỗi Ngày;$<usd>\". Chạy: python3 -I set_recharge_tiers.py daily_recharge.json --dry-run trước.",
+  "kind": 1840,
+  "base_id": 184001,
+  "menu": "Nạp Mỗi Ngày",
+  "types": 1,
+  "label_fmt": "${v}",
+  "content_note": "Mỗi mốc nhận được một lần.",
+  "tiers": [
     {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 1
+      "usd": 1,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 1
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 1000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 1000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 180,
+          "amount": 1
+        }
+      ],
+      "content_note": "Nạp $1: Chìa khóa vàng ×1, KC ×1000, Vàng ×1M, Bí đỏ ×1, Kẹo ×1, Mì Nhất Lạc ×1 Mỗi mốc nhận một lần."
     },
     {
-     "type": 4,
-     "item_id": 0,
-     "amount": 1000
+      "usd": 5,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 2
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 4000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 4000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 4
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 4
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 40
+        },
+        {
+          "type": 1,
+          "item_id": 180,
+          "amount": 1
+        }
+      ],
+      "content_note": "Nạp $5: Chìa khóa vàng ×2, KC ×4000, Vàng ×4M, Bí đỏ ×4, Kẹo ×4, Mật thư xanh ×40, Mì Nhất Lạc ×1 Mỗi mốc nhận một lần."
     },
     {
-     "type": 3,
-     "item_id": 0,
-     "amount": 1000000
+      "usd": 10,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 3
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 5000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 5000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 5
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 5
+        },
+        {
+          "type": 1,
+          "item_id": 180,
+          "amount": 1
+        }
+      ],
+      "content_note": "Nạp $10: Chìa khóa vàng ×3, KC ×5000, Vàng ×5M, Bí đỏ ×5, Kẹo ×5, Mì Nhất Lạc ×1 Mỗi mốc nhận một lần."
     },
     {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 1
+      "usd": 20,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 6
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 10000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 10000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 10
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 10
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 100
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 10
+        }
+      ],
+      "content_note": "Nạp $20: Chìa khóa vàng ×6, KC ×10000, Vàng ×10M, Bí đỏ ×10, Kẹo ×10, Mật thư xanh ×100, Xương Thú Nhỏ ×10 Mỗi mốc nhận một lần."
     },
     {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 1
+      "usd": 60,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 15
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 30000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 30000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 30
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 30
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 300
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 30
+        }
+      ],
+      "content_note": "Nạp $60: Chìa khóa vàng ×15, KC ×30000, Vàng ×30M, Bí đỏ ×30, Kẹo ×30, Mật thư xanh ×300, Xương Thú Nhỏ ×30 Mỗi mốc nhận một lần."
     },
     {
-     "type": 1,
-     "item_id": 180,
-     "amount": 1
+      "usd": 120,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 25
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 60000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 60000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 60
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 60
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 600
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 60
+        }
+      ],
+      "content_note": "Nạp $120: Chìa khóa vàng ×25, KC ×60000, Vàng ×60M, Bí đỏ ×60, Kẹo ×60, Mật thư xanh ×600, Xương Thú Nhỏ ×60 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 200,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 35
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 100000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 100000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 100
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 100
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 1000
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 100
+        }
+      ],
+      "content_note": "Nạp $200: Chìa khóa vàng ×35, KC ×100000, Vàng ×100M, Bí đỏ ×100, Kẹo ×100, Mật thư xanh ×1000, Xương Thú Nhỏ ×100 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 300,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 45
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 150000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 150000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 150
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 150
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 1500
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 150
+        }
+      ],
+      "content_note": "Nạp $300: Chìa khóa vàng ×45, KC ×150000, Vàng ×150M, Bí đỏ ×150, Kẹo ×150, Mật thư xanh ×1500, Xương Thú Nhỏ ×150 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 500,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 60
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 250000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 250000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 250
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 250
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 2500
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 250
+        }
+      ],
+      "content_note": "Nạp $500: Chìa khóa vàng ×60, KC ×250000, Vàng ×250M, Bí đỏ ×250, Kẹo ×250, Mật thư xanh ×2500, Xương Thú Nhỏ ×250 Mỗi mốc nhận một lần."
+    },
+    {
+      "usd": 800,
+      "rewards": [
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 80
+        },
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 400000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 400000000
+        },
+        {
+          "type": 1,
+          "item_id": 10140,
+          "amount": 400
+        },
+        {
+          "type": 1,
+          "item_id": 10210,
+          "amount": 400
+        },
+        {
+          "type": 1,
+          "item_id": 10460,
+          "amount": 4000
+        },
+        {
+          "type": 1,
+          "item_id": 60010,
+          "amount": 400
+        }
+      ],
+      "content_note": "Nạp $800: Chìa khóa vàng ×80, KC ×400000, Vàng ×400M, Bí đỏ ×400, Kẹo ×400, Mật thư xanh ×4000, Xương Thú Nhỏ ×400 + Khung động TOP NẠP (vĩnh viễn). Mỗi mốc nhận một lần.",
+      "grant_frame": 903
     }
-   ]
-  },
-  {
-   "usd": 5,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 2
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 4000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 4000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 4
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 4
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 40
-    },
-    {
-     "type": 1,
-     "item_id": 180,
-     "amount": 1
-    }
-   ]
-  },
-  {
-   "usd": 10,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 3
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 5000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 5000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 5
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 5
-    },
-    {
-     "type": 1,
-     "item_id": 180,
-     "amount": 1
-    }
-   ]
-  },
-  {
-   "usd": 20,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 6
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 10000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 10000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 10
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 10
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 100
-    },
-    {
-     "type": 1,
-     "item_id": 60010,
-     "amount": 10
-    }
-   ]
-  },
-  {
-   "usd": 60,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 15
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 30000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 30000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 30
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 30
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 300
-    },
-    {
-     "type": 1,
-     "item_id": 60010,
-     "amount": 30
-    }
-   ]
-  },
-  {
-   "usd": 120,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 25
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 60000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 60000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 60
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 60
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 600
-    },
-    {
-     "type": 1,
-     "item_id": 60010,
-     "amount": 60
-    }
-   ]
-  },
-  {
-   "usd": 200,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 35
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 100000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 100000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 100
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 100
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 1000
-    },
-    {
-     "type": 1,
-     "item_id": 60010,
-     "amount": 100
-    }
-   ]
-  },
-  {
-   "usd": 300,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 45
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 150000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 150000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 150
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 150
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 1500
-    },
-    {
-     "type": 1,
-     "item_id": 60010,
-     "amount": 150
-    }
-   ]
-  },
-  {
-   "usd": 500,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 60
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 250000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 250000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 250
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 250
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 2500
-    },
-    {
-     "type": 1,
-     "item_id": 60010,
-     "amount": 250
-    }
-   ]
-  },
-  {
-   "usd": 800,
-   "rewards": [
-    {
-     "type": 1,
-     "item_id": 10430,
-     "amount": 80
-    },
-    {
-     "type": 4,
-     "item_id": 0,
-     "amount": 400000
-    },
-    {
-     "type": 3,
-     "item_id": 0,
-     "amount": 400000000
-    },
-    {
-     "type": 1,
-     "item_id": 10140,
-     "amount": 400
-    },
-    {
-     "type": 1,
-     "item_id": 10210,
-     "amount": 400
-    },
-    {
-     "type": 1,
-     "item_id": 10460,
-     "amount": 4000
-    },
-    {
-     "type": 1,
-     "item_id": 60010,
-     "amount": 400
-    }
-   ],
-   "grant_frame": 903,
-   "content_note": "Mốc $800: thêm Khung động TOP NẠP (vĩnh viễn, 0 chỉ số)."
-  }
- ]
+  ]
 }

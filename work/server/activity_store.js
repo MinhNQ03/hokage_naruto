@@ -84,6 +84,9 @@ function build(doc) {
       is_global: 0, title: ev.title, content: ev.content || "", conditions: String(ev.conditions || "0"),
       items: itemsString(ev.rewards), rewards: ev.rewards || [], cycle: ev.cycle || "forever", why: ev.why || "",
       pack_usd: Number(ev.pack_usd) || 0, pack_days: Number(ev.pack_days) || 0, // T218 gói mua bằng ví
+      // J283: mốc có `grant_frame` (vd $800 "Nạp Mỗi Ngày" ⇒ khung động 903) — zz_events.ReceivedEventAward
+      // đọc trường này để mở VĨNH VIỄN khung. build() chỉ chép trường có tên ở đây ⇒ thiếu dòng này là quà KHÔNG cấp.
+      grant_frame: Number(ev.grant_frame) || 0,
       card,
     });
   }

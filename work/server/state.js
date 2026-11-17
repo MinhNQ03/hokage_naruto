@@ -515,7 +515,17 @@ function frameIdsOf(st) {
 function syncFrameIds(st) {
   // T185: quà BXH tuần (server/lb_reward.js) — dẫn xuất từ misc.lbReward, gửi qua attr để client biết khung/avatar động nào đã mở.
   const lbm = (st.misc && st.misc.lbReward) || {};
-  const lbOwned = { frames: (lbm.nap ? [901] : []).concat(lbm.pow ? [902] : []), heads: lbm.pow ? [9001, 9002, 9003] : [] };
+  const frames = (lbm.nap ? [901] : []).concat(lbm.pow ? [902] : []);
+  // J283: khung động mở VĨNH VIỄN bằng quà sự kiện (dòng có `grant_frame`, zz_events.ReceivedEventAward
+  // ghi vào misc.frames_owned). Hồ sơ cũ chưa có khoá đó ⇒ bỏ qua, không tạo khoá rỗng trong DB.
+  const perm = (st.misc && st.misc.framesOwned) || [];
+  if (Array.isArray(perm)) {
+    for (const raw of perm) {
+      const id = Number(raw);
+      if (id > 0 && frames.indexOf(id) < 0) frames.push(id);
+    }
+  }
+  const lbOwned = { frames, heads: lbm.pow ? [9001, 9002, 9003] : [] };
   const lbSame = JSON.stringify(st.attr.lb_owned) === JSON.stringify(lbOwned);
   if (!lbSame) st.attr.lb_owned = lbOwned;
   const next = frameIdsOf(st);

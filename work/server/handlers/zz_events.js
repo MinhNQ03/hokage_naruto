@@ -382,6 +382,17 @@ module.exports = {
     if (process < target) return E.activityNotMet(process, target);
     ACT.received()[id] = 1;
     grant(parseItems(a.items));
+    // J283: dòng quà có `grant_frame` (vd mốc $800 "Nạp Mỗi Ngày" ⇒ khung động 903) = MỞ VĨNH VIỄN
+    // khung đó, không phải quà vật phẩm. Ghi danh sách id vào misc.framesOwned (KHÔNG trùng) rồi để
+    // state.syncFrameIds hợp vào attr.lb_owned.frames cho client; nhận lại các ngày sau chỉ là no-op.
+    const gf = Number(a.grant_frame) || 0;
+    if (gf > 0) {
+      const own = S.miscGet("framesOwned", () => []);
+      if (own.indexOf(gf) < 0) {
+        own.push(gf);
+        S.syncFrameIds(S.getState());
+      }
+    }
     return { process_list: ACT.processList() };
   },
 
