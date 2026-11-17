@@ -1,0 +1,13 @@
+J287 — Màn SỬA SỰ KIỆN của admin chọn được khung/avatar động làm quà (thành trường grant_frame/grant_head, không phải reward vật phẩm). Clone j287, nhánh task/J287-event-dyn-reward (từ master). Không báo cáo dài: 1 dòng STATUS_LOG.md.
+NGƯỜI DÙNG 17/11 (ảnh lỗi): ở admin sự kiện, thêm phần thưởng "Vật phẩm · Khung động TOP NẠP #903" cho dòng 184010 ⇒ lưu báo "Lịch sự kiện không hợp lệ: sự kiện #409 (id 184010): phần thưởng #8: id 903 không có trong ConfigData.item". Người dùng muốn gắn khung/avatar động vào quà sự kiện ngay từ admin.
+HIỆN TRẠNG (codebase-memory, không grep code): dòng sự kiện có trường `grant_frame` (J283: events_schema.js validate, activity_store.build chép, zz_events.ReceivedEventAward ghi misc.framesOwned). J286: bảng id động work/server/lb_ids.js, state.ownDynamic (khung→framesOwned, avatar→headsOwned), admin/lib/rewards.js CHẶN id động trong rewards (đúng — client không vẽ được ô quà id đó).
+LÀM:
+ · Khi admin LƯU sự kiện mà rewards có id động (lb_ids.cfg(id)): TÁCH ra khỏi rewards, chuyển thành `grant_frame` (khung) / `grant_head` (avatar, trường MỚI cùng kiểu) trên dòng đó; nhiều id cùng loại ⇒ mảng hoặc báo lỗi rõ (chọn một, ghi rõ). Không còn lỗi "không có trong ConfigData.item" cho id động ở màn sự kiện; thư/giftcode/BP vẫn chặn như J286.
+ · Mở lại sự kiện trong admin ⇒ hiện lại khung/avatar đó trong danh sách quà (đọc từ grant_frame/grant_head), sửa/xoá được.
+ · grant_head: events_schema validate + activity_store chép + ReceivedEventAward gọi state.ownDynamic như grant_frame (tái dùng, không chép logic).
+ · content của dòng (chữ người chơi thấy) tự thêm "+ Khung động <tên> (vĩnh viễn)" / "+ Avatar động <tên> (vĩnh viễn)" nếu chưa có, tên từ lb_ids.
+ · set_recharge_tiers.py giữ tương thích (grant_frame vẫn chạy).
+TÁI HIỆN: test mới work/tools/tests/t287_event_dyn_reward.js — gọi đúng API lưu sự kiện của admin với rewards chứa {item 903} ⇒ hiện lỗi (đỏ); sau sửa: lưu OK, dòng có grant_frame 903, rewards không còn 903, content có chữ khung; {item 9004} ⇒ grant_head; nhận thưởng dòng đó ⇒ lb_owned có 903/9004, túi không có; dòng cũ không có trường mới không đổi; thư có 903 vẫn bị chặn.
+CLICK KIỂM 1 lần (fast): admin mở sự kiện Nạp Mỗi Ngày mốc $800, thêm quà "Khung động TOP NẠP #903", lưu không lỗi, mở lại vẫn thấy; 2 ảnh vào work/tools/reports/T287/shots/.
+FILE ĐƯỢC SỬA: work/admin/**, events_schema.js, activity_store.js, handlers/zz_events.js, lb_ids.js, test. CẤM: client, wallet.js, cards.js, data/events.json.
+KIỂM: t287 PASS; t283/t286/t30_events không đỏ mới (t30 đỏ sẵn 2 mục chu kỳ — ghi rõ nếu đổi). Commit NGAY khi test xanh, rồi click, DỪNG. Môi trường: MOCK_PORT=53931, PGDATABASE=ninja_test, schema j287, click slot 11.
