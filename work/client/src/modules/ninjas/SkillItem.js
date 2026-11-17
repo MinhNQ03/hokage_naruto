@@ -65,33 +65,13 @@ var SkillItem = cc.Layer.extend({
                 var rect = cc.rect(-self.skill_bg.width / 2, -self.skill_bg.height / 2, self.skill_bg.width, self.skill_bg.height);
 
                 if (cc.rectContainsPoint(rect, locationInNode)) {
-                    // 随文字大小而变
-                    var intro = NumUnit.initLabel(20, 0, null, 20, self._skill.config.intro, cc.color.WHITE, null, 260, 0, 0, 1);
-                    var hei = intro.getContentSize().height;
-                    var intro2 = NumUnit.initLabel(20, 0, null, 20, self._skill.getSkillIntro(), gameColor.gold, null, 260, 0, 0, 1);
-                    var hei2 = intro2.getContentSize().height;
-
-                    var target = cc.director.getRunningScene();
-                    self.popup = NumUnit.initScale9Sprite(0,0, 300, hei + hei2 + 40, target, 2,0,0,1);
-                    var pY = self.skill_bg.height;
-                    if ((self._skill.config.quality == 4 || self._skill.config.quality == 5) && self.skill_bg.height - hei - hei2 < 0) {
-                        pY = hei + hei2 + 20;  // 最后一个技能 防止说明过长超出边框
-                    }
-
-                    var pos = ccui.Widget.prototype.getWorldPosition.call(self.skill_bg);
-                    self.popup.setPosition(pos.x + self.skill_bg.width/2 + 5, pos.y + pY/2);
-                    intro.y = self.popup.height - 20;
-                    intro2.y = self.popup.height - hei - 20;
-                    self.popup.addChild(intro);
-                    self.popup.addChild(intro2);
-
-                    return true;
+                    return self.showTips();
                 }
                 return false;
             },
 
             onTouchEnded: function () {
-                if (self.popup)
+                if (self.popup && !self._popupSticky)
                     self.popup.removeFromParent();
             }
         });
@@ -129,6 +109,86 @@ var SkillItem = cc.Layer.extend({
             else
                 self._hero = self._hero.getUnzipObj();
         }, Delgate.delgate_SkillItem);  // 不可改为 this ｜ 与上个 EventConst.updateHero 冲突
+    },
+
+
+    // J279i — popup mô tả kỹ năng: tự co font + rộng hơn, CUỘN khi chữ quá dài (trước bị khuất màn hình).
+    showTips: function () {
+        var self = this;
+        var win = cc.winSize;
+        var maxW = Math.min(430, win.width - 60);
+        var labelW = maxW - 40;
+        var maxH = win.height - 120;
+        var mk = function (fz) {
+            var a = NumUnit.initLabel(20, 0, null, fz, self._skill.config.intro, cc.color.WHITE, null, labelW, 0, 0, 1);
+            var b = NumUnit.initLabel(20, 0, null, fz, self._skill.getSkillIntro(), gameColor.gold, null, labelW, 0, 0, 1);
+            var ha = a.getContentSize().height, hb = b.getContentSize().height;
+            return { a: a, b: b, ha: ha, hb: hb, h: ha + hb + 24 };
+        };
+        var fz = 20, m = mk(fz);
+        while (m.h > maxH && fz > 13) {
+            if (m.a.getParent()) m.a.removeFromParent();
+            if (m.b.getParent()) m.b.removeFromParent();
+            fz -= 1;
+            m = mk(fz);
+        }
+        var target = cc.director.getRunningScene();
+        var pos = ccui.Widget.prototype.getWorldPosition.call(self.skill_bg);
+        var px = pos.x + self.skill_bg.width / 2 + 5;
+        var py = pos.y + self.skill_bg.height / 2;
+        if (self.popup) { self.popup.removeFromParent(); self.popup = null; }
+        self._popupSticky = false;
+        var W = maxW, H = Math.min(m.h + 24, maxH);
+        self.popup = NumUnit.initScale9Sprite(0, 0, W, H, target, 2, 0, 0.5, 0.5);
+        // Nền ĐỤC: aboard_black là nền mờ, chữ dài nhìn xuyên qua không đọc được.
+        var fill = new cc.LayerColor(cc.color(12, 8, 10, 255), W - 10, H - 10);
+        fill.setIgnoreAnchorPointForPosition(false);
+        fill.setAnchorPoint(0.5, 0.5);
+        fill.setPosition(0, 0);
+        self.popup.addChild(fill, -1);
+        if (m.h <= maxH) {
+            m.a.y = H / 2 - 12;
+            m.b.y = m.a.y - m.ha - 8;
+            self.popup.addChild(m.a);
+            self.popup.addChild(m.b);
+        } else {
+            // Chữ dài hơn màn hình ⇒ vùng cuộn dọc (không bị khuất trên/dưới).
+            var scroll = ccui.ScrollView.create();
+            scroll.setDirection(ccui.ScrollView.DIR_VERTICAL);
+            scroll.setTouchEnabled(true);
+            scroll.setBounceEnabled(true);
+            if (scroll.setClippingType && ccui.Layout && ccui.Layout.CLIPPING_SCISSOR) scroll.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
+            var sh = H - 44;
+            scroll.setSize(cc.size(W - 24, sh));
+            scroll.setPosition(0, 6);
+            var innerH = Math.max(m.h, sh);
+            scroll.setInnerContainerSize(cc.size(W - 24, innerH));
+            m.a.y = innerH - 8;
+            m.b.y = m.a.y - m.ha - 8;
+            scroll.addChild(m.a);
+            scroll.addChild(m.b);
+            self.popup.addChild(scroll);
+            // gợi ý đóng nằm trong nội dung cuộn (không cần nút ở vị trí tuyệt đối dễ lệch)
+            var hint = NumUnit.initLabel(W / 2 - 12, 10, scroll, 12, '— chạm ra ngoài để đóng —', cc.color(190, 170, 150), null, 0, 0, 0.5, 0.5);
+            var closeFn = function () {
+                if (self.popup) self.popup.removeFromParent();
+                self.popup = null;
+                self._popupSticky = false;
+            };
+            // chạm ra vùng trống (ngoài ScrollView) để đóng
+            cc.eventManager.addListener(cc.EventListener.create({
+                event: cc.EventListener.TOUCH_ONE_BY_ONE,
+                swallowTouches: true,
+                onTouchBegan: function () { closeFn(); return true; }
+            }), self.popup);
+            self._popupSticky = true;
+        }
+        self.popup.setLocalZOrder(999999);
+        self.popup._skillTips = true;
+        px = Math.max(W / 2 + 8, Math.min(win.width - W / 2 - 8, px));
+        py = Math.max(H / 2 + 8, Math.min(win.height - H / 2 - 52, py));
+        self.popup.setPosition(px, py);
+        return true;
     },
 
     initLearned:function() {

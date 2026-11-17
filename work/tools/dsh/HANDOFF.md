@@ -404,3 +404,11 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   không tái hiện được (kẹt load 59/526) ⇒ KHÔNG dùng làm bằng chứng máy thật.
 - Việc còn lại trước golive: cài 1.0.5 lên Waydroid + trỏ hotfix server (hoặc phát nội bộ 1 người), test
   Hub/Phòng/đánh boss/avatar động/khung động, rồi mới phát.
+
+## Cập nhật 2026-11-17 22:55 (J279i — popup mô tả kỹ năng chữ dài)
+- `modules/ninjas/SkillItem.js`: tách `showTips()`; popup rộng ≤430, tự giảm font 20→13, nền ĐỤC
+  (LayerColor 255), kẹp trong màn hình (chừa 50px trên cho HUD), z=999999, chữ dài hơn màn hình ⇒
+  `ccui.ScrollView` dọc + gợi ý "chạm ra ngoài để đóng"; chạm ngoài popup để đóng.
+- Test mới `work/tools/click/scenarios/skill_tips.js` 5/5 (kỹ năng dài thật 141 ký tự + ca siêu dài
+  60 câu ⇒ scroll 1.224px); ảnh `reports/T279/shots/skill_tips{,_long}.png`.
+- Chỉ client JS ⇒ đi hotfix; nhớ hotfix build lại thì file này nằm trong lớp đè.
