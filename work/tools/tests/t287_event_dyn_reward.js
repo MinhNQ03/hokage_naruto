@@ -78,11 +78,17 @@ const postEvents = (events, extra) => H.api.post("/api/cycle/events",
       e.rewards = [{ type: 1, item_id: id, amount: 1 }];
       return SCHEMA.validate(d).errors;
     };
+    // J288: id động nằm THẲNG trong rewards là HỢP LỆ (để Game vẽ hình khung trong mục quà sự kiện) —
+    // đây chính là điều người dùng 17/11 cần; J287 (bản trước) từ chối = đỏ.
     const err903 = withReward(FRAME).filter((x) => /phần thưởng/.test(x));
-    H.check("(a) quà là #903 trong rewards ⇒ lỗi chỉ ĐÚNG chỗ cần dùng (grant_frame), không còn \"không có trong ConfigData.item\"",
-      err903.length === 1 && /grant_frame/.test(err903[0]) && !/ConfigData\.item/.test(err903[0]), err903[0]);
+    H.check("(a) quà #903 trong rewards ⇒ HỢP LỆ (Game vẽ hình khung, không còn lỗi ConfigData.item)",
+      err903.length === 0, err903[0]);
     const err9004 = withReward(HEAD).filter((x) => /phần thưởng/.test(x));
-    H.check("(a) quà là #9004 trong rewards ⇒ lỗi chỉ sang grant_head", err9004.length === 1 && /grant_head/.test(err9004[0]), err9004[0]);
+    H.check("(a) quà #9004 (avatar động) trong rewards ⇒ HỢP LỆ", err9004.length === 0, err9004[0]);
+    const amount2 = clone(BASE);
+    amount2.events.find((x) => Number(x.id) === TARGET).rewards = [{ type: 1, item_id: FRAME, amount: 2 }];
+    const amount2Err = SCHEMA.validate(amount2).errors.filter((x) => /amount phải là 1/.test(x));
+    H.check("(a) khung động ×2 bị từ chối (quyền sở hữu vĩnh viễn, không nhân bản)", amount2Err.length === 1, amount2Err[0]);
     const errUnknown = withReward(950).filter((x) => /phần thưởng/.test(x));
     H.check("(a) #950 (dải khung nhưng không có trong bảng client) ⇒ lỗi nói rõ bảng khung", errUnknown.length === 1 && /901\.\.903/.test(errUnknown[0]), errUnknown[0]);
     const okBoth = clone(BASE);
@@ -112,28 +118,36 @@ const postEvents = (events, extra) => H.api.post("/api/cycle/events",
     const r800 = rowOf(TARGET, after), rNew = rowOf(NEW, after);
     H.check("(b) file: dòng " + TARGET + " có grant_frame 903 + grant_head 9004",
       Number(r800.grant_frame) === FRAME && Number(r800.grant_head) === HEAD, JSON.stringify({ f: r800.grant_frame, h: r800.grant_head }));
-    H.check("(b) file: rewards KHÔNG còn id động (chỉ còn vật phẩm thật)",
-      !r800.rewards.some((r) => LB.cfg(r.item_id)), JSON.stringify(r800.rewards.map((r) => r.item_id)));
+    H.check("(b) file: rewards GIỮ dòng #903 + #9004 (Game vẽ hình khung trong mục quà)",
+      r800.rewards.some((r) => Number(r.item_id) === FRAME && Number(r.amount) === 1) &&
+      r800.rewards.some((r) => Number(r.item_id) === HEAD && Number(r.amount) === 1),
+      JSON.stringify(r800.rewards.map((r) => r.item_id)));
     H.check("(b) file: content có câu \"+ Khung động TOP NẠP (vĩnh viễn)\" và \"+ Avatar động Naruto Cửu Vĩ (vĩnh viễn)\"",
       String(r800.content).indexOf("+ Khung động TOP NẠP (vĩnh viễn)") >= 0 &&
       String(r800.content).indexOf("+ Avatar động Naruto Cửu Vĩ (vĩnh viễn)") >= 0, String(r800.content).slice(-150));
-    H.check("(b) dòng thử " + NEW + " cũng có grant_frame/grant_head, rewards còn đúng 1 dòng (kim cương)",
-      Number(rNew.grant_frame) === FRAME && Number(rNew.grant_head) === HEAD && rNew.rewards.length === 1,
+    H.check("(b) dòng thử " + NEW + " có grant_* và 3 dòng quà (kim cương + khung + avatar)",
+      Number(rNew.grant_frame) === FRAME && Number(rNew.grant_head) === HEAD && rNew.rewards.length === 3,
       JSON.stringify({ f: rNew.grant_frame, h: rNew.grant_head, rw: rNew.rewards }));
     H.check("(b) dòng KHÔNG đụng tới (#184001) giữ nguyên từng byte JSON", JSON.stringify(rowOf(184001, after)) === UNTOUCHED_JSON, "");
     const changed = ((rb.body || {}).changes || []).filter((c) => Number(c.id) === TARGET)[0] || {};
     H.check("(b) nhật ký/xem trước có trường grant_frame + grant_head của dòng " + TARGET,
       ["grant_frame", "grant_head"].every((f) => (changed.fields || []).indexOf(f) >= 0), JSON.stringify(changed.fields));
 
-    // ================= (c) đối chứng âm: 2 khung trong MỘT dòng =================
-    const bad = clone(after).events;
-    const b800 = bad.find((e) => Number(e.id) === TARGET);
-    b800.rewards = (b800.rewards || []).concat([{ type: 1, item_id: 901, amount: 1 }, { type: 1, item_id: FRAME, amount: 1 }]);
+    // ================= (c) đối chứng âm: id không có thật / số lượng sai =================
     const bytes = fs.readFileSync(WORK_FILE);
+    const bad = clone(after).events;
+    bad.find((e) => Number(e.id) === TARGET).rewards = [{ type: 1, item_id: 950, amount: 1 }];
     const rbad = await postEvents(bad, { confirm_new_cycle: true });
-    H.check("(c) hai khung động trong một dòng ⇒ 400 kèm lời rõ \"chỉ gắn được MỘT khung động\"",
-      rbad.status === 400 && /MỘT khung động/.test(rsOf(rbad)), "HTTP " + rbad.status + " " + rsOf(rbad));
-    H.check("(c) bị từ chối thì file trên đĩa KHÔNG đổi", fs.readFileSync(WORK_FILE).equals(bytes), "");
+    H.check("(c) id 950 (dải khung nhưng client không có ảnh) ⇒ 400, không ghi file",
+      rbad.status === 400 && /901\.\.903/.test(rsOf(rbad)) && fs.readFileSync(WORK_FILE).equals(bytes),
+      "HTTP " + rbad.status + " " + rsOf(rbad));
+    const bad2 = clone(after).events;
+    bad2.find((e) => Number(e.id) === TARGET).rewards = [{ type: 1, item_id: FRAME, amount: 3 }];
+    const rbad2 = await postEvents(bad2, { confirm_new_cycle: true });
+    const r800b = rowOf(TARGET, readWork()).rewards.filter((r) => Number(r.item_id) === FRAME);
+    H.check("(c) khung động amount=3 ⇒ console chuẩn hoá về 1 (quyền sở hữu không nhân bản), lưu 200",
+      rbad2.status === 200 && r800b.length === 1 && Number(r800b[0].amount) === 1,
+      "HTTP " + rbad2.status + " " + JSON.stringify(r800b));
 
     // ================= (d) mở lại trang Chu kỳ =================
     const ov = await H.api.get("/api/cycle");
@@ -170,6 +184,35 @@ const postEvents = (events, extra) => H.api.post("/api/cycle/events",
     H.check("(f) bật/tắt sự kiện nạp #" + TARGET + " ⇒ 200 và VẪN giữ grant_frame 903 + grant_head 9004",
       off.status === 200 && Number(r800off.grant_frame) === FRAME && Number(r800off.grant_head) === HEAD,
       "HTTP " + off.status + " " + JSON.stringify({ f: r800off.grant_frame, h: r800off.grant_head }));
+
+    // ================= (g) CLIENT: ô quà vẽ được hình khung động (J288) =================
+    const clientDir = path.join(ROOT, "client/src");
+    const actJs = fs.readFileSync(path.join(clientDir, "baseModel/Activity.js"), "utf8");
+    const itemJs = fs.readFileSync(path.join(clientDir, "modules/active/ActiveItem.js"), "utf8");
+    const playerJs = fs.readFileSync(path.join(clientDir, "baseModel/Player.js"), "utf8");
+    H.check("(g) Activity.getItemIcon: id động ⇒ ảnh alias của LbReward (ensure + #alias)",
+      /Activity\.lbCfgOf/.test(actJs) && /LbReward\.ensure\(lbc\.kind, lbc\.id\)/.test(actJs) && /"#" \+ lbc\.alias/.test(actJs), "");
+    H.check("(g) Activity.getRewardName: id động ⇒ \"Khung động …\" / \"Avatar động …\"",
+      /Activity\.lbName\(Activity\.lbCfgOf\(id\)\)/.test(actJs) && /Khung động /.test(actJs), "");
+    H.check("(g) ActiveItem: TYPE_ITEM thiếu Config.item ⇒ dùng Activity.getItemIcon + thu ảnh vừa ô",
+      /var lbIcon = Activity\.getItemIcon\(data, "active"\)/.test(itemJs) && /lbFit/.test(itemJs) && /setScale\(lbFit \|\| 0\.7\)/.test(itemJs), "");
+    H.check("(g) ActiveItem: bấm ô id động KHÔNG đọc Config.item[id].name (guard popup)",
+      /if\(!item\)[ \t]*\/\/ J288[^\n]*\n\s*return;/.test(itemJs), "");
+    H.check("(g) alias ảnh khung 903 có thật trong LbReward.CFG (client)",
+      playerJs.indexOf('alias: "item_903.png"') >= 0 && playerJs.indexOf('alias: "head_9004.jpg"') >= 0, "");
+    // J288 — ĐÚNG LỖI NGƯỜI DÙNG: dải ô quà của màn Hoạt động vẽ bằng Activity.getImage (KHÔNG phải
+    // ActiveItem): hàm đó `return null` khi thiếu Config.item[id] ⇒ trước J288 ô khung biến mất.
+    H.check("(g) Activity.getImage: id động ⇒ vẽ bằng Activity.getItemIcon + thu về cỡ ô (không bỏ ô)",
+      /var lbFile = Activity\.getItemIcon\(data, "active"\)/.test(actJs) && /img\.setScale\(Math\.min\(0\.5, 60 \/ Math\.max\(img\.width/.test(actJs), "");
+    const stripJs = fs.readFileSync(path.join(clientDir, "modules/active/ActivityItemRender.js"), "utf8");
+    H.check("(g) dải quà web: KHÔNG dùng ccui.ScrollView + SCISSOR khi dòng >7 quà (thu nhỏ cho vừa khung)",
+      /if \(!cc\.sys\.isNative\)\s*\n\s*scale = Math\.min\(scale, scroll_W \/ Math\.max\(contentW, 1\)\)/.test(stripJs), "");
+    const mailJs = fs.readFileSync(path.join(clientDir, "modules/mailbox/MailReward.js"), "utf8");
+    H.check("(g) thư CHƯA sửa (không dùng getItemIcon/lbCfgOf) ⇒ J286 vẫn phải chặn id động ở thư/giftcode",
+      !/Activity\.getItemIcon|lbCfgOf/.test(mailJs) && /item\.icon_id/.test(mailJs), "");
+    let clientSyntax = true, synErr = "";
+    try { new Function(actJs); new Function(itemJs); new Function(stripJs); } catch (e) { clientSyntax = false; synErr = e.message; }
+    H.check("(g) 2 file client sửa đổi đúng cú pháp (ES5 parse)", clientSyntax, synErr);
   } catch (e) {
     console.log("FAIL  test dừng vì exception: " + (e && e.stack ? e.stack.split("\n").slice(0, 3).join(" ") : e));
     H.fail += 1; H.failures.push("exception: " + (e && e.message));

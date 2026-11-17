@@ -14,12 +14,25 @@ var ActiveItem  = cc.Layer.extend({
         var item = null;
         var img = null;
 
+        // Số lượng: ảnh quá khổ (khung động 903 = 238x204) phải thu về vừa ô 100px như ô quà thường
+        // (mọi ô quà khác setScale 0.7 ở cuối khối TYPE_ITEM).
+        var lbFit = 0;
         if(data.type == ActiveItem.TYPE_ITEM)
         {
             item = Config.item[data.item_id];
             if(!item)
-                return null ;
-            if(item.item_type == ITEMTYPE_SOUL)         // 英雄魂魄
+            {
+                // J288: quà là khung/avatar ĐỘNG (901..903 / 9001..9004) — không có ConfigData.item nhưng
+                // CÓ ảnh alias của LbReward (#item_903.png chạy animation). Trước J288 ô này bị bỏ trống
+                // ("không add hình cái khung vào mục quà"). Bảng ảnh chưa nạp ⇒ vẫn bỏ ô như cũ.
+                var lbIcon = Activity.getItemIcon(data, "active");
+                if(!lbIcon)
+                    return null ;
+                img = NumUnit.initImage(0, 0, lbIcon, this);
+                lbFit = 90 / Math.max(img.width || 1, img.height || 1);
+                if(lbFit > 0.7) lbFit = 0.7;
+            }
+            else if(item.item_type == ITEMTYPE_SOUL)         // 英雄魂魄
             {
                 img = NumUnit.initClippingImage(0, 0, "#head_" + item.icon_id + ".jpg", "#bag_hun_iconlevel_" + item.quality + ".png", UiRes.hun_mask, this);
                 NumUnit.initImage(20, img.height - 20, UiRes.bag_icon_hun, img);
@@ -42,7 +55,7 @@ var ActiveItem  = cc.Layer.extend({
             {
                 img = NumUnit.initImageTwo(0, 0, "#item_" + item.icon_id + ".jpg", "#item_frame_" + item.quality + ".png", this);
             }
-            img.setScale(0.7);
+            img.setScale(lbFit || 0.7);
         }
         else if(data.type == ActiveItem.TYPE_EQUIP)    // 忍术（装备）
         {
@@ -92,7 +105,9 @@ var ActiveItem  = cc.Layer.extend({
                     {
                         //如果是头像框不显示详情框
                         item = Config.item[_this._data.item_id];
-                        if(item && item.item_type == ITEMTYPE_HEADFRAME){
+                        if(!item)               // J288: id động không có hồ sơ vật phẩm (tên/mô tả) ⇒ không popup
+                            return;
+                        if(item.item_type == ITEMTYPE_HEADFRAME){
                             return;
                         }
 

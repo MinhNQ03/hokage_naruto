@@ -155,8 +155,14 @@ var ActivityItemRender = cc.Layer.extend({
 
                 // J204: cc.ScrollView cũ bật/tắt GL_SCISSOR riêng ⇒ phá clip của danh sách cha trên web.
                 // Đủ chỗ (đa số dòng) ⇒ node thường, không cuộn/không clip; dài hơn khung ⇒ ccui.ScrollView ngang.
-                var viewW = scroll_W / scale;
+                // J288: dòng $800 "Nạp Mỗi Ngày" có 8 quà (thêm khung động 903) ⇒ dài hơn khung ⇒ rơi vào nhánh
+                // ccui.ScrollView + SCISSOR, mà trên web nhánh đó phá clip danh sách cha ⇒ CẢ DẢI QUÀ BIẾN MẤT
+                // (người dùng: "mốc 800$ không add hình cái khung"). Trên web: KHÔNG cuộn ngang, THU NHỎ dải
+                // cho vừa khung (scale = min(0.55, scroll_W/contentW)) ⇒ mọi quà luôn thấy đủ. Native giữ nguyên.
                 var contentW = len * 80 + 20;
+                if (!cc.sys.isNative)
+                    scale = Math.min(scale, scroll_W / Math.max(contentW, 1));
+                var viewW = scroll_W / scale;
                 var award_scroll = null;
                 var award_box = null;
                 // T223: iOS/Android dùng Y NGUYÊN code gốc (cc.ScrollView native không có lỗi scissor của web);

@@ -163,6 +163,21 @@ var REWARD_KIND = {
     }
 };
 
+// J288: id ĐỘNG (khung avatar 901..903 / avatar 9001..9004) — KHÔNG có dòng ConfigData.item nhưng LÀ
+// quà thật của sự kiện (server lưu thẳng trong `rewards`, nhận thưởng mở quyền vĩnh viễn). Tên + ảnh
+// đọc từ BẢNG CHUNG LbReward.CFG (baseModel/Player.js — cùng nguồn với màn Đổi khung/avatar, không chép
+// tay). Ảnh là ALIAS "#item_903.png"/"#head_9001.jpg" do LbReward.ensure() tạo từ sheet lb_frames/
+// lb_avatars ⇒ ô quà vẽ đúng hình khung động như mọi ô quà khác.
+Activity.lbCfgOf = function(id) {
+    var n = Number(id);
+    if(!n || typeof LbReward === "undefined" || !LbReward._cfgOf)
+        return null;
+    return LbReward._cfgOf("frame", n) || LbReward._cfgOf("head", n) || null;
+};
+Activity.lbName = function(cfg) {
+    return cfg ? (cfg.kind === "frame" ? "Khung động " : "Avatar động ") + cfg.name : "";
+};
+
 // 名字：钱/点/经验用多语言串（LANSTR.*，giống ConfigGoods2.getPriceName），vật phẩm/trang bị/ninja/
 // nhẫn cụ lấy `name` trong ConfigData.
 Activity.getRewardName = function(data, numbering) {
@@ -170,7 +185,7 @@ Activity.getRewardName = function(data, numbering) {
     var id = data && data.item_id, row = null;
     if(!kind)
         return "";
-    if(kind == "item") { row = Config.item[id]; return row ? row.name : ""; }
+    if(kind == "item") { row = Config.item[id]; return row ? row.name : Activity.lbName(Activity.lbCfgOf(id)); }
     if(kind == "chip") { row = Config.item[id] || Config.equip[id]; return row ? row.name : ""; }
     if(kind == "equip") { row = Config.equip[id]; return row ? row.name : ""; }
     if(kind == "hero") { row = Config.hero[id]; return row ? row.name : ""; }
@@ -200,7 +215,14 @@ Activity.getItemIcon = function(data, numbering) {
     {
         row = Config.item[id] || (kind == "chip" ? Config.equip[id] : null);
         if(!row)
-            return null;
+        {
+            // J288: quà là khung/avatar ĐỘNG ⇒ ảnh alias của LbReward (ensure nạp alias 1 lần; bảng ảnh
+            // chưa có ⇒ null, màn bỏ ô ảnh như luật cũ).
+            var lbc = Activity.lbCfgOf(id);
+            if(!lbc || !LbReward.ensure(lbc.kind, lbc.id))
+                return null;
+            return "#" + lbc.alias;
+        }
         if(row.icon_id === undefined)                       // Config.equip của "mảnh"
             return "#equip_" + row.img_id + ".jpg";
         if(row.item_type == ITEMTYPE_SOUL)                  // 英雄魂魄
@@ -244,8 +266,18 @@ Activity.getImage = function(data, xx, yy, targe) {
     {
         item = Config.item[data.item_id];
         if(!item)
-            return null ;
-        if(item.item_type == ITEMTYPE_SOUL)         // 英雄魂魄
+        {
+            // J288 — LỖI NGƯỜI DÙNG 17/11: "mốc 800$ nó không add hình cái khung vào mục quà sự kiện".
+            // Đây là hàm vẽ DẢI Ô QUÀ trong màn Hoạt động; id ĐỘNG (khung 901..903 / avatar 9001..9004)
+            // không có ConfigData.item nên trước đây `return null` ⇒ ô quà biến mất. Nay vẽ ảnh alias của
+            // LbReward (#item_903.png — khung động) và thu về cỡ ô như ảnh vật phẩm (scale 0.5).
+            var lbFile = Activity.getItemIcon(data, "active");
+            if(!lbFile)
+                return null ;
+            img = NumUnit.initImage(xx, yy, lbFile, targe);
+            img.setScale(Math.min(0.5, 60 / Math.max(img.width || 1, img.height || 1)));
+        }
+        else if(item.item_type == ITEMTYPE_SOUL)         // 英雄魂魄
         {
             img = NumUnit.initClippingImage(xx, yy, "#head_" + item.icon_id + ".jpg", "#bag_hun_iconlevel_" + item.quality + ".png", UiRes.hun_mask, targe);
             NumUnit.initImage(20, img.height - 20, UiRes.bag_icon_hun, img);

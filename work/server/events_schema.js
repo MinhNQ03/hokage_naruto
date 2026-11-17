@@ -329,13 +329,15 @@ function validate(doc) {
           const id = Number(r.item_id);
           if (!id) errors.push(atR + REWARD_TYPES[t].label + " phải có item_id");
           else if (!IDS[table].has(id)) {
-            // J287: id ĐỘNG (khung 901..903 / avatar 9001..9004 — server/lb_ids.js) không phải vật phẩm
-            // ConfigData nên KHÔNG được nằm trong `rewards`: client vẽ ô quà từ `Config.item[id]`
-            // (ActiveItem.js:20) nên sẽ là ô TRỐNG. Đường đúng = trường `grant_frame`/`grant_head` của
-            // chính dòng sự kiện (admin tự tách khỏi rewards khi lưu, xem admin/api/cycle.js).
+            // J288: id ĐỘNG (khung 901..903 / avatar 9001..9004 — server/lb_ids.js) LÀ quà hợp lệ của sự
+            // kiện, y như vật phẩm: client vẽ ô quà bằng ẢNH ALIAS của LbReward (#item_903.png /
+            // #head_9004.jpg — Activity.getItemIcon), lúc nhận `state.addItem` rẽ sang `ownDynamic` ⇒ mở
+            // quyền VĨNH VIỄN (misc.framesOwned/headsOwned), KHÔNG vào túi. Số lượng phải đúng 1: đây là
+            // quyền sở hữu, không nhân bản được (J287 đã chặn hẳn id động trong rewards — nay cho hiện).
             if (table === "item" && LB_IDS.cfg(id)) {
-              errors.push(atR + LB_IDS.title(id) + " (#" + id + ") là quyền sở hữu vĩnh viễn — ghi ở " +
-                (LB_IDS.cfg(id).kind === "frame" ? "grant_frame" : "grant_head") + " của dòng sự kiện, không để trong rewards");
+              if (Number(r.amount) !== 1) {
+                errors.push(atR + LB_IDS.title(id) + " (#" + id + ") là quyền sở hữu vĩnh viễn — amount phải là 1");
+              }
             } else if (table === "item" && LB_IDS.isFrameId(id)) {
               errors.push(atR + "id " + id + " nằm trong dải khung động 901..999 nhưng không có trong bảng khung " +
                 "(chỉ 901..903 và avatar động 9001..9004)");

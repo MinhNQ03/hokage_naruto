@@ -60,6 +60,13 @@ for i, t in enumerate(spec["tiers"], 1):
     # J287: như grant_frame nhưng cho AVATAR ĐỘNG (9001..9004) — mở vĩnh viễn misc.headsOwned.
     if "grant_head" in t:
         extra["grant_head"] = int(t["grant_head"])
+    # J288: khung/avatar động PHẢI nằm trong `rewards` thì Game mới vẽ hình ô quà (client
+    # Activity.getItemIcon). grant_frame/grant_head giữ nguyên để máy cũ/nhận thưởng vẫn mở quyền.
+    for _f in ("grant_frame", "grant_head"):
+        if _f in t:
+            _id = int(t[_f])
+            if not any(r["type"] == 1 and r["item_id"] == _id for r in rw):
+                rw.append({"type": 1, "item_id": _id, "amount": 1})
     content_note = t.get("content_note", spec.get("content_note", "Mỗi mốc nhận được một lần."))
     rows.append(dict(keep, id=row_id, types=types, conditions=t.get("cond") or cond_fmt.format(v=v),
                      title="%s;%s" % (spec["menu"], label),

@@ -87,18 +87,19 @@ function readDoc() {
   } catch (e) { return {}; }
 }
 
-// ---------- J287: khung/avatar ĐỘNG làm quà của sự kiện (người dùng 17/11) ----------
+// ---------- J287/J288: khung/avatar ĐỘNG làm quà của sự kiện (người dùng 17/11) ----------
 // Lỗi người dùng gặp: ở trang "Chu kỳ" thêm quà "Vật phẩm · Khung động TOP NẠP #903" cho dòng 184010
 // ⇒ lưu báo "sự kiện #409 (id 184010): phần thưởng #8: id 903 không có trong ConfigData.item".
-// Gốc: id động (work/server/lb_ids.js) KHÔNG phải vật phẩm ConfigData nên client không vẽ được ô quà
-// (ActiveItem.js đọc `Config.item[id]`). Đường đúng đã có từ J283: trường `grant_frame` (khung, mở vĩnh
-// viễn misc.framesOwned) — J287 thêm `grant_head` (avatar, misc.headsOwned).
-// Vì vậy console coi DÒNG QUÀ chứa id động là cách GM nhập, rồi:
+// Gốc: id động (work/server/lb_ids.js) KHÔNG phải vật phẩm ConfigData. J287 chỉ cho ghi nó vào trường
+// `grant_frame`/`grant_head` (mở quyền, KHÔNG hiện trong ô quà). J288 (người dùng 17/11: "không add hình
+// cái khung vào mục quà sự kiện") cho id động nằm THẲNG trong `rewards` — client vẽ ảnh khung bằng ảnh
+// alias của LbReward (Activity.getItemIcon), lúc nhận `state.addItem` rẽ sang `ownDynamic`.
+// Vì vậy console:
 //   · đọc file  → dòng có grant_frame/grant_head hiện THÀNH MỘT DÒNG QUÀ (mở lại sửa/xoá được);
-//   · ghi file  → dòng quà id động được TÁCH khỏi `rewards` thành đúng trường trên (tự thêm câu
-//                 "+ Khung động … (vĩnh viễn)" vào `content` nếu chưa có).
-// Nhờ vậy events_schema chỉ thấy shape ĐÚNG, không còn lỗi "không có trong ConfigData.item"; thư/
-// giftcode/Battle Pass vẫn chặn id động như J286 (client không có ảnh ô quà ở các màn đó).
+//   · ghi file  → GIỮ dòng quà id động trong `rewards` (để game vẽ hình) + vẫn ghi `grant_frame`/
+//                 `grant_head` (máy cũ/nhận thưởng vẫn mở quyền) + tự thêm câu "+ Khung động … (vĩnh
+//                 viễn)" vào `content` nếu chưa có.
+// Thư/giftcode/Battle Pass vẫn chặn id động như J286 (MailReward.js đọc Config.item[id] không guard).
 const DYN_FIELDS = ["grant_frame", "grant_head"];
 const dynRow = (id) => ({ type: 1, item_id: Number(id), amount: 1 });
 
@@ -120,30 +121,33 @@ function editableEvent(e) {
   return out;
 }
 
-// Dòng sự kiện (từ console) -> shape GHI FILE: tách id động khỏi rewards thành grant_frame/grant_head
-// + thêm câu mở khoá vào `content`. Ném 400 (lời rõ) nếu một dòng gắn 2 khung hoặc 2 avatar.
+// Dòng sự kiện (từ console) -> shape GHI FILE: GIỮ dòng quà id động trong `rewards` (client vẽ hình),
+// chuẩn hoá amount = 1, ghi kèm grant_frame/grant_head (một đường mở quyền nữa, không hại) + thêm câu
+// mở khoá vào `content`.
 function normalizedEvent(e) {
   const src = e && typeof e === "object" && !Array.isArray(e) ? e : {};
-  const rewards = Array.isArray(src.rewards) ? src.rewards : [];
+  const rewards = Array.isArray(src.rewards) ? src.rewards.slice() : [];
   let frame = 0, head = 0;
-  // Id động KHÔNG có trong bảng client (characters cũ/đánh máy) không thành dòng quà được ⇒ giữ nguyên
-  // trường như dữ liệu vào, tránh âm thầm xoá quyền đã cấu hình.
   for (const f of DYN_FIELDS) {
     const id = Number(src[f]) || 0;
-    if (id && !LB_IDS.cfg(id)) { if (f === "grant_frame") frame = id; else head = id; }
+    if (!id) continue;
+    if (LB_IDS.cfg(id)) {
+      // File cũ (set_recharge_tiers.py J283 ghi grant_frame mà không có dòng quà) ⇒ tự thêm dòng quà để
+      // Game vẽ hình; đây cũng là đường lần lưu kế tiếp NÂNG cấp dữ liệu cũ sang J288.
+      if (!rewards.some((r) => Number(r && r.type) === 1 && Number(r && r.item_id) === id)) rewards.push(dynRow(id));
+    } else if (f === "grant_frame") frame = id;   // id lạ (ngoài bảng client): giữ nguyên, không âm thầm xoá
+    else head = id;
   }
   const keep = [], added = [];
   for (const r of rewards) {
     const id = Number(r && r.item_id);
     const c = r && Number(r.type) === 1 ? LB_IDS.cfg(id) : null;
     if (!c) { keep.push(r); continue; }
-    if (c.kind === "frame") {
-      if (frame && frame !== id) throw httpError(400, "Mỗi dòng sự kiện chỉ gắn được MỘT khung động (đang có #" + frame + ", thêm #" + id + ") — bỏ bớt một cái");
-      frame = id;
-    } else {
-      if (head && head !== id) throw httpError(400, "Mỗi dòng sự kiện chỉ gắn được MỘT avatar động (đang có #" + head + ", thêm #" + id + ") — bỏ bớt một cái");
-      head = id;
-    }
+    // J288: GIỮ dòng này trong `rewards` — đây là dòng Game vẽ ảnh khung/avatar trong mục quà sự kiện.
+    // amount luôn 1: quyền sở hữu vĩnh viễn, không nhân bản.
+    keep.push(dynRow(id));
+    if (c.kind === "frame") { if (!frame) frame = id; }
+    else if (!head) head = id;
     if (added.indexOf(id) < 0) added.push(id);
   }
   const out = Object.assign({}, src, { rewards: keep });
