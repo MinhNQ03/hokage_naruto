@@ -283,3 +283,21 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   `scenarios/j289_giftcode_custom.js` 5/5 + ảnh `reports/T289/shots/tao_ma_tu_go.png`.
 - Deploy: CHỈ server+admin ⇒ `update.sh` (không cần hotfix client). Gói hotfix 1.0.7.60 (J288, client JS)
   vẫn chờ phát: `bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.60`.
+
+## Cập nhật 2026-11-17 17:00 (J290 BXH Nạp theo kỳ + quà top 10 — CHỜ update.sh)
+- Người dùng 16:27: "BXH nạp nên reset bao lâu hợp lí + phát quà top ngoài khung (mật quyển, bí kíp) giảm
+  dần — top 1 khung + avatar, top 2–3 khung, top 10 mật quyển/bí kíp". CHỐT: chu kỳ **7 ngày** (thứ Hai
+  00:00 VN, đổi được ở admin Thiết lập GM `lb_reward.cycle`), hạng 2–3 dùng lại khung **903**, quà hạng
+  sửa trong **admin → Quà xếp hạng → tab "BXH Nạp (quà theo kỳ)"`**.
+- Lỗi gốc đã sửa: BXH Nạp xếp theo `recharge_total` CẢ ĐỜI ⇒ top 1 giữ vĩnh viễn. Nay xếp theo $ nạp
+  TRONG KỲ (`server/lb_period.js` + `leaderboard.topRanked`), chốt kỳ xếp hạng của **kỳ vừa hết**; chữ
+  giải thích màn BXH do server gửi ("USD đã nạp trong kỳ (chốt mỗi 7 ngày)") ⇒ không cần hotfix client.
+- Quà: hạng 1 = khung 901 + avatar 9004; hạng 2–3 = khung 903; hạng 1–10 = thư Mật Quyển 10040 / Chìa
+  khóa vàng 10430 / Bí kíp 100201 giảm dần (mặc định `rank_rewards.NAP_DEFAULTS`, admin sửa được; thêm
+  loại quà "Bí kíp" type 13 = ninja_tool). Khung/avatar giữ tới kỳ sau, rớt hạng thì thu hồi (trừ quyền
+  vĩnh viễn từ sự kiện $800).
+- Kiểm: `t290_lb_nap_ranks` 15 PASS, `t185_lb_reward` 34 PASS (đã viết lại theo luật kỳ), t165 19, t283 29,
+  t286 26, t30 82/3 (đỏ có sẵn). Click thật admin 4/4 + ảnh `reports/T290/shots/tab_bxh_nap.png`.
+- Deploy: `NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` (server+admin). Client J288 vẫn chờ
+  `bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.60`. CÒN: tip khung 903 trong client vẫn ghi
+  "Nạp đủ $800" — nếu muốn sửa thành "top 1–3 BXH Nạp" thì là việc client (hotfix) riêng.

@@ -517,7 +517,9 @@ function frameIdsOf(st) {
 function syncFrameIds(st) {
   // T185: quà BXH tuần (server/lb_reward.js) — dẫn xuất từ misc.lbReward, gửi qua attr để client biết khung/avatar động nào đã mở.
   const lbm = (st.misc && st.misc.lbReward) || {};
-  const frames = (lbm.nap ? [901] : []).concat(lbm.pow ? [902] : []);
+  // J290: BXH Nạp trả quà hạng 1–3 ⇒ napRank 2/3 giữ khung động 903 "TOP NẠP" (hạng 1 giữ 901 + avatar 9004).
+  const napRank = Number(lbm.napRank) || 0;
+  const frames = (lbm.nap ? [901] : []).concat(napRank === 2 || napRank === 3 ? [903] : []).concat(lbm.pow ? [902] : []);
   // J283: khung động mở VĨNH VIỄN bằng quà sự kiện (dòng có `grant_frame`, zz_events.ReceivedEventAward
   // ghi vào misc.frames_owned). Hồ sơ cũ chưa có khoá đó ⇒ bỏ qua, không tạo khoá rỗng trong DB.
   const perm = (st.misc && st.misc.framesOwned) || [];

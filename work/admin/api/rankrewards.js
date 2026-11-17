@@ -18,13 +18,18 @@ const RANKR = require("../../server/rank_rewards");
 const CONFIG = require(path.join(__dirname, "../lib/gameconfig"));
 const ITEM = new Map();
 for (const r of CONFIG.item) ITEM.set(Number(r.id), String(r.name || ""));
+// J290: bí kíp = bảng ninja_tool (BOXDROPTYPE 13 → ActiveItem 12) — quà hạng BXH Nạp.
+const TOOL = new Map();
+for (const r of CONFIG.ninja_tool) TOOL.set(Number(r.id), String(r.name || ""));
 
 function nameOf(id) { return ITEM.get(Number(id)) || ""; }
+function nameOfTool(id) { return TOOL.get(Number(id)) || ""; }
 
 const TYPES = [
   { type: 4, label: "Vàng", currency: true },
   { type: 5, label: "Kim cương", currency: true },
   { type: 1, label: "Vật phẩm", currency: false },
+  { type: 13, label: "Bí kíp", currency: false },
   // T221: rương gốc Đấu trường/Guild chiến có Xu đấu trường (box 9), Lôi Đài có Xu Kage (box 11). Thiếu
   // hai loại này ⇒ ô chọn rơi về "Vàng" và lưu đè thành vàng (người chơi nhận vàng thay xu).
   { type: 9, label: "Xu đấu trường", currency: true },
@@ -37,6 +42,7 @@ function rowText(r) {
   if (Number(r.type) === 5) return "Kim cương +" + r.amount;
   if (Number(r.type) === 9) return "Xu đấu trường +" + r.amount;
   if (Number(r.type) === 11) return "Xu Kage +" + r.amount;
+  if (Number(r.type) === 13) return "Bí kíp #" + r.item_id + (nameOfTool(r.item_id) ? " · " + nameOfTool(r.item_id) : "") + " ×" + r.amount;
   return "Vật phẩm #" + r.item_id + (nameOf(r.item_id) ? " · " + nameOf(r.item_id) : "") + " ×" + r.amount;
 }
 
@@ -50,7 +56,7 @@ function deco(rows) {
   }));
 }
 
-// GET /api/rankrewards — 8 chế độ + quà hiện tại (đã sửa hay mặc định) để dựng trang.
+// GET /api/rankrewards — 9 chế độ (8 chế độ cũ + J290 BXH Nạp) + quà hiện tại (đã sửa hay mặc định) để dựng trang.
 async function overview() {
   const cfg = await RANKR.readCfg();
   const rows = {};
@@ -60,7 +66,16 @@ async function overview() {
     defaults[m.key] = deco(RANKR.defaults(m.key));
     if (Array.isArray(cfg[m.key]) && cfg[m.key].length) { rows[m.key] = deco(cfg[m.key]); custom[m.key] = true; } else { rows[m.key] = defaults[m.key]; custom[m.key] = false; }
   }
-  return { modes: RANKR.modes(), rows, defaults, custom, types: TYPES };
+  // J290: kèm TÊN của mọi món đang có (vật phẩm + bí kíp) để trang hiện tên thay vì "—"
+  // ngay lần mở đầu (trước đây chỉ tra tên sau khi GM sửa ô id).
+  const names = {};
+  const put = (list) => (list || []).forEach((r) => (r.items || []).forEach((x) => {
+    if (!x.item_id || names[x.item_id] !== undefined) return;
+    names[x.item_id] = nameOf(x.item_id) || nameOfTool(x.item_id) || "";
+  }));
+  for (const k of Object.keys(rows)) put(rows[k]);
+  for (const k of Object.keys(defaults)) put(defaults[k]);
+  return { modes: RANKR.modes(), rows, defaults, custom, types: TYPES, names };
 }
 
 // Đọc + kiểm tra đầu vào. Mốc xếp theo `level` (0 = mọi cấp) rồi theo hạng: bắt đầu từ 1, liền nhau,
@@ -82,7 +97,8 @@ function readRows(list) {
       if (TYPES.every((t) => t.type !== type)) throw httpError(400, "Loại quà không hợp lệ (Vàng / Kim cương / Vật phẩm / Xu đấu trường / Xu Kage)");
       if (!(amount > 0) || amount > AMOUNT_MAX) throw httpError(400, "Số lượng quà phải trong 1…" + AMOUNT_MAX);
       if (type === 1 && !nameOf(itemId)) throw httpError(400, "Vật phẩm #" + itemId + " không có trong ConfigData");
-      out.items.push({ type, item_id: type === 1 ? itemId : 0, amount });
+      if (type === 13 && !nameOfTool(itemId)) throw httpError(400, "Bí kíp #" + itemId + " không có trong ConfigData.ninja_tool");
+      out.items.push({ type, item_id: type === 1 || type === 13 ? itemId : 0, amount });
     }
     if (!out.items.length && out.point === null) throw httpError(400, "Mốc hạng " + rs + "-" + re + " chưa có quà");
     return out;
@@ -177,13 +193,18 @@ async function item(ctx) {
   if (!q) throw httpError(400, "Thiếu id hoặc tên vật phẩm");
   const id = Number(q);
   if (id > 0) {
-    const name = nameOf(id);
-    if (!name) throw httpError(404, "Vật phẩm #" + id + " không có trong ConfigData");
+    const name = nameOf(id) || nameOfTool(id);
+    if (!name) throw httpError(404, "Vật phẩm/bí kíp #" + id + " không có trong ConfigData");
     return { item_id: id, name };
   }
   const needle = q.toLowerCase();
   const out = [];
   for (const [iid, name] of ITEM) {
+    if (name.toLowerCase().indexOf(needle) >= 0) out.push({ item_id: iid, name });
+    if (out.length >= 20) break;
+  }
+  // J290: tìm cả bí kíp (ninja_tool) để GM gõ tên thay vì nhớ id.
+  if (out.length < 20) for (const [iid, name] of TOOL) {
     if (name.toLowerCase().indexOf(needle) >= 0) out.push({ item_id: iid, name });
     if (out.length >= 20) break;
   }

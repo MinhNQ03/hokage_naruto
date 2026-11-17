@@ -1,5 +1,9 @@
-// T185 — quà TUẦN top 1 BXH Nạp (khung động 901) + BXH Lực chiến (avatar 9001/9002 + khung 902). server/lb_reward.js.
-// Đồng hồ ảo /__tick?now= (MOCK_TEST=1). Chạy: MOCK_PORT=61000 PGDATABASE=ninja_test node work/tools/tests/t185_lb_reward.js
+// T185 — quà KỲ của BXH Nạp (khung 901 + avatar 9004) và BXH Lực chiến (avatar 9001/9002 + khung 902).
+// server/lb_reward.js. J290 (người dùng 17/11): BXH Nạp xếp theo $ nạp TRONG KỲ ⇒ top 1 KHÔNG còn giữ
+// vĩnh viễn; hạng 2–3 nhận khung 903; hạng 1–10 nhận quà trong thư (Mật Quyển/chìa/bí kíp).
+// Vì `misc.recharge.log` mang GIỜ THẬT còn test dùng đồng hồ ảo (/__tick), test GHI SỔ NẠP THẲNG bằng SQL
+// với `t` nằm trong kỳ ảo cần chốt (đường nạp thật + sổ thật đã có t165 kiểm).
+// Chạy: MOCK_PORT=61000 PGDATABASE=ninja_test node work/tools/tests/t185_lb_reward.js
 "use strict";
 const path = require("path");
 const fs = require("fs");
@@ -24,7 +28,25 @@ const STAMP = Date.now().toString(36).slice(-5);
 async function tick(sec) { await (await fetch(H.mock + "/__tick?now=" + sec)).json(); await sleep(900); }
 const attrOf = async (p) => (D(await rpc(p, "PlayerInfo")).player_attr) || {};
 const dbMisc = async (id) => (await pg("SELECT data#>'{misc,lbReward}' AS m, data#>>'{attr,icon}' AS icon FROM characters WHERE id=$1", [id]))[0] || {};
-const mails = (id) => pg("SELECT params->>'kind' AS kind FROM mail WHERE character_id=$1 AND params->>'kind' LIKE 'lb_reward_%' ORDER BY id", [id]);
+const mails = (id) => pg("SELECT params->>'kind' AS kind, attachments FROM mail WHERE character_id=$1 AND params->>'kind' LIKE 'lb_reward_%' ORDER BY id", [id]);
+// Nạp THẬT qua console (đường thật ghi sổ), rồi DỜI mốc `t` của đơn vừa thêm sang GIỜ ẢO trong kỳ cần
+// chốt và đăng nhập lại để mock đọc lại sổ từ DB (state RAM ghi đè DB nên phải qua Login).
+async function charge(p, pkgId, at) {
+  const r = await H.api.post("/api/recharge/grant", { package_id: pkgId, character_id: p.characterId, reason: "T185" });
+  if (r.status !== 200) throw new Error("grant lỗi: " + JSON.stringify(r.body));
+  await sleep(1200);
+  await pg(`WITH n AS (SELECT jsonb_array_length(data#>'{misc,recharge,log}') - 1 AS i
+                        FROM characters WHERE id = $1)
+            UPDATE characters SET data = jsonb_set(data,
+              ARRAY['misc','recharge','log',(SELECT i FROM n)::text,'t'], to_jsonb($2::bigint), true)
+             WHERE id = $1`, [p.characterId, Math.floor(at)]);
+  await relogin(p);
+}
+const attOf = async (id) => {
+  const rows = await mails(id);
+  const one = rows.filter((r) => /_nap_items_/.test(String(r.kind)))[0];
+  return one ? (one.attachments || []) : [];
+};
 async function relogin(p) {
   try { p.ws.close(); } catch (e) { /* đã đóng */ }
   await sleep(1200);
@@ -41,49 +63,69 @@ async function relogin(p) {
   const packs = await pg("SELECT id FROM recharge_packages WHERE enabled ORDER BY id LIMIT 2");
   await pg("UPDATE recharge_packages SET price_cents=1000 WHERE id=$1", [packs[0].id]);
   await pg("UPDATE recharge_packages SET price_cents=5000 WHERE id=$1", [packs[1].id]);
-  const grant = (pkg, p) => H.api.post("/api/recharge/grant", { package_id: pkg, character_id: p.characterId, reason: "T185" });
-  check((await grant(packs[1].id, A)).status === 200 && (await grant(packs[0].id, C)).status === 200, "nạp thật: A $50, C $10");
   // lực chiến: B cao nhất (cột đệm power_top5 — cùng cột BXH đọc), A/C thấp
-  await sleep(1500);
   await pg("UPDATE characters SET power_top5 = CASE id WHEN $1 THEN 900000 WHEN $2 THEN 1000 ELSE 500 END WHERE id IN ($1,$2,$3)", [B.characterId, A.characterId, C.characterId]);
   const now = Math.floor(Date.now() / 1000), WK = 7 * 86400;
+  // Kỳ P (chứa `now`): A nạp $50, C nạp $10 (C hạng 2 ⇒ nhận khung 903 theo luật J290).
+  await charge(A, packs[1].id, now - 600);     // $50 trong kỳ P
+  await charge(C, packs[0].id, now - 500);     // $10 trong kỳ P
 
   await tick(now);
   check(!(await dbMisc(A.characterId)).m && !(await dbMisc(B.characterId)).m, "kỳ đầu: chỉ lập mốc, chưa ai có quà");
   await tick(now + WK + 3600);
-  const mA = (await dbMisc(A.characterId)).m || {}, mB = (await dbMisc(B.characterId)).m || {};
-  check(mA.nap === true && !mA.pow, "chốt kỳ 1: A (top nạp) có khung động " + JSON.stringify(mA));
+  const mA = (await dbMisc(A.characterId)).m || {}, mB = (await dbMisc(B.characterId)).m || {}, mC = (await dbMisc(C.characterId)).m || {};
+  check(mA.nap === true && !mA.pow && Number(mA.napRank) === 1, "chốt kỳ 1: A hạng 1 nạp (khung 901 + avatar) " + JSON.stringify(mA));
   check(mB.pow === true && !mB.nap, "chốt kỳ 1: B (top lực chiến) có quà lực chiến " + JSON.stringify(mB));
+  check(Number(mC.napRank) === 2 && !mC.nap, "chốt kỳ 1: C hạng 2 nạp ⇒ napRank 2 (khung 903) " + JSON.stringify(mC));
   const aA = await attrOf(A), aB = await attrOf(B), aC = await attrOf(C);
-  check(JSON.stringify(aA.lb_owned) === '{"frames":[901],"heads":[9004]}', "A.attr.lb_owned = khung 901 + avatar Cửu Vĩ 9004 (J285) — " + JSON.stringify(aA.lb_owned));
+  check(JSON.stringify(aA.lb_owned) === '{"frames":[901],"heads":[9004]}', "A.attr.lb_owned = khung 901 + avatar Cửu Vĩ 9004 — " + JSON.stringify(aA.lb_owned));
   check(JSON.stringify(aB.lb_owned) === '{"frames":[902],"heads":[9001,9002,9003]}', "B.attr.lb_owned = khung 902 + 3 avatar động — " + JSON.stringify(aB.lb_owned));
-  check(!aC.lb_owned || (!aC.lb_owned.frames.length && !aC.lb_owned.heads.length), "C không có gì");
-  check((await mails(A.characterId)).length === 1 && (await mails(B.characterId)).length === 1, "mỗi người đúng 1 thư chúc mừng");
+  check(JSON.stringify(aC.lb_owned) === '{"frames":[903],"heads":[]}', "C.attr.lb_owned = khung 903 của hạng 2 — " + JSON.stringify(aC.lb_owned));
+  // Quà hạng gửi kèm trong THƯ riêng (Mật Quyển / Chìa khóa vàng / Bí kíp) — số hiệu ActiveItem.
+  const attA = await attOf(A.characterId), attC = await attOf(C.characterId);
+  check(attA.some((x) => x.type === 1 && x.item_id === 10040 && x.amount === 10) &&
+        attA.some((x) => x.type === 1 && x.item_id === 10430 && x.amount === 10) &&
+        attA.some((x) => x.type === 12 && x.item_id === 100201 && x.amount === 1),
+    "A hạng 1: thư quà có Mật Quyển ×10 + Chìa khóa vàng ×10 + Bí kíp (ninja_tool) ×1 — " + JSON.stringify(attA));
+  check(attC.some((x) => x.type === 1 && x.item_id === 10040 && x.amount === 7) && attC.some((x) => x.type === 12 && x.item_id === 100201),
+    "C hạng 2: Mật Quyển ×7 + bí kíp ×1 — " + JSON.stringify(attC));
+  check((await mails(A.characterId)).length === 2 && (await mails(B.characterId)).length === 1,
+    "thư: A 2 thư (khung + quà hạng), B 1 thư (lực chiến)");
+  // BXH Nạp xếp theo $ TRONG KỲ: người chỉ nạp kỳ cũ không còn hạng.
+  const board = await rpc(A, "GetLeaderboard", ["recharge"]);
+  check(/trong kỳ/.test(String(board.data && board.data.explain)),
+    "chữ giải thích BXH Nạp nói rõ 'nạp trong kỳ' — " + String((board.data || {}).explain));
+  check((board.data.rows || [])[0].id === A.characterId && (board.data.rows || [])[1].id === C.characterId,
+    "BXH Nạp: A hạng 1 ($50), C hạng 2 ($10) trong kỳ — " + JSON.stringify((board.data.rows || []).slice(0, 2)));
 
   // quyền đổi
   check(!hasErr(await rpc(A, "ChangeFrame", [901])), "A đổi sang khung 901 được");
-  check(hasErr(await rpc(B, "ChangeFrame", [901])) && hasErr(await rpc(C, "ChangeFrame", [902])), "khoá: B (không top nạp) / C không đổi được khung động");
+  check(hasErr(await rpc(B, "ChangeFrame", [901])) && !hasErr(await rpc(C, "ChangeFrame", [903])), "quyền khung: B (không top nạp) bị khoá 901 / C hạng 2 đổi được 903");
   check(!hasErr(await rpc(B, "ChangeIcon", [9001])) && !hasErr(await rpc(B, "ChangeIcon", [9002])) && !hasErr(await rpc(B, "ChangeIcon", [9003])) && !hasErr(await rpc(B, "ChangeFrame", [902])), "B đổi được cả 3 avatar động + khung 902");
   check(hasErr(await rpc(A, "ChangeIcon", [9001])) && hasErr(await rpc(C, "ChangeIcon", [9002])) && hasErr(await rpc(C, "ChangeIcon", [9003])), "khoá: A/C không đổi được avatar động");
   check(Math.floor((Number((await attrOf(A)).icon) || 0) / 100000) === 901, "A đang đeo khung 901 (icon " + (await attrOf(A)).icon + ")");
   // đối chứng âm: khung Đấu trường chưa có ⇒ vẫn bị từ chối như cũ
   check(hasErr(await rpc(C, "ChangeFrame", [30])) && hasErr(await rpc(C, "ChangeFrame", [40])), "đối chứng âm: khung Đấu trường 30/40 vẫn khoá khi chưa có vật phẩm");
 
-  // chốt lần 2: vẫn vậy ⇒ không thư, không đổi
+  // J290: BXH Nạp xếp theo $ TRONG KỲ ⇒ kỳ sau KHÔNG nạp thì mất hạng (khung bị thu hồi).
   await tick(now + 2 * WK + 7200);
-  check((await mails(A.characterId)).length === 1 && (await mails(B.characterId)).length === 1, "chốt lần 2 vẫn vậy ⇒ KHÔNG thư mới");
-  const mA2 = (await dbMisc(A.characterId)).m || {};
-  check(mA2.nap === true && Math.floor((Number((await attrOf(A)).icon) || 0) / 100000) === 901, "A vẫn giữ khung và vẫn đang đeo");
+  const aA2 = await attrOf(A), aC2 = await attrOf(C);
+  check(JSON.stringify(aA2.lb_owned.frames) === "[]" && !aA2.lb_owned.heads.length, "kỳ trống: A mất khung 901 + avatar (thu hồi) — " + JSON.stringify(aA2.lb_owned));
+  check(Math.floor((Number(aA2.icon) || 0) / 100000) === 0, "A đang đeo ⇒ về khung mặc định (icon " + aA2.icon + ")");
+  check(JSON.stringify(aC2.lb_owned.frames) === "[]", "kỳ trống: C cũng mất khung 903 hạng 2");
+  check(hasErr(await rpc(A, "ChangeFrame", [901])) && hasErr(await rpc(C, "ChangeFrame", [903])), "hết hạng ⇒ khoá đổi khung 901/903");
+  check((await mails(A.characterId)).length === 2, "kỳ trống: KHÔNG có thư quà mới (vẫn 2 thư cũ của A)");
 
-  // C vượt A ⇒ A mất (đang đeo ⇒ về mặc định), C nhận
-  check((await grant(packs[1].id, C)).status === 200 && (await grant(packs[1].id, C)).status === 200, "C nạp thêm $100 (tổng $110 > A $50)");
+  // Kỳ P+2: chỉ C nạp $100 ⇒ chốt kỳ sau C hạng 1 nhận 901 + avatar + quà hạng.
+  await charge(C, packs[1].id, now + 2 * WK + 1800);   // $50 nữa, trong kỳ P+2
   await tick(now + 3 * WK + 7200);
-  const aA3 = await attrOf(A), aC3 = await attrOf(C);
-  check(((await dbMisc(A.characterId)).m || {}).nap === false && JSON.stringify(aA3.lb_owned.frames) === "[]", "A mất top nạp ⇒ thu hồi");
-  check(Math.floor((Number(aA3.icon) || 0) / 100000) === 0, "A đang đeo ⇒ về khung mặc định (icon " + aA3.icon + ")");
-  check(hasErr(await rpc(A, "ChangeFrame", [901])), "A hết quyền đổi khung 901");
-  check(JSON.stringify(aC3.lb_owned.frames) === "[901]" && (await mails(C.characterId)).length === 1, "C nhận khung 901 + 1 thư");
+  const aC3 = await attrOf(C);
+  check(JSON.stringify(aC3.lb_owned.frames) === "[901]" && JSON.stringify(aC3.lb_owned.heads) === "[9004]",
+    "C nạp trong kỳ ⇒ hạng 1 nhận khung 901 + avatar 9004 — " + JSON.stringify(aC3.lb_owned));
   check(!hasErr(await rpc(C, "ChangeFrame", [901])), "C đổi được 901");
+  check((await mails(C.characterId)).length >= 3, "C có thư quà hạng của kỳ mới (khung + quà) — " + (await mails(C.characterId)).length + " thư");
+  check(((await dbMisc(A.characterId)).m || {}).nap === false, "A vẫn không có hạng nạp (không nạp kỳ này)");
+  check(!hasErr(await rpc(A, "ChangeFrame", [901])) === false, "A vẫn bị khoá khung 901");
   // thu hồi cho người OFFLINE: B ngắt, D vượt lực chiến rồi chốt
   try { B.ws.close(); } catch (e) { /* bỏ */ }
   await sleep(1500);

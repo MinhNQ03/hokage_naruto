@@ -1,4 +1,4 @@
-// J159 — trang "Quà xếp hạng": sửa quà theo (chế độ, mốc hạng) cho 8 chế độ.
+// J159 — trang "Quà xếp hạng": sửa quà theo (chế độ, mốc hạng) cho 8 chế độ; J290 thêm tab BXH Nạp.
 //
 // Đơn vị dữ liệu nằm ở server (`admin/api/rankrewards.js` + `server/rank_rewards.js`): bảng
 // `server_state` 'rankRewards', mỗi chế độ một mảng dòng {rank_start, rank_end[, level], items[]|point}.
@@ -29,6 +29,8 @@ async function rrLoad() {
     RR.defaults = d.defaults || {};
     RR.custom = d.custom || {};
     RR.types = d.types || [];
+    // J290: tên món có sẵn từ server (kể cả bí kíp) ⇒ hiện tên ngay, không phải sửa ô id mới tra.
+    if (d.names) Object.keys(d.names).forEach((id) => { if (RR.names[id] === undefined) RR.names[id] = d.names[id]; });
     if (!RR.modes.some((m) => m.key === RR.mode)) RR.mode = (RR.modes[0] || {}).key || "arena";
     rrLevelInit();
     rrRenderTabs();
@@ -82,8 +84,9 @@ function rrItemLine(it, k) {
     (RR.types.some((t) => t.type === type) ? "" : '<option value="' + type + '" selected>Loại ' + type + "</option>") +
     RR.types.map((t) => '<option value="' + t.type + '"' + (type === t.type ? " selected" : "") + ">" + esc(t.label) + "</option>").join("") +
     "</select> " +
-    '<input data-rr-id value="' + esc(type === 1 ? (it.item_id || "") : "") + '"' + (type === 1 && can ? "" : " disabled") + ' placeholder="Gõ tên hoặc id…" style="width:110px"> ' +
-    '<span class="muted" data-rr-name style="min-width:120px;display:inline-block">' + esc(it.item_id && type === 1 ? (RR.names[it.item_id] || "—") : "") + "</span>" +
+    // J290: bí kíp (type 13) cũng nhập id như vật phẩm (id thuộc ConfigData.ninja_tool).
+    '<input data-rr-id value="' + esc(type === 1 || type === 13 ? (it.item_id || "") : "") + '"' + ((type === 1 || type === 13) && can ? "" : " disabled") + ' placeholder="Gõ tên hoặc id…" style="width:110px"> ' +
+    '<span class="muted" data-rr-name style="min-width:120px;display:inline-block">' + esc(it.item_id && (type === 1 || type === 13) ? (RR.names[it.item_id] || "—") : "") + "</span>" +
     '<input data-rr-amount value="' + esc(it.amount || "") + '"' + dis + ' placeholder="số lượng" style="width:100px"> ' +
     (can ? '<button class="btn" data-rr-delitem>Xoá quà</button>' : "") +
     "</div>";
@@ -176,7 +179,7 @@ function rrReadLevel() {
       Array.prototype.forEach.call(lines, (d) => {
         const type = Number(d.querySelector("[data-rr-type]").value) || 0;
         const amount = Number(d.querySelector("[data-rr-amount]").value) || 0;
-        const itemId = type === 1 ? Number(d.querySelector("[data-rr-id]").value) || 0 : 0;
+        const itemId = type === 1 || type === 13 ? Number(d.querySelector("[data-rr-id]").value) || 0 : 0;
         if (amount > 0) row.items.push({ type, item_id: itemId, amount });
       });
     }

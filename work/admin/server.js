@@ -42,7 +42,7 @@ const limitedarena = require("./api/limitedarena");
 const rechargephoto = require("./api/rechargephoto");
 // J154: cấu hình giao diện màn chính (ẩn icon) + quà nạp đầu.
 const uiconfig = require("./api/uiconfig");
-// J159: quà xếp hạng 8 chế độ (bảng `server_state` name 'rankRewards').
+// J159: quà xếp hạng 8 chế độ + J290 BXH Nạp (bảng `server_state` name 'rankRewards').
 const rankrewards = require("./api/rankrewards");
 const bprewards = require("./api/bprewards"); // T178: bảng quà Battle Pass
 const guildboss = require("./api/guildboss"); // T183a: bảng quà Boss Guild

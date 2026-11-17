@@ -32,6 +32,8 @@
 const { pool } = require("./db/config");
 const S = require("./state");
 const SNAP = require("./hero_snapshot");
+// J290: kỳ của BXH (chu kỳ tunable lb_reward.cycle, cắt 00:00 VN) — dùng CHUNG với lb_reward khi chốt quà.
+const PERIOD = require("./lb_period");
 const RECHARGE = require("./recharge_gifts");
 
 const TOP_N = 50;
@@ -40,11 +42,12 @@ const CACHE_MS = 60000;              // 60 s/server/tab
 const BACKFILL_BATCH = 200;          // số nhân vật tính bù mỗi lô
 const TABS = ["recharge", "power"];
 
-// Chữ giải thích in ở thanh đáy màn hình — client hiển thị nguyên văn.
-const EXPLAIN = {
-  recharge: "Tổng USD đã nạp",
-  power: "5 ninja mạnh nhất",
-};
+// Chữ giải thích in ở thanh đáy màn hình — client hiển thị nguyên văn (server-driven, KHÔNG cần sửa client).
+// J290: tab Nạp đổi từ "tổng cả đời" sang "nạp trong kỳ" (chốt quà mỗi kỳ ⇒ đua top mới có nghĩa).
+function explainOf(tab) {
+  if (tab === "power") return "5 ninja mạnh nhất";
+  return "USD đã nạp trong kỳ (chốt mỗi " + PERIOD.label()+ ")";
+}
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -73,21 +76,35 @@ function rechargeTotal(st) {
   return RECHARGE.rechargeUsdOf(st, 0, 2e9);
 }
 
+// Tổng $ nạp TRONG KỲ đang chạy (sổ misc.recharge.log lọc `t >= periodStart`). Cùng phép làm tròn
+// `floor` từng đơn như SQL bên dưới để số của "me" khớp bảng.
+function rechargeInPeriod(st, t) {
+  const start = PERIOD.periodStart(t === undefined ? Math.floor(Date.now() / 1000) : t, PERIOD.cycleDays());
+  let sum = 0;
+  for (const e of RECHARGE.rechargeLogOf(st)) {
+    const at = Number(e && e.t) || 0;
+    if (at >= start) sum += Math.max(0, Math.floor(Number(e && e.usd) || 0));
+  }
+  return sum;
+}
+
 // ----- giá trị của MỘT nhân vật theo tab (dùng cho chính mình; state RAM là bản mới nhất) --------
-function valueOf(st, tab) {
+function valueOf(st, tab, t) {
   if (!st) return 0;
   if (tab === "power") return Math.floor(top5Power(st.heroes, st.misc && st.misc.secrets, st));
-  return rechargeTotal(st);
+  return rechargeInPeriod(st, t);
 }
 
 // ----- SQL ---------------------------------------------------------------------------------------
-// Bảng nạp: mọi nhân vật cùng server, giá trị = GREATEST(cột đệm, tổng sổ jsonb) > 0.
+// Bảng nạp: mọi nhân vật cùng server, giá trị = tổng $ các đơn TRONG KỲ ($2 = mốc đầu kỳ, giây epoch).
+// J290: bỏ `recharge_total` (tổng cả đời) khỏi bảng — nếu vẫn dùng thì top 1 không bao giờ đổi.
 const SQL_RECHARGE = `
-  SELECT c.id, GREATEST(COALESCE(c.recharge_total, 0), COALESCE(l.sum, 0))::bigint AS value
+  SELECT c.id, COALESCE(l.sum, 0)::bigint AS value
     FROM characters c
     LEFT JOIN LATERAL (
       SELECT sum(GREATEST(0, floor(COALESCE((e->>'usd')::numeric, 0))))::bigint AS sum
         FROM jsonb_array_elements(COALESCE(c.data#>'{misc,recharge,log}', '[]'::jsonb)) e
+       WHERE COALESCE((e->>'t')::bigint, 0) >= $2
     ) l ON true
    WHERE c.server_id = $1
    ORDER BY value DESC, c.id ASC`;
@@ -121,7 +138,9 @@ function cacheKey(serverId, tab) { return serverId + ":" + tab; }
 
 async function buildBoard(serverId, tab) {
   const sql = tab === "power" ? SQL_POWER : SQL_RECHARGE;
-  const all = (await q(pool, sql, [serverId])).rows;
+  const start = PERIOD.periodStart(Math.floor(Date.now() / 1000), PERIOD.cycleDays());
+  const params = tab === "power" ? [serverId] : [serverId, start];
+  const all = (await q(pool, sql, params)).rows;
   const eligible = [];
   for (const r of all) {
     const v = Number(r.value) || 0;
@@ -145,19 +164,39 @@ async function buildBoard(serverId, tab) {
       value: r.value,
     });
   }
-  return { at: Date.now(), rows, ranks, values };
+  return { at: Date.now(), rows, ranks, values, start: tab === "power" ? 0 : start };
+}
+
+// J290: TOP N TƯƠI (không qua bộ đệm 60 s) của một bảng — dùng lúc CHỐT KỲ để trao quà hạng.
+// Trả [{id, value, rank}] đã bỏ người có giá trị 0 (không nạp trong kỳ ⇒ không có hạng).
+async function topRanked(serverId, tab, n, atSec) {
+  if (tab === "power") await backfillServer(serverId);
+  // `atSec` = mốc thời gian để chọn KỲ (chốt quà: giây cuối của kỳ VỪA HẾT, không phải kỳ mới đang rỗng).
+  const at = atSec === undefined ? Math.floor(Date.now() / 1000) : Number(atSec);
+  const start = PERIOD.periodStart(at, PERIOD.cycleDays());
+  const params = tab === "power" ? [serverId] : [serverId, start];
+  const all = (await q(pool, tab === "power" ? SQL_POWER : SQL_RECHARGE, params)).rows;
+  const out = [];
+  const want = Math.max(1, Math.floor(Number(n) || 10));
+  for (const r of all) {
+    const v = Number(r.value) || 0;
+    if (v <= 0) continue;
+    out.push({ id: Number(r.id), value: v, rank: out.length + 1 });
+    if (out.length >= want) break;
+  }
+  return out;
 }
 
 // T185: id TOP 1 TƯƠI (không qua bộ đệm 60 s) của một bảng — 0 nếu bảng trống. Dùng khi chốt quà tuần.
 async function top1(serverId, tab) {
-  if (tab === "power") await backfillServer(serverId);
-  const all = (await q(pool, tab === "power" ? SQL_POWER : SQL_RECHARGE, [serverId])).rows;
-  for (const r of all) if ((Number(r.value) || 0) > 0) return Number(r.id);
-  return 0;
+  const rows = await topRanked(serverId, tab, 1);
+  return rows.length ? rows[0].id : 0;
 }
 
 function boardOf(serverId, tab) {
-  const k = cacheKey(serverId, tab);
+  // J290: khoá bộ đệm có MỐC ĐẦU KỲ ⇒ qua kỳ mới không trả bảng của kỳ trước (kể cả trong 60 s đầu).
+  const start = tab === "power" ? 0 : PERIOD.periodStart(Math.floor(Date.now() / 1000), PERIOD.cycleDays());
+  const k = cacheKey(serverId, tab) + ":" + start;
   const hit = cache.get(k);
   if (hit && Date.now() - hit.at < CACHE_MS) return Promise.resolve(hit);
   if (refreshing.has(k)) return refreshing.get(k);
@@ -292,8 +331,10 @@ async function refresh(client, characterId, st, heroSet) {
 // nạp/ vừa lên lực mà bảng đệm 60 s chưa kịp có họ — 1 câu SQL, đúng giới hạn "≤ 1 truy vấn/lần").
 async function rankOf(serverId, tab, value) {
   const sql = tab === "power" ? SQL_POWER : SQL_RECHARGE;
-  const { rows } = await q(pool, 
-    `SELECT count(*)::int AS n FROM (${sql}) t WHERE t.value > $2`, [serverId, value]);
+  const start = PERIOD.periodStart(Math.floor(Date.now() / 1000), PERIOD.cycleDays());
+  const params = tab === "power" ? [serverId, value] : [serverId, start, value];
+  const { rows } = await q(pool,
+    `SELECT count(*)::int AS n FROM (${sql}) t WHERE t.value > $${tab === "power" ? 2 : 3}`, params);
   return (Number(rows[0] && rows[0].n) || 0) + 1;
 }
 
@@ -310,7 +351,7 @@ async function view(st, tabName) {
     if (board.ranks.has(id) && board.values.get(id) === live) me = { id: id, rank: board.ranks.get(id), value: live };
     else me = { id: id, rank: await rankOf(serverId, tab, live), value: live };
   }
-  const out = { tab, server_id: serverId, explain: EXPLAIN[tab], rows: board.rows, me };
+  const out = { tab, server_id: serverId, explain: explainOf(tab), rows: board.rows, me };
   // Số truy vấn DB của CHÍNH lần gọi này — test t165 dùng để chứng minh đường có bộ đệm không đọc DB.
   if (process.env.MOCK_TEST) out.db_queries = stats.queries - before;
   return out;
@@ -325,9 +366,9 @@ function startBackfill(delayMs) {
 }
 
 module.exports = {
-  TABS, TOP_N, TEAM_SIZE, CACHE_MS, EXPLAIN,
-  top5Power, rechargeTotal, valueOf,
-  view, boardOf, top1, refresh, backfill, backfillAll, backfillServer, rankOf, invalidate,
+  TABS, TOP_N, TEAM_SIZE, CACHE_MS, explainOf,
+  top5Power, rechargeTotal, rechargeInPeriod, valueOf,
+  view, boardOf, top1, topRanked, refresh, backfill, backfillAll, backfillServer, rankOf, invalidate,
   cache, cacheKey, stats, startBackfill,
 };
 

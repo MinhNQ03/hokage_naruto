@@ -1,4 +1,4 @@
-// J159 — QUÀ XẾP HẠNG của 8 chế độ, admin sửa được (bảng `server_state` server_id 0, name 'rankRewards').
+// J159 — QUÀ XẾP HẠNG của 8 chế độ (+ J290: BXH Nạp theo kỳ), admin sửa được (bảng `server_state` server_id 0, name 'rankRewards').
 //
 // Người dùng 12/11: quà hạng đang lấy cứng từ ConfigData (`*_rank_box` → `box_id` → `box_drop`), admin
 // không có trang nào sửa. KHÔNG sửa `box_drop`: nhiều chế độ dùng CHUNG một hộp (80001 = Đấu trường
@@ -30,9 +30,10 @@ const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 // trang sửa được (Vàng / Kim cương / Vật phẩm) nên bảng đổi rất nhỏ.
 // T221: thêm Xu đấu trường (box 9 → active 6) và Xu Kage (box 11 → active 7), thể lực box 10 → active 5
 // (trước ghi 8 = điểm ninja — sai bảng, state.js:734-741). Thiếu 9 ⇒ thư đi active 9 = điểm BANG.
-const MAIL_TYPE = { 4: 3, 5: 4, 9: 6, 10: 5, 11: 7, 1: 1, 2: 2 };
+// J290: thêm bí kíp (BOXDROPTYPE 13 = equip/ninja_tool) → ActiveItem 12 (NinjaTool) cho quà hạng BXH Nạp.
+const MAIL_TYPE = { 4: 3, 5: 4, 9: 6, 10: 5, 11: 7, 1: 1, 2: 2, 13: 12 };
 
-// 8 chế độ. `col` = cột thật sự được TRAO trong bảng nguồn; `levels` = bảng tách theo cấp
+// Các chế độ. `col` = cột thật sự được TRAO trong bảng nguồn; `levels` = bảng tách theo cấp
 // (`cs_arena_rank_box` / `cs_world_boss_rank_box` có cột `level`), `pointTable` = bảng thưởng ĐIỂM
 // cùng chế độ (Lôi Đài tích luỹ Xu Kage theo hạng).
 const MODES = [
@@ -70,6 +71,14 @@ const MODES = [
     cols: ["box_id"], levels: true,
     grant: "work/server/cs_boss.js:330-338 rankBox + dailyMail:339-372 (thư box_id)",
     screen: "work/server/cs_boss.js:339 (CrossBossExplain.js chỉ có chữ luật)",
+  },
+  {
+    // J290 (người dùng 17/11): quà hạng BXH NẠP theo KỲ (1..10). Khung/avatar hạng 1–3 gắn trong code
+    // (ảnh LbReward, thu hồi khi rớt hạng); các món Mật Quyển/chìa khóa/bí kíp dưới đây sửa được.
+    key: "lb_nap", label: "BXH Nạp (quà theo kỳ)", table: null, kind: "items", cols: [],
+    grant: "work/server/lb_reward.js settleServer (thư quà mỗi kỳ, attachments ActiveItem)",
+    screen: "work/client/src/modules/rank/LeaderboardView.js (tab Nạp — chữ giải thích do server gửi)",
+    note: "Quà hạng NẠP TRONG KỲ; hạng 1 khung 901 + avatar 9004, hạng 2–3 khung 903 (code giữ/thu hồi theo hạng). Không sửa được ở đây: khung/avatar.",
   },
   {
     key: "guild_war", label: "Guild chiến", table: "war_rank_box", kind: "box", active: false, note: "Server chưa kết toán quà hạng chế độ này — chưa sửa được",
@@ -178,7 +187,7 @@ function mailItems(list) {
   })).filter((r) => r.amount > 0);
 }
 
-// Tên + dạng của 8 chế độ cho console/client.
+// Tên + dạng của từng chế độ cho console/client.
 function modes() {
   return MODES.map((m) => ({
     key: m.key, label: m.label, table: m.table, kind: m.kind, cols: m.cols.slice(),
@@ -189,9 +198,39 @@ function modes() {
 
 // Mốc hạng + quà ĐANG trao theo ConfigData (để admin thấy trước khi sửa).
 // Bảng tách cấp: mỗi cấp một bộ dòng (dòng có `level`). Bảng điểm: dòng có `point`.
+// Quà hạng MẶC ĐỊNH của BXH Nạp (người dùng chốt 17/11: "top 1 khung+avatar, top 2–3 khung, top 10 mật
+// quyển/bí kíp giảm dần"). Người dùng sửa được trong admin → lưu vào server_state đè bảng này.
+// Số hiệu quà = BOXDROPTYPE (admin sửa theo bảng đó; `mailItems` đổi sang ActiveItem khi gửi thư).
+const NAP_DEFAULTS = [
+  { rank_start: 1, rank_end: 1, level: 0, point: null, items: [
+    { type: 1, item_id: 10040, amount: 10 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 10 },   // Chìa khóa vàng
+    { type: 13, item_id: 100201, amount: 1 },  // Bí kíp: Băng đô huyền thoại
+  ] },
+  { rank_start: 2, rank_end: 2, level: 0, point: null, items: [
+    { type: 1, item_id: 10040, amount: 7 }, { type: 1, item_id: 10430, amount: 7 }, { type: 13, item_id: 100201, amount: 1 },
+  ] },
+  { rank_start: 3, rank_end: 3, level: 0, point: null, items: [
+    { type: 1, item_id: 10040, amount: 5 }, { type: 1, item_id: 10430, amount: 5 },
+  ] },
+  { rank_start: 4, rank_end: 4, level: 0, point: null, items: [
+    { type: 1, item_id: 10040, amount: 4 }, { type: 1, item_id: 10430, amount: 4 }, { type: 13, item_id: 100201, amount: 1 },
+  ] },
+  { rank_start: 5, rank_end: 5, level: 0, point: null, items: [
+    { type: 1, item_id: 10040, amount: 3 }, { type: 1, item_id: 10430, amount: 3 },
+  ] },
+  { rank_start: 6, rank_end: 7, level: 0, point: null, items: [
+    { type: 1, item_id: 10040, amount: 2 }, { type: 1, item_id: 10430, amount: 2 },
+  ] },
+  { rank_start: 8, rank_end: 10, level: 0, point: null, items: [
+    { type: 1, item_id: 10040, amount: 1 }, { type: 1, item_id: 10430, amount: 1 },
+  ] },
+];
+
 function defaults(mode) {
   const m = modeOf(mode);
   if (!m) return [];
+  if (m.key === "lb_nap") return NAP_DEFAULTS.map((r) => rowOf(r));
   if (m.kind === "point") {
     return cfgTable(m.table)
       .map((r) => ({ rank_start: n(r.rank_start), rank_end: n(r.rank_end), level: n(r.level), point: n(r.point), items: [] }))
