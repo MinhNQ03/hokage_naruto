@@ -525,7 +525,8 @@ function syncFrameIds(st) {
       if (id > 0 && frames.indexOf(id) < 0) frames.push(id);
     }
   }
-  const lbOwned = { frames, heads: lbm.pow ? [9001, 9002, 9003] : [] };
+  // J285: TOP 1 BXH Nạp (lbm.nap) nhận thêm avatar động 9004 "Avatar Naruto Cửu Vĩ".
+  const lbOwned = { frames, heads: (lbm.pow ? [9001, 9002, 9003] : []).concat(lbm.nap ? [9004] : []) };
   const lbSame = JSON.stringify(st.attr.lb_owned) === JSON.stringify(lbOwned);
   if (!lbSame) st.attr.lb_owned = lbOwned;
   const next = frameIdsOf(st);

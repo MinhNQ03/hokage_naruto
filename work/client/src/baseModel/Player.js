@@ -22,11 +22,14 @@ var LbReward = {
     CFG: {
         f901: {kind: "frame", id: 901, prefix: "lbf_nap_", n: 12, dt: 0.1, alias: "item_901.png", hole: [97, 115], mini: "lbm_nap_", name: "TOP NẠP SERVER", board: "Nạp", what: "khung", fit: 296},
         f902: {kind: "frame", id: 902, prefix: "lbf_srv_", n: 4, dt: 0.14, alias: "item_902.png", hole: [114, 103], off: [6.5, -4.5], mini: "lbm_srv_", name: "TOP LỰC CHIẾN", board: "Lực chiến", what: "khung", fit: 227},
-        // J283: quà mốc $800 "Nạp Mỗi Ngày" — MỞ VĨNH VIỄN (server misc.framesOwned), lỗ CĂN GIỮA nên không có `off`.
+        // J283: quà mốc $800 "Nạp Mỗi Ngày" — MỞ VĨNH VIỄN (server misc.framesOwned).
+        // J285: ảnh mới lỗ GẦN VUÔNG (238x204, lỗ 123x103) — lỗ lệch tâm ảnh nên dùng `off` (px ảnh, y hướng lên).
         // `fit` = cạnh lớn của ảnh khung (ô Đổi khung dùng khi sprite chưa kịp có kích thước).
-        f903: {kind: "frame", id: 903, prefix: "lbf_n800_", n: 9, dt: 0.16, alias: "item_903.png", hole: [189, 103], mini: "lbm_n800_", name: "TOP NẠP", board: "Nạp", what: "khung", fit: 366,
+        f903: {kind: "frame", id: 903, prefix: "lbf_n800_", n: 9, dt: 0.16, alias: "item_903.png", hole: [123, 103], off: [2, -25], mini: "lbm_n800_", name: "TOP NẠP", board: "Nạp", what: "khung", fit: 238,
             tip: "Nạp đủ $800 trong sự kiện Nạp Mỗi Ngày để mở VĨNH VIỄN khung này."},
         h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
+        // J285: avatar động TOP 1 BXH Nạp (server lb_owned.heads khi lbReward.nap).
+        h9004: {kind: "head", id: 9004, prefix: "lba_kurama_", n: 9, dt: 0.14, alias: "head_9004.jpg", name: "Avatar Naruto Cửu Vĩ", board: "Nạp", what: "avatar"},
         h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
         h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
     },
@@ -1229,7 +1232,7 @@ var Player = cc.Class.extend({
         if(!id)
             id = this.icon;
         var hid = Math.round(id % 100000);
-        if((hid===9001||hid===9002||hid===9003)&&!LbReward.ensure("head",hid)) hid = 10020;   // T185: avatar động; thiếu ảnh ⇒ avatar mặc định
+        if((hid===9001||hid===9002||hid===9003||hid===9004)&&!LbReward.ensure("head",hid)) hid = 10020;   // T185/J285: avatar động; thiếu ảnh ⇒ avatar mặc định
         var icon = "head_" + hid + ".jpg";
         if(!noSymbol)
             icon = "#" + icon;

@@ -135,7 +135,7 @@ var SelectHeadView = BaseLayer.extend({
     onSelect:function(targe) {
         if(!targe.isHave)
         {
-            if(targe.tag==9001||targe.tag==9002||targe.tag==9003){ NumUnit.prompts(LbReward.tip("head", Number(targe.tag))); return; }   // T185
+            if(targe.tag==9001||targe.tag==9002||targe.tag==9003||targe.tag==9004){ NumUnit.prompts(LbReward.tip("head", Number(targe.tag))); return; }   // T185/J285
             NumUnit.prompts(LANSTR.FriendshipItemRender_weijihuo);
             return
         }

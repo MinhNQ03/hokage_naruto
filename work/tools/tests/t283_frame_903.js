@@ -101,13 +101,26 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); ok ?
   S.misc.lbReward = { nap: 1, pow: 1 };
   S.syncFrameIds(S.getState());
   const heads = (S.attr.lb_owned && S.attr.lb_owned.heads) || [];
-  check(frames().indexOf(901) >= 0 && frames().indexOf(902) >= 0 && heads.join(",") === "9001,9002,9003",
+  check(frames().indexOf(901) >= 0 && frames().indexOf(902) >= 0 && heads.join(",") === "9001,9002,9003,9004",
     "901/902/9001-9003 vẫn cấp như cũ (frames " + JSON.stringify(frames()) + ", heads " + JSON.stringify(heads) + ")");
   check(LB.owns(S.getState(), 901) && !LB.owns(S.getState(), 903) && LB.owns(S.getState(), 902),
     "lb_reward.owns: 901/902 đúng; 903 chưa mở ⇒ KHÔNG có quyền");
   S.misc.framesOwned = [903]; S.syncFrameIds(S.getState());
   check(LB.owns(S.getState(), 903) && LB.isLbId(903) && LB.isLbId(901) && LB.isLbId(9001) && !LB.isLbId(800),
     "mở vĩnh viễn: owns(903)/isLbId(903) đúng, avatar BXH 9001 + khung thường 800 không đổi");
+
+  // ===== (7b) J285: avatar động 9004 = quà TOP 1 BXH NẠP (KHÔNG phải Lực chiến) =====
+  S.misc.lbReward = { nap: 0, pow: 1 }; S.syncFrameIds(S.getState());
+  let hd = (S.attr.lb_owned && S.attr.lb_owned.heads) || [];
+  check(hd.join(",") === "9001,9002,9003", "chỉ TOP LỰC CHIẾN: heads 9001-9003, KHÔNG có 9004 (" + JSON.stringify(hd) + ")");
+  check(!LB.owns(S.getState(), 9004) && LB.isLbId(9004) && !LB.isLbId(800), "chỉ pow: owns(9004)=false, isLbId(9004)=true, isLbId(800)=false");
+  S.misc.lbReward = { nap: 1, pow: 0 }; S.syncFrameIds(S.getState());
+  hd = (S.attr.lb_owned && S.attr.lb_owned.heads) || [];
+  check(hd.length === 1 && hd[0] === 9004, "TOP 1 BXH NẠP: lb_owned.heads chứa 9004 (" + JSON.stringify(hd) + ")");
+  check(LB.owns(S.getState(), 9004) && !LB.owns(S.getState(), 9001), "TOP 1 NẠP: owns(9004)=true, owns(9001)=false");
+  const st2 = { misc: {}, attr: { icon: 903 * 100000 + 9004 }, heroes: { 10010: {} } };
+  LB.applyHold(st2, { nap: 0, pow: 0 });
+  check(st2.attr.icon % 100000 === 10010, "mất hạng Nạp: applyHold trả avatar 9004 về hero đầu (icon=" + st2.attr.icon + ")");
 
   // ===== (8) client: 903 khai bằng ĐÚNG 1 dòng CFG, ảnh đủ, không còn so cứng 901/902 =====
   const PL = fs.readFileSync(path.join(ROOT, "client/src/baseModel/Player.js"), "utf8");
@@ -118,6 +131,36 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); ok ?
   check((plist.match(/lbf_n800_\d\d\.png/g) || []).length >= 9 && (plist.match(/lbf_srv_\d\d\.png/g) || []).length === 4,
     "lb_srv.plist: đủ 9 khung n800 + 4 khung srv cũ");
   check((framesPlist.match(/lbf_nap_\d\d\.png/g) || []).length === 12, "lb_frames.plist: vẫn đủ 12 khung 901 (không mất)");
+  const avPlist = fs.readFileSync(path.join(ROOT, "client/res/lb_reward/lb_avatars.plist"), "utf8");
+  const cnt = (re) => (avPlist.match(re) || []).length;
+  check(/h9004: \{kind: "head", id: 9004, prefix: "lba_kurama_", n: 9, dt: 0\.14/.test(PL), "Player.js LbReward.CFG có h9004 (lba_kurama_, 9 khung, 0.14 s)");
+  check(cnt(/lba_kurama_\d\d\.png/g) === 9, "lb_avatars.plist: đủ 9 khung 9004 (lba_kurama_*)");
+  check(cnt(/lba_naruto_\d\d\.png/g) === 12 && cnt(/lba_sasuke_\d\d\.png/g) === 12 && cnt(/lba_itachi_\d\d\.png/g) === 6,
+    "avatar cũ giữ nguyên: naruto 12 / sasuke 12 / itachi 6");
+  check(cnt(/lba_kurama_\d\d\.png/g) === 9 && /prefix: "lbf_nap_", n: 12/.test(PL) && /prefix: "lbf_srv_", n: 4/.test(PL),
+    "khung cũ 901 (12) / 902 (4) vẫn khai đủ trong CFG");
+  // J285: hole trong CFG f903 phải = lỗ THẬT đo từ sheet (cắt textureRect của lbf_n800_00..08 trong lb_srv.png).
+  const PY = [
+    "import plistlib,sys",
+    "from PIL import Image",
+    "d=plistlib.load(open(sys.argv[1],'rb'))",
+    "im=Image.open(sys.argv[2]).convert('RGBA')",
+    "bw=bh=10**9",
+    "for k in range(9):",
+    "  x,y,w,h=[int(v) for v in d['frames']['lbf_n800_%02d.png'%k]['textureRect'].replace('{','').replace('}','').replace(' ','').split(',')]",
+    "  a=im.crop((x,y,x+w,y+h)).split()[3].load(); W,H=w,h; seen=set(); st=[(W//2,H//2)]; x0=y0=10**9; x1=y1=-1",
+    "  while st:",
+    "    p=st.pop()",
+    "    if p in seen or p[0]<0 or p[1]<0 or p[0]>=W or p[1]>=H or a[p[0],p[1]]>20: continue",
+    "    seen.add(p); x0=min(x0,p[0]); x1=max(x1,p[0]); y0=min(y0,p[1]); y1=max(y1,p[1])",
+    "    st+=[(p[0]+1,p[1]),(p[0]-1,p[1]),(p[0],p[1]+1),(p[0],p[1]-1)]",
+    "  bw=min(bw,x1-x0+1); bh=min(bh,y1-y0+1)",
+    "print(bw,bh)",
+  ].join("\n");
+  const meas = execFileSync("python3", ["-I", "-c", PY, path.join(ROOT, "client/res/lb_reward/lb_srv.plist"), path.join(ROOT, "client/res/lb_reward/lb_srv.png")], { encoding: "utf8" }).trim().split(/\s+/).map(Number);
+  const holeCfg = (PL.match(/f903: \{[^}]*hole: \[(\d+), (\d+)\]/) || []).slice(1).map(Number);
+  check(meas[0] === holeCfg[0] && meas[1] === holeCfg[1], "CFG f903.hole = lỗ thật trong sheet (" + JSON.stringify(holeCfg) + " vs sheet " + JSON.stringify(meas) + ")");
+  check(holeCfg[0] >= 100 && holeCfg[1] >= 100, "lỗ 903 gần vuông, cả 2 cạnh ≥ avatar 100 (" + JSON.stringify(holeCfg) + ")");
   check(!/tag\s*===\s*901/.test(SFV) && !/tag\s*==\s*901/.test(SFV) && !/config\.id\s*==\s*90[12]/.test(SFV),
     "SelectFrameView.js không còn so cứng 901/902");
 
