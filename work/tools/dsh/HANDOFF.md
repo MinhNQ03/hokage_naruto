@@ -368,3 +368,13 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   trong reports/T279/shots/. 3 người: phần chia ô/size do t279 phủ; nếu cần click 3 người thì thêm bot thứ 2
   (mỗi bot phải có ninja khác nhau — chèn character_heroes).
 - J293 (17/11): mua gói/thẻ cộng **exp VIP** = 1$ giá đơn × 100 (`server/vip_exp.js`; ví + admin cấp tay online/offline). Nạp tiền vào ví KHÔNG cộng. Test `tools/tests/t293_vip_exp_recharge.js` 21 PASS; click màn Nạp thấy VIP 8/0 → 11/7.000 không reload. Deploy: chỉ server/admin ⇒ `update.sh`, không build/hotfix client.
+
+## Cập nhật 2026-11-17 19:25 (J279c — bộ ảnh đợt 2 + kiểm bố cục nút)
+- Nhận 2 ảnh tổng hợp (5 boss + 2 ghế + popup + MVP): cắt alpha, chọn boss từ ảnh 2, ghế/popup/MVP từ
+  ảnh 1; lưu `res/huyet_nguyet/{boss_1..5,ghe_trong,ghe_sang,popup_moi,huy_chuong_mvp}.png`; SIZES đã cập nhật.
+- Hub: boss ảnh thật (fallback armature), phòng: ghế ảnh + đầu ninja trong vòm + ghế xanh khi sẵn sàng;
+  popup mời khung ảnh + dim chặn chạm (blockTouch); kết quả: huy chương MVP + thưởng từng người.
+- KIỂM BỐ CỤC: `node work/tools/click/scenarios/j279_coboss_layout.js --slot 12` — 6/6 PASS, 0 cặp nút
+  giao nhau (đã sửa tab BXH đè ?/X, SẴN SÀNG đè CHỌN NINJA/MỜI BẠN, BẮT ĐẦU sau ghế, nhãn bị ghế che).
+- Thêm `CoBoss.preload()` (25 ảnh) 1 lần khi gắn icon/mở hub. Click 7/7 + flow 8/8 + t181 PASS + t279 83/83.
+- Art xem nhanh: `work/tools/reports/T279/art_ref/final_assets_v2.png`; ảnh màn: `reports/T279/shots/`.

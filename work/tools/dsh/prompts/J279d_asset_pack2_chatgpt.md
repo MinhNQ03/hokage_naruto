@@ -63,3 +63,13 @@ Dùng lại câu mở đầu của prompt tổng rồi thêm:
 1. Đặt file đúng tên vào `work/client/res/huyet_nguyet/` (giữ PNG-alpha, đúng kích thước ở bảng).
 2. Báo tôi — tôi thêm kích thước vào bảng `SIZES` trong `CoBossHub.js`, thay chỗ vẽ tay (boss art armature, ghế 9-slice, khung popup, huy chương) và chụp lại ảnh so sánh.
 3. Ảnh đi đường **cập nhật nóng** (thư mục đã có trong `UI_RES_DIRS`) — không cần build lại app.
+
+## 6) ĐÃ NHẬN BỘ 2 (17/11) — bản đang dùng trong game
+Người dùng gửi 2 ảnh tổng hợp (mỗi ảnh 1536×1024, 5 boss + 2 ghế + khung popup + huy chương).
+Đã cắt nền trong suốt, chọn bản đẹp hơn và lưu vào `work/client/res/huyet_nguyet/`:
+- Boss 1–5: lấy từ **ảnh thứ 2** (dáng động, có đế đá đỏ) → `boss_1..boss_5.png` (320×360).
+- Ghế: lấy từ **ảnh thứ 1** (đèn lồng + rèm chi tiết) → `ghe_trong.png`, `ghe_sang.png` (220×260).
+- Khung popup: **ảnh thứ 1** (có trăng máu trong khung) → `popup_moi.png` (640×220).
+- Huy chương MVP: **ảnh thứ 1** (vòng nguyệt quế lớn) → `huy_chuong_mvp.png` (96×96).
+Bản xem nhanh: `work/tools/reports/T279/art_ref/final_assets_v2.png`.
+Bảng `SIZES` trong `CoBossHub.js` đã thêm đúng kích thước các file này; thiếu file thì tự rơi về armature/khung cũ.
