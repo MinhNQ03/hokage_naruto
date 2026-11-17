@@ -272,3 +272,14 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   CHƯA thử Waydroid/iPhone (máy thật) — hotfix cần người dùng kiểm 1 máy trước khi phát rộng.
 - Còn tồn: icon 10460 (Mật thư xanh) + 60010 (Xương Thú Nhỏ) hiện ô trống trên web build (ảnh res web
   thiếu/khác gói) — lỗi có sẵn, không liên quan J288.
+
+## Cập nhật 2026-11-17 15:35 (J289 giftcode chữ tự gõ — master d73bbb4e, CHỜ update.sh)
+- Màn Giftcode: thêm ô "Mã tự nhập" (mỗi dòng / ngăn dấu phẩy hoặc `;`, KHÔNG ngăn bằng khoảng trắng để
+  giữ mã có dấu cách); có mã tự nhập ⇒ số mã = số dòng (bỏ qua Số mã/Tiền tố/Độ dài), ô Số mã bị khoá.
+  Chữ gì cũng được (kể cả dấu tiếng Việt) nhưng TỐI ĐA 19 KÝ TỰ = `ExchangeView.js:29 setMaxLength(19)`;
+  lưu/so khớp không phân biệt hoa-thường. Chặn: lặp trong danh sách (400), đã tồn tại (409), emoji (400).
+  Mã ngẫu nhiên hạ trần 24 → 19 (trước đây mã 20–24 người chơi không gõ nổi).
+- Test: `t289_giftcode_custom` 13 PASS; `t7b_giftcode` 29 PASS; click thật slot 12
+  `scenarios/j289_giftcode_custom.js` 5/5 + ảnh `reports/T289/shots/tao_ma_tu_go.png`.
+- Deploy: CHỈ server+admin ⇒ `update.sh` (không cần hotfix client). Gói hotfix 1.0.7.60 (J288, client JS)
+  vẫn chờ phát: `bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.60`.
