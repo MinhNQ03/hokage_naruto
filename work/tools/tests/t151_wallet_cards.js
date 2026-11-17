@@ -211,8 +211,9 @@ async function topup(p, usd) {
     await topup(r6, 400);
     const k2o = await H.rpc("CreateOrder", [GOOD], r6.ws);
     const k2 = await attrOf(r6.ws);
-    H.check("(6) mua gói KC 3001 lần 2 CÙNG NGÀY ⇒ J282 từ chối 'Gói này hôm nay đã mua, 0h mai mua lại được'",
-      errMsg(k2o) === "Gói này hôm nay đã mua, 0h mai mua lại được", errMsg(k2o).slice(0, 160));
+    const GOODS_TODAY_MSG = "Gói này hôm nay đã mua, " + require(path.join(__dirname, "../../server/side_effects")).RESET_HOUR + "h sáng mai mua lại được";
+    H.check("(6) mua gói KC 3001 lần 2 CÙNG NGÀY ⇒ J282 từ chối '" + GOODS_TODAY_MSG + "'",
+      errMsg(k2o) === GOODS_TODAY_MSG, errMsg(k2o).slice(0, 160));
     H.check("(6) bị từ chối thì KC KHÔNG đổi", Number(k2.stone) === Number(k1.stone), k1.stone + " -> " + k2.stone);
     await stopWs(r6);
     await patchData(r6, (d) => {
