@@ -22,6 +22,14 @@ def gif_frames283(name):
         im.seek(i); out.append(im.convert('RGBA'))
     return out
 
+# J285: khung 903 bản LỖ GẦN VUÔNG (người dùng 17/11) + avatar Naruto Cửu Vĩ cho TOP 1 BXH Nạp.
+REF285 = os.path.join(HERE, '..', 'reports', 'T285', 'ref')
+def gif_frames285(name):
+    im = Image.open(os.path.join(REF285, name)); out = []
+    for i in range(im.n_frames):
+        im.seek(i); out.append(im.convert('RGBA'))
+    return out
+
 def pack(tiles, cols, sheet_name):
     w = max(t[1].width for t in tiles); h = max(t[1].height for t in tiles); pad = 2
     rows = (len(tiles) + cols - 1) // cols
@@ -152,10 +160,10 @@ for i, (t, cx, cy) in enumerate(rings):
 HOLES['f902'] = [min(hole_wh(t, 120)[0] for _, t in srv_tiles), min(hole_wh(t, 120)[1] for _, t in srv_tiles), cw, ch]
 srv_tiles += [('lbm_srv_%02d.png' % i, mini(t, 120)) for i, (_, t) in enumerate(list(srv_tiles))]
 
-# J283 — khung động 903 "TOP NẠP" (quà mốc $800 của sự kiện Nạp Mỗi Ngày): 9 khung 160 ms, nền trong suốt.
-# Lỗ CĂN GIỮA như 901 ⇒ LbReward.CFG KHÔNG cần `off`. Cùng cách làm 901 (cắt bbox hợp, thu cho cạnh NHỎ của
-# lỗ = avatar + lề, đệm cho tâm lỗ == tâm ô) và đóng gói CHUNG lb_srv để resource.js không phải sửa gì.
-n800 = gif_frames283('frame_top_nap_800.gif')
+# J285 — khung động 903 "TOP NẠP" bản LỖ GẦN VUÔNG (418x418, 9 khung 160 ms, nền trong suốt) thay bản lỗ ngang
+# 2:1 của J283: người dùng 17/11 báo lỗ cũ không khớp avatar vuông. Giữ id 903 + tiền tố lbf_n800_ + số khung 9.
+# Cùng cách làm 901/902 (cắt bbox hợp, thu cho cạnh NHỎ của lỗ = avatar + lề, đệm cho tâm lỗ == tâm ô).
+n800 = gif_frames285('frame_top_nap_square.gif')
 nb = None
 for f in n800:
     b = f.split()[3].getbbox(); nb = b if nb is None else (min(nb[0], b[0]), min(nb[1], b[1]), max(nb[2], b[2]), max(nb[3], b[3]))
@@ -167,10 +175,14 @@ for _ in range(4):   # đo lại SAU khi thu: làm mượt viền đổi cỡ l�
     m8 = min(min(hole_wh(t)) for t in t8)
     if m8 >= AV + MARGIN: break
     n8s *= (AV + MARGIN + 1) / float(m8)
+# Lỗ của bản mới KHÔNG nằm giữa ảnh (thấp hơn tâm) ⇒ KHÔNG đệm trong suốt (đệm làm ảnh to ra, khung bị thu nhỏ,
+# lỗ nhỏ đi) mà giữ nguyên ảnh + ghi `off` = lỗ lệch tâm ảnh (px ảnh, y hướng LÊN) để client căn tâm lỗ = tâm avatar.
 hx8, hy8 = hole_center(t8[0])
-n8t = [center_hole(f, hx8, hy8) for f in t8]
+n8t = t8
+OFF903 = [round(hx8 - n8t[0].width / 2.0, 1), round(n8t[0].height / 2.0 - hy8, 1)]
 HOLES['f903'] = [min(hole_wh(t)[0] for t in n8t), min(hole_wh(t)[1] for t in n8t),
                  max(t.width for t in n8t), max(t.height for t in n8t)]
+HOLES['off903'] = OFF903
 srv_tiles += [('lbf_n800_%02d.png' % i, t) for i, t in enumerate(n8t)]
 srv_tiles += [('lbm_n800_%02d.png' % i, mini(t, 20)) for i, t in enumerate(n8t)]
 pack(srv_tiles, 3, 'lb_srv')
@@ -202,6 +214,18 @@ for nm in ('naruto', 'sasuke'):
         av.append(('lba_%s_%02d.png' % (nm, i), f.resize((100, 100), Image.LANCZOS)))
 for i, f in enumerate(itachi):
     av.append(('lba_itachi_%02d.png' % i, f))
+
+
+def square_mid(im):
+    """J285: ảnh nguồn 438x389 (nền đặc) ⇒ cắt VUÔNG GIỮA (giữ mặt Naruto) rồi thu 100x100 như avatar 9001-9003."""
+    w, h = im.size; s = min(w, h)
+    x0, y0 = (w - s) // 2, (h - s) // 2
+    return im.crop((x0, y0, x0 + s, y0 + s)).resize((100, 100), Image.LANCZOS)
+
+
+# J285 — avatar động 9004 "Avatar Naruto Cửu Vĩ" cho TOP 1 BXH Nạp (9 khung 140 ms), chung sheet lb_avatars.
+for i, f in enumerate(gif_frames285('avatar_naruto_kurama.gif')):
+    av.append(('lba_kurama_%02d.png' % i, square_mid(f)))
 pack(av, 6, 'lb_avatars')
 # Lớp lửa: nền xám ⇒ alpha theo độ sáng
 g = Image.open(os.path.join(REF, 'fire_glow.png')).convert('RGB').resize((256, 256), Image.LANCZOS)

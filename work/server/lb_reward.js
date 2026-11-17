@@ -18,7 +18,8 @@ const MAIL = require("./mail_store");
 const LB = require("./leaderboard");
 
 const NAME = "lb_reward";
-const FRAME_NAP = 901, FRAME_SRV = 902, HEAD_NARUTO = 9001, HEAD_SASUKE = 9002, HEAD_ITACHI = 9003;
+// J285: HEAD_KURAMA = avatar động 9004 "Avatar Naruto Cửu Vĩ" của TOP 1 BXH Nạp (lbReward.nap).
+const FRAME_NAP = 901, FRAME_SRV = 902, HEAD_NARUTO = 9001, HEAD_SASUKE = 9002, HEAD_ITACHI = 9003, HEAD_KURAMA = 9004;
 const MAIL_TYPE = 3;            // TYPE_SYS: client hiện `params.intro`
 const DAY = 86400;
 const TTL_MS = 10000;           // bộ đệm sổ trong RAM
@@ -63,6 +64,11 @@ function applyHold(x, want) {
     const ids = Object.keys(x.heroes || {}).map(Number).filter((v) => v > 0).sort((a, b) => a - b);
     head = ids[0] || 10020;
   }
+  // J285: avatar động 9004 thuộc quà TOP 1 BXH NẠP ⇒ mất hạng Nạp thì trả avatar về avatar hero đầu.
+  if (head === HEAD_KURAMA && !next.nap) {
+    const ids = Object.keys(x.heroes || {}).map(Number).filter((v) => v > 0).sort((a, b) => a - b);
+    head = ids[0] || 10020;
+  }
   const ni = frame * 100000 + head;
   if (ni !== icon) { x.attr.icon = ni; changed = true; }
   return changed;
@@ -102,7 +108,7 @@ async function mailGain(pid, kindTag, idx, intro) {
   if (st) await MAIL.refresh(st).catch(() => {});
 }
 const INTRO = {
-  nap: "Chúc mừng! Bạn là TOP 1 BXH Nạp của server: nhận khung động TOP NẠP SERVER (vào Đổi khung để dùng).",
+  nap: "Chúc mừng! Bạn là TOP 1 BXH Nạp của server: nhận khung động TOP NẠP SERVER (vào Đổi khung để dùng) và avatar động Naruto Cửu Vĩ (vào Đổi avatar để dùng).",
   pow: "Chúc mừng! Bạn là TOP 1 BXH Lực chiến của server: nhận avatar động Naruto, Sasuke, Itachi (chọn 1) và khung TOP SERVER (vào đổi avatar/đổi khung để dùng).",
 };
 
@@ -161,11 +167,11 @@ function permOwns(st, id) {
 }
 function owns(st, id) {
   const m = (st && st.misc && st.misc.lbReward) || {};
-  if (id === FRAME_NAP) return !!m.nap || permOwns(st, id);
+  if (id === FRAME_NAP || id === HEAD_KURAMA) return !!m.nap || permOwns(st, id);
   if (id === FRAME_SRV || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI) return !!m.pow;
   return permOwns(st, id);
 }
 // Khung động dùng dải 901..999 (client LbReward.CFG: 901/902/903...), avatar động 9001+.
-const isLbId = (id) => (id >= 901 && id <= 999) || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI;
+const isLbId = (id) => (id >= 901 && id <= 999) || id === HEAD_NARUTO || id === HEAD_SASUKE || id === HEAD_ITACHI || id === HEAD_KURAMA;
 
-module.exports = { due, owns, isLbId, applyHold, periodIdx, settleServer, FRAME_NAP, FRAME_SRV, HEAD_NARUTO, HEAD_SASUKE, HEAD_ITACHI };
+module.exports = { due, owns, isLbId, applyHold, periodIdx, settleServer, FRAME_NAP, FRAME_SRV, HEAD_NARUTO, HEAD_SASUKE, HEAD_ITACHI, HEAD_KURAMA };

@@ -55,7 +55,7 @@ async function relogin(p) {
   check(mA.nap === true && !mA.pow, "chốt kỳ 1: A (top nạp) có khung động " + JSON.stringify(mA));
   check(mB.pow === true && !mB.nap, "chốt kỳ 1: B (top lực chiến) có quà lực chiến " + JSON.stringify(mB));
   const aA = await attrOf(A), aB = await attrOf(B), aC = await attrOf(C);
-  check(JSON.stringify(aA.lb_owned) === '{"frames":[901],"heads":[]}', "A.attr.lb_owned = khung 901 — " + JSON.stringify(aA.lb_owned));
+  check(JSON.stringify(aA.lb_owned) === '{"frames":[901],"heads":[9004]}', "A.attr.lb_owned = khung 901 + avatar Cửu Vĩ 9004 (J285) — " + JSON.stringify(aA.lb_owned));
   check(JSON.stringify(aB.lb_owned) === '{"frames":[902],"heads":[9001,9002,9003]}', "B.attr.lb_owned = khung 902 + 3 avatar động — " + JSON.stringify(aB.lb_owned));
   check(!aC.lb_owned || (!aC.lb_owned.frames.length && !aC.lb_owned.heads.length), "C không có gì");
   check((await mails(A.characterId)).length === 1 && (await mails(B.characterId)).length === 1, "mỗi người đúng 1 thư chúc mừng");
