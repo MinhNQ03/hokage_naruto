@@ -468,9 +468,16 @@ var CoBossHub = BaseLayer.extend({
         if (!bossPic && wk.boss) this.showArmature(wk.boss.id, 218, 250, 0.25);
         this.label(this.bossName(), 215, 172, 22, cc.color(255, 158, 130));
         this.label('BOSS TUẦN NÀY', 215, 154, 11, cc.color(214, 176, 146));
-        this.label('Ninja cường hoá +' + (wk.bonus_pct || 20) + '% sát thương', 215, 136, 12, cc.color(255, 214, 140));
+        // Dải chân bảng: ninja cường hoá (trái) · chìa sắt + trợ giúp (giữa) — gọn trong khung.
+        var sep = cc.DrawNode.create();
+        sep.drawRect(cc.p(96, 118), cc.p(928, 118), cc.color(0, 0, 0, 0), 1, cc.color(120, 84, 44, 150));
+        this._content.addChild(sep, 0);
+        this.label('NINJA CƯỜNG HOÁ +' + (wk.bonus_pct || 20) + '%', 110, 104, 10, cc.color(255, 214, 140)).setAnchorPoint(0, 0.5);
         var heroes = wk.heroes || [];
-        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 113 + i * 34, 72, 24);
+        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 122 + i * 32, 82, 22);
+        this.pic('key_sat.png', 430, 104, 20, 20, 4);
+        this.label('Chìa sắt: ' + (d.keys || 0) + '  (túi ' + (d.keys_bag || 0) + ' + ' + (d.keys_free || 0) + ' miễn phí hôm nay)',
+            448, 104, 12, cc.color(255, 226, 160)).setAnchorPoint(0, 0.5);
 
         // Cột phải: 2×2 thẻ độ khó (ảnh gói Huyết Nguyệt); BẤM THẺ = tạo phòng ở mức đó.
         this.label('CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 700, 414, 15, cc.color(255, 214, 160));
@@ -501,23 +508,18 @@ var CoBossHub = BaseLayer.extend({
         }
         var turns = d.turns || {};
         var helpMax = (d.rules && d.rules.help_daily) || 10;
-        this.pic('key_sat.png', 150, 121, 20, 20, 4);
-        var keyLabel = this.label('Chìa sắt: ' + (d.keys || 0) + '  (túi ' + (d.keys_bag || 0) + ' + ' + (d.keys_free || 0) + ' miễn phí hôm nay)',
-            170, 124, 12, cc.color(255, 226, 160));
-        if (keyLabel) keyLabel.setAnchorPoint(0, 0.5);
-        var helpLabel = this.label('Trợ giúp: ' + (turns.help || 0) + '/' + helpMax + '  ·  1 trận thưởng = ' + (d.key_cost || 1) + ' chìa',
-            170, 106, 10, cc.color(232, 202, 172));
-        if (helpLabel) helpLabel.setAnchorPoint(0, 0.5);
-        this.label(this._open ? 'Phòng CÔNG KHAI' : 'Phòng RIÊNG', 512, 92, 13, cc.color(255, 216, 150));
+        this.label('Trợ giúp: ' + (turns.help || 0) + '/' + helpMax + '  ·  1 trận thưởng = ' + (d.key_cost || 1) + ' chìa',
+            448, 86, 10, cc.color(232, 202, 172)).setAnchorPoint(0, 0.5);
+        this.label(this._open ? 'Phòng CÔNG KHAI' : 'Phòng RIÊNG', 512, 64, 12, cc.color(255, 216, 150));
         var self = this;
         var toggle = new cc.MenuItemSprite(cc.Sprite.create(res.Touming_png), cc.Sprite.create(res.Touming_png), function () {
             self._open = !self._open; self.render();
         }, this);
         toggle.setScale(3.4, 1.0);
         var tm = new cc.Menu(toggle);
-        tm.setPosition(512, 92);
+        tm.setPosition(512, 64);
         this._content.addChild(tm);
-        this.button('GHÉP NHANH', 830, 96, 150, 36, function () { self.request('CoBossQuick', [1]); });
+        this.button('GHÉP NHANH', 830, 88, 150, 34, function () { self.request('CoBossQuick', [1]); });
         if (d.lastBattle) {
             this.label('Trận gần nhất: ' + (d.lastBattle.win ? 'THẮNG' : 'CHƯA HẠ') + ' · phá ' + (d.lastBattle.bossHpPct || 0) + '% máu boss',
                 205, 84, 12, cc.color(255, 166, 128));
@@ -664,7 +666,14 @@ var CoBossHub = BaseLayer.extend({
         });
         var myKeys = (this._info && this._info.keys) || 0;
         this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + ((this._info && this._info.rules && this._info.rules.room_size) || 3) + ' người'
-            + ' · Chìa sắt: ' + myKeys, 512, 368, 15, cc.color(226, 190, 158));
+            , 512, 368, 15, cc.color(226, 190, 158));
+        var chip = new cc.LayerColor(cc.color(16, 6, 10, 235), 150, 28);
+        chip.setIgnoreAnchorPointForPosition(false);
+        chip.setAnchorPoint(0.5, 0.5);
+        chip.setPosition(142, 400);
+        this._content.addChild(chip, 3);
+        this.pic('key_sat.png', 82, 400, 22, 22, 4);
+        this.label('Chìa sắt: ' + myKeys, 100, 400, 12, cc.color(255, 232, 170)).setAnchorPoint(0, 0.5);
         // 3 ghế.
         for (var i = 0; i < 3; i++) {
             (function (self, room, i) {
@@ -1058,6 +1067,14 @@ CoBoss.openRule = function () {
     body.setPosition(450, 420);
     body.setColor(cc.color(238, 224, 206));
     board.addChild(body);
+    // Badge chìa sắt (icon + chữ) cạnh nút ĐÓNG — đồng bộ với Hub/Phòng.
+    var kbIcon = cc.Sprite.create(CoBossHub.prototype.IMG + 'key_sat.png');
+    if (kbIcon) { kbIcon.setScale(26 / 96); kbIcon.setPosition(300, 66); board.addChild(kbIcon, 3); }
+    var kbText = new cc.LabelTTF('Chìa sắt = vé vào trận nhận thưởng · hết chìa vẫn Trợ giúp miễn phí', 'Arial', 13);
+    kbText.setAnchorPoint(0, 0.5);
+    kbText.setPosition(318, 66);
+    kbText.setColor(cc.color(255, 226, 160));
+    board.addChild(kbText, 3);
     var close = new cc.MenuItemFont('ĐÓNG', function () { dim.removeFromParent(true); }, this);
     close.setFontSize(20);
     var menu = new cc.Menu(close);
