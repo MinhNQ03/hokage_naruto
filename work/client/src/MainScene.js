@@ -4002,7 +4002,13 @@ var RaidTeamView=BaseLayer.extend({
         RaidTeam.installEventEntry(this);
     };
     var enter=MainSceneLayer.prototype.onEnter;
-    MainSceneLayer.prototype.onEnter=function(){enter.apply(this,arguments);RaidTeam.installEventEntry(this);if(RaidTeam._reopen){RaidTeam._reopen=false;this.scheduleOnce(function(){RaidTeam.open();},.3);}};
+    // J279b2: lối vào làng giờ mở "Huyết Nguyệt Thảo Phạt" (CoBoss). Giữ RaidTeam để tham chiếu/thử cũ,
+    // nhưng KHÔNG gắn icon thứ hai (thiết kế: một lối vào duy nhất, cùng vị trí icon RAID BOSS cũ).
+    MainSceneLayer.prototype.onEnter=function(){enter.apply(this,arguments);var self=this;CoBoss.installEntry(this);
+        // zhuangPanMenu có thể được dựng SAU onEnter ⇒ thử lại vài nhịp (idempotent, không nhân đôi icon).
+        this.scheduleOnce(function(){CoBoss.installEntry(self);},0.6);
+        this.scheduleOnce(function(){CoBoss.installEntry(self);},1.8);
+        if(RaidTeam._reopen){RaidTeam._reopen=false;this.scheduleOnce(function(){RaidTeam.open();},.3);}};
 })();
 
 /* Existing game sprites and the chapter hero-card component; no external UI assets. */

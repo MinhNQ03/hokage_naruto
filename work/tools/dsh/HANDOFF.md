@@ -316,3 +316,20 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   3003 →252$ (63.000), 3004 →500$, 3005 →1.252$, 3006 →2.500$, 3007 →3.752$.
 - Kiểm: `t291_round_goods_prices` 16 PASS (dry-run không ghi, apply đúng, quà không đổi, priceOf = 28$ /
   7.000 VND, chạy lại không cộng dồn, "Siêu giảm giá" không đụng).
+
+## Cập nhật 2026-11-17 17:40 (J279b2 — client CoBoss dựng lại: Hub + Phòng chạy được)
+- WIP cũ MẤT: clone j279b/j279d bị cleanup xoá, commit c001321f/32bc28aa không còn (fsck+remote trống). ĐÃ
+  dựng lại từ đầu hướng A (art sẵn có): `work/client/src/modules/coboss/CoBossHub.js` + nối Files.js +
+  lối vào làng thay icon RAID BOSS (`CoBoss.installEntry`, thử lại 0,6/1,8 s). Có: Hub 4 tab, tab Boss
+  (`CoBossInfo`, armature `character_<id>` chạy "wait", 4 thẻ độ khó, lượt, Công khai/Riêng, GHÉP NHANH),
+  tab Phòng (mã + list), Lời mời, BXH; màn PHÒNG (mã + copy, 3 ghế, vương miện, viền sẵn sàng, chọn ninja
+  theo quota, SẴN SÀNG/version, MỜI GUILD, chủ: ĐỔI MỨC/BẮT ĐẦU/MỜI RA, RỜI PHÒNG); popup kết quả gọn;
+  nghe push CoBossRoom/CoBossBattle/CoBossInvited (bỏ version cũ), không poll.
+- Click: `node work/tools/click/scenarios/j279_coboss.js --slot 12 --shots work/tools/reports/T279/shots`
+  = 4/4 PASS (icon làng mở hub; Isobu + 4 mức + lượt 3/10; tạo phòng mã 6 số; log sạch).
+- BÀI HỌC/BẪY: cc.Menu chỉ nhận MenuItem ⇒ nút phải bọc Node; `_pending` chặn lệnh mới (báo rõ); tab tự
+  gọi list trong render gây kẹt; zhuangPanMenu có thể dựng SAU onEnter ⇒ gắn icon phải thử lại.
+- VÒNG SAU: offset armature boss (đang lệch trái khung), skin nút nhỏ, popup mời toàn cục + đếm 60 s,
+  màn Luật (RuleVars), replay trận (`CoBossBattle` playAt ⇒ ReplayScene) + bảng sát thương đầy đủ + MVP +
+  thưởng từng người, BXH đủ mốc, test 2 người + bot WS như J279b. Brief asset ChatGPT:
+  `work/tools/dsh/prompts/J279c_asset_brief_chatgpt.md` — khi có ảnh thì thay frame trong CoBossHub.

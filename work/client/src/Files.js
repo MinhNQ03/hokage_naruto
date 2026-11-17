@@ -580,5 +580,7 @@ var jsFiles = [
     "src/modules/losttower/NOEndTowerRefreshDlg.js",
     "src/modules/losttower/NoEndExChooseView.js",
 
+    "src/modules/coboss/CoBossHub.js",
+
     "src/SdkManager.js"
 ];
