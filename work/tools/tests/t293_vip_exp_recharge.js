@@ -1,4 +1,4 @@
-// J293 — MUA GÓI/THẺ PHẢI CỘNG EXP VIP (người dùng chốt 17/11: 1$ giá đơn = 100 exp VIP).
+// J293 — MUA GÓI/THẺ PHẢI CỘNG EXP VIP (người dùng chốt 17/11: 1$ giá đơn = 25 exp VIP).
 //
 // Trước J293 (đo được bằng probe 17/11): nạp ví, mua thẻ tháng, mua gói KC đều để vip_lv/vip_exp
 // đứng im (8/0) vì ví chỉ trao `goods_drop`, không nhánh nào gọi addVipExp. Test này ghim luật mới:
@@ -99,52 +99,52 @@ async function relogin(p) {
     H.check("(1) nạp TIỀN VÀO VÍ không cộng exp VIP (chỉ MUA mới cộng): vẫn " + showVip(vipOf(a1)),
       vipOf(a1).lv === vipOf(a0).lv && vipOf(a1).exp === vipOf(a0).exp, JSON.stringify(vipOf(a1)));
 
-    // ============ (2) MUA THẺ THÁNG 3101 (120$ ⇒ +12.000 exp: 8 → 11, dư 7.000) ============
+    // ============ (2) MUA THẺ THÁNG 3101 (120$ ⇒ +3.000 exp: 8 → 10, dư 1.000) ============
     const buyCard = await H.rpc("CreateOrder", [3101], p.ws);
-    H.check("(2) mua thẻ 3101: paid 1, reply `vip` = +12.000 exp (1$ = 100 exp)",
+    H.check("(2) mua thẻ 3101: paid 1, reply `vip` = +3.000 exp (1$ = 25 exp)",
       !buyCard.error && buyCard.data && Number(buyCard.data.paid) === 1 &&
-      buyCard.data.vip && Number(buyCard.data.vip.gain) === 12000,
+      buyCard.data.vip && Number(buyCard.data.vip.gain) === 3000,
       JSON.stringify(buyCard.error || (buyCard.data && buyCard.data.vip)));
     const a2 = await attrOf(p.ws);
-    H.check("(2) sau thẻ: VIP 11, exp 7.000 (mốc rời 8=500, 9=1.500, 10=3.000 — dư chuyển tiếp)",
-      vipOf(a2).lv === 11 && vipOf(a2).exp === 7000, showVip(vipOf(a2)));
+    H.check("(2) sau thẻ: VIP 10, exp 1.000 (mốc rời 8=500, 9=1.500 — dư chuyển tiếp)",
+      vipOf(a2).lv === 10 && vipOf(a2).exp === 1000, showVip(vipOf(a2)));
     // Thanh VIP trong màn Nạp đọc gamePlayer.vip_exp ngay khi nhận RechargeSuccess ⇒ server phải đẩy
     // PlayerAttr (số MỚI) TRƯỚC gói RechargeSuccess. Gói tự động của index.js chỉ tới SAU reply.
     await sleep(150);
     const msgs = p.ws.messages;
-    const iVip = msgs.findIndex((m) => m.func_name === "PlayerAttr" && m.data && Number(m.data.vip_lv) === 11 && Number(m.data.vip_exp) === 7000);
+    const iVip = msgs.findIndex((m) => m.func_name === "PlayerAttr" && m.data && Number(m.data.vip_lv) === 10 && Number(m.data.vip_exp) === 1000);
     const iRech = msgs.findIndex((m) => m.func_name === "RechargeSuccess");
-    H.check("(2) PlayerAttr (VIP 11/7.000) tới TRƯỚC RechargeSuccess ⇒ thanh VIP đổi ngay khi mua",
+    H.check("(2) PlayerAttr (VIP 10/1.000) tới TRƯỚC RechargeSuccess ⇒ thanh VIP đổi ngay khi mua",
       iVip >= 0 && iRech >= 0 && iVip < iRech, "PlayerAttr@" + iVip + ", RechargeSuccess@" + iRech);
-    const dbCard = await waitDbVip(p.characterId, (v) => v.lv === 11 && v.exp === 7000, "thẻ 3101");
-    H.check("(2) DB đã ghi vip_lv/vip_exp (persist sau reply)", dbCard.lv === 11 && dbCard.exp === 7000, showVip(dbCard));
+    const dbCard = await waitDbVip(p.characterId, (v) => v.lv === 10 && v.exp === 1000, "thẻ 3101");
+    H.check("(2) DB đã ghi vip_lv/vip_exp (persist sau reply)", dbCard.lv === 10 && dbCard.exp === 1000, showVip(dbCard));
 
-    // ============ (3) MUA GÓI KIM CƯƠNG 3001 (24,75$ ⇒ +2.475) ============
+    // ============ (3) MUA GÓI KIM CƯƠNG 3001 (24,75$ ⇒ +619) ============
     const buy1 = await H.rpc("CreateOrder", [3001], p.ws);
-    H.check("(3) mua gói 3001: +2.475 exp (24,75$ × 100), ví trừ đúng 24,75$",
-      !buy1.error && Number(buy1.data.paid) === 1 && Number(buy1.data.vip && buy1.data.vip.gain) === 2475 &&
+    H.check("(3) mua gói 3001: +619 exp (24,75$ × 25), ví trừ đúng 24,75$",
+      !buy1.error && Number(buy1.data.paid) === 1 && Number(buy1.data.vip && buy1.data.vip.gain) === 619 &&
       Number(buy1.data.balance) === 400 - 120 - 24.75,
       JSON.stringify(buy1.error || { vip: buy1.data && buy1.data.vip, balance: buy1.data && buy1.data.balance }));
     const a3 = await attrOf(p.ws);
-    H.check("(3) sau gói 3001: VIP 11, exp 9.475 (7.000 + 2.475)", vipOf(a3).lv === 11 && vipOf(a3).exp === 9475, showVip(vipOf(a3)));
+    H.check("(3) sau gói 3001: VIP 10, exp 1.619 (1.000 + 619)", vipOf(a3).lv === 10 && vipOf(a3).exp === 1619, showVip(vipOf(a3)));
 
-    // ============ (4) MUA GÓI 3002 (124,75$ ⇒ +12.475, ĐỦ MỐC 12 = 10.000) ============
+    // ============ (4) MUA GÓI 3002 (124,75$ ⇒ +3.119, ĐỦ MỐC 11 = 3.000) ============
     const buy2 = await H.rpc("CreateOrder", [3002], p.ws);
-    H.check("(4) mua gói 3002: +12.475 exp", !buy2.error && Number(buy2.data.vip && buy2.data.vip.gain) === 12475,
+    H.check("(4) mua gói 3002: +3.119 exp", !buy2.error && Number(buy2.data.vip && buy2.data.vip.gain) === 3119,
       JSON.stringify(buy2.error || (buy2.data && buy2.data.vip)));
     const a4 = await attrOf(p.ws);
-    H.check("(4) sau gói 3002: VIP 12, exp 11.950 (9.475 + 12.475 − 10.000)", vipOf(a4).lv === 12 && vipOf(a4).exp === 11950, showVip(vipOf(a4)));
+    H.check("(4) sau gói 3002: VIP 11, exp 1.738 (1.619 + 3.119 − 3.000)", vipOf(a4).lv === 11 && vipOf(a4).exp === 1738, showVip(vipOf(a4)));
 
     // ============ (5) ĐỐI CHỨNG ÂM: mua HỤT / bị TỪ CHỐI thì không cộng exp ============
     const denyCard = await H.rpc("CreateOrder", [3101], p.ws);
     const a5 = await attrOf(p.ws);
     H.check("(5) mua lại thẻ 3101 khi còn hạn ⇒ lỗi, exp KHÔNG đổi",
-      !!denyCard.error && vipOf(a5).lv === 12 && vipOf(a5).exp === 11950,
+      !!denyCard.error && vipOf(a5).lv === 11 && vipOf(a5).exp === 1738,
       JSON.stringify(denyCard.error || "không có lỗi!") + " · " + showVip(vipOf(a5)));
     const denyDay = await H.rpc("CreateOrder", [3001], p.ws);
     const a6 = await attrOf(p.ws);
     H.check("(5) mua lại 3001 trong cùng ngày ⇒ lỗi 'đã mua hôm nay', exp KHÔNG đổi",
-      !!denyDay.error && vipOf(a6).lv === 12 && vipOf(a6).exp === 11950,
+      !!denyDay.error && vipOf(a6).lv === 11 && vipOf(a6).exp === 1738,
       JSON.stringify(denyDay.error || "không có lỗi!") + " · " + showVip(vipOf(a6)));
     const poor = await H.playAs(1, "t293_poor");
     const poorBuy = await H.rpc("CreateOrder", [3001], poor.ws);
@@ -158,33 +158,33 @@ async function relogin(p) {
     const grantOn = await H.api.post("/api/recharge/grant", {
       package_id: 3004, character_id: p.characterId, reason: "T293: cấp tay gói 3004 (499,75$)",
     });
-    H.check("(6) admin cấp tay 3004: trả `vip.gain` = 49.975 (499,75$ × 100) + hàng đợi riêng",
-      grantOn.status === 200 && Number(grantOn.body.vip && grantOn.body.vip.gain) === 49975 &&
+    H.check("(6) admin cấp tay 3004: trả `vip.gain` = 12.494 (499,75$ × 25) + hàng đợi riêng",
+      grantOn.status === 200 && Number(grantOn.body.vip && grantOn.body.vip.gain) === 12494 &&
       Number(grantOn.body.vip.pending_id) > 0,
       grantOn.status + " " + JSON.stringify((grantOn.body && grantOn.body.vip) || (grantOn.body && grantOn.body.error)));
     const pendVip = await waitPending(grantOn.body.vip.pending_id);
     H.check("(6) game áp delta 'vip_exp' cho nhân vật online (hàng đợi 'applied', không 'rejected')",
       pendVip.status === "applied", JSON.stringify(pendVip));
     const a7 = await attrOf(p.ws);
-    H.check("(6) sau cấp tay 3004: VIP 13, exp 11.925 (11.950 + 49.975 − 50.000)",
-      vipOf(a7).lv === 13 && vipOf(a7).exp === 11925, showVip(vipOf(a7)));
+    H.check("(6) sau cấp tay 3004: VIP 12, exp 4.232 (1.738 + 12.494 − 10.000)",
+      vipOf(a7).lv === 12 && vipOf(a7).exp === 4232, showVip(vipOf(a7)));
 
     // ============ (7) ADMIN CẤP TAY, NHÂN VẬT OFFLINE: ghi thẳng DB ============
     H.check("(7) nhân vật đã offline", await goOffline(p), "");
     const grantOff = await H.api.post("/api/recharge/grant", {
       package_id: 3101, character_id: p.characterId, reason: "T293: cấp tay thẻ tháng lúc offline",
     });
-    H.check("(7) admin cấp tay 3101 lúc offline: mode direct, trả VIP sau khi ghi (13/23.925)",
+    H.check("(7) admin cấp tay 3101 lúc offline: mode direct, trả VIP sau khi ghi (12/7.232)",
       grantOff.status === 200 && grantOff.body.vip.mode === "direct" &&
-      Number(grantOff.body.vip.gain) === 12000 && Number(grantOff.body.vip.lv) === 13 &&
-      Number(grantOff.body.vip.exp) === 23925,
+      Number(grantOff.body.vip.gain) === 3000 && Number(grantOff.body.vip.lv) === 12 &&
+      Number(grantOff.body.vip.exp) === 7232,
       grantOff.status + " " + JSON.stringify((grantOff.body && grantOff.body.vip) || (grantOff.body && grantOff.body.error)));
-    const dbVip = await waitDbVip(p.characterId, (v) => v.lv === 13 && v.exp === 23925, "offline 3101");
-    H.check("(7) DB offline: cột vip_lv = 13, data.attr.vip_exp = 23.925", dbVip.lv === 13 && dbVip.exp === 23925, showVip(dbVip));
+    const dbVip = await waitDbVip(p.characterId, (v) => v.lv === 12 && v.exp === 7232, "offline 3101");
+    H.check("(7) DB offline: cột vip_lv = 12, data.attr.vip_exp = 7.232", dbVip.lv === 12 && dbVip.exp === 7232, showVip(dbVip));
     await relogin(p);
     const a8 = await attrOf(p.ws);
-    H.check("(7) Login lại: VIP 13, exp 23.925 (state đọc từ DB, không cộng hai lần)",
-      vipOf(a8).lv === 13 && vipOf(a8).exp === 23925, showVip(vipOf(a8)));
+    H.check("(7) Login lại: VIP 12, exp 7.232 (state đọc từ DB, không cộng hai lần)",
+      vipOf(a8).lv === 12 && vipOf(a8).exp === 7232, showVip(vipOf(a8)));
 
     await H.finish();
   } catch (e) {

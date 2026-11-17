@@ -367,7 +367,7 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 - CHỐT: j279_coboss 7/7, j279_coboss_flow 8/8 (2 người + bot WS), t181 PASS, t279 83/83, es5 OK; ảnh đủ
   trong reports/T279/shots/. 3 người: phần chia ô/size do t279 phủ; nếu cần click 3 người thì thêm bot thứ 2
   (mỗi bot phải có ninja khác nhau — chèn character_heroes).
-- J293 (17/11): mua gói/thẻ cộng **exp VIP** = 1$ giá đơn × 100 (`server/vip_exp.js`; ví + admin cấp tay online/offline). Nạp tiền vào ví KHÔNG cộng. Test `tools/tests/t293_vip_exp_recharge.js` 21 PASS; click màn Nạp thấy VIP 8/0 → 11/7.000 không reload. Deploy: chỉ server/admin ⇒ `update.sh`, không build/hotfix client.
+- J293 (17/11): mua gói/thẻ cộng **exp VIP** = 1$ giá đơn × 25 (`server/vip_exp.js`; ví + admin cấp tay online/offline). Nạp tiền vào ví KHÔNG cộng. Test `tools/tests/t293_vip_exp_recharge.js` 21 PASS; click màn Nạp thấy thanh VIP đổi ngay không reload. Mốc tiền: VIP11 ~50.000đ, VIP13 ~650.000đ, VIP15 ~6,65tr. Deploy: chỉ server/admin ⇒ `update.sh`, không build/hotfix client.
 
 ## Cập nhật 2026-11-17 19:25 (J279c — bộ ảnh đợt 2 + kiểm bố cục nút)
 - Nhận 2 ảnh tổng hợp (5 boss + 2 ghế + popup + MVP): cắt alpha, chọn boss từ ảnh 2, ghế/popup/MVP từ

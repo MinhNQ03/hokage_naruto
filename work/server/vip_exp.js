@@ -4,16 +4,22 @@
 // thẻ / vật phẩm) — `vip_exp` đứng im 0, thanh VIP trong màn Nạp không nhích (chỉ tăng nhờ nhiệm vụ
 // ngày type 10 hoặc box type 12). Đặc tả `docs/game_spec/vip_recharge.md` vốn ghi "Nạp tăng vip_exp".
 //
-// LUẬT (người dùng 17/11): **1$ giá đơn = 100 exp VIP**, làm tròn số nguyên. Với bảng giá hiện tại
-// (pack 2.500 KC = 24,75$ / 28$ sau J291) thì xấp xỉ "1 KC = 1 exp", nhưng tính theo TIỀN nên:
+// LUẬT (người dùng chốt 17/11, sau khi so giá): **1$ giá đơn = 25 exp VIP** (≈ 1 KC = ¼ exp), làm
+// tròn số nguyên. Tính theo TIỀN nên:
 //   · phủ cả gói không có KC (vd "Siêu giảm giá" 1001–1007 chỉ trao vật phẩm),
 //   · giá do admin đặt (`goods_override.price_cents`) tự quyết định exp — hạ giá không lách được VIP,
-//   · thẻ tháng 120$ ⇒ +12.000 exp, gói 2.500 KC 24,75$ ⇒ +2.475 exp.
+//   · gói 2.500 KC 24,75$ (28$ sau J291) ⇒ +619 (+700) exp, thẻ tháng 120$ ⇒ +3.000 exp.
+//
+// Vì sao không phải 1$ = 100 exp (quy ước "1 KC = 1 exp" gốc): giá bán ở đây rẻ hơn giá SDK gốc ~100
+// lần (1.000 VND = 4$ ví), nên 1$=100 cho VIP15 chỉ ~1,66tr VND — quá nhanh ở mốc cao. Với 1$=25:
+// VIP9 ~5.000đ · VIP10 ~20.000đ · VIP11 ~50.000đ · VIP12 ~150.000đ · VIP13 ~650.000đ · VIP14 ~1,65tr ·
+// VIP15 ~6,65tr (gói nhỏ nhất 7.000đ ⇒ +700 exp; nhiệm vụ ngày cho 1.480 exp/ngày nên mốc 8–11 vẫn
+// lên được free trong vài ngày — tỉ lệ này quyết định chủ yếu VIP12+).
 //
 // Cấp VIP: `vip_level[N].upg_vip_exp` = exp cần để RỜI cấp N (client là chuẩn: ShopStone.js:721-728
 // lấy mẫu số của hàng `vip_lv` đang có). Hàm dưới là nguồn DUY NHẤT của quy ước đó — state.js,
 // ví (wallet.js) và admin console (cấp tay online/offline) đều gọi nó, không chép lại vòng lặp.
-const EXP_PER_USD = 100;
+const EXP_PER_USD = 25;
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
