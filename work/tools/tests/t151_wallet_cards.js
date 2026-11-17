@@ -206,13 +206,26 @@ async function topup(p, usd) {
       JSON.stringify(k1o.data || k1o.error).slice(0, 160));
     H.check("(6) lần 1 KC = amount + first_buy_extra_stone (" + amountOf(GOOD) + " + " + firstBuy(GOOD) + ")",
       Number(k1.stone) - Number(k0.stone) === amountOf(GOOD) + firstBuy(GOOD), k0.stone + " -> " + k1.stone);
+    // J282 (người dùng chốt 17/11): gói KC mua tối đa 1 lần/NGÀY server — lần 2 CÙNG NGÀY bị từ chối,
+    // KHÔNG trừ ví. Muốn kiểm "bonus lần đầu không lặp lại" thì phải lùi dòng sổ sang NGÀY trước.
     await topup(r6, 400);
     const k2o = await H.rpc("CreateOrder", [GOOD], r6.ws);
     const k2 = await attrOf(r6.ws);
-    H.check("(6) mua gói KC 3001 lần 2: paid = 1", !!(k2o.data && Number(k2o.data.paid) === 1),
-      JSON.stringify(k2o.data || k2o.error).slice(0, 160));
-    H.check("(6) lần 2 KC = amount (bonus lần đầu KHÔNG lặp lại)",
-      Number(k2.stone) - Number(k1.stone) === amountOf(GOOD), k1.stone + " -> " + k2.stone);
+    H.check("(6) mua gói KC 3001 lần 2 CÙNG NGÀY ⇒ J282 từ chối 'Gói này hôm nay đã mua, 0h mai mua lại được'",
+      errMsg(k2o) === "Gói này hôm nay đã mua, 0h mai mua lại được", errMsg(k2o).slice(0, 160));
+    H.check("(6) bị từ chối thì KC KHÔNG đổi", Number(k2.stone) === Number(k1.stone), k1.stone + " -> " + k2.stone);
+    await stopWs(r6);
+    await patchData(r6, (d) => {
+      const log = (d.misc && d.misc.wallet && d.misc.wallet.log) || [];
+      for (const e of log) if (e && String(e.kind) === "buy" && Number(e.goods_id) === GOOD) e.t = Number(e.t) - 86400;
+    });
+    await relogin(r6);
+    const k3o = await H.rpc("CreateOrder", [GOOD], r6.ws);
+    const k3 = await attrOf(r6.ws);
+    H.check("(6) qua ngày: mua gói KC 3001 lần nữa được (paid = 1)",
+      !!(k3o.data && Number(k3o.data.paid) === 1), JSON.stringify(k3o.data || k3o.error).slice(0, 160));
+    H.check("(6) lần sau KC = amount (bonus lần đầu KHÔNG lặp lại)",
+      Number(k3.stone) - Number(k2.stone) === amountOf(GOOD), k2.stone + " -> " + k3.stone);
     H.finish();
   } catch (e) {
     console.log("EXCEPTION: " + (e && e.stack || e));
