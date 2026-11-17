@@ -382,16 +382,14 @@ module.exports = {
     if (process < target) return E.activityNotMet(process, target);
     ACT.received()[id] = 1;
     grant(parseItems(a.items));
-    // J283: dòng quà có `grant_frame` (vd mốc $800 "Nạp Mỗi Ngày" ⇒ khung động 903) = MỞ VĨNH VIỄN
-    // khung đó, không phải quà vật phẩm. Ghi danh sách id vào misc.framesOwned (KHÔNG trùng) rồi để
-    // state.syncFrameIds hợp vào attr.lb_owned.frames cho client; nhận lại các ngày sau chỉ là no-op.
-    const gf = Number(a.grant_frame) || 0;
-    if (gf > 0) {
-      const own = S.miscGet("framesOwned", () => []);
-      if (own.indexOf(gf) < 0) {
-        own.push(gf);
-        S.syncFrameIds(S.getState());
-      }
+    // J283/J287: dòng quà có `grant_frame` (khung động, vd mốc $800 "Nạp Mỗi Ngày" ⇒ 903) hoặc
+    // `grant_head` (avatar động 9001..9004) = MỞ VĨNH VIỄN id động đó, không phải quà vật phẩm.
+    // state.ownDynamic là ĐƯỜNG DUY NHẤT mở quyền (khung ⇒ misc.framesOwned, avatar ⇒ misc.headsOwned,
+    // rồi syncFrameIds hợp vào attr.lb_owned) — dùng chung với đường admin tặng tay J286; nhận lại các
+    // ngày sau chỉ là no-op vì ownDynamic không thêm id đã có.
+    for (const field of ["grant_frame", "grant_head"]) {
+      const id = Number(a[field]) || 0;
+      if (id > 0) S.ownDynamic(id);
     }
     return { process_list: ACT.processList() };
   },

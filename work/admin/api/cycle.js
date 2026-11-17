@@ -18,6 +18,9 @@ const { writeAudit, notify } = require("../lib/audit");
 const { httpError, bodyText, bodyInt } = require("../lib/http");
 const CONS = require(path.join(__dirname, "../lib/gameconfig"));
 const SCHEMA = require(path.join(__dirname, "../../server/events_schema"));
+// J287: bảng id ĐỘNG (khung 901..903 / avatar 9001..9004) — CÙNG nguồn với game server và ô chọn của
+// console (admin/lib/catalog.js), không chép tay tên/id.
+const LB_IDS = require(path.join(__dirname, "../../server/lb_ids"));
 
 const EVENTS_FILE = process.env.GAME_EVENTS_FILE ||
   path.join(__dirname, "../../server/data/events.json");
@@ -84,6 +87,79 @@ function readDoc() {
   } catch (e) { return {}; }
 }
 
+// ---------- J287: khung/avatar ĐỘNG làm quà của sự kiện (người dùng 17/11) ----------
+// Lỗi người dùng gặp: ở trang "Chu kỳ" thêm quà "Vật phẩm · Khung động TOP NẠP #903" cho dòng 184010
+// ⇒ lưu báo "sự kiện #409 (id 184010): phần thưởng #8: id 903 không có trong ConfigData.item".
+// Gốc: id động (work/server/lb_ids.js) KHÔNG phải vật phẩm ConfigData nên client không vẽ được ô quà
+// (ActiveItem.js đọc `Config.item[id]`). Đường đúng đã có từ J283: trường `grant_frame` (khung, mở vĩnh
+// viễn misc.framesOwned) — J287 thêm `grant_head` (avatar, misc.headsOwned).
+// Vì vậy console coi DÒNG QUÀ chứa id động là cách GM nhập, rồi:
+//   · đọc file  → dòng có grant_frame/grant_head hiện THÀNH MỘT DÒNG QUÀ (mở lại sửa/xoá được);
+//   · ghi file  → dòng quà id động được TÁCH khỏi `rewards` thành đúng trường trên (tự thêm câu
+//                 "+ Khung động … (vĩnh viễn)" vào `content` nếu chưa có).
+// Nhờ vậy events_schema chỉ thấy shape ĐÚNG, không còn lỗi "không có trong ConfigData.item"; thư/
+// giftcode/Battle Pass vẫn chặn id động như J286 (client không có ảnh ô quà ở các màn đó).
+const DYN_FIELDS = ["grant_frame", "grant_head"];
+const dynRow = (id) => ({ type: 1, item_id: Number(id), amount: 1 });
+
+// Dòng sự kiện -> dạng SỬA ĐƯỢC trên console: grant_* thành dòng quà, bỏ trường (tránh việc GM xoá
+// dòng quà mà trường cũ còn sót lại ⇒ xoá không có tác dụng). Id nằm ngoài bảng client (vd 950) thì
+// KHÔNG biểu diễn được bằng dòng quà ⇒ giữ nguyên trường để không mất dữ liệu.
+function editableEvent(e) {
+  const out = Object.assign({}, e || {});
+  const rows = Array.isArray(out.rewards) ? out.rewards.slice() : [];
+  for (const f of DYN_FIELDS) {
+    const id = Number(out[f]) || 0;
+    if (!id) continue;
+    if (LB_IDS.cfg(id)) {
+      if (!rows.some((r) => Number(r && r.type) === 1 && Number(r && r.item_id) === id)) rows.push(dynRow(id));
+      delete out[f];
+    }
+  }
+  out.rewards = rows;
+  return out;
+}
+
+// Dòng sự kiện (từ console) -> shape GHI FILE: tách id động khỏi rewards thành grant_frame/grant_head
+// + thêm câu mở khoá vào `content`. Ném 400 (lời rõ) nếu một dòng gắn 2 khung hoặc 2 avatar.
+function normalizedEvent(e) {
+  const src = e && typeof e === "object" && !Array.isArray(e) ? e : {};
+  const rewards = Array.isArray(src.rewards) ? src.rewards : [];
+  let frame = 0, head = 0;
+  // Id động KHÔNG có trong bảng client (characters cũ/đánh máy) không thành dòng quà được ⇒ giữ nguyên
+  // trường như dữ liệu vào, tránh âm thầm xoá quyền đã cấu hình.
+  for (const f of DYN_FIELDS) {
+    const id = Number(src[f]) || 0;
+    if (id && !LB_IDS.cfg(id)) { if (f === "grant_frame") frame = id; else head = id; }
+  }
+  const keep = [], added = [];
+  for (const r of rewards) {
+    const id = Number(r && r.item_id);
+    const c = r && Number(r.type) === 1 ? LB_IDS.cfg(id) : null;
+    if (!c) { keep.push(r); continue; }
+    if (c.kind === "frame") {
+      if (frame && frame !== id) throw httpError(400, "Mỗi dòng sự kiện chỉ gắn được MỘT khung động (đang có #" + frame + ", thêm #" + id + ") — bỏ bớt một cái");
+      frame = id;
+    } else {
+      if (head && head !== id) throw httpError(400, "Mỗi dòng sự kiện chỉ gắn được MỘT avatar động (đang có #" + head + ", thêm #" + id + ") — bỏ bớt một cái");
+      head = id;
+    }
+    if (added.indexOf(id) < 0) added.push(id);
+  }
+  const out = Object.assign({}, src, { rewards: keep });
+  if (frame) out.grant_frame = frame; else delete out.grant_frame;
+  if (head) out.grant_head = head; else delete out.grant_head;
+  // `content` = chữ người chơi đọc ở màn Hoạt động (hai phần ngăn bằng "<>"); câu mở khoá phải nằm
+  // trong đó vì ô quà không có ảnh cho id động.
+  let content = String(out.content === undefined || out.content === null ? "" : out.content);
+  for (const id of added) {
+    const phrase = "+ " + LB_IDS.title(id) + " (vĩnh viễn)";
+    if (content.indexOf(phrase) < 0) content = content.replace(/\s+$/, "") === "" ? phrase : content.replace(/\s+$/, "") + " " + phrase;
+  }
+  if (content) out.content = content;
+  return out;
+}
+
 async function overview() {
   const file = readEvents();
   const { rows } = await pool.query(
@@ -96,7 +172,7 @@ async function overview() {
       path: file.path, present: file.present, count: file.count, mtime: file.mtime,
       reset_hour: file.reset_hour, errors: file.errors, warnings: file.warnings, note: file.note,
     },
-    events: file.events,
+    events: file.events.map(editableEvent),
     // Ô chọn/nhãn cho trang (kind theo 4 thẻ, types, chu kỳ, loại quà) — cùng nguồn với luật kiểm.
     schema: SCHEMA.meta(),
     // Sự kiện trong config game (bảng server_activity) — chỉ để đối chiếu, KHÔNG ghi.
@@ -114,7 +190,8 @@ async function overview() {
 }
 
 // Trường thay đổi giữa hai sự kiện (để nhật ký GM đọc được "sửa gì", không chỉ "đổi danh sách").
-const FIELDS = ["title", "kind", "types", "conditions", "cycle", "from", "to", "sort", "rewards", "content", "why", "off"];
+// J287: grant_frame/grant_head vào danh sách để lần thêm/bớt khung/avatar động hiện trong nhật ký + xem trước.
+const FIELDS = ["title", "kind", "types", "conditions", "cycle", "from", "to", "sort", "rewards", "content", "why", "off", "grant_frame", "grant_head"];
 function diffAll(before, after) {
   const byId = {};
   for (const e of before) if (e && e.id !== undefined) byId[Number(e.id)] = e;
@@ -144,9 +221,11 @@ function diffEvents(before, after) {
 async function writeEvents(ctx) {
   const reason = bodyText(ctx.body, "reason", 300);
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
-  const list = ctx.body.events;
-  if (!Array.isArray(list)) throw httpError(400, "events phải là mảng sự kiện");
-  if (!fs.existsSync(EVENTS_FILE)) {
+  const incoming = ctx.body.events;
+  if (!Array.isArray(incoming)) throw httpError(400, "events phải là mảng sự kiện");
+  // J287: dòng quà là id ĐỘNG (khung/avatar) ⇒ tách thành grant_frame/grant_head TRƯỚC khi kiểm luật;
+  // nhờ vậy GM chọn được khung/avatar ngay ở màn sửa sự kiện mà file ghi ra vẫn đúng shape J283.
+  const list = incoming.map(normalizedEvent);  if (!fs.existsSync(EVENTS_FILE)) {
     // Không tạo file: lịch sự kiện là file của game, xem ghi chú ở đầu file.
     throw httpError(409, "Chưa có " + EVENTS_FILE + " — không tạo file mới trên đường dẫn này. " +
       "Đặt GAME_EVENTS_FILE để trỏ tới file lịch sự kiện cần sửa.");
@@ -229,7 +308,7 @@ async function writeEvents(ctx) {
     });
     return {
       events_file: { path: EVENTS_FILE, present: true, count: list.length, mtime: mtimeOf(), reset_hour: doc.reset_hour, errors: [], warnings: check.warnings },
-      events: list, changes, warnings: check.warnings, audit,
+      events: list.map(editableEvent), changes, warnings: check.warnings, audit,
     };
   });
 }
@@ -356,11 +435,13 @@ async function duplicate(ctx) {
   if (src.length > CHAIN_MAX) throw httpError(400, "Mỗi lần nhân bản tối đa " + CHAIN_MAX + " sự kiện (đang chọn " + src.length + ")");
   const newKind = kind === null ? Number(src[0].kind) : kind;
   const newIds = nextIds(cur.events, newKind, src.length);
-  const created = src.map((e, i) => Object.assign({}, e, {
+  // J287: bản sao cũng đi qua editableEvent (grant_frame/grant_head -> dòng quà) để khung/avatar động
+  // được giữ nguyên khi nhân bản, đúng đường ghi duy nhất của writeEvents.
+  const created = src.map((e, i) => editableEvent(Object.assign({}, e, {
     id: newIds[i], kind: newKind, from, to,
-  }));
+  })));
   const out = await writeEvents(Object.assign({}, ctx, {
-    body: { events: cur.events.concat(created), reason, reset_hour: b.reset_hour },
+    body: { events: cur.events.map(editableEvent).concat(created), reason, reset_hour: b.reset_hour },
   }));
   return Object.assign(out, { created, mode, kind: newKind });
 }
@@ -403,7 +484,12 @@ async function setEventOff(ctx) {
   if (!one) throw httpError(404, "Không có sự kiện id " + id + " trong lịch hiện tại");
   const next = off === null ? !(one.off === true) : off;
   // Chỉ đổi field `off` của ĐÚNG một sự kiện; mọi dữ liệu tiến độ/quà/mốc giữ nguyên.
-  const list = cur.events.map((e) => (Number(e.id) === id ? Object.assign({}, e, { off: next }) : e));
+  // J287: đọc từ file rồi đi qua editableEvent để dòng có grant_frame/grant_head thành DÒNG QUÀ (đường
+  // ghi sẽ tách lại thành trường) — nếu không, lần bật/tắt sẽ làm rơi mất khung/avatar đã cấu hình.
+  const list = cur.events.map((e) => {
+    const row = editableEvent(e);
+    return Number(row.id) === id ? Object.assign({}, row, { off: next }) : row;
+  });
   const out = await writeEvents(Object.assign({}, ctx, {
     body: {
       events: list,

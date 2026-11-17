@@ -4,7 +4,7 @@
   python3 -I set_recharge_tiers.py <spec.json> [--file /opt/ninja/work/server/data/events.json] [--dry-run]
 
 spec.json (xem 3days_recharge.json): kind, base_id (id mốc 1; mốc i = base_id + i - 1), menu (chữ menu ngoài),
-tiers: [{usd, rewards:[{type?, item_id?, amount}], content_note?, grant_frame?}] — type theo events_schema.REWARD_TYPES (1 vật phẩm mặc định, 3 vàng, 4 kim cương, 5 thể lực không cần item_id), tuỳ chọn content_note; J283: mỗi MỐC được tự khai content_note (ghi chú dưới nhãn, vd "+ Khung động TOP NẠP (vĩnh viễn)") + grant_frame (id khung động 901..999 mở VĨNH VIỄN khi nhận mốc). Các trường khác của sự kiện (cycle, from, to,
+tiers: [{usd, rewards:[{type?, item_id?, amount}], content_note?, grant_frame?, grant_head?}] — type theo events_schema.REWARD_TYPES (1 vật phẩm mặc định, 3 vàng, 4 kim cương, 5 thể lực không cần item_id), tuỳ chọn content_note; J283: mỗi MỐC được tự khai content_note (ghi chú dưới nhãn, vd "+ Khung động TOP NẠP (vĩnh viễn)") + grant_frame (id khung động 901..903 mở VĨNH VIỄN khi nhận mốc; J287: grant_head = avatar động 9001..9004). Các trường khác của sự kiện (cycle, from, to,
 sort) lấy từ dòng sẵn có cùng kind (khung tạm admin đã tạo); không có dòng nào ⇒ dừng, không tự bịa thời gian.
 Luật (người dùng chốt 2026-11-10): mỗi mốc = 1 dòng, title "<menu>;Accumulated $<usd>", conditions "<usd>" (12/11: trước là "1,<usd>" ⇒ client hiện "400/1"; server activity_store.eventsForClient tự chuẩn hoá dữ liệu cũ)
 (tiến độ = tổng $ nguyên đã nạp trong [from,to], job J134), quà type 1 (vật phẩm). Ghi file mới bằng rename nguyên tử
@@ -57,6 +57,9 @@ for i, t in enumerate(spec["tiers"], 1):
     # `grant_frame` KHÔNG phải một loại quà (rewards vẫn chỉ là vật phẩm) — xem events_schema.validate.
     if "grant_frame" in t:
         extra["grant_frame"] = int(t["grant_frame"])
+    # J287: như grant_frame nhưng cho AVATAR ĐỘNG (9001..9004) — mở vĩnh viễn misc.headsOwned.
+    if "grant_head" in t:
+        extra["grant_head"] = int(t["grant_head"])
     content_note = t.get("content_note", spec.get("content_note", "Mỗi mốc nhận được một lần."))
     rows.append(dict(keep, id=row_id, types=types, conditions=t.get("cond") or cond_fmt.format(v=v),
                      title="%s;%s" % (spec["menu"], label),
@@ -80,7 +83,7 @@ else:
           (kind, len(same), len(rows), base, base + len(rows) - 1, tpl["id"]))
 for r in rows:
     print("  %s  %s%s" % (r["conditions"], ", ".join(({3: "vàng", 4: "kim cương", 5: "thể lực"}.get(x["type"]) or str(x["item_id"])) + "×%d" % x["amount"] for x in r["rewards"]),
-                          "  [grant_frame %d]" % r["grant_frame"] if r.get("grant_frame") else ""))
+                          "".join("  [%s %d]" % (f, r[f]) for f in ("grant_frame", "grant_head") if r.get(f))))
 if opt.get("--dry-run"):
     sys.exit(0)
 # 12/11 (VPS 244 sự kiện > trần 200): game TỪ CHỐI cả file sai luật mà script vẫn báo "ĐÃ GHI". Kiểm bằng

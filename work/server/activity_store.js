@@ -87,6 +87,8 @@ function build(doc) {
       // J283: mốc có `grant_frame` (vd $800 "Nạp Mỗi Ngày" ⇒ khung động 903) — zz_events.ReceivedEventAward
       // đọc trường này để mở VĨNH VIỄN khung. build() chỉ chép trường có tên ở đây ⇒ thiếu dòng này là quà KHÔNG cấp.
       grant_frame: Number(ev.grant_frame) || 0,
+      // J287: như grant_frame nhưng cho AVATAR ĐỘNG (9001..9004) — mở vĩnh viễn misc.headsOwned.
+      grant_head: Number(ev.grant_head) || 0,
       card,
     });
   }

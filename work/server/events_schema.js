@@ -16,6 +16,9 @@ const path = require("path");
 // 12/11 VPS đã có 244 sự kiện (sau Đổi Thưởng Stamp/Doll/Medal Exchange) — trần cũ 200 làm game từ chối cả file.
 const MAX_EVENTS = 500;
 const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
+// J287: bảng id ĐỘNG (khung động 901..903, avatar động 9001..9004) — CÙNG nguồn với game server
+// (state.ownDynamic) và console admin (admin/lib/catalog.js), không chép tay tên/id ở đây.
+const LB_IDS = require(path.join(__dirname, "./lb_ids"));
 
 // Tên 5 nhóm ĐÚNG như ảnh game thật (work/docs/game_spec/events_screens_20261101.md mục "Menu trái").
 // Thứ tự menu = thứ tự thẻ client vẽ (`ActiveView._labelOrder = [1,2,3,4,99]`, ActiveView.js:51), nên
@@ -325,7 +328,21 @@ function validate(doc) {
         if (table) {
           const id = Number(r.item_id);
           if (!id) errors.push(atR + REWARD_TYPES[t].label + " phải có item_id");
-          else if (!IDS[table].has(id)) errors.push(atR + "id " + id + " không có trong ConfigData." + table + " (không bịa id)");
+          else if (!IDS[table].has(id)) {
+            // J287: id ĐỘNG (khung 901..903 / avatar 9001..9004 — server/lb_ids.js) không phải vật phẩm
+            // ConfigData nên KHÔNG được nằm trong `rewards`: client vẽ ô quà từ `Config.item[id]`
+            // (ActiveItem.js:20) nên sẽ là ô TRỐNG. Đường đúng = trường `grant_frame`/`grant_head` của
+            // chính dòng sự kiện (admin tự tách khỏi rewards khi lưu, xem admin/api/cycle.js).
+            if (table === "item" && LB_IDS.cfg(id)) {
+              errors.push(atR + LB_IDS.title(id) + " (#" + id + ") là quyền sở hữu vĩnh viễn — ghi ở " +
+                (LB_IDS.cfg(id).kind === "frame" ? "grant_frame" : "grant_head") + " của dòng sự kiện, không để trong rewards");
+            } else if (table === "item" && LB_IDS.isFrameId(id)) {
+              errors.push(atR + "id " + id + " nằm trong dải khung động 901..999 nhưng không có trong bảng khung " +
+                "(chỉ 901..903 và avatar động 9001..9004)");
+            } else {
+              errors.push(atR + "id " + id + " không có trong ConfigData." + table + " (không bịa id)");
+            }
+          }
         } else if (Number(r.item_id)) {
           errors.push(atR + REWARD_TYPES[t].label + " là tiền/điểm, item_id phải là 0");
         }
@@ -339,10 +356,19 @@ function validate(doc) {
     }
     if (e.why !== undefined && String(e.why).length > 500) errors.push(at + "why quá dài (tối đa 500 ký tự)");
     if (e.grant_frame !== undefined) {
-      // J283: dòng quà có `grant_frame` = MỞ VĨNH VIỄN khung động <id> khi nhận (misc.frames_owned).
+      // J283: dòng quà có `grant_frame` = MỞ VĨNH VIỄN khung động <id> khi nhận (misc.framesOwned).
       // KHÔNG phải một loại quà: quà hiện trên UI vẫn là `rewards`; đây chỉ là hiệu ứng mở khoá.
       if (!isInt(e.grant_frame) || Number(e.grant_frame) < 901 || Number(e.grant_frame) > 999) {
         errors.push(at + "grant_frame phải là id khung động 901..999 (đang có \"" + e.grant_frame + "\")");
+      } else if (!LB_IDS.cfg(e.grant_frame)) {
+        warnings.push(at + "grant_frame " + e.grant_frame + " chưa có trong bảng khung của client (901..903) — nhận thưởng không mở được khung nào");
+      }
+    }
+    if (e.grant_head !== undefined) {
+      // J287: như grant_frame nhưng cho AVATAR ĐỘNG (9001..9004) — mở vĩnh viễn misc.headsOwned.
+      // CHỈ nhận id có ảnh trong client (LbReward.CFG: 9001..9004); id 9000..9099 khác không có ảnh.
+      if (!isInt(e.grant_head) || !LB_IDS.isHeadId(e.grant_head)) {
+        errors.push(at + "grant_head phải là id avatar động " + LB_IDS.LIST.filter((x) => LB_IDS.cfg(x).kind === "head").join("/") + " (đang có \"" + e.grant_head + "\")");
       }
     }
   });
