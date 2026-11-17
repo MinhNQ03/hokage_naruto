@@ -175,7 +175,9 @@ function snap(room) {
     state: room.state, slots: q, autoAt: room.autoAt || 0, battleId: room.battleId || 0,
     members: room.members.map((m, i) => ({
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
-      online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0, heroes: (m.heroInfo || []).slice(),
+      online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
+      keys: S.onlineState(m.pid) ? turnsOfState(S.onlineState(m.pid)).left : 0,
+      heroes: (m.heroInfo || []).slice(),
     })),
   };
 }

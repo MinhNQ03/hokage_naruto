@@ -667,13 +667,6 @@ var CoBossHub = BaseLayer.extend({
         var myKeys = (this._info && this._info.keys) || 0;
         this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + ((this._info && this._info.rules && this._info.rules.room_size) || 3) + ' người'
             , 512, 368, 15, cc.color(226, 190, 158));
-        var chip = new cc.LayerColor(cc.color(16, 6, 10, 235), 150, 28);
-        chip.setIgnoreAnchorPointForPosition(false);
-        chip.setAnchorPoint(0.5, 0.5);
-        chip.setPosition(142, 400);
-        this._content.addChild(chip, 3);
-        this.pic('key_sat.png', 82, 400, 22, 22, 4);
-        this.label('Chìa sắt: ' + myKeys, 100, 400, 12, cc.color(255, 232, 170)).setAnchorPoint(0, 0.5);
         // 3 ghế.
         for (var i = 0; i < 3; i++) {
             (function (self, room, i) {
@@ -720,7 +713,7 @@ var CoBossHub = BaseLayer.extend({
                 for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 26 + h * 26, 238, 24);
                 self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 220, 11,
                     m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
-                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja', x, 204, 10, cc.color(214, 190, 166));
+                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja  ·  Chìa ' + (Number(m.keys) || 0), x, 204, 10, cc.color(214, 190, 166));
                 if (Number(room.host) === Number(gamePlayer.id) && Number(m.pid) !== Number(gamePlayer.id)) {
                     self.button('MỜI RA', x + 66, 300, 72, 22, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
                 }
