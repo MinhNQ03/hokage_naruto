@@ -1093,13 +1093,22 @@ function openResetModal(id, curName, curStatus) {
 // TRƯỚC khi ghi file (work/server/events_schema.js) nên file hỏng không bao giờ vào game.
 const CYC = { rows: [], meta: null, file: null };
 // Một sự kiện từ server -> dạng trang giữ trong CYC.rows (dùng cho cả lúc tải lẫn sau khi lưu: sau lưu vẫn đủ from/to/sort).
-const cycNormalize = (e) => Object.assign({
-  id: Number(e.id), title: String(e.title || ""), content: String(e.content || ""),
-  kind: Number(e.kind), types: Number(e.types), conditions: String(e.conditions || "0"),
-  cycle: String(e.cycle || "forever"), why: String(e.why || ""),
-  from: Number(e.from) || 0, to: Number(e.to) || 0, sort: Number(e.sort) || 0,
-  rewards: Array.isArray(e.rewards) ? e.rewards.map((r) => ({ type: Number(r.type), item_id: Number(r.item_id) || 0, amount: Number(r.amount) || 1 })) : [],
-}, e.off === true ? { off: true } : {});
+// Giữ MỌI khoá phụ của dòng (pack_usd/pack_days của Single Recharge, grant_frame/grant_head, cờ off…):
+// trước 17/11 hàm này dựng object MỚI chỉ với các khoá UI biết ⇒ mỗi lần "Lưu lịch sự kiện" là xoá
+// pack_usd khỏi file, sự kiện Single Recharge mất mốc (nạp gói xong tiến độ vẫn 0/1). Server cũng có
+// lưới an toàn (admin/api/cycle.js PRESERVED_KEYS) cho trình duyệt còn cache JS cũ.
+const cycNormalize = (e) => {
+  const out = Object.assign({}, e, {
+    id: Number(e.id), title: String(e.title || ""), content: String(e.content || ""),
+    kind: Number(e.kind), types: Number(e.types), conditions: String(e.conditions || "0"),
+    cycle: String(e.cycle || "forever"), why: String(e.why || ""),
+    from: Number(e.from) || 0, to: Number(e.to) || 0, sort: Number(e.sort) || 0,
+    rewards: Array.isArray(e.rewards) ? e.rewards.map((r) => ({ type: Number(r.type), item_id: Number(r.item_id) || 0, amount: Number(r.amount) || 1 })) : [],
+  });
+  // off chỉ ghi khi bật (giá trị false/rác từ file cũ không được làm dòng "đang tắt").
+  if (e.off === true) out.off = true; else delete out.off;
+  return out;
+};
 
 async function pageCycle(meta) {
   CYC.pageMeta = meta;

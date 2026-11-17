@@ -124,6 +124,13 @@ function editableEvent(e) {
 // Dòng sự kiện (từ console) -> shape GHI FILE: GIỮ dòng quà id động trong `rewards` (client vẽ hình),
 // chuẩn hoá amount = 1, ghi kèm grant_frame/grant_head (một đường mở quyền nữa, không hại) + thêm câu
 // mở khoá vào `content`.
+// Khoá phụ KHÔNG do UI console quản lý nhưng máy chủ cần (activity_store.processOf):
+//  · pack_usd/pack_days = mốc Single Recharge (T220/T225) — đọc từ SỔ VÍ, không có trong UI sự kiện.
+// 17/11: console (JS cũ trong cache trình duyệt, `cycNormalize` chỉ dựng các khoá UI biết) lưu lịch đã
+// xoá 2 khoá này khỏi 7 dòng kind 1830 ⇒ người chơi nạp gói KC mà tiến độ mốc vẫn 0/1. Lưới an toàn ở
+// đây: dòng gửi lên THIẾU khoá phụ thì lấy lại từ dòng CÙNG ID của file hiện tại.
+const PRESERVED_KEYS = ["pack_usd", "pack_days"];
+
 function normalizedEvent(e) {
   const src = e && typeof e === "object" && !Array.isArray(e) ? e : {};
   const rewards = Array.isArray(src.rewards) ? src.rewards.slice() : [];
@@ -236,6 +243,16 @@ async function writeEvents(ctx) {
   }
   const before = readEvents();
   if (!Array.isArray(before.events)) throw httpError(409, "Không đọc được lịch sự kiện hiện tại: " + (before.errors || []).join("; "));
+  // Giữ khoá phụ (pack_usd/pack_days…) của dòng cùng id nếu dòng gửi lên không có — nguồn: file hiện tại.
+  // Chỉ ĐIỀN khi thiếu, không ghi đè giá trị console gửi (console mới sửa được các khoá này nếu có UI).
+  {
+    const byId = new Map((before.events || []).map((e) => [Number(e && e.id), e]));
+    for (const e of list) {
+      const b = byId.get(Number(e && e.id));
+      if (!b) continue;
+      for (const k of PRESERVED_KEYS) if (e[k] === undefined && b[k] !== undefined) e[k] = b[k];
+    }
+  }
 
   // Giữ nguyên các khoá phụ của file (_doc, _sources...) và reset_hour nếu client gửi lên.
   const doc = Object.assign({}, readDoc(), { events: list });

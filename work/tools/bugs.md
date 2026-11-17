@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 7 | 96 | 33 | **136** |
+| `fixed` | 7 | 97 | 33 | **137** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **7** | **99** | **62** | **168** |
+| **Tổng** | **7** | **100** | **62** | **169** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -240,6 +240,7 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 166 | Battle Pass | Nhiệm vụ tĩnh 2 dòng; Cao cấp mở không cần thẻ; +500 EXP miễn phí theo lượt cũ; màn hiện "CÒN 1 NGÀY" (server gửi giây, client tính mili-giây) | major | 3 | fixed (T150, 80ca0f16) | t150_battlepass 45/0; click t150_bp_cards 32/6 (6 FAIL do kịch bản: nhãn NHẬN hàng Cao cấp, cuộn dòng 9-10 — màn đúng theo ảnh logs/31/t150_6_tab_thuong.png) |
 | 167 | Tranh Bá 2.0 | `SetNinjaFightDifficult [0]` được nhận thành độ khó 1 (zz_modes.js `Number(p) hoặc 1` → `Math.floor(Number(p))`); vô hại nhưng lệch luật chỉ giảm | minor | 3 | fixed (27950375, 13/11 người dùng cho phép) | t_tb2_hard 0 FAIL, t4c, t11 xanh |
 | 168 | Nạp/mua gói → exp VIP | Mua thẻ tháng hoặc gói kim cương (kể cả GM cấp tay) KHÔNG cộng exp VIP: thanh VIP trong màn Nạp đứng im `8/0`, chỉ lên được nhờ nhiệm vụ ngày/box dù spec ghi "Nạp tăng vip_exp". Luật người dùng chốt 17/11: **1$ giá đơn = 25 exp VIP** (≈ 1 KC = ¼ exp), cộng lúc MUA (nạp tiền vào ví thì không) | major | 3 | fixed (J293, c59ee7fc, 28c37d08) | `tests/t293_vip_exp_recharge.js` 21 PASS: thẻ 3101 +3.000 → VIP 10/1.000, gói 3001 +619, gói 3002 vượt mốc 11; admin cấp tay 3004 +12.494 → VIP 12 (online delta `vip_exp` + offline ghi thẳng DB cùng số); mua hụt/bị từ chối/nạp ví không đổi exp |
+| 169 | Hoạt động → Single Recharge | Console **Chu kỳ → Lưu lịch sự kiện** xoá `pack_usd`/`pack_days` của 7 dòng kind 1830 (`cycNormalize` bản cũ chỉ giữ khoá UI biết) ⇒ mốc Single Recharge thành sự kiện types 14 thường, mua gói KC xong tiến độ vẫn **0/1** (17/11: account Eiji id 19 mua 25.000 KC $252 vẫn 0/1 dù 16/11 còn đúng). Dữ liệu VPS đã khôi phục bằng spec deploy; sửa console + lưới an toàn server để không tái diễn | major | 3 | fixed (J294) | `tests/t295_cycle_keeps_pack.js` 9 PASS: GET /api/cycle có pack_usd, payload console cũ (thiếu khoá) vẫn giữ đủ 7 dòng, payload có giá trị thì tôn trọng; processOf: đơn 3003 $252 mở mốc $19.99/$149.99, không mở $299, thẻ 3101 KHÔNG tính |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
