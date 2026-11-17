@@ -40,6 +40,9 @@ const WALLET = require("./wallet");
 // #160: điểm kỹ năng (misc.skillPts) — cùng hàm với handler game (handlers/zz_hero.js), GM sửa điểm
 // trên nhân vật đang online áp qua đây.
 const SKILL = require("./skill_points");
+// J293: exp VIP cấp tay (admin cấp gói nạp) — quy ước mốc cấp dùng CHUNG server/vip_exp.js với ví.
+const VIPEXP = require("./vip_exp");
+const VIP_ROWS = VIPEXP.rowsOf(S.CONFIG.vip_level || []);
 // J78: luật chọn bản ghi bí kíp được BỚT (chưa khảm, ưu tiên lv thấp) — dùng chung với console.
 const SECRETS = require("./secrets_store");
 
@@ -169,6 +172,17 @@ function applyDeltas(characterId, deltas, meta) {
       ok.push({ d, counterKey, before, after });
       continue;
     }
+    // J293: exp VIP — admin cấp tay một gói nạp (admin/api/recharge.js) đẩy delta này cho nhân vật
+    // đang online. Số exp đã tính theo giá đơn ở phía console; ở đây chỉ quy đổi cấp bằng ĐÚNG module
+    // của game (vip_exp.js, cùng bảng vip_level với ví) nên online/offline không lệch nhau.
+    // Ledger: vip_lv/vip_exp nằm trong LEDGER_ATTR của persist.diff — tự có dòng source='admin'.
+    if (d.kind === "vip_exp") {
+      const gain = n(d.delta);
+      if (gain <= 0) { rejected.push({ d, why: "exp VIP phải lớn hơn 0" }); continue; }
+      const after = VIPEXP.addExp({ vip_lv: n(st.attr.vip_lv), vip_exp: n(st.attr.vip_exp) }, gain, VIP_ROWS);
+      ok.push({ d, vipGain: gain, before: after.before, after: after.after });
+      continue;
+    }
     // J135: ví $ ảo. `delta` là CENT (số nguyên) của số $ cần cộng/trừ.
     if (d.kind === "wallet") {
       const delta = n(d.delta);
@@ -275,6 +289,10 @@ function applyDeltas(characterId, deltas, meta) {
         GIFTS.setRechargeCount(other, x.after);
         // T82: chỉ đơn nạp có `usd` mới vào sổ thời điểm; delta counter khác/thiếu usd thì giữ y như cũ.
         if (x.d && x.d.usd !== undefined) GIFTS.appendRechargeLog(other, x.d.usd, x.d.at);
+      }
+      else if (x.vipGain) {
+        // J293: cộng exp VIP + lên cấp (mutate other.attr; before/after đã tính ở vòng trên).
+        VIPEXP.addExp(other.attr, x.vipGain, VIP_ROWS);
       }
       else {
         BP.stateOf(other)[x.bpField] = x.after;

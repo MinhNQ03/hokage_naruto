@@ -851,22 +851,15 @@ function grant(r) {
 // (ShopStone.js:701-708 lấy mẫu số của hàng `vip_lv` đang có; :1014-1020 getAllVipExp cộng
 // upg_vip_exp của các cấp THẤP hơn N). Vì vậy exp đang lưu là exp TRONG cấp hiện tại: đủ mốc thì trừ
 // đi rồi sang cấp sau, dư chuyển tiếp (J121).
-const VIP_ROW = {};
-for (const r of CONFIG.vip_level || []) VIP_ROW[Number(r.vip)] = Number(r.upg_vip_exp) || 0;
+// J293: quy ước mốc cấp nằm ở server/vip_exp.js — MỘT nguồn cho cả state, ví (wallet.js) và admin
+// console (cấp tay online/offline); ở đây chỉ giữ hai hàm mỏng trên `current` cho handler cũ gọi.
+const VIPEXP = require("./vip_exp");
+const VIP_ROW = VIPEXP.rowsOf(CONFIG.vip_level || []);
 function checkVipLevelUp() {
-  for (;;) {
-    const lv = Number(current.attr.vip_lv) || 0;
-    if (!((lv + 1) in VIP_ROW)) break;          // đang ở cấp tối đa: dừng, exp giữ nguyên
-    const need = VIP_ROW[lv];                    // mốc để RỜI cấp `lv`
-    if (!need) break;                            // cấp chưa khai mốc: không tự nhảy cấp
-    if ((Number(current.attr.vip_exp) || 0) < need) break;
-    current.attr.vip_exp = (Number(current.attr.vip_exp) || 0) - need;
-    current.attr.vip_lv = lv + 1;
-  }
+  VIPEXP.addExp(current.attr, 0, VIP_ROW);      // chỉ lên cấp, exp không đổi (tài khoản kẹt cấp cũ)
 }
 function addVipExp(n) {
-  current.attr.vip_exp = (Number(current.attr.vip_exp) || 0) + (Number(n) || 0);
-  checkVipLevelUp();
+  return VIPEXP.addExp(current.attr, n, VIP_ROW);
 }
 function giveRewards(rewards, numbering) {
   for (const r of rewards || []) {
@@ -1042,7 +1035,7 @@ module.exports = {
   push: (func_name, data) => current.push(func_name, data),
   takePushes: () => current.takePushes(),
   pushHero, addItem, addEquip, addTool, addHero, newHero, syncFrameIds, ownDynamic,
-  secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, GUARANTEE_BOX, charge, checkVipLevelUp,
+  secretsList, addSecret, secretById, pushSecret, pushSecretDelete, grantEquip, addTeamExp, addHeroExp, grant, grantActive, grantTask, giveRewards, drawFrom, GUARANTEE_BOX, charge, checkVipLevelUp, addVipExp,
   chapterBoxes, chapterBoxId, drawChapterBox, boxDropRows, boxItemUseCount, staminaNow,
   staminaBankClaim, staminaBankCfg, convertScrollToSecret, convertWheelEquipsToShards,
 };

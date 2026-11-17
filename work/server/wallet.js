@@ -15,7 +15,11 @@ const S = require("./state");
 const GIFTS = require("./recharge_gifts");
 const OV = require("./goods_override"); // J147: ghi đè tên/quà gói (bảng goods_override)
 const CARD = require("./cards"); // J151: thẻ — hạn + khoá playerInfo (một nguồn)
+const VIP = require("./vip_exp"); // J293: exp VIP khi mua gói/thẻ (1$ giá đơn = 100 exp)
 const E = require("./errors").E;
+
+// Bảng mốc cấp VIP (vip_level) — cùng ConfigData với state.js, dựng MỘT lần.
+const VIP_ROWS = VIP.rowsOf(S.CONFIG.vip_level || []);
 
 const RATE_VND = 1000;
 const RATE_USD = 4;
@@ -324,7 +328,15 @@ function createOrder(st, goodsId, opts) {
   const after = setCents(st, cents - need, {
     t: at, usd: -price.usd, vnd: -price.vnd, goods_id: goodsId, kind: "buy",
   });
+  // J293 (người dùng chốt 17/11): MUA gói/thẻ cộng EXP VIP theo GIÁ ĐƠN — 1$ = 100 exp (vip_exp.js).
+  // Cộng TRƯỚC grantToState để gói có trao KC/thẻ cũng gộp chung gói PlayerAttr đó; push thêm một
+  // PlayerAttr ngay trước RechargeSuccess để màn Nạp vẽ lại thanh VIP bằng số MỚI (client nghe
+  // RechargeSuccess → ShopStone.updateVip đọc gamePlayer.vip_exp, mà PlayerAttr tự động chỉ tới SAU
+  // reply của index.js).
+  const vipGain = VIP.expForUsd(price.usd);
+  const vip = VIP.addExp(st.attr, vipGain, VIP_ROWS);
   const rewards = grantToState(st, goodsId, firstTime);
+  if (vipGain) st.push("PlayerAttr", st.attr);
   notePaid(st, price.usd, at);
   // Client chờ push này để hiện thông báo nạp thành công (Command.js:336 → MainScene toast).
   st.push("RechargeSuccess", { balance: after, goods_id: Number(goodsId), usd: price.usd });
@@ -335,7 +347,8 @@ function createOrder(st, goodsId, opts) {
   }).catch(() => null);
   return {
     paid: 1, balance: after, price_usd: price.usd, goods_id: Number(goodsId),
-    rewards, content, qr_url: "", rate_text: rateText(),
+    rewards, vip: { gain: vip.gain, lv: vip.after.lv, exp: vip.after.exp },
+    content, qr_url: "", rate_text: rateText(),
   };
 }
 

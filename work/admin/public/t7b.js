@@ -2335,7 +2335,9 @@ function openRechargeModal(packageId, packageName) {
         method: "POST",
         body: { package_id: packageId, character_id: RECHARGE.characterId, reason, first_buy: !!$("#rcFirst").checked },
       });
-      toast("Đã cấp " + out.stone + " kim cương cho " + out.character.name);
+      // J293: cấp tay cũng cộng exp VIP theo giá đơn (server/vip_exp.js) — báo luôn số exp đã cộng.
+      toast("Đã cấp " + out.stone + " kim cương cho " + out.character.name +
+        (out.vip && out.vip.gain ? " · +" + out.vip.gain + " exp VIP" : ""));
       await loadRecharge();
     },
   });

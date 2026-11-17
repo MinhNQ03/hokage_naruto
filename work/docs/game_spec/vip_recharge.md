@@ -23,14 +23,14 @@ Bảng giá gói nạp (goods 1001-3105): xem `shop.md` mục 2. File này nói 
 - **Quà VIP**: VIP5 = box `50051` (30× hồn `20130`); VIP9 = `50061` (50× hồn `20260`); VIP11 = `50071` (50× hồn `20370`); VIP13 = `50091` (100× hồn `20450`). Client chặn nếu `vip_lv < N` (toast `error_16001`, `GiftView.js:178-180`).
   Thứ tự cố định 5 → 9 → 11 → 13, mỗi quà nhận 1 lần (`had_vip*_gift`). (Hồn type 6 → vào túi như vật phẩm `item_type=2`.)
 - **Cấp VIP**: `vip_level[vip].upg_vip_exp`: 0 cho VIP0-7, **500** (VIP8), 1.500 (9), 3.000 (10), 10.000 (11), 50.000 (12), 100.000 (13), 500.000 (14), 1.000.000 (15-19).
-  Client dùng hàng `vip_lv` hiện tại làm exp CẦN để lên cấp kế (`ShopStone.js:701-709`). Nguồn VIP exp: nạp (`vip_exp` trong `PlayerAttr`); box type 12 (`BOXDROPTYPE_Vip`) cộng thẳng.
+  Client dùng hàng `vip_lv` hiện tại làm exp CẦN để lên cấp kế (`ShopStone.js:701-709`). Nguồn VIP exp: **MUA gói/thẻ** (`+100 exp mỗi 1$ giá đơn` — luật người dùng chốt 17/11, J293: `server/vip_exp.js`, áp cho cả mua bằng ví và GM cấp tay; chuyển tiền vào VÍ thì KHÔNG cộng, chỉ cộng lúc mua), thưởng nhiệm vụ ngày type 10 (`daily_task` 100/80 exp mỗi việc), box type 12 (`BOXDROPTYPE_Vip`) cộng thẳng.
 - **Tài khoản test**: `INIT_VIP = 8` → mọi quyền VIP ≤ 8 mở ngay (trần điểm kỹ năng 53, mua thể lực 17 lượt/ngày, mua vàng 60 lượt/ngày: `shop.md`, `hero_growth.md`).
 - **Nạp kim cương** (goods 3001-3007): +`amount` kim cương, lần đầu tặng thêm đúng bằng `first_buy_extra_stone` (`goods_drop`); thẻ tháng/tuần 3101-3105 (`shop.md`). Giá hiển thị `"$" + price/100`.
   `GoodsInfo` trả `buyCount` để biết đã mua lần đầu chưa (tặng thêm chỉ lần đầu).
 
 ## Hiệu ứng phụ
 - Nhận quà: đẩy `PlayerAttr` (vàng/kim cương/thể lực) + `Item` (hồn); `had_*` cập nhật qua `DailyGet` sau reload.
-- Nạp tăng `vip_exp` → có thể tăng `vip_lv` → mở tiếp quà VIP và trần mua.
+- Mua gói/thẻ tăng `vip_exp` → có thể tăng `vip_lv` → mở tiếp quà VIP và trần mua. Màn Nạp nhận `PlayerAttr` (số VIP mới) ngay TRƯỚC gói `RechargeSuccess` nên thanh VIP đổi liền sau khi mua, không phải mở lại (J293).
 
 ## Kỳ vọng cho tài khoản mới
 - `vip_lv = 8`, `vip_exp = 0`, thanh VIP hiện `0/500` tới VIP9. Icon quà hiện (chưa nhận quà nạp đầu).
@@ -52,7 +52,7 @@ Bảng giá gói nạp (goods 1001-3105): xem `shop.md` mục 2. File này nói 
 | `ReceiveFirstRecharge` | `handlers/zzz_gifts.js` → `server/recharge_gifts.js` `claimFirst` | đúng | trao CẢ rương `box_drop[FIRST_RECHARGE_ID]`, 1 lần/nhân vật, và chỉ khi đã nạp (#118: `misc.recharge.count > 0`) |
 | `ReceiveVipGiftBag` | `handlers/zzz_gifts.js` → `claimVip` | đúng | thứ tự 5 → 9 → 11 → 13, cần `vip_lv >= N`, cần quà nạp đầu trước |
 | `dailyCount` cờ nhận | `zz_events.js:111-119` | thiếu | không trả `FIRST_RECHARGE`, `VIP_GIFTBAG_*` cho tài khoản mới (admin có `FIRST_RECHARGE:1`) |
-| `vip_exp` | `state.js:60` | thiếu | luôn 0; không có đường tăng (không có nạp) |
+| `vip_exp` | `server/vip_exp.js` + `state.addVipExp`; cộng khi mua ở `wallet.createOrder` và admin cấp tay (`admin_notify` delta `vip_exp` / ghi thẳng DB khi offline) | đúng (J293) | trước J293 luôn 0 vì không đường nào cộng; test `tests/t293_vip_exp_recharge.js` (21 PASS) |
 | `GoodsInfo` | `handlers/g3.js:14` | **sai** | `{goods: []}` thay vì `{goodsId, buyCount}` → TypeError ở `ShopStone.js:344` |
 | `CreateOrder`/`RechargeSuccess` | `zzz_unmodeled.js:30-31` | thiếu hợp lệ | cổng thanh toán, giữ lỗi |
 | `GetLvReward`/`GetLvRewardInfo` | `zzz_charges.js:74`, `rpc_handlers.js:18` | thiếu hợp lệ | bảng `lv_reward` rỗng trong config (0 dòng) → không có quà theo cấp để đối chiếu |

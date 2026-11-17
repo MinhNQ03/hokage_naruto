@@ -28,6 +28,9 @@ const CONFIG = require("../lib/gameconfig");
 // module game chạy trong tiến trình console vẫn nối đúng DB và đọc chung bảng goods_override.
 const WALLET = require("../../server/wallet");
 const GOODS = require("../../server/goods_override");
+// J293: exp VIP cấp tay — CÙNG module quy ước với game (server/vip_exp.js: 1$ giá đơn = 100 exp).
+const VIP = require("../../server/vip_exp");
+const VIP_ROWS = VIP.rowsOf(CONFIG.vip_level || []);
 // J166: bảng goods→loại thẻ (3101→11, 3102→14, …) — MỘT nguồn ở server/cards.js TYPES:24-30.
 const CARD = require("../../server/cards");
 const ID_SETS = {
@@ -213,12 +216,27 @@ async function grant(ctx) {
     // T12u: khoá dòng characters ngay từ câu đọc để `decide()` và đường ghi thẳng nằm trong cùng
     // transaction — Login cũng khoá dòng này và đặt online_at, nên không chen giữa được.
     const ch = await client.query(
-      `SELECT c.id, c.name, c.account_id, c.server_id, c.online_at, a.username
+      `SELECT c.id, c.name, c.account_id, c.server_id, c.online_at, a.username,
+              c.vip_lv, c.data->'attr'->>'vip_exp' AS vip_exp
          FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = $1 FOR UPDATE OF c`,
       [characterId]
     );
     if (!ch.rows.length) throw httpError(404, "Không tìm thấy nhân vật");
     const char = ch.rows[0];
+
+    // J293 (người dùng chốt 17/11): cấp tay một gói nạp cũng là "mua" ⇒ cộng EXP VIP theo GIÁ ĐƠN
+    // (1$ = 100 exp), CÙNG giá game thu (WALLET.priceOf — J162) và cùng module quy đổi cấp của ví.
+    const priceInfo = WALLET.priceOf(packageId);
+    const usdExact = priceInfo && priceInfo.usd ? priceInfo.usd
+      : Math.max(0, (Number(pkg.price_cents) || 0) / 100);
+    const vipGain = VIP.expForUsd(usdExact);
+    // Online/offline quyết định exp VIP ghi ở đâu. Offline: tính TRƯỚC (cùng transaction, dòng đã khoá)
+    // để con số sau khi cộng vào audit + câu trả về; online: state RAM của game quyết định (delta).
+    const { online } = decide(char);
+    let vipAfter = null;
+    if (!online && vipGain) {
+      vipAfter = VIP.addExp({ vip_lv: Number(char.vip_lv) || 0, vip_exp: Number(char.vip_exp) || 0 }, vipGain, VIP_ROWS).after;
+    }
 
     // Lần nạp đầu của tài khoản: goods_drop.first_buy_extra_stone (chỉ cộng khi GM đánh dấu, vì mock
     // không có lịch sử thanh toán thật để tự biết).
@@ -257,6 +275,7 @@ async function grant(ctx) {
         package_id: packageId, package_name: pkgName, price_cents: Number(pkg.price_cents),
         order_id: Number(order.rows[0].id), character_id: characterId, character_name: char.name,
         stone, first_buy: firstBuy, mail_id: Number(mailIns.rows[0].id),
+        vip_gain: vipGain, vip_after: vipAfter,
       },
       reason,
     });
@@ -271,8 +290,8 @@ async function grant(ctx) {
     // round(price_cents/100): price_cents là cent USD (cùng đơn vị câu thư in "x.xx USD" ở trên).
     const usd = Math.max(0, Math.round((Number(pkg.price_cents) || 0) / 100)); // T218: làm tròn $/đơn
     const paidAt = Math.floor(new Date(order.rows[0].paid_at).getTime() / 1000) || Math.floor(Date.now() / 1000);
-    const { online } = decide(char);
     let rechargePendingId = null;
+    let vipPendingId = null;
     if (online) {
       // ref_id = usd: hàng đợi replay lúc Login cần số $ để ghi sổ (admin_notify.applyPending).
       const row = await client.query(
@@ -281,6 +300,16 @@ async function grant(ctx) {
         [characterId, usd, reason, audit.id, ctx.admin.id]
       );
       rechargePendingId = Number(row.rows[0].id);
+      // J293: exp VIP đi CHUNG cơ chế hàng đợi (nhân vật online) — game áp bằng server/vip_exp.js
+      // trong admin_notify.applyDeltas rồi push PlayerAttr, nên thanh VIP đổi ngay.
+      if (vipGain) {
+        const v = await client.query(
+          `INSERT INTO admin_pending_changes (character_id, kind, ref_id, delta, reason, audit_id, admin_id)
+           VALUES ($1, 'vip_exp', NULL, $2, $3, $4, $5) RETURNING id`,
+          [characterId, vipGain, reason, audit.id, ctx.admin.id]
+        );
+        vipPendingId = Number(v.rows[0].id);
+      }
     } else {
       await client.query(
         `UPDATE characters
@@ -293,6 +322,17 @@ async function grant(ctx) {
           WHERE id = $1`,
         [characterId, paidAt, usd]
       );
+      // J293: exp VIP + lên cấp — tính bằng ĐÚNG module của game (cùng bảng vip_level với ví) rồi ghi
+      // thẳng cột `vip_lv` + `data.attr.vip_exp` (nhân vật offline không có state nào để áp).
+      if (vipAfter) {
+        await client.query(
+          `UPDATE characters
+              SET vip_lv = $2,
+                  data = jsonb_set(COALESCE(data, '{}'::jsonb), '{attr,vip_exp}', to_jsonb($3::int), true)
+            WHERE id = $1`,
+          [characterId, vipAfter.lv, vipAfter.exp]
+        );
+      }
     }
 
     if (online) {
@@ -300,7 +340,8 @@ async function grant(ctx) {
       await notify(client, {
         type: "character_delta", character_id: characterId, account_id: Number(char.account_id),
         server_id: Number(char.server_id), mode: "queued", audit_id: audit.id, admin_id: ctx.admin.id, reason,
-        changes: [{ kind: "recharge", ref_id: null, delta: 1, usd, at: paidAt, pending_id: rechargePendingId }],
+        changes: [{ kind: "recharge", ref_id: null, delta: 1, usd, at: paidAt, pending_id: rechargePendingId }]
+          .concat(vipGain ? [{ kind: "vip_exp", ref_id: null, delta: vipGain, pending_id: vipPendingId }] : []),
       });
     }
     return {
@@ -313,6 +354,9 @@ async function grant(ctx) {
         username_display: accountName.display(char.username), online },
       // Bộ đếm nạp: queued = game sẽ ghi vào state RAM (đã xếp hàng), direct = đã ghi thẳng DB.
       recharge: { mode: online ? "queued" : "direct", pending_id: rechargePendingId },
+      // J293: exp VIP của lần cấp tay này (lv/exp chỉ biết chắc khi offline — offline ghi thẳng DB).
+      vip: { gain: vipGain, mode: online ? "queued" : "direct", pending_id: vipPendingId,
+        lv: vipAfter ? vipAfter.lv : null, exp: vipAfter ? vipAfter.exp : null },
       stone, rewards, audit,
     };
   });
