@@ -242,3 +242,17 @@ DỞ DANG (clone + nhánh, đều đã commit WIP):
 BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi lâu… test chưa tối ưu; UI làm nhiều lần không nhanh tốn time token"):
 - Job UI dò lỗi bằng chạy cả kịch bản click (đăng nhập + bot + nhiều màn) mỗi lần sửa ⇒ chậm, tốn. Cần: (1) bắt exception client ra log ngay (ClientDiag/console) thay vì đoán; (2) vòng sửa UI dùng ui_live.js hot-eval vào trang đang mở (memory feedback-ui-live-iteration) — chỉ mở màn cần xem, không reload/đăng nhập lại; (3) kịch bản click tách nhỏ theo màn (--only), mock dữ liệu snapshot tĩnh cho màn hub/phòng/kết quả để chụp ảnh không cần chơi cả trận; (4) chỉ chạy trọn luồng 1 lần cuối.
 - Job server tốn 37M do test 3 tài khoản chạy lại toàn bộ mỗi vòng ⇒ test nên có chế độ chạy 1 nhóm mục (--only).
+
+## Cập nhật 2026-11-17 13:35 (J287 — master de0e333c, CHỜ `update.sh`)
+- Người dùng 13:20: thêm quà "Khung động TOP NẠP #903" vào dòng 184010 ở trang Chu kỳ ⇒ lưu báo
+  "sự kiện #409 (id 184010): phần thưởng #8: id 903 không có trong ConfigData.item". ĐÃ SỬA (chỉ server+admin):
+  console tách dòng quà id động thành `grant_frame`/`grant_head` của dòng sự kiện khi lưu, đọc file thì hiện
+  ngược lại thành dòng quà; nhận thưởng ⇒ `state.ownDynamic` (khung ⇒ misc.framesOwned, avatar ⇒ misc.headsOwned),
+  không vào túi; `content` tự thêm "+ Khung động … (vĩnh viễn)". Thư/giftcode/BP vẫn chặn id động (J286).
+- Deploy: `NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` (chỉ server+admin, KHÔNG build/hotfix client).
+  Sau deploy: admin → Chu kỳ → mở dòng $800 của "Nạp Mỗi Ngày" ⇒ dòng quà #903 hiện sẵn, thêm/bớt/xoá được,
+  Lưu không lỗi; xoá dòng quà = bỏ khung ở mốc đó.
+- Test: `t287_event_dyn_reward` 23 PASS (chạy `PGDATABASE=ninja_test MOCK_PORT=53931 node work/tools/tests/t287_event_dyn_reward.js`),
+  t283 29 / t286 26 / t7b_cycle 26 xanh; t30 82/3 + t164 28/2 = tập đỏ có sẵn (đã so trên code HEAD). Lưu ý: KHÔNG click
+  Chrome cho màn admin (t287 gọi đúng `/api/cycle/events` mà nút Lưu gọi) — nếu người dùng muốn ảnh thì chạy
+  `CLICK_SLOT=11 node work/tools/click/scenarios/...` sau khi có kịch bản riêng.
