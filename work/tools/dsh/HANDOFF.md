@@ -345,3 +345,16 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 - VÒNG SAU: offset armature boss; test 2 người + bot (tạo phòng → chọn ninja 2 bên → ready → start → replay
   → kết quả khớp CoBossResult + chênh túi); BXH dải thưởng; kết quả đầy đủ (thanh máu chạy, dòng sát thương
   mọc dần, MVP, thưởng từng người); skin nút khi có ảnh Huyết Nguyệt (brief J279c_asset_brief_chatgpt.md).
+
+## Cập nhật 2026-11-17 18:30 (J279b4 — bộ ảnh Huyết Nguyệt + luồng 2 người 8/8)
+- Người dùng gửi `~/Downloads/huyet_nguyet_asset_pack_v1` (16 ảnh đúng brief) ⇒ đã chép vào
+  `work/client/res/huyet_nguyet/` + thêm `huyet_nguyet` vào `UI_RES_DIRS` (hotfix phát kèm ảnh).
+  Hub/Phòng/Luật/Popup/Kết quả dùng ảnh thật (khung 900×475 9-slice cho ghế/popup, banner + chữ đè, tab
+  on/off, thẻ độ khó 1..4 + khoá (BẤM THẺ = tạo phòng), nút 3 màu, thanh máu boss co theo %, icon làng).
+- BẪY MỚI (ghi LESSONS): `cc.Sprite.create` mới tạo width=0 (texture async) ⇒ scale vô cực; dùng bảng
+  SIZES. `cc.Scale9Sprite` capInsets lúc contentSize=0 cũng hỏng ⇒ nút dùng sprite tỉ lệ gốc. ClippingNode
+  + DrawNode stencil tô TRẮNG trên web ⇒ không clip, thu nhỏ art. `new cc.LabelTTF('')` = undefined.
+- LUỒNG 2 NGƯỜI: `scenarios/j279_coboss_flow.js` 8/8 PASS (bot WS phải CÙNG server_id với A; nâng
+  `attr.team_lv`=70 trong DB rồi Login lại; A chọn ninja KHÁC bot để không trùng). Ảnh result/hub/phòng/luật/
+  popup trong `reports/T279/shots/`. t279 83/83.
+- CÒN: BXH dải thưởng đầy đủ + màn popup mời dùng khung ảnh + chỉnh khoảng cách nhỏ; chưa test 3 người.

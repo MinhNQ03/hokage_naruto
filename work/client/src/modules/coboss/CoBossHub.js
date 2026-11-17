@@ -7,6 +7,7 @@
 // ES5 thuần (es5_check) — không arrow/let/const/template.
 var CoBoss = {
     view: null,
+    num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
     offset: 0,              // serverNow(ms) - clientNow(ms) — đếm ngược playAt theo giờ server
     open: function () {
         if (this.view) this.view.close();
@@ -29,24 +30,28 @@ var CoBoss = {
         host._cobossEntry = item;
     },
     iconSprite: function (pressed) {
-        var boss = Config.hero[17001] || Config.hero[16101];
         var sprite = cc.Sprite.create();
         sprite.setContentSize(cc.size(100, 100));
-        var rim = cc.DrawNode.create();
-        rim.drawDot(cc.p(50, 56), 46, cc.color(232, 85, 60));
-        rim.drawDot(cc.p(50, 56), 42, cc.color(42, 10, 18));
-        sprite.addChild(rim);
-        if (boss) {
-            var portrait = cc.Sprite.create("#head_" + boss.icon + ".jpg");
-            portrait.setColor(cc.color(196, 120, 150));
-            portrait.setScale(64 / Math.max(portrait.width, portrait.height));
-            portrait.setPosition(50, 56);
-            sprite.addChild(portrait);
+        // Icon làng: ổ khoá ảnh gói Huyết Nguyệt (vòng tròn trăng máu + kiếm chéo); thiếu ảnh ⇒ vẽ tay.
+        var art = cc.Sprite.create('res/huyet_nguyet/icon_lang.png');
+        if (art) {
+            art.setScale(86 / 100);
+            art.setPosition(50, 56);
+            sprite.addChild(art);
+        } else {
+            var rim = cc.DrawNode.create();
+            rim.drawDot(cc.p(50, 56), 46, cc.color(232, 85, 60));
+            rim.drawDot(cc.p(50, 56), 42, cc.color(42, 10, 18));
+            sprite.addChild(rim);
+            var boss = Config.hero[17001] || Config.hero[16101];
+            if (boss) {
+                var portrait = cc.Sprite.create("#head_" + boss.icon + ".jpg");
+                portrait.setColor(cc.color(196, 120, 150));
+                portrait.setScale(64 / Math.max(portrait.width, portrait.height));
+                portrait.setPosition(50, 56);
+                sprite.addChild(portrait);
+            }
         }
-        // Trăng máu nhỏ phía sau tạo nhận diện "Huyết Nguyệt".
-        var moon = cc.DrawNode.create();
-        moon.drawDot(cc.p(72, 82), 12, cc.color(232, 85, 60, 210));
-        sprite.addChild(moon);
         var label = new cc.LabelTTF('HUYẾT NGUYỆT', 'Arial', 17);
         label.setPosition(50, -8);
         label.setColor(cc.color(255, 205, 140));
@@ -79,8 +84,46 @@ var CoBossHub = BaseLayer.extend({
     },
 
     // ---------- khung ----------
+    // Đường dẫn bộ ảnh "Huyết Nguyệt" (người dùng gửi 17/11); thiếu ảnh thì rơi về hình vẽ tay.
+    IMG: 'res/huyet_nguyet/',
+
+    // Kích thước GỐC của bộ ảnh (cc.Sprite vừa tạo có width=0 khi texture chưa nạp ⇒ không chia cho width).
+    SIZES: {
+        'bg_huyet_nguyet.png': [1024, 576], 'khung_chinh.png': [900, 475],
+        'tieu_de_banner.png': [760, 150], 'tab_on.png': [200, 64], 'tab_off.png': [200, 64],
+        'the_do_kho_1.png': [200, 120], 'the_do_kho_2.png': [200, 120],
+        'the_do_kho_3.png': [200, 120], 'the_do_kho_4.png': [200, 120],
+        'the_do_kho_khoa.png': [200, 120], 'nut_chinh.png': [240, 64], 'nut_phu.png': [240, 64],
+        'nut_nguy.png': [240, 64], 'thanh_mau_boss.png': [640, 36], 'thanh_mau_fill.png': [640, 28],
+        'icon_lang.png': [100, 100]
+    },
+
+    pic: function (name, x, y, w, h, z, parent) {
+        var sp = cc.Sprite.create(this.IMG + name);
+        if (!sp) return null;
+        var nat = this.SIZES[name] || [sp.width || 1, sp.height || 1];
+        var sx = w ? w / nat[0] : (h ? h / nat[1] : 1);
+        var sy = h ? h / nat[1] : sx;
+        sp.setScale(sx, sy);
+        sp.setPosition(x, y);
+        (parent || this._content).addChild(sp, z || 0);
+        return sp;
+    },
+    nine: function (name, x, y, w, h, inset, z, parent) {
+        var sp = cc.Scale9Sprite.create(this.IMG + name);
+        if (!sp) return null;
+        try {
+            var cs = sp.getContentSize();
+            sp.setCapInsets(cc.rect(inset || 28, inset || 28, Math.max(1, cs.width - 2 * (inset || 28)), Math.max(1, cs.height - 2 * (inset || 28))));
+            sp.setContentSize(w, h);
+        } catch (e) { sp.setScale(w / sp.width, h / sp.height); }
+        sp.setPosition(x, y);
+        (parent || this._content).addChild(sp, z || 0);
+        return sp;
+    },
+
     drawShell: function () {
-        var dim = new cc.LayerColor(cc.color(8, 4, 8, 210), cc.winSize.width, cc.winSize.height);
+        var dim = new cc.LayerColor(cc.color(6, 2, 6, 215), cc.winSize.width, cc.winSize.height);
         this.addChild(dim, 0);
         var board = this._board = new cc.Node();
         board.setContentSize(this.BOARD_W, this.BOARD_H);
@@ -89,97 +132,112 @@ var CoBossHub = BaseLayer.extend({
         board.setScale(Math.min(cc.winSize.width / this.BOARD_W, cc.winSize.height / this.BOARD_H) * 0.98);
         this.addChild(board, 1);
 
-        // Nền tối + viền vàng (thay ảnh bg_huyet_nguyet.png khi người dùng gửi asset).
-        var bg = new cc.LayerColor(cc.color(24, 10, 16, 250), 1004, 560);
-        bg.setIgnoreAnchorPointForPosition(false);
-        bg.setAnchorPoint(0.5, 0.5);
-        bg.setPosition(this.BOARD_W / 2, this.BOARD_H / 2);
-        board.addChild(bg, 0);
-        var rim = cc.DrawNode.create();
-        rim.drawRect(cc.p(18, 16), cc.p(988, 544), cc.color(0, 0, 0, 0), 2, cc.color(120, 82, 34));
-        rim.drawRect(cc.p(22, 20), cc.p(984, 540), cc.color(0, 0, 0, 0), 1, cc.color(242, 196, 106));
-        board.addChild(rim, 1);
-
-        // Tiêu đề (khi có tieu_de_banner.png thì đổi sang Sprite của ảnh đó).
-        // Dải nền tối sau tiêu đề (khi có tieu_de_banner.png thì thay bằng ảnh đó).
-        var banner = new cc.LayerColor(cc.color(18, 7, 11, 255), 760, 46);
-        banner.setIgnoreAnchorPointForPosition(false);
-        banner.setAnchorPoint(0.5, 0.5);
-        banner.setPosition(this.BOARD_W / 2, this.BOARD_H - 26);
-        board.addChild(banner, 4);
-        var title = new cc.LabelTTF('HUYẾT NGUYỆT THẢO PHẠT', 'Arial', 34);
-        title.setPosition(this.BOARD_W / 2, this.BOARD_H - 26);
-        title.setColor(cc.color(255, 96, 88));
-        title.enableStroke(cc.color(40, 6, 10), 4);
+        // Ảnh nền + khung chính (đúng kích thước gói ảnh: 1024×576 và 900×475).
+        this.pic('bg_huyet_nguyet.png', this.BOARD_W / 2, this.BOARD_H / 2, this.BOARD_W, this.BOARD_H, 0, board);
+        var panel = this.pic('khung_chinh.png', this.BOARD_W / 2, 288, 900, 475, 1, board);
+        if (!panel) {
+            var bg = new cc.LayerColor(cc.color(24, 10, 16, 250), 900, 475);
+            bg.setIgnoreAnchorPointForPosition(false);
+            bg.setAnchorPoint(0.5, 0.5);
+            bg.setPosition(this.BOARD_W / 2, 288);
+            board.addChild(bg, 1);
+        }
+        // Banner tiêu đề (ảnh 760×150) + chữ vẽ đè (ảnh không có chữ để đổi ngôn ngữ được).
+        this.pic('tieu_de_banner.png', this.BOARD_W / 2, 530, 560, 110, 4, board);
+        var title = new cc.LabelTTF('HUYẾT NGUYỆT THẢO PHẠT', 'Arial', 30);
+        title.setPosition(this.BOARD_W / 2, 532);
+        title.setColor(cc.color(255, 232, 168));
+        title.enableStroke(cc.color(52, 6, 10), 4);
         board.addChild(title, 6);
-        var sub = new cc.LabelTTF('Boss đội · hợp kích 1–3 người', 'Arial', 15);
-        sub.setPosition(this.BOARD_W / 2, this.BOARD_H - 52);
-        sub.setColor(cc.color(226, 186, 150));
-        board.addChild(sub, 5);
+        var sub = new cc.LabelTTF('Boss đội · hợp kích 1–3 người', 'Arial', 14);
+        sub.setPosition(this.BOARD_W / 2, 508);
+        sub.setColor(cc.color(236, 196, 156));
+        board.addChild(sub, 6);
 
-        this._helpBtn = this.button('?', this.BOARD_W - 96, this.BOARD_H - 34, 44, 44, function () { CoBoss.openRule(); });
-        this._closeBtn = this.button('', this.BOARD_W - 40, this.BOARD_H - 34, 44, 44, function () { this.close(); });
-        var x = new cc.LabelTTF('X', 'Arial', 24);
-        x.setPosition(0, 0);
-        x.setColor(cc.color(46, 18, 8));
-        this._closeBtn.addChild(x);
+        this._helpBtn = this.button('', 862, 500, 84, 40, function () { CoBoss.openRule(); }, 'phu');
+        this.helpLabel = new cc.LabelTTF('?', 'Arial', 24);
+        this.helpLabel.setPosition(862, 500);
+        this.helpLabel.setColor(cc.color(255, 236, 186));
+        board.addChild(this.helpLabel, 7);
+        this._closeBtn = this.button('', 940, 500, 56, 40, function () { this.close(); }, 'nguy');
+        var xl = new cc.LabelTTF('X', 'Arial', 22);
+        xl.setPosition(940, 500);
+        xl.setColor(cc.color(255, 236, 186));
+        board.addChild(xl, 7);
 
-        // Tabs.
+        // 4 tab ảnh (tab_on / tab_off), nhãn vàng đè giữa.
         this._tabBtns = {};
         for (var i = 0; i < this.TABS.length; i++) {
             var t = this.TABS[i];
-            this._tabBtns[t[0]] = this.tabButton(t[0], t[1], 220 + i * 190, this.BOARD_H - 96);
+            this._tabBtns[t[0]] = this.tabButton(t[0], t[1], 246 + i * 178, 452);
         }
         this._msgLabel = new cc.LabelTTF(' ', 'Arial', 16);
-        this._msgLabel.setPosition(this.BOARD_W / 2, 22);
-        this._msgLabel.setColor(cc.color(255, 175, 96));
+        this._msgLabel.setPosition(this.BOARD_W / 2, 66);
+        this._msgLabel.setColor(cc.color(255, 190, 120));
         board.addChild(this._msgLabel, 6);
         this._content = new cc.Node();
         board.addChild(this._content, 3);
     },
 
-    // Nút chữ dùng ảnh nút sẵn có của game; nhãn vàng viền nâu như các màn khác.
-    button: function (text, x, y, w, h, cb) {
-        var up = resPlist.button_long_up, down = resPlist.button_long_down;
-        // Trả về NODE bọc menu + nhãn (cc.Menu chỉ nhận MenuItem — không add nhãn vào menu được).
+    // Nút ảnh của bộ Huyết Nguyệt (nut_chinh / nut_phu / nut_nguy) — trả NODE bọc ảnh + nhãn + vùng chạm.
+    button: function (text, x, y, w, h, cb, kind) {
+        var file = kind === 'nguy' ? 'nut_nguy.png' : (kind === 'phu' ? 'nut_phu.png' : 'nut_chinh.png');
         var node = new cc.Node();
         node.setPosition(x, y);
         (this._content || this._board).addChild(node);
-        var btn = new cc.MenuItemSprite(cc.Sprite.create(up), cc.Sprite.create(down), cb, this);
+        var bg = cc.Sprite.create(this.IMG + file);
+        if (bg) {
+            bg.setScale(w / 240, h / 64);          // ảnh nút gốc 240×64 (SIZES)
+            node.addChild(bg, 0);
+        }
+        var touch = cc.Sprite.create(res.Touming_png);
+        var btn = new cc.MenuItemSprite(touch, touch, cb, this);
+        if (touch.width && touch.height) btn.setScale(w / touch.width, h / touch.height);
         var menu = new cc.Menu(btn);
-        node.addChild(menu);
-        var size = btn.getContentSize();
-        if (size.width && size.height) btn.setScale(w / size.width, h / size.height);
+        node.addChild(menu, 2);
         if (text) {
-            var label = new cc.LabelTTF(text, 'Arial', Math.max(13, Math.min(20, Math.floor(h * 0.42))));
+            var label = new cc.LabelTTF(text, 'Arial', Math.max(13, Math.min(20, Math.floor(h * 0.44))));
             label.setPosition(0, 0);
-            label.setColor(cc.color(255, 236, 190));
-            label.enableStroke(cc.color(58, 30, 10), 2);
-            node.addChild(label);
+            label.setColor(cc.color(255, 234, 186));
+            label.enableStroke(cc.color(52, 10, 12), 2);
+            node.addChild(label, 3);
         }
         return node;
     },
 
     tabButton: function (key, label, x, y) {
         var self = this;
-        var bg = new cc.LayerColor(cc.color(48, 18, 26, 240), 176, 34);
-        bg.setIgnoreAnchorPointForPosition(false);
-        bg.setAnchorPoint(0.5, 0.5);
-        bg.setPosition(x, y);
-        this._board.addChild(bg);
+        var node = new cc.Node();
+        node.setPosition(x, y);
+        this._board.addChild(node);
+        var offPic = this.pic('tab_off.png', 0, 0, 172, 56, 0, node);
+        var onPic = this.pic('tab_on.png', 0, 0, 172, 56, 1, node);
+        if (!onPic) {
+            offPic = new cc.LayerColor(cc.color(40, 18, 26, 235), 172, 56);
+            offPic.setIgnoreAnchorPointForPosition(false);
+            offPic.setAnchorPoint(0.5, 0.5);
+            node.addChild(offPic, 0);
+            onPic = new cc.LayerColor(cc.color(120, 26, 34, 250), 172, 56);
+            onPic.setIgnoreAnchorPointForPosition(false);
+            onPic.setAnchorPoint(0.5, 0.5);
+            node.addChild(onPic, 1);
+        }
+        onPic.setVisible(false);
         var txt = new cc.LabelTTF(label, 'Arial', 18);
-        txt.setPosition(88, 17);
-        txt.setColor(cc.color(226, 196, 170));
-        bg.addChild(txt);
-        var hit = new cc.MenuItemSprite(cc.Sprite.create(res.Touming_png), cc.Sprite.create(res.Touming_png), function () {
+        txt.setPosition(0, 0);
+        txt.setColor(cc.color(236, 208, 170));
+        txt.enableStroke(cc.color(40, 8, 10), 2);
+        node.addChild(txt, 3);
+        var touch = cc.Sprite.create(res.Touming_png);
+        var hit = new cc.MenuItemSprite(touch, touch, function () {
             self._tab = key; self._pick = null; self.render();
             if (key === 'rank' && !self._rank) self.request('CoBossRank', [0]);
             if (key === 'room' && !self._rooms) self.request('CoBossList', [0], function (d) { self._rooms = d.rooms || []; self.render(); });
         }, this);
+        if (touch.width && touch.height) hit.setScale(172 / touch.width, 56 / touch.height);
         var menu = new cc.Menu(hit);
-        menu.setPosition(88, 17);
-        bg.addChild(menu);
-        return { bg: bg, txt: txt };
+        node.addChild(menu, 4);
+        return { node: node, on: onPic, off: offPic, txt: txt };
     },
 
     // ---------- gửi lệnh ----------
@@ -251,8 +309,8 @@ var CoBossHub = BaseLayer.extend({
         for (var k in this._tabBtns) {
             if (!this._tabBtns.hasOwnProperty(k)) continue;
             var on = (k === this._tab);
-            this._tabBtns[k].bg.setColor(on ? cc.color(120, 26, 34, 250) : cc.color(48, 18, 26, 240));
-            this._tabBtns[k].txt.setColor(on ? cc.color(255, 220, 150) : cc.color(210, 176, 152));
+            if (this._tabBtns[k].on) this._tabBtns[k].on.setVisible(on);
+            if (this._tabBtns[k].txt) this._tabBtns[k].txt.setColor(on ? cc.color(255, 224, 150) : cc.color(226, 200, 176));
         }
         if (this._pending && !this._msg) this._msg = 'Đang xử lý…';
         this.showMsg();
@@ -300,17 +358,28 @@ var CoBossHub = BaseLayer.extend({
         var self = this, key = Number(id);
         if (!key || this._armatureId === key) return;
         this._armatureId = key;
+        var clip = null;      // (ClippingNode + DrawNode stencil tô trắng trên web ⇒ không dùng; thu nhỏ art thay thế)
         cc.loader.load(['res/character/skeleton_' + key + '.json', 'res/character/texture_' + key + '.json',
             'res/character/texture_' + key + '.png'], function () {
             try {
                 var arm = DragonBonesNode.create('skeleton_' + key, 'texture_' + key, 'character_' + key);
                 if (!arm || !self._content) return;
                 arm.setScale(scale || 0.5);
-                var bb = null;
-                try { bb = arm.getBoundingBox ? arm.getBoundingBox() : null; } catch (e) { bb = null; }
-                if (bb && bb.width > 1) arm.setPosition(x - (bb.x + bb.width / 2), y - (bb.y + bb.height / 2));
-                else arm.setPosition(x, y);
-                self._content.addChild(arm, -1);
+                arm.setPosition(x, y);
+                // Bounding box của DragonBones chỉ đúng SAU khi animation "wait" áp khung đầu ⇒ căn lại 2 nhịp.
+                var recenter = function () {
+                    try {
+                        var bb = arm.getBoundingBox ? arm.getBoundingBox() : null;
+                        if (bb && bb.width > 1 && bb.height > 1) {
+                            arm.setPosition(x - (bb.x + bb.width / 2), y - (bb.y + bb.height / 2));
+                            return true;
+                        }
+                    } catch (e) { /* bỏ */ }
+                    return false;
+                };
+                arm.scheduleOnce(recenter, 0.25);
+                arm.scheduleOnce(recenter, 0.9);
+                (clip || self._content).addChild(arm, 0);
                 arm.gotoAndPlay('wait');
             } catch (e) { /* thiếu armature ⇒ giữ vòng tròn */ }
         });
@@ -321,58 +390,61 @@ var CoBossHub = BaseLayer.extend({
         var d = this._info;
         if (!d) { this.label('Đang tải…', 512, 300, 20); return; }
         var wk = d.week || {};
-        // Ảnh boss lớn: đầu boss phóng to + vòng trăng máu (thay boss_1..5.png khi có asset).
+        // Cột trái: boss tuần (armature "wait") + buff tuần.
         var ring = cc.DrawNode.create();
-        ring.drawDot(cc.p(258, 300), 96, cc.color(232, 85, 60, 150));
-        ring.drawDot(cc.p(258, 300), 88, cc.color(30, 10, 20));
-        this._content.addChild(ring);
-        // Boss là nhân vật armature (character/texture_<id>) — hiện đứng "wait" như sảnh boss.
-        if (wk.boss) this.showArmature(wk.boss.id, 258, 268, 0.42);
-        this.label(this.bossName(), 258, 168, 24, cc.color(255, 150, 120));
-        this.label('Boss tuần này', 258, 142, 15, cc.color(214, 180, 150));
-        // Dải ninja cường hoá tuần.
-        this.label('Ninja cường hoá +' + (wk.bonus_pct || 0) + '% sát thương', 258, 112, 15, cc.color(255, 214, 140));
+        ring.drawDot(cc.p(205, 262), 92, cc.color(168, 44, 40, 110));
+        ring.drawDot(cc.p(205, 262), 84, cc.color(18, 5, 10, 255));
+        this._content.addChild(ring, -2);
+        if (wk.boss) this.showArmature(wk.boss.id, 218, 250, 0.25);
+        this.label(this.bossName(), 205, 160, 24, cc.color(255, 156, 128));
+        this.label('BOSS TUẦN NÀY', 205, 138, 12, cc.color(214, 176, 146));
+        this.label('Ninja cường hoá +' + (wk.bonus_pct || 20) + '% sát thương', 205, 110, 13, cc.color(255, 214, 140));
         var heroes = wk.heroes || [];
-        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 158 + i * 38, 80, 34);
-        // 4 thẻ độ khó.
+        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 116 + i * 34, 86, 30);
+
+        // Cột phải: 2×2 thẻ độ khó (ảnh gói Huyết Nguyệt); BẤM THẺ = tạo phòng ở mức đó.
+        this.label('CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 700, 414, 15, cc.color(255, 214, 160));
         var diffs = d.diffs || [];
         for (var k = 0; k < diffs.length; k++) {
             (function (self, df, idx) {
-                var x = 462 + idx * 128;
-                var card = new cc.LayerColor(df.unlocked ? cc.color(58, 26, 34, 245) : cc.color(32, 24, 28, 245), 112, 150);
-                card.setIgnoreAnchorPointForPosition(false);
-                card.setAnchorPoint(0.5, 0.5);
-                card.setPosition(x, 292);
-                self._content.addChild(card);
-                var rim = cc.DrawNode.create();
-                rim.drawRect(cc.p(x - 56, 217), cc.p(x + 56, 367), cc.color(0, 0, 0, 0), 2,
-                    df.unlocked ? [cc.color(242, 196, 106), cc.color(242, 196, 106), cc.color(160, 40, 40), cc.color(160, 40, 40)][idx % 4] : cc.color(96, 88, 92));
-                self._content.addChild(rim);
-                self.label('Mức ' + df.id, x, 340, 19, df.unlocked ? cc.color(255, 220, 150) : cc.color(140, 132, 136));
-                self.label('HP ×' + df.hp_mul, x, 314, 14, cc.color(226, 190, 158));
-                self.label('ATK ×' + df.atk_mul, x, 294, 14, cc.color(226, 190, 158));
-                var rw = df.reward || {};
-                self.label('Vàng ' + (rw.gold || 0), x, 262, 13, cc.color(240, 214, 150));
-                self.label('KC ' + (rw.stone || 0) + (rw.key ? ' · Chìa ' + rw.key : ''), x, 244, 13, cc.color(240, 214, 150));
-                if (!df.unlocked) {
-                    self.label('Thắng mức ' + (df.id - 1), x, 230, 12, cc.color(186, 176, 180));
+                var x = 585 + (idx % 2) * 210, y = 352 - Math.floor(idx / 2) * 145;
+                var file = df.unlocked ? ('the_do_kho_' + df.id + '.png') : 'the_do_kho_khoa.png';
+                self.pic(file, x, y, 180, 108, 1);
+                if (df.unlocked) {
+                    self.label('Mức ' + df.id, x, y + 32, 16, cc.color(255, 236, 200));
+                    self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 8, 11, cc.color(240, 228, 212));
+                    var rw = df.reward || {};
+                    self.label('Vàng ' + (rw.gold || 0) + ' · KC ' + (rw.stone || 0), x, y - 12, 10, cc.color(255, 228, 176));
+                    if (rw.key) self.label('+ Chìa khóa ×' + rw.key, x, y - 28, 10, cc.color(255, 228, 176));
+                    var touch = cc.Sprite.create(res.Touming_png);
+                    var btn = new cc.MenuItemSprite(touch, touch, function () {
+                        self.request('CoBossCreate', [df.id, self._open ? 1 : 0]);
+                    }, self);
+                    if (touch.width) btn.setScale(180 / touch.width, 108 / touch.height);
+                    var menu = new cc.Menu(btn);
+                    menu.setPosition(x, y);
+                    self._content.addChild(menu, 3);
                 } else {
-                    var btn = self.button('TẠO', x, 226, 76, 28, function () { self.request('CoBossCreate', [df.id, self._open ? 1 : 0]); });
-                    btn.setTag(df.id);
+                    self.label('Mức ' + df.id + ' · thắng mức ' + (df.id - 1) + ' để mở', x, y - 66, 11, cc.color(198, 188, 192));
                 }
             })(this, diffs[k], k);
         }
         var turns = d.turns || {};
-        this.label('Thưởng ' + (turns.left || 0) + '/' + (turns.reward_max || 3) + ' · Trợ giúp ' + (turns.help || 0) + '/' + (turns.help_max || 10), 520, 180, 15, cc.color(226, 196, 170));
-        this.label('Phòng ' + (this._open ? 'CÔNG KHAI (bấm để đổi)' : 'RIÊNG (bấm để đổi)'), 520, 156, 15, cc.color(255, 214, 140));
+        this.label('Thưởng ' + (turns.left || 0) + '/' + (turns.reward_max || 3) + '  ·  Trợ giúp ' + (turns.help || 0) + '/' + (turns.help_max || 10),
+            512, 118, 13, cc.color(238, 206, 176));
+        this.label(this._open ? 'Phòng CÔNG KHAI' : 'Phòng RIÊNG', 512, 92, 13, cc.color(255, 216, 150));
         var self = this;
-        var toggle = new cc.MenuItemSprite(cc.Sprite.create(res.Touming_png), cc.Sprite.create(res.Touming_png), function () { self._open = !self._open; self.render(); }, this);
-        toggle.setPosition(520, 156); toggle.setScale(3.4, 1.2);
-        this._content.addChild(new cc.Menu(toggle));
-        this.button('GHÉP NHANH', 748, 168, 190, 42, function () { self.request('CoBossQuick', [1]); });
-        this.label('Mỗi người 1 phòng · tối đa ' + ((d.rules && d.rules.room_size) || 3) + ' người · ' + ((d.rules && d.rules.slots) || 5) + ' ô ninja', 512, 72, 15, cc.color(210, 176, 152));
+        var toggle = new cc.MenuItemSprite(cc.Sprite.create(res.Touming_png), cc.Sprite.create(res.Touming_png), function () {
+            self._open = !self._open; self.render();
+        }, this);
+        toggle.setScale(3.4, 1.0);
+        var tm = new cc.Menu(toggle);
+        tm.setPosition(512, 92);
+        this._content.addChild(tm);
+        this.button('GHÉP NHANH', 830, 96, 150, 36, function () { self.request('CoBossQuick', [1]); });
         if (d.lastBattle) {
-            this.label('Trận gần nhất: ' + (d.lastBattle.win ? 'THẮNG' : 'CHƯA HẠ') + ' · phá ' + (d.lastBattle.bossHpPct || 0) + '% máu boss', 512, 48, 15, cc.color(255, 160, 120));
+            this.label('Trận gần nhất: ' + (d.lastBattle.win ? 'THẮNG' : 'CHƯA HẠ') + ' · phá ' + (d.lastBattle.bossHpPct || 0) + '% máu boss',
+                205, 84, 12, cc.color(255, 166, 128));
         }
     },
 
@@ -474,17 +546,14 @@ var CoBossHub = BaseLayer.extend({
         for (var i = 0; i < 3; i++) {
             (function (self, room, i) {
                 var x = 248 + i * 264, m = room.members[i];
-                var seat = new cc.LayerColor(m ? cc.color(56, 24, 34, 245) : cc.color(30, 16, 22, 230), 220, 196);
-                seat.setIgnoreAnchorPointForPosition(false);
-                seat.setAnchorPoint(0.5, 0.5);
-                seat.setPosition(x, 262);
-                self._content.addChild(seat);
-                var rim = cc.DrawNode.create();
-                rim.drawRect(cc.p(x - 110, 164), cc.p(x + 110, 360), cc.color(0, 0, 0, 0), 2,
-                    m && m.ready ? cc.color(79, 224, 176) : cc.color(150, 106, 52));
-                self._content.addChild(rim);
+                self.nine('khung_chinh.png', x, 262, 220, 196, 52, 1);
+                if (m && m.ready) {
+                    var glow = cc.DrawNode.create();
+                    glow.drawRect(cc.p(x - 108, 166), cc.p(x + 108, 358), cc.color(0, 0, 0, 0), 3, cc.color(79, 224, 176));
+                    self._content.addChild(glow, 2);
+                }
                 if (!m) { self.label('Trống', x, 262, 18, cc.color(150, 140, 146)); return; }
-                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + (m.name || ('#' + m.pid)), x, 330, 17,
+                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + (m.name || ('#' + m.pid)), x, 332, 15,
                     Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(240, 224, 200));
                 var heroes = m.heroes || [];
                 for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 56 + h * 56, 284, 56);
@@ -498,26 +567,26 @@ var CoBossHub = BaseLayer.extend({
         }
         // Ninja của tôi + chọn.
         var heroes = (me && me.m.heroes) || [];
-        this.label('Ninja của bạn (' + heroes.length + '/' + quota + ')', 512, 140, 16, cc.color(255, 220, 160));
-        for (var k = 0; k < heroes.length; k++) this.head(heroes[k].id, 1, 372 + k * 46, 112, 42);
-        this.button('CHỌN NINJA', 512, 68, 180, 42, function () { self.openPicker(); });
-        this.button(me && me.m.ready ? 'BỎ SẴN SÀNG' : 'SẴN SÀNG', 700, 68, 180, 42, function () {
+        this.label('Ninja của bạn (' + heroes.length + '/' + quota + ')', 220, 148, 15, cc.color(255, 220, 160));
+        for (var k = 0; k < heroes.length; k++) this.head(heroes[k].id, 1, 130 + k * 44, 116, 38);
+        this.button('CHỌN NINJA', 405, 82, 170, 40, function () { self.openPicker(); });
+        this.button(me && me.m.ready ? 'BỎ SẴN SÀNG' : 'SẴN SÀNG', 590, 82, 170, 40, function () {
             if (!me) return;
             self.request('CoBossReady', [me.m.ready ? 0 : 1, room.version]);
         });
-        this.button('RỜI PHÒNG', 150, 68, 150, 42, function () { self.request('CoBossLeave', []); });
+        this.button('RỜI PHÒNG', 175, 82, 140, 40, function () { self.request('CoBossLeave', []); }, 'phu');
         if (Number(room.host) === Number(gamePlayer.id)) {
-            this.button('BẮT ĐẦU', 864, 112, 160, 46, function () { self.request('CoBossStart', []); });
-            this.button('ĐỔI MỨC', 864, 52, 160, 34, function () {
+            this.button('BẮT ĐẦU', 840, 138, 180, 46, function () { self.request('CoBossStart', []); });
+            this.button('ĐỔI MỨC', 860, 368, 140, 32, function () {
                 self.request('CoBossSetDiff', [room.diff % 4 + 1]);
             });
         } else {
             this.label('Chờ chủ phòng bắt đầu', 864, 84, 15, cc.color(220, 190, 160));
         }
-        this.button('MỜI GUILD', 300, 120, 150, 34, function () { self.request('CoBossInvite', ['guild']); });
+        this.button('MỜI GUILD', 760, 82, 150, 40, function () { self.request('CoBossInvite', ['guild']); }, 'phu');
         if (room.autoAt) {
             var wait = Math.max(0, Number(room.autoAt) - Math.floor(Date.now() / 1000));
-            this.label('Tự bắt đầu sau ' + wait + 's', 512, 186, 15, cc.color(255, 170, 120));
+            this.label('Tự bắt đầu sau ' + wait + 's', 512, 178, 15, cc.color(255, 170, 120));
         }
     },
 
@@ -604,61 +673,82 @@ var CoBossHub = BaseLayer.extend({
 // ---------- KẾT QUẢ (bản gọn; bản đầy đủ hiệu ứng ở vòng sau) ----------
 CoBoss.openResult = function (d) {
     if (!d || d.fail) return;
-    var self = this;
-    var dim = new cc.LayerColor(cc.color(0, 0, 0, 170), cc.winSize.width, cc.winSize.height);
+    var IMG = CoBossHub.prototype.IMG;
+    var dim = new cc.LayerColor(cc.color(0, 0, 0, 185), cc.winSize.width, cc.winSize.height);
     var board = new cc.Node();
-    board.setContentSize(900, 520);
+    board.setContentSize(940, 560);
     board.setAnchorPoint(0.5, 0.5);
     board.setPosition(cc.winSize.width / 2, cc.winSize.height / 2);
-    board.setScale(Math.min(cc.winSize.width / 940, cc.winSize.height / 560) * 0.98);
+    board.setScale(Math.min(cc.winSize.width / 960, cc.winSize.height / 580) * 0.98);
     dim.addChild(board);
-    var bg = new cc.LayerColor(cc.color(26, 10, 16, 252), 900, 520);
-    bg.setIgnoreAnchorPointForPosition(false);
-    bg.setAnchorPoint(0.5, 0.5);
-    bg.setPosition(450, 260);
-    board.addChild(bg);
+    var fill = new cc.LayerColor(cc.color(22, 8, 12, 250), 880, 500);
+    fill.setIgnoreAnchorPointForPosition(false);
+    fill.setAnchorPoint(0.5, 0.5);
+    fill.setPosition(470, 280);
+    board.addChild(fill, 0);
+    var frame = cc.Sprite.create(IMG + 'khung_chinh.png');
+    if (frame) { frame.setScale(920 / 900, 500 / 475); frame.setPosition(470, 280); board.addChild(frame, 1); }
+    var banner = cc.Sprite.create(IMG + 'tieu_de_banner.png');
+    if (banner) { banner.setScale(520 / 760, 104 / 150); banner.setPosition(470, 470); board.addChild(banner, 2); }
     var win = !!d.win;
-    var title = new cc.LabelTTF(win ? 'CHIẾN THẮNG' : 'CHƯA HẠ ĐƯỢC BOSS', 'Arial', 40);
-    title.setPosition(450, 440);
-    title.setColor(win ? cc.color(255, 220, 140) : cc.color(255, 120, 110));
-    title.enableStroke(cc.color(30, 4, 8), 4);
-    board.addChild(title);
-    var hp = new cc.LabelTTF('Máu boss đã phá: ' + (d.bossHpPct || 0) + '%', 'Arial', 20);
-    hp.setPosition(450, 392);
-    hp.setColor(cc.color(240, 214, 170));
-    board.addChild(hp);
+    var title = new cc.LabelTTF(win ? 'CHIẾN THẮNG' : 'CHƯA HẠ ĐƯỢC BOSS', 'Arial', 32);
+    title.setPosition(470, 472);
+    title.setColor(win ? cc.color(255, 226, 160) : cc.color(255, 138, 120));
+    title.enableStroke(cc.color(28, 4, 8), 4);
+    board.addChild(title, 3);
+    // Thanh máu boss: ảnh rãnh + ảnh máu (co theo % đã phá).
+    var pct = Math.max(0, Math.min(100, Number(d.bossHpPct) || 0));
+    var hpBg = cc.Sprite.create(IMG + 'thanh_mau_boss.png');
+    if (hpBg) { hpBg.setScale(600 / 640, 30 / 36); hpBg.setPosition(470, 418); board.addChild(hpBg); }
+    var hpFill = cc.Sprite.create(IMG + 'thanh_mau_fill.png');
+    if (hpFill) {
+        hpFill.setAnchorPoint(0, 0.5);
+        hpFill.setScale((600 / 640) * (pct / 100), 22 / 28);
+        hpFill.setPosition(470 - 300 + 12, 418);
+        board.addChild(hpFill);
+    }
+    var hpTxt = new cc.LabelTTF('Máu boss đã phá: ' + pct + '%', 'Arial', 16);
+    hpTxt.setPosition(470, 392);
+    hpTxt.setColor(cc.color(244, 220, 176));
+    board.addChild(hpTxt);
     var rows = d.rows || [];
     for (var i = 0; i < Math.min(6, rows.length); i++) {
-        var r = rows[i], y = 340 - i * 40;
-        var line = new cc.LabelTTF((r.mvp ? '♛ ' : '') + '#' + (i + 1) + '  ' + (r.name || '') + '  ·  ' + (r.dmg || 0) + ' sát thương  ·  ' + (r.pct || 0) + '%',
-            'Arial', 18);
-        line.setPosition(450, y);
+        var r = rows[i], y = 350 - i * 38;
+        var line = new cc.LabelTTF((r.mvp ? '♛ ' : '#') + (r.mvp ? '' : (i + 1) + '  ') + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%',
+            'Arial', 17);
+        line.setPosition(470, y);
         line.setColor(r.mvp ? cc.color(255, 214, 140) : cc.color(236, 220, 200));
         board.addChild(line);
     }
     var rw = (d.rewards && (d.rewards[gamePlayer.id] || d.rewards[String(gamePlayer.id)])) || [];
-    var text = rw.map(function (x) { return '#' + x.item_id + '×' + x.amount; }).join('  ');
-    var reward = new cc.LabelTTF('Thưởng: ' + (text || 'không có'), 'Arial', 17);
-    reward.setPosition(450, 78);
-    reward.setColor(cc.color(255, 200, 140));
+    var text = rw.map(function (x) {
+        var t = Number(x.type);
+        if (t === 3) return 'Vàng ×' + CoBoss.num(x.amount);
+        if (t === 4) return 'Kim cương ×' + CoBoss.num(x.amount);
+        if (t === 5) return 'Thể lực ×' + CoBoss.num(x.amount);
+        if (t === 6) return 'Điểm đấu trường ×' + CoBoss.num(x.amount);
+        if (t === 12) return 'Bí kíp #' + x.item_id + ' ×' + x.amount;
+        return 'Vật phẩm #' + x.item_id + ' ×' + x.amount;
+    }).join('  ');
+    var reward = new cc.LabelTTF('Thưởng của bạn: ' + (text || 'không có'), 'Arial', 16);
+    reward.setPosition(470, 108);
+    reward.setColor(cc.color(255, 206, 148));
     board.addChild(reward);
-    function btn(label, x, cb) {
+    function btn(label, x, cb, kind) {
+        var file = kind === 'phu' ? 'nut_phu.png' : 'nut_chinh.png';
+        var bg = cc.Sprite.create(IMG + file);
+        if (bg) { bg.setScale(200 / 240, 46 / 64); bg.setPosition(x, 62); board.addChild(bg); }
         var item = new cc.MenuItemFont(label, cb);
         item.setFontSize(20);
         var menu = new cc.Menu(item);
-        menu.setPosition(x, 32);
-        board.addChild(menu);
+        menu.setPosition(x, 62);
+        board.addChild(menu, 2);
     }
-    btn('VỀ PHÒNG', 330, function () { dim.removeFromParent(true); CoBoss.open(); });
-    btn('ĐÓNG', 570, function () { dim.removeFromParent(true); });
+    btn('VỀ PHÒNG', 360, function () { dim.removeFromParent(true); CoBoss.open(); });
+    btn('ĐÓNG', 580, function () { dim.removeFromParent(true); }, 'phu');
     cc.director.getRunningScene().addChild(dim, 10010);
 };
 
-// =====================================================================================
-// POPUP LỜI MỜI TOÀN CỤC + LUẬT + PHÁT TRẬN
-// =====================================================================================
-// Hàng đợi lời mời: server đẩy CoBossInvited (code, from{pid,name}, boss, diff, expireAt). Popup hiện ở
-// MỌI màn (gắn listener toàn cục 1 lần ở MainScene.onEnter), nhiều lời mời xếp hàng, hết hạn tự ẩn.
 CoBoss.invites = [];
 CoBoss.popup = null;
 CoBoss.installInviteWatcher = function (layer) {
@@ -802,6 +892,8 @@ CoBoss.openRule = function () {
 
 // ---------- PHÁT TRẬN (ReplayScene có sẵn, chung nhịp playAt của server) ----------
 CoBoss.playBattle = function (data) {
+    this.lastBattle = data;                          // cho click kiểm biết đã nhận push CoBossBattle
+    window.__cbBattle = { at: Date.now(), id: data && data.battleId };
     try {
         var replay = JSON.parse(data.fightData);
         if (!replay.bm || !(replay.maxframetime > 0)) throw Error('replay rỗng');
@@ -882,6 +974,7 @@ CoBoss.installReplay = function () {
     };
 };
 CoBoss.finishBattle = function (battleId) {
+    window.__cbFinish = { at: Date.now(), id: battleId };
     if (!battleId) return;
     var id = Number(battleId);
     var done = false;
