@@ -58,6 +58,9 @@ var ShopStone = BaseLayer.extend({
             this.updateSeverInfo();
             this.updateVip();
             this.updateWalletLabel();
+            // J284: mua xong phải cập nhật NGAY (không cần vào lại màn): hỏi lại ví để lấy
+            // "gói KC đã mua hôm nay" + mốc reset kế tiếp; ServerInfo (updateSeverInfo) trả hạn thẻ mới.
+            this.requestWalletInfo();
 
             EventDispatcher.shared().dispatchEvent(EventConst.redMarkActivity);
         }, this);
@@ -76,9 +79,20 @@ var ShopStone = BaseLayer.extend({
             gamePlayer.wallet_balance = Number(reply.balance) || 0;
             gamePlayer.wallet_content = reply.content || "";
             gamePlayer.wallet_rate_text = reply.rate_text || "";
+            // J284: đồng hồ màn Nạp (gói KC đã mua hôm nay, mốc reset kế tiếp, N ngày gia hạn, giờ reset).
+            ShopBillingDisplay.applyWallet(gamePlayer, reply);
+            this.refreshTimers();
             this.updateWalletLabel();
         }, this);
         Netty.shared().sendPackage(SVRCMD.WalletInfo, []);
+    },
+
+    // J284: vẽ lại đồng hồ của mọi ô Nạp đang hiện (sau khi ví/ServerInfo trả dữ liệu mới).
+    refreshTimers: function() {
+        var kids = (this.scrollView && this.scrollView.getChildren) ? this.scrollView.getChildren() : null;
+        if (!kids) return;
+        for (var i = 0; i < kids.length; i++)
+            if (kids[i] && kids[i].tickTimers) kids[i].tickTimers();
     },
 
     updateWalletLabel: function() {
@@ -153,6 +167,8 @@ var ShopStone = BaseLayer.extend({
                 gamePlayer.card_week_bo_time = playerInfo["PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
             }
 
+            // J284: đồng hồ màn Nạp đi CÙNG playerInfo với hạn thẻ (cards.rechargeKeys WALLET_*).
+            ShopBillingDisplay.applyWallet(gamePlayer, playerInfo);
             if(this.gitLayer != null)
                 this.requsetGitinfo()
             this.initScrollBg(ids);
@@ -241,6 +257,15 @@ var ShopStone = BaseLayer.extend({
         // J136: "Ví: <balance>$" — cập nhật khi WalletInfo về và sau khi mua thành công.
         this._txt_wallet = NumUnit.initLabel(bg.x + bg.width / 2 - 120, WINSIZE.height - 50,
             this, 24, "Ví: 0.00$", gameColor.gold, null, 0, 0, 0.5, 0.5);
+
+        // J284 (người dùng chốt 17/11): nút "Quy tắc nạp" — luật nạp + giờ mua lại + hạn thẻ, số liệu
+        // lấy từ server đang chạy. Chữ Việt nằm trong JS vì gói ngôn ngữ không cập nhật nóng được.
+        var btn_rule = new cc.MenuItemImage(UiRes.button_blue_up, UiRes.button_blue_down, this.onRule, this);
+        btn_rule.setPosition(bg.x - bg.width / 2 + 90, WINSIZE.height - 50);
+        NumUnit.initLabelBlue(btn_rule.width / 2, btn_rule.height / 2, btn_rule, 20, "Quy tắc nạp");
+        var menu_rule = cc.Menu.create(btn_rule);
+        menu_rule.setPosition(0, 0);
+        this.addChild(menu_rule, 3);
 
         // this.scroll_W = bg.width - 50;
         // this.scroll_H = bg.height - 120;
@@ -1054,9 +1079,71 @@ var ShopStone = BaseLayer.extend({
         return exp;
     },
 
+    // J284: "Quy tắc nạp" — MỌI con số lấy từ cấu hình đang chạy (RuleVars + dữ liệu server gửi trong
+    // gamePlayer), không chép cứng: đổi tunable wallet.card_renew_days / RESET_HOUR / tỉ giá là chữ đổi
+    // theo (memory feedback-rule-text-follows-config).
+    onRule: function() {
+        if (typeof RuleText !== 'undefined' && RuleText.refresh) RuleText.refresh(); // xin biến mới nhất
+        var vars = (typeof RuleText !== 'undefined' && RuleText.vars) ? RuleText.vars : {};
+        var numOr = function(v, d) { return (v === undefined || v === null || v === '' || !isFinite(Number(v))) ? d : Number(v); };
+        var n = ShopBillingDisplay.renewDays(gamePlayer);
+        var hour = ShopBillingDisplay.resetHour(gamePlayer);
+        var per = ShopBillingDisplay.goodsPerDay(gamePlayer);
+        var vnd = numOr(vars.wallet_rate_vnd, 1000), usd = numOr(vars.wallet_rate_usd, 4);
+        var thousands = function(v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+        var lines = [
+            '1. Tỉ giá nạp: ' + thousands(vnd) + ' VND = ' + usd + '$ vào ví.',
+            '2. Gói kim cương: mỗi gói mua ' + per + ' lần/ngày, làm mới lúc ' + hour + 'h sáng.',
+            '3. Gói đã mua hôm nay chỉ hiện đồng hồ đếm ngược tới ' + hour + 'h sáng hôm sau, bấm vào chỉ nhắc lại giờ mua.',
+            '4. Thẻ ngày: còn ≤ ' + n + ' ngày mới mua GIA HẠN được; ngày mua thêm NỐI TIẾP hạn cũ, không mất ngày nào.',
+            '5. Còn nhiều hơn ' + n + ' ngày: chưa gia hạn được, bấm mua chỉ hiện lời nhắc thời điểm gia hạn.',
+            '6. Thẻ trọn đời chỉ mua 1 lần.',
+            '7. Mua gói kim cương hoặc thẻ đều được tính vào Nạp Mỗi Ngày / Nạp 3 Ngày / Nạp Tuần / Nạp Đơn.'
+        ];
+        ShopRuleView.show(this, 'Quy tắc nạp', lines.join('\n'));
+    },
+
     onExit: function() {
         EventDispatcher.shared().removeListenerByDelgate(this);
         EventDispatcher.shared().dispatchEvent(EventConst.redMarkMission);
         this._super();
     }
 });
+
+// J284 (người dùng chốt 17/11): popup "Quy tắc nạp" — cùng khuôn LostTowerRuleView (nền 9-slice +
+// tiêu đề + ScrollView dọc). Nội dung do ShopStone.onRule dựng từ cấu hình server đang chạy.
+var ShopRuleView = BaseLayer.extend({
+    ctor: function (title, content) {
+        this._super();
+
+        var bg = NumUnit.initScale9Sprite(WINSIZE.width / 2, WINSIZE.height / 2, 800, 500, this, 2);
+        NumUnit.initBtnClose(bg.x + bg.width / 2 - 10, bg.y + bg.height / 2 - 10, this, this.onClose);
+
+        var title_img = NumUnit.initImage(bg.width / 2, bg.height - 30, UiRes.text_di_red, bg);
+        NumUnit.initImage(title_img.x - 220, title_img.y, UiRes.explain_zs, bg, 1);
+        var zs_right = NumUnit.initImage(title_img.x + 220, title_img.y, UiRes.explain_zs, bg, 1);
+        zs_right.scaleX = -1;
+        NumUnit.initLabel(title_img.width / 2, title_img.height / 2, title_img, 30, title, cc.color.YELLOW);
+
+        var intro = NumUnit.initLabel(0, 0, null, 22, content, gameColor.orange, null, 720, 0, 0, 1);
+        var hei = intro.getContentSize().height + 50;
+        if (hei < 420) hei = 420;
+
+        var scrollView = ccui.ScrollView.create();
+        scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        scrollView.setSize(cc.size(720, 420));
+        scrollView.setInnerContainerSize(cc.size(720, hei));
+        scrollView.setPosition(bg.x - bg.width / 2 + 40, bg.y - bg.height / 2 + 10);
+        this.addChild(scrollView, 2);
+
+        intro.y = hei;
+        scrollView.addChild(intro);
+    }
+});
+
+ShopRuleView.show = function (parent, title, content) {
+    if (!parent) return null;
+    var view = new ShopRuleView(title, content);
+    parent.addChild(view, 100);
+    return view;
+};
