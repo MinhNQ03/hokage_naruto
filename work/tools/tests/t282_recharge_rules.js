@@ -1,9 +1,10 @@
 // J282 — LUẬT MUA THẺ + GÓI KIM CƯƠNG BẰNG VÍ (chỉ server; người dùng chốt 17/11).
 //
 // Luật mới (thay luật "mỗi tháng chỉ mua 1 lần" của thẻ NGÀY):
-//   · THẺ NGÀY (goods 3101/3103/3104/3105 = cards.TYPES 11/12/16/17): CÒN HẠN ⇒ từ chối, KHÔNG trừ ví,
-//     lời "Thẻ còn hạn đến <dd/mm HH:mm>, hết hạn mua tiếp được"; HẾT HẠN ⇒ mua được NGAY, không chờ
-//     sang tháng sau. Thẻ trọn đời (14) giữ nguyên.
+//   · THẺ NGÀY (goods 3101/3103/3104/3105 = cards.TYPES 11/12/16/17): CÒN HẠN > N ngày ⇒ từ chối, KHÔNG
+//     trừ ví, lời "Thẻ còn X ngày (hết <dd/mm HH:mm>). Còn ≤ N ngày mới gia hạn được — từ …" (J284 đổi từ
+//     lời J282 "Thẻ còn hạn đến …" — xem t284_shop_timers.js); HẾT HẠN hoặc ≤ N ngày ⇒ mua được NGAY,
+//     không chờ sang tháng sau. Thẻ trọn đời (14) giữ nguyên.
 //   · GÓI KIM CƯƠNG (priceOf kind "goods"): mỗi goods_id tối đa 1 lần/NGÀY server; lần 2 cùng ngày ⇒
 //     "Gói này hôm nay đã mua, <RESET_HOUR>h sáng mai mua lại được", KHÔNG trừ ví. Ranh giới ngày = ĐÚNG hàm ngày của
 //     chu kỳ sự kiện "day" (activity_store.resetIfNewCycle → side_effects.dayKey, RESET_HOUR 05:00).
@@ -34,7 +35,7 @@ const usdOf = (id) => {
   return Math.round((Number(g && g.price) || 0)) / 100;
 };
 const errMsg = (r) => String((r && r.error && (r.error.msg || r.error.message)) || JSON.stringify((r && r.error) || ""));
-const CARD_EXPIRED_MSG = /^Thẻ còn hạn đến \d\d\/\d\d \d\d:\d\d, hết hạn mua tiếp được$/;
+const CARD_EXPIRED_MSG = /^Thẻ còn \d+ ngày \(hết \d\d\/\d\d \d\d:\d\d\)\. Còn ≤ \d+ ngày mới gia hạn được — từ \d\d\/\d\d \d\d:\d\d$/;
 const GOODS_TODAY_MSG = "Gói này hôm nay đã mua, " + require(path.join(__dirname, "../../server/side_effects")).RESET_HOUR + "h sáng mai mua lại được";
 
 async function walletBal(ws) { return Number(((await H.rpc("WalletInfo", [], ws)).data || {}).balance); }
@@ -108,7 +109,7 @@ async function topup(p, usd) {
     const b0 = await walletBal(p.ws);
     const buy3 = await H.rpc("CreateOrder", [3104], p.ws);
     const b1 = await walletBal(p.ws);
-    H.check("(b) thẻ còn hạn ⇒ lời đúng 'Thẻ còn hạn đến dd/mm HH:mm, hết hạn mua tiếp được'",
+    H.check("(b) thẻ còn hạn > N ngày ⇒ lời đúng 'Thẻ còn X ngày (hết …). Còn ≤ N ngày mới gia hạn được — từ …' (J284)",
       CARD_EXPIRED_MSG.test(errMsg(buy3)), errMsg(buy3).slice(0, 160));
     H.check("(b) bị từ chối thì ví KHÔNG bị trừ", b0 === b1, b0 + " -> " + b1);
 

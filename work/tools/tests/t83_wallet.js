@@ -203,10 +203,10 @@ const contentOf = (p) => "NR" + p.characterId + " " + p.username + " S1";
     }
     H.check("(7) đơn nạp ghi bảng recharge_orders (status paid)", !!order && order.status === "paid", JSON.stringify(order));
 
-    // ============ (8) THẺ CÒN HẠN (luật J282 17/11: hết hạn mua lại được ngay) ============
+    // ============ (8) THẺ CÒN NHIỀU HẠN (J284: chỉ gia hạn được khi còn ≤ N ngày) ============
     const again = await H.rpc("CreateOrder", [3101], p.ws);
-    H.check("(8) mua lại thẻ 3101 khi còn hạn ⇒ lỗi 'Thẻ còn hạn đến …'",
-      !!again.error && /^Thẻ còn hạn đến \d\d\/\d\d \d\d:\d\d, hết hạn mua tiếp được$/.test(String(again.error.msg || "")),
+    H.check("(8) mua lại thẻ 3101 khi còn ~30 ngày ⇒ lỗi 'Thẻ còn X ngày (hết …). Còn ≤ N ngày mới gia hạn được — từ …'",
+      !!again.error && /^Thẻ còn \d+ ngày \(hết \d\d\/\d\d \d\d:\d\d\)\. Còn ≤ \d+ ngày mới gia hạn được — từ \d\d\/\d\d \d\d:\d\d$/.test(String(again.error.msg || "")),
       JSON.stringify(again.error || again.data));
     const still3 = await H.rpc("WalletInfo", [], p.ws);
     H.check("(8) bị chặn thì ví KHÔNG bị trừ thêm", still3.data && Number(still3.data.balance) === 120,
