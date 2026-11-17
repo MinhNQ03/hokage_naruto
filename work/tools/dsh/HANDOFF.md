@@ -412,3 +412,12 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 - Test mới `work/tools/click/scenarios/skill_tips.js` 5/5 (kỹ năng dài thật 141 ký tự + ca siêu dài
   60 câu ⇒ scroll 1.224px); ảnh `reports/T279/shots/skill_tips{,_long}.png`.
 - Chỉ client JS ⇒ đi hotfix; nhớ hotfix build lại thì file này nằm trong lớp đè.
+
+## Cập nhật 2026-11-17 23:05 (J279j — build hotfix 1.0.7.61)
+- Base `hokage-naruto-1.0.7.apk` (đúng bản đang cài; 1.0.5.61 build trước là SAI base, bỏ).
+- Ra `work/hotfix-out/vn/1.0.7.61`: 171 khoá / 13,2 MB; có CoBossHub, SkillItem (popup kỹ năng), 26 ảnh
+  huyet_nguyet, 92 file src, Files.js (CẢNH BÁO tệp khởi động).
+- Đẩy: `NINJA_VPS=... bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.61`.
+- Là lớp đè LUỸ KẾ so với APK 1.0.7 ⇒ kèm thay đổi chưa phát của job khác (12 file character Kinshiki,
+  các sửa J288/J289/J290…). Muốn gói tối thiểu chỉ Huyết Nguyệt: cherry-pick commit Huyết Nguyệt lên
+  tag deployed-1.0.7 rồi build lại.
