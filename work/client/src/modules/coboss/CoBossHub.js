@@ -10,6 +10,10 @@ var CoBoss = {
     num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
     offset: 0,              // serverNow(ms) - clientNow(ms) — đếm ngược playAt theo giờ server
     open: function () {
+        if (gamePlayer && gamePlayer.level && gamePlayer.level < 40) {
+            this.flash('Huyết Nguyệt Thảo Phạt mở từ cấp 40 (bạn đang cấp ' + gamePlayer.level + ')');
+            return null;
+        }
         this.preload();
         if (this.view) this.view.close();
         this.view = new CoBossHub();
@@ -17,8 +21,19 @@ var CoBoss = {
         return this.view;
     },
     close: function () { if (this.view) this.view.close(); },
+    flash: function (msg) {
+        var scene = cc.director.getRunningScene();
+        if (!scene) return;
+        var lb = new cc.LabelTTF(String(msg), 'Arial', 22);
+        lb.setPosition(cc.winSize.width / 2, cc.winSize.height * 0.68);
+        lb.setColor(cc.color(255, 226, 170));
+        lb.enableStroke(cc.color(40, 8, 10), 3);
+        scene.addChild(lb, 100000);
+        lb.runAction(cc.sequence(cc.delayTime(1.8), cc.fadeOut(0.5), cc.removeSelf()));
+    },
     // Icon làng (thay icon "RAID BOSS" cũ — thiết kế: MỘT lối vào duy nhất).
     installEntry: function (layer) {
+        // Chưa đủ cấp 40: KHÔNG hiện lối vào (server cũng chặn 43003).
         var host = layer && layer.zhuangPanMenu;
         if (!host || host._cobossEntry) return;
         var children = host.getChildren();
@@ -34,7 +49,8 @@ var CoBoss = {
         var sprite = cc.Sprite.create();
         sprite.setContentSize(cc.size(100, 100));
         // Icon làng: ổ khoá ảnh gói Huyết Nguyệt (vòng tròn trăng máu + kiếm chéo); thiếu ảnh ⇒ vẽ tay.
-        var art = cc.Sprite.create('res/huyet_nguyet/icon_lang.png');
+        var art = null;
+        try { var icTex = cc.textureCache.addImage('res/huyet_nguyet/icon_lang.png'); if (icTex) art = cc.Sprite.create(icTex); } catch (eIc) { art = null; }
         if (art) {
             art.setScale(86 / 100);
             art.setPosition(50, 56);
@@ -240,6 +256,7 @@ var CoBossHub = BaseLayer.extend({
 
     // Nút ảnh của bộ Huyết Nguyệt (nut_chinh / nut_phu / nut_nguy) — trả NODE bọc ảnh + nhãn + vùng chạm.
     button: function (text, x, y, w, h, cb, kind) {
+        var self = this;
         var file = kind === 'nguy' ? 'nut_nguy.png' : (kind === 'phu' ? 'nut_phu.png' : 'nut_chinh.png');
         var node = new cc.Node();
         node.setPosition(x, y);
@@ -247,15 +264,7 @@ var CoBossHub = BaseLayer.extend({
         node._cobossBtnW = w; node._cobossBtnH = h;
         (this._content || this._board).addChild(node, 4);
         var bg = cc.Sprite.create(this.IMG + file);
-        if (bg) {
-            bg.setScale(w / 240, h / 64);          // ảnh nút gốc 240×64 (SIZES)
-            node.addChild(bg, 0);
-        }
-        var touch = cc.Sprite.create(res.Touming_png);
-        var btn = new cc.MenuItemSprite(touch, touch, cb, this);
-        if (touch.width && touch.height) btn.setScale(w / touch.width, h / touch.height);
-        var menu = new cc.Menu(btn);
-        node.addChild(menu, 2);
+        if (bg) { bg.setContentSize(cc.size(240, 64)); bg.setScale(w / 240, h / 64); node.addChild(bg, 0); }
         if (text) {
             var label = new cc.LabelTTF(text, 'Arial', Math.max(13, Math.min(20, Math.floor(h * 0.44))));
             label.setPosition(0, 0);
@@ -263,44 +272,55 @@ var CoBossHub = BaseLayer.extend({
             label.enableStroke(cc.color(52, 10, 12), 2);
             node.addChild(label, 3);
         }
+        // Vùng chạm riêng bằng LayerColor — KHÔNG dùng cc.Menu nữa (trên JSB có lúc không nhận touch
+        // khi node nằm trong board bị scale ⇒ nút chết dù vẽ đúng).
+        var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), w, h);
+        hit.setIgnoreAnchorPointForPosition(false);
+        hit.setAnchorPoint(0.5, 0.5);
+        hit.setPosition(0, 0);
+        node.addChild(hit, 5);
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches: true,
+            onTouchBegan: function () {
+                if (typeof cb === 'function') cb.call(self);
+                return true;
+            }
+        }), hit);
         return node;
     },
 
     tabButton: function (key, label, x, y) {
         var self = this;
-        var node = new cc.Node();
-        node.setPosition(x, y);
-        node._cobossBtn = 'tab:' + key;
-        node._cobossBtnW = 172; node._cobossBtnH = 56;
-        this._board.addChild(node);
-        var offPic = this.pic('tab_off.png', 0, 0, 172, 56, 0, node);
-        var onPic = this.pic('tab_on.png', 0, 0, 172, 56, 1, node);
-        if (!onPic) {
-            offPic = new cc.LayerColor(cc.color(40, 18, 26, 235), 172, 56);
-            offPic.setIgnoreAnchorPointForPosition(false);
-            offPic.setAnchorPoint(0.5, 0.5);
-            node.addChild(offPic, 0);
-            onPic = new cc.LayerColor(cc.color(120, 26, 34, 250), 172, 56);
-            onPic.setIgnoreAnchorPointForPosition(false);
-            onPic.setAnchorPoint(0.5, 0.5);
-            node.addChild(onPic, 1);
-        }
-        onPic.setVisible(false);
-        var txt = new cc.LabelTTF(label, 'Arial', 18);
-        txt.setPosition(0, 0);
+        var offTex = null, onTex = null;
+        try { offTex = cc.textureCache.addImage(this.IMG + 'tab_off.png'); } catch (e1) { offTex = null; }
+        try { onTex = cc.textureCache.addImage(this.IMG + 'tab_on.png'); } catch (e2) { onTex = null; }
+        var offSp = offTex ? cc.Sprite.create(offTex) : cc.Sprite.create(this.IMG + 'tab_off.png');
+        if (offSp) { offSp.setContentSize(cc.size(200, 64)); offSp.setScale(172 / 200, 56 / 64); offSp.setPosition(x, y); this._board.addChild(offSp, 3); }
+        var onPic = null;
+        if (onTex) { onPic = cc.Sprite.create(onTex); onPic.setContentSize(cc.size(200, 64)); onPic.setScale(172 / 200, 56 / 64); onPic.setPosition(x, y); this._board.addChild(onPic, 4); onPic.setVisible(false); }
+        var txt = new cc.LabelTTF(label, 'Arial', 20);
+        txt.setPosition(x, y);
         txt.setColor(cc.color(236, 208, 170));
         txt.enableStroke(cc.color(40, 8, 10), 2);
-        node.addChild(txt, 3);
-        var touch = cc.Sprite.create(res.Touming_png);
-        var hit = new cc.MenuItemSprite(touch, touch, function () {
-            self._tab = key; self._pick = null; self.render();
-            if (key === 'rank' && !self._rank) self.request('CoBossRank', [0]);
-            if (key === 'room' && !self._rooms) self.request('CoBossList', [0], function (d) { self._rooms = d.rooms || []; self.render(); });
-        }, this);
-        if (touch.width && touch.height) hit.setScale(172 / touch.width, 56 / touch.height);
-        var menu = new cc.Menu(hit);
-        node.addChild(menu, 4);
-        return { node: node, on: onPic, off: offPic, txt: txt };
+        this._board.addChild(txt, 5);
+        var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), 172, 56);
+        hit.setIgnoreAnchorPointForPosition(false);
+        hit.setAnchorPoint(0.5, 0.5);
+        hit.setPosition(x, y);
+        this._board.addChild(hit, 6);
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches: true,
+            onTouchBegan: function () {
+                if (!self._content) return false;
+                self._tab = key; self._pick = null; self.render();
+                if (key === 'rank' && !self._rank) self.request('CoBossRank', [0]);
+                if (key === 'room' && !self._rooms) self.request('CoBossList', [0], function (d) { self._rooms = d.rooms || []; self.render(); });
+                return true;
+            }
+        }), hit);
+        return { node: hit, on: onPic, off: offSp, txt: txt };
     },
 
     // ---------- gửi lệnh ----------
@@ -460,6 +480,11 @@ var CoBossHub = BaseLayer.extend({
     // ---------- tab BOSS ----------
     renderBoss: function () {
         var d = this._info;
+        if (!d && this._msg) {
+            // Lỗi server (vd chưa đủ cấp 40): hiện đúng thông báo thay vì "Đang tải…" mãi.
+            this.label(this._msg, this.BOARD_W / 2, 300, 20, cc.color(255, 190, 120));
+            return;
+        }
         if (!d) { this.label('Đang tải…', 512, 300, 20); return; }
         var wk = d.week || {};
         // Cột trái: ảnh boss vẽ sẵn (đợt 2); thiếu ảnh ⇒ armature cũ.
@@ -597,6 +622,7 @@ var CoBossHub = BaseLayer.extend({
     },
     renderRank: function () {
         var r = this._rank;
+        if (!r && this._msg) { this.label(this._msg, 512, 300, 18, cc.color(255, 190, 120)); return; }
         if (!r) { this.label('Đang tải bảng xếp hạng…', 512, 300, 18); return; }
         var rows = r.rows || [], self = r.self || {}, bands = r.bands || { b1: 3, b2: 10, b3: 50 };
         this.label(r.week < 0 ? 'BXH HUYẾT NGUYỆT — TUẦN TRƯỚC' : 'BXH HUYẾT NGUYỆT — TUẦN NÀY', 300, 400, 19, cc.color(255, 218, 158));

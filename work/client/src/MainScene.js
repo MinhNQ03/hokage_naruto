@@ -3999,7 +3999,8 @@ var RaidTeamView=BaseLayer.extend({
     var update=MainSceneLayer.prototype.updateZhuanPanPos;
     MainSceneLayer.prototype.updateZhuanPanPos=function(){
         if(update)update.apply(this,arguments);
-        RaidTeam.installEventEntry(this);
+        // J279: icon làng giờ là Huyết Nguyệt (CoBoss), KHÔNG gắn thêm icon RAID BOSS cũ nữa.
+        CoBoss.installEntry(this);
     };
     var enter=MainSceneLayer.prototype.onEnter;
     // J279b2: lối vào làng giờ mở "Huyết Nguyệt Thảo Phạt" (CoBoss). Giữ RaidTeam để tham chiếu/thử cũ,
