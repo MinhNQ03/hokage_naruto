@@ -421,3 +421,12 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 - Là lớp đè LUỸ KẾ so với APK 1.0.7 ⇒ kèm thay đổi chưa phát của job khác (12 file character Kinshiki,
   các sửa J288/J289/J290…). Muốn gói tối thiểu chỉ Huyết Nguyệt: cherry-pick commit Huyết Nguyệt lên
   tag deployed-1.0.7 rồi build lại.
+
+## Cập nhật 2026-11-17 23:20 (J279k — Waydroid: nhận hotfix nhưng treo hộp thoại)
+- Waydroid session bật được; adb connect 192.168.240.112:5555; app test `vn.hokagenaruto.hf2` có sẵn.
+- Mock local đúng địa chỉ app: `SLOT=39` → 33900; publish hotfix 1.0.7.2259 (172 khoá) từ /tmp/j209-native/hotfix.
+- App mở lên hiện đúng "Đang tải bản cập nhật – bản 1.0.7.2259 (7.3 MB)" ⇒ server hotfix/manifest OK.
+- NHƯNG app treo ở hộp thoại: tap/motionevent được dispatch (result OK) mà ảnh không đổi; không bấm được
+  Xác nhận ⇒ CHƯA test được UI trên máy. Nghi bản test hf2/AssetsManager trên Waydroid headless.
+- Ảnh: reports/T279/waydroid_0*.png (01 logo, 10 cảnh báo cập nhật, 16 treo).
+- TRƯỚC KHI PHÁT: test Waydroid GUI/máy thật bấm được Xác nhận, rồi mới hotfix.sh 1.0.7.61.
