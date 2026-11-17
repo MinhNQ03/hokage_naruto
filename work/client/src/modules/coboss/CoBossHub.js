@@ -85,7 +85,7 @@ CoBoss.preload = function () {
         'the_do_kho_1.png', 'the_do_kho_2.png', 'the_do_kho_3.png', 'the_do_kho_4.png', 'the_do_kho_khoa.png',
         'nut_chinh.png', 'nut_phu.png', 'nut_nguy.png', 'thanh_mau_boss.png', 'thanh_mau_fill.png',
         'icon_lang.png', 'boss_1.png', 'boss_2.png', 'boss_3.png', 'boss_4.png', 'boss_5.png',
-        'ghe_trong.png', 'ghe_sang.png', 'popup_moi.png', 'huy_chuong_mvp.png'];
+        'ghe_trong.png', 'ghe_sang.png', 'popup_moi.png', 'huy_chuong_mvp.png', 'key_sat.png'];
     var list = [];
     for (var i = 0; i < files.length; i++) list.push(base + files[i]);
     try { cc.loader.load(list, function () { /* nạp nền */ }); } catch (e) { /* bản cũ */ }
@@ -129,7 +129,7 @@ var CoBossHub = BaseLayer.extend({
         'boss_1.png': [320, 360], 'boss_2.png': [320, 360], 'boss_3.png': [320, 360],
         'boss_4.png': [320, 360], 'boss_5.png': [320, 360],
         'ghe_trong.png': [220, 260], 'ghe_sang.png': [220, 260],
-        'popup_moi.png': [640, 220], 'huy_chuong_mvp.png': [96, 96]
+        'popup_moi.png': [640, 220], 'huy_chuong_mvp.png': [96, 96], 'key_sat.png': [96, 96]
     },
     BOSS_ORDER: [16101, 16201, 16301, 16401, 16501],
 
@@ -478,10 +478,13 @@ var CoBossHub = BaseLayer.extend({
         }
         var turns = d.turns || {};
         var helpMax = (d.rules && d.rules.help_daily) || 10;
-        this.label('Chìa sắt: ' + (d.keys || 0) + '  (túi ' + (d.keys_bag || 0) + ' + ' + (d.keys_free || 0) + ' miễn phí hôm nay)',
-            205, 124, 12, cc.color(255, 226, 160));
-        this.label('Trợ giúp: ' + (turns.help || 0) + '/' + helpMax + '  ·  1 trận thưởng = ' + (d.key_cost || 1) + ' chìa',
-            205, 108, 10, cc.color(232, 202, 172));
+        this.pic('key_sat.png', 150, 121, 20, 20, 4);
+        var keyLabel = this.label('Chìa sắt: ' + (d.keys || 0) + '  (túi ' + (d.keys_bag || 0) + ' + ' + (d.keys_free || 0) + ' miễn phí hôm nay)',
+            170, 124, 12, cc.color(255, 226, 160));
+        if (keyLabel) keyLabel.setAnchorPoint(0, 0.5);
+        var helpLabel = this.label('Trợ giúp: ' + (turns.help || 0) + '/' + helpMax + '  ·  1 trận thưởng = ' + (d.key_cost || 1) + ' chìa',
+            170, 106, 10, cc.color(232, 202, 172));
+        if (helpLabel) helpLabel.setAnchorPoint(0, 0.5);
         this.label(this._open ? 'Phòng CÔNG KHAI' : 'Phòng RIÊNG', 512, 92, 13, cc.color(255, 216, 150));
         var self = this;
         var toggle = new cc.MenuItemSprite(cc.Sprite.create(res.Touming_png), cc.Sprite.create(res.Touming_png), function () {
