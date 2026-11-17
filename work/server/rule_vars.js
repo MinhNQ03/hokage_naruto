@@ -268,7 +268,10 @@ function build() {
       const big = Math.ceil(s / 3), rest = s - big, b2 = Math.ceil(rest / 2);
       return big + "+" + b2 + "+" + (rest - b2);
     })(),
-    cb_daily_reward: tune["coboss.daily_reward"],
+    cb_daily_reward: tune["coboss.daily_reward"] + " chìa sắt",
+    cb_key_cost: tune["coboss.key_cost"],
+    cb_key_help_every: tune["coboss.key_help_every"],
+    cb_key_first_clear: tune["coboss.key_first_clear"],
     cb_help_daily: tune["coboss.help_daily"],
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương mỗi lượt trợ giúp",
     cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"],

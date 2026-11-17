@@ -123,6 +123,16 @@ function bag(sid) {
 function nextId(sid) { const b = bag(sid); b.seq += 1; return b.seq; }
 
 // Tiến độ bền của một nhân vật (tạo lười ⇒ nhân vật cũ chưa có coboss vẫn chạy bình thường).
+// J279d — "Chìa sắt" (ConfigData.item 10410) là VÉ vào trận NHẬN THƯỞNG: 1 chìa/lượt, giống
+// Odyssey/Shinobi ("Chìa khóa sắt: N · Không giới hạn lượt/ngày"). Không có chìa vẫn vào đánh
+// chế độ TRỢ GIÚP (thưởng nhỏ, tối đa coboss.help_daily/ngày) ⇒ phòng không bao giờ trống.
+const KEY_SAT_ITEM = 10410;   // "Chìa sắt" — vé vào trận nhận thưởng (khác 10430 "Chìa khoá vàng" là quà)
+const keyCount = (st) => Number(((st || {}).items || {})[KEY_SAT_ITEM]) || 0;
+function dayStamp(t) {
+  const d = new Date((Number(t || nowSec()) + 25200) * 1000);
+  return d.getUTCFullYear() + "-" + (d.getUTCMonth() + 1) + "-" + d.getUTCDate();
+}
+
 function myMisc(st) {
   const s = st || S.getState();
   if (!s.misc) s.misc = {};
@@ -216,10 +226,14 @@ function newCode(sid) {
 
 // ---------------------------------------------------------------------------------------------
 // Lượt: trừ NGAY khi bắt đầu trận (state §3: "bắt đầu = trừ lượt", chống đánh 2 lần khi double-click)
+// Chìa sắt: 3 chìa MIỄN PHÍ/ngày (đếm theo ngày, không cần cấp vào túi) + chìa trong TÚI (item 10410)
+// mua/tặng/thưởng thêm. Như vậy không phải ghi túi mỗi ngày mà vẫn "không giới hạn lượt/ngày" như
+// Odyssey/Shinobi (chỉ giới hạn bởi số chìa).
 function turnsOfState(st) {
-  const used = Number(((st.misc || {}).dayCounts || {}).coboss_reward) || 0;
   const usedH = Number(((st.misc || {}).dayCounts || {}).coboss_help) || 0;
-  return { left: Math.max(0, Math.round(T("daily_reward")) - used), help: Math.max(0, Math.round(T("help_daily")) - usedH) };
+  const usedFree = Number(((st.misc || {}).dayCounts || {}).coboss_reward) || 0;
+  const free = Math.max(0, Math.round(T("daily_reward")) - usedFree);
+  return { left: keyCount(st) + free, bag: keyCount(st), free: free, help: Math.max(0, Math.round(T("help_daily")) - usedH) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -247,12 +261,14 @@ function info() {
   const lb = c.last ? b.battles[Number(c.last)] || null : null;
   return {
     now: t, lv, open_lv: Math.round(T("open_lv")), turns,
+    keys: turns.left, keys_bag: turns.bag, keys_free: turns.free,
+    key_item: KEY_SAT_ITEM, key_cost: Math.max(1, Math.round(T("key_cost"))), key_daily: Math.round(T("daily_reward")),
     week: { boss: wk.boss, heroes: wk.heroes, bonus_pct: wk.bonus_pct, endsAt: wk.endsAt, key: wk.key },
     diffs: DIFFS.map((d) => ({ id: d, unlocked: unlockedOf(st, d), hp_mul: diffHp(d), atk_mul: diffAtk(d), reward: rewardView(d) })),
     room: room ? snap(room) : null,
     invites: invites.map((x) => ({ code: x.code, from: x.from, boss: (roomByCode(sid, x.code) || {}).boss || wk.boss.name, diff: x.diff, expireAt: x.expireAt })),
     lastBattle: lb ? { battleId: lb.id, at: lb.at, diff: lb.diff, win: !!lb.win, bossHpPct: lb.bossHpPct, received: !!(lb.claimed || {})[st.player.id], rewards: (lb.rewards || {})[st.player.id] || [] } : null,
-    rules: { slots: Math.round(T("slots")), room_size: Math.round(T("room_size")), play_delay_sec: Math.round(T("play_delay_sec")) },
+    rules: { slots: Math.round(T("slots")), room_size: Math.round(T("room_size")), play_delay_sec: Math.round(T("play_delay_sec")), help_daily: Math.round(T("help_daily")), key_cost: Math.max(1, Math.round(T("key_cost"))) },
   };
 }
 
@@ -307,7 +323,8 @@ function create(params) {
   if (DIFFS.indexOf(diff) < 0) return { fail: E.invalidMsg("Độ khó không hợp lệ (chỉ 1..4)") };
   if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải thắng độ khó " + (diff - 1) + " trước") };
   const turns = turnsOfState(st);
-  if (turns.left + turns.help <= 0) return { fail: E.invalidMsg("Bạn đã hết lượt Huyết Nguyệt Thảo Phạt hôm nay (" + Math.round(T("daily_reward")) + " lượt thưởng + " + Math.round(T("help_daily")) + " lượt trợ giúp)") };
+  const keyCost = Math.max(1, Math.round(T("key_cost")));
+  if (turns.left < keyCost && turns.help <= 0) return { fail: E.invalidMsg("Bạn đã hết Chìa sắt và lượt trợ giúp hôm nay (" + Math.round(T("daily_reward")) + " chìa miễn phí/ngày + " + Math.round(T("help_daily")) + " lượt trợ giúp)") };
   const old = roomOf(sid, st.player.id);
   if (old) return { fail: E.invalidMsg("Bạn đang ở phòng " + old.code + " — rời phòng trước khi lập phòng mới") };
   const room = {
@@ -626,9 +643,12 @@ function prepare(room, reqId) {
   const spans = [];
   for (const m of room.members) {
     if (!S.onlineState(m.pid)) return { fail: E.invalidMsg((m.name || ("#" + m.pid)) + " đã rời mạng — cả phòng phải online mới bắt đầu được") };
-    const tt = turnsOfState(S.onlineState(m.pid));
-    const mode = tt.left > 0 ? "reward" : (tt.help > 0 ? "help" : "");
-    if (!mode) return { fail: E.invalidMsg("Hết lượt: " + m.name + " đã dùng hết lượt thưởng và lượt trợ giúp hôm nay") };
+    const stx = S.onlineState(m.pid);
+    const tt = turnsOfState(stx);
+    const keyCost = Math.max(1, Math.round(T("key_cost")));
+    const mode = tt.left >= keyCost ? "reward" : (tt.help > 0 ? "help" : "");
+    if (!mode) return { fail: E.invalidMsg("Hết chìa sắt và lượt trợ giúp: " + m.name + " hãy nhận chìa ngày mai hoặc nhờ đồng đội") };
+    const helpNo = (Number((((stx || {}).misc || {}).dayCounts || {}).coboss_help) || 0) + (mode === "help" ? 1 : 0);
     let winBefore = null;
     const recs = PERSIST.editOther(m.pid, "coboss_start", [room.code], (o) => {
       const hs = o.heroes || {};
@@ -644,14 +664,16 @@ function prepare(room, reqId) {
       if (wk.heroes.indexOf(Number(r.id)) < 0) continue;
       for (const f of ["hp", "atk", "def", "mp", "mp_def"]) if (Number(r[f])) r[f] = Math.round(Number(r[f]) * k);
     }
-    spans.push({ pid: m.pid, name: m.name, mode, from: flat.length, n: recs.length, winBefore: winBefore || {} });
+    const pay = mode === "reward" ? (tt.free > 0 ? "free" : "bag") : "";
+    spans.push({ pid: m.pid, name: m.name, mode, from: flat.length, n: recs.length, winBefore: winBefore || {}, helpNo, pay });
     for (const r of recs) flat.push(r);
-    plan.push({ m, mode });
+    plan.push({ m, mode, pay });
   }
   if (flat.length > 5) return { fail: E.invalidMsg("Tổng ninja một trận vượt trần engine (5) — bớt ninja rồi thử lại") };
   // TRỪ LƯỢT: đồng bộ, ngay trước khi tạo trận ⇒ double-click/2 tab không thể đánh 2 lần.
   for (const pl of plan) {
     PERSIST.editOther(pl.m.pid, "coboss_start", [room.code], () => {
+      if (pl.mode === "reward" && pl.pay === "bag") S.addItem(KEY_SAT_ITEM, -Math.max(1, Math.round(T("key_cost"))));
       S.bumpDayCount(pl.mode === "reward" ? "coboss_reward" : "coboss_help");
     });
   }
@@ -718,6 +740,7 @@ function finish(job, res, err) {
         const dc = ((S.getState().misc || {}).dayCounts) || {};
         const key = pl.mode === "reward" ? "coboss_reward" : "coboss_help";
         dc[key] = Math.max(0, (Number(dc[key]) || 0) - 1);
+        if (pl.mode === "reward" && pl.pay === "bag") S.addItem(KEY_SAT_ITEM, Math.max(1, Math.round(T("key_cost"))));
       });
     }
     backToWait(job);
@@ -744,7 +767,14 @@ function finish(job, res, err) {
   const minHp = Math.max(0, T("reward_min_hp_pct"));
   const rewards = {};
   for (const r of rows) {
-    if (r.mode === "help") { rewards[r.pid] = helpCells(); continue; }
+    if (r.mode === "help") {
+      const cells = helpCells();
+      const helpEvery = Math.max(1, Math.round(T("key_help_every")));
+      const helpNo = Number((job.spans.find((x) => x.pid === r.pid) || {}).helpNo) || 0;
+      if (helpNo > 0 && helpNo % helpEvery === 0) cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: 1 });
+      rewards[r.pid] = cells;
+      continue;
+    }
     if (!job.win && job.bossHpPct < minHp) { rewards[r.pid] = []; continue; }   // thua mà chưa phá đủ máu ⇒ không thưởng
     const share = total ? r.dmg / total : 0;
     const contrib = Math.min(Math.max(0, T("reward_contrib_max")), Math.max(T("reward_contrib_min"), T("reward_contrib_min") + (1 - T("reward_contrib_min")) * share * contributors));
@@ -754,6 +784,7 @@ function finish(job, res, err) {
     const firstWin = !!job.win && !before[job.diff];
     if (firstWin) k *= 1 + Math.max(0, T("reward_first_pct")) / 100;
     rewards[r.pid] = mulCells(baseCells(job.diff, job.win), k);
+    if (firstWin) rewards[r.pid].push({ type: 1, item_id: KEY_SAT_ITEM, amount: Math.max(1, Math.round(T("key_first_clear"))) });
     r.first_win = !!firstWin;
     r.contrib = Math.round(contrib * 100) / 100;
   }
@@ -842,7 +873,7 @@ function clearResult(room) {
 
 function resultOf(job, pid) {
   const rows = (job.rows || []).map((r) => ({
-    pid: r.pid, name: r.name, dmg: r.dmg, pct: r.pct, mvp: !!r.mvp, first_win: !!r.first_win,
+    pid: r.pid, name: r.name, dmg: r.dmg, pct: r.pct, mvp: !!r.mvp, first_win: !!r.first_win, mode: r.mode || "reward",
     heroes: (r.heroes || []).map((h) => ({ id: h.id, dmg: h.dmg, pct: r.dmg ? Math.round((h.dmg / r.dmg) * 1000) / 10 : 0 })),
   }));
   const out = {
@@ -973,10 +1004,14 @@ function rankCells(rank) {
   let pct = 0;
   if (rank <= b1) pct = 100; else if (rank <= b2) pct = Math.max(0, T("rank_band2_pct")); else if (rank <= b3) pct = Math.max(0, T("rank_band3_pct"));
   if (!pct) return [];
-  return mulCells([
+  const cells = mulCells([
     { type: 3, item_id: 0, amount: Math.round(T("rank_reward_gold")) },
     { type: 4, item_id: 0, amount: Math.round(T("rank_reward_stone")) },
   ], pct / 100);
+  // J279d: thêm Chìa sắt theo dải hạng (nguồn chìa hằng tuần) — KHÔNG nhân theo pct như vàng/KC.
+  const keys = rank <= b1 ? 5 : (rank <= b2 ? 3 : 1);
+  cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: keys });
+  return cells;
 }
 
 // Chốt BXH của kỳ vừa xong (gọi từ sweep/dueAll). Chống chốt 2 lần: bảng được đẩy sang `prev` + thư

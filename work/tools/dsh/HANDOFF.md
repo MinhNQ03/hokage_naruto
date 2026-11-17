@@ -378,3 +378,19 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   giao nhau (đã sửa tab BXH đè ?/X, SẴN SÀNG đè CHỌN NINJA/MỜI BẠN, BẮT ĐẦU sau ghế, nhãn bị ghế che).
 - Thêm `CoBoss.preload()` (25 ảnh) 1 lần khi gắn icon/mở hub. Click 7/7 + flow 8/8 + t181 PASS + t279 83/83.
 - Art xem nhanh: `work/tools/reports/T279/art_ref/final_assets_v2.png`; ảnh màn: `reports/T279/shots/`.
+
+## Cập nhật 2026-11-17 20:20 (J279d — Chìa sắt: vé vào trận + nguồn kiếm)
+- Mô hình lai học Odyssey/Shinobi ("Chìa khóa sắt: N · không giới hạn lượt/ngày") + nét riêng của mình:
+  1 Chìa sắt (item 10410 có sẵn) = 1 trận NHẬN THƯỞNG (`coboss.key_cost`); 3 chìa FREE/ngày đếm theo ngày
+  (KHÔNG ghi túi, tránh phức tạp persist) + chìa trong túi; KHÔNG có chìa vẫn vào TRỢ GIÚP 10 lượt/ngày
+  (`help_daily`) để phòng không trống.
+- Nguồn chìa: daily 3 · cứ `key_help_every`=3 lượt trợ giúp +1 · thắng lần đầu mỗi độ khó +`key_first_clear`=1 ·
+  BXH tuần top 1–3/4–10/11–50 nhận 5/3/1 (không nhân pct) · giftcode/admin (item 10410).
+- Trừ chìa khi BẮT ĐẦU trận (mỗi người; hoàn nếu sim lỗi); create/join chặn khi `chìa<giá && help=0`;
+  mode reward/help quyết định ở `prepare()` (không phải lúc trả kết quả).
+- Server: `coboss.js` (KEY_SAT_ITEM=10410, tách `plan.pay` free/bag), tunables +`key_cost/key_help_every/
+  key_first_clear`, rule_vars `cb_key_*` + sửa `cb_daily_reward` (đơn vị chìa). Client: Hub hiện "Chìa sắt: N
+  (túi X + Y free)", Luật điều 2/11, dòng kết quả "trợ giúp (không tốn chìa)", BXH "kèm chìa 5/3/1".
+- TEST: `t294_coboss_keys` 11/11 (daily 1 lần, trừ 1 chìa, hết chìa ⇒ help, mốc 3 help +1 chìa, RuleVars);
+  `t279` 83/83 (cập nhật ngữ nghĩa lượt→chìa); click 7/7 + flow 8/8 + layout 6/6; t181 PASS.
+- Chưa làm: bán chìa trong shop (cần ConfigData ⇒ build mới) — nếu muốn thì mở job riêng.

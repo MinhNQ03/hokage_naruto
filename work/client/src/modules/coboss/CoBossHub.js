@@ -447,7 +447,7 @@ var CoBossHub = BaseLayer.extend({
         this.label('BOSS TUẦN NÀY', 215, 154, 11, cc.color(214, 176, 146));
         this.label('Ninja cường hoá +' + (wk.bonus_pct || 20) + '% sát thương', 215, 136, 12, cc.color(255, 214, 140));
         var heroes = wk.heroes || [];
-        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 113 + i * 34, 106, 26);
+        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 113 + i * 34, 72, 24);
 
         // Cột phải: 2×2 thẻ độ khó (ảnh gói Huyết Nguyệt); BẤM THẺ = tạo phòng ở mức đó.
         this.label('CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 700, 414, 15, cc.color(255, 214, 160));
@@ -477,8 +477,11 @@ var CoBossHub = BaseLayer.extend({
             })(this, diffs[k], k);
         }
         var turns = d.turns || {};
-        this.label('Thưởng ' + (turns.left || 0) + '/' + (turns.reward_max || 3) + '  ·  Trợ giúp ' + (turns.help || 0) + '/' + (turns.help_max || 10),
-            512, 118, 13, cc.color(238, 206, 176));
+        var helpMax = (d.rules && d.rules.help_daily) || 10;
+        this.label('Chìa sắt: ' + (d.keys || 0) + '  (túi ' + (d.keys_bag || 0) + ' + ' + (d.keys_free || 0) + ' miễn phí hôm nay)',
+            205, 124, 12, cc.color(255, 226, 160));
+        this.label('Trợ giúp: ' + (turns.help || 0) + '/' + helpMax + '  ·  1 trận thưởng = ' + (d.key_cost || 1) + ' chìa',
+            205, 108, 10, cc.color(232, 202, 172));
         this.label(this._open ? 'Phòng CÔNG KHAI' : 'Phòng RIÊNG', 512, 92, 13, cc.color(255, 216, 150));
         var self = this;
         var toggle = new cc.MenuItemSprite(cc.Sprite.create(res.Touming_png), cc.Sprite.create(res.Touming_png), function () {
@@ -597,7 +600,8 @@ var CoBossHub = BaseLayer.extend({
         this.label(this.rv('cb_rank_band2_pct', '50%') + ' mức trên', 830, 336, 14, cc.color(238, 214, 180));
         this.label(bands.b2 + 1 + '–' + bands.b3, 690, 306, 14, cc.color(214, 196, 176));
         this.label(this.rv('cb_rank_band3_pct', '20%') + ' mức trên', 830, 306, 14, cc.color(214, 196, 176));
-        this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 272, 12, cc.color(200, 180, 166));
+        this.label('Kèm Chìa sắt: 5 / 3 / 1 theo dải hạng.', 760, 286, 12, cc.color(214, 196, 172));
+        this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 266, 12, cc.color(200, 180, 166));
         // Hạng của tôi.
         this.label('Hạng của bạn: #' + (self.rank || 0) + '  ·  ' + CoBoss.num(self.score || 0) + ' điểm  ·  Mức ' + (self.diff || 1),
             512, 148, 17, cc.color(255, 180, 140));
@@ -632,8 +636,9 @@ var CoBossHub = BaseLayer.extend({
             } catch (e) { self._msg = 'Mã phòng: ' + room.code; }
             self.showMsg();
         });
-        this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + ((this._info && this._info.rules && this._info.rules.room_size) || 3) + ' người',
-            512, 368, 16, cc.color(226, 190, 158));
+        var myKeys = (this._info && this._info.keys) || 0;
+        this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + ((this._info && this._info.rules && this._info.rules.room_size) || 3) + ' người'
+            + ' · Chìa sắt: ' + myKeys, 512, 368, 15, cc.color(226, 190, 158));
         // 3 ghế.
         for (var i = 0; i < 3; i++) {
             (function (self, room, i) {
@@ -810,8 +815,8 @@ CoBoss.openResult = function (d) {
     var rows = d.rows || [];
     for (var i = 0; i < Math.min(6, rows.length); i++) {
         var r = rows[i], y = 352 - i * 46;
-        var line = new cc.LabelTTF((r.mvp ? '' : '#' + (i + 1) + '  ') + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%',
-            'Arial', 17);
+        var line = new cc.LabelTTF((r.mvp ? '' : '#' + (i + 1) + '  ') + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%'
+            + (r.mode === 'help' ? '  ·  trợ giúp (không tốn chìa)' : ''), 'Arial', 17);
         line.setAnchorPoint(0, 0.5);
         line.setPosition(320, y);
         if (r.mvp) {
@@ -984,15 +989,16 @@ CoBoss.showNextInvite = function () {
 // ---------- LUẬT (chữ + số lấy từ RuleVars: cb_*) ----------
 CoBoss.RULE_TEXT =
     "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chia ô ninja {cb_slots_text}.\n" +
-    "2. Mỗi ngày {cb_daily_reward} lượt nhận thưởng + {cb_help_daily} lượt trợ giúp ({cb_help_reward}). Làm mới 05:00.\n" +
+    "2. Mỗi trận NHẬN THƯỞNG tốn {cb_key_cost} Chìa sắt. Mỗi ngày có {cb_daily_reward} chìa miễn phí + {cb_help_daily} lượt trợ giúp ({cb_help_reward}); làm mới 05:00.\n" +
     "3. Bốn độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Thắng mức trước mới mở mức sau.\n" +
     "4. Mỗi tuần đổi boss và +{cb_week_bonus_pct} sát thương cho nhóm ninja cường hoá. Máu boss gốc {cb_boss_hp}.\n" +
     "5. Trận do server chốt; cả phòng xem chung sau {cb_play_delay_sec} giây. Bấm BỎ QUA vẫn nhận đủ thưởng.\n" +
     "6. Thưởng = gốc × tỉ lệ đóng góp ({cb_reward_contrib}); thua vẫn có thưởng nếu phá ≥ {cb_reward_min_hp_pct} máu boss.\n" +
     "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct}. Quà gửi vào thư.\n" +
-    "8. BXH chốt {cb_rank_close_text}; mốc hạng {cb_rank_bands}, thưởng {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương.\n" +
+    "8. BXH chốt {cb_rank_close_text}; mốc hạng {cb_rank_bands}, thưởng {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + Chìa sắt (5/3/1).\n" +
     "9. Mời bạn/guild tối đa 1 lần/{cb_invite_cd_sec} giây; lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
-    "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.";
+    "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.\n" +
+    "11. KIẾM CHÌA SẮT: {cb_daily_reward} chìa miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · thắng lần đầu mỗi độ khó +{cb_key_first_clear} chìa · quà BXH tuần · sự kiện/giftcode/admin.";
 CoBoss.openRule = function () {
     var scene = cc.director.getRunningScene();
     var dim = new cc.LayerColor(cc.color(0, 0, 0, 190), cc.winSize.width, cc.winSize.height);

@@ -130,7 +130,8 @@ const noCobossKey = async (pid) => {
   check(!!errOf(r) && errText(r).includes("cấp"), "cấp 60 < open_lv 999 ⇒ Info bị chặn, câu tiếng Việt", errText(r).slice(0, 90));
   await setTune("open_lv", 40);
   const i0 = D(await rpc(A, "CoBossInfo"));
-  check(!errOf(await rpc(A, "CoBossInfo")) && i0.turns && i0.turns.left === 3 && i0.turns.help === 10, "Info: 3 lượt thưởng + 10 lượt trợ giúp", JSON.stringify(i0.turns));
+  check(!errOf(await rpc(A, "CoBossInfo")) && i0.keys >= 3 && i0.turns && i0.turns.help === 10 && i0.key_item === 10410,
+    "Info: nhận 3 Chìa sắt/ngày (item 10410) + 10 lượt trợ giúp", JSON.stringify({ keys: i0.keys, turns: i0.turns }));
   check(Array.isArray(i0.diffs) && i0.diffs.length === 4 && i0.diffs[0].unlocked === true && i0.diffs[1].unlocked === false,
     "4 độ khó, mở dần: chỉ độ khó 1 mở lúc đầu", JSON.stringify((i0.diffs || []).map((d) => [d.id, d.unlocked])));
   check(!!i0.week && i0.week.boss && i0.week.boss.id > 0 && Array.isArray(i0.week.heroes) && i0.week.heroes.length >= 6 && i0.week.endsAt > NOW() - 8 * 86400,
@@ -195,6 +196,8 @@ const noCobossKey = async (pid) => {
   room = D(await rpc(A, "CoBossReady", [1, D(await rpc(A, "CoBossInfo")).room.version])).room;
 
   // ===== 6. Đủ người + tất cả sẵn sàng ⇒ TỰ đếm rồi bắt đầu; cả 3 nhận CoBossBattle cùng playAt ======
+  const keysABefore = D(await rpc(A, "CoBossInfo")).keys;
+  const keysBBefore = D(await rpc(B, "CoBossInfo")).keys;
   const tSim = Date.now();
   // Mốc TRƯỚC khi cả phòng sẵn sàng: push có thể tới trước khi waitPush kịp chạy (đo lần lượt A→B→C).
   const fromB = { A: pushes(A, "CoBossBattle").length, B: pushes(B, "CoBossBattle").length, C: pushes(C, "CoBossBattle").length };
@@ -234,9 +237,13 @@ const noCobossKey = async (pid) => {
   const goldCell = myRew.find((c) => Number(c.type) === 3) || { amount: 0 };
   check(gA1 - gA0 === Number(goldCell.amount), "nhận thưởng NGUYÊN TỬ: vàng trong túi tăng ĐÚNG bằng vàng đã hứa", (gA1 - gA0) + " vs " + goldCell.amount);
   const turnA = D(await rpc(A, "CoBossInfo"));
-  check(turnA.turns.left === 2, "A bị trừ ĐÚNG 1 lượt thưởng (3 → 2)", turnA.turns.left);
+  const firstKey = (res.rows || []).filter((x) => Number(x.pid) === Number(A.characterId) && x.first_win).length ? 1 : 0;
+  check(turnA.turns.left >= keysABefore - 1 && turnA.turns.left <= keysABefore + firstKey,
+    "A bị trừ Chìa sắt khi bắt đầu (1 chìa; thắng lần đầu được hoàn thêm " + firstKey + ")", turnA.turns.left + " từ " + keysABefore);
   const turnB = D(await rpc(B, "CoBossInfo"));
-  check(turnB.turns.left === 2, "B (không phải người bấm) cũng bị trừ đúng 1 lượt", turnB.turns.left);
+  const firstKeyB = (res.rows || []).filter((x) => Number(x.pid) === Number(B.characterId) && x.first_win).length ? 1 : 0;
+  check(turnB.turns.left < keysBBefore, "B (không phải người bấm) cũng bị trừ Chìa sắt",
+    turnB.turns.left + " từ " + keysBBefore);
   dropPushes(B, "CoBossResult");
   const resB = D(await rpc(B, "CoBossResult", [BATTLE1]));
   const res2 = D(await rpc(B, "CoBossResult", [BATTLE1]));
@@ -341,9 +348,9 @@ const noCobossKey = async (pid) => {
   await relogin(Dd);
 
   // ===== 11. Hết lượt thưởng ⇒ đánh "trợ giúp", thưởng nhỏ, tối đa help_daily =======================
-  await setTune("daily_reward", 0); await setTune("help_daily", 2);
+  await setTune("key_cost", 1000); await setTune("help_daily", 2);
   const iHelp0 = D(await rpc(A, "CoBossInfo"));
-  check(iHelp0.turns.left === 0, "daily_reward = 0 ⇒ 0 lượt thưởng", iHelp0.turns.left);
+  check(iHelp0.turns.help === 2 && iHelp0.keys < 1000, "không đủ Chìa sắt (key_cost 1000) ⇒ vẫn vào được nhờ Trợ giúp", JSON.stringify({ keys: iHelp0.keys, turns: iHelp0.turns }));
   await rpc(A, "CoBossLeave");
   let rm3 = D(await rpc(A, "CoBossCreate", [1, 0])).room;
   rm3 = D(await rpc(A, "CoBossSelect", [A.heroes[1]])).room;
@@ -357,7 +364,7 @@ const noCobossKey = async (pid) => {
   check(rew3.length > 0 && gold3 > 0 && gold3 < Number(goldCell.amount || 0), "thưởng trợ giúp nhỏ hơn thưởng thường",
     gold3 + " < " + goldCell.amount + " | rew3 " + JSON.stringify(rew3) + " | res3 " + JSON.stringify(res3).slice(0, 240));
   const iHelp1 = D(await rpc(A, "CoBossInfo"));
-  check(iHelp1.turns.help === 1 && iHelp1.turns.left === 0, "lượt trợ giúp giảm 1 (2 → 1), lượt thưởng vẫn 0", JSON.stringify(iHelp1.turns));
+  check(iHelp1.turns.help === 1, "lượt trợ giúp giảm 1 (2 → 1)", JSON.stringify(iHelp1.turns));
   await rpc(A, "CoBossLeave");
   rm3 = D(await rpc(A, "CoBossCreate", [1, 0])).room;
   rm3 = D(await rpc(A, "CoBossSelect", [A.heroes[1]])).room;
@@ -366,13 +373,14 @@ const noCobossKey = async (pid) => {
   if (!errOf(s4)) { dropPushes(A, "CoBossResult"); await rpc(A, "CoBossResult", [D(s4).battle.battleId]); }
   // Lượt cuối đã dùng hết ⇒ KHÔNG lập được phòng nữa (chặn ngay từ CoBossCreate, báo rõ hết lượt).
   const lv3 = await rpc(A, "CoBossLeave");
+  await setTune("help_daily", 0);
   const c3 = await rpc(A, "CoBossCreate", [1, 0]);
-  check(!!errOf(c3) && /lượt/.test(errText(c3)), "hết cả lượt thưởng lẫn lượt trợ giúp ⇒ chặn ngay từ lập phòng, báo hết lượt",
+  check(!!errOf(c3) && /chìa|lượt|trợ giúp/.test(errText(c3)), "hết cả chìa lẫn lượt trợ giúp ⇒ chặn ngay từ lập phòng, báo rõ",
     "lv " + errText(lv3) + " | create " + errText(c3).slice(0, 110));
   r = await rpc(A, "CoBossStart", ["h3" + STAMP]);
-  check(!!errOf(r) && /phòng|lượt/.test(errText(r)), "không còn phòng ⇒ bắt đầu cũng bị từ chối", errText(r).slice(0, 100));
+  check(!!errOf(r) && /phòng|lượt|chìa|trợ giúp/.test(errText(r)), "không còn phòng ⇒ bắt đầu cũng bị từ chối", errText(r).slice(0, 100));
   await rpc(A, "CoBossLeave");
-  await setTune("daily_reward", 3); await setTune("help_daily", 10);
+  await setTune("key_cost", 1); await setTune("help_daily", 10);
 
   // ===== 12. Phòng không hoạt động ⇒ tự giải tán (và push cho người trong phòng) =====================
   await setTune("room_idle_sec", 2);

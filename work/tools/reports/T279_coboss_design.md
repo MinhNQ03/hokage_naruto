@@ -89,3 +89,28 @@ Gỡ icon RAID BOSS cũ (để 1 lối vào duy nhất). Chữ tiếng Việt, l
   (công tăng khi máu < 50%) — số chốt bằng sim đội thật như J279d.
 - Mở từ mức 2; thưởng +20%/người; BXH riêng "Đại đội"; tem Đại đội. Client: 5 ghế + bảng chia đợt (kéo ninja vào Đợt 1/Đợt 2), phát 2 replay nối nhau, kết quả gộp 2 đợt.
 - Lý do: phòng 5 người góp 10 ninja THẬT ⇒ boss mạnh hơn là công bằng; thêm chiến thuật xếp đợt; hoạt động cho cả guild (nút Mời guild).
+
+## 3b. Chìa sắt — vé vào trận nhận thưởng (J279d, chốt 17/11)
+
+Học từ **Ninja Odyssey** và **Shinobi v2** (`~/Downloads/waydroid_games/extract/{odyssey_raid.js,shinobi_raid.js}`):
+hai bản đó hiển thị *"Chìa khóa sắt: N · Không giới hạn lượt/ngày"* và **disable nút TẠO/VÀO khi `keyCount < 1`**
+⇒ mỗi lượt tốn 1 chìa, không giới hạn lượt/ngày. Bản mình giữ tinh thần đó nhưng KHÔNG để phòng trống:
+
+| Điều | Số / nguồn |
+|---|---|
+| Vật phẩm | **10410 "Chìa sắt"** (có sẵn trong ConfigData — không thêm item mới, không sửa ConfigData) |
+| Giá 1 trận nhận thưởng | `coboss.key_cost` = **1** (admin chỉnh 1..5000) |
+| Miễn phí mỗi ngày | `coboss.daily_reward` = **3 chìa/ngày** (đếm theo ngày, KHÔNG ghi túi; reset 05:00) |
+| Chìa trong túi | cộng thêm vào hạn mức: mua/tặng/giftcode/admin/quà BXH |
+| Không có chìa | vẫn vào đánh **Trợ giúp** (miễn phí), tối đa `coboss.help_daily` = **10 lượt/ngày**, thưởng nhỏ |
+| Kiếm chìa | 3 free/ngày · cứ `coboss.key_help_every` = **3 lượt trợ giúp** → +1 chìa · thắng lần đầu mỗi độ khó +`coboss.key_first_clear` = **1** · **BXH tuần**: top 1–3 +5, 4–10 +3, 11–50 +1 · giftcode/admin |
+| Trừ lúc nào | **khi bắt đầu trận** (nguyên tử, mỗi thành viên), hoàn nếu mô phỏng lỗi |
+| Chống lạm dụng | mỗi người 1 phòng, trùng ninja bị chặn, help_daily chặn farm trợ giúp, chìa không âm |
+
+Vì sao không bán chìa trong shop ngay: shop cần `ConfigData` (không đi qua cập nhật nóng) ⇒ giai đoạn này
+phát chìa qua **daily / trợ giúp / first-clear / BXH / giftcode / admin**; muốn thêm gói shop thì mở job riêng
+kèm build mới.
+
+Luồng: mở Hub thấy `Chìa sắt: N (túi X + Y miễn phí hôm nay)`; bấm thẻ độ khó tạo phòng → Bắt đầu:
+đủ chìa = trận thưởng (−1 chìa), không đủ = trận trợ giúp (0 chìa, thưởng nhỏ). Kết quả ghi rõ dòng nào
+"trợ giúp (không tốn chìa)".
