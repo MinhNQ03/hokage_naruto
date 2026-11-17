@@ -21,7 +21,13 @@ const accountName = require("../lib/account-name");
 const MAX_BATCH = 200;
 // Bỏ các ký tự dễ đọc nhầm khi người chơi gõ lại mã (0/O, 1/I/L).
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const CODE_RE = /^[A-Z0-9_-]{4,24}$/;
+// T289: mã TỰ NHẬP (GM gõ chữ gì cũng được) — chữ/số có dấu tiếng Việt, khoảng trắng giữa, _ - . ;
+// KHÔNG cho ký tự điều khiển/emoji vì người chơi không gõ lại được.
+// Trần 19 = `ExchangeView.js:29 this._inputTxt.setMaxLength(19)` (ô nhập mã trong game); mã dài hơn thì
+// người chơi KHÔNG gõ nổi ⇒ không bao giờ đổi được. Mã ngẫu nhiên cũng bị chặn ở đây (trước là 24).
+const CODE_MAX = 19;
+const CODE_RE = /^[A-Z0-9_-]{4,19}$/;
+const CUSTOM_RE = /^[\p{L}\p{N} _.-]{1,19}$/u;
 
 const nameOfReward = (r) => {
   switch (Number(r.type)) {
@@ -74,19 +80,25 @@ async function list(ctx) {
 }
 
 async function create(ctx) {
-  const count = bodyInt(ctx.body, "count", MAX_BATCH) || 1;
   const reason = bodyText(ctx.body, "reason", 300);
   const note = bodyText(ctx.body, "note", 200);
   const prefix = String(bodyText(ctx.body, "prefix", 12) || "SAGA").toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   const length = bodyInt(ctx.body, "length", 24) || 8;
+  // T289: mã GM TỰ GÕ (`codes`: mỗi dòng / ngăn bằng dấu phẩy, ";" — KHÔNG ngăn bằng khoảng trắng để
+  // giữ được mã có dấu cách). Có danh sách tự nhập thì SỐ MÃ = số dòng, bỏ qua count/prefix/length.
+  const manual = String(bodyText(ctx.body, "codes", 4000) || "")
+    .split(/[\n,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean);
+  const count = manual.length ? manual.length : (bodyInt(ctx.body, "count", MAX_BATCH) || 1);
   const maxUses = bodyInt(ctx.body, "max_uses", 1e9);
   const perAccount = bodyInt(ctx.body, "per_account", 1000) || 1;
   const serverId = bodyInt(ctx.body, "server_id", 1e6);
   const startsAt = bodyText(ctx.body, "starts_at", 40);
   const expiresAt = bodyText(ctx.body, "expires_at", 40);
   if (count < 1 || count > MAX_BATCH) throw httpError(400, "Số mã mỗi lần phải trong 1.." + MAX_BATCH);
-  if (length < 4 || length > 20) throw httpError(400, "Độ dài phần ngẫu nhiên phải trong 4..20");
-  if (prefix.length + length > 24) throw httpError(400, "Tiền tố + phần ngẫu nhiên tối đa 24 ký tự");
+  if (!manual.length) {
+    if (length < 4 || length > 20) throw httpError(400, "Độ dài phần ngẫu nhiên phải trong 4..20");
+    if (prefix.length + length > CODE_MAX) throw httpError(400, "Tiền tố + phần ngẫu nhiên tối đa " + CODE_MAX + " ký tự (ô nhập mã trong game chỉ nhận " + CODE_MAX + ")");
+  }
   if (maxUses < 0) throw httpError(400, "Giới hạn lượt dùng không được âm");
   if (perAccount < 1 || perAccount > 1000) throw httpError(400, "Số lần mỗi tài khoản phải trong 1..1000");
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
@@ -101,10 +113,16 @@ async function create(ctx) {
   if (start && end && end.getTime() <= start.getTime()) throw httpError(400, "Hạn dùng phải sau thời gian bắt đầu");
 
   // Mã viết tay (nếu có) hoặc sinh tự động; kiểm định dạng trước khi vào transaction.
-  const manual = String(bodyText(ctx.body, "codes", 4000) || "")
-    .split(/[\s,;]+/).map((s) => s.trim().toUpperCase()).filter(Boolean);
-  if (manual.length && manual.length !== count) throw httpError(400, "Danh sách mã (" + manual.length + ") khác số lượng (" + count + ")");
-  for (const c of manual) if (!CODE_RE.test(c)) throw httpError(400, "Mã \"" + c + "\" sai định dạng (A-Z, 0-9, _ -, 4..24 ký tự)");
+  if (manual.length) {
+    const seen = new Set();
+    for (const c of manual) {
+      if (!CUSTOM_RE.test(c)) {
+        throw httpError(400, "Mã \"" + c + "\" không hợp lệ: chỉ chữ (kể cả có dấu), số, khoảng trắng giữa, _ - . và tối đa " + CODE_MAX + " ký tự");
+      }
+      if (seen.has(c)) throw httpError(400, "Mã \"" + c + "\" bị lặp trong danh sách tự nhập");
+      seen.add(c);
+    }
+  }
 
   return tx(async (client) => {
     if (serverId) {

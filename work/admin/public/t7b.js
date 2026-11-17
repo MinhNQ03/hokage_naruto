@@ -643,6 +643,10 @@ async function pageGiftcode(meta) {
         '<div class="field"><label for="gcMax">Tổng lượt dùng (0 = không giới hạn)</label><input id="gcMax" type="number" min="0" value="100"></div>' +
         '<div class="field"><label for="gcPer">Mỗi tài khoản (lần)</label><input id="gcPer" type="number" min="1" max="1000" value="1"></div>' +
       "</div>" +
+      // T289: GM gõ mã tuỳ ý — bỏ trống thì tạo ngẫu nhiên theo tiền tố/độ dài ở trên.
+      '<div class="field" style="margin-top:10px"><label for="gcCodes">Mã tự nhập (bỏ trống = tạo ngẫu nhiên)</label>' +
+        '<textarea id="gcCodes" rows="2" maxlength="4000" placeholder="Mỗi dòng một mã, hoặc ngăn bằng dấu phẩy — gõ chữ gì cũng được: TET2026, SAGA QUA TET… (tối đa 19 ký tự mỗi mã). Có mã tự nhập thì ô Số mã / Tiền tố / Độ dài ở trên được bỏ qua."></textarea>' +
+        '<p class="card-sub" id="gcCodesHint"></p></div>' +
       '<div class="field-row" style="margin-top:10px">' +
         '<div class="field"><label for="gcServer">Server áp dụng</label><select id="gcServer"><option value="0">Mọi server</option>' +
           state.servers.map((s) => '<option value="' + s.id + '">' + esc(s.name) + "</option>").join("") + "</select></div>" +
@@ -662,16 +666,34 @@ async function pageGiftcode(meta) {
       '<div id="gcList"><div class="empty">Đang tải…</div></div></div>';
 
   mountRewards("gcRewards", [], { note: "Mọi người dùng mã đều nhận đúng danh sách này." });
+  $("#gcCodes").addEventListener("input", gcRefreshCodesHint);
+  gcRefreshCodesHint();
   $("#gcCreate").addEventListener("click", submitGiftcode);
   $("#gcReload").addEventListener("click", loadGiftcodeList);
   $("#gcFilter").addEventListener("keydown", (e) => { if (e.key === "Enter") loadGiftcodeList(); });
   await loadGiftcodeList();
 }
 
+// T289: tách đúng như server (dòng / dấu phẩy / ';'), KHÔNG tách theo khoảng trắng để giữ mã có dấu cách.
+function gcCodesList() {
+  return ($("#gcCodes").value || "").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+}
+function gcRefreshCodesHint() {
+  const list = gcCodesList();
+  const hint = $("#gcCodesHint");
+  if (hint) hint.textContent = list.length
+    ? "Sẽ tạo ĐÚNG " + list.length + " mã tự nhập (bỏ qua Số mã / Tiền tố / Độ dài)."
+    : "Để trống ⇒ tạo ngẫu nhiên theo Số mã / Tiền tố / Độ dài.";
+  const count = $("#gcCount");
+  if (count) count.disabled = list.length > 0;
+}
+
 async function submitGiftcode() {
   if (!guardWrite()) return;
+  const custom = gcCodesList();
   const body = {
-    count: Number($("#gcCount").value || 1),
+    count: custom.length || Number($("#gcCount").value || 1),
+    codes: custom.join("\n"),
     prefix: $("#gcPrefix").value.trim(),
     length: Number($("#gcLen").value || 8),
     max_uses: Number($("#gcMax").value || 0),
