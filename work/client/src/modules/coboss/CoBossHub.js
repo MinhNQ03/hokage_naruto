@@ -331,16 +331,25 @@ var CoBossHub = BaseLayer.extend({
     },
 
     head: function (heroId, quality, x, y, box) {
-        var icon = null;
-        try { icon = Hero.getIconByHeroIdNQuality(heroId, quality || 1); } catch (ignore) { icon = null; }
-        if (!icon) { var h = Config.hero[heroId]; icon = h ? '#head_' + h.icon + '.jpg' : null; }
-        if (!icon) return null;
-        var sp = cc.Sprite.create(icon);
-        var size = Math.max(1, Math.max(sp.width, sp.height));
-        sp.setScale((box || 46) / size);
-        sp.setPosition(x, y);
-        this._content.addChild(sp);
-        return sp;
+        // Hero.getIconByHeroIdNQuality trả id trần (vd "10010") ⇒ phải thử cả dạng #head_<icon>.jpg.
+        var cands = [];
+        try {
+            var ic = Hero.getIconByHeroIdNQuality(heroId, quality || 1);
+            if (ic) { cands.push(String(ic)); if (String(ic).charAt(0) !== '#') cands.push('#' + ic); }
+        } catch (ignore) { /* thử tiếp */ }
+        var h = Config.hero[heroId];
+        if (h) cands.push('#head_' + h.icon + '.jpg', 'head_' + h.icon + '.jpg');
+        for (var i = 0; i < cands.length; i++) {
+            var sp = cc.Sprite.create(cands[i]);
+            if (sp && sp.width > 1 && sp.height > 1) {
+                var size = Math.max(sp.width, sp.height);
+                sp.setScale((box || 46) / size);
+                sp.setPosition(x, y);
+                this._content.addChild(sp);
+                return sp;
+            }
+        }
+        return null;
     },
 
     bossName: function () {
@@ -396,11 +405,11 @@ var CoBossHub = BaseLayer.extend({
         ring.drawDot(cc.p(205, 262), 84, cc.color(18, 5, 10, 255));
         this._content.addChild(ring, -2);
         if (wk.boss) this.showArmature(wk.boss.id, 218, 250, 0.25);
-        this.label(this.bossName(), 205, 160, 24, cc.color(255, 156, 128));
-        this.label('BOSS TUẦN NÀY', 205, 138, 12, cc.color(214, 176, 146));
-        this.label('Ninja cường hoá +' + (wk.bonus_pct || 20) + '% sát thương', 205, 110, 13, cc.color(255, 214, 140));
+        this.label(this.bossName(), 205, 178, 24, cc.color(255, 156, 128));
+        this.label('BOSS TUẦN NÀY', 205, 156, 12, cc.color(214, 176, 146));
+        this.label('Ninja cường hoá +' + (wk.bonus_pct || 20) + '% sát thương', 205, 138, 13, cc.color(255, 214, 140));
         var heroes = wk.heroes || [];
-        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 116 + i * 34, 86, 30);
+        for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 102 + i * 34, 114, 26);
 
         // Cột phải: 2×2 thẻ độ khó (ảnh gói Huyết Nguyệt); BẤM THẺ = tạo phòng ở mức đó.
         this.label('CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 700, 414, 15, cc.color(255, 214, 160));
@@ -598,15 +607,15 @@ var CoBossHub = BaseLayer.extend({
                     self._content.addChild(glow, 2);
                 }
                 if (!m) { self.label('Trống', x, 262, 18, cc.color(150, 140, 146)); return; }
-                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + (m.name || ('#' + m.pid)), x, 332, 15,
+                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 14), x, 316, 14,
                     Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(240, 224, 200));
                 var heroes = m.heroes || [];
-                for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 56 + h * 56, 284, 56);
-                self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 232, 15,
+                for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 56 + h * 56, 278, 52);
+                self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 224, 14,
                     m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
-                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja', x, 206, 13, cc.color(200, 176, 150));
+                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja', x, 202, 12, cc.color(200, 176, 150));
                 if (Number(room.host) === Number(gamePlayer.id) && Number(m.pid) !== Number(gamePlayer.id)) {
-                    self.button('MỜI RA', x + 66, 182, 96, 26, function () { self.request('CoBossKick', [m.pid]); });
+                    self.button('MỜI RA', x, 176, 100, 24, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
                 }
             })(this, room, i);
         }
@@ -614,8 +623,8 @@ var CoBossHub = BaseLayer.extend({
         var heroes = (me && me.m.heroes) || [];
         this.label('Ninja của bạn (' + heroes.length + '/' + quota + ')', 220, 148, 15, cc.color(255, 220, 160));
         for (var k = 0; k < heroes.length; k++) this.head(heroes[k].id, 1, 130 + k * 44, 116, 38);
-        this.button('CHỌN NINJA', 405, 82, 170, 40, function () { self.openPicker(); });
-        this.button(me && me.m.ready ? 'BỎ SẴN SÀNG' : 'SẴN SÀNG', 590, 82, 170, 40, function () {
+        this.button('CHỌN NINJA', 400, 82, 160, 40, function () { self.openPicker(); });
+        this.button(me && me.m.ready ? 'BỎ SẴN SÀNG' : 'SẴN SÀNG', 548, 82, 140, 40, function () {
             if (!me) return;
             self.request('CoBossReady', [me.m.ready ? 0 : 1, room.version]);
         });
@@ -628,12 +637,12 @@ var CoBossHub = BaseLayer.extend({
         } else {
             this.label('Chờ chủ phòng bắt đầu', 864, 84, 15, cc.color(220, 190, 160));
         }
-        this.button('MỜI BẠN', 620, 82, 130, 40, function () {
+        this.button('MỜI BẠN', 672, 82, 118, 40, function () {
             try { if (navigator && navigator.clipboard) navigator.clipboard.writeText(String(room.code)); } catch (e) { /* không có clipboard */ }
             self._msg = 'Đã sao chép mã ' + room.code + ' — gửi cho bạn để họ vào tab PHÒNG.';
             self.showMsg();
         }, 'phu');
-        this.button('MỜI GUILD', 760, 82, 150, 40, function () { self.request('CoBossInvite', ['guild']); }, 'phu');
+        this.button('MỜI GUILD', 800, 82, 126, 40, function () { self.request('CoBossInvite', ['guild']); }, 'phu');
         if (room.autoAt) {
             var wait = Math.max(0, Number(room.autoAt) - Math.floor(Date.now() / 1000));
             this.label('Tự bắt đầu sau ' + wait + 's', 512, 178, 15, cc.color(255, 170, 120));
