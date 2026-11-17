@@ -5,7 +5,7 @@
 //     lời "Thẻ còn hạn đến <dd/mm HH:mm>, hết hạn mua tiếp được"; HẾT HẠN ⇒ mua được NGAY, không chờ
 //     sang tháng sau. Thẻ trọn đời (14) giữ nguyên.
 //   · GÓI KIM CƯƠNG (priceOf kind "goods"): mỗi goods_id tối đa 1 lần/NGÀY server; lần 2 cùng ngày ⇒
-//     "Gói này hôm nay đã mua, 0h mai mua lại được", KHÔNG trừ ví. Ranh giới ngày = ĐÚNG hàm ngày của
+//     "Gói này hôm nay đã mua, <RESET_HOUR>h sáng mai mua lại được", KHÔNG trừ ví. Ranh giới ngày = ĐÚNG hàm ngày của
 //     chu kỳ sự kiện "day" (activity_store.resetIfNewCycle → side_effects.dayKey, RESET_HOUR 05:00).
 //     Đếm theo sổ ví misc.wallet.log (kind "buy" + goods_id + t).
 //   · Gói Nạp Đơn (event pack_usd, T218) + luồng admin KHÔNG đổi; đơn gói KC vẫn ghi sổ nạp (notePaid).
@@ -35,7 +35,7 @@ const usdOf = (id) => {
 };
 const errMsg = (r) => String((r && r.error && (r.error.msg || r.error.message)) || JSON.stringify((r && r.error) || ""));
 const CARD_EXPIRED_MSG = /^Thẻ còn hạn đến \d\d\/\d\d \d\d:\d\d, hết hạn mua tiếp được$/;
-const GOODS_TODAY_MSG = "Gói này hôm nay đã mua, 0h mai mua lại được";
+const GOODS_TODAY_MSG = "Gói này hôm nay đã mua, " + require(path.join(__dirname, "../../server/side_effects")).RESET_HOUR + "h sáng mai mua lại được";
 
 async function walletBal(ws) { return Number(((await H.rpc("WalletInfo", [], ws)).data || {}).balance); }
 async function relogin(p) {

@@ -85,6 +85,11 @@ function dayKeyOf(ts) {
   return require("./side_effects").dayKey(ts);
 }
 
+// J282: giờ reset ngày thật (RESET_HOUR, side_effects) — dùng cho lời từ chối gói KC.
+function resetHourOf() {
+  return require("./side_effects").RESET_HOUR;
+}
+
 // J282 (người dùng chốt 17/11) — thay luật "mỗi THÁNG 1 lần" của thẻ NGÀY: mỗi gói kim cương
 // (priceOf kind "goods") mua tối đa 1 lần/NGÀY server, đếm theo sổ ví misc.wallet.log
 // (kind "buy" + goods_id + t). Hồ sơ cũ thiếu goods_id/kind thì bỏ qua, không crash.
@@ -284,7 +289,7 @@ function createOrder(st, goodsId, opts) {
   // J282: gói kim cương (kind "goods") mua tối đa 1 lần/NGÀY server. Gói Nạp Đơn (event pack_usd,
   // T218) đi đường riêng (handlers/zz_events.js buyPack), không qua đây.
   if (price.kind === "goods" && goodsBoughtToday(st, goodsId, at)) {
-    return E.invalidMsg("Gói này hôm nay đã mua, 0h mai mua lại được");
+    return E.invalidMsg("Gói này hôm nay đã mua, " + resetHourOf() + "h sáng mai mua lại được");
   }
   const content = contentOf(st);
   const balance = balanceOf(st);
