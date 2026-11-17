@@ -301,3 +301,18 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 - Deploy: `NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` (server+admin). Client J288 vẫn chờ
   `bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.60`. CÒN: tip khung 903 trong client vẫn ghi
   "Nạp đủ $800" — nếu muốn sửa thành "top 1–3 BXH Nạp" thì là việc client (hotfix) riêng.
+
+## Cập nhật 2026-11-17 17:15 (J291 làm tròn giá pack KC — chờ chạy script trên VPS)
+- Người dùng: "2.500 KC 24.75$ = 6.188 VND → làm tròn 7k = 28$; 124.75$ = 31.188 → 32k = $128; các gói
+  KC lẻ cũng vậy". Luật: LÀM TRÒN VND LÊN bậc 1.000 (1.000 VND = 4$ theo wallet.js) ⇒ giá tròn nghìn VND
+  và tròn đô. Script `work/deploy/round_goods_prices.js` (mặc định chỉ category 114 = pack kim cương,
+  `--all` cho mọi gói USD, `--ids`, `--mode usd`, `--vnd-step`): ghi `goods_override.price_cents` +
+  `recharge_packages.price_cents`, quà CHÉP NGUYÊN từ ConfigData goods_drop (đừng để drops rỗng: mua gói
+  sẽ KHÔNG nhận gì). Client hiện giá qua gói GoodsOverride lúc Login ⇒ KHÔNG cần hotfix/build.
+- Chạy trên VPS (sau `update.sh`):
+  `sudo -u ninja bash -lc 'cd /opt/ninja/work/server && node ../deploy/round_goods_prices.js --dry-run'`
+  rồi `... --apply`. Người chơi đăng nhập lại mới thấy giá mới.
+- Kết quả dự kiến (ConfigData hiện tại): 3001 24.75→28$ (6.188→7.000), 3002 →128$ (32.000),
+  3003 →252$ (63.000), 3004 →500$, 3005 →1.252$, 3006 →2.500$, 3007 →3.752$.
+- Kiểm: `t291_round_goods_prices` 16 PASS (dry-run không ghi, apply đúng, quà không đổi, priceOf = 28$ /
+  7.000 VND, chạy lại không cộng dồn, "Siêu giảm giá" không đụng).

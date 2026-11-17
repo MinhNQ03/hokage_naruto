@@ -14,7 +14,7 @@ Chi tiết chạy game: `work/README.md`. Không sửa `bản_test.ipa`, `work/i
 ## Trạng thái hiện tại (cập nhật khi xong mỗi việc)
 - Đầu session: `work/tools/dsh/HANDOFF.md` (phần CUỐI file) + skill `token-lean`. Lịch sử từng việc (T1…T27, J1…J9x): `work/tools/STATUS_LOG.md`, chỉ grep theo mã việc.
 - Bug: `work/tools/bugs.md` là nguồn trạng thái DUY NHẤT. Phát hành gần nhất 1.0.5 (+ cập nhật nóng); xem HANDOFF.
-- Đang làm: CHỜ người dùng chạy `update.sh` — server+admin đã có J288 (khung/avatar động hiện trong mục quà), J289 (giftcode chữ tự gõ), J290 (BXH Nạp xếp theo $ TRONG KỲ + quà top 10, admin → Quà xếp hạng → tab 'BXH Nạp'); còn `hotfix.sh --dir work/hotfix-out/vn/1.0.7.60` cho phần client J288; sau đó admin → Chu kỳ → Lưu lại chuỗi 'Nạp Mỗi Ngày' một lần. Còn J282–J286 như cũ. Regress 76 đỏ có sẵn (t22/t45/t12l/t30/t164/t169…) cần việc riêng.
+- Đang làm: CHỜ người dùng chạy `update.sh` — server+admin đã có J288 (khung/avatar động hiện trong mục quà), J289 (giftcode chữ tự gõ), J290 (BXH Nạp theo kỳ + quà top 10), J291 (script `work/deploy/round_goods_prices.js` làm tròn giá pack KC lên bậc 1.000 VND — chạy `--dry-run` rồi `--apply` trên VPS); còn `hotfix.sh --dir work/hotfix-out/vn/1.0.7.60` cho phần client J288; sau đó admin → Chu kỳ → Lưu lại chuỗi 'Nạp Mỗi Ngày' một lần. Còn J282–J286 như cũ. Regress 76 đỏ có sẵn (t22/t45/t12l/t30/t164/t169…) cần việc riêng.
 - Giới hạn chấp nhận: trận cần replay thật (đấu nhóm, liên server, RAID start) báo `ERROR_REPLAYDATA`.
 
 ## Phát hành — LUẬT CỨNG (người dùng 2/11): sửa lỗi KHÔNG bắt người chơi tải lại
