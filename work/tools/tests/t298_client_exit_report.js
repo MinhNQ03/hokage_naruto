@@ -51,6 +51,10 @@ const quitCall = (s) => s.indexOf('sendPackage("ArenaFightQuit"');
   // J302: mỗi ván Lôi Đài PHẢI đặt arenaFoeId để FightScene BẬT ghi biên bản (beginWithModle `!!bm.arenaFoeId`),
   // nếu không replay rỗng ⇒ server từ chối ArenaFightReport ⇒ lịch sử sai (xem lại ra trận khác).
   check(/bm\.arenaFoeId = match\.foeId;/.test(src), "(1) buildBm đặt bm.arenaFoeId = match.foeId (ghi biên bản mỗi ván)");
+  // J303: best-of-3 dừng sớm — 2 ván đầu cùng thắng/thua (2-0/0-2) thì chốt ngay, 1-1 mới đánh ván 3.
+  check(/decided: function\(m\)/.test(src), "(1) có helper decided(m) (best-of-3)");
+  check(/if \(i === 1 && this\.decided\(m\)\)/.test(src), "(1) roundEnd dừng sớm sau ván 2 khi đã quyết định");
+  check(/this\.simulateTail\(m, layer\)/.test(src), "(1) quyết định sớm ⇒ mô phỏng ngầm ván 3 rồi báo (đủ 3 biên bản)");
 }
 
 // ============ (2) LIÊN SERVER nhiều ván: cùng luật ============

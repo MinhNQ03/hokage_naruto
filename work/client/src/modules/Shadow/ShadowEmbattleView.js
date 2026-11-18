@@ -148,6 +148,12 @@ var ShadowArenaLocal = {
         return w >= 2; // điều 4: thắng 2/3 ván là thắng cả trận
     },
 
+    // Best-of-3: 2 ván đầu cùng thắng (2-0) hoặc cùng thua (0-2) là quyết định ngay — KHÔNG cần ván 3.
+    // Chỉ khi 1-1 mới đánh ván 3. (J303)
+    decided: function(m) {
+        return !!m && m.wins[0] !== 0 && m.wins[0] === m.wins[1];
+    },
+
     // Ván tự kết thúc (engine báo BATTLELOGENDEVENT): gom kết quả, mở ván kế, ván 3 thì báo server.
     roundEnd: function(bm, layer) {
         var m = bm && bm.darkArenaMatch;
@@ -156,6 +162,15 @@ var ShadowArenaLocal = {
         var i = Number(bm.darkRound) || 0;
         if (i < 2) {
             var next = i + 1;
+            // J303: sau ván 2, nếu đã quyết định (2-0/0-2) thì chốt LUÔN: mô phỏng ngầm ván 3 (đủ biên bản
+            // 3 ván cho server giữ nguyên luật) rồi báo — người chơi không phải xem/đánh ván 3.
+            if (i === 1 && this.decided(m)) {
+                this.simulateTail(m, layer);
+                m.finished = true;
+                this.report(m);
+                layer.addChild(this.resultView(bm, this.overall(m), null, 0), 2);
+                return;
+            }
             // Đánh dấu ván này đã xong: cảnh này bị thay bằng ván kế nên onExit KHÔNG được coi là "thoát
             // giữa trận" mà mô phỏng nốt (sẽ chạy trùng ván kế).
             bm.darkLeft = true;
@@ -167,6 +182,31 @@ var ShadowArenaLocal = {
         m.finished = true;
         this.report(m);
         layer.addChild(this.resultView(bm, overall, null, 0), 2);
+    },
+
+    // Mô phỏng nốt các ván còn lại BẰNG engine (không vẽ) rồi gom biên bản — dùng khi đã quyết định sớm
+    // (J303) hoặc khi thoát giữa trận (finishAll). Bỏ listener UI của engine trước khi chạy nốt để trận
+    // mô phỏng KHÔNG kích lại onBattleEnd/roundEnd (không dựng nhân vật trên cảnh đang đóng).
+    simulateTail: function(m, layer) {
+        var from = 0;
+        for (var r = 0; r < 3; r++) if (m.wins[r]) from = r + 1;
+        if (from >= 3) return;
+        try {
+            var ed = EventDispatcher.shared();
+            for (var k in BattleEvent) if (typeof BattleEvent[k] === "string") ed.removeListener(BattleEvent[k]);
+        } catch (e) { cc.log("dark arena mute battle listeners: " + e); }
+        for (var j = from; j < 3; j++) {
+            var bmj = m.bms[j];
+            if (!bmj) continue;
+            try {
+                BattleManager.shared().beginWithModle(bmj, true, m.seeds[j]);
+                BattleManager.shared().runOutBattle();
+                this.capture(bmj, layer);
+            } catch (e) {
+                cc.log("dark arena next round error: " + e);
+                if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+            }
+        }
     },
 
     // Gửi kết quả THẬT của cả trận. Server áp hạng/lịch sử + lưu biên bản từng ván để xem lại.
