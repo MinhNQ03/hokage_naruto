@@ -133,10 +133,10 @@ async function partA() {
   const st3 = mkPlayer(9003);
   clock = at(12, 0);
   CA.info(st3, "7v7");
-  clock = at(15, 0);
+  clock = at(16, 0);
   const r3 = CA.claimPoint(st3);
   check(r3.point === 1000 && Number(st3.attr.cs_dark_arena_point) === 1000,
-    "A3 trần 1000: 3 giờ x " + RATE1 + " ⇒ chỉ cộng " + r3.point + ", ví " + st3.attr.cs_dark_arena_point);
+    "A3 trần 1000: 4 giờ x " + RATE1 + " ⇒ chỉ cộng " + r3.point + ", ví " + st3.attr.cs_dark_arena_point);
   clock = at(20, 0);
   const r3b = CA.claimPoint(st3);
   check(!r3b || !!r3b.error || r3b.point === 0, "A3b ví đã chạm trần ⇒ nhận tiếp bị chặn (" +

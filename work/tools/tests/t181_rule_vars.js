@@ -46,7 +46,7 @@ function loadRuleText(lan) {
   check(Object.keys(base).every((k) => base[k] !== undefined && base[k] !== null && !(typeof base[k] === "number" && isNaN(base[k]))), "không key nào undefined/NaN");
   check(base.cs_boss_daily === 5 && base.cs_mail_hour === 20 && base.ninja_open_lv === 30 && base.mineral_plunder_pct === 50 && base.apples_per_key === 100,
     "giá trị mặc định = luật đang chạy (Boss 5 lượt, LSV 20:00, Tranh Bá cấp 30, cướp 50%, 100 Táo)");
-  check(/^Hạng 1: 500 /.test(base.cs7_point_table) && /Hạng 101~200: 50 /.test(base.cs7_point_table), "bảng điểm 7v7 lấy từ cs_arenateam_rank_box (500…50), không phải 300…20");
+  check(/^Hạng 1: 300 /.test(base.cs7_point_table) && /Hạng 101~200: 20 /.test(base.cs7_point_table), "bảng điểm 7v7 lấy từ bảng gốc CS_ShadowExplain_rule điều 13 (300…20)");
 
   // 2. đổi tunable/config ⇒ RuleVars đổi
   await setTune({ "arena.mail_hour": 18, "arena.daily_fights": 9, "mineral.dig_seconds": 7200 });
@@ -104,7 +104,7 @@ function loadRuleText(lan) {
   check(t.sb.LANSTR.CS_BossExplain_rule.indexOf("5 lần") > 0, "Boss LSV hiện 5 lần/ngày (không còn '1 lần')");
   check(t.sb.LANSTR.RuleView_01.indexOf("cấp 30") > 0 && t.sb.LANSTR.ExpeditionEmbattleView_tixing.indexOf("Cấp 30") === 0, "Tranh Bá cấp 30 ở cả 2 chỗ");
   check(t.sb.LANSTR.MineralExplain_6.indexOf("50%") > 0, "Khoáng sản cướp 50%");
-  check(t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("22:00") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("Hạng 1: 500") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("20:00") < 0, "LSV 7v7: 22:00 (cs7_mail_hour) + bảng 500…");
+  check(t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("22:00") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("Hạng 1: 300") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("20:00") < 0, "LSV 7v7: 22:00 (cs7_mail_hour) + bảng 300…");
   const before = t.sb.LANSTR.PkExplain_pkintro3;
   t.listeners.RuleVars("RuleVars", { data: Object.assign({}, base, { arena_mail_hour: 18 }) });
   check(t.sb.LANSTR.PkExplain_pkintro3 !== before && t.sb.LANSTR.PkExplain_pkintro3.indexOf("tối 18h") > 0, "vars đổi (mail_hour 18) ⇒ chữ Đấu trường đổi theo");

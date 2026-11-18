@@ -94,6 +94,8 @@ function expBox(level, rank) {
 const CB = require(path.join(SERVER, "cs_boss"));
 const mailRows = (pid) => sql("SELECT id, attachments, box_id FROM mail WHERE character_id = $1 AND message_type = 19 ORDER BY id", [pid], SCHEMA);
 const keyCount = async (s) => Object.values(D(await s.ask("BagInfo", [])).items || {}).filter((x) => Number(x.item_id) === 10410).reduce((a, x) => a + Number(x.amount), 0);
+const itemCount = async (s, id) => Object.values(D(await s.ask("BagInfo", [])).items || {}).filter((x) => Number(x.item_id) === id).reduce((a, x) => a + Number(x.amount), 0);
+const flIn = (att) => (att || []).filter((x) => Number(x.item_id) === 10120 && Number(x.type) === 1).reduce((a, x) => a + Number(x.amount), 0);
 const keyIn = (att) => (att || []).filter((x) => Number(x.item_id) === 10410 && Number(x.type) === 1).reduce((a, x) => a + Number(x.amount), 0);
 
 (async () => {
@@ -109,6 +111,13 @@ const keyIn = (att) => (att || []).filter((x) => Number(x.item_id) === 10410 && 
   check(keyIn(CB.mailAttachments(ovList, 500)) === 0, "override hạng 500: không chìa");
   check(keyIn(CB.mailAttachments(null, 1)) === 10 && CB.mailAttachments(null, 500).length === 0, "nhánh rương: chìa theo hạng, ngoài bảng rỗng");
 
+  // J311: nhánh mặc định = Hoa Hồng (số lượng theo rương cs_world_boss_rank_box) + Chìa sắt, KHÔNG rương
+  const FL = { 1: 89, 2: 55, 3: 34, 4: 21, 6: 13, 11: 8, 21: 5, 51: 3, 101: 2 };
+  const flOk = Object.entries(FL).every(([rk, n]) => { const bx = CB.rankBox(70, Number(rk)); return bx && CB.flowersOfBox(bx.box_id) === n && flIn(CB.mailAttachments(null, Number(rk), bx)) === n; });
+  check(flOk, "hoa hồng theo hạng 1/2/3/4/6/11/21/51/101 = 89,55,34,21,13,8,5,3,2");
+  check(keyIn(CB.mailAttachments(null, 1, CB.rankBox(70, 1))) === 10 && CB.mailAttachments(null, 1, CB.rankBox(70, 1)).length === 2, "hạng 1: đúng 2 dòng hoa + chìa (không KC/vàng)");
+  check(flIn(CB.mailAttachments(ovList, 1, CB.rankBox(70, 1))) === 0, "admin override: không chèn hoa mặc định");
+  check(/hạng 1: 89/.test(CB.flowerText()), "flowerText cho chữ luật " + CB.flowerText());
   await H.prepare();
   await H.startMock({ MOCK_CROSS_MIN: "900" });
   let A = await newPlayer("a");
@@ -122,10 +131,11 @@ const keyIn = (att) => (att || []).filter((x) => Number(x.item_id) === 10410 && 
   const aFirst = da !== db ? da > db : Number(A.playerId) < Number(B.playerId);
   const [P1, P2] = aFirst ? [A, B] : [B, A];
   const b0 = { 1: await keyCount(P1), 2: await keyCount(P2) };
+  const f0 = { 1: await itemCount(P1, 10120), 2: await itemCount(P2, 10120) };
   await tick(vnMailTick(1));
   const m1 = await mailRows(P1.playerId), m2 = await mailRows(P2.playerId);
-  check(m1.length === 1 && Number(m1[0].box_id) > 0 && keyIn(m1[0].attachments) === 10, "hạng 1: thư có rương " + (m1[0] || {}).box_id + " + 10 Chìa sắt");
-  check(m2.length === 1 && Number(m2[0].box_id) > 0 && keyIn(m2[0].attachments) === 8, "hạng 2: thư có rương + 8 Chìa sắt");
+  check(m1.length === 1 && Number(m1[0].box_id) === 0 && keyIn(m1[0].attachments) === 10 && flIn(m1[0].attachments) === 89, "hạng 1: thư KHÔNG rương, 89 Hoa Hồng + 10 Chìa sắt");
+  check(m2.length === 1 && Number(m2[0].box_id) === 0 && keyIn(m2[0].attachments) === 8 && flIn(m2[0].attachments) === 55, "hạng 2: thư KHÔNG rương, 55 Hoa Hồng + 8 Chìa sắt");
   // nhận thư thật: danh sách thư rồi ReadMessage; túi tăng ≥ đúng số chìa (rương 81951 không chứa chìa 10410 ⇒ bằng)
   for (const [P, want, k] of [[P1, 10, 1], [P2, 8, 2]]) {
     const rows = await mailRows(P.playerId);
@@ -134,6 +144,8 @@ const keyIn = (att) => (att || []).filter((x) => Number(x.item_id) === 10410 && 
     check(!errOf(r), "ReadMessage hạng " + k + " không lỗi " + JSON.stringify(errOf(r) || {}).slice(0, 100));
     const after = await keyCount(P);
     check(after - b0[k] === want, "nhận thư hạng " + k + ": túi Chìa sắt +" + (after - b0[k]) + " (kỳ vọng +" + want + ")");
+    const fl = await itemCount(P, 10120);
+    check(fl - f0[k] === (k === 1 ? 89 : 55), "nhận thư hạng " + k + ": túi Hoa Hồng +" + (fl - f0[k]));
   }
   A.close(); B.close();
   await H.stopMock();

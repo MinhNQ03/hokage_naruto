@@ -231,6 +231,9 @@ function defaults(mode) {
   const m = modeOf(mode);
   if (!m) return [];
   if (m.key === "lb_nap") return NAP_DEFAULTS.map((r) => rowOf(r));
+  if (m.key === "cross_7v7") {   // J311: bảng gốc điều 13 CS_ShadowExplain_rule, một nguồn với hourRate
+    return require("./cross_arena").HOUR_POINT_7V7.map((t) => ({ rank_start: t[0], rank_end: t[1], level: 0, point: t[2], items: [] }));
+  }
   if (m.kind === "point") {
     return cfgTable(m.table)
       .map((r) => ({ rank_start: n(r.rank_start), rank_end: n(r.rank_end), level: n(r.level), point: n(r.point), items: [] }))

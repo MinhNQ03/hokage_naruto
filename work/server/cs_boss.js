@@ -352,8 +352,28 @@ function ironKeys(rank) {
   return row ? row.amount : 0;
 }
 // Dòng đính kèm thư: quà admin (nếu có) + Chìa sắt theo hạng. type 1 = vật phẩm (ActiveItem).
-function mailAttachments(ov, rank) {
-  const base = Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : [];
+// J311: thư mặc định = Hoa Hồng (cùng số lượng dòng item 10120 trong rương cs_world_boss_rank_box) +
+// Chìa sắt; KHÔNG gửi rương (rương còn KC + vàng, người chơi chỉ muốn hoa + chìa).
+const FLOWER_ID = 10120;
+function flowersOfBox(boxId) {
+  const rows = S.boxDropRows ? S.boxDropRows(Number(boxId)) : [];
+  const f = rows.find((r) => Number(r.type) === 1 && Number(r.item_id) === FLOWER_ID);
+  return f ? Number(f.amount) || 0 : 0;
+}
+function flowerText() {
+  const rows = (S.CONFIG && S.CONFIG.cs_world_boss_rank_box) || [];
+  const lv = rows.length ? Number(rows[0].level) : 0;
+  return rows.filter((r) => Number(r.level) === lv && Number(r.box_id)).map((r) => {
+    const a = Number(r.rank_start), b = Number(r.rank_end);
+    return (a === b ? "hạng " + a : "hạng " + a + "-" + b) + ": " + flowersOfBox(r.box_id);
+  }).join(", ");
+}
+function mailAttachments(ov, rank, box) {
+  let base = Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : [];
+  if (!Array.isArray(ov) && box) {
+    const fl = flowersOfBox(box.box_id);
+    if (fl > 0) base = [{ type: 1, item_id: FLOWER_ID, amount: fl }];
+  }
   const k = ironKeys(rank);
   return k > 0 ? base.concat([{ type: 1, item_id: IRON_KEY_ID, amount: k }]) : base;
 }
@@ -389,13 +409,13 @@ async function dailyMail(state, whenSecArg) {
   if (!Array.isArray(ov) && !box) return null;
   const kind = "cs_boss_daily_" + prevDay;
   const mailId = await MAIL.sendSystem(Number(state.player.id), {
-    message_type: MAIL_TYPE, box_id: box ? Number(box.box_id) : 0,
-    attachments: mailAttachments(ov, hạng),
+    message_type: MAIL_TYPE, box_id: 0,
+    attachments: mailAttachments(ov, hạng, box),
     params: { rank: hạng, kind, level: Number(prev.level) },
     title: "", body: "", send_name: "Hệ thống", source: "cs_boss_rank",
   });
   if (mailId) await MAIL.refresh(state);
-  return { message_type: MAIL_TYPE, rank: hạng, level: Number(prev.level), box_id: box ? Number(box.box_id) : 0, kind, mail_id: mailId };
+  return { message_type: MAIL_TYPE, rank: hạng, level: Number(prev.level), box_id: 0, kind, mail_id: mailId };
 }
 
 // Lệnh chạm bảng: bảng CHƯA nạp xong thì trả lời SAU khi nạp (index.js hiểu `{__async, done}` như
@@ -408,7 +428,7 @@ function whenReady(fn) {
 }
 
 module.exports = {
-  IRON_KEY_ID, IRON_KEY_BY_RANK, ironKeys, mailAttachments, ironKeyText, TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
+  IRON_KEY_ID, IRON_KEY_BY_RANK, FLOWER_ID, ironKeys, mailAttachments, ironKeyText, flowerText, flowersOfBox, TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
   info: whenReady(info), rank: whenReady(rank), startFight, applyFight, dailyMail, ensureLoaded,
   // T191: gỡ dòng theo `pred` khỏi bảng đang nạp (fn = hàm lọc thuần của cross_clean) rồi lưu.
   purgeWith: (pred, fn) => { if (!boardLoaded()) return 0; const r = fn(board(), pred); if (r) save(); return r; },

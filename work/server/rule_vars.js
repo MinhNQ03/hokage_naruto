@@ -166,6 +166,9 @@ function build() {
     // LSV Boss (global_var CS_BOSS_MAX_FIGHT_COUNT qua cs_boss.maxFight)
     cs_boss_daily: CB.maxFight(),
     cs_boss_iron_keys: CB.ironKeyText(),
+    cs_boss_flowers: CB.flowerText(),
+    cs1_key_table: CA.bandText(CA.SILVER_KEY_1V1),
+    cs1_coin_table: CA.bandText(CA.COIN_1V1),
     // Tháp Thất Lạc (bảng tower, global_var TOWER_BOX_k_STONE)
     tower_layers: towerRows,
     tower_box1: num(gv.TOWER_BOX_1_STONE, 0),

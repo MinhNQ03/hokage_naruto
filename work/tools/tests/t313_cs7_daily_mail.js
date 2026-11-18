@@ -61,15 +61,15 @@ const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.para
   CA.snapshotAll(clock);
   for (const p of [9301, 9302, 9303]) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }
   const m1 = await mailsOf(sts[9301], 16), m2 = await mailsOf(sts[9302], 16), m3 = await mailsOf(sts[9303], 16);
-  check(m1.length === 1 && prm(m1[0]).bonus_point === 1000 && prm(m1[0]).rank === 1, "A1 hạng 1 ⇒ thư loại 16 bonus_point 1000");
+  check(m1.length === 1 && prm(m1[0]).bonus_point === 600 && prm(m1[0]).rank === 1, "A1 hạng 1 ⇒ thư loại 16 bonus_point 2000");
   check(m1[0] && !(Number(prm(m1[0]).box_id) > 0) && Number(m1[0].box_id) === 0, "A1b box_id = 0");
-  check(m2.length === 1 && prm(m2[0]).bonus_point === 100, "A2 hạng 150 ⇒ 100");
+  check(m2.length === 1 && prm(m2[0]).bonus_point === 40, "A2 hạng 150 ⇒ 40");
   check(m3.length === 0, "A3 hạng 250 không có thư");
   S.setState(sts[9301]); S.setPlayerId(9301);
   const r = EV.ReadMessage([m1[0].id]);
-  check(S.attr.cs_dark_arena_point === 1000 && S.attr.dark_arena_point === 0, "A4 nhận thư ⇒ cs_dark_arena_point +1000, dark_arena_point giữ nguyên (" + S.attr.cs_dark_arena_point + "/" + S.attr.dark_arena_point + ")");
+  check(S.attr.cs_dark_arena_point === 600 && S.attr.dark_arena_point === 0, "A4 nhận thư ⇒ cs_dark_arena_point +600, dark_arena_point giữ nguyên (" + S.attr.cs_dark_arena_point + "/" + S.attr.dark_arena_point + ")");
   const again = EV.ReadMessage([m1[0].id]);
-  check(S.attr.cs_dark_arena_point === 1000, "A5 nhận lần 2 không nhân đôi");
+  check(S.attr.cs_dark_arena_point === 600, "A5 nhận lần 2 không nhân đôi");
 
   // ---- offline: hạng lúc chụp, đổi sau đó
   seedBoard("7v7", [[1, 9304], [2, 9305]]);
@@ -79,7 +79,7 @@ const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.para
   CA.data().boards["7v7"][String(LV)].byRank = { 1: 9305, 2: 9304 };       // 9304 tụt xuống 2 sau khi chụp
   S.setState(off); S.setPlayerId(9304); await CA.due(off, clock + 600);
   const mo = await mailsOf(off, 16);
-  check(mo.length === 1 && prm(mo[0]).rank === 1 && prm(mo[0]).bonus_point === 1000, "B1 offline: dùng hạng lúc chụp (1) dù giờ là 2");
+  check(mo.length === 1 && prm(mo[0]).rank === 1 && prm(mo[0]).bonus_point === 600, "B1 offline: dùng hạng lúc chụp (1) dù giờ là 2");
 
   // ---- 2 ngày lỡ ⇒ 2 thư, chạy lại không trùng
   seedBoard("7v7", [[1, 9304]]);
@@ -97,7 +97,12 @@ const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.para
   await CA.due(ms, clock);
   check((await mailsOf(ms, 16)).length === 2, "C3 reset mốc rồi chạy lại: ON CONFLICT chặn trùng");
 
-  // ---- 1v1 vẫn là rương
+  // ---- J311 A: Duel Coin/giờ = bảng gốc
+  check(CA.hourRate("7v7", 1) === 300 && CA.hourRate("7v7", 150) === 20 && CA.hourRate("7v7", 10) === 80 && CA.hourRate("7v7", 201) === 0, "E1 hourRate 7v7: 300 / 20 / 80 / 0");
+  const tbl = RV.build().cs7_point_table;
+  check(/Hạng 1: 300/.test(tbl) && /Hạng 101~200: 20/.test(tbl) && /Hạng 11~20: 70/.test(tbl), "E2 chữ luật cs7_point_table lấy từ bảng mới");
+
+  // ---- 1v1 (J311: Chìa bạc + coin) — chi tiết ở t314
   seedBoard("1v1", [[1, 9301]]);
   const o = mkPlayer(9301);
   clock = at(0, 12); await CA.due(o, clock);
@@ -105,7 +110,34 @@ const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.para
   await sql("DELETE FROM mail WHERE character_id = 9301 AND message_type = 18", [], SCHEMA);
   await CA.due(o, clock);
   const m18 = await mailsOf(o, 18);
-  check(m18.length === 1 && Number(m18[0].box_id) > 0 && prm(m18[0]).bonus_point === undefined, "D1 1v1 vẫn thư rương (box " + (m18[0] && m18[0].box_id) + ")");
+  check(m18.length === 1 && Number(m18[0].box_id) === 0 && prm(m18[0]).bonus_point === 2000, "D1 1v1 thư không rương, bonus_point 2000");
+
+  // ---- J311 D: work/deploy/send_cs7_topmail.js
+  const TOP = require(path.join(SERVER, "../deploy/send_cs7_topmail"));
+  seedBoard("7v7", [[1, 9301], [2, 9302], [250, 9303]]);
+  await sql("DELETE FROM mail WHERE character_id = ANY($1::bigint[])", [[9301, 9302, 9303]], SCHEMA);
+  const tp = { 9301: mkPlayer(9301), 9302: mkPlayer(9302) };
+  clock = at(0, 12);
+  for (const p of [9301, 9302]) { S.setState(tp[p]); S.setPlayerId(p); await CA.due(tp[p], clock); }
+  clock = at(1, 22) + 60; CA.snapshotAll(clock);
+  const dayKey = Object.keys(CA.data().snap["7v7"]).sort().pop();
+  CA.data().snap["7v7"][dayKey] = { 9301: 2, 9302: 1 };                  // ảnh chụp KHÁC bảng hiện tại
+  const dry = await TOP.run({ day: dayKey });
+  check(dry.rows.length === 2 && dry.rows[0].pid === 9302 && dry.rows[0].rank === 1 && dry.rows[0].amount === 600 && dry.rows[1].amount === 500 && dry.applied === 0, "F1 dry-run: dùng hạng ảnh chụp (9302=1⇒600, 9301=2⇒500), không có NPC/hạng 250");
+  check((await mailsOf(tp[9301], 16)).length === 0, "F2 dry-run không ghi thư");
+  const ap = await TOP.run({ day: dayKey, apply: true });
+  const f1 = await mailsOf(tp[9301], 16), f2 = await mailsOf(tp[9302], 16);
+  check(ap.applied === 2 && f1.length === 1 && prm(f1[0]).bonus_point === 500 && prm(f1[0]).kind === "cross_7v7_" + dayKey && f2.length === 1 && prm(f2[0]).bonus_point === 600, "F3 apply: 2 thư đúng kind/số");
+  const ap2 = await TOP.run({ day: dayKey, apply: true });
+  check(ap2.applied === 0 && ap2.rows.every((x) => x.skip), "F4 chạy lại không trùng");
+  for (const p of [9301, 9302]) { S.setState(tp[p]); S.setPlayerId(p); await CA.due(tp[p], clock); }
+  check((await mailsOf(tp[9301], 16)).length === 1 && (await mailsOf(tp[9302], 16)).length === 1, "F5 thư thường tới sau không nhân đôi");
+  S.setState(tp[9302]); S.setPlayerId(9302);
+  EV.ReadMessage([f2[0].id]);
+  check(S.attr.cs_dark_arena_point === 600, "F6 nhận thư script ⇒ cs_dark_arena_point +600");
+  CA.data().snap = {};                                                    // không có ảnh chụp ⇒ hạng hiện tại
+  const cur = await TOP.run({ day: "2030-01-01" });
+  check(cur.rows.length === 2 && cur.rows[0].pid === 9301 && cur.rows[0].source === "hạng hiện tại", "F7 không ảnh chụp ⇒ hạng hiện tại");
 
   Date.now = REAL_NOW;
   console.log("\n" + passes + " PASS, " + fails + " FAIL");
