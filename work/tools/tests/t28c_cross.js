@@ -147,7 +147,7 @@ async function tick(whenSec) {
     const ia = await info(A.s, "CrossArenaInfo");
     const ra = Number((ia.rank || {}).rank) || 0;
     check(ra >= LADDER.START_MIN && ra <= LADDER.START_MAX, "1v1: hạng đầu tiên nằm trong [" + LADDER.START_MIN + "," + LADDER.START_MAX + "]", "rank=" + ra);
-    check(Number(ia.team_num) === 2, "1v1: team_num = 2 (CrossPkView.js:67)", "team_num=" + ia.team_num);
+    check(Number(ia.team_num) === 1, "1v1: team_num = 1 (J304b: 1 đội đánh/thủ, hàng 2 = CẤM)", "team_num=" + ia.team_num);
     check(Number(ia.fightCount) === 0 && Number(ia.lastFightTime) === 0, "1v1: tài khoản mới 0 trận, chưa có mốc chờ");
     check((ia.rank || {}).def_heros_1 === "", "1v1: tài khoản CHƯA đặt đội thủ ⇒ def_heros rỗng (client tự gửi CrossSetArenaLineup, không bịa đội hình)", String((ia.rank || {}).def_heros_1));
     // ---------- (1b) J117: TÀI KHOẢN MỚI (chưa đặt đội Liên server) — reply phải ĐỦ trường, không null ----------
@@ -185,7 +185,8 @@ async function tick(whenSec) {
     // Đặt đội thủ ĐÚNG như client (CrossPKSetView.js:362 / CrossShadowView.js:205).
     for (const acc of [A, B, C]) {
       const c2 = teamCols(2), c7 = teamCols(7);
-      check(!errOf(await acc.s.ask("CrossSetArenaLineup", [2, c2[0], c2[1], ""])), "1v1: CrossSetArenaLineup của " + acc.user + " lưu được");
+      // J304b: gói 1v1 = [2, đội, CẤM, ""] — cột 2 là danh sách cấm (cần ninja thức tỉnh), không phải đội 2.
+      check(!errOf(await acc.s.ask("CrossSetArenaLineup", [2, c2[0], "", ""])), "1v1: CrossSetArenaLineup của " + acc.user + " lưu được");
       check(!errOf(await acc.s.ask("CrossSetDarkArenaLineup", [2].concat(c7))), "7v7: CrossSetDarkArenaLineup của " + acc.user + " lưu được 7 đội");
     }
     const ia2 = await info(A.s, "CrossArenaInfo");

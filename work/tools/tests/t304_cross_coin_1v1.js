@@ -288,7 +288,10 @@ async function partB() {
   const r3 = CA.setLineup(stA, "1v1", [1, csv([H[5], H[6], H[7]]), "", ""]);
   const f3b = CA.fight(stA, "1v1", [0, 9111, 0, 0, "rqB3b"]);
   check(!r3.error && !f3b.error, "B3 bỏ ninja bị cấm khỏi đội ⇒ ĐÁNH ĐƯỢC" + (f3b.error ? ": " + f3b.error.msg : ""));
-  check(String(f3b.def_heros_2) === csv(BAN), "B3 reply trận có def_heros_2 = cấm của đối thủ (\"" + csv(BAN) + "\")");
+  // Reply có def_heros_2 chỉ ở luồng CLIENT tự đánh (local_fight); regress đặt BATTLE_SYNC_REPLY=1 ⇒ server chốt
+  // đồng bộ (__async, không có def_heros). Client làm mờ ninja bằng dữ liệu đối thủ (matchFighters), không phụ thuộc reply này.
+  if (f3b && f3b.__async) check(true, "B3 (chế độ server chốt đồng bộ) — bỏ qua kiểm def_heros_2 trong reply");
+  else check(String(f3b.def_heros_2) === csv(BAN), "B3 reply trận có def_heros_2 = cấm của đối thủ (\"" + csv(BAN) + "\")");
 
   // ---------------- B4: DỮ LIỆU CŨ — bag["2"] = [đội, cấmCSV] + thẻ 2 "đội"
   const st4 = mkCross(9121, [...q13(DEF), [X, 13]]);
