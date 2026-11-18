@@ -685,6 +685,24 @@ const DEFS = {
     src: "work/server/guild_boss.js teamFor + work/tools/sim/gboss_calib.js (J195)",
     warn: null,
   },
+  "guild_boss.spill_on": {
+    def: 1, min: 0, max: 1, step: 1, unit: "0/1",
+    desc: "Boss Guild (J306): 1 = sát thương dư của đòn kết liễu TRÀN sang bậc mới (ghi vào đóng góp bậc mới, bậc mới còn ≥ 1 máu nên một trận không hạ 2 bậc); 0 = phần dư bỏ.",
+    src: "work/server/shared_boss.js hit + J306",
+    warn: null,
+  },
+  "guild_boss.full_share": {
+    def: 0.01, min: 0.0001, max: 1, step: 0.0001, unit: "tỉ lệ máu bậc",
+    desc: "Boss Guild (J306): đóng góp (sát thương của người / máu tối đa bậc) từ mức này trở lên nhận quà thành viên ĐỦ; thấp hơn thì mỗi ô quà × (đóng góp / mức này), làm tròn xuống. Cũng là mức tối thiểu để nhận quà kết liễu.",
+    src: "work/server/guild_boss.js onKill + J306",
+    warn: null,
+  },
+  "guild_boss.min_gold_share": {
+    def: 0.1, min: 0, max: 1, step: 0.01, unit: "tỉ lệ",
+    desc: "Boss Guild (J306): người đã đánh mà đóng góp rất nhỏ vẫn nhận ít nhất bấy nhiêu phần VÀNG của quà thành viên.",
+    src: "work/server/guild_boss.js onKill + J306",
+    warn: null,
+  },
   "guild_boss.join_hours": {
     def: 24, min: 0, max: 720, step: 0.001, unit: "giờ",
     desc: "Boss Guild: phải ở trong bang ít nhất bấy nhiêu giờ mới nhận quà hạ boss (chống nhảy bang ăn quà); vẫn đánh được.",

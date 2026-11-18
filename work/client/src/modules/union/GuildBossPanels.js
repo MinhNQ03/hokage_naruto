@@ -191,20 +191,32 @@ var GuildBossRulesView = GuildBossPanel.extend({
     // mọi số lấy từ info.rules (server/guild_boss.js rules()) — không viết cứng số nào
     lines: function() {
         var R = this._info.rules || {}, U = GuildBossUtil;
-        return [
-            "LƯU Ý: người vào bang chưa đủ " + R.join_hours + " giờ vẫn đánh Boss được nhưng KHÔNG nhận quà hạ Boss (thư quà chỉ gửi cho thành viên đã ở bang đủ " + R.join_hours + " giờ lúc Boss bị hạ).",
-            "1. Bang đạt cấp " + R.open_guild_lv + " thì mở Boss Guild. Bang nào cũng có một Vĩ thú riêng, thanh máu chung cho cả bang cùng đánh.",
-            "2. Hàng ngày, người chơi có " + R.daily_fights + " lượt đánh, làm mới lúc 00:00. Một ninja chỉ đánh được 1 lần trong ngày, nên hãy dùng hết đội hình.",
-            "3. Đội tối đa 5 ninja, có thể thuê thêm tối đa " + R.max_hires + " lính của bang (Trại Lính) để đánh cùng. Thuê tốn vàng trả cho chủ lính, một lính chỉ thuê 1 lần/ngày.",
-            "4. Phá giáp: cứ thêm một thành viên khác nhau đã đánh trong ngày thì cả bang gây thêm +" + U.pct(R.armor_step) + " sát thương, cộng dồn tối đa +" + U.pct(R.armor_cap) + ".",
-            "5. Hiệu triệu: Bang chủ hoặc Phó bang bấm 1 lần/ngày, trong " + R.rally_min + " phút cả bang gây thêm +" + U.pct(R.rally_bonus) + " sát thương.",
-            "6. Sát thương = sát thương gốc x hệ số (1 + phá giáp + hiệu triệu). Trận vượt quá máu còn lại thì chỉ tính phần máu còn lại.",
-            "7. Mỗi bậc là một Vĩ thú có máu và sức chịu đòn riêng; bậc càng cao càng khó hạ (máu hiện ở thanh máu màn chính). Từ bậc 6 Vĩ thú quay lại với hậu tố +1, +2… mạnh hơn. Hạ Boss thì bậc kế xuất hiện ngay.",
-            "8. Đầu tuần (thứ Hai 00:00) Boss lùi " + R.retreat_tiers + " bậc so với bậc cao nhất tuần trước.",
-            "9. Quà của một trận: " + U.dot(R.fight_gold) + " vàng (tối đa " + U.dot(R.fight_gold_day_cap) + " vàng/ngày) và điểm cống hiến: " + R.point_base + " điểm, cứ " + U.dot(R.dmg_per_point) + " sát thương gây ra được cộng thêm 1 điểm, tối đa " + R.point_fight_cap + " điểm/trận và " + R.point_day_cap + " điểm/ngày.",
-            "10. Quà hạ Boss gửi qua thư cho người đã đánh, người kết liễu và top sát thương có quà riêng.",
-            "11. Cuối tuần guild có đánh Boss nhận thư quà theo hạng guild trên bảng xếp hạng toàn server."
+        var pc = function(x) { return (Math.round(Number(x) * 10000) / 100 + "").replace(".", ",") + "%"; };
+        var spill = Number(R.spill_on) !== 0;
+        var L = [
+            "THỂ LỆ BOSS GUILD (đọc kỹ để biết cách nhận quà)",
+            "1. Mở Boss: bang đạt cấp " + R.open_guild_lv + 
+                " thì mở. Bang nào cũng có một Vĩ thú riêng, thanh máu CHUNG cho cả bang cùng đánh.",
+            "2. Lượt đánh: mỗi người có " + R.daily_fights + " lượt/ngày, làm mới lúc " + "00:00" +
+                ". Một ninja chỉ đánh 1 lần/ngày. Đội tối đa 5 ninja, thuê thêm tối đa " + R.max_hires + " lính của bang (Trại Lính), một lính chỉ thuê 1 lần/ngày.",
+            "3. Bậc Boss: bậc càng cao máu, giáp và sát thương của Vĩ thú càng mạnh. Máu bậc 1 là " + U.dot(R.hp_t1) + ", bậc 5 là " +
+                U.dot(R.hp_t5) + ", bậc 10 là " + U.dot(R.hp_t10) + ". Hạ Boss thì bậc kế xuất hiện ngay; đầu tuần (thứ Hai 00:00) Boss lùi " + R.retreat_tiers + " bậc.",
+            "4. Phá giáp: thêm một thành viên khác nhau đã đánh trong ngày, cả bang gây thêm +" + U.pct(R.armor_step) + " sát thương, cộng dồn tối đa +" + U.pct(R.armor_cap) + ".",
+            "5. Hiệu triệu: Bang chủ/Phó bang bấm 1 lần/ngày, trong " + R.rally_min + " phút cả bang gây thêm +" + U.pct(R.rally_bonus) + " sát thương.",
+            "6. Sát thương = sát thương gốc x (1 + phá giáp + hiệu triệu)." + (spill
+                ? " Đòn kết liễu còn dư thì sát thương dư TRÀN sang bậc kế và tính là đóng góp của bạn ở bậc đó (một trận không hạ được 2 bậc)."
+                : " Đòn kết liễu chỉ tính phần máu còn lại."),
+            "7. Quà mỗi trận: " + U.dot(R.fight_gold) + " vàng (tối đa " + U.dot(R.fight_gold_day_cap) + " vàng/ngày) và điểm cống hiến: " + R.point_base +
+                " điểm, cứ " + U.dot(R.dmg_per_point) + " sát thương được thêm 1 điểm, tối đa " + R.point_fight_cap + " điểm/trận và " + R.point_day_cap + " điểm/ngày.",
+            "8. Quà hạ Boss theo ĐÓNG GÓP: đóng góp = sát thương của bạn ở bậc đó chia máu tối đa của bậc. Đóng góp từ " + pc(R.full_share) +
+                " trở lên nhận ĐỦ quà thành viên; thấp hơn thì quà giảm theo tỉ lệ (ví dụ " + pc(Number(R.full_share) / 2) + " nhận một nửa), vàng luôn được tối thiểu " +
+                pc(R.min_gold_share) + ".",
+            "9. Top 1, 2, 3 sát thương của bậc nhận thêm quà riêng, lớn hơn quà thành viên (xem chi tiết ở mục Quà hạ Boss).",
+            "10. Người kết liễu nhận " + U.dot(R.killer_gold) + " vàng x bậc và được bang thông báo trên chat. Cần đóng góp từ " + pc(R.full_share) + " mới nhận quà kết liễu.",
+            "11. Điều kiện nhận quà hạ Boss: ở trong bang ít nhất " + R.join_hours + " giờ lúc Boss bị hạ (vẫn đánh được nhưng chưa có quà). Quà gửi qua thư ngay khi hạ Boss; người không online nhận ở lần đăng nhập sau.",
+            "12. Cuối tuần, bang có đánh Boss nhận thư quà theo hạng bang trên bảng xếp hạng toàn server."
         ];
+        return L;
     },
 
     initLayer: function() {

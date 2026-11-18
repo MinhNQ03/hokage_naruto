@@ -223,7 +223,7 @@ async function newPlayer(tag) {
   check(!errOf(pa) && !errOf(pb) && da.damage > 0 && db.damage > 0, "A, B đánh song song cùng lúc không lỗi");
   // Trận hạ bậc 1 có tier=1 (damage bị cắt đúng máu còn lại); trận kia đánh sang bậc 2 (tier=2, không cắt).
   const killers = [da, db].filter((x) => x.killed);
-  const t1dmg = [da, db].filter((x) => x.tier === 1).reduce((s, x) => s + x.damage, 0);
+  const t1dmg = [da, db].filter((x) => x.tier === 1).reduce((s, x) => s + (x.tier_damage === undefined ? x.damage : x.tier_damage), 0);   // J306: damage gồm cả phần tràn sang bậc 2 ⇒ so với phần ở bậc 1
   check(killers.length === 1 && killers[0].tier === 1 && t1dmg === HP1, "song song: đúng 1 người kết liễu, tổng damage bậc 1 = máu bậc (" + t1dmg + " / " + HP1 + ") — không tràn, không trừ đôi");
   const i1r = await rpc(C, "GuildBossInfo");
   if (errOf(i1r)) console.log("i1 err", JSON.stringify(errOf(i1r)));
@@ -231,7 +231,7 @@ async function newPlayer(tag) {
   const killerP = da.killed ? A : B;
   const otherP = da.killed ? B : A;
   const otherD = da.killed ? db : da;
-  check(i1.tier === 2 && i1.hp === i1.hp_max - otherD.damage && i1.killer_tier === 1 && i1.killer_id === killerP.characterId, "hạ bậc 1 ⇒ bậc 2 đầy NGAY, người kia đánh tiếp vào bậc 2 (máu = đầy − " + otherD.damage + "), Info có đúng người kết liễu (id " + i1.killer_id + ")");
+  check(i1.tier === 2 && i1.hp === i1.hp_max - otherD.damage - (killers[0].spill_dmg || 0) && i1.killer_tier === 1 && i1.killer_id === killerP.characterId, "hạ bậc 1 ⇒ bậc 2 đầy NGAY, người kia đánh tiếp vào bậc 2 (máu = đầy − " + otherD.damage + " − tràn " + (killers[0].spill_dmg || 0) + "), Info có đúng người kết liễu (id " + i1.killer_id + ")");
   await sleep(1000);
   const mk = await kills(killerP.characterId), mo = await kills(otherP.characterId);
   const row1 = GBR.defaults().tiers[0];
@@ -315,8 +315,8 @@ async function newPlayer(tag) {
     check(RG.def === dBase && Math.abs(RG.def_step - dStep) < 1e-9
       && [1, 5, 10].every((k) => row(k).def === defOf(k)),
       "bảng ĐO THẬT dùng ĐÚNG boss_def " + dBase + " + step " + dStep + " (def bậc 1/5/10 = " + [1, 5, 10].map(defOf).join("/") + ")");
-    check(RG.n >= 6 && RG.tiers.length === 10 && RG.tiers.every((t) => t.hp === hpOf(t.tier)),
-      "máu từng bậc = số ĐO THẬT trên " + RG.n + " người chơi thật (" + hpK.join(" / ") + ")");
+    check(RG.n >= 6 && RG.tiers.length === 10 && RG.tiers.every((t) => t.hp === SBJ.hpMaxOf(t.tier, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED, adj: [1, 1, 1.05, 1.05, 0.29, 0.88, 0.86, 0.31, 1.13, 0.57] })),
+      "máu từng bậc trong bảng ĐO THẬT (J202b, TRƯỚC J305) = công thức J202b × hệ số cũ, " + RG.n + " người chơi thật (J305 đã bỏ hệ số cũ nên không so với hpK: " + hpK.join(" / ") + ")");
     check(row(1).days_normal >= 1 && row(1).days_normal <= 2,
       "guild thường (5 giữa + 1 top) hạ bậc 1 trong 1–2 ngày (" + row(1).days_normal + " ngày)");
     check(row(2).days_normal >= 2 && row(2).days_normal <= 3,
