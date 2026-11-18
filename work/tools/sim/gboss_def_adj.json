@@ -1,0 +1,294 @@
+{
+ "at": "2026-11-18",
+ "seeds": 1,
+ "n": 10,
+ "target": [
+  0.7,
+  1,
+  1.9,
+  3.3,
+  5,
+  7,
+  9.5,
+  12.5,
+  16,
+  20
+ ],
+ "dev_max_pct": 15,
+ "t_grow_min": 1.15,
+ "atk_min_step": 1.02,
+ "players": [
+  {
+   "label": "P1",
+   "level": 60,
+   "power": 374115
+  },
+  {
+   "label": "P2",
+   "level": 55,
+   "power": 305939
+  },
+  {
+   "label": "P3",
+   "level": 54,
+   "power": 163055
+  },
+  {
+   "label": "P4",
+   "level": 56,
+   "power": 146155
+  },
+  {
+   "label": "P5",
+   "level": 55,
+   "power": 150594
+  },
+  {
+   "label": "P7",
+   "level": 52,
+   "power": 47935
+  },
+  {
+   "label": "P8",
+   "level": 47,
+   "power": 35087
+  },
+  {
+   "label": "P9",
+   "level": 41,
+   "power": 21454
+  },
+  {
+   "label": "P11",
+   "level": 53,
+   "power": 16832
+  },
+  {
+   "label": "P12",
+   "level": 46,
+   "power": 13319
+  }
+ ],
+ "groups": {
+  "top": [
+   "P1",
+   "P2",
+   "P3",
+   "P4",
+   "P5"
+  ],
+  "mid": [
+   "P7",
+   "P8",
+   "P9",
+   "P11",
+   "P12"
+  ]
+ },
+ "armor": {
+  "normal": 0.12,
+  "top": 0.2
+ },
+ "daily_fights": 3,
+ "def": 1100,
+ "def_step": 0.35,
+ "def_tier_adj": [
+  1.6,
+  1.6,
+  1.25,
+  1.6,
+  1.25,
+  1.25,
+  1,
+  0.8,
+  1,
+  0.8
+ ],
+ "atk_tier_adj": [
+  1.1,
+  1.1,
+  1.45,
+  1.25,
+  0.8,
+  0.8,
+  0.85,
+  0.85,
+  0.9,
+  0.95
+ ],
+ "hp_tier_adj": [
+  1.1787,
+  1.1069,
+  1.3079,
+  1.3577,
+  1.5481,
+  1.5514,
+  1.8992,
+  2.4256,
+  2.4365,
+  2.9971
+ ],
+ "worst_pct": 0,
+ "tiers": [
+  {
+   "tier": 1,
+   "m": 1.6,
+   "a": 1.1,
+   "h": 1.1787,
+   "def": 1760,
+   "atk": 891,
+   "hp": 8015160,
+   "hp_base": 6800000,
+   "target": 0.7,
+   "dmg_top": 498425,
+   "dmg_mid": 137719,
+   "days_top": 0.7,
+   "days_normal": 1.52,
+   "dev_pct": 0
+  },
+  {
+   "tier": 2,
+   "m": 1.6,
+   "a": 1.1,
+   "h": 1.1069,
+   "def": 2376,
+   "atk": 3575,
+   "hp": 8655957,
+   "hp_base": 7819999,
+   "target": 1,
+   "dmg_top": 401648,
+   "dmg_mid": 79254,
+   "days_top": 1,
+   "days_normal": 2.22,
+   "dev_pct": 0
+  },
+  {
+   "tier": 3,
+   "m": 1.25,
+   "a": 1.45,
+   "h": 1.3079,
+   "def": 2506,
+   "atk": 4807,
+   "hp": 11761944,
+   "hp_base": 8992999,
+   "target": 1.9,
+   "dmg_top": 289306,
+   "dmg_mid": 54609,
+   "days_top": 1.9,
+   "days_normal": 3.87,
+   "dev_pct": 0
+  },
+  {
+   "tier": 4,
+   "m": 1.6,
+   "a": 1.25,
+   "h": 1.3577,
+   "def": 4330,
+   "atk": 13406,
+   "hp": 14041265,
+   "hp_base": 10341949,
+   "target": 3.3,
+   "dmg_top": 235184,
+   "dmg_mid": 1193,
+   "days_top": 3.3,
+   "days_normal": 8.64,
+   "dev_pct": 0
+  },
+  {
+   "tier": 5,
+   "m": 1.25,
+   "a": 0.8,
+   "h": 1.5481,
+   "def": 4567,
+   "atk": 14580,
+   "hp": 18411928,
+   "hp_base": 11893242,
+   "target": 5,
+   "dmg_top": 204498,
+   "dmg_mid": 74,
+   "days_top": 5,
+   "days_normal": 11.35,
+   "dev_pct": 0
+  },
+  {
+   "tier": 6,
+   "m": 1.25,
+   "a": 0.8,
+   "h": 1.5514,
+   "def": 6166,
+   "atk": 14872,
+   "hp": 19373735,
+   "hp_base": 12487904,
+   "target": 7,
+   "dmg_top": 153465,
+   "dmg_mid": 290,
+   "days_top": 7,
+   "days_normal": 19.41,
+   "dev_pct": 0
+  },
+  {
+   "tier": 7,
+   "m": 1,
+   "a": 0.85,
+   "h": 1.8992,
+   "def": 6659,
+   "atk": 16117,
+   "hp": 24902879,
+   "hp_base": 13112299,
+   "target": 9.5,
+   "dmg_top": 145593,
+   "dmg_mid": 41,
+   "days_top": 9.5,
+   "days_normal": 29.1,
+   "dev_pct": 0
+  },
+  {
+   "tier": 8,
+   "m": 0.8,
+   "a": 0.85,
+   "h": 2.4256,
+   "def": 7191,
+   "atk": 17404,
+   "hp": 33395454,
+   "hp_base": 13767914,
+   "target": 12.5,
+   "dmg_top": 148337,
+   "dmg_mid": 90,
+   "days_top": 12.5,
+   "days_normal": 40.06,
+   "dev_pct": 0
+  },
+  {
+   "tier": 9,
+   "m": 1,
+   "a": 0.9,
+   "h": 2.4365,
+   "def": 12136,
+   "atk": 18796,
+   "hp": 35222800,
+   "hp_base": 14456310,
+   "target": 16,
+   "dmg_top": 122291,
+   "dmg_mid": 12,
+   "days_top": 16,
+   "days_normal": 42.01,
+   "dev_pct": 0
+  },
+  {
+   "tier": 10,
+   "m": 0.8,
+   "a": 0.95,
+   "h": 2.9971,
+   "def": 13106,
+   "atk": 20237,
+   "hp": 45493358,
+   "hp_base": 15179126,
+   "target": 20,
+   "dmg_top": 125623,
+   "dmg_mid": 746,
+   "days_top": 20,
+   "days_normal": 52.45,
+   "dev_pct": 0
+  }
+ ]
+}

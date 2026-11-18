@@ -29,7 +29,8 @@ const errText = (r) => JSON.stringify(errOf(r) || "").toLowerCase();
 const rpc = (p, name, params) => H.rpc(name, params || [], p.ws);
 let ADMIN_ID = 1;
 const actx = (id, params, body) => ({ params, body, admin: { id: ADMIN_ID }, ip: "127.0.0.1" });
-const HPB = Number(require("../../server/tunables").DEFS["guild_boss.hp_base"].def);   // máu bậc 1 mặc định (J202: đo bằng real_gboss.js)
+const ADJ0 = Number(require("../../server/guild_boss").HP_TIER_ADJ[0]);   // J305: hệ số máu bậc 1
+const HPB = Math.floor(Number(require("../../server/tunables").DEFS["guild_boss.hp_base"].def) * ADJ0);   // máu bậc 1 mặc định (J202: đo bằng real_gboss.js)
 const STAMP = Date.now().toString(36).slice(-5);
 
 async function waitPending(id) {
@@ -122,11 +123,12 @@ async function newPlayer(tag) {
   {
     const GB = require("../../server/guild_boss"), SIMP = require("../../server/battle/pool"), SS = require("../../server/state");
     const base = [16101, 16201, 16301, 16401, 16501], nm = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo"];
+    const TB = GB.TIER_BEAST;   // J305: bảng Vĩ thú theo bậc
     const atk = require("../../server/hero_snapshot").snapshotTeam([SS.npcHeroQ(10010, 100, 11)], [], null);
     let okT = true, okS = true, why = "";
     for (let t = 1; t <= 10; t++) {
-      const team = GB.teamFor(t), id = base[(t - 1) % 5];
-      const nmOk = GB.nameOf(t) === nm[(t - 1) % 5] + (t > 5 ? " +" + Math.floor((t - 1) / 5) : "");
+      const team = GB.teamFor(t), id = TB[t - 1], bi = base.indexOf(id), run = TB.slice(0, t - 1).filter((x) => x === id).length;
+      const nmOk = GB.nameOf(t) === nm[bi] + (run ? " +" + run : "");
       if (!(team.length === 1 && Number(team[0].hero_id || team[0].id) === id && nmOk)) { okT = false; why += " t" + t; }
       try { const rr = await SIMP.simulate({ atk, def: team, seed: 7 }, {}); if (!rr || !rr.fightData) { okS = false; why += " sim" + t; } } catch (e) { okS = false; why += " sim" + t + ":" + e.message; }
     }
@@ -190,8 +192,9 @@ async function newPlayer(tag) {
   // D = sát thương 1 trận của ninja mạnh nhất (fa.damage). Bậc 1 = D/8 (1 trận là hạ); bậc 2 = 10 × D/8 = 1,25 D
   // ⇒ lớn hơn sát thương người thứ hai trong đợt song song (đo được ~0,5 D) nên KHÔNG bị hạ trong đợt đó,
   // nhưng vẫn hạ được ngay sau (mục 6 dưới). Tỉ lệ nên không phụ thuộc def boss đang để bao nhiêu.
-  const HP1 = Math.max(10, Math.floor((fa.damage || 60) / 8));
-  await setTune("hp_base", HP1);
+  const HP1b = Math.max(10, Math.floor((fa.damage || 60) / 8));
+  const HP1 = Math.floor(HP1b * ADJ0);
+  await setTune("hp_base", HP1b);
   await setTune("hp_mul", 10);
   const t1 = Math.floor(Date.now() / 1000) + 8 * 86400;
   await tick(t1);
@@ -299,14 +302,14 @@ async function newPlayer(tag) {
     const TU = require("../../server/tunables"), RG = require("../sim/real_gboss.json");
     const DEF = (k) => Number(TU.DEFS["guild_boss." + k].def);
     const dBase = DEF("boss_def"), dStep = DEF("boss_def_step");
-    const hpOf = (k) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED, adj: GBJ.HP_TIER_ADJ });
+    const hpOf = (k) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED });   // bảng J202 (real_gboss.json) đo TRƯỚC hệ số máu J305 ⇒ không adj
     const defOf = (k) => Math.round(dBase * Math.pow(1 + dStep, k - 1));
     const row = (k) => RG.tiers.filter((t) => t.tier === k)[0] || {};
     const hpK = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(hpOf);
-    // J202b: hệ số máu riêng bậc (adj) áp đúng cho boss guild; boss không truyền adj giữ công thức cũ.
-    const rawK = (k, adj) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED, adj });
-    check(rawK(5, GBJ.HP_TIER_ADJ) === Math.round(rawK(5) * GBJ.HP_TIER_ADJ[4]) && rawK(5) !== rawK(5, GBJ.HP_TIER_ADJ) && rawK(5, GBJ.HP_TIER_ADJ) === hpOf(5),
-      "J202b: máu bậc 5 = công thức × HP_TIER_ADJ[4] (" + GBJ.HP_TIER_ADJ[4] + ") và boss không adj không đổi");
+    // J305: BỎ hệ số máu riêng bậc (J202b bóp máu bậc 5/8 ⇒ thanh máu tụt) ⇒ máu = hp_base × hp_mul^(k-1),
+    // tăng NGẶT bậc 1→10; phần bù độ khó chuyển sang defAt (t305 kiểm đầy đủ 1..30 + ngày hạ bậc).
+    check(hpK.every((h, i) => i === 0 || h > hpK[i - 1]),
+      "J305: máu boss tăng NGẶT theo bậc 1→10 (" + hpK.join(" / ") + ")");
     check(SBJ.hpMaxOf(7, { base: 1000, mul: 2, mulAfter: 1, capTier: 9 }) === 64000 && SBJ.hpMaxOf(7, { base: 1000, mul: 2, mulAfter: 1, capTier: 9, adj: [] }) === 64000,
       "J202b: boss không truyền adj (hoặc adj rỗng) ⇒ công thức cũ không đổi");
     check(RG.def === dBase && Math.abs(RG.def_step - dStep) < 1e-9
@@ -324,7 +327,7 @@ async function newPlayer(tag) {
       "bậc 6+ (Lục Đạo/Thức Tỉnh) guild top ≥ 1 tuần/bậc (" + [6, 7, 8, 9, 10].map((k) => k + ":" + row(k).days_top).join(" ") + ")");
     check(row(1).dmg_max > 0 && row(1).dmg_max < 0.25 * row(1).hp,
       "KHÔNG bậc nào 1 trận hạ được: trận mạnh nhất " + row(1).dmg_max + " < 25% máu bậc 1 (" + Math.round(0.25 * row(1).hp) + ")");
-    // J202b: máu KHÔNG còn tăng đơn điệu (HP_TIER_ADJ cố ý hạ máu Kokuo bậc 5, Isobu+1 bậc 8) ⇒ kiểm NGÀY guild top tăng dần (±15%).
+    // J305: máu đã tăng đơn điệu; ngày guild top vẫn phải tăng dần (đo thật, ±15%).
     const dTopK = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => (row(k).days_top || 0));
     check(hpK.every((h) => h > 0) && RG.tiers.every((t) => Number.isFinite(t.days_top) && t.days_top > 0 && Number.isFinite(t.days_normal))
       && dTopK.every((d, i) => i === 0 || d >= 0.85 * dTopK[i - 1]),
