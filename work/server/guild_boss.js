@@ -41,16 +41,20 @@ const KILL_LOG_KEEP = 20;      // J195: giữ 20 mốc hạ bậc gần nhất (
 // Thông số (tunables guild_boss.*)
 const T = (k) => TUNE.get("guild_boss." + k);
 // J305: máu KHÔNG còn hệ số riêng từng bậc ⇒ máu bậc k = hp_base × hp_mul^(k-1) (từ bậc 6 × hp_mul_after9),
-// TĂNG NGẶT theo bậc 1..30. J202b bù độ khó bằng cách BÓP MÁU bậc 5/8 (Kokuo, Isobu+1) nên thanh máu tụt
-// (10,9tr → 3,4tr) dù số ngày hạ bậc đúng. Nay phần bù chuyển sang PHÒNG THỦ riêng từng bậc: def boss =
-// boss_def × (1+boss_def_step)^(bậc-1) × DEF_TIER_ADJ[bậc] nên boss vẫn dai ĐÚNG số ngày J202b, còn sát
-// thương người chơi THẤY trong trận CHÍNH LÀ sát thương trừ vào thanh máu (engine đánh giá đúng def đó,
-// không có hệ số ẩn nào nằm giữa số hiện ra và thanh máu). Mảng đo bằng tools/sim/gboss_def_adj.js trên đội
-// hình THẬT (realcopy ẩn danh): mỗi bậc chọn hệ số def sao cho ngày hạ bậc của guild top và guild thường
-// lệch ≤10% so với bảng J202b (tools/sim/real_gboss_j202b.json) — xem tools/tests/t305_gboss_hp.js.
-// Vật lý/phép vẫn NGANG NHAU vì def và mp_def cùng nhân một hệ số.
+// TĂNG NGẶT theo bậc 1..30 (bậc 4 10,34tr → bậc 5 11,89tr). J202b bù độ khó bằng cách BÓP MÁU bậc 5/8
+// (Kokuo, Isobu) và bậc 10 nên thanh máu TỤT dù số ngày hạ bậc đúng — đó là lỗi người chơi thấy.
+// Nay phần bù chuyển sang PHÒNG THỦ riêng từng bậc: def boss = boss_def × (1+boss_def_step)^(bậc-1) ×
+// DEF_TIER_ADJ[bậc], nên sát thương người chơi THẤY trong trận CHÍNH LÀ sát thương trừ vào thanh máu
+// (engine đánh giá đúng def đó, không có hệ số ẩn giữa số hiện ra và thanh máu).
+// Mảng dưới đo bằng work/tools/sim/gboss_def_adj.js trên đội hình THẬT (realcopy ẩn danh, cùng seed với
+// "trước"): giữ nguyên def gốc ở bậc 1..4 (ngày hạ bậc lệch ≤6%), hạ def ở bậc 5/6/7/8/9/10 (0,85 / 0,85 /
+// 0,85 / 0,7 / 0,85 / 0,7). Ba bậc 5, 8, 10 KHÔNG THỂ giữ số ngày cũ: máu J202b bị bóp còn 0,29 / 0,31 /
+// 0,57 lần nên nay máu phải cao gấp 3,45 / 3,23 / 1,76 lần, trong khi sát thương mỗi trận chỉ tăng được tối
+// đa ~2,5 lần (đã chạm trần sát thương cố định của kỹ năng) ⇒ bậc đó dai hơn trước, KHÔNG bậc nào dễ đi.
+// Bậc 9 lệch 12,2% vì máu J202b bậc 9 vốn phình 1,13 lần. Vật lý/phép vẫn NGANG NHAU: def và mp_def cùng
+// một hệ số. Bậc >10 dùng hệ số của bậc 10 (def vẫn tăng ngặt nhờ boss_def_step).
 // (gboss_calib.js — đội GIẢ của J195 — không áp mảng này; số cân bằng lấy từ real_gboss.js.)
-const DEF_TIER_ADJ = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+const DEF_TIER_ADJ = [1, 1, 1, 1, 0.85, 0.85, 0.85, 0.7, 0.85, 0.7];
 const hpParams = () => ({ base: T("hp_base"), mul: T("hp_mul"), mulAfter: T("hp_mul_after9"), capTier: TIERS_NAMED });
 // Phòng thủ boss bậc `tier` (gán cho CẢ def và mp_def của đơn vị boss): boss_def × (1+step)^(bậc-1) × DEF_TIER_ADJ.
 function defAt(tier) {

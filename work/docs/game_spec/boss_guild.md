@@ -12,8 +12,9 @@ Chữ thể lệ trong màn ĐỌC từ RuleVars (T181) ⇒ admin đổi số l�
   Đội boss = đúng Vĩ thú của bậc (1 đơn vị, chapter_npc 5505x..5509x, hero_level 35/60/85/140/240, bậc 6+ = 270 trần engine).
 - Máu bậc k: `hp_base × hp_mul^(k-1)` với bậc ≤ 5, từ bậc 6 nhân thêm `hp_mul_after9` mỗi bậc
   (mặc định J202: hp_base **6.800.000**, hp_mul **1,15**, hp_mul_after9 **1,05**).
-- Phòng thủ boss (J195, J202 đo lại thấy vẫn đúng nên GIỮ): `boss_def × (1 + boss_def_step)^(k-1)`, mặc định boss_def **1100**, step **0,35**
-  ⇒ bậc 1 def 1100 … bậc 10 def 16383. Def VẬT LÝ = def PHÉP (hai hệ mạnh ngang nhau); def này THAY def gốc
+- Phòng thủ boss (J195): `boss_def × (1 + boss_def_step)^(k-1)`; J305 nhân thêm hệ số từng bậc `DEF_TIER_ADJ`
+  (mảng cứng trong `guild_boss.js`, bậc >10 dùng hệ số bậc 10) — xem mục J305 cuối §1. Mặc định boss_def **1100**,
+  step **0,35**. Def VẬT LÝ = def PHÉP (hai hệ mạnh ngang nhau, cùng một hệ số); def này THAY def gốc
   của Vĩ thú (~1e5, làm 1 hệ gần như vô sát thương).
 
 ### Bảng cân bằng J202 — ĐO TRÊN ĐỘI HÌNH NGƯỜI CHƠI THẬT (14/11, n = 10 người thật, ẩn danh P1..P10)
@@ -37,7 +38,42 @@ Số đo thô đầy đủ + máy đọc được: `work/tools/sim/real_gboss.js
 | 8 | Isobu +1 | 13.767.914 | 8989 | 17.762 | 1.453 | 78,8 | 39,8 |
 | 9 | Son Goku +1 | 14.456.310 | 12136 | 56.262 | 797 | 66,1 | 14,1 |
 | 10 | Kokuo +1 | 15.179.126 | 16383 | 24.151 | 104 | 3.548,8 | 34,8 |
-J202b: hệ số máu từng bậc HP_TIER_ADJ (guild_boss.js) — ngày guild top sau chỉnh: 0,7 / 1,0 / 1,9 / 3,3 / 5,0 / 7,1 / 9,4 / 12,3 / 15,9 / 19,8 (bậc 1..10, sim real_gboss 3 seed, tăng đều).
+J202b (bảng trên là số ĐO 14/11): hệ số máu từng bậc `HP_TIER_ADJ` (đã XOÁ ở J305) — ngày guild top sau chỉnh:
+0,7 / 1,0 / 1,9 / 3,3 / 5,0 / 7,1 / 9,4 / 12,3 / 15,9 / 19,8 (bậc 1..10, sim real_gboss 3 seed).
+Bảng 14/11 KHÔNG tái lập được trên roster hiện tại (người chơi đã lên cấp), nên từ J305 "trước" = code J202b cũ
+chạy lại trên ĐÚNG roster + seed đang dùng; bảng 14/11 giữ làm mốc lịch sử.
+
+### J305 (18/11) — máu/def/atk TĂNG NGẶT theo bậc, độ khó dồn sang phòng thủ
+Người chơi báo "bậc 4 ~8tr máu, bậc 5 ~2tr": J202b bù độ khó bằng cách BÓP MÁU bậc 5/8 (hệ số 0,29 / 0,31),
+bóp bậc 10 (0,57) và phình bậc 9 (1,13) ⇒ thanh máu TỤT khi lên bậc. J305 xoá hẳn hệ số máu
+⇒ máu = `hp_base × hp_mul^(k-1)` (từ bậc 6 × hp_mul_after9) TĂNG NGẶT 1..30 (bậc 4 10.341.949 → bậc 5 11.893.242,
+bậc 30 40.274.740); bù độ khó bằng def: `DEF_TIER_ADJ = [1, 1, 1, 1, 0,85, 0,85, 0,85, 0,7, 0,85, 0,7]`.
+Nhờ vậy sát thương người chơi THẤY trong trận ĐÚNG BẰNG sát thương trừ vào thanh máu (engine đánh giá đúng def
+đó, không có hệ số ẩn). `atk` và `mp` (công phép — bản ghi boss KHÔNG có trường `mp_atk`) cũng tăng ngặt nhờ
+`ATK_MIN_STEP`/`STAT_MUL` trong `guild_boss.js` (bậc 6+ lặp lại Vĩ thú bậc thấp, level chạm trần 270 nên atk gốc
+sẽ giảm nếu không có hệ số riêng).
+
+Đo lại bằng `work/tools/sim/gboss_def_adj.js` (đội hình thật ẩn danh, cùng seed, "trước" = code J202b cũ trên
+cùng roster) — 6/10 bậc giữ được ≤10%:
+
+| bậc | def mới | ngày top trước→sau | ngày thường trước→sau | lệch |
+|---|---|---|---|---|
+| 1 | 1100 | 0,46→0,46 | 1,00→1,00 | 0% |
+| 2 | 1485 | 0,64→0,64 | 1,42→1,42 | 0% |
+| 3 | 2005 | 1,13→1,07 | 2,29→2,15 | 6,2% |
+| 4 | 2706 | 1,56→1,49 | 3,96→3,77 | 4,9% |
+| 5 | 3106 | 0,95→2,80 | 1,77→5,28 | **109,5% — ÉP** |
+| 6 | 4193 | 2,82→2,92 | 7,38→7,18 | 3,5% |
+| 7 | 5660 | 4,17→4,49 | 13,17→12,22 | 7,4% |
+| 8 | 6293 | 5,85→15,07 | 10,80→25,34 | **94,7% — ÉP** |
+| 9 | 10315 | 6,33→5,73 | 21,90→19,38 | 12,2% — ÉP |
+| 10 | 11468 | 10,41→18,27 | 20,26→35,55 | **56,2% — ÉP** |
+
+Bốn bậc "ÉP" là do SỐ HỌC, không phải chọn ẩu: máu phải tăng ngặt ⇒ máu bậc 5/8/10 nay cao gấp 3,45 / 3,23 / 1,76 lần
+bản J202b (và bậc 9 thấp hơn 0,89 lần vì J202b phình 1,13), trong khi sát thương mỗi trận chỉ tăng được tối đa
+~2,5 lần vì đã chạm trần sát thương cố định của kỹ năng ⇒ các bậc đó DAI HƠN trước (không bậc nào dễ đi quá 12%).
+Bản ghi guild cũ (máu lưu theo công thức J202b) KHÔNG bị hồi đầy, không reset tiến độ: `bossOf` giữ máu còn lại,
+nâng/hạ trần cho khớp công thức mới. Kiểm: `work/tools/tests/t305_gboss_hp.js` (10/10).
 
 Đọc bảng (mọi mục tiêu J202 đều đạt — `real_gboss.js` in PASS từng dòng):
 - **Guild thường** hạ bậc 1 trong **1,5 ngày**, bậc 2 trong **2,3 ngày** ⇒ đúng nhịp "bậc 1–2 là khởi động".
