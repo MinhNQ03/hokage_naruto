@@ -40,7 +40,10 @@ http
       const ext = path.extname(file).toLowerCase();
       const type = TYPES[ext] || "application/octet-stream";
       if (REWRITE.has(ext)) {
-        const out = Buffer.from(buf.toString("utf8").split(FROM).join(TO));
+        let txt = buf.toString("utf8").split(FROM).join(TO);
+        // J316: WEB_LIKE=1 ⇒ index.html giống bản web thật (build_web.sh:63): WebGL tự chọn + COCOS2D_DEBUG 0
+        if (process.env.WEB_LIKE === "1" && /index\.html$/.test(file)) txt = txt.replace(/COCOS2D_DEBUG:\s*\d+/, "COCOS2D_DEBUG: 0").replace(/renderMode:\s*\d+/, "renderMode: 0");
+        const out = Buffer.from(txt);
         res.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(out);
       } else {
         res.writeHead(200, { "content-type": type }).end(buf);

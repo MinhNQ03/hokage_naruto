@@ -167,9 +167,14 @@ async function keySeq(seq) {
       if (u.pathname === "/drag") {
         const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((k) => +q(k));
         await send("Input.dispatchMouseEvent", { type: "mousePressed", x: x1, y: y1, button: "left", clickCount: 1 });
-        for (let i = 1; i <= 10; i++) { await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x1 + (x2 - x1) * i / 10, y: y1 + (y2 - y1) * i / 10, button: "left" }); await sleep(30); }
+        const N = +q("steps") || 10, D = q("delay") == null || q("delay") === "" ? 30 : +q("delay");
+        for (let i = 1; i <= N; i++) { await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x1 + (x2 - x1) * i / N, y: y1 + (y2 - y1) * i / N, button: "left" }); await sleep(D); }
         await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: x2, y: y2, button: "left", clickCount: 1 });
         return reply({ ok: true });
+      }
+      if (u.pathname === "/cdp") { // J316: lệnh CDP thô (Profiler/Tracing) để đo hiệu năng — ?method=Profiler.start&params={json}
+        const r = await send(q("method"), JSON.parse(q("params") || "{}"));
+        return reply({ result: r.result || null, error: r.error || null });
       }
       if (u.pathname === "/type") { await send("Input.insertText", { text: q("text") || "" }); return reply({ ok: true }); }
       if (u.pathname === "/key") { await keySeq(q("seq") || ""); return reply({ ok: true }); }
