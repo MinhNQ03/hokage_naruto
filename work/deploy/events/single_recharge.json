@@ -1,5 +1,5 @@
 {
-  "_doc": "Single Recharge (người dùng chốt 14/11): 10 mốc Diamond Pack (18/11: 6 mốc nhỏ + 4 mốc khớp gói 3004–3007; ngưỡng .75 = giá ConfigData, giá VPS 500/1252/2500/3752 ≥ ngưỡng) mua bằng VÍ $ (wallet.js), mỗi đơn mua mở lại các mốc (J296: KHÔNG còn khoá 30 ngày); tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack).",
+  "_doc": "Single Recharge (người dùng chốt 14/11): 11 mốc Diamond Pack (18/11: 6 mốc nhỏ + 5 mốc khớp gói 3004, 3008 ($800, goods_override), 3005–3007; ngưỡng .75 = giá ConfigData, giá VPS 500/1252/2500/3752 ≥ ngưỡng) mua bằng VÍ $ (wallet.js), mỗi đơn mua mở lại các mốc (J296: KHÔNG còn khoá 30 ngày); tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack).",
   "kind": 1830,
   "base_id": 1830101,
   "menu": "Single Recharge",
@@ -8,7 +8,7 @@
   "cycle": "forever",
   "from": 1794668400,
   "to": 1893455940,
-  "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $1.252 · $2.500 · $3.752 (không có gói $800 — mốc $800 là của sự kiện Nạp Mỗi Ngày).",
+  "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.",
   "tiers": [
     {
       "usd": 0.99,
@@ -296,13 +296,58 @@
       }
     },
     {
+      "usd": 799.99,
+      "label": "$800 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 22000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 20000000
+        },
+        {
+          "type": 2,
+          "item_id": 40107,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40207,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40307,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 11030,
+          "amount": 15
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 25
+        }
+      ],
+      "extra": {
+        "pack_usd": 799.99,
+        "pack_days": 30
+      }
+    },
+    {
       "usd": 1249.75,
       "label": "$1,252 Diamond Pack",
       "rewards": [
         {
           "type": 4,
           "item_id": 0,
-          "amount": 52000
+          "amount": 30000
         },
         {
           "type": 3,
@@ -339,7 +384,7 @@
         "pack_usd": 1249.75,
         "pack_days": 30
       },
-      "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $1.252 · $2.500 · $3.752 (không có gói $800 — mốc $800 là của sự kiện Nạp Mỗi Ngày).;★ 1 gói $1.252 nhận NHIỀU quà hơn 2 gói $500 cộng lại, kèm Đá lv8 độc quyền."
+      "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.;★ 1 gói $1.252 nhận NHIỀU quà hơn 2 gói $500 cộng lại, kèm Đá lv8 độc quyền."
     },
     {
       "usd": 2499.75,
