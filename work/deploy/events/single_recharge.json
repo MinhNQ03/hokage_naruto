@@ -8,7 +8,7 @@
   "cycle": "forever",
   "from": 1794668400,
   "to": 1893455940,
-  "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.",
+  "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $1.252 · $2.500 · $3.752 (không có gói $800 — mốc $800 là của sự kiện Nạp Mỗi Ngày).",
   "tiers": [
     {
       "usd": 0.99,
@@ -302,7 +302,7 @@
         {
           "type": 4,
           "item_id": 0,
-          "amount": 45000
+          "amount": 52000
         },
         {
           "type": 3,
@@ -338,7 +338,8 @@
       "extra": {
         "pack_usd": 1249.75,
         "pack_days": 30
-      }
+      },
+      "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $1.252 · $2.500 · $3.752 (không có gói $800 — mốc $800 là của sự kiện Nạp Mỗi Ngày).;★ 1 gói $1.252 nhận NHIỀU quà hơn 2 gói $500 cộng lại, kèm Đá lv8 độc quyền."
     },
     {
       "usd": 2499.75,

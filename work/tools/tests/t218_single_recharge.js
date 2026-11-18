@@ -50,6 +50,18 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   const rowsOk = ACT.ALL.filter((a) => a.kind === 1830);
   check(rowsOk.length === 10 && rowsOk.every((a) => a.types === 14 && a.pack_usd > 0 && a.pack_days === 30),
     "t1 10 dòng kind 1830 types 14 có pack_usd/pack_days=30 (có " + rowsOk.length + ")");
+  // 18/11 (người chơi: "không có $800, mốc cao quá"): 1 gói $1.252 phải lời hơn 2 gói $500 cộng lại; tỉ lệ thưởng/$
+  // của các gói lớn vẫn GIẢM dần (luật chống lạm phát 17/11); ghi chú nói rõ không có gói $800.
+  {
+    const kcOf = (a) => (a.rewards || []).filter((r) => Number(r.type) === 4).reduce((x, r) => x + Number(r.amount), 0);
+    const cum = (usd) => rowsOk.filter((a) => a.pack_usd <= usd).reduce((x, a) => x + kcOf(a), 0);
+    const PK = [[499.75, 50000], [1249.75, 125000], [2499.75, 250000], [3749.75, 375000]];
+    const ratio = PK.map(([u, kc]) => cum(u) / kc);
+    check(cum(1249.75) > 2 * cum(499.75), "t2b 1 gói $1.252 (" + cum(1249.75) + " KC) > 2 gói $500 (" + 2 * cum(499.75) + ")");
+    check(ratio.every((r, i) => i === 0 || r < ratio[i - 1]), "t2c tỉ lệ thưởng/gói giảm dần " + ratio.map((r) => Math.round(r * 100) + "%").join(" > "));
+    const r1252 = rowsOk.find((a) => a.pack_usd === 1249.75);
+    check(r1252 && /\$800/.test(r1252.content) && /2 gói \$500/.test(r1252.content), "t2d ghi chú mốc $1.252 nói rõ không có gói $800 + lời hơn 2 gói $500");
+  }
   check(LS.MISC_KINDS && LS.MISC_KINDS.packBuys && LS.MISC_KINDS.packBuys[0] === "progress", "t2 packBuys khai báo 'progress' (không bị xoá khi logout)");
 
   // Ví 0
