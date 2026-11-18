@@ -357,8 +357,8 @@ async function tick(whenSec) {
     const i45 = await info(A.s, "CrossDarkArenaInfo");
     const dark45 = (require(path.join(SERVER, "state")).CONFIG.cs_arenateam_rank_box || [])
       .find((b) => 45 >= Number(b.rank_start) && 45 <= Number(b.rank_end)) || {};
-    check(Number(i45.hour_point) === Number(dark45.point) && Number(i45.hour_point) > 0,
-      "J137: 7v7 CrossDarkArenaInfo.hour_point = point của hạng trong cs_arenateam_rank_box (không undefined)",
+    check(Number(i45.hour_point) === 40 && Number(i45.hour_point) > 0,
+      "J137: 7v7 CrossDarkArenaInfo.hour_point = bảng gốc điều 13 (hạng 45 = 40, J311)",
       JSON.stringify({ rank: (i45.rank || {}).rank, hour_point: i45.hour_point, point_bang: dark45.point }));
     check(typeof i45.total_point === "number" && i45.total_point >= 0,
       "J137: 7v7 CrossDarkArenaInfo.total_point là số (không undefined)", "total_point=" + i45.total_point);
@@ -373,14 +373,14 @@ async function tick(whenSec) {
     if (day1.getTime() <= Date.now()) day1.setDate(day1.getDate() + 1);
     await tick(Math.floor(day1.getTime() / 1000));
     const mails1 = await sql("SELECT box_id, message_type FROM mail WHERE character_id = $1 AND message_type = 18", [A.id], SCHEMA);
-    check(mails1.length === 1 && Number(mails1[0].box_id) === 81954, "mốc 20:00: phát ĐÚNG 1 thư loại 18 với box 81954 (hạng 5, level 70)", JSON.stringify(mails1));
+    check(mails1.length === 1 && Number(mails1[0].box_id) === 0, "mốc 20:00: phát ĐÚNG 1 thư loại 18 không rương (J311: Chìa bạc + coin, hạng 5)", JSON.stringify(mails1));
     // tick lại CÙNG ngày: không gửi trùng kỳ
     await tick(Math.floor(day1.getTime() / 1000));
     const mails1b = await sql("SELECT box_id FROM mail WHERE character_id = $1 AND message_type = 18", [A.id], SCHEMA);
     check(mails1b.length === 1, "tick lại cùng ngày KHÔNG gửi trùng thư hạng", "n=" + mails1b.length);
     await tick(Math.floor((day1.getTime() + 24 * 3600 * 1000) / 1000));
     const mails2 = await sql("SELECT box_id FROM mail WHERE character_id = $1 AND message_type = 18", [A.id], SCHEMA);
-    check(mails2.length === 2 && mails2.every((m) => Number(m.box_id) === 81954), "kỳ kế tiếp: thêm ĐÚNG 1 thư nữa, cùng box 81954", JSON.stringify(mails2));
+    check(mails2.length === 2 && mails2.every((m) => Number(m.box_id) === 0), "kỳ kế tiếp: thêm ĐÚNG 1 thư nữa, không rương", JSON.stringify(mails2));
 
     console.log("== " + (H.pass + H.fail) + " phép kiểm: " + H.pass + " PASS, " + H.fail + " FAIL ==");
     if (H.fail) console.log("FAIL: " + H.failures.join(" | "));

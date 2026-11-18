@@ -77,7 +77,8 @@ var RuleText = (function () {
             // J304b: ngưỡng là "đã thức tỉnh" (chất lượng TRÊN Lục đạo 11 = từ {cs_arena_ban_q} trở lên),
             // đúng như client chặn ở CrossPKSetView.js:496 và vn.json CS_PK_forbidden_tips.
             "4. Các ninja mà bạn cấm phải thuộc quyền sở hữu của bạn và phải là ninja đã thức tỉnh (chất lượng từ {cs_arena_ban_q} trở lên) thì bạn mới có thể cấm họ.\n" +
-            "5. Xếp hạng được giải quyết hàng ngày vào lúc {cs_mail_hour}:00 và phần thưởng được gửi qua hộp thư trong game.\n",
+            "5. Xếp hạng được giải quyết hàng ngày vào lúc {cs_mail_hour}:00 và phần thưởng được gửi qua hộp thư trong game.\n" +
+            "6. Thư thưởng hạng gồm Chìa bạc ({cs1_key_table}) và Xu Kage LSV ({cs1_coin_table}).\n",
         // LSV 7v7 (CrossShadowExplain.js:26). Bỏ các câu server không có luật: giờ khoá 0h-8h, "tỷ lệ mua lại" 40/50/60%.
         CS_ShadowExplain_rule:
             "1. Hàng ngày vào {cs7_mail_hour}:00, cuộc đấu tay đôi giữa các máy chủ sẽ là giải quyết xếp hạng duy nhất. Người chơi đầu tiên trên mỗi chiến trường và tất cả các thành viên của bang hội sẽ nhận được phần thưởng đấu tay đôi bổ sung, sẽ được gửi qua hộp thư.\n" +
@@ -109,7 +110,7 @@ var RuleText = (function () {
             "1 Hàng ngày bạn có thể thách đấu {cs_boss_daily} lần.  \n" +
             "2 Xếp hạng dựa trên sát thương gây ra và phần thưởng được trao hàng ngày. \n" +
             "3 Sẽ không có phần thưởng nếu bạn không thách đấu vào ngày đó.  \n" +
-            "4 Thư quà ngày còn kèm Chìa sắt theo hạng ({cs_boss_iron_keys}).",
+            "4 Thư quà ngày gồm Hoa Hồng theo hạng ({cs_boss_flowers}) và Chìa sắt theo hạng ({cs_boss_iron_keys}).",
         // Tháp Thất Lạc (LostTowerRuleView.js:20): chỉ giữ luật server có (reset CN 5h, rương mở tuần tự tốn KC).
         LostTowerRuleView_guizeshuomingneirong:
             "1. 5h sáng chủ nhật hàng tuần tháp được làm mới, bắt đầu lại từ tầng 1. Tháp có {tower_layers} tầng.\n" +

@@ -499,6 +499,13 @@ function rateRows(kind) {
     .map((r) => ({ from: Number(r.rank_start) || 0, to: Number(r.rank_end) || 0, point: Number(r.point) || 0 }))
     .filter((r) => r.from && r.to);
 }
+// J311: Duel Coin cơ bản/giờ LSV 7v7 theo HẠNG — bảng gốc vn.json CS_ShadowExplain_rule điều 13 (người
+// chơi quyết 18/11, thay cho cs_arenateam_rank_box.point). MỘT nguồn: hourRate + chữ luật (cs7PointTable).
+const HOUR_POINT_7V7 = [
+  [1, 1, 300], [2, 2, 250], [3, 3, 200], [4, 4, 180], [5, 5, 160], [6, 6, 140], [7, 7, 120], [8, 8, 100],
+  [9, 9, 90], [10, 10, 80], [11, 20, 70], [21, 30, 60], [31, 40, 50], [41, 50, 40], [51, 70, 30],
+  [71, 100, 25], [101, 200, 20],
+];
 function hourRate(kind, rank) {
   const r = Number(rank) || 0;
   // J159: điểm/giờ theo hạng do admin sửa (server_state 'rankRewards', chế độ LSV 7vs7) ⇒ dùng điểm
@@ -506,6 +513,8 @@ function hourRate(kind, rank) {
   if (kindOf(kind).id === "7v7") {
     const ov = require("./rank_rewards").rewardFor("cross_7v7", r);
     if (typeof ov === "number") return ov;
+    const t = HOUR_POINT_7V7.find((x) => r >= x[0] && r <= x[1]);
+    return t ? t[2] : 0;
   }
   const row = rateRows(kind).find((x) => r >= x.from && r <= x.to);
   return row ? row.point : 0;
@@ -1075,6 +1084,21 @@ function bonusPoint7(rank) {
   const rate = row ? (Number(row.bonus_rate) || 1) : 2;
   return Math.max(0, Math.floor(hourRate("7v7", r) * rate));
 }
+// J311: quà thư ngày LSV 1v1 (người chơi quyết 18/11): Chìa bạc + Duel Coin LSV theo hạng. Admin
+// `cross_1v1` (danh sách) vẫn ưu tiên hơn. Dải [từ, đến, số].
+const SILVER_KEY_ID = 10420;
+const REWARD_1V1 = [   // [từ hạng, đến hạng, Chìa bạc, Duel Coin LSV] — người chơi quyết 18/11 (tham chiếu bản Shinobi: hạng 12 = 85 + 1000)
+  [1, 1, 150, 2000], [2, 2, 130, 1800], [3, 3, 115, 1600], [4, 5, 105, 1400], [6, 10, 95, 1200],
+  [11, 20, 85, 1000], [21, 50, 70, 800], [51, 100, 55, 600], [101, 200, 40, 400],
+];
+const SILVER_KEY_1V1 = REWARD_1V1.map((b) => [b[0], b[1], b[2]]);
+const COIN_1V1 = REWARD_1V1.map((b) => [b[0], b[1], b[3]]);
+const pickBand = (t, r) => { const x = t.find((b) => r >= b[0] && r <= b[1]); return x ? x[2] : 0; };
+function silverKeys1v1(rank) { return pickBand(SILVER_KEY_1V1, Number(rank) || 0); }
+function coin1v1(rank) { return pickBand(COIN_1V1, Number(rank) || 0); }
+function bandText(t, unit) {
+  return t.map((b) => (b[0] === b[1] ? "hạng " + b[0] : "hạng " + b[0] + "-" + b[1]) + ": " + b[2] + (unit ? " " + unit : "")).join(", ");
+}
 function rateRowsRaw(kind) { return (S.CONFIG || {})[kindOf(kind).boxTable] || []; }
 
 // Ảnh chụp hạng lúc tới giờ thư (kể cả người offline): snap[kind][day] = {pid: hạng}, giữ 3 kỳ gần nhất.
@@ -1124,6 +1148,12 @@ function pendingMails(st, kind, nowSec) {
     if (k.id === "1v1") {
       const ov = require("./rank_rewards").rewardFor("cross_1v1", rank, { level });
       if (Array.isArray(ov)) { out.push({ day: d, rank, level, boxId: 0, items: require("./rank_rewards").mailItems(ov), team: k.id }); continue; }
+      // J311: mặc định = Chìa bạc + Duel Coin LSV (bonus_point, cùng ô cs_dark_arena_point mà shop LSV dùng).
+      const keys = silverKeys1v1(rank), coin = coin1v1(rank);
+      if (keys > 0 || coin > 0) {
+        out.push({ day: d, rank, level, boxId: 0, items: keys > 0 ? [{ type: 1, item_id: SILVER_KEY_ID, amount: keys }] : [], bonusPoint: coin, team: k.id });
+      }
+      continue;
     }
     if (k.id === "7v7") {
       // Quà 7v7 là Duel Coin (bonus_point), KHÔNG có rương. Nhận thư cộng vào cs_dark_arena_point
@@ -1176,7 +1206,7 @@ async function dueAll(nowSec) {
 }
 
 module.exports = {
-  MAIL_HOUR, MAIL_HOUR_7V7, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
+  MAIL_HOUR, MAIL_HOUR_7V7, HOUR_POINT_7V7, SILVER_KEY_ID, SILVER_KEY_1V1, COIN_1V1, silverKeys1v1, coin1v1, bandText, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   claimPoint, accruePoint, bankAt,   // J304: tích luỹ Duel Coin 7v7 theo giờ (bỏ receivePoint 1 lần/ngày)

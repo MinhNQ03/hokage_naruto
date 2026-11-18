@@ -489,7 +489,7 @@ module.exports = {
     // Rương của thư: client đọc `data.box_id` TRƯỚC, không có thì mới dùng `data.params.boxId`
     // (MailReward.js:321-345) ⇒ server phải nhận đúng cả hai, không chỉ cột `mail.box_id`.
     const boxId = Number(m.box_id) > 0 ? Number(m.box_id) : Number(data.boxId) || 0;
-    const bonusPoint = Number(m.message_type) === 16 ? Math.max(0, Number(data.bonus_point) || 0) : 0;
+    const bonusPoint = (Number(m.message_type) === 16 || Number(m.message_type) === 18) ? Math.max(0, Number(data.bonus_point) || 0) : 0;
     const hasReward = bonusPoint > 0 || items.length > 0 || (Array.isArray(data.goods) && data.goods.length > 0) || boxId > 0;
     if (m.has_read && hasReward) return E.mailRead();
     if (m.has_read) return E.claimed("đọc thư");
