@@ -236,3 +236,8 @@ Không được: lùi tính năng không liên quan vì đoán; kết luận "se
 - sim.js KHÔNG đáng tin với tướng cận chiến phải di chuyển: Rock Lee trong sim đi mãi không tới tầm (idea đòn thường bị cache, skill 2/3 không xét lại) nhưng trên iPhone thật Lee dùng skill 2/3 bình thường (người dùng xác nhận 11/11). Kết quả sim bất thường của 1 tướng ⇒ hỏi người dùng/kiểm máy thật TRƯỚC khi mở job dò engine. Kết luận sim về Lee (6,5% / 21%) là SAI.
 - Kho offline T99: luật "mọi lúc sp ≥ trần đều tích kho" cho tích lại cả khi đang VƯỢT trần nhờ kho ⇒ cộng dồn vô hạn (prod 5904/224). Mọi cơ chế "bù khi đầy" phải kẹp TỔNG phần vượt trần + kho, và test phải có kịch bản lặp 2 chu kỳ.
 - Playbook thêm tính năng / đổi chỉ số: `work/docs/design/change_playbook.md` (đọc trước khi lên kế hoạch).
+
+## 18/11 — URL trong manifest cập nhật nóng (J297)
+- **Đóng hotfix phải trỏ ĐỊA CHỈ CÔNG KHAI**, không phải `IP:8899` nội bộ: bản 1.0.7.60 đóng với `--server 192.206.117.29:8899` ⇒ `packageUrl` = `http://IP:8899/...` (cổng không mở) ⇒ Android chưa có bản nóng không tải được asset, kẹt "Đang load..." + toast "Có lỗi khi hiển thị dữ liệu"; iOS đã có sẵn bản nóng nên vào bình thường ⇒ dễ chẩn đoán sai thành "lỗi Android".
+- Đã chặn ở `deploy/hotfix_verify.js` (mọi đường phát hành/rollback/rollforward đều qua): host công khai mà http ⇒ FAIL, chỉ localhost/dải nội bộ mới cho http. `tools/hotfix/manifest.js` cũng tự dùng https cho host công khai.
+- Khi người dùng báo "nền tảng A vào được, nền tảng B không": kiểm NGAY manifest phát ra (`curl .../static/hotfix/<lang>/version.manifest`) và tải thử 1 asset qua `packageUrl` — đừng đọc code client trước.

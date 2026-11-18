@@ -55,6 +55,20 @@ if (!pm.assets || typeof pm.assets !== "object") fail("project.manifest không c
 if (!Object.keys(pm.assets).length && !overlay) fail("project.manifest không có assets");
 const langM = /\/static\/hotfix\/([a-z]{2,3})\/$/.exec(String(pm.packageUrl || ""));
 if (!langM) fail("packageUrl phải có dạng http://<host>/static/hotfix/<lang>/ (đang là " + pm.packageUrl + ")");
+// J297 (sự cố 17/11, Android kẹt "Đang load..."): manifest phát ra phải trỏ địa chỉ CLIENT TẢI ĐƯỢC.
+// http chỉ chấp nhận host nội bộ (test/máy dev); host công khai BẮT BUỘC https — bản 1.0.7.60 đóng với
+// "http://192.206.117.29:8899" (cổng nội bộ, không mở) ⇒ Android không tải được asset, iOS đã có bản
+// nóng nên vẫn vào ⇒ tưởng "lỗi Android". Kiểm Ở ĐÂY để mọi đường phát hành (hotfix.sh, rollback,
+// rollforward) đều bị chặn trước khi lên VPS.
+{
+  const u = /^(https?):\/\/([^/]+)\/static\/hotfix\/[a-z]{2,3}\/$/.exec(String(pm.packageUrl || ""));
+  if (!u) fail("packageUrl không phải URL tuyệt đối http(s)://<host>/static/hotfix/<lang>/ (đang là " + pm.packageUrl + ")");
+  const local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(u[2]);
+  if (u[1] !== "https" && !local) {
+    fail("packageUrl dùng http cho host CÔNG KHAI (" + pm.packageUrl + ") — máy thật sẽ không tải được. " +
+      "Đóng lại bằng --server https://<domain> (bài học J297).");
+  }
+}
 for (const k of ["remoteManifestUrl", "remoteVersionUrl"]) {
   if (String(pm[k] || "").indexOf(String(pm.packageUrl)) !== 0) fail(k + " phải nằm dưới packageUrl");
 }
