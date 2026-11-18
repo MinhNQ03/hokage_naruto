@@ -126,10 +126,13 @@ let _configJson = null;
 const USE_VM = process.env.BATTLE_ENGINE_VM === '1';
 function load(opts) {
   opts = opts || {};
-  const useOpt = opts.opt === undefined ? !OPT_OFF : !!opts.opt;
+  // opt: undefined = đường production (shim + mọi miếng vá trừ cái bị BATTLE_OPT_<TÊN>=0);
+  //      'shim' = chỉ shim T45c (mốc so sánh A/B), false = không shim không vá (đường gốc cổ), true = như undefined.
+  const mode = opts.opt === undefined ? (OPT_OFF ? 'shim' : 'full') : (opts.opt === false ? 'none' : (opts.opt === 'shim' ? 'shim' : 'full'));
+  const useOpt = mode !== 'none';
   const cfgPath = opts.configPath || CONFIG_PATH;
   const winW = opts.winWidth || 1136;
-  const key = (useOpt ? 'opt' : 'plain') + '@' + winW + '@' + cfgPath;
+  const key = mode + '@' + winW + '@' + cfgPath;
   if (_ctxs[key]) return _ctxs[key];
   const txt = fs.readFileSync(cfgPath, 'utf8');
   let ctx;
@@ -158,7 +161,11 @@ function load(opts) {
   ctx.run('if (!Config.equip[0]) Config.equip[0] = { id: 0, type: 0, name: "", hp: 0, atk: 0, def: 0, mp: 0, mp_def: 0, cri: 0, mp_cri: 0, skill: 0, quality: 1, level: 1 };');
   if (useOpt) {
     if (process.env.BATTLE_SHIM_OPT !== '0') ctx.run(OPT_SHIM);
-    for (const p of OPT_PATCHES) ctx.run(p);
+    if (mode === 'full') {
+      for (const p of OPT_PATCHES) {
+        if (process.env['BATTLE_OPT_' + p.name] !== '0') ctx.run(p.code);
+      }
+    }
   }
   _ctxs[key] = ctx;
   return ctx;
@@ -226,6 +233,198 @@ function simulate(input) {
 const VENDOR_FILES = FILES.concat([[SRC, 'modules/battle/FightScene.js']]).map(([base, rel]) => [
   path.relative(VENDOR, path.join(base, rel)), path.join(ORIGIN[base], rel)]);
 
-// J309: các miếng vá tối ưu (mỗi miếng 1 hàm nóng, phải giữ kết quả TỪNG BYTE). Rỗng = chưa tối ưu.
-const OPT_PATCHES = [];
+// J309: các miếng vá tối ưu. Mỗi miếng = 1 hàm nóng, viết lại Y HỆT ngữ nghĩa trong shim (không sửa vendor),
+// tắt riêng bằng BATTLE_OPT_<TÊN>=0, tắt hết bằng BATTLE_OPT=0. Kết quả phải TRÙNG TỪNG BYTE (t309_engine_golden).
+const OPT_PATCHES = [
+  // N1: BattleActionGenerater.countSkillEffect — 17,7% self-time (profile J309). Ba khối "giải khống" so sánh
+  // acts[i].target.hero.config.id với 8/12/2 id ⇒ mỗi action 3 lượt đọc chuỗi property × 22, lặp mỗi tick mỗi unit.
+  // Thay bằng bảng tra 1 lượt đọc; phần còn lại của hàm giữ NGUYÊN VĂN (chép từ vendor).
+  { name: 'SKILLEX', code: `(function(){
+  var P = BattleActionGenerater.prototype;
+  var JY_ALL = {}, JY_ONE = {}, JY_EX = {};
+  function set(o, a){ for (var i = 0; i < a.length; i++) o[a[i]] = 1; }
+  set(JY_ALL, [10410, 10570, 10640, 10790, 10810, 10820, 17000, 17001]);
+  set(JY_ONE, [10830, 10840, 10860, 10880, 10900, 10930, 10940, 10960, 10970, 11000, 11060, 11020]);
+  set(JY_EX, [11040, 11060]);
+  P.countSkillEffect = function(unit, timepoint, bm) {
+        var acts = unit.actions;
+        var rtn = [];
+        var ac;
+
+
+        var len = acts.length;
+        for (var i = 0; i < len; i++)
+        {
+            var isoneactive = false;
+
+            if (acts[i] && acts[i].skill.effects[0].startCountPoint <= timepoint && acts[i].skill.effects[0].isactive && !acts[i].skill.effects[0].doEffStarted)
+            {
+                ac = this.countSkillEffectByAction(acts[i], 1, bm, timepoint);
+                isoneactive = true;
+            }
+
+            if (acts[i] && acts[i].target && acts[i].target.getHp() > 0)
+            {
+                if (acts[i] && acts[i].skill.effects[1].startCountPoint <= timepoint && acts[i].skill.effects[1].isactive && !acts[i].skill.effects[1].doEffStarted)
+                {
+                    ac = this.countSkillEffectByAction(acts[i], 2, bm, timepoint);
+                    isoneactive = true;
+                }
+                if (acts[i] && acts[i].skill.effects[2].startCountPoint <= timepoint && acts[i].skill.effects[2].isactive && !acts[i].skill.effects[2].doEffStarted)
+                {
+                    ac = this.countSkillEffectByAction(acts[i], 3, bm, timepoint);
+                    isoneactive = true;
+                }
+            }
+
+            if (isoneactive)
+            {
+                if (ac != null && unit.id > 0)
+                {
+                    rtn.push(ac);
+                }
+            }
+
+
+            //特殊：如果有全体解印，需要解除debuff并广播解印技能的onHurt消息
+            if (acts[i] && acts[i].target && JY_ALL[acts[i].target.hero.config.id] === 1 && acts[i].target.hasDebuff())
+            {
+                var jysk = acts[i].target.hasJieYin();
+                if (jysk)
+                {
+                    acts[i].target.willJieYin = true;
+                    acts[i].target.willJieYinSkillId = jysk.id
+                }
+            }
+
+            //特殊：如果有单体解印，需要解除debuff并广播解印技能的onHurt消息
+            if (acts[i] && acts[i].target && JY_ONE[acts[i].target.hero.config.id] === 1 && acts[i].target.hasDebuff())
+            {
+                var jysk = acts[i].target.hasJieYinDanTi();
+                if (jysk) // 单体解控
+                {
+                    acts[i].target.willJieYin = true;
+                    acts[i].target.willJieYinSkillId = jysk.id
+                }
+            }
+
+            //特殊：如果有强力单体解控，需要解除debuff并广播解印技能的onHurt消息
+            if (acts[i] && acts[i].target && JY_EX[acts[i].target.hero.config.id] === 1 && acts[i].target.hasDebuffEx())
+            {
+                var jysk = acts[i].target.hasJieYinDanTiEx();
+                if (jysk) // 强力单体解控
+                {
+                    acts[i].target.willJieYin = true;
+                    acts[i].target.willJieYinSkillId = jysk.id
+                }
+            }
+
+
+            //清空已过时的技能影响。若3个效果已全部超时，则此action已完成使命，可以删除
+            if (acts[i] && acts[i].skill.effects[0].doEffStarted && acts[i].skill.effects[0].removePoint <= timepoint)
+            {
+                acts[i].skill.effects[0].isactive = false;
+                delete acts[i].skill.effects[0].limited;
+                //如果是改变数值的buff，则需要相应恢复原数值
+                this.resumeBuff(acts[i].target, acts[i].skill.effects[0], timepoint, acts[i].skill);
+            }
+            if (acts[i] && acts[i].skill.effects[1].doEffStarted && acts[i].skill.effects[1].removePoint <= timepoint)
+            {
+                acts[i].skill.effects[1].isactive = false;
+                delete acts[i].skill.effects[1].limited;
+                this.resumeBuff(acts[i].target, acts[i].skill.effects[1], timepoint, acts[i].skill);
+            }
+            if (acts[i] && acts[i].skill.effects[2].doEffStarted && acts[i].skill.effects[2].removePoint <= timepoint)
+            {
+                acts[i].skill.effects[2].isactive = false;
+                delete acts[i].skill.effects[2].limited;
+                this.resumeBuff(acts[i].target, acts[i].skill.effects[2], timepoint, acts[i].skill);
+            }
+
+            var delarr = null;
+            if (acts[i] &&
+                acts[i].skill.effects[0].isactive == false && acts[i].skill.effects[0].removePoint <= timepoint &&
+                acts[i].skill.effects[1].isactive == false && acts[i].skill.effects[1].removePoint <= timepoint &&
+                acts[i].skill.effects[2].isactive == false && acts[i].skill.effects[2].removePoint <= timepoint
+            )
+            {
+                delarr = acts.splice(i, 1);
+                i--;
+            }
+
+            if (delarr && delarr.length > 0)
+            {
+                var odelact = delarr[0];
+                var thecfg = odelact.skill.config;
+
+                //如果是跳跃技能，则重置并且跳至最近友方目标
+                if (thecfg.getValByKey("arng") == SKILLARNG_JUMP)
+                {
+
+                    var delact = odelact.clone();
+
+                    var delsk = delact.skill;
+                    var delcfg = delsk.config;
+
+
+                    var oldtar = delact.target;
+                    if (delact.jumpAction > 0)
+                    {
+                        delact.jumpAction--;
+                        for (var j = 0; j < delsk.effects.length; j++)
+                        {
+                            var eff = delsk.effects[j];
+                            if (eff.startCountPoint > 0)
+                            {
+                                eff.isactive = true;
+                                eff.doEffStarted = false;
+                                eff.startCountPoint = timepoint + delcfg.getValByKey("muti_target_time");
+                                eff.removePoint = 0;
+                                eff.physicDmg = 0;
+                                eff.magicDmg = 0;
+                            }
+                        }
+
+                        var tar = delact.target;
+                        var thedir = delact.jumpDirction;
+                        if (thedir == 0)
+                        {
+                            var isagu = BattleAI.shared().isAgUnit(bm, tar);
+                            thedir = isagu ? -1 : 1;
+                            delact.jumpDirction = thedir;
+                        }
+                        var newtar = BattleAI.shared().findFriendByDirection(bm, tar, thedir);
+                        if (newtar != null)
+                        {
+                            newtar.addBattleAction(delact);
+                            delact.target = newtar;
+                        } else
+                        {
+                            thedir = 0 - thedir;
+                            delact.jumpDirction = thedir;
+                            newtar = BattleAI.shared().findFriendByDirection(bm, tar, thedir);
+                            if (newtar != null)
+                            {
+                                newtar.addBattleAction(delact);
+                                delact.target = newtar;
+                            }
+                        }
+
+                        EventDispatcher.shared().dispatchEvent(BattleEvent.onActionWillJump, timepoint, oldtar, delact, delcfg.getValByKey("muti_target_time"));
+
+                        var bmg = BattleManager.shared();
+                        if (bmg.replaydata)
+                        {
+                            bmg.replaydata.pushAction(timepoint, BattleEvent.onActionWillJump, [timepoint, oldtar, delact, delcfg.getValByKey("muti_target_time")]);
+                        }
+                    }
+                }
+            }
+        }
+
+        return rtn;
+  };
+})();` },
+
+];
 module.exports = { OPT_PATCHES, load, simulate, buildBm, FILES, CLIENT, VENDOR, VENDOR_FILES, CONFIG_PATH, DESIGN_WIDTH: 1136 };
