@@ -14,6 +14,7 @@
 //   · Mỗi trận (guild_boss.* tunables): 200.000 vàng (trần 600.000/ngày) + 50..150 điểm cống hiến (trần 450/ngày).
 //   · Quà hạ boss bậc k: member = 2.000.000×k vàng + (50+20k) KC + Hoa Hồng/Bí đỏ/Mật Quyển/Chìa bạc; top1-3 + killer có Chìa khóa vàng;
 //     killer từ bậc 5 thêm Rương Nhẫn cụ huyền thoại.
+//     J306: killer chỉ còn 1.000.000×k vàng; phần cắt (vàng 4tr×k, KC, Chìa vàng, Rương HT) chuyển sang top1-3 (60/25/15%), tổng giá trị không đổi.
 //   · Quà tuần theo hạng guild = thang rương liên server ×2 (vàng ×20 = ×10 so với cũ) + Chìa khóa vàng/Mật Quyển theo hạng.
 const { pool } = require("./db/config");
 const BPR = require("./bp_rewards");
@@ -39,13 +40,25 @@ function defaults() {
   for (let k = 1; k <= TIER_ROWS; k += 1) {
     const t1 = [kc(200 + 50 * k), key(3 + k), scroll(10 + 2 * k)];
     const sc = (f) => [kc(f * (200 + 50 * k)), key(f * (3 + k)), scroll(f * (10 + 2 * k))];
-    const killer = [gold(5000000 * k), kc(100 + 30 * k), key(2 + k)];
-    if (k >= 5) killer.push(chest(1));
+    // J306: quà kết liễu chỉ còn 1.000.000×k vàng; phần cắt ra (4.000.000×k vàng, KC, Chìa vàng, Rương HT) chuyển sang top1-3
+    // (top1 60% + Rương HT, top2 25%, top3 15%) ⇒ TỔNG giá trị mỗi bậc không đổi.
+    const killer = [gold(1000000 * k)];
+    const moved = [gold(4000000 * k), kc(100 + 30 * k), key(2 + k)];
+    const split = (a) => { const b = Math.round(a * 0.25), c = Math.round(a * 0.15); return [a - b - c, b, c]; };
+    const tops = [t1, sc(0.6), sc(0.4)];
+    for (const m of moved) {
+      const parts = split(m.amount);
+      for (let i = 0; i < 3; i += 1) {
+        const cell = tops[i].find((x) => x.type === m.type && x.item_id === m.item_id);
+        if (cell) cell.amount += parts[i]; else tops[i].push({ type: m.type, item_id: m.item_id, amount: parts[i] });
+      }
+    }
+    if (k >= 5) t1.push(chest(1));
     tiers.push({
       member: [gold(2000000 * k), kc(50 + 20 * k), rose(3 + k), pumpkin(5 + k), scroll(3 + k), silver(5 + 2 * k)],
       top1: t1,
-      top2: sc(0.6),
-      top3: sc(0.4),
+      top2: tops[1],
+      top3: tops[2],
       killer,
       guild_exp: 300 * k,
       guild_fund: 30000 * k,

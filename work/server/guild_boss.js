@@ -401,6 +401,20 @@ function mergeCells(lists) {
   return Array.from(m.values());
 }
 
+// J306 — quà thành viên theo ĐÓNG GÓP: factor = min(1, share / full_share); mỗi ô × factor làm tròn XUỐNG (ô về 0 ⇒ bỏ),
+// riêng ô VÀNG giữ ≥ min_gold_share (10%) để ai đã đánh cũng có quà.
+function scaleCells(cells, factor, minGold) {
+  if (factor >= 1) return (cells || []).map((c) => Object.assign({}, c));
+  const out = [];
+  for (const c of cells || []) {
+    let amt = Math.floor(c.amount * factor);
+    if (c.type === 3) amt = Math.max(amt, Math.floor(c.amount * minGold));
+    if (amt > 0) out.push({ type: c.type, item_id: c.item_id, amount: amt });
+  }
+  return out;
+}
+const pctText = (x) => { const v = Math.round(x * 10000) / 100; return String(v).replace(".", ","); };
+
 // Hạ bậc: ghi phiếu quà (mỗi người đủ điều kiện) vào g.boss.pending, cộng exp/quỹ bang. Thư gửi ở dueMail.
 function onKill(g, b, kill) {
   const row = RW.tierRow(kill.tier);
@@ -411,6 +425,9 @@ function onKill(g, b, kill) {
   b.lastKill = { tier: kill.tier, pid: kill.killer.pid, name: kill.killer.name, at: nowSec() };
   const rewards = {};
   const skipped = {};
+  const hpMax = Number(kill.hpMax) || SB.hpMaxOf(kill.tier, hpParams());
+  const fullShare = Math.max(0.0001, Number(T("full_share")) || 0.01);
+  const minGold = Math.max(0, Math.min(1, Number(T("min_gold_share"))));
   for (const k of Object.keys(kill.tierDmg)) {
     const mem = g.members[k];
     if (!mem) continue;
@@ -418,13 +435,19 @@ function onKill(g, b, kill) {
     const pid = Number(k);
     const rank = top.findIndex((t) => t.pid === pid) + 1;
     const roles = [];
-    const lists = [row.member];
+    const dmg = kill.tierDmg[k].dmg;
+    const share = dmg / hpMax;
+    const lists = [scaleCells(row.member, Math.min(1, share / fullShare), minGold)];
     if (rank >= 1) { lists.push(row["top" + rank]); roles.push("top " + rank); }
-    if (pid === kill.killer.pid) { lists.push(row.killer); roles.push("kết liễu"); }
-    rewards[k] = { items: mergeCells(lists), role: roles.join(" + "), dmg: kill.tierDmg[k].dmg, rank };
+    // J306: người kết liễu phải có đóng góp ≥ full_share mới nhận quà kết liễu (chống cướp đòn cuối)
+    if (pid === kill.killer.pid && share >= fullShare) { lists.push(row.killer); roles.push("kết liễu"); }
+    rewards[k] = { items: mergeCells(lists), role: roles.join(" + "), dmg, rank, share, full_share: fullShare };
   }
   b.pending.push({ seq: b.kills, tier: kill.tier, at: nowSec(), killer: kill.killer, top, rewards, skipped, sent: {} });
   if (b.pending.length > PENDING_KEEP) b.pending.splice(0, b.pending.length - PENDING_KEEP);
+  try {   // J306: thông báo chat bang (quà kết liễu nhỏ, thông báo thay cho quà lớn)
+    CHAT.say(CHAT.TYPE.GUILD, kill.killer.name + " kết liễu " + nameOf(kill.tier) + " bậc " + kill.tier + "!");
+  } catch (e) { console.log("[guild_boss] chat ket lieu: " + (e && e.message)); }
   G.addGuildExp(g, row.guild_exp);
   g.fund = (Number(g.fund) || 0) + row.guild_fund;
   return { tier: kill.tier, name: nameOf(kill.tier), exp: row.guild_exp, fund: row.guild_fund, eligible: Object.keys(rewards).length };
@@ -582,7 +605,9 @@ async function dueMail(state, nowSecArg) {
     if (!r || e.sent[f.pid]) continue;
     e.sent[f.pid] = 1;
     jobs.push({ kind: "gboss_kill_" + f.g.id + "_" + e.seq, items: r.items, tier: e.tier,
-      intro: "Boss Guild: bang đã hạ " + nameOf(e.tier) + " (bậc " + e.tier + "). Phần thưởng của bạn" + (r.role ? " (" + r.role + ")" : "") + "." });
+      intro: "Boss Guild: bang đã hạ " + nameOf(e.tier) + " (bậc " + e.tier + "). Phần thưởng của bạn" + (r.role ? " (" + r.role + ")" : "") + "." +
+        (r.share !== undefined ? " Đóng góp " + pctText(r.share) + "% máu bậc (đủ quà từ " + pctText(r.full_share) + "%)" +
+          (r.share < r.full_share ? ": quà thành viên nhận theo tỉ lệ, vàng tối thiểu " + Math.round(T("min_gold_share") * 100) + "%." : ": nhận đủ quà thành viên.") : "") });
   }
   const L = b.last;
   if (L && L.rank > 0 && L.pids.indexOf(f.pid) >= 0 && !L.sent[f.pid] && L.items.length) {
