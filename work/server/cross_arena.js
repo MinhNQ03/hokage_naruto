@@ -50,7 +50,10 @@ const Q_BAN = 11;              // CS_PkExplain_rule điều 4: chất lượng L
 const GV = S.GV || {};
 const KINDS = {
   "1v1": {
-    id: "1v1", teams: 2, teamSize: 5, daily: 5, cdSec: 600,
+    // J304: 1v1 = MỘT đội hình. Luật 1v1 (CS_PkExplain_rule điều 2-4) chỉ có 1 đội thủ + 1 ninja bị cấm;
+    // màn cũ hardcode `this._teamNum = 2` (CrossPkView.js:68, CrossPKFoeDetial.js:34) nên vẽ 2 đội trong
+    // khi trận chỉ đấu 1 ván. `teams: 1` = đội thủ duy nhất, cột cấm giữ nguyên vị trí (xem setLineup).
+    id: "1v1", teams: 1, teamSize: 5, daily: 5, cdSec: 600,
     openLv: () => Number(GV.CS_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_ARENA_CD_COST_STONE) || 50,
     lineupBag: (st) => st.arena.cross_lineups,
@@ -85,6 +88,13 @@ const KINDS = {
   },
 };
 const KINDS_ALL = Object.keys(KINDS);
+// J304: 1v1 chỉ còn 1 đội, NHƯNG bản client đã cài (≤ 1.0.7.x) đọc cứng `this._teamNum = 2`
+// (CrossPkView.js:68, CrossPKFoeDetial.js:34 bản cũ) ⇒ vẫn phát thêm `def_heros_2` RỖNG để máy chưa cập
+// nhật không đọc `undefined.length` rồi văng, mà đội 2 KHÔNG được sinh ra (chuỗi rỗng = "chưa có đội").
+const ROW_COLS = (k) => (k.id === "1v1" ? 2 : k.teams);
+// Cột ninja bị cấm trong payload CrossSetArenaLineup: [type, đội 1, đội 2, cấm] — client LUÔN gửi 4 cột
+// (CrossPKSetView.js:362, CrossPkView.js:223) ⇒ vị trí cấm là CỐ ĐỊNH, không suy ra từ số đội.
+const BAN_COL = 3;
 const kindOf = (k) => KINDS[String(k)] || KINDS["1v1"];
 // Loại ứng với khoá biên nhận của arena_match ("cross"/"crossDark"/"cross3v3") — dùng cho kho defNotes cũ.
 const kindByMatchKey = (key) => KINDS_ALL.map((id) => KINDS[id]).find((k) => k.matchKey === String(key)) || KINDS["1v1"];
@@ -289,8 +299,8 @@ function rowFromCard(card, rank, kind) {
   };
   // Đội CHƯA có ⇒ chuỗi RỖNG (client chỉ JSON.parse khi `.length > 0`: CrossPKEmbattleView.js:539,
   // CrossPkView.js:108) — "[]" vẫn bị coi là "có đội hình" ở audit tài khoản mới.
-  for (let i = 0; i < k.teams; i += 1) {
-    const recs = SNAP.snapshotTeam(teams[i] || [], null);
+  for (let i = 0; i < ROW_COLS(k); i += 1) {
+    const recs = i < k.teams ? SNAP.snapshotTeam(teams[i] || [], null) : [];
     out["def_heros_" + (i + 1)] = recs.length ? JSON.stringify(recs) : "";
   }
   return out;
@@ -302,7 +312,7 @@ function npcRow(rank, kind) {
   const recs = SNAP.snapshotTeam(LADDER.npcTeam(rank), null);
   const json = JSON.stringify(recs);
   row.team_num = k.teams;
-  for (let i = 0; i < k.teams; i += 1) row["def_heros_" + (i + 1)] = json;
+  for (let i = 0; i < ROW_COLS(k); i += 1) row["def_heros_" + (i + 1)] = i < k.teams ? json : "";
   row.fight_value = SNAP.totalPower(recs);
   return row;
 }
@@ -324,13 +334,14 @@ function selfRow(st, kind) {
   const teams = lineupsOf(st, k.id, false);
   const row = rowFromCard(cardOfState(st, k.id, false), rankIn(board, S.currentPlayerId()), k.id);
   // 1v1: cột 2 là CSV id (CrossPkView.js:108-130); cột 3 luôn có mặt (một số màn đọc .length).
-  if (k.id === "1v1") { row["def_heros_2"] = teams[1].join(","); row["def_heros_3"] = ""; }
+  // J304: 1v1 chỉ có MỘT đội ⇒ cột 2 luôn rỗng (đội 2 đã lưu từ dữ liệu cũ bị bỏ qua, không xoá state).
+  if (k.id === "1v1") { row["def_heros_2"] = ""; row["def_heros_3"] = ""; }
   row.team_num = k.teams;
   row.arena_lv = myLevel(st);
   // J109: 7v7 `CrossShadowEmbattleView.js:102-123` nạp SẴN 7 đội CÔNG từ `rank.atk_heros_N` (CSV id
   // của chính mình) — thiếu thì màn đội hình mở ra TRỐNG rồi báo "Đội N chưa có người", không đánh
   // được. Cùng một bộ đội hình người chơi đã đặt (như Lôi Đài dark_arena.js:244-255), KHÔNG bịa đội mới.
-  for (let i = 0; i < k.teams; i += 1) row["atk_heros_" + (i + 1)] = (teams[i] || []).join(",");
+  for (let i = 0; i < ROW_COLS(k); i += 1) row["atk_heros_" + (i + 1)] = i < k.teams ? (teams[i] || []).join(",") : "";
   return row;
 }
 
@@ -614,7 +625,9 @@ function setLineup(st, kind, params) {
     }
   }
   if (k.id === "1v1" && type === 2) {
-    const ban = idsOf(p[1 + k.teams]);
+    // J304: 1v1 chỉ còn 1 đội nên `p[1 + k.teams]` sẽ trỏ vào cột ĐỘI 2 — cấm phải đọc theo cột CỐ ĐỊNH
+    // (gói tin của client luôn là [type, đội 1, đội 2, cấm]); đổi số đội KHÔNG được làm lệch cột.
+    const ban = idsOf(p[BAN_COL]);
     if (ban.length) {
       for (const id of ban) {
         const h = st.heroes[id];
@@ -794,7 +807,7 @@ function fight(st, kind, params) {
       def_name: String(foe.player_name || ""), def_lv: Number(foe.player_lv) || 1, def_icon: Number(foe.icon) || 10010,
       team_num: k.teams,
     };
-    for (let i = 1; i <= k.teams; i += 1) { out["def_heros_" + i] = foe["def_heros_" + i] || "[]"; out["seed_" + i] = seeds[0]; }
+    for (let i = 1; i <= ROW_COLS(k); i += 1) { out["def_heros_" + i] = (i <= k.teams && foe["def_heros_" + i]) || "[]"; out["seed_" + i] = seeds[0]; }
     out.def_heros = out["def_heros_1"];
     return out;
   };

@@ -31,7 +31,8 @@ var CrossPKFoeDetial = BaseLayer.extend({
         var num_win_count = NumUnit.initLabel(num_rank.x, txt_win_count.y, bg, 24, obj.win_count, null, null, 0,0,0);
 
 
-        this._teamNum = 2//obj.team_num
+        // J304: số đội đọc từ server (1v1 = 1 đội) thay vì cứng 2.
+        this._teamNum = Number(obj.team_num) || 1
 
         var scroll_W = this._bg.width - 20
         var itemH = 90
@@ -46,7 +47,8 @@ var CrossPKFoeDetial = BaseLayer.extend({
         scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
         scrollView.setSize(cc.size(scroll_W, scroll_H));
         scrollView.setInnerContainerSize(cc.size(scroll_W, all_itemH));
-        scrollView.setPosition(this._bg.width/2, 20);
+        // J304: 1 đội ⇒ canh giữa khung, không để trống khoảng của đội 2 ở dưới.
+        scrollView.setPosition(this._bg.width/2, 20 + Math.max(0, (scroll_H - all_itemH) / 2));
         this._bg.addChild(scrollView);
 
         var x = 0

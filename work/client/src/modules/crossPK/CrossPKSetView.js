@@ -359,7 +359,8 @@ var CrossPKSetView = BaseLayer.extend({
             }, this);
 
             Loading.add();
-            Netty.shared().sendPackage(SVRCMD.CrossSetArenaLineup, [2, heroIdsList[0], heroIdsList[1], ""]);
+            // J304: 1v1 chỉ 1 đội ⇒ đội 2 gửi rỗng (server bỏ qua, không lưu thành đội thứ 2).
+            Netty.shared().sendPackage(SVRCMD.CrossSetArenaLineup, [2, heroIdsList[0], heroIdsList[1] || "", ""]);
         }
     },
 
