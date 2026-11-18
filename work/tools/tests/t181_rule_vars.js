@@ -104,7 +104,7 @@ function loadRuleText(lan) {
   check(t.sb.LANSTR.CS_BossExplain_rule.indexOf("5 lần") > 0, "Boss LSV hiện 5 lần/ngày (không còn '1 lần')");
   check(t.sb.LANSTR.RuleView_01.indexOf("cấp 30") > 0 && t.sb.LANSTR.ExpeditionEmbattleView_tixing.indexOf("Cấp 30") === 0, "Tranh Bá cấp 30 ở cả 2 chỗ");
   check(t.sb.LANSTR.MineralExplain_6.indexOf("50%") > 0, "Khoáng sản cướp 50%");
-  check(t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("20:00") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("Hạng 1: 500") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("22:00") < 0, "LSV 7v7: 20:00 + bảng 500…");
+  check(t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("22:00") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("Hạng 1: 500") > 0 && t.sb.LANSTR.CS_ShadowExplain_rule.indexOf("20:00") < 0, "LSV 7v7: 22:00 (cs7_mail_hour) + bảng 500…");
   const before = t.sb.LANSTR.PkExplain_pkintro3;
   t.listeners.RuleVars("RuleVars", { data: Object.assign({}, base, { arena_mail_hour: 18 }) });
   check(t.sb.LANSTR.PkExplain_pkintro3 !== before && t.sb.LANSTR.PkExplain_pkintro3.indexOf("tối 18h") > 0, "vars đổi (mail_hour 18) ⇒ chữ Đấu trường đổi theo");

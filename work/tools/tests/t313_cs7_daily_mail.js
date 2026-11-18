@@ -1,0 +1,113 @@
+// T313 — LSV 7vs7: thư thưởng hạng HẰNG NGÀY (22:00, CS_ShadowExplain_rule điều 1) = Duel Coin bonus_point.
+//   PGDATABASE=ninja_test node work/tools/tests/t313_cs7_daily_mail.js
+const path = require("path");
+const { execFileSync } = require("child_process");
+const PORTS = require("../ports");
+const SCHEMA = process.env.T313_SCHEMA || PORTS.schema("t313");
+if (!process.env.PGDATABASE) process.env.PGDATABASE = PORTS.testDatabase();
+if (!process.env.PGOPTIONS) process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
+const SERVER = path.join(__dirname, "../../server");
+const S = require(path.join(SERVER, "state"));
+const CA = require(path.join(SERVER, "cross_arena"));
+const MAIL = require(path.join(SERVER, "mail_store"));
+const RV = require(path.join(SERVER, "rule_vars"));
+const EV = require(path.join(SERVER, "handlers/zz_events"));
+const { sql } = require("../t7b_harness");
+let passes = 0, fails = 0;
+const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); ok ? passes++ : fails++; };
+
+const REAL_NOW = Date.now;
+const DAY0 = Date.UTC(2025, 0, 6) / 1000;               // 07:00 VN
+const at = (dayOff, h) => DAY0 + dayOff * 86400 + (h - 7) * 3600;
+let clock = at(0, 12);
+Date.now = () => clock * 1000;
+const LV = 70;
+function mkPlayer(pid) {
+  const st = S.makeState();
+  st.attr.team_lv = LV; st.attr.cs_dark_arena_point = 0; st.attr.dark_arena_point = 0;
+  S.setState(st); S.setPlayerId(Number(pid)); st.player.name = "P" + pid;
+  return st;
+}
+function seedBoard(kind, pairs) {
+  const d = CA.data();
+  d.boards[kind] = {}; d.boards[kind][String(LV)] = { byRank: {}, cards: {} };
+  for (const [rank, pid] of pairs) d.boards[kind][String(LV)].byRank[rank] = pid;
+  d.snap = {}; d.points = {};
+}
+const mailsOf = async (st, type) => (await MAIL.refresh(st)).filter((m) => Number(m.message_type) === type);
+const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.params) || {};
+
+(async () => {
+  await sql("CREATE SCHEMA IF NOT EXISTS " + SCHEMA, [], SCHEMA);
+  execFileSync(process.execPath, [path.join(SERVER, "db/migrate.js")], { env: process.env, stdio: "pipe" });
+  const ids = [9301, 9302, 9303, 9304, 9305];
+  await sql("DELETE FROM mail WHERE character_id = ANY($1::bigint[])", [ids], SCHEMA);
+  await sql("DELETE FROM characters WHERE id = ANY($1::bigint[])", [ids], SCHEMA);
+  await sql("DELETE FROM accounts WHERE id = ANY($1::bigint[])", [ids], SCHEMA);
+  for (const id of ids) {
+    await sql("INSERT INTO accounts (id, username, pass_hash) VALUES ($1,$2,'x:y')", [id, "t313_" + id], SCHEMA);
+    await sql("INSERT INTO characters (id, account_id, server_id, name, level) VALUES ($1,$1,1,$2,70)", [id, "T313_" + id], SCHEMA);
+  }
+  await CA.ensureLoaded();
+
+  check(CA.KINDS["7v7"].mailHour === 22 && RV.build().cs7_mail_hour === 22, "giờ thư 7v7 = 22 và rule_vars cs7_mail_hour khớp");
+
+  // ---- rank 1 / 150 / 250
+  seedBoard("7v7", [[1, 9301], [150, 9302], [250, 9303]]);
+  const sts = { 9301: mkPlayer(9301), 9302: mkPlayer(9302), 9303: mkPlayer(9303) };
+  clock = at(0, 12);
+  for (const p of [9301, 9302, 9303]) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }   // đặt mốc kỳ
+  clock = at(1, 22) + 60;                                                    // qua 22:00 hôm sau
+  CA.snapshotAll(clock);
+  for (const p of [9301, 9302, 9303]) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }
+  const m1 = await mailsOf(sts[9301], 16), m2 = await mailsOf(sts[9302], 16), m3 = await mailsOf(sts[9303], 16);
+  check(m1.length === 1 && prm(m1[0]).bonus_point === 1000 && prm(m1[0]).rank === 1, "A1 hạng 1 ⇒ thư loại 16 bonus_point 1000");
+  check(m1[0] && !(Number(prm(m1[0]).box_id) > 0) && Number(m1[0].box_id) === 0, "A1b box_id = 0");
+  check(m2.length === 1 && prm(m2[0]).bonus_point === 100, "A2 hạng 150 ⇒ 100");
+  check(m3.length === 0, "A3 hạng 250 không có thư");
+  S.setState(sts[9301]); S.setPlayerId(9301);
+  const r = EV.ReadMessage([m1[0].id]);
+  check(S.attr.cs_dark_arena_point === 1000 && S.attr.dark_arena_point === 0, "A4 nhận thư ⇒ cs_dark_arena_point +1000, dark_arena_point giữ nguyên (" + S.attr.cs_dark_arena_point + "/" + S.attr.dark_arena_point + ")");
+  const again = EV.ReadMessage([m1[0].id]);
+  check(S.attr.cs_dark_arena_point === 1000, "A5 nhận lần 2 không nhân đôi");
+
+  // ---- offline: hạng lúc chụp, đổi sau đó
+  seedBoard("7v7", [[1, 9304], [2, 9305]]);
+  const off = mkPlayer(9304);
+  clock = at(0, 12); await CA.due(off, clock);
+  clock = at(1, 22) + 60; CA.snapshotAll(clock);
+  CA.data().boards["7v7"][String(LV)].byRank = { 1: 9305, 2: 9304 };       // 9304 tụt xuống 2 sau khi chụp
+  S.setState(off); S.setPlayerId(9304); await CA.due(off, clock + 600);
+  const mo = await mailsOf(off, 16);
+  check(mo.length === 1 && prm(mo[0]).rank === 1 && prm(mo[0]).bonus_point === 1000, "B1 offline: dùng hạng lúc chụp (1) dù giờ là 2");
+
+  // ---- 2 ngày lỡ ⇒ 2 thư, chạy lại không trùng
+  seedBoard("7v7", [[1, 9304]]);
+  const ms = mkPlayer(9304);
+  await sql("DELETE FROM mail WHERE character_id = 9304", [], SCHEMA);
+  clock = at(0, 12); await CA.due(ms, clock);
+  clock = at(1, 22) + 60; CA.snapshotAll(clock);
+  clock = at(2, 22) + 60; CA.snapshotAll(clock);
+  await CA.due(ms, clock);
+  let list = await mailsOf(ms, 16);
+  check(list.length === 2, "C1 lỡ 2 ngày ⇒ 2 thư (" + list.length + ")");
+  await CA.due(ms, clock);
+  check((await mailsOf(ms, 16)).length === 2, "C2 chạy lại không tạo thư trùng");
+  ms.misc.crossDarkArena.mailDay = "2025-01-05";
+  await CA.due(ms, clock);
+  check((await mailsOf(ms, 16)).length === 2, "C3 reset mốc rồi chạy lại: ON CONFLICT chặn trùng");
+
+  // ---- 1v1 vẫn là rương
+  seedBoard("1v1", [[1, 9301]]);
+  const o = mkPlayer(9301);
+  clock = at(0, 12); await CA.due(o, clock);
+  clock = at(1, 21) + 60; CA.snapshotAll(clock);
+  await sql("DELETE FROM mail WHERE character_id = 9301 AND message_type = 18", [], SCHEMA);
+  await CA.due(o, clock);
+  const m18 = await mailsOf(o, 18);
+  check(m18.length === 1 && Number(m18[0].box_id) > 0 && prm(m18[0]).bonus_point === undefined, "D1 1v1 vẫn thư rương (box " + (m18[0] && m18[0].box_id) + ")");
+
+  Date.now = REAL_NOW;
+  console.log("\n" + passes + " PASS, " + fails + " FAIL");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { Date.now = REAL_NOW; console.log("ERROR " + (e && e.stack || e)); process.exit(1); });

@@ -46,6 +46,10 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const CROSS_SERVER = 0;
 const NAME = "crossArena";
 const MAIL_HOUR = 20;          // CS_PkExplain_rule điều 5: tổng kết lúc 20:00
+// CS_ShadowExplain_rule điều 1 (vn.json): LSV 7vs7 tổng kết 22:00 hằng ngày, thưởng gửi qua thư (rule_vars cs7_mail_hour).
+const MAIL_HOUR_7V7 = 22;
+const MAIL_7V7_MAX_RANK = 200;  // chỉ top 200 nhận thư (cs_arenateam_rank_box dừng ở hạng 200)
+const SNAP_KEEP_DAYS = 3;       // giữ ảnh chụp hạng của 3 kỳ gần nhất
 // CS_PkExplain_rule điều 4: ninja đem cấm phải ĐÃ THỨC TỈNH (vn.json CS_PK_forbidden_tips). Client chặn
 // `quality <= Hero.QUALITY_LIUDAO` (CrossPKSetView.js:496 — LIUDAO = 11, Hero.js:1119) ⇒ ngưỡng ĐANG CHẠY
 // là 12 chứ không phải 11 như bản cũ (Q_BAN cũ vừa dùng làm mốc vừa dùng làm ngưỡng nhận).
@@ -75,7 +79,7 @@ const KINDS = {
     lineupBag: (st) => st.arena.cross_dark_lineups,
     miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight", liveKind: "dark",
     hist: "cross_dark_history", mailType: 16, boxTable: "cs_arenateam_rank_box",
-    matchKey: "crossDark", lastKey: "crossDarkArenaLast", mailHour: MAIL_HOUR,
+    matchKey: "crossDark", lastKey: "crossDarkArenaLast", mailHour: MAIL_HOUR_7V7,
     label: "Bóng Tối liên server",
   },
   // J274 — Liên server 3v3: đúng như bản Play 1.0.3.74 (CS_3v3Explain_rule): 3 đội × 5 ninja, chỉ ninja
@@ -104,7 +108,7 @@ const kindByMatchKey = (key) => KINDS_ALL.map((id) => KINDS[id]).find((k) => k.m
 function blank() {
   const boards = {};
   for (const kind of KINDS_ALL) boards[kind] = {};
-  return { boards: boards, defNotes: {}, points: {} };
+  return { boards: boards, defNotes: {}, points: {}, snap: {} };
 }
 function normalize(d) {
   const out = blank();
@@ -114,6 +118,11 @@ function normalize(d) {
     const id = Number(pid);
     if (!(id > 0) || !rec || typeof rec !== "object") continue;
     out.points[String(id)] = { at: Number(rec.at) || 0, bank: Number(rec.bank) || 0 };
+  }
+  for (const [kind, days] of Object.entries((d.snap && typeof d.snap === "object") ? d.snap : {})) {
+    if (!days || typeof days !== "object") continue;
+    out.snap[kind] = {};
+    for (const [day, ranks] of Object.entries(days)) if (ranks && typeof ranks === "object") out.snap[kind][day] = ranks;
   }
   for (const kind of KINDS_ALL) {
     const src = (d.boards && d.boards[kind]) || {};
@@ -1057,48 +1066,104 @@ function rankBox(kind, level, rank) {
   const r = Number(rank) || 0;
   return table.find((b) => Number(b.level) === Number(level) && Number(b.box_id) && r >= Number(b.rank_start) && r <= Number(b.rank_end)) || null;
 }
-function pendingMail(st, kind, nowSec) {
+// Điểm Duel Coin của thư 7v7 = điểm/giờ của hạng × bonus_rate (cs_arenateam_rank_box); admin ghi đè
+// (rankRewards "cross_7v7") là số điểm/giờ ⇒ cũng nhân bonus_rate. MỘT nguồn nhân duy nhất ở đây.
+function bonusPoint7(rank) {
+  const r = Number(rank) || 0;
+  if (!(r >= 1 && r <= MAIL_7V7_MAX_RANK)) return 0;
+  const row = rateRowsRaw("7v7").find((x) => r >= Number(x.rank_start) && r <= Number(x.rank_end));
+  const rate = row ? (Number(row.bonus_rate) || 1) : 2;
+  return Math.max(0, Math.floor(hourRate("7v7", r) * rate));
+}
+function rateRowsRaw(kind) { return (S.CONFIG || {})[kindOf(kind).boxTable] || []; }
+
+// Ảnh chụp hạng lúc tới giờ thư (kể cả người offline): snap[kind][day] = {pid: hạng}, giữ 3 kỳ gần nhất.
+function snapshotAll(nowSec) {
+  const d = data();
+  d.snap = d.snap || {};
+  let changed = false;
+  for (const kind of KINDS_ALL) {
+    const day = mailDayAt(nowSec, kindOf(kind).mailHour);
+    const bag = (d.snap[kind] = d.snap[kind] || {});
+    if (bag[day]) continue;
+    const ranks = {};
+    for (const board of Object.values(d.boards[kind] || {})) {
+      for (const [r, pid] of Object.entries(board.byRank || {})) {
+        const rank = Number(r), id = Number(pid);
+        if (id > 0 && rank >= 1 && (!ranks[id] || rank < ranks[id])) ranks[id] = rank;
+      }
+    }
+    bag[day] = ranks;
+    for (const old of Object.keys(bag).sort().slice(0, -SNAP_KEEP_DAYS)) delete bag[old];
+    changed = true;
+  }
+  if (changed) dirty();
+}
+// Các kỳ chưa phát cho người chơi này (cũ → mới): mỗi kỳ còn ảnh chụp 1 thư theo hạng LÚC ĐÓ; kỳ hiện tại
+// chưa có ảnh chụp thì dùng hạng hiện tại.
+function pendingMails(st, kind, nowSec) {
   const k = kindOf(kind);
   const day = mailDayAt(nowSec, k.mailHour);
   const m = miscOf(st, k.id);
-  if (!m.mailDay) { m.mailDay = day; return null; }   // tài khoản mới: kỳ này chưa kết thúc
-  if (day <= m.mailDay) return null;
+  if (!m.mailDay) { m.mailDay = day; return []; }   // tài khoản mới: kỳ này chưa kết thúc
+  if (day <= m.mailDay) return [];
   // Người chơi của CHÍNH state truyền vào (due/dueAll chạy cho người đang online, không phải state
   // của lệnh đang chạy).
   const pid = Number(st.player && st.player.id) || S.currentPlayerId();
-  const rank = rankIn(boardFor(k.id, myLevel(st)), pid);
-  if (!(rank > 0)) return null;
   const level = myLevel(st);
-  // J159: admin đặt quà hạng LSV 1vs1 (server_state 'rankRewards') ⇒ thư mang danh sách quà admin đặt
-  // thay cho rương `cs_arena_rank_box.box_id` (81951 dùng CHUNG với Boss LSV nên không sửa rương).
-  if (k.id === "1v1") {
-    const ov = require("./rank_rewards").rewardFor("cross_1v1", rank, { level });
-    if (Array.isArray(ov)) return { day, rank, level, boxId: 0, items: require("./rank_rewards").mailItems(ov), team: k.id };
+  const bag = (data().snap || {})[k.id] || {};
+  const days = Object.keys(bag).filter((x) => x > m.mailDay && x <= day);
+  if (!days.includes(day)) days.push(day);
+  days.sort();
+  const out = [];
+  for (const d of days) {
+    const rank = bag[d] ? Number(bag[d][pid]) || 0 : rankIn(boardFor(k.id, level), pid);
+    if (!(rank > 0)) continue;
+    // J159: admin đặt quà hạng LSV 1vs1 (server_state 'rankRewards') ⇒ thư mang danh sách quà admin đặt
+    // thay cho rương `cs_arena_rank_box.box_id` (81951 dùng CHUNG với Boss LSV nên không sửa rương).
+    if (k.id === "1v1") {
+      const ov = require("./rank_rewards").rewardFor("cross_1v1", rank, { level });
+      if (Array.isArray(ov)) { out.push({ day: d, rank, level, boxId: 0, items: require("./rank_rewards").mailItems(ov), team: k.id }); continue; }
+    }
+    if (k.id === "7v7") {
+      // Quà 7v7 là Duel Coin (bonus_point), KHÔNG có rương. Nhận thư cộng vào cs_dark_arena_point
+      // (zz_events ReadMessage); không bị trần maxPoint vì "số hứa = số nhận".
+      out.push({ day: d, rank, level, boxId: 0, bonusPoint: bonusPoint7(rank), team: k.id });
+      continue;
+    }
+    const row = rankBox(k.id, level, rank);
+    out.push({ day: d, rank, level, boxId: row ? Number(row.box_id) : 0, team: k.id });
   }
-  const row = rankBox(k.id, level, rank);
-  return { day, rank, level, boxId: row ? Number(row.box_id) : 0, team: k.id };
+  return out;
 }
 async function due(st, nowSec) {
   const state = st || S.getState();
   if (!state || !state.player) return [];
+  snapshotAll(nowSec);
   const out = [];
   for (const kind of KINDS_ALL) {
-    const job = pendingMail(state, kind, nowSec);
-    if (!job) continue;
-    miscOf(state, kind).mailDay = job.day;   // đánh dấu TRƯỚC await (tick chồng nhau không gửi 2 thư)
-    if (job.boxId || (job.items && job.items.length)) {
-      await MAIL.sendSystem(state.player.id, {
-        message_type: kindOf(kind).mailType, box_id: job.boxId, attachments: job.items || [],
-        params: { rank: job.rank, kind: "cross_" + job.team + "_" + job.day },
-        title: "", body: "", send_name: "Hệ thống", source: "cross_" + job.team,
-      });
-      await MAIL.refresh(state);
+    const jobs = pendingMails(state, kind, nowSec);
+    if (!jobs.length) continue;
+    // đánh dấu TRƯỚC await (tick chồng nhau không gửi 2 thư)
+    miscOf(state, kind).mailDay = mailDayAt(nowSec, kindOf(kind).mailHour);
+    for (const job of jobs) {
+      if (job.boxId || (job.items && job.items.length) || job.bonusPoint > 0) {
+        const params = { rank: job.rank, kind: "cross_" + job.team + "_" + job.day };
+        if (job.bonusPoint > 0) params.bonus_point = job.bonusPoint;
+        await MAIL.sendSystem(state.player.id, {
+          message_type: kindOf(kind).mailType, box_id: job.boxId, attachments: job.items || [],
+          params,
+          title: "", body: "", send_name: "Hệ thống", source: "cross_" + job.team,
+        });
+        await MAIL.refresh(state);
+      }
+      out.push(job);
     }
-    out.push(job);
   }
   return out;
 }
 async function dueAll(nowSec) {
+  snapshotAll(nowSec);
   const out = [];
   for (const st of S.onlineStates()) {
     try {
@@ -1111,7 +1176,7 @@ async function dueAll(nowSec) {
 }
 
 module.exports = {
-  MAIL_HOUR, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
+  MAIL_HOUR, MAIL_HOUR_7V7, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   claimPoint, accruePoint, bankAt,   // J304: tích luỹ Duel Coin 7v7 theo giờ (bỏ receivePoint 1 lần/ngày)

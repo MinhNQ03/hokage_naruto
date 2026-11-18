@@ -489,7 +489,8 @@ module.exports = {
     // Rương của thư: client đọc `data.box_id` TRƯỚC, không có thì mới dùng `data.params.boxId`
     // (MailReward.js:321-345) ⇒ server phải nhận đúng cả hai, không chỉ cột `mail.box_id`.
     const boxId = Number(m.box_id) > 0 ? Number(m.box_id) : Number(data.boxId) || 0;
-    const hasReward = items.length > 0 || (Array.isArray(data.goods) && data.goods.length > 0) || boxId > 0;
+    const bonusPoint = Number(m.message_type) === 16 ? Math.max(0, Number(data.bonus_point) || 0) : 0;
+    const hasReward = bonusPoint > 0 || items.length > 0 || (Array.isArray(data.goods) && data.goods.length > 0) || boxId > 0;
     if (m.has_read && hasReward) return E.mailRead();
     if (m.has_read) return E.claimed("đọc thư");
     m.has_read = 1;
@@ -497,6 +498,9 @@ module.exports = {
     // ActiveItem (work/admin/lib/rewards.js), còn dòng `box_drop` dùng BOXDROPTYPE — trao qua CÙNG một
     // hàm (state.giveRewards) với đúng cách đánh số, để món nào cũng vào túi và có push.
     S.giveRewards(items, "active");
+    // LSV 7vs7 (thư loại 16): Duel Coin LSV = cs_dark_arena_point (ActiveItem 11, state.js:896), không phải
+    // dark_arena_point của Lôi Đài thường.
+    if (bonusPoint > 0) S.grantActive([{ type: 11, item_id: 0, amount: bonusPoint }]);
     // J147: quà của GÓI/THẺ (admin Cấp tay) nằm ở `params.goods` — mail_store.view tách ra khỏi `items`
     // vì bảng số hiệu ActiveItem đã dùng 11/12/14 cho thứ khác; trao bằng ĐÚNG quy tắc trao gói
     // (goods_override.applyDrops: kim cương / số ngày thẻ / trọn đời / vật phẩm).
