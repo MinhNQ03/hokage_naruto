@@ -906,8 +906,13 @@ var FightLayer = cc.Layer.extend({
      * clearIdea()/unit.reset(true) hồi đầy máu mọi unit, nên sau đó engine KHÔNG mô phỏng nốt được nữa
      * (battleTime() trả 0). Nơi gọi: ExitBattlePanel (nút "Thoát chiến đấu") và FightScene.onExit.
      */
-    finishArenaFight: function() {
+    // `sceneExit` = đang bị HỦY CẢNH (onExit) chứ không phải người chơi bấm "Thoát" (ExitBattlePanel).
+    // Chuyển ván Lôi Đài / Liên server mở FightScene MỚI ⇒ cảnh cũ onExit — lúc đó `darkLeft/crossLeft` = ván
+    // này đã xong, đang mở ván kế: KHÔNG được chốt/mô phỏng nốt (sẽ destroy engine của cảnh mới ⇒ đứng hình
+    // ở ván kế — lỗi 18/11). Chỉ chốt khi THOÁT THẬT (bấm Thoát) hoặc cảnh bị hủy giữa ván.
+    finishArenaFight: function(sceneExit) {
         var bm = this.bmList && this.bmList[0];
+        if (sceneExit && bm && ((bm.darkArenaMatch && bm.darkLeft) || (bm.crossArenaMatch && bm.crossLeft))) return;
         // 18/11 (J298): T66 "thoát là gửi ArenaFightQuit" ĐÃ BỎ cho Lôi Đài / Liên server nhiều ván: Quit
         // chốt NGAY theo mô phỏng của server, khác trận người chơi vừa xem (xem thắng 2 ván, thoát ra thành
         // thua 3-0). Nay mọi đường thoát đều mô phỏng nốt bằng CHÍNH engine (cùng seed) rồi báo
@@ -1870,7 +1875,7 @@ var FightScene = cc.Scene.extend({
         // #117: rời cảnh khi trận Đấu trường CHƯA có kết quả (bấm tạm dừng → "Thoát", hoặc cảnh bị thay
         // bằng màn khác): trận vẫn phải tính đến hết — mô phỏng nốt (không vẽ) + báo kết quả thật TRƯỚC
         // khi engine bị huỷ. Thoát không phải thua, và lượt của trận không quay lại.
-        if (this.layer && this.layer.finishArenaFight) this.layer.finishArenaFight();
+        if (this.layer && this.layer.finishArenaFight) this.layer.finishArenaFight(true);
         juggler.purge();
         skillJuggler.purge();
         departJuggler.purge();

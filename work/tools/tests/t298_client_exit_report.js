@@ -78,8 +78,10 @@ const quitCall = (s) => s.indexOf('sendPackage("ArenaFightQuit"');
   check(iQuit > 0 && iQuit > iDark && iQuit > iCross, "(3) sendArenaQuit chỉ còn ở cuối (dự phòng 1 ván)");
   check(/if \(!bm\.arenaSettled\) this\.sendArenaQuit\(bm, bm\.arenaFoeId\)/.test(fn),
     "(3) 1 ván (Đấu trường/Liên server 1v1): báo trước, chỉ Quit khi KHÔNG báo được");
-  check(!/if \(bm && bm\.darkArenaMatch && !bm\.darkLeft/.test(fn),
-    "(3) Lôi Đài đang ở màn kết quả một ván (darkLeft) VẪN đi qua finishAll (mô phỏng nốt các ván còn lại)");
+  check(/if \(sceneExit && bm && \(\(bm\.darkArenaMatch && bm\.darkLeft\) \|\| \(bm\.crossArenaMatch && bm\.crossLeft\)\)\) return;/.test(fn),
+    "(3) cảnh bị HỦY để mở ván kế (darkLeft/crossLeft + sceneExit) ⇒ KHÔNG chốt (không đứng hình ván sau)");
+  check(/finishArenaFight\(true\)/.test(src), "(3) FightScene.onExit truyền sceneExit=true");
+  check(/finishArenaFight: function\(sceneExit\)/.test(src), "(3) finishArenaFight nhận cờ sceneExit");
 }
 
 // ============ (4) 3 tệp vẫn qua cổng ES5 (engine native iOS/Android) ============
