@@ -189,7 +189,7 @@ var LbReward = {
             try {
                 if (!LbReward._valid(sp)) { LbReward._drop(sp); continue; }
                 if (!sp._lbCfg) { t.splice(i, 1); continue; }
-                if (LbReward._alive(sp)) { if (!sp._lbRun) LbReward._begin(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
+                if (LbReward._alive(sp)) { if (!sp._lbRun) LbReward._begin(sp); else LbReward._runAct(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
                 else if (sp._lbRun) LbReward._halt(sp);
             } catch (e) { LbReward._err(e); LbReward._drop(sp); }
         }
@@ -244,6 +244,7 @@ var LbReward = {
         var t = LbReward._tagged;
         if (sp._lbCfg === c) {                          // T203: đã tag nhưng bị hạ (hết slot) ⇒ thử chạy lại
             if (!sp._lbRun && LbReward._alive(sp)) LbReward._begin(sp);
+            else if (sp._lbRun && LbReward._alive(sp)) LbReward._runAct(sp);   // J315
             return;
         }
         LbReward._halt(sp);
@@ -287,13 +288,22 @@ var LbReward = {
         if (a.length >= LbReward.MAX) { LbReward._wait(sp); return; }   // T203: hết trần ⇒ xếp hàng chờ slot, không nằm im
         sp._lbRun = true;
         a.push(sp);
-        if (c.anim) {                                   // khung 902 là ảnh tĩnh: chỉ có lớp lửa
-            try {
-                var act = cc.repeatForever(cc.animate(sp._lbMini && c.miniAnim ? c.miniAnim : c.anim));
-                act.setTag(LbReward.TAG);
-                sp.runAction(act);
-            } catch (e3) { LbReward._err(e3); }
-        }
+        LbReward._runAct(sp);
+    },
+
+    // J315 — chạy (hoặc chạy LẠI) action hoạt hình của sprite; mỗi sprite một cc.animate riêng. Khung 902 là ảnh tĩnh: không có action.
+    _runAct: function (sp) {
+        var c = sp._lbCfg, g = sp._lbGlow;
+        try {
+            if (g && g._lbBase && LbReward._valid(g) && !g.getActionByTag(LbReward.GLOW_TAG)) LbReward._runGlow(g);
+        } catch (e4) { LbReward._err(e4); }
+        if (!c || !c.anim) return;
+        try {
+            if (sp.getActionByTag(LbReward.TAG)) return;
+            var act = cc.repeatForever(cc.animate(sp._lbMini && c.miniAnim ? c.miniAnim : c.anim));
+            act.setTag(LbReward.TAG);
+            sp.runAction(act);
+        } catch (e3) { LbReward._err(e3); }
     },
 
     // T187 — một chỗ căn chuẩn cho MỌI nơi vẽ avatar/khung động.
@@ -421,14 +431,19 @@ var LbReward = {
         g.setScale(base);
         g.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
         g.setOpacity(150);
-        var t = 0.7;
+        g._lbBase = base;
+        LbReward._runGlow(g);
+        sp.addChild(g, -1);
+        sp._lbGlow = g;
+    },
+    // J315 — nhịp sáng của lớp lửa (tách ra để chạy lại khi action bị dừng ngoài ý muốn)
+    _runGlow: function (g) {
+        var base = g._lbBase, t = 0.7;
         var act = cc.repeatForever(cc.sequence(
             cc.spawn(cc.fadeTo(t, 255), cc.scaleTo(t, base * 1.07)),
             cc.spawn(cc.fadeTo(t, 110), cc.scaleTo(t, base * 0.95))));
         act.setTag(LbReward.GLOW_TAG);
         g.runAction(act);
-        sp.addChild(g, -1);
-        sp._lbGlow = g;
     },
 
     // T203 — xếp hàng chờ slot (chỉ những sprite còn sống mới được xét lại, tránh giữ node đã chết)
