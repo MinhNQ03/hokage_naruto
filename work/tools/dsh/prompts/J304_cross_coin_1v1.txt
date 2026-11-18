@@ -1,0 +1,29 @@
+J304 — Liên server: (A) 7v7 xu Duel KHÔNG nhận được theo giờ + mức xu theo hạng lệch luật; (B) 1v1 cho chọn 2 đội hình nhưng trận chỉ đánh 1 ⇒ chỉ còn 1 đội hình. Clone j304, nhánh task/J304-cross-coin-1v1. Không báo cáo dài: 1 dòng STATUS_LOG.md.
+TÁI HIỆN: (A) gọi handler CrossReceiceDarkArenaRecordPoint cho người hạng 1 sau 3 giờ trong khung tích luỹ ⇒ nhận 0 xu (stub). (B) CrossArenaInfo/selfRow trả team_num 2 ⇒ màn bày trận 1v1 hiện 2 đội.
+
+BƯỚC ĐẦU (bắt buộc): tra code bằng codebase-memory (search_code → get_code_snippet đúng hàm), KHÔNG grep/đọc nguyên file lớn. Project của clone. Đọc skill token-lean. Mọi luật phải dẫn nguồn (file:dòng); không có nguồn ⇒ ghi "chưa xác định" trong STATUS_LOG, KHÔNG tự chế.
+
+=== (A) 7v7 LSV — xu Duel tích luỹ theo GIỜ ===
+GỐC ĐÃ TÌM (Claude kiểm):
+- server/handlers/zzz_cross_arena.js:48 `CrossReceiceDarkArenaRecordPoint: () => ({ point: 0, left_point: 0 })` = STUB ⇒ bấm Nhận luôn 0.
+- server/cross_arena.js `receivePoint` (≈ dòng 607) có nhưng KHÔNG được gọi, và sai luật: cộng NGUYÊN 1 mức/ngày thay vì theo giờ.
+- server/cross_arena.js `info` trả hour_point = hourRate("7v7", rank), total_point = attr.cs_dark_arena_point.
+LUẬT (nguồn): client/src/mainCtrl/RuleText.js `CS_ShadowExplain_rule` điều 8-10 (chữ đang chạy, số lấy từ server/rule_vars.js: dark_accrue_from/to, cs_max_point = GV.CS_DARK_ARENA_MAX_POINT, cs7_point_table = cs7PointTable) + vn.json gốc điều 9-13: top 200 tích luỹ mỗi giờ trong khung dark_accrue_from..dark_accrue_to, tốc độ theo HẠNG, trần cs_max_point, đầy thì dừng.
+MẪU ĐÚNG ĐÃ CHẠY: Lôi Đài thường server/dark_arena.js — rateRows/hourRate, windowHours (giờ trọn trong khung, theo TZ_OFFSET), accrue (lastAccrue), bankAt (T63: hạng đổi do NGƯỜI KHÁC kể cả khi offline ⇒ chốt phần đã tích theo hạng CŨ), claim (handlers/zzz_dark_arena.js:38). TÁI DÙNG windowHours/ACCRUE_FROM/TO của dark_arena (export sẵn), KHÔNG chép code.
+LÀM:
+1. Tích luỹ 7v7: mỗi giờ trọn trong khung cộng hourRate("7v7", hạng lúc đó); trần cs_max_point; hạng > 200 / không dòng ⇒ 0. Mốc tích luỹ + kho chốt lưu theo người (online lẫn offline cùng MỘT đường — không rẽ nhánh online/offline). Đổi hạng ở swapWin (cả người thắng lẫn người bị đẩy) ⇒ chốt phần cũ theo hạng cũ trước khi đổi.
+2. Nối CrossReceiceDarkArenaRecordPoint ⇒ hàm nhận thật: cộng phần đã tích vào attr.cs_dark_arena_point (tiền tệ 14), xoá phần đã tích, trả đúng trường client đọc. Đọc client modules/crossShadow/CrossShadowView.js (đoạn nút Nhận + chỗ vẽ hour_point/total_point, ≈ dòng 290-320 và 551-627) để biết reply cần gì và ô nào hiện "đang tích được" vs "đã có"; so với ShadowView Lôi Đài thường (cùng giao diện) — 2 màn phải cùng ngữ nghĩa. Ghi file:dòng đã đọc vào commit.
+3. "Xu từ top 1 tới top cuối không khớp quy tắc": MỘT nguồn số cho cả 3 chỗ: tốc độ tích thật, hour_point trên màn, bảng trong chữ luật cs7_point_table — đều qua hourRate("7v7", r) (admin sửa ở rank_rewards "cross_7v7" thì ưu tiên, không có thì cs_arenateam_rank_box.point). Kiểm từng hạng 1..201 (mọi biên dải: 1,2,…,10,11,20,21,…,200,201) cả khi CÓ và KHÔNG có bản admin sửa. Nếu cs7PointTable in ra khác hourRate ở bất kỳ hạng nào ⇒ sửa cs7PointTable đọc hourRate.
+4. Xoá receivePoint cũ (1 lần/ngày) nếu không còn ai gọi (trace_path kiểm).
+
+=== (B) 1v1 LSV — chỉ 1 đội hình ===
+GỐC: server/cross_arena.js KINDS["1v1"].teams = 2; selfRow (≈ dòng 317) gán def_heros_2; client CrossPKSetView.js:82 `_teamNum = def_id_arr.length` (từ server) ⇒ bày 2 đội; CrossPKFoeDetial.js:34 cứng `this._teamNum = 2`. Trận 1v1 chỉ 1 ván đội 1 (CrossPKEmbattleView.js đầu file, cross_arena.fight).
+LÀM: 1v1 = 1 đội hình ở MỌI chỗ: teams 1; màn bày trận, nút "Tiếp/Xác nhận" (CrossPKSetView dòng 284, 300 dùng _teamNum) chạy đúng khi 1 đội; chi tiết đối thủ hiện 1 đội (bỏ số cứng 2, đọc team_num); bố cục 1 đội cân giữa (không để khoảng trống đội 2). Luật CẤM ninja (CS_PkExplain_rule điều 2-4, cross_arena.setLineup cột cuối) phải còn chạy y như cũ — đọc setLineup trước khi sửa, đừng làm lệch cột.
+DỮ LIỆU CŨ (bắt buộc test): người đã lưu 2 đội (st.arena.cross_lineups 2 phần tử, thẻ card.teams 2 đội trong server_state) ⇒ mở màn / đánh / làm đối thủ không lỗi, dùng đội 1, đội 2 bỏ qua; lưu lại thì còn 1.
+
+=== KIỂM (sơ sài = làm lại) ===
+- Test server mới work/tools/tests/t304_cross_coin_1v1.js, có `--only A|B`, chạy trực tiếp module (mẫu t281/t218), PGDATABASE=ninja_test schema j304. Ca tối thiểu: A1 hạng 1 sau 3 giờ trong khung nhận đúng 3×mức (đối chứng âm: chạy với code master cũ ⇒ 0, ghim hash `git show <hash>:` không dùng HEAD); A2 giờ ngoài khung không tích; A3 trần cs_max_point; A4 nhận 2 lần liền ⇒ lần 2 = 0; A5 bị người khác đẩy hạng lúc offline ⇒ phần trước tính hạng cũ, sau tính hạng mới; A6 bảng hạng 1..201 khớp 3 nguồn, có + không có admin sửa; A7 túi tiền tệ 14 tăng đúng bằng số trả về (promised = received). B1 info/selfRow team_num 1; B2 dữ liệu cũ 2 đội không lỗi; B3 cấm ninja vẫn đúng; B4 đánh 1v1 xong hạng/lịch sử như cũ.
+- Click (slot 11, MOCK_PORT=53804): sửa work/tools/click/scenarios/cross_1v1_flow.js + cross_7v7_flow.js — vào thẳng màn bằng state dựng sẵn, có `--only`: (1) màn bày trận 1v1 chỉ 1 đội, chụp ảnh trước/sau so sánh; (2) 7v7 bấm Nhận ⇒ toast/số xu tăng đúng. Bắt lỗi client (exception) in ngay. Xem ảnh bằng mắt trước khi báo PASS.
+- es5_check PASS; t218/t295 không đỏ; cuối cùng 1 lần regress_par (BASE=30461). t181 (rule text theo config) phải xanh.
+- Commit tiếng Việt từng phần (A rồi B), COMMIT NGAY khi xong mỗi phần.
+Môi trường: MOCK_PORT=53804, PGDATABASE=ninja_test, schema j304, click slot 11.
