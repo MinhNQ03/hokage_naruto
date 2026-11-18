@@ -24,8 +24,8 @@ const PACKS = `(function(){var v=cc.director.getRunningScene(),toScreen=${TO_SCR
   function frames(n){var a=[];(function w2(m){if(!m)return;try{var f=m.getSpriteFrame&&m.getSpriteFrame();
     if(f&&f.getName)a.push(String(f.getName()));}catch(e){}
     var ch=(m.getChildren?m.getChildren():[])||[];for(var i=0;i<ch.length;i++)w2(ch[i]);})(n);return a;}
-  (function w(n){if(!n||!n._good)return;var p=toScreen(n);
-    out.push({id:Number(n._good.id),y:p.y,x:p.x,texts:txt(n).slice(0,6),frames:frames(n)});
+  (function w(n){if(!n)return;if(n._good&&n._owner!==undefined||n._good&&n.getParent&&n.getParent()){var p=toScreen(n);
+    out.push({id:Number(n._good.id),y:p.y,x:p.x,texts:txt(n).slice(0,6),frames:frames(n)});return;}
     var ch=(n.getChildren?n.getChildren():[])||[];for(var i=0;i<ch.length;i++)w(ch[i]);})(v);
   return JSON.stringify(out);})()`;
 
@@ -51,7 +51,8 @@ const CELL = (id) => `(function(){var v=window.__v,toScreen=${TO_SCREEN},hit=nul
     var ch=(n.getChildren?n.getChildren():[])||[];for(var i=0;i<ch.length;i++)w(ch[i]);})(v);
   if(!hit) return "{}";
   var vis=function(b){return !!(b&&(b.isVisible?b.isVisible():b.visible));};
-  var c=toScreen(hit), b=toScreen(hit._get_btn);
+  var item=function(m){var k=m&&m.getChildren?m.getChildren():[];return (m instanceof cc.Menu&&k.length)?k[0]:m;};
+  var c=toScreen(hit), b=toScreen(item(hit._get_btn));
   return JSON.stringify({found:true,x:b.x,y:b.y,cellY:c.y,canGet:vis(hit._get_btn),got:vis(hit._yetGet_btn)});})()`;
 const SCROLL = (dy) => `(function(){var s=window.__v._activity_scroll,ic=s.getInnerContainer();
   ic.setPositionY(ic.y+(${dy}));return Math.round(ic.y);})()`;
@@ -66,8 +67,15 @@ const SCROLL = (dy) => `(function(){var s=window.__v._activity_scroll,ic=s.getIn
   // (1) Hồ sơ: ví $2.000 (cấp trong DB trước khi Chrome Login) + 5.000 KC sẵn có.
   const acc = await fixture.build({ slot: c.slot, out: path.join(shots, "acc.json"),
     lv: 80, gold: 3000000, stone: 5000, vip: 6, guide: "done" });
+  // Đợi lần ghi khi ngắt kết nối của fixture xong (online_at null) rồi mới vá — như t284_shop_timers.
+  for (let i = 0; i < 80; i++) {
+    const r0 = lib.dbSql(c, "SELECT online_at FROM characters WHERE id = $1", [acc.character_id]);
+    if (!r0.length || r0[0].online_at === null) break;
+    await lib.sleep(200);
+  }
   const rows = lib.dbSql(c, "SELECT data FROM characters WHERE id = $1", [acc.character_id]);
-  const st = (rows[0] && rows[0].data) || {};
+  const raw = rows[0] && rows[0].data;
+  const st = (typeof raw === "string" ? JSON.parse(raw) : raw) || {};
   st.misc = st.misc || {};
   st.misc.wallet = { balance: 2000, log: [] };
   lib.dbSql(c, "UPDATE characters SET data = $1::jsonb WHERE id = $2", [JSON.stringify(st), acc.character_id]);
@@ -86,10 +94,18 @@ const SCROLL = (dy) => `(function(){var s=window.__v._activity_scroll,ic=s.getIn
     !!p800 && p800.texts.some((t) => t.indexOf("80.000 Kim cương") >= 0), p800 && p800.texts.join(" | "));
   result.check("ô 3008 ghi đúng giá $800.00",
     !!p800 && p800.texts.some((t) => t.indexOf("$800.00") >= 0), p800 && p800.texts.join(" | "));
-  result.check("ô 3008 dùng icon pay_3008.png",
-    !!p800 && p800.frames.some((f) => f.indexOf("pay_3008") >= 0), p800 && p800.frames.filter((f) => /pay_/.test(f)).join(","));
+  // Ảnh ô = sprite tạo từ frame '#pay_<id>.png' (ShopStoneItemRender.js:193): frame phải có trong cache
+  // (pay.plist) và ô 3008 phải có sprite dùng đúng texture/rect của frame đó.
+  const icon = JSON.parse(await EV(c, `(function(){var f=cc.spriteFrameCache.getSpriteFrame('pay_3008.png');if(!f)return '{"frame":false}';
+    var r=f.getRect(),ok=false;(function w(n){if(!n||ok)return;if(n._good&&Number(n._good.id)!==3008)return;
+    if(n.getTextureRect&&n.getTexture&&n.getTexture()===f.getTexture()){var t=n.getTextureRect();if(t.x===r.x&&t.y===r.y&&t.width===r.width)ok=true;}
+    var ch=(n.getChildren?n.getChildren():[])||[];for(var i=0;i<ch.length;i++)w(ch[i]);})(cc.director.getRunningScene());
+    return JSON.stringify({frame:true,used:ok});})()`));
+  result.check("ô 3008 dùng icon pay_3008.png", icon.frame && icon.used, JSON.stringify(icon));
   const priceOf = (p) => { const t = p.texts.filter((x) => /^\$/.test(x))[0] || ""; return Number(t.replace(/[^0-9.]/g, "")) || 0; };
-  const ordered = packs.filter((p) => priceOf(p) > 0).sort((a, b) => a.y - b.y);
+  // Chỉ GÓI KC LẺ (3001-3008) phải tăng theo giá; thẻ giữ thứ tự cũ của bản đang chạy.
+  const ordered = packs.filter((p) => p.id >= 3001 && p.id <= 3099 && priceOf(p) > 0)
+    .sort((a, b) => (a.y - b.y) || (a.x - b.x));
   const prices = ordered.map(priceOf);
   const sorted = prices.slice().sort((a, b) => a - b);
   result.check("gói xếp theo GIÁ tăng dần ($500 < $800 < $1.252)",
@@ -99,7 +115,15 @@ const SCROLL = (dy) => `(function(){var s=window.__v._activity_scroll,ic=s.getIn
 
   // (3) MUA THẬT bằng cú bấm vào ô 3008 ⇒ trừ ví $800, túi +80.000 KC (+80.000 KC lần đầu).
   const stone0 = Number(await EV(c, "gamePlayer.stone"));
-  const buy = await act.click(c, null, { at: [p800.x, p800.y], label: "ô gói 80.000 Kim cương", wait: 2500 });
+  // Ô 3008 là ô thứ 10 (hàng 5) ⇒ nằm dưới vùng nhìn thấy: cuộn danh sách tới ô rồi đo LẠI toạ độ.
+  await EV(c, `(function(){var v=null;(function w(n){if(v||!n)return;if(n.scrollView&&n.rechargeLayer){v=n;return;}
+    var ch=(n.getChildren?n.getChildren():[])||[];for(var i=0;i<ch.length;i++)w(ch[i]);})(cc.director.getRunningScene());
+    if(v)v.scrollView.jumpToPercentVertical(65);return !!v;})()`);
+  await lib.sleep(500);
+  const packs2 = JSON.parse(await EV(c, PACKS));
+  const q800 = packs2.filter((p) => p.id === 3008)[0] || p800;
+  await lib.shot(c, path.join(shots, "cuon_toi_goi_800.png"));
+  const buy = await act.click(c, null, { at: [q800.x, q800.y], label: "ô gói 80.000 Kim cương", wait: 2500 });
   result.check("bấm được ô gói 3008 (không nút chết)", buy.ok && buy.reaction !== "dead", buy.reaction || buy.why);
   await lib.sleep(1200);
   if (buy.reaction !== "dead") {
@@ -128,8 +152,9 @@ const SCROLL = (dy) => `(function(){var s=window.__v._activity_scroll,ic=s.getIn
     for (let i = 0; i < 8; i += 1) {
       hit = JSON.parse(await EV(c, CELL(id)) || "{}");
       if (!hit.found) return hit;
-      if (hit.cellY > 340 && hit.cellY < 500) return hit;
-      await EV(c, SCROLL(hit.cellY - 420));
+      // Canh theo NÚT (ô vẽ dưới gốc toạ độ, tâm ô không phải hàng nhìn thấy).
+      if (hit.y > 260 && hit.y < 470) return hit;
+      await EV(c, SCROLL(hit.y - 370));
       await lib.sleep(300);
     }
     return hit;
@@ -146,10 +171,20 @@ const SCROLL = (dy) => `(function(){var s=window.__v._activity_scroll,ic=s.getIn
   // (5) NHẬN từng mốc bằng cú bấm THẬT vào nút Nhận (đóng popup bằng nút OK thật sau mỗi lần).
   let claimed = 0;
   for (const id of IDS) {
+    // Danh sách chỉ hiện ~3 mốc: cuộn tới mốc (thứ tự id) rồi đo lại toạ độ nút THẬT (MenuItem).
+    // Cuộn sao cho NÚT Nhận (toạ độ thế giới) về giữa vùng danh sách: ô vẽ nội dung dưới gốc toạ độ
+    // của nó nên không cuộn theo % hay theo tâm ô được.
+    await EV(c, `(function(){var v=window.__v,s=v._activity_scroll,ic=s.getInnerContainer(),hit=null;
+      (function w(n){if(!n||hit)return;if(n._data&&Number(n._data.id)===${id}&&n._get_btn){hit=n;return;}
+        var ch=n.getChildren?n.getChildren():[];for(var i=0;i<ch.length;i++)w(ch[i]);})(v);
+      if(!hit)return 0;var mid=s.convertToWorldSpace(cc.p(0,s.getContentSize().height/2)).y;
+      var by=hit._get_btn.convertToWorldSpaceAR(cc.p(0,0)).y;ic.setPositionY(ic.y+(mid-by));return 1;})()`);
+    await lib.sleep(300);
     let hit = await cell(id);
     if (!hit || !hit.canGet) { result.check("mốc " + id + " có nút Nhận để bấm", false, JSON.stringify(hit)); continue; }
     const r = await act.click(c, null, { at: [hit.x, hit.y], label: "Nhận mốc " + id, wait: 1400 });
     if (!r.ok || r.reaction === "dead") { result.check("bấm Nhận mốc " + id, false, r.reaction || r.why); continue; }
+    console.log("  · nhận " + id + " tại " + hit.x + "," + hit.y + " ⇒ " + r.reaction + " " + JSON.stringify(r.cmds || []));
     claimed += 1;
     const cl = await act.click(c, "OK", { byLabel: true, wait: 900 });
     if (cl.ok) await lib.sleep(350);

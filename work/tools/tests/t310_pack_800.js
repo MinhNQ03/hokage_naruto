@@ -248,6 +248,25 @@ const cmpBag = (b, a, exp, label) => {
   check(S.misc.packBuys[1830109] === nowT && S.misc.packBuys[1830110] === undefined,
     "t38 đã ở bản mới (packBuysV=2) ⇒ id 9 giữ nguyên, không dịch thành 10");
 
+  // Review J310: code lên VPS TRƯỚC khi áp file 11 mốc (file còn 10 mốc cũ) ⇒ KHÔNG dịch, cờ chưa đặt;
+  // áp file 11 mốc xong ⇒ dịch đúng 1 lần.
+  {
+    const oldJson = path.join(DIR, "old10.json");
+    fs.writeFileSync(oldJson, execFileSync("git", ["-C", ROOT, "show", "074a0907~1:work/deploy/events/single_recharge.json"]));
+    execFileSync("python3", ["-I", path.join(ROOT, "deploy/events/set_recharge_tiers.py"), oldJson, "--file=" + EVENTS_FILE], { stdio: "pipe" });
+    ACT.reload();
+    const early = { misc: { packBuys: { 1830108: nowT, 1830109: nowT } } };
+    ACT.migratePackBuys(early);
+    check(early.misc.packBuysV === undefined && early.misc.packBuys[1830108] === nowT && early.misc.packBuys[1830110] === undefined,
+      "t38b file còn 10 mốc ⇒ KHÔNG dịch, chưa đặt cờ (" + JSON.stringify(early.misc) + ")");
+    execFileSync("python3", ["-I", path.join(ROOT, "deploy/events/set_recharge_tiers.py"),
+      path.join(ROOT, "deploy/events/single_recharge.json"), "--file=" + EVENTS_FILE], { stdio: "pipe" });
+    ACT.reload();
+    ACT.migratePackBuys(early);
+    check(early.misc.packBuysV === 2 && early.misc.packBuys[1830109] === nowT && early.misc.packBuys[1830110] === nowT,
+      "t38c áp file 11 mốc ⇒ dịch đúng 1 lần (" + JSON.stringify(early.misc.packBuys) + ")");
+  }
+
   // (9) ADMIN sửa giá gói 3008 (J162: một số cho cả server thu và client hiện).
   await sql("UPDATE goods_override SET price_cents=90000 WHERE goods_id=3008", [], SCHEMA);
   await OV.load(true);

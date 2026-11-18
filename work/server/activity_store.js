@@ -264,6 +264,10 @@ function migratePackBuys(st) {
   const s = st || S.getState();
   if (!s || !s.misc) return;
   if (Number(s.misc.packBuysV) >= PACK_BUYS_V) return;
+  // Review J310: CHỈ dịch khi file sự kiện đã là dải 11 mốc (mốc 1830111 có pack_usd). Code lên VPS
+  // trước khi áp single_recharge.json mới ⇒ chưa dịch (dịch sớm thì cờ V=2 khoá lại, id lệch vĩnh viễn).
+  const top = activityById(1830111);
+  if (!top || !(packUsdOf(top) > 0)) return;
   const old = s.misc.packBuys || {};
   const next = {};
   for (const k of Object.keys(old)) {
