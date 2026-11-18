@@ -64,13 +64,13 @@ const T = (k) => TUNE.get("guild_boss." + k);
 // Bậc 9 lệch 12,2% vì máu J202b bậc 9 vốn phình 1,13 lần. Vật lý/phép vẫn NGANG NHAU: def và mp_def cùng
 // một hệ số. Bậc >10 dùng hệ số của bậc 10 (def vẫn tăng ngặt nhờ boss_def_step).
 // (gboss_calib.js — đội GIẢ của J195 — không áp mảng này; số cân bằng lấy từ real_gboss.js.)
-const DEF_TIER_ADJ = [1.6, 1.6, 1.6, 2.1, 1.6, 1.25, 1.25, 1, 1, 1];
+const DEF_TIER_ADJ = [1.6, 1.6, 1.25, 1.6, 1.25, 1.25, 1, 0.8, 1, 0.8];
 // J305b — ATK_TIER_ADJ: sát thương Vĩ thú theo bậc (nhân lên atk/mp ĐÃ bão hoà 1,02×/bậc ở statMuls). Được GIẢM
 // mức tăng so với trần dữ liệu hero nhưng bậc sau vẫn ≥ bậc trước ×1,02 (luật J305). Máu dùng hệ số riêng
 // HP_TIER_ADJ ≥ 1 (máu vẫn TĂNG NGẶT). Cả ba mảng đo bằng work/tools/sim/gboss_def_adj.js (đội hình THẬT
 // realcopy ẩn danh, engine thật) ⇒ nguồn số: work/tools/sim/gboss_def_adj.json.
-const ATK_TIER_ADJ = [1.1, 0.9, 0.9, 1, 0.8, 0.9, 0.95, 0.9, 1, 1.1];
-const HP_TIER_ADJ = [1.1787, 1.1084, 0.964, 0.9943, 0.9881, 1.5506, 1.807, 2.3603, 2.2505, 2.992];
+const ATK_TIER_ADJ = [1.1, 1.1, 1.45, 1.25, 0.8, 0.8, 0.85, 0.85, 0.9, 0.95];
+const HP_TIER_ADJ = [1.1787, 1.1069, 1.3079, 1.3577, 1.5481, 1.5514, 1.8992, 2.4256, 2.4365, 2.9971];
 const tierAdj = (arr, tier) => {
   const k = Math.max(1, Math.floor(Number(tier) || 1));
   return Number(arr[Math.min(k, arr.length) - 1]) || 1;
@@ -152,6 +152,26 @@ function rawUnit(tier) {
   if (!qs.length) return null;
   return { rec: S.npcHeroQ(id, lv, Math.max(...qs)), statMul: statMulOf(k) };   // phẩm cao nhất của Vĩ thú (11)
 }
+// J305 — atk/mp CUỐI của bậc 1..upTo: thô × hệ số bão hoà × hệ số bậc (adjArr), rồi lượt ĐƠN ĐIỆU: mỗi bậc
+// ≥ ceil(bậc trước × (1+ATK_MIN_STEP)) CHO CẢ atk lẫn mp (luật: sát thương/công phép bậc sau luôn mạnh hơn bậc trước).
+// gboss_def_adj.js dùng đúng hàm này (adjArr khác) nên số đo khớp số chạy thật.
+function statsChain(adjArr, upTo) {
+  const atk = [], mp = [];
+  const n = Math.max(1, Math.min(30, Math.floor(Number(upTo) || 30)));
+  for (let k = 1; k <= n; k += 1) {
+    const u = rawUnit(k);
+    const adj = tierAdj(adjArr, k);
+    let a = u ? Math.round(u.rec.atk * u.statMul.atk * adj) : 1;
+    let m = u ? Math.round(u.rec.mp * u.statMul.mp * adj) : 1;
+    if (k > 1) {
+      a = Math.max(a, Math.ceil(atk[k - 2] * (1 + ATK_MIN_STEP)));
+      m = Math.max(m, Math.ceil(mp[k - 2] * (1 + ATK_MIN_STEP)));
+    }
+    atk.push(a);
+    mp.push(m);
+  }
+  return { atk, mp };
+}
 function teamFor(tier, hpPool) {   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
   const u = rawUnit(tier);
   if (!u) return [];
@@ -162,9 +182,9 @@ function teamFor(tier, hpPool) {   // T193: đội = ĐÚNG Vĩ thú của bậc
   const d = defAt(tier);         // J305: phòng thủ riêng từng bậc (bù độ khó thay cho hệ số máu của J202b)
   rec.def = d;
   rec.mp_def = d;
-  const atkAdj = tierAdj(ATK_TIER_ADJ, tier);    // J305b: sát thương riêng từng bậc (đo bằng gboss_def_adj.js)
-  rec.atk = Math.round(rec.atk * statMul.atk * atkAdj);   // J305: hệ số sát thương theo bậc (atk/mp tăng ngặt 1..30)
-  rec.mp = Math.round(rec.mp * statMul.mp * atkAdj);
+  const st = statsChain(ATK_TIER_ADJ, Math.floor(Number(tier) || 1));   // J305: atk/mp ĐÃ nhân hệ số bậc + ép tăng ngặt
+  rec.atk = st.atk[st.atk.length - 1];
+  rec.mp = st.mp[st.mp.length - 1];
   // Máu ĐƠN VỊ boss trong trận = máu CÒN LẠI của thanh máu chung: máu Vĩ thú trong engine có bậc chỉ 290
   // ⇒ trận kết thúc sau 1 đòn (đo ra ~337). Để nguyên thanh máu chung trên đơn vị thì sát thương mỗi trận
   // mới là sức đánh thật và trận cuối vẫn khớp phần máu còn lại.
@@ -582,6 +602,6 @@ async function dueMail(state, nowSecArg) {
 
 module.exports = {
   info, rally, startFight, applyFight, rank, rewardsView, dueMail,
-  nameOf, TIER_BEAST, tierBeast, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
+  nameOf, statsChain, TIER_BEAST, tierBeast, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
   hpParams, defAt, DEF_TIER_ADJ, ATK_TIER_ADJ, HP_TIER_ADJ, rawUnit, statMulOf,
 };

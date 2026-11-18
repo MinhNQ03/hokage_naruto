@@ -38,6 +38,8 @@ const GB = require(path.join(ROOT, 'server/guild_boss'));
 const TIERS = RG.TIERS;
 // Đường thiết kế J202b cho guild TOP (Claude chốt 18/11): ngày hạ bậc 1..10.
 const TOP_TARGET = [0.7, 1, 1.9, 3.3, 5, 7, 9.5, 12.5, 16, 20];
+const HP_MIN_STEP = 1.05;   // máu bậc sau ≥ bậc trước × 1,05 (người chơi phải THẤY máu tăng)
+const DEF_MIN_STEP = 1.03;  // def bậc sau ≥ bậc trước × 1,03
 const DEV_MAX = 0.15;        // sai số cho phép so với đường thiết kế
 const T_GROW = 1.15;         // ngày top bậc sau ≥ bậc trước × 1,15
 const ATK_MIN_STEP = 1.02;   // atk bậc sau ≥ bậc trước × 1,02 (luật J305)
@@ -52,8 +54,8 @@ const defWith = (k, m) => Math.max(0, Math.round(DEF_BASE() * Math.pow(1 + DEF_S
 const adjAt = (arr, k) => (Array.isArray(arr) && arr.length ? Number(arr[Math.min(k, arr.length) - 1]) || 1 : 1);
 // atk/mp của Vĩ thú SAU khi bão hoà 1,02×/bậc nhưng TRƯỚC hệ số bậc (bỏ ATK_TIER_ADJ đang có trong code).
 function envOf(tier) {
-  const u = GB.rawUnit(tier), st = GB.statMulOf(tier), a = adjAt(GB.ATK_TIER_ADJ, tier);
-  return { atk: u.rec.atk * st.atk / a, mp: u.rec.mp * st.mp / a };
+  const u = GB.rawUnit(tier), st = GB.statMulOf(tier);   // rawUnit = bản ghi THÔ (chưa hệ số bậc) ⇒ không chia adj
+  return { atk: u.rec.atk * st.atk, mp: u.rec.mp * st.mp };
 }
 
 function parseArgs(argv) {
@@ -74,14 +76,21 @@ function parseArgs(argv) {
 }
 
 // Đơn vị boss với def/atk/máu TUYỆT ĐỐI (đúng cái engine nhận trong trận).
+// atk/mp ứng viên (hệ số a) có ÉP đơn điệu như code: sàn = bậc trước (theo mảng ATK_TIER_ADJ hiện có) × 1,02.
+function statsOf(tier, a) {
+  const env = envOf(tier);
+  let atk = Math.max(1, Math.round(env.atk * a)), mp = Math.max(1, Math.round(env.mp * a));
+  if (tier > 1) {
+    const prev = GB.statsChain(GB.ATK_TIER_ADJ, tier - 1);
+    atk = Math.max(atk, Math.ceil(prev.atk[tier - 2] * ATK_MIN_STEP));
+    mp = Math.max(mp, Math.ceil(prev.mp[tier - 2] * ATK_MIN_STEP));
+  }
+  return { atk, mp };
+}
 function unitFor(tier, m, a, hpEff) {
-  const u = GB.rawUnit(tier), env = envOf(tier);
+  const u = GB.rawUnit(tier);
   const d = defWith(tier, m);
-  const rec = Object.assign({}, u.rec, {
-    def: d, mp_def: d,
-    atk: Math.max(1, Math.round(env.atk * a)),
-    mp: Math.max(1, Math.round(env.mp * a)),
-  });
+  const rec = Object.assign({}, u.rec, Object.assign({ def: d, mp_def: d }, statsOf(tier, a)));
   const pool = Math.floor(Number(hpEff));
   if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
   return [rec];
@@ -129,8 +138,8 @@ async function fitTier(tier, players, groups, o) {
       let h = target / bc.T;
       const T = bc.T * h, N = bc.N * h;
       const sum = (ls) => ls.reduce((x, l) => x + d[l], 0);
-      cands.push({ tier, m, a, h: +h.toFixed(4), def: defWith(tier, m), atk: Math.max(1, Math.round(env.atk * a)),
-        mp: Math.max(1, Math.round(env.mp * a)), hp: Math.round(hp * h), hp_base: hp,
+      cands.push({ tier, m, a, h: +h.toFixed(4), def: defWith(tier, m), atk: statsOf(tier, a).atk,
+        mp: statsOf(tier, a).mp, hp: Math.round(hp * h), hp_base: hp,
         T: +T.toFixed(3), N: +N.toFixed(3), dev: +(Math.abs(T - target) / target * 100).toFixed(2),
         dT: Math.round(sum(groups.topL) / groups.topL.length), dM: Math.round(sum(groups.midL) / groups.midL.length) });
     }
@@ -142,30 +151,32 @@ async function fitTier(tier, players, groups, o) {
 
 // Chọn dãy hệ số: def / atk / máu / ngày top / ngày thường đều TĂNG NGẶT (beam search trên toàn 10 bậc).
 function pickPath(fits) {
-  const BEAM = Number(process.env.GB_BEAM) || 900;
   const F = fits.slice().sort((a, b) => a.tier - b.tier);
   let states = [{ cost: 0, rows: [] }];
   for (const f of F) {
+    // Ràng buộc chỉ giữa 2 bậc LIỀN NHAU, chi phí cộng dồn ⇒ giữ MỖI ứng viên 1 trạng thái tốt nhất là chính xác (DP).
     const next = [];
-    for (const st of states) {
-      const prev = st.rows[st.rows.length - 1];
-      for (const c of f.cand) {
-        if (c.dev > DEV_MAX * 100 + 1e-9) continue;                 // sai > 15% đường thiết kế ⇒ loại
+    for (const c of f.cand) {
+      if (c.dev > DEV_MAX * 100 + 1e-9) continue;                 // sai > 15% đường thiết kế ⇒ loại
+      const own = c.dev * 1.0 + 25 * Math.max(0, c.h - 1)
+        + 3 * Math.abs(Math.log(c.m)) + 3 * Math.abs(Math.log(c.a));
+      let best = null;
+      for (const st of states) {
+        const prev = st.rows[st.rows.length - 1];
         if (prev) {
-          if (!(c.def > prev.def)) continue;
+          if (!(c.def >= Math.ceil(prev.def * DEF_MIN_STEP))) continue;
           if (!(c.atk >= Math.ceil(prev.atk * ATK_MIN_STEP))) continue;
-          if (!(c.hp > prev.hp)) continue;
+          if (!(c.mp >= Math.ceil(prev.mp * ATK_MIN_STEP))) continue;
+          if (!(c.hp >= Math.ceil(prev.hp * HP_MIN_STEP))) continue;
           if (!(c.T >= prev.T * T_GROW - 1e-9)) continue;
           if (!(c.N > prev.N)) continue;
         }
-        const cost = st.cost + c.dev * 1.0 + 25 * Math.max(0, c.h - 1)
-          + 3 * Math.abs(Math.log(c.m)) + 3 * Math.abs(Math.log(c.a));
-        next.push({ cost, rows: st.rows.concat(c) });
+        if (!best || st.cost < best.cost) best = st;
       }
+      if (best) next.push({ cost: best.cost + own, rows: best.rows.concat(c) });
     }
     if (!next.length) throw new Error('gboss_def_adj: không dãy hệ số nào tăng ngặt ở bậc ' + f.tier);
-    next.sort((a, b) => a.cost - b.cost);
-    states = next.slice(0, BEAM);
+    states = next;
   }
   return states[0].rows.map((r) => Object.assign({}, r, { hp: SB.hpMaxOf(r.tier, Object.assign({}, GB.hpParams(), { adj: Array.from({ length: 10 }, (_, i) => (i + 1 === r.tier ? r.h : 1)) })) }));   // hp theo h ĐÃ làm tròn 4 số (code dùng h làm tròn)
 }

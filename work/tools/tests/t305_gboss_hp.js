@@ -60,9 +60,9 @@ const strictUp = (a) => a.every((v, i) => i === 0 || v > a[i - 1]);
 
   // 3. atk/mp tăng NGẶT 1..30, mỗi bậc ≥ bậc trước ×1,02 (luật J305), khớp bảng đo.
   const ATK = rng(30).map((k) => Number(rec(k).atk)), MP = rng(30).map((k) => Number(rec(k).mp));
-  check(3, strictUp(ATK) && rng(30).every((k) => k === 1 || ATK[k - 1] >= Math.ceil(ATK[k - 2] * 1.0199))   // làm tròn ⇒ ~1,02×; mp (công phép) KHÔNG ép tăng ngặt (J305: hệ số atk theo bậc đo trên atk)
+  check(3, strictUp(ATK) && strictUp(MP) && rng(30).every((k) => k === 1 || (ATK[k - 1] >= Math.ceil(ATK[k - 2] * 1.02) && MP[k - 1] >= Math.ceil(MP[k - 2] * 1.02)))
     && TI.every((t) => Number(t.atk) === ATK[t.tier - 1]),
-    "atk tăng NGẶT ≥~1,02×/bậc 1..30 (atk " + ATK[0] + "→" + ATK[29] + ", mp " + MP[0] + "→" + MP[29] + ")");
+    "atk và mp tăng NGẶT ≥1,02×/bậc 1..30 (atk " + ATK[0] + "→" + ATK[29] + ", mp " + MP[0] + "→" + MP[29] + ")");
 
   // 4. Số ngày hạ bậc (engine thật, đội hình THẬT) TĂNG DẦN ĐỀU theo đường thiết kế; guild thường tăng ngặt.
   if (TI.length === 10) {
