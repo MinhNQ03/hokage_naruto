@@ -256,6 +256,10 @@ function build() {
     gboss_boss_def_pct: pct(tune["guild_boss.boss_def_step"]),
     gboss_rank_rule: "bậc cao nhất → sát thương trong tuần → thời gian hạ bậc (nhanh hơn xếp trên)",
     gboss_join_hours: tune["guild_boss.join_hours"],
+    // J306: luật quà theo đóng góp / kết liễu / tràn (chữ luật + tin nhắn đọc từ đây)
+    gboss_full_share: pct(tune["guild_boss.full_share"]),
+    gboss_min_gold_share: pct(tune["guild_boss.min_gold_share"]),
+    gboss_spill_on: tune["guild_boss.spill_on"],
     gboss_retreat: tune["guild_boss.retreat_tiers"],
     gboss_fight_gold: thousands(tune["guild_boss.fight_gold"]),
     // T185: chu kỳ chốt quà top 1 BXH Nạp/Lực chiến (tunable lb_reward.cycle) — chữ toast khung/avatar khoá

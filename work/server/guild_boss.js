@@ -90,6 +90,9 @@ function rules() {
     retreat_tiers: T("retreat_tiers"), spill_on: T("spill_on"), full_share: T("full_share"), min_gold_share: T("min_gold_share"), fight_gold: T("fight_gold"), fight_gold_day_cap: T("fight_gold_day_cap"),
     point_base: T("point_base"), dmg_per_point: T("dmg_per_point"), point_fight_cap: T("point_fight_cap"),
     point_day_cap: T("point_day_cap"), boss_def: T("boss_def"), boss_def_step: T("boss_def_step"),
+    // J306: ví dụ máu bậc 1/5/10 từ công thức thật + vàng kết liễu mỗi bậc (bảng quà đang chạy)
+    hp_t1: SB.hpMaxOf(1, hpParams()), hp_t5: SB.hpMaxOf(5, hpParams()), hp_t10: SB.hpMaxOf(10, hpParams()),
+    killer_gold: RW.tierRow(1).killer.filter((c) => c.type === 3).reduce((a, c) => a + c.amount, 0),
   };
 }
 
@@ -630,6 +633,7 @@ async function dueMail(state, nowSecArg) {
 }
 
 module.exports = {
+  onKill, scaleCells,
   info, rally, startFight, applyFight, rank, rewardsView, dueMail,
   nameOf, statsChain, TIER_BEAST, tierBeast, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
   hpParams, defAt, DEF_TIER_ADJ, ATK_TIER_ADJ, HP_TIER_ADJ, rawUnit, statMulOf,
